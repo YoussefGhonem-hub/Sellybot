@@ -1,0 +1,1176 @@
+// Phase 6: «💎 باقتي» (dashboard.html data-panel="plan"), the same parts and words as the web:
+//   - the latest request as a tracker (renderLive): sent → the admin checks the transfer → on / rejected, the admin's note,
+//     «ابعت صورة التحويل» (wa.me), «إلغاء الطلب», «عدّل وابعت الطلب تاني», «تمام 👍»
+//   - the plan now (renderMyPlan) with the usage ring and «📅 مواعيدك» (mpDatesHtml)
+//   - «عايز تعمل إيه؟» (renderActs): subscribe, renew, upgrade (openUpgrades), extra messages, WhatsApp, and «متجري»'s rent (rentCard)
+//   - «دعوة تاجر» (renderRef): the link with «انسخ» and «شارك», the counts, who joined
+//   - «💎 الباقات» (the plan cards), «📨 طلباتي والردود» (renderReqList), «🧾 سجل اشتراكاتي» (renderSubs)
+// /m/plan?kind=renew|upgrade|topup|wa|shop opens the request form on that choice (and ?plan=<id> on that plan; kind=wa&add=1&count=2
+// for more WhatsApp numbers). «رد جديد من الإدارة» (me.lastReply) shows on the tracker and is marked seen here, like the web.
+// No screenshots of this screen (Android).
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../core/config.dart';
+import '../../core/lock.dart';
+import '../../core/me.dart';
+import '../../ui/files.dart';
+import '../../ui/kit.dart';
+import 'common.dart';
+import 'plan_ctx.dart';
+import 'request_form.dart';
+
+class PlanScreen extends StatefulWidget {
+  final String kind;
+  final int planId;
+  final bool waAdd;
+  final int waCount;
+  const PlanScreen({super.key, this.kind = '', this.planId = 0, this.waAdd = false, this.waCount = 0});
+  @override
+  State<PlanScreen> createState() => _PlanScreenState();
+}
+
+class _PlanScreenState extends State<PlanScreen> {
+  final key = GlobalKey<LoadViewState<PlanCtx>>();
+  final tabsKey = GlobalKey(), topKey = GlobalKey();
+  String tab = 'plans';
+  String okId = '';
+  bool unseen = false, _first = true, _kindDone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    AppLock.secure(true);
+  }
+
+  @override
+  void dispose() {
+    AppLock.secure(false);
+    super.dispose();
+  }
+
+  String get _okKey => 'sb-req-ok:${Me.I.slug}';
+
+  Future<PlanCtx> _load() async {
+    final shopF = Me.I.hasShop ? Api.I.get('shop.ashx', q: {'a': 'state'}).then<Json?>(asJson).catchError((_) => null) : Future<Json?>.value(null);
+    final r = await Future.wait([Me.I.reload(), Api.I.get('plans.ashx'), Api.I.get('plans.ashx', q: {'mine': '1'})]);
+    var shop = await shopF;
+    if (shop == null && Me.I.hasShop) {
+      try {
+        shop = asJson(await Api.I.get('shop.ashx', q: {'a': 'state'}));
+      } catch (_) {}
+    }
+    final c = PlanCtx(asJson(r[0]), asJson(r[1]), asJson(r[2]), shop);
+    if (_first) {
+      _first = false;
+      try {
+        okId = (await SharedPreferences.getInstance()).getString(_okKey) ?? '';
+      } catch (_) {}
+      // the admin's latest reply is shown on top of this page now (markReplySeen)
+      await PlanReply.I.check();
+      unseen = PlanReply.I.value;
+      await PlanReply.I.seen();
+      if (!_kindDone && (widget.kind.isNotEmpty || widget.planId > 0)) {
+        _kindDone = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _doKind(c);
+        });
+      }
+    }
+    return c;
+  }
+
+  Future<void> _reload() async => key.currentState?.reload();
+
+  // ---------- what the owner can do (doAct) ----------
+  void _doKind(PlanCtx c) {
+    if (widget.planId > 0) {
+      _openRequest(c, widget.planId);
+      return;
+    }
+    switch (widget.kind) {
+      case 'renew':
+      case 'upgrade':
+      case 'topup':
+      case 'wa':
+      case 'shop':
+      case 'plans':
+        _doAct(c, widget.kind, add: widget.waAdd, count: widget.waCount);
+    }
+  }
+
+  void _doAct(PlanCtx c, String a, {bool add = false, int count = 0}) {
+    switch (a) {
+      case 'plans':
+        _showPlans();
+      case 'upgrade':
+        _openUpgrades(c);
+      case 'topup':
+        _openTopup(c);
+      case 'wa':
+        _openWa(c, add: add, count: count);
+      case 'shop':
+        _openRent(c);
+      case 'renew':
+        final p = c.plan;
+        if (p.i('id') > 0 && c.planById(p.i('id')) != null) {
+          _openRequest(c, p.i('id'));
+        } else {
+          _showPlans();
+        }
+    }
+  }
+
+  void _showPlans() {
+    setState(() => tab = 'plans');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final cx = tabsKey.currentContext;
+      if (cx != null) Scrollable.ensureVisible(cx, duration: const Duration(milliseconds: 350), alignment: .05);
+    });
+  }
+
+  bool _hasPending(PlanCtx c) {
+    if (c.pendingReq() == null) return false;
+    toast(context, 'عندك طلب لسه بيتراجع. استنى الرد أو الغيه الأول.');
+    final cx = topKey.currentContext;
+    if (cx != null) Scrollable.ensureVisible(cx, duration: const Duration(milliseconds: 350));
+    return true;
+  }
+
+  Future<void> _push(RequestScreen form) async {
+    final sent = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => form));
+    if (sent == true && mounted) {
+      await _reload();
+      if (!mounted) return;
+      final cx = topKey.currentContext;
+      if (cx != null && cx.mounted) Scrollable.ensureVisible(cx, duration: const Duration(milliseconds: 350));
+    }
+  }
+
+  void _openRequest(PlanCtx c, int planId, {int months = 1, Json? again}) {
+    if (_hasPending(c)) return;
+    final p = c.planById(planId);
+    if (p == null) return;
+    final ch = c.changeOf(planId);
+    if (ch != null && ch['blocked'] != null) {
+      toast(context, ch.s('blocked'));
+      return;
+    }
+    _push(RequestScreen(c: c, kind: 'plan', plan: p, months: months, again: again));
+  }
+
+  void _openTopup(PlanCtx c, {Json? again}) {
+    if (_hasPending(c)) return;
+    if (c.topupNeed == null) {
+      toast(context, 'الرسايل الإضافية للباقات الشغالة بس. لو باقتك خلصت، جدّدها الأول.');
+      return;
+    }
+    _push(RequestScreen(c: c, kind: 'topup', again: again));
+  }
+
+  void _openWa(PlanCtx c, {bool add = false, int count = 0, Json? again}) {
+    if (_hasPending(c)) return;
+    _push(RequestScreen(c: c, kind: 'wa', waAdd: add, waCount: count, again: again));
+  }
+
+  void _openRent(PlanCtx c, {Json? again}) {
+    final s = c.shopSvc;
+    if (s == null) {
+      toast(context, 'المتاجر لسه مافتحتش.');
+      return;
+    }
+    if (s.b('inPlan') || s.b('admin')) {
+      toast(context, 'المتجر جوه باقتك.');
+      return;
+    }
+    if (s.b('pending')) {
+      toast(context, 'طلبك مستني موافقة الإدارة.');
+      return;
+    }
+    if (!(s.n('price') > 0)) {
+      toast(context, 'سعر المتجر لسه ماتحددش. كلّمنا.', error: true);
+      return;
+    }
+    if (_hasPending(c)) return;
+    _push(RequestScreen(c: c, kind: 'shop', again: again));
+  }
+
+  /// a rejected request again: the same choice in the form, ready to fix and send
+  void _resend(PlanCtx c, Json r) {
+    switch (r.s('kind')) {
+      case 'shop':
+        _openRent(c, again: r);
+      case 'wa':
+        _openWa(c, again: r);
+      case 'topup':
+        _openTopup(c, again: r);
+      default:
+        if (c.planById(r.i('planId')) == null) {
+          toast(context, 'الباقة دي مش متاحة دلوقتي، اختار باقة تانية.');
+          _showPlans();
+          return;
+        }
+        _openRequest(c, r.i('planId'), months: r.i('months') > 0 ? r.i('months') : 1, again: r);
+    }
+  }
+
+  Future<void> _cancel(Json r) async {
+    if (!await confirm(context, title: 'تلغي الطلب ده؟', ok: 'الغيه', cancel: 'سيبه', danger: true)) return;
+    try {
+      await Api.I.post('plans.ashx', {'id': r.i('id')}, q: {'action': 'cancel'});
+      if (!mounted) return;
+      toast(context, 'اتلغى الطلب');
+      await _reload();
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
+  Future<void> _okLive(Json r) async {
+    setState(() => okId = r.s('id'));
+    try {
+      (await SharedPreferences.getInstance()).setString(_okKey, r.s('id'));
+    } catch (_) {}
+  }
+
+  // ---------- the screen ----------
+  @override
+  Widget build(BuildContext context) {
+    return SbPage(
+      title: 'باقتي',
+      actions: [
+        TextButton.icon(
+          onPressed: () => waUs(context, 'أهلاً 👋 عندي سؤال عن باقات Sellybot لمتجر ${storeTag()}'),
+          icon: const Icon(Icons.chat_rounded, color: Color(0xFF1FAE55), size: 19),
+          label: const Text('كلّمنا'),
+        ),
+      ],
+      body: LoadView<PlanCtx>(
+        key: key,
+        load: _load,
+        builder: (context, c, reload) {
+          final s = Sb.of(context);
+          final live = c.liveReq(okId);
+          return ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+            children: [
+              Text('كل حاجة عن اشتراكك في مكان واحد: باقتك ومواعيدها، طلباتك وردود الإدارة عليها، وسجل اللي دفعته.', style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.55)),
+              const SizedBox(height: 12),
+              SizedBox(key: topKey, height: 0),
+              if (live != null) ...[_live(context, c, live), const SizedBox(height: 12)],
+              _myPlan(context, c),
+              const SizedBox(height: 18),
+              const Text('عايز تعمل إيه؟', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              ..._acts(context, c),
+              if (_rentShown(c)) _rent(context, c),
+              if (c.referral != null && c.referral!.n('pct') > 0) ...[const SizedBox(height: 12), _ref(context, c)],
+              const SizedBox(height: 18),
+              KeyedSubtree(
+                key: tabsKey,
+                child: Chips<String>(
+                  values: const ['plans', 'reqs', 'subs'],
+                  selected: tab,
+                  label: (v) => v == 'plans' ? '💎 الباقات' : v == 'reqs' ? '📨 طلباتي والردود' : '🧾 سجل اشتراكاتي',
+                  count: (v) => v == 'reqs' ? c.requests.length : v == 'subs' ? c.subs.length : 0,
+                  onSelect: (v) => setState(() => tab = v),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (tab == 'plans') ..._plans(context, c),
+              if (tab == 'reqs') ..._reqs(context, c),
+              if (tab == 'subs') ..._subs(context, c),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  // ---------- the latest request as a tracker (renderLive) ----------
+  Widget _live(BuildContext context, PlanCtx c, Json r) {
+    final s = Sb.of(context), t = rqType(r);
+    final ok = r.s('status') == 'approved', bad = r.s('status') == 'rejected', pend = r.s('status') == 'pending', top = r.s('kind') == 'topup';
+    final k = r.s('kind');
+    final meta = [
+      'بعته ${dateAr(r.s('at'))}',
+      egp(r.n('amount')),
+      if (r.n('refAmount') > 0) '🎁 خصم دعوة تاجر ${egp(r.n('refAmount'))}',
+      if (r.s('method').isNotEmpty) r.s('method'),
+      if (r.s('refNo').isNotEmpty) 'الرقم المرجعي: ${r.s('refNo')}' else if (r.s('ref').isNotEmpty) 'رقم العملية: ${r.s('ref')}',
+    ].join(' · ');
+    final shot = 'أهلاً 👋 بعت طلب ${k == 'shop' ? 'إيجار المتجر' : k == 'wa' ? 'خدمة الواتساب' : k == 'upgrade' ? 'ترقية لباقة ${r.s('plan')}' : top ? 'رسايل إضافية لباقة ${r.s('plan')}' : 'باقة ${r.s('plan')} (${monthsAr(r.i('months'))})'}'
+        ' لمتجر ${storeTag()}${r.s('refNo').isNotEmpty ? '، والرقم المرجعي ${r.s('refNo')}' : ''}، ودي صورة التحويل:';
+    final col = ok ? s.ok : bad ? s.err : t.color;
+    return CardBox(
+      border: col.withValues(alpha: .45),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (unseen && !pend) Padding(padding: const EdgeInsets.only(bottom: 8), child: Align(alignment: AlignmentDirectional.centerStart, child: Pill('🆕 رد جديد من الإدارة', color: s.brand, solid: true))),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _icon(t),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${pend ? 'طلبك بيتراجع' : 'رد الإدارة على طلبك'} · ${t.name}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+              Text(reqTitle(r), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+              Text(meta, style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
+            ]),
+          ),
+          const SizedBox(width: 6),
+          Pill(ok ? (top ? '✅ اتضاف' : '✅ اتفعّل') : bad ? '✕ اترفض' : '⏳ بيتراجع', color: ok ? s.ok : bad ? s.err : s.warn),
+        ]),
+        const SizedBox(height: 12),
+        _Steps(steps: [
+          ('✓', 'بعت الطلب', ago(r.s('at')), 'done'),
+          (pend ? '🔎' : '✓', 'الإدارة بتراجع التحويل', pend ? 'دلوقتي' : dateAr(r.s('decidedAt')), pend ? 'cur' : 'done'),
+          (
+            ok ? '✓' : bad ? '✕' : '٣',
+            ok ? (top ? 'الرسايل اتضافت' : 'اتفعّل') : bad ? 'اترفض' : top ? 'الرسايل تتضاف' : 'التفعيل',
+            pend ? 'أول ما نتأكد من الدفع' : ago(r.s('decidedAt')),
+            ok ? 'done' : bad ? 'bad' : '',
+          ),
+        ]),
+        if (bad || r.s('adminNote').isNotEmpty) ...[const SizedBox(height: 10), _Reply(r)],
+        if (ok) ...[const SizedBox(height: 10), Note(resultLine(c, r), color: s.ok)],
+        const SizedBox(height: 12),
+        if (pend) ...[
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF1FAE55)),
+              onPressed: () => waUs(context, shot),
+              icon: const Icon(Icons.chat_rounded, size: 18),
+              label: const Text('ابعت صورة التحويل'),
+            ),
+            OutlinedButton(onPressed: () => _cancel(r), child: const Text('إلغاء الطلب')),
+          ]),
+          const SizedBox(height: 6),
+          Text(
+              k == 'shop'
+                  ? 'الإدارة هتفعّل متجرك أول ما تتأكد من الدفع.'
+                  : k == 'wa'
+                      ? 'الإدارة هتفعّل خدمة الواتساب أول ما تتأكد من الدفع.'
+                      : top
+                          ? 'الإدارة هتضيف الرسايل أول ما تتأكد من الدفع.'
+                          : 'الإدارة هتفعّل الباقة أول ما تتأكد من الدفع.',
+              style: TextStyle(color: s.muted, fontSize: 12.5)),
+        ] else if (bad)
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            FilledButton(onPressed: () => _resend(c, r), child: const Text('✏️ عدّل وابعت الطلب تاني')),
+            OutlinedButton(
+                onPressed: () => waUs(context, 'أهلاً 👋 طلب ${reqTitle(r)} لمتجر ${storeTag()} اترفض، وعندي سؤال عن السبب:'), child: const Text('💬 اسألنا على واتساب')),
+          ])
+        else
+          Align(alignment: AlignmentDirectional.centerStart, child: OutlinedButton(onPressed: () => _okLive(r), child: const Text('تمام 👍'))),
+      ]),
+    );
+  }
+
+  Widget _icon(ReqKind t, {double size = 40}) => Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: t.color.withValues(alpha: .14), shape: BoxShape.circle),
+        child: Text(t.icon, style: TextStyle(fontSize: size * .45)),
+      );
+
+  // ---------- the plan now (renderMyPlan) ----------
+  Widget _myPlan(BuildContext context, PlanCtx c) {
+    final s = Sb.of(context), p = c.plan, tu = c.usage;
+    final pct = tu.n('pct').round();
+    final red = Pill(p.s('name').isEmpty ? 'التجربة خلصت' : 'الاشتراك خلص', color: s.err);
+    final status = p.s('name').isEmpty
+        ? (tu.b('trialEnded') ? red : Pill('تجربة مجانية · فاضل ${fmt(tu.i('trialDaysLeft'))} يوم', color: s.info))
+        : p.b('expired')
+            ? red
+            : Pill('شغالة · فاضل ${fmt(p.i('daysLeft'))} يوم', color: s.ok);
+    final line = p.s('name').isNotEmpty
+        ? (p.b('expired') ? 'خلصت يوم ${dateAr(p.s('endsAt'))}. المساعد متوقف لحد ما تجدد.' : 'بتخلص يوم ${dateAr(p.s('endsAt'))}، وبعدها المساعد بيتوقف لحد ما تجدد.')
+        : tu.b('trialEnded')
+            ? 'التجربة المجانية خلصت يوم ${dateAr(tu.s('trialEnds'))}، والمساعد واقف ومش بيرد على زباينك. اختار باقة من تحت ويرجع يشتغل على طول.'
+            : 'تجربة مجانية لمدة شهر، مرة واحدة بس: ${fmt(tu.i('msgLimit'))} رسالة لحد يوم ${dateAr(tu.s('trialEnds'))} عشان تختبر المساعد على داتا متجرك. بعدها المساعد بيقف لحد ما تشترك في باقة.';
+    final next = p.mOrNull('next');
+    final trial = tu.b('trial');
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('باقتك الحالية', style: TextStyle(color: s.muted, fontSize: 13)),
+        Text(p.s('name').isNotEmpty ? p.s('name') : 'التجربة المجانية', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        Align(alignment: AlignmentDirectional.centerStart, child: status),
+        const SizedBox(height: 8),
+        Text(line, style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.6)),
+        if (p.s('name').isNotEmpty && !p.b('expired') && pct >= 80)
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text('⚠️ رصيد الشهر ده قرب يخلص. زوّد الرصيد عشان المساعد مايقفش قبل آخر الشهر.', style: TextStyle(color: s.warn, fontSize: 13.5, height: 1.55))),
+        if (next != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: richText(context, '⬇️ من يوم **${dateAr(next.s('startsAt'))}** هتبدأ باقة **${next.s('name')}** لحد يوم ${dateAr(next.s('endsAt'))}. لحد كده باقتك الحالية شغالة بكل مميزاتها.',
+                style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.55)),
+          ),
+        const SizedBox(height: 14),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          _Ring(value: pct.toDouble(), label: trial ? 'من رسايل التجربة' : 'من رصيد الشهر'),
+          const SizedBox(width: 18),
+          Flexible(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(trial ? 'في التجربة' : 'الشهر ده', style: TextStyle(color: s.muted, fontSize: 13)),
+              Text('${fmt(trial ? tu.i('trialUsed') : tu.i('messages'))} رسالة', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+              if (tu.n('extra') > 0) Text('➕ فيه رصيد إضافي الشهر ده', style: TextStyle(color: s.muted, fontSize: 13)),
+              richText(context, 'فاضل ${trial ? '' : 'حوالي '}**${fmt(tu.i('msgLeft'))}** رسالة${trial ? ' من ${fmt(tu.i('msgLimit'))}' : ''}', style: TextStyle(color: s.muted, fontSize: 13)),
+            ]),
+          ),
+        ]),
+        ..._dates(context, c),
+      ]),
+    );
+  }
+
+  // «📅 مواعيدك»: every date that matters to this store, each with how much of its time is left
+  List<Widget> _dates(BuildContext context, PlanCtx c) {
+    final p = c.plan, tu = c.usage, sv = c.waSvc(), out = <Widget>[];
+    Widget chip(String ic, String title, String sub, double? leftPct, bool warn, Color col) => _DateRow(icon: ic, title: title, sub: sub, left: leftPct, warn: warn, color: col);
+    if (p.s('name').isNotEmpty) {
+      final pl = c.planById(p.i('id'));
+      final dur = pl != null && pl.i('durationDays') > 0 ? pl.i('durationDays') : 30;
+      out.add(chip('💎', '${p.b('expired') ? 'باقتك خلصت يوم ' : 'باقتك بتخلص يوم '}${dateAr(p.s('endsAt'))}', p.b('expired') ? 'المساعد واقف لحد ما تجدّد' : 'فاضل ${fmt(p.i('daysLeft'))} يوم',
+          p.b('expired') ? 0 : p.i('daysLeft') * 100 / dur, p.b('expired') || p.i('daysLeft') <= 5, const Color(0xFF3B82F6)));
+      // «السعر القديم»: its first months on this plan at the price it paid before the offer ended
+      final lk = c.priceLock;
+      if (lk != null && lk.i('planId') == p.i('id') && lk.i('left') > 0 && (parseIso(lk.s('expiresAt'))?.isAfter(DateTime.now()) ?? false)) {
+        out.add(chip('🔒', 'بتجدد بسعرك القديم: ${egp(lk.n('price'))}${lk.n('regular') > lk.n('price') ? ' بدل ${nf(lk.n('regular'))}' : ''}',
+            'فاضلك ${monthsAr(lk.i('left'))} بالسعر ده (من أول ${monthsAr(lk.i('months'))} في باقتك)', lk.i('left') * 100 / (lk.i('months') < 1 ? 1 : lk.i('months')), false, const Color(0xFF16A34A)));
+      }
+      // the month's messages start again on the 1st, while the plan still runs then
+      final d = DateTime.now(), nm = DateTime(d.year, d.month + 1, 1);
+      if (!p.b('expired') && (parseIso(p.s('endsAt'))?.isAfter(nm) ?? false)) {
+        out.add(chip('🔄', 'رصيد الرسايل بيتجدد يوم ${dateAr(nm.toIso8601String())}', 'فاضلك ${fmt(tu.i('msgLeft'))} رسالة الشهر ده', 100 - tu.n('pct'), tu.n('pct') >= 80, const Color(0xFF0EA5A4)));
+      }
+      final next = p.mOrNull('next');
+      if (next != null) out.add(chip('⬇️', 'باقة ${next.s('name')} بتبدأ يوم ${dateAr(next.s('startsAt'))}', 'لحد يوم ${dateAr(next.s('endsAt'))}', null, false, const Color(0xFF64748B)));
+    } else if (tu.s('trialEnds').isNotEmpty) {
+      out.add(chip('🎁', '${tu.b('trialEnded') ? 'التجربة خلصت يوم ' : 'التجربة بتخلص يوم '}${dateAr(tu.s('trialEnds'))}',
+          tu.b('trialEnded') ? 'اختار باقة والمساعد يرجع يرد' : 'فاضل ${fmt(tu.i('trialDaysLeft'))} يوم · مرة واحدة بس', tu.b('trialEnded') ? 0 : tu.i('trialDaysLeft') * 100 / 30,
+          tu.b('trialEnded') || tu.i('trialDaysLeft') <= 5, Sb.of(context).brand));
+    }
+    if (sv.n('price') > 0 && !sv.b('always') && sv.s('until').isNotEmpty) {
+      final warnDays = sv.i('warnDays') > 0 ? sv.i('warnDays') : 2, days = sv.i('days') > 0 ? sv.i('days') : 30;
+      out.add(chip(
+          '📱',
+          sv.b('inPlan') ? 'الواتساب جوه باقتك لحد يوم ${dateAr(sv.s('until'))}' : '${sv.b('on') ? 'الواتساب بيتجدد يوم ' : 'الواتساب خلص يوم '}${dateAr(sv.s('until'))}',
+          sv.b('inPlan') ? 'بيتجدد مع الباقة' : sv.b('on') ? 'فاضل ${fmt(sv.i('daysLeft'))} يوم · تجديده لوحده' : 'المساعد مش بيرد على واتساب متجرك',
+          sv.b('on') ? sv.i('daysLeft') * 100 / days : 0,
+          !sv.b('on') || sv.i('daysLeft') <= warnDays,
+          const Color(0xFF1FAE55)));
+    }
+    if (out.isEmpty) return const [];
+    return [const Divider(height: 26), const Text('📅 مواعيدك', style: TextStyle(fontWeight: FontWeight.w700)), const SizedBox(height: 6), ...out];
+  }
+
+  // ---------- «عايز تعمل إيه؟» (renderActs) ----------
+  List<Widget> _acts(BuildContext context, PlanCtx c) {
+    final p = c.plan, tu = c.usage, sv = c.waSvc(), nd = c.topupNeed, ups = c.upgrades(), pend = c.pendingReq() != null;
+    final a = <({String k, String ic, String t, String s, bool main})>[];
+    void act(String k, String ic, String t, String s, [bool main = false]) => a.add((k: k, ic: ic, t: t, s: s, main: main));
+    if (p.s('name').isEmpty) {
+      act('plans', '💎', tu.b('trialEnded') ? 'اختار باقتك' : 'اشترك في باقة',
+          tu.b('trialEnded') ? 'التجربة خلصت والمساعد واقف. اختار باقة ويرجع يرد على زباينك أول ما الإدارة توافق.' : 'قبل ما التجربة تخلص، عشان المساعد مايقفش عن زباينك. شوف الباقات واختار اللي على أدّك.', true);
+    } else {
+      act('renew', '🔁', p.b('expired') ? 'جدّد باقتك' : 'جدّد قبل ميعادها',
+          p.b('expired') ? 'المساعد واقف من يوم ${dateAr(p.s('endsAt'))}. جدّد ويرجع يشتغل أول ما الإدارة توافق.' : 'المدة الجديدة بتبدأ بعد يوم ${dateAr(p.s('endsAt'))}، فمش هتخسر ولا يوم.',
+          p.b('expired') || p.i('daysLeft') <= 5);
+      if (ups.isNotEmpty && !p.b('expired')) act('upgrade', '⬆️', 'رقّي باقتك', 'رسايل ومميزات أكتر من النهارده، وبتدفع فرق السعر عن الأيام الباقية بس.');
+      if (nd != null) {
+        final sug = nd.ls('options').where((o) => o.b('suggest')).firstOrNull;
+        act(
+            'topup',
+            '➕',
+            'زوّد رسايل للشهر ده',
+            nd.i('need') > 0 && sug != null
+                ? 'على أد استهلاكك محتاج حوالي ${fmt(nd.i('need'))} رسالة لآخر الشهر. نقترح ${fmt(sug.i('msgs'))} رسالة بـ ${egp(sug.n('price'))}.'
+                : 'رصيدك غالبًا هيكفيك لآخر الشهر، ولو حابب تحتاط زوّد شوية بنفس سعر الرسالة في باقتك.',
+            nd.i('need') > 0 && tu.n('pct') >= 80);
+      }
+      if (p.b('expired')) act('plans', '🔀', 'غيّر لباقة تانية', 'شوف كل الباقات واختار اللي على أد استهلاكك.');
+    }
+    if (sv.n('price') > 0 && !sv.b('always') && !sv.b('inPlan') && sv.s('coming').isEmpty) {
+      act(
+          'wa',
+          '📱',
+          sv.b('on') ? 'جدّد خدمة الواتساب' : sv.s('until').isNotEmpty ? 'رجّع خدمة الواتساب' : 'فعّل خدمة الواتساب',
+          '${sv.b('on') ? 'شغالة لحد يوم ${dateAr(sv.s('until'))}، والشهر الجديد بيتضاف بعدها. ' : sv.s('until').isNotEmpty ? 'خلصت يوم ${dateAr(sv.s('until'))}، فالمساعد مش بيرد على الواتساب. ' : 'المساعد يرد على زباينك على رقم واتساب متجرك. '}'
+              'اشتراك شهري لوحده بـ ${egp(sv.n('price'))}.${tu.b('trial') && !tu.b('trialEnded') && sv.s('until').isEmpty ? ' مش ضمن التجربة المجانية.' : ''}${sv.b('on') || sv.s('until').isNotEmpty ? '' : c.waPlanHint().replaceAll(' 💡', '')}',
+          !sv.b('on') && sv.s('until').isNotEmpty);
+    }
+    final s = Sb.of(context);
+    return [
+      for (final x in a)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: CardBox(
+            color: x.main ? s.brand.withValues(alpha: .08) : null,
+            border: x.main ? s.brand.withValues(alpha: .5) : null,
+            onTap: () => _doAct(c, x.k),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(x.ic, style: const TextStyle(fontSize: 24)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(x.t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+                  const SizedBox(height: 2),
+                  Text(x.s, style: TextStyle(color: s.muted, fontSize: 13, height: 1.55)),
+                  const SizedBox(height: 6),
+                  Text(pend ? '⏳ استنى رد طلبك الأول' : x.k == 'plans' ? 'شوف الباقات ←' : 'ابدأ ←', style: TextStyle(color: pend ? s.muted : s.brand, fontWeight: FontWeight.w600, fontSize: 13)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+    ];
+  }
+
+  // higher plans with what each one adds and the price difference (openUpgrades)
+  void _openUpgrades(PlanCtx c) {
+    final ups = c.upgrades();
+    if (ups.isEmpty) {
+      _showPlans();
+      return;
+    }
+    final p = c.plan, cur = c.planById(p.i('id')), cm = cur != null ? c.planMsgs(cur) : 0;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheet) {
+        final s = Sb.of(sheet);
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * .85),
+            child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 20), children: [
+              const Text('⬆️ رقّي باقتك', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              richText(sheet, 'الباقة الأعلى بتشتغل أول ما الإدارة توافق، وميعاد تجديدك بيفضل يوم **${dateAr(p.s('endsAt'))}**. بتدفع فرق السعر عن الـ ${fmt(p.i('daysLeft'))} يوم الباقيين بس.',
+                  style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.6)),
+              const SizedBox(height: 12),
+              if (cur != null)
+                CardBox(
+                  color: s.soft,
+                  child: Row(children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('باقتك دلوقتي', style: TextStyle(color: s.muted, fontSize: 12)),
+                        Text(cur.s('name'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                        Text('${fmt(cm)} رسالة في الشهر · ${egp(cur.n('finalPrice'))} في الشهر', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                      ]),
+                    ),
+                    Pill('باقتك', color: s.ok),
+                  ]),
+                ),
+              for (final x in ups) ...[
+                const SizedBox(height: 10),
+                Builder(builder: (_) {
+                  final ch = c.changeOf(x.i('id'))!, m = c.planMsgs(x), times = cm > 0 ? m / cm : 0.0;
+                  final plus = cur != null ? x.ss('features').where((f) => !cur.ss('features').contains(f)).take(3).toList() : <String>[];
+                  return CardBox(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Row(children: [
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('رقّي لـ', style: TextStyle(color: s.muted, fontSize: 12)),
+                            Text(x.s('name'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                            Text('${fmt(m)} رسالة في الشهر${times >= 1.1 ? '  × ${fmt((times * 10).round() / 10, 1)}' : ''}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                          ]),
+                        ),
+                        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                          Text(egp(ch.n('amount')), style: TextStyle(fontWeight: FontWeight.w800, color: s.brand, fontSize: 16)),
+                          Text('دلوقتي، بدل ${nf(x.n('finalPrice'))}', style: TextStyle(color: s.muted, fontSize: 12)),
+                        ]),
+                      ]),
+                      if (plus.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('✨ فيها كمان: ${plus.join('، ')}', style: const TextStyle(fontSize: 13))),
+                      const SizedBox(height: 8),
+                      FilledButton(
+                          onPressed: () {
+                            Navigator.pop(sheet);
+                            _openRequest(c, x.i('id'));
+                          },
+                          child: const Text('⬆️ رقّي')),
+                    ]),
+                  );
+                }),
+              ],
+              const SizedBox(height: 12),
+              Text('💡 لما تختار باقة، هنوريك الحساب بأرقامك قبل ما تبعت الطلب.', style: TextStyle(color: s.muted, fontSize: 13)),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+
+  // ---------- «متجري»'s rent (rentCard in shop-admin/app.js) ----------
+  bool _rentShown(PlanCtx c) {
+    final s = c.shopSvc;
+    return s != null && !s.b('admin');
+  }
+
+  Widget _rent(BuildContext context, PlanCtx c) {
+    final x = c.shopSvc!, s = Sb.of(context);
+    String dd(int n) => plural(n, 'يوم واحد', 'يومين', 'أيام', 'يوم');
+    final price = x.n('price');
+    String ic, title, sub, btn = '';
+    Color col;
+    if (x.b('inPlan')) {
+      (ic, title, sub, col) = ('✅', 'المتجر جوه باقتك', 'شغال طول ما باقتك شغالة.', s.ok);
+    } else if (x.b('pending')) {
+      final gl = dd((x.i('graceDays') + x.i('days')).clamp(1, 999));
+      (ic, title, col) = ('⏳', 'طلب الإيجار مستني موافقة الإدارة', s.warn);
+      sub = 'بنراجع التحويل ونفعّله.${x.b('inFree') && !x.b('on') ? ' المتجر مفتوح ببلاش لحد ${dateTime(x.s('free'))}.' : x.b('grace') ? ' المتجر لسه فاتح $gl.' : ''}';
+    } else if (x.b('grace')) {
+      final gl = dd((x.i('graceDays') + x.i('days')).clamp(1, 999));
+      (ic, title, sub, col, btn) = ('⚠️', 'إيجار المتجر خلص', 'المتجر لسه فاتح $gl، وبعدها بيقفل قدام الزباين لحد ما تجدّد.', s.err, 'جدّد دلوقتي');
+    } else if (x.b('on')) {
+      final soon = x.i('days') <= 7;
+      (ic, title, sub, col) = (soon ? '⏰' : '✅', 'إيجار المتجر شغال لحد ${dayAr(x.s('until'))}', 'باقي ${dd(x.i('days') < 0 ? 0 : x.i('days'))}.', soon ? s.warn : s.ok);
+      if (soon) btn = 'جدّد';
+    } else if (x.b('inFree')) {
+      final h = x.i('hoursLeft');
+      final left = h < 24
+          ? plural(h < 1 ? 1 : h, 'ساعة واحدة', 'ساعتين', 'ساعات', 'ساعة')
+          : dd(h ~/ 24) + (h % 24 > 0 ? ' و${plural(h % 24, 'ساعة', 'ساعتين', 'ساعات', 'ساعة')}' : '');
+      (ic, title, col) = ('🎁', 'متجرك مفتوح ببلاش لحد ${dateTime(x.s('free'))}', h <= 12 ? s.err : s.warn);
+      sub = 'باقي $left. بعدها بيتقفل على الزباين لحد ما تدفع الإيجار${price > 0 ? ' (${nf(price)} ج في الشهر)' : ''}. الشهر بيبدأ بعد الأيام المجانية، فادفع بدري ومش هتخسر حاجة.';
+      if (price > 0) btn = 'ادفع الإيجار';
+    } else if (x.s('until').isNotEmpty) {
+      (ic, title, col, btn) = ('🔒', 'المتجر مقفول قدام الزباين', s.err, 'رجّعه شغال');
+      sub = 'الإيجار خلص ${dayAr(x.s('until'))}. كل منتجاتك وأوردراتك محفوظة ${fmt(x.i('keepDays'))} يوم من يوم ما خلص.';
+    } else if (x.s('free').isNotEmpty) {
+      (ic, title, col) = ('🔒', 'المتجر مقفول قدام الزباين', s.err);
+      sub = 'الأيام المجانية خلصت ${dateTime(x.s('free'))}. ادفع الإيجار ويرجع يفتح أول ما نتأكد من التحويل. كل منتجاتك وأوردراتك محفوظة.';
+      if (price > 0) btn = 'ادفع وافتحه';
+    } else {
+      (ic, title, col) = ('🎁', 'أول يومين بعد فتح متجرك ببلاش', s.ok);
+      sub = price > 0
+          ? 'جهّزه وابعته للمراجعة، ولما نفتحه هيفضل مفتوح يومين ببلاش. بعدها ${nf(price)} ج في الشهر عشان يفضل مفتوح للزباين.'
+          : 'جهّزه وابعته للمراجعة، ولما نفتحه هيفضل مفتوح يومين ببلاش. سعر الشهر لسه ماتحددش، كلّمنا.';
+      if (price > 0) btn = 'ادفع بدري';
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: CardBox(
+        border: col.withValues(alpha: .45),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('🏪', style: TextStyle(fontSize: 24)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('إيجار المتجر', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                Text('$ic $title', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                const SizedBox(height: 2),
+                Text(sub, style: TextStyle(color: s.muted, fontSize: 13, height: 1.55)),
+              ]),
+            ),
+          ]),
+          if (btn.isNotEmpty) ...[const SizedBox(height: 8), Align(alignment: AlignmentDirectional.centerEnd, child: FilledButton(onPressed: () => _openRent(c), child: Text(btn)))],
+        ]),
+      ),
+    );
+  }
+
+  // ---------- «دعوة تاجر» (renderRef) ----------
+  Widget _ref(BuildContext context, PlanCtx c) {
+    final s = Sb.of(context), r = c.referral!;
+    final pct = '${nf(r.n('pct'))}%';
+    final nd = c.plans.where((x) => x.b('noDiscounts')).firstOrNull;
+    final noDiscName = nd?.s('name') ?? '';
+    final text = 'جرّب Sellybot: مساعد ذكي بيرد على زباين متجرك 24 ساعة على موقعك والواتساب والمسنجر والإنستجرام. شهر تجربة ببلاش ومن غير كارت:\n${r.s('link')}';
+    const st = {'joined': ('⏳', 'سجّل، ولسه ماشتركش'), 'held': ('📨', 'اشترك · خصمه في طلبك اللي بيتراجع'), 'used': ('✅', 'اشترك · خصمه اتخصم من تجديدك')};
+    Widget stat(String v, String l, {bool hot = false}) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+            decoration: BoxDecoration(color: hot ? s.brand.withValues(alpha: .1) : s.soft, borderRadius: BorderRadius.circular(12)),
+            child: Column(children: [
+              Text(v, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: hot ? s.brand : s.ink)),
+              Text(l, textAlign: TextAlign.center, style: TextStyle(color: s.muted, fontSize: 11.5, height: 1.35)),
+            ]),
+          ),
+        );
+    final list = r.ls('list').take(30).toList();
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('🎁', style: TextStyle(fontSize: 26)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [const Text('دعوة تاجر', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)), const SizedBox(width: 6), Pill('جديد', color: s.brand, solid: true)]),
+              Text('كل تاجر يسجّل من لينكك ويشترك في أي باقة، ليك شهر بخصم $pct. يعني 10 اشتركوا = 10 شهور بخصم $pct، شهر ورا شهر.', style: TextStyle(color: s.muted, fontSize: 13, height: 1.55)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(12), border: Border.all(color: s.line)),
+          child: SelectableText(r.s('link'), textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 13.5)),
+        ),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(child: OutlinedButton.icon(onPressed: () => copyText(context, r.s('link'), '✅ اتنسخ لينك الدعوة'), icon: const Icon(Icons.copy_rounded, size: 18), label: const Text('انسخ'))),
+          const SizedBox(width: 8),
+          Expanded(child: FilledButton.icon(onPressed: () => shareText(context, text), icon: const Icon(Icons.share_rounded, size: 18), label: const Text('شارك'))),
+        ]),
+        const SizedBox(height: 8),
+        InkWell(
+          onTap: () => openUrl(context, '${Config.base}/reels.html#invite'),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(children: [
+              Icon(Icons.play_circle_fill_rounded, color: s.brand),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('اتفرج على الشرح خطوة بخطوة', style: TextStyle(fontWeight: FontWeight.w600)),
+                  Text('فيديو الحلقة 9 في الريلز: إزاي تبعت لينكك والخصم بيتخصم إزاي', style: TextStyle(color: s.muted, fontSize: 12)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(children: [
+          stat(fmt(r.i('joined')), 'سجّلوا من لينكك'),
+          const SizedBox(width: 6),
+          stat(fmt(r.i('paid')), 'اشتركوا'),
+          const SizedBox(width: 6),
+          stat(fmt(r.i('available')), '${r.i('available') == 1 ? 'شهر' : 'شهور'} بخصم $pct مستنياك', hot: true),
+          const SizedBox(width: 6),
+          stat(fmt(r.i('used')), 'اتخصموا من تجديداتك'),
+        ]),
+        if (list.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          for (final x in list)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Builder(builder: (_) {
+                final t = x.s('state') == 'ready' ? ('🎁', 'اشترك · شهر بخصم $pct مستنيك') : (st[x.s('state')] ?? st['joined']!);
+                return Row(children: [
+                  Text(t.$1),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text.rich(TextSpan(children: [
+                      TextSpan(text: x.s('name'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                      TextSpan(text: '  ${t.$2} · ${dateAr(x.s('paidAt').isNotEmpty ? x.s('paidAt') : x.s('joinedAt'))}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                    ])),
+                  ),
+                ]);
+              }),
+            ),
+        ],
+        const SizedBox(height: 10),
+        Text(
+            'الخصم بيتخصم لوحده لما تبعت طلب اشتراك أو تجديد: شهر بخصم في كل شهر بتدفعه، لحد ما شهورك تخلص. '
+            'بيتحسب لما التاجر يدفع أول باقة (مش بالتسجيل بس)، وعلى الباقة بس: مش على الواتساب ولا الرسايل الإضافية'
+            '${noDiscName.isNotEmpty ? '، ومش على باقة «$noDiscName» لأن سعرها ثابت: شهورك بتستناك لحد ما تشترك في باقة أعلى' : ''}.',
+            style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.6)),
+      ]),
+    );
+  }
+
+  // ---------- «💎 الباقات» ----------
+  List<Widget> _plans(BuildContext context, PlanCtx c) {
+    final s = Sb.of(context), sv = c.waSvc();
+    final per = c.unitsPerMsg();
+    final stripShown = sv.n('price') > 0 && !sv.b('always') && !sv.b('on') && !sv.b('inPlan') && sv.s('coming').isEmpty;
+    return [
+      Text('الباقات المتاحة · الرسايل محسوبة على متجرك (≈ ${fmt(per.round())} وحدة للرسالة)', style: TextStyle(color: s.muted, fontSize: 13)),
+      const SizedBox(height: 10),
+      if (stripShown) ...[
+        Note('خدمة الواتساب اشتراك شهري لوحده بـ ${egp(sv.n('price'))}: المساعد يرد على زباينك على رقم واتساب متجرك. تفعّلها في أي وقت، مع باقة أو من غيرها.',
+            icon: '📱', color: const Color(0xFF1FAE55), action: sv.b('pending') ? null : TextButton(onPressed: () => _openWa(c), child: const Text('📱 فعّلها'))),
+        const SizedBox(height: 10),
+      ],
+      if (c.plans.isEmpty) const EmptyState('مفيش باقات متاحة دلوقتي. كلّمنا على واتساب.', icon: '💎'),
+      for (final p in c.plans) ...[_planCard(context, c, p), const SizedBox(height: 12)],
+      Note('عدد الرسايل تقديري: بيعتمد على حجم داتا متجرك واستهلاكك الحقيقي، وهتشوف استهلاكك أول بأول في الصفحة دي.',
+          icon: '💡', action: TextButton(onPressed: () => openUrl(context, '${Config.base}/pricing.html'), child: const Text('تفاصيل الأسعار ↗'))),
+    ];
+  }
+
+  Widget _planCard(BuildContext context, PlanCtx c, Json p) {
+    final s = Sb.of(context), me = c.plan, next = me.mOrNull('next');
+    final cur = me.s('name').isNotEmpty && me.i('id') == p.i('id');
+    final d = p.mOrNull('discount');
+    final ch = c.changeOf(p.i('id'));
+    var k = ch?.s('kind') ?? 'new';
+    final waiting = next != null && next.i('id') == p.i('id');
+    if (cur && k == 'new') k = 'renew';   // their own plan that ended: renewing it
+    final btn = k == 'renew' ? '🔁 جدّد الباقة' : k == 'upgrade' ? '⬆️ رقّي للباقة دي' : k == 'downgrade' ? (waiting ? '🔁 زوّد مدة الباقة الجاية' : '⬇️ انزل للباقة دي') : '📨 اطلب الباقة';
+    final note = k == 'upgrade' ? 'بتدفع فرق السعر بس: ${egp(ch?.n('amount'))}' : k == 'downgrade' && !waiting ? 'بتبدأ بعد ما باقتك الحالية تخلص' : '';
+    final msgs = c.planMsgs(p);
+    final label = d == null ? '' : (d.s('label').isNotEmpty ? d.s('label') : d.s('type') == 'percent' ? 'خصم ${nf(d.n('value'))}%' : 'وفّر ${nf(d.n('value'))} ج.م');
+    var maxPct = 0.0;
+    for (final q in p.ls('periods')) {
+      if (q.n('pct') > maxPct) maxPct = q.n('pct');
+    }
+    final mine1 = c.oldPriceOf(p.i('id')), offer = c.oldOffer, wa = c.pd.mOrNull('waAddon');
+    final pill = cur
+        ? Pill('باقتك', color: s.ok)
+        : waiting
+            ? Pill('جاية يوم ${dateAr(next.s('startsAt'))}', color: s.warn)
+            : d != null
+                ? Pill('🔥 $label', color: s.err)
+                : p.b('isFeatured')
+                    ? Pill('⭐ الأكثر طلبًا', color: s.brand)
+                    : null;
+    final dur = p.i('durationDays') == 30 ? 'شهر' : '${fmt(p.i('durationDays'))} يوم';
+    final strike = mine1 != null ? nf(mine1.regular) : d != null ? nf(p.n('priceEgp')) : '';
+    return CardBox(
+      border: cur ? s.ok.withValues(alpha: .6) : p.b('isFeatured') ? s.brand.withValues(alpha: .6) : null,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(p.s('name'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              if (p.s('description').isNotEmpty) Text(p.s('description'), style: TextStyle(color: s.muted, fontSize: 13)),
+            ]),
+          ),
+          ?pill,
+        ]),
+        const SizedBox(height: 8),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(nf(mine1 != null ? mine1.price : p.n('finalPrice')), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: s.brand)),
+          const SizedBox(width: 4),
+          Padding(padding: const EdgeInsets.only(bottom: 5), child: Text('ج.م / $dur', style: TextStyle(color: s.muted, fontSize: 13))),
+          if (strike.isNotEmpty) ...[
+            const SizedBox(width: 8),
+            Padding(padding: const EdgeInsets.only(bottom: 5), child: Text(strike, style: TextStyle(color: s.muted, decoration: TextDecoration.lineThrough))),
+          ],
+        ]),
+        if (mine1 != null)
+          _planNote(context, '🔒 سعرك القديم: فاضلك ${monthsAr(mine1.left)} بـ ${nf(mine1.price)} ج.م، وبعدها ${nf(mine1.regular)} ج.م', s.ok)
+        else if (offer != null && !p.b('noDiscounts'))
+          _planNote(context, '🔒 اشترك لحد ${dayMonth(offer.s('day'))}، وجدّد بنفس السعر أول ${monthsAr(offer.i('months'))} في الباقة', s.ok),
+        if (p.b('includesWa'))
+          _planNote(context, '📱 الواتساب جوه الباقة، من غير اشتراك زيادة', const Color(0xFF1FAE55))
+        else if (wa != null && wa.n('price') > 0)
+          _planNote(context, '📱 الواتساب باشتراك لوحده: +${nf(wa.n('price'))} ج.م في الشهر', s.muted),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(12)),
+          child: Row(children: [
+            const Text('💬', style: TextStyle(fontSize: 18)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text.rich(TextSpan(children: [TextSpan(text: fmt(msgs), style: const TextStyle(fontWeight: FontWeight.w800)), const TextSpan(text: ' رسالة في الشهر')])),
+                Text('تقريبًا، محسوبة على داتا متجرك', style: TextStyle(color: s.muted, fontSize: 12)),
+              ]),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 8),
+        for (final f in p.ss('features'))
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(featIcon(f), size: 18, color: s.brand),
+              const SizedBox(width: 8),
+              Expanded(child: Text(f, style: const TextStyle(fontSize: 14, height: 1.45))),
+            ]),
+          ),
+        if (maxPct > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(children: [
+              Expanded(child: Text('🔒 اشتراك 4 و 6 شهور وسنة بخصم لحد ${nf(maxPct)}%', style: TextStyle(color: s.muted, fontSize: 12.5))),
+              const Pill('قريبًا'),
+            ]),
+          ),
+        const SizedBox(height: 10),
+        cur || waiting ? OutlinedButton(onPressed: () => _openRequest(c, p.i('id')), child: Text(btn)) : FilledButton(onPressed: () => _openRequest(c, p.i('id')), child: Text(btn)),
+        if (note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(note, textAlign: TextAlign.center, style: TextStyle(color: s.muted, fontSize: 12.5))),
+      ]),
+    );
+  }
+
+  Widget _planNote(BuildContext context, String t, Color c) => Padding(padding: const EdgeInsets.only(top: 6), child: Text(t, style: TextStyle(color: c, fontSize: 13, height: 1.5)));
+
+  // ---------- «📨 طلباتي والردود» (renderReqList) ----------
+  List<Widget> _reqs(BuildContext context, PlanCtx c) {
+    final s = Sb.of(context), rs = c.requests;
+    if (rs.isEmpty) return const [EmptyState('لسه مابعتش طلبات. اختار باقة من «الباقات» وابعت أول طلب.', icon: '📨')];
+    final again = rs.first.s('status') == 'rejected' ? rs.first.i('id') : 0;   // only the newest one, if it was rejected, can be sent again
+    final out = <Widget>[Text('كل طلب بعته، وحالته، ورد الإدارة عليه. الإدارة بتراجع التحويل وبتفعّل أو بترد عليك بالسبب.', style: TextStyle(color: s.muted, fontSize: 13, height: 1.55))];
+    var month = '';
+    for (final r in rs) {
+      final m = monthYear(r.s('at'));
+      if (m != month) {
+        month = m;
+        out.add(Padding(padding: const EdgeInsets.only(top: 14, bottom: 6), child: Text(m, style: TextStyle(color: s.muted, fontWeight: FontWeight.w700))));
+      }
+      final t = rqType(r), cancelled = r.s('status') == 'cancelled';
+      final meta = [
+        dateAr(r.s('at')),
+        egp(r.n('amount')),
+        if (r.n('refAmount') > 0) '🎁 خصم دعوة تاجر ${egp(r.n('refAmount'))}',
+        if (r.s('method').isNotEmpty) r.s('method'),
+        if (r.s('refNo').isNotEmpty) 'الرقم المرجعي: ${r.s('refNo')}',
+        if (r.s('waPhone').isNotEmpty) '📱 ${r.s('waPhone')}',
+        if (r.s('kind') == 'wa' && r.i('waCount') > 1) '${fmt(r.i('waCount'))} رقم واتساب',
+        if (r.s('calc').isNotEmpty && r.s('what') == 'wa-add') r.s('calc'),
+      ].join(' · ');
+      out.add(Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Opacity(
+          opacity: cancelled ? .6 : 1,
+          child: CardBox(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _icon(t, size: 34),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(t.name, style: TextStyle(color: s.muted, fontSize: 12)),
+                    Text(reqTitle(r), style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ]),
+                ),
+                reqPill(context, r),
+              ]),
+              const SizedBox(height: 6),
+              Text(meta, style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
+              if (r.s('note').isNotEmpty) Text('📝 ملاحظتك: ${r.s('note')}', style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
+              if (r.s('status') == 'pending') Text('⏳ الإدارة بتراجع التحويل، والرد هيظهرلك هنا.', style: TextStyle(color: s.muted, fontSize: 12.5)),
+              if (r.s('status') == 'approved') Padding(padding: const EdgeInsets.only(top: 4), child: Text(resultLine(c, r), style: TextStyle(color: s.ok, fontSize: 13, height: 1.5))),
+              if (r.s('status') == 'rejected' || (r.s('adminNote').isNotEmpty && !cancelled)) ...[const SizedBox(height: 8), _Reply(r)],
+              if (r.i('id') == again)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(onPressed: () => _resend(c, rs.first), child: const Text('✏️ عدّل وابعته تاني'))),
+                ),
+            ]),
+          ),
+        ),
+      ));
+    }
+    return out;
+  }
+
+  // ---------- «🧾 سجل اشتراكاتي» (renderSubs) ----------
+  List<Widget> _subs(BuildContext context, PlanCtx c) {
+    final s = Sb.of(context), ss = c.subs, now = DateTime.now();
+    if (ss.isEmpty) return const [EmptyState('مفيش اشتراكات لسه. أول ما الإدارة تفعّل طلبك هيظهر هنا.', icon: '🧾')];
+    var paid = 0.0;
+    String? first;
+    for (final x in ss) {
+      paid += x.n('paid');
+      if (first == null || (parseIso(x.s('startsAt'))?.isBefore(parseIso(first) ?? now) ?? false)) first = x.s('startsAt');
+    }
+    final out = <Widget>[
+      KpiGrid([
+        Kpi(icon: '💰', label: 'إجمالي اللي دفعته', value: egp(paid)),
+        Kpi(icon: '📅', label: 'معانا من', value: dateAr(first)),
+        Kpi(icon: '🧾', label: 'عدد الاشتراكات', value: fmt(ss.length)),
+      ]),
+      const SizedBox(height: 12),
+    ];
+    for (final x in ss) {
+      final st = parseIso(x.s('startsAt')), en = parseIso(x.s('endsAt'));
+      final live = en != null && st != null && en.isAfter(now) && !st.isAfter(now), later = st != null && st.isAfter(now);
+      final cnl = x.s('kind') == 'council', top = x.b('topup');
+      final t = cnl
+          ? const ReqKind('🧠', Color(0xFFB0762A), 'فكّر معانا')
+          : reqKinds[top ? 'topup' : x.s('kind') == 'upgrade' ? 'upgrade' : x.s('kind') == 'wa' ? 'wa-new' : x.s('kind') == 'shop' ? 'shop-new' : 'new']!;
+      final title = top || cnl
+          ? x.s('plan')
+          : x.s('kind') == 'upgrade'
+              ? 'ترقية لباقة ${x.s('plan')}'
+              : x.s('kind') == 'wa'
+                  ? 'خدمة الواتساب · ${monthsAr(x.i('months'))}'
+                  : x.s('kind') == 'shop'
+                      ? 'إيجار المتجر · ${monthsAr(x.i('months'))}'
+                      : '${x.s('plan')} · ${monthsAr(x.i('months'))}';
+      final meta = cnl
+          ? '${dateAr(x.s('startsAt'))} · دفعت ${egp(x.n('paid'))} · مابتخلصش بوقت'
+          : top
+              ? 'لشهر ${monthYear(x.s('startsAt'))} · دفعت ${egp(x.n('paid'))}'
+              : 'من ${dateAr(x.s('startsAt'))} لحد ${dateAr(x.s('endsAt'))} · ${x.s('kind') == 'upgrade' ? 'دفعت فرق السعر ' : 'دفعت '}${egp(x.n('paid'))}';
+      final pill = top || cnl
+          ? null
+          : live
+              ? Pill('شغالة دلوقتي', color: s.ok)
+              : later
+                  ? Pill('هتبدأ ${dateAr(x.s('startsAt'))}', color: s.warn)
+                  : const Pill('خلصت');
+      final span = en != null && st != null ? en.difference(st).inMilliseconds : 0;
+      final leftPct = live && span > 0 ? en.difference(now).inMilliseconds * 100 / span : 0.0;
+      out.add(Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Opacity(
+          opacity: !live && !later && !top && !cnl ? .6 : 1,
+          child: CardBox(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _icon(t, size: 34),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(t.name, style: TextStyle(color: s.muted, fontSize: 12)),
+                    Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ]),
+                ),
+                ?pill,
+              ]),
+              const SizedBox(height: 6),
+              Text(meta, style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
+              if (live && !top) ...[
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: LinearProgressIndicator(value: (leftPct < 3 ? 3 : leftPct).clamp(0, 100) / 100, minHeight: 6, color: t.color, backgroundColor: s.line),
+                ),
+              ],
+            ]),
+          ),
+        ),
+      ));
+    }
+    return out;
+  }
+}
+
+/// the three steps of a request: sent → the admin checks the transfer → on / rejected (state: done / cur / bad / "")
+class _Steps extends StatelessWidget {
+  final List<(String, String, String, String)> steps;
+  const _Steps({required this.steps});
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      for (var i = 0; i < steps.length; i++)
+        Expanded(
+          child: Builder(builder: (_) {
+            final (ic, t, sub, st) = steps[i];
+            final c = st == 'done' ? s.ok : st == 'bad' ? s.err : st == 'cur' ? s.warn : s.muted;
+            return Column(children: [
+              Container(
+                width: 30,
+                height: 30,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: st.isEmpty ? s.soft : c.withValues(alpha: .15), shape: BoxShape.circle, border: Border.all(color: c.withValues(alpha: .6))),
+                child: Text(ic, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 13)),
+              ),
+              const SizedBox(height: 4),
+              Text(t, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: st.isEmpty ? s.muted : s.ink)),
+              Text(sub, textAlign: TextAlign.center, style: TextStyle(color: s.muted, fontSize: 11.5)),
+            ]);
+          }),
+        ),
+    ]);
+  }
+}
+
+/// the admin's reply as a chat bubble (the web's replyHtml)
+class _Reply extends StatelessWidget {
+  final Json r;
+  const _Reply(this.r);
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    final bad = r.s('status') == 'rejected';
+    final c = bad ? s.err : s.ok;
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Container(
+        width: 30,
+        height: 30,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(gradient: s.grad, shape: BoxShape.circle),
+        child: const Text('S', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: c.withValues(alpha: .08), borderRadius: BorderRadius.circular(12), border: Border.all(color: c.withValues(alpha: .3))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${bad ? 'سبب الرفض من الإدارة' : 'رسالة من الإدارة'}${r.s('decidedAt').isNotEmpty ? ' · ${ago(r.s('decidedAt'))}' : ''}', style: TextStyle(fontWeight: FontWeight.w700, color: c, fontSize: 13)),
+            const SizedBox(height: 2),
+            SelectableText(r.s('adminNote').isNotEmpty ? r.s('adminNote') : 'مفيش سبب مكتوب. كلّمنا على واتساب ونفهّمك.', style: const TextStyle(fontSize: 14, height: 1.55)),
+          ]),
+        ),
+      ),
+    ]);
+  }
+}
+
+/// «مواعيدك»: one date, with how much of its time is left
+class _DateRow extends StatelessWidget {
+  final String icon, title, sub;
+  final double? left;
+  final bool warn;
+  final Color color;
+  const _DateRow({required this.icon, required this.title, required this.sub, this.left, required this.warn, required this.color});
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    final c = warn ? s.err : color;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          width: 34,
+          height: 34,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(10)),
+          child: Text(icon, style: const TextStyle(fontSize: 16)),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: warn ? s.err : s.ink)),
+            Text(sub, style: TextStyle(color: s.muted, fontSize: 12.5)),
+            if (left != null) ...[
+              const SizedBox(height: 4),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(99),
+                child: LinearProgressIndicator(value: left!.clamp(3, 100) / 100, minHeight: 5, color: c, backgroundColor: s.line),
+              ),
+            ],
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// the usage ring (the web's .mp-ring), filling up when it shows
+class _Ring extends StatelessWidget {
+  final double value;
+  final String label;
+  const _Ring({required this.value, required this.label});
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    final c = value >= 85 ? s.err : value >= 60 ? s.warn : s.brand;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: value.clamp(0, 100) / 100),
+      duration: const Duration(milliseconds: 900),
+      curve: Curves.easeOutCubic,
+      builder: (context, v, _) => SizedBox(
+        width: 112,
+        height: 112,
+        child: Stack(alignment: Alignment.center, children: [
+          SizedBox.expand(child: CircularProgressIndicator(value: v, strokeWidth: 10, color: c, backgroundColor: s.line, strokeCap: StrokeCap.round)),
+          Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(pct(value.round()), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: Text(label, textAlign: TextAlign.center, style: TextStyle(color: s.muted, fontSize: 10.5, height: 1.25))),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+/// opens «باقتي» from another screen (e.g. a banner): `openPlan(context, kind: 'topup')`
+void openPlan(BuildContext context, {String kind = ''}) => context.push(kind.isEmpty ? '/m/plan' : '/m/plan?kind=$kind');
