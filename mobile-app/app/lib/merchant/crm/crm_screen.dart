@@ -1,0 +1,862 @@
+// «👥 زبايني» (dashboard.html's customers panel, api/customers.ashx → Crm.cs): the tab (MCrmScreen) and /m/crm?group= on top.
+//   GET customers.ashx?g=&m=&q=&sort=&page=   the list, 30 a page (+ groups, marks, watch, returns, alert, shopify/eo/own/whatsapp)
+//   POST ?action=checked {id}   «✓ اتأكدت» on a new order from someone who returns
+//   POST ?action=alert {enabled}   «⚠️ نبّهني لما زبون بيرجّع يطلب تاني»
+//   POST ?action=sync   «🔄 اسحب أوردرات Shopify» (when Shopify is linked)
+//   add / import / export: crm_tools.dart. A row opens /m/crm/<phone>; «📣 ابعتلهم عرض» opens /m/offers/new?group=<g>.
+// While Shopify's first pull runs (pulling), the list loads again every 6 s, like the web (at most 60 times).
+import 'dart:async';
+
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../core/me.dart';
+import '../../ui/kit.dart';
+import '../../ui/shell.dart' show TabBack;
+import 'common.dart';
+import 'crm_tools.dart';
+
+class CrmScreen extends StatefulWidget {
+  final String group;
+  final bool tab;
+  const CrmScreen({super.key, this.group = '', this.tab = false});
+  @override
+  State<CrmScreen> createState() => _CrmScreenState();
+}
+
+class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
+  Json? cr;
+  List<Json> rows = [];
+  int page = 0, seq = 0, polls = 0, searchGen = 0;
+  late String g = widget.group, m = '', q = '', sort = 'recent';
+  Object? error;
+  bool moreBusy = false, guideOpen = false, alertBusy = false, away = false;
+  Timer? pollT, qT;
+  final searchFocus = FocusNode();
+  final scroll = ScrollController();
+  final searchKey = GlobalKey();
+  late final search = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _guide();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    pollT?.cancel();
+    qT?.cancel();
+    searchFocus.dispose();
+    scroll.dispose();
+    search.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    away = state != AppLifecycleState.resumed;
+    if (!away && cr != null && cr!.b('pulling')) _load();
+  }
+
+  // the guide is open on the first visit, like the web (sb-cr-guide)
+  Future<void> _guide() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final first = !p.containsKey('sb-cr-guide');
+      await p.setString('sb-cr-guide', '1');
+      if (first && mounted) setState(() => guideOpen = true);
+    } catch (_) {}
+  }
+
+  Map<String, String> _qs([Map<String, String> extra = const {}]) => {
+        if (g.isNotEmpty) 'g': g,
+        if (m.isNotEmpty) 'm': m,
+        if (q.isNotEmpty) 'q': q,
+        if (sort != 'recent') 'sort': sort,
+        ...extra,
+      };
+
+  /// page 0 again, or the next one after it
+  Future<void> _load({bool next = false}) async {
+    final my = ++seq;
+    try {
+      final r = asJson(await Api.I.get('customers.ashx', q: _qs({'page': '${next ? page + 1 : 0}'})));
+      if (my != seq || !mounted) return;   // a newer search is on its way
+      setState(() {
+        cr = r;
+        error = null;
+        if (next) {
+          page++;
+          rows = [...rows, ...r.ls('rows')];
+        } else {
+          page = 0;
+          rows = r.ls('rows');
+        }
+        if (g != r.s('group')) g = r.s('group');
+      });
+      _poll();
+    } catch (e) {
+      if (my != seq || !mounted) return;
+      if (cr == null) {
+        setState(() => error = e);
+      } else {
+        toast(context, errText(e), error: true);
+      }
+    }
+  }
+
+  // Shopify's first pull: its orders come in while the page is open
+  void _poll() {
+    pollT?.cancel();
+    final c = cr;
+    if (c == null) return;
+    if (!c.b('pulling')) {
+      polls = 0;
+      return;
+    }
+    if (polls >= 60) return;
+    polls++;
+    pollT = Timer(const Duration(seconds: 6), () {
+      if (mounted && !away) _load();
+    });
+  }
+
+  void _setGroup(String to) {
+    setState(() => g = g == to ? '' : to);
+    _load();
+  }
+
+  void _clear() {
+    qT?.cancel();
+    search.clear();
+    setState(() {
+      g = '';
+      m = '';
+      q = '';
+    });
+    _load();
+  }
+
+  Future<void> _open(String phone) async {
+    await context.push('/m/crm/$phone');
+    if (mounted) _load();
+  }
+
+  Future<void> _add() async {
+    final p = await addCustomer(context);
+    if (p == null || !mounted) return;
+    _load();
+    _open(p);
+  }
+
+  Future<void> _import() async {
+    if (await importOrders(context) && mounted) _load();
+  }
+
+  Future<void> _sync() async {
+    try {
+      await Api.I.post('customers.ashx', {}, q: {'action': 'sync'});
+      if (!mounted) return;
+      toast(context, '🔄 بنسحب أوردراتك من Shopify، هيظهروا هنا لوحدهم.');
+      polls = 0;
+      _load();
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
+  Future<void> _menu() async {
+    final c = cr ?? const <String, dynamic>{};
+    final acts = <(String, Future<void> Function())>[
+      ('➕ ضيف زبون', _add),
+      ('⬆️ ارفع أوردرات قديمة', _import),
+      if (c.i('all') > 0) ('📥 نزّل Excel', () => exportCustomers(context, _qs())),
+      if (c.b('shopify')) ('🔄 اسحب أوردرات Shopify', _sync),
+      if (Me.I.can('broadcast')) ('📣 ابعت عرض', () async => context.push('/m/offers')),
+    ];
+    final a = await pickFrom<(String, Future<void> Function())>(context, title: '👥 زبايني', items: acts, label: (x) => x.$1);
+    if (a != null && mounted) await a.$2();
+  }
+
+  Future<void> _checked(int id) async {
+    try {
+      await Api.I.post('customers.ashx', {'id': id}, q: {'action': 'checked'});
+      if (!mounted) return;
+      toast(context, 'تمام ✓');
+      _load();
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
+  Future<void> _alert(bool want) async {
+    setState(() => alertBusy = true);
+    try {
+      await Api.I.post('customers.ashx', {'enabled': want}, q: {'action': 'alert'});
+      if (!mounted) return;
+      setState(() => cr!['alert'] = {...cr!.m('alert'), 'on': want});
+      toast(context, want ? 'هنبّهك قبل الشحن ✅' : 'التنبيه اتقفل');
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    } finally {
+      if (mounted) setState(() => alertBusy = false);
+    }
+  }
+
+  void _toSearch() {
+    final c = searchKey.currentContext;
+    if (c != null) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 300));
+    searchFocus.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final leading = widget.tab ? const TabBack() : null;
+    if (!Me.I.can('crm')) return PlanLocked(title: '👥 زبايني', what: 'زبايني', leading: leading);
+    return SbPage(
+      leading: leading,
+      title: '👥 زبايني',
+      actions: [
+        IconButton(tooltip: 'ضيف زبون', onPressed: _add, icon: const Icon(Icons.person_add_alt_1_rounded)),
+        IconButton(tooltip: 'المزيد', onPressed: _menu, icon: const Icon(Icons.more_horiz_rounded)),
+      ],
+      body: cr == null
+          ? (error == null
+              ? const Center(child: CircularProgressIndicator())
+              : ErrorState(
+                  message: errText(error!),
+                  onRetry: () {
+                    setState(() => error = null);
+                    _load();
+                  }))
+          : RefreshIndicator(onRefresh: _load, child: _list(context, cr!)),
+    );
+  }
+
+  Widget _list(BuildContext context, Json c) {
+    final s = Sb.of(context);
+    final all = c.i('all');
+    final canG = c.b('canGroups') && Me.I.can('crmgroups'), canR = c.b('canReturns') && Me.I.can('returns');
+    final kids = <Widget>[
+      Text.rich(
+        TextSpan(children: [
+          const TextSpan(text: 'كل زبون في ملف واحد: أوردراته وكلامه'),
+          if (canG) const TextSpan(text: '، ومين تبيعله تاني'),
+          if (canR) const TextSpan(text: '، ومين تاخد بالك منه قبل ما تشحن'),
+          const TextSpan(text: '.'),
+        ]),
+        style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.5),
+      ),
+      if (canR && c.ls('watch').isNotEmpty) _watch(context, c.ls('watch')),
+      _Guide(c: c, canG: canG, canR: canR, open: guideOpen, onGroup: (k) {
+        setState(() {
+          g = k;
+          m = '';
+          q = '';
+        });
+        search.clear();
+        _load();
+      }, onSearch: _toSearch, onSpent: () {
+        setState(() => sort = 'spent');
+        _load();
+      }, onUp: _import),
+      if (all > 0) _groups(context, c, canG, canR),
+      if (crGroups.containsKey(g)) _do(context, c),
+      if (all > 0) _bar(context, c, canR),
+      ..._rows(context, c),
+      if (c.b('more'))
+        Center(
+          child: OutlinedButton(
+            onPressed: moreBusy
+                ? null
+                : () async {
+                    setState(() => moreBusy = true);
+                    await _load(next: true);
+                    if (mounted) setState(() => moreBusy = false);
+                  },
+            child: Text(moreBusy ? '…' : 'اعرض كمان'),
+          ),
+        ),
+      if (canR) _alertCard(context, c),
+      Expand(
+        title: '💡 البيانات دي بتيجي منين؟',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: const [
+          _How('الأوردرات:', 'من Shopify (آخر 60 يوم، وبعدها كل جديد) ومن EasyOrders (من يوم الربط)، ومن أي ملف ترفعه أو أوردر تسجّله بإيدك.'),
+          _How('اتسلم ولا رجع:', 'زي ما متجرك أو شركة الشحن بتبلّغ. ولو مابلّغوش، غيّر الحالة إنت من ملف الزبون، وهتفضل زي ما كتبتها.'),
+          _How('باقي الملف:', 'كلامه على الواتساب (آخر 60 يوم)، والسلات اللي سابها، و«بلّغني لما يرجع»، والعروض اللي بعتهاله.'),
+          _How('اللي كلّمك على المسنجر أو الإنستجرام أو تيليجرام أو شات موقعك', 'بيظهر هنا لما يسيب رقمه.'),
+          _How('زباينك ليك إنت بس:', 'محدش من التجار التانيين بيشوفهم، وتقدر تمسح بيانات أي زبون من ملفه.'),
+        ]),
+      ),
+    ];
+    return ListView.separated(
+      controller: scroll,
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+      itemCount: kids.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (_, i) => kids[i],
+    );
+  }
+
+  // ---- new orders from people who return (or «ماتشحنلوش») ----
+  Widget _watch(BuildContext context, List<Json> w) {
+    final s = Sb.of(context);
+    final n = w.length;
+    final title = '⚠️ ${plural(n, 'أوردر جديد', 'أوردرين جداد', 'أوردرات جديدة', 'أوردر جديد')}${n == 1 ? ' محتاج' : ' محتاجين'} تبص ${n == 1 ? 'عليه' : 'عليهم'} قبل الشحن';
+    return CardBox(
+      color: s.err.withValues(alpha: .07),
+      border: s.err.withValues(alpha: .4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(title, style: TextStyle(fontWeight: FontWeight.w700, color: s.err, fontSize: 15)),
+        Text('كلّمهم وأكّد قبل ما تشحن، أو اطلب مصاريف الشحن مقدم.', style: TextStyle(color: s.muted, fontSize: 13)),
+        for (final o in w) ...[
+          Divider(color: s.line, height: 20),
+          Text.rich(TextSpan(children: [
+            TextSpan(text: o.s('name').isNotEmpty ? o.s('name') : localPhone(o.s('phone')), style: const TextStyle(fontWeight: FontWeight.w700)),
+            const TextSpan(text: ' · '),
+            WidgetSpan(alignment: PlaceholderAlignment.baseline, baseline: TextBaseline.alphabetic, child: Ltr(o.s('order'))),
+            if (o.s('total').isNotEmpty) TextSpan(text: ' · ${crAr(o.s('total'))}'),
+          ])),
+          const SizedBox(height: 2),
+          Text.rich(
+            TextSpan(children: [
+              TextSpan(text: crAr(o.s('risk')), style: TextStyle(color: s.err, fontWeight: FontWeight.w600)),
+              TextSpan(text: ' · ${crWhen(o.s('at'))}${o.s('items').isNotEmpty ? ' · ${o.s('items')}' : ''}${o.s('told').isNotEmpty ? ' · ${o.s('told')}' : ''}'),
+            ]),
+            style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5),
+          ),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            FilledButton(onPressed: () => openWhatsApp(context, o.s('phone')), child: const Text('💬 كلّمه')),
+            OutlinedButton(onPressed: () => _open(o.s('phone')), child: const Text('👤 ملفه')),
+            BusyButton('✓ اتأكدت', ghost: true, onPressed: () => _checked(o.i('id'))),
+          ]),
+        ],
+      ]),
+    );
+  }
+
+  // ---- the groups: each is a filter, and (but the last) an offer one tap away ----
+  Widget _groups(BuildContext context, Json c, bool canG, bool canR) {
+    final keys = [if (canG) ...['fresh', 'vip', 'lost', 'cart', 'ask', 'wait'], if (canR) 'back'];
+    if (keys.isEmpty) return const SizedBox.shrink();
+    final gs = c.m('groups');
+    final tiles = [
+      ('', const CrGroup('👥', 'كل زباينك', Color(0xFFE8774A), 'من كل القنوات', ''), c.i('all')),
+      for (final k in keys) (k, crGroups[k]!, gs.m(k).i('n')),
+    ];
+    return SizedBox(
+      height: 92,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: tiles.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, i) {
+          final t = tiles[i];
+          return _GroupTile(
+            group: t.$2,
+            n: t.$3,
+            on: g == t.$1,
+            onTap: () {
+              if (t.$1.isNotEmpty) {
+                _setGroup(t.$1);
+              } else if (g.isNotEmpty) {
+                _setGroup(g);   // «كل زباينك»: no group
+              }
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _do(BuildContext context, Json c) {
+    final s = Sb.of(context);
+    final gr = crGroups[g]!;
+    final x = c.m('groups').m(g);
+    final n = x.i('n'), send = x.i('send');
+    final rt = c.m('returns');
+    final done = rt.i('returned') + rt.i('delivered');
+    final line = g == 'back'
+        ? (done > 0 ? 'آخر 60 يوم: رجع ${fmt(rt.i('returned'))} من ${fmt(done)} أوردر وصلوا لنهايتهم (${fmt((rt.i('returned') * 100 / done).round())}%).' : 'لسه مفيش أوردرات حالتها معروفة آخر 60 يوم.')
+        : n == 0
+            ? 'مفيش حد هنا دلوقتي.'
+            : send == n
+                ? 'العرض يوصل للـ ${fmt(n)} كلهم.'
+                : send > 0
+                    ? 'العرض يوصل لـ ${custN(send)}. الباقي بعتوا «وقف» أو بيرجّعوا أوردرات.'
+                    : 'مفيش حد نقدر نبعتله: بعتوا «وقف» أو بيرجّعوا أوردرات.';
+    return CardBox(
+      color: gr.c.withValues(alpha: .07),
+      border: gr.c.withValues(alpha: .45),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('${gr.i} ${gr.n}', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, color: gr.c)),
+        const SizedBox(height: 2),
+        Text(gr.d, style: const TextStyle(height: 1.5)),
+        const SizedBox(height: 4),
+        Text(line, style: TextStyle(color: s.muted, fontSize: 13, height: 1.5)),
+        if ((g != 'back' && Me.I.can('broadcast')) || n > 0) const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          if (g != 'back' && Me.I.can('broadcast')) FilledButton(onPressed: send > 0 ? () => context.push('/m/offers/new?group=$g') : null, child: const Text('📣 ابعتلهم عرض')),
+          if (n > 0) OutlinedButton(onPressed: () => exportCustomers(context, _qs()), child: const Text('📥 نزّلهم Excel')),
+        ]),
+      ]),
+    );
+  }
+
+  // ---- search, mark, sort ----
+  Widget _bar(BuildContext context, Json c, bool canR) {
+    final s = Sb.of(context);
+    final marks = c.m('marks');
+    final anyMark = crMarks.keys.any((k) => marks.i(k) > 0);
+    final sorts = crSorts.keys.where((k) => k != 'returns' || canR).toList();
+    return Column(key: searchKey, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      TextField(
+        controller: search,
+        focusNode: searchFocus,
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(
+          hintText: 'اسم أو رقم موبايل أو رقم أوردر',
+          prefixIcon: const Icon(Icons.search_rounded),
+          suffixIcon: search.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'امسح',
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () {
+                    search.clear();
+                    qT?.cancel();
+                    setState(() => q = '');
+                    _load();
+                  }),
+        ),
+        onChanged: (v) {
+          setState(() {});
+          qT?.cancel();
+          qT = Timer(const Duration(milliseconds: 300), () {
+            if (v.trim() == q) return;
+            setState(() => q = v.trim());
+            _load();
+          });
+        },
+      ),
+      const SizedBox(height: 8),
+      Row(children: [
+        if (anyMark || m.isNotEmpty) ...[
+          Expanded(
+            child: _Pick(
+              label: m.isEmpty ? 'كل العلامات' : crMarks[m]!,
+              onTap: () async {
+                final v = await pickFrom<String>(context,
+                    title: 'العلامة', items: ['', ...crMarks.keys], selected: m, label: (k) => k.isEmpty ? 'كل العلامات' : '${crMarks[k]} (${fmt(marks.i(k))})');
+                if (v == null || v == m) return;
+                setState(() => m = v);
+                _load();
+              },
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+        Expanded(
+          child: _Pick(
+            label: '↕️ ${crSorts[sort]}',
+            onTap: () async {
+              final v = await pickFrom<String>(context, title: 'الترتيب', items: sorts, selected: sort, label: (k) => crSorts[k]!);
+              if (v == null || v == sort) return;
+              setState(() => sort = v);
+              _load();
+            },
+          ),
+        ),
+      ]),
+      Builder(builder: (context) {
+        final f = g.isNotEmpty || m.isNotEmpty || q.isNotEmpty;
+        final t = (f ? (c.i('total') > 0 ? custN(c.i('total')) : '') : custN(c.i('total'))) + (c.b('pulling') ? ' · 🔄 بنسحب أوردرات آخر 60 يوم من Shopify…' : '');
+        return t.isEmpty ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(top: 10), child: Text(t, style: TextStyle(color: s.muted, fontSize: 13)));
+      }),
+    ]);
+  }
+
+  // ---- the customers ----
+  List<Widget> _rows(BuildContext context, Json c) {
+    final out = <Widget>[];
+    String warn = '';
+    if (c.b('shopify') && !c.b('shopifyScope')) {
+      warn = '⚠️ تطبيق Shopify ناقصه صلاحية read_orders، فمش هنقدر نجيب أوردراتك. ضيفها في Scopes واعمل Release ووافق عليها، وبعدين اربط تاني من «داتا المتجر».';
+    } else if (c.i('noPhone') >= 5 && c.i('noPhone') * 2 > c.i('orders')) {
+      warn = 'ℹ️ ${fmt(c.i('noPhone'))} أوردر من غير رقم موبايل. لو ده في كل أوردرات Shopify، غالبًا باقتك على Shopify مخبّية أرقام الزباين عن التطبيقات. تقدر ترفع أوردراتك من ملف بدل كده.';
+    }
+    if (warn.isNotEmpty) out.add(Note(warn, color: Sb.of(context).warn));
+    if (c.i('all') == 0) {
+      if (c.b('pulling')) {
+        out.add(const _Empty(icon: '🔄', title: 'بنسحب أوردراتك من Shopify', text: 'أول مرة بتاخد دقيقة أو اتنين. زباينك هيظهروا هنا لوحدهم.'));
+      } else {
+        final linked = c.b('shopify') || c.b('eo') || c.b('own') || !Me.I.can('shopify');
+        out.add(_Empty(
+          icon: '👥',
+          title: 'زباينك هيظهروا هنا لوحدهم',
+          text: 'أول ما زبون يكلّمك على الواتساب أو يعمل أوردر، هتلاقيله ملف هنا. ابدأ بأي واحدة من دول:',
+          actions: [
+            if (!linked) FilledButton(onPressed: () => context.push('/m/data'), child: const Text('🛍️ اربط متجرك')),
+            if (!c.b('whatsapp')) OutlinedButton(onPressed: () => context.push('/m/wa'), child: const Text('💬 اربط الواتساب')),
+            OutlinedButton(onPressed: _import, child: const Text('⬆️ ارفع أوردرات قديمة')),
+            OutlinedButton(onPressed: _add, child: const Text('➕ ضيف زبون')),
+          ],
+        ));
+      }
+    } else if (rows.isEmpty) {
+      out.add(_Empty(
+        icon: '🔍',
+        title: q.isNotEmpty ? 'مفيش زبون بالبحث ده' : 'مفيش حد هنا دلوقتي',
+        text: q.isNotEmpty ? 'جرّب جزء من الاسم، أو آخر كام رقم من الموبايل.' : 'أول ما حد يبقى مناسب للمجموعة دي هيظهر لوحده.',
+        actions: [OutlinedButton(onPressed: _clear, child: const Text('اعرض كل زباينك'))],
+      ));
+    } else {
+      for (final r in rows) {
+        out.add(_Row(r: r, group: g, onTap: () => _open(r.s('phone'))));
+      }
+    }
+    return out;
+  }
+
+  // ---- the returns alert ----
+  Widget _alertCard(BuildContext context, Json c) {
+    final a = c.m('alert');
+    final team = a.ss('team');
+    final on = a.b('on');
+    final w = <String>[];
+    // «متجري» feeds the alert too (Crm.FromShop): the web shows this line even then
+    if (on && !c.b('shopify') && !c.b('eo') && !c.b('own')) w.add('ℹ️ التنبيه محتاج متجرك مربوط (Shopify ربط كامل أو EasyOrders)، عشان نعرف بالأوردر أول ما يتعمل.');
+    if (on && a.s('cant').isNotEmpty) {
+      w.add('ℹ️ ${a.s('cant')}، فالتنبيه هيظهر هنا بس ومش هيتبعت على الواتساب.');
+    } else if (on && team.isEmpty && a.s('owner').isEmpty) {
+      w.add('ℹ️ اكتب رقمك في صفحة «واتساب» (مميزات الواتساب) عشان التنبيه يوصلك.');
+    }
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SwitchRow(
+          title: '⚠️ نبّهني لما زبون بيرجّع يطلب تاني',
+          sub: 'أول ما زبون رجّع قبل كده (أو علّمت عليه «ماتشحنلوش») يعمل أوردر جديد، يوصل تنبيه على الواتساب ${team.isNotEmpty ? 'لفريقك بالدور (${team.join('، ')})' : 'على رقمك'} قبل ما تشحن، ويبان هنا فوق وجنب الأوردر في تأكيد الطلبات.',
+          value: on,
+          onChanged: alertBusy ? null : _alert,
+        ),
+        if (w.isNotEmpty) ...[const SizedBox(height: 6), warnLines(context, w)],
+      ]),
+    );
+  }
+}
+
+class _GroupTile extends StatelessWidget {
+  final CrGroup group;
+  final int n;
+  final bool on;
+  final VoidCallback onTap;
+  const _GroupTile({required this.group, required this.n, required this.on, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    final c = group.c;
+    return Semantics(
+      button: true,
+      selected: on,
+      child: Opacity(
+        opacity: n == 0 && !on ? .6 : 1,
+        child: Material(
+          color: on ? c.withValues(alpha: .14) : s.card,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: on ? c : s.line, width: on ? 1.5 : 1)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox(
+              width: 148,
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Text(group.i, style: const TextStyle(fontSize: 18)),
+                    const Spacer(),
+                    Text(fmt(n), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: c)),
+                  ]),
+                  const SizedBox(height: 4),
+                  Text(group.n, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                  Text(crAr(group.h), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: s.muted, fontSize: 11.5)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Pick extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  const _Pick({required this.label, required this.onTap});
+  @override
+  Widget build(BuildContext context) => OutlinedButton(
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10)),
+        child: Row(children: [
+          Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          const Icon(Icons.expand_more_rounded, size: 20),
+        ]),
+      );
+}
+
+/// one customer in the list (the web's .cr-row)
+class _Row extends StatelessWidget {
+  final Json r;
+  final String group;
+  final VoidCallback onTap;
+  const _Row({required this.r, required this.group, required this.onTap});
+
+  List<Widget> _badges() {
+    final out = <Widget>[];
+    if (r.s('risk').isNotEmpty) out.add(CrBadge('↩️ ${crAr(r.s('risk'))}', bad: true));
+    final mark = r.s('mark');
+    if (mark.isNotEmpty && crMarks.containsKey(mark) && !(mark == 'block' && r.s('risk').isNotEmpty)) out.add(CrBadge(crMarks[mark]!, mark: true));
+    for (final x in r.ss('groups')) {
+      final gr = crGroups[x];
+      if (gr != null && x != group) out.add(CrBadge('${gr.i} ${gr.n}'));
+    }
+    if (r.b('stopped')) out.add(const CrBadge('🚫 وقف'));
+    return out;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    final name = r.s('name'), phone = r.s('phone');
+    final ch = r.ss('ch').map((k) => crChannels[k] ?? '').join();
+    final b = _badges();
+    final kept = r.i('kept') > 0;
+    return CardBox(
+      onTap: onTap,
+      border: r.s('risk').isNotEmpty ? s.err.withValues(alpha: .45) : null,
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 4, 12),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        CrAvatar(name, phone, size: 40),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            name.isNotEmpty
+                ? Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))
+                : Ltr(localPhone(phone), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+            const SizedBox(height: 2),
+            Text.rich(
+              TextSpan(children: [
+                name.isNotEmpty ? WidgetSpan(alignment: PlaceholderAlignment.baseline, baseline: TextBaseline.alphabetic, child: Ltr(localPhone(phone), style: TextStyle(color: s.muted, fontSize: 12.5))) : const TextSpan(text: 'من غير اسم'),
+                if (r.s('city').isNotEmpty) TextSpan(text: ' · ${r.s('city')}'),
+                if (ch.isNotEmpty) TextSpan(text: ' · $ch'),
+                if (r.b('note')) const TextSpan(text: ' · 📝'),
+              ]),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: s.muted, fontSize: 12.5),
+            ),
+            const SizedBox(height: 6),
+            Text.rich(
+              TextSpan(children: [
+                TextSpan(text: kept ? crMoney(r.n('spent'), r.s('currency')) : ordN(r.i('orders')), style: TextStyle(fontWeight: FontWeight.w700, color: s.ink)),
+                TextSpan(text: '  ${kept ? '${ordN(r.i('orders'))} · ' : ''}${crWhen(r.s('lastAt'))}'),
+              ]),
+              style: TextStyle(color: s.muted, fontSize: 12.5),
+            ),
+            if (b.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Wrap(spacing: 5, runSpacing: 5, children: [...b.take(3), if (b.length > 3) CrBadge('+${fmt(b.length - 3)}')]),
+            ],
+          ]),
+        ),
+        IconButton(
+          tooltip: 'كلّمه على الواتساب',
+          onPressed: () => openWhatsApp(context, phone),
+          icon: const Text('💬', style: TextStyle(fontSize: 20)),
+        ),
+      ]),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  final String icon, title, text;
+  final List<Widget> actions;
+  const _Empty({required this.icon, required this.title, required this.text, this.actions = const []});
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 8),
+      child: Column(children: [
+        Text(icon, style: const TextStyle(fontSize: 38)),
+        const SizedBox(height: 8),
+        Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        const SizedBox(height: 4),
+        Text(text, textAlign: TextAlign.center, style: TextStyle(color: s.muted, height: 1.6)),
+        if (actions.isNotEmpty) ...[const SizedBox(height: 14), Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: actions)],
+      ]),
+    );
+  }
+}
+
+class _How extends StatelessWidget {
+  final String b, t;
+  const _How(this.b, this.t);
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text.rich(TextSpan(children: [TextSpan(text: '$b ', style: const TextStyle(fontWeight: FontWeight.w700)), TextSpan(text: t)]), style: const TextStyle(height: 1.6, fontSize: 14)),
+      );
+}
+
+/// «💡 إزاي تستفيد من «زبايني»؟»: what the owner gets out of the page, with the store's own numbers (the web's crGuideDraw)
+class _Guide extends StatelessWidget {
+  final Json c;
+  final bool canG, canR, open;
+  final ValueChanged<String> onGroup;
+  final VoidCallback onSearch, onSpent, onUp;
+  const _Guide({required this.c, required this.canG, required this.canR, required this.open, required this.onGroup, required this.onSearch, required this.onSpent, required this.onUp});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    final gs = c.m('groups');
+    int n(String k) => gs.m(k).i('n');
+    int send(String k) => gs.m(k).i('send');
+    final rt = c.m('returns');
+    final done = rt.i('returned') + rt.i('delivered');
+    final all = c.i('all');
+    final items = <Widget>[
+      if (canG)
+        _GItem(
+          color: const Color(0xFF5B6BD6), icon: '💰', title: 'بيع تاني لحد اشترى منك',
+          text: 'دوس «اشتروا واختفوا»، وبعدين «ابعتلهم عرض»، وكمّل الرسالة الجاهزة وابعت.',
+          line: n('lost') > 0 ? 'عندك ${custN(n('lost'))}' : 'لسه محدش هنا',
+          button: 'ابدأ بيهم', onTap: n('lost') > 0 ? () => onGroup('lost') : null, solid: true,
+        ),
+      if (canG)
+        _GItem(
+          color: const Color(0xFFE8774A), icon: '🛒', title: 'كمّل بيعة كانت هتضيع',
+          text: 'ناس سابت السلة، أو سألت وماشترتش. اسألهم إيه اللي وقّفهم، يمكن سؤال صغير عن المقاس أو الشحن.',
+          line: [if (n('cart') > 0) 'سابوا السلة: ${fmt(n('cart'))}', if (n('ask') > 0) 'سألوا: ${fmt(n('ask'))}'].join(' · ').ifEmpty('لسه محدش هنا'),
+          button: 'شوفهم', onTap: n('cart') + n('ask') > 0 ? () => onGroup(n('ask') > n('cart') ? 'ask' : 'cart') : null, solid: true,
+        ),
+      if (canR)
+        _GItem(
+          color: const Color(0xFFE8394A), icon: '↩️', title: 'وفّر شحنة هترجع',
+          text: 'قبل ما تشحن، بص على المربع الأحمر اللي فوق (بيظهر بس لما يكون فيه أوردر محتاج تبص عليه). اللي بيرجّع كلّمه الأول، أو خد مصاريف الشحن مقدم. ومش عايز تشحنله تاني؟ علّم عليه «ماتشحنلوش».',
+          line: done > 0 ? 'آخر 60 يوم رجع ${fmt(rt.i('returned'))} من ${fmt(done)}' : 'لسه مفيش مرتجع متسجّل',
+          button: 'شوف مين بيرجّع', onTap: n('back') > 0 ? () => onGroup('back') : null,
+        ),
+      _GItem(
+        color: const Color(0xFF1F9D55), icon: '👤', title: 'اعرف زبونك قبل ما ترد عليه',
+        text: 'دوّر برقمه، هتلاقي اشترى إيه ورجّع إيه وقال إيه. واكتب عنه ملاحظة تفتكرها: مقاسه، أو ميعاد التوصيل اللي يناسبه.',
+        line: all > 0 ? 'عندك ${custN(all)}' : '',
+        button: '🔍 دوّر على زبون', onTap: all > 0 ? onSearch : null,
+      ),
+      if (!canG)
+        _GItem(
+          color: const Color(0xFFD99A1C), icon: '⭐', title: 'اعرف مين بيشتري منك أكتر',
+          text: 'رتّبهم «الأعلى شراءً»، ودلّعهم: مكالمة شكر، أو هدية صغيرة مع الأوردر الجاي.',
+          line: '', button: 'رتّبهم', onTap: all > 0 ? onSpent : null,
+        ),
+    ];
+    // what a message to one group could bring, by the store's own average order: one in twenty coming back, never less than one
+    final first = ['lost', 'ask', 'cart', 'fresh'].where((k) => send(k) > 0).firstOrNull;
+    final avg = c.n('avgOrder'), cur = c.s('avgCurrency');
+    String? ex;
+    if (canG && first != null && avg > 0) {
+      final mm = send(first), b = (mm / 20).round() < 1 ? 1 : (mm / 20).round();
+      const who = {'lost': 'اشتروا واختفوا', 'ask': 'سألوا وماشتروش', 'cart': 'سابوا السلة', 'fresh': 'اشتروا لأول مرة'};
+      ex = '🧮 مثال من أرقامك: العرض يوصل لـ ${custN(mm)} ${who[first]}، ومتوسط الأوردر عندك ${crMoney(avg, cur)}. لو ${b == 1 ? 'واحد بس منهم اشترى' : b == 2 ? 'اتنين بس منهم اشتروا' : '${fmt(b)} بس منهم اشتروا'}، ده ${crMoney(avg * b, cur)} من رسالة واحدة ومن غير إعلان.';
+    } else if (canG && all == 0) {
+      ex = '🧮 مثال: متجر عنده ${fmt(100)} زبون اشتروا واختفوا، ومتوسط أوردره ${fmt(400)} ج.م. لو ${fmt(5)} بس رجعوا يشتروا، دول ${fmt(2000)} ج.م من رسالة واحدة ومن غير إعلان.';
+    }
+    final linked = c.b('shopify') || c.b('eo') || c.b('own');
+    return Expand(
+      key: ValueKey('guide$open'),   // open on the first visit (the flag comes after the first draw)
+      title: '💡 إزاي تستفيد من «زبايني»؟',
+      sub: 'شرح بسيط في دقيقة، بأرقام متجرك',
+      open: open,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text.rich(TextSpan(children: [
+          const TextSpan(text: 'زباينك اللي عندك جرّبوك وعارفينك، ومش محتاج إعلان عشان توصلهم. الصفحة دي بتقولك '),
+          TextSpan(text: 'مين تكلّمه${canR ? '، ومين تاخد بالك منه' : ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          const TextSpan(text: '.'),
+        ]), style: const TextStyle(height: 1.6)),
+        const SizedBox(height: 10),
+        for (final it in items) Padding(padding: const EdgeInsets.only(bottom: 10), child: it),
+        if (ex != null) ...[
+          Note('${crAr(ex)}\nده حساب للتوضيح، مش وعد بنتيجة.', color: s.info),
+          const SizedBox(height: 10),
+        ],
+        const Text('⏱️ وقتك قليل؟ ده كفاية', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        if (canR) const _How('كل يوم قبل الشحن:', 'بص على المربع الأحمر.'),
+        if (canG) const _How('كل أسبوع:', 'مجموعة واحدة، وعرض واحد ليها.') else _How('كل أسبوع:', 'كلّم ${fmt(5)} من «الأقدم» واسأل عليهم.'),
+        const _How('لما أوردر يرجع:', 'لو حالته ماتغيّرتش لوحدها، غيّرها من ملف الزبون لـ «رجع».'),
+        const SizedBox(height: 6),
+        const Text('🚫 بلاش', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        const _How('عروض كتير لنفس الناس:', 'هيبعتوا «وقف»، أو يبلّغوا عن رقمك.'),
+        const _How('ترفض زبون رجّع مرة:', 'يمكن المقاس كان غلط. كلّمه الأول.'),
+        if (canR) const _How('تسيب الأوردرات من غير حالة:', 'التنبيه بيعرف من «اتسلم» و«رجع».'),
+        const SizedBox(height: 6),
+        const Text('خلّي الصفحة تتملي:', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          if (linked)
+            Pill('✓ متجرك مربوط', color: s.ok)
+          else if (Me.I.can('shopify') || Me.I.can('easyorders'))
+            OutlinedButton(onPressed: () => context.push('/m/data'), child: const Text('🛍️ اربط متجرك')),
+          c.b('whatsapp') ? Pill('✓ الواتساب مربوط', color: s.ok) : OutlinedButton(onPressed: () => context.push('/m/wa'), child: const Text('💬 اربط الواتساب')),
+          OutlinedButton(onPressed: onUp, child: const Text('⬆️ ارفع أوردراتك القديمة')),
+        ]),
+      ]),
+    );
+  }
+}
+
+extension on String {
+  String ifEmpty(String or) => isEmpty ? or : this;
+}
+
+class _GItem extends StatelessWidget {
+  final Color color;
+  final String icon, title, text, line, button;
+  final VoidCallback? onTap;
+  final bool solid;
+  const _GItem({required this.color, required this.icon, required this.title, required this.text, required this.line, required this.button, this.onTap, this.solid = false});
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .06),
+        border: BorderDirectional(start: BorderSide(color: color, width: 3)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('$icon $title', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+        const SizedBox(height: 4),
+        Text(text, style: TextStyle(color: s.ink, height: 1.55, fontSize: 13.5)),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(child: Text(line, style: TextStyle(color: s.muted, fontSize: 12.5, fontWeight: FontWeight.w600))),
+          solid ? FilledButton(onPressed: onTap, child: Text(button)) : OutlinedButton(onPressed: onTap, child: Text(button)),
+        ]),
+      ]),
+      ),
+    );
+  }
+}
