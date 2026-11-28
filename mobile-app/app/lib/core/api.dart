@@ -82,6 +82,9 @@ class Api {
   /// «متجري» staff use the same screens as the owner: their calls go to /staff/api/shop.ashx (ShopStaffHandler checks each one)
   String _p(String path) => role == 'shop-staff' && path == 'shop.ashx' ? '../staff/api/shop.ashx' : path;
 
+  /// the same, for a screen that calls dio itself
+  String endpoint(String path) => _p(path);
+
   /// the calls a staff member is signed in for: a 401 anywhere else is the owner's part, not an ended sign-in
   bool _staffOwn(String path) => role == 'inbox-staff' ? path.startsWith('inbox') : path == 'shop.ashx' || path.startsWith('../staff/');
   bool _ready = false;
