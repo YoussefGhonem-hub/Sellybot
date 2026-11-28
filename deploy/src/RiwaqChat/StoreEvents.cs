@@ -396,7 +396,8 @@ SELECT Id, 'wa', WaUntil, NULL FROM dbo.Stores s WHERE Status='active' AND IsAdm
             {
                 double left = (x.Item3 - now).TotalDays;
                 int mark = left <= 1 ? 1 : 3;
-                string days = mark == 1 ? (Day(x.Item3) == Day(now) ? "النهارده" : "بكرة") : "بعد " + Ar(Math.Max(2, (int)Math.Ceiling(left))) + " أيام";
+                int n = Math.Max(2, (int)Math.Ceiling(left));
+                string days = mark == 1 ? (Day(x.Item3) == Day(now) ? "النهارده" : "بكرة") : n == 2 ? "بعد يومين" : "بعد " + Ar(n) + " أيام";
                 string title, body;
                 if (x.Item2 == "plan") { title = "⏰ باقتك بتخلص " + days; body = "«" + (x.Item4 ?? "").Trim() + "» بتخلص يوم " + Day(x.Item3) + ". جدّدها من «باقتي» عشان المساعد يفضل شغال."; }
                 else if (x.Item2 == "trial") { title = "⏰ التجربة المجانية بتخلص " + days; body = "اختار باقة من «باقتي» قبل يوم " + Day(x.Item3) + " عشان المساعد يفضل يرد على زباينك."; }
