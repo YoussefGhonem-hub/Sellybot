@@ -267,7 +267,7 @@ namespace RiwaqChat
             if (!Web.Allow("shop-cxl:" + x.Ip, 20, TimeSpan.FromHours(1))) throw new ShopException("too_many", T(x, "محاولات كتير. استنى شوية.", "Too many tries. Please wait a while."));
             var why = Regex.Replace(Str(b, "reason", 120), @"[\u0000-\u001F]", "");
             var e = ShopOrders.SetStatus(c, x.Row.StoreId, o.Id, "cancelled", "customer", "الزبون لغاه من حسابه" + (why.Length > 0 ? ": " + why : "")); if (e != null) throw new ShopException("status", T(x, e, "The order changed a moment ago. Reload and try again."));
-            ShopHooks.Tell(x.Row.StoreId, "cancel", "❌ *زبون لغى طلبه* " + o.NoText + "\n" + o.Name + " · " + ShopOrders.Local(o.Phone) + " · " + ShopOrders.Money(o.Total) + (why.Length > 0 ? "\nالسبب: " + why : ""), "sb-shop-cxl-" + o.Id);
+            ShopHooks.Tell(x.Row.StoreId, "cancel", "❌ *زبون لغى طلبه* " + o.NoText + "\n" + o.Name + " · " + ShopOrders.Local(o.Phone) + " · " + ShopOrders.Money(o.Total) + (why.Length > 0 ? "\nالسبب: " + why : ""), "sb-shop-cxl-" + o.Id, StoreEvents.OrderRoute(o.Id));
             Ok(res, "order", OrderJson(c, x, ShopOrders.ById(c, x.Row.StoreId, o.Id)));
         }
         // the address, the second number and the note; never what was bought (its price was agreed on)
@@ -293,7 +293,7 @@ namespace RiwaqChat
                 "@g", gov, "@ci", city, "@ar", Nz(area), "@ad", ad, "@lm", Nz(lm), "@no", Nz(note), "@p2", p2, "@sh", ship, "@t", total, "@i", o.Id, "@s", x.Row.StoreId)) if (cmd.ExecuteNonQuery() == 0) throw new ShopException("late", T(x, "الطلب اتحرّك حالًا. حدّث الصفحة.", "The order has just moved on. Reload the page."));
             ShopOrders.Log_(c, null, x.Row.StoreId, o.Id, "customer", "الزبون عدّل العنوان" + (more ? " (الإجمالي بقى " + ShopOrders.Money(total) + ")" : ""));
             ShopHooks.OnEdit(c, x.Row.StoreId, o.Id);
-            ShopHooks.Tell(x.Row.StoreId, "edit", "✏️ *زبون عدّل طلبه* " + o.NoText + "\nالعنوان الجديد: " + Cut(ShopGeo.Name(gov) + "، " + city + "، " + ad, 200) + (more ? "\nالإجمالي: " + ShopOrders.Money(total) : ""), "sb-shop-ed-" + o.Id + "-" + DateTime.UtcNow.Ticks);
+            ShopHooks.Tell(x.Row.StoreId, "edit", "✏️ *زبون عدّل طلبه* " + o.NoText + "\nالعنوان الجديد: " + Cut(ShopGeo.Name(gov) + "، " + city + "، " + ad, 200) + (more ? "\nالإجمالي: " + ShopOrders.Money(total) : ""), "sb-shop-ed-" + o.Id + "-" + DateTime.UtcNow.Ticks, StoreEvents.OrderRoute(o.Id));
             Ok(res, "order", OrderJson(c, x, ShopOrders.ById(c, x.Row.StoreId, o.Id)));
         }
 

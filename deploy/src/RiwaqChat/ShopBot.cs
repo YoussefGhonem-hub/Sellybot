@@ -396,6 +396,7 @@ namespace RiwaqChat
                 using (var c = Db.Open())
                 {
                     var s = Db.StoreById(c, storeId); var sh = Shops.ByStore(c, storeId); var o = ShopOrders.ById(c, storeId, orderId); if (s == null || sh == null || o == null) return;
+                    StoreEvents.Order(c, storeId, o);   // the phone app hears of every order, whatever the WhatsApp switches say
                     try { Crm.FromShop(c, s, new Crm.OrderIn { Source = "shop", Id = o.Id.ToString(CultureInfo.InvariantCulture), Name = o.NoText, Phone = o.Phone, Customer = o.Name, City = ShopGeo.Name(o.Gov), Currency = "ج.م", Items = Cut(string.Join("، ", o.Items.Select(i => i.Name + (i.Qty > 1 ? " × " + i.Qty : ""))), 300), Status = CrmStatus(o.Status), Total = o.Total, At = o.CreatedAt }); } catch (Exception ex) { Log.Error(ex); }
                     if (ShopJson.Bool(ShopJson.At(ShopJson.Sub(sh.Settings, "alerts"), "wa"), true) && !string.IsNullOrEmpty(s.OwnerPhone))
                     {
@@ -422,6 +423,7 @@ namespace RiwaqChat
                     using (var c = Db.Open())
                     {
                         var s = Db.StoreById(c, storeId); var sh = Shops.ByStore(c, storeId); var o = ShopOrders.ById(c, storeId, orderId); if (s == null || sh == null || o == null) return;
+                        StoreEvents.Order(c, storeId, o);   // the phone app: a phone order may be written down by an employee, or on another device
                         Crm.FromShop(c, s, new Crm.OrderIn { Source = "shop", Id = o.Id.ToString(CultureInfo.InvariantCulture), Name = o.NoText, Phone = o.Phone, Customer = o.Name, City = ShopGeo.Name(o.Gov), Currency = "ج.م", Items = Cut(string.Join("، ", o.Items.Select(i => i.Name + (i.Qty > 1 ? " × " + i.Qty : ""))), 300), Status = CrmStatus(o.Status), Total = o.Total, At = o.CreatedAt });
                         Carts.ShopOrdered(c, storeId, o.Phone, o.NoText); if (tell) await SendConfirm(c, s, sh, o);
                     }
@@ -560,7 +562,7 @@ namespace RiwaqChat
                 using (var c = Db.Open())
                 {
                     var s = Db.StoreById(c, storeId); if (s == null) return; long orderId; using (var cmd = Db.Cmd(c, "SELECT OrderId FROM dbo.ShopConfirms WHERE Id=@i", "@i", id)) orderId = Convert.ToInt64(cmd.ExecuteScalar());
-                    var o = ShopOrders.ById(c, storeId, orderId); if (o == null) return; var sh = Shops.ByStore(c, storeId); string reply;
+                    var o = ShopOrders.ById(c, storeId, orderId); if (o == null) return; var sh = Shops.ByStore(c, storeId); string reply, trouble = null;
                     if (yes && (o.Status == "cancelled" || o.Status == "returned"))   // a late «1» for an order that was cancelled meanwhile: never «اتأكد»
                         reply = En("طلبك " + o.NoText + " اتلغى قبل كده، فمش هنجهّزه. لو حابب تطلب تاني: " + sh.Url, "Order " + o.NoText + " was cancelled earlier, so we won't prepare it. To order again: " + sh.Url, o);
                     else if (yes)
@@ -571,9 +573,12 @@ namespace RiwaqChat
                     else if (o.Status == "new" || o.Status == "noreply" || o.Status == "confirmed")
                     {
                         var err = ShopOrders.SetStatus(c, storeId, orderId, "cancelled", "customer", "الزبون لغى من رسالة التأكيد");
+                        if (err != null) trouble = "الإلغاء مانجحش (" + err + ")، الغيه بإيدك.";
                         reply = err == null ? En("تم إلغاء طلبك " + o.NoText + " ❌\nلو غيّرت رأيك: " + sh.Url, "Order " + o.NoText + " is cancelled ❌\nIf you change your mind: " + sh.Url, o) : En("وصلنا إنك عايز تلغي طلبك " + o.NoText + "، وهنتواصل معاك نأكد الإلغاء 🙏", "We got your request to cancel order " + o.NoText + " and will contact you to confirm it 🙏", o);
                     }
-                    else reply = En("طلبك " + o.NoText + " حالته «" + ShopOrders.StatusText(o.Status) + "»، فهنتواصل معاك بخصوص الإلغاء 🙏", "Order " + o.NoText + " is already on its way, so we will contact you about cancelling it 🙏", o);
+                    else { reply = En("طلبك " + o.NoText + " حالته «" + ShopOrders.StatusText(o.Status) + "»، فهنتواصل معاك بخصوص الإلغاء 🙏", "Order " + o.NoText + " is already on its way, so we will contact you about cancelling it 🙏", o); trouble = "الأوردر حالته «" + ShopOrders.StatusText(o.Status) + "»، فمااتلغاش. كلّم الزبون."; }
+                    if (yes && (o.Status == "cancelled" || o.Status == "returned")) trouble = "الأوردر كان اتلغى قبل كده، فمااتأكدش.";
+                    StoreEvents.Answered(c, storeId, null, o.NoText, yes, trouble, StoreEvents.OrderRoute(orderId), "ans-shop-" + id);   // the phone app
                     var token = WaAccount.Token(c, s); if (token == null || string.IsNullOrEmpty(s.WaInstance)) return;
                     long? mine = WhatsAppBot.Save(c, s.Id, chatKey, false, reply, null);
                     try { await Wapilot.Send(token, s.WaInstance, chat, reply, "sb-shop-ans-" + id); }

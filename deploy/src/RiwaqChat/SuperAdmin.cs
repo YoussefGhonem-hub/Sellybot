@@ -914,8 +914,9 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                         case "subscription-delete": if (!post) break; SubscriptionDelete(c, b, res); return;
                         case "subscriptions": Web.Json(res, 200, Subscriptions(c)); return;
                         case "requests": { int rid; Web.Json(res, 200, Requests(c, req.QueryString["status"], req.QueryString["q"], int.TryParse(req.QueryString["id"], out rid) ? rid : (int?)null)); return; }
-                        case "request-approve": if (!post) break; RequestDecide(c, b, res, true); return;
-                        case "request-reject": if (!post) break; RequestDecide(c, b, res, false); return;
+                        // the owner's phone app hears of the decision (StoreEvents.PlanDecided reads what RequestDecide did)
+                        case "request-approve": if (!post) break; RequestDecide(c, b, res, true); StoreEvents.PlanDecided(c, Web.Int(b, "id")); return;
+                        case "request-reject": if (!post) break; RequestDecide(c, b, res, false); StoreEvents.PlanDecided(c, Web.Int(b, "id")); return;
                         case "tickets": Web.Json(res, 200, Tickets(c, req.QueryString["status"])); return;
                         case "ticket": TicketDetail(c, req, res); return;
                         case "ticket-reply": if (!post) break; TicketReply(c, b, res); return;
@@ -1586,7 +1587,9 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             var id = Web.Int(b, "id"); var body = Web.Str(b, "body", 4000);
             if (id == null || string.IsNullOrWhiteSpace(body)) { Web.Error(res, 400, "bad_request", "اكتب الرد."); return; }
             if (!TicketExists(c, id.Value)) { Web.Error(res, 404, "not_found", "التذكرة مش موجودة."); return; }
-            using (var cmd = Db.Cmd(c, "INSERT INTO dbo.TicketMessages(TicketId, FromAdmin, Body) VALUES (@t, 1, @b); UPDATE dbo.Tickets SET Status='answered', UpdatedAt=SYSUTCDATETIME() WHERE Id=@t", "@t", id.Value, "@b", body)) cmd.ExecuteNonQuery();
+            long mid;
+            using (var cmd = Db.Cmd(c, "INSERT INTO dbo.TicketMessages(TicketId, FromAdmin, Body) OUTPUT INSERTED.Id VALUES (@t, 1, @b); UPDATE dbo.Tickets SET Status='answered', UpdatedAt=SYSUTCDATETIME() WHERE Id=@t", "@t", id.Value, "@b", body)) mid = Convert.ToInt64(cmd.ExecuteScalar());
+            StoreEvents.SupportReply(c, id.Value, mid, body);   // the owner's phone app
             Web.Json(res, 200, new { ok = true });
         }
 

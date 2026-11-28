@@ -165,6 +165,20 @@ namespace RiwaqChat
             }
         }
 
+        // The QR, and whether a linking code is still out (our own server only; Wapilot has no codes)
+        public static async Task<Tuple<string, bool>> QrInfo(string token, string instance)
+        {
+            if (WaBridge.Is(token)) return await WaBridge.QrInfo(token, instance);
+            return Tuple.Create(await Qr(token, instance), false);
+        }
+
+        // Linking with a code instead of the QR (WaBridge.Pair): our own server only
+        public static Task<WaBridge.PairResult> Pair(string token, string instance, string phone)
+        {
+            if (!WaBridge.Is(token)) throw new WaException("الربط بالكود مش متاح دلوقتي، اربط بالـ QR.", 400, "NO_PAIR");
+            return WaBridge.Pair(token, instance, phone);
+        }
+
         // Session controls for QR instances: start (so a QR is produced), logout (unlinks the phone).
         public static Task Start(string token, string instance) { if (WaBridge.Is(token)) return WaBridge.Start(token, instance); return Call(HttpMethod.Post, "instances/" + Uri.EscapeDataString(instance) + "/start", token, new Dictionary<string, object>()); }
         public static Task Logout(string token, string instance) { if (WaBridge.Is(token)) return WaBridge.Logout(token, instance); return Call(HttpMethod.Post, "instances/" + Uri.EscapeDataString(instance) + "/logout", token, new Dictionary<string, object>()); }
@@ -972,6 +986,22 @@ ELSE
             return origin + req.ApplicationPath.TrimEnd('/') + "/api/wa-webhook.ashx?store=" + s.Slug + "&key=" + s.WaHookKey;
         }
 
+        // a linking code for one of the store's numbers (the main one here, an extra one from wa-lines.ashx): {code, display, expiresIn,
+        // phone}, or {linked: true, number} when the number is linked already. Errors: pair_<the bridge's code in small letters>.
+        internal static async Task PairReply(SqlConnection c, StoreInfo s, string token, string instance, string phone, string limitKey, HttpResponse res)
+        {
+            if (!Web.Allow(limitKey, 10, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "طلبت أكواد كتير، استنى شوية وجرّب تاني، أو اربط بالـ QR."); return; }
+            try
+            {
+                var st = await Wapilot.Status(token, instance);
+                if (WaAccount.Linked((st.Status ?? "").ToUpperInvariant())) { Web.Json(res, 200, new Dictionary<string, object> { { "linked", true }, { "number", st.Number ?? "" } }); return; }
+                var p = await Wapilot.Pair(token, instance, phone);
+                if (p.Linked) { Web.Json(res, 200, new Dictionary<string, object> { { "linked", true }, { "number", "" } }); return; }
+                Web.Json(res, 200, new Dictionary<string, object> { { "code", p.Code }, { "display", p.Code.Substring(0, 4) + "-" + p.Code.Substring(4) }, { "expiresIn", p.ExpiresIn }, { "phone", phone } });
+            }
+            catch (WaException ex) { Web.Error(res, ex.Status == 429 ? 429 : 400, string.IsNullOrEmpty(ex.Code) ? "wapilot" : "pair_" + ex.Code.ToLowerInvariant(), ex.Message); }
+        }
+
         public override async Task ProcessRequestAsync(HttpContext ctx)
         {
             var req = ctx.Request; var res = ctx.Response;
@@ -985,8 +1015,11 @@ ELSE
 
                     if (req.HttpMethod == "GET") { Web.Json(res, 200, await State(c, req, s)); return; }
                     if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }
-                    if (!Web.Allow("wa-own:" + s.Id, 40, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "جرّبت كتير، استنى شوية وجرّب تاني."); return; }
                     string action = (req.QueryString["action"] ?? "").ToLowerInvariant();
+                    // the QR is asked for every 4 s while it's on screen (dashboard.html pollQr, the app's linking screen): its own, larger
+                    // allowance, like wa-lines.ashx. Under the shared 40 an hour it ran out in under 3 minutes and blocked every other action.
+                    if (!(action == "qr" ? Web.Allow("wa-own-qr:" + s.Id, 600, TimeSpan.FromHours(1)) : Web.Allow("wa-own:" + s.Id, 40, TimeSpan.FromHours(1))))
+                    { Web.Error(res, 429, "rate_limited", "جرّبت كتير، استنى شوية وجرّب تاني."); return; }
                     var body = Web.Body(req, 4000);
 
                     if (action == "connect")
@@ -1044,7 +1077,7 @@ ELSE
                     if (string.IsNullOrEmpty(s.WaInstance)) { Web.Error(res, 400, "not_connected", "اربط الواتساب الأول."); return; }
                     bool platformMode = WaAccount.IsPlatform(s);
                     // linking a phone and test messages need the service; switching the bot off, unlinking and disconnecting never do
-                    if ((action == "qr" || action == "test") && !WaAccount.HasService(s))
+                    if ((action == "qr" || action == "pair" || action == "test") && !WaAccount.HasService(s))
                     { Web.Error(res, 400, "no_service", "خدمة الواتساب مش مفعّلة على متجرك دلوقتي. ضيفها أو جدّدها من «باقتي»."); return; }
 
                     if (action == "qr")
@@ -1076,7 +1109,9 @@ ELSE
                             {
                                 d["linked"] = false;
                                 if (WaAccount.Stopped(status) && Web.Allow("wa-start:" + s.Id, 6, TimeSpan.FromMinutes(10))) await Wapilot.Start(token, s.WaInstance);
-                                d["qr"] = await Wapilot.Qr(token, s.WaInstance) ?? "";
+                                var qi = await Wapilot.QrInfo(token, s.WaInstance);
+                                d["qr"] = qi.Item1 ?? "";
+                                d["pairing"] = qi.Item2;   // a linking code (action "pair") can still be typed in WhatsApp
                             }
                         }
                         catch (WaException ex)
@@ -1085,6 +1120,19 @@ ELSE
                             if (Wapilot.NoSubscription(ex.Code)) WaAccount.TellAdmin(c, s, WaAccount.SubSubject, "(رسالة تلقائية) رقم ربط الواتساب اللي اتخصص لمتجري محتاج اشتراك من عندكم، فكود الربط مش بيظهر.");
                         }
                         Web.Json(res, 200, d);
+                        return;
+                    }
+                    if (action == "pair")
+                    {
+                        // linking with a code instead of the QR (the owner's phone can't scan a QR shown on its own screen):
+                        // {phone} -> {code, display, expiresIn, phone}, or {linked: true}. "qr" then says linked, as after a scan.
+                        if (!platformMode) { Web.Error(res, 400, "bad_action"); return; }
+                        var token = WaAccount.PlatformToken(c);
+                        if (token == null) { Web.Error(res, 400, "not_available", "الواتساب مش متاح دلوقتي، كلّم الدعم."); return; }
+                        var phone = WaChat.Phone(Web.Str(body, "phone", 40));
+                        if (phone == null) { Web.Error(res, 400, "bad_phone", "اكتب رقم الواتساب اللي هتربطه صح، مثلًا 01001234567."); return; }
+                        if (phone != s.WaNumber && WaLines.IsOwn(c, s, phone)) { Web.Error(res, 400, "same_number", "الرقم ده مربوط خلاص كرقم إضافي على متجرك. اكتب رقم الموبايل الأساسي."); return; }
+                        await PairReply(c, s, token, s.WaInstance, phone, "wa-pair:" + s.Id, res);
                         return;
                     }
                     if (action == "unlink")

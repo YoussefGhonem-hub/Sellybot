@@ -120,6 +120,7 @@ namespace RiwaqChat
                     }
                     if (mark == null) continue;
                     using (var cmd = Db.Cmd(c, "UPDATE dbo.Shops SET " + mark + "=SYSUTCDATETIME() WHERE StoreId=@s AND (" + mark + " IS NULL OR " + mark + " < DATEADD(DAY, -20, SYSUTCDATETIME()))", "@s", s.Id)) if (cmd.ExecuteNonQuery() == 0) continue;
+                    StoreEvents.FromWa(c, s.Id, "plan", text, "/m/plan", "sb-shop-" + mark + "-" + s.Id + "-" + until.Value.ToString("yyyyMMdd"));   // the owner's phone app
                     await WaNotify.ToOwner(c, s, text, "sb-shop-" + mark + "-" + s.Id + "-" + until.Value.ToString("yyyyMMdd"));
                 }
                 catch (Exception ex) { Log.Error(ex); }

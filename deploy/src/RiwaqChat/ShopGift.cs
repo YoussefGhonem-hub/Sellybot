@@ -226,7 +226,7 @@ namespace RiwaqChat
                 catch (ShopException) { throw; }
                 catch { try { tx.Rollback(); } catch { } throw; }
             }
-            ShopHooks.Tell(sh.StoreId, "gcard", "🎁 *حد طلب كارت هدية* #" + no + "\n" + name + " · " + ShopOrders.Local(phone) + " · " + M(amount) + "\n" + forWho + "\n\nالكارت بيطلع بعد ما توافق على صورة التحويل من «متجري» ثم «الطلبات».", "sb-shop-gcn-" + id);
+            ShopHooks.Tell(sh.StoreId, "gcard", "🎁 *حد طلب كارت هدية* #" + no + "\n" + name + " · " + ShopOrders.Local(phone) + " · " + M(amount) + "\n" + forWho + "\n\nالكارت بيطلع بعد ما توافق على صورة التحويل من «متجري» ثم «الطلبات».", "sb-shop-gcn-" + id, StoreEvents.OrderRoute(id));
             ShopRew.Ok(res, "no", no, "token", token, "dep", amount, "again", false);
         }
 

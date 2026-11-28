@@ -77,6 +77,7 @@ namespace RiwaqChat
                         "@l", channel == "wa" ? (object)line : DBNull.Value))
                         id = Convert.ToInt64(cmd.ExecuteScalar());
                     if (channel != "web") Inbox.Flag(c, s.Id, channel == "wa" ? Inbox.WaChan(line) : channel, chatKey);   // SellyChat: waiting for someone
+                    StoreEvents.Handoff(c, s, id, channel, Cut(chatKey, 100), line, reason, summary, phone);              // the owner's phone app
                     // which of the store's numbers the customer wrote to, when it has more than one
                     string wroteTo = null;
                     if (channel == "wa")

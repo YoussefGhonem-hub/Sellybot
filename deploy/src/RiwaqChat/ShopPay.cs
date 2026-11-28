@@ -37,7 +37,7 @@ namespace RiwaqChat
             Exec(c, "UPDATE dbo.ShopOrders SET Proof=@p, PayState='sent', Seen=0 WHERE Id=@i AND StoreId=@s AND ISNULL(PayState,'')<>'paid'", "@p", path, "@i", o.Id, "@s", x.Row.StoreId);
             if (o.Proof != null && o.Proof != path) try { ShopImages.Delete(c, x.Row.StoreId, new[] { o.Proof }); } catch (Exception ex) { Log.Error(ex); }
             ShopOrders.Log_(c, null, x.Row.StoreId, o.Id, "customer", "بعت صورة التحويل (" + ShopOrders.Money(o.Deposit) + ")");
-            ShopHooks.Tell(x.Row.StoreId, "pay", "💸 *صورة تحويل وصلت* لأوردر " + o.NoText + "\n" + o.Name + " · " + ShopOrders.Local(o.Phone) + " · " + ShopOrders.Money(o.Deposit) + "\n\nراجعها من «متجري» ثم «الطلبات».", "sb-shop-pr-" + o.Id + "-" + DateTime.UtcNow.Ticks);
+            ShopHooks.Tell(x.Row.StoreId, "pay", "💸 *صورة تحويل وصلت* لأوردر " + o.NoText + "\n" + o.Name + " · " + ShopOrders.Local(o.Phone) + " · " + ShopOrders.Money(o.Deposit) + "\n\nراجعها من «متجري» ثم «الطلبات».", "sb-shop-pr-" + o.Id + "-" + DateTime.UtcNow.Ticks, StoreEvents.OrderRoute(o.Id));
             Ok(res, "ps", "sent");
         }
         // a picture that goes with a product made for the customer
@@ -133,15 +133,19 @@ namespace RiwaqChat
         // «الكمية قربت تخلص»: once in three days for a size
         public static async Task Low(SqlConnection c, StoreInfo s, Shop sh, ShopOrder o)
         {
-            var al = ShopJson.Sub(sh.Settings, "alerts"); if (!ShopJson.Bool(ShopJson.At(al, "low"), true) || string.IsNullOrEmpty(s.OwnerPhone)) return;
-            int at = ShopJson.Int(ShopJson.At(al, "lowAt"), 3); var d = ShopCache.Get(c, sh); var l = new List<string>();
+            // the WhatsApp alert has its switch; the phone app hears of it either way (StoreEvents)
+            var al = ShopJson.Sub(sh.Settings, "alerts"); bool wa = ShopJson.Bool(ShopJson.At(al, "low"), true) && !string.IsNullOrEmpty(s.OwnerPhone);
+            int at = ShopJson.Int(ShopJson.At(al, "lowAt"), 3); var d = ShopCache.Get(c, sh); var l = new List<string>(); var ids = new HashSet<int>();
             foreach (var i in o.Items)
             {
                 ShopVar v; if (!d.Vars.TryGetValue(i.VariantId, out v)) continue; var p = d.ById[v.ProductId];
                 if (!p.Track || p.OutMode == "order" || v.Stock > at || !Web.Allow("shop-low:" + v.Id, 1, TimeSpan.FromDays(3))) continue;
-                l.Add("• " + p.Name + (v.Label.Length > 0 ? " (" + v.Label + ")" : "") + ": " + (v.Stock <= 0 ? "خلص" : "باقي " + v.Stock));
+                l.Add("• " + p.Name + (v.Label.Length > 0 ? " (" + v.Label + ")" : "") + ": " + (v.Stock <= 0 ? "خلص" : "باقي " + v.Stock)); ids.Add(v.ProductId);
             }
-            if (l.Count > 0) await WaNotify.ToOwner(c, s, "📉 *منتجات قربت تخلص في متجرك*\n" + string.Join("\n", l.Take(12)) + "\n\nزوّد الكمية من «متجري» ثم «المنتجات».", "sb-shop-low-" + o.Id);
+            if (l.Count == 0) return;
+            var text = "📉 *منتجات قربت تخلص في متجرك*\n" + string.Join("\n", l.Take(12)) + "\n\nزوّد الكمية من «متجري» ثم «المنتجات».";
+            StoreEvents.FromWa(c, s.Id, "store", text, ids.Count == 1 ? "/m/products/" + ids.First() : "/m/shop-home", "sb-shop-low-" + o.Id);
+            if (wa) await WaNotify.ToOwner(c, s, text, "sb-shop-low-" + o.Id);
         }
 
         // ---------- the owner's Google Sheet ----------

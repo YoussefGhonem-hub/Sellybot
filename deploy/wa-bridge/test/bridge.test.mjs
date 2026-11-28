@@ -195,6 +195,71 @@ test('logout from Sellybot drops the login; delete removes the number', async ()
   assert.equal((await api('GET', '/instances')).body.instances.length, 0);
 });
 
+// ---------- linking with a code instead of the QR (sock.requestPairingCode) ----------
+const credsOf = id => { try { return JSON.parse(fs.readFileSync(path.join(dataDir, 'auth', id, 'creds.json'), 'utf8')); } catch { return null; } };
+
+test('linking with a code: a code for the phone number next to the QR, the phone types it, the number is linked', async () => {
+  const c = await api('POST', '/instances', { name: 'pair' }); const id = c.body.instance.instance_uniquename;
+  assert.equal((await api('POST', `/instances/${id}/pair`, { phone: 'abc' })).body.code, 'BAD_PHONE');
+  assert.equal((await api('POST', `/instances/${id}/pair`, { phone: '12345' })).body.code, 'BAD_PHONE');
+  assert.equal((await api('POST', `/instances/nosuch1/pair`, { phone: '201007770001' })).status, 404);
+  const p = await api('POST', `/instances/${id}/pair`, { phone: '+20 100 777 0001' });
+  assert.equal(p.status, 200); assert.match(p.body.code, /^[A-Z0-9]{8}$/); assert.ok(p.body.expires_in > 60 && p.body.expires_in <= 120, String(p.body.expires_in));
+  assert.equal(p.body.status, 'SCAN_QR_CODE');
+  const again = await api('POST', `/instances/${id}/pair`, { phone: '201007770001' });
+  assert.equal(again.body.code, p.body.code, 'a second tap gives the same code');
+  // the half-done login WhatsApp's library writes is no login: the QR is still offered, and says a code is out
+  assert.equal(credsOf(id).me.name, '~');
+  const q = await until(async () => { const r = await api('GET', `/instances/${id}/qr-code`); return r.body.qr ? r : null; });
+  assert.equal(q.body.pairing, true); assert.equal(q.body.status, 'SCAN_QR_CODE');
+  assert.equal((await api('GET', `/instances/${id}/status`)).body.status, 'SCAN_QR_CODE');
+  assert.equal(fake.enterCode(id, 'WRONG123'), false);
+  hooks.length = 0;
+  assert.equal(fake.enterCode(id, p.body.code.slice(0, 4) + '-' + p.body.code.slice(4)), true);
+  const st = await until(async () => { const r = await api('GET', `/instances/${id}/status`); return r.body.status === 'WORKING' ? r : null; });
+  assert.ok(st, 'linked'); assert.equal(st.body.me_id, '201007770001');
+  const h = await until(() => hooksOf('session.status', id).find(x => x.body.payload.status === 'WORKING'));
+  assert.ok(h && h.ok, 'Sellybot hears WORKING, signed');
+  assert.equal((await api('POST', `/instances/${id}/pair`, { phone: '201007770001' })).body.linked, true);
+  assert.equal((await api('GET', `/instances/${id}/qr-code`)).body.linked, true);
+  assert.equal((await api('DELETE', `/instances/${id}`)).status, 200);
+});
+
+test('a code nobody types dies with its connection: Sellybot hears nothing, the half login goes, a new code links', async () => {
+  const c = await api('POST', '/instances', { name: 'pair2' }); const id = c.body.instance.instance_uniquename;
+  await until(async () => (await api('GET', `/instances/${id}/qr-code`)).body.qr);   // the QR on screen first, then «اربط بكود»
+  const p = await api('POST', `/instances/${id}/pair`, { phone: '201007770002' });
+  assert.match(p.body.code, /^[A-Z0-9]{8}$/);
+  hooks.length = 0;
+  fake.qrExpire(id);
+  const q = await until(async () => { const r = await api('GET', `/instances/${id}/qr-code`); return r.body.qr && r.body.pairing === false ? r : null; });
+  assert.ok(q, 'a new QR, and no code out');
+  assert.equal(credsOf(id), null, 'the half-done login is thrown away');
+  assert.equal(fake.enterCode(id, p.body.code), false, 'the old code is dead');
+  const p2 = await api('POST', `/instances/${id}/pair`, { phone: '201007770002' });
+  assert.match(p2.body.code, /^[A-Z0-9]{8}$/);
+  assert.equal(fake.enterCode(id, p2.body.code), true);
+  assert.ok(await until(async () => (await api('GET', `/instances/${id}/status`)).body.status === 'WORKING'));
+  assert.equal(hooksOf('session.status', id).filter(x => x.body.payload.status !== 'WORKING').length, 0, 'never LOGGED_OUT');
+  assert.equal((await api('DELETE', `/instances/${id}`)).status, 200);
+});
+
+test('a bridge restart while a code is out: the number is not taken for linked, and the next ask starts clean', async () => {
+  const c = await api('POST', '/instances', { name: 'pair3' }); const id = c.body.instance.instance_uniquename;
+  const p = await api('POST', `/instances/${id}/pair`, { phone: '201007770003' });
+  assert.match(p.body.code, /^[A-Z0-9]{8}$/);
+  await bridge.close();
+  hooks.length = 0;
+  await up();
+  await sleep(150);
+  assert.equal((await api('GET', `/instances/${id}/status`)).body.status, 'STOPPED');
+  const q = await until(async () => { const r = await api('GET', `/instances/${id}/qr-code`); return r.body.qr ? r : null; });
+  assert.ok(q && q.body.pairing === false, 'a QR again');
+  assert.equal(credsOf(id), null);
+  assert.equal(hooksOf('session.status', id).length, 0);
+  assert.equal((await api('DELETE', `/instances/${id}`)).status, 200);
+});
+
 test('webhook: a refused post is tried again; the ping says if Sellybot accepts our signature', async () => {
   const c = await api('POST', '/instances', { name: 'retry' }); const id = c.body.instance.instance_uniquename;
   await until(async () => (await api('GET', `/instances/${id}/qr-code`)).body.qr);

@@ -324,6 +324,7 @@ IF OBJECT_ID('dbo.ShopDomainDrops') IS NULL
             {
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.ShopDomains SET ToldAt=SYSUTCDATETIME() WHERE StoreId=@s AND Status='live' AND ToldAt IS NULL", "@s", id)) if (cmd.ExecuteNonQuery() == 0) continue;
                 var s = Db.StoreById(c, id); var sh = Shops.ByStore(c, id); if (s == null || sh == null) continue; var url = Url(sh); if (url == null) continue;
+                StoreEvents.Fire(c, id, "store", "🌐 دومين متجرك شغال ✅", "متجر «" + sh.Name + "» بقى بيفتح على " + Regex.Replace(url, "^https?://", "") + "، واللينك القديم بيحوّل عليه لوحده.", "/m/shop-domain", "sb-shop-dom-" + id + "-" + url.GetHashCode().ToString("x"));   // the owner's phone app
                 var why = await WaNotify.ToOwner(c, s, "🌐 *دومين متجرك شغال* ✅\nمتجر «" + sh.Name + "» بقى بيفتح على " + url + "\nواللينك القديم بيحوّل عليه لوحده، وكل الرسايل واللينكات بقت بالدومين الجديد.", "sb-shop-dom-" + id + "-" + url.GetHashCode().ToString("x"));
                 if (why != null && why != WaNotify.NotLinked) Log.Error(new Exception("domain live message for store " + id + ": " + why));
             }

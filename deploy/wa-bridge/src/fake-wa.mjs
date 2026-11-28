@@ -3,8 +3,14 @@
 //   incoming(id, msg)     a customer (or the owner's phone, fromMe) sends something
 //   phoneLogout(id)       the phone removes the linked device
 //   drop(id)              the connection drops (it comes back by itself)
-// A "login" is a creds.json file in the instance's folder, so a restart reconnects with no QR, like the real one.
+//   enterCode(id, code)   the store's phone types the linking code it was given (sock.requestPairingCode)
+//   qrExpire(id)          WhatsApp ends a connection nobody linked (its last QR ran out): a code asked for on it dies too
+// A "login" is a creds.json file in the instance's folder, so a restart reconnects with no QR, like the real one. Asking for a code
+// writes a half-done login (the number, name "~", no account), as WhatsApp's library does.
 import fs from 'node:fs';
+import { linkedCreds, halfCreds } from './session.mjs';
+
+const CODE_CHARS = '123456789ABCDEFGHJKLMNPQRSTVWXYZ';   // the alphabet of WhatsApp's codes (Crockford, no 0/O/I/U)
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
@@ -15,18 +21,26 @@ class Ev {
 }
 
 export class FakeWa {
-  constructor() { this.socks = new Map(); this.sent = []; this.notOnWa = new Set(); this.qrN = 0; }
+  constructor() { this.socks = new Map(); this.sent = []; this.notOnWa = new Set(); this.qrN = 0; this.codes = new Map(); }
 
   factory() {
     return async ({ id, dir }) => {
       fs.mkdirSync(dir, { recursive: true });
       const creds = () => { try { return JSON.parse(fs.readFileSync(`${dir}/creds.json`, 'utf8')); } catch { return null; } };
       const ev = new Ev(), self = this;
-      let open = false, n = 0;
-      const close = code => { open = false; ev.emit('connection.update', { connection: 'close', lastDisconnect: { error: code ? { output: { statusCode: code } } : new Error('closed') } }); };
+      let open = false, n = 0, qrShown = false, closed = false;
+      const close = code => { open = false; closed = true; ev.emit('connection.update', { connection: 'close', lastDisconnect: { error: code ? { output: { statusCode: code } } : new Error('closed') } }); };
       const sock = {
         ev, dir,
         get user() { const c = creds(); return c ? { id: c.me.id } : undefined; },
+        // like Baileys: only on a connection waiting to be linked; the number goes into the login at once (name "~", no account)
+        async requestPairingCode(phone) {
+          if (closed || open || !qrShown) throw new Error('Connection Closed');
+          let code = ''; for (let i = 0; i < 8; i++) code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+          fs.writeFileSync(`${dir}/creds.json`, JSON.stringify({ me: { id: `${phone}@s.whatsapp.net`, name: '~' }, pairingCode: code }));
+          self.codes.set(id, { phone: String(phone), code, sock });
+          return code;
+        },
         async sendMessage(jid, content) {
           if (!open) throw new Error('not connected');
           const key = { id: `FAKE${id}${++n}`, remoteJid: jid, fromMe: true };
@@ -40,11 +54,12 @@ export class FakeWa {
         async end() { close(0); },
         _close: close,
         _open() { open = true; ev.emit('connection.update', { connection: 'open' }); },
-        _qr() { ev.emit('connection.update', { qr: `FAKE-QR-${id}-${++self.qrN}` }); },
+        _qr() { qrShown = true; ev.emit('connection.update', { qr: `FAKE-QR-${id}-${++self.qrN}` }); },
       };
       this.socks.set(id, sock);
-      setTimeout(() => { if (creds()) sock._open(); else sock._qr(); }, 20);
-      return { sock, authed: () => !!creds(), download: async () => PNG };
+      // a login: connect; a half-done one (a code nobody typed): WhatsApp refuses it; none: a QR
+      setTimeout(() => { const c = creds(); if (linkedCreds(c)) sock._open(); else if (halfCreds(c)) close(401); else sock._qr(); }, 20);
+      return { sock, authed: () => linkedCreds(creds()), download: async () => PNG };
     };
   }
 
@@ -67,4 +82,15 @@ export class FakeWa {
 
   phoneLogout(id) { const s = this.#sock(id); fs.rmSync(`${s.dir}/creds.json`, { force: true }); s._close(401); }
   drop(id) { this.#sock(id)._close(428); }
+
+  // the phone types the code: right = linked (a real login, then WhatsApp's fresh connection); false = wrong or dead code
+  enterCode(id, code) {
+    const p = this.codes.get(id), s = this.socks.get(id);
+    if (!p || p.code !== String(code || '').replace(/[\s-]/g, '').toUpperCase() || !s || p.sock !== s) return false;
+    this.codes.delete(id);
+    fs.writeFileSync(`${s.dir}/creds.json`, JSON.stringify({ me: { id: `${p.phone}:9@s.whatsapp.net` }, account: { details: 'fake' } }));
+    s._close(515);
+    return true;
+  }
+  qrExpire(id) { this.#sock(id)._close(408); }
 }

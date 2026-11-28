@@ -615,7 +615,7 @@ IF COL_LENGTH('dbo.Carriers', 'MoreBox') IS NULL EXEC sp_executesql N'ALTER TABL
                 {
                     CarrierLink k; CarrierShip x; using (var c = Db.Open()) { x = OfOrder(c, storeId, orderId); if (x == null || x.State != "live" || x.Picked) return; k = Link(c, storeId, x.Company); }
                     string why = null; try { if (k == null) why = "الربط اتشال"; else await CancelNow(k, x, "system"); } catch (CarrierException ex) { why = ex.Message; }
-                    if (why != null) ShopHooks.Tell(storeId, "ship", "⚠️ *أوردر " + x.OrderName + " اتلغى وشحنته لسه عند " + Of(x.Company).Name + "*\nرقم التتبع: " + x.Tracking + "\n" + why + "\n\nالغيها من حسابك عندهم قبل ما المندوب ييجي.", "sb-ship-cx-" + x.Id);
+                    if (why != null) ShopHooks.Tell(storeId, "ship", "⚠️ *أوردر " + x.OrderName + " اتلغى وشحنته لسه عند " + Of(x.Company).Name + "*\nرقم التتبع: " + x.Tracking + "\n" + why + "\n\nالغيها من حسابك عندهم قبل ما المندوب ييجي.", "sb-ship-cx-" + x.Id, StoreEvents.OrderRoute(orderId));
                 }
                 catch (Exception ex) { Log.Error(ex); }
             });

@@ -400,7 +400,9 @@ If the message isn't about this idea (another decision, a question about somethi
             {
                 if (string.IsNullOrWhiteSpace(note)) return "اكتب سبب الرفض عشان يظهر لصاحب المتجر.";
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.CouncilTopups SET Status='rejected', AdminNote=@n, DecidedAt=SYSUTCDATETIME() WHERE Id=@id AND Status='pending'", "@n", note, "@id", id))
-                    return cmd.ExecuteNonQuery() == 1 ? null : "الطلب ده اتراجع قبل كده.";
+                    if (cmd.ExecuteNonQuery() != 1) return "الطلب ده اتراجع قبل كده.";
+                StoreEvents.CouncilDecided(c, id);   // the owner's phone app
+                return null;
             }
             decimal got = paid ?? amount;
             if (got <= 0 || got > amount * 10) return "المبلغ المدفوع مش منطقي.";
@@ -423,7 +425,9 @@ If the message isn't about this idea (another decision, a question about somethi
                 COMMIT; SELECT @ok;",
                 "@id", id, "@s", store, "@n", (object)note ?? DBNull.Value, "@t", tokens, "@pn", "توكنز «فكّر معانا» · " + tokens.ToString("N0", CultureInfo.InvariantCulture), "@a", amount, "@paid", got,
                 "@m", (object)method ?? DBNull.Value, "@notes", notes))
-                return Convert.ToInt32(cmd.ExecuteScalar()) == 1 ? null : "الطلب ده اتراجع قبل كده.";
+                if (Convert.ToInt32(cmd.ExecuteScalar()) != 1) return "الطلب ده اتراجع قبل كده.";
+            StoreEvents.CouncilDecided(c, id);   // the owner's phone app
+            return null;
         }
 
         // ---------- the admin page ----------

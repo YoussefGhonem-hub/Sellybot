@@ -857,6 +857,8 @@ namespace RiwaqChat
                             reply = "وصلنا إنك عايز تلغي طلبك " + name + "، وهنتواصل معاك نأكد الإلغاء 🙏";
                         }
                     }
+                    // the owner's phone app (nothing told the owner before)
+                    StoreEvents.Answered(c, storeId, "EasyOrders", name, yes, err == null ? null : (yes ? "الحالة في EasyOrders ماتغيّرتش (" + err + ")، غيّرها لـ confirmed بإيدك." : "الإلغاء في EasyOrders مانجحش (" + err + ")، الغيه بإيدك."), "/m/home", "ans-eo-" + id);
 
                     var token = WaAccount.Token(c, s);
                     if (token == null || string.IsNullOrEmpty(s.WaInstance)) return;

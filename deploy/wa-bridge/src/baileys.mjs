@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import makeWASocket, { useMultiFileAuthState, makeCacheableSignalKeyStore, fetchLatestWaWebVersion, downloadMediaMessage } from '@whiskeysockets/baileys';
 import pino from 'pino';
+import { linkedCreds } from './session.mjs';
 
 let version = null, versionAt = 0;
 async function waVersion(log) {
@@ -36,7 +37,7 @@ export function baileysFactory({ level = 'error' } = {}) {
     sock.ev.on('creds.update', saveCreds);
     return {
       sock,
-      authed: () => !!(state.creds && state.creds.me),
+      authed: () => linkedCreds(state.creds),   // a code asked for and not accepted yet is no login
       download: m => downloadMediaMessage(m, 'buffer', {}, { logger, reuploadRequest: sock.updateMediaMessage }),
     };
   };
