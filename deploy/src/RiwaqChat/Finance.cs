@@ -263,6 +263,8 @@ namespace RiwaqChat
             {
                 object v; if (!b.TryGetValue(key, out v) || v == null) return null;
                 var s = Convert.ToString(v, CultureInfo.InvariantCulture).Trim(); if (s.Length == 0) return null;
+                // typed on a phone in Arabic: ١٢٫٥ -> 12.5 (the web sends the field's text as it is)
+                s = new string(s.Select(ch => ch >= '٠' && ch <= '٩' ? (char)('0' + (ch - '٠')) : ch >= '۰' && ch <= '۹' ? (char)('0' + (ch - '۰')) : ch == '٫' ? '.' : ch).Where(ch => ch != '٬').ToArray());
                 decimal d; if (!decimal.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out d) || d < min || d > max) throw new BadRequestException("رقم مش مظبوط: " + s);
                 return d;
             };

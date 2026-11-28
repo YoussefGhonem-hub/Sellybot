@@ -210,7 +210,9 @@ IF COL_LENGTH('dbo.Admins', 'SignedOutAt') IS NULL ALTER TABLE dbo.Admins ADD Si
         public static Dictionary<string, object> Badges(SqlConnection c) { Dictionary<string, object> b; var x = Now(c, out b); b["cursor"] = x.ToString(); return b; }
 
         static string Cut(string s, int n) { s = (s ?? "").Replace("\r", " ").Replace("\n", " ").Trim(); return s.Length > n ? s.Substring(0, n - 1) + "…" : s; }
-        static string Money(object v) { return Convert.ToDecimal(v).ToString("#,0.##", CultureInfo.InvariantCulture) + " ج"; }
+        // the app shows numbers the way admin.html does (ar-EG): ٣٬٤٢٠ ج.م; Apple shows the push text as it comes
+        static string Ar(string s) { var b = new StringBuilder(); foreach (var ch in s) b.Append(ch >= '0' && ch <= '9' ? (char)('٠' + (ch - '0')) : ch == ',' ? '٬' : ch == '.' ? '٫' : ch); return b.ToString(); }
+        static string Money(object v) { return Ar(Math.Round(Convert.ToDecimal(v)).ToString("#,0", CultureInfo.InvariantCulture)) + " ج.م"; }
         static readonly Dictionary<string, string> What = new Dictionary<string, string> {
             { "new", "اشتراك جديد" }, { "renew", "تجديد الباقة" }, { "upgrade", "ترقية لباقة أعلى" }, { "downgrade", "نزول لباقة أقل" },
             { "wa-new", "إضافة باقة الواتساب" }, { "wa-renew", "تجديد باقة الواتساب" }, { "wa-add", "أرقام واتساب زيادة" },
@@ -278,7 +280,7 @@ IF COL_LENGTH('dbo.Admins', 'SignedOutAt') IS NULL ALTER TABLE dbo.Admins ADD Si
                 ev.Add(Ev("w" + now.W + "-" + DateTime.UtcNow.Ticks, "wa", now.W == 1 ? "📵 سيرفر الواتساب مش بيرد" : "✅ سيرفر الواتساب رجع يشتغل",
                     now.W == 1 ? "الرسايل مش بتتبعت ولا بتوصل لحد ما يرجع." : "الاتصال رجع.", null, "/wa"));
             if (now.L > was.L)
-                ev.Add(Ev("l" + now.L + "-" + DateTime.UtcNow.Ticks, "wa", "📵 " + (now.L - was.L) + " رقم واتساب اتفصل", "صاحب المتجر محتاج يربطه تاني.", null, "/wa"));
+                ev.Add(Ev("l" + now.L + "-" + DateTime.UtcNow.Ticks, "wa", "📵 " + Ar((now.L - was.L).ToString(CultureInfo.InvariantCulture)) + " رقم واتساب اتفصل", "صاحب المتجر محتاج يربطه تاني.", null, "/wa"));
             ev.Sort((a, b) => string.CompareOrdinal((string)a["at"], (string)b["at"]));
             if (ev.Count > 30) ev.RemoveRange(0, ev.Count - 30);
             return res;

@@ -913,7 +913,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                         case "next-cancel": if (!post) break; NextCancel(c, b, res); return;
                         case "subscription-delete": if (!post) break; SubscriptionDelete(c, b, res); return;
                         case "subscriptions": Web.Json(res, 200, Subscriptions(c)); return;
-                        case "requests": Web.Json(res, 200, Requests(c, req.QueryString["status"], req.QueryString["q"])); return;
+                        case "requests": { int rid; Web.Json(res, 200, Requests(c, req.QueryString["status"], req.QueryString["q"], int.TryParse(req.QueryString["id"], out rid) ? rid : (int?)null)); return; }
                         case "request-approve": if (!post) break; RequestDecide(c, b, res, true); return;
                         case "request-reject": if (!post) break; RequestDecide(c, b, res, false); return;
                         case "tickets": Web.Json(res, 200, Tickets(c, req.QueryString["status"])); return;
@@ -1296,16 +1296,17 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
 
         // ---------- plan requests from store owners ----------
         // q: search by the reference number (any part of it, typed any way) across every status; also matches the "transferred from" number
-        static Dictionary<string, object> Requests(SqlConnection c, string status, string q = null)
+        static Dictionary<string, object> Requests(SqlConnection c, string status, string q = null, int? id = null)
         {
             string where = status == "pending" || status == "approved" || status == "rejected" || status == "cancelled" ? "WHERE r.Status = @st" : "";
             string raw = (q ?? "").Trim(), norm = Billing.NormRef(raw);
             if (raw.Length > 0) where = "WHERE (r.RefNo LIKE @q OR r.PaymentRef LIKE @q2)";
+            if (id.HasValue) where = "WHERE r.Id = @id";   // one request, however old (the admin app opens a request by its number)
             var list = new List<Dictionary<string, object>>();
             using (var cmd = Db.Cmd(c, @"SELECT TOP 300 r.*, s.Name AS StoreName, s.Slug, s.OwnerEmail, s.PlanName AS CurPlan, s.PlanEndsAt AS CurEnds
                                          FROM dbo.PlanRequests r JOIN dbo.Stores s ON s.Id = r.StoreId " + where +
                                        " ORDER BY CASE r.Status WHEN 'pending' THEN 0 ELSE 1 END, r.CreatedAt DESC", "@st", status ?? "",
-                                       "@q", norm.Length > 0 ? "%" + norm + "%" : "", "@q2", "%" + raw.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]") + "%"))
+                                       "@q", norm.Length > 0 ? "%" + norm + "%" : "", "@q2", "%" + raw.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]") + "%", "@id", id ?? 0))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
                 {
@@ -1583,14 +1584,18 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
         {
             var id = Web.Int(b, "id"); var body = Web.Str(b, "body", 4000);
             if (id == null || string.IsNullOrWhiteSpace(body)) { Web.Error(res, 400, "bad_request", "اكتب الرد."); return; }
+            if (!TicketExists(c, id.Value)) { Web.Error(res, 404, "not_found", "التذكرة مش موجودة."); return; }
             using (var cmd = Db.Cmd(c, "INSERT INTO dbo.TicketMessages(TicketId, FromAdmin, Body) VALUES (@t, 1, @b); UPDATE dbo.Tickets SET Status='answered', UpdatedAt=SYSUTCDATETIME() WHERE Id=@t", "@t", id.Value, "@b", body)) cmd.ExecuteNonQuery();
             Web.Json(res, 200, new { ok = true });
         }
+
+        static bool TicketExists(SqlConnection c, int id) { using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Tickets WHERE Id=@id", "@id", id)) return (int)cmd.ExecuteScalar() > 0; }
 
         static void TicketStatus(SqlConnection c, Dictionary<string, object> b, HttpResponse res)
         {
             var id = Web.Int(b, "id"); var st = Web.Str(b, "status", 20);
             if (id == null || (st != "open" && st != "answered" && st != "closed")) { Web.Error(res, 400, "bad_request"); return; }
+            if (!TicketExists(c, id.Value)) { Web.Error(res, 404, "not_found", "التذكرة مش موجودة."); return; }
             using (var cmd = Db.Cmd(c, "UPDATE dbo.Tickets SET Status=@s, UpdatedAt=SYSUTCDATETIME() WHERE Id=@id", "@s", st, "@id", id.Value)) cmd.ExecuteNonQuery();
             Web.Json(res, 200, new { ok = true });
         }
@@ -1631,20 +1636,34 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             Web.Json(res, 200, SettingsGet(c));
         }
 
+        // ٠١٢٣ / ۰۱۲۳ typed on a phone -> 0123 (owners' wa.me links and the transfer number need plain digits)
+        static string AsciiDigits(string v)
+        {
+            var sb = new StringBuilder();
+            foreach (var ch in v ?? "")
+                sb.Append(ch >= '٠' && ch <= '٩' ? (char)('0' + (ch - '٠')) : ch >= '۰' && ch <= '۹' ? (char)('0' + (ch - '۰')) : ch);
+            return sb.ToString();
+        }
+
         static void SettingsSave(SqlConnection c, Dictionary<string, object> b, HttpResponse res)
         {
             // every value is checked first and saved only when all of them are right (one bad field used to keep the fields before it and drop the rest)
             var save = new List<Action>();
+            // a number field that has something in it but isn't a number is a mistake, not "leave it as it is"
+            Func<string, bool> typedWrong = k => { object o; return b.TryGetValue(k, out o) && o != null && Convert.ToString(o, CultureInfo.InvariantCulture).Trim() != "" && DecOf(b, k) == null; };
+            Func<string, bool> notWhole = k => { var d = DecOf(b, k); return d != null && d.Value != Math.Floor(d.Value); };
             var rate = DecOf(b, "usdRate");
+            if (typedWrong("usdRate")) { Web.Error(res, 400, "bad_rate", "سعر الدولار مش منطقي."); return; }
             if (rate != null) { if (rate < 1 || rate > 1000) { Web.Error(res, 400, "bad_rate", "سعر الدولار مش منطقي."); return; } save.Add(() => Billing.Set(c, "UsdRate", rate.Value.ToString(CultureInfo.InvariantCulture))); }
             if (b.ContainsKey("whatsapp"))
             {
-                var w = new string((Web.Str(b, "whatsapp", 30) ?? "").Where(ch => char.IsDigit(ch) || ch == '+').ToArray());
+                var w = new string(AsciiDigits(Web.Str(b, "whatsapp", 30)).Where(ch => (ch >= '0' && ch <= '9') || ch == '+').ToArray());
                 if (w.Length < 8) { Web.Error(res, 400, "bad_whatsapp", "اكتب رقم واتساب صحيح."); return; }
                 save.Add(() => Billing.Set(c, "WhatsApp", w));
             }
             foreach (var k in new[] { "unitsSmall", "unitsMedium", "unitsLarge" })
             {
+                if (typedWrong(k) || notWhole(k)) { Web.Error(res, 400, "bad_units", "استهلاك الرسالة رقم صحيح من 100 لمليون وحدة."); return; }
                 var v = Web.Int(b, k);
                 if (v == null) continue;
                 if (v < 100 || v > 1000000) { Web.Error(res, 400, "bad_units", "استهلاك الرسالة لازم يكون بين 100 و مليون وحدة."); return; }
@@ -1657,12 +1676,14 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
                 if (day.Length > 0 && !DateTime.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dd)) { Web.Error(res, 400, "bad_date", "آخر يوم للسعر القديم مش مظبوط."); return; }
                 save.Add(() => Billing.Set(c, "OldPriceUntil", day.Length > 0 ? day : "off"));
             }
+            if (typedWrong("oldPriceMonths") || notWhole("oldPriceMonths")) { Web.Error(res, 400, "bad_months", "عدد الشهور بالسعر القديم رقم صحيح من 0 لـ 24."); return; }
             var oldMonths = Web.Int(b, "oldPriceMonths");
             if (oldMonths != null)
             {
                 if (oldMonths < 0 || oldMonths > 24) { Web.Error(res, 400, "bad_months", "عدد الشهور بالسعر القديم من 0 لـ 24."); return; }
                 save.Add(() => Billing.SetOldPriceMonths(c, oldMonths.Value));
             }
+            if (typedWrong("referralPct") || notWhole("referralPct")) { Web.Error(res, 400, "bad_ref_pct", "خصم الدعوة رقم صحيح من 0 لـ 100%."); return; }
             var refPct = Web.Int(b, "referralPct");   // «دعوة تاجر»: % off a month for each invited store that pays (0 = off)
             if (refPct != null)
             {
@@ -1677,8 +1698,8 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             }
             if (b.ContainsKey("payNumber"))
             {
-                var pn = (Web.Str(b, "payNumber", 40) ?? "").Trim();
-                if (pn.Count(char.IsDigit) < 8) { Web.Error(res, 400, "bad_pay_number", "اكتب رقم التحويل صح، مثلًا 01001234567."); return; }
+                var pn = AsciiDigits(Web.Str(b, "payNumber", 40)).Trim();
+                if (pn.Count(ch => ch >= '0' && ch <= '9') < 8) { Web.Error(res, 400, "bad_pay_number", "اكتب رقم التحويل صح، مثلًا 01001234567."); return; }
                 save.Add(() => Billing.Set(c, "PayNumber", pn));
             }
             object pd;
