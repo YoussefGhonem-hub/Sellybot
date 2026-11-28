@@ -83,6 +83,12 @@ namespace RiwaqChat
             else if (code == "INSTANCE_NOT_READY") text = "رقم الواتساب مش متصل دلوقتي. اربطه تاني بالـ QR.";
             else if (code == "BAD_CHAT") text = "رقم الموبايل ده مش مظبوط.";
             else if (code == "BRIDGE_FULL") text = "مفيش مكان لرقم جديد دلوقتي. بعتنا للدعم وهنجهّزلك مكان في أقرب وقت.";
+            // linking with a code (Pair)
+            else if (code == "BAD_PHONE") text = "رقم الموبايل ده مش مظبوط. اكتبه بكود الدولة، مثلًا 201001234567.";
+            else if (code == "ALREADY_LINKED") text = "الرقم ده مربوط بالفعل على موبايل. لو عايز تربطه بموبايل تاني، الغي الربط الأول.";
+            else if (code == "INSTANCE_FAILED") text = "واتساب رفض الربط على الرقم ده (ممكن يكون الرقم اتحظر من واتساب). كلّم الدعم.";
+            else if (code == "PAIR_NOT_READY") text = "الواتساب لسه بيجهّز الربط، جرّب تاني كمان ثواني.";
+            else if (code == "PAIR_FAILED") text = "واتساب مارضيش يدّي كود دلوقتي. جرّب تاني كمان شوية، أو اربط بالـ QR.";
             else if (status == 413) text = "الصورة أو الرسالة كبيرة. ابعت صورة أصغر من 10 ميجا.";
             else if (status == 429) text = "الطلبات كتير دلوقتي، هنحاول تاني بعد شوية.";
             else text = "خدمة الواتساب مش متاحة دلوقتي (" + status + (code.Length > 0 ? " " + code : "") + "). جرّب تاني كمان شوية.";
@@ -166,6 +172,28 @@ namespace RiwaqChat
             var r = await Call(token, HttpMethod.Get, "instances/" + Id(instance) + "/qr-code");
             var qr = WaJson.S(r, "qr");
             return string.IsNullOrEmpty(qr) || !qr.StartsWith("data:image/", StringComparison.Ordinal) ? null : qr;
+        }
+
+        // the QR and whether a linking code asked for on this connection can still be typed (the bridge's "pairing")
+        public static async Task<Tuple<string, bool>> QrInfo(string token, string instance)
+        {
+            var r = await Call(token, HttpMethod.Get, "instances/" + Id(instance) + "/qr-code");
+            var qr = WaJson.S(r, "qr");
+            return Tuple.Create(string.IsNullOrEmpty(qr) || !qr.StartsWith("data:image/", StringComparison.Ordinal) ? null : qr, WaJson.B(r, "pairing") == true);
+        }
+
+        // Linking with a code instead of the QR (the owner's phone can't scan a QR on its own screen): the bridge asks WhatsApp for an
+        // 8-character code for this phone (digits with the country code); the owner types it in WhatsApp ← الأجهزة المرتبطة ←
+        // «الربط برقم التليفون بدلًا من ذلك». The QR polling (Status / linked) then sees the number linked, as after a scan.
+        public class PairResult { public string Code; public bool Linked; public int ExpiresIn; }
+        public static async Task<PairResult> Pair(string token, string instance, string phone)
+        {
+            var r = await Call(token, HttpMethod.Post, "instances/" + Id(instance) + "/pair", new Dictionary<string, object> { { "phone", phone ?? "" } });
+            if (WaJson.B(r, "linked") == true) return new PairResult { Linked = true };
+            var code = (WaJson.S(r, "code") ?? "").ToUpperInvariant();
+            if (!System.Text.RegularExpressions.Regex.IsMatch(code, "^[A-Z0-9]{8}$")) throw Friendly(502, "PAIR_FAILED");
+            int exp; if (!int.TryParse(WaJson.S(r, "expires_in") ?? "", out exp) || exp <= 0) exp = 120;
+            return new PairResult { Code = code, ExpiresIn = exp };
         }
 
         public static Task Start(string token, string instance) { return Call(token, HttpMethod.Post, "instances/" + Id(instance) + "/start", new Dictionary<string, object>()); }

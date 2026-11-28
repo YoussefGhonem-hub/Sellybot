@@ -327,7 +327,7 @@ namespace RiwaqChat
     }
 
     // api/wa-lines.ashx — the store's WhatsApp numbers and team (the «📱 أرقام الواتساب والفريق» card of the WhatsApp tab).
-    // GET = every number with its holder, state and numbers; POST ?action=add|link|qr|staff|unlink|remove|report-line.
+    // GET = every number with its holder, state and numbers; POST ?action=add|link|qr|pair|staff|unlink|remove|report-line.
     // The main number is linked, unlinked and removed from api/whatsapp.ashx as before; here it only takes its holder's name.
     public class WaLinesHandler : HttpTaskAsyncHandler
     {
@@ -405,6 +405,19 @@ namespace RiwaqChat
                         Web.Json(res, 200, await Assign(c, s, ln.Id));
                         return;
                     }
+                    if (action == "pair")
+                    {
+                        // linking this number with a code instead of the QR: {id, phone} -> {code, display, expiresIn, phone} (WhatsAppHandler.PairReply)
+                        if (string.IsNullOrEmpty(ln.Instance)) { Web.Error(res, 400, "not_ready", "لسه بنجهّزلك رقم ربط. جرّب تاني أول ما يجهز."); return; }
+                        if (!WaLines.Works(c, s, ln.Id)) { Web.Error(res, 402, "need_pay", "الرقم ده مش ضمن اشتراكك دلوقتي. ضيفه للاشتراك من «باقتي»."); return; }
+                        var token = WaAccount.PlatformToken(c);
+                        if (token == null) { Web.Error(res, 400, "not_available", "الواتساب مش متاح دلوقتي، كلّم الدعم."); return; }
+                        var phone = WaChat.Phone(Web.Str(body, "phone", 40));
+                        if (phone == null) { Web.Error(res, 400, "bad_phone", "رقم الواتساب ده مش مظبوط، اكتبه كده مثلًا 01001234567."); return; }
+                        if (phone == s.WaNumber || Dup(c, s, phone, ln.Id)) { Web.Error(res, 400, "same_number", "الرقم ده مربوط خلاص كرقم تاني على متجرك."); return; }
+                        await WhatsAppHandler.PairReply(c, s, token, ln.Instance, phone, "wa-pair:" + s.Id + ":" + ln.Id, res);
+                        return;
+                    }
                     if (action == "qr")
                     {
                         var d = new Dictionary<string, object>();
@@ -435,7 +448,9 @@ namespace RiwaqChat
                             {
                                 d["linked"] = false;
                                 if (WaAccount.Stopped(status) && Web.Allow("wa-start:" + s.Id + ":" + ln.Id, 6, TimeSpan.FromMinutes(10))) await Wapilot.Start(token, ln.Instance);
-                                d["qr"] = await Wapilot.Qr(token, ln.Instance) ?? "";
+                                var qi = await Wapilot.QrInfo(token, ln.Instance);
+                                d["qr"] = qi.Item1 ?? "";
+                                d["pairing"] = qi.Item2;   // a linking code (action "pair") can still be typed in WhatsApp
                             }
                         }
                         catch (WaException ex)
