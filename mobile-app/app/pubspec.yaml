@@ -3,7 +3,7 @@ description: "Sellybot: the admin app (and later the merchant app)."
 publish_to: 'none'
 
 # versionName+versionCode. The server can ask for at least a version (AppSettings AdminAppMin).
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.14.0

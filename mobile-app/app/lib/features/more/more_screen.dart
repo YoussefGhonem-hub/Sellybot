@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/live.dart';
 import '../../core/session.dart';
 import '../../ui/kit.dart';
+import '../../ui/shell.dart' show TabBack;
 
 class _Item {
   final String icon, title, route;
@@ -38,7 +39,7 @@ class MoreScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Sb.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('المزيد')),
+      appBar: AppBar(leading: const TabBack(), title: const Text('المزيد')),
       body: ValueListenableBuilder(
         valueListenable: Badges.I,
         builder: (context, _, _) => ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [

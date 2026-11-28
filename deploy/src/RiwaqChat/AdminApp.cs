@@ -150,19 +150,20 @@ IF COL_LENGTH('dbo.Admins', 'SignedOutAt') IS NULL ALTER TABLE dbo.Admins ADD Si
 
         // ---------- what's new for the admin ----------
         // How far the app has seen: the last plan request / owner ticket message / report / top-up, the shops' last submit and the
-        // Messenger requests' last update (ticks), how many live stores wait with a change, and the WhatsApp server (down 0/1, numbers lost).
+        // Messenger requests' last update (ticks), how many live stores wait with a change, the WhatsApp server (down 0/1, numbers lost),
+        // and the newest account (Stores.Id). A version 1 cursor has no account: the accounts start from now (N = -1).
         public class Cursor
         {
-            public int R, M, P, C, G, W, L; public long S, A;
-            public override string ToString() { return string.Join(".", "1", R, M, P, C, G, S, A, W, L); }
+            public int R, M, P, C, G, W, L, N = -1; public long S, A;
+            public override string ToString() { return string.Join(".", "2", R, M, P, C, G, S, A, W, L, N); }
             public static Cursor Parse(string s)
             {
                 var p = (s ?? "").Split('.');
-                if (p.Length != 10 || p[0] != "1") return null;
+                if (!(p.Length == 10 && p[0] == "1") && !(p.Length == 11 && p[0] == "2")) return null;
                 try
                 {
                     return new Cursor { R = int.Parse(p[1]), M = int.Parse(p[2]), P = int.Parse(p[3]), C = int.Parse(p[4]), G = int.Parse(p[5]),
-                        S = long.Parse(p[6]), A = long.Parse(p[7]), W = int.Parse(p[8]), L = int.Parse(p[9]) };
+                        S = long.Parse(p[6]), A = long.Parse(p[7]), W = int.Parse(p[8]), L = int.Parse(p[9]), N = p.Length > 10 ? int.Parse(p[10]) : -1 };
                 }
                 catch { return null; }
             }
@@ -192,11 +193,12 @@ IF COL_LENGTH('dbo.Admins', 'SignedOutAt') IS NULL ALTER TABLE dbo.Admins ADD Si
   (SELECT MAX(UpdatedAt) FROM dbo.MetaRequests WHERE Status='pending'),
   (SELECT COUNT(*) FROM dbo.PlanRequests WHERE Status='pending'), (SELECT COUNT(*) FROM dbo.Tickets WHERE Status='open'),
   (SELECT COUNT(*) FROM dbo.Shops WHERE Status='review' OR (Status='live' AND ReviewChange=1)) + (SELECT COUNT(*) FROM dbo.ShopReports WHERE Status='new'),
-  (SELECT COUNT(*) FROM dbo.MetaRequests WHERE Status='pending'), (SELECT COUNT(*) FROM dbo.CouncilTopups WHERE Status='pending')"))
+  (SELECT COUNT(*) FROM dbo.MetaRequests WHERE Status='pending'), (SELECT COUNT(*) FROM dbo.CouncilTopups WHERE Status='pending'),
+  (SELECT ISNULL(MAX(Id), 0) FROM dbo.Stores)"))
             using (var r = cmd.ExecuteReader())
             {
                 r.Read();
-                x.R = (int)r[0]; x.M = (int)r[1]; x.P = (int)r[2]; x.C = (int)r[3]; x.G = (int)r[4]; x.S = Ticks(r[5]); x.A = Ticks(r[6]);
+                x.R = (int)r[0]; x.M = (int)r[1]; x.P = (int)r[2]; x.C = (int)r[3]; x.G = (int)r[4]; x.S = Ticks(r[5]); x.A = Ticks(r[6]); x.N = (int)r[12];
                 badges = new Dictionary<string, object> { { "requests", (int)r[7] }, { "tickets", (int)r[8] }, { "shops", (int)r[9] }, { "meta", (int)r[10] }, { "council", (int)r[11] } };
             }
             var wa = WaBridge.WatchJson(c);
@@ -276,6 +278,17 @@ IF COL_LENGTH('dbo.Admins', 'SignedOutAt') IS NULL ALTER TABLE dbo.Admins ADD Si
                 using (var r = cmd.ExecuteReader())
                     while (r.Read())
                         ev.Add(Ev("a" + r["StoreId"] + "-" + Ticks(r["UpdatedAt"]), "meta", "🤝 طلب ربط مسنجر وإنستجرام", (string)r["Name"], r["UpdatedAt"], "/meta"));
+            // a new account: someone signed up (sign-up asks for the owner's WhatsApp). Not a store the admin made (no phone), a merchant's
+            // second store (ParentId) or Sellybot's own (IsAdmin: its chat, the sample store).
+            if (was.N >= 0 && now.N > was.N)
+                using (var cmd = Db.Cmd(c, @"SELECT TOP 20 s.Id, s.Name, s.Slug, s.OwnerEmail, s.CreatedAt, i.Name AS FromName FROM dbo.Stores s
+                                               LEFT JOIN dbo.Referrals f ON f.StoreId=s.Id LEFT JOIN dbo.Stores i ON i.Id=f.ReferrerId
+                                             WHERE s.Id > @n AND s.IsAdmin=0 AND s.ParentId IS NULL AND s.OwnerPhone IS NOT NULL ORDER BY s.Id", "@n", was.N))
+                using (var r = cmd.ExecuteReader())
+                    while (r.Read())
+                        ev.Add(Ev("n" + r["Id"], "signup", "🎉 حساب جديد: " + Cut((string)r["Name"], 50),
+                            r["Slug"] + " · " + r["OwnerEmail"] + (r["FromName"] is string ? " · من دعوة «" + Cut((string)r["FromName"], 40) + "»" : ""),
+                            r["CreatedAt"], "/stores/" + r["Id"]));
             if (now.W != was.W)
                 ev.Add(Ev("w" + now.W + "-" + DateTime.UtcNow.Ticks, "wa", now.W == 1 ? "📵 سيرفر الواتساب مش بيرد" : "✅ سيرفر الواتساب رجع يشتغل",
                     now.W == 1 ? "الرسايل مش بتتبعت ولا بتوصل لحد ما يرجع." : "الاتصال رجع.", null, "/wa"));

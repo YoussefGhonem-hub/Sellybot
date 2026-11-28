@@ -10,7 +10,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sellybot/core/session.dart';
 import 'package:sellybot/core/theme.dart';
 import 'package:sellybot/main.dart' as app;
+import 'package:sellybot/features/money/money_screen.dart' show MoneyScreen;
 import 'package:sellybot/router.dart';
+import 'package:sellybot/ui/shell.dart' show TabBack;
 
 const user = String.fromEnvironment('SB_USER', defaultValue: 'admin');
 const pass = String.fromEnvironment('SB_PASS');
@@ -64,45 +66,119 @@ void main() {
   testWidgets('every admin screen', (t) async {
     final errors = <String>[];
     var at = 'start';
+    // ignore: avoid_print
+    void step(String s) => print('STEP ${at = s}');
+    bool want(String name) => only.isEmpty || only.split(',').contains(name);
     await app.main();
     // after main(): drawing errors are collected per screen instead of going to the site's error log
     FlutterError.onError = (d) => errors.add('[$at] ${d.exceptionAsString().split('\n').first}');
-    await wait(t, 4000);
-    if (Session.I.state != SessionState.admin) {
-      expect(find.text('ادخل'), findsWidgets, reason: 'the login screen');
-      await t.enterText(find.byType(TextField).at(0), user);
-      await t.enterText(find.byType(TextField).at(1), pass);
-      await t.tap(find.widgetWithText(FilledButton, 'ادخل'));
-      await wait(t, 6000);
-    }
-    expect(Session.I.state, SessionState.admin, reason: 'signed in');
-    if (defaultTargetPlatform == TargetPlatform.android) await binding.convertFlutterSurfaceToImage();
-    final picked = only.isEmpty ? screens : screens.where((s) => only.split(',').contains(s.$1)).toList();
-    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
-      await ThemeChoice.I.set(mode);
-      final tag = mode == ThemeMode.dark ? 'dark' : 'light';
-      for (final (name, route) in picked) {
-        if (mode == ThemeMode.dark && !const {'home', 'inbox-requests', 'request', 'ticket', 'stores', 'store-plan', 'shops', 'shop', 'money', 'plans', 'settings', 'more'}.contains(name)) continue;
-        at = '$tag/$name';
-        router.go(route == '/home' || route.startsWith('/inbox') || route == '/stores' || route == '/more' ? route : '/home');
-        if (!(route == '/home' || route.startsWith('/inbox') || route == '/stores' || route == '/more')) {
-          await wait(t, 300);
-          router.push(route);
+    // a failing step would hide behind that (the binding can't report it): say which one, put it back, then fail
+    try {
+      await wait(t, 4000);
+      if (defaultTargetPlatform == TargetPlatform.android) await binding.convertFlutterSurfaceToImage();
+
+      // the login, in both looks: halfway through its entrance and settled, then a wrong password (the card shakes, the error shows)
+      if (want('login')) {
+        step('login: sign out');
+        if (Session.I.state == SessionState.admin) {
+          await Session.I.logout();
+          await wait(t, 1500);
         }
-        await wait(t, 3500);
-        await binding.takeScreenshot('$tag-$name');
-        // the rest of a long page
-        final scroll = find.byType(Scrollable);
-        if (scroll.evaluate().isNotEmpty) {
-          try {
-            await t.drag(scroll.last, const Offset(0, -900), warnIfMissed: false);
-            await wait(t, 800);
-            await binding.takeScreenshot('$tag-$name-2');
-          } catch (_) {}
+        step('light/login');
+        await ThemeChoice.I.set(ThemeMode.light);
+        await wait(t, 900);
+        await binding.takeScreenshot('light-login-intro');
+        await wait(t, 2600);
+        await binding.takeScreenshot('light-login');
+        step('dark/login');
+        await ThemeChoice.I.set(ThemeMode.dark);
+        await wait(t, 1000);
+        await binding.takeScreenshot('dark-login');
+        step('dark/login wrong password');
+        await t.enterText(find.byType(TextField).at(0), user);
+        await t.enterText(find.byType(TextField).at(1), 'wrong-password-1');
+        await t.tap(find.text('ادخل').last);
+        await wait(t, 2500);
+        await binding.takeScreenshot('dark-login-wrong');
+        await ThemeChoice.I.set(ThemeMode.light);
+      }
+      if (Session.I.state != SessionState.admin) {
+        step('sign in');
+        expect(find.text('ادخل'), findsWidgets, reason: 'the login screen');
+        await t.enterText(find.byType(TextField).at(0), user);
+        await t.enterText(find.byType(TextField).at(1), pass);
+        await t.tap(find.text('ادخل').last);
+        await wait(t, 6000);
+      }
+      expect(Session.I.state, SessionState.admin, reason: 'signed in');
+
+      // the bar: «رجوع» on a tab goes to the tab before it, then to الرئيسية; the «S» opens the quick actions
+      if (want('bar')) {
+        String where() => router.routerDelegate.currentConfiguration.uri.path;
+        step('bar: tabs back');
+        router.go('/home');
+        await wait(t, 800);
+        router.go('/stores');
+        await wait(t, 800);
+        router.go('/more');
+        await wait(t, 800);
+        await t.tap(find.byType(TabBack).last);
+        await wait(t, 800);
+        expect(where(), '/stores', reason: 'back from المزيد goes to المتاجر');
+        await t.tap(find.byType(TabBack).last);
+        await wait(t, 800);
+        expect(where(), '/home', reason: 'then to الرئيسية');
+        for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+          final tag = mode == ThemeMode.dark ? 'dark' : 'light';
+          step('$tag/quick open');
+          await ThemeChoice.I.set(mode);
+          await wait(t, 1200);
+          await t.tap(find.byWidgetPredicate((w) => w is Semantics && (w.properties.label ?? '').startsWith('إجراءات سريعة')));
+          await wait(t, 1000);
+          await binding.takeScreenshot('$tag-quick');
+          step('$tag/quick action');
+          await t.tap(find.text('المكسب والتكلفة').last);
+          await wait(t, 2000);
+          // a pushed page doesn't change the shell's address: look for the page itself
+          expect(find.byType(MoneyScreen), findsOneWidget, reason: 'a quick action opens its page');
+          router.pop();
+          await wait(t, 800);
         }
       }
+
+      final picked = only.isEmpty ? screens : screens.where((s) => only.split(',').contains(s.$1)).toList();
+      for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+        await ThemeChoice.I.set(mode);
+        final tag = mode == ThemeMode.dark ? 'dark' : 'light';
+        for (final (name, route) in picked) {
+          if (mode == ThemeMode.dark && !const {'home', 'inbox-requests', 'request', 'ticket', 'stores', 'store-plan', 'shops', 'shop', 'money', 'plans', 'settings', 'more'}.contains(name)) continue;
+          step('$tag/$name');
+          router.go(route == '/home' || route.startsWith('/inbox') || route == '/stores' || route == '/more' ? route : '/home');
+          if (!(route == '/home' || route.startsWith('/inbox') || route == '/stores' || route == '/more')) {
+            await wait(t, 300);
+            router.push(route);
+          }
+          await wait(t, 3500);
+          await binding.takeScreenshot('$tag-$name');
+          // the rest of a long page
+          final scroll = find.byType(Scrollable);
+          if (scroll.evaluate().isNotEmpty) {
+            try {
+              await t.drag(scroll.last, const Offset(0, -900), warnIfMissed: false);
+              await wait(t, 800);
+              await binding.takeScreenshot('$tag-$name-2');
+            } catch (_) {}
+          }
+        }
+      }
+      await ThemeChoice.I.set(ThemeMode.system);
+    } catch (e, st) {
+      // ignore: avoid_print
+      print('TEST FAILED at [$at]: $e\n$st');
+      FlutterError.onError = FlutterError.presentError;
+      rethrow;
     }
-    await ThemeChoice.I.set(ThemeMode.system);
+    FlutterError.onError = FlutterError.presentError;
     if (errors.isNotEmpty) {
       // ignore: avoid_print
       print('DRAWING ERRORS:\n${errors.toSet().join('\n')}');

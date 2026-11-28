@@ -17,7 +17,7 @@ import '../core/theme.dart';
 export '../core/api.dart' show Api, ApiError;
 export '../core/fmt.dart';
 export '../core/json.dart';
-export '../core/theme.dart' show Sb;
+export '../core/theme.dart' show Sb, BackBadge;
 
 // ---------- messages ----------
 void toast(BuildContext context, String msg, {bool error = false}) {
@@ -259,10 +259,11 @@ class SbPage extends StatelessWidget {
   final Widget body;
   final Widget? fab;
   final PreferredSizeWidget? bottom;
-  const SbPage({super.key, required this.title, required this.body, this.actions = const [], this.fab, this.bottom});
+  final Widget? leading;   // a tab's back (ui/shell.dart TabBack); a screen opened on top gets its back by itself
+  const SbPage({super.key, required this.title, required this.body, this.actions = const [], this.fab, this.bottom, this.leading});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(title), actions: actions, bottom: bottom),
+        appBar: AppBar(leading: leading, title: Text(title), actions: actions, bottom: bottom),
         floatingActionButton: fab,
         body: SafeArea(top: false, child: body),
       );

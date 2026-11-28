@@ -76,7 +76,29 @@ ThemeData sbTheme(Brightness b) {
         trackOutlineColor: WidgetStateProperty.resolveWith((st) => st.contains(WidgetState.selected) ? s.brand : s.muted.withValues(alpha: .45))),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: s.brand),
     listTileTheme: ListTileThemeData(iconColor: s.muted, titleTextStyle: TextStyle(fontFamily: 'Plex', fontSize: 15.5, color: s.ink, fontWeight: FontWeight.w500)),
+    // every screen's back: a button you can see, not a bare arrow (the tabs use the same one, ui/shell.dart TabBack)
+    actionIconTheme: ActionIconThemeData(backButtonIconBuilder: (_) => const BackBadge()),
   );
+}
+
+/// «رجوع»: a small card with the arrow (it points right: the app reads right to left)
+class BackBadge extends StatelessWidget {
+  const BackBadge({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    return Container(
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(
+        color: s.card,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: s.line),
+        boxShadow: [BoxShadow(color: s.side.withValues(alpha: .06), blurRadius: 8, offset: const Offset(0, 3))],
+      ),
+      child: Icon(Icons.arrow_back_rounded, size: 21, color: s.ink, semanticLabel: 'رجوع'),
+    );
+  }
 }
 
 /// system / light / dark, remembered

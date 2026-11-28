@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/live.dart';
 import '../../ui/kit.dart';
+import '../../ui/shell.dart' show TabBack;
 import '../requests/requests_screen.dart';
 import '../tickets/tickets_screen.dart';
 
@@ -36,6 +37,7 @@ class _InboxScreenState extends State<InboxScreen> with SingleTickerProviderStat
     final s = Sb.of(context);
     return Scaffold(
       appBar: AppBar(
+        leading: const TabBack(),
         title: const Text('الطلبات'),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(48),

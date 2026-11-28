@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
+import '../../ui/shell.dart' show TabBack;
 import 'widgets.dart';
 
 class StoresScreen extends StatefulWidget {
@@ -80,6 +81,7 @@ class _StoresScreenState extends State<StoresScreen> {
   @override
   Widget build(BuildContext context) {
     return SbPage(
+      leading: const TabBack(),
       title: 'المتاجر',
       actions: [
         TextButton(onPressed: () => context.push('/stores/new'), child: const Text('＋ متجر جديد')),

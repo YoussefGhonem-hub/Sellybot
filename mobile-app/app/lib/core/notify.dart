@@ -1,5 +1,5 @@
 // The phone's notifications: what the server's events become (SignalR while open, the Android check every 15 minutes).
-// Tapping one opens its route (/requests/12, /tickets/5, /shops/7, /council, /meta, /wa). Which kinds show is the admin's
+// Tapping one opens its route (/requests/12, /tickets/5, /shops/7, /stores/40 for a new account, /council, /meta, /wa). Which kinds show is the admin's
 // choice (الإعدادات > الإشعارات); the same choice goes to the server for the iPhone pushes Apple delivers (Apns.cs).
 import 'dart:async';
 import 'dart:io';
@@ -23,7 +23,11 @@ const notifyKinds = [
   NotifyKind('council', '🧠 «فكّر معانا»', 'طلب شحن توكنز'),
   NotifyKind('meta', '🤝 مسنجر وإنستجرام', 'طلب «ضيفنا على صفحتك» جديد'),
   NotifyKind('wa', '📵 سيرفر الواتساب', 'السيرفر وقع أو رجع، أو رقم اتفصل'),
+  NotifyKind('signup', '🎉 حساب جديد', 'تاجر عمل حساب جديد على Sellybot'),
 ];
+
+/// the kinds the first version had: a choice saved then says nothing about the newer ones, so those stay on
+const _firstKinds = ['request', 'ticket', 'shop', 'report', 'council', 'meta', 'wa'];
 
 class Notify {
   Notify._();
@@ -83,12 +87,18 @@ class Notify {
     final p = await SharedPreferences.getInstance();
     await p.reload();
     final l = p.getStringList(_prefKey);
-    return l == null ? notifyKinds.map((k) => k.type).toSet() : l.toSet();
+    final all = notifyKinds.map((k) => k.type).toSet();
+    if (l == null) return all;
+    // a kind newer than the saved choice is on until the admin turns it off
+    final known = (p.getStringList(_knownKey) ?? _firstKinds).toSet();
+    return {...l, ...all.difference(known)};
   }
 
+  static const _knownKey = 'sb.notify.known';
   Future<void> setKinds(Set<String> types) async {
     final p = await SharedPreferences.getInstance();
     await p.setStringList(_prefKey, types.toList());
+    await p.setStringList(_knownKey, notifyKinds.map((k) => k.type).toList());
   }
 
   // ---------- what was shown already (live, the background check and hello may bring the same event) ----------

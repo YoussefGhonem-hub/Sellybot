@@ -37,6 +37,7 @@ import 'features/stores/store_screen.dart';
 import 'features/stores/stores_screen.dart';
 import 'features/tickets/ticket_screen.dart';
 import 'features/wa/wa_screen.dart';
+import 'ui/logo.dart';
 import 'ui/shell.dart';
 import 'ui/web_screen.dart';
 
@@ -131,8 +132,9 @@ void listenToTaps() {
   }
 }
 
+/// while the sign-in is checked: the «S» writing itself
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
   @override
-  Widget build(BuildContext context) => const Scaffold(body: Center(child: CircularProgressIndicator()));
+  Widget build(BuildContext context) => const Scaffold(body: Center(child: SbLogoDraw(size: 84, duration: Duration(milliseconds: 900))));
 }
