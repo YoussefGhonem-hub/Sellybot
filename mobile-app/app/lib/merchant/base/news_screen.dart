@@ -1,0 +1,109 @@
+// «الجديد في Sellybot»: the same list the dashboard shows (deploy/site/whats-new.js, as JSON from app.ashx whats-new), only what
+// this store's plan has (feature / shop, like the web's newsVisible). The newest one seen is kept on the phone, so the home page
+// can say there's something new (NewsSeen).
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../core/me.dart';
+import '../../ui/kit.dart';
+import '../../ui/web_screen.dart';
+
+/// the dashboard's tab names in whats-new.js links, as the app's screens
+const _tabs = {
+  'home': '/m/home', 'data': '/m/data', 'look': '/m/chat-look', 'install': '/m/install', 'settings': '/m/assistant', 'wa': '/m/wa',
+  'plan': '/m/plan', 'customers': '/m/crm', 'offers': '/m/offers', 'council': '/m/council', 'shop': '/m/shop-home', 'inbox': '/m/chats',
+  'meta': '/m/meta', 'telegram': '/m/tg', 'tg': '/m/tg', 'growth': '/m/growth', 'support': '/m/support', 'shopify': '/m/shopify', 'easyorders': '/m/easyorders',
+};
+
+bool newsVisible(Json n) {
+  if (n.b('shop') && !Me.I.hasShop) return false;
+  final f = n['feature'];
+  final list = f is List ? f.map((e) => '$e').toList() : f is String && f.isNotEmpty ? [f] : <String>[];
+  return list.isEmpty || list.any(Me.I.can);
+}
+
+class NewsSeen {
+  static const _k = 'sb.m.news.seen';
+  static Future<String> get() async => (await SharedPreferences.getInstance()).getString(_k) ?? '';
+  static Future<void> set(String id) async => (await SharedPreferences.getInstance()).setString(_k, id);
+
+  /// the entries this store sees, newest first
+  static Future<List<Json>> load() async {
+    final r = await Api.I.app('whats-new');
+    return r.ls('items').where(newsVisible).toList();
+  }
+}
+
+class NewsScreen extends StatefulWidget {
+  const NewsScreen({super.key});
+  @override
+  State<NewsScreen> createState() => _NewsScreenState();
+}
+
+class _NewsScreenState extends State<NewsScreen> {
+  String seen = '';
+
+  Future<List<Json>> _load() async {
+    seen = await NewsSeen.get();
+    final l = await NewsSeen.load();
+    if (l.isNotEmpty) await NewsSeen.set(l.first.s('id'));
+    return l;
+  }
+
+  void _link(Json l) {
+    final tab = l.s('tab'), href = l.s('href');
+    if (tab.isNotEmpty) {
+      context.push(_tabs[tab] ?? '/m/home');
+    } else if (href.isNotEmpty) {
+      openWeb(context, href, l.s('label', 'Sellybot'));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    return SbPage(
+      title: 'الجديد في Sellybot',
+      body: LoadView<List<Json>>(
+        load: _load,
+        builder: (context, list, reload) {
+          if (list.isEmpty) return const EmptyState('لسه مفيش جديد.', icon: '✨');
+          var newOnes = true;
+          return Items([
+            for (final n in list) ...[
+              () {
+                if (n.s('id') == seen) newOnes = false;
+                final fresh = newOnes && seen.isNotEmpty;
+                final link = n.m('link');
+                return CardBox(
+                  border: fresh ? s.brand.withValues(alpha: .5) : null,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(n.s('icon', '✨'), style: const TextStyle(fontSize: 26)),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(n.s('title'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+                          Text(date(n.s('date')), style: TextStyle(color: s.muted, fontSize: 12)),
+                        ]),
+                      ),
+                      if (fresh) Pill('جديد', color: s.brand),
+                    ]),
+                    const SizedBox(height: 8),
+                    Text(n.s('text')),
+                    for (final it in n.ss('items')) Padding(padding: const EdgeInsetsDirectional.only(top: 4, start: 6), child: Text('• $it', style: TextStyle(color: s.muted, fontSize: 13.5))),
+                    if (link.s('label').isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Align(alignment: AlignmentDirectional.centerStart, child: OutlinedButton(onPressed: () => _link(link), child: Text(link.s('label')))),
+                    ],
+                  ]),
+                );
+              }(),
+            ],
+          ]);
+        },
+      ),
+    );
+  }
+}

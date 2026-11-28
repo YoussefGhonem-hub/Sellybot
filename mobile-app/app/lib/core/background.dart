@@ -33,7 +33,7 @@ Future<int> checkNow() async {
   final p = await SharedPreferences.getInstance();
   await p.reload();
   final since = p.getString('sb.bgcursor') ?? p.getString('sb.cursor') ?? '';
-  final r = await Api.I.sa('events', q: {'since': since});
+  final r = Api.I.merchant ? await Api.I.app('events', q: {'since': since}) : await Api.I.sa('events', q: {'since': since});
   await p.setString('sb.bgcursor', r.s('cursor'));
   final list = r.ls('events');
   if (list.isEmpty) return 0;

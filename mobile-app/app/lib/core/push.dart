@@ -48,13 +48,18 @@ class Push {
     if (!Api.I.hasDevice) return;
     final p = await SharedPreferences.getInstance();
     final token = _ios ? (p.getString('sb.apns') ?? '') : '';
+    final body = {
+      'device': Api.I.deviceToken,
+      'token': token,
+      'env': kReleaseMode ? 'production' : 'sandbox',
+      'prefs': (await Notify.I.kinds()).toList(),
+    };
     try {
-      await Api.I.sa('device-push', body: {
-        'device': Api.I.deviceToken,
-        'token': token,
-        'env': kReleaseMode ? 'production' : 'sandbox',
-        'prefs': (await Notify.I.kinds()).toList(),
-      });
+      if (Api.I.merchant) {
+        await Api.I.app('device-push', body: body);
+      } else {
+        await Api.I.sa('device-push', body: body);
+      }
     } catch (e) {
       debugPrint('push sync: $e');
     }

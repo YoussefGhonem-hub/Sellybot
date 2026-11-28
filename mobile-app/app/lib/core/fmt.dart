@@ -83,6 +83,15 @@ String initial(String? s) {
   return t.isEmpty ? '?' : t.substring(0, 1).toUpperCase();
 }
 
+/// Arabic and Persian digits as English ones (a phone number, a code typed on an Arabic keyboard); everything else stays
+String readDigits(String s) {
+  var t = s;
+  for (var i = 0; i < 10; i++) {
+    t = t.replaceAll(_digits[i], '$i').replaceAll(String.fromCharCode(0x06F0 + i), '$i');
+  }
+  return t;
+}
+
 /// what an Arabic-digit or English-digit number field holds, as a number (null if empty or not a number)
 double? readNumber(String s) {
   var t = s.trim();

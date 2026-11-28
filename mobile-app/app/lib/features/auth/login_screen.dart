@@ -1,11 +1,13 @@
-// Phase 1: one login for everyone. A user name = the admin (superadmin.ashx, 10 tries every quarter hour on the server);
-// an email = a merchant: «تطبيق التاجر قريب» until their part of the app is built.
+// Phase 1: one login for everyone, like the web: the super admin (their user name) opens the admin part, a store owner (their
+// email or the store's id) the merchant part (Session.login; 10 tries every quarter hour on the server). Under it:
+// «نسيت الباسورد؟» (/forgot) and a new store owner's account (/signup).
 // The look: Sellybot's «S» writes itself and floats with a halo, warm light drifts behind, the day's work goes by as chat
 // bubbles (what Sellybot is), the form rises in step, a wrong password shakes it, and «ادخل» waits with typing dots.
 // A phone that asks for less motion gets it all still.
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/session.dart';
@@ -23,7 +25,6 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   final passFocus = FocusNode();
   bool show = false, busy = false;
   String? msg;
-  bool merchant = false;
 
   late final intro = AnimationController(vsync: this, duration: const Duration(milliseconds: 2000));
   late final loop = AnimationController(vsync: this, duration: const Duration(seconds: 12));
@@ -63,23 +64,17 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
 
   Future<void> go() async {
     if (user.text.trim().isEmpty || pass.text.isEmpty) {
-      _wrong('اكتب اسم المستخدم والباسورد.');
+      _wrong('اكتب الإيميل والباسورد.');
       return;
     }
     FocusScope.of(context).unfocus();
     setState(() {
       busy = true;
       msg = null;
-      merchant = false;
     });
     try {
-      final r = await Session.I.login(user.text, pass.text);
-      if (!mounted) return;
-      if (r == 'merchant') {
-        setState(() => merchant = true);
-      } else {
-        pass.clear();
-      }
+      await Session.I.login(user.text, pass.text);
+      if (mounted) pass.clear();
     } catch (e) {
       if (mounted) _wrong(errText(e));
     } finally {
@@ -118,7 +113,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                     const SizedBox(height: 20),
                     _rise(.30, .58, _Title(intro: intro)),
                     const SizedBox(height: 6),
-                    _rise(.38, .62, _Typed(text: 'لوحة الإدارة في إيدك. ادخل بحسابك.', t: _part(.42, .9, Curves.linear), color: s.muted)),
+                    _rise(.38, .62, _Typed(text: 'متجرك وزباينك في إيدك. ادخل بحسابك.', t: _part(.42, .9, Curves.linear), color: s.muted)),
                     const SizedBox(height: 26),
                     AnimatedBuilder(
                       animation: shake,
@@ -155,7 +150,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
           textDirection: TextDirection.ltr,
           textInputAction: TextInputAction.next,
           onSubmitted: (_) => passFocus.requestFocus(),
-          decoration: const InputDecoration(labelText: 'اسم المستخدم أو الإيميل', prefixIcon: Icon(Icons.person_outline_rounded)),
+          decoration: const InputDecoration(labelText: 'الإيميل أو معرّف المتجر', prefixIcon: Icon(Icons.person_outline_rounded)),
         )),
         const SizedBox(height: 12),
         _rise(.6, .86, TextField(
@@ -194,12 +189,17 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                   ),
                 ),
         ),
-        if (merchant) ...[
-          const SizedBox(height: 14),
-          const Note('ده حساب تاجر. تطبيق التاجر قريب، ولحد ما يجهز ادخل على لوحتك من sellybot.online.', icon: '🛍️'),
-        ],
-        const SizedBox(height: 18),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: TextButton(
+            onPressed: () => context.go(Uri(path: '/forgot', queryParameters: user.text.contains('@') ? {'email': user.text.trim()} : null).toString()),
+            child: const Text('نسيت الباسورد؟'),
+          ),
+        ),
+        const SizedBox(height: 6),
         _rise(.66, .92, _GoButton(busy: busy, onTap: go, loop: loop)),
+        const SizedBox(height: 10),
+        _rise(.72, .96, TextButton(onPressed: () => context.go('/signup'), child: const Text('مالكش حساب؟ اعمل حساب لمتجرك ←'))),
       ]),
     );
   }
@@ -213,10 +213,10 @@ class _Mark extends StatelessWidget {
 
   static const _bubbles = [
     // icon, text, from the top (or bottom), on the start side (right), mine (a card) or theirs (orange)
-    ('💎', 'طلب جديد', true, true, true),
-    ('🎉', 'حساب جديد', true, false, false),
-    ('🎧', 'رد من تاجر', false, true, false),
-    ('✅', 'اتدفع', false, false, true),
+    ('🛒', 'أوردر جديد', true, true, true),
+    ('💬', 'زبون بيسأل', true, false, false),
+    ('✅', 'اتأكد', false, true, false),
+    ('💳', 'اتدفع', false, false, true),
   ];
 
   @override

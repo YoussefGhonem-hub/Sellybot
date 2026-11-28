@@ -110,7 +110,7 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
   }
 
   void _changed() => mounted ? setState(() {}) : null;
-  bool get _show => AppLock.I.on && AppLock.I.locked && Session.I.state == SessionState.admin;
+  bool get _show => AppLock.I.on && AppLock.I.locked && Session.I.signedIn;
 
   Future<void> _ask() async {
     if (_show) await AppLock.I.unlock();

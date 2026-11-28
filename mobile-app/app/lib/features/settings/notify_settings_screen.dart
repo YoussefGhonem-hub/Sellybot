@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api.dart';
 import '../../core/background.dart';
 import '../../core/live.dart';
 import '../../core/notify.dart';
@@ -53,7 +54,7 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
                 const SizedBox(height: 6),
                 Text(
                     on
-                        ? 'والتطبيق مفتوح، أي طلب أو تذكرة جديدة بيوصلك إشعارها في ثواني${Live.I.transport == 'longPolling' ? ' (بطريقة الانتظار، لإن الشبكة دي مش بتسمح بالاتصال المفتوح)' : ''}.'
+                        ? 'والتطبيق مفتوح، ${Api.I.merchant ? 'أي أوردر أو رسالة جديدة' : 'أي طلب أو تذكرة جديدة'} بيوصلك إشعارها في ثواني${Live.I.transport == 'longPolling' ? ' (بطريقة الانتظار، لإن الشبكة دي مش بتسمح بالاتصال المفتوح)' : ''}.'
                         : 'لما الاتصال يرجع هيجيبلك اللي فاتك.',
                     style: TextStyle(color: s.muted, height: 1.6)),
                 const SizedBox(height: 8),
@@ -69,7 +70,7 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
             const SizedBox(height: 6),
             Text(
                 Platform.isIOS
-                    ? 'Apple بتوصّل الإشعار للـ iPhone والتطبيق مقفول، لو مفتاح Apple متسجّل على السيرفر (الإعدادات > إشعارات iPhone).'
+                    ? Api.I.merchant ? 'Apple بتوصّل الإشعار للـ iPhone والتطبيق مقفول.' : 'Apple بتوصّل الإشعار للـ iPhone والتطبيق مقفول، لو مفتاح Apple متسجّل على السيرفر (الإعدادات > إشعارات iPhone).'
                     : 'الموبايل بيسأل السيرفر كل ربع ساعة تقريبًا على الجديد ويوريلك إشعار. أندرويد ممكن يأخّره شوية لو البطارية في وضع التوفير.',
                 style: TextStyle(color: s.muted, height: 1.6)),
             const SizedBox(height: 8),
@@ -81,7 +82,7 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
                 if (ok) await Push.register();
               }),
               BusyButton('جرّب إشعار', ghost: true, icon: Icons.campaign_outlined, onPressed: () async {
-                await Notify.I.show({'key': 'test-${DateTime.now().millisecondsSinceEpoch}', 'type': 'request', 'title': '✅ الإشعارات شغالة', 'body': 'ده إشعار تجربة من Sellybot.', 'route': '/settings/notify'});
+                await Notify.I.show({'key': 'test-${DateTime.now().millisecondsSinceEpoch}', 'type': Api.I.merchant ? 'order' : 'request', 'title': '✅ الإشعارات شغالة', 'body': 'ده إشعار تجربة من Sellybot.', 'route': Api.I.merchant ? '/m/notify' : '/settings/notify'});
               }),
               if (Platform.isAndroid)
                 BusyButton('افحص الجديد دلوقتي', ghost: true, icon: Icons.sync_rounded, onPressed: () async {
@@ -101,7 +102,7 @@ class _NotifySettingsScreenState extends State<NotifySettingsScreen> {
           CardBox(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             child: Column(children: [
-              for (final k in notifyKinds) SwitchRow(title: k.title, sub: k.hint, value: kinds!.contains(k.type), onChanged: (v) => toggle(k.type, v)),
+              for (final k in currentKinds) SwitchRow(title: k.title, sub: k.hint, value: kinds!.contains(k.type), onChanged: (v) => toggle(k.type, v)),
             ]),
           ),
       ]),

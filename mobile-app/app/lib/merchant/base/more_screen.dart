@@ -1,0 +1,123 @@
+// «المزيد» for a store owner: everything that isn't in the bar, grouped like the dashboard's tabs, showing only what the plan has
+// (me.hide) and what's open to the store (me.shop, me.meta): the assistant, the channels, the customers, «متجري», «فكّر معانا»,
+// «باقتي» and support, and the account.
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/live.dart';
+import '../../core/me.dart';
+import '../../core/session.dart';
+import '../../ui/kit.dart';
+import '../../ui/shell.dart' show TabBack;
+
+class _Item {
+  final String icon, title, route;
+  final String? sub, badge;
+  const _Item(this.icon, this.title, this.route, {this.sub, this.badge});
+}
+
+class MMoreScreen extends StatelessWidget {
+  const MMoreScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    return SbPage(
+      title: 'المزيد',
+      leading: const TabBack(),
+      body: ListenableBuilder(
+        listenable: Listenable.merge([Me.I, Badges.I]),
+        builder: (context, _) {
+          final me = Me.I;
+          final v = me.value;
+          final inboxTab = me.can('inbox');
+          final groups = <(String, List<_Item>)>[
+            ('المساعد', [
+              const _Item('📚', 'داتا المتجر', '/m/data', sub: 'الملفات والنصوص اللي المساعد بيرد منها'),
+              const _Item('⚙️', 'المساعد', '/m/assistant', sub: 'اسمه وترحيبه وتعليماتك ليه'),
+              const _Item('🎨', 'شكل الشات', '/m/chat-look'),
+              const _Item('🛍️', 'ضيفه لمتجرك', '/m/install', sub: 'سطر الكود ولينك الشات'),
+            ]),
+            ('القنوات', [
+              const _Item('💬', 'واتساب', '/m/wa'),
+              const _Item('📱', 'أرقام زيادة والفريق', '/m/wa-lines'),
+              const _Item('🚀', 'مميزات الواتساب', '/m/growth', sub: 'السلة المتروكة، التقارير، «زبون محتاجك»'),
+              if (v.b('meta') && (me.can('messenger') || me.can('instagram'))) const _Item('🔗', 'مسنجر وإنستجرام', '/m/meta'),
+              if (me.can('telegram')) const _Item('✈️', 'تيليجرام', '/m/tg'),
+              if (me.can('shopify') || v.m('shopify').s('domain').isNotEmpty) const _Item('🟢', 'Shopify', '/m/shopify'),
+              if (me.can('easyorders') || v.m('easyorders').b('connected')) const _Item('🟠', 'EasyOrders', '/m/easyorders'),
+            ]),
+            ('الزباين', [
+              if (inboxTab && me.can('crm')) const _Item('👥', 'زبايني', '/m/crm'),
+              if (!inboxTab && me.can('inbox')) const _Item('📥', 'محادثاتي', '/m/chats'),
+              if (me.can('broadcast')) const _Item('📣', 'ابعت عرض', '/m/offers'),
+              if (inboxTab) const _Item('👩‍💼', 'فريق المحادثات', '/m/inbox-team', sub: 'الموظفين اللي بيردوا على الزباين'),
+            ]),
+            if (me.hasShop)
+              ('متجري', [
+                const _Item('🏪', 'إعداد متجري', '/m/shop-home', sub: 'الحالة، اللينك، النشر، والتجهيز'),
+                const _Item('🛍️', 'المنتجات', '/m/products'),
+                const _Item('🗂️', 'الأقسام', '/m/categories'),
+                _Item('↩️', 'المرتجعات', '/m/returns', badge: 'returns'),
+                _Item('⭐', 'التقييمات', '/m/reviews', badge: 'reviews'),
+                const _Item('🚚', 'الشحن', '/m/ship'),
+                const _Item('💳', 'طرق الدفع', '/m/pay-settings'),
+                const _Item('👥', 'فريق المتجر', '/m/team'),
+                const _Item('🎁', 'الهدايا والنقط', '/m/rewards'),
+                const _Item('📊', 'التقارير', '/m/reports'),
+              ]),
+            ('حسابي', [
+              if (me.can('council')) const _Item('🧠', 'فكّر معانا', '/m/council', sub: 'اعرض فكرتك على 7 مستشارين'),
+              const _Item('💎', 'باقتي', '/m/plan', sub: 'الاستهلاك والباقة والتجديد'),
+              const _Item('🎧', 'الدعم الفني', '/m/support', badge: 'support'),
+              const _Item('👤', 'الحساب', '/m/account', sub: 'متاجرك، الأجهزة، الباسورد، الإشعارات'),
+            ]),
+          ];
+          return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 28), children: [
+            CardBox(
+              onTap: () => context.push('/m/account'),
+              child: Row(children: [
+                Avatar(me.name.isEmpty ? 'م' : me.name),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(me.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                    Text(me.email, textDirection: TextDirection.ltr, style: TextStyle(color: s.muted, fontSize: 12.5)),
+                  ]),
+                ),
+                Icon(Icons.chevron_left_rounded, color: s.muted),
+              ]),
+            ),
+            for (final g in groups)
+              if (g.$2.isNotEmpty) ...[
+                Padding(padding: const EdgeInsetsDirectional.fromSTEB(4, 18, 4, 8), child: Text(g.$1, style: TextStyle(color: s.muted, fontWeight: FontWeight.w600))),
+                CardBox(
+                  padding: EdgeInsets.zero,
+                  child: Column(children: [
+                    for (var i = 0; i < g.$2.length; i++) ...[
+                      if (i > 0) Divider(height: 1, indent: 56, color: s.line),
+                      ListTile(
+                        leading: Text(g.$2[i].icon, style: const TextStyle(fontSize: 22)),
+                        title: Text(g.$2[i].title),
+                        subtitle: g.$2[i].sub == null ? null : Text(g.$2[i].sub!, style: TextStyle(color: s.muted, fontSize: 12.5)),
+                        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                          if (g.$2[i].badge != null) CountDot(Badges.I.n(g.$2[i].badge!)),
+                          Icon(Icons.chevron_left_rounded, color: s.muted),
+                        ]),
+                        onTap: () => g.$2[i].route == '/m/chats' ? context.go(g.$2[i].route) : context.push(g.$2[i].route),
+                      ),
+                    ],
+                  ]),
+                ),
+              ],
+            const SizedBox(height: 20),
+            BusyButton('اخرج', ghost: true, danger: true, expand: true, icon: Icons.logout_rounded, onPressed: () async {
+              if (!await confirm(context, title: 'تخرج من التطبيق؟', body: 'هتحتاج تدخل تاني بالإيميل والباسورد، والإشعارات هتوقف على الموبايل ده.', ok: 'اخرج', danger: true)) return;
+              await Session.I.logout();
+            }),
+          ]);
+        },
+      ),
+    );
+  }
+}

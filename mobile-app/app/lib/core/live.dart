@@ -1,5 +1,6 @@
-// The badge counts and the live connection (SignalR, the server's /signalr hub "admin").
-//   - Badges.I: requests / tickets / shops / meta / council / wa / total, from GET badges and from every live message
+// The badge counts and the live connection (SignalR, the server's /signalr hub "admin" for the admin, "store" for a store owner).
+//   - Badges.I: the admin's requests / tickets / shops / meta / council / wa / total (superadmin.ashx badges), or the store
+//     owner's orders / pay / returns / reviews / chats / unread / support / reply / total (app.ashx badges), and every live message
 //   - Live.I: connects while the admin is signed in and the app is open; each new event becomes a notification and refreshes
 //     the badges. On every (re)connection hello(cursor) brings what was missed: the badges, and on Android the notifications
 //     the 15-minute check hasn't shown (on iPhone Apple already showed them).
@@ -12,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'config.dart';
 import 'json.dart';
+import 'me.dart';
 import 'notify.dart';
 import 'signalr.dart';
 
@@ -23,12 +25,30 @@ class Badges extends ValueNotifier<Json> {
   int get inbox => n('requests') + n('tickets');
   int get more => n('shops') + n('meta') + n('council') + n('wa');
 
+  // ---- a store owner's ----
+  /// «المحادثات»: conversations waiting (or «زبايني» when the plan has no inbox: nothing to count)
+  int get chats => n('chats');
+  /// «متجري»: new orders, transfers to review, returns and reviews waiting
+  int get shop => n('orders') + n('pay') + n('returns') + n('reviews');
+  /// «المزيد»: support's replies
+  int get mMore => n('support');
+
   void set(Json b) {
     if (b.isEmpty) return;
     value = b;
   }
 
   Future<void> refresh() async {
+    if (Api.I.merchant) {
+      try {
+        set(await Api.I.app('badges'));
+      } catch (_) {
+        // a server without app.ashx badges yet: what "me" already says (new orders, support's replies)
+        final me = Me.I.value;
+        if (me.isNotEmpty) set({'orders': me.m('shop').i('n'), 'support': me.i('supportAnswered'), 'total': me.m('shop').i('n') + me.i('supportAnswered')});
+      }
+      return;
+    }
     try {
       set(await Api.I.sa('badges'));
     } catch (_) {}
@@ -53,7 +73,7 @@ class Live {
     _cursor = p.getString('sb.cursor');
     final hub = HubConnection(
       base: Config.base,
-      hub: 'admin',
+      hub: Api.I.merchant ? 'store' : 'admin',
       dio: Api.I.dio,
       cookies: Api.I.cookieHeader,
       onMessage: _message,

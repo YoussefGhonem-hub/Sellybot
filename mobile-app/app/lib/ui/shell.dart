@@ -4,14 +4,21 @@
 //   - a tap opens the quick actions, fanned out above it: the requests, the tickets, the money, a new store (and the WhatsApp
 //     server, above them, when it needs a look)
 // «رجوع» on a tab (الطلبات / المتاجر / المزيد) and the phone's back go to the tab before it, then to الرئيسية.
+// A store owner gets the same frame with their own places (MERCHANT-PHASES.md §1): الرئيسية · المحادثات (or زبايني when the
+// plan has no «محادثاتي») · the «S» · متجري (or داتا المتجر when «متجري» isn't open) · المزيد; the «S» fans out what their plan
+// has: a new product, a phone order, an offer, sharing the store's link.
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/config.dart';
 import '../core/live.dart';
+import '../core/me.dart';
+import '../core/session.dart';
 import '../core/signalr.dart' show LiveState;
+import 'files.dart' show shareText;
 import 'kit.dart';
 import 'logo.dart';
 
@@ -110,10 +117,31 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       pageBuilder: (_, a, _) => _Quick(center: center, anim: a),
     ));
     if (route == null || !mounted) return;
-    if (route.startsWith('/inbox') || route == '/stores' || route == '/more' || route == '/home') {
+    if (route == '!share' || route == '!chat') {
+      await _shareLink(route == '!chat');
+      return;
+    }
+    if (route.startsWith('/inbox') || route == '/stores' || route == '/more' || route == '/home' || route == '/m/home' || route == '/m/chats' || route == '/m/shop' || route == '/m/more') {
       context.go(route);
     } else {
       context.push(route);
+    }
+  }
+
+  /// the store's link («متجري» when it's open, else the chat's), to share; [open] = open the chat to try it
+  Future<void> _shareLink(bool open) async {
+    var link = '${Config.base}/?store=${Me.I.slug}';
+    if (!open && Me.I.hasShop) {
+      try {
+        final st = asJson(await Api.I.get('shop.ashx', q: {'a': 'state'}));
+        if (st.s('url').isNotEmpty) link = st.s('url');
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    if (open) {
+      await openUrl(context, link);
+    } else {
+      await shareText(context, link);
     }
   }
 
@@ -152,12 +180,28 @@ class _Bar extends StatelessWidget {
     final s = Sb.of(context);
     final safe = MediaQuery.paddingOf(context).bottom;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return ValueListenableBuilder(
-      valueListenable: Badges.I,
-      builder: (context, _, _) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([Badges.I, Me.I]),
+      builder: (context, _) {
         final b = Badges.I;
         Widget tab(int i, IconData off, IconData on, String label, int n) =>
             Expanded(child: _Tab(off: off, on: on, label: label, count: n, selected: index == i, onTap: () => onTab(i)));
+        final me = Me.I;
+        final tabs = Session.I.isMerchant
+            ? [
+                tab(0, Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, 'الرئيسية', 0),
+                me.can('inbox') ? tab(1, Icons.forum_outlined, Icons.forum_rounded, 'المحادثات', b.chats) : tab(1, Icons.people_alt_outlined, Icons.people_alt_rounded, 'زبايني', 0),
+                const SizedBox(width: _btn + 22),
+                me.hasShop ? tab(2, Icons.storefront_outlined, Icons.storefront_rounded, 'متجري', b.shop) : tab(2, Icons.menu_book_outlined, Icons.menu_book_rounded, 'داتا المتجر', 0),
+                tab(3, Icons.grid_view_outlined, Icons.grid_view_rounded, 'المزيد', b.mMore),
+              ]
+            : [
+                tab(0, Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, 'الرئيسية', 0),
+                tab(1, Icons.inbox_outlined, Icons.inbox_rounded, 'الطلبات', b.inbox),
+                const SizedBox(width: _btn + 22),
+                tab(2, Icons.storefront_outlined, Icons.storefront_rounded, 'المتاجر', 0),
+                tab(3, Icons.grid_view_outlined, Icons.grid_view_rounded, 'المزيد', b.more),
+              ];
         return SizedBox(
           height: _lift + _barH + safe,
           child: Stack(clipBehavior: Clip.none, children: [
@@ -167,13 +211,7 @@ class _Bar extends StatelessWidget {
               right: 0,
               top: _lift,
               height: _barH,
-              child: Row(children: [
-                tab(0, Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, 'الرئيسية', 0),
-                tab(1, Icons.inbox_outlined, Icons.inbox_rounded, 'الطلبات', b.inbox),
-                const SizedBox(width: _btn + 22),
-                tab(2, Icons.storefront_outlined, Icons.storefront_rounded, 'المتاجر', 0),
-                tab(3, Icons.grid_view_outlined, Icons.grid_view_rounded, 'المزيد', b.more),
-              ]),
+              child: Row(children: tabs),
             ),
             Positioned(top: 0, left: 0, right: 0, child: Center(child: _LogoButton(key: logoKey, onTap: onLogo))),
           ]),
@@ -398,21 +436,40 @@ class _Quick extends StatelessWidget {
   final Animation<double> anim;
   const _Quick({required this.center, required this.anim});
 
+  /// a store owner's four: only what the plan has (MERCHANT-PHASES.md §1)
+  static List<_Act> _merchantActs() {
+    final me = Me.I, b = Badges.I;
+    final out = <_Act>[
+      if (me.hasShop) ...const [_Act('🛍️', 'منتج جديد', '/m/products/0'), _Act('📞', 'أوردر بالتليفون', '/m/orders/new')]
+      else ...const [_Act('📚', 'ضيف داتا', '/m/data'), _Act('💬', 'جرّب الشات', '!chat')],
+      if (me.can('broadcast')) const _Act('📣', 'ابعت عرض', '/m/offers/new')
+      else if (me.can('inbox')) _Act('💬', 'المحادثات', '/m/chats', b.chats)
+      else const _Act('🎧', 'الدعم', '/m/support'),
+      _Act('🔗', me.hasShop ? 'شارك لينك متجرك' : 'شارك لينك الشات', '!share'),
+    ];
+    return out.take(4).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Sb.of(context);
     final b = Badges.I;
+    final m = Session.I.isMerchant;
     // four, so each has room for its name on any phone; the WhatsApp server shows above them when it needs a look
-    final acts = [
-      _Act('💎', 'طلبات الاشتراك', '/inbox?tab=requests', b.n('requests')),
-      _Act('🎧', 'الدعم الفني', '/inbox?tab=tickets', b.n('tickets')),
-      const _Act('💰', 'المكسب والتكلفة', '/money'),
-      const _Act('🏪', 'متجر جديد', '/stores/new'),
-    ];
+    final acts = m
+        ? _merchantActs()
+        : [
+            _Act('💎', 'طلبات الاشتراك', '/inbox?tab=requests', b.n('requests')),
+            _Act('🎧', 'الدعم الفني', '/inbox?tab=tickets', b.n('tickets')),
+            const _Act('💰', 'المكسب والتكلفة', '/money'),
+            const _Act('🏪', 'متجر جديد', '/stores/new'),
+          ];
+    // a store owner's WhatsApp that the phone unlinked: first, until it's linked again
+    final relink = m && Me.I.value.m('waService').b('on') && Me.I.value.m('waService').b('relink');
     final z = MediaQuery.sizeOf(context);
     // the outer ones (25° up) keep their 80 px names 8 px from the screen's edges
     final radius = math.min(140.0, (z.width / 2 - 48) / math.cos(25 * math.pi / 180));
-    final total = b.n('total'), wa = b.n('wa');
+    final total = b.n('total'), wa = m ? 0 : b.n('wa');
     final live = Live.I.state.value == LiveState.live;
     return Material(
       type: MaterialType.transparency,
@@ -453,6 +510,17 @@ class _Quick extends StatelessWidget {
                       decoration: BoxDecoration(color: s.err, borderRadius: BorderRadius.circular(999), boxShadow: [BoxShadow(color: s.err.withValues(alpha: .4), blurRadius: 12)]),
                       child: Text(b.value['waDown'] != null ? '📵 سيرفر الواتساب مش بيرد · افتحه' : '📵 ${fmt(b.n('waLost'))} رقم واتساب اتفصل · افتحه',
                           style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ],
+                if (relink) ...[
+                  const SizedBox(height: 12),
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context, '/m/wa'),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(color: s.err, borderRadius: BorderRadius.circular(999), boxShadow: [BoxShadow(color: s.err.withValues(alpha: .4), blurRadius: 12)]),
+                      child: const Text('📵 واتساب المتجر اتفصل · اربطه تاني', style: TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600)),
                     ),
                   ),
                 ],

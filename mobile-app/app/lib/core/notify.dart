@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'api.dart';
 import 'json.dart';
 
 class NotifyKind {
@@ -26,6 +27,22 @@ const notifyKinds = [
   NotifyKind('signup', '🎉 حساب جديد', 'تاجر عمل حساب جديد على Sellybot'),
 ];
 
+/// a store owner's kinds (StoreEvents.Kinds on the server)
+const merchantKinds = [
+  NotifyKind('order', '🛒 أوردرات جديدة', 'أوردر جديد على «متجري»، أو زبون أكّد أو لغى'),
+  NotifyKind('handoff', '🙋 زبون محتاجك', 'زبون طلب يكلّم حد من المتجر'),
+  NotifyKind('chat', '💬 رسايل الزباين', 'رسالة زبون مستنية رد في «محادثاتي»'),
+  NotifyKind('pay', '💳 مدفوعات وتحويلات', 'زبون دفع، أو صورة تحويل مستنية مراجعتك'),
+  NotifyKind('ship', '🚚 شحن ومرتجعات', 'الشحن اتحرك، أو مرتجع، أو مشكلة مع شركة الشحن'),
+  NotifyKind('support', '🎧 رد الإدارة والدعم', 'رد على تذكرة، أو الإدارة ردّت على طلبك'),
+  NotifyKind('wa', '📵 الواتساب اتفصل', 'رقم الواتساب اتفصل ومحتاج يتربط تاني'),
+  NotifyKind('plan', '💎 الباقة والإيجار', 'الباقة أو التجربة أو الواتساب أو الإيجار قرّب يخلص'),
+  NotifyKind('store', '🛍️ «متجري» وحاجات تانية', 'تقييم جديد، مخزون قليل، الدومين اشتغل، العرض خلص، «فكّر معانا»'),
+];
+
+/// the list for who is signed in on this phone
+List<NotifyKind> get currentKinds => Api.I.merchant ? merchantKinds : notifyKinds;
+
 /// the kinds the first version had: a choice saved then says nothing about the newer ones, so those stay on
 const _firstKinds = ['request', 'ticket', 'shop', 'report', 'council', 'meta', 'wa'];
 
@@ -41,6 +58,8 @@ class Notify {
 
   static const _channel = AndroidNotificationDetails('sb-admin', 'شغل الأدمن',
       channelDescription: 'طلبات الاشتراك والتذاكر والمتاجر والواتساب', importance: Importance.high, priority: Priority.high, category: AndroidNotificationCategory.message);
+  static const _mChannel = AndroidNotificationDetails('sb-store', 'شغل المتجر',
+      channelDescription: 'الأوردرات والمحادثات والمدفوعات والشحن', importance: Importance.high, priority: Priority.high, category: AndroidNotificationCategory.message);
 
   Future<void> init({bool background = false}) async {
     if (_ready) return;
@@ -83,12 +102,14 @@ class Notify {
 
   // ---------- the admin's choice of kinds ----------
   static const _prefKey = 'sb.notify.types';
+  static String get _key => Api.I.merchant ? 'sb.m.notify.types' : _prefKey;
   Future<Set<String>> kinds() async {
     final p = await SharedPreferences.getInstance();
     await p.reload();
-    final l = p.getStringList(_prefKey);
-    final all = notifyKinds.map((k) => k.type).toSet();
+    final l = p.getStringList(_key);
+    final all = currentKinds.map((k) => k.type).toSet();
     if (l == null) return all;
+    if (Api.I.merchant) return l.toSet().intersection(all);
     // a kind newer than the saved choice is on until the admin turns it off
     final known = (p.getStringList(_knownKey) ?? _firstKinds).toSet();
     return {...l, ...all.difference(known)};
@@ -97,8 +118,8 @@ class Notify {
   static const _knownKey = 'sb.notify.known';
   Future<void> setKinds(Set<String> types) async {
     final p = await SharedPreferences.getInstance();
-    await p.setStringList(_prefKey, types.toList());
-    await p.setStringList(_knownKey, notifyKinds.map((k) => k.type).toList());
+    await p.setStringList(_key, types.toList());
+    if (!Api.I.merchant) await p.setStringList(_knownKey, notifyKinds.map((k) => k.type).toList());
   }
 
   // ---------- what was shown already (live, the background check and hello may bring the same event) ----------
@@ -126,7 +147,7 @@ class Notify {
         body: e.s('body'),
         payload: e.s('route', '/'),
         notificationDetails: NotificationDetails(
-          android: _channel,
+          android: Api.I.merchant ? _mChannel : _channel,
           iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true, presentBadge: true, threadIdentifier: e.s('type')),
         ),
       );

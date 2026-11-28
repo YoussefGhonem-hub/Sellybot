@@ -1,11 +1,14 @@
 // Every screen and its address. The four tabs (الرئيسية / الطلبات / المتاجر / المزيد) keep their place; everything else opens on
 // top with a back button. A notification's route (/requests/12, /tickets/5, /shops/7, /council, /meta, /wa) opens the same way.
+// A store owner's part lives under /m/ (lib/merchant, MERCHANT-PHASES.md): its own four tabs (/m/home, /m/chats, /m/shop,
+// /m/more) and each feature folder's own screens (lib/merchant/*/routes.dart). The admin never sees /m/, an owner only sees /m/.
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/live.dart';
+import 'core/me.dart';
 import 'core/notify.dart';
 import 'core/session.dart';
 import 'features/auth/login_screen.dart';
@@ -37,11 +40,21 @@ import 'features/stores/store_screen.dart';
 import 'features/stores/stores_screen.dart';
 import 'features/tickets/ticket_screen.dart';
 import 'features/wa/wa_screen.dart';
+import 'merchant/base/home_screen.dart';
+import 'merchant/base/more_screen.dart';
+import 'merchant/base/routes.dart';
+import 'merchant/catalog/routes.dart';
+import 'merchant/channels/routes.dart';
+import 'merchant/crm/routes.dart';
+import 'merchant/inbox/routes.dart';
+import 'merchant/money/routes.dart';
+import 'merchant/orders/routes.dart';
+import 'merchant/shop/routes.dart';
 import 'ui/logo.dart';
+import 'ui/nav.dart';
 import 'ui/shell.dart';
+import 'ui/kit.dart' show EmptyState;
 import 'ui/web_screen.dart';
-
-final rootKey = GlobalKey<NavigatorState>();
 
 int _id(GoRouterState s) => int.tryParse(s.pathParameters['id'] ?? '') ?? 0;
 
@@ -55,11 +68,17 @@ final router = GoRouter(
     final s = Session.I;
     final at = st.matchedLocation;
     if (s.state == SessionState.starting) return at == '/splash' ? null : '/splash';
-    if (s.state == SessionState.signedOut) return at == '/login' ? null : '/login';
+    if (s.state == SessionState.signedOut) return signedOutRoutes.contains(at) ? null : '/login';
     if (s.needsUpdate) return at == '/update' ? null : '/update';
-    if (at == '/login' || at == '/splash' || at == '/update') return '/home';
+    final home = s.isMerchant ? '/m/home' : '/home';
+    if (at == '/splash' || at == '/update' || signedOutRoutes.contains(at)) return home;
+    // each part only sees its own screens (a notification or a link from the other one goes home)
+    final mine = at.startsWith('/m/');
+    if (s.isMerchant && !mine && at != '/web') return home;
+    if (!s.isMerchant && mine) return home;
     return null;
   },
+  errorBuilder: (context, st) => const NotFoundScreen(),
   routes: [
     GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
     GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
@@ -73,6 +92,28 @@ final router = GoRouter(
         StatefulShellBranch(routes: [GoRoute(path: '/more', builder: (_, _) => const MoreScreen())]),
       ],
     ),
+    // ---------------- the store owner (lib/merchant) ----------------
+    ...signedOutMerchantRoutes,
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, shell) => AppShell(shell: shell),
+      branches: [
+        StatefulShellBranch(routes: [GoRoute(path: '/m/home', builder: (_, _) => const MHomeScreen())]),
+        // «المحادثات», or «زبايني» when the plan has no «محادثاتي»
+        StatefulShellBranch(routes: [GoRoute(path: '/m/chats', builder: (_, _) => const _ByPlan(inbox: true))]),
+        // «متجري» (its orders), or «داتا المتجر» when «متجري» isn't open to this store
+        StatefulShellBranch(routes: [GoRoute(path: '/m/shop', builder: (_, _) => const _ByPlan(inbox: false))]),
+        StatefulShellBranch(routes: [GoRoute(path: '/m/more', builder: (_, _) => const MMoreScreen())]),
+      ],
+    ),
+    ...baseRoutes,
+    ...inboxRoutes,
+    ...ordersRoutes,
+    ...catalogRoutes,
+    ...shopRoutes,
+    ...moneyRoutes,
+    ...crmRoutes,
+    ...channelsRoutes,
+    // ---------------- the admin ----------------
     // phase 2 + 3: a plan request, a ticket
     _top('/requests/:id', (s) => RequestScreen(id: _id(s))),
     _top('/tickets/:id', (s) => TicketScreen(id: _id(s))),
@@ -110,11 +151,41 @@ final router = GoRouter(
   ],
 );
 
+/// a merchant tab whose screen depends on the plan: the bar's second and third places
+class _ByPlan extends StatelessWidget {
+  final bool inbox;
+  const _ByPlan({required this.inbox});
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: Me.I,
+        builder: (_, _, _) => inbox
+            ? (Me.I.can('inbox') ? const MChatsScreen() : const MCrmScreen())
+            : (Me.I.hasShop ? const MOrdersScreen() : const MDataScreen()),
+      );
+}
+
+/// an address the app doesn't have (an old notification, a link from a newer version)
+class NotFoundScreen extends StatelessWidget {
+  const NotFoundScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(),
+        body: EmptyState('الصفحة دي مش موجودة.', icon: '🧭', action: FilledButton(onPressed: () => context.go(Session.I.isMerchant ? '/m/home' : '/home'), child: const Text('الرئيسية'))),
+      );
+}
+
 /// opens a notification's route on top of whatever is shown
 void openRoute(String route) {
-  if (Session.I.state != SessionState.admin) return;
-  if (route.isEmpty || route == '/') {
-    router.go('/home');
+  if (!Session.I.signedIn) return;
+  final home = Session.I.isMerchant ? '/m/home' : '/home';
+  if (route.isEmpty || route == '/' || route == home) {
+    router.go(home);
+    return;
+  }
+  // a tab of the bar: go to it rather than open it on top
+  if (const ['/m/chats', '/m/shop', '/m/more', '/inbox', '/stores', '/more'].contains(route.split('?').first)) {
+    router.go(route);
+    Badges.I.refresh();
     return;
   }
   router.push(route);

@@ -1,9 +1,12 @@
 // The server: the same api/*.ashx as the web pages, JSON both ways.
 //   - every request sends X-Requested-With: fetch (the server refuses a POST without it)
-//   - the cookies (sb_admin, 12 hours) live in encrypted storage; the device token (30 days from last use) too
-//   - a 401 trades the device token for a new cookie once and repeats the request; if that fails the app goes to the login
+//   - the cookies (sb_admin 12 hours for the admin, rc_auth for a store owner) live in encrypted storage; the device token
+//     (30 days from last use) too, with whose it is (role: admin / merchant)
+//   - a 401 trades the device token for a new cookie once and repeats the request (superadmin.ashx or app.ashx device-login);
+//     if that fails the app goes to the login
 //   - errors come back as {error, message}: ApiError.message is the server's Arabic text, shown as it is
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:cookie_jar/cookie_jar.dart';
@@ -67,6 +70,10 @@ class Api {
   late final PersistCookieJar jar;
   String? _device;
   String version = '1.0.0';
+
+  /// who is signed in on this phone: 'admin' (superadmin.ashx) or 'merchant' (a store owner: auth.ashx / app.ashx)
+  String role = 'admin';
+  bool get merchant => role == 'merchant';
   bool _ready = false;
 
   /// set by Session: the sign-in ended and the device token couldn't renew it
@@ -93,6 +100,14 @@ class Api {
     dio.interceptors.add(CookieManager(jar));
     try {
       _device = await secure.read(key: 'sb.device');
+      role = await secure.read(key: 'sb.role') ?? 'admin';
+    } catch (_) {}
+  }
+
+  Future<void> setRole(String r) async {
+    role = r;
+    try {
+      await secure.write(key: 'sb.role', value: r);
     } catch (_) {}
   }
 
@@ -126,6 +141,9 @@ class Api {
   /// `api/superadmin.ashx?action=...` (GET, or POST when [body] is given)
   Future<Json> sa(String action, {Json? body, Map<String, String>? q}) async => asJson(await call('superadmin.ashx', action: action, body: body, q: q));
 
+  /// `api/app.ashx?action=...` (the merchant app's own calls; GET, or POST when [body] is given)
+  Future<Json> app(String action, {Json? body, Map<String, String>? q}) async => asJson(await call('app.ashx', action: action, body: body, q: q));
+
   /// GET `api/<path>`
   Future<dynamic> get(String path, {Map<String, String>? q}) => call(path, q: q);
 
@@ -147,7 +165,8 @@ class Api {
       throw ApiError(0, 'offline', ApiError.offline);
     }
     final st = r.statusCode ?? 0;
-    if (st == 401 && again && action != 'login' && action != 'device-login') {
+    final act = qp['action'] ?? (body is Map ? (body['a'] ?? '').toString() : '');
+    if (st == 401 && again && !_noRenew.contains(act)) {
       if (await renew()) return call(path, action: action, body: body, q: q, again: false);
       onSignedOut?.call();
     }
@@ -155,13 +174,112 @@ class Api {
     return r.data is String && (r.data as String).isEmpty ? <String, dynamic>{} : r.data;
   }
 
-  // the device token -> a fresh 12-hour cookie (one at a time, however many requests got a 401 together)
+  // a 401 on these is the answer itself (a wrong password, an ended device), not an ended sign-in
+  static const _noRenew = {'login', 'device-login', 'signup', 'forgot', 'reset', 'password', 'delete-account'};
+
+  /// a form with files (multipart/form-data): [files] maps each field name to the file's bytes, name and type
+  Future<dynamic> multipart(String path,
+      {Map<String, String>? fields, Map<String, ({List<int> bytes, String name, String? mime})>? files, Map<String, String>? q, void Function(int sent, int total)? onProgress, bool again = true}) async {
+    await init();
+    final form = FormData();
+    fields?.forEach((k, v) => form.fields.add(MapEntry(k, v)));
+    files?.forEach((k, v) => form.files.add(MapEntry(k, MultipartFile.fromBytes(v.bytes, filename: v.name, contentType: v.mime == null ? null : DioMediaType.parse(v.mime!)))));
+    Response r;
+    try {
+      r = await dio.post(path, data: form, queryParameters: q, onSendProgress: onProgress);
+    } on DioException {
+      throw ApiError(0, 'offline', ApiError.offline);
+    }
+    final st = r.statusCode ?? 0;
+    if (st == 401 && again) {
+      if (await renew()) return multipart(path, fields: fields, files: files, q: q, onProgress: onProgress, again: false);
+      onSignedOut?.call();
+    }
+    if (st >= 400 || st == 0) throw ApiError.from(st, r.data);
+    return r.data;
+  }
+
+  /// a file from the server (an Excel export, a PDF of labels, a picture that needs the cookie): its bytes, name and type
+  Future<({List<int> bytes, String name, String type})> bytes(String path, {Map<String, String>? q, Object? body, bool again = true}) async {
+    await init();
+    Response<List<int>> r;
+    try {
+      final o = Options(responseType: ResponseType.bytes, contentType: body == null ? null : Headers.jsonContentType);
+      r = body == null ? await dio.get<List<int>>(path, queryParameters: q, options: o) : await dio.post<List<int>>(path, data: body, queryParameters: q, options: o);
+    } on DioException {
+      throw ApiError(0, 'offline', ApiError.offline);
+    }
+    final st = r.statusCode ?? 0;
+    if (st == 401 && again) {
+      if (await renew()) return bytes(path, q: q, body: body, again: false);
+      onSignedOut?.call();
+    }
+    final data = r.data ?? const <int>[];
+    final type = r.headers.value('content-type') ?? '';
+    if (st >= 400 || st == 0) {
+      dynamic j;
+      try {
+        j = jsonDecode(utf8.decode(data));
+      } catch (_) {}
+      throw ApiError.from(st, j);
+    }
+    // the name the server gives (Content-Disposition: attachment; filename="orders.xlsx"), or the path's
+    final cd = r.headers.value('content-disposition') ?? '';
+    final m = RegExp(r'''filename\*=UTF-8''([^;]+)|filename="?([^";]+)''').firstMatch(cd);
+    var name = m == null ? path.split('/').last.split('?').first : Uri.decodeComponent((m.group(1) ?? m.group(2) ?? '').trim());
+    if (name.isEmpty) name = 'file';
+    return (bytes: data, name: name, type: type);
+  }
+
+  /// a streamed answer (text/event-stream, «فكّر معانا»): each "data:" line as it comes, and "event:<name>" for an event line
+  Stream<String> lines(String path, {Object? body, Map<String, String>? q}) async* {
+    await init();
+    Response<ResponseBody> r;
+    try {
+      r = await dio.post<ResponseBody>(path,
+          data: body ?? <String, dynamic>{},
+          queryParameters: q,
+          options: Options(responseType: ResponseType.stream, contentType: Headers.jsonContentType, headers: {'Accept': 'text/event-stream'}, receiveTimeout: const Duration(minutes: 5)));
+    } on DioException {
+      throw ApiError(0, 'offline', ApiError.offline);
+    }
+    final st = r.statusCode ?? 0;
+    final stream = r.data?.stream;
+    if (st >= 400 || stream == null) {
+      final chunks = <int>[];
+      if (stream != null) {
+        await for (final c in stream) {
+          chunks.addAll(c);
+        }
+      }
+      dynamic j;
+      try {
+        j = jsonDecode(utf8.decode(chunks));
+      } catch (_) {}
+      throw ApiError.from(st, j);
+    }
+    var buf = '';
+    await for (final chunk in stream.cast<List<int>>().transform(utf8.decoder)) {
+      buf += chunk;
+      var nl = buf.indexOf('\n');
+      while (nl >= 0) {
+        final line = buf.substring(0, nl).replaceAll('\r', '');
+        buf = buf.substring(nl + 1);
+        if (line.startsWith('data:')) yield line.substring(5).trimLeft();
+        if (line.startsWith('event:')) yield 'event:${line.substring(6).trim()}';
+        nl = buf.indexOf('\n');
+      }
+    }
+    if (buf.startsWith('data:')) yield buf.substring(5).trimLeft();
+  }
+
+  // the device token -> a fresh cookie (one at a time, however many requests got a 401 together)
   Future<bool>? _renewing;
   Future<bool> renew() => _renewing ??= _renew().whenComplete(() => _renewing = null);
   Future<bool> _renew() async {
     if (!hasDevice) return false;
     try {
-      final r = await dio.post('superadmin.ashx', queryParameters: {'action': 'device-login'}, data: {'token': _device, 'version': version}, options: Options(contentType: Headers.jsonContentType));
+      final r = await dio.post(merchant ? 'app.ashx' : 'superadmin.ashx', queryParameters: {'action': 'device-login'}, data: {'token': _device, 'version': version}, options: Options(contentType: Headers.jsonContentType));
       if (r.statusCode == 200) {
         lastMe = asJson(r.data);
         return true;
@@ -177,7 +295,7 @@ class Api {
     if (_reported++ >= 8) return;
     try {
       await init();
-      await dio.post('superadmin.ashx', queryParameters: {'action': 'app-error'}, data: {'version': version, 'where': where, 'message': error.toString()}, options: Options(contentType: Headers.jsonContentType));
+      await dio.post(merchant ? 'app.ashx' : 'superadmin.ashx', queryParameters: {'action': 'app-error'}, data: {'version': version, 'where': where, 'message': error.toString()}, options: Options(contentType: Headers.jsonContentType));
     } catch (_) {}
   }
 }
