@@ -153,10 +153,15 @@ namespace RiwaqChat
         static void Send(SqlConnection c)
         {
             var hub = GlobalHost.ConnectionManager.GetHubContext<StoreHub>();
-            // a connection whose cookie was ended since (signed out, «اخرج من الأجهزة التانية», a new password) gets nothing more
-            foreach (var kv in Live.ToList())
-                if (StoreOf(kv.Value.Cookie) != kv.Value.StoreId) { Conn x; Live.TryRemove(kv.Key, out x); }
             var byStore = Live.GroupBy(x => x.Value.StoreId).ToDictionary(g => g.Key, g => (IList<string>)g.Select(x => x.Key).ToList());
+            // right before sending: a connection whose cookie was ended since (signed out, «اخرج من الأجهزة التانية», a new password)
+            // gets nothing more (only the stores that have something to send are looked at)
+            Func<int, IList<string>, IList<string>> alive = (storeId, ids) =>
+            {
+                var keep = new List<string>();
+                foreach (var id in ids) { Conn x; if (Live.TryGetValue(id, out x) && StoreOf(x.Cookie) == storeId) keep.Add(id); else Live.TryRemove(id, out x); }
+                return keep;
+            };
             long was = Interlocked.Read(ref seen), max = Max(c);
             if (was == 0) { Interlocked.Exchange(ref seen, max); was = max; }
             var told = new HashSet<int>();
@@ -167,7 +172,7 @@ namespace RiwaqChat
                 foreach (var g in rows.GroupBy(x => x.StoreId))
                 {
                     IList<string> ids;
-                    if (!byStore.TryGetValue(g.Key, out ids)) continue;
+                    if (!byStore.TryGetValue(g.Key, out ids) || (ids = alive(g.Key, ids)).Count == 0) continue;
                     var s = Db.StoreById(c, g.Key); if (s == null) continue;
                     var res = new StoreEvents.Result { Badges = StoreApp.Badges(c, s), Cursor = StoreEvents.CursorOf(g.Key, g.Max(x => x.Id)) };
                     foreach (var x in g.Skip(Math.Max(0, g.Count() - 30))) res.Events.Add(StoreEvents.Ev(x.Id, x.Kind, x.Title, x.Body, x.Route, x.At));
@@ -185,7 +190,9 @@ namespace RiwaqChat
                 if (Badges.TryGetValue(kv.Key, out had) && had == j) continue;
                 bool first = had == null;
                 Badges[kv.Key] = j;
-                if (!first) hub.Clients.Clients(kv.Value).badges(b);   // the first look only sets what the app got from hello
+                if (first) continue;   // the first look only sets what the app got from hello
+                var to = alive(kv.Key, kv.Value);
+                if (to.Count > 0) hub.Clients.Clients(to).badges(b);
             }
             foreach (var k in Badges.Keys.Where(k => !byStore.ContainsKey(k)).ToList()) { string x; Badges.TryRemove(k, out x); }
         }
