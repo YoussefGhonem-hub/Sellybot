@@ -414,7 +414,7 @@ END
                 if (o.Status == "unpaid" || o.Status == "new" || o.Status == "noreply") ShopOrders.SetStatus(c, storeId, o.Id, "confirmed", "system", null);   // paid = confirmed by the customer
                 if (s != null) ShopHooks.OnPlaced(s, o.Id, true);   // the owner's alert, «زبايني», the abandoned cart, low stock; no «1 / 2» question: it's paid
             }
-            else ShopHooks.Tell(storeId, "pay", "💳 *زبون دفع أوردر " + o.NoText + " بالكارت*\n" + o.Name + " · " + ShopOrders.Money(egp), "sb-card-pre-" + p.Id);
+            else ShopHooks.Tell(storeId, "pay", "💳 *زبون دفع أوردر " + o.NoText + " بالكارت*\n" + o.Name + " · " + ShopOrders.Money(egp), "sb-card-pre-" + p.Id, StoreEvents.OrderRoute(o.Id));
             AfterPaid(c, storeId, o.Id, "card");
             if (tell == null) HostingEnvironment.QueueBackgroundWorkItem(ct => Receipts(ct));
             return mode;
@@ -436,7 +436,7 @@ END
             try { using (var cmd = Db.Cmd(c, "INSERT INTO dbo.ShopCardRefunds(StoreId, OrderId, PayId, Amount, Kind, Ck, Auto, Who, PayTxn) OUTPUT INSERTED.Id VALUES(@s, @o, @p, @a, 'refund', @ck, 1, 'system', @t)", "@s", p.StoreId, "@o", p.OrderId, "@p", p.Id, "@a", p.Amount, "@ck", "auto-" + txn, "@t", txn)) id = Convert.ToInt64(cmd.ExecuteScalar()); }
             catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627) { return "again"; }
             ShopOrders.Log_(c, null, p.StoreId, p.OrderId, "system", "دفع زيادة " + ShopOrders.Money(p.Amount / 100m) + " (" + why + ")، والفلوس بترجع للزبون لوحدها");
-            ShopHooks.Tell(p.StoreId, "pay", "💳 *دفع زيادة في أوردر " + (o == null ? "" : o.NoText) + "*\n" + why + ".\nبنرجّع " + ShopOrders.Money(p.Amount / 100m) + " للزبون على كارته لوحدنا، وتقدر تتابع من صفحة الأوردر.", "sb-card-extra-" + id);
+            ShopHooks.Tell(p.StoreId, "pay", "💳 *دفع زيادة في أوردر " + (o == null ? "" : o.NoText) + "*\n" + why + ".\nبنرجّع " + ShopOrders.Money(p.Amount / 100m) + " للزبون على كارته لوحدنا، وتقدر تتابع من صفحة الأوردر.", "sb-card-extra-" + id, o == null ? null : StoreEvents.OrderRoute(o.Id));
             int sid = p.StoreId; string t = txn; HostingEnvironment.QueueBackgroundWorkItem(async ct => { try { await DoRefund(sid, id, t); } catch (Exception ex) { Log.Error(ex); } });
             return "extra";
         }

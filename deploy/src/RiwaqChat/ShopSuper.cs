@@ -149,10 +149,11 @@ namespace RiwaqChat
             }
         }
 
+        // the store opened, sent back for changes, or closed: the owner's WhatsApp, and the phone app (StoreEvents) either way
         static void Tell(StoreInfo s, string text, string idem)
         {
             int sid = s.Id;
-            System.Web.Hosting.HostingEnvironment.QueueBackgroundWorkItem(async ct => { try { using (var c = Db.Open()) { var x = Db.StoreById(c, sid); if (x != null) await WaNotify.ToOwner(c, x, text, idem); } } catch (Exception ex) { Log.Error(ex); } });
+            System.Web.Hosting.HostingEnvironment.QueueBackgroundWorkItem(async ct => { try { using (var c = Db.Open()) { StoreEvents.FromWa(c, sid, "store", text, "/m/shop-home", idem); var x = Db.StoreById(c, sid); if (x != null) await WaNotify.ToOwner(c, x, text, idem); } } catch (Exception ex) { Log.Error(ex); } });
         }
 
         // the pages Cloudflare keeps for a closed store go at once (the Worker forgets them when it's told)

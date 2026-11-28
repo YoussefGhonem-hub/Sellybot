@@ -266,7 +266,9 @@ namespace RiwaqChat
     public static partial class ShopHooks
     {
         // a short WhatsApp to the owner about something a customer did (kind = its switch in the settings: alerts.<kind>, on by default)
-        public static void Tell(int storeId, string kind, string text, string idem)
+        // The phone app hears of every one of them (StoreEvents, its own kinds and choices, whatever the WhatsApp switches say);
+        // route = the app's screen for it (null: by the kind, StoreEvents.AlertRoute)
+        public static void Tell(int storeId, string kind, string text, string idem, string route = null)
         {
             HostingEnvironment.QueueBackgroundWorkItem(async ct =>
             {
@@ -274,6 +276,7 @@ namespace RiwaqChat
                 {
                     using (var c = Db.Open())
                     {
+                        StoreEvents.FromWa(c, storeId, StoreEvents.OfAlert(kind), text, route ?? StoreEvents.AlertRoute(kind), "tell-" + idem);
                         var s = Db.StoreById(c, storeId); var sh = Shops.ByStore(c, storeId); if (s == null || sh == null || string.IsNullOrEmpty(s.OwnerPhone)) return;
                         var al = ShopJson.Sub(sh.Settings, "alerts"); if (!ShopJson.Bool(ShopJson.At(al, "wa"), true) || !ShopJson.Bool(ShopJson.At(al, kind), true)) return;
                         if (Web.Allow("shop-tell:" + storeId, 60, TimeSpan.FromHours(1))) await WaNotify.ToOwner(c, s, text, idem);

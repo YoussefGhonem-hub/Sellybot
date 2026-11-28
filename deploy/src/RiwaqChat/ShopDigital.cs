@@ -129,7 +129,7 @@ END
             }
             foreach (var pid in items.Where(i => rows[i.ProductId].Kind == "codes").Select(i => i.ProductId).Distinct()) Sync(c, storeId, pid);
             if (made > 0) { ShopOrders.Log_(c, null, storeId, o.Id, "system", "لينكات المنتجات الرقمية اتعملت (" + made + ")"); Queue(c, storeId, o.Id); }
-            if (short_.Count > 0 && Web.Allow("digi-short:" + o.Id, 1, TimeSpan.FromHours(6))) ShopHooks.Tell(storeId, "low", "🔑 *الأكواد خلصت*\nأوردر " + o.NoText + " مستني كود لـ: " + string.Join("، ", short_.Distinct()) + "\n\nضيف أكواد من «متجري» ثم المنتج، والكود بيوصل للزبون لوحده.", "sb-digi-short-" + o.Id);
+            if (short_.Count > 0 && Web.Allow("digi-short:" + o.Id, 1, TimeSpan.FromHours(6))) ShopHooks.Tell(storeId, "low", "🔑 *الأكواد خلصت*\nأوردر " + o.NoText + " مستني كود لـ: " + string.Join("، ", short_.Distinct()) + "\n\nضيف أكواد من «متجري» ثم المنتج، والكود بيوصل للزبون لوحده.", "sb-digi-short-" + o.Id, StoreEvents.OrderRoute(o.Id));
             if (o.Items.All(i => rows.ContainsKey(i.ProductId)) && o.Status != "delivered" && short_.Count == 0) ShopOrders.SetStatus(c, storeId, o.Id, "delivered", "system", null);
             return made;
         }

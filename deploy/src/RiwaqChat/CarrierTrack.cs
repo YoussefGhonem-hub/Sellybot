@@ -49,7 +49,7 @@ namespace RiwaqChat
             if (x.State == "done")
             {
                 // delivered, and then it comes back: the owner decides what that means for the order
-                if (x.Ours == "delivered" && (e.Ours == "returning" || e.Ours == "returned")) ShopHooks.Tell(storeId, "ship", "↩️ *" + Of(x.Company).Name + " بتقول إن أوردر " + x.OrderName + " راجع بعد ما اتسلّم*\nراجعه معاهم. رقم التتبع: " + x.Tracking, "sb-ship-odd-" + x.Id);
+                if (x.Ours == "delivered" && (e.Ours == "returning" || e.Ours == "returned")) ShopHooks.Tell(storeId, "ship", "↩️ *" + Of(x.Company).Name + " بتقول إن أوردر " + x.OrderName + " راجع بعد ما اتسلّم*\nراجعه معاهم. رقم التتبع: " + x.Tracking, "sb-ship-odd-" + x.Id, x.Source == "shop" ? StoreEvents.OrderRoute(x.OrderId) : null);
                 Exec(c, "UPDATE dbo.Shipments SET LastEventAt=@a, Status=@st WHERE Id=@i", "@a", at, "@st", Cut(e.Code, 40), "@i", x.Id); return;
             }
             string ours = e.Ours; if (ours == "" || ours == "hold" || (ours == "transit" && (x.Ours == "out" || x.Ours == "attempt" || x.Ours == "returning")) || (ours == "out" && e.Blind && x.Ours == "returning")) ours = x.Ours ?? "made";
@@ -72,18 +72,18 @@ namespace RiwaqChat
                 if (no != null && to != null) ShopOrders.Log_(c, null, storeId, oid, "system", Cut(co.Name + " قالت «" + OursText[ours] + "» والأوردر ماتحرّكش: " + no, 290));
             }
             else if (moves && (ours == "delivered" || ours == "out") && (o.Status == "cancelled" || o.Status == "returned"))
-                ShopHooks.Tell(storeId, "ship", "⚠️ *" + co.Name + ": أوردر " + o.NoText + " " + OursText[ours] + "، وهو عندك «" + ShopOrders.StatusText(o.Status) + "»*\nراجعه." + track, idem + "odd-" + ours);
+                ShopHooks.Tell(storeId, "ship", "⚠️ *" + co.Name + ": أوردر " + o.NoText + " " + OursText[ours] + "، وهو عندك «" + ShopOrders.StatusText(o.Status) + "»*\nراجعه." + track, idem + "odd-" + ours, StoreEvents.OrderRoute(o.Id));
 
             if (again) { HostingEnvironment.QueueBackgroundWorkItem(ct => Failed(storeId, shipId, e.Reason ?? "", e.Text, tries)); }
-            else if (moves && ours == "returning") ShopHooks.Tell(storeId, "ship", "↩️ *أوردر " + o.NoText + " راجع ليك* (" + co.Name + ")\n" + o.Name + " · " + ShopOrders.Local(o.Phone) + why + track, idem + "back");
-            else if (moves && ours == "returned") ShopHooks.Tell(storeId, "ship", "📦 *أوردر " + o.NoText + " رجع* (" + co.Name + ")\n" + o.Name + why + track + "\n\nلما يبقى في إيدك افتح الأوردر ودوس «وصلتني» عشان الكمية ترجع.", idem + "got");
+            else if (moves && ours == "returning") ShopHooks.Tell(storeId, "ship", "↩️ *أوردر " + o.NoText + " راجع ليك* (" + co.Name + ")\n" + o.Name + " · " + ShopOrders.Local(o.Phone) + why + track, idem + "back", StoreEvents.OrderRoute(o.Id));
+            else if (moves && ours == "returned") ShopHooks.Tell(storeId, "ship", "📦 *أوردر " + o.NoText + " رجع* (" + co.Name + ")\n" + o.Name + why + track + "\n\nلما يبقى في إيدك افتح الأوردر ودوس «وصلتني» عشان الكمية ترجع.", idem + "got", StoreEvents.OrderRoute(o.Id));
             else if (moves && ours == "cancelled")
             {
                 if (!x.Picked) Off(c, x, "الشحنة اتلغت عند " + co.Name, "carrier");
-                ShopHooks.Tell(storeId, "ship", "❌ *شحنة أوردر " + o.NoText + " اتلغت عند " + co.Name + "*" + why + track + (x.Picked ? "" : "\nتقدر تبعته تاني."), idem + "off");
+                ShopHooks.Tell(storeId, "ship", "❌ *شحنة أوردر " + o.NoText + " اتلغت عند " + co.Name + "*" + why + track + (x.Picked ? "" : "\nتقدر تبعته تاني."), idem + "off", StoreEvents.OrderRoute(o.Id));
             }
-            else if (moves && ours == "lost") ShopHooks.Tell(storeId, "ship", "⚠️ *أوردر " + o.NoText + ": " + (e.Text ?? "ضاع أو اتكسر") + "*\nكلّم " + co.Name + "." + track, idem + "lost");
-            else if (e.Ours == "hold" && e.Loud) ShopHooks.Tell(storeId, "ship", "⚠️ *أوردر " + o.NoText + " محتاجك* (" + co.Name + ")" + why + track, idem + "hold-" + Regex.Replace(e.Code, @"\W", "_"));
+            else if (moves && ours == "lost") ShopHooks.Tell(storeId, "ship", "⚠️ *أوردر " + o.NoText + ": " + (e.Text ?? "ضاع أو اتكسر") + "*\nكلّم " + co.Name + "." + track, idem + "lost", StoreEvents.OrderRoute(o.Id));
+            else if (e.Ours == "hold" && e.Loud) ShopHooks.Tell(storeId, "ship", "⚠️ *أوردر " + o.NoText + " محتاجك* (" + co.Name + ")" + why + track, idem + "hold-" + Regex.Replace(e.Code, @"\W", "_"), StoreEvents.OrderRoute(o.Id));
         }
         // where an event takes the order, or null (never backwards, and never out of cancelled / returned)
         static string Next(string ours, string st)
@@ -121,7 +121,7 @@ namespace RiwaqChat
                     else if (night.HasValue) { Exec(c, "UPDATE dbo.Shipments SET RescueDue=@d WHERE Id=@i AND Rescued<@n", "@d", night.Value, "@i", x.Id, "@n", tries); did = "هنبعت للزبون الصبح، ولو ردّ هنقولك."; }
                     else { var no = await Rescue(c, s, x, o, tries); did = no == "" ? null : no == null ? "بعتنا للزبون على الواتساب، ولو ردّ هنقولك." : "ماقدرناش نبعتله (" + no + ")، فكلّمه إنت."; }
                     if (did == null) return;
-                    ShopHooks.Tell(storeId, "ship", "🚚 *محاولة تسليم فشلت: أوردر " + o.NoText + "* (" + co.Name + "، المحاولة " + tries + ")\n" + o.Name + " · " + ShopOrders.Local(o.Phone) + " · " + ShopOrders.Money(x.Cod) + (string.IsNullOrEmpty(said) ? "" : "\nالسبب: *" + said + "*") + (reason == "refused" ? "\nالشحنة غالبًا هترجعلك لو ماغيّرش رأيه." : "") + "\n" + did, "sb-ship-" + x.Id + "-try-" + tries);
+                    ShopHooks.Tell(storeId, "ship", "🚚 *محاولة تسليم فشلت: أوردر " + o.NoText + "* (" + co.Name + "، المحاولة " + tries + ")\n" + o.Name + " · " + ShopOrders.Local(o.Phone) + " · " + ShopOrders.Money(x.Cod) + (string.IsNullOrEmpty(said) ? "" : "\nالسبب: *" + said + "*") + (reason == "refused" ? "\nالشحنة غالبًا هترجعلك لو ماغيّرش رأيه." : "") + "\n" + did, "sb-ship-" + x.Id + "-try-" + tries, StoreEvents.OrderRoute(o.Id));
                 }
             }
             catch (Exception ex) { Log.Error(ex); }
@@ -174,7 +174,7 @@ namespace RiwaqChat
                     {
                         var s = Db.StoreById(c, x.StoreId); var o = s == null ? null : ShopOrders.ById(c, x.StoreId, long.Parse(x.OrderId, CultureInfo.InvariantCulture));
                         if (o == null || !On(c, s) || !CanRescue(x.State, x.Ours, o.Status)) { Exec(c, "UPDATE dbo.Shipments SET RescueDue=NULL WHERE Id=@i", "@i", x.Id); continue; }
-                        var no = await Rescue(c, s, x, o, x.Attempts); if (!string.IsNullOrEmpty(no)) ShopHooks.Tell(x.StoreId, "ship", "🚚 أوردر " + x.OrderName + ": ماقدرناش نبعت للزبون رسالة الإنقاذ (" + no + ")، فكلّمه إنت.", "sb-ship-" + x.Id + "-mno-" + x.Attempts);
+                        var no = await Rescue(c, s, x, o, x.Attempts); if (!string.IsNullOrEmpty(no)) ShopHooks.Tell(x.StoreId, "ship", "🚚 أوردر " + x.OrderName + ": ماقدرناش نبعت للزبون رسالة الإنقاذ (" + no + ")، فكلّمه إنت.", "sb-ship-" + x.Id + "-mno-" + x.Attempts, StoreEvents.OrderRoute(o.Id));
                     }
                 }
                 catch (Exception ex) { Log.Error(ex); }
@@ -200,7 +200,7 @@ namespace RiwaqChat
             long id; using (var cmd = Db.Cmd(c, "WITH x AS (SELECT TOP 1 * FROM dbo.Shipments WHERE StoreId=@s AND RescuedAt>DATEADD(DAY,-@d,SYSUTCDATETIME()) AND AnsweredAt IS NULL AND RIGHT(Phone,9)=@t ORDER BY RescuedAt DESC) UPDATE x SET AnsweredAt=SYSUTCDATETIME() OUTPUT INSERTED.Id", "@s", sid, "@d", AnswerDays, "@t", phone.Length > 9 ? phone.Substring(phone.Length - 9) : phone)) { var v = cmd.ExecuteScalar(); if (v == null) return; id = Convert.ToInt64(v); }
             var x = ById(c, sid, id); if (x == null) return; text = Cut(Regex.Replace(text, @"\s+", " ").Trim(), 300); long oid = long.Parse(x.OrderId, CultureInfo.InvariantCulture);
             ShopOrders.Log_(c, null, sid, oid, "customer", Cut("ردّ على رسالة الإنقاذ: " + text, 290)); Event(c, sid, id, "answer:" + x.Rescued, "", "الزبون ردّ: " + text, DateTime.UtcNow, "own");
-            ShopHooks.Tell(sid, "ship", "💬 *الزبون ردّ على رسالة الإنقاذ: أوردر " + x.OrderName + "* (" + Of(x.Company).Name + ")\n«" + text + "»\n\n👈 كلّمه: https://wa.me/" + phone + "\nرقم التتبع: " + x.Tracking, "sb-ship-" + id + "-ans-" + x.Rescued);
+            ShopHooks.Tell(sid, "ship", "💬 *الزبون ردّ على رسالة الإنقاذ: أوردر " + x.OrderName + "* (" + Of(x.Company).Name + ")\n«" + text + "»\n\n👈 كلّمه: https://wa.me/" + phone + "\nرقم التتبع: " + x.Tracking, "sb-ship-" + id + "-ans-" + x.Rescued, StoreEvents.OrderRoute(oid));
         }
         // for the assistant, when that customer goes on writing
         public static string Note(SqlConnection c, int storeId, string chatKey)

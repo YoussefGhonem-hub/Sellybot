@@ -292,7 +292,10 @@ namespace RiwaqChat
                     string url; using (var cmd = Db.Cmd(c, "UPDATE dbo.ShopWebhooks SET AlertDue=NULL, AlertedAt=SYSUTCDATETIME() OUTPUT INSERTED.Url WHERE Id=@i AND AlertDue IS NOT NULL", "@i", x[0])) url = cmd.ExecuteScalar() as string;
                     var s = url == null ? null : Db.StoreById(c, x[1]); if (s == null) continue;
                     Uri u; Uri.TryCreate(url, UriKind.Absolute, out u);
-                    await WaNotify.ToOwner(c, s, "⚠️ *برنامجك مش بيستلم من متجرك*\nبعتنا لـ " + (u == null ? url : u.Host) + " يوم كامل ومارّدش صح، فوقفنا المحاولة للأحداث دي.\n\nافتح «متجري» ثم «ربط ببرامج تانية» وشوف «آخر الإرسال»، وتقدر تبعتها تاني من هناك.", "sb-api-hook-" + x[0] + "-" + DateTime.UtcNow.ToString("yyyyMMdd"));
+                    var text = "⚠️ *برنامجك مش بيستلم من متجرك*\nبعتنا لـ " + (u == null ? url : u.Host) + " يوم كامل ومارّدش صح، فوقفنا المحاولة للأحداث دي.\n\nافتح «متجري» ثم «ربط ببرامج تانية» وشوف «آخر الإرسال»، وتقدر تبعتها تاني من هناك.";
+                    var idem = "sb-api-hook-" + x[0] + "-" + DateTime.UtcNow.ToString("yyyyMMdd");
+                    StoreEvents.FromWa(c, s.Id, "store", text, "/m/shop-home", idem);   // the phone app
+                    await WaNotify.ToOwner(c, s, text, idem);
                 }
                 if (ct.IsCancellationRequested) return;
             }
