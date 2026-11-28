@@ -125,11 +125,11 @@ void main() {
 
       step('ids');
       final ids = {
-        'order': await _first('shop.ashx', {'a': 'orders'}, 'orders'),
-        'product': await _first('shop.ashx', {'a': 'products'}, 'products'),
-        'customer': await _first('customers.ashx', {}, 'customers'),
+        'order': await _first('shop.ashx', {'a': 'orders'}, 'list'),
+        'product': await _first('shop.ashx', {'a': 'products'}, 'list'),
+        'customer': await _first('customers.ashx', {}, 'rows', 'phone'),
         'ticket': await _first('support.ashx', {}, 'tickets'),
-        'offer': await _first('offers.ashx', {}, 'offers'),
+        'offer': await _first('offers.ashx', {}, 'history'),
       };
       // ignore: avoid_print
       print('IDS $ids');

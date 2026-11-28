@@ -16,7 +16,6 @@ import '../../core/config.dart';
 import '../../core/live.dart';
 import '../../core/me.dart';
 import '../../ui/kit.dart';
-import '../../ui/shell.dart' show TabBack;
 import '../../ui/web_screen.dart';
 import 'news_screen.dart';
 
@@ -111,7 +110,6 @@ class _MHomeScreenState extends State<MHomeScreen> {
   Widget build(BuildContext context) {
     return SbPage(
       title: 'الرئيسية',
-      leading: const TabBack(),
       actions: [IconButton(tooltip: 'الحساب', icon: const Icon(Icons.account_circle_outlined), onPressed: () => context.push('/m/account'))],
       body: ValueListenableBuilder(
         valueListenable: Me.I,
