@@ -6,7 +6,7 @@
 - «المتاجر»
 - «المزيد»: الفلوس والباقات، والمتاجر المؤجرة، والواتساب، ومسنجر، وتيليجرام، ومحادثاتي، وفكّر معانا، والإعدادات
 
-- **المراحل وقراراتها:** [ADMIN-PHASES.md](ADMIN-PHASES.md).
+- **المراحل وقراراتها:** الأدمن في [ADMIN-PHASES.md](ADMIN-PHASES.md)، والتاجر في [MERCHANT-PHASES.md](MERCHANT-PHASES.md) (لسه ماتعملش).
 - **إزاي الشاشات بتتكتب:** [app/CONVENTIONS.md](app/CONVENTIONS.md).
 
 ## الشكل
