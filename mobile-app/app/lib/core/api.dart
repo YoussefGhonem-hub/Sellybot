@@ -73,7 +73,17 @@ class Api {
 
   /// who is signed in on this phone: 'admin' (superadmin.ashx) or 'merchant' (a store owner: auth.ashx / app.ashx)
   String role = 'admin';
-  bool get merchant => role == 'merchant';
+  /// the merchant part of the app: the owner, or one of their staff (phase 14)
+  bool get merchant => role != 'admin';
+
+  /// a store's employee: «محادثاتي» ('inbox-staff', rc_staff cookie) or «متجري» ('shop-staff', sb_staff cookie under /staff/)
+  bool get staff => role == 'inbox-staff' || role == 'shop-staff';
+
+  /// «متجري» staff use the same screens as the owner: their calls go to /staff/api/shop.ashx (ShopStaffHandler checks each one)
+  String _p(String path) => role == 'shop-staff' && path == 'shop.ashx' ? '../staff/api/shop.ashx' : path;
+
+  /// the calls a staff member is signed in for: a 401 anywhere else is the owner's part, not an ended sign-in
+  bool _staffOwn(String path) => role == 'inbox-staff' ? path.startsWith('inbox') : path == 'shop.ashx' || path.startsWith('../staff/');
   bool _ready = false;
 
   /// set by Session: the sign-in ended and the device token couldn't renew it
@@ -156,8 +166,8 @@ class Api {
     Response r;
     try {
       r = body == null
-          ? await dio.get(path, queryParameters: qp)
-          : await dio.post(path, data: body, queryParameters: qp, options: Options(contentType: Headers.jsonContentType));
+          ? await dio.get(_p(path), queryParameters: qp)
+          : await dio.post(_p(path), data: body, queryParameters: qp, options: Options(contentType: Headers.jsonContentType));
     } on DioException catch (e) {
       if (e.type == DioExceptionType.badCertificate) throw ApiError(0, 'tls', 'الاتصال بالسيرفر مش آمن، جرّب من شبكة تانية.');
       throw ApiError(0, 'offline', ApiError.offline);
@@ -166,6 +176,7 @@ class Api {
     }
     final st = r.statusCode ?? 0;
     final act = qp['action'] ?? (body is Map ? (body['a'] ?? '').toString() : '');
+    if (st == 401 && staff && !_staffOwn(path)) throw ApiError(403, 'owner_only', 'الجزء ده لصاحب المتجر بس.');
     if (st == 401 && again && !_noRenew.contains(act)) {
       if (await renew()) return call(path, action: action, body: body, q: q, again: false);
       onSignedOut?.call();
@@ -187,11 +198,12 @@ class Api {
     Response r;
     try {
       // an upload (a big PDF the server reads with Claude) can take minutes: longer than the JSON calls' minute
-      r = await dio.post(path, data: form, queryParameters: q, onSendProgress: onProgress, options: Options(sendTimeout: const Duration(minutes: 5), receiveTimeout: const Duration(minutes: 5)));
+      r = await dio.post(_p(path), data: form, queryParameters: q, onSendProgress: onProgress, options: Options(sendTimeout: const Duration(minutes: 5), receiveTimeout: const Duration(minutes: 5)));
     } on DioException {
       throw ApiError(0, 'offline', ApiError.offline);
     }
     final st = r.statusCode ?? 0;
+    if (st == 401 && staff && !_staffOwn(path)) throw ApiError(403, 'owner_only', 'الجزء ده لصاحب المتجر بس.');
     if (st == 401 && again) {
       if (await renew()) return multipart(path, fields: fields, files: files, q: q, onProgress: onProgress, again: false);
       onSignedOut?.call();
@@ -206,11 +218,12 @@ class Api {
     Response<List<int>> r;
     try {
       final o = Options(responseType: ResponseType.bytes, contentType: body == null ? null : Headers.jsonContentType);
-      r = body == null ? await dio.get<List<int>>(path, queryParameters: q, options: o) : await dio.post<List<int>>(path, data: body, queryParameters: q, options: o);
+      r = body == null ? await dio.get<List<int>>(_p(path), queryParameters: q, options: o) : await dio.post<List<int>>(_p(path), data: body, queryParameters: q, options: o);
     } on DioException {
       throw ApiError(0, 'offline', ApiError.offline);
     }
     final st = r.statusCode ?? 0;
+    if (st == 401 && staff && !_staffOwn(path)) throw ApiError(403, 'owner_only', 'الجزء ده لصاحب المتجر بس.');
     if (st == 401 && again) {
       if (await renew()) return bytes(path, q: q, body: body, again: false);
       onSignedOut?.call();

@@ -32,6 +32,8 @@ class Me extends ValueNotifier<Json> {
   }
 
   Future<Json> reload() async {
+    // a store's employee has no owner's "me" (Session made theirs at sign-in)
+    if (Api.I.staff) return value;
     final me = asJson(await Api.I.get('auth.ashx', q: {'action': 'me'}));
     set(me);
     return me;

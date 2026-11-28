@@ -200,6 +200,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
         _rise(.66, .92, _GoButton(busy: busy, onTap: go, loop: loop)),
         const SizedBox(height: 10),
         _rise(.72, .96, TextButton(onPressed: () => context.go('/signup'), child: const Text('مالكش حساب؟ اعمل حساب لمتجرك ←'))),
+        _rise(.76, 1, TextButton(onPressed: () => context.go('/staff-login'), child: const Text('👥 أنا موظف في متجر'))),
       ]),
     );
   }

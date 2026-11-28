@@ -66,7 +66,11 @@ class ShellNav {
 class TabBack extends StatelessWidget {
   const TabBack({super.key});
   @override
-  Widget build(BuildContext context) => IconButton(tooltip: 'رجوع', onPressed: ShellNav.I.back, icon: const BackBadge());
+  Widget build(BuildContext context) {
+    // the same screen opened on top (a store's employee opens the chats or the orders from their own home): a plain back
+    if (ModalRoute.of(context)?.canPop ?? false) return IconButton(tooltip: 'رجوع', onPressed: () => Navigator.maybePop(context), icon: const BackBadge());
+    return IconButton(tooltip: 'رجوع', onPressed: ShellNav.I.back, icon: const BackBadge());
+  }
 }
 
 class AppShell extends StatefulWidget {

@@ -12,16 +12,24 @@ import 'forgot_screen.dart';
 import 'news_screen.dart';
 import 'password_screen.dart';
 import 'signup_screen.dart';
+import 'staff_screens.dart';
+import '../inbox/routes.dart' show MChatsScreen;
 
 /// the addresses open while nobody is signed in
-const signedOutRoutes = {'/login', '/signup', '/forgot'};
+const signedOutRoutes = {'/login', '/signup', '/forgot', '/staff-login'};
+
+/// what a store's employee may open besides their home (/s/...): the owner's screens of their part
+const staffRoutes = ['/m/chat', '/m/orders', '/m/prep', '/m/products', '/m/categories', '/m/returns', '/m/reviews', '/m/reports'];
 
 final signedOutMerchantRoutes = <RouteBase>[
   GoRoute(path: '/signup', builder: (_, s) => SignupScreen(ref: qp(s, 'ref'))),
   GoRoute(path: '/forgot', builder: (_, s) => ForgotScreen(email: qp(s, 'email'))),
+  GoRoute(path: '/staff-login', builder: (_, s) => const StaffLoginScreen()),
 ];
 
 final baseRoutes = <RouteBase>[
+  GoRoute(path: '/s/home', builder: (_, s) => const StaffHomeScreen()),
+  mTop('/s/chats', (s) => const MChatsScreen()),
   mTop('/m/account', (s) => const AccountScreen()),
   mTop('/m/devices', (s) => const MDevicesScreen()),
   mTop('/m/password', (s) => const MPasswordScreen()),

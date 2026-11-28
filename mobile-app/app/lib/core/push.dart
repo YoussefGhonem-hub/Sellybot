@@ -33,6 +33,7 @@ class Push {
 
   /// after sign-in: ask Apple for this phone's token (it comes back through "token")
   static Future<void> register() async {
+    if (Api.I.staff) return;
     if (_ios) {
       try {
         await _ch.invokeMethod('register');

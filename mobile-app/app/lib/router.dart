@@ -70,8 +70,10 @@ final router = GoRouter(
     if (s.state == SessionState.starting) return at == '/splash' ? null : '/splash';
     if (s.state == SessionState.signedOut) return signedOutRoutes.contains(at) ? null : '/login';
     if (s.needsUpdate) return at == '/update' ? null : '/update';
-    final home = s.isMerchant ? '/m/home' : '/home';
+    final home = s.isStaff ? '/s/home' : s.isMerchant ? '/m/home' : '/home';
     if (at == '/splash' || at == '/update' || signedOutRoutes.contains(at)) return home;
+    // a store's employee: their home and the screens of their part only (the server checks every call too)
+    if (s.isStaff) return at.startsWith('/s/') || at == '/web' || staffRoutes.any((p) => at == p || at.startsWith('$p/')) ? null : home;
     // each part only sees its own screens (a notification or a link from the other one goes home)
     final mine = at.startsWith('/m/');
     if (s.isMerchant && !mine && at != '/web') return home;
@@ -176,7 +178,7 @@ class NotFoundScreen extends StatelessWidget {
 
 /// opens a notification's route on top of whatever is shown
 void openRoute(String route) {
-  if (!Session.I.signedIn) return;
+  if (!Session.I.signedIn || Session.I.isStaff) return;
   final home = Session.I.isMerchant ? '/m/home' : '/home';
   if (route.isEmpty || route == '/' || route == home) {
     router.go(home);

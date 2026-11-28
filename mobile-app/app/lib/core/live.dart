@@ -39,6 +39,7 @@ class Badges extends ValueNotifier<Json> {
   }
 
   Future<void> refresh() async {
+    if (Api.I.staff) return;
     if (Api.I.merchant) {
       try {
         set(await Api.I.app('badges'));
@@ -69,6 +70,7 @@ class Live {
   Future<void> start() async {
     if (_hub != null) return;
     await Api.I.init();
+    if (Api.I.staff) return;
     final p = await SharedPreferences.getInstance();
     _cursor = p.getString('sb.cursor');
     final hub = HubConnection(
