@@ -636,6 +636,16 @@
   .auth-card .btn.big:hover{background-position:100% 0;box-shadow:0 10px 24px rgba(232,119,74,.35)}
   .auth-card .btn.big .arr{transition:transform .25s}
   .auth-card .btn.big:hover .arr{transform:translateX(-5px)}
+  /* «نسيت الباسورد؟» (api/app.ashx forgot / reset) and «غيّر الباسورد» (password) */
+  .auth-link{display:inline-block;background:none;border:0;padding:6px 0 0;color:var(--brand);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .auth-link:hover{text-decoration:underline}
+  .auth-links{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .forgot-note{margin:4px 0 2px;color:var(--muted);font-size:13.5px;line-height:1.7}
+  #pwBox{align-items:center}
+  #pwBox .card{max-width:420px;position:relative}
+  #pwBox h3{margin:0 0 4px;font-size:19px}
+  #pwBox .row{margin-top:14px}
+  #pwBox .row .btn{flex:1;min-height:44px}
   .btn.loading{pointer-events:none;opacity:.85}
   .btn.loading .arr{display:none}
   .btn.loading:after{content:"";width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin .7s linear infinite}
@@ -2092,6 +2102,7 @@
         <button data-goto="support">🎧 الدعم الفني <span class="nb" id="supBadge" hidden></span></button>
         <a id="menuWa" target="_blank" rel="noopener">🟢 كلّمنا على واتساب ↗</a>
         <button type="button" id="menuDesktop" hidden>🖥️ نزّل البرنامج على الكمبيوتر</button>
+        <button type="button" id="menuPass">🔑 غيّر الباسورد</button>
         <div id="sbBrands"></div><!-- the merchant's other stores and «متجر جديد» (shop-admin/brands.js) -->
         <div class="sep"></div>
         <button id="logoutBtn">↩️ تسجيل خروج</button>
@@ -2148,8 +2159,38 @@
           <input type="password" id="lPass" class="ltr" required autocomplete="current-password" placeholder="••••••••">
           <button type="button" class="eye" aria-label="اظهر الباسورد"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
         </div>
+        <button type="button" class="auth-link" id="forgotBtn">نسيت الباسورد؟</button>
         <div class="msg" id="lMsg"></div>
         <button class="btn big" id="lBtn">دخول <span class="arr">←</span></button>
+      </form>
+
+      <!-- «نسيت الباسورد؟»: the email -> a 6-digit code on the owner's WhatsApp -> a new password (api/app.ashx forgot / reset, StoreApp.cs) -->
+      <form id="forgotForm" hidden>
+        <p class="forgot-note" id="fNote">اكتب إيميل حسابك، وهنبعتلك كود على رقم الواتساب اللي سجّلت بيه.</p>
+        <label for="fEmail">الإيميل</label>
+        <div class="field">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
+          <input type="email" id="fEmail" class="ltr" required autocomplete="email" placeholder="you@store.com">
+        </div>
+        <div id="fStep2" hidden>
+          <label for="fCode">الكود اللي وصلك على الواتساب</label>
+          <div class="field">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+            <input type="text" id="fCode" class="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456">
+          </div>
+          <label for="fPass">الباسورد الجديد (8 حروف على الأقل)</label>
+          <div class="field pw">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+            <input type="password" id="fPass" class="ltr" minlength="8" autocomplete="new-password" placeholder="••••••••">
+            <button type="button" class="eye" aria-label="اظهر الباسورد"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
+        </div>
+        <div class="msg" id="fMsg"></div>
+        <button class="btn big" id="fBtn"><span id="fBtnT">ابعتلي الكود</span> <span class="arr">←</span></button>
+        <div class="auth-links">
+          <button type="button" class="auth-link" id="fBack">→ رجوع لتسجيل الدخول</button>
+          <button type="button" class="auth-link" id="fAgain" hidden>ابعت الكود تاني</button>
+        </div>
       </form>
 
       <form id="signupForm" hidden>
@@ -4044,6 +4085,28 @@
     <div class="news-foot"><button class="btn" id="newsOk" type="button">تمام، يلا بينا 🚀</button></div>
   </div>
 </div>
+<!-- «غيّر الباسورد» from the account menu (api/app.ashx?action=password, StoreApp.cs): the other devices and old sign-ins end, this one stays -->
+<div class="modal" id="pwBox" role="dialog" aria-modal="true" aria-labelledby="pwTitle" hidden>
+  <form class="card" id="pwForm">
+    <h3 id="pwTitle">🔑 غيّر الباسورد</h3>
+    <p class="forgot-note">بعد ما تغيّره، أي جهاز تاني داخل على حسابك هيخرج، والجهاز ده هيفضل داخل.</p>
+    <label for="pwOld">الباسورد الحالي</label>
+    <div class="field pw">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+      <input type="password" id="pwOld" class="ltr" required autocomplete="current-password" placeholder="••••••••">
+      <button type="button" class="eye" aria-label="اظهر الباسورد"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    </div>
+    <label for="pwNew">الباسورد الجديد (8 حروف على الأقل)</label>
+    <div class="field pw">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+      <input type="password" id="pwNew" class="ltr" required minlength="8" autocomplete="new-password" placeholder="••••••••">
+      <button type="button" class="eye" aria-label="اظهر الباسورد"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    </div>
+    <div class="msg" id="pwMsg"></div>
+    <div class="row"><button class="btn" id="pwGo">غيّر الباسورد</button><button type="button" class="btn ghost" id="pwCancel">رجوع</button></div>
+    <p class="hint">نسيت الباسورد الحالي؟ اخرج من الحساب، ودوس «نسيت الباسورد؟» في صفحة الدخول.</p>
+  </form>
+</div>
 <script src="whats-new.js"></script>
 <script src="feat-icons.js"></script>
 <script src="widget.js?v=20261126a" data-art-only="1"></script>
@@ -4139,6 +4202,62 @@
       showApp(true); toast("تم إنشاء متجرك 🎉 ابدأ ضيف الداتا");
     } catch (err) { setMsg("sMsg", err.message); shake(); }
     finally { $("sBtn").classList.remove("loading"); }
+  };
+
+  // «نسيت الباسورد؟»: step 1 the email (a code goes to the owner's WhatsApp), step 2 the code + a new password -> signed in.
+  // The server answers step 1 the same whether the email has an account or not (StoreApp.Forgot).
+  var fSent = false;
+  function forgotStep(two) {
+    fSent = two; $("fStep2").hidden = !two; $("fAgain").hidden = !two;
+    $("fCode").required = two; $("fPass").required = two;
+    $("fBtnT").textContent = two ? "غيّر الباسورد وادخل" : "ابعتلي الكود";
+  }
+  function showForgot(on) {
+    $("loginForm").hidden = on; $("forgotForm").hidden = !on; $("authSeg").hidden = on;
+    $("authTitle").textContent = on ? "نسيت الباسورد؟ 🔑" : AUTH_TEXT.login[0];
+    $("authSub").textContent = on ? "هنبعتلك كود على الواتساب وتعمل باسورد جديد" : AUTH_TEXT.login[1];
+    setMsg("fMsg", ""); forgotStep(false);
+    if (on) { var v = $("lEmail").value.trim(); $("fEmail").value = v.indexOf("@") > 0 ? v : ""; $("fNote").textContent = "اكتب إيميل حسابك، وهنبعتلك كود على رقم الواتساب اللي سجّلت بيه."; $("fEmail").focus(); }
+  }
+  async function forgotSend() {
+    var r = await api("api/app.ashx?action=forgot", { method: "POST", json: { email: $("fEmail").value } });
+    $("fNote").textContent = r.message || "لو الإيميل ده عليه حساب، هيوصلك كود على الواتساب."; forgotStep(true); $("fCode").focus();
+  }
+  $("forgotBtn").onclick = function () { showForgot(true); };
+  $("fBack").onclick = function () { showForgot(false); };
+  $("fAgain").onclick = async function () {
+    setMsg("fMsg", "");
+    try { await forgotSend(); setMsg("fMsg", "بعتنا كود جديد، والقديم مابقاش شغال.", true); } catch (err) { setMsg("fMsg", err.message); shake(); }
+  };
+  $("forgotForm").onsubmit = async function (e) {
+    e.preventDefault(); setMsg("fMsg", ""); $("fBtn").classList.add("loading");
+    try {
+      if (!fSent) { await forgotSend(); return; }
+      var r = await api("api/app.ashx?action=reset", { method: "POST", json: { email: $("fEmail").value, code: $("fCode").value, password: $("fPass").value } });
+      $("fPass").value = ""; $("fCode").value = ""; $("lPass").value = "";
+      showForgot(false); me = r; showApp(true); toast(r.message || "اتغيّر الباسورد ✅");
+    } catch (err) { setMsg("fMsg", err.message); shake(); }
+    finally { $("fBtn").classList.remove("loading"); }
+  };
+
+  // «غيّر الباسورد» (account menu): the old one and a new one; the other devices and every older sign-in end, this page stays in
+  function pwOpen(on) {
+    $("pwBox").hidden = !on; setMsg("pwMsg", "");
+    if (on) { $("acctMenu").hidden = true; $("pwOld").value = ""; $("pwNew").value = ""; setTimeout(function () { $("pwOld").focus(); }, 30); }
+  }
+  $("menuPass").onclick = function () { pwOpen(true); };
+  $("pwCancel").onclick = function () { pwOpen(false); };
+  $("pwBox").addEventListener("click", function (e) { if (e.target === $("pwBox")) pwOpen(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("pwBox").hidden) pwOpen(false); });
+  $("pwForm").onsubmit = async function (e) {
+    e.preventDefault(); setMsg("pwMsg", "");
+    if ($("pwNew").value.trim().length < 8) { setMsg("pwMsg", "الباسورد الجديد لازم يكون 8 حروف على الأقل."); $("pwNew").focus(); return; }
+    $("pwGo").disabled = true;
+    try {
+      var r = await api("api/app.ashx?action=password", { method: "POST", json: { old: $("pwOld").value, "new": $("pwNew").value } });
+      pwOpen(false); sbAlert(r.message || "اتغيّر الباسورد ✅", { title: "الباسورد اتغيّر", icon: "ok" });
+    } catch (err) { setMsg("pwMsg", err.message); }
+    finally { $("pwGo").disabled = false; }
   };
 
   // ---------------- login page animations (rotating words + live chat demo) ----------------
