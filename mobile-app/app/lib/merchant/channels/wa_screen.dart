@@ -1,0 +1,329 @@
+// /m/wa «واتساب» (api/whatsapp.ashx, WhatsAppHandler in WhatsApp.cs), the web's data-panel="wa" card «ربط واتساب المتجر» (renderWa):
+//   - not connected: the WhatsApp service card when it's what stands in the way (upsell; «📱 فعّل خدمة الواتساب» opens «باقتي» on kind=wa,
+//     or the plan's renewal when the plan has WhatsApp inside), the plan that brings it (me.waComing), the platform's notice, or
+//     «📱 اربط واتساب المتجر» (link)
+//   - connected but no phone: WaLinkBox (a code on the same phone, or the QR every 4 s from another one); after the phone removed the
+//     link, «📷 اربطه تاني» first
+//   - linked: the state, «المساعد بيرد على الواتساب» (enable), the numbers, «ابعت رسالة تجربة» (test {phone}), «📱 اربط موبايل تاني»
+//     (unlink), «إلغاء الربط» (disconnect, red)
+//   - the ways to «أرقام الواتساب والفريق» (/m/wa-lines) and «مميزات الواتساب» (/m/growth)
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/me.dart';
+import '../../ui/kit.dart';
+import 'common.dart';
+import 'wa_link.dart';
+
+const waLive = {'WORKING': 'متصل', 'CONNECTED': 'متصل', 'ACTIVE': 'متصل', 'SCAN_QR_CODE': 'مستني مسح الـ QR', 'STARTING': 'بيبدأ…', 'STOPPED': 'متوقف', 'FAILED': 'فيه مشكلة'};
+
+class MWaScreen extends StatefulWidget {
+  const MWaScreen({super.key});
+  @override
+  State<MWaScreen> createState() => _MWaScreenState();
+}
+
+class _MWaScreenState extends State<MWaScreen> {
+  final key = GlobalKey<LoadViewState<Json>>();
+  final testPhone = TextEditingController();
+  Json? fresh;
+  String msg = '';
+  bool msgOk = false, qrOpen = false;
+
+  @override
+  void dispose() {
+    testPhone.dispose();
+    super.dispose();
+  }
+
+  Future<Json> _load() async {
+    final d = asJson(await Api.I.get('whatsapp.ashx'));
+    fresh = null;
+    return d;
+  }
+
+  Future<void> _reload() async => key.currentState?.reload();
+
+  Future<Json> _post(String action, [Json? body]) async => asJson(await Api.I.post('whatsapp.ashx', body ?? {}, q: {'action': action}));
+
+  void _say(String t, [bool ok = false]) => setState(() {
+        msg = t;
+        msgOk = ok;
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    return SbPage(
+      title: 'واتساب',
+      actions: [IconButton(tooltip: '🔄 حدّث الحالة', icon: const Icon(Icons.refresh_rounded), onPressed: _reload)],
+      body: LoadView<Json>(key: key, load: _load, builder: (context, d, reload) => _page(context, fresh ?? d)),
+    );
+  }
+
+  Widget _page(BuildContext context, Json wa) {
+    final on = wa.b('connected');
+    return Items([
+      Text('نفس المساعد، بنفس داتا متجرك وطريقة كلامه، يرد على زباينك على رقم واتساب المتجر 24 ساعة.', style: TextStyle(color: Sb.of(context).muted, height: 1.5)),
+      if (on) ..._on(context, wa) else ..._off(context, wa),
+      if (msg.isNotEmpty) Msg(msg, ok: msgOk),
+      if (on) ...[
+        _goCard(context, '👥', 'أرقام الواتساب والفريق', 'أكتر من رقم وعليهم موظفين؟ اربطهم كلهم، والتنبيهات تروح لهم بالدور.', '/m/wa-lines'),
+      ],
+      if (_growthAny) _goCard(context, '🚀', 'مميزات الواتساب', 'السلة المتروكة، «بلّغني لما يرجع»، التقرير الأسبوعي، «الزبون محتاجك»…', '/m/growth'),
+    ]);
+  }
+
+  bool get _growthAny => ['carts', 'waimages', 'restock', 'report', 'handoff'].any(Me.I.can);
+
+  Widget _goCard(BuildContext context, String icon, String title, String sub, String path) => CardBox(
+        onTap: () => goTo(context, path),
+        child: Row(children: [
+          Text(icon, style: const TextStyle(fontSize: 22)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(sub, style: TextStyle(color: Sb.of(context).muted, fontSize: 13)),
+            ]),
+          ),
+          Icon(Icons.chevron_left_rounded, color: Sb.of(context).muted),
+        ]),
+      );
+
+  // ---------- not connected ----------
+  List<Widget> _off(BuildContext context, Json wa) {
+    final s = Sb.of(context);
+    final me = Me.I.value;
+    final svc = me.m('waService');
+    final coming = !svc.b('on') && !svc.b('always') ? me.s('waComing') : '';
+    final up = coming.isEmpty && wa.b('platformAvailable') ? wa.mOrNull('upsell') : null;
+    var blocked = wa.b('platformAvailable') ? wa.s('platformBlocked') : 'ربط الواتساب هيتفعّل قريب.';
+    if (coming.isNotEmpty) blocked = 'الواتساب جاي مع باقة «$coming»، ومش محتاج تطلبه لوحده. أول ما الإدارة توافق على طلبك، هتلاقي هنا زرار «📱 اربط واتساب المتجر» على طول.';
+    if (up != null) return [_upsell(context, up)];
+    return [
+      Panel(icon: '💬', title: 'ربط واتساب المتجر', sub: 'اربط رقم واتساب متجرك بـ Sellybot، فأي رسالة توصل للرقم المساعد يرد عليها.', children: [
+        const Steps([
+          ('نفس ردود الموقع', 'نفس الداتا والتعليمات، بس على رقم الواتساب بتاعك وبشكل رسايل الواتساب.'),
+          ('فاكر المحادثة', 'بيفتكر كلام الزبون في آخر 24 ساعة، ولو بعت كذا رسالة ورا بعض بيرد عليهم مرة واحدة.'),
+          ('لو رديت بنفسك بيسكت', 'لما ترد على زبون من موبايلك، المساعد يسيبلك المحادثة دي ساعتين.'),
+          ('من نفس رصيدك', 'كل رد على الواتساب بيتحسب رسالة من رصيد باقتك، زي الموقع بالظبط. الجروبات مش بيرد فيها.'),
+        ]),
+        if (blocked.isNotEmpty)
+          Note('ℹ️ $blocked', color: s.info)
+        else ...[
+          const Text('الربط في دقيقة، من غير أي حسابات', style: TextStyle(fontWeight: FontWeight.w700)),
+          const Steps([
+            ('دوس "اربط واتساب المتجر"', 'هنجهّزلك رقم ربط، وتربطه بكود على نفس الموبايل أو بالـ QR من موبايل تاني.'),
+            ('اربطه من موبايل المتجر', 'واتساب ← الإعدادات ← الأجهزة المرتبطة ← ربط جهاز.'),
+            ('خلاص!', 'المساعد هيبدأ يرد على الرسايل اللي بتوصل لرقم متجرك، وانت لسه تقدر تستخدم الواتساب عادي من موبايلك.'),
+          ]),
+          BusyButton('📱 اربط واتساب المتجر', expand: true, onPressed: () async {
+            _say('');
+            try {
+              final r = await _post('link');
+              if (!mounted) return;
+              setState(() => fresh = r);
+              await Me.I.reload();
+            } catch (e) {
+              if (mounted) _say(errText(e));
+            }
+          }),
+        ],
+      ]),
+    ];
+  }
+
+  /// the web's renderLock(…, "wa", up): the WhatsApp service (an add-on), or the plan that has it inside when that one ended
+  Widget _upsell(BuildContext context, Json up) {
+    final s = Sb.of(context);
+    final me = Me.I.value;
+    final addon = up.b('addon'), ended = addon && up.s('until').isNotEmpty;
+    final onTrial = me.m('usage').b('trial') && !me.m('usage').b('trialEnded');
+    final pl = me.m('plan'), wp = me.mOrNull('waPlan');
+    var note = addon
+        ? '${onTrial ? 'الواتساب مش ضمن التجربة المجانية: حتى وانت بتجرّب، ليه اشتراك لوحده. بتبعت طلب، والإدارة بتفعّله بعد ما تتأكد من الدفع. ' : ''}'
+            'اشتراك شهري لوحده، تفعّله في أي وقت مع باقة أو من غيرها، وتجديده مش مرتبط بتجديد الباقة. رسايل الواتساب غير محدودة، وردود المساعد بتتحسب من رصيدك زي الموقع.'
+        : up.b('renew')
+            ? 'باقة ${up.s('name')} فيها الواتساب، والمدة الجديدة بتكمّل من آخر يوم في اشتراكك.'
+            : 'من غير عقود، وتقدر توقف وقت ما تحب.';
+    if (addon && !ended && wp != null && !(pl.s('name').isNotEmpty && !pl.b('expired'))) {
+      note += ' 💡 ولو هتشترك في باقة «${wp.s('name')}» (${fmt(wp.n('price'))} ج.م)، الواتساب جواها ومش محتاج تفعّله لوحده.';
+    }
+    final per = addon ? 'في الشهر، اشتراك لوحده' : up.i('days') == 30 ? 'في الشهر' : 'لـ ${fmt(up.i('days'))} يوم';
+    final pending = me.m('waService').b('pending');
+    return CardBox(
+      border: const Color(0xFF25D366).withValues(alpha: .5),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Pill(addon ? (ended ? '⏳ خدمة الواتساب خلصت يوم ${date(up.s('until'))}' : '📱 اشتراك شهري، في أي وقت') : up.b('renew') ? '⏳ باقتك خلصت' : '🔒 ميزة باقة ${up.s('name')}',
+              color: const Color(0xFF1FAE55)),
+        ),
+        const SizedBox(height: 8),
+        Text(ended ? 'جدّد خدمة الواتساب ورجّع المساعد يرد على واتساب متجرك' : up.b('renew') ? 'جدّد باقتك ورجّع المساعد يرد على واتساب متجرك' : 'خلّي المساعد يرد على واتساب متجرك وإنت مرتاح',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.4)),
+        const SizedBox(height: 6),
+        Text('زباينك بيسألوا على واتساب أكتر من أي مكان. المساعد يرد عليهم في ثواني، بنفس داتا متجرك وطريقة كلامك، ليل ونهار، ومايسيبش زبون مستني.', style: TextStyle(color: s.muted, height: 1.55)),
+        const SizedBox(height: 8),
+        for (final x in const [('⚡', 'يرد في ثواني بدل ما الزبون يستنى ساعات ويمشي'), ('🛒', 'يجاوب على الأسعار والمقاسات والشحن ويتابع الأوردرات'), ('🙋', 'لو رديت إنت بنفسك، بيسكت ويسيبلك المحادثة')])
+          Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text('${x.$1}  ${x.$2}', style: const TextStyle(height: 1.5))),
+        const SizedBox(height: 10),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(fmt(up.n('price')), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+          const SizedBox(width: 6),
+          Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('ج.م $per', style: TextStyle(color: s.muted))),
+        ]),
+        const SizedBox(height: 10),
+        if (pending)
+          Note('⏳ طلب خدمة الواتساب وصلنا وبيتراجع. أول ما الإدارة توافق، هتلاقي هنا زرار «📱 اربط واتساب المتجر».', color: s.info)
+        else
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF1FAE55)),
+            onPressed: () => goTo(context, addon ? '/m/plan?kind=wa' : '/m/plan?kind=${up.b('renew') ? 'renew' : 'upgrade'}'),
+            child: Text(addon ? (ended ? '🔁 جدّد خدمة الواتساب' : '📱 فعّل خدمة الواتساب') : '${up.b('renew') ? '🔁 جدّد باقة ' : '🚀 رقّي لباقة '}${up.s('name')}'),
+          ),
+        TextButton(onPressed: () => goTo(context, '/m/plan'), child: const Text('قارن الباقات')),
+        Text(note, style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.55)),
+      ]),
+    );
+  }
+
+  // ---------- connected ----------
+  List<Widget> _on(BuildContext context, Json wa) {
+    final s = Sb.of(context);
+    final linked = wa.b('linked');
+    final live = wa.s('live').toUpperCase();
+    final svc = wa.m('service');
+    final svcOff = wa.has('service') && !svc.b('on');
+    final relink = wa.b('relink') && !linked && !svcOff;
+    final qrNow = !linked && !svcOff && (!relink || qrOpen);
+    final warn = svcOff
+        ? 'خدمة الواتساب خلصت${svc.s('until').isNotEmpty ? ' يوم ${date(svc.s('until'))}' : ''}، فالمساعد مش بيرد على الواتساب ومفيش رسايل بتطلع منه. جدّدها وكل حاجة ترجع زي ما كانت.'
+        : (relink && qrOpen)
+            ? ''
+            : wa.s('status').isNotEmpty
+                ? wa.s('status')
+                : wa.s('liveError');
+    String pill, info;
+    Color tone;
+    if (!linked && svcOff) {
+      pill = '⏳ خدمة الواتساب خلصت';
+      info = 'جدّد الخدمة، وبعدها اربط موبايل المتجر.';
+      tone = s.warn;
+    } else if (relink && !qrOpen) {
+      pill = '📵 محتاج تربطه تاني';
+      info = 'المساعد واقف على الواتساب لحد ما تربط موبايل المتجر تاني.';
+      tone = s.warn;
+    } else if (!linked) {
+      pill = '📱 مستني تربط الموبايل';
+      info = 'اربطه بالكود من نفس الموبايل، أو امسح الـ QR من موبايل تاني، وهيتربط على طول.';
+      tone = s.warn;
+    } else {
+      final n = wa.s('number');
+      pill = '${warn.isNotEmpty ? '⚠️ ' : '✅ '}\u2066${n.isNotEmpty ? '+$n' : 'رقم المتجر'}\u2069${live.isNotEmpty ? ' · ${waLive[live] ?? live}' : ''}';
+      info = wa.s('lastIncoming').isNotEmpty ? 'آخر رسالة من زبون وصلت ${ago(wa.s('lastIncoming'))}' : 'مربوط ✅ ابعت سؤال لرقم المتجر من موبايل تاني وشوف المساعد بيرد إزاي.';
+      tone = warn.isNotEmpty ? s.warn : s.ok;
+    }
+    return [
+      Panel(icon: '💬', title: 'ربط واتساب المتجر', children: [
+        Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [Pill(pill, color: tone)]),
+        Text(info, style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.5)),
+        if (warn.isNotEmpty) Note('⚠️ ${warn.replaceFirst(RegExp(r'^⚠️\s*'), '')}', color: s.warn),
+        if (svcOff) FilledButton(onPressed: () => goTo(context, '/m/plan?kind=wa'), child: const Text('🔁 جدّد خدمة الواتساب')),
+        if (relink && !qrOpen) FilledButton(onPressed: () => setState(() => qrOpen = true), child: const Text('📷 اربطه تاني')),
+        if (qrNow)
+          WaLinkBox(
+            key: ValueKey('main-${wa.s('instance')}'),
+            phone: localPhone(wa.s('number')),
+            pair: (p) => _post('pair', {'phone': p}),
+            qr: () => _post('qr'),
+            linked: () async => asJson(await Api.I.get('whatsapp.ashx')).b('linked'),
+            onLinked: () async {
+              if (!mounted) return;
+              toast(context, 'اتربط واتساب المتجر 🎉 المساعد هيرد على زباينك من دلوقتي');
+              qrOpen = false;
+              await Me.I.reload();
+              await _reload();
+            },
+          ),
+        SwitchRow(
+          title: 'المساعد بيرد على الواتساب',
+          sub: 'اقفله لو عايز ترد بنفسك على كل الرسايل لفترة. الرسايل بتتسجل برضه، فلما ترجّعه يفهم المحادثة.',
+          value: wa.b('enabled'),
+          onChanged: (v) async {
+            _say('');
+            try {
+              await _post('enable', {'enabled': v});
+              if (!mounted) return;
+              setState(() => (fresh ??= Map.of(wa))['enabled'] = v);
+              toast(this.context, v ? 'المساعد رجع يرد على الواتساب ✅' : 'المساعد وقف رد على الواتساب');
+            } catch (e) {
+              if (mounted) _say(errText(e));
+            }
+          },
+        ),
+        StatRow([
+          (fmt(wa.i('chats30')), '💬 محادثة في آخر 30 يوم', false),
+          (fmt(wa.i('replies30')), '🤖 رد من المساعد', false),
+          (fmt(wa.i('pauseHours')), '⏸️ ساعة بيسكت لما ترد بنفسك', false),
+        ]),
+      ]),
+      if (linked) _test(context),
+      CardBox(
+        child: Wrap(spacing: 8, runSpacing: 8, children: [
+          if (linked)
+            BusyButton('📱 اربط موبايل تاني', ghost: true, onPressed: () async {
+              if (!await confirm(context, title: 'تربط موبايل تاني؟', body: 'هنفك الموبايل الحالي عن رقم المتجر، وتربط الموبايل التاني بكود أو بـ QR. المساعد مش هيرد لحد ما تربطه.', ok: 'كمّل', cancel: 'لأ')) return;
+              _say('');
+              try {
+                final r = await _post('unlink');
+                if (!mounted) return;
+                setState(() => fresh = r);
+                await Me.I.reload();
+              } catch (e) {
+                if (mounted) _say(errText(e));
+              }
+            }),
+          BusyButton('إلغاء الربط', danger: true, ghost: true, onPressed: () async {
+            if (!await confirm(context,
+                title: 'تفصل الواتساب؟',
+                body: 'المساعد هيبطّل يرد على الواتساب، والموبايل هيتفك من الربط، وهنمسح المحادثات المحفوظة عندنا. تقدر تربط تاني في أي وقت.',
+                ok: 'افصله',
+                cancel: 'سيبه',
+                danger: true)) {
+              return;
+            }
+            _say('');
+            try {
+              await _post('disconnect');
+              qrOpen = false;
+              await Me.I.reload();
+              await _reload();
+              if (mounted) _say('اتلغى الربط.', true);
+            } catch (e) {
+              if (mounted) _say(errText(e));
+            }
+          }),
+        ]),
+      ),
+    ];
+  }
+
+  Widget _test(BuildContext context) => Panel(title: 'جرّب الربط', children: [
+        Field(testPhone, 'رقم موبايل للتجربة', hint: '201001234567', keyboard: TextInputType.phone, dir: TextDirection.ltr,
+            helper: 'بنبعت رسالة من رقم متجرك للرقم ده، عشان تتأكد إن الإرسال شغال. وبعدين ابعت سؤال لرقم المتجر من موبايل تاني وشوف المساعد بيرد إزاي.'),
+        BusyButton('📤 ابعت رسالة تجربة', ghost: true, onPressed: () async {
+          final p = phoneTyped(testPhone.text);
+          if (p.isEmpty) {
+            _say('اكتب رقم موبايل تبعتله رسالة التجربة.');
+            return;
+          }
+          _say('');
+          try {
+            await _post('test', {'phone': p});
+            if (mounted) _say('✅ اتبعتت! لو ماوصلتش خلال دقيقة، اتأكد إن موبايل المتجر متصل بالنت.', true);
+          } catch (e) {
+            if (mounted) _say(errText(e));
+          }
+        }),
+      ]);
+}

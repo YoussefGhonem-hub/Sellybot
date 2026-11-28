@@ -1,0 +1,327 @@
+// /m/shopify (the web's «متجرك على Shopify» source in data-panel="data": renderShop, api/knowledge.ashx in KnowledgeHandler.cs):
+//   - not linked: the quick link by domain (shopify-connect {domain}); the full link with the owner's Shopify app keys is a computer job
+//     (MERCHANT-PHASES §4), so it's a «الأسهل من الكمبيوتر» note here
+//   - linked: the state, «🔄 حدّث دلوقتي» (shopify-sync), «افتح المتجر ↗», «إلغاء الربط» (shopify-disconnect, red); with the full
+//     link: what it gives, «تتبع الأوردرات في الشات» (shopify-orders), «🛒 الطلب من الشات» (api/chatorders.ashx {enabled, pay}),
+//     «📲 تأكيد الطلبات على واتساب» (order-confirm {enabled, scope}, follow), «🚚 رسالة يوم التوصيل» (delivery-msg {enabled})
+// The state is "me" (me.shopify, me.orderConfirm, me.delivery): every action ends with Me.I.reload().
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/me.dart';
+import '../../ui/kit.dart';
+import 'common.dart';
+import 'confirm_parts.dart';
+
+const _coStatus = {'placed': '✅ اتعمل في Shopify', 'awaiting_payment': '💳 مستني الدفع', 'failed': '⚠️ محتاج تبص عليه'};
+
+class MShopifyScreen extends StatefulWidget {
+  const MShopifyScreen({super.key});
+  @override
+  State<MShopifyScreen> createState() => _MShopifyScreenState();
+}
+
+class _MShopifyScreenState extends State<MShopifyScreen> {
+  final domain = TextEditingController();
+  String msg = '';
+  bool msgOk = false;
+  Json? co;
+
+  @override
+  void initState() {
+    super.initState();
+    final guess = Me.I.value.s('allowedOrigins').split(',').map((o) => o.replaceFirst(RegExp(r'^https?://'), '').trim()).where((o) => o.endsWith('myshopify.com')).firstOrNull;
+    if (guess != null) domain.text = guess;
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    domain.dispose();
+    super.dispose();
+  }
+
+  Json get sh => Me.I.value.m('shopify');
+  bool get linked => sh.s('domain').isNotEmpty;
+
+  Future<void> _refresh() async {
+    try {
+      await Me.I.reload();
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+    await _loadCo();
+  }
+
+  Future<void> _loadCo() async {
+    if (!linked || !sh.b('full') || !Me.I.can('chatorders')) return;
+    try {
+      final d = asJson(await Api.I.get('chatorders.ashx'));
+      if (mounted) setState(() => co = d);
+    } catch (_) {}
+  }
+
+  void _say(String t, [bool ok = false]) => setState(() {
+        msg = t;
+        msgOk = ok;
+      });
+
+  /// POST knowledge.ashx?action=…, then "me" again; null = it failed (the message is under the card)
+  Future<Json?> _call(String action, [Json? body]) async {
+    _say('');
+    try {
+      final r = asJson(await Api.I.post('knowledge.ashx', body ?? {}, q: {'action': action}));
+      await Me.I.reload();
+      return r;
+    } catch (e) {
+      if (mounted) _say(errText(e));
+      if (e is ApiError && e.status == 507) Me.I.reload().ignore();
+      return null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SbPage(
+      title: 'Shopify',
+      actions: [IconButton(tooltip: 'حدّث', icon: const Icon(Icons.refresh_rounded), onPressed: _refresh)],
+      body: ValueListenableBuilder<Json>(
+        valueListenable: Me.I,
+        builder: (context, me, _) => RefreshIndicator(onRefresh: _refresh, child: _page(context)),
+      ),
+    );
+  }
+
+  Widget _page(BuildContext context) {
+    final s = Sb.of(context);
+    if (!Me.I.can('shopify')) return Items([const EmptyState('باقتك مافيهاش ربط Shopify.', icon: '🛍️')]);
+    final eoOn = Me.I.value.m('easyorders').b('connected');
+    final blockedBoth = !linked && eoOn && !Me.I.can('bothstores');
+    return Items([
+      ?shopNote(context),
+      Panel(
+        icon: '🛍️',
+        title: 'اربط متجرك على Shopify',
+        sub: 'المساعد يقرا منتجاتك وأسعارها والمخزون وسياسات الشحن والاسترجاع من متجرك على طول، فيرد على زباينك بإجابات أدق من غير ما ترفع ملفات. ملفاتك ليها الأولوية دايمًا لو فيها معلومة مختلفة.',
+        children: [
+          if (blockedBoth) ...[
+            Note('🔗 باقتك فيها ربط متجر واحد: Shopify أو EasyOrders. خليك على متجر واحد: ألغي ربط EasyOrders الأول، وبعدها اربط Shopify بداله.', color: s.warn),
+            OutlinedButton(onPressed: () => goTo(context, '/m/easyorders'), child: const Text('افتح EasyOrders ←')),
+          ] else if (!linked)
+            ..._off(context)
+          else
+            ..._on(context),
+          if (msg.isNotEmpty) Msg(msg, ok: msgOk),
+        ],
+      ),
+      if (linked && !blockedBoth) ..._fullParts(context),
+      if (linked)
+        CardBox(
+          onTap: () => goTo(context, '/m/data'),
+          child: Row(children: [
+            const Text('📚'),
+            const SizedBox(width: 8),
+            const Expanded(child: Text('الداتا اللي اتسحبت من Shopify', style: TextStyle(fontWeight: FontWeight.w600))),
+            Icon(Icons.chevron_left_rounded, color: s.muted),
+          ]),
+        ),
+    ]);
+  }
+
+  List<Widget> _off(BuildContext context) {
+    final s = Sb.of(context);
+    return [
+      const Text('⚡ ربط سريع بالدومين', style: TextStyle(fontWeight: FontWeight.w700)),
+      Field(domain, 'دومين متجرك على Shopify', hint: 'my-shop.myshopify.com', keyboard: TextInputType.url, dir: TextDirection.ltr),
+      Text('اكتب دومين متجرك (نفس اللينك اللي زباينك بيدخلوا منه). مش محتاج أي مفاتيح: بنسحب بس اللي أي زبون بيشوفه (المنتجات والأسعار ومتاح ولا خلصان والسياسات)، ونحدّثه كل 6 ساعات. مافيهوش الكمية بالظبط ولا تتبع الأوردرات، ولا تأكيد الطلبات على واتساب (دي محتاجة الربط الكامل).',
+          style: TextStyle(color: s.muted, fontSize: 13, height: 1.55)),
+      BusyButton('🔗 اربط واسحب الداتا', expand: true, onPressed: () async {
+        final d = domain.text.trim();
+        if (d.isEmpty) {
+          _say('اكتب دومين متجرك الأول.');
+          return;
+        }
+        _say('⏳ بنسحب منتجاتك… ممكن ياخد دقيقة', true);
+        final r = await _call('shopify-connect', {'domain': d});
+        if (r == null || !mounted) return;
+        _say('✅ اتربط! سحبنا ${fmt(r.i('products'))} منتج${r.i('policies') > 0 ? ' و${fmt(r.i('policies'))} سياسات' : ''}، والمساعد بقى بيرد منها.', true);
+        toast(this.context, 'اتربط متجرك على Shopify 🎉');
+      }),
+      fromComputer(context,
+          '«🔐 الربط الكامل» (الأفضل): الكمية بالظبط، و«الأوردر بتاعي فين؟»، والتحديث الفوري، وتأكيد الطلبات على واتساب. محتاج تعمل تطبيق على dev.shopify.com وتحط الـ Client ID والـ secret في «داتا المتجر» (حوالي 5 دقايق).'),
+    ];
+  }
+
+  List<Widget> _on(BuildContext context) {
+    final s = Sb.of(context);
+    final st = sh.s('status');
+    final warn = st.startsWith('⚠️');
+    final full = sh.b('full');
+    final missing = sh.ss('missing');
+    bool has(String sc) => !missing.contains(sc);
+    Widget chip(bool ok, String t) => Pill('${ok ? '✓' : '✕'} $t', color: ok ? s.ok : s.muted);
+    return [
+      Pill(warn ? '⚠️ مربوط، بس آخر تحديث فشل' : '${full ? '✅ ربط كامل بـ ' : '✅ ربط سريع بـ '}${full ? sh.s('shop') : sh.s('domain')}', color: warn ? s.warn : s.ok),
+      Text('${warn ? st.replaceFirst(RegExp(r'^⚠️\s*'), '') : st}${sh.s('syncedAt').isNotEmpty ? ' · آخر تحديث ${ago(sh.s('syncedAt'))}' : ''}', style: TextStyle(color: s.muted, fontSize: 13)),
+      if (full)
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          chip(has('read_products'), 'المنتجات والأسعار'),
+          chip(has('read_inventory'), 'الكمية بالظبط'),
+          if (Me.I.can('tracking')) chip(has('read_orders'), 'تتبع الأوردرات'),
+          chip(sh.i('webhooks') > 0, sh.i('webhooks') > 0 ? 'تحديث فوري' : 'تحديث فوري (بيشتغل على السيرفر بس)'),
+        ])
+      else ...[
+        Note(
+            '📲 عايز تأكيد الطلبات على واتساب؟ الميزة دي محتاجة الربط الكامل مع Shopify، لأنها بتعرف الطلبات الجديدة أول بأول وبتلغي الأوردر اللي الزبون يرفضه. الربط السريع بيقرا المنتجات والأسعار بس.'
+            ' ومع الربط الكامل كمان المساعد يعرف الكمية بالظبط${Me.I.can('tracking') ? ' ويرد على "الأوردر بتاعي فين؟"' : ''}.',
+            color: s.info),
+        fromComputer(context, 'الربط الكامل محتاج تطبيق على dev.shopify.com ومفاتيحه (الـ Client ID والـ secret).'),
+      ],
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        BusyButton('🔄 حدّث دلوقتي', onPressed: () async {
+          _say('⏳ بنحدّث…', true);
+          final r = await _call('shopify-sync');
+          if (r != null && mounted) _say('✅ اتحدثت: ${fmt(r.i('products'))} منتج${r.i('policies') > 0 ? ' و${fmt(r.i('policies'))} سياسات' : ''}.', true);
+        }),
+        OutlinedButton(onPressed: () => openUrl(context, 'https://${sh.s('domain')}'), child: const Text('افتح المتجر ↗')),
+        BusyButton('إلغاء الربط', ghost: true, danger: true, onPressed: () async {
+          if (!await confirm(context,
+              title: 'تفصل Shopify؟',
+              body: 'هنمسح داتا Shopify اللي اتسحبت والمساعد مش هيرد منها تاني. ملفاتك التانية مش هتتأثر، وتقدر تربط تاني في أي وقت.',
+              ok: 'افصله',
+              cancel: 'سيبه',
+              danger: true)) {
+            return;
+          }
+          final r = await _call('shopify-disconnect');
+          if (r != null && mounted) {
+            setState(() => co = null);
+            _say('اتلغى الربط.', true);
+          }
+        }),
+      ]),
+    ];
+  }
+
+  // ---------- the full link's switches ----------
+  List<Widget> _fullParts(BuildContext context) {
+    if (!sh.b('full')) return const [];
+    final me = Me.I.value;
+    final oc = me.m('orderConfirm'), dn = me.m('delivery');
+    final ocWarn = <String>[
+      if (oc.b('on') && !oc.b('whatsapp')) '⚠️ واتساب المتجر مش مربوط، فالرسايل مش هتتبعت. اربطه من صفحة الواتساب.',
+      if (oc.b('on') && !oc.b('canCancel'))
+        '⚠️ التطبيق ناقصه صلاحية write_orders، فلما الزبون يلغي هنعلّم الأوردر عندك بس، ومش هنقدر نلغيه في Shopify. ضيفها في Scopes واعمل Release ووافق عليها، وبعدين اربط تاني.',
+    ];
+    final dnWarn = <String>[
+      if (dn.b('on') && !dn.b('whatsapp')) '⚠️ واتساب المتجر مش مربوط، فالرسايل مش هتتبعت. اربطه من صفحة الواتساب.',
+      if (dn.b('on') && !dn.b('scope')) '⚠️ التطبيق ناقصه صلاحية read_fulfillments، فمش هنعرف إن الأوردر خرج للتوصيل. ضيفها في Scopes واعمل Release ووافق عليها، وبعدين اربط تاني.',
+    ];
+    return [
+      if (Me.I.can('tracking'))
+        CardBox(
+          child: SwitchRow(
+            title: 'تتبع الأوردرات في الشات',
+            sub: sh.b('ordersAvailable')
+                ? 'الزبون يسأل عن أوردره ويعرف حالته بعد ما يأكد رقم الأوردر والإيميل أو الموبايل.'
+                : 'محتاج صلاحية read_orders: ضيفها في Scopes، اعمل Release ووافق عليها في متجرك، وبعدين اربط تاني.',
+            value: sh.b('orders'),
+            onChanged: !sh.b('ordersAvailable') && !sh.b('orders')
+                ? null
+                : (v) async {
+                    try {
+                      await Api.I.post('knowledge.ashx', {'enabled': v}, q: {'action': 'shopify-orders'});
+                      await Me.I.reload();
+                      if (mounted) toast(this.context, v ? 'تتبع الأوردرات اتفعّل ✅' : 'تتبع الأوردرات اتقفل');
+                    } catch (e) {
+                      if (mounted) _say(errText(e));
+                    }
+                  },
+          ),
+        ),
+      if (Me.I.can('chatorders')) _co(context),
+      OcPart(
+        oc: oc,
+        sub: 'أول ما زبون يطلب، يوصله من رقم متجرك رسالة فيها تفاصيل طلبه. يرد بـ 1 يأكد أو 2 يلغي، والإلغاء بيتنفذ في Shopify على طول.',
+        warns: ocWarn,
+        onSave: (on, scope) async {
+          final ok = await _call('order-confirm', {'enabled': on, 'scope': scope});
+          if (ok != null && mounted) toast(this.context, on == oc.b('on') ? 'اتحفظ ✓' : on ? 'تأكيد الطلبات على واتساب اتفعّل ✅' : 'تأكيد الطلبات اتقفل');
+        },
+      ),
+      if (Me.I.can('delivery'))
+        DnPart(
+          dn: dn,
+          sub: 'لما شركة الشحن تحدّث الشحنة في Shopify إنها «خرجت للتوصيل»، يوصل للزبون من رقم متجرك: المندوب جايلك النهارده، جهّز المبلغ، وخلّي موبايلك جنبك. بتقلّل الأوردرات اللي بترجع عشان الزبون مارَدّش على المندوب.',
+          how: '• الرسالة بتتبعت لوحدها لما شركة الشحن تبلّغ Shopify إن الأوردر «خرج للتوصيل» (Out for delivery).\n'
+              '• مش كل شركات الشحن بتعمل كده. لو بتعلّم الأوردر «Fulfilled» بإيدك من غير تطبيق تتبع، الرسالة مش هتتبعت. لو مش متأكد، اسأل شركة الشحن: «التطبيق بتاعكم بيحدّث حالة الشحنة في Shopify لـ Out for delivery؟»\n'
+              '• الرسايل بتتبعت من رقم واتساب متجرك، فلازم يكون مربوط من صفحة الواتساب.\n'
+              '• تعرف إنها شغالة إزاي؟ أول أوردر يخرج للتوصيل هيظهر في اللستة تحت الزرار، ومكتوب جنبه الرسالة اتبعتت ولا لأ وليه.',
+          warns: dnWarn,
+          onSave: (on) async {
+            final ok = await _call('delivery-msg', {'enabled': on});
+            if (ok != null && mounted) toast(this.context, on ? 'رسالة يوم التوصيل اتفعّلت ✅' : 'رسالة يوم التوصيل اتقفلت');
+          },
+        ),
+    ];
+  }
+
+  Widget _co(BuildContext context) {
+    final s = Sb.of(context);
+    final c = co;
+    if (c == null) return const SizedBox.shrink();
+    final locked = c.mOrNull('locked');
+    final on = c.b('enabled') && locked == null;
+    final warn = <String>[
+      if (c.ss('missing').isNotEmpty) '⚠️ التطبيق ناقصه صلاحية ${c.ss('missing').join(' و ')}. ضيفها في Scopes واعمل Release ووافق عليها، وبعدين اربط تاني.',
+      if (c.b('enabled') && !c.b('whatsapp')) '⚠️ واتساب المتجر مش مربوط، فمش هنقدر نبعت للزبون كود تأكيد. الطلبات هتنزل عندك بعلامة «رقم غير مؤكد». اربط الواتساب من صفحته.',
+    ];
+    Future<void> save(bool enabled, String pay, String okText) async {
+      _say('');
+      try {
+        final d = asJson(await Api.I.post('chatorders.ashx', {'enabled': enabled, 'pay': pay}));
+        if (!mounted) return;
+        setState(() => co = d);
+        toast(this.context, okText);
+      } catch (e) {
+        if (mounted) _say(errText(e));
+      }
+    }
+
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SwitchRow(
+          title: '🛒 الطلب من الشات',
+          sub: 'الزبون يطلب من جوه الشات من غير ما يفتح الموقع: المساعد يسأله عن اختيارات المنتج (المقاس، اللون…) والكمية وعنوانه وطريقة الشحن، Shopify يحسب الإجمالي، والزبون يأكد برقمه على واتساب، والأوردر ينزل عندك في Shopify.',
+          value: on,
+          onChanged: locked != null && !c.b('enabled') ? null : (v) => save(v, c.s('pay', 'cod'), v ? 'الطلب من الشات اتفعّل 🛒' : 'الطلب من الشات اتقفل'),
+        ),
+        if (locked != null)
+          Note('🔒 الطلب من الشات متاح من باقة «${locked.s('name', 'أعلى')}».', color: s.warn, action: TextButton(onPressed: () => goTo(context, '/m/plan?kind=upgrade'), child: const Text('رقّي باقتك ←'))),
+        if (on) ...[
+          Text('طريقة الدفع اللي الزبون يختار منها:', style: TextStyle(color: s.muted, fontSize: 13)),
+          const SizedBox(height: 6),
+          Seg<String>(
+            values: const ['cod', 'card', 'both'],
+            selected: c.s('pay', 'cod'),
+            label: (v) => v == 'cod' ? '💵 كاش عند الاستلام' : v == 'card' ? '💳 أونلاين (لينك دفع)' : 'الاتنين',
+            onPick: (v) => save(true, v, 'اتحفظ ✓'),
+          ),
+          const SizedBox(height: 8),
+          Warns(warn),
+          RecentRows(
+            rows: c.ls('recent'),
+            empty: 'لسه مفيش طلبات من الشات. أول طلب هيظهر هنا وفي Shopify.',
+            row: (r) => RecentRow(
+              head: r.s('order', '—'),
+              line: [r.s('customer'), r.s('total'), r.s('channel') == 'whatsapp' ? 'واتساب' : 'الموقع'].where((x) => x.isNotEmpty).join(' · '),
+              status: _coStatus[r.s('status')] ?? r.s('status'),
+              tone: stTone(s, r.s('status')),
+              small: [ago(r.s('at')), r.s('note')].where((x) => x.isNotEmpty).join(' · '),
+            ),
+          ),
+        ] else
+          Warns(c.ss('missing').isNotEmpty ? [warn.first] : const []),
+      ]),
+    );
+  }
+}

@@ -186,7 +186,8 @@ class Api {
     files?.forEach((k, v) => form.files.add(MapEntry(k, MultipartFile.fromBytes(v.bytes, filename: v.name, contentType: v.mime == null ? null : DioMediaType.parse(v.mime!)))));
     Response r;
     try {
-      r = await dio.post(path, data: form, queryParameters: q, onSendProgress: onProgress);
+      // an upload (a big PDF the server reads with Claude) can take minutes: longer than the JSON calls' minute
+      r = await dio.post(path, data: form, queryParameters: q, onSendProgress: onProgress, options: Options(sendTimeout: const Duration(minutes: 5), receiveTimeout: const Duration(minutes: 5)));
     } on DioException {
       throw ApiError(0, 'offline', ApiError.offline);
     }

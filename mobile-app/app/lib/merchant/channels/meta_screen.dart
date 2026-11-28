@@ -1,0 +1,274 @@
+// /m/meta «مسنجر وإنستجرام» (api/meta.ashx, MetaHandler in Meta.cs), the web's data-panel="social":
+//   - «ضيفنا على صفحتك» (MetaEasy, only when the admin opened it or there's an ask): the steps to add Sellybot's Facebook account to
+//     the Page in the language of the owner's Facebook, the Page link and @instagram (easy {pageUrl, igUser}), the ask's state
+//     (pending / problem / done), «تعديل الطلب», «إلغاء الطلب» (easy-cancel, red)
+//   - per channel (fb when the plan has messenger, ig when it has instagram): pick the Page / account when Meta sent several (pick),
+//     «المساعد بيرد» (enable), the numbers, «افتح المسنجر وجرّب», «🔄 جدّد الربط» (resubscribe), «إلغاء الربط» (unlink, red)
+//   - the owner's own Meta app is hidden on the web (MT_OWN_APP = false), so it isn't here
+// Every POST answers with the whole state.
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/me.dart';
+import '../../ui/kit.dart';
+import 'common.dart';
+
+const _mt = {
+  'fb': (name: 'المسنجر', lock: 'messenger', on: 'المساعد بيرد على المسنجر', tryIt: '💬 افتح المسنجر وجرّب', pick: 'اختار صفحة متجرك:', icon: '💬', title: 'مسنجر صفحتك', sub: 'رسايل صفحة متجرك على فيسبوك.'),
+  'ig': (name: 'الإنستجرام', lock: 'instagram', on: 'المساعد بيرد على الدايركت', tryIt: '📸 افتح الدايركت وجرّب', pick: 'اختار حساب متجرك:', icon: '📸', title: 'دايركت الإنستجرام', sub: 'رسايل حساب متجرك على الإنستجرام.'),
+};
+
+class MMetaScreen extends StatefulWidget {
+  const MMetaScreen({super.key});
+  @override
+  State<MMetaScreen> createState() => _MMetaScreenState();
+}
+
+class _MMetaScreenState extends State<MMetaScreen> {
+  final key = GlobalKey<LoadViewState<Json>>();
+  Json? fresh;
+  String top = '';
+  bool topOk = false, stepsOpen = false, filled = false;
+  String lang = 'ar';
+  final page = TextEditingController(), ig = TextEditingController();
+
+  @override
+  void dispose() {
+    page.dispose();
+    ig.dispose();
+    super.dispose();
+  }
+
+  Future<Json> _load() async {
+    final d = asJson(await Api.I.get('meta.ashx'));
+    fresh = null;
+    if (!filled) _fill(d);
+    return d;
+  }
+
+  void _fill(Json d) {
+    filled = true;
+    final r = _ask(d);
+    page.text = r?.s('pageUrl') ?? '';
+    ig.text = r != null && r.s('igUser').isNotEmpty ? '@${r.s('igUser')}' : '';
+  }
+
+  /// the ask so far (one that was done and unlinked since starts again from scratch)
+  Json? _ask(Json mt) {
+    final r = mt.m('easy').mOrNull('request');
+    final fbLinked = mt.m('fb').mOrNull('link') != null;
+    if (r != null && r.s('status') == 'done' && !fbLinked) return null;
+    return r;
+  }
+
+  Future<void> _post(String action, Json body, String? ok, {String? ch}) async {
+    try {
+      final d = asJson(await Api.I.post('meta.ashx', {'channel': ?ch, ...body}, q: {'action': action}));
+      if (!mounted) return;
+      setState(() {
+        fresh = d;
+        top = '';
+      });
+      if (ok != null) toast(context, ok);
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!Me.I.value.b('meta')) {
+      return const SbPage(title: 'مسنجر وإنستجرام', body: EmptyState('مسنجر وإنستجرام مش متاحين لمتجرك دلوقتي.', icon: '💬'));
+    }
+    return SbPage(
+      title: 'مسنجر وإنستجرام',
+      actions: [IconButton(tooltip: 'حدّث', icon: const Icon(Icons.refresh_rounded), onPressed: () => key.currentState?.reload())],
+      body: LoadView<Json>(key: key, load: _load, builder: (context, d, reload) => _page(context, fresh ?? d)),
+    );
+  }
+
+  Widget _page(BuildContext context, Json mt) {
+    final s = Sb.of(context);
+    return Items([
+      Text('نفس المساعد، بنفس داتا متجرك وطريقة كلامه، يرد على رسايل صفحتك على فيسبوك والدايركت على الإنستجرام.', style: TextStyle(color: s.muted, height: 1.55)),
+      if (top.isNotEmpty) Msg(top, ok: topOk),
+      const Expand(
+        title: 'إزاي بيشتغل؟',
+        child: Steps([
+          ('بالطريقة الرسمية، ومن غير باسوردات', 'بتضيف حساب Sellybot على صفحتك بصلاحية الرسايل بس وإحنا نربطها. مفيش باسوردات بتتبعتلنا.'),
+          ('رد في ثواني', 'أي رسالة توصل لصفحتك أو للدايركت، المساعد يرد عليها من داتا متجرك، ويفهم كمان صور المنتجات.'),
+          ('لو رديت بنفسك بيسكت', 'لما ترد على زبون بنفسك، المساعد يسيبلك المحادثة دي ساعتين.'),
+          ('من نفس رصيدك', 'كل رد بيتحسب رسالة من رصيد باقتك، زي الموقع والواتساب بالظبط.'),
+        ]),
+      ),
+      if (mt.has('easy')) _easy(context, mt),
+      if (Me.I.can('messenger')) _channel(context, mt, 'fb'),
+      if (Me.I.can('instagram')) _channel(context, mt, 'ig'),
+      Text('فيسبوك وإنستجرام بيسمحوا بالرد على الزبون لحد 24 ساعة من آخر رسالة بعتها، والمساعد بيرد في ثواني، فده مش بيأثر عليه. التعليقات على البوستات مش بيرد عليها، الرسايل بس.',
+          style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
+    ]);
+  }
+
+  // ---------- «ضيفنا على صفحتك» ----------
+  Widget _easy(BuildContext context, Json mt) {
+    final s = Sb.of(context);
+    final e = mt.m('easy');
+    final fbLinked = mt.m('fb').mOrNull('link') != null;
+    final r = _ask(mt);
+    final waiting = r != null && r.s('status') == 'pending', fold = fbLinked || waiting;
+    final resend = r != null && r.s('status') != 'done';
+    final showBody = e.b('open') && (!fold || stepsOpen);
+    return Panel(
+      icon: '🤝',
+      title: 'الطريقة السهلة: ضيفنا على صفحتك',
+      sub: fbLinked
+          ? 'صفحتك مربوطة. الخطوات هنا لو حبيت تربط صفحة تانية.'
+          : waiting
+              ? 'من غير developers.facebook ولا أرقام. طلبك عندنا دلوقتي.'
+              : 'من غير developers.facebook ولا أرقام: بتضيف حساب Sellybot على صفحتك بصلاحية الرسايل بس، وإحنا نربطها لك.',
+      trailing: fold && e.b('open') ? TextButton(onPressed: () => setState(() => stepsOpen = !stepsOpen), child: Text(stepsOpen ? 'إخفاء' : 'الخطوات')) : null,
+      children: [
+        if (waiting)
+          Note('⏳ طلبك وصلنا ${ago(r.s('updatedAt'))}. هنقبل الإضافة من فيسبوك ونربط صفحتك في أقرب وقت، وأول ما تتربط هتلاقيها في كارت المسنجر تحت.\n${r.s('pageUrl')}${r.s('igUser').isNotEmpty ? '  ·  @${r.s('igUser')}' : ''}',
+              color: s.info),
+        if (waiting)
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            OutlinedButton(onPressed: () => setState(() => stepsOpen = true), child: const Text('تعديل الطلب')),
+            BusyButton('إلغاء الطلب', ghost: true, danger: true, onPressed: () async {
+              if (!await confirm(context, title: 'تلغي طلب الربط؟', body: 'لو ضفت حساب Sellybot على صفحتك، شيله من «الوصول إلى الصفحة».', ok: 'الغي الطلب', cancel: 'سيبه', danger: true)) return;
+              await _post('easy-cancel', {}, 'الطلب اتلغى');
+              if (mounted) {
+                setState(() => stepsOpen = false);
+                _fill(fresh ?? {});
+              }
+            }),
+          ]),
+        if (r != null && r.s('status') == 'problem')
+          Note('⚠️ لسه مقدرناش نربط صفحتك: ${r.s('note')}\nاعمل اللي في الرسالة، وبعدين دوس «ابعت الطلب تاني» تحت.', color: s.warn),
+        if (r != null && r.s('status') == 'done' && fbLinked)
+          Note('✅ صفحتك اتربطت عن طريقنا. لو حبيت توقف المساعد: «إلغاء الربط» في كارت المسنجر تحت، وشيل حساب Sellybot من «الوصول إلى الصفحة».', color: s.ok),
+        if (showBody) ..._steps(context, e, resend),
+      ],
+    );
+  }
+
+  List<Widget> _steps(BuildContext context, Json e, bool resend) {
+    final s = Sb.of(context);
+    final en = lang == 'en';
+    final agent = e.s('agentName');
+    Widget agentRow() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SelectableText(agent, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          if (e.s('agentUrl').isNotEmpty) TextButton(onPressed: () => openUrl(context, e.s('agentUrl')), child: Text(en ? 'Open the account to check the photo ↗' : 'افتح الحساب واتأكد من الصورة ↗')),
+        ]);
+    final steps = en
+        ? <(String, List<String>)>[
+            ('1. Open "Page access"', ['Log in to Facebook with your personal account that manages the store\'s Page.', 'On your phone: switch to your Page in the Facebook app → ☰ Menu → Settings & privacy → Settings → Page access.', 'Can\'t find it? Type "Page access" in the search box at the top of Settings.']),
+            ('2. Add our account, messages only', ['Page access → People with task access (not "People with Facebook access" above it) → Add new.', 'Search for this name and select it:']),
+            ('3. Instagram (if you want it too)', ['Your Instagram must be a Professional account (Business or Creator) linked to your Page.', 'If it isn\'t linked to the Page: Page settings → Linked accounts → Instagram → Connect.', 'Then in the Instagram app: your profile → ☰ → Messages and story replies → Message controls → under Connected tools: turn on Allow access to messages.']),
+            ('4. Send us your Page link', ['Open your Page and copy its link (or Share → Copy link), paste it below and press the button. Once we link it, it shows in the Messenger card below.']),
+          ]
+        : <(String, List<String>)>[
+            ('1. افتح «الوصول إلى الصفحة»', ['ادخل فيسبوك بحسابك الشخصي اللي أدمن على صفحة المتجر.', 'من تطبيق فيسبوك حوّل لصفحتك ← ☰ (القائمة) ← الإعدادات والخصوصية ← الإعدادات ← الوصول إلى الصفحة.', 'مش لاقيها؟ اكتب «الوصول إلى الصفحة» في خانة البحث اللي فوق في الإعدادات. الأسامي ممكن تختلف كلمة حسب نسخة فيسبوك.']),
+            ('2. ضيف حسابنا بصلاحية الرسايل بس', ['الوصول إلى الصفحة ← الأشخاص الذين لديهم حق الوصول إلى المهام (مش «الوصول إلى فيسبوك» اللي فوقه) ← إضافة جديد.', 'اكتب الاسم ده في البحث واختاره:']),
+            ('3. الإنستجرام (لو عايزه كمان)', ['حساب متجرك على الإنستجرام لازم يكون احترافي (نشاط تجاري أو صانع محتوى) ومربوط بصفحتك.', 'لو مش مربوط بالصفحة: إعدادات الصفحة ← الحسابات المرتبطة ← Instagram ← ربط.', 'ومن تطبيق إنستجرام: صفحتك الشخصية ← ☰ ← الرسائل والردود على القصص ← عناصر التحكم في الرسائل ← تحت الأدوات المتصلة: فعّل السماح بالوصول إلى الرسائل.']),
+            ('4. ابعتلنا لينك صفحتك', ['افتح صفحتك وانسخ اللينك من فوق (أو مشاركة ← نسخ الرابط)، وحطه هنا تحت ودوس الزرار. أول ما نربطها هتلاقيها في كارت المسنجر تحت.']),
+          ];
+    final after2 = en
+        ? ['Turn on two switches only: Messages and calls and Community activity (leave Content, Ads and Insights off).', 'Give access, then enter your Facebook password to confirm. Your password is typed on Facebook to confirm it\'s you. It never reaches us.']
+        : ['فعّل المفتاحين «الرسائل والمكالمات» و«نشاط المجتمع» بس، وسيب المحتوى والإعلانات والإحصائيات مقفولين.', '«منح حق الوصول»، واكتب باسورد فيسبوك بتاعك للتأكيد. الباسورد بيتكتب عند فيسبوك عشان يتأكد إنه انت، ومش بيوصلنا.'];
+    return [
+      Row(children: [
+        Expanded(child: Text('فيسبوك عندك بأنهي لغة؟', style: TextStyle(color: s.muted))),
+        Seg<String>(values: const ['ar', 'en'], selected: lang, label: (v) => v == 'ar' ? 'عربي' : 'English', onPick: (v) => setState(() => lang = v)),
+      ]),
+      for (var i = 0; i < steps.length; i++)
+        Expand(
+          title: steps[i].$1,
+          open: i == 0,
+          child: Directionality(
+            textDirection: en ? TextDirection.ltr : TextDirection.rtl,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (final t in steps[i].$2) Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text('• $t', style: const TextStyle(height: 1.55))),
+              if (i == 1) ...[agentRow(), for (final t in after2) Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text('• $t', style: const TextStyle(height: 1.55)))],
+            ]),
+          ),
+        ),
+      Field(page, en ? 'Your Facebook Page link' : 'لينك صفحتك على فيسبوك', hint: 'https://www.facebook.com/my.store', keyboard: TextInputType.url, dir: TextDirection.ltr),
+      Field(ig, en ? 'Instagram username (optional)' : 'يوزر الإنستجرام (اختياري)', hint: '@my.store', dir: TextDirection.ltr),
+      BusyButton(en ? (resend ? '✅ Send the request again' : '✅ Done, link my Page') : (resend ? '✅ ابعت الطلب تاني' : '✅ ضفتكم، اربطوا صفحتي'), expand: true, onPressed: () async {
+        final p = page.text.trim();
+        if (p.isEmpty) {
+          toast(context, en ? 'Paste your Page link first: open your Page on Facebook and copy the link from the address bar.' : 'حط لينك صفحتك الأول: افتح صفحتك على فيسبوك وانسخ اللينك من فوق.', error: true);
+          return;
+        }
+        try {
+          final d = asJson(await Api.I.post('meta.ashx', {'pageUrl': p, 'igUser': ig.text.trim()}, q: {'action': 'easy'}));
+          if (!mounted) return;
+          setState(() {
+            fresh = d;
+            stepsOpen = false;
+          });
+          toast(this.context, '✅ طلبك وصلنا. هنربط صفحتك في أقرب وقت.');
+        } catch (e) {
+          if (mounted) toast(this.context, errText(e), error: true);
+        }
+      }),
+      Note('🔒 آمن: مش بتدينا باسورد ولا أي أكواد. صلاحيتنا على رسايل صفحتك بس: مانقدرش ننشر ولا نمسح ولا نشوف إعلاناتك. وتقدر تشيلنا من «الوصول إلى الصفحة» في أي وقت بضغطة.', color: s.info),
+    ];
+  }
+
+  // ---------- one channel ----------
+  Widget _channel(BuildContext context, Json mt, String ch) {
+    final s = Sb.of(context);
+    final f = _mt[ch]!;
+    final d = mt.m(ch);
+    final l = d.mOrNull('link');
+    final children = <Widget>[];
+    if (l == null && d.ls('choices').isNotEmpty) {
+      children.add(Text(f.pick, style: TextStyle(color: s.muted)));
+      for (final c in d.ls('choices')) {
+        children.add(CardBox(
+          onTap: () => _post('pick', {'id': c.s('id')}, '✅ اتربط! المساعد هيرد على ${f.name} من دلوقتي.', ch: ch),
+          child: Row(children: [Text(ch == 'fb' ? '📄' : '📸'), const SizedBox(width: 8), Expanded(child: Text(c.s('name'), style: const TextStyle(fontWeight: FontWeight.w600)))]),
+        ));
+      }
+    } else if (l == null) {
+      final e = mt.mOrNull('easy');
+      final ask = e?.mOrNull('request');
+      final asked = ask != null && ask.s('status') == 'pending' && (ch == 'fb' || ask.s('igUser').isNotEmpty);
+      children.add(Note(
+          asked
+              ? '⏳ طلب الربط وصلنا، وهنربط ${ch == 'fb' ? 'صفحتك' : 'حسابك'} من عندنا. أول ما يتربط هيظهر هنا.'
+              : e != null && e.b('open')
+                  ? (ch == 'fb' ? '👆 اربط صفحتك من «ضيفنا على صفحتك» فوق، وأول ما نربطها هتظهر هنا.' : '👆 اكتب يوزر الإنستجرام في طلب «ضيفنا على صفحتك» فوق، وأول ما نربطه هيظهر هنا.')
+                  : '🚧 الربط بـ${f.name} هيتفتح قريب جدًا. أول ما يجهز هتلاقي خطواته هنا.',
+          color: s.info));
+    } else {
+      final stats = <String>[if (l.s('lastAt').isNotEmpty) 'آخر رد: ${ago(l.s('lastAt'))}', d.i('chats7d') > 0 ? '${fmt(d.i('chats7d'))} زبون كلّموك آخر 7 أيام' : 'لسه محدش كلّمك من ساعة الربط'];
+      children.addAll([
+        Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Pill(l.b('enabled') ? '✅ مربوط' : '⏸️ متوقف', color: l.b('enabled') ? s.ok : s.warn),
+          Text(l.s('name', l.s('id')), style: const TextStyle(fontWeight: FontWeight.w700)),
+        ]),
+        if (l.s('status').isNotEmpty) Note(l.s('status'), color: s.warn),
+        if (!d.b('allowed'))
+          Note('🔒 باقتك مش فيها المساعد على ${f.name}، فهو مش بيرد هناك.', color: s.warn, action: TextButton(onPressed: () => goTo(context, '/m/plan'), child: const Text('شوف الباقات'))),
+        SwitchRow(
+          title: f.on,
+          sub: 'اقفله لو عايز ترد بنفسك على كل الرسايل لفترة. الرسايل بتتسجل برضه، فلما ترجّعه يفهم المحادثة.',
+          value: l.b('enabled'),
+          onChanged: (v) => _post('enable', {'enabled': v}, v ? 'المساعد رجع يرد على ${f.name} ✅' : 'المساعد وقف على ${f.name}', ch: ch),
+        ),
+        Text(stats.join(' · '), style: TextStyle(color: s.muted, fontSize: 13)),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          if (l.s('chatUrl').isNotEmpty) OutlinedButton(onPressed: () => openUrl(context, l.s('chatUrl')), child: Text(f.tryIt)),
+          if (!l.b('subscribed')) BusyButton('🔄 جدّد الربط', ghost: true, onPressed: () => _post('resubscribe', {}, '✅ اتجدد', ch: ch)),
+          BusyButton('إلغاء الربط', ghost: true, danger: true, onPressed: () async {
+            if (!await confirm(context, title: 'تلغي الربط؟', body: 'المساعد هيبطّل يرد على ${f.name}. تقدر تربط تاني في أي وقت.', ok: 'الغي الربط', cancel: 'سيبه', danger: true)) return;
+            await _post('unlink', {}, 'الربط اتلغى', ch: ch);
+          }),
+        ]),
+      ]);
+    }
+    return Panel(icon: f.icon, title: f.title, sub: f.sub, children: children);
+  }
+}
