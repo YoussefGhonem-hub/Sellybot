@@ -42,3 +42,14 @@ deploy/wa-bridge/.env
 deploy/wa-bridge/data/
 deploy/wa-bridge/auth/
 /var/lib/wa-bridge/
+
+# ---- Apple signing for the iPhone app (.github/workflows/ios-testflight.yml): these live only in GitHub secrets ----
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+*.csr
+*.pem
+*.key
+AuthKey_*
+ExportOptions.local.plist
