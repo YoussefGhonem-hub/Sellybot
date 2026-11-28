@@ -35,6 +35,7 @@ const screens = <(String, String)>[
   ('notify', '/m/notify'),
   ('brands', '/m/brands'),
   ('inbox-team', '/m/inbox-team'),
+  ('chat', '/m/chat?chan=wa0&chat=201000000771'),
   ('orders-pay', '/m/orders?st=pay'),
   ('order', '/m/orders/{order}'),
   ('order-new', '/m/orders/new'),
