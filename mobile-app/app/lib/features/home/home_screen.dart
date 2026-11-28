@@ -1,0 +1,233 @@
+// Phase 1: «الرئيسية», GET superadmin.ashx?action=overview, the same numbers as admin.html's home:
+// 8 KPIs, «الإيرادات مقابل تكلفة Claude» (6 months), «أكتر المتاجر استهلاكًا», «آخر الاشتراكات», «تذاكر محتاجة رد»,
+// and the bars for the background jobs and the WhatsApp server when something is wrong.
+import 'dart:async';
+
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/live.dart';
+import '../../core/session.dart';
+import '../../core/signalr.dart';
+import '../../ui/charts.dart';
+import '../../ui/kit.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final key = GlobalKey<LoadViewState<Json>>();
+  StreamSubscription<Json>? sub;
+
+  @override
+  void initState() {
+    super.initState();
+    // a new request or ticket arrives live: the numbers here follow
+    sub = Live.I.events.stream.listen((_) => key.currentState?.reload());
+  }
+
+  @override
+  void dispose() {
+    sub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: ListenableBuilder(
+          listenable: Session.I,
+          builder: (_, _) => Row(children: [
+            Avatar(Session.I.username, size: 32),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('الرئيسية'),
+              Text(Session.I.username, style: TextStyle(fontSize: 12.5, color: s.muted, fontWeight: FontWeight.w400)),
+            ])),
+          ]),
+        ),
+        actions: const [LiveDot(), SizedBox(width: 8)],
+      ),
+      body: LoadView<Json>(
+        key: key,
+        load: () async {
+          final o = await Api.I.sa('overview');
+          Badges.I.refresh();
+          return o;
+        },
+        builder: (context, o, reload) => Items([
+          if (Session.I.defaultPassword)
+            Note('انت داخل بالباسورد الافتراضي. غيّره دلوقتي علشان محدش تاني يقدر يدخل.', color: s.warn, icon: '⚠️',
+                action: TextButton(onPressed: () => context.push('/settings/password'), child: const Text('غيّر الباسورد'))),
+          ..._warnings(context, o),
+          KpiGrid(_kpis(context, o)),
+          CardBox(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('الإيرادات مقابل تكلفة Claude', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              Text('آخر ٦ شهور · اضغط على العمود تشوف رقمه', style: TextStyle(color: s.muted, fontSize: 12.5)),
+              const SizedBox(height: 12),
+              MonthBars(
+                monthsYm: o.ls('series').map((x) => x.s('month')).toList(),
+                a: o.ls('series').map((x) => x.n('revenue')).toList(),
+                b: o.ls('series').map((x) => x.n('costEgp')).toList(),
+                aLabel: 'الإيرادات',
+                bLabel: 'تكلفة Claude',
+                format: (v) => money(v),
+              ),
+            ]),
+          ),
+          Section(
+            title: 'أكتر المتاجر استهلاكًا',
+            sub: 'الشهر ده',
+            children: o.ls('topStores').isEmpty
+                ? [const CardBox(child: EmptyState('لسه مفيش استهلاك الشهر ده', icon: '🌱'))]
+                : [
+                    for (final t in o.ls('topStores'))
+                      CardBox(
+                        onTap: () => context.push('/stores/${t.i('id')}?tab=usage'),
+                        child: Row(children: [
+                          Avatar(t.s('name'), size: 34),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(t.s('name'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 6),
+                              UsageBar(_use(t).toDouble()),
+                              const SizedBox(height: 4),
+                              Text('${fmt(t.i('messages'))} رسالة · ${fmt(t.n('costEgp'), 2)} ج.م · ${pct(_use(t))}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                            ]),
+                          ),
+                        ]),
+                      ),
+                  ],
+          ),
+          Section(
+            title: 'آخر الاشتراكات',
+            trailing: TextButton(onPressed: () => context.push('/subs'), child: const Text('الكل')),
+            children: o.ls('recentSubs').isEmpty
+                ? [const CardBox(child: EmptyState('لسه مفيش اشتراكات. سجّل أول اشتراك من صفحة المتاجر.', icon: '🧾'))]
+                : [
+                    for (final x in o.ls('recentSubs'))
+                      CardBox(
+                        child: Row(children: [
+                          Container(width: 34, height: 34, alignment: Alignment.center, decoration: BoxDecoration(color: s.ok.withValues(alpha: .15), shape: BoxShape.circle), child: Text('✓', style: TextStyle(color: s.ok, fontWeight: FontWeight.w700))),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(x.s('store'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                              Text('${x.s('plan')} · ${ago(x.s('at'))}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                            ]),
+                          ),
+                          Text(money(x.n('paid')), style: const TextStyle(fontWeight: FontWeight.w700)),
+                        ]),
+                      ),
+                  ],
+          ),
+          Section(
+            title: 'تذاكر محتاجة رد',
+            trailing: TextButton(onPressed: () => context.go('/inbox?tab=tickets'), child: const Text('الكل')),
+            children: o.ls('recentTickets').isEmpty
+                ? [const CardBox(child: EmptyState('مفيش تذاكر مستنية', icon: '🎉'))]
+                : [
+                    for (final t in o.ls('recentTickets'))
+                      CardBox(
+                        onTap: () => context.push('/tickets/${t.i('id')}'),
+                        child: Row(children: [
+                          Container(width: 34, height: 34, alignment: Alignment.center, decoration: BoxDecoration(color: s.info.withValues(alpha: .15), shape: BoxShape.circle), child: const Text('💬')),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(t.s('subject'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                              Text('${t.s('store')} · ${ago(t.s('updated'))}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                            ]),
+                          ),
+                          ticketPill(context, t.s('status')),
+                        ]),
+                      ),
+                  ],
+          ),
+        ]),
+      ),
+    );
+  }
+
+  int _use(Json t) => t.i('msgLimit') > 0 ? pctOf(t.n('messages'), t.n('msgLimit')) : pctOf(t.n('used'), t.n('limit'));
+
+  List<Widget> _kpis(BuildContext context, Json o) {
+    final s = Sb.of(context);
+    final profit = o.n('profitMonth');
+    return [
+      Kpi(icon: '💰', label: 'إيرادات الشهر', value: money(o.n('revenueMonth')), sub: 'إجمالي كل الوقت: ${money(o.n('revenueTotal'))}', color: s.brand, onTap: () => context.push('/money')),
+      Kpi(icon: '🤖', label: 'تكلفة Claude الشهر ده', value: '${fmt(o.n('costEgpMonth'), 2)} ج.م', sub: '≈ ${fmt(o.n('costUsdMonth'), 3)}\$ · الدولار بـ ${fmt(o.n('usdRate'), 2)}'),
+      Kpi(icon: '📈', label: 'صافي الربح الشهر ده', value: money(profit), sub: 'الإيرادات − تكلفة Claude', color: profit >= 0 ? s.ok : s.err),
+      Kpi(icon: '💬', label: 'رسائل الشهر ده', value: fmt(o.n('messagesMonth')), sub: 'على كل المتاجر'),
+      Kpi(icon: '🏪', label: 'المتاجر', value: fmt(o.n('stores')), sub: '+${fmt(o.n('newStores'))} الشهر ده', onTap: () => context.go('/stores')),
+      Kpi(icon: '✅', label: 'اشتراكات شغالة', value: fmt(o.n('activeSubs')), sub: '${fmt(o.n('expired'))} اشتراك خلص'),
+      Kpi(icon: '⏳', label: 'هتخلص خلال ٧ أيام', value: fmt(o.n('expiringSoon')), sub: 'كلّمهم يجددوا', onTap: () => context.go('/stores')),
+      Kpi(icon: '🎧', label: 'تذاكر محتاجة رد', value: fmt(o.n('openTickets')), sub: o.i('openTickets') > 0 ? 'ردّ عليهم بسرعة' : 'مفيش حاجة مستنية 👌', onTap: () => context.go('/inbox?tab=tickets')),
+    ];
+  }
+
+  List<Widget> _warnings(BuildContext context, Json o) {
+    final s = Sb.of(context);
+    final out = <Widget>[];
+    final j = o.mOrNull('jobs');
+    if (j != null && j.has('last')) {
+      final stopped = !j.has('lastMin') || j.n('lastMin') > 20;
+      String? t;
+      if (stopped) {
+        t = 'الشغل التلقائي واقف من ${minutesAr(j.n('lastMin'))}. التذكيرات والتنبيهات والعروض مش بتتبعت.';
+      } else if (j.n('gap24') >= 60) {
+        t = 'الشغل التلقائي وقف ${minutesAr(j.n('gap24'))} في آخر ٢٤ ساعة (من ${weekdayTime(j.s('gap24At'))})، ودلوقتي شغال.';
+      }
+      if (t != null) out.add(Note(t, color: stopped ? s.err : s.warn, icon: '⏱️', action: TextButton(onPressed: () => context.push('/settings/jobs'), child: const Text('افتح'))));
+    }
+    final w = o.mOrNull('waBridge');
+    if (w != null) {
+      String? t;
+      if (w.s('downSince').isNotEmpty) {
+        t = 'سيرفر الواتساب مش بيرد ${ago(w.s('downSince'))}. رسايل الواتساب مش بتوصل ومش بتطلع لحد ما يرجع.';
+      } else if (w.i('lost') > 0) {
+        t = '${fmt(w.i('lost'))} رقم واتساب اتفصل من الموبايل. أصحاب المتاجر شايفين تنبيه يربطوه تاني بالـ QR.';
+      }
+      if (t != null) out.add(Note(t, color: s.err, icon: '📵', action: TextButton(onPressed: () => context.push('/wa'), child: const Text('افتح'))));
+    }
+    return out;
+  }
+}
+
+/// the ticket's state like the web's tkPill
+Widget ticketPill(BuildContext context, String status) {
+  final s = Sb.of(context);
+  return status == 'open' ? Pill('محتاجة رد', color: s.warn) : status == 'answered' ? Pill('اترد عليها', color: s.ok) : const Pill('مقفولة');
+}
+
+/// a small dot that says whether the live connection is on (green), trying (orange) or off (grey); tap = what it means
+class LiveDot extends StatelessWidget {
+  const LiveDot({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    return ValueListenableBuilder<LiveState>(
+      valueListenable: Live.I.state,
+      builder: (context, st, _) {
+        final c = st == LiveState.live ? s.ok : st == LiveState.off ? s.muted : s.warn;
+        final t = st == LiveState.live
+            ? 'متصل مباشر: الطلبات والتذاكر الجديدة بتوصلك على طول.'
+            : st == LiveState.off
+                ? 'الاتصال المباشر مقفول.'
+                : 'بيحاول يتصل تاني… لحد ما يرجع، الأرقام بتتحدّث لما تفتح الصفحات.';
+        return IconButton(
+          tooltip: t,
+          onPressed: () => toast(context, t),
+          icon: Container(width: 11, height: 11, decoration: BoxDecoration(color: c, shape: BoxShape.circle, boxShadow: [BoxShadow(color: c.withValues(alpha: .45), blurRadius: 6)])),
+        );
+      },
+    );
+  }
+}

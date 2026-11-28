@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the cream of admin.html (soft / bg) -->
+    <color name="ic_launcher_bg">#FBF7F3</color>
+    <color name="splash_bg">#F6F3EF</color>
+</resources>

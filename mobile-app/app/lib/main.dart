@@ -1,0 +1,56 @@
+// Sellybot: one app for the admin and (later) the merchant. It opens on the login, then on the admin's home.
+import 'dart:async';
+import 'dart:ui';
+
+import 'package:flutter/foundation.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
+import 'package:material_ui/material_ui.dart';
+
+import 'core/api.dart';
+import 'core/lock.dart';
+import 'core/notify.dart';
+import 'core/push.dart';
+import 'core/session.dart';
+import 'core/theme.dart';
+import 'router.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // the errors the app hits go to the site's error log (it has no other crash reports)
+  FlutterError.onError = (d) {
+    FlutterError.presentError(d);
+    if (!kDebugMode) Api.I.report('flutter', '${d.exception}\n${d.stack.toString().split('\n').take(6).join('\n')}');
+  };
+  PlatformDispatcher.instance.onError = (e, st) {
+    if (!kDebugMode) Api.I.report('dart', '$e\n${st.toString().split('\n').take(6).join('\n')}');
+    return true;
+  };
+  await Future.wait([Api.I.init(), ThemeChoice.I.load(), Notify.I.init(), AppLock.I.load()]);
+  await Push.init();
+  runApp(const SellybotApp());
+  unawaited(Session.I.start());
+  listenToTaps();
+}
+
+class SellybotApp extends StatelessWidget {
+  const SellybotApp({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder(
+      valueListenable: ThemeChoice.I,
+      builder: (context, mode, _) => MaterialApp.router(
+        title: 'Sellybot',
+        debugShowCheckedModeBanner: false,
+        routerConfig: router,
+        themeMode: mode,
+        theme: sbTheme(Brightness.light),
+        darkTheme: sbTheme(Brightness.dark),
+        locale: const Locale('ar', 'EG'),
+        supportedLocales: const [Locale('ar', 'EG'), Locale('ar'), Locale('en')],
+        localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+        builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: LockGate(child: child ?? const SizedBox())),
+      ),
+    );
+  }
+}

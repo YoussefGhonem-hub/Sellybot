@@ -1,0 +1,534 @@
+// Phase 10: «مسنجر وإنستجرام», api/meta-admin.ashx (MetaAdminHandler + MetaEasy in Meta.cs), the same as admin.html's
+// data-page="meta":
+//   - «🤝 ضيفنا على صفحتك»: the account owners add to their Page (POST agent {name, url}) and their asks, filtered
+//     (مستنية الربط / مستنية التاجر / اتربطت / الكل), each closed with POST ask {store, do: done | problem (note) | unlink (channel)
+//     | pick (channel, id)}. «اربط» is Facebook's login (meta-connect.ashx?start=fb|ig&for=<store>): it opens inside the app
+//     and the page loads again when the admin comes back.
+//   - «صفحة Sellybot نفسها»: POST site {do: enable | resubscribe | unlink | pick, channel}
+//   - «الصفحات والحسابات المربوطة»: read only
+//   - Sellybot's Meta app (App ID, Secret, the links to copy into it): shown, read only, only while it isn't set up
+// Every POST answers with the whole state, shown as it is (like renderMeta).
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/config.dart';
+import '../../core/live.dart';
+import '../../ui/kit.dart';
+import '../../ui/web_screen.dart';
+
+const _chName = {'fb': 'المسنجر', 'ig': 'الإنستجرام'};
+
+/// the asks' filters (the web's #mtAskFilter), their labels and their empty lines
+const _filters = ['pending', 'problem', 'done', 'all'];
+const _filterLabel = {'pending': 'مستنية الربط', 'problem': 'مستنية التاجر', 'done': 'اتربطت', 'all': 'الكل'};
+const _filterEmpty = {'pending': 'مفيش طلبات مستنية الربط 🎉', 'problem': 'مفيش طلبات مستنية التاجر.', 'done': 'مفيش صفحات مربوطة دلوقتي.', 'all': 'لسه محدش طلب الربط.'};
+const _order = {'pending': 0, 'problem': 1, 'done': 2, 'off': 3};
+
+/// a settled ask whose Page was unlinked since: «اتفك الربط» (not counted with the linked ones), like askSt on the web
+String _askSt(Json a) => a.s('status') == 'done' && a.m('fb').mOrNull('link') == null ? 'off' : a.s('status');
+
+/// just what names the Page (askShort): facebook.com/my.store → my.store, …/people/My-Store/615… → My-Store, profile.php?id=… → id …36711
+String _short(String u) {
+  final s = u.trim();
+  final id = RegExp(r'[?&]id=(\d+)').firstMatch(s)?.group(1);
+  if (id != null) return 'id …${id.length > 5 ? id.substring(id.length - 5) : id}';
+  var p = s
+      .replaceFirst(RegExp(r'^https?://', caseSensitive: false), '')
+      .replaceFirst(RegExp(r'^([a-z]+\.)?(facebook\.com|fb\.com|fb\.me)(/|$)', caseSensitive: false), '')
+      .replaceFirst(RegExp(r'[?#].*$'), '')
+      .split('/')
+      .where((x) => x.isNotEmpty)
+      .toList();
+  if (p.length > 1 && RegExp(r'^(people|pages|pg)$', caseSensitive: false).hasMatch(p[0])) p = [p[1]];
+  final t = p.isEmpty ? s : (p[0] == 'share' ? p.join('/') : p[0]);
+  try {
+    return Uri.decodeComponent(t);
+  } catch (_) {
+    return t;
+  }
+}
+
+class MetaScreen extends StatefulWidget {
+  const MetaScreen({super.key});
+  @override
+  State<MetaScreen> createState() => _MetaScreenState();
+}
+
+class _MetaScreenState extends State<MetaScreen> {
+  final key = GlobalKey<LoadViewState<Json>>();
+
+  /// the state an action answered with (newer than what LoadView loaded; cleared by the next load)
+  Json? fresh;
+
+  /// the asks' filter: null until the first look (then the waiting ones, or everything when none is waiting)
+  String? f;
+
+  final agentName = TextEditingController(), agentUrl = TextEditingController();
+  final _was = <TextEditingController, String>{};
+
+  @override
+  void dispose() {
+    agentName.dispose();
+    agentUrl.dispose();
+    super.dispose();
+  }
+
+  void _set(TextEditingController c, String v, {bool force = false}) {
+    if (force || c.text == (_was[c] ?? '')) c.text = v;
+    _was[c] = v;
+  }
+
+  void _fill(Json d, {bool force = false}) {
+    _set(agentName, d.s('agentName'), force: force);
+    _set(agentUrl, d.s('agentUrl'), force: force);
+  }
+
+  Future<Json> _load() async {
+    final d = asJson(await Api.I.get('meta-admin.ashx'));
+    fresh = null;
+    _fill(d);
+    Badges.I.refresh();
+    return d;
+  }
+
+  Future<void> _post(String action, Json body, {bool force = false}) async {
+    final d = asJson(await Api.I.post('meta-admin.ashx', body, q: {'action': action}));
+    if (mounted) {
+      setState(() => fresh = d);
+      _fill(d, force: force);
+    }
+    Badges.I.refresh();
+  }
+
+  /// Facebook's login (meta-connect.ashx) inside the app; it ends on admin.html?meta=…#meta, and the page loads again on the way back.
+  /// (openWeb() doesn't hand back the push, so this is the same push, awaited.)
+  Future<void> _connect(String path) async {
+    await context.push(Uri(path: '/web', queryParameters: {'url': path, 'title': 'ربط فيسبوك'}).toString());
+    if (mounted) await key.currentState?.reload();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SbPage(
+      title: 'مسنجر وإنستجرام',
+      actions: [IconButton(tooltip: 'تحديث', icon: const Icon(Icons.refresh_rounded), onPressed: () => key.currentState?.reload())],
+      body: LoadView<Json>(
+        key: key,
+        load: _load,
+        builder: (context, data, reload) => _page(context, fresh ?? data),
+      ),
+    );
+  }
+
+  Widget _page(BuildContext context, Json d) {
+    final asks = d.ls('asks');
+    final shown = f ?? (asks.any((a) => a.s('status') == 'pending') ? 'pending' : 'all');
+    final n = {'pending': 0, 'problem': 0, 'done': 0, 'all': asks.length};
+    for (final a in asks) {
+      final k = _askSt(a);
+      if (n.containsKey(k)) n[k] = n[k]! + 1;
+    }
+    final rows = asks.where((a) => shown == 'all' || _askSt(a) == shown).toList()
+      ..sort((x, y) {
+        final o = (_order[_askSt(x)] ?? 0) - (_order[_askSt(y)] ?? 0);
+        if (o != 0) return o;
+        final tx = parseIso(x.s('updatedAt')) ?? DateTime(0), ty = parseIso(y.s('updatedAt')) ?? DateTime(0);
+        // waiting ones: oldest on top (it's a queue); linked ones: newest first
+        return x.s('status') == 'done' ? ty.compareTo(tx) : tx.compareTo(ty);
+      });
+    final appReady = d.s('appId').isNotEmpty && d.b('hasSecret');
+    Widget p(Widget w) => Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: w);
+    return Items(padding: const EdgeInsets.fromLTRB(0, 8, 0, 96), [
+      p(_easyHead(context, d)),
+      Chips<String>(
+        values: _filters,
+        selected: shown,
+        label: (k) => _filterLabel[k]!,
+        count: (k) => n[k] ?? 0,
+        onSelect: (k) => setState(() => f = k),
+      ),
+      if (rows.isEmpty) p(CardBox(child: EmptyState(_filterEmpty[shown]!, icon: '🤝'))) else ...[for (final a in rows) p(_ask(context, a))],
+      if (!appReady) p(_app(context, d)),
+      p(_site(context, d)),
+      p(_links(context, d)),
+    ]);
+  }
+
+  // ---------- «🤝 ضيفنا على صفحتك»: the account to add, and how ----------
+  Widget _easyHead(BuildContext context, Json d) {
+    final s = Sb.of(context);
+    final hint = d.s('agentName').isEmpty
+        ? 'لحد ما تكتب اسم الحساب، «ضيفنا على صفحتك» مش بيظهر للتجار.'
+        : !d.b('easyOpen')
+            ? 'كمّل إعدادات تطبيق Meta تحت (App ID و Secret) عشان الطريقة تظهر للتجار.'
+            : '✅ التجار شايفين «ضيفنا على صفحتك» في لوحتهم.';
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        const Expanded(child: Text('🤝 «ضيفنا على صفحتك»: طلبات الربط', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700))),
+        CountDot(d.i('asksWaiting')),
+      ]),
+      const SizedBox(height: 4),
+      Text('التاجر بيضيف الحساب ده على صفحته من «الوصول إلى الصفحة» ← «الأشخاص اللي ليهم وصول للمهام» بصلاحية «الرسائل ونشاط المجتمع» بس، ويبعت لينك صفحته. انت: اقبل الإضافة من إشعارات فيسبوك، وبعدين دوس «اربط المسنجر» عند طلبه، وادخل بنفس الحساب واختار صفحته.',
+          style: TextStyle(color: s.muted, fontSize: 13, height: 1.5)),
+      const SizedBox(height: 10),
+      Expand(
+        title: 'الحساب اللي التجار بيضيفوه',
+        sub: d.s('agentName').isEmpty ? 'لسه مش متكتب' : d.s('agentName'),
+        open: d.s('agentName').isEmpty,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Field(agentName, 'اسم الحساب زي ما بيظهر على فيسبوك', maxLength: 80),
+          const SizedBox(height: 8),
+          Field(agentUrl, 'لينك الحساب (التاجر بيفتحه عشان يتأكد إنه الصح)', hint: 'https://www.facebook.com/...', keyboard: TextInputType.url, dir: TextDirection.ltr, maxLength: 300),
+          const SizedBox(height: 8),
+          Text(hint, style: TextStyle(color: s.muted, fontSize: 13, height: 1.5)),
+          const SizedBox(height: 6),
+          Text('⚠️ لازم يكون حساب شخصي (بروفايل) مش صفحة: فيسبوك مابيسمحش تتضاف صفحة على صفحة. واسمه يكون سهل التاجر يلاقيه في البحث.', style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
+          const SizedBox(height: 4),
+          Text('⚠️ الحساب ده لازم يكون أدمن على تطبيق Sellybot في developers.facebook.com. ولما فيسبوك يسألك على الصفحات، سيب كل الصفحات المتعلّمة زي ما هي وعلّم على صفحة التاجر الجديدة كمان: لو شلت العلامة من صفحة، المساعد يقف عليها.',
+              style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
+          const SizedBox(height: 12),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: BusyButton('حفظ', done: 'اتحفظ ✓', onPressed: () => _post('agent', {'name': agentName.text.trim(), 'url': agentUrl.text.trim()}, force: true)),
+          ),
+        ]),
+      ),
+    ]);
+  }
+
+  // ---------- one store's ask ----------
+  Widget _ask(BuildContext context, Json a) {
+    final s = Sb.of(context);
+    final st = _askSt(a);
+    final pill = switch (st) {
+      'pending' => Pill('⏳ مستني الربط', color: s.warn),
+      'problem' => const Pill('✍️ مستني التاجر'),
+      'done' => Pill('✅ اتربط', color: s.ok),
+      'off' => const Pill('🔌 اتفك الربط'),
+      _ => Pill(a.s('status')),
+    };
+    final name = a.s('storeName').isEmpty ? a.s('slug') : a.s('storeName');
+    return CardBox(
+      border: st == 'pending' ? s.warn.withValues(alpha: .5) : null,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Avatar(name, size: 36),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+              Text(a.s('slug'), textDirection: TextDirection.ltr, style: TextStyle(color: s.muted, fontSize: 12.5)),
+            ]),
+          ),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            pill,
+            const SizedBox(height: 2),
+            Text(ago(a.s('updatedAt')), style: TextStyle(color: s.muted, fontSize: 12)),
+          ]),
+        ]),
+        if (a.s('note').isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Note('📝 ${a.s('note')}', color: s.warn),
+        ],
+        const SizedBox(height: 10),
+        _channel(context, a, 'fb'),
+        Divider(height: 20, color: s.line),
+        _channel(context, a, 'ig'),
+        if (a.s('status') != 'done') ...[
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            BusyButton('✓ تم', ghost: true, onPressed: () => _askDo(a, 'done')),
+            BusyButton('⚠️ فيه مشكلة', ghost: true, onPressed: () => _problem(a)),
+          ]),
+        ],
+      ]),
+    );
+  }
+
+  /// one channel of an ask (askCh): what the owner sent, then linked / not in the plan / the Pages to pick from / «اربط»
+  Widget _channel(BuildContext context, Json a, String ch) {
+    final s = Sb.of(context);
+    final x = a.m(ch), l = x.mOrNull('link'), store = a.i('store');
+    final head = Text(ch == 'fb' ? '💬 المسنجر' : '📸 الإنستجرام', style: TextStyle(color: s.muted, fontSize: 13, fontWeight: FontWeight.w600));
+    if (ch == 'ig' && a.s('igUser').isEmpty) {
+      return Row(children: [head, const Spacer(), Text('مش مطلوب', style: TextStyle(color: s.muted, fontSize: 13))]);
+    }
+    final srcUrl = ch == 'fb' ? a.s('pageUrl') : 'https://www.instagram.com/${a.s('igUser')}/';
+    final srcText = ch == 'fb' ? _short(a.s('pageUrl')) : '@${a.s('igUser')}';
+    final kids = <Widget>[
+      Row(children: [
+        head,
+        const SizedBox(width: 8),
+        Expanded(
+          child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: () => openUrl(context, srcUrl),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                child: Text('$srcText ↗', textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: s.info, fontWeight: FontWeight.w600)),
+              ),
+            ),
+          ),
+        ),
+      ]),
+      const SizedBox(height: 6),
+    ];
+    if (l != null) {
+      final ln = l.s('name').isEmpty ? l.s('id') : l.s('name');
+      kids.add(Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        Text(ln, style: const TextStyle(fontWeight: FontWeight.w600)),
+        Pill('مربوط ✅', color: s.ok),
+        if (l.s('status').isNotEmpty) Pill(l.s('status'), color: s.warn),
+        BusyButton('🔌 فك الربط', ghost: true, danger: true, onPressed: () => _unlink(a, ch, ln)),
+      ]));
+    } else if (!x.b('allowed')) {
+      kids.add(Text('باقته مافيهاش ${_chName[ch]}', style: TextStyle(color: s.muted, fontSize: 13)));
+    } else if (x.ls('choices').isNotEmpty) {
+      final pageId = RegExp(r'[?&]id=(\d+)').firstMatch(a.s('pageUrl'))?.group(1);   // a profile.php?id= link names the Page: marked
+      kids.addAll([
+        Text('اختار صفحة التاجر:', style: TextStyle(color: s.muted, fontSize: 13)),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final o in x.ls('choices'))
+            if (o.s('taken').isNotEmpty)
+              OutlinedButton(onPressed: null, child: Text('${o.s('name')} (${o.s('taken')})'))
+            else
+              BusyButton(o.s('name'), ghost: !(pageId != null && o.s('id') == pageId), onPressed: () => _pick(a, ch, o.s('id'))),
+        ]),
+        const SizedBox(height: 6),
+        Row(children: [
+          Expanded(child: Text('الاختيار بيفضل نص ساعة بس. مش لاقيها؟', style: TextStyle(color: s.muted, fontSize: 12.5))),
+          TextButton(onPressed: () => _connect('api/meta-connect.ashx?start=$ch&for=$store'), child: const Text('ادخل تاني')),
+        ]),
+      ]);
+    } else {
+      kids.add(Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: FilledButton(
+          onPressed: () => _connect('api/meta-connect.ashx?start=$ch&for=$store'),
+          child: Text(ch == 'fb' ? 'اربط المسنجر' : 'اربط الإنستجرام'),
+        ),
+      ));
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: kids);
+  }
+
+  Future<void> _askDo(Json a, String what) async {
+    await _post('ask', {'store': a.i('store'), 'do': what});
+    if (mounted) toast(context, 'تم ✓');
+  }
+
+  Future<void> _problem(Json a) async {
+    final note = await prompt(context,
+        title: 'قول للتاجر إن فيه مشكلة',
+        body: 'هيشوفها في لوحته، فاكتبله إيه المشكلة وهو يعمل إيه.',
+        initial: 'مالقيناش حسابنا على صفحتك. اتأكد إنك ضفته من «الوصول إلى الصفحة» ← «الأشخاص اللي ليهم وصول للمهام» بصلاحية «الرسائل ونشاط المجتمع».',
+        multiline: true,
+        required: true,
+        ok: 'ابعتها للتاجر');
+    if (note == null || note.isEmpty) return;
+    await _post('ask', {'store': a.i('store'), 'do': 'problem', 'note': note});
+    if (mounted) toast(context, 'تم ✓');
+  }
+
+  Future<void> _unlink(Json a, String ch, String linkName) async {
+    final where = _chName[ch]!;
+    final who = a.s('storeName').isEmpty ? a.s('slug') : a.s('storeName');
+    final go = await confirm(context,
+        title: 'تفك ربط «$linkName» ($where) من متجر «$who»؟',
+        body: 'المساعد هيبطّل يرد على $where بتاعه، ورسايله اللي عندنا هتتمسح. وتقدر تربطه تاني بعدين من نفس الطلب.',
+        ok: 'افك الربط',
+        cancel: 'سيبه',
+        danger: true);
+    if (!go) return;
+    await _post('ask', {'store': a.i('store'), 'do': 'unlink', 'channel': ch});
+    if (mounted) toast(context, 'اتفك الربط ✓');
+  }
+
+  Future<void> _pick(Json a, String ch, String id) async {
+    await _post('ask', {'store': a.i('store'), 'do': 'pick', 'channel': ch, 'id': id});
+    if (mounted) toast(context, 'اتربط ✓');
+  }
+
+  // ---------- Sellybot's Meta app: only while it isn't set up (MT_APP_FORM), read only here ----------
+  Widget _app(BuildContext context, Json d) {
+    final s = Sb.of(context);
+    final state = d.s('appId').isEmpty || !d.b('hasSecret')
+        ? 'ناقص App ID أو Secret'
+        : d.s('igConfig').isEmpty
+            ? 'المسنجر جاهز · الإنستجرام ناقصه Configuration ID'
+            : 'جاهز ✅';
+    final testers = d.s('testers').split(',').where((t) => t.isNotEmpty).join(', ');
+    return Expand(
+      title: 'تطبيق Meta بتاع Sellybot',
+      sub: state,
+      trailing: Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: Pill('مش متظبط', color: s.warn)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Note('الأرقام دي بتتكتب من صفحة الإدارة على الكمبيوتر (فيها خانات كتير بتتنسخ من developers.facebook.com). هنا بتشوفها وتنسخها بس.', icon: '💻',
+            action: TextButton(onPressed: () => openWeb(context, 'admin.html#meta', 'مسنجر وإنستجرام'), child: const Text('افتحها'))),
+        const SizedBox(height: 10),
+        _CopyRow('App ID', d.s('appId')),
+        InfoRow('App Secret', value: d.b('hasSecret') ? '✅ الـ Secret محفوظ (متشفّر).' : 'لسه مفيش Secret.'),
+        _CopyRow('Configuration ID بتاع الإنستجرام', d.s('igConfig')),
+        _CopyRow('Configuration ID بتاع المسنجر (اختياري)', d.s('fbConfig')),
+        _CopyRow('متاجر التجربة', testers),
+        const SizedBox(height: 8),
+        const Text('انسخ دول في تطبيق Meta', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        _CopyRow('Privacy Policy URL', '${Config.base}/privacy.html'),
+        _CopyRow('Data deletion instructions URL', '${Config.base}/privacy.html#meta-delete'),
+        _CopyRow('Redirect URL', d.s('redirectUri')),
+        _CopyRow('Callback URL', d.s('hookUrl')),
+        _CopyRow('Verify token', d.s('verifyToken')),
+        const SizedBox(height: 4),
+        Text('وفي Webhook fields اعمل Subscribe على messages و messaging_postbacks و message_echoes في المسنجر، و messages في الإنستجرام.', style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
+        const SizedBox(height: 8),
+        InfoRow('نسخة الـ API', value: d.s('version')),
+        InfoRow('الحالة', value: state),
+        const SizedBox(height: 8),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: OutlinedButton(onPressed: () => openUrl(context, 'https://developers.facebook.com/apps/'), child: const Text('افتح developers.facebook.com ↗')),
+        ),
+      ]),
+    );
+  }
+
+  // ---------- «صفحة Sellybot نفسها» (SiteBot.cs's store) ----------
+  Widget _site(BuildContext context, Json d) {
+    final s = Sb.of(context);
+    final site = d.mOrNull('site');
+    return Section(
+      title: 'صفحة Sellybot نفسها',
+      sub: 'سيلّي، المساعد اللي على الموقع، يرد كمان على رسايل صفحة Sellybot على فيسبوك وحسابها على الإنستجرام، بنفس داتا الموقع. اربطهم من هنا: ادخل بحساب فيسبوك اللي أدمن على الصفحة.',
+      children: site == null
+          ? [CardBox(child: Text('متجر Sellybot لسه مااتعملش (بيتعمل لوحده أول ما الموقع يفتح).', style: TextStyle(color: s.muted)))]
+          : [for (final ch in ['fb', 'ig']) _siteCh(context, site.m(ch), ch)],
+    );
+  }
+
+  Widget _siteCh(BuildContext context, Json x, String ch) {
+    final s = Sb.of(context);
+    final l = x.mOrNull('link');
+    final kids = <Widget>[Text(ch == 'fb' ? '💬 صفحة فيسبوك (مسنجر)' : '📸 حساب الإنستجرام', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)), const SizedBox(height: 8)];
+    if (l != null) {
+      final on = l.b('enabled');
+      final st = !on
+          ? const Pill('متوقف')
+          : l.s('status').isNotEmpty
+              ? Pill(l.s('status'), color: s.warn)
+              : !l.b('subscribed')
+                  ? Pill('مش مشترك في الرسايل', color: s.warn)
+                  : Pill('شغال ✅', color: s.ok);
+      kids.addAll([
+        Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [Text(l.s('name').isEmpty ? l.s('id') : l.s('name'), style: const TextStyle(fontWeight: FontWeight.w600)), st]),
+        const SizedBox(height: 4),
+        Text('محادثات آخر ٧ أيام: ${fmt(x.i('chats7d'))}', style: TextStyle(color: s.muted, fontSize: 13)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          if (l.s('chatUrl').isNotEmpty) OutlinedButton(onPressed: () => openUrl(context, l.s('chatUrl')), child: const Text('افتح وجرّب')),
+          BusyButton(on ? 'إيقاف' : 'تشغيل', ghost: true, onPressed: () => _siteDo(ch, 'enable', {'enabled': !on})),
+          if (!l.b('subscribed')) BusyButton('اشترك في الرسايل تاني', ghost: true, onPressed: () => _siteDo(ch, 'resubscribe')),
+          BusyButton('إلغاء الربط', ghost: true, danger: true, onPressed: () => _siteUnlink(ch)),
+        ]),
+      ]);
+    } else if (x.ls('choices').isNotEmpty) {
+      kids.addAll([
+        Text('لقينا أكتر من واحد، اختار بتاع Sellybot:', style: TextStyle(color: s.muted, fontSize: 13)),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final o in x.ls('choices')) BusyButton(o.s('name'), ghost: true, onPressed: () => _siteDo(ch, 'pick', {'id': o.s('id')})),
+        ]),
+      ]);
+    } else if (!x.b('ready')) {
+      kids.add(Text('كمّل إعدادات تطبيق Meta فوق الأول${ch == 'ig' ? ' (ومعاها Configuration ID بتاع الإنستجرام)' : ''}.', style: TextStyle(color: s.muted, fontSize: 13, height: 1.5)));
+    } else {
+      kids.addAll([
+        Text('مش مربوط.', style: TextStyle(color: s.muted, fontSize: 13)),
+        const SizedBox(height: 8),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FilledButton(onPressed: () => _connect('api/meta-connect.ashx?start=$ch&site=1'), child: Text(ch == 'fb' ? 'اربط صفحة Sellybot' : 'اربط إنستجرام Sellybot')),
+        ),
+      ]);
+    }
+    return CardBox(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: kids));
+  }
+
+  Future<void> _siteDo(String ch, String what, [Json extra = const {}]) async {
+    await _post('site', {'do': what, 'channel': ch, ...extra});
+    if (mounted) toast(context, 'تم ✓');
+  }
+
+  Future<void> _siteUnlink(String ch) async {
+    final go = await confirm(context, title: 'تلغي الربط؟', body: 'المحادثات اللي اتحفظت من ${ch == 'fb' ? 'الصفحة' : 'الإنستجرام'} هتتمسح.', ok: 'الغي الربط', cancel: 'سيبه', danger: true);
+    if (!go) return;
+    await _post('site', {'do': 'unlink', 'channel': ch});
+    if (mounted) toast(context, 'اتلغى الربط ✓');
+  }
+
+  // ---------- «الصفحات والحسابات المربوطة»: read only ----------
+  Widget _links(BuildContext context, Json d) {
+    final s = Sb.of(context);
+    final rows = d.ls('links');
+    return Section(
+      title: 'الصفحات والحسابات المربوطة',
+      children: rows.isEmpty
+          ? [const CardBox(child: EmptyState('لسه محدش ربط صفحة أو حساب.', icon: '🔗'))]
+          : [
+              for (final l in rows)
+                CardBox(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(l.s('channel') == 'fb' ? '💬 مسنجر' : '📸 إنستجرام', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                          Text(l.s('name').isEmpty ? l.s('account') : l.s('name'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                          Text(l.s('account'), textDirection: TextDirection.ltr, style: TextStyle(color: s.muted, fontSize: 12)),
+                        ]),
+                      ),
+                      const SizedBox(width: 8),
+                      !l.b('enabled')
+                          ? const Pill('متوقف')
+                          : l.s('status').isNotEmpty
+                              ? Flexible(child: Pill(l.s('status'), color: s.warn))
+                              : Pill('شغال ✅', color: s.ok),
+                    ]),
+                    const SizedBox(height: 6),
+                    InfoRow('المتجر',
+                        child: Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, alignment: WrapAlignment.end, children: [
+                          Text(l.s('store'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                          Text(l.s('slug'), textDirection: TextDirection.ltr, style: TextStyle(color: s.muted, fontSize: 12)),
+                          if (l.b('ownApp')) const Pill('تطبيقه'),
+                        ])),
+                    InfoRow('آخر رد', value: l.s('lastAt').isEmpty ? '—' : dateTime(l.s('lastAt'))),
+                  ]),
+                ),
+            ],
+    );
+  }
+}
+
+/// a value to copy into developers.facebook.com: its label, the value (left to right), «نسخ»
+class _CopyRow extends StatelessWidget {
+  final String label, value;
+  const _CopyRow(this.label, this.value);
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: TextStyle(color: s.muted, fontSize: 12.5)),
+            Text(value.isEmpty ? '—' : value, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+          ]),
+        ),
+        if (value.isNotEmpty) IconButton(tooltip: 'نسخ', icon: const Icon(Icons.copy_rounded, size: 20), onPressed: () => copyText(context, value, 'اتنسخ ✓')),
+      ]),
+    );
+  }
+}

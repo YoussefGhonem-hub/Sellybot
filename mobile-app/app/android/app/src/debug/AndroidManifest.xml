@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The INTERNET permission is required for development (hot reload, breakpoints). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- test builds may talk to the local test site over plain http (SB_BASE=http://localhost:5960) -->
+    <application android:usesCleartextTraffic="true"/>
+</manifest>

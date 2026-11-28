@@ -1,0 +1,81 @@
+name: Admin app (iOS)
+
+# The Flutter app in mobile-app/app, built on a Mac.
+#   - every push to main that touches the app: a release build without signing (checks the iOS side compiles; no secrets needed)
+#   - Actions > "Admin app (iOS)" > Run workflow > testflight: signs it and uploads it to App Store Connect (TestFlight).
+#     That needs these repository secrets (Settings > Secrets and variables > Actions), added by the owner:
+#       APPSTORE_KEY_ID      the App Store Connect API key's Key ID
+#       APPSTORE_ISSUER_ID   its Issuer ID (Users and Access > Integrations > App Store Connect API)
+#       APPSTORE_KEY_P8      the .p8 file's whole text
+#       APPLE_TEAM_ID        the Apple Developer Team ID
+#     The key needs the Admin role: Xcode makes and keeps the distribution certificate in the cloud with it.
+on:
+  push:
+    branches: [main]
+    paths: ["mobile-app/app/**", ".github/workflows/mobile-ios.yml"]
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: "Sign and upload to TestFlight"
+        type: boolean
+        default: false
+
+concurrency:
+  group: mobile-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile-app/app
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - name: Packages and checks
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+
+      - name: Build (no signing)
+        if: ${{ !inputs.testflight }}
+        run: flutter build ios --release --no-codesign
+
+      - name: Sign and upload to TestFlight
+        if: ${{ inputs.testflight }}
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APPSTORE_KEY_P8 }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for v in KEY_ID ISSUER KEY_P8 TEAM; do
+            if [ -z "${!v}" ]; then echo "::error::A secret is missing ($v). See the top of this workflow."; exit 1; fi
+          done
+          KEY="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"
+          printf '%s\n' "$KEY_P8" > "$KEY"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          # every upload needs a build number App Store Connect hasn't seen
+          flutter build ios --release --no-codesign --build-number=$((GITHUB_RUN_NUMBER + 100))
+          cd ios
+          xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Release -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic "${AUTH[@]}" archive
+          sed "s/TEAM_ID/$TEAM/" ExportOptions.plist > "$RUNNER_TEMP/ExportOptions.plist"
+          # destination "upload": the export itself sends the build to App Store Connect
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Runner.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
+          rm -f "$KEY"
+          echo "Uploaded. It shows in TestFlight after Apple processes it (usually 5-15 minutes)."

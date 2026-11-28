@@ -1,0 +1,64 @@
+name: sellybot
+description: "Sellybot: the admin app (and later the merchant app)."
+publish_to: 'none'
+
+# versionName+versionCode. The server can ask for at least a version (AppSettings AdminAppMin).
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  material_ui: ^1.1.0
+  cupertino_icons: ^1.0.8
+  # the server: JSON over https with the admin cookie, kept in encrypted storage
+  dio: ^5.11.1
+  dio_cookie_manager: ^3.5.0
+  cookie_jar: ^4.0.9
+  flutter_secure_storage: ^11.2.0
+  shared_preferences: ^2.5.6
+  # screens
+  go_router: ^18.1.4
+  fl_chart: ^1.3.2
+  intl: ^0.20.3
+  url_launcher: ^6.3.3
+  image_picker: ^1.2.4
+  file_picker: ^13.4.1
+  webview_flutter: ^4.14.1
+  # notifications: SignalR while open (lib/core/signalr.dart), a check every 15 minutes on Android, Apple's push on iPhone
+  flutter_local_notifications: ^23.0.4
+  workmanager: ^0.10.10
+  # the lock, the version, the device's name
+  local_auth: ^3.0.2
+  package_info_plus: ^10.2.2
+  device_info_plus: ^13.3.0
+  cupertino_ui: ^1.1.7
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_driver:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/img/logo.png
+  fonts:
+    # IBM Plex Sans Arabic (SIL Open Font License, assets/fonts/OFL.txt), the same font as admin.html
+    - family: Plex
+      fonts:
+        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
+        - asset: assets/fonts/IBMPlexSansArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
+          weight: 700
