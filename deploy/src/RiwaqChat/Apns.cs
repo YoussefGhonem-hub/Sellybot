@@ -93,7 +93,7 @@ namespace RiwaqChat
 
         static bool Works(byte[] der)
         {
-            try { using (var key = CngKey.Import(der, CngKeyBlobFormat.Pkcs8PrivateBlob)) using (var ec = new ECDsaCng(key)) return ec.KeySize == 256; }
+            try { return Es256.Sign(der, Encoding.ASCII.GetBytes("check")) != null; }
             catch { return false; }
         }
 
@@ -108,9 +108,9 @@ namespace RiwaqChat
                 if (jwt != null && jwtFor == forKey && DateTime.UtcNow - jwtAt < TimeSpan.FromMinutes(40)) return jwt;
                 var head = B64(Encoding.UTF8.GetBytes("{\"alg\":\"ES256\",\"kid\":\"" + k.KeyId + "\"}"));
                 var body = B64(Encoding.UTF8.GetBytes("{\"iss\":\"" + k.TeamId + "\",\"iat\":" + DateTimeOffset.UtcNow.ToUnixTimeSeconds() + "}"));
-                using (var key = CngKey.Import(k.Der, CngKeyBlobFormat.Pkcs8PrivateBlob))
-                using (var ec = new ECDsaCng(key))
-                    jwt = head + "." + body + "." + B64(ec.SignData(Encoding.ASCII.GetBytes(head + "." + body), HashAlgorithmName.SHA256));
+                var sig = Es256.Sign(k.Der, Encoding.ASCII.GetBytes(head + "." + body));
+                if (sig == null) throw new CryptographicException("The saved Apple key can't sign.");
+                jwt = head + "." + body + "." + B64(sig);
                 jwtFor = forKey; jwtAt = DateTime.UtcNow;
                 return jwt;
             }
@@ -175,6 +175,110 @@ namespace RiwaqChat
         public static void Remember(SqlConnection c, string what)
         {
             try { Billing.Set(c, "ApnsLast", what + "|" + DateTime.UtcNow.ToString("o")); } catch (Exception ex) { Log.Error(ex); }
+        }
+
+        // ES256 (ECDSA P-256 + SHA-256) straight through Windows' BCrypt, which keeps the key in memory only.
+        // CngKey.Import goes through a key storage provider that needs the app pool's user profile loaded,
+        // and the shared host doesn't load it, so every Apple .p8 was refused there as "ملف المفتاح مش مظبوط".
+        public static class Es256
+        {
+            const uint PrivateP256Magic = 0x32534345;   // BCRYPT_ECDSA_PRIVATE_P256_MAGIC ("ECS2")
+
+            [System.Runtime.InteropServices.DllImport("bcrypt.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+            static extern int BCryptOpenAlgorithmProvider(out IntPtr alg, string id, string impl, uint flags);
+            [System.Runtime.InteropServices.DllImport("bcrypt.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+            static extern int BCryptImportKeyPair(IntPtr alg, IntPtr importKey, string blobType, out IntPtr key, byte[] input, int inputLen, uint flags);
+            [System.Runtime.InteropServices.DllImport("bcrypt.dll")]
+            static extern int BCryptSignHash(IntPtr key, IntPtr padding, byte[] hash, int hashLen, byte[] sig, int sigLen, out int written, uint flags);
+            [System.Runtime.InteropServices.DllImport("bcrypt.dll")]
+            static extern int BCryptDestroyKey(IntPtr key);
+            [System.Runtime.InteropServices.DllImport("bcrypt.dll")]
+            static extern int BCryptCloseAlgorithmProvider(IntPtr alg, uint flags);
+
+            // the 64-byte r||s signature JWT wants, or null when the bytes aren't an Apple-style P-256 key
+            public static byte[] Sign(byte[] pkcs8, byte[] data)
+            {
+                var blob = Blob(pkcs8);
+                if (blob == null) return null;
+                byte[] hash; using (var sha = SHA256.Create()) hash = sha.ComputeHash(data);
+                IntPtr alg = IntPtr.Zero, key = IntPtr.Zero;
+                try
+                {
+                    if (BCryptOpenAlgorithmProvider(out alg, "ECDSA_P256", null, 0) != 0) return null;
+                    if (BCryptImportKeyPair(alg, IntPtr.Zero, "ECCPRIVATEBLOB", out key, blob, blob.Length, 0) != 0) return null;
+                    var sig = new byte[64]; int n;
+                    if (BCryptSignHash(key, IntPtr.Zero, hash, hash.Length, sig, sig.Length, out n, 0) != 0 || n != 64) return null;
+                    return sig;
+                }
+                finally
+                {
+                    if (key != IntPtr.Zero) BCryptDestroyKey(key);
+                    if (alg != IntPtr.Zero) BCryptCloseAlgorithmProvider(alg, 0);
+                    Array.Clear(blob, 0, blob.Length);
+                }
+            }
+
+            // PKCS#8 { 0, {ecPublicKey, prime256v1}, OCTET STRING { ECPrivateKey { 1, d, [0] params?, [1] 04||X||Y } } }
+            // -> BCRYPT_ECCKEY_BLOB: magic, 32, X, Y, d. Apple's .p8 files carry the public point, so nothing is computed here.
+            static byte[] Blob(byte[] der)
+            {
+                try
+                {
+                    int p = 0;
+                    var outer = Tlv(der, ref p, 0x30); if (outer == null) return null;
+                    int q = 0;
+                    if (Tlv(outer, ref q, 0x02) == null) return null;                 // version
+                    var alg = Tlv(outer, ref q, 0x30); if (alg == null) return null;
+                    if (!Contains(alg, new byte[] { 0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x03, 0x01, 0x07 })) return null;   // prime256v1
+                    var oct = Tlv(outer, ref q, 0x04); if (oct == null) return null;
+                    int r = 0;
+                    var ecpk = Tlv(oct, ref r, 0x30); if (ecpk == null) return null;
+                    int s = 0;
+                    if (Tlv(ecpk, ref s, 0x02) == null) return null;                  // version 1
+                    var d = Tlv(ecpk, ref s, 0x04); if (d == null || d.Length != 32) return null;
+                    byte[] pub = null;
+                    while (s < ecpk.Length)
+                    {
+                        var tag = ecpk[s];
+                        var v = Tlv(ecpk, ref s, tag); if (v == null) return null;
+                        if (tag == 0xA1) { int t = 0; var bits = Tlv(v, ref t, 0x03); if (bits != null && bits.Length == 66 && bits[0] == 0 && bits[1] == 4) pub = bits; }
+                    }
+                    if (pub == null) return null;
+                    var blob = new byte[8 + 96];
+                    BitConverter.GetBytes(PrivateP256Magic).CopyTo(blob, 0);
+                    BitConverter.GetBytes(32u).CopyTo(blob, 4);
+                    Buffer.BlockCopy(pub, 2, blob, 8, 64);                              // X, Y
+                    Buffer.BlockCopy(d, 0, blob, 72, 32);                               // d
+                    return blob;
+                }
+                catch { return null; }
+            }
+
+            // one DER element with the expected tag at p (p moves past it); its value, or null
+            static byte[] Tlv(byte[] b, ref int p, byte tag)
+            {
+                if (p + 2 > b.Length || b[p] != tag) return null;
+                int len = b[p + 1], i = p + 2;
+                if (len >= 0x80)
+                {
+                    int n = len & 0x7F; if (n < 1 || n > 2 || i + n > b.Length) return null;
+                    len = 0; for (int k = 0; k < n; k++) len = (len << 8) | b[i++];
+                }
+                if (i + len > b.Length) return null;
+                var v = new byte[len]; Buffer.BlockCopy(b, i, v, 0, len);
+                p = i + len;
+                return v;
+            }
+
+            static bool Contains(byte[] hay, byte[] needle)
+            {
+                for (int i = 0; i + needle.Length <= hay.Length; i++)
+                {
+                    int j = 0; while (j < needle.Length && hay[i + j] == needle[j]) j++;
+                    if (j == needle.Length) return true;
+                }
+                return false;
+            }
         }
     }
 }
