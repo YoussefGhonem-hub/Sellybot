@@ -1,5 +1,5 @@
 // Live notifications for the merchant's phone app (StoreEvents.cs says what they are). On the same /signalr as the admin's (AdminLive.cs):
-//   hub "store"   only with a signed-in owner's rc_auth cookie (the same as dashboard.html; StoreOf checks it). The app calls
+//   hub "store"   only with a signed-in owner's rc_auth cookie (the same as dashboard.html; Me.FromCookie checks it, an ended sign-in included). The app calls
 //                 hello(cursor) when it connects and gets what it missed; then the server calls events(result) and badges(map), each
 //                 store's own only: every connection is kept with its store and sent to by its id (no groups: with long polling a
 //                 group needs the client to send a groups token back on every poll).
@@ -12,7 +12,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data.SqlClient;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -33,8 +32,8 @@ namespace RiwaqChat
     [HubName("store"), StoreOnly]
     public class StoreHub : Hub
     {
-        public override Task OnConnected() { StoreLive.Join(Context.ConnectionId, StoreLive.StoreOf(Context.Request)); return base.OnConnected(); }
-        public override Task OnReconnected() { StoreLive.Join(Context.ConnectionId, StoreLive.StoreOf(Context.Request)); return base.OnReconnected(); }
+        public override Task OnConnected() { StoreLive.Join(Context.ConnectionId, Context.Request); return base.OnConnected(); }
+        public override Task OnReconnected() { StoreLive.Join(Context.ConnectionId, Context.Request); return base.OnReconnected(); }
         public override Task OnDisconnected(bool stopCalled) { StoreLive.Leave(Context.ConnectionId); return base.OnDisconnected(stopCalled); }
 
         // what the app missed since its cursor, the badges, and a new cursor (StoreEvents.Since)
@@ -42,7 +41,7 @@ namespace RiwaqChat
         {
             var id = StoreLive.StoreOf(Context.Request);
             if (id == null) return null;
-            StoreLive.Join(Context.ConnectionId, id);   // the store this connection is for now (after «تبديل المتجر» the app connects again anyway)
+            StoreLive.Join(Context.ConnectionId, Context.Request);   // the store this connection is for now (after «تبديل المتجر» the app connects again anyway)
             using (var c = Db.Open())
             {
                 var s = Db.StoreById(c, id.Value);
@@ -54,7 +53,9 @@ namespace RiwaqChat
     public static class StoreLive
     {
         const string CookieName = "rc_auth";   // Web.SignIn's cookie (the dashboard's)
-        static readonly ConcurrentDictionary<string, int> Live = new ConcurrentDictionary<string, int>();   // connection -> store
+        // connection -> its store and the cookie it came with (looked at again before each push: a signed-out cookie stops getting them)
+        class Conn { public int StoreId; public string Cookie; }
+        static readonly ConcurrentDictionary<string, Conn> Live = new ConcurrentDictionary<string, Conn>();
         static Timer timer;
         static int busy;
         static long seen;                                          // the last event id sent to the connected apps
@@ -64,14 +65,15 @@ namespace RiwaqChat
 
         public static int Connected { get { return Live.Count; } }
 
-        public static void Join(string id, int? storeId)
+        public static void Join(string id, IRequest r)
         {
+            var cookie = CookieOf(r); var storeId = StoreOf(cookie);
             if (storeId == null) return;
             if (Interlocked.Read(ref seen) == 0) try { using (var c = Db.Open()) Interlocked.CompareExchange(ref seen, Max(c), 0); } catch (Exception ex) { Log.Error(ex); }
-            Live[id] = storeId.Value;
+            Live[id] = new Conn { StoreId = storeId.Value, Cookie = cookie };
             Start();
         }
-        public static void Leave(string id) { int s; Live.TryRemove(id, out s); }
+        public static void Leave(string id) { Conn s; Live.TryRemove(id, out s); }
 
         public static void Start()
         {
@@ -89,26 +91,19 @@ namespace RiwaqChat
         }
 
         // ---------- who is it ----------
-        // The store a cookie signs in, the same check every owner request makes (Me.Require: Web.CurrentStoreId + the store exists), so
-        // whatever ends a cookie there ends it here too. Kept 30 s per cookie: a long-polling app asks for every poll.
+        // The store a cookie signs in: Me.FromCookie, the same check as every owner request (the signature, the expiry, and an
+        // ended sign-in: Stores.SignedOutAt), so a cookie ended there is ended here too. Kept 10 s per cookie: a long-polling app
+        // asks for every poll, and the watcher asks before each push.
         static readonly ConcurrentDictionary<string, Tuple<int?, DateTime>> Known = new ConcurrentDictionary<string, Tuple<int?, DateTime>>();
-        public static int? StoreOf(IRequest r)
-        {
-            Cookie ck;
-            return r != null && r.Cookies.TryGetValue(CookieName, out ck) ? StoreOf(ck.Value) : null;
-        }
+        static string CookieOf(IRequest r) { Cookie ck; return r != null && r.Cookies.TryGetValue(CookieName, out ck) ? ck.Value : null; }
+        public static int? StoreOf(IRequest r) { return StoreOf(CookieOf(r)); }
         public static int? StoreOf(string cookie)
         {
             if (string.IsNullOrEmpty(cookie) || cookie.Length > 400) return null;
             Tuple<int?, DateTime> hit;
-            if (Known.TryGetValue(cookie, out hit) && DateTime.UtcNow - hit.Item2 < TimeSpan.FromSeconds(30)) return hit.Item1;
+            if (Known.TryGetValue(cookie, out hit) && DateTime.UtcNow - hit.Item2 < TimeSpan.FromSeconds(10)) return hit.Item1;
             int? id = null;
-            try
-            {
-                var ctx = new HttpContext(new HttpRequest("", "http://localhost/", ""), new HttpResponse(TextWriter.Null));
-                ctx.Request.Cookies.Add(new HttpCookie(CookieName, cookie));
-                using (var c = Db.Open()) { var s = Me.Require(ctx, c); id = s == null ? (int?)null : s.Id; }
-            }
+            try { using (var c = Db.Open()) { var s = Me.FromCookie(c, cookie); id = s == null ? (int?)null : s.Id; } }
             catch (Exception ex) { Log.Error(ex); return null; }
             if (Known.Count > 5000) Known.Clear();
             Known[cookie] = Tuple.Create(id, DateTime.UtcNow);
@@ -158,7 +153,10 @@ namespace RiwaqChat
         static void Send(SqlConnection c)
         {
             var hub = GlobalHost.ConnectionManager.GetHubContext<StoreHub>();
-            var byStore = Live.GroupBy(x => x.Value).ToDictionary(g => g.Key, g => (IList<string>)g.Select(x => x.Key).ToList());
+            // a connection whose cookie was ended since (signed out, «اخرج من الأجهزة التانية», a new password) gets nothing more
+            foreach (var kv in Live.ToList())
+                if (StoreOf(kv.Value.Cookie) != kv.Value.StoreId) { Conn x; Live.TryRemove(kv.Key, out x); }
+            var byStore = Live.GroupBy(x => x.Value.StoreId).ToDictionary(g => g.Key, g => (IList<string>)g.Select(x => x.Key).ToList());
             long was = Interlocked.Read(ref seen), max = Max(c);
             if (was == 0) { Interlocked.Exchange(ref seen, max); was = max; }
             var told = new HashSet<int>();
