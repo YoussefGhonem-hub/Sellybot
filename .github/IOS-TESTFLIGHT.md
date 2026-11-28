@@ -6,7 +6,7 @@
 |---|---|
 | App Store Connect app | "Sellybot \| سيللي بوت", Apple ID 6840321578, bundle id `online.sellybot.app` |
 | Runner | `macos-26`, Xcode 26.6 (pinned by path in `XCODE_APP`), Flutter 3.50.1 |
-| Time from push to "ready in TestFlight" | about MINUTES minutes (measured on the first real run) |
+| Time from push to "ready in TestFlight" | about 11 minutes. The first real run (2026-11-28, build 1062) took 10.5: 2 to build the IPA, 1.5 to upload, 2.5 for Apple's processing, and the rest for the machine, Flutter and pods. |
 
 ## What starts a build
 
@@ -17,7 +17,7 @@ Only one build runs at a time. A second one waits; a running upload is never can
 
 There is no pull-request trigger, so forks never reach the secrets. Every third-party action is pinned to a full commit SHA.
 
-The other workflow, `mobile-ios.yml` (owned by the app's session), is separate. It runs on pushes to `main`, checks that the iOS side compiles without signing, and has its own optional TestFlight run with its own `APPSTORE_*` secrets.
+This is the only workflow that uploads the iPhone app. The other one, `mobile-ios.yml`, only checks on pushes to `main` that the iOS side compiles without signing (since 6859966). Its old `APPSTORE_*` / `APPLE_TEAM_ID` secrets are no longer used.
 
 ## Where to see it
 
