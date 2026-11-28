@@ -1,0 +1,243 @@
+name: iPhone app to TestFlight
+
+# The Sellybot iPhone app (mobile-app/app) signed and sent to TestFlight, then put in the internal group "Team".
+#   - every push to uat that changes the app (or this file)
+#   - Actions > "iPhone app to TestFlight" > Run workflow, by hand
+# How it works, the secrets, build numbers, renewing the certificate: .github/IOS-TESTFLIGHT.md
+# The repo is public: no pull_request trigger (forks never reach the secrets), every action pinned to a commit.
+on:
+  push:
+    branches: [uat]
+    paths:
+      - "mobile-app/app/**"
+      - ".github/workflows/ios-testflight.yml"
+  workflow_dispatch:
+
+# one at a time, and a running upload is never cancelled halfway
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  APP_ID: "6840321578"             # App Store Connect app "Sellybot | سيللي بوت"
+  BUNDLE_ID: online.sellybot.app
+  TESTERS: Team                    # the internal TestFlight group
+  # Apple's upload rule since 2026-04-28: Xcode 26 and the iOS 26 SDK (from April 2027: the iOS 27 SDK)
+  XCODE_APP: /Applications/Xcode_26.6.app
+  FLUTTER_VERSION: "3.50.1"        # Dart 3.14, what pubspec.yaml's sdk ^3.14 needs
+
+jobs:
+  testflight:
+    name: Build, upload, wait for Apple
+    runs-on: macos-26
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+        working-directory: mobile-app/app
+    steps:
+      - name: Get the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Xcode
+        working-directory: .
+        run: |
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+          echo "iOS SDK $(xcrun --sdk iphoneos --show-sdk-version)"
+
+      - name: Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: CocoaPods cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/CocoaPods
+            ~/.cocoapods/repos
+            mobile-app/app/ios/Pods
+          key: pods-${{ runner.os }}-${{ hashFiles('mobile-app/app/pubspec.lock') }}
+          restore-keys: pods-${{ runner.os }}-
+
+      - name: Keys and signing (temporary keychain)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          P12_BASE64: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          set +x
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 P12_BASE64 P12_PASSWORD PROFILE_BASE64 KEYCHAIN_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::A secret is missing ($v). See .github/IOS-TESTFLIGHT.md"; exit 1; fi
+          done
+          umask 077
+          S="$RUNNER_TEMP/sign"; mkdir -p "$S" ~/.appstoreconnect/private_keys
+          # the App Store Connect API key: for asc.mjs (ASC_KEY_PATH) and for altool (its own folder)
+          printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$S/AuthKey.p8"
+          cp "$S/AuthKey.p8" ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          echo "ASC_KEY_PATH=$S/AuthKey.p8" >> "$GITHUB_ENV"
+          # the distribution certificate in a keychain of its own
+          printf '%s' "$P12_BASE64" | base64 --decode > "$S/dist.p12"
+          KC="$S/ci.keychain-db"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KC"
+          security import "$S/dist.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KC" > /dev/null
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KC" > /dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          rm -f "$S/dist.p12"
+          echo "KEYCHAIN=$KC" >> "$GITHUB_ENV"
+          security find-identity -v -p codesigning "$KC" | grep -c "Apple Distribution" | xargs -I{} echo "distribution identities in the keychain: {}"
+          # the App Store profile, where Xcode looks for it
+          printf '%s' "$PROFILE_BASE64" | base64 --decode > "$S/ci.mobileprovision"
+          security cms -D -i "$S/ci.mobileprovision" > "$S/profile.plist"
+          UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$S/profile.plist")
+          NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$S/profile.plist")
+          TEAM=$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$S/profile.plist")
+          ENDS=$(/usr/libexec/PlistBuddy -c 'Print :ExpirationDate' "$S/profile.plist")
+          echo "::add-mask::$TEAM"
+          for d in ~/Library/MobileDevice/Provisioning\ Profiles ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles; do
+            mkdir -p "$d"; cp "$S/ci.mobileprovision" "$d/$UUID.mobileprovision"
+          done
+          echo "PROFILE_UUID=$UUID" >> "$GITHUB_ENV"
+          echo "PROFILE_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "TEAM_ID=$TEAM" >> "$GITHUB_ENV"
+          echo "profile \"$NAME\", expires $ENDS"
+
+      - name: Version and build number
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          # the version name from pubspec.yaml ("1.0.0+1" -> 1.0.0); the build number from App Store Connect: its highest + 1
+          # (a re-run of the same run adds its attempt number, so it never sends a build number twice)
+          VERSION=$(sed -nE 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' pubspec.yaml | head -1)
+          [ -n "$VERSION" ] || { echo "::error::no version in pubspec.yaml"; exit 1; }
+          BUILD=$(node "$GITHUB_WORKSPACE/.github/ios/asc.mjs" next-build "$GITHUB_RUN_ATTEMPT")
+          [[ "$BUILD" =~ ^[0-9]+$ ]] || { echo "::error::no build number from App Store Connect"; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"; echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+          echo "version $VERSION, build $BUILD"
+
+      - name: Packages and pods
+        run: |
+          flutter pub get
+          # writes the Podfile (Flutter keeps it out of the repo) and the build settings
+          flutter build ios --config-only --release --no-codesign --build-name "$VERSION" --build-number "$BUILD"
+          if [ -f ios/Podfile ]; then (cd ios && pod install); fi
+
+      - name: Export compliance and signing settings (on this machine only)
+        run: |
+          # TestFlight doesn't stop at the encryption question: the app uses only the encryption the OS provides (HTTPS)
+          P=ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" "$P" 2>/dev/null \
+            || /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$P"
+          # manual signing for the app target only: its Release.xcconfig (the Pods' targets never see a profile)
+          {
+            echo ""
+            echo "// added by .github/workflows/ios-testflight.yml on the build machine"
+            echo "CODE_SIGN_STYLE = Manual"
+            echo "DEVELOPMENT_TEAM = $TEAM_ID"
+            echo "CODE_SIGN_IDENTITY = Apple Distribution"
+            echo "CODE_SIGN_IDENTITY[sdk=iphoneos*] = Apple Distribution"
+            echo "PROVISIONING_PROFILE_SPECIFIER = $PROFILE_NAME"
+          } >> ios/Flutter/Release.xcconfig
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict><key>$BUNDLE_ID</key><string>$PROFILE_NAME</string></dict>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          EOF
+
+      - name: Build the IPA
+        run: |
+          START=$(date +%s)
+          flutter build ipa --release --build-name "$VERSION" --build-number "$BUILD" \
+            --export-options-plist "$RUNNER_TEMP/ExportOptions.plist"
+          IPA=$(ls build/ios/ipa/*.ipa | head -1)
+          [ -f "$IPA" ] || { echo "::error::no IPA was made"; exit 1; }
+          # what Apple will read: the numbers and the encryption answer
+          unzip -p "$IPA" 'Payload/Runner.app/Info.plist' > "$RUNNER_TEMP/built-Info.plist"
+          for k in CFBundleShortVersionString CFBundleVersion ITSAppUsesNonExemptEncryption; do
+            echo "$k = $(/usr/libexec/PlistBuddy -c "Print :$k" "$RUNNER_TEMP/built-Info.plist")"
+          done
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$RUNNER_TEMP/built-Info.plist")" = "$BUILD" ] || { echo "::error::the IPA's build number isn't $BUILD"; exit 1; }
+          echo "IPA=$GITHUB_WORKSPACE/mobile-app/app/$IPA" >> "$GITHUB_ENV"
+          echo "BUILD_SECONDS=$(( $(date +%s) - START ))" >> "$GITHUB_ENV"
+          ls -lh "$IPA"
+
+      - name: Upload to App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set +x
+          START=$(date +%s)
+          xcrun altool --upload-app --type ios --file "$IPA" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" --output-format normal
+          echo "UPLOADED_AT=$(date +%s)" >> "$GITHUB_ENV"
+          echo "UPLOAD_SECONDS=$(( $(date +%s) - START ))" >> "$GITHUB_ENV"
+
+      - name: Wait for Apple's processing
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          BUILD_ID=$(node "$GITHUB_WORKSPACE/.github/ios/asc.mjs" wait "$BUILD" 50)
+          echo "BUILD_ID=$BUILD_ID" >> "$GITHUB_ENV"
+          echo "PROCESS_SECONDS=$(( $(date +%s) - UPLOADED_AT ))" >> "$GITHUB_ENV"
+
+      - name: Internal testers ("Team")
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: node "$GITHUB_WORKSPACE/.github/ios/asc.mjs" testers "$BUILD_ID" "$TESTERS"
+
+      - name: Summary
+        if: success()
+        run: |
+          {
+            echo "### Sellybot $VERSION ($BUILD) is in TestFlight"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Version | $VERSION |"
+            echo "| Build number | $BUILD |"
+            echo "| Group | $TESTERS (internal) |"
+            echo "| Build | $(( BUILD_SECONDS / 60 )) min |"
+            echo "| Upload | $(( UPLOAD_SECONDS / 60 )) min |"
+            echo "| Apple's processing | $(( PROCESS_SECONDS / 60 )) min |"
+            echo ""
+            echo "On the iPhone: TestFlight > Sellybot > Install (or Update)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up keys
+        if: always()
+        working-directory: .
+        run: |
+          set +x
+          if [ -n "${KEYCHAIN:-}" ]; then security delete-keychain "$KEYCHAIN" 2>/dev/null || true; fi
+          rm -rf "$RUNNER_TEMP/sign" "$RUNNER_TEMP/ExportOptions.plist" "$RUNNER_TEMP/built-Info.plist" ~/.appstoreconnect/private_keys
+          if [ -n "${PROFILE_UUID:-}" ]; then
+            rm -f ~/Library/MobileDevice/Provisioning\ Profiles/"$PROFILE_UUID".mobileprovision \
+                  ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/"$PROFILE_UUID".mobileprovision
+          fi
+          echo "keys, certificate and profile removed"
