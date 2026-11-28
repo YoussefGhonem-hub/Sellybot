@@ -10,7 +10,8 @@
 //     sign-outs are the whole group's (the main store and the stores linked to it).
 //   - the owner's own password: change it, forgot it (a 6-digit code on the owner's WhatsApp from Sellybot's number, or from the
 //     store's own when Sellybot's can't send), and asking for the account to be deleted (Apple's rule: a ticket the admin acts on)
-//   - still to come here: the badge counts and «الجديد في Sellybot» as JSON
+//   - the badge counts in one light request (me is heavy); what's new since the app's cursor is StoreEvents.cs
+//   - «الجديد في Sellybot» (whats-new.js) as JSON, filtered by the store's plan the way dashboard.html filters it
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -282,7 +283,82 @@ END";
             Web.Json(res, 200, new { ok = true });
         }
 
-        public static void WhatsNew(HttpContext ctx, HttpResponse res) { Web.Error(res, 501, "not_ready", "الجزء ده لسه بيتعمل."); }
+        // ---------- «الجديد في Sellybot» ----------
+        // whats-new.js is a JavaScript file (window.SB_NEWS = [ {id: "...", ...}, ... ];), written by hand in object-literal syntax:
+        // unquoted keys, comments, trailing commas. Json.NET reads exactly that (it allows all three) from the first "[" after SB_NEWS,
+        // and stops at the array's end. Read again only when the file changes; a file it can't read keeps the last good list (logged).
+        static readonly object NewsLock = new object();
+        static DateTime newsStamp; static List<Dictionary<string, object>> news;
+
+        public static List<Dictionary<string, object>> News()
+        {
+            string path; DateTime t;
+            try { path = HostingEnvironment.MapPath("~/whats-new.js"); t = File.GetLastWriteTimeUtc(path); }
+            catch (Exception) { return news ?? new List<Dictionary<string, object>>(); }
+            lock (NewsLock)
+            {
+                if (news != null && t == newsStamp) return news;
+                try { news = ParseNews(File.ReadAllText(path, Encoding.UTF8)); }
+                catch (Exception ex) { Log.Error(new Exception("whats-new.js could not be read as a list: " + ex.Message)); if (news == null) news = new List<Dictionary<string, object>>(); }
+                newsStamp = t;
+                return news;
+            }
+        }
+
+        public static List<Dictionary<string, object>> ParseNews(string js)
+        {
+            int at = (js ?? "").IndexOf("SB_NEWS", StringComparison.Ordinal);
+            at = at < 0 ? -1 : js.IndexOf('[', at);
+            if (at < 0) throw new FormatException("no window.SB_NEWS = [ ... ]");
+            using (var r = new JsonTextReader(new StringReader(js.Substring(at))) { DateParseHandling = DateParseHandling.None, FloatParseHandling = FloatParseHandling.Double })
+            {
+                var arr = JArray.Load(r, new JsonLoadSettings { CommentHandling = CommentHandling.Ignore, LineInfoHandling = LineInfoHandling.Ignore });
+                return arr.OfType<JObject>().Select(o => (Dictionary<string, object>)Plain(o)).Where(d => d.ContainsKey("id") && d["id"] is string).ToList();
+            }
+        }
+
+        static object Plain(JToken t)
+        {
+            switch (t.Type)
+            {
+                case JTokenType.Object: { var d = new Dictionary<string, object>(); foreach (var p in ((JObject)t).Properties()) d[p.Name] = Plain(p.Value); return d; }
+                case JTokenType.Array: return ((JArray)t).Select(Plain).ToArray();
+                case JTokenType.Integer: return (long)t;
+                case JTokenType.Float: return (double)t;
+                case JTokenType.Boolean: return (bool)t;
+                case JTokenType.Null: case JTokenType.Undefined: return null;
+                default: return (string)t;
+            }
+        }
+
+        // the features this store's plan doesn't include, the same list as me.hide
+        public static List<string> Hidden(SqlConnection c, StoreInfo s) { return Inbox.Hide(c, s, Council.Hide(c, s, PlanGate.Hidden(c, s))); }
+
+        // dashboard.html newsVisible(): shop = only where «متجري» is open (me.shop); feature = shown while the plan has any of them
+        static bool NewsFor(Dictionary<string, object> n, List<string> hide, bool shop)
+        {
+            object v;
+            if (n.TryGetValue("shop", out v) && v is bool && (bool)v && !shop) return false;
+            if (!n.TryGetValue("feature", out v) || v == null) return true;
+            var list = (v is object[] ? ((object[])v).Select(x => Convert.ToString(x)) : new[] { Convert.ToString(v) })
+                .SelectMany(x => Regex.Split(x ?? "", @"[\s,]+")).Where(x => x.Length > 0).ToList();
+            return list.Count == 0 || list.Any(f => !hide.Contains(f));
+        }
+
+        // {items: [...newest first], top: the newest id of all (what the web keeps as "seen"), filtered: true when signed in}
+        public static void WhatsNew(HttpContext ctx, HttpResponse res)
+        {
+            var all = News();
+            StoreInfo s = null; List<string> hide = null; bool shop = false;
+            if (ctx.Request.Cookies[Web.StoreCookieName] != null)
+                using (var c = Db.Open())
+                {
+                    s = Me.Require(ctx, c);
+                    if (s != null) { hide = Hidden(c, s); shop = Shops.Visible(c, s); }
+                }
+            var items = s == null ? all : all.Where(n => NewsFor(n, hide, shop)).ToList();
+            Web.Json(res, 200, new Dictionary<string, object> { { "items", items }, { "top", all.Count > 0 ? all[0]["id"] : "" }, { "filtered", s != null } });
+        }
 
         // ---------- signed in ----------
         // {device}: that device's long sign-in ends, and the cookie goes. Works signed out too (s = null): the token is enough.
@@ -293,7 +369,37 @@ END";
             Web.Json(res, 200, new { ok = true });
         }
 
-        public static Dictionary<string, object> Badges(SqlConnection c, StoreInfo s) { return new Dictionary<string, object> { { "total", 0 } }; }
+        // the counts on the app's tabs, in one round trip: «متجري» only where it's open, «محادثاتي» only where the plan shows it.
+        // No cursor here (StoreEvents.Since adds its own).
+        public static Dictionary<string, object> Badges(SqlConnection c, StoreInfo s)
+        {
+            bool shop = Shops.Visible(c, s), inbox = !Hidden(c, s).Contains(Inbox.Feature);
+            var q = new StringBuilder("SELECT (SELECT COUNT(*) FROM dbo.Tickets WHERE StoreId=@s AND Status='answered')");
+            q.Append(shop ? @",
+  (SELECT COUNT(*) FROM dbo.ShopOrders WHERE StoreId=@s AND Status IN ('new','noreply')),
+  (SELECT COUNT(*) FROM dbo.ShopOrders WHERE StoreId=@s AND PayState='sent' AND Status NOT IN ('cancelled','returned')),
+  (SELECT COUNT(*) FROM dbo.ShopReturns WHERE StoreId=@s AND Status='new'),
+  (SELECT COUNT(*) FROM dbo.ShopReviews WHERE StoreId=@s AND Status='new')" : ", 0, 0, 0, 0");
+            q.Append(inbox ? @",
+  (SELECT COUNT(*) FROM dbo.InboxChats WHERE StoreId=@s AND Status='open' AND (LastFrom=1 OR NeedsHuman=1)),
+  (SELECT COUNT(*) FROM dbo.InboxChats WHERE StoreId=@s AND Status='open' AND Unread > 0)" : ", 0, 0");
+            q.Append(@";
+SELECT TOP 1 Id, Kind, Status, DecidedAt FROM dbo.PlanRequests WHERE StoreId=@s AND Status IN ('approved','rejected') AND DecidedAt > DATEADD(day, -14, SYSUTCDATETIME()) ORDER BY DecidedAt DESC, Id DESC");
+            var d = new Dictionary<string, object>();
+            using (var cmd = Db.Cmd(c, q.ToString(), "@s", s.Id))
+            using (var r = cmd.ExecuteReader())
+            {
+                r.Read();
+                d["support"] = r.GetInt32(0); d["orders"] = r.GetInt32(1); d["pay"] = r.GetInt32(2); d["returns"] = r.GetInt32(3); d["reviews"] = r.GetInt32(4);
+                d["chats"] = r.GetInt32(5); d["unread"] = r.GetInt32(6);
+                d["reply"] = r.NextResult() && r.Read()
+                    ? new Dictionary<string, object> { { "id", r["Id"] }, { "kind", r["Kind"] as string ?? "plan" }, { "status", r["Status"] }, { "at", Billing.Iso(r["DecidedAt"]) } } : null;
+            }
+            // what waits for the owner (unread chats are among the waiting ones, so they don't count twice)
+            d["total"] = new[] { "orders", "pay", "returns", "reviews", "chats", "support" }.Sum(k => (int)d[k]);
+            d["shop"] = shop; d["inbox"] = inbox;
+            return d;
+        }
 
         public static void Devices(SqlConnection c, StoreInfo s, string mine, HttpResponse res)
         {
