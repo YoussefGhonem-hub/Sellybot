@@ -9,9 +9,11 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>علشان تفتح Sellybot بوشّك لو شغّلت قفل التطبيق.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>علشان تختار صورة (زي QR بتاع InstaPay) من الصور.</string>
+	<string>علشان تختار صور منتجاتك، أو صورة ترفعها زي اللوجو أو صورة عرض أو صورة تحويل.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>علشان تصوّر صورة ترفعها.</string>
+	<string>علشان تصوّر منتجاتك، أو صورة تبعتها لزبون أو ترفعها.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>علشان تحفظ صورة (زي QR بتاع الدفع أو كود الواتساب) في الصور.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

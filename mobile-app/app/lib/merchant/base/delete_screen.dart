@@ -34,6 +34,9 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       return;
     }
     final r = await Api.I.app('delete-account', body: {'password': pass.text, 'reason': why.text.trim()});
+    try {
+      await Me.I.reload();
+    } catch (_) {}
     if (mounted) setState(() => done = r.s('message', 'طلبك وصل، والإدارة هتمسح الحساب وكل بياناته خلال 7 أيام.'));
   }
 
@@ -43,6 +46,10 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     return SbPage(
       title: 'امسح حسابي',
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        if (done == null && Me.I.value.s('deleteAsked').isNotEmpty) ...[
+          Note('طلب مسح الحساب اتبعت يوم ${date(Me.I.value.s('deleteAsked'))}، والإدارة هتمسحه خلال 7 أيام. لو غيّرت رأيك كلّم الدعم.', color: s.warn, icon: '⏳'),
+          const SizedBox(height: 16),
+        ],
         if (done != null) ...[
           Note(done!, color: s.ok, icon: '✅'),
           const SizedBox(height: 16),
