@@ -471,7 +471,7 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
             {
                 // nobody left: done once nothing is in flight
                 using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.BcSends WHERE BroadcastId=@b AND Status='sending'", "@b", bid))
-                    if ((int)cmd.ExecuteScalar() == 0) { Set(c, bid, "Status='done', FinishedAt=SYSUTCDATETIME(), Note=NULL"); lock (Pictures) Pictures.Remove(bid); }
+                    if ((int)cmd.ExecuteScalar() == 0) { Set(c, bid, "Status='done', FinishedAt=SYSUTCDATETIME(), Note=NULL"); lock (Pictures) Pictures.Remove(bid); StoreEvents.OfferDone(c, storeId, bid); }
                     else Set(c, bid, "NextAt=DATEADD(MINUTE,1,SYSUTCDATETIME())");
                 return new Step();
             }
@@ -490,6 +490,7 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
             {
                 // waits (shown on the offer) and goes on by itself once WhatsApp / the bot is linked or renewed
                 Set(c, bid, "NextAt=DATEADD(MINUTE,15,SYSUTCDATETIME()), Note=@n", "@n", "⏸️ الإرسال مستني: " + why);
+                if (s != null) StoreEvents.OfferWaiting(c, storeId, bid, why);   // the owner's phone app, once per reason
                 return new Step();
             }
             var quiet = WaNotify.QuietUntil();   // nobody gets an offer at night, on either channel

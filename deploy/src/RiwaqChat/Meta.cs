@@ -418,8 +418,12 @@ namespace RiwaqChat
 
         public static void Set(SqlConnection c, int storeId, string status, string note)
         {
+            note = MetaApp.Cut(note, 400);
+            var was = Get(c, storeId);
             using (var cmd = Db.Cmd(c, "UPDATE dbo.MetaRequests SET Status=@st, Note=@n, UpdatedAt=SYSUTCDATETIME() WHERE StoreId=@s",
-                "@st", status, "@n", (object)MetaApp.Cut(note, 400) ?? DBNull.Value, "@s", storeId)) cmd.ExecuteNonQuery();
+                "@st", status, "@n", (object)note ?? DBNull.Value, "@s", storeId)) cmd.ExecuteNonQuery();
+            // the owner's phone app: done, or a new problem (not the same one again)
+            if (was != null && (was.Status != status || (status == Problem && (was.Note ?? "") != (note ?? "")))) StoreEvents.MetaAsk(c, storeId, status, note);
         }
 
         // After the admin links a channel for the store: done once the Page (and the Instagram account, when asked for) are linked
