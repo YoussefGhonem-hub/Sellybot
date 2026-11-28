@@ -985,8 +985,11 @@ ELSE
 
                     if (req.HttpMethod == "GET") { Web.Json(res, 200, await State(c, req, s)); return; }
                     if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }
-                    if (!Web.Allow("wa-own:" + s.Id, 40, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "جرّبت كتير، استنى شوية وجرّب تاني."); return; }
                     string action = (req.QueryString["action"] ?? "").ToLowerInvariant();
+                    // the QR is asked for every 4 s while it's on screen (dashboard.html pollQr, the app's linking screen): its own, larger
+                    // allowance, like wa-lines.ashx. Under the shared 40 an hour it ran out in under 3 minutes and blocked every other action.
+                    if (!(action == "qr" ? Web.Allow("wa-own-qr:" + s.Id, 600, TimeSpan.FromHours(1)) : Web.Allow("wa-own:" + s.Id, 40, TimeSpan.FromHours(1))))
+                    { Web.Error(res, 429, "rate_limited", "جرّبت كتير، استنى شوية وجرّب تاني."); return; }
                     var body = Web.Body(req, 4000);
 
                     if (action == "connect")
