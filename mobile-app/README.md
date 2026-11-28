@@ -70,14 +70,10 @@
 - **رقم النسخة:** `version:` في `pubspec.yaml`، وكل رفعة محتاجة رقم أكبر بعد الـ `+`.
 
 ## نسخة iPhone (TestFlight)
-iOS مابيتبنيش على Windows، فبيتبني على Mac في GitHub Actions: workflow اسمه **«Admin app (iOS)»** في `.github/workflows/mobile-ios.yml`.
-- **مع كل push للتطبيق على main:** بيتبني من غير توقيع، علشان يتأكد إن جزء iOS سليم.
-- **للرفع على TestFlight:** Actions > «Admin app (iOS)» > Run workflow > علّم «testflight». بس الأول حط الـ secrets دي بنفسك من Settings > Secrets and variables > Actions:
-  - `APPSTORE_KEY_ID`، و`APPSTORE_ISSUER_ID`.
-  - `APPSTORE_KEY_P8`: نص ملف مفتاح App Store Connect كله.
-  - `APPLE_TEAM_ID`.
-  - المفتاح لازم يكون بصلاحية **Admin**، علشان Xcode يعمل شهادة التوزيع لوحده.
-- **بعد الرفع:** النسخة بتظهر في TestFlight بعد ما Apple تعالجها، وتضيفها لجروب «Team».
+iOS مابيتبنيش على Windows، فبيتبني على Mac في GitHub Actions. فيه workflow-ين:
+- **«iPhone app to TestFlight»** (`.github/workflows/ios-testflight.yml`): مع كل push على `uat` بيغيّر التطبيق، بيتبني ويتوقّع ويترفع على TestFlight، ويتحط في جروب «Team» لوحده. ودي الطريقة الوحيدة للرفع. التفاصيل، والـ secrets، وأرقام الـ build، وتجديد الشهادة: [.github/IOS-TESTFLIGHT.md](../.github/IOS-TESTFLIGHT.md).
+- **«Admin app (iOS)»** (`.github/workflows/mobile-ios.yml`): مع كل push للتطبيق على `main`، بيتبني من غير توقيع، علشان يتأكد إن جزء iOS سليم. مابيرفعش حاجة.
+- **رقم النسخة:** `version:` في `pubspec.yaml` (زي 1.0.1). رقم الـ build بيحطه الـ workflow لوحده.
 
 ## الحد الأدنى للنسخة
 لو حصل تغيير في السيرفر والنسخ القديمة من التطبيق مش هتشتغل معاه، حط `AdminAppMin` في `dbo.AppSettings`، زي `1.1.0`. أي نسخة أقدم هتطلب من الأدمن يحدّث قبل ما يكمّل.
