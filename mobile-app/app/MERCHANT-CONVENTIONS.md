@@ -90,7 +90,7 @@ await Api.I.post('inbox.ashx', {'chan': 'wa', 'chat': '...', 'text': 'أهلًا
 - **Files** (`lib/ui/files.dart`):
   - **Pictures:** `pickImage(context)` gives a smaller JPEG with `.base64` / `.dataUrl` / `.width` / `.height`. `.smaller(480)` makes the small copy.
     - Product photos: `pickImages()`.
-    - A logo: `pickImage(context, png: true, trim: true, maxSide: 400)`.
+    - A logo: `pickImage(context, png: true, trim: true, maxSide: ...)` with the web's size (the chat's logo 400 px, «متجري»'s 900 px).
   - **Uploads:**
     - JSON: `{data: img.dataUrl}`. Check which form the web sends: a data URL or bare base64.
     - Multipart: `Api.I.multipart('inbox.ashx', q: {...}, fields: {...}, files: {'file': (bytes: b, name: 'x.jpg', mime: 'image/jpeg')}, onProgress: ...)`.

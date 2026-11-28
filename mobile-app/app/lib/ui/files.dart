@@ -30,7 +30,8 @@ class PickedImage {
   int get kb => (bytes.length / 1024).ceil();
 
   /// the same picture again, at most [maxSide] px on its longer side (e.g. the web's 480 px small copy of a product photo)
-  Future<PickedImage> smaller(int maxSide, {int quality = 80}) => compute(_resize, (bytes, maxSide, quality, false, false));
+  /// (a PNG stays a PNG, so a logo's transparency survives)
+  Future<PickedImage> smaller(int maxSide, {int quality = 80}) => compute(_resize, (bytes, maxSide, quality, mime == 'image/png', false));
 }
 
 PickedImage _resize((Uint8List, int, int, bool, bool) a) {
