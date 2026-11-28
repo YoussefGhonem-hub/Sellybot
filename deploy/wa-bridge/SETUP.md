@@ -179,6 +179,7 @@ secrets from one address in 10 minutes = refused for 10 minutes.
 | `GET /instances/{id}` / `DELETE /instances/{id}` | one number / log it out and delete it |
 | `GET /instances/{id}/status` | `{ status, me_id, state, reason, since }` |
 | `GET /instances/{id}/qr-code` | `{ qr: "data:image/png;base64,..." | null, status }`; asking starts the connection |
+| `POST /instances/{id}/pair` `{phone}` | linking with a code instead of the QR: `{ code: "ABCD1234", status, expires_in }` (or `{ linked: true }`); the owner types it in WhatsApp ← الأجهزة المرتبطة ← «الربط برقم التليفون». The code lives with its connection (about 2 minutes), `qr-code` says `pairing: true` while it does; errors `BAD_PHONE`, `ALREADY_LINKED`, `INSTANCE_FAILED`, `PAIR_NOT_READY`, `PAIR_FAILED` |
 | `POST /instances/{id}/start` · `/logout` | start the connection · unlink the phone (the login is deleted) |
 | `POST /instances/{id}/send-message` `{chat_id, text}` | queued, paced → `{ message_id, status: "pending" }`; header `Idempotency-Key` never sends twice |
 | `POST /instances/{id}/send-image` `{chat_id, base64|url, mimetype, caption}` | the same for a picture |

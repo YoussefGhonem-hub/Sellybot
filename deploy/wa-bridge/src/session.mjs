@@ -19,6 +19,18 @@ export const STATUS = { idle: 'STOPPED', connecting: 'STARTING', qr: 'SCAN_QR_CO
 const QR_IDLE_MS = 120000;      // a QR on nobody's screen for this long: the connection is closed (it's opened again when asked)
 const QR_WATCHED_MS = 45000;    // a QR asked for this recently is renewed when WhatsApp lets it expire
 const DOWN_NOTICE_MS = 90000;   // a dropped connection is reported only if it isn't back by then
+// Linking with a code instead of the QR (the store's phone can't scan a QR shown on its own screen): WhatsApp's library asks for an
+// 8-character code for a phone number on a connection that is waiting to be linked (sock.requestPairingCode); the owner types it in
+// WhatsApp ← الأجهزة المرتبطة ← «الربط برقم التليفون بدلًا من ذلك». The code lives only as long as that connection, which WhatsApp
+// ends after its last QR (about 2½ minutes from its start), so a code is asked for on a fresh connection.
+export const PAIR_MS = 120000;  // what we tell Sellybot a code is good for (under the connection's life)
+const PAIR_FRESH_MS = 15000;    // a connection older than this gets a new one before a code is asked on it
+const PAIR_WAIT_MS = 20000;     // how long to wait for the connection to be ready for a code
+
+// A real login (creds.json): WhatsApp's library writes the number into it as soon as a code is asked for, with the name "~" and no
+// account yet; the account comes when the phone accepts. Such a half-done login is not linked (and is thrown away unless it finishes).
+export function linkedCreds(c) { return !!(c && c.me && c.me.id) && !(c.me.name === '~' && !c.account); }
+export function halfCreds(c) { return !!(c && c.me && c.me.id) && !linkedCreds(c); }
 
 export class BridgeError extends Error {
   constructor(status, code, message) { super(message || code); this.status = status; this.code = code; }
@@ -30,6 +42,7 @@ export class Session {
     this.dir = `${cfg.dataDir}/auth/${id}`;
     this.state = 'idle'; this.reason = null; this.since = now(); this.number = null; this.qr = null; this.qrAt = 0; this.lastQrAsk = 0;
     this.sock = null; this.starting = null; this.attempts = 0; this.retryTimer = null; this.downTimer = null; this.stopping = false;
+    this.pairCode = null; this.pairPhone = null; this.pairAt = 0; this.qrStart = 0;   // a linking code asked for, and when this connection's first QR came
     this.seen = new Seen(4000, 12 * 3600e3, now);        // message ids already passed on to Sellybot
     this.sentIds = new Seen(3000, 6 * 3600e3, now);      // what we sent (never passed back as the owner typing)
     this.idem = new Seen(5000, 24 * 3600e3, now);        // Sellybot's idempotency keys -> our message id
@@ -41,9 +54,8 @@ export class Session {
   }
 
   get status() { return STATUS[this.state]; }
-  authed() {
-    try { const c = JSON.parse(fs.readFileSync(`${this.dir}/creds.json`, 'utf8')); return !!(c && c.me && c.me.id); } catch { return false; }
-  }
+  #creds() { try { return JSON.parse(fs.readFileSync(`${this.dir}/creds.json`, 'utf8')); } catch { return null; } }
+  authed() { return linkedCreds(this.#creds()); }
   info() {
     return { instance_uniquename: this.id, instance_name: this.name, status: this.status, state: this.state, me_id: this.number || '',
       is_api: true, since: new Date(this.since).toISOString(), reason: this.reason || '', created_at: this.createdAt, queue: this.pacer.pending };
@@ -67,6 +79,10 @@ export class Session {
     if (this.sock) return Promise.resolve();
     if (this.starting) return this.starting;
     clearTimeout(this.retryTimer); this.retryTimer = null; this.stopping = false;
+    // a code that was asked for and never accepted left a half-done login: it would only be refused, so the connection starts clean
+    // (not while a code is out: the phone accepting it restarts the connection, and that one must keep the new login)
+    if (!this.pairCode && halfCreds(this.#creds())) try { fs.rmSync(this.dir, { recursive: true, force: true }); } catch { }
+    this.qrStart = 0;
     if (this.state !== 'disconnected') this.#set('connecting');
     this.starting = (async () => {
       try {
@@ -87,12 +103,13 @@ export class Session {
     if (sock !== this.sock) return;   // an old connection's last words
     if (u.qr) {
       this.qrAt = this.now();
+      if (!this.qrStart) this.qrStart = this.qrAt;
       this.#set('qr');
       Promise.resolve(this.qrToDataUrl(u.qr)).then(d => { if (sock === this.sock) this.qr = d; }).catch(() => { });
     }
     if (u.connection === 'open') {
       clearTimeout(this.downTimer); this.downTimer = null;
-      this.attempts = 0; this.qr = null;
+      this.attempts = 0; this.qr = null; this.pairCode = null;
       this.number = digits((sock.user && sock.user.id) || '') || this.number;
       this.#set('open');
     }
@@ -100,6 +117,7 @@ export class Session {
       const err = u.lastDisconnect && u.lastDisconnect.error;
       const code = err && err.output ? err.output.statusCode : err && err.statusCode;
       this.sock = null; this.qr = null;
+      if (code !== 515) this.pairCode = null;   // the code dies with its connection (515: the phone accepted it, a new connection logs in)
       this.#closed(code);
     }
   }
@@ -171,17 +189,50 @@ export class Session {
 
   // a QR nobody has asked for in a while: close it (opened again on the next ask)
   sweepIdle() {
+    if (this.pairCode && this.now() - this.pairAt < PAIR_MS + 30000) return;   // someone is typing the code in WhatsApp
     if ((this.state === 'qr' || this.state === 'connecting') && this.sock && !this.authed() && this.now() - this.lastQrAsk > QR_IDLE_MS) this.stop('qr_idle');
   }
 
-  // the QR for the dashboard: { qr, status }; asking for it starts the connection when there's none
+  // the QR for the dashboard: { qr, status }; asking for it starts the connection when there's none.
+  // pairing: true while a linking code asked for on this connection can still be typed in WhatsApp
   askQr() {
     this.lastQrAsk = this.now();
     if (this.state === 'open') return { qr: null, status: this.status, linked: true };
     if (this.state === 'failed') return { qr: null, status: this.status };
     if (!this.sock && !this.starting && this.state !== 'disconnected') this.start();
-    return { qr: this.state === 'qr' ? this.qr : null, status: this.status };
+    return { qr: this.state === 'qr' ? this.qr : null, status: this.status, pairing: !!this.pairCode };
   }
+
+  // a linking code for this phone number (digits with the country code): { code, status, expires_in }, or { linked: true } when it is
+  // linked already. The QR keeps working next to it; whichever the phone uses links the number.
+  async pair(phone) {
+    const d = digits(phone);
+    if (!d || d.length < 8 || d.length > 15) throw new BridgeError(400, 'BAD_PHONE', 'phone: the number with its country code, digits only');
+    if (this.state === 'open') return { linked: true, status: this.status, me_id: this.number || '' };
+    if (this.state === 'failed') throw new BridgeError(409, 'INSTANCE_FAILED', 'WhatsApp refused this number');
+    if (this.authed()) throw new BridgeError(409, 'ALREADY_LINKED', 'this number has a login: log it out first');
+    this.lastQrAsk = this.now();
+    // the same number again a moment later (a second tap): the same code, on the same connection
+    if (this.pairCode && this.pairPhone === d && this.sock && this.now() - this.pairAt < PAIR_MS - 30000) return this.#pairInfo();
+    // a fresh connection: a code on an old one would die with it in a moment (and one connection carries one code)
+    if (this.starting) await this.starting;
+    if (this.sock && (this.pairCode || this.state !== 'qr' || this.now() - this.qrStart > PAIR_FRESH_MS)) await this.stop('pair');
+    this.pairCode = null;
+    if (!this.sock) await this.start();
+    const t0 = Date.now();
+    while (!(this.state === 'qr' && this.sock) && Date.now() - t0 < PAIR_WAIT_MS) await new Promise(r => setTimeout(r, 100));
+    const sock = this.sock;
+    if (!(this.state === 'qr' && sock) || typeof sock.requestPairingCode !== 'function') throw new BridgeError(504, 'PAIR_NOT_READY', 'WhatsApp is not ready for a code yet, try again');
+    let code;
+    try { code = await sock.requestPairingCode(d); }
+    catch (e) { this.log.warn('pairing code failed', { instance: this.id, error: e.message }); throw new BridgeError(502, 'PAIR_FAILED', 'WhatsApp gave no code'); }
+    code = String(code || '').toUpperCase();
+    if (sock !== this.sock || !/^[A-Z0-9]{8}$/.test(code)) throw new BridgeError(502, 'PAIR_FAILED', 'WhatsApp gave no code');
+    this.pairCode = code; this.pairPhone = d; this.pairAt = this.now();
+    this.log.info('pairing code', { instance: this.id });
+    return this.#pairInfo();
+  }
+  #pairInfo() { return { code: this.pairCode, status: this.status, expires_in: Math.max(0, Math.round((PAIR_MS - (this.now() - this.pairAt)) / 1000)) }; }
 
   // ---------- incoming ----------
   async #onUpsert({ messages, type }) {

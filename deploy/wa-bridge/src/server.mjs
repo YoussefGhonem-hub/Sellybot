@@ -73,6 +73,8 @@ export function createBridge(cfg, { makeSocket, fetchFn, log = makeLog('info') }
     ['GET', /^\/instances\/([a-z0-9]+)\/status$/, async (req, res, [id]) => { const s = manager.get(id); json(res, 200, { status: s.status, state: s.state, me_id: s.number || '', reason: s.reason || '', since: new Date(s.since).toISOString() }); }],
     ['GET', /^\/instances\/([a-z0-9]+)\/qr-code$/, async (req, res, [id]) => json(res, 200, manager.get(id).askQr())],
     ['POST', /^\/instances\/([a-z0-9]+)\/start$/, async (req, res, [id]) => { const s = manager.get(id); s.askQr(); json(res, 200, { ok: true, status: s.status }); }],
+    // linking with a code instead of the QR: { phone } -> { code, status, expires_in } (or { linked: true })
+    ['POST', /^\/instances\/([a-z0-9]+)\/pair$/, async (req, res, [id], url, body) => json(res, 200, await manager.get(id).pair(body.phone))],
     ['POST', /^\/instances\/([a-z0-9]+)\/logout$/, async (req, res, [id]) => { await manager.get(id).logout(); json(res, 200, { ok: true }); }],
     ['POST', /^\/instances\/([a-z0-9]+)\/send-message$/, async (req, res, [id], url, body) =>
       json(res, 200, manager.get(id).sendText(body.chat_id, body.text, req.headers['idempotency-key'] || body.idempotency_key))],
@@ -98,6 +100,8 @@ export function createBridge(cfg, { makeSocket, fetchFn, log = makeLog('info') }
       ['POST', /^\/_fake\/([a-z0-9]+)\/incoming$/, async (req, res, [id], url, b) => json(res, 200, { id: f.incoming(id, b) })],
       ['POST', /^\/_fake\/([a-z0-9]+)\/phone-logout$/, async (req, res, [id]) => { f.phoneLogout(id); json(res, 200, { ok: true }); }],
       ['POST', /^\/_fake\/([a-z0-9]+)\/drop$/, async (req, res, [id]) => { f.drop(id); json(res, 200, { ok: true }); }],
+      ['POST', /^\/_fake\/([a-z0-9]+)\/enter-code$/, async (req, res, [id], url, b) => json(res, 200, { ok: f.enterCode(id, b.code) })],
+      ['POST', /^\/_fake\/([a-z0-9]+)\/qr-expire$/, async (req, res, [id]) => { f.qrExpire(id); json(res, 200, { ok: true }); }],
       ['POST', /^\/_fake\/not-on-wa$/, async (req, res, m, url, b) => { f.notOnWa.add(String(b.number)); json(res, 200, { ok: true }); }],
       ['GET', /^\/_fake\/sent$/, async (req, res) => json(res, 200, f.sent)],
       ['POST', /^\/_fake\/reset$/, async (req, res) => { f.sent.length = 0; f.notOnWa.clear(); json(res, 200, { ok: true }); }],
