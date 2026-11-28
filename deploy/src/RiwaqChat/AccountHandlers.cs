@@ -21,6 +21,7 @@ namespace RiwaqChat
             return new Dictionary<string, object>
             {
                 { "id", s.Id }, { "slug", s.Slug }, { "name", s.Name }, { "email", s.OwnerEmail }, { "isAdmin", s.IsAdmin },
+                { "phone", s.OwnerPhone ?? "" },   // the owner's own WhatsApp (sign-up): the phone app sends them links there
                 { "appMin", StoreApp.MinVersion(c) },   // the lowest merchant phone app version that still works (AppSettings AppMin, "" = any)
                 { "deleteAsked", StoreApp.DeleteAsked(s) },   // «احذف حسابي» was asked: when (ISO), or "" (StoreApp.cs)
                 { "shop", Shops.MeJson(c, s) },   // show «متجري» (SellyStore, Shop.cs): null = not open to this store
