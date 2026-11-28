@@ -169,7 +169,7 @@ namespace RiwaqChat
                     using (var r = cmd.ExecuteReader()) { if (!r.Read()) return; orderId = (long)r["OrderId"]; name = (string)r["OrderName"]; }
                     string gid = "gid://shopify/Order/" + orderId.ToString(CultureInfo.InvariantCulture);
                     var creds = ShopifyAdmin.For(s);
-                    string reply;
+                    string reply, trouble = null;
                     if (yes)
                     {
                         if (creds != null) await ShopifyAdmin.AddTags(creds, gid, TagConfirmed);
@@ -189,8 +189,10 @@ namespace RiwaqChat
                         {
                             Mark(c, id, "failed", "الزبون رفض الطلب، بس الإلغاء في Shopify مانجحش: " + err + ". الغيه بإيدك.");
                             reply = "وصلنا إنك عايز تلغي طلبك " + name + "، وهنتواصل معاك نأكد الإلغاء 🙏";
+                            trouble = "الإلغاء في Shopify مانجحش (" + err + ")، الغيه بإيدك.";
                         }
                     }
+                    StoreEvents.Answered(c, storeId, "Shopify", name, yes, trouble, "/m/home", "ans-shopify-" + id);   // the owner's phone app (nothing told the owner before)
                     var token = WaAccount.Token(c, s);
                     if (token == null || string.IsNullOrEmpty(s.WaInstance)) return;
                     long? mine = WhatsAppBot.Save(c, s.Id, chatKey, false, reply, null);

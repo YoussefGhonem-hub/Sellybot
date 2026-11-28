@@ -106,6 +106,7 @@ namespace RiwaqChat
                 .Append("👈 كلّمه واتساب: https://wa.me/").Append(d.Phone).Append('\n')
                 .Append("📞 أو اتصل بيه وأكّد معاه الطلب.\n\n")
                 .Append("💡 لو رد على الواتساب بـ 1 أو 2 بعد كده، بيتأكد أو يتلغي لوحده.").ToString();
+            StoreEvents.NoReply(c, s.Id, d.Table, d.Id, d.Name, d.Customer, d.Total, d.Source, d.Phone);   // the owner's phone app
             var sent = await Team.Send(c, s, text, "sb-ocn-" + d.Table + "-" + d.Id);
             string to = (sent.Name ?? (string.IsNullOrEmpty(sent.Phone) ? "" : "انت")) + (string.IsNullOrEmpty(sent.Phone) ? "" : " · " + sent.Phone);
             using (var cmd = Db.Cmd(c, "UPDATE dbo." + d.Table + " SET AlertTo=@t WHERE Id=@id", "@t", to.Length > 80 ? to.Substring(0, 80) : to, "@id", d.Id)) cmd.ExecuteNonQuery();

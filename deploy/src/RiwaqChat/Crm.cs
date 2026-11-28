@@ -567,12 +567,12 @@ ELSE SELECT 0;";
             using (var cmd = Db.Cmd(c, "UPDATE dbo.CrmOrders SET Alert='shown' WHERE Id=@id AND Alert='due'", "@id", id)) if (cmd.ExecuteNonQuery() == 0) return;
             var s = Db.StoreById(c, storeId);
             if (s == null || s.Status != "active" || !AlertOn(c, storeId) || !PlanGate.Allows(c, s, ReturnsFeature)) return;
-            string name, phone, customer, total, src, status;
-            using (var cmd = Db.Cmd(c, "SELECT OrderName, Phone, Customer, Total, Currency, Source, Status FROM dbo.CrmOrders WHERE Id=@id", "@id", id))
+            string name, phone, customer, total, src, status, orderId;
+            using (var cmd = Db.Cmd(c, "SELECT OrderName, Phone, Customer, Total, Currency, Source, Status, OrderId FROM dbo.CrmOrders WHERE Id=@id", "@id", id))
             using (var r = cmd.ExecuteReader())
             {
                 if (!r.Read()) return;
-                name = r["OrderName"] as string ?? ""; phone = r["Phone"] as string; customer = (r["Customer"] as string ?? "").Trim(); src = r["Source"] as string; status = r["Status"] as string;
+                name = r["OrderName"] as string ?? ""; phone = r["Phone"] as string; customer = (r["Customer"] as string ?? "").Trim(); src = r["Source"] as string; status = r["Status"] as string; orderId = r["OrderId"] as string;
                 total = r["Total"] == DBNull.Value ? "" : Money((decimal)r["Total"], r["Currency"] as string);
             }
             if (phone == null || status != "open") return;
@@ -586,6 +586,7 @@ ELSE SELECT 0;";
                 .Append("👈 كلّمه واتساب: https://wa.me/").Append(phone).Append('\n')
                 .Append(origin.Length > 0 ? "👤 ملفه: " + origin + "/dashboard.html#customers/" + phone + "\n" : "")
                 .Append("\n💡 أكّد معاه بمكالمة، أو اطلب مصاريف الشحن مقدم قبل ما تشحن.").ToString();
+            StoreEvents.Risky(c, storeId, id, src, orderId, name, customer, total, SourceName(src), Why(h) + (h.Mark == "block" ? "" : " عندك قبل كده"));   // the owner's phone app
             var sent = await Team.Send(c, s, text, "sb-crm-" + id);
             string to = sent.Error != null ? "" : Team.Who(sent);
             using (var cmd = Db.Cmd(c, "UPDATE dbo.CrmOrders SET Alert=@a, AlertNote=@n WHERE Id=@id AND Alert='shown'", "@a", sent.Error == null ? "sent" : "failed",

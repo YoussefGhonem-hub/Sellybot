@@ -315,6 +315,7 @@ namespace RiwaqChat
                 if (had == LostText && string.IsNullOrEmpty(num)) return;   // known already
                 using (var cmd = Db.Cmd(c, line == 0 ? "UPDATE dbo.Stores SET WaNumber=NULL, WaStatus=@t WHERE Id=@s" : "UPDATE dbo.WaLines SET Number=NULL, Status=@t WHERE Id=@l AND StoreId=@s",
                     "@t", LostText, "@s", s.Id, "@l", line)) cmd.ExecuteNonQuery();
+                StoreEvents.WaLost(c, s.Id, line, num, false, "wa-lost-" + instance + "-" + DateTime.UtcNow.ToString("yyyyMMddHH"));   // the owner's phone app
                 Alert(s, line, num, "📵 *واتساب متجر " + s.Name + " اتفصل*" + (line > 0 ? " (رقم إضافي)" : "") + (num != null ? "\nالرقم: " + WaLine.Local(num) : "") +
                     "\nالموبايل شال الربط من «الأجهزة المرتبطة». صاحب المتجر شايف تنبيه في لوحته يربطه تاني بالـ QR.", "sb-wa-lost-" + instance + "-" + DateTime.UtcNow.ToString("yyyyMMddHH"));
                 return;
@@ -323,6 +324,7 @@ namespace RiwaqChat
             {
                 if (had == RefusedText) return;
                 WaLines.SetStatus(c, s.Id, line, RefusedText);
+                StoreEvents.WaLost(c, s.Id, line, num, true, "wa-refused-" + instance + "-" + DateTime.UtcNow.ToString("yyyyMMdd"));   // the owner's phone app
                 Alert(s, line, num, "🚫 *واتساب رفض رقم متجر " + s.Name + "*" + (num != null ? "\nالرقم: " + WaLine.Local(num) : "") + "\nممكن يكون الرقم اتحظر. افتح «سيرفر الواتساب» في الأدمن.", "sb-wa-refused-" + instance + "-" + DateTime.UtcNow.ToString("yyyyMMdd"));
                 return;
             }

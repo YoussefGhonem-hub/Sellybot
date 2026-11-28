@@ -86,6 +86,7 @@ WHEN MATCHED THEN UPDATE SET LastAt = SYSUTCDATETIME(), LastText = @t, LastFrom 
 WHEN NOT MATCHED AND @k = 1 THEN INSERT (StoreId, Chan, ChatId, LastAt, LastText, LastFrom, LastCustomerAt, Unread)
   VALUES (@s, @ch, @c, SYSUTCDATETIME(), @t, 1, SYSUTCDATETIME(), 1);",
                     "@s", storeId, "@ch", chan, "@c", Cut(chat, 100), "@t", Preview(body), "@k", kind)) cmd.ExecuteNonQuery();
+                if (kind == 1) StoreEvents.CustomerWrote(c, storeId, chan, Cut(chat, 100), Preview(body));   // the owner's phone app (once per chat until it's read)
             }
             catch (Exception ex) { Log.Error(ex); }   // never in the way of the message itself
         }
