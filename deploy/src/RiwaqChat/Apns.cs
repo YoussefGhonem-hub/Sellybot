@@ -116,7 +116,8 @@ namespace RiwaqChat
             }
         }
 
-        public class Device { public int Id; public string Name, Token, Env, Prefs; }
+        // Table: where the device is kept, AdminDevices (the admin app) or StoreDevices (the merchant app, StoreLive.cs)
+        public class Device { public int Id; public string Name, Token, Env, Prefs, Table = "AdminDevices"; }
 
         // one push; null = Apple took it, otherwise Apple's reason (BadDeviceToken, Unregistered, InvalidProviderToken, ...)
         public static async Task<string> Send(Creds k, Device d, string title, string body, string route, int badge, string thread)
@@ -137,7 +138,7 @@ namespace RiwaqChat
                 var m = Regex.Match(text ?? "", "\"reason\"\\s*:\\s*\"([^\"]+)\"");
                 var why = m.Success ? m.Groups[1].Value : "HTTP " + (int)r.StatusCode;
                 if (why == "BadDeviceToken" || why == "Unregistered" || why == "DeviceTokenNotForTopic")   // that phone no longer takes pushes for this app
-                    using (var c = Db.Open()) using (var cmd = Db.Cmd(c, "UPDATE dbo.AdminDevices SET PushToken=NULL WHERE Id=@id", "@id", d.Id)) cmd.ExecuteNonQuery();
+                    using (var c = Db.Open()) using (var cmd = Db.Cmd(c, "UPDATE dbo." + (d.Table == "StoreDevices" ? "StoreDevices" : "AdminDevices") + " SET PushToken=NULL WHERE Id=@id", "@id", d.Id)) cmd.ExecuteNonQuery();
                 return why;
             }
         }
