@@ -2,8 +2,9 @@ name: Admin app (iOS)
 
 # The Flutter app in mobile-app/app, built on a Mac.
 #   - every push to main that touches the app: a release build without signing (checks the iOS side compiles; no secrets needed)
-#   - Actions > "Admin app (iOS)" > Run workflow > testflight: signs it and uploads it to App Store Connect (TestFlight).
-#     That needs these repository secrets (Settings > Secrets and variables > Actions), added by the owner:
+#   - every push to uat that touches the app: signs it and uploads it to App Store Connect, so it shows in TestFlight by itself
+#   - Actions > "Admin app (iOS)" > Run workflow > testflight: the same upload by hand, from any branch.
+#     Uploads need these repository secrets (Settings > Secrets and variables > Actions), added by the owner:
 #       APPSTORE_KEY_ID      the App Store Connect API key's Key ID
 #       APPSTORE_ISSUER_ID   its Issuer ID (Users and Access > Integrations > App Store Connect API)
 #       APPSTORE_KEY_P8      the .p8 file's whole text
@@ -11,7 +12,7 @@ name: Admin app (iOS)
 #     The key needs the Admin role: Xcode makes and keeps the distribution certificate in the cloud with it.
 on:
   push:
-    branches: [main]
+    branches: [main, uat]
     paths: ["mobile-app/app/**", ".github/workflows/mobile-ios.yml"]
   workflow_dispatch:
     inputs:
@@ -20,9 +21,10 @@ on:
         type: boolean
         default: false
 
+# A newer check replaces an older one, but an upload is never cancelled halfway (uploads queue one after the other).
 concurrency:
-  group: mobile-ios-${{ github.ref }}
-  cancel-in-progress: true
+  group: mobile-ios-${{ github.ref }}-${{ (inputs.testflight || github.ref == 'refs/heads/uat') && 'upload' || 'check' }}
+  cancel-in-progress: ${{ !(inputs.testflight || github.ref == 'refs/heads/uat') }}
 
 permissions:
   contents: read
@@ -32,6 +34,8 @@ jobs:
     # Xcode 26 (the iOS 26 SDK): the workmanager plugin uses iOS 26 APIs
     runs-on: macos-26
     timeout-minutes: 60
+    env:
+      UPLOAD: ${{ (inputs.testflight || github.ref == 'refs/heads/uat') && 'yes' || 'no' }}
     defaults:
       run:
         working-directory: mobile-app/app
@@ -57,11 +61,11 @@ jobs:
           flutter analyze --no-fatal-infos
 
       - name: Build (no signing)
-        if: ${{ !inputs.testflight }}
+        if: ${{ env.UPLOAD != 'yes' }}
         run: flutter build ios --release --no-codesign
 
       - name: Sign and upload to TestFlight
-        if: ${{ inputs.testflight }}
+        if: ${{ env.UPLOAD == 'yes' }}
         env:
           KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
           ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
@@ -72,10 +76,14 @@ jobs:
             if [ -z "${!v}" ]; then echo "::error::A secret is missing ($v). See the top of this workflow."; exit 1; fi
           done
           KEY="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"
+          trap 'rm -f "$KEY"' EXIT
           printf '%s\n' "$KEY_P8" > "$KEY"
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
-          # every upload needs a build number App Store Connect hasn't seen
-          flutter build ios --release --no-codesign --build-number=$((GITHUB_RUN_NUMBER + 100))
+          # every upload needs a build number App Store Connect hasn't seen, higher than the last one:
+          # it grows with every run, a re-run of the same run gets the next number, and it stays above the old ones (run + 100)
+          BUILD=$((1000 + GITHUB_RUN_NUMBER * 10 + GITHUB_RUN_ATTEMPT))
+          echo "Build number $BUILD" >> "$GITHUB_STEP_SUMMARY"
+          flutter build ios --release --no-codesign --build-number=$BUILD
           cd ios
           xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Release -destination "generic/platform=iOS" \
             -archivePath "$RUNNER_TEMP/Runner.xcarchive" DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic "${AUTH[@]}" archive
