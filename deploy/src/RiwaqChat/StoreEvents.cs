@@ -251,11 +251,13 @@ IF INDEXPROPERTY(OBJECT_ID('dbo.StoreEvents'), 'IX_StoreEvents_Route', 'IndexID'
 
         // a customer wrote in a chat (Inbox.Touch). One notification per chat until someone from the store reads or answers it
         // (its unread count back to 0), then the next message notifies again; a chat left unread notifies again at most every hour.
+        // A bare «1» / «2» / «تمام» is left out: it answers an order confirmation (its own "order" event) or says nothing new.
         const int ChatAgainMinutes = 60;
         public static void CustomerWrote(SqlConnection c, int storeId, string chan, string chat, string preview)
         {
             try
             {
+                if (OrderConfirm.Decide(preview) != null) return;
                 int unread; string name;
                 using (var cmd = Db.Cmd(c, "SELECT Unread, Name FROM dbo.InboxChats WHERE StoreId=@s AND Chan=@ch AND ChatId=@c", "@s", storeId, "@ch", chan, "@c", chat))
                 using (var r = cmd.ExecuteReader()) { if (!r.Read()) return; unread = (int)r[0]; name = r[1] as string; }
@@ -369,12 +371,13 @@ IF INDEXPROPERTY(OBJECT_ID('dbo.StoreEvents'), 'IX_StoreEvents_Route', 'IndexID'
                 Add(c, storeId, "store", "⚠️ طلب ربط صفحتك محتاج منك حاجة", string.IsNullOrWhiteSpace(note) ? "افتح «ربط بحساباتك» وشوف المطلوب." : note.Trim(), "/m/meta", null);
         }
 
-        // ---------- the plan, the free trial and the WhatsApp service about to end (Jobs, at most once an hour) ----------
+        // ---------- the plan, the free trial and the WhatsApp service about to end (Jobs, at most every 10 minutes) ----------
         // 3 days and 1 day before, once each (the key holds the end date: after a renewal the next end is told again).
         // Nothing while a renewal waits for the admin (paid already), nor for a plan that moves to a lower one by itself.
         public static void Ending(SqlConnection c)
         {
-            if (!Web.Allow("store-ending", 1, TimeSpan.FromMinutes(55))) return;
+            int every; if (!int.TryParse(Web.Setting("StoreEndingEverySec"), out every) || every < 1) every = 600;   // the setting: tests only
+            if (!Web.Allow("store-ending", 1, TimeSpan.FromSeconds(every))) return;
             var now = DateTime.UtcNow;
             var rows = new List<Tuple<int, string, DateTime, string>>();   // store, what, ends, plan name
             int freeDays = Billing.FreeDays(c);
