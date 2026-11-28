@@ -21,6 +21,8 @@ namespace RiwaqChat
             return new Dictionary<string, object>
             {
                 { "id", s.Id }, { "slug", s.Slug }, { "name", s.Name }, { "email", s.OwnerEmail }, { "isAdmin", s.IsAdmin },
+                { "appMin", StoreApp.MinVersion(c) },   // the lowest merchant phone app version that still works (AppSettings AppMin, "" = any)
+                { "deleteAsked", StoreApp.DeleteAsked(s) },   // «احذف حسابي» was asked: when (ISO), or "" (StoreApp.cs)
                 { "shop", Shops.MeJson(c, s) },   // show «متجري» (SellyStore, Shop.cs): null = not open to this store
                 { "meta", MetaApp.Visible(c, s) },   // show the «مسنجر وإنستجرام» tab (Meta.cs)
                 { "hide", Inbox.Hide(c, s, Council.Hide(c, s, PlanGate.Hidden(c, s))) },   // the features this store's plan doesn't include: the dashboard doesn't draw them
@@ -94,10 +96,24 @@ namespace RiwaqChat
             using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Tickets WHERE StoreId=@s AND Status='answered'", "@s", storeId)) return (int)cmd.ExecuteScalar();
         }
 
+        // The signed-in owner's store, or null. A cookie given before Stores.SignedOutAt (other devices out, a new password) is
+        // refused here, on the store row this reads anyway: no extra query on any request.
         public static StoreInfo Require(HttpContext ctx, SqlConnection c)
         {
-            var id = Web.CurrentStoreId(ctx);
-            return id == null ? null : Db.StoreById(c, id.Value);
+            DateTime issued; var id = Web.CurrentStoreId(ctx, out issued);
+            return id == null ? null : Valid(Db.StoreById(c, id.Value), issued);
+        }
+
+        // the same from the cookie's value, for what reads it outside a page request (a SignalR hub)
+        public static StoreInfo FromCookie(SqlConnection c, string cookieValue)
+        {
+            DateTime issued; var id = Web.CheckStoreCookie(cookieValue, out issued);
+            return id == null ? null : Valid(Db.StoreById(c, id.Value), issued);
+        }
+
+        static StoreInfo Valid(StoreInfo s, DateTime issued)
+        {
+            return s == null || (s.SignedOutAt.HasValue && issued < s.SignedOutAt.Value) ? null : s;
         }
     }
 
@@ -124,7 +140,13 @@ namespace RiwaqChat
                     }
                     if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }
 
-                    if (action == "logout") { Web.SignOut(ctx); Web.Json(res, 200, new { ok = true }); return; }
+                    if (action == "logout")
+                    {
+                        // the phone app's long sign-in ends with it when it says which device it is (StoreApp.cs); the web sends nothing
+                        Dictionary<string, object> lb = null; try { lb = Web.Body(req, 5000); } catch (BadRequestException) { }
+                        StoreApp.DeviceLogout(c, Web.Str(lb, "device", 100));
+                        Web.SignOut(ctx); Web.Json(res, 200, new { ok = true }); return;
+                    }
 
                     var b = Web.Body(req, 5000);
                     string email = (Web.Str(b, "email", 200) ?? "").ToLowerInvariant();
@@ -151,7 +173,7 @@ namespace RiwaqChat
                         var s = email.Contains("@") ? Db.StoreByEmail(c, email) : Db.StoreBySlug(c, email);
                         if (s == null || !Web.CheckPassword(password, s.PasswordHash)) { Web.Error(res, 401, "bad_login", "بيانات الدخول أو الباسورد غلط."); return; }
                         Web.SignIn(ctx, s.Id);
-                        Web.Json(res, 200, Me.Describe(c, s));
+                        Web.Json(res, 200, StoreApp.WithDevice(c, s.Id, b, Me.Describe(c, s)));   // the phone app: its long sign-in on this device
                         return;
                     }
 
@@ -183,9 +205,10 @@ namespace RiwaqChat
                             "@welcome", "أهلاً بيك في **" + name + "**! 👋\nعندك أي سؤال؟ اسألني وأنا أساعدك على طول."))
                             id = (int)cmd.ExecuteScalar();
                         if (slug == Web.Setting("LegacyStore", "riwaq")) ImportLegacy(c, id);
-                        Referral.Join(c, ctx, id, email, phone);   // «دعوة تاجر»: the store whose invite link brought this one
+                        // «دعوة تاجر»: the store whose invite link brought this one (the browser's sb_ref cookie, or "ref" from the phone app)
+                        Referral.Join(c, ctx, id, email, phone, Web.Str(b, "ref", 40));
                         Web.SignIn(ctx, id);
-                        Web.Json(res, 200, Me.Describe(c, Db.StoreById(c, id)));
+                        Web.Json(res, 200, StoreApp.WithDevice(c, id, b, Me.Describe(c, Db.StoreById(c, id))));
                         return;
                     }
                     Web.Error(res, 404, "unknown_action");

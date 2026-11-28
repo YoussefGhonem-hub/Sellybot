@@ -122,14 +122,17 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Stores_Parent') EXEC s
                             if (!Web.Allow("brands-new:" + ShopBrands.Main(c, me).Id, 20, TimeSpan.FromDays(1))) { Web.Error(res, 429, "rate_limited", "عملت متاجر كتير النهارده، جرّب بكرة."); return; }
                             int id = ShopBrands.Create(c, ctx, me, b);
                             Web.SignIn(ctx, id);   // straight into the new store: it was made in this group just now
-                            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "id", id } }); return;
+                            // the phone app says which device it is: its long sign-in moves along, so it opens this store next time (StoreApp.cs)
+                            bool moved = StoreApp.MoveDevice(c, Web.Str(b, "device", 100), me, id);
+                            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "id", id }, { "device", moved } }); return;
                         }
                         if (a == "switch")
                         {
                             var id = Web.Int(b, "id"); var to = id.HasValue ? Db.StoreById(c, id.Value) : null;
                             if (!ShopBrands.Linked(c, me, to)) { Web.Error(res, 403, "not_linked", "المتجر ده مش من متاجرك."); return; }
                             Web.SignIn(ctx, to.Id);
-                            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "id", to.Id } }); return;
+                            bool moved = StoreApp.MoveDevice(c, Web.Str(b, "device", 100), me, to.Id);
+                            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "id", to.Id }, { "device", moved } }); return;
                         }
                         Web.Error(res, 404, "unknown_action"); return;
                     }

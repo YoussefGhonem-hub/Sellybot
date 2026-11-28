@@ -1218,6 +1218,7 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             if (id == null) { Web.Error(res, 400, "bad_request"); return; }
             if (pass.Length < 8) { Web.Error(res, 400, "weak_password", "الباسورد لازم يكون 8 حروف على الأقل."); return; }
             using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET PasswordHash=@h WHERE Id=@id", "@h", Web.HashPassword(pass), "@id", id.Value)) cmd.ExecuteNonQuery();
+            StoreApp.EndSessions(c, id.Value, null);   // a new password: the owner's old cookies and phone sign-ins end (StoreApp.cs)
             Web.Json(res, 200, new { ok = true });
         }
 

@@ -61,6 +61,8 @@ namespace RiwaqChat
         public string NextPlanName;
         public int NextDays;
         public int? ParentId;   // a second store of the same merchant: its main store (ShopBrands.cs)
+        public DateTime? SignedOutAt;   // every owner cookie given before it is ended (StoreApp.cs: other devices out, a new password)
+        public DateTime? DeleteAskedAt; // the owner asked for the account to be deleted (StoreApp.cs); the admin deletes it (StoreWipe.cs)
     }
 
     public class UsageInfo
@@ -291,6 +293,7 @@ namespace RiwaqChat
                 NextPlanName = r["NextPlanName"] as string,
                 NextDays = r["NextDays"] is int ? (int)r["NextDays"] : 0,
                 ParentId = ShopBrands.Parent(r),
+                SignedOutAt = StoreApp.When(r, "SignedOutAt"), DeleteAskedAt = StoreApp.When(r, "DeleteAskedAt"),
             };
         }
 
