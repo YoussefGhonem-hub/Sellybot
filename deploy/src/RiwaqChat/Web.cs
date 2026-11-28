@@ -204,7 +204,13 @@ namespace RiwaqChat
         }
 
         // ---------- login cookie: storeId|expiry|HMAC ----------
+        // The cookie says which store and until when: CookieDays from the sign-in, so it also says when it was given. It can be
+        // ended from the server: Stores.SignedOutAt («اخرج من الأجهزة التانية», a new password, a reset; StoreApp.cs) ends every
+        // cookie given before it. Me.Require checks that on the store row it reads anyway, so no request pays an extra round trip,
+        // and a cookie from before SignedOutAt existed keeps working (the column starts empty).
         const string Cookie = "rc_auth";
+        public const string StoreCookieName = Cookie;
+        public const int CookieDays = 14;
         static byte[] Secret()
         {
             var s = Setting("AuthSecret");
@@ -217,16 +223,32 @@ namespace RiwaqChat
             using (var h = new HMACSHA256(Secret())) return Convert.ToBase64String(h.ComputeHash(Encoding.UTF8.GetBytes(payload)));
         }
 
+        // Is the visitor on https? Cloudflare is in front in "Full (strict)" mode (Cloudflare -> this server is https too), so
+        // IsSecureConnection is true there; X-Forwarded-Proto / CF-Visitor cover a proxy that ends https before us. Believing them
+        // can only add Secure (a browser on plain http then keeps no cookie), never take it away. The production address
+        // (CanonicalHost) is https only (CanonicalHostModule, Cloudflare's "Always Use HTTPS"), so its cookies are always Secure.
+        // A local test site on http (no CanonicalHost) still gets cookies it can use.
+        public static bool SecureRequest(HttpRequest req)
+        {
+            if (req.IsSecureConnection) return true;
+            if (string.Equals(req.Headers["X-Forwarded-Proto"], "https", StringComparison.OrdinalIgnoreCase)) return true;
+            var v = req.Headers["CF-Visitor"];
+            if (v != null && v.IndexOf("\"https\"", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            var canonical = (Setting("CanonicalHost") ?? "").Trim().ToLowerInvariant();
+            var host = (req.Url.Host ?? "").ToLowerInvariant();
+            return canonical.Length > 0 && (host == canonical || host == "www." + canonical);
+        }
+
         public static void SignIn(HttpContext ctx, int storeId)
         {
-            long exp = DateTimeOffset.UtcNow.AddDays(14).ToUnixTimeSeconds();
+            long exp = DateTimeOffset.UtcNow.AddDays(CookieDays).ToUnixTimeSeconds();
             string payload = storeId + "|" + exp;
             var c = new HttpCookie(Cookie, payload + "|" + Sign(payload))
             {
                 HttpOnly = true,
-                Secure = ctx.Request.IsSecureConnection,
+                Secure = SecureRequest(ctx.Request),
                 Path = "/",
-                Expires = DateTime.UtcNow.AddDays(14),
+                Expires = DateTime.UtcNow.AddDays(CookieDays),
             };
             c.SameSite = SameSiteMode.Lax;
             ctx.Response.Cookies.Add(c);
@@ -238,11 +260,21 @@ namespace RiwaqChat
             ctx.Response.Cookies.Add(c);
         }
 
-        public static int? CurrentStoreId(HttpContext ctx)
+        // The store in the cookie while it's signed and not expired. Call Me.Require instead: it also refuses a cookie that was ended
+        // from the server (Stores.SignedOutAt). A SignalR hub reading the cookie itself: Me.FromCookie.
+        public static int? CurrentStoreId(HttpContext ctx) { DateTime issued; return CurrentStoreId(ctx, out issued); }
+        public static int? CurrentStoreId(HttpContext ctx, out DateTime issued)
         {
             var c = ctx.Request.Cookies[Cookie];
-            if (c == null || string.IsNullOrEmpty(c.Value)) return null;
-            var p = c.Value.Split('|');
+            return CheckStoreCookie(c == null ? null : c.Value, out issued);
+        }
+
+        // the cookie's value -> the store's id; issued = when it was given (CookieDays before it ends), to the second
+        public static int? CheckStoreCookie(string value, out DateTime issued)
+        {
+            issued = DateTime.MinValue;
+            if (string.IsNullOrEmpty(value)) return null;
+            var p = value.Split('|');
             if (p.Length != 3) return null;
             var payload = p[0] + "|" + p[1];
             var expected = Sign(payload);
@@ -250,10 +282,10 @@ namespace RiwaqChat
             int diff = 0;
             for (int i = 0; i < expected.Length; i++) diff |= expected[i] ^ p[2][i];
             if (diff != 0) return null;
-            long exp;
-            if (!long.TryParse(p[1], out exp) || exp < DateTimeOffset.UtcNow.ToUnixTimeSeconds()) return null;
-            int id;
-            return int.TryParse(p[0], out id) ? id : (int?)null;
+            long exp; int id;
+            if (!long.TryParse(p[1], out exp) || exp < DateTimeOffset.UtcNow.ToUnixTimeSeconds() || !int.TryParse(p[0], out id)) return null;
+            issued = DateTimeOffset.FromUnixTimeSeconds(exp).UtcDateTime.AddDays(-CookieDays);
+            return id;
         }
     }
 }

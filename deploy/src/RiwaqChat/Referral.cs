@@ -26,12 +26,13 @@ namespace RiwaqChat
         public static string Link(HttpRequest req, StoreInfo s) { return Link(WaAccount.Origin(req), s); }
         public static string Link(string origin, StoreInfo s) { return origin + "/start.html?ref=" + s.Slug; }
 
-        // At sign-up: the store whose link brought this one (cookie sb_ref). Not itself, not Sellybot's own store, and not a store with
-        // the same email or WhatsApp number. The cookie is cleared, so a second account from the same browser doesn't count again.
-        public static void Join(SqlConnection c, HttpContext ctx, int storeId, string email, string phone)
+        // At sign-up: the store whose link brought this one (cookie sb_ref, or "ref" in the sign-up itself from the phone app, which has
+        // no browser cookie: the deep link start.html?ref=). Not itself, not Sellybot's own store, and not a store with the same email or
+        // WhatsApp number. The cookie is cleared, so a second account from the same browser doesn't count again.
+        public static void Join(SqlConnection c, HttpContext ctx, int storeId, string email, string phone, string bodyRef = null)
         {
             var ck = ctx.Request.Cookies[Cookie];
-            string code = ck == null ? "" : (ck.Value ?? "").Trim().ToLowerInvariant();
+            string code = !string.IsNullOrWhiteSpace(bodyRef) ? bodyRef.Trim().ToLowerInvariant() : ck == null ? "" : (ck.Value ?? "").Trim().ToLowerInvariant();
             if (ck != null) ctx.Response.Cookies.Add(new HttpCookie(Cookie, "") { Expires = DateTime.UtcNow.AddDays(-1), Path = "/" });
             if (!Web.SlugRx.IsMatch(code) || code == SiteBot.Slug) return;
             var from = Db.StoreBySlug(c, code);
