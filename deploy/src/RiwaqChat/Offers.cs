@@ -861,6 +861,7 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
     // api/offers.ashx — the «📣 ابعت عرض» tab.
     //   GET                    the state (audiences with their counts, the owner's list, the offer being sent, past offers)
     //   GET ?image=<offer id>  that offer's picture (its owner only)
+    //   GET ?id=<offer id>     that offer with its counts and failed list (its owner only; 404 not_found otherwise)
     //   POST ?action=count     {audiences}                         -> {count}: how many numbers they make together
     //        ?action=test      {text, image, phone}                -> sends it now to that number (the owner's)
     //        ?action=create    {text, image, audiences}            -> starts sending (one offer at a time)
@@ -889,6 +890,17 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
                     {
                         int img;
                         if (int.TryParse(req.QueryString["image"], out img)) { Picture(c, s, img, res); return; }
+                        // ?id=<n>: one offer with its failed list (the phone app's /m/offers/<id>, where its notification opens), this store's only
+                        int one;
+                        if (int.TryParse(req.QueryString["id"], out one))
+                        {
+                            bool mine;
+                            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Broadcasts WHERE Id=@b AND StoreId=@s", "@b", one, "@s", s.Id)) mine = (int)cmd.ExecuteScalar() > 0;
+                            var o = mine ? Offers.OfferJson(c, one, true) : null;
+                            if (o == null) { Web.Error(res, 404, "not_found", "العرض ده مش موجود."); return; }
+                            Web.Json(res, 200, o);
+                            return;
+                        }
                         Web.Json(res, 200, Offers.State(c, s));
                         return;
                     }
