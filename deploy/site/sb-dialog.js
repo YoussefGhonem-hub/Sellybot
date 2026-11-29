@@ -2,8 +2,10 @@
    (loaded with defer; ci-deploy.ps1 stamps ?v= with the file's fingerprint, like sb-loader.js).
    Everything returns a Promise, so a call site reads  if (!(await sbConfirm(...))) return;  or  sbConfirm(...).then(...).
    - sbConfirm(text, o)        → true only when the main button was pressed (its "no" button, ×, Esc and the backdrop → false)
-   - sbPrompt(text, value, o)  → the text typed (trimmed), or null.  o.multiline = a textarea, o.type = "number",
-                                 o.required = the button waits for something typed
+   - sbPrompt(text, value, o)  → the text typed (trimmed), or null.  o.multiline = a textarea, o.type = "number" | "tel",
+                                 o.required = the button waits for something typed, o.placeholder,
+                                 o.check(text) → "" or why it can't be taken (said under the field, the dialog stays open),
+                                 o.error = a reason already shown under the field when it opens (e.g. the server refused the last one)
    - sbAlert(text, o)          → one button
    - sbCopy(url, o)            → the link in a box with «انسخ» (when the clipboard was refused)
    - SbDialog.ask(o)           → all of the above: { title, text, ok, no, danger, icon, input, value, copy, ... };
@@ -86,7 +88,7 @@
     var icon = o.icon || (o.danger ? "warn" : input ? "edit" : copy != null ? "link" : one ? "info" : "ask");
     var field = "";
     if (input === "textarea") field = '<div class="sbd-f"><textarea class="sbd-in" dir="auto" rows="4" maxlength="' + (o.max || 2000) + '"' + (o.placeholder ? ' placeholder="' + esc(o.placeholder) + '"' : "") + '>' + esc(o.value || "") + '</textarea></div>';
-    else if (input) field = '<div class="sbd-f"><input class="sbd-in" dir="auto" type="text"' + (input === "number" ? ' inputmode="decimal"' : "") +
+    else if (input) field = '<div class="sbd-f"><input class="sbd-in" dir="auto" type="text"' + (input === "number" ? ' inputmode="decimal"' : input === "tel" ? ' inputmode="tel" autocomplete="tel"' : "") +
       ' value="' + esc(o.value == null ? "" : o.value) + '" maxlength="' + (o.max || 300) + '"' + (o.placeholder ? ' placeholder="' + esc(o.placeholder) + '"' : "") + '></div>';
     else if (copy != null) field = '<div class="sbd-f sbd-cp"><input class="sbd-in" readonly value="' + esc(copy) + '" aria-label="اللينك"><button type="button" class="sbd-btn sbd-go sbd-cpy">انسخ</button></div>';
 
@@ -114,7 +116,8 @@
       if (input === "number" && v && !isFinite(+v.replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); }).replace(/,/g, ""))) return false;
       return true;
     }
-    function sync() { if (go && input) go.disabled = !valid(); if (err) err.textContent = input === "number" && value() && !valid() ? "اكتب رقم بس" : ""; }
+    var said = o.error || "";   // o.error on opening, o.check's answer after the button: shown until the text changes
+    function sync() { if (go && input) go.disabled = !valid(); if (err) err.textContent = input === "number" && value() && !valid() ? "اكتب رقم بس" : said; }
     function close(result) {
       if (done) return; done = true;
       root.classList.remove("on");
@@ -130,7 +133,8 @@
     function ok() {
       if (input) {
         if (!valid()) { sync(); fld.focus(); return; }
-        var v = value();
+        var v = value(), why = o.check ? o.check(v) : "";
+        if (why) { said = why; sync(); fld.focus(); return; }
         if (input === "number") v = v.replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); }).replace(/,/g, "");
         close(v);
       } else close(true);
@@ -142,7 +146,7 @@
     card.querySelector(".sbd-x").onclick = dismiss;
     root.addEventListener("mousedown", function (e) { if (e.target === root) root.dataset.down = "1"; });
     root.addEventListener("click", function (e) { if (e.target === root && root.dataset.down) dismiss(); delete root.dataset.down; });
-    if (fld && input) fld.addEventListener("input", sync);
+    if (fld && input) fld.addEventListener("input", function () { said = ""; sync(); });
     var cpy = card.querySelector(".sbd-cpy");
     if (cpy) cpy.onclick = function () {
       var said = function () { cpy.textContent = "اتنسخ ✅"; setTimeout(function () { cpy.textContent = "انسخ"; }, 1800); };
@@ -173,7 +177,7 @@
   var api = {
     ask: ask,
     confirm: function (text, o) { o = o || {}; o.text = o.text || text; return ask(o).then(function (r) { return r === true; }); },
-    prompt: function (text, value, o) { o = o || {}; o.text = o.text || text; o.value = value; o.input = o.input || (o.multiline ? "textarea" : o.type === "number" ? "number" : "text"); return ask(o); },
+    prompt: function (text, value, o) { o = o || {}; o.text = o.text || text; o.value = value; o.input = o.input || (o.multiline ? "textarea" : o.type === "number" ? "number" : o.type === "tel" ? "tel" : "text"); return ask(o); },
     alert: function (text, o) { o = o || {}; o.text = o.text || text; o.no = false; return ask(o).then(function () { }); },
     copy: function (url, o) { o = o || {}; o.copy = url; o.title = o.title || "انسخ اللينك"; o.text = o.text || "المتصفح ماسمحلناش ننسخه لوحدنا. دوس «انسخ» أو علّم على اللينك وانسخه."; return ask(o).then(function () { }); }
   };

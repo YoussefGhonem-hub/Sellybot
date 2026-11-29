@@ -1647,8 +1647,23 @@
     var r = await fetch("api/wa-admin.ashx" + (action ? "?action=" + action : ""), init), data = null;
     try { data = await r.json(); } catch (e) {}
     if (r.status === 401) { showLogin(); throw new Error("سجّل دخول تاني."); }
-    if (!r.ok) throw new Error((data && data.message) || "حصلت مشكلة، جرّب تاني.");
+    if (!r.ok) { var er = new Error((data && data.message) || "حصلت مشكلة، جرّب تاني."); er.status = r.status; er.code = data && data.error; throw er; }
     return data;
+  }
+  // a number as the server reads it (WaChat.Phone): 01001234567, 1001234567, +20 100 123 4567, 00201001234567, Arabic digits; else null
+  function wsPhone(v) {
+    var d = String(v || "").replace(/[٠-٩]/g, function (c) { return "٠١٢٣٤٥٦٧٨٩".indexOf(c); }).replace(/[۰-۹]/g, function (c) { return "۰۱۲۳۴۵۶۷۸۹".indexOf(c); }).replace(/\D/g, "");
+    if (d.indexOf("00") === 0) d = d.slice(2);
+    if (d.length === 11 && d.indexOf("01") === 0) d = "2" + d;
+    else if (d.length === 10 && /^1[0125]/.test(d)) d = "20" + d;
+    return d.length >= 8 && d.length <= 15 ? d : null;
+  }
+  // why a typed number can't be taken ("" = fine); what = what goes in the box, said when no digit was typed at all
+  function wsPhoneWhy(what) {
+    return function (v) {
+      if (wsPhone(v)) return "";
+      return /[0-9٠-٩۰-۹]/.test(v) ? "الرقم ده ناقص أو زيادة. اكتبه كده: 01001234567" : "اكتب هنا " + what + "، كده: 01001234567";
+    };
   }
   // a number's state on the server, in plain words
   var WB_ST = { WORKING: ["ok", "مربوط ✅"], SCAN_QR_CODE: ["warn", "مستني مسح الـ QR"], STARTING: ["warn", "بيبدأ…"], LOGGED_OUT: ["err", "اتفصل من الموبايل"],
@@ -1816,12 +1831,19 @@
     var what = b.dataset.ws, body = { do: what }, d = wsState || {};
     if (what === "reload") { loadWs(); return; }
     if (what === "pair") {
-      var ph = await sbPrompt("اكتب رقم واتساب Sellybot اللي هتربطه، وهيظهرلك كود من 8 حروف تكتبه في واتساب ← «الأجهزة المرتبطة» ← «ربط جهاز» ← «الربط برقم التليفون بدلًا من ذلك».", "", { title: "الربط بكود", ok: "هات الكود", no: "رجوع", required: true });
+      var ph = await sbPrompt("اكتب رقم واتساب Sellybot اللي هتربطه، وهيظهرلك كود من 8 حروف تكتبه في واتساب ← «الأجهزة المرتبطة» ← «ربط جهاز» ← «الربط برقم التليفون بدلًا من ذلك».", "", { title: "الربط بكود", ok: "هات الكود", no: "رجوع", required: true, type: "tel", placeholder: "01001234567", check: wsPhoneWhy("رقم واتساب Sellybot نفسه") });
       if (!ph) return; body.phone = ph;
     }
     if (what === "test") {
-      var to = await sbPrompt("رقم موبايل بكود الدولة، مثلًا 201001234567. هتوصله رسالة من رقم Sellybot.", "", { title: "رسالة تجربة", ok: "ابعتها", no: "رجوع", required: true });
-      if (!to) return; body.phone = to;
+      // the box asks for a number, not the message: the message is ready-made. A number the server refuses opens it again, with why.
+      var to = "", why = "";
+      for (;;) {
+        to = await sbPrompt("الرسالة جاهزة، انت بس اكتب رقم الموبايل اللي هتوصله (لازم يكون عليه واتساب). هتطلع من رقم Sellybot.", to, { title: "تبعت رسالة التجربة لأنهي رقم؟", ok: "ابعتها", no: "رجوع", required: true, type: "tel", placeholder: "01001234567", error: why, check: wsPhoneWhy("رقم الموبايل اللي هتوصله الرسالة، مش نص الرسالة") });
+        if (!to) return;
+        busy(b, true);
+        try { await waApi("site", { do: "test", phone: to }); busy(b, false); toast("✓ الرسالة اتبعتت لـ " + to); return; }
+        catch (err) { busy(b, false); if (err.status !== 400) { toast(err.message, true); return; } why = err.message; }
+      }
     }
     if (what === "enable") body.enabled = !d.enabled;
     if (what === "unlink" && !(await sbConfirm("الموبايل الحالي هيتفك، وهيظهرلك QR جديد تمسحه من الموبايل التاني.", { title: "تربط موبايل تاني؟", ok: "فكّه واعرض QR", no: "سيبه" }))) return;
@@ -1835,7 +1857,6 @@
         await sbAlert("اكتب الكود ده في واتساب على موبايل الرقم: «الأجهزة المرتبطة» ← «ربط جهاز» ← «الربط برقم التليفون بدلًا من ذلك». صالح " + fmt(Math.round((r.expiresIn || 120) / 60)) + " دقيقة.", { title: r.display || r.code, icon: "ok" });
         wsPoll(); return;
       }
-      if (what === "test") { toast("✓ الرسالة اتبعتت"); busy(b, false); return; }
       toast(what === "enable" ? (body.enabled ? "✓ سيلّي هيرد على الواتساب" : "✓ سيلّي وقف على الواتساب") : what === "disconnect" ? "اتلغى الربط" : "تم ✓");
       loadWs(); if (what === "link" || what === "disconnect") loadWaOnly();
     } catch (err) { toast(err.message, true); busy(b, false); }

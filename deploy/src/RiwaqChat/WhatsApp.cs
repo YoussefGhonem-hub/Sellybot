@@ -607,12 +607,13 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
             id = (id ?? "").ToLowerInvariant();
             return id.Length == 0 || id.EndsWith("@g.us") || id.Contains("broadcast") || id.EndsWith("@newsletter");
         }
-        // the number typed by the owner (01001234567 / +201001234567 / 201001234567) -> international digits
+        // the number typed by the owner (01001234567 / 1001234567 / +201001234567 / 201001234567) -> international digits
         public static string Phone(string input)
         {
             var d = Regex.Replace(ShopifyAdmin.ToLatinDigits(input ?? ""), @"\D", "");
             if (d.StartsWith("00")) d = d.Substring(2);
             if (d.Length == 11 && d.StartsWith("01")) d = "2" + d;   // Egyptian mobile without the country code
+            else if (d.Length == 10 && Regex.IsMatch(d, "^1[0125]")) d = "20" + d;   // ... and without its 0 too (Excel drops it); no country's number starts like that
             return d.Length >= 8 && d.Length <= 15 ? d : null;
         }
     }
@@ -1209,7 +1210,7 @@ ELSE
             {
                 if (!Web.Allow("wa-test:" + s.Id, 6, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "بعت رسايل تجربة كتير، استنى شوية."); return; }
                 string phone = WaChat.Phone(Web.Str(body, "phone", 40));
-                if (phone == null) { Web.Error(res, 400, "bad_phone", "اكتب رقم موبايل صح بكود الدولة، مثلًا 201001234567."); return; }
+                if (phone == null) { Web.Error(res, 400, "bad_phone", "ده مش رقم موبايل. اكتب رقم الموبايل اللي هتوصله الرسالة، كده: 01001234567 (أو بكود الدولة 201001234567)."); return; }
                 string text = "✅ رسالة تجربة من " + s.Name + ": الواتساب مربوط بـ Sellybot. ابعت أي سؤال من رقم تاني والمساعد هيرد عليه.";
                 var mine = WhatsAppBot.Save(c, s.Id, phone, false, text, null);   // so the echo (message.any) isn't taken for the owner typing
                 try { await Wapilot.Send(WaAccount.Token(c, s), s.WaInstance, phone, text, null); }
