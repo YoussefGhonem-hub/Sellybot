@@ -2108,6 +2108,8 @@
       <!-- «متجري» (SellyStore): its files are shop-admin/*.js, loaded when it opens; hidden until the admin opens it to this store (me.shop) -->
       <button data-tab="shop" id="shopTabBtn" hidden>🏪 متجري <span class="nb" id="shopNb" hidden></span></button>
       <button data-tab="customers" data-feat="crm">👥 زبايني</button>
+      <!-- «📊 تحليلات متجري» (Stats.cs, stats.js): the store's numbers from every place it sells -->
+      <button data-tab="stats" data-feat="stats">📊 تحليلات متجري</button>
       <!-- SellyChat (Inbox.cs, inbox.html): one inbox for every channel; hidden until the admin opens it (me.hide "inbox") -->
       <button data-tab="sellychat" data-feat="inbox">💬 محادثاتي</button>
       <button data-tab="data">📚 داتا المتجر</button>
@@ -3174,6 +3176,9 @@
 
   <!-- «👥 زبايني» (Crm.cs, api/customers.ashx): a file per customer, ready-made groups, and who to be careful with before shipping -->
   <section data-panel="shop" hidden><div id="shopRoot"></div></section>
+
+  <!-- «📊 تحليلات متجري» (Stats.cs, api/stats.ashx): drawn by stats.js, loaded when the tab opens -->
+  <section data-panel="stats" data-feat="stats" hidden><div id="stRoot"></div></section>
 
   <section data-panel="customers" data-feat="crm" hidden>
     <div class="page-title cr-title"><div><h2>👥 زبايني</h2><p>كل زبون في ملف واحد: أوردراته وكلامه<span data-feat="crmgroups">، ومين تبيعله تاني</span><span data-feat="returns">، ومين تاخد بالك منه قبل ما تشحن</span>.</p></div>
@@ -4473,6 +4478,7 @@
     if (tab === "social") loadSocial();
     if (tab === "offers") loadOffers();
     if (tab === "customers") loadCust();
+    if (tab === "stats") loadStats();
     if (tab === "shop") openShop();
     if (tab === "council") loadCouncil();
     if (tab === "telegram") loadTg(); else tgStopPoll();
@@ -4530,7 +4536,7 @@
     if (file) want = "customers";
     var shopV = /^shop\/([a-z]+)$/.exec(want);   // #shop/orders = that tab of «متجري» (the «متجري» reels' buttons)
     if (shopV) { want = "shop"; try { sessionStorage.setItem("sm-view", shopV[1]); } catch (e) { } }
-    go(["home", "data", "look", "install", "wa", "offers", "settings", "plan", "support"].indexOf(want) >= 0 || (want === "admin" && me.isAdmin) || (want === "social" && !$("socialTabBtn").hidden) || (want === "telegram" && hasF("telegram")) || (want === "customers" && hasF("crm")) || (want === "council" && hasF("council")) || (want === "sellychat" && hasF("inbox")) || (want === "shop" && me.shop) ? want : "home");
+    go(["home", "data", "look", "install", "wa", "offers", "settings", "plan", "support"].indexOf(want) >= 0 || (want === "admin" && me.isAdmin) || (want === "social" && !$("socialTabBtn").hidden) || (want === "telegram" && hasF("telegram")) || (want === "customers" && hasF("crm")) || (want === "stats" && hasF("stats")) || (want === "council" && hasF("council")) || (want === "sellychat" && hasF("inbox")) || (want === "shop" && me.shop) ? want : "home");
     if (file && current === "customers") crOpen(file[1]);
     setTimeout(showNews, 1200);   // what's new since this browser last looked
     ntStart();                    // 🔔 the notifications
@@ -4545,6 +4551,7 @@
   var HM_ROT = ["في ثانية ⚡", "24 ساعة في اليوم 🌙", "على موقعك 🌐", "وعلى واتساب 💬"];
   var HM_TILES = [
     ["customers", "👥", "زبايني", "ملف لكل زبون، ومين تبيعله تاني ومين تاخد بالك منه", "crm"],
+    ["stats", "📊", "تحليلات متجري", "كسبان ولا خسران، أحسن منتجاتك وأحسن زباينك", "stats"],
     ["offers", "📣", "ابعت عرض", "عرضك يوصل لزباينك على الواتساب والتيليجرام", "broadcast"],
     ["data", "📚", "داتا المتجر", "ارفع ملفاتك أو اربط متجرك، والمساعد يتعلّم منها"],
     ["look", "🎨", "شكل الشات", "أكتر من 30 شكل للفقاعة وأي لون يناسب براندك"],
@@ -7351,6 +7358,22 @@
       list: [["🎨", "أي لون بكود لون البراند بتاعك"], ["🐱", "أشكال مضحكة وأشكال لكل نوع متجر"], ["✨", "حركات بتشد الزبون يدوس ويسأل"]],
       chips: ["🐱 قطة", "🐼 باندا", "🎨 أي لون"] }
   };
+  // ---------------- «📊 تحليلات متجري» (api/stats.ashx): stats.js draws it, loaded the first time the tab opens ----------------
+  var stScript = null;
+  function loadStats() {
+    if (!stScript) stScript = new Promise(function (ok, no) {
+      var s = document.createElement("script"); s.src = "stats.js?v=20261129a"; s.onload = ok; s.onerror = function () { stScript = null; no(); }; document.head.appendChild(s);
+    });
+    stScript.then(function () {
+      window.SbStats.open($("stRoot"), {
+        api: api, fmt: fmt, esc: esc, toast: toast, hasF: hasF, me: me,
+        file: function (phone) { go("customers"); crOpen(phone); },
+        offer: function (aud, text) { bcPreset = { aud: aud, text: text }; go("offers"); },
+        report: function () { try { sessionStorage.setItem("sm-view", "report"); } catch (e) { } go("shop"); }
+      });
+    }).catch(function () { $("stRoot").innerHTML = '<div class="card">مقدرناش نفتح الصفحة. اعمل ريفريش وجرّب تاني.</div>'; });
+  }
+
   // ---------------- «👥 زبايني» (api/customers.ashx): a file per customer, ready-made groups, the returns alert ----------------
   var cr = null, crF = { g: "", m: "", q: "", sort: "recent" }, crPage = 0, crRows = [], crSeq = 0, crQT = null, crPollT = null, crPolls = 0;
   var crCur = null, crFrom = null, crTab = 0, crSumAt = 0;
