@@ -1,4 +1,4 @@
-/* «🧮 حاسبة المكسب» (2026-11-29, the user): what one product really earns a store that sells cash on delivery, before it sells.
+/* «🧮 احسبها الأول» (2026-11-29, the user): what one product really earns a store that sells cash on delivery, before it sells.
    Out of every 100 orders that come in: how many are confirmed, delivered, returned, and where each pound of the price goes.
    Used by calculator.html (open to anyone, the numbers kept in the address so they can be shared) and by dashboard.html's «calc» tab
    (prefill: the store's own confirm / delivery rates, average order and shipping costs from api/stats.ashx).

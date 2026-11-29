@@ -1,4 +1,4 @@
-// «🧮 حاسبة المكسب»: the phone's sum (lib/merchant/stats/calc.dart) must give what the site's calc.js gives.
+// «🧮 احسبها الأول»: the phone's sum (lib/merchant/stats/calc.dart) must give what the site's calc.js gives.
 // The expected numbers were printed by calc.js work() itself (D:\sellystore-work\stats-harness\calc-ref.cjs).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sellybot/merchant/stats/calc.dart';

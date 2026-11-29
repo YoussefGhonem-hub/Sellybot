@@ -1,4 +1,4 @@
-// «🧮 حاسبة المكسب»: the sum, the same as the web's calc.js work() (deploy/site/calc.js), so the phone and the site always agree.
+// «🧮 احسبها الأول»: the sum, the same as the web's calc.js work() (deploy/site/calc.js), so the phone and the site always agree.
 // For 100 orders that come in: how many are confirmed, delivered, returned, and what one delivered order really earns.
 // test/calc_test.dart checks it against numbers printed by calc.js itself.
 

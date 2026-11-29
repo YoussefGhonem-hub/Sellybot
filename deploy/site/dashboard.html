@@ -2137,7 +2137,7 @@
       <div class="dd">
         <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddMore">✨ المزيد <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="dd-menu" id="ddMore" role="menu" aria-label="المزيد">
-          <button type="button" data-tab="calc" role="menuitem"><span class="dd-ic">🧮</span><span><b>حاسبة المكسب</b><small>الأوردر هيكسّبك كام بجد</small></span></button>
+          <button type="button" data-tab="calc" role="menuitem"><span class="dd-ic">🧮</span><span><b>احسبها الأول</b><small>الأوردر هيكسّبك كام بجد</small></span></button>
           <button type="button" data-href="reels.html" role="menuitem"><span class="dd-ic">🎬</span><span><b>ريلز</b><small>فيديوهات بتشرح الموقع</small></span></button>
           <button type="button" data-href="about.html" role="menuitem"><span class="dd-ic">ℹ️</span><span><b>من نحن</b><small>مين إحنا وخدماتنا</small></span></button>
           <button type="button" id="ddDesktop" role="menuitem"><span class="dd-ic">🖥️</span><span><b>برنامج الكمبيوتر</b><small>نزّل Sellybot على Windows، مجاني</small></span></button>
@@ -3181,9 +3181,9 @@
   <!-- «📊 تحليلات متجري» (Stats.cs, api/stats.ashx): drawn by stats.js, loaded when the tab opens -->
   <section data-panel="stats" data-feat="stats" hidden><div id="stRoot"></div></section>
 
-  <!-- «🧮 حاسبة المكسب» (calc.js, also calculator.html for anyone): one product's real earning, filled from the store's own orders -->
+  <!-- «🧮 احسبها الأول» (calc.js, also calculator.html for anyone): one product's real earning, filled from the store's own orders -->
   <section data-panel="calc" hidden>
-    <div class="page-title"><div><h2>🧮 حاسبة المكسب</h2><p>قبل ما تسعّر منتج أو تصرف على إعلان: من كل ١٠٠ أوردر كام هيتسلّم، وكل جنيه في السعر بيروح فين.</p></div></div>
+    <div class="page-title"><div><h2>🧮 احسبها الأول</h2><p>قبل ما تسعّر منتج أو تصرف على إعلان: من كل ١٠٠ أوردر كام هيتسلّم، وكل جنيه في السعر بيروح فين.</p></div></div>
     <div id="calcRoot"></div>
   </section>
 
@@ -4301,7 +4301,7 @@
     e.preventDefault(); setMsg("lMsg", ""); $("lBtn").classList.add("loading");
     try {
       var r = await api("api/auth.ashx?action=login", { method: "POST", json: { email: $("lEmail").value, password: $("lPass").value } });
-      if (r && r.role === "superadmin") { $("lPass").value = ""; location.href = r.redirect || "admin.html"; return; }   // platform admin -> admin dashboard
+      if (r && r.role === "superadmin") { $("lPass").value = ""; location.href = backTo() || r.redirect || "admin.html"; return; }   // platform admin -> admin dashboard
       me = r; showApp(true);
     }
     catch (err) { setMsg("lMsg", err.message); shake(); }
@@ -4535,7 +4535,10 @@
   document.addEventListener("click", function (e) { if (!e.target.closest("#acct")) $("acctMenu").hidden = true; });
 
   // fresh = just logged in or signed up: always the home page. A reload keeps the tab in the address (#look...).
+  // ?back=calculator.html(#numbers): calculator.html sends visitors here to sign in / up and gets them back (the only page allowed)
+  function backTo() { var b = ""; try { b = new URLSearchParams(location.search).get("back") || ""; } catch (e) { } return /^calculator.html(#[A-Za-z0-9=&._-]{0,600})?$/.test(b) ? b : ""; }
   function showApp(fresh) {
+    if (backTo()) { var bk = backTo(); setTimeout(function () { location.replace(bk); }, 300); return; }   // a moment for the sign-up pixel
     $("authView").hidden = true; $("appView").hidden = false; $("navLinks").hidden = false; $("menuBtn").hidden = false; $("acct").hidden = false; heroStop();
     $("adminTabBtn").hidden = !me.isAdmin;
     // Messenger + Instagram: hidden until it opens to everyone (MetaApp.Visible), and when the plan has neither (applyPlanView)
@@ -7382,7 +7385,7 @@
     }).catch(function () { $("stRoot").innerHTML = '<div class="card">مقدرناش نفتح الصفحة. اعمل ريفريش وجرّب تاني.</div>'; });
   }
 
-  // ---------------- «🧮 حاسبة المكسب» (calc.js): «📥 املاها من أرقام متجري» reads the last 3 months from api/stats.ashx ----------------
+  // ---------------- «🧮 احسبها الأول» (calc.js): «📥 املاها من أرقام متجري» reads the last 3 months from api/stats.ashx ----------------
   var calcScript = null, calcOn = false;
   function loadCalc() {
     if (!calcScript) calcScript = new Promise(function (ok, no) {

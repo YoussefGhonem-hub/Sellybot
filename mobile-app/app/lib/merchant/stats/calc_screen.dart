@@ -1,4 +1,4 @@
-// /m/calc: «🧮 حاسبة المكسب», the web's calc.js (dashboard «حاسبة المكسب», calculator.html) on the phone, with the same sum (calc.dart).
+// /m/calc: «🧮 احسبها الأول», the web's calc.js (dashboard «احسبها الأول», calculator.html) on the phone, with the same sum (calc.dart).
 // What one product really earns a store that sells cash on delivery: out of every 100 orders that come in, how many are delivered,
 // returned or cancelled, where each pound of the price goes, the lowest price / the most ad cost / the lowest delivery rate before a loss,
 // the month, and a what-if table. Everything is worked out on the phone; the numbers are kept on it (sb.calc).
@@ -151,7 +151,7 @@ class _CalcScreenState extends State<CalcScreen> {
     final s = Sb.of(context);
     final o = calcWork(v);
     return SbPage(
-      title: '🧮 حاسبة المكسب',
+      title: '🧮 احسبها الأول',
       actions: [IconButton(tooltip: 'رجّع المثال', icon: const Icon(Icons.restart_alt_rounded), onPressed: _reset)],
       body: Column(children: [
         Expanded(

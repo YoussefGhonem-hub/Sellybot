@@ -183,7 +183,7 @@ class _StatsScreenState extends State<StatsScreen> {
       Kpi(icon: '👥', label: 'الزباين', value: fmt(k.i('customers')), sub: '${_chg(ch, 'customers')}${fmt(k.i('new'))} جداد · ${fmt(k.i('back'))} رجعوا'),
     ]));
     if (plus && d.has('money')) out.add(_money(context, d, mny));
-    // «🧮 حاسبة المكسب» (/m/calc): one product's real earning, filled from these same numbers
+    // «🧮 احسبها الأول» (/m/calc): one product's real earning, filled from these same numbers
     out.add(CardBox(
       key: const ValueKey('stats-calc'),
       onTap: () => context.push('/m/calc'),
@@ -192,7 +192,7 @@ class _StatsScreenState extends State<StatsScreen> {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('حاسبة المكسب', style: TextStyle(fontWeight: FontWeight.w700)),
+            const Text('احسبها الأول', style: TextStyle(fontWeight: FontWeight.w700)),
             Text('منتج واحد هيكسّبك كام بجد: أقل سعر، وأقصى إعلان، وأقل نسبة تسليم، من أرقام متجرك.', style: TextStyle(color: s.muted, fontSize: 12.5)),
           ]),
         ),

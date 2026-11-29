@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>حاسبة المكسب للبيع بالدفع عند الاستلام · Sellybot</title>
+<title>احسبها الأول: حاسبة المكسب للبيع بالدفع عند الاستلام · Sellybot</title>
 <meta name="description" content="حاسبة مجانية بالعربي: اكتب سعر منتجك وتكلفته والشحن والإعلان ونسبة التأكيد والتسليم، واعرف هتكسب كام فعلًا في كل أوردر، وأقل سعر تبيع بيه، وأقصى تكلفة إعلان.">
 <link rel="canonical" href="https://sellybot.online/calculator.html">
-<meta property="og:title" content="الأوردر ده هيكسّبك كام بجد؟ · حاسبة المكسب من Sellybot">
-<meta property="og:description" content="من كل ١٠٠ أوردر بيجولك: كام هيتسلّم، وكل جنيه في السعر بيروح فين. ببلاش ومن غير تسجيل.">
+<meta property="og:title" content="الأوردر ده هيكسّبك كام بجد؟ · احسبها الأول من Sellybot">
+<meta property="og:description" content="من كل ١٠٠ أوردر بيجولك: كام هيتسلّم، وكل جنيه في السعر بيروح فين. ببلاش بحساب Sellybot.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='12 2 60 72'%3E%3Cpath d='M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15' fill='none' stroke='%23E8774A' stroke-width='9' stroke-linecap='round'/%3E%3Cpath d='M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15' fill='none' stroke='%233a2a20' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
 <script>
   (function () {
@@ -77,6 +77,15 @@
   .ch-hero h1{font-size:clamp(30px,4.6vw,48px);line-height:1.2;margin:0 0 14px;font-weight:700;letter-spacing:-.4px}
   .ch-hero p{margin:0;font-size:17.5px;color:var(--muted);max-width:62ch}
   .ch-free{display:inline-block;margin-top:14px;font-size:14px;color:var(--muted)}
+  /* the sign-in gate: the calculator opens for anyone with a Sellybot account (the user, 2026-11-29) */
+  .ch-gate{max-width:640px;margin:6px auto 40px;padding:30px 24px;border:1px solid var(--line);border-radius:22px;background:var(--card);text-align:center;box-shadow:0 18px 40px -28px rgba(0,0,0,.35)}
+  .ch-gate .lock{font-size:38px;line-height:1;margin-bottom:10px}
+  .ch-gate h2{margin:0 0 8px;font-size:22px}
+  .ch-gate p{margin:0 auto 18px;color:var(--muted);max-width:46ch;line-height:1.7}
+  .ch-gate .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .ch-gate ul{list-style:none;padding:0;margin:0 0 20px;display:grid;gap:6px;font-size:14.5px}
+  .ch-gate.wait{opacity:.55}
+  .ch-gate.wait .row,.ch-gate.wait ul,.ch-gate.wait p{visibility:hidden}
   .ch-how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:56px;padding-top:30px;border-top:1px solid var(--line)}
   .ch-how h2{grid-column:1/-1;margin:0;font-size:22px}
   .ch-how h3{margin:0 0 6px;font-size:16px}
@@ -122,10 +131,21 @@
 <section class="ch-hero">
   <h1>الأوردر ده هيكسّبك كام بجد؟</h1>
   <p>اكتب سعر منتجك وتكلفته والشحن والإعلان. هتشوف من كل ١٠٠ أوردر بيجولك كام هيتسلّم وكام هيرجع، وكل جنيه في السعر بيروح فين، قبل ما تصرف على إعلان.</p>
-  <span class="ch-free">ببلاش ومن غير تسجيل. الحساب كله على جهازك، ومفيش رقم بيتبعت لحد.</span>
+  <span class="ch-free">ببلاش لأي حد عنده حساب على Sellybot. الحساب كله على جهازك، ومفيش رقم من أرقامك بيتبعت لحد.</span>
 </section>
 
 <div id="calc"></div>
+<!-- shown instead of the calculator until the visitor is signed in (a store account, or the platform admin) -->
+<section class="ch-gate wait" id="gate" aria-live="polite">
+  <div class="lock" aria-hidden="true">🔒</div>
+  <h2 id="gateTitle">بنتأكد إنك داخل بحسابك…</h2>
+  <p>الحاسبة ببلاش لأي حد عنده حساب على Sellybot. اعمل حسابك في دقيقة برقم موبايلك، وترجع هنا على طول بنفس الأرقام.</p>
+  <ul><li>✅ الحساب ببلاش ومعاه تجربة مجانية</li><li>✅ بعدها تملا الحاسبة من أوردراتك الحقيقية بدوسة</li></ul>
+  <div class="row">
+    <a class="btn" id="gateSignup" href="dashboard.html?signup=1&amp;back=calculator.html">اعمل حساب ببلاش</a>
+    <a class="btn ghost" id="gateLogin" href="dashboard.html?back=calculator.html">عندي حساب، سجّل دخول</a>
+  </div>
+</section>
 
 <section class="ch-how">
   <h2>بنحسبها إزاي</h2>
@@ -152,16 +172,26 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  window.SbCalc.mount($("calc"), { mode: "public" });
+  // only for someone signed in: a store owner (auth.ashx me) or the platform admin (superadmin.ashx me). Others get the gate,
+  // whose buttons come back here after signing in / up (dashboard.html?back=), with the shared numbers (#…) kept.
+  var back = "calculator.html" + (/^#[A-Za-z0-9=&._-]{1,600}$/.test(location.hash) ? location.hash : "");
+  $("gateSignup").href = "dashboard.html?signup=1&back=" + encodeURIComponent(back);
+  $("gateLogin").href = "dashboard.html?back=" + encodeURIComponent(back);
+  var opened = false;
+  function open() { if (opened) return; opened = true; $("gate").hidden = true; window.SbCalc.mount($("calc"), { mode: "public" }); }
+  function locked() { if (opened) return; $("gate").classList.remove("wait"); $("gateTitle").textContent = "سجّل دخول عشان تستخدم الحاسبة"; }
+  function who(u) { return fetch(u, { credentials: "same-origin", cache: "no-store", headers: { "X-Requested-With": "fetch" } }).then(function (r) { if (!r.ok) throw 0; return r; }); }
   var WA = "201041775995";
   function setWa() { if ($("footWa")) $("footWa").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent("أهلاً 👋 عايز أعرف أكتر عن Sellybot"); }
   setWa();
   fetch("api/plans.ashx", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) { if (d.wa) { WA = d.wa; setWa(); } }).catch(function () {});
   // already a customer: the dashboard has the same calculator, filled from the store's own orders
-  fetch("api/auth.ashx?action=me", { credentials: "same-origin", headers: { "X-Requested-With": "fetch" } }).then(function (r) {
-    if (!r.ok) return;
+  who("api/auth.ashx?action=me").then(function () {
+    open();
     $("navCta").textContent = "لوحة التحكم"; $("finalCta").textContent = "افتحها بأرقام متجري"; $("finalCta").href = "dashboard.html#calc";
-  }).catch(function () {});
+  }).catch(function () {
+    return who("api/superadmin.ashx?action=me").then(function () { open(); $("navCta").textContent = "لوحة الأدمن"; $("navCta").href = "admin.html"; });
+  }).catch(locked);
   $("yr").textContent = new Date().getFullYear();
   $("themeBtn").onclick = function () {
     var dark = document.documentElement.getAttribute("data-theme") !== "dark";

@@ -175,7 +175,7 @@ void main() {
           }
         }
       }
-      // «🧮 حاسبة المكسب»: a new price moves the answer, and «📥 املاها من أرقام متجري» fills it from the store's own orders
+      // «🧮 احسبها الأول»: a new price moves the answer, and «📥 املاها من أرقام متجري» fills it from the store's own orders
       if (only.isEmpty || only.split(',').contains('calc')) {
         await ThemeChoice.I.set(ThemeMode.light);
         step('calc: a price');
