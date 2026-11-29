@@ -213,6 +213,7 @@ namespace RiwaqChat
         public class OrderIn
         {
             public string Source, Id, Name, Phone, Customer, City, Currency, Items, Status; public decimal? Total; public DateTime At;
+            public List<Stats.Line> Lines;   // the products, for «تحليلات متجري» (Shopify / EasyOrders; null = not known)
         }
 
         // The status an order gets when the store's system says @st: never over one the owner set by hand; cancelled (or refunded) once
@@ -245,6 +246,7 @@ ELSE SELECT 0;";
                         "@ci", Cut(Blank(o.City), 80), "@t", (object)o.Total ?? DBNull.Value, "@cur", Cut(Blank(o.Currency), 8), "@i", Cut(Blank(o.Items), 300), "@st", o.Status, "@at", o.At))
                     {
                         bool isNew = Convert.ToInt32(cmd.ExecuteScalar()) == 1;
+                        if (o.Lines != null) Stats.SaveLines(c, storeId, o.Source, Cut(o.Id, 64), o.Lines);
                         Forget(storeId);
                         return isNew;
                     }
@@ -300,6 +302,7 @@ ELSE SELECT 0;";
                 string st = !string.IsNullOrEmpty(J(o, "cancelled_at")) ? (shipped ? "returned" : "cancelled") : shipped ? "shipped" : "open";
                 Take(c, s, new OrderIn { Source = "shopify", Id = id, Name = J(o, "name"), Phone = phone, Customer = full, City = J(ship, "city"), Total = D(J(o, "total_price")),
                     Currency = Cur(J(o, "currency")), Items = string.Join("، ", Arr(o, "line_items").Take(5).Select(x => (J(x, "title") ?? J(x, "name") ?? "").Trim() + Times(J(x, "quantity"))).Where(x => x.Length > 0)),
+                    Lines = Arr(o, "line_items").Select(x => new Stats.Line { Name = J(x, "title") ?? J(x, "name"), Sku = J(x, "sku"), Qty = Qty(J(x, "quantity")), Price = D(J(x, "price")) }).ToList(),
                     Status = st, At = When(J(o, "created_at")) ?? DateTime.UtcNow });
             }
             catch (JsonException) { }
@@ -308,7 +311,7 @@ ELSE SELECT 0;";
 
         const string OrderFields = "id name createdAt updatedAt cancelledAt displayFinancialStatus displayFulfillmentStatus {RET} tags paymentGatewayNames phone test " +
             "totalPriceSet { shopMoney { amount currencyCode } } shippingAddress { name phone countryCodeV2 city } billingAddress { name phone countryCodeV2 } " +
-            "lineItems(first:4) { nodes { name quantity } } fulfillments(first:3) { displayStatus deliveredAt } ";
+            "lineItems(first:10) { nodes { name title sku quantity originalUnitPriceSet { shopMoney { amount } } } } fulfillments(first:3) { displayStatus deliveredAt } ";
 
         static readonly ConcurrentDictionary<int, bool> Pulling = new ConcurrentDictionary<int, bool>();
         public static bool IsPulling(int storeId) { return Pulling.ContainsKey(storeId); }
@@ -417,6 +420,7 @@ ELSE SELECT 0;";
             else st = shipped ? "shipped" : "open";
             return new OrderIn { Source = "shopify", Id = id, Name = J(o, "name"), Phone = phone, Customer = J(ship, "name") ?? J(bill, "name"), City = J(ship, "city"),
                 Total = D(J(money, "amount")), Currency = Cur(J(money, "currencyCode")), Items = string.Join("، ", items.Select(x => (J(x, "name") ?? "").Trim() + Times(J(x, "quantity"))).Where(x => x.Length > 0)),
+                Lines = items.Select(x => new Stats.Line { Name = J(x, "title") ?? J(x, "name"), Sku = J(x, "sku"), Qty = Qty(J(x, "quantity")), Price = D(J(O(O(x, "originalUnitPriceSet"), "shopMoney"), "amount")) }).ToList(),
                 Status = st, At = When(J(o, "createdAt")) ?? DateTime.UtcNow };
         }
 
@@ -469,10 +473,23 @@ ELSE SELECT 0;";
                 if (string.IsNullOrEmpty(id)) return;
                 string shortId = EasyOrders.Str(o, "short_id");
                 Take(c, s, new OrderIn { Source = "eo", Id = id, Name = "#" + (shortId ?? id.Substring(0, Math.Min(8, id.Length))), Phone = OrderConfirm.Phone(EasyOrders.Str(o, "phone"), null),
-                    Customer = EasyOrders.Str(o, "full_name"), City = EasyOrders.Str(o, "government"), Total = EasyOrders.Num(o, "total_cost"), Items = string.Join("، ", EasyOrders.ItemLines(o).Take(5)),
+                    Customer = EasyOrders.Str(o, "full_name"), City = EasyOrders.Str(o, "government"), Total = EasyOrders.Num(o, "total_cost"), Items = string.Join("، ", EasyOrders.ItemLines(o).Take(5)), Lines = EoLines(o),
                     Status = EoStatus(EasyOrders.Str(o, "status")), At = When(EasyOrders.Str(o, "created_at")) ?? DateTime.UtcNow });
             }
             catch (Exception ex) { Log.Error(ex); }   // never stop the confirmation message over this
+        }
+
+        // EasyOrders' cart_items: the product's name, how many, and the price of one
+        static List<Stats.Line> EoLines(JsonElement o)
+        {
+            var list = new List<Stats.Line>();
+            foreach (var li in Arr(o, "cart_items").Take(30))
+            {
+                var pr = O(li, "product");
+                string name = J(pr, "name"); if (string.IsNullOrWhiteSpace(name)) continue;
+                list.Add(new Stats.Line { Name = name, Sku = J(pr, "sku"), Qty = (int)Math.Max(1, Math.Min(100000, EasyOrders.Num(li, "quantity") ?? 1)), Price = EasyOrders.Num(li, "price") ?? (pr.HasValue ? EasyOrders.Num(pr.Value, "price") : null) });
+            }
+            return list;
         }
 
         // the order-status-update webhook (its URL carries the store's key)
@@ -1062,6 +1079,7 @@ UPDATE dbo.ChatOrders SET Phone=NULL, Name=NULL, Address=NULL WHERE StoreId=@s A
         public static string SourceName(string src) { return src == "shop" ? "متجرك" : src == "eo" ? "EasyOrders" : src == "shopify" ? "Shopify" : src == "excel" ? "Excel" : "متسجل بإيدك"; }
         public static string Money(decimal n, string cur) { return n.ToString(n == Math.Floor(n) ? "#,0" : "#,0.##", CultureInfo.InvariantCulture) + " " + (string.IsNullOrWhiteSpace(cur) ? "ج.م" : cur); }
         static string Cur(string code) { return string.IsNullOrEmpty(code) ? null : code == "EGP" ? "ج.م" : code; }
+        static int Qty(string q) { int n; return int.TryParse(q, NumberStyles.Integer, CultureInfo.InvariantCulture, out n) && n > 0 ? Math.Min(n, 100000) : 1; }
         static string Times(string q) { return string.IsNullOrEmpty(q) || q == "1" ? "" : " × " + q; }
         static string Cut(string t, int n) { return t == null ? null : (t.Length > n ? t.Substring(0, n) : t); }
         static string Blank(string t) { return string.IsNullOrWhiteSpace(t) ? null : t.Trim(); }
