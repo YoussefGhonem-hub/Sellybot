@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/me.dart';
 import '../../ui/kit.dart';
+import '../orders/talk.dart';
 import 'common.dart';
 import 'crm_tools.dart';
 
@@ -239,6 +240,7 @@ class _CustomerScreenState extends State<CustomerScreen> {
         ),
       ]),
       Wrap(spacing: 8, runSpacing: 8, children: [
+        TalkButton(f.s('phone')),   // «💬 كلّمه في محادثاتي» (the store's own number), when the inbox is open and WhatsApp linked
         FilledButton(onPressed: () => openWhatsApp(context, f.s('phone')), child: const Text('💬 واتساب')),
         OutlinedButton(onPressed: () => openUrl(context, 'tel:+${f.s('phone')}'), child: const Text('📞 اتصل')),
         OutlinedButton(onPressed: () => copyText(context, localPhone(f.s('phone')), 'الرقم اتنسخ'), child: const Text('📋 انسخ الرقم')),

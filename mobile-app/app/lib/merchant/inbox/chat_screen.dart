@@ -7,6 +7,10 @@
 //   POST note {chan, chat, text} (1000) · assign {to: -1 nobody, 0 the owner, or an employee's id} · status {status: done|open}
 //        · bot {off} («المساعد ساكت هنا»); each answers {chat} (the header again)
 //   Messenger / Instagram: `window` = 24 hours after the customer's last message, the last moment an answer can go.
+//   The first load also has `orders` (InboxStart.Orders; null on the polls and on a chat that isn't WhatsApp): the customer's orders from
+//   every place the store sells, {list: [{src, id, name, total, cur, st, at, items, link?}], all, got, back, paid, file}, shown as a strip
+//   under the head (inbox.html ords). A «متجري» one (src "shop") opens /m/orders/<id>; link and file are the web dashboard's own.
+//   [draft] (the route's &text=) goes in the reply box when it's empty (inbox.html #new/<number>/<text>).
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -22,15 +26,15 @@ import 'common.dart';
 import 'snippets.dart';
 
 class ChatScreen extends StatelessWidget {
-  final String chan, chat;
-  const ChatScreen({super.key, required this.chan, required this.chat});
+  final String chan, chat, draft;
+  const ChatScreen({super.key, required this.chan, required this.chat, this.draft = ''});
   @override
-  Widget build(BuildContext context) => InboxGate(title: 'محادثة', child: () => _Chat(chan: chan, chat: chat));
+  Widget build(BuildContext context) => InboxGate(title: 'محادثة', child: () => _Chat(chan: chan, chat: chat, draft: draft));
 }
 
 class _Chat extends StatefulWidget {
-  final String chan, chat;
-  const _Chat({required this.chan, required this.chat});
+  final String chan, chat, draft;
+  const _Chat({required this.chan, required this.chat, this.draft = ''});
   @override
   State<_Chat> createState() => _ChatState();
 }
@@ -40,6 +44,8 @@ class _ChatState extends State<_Chat> with InboxPolling {
   Duration get every => const Duration(seconds: 3);
 
   Json? info;
+  // the customer's orders (the first load only)
+  Json? orders;
   Object? fail;
   bool loading = true, hasMore = false, loadingOlder = false;
   final _items = <String, Json>{};
@@ -88,9 +94,13 @@ class _ChatState extends State<_Chat> with InboxPolling {
       if (!mounted) return;
       setState(() {
         info = d.m('chat');
+        orders = d.mOrNull('orders');
         _add(d.ls('messages'), d.ls('notes'), first: true, more: d.b('more'));
         loading = false;
       });
+      // «💬 كلّمه في محادثاتي»: the order's first line, for the owner to send or change
+      final dr = widget.draft.trim();
+      if (dr.isNotEmpty && text.text.isEmpty) text.text = dr.length > 1000 ? dr.substring(0, 1000) : dr;
       Badges.I.refresh();
       startPolling();
     } catch (e) {
@@ -341,6 +351,7 @@ class _ChatState extends State<_Chat> with InboxPolling {
       body: SafeArea(
         top: false,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          ?_ords(context),
           Expanded(child: _thread(context)),
           _composer(context, c),
         ]),
@@ -362,6 +373,38 @@ class _ChatState extends State<_Chat> with InboxPolling {
         _ActPill(off ? '🤖 المساعد ساكت هنا' : '🤖 المساعد بيرد', busy: acting == 'bot', tone: off ? s.warn : null, onTap: _bot,
             tip: off ? 'دوس عشان المساعد يرجع يرد في المحادثة دي' : 'دوس عشان المساعد يسكت في المحادثة دي لحد ما ترجّعه'),
         _ActPill(done ? '↩️ افتحها تاني' : '✓ خلصت', busy: acting == 'status', tone: done ? null : s.ok, onTap: _status),
+      ]),
+    );
+  }
+
+  /// inbox.html ords(): «🧾 ٣ أوردرات · استلم ٢ · رجّع ١», then each order, newest first (6 at most)
+  Widget? _ords(BuildContext context) {
+    final o = orders;
+    final all = o?.i('all') ?? 0;
+    if (o == null || all <= 0) return null;
+    final s = Sb.of(context);
+    final got = o.i('got'), back = o.i('back');
+    final sum = '🧾 ${all == 1 ? 'أوردر واحد' : all == 2 ? 'أوردرين' : '${fmt(all)}${all <= 10 ? ' أوردرات' : ' أوردر'}'}'
+        '${got > 0 ? ' · استلم ${fmt(got)}' : ''}${back > 0 ? ' · رجّع ${fmt(back)}' : ''}';
+    final phone = info?.s('phone') ?? '';
+    return Container(
+      height: 46,
+      decoration: BoxDecoration(color: s.card, border: Border(bottom: BorderSide(color: s.line))),
+      child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), children: [
+        Center(child: Text(sum, style: TextStyle(color: s.muted, fontSize: 13))),
+        for (final x in o.ls('list'))
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 6),
+            child: _OrderChip(
+              x,
+              // a «متجري» order opens here; one from Shopify, EasyOrders or Excel opens the customer's file (the web's links)
+              onTap: x.s('src') == 'shop' && Me.I.hasShop
+                  ? () => context.push('/m/orders/${x.s('id')}')
+                  : phone.isNotEmpty && Me.I.can('crm') && InboxWho.owner
+                      ? () => context.push('/m/customer?phone=$phone')
+                      : null,
+            ),
+          ),
       ]),
     );
   }
@@ -536,6 +579,57 @@ class _ChatState extends State<_Chat> with InboxPolling {
 }
 
 // ---------------------------------------------------------------- pieces
+
+/// inbox.html ST: an order's status in the strip, and its tone (y / "" / ok / bad)
+const _st = <String, (String, String)>{
+  'new': ('جديد', 'y'),
+  'noreply': ('مردّش', 'y'),
+  'confirmed': ('متأكد', ''),
+  'shipped': ('اتشحن', ''),
+  'out': ('مع المندوب', ''),
+  'delivered': ('اتسلّم', 'ok'),
+  'returned': ('رجع', 'bad'),
+  'cancelled': ('اتلغى', 'bad'),
+  'open': ('مفتوح', ''),
+};
+
+/// one order in the strip: its name, status, total and day; [items] when held
+class _OrderChip extends StatelessWidget {
+  final Json x;
+  final VoidCallback? onTap;
+  const _OrderChip(this.x, {this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    final st = _st[x.s('st')] ?? (x.s('st'), '');
+    final tone = switch (st.$2) { 'ok' => s.ok, 'bad' => s.err, 'y' => s.warn, _ => s.muted };
+    final cur = x.s('cur');
+    final d = parseIso(x.s('at'));
+    final chip = Material(
+      color: s.soft,
+      shape: StadiumBorder(side: BorderSide(color: onTap != null ? s.brand.withValues(alpha: .45) : s.line)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(x.s('name'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+              decoration: BoxDecoration(color: tone.withValues(alpha: .14), borderRadius: BorderRadius.circular(999)),
+              child: Text(st.$1, style: TextStyle(fontSize: 11.5, height: 1.5, color: tone)),
+            ),
+            if (x['total'] != null) ...[const SizedBox(width: 6), Text('${fmt(x.n('total').round())}${cur.isNotEmpty && cur != 'EGP' ? ' $cur' : ' ج.م'}', style: const TextStyle(fontSize: 13))],
+            if (d != null) ...[const SizedBox(width: 6), Text(arDigits('${d.day} ${months[d.month - 1]}'), style: TextStyle(color: s.muted, fontSize: 12))],
+          ]),
+        ),
+      ),
+    );
+    return x.s('items').isEmpty ? chip : Tooltip(message: x.s('items'), child: chip);
+  }
+}
 
 class _ActPill extends StatelessWidget {
   final String text;

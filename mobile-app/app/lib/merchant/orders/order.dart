@@ -16,6 +16,7 @@ import 'common.dart';
 import 'edit.dart';
 import 'print.dart';
 import 'ship.dart';
+import 'talk.dart';
 
 class OrderScreen extends StatefulWidget {
   final int id;
@@ -235,6 +236,8 @@ class _OrderScreenState extends State<OrderScreen> {
           ),
         const SizedBox(height: 6),
         Buttons([
+          // «💬 كلّمه في محادثاتي» (sell.js SB.talk): the same first line as the WhatsApp button, in the reply box
+          if (inboxOn()) TalkButton(o.s('phone'), text: hello),
           OutlinedButton.icon(onPressed: () => openWhatsApp(context, o.s('phone'), hello), icon: const Icon(Icons.chat_rounded, size: 18), label: const Text('واتساب')),
           OutlinedButton.icon(onPressed: () => openUrl(context, 'tel:${o.s('phone')}'), icon: const Icon(Icons.call_rounded, size: 18), label: const Text('اتصل')),
           if (Me.I.can('crm')) OutlinedButton.icon(onPressed: () => context.push('/m/customer?phone=${waNumber(o.s('phone'))}'), icon: const Icon(Icons.person_rounded, size: 18), label: const Text('ملف الزبون')),

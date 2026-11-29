@@ -4,7 +4,7 @@
 //   /m/orders/new      «أوردر بالتليفون»
 //   /m/orders/:id      one order
 //   /m/prep            «قايمة التجهيز»
-//   /m/returns         «المرتجعات والاستبدال»
+//   /m/returns?st=<new|approved|received|done|''|back>   «المرتجعات والاستبدال» (back = «📦 رجعت من الشحن»)
 //   /m/reviews         «التقييمات»
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,7 +23,7 @@ final ordersRoutes = <RouteBase>[
   mTop('/m/orders/new', (s) => const PhoneOrderScreen()),
   mTop('/m/orders/:id', (s) => OrderScreen(id: idOf(s))),
   mTop('/m/prep', (s) => const PrepScreen()),
-  mTop('/m/returns', (s) => const ReturnsScreen()),
+  mTop('/m/returns', (s) => ReturnsScreen(st: qp(s, 'st', 'new'))),
   mTop('/m/reviews', (s) => const ReviewsScreen()),
 ];
 

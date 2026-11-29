@@ -1,6 +1,7 @@
 // The merchant app: phase 4 (محادثاتي, SellyChat) of ../../../../MERCHANT-PHASES.md. The exported names are what lib/router.dart uses.
 //   tab  MChatsScreen (chats_screen.dart): the list, shown by the router when the plan has «محادثاتي»
-//   /m/chat?chan=<chan>&chat=<chat>  one conversation (chat_screen.dart), the same chan/chat as inbox.html
+//   /m/chat?chan=<chan>&chat=<chat>[&text=<a first message>]  one conversation (chat_screen.dart), the same chan/chat as inbox.html;
+//                                    text goes in an empty reply box (inbox.html #new/<number>/<text>: «💬 كلّمه في محادثاتي» on an order)
 //   /m/inbox-team                    the owner's team of employees (team_screen.dart)
 // Every screen shows the server's «مش متاح» words instead when the plan hides «محادثاتي» (common.dart InboxGate).
 import 'package:go_router/go_router.dart';
@@ -14,6 +15,6 @@ export 'chats_screen.dart' show MChatsScreen;
 
 /// this folder's screens on top of the bar
 final inboxRoutes = <RouteBase>[
-  mTop('/m/chat', (s) => ChatScreen(key: ValueKey('${qp(s, 'chan')}|${qp(s, 'chat')}'), chan: qp(s, 'chan'), chat: qp(s, 'chat'))),
+  mTop('/m/chat', (s) => ChatScreen(key: ValueKey('${qp(s, 'chan')}|${qp(s, 'chat')}'), chan: qp(s, 'chan'), chat: qp(s, 'chat'), draft: qp(s, 'text'))),
   mTop('/m/inbox-team', (s) => const InboxTeamScreen()),
 ];

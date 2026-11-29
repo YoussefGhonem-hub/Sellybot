@@ -1,5 +1,6 @@
 // /m/shop-info: «البيانات» (app.js V.info): the name, the link and the kind of store; contact and social pages; the seller's data the law
-// asks for; ordering; the days to return; the vacation. «احفظ» = POST {a:"info", name, nameEn, slug, biz} then {a:"settings", settings}
+// asks for; ordering; «التذكير والملخص اليومي» (desk.js V.feat: alerts.daily / dailyWa / remind / remindWa / delivered); the days to
+// return; the vacation. «احفظ» = POST {a:"info", name, nameEn, slug, biz} then {a:"settings", settings}
 // (ShopLook.CleanSettings merges each part with what the store had). A live store's new name or link waits for the admin.
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,6 +38,8 @@ class _InfoFormState extends State<_InfoForm> {
   late final returnsDays = TextEditingController(text: numText(set.i('returnsDays', 14) == 0 ? 14 : set.i('returnsDays', 14)));
   late final order = {for (final k in ['phone2', 'area', 'waBtn', 'confirm']) k: set.m('order')[k] != false};
   late bool alertWa = set.m('alerts')['wa'] != false;
+  // «التذكير والملخص اليومي» (desk.js V.feat, ShopVisits.cs): on unless turned off
+  late final remind = {for (final k in ['daily', 'dailyWa', 'remind', 'remindWa', 'delivered']) k: set.m('alerts')[k] != false};
   late bool vacOn = set.m('vacation').b('on');
   late String vacUntil = set.m('vacation').s('until');
   late final vacMsg = twoOf(set.m('vacation')['msg']);
@@ -61,7 +64,7 @@ class _InfoFormState extends State<_InfoForm> {
         'social': {for (final e in so.entries) e.key: e.value.text.trim()},
         'legal': {for (final e in lg.entries) e.key: e.value.text.trim()},
         'order': {'min': numOf(min), 'maxQty': numOf(maxQty), ...order},
-        'alerts': {'wa': alertWa},
+        'alerts': {'wa': alertWa, ...remind},
         'returnsDays': numOf(returnsDays),
         'vacation': {'on': vacOn, 'until': vacUntil, 'msg': twoText(vacMsg)},
       },
@@ -151,6 +154,15 @@ class _InfoFormState extends State<_InfoForm> {
                   })),
             ]),
           ]),
+          FormCard(title: 'التذكير والملخص اليومي', sub: 'بيوصلوك في 🔔 لوحة التحكم وتطبيق Sellybot، وعلى الواتساب من رقم متجرك لو سايبه شغال.', children: [
+            Column(children: [
+              _rm('daily', 'ملخص آخر اليوم، الساعة 10 بالليل', 'كام زائر وكام أوردر، الأكتر مشاهدة، الزوار جم منين، واللي مستنيك'),
+              _rm('dailyWa', 'ابعتهولي على الواتساب كمان${linked ? '' : ' (محتاجة رقم واتساب مربوط)'}'),
+              _rm('remind', 'فكّرني بالأوردرات اللي مستنية، الساعة 11 الصبح', 'مستنية تأكيدك، أو متأكدة ولسه متشحنتش، أو الزبون اختار يستلمها النهارده. مابيجيش لو مفيش حاجة مستنية.'),
+              _rm('remindWa', 'ابعتهولي على الواتساب كمان${linked ? '' : ' (محتاجة رقم واتساب مربوط)'}'),
+              _rm('delivered', 'لما شركة الشحن تسلّم أوردر للزبون', 'إشعار بس، من غير واتساب'),
+            ]),
+          ]),
           FormCard(title: 'الاسترجاع', children: [
             NumField(returnsDays, 'الزبون يقدر يرجّع خلال كام يوم', helper: 'القانون: 14 يوم على الأقل', onChanged: (_) => mark()),
           ]),
@@ -190,6 +202,15 @@ class _InfoFormState extends State<_InfoForm> {
       ),
     );
   }
+
+  Widget _rm(String k, String t, [String? sub]) => SwitchRow(
+      title: t,
+      sub: sub,
+      value: remind[k]!,
+      onChanged: (v) => setState(() {
+            remind[k] = v;
+            dirty = true;
+          }));
 
   Widget _sw(String k, String t, String sub) => SwitchRow(
       title: t,

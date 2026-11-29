@@ -1,6 +1,9 @@
 // /m/shop-home: «المتجر», the web's «متجري» frame and home (shop-admin/app.js head(), V.home, rentCard, SB.wizard, SB.fill,
 // G.acts.preview / publish / submit / unsubmit / noteOk, seasons.js tipLine). The first time (no biz yet) it is «أهلًا بيك في متجرك الجديد».
 //   GET  shop.ashx?a=state · ?a=home · ?a=sea
+//        home (ShopOwner.Home + ShopVisits): today / week / month {orders, sales, visitors, visits, views, carts, checkouts, webOrders,
+//        cancelled, returned, seen: [{id, name, im, views, carts, sold}] (top 5), from: [[label, n]]}, days, top, low, now (visitors in
+//        the last 5 minutes), yday {visitors, visits, orders, sales}, waits {fresh, ship, today, returns, back}
 //   POST {a: preview {share} | diff | publish {note} | submit | unsubmit | note-ok | info | template | cat-ready | fill | settings | seen | look | sea-seen}
 import 'dart:typed_data';
 
@@ -46,10 +49,14 @@ class _ShopHomeScreenState extends State<ShopHomeScreen> {
     await _extras();
   }
 
-  /// opens a screen, then the state again (a step may be done now)
+  /// opens a screen, then the state and the numbers again (a step may be done now, an order shipped)
   Future<void> go(String path) async {
     await context.push(path);
-    if (mounted) ShopState.I.load().catchError((Object _) => <String, dynamic>{});
+    if (!mounted) return;
+    ShopState.I.load().catchError((Object _) => <String, dynamic>{});
+    shopGet('home').then((h) {
+      if (mounted) setState(() => home = h);
+    }).catchError((Object _) {});
   }
 
   /// the first screen is done (info, template, cat-ready were sent): the state again, then «اختار شكل متجرك» (app.js wzGo)
@@ -79,7 +86,7 @@ class _ShopHomeScreenState extends State<ShopHomeScreen> {
     final steps = st.ls('steps');
     final must = steps.where((x) => x.b('must') && !x.b('done')).toList();
     final status = st.s('status');
-    final w = st.m('waiting'), c = st.m('counts');
+    final w = st.m('waiting'), c = st.m('counts'), wt = home?.m('waits') ?? const <String, dynamic>{};
     return [
       _Head(st: st, onGo: go),
       ..._notes(context, st),
@@ -93,7 +100,24 @@ class _ShopHomeScreenState extends State<ShopHomeScreen> {
         RcCard(emoji: '↩️', tone: 'y', title: plural(w.i('returns'), 'طلب استرجاع مستني ردك', 'طلبين استرجاع مستنيين ردك', 'طلبات استرجاع مستنية ردك', 'طلب استرجاع مستني ردك'), onTap: () => go('/m/returns')),
       if (c.i('newOrders') > 0)
         RcCard(emoji: '🧾', tone: 'y', title: plural(c.i('newOrders'), 'أوردر واحد مستنيك', 'أوردرين مستنيينك', 'أوردرات مستنياك', 'أوردر مستنيك'), sub: 'راجعهم وأكّدهم.', onTap: () => go('/m/orders?st=todo')),
+      if (wt.i('ship') > 0)
+        RcCard(
+          emoji: '🚚',
+          tone: 'y',
+          title: plural(wt.i('ship'), 'أوردر متأكد مستني يتشحن', 'أوردرين متأكدين مستنيين يتشحنوا', 'أوردرات متأكدة مستنية تتشحن', 'أوردر متأكد مستني يتشحن'),
+          sub: wt.i('today') > 0 ? '${plural(wt.i('today'), 'واحد منهم', 'اتنين منهم', 'منهم', 'منهم')} الزبون اختار يستلمه النهارده.' : null,
+          onTap: () => go('/m/orders?st=ship'),
+        ),
+      if (wt.i('back') > 0)
+        RcCard(
+          emoji: '📦',
+          tone: 'y',
+          title: plural(wt.i('back'), 'أوردر رجع من الشحن', 'أوردرين رجعوا من الشحن', 'أوردرات رجعت من الشحن', 'أوردر رجع من الشحن'),
+          sub: 'أول ما يوصلك دوس «وصلتني» عشان الكمية ترجع للمخزون.',
+          onTap: () => go('/m/returns?st=back'),
+        ),
       if (home != null) _numbers(context),
+      if (home != null) ..._seen(context),
       ..._ranks(context),
       _Menu(st: st, onGo: go),
     ];
@@ -165,12 +189,17 @@ class _ShopHomeScreenState extends State<ShopHomeScreen> {
     final visitors = s.i('visitors');
     final conv = visitors > 0 ? s.i('webOrders') / visitors * 100 : 0.0;
     final extra = [if (s.i('cancelled') > 0) '${fmt(s.i('cancelled'))} ملغي', if (s.i('returned') > 0) '${fmt(s.i('returned'))} مرتجع'].join('، ');
-    return FormCard(title: 'أرقام المتجر', children: [
+    // «امبارح» beside today's numbers, «زائرين دلوقتي» (the last 5 minutes) beside the title
+    final yd = span == 'today' ? home!.mOrNull('yday') : null, now = home!.i('now');
+    final nowPill = now <= 0
+        ? null
+        : Tooltip(message: 'اللي فتحوا المتجر في آخر 5 دقايق', child: Pill('● ${plural(now, 'زائر واحد', 'زائرين', 'زوار', 'زائر')} دلوقتي', color: Sb.of(context).ok));
+    return FormCard(title: 'أرقام المتجر', trailing: nowPill, children: [
       Seg<String>(items: const [('today', 'النهارده'), ('week', '7 أيام'), ('month', '30 يوم')], value: span, onChanged: (v) => setState(() => span = v)),
       KpiGrid([
-        Kpi(label: 'الأوردرات', value: fmt(s.i('orders')), sub: extra.isEmpty ? null : extra),
+        Kpi(label: 'الأوردرات', value: fmt(s.i('orders')), sub: extra.isNotEmpty ? extra : yd != null ? 'امبارح ${fmt(yd.i('orders'))}' : null),
         Kpi(label: 'المبيعات', value: money(s.n('sales')), sub: 'من غير الملغي والمرتجع'),
-        Kpi(label: 'الزوار', value: fmt(visitors), sub: '${fmt(s.i('visits'))} زيارة'),
+        Kpi(label: 'الزوار', value: fmt(visitors), sub: '${fmt(s.i('visits'))} زيارة${yd != null ? ' · امبارح ${fmt(yd.i('visitors'))}' : ''}'),
         Kpi(label: 'من كل 100 زائر', value: fmt(conv, 1), sub: 'طلبوا'),
       ]),
       if (visitors > 0)
@@ -188,6 +217,52 @@ class _ShopHomeScreenState extends State<ShopHomeScreen> {
       else
         const Hint('الأرقام بتبدأ من أول زيارة. ابعت لينك متجرك لحد وشوف.'),
     ]);
+  }
+
+  // ---------- «الأكتر مشاهدة» and «الزوار جم منين» of the span shown (app.js seenCard / fromCard, ShopVisits.More) ----------
+  String get _spanTxt => const {'today': 'النهارده', 'week': 'آخر 7 أيام', 'month': 'آخر 30 يوم'}[span] ?? '';
+
+  List<Widget> _seen(BuildContext context) {
+    final sp = home!.m(span);
+    final seen = sp.ls('seen');
+    final from = sp.l('from').whereType<List>().where((x) => x.length > 1).toList();
+    final s = Sb.of(context);
+    // seen a lot, bought by nobody
+    final cold = seen.where((x) => x.i('views') >= 20 && x.i('sold') == 0).firstOrNull;
+    final mx = from.fold<num>(1, (a, x) => x[1] is num && (x[1] as num) > a ? x[1] as num : a);
+    // a link's end, left to right inside the Arabic line
+    final lri = String.fromCharCode(0x2066), pdi = String.fromCharCode(0x2069);
+    return [
+      if (seen.isNotEmpty)
+        FormCard(title: 'الأكتر مشاهدة', sub: '$_spanTxt: كام مرة اتفتح، وكام مرة اتحط في السلة، وكام قطعة اتباعت.', children: [
+          for (final x in seen)
+            InkWell(
+              onTap: () => go('/m/products/${x.i('id')}'),
+              child: Row(children: [
+                _Thumb(x.s('im')),
+                const SizedBox(width: 10),
+                Expanded(child: Text(x.s('name'), maxLines: 2, overflow: TextOverflow.ellipsis)),
+                const SizedBox(width: 8),
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Tooltip(message: 'اتفتح', child: Text('👀 ${fmt(x.i('views'))}', style: const TextStyle(fontWeight: FontWeight.w600))),
+                  Tooltip(message: 'في السلة · اتباع', child: Text('🛒 ${fmt(x.i('carts'))} · ✅ ${fmt(x.i('sold'))}', style: TextStyle(color: s.muted, fontSize: 13))),
+                ]),
+              ]),
+            ),
+          if (cold != null) Hint('💡 «${cold.s('name')}» اتفتح ${plural(cold.i('views'), 'مرة', 'مرتين', 'مرات', 'مرة')} ومحدش اشتراه. جرّب صور أوضح، أو سعر أحسن، أو عرض عليه.'),
+        ]),
+      if (from.isNotEmpty)
+        FormCard(title: 'الزوار جم منين', sub: '$_spanTxt: كل زيارة جديدة، من اللينك اللي الزائر داس عليه.', children: [
+          for (final x in from)
+            Row(children: [
+              Expanded(flex: 4, child: Text('${x[0]}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5))),
+              const SizedBox(width: 8),
+              Expanded(flex: 5, child: Bar(((x[1] is num ? x[1] as num : 0) / mx * 100).clamp(3, 100).toDouble(), height: 8)),
+              SizedBox(width: 44, child: Text(fmt(x[1] is num ? x[1] as num : 0), textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w600))),
+            ]),
+          Hint('عايز تعرف إعلان معيّن جاب كام؟ حط في آخر لينكه $lri?utm_source=flyer$pdi (أي اسم بالإنجليزي)، وهيظهر هنا بالاسم ده.'),
+        ]),
+    ];
   }
 
   List<Widget> _ranks(BuildContext context) {
@@ -220,6 +295,19 @@ class _ShopHomeScreenState extends State<ShopHomeScreen> {
             ),
         ]),
     ];
+  }
+}
+
+/// a product's small picture in «الأكتر مشاهدة» (its first picture's small copy), or the empty frame
+class _Thumb extends StatelessWidget {
+  final String path;
+  const _Thumb(this.path);
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    final empty = Container(width: 40, height: 40, decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(9)), child: Icon(Icons.image_outlined, color: s.muted, size: 19));
+    if (path.isEmpty) return empty;
+    return ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.network(ShopState.I.img(path), width: 40, height: 40, fit: BoxFit.cover, errorBuilder: (_, _, _) => empty));
   }
 }
 
@@ -773,7 +861,7 @@ class _Menu extends StatelessWidget {
       ]),
       const SizedBox(height: 16),
       Section(title: 'الإعدادات', children: [
-        row('⚙️', 'البيانات', '/m/shop-info', sub: 'الاسم، التواصل، بيانات البايع، الطلبات، الإجازة'),
+        row('⚙️', 'البيانات', '/m/shop-info', sub: 'الاسم، التواصل، بيانات البايع، الطلبات، التذكير والملخص اليومي، الإجازة'),
         row('🌐', 'دومين خاص بيك', '/m/shop-domain'),
         row('🚚', 'الشحن', '/m/ship', sub: 'الأسعار، بوصّل بنفسي، شركات الشحن'),
         row('💳', 'الدفع والفروع', '/m/pay-settings'),

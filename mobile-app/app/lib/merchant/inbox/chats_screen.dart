@@ -4,6 +4,10 @@
 //   one), "fb", "ig", "tg". The card: the channel, the name, the last message and who sent it (🤖 the assistant, ↩️ the store),
 //   the unread count, who it's with, «🙋 محتاج حد», «🤖 ساكت».
 //   Asked again every 6 s while this tab is in front (InboxPolling); a new customer message buzzes like the web's beep.
+//   «محادثة جديدة» (InboxStart.cs, inbox.html startCard / startChat / newBtn): a number typed in the search answers `start`
+//   {phone, local, name, orders, can} (null otherwise), shown at the top while no chat in the list has that phone; the ＋ beside the
+//   search asks for a number. Both POST ?action=start {phone} -> {ok, chan, chat} (an old chat with that number comes back instead;
+//   a 400 says why not), then «كلها» and the chat.
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,7 +47,11 @@ class _ChatsState extends State<_Chats> with InboxPolling {
   String view = 'waiting', chan = '', q = '';
   List<Json> chats = [];
   Json counts = {};
-  bool more = false, loading = true, loadingOlder = false, firstList = true, autoAll = true;
+  bool more = false, loading = true, loadingOlder = false, firstList = true, autoAll = true, starting = false;
+  // the number typed in the search, when it is one (the list's `start`)
+  Json? start;
+  // a new one empties the search box (after a chat started from it)
+  int _searchGen = 0;
   Object? error;
   int _ask = 0;
   final _seenAt = <String, String>{};
@@ -84,6 +92,7 @@ class _ChatsState extends State<_Chats> with InboxPolling {
           more = d.b('more');
         }
         counts = d.m('counts');
+        start = d.mOrNull('start');
         error = null;
         loading = false;
       });
@@ -189,6 +198,53 @@ class _ChatsState extends State<_Chats> with InboxPolling {
     await context.push(Uri(path: '/m/chat', queryParameters: {'chan': c.s('chan'), 'chat': c.s('chat')}).toString());
   }
 
+  // ---------- «محادثة جديدة» ----------
+  /// inbox.html startChat: the chat with [phone] (started when there's none), the search emptied, «كلها», then the chat
+  Future<void> _startChat(String phone) async {
+    if (starting) return;
+    setState(() => starting = true);
+    Json r;
+    try {
+      r = await inboxPost('start', {'phone': phone});
+    } catch (e) {
+      if (mounted) {
+        setState(() => starting = false);
+        toast(context, errText(e), error: true);
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      starting = false;
+      if (q.isNotEmpty) {
+        q = '';
+        _searchGen++;
+      }
+      start = null;
+    });
+    if (view != 'all') {
+      _setView('all');
+    } else {
+      _load();
+    }
+    await context.push(Uri(path: '/m/chat', queryParameters: {'chan': r.s('chan'), 'chat': r.s('chat')}).toString());
+  }
+
+  /// the ＋ beside the search (inbox.html newBtn)
+  Future<void> _newChat() async {
+    final v = await prompt(context,
+        title: '💬 محادثة جديدة', body: 'اكتب موبايل الزبون، وهتبدأ محادثة واتساب معاه من رقم المتجر.', hint: '01001234567', ok: 'ابدأ', required: true, keyboard: TextInputType.phone, maxLength: 20);
+    if (v == null || v.trim().isEmpty || !mounted) return;
+    await _startChat(v.trim());
+  }
+
+  /// the start card shows while the search is a number no chat in the list has (inbox.html renderList)
+  Json? get _startShown {
+    final st = start;
+    if (st == null || q.isEmpty || chats.any((c) => c.s('phone') == st.s('phone'))) return null;
+    return st;
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Sb.of(context);
@@ -211,6 +267,7 @@ class _ChatsState extends State<_Chats> with InboxPolling {
           child: Row(children: [
             Expanded(
               child: SearchBox(
+                key: ValueKey(_searchGen),
                 hint: 'دوّر باسم أو رقم',
                 delay: const Duration(milliseconds: 350),
                 onChanged: (v) {
@@ -219,7 +276,9 @@ class _ChatsState extends State<_Chats> with InboxPolling {
                 },
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
+            IconButton.outlined(tooltip: 'محادثة واتساب جديدة برقم الزبون', onPressed: starting ? null : _newChat, icon: const Icon(Icons.add_rounded)),
+            const SizedBox(width: 6),
             OutlinedButton(
               onPressed: _pickChan,
               style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12), foregroundColor: chan.isEmpty ? s.ink : s.brand, side: BorderSide(color: chan.isEmpty ? s.line : s.brand)),
@@ -239,16 +298,21 @@ class _ChatsState extends State<_Chats> with InboxPolling {
     final s = Sb.of(context);
     if (loading && chats.isEmpty) return const Center(child: CircularProgressIndicator());
     if (error != null && chats.isEmpty) return ErrorState(message: errText(error!), onRetry: _load);
+    final st = _startShown;
+    final head = st == null ? null : _StartCard(st, busy: starting, onTap: () => _startChat(st.s('phone')));
+    final h = head == null ? 0 : 1;
     return RefreshIndicator(
       onRefresh: _load,
       child: chats.isEmpty
-          ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: [_empty(context)])
+          ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: [head ?? _empty(context)])
           : ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.only(bottom: 96),
-              itemCount: chats.length + (more ? 1 : 0),
-              separatorBuilder: (_, _) => Divider(height: 1, color: s.line),
-              itemBuilder: (context, i) {
+              itemCount: h + chats.length + (more ? 1 : 0),
+              separatorBuilder: (_, i) => i < h ? const SizedBox.shrink() : Divider(height: 1, color: s.line),
+              itemBuilder: (context, j) {
+                if (j < h) return head!;
+                final i = j - h;
                 if (i == chats.length) {
                   return Padding(
                     padding: const EdgeInsets.all(14),
@@ -346,6 +410,56 @@ class _ViewChips extends StatelessWidget {
             ),
           ),
       ]),
+    );
+  }
+}
+
+/// inbox.html startCard: «ابدأ محادثة واتساب مع 0100…» with who it is (from their orders), or why it can't
+class _StartCard extends StatelessWidget {
+  final Json st;
+  final bool busy;
+  final VoidCallback onTap;
+  const _StartCard(this.st, {required this.busy, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    final can = st.b('can');
+    final n = st.i('orders');
+    final orders = n == 1 ? 'أوردر واحد' : n == 2 ? 'أوردرين' : n > 0 ? '${fmt(n)}${n <= 10 ? ' أوردرات' : ' أوردر'}' : '';
+    final who = [st.s('name'), orders].where((x) => x.isNotEmpty).join(' · ');
+    // the number keeps its own left-to-right order inside the Arabic line
+    final local = '${String.fromCharCode(0x2066)}${st.s('local')}${String.fromCharCode(0x2069)}';
+    return Padding(
+      padding: const EdgeInsets.all(10),
+      child: Material(
+        color: s.soft,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: can ? s.brand : s.line)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: can && !busy ? onTap : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            child: Row(children: [
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: can ? s.brand : s.line),
+                child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : const Text('💬', style: TextStyle(fontSize: 20)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(can ? 'ابدأ محادثة واتساب مع $local' : 'مفيش محادثة مع $local', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  const SizedBox(height: 2),
+                  Text(can ? (who.isEmpty ? 'من رقم واتساب المتجر' : who) : 'اربط واتساب المتجر الأول عشان تقدر تبعتله.', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                ]),
+              ),
+              if (can) Icon(Icons.chevron_left_rounded, color: s.muted),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 }

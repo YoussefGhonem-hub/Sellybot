@@ -1,7 +1,9 @@
 // «المرتجعات والاستبدال» (desk.js V.returns, ship2.js retCard / retShip): the customers' requests from their account or their order's
-// link, approved / refused / received (the quantity and the money back) / done; why things come back (the last 90 days); and, when a
-// shipping company is linked, «المندوب يجيب المرتجع».
-//   GET  returns {st}                               -> {list, waiting, reasons: {by, prod}}
+// link, approved / refused / received (the quantity and the money back) / done; why things come back (the last 90 days); when a
+// shipping company is linked, «المندوب يجيب المرتجع»; and «📦 رجعت من الشحن» (desk.js backRow, ShopVisits.Back): the orders the
+// customer didn't take, the last 90 days, and the ones on their way back. /m/returns?st=back opens on it (the home's card).
+//   GET  returns {st}                               -> {list, waiting, reasons: {by, prod}, back: {list, n, got30, back30, lost30}}
+//        (st="" while «رجعت من الشحن» is on, like the web)
 //   POST return-do {id, st, f, note?, tell?, restock?, refund?}   -> the list again
 //   POST sback-go {id, c, collect, note, area}  sback-ask {id}  sback-cancel {id}  sback-label {id} (a PDF)  sback-got {id, restock, refund?}
 import 'package:go_router/go_router.dart';
@@ -12,6 +14,7 @@ import '../../ui/kit.dart';
 import 'actions.dart' show fmtPlain;
 import 'common.dart';
 import 'print.dart';
+import 'talk.dart';
 
 const _rs = <String, (String, String)>{
   'new': ('جديد', 'y'),
@@ -21,16 +24,24 @@ const _rs = <String, (String, String)>{
   'done': ('خلص', 'ok'),
   'cancelled': ('الزبون لغاه', 'g'),
 };
+/// BW: coming = on its way back · back = came back, «وصلتني» not pressed · got = in the owner's hands
+const _bw = <String, (String, String)>{
+  'coming': ('راجع في الطريق', 'b'),
+  'back': ('رجع، دوس «وصلتني» لما يوصلك', 'y'),
+  'got': ('وصلك', 'g'),
+};
 const _backTone = {'asked': 'b', 'made': 'b', 'picked': 'b', 'going': 'b', 'took': 'b', 'returning': 'y', 'returned': 'ok', 'attempt': 'bad', 'cancelled': 'g', 'lost': 'bad', 'hold': 'y'};
 
 class ReturnsScreen extends StatefulWidget {
-  const ReturnsScreen({super.key});
+  /// the filter it opens on: new (the default), approved, received, done, "" (all) or back («رجعت من الشحن»)
+  final String st;
+  const ReturnsScreen({super.key, this.st = 'new'});
   @override
   State<ReturnsScreen> createState() => _ReturnsScreenState();
 }
 
 class _ReturnsScreenState extends State<ReturnsScreen> {
-  String f = 'new';
+  late String f = const {'new', 'approved', 'received', 'done', '', 'back'}.contains(widget.st) ? widget.st : 'new';
   Json? L;
   Object? err;
   int seq = 0;
@@ -47,7 +58,7 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
   Future<void> _load() async {
     final n = ++seq;
     try {
-      final r = asJson(await Api.I.get('shop.ashx', q: {'a': 'returns', 'st': f}));
+      final r = asJson(await Api.I.get('shop.ashx', q: {'a': 'returns', 'st': f == 'back' ? '' : f}));
       if (n != seq || !mounted) return;
       setState(() {
         L = r;
@@ -87,9 +98,15 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
     final s = Sb.of(context);
     final list = L!.ls('list'), reasons = L!.m('reasons');
     final days = ShopState.I.settings.i('returnsDays', 14);
-    final chips = [('new', 'جديدة', L!.i('waiting')), ('approved', 'اتوافق عليها', 0), ('received', 'وصلت', 0), ('done', 'خلصت', 0), ('', 'الكل', 0)];
+    final bk = L!.m('back'), isB = f == 'back', back = bk.ls('list');
+    final chips = [('new', 'جديدة', L!.i('waiting')), ('approved', 'اتوافق عليها', 0), ('received', 'وصلت', 0), ('done', 'خلصت', 0), ('', 'الكل', 0), ('back', '📦 رجعت من الشحن', bk.i('n'))];
     return ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.only(top: 8, bottom: 96), children: [
-      Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: Hint('الزبون بيطلبها من حسابه أو من لينك طلبه، خلال ${fmt(days)} يوم من الاستلام. لما القطعة توصلك دوس «وصلتني» فالكمية ترجع.')),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+        child: Hint(isB
+            ? 'أوردرات الزبون مااستلمهاش: رجعت من شركة الشحن، أو إنت علّمت عليها «رجع». آخر 90 يوم.'
+            : 'الزبون بيطلبها من حسابه أو من لينك طلبه، خلال ${fmt(days)} يوم من الاستلام. لما القطعة توصلك دوس «وصلتني» فالكمية ترجع.'),
+      ),
       Chips<(String, String, int)>(
           values: chips,
           selected: chips.firstWhere((c) => c.$1 == f),
@@ -100,8 +117,14 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
             _load();
           }),
       const SizedBox(height: 10),
-      if (list.isEmpty) EmptyState(f == 'new' ? 'مفيش طلبات مستنية ردك.' : 'مفيش حاجة هنا.', icon: '↩️'),
-      for (final r in list) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: _card(s, r)),
+      if (isB) ...[
+        ?_rate(bk),
+        if (back.isEmpty) const EmptyState('مفيش أوردرات رجعت من الشحن في آخر 90 يوم 👌', icon: '📦'),
+        for (final x in back) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: _backRow(s, x)),
+      ] else ...[
+        if (list.isEmpty) EmptyState(f == 'new' ? 'مفيش طلبات مستنية ردك.' : 'مفيش حاجة هنا.', icon: '↩️'),
+        for (final r in list) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: _card(s, r)),
+      ],
       if (reasons.l('by').isNotEmpty)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
@@ -161,7 +184,55 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
           if (st == 'approved') FilledButton(onPressed: () => _do(r, 'received'), child: const Text('وصلتني')),
           if (st == 'received') FilledButton(onPressed: () => _do(r, 'done'), child: Text(ex ? 'بعتّله البديل' : 'رجّعت الفلوس')),
           ?_retShip(r),
+          if (inboxOn()) TalkButton(r.s('phone')),
           OutlinedButton.icon(onPressed: () => openWhatsApp(context, r.s('phone')), icon: const Icon(Icons.chat_rounded, size: 18), label: const Text('واتساب')),
+        ]),
+      ]),
+    );
+  }
+
+  // ---------- «📦 رجعت من الشحن» ----------
+  /// the last 30 days: how many came back out of what reached the customers
+  Widget? _rate(Json bk) {
+    final got = bk.i('got30'), back = bk.i('back30');
+    if (back <= 0) return null;
+    final rate = (back / (got + back) * 100).round();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      child: Hint('آخر 30 يوم: رجع ${ordersN(back)} من ${fmt(got + back)} وصلوا للزباين (${fmt(rate)}٪).${rate >= 20 ? ' النسبة عالية: جرّب تأكيد الطلب على الواتساب قبل الشحن، أو عربون، من «الإعدادات».' : ''}'),
+    );
+  }
+
+  /// desk.js backRow: the order, where it is, who, how much, the company, when, why; «افتح الأوردر» and «💬 كلّمه في محادثاتي»
+  Widget _backRow(Sb s, Json x) {
+    final way = x.s('way');
+    void open() => context.push('/m/orders/${x.i('id')}');
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(
+            child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+              const Text('📦 أوردر ', style: TextStyle(fontWeight: FontWeight.w700)),
+              InkWell(onTap: open, child: Ltr('#${x.i('no')}', style: TextStyle(color: s.brand, fontWeight: FontWeight.w700, decoration: TextDecoration.underline))),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Flexible(child: toneP(context, _bw, way)),
+        ]),
+        const SizedBox(height: 4),
+        Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Hint('${x.s('name')} · '),
+          Ltr(x.s('phone'), style: TextStyle(color: s.muted, fontSize: 13.5)),
+          Hint(' · ${egp(x.n('total'))}${x.s('carrier').isNotEmpty ? ' · ${x.s('carrier')}' : ''} · ${dateTime(unixIso(x.n('at')))}'),
+        ]),
+        if (x.s('why').isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text.rich(TextSpan(children: [const TextSpan(text: 'السبب: ', style: TextStyle(fontWeight: FontWeight.w700)), TextSpan(text: x.s('why'))])),
+        ],
+        const SizedBox(height: 8),
+        Buttons([
+          way == 'back' ? FilledButton(onPressed: open, child: const Text('افتح الأوردر')) : OutlinedButton(onPressed: open, child: const Text('افتح الأوردر')),
+          if (inboxOn()) TalkButton(x.s('phone')),
         ]),
       ]),
     );
