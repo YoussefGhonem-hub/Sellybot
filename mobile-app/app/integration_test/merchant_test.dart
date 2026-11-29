@@ -61,6 +61,8 @@ const screens = <(String, String)>[
   ('council', '/m/council'),
   ('crm', '/m/crm'),
   ('customer', '/m/crm/{customer}'),
+  ('stats', '/m/stats'),
+  ('stats-costs', '/m/stats/costs'),
   ('offers', '/m/offers'),
   ('offer-new', '/m/offers/new'),
   ('offer', '/m/offers/{offer}'),
@@ -78,7 +80,7 @@ const screens = <(String, String)>[
 ];
 
 /// the main screens that also get a dark picture
-const darkToo = {'home', 'chats', 'shop', 'more', 'order', 'product', 'shop-home', 'plan', 'crm', 'wa', 'data', 'council', 'account'};
+const darkToo = {'home', 'chats', 'shop', 'more', 'order', 'product', 'shop-home', 'plan', 'crm', 'stats', 'wa', 'data', 'council', 'account'};
 
 Future<String> _first(String path, Map<String, String> q, String list, [String key = 'id']) async {
   try {

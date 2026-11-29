@@ -49,6 +49,7 @@ class MMoreScreen extends StatelessWidget {
               if (me.can('easyorders') || v.m('easyorders').b('connected')) const _Item('🟠', 'EasyOrders', '/m/easyorders'),
             ]),
             ('الزباين', [
+              if (me.can('stats')) const _Item('📊', 'تحليلات متجري', '/m/stats', sub: 'كسبان ولا خسران، أحسن منتجاتك وزباينك'),
               if (inboxTab && me.can('crm')) const _Item('👥', 'زبايني', '/m/crm'),
               if (!inboxTab && me.can('inbox')) const _Item('📥', 'محادثاتي', '/m/chats'),
               if (me.can('broadcast')) const _Item('📣', 'ابعت عرض', '/m/offers'),

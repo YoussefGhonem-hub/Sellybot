@@ -18,7 +18,7 @@ class Me extends ValueNotifier<Json> {
   String get email => value.s('email');
 
   /// the features the plan doesn't include (PlanGate keys: shopify, files, styles, chatorders, easyorders, tracking, bothstores,
-  /// delivery, carts, waimages, restock, report, handoff, messenger, instagram, broadcast, telegram, crm, crmgroups, returns,
+  /// delivery, carts, waimages, restock, report, handoff, messenger, instagram, broadcast, telegram, crm, crmgroups, returns, stats, statsplus,
   /// carriers, inbox, and council when «فكّر معانا» isn't open)
   Set<String> get hidden => value.ss('hide').toSet();
   bool can(String feature) => !hidden.contains(feature);

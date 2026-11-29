@@ -53,6 +53,7 @@ import 'merchant/inbox/routes.dart';
 import 'merchant/money/routes.dart';
 import 'merchant/orders/routes.dart';
 import 'merchant/shop/routes.dart';
+import 'merchant/stats/routes.dart';
 import 'ui/logo.dart';
 import 'ui/nav.dart';
 import 'ui/shell.dart';
@@ -117,6 +118,7 @@ final router = GoRouter(
     ...shopRoutes,
     ...moneyRoutes,
     ...crmRoutes,
+    ...statsRoutes,
     ...channelsRoutes,
     // ---------------- the admin ----------------
     // phase 2 + 3: a plan request, a ticket
