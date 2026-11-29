@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/sales.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
 
@@ -17,7 +18,7 @@ bool bcWaOk(Json bc) => bc.b('service') && bc.b('whatsapp');
 (String, String, String)? bcNeed(Json bc) {
   if (!bc.b('plan')) return ('🔒 «ابعت عرض» مش في باقتك.', '/m/plan', '💎 شوف الباقات');
   if (bc.b('telegram') && !bcWaOk(bc)) return null;   // the bot alone can send: the WhatsApp choices are switched off instead
-  if (!bc.b('service')) return ('⚠️ العروض بتتبعت من رقم واتساب متجرك. فعّل خدمة الواتساب الأول.', '/m/plan?kind=wa', '💎 فعّلها من «باقتي»');
+  if (!bc.b('service')) return (noSales ? '⚠️ العروض بتتبعت من رقم واتساب متجرك، وخدمة الواتساب مش مفعّلة.' : '⚠️ العروض بتتبعت من رقم واتساب متجرك. فعّل خدمة الواتساب الأول.', '/m/plan?kind=wa', '💎 فعّلها من «باقتي»');
   if (!bc.b('whatsapp')) return ('⚠️ اربط واتساب المتجر الأول، عشان العروض تتبعت من رقمك.', '/m/wa', '💬 اربط الواتساب');
   return null;
 }
@@ -36,8 +37,11 @@ class NeedBar extends StatelessWidget {
       border: s.warn.withValues(alpha: .45),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(n.$1, style: const TextStyle(fontWeight: FontWeight.w600, height: 1.55)),
-        const SizedBox(height: 10),
-        Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(onPressed: () => context.push(n.$2), child: Text(n.$3))),
+        // iPhone: no button that leads to buying (../../core/sales.dart)
+        if (!(noSales && n.$2.startsWith('/m/plan'))) ...[
+          const SizedBox(height: 10),
+          Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(onPressed: () => context.push(n.$2), child: Text(n.$3))),
+        ],
       ]),
     );
   }

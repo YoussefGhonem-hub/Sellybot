@@ -7,6 +7,7 @@
 // Every POST answers with the whole state (a note when there's one).
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/sales.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
 import 'wa_link.dart';
@@ -212,13 +213,15 @@ class _MWaLinesScreenState extends State<MWaLinesScreen> {
     if (!wl.b('platform')) {
       t = 'الأرقام الإضافية محتاجة رقمك الأساسي يكون مربوط بالـ QR من هنا. الغي ربطه واربطه تاني بالـ QR.';
     } else if (!wl.b('service')) {
-      t = 'فعّل خدمة الواتساب الأول من «باقتي»، وبعدين ضيف أرقامك.';
-      button = FilledButton(onPressed: () => goTo(context, '/m/plan?kind=wa'), child: const Text('📱 فعّل خدمة الواتساب'));
+      t = noSales ? 'خدمة الواتساب مش مفعّلة لمتجرك.' : 'فعّل خدمة الواتساب الأول من «باقتي»، وبعدين ضيف أرقامك.';
+      if (!noSales) button = FilledButton(onPressed: () => goTo(context, '/m/plan?kind=wa'), child: const Text('📱 فعّل خدمة الواتساب'));
     } else if (full) {
       t = 'وصلت لأقصى عدد أرقام (${fmt(wl.i('max'))}).';
     } else if (wl.b('canAdd')) {
       t = 'اشتراكك شامل ${fmt(wl.i('allowed'))} رقم، ومربوط منهم ${fmt(lines.length)}. ضيف الرقم واربطه من موبايل الموظف.';
       button = adding ? null : OutlinedButton(onPressed: () => setState(() => adding = true), child: const Text('➕ ضيف رقم واتساب'));
+    } else if (noSales) {   // iPhone: no price and no way to pay (../../core/sales.dart)
+      t = 'اشتراكك شامل ${fmt(wl.i('allowed'))} رقم، ومربوط منهم ${fmt(lines.length)}.';
     } else {
       t = wl.n('addNow') > 0
           ? 'كل رقم زيادة بـ ${fmt(unit)} ج.م في الشهر، ولما يبقى عندك أكتر من رقم كل أرقامك بـ ${fmt(wl.n('multi'))} بدل ${fmt(wl.n('price'))}. خدمة الواتساب بتتجدد بعد ${fmt(wl.i('addDays'))} يوم، فهتدفع دلوقتي ${fmt(wl.n('addNow'))} ج.م بس عن الأيام دي (${fmt(unit)} × ${fmt(wl.i('addDays'))} ÷ ${fmt(30)})، ومن التجديد الجاي: ${fmt(n)} رقم × ${fmt(unit)} = ${fmt(n * unit)} ج.م في الشهر.'

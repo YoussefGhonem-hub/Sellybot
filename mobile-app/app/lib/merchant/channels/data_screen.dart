@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/me.dart';
+import '../../core/sales.dart';
 import '../../ui/files.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
@@ -173,9 +174,9 @@ class _DataBodyState extends State<DataBody> {
     final mu = me.m('usage'), kn = me.m('knowledge'), pl = me.m('plan');
     final pctUsed = mu.n('pct').round();
     final hint = mu.b('trial')
-        ? (mu.b('trialEnded') ? 'التجربة المجانية خلصت، اشترك في باقة عشان المساعد يرجع يرد' : 'فاضل ${fmt(mu.i('msgLeft'))} رسالة من ${fmt(mu.i('msgLimit'))} في التجربة المجانية')
+        ? (mu.b('trialEnded') ? (noSales ? 'التجربة المجانية خلصت، والمساعد واقف' : 'التجربة المجانية خلصت، اشترك في باقة عشان المساعد يرجع يرد') : 'فاضل ${fmt(mu.i('msgLeft'))} رسالة من ${fmt(mu.i('msgLimit'))} في التجربة المجانية')
         : pl.b('expired')
-            ? 'الباقة خلصت، جدّدها عشان المساعد يرجع يرد'
+            ? (noSales ? 'الباقة خلصت، والمساعد واقف' : 'الباقة خلصت، جدّدها عشان المساعد يرجع يرد')
             : 'فاضل حوالي ${fmt(mu.i('msgLeft'))} رسالة في باقتك';
     final dpct = kn.n('maxChars') > 0 ? (kn.n('chars') * 100 / kn.n('maxChars')).round().clamp(0, 100) : 0;
     final s = Sb.of(context);

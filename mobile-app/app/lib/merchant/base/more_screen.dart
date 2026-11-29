@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/live.dart';
 import '../../core/me.dart';
+import '../../core/sales.dart';
 import '../../core/session.dart';
 import '../../ui/kit.dart';
 import '../../ui/shell.dart' show TabBack;
@@ -68,7 +69,7 @@ class MMoreScreen extends StatelessWidget {
               ]),
             ('حسابي', [
               if (me.can('council')) const _Item('🧠', 'فكّر معانا', '/m/council', sub: 'اعرض فكرتك على 7 مستشارين'),
-              const _Item('💎', 'باقتي', '/m/plan', sub: 'الاستهلاك والباقة والتجديد'),
+              _Item('💎', 'باقتي', '/m/plan', sub: noSales ? 'الاستهلاك والباقة' : 'الاستهلاك والباقة والتجديد'),
               const _Item('🎧', 'الدعم الفني', '/m/support', badge: 'support'),
               const _Item('👤', 'الحساب', '/m/account', sub: 'متاجرك، الأجهزة، الباسورد، الإشعارات'),
             ]),

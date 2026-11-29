@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/config.dart';
 import '../../core/lock.dart';
 import '../../core/me.dart';
+import '../../core/sales.dart';
 import '../../ui/files.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
@@ -85,6 +86,7 @@ class _PlanScreenState extends State<PlanScreen> {
 
   // ---------- what the owner can do (doAct) ----------
   void _doKind(PlanCtx c) {
+    if (noSales) return;   // iPhone: the plan and usage only (../../core/sales.dart)
     if (widget.planId > 0) {
       _openRequest(c, widget.planId);
       return;
@@ -240,11 +242,12 @@ class _PlanScreenState extends State<PlanScreen> {
     return SbPage(
       title: 'باقتي',
       actions: [
-        TextButton.icon(
-          onPressed: () => waUs(context, 'أهلاً 👋 عندي سؤال عن باقات Sellybot لمتجر ${storeTag()}'),
-          icon: const Icon(Icons.chat_rounded, color: Color(0xFF1FAE55), size: 19),
-          label: const Text('كلّمنا'),
-        ),
+        if (!noSales)
+          TextButton.icon(
+            onPressed: () => waUs(context, 'أهلاً 👋 عندي سؤال عن باقات Sellybot لمتجر ${storeTag()}'),
+            icon: const Icon(Icons.chat_rounded, color: Color(0xFF1FAE55), size: 19),
+            label: const Text('كلّمنا'),
+          ),
       ],
       body: LoadView<PlanCtx>(
         key: key,
@@ -252,6 +255,18 @@ class _PlanScreenState extends State<PlanScreen> {
         builder: (context, c, reload) {
           final s = Sb.of(context);
           final live = c.liveReq(okId);
+          // iPhone sells nothing (../../core/sales.dart): the plan, its dates and the usage only
+          if (noSales) {
+            return ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+              children: [
+                Text('باقتك ومواعيدها واستهلاكك.', style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.55)),
+                const SizedBox(height: 12),
+                _myPlan(context, c),
+              ],
+            );
+          }
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
@@ -388,8 +403,8 @@ class _PlanScreenState extends State<PlanScreen> {
     final line = p.s('name').isNotEmpty
         ? (p.b('expired') ? 'خلصت يوم ${dateAr(p.s('endsAt'))}. المساعد متوقف لحد ما تجدد.' : 'بتخلص يوم ${dateAr(p.s('endsAt'))}، وبعدها المساعد بيتوقف لحد ما تجدد.')
         : tu.b('trialEnded')
-            ? 'التجربة المجانية خلصت يوم ${dateAr(tu.s('trialEnds'))}، والمساعد واقف ومش بيرد على زباينك. اختار باقة من تحت ويرجع يشتغل على طول.'
-            : 'تجربة مجانية لمدة شهر، مرة واحدة بس: ${fmt(tu.i('msgLimit'))} رسالة لحد يوم ${dateAr(tu.s('trialEnds'))} عشان تختبر المساعد على داتا متجرك. بعدها المساعد بيقف لحد ما تشترك في باقة.';
+            ? 'التجربة المجانية خلصت يوم ${dateAr(tu.s('trialEnds'))}، والمساعد واقف ومش بيرد على زباينك.${noSales ? '' : ' اختار باقة من تحت ويرجع يشتغل على طول.'}'
+            : 'تجربة مجانية لمدة شهر، مرة واحدة بس: ${fmt(tu.i('msgLimit'))} رسالة لحد يوم ${dateAr(tu.s('trialEnds'))} عشان تختبر المساعد على داتا متجرك.${noSales ? '' : ' بعدها المساعد بيقف لحد ما تشترك في باقة.'}';
     final next = p.mOrNull('next');
     final trial = tu.b('trial');
     return CardBox(
@@ -401,7 +416,7 @@ class _PlanScreenState extends State<PlanScreen> {
         const SizedBox(height: 8),
         Text(line, style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.6)),
         if (p.s('name').isNotEmpty && !p.b('expired') && pct >= 80)
-          Padding(padding: const EdgeInsets.only(top: 6), child: Text('⚠️ رصيد الشهر ده قرب يخلص. زوّد الرصيد عشان المساعد مايقفش قبل آخر الشهر.', style: TextStyle(color: s.warn, fontSize: 13.5, height: 1.55))),
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text(noSales ? '⚠️ رصيد الشهر ده قرب يخلص.' : '⚠️ رصيد الشهر ده قرب يخلص. زوّد الرصيد عشان المساعد مايقفش قبل آخر الشهر.', style: TextStyle(color: s.warn, fontSize: 13.5, height: 1.55))),
         if (next != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),
@@ -437,7 +452,7 @@ class _PlanScreenState extends State<PlanScreen> {
           p.b('expired') ? 0 : p.i('daysLeft') * 100 / dur, p.b('expired') || p.i('daysLeft') <= 5, const Color(0xFF3B82F6)));
       // «السعر القديم»: its first months on this plan at the price it paid before the offer ended
       final lk = c.priceLock;
-      if (lk != null && lk.i('planId') == p.i('id') && lk.i('left') > 0 && (parseIso(lk.s('expiresAt'))?.isAfter(DateTime.now()) ?? false)) {
+      if (!noSales && lk != null && lk.i('planId') == p.i('id') && lk.i('left') > 0 && (parseIso(lk.s('expiresAt'))?.isAfter(DateTime.now()) ?? false)) {
         out.add(chip('🔒', 'بتجدد بسعرك القديم: ${egp(lk.n('price'))}${lk.n('regular') > lk.n('price') ? ' بدل ${nf(lk.n('regular'))}' : ''}',
             'فاضلك ${monthsAr(lk.i('left'))} بالسعر ده (من أول ${monthsAr(lk.i('months'))} في باقتك)', lk.i('left') * 100 / (lk.i('months') < 1 ? 1 : lk.i('months')), false, const Color(0xFF16A34A)));
       }
@@ -450,7 +465,7 @@ class _PlanScreenState extends State<PlanScreen> {
       if (next != null) out.add(chip('⬇️', 'باقة ${next.s('name')} بتبدأ يوم ${dateAr(next.s('startsAt'))}', 'لحد يوم ${dateAr(next.s('endsAt'))}', null, false, const Color(0xFF64748B)));
     } else if (tu.s('trialEnds').isNotEmpty) {
       out.add(chip('🎁', '${tu.b('trialEnded') ? 'التجربة خلصت يوم ' : 'التجربة بتخلص يوم '}${dateAr(tu.s('trialEnds'))}',
-          tu.b('trialEnded') ? 'اختار باقة والمساعد يرجع يرد' : 'فاضل ${fmt(tu.i('trialDaysLeft'))} يوم · مرة واحدة بس', tu.b('trialEnded') ? 0 : tu.i('trialDaysLeft') * 100 / 30,
+          tu.b('trialEnded') ? (noSales ? 'المساعد واقف' : 'اختار باقة والمساعد يرجع يرد') : 'فاضل ${fmt(tu.i('trialDaysLeft'))} يوم · مرة واحدة بس', tu.b('trialEnded') ? 0 : tu.i('trialDaysLeft') * 100 / 30,
           tu.b('trialEnded') || tu.i('trialDaysLeft') <= 5, Sb.of(context).brand));
     }
     if (sv.n('price') > 0 && !sv.b('always') && sv.s('until').isNotEmpty) {

@@ -6,6 +6,7 @@
 //     (refresh) when it has a problem, «إلغاء الربط» (unlink, red)
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/sales.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
 
@@ -212,7 +213,7 @@ class _MTgScreenState extends State<MTgScreen> {
       ]),
       if (l.s('status').isNotEmpty) Note(l.s('status'), color: s.warn),
       if (!tg.b('allowed'))
-        Note('🔒 باقتك مش فيها المساعد على تيليجرام، فهو مش بيرد هناك.', color: s.warn, action: TextButton(onPressed: () => goTo(context, '/m/plan'), child: const Text('شوف الباقات'))),
+        Note('🔒 باقتك مش فيها المساعد على تيليجرام، فهو مش بيرد هناك.', color: s.warn, action: noSales ? null : TextButton(onPressed: () => goTo(context, '/m/plan'), child: const Text('شوف الباقات'))),
       SwitchRow(
         title: 'المساعد بيرد على تيليجرام',
         sub: 'اقفله لو عايز توقّف ردوده في البوت لفترة. الرسايل بتتسجل برضه، فلما ترجّعه يفهم المحادثة.',

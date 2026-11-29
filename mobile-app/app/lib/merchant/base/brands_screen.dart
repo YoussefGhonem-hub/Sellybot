@@ -3,6 +3,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/sales.dart';
 import '../../core/session.dart';
 import '../../ui/kit.dart';
 
@@ -45,7 +46,7 @@ class _BrandsScreenState extends State<BrandsScreen> {
           final cur = list.where((x) => x.b('current')).firstOrNull;
           return Items([
             if (cur != null && !cur.b('main') && cur.s('plan').isEmpty)
-              Note('ده متجرك التاني «${cur.s('name')}». المتاجر الزيادة مالهاش تجربة مجانية، فالمساعد هنا مش بيرد على حد لحد ما تشترك له في باقة.', icon: '🏪', color: s.warn,
+              Note('ده متجرك التاني «${cur.s('name')}». المتاجر الزيادة مالهاش تجربة مجانية، فالمساعد هنا مش بيرد على حد${noSales ? '' : ' لحد ما تشترك له في باقة'}.', icon: '🏪', color: s.warn,
                   action: TextButton(onPressed: () => context.push('/m/plan'), child: const Text('💎 باقتي'))),
             for (final x in list)
               CardBox(

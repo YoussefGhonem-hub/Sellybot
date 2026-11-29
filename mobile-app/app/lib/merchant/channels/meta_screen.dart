@@ -9,6 +9,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/me.dart';
+import '../../core/sales.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
 
@@ -251,7 +252,7 @@ class _MMetaScreenState extends State<MMetaScreen> {
         ]),
         if (l.s('status').isNotEmpty) Note(l.s('status'), color: s.warn),
         if (!d.b('allowed'))
-          Note('🔒 باقتك مش فيها المساعد على ${f.name}، فهو مش بيرد هناك.', color: s.warn, action: TextButton(onPressed: () => goTo(context, '/m/plan'), child: const Text('شوف الباقات'))),
+          Note('🔒 باقتك مش فيها المساعد على ${f.name}، فهو مش بيرد هناك.', color: s.warn, action: noSales ? null : TextButton(onPressed: () => goTo(context, '/m/plan'), child: const Text('شوف الباقات'))),
         SwitchRow(
           title: f.on,
           sub: 'اقفله لو عايز ترد بنفسك على كل الرسايل لفترة. الرسايل بتتسجل برضه، فلما ترجّعه يفهم المحادثة.',

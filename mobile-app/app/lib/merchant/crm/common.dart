@@ -4,6 +4,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/sales.dart';
 import '../../ui/kit.dart';
 
 /// one of «زبايني»'s groups: its icon, name, colour, the line under it, what to do, and the offer's first lines
@@ -148,7 +149,7 @@ class PlanLocked extends StatelessWidget {
         title: title,
         leading: leading,
         body: Items([
-          EmptyState('🔒 «$what» مش في باقتك.', icon: '💎', action: FilledButton(onPressed: () => context.push('/m/plan'), child: const Text('💎 شوف الباقات'))),
+          EmptyState('🔒 «$what» مش في باقتك.', icon: '💎', action: noSales ? null : FilledButton(onPressed: () => context.push('/m/plan'), child: const Text('💎 شوف الباقات'))),
         ]),
       );
 }

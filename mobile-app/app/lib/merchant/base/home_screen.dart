@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/config.dart';
 import '../../core/live.dart';
 import '../../core/me.dart';
+import '../../core/sales.dart';
 import '../../ui/kit.dart';
 import '../../ui/web_screen.dart';
 import 'news_screen.dart';
@@ -149,7 +150,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
             Expanded(child: Text(why.isEmpty ? 'المساعد شغال دلوقتي وبيرد على زباينك' : 'المساعد واقف: $why', style: TextStyle(fontWeight: FontWeight.w600, color: why.isEmpty ? null : s.err))),
           ]),
           if (why.isNotEmpty && me.s('status') == 'active')
-            Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => context.push('/m/plan'), child: const Text('جدّده من «باقتي» ←'))),
+            Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => context.push('/m/plan'), child: Text(noSales ? 'تفاصيل باقتك ←' : 'جدّده من «باقتي» ←'))),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 8, children: [
             FilledButton.tonalIcon(onPressed: () => openWeb(context, _chatLink, 'جرّب الشات'), icon: const Icon(Icons.chat_bubble_outline_rounded), label: const Text('جرّب الشات')),
@@ -172,7 +173,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
         Kpi(
           label: 'الباقة',
           value: pl.s('name', 'تجربة مجانية'),
-          sub: pl.s('name').isEmpty ? 'اشترك في باقة عشان المساعد مايقفش' : pl.b('expired') ? 'خلصت، جدّدها من «باقتي»' : 'فاضل ${fmt(pl.i('daysLeft'))} يوم في باقتك',
+          sub: pl.s('name').isEmpty ? (noSales ? 'التجربة المجانية' : 'اشترك في باقة عشان المساعد مايقفش') : pl.b('expired') ? (noSales ? 'خلصت' : 'خلصت، جدّدها من «باقتي»') : 'فاضل ${fmt(pl.i('daysLeft'))} يوم في باقتك',
           icon: '💎',
           onTap: () => context.push('/m/plan'),
         ),
@@ -222,7 +223,12 @@ class _MHomeScreenState extends State<MHomeScreen> {
   }
 
   // ------------------------------------------------------------------ the warning bars (render(), renderWaBanner, renderReplyBanner)
-  Widget _bar(BuildContext context, String icon, String title, String sub, String cta, VoidCallback onTap, {bool full = false, double? pctUsed}) {
+  Widget _bar(BuildContext context, String icon, String title, String sub, String cta, VoidCallback onTap, {bool full = false, double? pctUsed, bool sale = false}) {
+    if (sale && noSales) {   // iPhone: the state only, no way to pay (../../core/sales.dart)
+      sub = planInfo;
+      cta = '💎 باقتي';
+      onTap = () => context.push('/m/plan');
+    }
     final s = Sb.of(context);
     final c = full ? s.err : s.warn;
     return Padding(
@@ -262,20 +268,20 @@ class _MHomeScreenState extends State<MHomeScreen> {
     if (pl.s('name').isNotEmpty && pl.b('expired')) {
       out.add(_bar(context, '⛔', 'اشتراكك في باقة ${pl.s('name')} خلص يوم ${date(pl.s('endsAt'))}',
           asked ? 'طلب التجديد وصلنا وبيتراجع، والمساعد هيرجع يرد أول ما نتأكد من الدفع.' : 'المساعد واقف على موقعك ومش بيرد على زباينك. جدّد ويرجع يشتغل في ساعتها.',
-          asked ? 'شوف الطلب' : '🔁 جدّد دلوقتي', () => plan(asked ? '' : 'renew'), full: true));
+          asked ? 'شوف الطلب' : '🔁 جدّد دلوقتي', () => plan(asked ? '' : 'renew'), full: true, sale: true));
     } else if (pl.s('name').isNotEmpty && pl.i('daysLeft') <= 5 && !pl.has('next')) {
       final d = pl.i('daysLeft');
       out.add(_bar(context, '⏳', 'تجديد باقتك قرّب: بتخلص يوم ${date(pl.s('endsAt'))}${d <= 1 ? ' (بكرة)' : ' (بعد ${fmt(d)} يوم)'}',
           asked ? 'طلب التجديد وصلنا وبيتراجع، والمدة الجديدة بتبدأ بعد آخر يوم في باقتك.' : 'جدّد من دلوقتي عشان المساعد مايقفش لحظة، والمدة الجديدة بتبدأ بعد آخر يوم في باقتك.',
-          asked ? 'شوف الطلب' : '🔁 جدّد الباقة', () => plan(asked ? '' : 'renew')));
+          asked ? 'شوف الطلب' : '🔁 جدّد الباقة', () => plan(asked ? '' : 'renew'), sale: true));
     } else if (pl.s('name').isEmpty && u.b('trialEnded')) {
       out.add(_bar(context, '⛔', 'التجربة المجانية خلصت يوم ${date(u.s('trialEnds'))}',
           asked ? 'طلب الاشتراك وصلنا وبيتراجع، والمساعد هيرجع يرد أول ما نتأكد من الدفع.' : 'المساعد واقف ومش بيرد على زباينك. اختار باقة ويرجع يشتغل على طول.',
-          asked ? 'شوف الطلب' : '💎 اختار باقة', plan, full: true));
+          asked ? 'شوف الطلب' : '💎 اختار باقة', plan, full: true, sale: true));
     } else if (pl.s('name').isEmpty && u.b('trial') && u.i('trialDaysLeft') <= 5 && upct < 100) {
       final d = u.i('trialDaysLeft');
       out.add(_bar(context, '⏳', 'التجربة المجانية بتخلص يوم ${date(u.s('trialEnds'))}${d <= 1 ? ' (بكرة)' : ' (بعد ${fmt(d)} يوم)'}',
-          asked ? 'طلب الاشتراك وصلنا وبيتراجع.' : 'التجربة مش بتتجدد. اشترك في باقة من دلوقتي عشان المساعد مايقفش عن زباينك.', asked ? 'شوف الطلب' : '💎 اختار باقة', plan));
+          asked ? 'طلب الاشتراك وصلنا وبيتراجع.' : 'التجربة مش بتتجدد. اشترك في باقة من دلوقتي عشان المساعد مايقفش عن زباينك.', asked ? 'شوف الطلب' : '💎 اختار باقة', plan, sale: true));
     } else if (!pl.b('expired') && upct >= 100) {
       out.add(_bar(
           context,
@@ -289,7 +295,8 @@ class _MHomeScreenState extends State<MHomeScreen> {
           topupAsked ? 'شوف الطلب' : running ? '➕ زوّد رسايل' : '🚀 اشترك في باقة',
           () => plan(running && !topupAsked ? 'topup' : ''),
           full: true,
-          pctUsed: 100));
+          pctUsed: 100,
+          sale: true));
     } else if (!pl.b('expired') && upct >= 90) {
       out.add(_bar(
           context,
@@ -302,7 +309,8 @@ class _MHomeScreenState extends State<MHomeScreen> {
                   : 'زباينك بيسألوا كتير 👏 اشترك في باقة قبل ما الرصيد يخلص والمساعد يقف.',
           topupAsked ? 'شوف الطلب' : running ? '➕ زوّد رسايل' : '🚀 اشترك في باقة',
           () => plan(running && !topupAsked ? 'topup' : ''),
-          pctUsed: upct));
+          pctUsed: upct,
+          sale: true));
     }
     // WhatsApp: unlinked by the phone, ending, or ended with a number still linked
     final sv = me.m('waService');
@@ -325,7 +333,8 @@ class _MHomeScreenState extends State<MHomeScreen> {
                     : 'جدّدها بـ ${fmt(monthly)} ج.م${sv.i('count') > 1 ? ' (${fmt(sv.i('count'))} رقم × ${fmt(sv.n('unit'))})' : ''} عشان المساعد يفضل يرد على زباينك على الواتساب من غير ما يقف.',
             sv.b('pending') ? 'شوف الطلب' : '🔁 جدّد باقة الواتساب',
             () => plan(sv.b('pending') ? '' : 'wa'),
-            full: ended));
+            full: ended,
+            sale: true));
       }
     }
     // the admin approved / rejected a request
@@ -525,7 +534,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
     final waText = wa && sv.b('on')
         ? '✓ مربوط'
         : wa
-            ? '⏳ الخدمة خلصت، جدّدها'
+            ? (noSales ? '⏳ الخدمة خلصت' : '⏳ الخدمة خلصت، جدّدها')
             : sv.b('on')
                 ? 'اربطه'
                 : me.s('waComing').isNotEmpty
@@ -540,7 +549,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
       ('install', '🛍️', 'ضيفه لمتجرك', 'سطر كود واحد في Shopify أو EasyOrders أو أي موقع', origins > 0 ? '✓ شغال على ${fmt(origins)} دومين' : '⏳ ضيف الكود لموقعك', '/m/install', origins > 0),
       ('wa', '💬', 'واتساب', 'المساعد يرد على واتساب متجرك بنفس الداتا', waText, '/m/wa', wa && sv.b('on')),
       ('settings', '⚙️', 'المساعد', 'اسمه وأسلوب كلامه وتعليماتك ليه', me.s('botName').isNotEmpty ? '🤖 ${me.s('botName')}' : 'سمّيه', '/m/assistant', false),
-      ('plan', '💎', 'باقتي', 'استهلاكك وباقتك والتجديد', pl.s('name').isNotEmpty ? (pl.b('expired') ? '⛔ جدّدها' : '✓ ${pl.s('name')}') : 'تجربة مجانية', '/m/plan', pl.s('name').isNotEmpty && !pl.b('expired')),
+      ('plan', '💎', 'باقتي', noSales ? 'استهلاكك وباقتك' : 'استهلاكك وباقتك والتجديد', pl.s('name').isNotEmpty ? (pl.b('expired') ? (noSales ? '⛔ خلصت' : '⛔ جدّدها') : '✓ ${pl.s('name')}') : 'تجربة مجانية', '/m/plan', pl.s('name').isNotEmpty && !pl.b('expired')),
       if (Me.I.can('council')) ('council', '🧠', 'فكّر معانا', 'اعرض فكرتك على 7 مستشارين وخد رأي واضح', '💡 اعرض فكرة', '/m/council', false),
     ];
     return [

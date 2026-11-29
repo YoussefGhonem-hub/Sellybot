@@ -8,6 +8,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/me.dart';
+import '../../core/sales.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
 import 'confirm_parts.dart';
@@ -296,7 +297,7 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
           onChanged: locked != null && !c.b('enabled') ? null : (v) => save(v, c.s('pay', 'cod'), v ? 'الطلب من الشات اتفعّل 🛒' : 'الطلب من الشات اتقفل'),
         ),
         if (locked != null)
-          Note('🔒 الطلب من الشات متاح من باقة «${locked.s('name', 'أعلى')}».', color: s.warn, action: TextButton(onPressed: () => goTo(context, '/m/plan?kind=upgrade'), child: const Text('رقّي باقتك ←'))),
+          Note('🔒 الطلب من الشات متاح من باقة «${locked.s('name', 'أعلى')}».', color: s.warn, action: noSales ? null : TextButton(onPressed: () => goTo(context, '/m/plan?kind=upgrade'), child: const Text('رقّي باقتك ←'))),
         if (on) ...[
           Text('طريقة الدفع اللي الزبون يختار منها:', style: TextStyle(color: s.muted, fontSize: 13)),
           const SizedBox(height: 6),

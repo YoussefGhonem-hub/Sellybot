@@ -9,6 +9,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/me.dart';
+import '../../core/sales.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
 
@@ -144,7 +145,7 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
     return Items([
       Text('رسايل بتتبعت لوحدها من رقم متجرك، كل واحدة لزبون معيّن بسبب حاجة عملها، عشان تبيع أكتر وماتفوّتش زبون.', style: TextStyle(color: s.muted, height: 1.55)),
       if (!g.b('service'))
-        Note('⚠️ خدمة الواتساب مش مفعّلة، فالرسايل مش هتتبعت.', color: s.warn, action: TextButton(onPressed: () => goTo(context, '/m/plan?kind=wa'), child: const Text('فعّلها')))
+        Note('⚠️ خدمة الواتساب مش مفعّلة، فالرسايل مش هتتبعت.', color: s.warn, action: noSales ? null : TextButton(onPressed: () => goTo(context, '/m/plan?kind=wa'), child: const Text('فعّلها')))
       else if (!g.b('whatsapp'))
         Note('⚠️ واتساب المتجر مش مربوط، فالرسايل مش هتتبعت.', color: s.warn, action: TextButton(onPressed: () => goTo(context, '/m/wa'), child: const Text('اربطه'))),
       if (can('report') || can('handoff')) _owner(context),

@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/config.dart';
+import '../../core/sales.dart';
 import '../../ui/files.dart';
 import '../../ui/kit.dart';
 import '../../ui/web_screen.dart';
@@ -432,6 +433,10 @@ void goStep(BuildContext context, Json x, Future<void> Function(String) onGo) {
 
 /// G.acts.rent: the checks, then the plan's own request form with kind "shop"
 void rentGo(BuildContext context, Future<void> Function(String) onGo) {
+  if (noSales) {   // iPhone: the plan and usage only, no rent to pay (../../core/sales.dart)
+    onGo('/m/plan');
+    return;
+  }
   final s = ShopState.I.service;
   if (s.b('inPlan') || s.b('admin')) return toast(context, 'المتجر جوه باقتك.');
   if (s.b('pending')) return toast(context, 'طلبك مستني موافقة الإدارة.');
@@ -443,7 +448,7 @@ void rentGo(BuildContext context, Future<void> Function(String) onGo) {
 Widget? rentCard(BuildContext context, Json st, Future<void> Function(String) onGo) {
   final s = st.m('service');
   if (s.b('admin')) return null;
-  Widget b(String t) => FilledButton(onPressed: () => rentGo(context, onGo), child: Text(t));
+  Widget? b(String t) => noSales ? null : FilledButton(onPressed: () => rentGo(context, onGo), child: Text(t));
   String days(int n) => plural(n, 'يوم واحد', 'يومين', 'أيام', 'يوم');
   final gl = days((s.i('graceDays') + s.i('days')).clamp(1, 9999));
   final price = s.n('price');
@@ -470,7 +475,7 @@ Widget? rentCard(BuildContext context, Json st, Future<void> Function(String) on
       emoji: '🎁',
       tone: h <= 12 ? 'bad' : 'y',
       title: 'متجرك مفتوح ببلاش لحد ${dateTime(s.s('free'))}',
-      sub: 'باقي $left. بعدها بيتقفل على الزباين لحد ما تدفع الإيجار${price > 0 ? ' (${money(price)} في الشهر)' : ''}. الشهر بيبدأ بعد الأيام المجانية، فادفع بدري ومش هتخسر حاجة.',
+      sub: noSales ? 'باقي $left.' : 'باقي $left. بعدها بيتقفل على الزباين لحد ما تدفع الإيجار${price > 0 ? ' (${money(price)} في الشهر)' : ''}. الشهر بيبدأ بعد الأيام المجانية، فادفع بدري ومش هتخسر حاجة.',
       action: price > 0 ? b('ادفع الإيجار') : null,
     );
   }
@@ -478,13 +483,15 @@ Widget? rentCard(BuildContext context, Json st, Future<void> Function(String) on
     return RcCard(emoji: '🔒', tone: 'bad', title: 'المتجر مقفول قدام الزباين', sub: 'الإيجار خلص ${date(s.s('until'))}. كل منتجاتك وأوردراتك محفوظة ${fmt(s.i('keepDays'))} يوم من يوم ما خلص.', action: b('رجّعه شغال'));
   }
   if (s.s('free').isNotEmpty) {
-    return RcCard(emoji: '🔒', tone: 'bad', title: 'المتجر مقفول قدام الزباين', sub: 'الأيام المجانية خلصت ${dateTime(s.s('free'))}. ادفع الإيجار ويرجع يفتح أول ما نتأكد من التحويل. كل منتجاتك وأوردراتك محفوظة.', action: price > 0 ? b('ادفع وافتحه') : null);
+    return RcCard(emoji: '🔒', tone: 'bad', title: 'المتجر مقفول قدام الزباين', sub: 'الأيام المجانية خلصت ${dateTime(s.s('free'))}. ${noSales ? '' : 'ادفع الإيجار ويرجع يفتح أول ما نتأكد من التحويل. '}كل منتجاتك وأوردراتك محفوظة.', action: price > 0 ? b('ادفع وافتحه') : null);
   }
   return RcCard(
     emoji: '🎁',
     tone: 'g',
     title: 'أول يومين بعد فتح متجرك ببلاش',
-    sub: price > 0
+    sub: noSales
+        ? 'جهّزه وابعته للمراجعة، ولما نفتحه هيفضل مفتوح يومين ببلاش.'
+        : price > 0
         ? 'جهّزه وابعته للمراجعة، ولما نفتحه هيفضل مفتوح يومين ببلاش. بعدها ${money(price)} في الشهر عشان يفضل مفتوح للزباين.'
         : 'جهّزه وابعته للمراجعة، ولما نفتحه هيفضل مفتوح يومين ببلاش. سعر الشهر لسه ماتحددش، كلّمنا.',
     action: price > 0 ? b('ادفع بدري') : null,
