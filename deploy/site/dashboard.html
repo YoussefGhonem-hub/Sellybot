@@ -4547,7 +4547,8 @@
     $("adminTabBtn").hidden = !me.isAdmin;
     // Messenger + Instagram: hidden until it opens to everyone (MetaApp.Visible), and when the plan has neither (applyPlanView)
     render(); loadItems(); mountHelpChat();
-    var want = fresh && !/^#(customers\/\d{8,15}|shop\/[a-z]+|calc)$/.test(location.hash) ? "" : (location.hash || "").replace("#", ""), file = /^customers\/(\d{8,15})$/.exec(want);   // #customers/2010… = that customer's file
+    // a link from a message (the welcome, «رسالة للتجار»'s step-by-step ones) still opens its page after signing in
+    var want = fresh && !/^#(customers\/\d{8,15}|shop(\/[a-z]+)?|calc|data|wa|social|telegram|install|look|settings|offers|plan)$/.test(location.hash) ? "" : (location.hash || "").replace("#", ""), file = /^customers\/(\d{8,15})$/.exec(want);   // #customers/2010… = that customer's file
     if (file) want = "customers";
     var shopV = /^shop\/([a-z]+)$/.exec(want);   // #shop/orders = that tab of «متجري» (the «متجري» reels' buttons)
     if (shopV) { want = "shop"; try { sessionStorage.setItem("sm-view", shopV[1]); } catch (e) { } }
