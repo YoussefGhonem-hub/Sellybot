@@ -57,14 +57,19 @@ test('the owner typing on the phone is passed on as from_me (the bot steps aside
   assert.equal(r.payload.chat_id, '201001234567@c.us');
 });
 
-test('pictures are fetched for the assistant; voice notes, videos and files are only described', () => {
+test('pictures and voice notes are fetched for the assistant; videos and files are only described', () => {
   const img = ev(msg({ message: { imageMessage: { caption: 'ده موجود؟', mimetype: 'image/jpeg', fileLength: 120000 } } }));
   assert.equal(img.payload.type, 'image'); assert.equal(img.payload.text, 'ده موجود؟'); assert.equal(img.payload.has_media, true);
   assert.equal(img.payload.media.mimetype, 'image/jpeg'); assert.equal(img.download, true);
   const big = ev(msg({ message: { imageMessage: { mimetype: 'image/jpeg', fileLength: 9 * 1024 * 1024 } } }));
   assert.equal(big.download, false);   // too big for the assistant: described, not fetched
-  const ptt = ev(msg({ message: { audioMessage: { ptt: true, mimetype: 'audio/ogg; codecs=opus' } } }));
-  assert.equal(ptt.payload.type, 'ptt'); assert.equal(ptt.download, false); assert.equal(ptt.payload.media.mimetype, 'audio/ogg; codecs=opus');
+  const ptt = ev(msg({ message: { audioMessage: { ptt: true, mimetype: 'audio/ogg; codecs=opus', seconds: 12, fileLength: 30000 } } }));
+  assert.equal(ptt.payload.type, 'ptt'); assert.equal(ptt.download, true); assert.equal(ptt.payload.media.mimetype, 'audio/ogg; codecs=opus');
+  assert.equal(ptt.payload.media.seconds, 12);
+  const song = ev(msg({ message: { audioMessage: { mimetype: 'audio/mpeg', seconds: 200, fileLength: 3000000 } } }));
+  assert.equal(song.payload.type, 'audio'); assert.equal(song.download, true);
+  assert.equal(ev(msg({ message: { audioMessage: { ptt: true, mimetype: 'audio/ogg', fileLength: 8 * 1024 * 1024 } } })).download, false);   // too big
+  assert.equal(ev(msg({ key: { fromMe: true }, message: { audioMessage: { ptt: true, mimetype: 'audio/ogg' } } })).download, false);   // the owner's own
   assert.equal(ev(msg({ message: { videoMessage: { mimetype: 'video/mp4' } } })).payload.type, 'video');
   assert.equal(ev(msg({ message: { documentMessage: { mimetype: 'application/pdf' } } })).payload.type, 'document');
   assert.equal(ev(msg({ message: { stickerMessage: { mimetype: 'image/webp' } } })).payload.type, 'sticker');

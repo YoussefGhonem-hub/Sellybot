@@ -89,6 +89,7 @@ To read the secret on the server (to paste it once): `sudo grep ^BRIDGE_SECRET= 
 | `HOST` / `PORT` | `127.0.0.1` / `3100` (never open the Node port to the internet; Caddy is in front) |
 | `MAX_INSTANCES` | how many numbers this server takes (15 on the 1 GB machine, see §7) |
 | optional | `SEND_PER_MINUTE` (20), `SEND_PER_HOUR` (400), `SEND_GAP_MIN_MS` (1200), `SEND_GAP_MAX_MS` (3500), `SEND_MAX_QUEUE` (300), `BAILEYS_LOG` (error), `LOG_LEVEL` (info) |
+| voice notes (§13) | `STT_CLI` (`/opt/whisper/whisper-cli`), `STT_MODEL` (`/opt/whisper/models/ggml-small-q5_1.bin`); optional `STT_THREADS` (2), `STT_BEAM` (1), `STT_MAX_SECONDS` (120), `STT_MAX_QUEUE` (6), `STT_TIMEOUT_MS` (180000), `STT_LANG` (ar), `STT_VAD_MODEL`, `STT_FFMPEG` (ffmpeg). Empty `STT_CLI` = off |
 
 ## 5. Everyday commands
 
@@ -187,6 +188,7 @@ secrets from one address in 10 minutes = refused for 10 minutes.
 | `GET /instances/{id}/messages/{message_id}` | `{ data: { status: pending|delivered|failed, error_code } }` |
 | `GET /instances/{id}/lids/{lid}` | a hidden number (`@lid`) back to the phone, when WhatsApp knows it |
 | `POST /webhook-test` | posts a signed `ping` to Sellybot → `{ ok, status, ms, error }` |
+| `POST /stt` `{media}` or `{base64}` | a customer's voice note → `{ text, seconds, cut, ms }` (§13). `media` = one of this server's own signed `/media` links (a WhatsApp voice note it already holds), `base64` = the bytes (Messenger, Instagram, Telegram). Errors `STT_OFF` 503, `STT_BUSY` 429, `STT_FAILED` 502, `STT_TIMEOUT` 504, `NO_AUDIO`, `BAD_LINK`, `GONE` |
 
 States (`status`): `WORKING` linked · `SCAN_QR_CODE` waiting for the scan · `STARTING` · `DISCONNECTED` (linked, reconnecting
 with a growing wait) · `LOGGED_OUT` (the phone removed the link: a new QR is needed) · `FAILED` (WhatsApp refused it) ·
@@ -200,6 +202,7 @@ refused by Sellybot when older than 5 minutes:
   "payload": { "id": "3EB0…", "chat_id": "201001234567@c.us", "from_me": false, "type": "chat|image|video|ptt|audio|document|sticker|location|vcard",
                "text": "…", "timestamp": 1764300000, "push_name": "…", "has_media": false,
                "media": { "mimetype": "image/jpeg", "url": "https://wa.sellybot.online/media/<id>/<msg>.jpg?exp=…&sig=…" } } }
+   (a customer's picture or voice note comes with its signed `url`, kept 6 hours; a voice note also has `media.seconds`)
 { "event": "session.status", "instance_id": "…", "payload": { "status": "WORKING|LOGGED_OUT|FAILED|DISCONNECTED", "me_id": "2010…" } }
 { "event": "ping" }
 ```
@@ -212,7 +215,7 @@ steps aside". A failed post is tried again (2 s … 2 min).
 ## 12. Developing and testing (no WhatsApp needed)
 
 ```bash
-cd deploy/wa-bridge && npm ci && npm test      # 39 tests: the pure parts + the whole bridge on a pretend WhatsApp against a pretend Sellybot
+cd deploy/wa-bridge && npm ci && npm test      # 49 tests: the pure parts + the whole bridge on a pretend WhatsApp against a pretend Sellybot
 FAKE_WA=1 BRIDGE_SECRET=<32+ chars> DATA_DIR=./data node src/main.mjs   # a local bridge on a pretend WhatsApp (adds /_fake/* routes)
 ```
 
@@ -221,3 +224,32 @@ parts, `t12.mjs` for the local site against the real bridge code on a pretend Wh
 
 Never commit `.env`, `/var/lib/wa-bridge`, `auth/` or `data/` (all in `.gitignore`): they hold the secret and every number's
 WhatsApp login.
+
+## 13. Voice notes (Whisper, since 2026-11-29)
+
+Customers' voice notes (WhatsApp, Messenger, Instagram, Telegram) are turned into words **on this server** by whisper.cpp's
+`whisper-cli` (the user's choice: no outside company hears them). Sellybot calls `POST /stt` (§11) and gives the words to its
+assistant as the customer's message ("🎤 …", `Voice.cs`). Off while `STT_CLI` is empty: Sellybot then answers «اكتبلي سؤالك»
+as before.
+
+- **One at a time** (`stt.mjs`): Whisper takes every core it is given, so voice notes queue (`STT_MAX_QUEUE`, then
+  `STT_BUSY` → «اكتبلي»). ffmpeg and Whisper run at nice 19: WhatsApp messages always come first.
+- Only the first `STT_MAX_SECONDS` of a voice note are heard (`cut: true`). A WhatsApp voice note is kept in
+  `DATA_DIR/media` for 6 hours like a picture, so «محادثاتي» can play it; the temp wav is deleted at once.
+- What Whisper invents in silence or music («ترجمة نانسي قنقر», «اشتركوا في القناة», `[موسيقى]`) is dropped (`clean`).
+
+Install (once, as `ubuntu`; ~15 minutes, mostly apt on the Dubai mirror):
+
+```bash
+sudo apt-get install -y --no-install-recommends build-essential cmake ffmpeg git
+git clone --depth 1 --branch v1.9.5 https://github.com/ggml-org/whisper.cpp ~/stt/whisper.cpp && cd ~/stt/whisper.cpp
+nice -n 19 cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_SDL2=OFF
+nice -n 19 cmake --build build -j 2 --target whisper-cli
+sudo mkdir -p /opt/whisper/models && sudo install -m 0755 build/bin/whisper-cli /opt/whisper/whisper-cli
+sudo curl -sSfL -o /opt/whisper/models/ggml-small-q5_1.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin
+# then in /opt/wa-bridge/.env:  STT_CLI=/opt/whisper/whisper-cli  STT_MODEL=/opt/whisper/models/ggml-small-q5_1.bin
+sudo -u wabridge -H pm2 reload wa-bridge
+```
+
+Turn it off: empty `STT_CLI` in `.env`, `pm2 reload wa-bridge`. `/health` (with the secret) shows `stt: { on, queue, done,
+failed, busy, lastMs, speed }` (speed = seconds of work per second of voice).

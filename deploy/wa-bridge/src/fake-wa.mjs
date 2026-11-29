@@ -1,6 +1,7 @@
 // A pretend WhatsApp for tests (FAKE_WA=1, never on the server): the same socket shape the session uses, driven by hand.
 //   scan(id, number)      the store's phone scans the QR
-//   incoming(id, msg)     a customer (or the owner's phone, fromMe) sends something
+//   incoming(id, msg)     a customer (or the owner's phone, fromMe) sends something (voice: true + audio: base64 = a voice note
+//                         with those bytes; without audio its bytes are a tiny PNG, like a picture)
 //   phoneLogout(id)       the phone removes the linked device
 //   drop(id)              the connection drops (it comes back by itself)
 //   enterCode(id, code)   the store's phone types the linking code it was given (sock.requestPairingCode)
@@ -21,7 +22,7 @@ class Ev {
 }
 
 export class FakeWa {
-  constructor() { this.socks = new Map(); this.sent = []; this.notOnWa = new Set(); this.qrN = 0; this.codes = new Map(); }
+  constructor() { this.socks = new Map(); this.sent = []; this.notOnWa = new Set(); this.qrN = 0; this.codes = new Map(); this.bytes = new Map(); }
 
   factory() {
     return async ({ id, dir }) => {
@@ -59,7 +60,7 @@ export class FakeWa {
       this.socks.set(id, sock);
       // a login: connect; a half-done one (a code nobody typed): WhatsApp refuses it; none: a QR
       setTimeout(() => { const c = creds(); if (linkedCreds(c)) sock._open(); else if (halfCreds(c)) close(401); else sock._qr(); }, 20);
-      return { sock, authed: () => linkedCreds(creds()), download: async () => PNG };
+      return { sock, authed: () => linkedCreds(creds()), download: async m => self.bytes.get(m && m.key && m.key.id) || PNG };
     };
   }
 
@@ -71,11 +72,13 @@ export class FakeWa {
     s._close(515);   // like WhatsApp: a fresh connection right after the scan
   }
 
-  incoming(id, { from, text, fromMe = false, image = false, type = 'notify', msgId, lid, group = false }) {
+  incoming(id, { from, text, fromMe = false, image = false, voice = false, audio, seconds = 3, type = 'notify', msgId, lid, group = false }) {
     const s = this.#sock(id);
     const remoteJid = group ? '120363000000@g.us' : lid ? `${lid}@lid` : `${from}@s.whatsapp.net`;
-    const message = image ? { imageMessage: { caption: text || '', mimetype: 'image/png', fileLength: 70 } } : { conversation: text };
+    const message = image ? { imageMessage: { caption: text || '', mimetype: 'image/png', fileLength: 70 } }
+      : voice ? { audioMessage: { ptt: true, mimetype: 'audio/ogg; codecs=opus', seconds, fileLength: 70 } } : { conversation: text };
     const m = { key: { remoteJid, fromMe, id: msgId || `IN${Date.now()}${Math.random().toString(36).slice(2, 7)}` }, messageTimestamp: Math.floor(Date.now() / 1000), pushName: 'Test', message };
+    if (audio) this.bytes.set(m.key.id, Buffer.from(String(audio), 'base64'));
     s.ev.emit('messages.upsert', { messages: [m], type });
     return m.key.id;
   }

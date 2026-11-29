@@ -1,9 +1,9 @@
 // A message from Baileys' "messages.upsert" -> the body Sellybot's webhook reads (WhatsAppBot.Parse in WhatsApp.cs reads
 // Wapilot's v2 shape: { event, instance_id, payload: { id, chat_id, from_me, type, text, media: { url, mimetype } } }).
-// Pure: no WhatsApp, no network. The session adds media.url after it has fetched a picture.
+// Pure: no WhatsApp, no network. The session adds media.url after it has fetched a picture or a voice note.
 import { ignoredJid, toChatId, isLid, digits } from './jid.mjs';
 
-export const MAX_DOWNLOAD = 5 * 1024 * 1024;   // the assistant's limit for one picture
+export const MAX_DOWNLOAD = 5 * 1024 * 1024;   // the assistant's limit for one picture (a 10-minute voice note is ~2 MB)
 const OFFLINE_MAX_AGE = 15 * 60;              // delivered after a reconnect: still answered if this recent
 const LIVE_MAX_AGE = 24 * 3600;
 
@@ -71,8 +71,9 @@ export function toEvent(m, { type = 'notify', now = Math.floor(Date.now() / 1000
     timestamp: ts, push_name: m.pushName || '', has_media: !!media,
   };
   if (media) payload.media = { mimetype: media.mimetype || '' };
-  // only a customer's picture is fetched (the assistant looks at it); one too big for it is only described
+  if (media && (t === 'ptt' || t === 'audio')) payload.media.seconds = num(media.seconds);
+  // only a customer's picture (the assistant looks at it) or voice note (/stt hears it) is fetched; one too big is only described
   const size = media ? num(media.fileLength) : 0;
-  const download = !!media && !payload.from_me && (t === 'image' || t === 'sticker') && size <= MAX_DOWNLOAD;
+  const download = !!media && !payload.from_me && (t === 'image' || t === 'sticker' || t === 'ptt' || t === 'audio') && size <= MAX_DOWNLOAD;
   return { payload, download };
 }

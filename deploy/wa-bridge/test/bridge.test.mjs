@@ -9,6 +9,7 @@ import { createBridge } from '../src/server.mjs';
 import { FakeWa } from '../src/fake-wa.mjs';
 import { verify } from '../src/sign.mjs';
 import { makeLog } from '../src/log.mjs';
+import { fakeSpawn } from './fake-stt.mjs';
 
 const SECRET = 'bridge-test-secret-0123456789abcdef0123';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -31,11 +32,13 @@ const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wa-bridge-test-'));
 const fake = new FakeWa();
 let bridge, base;
 const cfgFor = port => ({ port, host: '127.0.0.1', secret: SECRET, webhookUrl: hookUrl, publicUrl: `http://127.0.0.1:${port}`, dataDir,
-  maxInstances: 4, perMinute: 100, perHour: 1000, gapMin: 30, gapMax: 40, maxQueue: 50, staggerMs: 10, fake: true, fakeTyping: true });
+  maxInstances: 4, perMinute: 100, perHour: 1000, gapMin: 30, gapMax: 40, maxQueue: 50, staggerMs: 10, fake: true, fakeTyping: true,
+  stt: { cli: '/opt/whisper/whisper-cli', model: '/opt/whisper/ggml-small-q5_1.bin', maxSeconds: 120, maxQueue: 4 } });
+const sttSpawn = fakeSpawn({ seconds: 4, words: 'السلام عليكم عايز أعرف سعر الجاكت' });
 let port = 0;
 async function up() {
   if (!port) { const s = http.createServer(); await new Promise(r => s.listen(0, '127.0.0.1', r)); port = s.address().port; await new Promise(r => s.close(r)); }
-  bridge = createBridge(cfgFor(port), { makeSocket: fake.factory(), log: quiet });   // the port is in the config: media links carry it
+  bridge = createBridge(cfgFor(port), { makeSocket: fake.factory(), log: quiet, spawn: sttSpawn });   // the port is in the config: media links carry it
   await bridge.manager.load();
   await new Promise(r => bridge.server.listen(port, '127.0.0.1', r));
   base = `http://127.0.0.1:${port}`;
@@ -112,6 +115,24 @@ test('a picture comes with a signed link Sellybot can fetch, and only that link 
   const r = await fetch(m.url); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/png');
   assert.equal((await fetch(m.url.replace(/sig=./, 'sig=0'))).status, 403);
   assert.equal((await fetch(m.url.replace('IMG1', 'IMG2'))).status, 403);
+});
+
+test('a voice note comes with its link and length; /stt hears it from that link or from bytes, and only with the secret', async () => {
+  hooks.length = 0;
+  fake.incoming(inst, { from: '201112223334', voice: true, seconds: 4, msgId: 'VN1' });
+  const h = await until(() => hooksOf('message', inst)[0]);
+  const m = h.body.payload.media;
+  assert.equal(h.body.payload.type, 'ptt'); assert.equal(m.seconds, 4); assert.match(m.url, /\/media\/wa[0-9a-f]+\/VN1\.ogg\?exp=\d+&sig=[0-9a-f]+$/);
+  const play = await fetch(m.url); assert.equal(play.status, 200); assert.equal(play.headers.get('content-type'), 'audio/ogg');   // «محادثاتي» plays it
+  const r = await api('POST', '/stt', { media: m.url });
+  assert.equal(r.status, 200); assert.deepEqual({ ...r.body, ms: 0 }, { text: 'السلام عليكم عايز أعرف سعر الجاكت', seconds: 4, cut: false, ms: 0 });
+  const b = await api('POST', '/stt', { base64: Buffer.from('OggS from Messenger').toString('base64') });
+  assert.equal(b.status, 200); assert.equal(b.body.text, 'السلام عليكم عايز أعرف سعر الجاكت');
+  assert.equal((await api('POST', '/stt', { media: m.url.replace(/sig=./, 'sig=0') })).status, 403);
+  assert.equal((await api('POST', '/stt', {})).body.code, 'NO_AUDIO');
+  assert.equal((await api('POST', '/stt', { media: m.url }, null)).status, 401);
+  const hl = await api('GET', '/health');
+  assert.equal(hl.body.stt.on, true); assert.equal(hl.body.stt.done, 2);
 });
 
 test('sending: queued at once, "typing…" first, then sent; an idempotency key never sends twice', async () => {

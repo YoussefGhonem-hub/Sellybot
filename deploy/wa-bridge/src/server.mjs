@@ -11,6 +11,7 @@ import { Webhook } from './webhook.mjs';
 import { MediaStore } from './media.mjs';
 import { Manager } from './manager.mjs';
 import { BridgeError } from './session.mjs';
+import { Stt } from './stt.mjs';
 
 export const VERSION = '1.0.0';
 const started = Date.now();
@@ -36,9 +37,12 @@ function readBody(req, limit) {
 
 const clientIp = req => String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean).pop() || req.socket.remoteAddress || '';
 
-export function createBridge(cfg, { makeSocket, fetchFn, log = makeLog('info') } = {}) {
+export function createBridge(cfg, { makeSocket, fetchFn, log = makeLog('info'), spawn } = {}) {
   const webhook = new Webhook({ url: cfg.webhookUrl, secret: cfg.secret, log, fetchFn });
   const media = new MediaStore(`${cfg.dataDir}/media`);
+  const sttTmp = `${cfg.dataDir}/stt-tmp`;
+  fs.mkdirSync(sttTmp, { recursive: true, mode: 0o700 });
+  const stt = new Stt({ ...(cfg.stt || {}), tmpDir: sttTmp, log, ...(spawn ? { spawn } : {}) });
   const qrToDataUrl = q => QRCode.toDataURL(q, { margin: 2, width: 320, errorCorrectionLevel: 'M' });
   const manager = new Manager({ cfg, log, makeSocket, media, webhook, qrToDataUrl });
   const fails = new Map();   // ip -> { n, at }: wrong secrets
@@ -54,7 +58,7 @@ export function createBridge(cfg, { makeSocket, fetchFn, log = makeLog('info') }
     return { ...base, version: VERSION, uptimeSec: Math.round((Date.now() - started) / 1000), node: process.version,
       memoryMb: { rss: Math.round(m.rss / 1048576), heapUsed: Math.round(m.heapUsed / 1048576) },
       instances: manager.counts(), maxInstances: cfg.maxInstances,
-      webhook: { ...webhook.stats, pending: webhook.pending } };
+      webhook: { ...webhook.stats, pending: webhook.pending }, stt: stt.stats };
   };
 
   const routes = [
@@ -92,6 +96,24 @@ export function createBridge(cfg, { makeSocket, fetchFn, log = makeLog('info') }
     }],
     ['GET', /^\/instances\/([a-z0-9]+)\/lids\/([0-9]+(?:@lid)?)$/, async (req, res, [id, lid]) => json(res, 200, { lid, phone: await manager.get(id).lidPhone(lid) })],
     ['POST', /^\/webhook-test$/, async (req, res) => json(res, 200, await webhook.ping())],
+    // a customer's voice note -> words (stt.mjs). Body: { media: "<one of our own signed /media links>" } (a WhatsApp voice
+    // note this server already holds: nothing travels) or { base64 } (Messenger, Instagram, Telegram). -> { text, seconds, cut, ms }
+    ['POST', /^\/stt$/, async (req, res, m, url, body) => {
+      let buf = null;
+      if (body.media) {
+        let u; try { u = new URL(String(body.media)); } catch { throw new BridgeError(400, 'BAD_LINK', 'not a link'); }
+        const mm = /^\/media\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_.-]+)$/.exec(u.pathname);
+        if (!mm || !checkMedia(cfg.secret, mm[1], mm[2], u.searchParams.get('exp'), u.searchParams.get('sig'))) throw new BridgeError(403, 'BAD_LINK', 'link expired or wrong');
+        const f = media.get(mm[1], mm[2]);
+        if (!f) throw new BridgeError(404, 'GONE', 'not here any more');
+        buf = fs.readFileSync(f.file);
+      } else if (body.base64) buf = Buffer.from(String(body.base64), 'base64');
+      if (!buf || !buf.length) throw new BridgeError(400, 'NO_AUDIO', 'send media or base64');
+      if (buf.length > 8 * 1024 * 1024) throw new BridgeError(413, 'TOO_LARGE', 'voice note too large');
+      const gone = new AbortController();   // Sellybot stopped waiting: a voice note still in the queue is dropped
+      res.on('close', () => { if (!res.writableEnded) gone.abort(); });
+      json(res, 200, await stt.transcribe(buf, { signal: gone.signal }));
+    }, false, 12 * 1024 * 1024],
   ];
   if (cfg.fake && cfg.fakeWa) {
     const f = cfg.fakeWa;
@@ -140,5 +162,5 @@ export function createBridge(cfg, { makeSocket, fetchFn, log = makeLog('info') }
     await manager.shutdown();
     await closed;
   };
-  return { server, manager, webhook, media, close };
+  return { server, manager, webhook, media, stt, close };
 }

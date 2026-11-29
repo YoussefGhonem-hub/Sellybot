@@ -1,8 +1,10 @@
-// Pictures customers send, kept on disk for a few hours so Sellybot can fetch them by a signed link (sign.mjs mediaUrl).
+// Pictures and voice notes customers send, kept on disk for a few hours so Sellybot can fetch them by a signed link
+// (sign.mjs mediaUrl): the assistant looks at the pictures, /stt hears the voice notes, «محادثاتي» plays them.
 import fs from 'node:fs';
 import path from 'node:path';
 
-const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif',
+  'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/aac': 'aac', 'audio/amr': 'amr', 'audio/webm': 'weba' };
 const MIME = Object.fromEntries(Object.entries(EXT).map(([m, e]) => [e, m]));
 
 export class MediaStore {
@@ -21,7 +23,7 @@ export class MediaStore {
   }
   // { file, mime } or null
   get(instance, file) {
-    const inst = MediaStore.safe(instance), m = /^([A-Za-z0-9_-]{1,80})\.(jpg|png|webp|gif)$/.exec(String(file || ''));
+    const inst = MediaStore.safe(instance), m = /^([A-Za-z0-9_-]{1,80})\.(jpg|png|webp|gif|ogg|mp3|m4a|aac|amr|weba)$/.exec(String(file || ''));
     if (!inst || !m) return null;
     const p = path.join(this.dir, inst, file);
     try { const st = fs.statSync(p); if (this.now() - st.mtimeMs > this.ttl) return null; } catch { return null; }
