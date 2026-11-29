@@ -53,10 +53,10 @@ String plural(int n, String one, String two, String few, String many) => n == 1 
 /// the store as the web writes it in a WhatsApp text: "متجر التاجر (mtest)"
 String storeTag() => '${Me.I.name} (${Me.I.slug})';
 
-/// the web's waLink(text): Sellybot's WhatsApp (me.whatsapp, else 201229391155)
+/// the web's waLink(text): Sellybot's WhatsApp (me.whatsapp, else 201041775995)
 Future<void> waUs(BuildContext context, String text) {
   final n = Me.I.value.s('whatsapp');
-  return openWhatsApp(context, n.isEmpty ? '201229391155' : n, text);
+  return openWhatsApp(context, n.isEmpty ? '201041775995' : n, text);
 }
 
 /// the reference number as the server keeps it: Arabic digits -> 0-9, letters upper case, spaces and dashes out

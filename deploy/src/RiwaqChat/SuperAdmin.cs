@@ -39,7 +39,7 @@ namespace RiwaqChat
         static readonly object Lock = new object();
         public static readonly Dictionary<string, string> Defaults = new Dictionary<string, string>
         {
-            { "UsdRate", "50" }, { "WhatsApp", "01229391155" },
+            { "UsdRate", "50" }, { "WhatsApp", "01041775995" },
             { "UnitsSmall", "3700" }, { "UnitsMedium", "7000" }, { "UnitsLarge", "26000" },
             // the free trial (a store with no plan): this many chat replies a month
             { "FreeMessages", "500" },
@@ -56,7 +56,7 @@ namespace RiwaqChat
             // «ضيفنا على صفحتك» (Meta.cs MetaEasy): the personal Facebook account owners add to their Page (the user, 2026-11-23)
             { "MetaAgentName", "Yousef Ghoniem" },
             // shown to store owners in the plan request form
-            { "PaymentInfo", "حوّل المبلغ على InstaPay أو أورانج كاش على رقم الواتساب بتاعنا، وبعدين اكتب رقم العملية (أو الرقم اللي حوّلت منه) في الطلب." },
+            { "PaymentInfo", "حوّل المبلغ على InstaPay أو أورانج كاش على رقم التحويل اللي هنا (ده للتحويل بس، مش رقم التواصل)، وبعدين اكتب رقم العملية (أو الرقم اللي حوّلت منه) في الطلب." },
         };
 
         public static string Get(SqlConnection c, string key)
@@ -125,7 +125,7 @@ namespace RiwaqChat
         public static int Units(SqlConnection c, string key) { int v; return int.TryParse(Get(c, key), out v) && v > 0 ? v : int.Parse(Defaults[key]); }
         public static string WhatsApp(SqlConnection c) { return Get(c, "WhatsApp"); }
 
-        // 01229391155 -> 201229391155 (wa.me needs the country code)
+        // 01041775995 -> 201041775995 (wa.me needs the country code)
         public static string WaNumber(string local)
         {
             var d = new string((local ?? "").Where(char.IsDigit).ToArray());
@@ -392,6 +392,21 @@ WHEN MATCHED THEN UPDATE SET PlanId=@p, PlanName=@n, PriceEgp=@price, MonthsUsed
 WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, StartsAt, ExpiresAt) VALUES (@s, @p, @n, @price, @used, @from, @until);",
                 "@s", s.Id, "@p", p.Id, "@n", p.Name, "@price", old.Price, "@used", used, "@from", from, "@until", until)) cmd.ExecuteNonQuery();
         }
+
+        // Once (2026-11-29, the user): Sellybot's contact WhatsApp moved to 01041775995; the money still goes to 01229391155 (PayNumber),
+        // so the old «pay on our WhatsApp number» text is replaced too. Only values still on the old ones are touched.
+        public static void EnsureContactNumber(SqlConnection c)
+        {
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Migrations WHERE Name='contact-01041775995'")) if ((int)cmd.ExecuteScalar() > 0) return;
+            string wa = null, pay = null, info = null;
+            using (var cmd = Db.Cmd(c, "SELECT [Key], [Value] FROM dbo.AppSettings WHERE [Key] IN ('WhatsApp','PayNumber','PaymentInfo')"))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) { var k = (string)r[0]; var v = r[1] as string; if (k == "WhatsApp") wa = v; else if (k == "PayNumber") pay = v; else info = v; }
+            if (string.IsNullOrWhiteSpace(pay)) Set(c, "PayNumber", "01229391155");
+            if (string.IsNullOrWhiteSpace(wa) || AsciiDigitsOnly(wa).EndsWith("1229391155")) Set(c, "WhatsApp", Defaults["WhatsApp"]);
+            if (info != null && info.Contains("رقم الواتساب بتاعنا")) Set(c, "PaymentInfo", Defaults["PaymentInfo"]);
+            using (var cmd = Db.Cmd(c, "INSERT INTO dbo.Migrations(Name) VALUES ('contact-01041775995')")) cmd.ExecuteNonQuery();
+        }
+        static string AsciiDigitsOnly(string s) { return new string((s ?? "").Where(ch => ch >= '0' && ch <= '9').ToArray()); }
 
         // Once, when this shipped: every store already on a running plan gets its old price (its first months counted from its first payment on that plan)
         public static void EnsurePriceLocks(SqlConnection c)

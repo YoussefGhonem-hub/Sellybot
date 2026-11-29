@@ -141,7 +141,7 @@ Future<void> openUrl(BuildContext context, String url) async {
   if (!ok && context.mounted) toast(context, 'مقدرتش أفتح اللينك.', error: true);
 }
 
-/// 01229391155 -> wa.me/201229391155
+/// 01041775995 -> wa.me/201041775995
 String waNumber(String local) {
   var d = local.replaceAll(RegExp(r'\D'), '');
   if (d.startsWith('00')) d = d.substring(2);
