@@ -19,8 +19,8 @@ class MerchantsPhonesScreen extends StatefulWidget {
 
 const _filters = ['all', 'trial', 'paid', 'expired', 'new7', 'idle3', 'never', 'optout'];
 const _fLabel = {
-  'all': 'الكل', 'trial': 'في التجربة', 'paid': 'مشترك', 'expired': 'خلص اشتراكه أو تجربته', 'new7': 'اتسجل آخر 7 أيام',
-  'idle3': 'مش داخل من 3 أيام+', 'never': 'اتسجل ومارجعش', 'optout': 'بعت «وقف»',
+  'all': 'الكل', 'trial': 'في التجربة', 'paid': 'مشترك', 'expired': 'خلص اشتراكه أو تجربته', 'new7': 'اتسجل آخر ٧ أيام',
+  'idle3': 'مش داخل من ٣ أيام+', 'never': 'اتسجل ومارجعش', 'optout': 'بعت «وقف»',
 };
 
 class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
@@ -128,7 +128,7 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
                 ]),
               ),
               const SizedBox(height: 10),
-              Note('عشان الرقم مايتقفلش: رسالة كل ${fmt(lim.i('gapMin'))}-${fmt(lim.i('gapMax'))} ثانية، ${fmt(lim.i('daily'))} رسالة في اليوم بالكتير (اتبعت ${fmt(send.i('sentDay'))} في آخر 24 ساعة)، ومفيش إرسال بالليل. كل رسالة آخرها سطر «ابعت «وقف»»، واللي بيبعتها مابيوصلوش حاجة تاني (${fmt(send.i('optouts'))} لحد دلوقتي).',
+              Note('عشان الرقم مايتقفلش: رسالة كل ${fmt(lim.i('gapMin'))}-${fmt(lim.i('gapMax'))} ثانية، ${fmt(lim.i('daily'))} رسالة في اليوم بالكتير (اتبعت ${fmt(send.i('sentDay'))} في آخر ٢٤ ساعة)، ومفيش إرسال بالليل. كل رسالة آخرها سطر «ابعت «وقف»»، واللي بيبعتها مابيوصلوش حاجة تاني (${fmt(send.i('optouts'))} لحد دلوقتي).',
                   icon: '🛡️'),
               const SizedBox(height: 12),
               SearchBox(hint: 'دوّر بالاسم أو الرقم أو الإيميل', onChanged: (v) => setState(() => q = v.trim())),

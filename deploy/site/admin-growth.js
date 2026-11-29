@@ -56,7 +56,7 @@
   async function load() { data = await H.api("merchants"); return data; }
 
   // ======================= 1. «📱 أرقام التجار» =======================
-  var MP_F = [["all", "الكل"], ["trial", "في التجربة"], ["paid", "مشترك"], ["expired", "خلص اشتراكه أو تجربته"], ["new7", "اتسجل آخر 7 أيام"], ["idle3", "مش داخل من 3 أيام+"], ["never", "اتسجل ومارجعش"], ["optout", "بعت «وقف»"]];
+  var MP_F = [["all", "الكل"], ["trial", "في التجربة"], ["paid", "مشترك"], ["expired", "خلص اشتراكه أو تجربته"], ["new7", "اتسجل آخر ٧ أيام"], ["idle3", "مش داخل من ٣ أيام+"], ["never", "اتسجل ومارجعش"], ["optout", "بعت «وقف»"]];
   function mpMatch(m, q) {
     if (q && (m.name + " " + m.slug + " " + m.phone + " " + m.email).toLowerCase().indexOf(q) < 0) return false;
     var l = left(m);
@@ -177,7 +177,7 @@
   function now(root) {
     var s = data.send || {}, o = s.current, el = root.querySelector("#mpNow"), L = s.limits || {};
     clearTimeout(poll);
-    var rules = '<p class="hint" style="margin-top:10px">🛡️ عشان الرقم مايتقفلش: رسالة كل ' + n(L.gapMin) + '-' + n(L.gapMax) + ' ثانية، ' + n(L.daily) + ' رسالة في اليوم بالكتير (اتبعت ' + n(s.sentDay || 0) + ' في آخر 24 ساعة)، ومفيش إرسال بالليل. كل رسالة آخرها سطر «ابعت «وقف»»، واللي بيبعتها مابيوصلوش حاجة تاني (' + n(s.optouts || 0) + ' لحد دلوقتي).</p>';
+    var rules = '<p class="hint" style="margin-top:10px">🛡️ عشان الرقم مايتقفلش: رسالة كل ' + n(L.gapMin) + '-' + n(L.gapMax) + ' ثانية، ' + n(L.daily) + ' رسالة في اليوم بالكتير (اتبعت ' + n(s.sentDay || 0) + ' في آخر ٢٤ ساعة)، ومفيش إرسال بالليل. كل رسالة آخرها سطر «ابعت «وقف»»، واللي بيبعتها مابيوصلوش حاجة تاني (' + n(s.optouts || 0) + ' لحد دلوقتي).</p>';
     if (!o) { el.innerHTML = '<h3>📤 الإرسال دلوقتي</h3><div class="empty" style="padding:18px 0"><span class="e-ic">💤</span>مفيش رسالة بتتبعت دلوقتي.</div>' + rules; return; }
     if (!o.mine) { el.innerHTML = '<h3>📤 الإرسال دلوقتي</h3><p class="sub">فيه عرض بيتبعت من لوحة متجر Sellybot نفسه. استنى لما يخلص.</p>' + bar(o) + rules; poll = setTimeout(function () { refresh(root); }, 8000); return; }
     var paused = o.status === "paused";
@@ -230,7 +230,7 @@
   }
 
   // ======================= 3. «📈 نشاط التجار» =======================
-  var MA_F = [["all", "الكل"], ["today", "دخلوا النهارده"], ["daily", "بيفتحوا كل يوم"], ["never", "اتسجلوا ومارجعوش"], ["idle3", "مش داخلين من 3 أيام+"], ["app", "بيستخدموا التطبيق"], ["ending", "التجربة أو الباقة قرّبت تخلص"]];
+  var MA_F = [["all", "الكل"], ["today", "دخلوا النهارده"], ["daily", "بيفتحوا كل يوم"], ["never", "اتسجلوا ومارجعوش"], ["idle3", "مش داخلين من ٣ أيام+"], ["app", "بيستخدموا التطبيق"], ["ending", "التجربة أو الباقة قرّبت تخلص"]];
   var MA_S = [["last", "آخر ظهور"], ["days", "أيام النشاط"], ["new", "الأحدث تسجيل"], ["left", "الأيام الفاضلة"]];
   function today(m) { return m.lastAt && new Date(m.lastAt).toDateString() === new Date().toDateString(); }
   function maMatch(m, q) {
@@ -262,9 +262,9 @@
       '<div class="tbl-wrap"><table style="min-width:1040px"><thead><tr><th>المتجر</th><th>آخر ظهور</th><th>أيام النشاط</th><th>آخر تسجيل دخول</th><th>عمل إيه</th><th>الباقة / التجربة</th><th>تواصل</th></tr></thead><tbody id="maRows"></tbody></table></div>';
     H.kpiCards(root.querySelector("#maK"), [
       { label: "دخلوا النهارده", ic: "🟢", val: M.filter(today).length, sub: "من " + tj(M.length), f: function (v) { return n(Math.round(v)); }, hl: true },
-      { label: "دخلوا آخر 7 أيام", ic: "📅", val: M.filter(function (m) { return m.d7 > 0; }).length, sub: "يوم واحد على الأقل", f: function (v) { return n(Math.round(v)); } },
+      { label: "دخلوا آخر ٧ أيام", ic: "📅", val: M.filter(function (m) { return m.d7 > 0; }).length, sub: "يوم واحد على الأقل", f: function (v) { return n(Math.round(v)); } },
       { label: "اتسجلوا ومارجعوش", ic: "👻", val: M.filter(neverBack).length, sub: "بعد أول يوم", f: function (v) { return n(Math.round(v)); } },
-      { label: "مش داخلين من 3 أيام+", ic: "😴", val: M.filter(function (m) { return idleDays(m) >= 3; }).length, sub: "محتاجين رسالة", f: function (v) { return n(Math.round(v)); } },
+      { label: "مش داخلين من ٣ أيام+", ic: "😴", val: M.filter(function (m) { return idleDays(m) >= 3; }).length, sub: "محتاجين رسالة", f: function (v) { return n(Math.round(v)); } },
     ]);
     root.querySelector("#maQ").oninput = function () { actRows(root); };
     root.querySelector("#maSort").onchange = function () { maSort = this.value; actRows(root); };
@@ -328,7 +328,7 @@
     var box = root.querySelector("#wcLinks");
     function wire() { box.querySelectorAll(".gr-lnk button").forEach(function (b) { b.onclick = function () { b.parentNode.remove(); }; }); }
     wire();
-    root.querySelector("#wcAdd").onclick = function () { if (box.children.length >= 12) { H.toast("12 لينك بالكتير.", true); return; } box.insertAdjacentHTML("beforeend", linkRow({ title: "", url: "https://" })); wire(); box.lastElementChild.querySelector(".t").focus(); };
+    root.querySelector("#wcAdd").onclick = function () { if (box.children.length >= 12) { H.toast("١٢ لينك بالكتير.", true); return; } box.insertAdjacentHTML("beforeend", linkRow({ title: "", url: "https://" })); wire(); box.lastElementChild.querySelector(".t").focus(); };
     root.querySelector("#wcOn").onchange = async function () {
       var on = this.checked;
       try { var r = await H.api("welcome", { on: on }); H.toast(on ? "رسالة الترحيب شغالة ✅" : "رسالة الترحيب واقفة"); this.checked = r.on; } catch (x) { H.toast(x.message, true); this.checked = !on; }

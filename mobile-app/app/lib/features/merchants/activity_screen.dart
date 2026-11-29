@@ -14,7 +14,7 @@ class MerchantsActivityScreen extends StatefulWidget {
 
 const _filters = ['all', 'today', 'daily', 'never', 'idle3', 'app', 'ending'];
 const _fLabel = {
-  'all': 'الكل', 'today': 'دخلوا النهارده', 'daily': 'بيفتحوا كل يوم', 'never': 'اتسجلوا ومارجعوش', 'idle3': 'مش داخلين من 3 أيام+',
+  'all': 'الكل', 'today': 'دخلوا النهارده', 'daily': 'بيفتحوا كل يوم', 'never': 'اتسجلوا ومارجعوش', 'idle3': 'مش داخلين من ٣ أيام+',
   'app': 'بيستخدموا التطبيق', 'ending': 'التجربة أو الباقة قرّبت تخلص',
 };
 const _sorts = ['last', 'days', 'new', 'left'];
@@ -75,9 +75,9 @@ class _MerchantsActivityScreenState extends State<MerchantsActivityScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           KpiGrid([
             Kpi(label: 'دخلوا النهارده', value: fmt(all.where(seenToday).length), sub: 'من ${tj(all.length)}', icon: '🟢', color: s.ok, onTap: () => setState(() => f = 'today')),
-            Kpi(label: 'دخلوا آخر 7 أيام', value: fmt(all.where((m) => m.i('d7') > 0).length), sub: 'يوم واحد على الأقل', icon: '📅'),
+            Kpi(label: 'دخلوا آخر ٧ أيام', value: fmt(all.where((m) => m.i('d7') > 0).length), sub: 'يوم واحد على الأقل', icon: '📅'),
             Kpi(label: 'اتسجلوا ومارجعوش', value: fmt(all.where(neverBack).length), sub: 'بعد أول يوم', icon: '👻', onTap: () => setState(() => f = 'never')),
-            Kpi(label: 'مش داخلين من 3 أيام+', value: fmt(all.where((m) => idleDays(m) >= 3).length), sub: 'محتاجين رسالة', icon: '😴', color: s.warn, onTap: () => setState(() => f = 'idle3')),
+            Kpi(label: 'مش داخلين من ٣ أيام+', value: fmt(all.where((m) => idleDays(m) >= 3).length), sub: 'محتاجين رسالة', icon: '😴', color: s.warn, onTap: () => setState(() => f = 'idle3')),
           ]),
           if (d.s('since').isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -144,7 +144,7 @@ class _MerchantsActivityScreenState extends State<MerchantsActivityScreen> {
             Expanded(child: OutlinedButton(onPressed: () => openWhatsApp(context, m.s('phone'), 'أهلًا، معاك فريق Sellybot 👋'), child: const Text('💬 واتساب'))),
           if (m.s('phone').isNotEmpty) const SizedBox(width: 8),
           if (canSend(m))
-            Expanded(child: OutlinedButton(onPressed: () => context.push('/merchants/phones?ids=${m.i('id')}'), child: const Text('✉️ رسالة من رقم Sellybot')))
+            Expanded(child: OutlinedButton(onPressed: () => context.push('/merchants/phones?ids=${m.i('id')}'), child: const Text('✉️ رسالة')))
           else if (m.b('optOut'))
             Pill('بعت «وقف»', color: s.err),
         ]),
