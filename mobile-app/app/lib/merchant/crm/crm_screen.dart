@@ -265,6 +265,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
         setState(() => sort = 'spent');
         _load();
       }, onUp: _import),
+      _OldOrders(c: c, canG: canG, canR: canR, onUp: _import),
       if (all > 0) _groups(context, c, canG, canR),
       if (crGroups.containsKey(g)) _do(context, c),
       if (all > 0) _bar(context, c, canR),
@@ -477,7 +478,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
       ]),
       Builder(builder: (context) {
         final f = g.isNotEmpty || m.isNotEmpty || q.isNotEmpty;
-        final t = (f ? (c.i('total') > 0 ? custN(c.i('total')) : '') : custN(c.i('total'))) + (c.b('pulling') ? ' · 🔄 بنسحب أوردرات آخر 60 يوم من Shopify…' : '');
+        final t = (f ? (c.i('total') > 0 ? custN(c.i('total')) : '') : custN(c.i('total'))) + (c.b('pulling') ? ' · 🔄 بنسحب أوردراتك من Shopify…' : '');
         return t.isEmpty ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(top: 10), child: Text(t, style: TextStyle(color: s.muted, fontSize: 13)));
       }),
     ]);
@@ -715,6 +716,59 @@ class _How extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 8),
         child: Text.rich(TextSpan(children: [TextSpan(text: '$b ', style: const TextStyle(fontWeight: FontWeight.w700)), TextSpan(text: t)]), style: const TextStyle(height: 1.6, fontSize: 14)),
       );
+}
+
+/// «📥 هات زباينك القدام كلهم» (the web's crOldDraw): where Shopify's old orders stand (history from Crm.State: all = read_all_orders,
+/// state 0 not yet · 1 coming · 2 all here), what the owner gets, and Shopify's orders file step by step. Open while the list is small.
+class _OldOrders extends StatelessWidget {
+  final Json c;
+  final bool canG, canR;
+  final VoidCallback onUp;
+  const _OldOrders({required this.c, required this.canG, required this.canR, required this.onUp});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    final h = c.m('history');
+    final shop = c.b('shopify'), allowed = h.b('all'), done = allowed && h.i('state') == 2;
+    final String now;
+    if (shop && done) {
+      now = '✅ جبنا كل أوردراتك من Shopify${h.s('oldest').isNotEmpty ? '، من أول أوردر يوم ${date(h.s('oldest'))}' : ''}، والجديد بيوصل لوحده. مش محتاج تعمل حاجة.';
+    } else if (shop && allowed) {
+      now = '🔄 بنجيب كل أوردراتك القديمة من Shopify لوحدنا، شوية كل كام دقيقة. لحد دلوقتي ${fmt(h.i('orders'))} أوردر${h.s('oldest').isNotEmpty ? '، أقدمهم يوم ${date(h.s('oldest'))}' : ''}. زباينك القدام بيظهروا هنا أول بأول.';
+    } else if (shop && c.b('shopifyScope')) {
+      now = 'Shopify بيدّينا آخر 60 يوم بس. عشان نجيب أوردراتك القديمة كلها لوحدنا: في تطبيق Sellybot على Dev Dashboard ضيف read_all_orders في خانة Scopes، واعمل Release ووافق عليها في متجرك، وفي خلال يوم هنبدأ نجيبها. أو ارفع ملف الأوردرات دلوقتي بالخطوات دي.';
+    } else {
+      now = 'ارفع ملف أوردراتك القديمة بالخطوات دي، وكل زبون اشترى منك هيبقاله ملف هنا برقمه.';
+    }
+    return Expand(
+      key: ValueKey('old${!done && c.i('all') < 30}'),
+      title: '📥 هات زباينك القدام كلهم',
+      sub: 'اللي اشتروا منك قبل ما تربط، بأرقامهم وأوردراتهم',
+      open: !done && c.i('all') < 30,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Note(now, color: done ? s.ok : s.info),
+        const SizedBox(height: 10),
+        const Text('🎁 هتستفيد إيه؟', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        const _How('كل زبون اشترى منك قبل كده', 'يبقاله ملف برقمه وأوردراته، حتى لو من سنين.'),
+        if (canG) const _How('«اشتروا واختفوا» تتملي:', 'تبعتلهم عرض من «ابعت عرض» ويرجعوا يشتروا من غير إعلان.'),
+        if (canR) const _How('تنبيه المرتجعات', 'يعرف مين رجّع قبل كده من أول يوم.'),
+        const _How('«الأعلى شراءً»', 'يبقى من تاريخ متجرك كله، مش آخر شهرين بس.'),
+        const SizedBox(height: 6),
+        const Text('📄 من ملف Shopify (دقيقتين)', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        const _How('1.', 'في Shopify افتح Orders ودوس Export.'),
+        const _How('2.', 'اختار All orders والصيغة CSV for Excel، ودوس Export orders.'),
+        const _How('3.', 'الملف بيوصلك على الإيميل (أو بينزل على طول).'),
+        const _How('4.', 'ارجع هنا ودوس «⬆️ ارفع ملف الأوردرات» واختاره.'),
+        Text('ارفع ملف الأوردرات مش ملف الزباين (Customers)، لإن فيه تاريخ كل أوردر. الأوردر اللي موجود مش هيتكرر. وبيشتغل كمان مع ملف أي شركة شحن أو سيستم تاني فيه رقم الموبايل والتاريخ.',
+            style: TextStyle(color: s.muted, fontSize: 13, height: 1.6)),
+        const SizedBox(height: 10),
+        Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(onPressed: onUp, child: const Text('⬆️ ارفع ملف الأوردرات'))),
+      ]),
+    );
+  }
 }
 
 /// «💡 إزاي تستفيد من «زبايني»؟»: what the owner gets out of the page, with the store's own numbers (the web's crGuideDraw)

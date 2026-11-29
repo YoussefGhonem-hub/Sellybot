@@ -22,8 +22,9 @@
 1. افتح Dev Dashboard بتاع Shopify: dev.shopify.com/dashboard بنفس حساب متجرك.
 2. اعمل تطبيق جديد: Create app وسمّيه Sellybot. ده مش برنامج ولا كود، ده «إذن دخول» بتديه لـ Sellybot عشان يقرا داتا متجرك.
 3. في إعدادات النسخة (Version) حط الصلاحيات دي في خانة Scopes:
-   read_products,read_inventory,read_orders,write_orders,write_draft_orders,read_fulfillments
+   read_products,read_inventory,read_orders,read_all_orders,write_orders,write_draft_orders,read_fulfillments
    - read_products: المنتجات والأسعار · read_inventory: الكمية المتاحة · read_orders: حالة الأوردرات.
+   - read_all_orders: الأوردرات القديمة كلها، عشان زباينه القدام يظهروا في «زبايني» (من غيرها Shopify بيدّي آخر 60 يوم بس). لو متجره مربوط قبل كده: يضيفها في Scopes ويعمل Release ويوافق عليها في متجره، وفي خلال يوم Sellybot بيبدأ يجيب أوردراته القديمة لوحده.
    - write_orders: إلغاء الأوردر لما الزبون يرفضه على واتساب (شيلها لو مش هتستخدم تأكيد الطلبات).
    - write_draft_orders: الطلب من الشات (شيلها لو مش هتستخدمه).
    - read_fulfillments: رسالة يوم التوصيل (شيلها لو مش هتستخدمها).

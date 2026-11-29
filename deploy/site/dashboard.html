@@ -1933,6 +1933,9 @@
   .cr-gd-l li b{color:var(--ink);font-weight:600}
   .cr-gd-l li:before{content:"✓";position:absolute;inset-inline-start:0;top:3px;color:var(--ok);font-weight:700}
   .cr-gd-l.no li:before{content:"✕";color:var(--err)}
+  .cr-old-steps{margin:0;padding:0 20px 0 0;font-size:13.5px;line-height:1.75;color:var(--muted)}
+  .cr-old-steps li{padding:3px 0}
+  .cr-old-steps li b{color:var(--ink);font-weight:600}
   .cr-gd-st{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);font-size:13.5px}
   .cr-gd-st>span{display:flex;flex-wrap:wrap;gap:8px}
   .cr-gd-st button,.cr-gd-st em{border:1px solid var(--line);border-radius:999px;padding:5px 13px;font-size:13px;font-style:normal;background:var(--card)}
@@ -2530,8 +2533,8 @@
             <li><b>افتح Dev Dashboard بتاع Shopify</b><span>ادخل على <a href="https://dev.shopify.com/dashboard/" target="_blank" rel="noopener" class="ltr">dev.shopify.com/dashboard</a> بنفس حساب متجرك.</span></li>
             <li><b>اعمل تطبيق جديد</b><span>دوس <b style="display:inline">Create app</b> وسمّيه <span class="kbd">Sellybot</span>. ده مش برنامج ولا كود: ده "إذن دخول" بتديه لـ Sellybot عشان يقرا داتا متجرك.</span></li>
             <li><b>اختار الصلاحيات</b><span>في إعدادات النسخة (Version) حط دول في خانة <b style="display:inline">Scopes</b>:
-              <span class="scope-box"><code class="ltr" id="scopeText">read_products,read_inventory,read_orders,write_orders,write_draft_orders,read_fulfillments</code><button type="button" class="btn ghost sm" id="copyScopes">نسخ</button></span>
-              <small class="scope-why"><span class="ltr">read_products</span>: المنتجات والأسعار · <span class="ltr">read_inventory</span>: الكمية المتاحة · <span class="ltr">read_orders</span>: حالة الأوردرات · <span class="ltr">write_orders</span>: إلغاء الأوردر لما الزبون يرفضه على واتساب (لو مش هتستخدم تأكيد الطلبات شيلها) · <span class="ltr">write_draft_orders</span>: الزبون يطلب من الشات على طول (لو مش هتستخدم الطلب من الشات شيلها) · <span class="ltr">read_fulfillments</span>: نعرف إن الأوردر خرج للتوصيل ونبعت للزبون رسالة يوم التوصيل (لو مش هتستخدمها شيلها)</small></span></li>
+              <span class="scope-box"><code class="ltr" id="scopeText">read_products,read_inventory,read_orders,read_all_orders,write_orders,write_draft_orders,read_fulfillments</code><button type="button" class="btn ghost sm" id="copyScopes">نسخ</button></span>
+              <small class="scope-why"><span class="ltr">read_products</span>: المنتجات والأسعار · <span class="ltr">read_inventory</span>: الكمية المتاحة · <span class="ltr">read_orders</span>: حالة الأوردرات · <span class="ltr">read_all_orders</span>: أوردراتك القديمة كلها (من غيرها Shopify بيدّينا آخر 60 يوم بس)، فزباينك القدام يظهروا في «زبايني» · <span class="ltr">write_orders</span>: إلغاء الأوردر لما الزبون يرفضه على واتساب (لو مش هتستخدم تأكيد الطلبات شيلها) · <span class="ltr">write_draft_orders</span>: الزبون يطلب من الشات على طول (لو مش هتستخدم الطلب من الشات شيلها) · <span class="ltr">read_fulfillments</span>: نعرف إن الأوردر خرج للتوصيل ونبعت للزبون رسالة يوم التوصيل (لو مش هتستخدمها شيلها)</small></span></li>
             <li><b>اسمح ببيانات الزبون</b><span>في صفحة التطبيق افتح <b style="display:inline">API access requests</b> ← <b style="display:inline">Protected customer data</b>، اطلب الوصول واختار <b style="display:inline">Name</b> و<b style="display:inline">Email</b> و<b style="display:inline">Phone</b> و<b style="display:inline">Address</b>. من غيرها Shopify بيخفي موبايل الزبون، فتتبع الأوردرات وتأكيدها على واتساب مش هيشتغلوا.</span></li>
             <li><b>احفظ وركّبه على متجرك</b><span>دوس <b style="display:inline">Release</b> عشان تحفظ النسخة، وبعدين <b style="display:inline">Install</b> واختار متجرك ووافق.</span></li>
             <li><b>انسخ المفاتيح وحطها هنا</b><span>من <b style="display:inline">Settings</b> بتاع التطبيق انسخ <b style="display:inline">Client ID</b> و<b style="display:inline">Client secret</b>.</span></li>
@@ -3216,6 +3219,33 @@
             </ul></div>
         </div>
         <div class="cr-gd-st"><b>خلّي الصفحة تتملي:</b><span id="crGdSt"></span></div>
+      </div>
+    </details>
+
+    <!-- the old customers: Shopify's whole history by itself (read_all_orders, Crm.PullShopify), or its orders file (crOldDraw) -->
+    <details class="card eo-cmp cr-guide" id="crOld">
+      <summary><span class="eo-cmp-ic" aria-hidden="true">📥</span><span class="tx"><b>هات زباينك القدام كلهم</b><small>اللي اشتروا منك قبل ما تربط، بأرقامهم وأوردراتهم</small></span><i class="eo-chev" aria-hidden="true"></i></summary>
+      <div class="cr-gd">
+        <p class="cr-gd-lead" id="crOldNow"></p>
+        <div class="cr-gd-2">
+          <div><h4>🎁 هتستفيد إيه؟</h4>
+            <ul class="cr-gd-l">
+              <li><b>كل زبون اشترى منك قبل كده</b> يبقاله ملف برقمه وأوردراته، حتى لو من سنين.</li>
+              <li data-feat="crmgroups"><b>«اشتروا واختفوا» تتملي:</b> تبعتلهم عرض من «ابعت عرض» ويرجعوا يشتروا من غير إعلان.</li>
+              <li data-feat="returns"><b>تنبيه المرتجعات</b> يعرف مين رجّع قبل كده من أول يوم.</li>
+              <li><b>«الأعلى شراءً»</b> يبقى من تاريخ متجرك كله، مش آخر شهرين بس.</li>
+            </ul></div>
+          <div><h4>📄 من ملف Shopify (دقيقتين)</h4>
+            <ol class="cr-old-steps">
+              <li>في Shopify افتح <b>Orders</b> ودوس <b>Export</b>.</li>
+              <li>اختار <b>All orders</b> والصيغة <b>CSV for Excel</b>، ودوس <b>Export orders</b>.</li>
+              <li>الملف بيوصلك على الإيميل (أو بينزل على طول).</li>
+              <li>ارجع هنا ودوس «⬆️ ارفع ملف الأوردرات» واختاره.</li>
+            </ol>
+            <p class="hint" style="margin:6px 0 0">ارفع ملف <b>الأوردرات</b> مش ملف الزباين (Customers)، لإن فيه تاريخ كل أوردر. الأوردر اللي موجود مش هيتكرر. وبيشتغل كمان مع ملف أي شركة شحن أو سيستم تاني فيه رقم الموبايل والتاريخ.</p>
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px"><button class="btn" type="button" id="crOldUp">⬆️ ارفع ملف الأوردرات</button></div>
       </div>
     </details>
 
@@ -7367,7 +7397,7 @@
     } catch (e) { if (seq === crSeq) { setMsg("crMsg", e.message); if (!cr) $("crList").innerHTML = ""; } }
   }
   function crDraw() {
-    crGroupsDraw(); crDoDraw(); crWatchDraw(); crListDraw(); crAlertDraw(); crGuideDraw();
+    crGroupsDraw(); crDoDraw(); crWatchDraw(); crListDraw(); crAlertDraw(); crGuideDraw(); crOldDraw();
     $("crXls").href = "api/customers.ashx?" + crQS({ export: 1 });
     $("crXls").hidden = !cr.all; $("crUp").hidden = false;
     // Shopify's first pull: its orders come in while the page is open
@@ -7405,6 +7435,16 @@
     el.querySelectorAll("[data-ok]").forEach(function (b) { b.onclick = async function () { b.disabled = true; try { await api("api/customers.ashx?action=checked", { method: "POST", json: { id: +b.dataset.ok } }); toast("تمام ✓"); crLoad(); } catch (e) { b.disabled = false; toast(e.message); } }; });
   }
   // ---- the guide: what to get out of the page, with the store's own numbers. Open on the first visit, one line after it ----
+  // «📥 هات زباينك القدام كلهم»: where Shopify's old orders stand (cr.history from Crm.State), open while the list is small
+  function crOldDraw() {
+    var h = cr.history || {}, el = $("crOld"), t;
+    if (cr.shopify && h.all && h.state === 2) t = "✅ جبنا كل أوردراتك من Shopify" + (h.oldest ? "، من أول أوردر يوم " + dateAr(h.oldest) : "") + "، والجديد بيوصل لوحده. مش محتاج تعمل حاجة.";
+    else if (cr.shopify && h.all) t = "🔄 بنجيب كل أوردراتك القديمة من Shopify لوحدنا، شوية كل كام دقيقة. لحد دلوقتي " + fmt(h.orders || 0) + " أوردر" + (h.oldest ? "، أقدمهم يوم " + dateAr(h.oldest) : "") + ". زباينك القدام بيظهروا هنا أول بأول.";
+    else if (cr.shopify && cr.shopifyScope) t = "Shopify بيدّينا آخر 60 يوم بس. عشان نجيب أوردراتك القديمة كلها لوحدنا: في تطبيق Sellybot على Dev Dashboard ضيف <span class=\"ltr\">read_all_orders</span> في خانة Scopes، واعمل Release ووافق عليها في متجرك، وفي خلال يوم هنبدأ نجيبها. أو ارفع ملف الأوردرات دلوقتي بالخطوات دي.";
+    else t = "ارفع ملف أوردراتك القديمة بالخطوات دي، وكل زبون اشترى منك هيبقاله ملف هنا برقمه.";
+    $("crOldNow").innerHTML = t;
+    if (!el.dataset.set) { el.dataset.set = "1"; el.open = !(cr.shopify && h.all && h.state === 2) && (cr.all || 0) < 30; }
+  }
   function crGuideDraw() {
     var el = $("crGuide"), n = function (k) { return ((cr.groups || {})[k] || {}).n || 0; }, send = function (k) { return ((cr.groups || {})[k] || {}).send || 0; };
     if (!el.dataset.set) { el.dataset.set = "1"; el.open = lsGet("sb-cr-guide") === null; lsSet("sb-cr-guide", "1"); }
@@ -7451,7 +7491,7 @@
   }
   function crListDraw() {
     var el = $("crList"), f = crF.g || crF.m || crF.q;
-    $("crCount").textContent = !cr.all ? "" : (f ? (cr.total ? crCustN(cr.total) : "") : crCustN(cr.total)) + (cr.pulling ? " · 🔄 بنسحب أوردرات آخر 60 يوم من Shopify…" : "");
+    $("crCount").textContent = !cr.all ? "" : (f ? (cr.total ? crCustN(cr.total) : "") : crCustN(cr.total)) + (cr.pulling ? " · 🔄 بنسحب أوردراتك من Shopify…" : "");
     var ms = $("crMark"), any = Object.keys(CR_M).some(function (k) { return (cr.marks || {})[k]; });
     ms.hidden = !any && !crF.m;
     ms.innerHTML = '<option value="">كل العلامات</option>' + Object.keys(CR_M).map(function (k) { return '<option value="' + k + '"' + (crF.m === k ? " selected" : "") + ">" + CR_M[k] + " (" + fmt((cr.marks || {})[k] || 0) + ")</option>"; }).join("");
@@ -7504,7 +7544,7 @@
   $("crMore").onclick = function () { var b = this; b.disabled = true; crLoad(true).then(function () { b.disabled = false; }); };
   // the two boxes at the top: one at a time
   function crBox(id) { ["crAddBox", "crUpBox"].forEach(function (k) { $(k).hidden = k !== id || !$(k).hidden; }); var el = id && $(id); if (el && !el.hidden) { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); var i = el.querySelector("input:not([type=file]):not([type=checkbox])"); if (i) i.focus({ preventScroll: true }); } }
-  $("crAdd").onclick = function () { crBox("crAddBox"); }; $("crUp").onclick = function () { crBox("crUpBox"); };
+  $("crAdd").onclick = function () { crBox("crAddBox"); }; $("crUp").onclick = function () { crBox("crUpBox"); }; $("crOldUp").onclick = function () { crBox("crUpBox"); };
   document.querySelectorAll("[data-cr-close]").forEach(function (b) { b.onclick = function () { crBox(null); }; });
   $("crAddBox").onsubmit = async function (e) {
     e.preventDefault(); var b = $("crAddGo"); b.disabled = true; setMsg("crAddMsg", "");

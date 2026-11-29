@@ -1091,6 +1091,8 @@ IF OBJECT_ID('dbo.CrmNotes') IS NULL
 -- CrmHooked: new Shopify orders come by webhook. WaOptOuts.ByOwner: the owner stopped this number's messages, not the customer («وقف»)
 IF COL_LENGTH('dbo.Stores', 'CrmAlert') IS NULL ALTER TABLE dbo.Stores ADD CrmAlert BIT NOT NULL CONSTRAINT DF_Stores_CrmAlert DEFAULT 1,
   CrmShopAt DATETIME2 NULL, CrmTryAt DATETIME2 NULL, CrmHooked BIT NOT NULL CONSTRAINT DF_Stores_CrmHooked DEFAULT 0;
+-- CrmFull: Shopify's whole order history, once the owner allows read_all_orders: 0 not yet · 1 being brought · 2 done
+IF COL_LENGTH('dbo.Stores', 'CrmFull') IS NULL ALTER TABLE dbo.Stores ADD CrmFull TINYINT NOT NULL CONSTRAINT DF_Stores_CrmFull DEFAULT 0;
 IF COL_LENGTH('dbo.WaOptOuts', 'ByOwner') IS NULL ALTER TABLE dbo.WaOptOuts ADD ByOwner BIT NOT NULL CONSTRAINT DF_WaOptOuts_ByOwner DEFAULT 0;
 -- a merchant's second store and its main one (ShopBrands.cs): made here, not with the stores' tables, because the admin's list reads it
 IF COL_LENGTH('dbo.Stores', 'ParentId') IS NULL ALTER TABLE dbo.Stores ADD ParentId INT NULL;

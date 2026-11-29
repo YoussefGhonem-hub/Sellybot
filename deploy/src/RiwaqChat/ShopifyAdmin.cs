@@ -166,8 +166,23 @@ namespace RiwaqChat
                 }
                 if (string.IsNullOrEmpty(t.Token)) throw new ShopifyException("Shopify مارجّعتش مفتاح دخول. جرّب تاني.");
                 Tokens[key] = t;
+                SaveScopes(c, t.Scopes);
                 return t;
             }
+        }
+
+        // A scope the owner added later (Scopes, Release, approve in the store), read_all_orders say, counts from the next token
+        // (within a day) without linking again. Only the store this app is linked to, and only when it changed.
+        static void SaveScopes(Creds c, string scopes)
+        {
+            if (c.StoreId <= 0 || string.IsNullOrEmpty(scopes)) return;
+            try
+            {
+                using (var db = Db.Open())
+                using (var cmd = Db.Cmd(db, "UPDATE dbo.Stores SET ShopifyScopes=@sc WHERE Id=@s AND ShopifyClientId=@ci AND ShopifyShop=@sh AND ISNULL(ShopifyScopes,'')<>@sc",
+                    "@sc", scopes, "@s", c.StoreId, "@ci", c.ClientId, "@sh", c.Shop)) cmd.ExecuteNonQuery();
+            }
+            catch (Exception ex) { Log.Error(ex); }
         }
 
         // ---------- GraphQL ----------

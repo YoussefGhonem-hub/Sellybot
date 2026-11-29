@@ -313,20 +313,26 @@ ELSE SELECT 0;";
         static readonly ConcurrentDictionary<int, bool> Pulling = new ConcurrentDictionary<int, bool>();
         public static bool IsPulling(int storeId) { return Pulling.ContainsKey(storeId); }
 
-        // What changed in Shopify's orders since the last pull (the first time: the last 60 days), oldest change first
+        // Shopify gives an app orders older than 60 days only with this scope (the owner adds it to the app's Scopes)
+        public const string AllScope = "read_all_orders";
+
+        // What changed in Shopify's orders since the last pull (the first time: the last 60 days), oldest change first.
+        // With read_all_orders, once: every order from the store's first one (CrmFull 0 → 1 while it runs, a few pages a turn → 2 when done).
         public static async Task PullShopify(int storeId, int maxPages, CancellationToken ct)
         {
             if (!Pulling.TryAdd(storeId, true)) return;
             try
             {
-                StoreInfo s; DateTime? last; bool hooked;
+                StoreInfo s; DateTime? last; bool hooked; int full;
                 using (var c = Db.Open())
                 {
                     s = Db.StoreById(c, storeId);
                     if (s == null || s.Status != "active" || !ShopifyAdmin.Has(s.ShopifyScopes, "read_orders")) return;
-                    using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET CrmTryAt=SYSUTCDATETIME() OUTPUT INSERTED.CrmShopAt, INSERTED.CrmHooked WHERE Id=@s", "@s", storeId))
-                    using (var r = cmd.ExecuteReader()) { r.Read(); last = Utc(r[0]); hooked = (bool)r[1]; }
+                    using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET CrmTryAt=SYSUTCDATETIME() OUTPUT INSERTED.CrmShopAt, INSERTED.CrmHooked, INSERTED.CrmFull WHERE Id=@s", "@s", storeId))
+                    using (var r = cmd.ExecuteReader()) { r.Read(); last = Utc(r[0]); hooked = (bool)r[1]; full = Convert.ToInt32(r[2]); }
                 }
+                bool all = ShopifyAdmin.Has(s.ShopifyScopes, AllScope) && full < 2;
+                if (all) maxPages = Math.Max(maxPages, 20);   // the old orders: more pages a turn, so a big store is done in hours, not days
                 var creds = ShopifyAdmin.For(s);
                 if (creds == null) return;
                 if (!hooked)
@@ -337,7 +343,9 @@ ELSE SELECT 0;";
                         using (var c = Db.Open()) using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET CrmHooked=1 WHERE Id=@s", "@s", storeId)) cmd.ExecuteNonQuery();
                 }
                 var started = DateTime.UtcNow;
-                var since = last ?? started.AddDays(-HistoryDays);
+                // read_all_orders just allowed: from the very start (Shopify was born after 2000); after that each turn goes on from where the last stopped
+                var since = all && full == 0 ? new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc) : last ?? started.AddDays(-HistoryDays);
+                string going = all ? ", CrmFull=1" : "", done = all ? ", CrmFull=2" : "";
                 string after = null; bool ret = true; bool more = true;
                 for (int page = 0; page < maxPages && more; page++)
                 {
@@ -364,12 +372,12 @@ ELSE SELECT 0;";
                         more = info.HasValue && B(info.Value, "hasNextPage");
                         after = J(info, "endCursor");
                         if (more && upTo.HasValue)
-                            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET CrmShopAt=@t WHERE Id=@s", "@t", upTo.Value, "@s", storeId)) cmd.ExecuteNonQuery();
+                            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET CrmShopAt=@t" + going + " WHERE Id=@s", "@t", upTo.Value, "@s", storeId)) cmd.ExecuteNonQuery();
                     }
                     if (g.Available < 300) await Task.Delay(1500, ct);
                 }
                 if (!more)
-                    using (var c = Db.Open()) using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET CrmShopAt=@t WHERE Id=@s", "@t", started.AddMinutes(-2), "@s", storeId)) cmd.ExecuteNonQuery();
+                    using (var c = Db.Open()) using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET CrmShopAt=@t" + done + " WHERE Id=@s", "@t", started.AddMinutes(-2), "@s", storeId)) cmd.ExecuteNonQuery();
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
@@ -484,7 +492,8 @@ ELSE SELECT 0;";
             using (var c = Db.Open())
             {
                 using (var cmd = Db.Cmd(c, @"SELECT TOP 3 Id FROM dbo.Stores WHERE Status='active' AND ShopifyClientId IS NOT NULL AND ShopifyScopes LIKE '%_orders%'
-                    AND (CrmTryAt IS NULL OR CrmTryAt < DATEADD(MINUTE,-4,SYSUTCDATETIME())) AND CrmShopAt < DATEADD(HOUR,-@h,SYSUTCDATETIME())
+                    AND (CrmTryAt IS NULL OR CrmTryAt < DATEADD(MINUTE,-4,SYSUTCDATETIME()))
+                    AND (CrmShopAt < DATEADD(HOUR,-@h,SYSUTCDATETIME()) OR (CrmShopAt IS NOT NULL AND CrmFull < 2 AND ShopifyScopes LIKE '%read[_]all[_]orders%'))
                     ORDER BY ISNULL(CrmTryAt, '2000-01-01')", "@h", PullHours))
                 using (var r = cmd.ExecuteReader()) while (r.Read()) shops.Add((int)r[0]);
                 // EasyOrders: open orders not heard of for two days are read again, a few at a time
@@ -709,13 +718,18 @@ ELSE SELECT 0;";
             var list = Filter(c, s, all, group, mark, q, sort).ToList();
             page = Math.Max(0, Math.Min(page, 5000));
             bool shop = ShopifyAdmin.For(s) != null, eo = EasyOrders.Connected(s), scope = ShopifyAdmin.Has(s.ShopifyScopes, "read_orders");
-            DateTime? shopAt; int orders, noPhone, del60, ret60; decimal avg; string cur;
+            DateTime? shopAt, oldest; int orders, noPhone, del60, ret60, full, fromShop; decimal avg; string cur;
             using (var cmd = Db.Cmd(c, @"SELECT (SELECT CrmShopAt FROM dbo.Stores WHERE Id=@s), COUNT(*), ISNULL(SUM(CASE WHEN Phone IS NULL AND Gone=0 THEN 1 ELSE 0 END),0),
                 ISNULL(SUM(CASE WHEN Status='delivered' AND OrderedAt > DATEADD(DAY,-60,SYSUTCDATETIME()) THEN 1 ELSE 0 END),0),
                 ISNULL(SUM(CASE WHEN Status='returned' AND OrderedAt > DATEADD(DAY,-60,SYSUTCDATETIME()) THEN 1 ELSE 0 END),0),
-                ISNULL(AVG(CASE WHEN Status IN ('open','shipped','delivered') AND Total > 0 THEN Total END),0), MIN(ISNULL(Currency,N'ج.م')), MAX(ISNULL(Currency,N'ج.م')) FROM dbo.CrmOrders WHERE StoreId=@s", "@s", s.Id))
+                ISNULL(AVG(CASE WHEN Status IN ('open','shipped','delivered') AND Total > 0 THEN Total END),0), MIN(ISNULL(Currency,N'ج.م')), MAX(ISNULL(Currency,N'ج.م')),
+                (SELECT CrmFull FROM dbo.Stores WHERE Id=@s), MIN(CASE WHEN Source='shopify' THEN OrderedAt END), ISNULL(SUM(CASE WHEN Source='shopify' THEN 1 ELSE 0 END),0)
+                FROM dbo.CrmOrders WHERE StoreId=@s", "@s", s.Id))
             using (var r = cmd.ExecuteReader()) { r.Read(); shopAt = Utc(r[0]); orders = Convert.ToInt32(r[1]); noPhone = Convert.ToInt32(r[2]); del60 = Convert.ToInt32(r[3]); ret60 = Convert.ToInt32(r[4]);
-                cur = r[7] as string; avg = cur != null && cur == r[6] as string ? Convert.ToDecimal(r[5]) : 0; }   // orders in two currencies have no one average
+                cur = r[7] as string; avg = cur != null && cur == r[6] as string ? Convert.ToDecimal(r[5]) : 0;   // orders in two currencies have no one average
+                full = r[8] == DBNull.Value ? 0 : Convert.ToInt32(r[8]); oldest = Utc(r[9]); fromShop = Convert.ToInt32(r[10]); }
+            // Shopify's old orders: allowed (read_all_orders), and how far they've come (state 0 not yet · 1 coming · 2 all here)
+            var history = new Dictionary<string, object> { { "all", ShopifyAdmin.Has(s.ShopifyScopes, AllScope) }, { "state", full }, { "oldest", Iso(oldest) }, { "orders", fromShop } };
             var team = Team.Members(c, s);
             return new Dictionary<string, object> {
                 { "total", list.Count }, { "page", page }, { "more", list.Count > (page + 1) * PageSize },
@@ -726,7 +740,7 @@ ELSE SELECT 0;";
                 { "watch", returns ? (object)Watch(c, s, all) : new object[0] },
                 { "returns", new Dictionary<string, object> { { "delivered", del60 }, { "returned", ret60 } } },
                 { "orders", orders }, { "noPhone", noPhone }, { "avgOrder", Math.Round(avg) }, { "avgCurrency", cur ?? "" },   // the guide's example
-                { "shopify", shop }, { "own", Shops.Ready && Shops.ByStore(c, s.Id) != null }, { "shopifyScope", scope }, { "shopAt", Iso(shopAt) }, { "pulling", IsPulling(s.Id) || (shop && scope && shopAt == null) }, { "eo", eo },
+                { "shopify", shop }, { "own", Shops.Ready && Shops.ByStore(c, s.Id) != null }, { "shopifyScope", scope }, { "shopAt", Iso(shopAt) }, { "history", history }, { "pulling", IsPulling(s.Id) || (shop && scope && shopAt == null) }, { "eo", eo },
                 { "whatsapp", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) }, { "service", WaAccount.HasService(s) },
                 { "alert", new Dictionary<string, object> { { "on", AlertOn(c, s.Id) }, { "team", team.Select(m => m.Name).ToList() }, { "owner", s.OwnerPhone ?? "" }, { "cant", WaNotify.CantSend(c, s) ?? "" } } } };
         }
@@ -1151,10 +1165,11 @@ UPDATE dbo.ChatOrders SET Phone=NULL, Name=NULL, Address=NULL WHERE StoreId=@s A
             // the page's first look at a Shopify store: start bringing its orders now
             if (page == 0 && ShopifyAdmin.For(s) != null && ShopifyAdmin.Has(s.ShopifyScopes, "read_orders"))
             {
-                DateTime? at, tried;
-                using (var cmd = Db.Cmd(c, "SELECT CrmShopAt, CrmTryAt FROM dbo.Stores WHERE Id=@s", "@s", s.Id))
-                using (var r = cmd.ExecuteReader()) { r.Read(); at = r[0] == DBNull.Value ? (DateTime?)null : (DateTime)r[0]; tried = r[1] == DBNull.Value ? (DateTime?)null : (DateTime)r[1]; }
-                if ((at == null || at < DateTime.UtcNow.AddHours(-1)) && (tried == null || tried < DateTime.UtcNow.AddMinutes(-2))) Pull(s.Id);
+                DateTime? at, tried; int full;
+                using (var cmd = Db.Cmd(c, "SELECT CrmShopAt, CrmTryAt, CrmFull FROM dbo.Stores WHERE Id=@s", "@s", s.Id))
+                using (var r = cmd.ExecuteReader()) { r.Read(); at = r[0] == DBNull.Value ? (DateTime?)null : (DateTime)r[0]; tried = r[1] == DBNull.Value ? (DateTime?)null : (DateTime)r[1]; full = Convert.ToInt32(r[2]); }
+                bool old = full < 2 && ShopifyAdmin.Has(s.ShopifyScopes, Crm.AllScope);   // the old orders are allowed and not all here yet
+                if ((at == null || old || at < DateTime.UtcNow.AddHours(-1)) && (tried == null || tried < DateTime.UtcNow.AddMinutes(-2))) Pull(s.Id);
             }
             Web.Json(res, 200, Crm.State(c, s, g, m, q, sort, page));
         }
