@@ -374,6 +374,19 @@
   .pill.ok{background:#e6f6ec;color:#1f7a45;border-color:transparent}
   .pill.warn{background:#fff1d6;color:#8a5200;border-color:transparent}
   .pill.err{background:#fde8e5;color:#b23324;border-color:transparent}
+  /* «كوبونات الخصم» */
+  .cp-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;align-items:end;margin-top:12px}
+  .cp-form .cp-wide{grid-column:1/-1}
+  .cp-once{display:flex;align-items:center;gap:8px;font-size:14px;grid-column:1/3}
+  .cp-once input{width:auto}
+  .cp-list{display:grid;gap:10px;margin-top:14px}
+  .cp{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
+  .cp.off{opacity:.6}
+  .cp-code{font:700 17px/1.2 ui-monospace,Consolas,monospace;letter-spacing:1.5px;direction:ltr;background:var(--card);border:1.5px dashed var(--brand);color:var(--brand);padding:6px 12px;border-radius:10px}
+  .cp-amt{font-weight:800;font-size:16px}
+  .cp-meta{flex:1 1 220px;color:var(--muted);font-size:13px;line-height:1.7}
+  .cp-acts{display:flex;gap:6px}
+  @media (max-width:640px){.cp-form{grid-template-columns:1fr 1fr}.cp-once{grid-column:1/-1}}
   .pill.info{background:#e5efff;color:#1f5bb5;border-color:transparent}
   .pill.brand{background:color-mix(in srgb,var(--brand) 14%,var(--card));color:var(--brand);border-color:transparent}
   [data-theme=dark] .pill.ok{background:#173726;color:#8be0ad}[data-theme=dark] .pill.warn{background:#3d2c10;color:#f3c26b}
@@ -732,6 +745,21 @@
           <div class="gm-key"><span><i class="gm-dot in"></i>موجودة في الباقة</span><span><i class="gm-dot out"></i>مش موجودة</span><span><i class="gm-dot st"></i>أول باقة فيها</span></div>
           <div class="gm-wrap" id="gateRows"><div class="skel" style="height:220px"></div></div>
           <div class="hint" style="margin-top:8px">الواتساب نفسه ليه إعداده في صفحة «الواتساب».</div>
+        </div>
+        <!-- «كوبونات الخصم» on plans (PlanCoupons.cs): the system makes the code, the admin sets the amount -->
+        <div class="card" style="margin-top:16px">
+          <h3>🏷️ كوبونات الخصم</h3>
+          <p class="sub">اكتب قيمة الخصم والسيستم يعمل كوبون. صاحب المتجر بيكتبه في «باقتي» وهو بيطلب باقة، والخصم بينزل من المبلغ، وبيظهرلك على الطلب. مش بيتطبق على باقة «من غير خصومات» ولا على خدمة الواتساب لوحدها.</p>
+          <form id="cpForm" class="cp-form">
+            <div><label for="cpAmount">قيمة الخصم (ج.م)</label><input type="number" id="cpAmount" class="ltr" min="1" step="1" required placeholder="100"></div>
+            <div><label for="cpMax">يتستخدم كام مرة؟</label><input type="number" id="cpMax" class="ltr" min="1" step="1" placeholder="من غير حد"></div>
+            <div><label for="cpDays">شغال لمدة (يوم)</label><input type="number" id="cpDays" class="ltr" min="1" step="1" placeholder="على طول"></div>
+            <div class="cp-wide"><label for="cpNote">ملاحظة ليك (اختياري)</label><input type="text" id="cpNote" maxlength="200" placeholder="مثلًا: لمتابعين صفحة الفيسبوك"></div>
+            <label class="cp-once"><input type="checkbox" id="cpOnce" checked> مرة واحدة بس لكل متجر</label>
+            <button class="btn" id="cpMake">🏷️ اعمل كوبون</button>
+          </form>
+          <div class="msg" id="cpMsg"></div>
+          <div class="cp-list" id="cpRows"><div class="skel" style="height:60px"></div></div>
         </div>
       </section>
 
@@ -1752,9 +1780,10 @@
     else if (r.kind === "topup") h += ln("➕ " + (r.msgs ? fmt(r.msgs) + " رسالة" : fmt(r.units / 1e6, 1) + " مليون وحدة"), money(r.amount));
     else {
       h += ln("💎 " + esc(r.plan) + (r.kind === "upgrade" ? " · فرق السعر" : " · " + monthsAr(r.months)), money(r.price - r.waAmount));
-      var other = r.discount - (r.refAmount || 0);   // «دعوة تاجر»: the invite discount is shown on its own line
+      var other = r.discount - (r.refAmount || 0) - (r.couponAmount || 0);   // «دعوة تاجر» and the coupon are shown on their own lines
       if (other > 0) h += ln("🏷️ خصم", "− " + money(other), "off");
       if (r.refAmount > 0) h += ln("🎁 خصم دعوة تاجر · " + monthsAr(r.refMonths), "− " + money(r.refAmount), "off");
+      if (r.couponAmount > 0) h += ln('🎟️ كوبون <span class="ltr">' + esc(r.couponCode) + "</span>", "− " + money(r.couponAmount), "off");
       if (r.wa) h += ln("📱 باقة الواتساب · شهر", money(r.waAmount));
       else if (r.waInPlan) h += ln("📱 الواتساب", "جوه الباقة");
     }
@@ -1813,6 +1842,7 @@
         (r.calc ? '<div class="rq-calc">📊 <b>حسبناها له إزاي:</b> ' + esc(r.calc) + '</div>' : '') +
         (r.oldPrice > 0 ? '<div class="rq-calc rq-old">🔒 <b>مشترك بالسعر القديم:</b> ' + money(r.oldPrice) + ' في الشهر · ' +
           (r.oldLeft > 0 ? 'فاضله بعد الطلب ده <b>' + (r.oldLeft === 1 ? 'شهر واحد' : r.oldLeft === 2 ? 'شهرين' : fmt(r.oldLeft) + ' شهور') + '</b> بالسعر ده' : '<b>ده آخر شهر بالسعر القديم</b>، وبعده سعر الباقة العادي') + '</div>' : '') +
+        (r.couponAmount > 0 ? '<div class="rq-calc rq-refd">🎟️ <b>بعت كوبون خصم <span class="ltr">' + esc(r.couponCode) + '</span> قيمته ' + money(r.couponAmount) + '</b>، والإجمالي اللي فوق بعد الخصم.</div>' : '') +
         (r.refMonths > 0 ? '<div class="rq-calc rq-refd">🎁 <b>عليه خصم «دعوة تاجر»:</b> −' + money(r.refAmount) + ' على ' + (r.refMonths === 1 ? 'شهر' : monthsAr(r.refMonths)) +
           '، والإجمالي اللي فوق بعد الخصم. ' + (r.refStores && r.refStores.length ? 'بسبب ' + (r.refStores.length === 1 ? 'تاجر اشترك' : 'تجار اشتركوا') + ' فعلًا من لينك الدعوة بتاعه: ' +
           r.refStores.map(function (x) { return '<b>' + esc(x.name) + '</b> <span class="slug ltr">' + esc(x.slug) + '</span> (دفع ' + date(x.paidAt) + ')'; }).join('، ') : '') + '</div>' : '') +
@@ -2516,8 +2546,40 @@
   async function loadPlans() {
     $("plansGrid").innerHTML = '<div class="card plan"><div class="skel"></div><div class="skel" style="margin-top:12px;height:30px"></div></div>';
     try { var d = await api("plans"); state.plans = d.plans; state.usdRate = d.usdRate; renderPlans(); } catch (e) { toast(e.message, true); }
-    loadGates();
+    loadGates(); loadCoupons();
   }
+  // ---------- «🏷️ كوبونات الخصم» (PlanCoupons.cs) ----------
+  async function loadCoupons() { try { renderCoupons(await api("coupons")); } catch (e) { $("cpRows").innerHTML = '<div class="hint">' + esc(e.message) + "</div>"; } }
+  function renderCoupons(d) {
+    var l = d.coupons || [];
+    $("cpRows").innerHTML = l.length ? l.map(function (k) {
+      var full = k.maxUses && k.used >= k.maxUses, dead = !k.active || k.expired || full;
+      var st = !k.active ? '<span class="pill err">متوقف</span>' : k.expired ? '<span class="pill warn">انتهى</span>' : full ? '<span class="pill warn">خلص</span>' : '<span class="pill ok">شغال</span>';
+      return '<div class="cp' + (dead ? " off" : "") + '"><span class="cp-code">' + esc(k.code) + '</span><span class="cp-amt">−' + money(k.amount) + "</span>" + st +
+        '<div class="cp-meta">اتستخدم ' + fmt(k.used) + (k.maxUses ? " من " + fmt(k.maxUses) : "") + " مرة" + (k.oncePerStore ? " · مرة لكل متجر" : " · أكتر من مرة للمتجر") +
+        (k.until ? " · لحد " + date(k.until) : " · من غير تاريخ انتهاء") + " · اتعمل " + date(k.at) + (k.note ? "<br>" + esc(k.note) : "") + "</div>" +
+        '<div class="cp-acts"><button class="btn ghost sm" type="button" data-cp-copy="' + esc(k.code) + '">📋 انسخ</button>' +
+        '<button class="btn ghost sm" type="button" data-cp-on="' + k.id + '" data-on="' + (k.active ? 0 : 1) + '">' + (k.active ? "⏸️ وقّفه" : "▶️ شغّله") + "</button></div></div>";
+    }).join("") : '<div class="hint">لسه مفيش كوبونات.</div>';
+  }
+  $("cpForm").onsubmit = async function (e) {
+    e.preventDefault(); setMsg($("cpMsg"), ""); var b = $("cpMake"); busy(b, true);
+    try {
+      var d = await api("coupon-make", { amount: $("cpAmount").value, maxUses: +$("cpMax").value || 0, days: +$("cpDays").value || 0, oncePerStore: $("cpOnce").checked, note: $("cpNote").value.trim() });
+      renderCoupons(d); setMsg($("cpMsg"), "اتعمل الكوبون " + d.made + " ✓ ابعته للي عايزه يستخدمه.", true);
+      $("cpAmount").value = $("cpMax").value = $("cpDays").value = $("cpNote").value = "";
+    } catch (err) { setMsg($("cpMsg"), err.message); }
+    busy(b, false);
+  };
+  $("cpRows").onclick = async function (e) {
+    var c = e.target.closest("[data-cp-copy]"), o = e.target.closest("[data-cp-on]");
+    if (c) { var code = c.dataset.cpCopy; (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(function () { toast("اتنسخ " + code + " ✓"); }, function () { sbCopy(code, { title: "انسخ الكوبون", text: " " }); }); return; }
+    if (!o) return;
+    var on = o.dataset.on === "1";
+    if (!on && !(await sbConfirm("الطلبات اللي اتبعتت بيه قبل كده بتفضل زي ما هي.", { title: "توقّف الكوبون ده؟", ok: "وقّفه", no: "سيبه", danger: true }))) return;
+    busy(o, true);
+    try { renderCoupons(await api("coupon-active", { id: +o.dataset.cpOn, active: on })); toast(on ? "الكوبون اشتغل ✓" : "الكوبون اتوقف"); } catch (err) { toast(err.message, true); busy(o, false); }
+  };
   // which plan each locked feature starts from (api/locks.ashx?admin=1)
   async function gateApi(body) {
     var init = { method: body ? "POST" : "GET", credentials: "same-origin", headers: { "X-Requested-With": "fetch" } };

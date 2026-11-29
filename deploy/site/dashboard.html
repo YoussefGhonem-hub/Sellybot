@@ -383,6 +383,11 @@
   .ref-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
   .ref-list li{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:14px}.ref-list small{color:var(--muted)}
   .pay-amt small.rq-ref{display:block;color:var(--brand);margin-top:2px}
+  .cp-box{margin:0 0 14px;padding:12px 14px;border:1.5px dashed var(--line);border-radius:14px;background:var(--soft)}
+  .cp-box.on{border-color:var(--ok)}
+  .cp-box label{margin:0 0 6px}
+  .cp-in{display:flex;gap:8px}.cp-in input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:1px}
+  .cp-msg{display:block;margin-top:6px;font-size:13px}.cp-msg.ok{color:var(--ok)}.cp-msg.err{color:var(--err)}
   @media (max-width:560px){.ref-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .up-head{display:flex;gap:12px;align-items:flex-start}
   .up-head .grow{flex:1;min-width:0}
@@ -3912,8 +3917,14 @@
         </div>
       </div>
       <p class="hint" id="waRunNote" hidden style="margin:4px 0 14px"></p>
+      <!-- «كوبون خصم» from the admin (PlanCoupons.cs): checked by the server (a dry request), taken off the plan's amount -->
+      <div class="cp-box" id="rqCpBox" hidden>
+        <label for="rqCoupon">🎟️ عندك كوبون خصم؟</label>
+        <div class="cp-in"><input type="text" id="rqCoupon" class="ltr" maxlength="30" autocomplete="off" spellcheck="false" placeholder="مثلًا: SB7K2Q9M"><button type="button" class="btn ghost sm" id="rqCpApply">طبّق</button></div>
+        <small class="cp-msg" id="rqCpMsg" role="status"></small>
+      </div>
       <div class="pay-box">
-        <div class="pay-amt"><span>المبلغ المطلوب</span><b id="rqAmount">—</b><small id="rqSave"></small><small class="rq-ref" id="rqRefOff" hidden></small></div>
+        <div class="pay-amt"><span>المبلغ المطلوب</span><b id="rqAmount">—</b><small id="rqSave"></small><small class="rq-ref" id="rqRefOff" hidden></small><small class="rq-ref" id="rqCpOff" hidden></small></div>
         <div class="pay-how"><b>💳 طريقة الدفع</b>
           <!-- where to send the money: the number (copy button) and InstaPay's QR, both set by the super admin -->
           <div class="pay-to" id="rqPayTo" hidden><span>حوّل على الرقم</span><b class="ltr" id="rqPayNum"></b><button type="button" class="btn ghost sm" id="rqPayCopy">📋 نسخ</button></div>
@@ -4895,7 +4906,7 @@
     el.innerHTML = '<div class="rl' + (ok ? " ok" : bad ? " bad" : "") + '">' +
       '<div class="rl-head"><span class="rl-ic" style="--c:' + t[1] + '" aria-hidden="true">' + t[0] + '</span><div class="grow">' +
         '<small class="k">' + (pend ? "طلبك بيتراجع" : "رد الإدارة على طلبك") + ' · ' + t[2] + '</small><b class="t">' + reqTitle(r) + '</b>' +
-        '<div class="hint">بعته ' + dateAr(r.at) + ' · ' + fmt(r.amount) + ' ج.م' + (r.refAmount > 0 ? ' · 🎁 خصم دعوة تاجر ' + fmt(r.refAmount) + ' ج.م' : '') + (r.method ? ' · ' + esc(r.method) : '') +
+        '<div class="hint">بعته ' + dateAr(r.at) + ' · ' + fmt(r.amount) + ' ج.م' + (r.refAmount > 0 ? ' · 🎁 خصم دعوة تاجر ' + fmt(r.refAmount) + ' ج.م' : '') + (r.couponAmount > 0 ? ' · 🎟️ كوبون ' + esc(r.couponCode) + ' −' + fmt(r.couponAmount) + ' ج.م' : '') + (r.method ? ' · ' + esc(r.method) : '') +
           (r.refNo ? ' · الرقم المرجعي: <b class="ltr">' + esc(r.refNo) + '</b>' : r.ref ? ' · رقم العملية: <span class="ltr">' + esc(r.ref) + '</span>' : '') + '</div></div>' +
         '<span class="st-pill ' + (ok ? "answered" : bad ? "bad" : "open") + '">' + (ok ? (top ? "✅ اتضاف" : "✅ اتفعّل") : bad ? "✕ اترفض" : "⏳ بيتراجع") + '</span></div>' +
       '<ol class="rl-steps">' +
@@ -4950,7 +4961,7 @@
       return sep + '<div class="ti' + (r.status === "cancelled" ? " dim" : "") + '" style="--c:' + t[1] + ';animation-delay:' + (Math.min(i, 8) * 0.04) + 's">' +
         '<div class="ti-h"><span class="ti-ic" aria-hidden="true">' + t[0] + '</span><div class="grow"><small>' + t[2] + '</small><b>' + reqTitle(r) + '</b></div>' +
           '<span class="st-pill ' + st[0] + '">' + (r.kind === "topup" && r.status === "approved" ? "✅ اتضاف" : st[1]) + '</span></div>' +
-        '<div class="meta">' + dateAr(r.at) + ' · ' + fmt(r.amount) + ' ج.م' + (r.refAmount > 0 ? ' · 🎁 خصم دعوة تاجر ' + fmt(r.refAmount) + ' ج.م' : '') + (r.method ? ' · ' + esc(r.method) : '') +
+        '<div class="meta">' + dateAr(r.at) + ' · ' + fmt(r.amount) + ' ج.م' + (r.refAmount > 0 ? ' · 🎁 خصم دعوة تاجر ' + fmt(r.refAmount) + ' ج.م' : '') + (r.couponAmount > 0 ? ' · 🎟️ كوبون ' + esc(r.couponCode) + ' −' + fmt(r.couponAmount) + ' ج.م' : '') + (r.method ? ' · ' + esc(r.method) : '') +
           (r.refNo ? ' · الرقم المرجعي: <span class="ltr">' + esc(r.refNo) + '</span>' : '') + (r.waPhone ? ' · 📱 <span class="ltr">' + esc(r.waPhone) + '</span>' : '') +
           (r.kind === "wa" && r.waCount > 1 ? ' · ' + fmt(r.waCount) + ' رقم واتساب' : '') + (r.calc && r.what === "wa-add" ? ' · ' + esc(r.calc) : '') + '</div>' +
         (r.note ? '<div class="meta">📝 ملاحظتك: ' + esc(r.note) + '</div>' : '') +
@@ -5012,8 +5023,37 @@
     if (plansData.payQr) $("rqPayQr").src = "api/plans.ashx?payqr=1&v=" + encodeURIComponent(plansData.payQr);
     $("rqMethod").innerHTML = '<option value="">اختار…</option>' + (mine.methods || []).map(function (m) { return '<option>' + esc(m) + '</option>'; }).join("");
     $("rqRef").value = ""; $("rqRefNo").value = ""; $("rqNote").value = ""; setMsg("rqMsg", "");
+    rq.cp = null; $("rqCoupon").value = ""; cpSay(""); $("rqCpBox").classList.remove("on");
+    $("rqCpBox").hidden = !((rq.kind === "plan" || rq.kind === "upgrade") && rq.plan && !rq.plan.noDiscounts);
     waAddSetup();
   }
+  // ---- «كوبون خصم» (PlanCoupons.cs): its value is checked by the server, then taken off the plan's amount here the same way ----
+  function cpSay(t, ok) { var el = $("rqCpMsg"); el.textContent = t; el.className = "cp-msg" + (t ? (ok ? " ok" : " err") : ""); }
+  function cpPaint(total) {   // the amount after the coupon (never below 0), and its line under the amount
+    var off = rq.cp ? Math.min(rq.cp.value, Math.max(0, total)) : 0;
+    $("rqCpOff").hidden = !off;
+    if (off) $("rqCpOff").textContent = "🎟️ كوبون " + rq.cp.code + ": −" + fmt(off) + " ج.م";
+    return total - off;
+  }
+  function cpRepaint() {
+    if (rq.kind === "upgrade") { var t = cpPaint(rq.change.amount); $("rqAmount").textContent = fmt(t) + " ج.م"; rq.base = t; waAddPaint(); }
+    else pickPeriod(rq.months);
+  }
+  $("rqCpApply").onclick = async function () {
+    if (!rq.plan) return;
+    var code = $("rqCoupon").value.trim(), b = this;
+    if (!code) { rq.cp = null; cpSay(""); $("rqCpBox").classList.remove("on"); cpRepaint(); return; }
+    b.disabled = true; cpSay("بنشوف الكوبون…", true);
+    try {
+      var d = await api("api/plans.ashx?action=request", { method: "POST", json: { dry: true, planId: rq.plan.id, months: rq.months, coupon: code } });
+      rq.cp = { code: d.couponCode, value: d.couponValue };
+      $("rqCoupon").value = d.couponCode; $("rqCpBox").classList.add("on");
+      cpSay("✓ الكوبون اتطبق: خصم " + fmt(d.couponValue) + " ج.م", true);
+    } catch (err) { rq.cp = null; $("rqCpBox").classList.remove("on"); cpSay(err.message); }
+    b.disabled = false; cpRepaint();
+  };
+  $("rqCoupon").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("rqCpApply").click(); } });
+  $("rqCoupon").addEventListener("input", function () { if (rq.cp && this.value.trim().toUpperCase() !== rq.cp.code) { rq.cp = null; cpSay(""); $("rqCpBox").classList.remove("on"); cpRepaint(); } });
 
   // ---------------- the WhatsApp service: its own monthly subscription, at any time ----------------
   // Asked for alone (kind "wa": «باقتي», the WhatsApp tab, the banner, «داتا المتجر»), or ticked in a plan request while it isn't running.
@@ -5276,9 +5316,9 @@
       // no period to pick: the higher plan runs until the current end date, for the price difference
       $("rqHint").textContent = "١) اقرا الحساب تحت  ·  ٢) حوّل المبلغ  ·  ٣) اكتب الرقم المرجعي وابعت الطلب. الباقة الجديدة بتشتغل أول ما الإدارة تتأكد من الدفع.";
       $("rqPeriods").innerHTML = ""; $("rqPeriods").hidden = true;
-      $("rqAmount").textContent = fmt(ch.amount) + " ج.م"; $("rqSave").textContent = "بدل " + fmt(ch.newPrice) + " ج.م سعر الباقة كامل";
+      $("rqAmount").textContent = fmt(cpPaint(ch.amount)) + " ج.م"; $("rqSave").textContent = "بدل " + fmt(ch.newPrice) + " ج.م سعر الباقة كامل";
       explainUpgrade(ch);
-      rq.base = ch.amount; waAddPaint();   // + the WhatsApp service when it's ticked
+      rq.base = cpPaint(ch.amount); waAddPaint();   // + the WhatsApp service when it's ticked
       $("reqForm").hidden = false; $("reqForm").scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
@@ -5307,6 +5347,7 @@
     if (off) $("rqRefOff").textContent = "🎁 خصم دعوة تاجر " + fmt(rr.pct) + "%: −" + fmt(off) + " ج.م من " + fmt(tot) + " · " +
       (Math.min(m, rr.available) === 1 ? "شهر" : monthsAr(Math.min(m, rr.available))) + " من اللي عندك (" + fmt(rr.available) + ")";
     tot -= off;
+    tot = cpPaint(tot);   // «كوبون خصم»
     $("rqAmount").textContent = fmt(tot) + " ج.م";
     $("rqSave").textContent = o ? "🔒 بسعرك القديم: " + fmt(o.price) + " ج.م بدل " + fmt(o.regular) + ". فاضلك بعد الطلب ده " + monthsAr(Math.max(0, o.left - Math.min(m, o.left))) + " بالسعر ده."
       : offer && !rq.plan.noDiscounts && !(lk && lk.planId === rq.plan.id && lk.left <= 0) ? "🔒 هتجدد " + (off ? "بسعر الباقة ده (" + fmt((tot + off) / m) + " ج.م في الشهر)" : "بنفس السعر ده") + " أول " + monthsAr(offer.months) + " في الباقة، حتى بعد ما العرض يخلص."
@@ -5375,6 +5416,8 @@
       if (waInPlanReq()) { if ($("waAddPhone").value.trim()) body.waPhone = $("waAddPhone").value.trim(); }   // the WhatsApp is in the plan: only the number
       else if (waAddOn()) { body.wa = true; body.waPhone = $("waAddPhone").value.trim(); }
       body.refNo = refNo;
+      var cpTyped = $("rqCpBox").hidden ? "" : $("rqCoupon").value.trim();
+      if (cpTyped) body.coupon = cpTyped;
       await api("api/plans.ashx?action=request", { method: "POST", json: body });
       var down = rq.change && rq.change.kind === "downgrade";
       if (rq.kind === "wa" || body.wa) refreshMe();   // the banners and cards know a renewal is waiting

@@ -725,6 +725,8 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                 // its type when it was sent (new / renew / upgrade / downgrade / wa-new / wa-renew / topup); extra messages: how many, and how we worked them out
                 { "what", r["What"] as string ?? "" }, { "msgs", r["Msgs"] == DBNull.Value ? 0 : (int)r["Msgs"] }, { "calc", r["Calc"] as string ?? "" },
                 // «دعوة تاجر»: how many of its months are at the invite discount, and how much it took off (Referral.cs)
+                // «كوبون خصم» (PlanCoupons.cs): its code and how much it took off
+                { "couponCode", r["CouponCode"] as string ?? "" }, { "couponAmount", r["CouponEgp"] == DBNull.Value ? 0m : (decimal)r["CouponEgp"] },
                 { "refMonths", r["RefMonths"] == DBNull.Value ? 0 : (int)r["RefMonths"] }, { "refAmount", r["RefEgp"] == DBNull.Value ? 0m : (decimal)r["RefEgp"] },
                 // «السعر القديم»: the monthly old price this request got (0 = none), and how many months are left at it after this one
                 { "oldPrice", r["OldPrice"] == DBNull.Value ? 0m : (decimal)r["OldPrice"] }, { "oldLeft", r["OldLeft"] == DBNull.Value ? 0 : (int)r["OldLeft"] },
@@ -900,6 +902,9 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                         case "plans": Web.Json(res, 200, new Dictionary<string, object> { { "plans", Billing.Plans(c, true).Select(p => Billing.PlanJson(c, p, true)).ToList() }, { "usdRate", Billing.UsdRate(c) } }); return;
                         case "plan-save": if (!post) break; PlanSave(c, b, res); return;
                         case "plan-delete": if (!post) break; PlanDelete(c, b, res); return;
+                        case "coupons": Web.Json(res, 200, PlanCoupons.List(c)); return;                      // «🏷️ كوبونات الخصم» (PlanCoupons.cs)
+                        case "coupon-make": if (!post) break; PlanCoupons.Make(c, b, res); return;
+                        case "coupon-active": if (!post) break; PlanCoupons.SetActive(c, b, res); return;
                         case "stores": Web.Json(res, 200, Stores(c)); return;
                         case "store": StoreDetail(c, req, res); return;
                         case "store-create": if (!post) break; StoreCreate(c, b, res); return;
@@ -1932,6 +1937,18 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
                 refEgp = Referral.Off(q.Total, months, refK, Referral.Pct(c));
                 if (refEgp <= 0) refK = 0; else { q.Discount += refEgp; q.Total -= refEgp; }
             }
+            // «كوبون خصم» (PlanCoupons.cs): the admin's fixed amount off a plan (new / renewal / later / upgrade), after the invite discount,
+            // never below 0, never on a plan with no discounts and never on the WhatsApp service added below
+            string cpTyped = (Web.Str(b, "coupon", 40) ?? "").Trim(); PlanCoupons.Coupon cp = null; decimal cpEgp = 0;
+            if (cpTyped.Length > 0)
+            {
+                if (kind != "plan" && kind != "upgrade") { Web.Error(res, 400, "coupon_kind", "كوبون الخصم بيتطبق على طلب باقة بس."); return; }
+                if (p.NoDiscounts) { Web.Error(res, 400, "coupon_plan", "باقة «" + p.Name + "» سعرها ثابت ومن غير خصومات، فالكوبون مش بيتطبق عليها."); return; }
+                string cpWhy; cp = PlanCoupons.Check(c, s.Id, cpTyped, out cpWhy);
+                if (cp == null) { Web.Error(res, 400, "bad_coupon", cpWhy); return; }
+                cpEgp = Math.Min(cp.Amount, Math.Max(0, q.Total));
+                q.Discount += cpEgp; q.Total -= cpEgp;
+            }
             // the WhatsApp service: asked for with a plan (wa: true) or alone (kind "wa"). Its own monthly price, no period discount,
             // and the number the owner will link, so the admin can get a number ready on Wapilot
             object waAsk; bool wantWa = waOnly || (!topup && !shopOnly && b.TryGetValue("wa", out waAsk) && waAsk is bool && (bool)waAsk);
@@ -1968,7 +1985,7 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             {
                 bool pl = kind == "plan" || kind == "upgrade";
                 Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "dry", true }, { "kind", kind }, { "total", q.Total }, { "planName", pl ? p.Name : "" }, { "includesWa", pl && p.IncludesWa },
-                    { "regular", pl ? (object)Billing.FinalPrice(p) : null }, { "oldPrice", pl && old != null ? (object)old.Price : null }, { "refAmount", refEgp }, { "refPct", refK > 0 ? Referral.Pct(c) : 0 },
+                    { "regular", pl ? (object)Billing.FinalPrice(p) : null }, { "oldPrice", pl && old != null ? (object)old.Price : null }, { "refAmount", refEgp }, { "refPct", refK > 0 ? Referral.Pct(c) : 0 }, { "couponCode", cp != null ? cp.Code : "" }, { "couponAmount", cpEgp }, { "couponValue", cp != null ? cp.Amount : 0m },
                     { "waAmount", waEgp }, { "waCount", waQ != null ? waQ.Count : 0 }, { "waUnit", waQ != null ? waQ.Unit : 0 }, { "waDays", waQ != null ? waQ.Days : 0 }, { "waTotal", waQ != null ? waQ.Total : 0 }, { "waAdd", waQ != null && waQ.Add } });
                 return;
             }
@@ -1994,8 +2011,9 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             int newId;
             try
             {
-                using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.PlanRequests(StoreId, PlanId, PlanName, Months, PriceEgp, DiscountEgp, AmountEgp, PaymentMethod, PaymentRef, Note, Kind, Units, WaAddon, WaEgp, WaPhone, RefNo, What, Msgs, Calc, OldPrice, OldLeft, RefMonths, RefEgp, WaCount)
-                                             OUTPUT INSERTED.Id VALUES (@s, @p, @n, @m, @price, @disc, @amt, @method, @ref, @note, @kind, @units, @wa, @waEgp, @waPhone, @refNo, @what, @msgs, @calc, @oldP, @oldL, @refM, @refE, @waN)",
+                using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.PlanRequests(StoreId, PlanId, PlanName, Months, PriceEgp, DiscountEgp, AmountEgp, PaymentMethod, PaymentRef, Note, Kind, Units, WaAddon, WaEgp, WaPhone, RefNo, What, Msgs, Calc, OldPrice, OldLeft, RefMonths, RefEgp, WaCount, CouponId, CouponCode, CouponEgp)
+                                             OUTPUT INSERTED.Id VALUES (@s, @p, @n, @m, @price, @disc, @amt, @method, @ref, @note, @kind, @units, @wa, @waEgp, @waPhone, @refNo, @what, @msgs, @calc, @oldP, @oldL, @refM, @refE, @waN, @cpId, @cpCode, @cpEgp)",
+                    "@cpId", cp != null ? (object)cp.Id : DBNull.Value, "@cpCode", cp != null ? (object)cp.Code : DBNull.Value, "@cpEgp", cp != null ? (object)cpEgp : DBNull.Value,
                     "@waN", wantWa && waQ != null ? (object)waQ.Count : DBNull.Value,
                     "@refM", refK > 0 ? (object)refK : DBNull.Value, "@refE", refK > 0 ? (object)refEgp : DBNull.Value,
                     "@oldP", old != null ? (object)old.Price : DBNull.Value, "@oldL", old != null ? (object)old.LeftAfter : DBNull.Value,
