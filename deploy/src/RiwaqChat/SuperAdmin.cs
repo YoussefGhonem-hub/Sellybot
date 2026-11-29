@@ -953,6 +953,14 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                         case "subscription-cancel": if (!post) break; SubscriptionCancel(c, b, res); return;
                         case "next-cancel": if (!post) break; NextCancel(c, b, res); return;
                         case "wa-free": if (!post) break; WaFree(c, b, res); return;   // «🎁 أيام الواتساب ببلاش»: more days, or end them
+                        case "wa-trace":   // «🩺 مشاكل الواتساب» (WaTrace.cs): ?store=<slug> (default Sellybot's own) &problems=1 &q=<number>
+                        {
+                            var ts = Db.StoreBySlug(c, (req.QueryString["store"] ?? "").Trim().ToLowerInvariant() is string tsl && tsl.Length > 0 ? tsl : SiteBot.Slug);
+                            if (ts == null) { Web.Error(res, 404, "not_found", "مفيش متجر باللينك ده."); return; }
+                            var tj = WaTrace.Json(c, ts.Id, req.QueryString["problems"] == "1", req.QueryString["q"]);
+                            tj["store"] = new Dictionary<string, object> { { "slug", ts.Slug }, { "name", ts.Name }, { "number", ts.WaNumber ?? "" }, { "status", ts.WaStatus ?? "" }, { "on", ts.WaEnabled } };
+                            Web.Json(res, 200, tj); return;
+                        }
                         case "subscription-delete": if (!post) break; SubscriptionDelete(c, b, res); return;
                         case "subscriptions": Web.Json(res, 200, Subscriptions(c)); return;
                         case "requests": { int rid; Web.Json(res, 200, Requests(c, req.QueryString["status"], req.QueryString["q"], int.TryParse(req.QueryString["id"], out rid) ? rid : (int?)null)); return; }

@@ -3,8 +3,9 @@
 // named it SellyChat, then chose to build it here instead of running Chatwoot on a server of its own (Sellybot's shared Windows
 // hosting can't run Chatwoot; the first try, Chatwoot on its own server, was removed the same day).
 // - Every chat with a customer message has a row in dbo.InboxChats, kept up to date by Touch() from WhatsAppBot.Save / MetaBot.Save:
-//   last message, unread count, open / done, who it's assigned to. A row starts with the customer's first message, never with an
-//   offer or a reminder sent to them.
+//   last message, unread count, open / done, who it's assigned to. A row starts with the customer's first message, or with the
+//   owner writing to them by hand from the phone (2026-11-30), never with an offer or a reminder sent to them. Chats kept from
+//   before the inbox existed were added once ('inbox-all' in Db.cs: every stored chat, the older ones as «خلصت»).
 // - A chat's thread is the channel's own messages (dbo.WaMessages / MetaMessages) and the team's private notes (dbo.InboxNotes).
 // - An answer from here goes out the way the chat came (the same WhatsApp number through Wapilot, the Page / the Instagram account,
 //   the store's bot) and is kept as the owner's message, MsgId "owner:in-<staff>-<random>" (staff 0 = the owner). So the assistant
@@ -95,8 +96,8 @@ WHEN MATCHED THEN UPDATE SET LastAt = SYSUTCDATETIME(), LastText = @t, LastFrom 
   LastCustomerAt = CASE WHEN @k = 1 THEN SYSUTCDATETIME() ELSE t.LastCustomerAt END,
   Status = CASE WHEN @k = 1 THEN 'open' ELSE t.Status END,
   NeedsHuman = CASE WHEN @k = 3 THEN 0 ELSE t.NeedsHuman END
-WHEN NOT MATCHED AND @k = 1 THEN INSERT (StoreId, Chan, ChatId, LastAt, LastText, LastFrom, LastCustomerAt, Unread)
-  VALUES (@s, @ch, @c, SYSUTCDATETIME(), @t, 1, SYSUTCDATETIME(), 1);",
+WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, LastText, LastFrom, LastCustomerAt, Unread)
+  VALUES (@s, @ch, @c, SYSUTCDATETIME(), @t, @k, CASE WHEN @k = 1 THEN SYSUTCDATETIME() END, CASE WHEN @k = 1 THEN 1 ELSE 0 END);",
                     "@s", storeId, "@ch", chan, "@c", Cut(chat, 100), "@t", Preview(body), "@k", kind)) cmd.ExecuteNonQuery();
                 if (kind == 1) StoreEvents.CustomerWrote(c, storeId, chan, Cut(chat, 100), Preview(body));   // the owner's phone app (once per chat until it's read)
             }
@@ -285,7 +286,8 @@ WHEN NOT MATCHED AND @k = 1 THEN INSERT (StoreId, Chan, ChatId, LastAt, LastText
         public static List<Chat> List(SqlConnection c, Who w, string view, string chan, string q, DateTime? before, int n = 40)
         {
             var where = new StringBuilder("StoreId=@s");
-            if (view == "done") where.Append(" AND Status='done'"); else where.Append(" AND Status='open'");
+            // «كلها»: every chat, open or done (2026-11-30: older chats sat under «خلصت» only and looked missing)
+            if (view == "done") where.Append(" AND Status='done'"); else if (view != "all") where.Append(" AND Status='open'");
             if (view == "waiting") where.Append(" AND (LastFrom=1 OR NeedsHuman=1)");
             if (view == "mine") where.Append(" AND AssignedTo=@me");
             if (chan == "wa") where.Append(" AND Chan LIKE 'wa%'"); else if (Valid(chan)) where.Append(" AND Chan=@ch");
@@ -303,8 +305,8 @@ WHEN NOT MATCHED AND @k = 1 THEN INSERT (StoreId, Chan, ChatId, LastAt, LastText
 
         public static Dictionary<string, int> Counts(SqlConnection c, Who w)
         {
-            using (var cmd = Db.Cmd(c, @"SELECT ISNULL(SUM(CASE WHEN LastFrom=1 OR NeedsHuman=1 THEN 1 ELSE 0 END),0), ISNULL(SUM(CASE WHEN AssignedTo=@me THEN 1 ELSE 0 END),0), COUNT(*),
-                ISNULL(SUM(CASE WHEN Unread > 0 THEN 1 ELSE 0 END),0) FROM dbo.InboxChats WHERE StoreId=@s AND Status='open'", "@s", w.Store.Id, "@me", w.Id))
+            using (var cmd = Db.Cmd(c, @"SELECT ISNULL(SUM(CASE WHEN Status='open' AND (LastFrom=1 OR NeedsHuman=1) THEN 1 ELSE 0 END),0), ISNULL(SUM(CASE WHEN Status='open' AND AssignedTo=@me THEN 1 ELSE 0 END),0), COUNT(*),
+                ISNULL(SUM(CASE WHEN Status='open' AND Unread > 0 THEN 1 ELSE 0 END),0) FROM dbo.InboxChats WHERE StoreId=@s", "@s", w.Store.Id, "@me", w.Id))
             using (var r = cmd.ExecuteReader())
             {
                 r.Read();

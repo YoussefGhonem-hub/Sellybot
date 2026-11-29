@@ -85,6 +85,12 @@
   .filters{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--line)}
   .filters input{flex:1;min-width:0;padding:7px 12px}
   .filters select{width:auto;padding:7px 8px;font-size:13px}
+  /* the channel filter as buttons (2026-11-30: the list box was easy to miss) */
+  .filters{flex-wrap:wrap}
+  .chans{display:flex;gap:4px;flex-wrap:wrap;width:100%}
+  .chans button{flex:none;border:1px solid var(--line);background:none;padding:5px 11px;border-radius:999px;cursor:pointer;color:var(--muted);font-size:13px;display:inline-flex;gap:5px;align-items:center}
+  .chans button.on{background:var(--sel);color:var(--ink);font-weight:600;border-color:transparent}
+  .chans button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
   .list{flex:1;overflow-y:auto}
   .item{display:flex;gap:10px;padding:11px 12px;border-bottom:1px solid var(--line);cursor:pointer;align-items:flex-start;position:relative}
   .item:hover{background:var(--soft)}
@@ -243,9 +249,9 @@
       <div class="filters">
         <input type="search" id="q" placeholder="دوّر باسم أو رقم" aria-label="دوّر باسم أو رقم">
         <button class="ic-btn" id="newBtn" type="button" title="محادثة واتساب جديدة برقم الزبون" aria-label="محادثة واتساب جديدة برقم الزبون"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
-        <select id="chanSel" aria-label="القناة">
-          <option value="">كل القنوات</option><option value="wa">واتساب</option><option value="fb">مسنجر</option><option value="ig">إنستجرام</option><option value="tg">تيليجرام</option>
-        </select>
+        <div class="chans" id="chans" role="group" aria-label="القناة">
+          <button type="button" data-ch="" class="on" aria-pressed="true">الكل</button><button type="button" data-ch="wa" aria-pressed="false">🟢 واتساب</button><button type="button" data-ch="fb" aria-pressed="false">🔵 مسنجر</button><button type="button" data-ch="ig" aria-pressed="false">🟣 إنستجرام</button><button type="button" data-ch="tg" aria-pressed="false">✈️ تيليجرام</button>
+        </div>
       </div>
       <div class="list" id="list"></div>
     </aside>
@@ -375,7 +381,12 @@
   }
   function setView(v) { view = v; document.querySelectorAll("#views button").forEach(function (b) { b.classList.toggle("on", b.dataset.view === v); }); loadList(); }
   document.querySelectorAll("#views button").forEach(function (b) { b.onclick = function () { setView(b.dataset.view); }; });
-  $("chanSel").onchange = function () { chanF = this.value; loadList(); };
+  $("chans").onclick = function (e) {
+    var b = e.target.closest("[data-ch]"); if (!b) return;
+    chanF = b.dataset.ch;
+    this.querySelectorAll("[data-ch]").forEach(function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
+    loadList();
+  };
   var qT; $("q").oninput = function () { clearTimeout(qT); qT = setTimeout(function () { q = $("q").value.trim(); loadList(); }, 350); };
 
   async function loadList(older) {

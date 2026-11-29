@@ -30,6 +30,20 @@ namespace RiwaqChat
             return type == "image";
         }
 
+        // what a message with no words is, as it's kept in the chat («محادثاتي» and the assistant's history)
+        public static string Label(string type, string mime)
+        {
+            type = type ?? ""; mime = (mime ?? "").ToLowerInvariant();
+            if (type == "sticker" || mime == "image/webp") return "[ملصق]";
+            if (type == "ptt" || type == "voice" || type == "audio" || mime.StartsWith("audio/")) return "[فويس]";
+            if (type == "video" || mime.StartsWith("video/")) return "[فيديو]";
+            if (type == "document" || mime.StartsWith("application/")) return "[ملف]";
+            if (type == "image" || mime.StartsWith("image/")) return "[صورة]";
+            if (type == "location") return "[لوكيشن]";
+            if (type == "contact" || type == "vcard") return "[جهة اتصال]";
+            return "[رسالة من غير كلام]";
+        }
+
         // what to say when the bot can't take a message with media in it
         public static string MediaReply(string type, string mime)
         {

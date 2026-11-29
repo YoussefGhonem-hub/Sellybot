@@ -840,6 +840,19 @@
           <p class="sub">اربط رقم واتساب Sellybot من هنا، وسيلّي يرد على أي حد يكلّمه، بنفس اللي بيعرفه على الموقع وصفحة فيسبوك. لو رديت انت بنفسك من الموبايل في محادثة، سيلّي بيسكت فيها ساعتين.</p>
           <div id="wsBody"><div class="skel"></div></div>
         </div>
+        <!-- «🩺 مشاكل الواتساب» (WaTrace.cs, superadmin "wa-trace"): every message that reached us and what happened to it -->
+        <div class="card anim" id="wtCard" style="margin-bottom:16px">
+          <h3>🩺 مشاكل الواتساب: الرسالة وصلت؟ واترد عليها؟</h3>
+          <p class="sub">كل رسالة واتساب وصلتنا من آخر 14 يوم، واللي حصل فيها: المساعد رد، أو ماردش وليه. لو رسالة مش موجودة هنا خالص، يبقى ماوصلتناش من سيرفر الواتساب أصلًا.</p>
+          <div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0">
+            <input type="text" id="wtStore" class="ltr" placeholder="لينك المتجر (فاضي = Sellybot)" style="flex:1;min-width:160px">
+            <input type="search" id="wtQ" class="ltr" placeholder="رقم الزبون" style="flex:1;min-width:140px">
+            <label class="switch" style="margin:0"><input type="checkbox" id="wtOnly" checked><span class="tg"></span>المشاكل بس</label>
+            <button type="button" class="btn sm" id="wtGo">اعرض</button>
+          </div>
+          <div id="wtHead" class="hint"></div>
+          <div id="wtBody"></div>
+        </div>
         <div class="grid2b">
           <form class="card anim" id="wbForm" autocomplete="off">
             <h3>سيرفر الواتساب</h3>
@@ -1796,9 +1809,38 @@
     if (!(await sbConfirm("المساعد هيبطّل يرد عليه.", { title: "تشيل الرقم من «" + i.store + "»؟", ok: "شيله", no: "سيبه", danger: true }))) return;
     try { renderWa(await waApi("unassign", { instance: id, logout: !!logout })); toast(logout ? "الرقم اتشال من المتجر واتحذف." : "الرقم اتشال من المتجر."); } catch (e) { toast(e.message, true); }
   }
+  // ---------- «🩺 مشاكل الواتساب» (WaTrace.cs) ----------
+  var WT = {
+    "in": ["📥", "وصلت، ورايحة للمساعد", ""], sent: ["✅", "المساعد رد", "ok"], confirm: ["☑️", "رد على تأكيد أوردر", "ok"], optout: ["🔕", "طلب يوقف الرسايل", "ok"],
+    owner: ["🙋", "صاحب الرقم رد بنفسه", "ok"], shop_add: ["🏪", "صاحب المتجر بيضيف منتج", "ok"], voice: ["🎤", "فويس", ""],
+    media: ["🖼️", "من غير كلام: اتطلب منه يكتب", "warn"], media_quiet: ["🖼️", "من غير كلام: مفيش رد", "err"],
+    bot_off: ["⏸️", "المساعد مقفول", "err"], bot_quiet: ["🤐", "«وقّف المساعد هنا»", "warn"], owner_paused: ["🙋", "ساكت عشان صاحب الرقم رد", "warn"],
+    bot_loop: ["🤖", "اللي بيكلّمنا بوت: وقف", "warn"], store_off: ["⛔", "المتجر أو الواتساب واقف", "err"], no_line: ["📵", "الرقم مش جاهز يبعت", "err"],
+    service_off: ["💳", "خدمة الواتساب خلصت", "err"], line_unpaid: ["💳", "رقم إضافي مش مدفوع", "err"], plan_ended: ["💳", "الباقة خلصت", "err"],
+    limit: ["📉", "الرصيد خلص", "err"], rate_limited: ["🚦", "رسايل كتير من نفس الزبون", "warn"], ai_error: ["⚠️", "مشكلة وإحنا بنجهّز الرد", "err"],
+    send_failed: ["⚠️", "الرد مااتبعتش", "err"], other_number: ["🔀", "وصلت على رقم تاني", "err"], no_store: ["❓", "رقم مش متربط بمتجر", "err"], no_chat: ["❓", "رسالة من غير مرسل", "err"]
+  };
+  async function loadWt() {
+    var body = $("wtBody"); body.innerHTML = '<div class="skel"></div>';
+    var qs = "&store=" + encodeURIComponent($("wtStore").value.trim()) + "&problems=" + ($("wtOnly").checked ? "1" : "0") + "&q=" + encodeURIComponent($("wtQ").value.trim());
+    var d; try { d = await api("wa-trace", null, qs); } catch (e) { body.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; return; }
+    $("wtHead").innerHTML = "متجر <b>" + esc(d.store.name) + "</b>" + (d.store.number ? " · الرقم <span class=\"ltr\">" + esc(d.store.number) + "</span>" : " · مفيش رقم مربوط") +
+      (d.store.on ? "" : " · <b style=\"color:var(--err)\">المساعد مقفول</b>") + (d.store.status ? " · " + esc(d.store.status) : "") +
+      (d.unrouted24h ? " · <b style=\"color:var(--err)\">" + fmt(d.unrouted24h) + " رسالة آخر 24 ساعة وصلت على رقم مش متربط بأي متجر</b>" : "");
+    if (!d.rows.length) { body.innerHTML = '<div class="empty"><span class="e-ic">🩺</span>' + ($("wtOnly").checked ? "مفيش مشاكل في آخر 14 يوم" : "مفيش رسايل وصلت في آخر 14 يوم") + '</div>'; return; }
+    body.innerHTML = '<div class="list">' + d.rows.map(function (r) {
+      var o = WT[r.outcome] || ["•", r.outcome, ""];
+      return '<div class="li"><div class="grow"><div class="ttl">' + o[0] + ' <span class="pill ' + (o[2] || "") + '">' + esc(o[1]) + '</span> <span class="ltr">' + esc(r.chat.replace(/@c\.us$/, "")) + '</span>' + (r.line ? " · رقم " + fmt(r.line + 1) : "") + '</div>' +
+        (r.text ? '<div class="meta">«' + esc(r.text) + '»' + (r.kind && r.kind !== "chat" && r.kind !== "text" ? " · " + esc(r.kind) : "") + '</div>' : "") +
+        (r.detail ? '<div class="meta">' + esc(r.detail) + '</div>' : "") + '</div><span class="meta" title="' + esc(new Date(r.at).toLocaleString("ar-EG")) + '">' + ago(r.at) + '</span></div>';
+    }).join("") + '</div>';
+  }
+  $("wtGo").onclick = loadWt; $("wtOnly").onchange = loadWt;
+  $("wtQ").onkeydown = $("wtStore").onkeydown = function (e) { if (e.key === "Enter") loadWt(); };
+
   async function loadWa() {
     $("waRows").innerHTML = '<tr><td colspan="5"><div class="skel"></div></td></tr>';
-    loadWs();
+    loadWs(); loadWt();
     try { renderWa(await waApi("")); } catch (e) { toast(e.message, true); }
   }
   // ---------- Sellybot's own WhatsApp number (api/wa-admin.ashx?action=site) ----------

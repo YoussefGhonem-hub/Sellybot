@@ -310,6 +310,8 @@ namespace RiwaqChat
             }
             var m = WhatsAppBot.Parse(root);
             int line; var store = WaLines.Route(c, m.Instance, out line);   // a store's main number, or one of its extra ones
+            if (store == null && !m.FromMe && (m.Event.Length == 0 || m.Event.StartsWith("message")) && !string.IsNullOrEmpty(m.Chat) && !WaChat.Ignored(m.Chat))
+                WaTrace.Add(c, null, 0, m.Chat, m.Type, m.Text, "no_store", "وصلت على رقم مش متربط بأي متجر: " + m.Instance);   // «🩺 مشاكل الواتساب»
             if (store != null && !WhatsAppBot.Handle(c, store, m, line) && DateTime.UtcNow - lastShapeLog > TimeSpan.FromMinutes(10))
             {
                 lastShapeLog = DateTime.UtcNow;

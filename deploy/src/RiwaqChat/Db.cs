@@ -157,7 +157,7 @@ namespace RiwaqChat
             {
                 lock (Lock)
                 {
-                    if (!ensured) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); ensured = true; try { Shops.Ensure(c); PlanGate.Seed(c); Billing.EnsurePriceLocks(c); Billing.EnsureContactNumber(c); Billing.EnsureContactNumber2(c); AdminApp.Ensure(c); StoreApp.Ensure(c); PlanCoupons.Ensure(c); StoreEvents.Ensure(c); MerchantReach.Ensure(c); SiteBot.Ensure(c); try { Gaps.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { Stats.Ensure(c); } catch (Exception ex) { Log.Error(ex); } ShopDemo.Start(); StatsDemo.Start(); } finally { Jobs.Start(); AdminLive.Start(); StoreLive.Start(); } }
+                    if (!ensured) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); ensured = true; try { Shops.Ensure(c); PlanGate.Seed(c); Billing.EnsurePriceLocks(c); Billing.EnsureContactNumber(c); Billing.EnsureContactNumber2(c); try { WaTrace.Ensure(c); } catch (Exception ex) { Log.Error(ex); } AdminApp.Ensure(c); StoreApp.Ensure(c); PlanCoupons.Ensure(c); StoreEvents.Ensure(c); MerchantReach.Ensure(c); SiteBot.Ensure(c); try { Gaps.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { Stats.Ensure(c); } catch (Exception ex) { Log.Error(ex); } ShopDemo.Start(); StatsDemo.Start(); } finally { Jobs.Start(); AdminLive.Start(); StoreLive.Start(); } }
                 }
             }
             return c;
@@ -1187,6 +1187,32 @@ BEGIN
     WHERE x.N = 1 AND x.LastCust IS NOT NULL;
   END TRY BEGIN CATCH END CATCH
   INSERT INTO dbo.Migrations(Name) VALUES ('inbox');
+END
+-- once (2026-11-30, «محادثاتي» was missing chats): every stored chat that isn't listed yet, with a customer message or the owner
+-- writing by hand, whatever its age; the ones quiet for 3 days come in as «خلصت»
+IF NOT EXISTS (SELECT 1 FROM dbo.Migrations WHERE Name = 'inbox-all')
+BEGIN
+  BEGIN TRY
+  INSERT INTO dbo.InboxChats(StoreId, Chan, ChatId, LastAt, LastText, LastFrom, LastCustomerAt, Unread, Status)
+    SELECT x.StoreId, 'wa' + CAST(x.Line AS NVARCHAR(6)), x.ChatId, x.CreatedAt, LEFT(x.Body, 140), CASE WHEN x.FromCustomer = 1 THEN 1 WHEN x.MsgId LIKE 'owner:%' THEN 3 ELSE 2 END, x.LastCust, 0,
+      CASE WHEN x.CreatedAt > DATEADD(DAY,-3,SYSUTCDATETIME()) THEN 'open' ELSE 'done' END
+    FROM (SELECT m.StoreId, m.Line, m.ChatId, m.CreatedAt, m.Body, m.FromCustomer, m.MsgId, ROW_NUMBER() OVER (PARTITION BY m.StoreId, m.Line, m.ChatId ORDER BY m.Id DESC) AS N,
+            MAX(CASE WHEN m.FromCustomer = 1 THEN m.CreatedAt END) OVER (PARTITION BY m.StoreId, m.Line, m.ChatId) AS LastCust,
+            MAX(CASE WHEN m.FromCustomer = 1 OR m.MsgId LIKE 'owner:%' THEN 1 ELSE 0 END) OVER (PARTITION BY m.StoreId, m.Line, m.ChatId) AS Talk
+          FROM dbo.WaMessages m) x
+    WHERE x.N = 1 AND x.Talk = 1 AND LEN(x.ChatId) <= 100
+      AND NOT EXISTS (SELECT 1 FROM dbo.InboxChats i WHERE i.StoreId = x.StoreId AND i.Chan = 'wa' + CAST(x.Line AS NVARCHAR(6)) AND i.ChatId = x.ChatId);
+  INSERT INTO dbo.InboxChats(StoreId, Chan, ChatId, LastAt, LastText, LastFrom, LastCustomerAt, Unread, Status)
+    SELECT x.StoreId, x.Channel, x.ChatId, x.CreatedAt, LEFT(x.Body, 140), CASE WHEN x.FromCustomer = 1 THEN 1 WHEN x.MsgId LIKE 'owner:%' THEN 3 ELSE 2 END, x.LastCust, 0,
+      CASE WHEN x.CreatedAt > DATEADD(DAY,-3,SYSUTCDATETIME()) THEN 'open' ELSE 'done' END
+    FROM (SELECT m.StoreId, m.Channel, m.ChatId, m.CreatedAt, m.Body, m.FromCustomer, m.MsgId, ROW_NUMBER() OVER (PARTITION BY m.StoreId, m.Channel, m.ChatId ORDER BY m.Id DESC) AS N,
+            MAX(CASE WHEN m.FromCustomer = 1 THEN m.CreatedAt END) OVER (PARTITION BY m.StoreId, m.Channel, m.ChatId) AS LastCust,
+            MAX(CASE WHEN m.FromCustomer = 1 OR m.MsgId LIKE 'owner:%' THEN 1 ELSE 0 END) OVER (PARTITION BY m.StoreId, m.Channel, m.ChatId) AS Talk
+          FROM dbo.MetaMessages m WHERE m.Channel IN ('fb','ig','tg')) x
+    WHERE x.N = 1 AND x.Talk = 1
+      AND NOT EXISTS (SELECT 1 FROM dbo.InboxChats i WHERE i.StoreId = x.StoreId AND i.Chan = x.Channel AND i.ChatId = x.ChatId);
+  END TRY BEGIN CATCH END CATCH
+  INSERT INTO dbo.Migrations(Name) VALUES ('inbox-all');
 END";
     }
 }

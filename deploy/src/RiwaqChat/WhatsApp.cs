@@ -762,14 +762,15 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
         public static bool Handle(SqlConnection c, StoreInfo s, Incoming m, int line = 0)
         {
             if (m.Event.Length > 0 && !m.Event.StartsWith("message")) return true;   // other events (acks, status…): nothing to do
-            if (string.IsNullOrEmpty(m.Chat)) return false;
+            if (string.IsNullOrEmpty(m.Chat)) { WaTrace.Add(c, s.Id, line, null, m.Type, m.Text, "no_chat", "رسالة من غير رقم مرسل"); return false; }
             if (WaChat.Ignored(m.Chat)) return true;                                    // groups, status updates, channels
-            if (line == 0 && !string.IsNullOrEmpty(m.Instance) && !string.Equals(m.Instance, s.WaInstance, StringComparison.OrdinalIgnoreCase)) return true;
+            if (line == 0 && !string.IsNullOrEmpty(m.Instance) && !string.Equals(m.Instance, s.WaInstance, StringComparison.OrdinalIgnoreCase))
+            { if (!m.FromMe) WaTrace.Add(c, s.Id, line, m.Chat, m.Type, m.Text, "other_number", "وصلت على رقم مش مربوط بالمتجر ده دلوقتي: " + m.Instance); return true; }
             string key = WaChat.Key(m.Chat);
             if (WaLines.IsOwn(c, s, key)) return true;     // our own numbers: a team alert from one of them to another, never a customer
             string text = (m.Text ?? "").Trim();
             if (text.Length > 2000) text = text.Substring(0, 2000);
-            if (ShopWaAdd.Intercept(c, s, key, m, text)) return true;                   // SellyStore: the owner adding a product, never a customer
+            if (ShopWaAdd.Intercept(c, s, key, m, text)) { WaTrace.Add(c, s.Id, line, key, m.Type, text, "shop_add"); return true; }   // SellyStore: the owner adding a product, never a customer
 
             if (m.FromMe)
             {
@@ -779,6 +780,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
                 if (text.Length > 0 && IsOurs(c, s.Id, key, text, line)) return true;
                 if (text.Length == 0 && m.HasMedia && Inbox.SentPicture(c, s.Id, Inbox.WaChan(line), key)) return true;   // a picture sent from SellyChat
                 Save(c, s.Id, key, false, text.Length > 0 ? text : "[ملف/صورة من المتجر]", "owner:" + (m.Id ?? Guid.NewGuid().ToString("N")), null, line);
+                WaTrace.Add(c, s.Id, line, key, m.Type, text, "owner", "صاحب الرقم رد بنفسه، فالمساعد بيسيب المحادثة دي " + PauseHours + " ساعة");
                 return true;
             }
 
@@ -792,7 +794,8 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
                 long? vrow = Save(c, s.Id, key, true, Voice.Placeholder, m.Id, Voice.Prefix + m.MediaUrl, line);
                 if (vrow == null) return true;                                               // duplicate delivery
                 Offers.Seen(c, s.Id, key);
-                if (!s.WaEnabled || !WaAccount.HasService(s)) return true;                   // the bot is off: kept for the owner only
+                if (!s.WaEnabled || !WaAccount.HasService(s)) { WaTrace.Add(c, s.Id, line, key, m.Type, "[فويس]", "bot_off", !s.WaEnabled ? "المساعد مقفول على الواتساب في المتجر ده" : "خدمة الواتساب مش شغالة"); return true; }   // the bot is off: kept for the owner only
+                WaTrace.Add(c, s.Id, line, key, m.Type, "[فويس]", "voice", Voice.Ready() ? "بيتسمع وبعدين المساعد يرد" : "سماع الفويس مش شغال على السيرفر دلوقتي");
                 if (Voice.Ready() && Web.Allow("wa-voice:" + s.Id + ":" + key, 20, TimeSpan.FromHours(1)))
                 {
                     long vid = vrow.Value; int vs = s.Id; string vchat = m.Chat, vurl = m.MediaUrl, vtoken = WaAccount.Token(c, s), vfrom = WaLines.InstanceOf(c, s, line);
@@ -816,13 +819,25 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
             if (text.Length == 0 && !image)
             {
                 if (!m.HasMedia) return true;   // reactions, receipts…
-                if (!s.WaEnabled || !WaAccount.HasService(s) || !Web.Allow("wa-media:" + s.Id + ":" + key, 1, TimeSpan.FromHours(1))) return true;
+                // a sticker, a video, a file, a picture we can't read: kept too (2026-11-30: they never reached «محادثاتي» before), then «اكتبلي سؤالك»
+                string label = WaImages.Label(m.Type, m.Mime);
+                if (Save(c, s.Id, key, true, label, m.Id, null, line) == null) return true;   // duplicate delivery
+                string why = WaImages.IsImage(m.Type, m.Mime)
+                    ? (string.IsNullOrEmpty(m.MediaUrl) ? "وصلت من غير لينك الصورة، فالمساعد ماقدرش يشوفها" : !WaImages.SafeUrl(m.MediaUrl) ? "لينك الصورة مش آمن، فماتفتحش"
+                       : !PlanGate.Allows(c, s, WaImages.Feature) ? "الباقة مافيهاش فهم الصور" : "المساعد مقفول أو الخدمة مش شغالة")
+                    : m.Type == "sticker" ? "ملصق وصل من غير صورته، فالمساعد ماقدرش يشوفه"
+                    : "مش صورة ولا فويس (" + (m.Type ?? "") + (string.IsNullOrEmpty(m.Mime) ? "" : ", " + m.Mime) + ")";
+                if (!s.WaEnabled || !WaAccount.HasService(s)) { WaTrace.Add(c, s.Id, line, key, m.Type, label, "bot_off", why + "، والمساعد مقفول أو خدمة الواتساب مش شغالة"); return true; }
+                if (!Web.Allow("wa-media:" + s.Id + ":" + key, 1, TimeSpan.FromHours(1))) { WaTrace.Add(c, s.Id, line, key, m.Type, label, "media_quiet", why + "، ورسالة «اكتبلي سؤالك» اتبعتت للزبون ده من أقل من ساعة"); return true; }
                 var token = WaAccount.Token(c, s);
                 string say = WaImages.MediaReply(m.Type, m.Mime), from = WaLines.InstanceOf(c, s, line);
-                if (token != null && from != null && WaLines.Works(c, s, line)) HostingEnvironment.QueueBackgroundWorkItem(async ct =>
+                if (token == null || from == null || !WaLines.Works(c, s, line)) { WaTrace.Add(c, s.Id, line, key, m.Type, label, "no_line", why + "، والرقم مش جاهز يبعت"); return true; }
+                WaTrace.Add(c, s.Id, line, key, m.Type, label, "media", why + "، فاتبعتله «" + say + "»");
+                int msid = s.Id; string mchat = m.Chat, mkey = key;
+                HostingEnvironment.QueueBackgroundWorkItem(async ct =>
                 {
-                    try { await Wapilot.Send(token, from, m.Chat, say, "sb-media-" + (m.Id ?? Guid.NewGuid().ToString("N"))); }
-                    catch (Exception ex) { Log.Error(ex); }
+                    try { await Wapilot.Send(token, from, mchat, say, "sb-media-" + (m.Id ?? Guid.NewGuid().ToString("N"))); }
+                    catch (Exception ex) { Log.Error(ex); WaTrace.Add(msid, line, mkey, "send_failed", ex.Message); }
                 });
                 return true;
             }
@@ -831,9 +846,11 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
             if (row == null) return true;                                                // duplicate delivery
             Carriers.Answered(c, s, key, m.Chat, text);                                  // the answer to «إنقاذ الأوردر»: the owner hears of it
             Offers.Seen(c, s.Id, key);                                                   // «ابعت عرض»: everyone who wrote to the store's number
-            if (ConfirmAnswers.Intercept(c, s, key, m.Chat, text, row.Value)) return true; // "1"/"2" answering an order confirmation: Shopify, EasyOrders or the store's own page (works with the bot off too)
-            if (WaOptOut.Intercept(c, s, key, m.Chat, text)) return true;                  // «وقف» after an abandoned-cart / back-in-stock message
-            if (!s.WaEnabled) return true;                                               // the bot is switched off (the message is still kept as context)
+            string shown = text.Length > 0 ? text : WaImages.Placeholder;
+            if (ConfirmAnswers.Intercept(c, s, key, m.Chat, text, row.Value)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "confirm", "رد على رسالة تأكيد أوردر"); return true; } // "1"/"2" answering an order confirmation: Shopify, EasyOrders or the store's own page (works with the bot off too)
+            if (WaOptOut.Intercept(c, s, key, m.Chat, text)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "optout", "الزبون طلب يوقف الرسايل"); return true; }                  // «وقف» after an abandoned-cart / back-in-stock message
+            if (!s.WaEnabled) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "bot_off", "المساعد مقفول على الواتساب في المتجر ده"); return true; }   // the bot is switched off (the message is still kept as context)
+            WaTrace.Add(c, s.Id, line, key, m.Type, shown, "in", image ? "صورة، المساعد هيشوفها" : null);
             long rowId = row.Value; int storeId = s.Id; string chat = m.Chat;
             HostingEnvironment.QueueBackgroundWorkItem(ct => Reply(storeId, key, chat, rowId, line, ct));
             return true;
@@ -897,29 +914,31 @@ ELSE
                     // a newer message came in (its own run answers everything), or something was already said after this one
                     if (rows.Count == 0 || rows[0].Id != rowId) return;
                     // the owner (or whoever holds this number) is talking to this customer themselves
-                    if (rows.Any(x => x.Owner && x.At > DateTime.UtcNow.AddHours(-PauseHours))) return;
-                    if (Inbox.Quiet(c, storeId, Inbox.WaChan(line), chatKey)) return;   // «وقّف المساعد هنا» in SellyChat
+                    // «🩺 مشاكل الواتساب» (WaTrace.cs): why there's no answer
+                    Action<string, string> why = (o, d) => WaTrace.Add(c, storeId, line, chatKey, null, null, o, d);
+                    if (rows.Any(x => x.Owner && x.At > DateTime.UtcNow.AddHours(-PauseHours))) { why("owner_paused", "صاحب الرقم رد بنفسه في آخر " + PauseHours + " ساعة، فالمساعد سايبله المحادثة"); return; }
+                    if (Inbox.Quiet(c, storeId, Inbox.WaChan(line), chatKey)) { why("bot_quiet", "«وقّف المساعد هنا» متشغّلة في «محادثاتي» للمحادثة دي"); return; }   // «وقّف المساعد هنا» in SellyChat
                     // another bot on the other side (BotLoop.cs): stop here before two bots spend the month's balance on each other
-                    if (BotLoop.Seen(rows.Select(x => new BotLoop.Msg { Customer = x.Customer, Owner = x.Owner, Body = x.Body, At = x.At }).ToList(), DateTime.UtcNow) != null)
-                    { Inbox.StopBot(c, storeId, Inbox.WaChan(line), chatKey); return; }
+                    var loop = BotLoop.Seen(rows.Select(x => new BotLoop.Msg { Customer = x.Customer, Owner = x.Owner, Body = x.Body, At = x.At }).ToList(), DateTime.UtcNow);
+                    if (loop != null) { Inbox.StopBot(c, storeId, Inbox.WaChan(line), chatKey); why("bot_loop", "اللي بيكلّمنا شكله بوت (" + loop + ")، فالمساعد وقف في المحادثة دي"); return; }
 
                     s = Db.StoreById(c, storeId);
-                    if (s == null || s.Status != "active" || !s.WaEnabled || string.IsNullOrEmpty(s.WaInstance)) return;
+                    if (s == null || s.Status != "active" || !s.WaEnabled || string.IsNullOrEmpty(s.WaInstance)) { why("store_off", s == null ? "المتجر مش موجود" : s.Status != "active" ? "المتجر متوقف" : !s.WaEnabled ? "المساعد مقفول على الواتساب" : "مفيش رقم واتساب مربوط"); return; }
                     from = WaLines.InstanceOf(c, s, line);
-                    if (string.IsNullOrEmpty(from)) return;
+                    if (string.IsNullOrEmpty(from)) { why("no_line", "الرقم اللي الرسالة وصلت عليه مش مربوط دلوقتي"); return; }
                     PlanGate.Apply(c, s);   // e.g. no order tracking when the plan doesn't include Shopify
                     token = WaAccount.Token(c, s);
-                    if (token == null) return;
+                    if (token == null) { why("no_line", "مفيش مفتاح لسيرفر الواتساب"); return; }
                     // a number linked before the free days existed: they start with its first customer
                     if (!WaAccount.HasService(s) && line == 0) WaAccount.StartFree(c, s, s.WaNumber);
-                    if (!WaAccount.HasService(s)) { SetStatus(c, s.Id, "⚠️ خدمة الواتساب خلصت، فالمساعد مش بيرد على الواتساب لحد ما تجدّدها من «باقتي»."); return; }
+                    if (!WaAccount.HasService(s)) { SetStatus(c, s.Id, "⚠️ خدمة الواتساب خلصت، فالمساعد مش بيرد على الواتساب لحد ما تجدّدها من «باقتي»."); why("service_off", "خدمة الواتساب خلصت"); return; }
                     // an extra number past what the subscription covers: kept linked, but the assistant doesn't answer on it
-                    if (line > 0 && !WaLines.Works(c, s, line)) { WaLines.SetStatus(c, s.Id, line, "⚠️ الرقم ده مش ضمن اشتراك الواتساب دلوقتي، فالمساعد مش بيرد عليه. ضيفه للاشتراك من «باقتي»."); return; }
-                    if (Billing.Expired(s)) { SetStatus(c, s.Id, "⚠️ الباقة خلصت، فالمساعد مش بيرد على الواتساب لحد ما تجدّدها."); return; }
+                    if (line > 0 && !WaLines.Works(c, s, line)) { WaLines.SetStatus(c, s.Id, line, "⚠️ الرقم ده مش ضمن اشتراك الواتساب دلوقتي، فالمساعد مش بيرد عليه. ضيفه للاشتراك من «باقتي»."); why("line_unpaid", "رقم إضافي مش ضمن الاشتراك"); return; }
+                    if (Billing.Expired(s)) { SetStatus(c, s.Id, "⚠️ الباقة خلصت، فالمساعد مش بيرد على الواتساب لحد ما تجدّدها."); why("plan_ended", "الباقة خلصت"); return; }
                     // the free WhatsApp days outlast a free trial whose days are over: still up to the trial's messages
                     bool freeWa = WaAccount.InFree(s) && Billing.OnTrial(s) && Billing.TrialUsed(c, s) < Billing.FreeMessages(c);
-                    if (!freeWa && Billing.LimitReached(c, s)) { SetStatus(c, s.Id, "⚠️ رصيد الشهر خلص، فالمساعد مش بيرد على الواتساب لحد ما تزوّد الرصيد أو يبدأ شهر جديد."); return; }
-                    if (!Web.Allow("wa-chat:" + s.Id + ":" + chatKey, 30, TimeSpan.FromHours(1))) return;   // one customer can't burn the quota
+                    if (!freeWa && Billing.LimitReached(c, s)) { SetStatus(c, s.Id, "⚠️ رصيد الشهر خلص، فالمساعد مش بيرد على الواتساب لحد ما تزوّد الرصيد أو يبدأ شهر جديد."); why("limit", Billing.OnTrial(s) ? "التجربة المجانية خلصت (أيامها أو رسايلها)" : "رصيد الشهر خلص"); return; }
+                    if (!Web.Allow("wa-chat:" + s.Id + ":" + chatKey, 30, TimeSpan.FromHours(1))) { why("rate_limited", "الزبون ده بعت أكتر من 30 رسالة في ساعة"); return; }   // one customer can't burn the quota
                     try { Shopify.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
                     try { EasyOrders.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
 
@@ -956,7 +975,7 @@ ELSE
                 catch (Exception ex)
                 {
                     Log.Error(ex);
-                    using (var c = Db.Open()) SetStatus(c, s.Id, "⚠️ حصلت مشكلة وإحنا بنجهّز رد على آخر رسالة. لو اتكررت كلّم الدعم.");
+                    using (var c = Db.Open()) { SetStatus(c, s.Id, "⚠️ حصلت مشكلة وإحنا بنجهّز رد على آخر رسالة. لو اتكررت كلّم الدعم."); WaTrace.Add(c, s.Id, line, chatKey, null, null, "ai_error", ex.GetBaseException().Message); }
                     return;
                 }
 
@@ -979,6 +998,7 @@ ELSE
                 {
                     if (failed != null && mine.HasValue) using (var cmd = Db.Cmd(c, "DELETE FROM dbo.WaMessages WHERE Id=@id", "@id", mine.Value)) cmd.ExecuteNonQuery();
                     WaLines.SetStatus(c, s.Id, line, failed);
+                    WaTrace.Add(c, s.Id, line, chatKey, null, answer, failed == null ? "sent" : "send_failed", failed == null ? (string.IsNullOrWhiteSpace(res.Text) ? "المساعد مارجّعش كلام، فاتبعت الرد الاحتياطي" : null) : failed.TrimStart('⚠', '️', ' '));
                     if (new Random().Next(200) == 0) Cleanup(c);
                 }
             }
@@ -1118,7 +1138,12 @@ ELSE
                         if (platform)
                         {
                             store = WaLines.Route(c, m.Instance, out line);   // a store's main number, or one of its extra numbers
-                            if (store == null) continue;   // a number not assigned to any store (yet)
+                            if (store == null)   // a number not assigned to any store (yet)
+                            {
+                                if (!m.FromMe && (m.Event.Length == 0 || m.Event.StartsWith("message")) && !string.IsNullOrEmpty(m.Chat) && !WaChat.Ignored(m.Chat))
+                                    WaTrace.Add(c, null, 0, m.Chat, m.Type, m.Text, "no_store", "وصلت على رقم مش متربط بأي متجر: " + m.Instance);
+                                continue;
+                            }
                         }
                         if (!WhatsAppBot.Handle(c, store, m, line) && DateTime.UtcNow - lastShapeLog > TimeSpan.FromMinutes(10))
                         {
