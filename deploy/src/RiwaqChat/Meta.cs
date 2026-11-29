@@ -494,7 +494,7 @@ namespace RiwaqChat
         const string Fallback = "مقدرش أساعد في ده 🙏 بس اسألني عن أي حاجة تخص المتجر وأنا أساعدك.";
 
         // QuickReply: the payload of a quick-reply button the customer pressed (the phone-number button carries their number)
-        public class Incoming { public string Customer, Text, Mid, AppId, ImageUrl, MediaType, QuickReply; public bool Echo, Deleted, HasMedia; }
+        public class Incoming { public string Customer, Text, Mid, AppId, ImageUrl, AudioUrl, MediaType, QuickReply; public bool Echo, Deleted, HasMedia; }
 
         // one entry of entry[].messaging[]
         public static Incoming Parse(JsonElement ev)
@@ -523,6 +523,7 @@ namespace RiwaqChat
                         var payload = WaJson.O(a, "payload");
                         string url = payload.HasValue ? WaJson.S(payload.Value, "url") : null;
                         if (type == "image" && x.ImageUrl == null && !string.IsNullOrEmpty(url)) x.ImageUrl = url;
+                        if (type == "audio" && x.AudioUrl == null && !string.IsNullOrEmpty(url)) x.AudioUrl = url;   // a voice note (Voice.cs)
                         else if (x.MediaType == null && type != "image") x.MediaType = type;
                         // a shared post / story mention arrives with a link and no text: its title, if any, is enough to talk about
                         if (x.Text == null && (type == "share" || type == "story_mention" || type == "ig_reel" || type == "reel" || type == "fallback"))
@@ -560,6 +561,32 @@ namespace RiwaqChat
             if ((text.Length > 0 || !string.IsNullOrEmpty(m.QuickReply)) && Offers.AskAnswer(c, s, link, chat, m.QuickReply, text, m.Mid)) return;
 
             bool image = !string.IsNullOrEmpty(m.ImageUrl) && WaImages.SafeUrl(m.ImageUrl);
+
+            // a voice note (Voice.cs): kept at once («محادثاتي» plays it), heard in the background, then answered like any message
+            if (text.Length == 0 && !image && !string.IsNullOrEmpty(m.AudioUrl) && WaImages.SafeUrl(m.AudioUrl))
+            {
+                long? vrow = Save(c, s.Id, ch, chat, true, Voice.Placeholder, m.Mid, Voice.Prefix + m.AudioUrl);
+                if (vrow == null || !link.Enabled) return;   // a duplicate delivery / the bot is off here (kept for the owner)
+                if (Voice.Ready() && Web.Allow("meta-voice:" + s.Id + ":" + ch + ":" + chat, 20, TimeSpan.FromHours(1)))
+                {
+                    long vid = vrow.Value; int vs = s.Id; string vurl = m.AudioUrl; var vl = link;
+                    HostingEnvironment.QueueBackgroundWorkItem(async ct =>
+                    {
+                        try
+                        {
+                            var heard = await Voice.HearRow(vs, ch, chat, vid, vurl);
+                            if (heard == Voice.Outcome.Words) { await Reply(vs, ch, chat, vid, ct); return; }
+                            if (!Web.Allow("meta-media:" + vs + ":" + ch + ":" + chat, 1, TimeSpan.FromHours(1))) return;
+                            MetaCreds k; using (var c2 = Db.Open()) k = MetaApp.ForLink(c2, vl);
+                            if (k != null) await Send(vl, chat, Voice.Sorry(heard), k.Secret);
+                        }
+                        catch (Exception ex) { Log.Error(ex); }
+                    });
+                    return;
+                }
+                // no Whisper on our server right now: the old «اكتبلي سؤالك» below
+            }
+
             if (text.Length == 0 && !image)
             {
                 if (!m.HasMedia) return;   // reactions, reads...
@@ -666,7 +693,7 @@ ELSE
                 }
 
                 var imgs = new Dictionary<long, ImageBlockParam>();
-                foreach (var x in rows.TakeWhile(x => x.Customer).Where(x => x.Media != null).Take(WaImages.MaxPerTurn))
+                foreach (var x in rows.TakeWhile(x => x.Customer).Where(x => x.Media != null && !Voice.Is(x.Media)).Take(WaImages.MaxPerTurn))
                 {
                     var img = await WaImages.Load(x.Media, null);
                     if (img != null) imgs[x.Id] = img;
@@ -677,7 +704,7 @@ ELSE
                 {
                     ChatHandler.Prepared prep;
                     using (var c = Db.Open())
-                        prep = ChatHandler.Prepare(c, s, History(rows, imgs), ch + ":" + chat, ChannelNote(ch, s) + (imgs.Count > 0 ? WaImages.Note : ""), extra);
+                        prep = ChatHandler.Prepare(c, s, History(rows, imgs), ch + ":" + chat, ChannelNote(ch, s) + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : ""), extra);
                     res = await ChatHandler.Run(prep);
                 }
                 catch (Exception ex)

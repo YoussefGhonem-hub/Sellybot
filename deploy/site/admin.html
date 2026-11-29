@@ -1672,7 +1672,11 @@
     box.hidden = false;
     box.innerHTML = '<div class="sum ' + (t.ok ? "ok" : "err") + '">' + (t.ok ? "✅ كله تمام: السيرفر شغال، والمفتاح صح، ورسايل الواتساب بتوصل لسيلّي." : "⚠️ فيه مشكلة في الاتصال، التفاصيل تحت.") + '</div>' +
       (t.steps || []).map(function (s) { return '<div class="st"><b>' + (s.ok ? "✅" : "❌") + '</b><span>' + esc(s.text) + '</span></div>'; }).join("") +
-      (t.ok && t.version ? '<div class="hint">نسخة السيرفر ' + esc(t.version) + (t.rss ? " · بيستخدم " + esc(t.rss) + " ميجا رام" : "") + " · " + esc(t.numbers || "0") + " رقم من " + esc(t.max || "?") + '</div>' : "");
+      (t.ok && t.version ? '<div class="hint">نسخة السيرفر ' + esc(t.version) + (t.rss ? " · بيستخدم " + esc(t.rss) + " ميجا رام" : "") + " · " + esc(t.numbers || "0") + " رقم من " + esc(t.max || "?") + '</div>' : "") +
+      (t.ok && t.stt ? '<div class="hint">🎤 الفويس نوت: ' + (t.stt.on
+        ? "شغال، اتسمع " + esc(t.stt.done) + " فويس" + (+t.stt.failed ? "، و" + esc(t.stt.failed) + " ماتسمعش" : "") + (+t.stt.busy ? "، و" + esc(t.stt.busy) + " لقى السيرفر مشغول" : "") +
+          (t.stt.speed ? " · كل ثانية فويس بتاخد " + esc(t.stt.speed) + " ثانية" : "")
+        : "مش شغال على السيرفر (Whisper مش متسطّب)، فالمساعد بيطلب من الزبون يكتب") + '</div>' : "");
   }
   function renderWa(d) {
     state.wa = d;

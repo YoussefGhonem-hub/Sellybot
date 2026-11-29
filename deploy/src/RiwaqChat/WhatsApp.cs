@@ -675,6 +675,34 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
             // a picture the assistant can look at (WaImages): kept with the message, fetched when it answers
             bool image = m.HasMedia && !string.IsNullOrEmpty(m.MediaUrl) && WaImages.IsImage(m.Type, m.Mime) && WaImages.SafeUrl(m.MediaUrl)
                          && s.WaEnabled && WaAccount.HasService(s) && PlanGate.Allows(c, s, WaImages.Feature);
+
+            // a voice note (Voice.cs): kept at once («محادثاتي» plays it), heard in the background, then answered like any message
+            if (text.Length == 0 && m.HasMedia && Voice.IsAudio(m.Type, m.Mime) && !string.IsNullOrEmpty(m.MediaUrl) && WaImages.SafeUrl(m.MediaUrl))
+            {
+                long? vrow = Save(c, s.Id, key, true, Voice.Placeholder, m.Id, Voice.Prefix + m.MediaUrl, line);
+                if (vrow == null) return true;                                               // duplicate delivery
+                Offers.Seen(c, s.Id, key);
+                if (!s.WaEnabled || !WaAccount.HasService(s)) return true;                   // the bot is off: kept for the owner only
+                if (Voice.Ready() && Web.Allow("wa-voice:" + s.Id + ":" + key, 20, TimeSpan.FromHours(1)))
+                {
+                    long vid = vrow.Value; int vs = s.Id; string vchat = m.Chat, vurl = m.MediaUrl, vtoken = WaAccount.Token(c, s), vfrom = WaLines.InstanceOf(c, s, line);
+                    bool works = WaLines.Works(c, s, line);
+                    HostingEnvironment.QueueBackgroundWorkItem(async ct =>
+                    {
+                        try
+                        {
+                            var heard = await Voice.HearRow(vs, Inbox.WaChan(line), key, vid, vurl, vtoken);
+                            if (heard == Voice.Outcome.Words) { await Reply(vs, key, vchat, vid, line, ct); return; }
+                            if (vtoken != null && vfrom != null && works && Web.Allow("wa-media:" + vs + ":" + key, 1, TimeSpan.FromHours(1)))
+                                await Wapilot.Send(vtoken, vfrom, vchat, Voice.Sorry(heard), "sb-voice-" + vid);
+                        }
+                        catch (Exception ex) { Log.Error(ex); }
+                    });
+                    return true;
+                }
+                // no Whisper on our server right now: the old «اكتبلي سؤالك» below
+            }
+
             if (text.Length == 0 && !image)
             {
                 if (!m.HasMedia) return true;   // reactions, receipts…
@@ -794,7 +822,7 @@ ELSE
 
                 // the pictures in the customer's newest turn (newest first, up to 3)
                 var imgs = new Dictionary<long, ImageBlockParam>();
-                foreach (var x in rows.TakeWhile(x => x.Customer).Where(x => x.Media != null).Take(WaImages.MaxPerTurn))
+                foreach (var x in rows.TakeWhile(x => x.Customer).Where(x => x.Media != null && !Voice.Is(x.Media)).Take(WaImages.MaxPerTurn))
                 {
                     var img = await WaImages.Load(x.Media, token);
                     if (img != null) imgs[x.Id] = img;
@@ -805,7 +833,7 @@ ELSE
                 {
                     ChatHandler.Prepared prep;
                     using (var c = Db.Open())
-                        prep = ChatHandler.Prepare(c, s, History(rows, imgs), "wa:" + chatKey, ChannelNote(c, s, chatKey, ownStore) + (imgs.Count > 0 ? WaImages.Note : "") + pending, extra);
+                        prep = ChatHandler.Prepare(c, s, History(rows, imgs), "wa:" + chatKey, ChannelNote(c, s, chatKey, ownStore) + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : "") + pending, extra);
                     res = await ChatHandler.Run(prep);
                 }
                 catch (Exception ex)

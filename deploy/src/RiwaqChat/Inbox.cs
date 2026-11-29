@@ -66,7 +66,19 @@ namespace RiwaqChat
         {
             var t = Regex.Replace(Regex.Replace(body ?? "", @"\*([^*\n]+)\*", "$1"), @"\s+", " ").Trim();   // WhatsApp's *bold* without its stars
             if (t == WaImages.Placeholder || t == "[صورة من المتجر]") return "📷 صورة";
+            if (t == Voice.Placeholder) return "🎤 فويس";
             return Cut(t, 140);
+        }
+
+        // a voice note heard (Voice.HearRow): the chat list's last line becomes its words, if it is still the last message
+        public static void Retext(SqlConnection c, int storeId, string chan, string chat, string was, string body)
+        {
+            try
+            {
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.InboxChats SET LastText=@t WHERE StoreId=@s AND Chan=@ch AND ChatId=@c AND LastText=@w",
+                    "@s", storeId, "@ch", chan, "@c", Cut(chat, 100), "@t", Preview(body), "@w", Preview(was))) cmd.ExecuteNonQuery();
+            }
+            catch (Exception ex) { Log.Error(ex); }
         }
 
         // ---------- kept up to date as messages are saved (WhatsAppBot.Save, MetaBot.Save) ----------
@@ -392,11 +404,12 @@ WHEN NOT MATCHED AND @k = 1 THEN INSERT (StoreId, Chan, ChatId, LastAt, LastText
                         var m = Regex.Match(msgId, @"^owner:in-(\d+)-");
                         int sid; by = m.Success && int.TryParse(m.Groups[1].Value, out sid) && names.ContainsKey(sid) ? names[sid] : "حد من الفريق";
                     }
-                    string img = null;
+                    string img = null, audio = null;
                     if (!string.IsNullOrEmpty(media))
                         img = media.StartsWith("inbox:") ? "api/inbox-file.ashx?k=" + Uri.EscapeDataString(media.Substring(6)) : "api/inbox.ashx?action=media&chan=" + Uri.EscapeDataString(chan) + "&id=" + id;
+                    if (Voice.Is(media)) { audio = img; img = null; if (body == Voice.Placeholder) body = "🎤 فويس"; }   // a voice note: played, its words (if heard) as the text
                     if (img != null && (body == WaImages.Placeholder || body == "[صورة من المتجر]")) body = "";
-                    rows.Add(new Dictionary<string, object> { { "id", id }, { "at", Iso((DateTime)r["CreatedAt"]) }, { "who", who }, { "by", by }, { "text", body }, { "image", img } });
+                    rows.Add(new Dictionary<string, object> { { "id", id }, { "at", Iso((DateTime)r["CreatedAt"]) }, { "who", who }, { "by", by }, { "text", body }, { "image", img }, { "audio", audio } });
                 }
             more = after <= 0 && rows.Count > 60;
             if (rows.Count > 60) rows.RemoveAt(rows.Count - 1);
@@ -550,6 +563,8 @@ WHEN NOT MATCHED AND @k = 1 THEN INSERT (StoreId, Chan, ChatId, LastAt, LastText
             using (var cmd = Db.Cmd(c, wa ? "SELECT Media FROM dbo.WaMessages WHERE Id=@id AND StoreId=@s" : "SELECT Media FROM dbo.MetaMessages WHERE Id=@id AND StoreId=@s AND Channel=@ch",
                 "@id", rowId, "@s", s.Id, "@ch", chan)) media = cmd.ExecuteScalar() as string;
             if (string.IsNullOrEmpty(media)) return null;
+            bool voice = Voice.Is(media);   // a voice note (Voice.cs): played in «محادثاتي»
+            media = Voice.Where(media);
             try
             {
                 byte[] bytes = null; string mime = null;
@@ -577,6 +592,7 @@ WHEN NOT MATCHED AND @k = 1 THEN INSERT (StoreId, Chan, ChatId, LastAt, LastText
                         }
                 }
                 if (bytes == null || bytes.Length == 0 || bytes.Length > MaxImage) return null;
+                if (voice) { mime = Voice.Mime(bytes, mime); return mime != null ? Tuple.Create(bytes, mime) : null; }
                 mime = Sniff(bytes) ?? mime;
                 return mime != null && mime.StartsWith("image/") ? Tuple.Create(bytes, mime) : null;
             }

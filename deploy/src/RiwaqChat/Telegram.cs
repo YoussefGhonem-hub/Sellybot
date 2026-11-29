@@ -333,6 +333,34 @@ namespace RiwaqChat
                 if (!string.IsNullOrEmpty(phone)) text = (who != null && who == me ? "ده رقمي: " : "رقم: ") + phone;
             }
             if (m.TryGetProperty("sticker", out photos)) return;   // a sticker is a reaction, like 👍
+
+            // a voice note (Voice.cs): kept at once («محادثاتي» plays it), heard in the background, then answered like any message
+            var voice = WaJson.O(m, "voice") ?? WaJson.O(m, "audio");
+            string voiceId = voice.HasValue ? WaJson.S(voice.Value, "file_id") : null;
+            if (text.Length == 0 && image == null && !string.IsNullOrEmpty(voiceId) && voiceId.Length < 300)
+            {
+                long? vrow = MetaBot.Save(c, s.Id, Tg.Ch, chat, true, Voice.Placeholder, mid, Voice.Prefix + "tg:" + voiceId);
+                if (vrow == null || !link.Enabled) return;   // a repeat delivery / the assistant is off here (kept for the owner)
+                if (Voice.Ready() && Web.Allow("tg-voice:" + s.Id + ":" + chat, 20, TimeSpan.FromHours(1)))
+                {
+                    long vid = vrow.Value;
+                    HostingEnvironment.QueueBackgroundWorkItem(async ct =>
+                    {
+                        try
+                        {
+                            var heard = await Voice.HearRow(storeId, Tg.Ch, chat, vid, "tg:" + voiceId);
+                            if (heard == Voice.Outcome.Words) { await Reply(storeId, chat, vid, ct); return; }
+                            if (!Web.Allow("tg-media:" + storeId + ":" + chat, 1, TimeSpan.FromHours(1))) return;
+                            var say = Voice.Sorry(heard); await Send(l.Token, chat, say); using (var c2 = Db.Open()) MetaBot.Save(c2, storeId, Tg.Ch, chat, false, say, null);
+                        }
+                        catch (TgException) { }
+                        catch (Exception ex) { Log.Error(ex); }
+                    });
+                    return;
+                }
+                // no Whisper on our server right now: the old «اكتبلي سؤالك» below
+            }
+
             if (media == null)
                 foreach (var k in new[] { "voice", "audio", "video", "video_note", "animation", "location", "venue", "poll" })
                     if (m.TryGetProperty(k, out photos)) { media = k == "voice" || k == "audio" ? "audio" : k.StartsWith("video") || k == "animation" ? "video" : ""; break; }
@@ -431,7 +459,7 @@ namespace RiwaqChat
                 {
                     ChatHandler.Prepared prep;
                     using (var c = Db.Open())
-                        prep = ChatHandler.Prepare(c, s, MetaBot.History(rows, imgs), Tg.Ch + ":" + chat, ChannelNote + (imgs.Count > 0 ? WaImages.Note : ""), extra);
+                        prep = ChatHandler.Prepare(c, s, MetaBot.History(rows, imgs), Tg.Ch + ":" + chat, ChannelNote + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : ""), extra);
                     res = await ChatHandler.Run(prep);
                 }
                 catch (Exception ex)

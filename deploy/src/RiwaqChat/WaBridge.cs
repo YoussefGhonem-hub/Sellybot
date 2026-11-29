@@ -517,6 +517,11 @@ namespace RiwaqChat
                 d["version"] = WaJson.S(h, "version") ?? ""; d["uptimeSec"] = WaJson.S(h, "uptimeSec") ?? "";
                 d["rss"] = mem.HasValue ? WaJson.S(mem.Value, "rss") ?? "" : ""; d["numbers"] = inst.HasValue ? WaJson.S(inst.Value, "total") ?? "0" : "0";
                 d["max"] = WaJson.S(h, "maxInstances") ?? "";
+                // voice notes (Voice.cs, the bridge's stt.mjs): on / heard / failed / busy / seconds of work per second of voice
+                var stt = WaJson.O(h, "stt");
+                if (stt.HasValue)
+                    d["stt"] = new Dictionary<string, object> { { "on", WaJson.B(stt.Value, "on") ?? false }, { "done", WaJson.S(stt.Value, "done") ?? "0" },
+                        { "failed", WaJson.S(stt.Value, "failed") ?? "0" }, { "busy", WaJson.S(stt.Value, "busy") ?? "0" }, { "speed", WaJson.S(stt.Value, "speed") ?? "" } };
             }
             return d;
         }
