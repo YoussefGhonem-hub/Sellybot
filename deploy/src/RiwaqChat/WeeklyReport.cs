@@ -54,7 +54,7 @@ namespace RiwaqChat
                 // marked first: a store whose report can't go out (WhatsApp unlinked...) isn't retried every few minutes all week
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ReportAt=SYSUTCDATETIME() WHERE Id=@s", "@s", id)) cmd.ExecuteNonQuery();
                 if (s == null || !PlanGate.Allows(c, s, Feature)) continue;
-                try { var text = await Build(c, s); await WaNotify.ToOwner(c, s, text, "sb-report-" + id + "-" + slot.Value.ToString("yyyyMMdd")); }
+                try { var text = await Build(c, s); StoreEvents.Summary(c, s.Id, text, "sb-report-" + id + "-" + slot.Value.ToString("yyyyMMdd")); await WaNotify.ToOwner(c, s, text, "sb-report-" + id + "-" + slot.Value.ToString("yyyyMMdd")); }
                 catch (Exception ex) { Log.Error(ex); }
             }
         }
@@ -85,7 +85,7 @@ namespace RiwaqChat
                 var s = Db.StoreById(c, id);
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ReportDayAt=SYSUTCDATETIME() WHERE Id=@s", "@s", id)) cmd.ExecuteNonQuery();
                 if (s == null || !PlanGate.Allows(c, s, Feature)) continue;
-                try { var text = await Build(c, s, true); await WaNotify.ToOwner(c, s, text, "sb-daily-" + id + "-" + slot.ToString("yyyyMMdd")); }
+                try { var text = await Build(c, s, true); StoreEvents.Summary(c, s.Id, text, "sb-daily-" + id + "-" + slot.ToString("yyyyMMdd")); await WaNotify.ToOwner(c, s, text, "sb-daily-" + id + "-" + slot.ToString("yyyyMMdd")); }
                 catch (Exception ex) { Log.Error(ex); }
             }
         }

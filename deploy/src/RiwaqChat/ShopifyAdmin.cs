@@ -226,7 +226,7 @@ namespace RiwaqChat
                        "products(first:20, after:$cursor, query:\"status:active\") { pageInfo { hasNextPage endCursor } nodes { title handle productType vendor tags descriptionHtml onlineStoreUrl" +
                        (inv ? " tracksInventory" : "") + " variants(first:30) { nodes { " + variantFields + " } } } } }";
 
-            var res = new Shopify.SyncResult { Domain = c.Shop };
+            var res = new Shopify.SyncResult { Domain = c.Shop, Stocks = inv ? new List<StoreEvents.StockItem>() : null };
             var products = new StringBuilder();
             string cursor = null, host = null;
             for (int page = 0; page < 500; page++)
@@ -242,7 +242,7 @@ namespace RiwaqChat
                     }
                 }
                 JsonElement pr = g.Data.GetProperty("products");
-                foreach (var p in pr.GetProperty("nodes").EnumerateArray()) { AppendProduct(products, p, host ?? c.Shop, res.Currency, inv); res.Products++; }
+                foreach (var p in pr.GetProperty("nodes").EnumerateArray()) { AppendProduct(products, p, host ?? c.Shop, res.Currency, inv, res); res.Products++; }
                 var pi = pr.GetProperty("pageInfo");
                 if (pi.GetProperty("hasNextPage").ValueKind != JsonValueKind.True) break;
                 cursor = Str(pi, "endCursor");
@@ -267,7 +267,7 @@ namespace RiwaqChat
             return res;
         }
 
-        static void AppendProduct(StringBuilder sb, JsonElement p, string host, string currency, bool inv)
+        static void AppendProduct(StringBuilder sb, JsonElement p, string host, string currency, bool inv, Shopify.SyncResult res = null)
         {
             string title = Str(p, "title");
             if (string.IsNullOrWhiteSpace(title)) return;
@@ -297,6 +297,8 @@ namespace RiwaqChat
                 if (tracks && v.TryGetProperty("inventoryQuantity", out var q) && q.ValueKind == JsonValueKind.Number) qty = q.GetInt32();
                 bool avail = v.TryGetProperty("availableForSale", out var a) && a.ValueKind == JsonValueKind.True;
                 vs.Add(Tuple.Create(vt, price, avail, qty));
+                if (qty.HasValue && res != null && res.Stocks != null)
+                    res.Stocks.Add(new StoreEvents.StockItem { Key = (Str(p, "handle") ?? title.Trim()) + "|" + vt, Name = title.Trim() + (vt.Length > 0 ? " (" + vt + ")" : ""), Qty = qty.Value });
             }
             Func<Tuple<string, string, bool, int?>, string> stock = x =>
                 !x.Item3 ? "خلصان" : (x.Item4.HasValue && x.Item4.Value > 0 ? "متاح، فاضل " + x.Item4.Value : "متاح");
@@ -566,6 +568,32 @@ namespace RiwaqChat
             });
         }
 
+        // a new order -> the owner's phone app and the dashboard's bell (StoreEvents.OuterOrder), whatever the confirmation's switch says
+        public static void OrderEvent(SqlConnection c, StoreInfo s, byte[] body)
+        {
+            try
+            {
+                JsonElement o;
+                using (var doc = JsonDocument.Parse(body)) o = doc.RootElement.Clone();
+                if (o.ValueKind != JsonValueKind.Object || !string.IsNullOrEmpty(Str(o, "cancelled_at"))) return;
+                string id = Str(o, "id"); if (string.IsNullOrEmpty(id)) return;
+                JsonElement cu, sa;
+                string who = o.TryGetProperty("shipping_address", out sa) && sa.ValueKind == JsonValueKind.Object ? Str(sa, "name") : null;
+                if (string.IsNullOrWhiteSpace(who) && o.TryGetProperty("customer", out cu) && cu.ValueKind == JsonValueKind.Object) who = ((Str(cu, "first_name") ?? "") + " " + (Str(cu, "last_name") ?? "")).Trim();
+                var items = new List<string>();
+                JsonElement li;
+                if (o.TryGetProperty("line_items", out li) && li.ValueKind == JsonValueKind.Array)
+                    foreach (var x in li.EnumerateArray())
+                    {
+                        string t = Str(x, "title"); if (string.IsNullOrWhiteSpace(t)) continue;
+                        int q; int.TryParse(Str(x, "quantity") ?? "1", out q);
+                        items.Add(t.Trim() + (q > 1 ? " × " + StoreEvents.Ar(q) : ""));
+                    }
+                StoreEvents.OuterOrder(c, s.Id, "shopify", id, Str(o, "name") ?? "#" + Str(o, "order_number"), who, Money(Str(o, "total_price"), Str(o, "currency")), items);
+            }
+            catch (Exception ex) { Log.Error(ex); }
+        }
+
         // ---------- helpers ----------
         static string Str(JsonElement e, string name)
         {
@@ -609,7 +637,7 @@ namespace RiwaqChat
                     byte[] got; try { got = Convert.FromBase64String(header); } catch { got = null; }
                     if (!Secrets.Same(expect, got)) { res.StatusCode = 401; return; }
                     string topic = (req.Headers["X-Shopify-Topic"] ?? "").ToLowerInvariant();
-                    if (topic == "orders/create") { OrderConfirm.OnOrder(c, s, body); Carts.OnShopifyOrder(c, s, body); Crm.OnShopifyOrder(c, s, body); }
+                    if (topic == "orders/create") { ShopifyAdmin.OrderEvent(c, s, body); OrderConfirm.OnOrder(c, s, body); Carts.OnShopifyOrder(c, s, body); Crm.OnShopifyOrder(c, s, body); }
                     else if (topic == "checkouts/create" || topic == "checkouts/update") Carts.OnShopifyCheckout(c, s, body);
                     else if (topic == "fulfillment_events/create") Delivery.OnShopifyEvent(s, body);
                     else { ShopifyAdmin.QueueResync(s.Id); if (topic == "inventory_levels/update" || topic == "products/update") Restock.StockChanged(c, s); }

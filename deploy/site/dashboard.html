@@ -2025,6 +2025,55 @@
     .cr-search input,.cr-bar select,.cr-note textarea,.cr-form input,.cr-form select{font-size:16px}   /* no zoom on an iPhone */
   }
   @media (prefers-reduced-motion:reduce){.cr-file,.cr-sheet,.cr-skel{animation:none}.cr-g:hover{transform:none}}
+
+  /* 🔔 the notifications (StoreEvents: the same ones as the phone app). The bell in the nav, its list, and a card that pops up */
+  .bell-btn{position:relative;flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:border-color .2s}
+  .bell-btn:hover,.bell-btn[aria-expanded="true"]{border-color:var(--brand)}
+  .bell-btn svg{width:18px;height:18px}
+  .bell-btn.ring svg{animation:ntRing .9s ease}
+  .bell-btn .nb{position:absolute;top:-5px;inset-inline-end:-6px;margin:0;animation:none;box-shadow:0 0 0 2px var(--card)}
+  @keyframes ntRing{0%,100%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}75%{transform:rotate(3deg)}}
+  @media (min-width:761px) and (max-width:900px){.bell-btn{width:34px;height:34px}}
+  .nt{position:fixed;top:70px;inset-inline-end:16px;z-index:90;width:400px;max-width:calc(100vw - 32px);max-height:min(620px,calc(100dvh - 90px));display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(20,10,0,.22);overflow:hidden;animation:ntIn .18s ease}
+  @keyframes ntIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  .nt-h{display:flex;align-items:center;gap:6px;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .nt-h b{font-size:15px;flex:1}
+  .nt-ic{border:0;background:none;color:var(--muted);width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:15px}
+  .nt-ic:hover,.nt-ic.on{background:var(--soft);color:var(--ink)}
+  .nt-tabs{display:flex;gap:6px;padding:8px 14px 0}
+  .nt-tabs button{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}
+  .nt-tabs button.on{border-color:var(--brand);color:var(--ink);font-weight:600}
+  .nt-ask{margin:10px 14px 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:13px;color:var(--ink);display:flex;gap:10px;align-items:center}
+  .nt-ask span{flex:1;line-height:1.6}
+  .nt-list{overflow-y:auto;padding:6px 6px 10px;flex:1}
+  .nt-it{display:flex;gap:10px;width:100%;text-align:start;border:0;background:none;color:var(--ink);padding:10px 10px;border-radius:12px;cursor:pointer;font:inherit}
+  .nt-it:hover{background:var(--soft)}
+  .nt-it .nt-e{flex:none;width:36px;height:36px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:17px}
+  .nt-it .nt-t{flex:1;min-width:0}
+  .nt-it b{display:block;font-size:14px;font-weight:600;line-height:1.5}
+  .nt-it small{display:block;color:var(--muted);font-size:12.5px;line-height:1.6;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .nt-it time{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+  .nt-it.new{background:color-mix(in srgb,var(--brand) 8%,transparent)}
+  .nt-it.new .nt-e{box-shadow:0 0 0 2px var(--brand)}
+  .nt-empty{text-align:center;color:var(--muted);padding:34px 16px;font-size:14px;line-height:1.8}
+  .nt-set{padding:12px 16px 16px;overflow-y:auto}
+  .nt-set p{color:var(--muted);font-size:13px;line-height:1.7;margin:0 0 10px}
+  .nt-set label{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
+  .nt-set label:last-of-type{border-bottom:0}
+  .nt-set input{width:18px;height:18px;accent-color:var(--brand)}
+  .nt-pops{position:fixed;bottom:20px;inset-inline-end:20px;z-index:95;display:flex;flex-direction:column;gap:10px;width:360px;max-width:calc(100vw - 32px);pointer-events:none}
+  .nt-pop{pointer-events:auto;display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-inline-start:4px solid var(--brand);border-radius:14px;padding:12px 12px;box-shadow:0 14px 40px rgba(20,10,0,.2);cursor:pointer;animation:ntPop .3s cubic-bezier(.34,1.56,.64,1)}
+  .nt-pop .nt-t{flex:1;min-width:0}
+  .nt-pop b{display:block;font-size:14px;line-height:1.5}
+  .nt-pop small{display:block;color:var(--muted);font-size:12.5px;line-height:1.6;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .nt-pop .nt-ic{width:26px;height:26px;font-size:12px}
+  .nt-pop.out{opacity:0;transform:translateY(10px);transition:opacity .25s,transform .25s}
+  @keyframes ntPop{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+  @media (max-width:760px){
+    .nt{top:64px;inset-inline:8px;width:auto;max-width:none;max-height:calc(100dvh - 76px)}
+    .nt-pops{inset-inline:12px;bottom:88px;width:auto}
+  }
+  @media (prefers-reduced-motion:reduce){.nt,.nt-pop,.bell-btn.ring svg{animation:none}}
 </style>
 <!-- Meta Pixel: quiet here (no page views of the dashboard), only a new account is reported (see pixel.js) -->
 <script src="pixel.js" data-quiet></script>
@@ -2093,6 +2142,11 @@
     <button class="theme-btn" id="themeBtn" type="button" aria-label="غيّر الوضع الفاتح / الغامق" title="الوضع الفاتح / الغامق">
       <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
       <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+    </button>
+    <!-- 🔔 the store's notifications: the same as the phone app's (StoreEvents, api/app.ashx?action=feed) -->
+    <button class="bell-btn" id="ntBtn" type="button" aria-label="الإشعارات" title="الإشعارات" aria-haspopup="dialog" aria-expanded="false" aria-controls="ntBox" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8.5 3 8.5H3S6 15 6 8"/><path d="M10.3 20a1.94 1.94 0 0 0 3.4 0"/></svg>
+      <span class="nb" id="ntCount" hidden></span>
     </button>
     <div class="acct" id="acct" hidden>
       <button class="acct-btn" id="acctBtn" aria-haspopup="true">
@@ -4076,6 +4130,21 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<!-- 🔔 the notifications' list (ntBtn) and the cards that pop up when one comes while the page is open -->
+<div class="nt" id="ntBox" role="dialog" aria-label="الإشعارات" hidden>
+  <div class="nt-h"><b>🔔 الإشعارات</b><button type="button" class="nt-ic" id="ntSetBtn" title="تختار إيه اللي يوصلك" aria-label="إعدادات الإشعارات">⚙️</button><button type="button" class="nt-ic" id="ntClose" aria-label="اقفل">✕</button></div>
+  <div id="ntMain">
+    <div class="nt-tabs" role="tablist"><button type="button" class="on" data-nt-f="all">الكل</button><button type="button" data-nt-f="new">الجديد</button></div>
+    <div class="nt-ask" id="ntAsk" hidden><span>فعّل إشعارات المتصفح، عشان توصلك وإنت على صفحة تانية أو البرنامج مصغّر.</span><button type="button" class="btn sm" id="ntAllow">فعّل</button></div>
+  </div>
+  <div class="nt-list" id="ntList" aria-live="polite"></div>
+  <div class="nt-set" id="ntSet" hidden>
+    <p>اختار إيه اللي يطلعلك إشعار بيه على الكمبيوتر ده. القايمة بتفضل فيها كل حاجة، وموبايلك ليه اختياراته في التطبيق.</p>
+    <div id="ntKinds"></div>
+    <p id="ntPerm" style="margin-top:12px"></p>
+  </div>
+</div>
+<div class="nt-pops" id="ntPops" aria-live="polite"></div>
 
 <!-- what's new / update bar (whats-new.js lists the new features; see "what's new + updates" in the script below) -->
 <div class="upd" id="updBar" role="status" aria-live="polite" hidden>
@@ -4434,6 +4503,7 @@
     go(["home", "data", "look", "install", "wa", "offers", "settings", "plan", "support"].indexOf(want) >= 0 || (want === "admin" && me.isAdmin) || (want === "social" && !$("socialTabBtn").hidden) || (want === "telegram" && hasF("telegram")) || (want === "customers" && hasF("crm")) || (want === "council" && hasF("council")) || (want === "sellychat" && hasF("inbox")) || (want === "shop" && me.shop) ? want : "home");
     if (file && current === "customers") crOpen(file[1]);
     setTimeout(showNews, 1200);   // what's new since this browser last looked
+    ntStart();                    // 🔔 the notifications
   }
 
   // ---------------- home (الرئيسية) ----------------
@@ -8758,6 +8828,205 @@
     window.sellybotApp.onUpdate(function (u) {
       showUpd("app", "نسخة جديدة من البرنامج جاهزة" + (u && u.version ? " (" + u.version + ")" : "") + " 🎉", "هتتثبت لوحدها لما تقفل البرنامج، أو دوس «أعد التشغيل» دلوقتي.");
     });
+
+  // ---------------- 🔔 the notifications ----------------
+  // The same events as the phone app (StoreEvents.cs: a new order on «متجري» / Shopify / EasyOrders, a size that ran out or is
+  // running low, a customer who needs the owner, a payment, shipping, support's reply, the plan and this month's messages...).
+  // api/app.ashx?action=feed: the newest 40 when the page opens, then what came after the cursor, every 30 seconds (2 minutes
+  // in a background tab; the desktop app keeps 30). What's read and which kinds pop up stay in this browser (per store).
+  // A new one pops up as a card on the page, and as the browser's own notification when the page isn't in front.
+  var NT_KINDS = [["order", "🛒", "أوردرات جديدة", "على «متجري» أو Shopify أو EasyOrders، والزبون أكّد أو لغى"], ["handoff", "🙋", "زبون محتاجك", "زبون طلب يكلّم حد من المتجر"],
+    ["chat", "💬", "رسايل الزباين", "رسالة مستنية رد في «محادثاتي»"], ["pay", "💳", "مدفوعات وتحويلات", "زبون دفع، أو صورة تحويل مستنية مراجعتك"],
+    ["ship", "🚚", "شحن ومرتجعات", "الشحن اتحرك، أو مرتجع، أو مشكلة مع شركة الشحن"], ["store", "📦", "المخزون و«متجري»", "منتج خلص أو قرّب يخلص، تقييم جديد، ملخص اليوم"],
+    ["plan", "💎", "الباقة والرسايل", "الباقة أو التجربة قرّبت تخلص، أو رسايل الشهر قربت تخلص"], ["support", "🎧", "رد الإدارة والدعم", "رد على تذكرة، أو الإدارة ردّت على طلبك"],
+    ["wa", "📵", "الواتساب اتفصل", "رقم الواتساب اتفصل ومحتاج يتربط تاني"]];
+  var NT = { cursor: "", list: [], seen: 0, timer: 0, started: false, busy: false, filter: "all", fails: 0 };
+  function ntStoreKey(k) { return "sb.nt." + k + "." + ((me && me.slug) || ""); }
+  function ntGet(k, d) { try { var v = localStorage.getItem(ntStoreKey(k)); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function ntPut(k, v) { try { localStorage.setItem(ntStoreKey(k), JSON.stringify(v)); } catch (e) { } }
+  function ntId(ev) { return +String(ev.key || "").replace(/^e/, "") || 0; }
+  function ntKind(t) { for (var i = 0; i < NT_KINDS.length; i++) if (NT_KINDS[i][0] === t) return NT_KINDS[i]; return NT_KINDS[5]; }
+  function ntPopsOn() { var off = ntGet("off", []); return function (t) { return off.indexOf(t) < 0; }; }
+  // the title's own emoji leads (🛒, 🚫, 📉...); the kind's when it has none
+  var NT_EMO = null; try { NT_EMO = new RegExp("^(\\p{Extended_Pictographic}\\uFE0F?(?:\\u200D\\p{Extended_Pictographic}\\uFE0F?)*)\\s*", "u"); } catch (e) { }   // an older browser: the kind's emoji
+  function ntSplit(ev) {
+    var t = String(ev.title || ""), m = NT_EMO && NT_EMO.exec(t);
+    return m ? { e: m[1], t: t.slice(m[0].length) } : { e: ntKind(ev.type)[1], t: t };
+  }
+  function ntCanAsk() { return "Notification" in window && Notification.permission === "default"; }
+
+  function ntStart() {
+    if (NT.started || !me) return;
+    NT.started = true; $("ntBtn").hidden = false;
+    NT.seen = ntGet("seen", -1);
+    ntPoll(true);
+  }
+  async function ntPoll(first) {
+    clearTimeout(NT.timer);
+    if (!NT.busy) {
+      NT.busy = true;
+      try {
+        var d = await api("api/app.ashx?action=feed" + (first || !NT.cursor ? "" : "&since=" + encodeURIComponent(NT.cursor)));
+        NT.fails = 0; NT.cursor = d.cursor || NT.cursor;
+        var evs = d.events || [];
+        if (first) {
+          NT.list = evs.slice();
+          if (NT.seen < 0) { NT.seen = evs.length ? ntId(evs[evs.length - 1]) : 0; ntPut("seen", NT.seen); }   // a browser's first time: nothing old counts as new
+        } else if (evs.length) {
+          var known = {}; NT.list.forEach(function (x) { known[x.key] = 1; });
+          var fresh = evs.filter(function (x) { return !known[x.key]; });
+          NT.list = NT.list.concat(fresh).slice(-60);
+          ntAnnounce(fresh);
+        }
+        ntDraw();
+      } catch (e) {
+        NT.fails++;
+        if (e.status === 401) { NT.busy = false; return; }   // signed out: the page shows the sign-in by itself
+      }
+      NT.busy = false;
+    }
+    var every = document.hidden && !IN_APP ? 120e3 : 30e3;
+    NT.timer = setTimeout(ntPoll, Math.min(every * Math.pow(2, NT.fails), 10 * 60e3));
+  }
+  document.addEventListener("visibilitychange", function () { if (NT.started && !document.hidden) ntPoll(); });
+
+  function ntUnread() { return NT.list.filter(function (x) { return ntId(x) > NT.seen; }).length; }
+  function ntDraw() {
+    var n = ntUnread(), c = $("ntCount");
+    c.hidden = !n; c.textContent = n > 99 ? "+٩٩" : fmt(n);
+    $("ntBtn").setAttribute("aria-label", n ? "الإشعارات، " + fmt(n) + " جديد" : "الإشعارات");
+    document.title = document.title.replace(/^\(\S+\) /, "") ;
+    if (n) document.title = "(" + fmt(n) + ") " + document.title;
+    if ($("ntBox").hidden) return;
+    $("ntAsk").hidden = !ntCanAsk();
+    var l = NT.list.slice().reverse(), box = $("ntList");
+    if (NT.filter === "new") l = l.filter(function (x) { return ntId(x) > NT.openSeen; });
+    if (!l.length) {
+      box.innerHTML = '<div class="nt-empty">' + (NT.filter === "new" ? "مفيش حاجة جديدة ✨" : "لسه مفيش إشعارات.<br>هنا هيوصلك كل أوردر جديد، ولما منتج يخلص أو يقرّب يخلص، ولما زبون يحتاجك.") + "</div>";
+      return;
+    }
+    box.innerHTML = l.map(function (x) {
+      var s = ntSplit(x);
+      return '<button type="button" class="nt-it' + (ntId(x) > NT.openSeen ? " new" : "") + '" data-nt-go="' + esc(x.route || "") + '"><span class="nt-e" aria-hidden="true">' + esc(s.e) + '</span><span class="nt-t"><b>' + esc(s.t) + "</b>" +
+        (x.body ? "<small>" + esc(x.body) + "</small>" : "") + '<time datetime="' + esc(x.at) + '">' + esc(ago(x.at)) + "</time></span></button>";
+    }).join("");
+  }
+  function ntOpen() {
+    var b = $("ntBox");
+    if (!b.hidden) { ntClose(); return; }
+    NT.openSeen = NT.seen; NT.filter = "all";
+    document.querySelectorAll("[data-nt-f]").forEach(function (x) { x.classList.toggle("on", x.dataset.ntF === "all"); });
+    $("ntSet").hidden = true; $("ntMain").hidden = false; $("ntList").hidden = false; $("ntSetBtn").classList.remove("on");
+    b.hidden = false; $("ntBtn").setAttribute("aria-expanded", "true");
+    ddClose(); $("acctMenu").hidden = true;
+    // opening it reads them all
+    var top = NT.list.length ? ntId(NT.list[NT.list.length - 1]) : NT.seen;
+    if (top > NT.seen) { NT.seen = top; ntPut("seen", top); }
+    ntDraw();
+  }
+  function ntClose() { $("ntBox").hidden = true; $("ntBtn").setAttribute("aria-expanded", "false"); ntDraw(); }
+  $("ntBtn").onclick = function (e) { e.stopPropagation(); ntOpen(); };
+  $("ntClose").onclick = ntClose;
+  document.addEventListener("click", function (e) { if (!$("ntBox").hidden && !e.target.closest("#ntBox") && !e.target.closest("#ntBtn")) ntClose(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("ntBox").hidden) { ntClose(); $("ntBtn").focus(); } });
+  document.querySelectorAll("[data-nt-f]").forEach(function (b) {
+    b.onclick = function () { NT.filter = b.dataset.ntF; document.querySelectorAll("[data-nt-f]").forEach(function (x) { x.classList.toggle("on", x === b); }); ntDraw(); };
+  });
+  $("ntList").addEventListener("click", function (e) { var it = e.target.closest("[data-nt-go]"); if (!it) return; ntClose(); ntGo(it.dataset.ntGo); });
+  $("ntAllow").onclick = ntAsk;
+  function ntAsk() {
+    if (!("Notification" in window)) return;
+    Notification.requestPermission().then(function (p) {
+      $("ntAsk").hidden = p !== "default"; ntPermText();
+      if (p === "granted") toast("✅ هيوصلك إشعار حتى لو الصفحة في الخلفية");
+      else if (p === "denied") toast("المتصفح قفل الإشعارات. تقدر تفتحها من علامة القفل جنب العنوان.");
+    });
+  }
+  // ⚙️ which kinds pop up here
+  $("ntSetBtn").onclick = function () {
+    var open = $("ntSet").hidden;
+    $("ntSet").hidden = !open; $("ntMain").hidden = open; $("ntList").hidden = open; this.classList.toggle("on", open);
+    if (!open) { ntDraw(); return; }
+    var on = ntPopsOn();
+    $("ntKinds").innerHTML = NT_KINDS.map(function (k) {
+      return '<label><input type="checkbox" data-nt-k="' + k[0] + '"' + (on(k[0]) ? " checked" : "") + '><span><b>' + k[1] + " " + esc(k[2]) + '</b><br><small style="color:var(--muted)">' + esc(k[3]) + "</small></span></label>";
+    }).join("");
+    $("ntKinds").querySelectorAll("[data-nt-k]").forEach(function (x) {
+      x.onchange = function () {
+        var off = ntGet("off", []).filter(function (t) { return t !== x.dataset.ntK; });
+        if (!x.checked) off.push(x.dataset.ntK);
+        ntPut("off", off);
+      };
+    });
+    ntPermText();
+  };
+  function ntPermText() {
+    var p = $("ntPerm"), st = "Notification" in window ? Notification.permission : "none";
+    p.innerHTML = st === "granted" ? "✅ إشعارات المتصفح شغالة على الكمبيوتر ده." : st === "denied" ? "🔕 المتصفح قافل الإشعارات للموقع ده. افتحها من علامة القفل جنب عنوان الصفحة، وبعدين اعمل تحديث."
+      : st === "none" ? "المتصفح ده مش بيدعم الإشعارات، فهتطلعلك جوه الصفحة بس." : 'إشعارات المتصفح مقفولة. <button type="button" class="btn sm" id="ntAllow2">فعّلها</button>';
+    var b2 = $("ntAllow2"); if (b2) b2.onclick = ntAsk;
+  }
+
+  // a new one: a card on the page, and the browser's notification when the page isn't in front (or is minimised)
+  function ntAnnounce(fresh) {
+    if (!fresh.length) return;
+    var on = ntPopsOn(), show = fresh.filter(function (x) { return on(x.type); });
+    if (!show.length) return;
+    var btn = $("ntBtn"); btn.classList.remove("ring"); void btn.offsetWidth; btn.classList.add("ring");
+    var away = document.hidden || !document.hasFocus();
+    if (away && "Notification" in window && Notification.permission === "granted") {
+      show.slice(-3).forEach(function (x) {
+        try {
+          var n = new Notification(x.title, { body: x.body || "", icon: "sellybot-icon.svg", tag: "sb-" + x.key, lang: "ar", dir: "rtl" });
+          n.onclick = function () { window.focus(); n.close(); ntGo(x.route); };
+        } catch (e) { }
+      });
+      if (show.length > 3) try { new Notification("Sellybot", { body: "و" + fmt(show.length - 3) + " إشعارات كمان", icon: "sellybot-icon.svg", tag: "sb-more" }); } catch (e) { }
+    }
+    show.slice(-3).forEach(ntCard);
+  }
+  function ntCard(x) {
+    var wrap = $("ntPops"), s = ntSplit(x), el = document.createElement("div");
+    el.className = "nt-pop"; el.setAttribute("role", "status");
+    el.innerHTML = '<span class="nt-e" aria-hidden="true" style="font-size:18px">' + esc(s.e) + '</span><span class="nt-t"><b>' + esc(s.t) + "</b>" + (x.body ? "<small>" + esc(x.body) + "</small>" : "") +
+      '</span><button type="button" class="nt-ic" aria-label="اقفل">✕</button>';
+    var gone = function () { if (!el.isConnected) return; el.classList.add("out"); setTimeout(function () { el.remove(); }, 260); };
+    el.querySelector("button").onclick = function (e) { e.stopPropagation(); gone(); };
+    el.onclick = function () { gone(); ntGo(x.route); };
+    wrap.appendChild(el);
+    while (wrap.children.length > 3) wrap.firstChild.remove();
+    var t = setTimeout(gone, 9000);
+    el.onmouseenter = function () { clearTimeout(t); }; el.onmouseleave = function () { t = setTimeout(gone, 4000); };
+  }
+
+  // the phone app's route (/m/orders/12, /m/products?st=low, /m/chat?chan=..&chat=.., /m/plan...) -> the page here
+  function ntGo(route) {
+    var r = String(route || ""), path = r.split("?")[0], q = new URLSearchParams(r.split("?")[1] || ""), m;
+    if ((m = /^\/m\/orders\/(\d+)$/.exec(path))) return ntShop("orders", function (S) { if (S.openOrder) S.openOrder(+m[1]); });
+    if ((m = /^\/m\/products\/(\d+)$/.exec(path))) return ntShop("products", function (S) { if (S.editProduct) S.editProduct(+m[1]); });
+    var shopV = { "/m/products": "products", "/m/returns": "returns", "/m/reviews": "reviews", "/m/shop-home": "home", "/m/shop-domain": "info", "/m/orders": "orders" }[path];
+    if (shopV) return ntShop(shopV);
+    if (path === "/m/chat" && hasF("inbox")) { var ch = q.get("chan") || "", id = q.get("chat") || ""; window.open("inbox.html" + (/^\w+$/.test(ch) && id ? "#" + ch + "/" + encodeURIComponent(id) : ""), "_blank", "noopener"); return; }
+    if (path === "/m/shopify" || path === "/m/easyorders") { go("data"); try { showSource(path === "/m/shopify" ? "shopify" : "easyorders"); } catch (e) { } return; }
+    if (/^\/m\/support/.test(path)) return go("support");
+    if (/^\/m\/offers/.test(path)) return go(hasF("broadcast") ? "offers" : "home");
+    var tab = { "/m/plan": "plan", "/m/wa": "wa", "/m/wa-lines": "wa", "/m/council": "council", "/m/meta": "social", "/m/tg": "telegram", "/m/crm": "customers", "/m/chats": "sellychat" }[path];
+    go(tab && (tab !== "council" || hasF("council")) && (tab !== "customers" || hasF("crm")) && (tab !== "sellychat" || hasF("inbox")) ? tab : "home");
+  }
+  // «متجري» on that tab, then (once it's open) the order / product
+  function ntShop(view, then) {
+    if (!me.shop) { go("home"); return; }
+    try { sessionStorage.setItem("sm-view", view); } catch (e) { }
+    var S = window.SbShop;
+    if (current === "shop" && S && S.show && S.view) S.show(view); else go("shop");
+    if (!then) return;
+    var tries = 0;
+    (function wait() {
+      var S = window.SbShop;
+      if (S && S.view && S.view() === view && S.body && S.body() && !S.body().querySelector(".sm-load")) { then(S); return; }
+      if (++tries < 60) setTimeout(wait, 150);
+    })();
+  }
 
   // ---------------- start ----------------
   api("api/auth.ashx?action=me").then(function (d) { me = d; showApp(); }).catch(showAuth);

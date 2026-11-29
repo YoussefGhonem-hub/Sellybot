@@ -538,6 +538,7 @@ SELECT TOP 1 Id, Kind, Status, DecidedAt FROM dbo.PlanRequests WHERE StoreId=@s 
                     {
                         case "badges": Web.Json(res, 200, StoreApp.Badges(c, s)); return;
                         case "events": Web.Json(res, 200, StoreEvents.Since(c, s, req.QueryString["since"]).Json()); return;
+                        case "feed": Web.Json(res, 200, StoreEvents.Feed(c, s, req.QueryString["since"])); return;   // the dashboard's bell
                         case "devices": StoreApp.Devices(c, s, req.QueryString["device"], res); return;
                         case "device-revoke": if (!post) break; StoreApp.Revoke(c, s, b, res); return;
                         case "devices-out": if (!post) break; StoreApp.OthersOut(ctx, c, s, b, res); return;

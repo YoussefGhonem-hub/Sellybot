@@ -120,7 +120,7 @@ namespace RiwaqChat
         }
 
         // ---------- sync ----------
-        public class SyncResult { public string Domain, ShopName, Currency, Text; public int Products, Policies; }
+        public class SyncResult { public string Domain, ShopName, Currency, Text; public int Products, Policies; public List<StoreEvents.StockItem> Stocks; }   // Stocks: every tracked size (full link only), for StoreEvents.Stock
 
         public static async Task<SyncResult> Fetch(string domain, CancellationToken ct)
         {
@@ -420,6 +420,7 @@ namespace RiwaqChat
                 {
                     var err = Save(c, storeId, r);
                     if (err != null) SetStatus(c, storeId, r.Domain, true, "⚠️ " + err);   // mark as tried, so it doesn't retry on every message
+                    else if (r.Stocks != null) StoreEvents.Stock(c, storeId, "shopify", r.Stocks, 3, true);   // «خلص» / «قرّب يخلص»: the app and the dashboard's bell
                 }
             }
             catch (Exception ex)

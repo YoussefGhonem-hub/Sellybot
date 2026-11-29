@@ -135,16 +135,19 @@ namespace RiwaqChat
         {
             // the WhatsApp alert has its switch; the phone app hears of it either way (StoreEvents)
             var al = ShopJson.Sub(sh.Settings, "alerts"); bool wa = ShopJson.Bool(ShopJson.At(al, "low"), true) && !string.IsNullOrEmpty(s.OwnerPhone);
-            int at = ShopJson.Int(ShopJson.At(al, "lowAt"), 3); var d = ShopCache.Get(c, sh); var l = new List<string>(); var ids = new HashSet<int>();
+            int at = ShopJson.Int(ShopJson.At(al, "lowAt"), 3); var d = ShopCache.Get(c, sh); var l = new List<string>(); var marks = new List<StoreEvents.StockItem>();
             foreach (var i in o.Items)
             {
                 ShopVar v; if (!d.Vars.TryGetValue(i.VariantId, out v)) continue; var p = d.ById[v.ProductId];
-                if (!p.Track || p.OutMode == "order" || v.Stock > at || !Web.Allow("shop-low:" + v.Id, 1, TimeSpan.FromDays(3))) continue;
-                l.Add("• " + p.Name + (v.Label.Length > 0 ? " (" + v.Label + ")" : "") + ": " + (v.Stock <= 0 ? "خلص" : "باقي " + v.Stock)); ids.Add(v.ProductId);
+                if (!p.Track || p.OutMode == "order") continue;
+                // the phone app and the dashboard's bell: «خلص» / «قرّب يخلص», once each time it gets worse (StoreEvents.Stock)
+                marks.Add(new StoreEvents.StockItem { Key = "v" + v.Id, Name = p.Name + (v.Label.Length > 0 ? " (" + v.Label + ")" : ""), Qty = v.Stock, ProductId = v.ProductId });
+                if (v.Stock > at || !Web.Allow("shop-low:" + v.Id, 1, TimeSpan.FromDays(3))) continue;
+                l.Add("• " + p.Name + (v.Label.Length > 0 ? " (" + v.Label + ")" : "") + ": " + (v.Stock <= 0 ? "خلص" : "باقي " + v.Stock));
             }
+            StoreEvents.Stock(c, s.Id, "shop", marks, at, false);
             if (l.Count == 0) return;
             var text = "📉 *منتجات قربت تخلص في متجرك*\n" + string.Join("\n", l.Take(12)) + "\n\nزوّد الكمية من «متجري» ثم «المنتجات».";
-            StoreEvents.FromWa(c, s.Id, "store", text, ids.Count == 1 ? "/m/products/" + ids.First() : "/m/shop-home", "sb-shop-low-" + o.Id);
             if (wa) await WaNotify.ToOwner(c, s, text, "sb-shop-low-" + o.Id);
         }
 

@@ -138,6 +138,7 @@ namespace RiwaqChat
                     try { await ShopRew.Due(c, ct); } catch (Exception ex) { Log.Error(ex); }                // SellyStore: gift cards at their time, friends' rewards
                     try { await ShopDomains.Run(c, ct); } catch (Exception ex) { Log.Error(ex); }            // SellyStore: the merchants' own domains on Cloudflare
                     try { StoreEvents.Ending(c); } catch (Exception ex) { Log.Error(ex); }                   // the phone app: the plan / trial / WhatsApp about to end
+                    try { StoreEvents.Balance(c); } catch (Exception ex) { Log.Error(ex); }                  // the phone app + the bell: this month's messages 80% used / all used
                 }
                 finally { Ended(c, row, took.ElapsedMilliseconds); Release(c); }   // the next run may start at once; the 4 minutes only cover a run that died half way
             }

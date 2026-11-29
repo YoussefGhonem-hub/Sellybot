@@ -40,7 +40,16 @@ BEGIN
   CREATE INDEX IX_StoreEvents_Store ON dbo.StoreEvents(StoreId, Id);
 END
 IF INDEXPROPERTY(OBJECT_ID('dbo.StoreEvents'), 'IX_StoreEvents_Route', 'IndexID') IS NULL
-  CREATE INDEX IX_StoreEvents_Route ON dbo.StoreEvents(StoreId, Route, Id);";
+  CREATE INDEX IX_StoreEvents_Route ON dbo.StoreEvents(StoreId, Route, Id);
+-- the stock each product / size was last seen at (Stock below): 0 enough, 1 running low, 2 ran out. Told once each time it gets worse.
+IF OBJECT_ID('dbo.StockMarks') IS NULL
+  CREATE TABLE dbo.StockMarks(
+    StoreId INT NOT NULL REFERENCES dbo.Stores(Id) ON DELETE CASCADE,
+    Src VARCHAR(10) NOT NULL,                     -- shop («متجري») / shopify / eo
+    [Key] NVARCHAR(200) NOT NULL,                 -- the size's id (or the product's handle + the size's name)
+    Lvl TINYINT NOT NULL, Qty INT NOT NULL,
+    At DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT PK_StockMarks PRIMARY KEY(StoreId, Src, [Key]));";
 
         public static void Ensure(SqlConnection c) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); }
 
@@ -180,6 +189,19 @@ IF INDEXPROPERTY(OBJECT_ID('dbo.StoreEvents'), 'IX_StoreEvents_Route', 'IndexID'
                 while (r.Read()) res.Events.Add(Ev(r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r[5]));
             res.Events.Reverse();
             return res;
+        }
+
+        // the dashboard's bell (dashboard.html): no cursor = the newest 40 (fresh false: nothing to pop up), a cursor = what came
+        // after it (fresh true), oldest first either way. No badges: the page asks every 30 seconds.
+        public static Dictionary<string, object> Feed(SqlConnection c, StoreInfo s, string since)
+        {
+            long was; bool known = ParseCursor(since, s.Id, out was);
+            var list = new List<Dictionary<string, object>>(); long top = known ? was : 0;
+            using (var cmd = Db.Cmd(c, "SELECT TOP 40 Id, Kind, Title, Body, Route, At FROM dbo.StoreEvents WHERE StoreId=@s AND Id > @w ORDER BY Id DESC", "@s", s.Id, "@w", known ? was : 0))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read()) { top = Math.Max(top, r.GetInt64(0)); list.Add(Ev(r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r[5])); }
+            list.Reverse();
+            return new Dictionary<string, object> { { "cursor", CursorOf(s.Id, top) }, { "events", list }, { "fresh", known } };
         }
 
         // ================= what each event says =================
@@ -369,6 +391,143 @@ IF INDEXPROPERTY(OBJECT_ID('dbo.StoreEvents'), 'IX_StoreEvents_Route', 'IndexID'
                 Add(c, storeId, "store", "✅ صفحتك اتربطت بالمساعد", "المساعد بقى بيرد على رسايل صفحتك.", "/m/meta", null);
             else if (status == MetaEasy.Problem)
                 Add(c, storeId, "store", "⚠️ طلب ربط صفحتك محتاج منك حاجة", string.IsNullOrWhiteSpace(note) ? "افتح «ربط بحساباتك» وشوف المطلوب." : note.Trim(), "/m/meta", null);
+        }
+
+        // ---------- stock: a product / size ran out or is running low ----------
+        // «متجري» after each order (ShopPay.Low: the order's sizes), Shopify and EasyOrders after each catalog sync (every tracked size).
+        // dbo.StockMarks keeps the last level of each size that isn't "enough" (no row = enough), so each one is told once when it gets
+        // worse (enough -> low -> out), and again only after it was refilled. at = "low" from this many down (the owner's lowAt, 3 by default).
+        // quiet = the first time a store's list is seen, only remember it: linking a store whose 40 sizes are out already isn't news.
+        public class StockItem { public string Key, Name; public int Qty, ProductId; }
+        public static void Stock(SqlConnection c, int storeId, string src, IList<StockItem> items, int at, bool quiet)
+        {
+            try
+            {
+                if (c == null || storeId <= 0 || items == null || items.Count == 0) return;
+                at = Math.Max(0, at);
+                var was = new Dictionary<string, int>(StringComparer.Ordinal); var wasQty = new Dictionary<string, int>(StringComparer.Ordinal);
+                using (var cmd = Db.Cmd(c, "SELECT [Key], Lvl, Qty FROM dbo.StockMarks WHERE StoreId=@s AND Src=@src", "@s", storeId, "@src", src))
+                using (var r = cmd.ExecuteReader()) while (r.Read()) { was[r.GetString(0)] = r.GetByte(1); wasQty[r.GetString(0)] = r.GetInt32(2); }
+                bool first = quiet && !was.ContainsKey("*");   // "*" = this store's list was seen before
+                var worse = new List<Tuple<StockItem, int>>();
+                var done = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var x in items)
+                {
+                    if (x == null || string.IsNullOrEmpty(x.Key)) continue;
+                    var key = x.Key.Length > 200 ? x.Key.Substring(0, 200) : x.Key;
+                    if (!done.Add(key)) continue;
+                    int lvl = x.Qty <= 0 ? 2 : x.Qty <= at ? 1 : 0, stored;
+                    bool has = was.TryGetValue(key, out stored); int storedQty = has ? wasQty[key] : 0;
+                    // more than last time = refilled since (out -> 6 -> sold down to 3 is news again), even when no look saw it "enough"
+                    int from = has && x.Qty > storedQty && x.Qty > 0 ? 0 : stored;
+                    if (lvl > from && !first) worse.Add(Tuple.Create(x, lvl));
+                    if (has ? lvl == stored && x.Qty == storedQty : lvl == 0) continue;   // nothing to write
+                    using (var cmd = Db.Cmd(c, lvl == 0 ? "DELETE FROM dbo.StockMarks WHERE StoreId=@s AND Src=@src AND [Key]=@k"
+                        : @"UPDATE dbo.StockMarks SET Lvl=@l, Qty=@q, At=SYSUTCDATETIME() WHERE StoreId=@s AND Src=@src AND [Key]=@k;
+                            IF @@ROWCOUNT = 0 INSERT INTO dbo.StockMarks(StoreId, Src, [Key], Lvl, Qty) VALUES(@s, @src, @k, @l, @q)",
+                        "@s", storeId, "@src", src, "@k", key, "@l", (byte)lvl, "@q", x.Qty)) cmd.ExecuteNonQuery();
+                }
+                if (!was.ContainsKey("*"))
+                    using (var cmd = Db.Cmd(c, "IF NOT EXISTS (SELECT 1 FROM dbo.StockMarks WHERE StoreId=@s AND Src=@src AND [Key]='*') INSERT INTO dbo.StockMarks(StoreId, Src, [Key], Lvl, Qty) VALUES(@s, @src, '*', 0, 0)",
+                        "@s", storeId, "@src", src)) cmd.ExecuteNonQuery();
+                if (worse.Count == 0) return;
+
+                var outs = worse.Count(w => w.Item2 == 2); var lows = worse.Count - outs;
+                Func<Tuple<StockItem, int>, string> left = w => w.Item2 == 2 ? "خلص" : "باقي " + Ar(w.Item1.Qty);
+                string where = src == "shopify" ? "من Shopify" : src == "eo" ? "من EasyOrders" : "من «المنتجات»";
+                string title, body;
+                if (worse.Count == 1)
+                {
+                    var w = worse[0]; var name = "«" + Cut(w.Item1.Name, 70) + "»";
+                    title = w.Item2 == 2 ? "🚫 " + name + " خلص من المخزن" : "📉 " + name + " قرّب يخلص";
+                    body = (w.Item2 == 2 ? "الكمية بقت صفر" + (src == "shop" ? "، فالزباين مش هيقدروا يطلبوه." : ".") : "باقي " + Ar(w.Item1.Qty) + " بس.") + "\nزوّد الكمية " + where + ".";
+                }
+                else
+                {
+                    title = outs > 0 && lows > 0 ? "📉 " + Products(worse.Count) + " خلصت أو قربت تخلص" : outs > 0 ? "🚫 " + Products(outs) + " خلصت من المخزن" : "📉 " + Products(lows) + " قربت تخلص";
+                    var lines = worse.OrderByDescending(w => w.Item2).ThenBy(w => w.Item1.Qty).Take(4).Select(w => "• " + Cut(w.Item1.Name, 60) + ": " + left(w)).ToList();
+                    if (worse.Count > 4) lines.Add("و" + Products(worse.Count - 4) + " كمان");
+                    body = string.Join("\n", lines) + "\nزوّد الكمية " + where + ".";
+                }
+                string route = src == "shopify" ? "/m/shopify" : src == "eo" ? "/m/easyorders"
+                    : worse.Select(w => w.Item1.ProductId).Distinct().Count() == 1 && worse[0].Item1.ProductId > 0 ? "/m/products/" + worse[0].Item1.ProductId
+                    : "/m/products?st=" + (lows == 0 ? "out" : "low");
+                Add(c, storeId, "store", title, body, route, null);
+            }
+            catch (Exception ex) { Log.Error(ex); }
+        }
+        // «منتجين» · «٣ منتجات» · «١٥ منتج»
+        static string Products(int n) { return n == 1 ? "منتج واحد" : n == 2 ? "منتجين" : Ar(n) + (n <= 10 ? " منتجات" : " منتج"); }
+
+        // ---------- a new order on Shopify or EasyOrders (their webhooks; «متجري»'s own orders are Order above) ----------
+        //   🛒 أوردر جديد على Shopify #1052 · ١٬٢٥٠ EGP
+        public static void OuterOrder(SqlConnection c, int storeId, string src, string id, string name, string customer, string total, IList<string> items)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(id)) return;
+                string from = src == "shopify" ? "Shopify" : "EasyOrders";
+                var list = (items ?? new List<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToList();
+                var what = string.Join("، ", list.Take(3)) + (list.Count > 3 ? "، و" + Ar(list.Count - 3) + " كمان" : "");
+                Add(c, storeId, "order", "🛒 أوردر جديد على " + from + " " + (name ?? "").Trim() + (string.IsNullOrEmpty(total) ? "" : " · " + Ar(total)),
+                    string.Join("\n", new[] { (customer ?? "").Trim(), what }.Where(x => x.Length > 0)),
+                    src == "shopify" ? "/m/shopify" : "/m/easyorders", "out-" + src + "-" + id);
+            }
+            catch (Exception ex) { Log.Error(ex); }
+        }
+
+        // ---------- the morning summary and the week's report (WeeklyReport, for the owners who turned them on) ----------
+        public static void Summary(SqlConnection c, int storeId, string waText, string key)
+        {
+            try
+            {
+                var lines = Clean(waText, 3000).Split('\n').Where(l => l.Length > 0 && !l.StartsWith("📤") && !l.StartsWith("👈") && !l.Contains("http")).ToList();
+                if (lines.Count == 0) return;
+                Add(c, storeId, "store", lines[0], string.Join("\n", lines.Skip(1).Take(5)), "/m/home", key);
+            }
+            catch (Exception ex) { Log.Error(ex); }
+        }
+
+        // ---------- this month's messages: 80% used, and all used (Jobs, at most every 10 minutes) ----------
+        // Once each per month (the trial: once each). A store whose replies stopped hears it, and can add messages from «باقتي».
+        public static void Balance(SqlConnection c)
+        {
+            int every; if (!int.TryParse(Web.Setting("StoreEndingEverySec"), out every) || every < 1) every = 600;   // the same setting as Ending (tests only)
+            if (!Web.Allow("store-balance", 1, TimeSpan.FromSeconds(every))) return;
+            var ids = new List<int>();
+            // only stores that answered something since the last look (UsageMonthly is written with every reply)
+            using (var cmd = Db.Cmd(c, @"SELECT u.StoreId FROM dbo.UsageMonthly u JOIN dbo.Stores s ON s.Id=u.StoreId
+                WHERE u.Month=@m AND s.Status='active' AND s.IsAdmin=0 AND u.Messages > 0", "@m", Db.Month))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) ids.Add(r.GetInt32(0));
+            foreach (var id in ids)
+            {
+                try
+                {
+                    var s = Db.StoreById(c, id);
+                    if (s == null || Billing.Expired(s)) continue;   // an ended plan is told by Ending / the plan page
+                    double pct; string key;
+                    if (Billing.OnTrial(s))
+                    {
+                        if (Billing.TrialEnded(c, s)) continue;
+                        int free = Billing.FreeMessages(c); if (free <= 0) continue;
+                        pct = Billing.TrialUsed(c, s) * 100.0 / free; key = "bal-trial";
+                    }
+                    else
+                    {
+                        long limit = Billing.TotalLimit(c, s); if (limit <= 0) continue;
+                        pct = Db.Usage(c, s.Id, Db.Month).Weighted * 100.0 / limit; key = "bal-" + Db.Month;
+                    }
+                    if (pct >= 100)
+                        Add(c, s.Id, "plan", Billing.OnTrial(s) ? "⛔ رسايل التجربة المجانية خلصت" : "⛔ رسايل الشهر خلصت",
+                            Billing.OnTrial(s) ? "المساعد وقف يرد على زباينك. اختار باقة من «باقتي» عشان يرجع يرد." : "المساعد وقف يرد على زباينك لحد أول الشهر. زوّد رسايل من «باقتي» عشان يرجع يرد دلوقتي.",
+                            "/m/plan", key + "-100");
+                    else if (pct >= 80)
+                        Add(c, s.Id, "plan", Billing.OnTrial(s) ? "⚠️ رسايل التجربة قربت تخلص" : "⚠️ رسايل الشهر قربت تخلص",
+                            "استخدمت " + Ar(((int)pct).ToString(CultureInfo.InvariantCulture)) + "٪ منها. " + (Billing.OnTrial(s) ? "اختار باقة من «باقتي» قبل ما المساعد يقف." : "زوّد رسايل من «باقتي» قبل ما المساعد يقف."),
+                            "/m/plan", key + "-80");
+                }
+                catch (Exception ex) { Log.Error(ex); }
+            }
         }
 
         // ---------- the plan, the free trial and the WhatsApp service about to end (Jobs, at most every 10 minutes) ----------

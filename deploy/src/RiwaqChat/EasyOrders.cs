@@ -179,7 +179,7 @@ namespace RiwaqChat
         }
 
         // ---------- catalog ----------
-        public class Sync { public string Text, EoStoreId; public int Products; }
+        public class Sync { public string Text, EoStoreId; public int Products; public List<StoreEvents.StockItem> Stocks = new List<StoreEvents.StockItem>(); }   // Stocks: every tracked product / size, for StoreEvents.Stock
 
         // Every product with its options and stock, 100 a page. Checked against the live API (2026-11-14):
         //  * the plain list is an array with few fields (no description, sale_price, categories); "fields=" brings them back
@@ -275,7 +275,7 @@ namespace RiwaqChat
             {
                 if (res.EoStoreId == null) res.EoStoreId = Str(p, "store_id");
                 if (Bool(p, "hidden")) continue;
-                if (AppendProduct(sb, p, storeUrl)) res.Products++;
+                if (AppendProduct(sb, p, storeUrl, res.Stocks)) res.Products++;
             }
             var all = new StringBuilder("دي داتا المتجر على EasyOrders. بتتحدث تلقائيًا من EasyOrders نفسه، والكميات اللي فيها هي المتاح في المخزن.");
             if (!string.IsNullOrEmpty(storeUrl)) all.Append("\nموقع المتجر: ").Append(storeUrl);
@@ -286,7 +286,7 @@ namespace RiwaqChat
             return res;
         }
 
-        static bool AppendProduct(StringBuilder sb, JsonElement p, string storeUrl)
+        static bool AppendProduct(StringBuilder sb, JsonElement p, string storeUrl, List<StoreEvents.StockItem> stocks = null)
         {
             string name = Str(p, "name");
             if (string.IsNullOrWhiteSpace(name)) return false;
@@ -314,9 +314,15 @@ namespace RiwaqChat
                 if (vn.Length > 0 && vals.Count > 0) opts.Add(vn + ": " + string.Join(" / ", vals));
             }
 
+            // each tracked product / size with its quantity: «خلص» / «قرّب يخلص» for the app and the dashboard's bell (StoreEvents.Stock)
+            string pid = Str(p, "id") ?? Str(p, "slug") ?? name.Trim();
+            Action<string, string, decimal?> mark = (key, label, q) => { if (stocks != null && track && q.HasValue) stocks.Add(new StoreEvents.StockItem { Key = key, Name = name.Trim() + (string.IsNullOrEmpty(label) ? "" : " (" + label + ")"), Qty = (int)Math.Max(-1000000m, Math.Min(1000000m, Math.Floor(q.Value))) }); };
             var variants = Arr(p, "variants");
             if (variants.Count == 0)
+            {
                 sb.Append("\nالسعر ").Append(PriceText(p, null, cur)).Append(" · ").Append(Stock(track, Num(p, "quantity"), hideQty, stopAtZero));
+                mark(pid, null, Num(p, "quantity"));
+            }
             else
             {
                 if (opts.Count > 0) sb.Append("\nالاختيارات: ").Append(string.Join(" · ", opts));
@@ -331,6 +337,7 @@ namespace RiwaqChat
                         if (val.Length > 0) parts.Add((vn.Length > 0 ? vn + " " : "") + val);
                     }
                     lines.Add((parts.Count > 0 ? string.Join("، ", parts) + ": " : "") + "السعر " + PriceText(v, p, cur) + " · " + Stock(track, Num(v, "quantity"), hideQty, stopAtZero));
+                    mark(pid + "|" + (Str(v, "id") ?? string.Join(",", parts)), string.Join("، ", parts), Num(v, "quantity"));
                 }
                 sb.Append("\n- ").Append(string.Join("\n- ", lines));
             }
@@ -451,6 +458,7 @@ namespace RiwaqChat
                     if (!Connected(now)) return;   // disconnected while it was syncing
                     var err = Save(c, storeId, r, FileName(now.EoUrl));
                     if (err != null) SetStatus(c, storeId, true, "⚠️ " + err);
+                    else StoreEvents.Stock(c, storeId, "eo", r.Stocks, 3, true);   // «خلص» / «قرّب يخلص»: the app and the dashboard's bell
                 }
             }
             catch (Exception ex)
@@ -1094,6 +1102,16 @@ namespace RiwaqChat
                         string id = EasyOrders.Str(o, "id");
                         if (id != null && Regex.IsMatch(id, "^[A-Za-z0-9-]{6,64}$"))
                         {
+                            // the owner's phone app and the dashboard's bell, from what the webhook brought (once per order: its key)
+                            var items = EasyOrders.Arr(o, "cart_items").Take(10).Select(li =>
+                            {
+                                JsonElement pr; string t = li.TryGetProperty("product", out pr) && pr.ValueKind == JsonValueKind.Object ? EasyOrders.Str(pr, "name") : null;
+                                var q = EasyOrders.Num(li, "quantity") ?? 1;
+                                return string.IsNullOrWhiteSpace(t) ? null : t.Trim() + (q > 1 ? " × " + StoreEvents.Ar((long)q) : "");
+                            }).Where(x => x != null).ToList();
+                            var cost = EasyOrders.Num(o, "total_cost");
+                            StoreEvents.OuterOrder(c, s.Id, "eo", id, "#" + (EasyOrders.Str(o, "short_id") ?? id.Substring(0, Math.Min(8, id.Length))), EasyOrders.Str(o, "full_name"),
+                                cost > 0 ? EasyOrders.Money(cost, null) : null, items);
                             // the order is read from EasyOrders once: EoConfirm passes it on to «زبايني» (Crm) too
                             if (s.EoOcOn) EoConfirm.Queue(s.Id, id, EasyOrders.Str(o, "short_id")); else Crm.QueueEo(s.Id, id);
                             EasyOrders.QueueResync(s.Id);   // the stock changed
