@@ -380,14 +380,115 @@ namespace RiwaqChat
         // plan runs, with nothing to buy on its own; leaving it for another plan keeps the time already paid for (Billing.Upgrade).
         public const int ServiceDays = 30;
         public static decimal ServicePrice(SqlConnection c) { var p = Billing.Dec(Billing.Get(c, "WaAddonPrice"), 300); return p > 0 ? p : 300; }
-        public static bool HasService(StoreInfo s) { return s != null && (s.IsAdmin || (s.WaUntil.HasValue && s.WaUntil.Value > DateTime.UtcNow) || Billing.WaInPlan(s)); }
-        // Until when it runs: the service's own end, or the end of the plan that includes it when that's later (null = never had it)
+        public static bool HasService(StoreInfo s) { return s != null && (s.IsAdmin || (s.WaUntil.HasValue && s.WaUntil.Value > DateTime.UtcNow) || Billing.WaInPlan(s) || InFree(s) || FreeAvail(s)); }
+        // Until when it runs: the service's own end, or the end of the plan that includes it, or the free days', whichever is latest (null = never had it)
         public static DateTime? Until(StoreInfo s)
         {
             if (s == null) return null;
             var u = s.WaUntil;
             if (Billing.WaInPlan(s)) { var pe = Billing.WaPlanEnds(s); if (!u.HasValue || pe > u.Value) u = pe; }
+            if (s.WaFreeUntil.HasValue && (!u.HasValue || s.WaFreeUntil.Value > u.Value)) u = s.WaFreeUntil;
             return u;
+        }
+
+        // ---------- the free WhatsApp days (the user, 2026-11-29: people sign up and never use it) ----------
+        // Every store that never had WhatsApp may link a number for free; FreeDays (AppSettings "WaFreeDays", 2) start the moment the
+        // first number is linked (StartFree), not at sign-up, so the owner has time to add the store's data first. Once per store, and
+        // once per number: a number that had them on another store links with no free days. A day before the end and at the end the
+        // owner hears of it on WhatsApp (FreeRun); then the assistant stops on WhatsApp like an ended service, until it's paid for.
+        // The admin can add days or end them («🎁 أيام الواتساب ببلاش» in the store's card, SuperAdmin "wa-free").
+        // While they run, a store on the free trial whose trial days are over still gets replies on WhatsApp, up to the trial's messages.
+        public static int FreeDays(SqlConnection c) { int d; return int.TryParse(Billing.Get(c, "WaFreeDays"), out d) && d >= 0 && d <= 30 ? d : 2; }
+        public static bool InFree(StoreInfo s) { return s != null && s.WaFreeUntil.HasValue && s.WaFreeUntil.Value > DateTime.UtcNow; }
+        // may still take them: never had WhatsApp in any way, and no number linked yet
+        public static bool FreeAvail(StoreInfo s) { return s != null && !s.IsAdmin && Never(s) && string.IsNullOrEmpty(s.WaNumber); }
+        static bool Never(StoreInfo s) { return !s.WaFreeUntil.HasValue && !s.WaUntil.HasValue && !Billing.WaInPlan(s); }
+
+        // A number was just linked as the store's main number: the free days start now (once). Returns the new end, or null.
+        public static DateTime? StartFree(SqlConnection c, StoreInfo s, string number)
+        {
+            if (s == null || s.IsAdmin || !Never(s)) return null;
+            string n = WaChat.Digits(number);
+            if (string.IsNullOrEmpty(n)) return null;
+            int days = FreeDays(c);
+            DateTime? end;
+            using (var cmd = Db.Cmd(c, @"UPDATE dbo.Stores SET WaFreeNumber=@n, WaFreeSent=0,
+                    WaFreeUntil=CASE WHEN @d > 0 AND NOT EXISTS (SELECT 1 FROM dbo.Stores o WHERE o.WaFreeNumber=@n AND o.Id<>@s) THEN DATEADD(DAY, @d, SYSUTCDATETIME()) ELSE SYSUTCDATETIME() END
+                OUTPUT INSERTED.WaFreeUntil WHERE Id=@s AND WaFreeUntil IS NULL AND WaUntil IS NULL", "@n", n, "@d", days, "@s", s.Id))
+            {
+                var o = cmd.ExecuteScalar();
+                if (o == null || o == DBNull.Value) return null;
+                end = DateTime.SpecifyKind((DateTime)o, DateTimeKind.Utc);
+            }
+            s.WaFreeUntil = end; s.WaFreeNumber = n;
+            if (end.Value <= DateTime.UtcNow.AddMinutes(1))
+            {
+                WhatsAppBot.SetStatus(c, s.Id, "⚠️ الرقم ده خد الأيام المجانية للواتساب قبل كده على متجر تاني، فالمساعد مش بيرد عليه. فعّل " + ServiceName + " من «باقتي».");
+                return null;
+            }
+            int sid = s.Id; var until = end.Value;
+            try { HostingEnvironment.QueueBackgroundWorkItem(ct => FreeHello(sid, until)); } catch (InvalidOperationException) { }
+            return end;
+        }
+
+        // the owner's WhatsApp, from Sellybot's number: the free days started, and the store's data comes first
+        static async Task FreeHello(int storeId, DateTime until)
+        {
+            try
+            {
+                using (var c = Db.Open())
+                {
+                    var s = Db.StoreById(c, storeId); if (s == null) return;
+                    string text = "🎁 *واتساب متجرك «" + s.Name + "» اتربط، والمساعد شغال ببلاش لحد " + ShopRent.When(until) + "*\n" +
+                        "عشان يرد على زباينك صح، اتأكد إن بيانات متجرك كاملة: المنتجات والأسعار والشحن والاستبدال.\nhttps://sellybot.online/dashboard.html#data\n\n" +
+                        "وكمان تقدر تربط صفحة الفيسبوك والإنستجرام، والمساعد يرد عليهم بنفس الطريقة:\nhttps://sellybot.online/dashboard.html#social";
+                    StoreEvents.FromWa(c, s.Id, "wa", text, "/m/wa", "sb-wafree-start-" + s.Id);
+                    await WaNotify.ToOwner(c, s, text, "sb-wafree-start-" + s.Id);
+                }
+            }
+            catch (Exception ex) { Log.Error(ex); }
+        }
+
+        // every few minutes (Jobs.cs, lane "due"): a day before the free days end, and when they end, unless paid for by then
+        public static async Task FreeRun(SqlConnection c, CancellationToken ct)
+        {
+            if (WaNotify.QuietUntil() != null) return;
+            var due = new List<Tuple<int, int>>();
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 50 Id, CASE WHEN WaFreeUntil > SYSUTCDATETIME() THEN 1 ELSE 2 END FROM dbo.Stores
+                WHERE Status='active' AND IsAdmin=0 AND WaFreeUntil IS NOT NULL AND WaNumber IS NOT NULL AND (WaUntil IS NULL OR WaUntil < SYSUTCDATETIME())
+                  AND ((WaFreeSent < 1 AND WaFreeUntil > SYSUTCDATETIME() AND WaFreeUntil <= DATEADD(DAY, 1, SYSUTCDATETIME()) AND DATEDIFF(HOUR, SYSUTCDATETIME(), WaFreeUntil) >= 2)
+                    OR (WaFreeSent < 2 AND WaFreeUntil <= SYSUTCDATETIME() AND WaFreeUntil > DATEADD(DAY, -2, SYSUTCDATETIME())))"))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) due.Add(Tuple.Create((int)r[0], (int)r[1]));
+            foreach (var x in due)
+            {
+                if (ct.IsCancellationRequested) return;
+                try
+                {
+                    using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaFreeSent=@k WHERE Id=@s AND WaFreeSent < @k", "@k", x.Item2, "@s", x.Item1)) if (cmd.ExecuteNonQuery() == 0) continue;
+                    var s = Db.StoreById(c, x.Item1); if (s == null || HasPaid(s)) continue;
+                    string price = ServicePrice(c).ToString("0.##");
+                    string text = x.Item2 == 1
+                        ? "⏰ *الواتساب ببلاش لمتجرك «" + s.Name + "» لحد " + ShopRent.When(s.WaFreeUntil.Value) + "*\nبعدها المساعد هيوقف يرد على زباينك على الواتساب. فعّل " + ServiceName + " (" + price + " ج في الشهر) من «💎 باقتي» عشان يفضل شغال من غير ما يقف.\nhttps://sellybot.online/dashboard.html#plan"
+                        : "🔒 *الأيام المجانية للواتساب في متجرك «" + s.Name + "» خلصت*\nالمساعد وقف يرد على الواتساب، والرقم لسه مربوط وكل حاجة محفوظة. فعّل " + ServiceName + " (" + price + " ج في الشهر) من «💎 باقتي»، ويرجع يرد على طول أول ما نتأكد من الدفع.\nhttps://sellybot.online/dashboard.html#plan";
+                    string key = "sb-wafree-" + x.Item2 + "-" + s.Id + "-" + s.WaFreeUntil.Value.ToString("yyyyMMddHH");
+                    StoreEvents.FromWa(c, s.Id, "plan", text, "/m/plan", key);
+                    await WaNotify.ToOwner(c, s, text, key);
+                }
+                catch (Exception ex) { Log.Error(ex); }
+            }
+        }
+        static bool HasPaid(StoreInfo s) { return (s.WaUntil.HasValue && s.WaUntil.Value > DateTime.UtcNow) || Billing.WaInPlan(s); }
+
+        // The admin: days more (from the end, or from now when they ended or never started), or 0 = end them now. Returns the new end.
+        public static DateTime FreeGrant(SqlConnection c, StoreInfo s, int days)
+        {
+            days = Math.Max(0, Math.Min(60, days));
+            using (var cmd = Db.Cmd(c, @"UPDATE dbo.Stores SET WaFreeSent=0,
+                    WaFreeUntil=CASE WHEN @d = 0 THEN SYSUTCDATETIME() ELSE DATEADD(DAY, @d, CASE WHEN WaFreeUntil > SYSUTCDATETIME() THEN WaFreeUntil ELSE SYSUTCDATETIME() END) END,
+                    WaStatus=CASE WHEN @d > 0 AND (WaStatus LIKE @lapsed OR WaStatus LIKE @taken) THEN NULL ELSE WaStatus END
+                OUTPUT INSERTED.WaFreeUntil WHERE Id=@s", "@d", days, "@lapsed", "%" + ServiceName + " خلصت%", "@taken", "%الأيام المجانية للواتساب قبل كده%", "@s", s.Id))
+                s.WaFreeUntil = DateTime.SpecifyKind((DateTime)cmd.ExecuteScalar(), DateTimeKind.Utc);
+            return s.WaFreeUntil.Value;
         }
 
         // A paid period of the service: its own payment row (Subscriptions.Kind 'wa') and the store's new WaUntil. Returns the new end.
@@ -395,6 +496,7 @@ namespace RiwaqChat
         {
             var now = DateTime.UtcNow;
             var start = s.WaUntil.HasValue && s.WaUntil.Value > now ? s.WaUntil.Value : now;
+            if (s.WaFreeUntil.HasValue && s.WaFreeUntil.Value > start) start = s.WaFreeUntil.Value;   // paid during the free days: the month starts after them
             var end = start.AddDays(ServiceDays * Math.Max(1, months));
             using (var tx = c.BeginTransaction())
             {
@@ -430,14 +532,21 @@ namespace RiwaqChat
             bool inPlan = !s.IsAdmin && Billing.WaInPlan(s), paidOn = s.WaUntil.HasValue && s.WaUntil.Value > now;
             int count = Math.Max(1, s.WaCount), lines = string.IsNullOrEmpty(s.WaInstance) ? 0 : 1 + WaLines.Extra(c, s.Id);
             decimal unit = WaLines.UnitPrice(c, count + (inPlan ? 1 : 0));
+            // on only through the free days (running, or still to start with the first number); "freeEnded": they were the last thing it had
+            bool free = !s.IsAdmin && !paidOn && !inPlan && (InFree(s) || FreeAvail(s));
+            int freeDays = FreeDays(c);
             return new Dictionary<string, object> {
+                { "free", free }, { "freeAvail", !s.IsAdmin && FreeAvail(s) }, { "inFree", free && InFree(s) }, { "freeDays", freeDays },
+                { "freeUntil", s.WaFreeUntil.HasValue ? s.WaFreeUntil.Value.ToString("o") : "" },
+                { "freeEnded", !s.IsAdmin && !paidOn && !inPlan && s.WaFreeUntil.HasValue && !InFree(s) && !(s.WaUntil.HasValue && s.WaUntil.Value > s.WaFreeUntil.Value) },
+                { "hoursLeft", free && InFree(s) ? (int)Math.Ceiling((s.WaFreeUntil.Value - now).TotalHours) : 0 },
                 { "count", count }, { "unit", unit }, { "monthly", count * unit }, { "multi", WaLines.MultiPrice(c) }, { "lines", lines },
                 { "allowed", WaLines.Allowed(s) }, { "paidOn", paidOn }, { "paidUntil", s.WaUntil.HasValue ? s.WaUntil.Value.ToString("o") : "" },
                 { "on", HasService(s) }, { "until", until.HasValue ? until.Value.ToString("o") : "" }, { "always", s.IsAdmin },
                 { "daysLeft", until.HasValue ? Math.Max(0, (int)Math.Ceiling((until.Value - now).TotalDays)) : 0 }, { "warnDays", WarnDays },
                 // on through a plan that includes it: it renews with the plan (no separate renewal, no reminder of its own)
                 { "inPlan", !s.IsAdmin && Billing.WaInPlan(s) }, { "planName", (Billing.WaFromNext(s) ? s.NextPlanName : s.PlanName) ?? "" },
-                { "price", ServicePrice(c) }, { "days", ServiceDays }, { "planRunning", s.PlanId.HasValue && !Billing.Expired(s) },
+                { "price", ServicePrice(c) }, { "days", free ? Math.Max(1, freeDays) : ServiceDays }, { "planRunning", s.PlanId.HasValue && !Billing.Expired(s) },
                 { "connected", !string.IsNullOrEmpty(s.WaInstance) }, { "pending", pending }, { "number", s.WaNumber ?? "" },   // the linked phone, filled in on a renewal
                 // a number whose phone removed the linked device: a banner on every dashboard page until it's scanned again (WaBridge)
                 { "relink", WaBridge.NeedsQr(s.WaStatus) || RelinkLines(c, s.Id) > 0 },
@@ -801,11 +910,15 @@ ELSE
                     PlanGate.Apply(c, s);   // e.g. no order tracking when the plan doesn't include Shopify
                     token = WaAccount.Token(c, s);
                     if (token == null) return;
+                    // a number linked before the free days existed: they start with its first customer
+                    if (!WaAccount.HasService(s) && line == 0) WaAccount.StartFree(c, s, s.WaNumber);
                     if (!WaAccount.HasService(s)) { SetStatus(c, s.Id, "⚠️ خدمة الواتساب خلصت، فالمساعد مش بيرد على الواتساب لحد ما تجدّدها من «باقتي»."); return; }
                     // an extra number past what the subscription covers: kept linked, but the assistant doesn't answer on it
                     if (line > 0 && !WaLines.Works(c, s, line)) { WaLines.SetStatus(c, s.Id, line, "⚠️ الرقم ده مش ضمن اشتراك الواتساب دلوقتي، فالمساعد مش بيرد عليه. ضيفه للاشتراك من «باقتي»."); return; }
                     if (Billing.Expired(s)) { SetStatus(c, s.Id, "⚠️ الباقة خلصت، فالمساعد مش بيرد على الواتساب لحد ما تجدّدها."); return; }
-                    if (Billing.LimitReached(c, s)) { SetStatus(c, s.Id, "⚠️ رصيد الشهر خلص، فالمساعد مش بيرد على الواتساب لحد ما تزوّد الرصيد أو يبدأ شهر جديد."); return; }
+                    // the free WhatsApp days outlast a free trial whose days are over: still up to the trial's messages
+                    bool freeWa = WaAccount.InFree(s) && Billing.OnTrial(s) && Billing.TrialUsed(c, s) < Billing.FreeMessages(c);
+                    if (!freeWa && Billing.LimitReached(c, s)) { SetStatus(c, s.Id, "⚠️ رصيد الشهر خلص، فالمساعد مش بيرد على الواتساب لحد ما تزوّد الرصيد أو يبدأ شهر جديد."); return; }
                     if (!Web.Allow("wa-chat:" + s.Id + ":" + chatKey, 30, TimeSpan.FromHours(1))) return;   // one customer can't burn the quota
                     try { Shopify.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
                     try { EasyOrders.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
@@ -1104,6 +1217,7 @@ ELSE
                 string hookKey = string.IsNullOrEmpty(s.WaHookKey) ? WhatsAppBot.NewKey() : s.WaHookKey;   // same URL on reconnect
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaInstance=@i, WaToken=@t, WaHookKey=@k, WaNumber=@n, WaEnabled=1, WaStatus=NULL WHERE Id=@s",
                     "@i", chosen.Id, "@t", Secrets.Protect(token), "@k", hookKey, "@n", chosen.Number, "@s", s.Id)) cmd.ExecuteNonQuery();
+                WaAccount.StartFree(c, s, chosen.Number);   // the first number: the free days start now
                 Web.Json(res, 200, await State(c, req, Db.StoreById(c, s.Id)));
                 return;
             }
@@ -1159,6 +1273,7 @@ ELSE
                         d["linked"] = true;
                         if (!string.IsNullOrEmpty(st.Number) && st.Number != s.WaNumber)
                             using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaNumber=@n, WaStatus=NULL WHERE Id=@s", "@n", st.Number, "@s", s.Id)) cmd.ExecuteNonQuery();
+                        WaAccount.StartFree(c, s, st.Number ?? s.WaNumber);   // the first number: the free days start now
                         d["number"] = st.Number ?? s.WaNumber ?? "";
                     }
                     else

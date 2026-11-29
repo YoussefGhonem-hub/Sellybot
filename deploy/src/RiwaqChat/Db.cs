@@ -22,6 +22,8 @@ namespace RiwaqChat
         public bool WaEnabled;
         public DateTime? WaLastAt;
         public DateTime? WaUntil;          // the WhatsApp service (an add-on on any plan) runs until then (WaAccount.HasService)
+        public DateTime? WaFreeUntil;      // the free WhatsApp days (WaAccount.InFree): set once, when the first number is linked
+        public string WaFreeNumber;        // the number that took them: one free try per number, on any store
         public bool CoOn;                  // ordering from the chat (Shopify draft orders)
         public string CoPay;               // "cod", "card" or "both"
         public bool OcOn, OcHooked;        // order confirmation on WhatsApp
@@ -245,6 +247,8 @@ namespace RiwaqChat
                 WaEnabled = r["WaEnabled"] is bool && (bool)r["WaEnabled"],
                 WaLastAt = r["WaLastAt"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["WaLastAt"], DateTimeKind.Utc),
                 WaUntil = r["WaUntil"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["WaUntil"], DateTimeKind.Utc),
+                WaFreeUntil = r["WaFreeUntil"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["WaFreeUntil"], DateTimeKind.Utc),
+                WaFreeNumber = r["WaFreeNumber"] as string,
                 CoOn = r["CoOn"] is bool && (bool)r["CoOn"],
                 CoPay = r["CoPay"] as string ?? "cod",
                 OcOn = r["OcOn"] is bool && (bool)r["OcOn"],
@@ -407,6 +411,9 @@ BEGIN
 END
 -- the WhatsApp service (WaAccount.HasService): an add-on on any plan, paid by the month; WhatsApp works while WaUntil is ahead
 IF COL_LENGTH('dbo.Stores', 'WaUntil') IS NULL ALTER TABLE dbo.Stores ADD WaUntil DATETIME2 NULL;
+-- the free WhatsApp days (WaAccount.InFree, 2026-11-29): from the first linked number, once per store and once per number.
+-- WaFreeSent: 1 = the owner was told they end soon, 2 = told they ended
+IF COL_LENGTH('dbo.Stores', 'WaFreeUntil') IS NULL ALTER TABLE dbo.Stores ADD WaFreeUntil DATETIME2 NULL, WaFreeNumber NVARCHAR(40) NULL, WaFreeSent TINYINT NOT NULL CONSTRAINT DF_Stores_WaFreeSent DEFAULT 0;
 -- Order confirmation on WhatsApp: a new Shopify order -> a message to the customer; their answer confirms it or cancels it in Shopify
 IF COL_LENGTH('dbo.Stores', 'OcOn') IS NULL ALTER TABLE dbo.Stores ADD OcOn BIT NOT NULL CONSTRAINT DF_Stores_OcOn DEFAULT 0,
   OcScope NVARCHAR(10) NOT NULL CONSTRAINT DF_Stores_OcScope DEFAULT 'all', OcHooked BIT NOT NULL CONSTRAINT DF_Stores_OcHooked DEFAULT 0;

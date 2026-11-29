@@ -942,6 +942,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                         case "subscribe": if (!post) break; Subscribe(c, b, res); return;
                         case "subscription-cancel": if (!post) break; SubscriptionCancel(c, b, res); return;
                         case "next-cancel": if (!post) break; NextCancel(c, b, res); return;
+                        case "wa-free": if (!post) break; WaFree(c, b, res); return;   // «🎁 أيام الواتساب ببلاش»: more days, or end them
                         case "subscription-delete": if (!post) break; SubscriptionDelete(c, b, res); return;
                         case "subscriptions": Web.Json(res, 200, Subscriptions(c)); return;
                         case "requests": { int rid; Web.Json(res, 200, Requests(c, req.QueryString["status"], req.QueryString["q"], int.TryParse(req.QueryString["id"], out rid) ? rid : (int?)null)); return; }
@@ -1162,6 +1163,9 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             // the WhatsApp service: its own monthly renewal date (the admin's own store always has it)
             using (var cmd = Db.Cmd(c, "SELECT WaUntil, IsAdmin FROM dbo.Stores WHERE Id=@s", "@s", id))
             using (var r = cmd.ExecuteReader()) if (r.Read()) { store["waUntil"] = Billing.Iso(r["WaUntil"]); store["waAlways"] = (bool)r["IsAdmin"]; }
+            // the free WhatsApp days (WaAccount.FreeDays): still to start, running, or over
+            var fs = Db.StoreById(c, id);
+            if (fs != null) { store["waFreeUntil"] = Billing.Iso(fs.WaFreeUntil); store["waFreeAvail"] = WaAccount.FreeAvail(fs); store["waFreeDays"] = WaAccount.FreeDays(c); store["waFreeNumber"] = fs.WaFreeNumber ?? ""; }
             // every request the store sent (any status), for its history timeline next to the payments
             var storeReqs = new List<Dictionary<string, object>>();
             using (var cmd = Db.Cmd(c, "SELECT TOP 200 * FROM dbo.PlanRequests WHERE StoreId=@s ORDER BY CreatedAt DESC", "@s", id))
@@ -1322,6 +1326,19 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             Billing.AfterPlanPayment(c, s, p, oldM, start);
             Referral.Paid(c, s.Id, paid);
             Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "kind", ch.Kind }, { "startsAt", start.ToString("o") }, { "endsAt", end.ToString("o") } });
+        }
+
+        // the free WhatsApp days of one store: {storeId, days}: days more (1..60), or 0 = end them now
+        static void WaFree(SqlConnection c, Dictionary<string, object> b, HttpResponse res)
+        {
+            var id = Web.Int(b, "storeId");
+            var s = id.HasValue ? Db.StoreById(c, id.Value) : null;
+            if (s == null) { Web.Error(res, 404, "not_found", "المتجر مش موجود."); return; }
+            if (s.IsAdmin) { Web.Error(res, 400, "always", "متجر الإدارة الواتساب شغال عنده دايمًا."); return; }
+            int days = Web.Int(b, "days") ?? -1;
+            if (days < 0 || days > 60) { Web.Error(res, 400, "bad_days", "اكتب عدد أيام من 1 لـ 60، أو 0 عشان توقفها."); return; }
+            var end = WaAccount.FreeGrant(c, s, days);
+            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "until", end.ToString("o") } });
         }
 
         static void NextCancel(SqlConnection c, Dictionary<string, object> b, HttpResponse res)

@@ -1181,6 +1181,14 @@
     return "من " + fmt(Math.floor(s / 86400)) + " يوم";
   }
   function daysLeft(iso) { return iso ? Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000) : null; }
+  // the store's free WhatsApp days, in words (StoreDetail waFree*)
+  function waFreeText(s) {
+    if (s.waFreeUntil) {
+      var h = Math.ceil((new Date(s.waFreeUntil).getTime() - Date.now()) / 3600000);
+      return h > 0 ? "شغالة لحد " + date(s.waFreeUntil) + " (فاضل " + (h > 48 ? fmt(Math.ceil(h / 24)) + " يوم" : fmt(h) + " ساعة") + ")" : "خلصت يوم " + date(s.waFreeUntil);
+    }
+    return s.waFreeAvail ? "لسه مابدأتش: " + fmt(s.waFreeDays || 2) + " يوم من أول ما يربط رقمه" : "مالهاش لزوم (اشترك في الواتساب قبل كده)";
+  }
   function initial(s) { return (String(s || "?").trim().charAt(0) || "?").toUpperCase(); }
   function toast(t, bad) { var el = $("toast"); el.textContent = t; el.className = "toast show" + (bad ? " err" : ""); clearTimeout(toast.t); toast.t = setTimeout(function () { el.className = "toast" + (bad ? " err" : ""); }, 2800); }
   function setMsg(el, text, ok) { el.textContent = text || ""; el.className = "msg " + (ok ? "ok" : "err"); }
@@ -2558,7 +2566,11 @@
           : 'المتجر ده مالوش باقة. حده الحالي ' + fmt(s.limitUsd, 2) + '$ في الشهر.') + '</div>') +
         // the WhatsApp service renews on its own monthly date (requests from «الطلبات»)
         '<div class="calc" style="margin:0 0 14px"><div class="r"><span>📱 خدمة الواتساب</span><b>' + (s.waAlways ? "شغالة دايمًا (متجر الإدارة)"
-          : !s.waUntil ? "مش مشترك" : new Date(s.waUntil) > new Date() ? "لحد " + date(s.waUntil) + " (فاضل " + fmt(daysLeft(s.waUntil)) + " يوم)" : "خلصت يوم " + date(s.waUntil)) + '</b></div></div>' +
+          : !s.waUntil ? "مش مشترك" : new Date(s.waUntil) > new Date() ? "لحد " + date(s.waUntil) + " (فاضل " + fmt(daysLeft(s.waUntil)) + " يوم)" : "خلصت يوم " + date(s.waUntil)) + '</b></div>' +
+          // the free WhatsApp days (WaAccount.FreeDays): from the first linked number; the admin adds days or ends them
+          (s.waAlways ? '' : '<div class="r"><span>🎁 الواتساب ببلاش</span><b>' + waFreeText(s) +
+            '<span class="row" style="gap:6px;margin-top:6px;justify-content:flex-end"><button type="button" class="btn ghost sm" data-wafree="1">+ يوم</button><button type="button" class="btn ghost sm" data-wafree="2">+ يومين</button><button type="button" class="btn ghost sm" data-wafree="7">+ أسبوع</button>' +
+            (s.waFreeUntil && new Date(s.waFreeUntil) > new Date() ? '<button type="button" class="btn danger sm" data-wafree="0">وقّفها</button>' : '') + '</span></b></div>') + '</div>' +
         (activePlans.length ? '<form id="subF"><h3>' + (s.plan ? "تجديد أو تغيير الباقة (أعلى أو أقل)" : "تسجيل اشتراك") + '</h3>' +
           '<div class="cols"><div><label>الباقة</label><select id="sbPlan">' + activePlans.map(function (x) {
             var ck = (d.changes.filter(function (c) { return c.planId === x.id; })[0] || {}).kind;
@@ -2654,6 +2666,19 @@
         });
       };
     }
+    // the free WhatsApp days: more days at once; ending them asks first
+    m.querySelectorAll("[data-wafree]").forEach(function (b) {
+      b.onclick = async function () {
+        var n = +b.dataset.wafree;
+        async function run() {
+          b.disabled = true;
+          try { await api("wa-free", { storeId: s.id, days: n }); toast(n ? "اتزوّد " + (n === 1 ? "يوم" : n === 2 ? "يومين" : fmt(n) + " أيام") + " واتساب ببلاش" : "الواتساب ببلاش وقف"); openStore(s.id); }
+          catch (e) { b.disabled = false; toast(e.message || "حصلت مشكلة"); }
+        }
+        if (n) return run();
+        confirmBox("توقف الواتساب ببلاش؟", "المساعد هيوقف يرد على واتساب المتجر ده من دلوقتي، لحد ما يشترك في خدمة الواتساب أو تزوّده أيام تاني.", "وقّفها", run);
+      };
+    });
     // a lower plan waiting for the current one to end: the admin can drop it
     var nextCancel = m.querySelector("#sbNextCancel");
     if (nextCancel) nextCancel.onclick = function () {

@@ -1132,6 +1132,9 @@
   @media (max-width:520px){.mt-plan>li{padding-inline-start:44px}.mt-plan>li::before{inset-inline-start:10px}.mt-in{flex-wrap:wrap}.mt-in>.btn{width:100%;justify-content:center}}
   .wa-warn{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fff1d6;color:#8a5200;font-size:13.5px;line-height:1.6}
   [data-theme=dark] .wa-warn{background:#3d2c10;color:#f3c26b}
+  .wa-free{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#e3f6ea;color:#1d6b3f;font-size:13.5px;line-height:1.7}
+  .wa-free a{color:inherit;font-weight:700}
+  [data-theme=dark] .wa-free{background:#143323;color:#8fe0b0}
   .wa-pick{margin-top:10px}
   .wa-pick select{width:100%}
   .wa-block{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
@@ -3012,6 +3015,7 @@
             <li><b>خلاص!</b><span>المساعد هيبدأ يرد على الرسايل اللي بتوصل لرقم متجرك، وانت لسه تقدر تستخدم الواتساب عادي من موبايلك.</span></li>
           </ol>
           <div class="wa-warn" id="waPlatBlocked" hidden></div>
+          <div class="wa-free" id="waFreeNote" hidden></div>
           <button class="btn" id="waLink" type="button" style="margin-top:12px">📱 اربط واتساب المتجر</button>
         </div>
       </div>
@@ -4804,8 +4808,8 @@
         tu.trialEnded ? "اختار باقة والمساعد يرجع يرد" : "فاضل " + fmt(tu.trialDaysLeft) + " يوم · مرة واحدة بس", tu.trialEnded ? 0 : (tu.trialDaysLeft || 0) * 100 / 30, tu.trialEnded || tu.trialDaysLeft <= 5));
     }
     if (sv.price && !sv.always && sv.until)
-      out.push(chip("📱", sv.inPlan ? "الواتساب جوه باقتك لحد يوم " + dateAr(sv.until) : (sv.on ? "الواتساب بيتجدد يوم " : "الواتساب خلص يوم ") + dateAr(sv.until),
-        sv.inPlan ? "بيتجدد مع الباقة" : sv.on ? "فاضل " + fmt(sv.daysLeft) + " يوم · تجديده لوحده" : "المساعد مش بيرد على واتساب متجرك",
+      out.push(chip("📱", sv.inPlan ? "الواتساب جوه باقتك لحد يوم " + dateAr(sv.until) : (sv.inFree ? "الواتساب ببلاش لحد يوم " : sv.on ? "الواتساب بيتجدد يوم " : "الواتساب خلص يوم ") + dateAr(sv.until),
+        sv.inPlan ? "بيتجدد مع الباقة" : sv.inFree ? "فاضل " + fmt(sv.hoursLeft) + " ساعة · بعدها فعّل الخدمة" : sv.on ? "فاضل " + fmt(sv.daysLeft) + " يوم · تجديده لوحده" : "المساعد مش بيرد على واتساب متجرك",
         sv.on ? sv.daysLeft * 100 / (sv.days || 30) : 0, !sv.on || sv.daysLeft <= (sv.warnDays || 2), "#1fae55"));
     return out.length ? '<div class="mp-dates"><div class="md-h">📅 مواعيدك</div>' + out.join("") + '</div>' : '';
   }
@@ -4827,7 +4831,10 @@
       }
       if (p.expired) act("plans", "🔀", "غيّر لباقة تانية", "شوف كل الباقات واختار اللي على أد استهلاكك.");
     }
-    if (sv.price && !sv.always && !sv.inPlan && !sv.coming) act("wa", "📱", sv.on ? "جدّد خدمة الواتساب" : sv.until ? "رجّع خدمة الواتساب" : "فعّل خدمة الواتساب",
+    if (sv.price && !sv.always && !sv.inPlan && !sv.coming && sv.free) act("wa", "📱", "فعّل خدمة الواتساب",
+      (sv.inFree ? "ببلاش لحد يوم " + dateAr(sv.until) + "، وبعدها المساعد بيوقف على الواتساب. فعّلها والشهر يبدأ بعد الأيام المجانية. "
+        : "أول " + (sv.freeDays === 2 ? "يومين" : fmt(sv.freeDays) + " أيام") + " ببلاش من أول ما تربط رقمك، وبعدها ") + "اشتراك شهري لوحده بـ " + fmt(sv.price) + " ج.م.", false);
+    else if (sv.price && !sv.always && !sv.inPlan && !sv.coming) act("wa", "📱", sv.on ? "جدّد خدمة الواتساب" : sv.until ? "رجّع خدمة الواتساب" : "فعّل خدمة الواتساب",
       (sv.on ? "شغالة لحد يوم " + dateAr(sv.until) + "، والشهر الجديد بيتضاف بعدها. " : sv.until ? "خلصت يوم " + dateAr(sv.until) + "، فالمساعد مش بيرد على الواتساب. " : "المساعد يرد على زباينك على رقم واتساب متجرك. ") +
       "اشتراك شهري لوحده بـ " + fmt(sv.price) + " ج.م." + (tu.trial && !tu.trialEnded && !sv.until ? " مش ضمن التجربة المجانية." : "") + (sv.on || sv.until ? "" : waPlanHint().replace(" 💡", "")), !sv.on && !!sv.until);
     el.innerHTML = A.map(function (a, i) {
@@ -5208,6 +5215,18 @@
     var ending = sv.on && !sv.always && !sv.inPlan && sv.until && sv.daysLeft <= (sv.warnDays || 2), ended = !sv.on && !sv.always && sv.until && sv.connected;
     if (!ending && !ended) { wb.hidden = true; return; }
     wb.className = "banner " + (ended ? "full" : "wa");
+    // the free WhatsApp days: running (nothing to renew yet), or over with nothing paid after them
+    if ((ending && sv.inFree) || (ended && sv.freeEnded)) {
+      wb.innerHTML = '<span class="bn-ic">🎁</span><span class="bn-t"><b>' + (ended ? "الأيام المجانية للواتساب خلصت يوم " + dateAr(sv.until)
+          : "الواتساب ببلاش لحد يوم " + dateAr(sv.until) + " (فاضل " + fmt(sv.hoursLeft) + " ساعة)") + '</b><small>' +
+        (sv.pending ? "طلبك وصلنا وبيتراجع، وهنفعّل الخدمة أول ما نتأكد من الدفع."
+          : ended ? "المساعد مش بيرد على الواتساب دلوقتي، والرقم لسه مربوط. فعّل الخدمة بـ " + fmt(sv.monthly || sv.price) + " ج.م في الشهر ويرجع يرد على طول."
+          : "بعدها المساعد بيوقف على الواتساب. فعّل الخدمة بـ " + fmt(sv.monthly || sv.price) + " ج.م في الشهر، والشهر بيبدأ بعد الأيام المجانية فمش هتخسر ولا ساعة.") + '</small></span>' +
+        '<a href="#plan" class="bn-cta">' + (sv.pending ? "شوف الطلب" : "📱 فعّل خدمة الواتساب") + '</a>';
+      wb.hidden = false;
+      wb.querySelector(".bn-cta").onclick = function (e) { e.preventDefault(); if (sv.pending) go("plan"); else openWaService(); };
+      return;
+    }
     wb.innerHTML = '<span class="bn-ic">📱</span><span class="bn-t"><b>' + (ended ? "خدمة الواتساب خلصت يوم " + dateAr(sv.until)
         : "تجديد باقة الواتساب يوم " + dateAr(sv.until) + (sv.daysLeft <= 1 ? " (بكرة)" : " (بعد " + fmt(sv.daysLeft) + " يوم)")) + '</b><small>' +
       (sv.pending ? "طلب التجديد وصلنا وبيتراجع، وهنفعّله أول ما نتأكد من الدفع."
@@ -5220,19 +5239,21 @@
   // its card in «داتا المتجر»: messages this month (no limit) and until when; the bar is the time left in its month
   function renderWaStat() {
     var sv = waSvc(), card = $("waStat"); if (!card) return;
-    var on = !!sv.on, ended = !on && !!sv.until, ending = on && !sv.always && sv.daysLeft <= (sv.warnDays || 2);
+    var on = !!sv.on, ended = !on && !!sv.until, ending = on && !sv.always && !sv.freeAvail && sv.daysLeft <= (sv.warnDays || 2);
     card.classList.toggle("low", ended);
     $("waStatEnds").className = "hint ends" + (ending || ended ? " warn" : "");   // renewal close: the date line turns red
     $("waStatVal").textContent = on || ended ? fmt(sv.replies || 0) + " رد" + (sv.chats ? " لـ " + fmt(sv.chats) + " زبون" : "") : "مش مفعّلة";
     var left = sv.always ? 100 : on ? Math.min(100, Math.round((sv.daysLeft || 0) * 100 / (sv.days || 30))) : 0;
     $("waStatBar").querySelector("i").style.width = left + "%"; $("waStatBar").classList.toggle("hot", ended);
     $("waStatHint").className = "hint" + (ended ? " warn" : "");
-    $("waStatHint").textContent = sv.coming ? "📱 جاي مع باقة «" + sv.coming + "»: بيتفعّل لوحده أول ما الإدارة توافق على طلبك" : sv.inPlan ? "📱 جوه باقتك «" + sv.planName + "» وبيتجدد معاها، وردود المساعد من رصيد باقتك" : on ? "♾️ رسايل غير محدودة، وردود المساعد من رصيد باقتك" : ended ? "⚠️ المساعد مش بيرد على الواتساب لحد ما تجدّدها" : "اشتراك شهري لوحده بـ " + fmt(sv.price) + " ج.م، المساعد يرد على واتساب متجرك";
+    $("waStatHint").textContent = sv.coming ? "📱 جاي مع باقة «" + sv.coming + "»: بيتفعّل لوحده أول ما الإدارة توافق على طلبك"
+      : sv.freeAvail ? "🎁 أول " + (sv.freeDays === 2 ? "يومين" : fmt(sv.freeDays) + " أيام") + " ببلاش من أول ما تربط رقمك" : sv.inFree ? "🎁 الأيام المجانية شغالة، وبعدها اشتراك شهري بـ " + fmt(sv.price) + " ج.م"
+      : sv.freeEnded ? "⚠️ الأيام المجانية خلصت، فالمساعد مش بيرد على الواتساب لحد ما تفعّل الخدمة" : sv.inPlan ? "📱 جوه باقتك «" + sv.planName + "» وبيتجدد معاها، وردود المساعد من رصيد باقتك" : on ? "♾️ رسايل غير محدودة، وردود المساعد من رصيد باقتك" : ended ? "⚠️ المساعد مش بيرد على الواتساب لحد ما تجدّدها" : "اشتراك شهري لوحده بـ " + fmt(sv.price) + " ج.م، المساعد يرد على واتساب متجرك";
     var ends = $("waStatEnds");
-    ends.textContent = sv.always ? "📅 شغالة دايمًا" : on ? "📅 لحد يوم " + dateAr(sv.until) + " (فاضل " + fmt(sv.daysLeft) + " يوم)" : ended ? "📅 خلصت يوم " + dateAr(sv.until) : "";
+    ends.textContent = sv.always ? "📅 شغالة دايمًا" : sv.freeAvail ? "" : sv.inFree ? "📅 ببلاش لحد يوم " + dateAr(sv.until) + " (فاضل " + fmt(sv.hoursLeft) + " ساعة)" : on ? "📅 لحد يوم " + dateAr(sv.until) + " (فاضل " + fmt(sv.daysLeft) + " يوم)" : ended ? "📅 خلصت يوم " + dateAr(sv.until) : "";
     if (!sv.always && !sv.inPlan && !sv.pending && !sv.coming && (!on || sv.daysLeft <= (sv.warnDays || 2))) {
       var b = document.createElement("button"); b.type = "button"; b.className = "btn sm st-act"; b.style.display = "block";
-      b.textContent = on || ended ? "🔁 جدّد باقة الواتساب" : "📱 فعّل خدمة الواتساب"; b.onclick = addWaService; ends.appendChild(b);
+      b.textContent = (on || ended) && !sv.free && !sv.freeEnded ? "🔁 جدّد باقة الواتساب" : "📱 فعّل خدمة الواتساب"; b.onclick = addWaService; ends.appendChild(b);
     } else if (sv.pending) { var p = document.createElement("div"); p.textContent = "⏳ طلبك بيتراجع"; ends.appendChild(p); }
   }
   // from anywhere: the WhatsApp-only request (it doesn't need a plan)
@@ -5287,7 +5308,7 @@
       return;
     }
     // a plan request offers it only while it isn't running: renewing the plan never renews the service (its own monthly date)
-    var only = rq.kind === "wa", running = !!sv.on && !sv.always && !only;
+    var only = rq.kind === "wa", running = !!sv.on && !sv.always && !only && !sv.free;   // the free days aren't a service to keep: it can come with the plan
     var show = !!sv.price && !sv.always && rq.kind !== "topup" && !running;
     $("waAdd").hidden = !show;
     $("waRunNote").hidden = !(running && rq.kind !== "topup");
@@ -8378,6 +8399,11 @@
       if (up) { renderUpsell(up); blocked = ""; } else stopUpsell();
       $("waPlatBlocked").hidden = !blocked; $("waPlatBlocked").textContent = blocked ? "ℹ️ " + blocked : "";
       $("waLink").hidden = !!blocked || !!up;
+      // the free days (WaAccount.FreeDays): they start with the first linked number, so the store's data comes first
+      var fsv = waSvc(), freeNote = !blocked && !up && fsv.freeAvail;
+      $("waFreeNote").hidden = !freeNote;
+      if (freeNote) $("waFreeNote").innerHTML = '<b>🎁 أول ' + (fsv.freeDays === 2 ? "يومين" : fmt(fsv.freeDays) + " أيام") + ' ببلاش</b> بيبدأوا من أول ما تربط رقمك، والمساعد يرد على زباينك طول الوقت ده.' +
+        '<br>ضيف بيانات متجرك الأول (المنتجات والأسعار والشحن) عشان يرد صح: <a href="#data">📚 داتا المتجر</a>';
       $("wl").hidden = true; stopLineQr();   // «أرقام الواتساب والفريق» needs the main number first
       stopQr(); return;
     }

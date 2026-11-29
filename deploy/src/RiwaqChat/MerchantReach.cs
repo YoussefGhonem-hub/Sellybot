@@ -326,13 +326,15 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
         }
 
         // ---------- 2. the welcome message ----------
-        public const string DefaultText = "أهلًا بيك في Sellybot 👋\nحساب «{المتجر}» اتعمل، والتجربة المجانية شغالة من دلوقتي. دي أهم اللينكات عشان تبدأ:";
+        // the free WhatsApp days (WaAccount.FreeDays, 2026-11-29): said here, with the store's data first
+        public const string DefaultText = "أهلًا بيك في Sellybot 👋\nحساب «{المتجر}» اتعمل، والتجربة المجانية شغالة من دلوقتي، ومعاها يومين واتساب ببلاش 🎁 بيبدأوا من أول ما تربط رقمك.\nضيف بيانات متجرك الأول عشان المساعد يرد صح، وبعدين اربط الواتساب والماسنجر والإنستجرام. دي أهم اللينكات:";
         public static readonly string[][] DefaultLinks =
         {
             new[] { "لوحة التحكم بتاعتك", "https://sellybot.online/dashboard.html" },
             new[] { "تبدأ إزاي (فيديوهات قصيرة)", "https://sellybot.online/reels.html" },
             new[] { "ضيف بيانات متجرك", "https://sellybot.online/dashboard.html#data" },
-            new[] { "اربط رقم الواتساب", "https://sellybot.online/dashboard.html#wa" },
+            new[] { "اربط رقم الواتساب (يومين ببلاش)", "https://sellybot.online/dashboard.html#wa" },
+            new[] { "اربط الماسنجر والإنستجرام", "https://sellybot.online/dashboard.html#social" },
             new[] { "نزّل تطبيق Sellybot", "https://sellybot.online/download.html" },
             new[] { "الدعم الفني على الواتساب", "{الدعم}" },
         };

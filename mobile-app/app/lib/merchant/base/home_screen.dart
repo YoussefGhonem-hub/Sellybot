@@ -317,7 +317,8 @@ class _MHomeScreenState extends State<MHomeScreen> {
     if (sv.b('on') && sv.b('relink')) {
       out.add(_bar(context, '📵', 'واتساب المتجر اتفصل عن الموبايل', 'المساعد مش بيرد على زباينك على الواتساب لحد ما تربطه تاني من موبايل المتجر.', '📷 اربطه تاني', () => context.push('/m/wa'), full: true));
     } else {
-      final ending = sv.b('on') && !sv.b('always') && !sv.b('inPlan') && sv.s('until').isNotEmpty && sv.i('daysLeft') <= sv.i('warnDays', 2);
+      // the free WhatsApp days (WaAccount.FreeDays) aren't a renewal: no «جدّد» while they run
+      final ending = sv.b('on') && !sv.b('always') && !sv.b('inPlan') && !sv.b('free') && sv.s('until').isNotEmpty && sv.i('daysLeft') <= sv.i('warnDays', 2);
       final ended = !sv.b('on') && !sv.b('always') && sv.s('until').isNotEmpty && sv.b('connected');
       if (ending || ended) {
         final d = sv.i('daysLeft');

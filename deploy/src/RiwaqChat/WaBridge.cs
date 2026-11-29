@@ -382,6 +382,7 @@ namespace RiwaqChat
             if (dup) return;   // the dashboard's QR check unlinks it and says why (WhatsAppHandler / WaLinesHandler "qr")
             using (var cmd = Db.Cmd(c, line == 0 ? "UPDATE dbo.Stores SET WaNumber=@n WHERE Id=@s" : "UPDATE dbo.WaLines SET Number=@n WHERE Id=@l AND StoreId=@s", "@n", number, "@s", s.Id, "@l", line))
                 cmd.ExecuteNonQuery();
+            if (line == 0) WaAccount.StartFree(c, s, number);   // the first number: the free days start now
         }
 
         // ---------- the admin ----------

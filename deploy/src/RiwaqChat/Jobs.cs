@@ -135,6 +135,7 @@ namespace RiwaqChat
                     try { await ShopPay.Sheets(c, ct); } catch (Exception ex) { Log.Error(ex); }             // SellyStore: orders to the owner's Google Sheet
                     try { if (Web.Allow("shop-tidy", 1, TimeSpan.FromHours(20))) ShopAccount.Tidy(c); } catch (Exception ex) { Log.Error(ex); }
                     try { await ShopRent.Run(c, ct); } catch (Exception ex) { Log.Error(ex); }               // SellyStore: the rent's reminders, pictures to R2
+                    try { await WaAccount.FreeRun(c, ct); } catch (Exception ex) { Log.Error(ex); }          // the free WhatsApp days: a day before the end, and the end
                     try { await ShopRew.Due(c, ct); } catch (Exception ex) { Log.Error(ex); }                // SellyStore: gift cards at their time, friends' rewards
                     try { await ShopDomains.Run(c, ct); } catch (Exception ex) { Log.Error(ex); }            // SellyStore: the merchants' own domains on Cloudflare
                     try { StoreEvents.Ending(c); } catch (Exception ex) { Log.Error(ex); }                   // the phone app: the plan / trial / WhatsApp about to end
