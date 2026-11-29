@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
 import 'common.dart';
+import 'msg_ideas.dart';
 
 class MerchantsPhonesScreen extends StatefulWidget {
   /// merchants ticked when it opens («✉️ رسالة» from «نشاط التجار»)
@@ -120,6 +121,8 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
                   Text('بتطلع من رقم واتساب Sellybot نفسه${send.s('number').isEmpty ? '' : ' (+${send.s('number')})'}. اكتب الرسالة، علّم على التجار تحت، ودوس «ابعت».',
                       style: TextStyle(color: s.muted, fontSize: 13)),
                   const SizedBox(height: 10),
+                  _ideas(context),
+                  const SizedBox(height: 10),
                   Field(text, 'الرسالة', multiline: true, maxLength: lim.i('maxText', 900), hint: 'أهلًا {المتجر} 👋 …', helper: 'اكتب {المتجر} ويتحط مكانها اسم متجر كل تاجر.', onChanged: (_) => setState(() {})),
                   if (text.text.trim().isNotEmpty) ...[
                     const SizedBox(height: 8),
@@ -128,7 +131,7 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
                 ]),
               ),
               const SizedBox(height: 10),
-              Note('عشان الرقم مايتقفلش: رسالة كل ${fmt(lim.i('gapMin'))}-${fmt(lim.i('gapMax'))} ثانية، ${fmt(lim.i('daily'))} رسالة في اليوم بالكتير (اتبعت ${fmt(send.i('sentDay'))} في آخر ٢٤ ساعة)، ومفيش إرسال بالليل. كل رسالة آخرها سطر «ابعت «وقف»»، واللي بيبعتها مابيوصلوش حاجة تاني (${fmt(send.i('optouts'))} لحد دلوقتي).',
+              Note('عشان الرقم مايتقفلش: رسالة كل ${fmt(lim.i('gapMin'))}-${fmt(lim.i('gapMax'))} ثانية، ${fmt(lim.i('daily'))} رسالة في اليوم بالكتير (اتبعت ${fmt(send.i('sentDay'))} في آخر ٢٤ ساعة)، ومفيش إرسال بالليل. أي تاجر يرد بـ «وقف» مابيوصلوش حاجة تاني (${fmt(send.i('optouts'))} لحد دلوقتي).',
                   icon: '🛡️'),
               const SizedBox(height: 12),
               SearchBox(hint: 'دوّر بالاسم أو الرقم أو الإيميل', onChanged: (v) => setState(() => q = v.trim())),
@@ -169,13 +172,48 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
     ]);
   }
 
+  String lastIdea = '';
+
+  /// «💡 رسايل جاهزة» (msg_ideas.dart, the web's MP_IDEAS): a tap puts one in the box
+  Widget _ideas(BuildContext context) {
+    final s = Sb.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('💡 رسايل جاهزة', style: TextStyle(color: s.muted, fontSize: 13)),
+      const SizedBox(height: 6),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          for (final x in msgIdeas)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 6),
+              child: ChoiceChip(
+                label: Text('${x.$1} ${x.$2}'),
+                selected: lastIdea == x.$3 && text.text == x.$3,
+                onSelected: (_) async {
+                  if (text.text.trim().isNotEmpty && text.text != lastIdea) {
+                    final ok = await confirm(context, title: 'تحط الرسالة الجاهزة؟', body: 'الرسالة اللي كاتبها هتتشال وتتحط مكانها «${x.$2}».', ok: 'حطها', cancel: 'لأ');
+                    if (!ok) return;
+                  }
+                  setState(() {
+                    text.text = lastIdea = x.$3;
+                    final at = x.$3.indexOf('['), to = x.$3.indexOf(']');
+                    text.selection = at >= 0 && to > at ? TextSelection(baseOffset: at, extentOffset: to + 1) : const TextSelection.collapsed(offset: 0);
+                  });
+                },
+              ),
+            ),
+        ]),
+      ),
+    ]);
+  }
+
   Widget _preview(BuildContext context, Json? first) {
     final s = Sb.of(context);
     final name = first == null ? 'متجرك' : first.s('name');
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(12), border: Border.all(color: s.line)),
-      child: Text('شكلها عند «$name»:\n\n${text.text.trim().replaceAll('{المتجر}', name)}\n\nلو مش عايز توصلك رسايلنا، ابعت «وقف».', style: const TextStyle(fontSize: 13.5, height: 1.6)),
+      child: Text('شكلها عند «$name»:\n\n${text.text.trim().replaceAll('{المتجر}', name)}', style: const TextStyle(fontSize: 13.5, height: 1.6)),
     );
   }
 

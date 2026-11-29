@@ -11,6 +11,8 @@
 
   var CSS = '' +
     '.gr-top{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;margin-bottom:16px}@media (max-width:1000px){.gr-top{grid-template-columns:1fr}}' +
+    '.gr-ideas{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 12px}.gr-ideas b{font-size:13px;color:var(--muted);margin-inline-end:4px}' +
+    '.gr-idea{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}.gr-idea:hover{border-color:var(--brand)}.gr-idea.on{background:var(--brand);border-color:var(--brand);color:#fff}' +
     '.gr-ta{width:100%;min-height:120px;resize:vertical;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);box-sizing:border-box}' +
     '.gr-prev{white-space:pre-wrap;background:var(--soft);border:1px dashed var(--line);border-radius:12px;padding:12px;font-size:13.5px;line-height:1.7;margin-top:10px;overflow-wrap:anywhere}' +
     '.gr-bar{height:10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);overflow:hidden;display:flex;margin:10px 0 6px}' +
@@ -80,6 +82,25 @@
     load().then(function () { drawPhones(root); }).catch(function (x) { H.toast(x.message, true); });
   }
 
+  // ready messages for «رسالة للتجار» (the user, 2026-11-29): a tap puts one in the box, to send as it is or to change. Same list in the
+  // app (lib/features/merchants/msg_ideas.dart).
+  var MP_IDEAS = [
+    ["💬", "رأيك يهمنا", "أهلًا يا {المتجر} 👋\nمعاك فريق Sellybot.\n\nحبينا نطمّن عليك: إيه رأيك في Sellybot لحد دلوقتي؟ 🙏\nفيه حاجة مش عاجباك، أو حاجة نفسك نضيفها؟\n\nردّك هنا بيوصلنا إحنا مباشرة، وبنقرا كل رسالة 🧡"],
+    ["🙋", "محتاج مساعدة؟", "أهلًا يا {المتجر} 👋\nلو واقف في أي خطوة: ربط الواتساب، رفع منتجاتك، أو ربط Shopify و EasyOrders، ابعتلنا هنا كلمة «ساعدني» وهنكلّمك ونخلّصها معاك خطوة بخطوة، ببلاش 💪"],
+    ["⭐", "قيّمنا من 1 لـ 5", "أهلًا يا {المتجر} 👋\nسؤال سريع ياخد ثانية: من 1 لـ 5، تدّي Sellybot كام؟ ⭐\nولو عندك جملة واحدة تقولها لنا (حلوة أو وحشة)، ابعتها مع الرقم. بنعدّل على كلامكم 🙏"],
+    ["📊", "الجديد: تحليلات متجري", "أهلًا يا {المتجر} 👋\nنزّلنا في لوحتك صفحة جديدة: «📊 تحليلات متجري» 🎉\n\n• متجرك كسبان ولا خسران\n• أكتر منتجاتك بيعًا، وأحسن زباينك\n• مبيعاتك آخر 12 شهر جنب بعض\n\nبتجمع أوردراتك من «متجري» و Shopify و EasyOrders مع بعض. ادخل لوحتك وجرّبها، وقولنا رأيك 👇\nhttps://sellybot.online/dashboard.html#stats"],
+    ["🎤", "المساعد بيسمع الفويس", "أهلًا يا {المتجر} 👋\nخبر حلو: مساعد متجرك بقى بيسمع الفويس نوت اللي زباينك بيبعتوها على الواتساب والمسنجر والإنستجرام وتيليجرام، ويرد عليها زي الرسالة المكتوبة 🎤\nفي كل الباقات، ومن غير ما تعمل أي حاجة."],
+    ["📲", "اربط الواتساب", "أهلًا يا {المتجر} 👋\nلاحظنا إن الواتساب لسه مش مربوط عندك 📲\nلما تربطه، المساعد يرد على زباينك على رقم متجرك 24 ساعة، ويأكّد الأوردرات، ويفكّرهم بالسلة اللي سابوها.\nالربط دقيقة: من لوحتك ← «🔗 ربط بحساباتك» ← «واتساب» وامسح الكود من موبايل المتجر.\nلو احتجت مساعدة ابعتلنا هنا."],
+    ["👋", "وحشتنا", "أهلًا يا {المتجر} 👋\nبقالك فترة مادخلتش لوحتك، وحشتنا 🧡\nلو فيه حاجة وقّفتك أو مش واضحة، قولنا هنا ونساعدك في دقايق.\nلوحتك مستنياك: https://sellybot.online/dashboard.html"],
+    ["⏳", "التجربة قربت تخلص", "أهلًا يا {المتجر} 👋\nالتجربة المجانية بتاعتك قربت تخلص ⏳\nلو Sellybot عجبك، تقدر تشترك من لوحتك ← «💎 باقتي»، والمساعد يفضل شغال من غير ما يقف.\nواللي يدفع قبل 10 ديسمبر يفضل على السعر القديم أول 6 شهور 🎁\nعندك سؤال عن الباقات؟ ابعتلنا هنا."],
+    ["🎁", "ادعي تاجر واكسب خصم", "أهلًا يا {المتجر} 👋\nتعرف إن كل تاجر يسجّل من لينكك ويشترك، ليك شهر بخصم؟ 🎁\nلينكك موجود في لوحتك ← «💎 باقتي» ← «🎁 دعوة تاجر». ابعته لأي صاحب متجر تعرفه."],
+    ["📣", "ابعت عرض لزباينك", "أهلًا يا {المتجر} 👋\nفكرة سريعة تزوّد مبيعاتك: من «📣 ابعت عرض» في لوحتك، تكتب عرض أو خبر جديد (ومعاه صورة لو تحب) ويوصل لزباينك على الواتساب من رقم متجرك 📣\nجرّبها على أول عرض عندك، ولو محتاج مساعدة في كتابته ابعتلنا هنا."],
+    ["👥", "اعرف زباينك", "أهلًا يا {المتجر} 👋\nفي «👥 زبايني» هتلاقي ملف لكل زبون: اشترى إيه، وبكام، ورجّع كام، وآخر كلامه معاك.\nوكمان تعرف مين اشترى واختفى، ومين ساب السلة، وتبعتلهم عرض بضغطة 🎯"],
+    ["🙏", "شكرًا إنك معانا", "أهلًا يا {المتجر} 👋\nحبينا نقولك شكرًا إنك مشترك معانا في Sellybot 🙏🧡\nلو فيه أي حاجة تخلّي المساعد يبيع أحسن لمتجرك، أو ميزة نفسك فيها، قولنا هنا، وإحنا بنسمع."],
+    ["📞", "رقم التواصل الجديد", "أهلًا يا {المتجر} 👋\nلأي سؤال أو مشكلة أو طلب مستعجل، كلّمنا واتساب على 01041775995 📞\nوالتحويلات لسه على 01229391155 زي ما هي."],
+    ["🛠️", "تحديث مهم (اكتبه)", "أهلًا يا {المتجر} 👋\nتحديث مهم من Sellybot:\n[اكتب التحديث هنا]\n\nلو عندك أي سؤال ابعتلنا هنا 🙏"]
+  ];
+
   function drawPhones(root) {
     var s = data.send || {}, L = s.limits || {};
     root.innerHTML =
@@ -87,6 +108,7 @@
         '<div class="card anim"><h3>✉️ رسالة للتجار على الواتساب</h3>' +
           '<p class="sub">بتطلع من رقم واتساب Sellybot نفسه' + (s.number ? ' (<span class="ltr" dir="ltr">+' + e(s.number) + '</span>)' : '') + '. اكتب الرسالة، علّم على التجار تحت، ودوس «ابعت».</p>' +
           (s.cant ? '<div class="warn-bar" style="margin:10px 0">📵 رقم Sellybot مش جاهز: ' + e(s.cant) + ' <button class="btn sm" type="button" id="mpWa">افتح سيرفر الواتساب</button></div>' : '') +
+          '<div class="gr-ideas" role="group" aria-label="رسايل جاهزة"><b>💡 رسايل جاهزة:</b>' + MP_IDEAS.map(function (x, i) { return '<button type="button" class="gr-idea" data-idea="' + i + '">' + x[0] + ' ' + e(x[1]) + '</button>'; }).join("") + '</div>' +
           '<label for="mpText">الرسالة</label><textarea id="mpText" class="gr-ta" maxlength="' + (L.maxText || 900) + '" placeholder="أهلًا {المتجر} 👋 …"></textarea>' +
           '<div class="hint">اكتب <b>{المتجر}</b> ويتحط مكانها اسم متجر كل تاجر. <span id="mpLen"></span></div>' +
           '<div class="gr-prev" id="mpPrev" hidden></div>' +
@@ -101,6 +123,15 @@
     var ta = root.querySelector("#mpText");
     try { ta.value = sessionStorage.getItem("gr-text") || ""; } catch (x) { }
     ta.oninput = function () { try { sessionStorage.setItem("gr-text", ta.value); } catch (x) { } preview(root); };
+    var lastIdea = "";
+    root.querySelector(".gr-ideas").onclick = async function (ev) {
+      var b = ev.target.closest("[data-idea]"); if (!b) return;
+      var x = MP_IDEAS[+b.dataset.idea], t = x[2];
+      if (ta.value.trim() && ta.value !== lastIdea && !(await window.sbConfirm("الرسالة اللي كاتبها هتتشال وتتحط مكانها «" + x[1] + "».", { title: "تحط الرسالة الجاهزة؟", ok: "حطها", no: "لأ" }))) return;
+      ta.value = lastIdea = t; ta.oninput(); ta.focus();
+      var at = t.indexOf("["), to = t.indexOf("]"); if (at >= 0 && to > at) ta.setSelectionRange(at, to + 1); else ta.setSelectionRange(0, 0);
+      root.querySelectorAll(".gr-idea").forEach(function (y) { y.classList.toggle("on", y === b); });
+    };
     preview(root);
     if (root.querySelector("#mpWa")) root.querySelector("#mpWa").onclick = function () { H.go("wa"); };
     root.querySelector("#mpQ").oninput = function () { rows(root); };
@@ -117,7 +148,7 @@
     root.querySelector("#mpLen").textContent = "(" + n(ta.value.length) + " من " + n(max) + " حرف)";
     var first = data.merchants.filter(function (m) { return pick[m.id]; })[0] || data.merchants[0];
     p.hidden = !t;
-    if (t) p.textContent = "شكلها عند «" + (first ? first.name : "متجر") + "»:\n\n" + t.split("{المتجر}").join(first ? first.name : "متجرك") + "\n\nلو مش عايز توصلك رسايلنا، ابعت «وقف».";
+    if (t) p.textContent = "شكلها عند «" + (first ? first.name : "متجر") + "»:\n\n" + t.split("{المتجر}").join(first ? first.name : "متجرك");
   }
 
   function visible(root) { var q = root.querySelector("#mpQ").value.trim().toLowerCase(); return data.merchants.filter(function (m) { return mpMatch(m, q); }); }
@@ -177,7 +208,7 @@
   function now(root) {
     var s = data.send || {}, o = s.current, el = root.querySelector("#mpNow"), L = s.limits || {};
     clearTimeout(poll);
-    var rules = '<p class="hint" style="margin-top:10px">🛡️ عشان الرقم مايتقفلش: رسالة كل ' + n(L.gapMin) + '-' + n(L.gapMax) + ' ثانية، ' + n(L.daily) + ' رسالة في اليوم بالكتير (اتبعت ' + n(s.sentDay || 0) + ' في آخر ٢٤ ساعة)، ومفيش إرسال بالليل. كل رسالة آخرها سطر «ابعت «وقف»»، واللي بيبعتها مابيوصلوش حاجة تاني (' + n(s.optouts || 0) + ' لحد دلوقتي).</p>';
+    var rules = '<p class="hint" style="margin-top:10px">🛡️ عشان الرقم مايتقفلش: رسالة كل ' + n(L.gapMin) + '-' + n(L.gapMax) + ' ثانية، ' + n(L.daily) + ' رسالة في اليوم بالكتير (اتبعت ' + n(s.sentDay || 0) + ' في آخر ٢٤ ساعة)، ومفيش إرسال بالليل. أي تاجر يرد بـ «وقف» مابيوصلوش حاجة تاني (' + n(s.optouts || 0) + ' لحد دلوقتي).</p>';
     if (!o) { el.innerHTML = '<h3>📤 الإرسال دلوقتي</h3><div class="empty" style="padding:18px 0"><span class="e-ic">💤</span>مفيش رسالة بتتبعت دلوقتي.</div>' + rules; return; }
     if (!o.mine) { el.innerHTML = '<h3>📤 الإرسال دلوقتي</h3><p class="sub">فيه عرض بيتبعت من لوحة متجر Sellybot نفسه. استنى لما يخلص.</p>' + bar(o) + rules; poll = setTimeout(function () { refresh(root); }, 8000); return; }
     var paused = o.status === "paused";

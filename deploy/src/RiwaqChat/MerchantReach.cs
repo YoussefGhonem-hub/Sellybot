@@ -316,12 +316,13 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
             Web.Json(res, 200, SendState(c));
         }
 
-        // The text one merchant gets: {المتجر} = the store's name (Offers.Next calls this for Audience "merchants"), then the «وقف» line
+        // The text one merchant gets: {المتجر} = the store's name (Offers.Next calls this for Audience "merchants"). No «وقف» line under it
+        // (the user, 2026-11-29: they're Sellybot's own merchants); a merchant who answers «وقف» still gets nothing more.
         public static string Compose(string text, string storeName)
         {
             var t = (text ?? "").Replace("{المتجر}", (storeName ?? "").Trim()).Replace("{الاسم}", (storeName ?? "").Trim());
             t = Regex.Replace(t, @"[ \t]+([،,.!؟?:])", "$1"); t = Regex.Replace(t, @"[ \t]{2,}", " ");
-            return t.Trim() + "\n\n" + Offers.Footer;
+            return t.Trim();
         }
 
         // ---------- 2. the welcome message ----------
