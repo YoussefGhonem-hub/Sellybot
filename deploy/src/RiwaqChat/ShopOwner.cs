@@ -263,7 +263,11 @@ namespace RiwaqChat
             var top = new List<object>();
             using (var cmd = Db.Cmd(c, "SELECT TOP 5 i.ProductId, MAX(i.Name), SUM(i.Qty), SUM(i.Price*i.Qty-i.Discount) FROM dbo.ShopOrderItems i JOIN dbo.ShopOrders o ON o.Id=i.OrderId WHERE i.StoreId=@s AND o.CreatedAt>DATEADD(DAY,-30,SYSUTCDATETIME()) AND o.Status NOT IN ('cancelled','returned') GROUP BY i.ProductId ORDER BY SUM(i.Qty) DESC", "@s", sh.StoreId)) using (var r = cmd.ExecuteReader()) while (r.Read()) top.Add(new Dictionary<string, object> { { "id", (int)r[0] }, { "name", (string)r[1] }, { "n", (int)r[2] }, { "sum", (decimal)r[3] } });
             var data = ShopCache.Get(c, sh);
-            return new Dictionary<string, object> { { "today", span(1) }, { "week", span(7) }, { "month", span(30) }, { "days", days30 }, { "top", top }, { "low", data.Products.Where(p => p.Status == "active" && p.Track && p.OutMode != "order" && p.Total <= 3).OrderBy(p => p.Total).Take(8).Select(p => new Dictionary<string, object> { { "id", p.Id }, { "name", p.Name }, { "stock", p.Total } }).ToArray() } };
+            // each span also has the products seen most and where the visits came from; «موجودين دلوقتي», yesterday, what waits (ShopVisits.cs)
+            Func<int, Dictionary<string, object>> span2 = n => { var d = span(n); ShopVisits.More(c, sh, d, n); return d; };
+            var w = ShopVisits.Waiting(c, sh.StoreId);
+            return new Dictionary<string, object> { { "today", span2(1) }, { "week", span2(7) }, { "month", span2(30) }, { "days", days30 }, { "top", top }, { "low", data.Products.Where(p => p.Status == "active" && p.Track && p.OutMode != "order" && p.Total <= 3).OrderBy(p => p.Total).Take(8).Select(p => new Dictionary<string, object> { { "id", p.Id }, { "name", p.Name }, { "stock", p.Total } }).ToArray() },
+                { "now", ShopVisits.Now(sh.StoreId) }, { "yday", ShopVisits.Yesterday(c, sh.StoreId) }, { "waits", new Dictionary<string, object> { { "fresh", w.Fresh }, { "ship", w.ToShip }, { "today", w.Today }, { "returns", w.Returns }, { "back", w.Back } } } };
         }
 
         static List<object> StockLog(SqlConnection c, Shop sh, int productId)

@@ -4143,7 +4143,7 @@
       <button class="cr-x" type="button" id="crfX" aria-label="اقفل الملف">✕</button>
     </header>
     <div class="cr-f-body" id="crfBody">
-      <div class="cr-acts"><a class="btn sm cr-wa" id="crfWa" target="_blank" rel="noopener">💬 واتساب</a><a class="btn ghost sm" id="crfTel">📞 اتصل</a><button class="btn ghost sm" type="button" id="crfCopy">📋 انسخ الرقم</button></div>
+      <div class="cr-acts"><a class="btn sm" id="crfInbox" target="_blank" rel="noopener" hidden>💬 كلّمه في محادثاتي</a><a class="btn sm cr-wa" id="crfWa" target="_blank" rel="noopener">💬 واتساب</a><a class="btn ghost sm" id="crfTel">📞 اتصل</a><button class="btn ghost sm" type="button" id="crfCopy">📋 انسخ الرقم</button></div>
       <div class="cr-risk" id="crfRisk" hidden></div>
       <div class="cr-nums" id="crfNums"></div>
       <div class="cr-tags" id="crfTags"></div>
@@ -4568,12 +4568,15 @@
     // Messenger + Instagram: hidden until it opens to everyone (MetaApp.Visible), and when the plan has neither (applyPlanView)
     render(); loadItems(); mountHelpChat();
     // a link from a message (the welcome, «رسالة للتجار»'s step-by-step ones) still opens its page after signing in
-    var want = fresh && !/^#(customers\/\d{8,15}|shop(\/[a-z]+)?|calc|data|wa|social|telegram|install|look|settings|offers|plan)$/.test(location.hash) ? "" : (location.hash || "").replace("#", ""), file = /^customers\/(\d{8,15})$/.exec(want);   // #customers/2010… = that customer's file
+    var want = fresh && !/^#(customers\/\d{8,15}|order\/\d{1,12}|shop(\/[a-z]+)?|calc|data|wa|social|telegram|install|look|settings|offers|plan)$/.test(location.hash) ? "" : (location.hash || "").replace("#", ""), file = /^customers\/(\d{8,15})$/.exec(want);   // #customers/2010… = that customer's file
+    var ordH = /^order\/(\d{1,12})$/.exec(want);   // #order/12 = that «متجري» order (the order chips of «💬 محادثاتي»)
+    if (ordH) want = "home";
     if (file) want = "customers";
     var shopV = /^shop\/([a-z]+)$/.exec(want);   // #shop/orders = that tab of «متجري» (the «متجري» reels' buttons)
     if (shopV) { want = "shop"; try { sessionStorage.setItem("sm-view", shopV[1]); } catch (e) { } }
     go(["home", "data", "look", "install", "wa", "offers", "settings", "plan", "support", "calc"].indexOf(want) >= 0 || (want === "admin" && me.isAdmin) || (want === "social" && !$("socialTabBtn").hidden) || (want === "telegram" && hasF("telegram")) || (want === "customers" && hasF("crm")) || (want === "stats" && hasF("stats")) || (want === "council" && hasF("council")) || (want === "sellychat" && hasF("inbox")) || (want === "shop" && me.shop) ? want : "home");
     if (file && current === "customers") crOpen(file[1]);
+    if (ordH) ntGo("/m/orders/" + ordH[1]);
     setTimeout(showNews, 1200);   // what's new since this browser last looked
     ntStart();                    // 🔔 the notifications
   }
@@ -7756,6 +7759,8 @@
     if (act !== $("crfName")) $("crfName").value = d.name || "";
     $("crfSub").innerHTML = crTel(d.phone) + (d.city ? " · " + esc(d.city) : "") + (d.firstOrder ? " · زبونك من " + dateAr(d.firstOrder) : "") + ((d.ch || []).length ? " · " + d.ch.map(function (k) { return CR_CH[k] || ""; }).join("") : "");
     $("crfWa").href = "https://wa.me/" + d.phone; $("crfTel").href = "tel:+" + d.phone;
+    // «💬 محادثاتي» from the store's own WhatsApp number (InboxStart.cs: the chat starts there if there's none)
+    var wsv = me.waService || {}; $("crfInbox").hidden = !(hasF("inbox") && wsv.on && wsv.lines > 0); $("crfInbox").href = "inbox.html#new/" + d.phone;
     $("crfRisk").hidden = !d.risk; $("crfRisk").innerHTML = d.risk ? "⚠️ " + esc(crAr(d.risk)) + "<small>أكّد معاه بمكالمة قبل ما تشحن، أو اطلب مصاريف الشحن مقدم.</small>" : "";
     $("crfNums").innerHTML = [["", fmt(d.orders), d.orders === 1 ? "أوردر" : "أوردرات"], ["", money2(Math.round(d.spent)), "اشترى بـ (" + esc(d.currency || "ج.م") + ")"], [d.delivered ? "ok" : "", fmt(d.delivered), "اتسلم"], [d.returned ? "bad" : "", fmt(d.returned), "رجع"]]
       .map(function (x) { return '<div class="' + x[0] + '"><b>' + x[1] + "</b><small>" + x[2] + "</small></div>"; }).join("");
@@ -7834,7 +7839,7 @@
   // They download all together and run in this order (async=false): one after the other took ~0.7 s each on the live site.
   // Browsers and Cloudflare keep shop-admin/ a week (web.template.config), so a change needs a new SHOP_V. The deploy
   // (ci-deploy.ps1) also adds the files' own fingerprint to SHOP_V, so a forgotten bump can't leave anyone on old files.
-  var shopFiles = null, SHOP_V = "20261128a", shopCss = false, shopGot = 0, shopDone = [];
+  var shopFiles = null, SHOP_V = "20261130a", shopCss = false, shopGot = 0, shopDone = [];
   var SHOP_JS = ["app", "qr", "catalog", "sell", "desk", "look", "ship", "deliver", "team", "rew", "ship2", "card", "cat", "seasons", "abtest", "domain", "api"];
   function shopUrl(f) { return "shop-admin/" + f + "?v=" + SHOP_V; }
   function shopLoad() {

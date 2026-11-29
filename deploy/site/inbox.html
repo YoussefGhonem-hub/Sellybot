@@ -108,6 +108,21 @@
   .none{padding:40px 20px;text-align:center;color:var(--muted);font-size:14px}
   .none b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
 
+  /* «ابدأ محادثة واتساب» (a number typed in the search) and the customer's orders over the chat (InboxStart.cs) */
+  .startc{display:flex;gap:10px;align-items:center;margin:10px;padding:11px 12px;border:1px dashed var(--brand);border-radius:14px;background:var(--soft);cursor:pointer;text-align:start;width:calc(100% - 20px);color:var(--ink);font:inherit}
+  .startc .av{background:linear-gradient(135deg,var(--brand),var(--brand2))}
+  .startc b{display:block;font-size:14px}.startc small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+  .startc[disabled]{cursor:default;border-style:solid;border-color:var(--line)}
+  .ords{flex:none;display:flex;gap:6px;align-items:center;padding:7px 14px;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:thin;font-size:13px}
+  .ords .sum{flex:none;color:var(--muted);white-space:nowrap}
+  .ord{flex:none;display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--bg);color:var(--ink);text-decoration:none;white-space:nowrap}
+  a.ord:hover{border-color:var(--brand)}
+  .ord i{font-style:normal;font-size:11.5px;padding:0 7px;border-radius:999px;background:var(--soft);color:var(--muted)}
+  .ord small{color:var(--muted)}
+  .ord i.ok{background:#e6f6ec;color:#1f7a45}.ord i.bad{background:#fde8e8;color:#a32020}.ord i.y{background:#fff1d6;color:#8a5200}
+  :root[data-theme=dark] .ord i.ok{background:#173322;color:#8be0aa}:root[data-theme=dark] .ord i.bad{background:#3a1c18;color:#ffb3a8}:root[data-theme=dark] .ord i.y{background:#3a2c12;color:#f3c977}
+  .ords .all{flex:none;color:var(--brand);text-decoration:none;white-space:nowrap;font-weight:600}
+
   .thread{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0;background:var(--bg)}
   .empty{flex:1;display:grid;place-items:center;text-align:center;color:var(--muted);padding:20px}
   .empty img{width:64px;opacity:.9;margin-bottom:8px}
@@ -227,6 +242,7 @@
       </div>
       <div class="filters">
         <input type="search" id="q" placeholder="دوّر باسم أو رقم" aria-label="دوّر باسم أو رقم">
+        <button class="ic-btn" id="newBtn" type="button" title="محادثة واتساب جديدة برقم الزبون" aria-label="محادثة واتساب جديدة برقم الزبون"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
         <select id="chanSel" aria-label="القناة">
           <option value="">كل القنوات</option><option value="wa">واتساب</option><option value="fb">مسنجر</option><option value="ig">إنستجرام</option><option value="tg">تيليجرام</option>
         </select>
@@ -246,6 +262,7 @@
             <a class="pill" id="crmLink" href="#" target="_blank" rel="noopener" hidden>👤 ملف الزبون</a>
           </div>
         </div>
+        <div class="ords" id="ords" hidden></div>
         <div class="msgs" id="msgs" aria-live="polite"></div>
         <div class="composer" id="composer">
           <div class="cmp-tabs"><button type="button" id="modeReply" class="on">💬 رد للزبون</button><button type="button" id="modeNote">📝 ملاحظة للفريق</button></div>
@@ -339,7 +356,7 @@
   function hhmm(iso) { return new Date(iso).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }); }
 
   // ---------- the list ----------
-  var view = "waiting", chanF = "", q = "", chats = [], cur = null, seenAt = {}, firstList = true;
+  var view = "waiting", chanF = "", q = "", chats = [], cur = null, seenAt = {}, firstList = true, startS = null;
   async function start() {
     $("app").hidden = false;
     $("storeName").textContent = me.store; $("meName").textContent = me.owner ? "انت (صاحب المتجر)" : me.name; avatar($("meAv"), me.name);
@@ -351,7 +368,9 @@
     if ("Notification" in window && Notification.permission === "default") $("notifyBtn").hidden = false;
     await loadList();
     if (view === "waiting" && !chats.length && +$("nAll").textContent > 0) setView("all");
-    var m = /^#(\w+)\/(.+)$/.exec(location.hash); if (m) open(m[1], decodeURIComponent(m[2]));
+    var nw = /^#new\/(\d{8,15})(?:\/(.*))?$/.exec(location.hash), m = /^#(\w+)\/(.+)$/.exec(location.hash), tx = "";
+    if (nw) { try { tx = nw[2] ? decodeURIComponent(nw[2]).slice(0, 1000) : ""; } catch (e) { } if (history.replaceState) history.replaceState(null, "", location.pathname + location.search); startChat(nw[1], tx); }
+    else if (m) open(m[1], decodeURIComponent(m[2]));
     tick();
   }
   function setView(v) { view = v; document.querySelectorAll("#views button").forEach(function (b) { b.classList.toggle("on", b.dataset.view === v); }); loadList(); }
@@ -366,13 +385,16 @@
     try { d = await api(url); } catch (e) { if (e.status === 401) location.reload(); return; }
     notifyNew(d.chats);
     chats = older ? chats.concat(d.chats) : d.chats;
+    if (!older) startS = d.start || null;
     $("nWaiting").textContent = d.counts.waiting; $("nMine").textContent = d.counts.mine; $("nAll").textContent = d.counts.all;
     document.title = (d.counts.unread ? "(" + d.counts.unread + ") " : "") + "SellyChat";
     renderList(d.more);
   }
   function renderList(more) {
     var box = $("list"); box.textContent = "";
+    if (startS && q && !chats.some(function (c) { return c.phone === startS.phone; })) box.appendChild(startCard(startS));
     if (!chats.length) {
+      if (startS && q) return;
       var n = el("div", "none"); n.appendChild(el("b", "", view === "waiting" ? "مفيش حد مستني رد 👌" : view === "mine" ? "مفيش محادثات معاك" : view === "done" ? "مفيش محادثات خلصت" : "لسه مفيش محادثات"));
       n.appendChild(el("span", "", view === "waiting" ? "أول ما زبون يكتب، المحادثة بتظهر هنا." : q ? "جرّب كلمة تانية." : "المحادثات بتبدأ لما زبون يبعت رسالة على أي قناة مربوطة."));
       box.appendChild(n); return;
@@ -396,6 +418,49 @@
       box.appendChild(it);
     });
     if (more) { var m = el("button", "btn ghost sm more", "محادثات أقدم"); m.type = "button"; m.onclick = function () { loadList(true); }; box.appendChild(m); }
+  }
+
+  // ---------- «محادثة جديدة»: WhatsApp to a number (the search, the ＋ button, «💬 كلّمه في محادثاتي» from an order: #new/<number>[/<text>]) ----------
+  function nf(n) { return Number(n || 0).toLocaleString("ar-EG"); }
+  function startCard(s) {
+    var b = el("button", "startc"); b.type = "button";
+    b.appendChild(el("span", "av", "💬"));
+    var t = el("div"); t.appendChild(el("b", "", s.can ? "ابدأ محادثة واتساب مع " + s.local : "مفيش محادثة مع " + s.local));
+    t.appendChild(el("small", "", s.can ? [s.name, s.orders ? (s.orders === 1 ? "أوردر واحد" : s.orders === 2 ? "أوردرين" : nf(s.orders) + (s.orders <= 10 ? " أوردرات" : " أوردر")) : ""].filter(Boolean).join(" · ") || "من رقم واتساب المتجر" : "اربط واتساب المتجر الأول عشان تقدر تبعتله."));
+    b.appendChild(t);
+    if (!s.can) b.disabled = true; else b.onclick = function () { startChat(s.phone); };
+    return b;
+  }
+  async function startChat(phone, text) {
+    var d;
+    try { d = await api(API + "start", { json: { phone: phone } }); } catch (e) { toast(e.message, true); return; }
+    if (q) { $("q").value = ""; q = ""; }
+    if (view !== "all") setView("all"); else loadList();
+    await open(d.chan, d.chat);
+    if (text && !$("text").value) { $("text").value = text; $("text").dispatchEvent(new Event("input")); }
+  }
+  $("newBtn").onclick = async function () {
+    var v = await sbPrompt("اكتب موبايل الزبون، وهتبدأ محادثة واتساب معاه من رقم المتجر.", "", { title: "💬 محادثة جديدة", type: "tel", required: true, placeholder: "01001234567", ok: "ابدأ" });
+    if (v) startChat(v);
+  };
+
+  // the customer's orders, from every place the store sells (newest first), over the chat
+  var ST = { "new": ["جديد", "y"], noreply: ["مردّش", "y"], confirmed: ["متأكد", ""], shipped: ["اتشحن", ""], out: ["مع المندوب", ""], delivered: ["اتسلّم", "ok"], returned: ["رجع", "bad"], cancelled: ["اتلغى", "bad"], open: ["مفتوح", ""] };
+  function ords(o) {
+    var box = $("ords"); box.textContent = "";
+    if (!o || !o.all) { box.hidden = true; return; }
+    box.hidden = false;
+    box.appendChild(el("span", "sum", "🧾 " + (o.all === 1 ? "أوردر واحد" : o.all === 2 ? "أوردرين" : nf(o.all) + (o.all <= 10 ? " أوردرات" : " أوردر")) + (o.got ? " · استلم " + nf(o.got) : "") + (o.back ? " · رجّع " + nf(o.back) : "")));
+    o.list.forEach(function (x) {
+      var a = el(x.link ? "a" : "span", "ord"); if (x.link) { a.href = x.link; a.target = "_blank"; a.rel = "noopener"; }
+      a.appendChild(el("b", "", x.name));
+      var st = ST[x.st] || [x.st, ""]; a.appendChild(el("i", st[1], st[0]));
+      if (x.total != null) a.appendChild(el("span", "", nf(Math.round(x.total)) + (x.cur && x.cur !== "EGP" ? " " + x.cur : " ج.م")));
+      a.appendChild(el("small", "", new Date(x.at).toLocaleDateString("ar-EG", { day: "numeric", month: "short" })));
+      if (x.items) a.title = x.items;
+      box.appendChild(a);
+    });
+    if (o.file) { var f = el("a", "all", "ملف الزبون ←"); f.href = o.file; f.target = "_blank"; f.rel = "noopener"; box.appendChild(f); }
   }
 
   // a new message from a customer while the page is open: a sound, and a notification when the page isn't in front
@@ -435,7 +500,7 @@
     try { d = await api(API + "chat&chan=" + encodeURIComponent(chan) + "&chat=" + encodeURIComponent(chat) + "&seen=1"); }
     catch (e) { toast(e.message, true); return; }
     if (!cur || cur.chan !== chan || cur.chat !== chat) return;
-    head(d.chat); add(d.messages, d.notes, false, d.more); bottom();
+    head(d.chat); ords(d.orders); add(d.messages, d.notes, false, d.more); bottom();
     var c = chats.find(function (x) { return x.chan === chan && x.chat === chat; }); if (c) { c.unread = 0; renderList(); }
     if (!matchMedia("(pointer:coarse)").matches) $("text").focus();
   }

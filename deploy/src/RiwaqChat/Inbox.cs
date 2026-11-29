@@ -704,7 +704,9 @@ WHEN NOT MATCHED AND @k = 1 THEN INSERT (StoreId, Chan, ChatId, LastAt, LastText
                 {
                     DateTime b; DateTime? before = DateTime.TryParse(req.QueryString["before"] ?? "", null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out b) ? b : (DateTime?)null;
                     var list = Inbox.List(c, w, (req.QueryString["view"] ?? "waiting").ToLowerInvariant(), req.QueryString["chan"], req.QueryString["q"], before);
-                    Web.Json(res, 200, new Dictionary<string, object> { { "chats", list.Select(x => Inbox.ChatJson(c, w.Store, x, names)).ToArray() }, { "counts", Inbox.Counts(c, w) }, { "more", list.Count == 40 } });
+                    // a number typed in the search: who it is and «ابدأ محادثة واتساب» (InboxStart.cs)
+                    var start = before.HasValue ? null : InboxStart.Suggest(c, w, req.QueryString["q"]);
+                    Web.Json(res, 200, new Dictionary<string, object> { { "chats", list.Select(x => Inbox.ChatJson(c, w.Store, x, names)).ToArray() }, { "counts", Inbox.Counts(c, w) }, { "more", list.Count == 40 }, { "start", start } });
                     return;
                 }
                 if (action == "chat")
@@ -719,7 +721,9 @@ WHEN NOT MATCHED AND @k = 1 THEN INSERT (StoreId, Chan, ChatId, LastAt, LastText
                     if (req.QueryString["seen"] == "1" && x.Unread > 0)
                         using (var cmd = Db.Cmd(c, "UPDATE dbo.InboxChats SET Unread=0 WHERE StoreId=@s AND Chan=@ch AND ChatId=@c", "@s", w.Store.Id, "@ch", chan, "@c", chat)) cmd.ExecuteNonQuery();
                     var d = Inbox.ChatJson(c, w.Store, x, names);
-                    Web.Json(res, 200, new Dictionary<string, object> { { "chat", d }, { "messages", msgs }, { "notes", before > 0 ? new List<Dictionary<string, object>>() : Inbox.Notes(c, w.Store.Id, chan, chat, note, names) }, { "more", more } });
+                    // the customer's orders beside the chat, when it opens (not on every poll)
+                    var orders = after == 0 && before == 0 ? InboxStart.Orders(c, w, chan, chat) : null;
+                    Web.Json(res, 200, new Dictionary<string, object> { { "chat", d }, { "messages", msgs }, { "notes", before > 0 ? new List<Dictionary<string, object>>() : Inbox.Notes(c, w.Store.Id, chan, chat, note, names) }, { "more", more }, { "orders", orders } });
                     return;
                 }
                 if (action == "snippets")
@@ -772,6 +776,14 @@ WHEN NOT MATCHED AND @k = 1 THEN INSERT (StoreId, Chan, ChatId, LastAt, LastText
             var body = Web.Body(req, 6000);
             using (var c = Db.Open())
             {
+                // «محادثة جديدة»: a WhatsApp chat to a number (InboxStart.cs)
+                if (action == "start")
+                {
+                    string chan, chat; var why = InboxStart.Start(c, w, Web.Str(body, "phone", 40) ?? "", Web.Int(body, "line") ?? 0, out chan, out chat);
+                    if (why != null) { Web.Error(res, 400, "not_started", why); return; }
+                    Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "chan", chan }, { "chat", chat } });
+                    return;
+                }
                 if (action == "note" || action == "assign" || action == "status" || action == "bot" || action == "read")
                 {
                     string chan = Chan(req, body), chat = ChatId(req, body);

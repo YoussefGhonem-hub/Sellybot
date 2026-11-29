@@ -233,7 +233,9 @@ namespace RiwaqChat
                 "stack", ShopJson.Bool(top("stack")), "returnsDays", Math.Max(14, Math.Min(90, ShopJson.Int(top("returnsDays"), 14))),
                 "vacation", D("on", ShopJson.Bool(ShopJson.At(va, "on")), "until", Regex.IsMatch(ShopJson.Str(ShopJson.At(va, "until"), 10), @"^\d{4}-\d\d-\d\d$") ? ShopJson.Str(ShopJson.At(va, "until"), 10) : "", "msg", Pair(ShopJson.At(va, "msg"), 200)),
                 "alerts", D("wa", ShopJson.Bool(ShopJson.At(al, "wa"), true), "cancel", ShopJson.Bool(ShopJson.At(al, "cancel"), true), "edit", ShopJson.Bool(ShopJson.At(al, "edit"), true), "return", ShopJson.Bool(ShopJson.At(al, "return"), true), "review", ShopJson.Bool(ShopJson.At(al, "review"), true), "pay", ShopJson.Bool(ShopJson.At(al, "pay"), true),
-                    "low", ShopJson.Bool(ShopJson.At(al, "low"), true), "lowAt", Math.Max(0, Math.Min(100, ShopJson.Int(ShopJson.At(al, "lowAt"), 3))), "shipMsg", ShopJson.Bool(ShopJson.At(al, "shipMsg"), true)));
+                    "low", ShopJson.Bool(ShopJson.At(al, "low"), true), "lowAt", Math.Max(0, Math.Min(100, ShopJson.Int(ShopJson.At(al, "lowAt"), 3))), "shipMsg", ShopJson.Bool(ShopJson.At(al, "shipMsg"), true),
+                    // the reminder, the day and a delivered order (ShopVisits.cs): on unless turned off
+                    "delivered", ShopJson.Bool(ShopJson.At(al, "delivered"), true), "remind", ShopJson.Bool(ShopJson.At(al, "remind"), true), "remindWa", ShopJson.Bool(ShopJson.At(al, "remindWa"), true), "daily", ShopJson.Bool(ShopJson.At(al, "daily"), true), "dailyWa", ShopJson.Bool(ShopJson.At(al, "dailyWa"), true)));
         }
         static decimal Money(object v, decimal max) { return Math.Max(0, Math.Min(max, ShopJson.Dec(v))); }
         // a WhatsApp number as wa.me needs it: 2010...

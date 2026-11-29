@@ -515,6 +515,7 @@ namespace RiwaqChat
                     if (to == "shipped" || to == "out") ShopSelf.Stamp(c, storeId, o);   // «بوصّل بنفسي»: who delivers it, before the messages say so
                     if (to == "out") await Delivery.OnShop(c, s, o);
                     if (to == "shipped") { var sh = Shops.ByStore(c, storeId); if (sh != null) await ShopPay.Shipped(c, s, sh, o); }
+                    if (to == "delivered" && who != "owner") ShopVisits.Delivered(c, storeId, o);   // a shipping company (or the API) delivered it: the owner hears
                 }
             }
             catch (Exception ex) { Log.Error(ex); }

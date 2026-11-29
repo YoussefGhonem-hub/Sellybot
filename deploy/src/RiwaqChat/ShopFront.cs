@@ -226,12 +226,17 @@ namespace RiwaqChat
             int sid = x.Row.StoreId; HostingEnvironment.QueueBackgroundWorkItem(ct => ShopHooks.Reported(sid));
         }
 
-        // visits: v = a new visit, d = the phone's first today, p = a product page, c = first add to the cart, k = checkout opened
+        // visits: v = a new visit, d = the phone's first today, p = a product page, c = first add to the cart, k = checkout opened.
+        // A new visit's hit carries where it came from after a line break ("" = direct; ShopVisits.Came). An older page sends nothing.
         static void Hit(SqlConnection c, ShopFrontHandler.Ctx x, HttpRequest req)
         {
             if (x.Preview || !Web.Allow("shop-hit:" + x.Ip, 120, TimeSpan.FromMinutes(1))) return;
+            if (req.ContentLength > 400) return;
             string t; using (var sr = new StreamReader(req.InputStream, Encoding.UTF8)) t = sr.ReadToEnd();
-            if (t.Length > 24) return;
+            string from = null; int nl = t.IndexOf('\n'); if (nl >= 0) { from = t.Substring(nl + 1); t = t.Substring(0, nl); }
+            if (t.Length > 24 || (from != null && from.Length > 120)) return;
+            ShopVisits.Saw(x.Row.StoreId, x.Ip);   // «موجودين دلوقتي» (memory only)
+            if (from != null && t.IndexOf('v') >= 0) try { ShopVisits.Came(c, x.Row.StoreId, from); } catch (Exception ex) { Log.Error(ex); }
             // one product: p<id> seen, a<id> put in the cart
             var one = Regex.Match(t, @"([pa])(\d{1,9})$"); if (one.Success) { int pid = int.Parse(one.Groups[2].Value); if (x.Data.ById.ContainsKey(pid)) ShopAccount.Seen(c, x.Row.StoreId, pid, one.Groups[1].Value == "p" ? "Views" : "Carts"); t = t.Substring(0, one.Index) + (one.Groups[1].Value == "p" ? "p" : ""); }
             ShopAb.Hit(c, x, req, t);

@@ -40,6 +40,8 @@ namespace RiwaqChat
             switch (a)
             {
                 case "returns": Web.Json(res, 200, ShopReturns.List(c, sh, req.QueryString["st"] ?? "")); return true;
+                // «شوف شكله»: the day's summary and the morning's reminder as they'd go now (ShopVisits.cs), nothing sent
+                case "digest": { string dt, rt; var dl = ShopVisits.DayText(c, sh, out dt); var rl = ShopVisits.RemindText(c, sh, out rt); Web.Json(res, 200, D("day", D("title", dt, "lines", dl), "remind", rl == null ? null : D("title", rt, "lines", rl))); return true; }
                 case "reviews": Web.Json(res, 200, ShopReviews.List(c, sh, req.QueryString["st"] ?? "")); return true;
                 case "posts": Web.Json(res, 200, D("list", Posts(c, sh))); return true;
                 case "post": { var p = Post_(c, sh, id); if (p == null) Web.Error(res, 404, "not_found", "المقال ده مش موجود."); else Web.Json(res, 200, p); return true; }
