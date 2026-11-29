@@ -140,8 +140,19 @@ test('sending: queued at once, "typing…" first, then sent; an idempotency key 
   const a = await fetch(`${base}/instances/${inst}/send-message`, { method: 'POST', headers: { 'x-bridge-secret': SECRET, 'idempotency-key': 'sb-9-0', 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: '201112223334@c.us', text: 'أيوه موجود بـ 450' }) }).then(r => r.json());
   const b = await fetch(`${base}/instances/${inst}/send-message`, { method: 'POST', headers: { 'x-bridge-secret': SECRET, 'idempotency-key': 'sb-9-0', 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: '201112223334@c.us', text: 'أيوه موجود بـ 450' }) }).then(r => r.json());
   assert.equal(a.status, 'pending'); assert.equal(b.message_id, a.message_id); assert.equal(b.duplicate, true);
-  const st = await until(async () => { const r = await api('GET', `/instances/${inst}/messages/${a.message_id}`); return r.body.data.status === 'delivered' ? r : null; });
-  assert.equal(st.body.data.status, 'delivered');
+  // WhatsApp took it: one grey tick = "sent"; then the phone's ticks: delivered, read (never backwards)
+  const st = await until(async () => { const r = await api('GET', `/instances/${inst}/messages/${a.message_id}`); return r.body.data.status === 'sent' ? r : null; });
+  assert.equal(st.body.data.status, 'sent'); assert.ok(st.body.data.sent_at); assert.equal(st.body.data.delivered_at, null);
+  const sentKey = [...fake.sent].reverse().find(x => x.content && x.content.text).key;
+  fake.ticks(inst, sentKey, 3);
+  const d1 = await api('GET', `/instances/${inst}/messages/${a.message_id}`);
+  assert.equal(d1.body.data.status, 'delivered'); assert.ok(d1.body.data.delivered_at); assert.equal(d1.body.data.read_at, null);
+  fake.ticks(inst, sentKey, 4);
+  const d2 = await api('GET', `/instances/${inst}/messages/${a.message_id}`);
+  assert.equal(d2.body.data.status, 'read'); assert.ok(d2.body.data.read_at);
+  fake.ticks(inst, sentKey, 3);   // a late "delivered" doesn't undo "read"
+  assert.equal((await api('GET', `/instances/${inst}/messages/${a.message_id}`)).body.data.status, 'read');
+  fake.ticks(inst, 'SOMEONE-ELSES', 4);   // not ours: nothing happens
   const texts = fake.sent.filter(x => x.content && x.content.text);
   assert.equal(texts.length, 1); assert.equal(texts[0].jid, '201112223334@s.whatsapp.net');
   const order = fake.sent.map(x => x.presence || 'text');

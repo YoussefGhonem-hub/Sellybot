@@ -27,6 +27,14 @@
     '.gr-lnk input{min-width:0}' +
     '.gr-res{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:10px}' +
     '.gr-res table{min-width:520px}' +
+    '.gr-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:12px 0 4px}' +
+    '.gr-sum button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:10px 12px;text-align:start;cursor:pointer;font:inherit}' +
+    '.gr-sum button b{display:block;font-size:22px;line-height:1.2}.gr-sum button span{font-size:12.5px;color:var(--muted)}' +
+    '.gr-sum button.on{border-color:var(--brand);box-shadow:0 0 0 2px color-mix(in srgb,var(--brand) 25%,transparent)}' +
+    '.gr-sum .t-ok b{color:var(--ok)}.gr-sum .t-bad b{color:var(--err)}.gr-sum .t-out b{color:#c98a12}' +
+    '.gr-bar .o{background:color-mix(in srgb,var(--ok) 45%,transparent)}' +
+    '.gr-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}' +
+    '.gr-hl{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.gr-hl .pill{font-size:12px}' +
     '.gr-sel{position:sticky;bottom:10px;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);box-shadow:var(--lift);border-radius:16px;padding:10px 14px;margin-top:12px}' +
     '.gr-tool label{display:inline;margin:0}.gr-sort{flex:none;width:auto;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:13px}';
   function css() { if (document.getElementById("grCss")) return; var s = document.createElement("style"); s.id = "grCss"; s.textContent = CSS; document.head.appendChild(s); }
@@ -109,7 +117,9 @@
     ["🛠️", "تحديث مهم (اكتبه)", "أهلًا يا {المتجر} 👋\nتحديث مهم من Sellybot:\n[اكتب التحديث هنا]\n\nلو عندك أي سؤال ابعتلنا هنا 🙏"]
   ];
 
+  var curRoot = null;
   function drawPhones(root) {
+    curRoot = root;
     var s = data.send || {}, L = s.limits || {};
     root.innerHTML =
       '<div class="gr-top">' +
@@ -204,12 +214,22 @@
     } catch (x) { H.toast(x.message, true); btn.disabled = false; }
   }
 
-  var ST = { waiting: ["مستني", ""], sending: ["بيتبعت", "info"], sent: ["اتبعت", "ok"], delivered: ["وصل ✓", "ok"], failed: ["ماوصلش", "err"], skipped: ["اتشال", ""] };
-  function counts(o) { var c = o.counts || {}; return { done: (c.sent || 0) + (c.delivered || 0), bad: c.failed || 0, skip: c.skipped || 0, wait: (c.waiting || 0) + (c.sending || 0), stop: c.stopped || 0 }; }
+  // what became of each number (2026-11-30, the user: «عايز اشوف ايه الرسايل اللي وصلت وايه اللي فشلت»). Our own WhatsApp server tells the ticks:
+  // sent = ✓ left Sellybot's number (WhatsApp took it), delivered = ✓✓ reached the merchant's phone, readAt = 👁 read (only when they keep read receipts on)
+  var ST = { waiting: ["⏳ في الدور", ""], sending: ["⏳ بيتبعت", "info"], sent: ["✓ اتبعت، لسه ماوصلش موبايله", "warn"], delivered: ["✓✓ وصل", "ok"], failed: ["✗ فشل", "err"], skipped: ["اتشال", ""] };
+  function counts(o) { var c = o.counts || {}; return { done: (c.sent || 0) + (c.delivered || 0), ok: c.delivered || 0, out: c.sent || 0, read: c.read || 0, bad: c.failed || 0, skip: c.skipped || 0, wait: (c.waiting || 0) + (c.sending || 0), stop: c.stopped || 0 }; }
+  // a failure's reason in plain words
+  function why(note) {
+    var t = String(note || "");
+    if (/NOT_ON_WHATSAPP|NOT_REGISTERED|not on whatsapp|مش على واتساب/i.test(t)) return "الرقم ده مش على واتساب";
+    if (/BAD_CHAT|INVALID/i.test(t)) return "الرقم مكتوب غلط";
+    if (/INSTANCE_NOT_READY|not connected/i.test(t)) return "رقم Sellybot ماكانش متوصل ساعتها";
+    return t;
+  }
   function bar(o) {
     var k = counts(o), t = Math.max(1, o.total || 1);
-    return '<div class="gr-bar"><i class="s" style="width:' + (k.done * 100 / t) + '%"></i><i class="f" style="width:' + (k.bad * 100 / t) + '%"></i><i class="k" style="width:' + (k.skip * 100 / t) + '%"></i></div>' +
-      '<div class="gr-nums"><span>اتبعت <b>' + n(k.done) + '</b> من ' + n(o.total) + '</span>' + (k.wait ? '<span>فاضل <b>' + n(k.wait) + '</b></span>' : '') + (k.bad ? '<span>ماوصلش <b>' + n(k.bad) + '</b></span>' : '') +
+    return '<div class="gr-bar"><i class="s" style="width:' + (k.ok * 100 / t) + '%"></i><i class="o" style="width:' + (k.out * 100 / t) + '%"></i><i class="f" style="width:' + (k.bad * 100 / t) + '%"></i><i class="k" style="width:' + (k.skip * 100 / t) + '%"></i></div>' +
+      '<div class="gr-nums"><span>✓✓ وصل <b>' + n(k.ok) + '</b> من ' + n(o.total) + '</span>' + (k.read ? '<span>👁 قرأها <b>' + n(k.read) + '</b></span>' : '') + (k.out ? '<span>✓ اتبعت ولسه ماوصلش <b>' + n(k.out) + '</b></span>' : '') + (k.wait ? '<span>فاضل <b>' + n(k.wait) + '</b></span>' : '') + (k.bad ? '<span>✗ فشل <b>' + n(k.bad) + '</b></span>' : '') +
       (k.skip ? '<span>اتشال <b>' + n(k.skip) + '</b></span>' : '') + (k.stop ? '<span>ردّوا «وقف» <b>' + n(k.stop) + '</b></span>' : '') + '</div>';
   }
 
@@ -247,25 +267,71 @@
     el.innerHTML = h.length ? h.map(function (o) {
       var k = counts(o);
       return '<div class="li"><div class="grow"><b style="white-space:pre-wrap">' + e((o.text || "").slice(0, 90)) + ((o.text || "").length > 90 ? "…" : "") + '</b>' +
-        '<div class="hint">' + H.date(o.createdAt) + ' · اتبعت ' + n(k.done) + ' من ' + n(o.total) + (k.bad ? ' · ماوصلش ' + n(k.bad) : '') + (o.status === "stopped" ? ' · اتوقفت' : '') + '</div></div>' +
-        '<button class="btn ghost sm" type="button" data-res="' + o.id + '">📋 النتيجة</button></div>';
+        '<div class="hint">' + H.date(o.createdAt) + ' · لـ ' + tj(o.total) + (o.status === "stopped" ? ' · اتوقفت' : '') + '</div>' +
+        '<div class="gr-hl"><span class="pill ok">✓✓ وصل ' + n(k.ok) + '</span>' + (k.read ? '<span class="pill ok">👁 قرأها ' + n(k.read) + '</span>' : '') + (k.out ? '<span class="pill warn">✓ لسه ماوصلش ' + n(k.out) + '</span>' : '') +
+          (k.bad ? '<span class="pill err">✗ فشل ' + n(k.bad) + '</span>' : '') + (k.wait ? '<span class="pill">⏳ في الدور ' + n(k.wait) + '</span>' : '') + '</div></div>' +
+        '<button class="btn ghost sm" type="button" data-res="' + o.id + '">📋 مين وصله ومين لأ</button></div>';
     }).join("") : '<div class="empty"><span class="e-ic">📭</span>لسه مابعتش رسايل للتجار.</div>';
     el.querySelectorAll("[data-res]").forEach(function (b) { b.onclick = function () { results(+b.dataset.res); }; });
   }
 
   // every number of one message and what became of it, in a box (it refreshes itself while the message is going out)
-  var resBox = null;
+  var resBox = null, resF = "all", resData = null;
+  var RES_F = [["all", "الكل", ""], ["ok", "✓✓ وصل", "t-ok"], ["read", "👁 قرأها", "t-ok"], ["out", "✓ لسه ماوصلش", "t-out"], ["bad", "✗ فشل", "t-bad"], ["wait", "⏳ في الدور", ""], ["skip", "اتشال", ""]];
+  function resIn(r, f) {
+    return f === "all" || (f === "ok" && r.status === "delivered") || (f === "read" && !!r.readAt) || (f === "out" && r.status === "sent") ||
+      (f === "bad" && r.status === "failed") || (f === "wait" && (r.status === "waiting" || r.status === "sending")) || (f === "skip" && r.status === "skipped");
+  }
+  function resBody(d) {
+    var k = counts(d), num = { all: d.rows.length, ok: k.ok, read: k.read, out: k.out, bad: k.bad, wait: k.wait, skip: k.skip };
+    var list = d.rows.filter(function (r) { return resIn(r, resF); });
+    return '<p class="sub" style="white-space:pre-wrap;max-height:110px;overflow:auto">' + e(d.text) + '</p>' + bar(d) +
+      '<div class="gr-sum" role="group" aria-label="فرز النتيجة">' + RES_F.filter(function (f) { return f[0] === "all" || num[f[0]]; }).map(function (f) {
+        return '<button type="button" class="' + f[2] + (f[0] === resF ? ' on' : '') + '" data-rf="' + f[0] + '"><b>' + n(num[f[0]] || 0) + '</b><span>' + f[1] + '</span></button>';
+      }).join("") + '</div>' +
+      '<p class="hint">✓ = خرجت من رقم Sellybot · ✓✓ = وصلت موبايل التاجر · 👁 = قراها (لو مش قافل علامة القراية عنده). الحالة بتتحدّث لوحدها كل شوية.</p>' +
+      '<div class="gr-res"><table><thead><tr><th>المتجر</th><th>الرقم</th><th>الحالة</th><th>إمتى / السبب</th></tr></thead><tbody>' + (list.length ? list.map(function (r) {
+        var st = ST[r.status] || [r.status, ""], when = r.status === "failed" ? e(why(r.note)) :
+          r.readAt ? "قراها " + H.ago(r.readAt) : r.deliveredAt ? "وصلت " + H.ago(r.deliveredAt) : r.sentAt ? "اتبعتت " + H.ago(r.sentAt) : e(r.note);
+        return '<tr><td>' + e(r.name) + '</td><td class="ltr" dir="ltr">' + e(phoneTxt(r.phone)) + '</td><td><span class="pill ' + st[1] + '">' + st[0] + '</span>' +
+          (r.readAt ? ' <span class="pill ok">👁 قراها</span>' : '') + (r.stopped ? ' <span class="pill err">ردّ «وقف»</span>' : '') + '</td><td class="hint">' + when + '</td></tr>';
+      }).join("") : '<tr><td colspan="4" class="hint" style="text-align:center;padding:18px">مفيش أرقام هنا.</td></tr>') + '</tbody></table></div>' +
+      '<div class="gr-acts">' + (k.bad ? '<button class="btn sm" type="button" data-ra="again">🔁 ابعت تاني للي فشلوا (' + n(k.bad) + ')</button><button class="btn ghost sm" type="button" data-ra="copy">📋 انسخ أرقام اللي فشلوا</button>' : '') +
+        (k.out ? '<span class="hint" style="align-self:center">«لسه ماوصلش» غالبًا موبايل التاجر مقفول أو مافيهوش نت، وبتوصله أول ما يفتح.</span>' : '') + '</div>';
+  }
+  function resWire(box) {
+    box.querySelectorAll("[data-rf]").forEach(function (b) { b.onclick = function () { resF = b.dataset.rf; box.querySelector(".gr-body").innerHTML = resBody(resData); resWire(box); }; });
+    box.querySelectorAll("[data-ra]").forEach(function (b) { b.onclick = function () { (b.dataset.ra === "again" ? resendFailed : copyFailed)(resData); }; });
+  }
+  function failedRows(d) { return d.rows.filter(function (r) { return r.status === "failed"; }); }
+  function copyFailed(d) {
+    var t = failedRows(d).map(function (r) { return "+" + r.phone + (r.name ? " " + r.name : ""); }).join("\n");
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { H.toast("اتنسخت " + n(failedRows(d).length) + " أرقام ✓"); },
+      function () { if (window.sbCopy) window.sbCopy(t, { title: "أرقام اللي فشلوا", text: " " }); });
+  }
+  // the failed numbers ticked again in the sender, with the same message in the box: check it and press «ابعت»
+  function resendFailed(d) {
+    var want = {}; failedRows(d).forEach(function (r) { want[String(r.phone)] = true; });
+    var ids = (data.merchants || []).filter(function (m) { return want[String(m.phone)] && canSend(m); }).map(function (m) { return m.id; });
+    if (!ids.length) { H.toast("الأرقام دي مش موجودة في قايمة التجار دلوقتي (أو بعتوا «وقف»).", true); return; }
+    if (resBox && resBox.isConnected) { var x = resBox.querySelector("[data-close]"); if (x) x.click(); }
+    openResults = null;
+    var root = curRoot; if (!root || !root.isConnected) return;
+    pick = {}; ids.forEach(function (id) { pick[id] = true; });
+    var ta = root.querySelector("#mpText"); ta.value = d.text || ""; try { sessionStorage.setItem("gr-text", ta.value); } catch (x) { }
+    mpF = "all"; root.querySelectorAll("#mpF button").forEach(function (y) { y.classList.toggle("on", y.dataset.f === "all"); });
+    root.querySelector("#mpQ").value = ""; preview(root); rows(root);
+    ta.scrollIntoView({ behavior: "smooth", block: "center" });
+    H.toast("علّمت على " + tj(ids.length) + " وحطيت نفس الرسالة. راجعها ودوس «ابعت» (الرقم اللي مش على واتساب هيفشل تاني).");
+  }
   async function results(id, again) {
     var d;
     try { d = await H.api("merchants-results", null, "&id=" + id); } catch (x) { if (!again) H.toast(x.message, true); return; }
-    var body = '<p class="sub" style="white-space:pre-wrap">' + e(d.text) + '</p>' + bar(d) +
-      '<div class="gr-res"><table><thead><tr><th>المتجر</th><th>الرقم</th><th>الحالة</th><th>ملاحظة</th></tr></thead><tbody>' + d.rows.map(function (r) {
-        var s = ST[r.status] || [r.status, ""];
-        return '<tr><td>' + e(r.name) + '</td><td class="ltr" dir="ltr">' + e(phoneTxt(r.phone)) + '</td><td><span class="pill ' + s[1] + '">' + s[0] + '</span>' + (r.stopped ? ' <span class="pill err">ردّ «وقف»</span>' : '') + '</td><td class="hint">' + e(r.note) + (r.sentAt ? (r.note ? " · " : "") + H.ago(r.sentAt) : '') + '</td></tr>';
-      }).join("") + '</tbody></table></div>';
-    if (again) { if (resBox && resBox.isConnected) resBox.querySelector(".gr-body").innerHTML = body; else openResults = null; return; }
-    openResults = id;
-    resBox = H.modal('<div class="d-head"><h2>📋 نتيجة كل رقم</h2><button class="x" data-close aria-label="إغلاق">×</button></div><div class="gr-body">' + body + '</div>', true);
+    resData = d;
+    if (again) { if (resBox && resBox.isConnected) { resBox.querySelector(".gr-body").innerHTML = resBody(d); resWire(resBox); } else openResults = null; return; }
+    openResults = id; resF = "all";
+    resBox = H.modal('<div class="d-head"><h2>📋 مين وصلته الرسالة ومين لأ</h2><button class="x" data-close aria-label="إغلاق">×</button></div><div class="gr-body">' + resBody(d) + '</div>', true);
+    resWire(resBox);
   }
 
   // ======================= 3. «📈 نشاط التجار» =======================

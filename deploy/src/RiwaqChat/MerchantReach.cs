@@ -290,11 +290,12 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
             var d = Offers.OfferJson(c, id, false);
             if (d == null || !((string[])d["audience"]).Contains(Audience)) { Web.Error(res, 404, "not_found", "الرسالة دي مش موجودة."); return; }
             var rows = new List<Dictionary<string, object>>();
-            using (var cmd = Db.Cmd(c, "SELECT Phone, Name, Status, Note, SentAt, StoppedAt FROM dbo.BcSends WHERE BroadcastId=@b AND StoreId=@s ORDER BY Id", "@b", id, "@s", s.Id))
+            using (var cmd = Db.Cmd(c, "SELECT Phone, Name, Status, Note, SentAt, StoppedAt, DeliveredAt, ReadAt FROM dbo.BcSends WHERE BroadcastId=@b AND StoreId=@s ORDER BY Id", "@b", id, "@s", s.Id))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
                     rows.Add(new Dictionary<string, object> { { "phone", r["Phone"] }, { "name", r["Name"] as string ?? "" }, { "status", r["Status"] }, { "note", r["Note"] as string ?? "" },
-                        { "sentAt", Iso(r["SentAt"]) }, { "stopped", r["StoppedAt"] != DBNull.Value } });
+                        { "sentAt", Iso(r["SentAt"]) }, { "stopped", r["StoppedAt"] != DBNull.Value },
+                        { "deliveredAt", Iso(r["DeliveredAt"]) }, { "readAt", Iso(r["ReadAt"]) } });
             d["rows"] = rows;
             Web.Json(res, 200, d);
         }

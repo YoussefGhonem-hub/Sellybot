@@ -45,7 +45,7 @@ export class FakeWa {
         async sendMessage(jid, content) {
           if (!open) throw new Error('not connected');
           const key = { id: `FAKE${id}${++n}`, remoteJid: jid, fromMe: true };
-          self.sent.push({ instance: id, jid, content: content.image && Buffer.isBuffer(content.image) ? { ...content, image: `<${content.image.length} bytes>` } : content, at: Date.now() });
+          self.sent.push({ instance: id, jid, key: key.id, content: content.image && Buffer.isBuffer(content.image) ? { ...content, image: `<${content.image.length} bytes>` } : content, at: Date.now() });
           return { key, message: content.text ? { conversation: content.text } : { imageMessage: { caption: content.caption || '' } } };
         },
         async sendPresenceUpdate(state, jid) { self.sent.push({ instance: id, jid, presence: state, at: Date.now() }); },
@@ -82,6 +82,9 @@ export class FakeWa {
     s.ev.emit('messages.upsert', { messages: [m], type });
     return m.key.id;
   }
+
+  // the other phone's ticks on something we sent: 3 = reached the phone, 4 = read
+  ticks(id, waId, status) { this.#sock(id).ev.emit('messages.update', [{ key: { id: waId, fromMe: true, remoteJid: 'x@s.whatsapp.net' }, update: { status } }]); }
 
   phoneLogout(id) { const s = this.#sock(id); fs.rmSync(`${s.dir}/creds.json`, { force: true }); s._close(401); }
   drop(id) { this.#sock(id)._close(428); }

@@ -36,6 +36,7 @@ export class BridgeError extends Error {
   constructor(status, code, message) { super(message || code); this.status = status; this.code = code; }
 }
 
+const RANK = { pending: 0, sent: 1, delivered: 2, read: 3 };   // how far a sent message got
 export class Session {
   constructor({ id, name, createdAt, cfg, log, makeSocket, media, emit, qrToDataUrl, now = Date.now }) {
     Object.assign(this, { id, name: name || id, createdAt: createdAt || new Date(now()).toISOString(), cfg, log, makeSocket, media, emit, qrToDataUrl, now });
@@ -46,7 +47,8 @@ export class Session {
     this.seen = new Seen(4000, 12 * 3600e3, now);        // message ids already passed on to Sellybot
     this.sentIds = new Seen(3000, 6 * 3600e3, now);      // what we sent (never passed back as the owner typing)
     this.idem = new Seen(5000, 24 * 3600e3, now);        // Sellybot's idempotency keys -> our message id
-    this.statuses = new Seen(8000, 24 * 3600e3, now);    // our message id -> { status, error }
+    this.statuses = new Seen(8000, 24 * 3600e3, now);    // our message id -> { status, error, sent_at, delivered_at, read_at }
+    this.byWa = new Seen(8000, 24 * 3600e3, now);        // WhatsApp's id of what we sent -> our message id (its ticks come back by that id)
     this.recent = new Seen(500, 3600e3, now);            // what we sent, for WhatsApp's retry requests (getMessage)
     this.onWa = new Seen(5000, 24 * 3600e3, now);        // "is this number on WhatsApp?" answers
     this.talked = new Seen(20000, 7 * 24 * 3600e3, now); // customers who wrote to this number (surely on WhatsApp)
@@ -90,6 +92,7 @@ export class Session {
         this.sock = sock; this.download = download; this.authedNow = authed;
         sock.ev.on('connection.update', u => this.#onConnection(sock, u));
         sock.ev.on('messages.upsert', u => this.#onUpsert(u).catch(e => this.log.warn('upsert failed', { instance: this.id, error: e.message })));
+        sock.ev.on('messages.update', u => { try { this.#onTicks(u); } catch (e) { this.log.warn('ticks failed', { instance: this.id, error: e.message }); } });
       } catch (e) {
         this.log.warn('connect failed', { instance: this.id, error: e.message });
         this.sock = null;
@@ -296,7 +299,9 @@ export class Session {
       if (textForTyping != null) sock.sendPresenceUpdate('paused', jid).catch(() => { });
       const waId = sent && sent.key && sent.key.id;
       if (waId) { this.sentIds.add(waId); this.recent.set(waId, sent.message); }
-      this.statuses.set(mid, { status: 'delivered', wa_id: waId || '' });
+      // WhatsApp's server took it (one grey tick): "sent". "delivered" (two ticks) and "read" (blue) come later in messages.update.
+      this.statuses.set(mid, { status: 'sent', wa_id: waId || '', sent_at: new Date(this.now()).toISOString() });
+      if (waId) this.byWa.set(waId, mid);
     }).catch(e => {
       this.statuses.set(mid, { status: 'failed', error: e.code || 'SEND_FAILED' });
       this.log.warn('send failed', { instance: this.id, error: e.message });
@@ -327,6 +332,23 @@ export class Session {
   }
 
   messageStatus(mid) { return this.statuses.get(mid) || null; }
+
+  // the ticks of what we sent: WAMessageStatus 3 = DELIVERY_ACK (reached the phone), 4 = READ, 5 = PLAYED. A status only moves forward.
+  #onTicks(updates) {
+    for (const u of updates || []) {
+      const key = u && u.key, st = u && u.update && u.update.status;
+      if (!key || !key.fromMe || st == null) continue;
+      const mid = this.byWa.get(key.id); if (!mid) continue;
+      const cur = this.statuses.get(mid); if (!cur || cur.status === 'failed') continue;
+      const n = typeof st === 'number' ? st : ({ DELIVERY_ACK: 3, READ: 4, PLAYED: 5 })[String(st)] || 0;
+      const to = n >= 4 ? 'read' : n === 3 ? 'delivered' : null;
+      if (!to || RANK[to] <= (RANK[cur.status] || 0)) continue;
+      const at = new Date(this.now()).toISOString(), next = { ...cur, status: to };
+      if (!next.delivered_at) next.delivered_at = at;
+      if (to === 'read') next.read_at = at;
+      this.statuses.set(mid, next);
+    }
+  }
 
   async lidPhone(lid) {
     this.#ready();

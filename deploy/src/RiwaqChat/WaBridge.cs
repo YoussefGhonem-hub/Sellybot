@@ -237,7 +237,8 @@ namespace RiwaqChat
             var d = WaJson.O(r, "data") ?? r;
             string status = (WaJson.S(d, "status") ?? "").ToLowerInvariant(), err = WaJson.S(d, "error_code");
             if (status == "failed" || !string.IsNullOrEmpty(err)) return new Wapilot.Sent { Status = "failed", Error = err ?? "failed" };
-            if (status == "delivered" || status == "sent" || status == "read") return new Wapilot.Sent { Status = "delivered" };
+            // "sent" = WhatsApp's server took it (one grey tick); "delivered" = it reached the phone (two ticks); "read" = blue ticks
+            if (status == "sent" || status == "delivered" || status == "read") return new Wapilot.Sent { Status = status };
             return new Wapilot.Sent { Status = "pending" };
         }
 

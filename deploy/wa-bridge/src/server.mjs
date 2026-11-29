@@ -92,7 +92,7 @@ export function createBridge(cfg, { makeSocket, fetchFn, log = makeLog('info'), 
     ['GET', /^\/instances\/([a-z0-9]+)\/messages\/([A-Za-z0-9]+)$/, async (req, res, [id, mid]) => {
       const st = manager.get(id).messageStatus(mid);
       if (!st) return json(res, 404, { code: 'MESSAGE_NOT_FOUND', message: 'unknown message id' });
-      json(res, 200, { data: { id: mid, status: st.status, error_code: st.error || null } });
+      json(res, 200, { data: { id: mid, status: st.status, error_code: st.error || null, sent_at: st.sent_at || null, delivered_at: st.delivered_at || null, read_at: st.read_at || null } });
     }],
     ['GET', /^\/instances\/([a-z0-9]+)\/lids\/([0-9]+(?:@lid)?)$/, async (req, res, [id, lid]) => json(res, 200, { lid, phone: await manager.get(id).lidPhone(lid) })],
     ['POST', /^\/webhook-test$/, async (req, res) => json(res, 200, await webhook.ping())],

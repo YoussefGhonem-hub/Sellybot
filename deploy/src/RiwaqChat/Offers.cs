@@ -413,7 +413,7 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
             using (var c = Db.Open())
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.BcSends SET Status='waiting', ClaimedAt=NULL WHERE Status='sending' AND ClaimedAt < DATEADD(MINUTE,-10,SYSUTCDATETIME())"))
                     cmd.ExecuteNonQuery();   // a run that died mid-send: the same idempotency key makes sending it again safe
-            try { await CheckSent(30); } catch (Exception ex) { Log.Error(ex); }
+            try { await CheckSent(60); } catch (Exception ex) { Log.Error(ex); }
             var rnd = new Random();
             while (!ct.IsCancellationRequested && DateTime.UtcNow < until)
             {
@@ -655,7 +655,8 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
             var creds = new Dictionary<int, Tuple<string, string>>();
             using (var c = Db.Open())
             {
-                using (var cmd = Db.Cmd(c, @"SELECT TOP (@n) Id, StoreId, WaMsgId FROM dbo.BcSends WHERE Status='sent' AND WaMsgId IS NOT NULL
+                // 'sent' until it reaches the phone, then 'delivered' until it's read (our own server tells both; Wapilot only "went out")
+                using (var cmd = Db.Cmd(c, @"SELECT TOP (@n) Id, StoreId, WaMsgId FROM dbo.BcSends WHERE (Status='sent' OR (Status='delivered' AND ReadAt IS NULL)) AND WaMsgId IS NOT NULL
                     AND SentAt < DATEADD(MINUTE,-2,SYSUTCDATETIME()) AND SentAt > DATEADD(DAY,-2,SYSUTCDATETIME())
                     AND (CheckedAt IS NULL OR CheckedAt < DATEADD(MINUTE,-20,SYSUTCDATETIME())) ORDER BY CheckedAt, Id", "@n", max))
                 using (var r = cmd.ExecuteReader()) while (r.Read()) rows.Add(Tuple.Create(r.GetInt64(0), r.GetInt32(1), r.GetString(2)));
@@ -679,8 +680,10 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
             using (var c = Db.Open())
                 foreach (var x in results)
                 {
-                    string sql = x.Item2 == null || x.Item2.Status == "pending" ? "UPDATE dbo.BcSends SET CheckedAt=SYSUTCDATETIME() WHERE Id=@id"
-                        : x.Item2.Status == "delivered" ? "UPDATE dbo.BcSends SET Status='delivered', CheckedAt=SYSUTCDATETIME() WHERE Id=@id"
+                    string st = x.Item2 == null ? "pending" : x.Item2.Status;
+                    string sql = st == "pending" || st == "sent" ? "UPDATE dbo.BcSends SET CheckedAt=SYSUTCDATETIME() WHERE Id=@id"
+                        : st == "delivered" ? "UPDATE dbo.BcSends SET Status='delivered', DeliveredAt=ISNULL(DeliveredAt,SYSUTCDATETIME()), CheckedAt=SYSUTCDATETIME() WHERE Id=@id"
+                        : st == "read" ? "UPDATE dbo.BcSends SET Status='delivered', DeliveredAt=ISNULL(DeliveredAt,SYSUTCDATETIME()), ReadAt=ISNULL(ReadAt,SYSUTCDATETIME()), CheckedAt=SYSUTCDATETIME() WHERE Id=@id"
                         : "UPDATE dbo.BcSends SET Status='failed', Note=@n, CheckedAt=SYSUTCDATETIME() WHERE Id=@id";
                     using (var cmd = Db.Cmd(c, sql, "@id", x.Item1, "@n", x.Item2 == null ? "" : FailNote(x.Item2.Error))) cmd.ExecuteNonQuery();
                 }
@@ -712,6 +715,7 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
             using (var cmd = Db.Cmd(c, "SELECT Status, COUNT(*) FROM dbo.BcSends WHERE BroadcastId=@b GROUP BY Status", "@b", id))
             using (var r = cmd.ExecuteReader()) while (r.Read()) counts[r.GetString(0)] = r.GetInt32(1);
             using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.BcSends WHERE BroadcastId=@b AND StoppedAt IS NOT NULL", "@b", id)) counts["stopped"] = (int)cmd.ExecuteScalar();
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.BcSends WHERE BroadcastId=@b AND ReadAt IS NOT NULL", "@b", id)) counts["read"] = (int)cmd.ExecuteScalar();   // of the delivered ones
             d["counts"] = counts;
             if (details)
             {

@@ -355,8 +355,8 @@ String _cut(String t, int n) => t.length > n ? '${t.substring(0, n)}…' : t;
 
 String _doneLine(Json o) {
   final c = o.m('counts');
-  final done = c.i('sent') + c.i('delivered'), bad = c.i('failed');
-  return 'اتبعت ${fmt(done)} من ${fmt(o.i('total'))}${bad > 0 ? ' · ماوصلش ${fmt(bad)}' : ''}';
+  final ok = c.i('delivered'), out = c.i('sent'), bad = c.i('failed');
+  return '✓✓ وصل ${fmt(ok)} من ${fmt(o.i('total'))}${out > 0 ? ' · ✓ لسه ماوصلش ${fmt(out)}' : ''}${bad > 0 ? ' · ✗ فشل ${fmt(bad)}' : ''}';
 }
 
 /// sent / failed / skipped of one message, as a bar and its numbers
@@ -368,21 +368,23 @@ class Progress extends StatelessWidget {
     final s = Sb.of(context);
     final c = o.m('counts');
     final total = o.i('total') == 0 ? 1 : o.i('total');
-    final done = c.i('sent') + c.i('delivered'), bad = c.i('failed'), skip = c.i('skipped'), wait = c.i('waiting') + c.i('sending'), stop = c.i('stopped');
+    final ok = c.i('delivered'), out = c.i('sent'), read = c.i('read'), done = ok + out, bad = c.i('failed'), skip = c.i('skipped'), wait = c.i('waiting') + c.i('sending'), stop = c.i('stopped');
     Widget part(int v, Color col) => v == 0 ? const SizedBox.shrink() : Expanded(flex: v, child: Container(color: col));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       ClipRRect(
         borderRadius: BorderRadius.circular(99),
         child: SizedBox(
           height: 10,
-          child: Row(children: [part(done, s.ok), part(bad, s.err), part(skip, s.muted), part(total - done - bad - skip > 0 ? total - done - bad - skip : 0, s.line)]),
+          child: Row(children: [part(ok, s.ok), part(out, s.ok.withValues(alpha: .45)), part(bad, s.err), part(skip, s.muted), part(total - done - bad - skip > 0 ? total - done - bad - skip : 0, s.line)]),
         ),
       ),
       const SizedBox(height: 6),
       Wrap(spacing: 12, runSpacing: 4, children: [
-        Text('اتبعت ${fmt(done)} من ${fmt(o.i('total'))}', style: const TextStyle(fontSize: 13)),
+        Text('✓✓ وصل ${fmt(ok)} من ${fmt(o.i('total'))}', style: const TextStyle(fontSize: 13)),
+        if (read > 0) Text('👁 قرأها ${fmt(read)}', style: TextStyle(color: s.ok, fontSize: 13)),
+        if (out > 0) Text('✓ لسه ماوصلش ${fmt(out)}', style: TextStyle(color: s.warn, fontSize: 13)),
         if (wait > 0) Text('فاضل ${fmt(wait)}', style: TextStyle(color: s.muted, fontSize: 13)),
-        if (bad > 0) Text('ماوصلش ${fmt(bad)}', style: TextStyle(color: s.err, fontSize: 13)),
+        if (bad > 0) Text('✗ فشل ${fmt(bad)}', style: TextStyle(color: s.err, fontSize: 13)),
         if (skip > 0) Text('اتشال ${fmt(skip)}', style: TextStyle(color: s.muted, fontSize: 13)),
         if (stop > 0) Text('ردّوا «وقف» ${fmt(stop)}', style: TextStyle(color: s.muted, fontSize: 13)),
       ]),
@@ -390,10 +392,36 @@ class Progress extends StatelessWidget {
   }
 }
 
-const _st = {'waiting': 'مستني', 'sending': 'بيتبعت', 'sent': 'اتبعت', 'delivered': 'وصل ✓', 'failed': 'ماوصلش', 'skipped': 'اتشال'};
+// sent = ✓ left Sellybot's number, delivered = ✓✓ reached the merchant's phone, readAt = 👁 read (the web's admin-growth.js ST)
+const _st = {'waiting': '⏳ في الدور', 'sending': '⏳ بيتبعت', 'sent': '✓ لسه ماوصلش', 'delivered': '✓✓ وصل', 'failed': '✗ فشل', 'skipped': 'اتشال'};
+const _resF = [('all', 'الكل'), ('ok', '✓✓ وصل'), ('read', '👁 قرأها'), ('out', '✓ لسه ماوصلش'), ('bad', '✗ فشل'), ('wait', '⏳ في الدور')];
+bool _in(Json r, String f) => switch (f) {
+      'ok' => r.s('status') == 'delivered',
+      'read' => r.s('readAt').isNotEmpty,
+      'out' => r.s('status') == 'sent',
+      'bad' => r.s('status') == 'failed',
+      'wait' => r.s('status') == 'waiting' || r.s('status') == 'sending',
+      _ => true,
+    };
+String _why(String t) => RegExp(r'NOT_ON_WHATSAPP|NOT_REGISTERED|not on whatsapp|مش على واتساب', caseSensitive: false).hasMatch(t)
+    ? 'الرقم ده مش على واتساب'
+    : RegExp(r'INSTANCE_NOT_READY|not connected', caseSensitive: false).hasMatch(t)
+        ? 'رقم Sellybot ماكانش متوصل ساعتها'
+        : t;
+String _when(Json r) => r.s('status') == 'failed'
+    ? _why(r.s('note'))
+    : r.s('readAt').isNotEmpty
+        ? 'قراها ${ago(r.s('readAt'))}'
+        : r.s('deliveredAt').isNotEmpty
+            ? 'وصلت ${ago(r.s('deliveredAt'))}'
+            : r.s('sentAt').isNotEmpty
+                ? 'اتبعتت ${ago(r.s('sentAt'))}'
+                : r.s('note');
 
-/// every number of one message and what became of it (the web's «📋 نتيجة كل رقم»)
-Future<void> showResults(BuildContext context, int id) => showModalBottomSheet(
+/// every number of one message and what became of it (the web's «📋 مين وصله ومين لأ»), filtered by what became of it
+Future<void> showResults(BuildContext context, int id) {
+  var f = 'all';
+  return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -403,27 +431,41 @@ Future<void> showResults(BuildContext context, int id) => showModalBottomSheet(
         maxChildSize: .95,
         builder: (context, scroll) => LoadView<Json>(
           load: () => Api.I.sa('merchants-results', q: {'id': '$id'}),
-          builder: (context, d, reload) {
+          builder: (context, d, reload) => StatefulBuilder(builder: (context, setSheet) {
             final s = Sb.of(context);
+            final rows = d.ls('rows');
             return ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
-              const Text('📋 نتيجة كل رقم', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+              const Text('📋 مين وصله ومين لأ', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
               const SizedBox(height: 6),
               Text(d.s('text'), style: TextStyle(color: s.muted, fontSize: 13)),
               const SizedBox(height: 10),
               Progress(d),
               const SizedBox(height: 10),
-              for (final r in d.ls('rows'))
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final x in _resF)
+                  if (x.$1 == 'all' || rows.any((r) => _in(r, x.$1)))
+                    ChoiceChip(
+                      label: Text('${x.$2} (${fmt(rows.where((r) => _in(r, x.$1)).length)})'),
+                      selected: f == x.$1,
+                      onSelected: (_) => setSheet(() => f = x.$1),
+                    ),
+              ]),
+              const SizedBox(height: 6),
+              Text('✓ خرجت من رقم Sellybot · ✓✓ وصلت موبايل التاجر · 👁 قراها', style: TextStyle(color: s.muted, fontSize: 12)),
+              for (final r in rows.where((r) => _in(r, f)))
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(r.s('name')),
-                  subtitle: Text([phoneText(r.s('phone')), if (r.s('note').isNotEmpty) r.s('note'), if (r.s('sentAt').isNotEmpty) ago(r.s('sentAt'))].join(' · '), style: TextStyle(color: s.muted, fontSize: 12.5)),
+                  subtitle: Text([phoneText(r.s('phone')), if (_when(r).isNotEmpty) _when(r)].join(' · '), style: TextStyle(color: s.muted, fontSize: 12.5)),
                   trailing: Wrap(spacing: 4, children: [
-                    Pill(_st[r.s('status')] ?? r.s('status'), color: r.s('status') == 'failed' ? s.err : r.s('status') == 'sent' || r.s('status') == 'delivered' ? s.ok : null),
+                    Pill(_st[r.s('status')] ?? r.s('status'), color: r.s('status') == 'failed' ? s.err : r.s('status') == 'sent' ? s.warn : r.s('status') == 'delivered' ? s.ok : null),
+                    if (r.s('readAt').isNotEmpty) Pill('👁', color: s.ok),
                     if (r.b('stopped')) Pill('ردّ «وقف»', color: s.err),
                   ]),
                 ),
             ]);
-          },
+          }),
         ),
       ),
     );
+}
