@@ -805,7 +805,7 @@ ELSE
                 {
                     ChatHandler.Prepared prep;
                     using (var c = Db.Open())
-                        prep = ChatHandler.Prepare(c, s, History(rows, imgs), "wa:" + chatKey, ChannelNote(s, chatKey, ownStore) + (imgs.Count > 0 ? WaImages.Note : "") + pending, extra);
+                        prep = ChatHandler.Prepare(c, s, History(rows, imgs), "wa:" + chatKey, ChannelNote(c, s, chatKey, ownStore) + (imgs.Count > 0 ? WaImages.Note : "") + pending, extra);
                     res = await ChatHandler.Run(prep);
                 }
                 catch (Exception ex)
@@ -875,7 +875,7 @@ ELSE
             return list;
         }
 
-        static string ChannelNote(StoreInfo s, string chatKey, bool ownStore)
+        static string ChannelNote(SqlConnection c, StoreInfo s, string chatKey, bool ownStore)
         {
             var sb = new StringBuilder("المحادثة دي على واتساب (رقم المتجر)، مش على الموقع:\n")
                 .Append("- خلي ردودك قصيرة زي رسايل الواتساب العادية.\n")
@@ -885,6 +885,20 @@ ELSE
             var phone = WaChat.Digits(chatKey);
             if (phone != null && !ownStore && OrderTracking.On(s))   // the Shopify / EasyOrders order tool (the store's own tells ShopBot.Prompt)
                 sb.Append("\n- رقم واتساب الزبون: +").Append(phone).Append(". لو سأل عن أوردر وقال إنه طلب بنفس الرقم ده، استخدمه كرقم الموبايل في أداة الأوردرات من غير ما تطلبه منه تاني.");
+            // Sellybot's own number (linked from admin.html): its instructions talk about forms inside the site chat (sign up, plans,
+            // tickets) and the visitor's own account, and neither exists here. Links instead. When this number is the support number
+            // the site shows (AppSettings WhatsApp), a person reads the same chat: the customer writes the problem here.
+            if (s != null && s.Slug == SiteBot.Slug)
+            {
+                string support = Billing.WaNumber(Billing.WhatsApp(c));
+                bool here = support.Length > 0 && support == (s.WaNumber ?? "");
+                sb.Append("\n- انت هنا على رقم واتساب Sellybot نفسه. مافيش هنا فورمز جوه الشات، ومش بتشوف حساب حد. بدل الفورم ابعت اللينك:\n")
+                  .Append("  • حساب جديد وتجربة مجانية: https://sellybot.online/dashboard.html?signup=1\n")
+                  .Append("  • الأسعار والباقات: https://sellybot.online/pricing.html (والاشتراك من «باقتي» في لوحة التحكم بعد تسجيل الدخول)\n")
+                  .Append(here || support.Length == 0
+                      ? "  • مشكلة في حسابه أو دفع أو أي حاجة محتاجة حد من الفريق: قوله يكتبها هنا بالتفصيل (واسم متجره أو الإيميل اللي سجّل بيه)، وحد من فريق Sellybot هيرد عليه في نفس المحادثة. ماتبعتلوش رقم واتساب الدعم: هو الرقم ده."
+                      : "  • مشكلة في حسابه أو دفع أو أي حاجة محتاجة حد من الفريق: واتساب الدعم https://wa.me/" + support);
+            }
             return sb.ToString();
         }
 
@@ -1016,187 +1030,193 @@ ELSE
                     if (req.HttpMethod == "GET") { Web.Json(res, 200, await State(c, req, s)); return; }
                     if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }
                     string action = (req.QueryString["action"] ?? "").ToLowerInvariant();
-                    // the QR is asked for every 4 s while it's on screen (dashboard.html pollQr, the app's linking screen): its own, larger
-                    // allowance, like wa-lines.ashx. Under the shared 40 an hour it ran out in under 3 minutes and blocked every other action.
-                    if (!(action == "qr" ? Web.Allow("wa-own-qr:" + s.Id, 600, TimeSpan.FromHours(1)) : Web.Allow("wa-own:" + s.Id, 40, TimeSpan.FromHours(1))))
-                    { Web.Error(res, 429, "rate_limited", "جرّبت كتير، استنى شوية وجرّب تاني."); return; }
-                    var body = Web.Body(req, 4000);
-
-                    if (action == "connect")
-                    {
-                        // the owner's own Wapilot account: only while Sellybot itself is on Wapilot (WaProvider = "wapilot")
-                        if (WaBridge.On(c)) { Web.Error(res, 400, "bad_action"); return; }
-                        string token = (Web.Str(body, "token", 600) ?? "").Trim(), pick = (Web.Str(body, "instance", 150) ?? "").Trim();
-                        if (token.Length == 0 && !string.IsNullOrEmpty(s.WaToken)) token = Secrets.Unprotect(s.WaToken) ?? "";   // choosing another number later
-                        if (token.Length < 10 || token.Length > 600 || token.Contains(" ")) { Web.Error(res, 400, "bad_token", "الـ API token مش مظبوط. انسخه زي ما هو من Wapilot."); return; }
-                        List<Wapilot.Instance> list;
-                        try { list = await Wapilot.Instances(token); }
-                        catch (WaException ex) { Web.Error(res, 400, "wapilot", ex.Message); return; }
-                        var usable = list.Where(i => i.IsApi).ToList();
-                        if (usable.Count == 0) usable = list;
-                        if (usable.Count == 0) { Web.Error(res, 400, "no_instances", "مفيش أي رقم على حساب Wapilot ده. اربط رقم واتساب المتجر على Wapilot الأول (بالـ QR)، وبعدين جرّب تاني."); return; }
-                        Wapilot.Instance chosen = pick.Length > 0 ? usable.FirstOrDefault(i => string.Equals(i.Id, pick, StringComparison.OrdinalIgnoreCase)) : (usable.Count == 1 ? usable[0] : null);
-                        if (chosen == null)
-                        {
-                            Web.Json(res, 200, new Dictionary<string, object> { { "choose", usable.Select(i => new Dictionary<string, object> {
-                                { "id", i.Id }, { "name", i.Name }, { "number", i.Number ?? "" }, { "status", i.Status } }).ToList() } });
-                            return;
-                        }
-                        if (WaLines.Extra(c, s.Id) > 0) { Web.Error(res, 400, "has_lines", "عندك أرقام واتساب إضافية مربوطة على حساب Sellybot، فمينفعش تنقل الرقم الأساسي لحساب تاني."); return; }
-                        if (WaAccount.IsPlatform(s))   // moving from Sellybot's number to the owner's own account: free ours
-                            try { await Wapilot.Logout(WaAccount.PlatformToken(c), s.WaInstance); } catch (WaException) { }
-                        string hookKey = string.IsNullOrEmpty(s.WaHookKey) ? WhatsAppBot.NewKey() : s.WaHookKey;   // same URL on reconnect
-                        using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaInstance=@i, WaToken=@t, WaHookKey=@k, WaNumber=@n, WaEnabled=1, WaStatus=NULL WHERE Id=@s",
-                            "@i", chosen.Id, "@t", Secrets.Protect(token), "@k", hookKey, "@n", chosen.Number, "@s", s.Id)) cmd.ExecuteNonQuery();
-                        Web.Json(res, 200, await State(c, req, Db.StoreById(c, s.Id)));
-                        return;
-                    }
-                    if (action == "link")
-                    {
-                        // Sellybot's account: take a free number (not assigned, no phone linked) and start it so it shows a QR
-                        if (!string.IsNullOrEmpty(s.WaInstance)) { Web.Json(res, 200, await State(c, req, s)); return; }
-                        var why = WaAccount.CanAutoAssign(c, s);
-                        if (why != null) { Web.Error(res, 400, "not_available", why); return; }
-                        string picked;
-                        try { picked = await WaAccount.AssignFree(c, s.Id); }
-                        catch (WaException ex)
-                        {
-                            // our server is full: the admin gets a ticket (like an empty pool on Wapilot), the owner the plain reason
-                            if (ex.Code == "BRIDGE_FULL") { WaAccount.AskAdmin(c, s); Web.Error(res, 409, "no_free_number", ex.Message); return; }
-                            Log.Error(ex); Web.Error(res, 400, "wapilot", ex.Status == 0 ? ex.Message : "مقدرناش نجهّز رقم دلوقتي، جرّب كمان شوية."); return;
-                        }
-                        if (picked == null)
-                        {
-                            WaAccount.AskAdmin(c, s);
-                            Web.Error(res, 409, "no_free_number", "كل الأرقام المتاحة مستخدمة دلوقتي. بعتنا للدعم وهنجهّزلك رقم في أقرب وقت، وهيظهرلك هنا الـ QR أول ما يجهز.");
-                            return;
-                        }
-                        Web.Json(res, 200, await State(c, req, Db.StoreById(c, s.Id)));
-                        return;
-                    }
-                    if (string.IsNullOrEmpty(s.WaInstance)) { Web.Error(res, 400, "not_connected", "اربط الواتساب الأول."); return; }
-                    bool platformMode = WaAccount.IsPlatform(s);
-                    // linking a phone and test messages need the service; switching the bot off, unlinking and disconnecting never do
-                    if ((action == "qr" || action == "pair" || action == "test") && !WaAccount.HasService(s))
-                    { Web.Error(res, 400, "no_service", "خدمة الواتساب مش مفعّلة على متجرك دلوقتي. ضيفها أو جدّدها من «باقتي»."); return; }
-
-                    if (action == "qr")
-                    {
-                        if (!platformMode) { Web.Error(res, 400, "bad_action"); return; }
-                        var token = WaAccount.PlatformToken(c);
-                        if (token == null) { Web.Error(res, 400, "not_available", "الواتساب مش متاح دلوقتي، كلّم الدعم."); return; }
-                        var d = new Dictionary<string, object>();
-                        try
-                        {
-                            var st = await Wapilot.Status(token, s.WaInstance);
-                            string status = (st.Status ?? "").ToUpperInvariant();
-                            d["live"] = st.Status ?? "";
-                            if (WaAccount.Linked(status))
-                            {
-                                // the phone already linked as one of the store's extra numbers would answer every customer twice
-                                if (!string.IsNullOrEmpty(st.Number) && st.Number != s.WaNumber && WaLines.IsOwn(c, s, st.Number))
-                                {
-                                    try { await Wapilot.Logout(token, s.WaInstance); } catch (WaException) { }
-                                    d["linked"] = false; d["error"] = "الموبايل ده مربوط خلاص كرقم إضافي على متجرك. امسح الكود من موبايل الرقم الأساسي.";
-                                    Web.Json(res, 200, d); return;
-                                }
-                                d["linked"] = true;
-                                if (!string.IsNullOrEmpty(st.Number) && st.Number != s.WaNumber)
-                                    using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaNumber=@n, WaStatus=NULL WHERE Id=@s", "@n", st.Number, "@s", s.Id)) cmd.ExecuteNonQuery();
-                                d["number"] = st.Number ?? s.WaNumber ?? "";
-                            }
-                            else
-                            {
-                                d["linked"] = false;
-                                if (WaAccount.Stopped(status) && Web.Allow("wa-start:" + s.Id, 6, TimeSpan.FromMinutes(10))) await Wapilot.Start(token, s.WaInstance);
-                                var qi = await Wapilot.QrInfo(token, s.WaInstance);
-                                d["qr"] = qi.Item1 ?? "";
-                                d["pairing"] = qi.Item2;   // a linking code (action "pair") can still be typed in WhatsApp
-                            }
-                        }
-                        catch (WaException ex)
-                        {
-                            d["error"] = ex.Message;
-                            if (Wapilot.NoSubscription(ex.Code)) WaAccount.TellAdmin(c, s, WaAccount.SubSubject, "(رسالة تلقائية) رقم ربط الواتساب اللي اتخصص لمتجري محتاج اشتراك من عندكم، فكود الربط مش بيظهر.");
-                        }
-                        Web.Json(res, 200, d);
-                        return;
-                    }
-                    if (action == "pair")
-                    {
-                        // linking with a code instead of the QR (the owner's phone can't scan a QR shown on its own screen):
-                        // {phone} -> {code, display, expiresIn, phone}, or {linked: true}. "qr" then says linked, as after a scan.
-                        if (!platformMode) { Web.Error(res, 400, "bad_action"); return; }
-                        var token = WaAccount.PlatformToken(c);
-                        if (token == null) { Web.Error(res, 400, "not_available", "الواتساب مش متاح دلوقتي، كلّم الدعم."); return; }
-                        var phone = WaChat.Phone(Web.Str(body, "phone", 40));
-                        if (phone == null) { Web.Error(res, 400, "bad_phone", "اكتب رقم الواتساب اللي هتربطه صح، مثلًا 01001234567."); return; }
-                        if (phone != s.WaNumber && WaLines.IsOwn(c, s, phone)) { Web.Error(res, 400, "same_number", "الرقم ده مربوط خلاص كرقم إضافي على متجرك. اكتب رقم الموبايل الأساسي."); return; }
-                        await PairReply(c, s, token, s.WaInstance, phone, "wa-pair:" + s.Id, res);
-                        return;
-                    }
-                    if (action == "unlink")
-                    {
-                        // logs the phone out of the number (to link a different phone); the number stays with the store
-                        if (!platformMode) { Web.Error(res, 400, "bad_action"); return; }
-                        try { await Wapilot.Logout(WaAccount.PlatformToken(c), s.WaInstance); }
-                        catch (WaException ex) { Web.Error(res, 400, "wapilot", ex.Message); return; }
-                        using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaNumber=NULL, WaStatus=NULL WHERE Id=@s", "@s", s.Id)) cmd.ExecuteNonQuery();
-                        Web.Json(res, 200, await State(c, req, Db.StoreById(c, s.Id)));
-                        return;
-                    }
-
-                    if (action == "enable")
-                    {
-                        object en; bool on = body.TryGetValue("enabled", out en) && en is bool && (bool)en;
-                        using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaEnabled=@e WHERE Id=@s", "@e", on, "@s", s.Id)) cmd.ExecuteNonQuery();
-                        Web.Json(res, 200, new { ok = true, enabled = on });
-                        return;
-                    }
-                    if (action == "test")
-                    {
-                        if (!Web.Allow("wa-test:" + s.Id, 6, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "بعت رسايل تجربة كتير، استنى شوية."); return; }
-                        string phone = WaChat.Phone(Web.Str(body, "phone", 40));
-                        if (phone == null) { Web.Error(res, 400, "bad_phone", "اكتب رقم موبايل صح بكود الدولة، مثلًا 201001234567."); return; }
-                        string text = "✅ رسالة تجربة من " + s.Name + ": الواتساب مربوط بـ Sellybot. ابعت أي سؤال من رقم تاني والمساعد هيرد عليه.";
-                        var mine = WhatsAppBot.Save(c, s.Id, phone, false, text, null);   // so the echo (message.any) isn't taken for the owner typing
-                        try { await Wapilot.Send(WaAccount.Token(c, s), s.WaInstance, phone, text, null); }
-                        catch (WaException ex)
-                        {
-                            if (mine.HasValue) using (var cmd = Db.Cmd(c, "DELETE FROM dbo.WaMessages WHERE Id=@id", "@id", mine.Value)) cmd.ExecuteNonQuery();
-                            Web.Error(res, 400, "wapilot", ex.Message); return;
-                        }
-                        Web.Json(res, 200, new { ok = true });
-                        return;
-                    }
-                    if (action == "new-key")
-                    {
-                        if (platformMode) { Web.Error(res, 400, "bad_action"); return; }
-                        using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaHookKey=@k WHERE Id=@s", "@k", WhatsAppBot.NewKey(), "@s", s.Id)) cmd.ExecuteNonQuery();
-                        Web.Json(res, 200, await State(c, req, Db.StoreById(c, s.Id)));
-                        return;
-                    }
-                    if (action == "disconnect")
-                    {
-                        // the extra numbers (WaLines.cs) lean on the main one: they go first
-                        if (WaLines.Extra(c, s.Id) > 0) { Web.Error(res, 400, "has_lines", "عندك أرقام واتساب إضافية مربوطة. شيلها الأول من «أرقام الواتساب والفريق»، وبعدين الغي ربط الرقم الأساسي."); return; }
-                        // on Sellybot's account the number is let go: our server deletes it, on Wapilot the phone is logged out first
-                        if (platformMode)
-                            try { await Wapilot.Release(WaAccount.PlatformToken(c), s.WaInstance); }
-                            catch (WaException ex) { if (ex.Status != 404) Log.Error(ex); }
-                        using (var cmd = Db.Cmd(c, @"UPDATE dbo.Stores SET WaInstance=NULL, WaToken=NULL, WaHookKey=NULL, WaNumber=NULL, WaStatus=NULL, WaEnabled=0, WaLastAt=NULL WHERE Id=@s;
-                            DELETE FROM dbo.WaMessages WHERE StoreId=@s;", "@s", s.Id)) cmd.ExecuteNonQuery();
-                        Web.Json(res, 200, new { ok = true });
-                        return;
-                    }
-                    Web.Error(res, 400, "bad_action");
+                    await Act(c, req, res, s, action, Web.Body(req, 4000));
                 }
             }
             catch (BadRequestException ex) { Web.Error(res, 400, "bad_request", ex.Message); }
             catch (Exception ex) { Log.Error(ex); Web.Error(res, 500, "server_error", "حصلت مشكلة، جرّب تاني."); }
         }
 
-        static async Task<Dictionary<string, object>> State(SqlConnection c, HttpRequest req, StoreInfo s)
+        // The owner's actions on the store's main number. admin.html runs the same ones on Sellybot's own store, which nobody
+        // signs in to (wa-admin.ashx ?action=site): its number answers anyone who writes with سيلّي, and sends the owners' codes.
+        internal static async Task Act(SqlConnection c, HttpRequest req, HttpResponse res, StoreInfo s, string action, Dictionary<string, object> body)
+        {
+            // the QR is asked for every 4 s while it's on screen (dashboard.html pollQr, the app's linking screen): its own, larger
+            // allowance, like wa-lines.ashx. Under the shared 40 an hour it ran out in under 3 minutes and blocked every other action.
+            if (!(action == "qr" ? Web.Allow("wa-own-qr:" + s.Id, 600, TimeSpan.FromHours(1)) : Web.Allow("wa-own:" + s.Id, 40, TimeSpan.FromHours(1))))
+            { Web.Error(res, 429, "rate_limited", "جرّبت كتير، استنى شوية وجرّب تاني."); return; }
+
+            if (action == "connect")
+            {
+                // the owner's own Wapilot account: only while Sellybot itself is on Wapilot (WaProvider = "wapilot")
+                if (WaBridge.On(c)) { Web.Error(res, 400, "bad_action"); return; }
+                string token = (Web.Str(body, "token", 600) ?? "").Trim(), pick = (Web.Str(body, "instance", 150) ?? "").Trim();
+                if (token.Length == 0 && !string.IsNullOrEmpty(s.WaToken)) token = Secrets.Unprotect(s.WaToken) ?? "";   // choosing another number later
+                if (token.Length < 10 || token.Length > 600 || token.Contains(" ")) { Web.Error(res, 400, "bad_token", "الـ API token مش مظبوط. انسخه زي ما هو من Wapilot."); return; }
+                List<Wapilot.Instance> list;
+                try { list = await Wapilot.Instances(token); }
+                catch (WaException ex) { Web.Error(res, 400, "wapilot", ex.Message); return; }
+                var usable = list.Where(i => i.IsApi).ToList();
+                if (usable.Count == 0) usable = list;
+                if (usable.Count == 0) { Web.Error(res, 400, "no_instances", "مفيش أي رقم على حساب Wapilot ده. اربط رقم واتساب المتجر على Wapilot الأول (بالـ QR)، وبعدين جرّب تاني."); return; }
+                Wapilot.Instance chosen = pick.Length > 0 ? usable.FirstOrDefault(i => string.Equals(i.Id, pick, StringComparison.OrdinalIgnoreCase)) : (usable.Count == 1 ? usable[0] : null);
+                if (chosen == null)
+                {
+                    Web.Json(res, 200, new Dictionary<string, object> { { "choose", usable.Select(i => new Dictionary<string, object> {
+                        { "id", i.Id }, { "name", i.Name }, { "number", i.Number ?? "" }, { "status", i.Status } }).ToList() } });
+                    return;
+                }
+                if (WaLines.Extra(c, s.Id) > 0) { Web.Error(res, 400, "has_lines", "عندك أرقام واتساب إضافية مربوطة على حساب Sellybot، فمينفعش تنقل الرقم الأساسي لحساب تاني."); return; }
+                if (WaAccount.IsPlatform(s))   // moving from Sellybot's number to the owner's own account: free ours
+                    try { await Wapilot.Logout(WaAccount.PlatformToken(c), s.WaInstance); } catch (WaException) { }
+                string hookKey = string.IsNullOrEmpty(s.WaHookKey) ? WhatsAppBot.NewKey() : s.WaHookKey;   // same URL on reconnect
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaInstance=@i, WaToken=@t, WaHookKey=@k, WaNumber=@n, WaEnabled=1, WaStatus=NULL WHERE Id=@s",
+                    "@i", chosen.Id, "@t", Secrets.Protect(token), "@k", hookKey, "@n", chosen.Number, "@s", s.Id)) cmd.ExecuteNonQuery();
+                Web.Json(res, 200, await State(c, req, Db.StoreById(c, s.Id)));
+                return;
+            }
+            if (action == "link")
+            {
+                // Sellybot's account: take a free number (not assigned, no phone linked) and start it so it shows a QR
+                if (!string.IsNullOrEmpty(s.WaInstance)) { Web.Json(res, 200, await State(c, req, s)); return; }
+                var why = WaAccount.CanAutoAssign(c, s);
+                if (why != null) { Web.Error(res, 400, "not_available", why); return; }
+                string picked;
+                try { picked = await WaAccount.AssignFree(c, s.Id); }
+                catch (WaException ex)
+                {
+                    // our server is full: the admin gets a ticket (like an empty pool on Wapilot), the owner the plain reason
+                    if (ex.Code == "BRIDGE_FULL") { WaAccount.AskAdmin(c, s); Web.Error(res, 409, "no_free_number", ex.Message); return; }
+                    Log.Error(ex); Web.Error(res, 400, "wapilot", ex.Status == 0 ? ex.Message : "مقدرناش نجهّز رقم دلوقتي، جرّب كمان شوية."); return;
+                }
+                if (picked == null)
+                {
+                    WaAccount.AskAdmin(c, s);
+                    Web.Error(res, 409, "no_free_number", "كل الأرقام المتاحة مستخدمة دلوقتي. بعتنا للدعم وهنجهّزلك رقم في أقرب وقت، وهيظهرلك هنا الـ QR أول ما يجهز.");
+                    return;
+                }
+                Web.Json(res, 200, await State(c, req, Db.StoreById(c, s.Id)));
+                return;
+            }
+            if (string.IsNullOrEmpty(s.WaInstance)) { Web.Error(res, 400, "not_connected", "اربط الواتساب الأول."); return; }
+            bool platformMode = WaAccount.IsPlatform(s);
+            // linking a phone and test messages need the service; switching the bot off, unlinking and disconnecting never do
+            if ((action == "qr" || action == "pair" || action == "test") && !WaAccount.HasService(s))
+            { Web.Error(res, 400, "no_service", "خدمة الواتساب مش مفعّلة على متجرك دلوقتي. ضيفها أو جدّدها من «باقتي»."); return; }
+
+            if (action == "qr")
+            {
+                if (!platformMode) { Web.Error(res, 400, "bad_action"); return; }
+                var token = WaAccount.PlatformToken(c);
+                if (token == null) { Web.Error(res, 400, "not_available", "الواتساب مش متاح دلوقتي، كلّم الدعم."); return; }
+                var d = new Dictionary<string, object>();
+                try
+                {
+                    var st = await Wapilot.Status(token, s.WaInstance);
+                    string status = (st.Status ?? "").ToUpperInvariant();
+                    d["live"] = st.Status ?? "";
+                    if (WaAccount.Linked(status))
+                    {
+                        // the phone already linked as one of the store's extra numbers would answer every customer twice
+                        if (!string.IsNullOrEmpty(st.Number) && st.Number != s.WaNumber && WaLines.IsOwn(c, s, st.Number))
+                        {
+                            try { await Wapilot.Logout(token, s.WaInstance); } catch (WaException) { }
+                            d["linked"] = false; d["error"] = "الموبايل ده مربوط خلاص كرقم إضافي على متجرك. امسح الكود من موبايل الرقم الأساسي.";
+                            Web.Json(res, 200, d); return;
+                        }
+                        d["linked"] = true;
+                        if (!string.IsNullOrEmpty(st.Number) && st.Number != s.WaNumber)
+                            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaNumber=@n, WaStatus=NULL WHERE Id=@s", "@n", st.Number, "@s", s.Id)) cmd.ExecuteNonQuery();
+                        d["number"] = st.Number ?? s.WaNumber ?? "";
+                    }
+                    else
+                    {
+                        d["linked"] = false;
+                        if (WaAccount.Stopped(status) && Web.Allow("wa-start:" + s.Id, 6, TimeSpan.FromMinutes(10))) await Wapilot.Start(token, s.WaInstance);
+                        var qi = await Wapilot.QrInfo(token, s.WaInstance);
+                        d["qr"] = qi.Item1 ?? "";
+                        d["pairing"] = qi.Item2;   // a linking code (action "pair") can still be typed in WhatsApp
+                    }
+                }
+                catch (WaException ex)
+                {
+                    d["error"] = ex.Message;
+                    if (Wapilot.NoSubscription(ex.Code)) WaAccount.TellAdmin(c, s, WaAccount.SubSubject, "(رسالة تلقائية) رقم ربط الواتساب اللي اتخصص لمتجري محتاج اشتراك من عندكم، فكود الربط مش بيظهر.");
+                }
+                Web.Json(res, 200, d);
+                return;
+            }
+            if (action == "pair")
+            {
+                // linking with a code instead of the QR (the owner's phone can't scan a QR shown on its own screen):
+                // {phone} -> {code, display, expiresIn, phone}, or {linked: true}. "qr" then says linked, as after a scan.
+                if (!platformMode) { Web.Error(res, 400, "bad_action"); return; }
+                var token = WaAccount.PlatformToken(c);
+                if (token == null) { Web.Error(res, 400, "not_available", "الواتساب مش متاح دلوقتي، كلّم الدعم."); return; }
+                var phone = WaChat.Phone(Web.Str(body, "phone", 40));
+                if (phone == null) { Web.Error(res, 400, "bad_phone", "اكتب رقم الواتساب اللي هتربطه صح، مثلًا 01001234567."); return; }
+                if (phone != s.WaNumber && WaLines.IsOwn(c, s, phone)) { Web.Error(res, 400, "same_number", "الرقم ده مربوط خلاص كرقم إضافي على متجرك. اكتب رقم الموبايل الأساسي."); return; }
+                await PairReply(c, s, token, s.WaInstance, phone, "wa-pair:" + s.Id, res);
+                return;
+            }
+            if (action == "unlink")
+            {
+                // logs the phone out of the number (to link a different phone); the number stays with the store
+                if (!platformMode) { Web.Error(res, 400, "bad_action"); return; }
+                try { await Wapilot.Logout(WaAccount.PlatformToken(c), s.WaInstance); }
+                catch (WaException ex) { Web.Error(res, 400, "wapilot", ex.Message); return; }
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaNumber=NULL, WaStatus=NULL WHERE Id=@s", "@s", s.Id)) cmd.ExecuteNonQuery();
+                Web.Json(res, 200, await State(c, req, Db.StoreById(c, s.Id)));
+                return;
+            }
+
+            if (action == "enable")
+            {
+                object en; bool on = body.TryGetValue("enabled", out en) && en is bool && (bool)en;
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaEnabled=@e WHERE Id=@s", "@e", on, "@s", s.Id)) cmd.ExecuteNonQuery();
+                Web.Json(res, 200, new { ok = true, enabled = on });
+                return;
+            }
+            if (action == "test")
+            {
+                if (!Web.Allow("wa-test:" + s.Id, 6, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "بعت رسايل تجربة كتير، استنى شوية."); return; }
+                string phone = WaChat.Phone(Web.Str(body, "phone", 40));
+                if (phone == null) { Web.Error(res, 400, "bad_phone", "اكتب رقم موبايل صح بكود الدولة، مثلًا 201001234567."); return; }
+                string text = "✅ رسالة تجربة من " + s.Name + ": الواتساب مربوط بـ Sellybot. ابعت أي سؤال من رقم تاني والمساعد هيرد عليه.";
+                var mine = WhatsAppBot.Save(c, s.Id, phone, false, text, null);   // so the echo (message.any) isn't taken for the owner typing
+                try { await Wapilot.Send(WaAccount.Token(c, s), s.WaInstance, phone, text, null); }
+                catch (WaException ex)
+                {
+                    if (mine.HasValue) using (var cmd = Db.Cmd(c, "DELETE FROM dbo.WaMessages WHERE Id=@id", "@id", mine.Value)) cmd.ExecuteNonQuery();
+                    Web.Error(res, 400, "wapilot", ex.Message); return;
+                }
+                Web.Json(res, 200, new { ok = true });
+                return;
+            }
+            if (action == "new-key")
+            {
+                if (platformMode) { Web.Error(res, 400, "bad_action"); return; }
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaHookKey=@k WHERE Id=@s", "@k", WhatsAppBot.NewKey(), "@s", s.Id)) cmd.ExecuteNonQuery();
+                Web.Json(res, 200, await State(c, req, Db.StoreById(c, s.Id)));
+                return;
+            }
+            if (action == "disconnect")
+            {
+                // the extra numbers (WaLines.cs) lean on the main one: they go first
+                if (WaLines.Extra(c, s.Id) > 0) { Web.Error(res, 400, "has_lines", "عندك أرقام واتساب إضافية مربوطة. شيلها الأول من «أرقام الواتساب والفريق»، وبعدين الغي ربط الرقم الأساسي."); return; }
+                // on Sellybot's account the number is let go: our server deletes it, on Wapilot the phone is logged out first
+                if (platformMode)
+                    try { await Wapilot.Release(WaAccount.PlatformToken(c), s.WaInstance); }
+                    catch (WaException ex) { if (ex.Status != 404) Log.Error(ex); }
+                using (var cmd = Db.Cmd(c, @"UPDATE dbo.Stores SET WaInstance=NULL, WaToken=NULL, WaHookKey=NULL, WaNumber=NULL, WaStatus=NULL, WaEnabled=0, WaLastAt=NULL WHERE Id=@s;
+                    DELETE FROM dbo.WaMessages WHERE StoreId=@s;", "@s", s.Id)) cmd.ExecuteNonQuery();
+                Web.Json(res, 200, new { ok = true });
+                return;
+            }
+            Web.Error(res, 400, "bad_action");
+        }
+
+        internal static async Task<Dictionary<string, object>> State(SqlConnection c, HttpRequest req, StoreInfo s)
         {
             bool on = !string.IsNullOrEmpty(s.WaInstance), platform = WaAccount.IsPlatform(s);
             var d = new Dictionary<string, object> { { "connected", on }, { "mode", on ? (platform ? "platform" : "own") : "" } };
@@ -1245,6 +1265,8 @@ ELSE
 
     // api/wa-admin.ashx — super admin «سيرفر الواتساب»: our own server's address and secret (?action=bridge, «جرّب الاتصال» = bridge-test),
     // its health, and which number belongs to which store. With WaProvider = "wapilot" the old Wapilot token / webhook actions work as before.
+    // Sellybot's own number (2026-11-29): GET ?action=site = its state; POST ?action=site {do: link|qr|pair|unlink|enable|test|disconnect, ...}
+    // runs the owner's own action (WhatsAppHandler.Act) on the store SiteBot.cs runs, which nobody signs in to.
     public class WhatsAppAdminHandler : HttpTaskAsyncHandler
     {
         public override bool IsReusable { get { return true; } }
@@ -1263,10 +1285,21 @@ ELSE
                     if (adminId.HasValue) using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Admins WHERE Id=@id", "@id", adminId.Value)) ok = (int)cmd.ExecuteScalar() > 0;
                     if (!ok) { Web.Error(res, 401, "not_logged_in"); return; }
 
-                    if (req.HttpMethod == "GET") { Web.Json(res, 200, await State(c, req)); return; }
-                    if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }
                     string action = (req.QueryString["action"] ?? "").ToLowerInvariant();
+                    if (req.HttpMethod == "GET") { Web.Json(res, 200, action == "site" ? await SiteState(c, req) : await State(c, req)); return; }
+                    if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }
                     var b = Web.Body(req, 4000);
+
+                    if (action == "site")
+                    {
+                        var site = Db.StoreBySlug(c, SiteBot.Slug);
+                        if (site == null) { Web.Error(res, 400, "no_site", "متجر Sellybot لسه مااتعملش (بيتعمل لوحده أول ما الموقع يفتح)."); return; }
+                        string what = (Web.Str(b, "do", 20) ?? "").ToLowerInvariant();
+                        // Sellybot's number is always one of our server's: its own Wapilot account ("connect", "new-key") isn't offered here
+                        if (Array.IndexOf(SiteActions, what) < 0) { Web.Error(res, 400, "bad_action"); return; }
+                        await WhatsAppHandler.Act(c, req, res, site, what, b);
+                        return;
+                    }
 
                     // ---------- our own WhatsApp server (WaBridge.cs) ----------
                     if (action == "bridge")
@@ -1412,6 +1445,23 @@ ELSE
             }
             catch (BadRequestException ex) { Web.Error(res, 400, "bad_request", ex.Message); }
             catch (Exception ex) { Log.Error(ex); Web.Error(res, 500, "server_error", "حصلت مشكلة، جرّب تاني."); }
+        }
+
+        static readonly string[] SiteActions = { "link", "qr", "pair", "unlink", "enable", "test", "disconnect" };
+
+        // Sellybot's own number: the owner's state of it (WhatsAppHandler.State), and whether the owners' codes go out from it
+        // (StoreApp / ShopStaff send password and staff codes from the store named by OwnerCodeFrom / StaffCodeFrom, "sellybot" by default)
+        static async Task<Dictionary<string, object>> SiteState(SqlConnection c, HttpRequest req)
+        {
+            var site = Db.StoreBySlug(c, SiteBot.Slug);
+            if (site == null) return new Dictionary<string, object> { { "site", false } };
+            var d = await WhatsAppHandler.State(c, req, site);
+            d["site"] = true;
+            d["bridgeReady"] = WaAccount.PlatformToken(c) != null;
+            string codesFrom = Web.Setting("OwnerCodeFrom", Web.Setting("StaffCodeFrom", SiteBot.Slug)) ?? "";
+            d["codes"] = string.Equals(codesFrom, SiteBot.Slug, StringComparison.OrdinalIgnoreCase);
+            d["canSend"] = WaNotify.CantSend(c, site) == null;
+            return d;
         }
 
         static async Task<Dictionary<string, object>> State(SqlConnection c, HttpRequest req)

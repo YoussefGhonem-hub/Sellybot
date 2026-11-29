@@ -1,0 +1,390 @@
+// Comments on the store's Facebook Page (2026-11-29, Sellybot's own Page first): a customer comments under a post (or an ad),
+// and the same assistant answers right under their comment, publicly, from the Page. Optionally (mode 2) it also sends them one
+// private message on Messenger, Facebook's "private reply" to a comment, so the talk can go on in private.
+//
+// Flow: Meta → api/meta-webhook.ashx (object "page", entry.changes[] with field "feed", value.item "comment", verb "add")
+//       → saved in dbo.MetaMessages (Channel "fbc", ChatId = the comment thread: the top comment's id) → 200 right away
+//       → background: wait a few seconds, answer with the thread and the post's text → POST /<thread>/comments {message}.
+// The assistant can also say SKIP: a tag of a friend, an emoji, spam... gets no reply.
+// The Page's own comments come back through the same webhook: ours (MsgId "c:<id>", or the same text a moment ago) are
+// dropped; anything else is the owner answering by hand, and the assistant steps aside in that thread (WhatsAppBot.PauseHours).
+// Meta needs, besides what Messenger already has:
+// - the app subscribed to the Page object's "feed" field (Check / Fix below: GET/POST /<app>/subscriptions with the app token),
+//   and the Page subscribed with "feed" too (MetaApp.Subscribe, while the mode isn't 0);
+// - pages_manage_engagement on the Page token to comment as the Page. Without it the answer goes as a private reply instead
+//   (pages_messaging, which Messenger has already), and the link's status says so.
+// Settings: dbo.MetaLinks.Comments (0 = off, 1 = answer in the comment, 2 = answer + a private message), kept across a relink of
+// the same Page. Only the platform's own stores for now (Open): merchants' Pages aren't offered it yet.
+// Public replies never use the order / store tools: a thread anybody can read is no place for a customer's order or number.
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Data.SqlClient;
+using System.Linq;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Web;
+using System.Web.Hosting;
+using Anthropic.Models.Messages;
+
+namespace RiwaqChat
+{
+    public static class MetaComments
+    {
+        public const string Ch = "fbc";
+        public const int Off = 0, InComment = 1, WithMessage = 2;
+        public const string Skip = "SKIP";
+        static readonly TimeSpan Debounce = TimeSpan.FromSeconds(4);
+
+        // who may switch it on: Sellybot's own store and the admin's stores (merchants later, once it has been tried on real Pages)
+        public static bool Open(StoreInfo s) { return s != null && (s.IsAdmin || s.Slug == SiteBot.Slug); }
+
+        // the thread a comment belongs to: the top comment (a reply's parent_id), or the comment itself when it's on the post
+        public static string Thread(string commentId, string parentId, string postId)
+        {
+            return string.IsNullOrEmpty(parentId) || parentId == postId ? commentId : parentId;
+        }
+
+        // the post a comment is on: the webhook's post_id, else "<page>_<post>" from the comment id "<post>_<comment>"
+        public static string PostOf(string pageId, string commentId, string postId)
+        {
+            if (!string.IsNullOrEmpty(postId)) return postId;
+            var i = (commentId ?? "").IndexOf('_');
+            return i > 0 ? pageId + "_" + commentId.Substring(0, i) : null;
+        }
+
+        // one change of entry[].changes[] (the Page's feed)
+        public static void Handle(SqlConnection c, StoreInfo s, MetaLink link, JsonElement change)
+        {
+            if (WaJson.S(change, "field") != "feed") return;
+            var v = WaJson.O(change, "value");
+            if (!v.HasValue) return;
+            var x = v.Value;
+            if ((WaJson.S(x, "item") ?? "") != "comment" || (WaJson.S(x, "verb") ?? "") != "add") return;   // posts, reactions, edits, removals
+            if (link.Comments == Off) return;   // switched off: nothing of the feed is kept (a late delivery after the switch)
+            string commentId = WaJson.S(x, "comment_id"), postId = WaJson.S(x, "post_id"), parentId = WaJson.S(x, "parent_id");
+            var from = WaJson.O(x, "from");
+            string fromId = from.HasValue ? WaJson.S(from.Value, "id") : null, fromName = from.HasValue ? WaJson.S(from.Value, "name") : null;
+            string text = (WaJson.S(x, "message") ?? "").Trim();
+            if (string.IsNullOrEmpty(commentId) || string.IsNullOrEmpty(fromId)) return;
+            if (text.Length > 1500) text = text.Substring(0, 1500);
+            string thread = Thread(commentId, parentId, postId);
+
+            if (fromId == link.AccountId)
+            {
+                // the Page itself: our own reply coming back, or the owner answering by hand (the assistant then steps aside here)
+                if (Ours(c, s.Id, thread, commentId, text)) return;
+                Save(c, s.Id, thread, false, text.Length > 0 ? text : "[صورة/ملصق من الصفحة]", "owner:" + commentId);
+                return;
+            }
+            if (link.Comments == Off || !link.Enabled) return;
+            if (text.Length == 0) return;   // a picture or a sticker alone: nothing to answer
+            long created; if (long.TryParse(WaJson.S(x, "created_time") ?? "", out created) && created > 0
+                && DateTimeOffset.FromUnixTimeSeconds(created).UtcDateTime < DateTime.UtcNow.AddDays(-1)) return;   // a late delivery of an old comment
+            string who = string.IsNullOrWhiteSpace(fromName) ? "" : "«" + MetaApp.Cut(fromName.Trim(), 60) + "»: ";
+            long? row = Save(c, s.Id, thread, true, who + text, commentId);
+            if (row == null) return;   // Meta delivered it twice
+            long rowId = row.Value; int sid = s.Id; string post = PostOf(link.AccountId, commentId, postId);
+            HostingEnvironment.QueueBackgroundWorkItem(ct => Reply(sid, thread, rowId, commentId, fromId, post, ct));
+        }
+
+        // our own reply: its comment id (saved after the POST), or the same text in this thread a moment ago (the webhook can beat the POST)
+        static bool Ours(SqlConnection c, int storeId, string thread, string commentId, string text)
+        {
+            using (var cmd = Db.Cmd(c, @"SELECT COUNT(*) FROM dbo.MetaMessages WHERE StoreId=@s AND Channel=@ch AND ChatId=@t AND FromCustomer=0 AND
+                (MsgId=@m OR ((MsgId IS NULL OR MsgId LIKE 'c:%') AND @x <> N'' AND CreatedAt > DATEADD(MINUTE,-30,SYSUTCDATETIME()) AND CHARINDEX(@x, Body) > 0))",
+                "@s", storeId, "@ch", Ch, "@t", MetaApp.Cut(thread, 64), "@m", "c:" + commentId, "@x", MetaApp.Cut(text, 3000)))
+                return (int)cmd.ExecuteScalar() > 0;
+        }
+
+        // null = already have it (same comment id). Not in SellyChat's list: a comment thread isn't a chat you can write into there.
+        public static long? Save(SqlConnection c, int storeId, string thread, bool fromCustomer, string body, string msgId)
+        {
+            try
+            {
+                using (var cmd = Db.Cmd(c, "INSERT INTO dbo.MetaMessages(StoreId, Channel, ChatId, FromCustomer, Body, MsgId) OUTPUT INSERTED.Id VALUES(@s, @ch, @c, @fc, @b, @m)",
+                    "@s", storeId, "@ch", Ch, "@c", MetaApp.Cut(thread, 64), "@fc", fromCustomer, "@b", MetaApp.Cut(body, 4000), "@m", (object)MetaApp.Cut(msgId, 150) ?? DBNull.Value))
+                    return Convert.ToInt64(cmd.ExecuteScalar());
+            }
+            catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627) { return null; }
+        }
+
+        // the post's own words, so the assistant knows what the comment is about (an hour in memory; none when Meta won't give it)
+        static readonly ConcurrentDictionary<string, Tuple<string, DateTime>> Posts = new ConcurrentDictionary<string, Tuple<string, DateTime>>();
+        static async Task<string> PostText(string postId, MetaLink link, string secret)
+        {
+            if (string.IsNullOrEmpty(postId)) return null;
+            Tuple<string, DateTime> hit;
+            if (Posts.TryGetValue(postId, out hit) && hit.Item2 > DateTime.UtcNow) return hit.Item1;
+            string text = null;
+            try
+            {
+                var r = await MetaApp.Call(HttpMethod.Get, Uri.EscapeDataString(postId) + "?fields=message,story", link.Token, secret);
+                text = WaJson.S(r, "message", "story");
+                if (text != null && text.Length > 1200) text = text.Substring(0, 1200) + "…";
+            }
+            catch (MetaException) { }
+            if (Posts.Count > 2000) Posts.Clear();
+            Posts[postId] = Tuple.Create(text, DateTime.UtcNow.AddHours(1));
+            return text;
+        }
+
+        internal static async Task Reply(int storeId, string thread, long rowId, string commentId, string fromId, string postId, CancellationToken ct)
+        {
+            try
+            {
+                await Task.Delay(Debounce, ct);
+                List<MetaBot.Row> rows; StoreInfo s; MetaLink link; string secret;
+                using (var c = Db.Open())
+                {
+                    rows = new List<MetaBot.Row>();
+                    using (var cmd = Db.Cmd(c, @"SELECT TOP 30 Id, FromCustomer, Body, MsgId, CreatedAt FROM dbo.MetaMessages
+                        WHERE StoreId=@s AND Channel=@ch AND ChatId=@c AND CreatedAt > DATEADD(DAY,-7,SYSUTCDATETIME()) ORDER BY Id DESC", "@s", storeId, "@ch", Ch, "@c", thread))
+                    using (var r = cmd.ExecuteReader())
+                        while (r.Read()) rows.Add(new MetaBot.Row { Id = (long)r["Id"], Customer = (bool)r["FromCustomer"], Body = (string)r["Body"],
+                            Owner = (r["MsgId"] as string ?? "").StartsWith("owner:"), At = DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc) });
+                    if (rows.Count == 0 || rows[0].Id != rowId) return;                                                 // a newer comment answers everything
+                    if (rows.Any(x => x.Owner && x.At > DateTime.UtcNow.AddHours(-WhatsAppBot.PauseHours))) return;   // the owner answered here by hand
+
+                    s = Db.StoreById(c, storeId);
+                    link = MetaApp.Link(c, storeId, MetaApp.Fb);
+                    if (s == null || s.Status != "active" || link == null || !link.Enabled || link.Comments == Off || link.Token == null || !Open(s)) return;
+                    var k = MetaApp.ForLink(c, link);
+                    if (k == null) return;
+                    secret = k.Secret;
+                    if (!PlanGate.Allows(c, s, MetaApp.FbFeature) || Billing.Expired(s) || Billing.LimitReached(c, s)) return;
+                    // a busy post can't burn the month: per thread, per person, per Page
+                    if (!Web.Allow("fbc-thread:" + s.Id + ":" + thread, 8, TimeSpan.FromHours(1)) || !Web.Allow("fbc-user:" + s.Id + ":" + fromId, 15, TimeSpan.FromHours(1))
+                        || !Web.Allow("fbc-page:" + s.Id, 200, TimeSpan.FromHours(1))) return;
+                    PlanGate.Apply(c, s);
+                }
+
+                string post = await PostText(postId, link, secret);
+                ChatHandler.LoopResult res;
+                try
+                {
+                    ChatHandler.Prepared prep;
+                    using (var c = Db.Open())
+                    {
+                        prep = ChatHandler.Prepare(c, s, MetaBot.History(rows, new Dictionary<long, ImageBlockParam>()), Ch + ":" + thread, Note(c, s, link, post));
+                        prep.OrderStore = null; prep.Extra = null;   // no order lookup or ordering in public
+                    }
+                    res = await ChatHandler.Run(prep);
+                }
+                catch (Exception ex)
+                {
+                    Log.Error(ex);
+                    using (var c = Db.Open()) MetaApp.SetStatus(c, storeId, MetaApp.Fb, "⚠️ حصلت مشكلة وإحنا بنجهّز رد على آخر كومنت. لو اتكررت كلّم الدعم.");
+                    return;
+                }
+                using (var c = Db.Open()) Db.AddUsage(c, s.Id, 1, res.In, res.CacheRead, res.CacheWrite, res.Out);
+                string answer = MetaBot.Plain(res.Text ?? "").Trim();
+                if (answer.Length == 0 || answer.StartsWith(Skip, StringComparison.OrdinalIgnoreCase)) return;   // nothing to say to this one
+                if (answer.Length > 1500) answer = answer.Substring(0, 1500);
+
+                long? mine;
+                using (var c = Db.Open()) mine = Save(c, s.Id, thread, false, answer, null);   // before posting: the webhook may bring it back first
+                string failed = null, posted = null; bool noRight = false;
+                try
+                {
+                    var r = await MetaApp.Call(HttpMethod.Post, Uri.EscapeDataString(thread) + "/comments", link.Token, secret, new { message = answer });
+                    posted = WaJson.S(r, "id");
+                }
+                catch (MetaException ex) { noRight = NoRight(ex); failed = ex.Message; }
+
+                bool dm = link.Comments == WithMessage && posted != null;
+                if (posted == null && noRight) dm = true;   // can't comment as the Page: the answer goes privately instead
+                string dmFailed = null;
+                if (dm)
+                {
+                    // the hello after a public answer: once per person; the answer itself (no right to comment): once per comment, Meta's own limit
+                    dmFailed = posted != null ? await Private(s.Id, link, commentId, fromId, Hello(s), secret, true) : await Private(s.Id, link, commentId, fromId, answer, secret, false);
+                }
+                using (var c = Db.Open())
+                {
+                    if (mine.HasValue)
+                    {
+                        if (posted != null) using (var cmd = Db.Cmd(c, "UPDATE dbo.MetaMessages SET MsgId=@m WHERE Id=@id", "@m", MetaApp.Cut("c:" + posted, 150), "@id", mine.Value)) cmd.ExecuteNonQuery();
+                        else if (!noRight || dmFailed != null) using (var cmd = Db.Cmd(c, "DELETE FROM dbo.MetaMessages WHERE Id=@id", "@id", mine.Value)) cmd.ExecuteNonQuery();
+                    }
+                    if (posted != null && dmFailed == null) MetaApp.SetStatus(c, s.Id, MetaApp.Fb, null);
+                    else if (posted != null) MetaApp.SetStatus(c, s.Id, MetaApp.Fb, MetaApp.Cut("⚠️ الرد في الكومنت اتنشر، بس الرسالة الخاصة على الماسنجر مااتبعتتش: " + dmFailed, 400));
+                    else if (posted == null && noRight)
+                        MetaApp.SetStatus(c, s.Id, MetaApp.Fb, dmFailed == null
+                            ? "⚠️ فيسبوك مش مدّينا صلاحية الرد في الكومنتات (pages_manage_engagement)، فسيلّي بيرد على الكومنتات برسالة خاصة على الماسنجر. ضيف الصلاحية واربط الصفحة تاني."
+                            : "⚠️ مقدرناش نرد على كومنت: فيسبوك مش مدّينا صلاحية الرد في الكومنتات، والرسالة الخاصة كمان مااتبعتتش: " + dmFailed);
+                    else if (failed != null) MetaApp.SetStatus(c, s.Id, MetaApp.Fb, MetaApp.Cut("⚠️ آخر رد على كومنت مااتنشرش: " + failed, 400));
+                }
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) { Log.Error(ex); }
+        }
+
+        // a missing permission (rather than a deleted comment, a blocked person, Facebook being busy...)
+        static bool NoRight(MetaException ex) { return ex.Code == 10 || ex.Code == 3 || (ex.Code >= 200 && ex.Code < 300); }
+
+        // the private message after a public answer (mode 2): it opens a Messenger chat the assistant carries on as usual
+        static string Hello(StoreInfo s)
+        {
+            return "أهلًا 👋 رديت على كومنتك على صفحة " + (s.Slug == SiteBot.Slug ? "Sellybot" : s.Name) + ". لو حابب نكمّل هنا أو عندك أي سؤال تاني، اكتبلي وأنا معاك.";
+        }
+
+        // Facebook's private reply to a comment: one message per comment, within 7 days. It lands in the person's Messenger;
+        // kept in their Messenger chat (Meta gives back their Page-scoped id) so the assistant knows what was said when they answer.
+        // null = sent (or sent before), otherwise why not. perPerson: not again to someone who got one for an earlier comment.
+        static async Task<string> Private(int storeId, MetaLink link, string commentId, string fromId, string text, string secret, bool perPerson)
+        {
+            using (var c = Db.Open())
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.MetaMessages WHERE StoreId=@s AND Channel=@ch AND MsgId LIKE @m", "@s", storeId, "@ch", MetaApp.Fb,
+                "@m", "pr:" + fromId + ":" + (perPerson ? "%" : commentId)))
+                if ((int)cmd.ExecuteScalar() > 0) return null;
+            try
+            {
+                var r = await MetaApp.Call(HttpMethod.Post, Uri.EscapeDataString(link.AccountId) + "/messages", link.Token, secret,
+                    new { recipient = new { comment_id = commentId }, message = new { text = text.Length > 1900 ? text.Substring(0, 1900) : text } });
+                string psid = WaJson.S(r, "recipient_id");
+                using (var c = Db.Open())
+                    if (!string.IsNullOrEmpty(psid))
+                        try
+                        {
+                            using (var cmd = Db.Cmd(c, "INSERT INTO dbo.MetaMessages(StoreId, Channel, ChatId, FromCustomer, Body, MsgId) VALUES(@s, @ch, @c, 0, @b, @m)",
+                                "@s", storeId, "@ch", MetaApp.Fb, "@c", MetaApp.Cut(psid, 64), "@b", MetaApp.Cut(text, 4000), "@m", MetaApp.Cut("pr:" + fromId + ":" + commentId, 150)))
+                                cmd.ExecuteNonQuery();
+                        }
+                        catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627) { }
+                return null;
+            }
+            catch (MetaException ex) { return ex.Message; }
+        }
+
+        static string Note(SqlConnection c, StoreInfo s, MetaLink link, string post)
+        {
+            var sb = new StringBuilder("دي مش محادثة خاصة: ده كومنت علني تحت بوست على صفحة المتجر على فيسبوك، وردّك هيتنشر رد على الكومنت باسم الصفحة والكل هيشوفه:\n")
+                .Append("- رد قصير: من سطر لـ 3 سطور، ودود وبنفس لهجة الكومنت.\n")
+                .Append("- كلام عادي من غير أي تنسيق: من غير نجوم ولا # ولا جداول.\n")
+                .Append("- كل كومنت مكتوب قبله اسم صاحبه بين «»، وممكن تناديه باسمه الأول. ماتكتبش الأقواس دي ولا اسمك في أول ردّك.\n")
+                .Append("- ماتطلبش ولا تكتب أي بيانات شخصية هنا (موبايل، عنوان، إيميل، تفاصيل أوردر أو حساب). لو محتاج حاجة زي دي أو الكلام محتاج تفاصيل كتير، قوله يبعت رسالة للصفحة على الماسنجر: ")
+                .Append(MetaApp.ChatUrl(link)).Append("\n")
+                .Append("- لو الكومنت مش محتاج رد (منشن لصحابه بس، إيموجي، شكر قصير من غير سؤال، كلام مالوش علاقة بالمتجر، سبام أو شتيمة)، اكتب كلمة ").Append(Skip).Append(" لوحدها ومن غير أي حاجة تانية.\n")
+                .Append("- لو فيه رد في الكومنتات من الصفحة نفسها (صاحب الصفحة رد بنفسه)، كمّل على كلامه وماتناقضهوش.");
+            if (s.Slug == SiteBot.Slug)
+            {
+                string support = Billing.WaNumber(Billing.WhatsApp(c));
+                sb.Append("\n- مافيش هنا فورمز ولا بتشوف حساب حد. بدلهم ابعت اللينك: حساب جديد وتجربة مجانية https://sellybot.online/dashboard.html?signup=1 ، والأسعار https://sellybot.online/pricing.html")
+                  .Append(support.Length > 0 ? " ، ولأي مشكلة في حساب أو دفع واتساب الدعم https://wa.me/" + support : "").Append(".");
+            }
+            if (!string.IsNullOrWhiteSpace(post)) sb.Append("\n\nالبوست اللي الكومنتات تحته:\n«").Append(post.Trim()).Append("»");
+            return sb.ToString();
+        }
+
+        // ---------- the admin's card: is everything Meta needs in place? ----------
+        public class Step { public bool Ok; public string Text, Fix; }
+
+        public static async Task<List<Step>> Check(MetaLink link, MetaCreds k)
+        {
+            var steps = new List<Step>();
+            string app = k.AppId + "|" + k.Secret;
+            // 1. the Page token's permissions
+            try
+            {
+                var r = await MetaApp.Call(HttpMethod.Get, "debug_token?input_token=" + Uri.EscapeDataString(link.Token), app, null);
+                var scopes = new HashSet<string>();
+                var data = WaJson.O(r, "data"); JsonElement arr;
+                if (data.HasValue && data.Value.TryGetProperty("scopes", out arr) && arr.ValueKind == JsonValueKind.Array)
+                    foreach (var x in arr.EnumerateArray()) if (x.ValueKind == JsonValueKind.String) scopes.Add(x.GetString());
+                bool eng = scopes.Contains("pages_manage_engagement"), msg = scopes.Contains("pages_messaging");
+                steps.Add(new Step { Ok = eng, Text = eng ? "صلاحية الرد في الكومنتات (pages_manage_engagement) موجودة."
+                    : "ناقص صلاحية الرد في الكومنتات (pages_manage_engagement): من غيرها سيلّي بيرد برسالة خاصة على الماسنجر بدل الكومنت. ضيفها في تطبيق Meta وبعدين «جدّد الربط».", Fix = eng ? null : "perm" });
+                steps.Add(new Step { Ok = msg, Text = msg ? "صلاحية الرسايل الخاصة (pages_messaging) موجودة." : "ناقص صلاحية الرسايل (pages_messaging)." });
+            }
+            catch (MetaException ex) { steps.Add(new Step { Ok = false, Text = "مقدرناش نقرا صلاحيات الصفحة: " + ex.Message }); }
+            // 2. the app listens to Pages' feed (comments)
+            try
+            {
+                var fields = await AppFields(k);
+                bool feed = fields != null && fields.Contains("feed");
+                steps.Add(new Step { Ok = feed, Text = feed ? "تطبيق Sellybot مشترك في كومنتات الصفحات (feed)."
+                    : "تطبيق Sellybot مش مشترك في كومنتات الصفحات (feed) لسه. دوس «اشترك في الكومنتات» وإحنا نعملها، أو من تطبيق Meta بنفسك: افتح Webhooks، واختار Page، واعمل Subscribe على feed.", Fix = feed ? null : "app" });
+            }
+            catch (MetaException ex) { steps.Add(new Step { Ok = false, Text = "مقدرناش نقرا اشتراكات التطبيق: " + ex.Message, Fix = "app" }); }
+            // 3. the Page sends its feed to the app
+            try
+            {
+                var r = await MetaApp.Call(HttpMethod.Get, Uri.EscapeDataString(link.AccountId) + "/subscribed_apps", link.Token, k.Secret);
+                bool feed = false; JsonElement data;
+                if (r.TryGetProperty("data", out data) && data.ValueKind == JsonValueKind.Array)
+                    foreach (var a in data.EnumerateArray())
+                    {
+                        if ((WaJson.S(a, "id") ?? "") != k.AppId) continue;
+                        JsonElement f;
+                        if (a.TryGetProperty("subscribed_fields", out f) && f.ValueKind == JsonValueKind.Array)
+                            feed = f.EnumerateArray().Any(y => y.ValueKind == JsonValueKind.String && y.GetString() == "feed");
+                    }
+                steps.Add(new Step { Ok = feed, Text = feed ? "الصفحة بتبعت كومنتاتها لـ Sellybot." : "الصفحة لسه مش بتبعت كومنتاتها. دوس «اشترك في الكومنتات».", Fix = feed ? null : "page" });
+            }
+            catch (MetaException ex) { steps.Add(new Step { Ok = false, Text = "مقدرناش نقرا اشتراك الصفحة: " + ex.Message, Fix = "page" }); }
+            return steps;
+        }
+
+        // the fields Sellybot's app gets for the Page object (null = no Page subscription at all), and where they go
+        static Task<HashSet<string>> AppFields(MetaCreds k) { return AppFields(k, _ => { }); }
+        static async Task<HashSet<string>> AppFields(MetaCreds k, Action<string> callback)
+        {
+            var r = await MetaApp.Call(HttpMethod.Get, Uri.EscapeDataString(k.AppId) + "/subscriptions", k.AppId + "|" + k.Secret, null);
+            JsonElement data;
+            if (!r.TryGetProperty("data", out data) || data.ValueKind != JsonValueKind.Array) return null;
+            foreach (var o in data.EnumerateArray())
+            {
+                if ((WaJson.S(o, "object") ?? "") != "page") continue;
+                callback(WaJson.S(o, "callback_url"));
+                var set = new HashSet<string>(); JsonElement f;
+                if (o.TryGetProperty("fields", out f) && f.ValueKind == JsonValueKind.Array)
+                    foreach (var y in f.EnumerateArray())
+                    {
+                        var n = y.ValueKind == JsonValueKind.String ? y.GetString() : WaJson.S(y, "name");
+                        if (!string.IsNullOrEmpty(n)) set.Add(n);
+                    }
+                return set;
+            }
+            return null;
+        }
+
+        // Adds "feed" to the app's Page webhook (keeping every field it has, and its callback URL; Meta checks the URL with our verify
+        // token on the spot), then subscribes the Page with feed. null = done, otherwise why not.
+        public static async Task<string> Fix(MetaLink link, MetaCreds k, string hookUrl, string verifyToken)
+        {
+            try
+            {
+                string had = null;
+                var fields = await AppFields(k, u => had = u) ?? new HashSet<string> { "messages", "messaging_postbacks", "message_echoes" };
+                if (!fields.Contains("feed"))
+                {
+                    fields.Add("feed");
+                    // the callback the app already has (Messenger works through it); ours only when the app has none yet
+                    string cb = !string.IsNullOrEmpty(had) ? had : hookUrl;
+                    if (string.IsNullOrEmpty(cb)) return "مقدرناش نعرف لينك الـ Webhook. اعملها من تطبيق Meta بنفسك: افتح Webhooks، واختار Page، واعمل Subscribe على feed.";
+                    await MetaApp.Call(HttpMethod.Post, Uri.EscapeDataString(k.AppId) + "/subscriptions?object=page&callback_url=" + Uri.EscapeDataString(cb)
+                        + "&fields=" + Uri.EscapeDataString(string.Join(",", fields)) + "&include_values=true&verify_token=" + Uri.EscapeDataString(verifyToken),
+                        k.AppId + "|" + k.Secret, null);
+                }
+            }
+            catch (MetaException ex) { return "فيسبوك ماوافقش نضيف الكومنتات لتطبيق Sellybot: " + ex.Message + " اعملها من تطبيق Meta بنفسك: افتح Webhooks، واختار Page، واعمل Subscribe على feed."; }
+            return await MetaApp.Subscribe(MetaApp.Fb, link.AccountId, link.Token, k.Secret, true);
+        }
+
+        // for the card: threads that commented and the answers posted in the last 7 days
+        public static Dictionary<string, object> Counts(SqlConnection c, int storeId)
+        {
+            using (var cmd = Db.Cmd(c, @"SELECT COUNT(DISTINCT CASE WHEN FromCustomer=1 THEN ChatId END), ISNULL(SUM(CASE WHEN FromCustomer=0 AND MsgId LIKE 'c:%' THEN 1 ELSE 0 END),0)
+                FROM dbo.MetaMessages WHERE StoreId=@s AND Channel=@ch AND CreatedAt > DATEADD(DAY,-7,SYSUTCDATETIME())", "@s", storeId, "@ch", Ch))
+            using (var r = cmd.ExecuteReader())
+            {
+                r.Read();
+                return new Dictionary<string, object> { { "threads7d", Convert.ToInt32(r[0]) }, { "replies7d", Convert.ToInt32(r[1]) } };
+            }
+        }
+    }
+}

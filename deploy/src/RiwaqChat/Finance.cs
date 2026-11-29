@@ -212,9 +212,9 @@ namespace RiwaqChat
             using (var r = cmd.ExecuteReader()) if (r.Read()) { pendingCount = Convert.ToInt32(r[0]); pendingEgp = Convert.ToDecimal(r[1]); }
             int waReplies = 0, fbReplies = 0, igReplies = 0, tgReplies = 0;
             using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.WaMessages WHERE FromCustomer = 0 AND CreatedAt >= @ms", "@ms", monthStart)) waReplies = Convert.ToInt32(cmd.ExecuteScalar());
-            using (var cmd = Db.Cmd(c, "SELECT Channel, COUNT(*) FROM dbo.MetaMessages WHERE FromCustomer = 0 AND MsgId IS NULL AND CreatedAt >= @ms GROUP BY Channel", "@ms", monthStart))
+            using (var cmd = Db.Cmd(c, "SELECT Channel, COUNT(*) FROM dbo.MetaMessages WHERE FromCustomer = 0 AND (MsgId IS NULL OR (Channel = 'fbc' AND MsgId LIKE 'c:%')) AND CreatedAt >= @ms GROUP BY Channel", "@ms", monthStart))
             using (var r = cmd.ExecuteReader())
-                while (r.Read()) { var ch = (string)r[0]; int n = Convert.ToInt32(r[1]); if (ch == MetaApp.Fb) fbReplies = n; else if (ch == Tg.Ch) tgReplies = n; else igReplies = n; }
+                while (r.Read()) { var ch = (string)r[0]; int n = Convert.ToInt32(r[1]); if (ch == MetaApp.Fb || ch == MetaComments.Ch) fbReplies += n; else if (ch == Tg.Ch) tgReplies = n; else if (ch == MetaApp.Ig) igReplies = n; }   // fbc = answers under Page comments
             var trialRows = rows.Where(x => x.Trial && x.Units > 0).ToList();
 
             return new Dictionary<string, object>

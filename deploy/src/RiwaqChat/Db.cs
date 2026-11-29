@@ -813,6 +813,9 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='UX_MetaApps_Checked' AND ob
   CREATE UNIQUE INDEX UX_MetaApps_Checked ON dbo.MetaApps(AppId) WHERE AppId IS NOT NULL AND Secret IS NOT NULL;
 -- the app a link's token came from (NULL = Sellybot's, links made before 2026-11-20)
 IF COL_LENGTH('dbo.MetaLinks', 'AppId') IS NULL ALTER TABLE dbo.MetaLinks ADD AppId NVARCHAR(40) NULL;
+-- Facebook Page comments (MetaComments.cs, 2026-11-29): 0 off, 1 the assistant answers under the comment, 2 that + one private message.
+-- The comment threads go in dbo.MetaMessages with Channel 'fbc' (ChatId = the top comment's id).
+IF COL_LENGTH('dbo.MetaLinks', 'Comments') IS NULL ALTER TABLE dbo.MetaLinks ADD Comments TINYINT NOT NULL CONSTRAINT DF_MetaLinks_Comments DEFAULT 0;
 -- «ضيفنا على صفحتك» (2026-11-23): the owner adds Sellybot's Facebook account to their Page (messages only) and asks here;
 -- the super admin links that Page through Sellybot's app. One row per store, its latest ask.
 -- Status: pending (waiting for the admin) | problem (Note says what the owner should fix, then they send again) | done.

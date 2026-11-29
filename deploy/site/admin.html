@@ -430,6 +430,20 @@
   .plan.add .plus{font-size:44px;line-height:1;transition:transform .3s}
   .plan.add:hover .plus{transform:rotate(90deg) scale(1.1)}
   .wb-test{margin-top:14px;display:grid;gap:8px}
+  /* Sellybot's own WhatsApp number: its QR, its state */
+  .ws-grid{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start;margin-top:10px}
+  .ws-qr{width:236px;height:236px;border-radius:16px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}
+  .ws-qr img{width:220px;height:220px;image-rendering:pixelated}
+  .ws-qr .hint{padding:12px;text-align:center;color:#555}
+  .ws-steps{margin:0;padding-inline-start:20px;line-height:1.9;font-size:14px}
+  .ws-num{font-size:18px;font-weight:700;letter-spacing:.3px}
+  .ws-acts{flex-wrap:wrap;gap:6px;margin-top:10px}
+  @media (max-width:640px){.ws-grid{grid-template-columns:1fr}.ws-qr{margin-inline:auto}}
+  /* «الكومنتات» on Sellybot's own Page */
+  .mt-cm{border-top:1px dashed var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+  .mt-cm .seg{align-self:flex-start}
+  .mt-cm .perm{font-size:13px;line-height:1.8;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .mt-cm .perm ol{margin:6px 0 0;padding-inline-start:20px}
   .wb-test .st{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.6}
   .wb-test .st b{flex:none}
   .wb-test .sum{font-weight:700;padding:10px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
@@ -808,6 +822,13 @@
 
       <!-- WhatsApp: our own WhatsApp server (deploy/wa-bridge, WaBridge.cs) and which number belongs to which store -->
       <section data-page="wa" hidden>
+        <!-- Sellybot's own number (wa-admin.ashx?action=site, WhatsAppHandler.Act on the store SiteBot.cs runs): سيلّي answers whoever
+             writes to it, and the owners' password / staff codes go out from it (StoreApp, ShopStaff) -->
+        <div class="card anim" id="wsCard" style="margin-bottom:16px">
+          <h3>📱 رقم واتساب Sellybot نفسه</h3>
+          <p class="sub">اربط رقم واتساب Sellybot من هنا، وسيلّي يرد على أي حد يكلّمه، بنفس اللي بيعرفه على الموقع وصفحة فيسبوك. لو رديت انت بنفسك من الموبايل في محادثة، سيلّي بيسكت فيها ساعتين.</p>
+          <div id="wsBody"><div class="skel"></div></div>
+        </div>
         <div class="grid2b">
           <form class="card anim" id="wbForm" autocomplete="off">
             <h3>سيرفر الواتساب</h3>
@@ -1385,7 +1406,9 @@
         h += '<div class="row">' + (l.chatUrl ? '<a class="btn ghost sm" target="_blank" rel="noopener" href="' + esc(l.chatUrl) + '">افتح وجرّب</a>' : "")
           + '<button class="btn ghost sm" type="button" data-do="enable" data-on="' + (l.enabled ? "0" : "1") + '">' + (l.enabled ? "إيقاف" : "تشغيل") + "</button>"
           + (!l.subscribed ? '<button class="btn ghost sm" type="button" data-do="resubscribe">اشترك في الرسايل تاني</button>' : "")
+          + '<a class="btn ghost sm" href="api/meta-connect.ashx?start=' + ch + '&site=1" title="لما تضيف صلاحية جديدة في تطبيق Meta">جدّد الربط</a>'
           + '<button class="btn ghost sm" type="button" data-do="unlink">إلغاء الربط</button></div>';
+        if (ch === "fb" && l.comments) h += mtCommentsBox(l.comments);
       } else if (x.choices && x.choices.length) {
         h += '<div class="hint">لقينا أكتر من واحد، اختار بتاع Sellybot:</div><div class="row">' + x.choices.map(function (o) {
           return '<button class="btn ghost sm" type="button" data-do="pick" data-id="' + esc(o.id) + '"><span dir="auto">' + esc(o.name) + "</span></button>";
@@ -1398,9 +1421,46 @@
       return h + "</div>";
     }).join("");
   }
+  // «الكومنتات» (Meta.cs + MetaComments.cs): سيلّي answers under comments on the Page's posts and ads
+  var MT_CM = ["مقفول", "يرد في الكومنت", "يرد في الكومنت + رسالة خاصة"];
+  var MT_CM_HINT = ["سيلّي مش بيرد على الكومنتات.",
+    "أي حد يكتب كومنت تحت بوست أو إعلان، سيلّي يرد عليه تحت الكومنت باسم الصفحة، رد قصير والكل شايفه. المنشن والإيموجي والسبام مالهمش رد. ولو رديت انت بنفسك في كومنت، سيلّي بيسكت فيه ساعتين.",
+    "زي اللي قبله، وكمان صاحب الكومنت بتوصله رسالة واحدة على الماسنجر («رد خاص» من فيسبوك) عشان لو حابب يكمّل الكلام هناك."];
+  var mtCheck = null;
+  function mtCommentsBox(c) {
+    var m = c.mode || 0;
+    return '<div class="mt-cm"><b>💬 الكومنتات على بوستات الصفحة</b><div class="seg" role="group" aria-label="الرد على الكومنتات">' + MT_CM.map(function (t, i) {
+      return '<button type="button" data-do="comments" data-mode="' + i + '"' + (i === m ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + t + '</button>';
+    }).join("") + '</div><div class="hint">' + MT_CM_HINT[m] + '</div>' +
+      (m ? '<div class="hint">آخر ' + fmt(7) + ' أيام: ' + fmt(c.threads7d || 0) + " كومنت جه، و " + fmt(c.replies7d || 0) + " رد اتنشر.</div>" : "") +
+      '<div class="row"><button class="btn ghost sm" type="button" data-do="comments-check">🔎 اكشف على اللي فيسبوك محتاجه</button></div>' + mtCheckBox() + '</div>';
+  }
+  function mtCheckBox() {
+    if (!mtCheck) return "";
+    var ok = mtCheck.every(function (s) { return s.ok; }), fix = mtCheck.some(function (s) { return s.fix === "app" || s.fix === "page"; }), perm = mtCheck.some(function (s) { return s.fix === "perm"; });
+    return '<div class="wb-test"><div class="sum ' + (ok ? "ok" : "err") + '">' + (ok ? "✅ كله جاهز: الكومنتات بتوصل، وسيلّي يقدر يرد في الكومنت." : "⚠️ فيه حاجات ناقصة، التفاصيل تحت.") + '</div>' +
+      mtCheck.map(function (s) { return '<div class="st"><b>' + (s.ok ? "✅" : "❌") + '</b><span>' + esc(s.text) + '</span></div>'; }).join("") +
+      (fix ? '<div class="row"><button class="btn sm" type="button" data-do="comments-fix">اشترك في الكومنتات</button></div>' : "") +
+      (perm ? '<div class="perm"><b>عشان تضيف صلاحية الرد في الكومنتات:</b><ol>' +
+        '<li>افتح <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener"><bdi>developers.facebook.com</bdi></a> ← تطبيق <bdi>Sellybot</bdi>.</li>' +
+        '<li>«<bdi>Use cases</bdi>» ← المسنجر ← «<bdi>Customize</bdi>» ← «<bdi>Permissions and features</bdi>»، وضيف <b><bdi>pages_manage_engagement</bdi></b> و <b><bdi>pages_read_engagement</bdi></b>. لو مش لاقيهم هناك، ضيف الـ <bdi>use case</bdi> اللي اسمها «<bdi>Manage everything on your Page</bdi>».</li>' +
+        '<li>«<bdi>Facebook Login for Business</bdi>» ← «<bdi>Configurations</bdi>» ← إعداد المسنجر ← «<bdi>Edit</bdi>»، علّم عليهم ودوس «<bdi>Save</bdi>».</li>' +
+        '<li>ارجع هنا ودوس «جدّد الربط»، وادخل بنفس حساب فيسبوك.</li></ol></div>' : "") + '</div>';
+  }
   $("mtSiteRows").onclick = async function (e) {
     var b = e.target.closest("[data-do]"); if (!b) return;
     var ch = b.closest("[data-ch]").dataset.ch, what = b.dataset.do, body = { do: what, channel: ch };
+    if (what === "comments") {
+      body.mode = +b.dataset.mode; if (b.classList.contains("on")) return;
+      busy(b, true);
+      try { renderMeta(await metaApi("site", body)); toast(body.mode ? "✓ سيلّي هيرد على الكومنتات" : "✓ سيلّي وقف رد على الكومنتات"); } catch (err) { toast(err.message, true); busy(b, false); }
+      return;
+    }
+    if (what === "comments-check" || what === "comments-fix") {
+      busy(b, true);
+      try { var r = await metaApi("site", body); mtCheck = r.check || null; renderMeta(r); if (what === "comments-fix") toast("✓ اتعمل الاشتراك"); } catch (err) { toast(err.message, true); busy(b, false); }
+      return;
+    }
     if (what === "unlink" && !(await sbConfirm("المحادثات اللي اتحفظت من " + (ch === "fb" ? "الصفحة" : "الإنستجرام") + " هتتمسح.", { title: "تلغي الربط؟", ok: "الغي الربط", no: "سيبه", danger: true }))) return;
     if (what === "pick") body.id = b.dataset.id;
     if (what === "enable") body.enabled = b.dataset.on === "1";
@@ -1688,8 +1748,94 @@
   }
   async function loadWa() {
     $("waRows").innerHTML = '<tr><td colspan="5"><div class="skel"></div></td></tr>';
+    loadWs();
     try { renderWa(await waApi("")); } catch (e) { toast(e.message, true); }
   }
+  // ---------- Sellybot's own WhatsApp number (api/wa-admin.ashx?action=site) ----------
+  // The same steps as an owner's «اربط واتساب المتجر», on the store سيلّي answers for: a number on our server, its QR (asked
+  // for every 4 s while it's on screen), or a code typed in WhatsApp instead; then the switch, a test message, another phone.
+  var wsTimer = null, wsState = null;
+  function wsStop() { if (wsTimer) { clearTimeout(wsTimer); wsTimer = null; } }
+  async function loadWs() {
+    wsStop();
+    try { renderWs(await waApi("site")); } catch (e) { $("wsBody").innerHTML = '<div class="hint">' + esc(e.message) + '</div>'; }
+  }
+  function wsBtn(what, label, cls) { return '<button class="btn sm' + (cls ? " " + cls : "") + '" type="button" data-ws="' + what + '">' + label + '</button>'; }
+  function renderWs(d) {
+    wsState = d; wsStop();
+    var box = $("wsBody");
+    if (!d.site) { box.innerHTML = '<div class="hint">متجر Sellybot لسه مااتعملش (بيتعمل لوحده أول ما الموقع يفتح).</div>'; return; }
+    if (!d.connected) {
+      box.innerHTML = !d.bridgeReady
+        ? '<div class="hint">احفظ عنوان سيرفر الواتساب ومفتاحه في «سيرفر الواتساب» تحت الأول، وبعدين ارجع هنا.</div>'
+        : '<div class="hint" style="margin-bottom:10px">مش مربوط. دوس الزرار، وهيظهرلك QR تمسحه من موبايل رقم Sellybot.</div>' + wsBtn("link", "📲 جهّز الرقم واعرض الـ QR");
+      return;
+    }
+    if (d.liveError) {
+      box.innerHTML = '<div class="hint">⚠️ ' + esc(d.liveError) + '</div><div class="row ws-acts">' + wsBtn("reload", "جرّب تاني", "ghost") + '</div>';
+      return;
+    }
+    if (!d.linked) {
+      // the QR: scanned from the phone of Sellybot's number
+      box.innerHTML = '<div class="ws-grid"><div class="ws-qr" id="wsQr"><div class="hint">بيجهّز الكود…</div></div><div>' +
+        (d.relink ? '<div class="hint" style="color:#b23324;margin-bottom:8px">📵 الموبايل شال الربط. امسح الكود تاني عشان سيلّي يرجع يرد.</div>' : "") +
+        '<ol class="ws-steps"><li>افتح واتساب على موبايل رقم Sellybot.</li><li>«الإعدادات» ← «الأجهزة المرتبطة» ← «ربط جهاز».</li><li>امسح الكود اللي هنا. الصفحة هتعرف لوحدها أول ما يتربط.</li></ol>' +
+        '<div class="hint" id="wsQrErr" style="color:#b23324"></div>' +
+        '<div class="row ws-acts">' + wsBtn("pair", "🔢 اربط بكود بدل الـ QR", "ghost") + wsBtn("disconnect", "الغي", "ghost") + '</div></div></div>';
+      wsPoll();
+      return;
+    }
+    var stat = !d.enabled ? '<span class="pill">متوقف</span>' : d.status ? '<span class="pill warn">' + esc(d.status) + '</span>' : '<span class="pill ok">شغال ✅ سيلّي بيرد</span>';
+    var last = d.lastIncoming ? "آخر رسالة جاتله " + esc(ago(d.lastIncoming)) : "لسه محدش كلّمه";
+    box.innerHTML = '<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><span class="ws-num ltr">+' + esc(d.number || "") + '</span>' + stat + '</div>' +
+      '<div class="hint" style="margin-top:6px">آخر ' + fmt(30) + ' يوم: ' + fmt(d.chats30 || 0) + " محادثة، و " + fmt(d.replies30 || 0) + " رد من سيلّي · " + last + '</div>' +
+      (d.codes ? '<div class="hint">' + (d.canSend ? "✅ أكواد تغيير الباسورد وأكواد دخول الموظفين بتطلع للتجار من الرقم ده." : "أكواد تغيير الباسورد وأكواد الموظفين هتطلع من الرقم ده أول ما يشتغل.") + '</div>' : "") +
+      '<div class="row ws-acts">' + wsBtn("enable", d.enabled ? "⏸️ وقّف سيلّي هنا" : "▶️ خلّي سيلّي يرد", "ghost") + wsBtn("test", "✉️ ابعت رسالة تجربة", "ghost") +
+      wsBtn("unlink", "🔁 اربط موبايل تاني", "ghost") + wsBtn("disconnect", "الغي الربط خالص", "ghost danger") + '</div>';
+  }
+  async function wsPoll() {
+    wsStop();
+    if (state.page !== "wa" || !wsState || wsState.linked || !document.body.contains($("wsQr"))) return;
+    if (document.hidden) { wsTimer = setTimeout(wsPoll, 4000); return; }
+    try {
+      var q = await waApi("site", { do: "qr" });
+      if (q.linked) { toast("✅ رقم Sellybot اتربط. سيلّي هيرد على الواتساب."); loadWs(); loadWaOnly(); return; }
+      var img = $("wsQr");
+      if (img) img.innerHTML = q.qr ? '<img alt="QR لربط واتساب Sellybot" src="' + esc(q.qr) + '">' : '<div class="hint">بيجهّز الكود…</div>';
+      if ($("wsQrErr")) $("wsQrErr").textContent = q.error || "";
+    } catch (e) { if ($("wsQrErr")) $("wsQrErr").textContent = e.message; }
+    wsTimer = setTimeout(wsPoll, 4000);
+  }
+  async function loadWaOnly() { try { renderWa(await waApi("")); } catch (e) {} }
+  $("wsBody").onclick = async function (e) {
+    var b = e.target.closest("[data-ws]"); if (!b) return;
+    var what = b.dataset.ws, body = { do: what }, d = wsState || {};
+    if (what === "reload") { loadWs(); return; }
+    if (what === "pair") {
+      var ph = await sbPrompt("اكتب رقم واتساب Sellybot اللي هتربطه، وهيظهرلك كود من 8 حروف تكتبه في واتساب ← «الأجهزة المرتبطة» ← «ربط جهاز» ← «الربط برقم التليفون بدلًا من ذلك».", "", { title: "الربط بكود", ok: "هات الكود", no: "رجوع", required: true });
+      if (!ph) return; body.phone = ph;
+    }
+    if (what === "test") {
+      var to = await sbPrompt("رقم موبايل بكود الدولة، مثلًا 201001234567. هتوصله رسالة من رقم Sellybot.", "", { title: "رسالة تجربة", ok: "ابعتها", no: "رجوع", required: true });
+      if (!to) return; body.phone = to;
+    }
+    if (what === "enable") body.enabled = !d.enabled;
+    if (what === "unlink" && !(await sbConfirm("الموبايل الحالي هيتفك، وهيظهرلك QR جديد تمسحه من الموبايل التاني.", { title: "تربط موبايل تاني؟", ok: "فكّه واعرض QR", no: "سيبه" }))) return;
+    if (what === "disconnect" && d.linked && !(await sbConfirm("سيلّي هيبطّل يرد على رقم Sellybot، والرقم هيتمسح من السيرفر، والمحادثات اللي اتحفظت هتتمسح. وأكواد التجار مش هتطلع منه.", { title: "تلغي ربط رقم Sellybot؟", ok: "الغي الربط", no: "سيبه", danger: true }))) return;
+    busy(b, true);
+    try {
+      var r = await waApi("site", body);
+      if (what === "pair") {
+        if (r.linked) { toast("✅ اتربط."); loadWs(); return; }
+        busy(b, false);
+        await sbAlert("اكتب الكود ده في واتساب على موبايل الرقم: «الأجهزة المرتبطة» ← «ربط جهاز» ← «الربط برقم التليفون بدلًا من ذلك». صالح " + fmt(Math.round((r.expiresIn || 120) / 60)) + " دقيقة.", { title: r.display || r.code, icon: "ok" });
+        wsPoll(); return;
+      }
+      if (what === "test") { toast("✓ الرسالة اتبعتت"); busy(b, false); return; }
+      toast(what === "enable" ? (body.enabled ? "✓ سيلّي هيرد على الواتساب" : "✓ سيلّي وقف على الواتساب") : what === "disconnect" ? "اتلغى الربط" : "تم ✓");
+      loadWs(); if (what === "link" || what === "disconnect") loadWaOnly();
+    } catch (err) { toast(err.message, true); busy(b, false); }
+  };
   $("wbForm").onsubmit = async function (e) {
     e.preventDefault(); setMsg($("wbMsg"), "");
     var url = $("wbUrl").value.trim(), secret = $("wbSecret").value.trim();

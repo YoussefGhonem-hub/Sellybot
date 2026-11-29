@@ -53,6 +53,7 @@ namespace RiwaqChat
     {
         public int StoreId; public string Channel, AccountId, Name, Token, BusinessId, Status, AppId;
         public bool Enabled, Subscribed; public DateTime? LastAt;
+        public int Comments;   // Facebook Page comments (MetaComments.cs): 0 off, 1 answer in the comment, 2 + a private message
     }
 
     // A Meta app: Sellybot's (StoreId null, AppSettings) or a store's own (dbo.MetaApps)
@@ -285,7 +286,7 @@ namespace RiwaqChat
                 {
                     StoreId = (int)r["StoreId"], Channel = (string)r["Channel"], AccountId = (string)r["AccountId"], Name = r["Name"] as string,
                     Token = Secrets.Unprotect((string)r["Token"]), BusinessId = r["BusinessId"] as string, Status = r["Status"] as string, AppId = r["AppId"] as string,
-                    Enabled = (bool)r["Enabled"], Subscribed = (bool)r["Subscribed"],
+                    Enabled = (bool)r["Enabled"], Subscribed = (bool)r["Subscribed"], Comments = Convert.ToInt32(r["Comments"]),
                     LastAt = r["LastAt"] is DateTime ? DateTime.SpecifyKind((DateTime)r["LastAt"], DateTimeKind.Utc) : (DateTime?)null,
                 };
             }
@@ -298,12 +299,12 @@ namespace RiwaqChat
                 "@st", (object)status ?? DBNull.Value, "@s", storeId, "@ch", ch)) cmd.ExecuteNonQuery();
         }
 
-        // Subscribes the account to the app's webhooks; null = done, otherwise why not
-        public static async Task<string> Subscribe(string ch, string accountId, string token, string secret)
+        // Subscribes the account to the app's webhooks; null = done, otherwise why not. feed: the Page's comments too (MetaComments.cs)
+        public static async Task<string> Subscribe(string ch, string accountId, string token, string secret, bool feed = false)
         {
             try
             {
-                string fields = ch == Fb ? "messages,messaging_postbacks,message_echoes" : "messages";
+                string fields = ch == Fb ? "messages,messaging_postbacks,message_echoes" + (feed ? ",feed" : "") : "messages";
                 await Call(HttpMethod.Post, Uri.EscapeDataString(accountId) + "/subscribed_apps?subscribed_fields=" + fields, token, secret);
                 return null;
             }
@@ -314,20 +315,23 @@ namespace RiwaqChat
         // Returns an error, or null.
         public static async Task<string> Save(int storeId, string ch, string accountId, string name, string token, string businessId, MetaCreds k)
         {
+            int comments = 0;
             using (var c = Db.Open())
             {
                 var other = LinkFor(c, ch, accountId);
                 if (other != null && other.StoreId != storeId)
                     return ch == Fb ? "الصفحة دي مربوطة بمتجر تاني على Sellybot. لو ده متجرك القديم، شيل الربط منه الأول." : "حساب الإنستجرام ده مربوط بمتجر تاني على Sellybot. لو ده متجرك القديم، شيل الربط منه الأول.";
+                // linking the same Page again (a new token, e.g. after adding a permission) keeps its comments setting
+                if (other != null) comments = other.Comments;
             }
-            var why = await Subscribe(ch, accountId, token, k.Secret);
+            var why = await Subscribe(ch, accountId, token, k.Secret, comments > 0);
             using (var c = Db.Open())
             {
                 using (var cmd = Db.Cmd(c, @"DELETE FROM dbo.MetaLinks WHERE StoreId=@s AND Channel=@ch;
-                    INSERT INTO dbo.MetaLinks(StoreId, Channel, AccountId, Name, Token, BusinessId, Enabled, Subscribed, Status, AppId) VALUES(@s, @ch, @a, @n, @t, @b, 1, @sub, @st, @app);
+                    INSERT INTO dbo.MetaLinks(StoreId, Channel, AccountId, Name, Token, BusinessId, Enabled, Subscribed, Status, AppId, Comments) VALUES(@s, @ch, @a, @n, @t, @b, 1, @sub, @st, @app, @cm);
                     DELETE FROM dbo.MetaConnects WHERE StoreId=@s AND Channel IN (@ch, @ach);",
                     "@s", storeId, "@ch", ch, "@ach", MetaEasy.AdminKey(ch), "@a", accountId, "@n", (object)Cut(name, 200) ?? DBNull.Value, "@t", Secrets.Protect(token),
-                    "@b", (object)businessId ?? DBNull.Value, "@sub", why == null, "@app", k.AppId,
+                    "@b", (object)businessId ?? DBNull.Value, "@sub", why == null, "@app", k.AppId, "@cm", comments,
                     "@st", why == null ? (object)DBNull.Value : Cut("⚠️ الربط تم، بس فيسبوك ماوافقش يبعتلنا الرسايل: " + why, 400)))
                     cmd.ExecuteNonQuery();
             }
@@ -870,6 +874,10 @@ ELSE
                             if (linkApp == null || linkApp.AppId != app.AppId) continue;   // linked through another app than the one that signed this
                             var s = Db.StoreById(c, link.StoreId);
                             if (s == null) continue;
+                            JsonElement changes;
+                            if (ch == MetaApp.Fb && entry.TryGetProperty("changes", out changes) && changes.ValueKind == JsonValueKind.Array)
+                                foreach (var change in changes.EnumerateArray().Take(50))
+                                    try { MetaComments.Handle(c, s, link, change); } catch (Exception ex) { Log.Error(ex); }
                             JsonElement events;
                             if (!entry.TryGetProperty("messaging", out events) || events.ValueKind != JsonValueKind.Array) continue;
                             foreach (var ev in events.EnumerateArray().Take(50))
@@ -1215,6 +1223,13 @@ ELSE
 
         // pick | enable | unlink | resubscribe for one channel of a store: the owner's tab, and admin.html for Sellybot's own store.
         // false = an error was already written.
+        // what «comments-check» / «comments-fix» found, for the caller to add to its answer (set on the request: HttpContext.Items)
+        internal static List<MetaComments.Step> LastCheck
+        {
+            get { return HttpContext.Current == null ? null : HttpContext.Current.Items["metaCheck"] as List<MetaComments.Step>; }
+            set { if (HttpContext.Current != null) HttpContext.Current.Items["metaCheck"] = value; }
+        }
+
         internal static async Task<bool> Act(HttpResponse res, StoreInfo s, string action, Dictionary<string, object> b)
         {
             string ch = (Web.Str(b, "channel", 4) ?? "").ToLowerInvariant();
@@ -1252,6 +1267,35 @@ ELSE
                     using (var cmd = Db.Cmd(c, "UPDATE dbo.MetaLinks SET Enabled=@e, Status=NULL WHERE StoreId=@s AND Channel=@ch", "@e", on, "@s", s.Id, "@ch", ch)) cmd.ExecuteNonQuery();
                 }
             }
+            else if (action == "comments" || action == "comments-check" || action == "comments-fix")
+            {
+                // Facebook Page comments (MetaComments.cs): {channel: "fb", mode: 0|1|2} / the checklist / subscribe what's missing
+                if (ch != MetaApp.Fb || !MetaComments.Open(s)) { Web.Error(res, 400, "bad_request"); return false; }
+                string hookUrl = HttpContext.Current != null ? MetaApp.HookUrl(HttpContext.Current.Request) : null, verify;
+                MetaLink link; MetaCreds k;
+                using (var c = Db.Open()) { link = MetaApp.Link(c, s.Id, ch); k = MetaApp.ForLink(c, link); verify = MetaApp.VerifyToken(c, true); }
+                if (link == null || link.Token == null) { Web.Error(res, 400, "not_linked", "اربط الصفحة الأول."); return false; }
+                if (k == null) { Web.Error(res, 400, "relink", "تطبيق Meta اللي الربط اتعمل بيه اتغيّر. اربط تاني."); return false; }
+                if (action == "comments-check") { LastCheck = await MetaComments.Check(link, k); return true; }
+                if (action == "comments-fix")
+                {
+                    var err = await MetaComments.Fix(link, k, hookUrl, verify);
+                    if (err != null) { Web.Error(res, 400, "meta", err); return false; }
+                    using (var c = Db.Open()) using (var cmd = Db.Cmd(c, "UPDATE dbo.MetaLinks SET Subscribed=1, Status=NULL WHERE StoreId=@s AND Channel=@ch", "@s", s.Id, "@ch", ch)) cmd.ExecuteNonQuery();
+                    LastCheck = await MetaComments.Check(link, k);
+                    return true;
+                }
+                int mode; object mv;
+                if (!b.TryGetValue("mode", out mv) || mv == null || !int.TryParse(Convert.ToString(mv, System.Globalization.CultureInfo.InvariantCulture), out mode) || mode < 0 || mode > 2)
+                { Web.Error(res, 400, "bad_request"); return false; }
+                // the Page sends its feed only while comments are on (every like and share of a busy Page would come too)
+                var why = await MetaApp.Subscribe(ch, link.AccountId, link.Token, k.Secret, mode > 0);
+                using (var c = Db.Open())
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.MetaLinks SET Comments=@m, Subscribed=@sub, Status=@st WHERE StoreId=@s AND Channel=@ch",
+                    "@m", mode, "@sub", why == null, "@st", why == null ? (object)DBNull.Value : MetaApp.Cut("⚠️ " + why, 400), "@s", s.Id, "@ch", ch))
+                    cmd.ExecuteNonQuery();
+                if (why != null) { Web.Error(res, 400, "meta", why); return false; }
+            }
             else if (action == "unlink")
             {
                 MetaLink link; MetaCreds k;
@@ -1262,7 +1306,7 @@ ELSE
                 using (var c = Db.Open())
                 // the token and every message we kept from this account go (privacy.html#meta-delete)
                 using (var cmd = Db.Cmd(c, @"DELETE FROM dbo.MetaLinks WHERE StoreId=@s AND Channel=@ch; DELETE FROM dbo.MetaConnects WHERE StoreId=@s AND Channel=@ch;
-                    DELETE FROM dbo.MetaMessages WHERE StoreId=@s AND Channel=@ch;", "@s", s.Id, "@ch", ch))
+                    DELETE FROM dbo.MetaMessages WHERE StoreId=@s AND Channel IN (@ch, @cc);", "@s", s.Id, "@ch", ch, "@cc", ch == MetaApp.Fb ? MetaComments.Ch : ch))
                     cmd.ExecuteNonQuery();
             }
             else if (action == "resubscribe")
@@ -1271,7 +1315,7 @@ ELSE
                 using (var c = Db.Open()) { link = MetaApp.Link(c, s.Id, ch); k = MetaApp.ForLink(c, link); }
                 if (link == null || link.Token == null) { Web.Error(res, 400, "not_linked", "مفيش ربط. اربط الأول."); return false; }
                 if (k == null) { Web.Error(res, 400, "relink", "تطبيق Meta اللي الربط اتعمل بيه اتغيّر. اربط تاني."); return false; }
-                var why = await MetaApp.Subscribe(ch, link.AccountId, link.Token, k.Secret);
+                var why = await MetaApp.Subscribe(ch, link.AccountId, link.Token, k.Secret, link.Comments > 0);
                 using (var c = Db.Open())
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.MetaLinks SET Subscribed=@sub, Status=@st WHERE StoreId=@s AND Channel=@ch",
                     "@sub", why == null, "@st", why == null ? (object)DBNull.Value : MetaApp.Cut("⚠️ " + why, 400), "@s", s.Id, "@ch", ch))
@@ -1313,6 +1357,8 @@ ELSE
                     one["link"] = new Dictionary<string, object> {
                         { "id", l.AccountId }, { "name", l.Name ?? "" }, { "enabled", l.Enabled }, { "subscribed", l.Subscribed }, { "status", l.Status ?? "" },
                         { "lastAt", l.LastAt.HasValue ? l.LastAt.Value.ToString("o") : null }, { "chatUrl", MetaApp.ChatUrl(l) }, { "tokenOk", l.Token != null } };
+                if (l != null && ch == MetaApp.Fb && MetaComments.Open(s))
+                    ((Dictionary<string, object>)one["link"])["comments"] = new Dictionary<string, object>(MetaComments.Counts(c, s.Id)) { { "mode", l.Comments } };
                 using (var cmd = Db.Cmd(c, "SELECT Choices FROM dbo.MetaConnects WHERE StoreId=@s AND Channel=@ch AND ExpiresAt > SYSUTCDATETIME()", "@s", s.Id, "@ch", ch))
                 {
                     var box = cmd.ExecuteScalar() as string;
@@ -1390,7 +1436,10 @@ ELSE
                         var site = Db.StoreBySlug(c, SiteBot.Slug);
                         if (site == null) { Web.Error(res, 400, "no_site", "متجر Sellybot لسه مااتعملش."); return; }
                         if (!await MetaHandler.Act(res, site, (Web.Str(b, "do", 20) ?? "").ToLowerInvariant(), b)) return;
-                        Web.Json(res, 200, State(c, req));
+                        var st = State(c, req);
+                        var check = MetaHandler.LastCheck;
+                        if (check != null) st["check"] = check.Select(x => new Dictionary<string, object> { { "ok", x.Ok }, { "text", x.Text }, { "fix", x.Fix ?? "" } }).ToList();
+                        Web.Json(res, 200, st);
                         return;
                     }
                     // «ضيفنا على صفحتك»: the Facebook account owners add to their Page (name to search for, and its link)
