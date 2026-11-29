@@ -37,9 +37,10 @@ export function loadConfig(env = process.env) {
     fakeTyping: e.FAKE_WA === '1',
     // voice notes -> words (stt.mjs): off while STT_CLI / STT_MODEL are empty
     stt: {
-      cli: e.STT_CLI || '', model: e.STT_MODEL || '', vadModel: e.STT_VAD_MODEL || '', ffmpeg: e.STT_FFMPEG || 'ffmpeg',
+      cli: e.STT_CLI || '', model: e.STT_MODEL || '', fastModel: e.STT_FAST_MODEL || '', fastAfter: int(e.STT_FAST_AFTER, 12),
+      vadModel: e.STT_VAD_MODEL || '', ffmpeg: e.STT_FFMPEG || 'ffmpeg', trim: e.STT_TRIM !== '0',
       threads: int(e.STT_THREADS, 2), beam: int(e.STT_BEAM, 1), maxSeconds: int(e.STT_MAX_SECONDS, 120),
-      maxQueue: int(e.STT_MAX_QUEUE, 6), timeoutMs: int(e.STT_TIMEOUT_MS, 180000), lang: e.STT_LANG || 'ar',
+      maxQueue: int(e.STT_MAX_QUEUE, 4), timeoutMs: int(e.STT_TIMEOUT_MS, 180000), lang: e.STT_LANG || 'ar',
     },
   };
   if (cfg.secret.length < 32) throw new Error('BRIDGE_SECRET is missing or shorter than 32 characters');

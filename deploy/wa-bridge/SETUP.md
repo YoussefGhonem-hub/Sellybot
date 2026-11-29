@@ -89,7 +89,7 @@ To read the secret on the server (to paste it once): `sudo grep ^BRIDGE_SECRET= 
 | `HOST` / `PORT` | `127.0.0.1` / `3100` (never open the Node port to the internet; Caddy is in front) |
 | `MAX_INSTANCES` | how many numbers this server takes (15 on the 1 GB machine, see §7) |
 | optional | `SEND_PER_MINUTE` (20), `SEND_PER_HOUR` (400), `SEND_GAP_MIN_MS` (1200), `SEND_GAP_MAX_MS` (3500), `SEND_MAX_QUEUE` (300), `BAILEYS_LOG` (error), `LOG_LEVEL` (info) |
-| voice notes (§13) | `STT_CLI` (`/opt/whisper/whisper-cli`), `STT_MODEL` (`/opt/whisper/models/ggml-small-q5_1.bin`); optional `STT_THREADS` (2), `STT_BEAM` (1), `STT_MAX_SECONDS` (120), `STT_MAX_QUEUE` (6), `STT_TIMEOUT_MS` (180000), `STT_LANG` (ar), `STT_VAD_MODEL`, `STT_FFMPEG` (ffmpeg). Empty `STT_CLI` = off |
+| voice notes (§13) | `STT_CLI` (`/opt/whisper/whisper-cli`), `STT_MODEL` (`/opt/whisper/models/ggml-small-q5_1.bin`), `STT_FAST_MODEL` (`/opt/whisper/models/ggml-base-q5_1.bin`); optional `STT_FAST_AFTER` (12 s), `STT_TRIM` (1), `STT_THREADS` (2), `STT_BEAM` (1), `STT_MAX_SECONDS` (120), `STT_MAX_QUEUE` (4), `STT_TIMEOUT_MS` (180000), `STT_LANG` (ar), `STT_VAD_MODEL`, `STT_FFMPEG` (ffmpeg). Empty `STT_CLI` = off |
 
 ## 5. Everyday commands
 
@@ -237,6 +237,18 @@ as before.
 - Only the first `STT_MAX_SECONDS` of a voice note are heard (`cut: true`). A WhatsApp voice note is kept in
   `DATA_DIR/media` for 6 hours like a picture, so «محادثاتي» can play it; the temp wav is deleted at once.
 - What Whisper invents in silence or music («ترجمة نانسي قنقر», «اشتركوا في القناة», `[موسيقى]`) is dropped (`clean`).
+- **Speed on this 1 GB VM** (measured 2026-11-29 on Egyptian Arabic voice notes, nice 19, 2 threads, greedy). Whisper
+  encodes 30 seconds whatever the length unless told (`-ac`, `STT_TRIM=1`):
+
+  | model (RAM ~345 MB for small) | 8.4 s voice note | 20 s | with `-ac` trimming |
+  |---|---|---|---|
+  | small-q5_1, 30 s window | 107 s | — | — |
+  | small-q5_1 + `-ac` | 34 s | 80 s | ≈ 4 s of work per second of voice, good words |
+  | base-q5_1 + `-ac` | 9 s | 23 s | ≈ 1 s per second, more wrong words (the assistant still gets the meaning most times) |
+
+  So: `STT_MODEL` = small for a voice note up to `STT_FAST_AFTER` seconds, `STT_FAST_MODEL` = base for a longer one or
+  whenever another voice note is waiting. The bridge itself stays at ~0.1 s per request while Whisper runs.
+  On `VM.Standard.A1.Flex` (§8) use `ggml-large-v3-turbo-q5_0.bin` (~750 MB, far fewer mistakes) with more threads.
 
 Install (once, as `ubuntu`; ~15 minutes, mostly apt on the Dubai mirror):
 
@@ -246,8 +258,11 @@ git clone --depth 1 --branch v1.9.5 https://github.com/ggml-org/whisper.cpp ~/st
 nice -n 19 cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_SDL2=OFF
 nice -n 19 cmake --build build -j 2 --target whisper-cli
 sudo mkdir -p /opt/whisper/models && sudo install -m 0755 build/bin/whisper-cli /opt/whisper/whisper-cli
-sudo curl -sSfL -o /opt/whisper/models/ggml-small-q5_1.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin
-# then in /opt/wa-bridge/.env:  STT_CLI=/opt/whisper/whisper-cli  STT_MODEL=/opt/whisper/models/ggml-small-q5_1.bin
+for m in small-q5_1 base-q5_1; do sudo curl -sSfL -o /opt/whisper/models/ggml-$m.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-$m.bin; done
+# then in /opt/wa-bridge/.env:
+#   STT_CLI=/opt/whisper/whisper-cli
+#   STT_MODEL=/opt/whisper/models/ggml-small-q5_1.bin
+#   STT_FAST_MODEL=/opt/whisper/models/ggml-base-q5_1.bin
 sudo -u wabridge -H pm2 reload wa-bridge
 ```
 

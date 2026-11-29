@@ -125,7 +125,7 @@ test('a voice note comes with its link and length; /stt hears it from that link 
   assert.equal(h.body.payload.type, 'ptt'); assert.equal(m.seconds, 4); assert.match(m.url, /\/media\/wa[0-9a-f]+\/VN1\.ogg\?exp=\d+&sig=[0-9a-f]+$/);
   const play = await fetch(m.url); assert.equal(play.status, 200); assert.equal(play.headers.get('content-type'), 'audio/ogg');   // «محادثاتي» plays it
   const r = await api('POST', '/stt', { media: m.url });
-  assert.equal(r.status, 200); assert.deepEqual({ ...r.body, ms: 0 }, { text: 'السلام عليكم عايز أعرف سعر الجاكت', seconds: 4, cut: false, ms: 0 });
+  assert.equal(r.status, 200); assert.deepEqual({ ...r.body, ms: 0 }, { text: 'السلام عليكم عايز أعرف سعر الجاكت', seconds: 4, cut: false, model: 'main', ms: 0 });
   const b = await api('POST', '/stt', { base64: Buffer.from('OggS from Messenger').toString('base64') });
   assert.equal(b.status, 200); assert.equal(b.body.text, 'السلام عليكم عايز أعرف سعر الجاكت');
   assert.equal((await api('POST', '/stt', { media: m.url.replace(/sig=./, 'sig=0') })).status, 403);

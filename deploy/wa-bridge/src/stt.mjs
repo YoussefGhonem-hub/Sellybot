@@ -4,6 +4,9 @@
 //   customer to type, like before.
 // - The bridge comes first: ffmpeg and Whisper run at the lowest CPU priority, so WhatsApp messages keep flowing.
 // - Only the first maxSeconds of a long voice note are heard (cut: true says so).
+// - Speed on the 1 GB VM (2026-11-29, nice 19, 2 threads): Whisper always encodes 30 seconds unless told the real length
+//   (-ac, 50 frames a second): with it, small = ~4 s of work per second of voice, base = ~1 s. So a short voice note gets the
+//   better model (small), a long one, or any while others wait, the fast one (fastModel, base): SETUP.md §13.
 // - Off until STT_CLI and STT_MODEL are set (SETUP.md «Voice notes»): /stt answers 503 STT_OFF and nothing else changes.
 import { spawn as nodeSpawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -22,9 +25,9 @@ export function clean(raw) {
 }
 
 export class Stt {
-  constructor({ cli, model, vadModel = '', ffmpeg = 'ffmpeg', threads = 2, beam = 1, maxSeconds = 120, maxQueue = 6, timeoutMs = 180000,
-    lang = 'ar', tmpDir = os.tmpdir(), log, spawn = nodeSpawn } = {}) {
-    Object.assign(this, { cli, model, vadModel, ffmpeg, threads, beam, maxSeconds, maxQueue, timeoutMs, lang, tmpDir, log, spawn });
+  constructor({ cli, model, fastModel = '', fastAfter = 12, vadModel = '', ffmpeg = 'ffmpeg', threads = 2, beam = 1, maxSeconds = 120, maxQueue = 4,
+    timeoutMs = 180000, lang = 'ar', trim = true, tmpDir = os.tmpdir(), log, spawn = nodeSpawn } = {}) {
+    Object.assign(this, { cli, model, fastModel, fastAfter, vadModel, ffmpeg, threads, beam, maxSeconds, maxQueue, timeoutMs, lang, trim, tmpDir, log, spawn });
     this.waiting = []; this.running = false;
     this.counts = { done: 0, failed: 0, busy: 0, audioSec: 0, workMs: 0, lastMs: 0 };
   }
@@ -78,11 +81,14 @@ export class Stt {
       // how long the original is, to say it was cut (ffmpeg stops reading at -t)
       const cut = seconds >= this.maxSeconds;
       if (seconds < 0.4) return { text: '', seconds: +seconds.toFixed(1), cut: false };
-      const args = ['-m', this.model, '-f', wav, '-l', this.lang, '-t', String(this.threads), '-nt', '-np',
+      // the better model for a short one; the fast one for a long one, or while others wait
+      const fast = !!this.fastModel && (seconds > this.fastAfter || this.waiting.length > 0);
+      const args = ['-m', fast ? this.fastModel : this.model, '-f', wav, '-l', this.lang, '-t', String(this.threads), '-nt', '-np',
         '-bs', String(this.beam), '-bo', String(Math.max(1, this.beam))];
+      if (this.trim) args.push('-ac', String(Math.min(1500, Math.ceil(seconds * 50) + 64)));   // encode its own length, not 30 s
       if (this.vadModel) args.push('--vad', '-vm', this.vadModel);
       const out = await this.#exec(this.cli, args);
-      return { text: clean(out), seconds: +seconds.toFixed(1), cut };
+      return { text: clean(out), seconds: +seconds.toFixed(1), cut, model: fast ? 'fast' : 'main' };
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

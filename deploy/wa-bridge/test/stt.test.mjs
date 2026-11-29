@@ -30,6 +30,28 @@ test('a voice note: ffmpeg to 16 kHz mono, Whisper in Arabic at the settings ask
   assert.equal(stt.stats.done, 1); assert.ok(stt.stats.speed !== null);
 });
 
+test('Whisper encodes the voice note\'s own length (-ac), and a long one, or one while others wait, gets the fast model', async () => {
+  const opts = { fastModel: '/opt/base.bin', fastAfter: 12 };
+  const short = make({ seconds: 8.4 }, opts);
+  assert.equal((await short.stt.transcribe(audio)).model, 'main');
+  const a = short.spawn.o.calls[1].args;
+  assert.equal(a[a.indexOf('-m') + 1], '/opt/m.bin'); assert.equal(a[a.indexOf('-ac') + 1], String(Math.ceil(8.4 * 50) + 64));
+  const long = make({ seconds: 20 }, opts);
+  assert.equal((await long.stt.transcribe(audio)).model, 'fast');
+  assert.equal(long.spawn.o.calls[1].args[long.spawn.o.calls[1].args.indexOf('-m') + 1], '/opt/base.bin');
+  const busy = make({ seconds: 5, delay: 30 }, opts);
+  const [x, y] = await Promise.all([busy.stt.transcribe(audio), busy.stt.transcribe(audio)]);
+  assert.equal(x.model, 'fast'); assert.equal(y.model, 'main');   // the first had the second waiting behind it; the second, nobody
+  const three = make({ seconds: 5, delay: 30 }, opts);
+  const r = await Promise.all([three.stt.transcribe(audio), three.stt.transcribe(audio), three.stt.transcribe(audio)]);
+  assert.deepEqual(r.map(z => z.model), ['fast', 'fast', 'main']);
+  const none = make({ seconds: 30 });
+  assert.equal((await none.stt.transcribe(audio)).model, 'main');    // no fast model set: always the main one
+  const full = make({ seconds: 40 }, { trim: false });
+  assert.equal(full.spawn.o.calls.length, 0); await full.stt.transcribe(audio);
+  assert.equal(full.spawn.o.calls[1].args.includes('-ac'), false);
+});
+
 test('a long one is cut at maxSeconds and says so; a silent one is never sent to Whisper', async () => {
   const long = make({ seconds: 61 }, { maxSeconds: 60 });
   assert.equal((await long.stt.transcribe(audio)).cut, true);
