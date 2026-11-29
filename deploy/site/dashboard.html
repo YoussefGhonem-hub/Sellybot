@@ -1135,6 +1135,18 @@
   .wa-free{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#e3f6ea;color:#1d6b3f;font-size:13.5px;line-height:1.7}
   .wa-free a{color:inherit;font-weight:700}
   [data-theme=dark] .wa-free{background:#143323;color:#8fe0b0}
+  /* «❓ أسئلة المساعد ماعرفش يرد عليها» */
+  .gp{margin:0 0 16px;border-inline-start:4px solid var(--brand)}
+  .gp-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.gp-h b{font-size:16px}
+  .gp-n{background:var(--brand);color:#fff;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700}
+  .gp-sub{margin:6px 0 12px;color:var(--muted);font-size:13.5px;line-height:1.7;max-width:70ch}
+  .gp-q{padding:12px 0;border-top:1px solid var(--line)}
+  .gp-q .q{font-weight:700;line-height:1.6}.gp-q .m{color:var(--muted);font-size:12.5px;margin:2px 0 8px}
+  .gp-q textarea{width:100%;min-height:58px;resize:vertical;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:inherit;line-height:1.6}
+  .gp-q textarea:focus{outline:2px solid var(--brand);outline-offset:1px}
+  .gp-q .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .gp-q.gone{opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s}
+  @media (prefers-reduced-motion:reduce){.gp-q.gone{transition:none}}
   .wa-pick{margin-top:10px}
   .wa-pick select{width:100%}
   .wa-block{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
@@ -2115,7 +2127,7 @@
       <button data-tab="stats" data-feat="stats">📊 تحليلات متجري</button>
       <!-- SellyChat (Inbox.cs, inbox.html): one inbox for every channel; hidden until the admin opens it (me.hide "inbox") -->
       <button data-tab="sellychat" data-feat="inbox">💬 محادثاتي</button>
-      <button data-tab="data">📚 داتا المتجر</button>
+      <button data-tab="data">📚 داتا المتجر <span class="nb" id="gapsNb" hidden title="أسئلة المساعد ماعرفش يرد عليها"></span></button>
       <div class="dd">
         <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddChat">🤖 الشات <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="dd-menu" id="ddChat" role="menu" aria-label="الشات">
@@ -2437,6 +2449,13 @@
   <!-- data -->
   <section data-panel="data" hidden>
     <div class="page-title"><div><h2>داتا المتجر</h2><p>كل اللي المساعد بيعرفه عن متجرك، ومنه بيرد على زباينك</p></div></div>
+    <!-- «❓ أسئلة المساعد ماعرفش يرد عليها» (Gaps.cs, api/gaps.ashx): shown only while some wait for an answer -->
+    <div class="card gp" id="gapsCard" hidden>
+      <div class="gp-h"><b>❓ أسئلة المساعد ماعرفش يرد عليها</b><span class="gp-n" id="gapsCount"></span></div>
+      <p class="gp-sub">زباينك سألوها على الواتساب أو المسنجر أو الإنستجرام أو تيليجرام، والمساعد ماكانش عنده إجابتها. اكتب الإجابة مرة واحدة، والمساعد هيرد بيها على طول من دلوقتي.</p>
+      <div id="gapsList"></div>
+      <button class="btn ghost sm" id="gapsMore" type="button" hidden></button>
+    </div>
     <div class="grid g4">
       <div class="card stat" id="usageCard"><div class="label">الاستهلاك الشهر ده</div><div class="value" id="usageVal">—</div><div class="bar" id="usageBar"><i style="width:0"></i></div><div class="hint" id="usageHint"></div><div class="hint ends" id="usageEnds"></div></div>
       <!-- WhatsApp: its own monthly subscription, unlimited messages; the bar is the time left in its month -->
@@ -4496,6 +4515,7 @@
     if (tab === "telegram") loadTg(); else tgStopPoll();
     if (tab === "sellychat") loadSc();
     if (tab === "data" || tab === "look" || tab === "install") loadLocks();   // which features this store's plan doesn't include
+    if (tab === "data") loadGaps();
     if (tab !== "wa") stopUpsell();
     showLiveChat(true);
     if (history.replaceState) history.replaceState(null, "", "#" + tab);
@@ -4749,6 +4769,44 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function waLink(text) { return "https://wa.me/" + (me.whatsapp || "201041775995") + "?text=" + encodeURIComponent(text); }
   function dateAr(iso) { return iso ? new Date(iso).toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" }) : "—"; }
+
+  // ---------- «❓ أسئلة المساعد ماعرفش يرد عليها» (Gaps.cs, api/gaps.ashx) ----------
+  var gaps = null, gapsAll = false;
+  function gapsBadge(n) { var b = $("gapsNb"); if (!b) return; b.hidden = !n; b.textContent = n ? fmt(n) : ""; }
+  async function loadGaps() {
+    try { gaps = await api("api/gaps.ashx"); } catch (e) { return; }
+    renderGaps();
+  }
+  var GAP_CH = { wa: "واتساب", fb: "ماسنجر", ig: "إنستجرام", tg: "تيليجرام" };
+  function renderGaps() {
+    var list = gaps && gaps.open || [], card = $("gapsCard");
+    gapsBadge(list.length);
+    card.hidden = !list.length; if (!list.length) return;
+    $("gapsCount").textContent = fmt(list.length);
+    var shown = gapsAll ? list : list.slice(0, 5);
+    $("gapsList").innerHTML = shown.map(function (g) {
+      var ch = (g.chan || "").split(",").map(function (x) { return GAP_CH[x]; }).filter(Boolean).join(" و");
+      return '<div class="gp-q" data-gap="' + g.id + '"><div class="q">' + esc(g.q) + '</div>' +
+        '<div class="m">سأله ' + (g.asks === 1 ? "زبون واحد" : fmt(g.asks) + " زباين") + (ch ? " على " + ch : "") + " · آخر مرة " + dateAr(g.last) + '</div>' +
+        '<textarea maxlength="1500" aria-label="إجابة: ' + esc(g.q) + '" placeholder="اكتب الإجابة زي ما تحب المساعد يقولها للزبون…"></textarea>' +
+        '<div class="row"><button type="button" class="btn sm" data-gp="answer">✓ ضيف الإجابة</button><button type="button" class="btn ghost sm" data-gp="skip">مش مهم</button></div></div>';
+    }).join("");
+    var more = $("gapsMore"); more.hidden = gapsAll || list.length <= 5;
+    more.textContent = "شوف الباقي (" + fmt(list.length - 5) + ")"; more.onclick = function () { gapsAll = true; renderGaps(); };
+  }
+  $("gapsList").addEventListener("click", async function (e) {
+    var b = e.target.closest("[data-gp]"); if (!b) return;
+    var row = b.closest(".gp-q"), id = +row.dataset.gap, ta = row.querySelector("textarea"), answer = b.dataset.gp === "answer";
+    if (answer && ta.value.trim().length < 2) { ta.focus(); toast("اكتب الإجابة الأول"); return; }
+    row.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+    try {
+      var r = await api("api/gaps.ashx?action=" + (answer ? "answer" : "skip"), { method: "POST", json: answer ? { id: id, answer: ta.value.trim() } : { id: id } });
+      row.classList.add("gone");
+      setTimeout(function () { gaps = r; renderGaps(); }, 260);
+      toast(answer ? "اتضافت لـ«" + (r.item || "داتا المتجر") + "»، والمساعد هيرد بيها من دلوقتي" : "تمام، مش هيظهر تاني");
+      if (answer) try { loadItems(); } catch (x) { }
+    } catch (err) { row.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); toast(err.message); }
+  });
   function agoAr(iso) {
     var s = (Date.now() - new Date(iso).getTime()) / 1000;
     return s < 60 ? "دلوقتي" : s < 3600 ? "من " + fmt(Math.floor(s / 60)) + " دقيقة" : s < 86400 ? "من " + fmt(Math.floor(s / 3600)) + " ساعة" : "من " + fmt(Math.floor(s / 86400)) + " يوم";
@@ -7834,6 +7892,7 @@
     document.querySelectorAll(".sty").forEach(function (c) { c.classList.toggle("pv-off", !allStyles && FREE_STYLES.indexOf(c.dataset.style) < 0); });
     $("socialTabBtn").hidden = !me.meta || !anyF("messenger instagram");
     $("shopTabBtn").hidden = !me.shop; $("shopNb").hidden = !me.shop || !me.shop.n; $("shopNb").textContent = me.shop ? fmt(me.shop.n) : "";
+    gapsBadge(me.gaps || 0);   // «❓ أسئلة المساعد ماعرفش يرد عليها» waiting (Gaps.cs)
     if (me.shop) shopWarm();
     navFit();
   }

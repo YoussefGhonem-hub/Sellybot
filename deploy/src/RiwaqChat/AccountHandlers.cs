@@ -26,6 +26,7 @@ namespace RiwaqChat
                 { "deleteAsked", StoreApp.DeleteAsked(s) },   // «احذف حسابي» was asked: when (ISO), or "" (StoreApp.cs)
                 { "shop", Shops.MeJson(c, s) },   // show «متجري» (SellyStore, Shop.cs): null = not open to this store
                 { "meta", MetaApp.Visible(c, s) },   // show the «مسنجر وإنستجرام» tab (Meta.cs)
+                { "gaps", Gaps.OpenCount(c, s.Id) },   // «❓ أسئلة المساعد ماعرفش يرد عليها» waiting for the owner (Gaps.cs): the number on «📚 داتا المتجر»
                 { "hide", Inbox.Hide(c, s, Council.Hide(c, s, PlanGate.Hidden(c, s))) },   // the features this store's plan doesn't include: the dashboard doesn't draw them
                 { "status", s.Status }, { "botName", s.BotName }, { "welcome", s.Welcome ?? "" }, { "instructions", s.Instructions ?? "" },
                 { "allowedOrigins", s.AllowedOrigins ?? "" }, { "bubbleStyle", s.BubbleStyle }, { "brandColor", s.BrandColor }, { "chatTitle", s.ChatTitle ?? "" }, { "suggestions", s.Suggestions ?? "" },
