@@ -2137,6 +2137,7 @@
       <div class="dd">
         <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddMore">✨ المزيد <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="dd-menu" id="ddMore" role="menu" aria-label="المزيد">
+          <button type="button" data-tab="calc" role="menuitem"><span class="dd-ic">🧮</span><span><b>حاسبة المكسب</b><small>الأوردر هيكسّبك كام بجد</small></span></button>
           <button type="button" data-href="reels.html" role="menuitem"><span class="dd-ic">🎬</span><span><b>ريلز</b><small>فيديوهات بتشرح الموقع</small></span></button>
           <button type="button" data-href="about.html" role="menuitem"><span class="dd-ic">ℹ️</span><span><b>من نحن</b><small>مين إحنا وخدماتنا</small></span></button>
           <button type="button" id="ddDesktop" role="menuitem"><span class="dd-ic">🖥️</span><span><b>برنامج الكمبيوتر</b><small>نزّل Sellybot على Windows، مجاني</small></span></button>
@@ -3179,6 +3180,12 @@
 
   <!-- «📊 تحليلات متجري» (Stats.cs, api/stats.ashx): drawn by stats.js, loaded when the tab opens -->
   <section data-panel="stats" data-feat="stats" hidden><div id="stRoot"></div></section>
+
+  <!-- «🧮 حاسبة المكسب» (calc.js, also calculator.html for anyone): one product's real earning, filled from the store's own orders -->
+  <section data-panel="calc" hidden>
+    <div class="page-title"><div><h2>🧮 حاسبة المكسب</h2><p>قبل ما تسعّر منتج أو تصرف على إعلان: من كل ١٠٠ أوردر كام هيتسلّم، وكل جنيه في السعر بيروح فين.</p></div></div>
+    <div id="calcRoot"></div>
+  </section>
 
   <section data-panel="customers" data-feat="crm" hidden>
     <div class="page-title cr-title"><div><h2>👥 زبايني</h2><p>كل زبون في ملف واحد: أوردراته وكلامه<span data-feat="crmgroups">، ومين تبيعله تاني</span><span data-feat="returns">، ومين تاخد بالك منه قبل ما تشحن</span>.</p></div>
@@ -4479,6 +4486,7 @@
     if (tab === "offers") loadOffers();
     if (tab === "customers") loadCust();
     if (tab === "stats") loadStats();
+    if (tab === "calc") loadCalc();
     if (tab === "shop") openShop();
     if (tab === "council") loadCouncil();
     if (tab === "telegram") loadTg(); else tgStopPoll();
@@ -4532,11 +4540,11 @@
     $("adminTabBtn").hidden = !me.isAdmin;
     // Messenger + Instagram: hidden until it opens to everyone (MetaApp.Visible), and when the plan has neither (applyPlanView)
     render(); loadItems(); mountHelpChat();
-    var want = fresh && !/^#(customers\/\d{8,15}|shop\/[a-z]+)$/.test(location.hash) ? "" : (location.hash || "").replace("#", ""), file = /^customers\/(\d{8,15})$/.exec(want);   // #customers/2010… = that customer's file
+    var want = fresh && !/^#(customers\/\d{8,15}|shop\/[a-z]+|calc)$/.test(location.hash) ? "" : (location.hash || "").replace("#", ""), file = /^customers\/(\d{8,15})$/.exec(want);   // #customers/2010… = that customer's file
     if (file) want = "customers";
     var shopV = /^shop\/([a-z]+)$/.exec(want);   // #shop/orders = that tab of «متجري» (the «متجري» reels' buttons)
     if (shopV) { want = "shop"; try { sessionStorage.setItem("sm-view", shopV[1]); } catch (e) { } }
-    go(["home", "data", "look", "install", "wa", "offers", "settings", "plan", "support"].indexOf(want) >= 0 || (want === "admin" && me.isAdmin) || (want === "social" && !$("socialTabBtn").hidden) || (want === "telegram" && hasF("telegram")) || (want === "customers" && hasF("crm")) || (want === "stats" && hasF("stats")) || (want === "council" && hasF("council")) || (want === "sellychat" && hasF("inbox")) || (want === "shop" && me.shop) ? want : "home");
+    go(["home", "data", "look", "install", "wa", "offers", "settings", "plan", "support", "calc"].indexOf(want) >= 0 || (want === "admin" && me.isAdmin) || (want === "social" && !$("socialTabBtn").hidden) || (want === "telegram" && hasF("telegram")) || (want === "customers" && hasF("crm")) || (want === "stats" && hasF("stats")) || (want === "council" && hasF("council")) || (want === "sellychat" && hasF("inbox")) || (want === "shop" && me.shop) ? want : "home");
     if (file && current === "customers") crOpen(file[1]);
     setTimeout(showNews, 1200);   // what's new since this browser last looked
     ntStart();                    // 🔔 the notifications
@@ -7372,6 +7380,33 @@
         report: function () { try { sessionStorage.setItem("sm-view", "report"); } catch (e) { } go("shop"); }
       });
     }).catch(function () { $("stRoot").innerHTML = '<div class="card">مقدرناش نفتح الصفحة. اعمل ريفريش وجرّب تاني.</div>'; });
+  }
+
+  // ---------------- «🧮 حاسبة المكسب» (calc.js): «📥 املاها من أرقام متجري» reads the last 3 months from api/stats.ashx ----------------
+  var calcScript = null, calcOn = false;
+  function loadCalc() {
+    if (!calcScript) calcScript = new Promise(function (ok, no) {
+      var s = document.createElement("script"); s.src = "calc.js?v=20261129a"; s.onload = ok; s.onerror = function () { calcScript = null; no(); }; document.head.appendChild(s);
+    });
+    calcScript.then(function () {
+      if (calcOn) return; calcOn = true;
+      window.SbCalc.mount($("calcRoot"), { mode: "dash", prefill: hasF("stats") ? calcMine : null });
+    }).catch(function () { $("calcRoot").innerHTML = '<div class="card">مقدرناش نفتح الحاسبة. اعمل ريفريش وجرّب تاني.</div>'; });
+  }
+  async function calcMine() {
+    var d = await api("api/stats.ashx?p=3m"), k = d && d.kpi || {}, v = {};
+    if (!k.orders) return { note: "لسه مفيش أوردرات في آخر ٣ شهور نحسب منها. اكتب أرقامك بإيدك." };
+    if (k.cancelled != null) v.cf = Math.round((1 - k.cancelled / k.orders) * 100);
+    if (k.delivered + k.returned > 0) v.dl = Math.round(k.delivered / (k.delivered + k.returned) * 100);
+    if (k.aov > 0) v.p = Math.round(k.aov);
+    var days = Math.max(1, Math.round((new Date(d.to) - new Date(d.from)) / 864e5) + 1);
+    v.m = Math.round(k.orders / days * 30);
+    try {
+      var c = await api("api/stats.ashx?a=costs"), cf = c && c.conf || {};
+      if (cf.ship != null) v.s = +cf.ship; if (cf.ret != null) v.r = +cf.ret; if (cf.monthly != null) v.fx = +cf.monthly;
+    } catch (e) { }
+    return { v: v, note: "اتملت من " + fmt(k.orders) + " أوردر في آخر ٣ شهور: نسبة التأكيد والتسليم، ومتوسط الأوردر كسعر بيع، وأوردرات الشهر" +
+      (v.s != null ? "، ومصاريف الشحن اللي كتبتها في «تحليلات متجري»" : "") + ". غيّر سعر البيع وتكلفة المنتج للمنتج اللي بتحسبه." };
   }
 
   // ---------------- «👥 زبايني» (api/customers.ashx): a file per customer, ready-made groups, the returns alert ----------------
