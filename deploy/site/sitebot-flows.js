@@ -249,6 +249,7 @@
     var l = [];
     if (q.oldPrice != null && q.regular > q.oldPrice) l.push("🔒 بسعرك القديم " + fmt(q.oldPrice) + " ج.م بدل " + fmt(q.regular));
     if (q.refAmount > 0) l.push("🎁 خصم دعوة تاجر " + fmt(q.refPct) + "%: −" + fmt(q.refAmount) + " ج.م");
+    if (q.couponValue > 0) l.push("🎟️ كوبون " + q.couponCode + ": −" + fmt(q.couponValue) + " ج.م");
     if (q.waAmount > 0) l.push("📱 الواتساب: " + (q.waAdd ? numbersAr(q.waCount) + " × " + fmt(q.waUnit) + " ج.م × " + fmt(q.waDays) + " يوم من 30 = " + fmt(q.waAmount) + " ج.م"
       : q.waCount > 1 || q.waTotal > 1 ? numbersAr(q.waCount) + " × " + fmt(q.waUnit) + " = " + fmt(q.waAmount) + " ج.م في الشهر" : fmt(q.waAmount) + " ج.م في الشهر"));
     return l;
@@ -316,6 +317,27 @@
       }
     }
     if (stop()) return { cancelled: true, silent: true };
+    // «🎟️ كوبون الخصم» (PlanCoupons.cs): a plan with discounts and something to pay. The code the visitor wrote in the chat (the
+    // assistant passes it), or asked here; the server checks it (dry) and the reason it's refused is said as it is.
+    if (!chosen.noDiscounts && !(ch.kind === "upgrade" && !(ch.amount > 0))) {
+      var cpWant = String((a && a.coupon) || "").trim();
+      if (!cpWant) {
+        await h.say("🎟️ عندك **كوبون خصم**؟");
+        var cq = await h.choose([{ label: "مفيش", v: "" }], { typed: true, placeholder: "اكتب كود الكوبون أو دوس «مفيش»" });
+        cpWant = cq.typed != null ? cq.typed.trim() : "";
+      }
+      for (var ct = 0; cpWant && ct < 3 && !stop(); ct++) {
+        h.busy(true);
+        var cr = await h.api("api/plans.ashx?action=request", Object.assign({ dry: true }, body, { coupon: cpWant }));
+        h.busy(false);
+        if (cr.ok && cr.data && cr.data.couponCode) { body.coupon = cr.data.couponCode; await h.say("✅ الكوبون **" + cr.data.couponCode + "** اتطبق: خصم " + fmt(cr.data.couponValue) + " ج.م"); break; }
+        await h.say("⚠️ " + msgOf(cr));
+        if (!(cr.data && cr.data.error === "bad_coupon")) break;
+        var cq2 = await h.choose([{ label: "كمّل من غير كوبون", v: "" }], { typed: true, placeholder: "اكتب الكود تاني" });
+        cpWant = cq2.typed != null ? cq2.typed.trim() : "";
+      }
+      if (stop()) return { cancelled: true, silent: true };
+    }
     var q = await quote(h, body);
     if (!q) return { done: false };
     var payInfo = { method: "—", ref: "—", refNo: "", note: "" };
@@ -328,7 +350,7 @@
       "✅ **اتبعت طلبك!** " + (ch.kind === "downgrade" ? "باقة " + chosen.name + " هتبدأ بعد ما باقتك الحالية تخلص." : "هنفعّل باقة " + chosen.name + (body.wa || chosen.includesWa ? " والواتساب" : "") + " أول ما نتأكد من التحويل، وعادةً في نفس اليوم.") +
       (chosen.includesWa ? " وبعدها تربط رقمك من «🔗 ربط بحساباتك» ← «💬 واتساب»." : "") +
       "\nهتلاقي حالة الطلب ورد الإدارة في «باقتي»، وتقدر تسألني عنه هنا في أي وقت.");
-    if (ok) h.note("الزائر بعت من الشات طلب اشتراك في باقة " + chosen.name + (body.wa ? " مع خدمة الواتساب" : "") + "، والطلب مستني مراجعة الإدارة");
+    if (ok) h.note("الزائر بعت من الشات طلب اشتراك في باقة " + chosen.name + (body.wa ? " مع خدمة الواتساب" : "") + (body.coupon ? " بكوبون الخصم " + body.coupon : "") + "، والطلب مستني مراجعة الإدارة");
     return { done: ok };
   }
 

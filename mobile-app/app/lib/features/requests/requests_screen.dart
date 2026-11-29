@@ -146,9 +146,10 @@ List<RqLine> rqBill(Json r) {
     out.add(('➕ ${r.i('msgs') > 0 ? '${fmt(r.i('msgs'))} رسالة' : '${fmt(r.n('units') / 1e6, 1)} مليون وحدة'}', money(r.n('amount')), 0));
   } else {
     out.add(('💎 ${r.s('plan')}${kind == 'upgrade' ? ' · فرق السعر' : ' · ${monthsAr(r.i('months'))}'}', money(r.n('price') - r.n('waAmount')), 0));
-    final other = r.n('discount') - r.n('refAmount'); // «دعوة تاجر»: the invite discount is shown on its own line
+    final other = r.n('discount') - r.n('refAmount') - r.n('couponAmount'); // «دعوة تاجر» and the coupon are shown on their own lines
     if (other > 0) out.add(('🏷️ خصم', '− ${money(other)}', 1));
     if (r.n('refAmount') > 0) out.add(('🎁 خصم دعوة تاجر · ${monthsAr(r.i('refMonths'))}', '− ${money(r.n('refAmount'))}', 1));
+    if (r.n('couponAmount') > 0) out.add(('🎟️ كوبون ${r.s('couponCode')}', '− ${money(r.n('couponAmount'))}', 1));
     if (r.b('wa')) {
       out.add(('📱 باقة الواتساب · شهر', money(r.n('waAmount')), 0));
     } else if (r.b('waInPlan')) {

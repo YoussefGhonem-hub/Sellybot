@@ -67,6 +67,12 @@ class _RequestScreenState extends State<RequestScreen> {
   int _dryN = 0;
   Timer? _dryT;
 
+  // «🎟️ عندك كوبون خصم؟»: checked with a dry request; once applied it goes with every dry and with the request
+  final cpC = TextEditingController();
+  String cpCode = '', cpMsg = '';
+  double cpValue = 0;
+  bool cpOk = false, cpBusy = false;
+
   Json get sv => c.waSvc();
   Json get shopSvc => c.shopSvc ?? {};
 
@@ -114,7 +120,7 @@ class _RequestScreenState extends State<RequestScreen> {
   void dispose() {
     AppLock.secure(false);
     _dryT?.cancel();
-    for (final x in [tpC, phoneC, refNoC, fromC, noteC]) {
+    for (final x in [tpC, phoneC, refNoC, fromC, noteC, cpC]) {
       x.dispose();
     }
     super.dispose();
@@ -175,7 +181,10 @@ class _RequestScreenState extends State<RequestScreen> {
       };
 
   double get _waAmount => _waAddOn && !_waInPlanReq ? _qq.amount : 0;
-  double get _local => _base + _waAmount;
+  double get _local {
+    final b = _base - (cpCode.isNotEmpty ? cpValue : 0);
+    return (b < 0 ? 0 : b) + _waAmount;
+  }
 
   /// the server's answer to the same choice (dry), while it's for what is on the screen
   double get _amount {
@@ -204,7 +213,92 @@ class _RequestScreenState extends State<RequestScreen> {
       b['waPhone'] = phoneC.text.trim();
     }
     b['refNo'] = normRef(refNoC.text);
+    if (cpCode.isNotEmpty && _cpShown) b['coupon'] = cpCode;
     return b;
+  }
+
+  // ---------- the coupon ----------
+  /// a plan request (new / renewal / lower / upgrade) on a plan with discounts, and something to pay
+  bool get _cpShown => (kind == 'plan' || kind == 'upgrade') && plan != null && !plan!.b('noDiscounts') && !_nothingToPay;
+
+  Future<void> _cpApply() async {
+    final typed = cpC.text.trim();
+    FocusScope.of(context).unfocus();
+    if (typed.isEmpty) {
+      setState(() {
+        cpMsg = 'اكتب كود الكوبون الأول.';
+        cpOk = false;
+      });
+      return;
+    }
+    setState(() {
+      cpBusy = true;
+      cpMsg = '';
+    });
+    try {
+      final r = asJson(await Api.I.post('plans.ashx', {..._body(), 'coupon': typed, 'dry': true}, q: {'action': 'request'}));
+      if (!mounted) return;
+      setState(() {
+        cpBusy = false;
+        cpCode = r.s('couponCode');
+        cpValue = r.n('couponValue');
+        cpOk = cpCode.isNotEmpty;
+        cpMsg = cpOk ? '✓ الكوبون اتطبق: خصم ${egp(cpValue)}' : 'الكوبون ده مش موجود أو اتوقف. اتأكد إنك كاتبه صح.';
+        if (cpOk) cpC.text = cpCode;
+      });
+      _askDry();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        cpBusy = false;
+        cpOk = false;
+        cpMsg = errText(e);
+      });
+    }
+  }
+
+  void _cpRemove() {
+    setState(() {
+      cpCode = '';
+      cpValue = 0;
+      cpMsg = '';
+      cpC.text = '';
+    });
+    _askDry();
+  }
+
+  Widget _cpBox(BuildContext context) {
+    final s = Sb.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: CardBox(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('🎟️ عندك كوبون خصم؟', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(
+              child: TextField(
+                controller: cpC,
+                enabled: cpCode.isEmpty,
+                textDirection: TextDirection.ltr,
+                textCapitalization: TextCapitalization.characters,
+                maxLength: 20,
+                decoration: const InputDecoration(hintText: 'SB…', counterText: '', isDense: true),
+                onSubmitted: (_) => _cpApply(),
+              ),
+            ),
+            const SizedBox(width: 8),
+            cpCode.isEmpty
+                ? FilledButton(
+                    onPressed: cpBusy ? null : _cpApply,
+                    child: cpBusy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white)) : const Text('طبّق'),
+                  )
+                : OutlinedButton(onPressed: _cpRemove, child: const Text('شيله')),
+          ]),
+          if (cpMsg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(cpMsg, style: TextStyle(color: cpOk ? s.ok : s.err, fontSize: 13, height: 1.5))),
+        ]),
+      ),
+    );
   }
 
   /// the price the server works out for this choice, a moment after it changes
@@ -276,7 +370,9 @@ class _RequestScreenState extends State<RequestScreen> {
     }
     setState(() => sending = true);
     try {
-      await Api.I.post('plans.ashx', _body(), q: {'action': 'request'});
+      final body = _body();
+      if (cpCode.isEmpty && _cpShown && cpC.text.trim().isNotEmpty) body['coupon'] = cpC.text.trim();   // typed but not applied: the server checks it
+      await Api.I.post('plans.ashx', body, q: {'action': 'request'});
       unawaited(Me.I.reload().catchError((_) => <String, dynamic>{}));   // the banners and cards know a request is waiting
       if (!mounted) return;
       final down = ch?.s('kind') == 'downgrade';
@@ -396,6 +492,7 @@ class _RequestScreenState extends State<RequestScreen> {
             _note(context, '📱 الواتساب جوه باقتك «${sv.s('planName')}» لحد يوم ${dateAr(sv.s('until'))}. الباقة دي مش فيها الواتساب، فبعد التاريخ ده بيبقى باشتراك شهري لوحده بـ ${nf(sv.n('price'))} ج.م، وهنفكّرك قبلها.')
           else if (_running && kind != 'topup' && kind != 'shop')
             _note(context, '📱 خدمة الواتساب شغالة عندك لحد يوم ${dateAr(sv.s('until'))}، وتجديدها شهري لوحده ومش بيتأثر بتجديد الباقة. هنفكّرك قبلها بيومين.'),
+          if (_cpShown) _cpBox(context),
           const SizedBox(height: 4),
           PayBox(
             amount: kind == 'topup' && (msgs < nd.i('min') || msgs > nd.i('max')) ? '—' : egp(_amount),
@@ -405,6 +502,7 @@ class _RequestScreenState extends State<RequestScreen> {
             under: [
               UnderAmount(_save),
               if (_refLine.isNotEmpty) UnderAmount(_refLine, color: s.ok),
+              if (cpCode.isNotEmpty && _cpShown) UnderAmount('🎟️ كوبون $cpCode: −${nf(dry != null && dry!.has('couponValue') ? dry!.n('couponValue') : cpValue)} ج.م', color: s.ok),
               if (dryBusy) UnderAmount('بنحسب المبلغ…', color: s.muted),
               if (dryErr.isNotEmpty) UnderAmount('⚠️ $dryErr', color: s.err),
             ],

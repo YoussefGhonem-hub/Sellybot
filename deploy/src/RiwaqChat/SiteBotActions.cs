@@ -48,6 +48,7 @@ namespace RiwaqChat
                     description = "signup = حساب جديد وتجربة مجانية، login = تسجيل دخول، plan = اشتراك أو تجديد أو ترقية باقة، whatsapp = خدمة الواتساب لوحدها: اشتراك أو تجديد أو أرقام واتساب زيادة (مش محتاجة مع باقة «الاقتصادية»، الواتساب جواها)، ticket = تذكرة دعم لمشكلة في حسابه."
                 }),
                 ["plan"] = JsonSerializer.SerializeToElement(new { type = "string", description = "مع form=plan بس: اسم الباقة لو الزائر حددها (الاقتصادية / الأساسية / المتقدمة / الاحترافية)." }),
+                ["coupon"] = JsonSerializer.SerializeToElement(new { type = "string", description = "مع form=plan بس: كود كوبون الخصم لو الزائر كتبه في الشات (زي SB7K2Q9M)، زي ما كتبه بالظبط." }),
             };
             t.Tools.Add(new ChatHandler.ExtraTool
             {
@@ -57,11 +58,12 @@ namespace RiwaqChat
                     Description = "يفتح للزائر فورم جوه الشات بيسأله الأسئلة واحدة واحدة ويبعتها بأمان: إنشاء حساب، تسجيل دخول، اشتراك في باقة، اشتراك الواتساب، أو تذكرة دعم.",
                     InputSchema = new InputSchema { Properties = formProps, Required = new List<string> { "form" } },
                 },
-                Run = tu => Task.FromResult(Open(t, ChatHandler.Arg(tu, "form"), ChatHandler.Arg(tu, "plan"), myName)),
+                Run = tu => Task.FromResult(Open(t, ChatHandler.Arg(tu, "form"), ChatHandler.Arg(tu, "plan"), ChatHandler.Arg(tu, "coupon"), myName)),
                 Prompt = "\n- انت تقدر تعمل حاجات للزائر من جوه الشات بأداة " + FormToolName + ": لو عايز يعمل حساب أو يبدأ التجربة المجانية، أو يسجّل دخول، أو يشترك أو يجدد أو يرقّي باقة، " +
                          "أو يشترك في الواتساب، أو عنده مشكلة في حسابه ومحتاج الدعم، افتحله الفورم المناسب على طول بدل ما تبعتله لينك (اللينك لو هو طلبه بس). " +
                          "الفورم هو اللي بيسأله الأسئلة واحدة واحدة: انت ماتسألش أسئلته بنفسك، وماتطلبش باسورد أو رقم تحويل في الشات أبدًا. " +
-                         "لما تفتح فورم، ردك سطر واحد قصير يمهّد له (مثلًا «تمام، هسألك كام سؤال سريع 👇»)." +
+                         "لما تفتح فورم، ردك سطر واحد قصير يمهّد له (مثلًا «تمام، هسألك كام سؤال سريع 👇»). " +
+                         "لو الزائر معاه كوبون خصم وعايز يشترك، افتحله فورم plan وابعت الكود في coupon؛ الفورم بيتأكد منه ويخصمه. انت ماتقولش إن الكوبون شغال أو قيمته كام قبل ما الفورم يتأكد." +
                          (myName != null ? "\n- الزائر ده مسجّل دخول على Sellybot بحساب متجر «" + myName + "». لو سأل عن حسابه (باقته، رسايله، طلباته، الواتساب، لينك «دعوة تاجر» بتاعه وشهور الخصم، سعره القديم) استخدم أداة " + AccountToolName + "."
                                          : "\n- الزائر ده مش مسجّل دخول على Sellybot في المتصفح ده. لو سأل عن حسابه، اعرض عليه يسجّل دخول من الشات."),
             });
@@ -80,12 +82,13 @@ namespace RiwaqChat
             return t;
         }
 
-        static string Open(Turn t, string form, string plan, string myName)
+        static string Open(Turn t, string form, string plan, string coupon, string myName)
         {
             form = (form ?? "").Trim().ToLowerInvariant();
             if (!Forms.Contains(form)) return "الفورم ده مش موجود. الموجود: " + string.Join("، ", Forms) + ".";
             var a = new Dictionary<string, object> { { "form", form } };
             if (form == "plan" && !string.IsNullOrWhiteSpace(plan)) a["plan"] = plan.Trim().Length > 40 ? plan.Trim().Substring(0, 40) : plan.Trim();
+            if (form == "plan" && PlanCoupons.Norm(coupon).Length >= 4) a["coupon"] = PlanCoupons.Norm(coupon);
             t.Action = JsonSerializer.Serialize(a, Json);
             string note = "تمام: «" + FormNames[form] + "» هيظهر للزائر جوه الشات بعد ردك، وهيسأله الأسئلة واحدة واحدة. " +
                           "ردك دلوقتي: سطر واحد قصير بتكلّم بيه الزائر نفسه، زي «تمام، هسألك كام سؤال سريع 👇». ماتشرحش الخطوات، وماتقولش كلمة «فورم» أو «الزائر»، وماتسألش انت أي سؤال منها.";

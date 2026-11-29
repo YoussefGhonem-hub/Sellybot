@@ -172,6 +172,8 @@ class _RequestScreenState extends State<RequestScreen> {
       if (adminNote.isNotEmpty)
         Note('${r.s('status') == 'rejected' ? 'سبب الرفض: ' : 'ملاحظتك: '}$adminNote${r.s('decidedAt').isNotEmpty ? ' · ${date(r.s('decidedAt'))}' : ''}',
             color: r.s('status') == 'rejected' ? s.err : s.ok, icon: r.s('status') == 'rejected' ? '✕' : '✓'),
+      if (r.n('couponAmount') > 0)
+        Note('بعت كوبون خصم ${r.s('couponCode')} قيمته ${money(r.n('couponAmount'))}، والإجمالي في الفاتورة بعد الخصم.', color: s.ok, icon: '🎟️'),
       Expand(title: '🧾 الفاتورة', sub: money(r.n('amount')), open: true, child: _Bill(r)),
       Expand(title: '💳 الدفع${r.s('method').isNotEmpty ? ' · ${r.s('method')}' : ''}', open: true, child: _Pay(r)),
       if (when.isNotEmpty) Expand(title: '📅 لو وافقت', sub: 'مواعيد كل حاجة من النهارده', open: true, child: _Timeline(r, when)),

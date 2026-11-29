@@ -313,6 +313,7 @@ class _PlanScreenState extends State<PlanScreen> {
       'بعته ${dateAr(r.s('at'))}',
       egp(r.n('amount')),
       if (r.n('refAmount') > 0) '🎁 خصم دعوة تاجر ${egp(r.n('refAmount'))}',
+      if (r.n('couponAmount') > 0) '🎟️ كوبون ${r.s('couponCode')} −${egp(r.n('couponAmount'))}',
       if (r.s('method').isNotEmpty) r.s('method'),
       if (r.s('refNo').isNotEmpty) 'الرقم المرجعي: ${r.s('refNo')}' else if (r.s('ref').isNotEmpty) 'رقم العملية: ${r.s('ref')}',
     ].join(' · ');
@@ -930,6 +931,7 @@ class _PlanScreenState extends State<PlanScreen> {
         dateAr(r.s('at')),
         egp(r.n('amount')),
         if (r.n('refAmount') > 0) '🎁 خصم دعوة تاجر ${egp(r.n('refAmount'))}',
+        if (r.n('couponAmount') > 0) '🎟️ كوبون ${r.s('couponCode')} −${egp(r.n('couponAmount'))}',
         if (r.s('method').isNotEmpty) r.s('method'),
         if (r.s('refNo').isNotEmpty) 'الرقم المرجعي: ${r.s('refNo')}',
         if (r.s('waPhone').isNotEmpty) '📱 ${r.s('waPhone')}',
