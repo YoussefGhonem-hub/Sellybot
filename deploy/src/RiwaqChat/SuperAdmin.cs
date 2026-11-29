@@ -186,8 +186,14 @@ namespace RiwaqChat
             return set.Contains(planId.Value);
         }
         public static void ForgetWaPlans() { waPlansAt = DateTime.MinValue; }
-        // The store's running plan includes WhatsApp (the WhatsApp service is on through it)
-        public static bool WaInPlan(StoreInfo s) { return s != null && Running(s) && PlanHasWa(s.PlanId); }
+        // The store's running plan includes WhatsApp (the WhatsApp service is on through it). A paid plan with WhatsApp inside that
+        // waits for a higher plan to end (a lower plan starts later, Stores.Next*) counts too: whoever paid for «الاقتصادية» has WhatsApp
+        // from the day it's approved (the user, 2026-11-29), as the request form says.
+        public static bool WaInPlan(StoreInfo s) { return s != null && Running(s) && (PlanHasWa(s.PlanId) || PlanHasWa(s.NextPlanId)); }
+        // WhatsApp comes with the plan waiting after the running one (not with the running one)
+        public static bool WaFromNext(StoreInfo s) { return s != null && Running(s) && !PlanHasWa(s.PlanId) && PlanHasWa(s.NextPlanId); }
+        // until when the plan that includes WhatsApp runs: its own end, or the end of the waiting one
+        public static DateTime WaPlanEnds(StoreInfo s) { return WaFromNext(s) ? s.PlanEndsAt.Value.AddDays(s.NextDays) : s.PlanEndsAt.Value; }
 
         public static bool DiscountActive(PlanInfo p)
         {
@@ -517,6 +523,11 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                     : Db.Cmd(c, @"UPDATE dbo.Stores SET PlanId=@p, PlanName=@n, PlanEndsAt=@end, MonthlyTokenLimit=@l, Status='active',
                                     WaUntil=CASE WHEN @kw=1 AND (WaUntil IS NULL OR WaUntil < @wk) THEN @wk ELSE WaUntil END WHERE Id=@s",
                         "@p", p.Id, "@n", p.Name, "@end", end, "@l", p.TokenLimit, "@kw", keepWa, "@wk", waKeep, "@s", s.Id))
+                { cmd.Transaction = tx; cmd.ExecuteNonQuery(); }
+                // the note the assistant left on the WhatsApp card when it stopped answering goes with the payment: "the plan ended"
+                // (a plan that starts now), "the WhatsApp service ended" (a plan with WhatsApp inside, now or waiting: WaInPlan)
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaStatus=NULL WHERE Id=@s AND ((@now=1 AND WaStatus LIKE @planEnded) OR (@iw=1 AND WaStatus LIKE @waEnded))",
+                    "@s", s.Id, "@now", ch.Kind != "downgrade", "@planEnded", "%الباقة خلصت%", "@iw", p.IncludesWa, "@waEnded", "%" + WaAccount.ServiceName + " خلصت%"))
                 { cmd.Transaction = tx; cmd.ExecuteNonQuery(); }
                 tx.Commit();
             }
@@ -1402,7 +1413,8 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
                     DateTime end = kind == "upgrade" && st.PlanEndsAt.HasValue ? st.PlanEndsAt.Value : start.AddDays(p.DurationDays * Math.Max(1, months));
                     o["planStarts"] = start.ToString("o"); o["planEnds"] = end.ToString("o");
                     // a plan that includes WhatsApp: the service runs with it, nothing to add on Wapilot's side but a number for this store
-                    if (p.IncludesWa) { o["waInPlan"] = true; o["waStarts"] = start.ToString("o"); o["waEnds"] = end.ToString("o"); }
+                    // (waiting after a higher plan: WhatsApp still opens the day it's approved, Billing.WaInPlan)
+                    if (p.IncludesWa) { o["waInPlan"] = true; o["waStarts"] = (ch.Kind == "downgrade" ? now : start).ToString("o"); o["waEnds"] = end.ToString("o"); }
                     // leaving it for a plan without WhatsApp: the service keeps the time already paid for
                     else if (Billing.WaInPlan(st) && (kind == "upgrade" || ch.Kind == "upgrade")) o["waKeptUntil"] = st.PlanEndsAt.Value.ToString("o");
                 }

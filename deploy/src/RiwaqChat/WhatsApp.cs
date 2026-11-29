@@ -386,7 +386,7 @@ namespace RiwaqChat
         {
             if (s == null) return null;
             var u = s.WaUntil;
-            if (Billing.WaInPlan(s) && (!u.HasValue || s.PlanEndsAt.Value > u.Value)) u = s.PlanEndsAt;
+            if (Billing.WaInPlan(s)) { var pe = Billing.WaPlanEnds(s); if (!u.HasValue || pe > u.Value) u = pe; }
             return u;
         }
 
@@ -436,7 +436,7 @@ namespace RiwaqChat
                 { "on", HasService(s) }, { "until", until.HasValue ? until.Value.ToString("o") : "" }, { "always", s.IsAdmin },
                 { "daysLeft", until.HasValue ? Math.Max(0, (int)Math.Ceiling((until.Value - now).TotalDays)) : 0 }, { "warnDays", WarnDays },
                 // on through a plan that includes it: it renews with the plan (no separate renewal, no reminder of its own)
-                { "inPlan", !s.IsAdmin && Billing.WaInPlan(s) }, { "planName", s.PlanName ?? "" },
+                { "inPlan", !s.IsAdmin && Billing.WaInPlan(s) }, { "planName", (Billing.WaFromNext(s) ? s.NextPlanName : s.PlanName) ?? "" },
                 { "price", ServicePrice(c) }, { "days", ServiceDays }, { "planRunning", s.PlanId.HasValue && !Billing.Expired(s) },
                 { "connected", !string.IsNullOrEmpty(s.WaInstance) }, { "pending", pending }, { "number", s.WaNumber ?? "" },   // the linked phone, filled in on a renewal
                 // a number whose phone removed the linked device: a banner on every dashboard page until it's scanned again (WaBridge)
@@ -1505,14 +1505,18 @@ ELSE
             // every store, for the "assign to" list, with what it uses now and until when its WhatsApp service runs
             var stores = new List<Dictionary<string, object>>();
             var byInstance = new Dictionary<string, Dictionary<string, object>>(StringComparer.OrdinalIgnoreCase);
-            using (var cmd = Db.Cmd(c, "SELECT Id, Slug, Name, WaInstance, CASE WHEN WaToken IS NULL THEN 0 ELSE 1 END AS Own, PlanId, PlanEndsAt, WaUntil, IsAdmin FROM dbo.Stores ORDER BY Name"))
+            using (var cmd = Db.Cmd(c, "SELECT Id, Slug, Name, WaInstance, CASE WHEN WaToken IS NULL THEN 0 ELSE 1 END AS Own, PlanId, PlanEndsAt, NextPlanId, ISNULL(NextDays,0) AS NextDays, WaUntil, IsAdmin FROM dbo.Stores ORDER BY Name"))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
                 {
                     var until = r["WaUntil"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["WaUntil"], DateTimeKind.Utc);
-                    // a running plan that includes WhatsApp («الاقتصادية») has the service through the plan, until the plan ends
+                    // a running plan that includes WhatsApp («الاقتصادية») has the service through the plan, until the plan ends; one paid
+                    // and waiting after a higher plan too, until the waiting one ends (Billing.WaInPlan)
                     var planEnds = r["PlanEndsAt"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["PlanEndsAt"], DateTimeKind.Utc);
-                    if (planEnds.HasValue && planEnds.Value > DateTime.UtcNow && Billing.PlanHasWa(r["PlanId"] as int?) && (!until.HasValue || planEnds.Value > until.Value)) until = planEnds;
+                    if (planEnds.HasValue && planEnds.Value > DateTime.UtcNow && !Billing.PlanHasWa(r["PlanId"] as int?) && Billing.PlanHasWa(r["NextPlanId"] as int?))
+                        planEnds = planEnds.Value.AddDays(Convert.ToInt32(r["NextDays"]));
+                    else if (!Billing.PlanHasWa(r["PlanId"] as int?)) planEnds = null;
+                    if (planEnds.HasValue && planEnds.Value > DateTime.UtcNow && (!until.HasValue || planEnds.Value > until.Value)) until = planEnds;
                     var st = new Dictionary<string, object> {
                         { "id", (int)r["Id"] }, { "slug", (string)r["Slug"] }, { "name", (string)r["Name"] },
                         { "instance", r["WaInstance"] as string ?? "" }, { "own", Convert.ToInt32(r["Own"]) == 1 && r["WaInstance"] != DBNull.Value },
