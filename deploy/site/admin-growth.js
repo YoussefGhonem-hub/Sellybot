@@ -1,0 +1,353 @@
+// admin.html «👥 التجار» (MerchantReach.cs, the user 2026-11-29), loaded the first time one of its pages opens:
+//   SbGrowth.phones(root, H)  «📱 أرقام التجار»: every owner's WhatsApp number, filter, tick, write one message, it goes out from
+//                             Sellybot's own number at the safe pace (the offers' gap, daily cap, no nights, «وقف»); progress,
+//                             each number's result, pause / go on / stop
+//   SbGrowth.activity(root, H) «📈 نشاط التجار»: last seen, days in the last 7 / 30, web or app, what they did, days left; quick contact
+//   SbGrowth.welcome(root, H)  the welcome card in «الإعدادات»: on/off, the text, the links, a preview
+// H = admin.html's helpers: api, toast, esc, fmt, date, ago, daysLeft, go, kpiCards
+(function () {
+  "use strict";
+  var H, data = null, pick = {}, mpF = "all", maF = "all", maSort = "last", poll = null, openResults = null;
+
+  var CSS = '' +
+    '.gr-top{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;margin-bottom:16px}@media (max-width:1000px){.gr-top{grid-template-columns:1fr}}' +
+    '.gr-ta{width:100%;min-height:120px;resize:vertical;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);box-sizing:border-box}' +
+    '.gr-prev{white-space:pre-wrap;background:var(--soft);border:1px dashed var(--line);border-radius:12px;padding:12px;font-size:13.5px;line-height:1.7;margin-top:10px;overflow-wrap:anywhere}' +
+    '.gr-bar{height:10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);overflow:hidden;display:flex;margin:10px 0 6px}' +
+    '.gr-bar i{display:block;height:100%}.gr-bar .s{background:var(--ok)}.gr-bar .f{background:var(--err)}.gr-bar .k{background:var(--muted)}' +
+    '.gr-nums{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}.gr-nums b{color:var(--ink)}' +
+    '.gr-tool{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}.gr-tool .search{flex:1 1 220px}' +
+    '.gr-ck{width:18px;height:18px;accent-color:var(--brand);cursor:pointer}' +
+    '.gr-did{display:flex;flex-wrap:wrap;gap:4px}.gr-did .pill{font-size:11.5px;padding:2px 8px}' +
+    '.gr-did .pill.no{opacity:.45}' +
+    'tr.gr-off td{opacity:.55}' +
+    '.gr-lnk{display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px;margin-top:8px;align-items:center}@media (max-width:640px){.gr-lnk{grid-template-columns:1fr auto}.gr-lnk .u{grid-column:1/-1;grid-row:2}}' +
+    '.gr-lnk input{min-width:0}' +
+    '.gr-res{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:10px}' +
+    '.gr-res table{min-width:520px}' +
+    '.gr-sel{position:sticky;bottom:10px;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);box-shadow:var(--lift);border-radius:16px;padding:10px 14px;margin-top:12px}' +
+    '.gr-tool label{display:inline;margin:0}.gr-sort{flex:none;width:auto;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:13px}';
+  function css() { if (document.getElementById("grCss")) return; var s = document.createElement("style"); s.id = "grCss"; s.textContent = CSS; document.head.appendChild(s); }
+
+  function e(s) { return H.esc(s); }
+  // ١ تاجر واحد، ٢ تاجرين، ٣-١٠ تجار، ١١+ تاجر
+  function tj(k) { return k === 1 ? "تاجر واحد" : k === 2 ? "تاجرين" : n(k) + (k >= 3 && k <= 10 ? " تجار" : " تاجر"); }
+  function n(v) { return H.fmt(v); }
+  function DAY() { return 86400000; }
+  function ms(iso) { return iso ? new Date(iso).getTime() : 0; }
+  function phoneTxt(p) { return p ? "+" + p : "—"; }
+  function waLink(p, text) { return "https://wa.me/" + encodeURIComponent(p) + (text ? "?text=" + encodeURIComponent(text) : ""); }
+  var VIA = { web: "🌐 الموقع", app: "📱 التطبيق", desk: "🖥️ برنامج الكمبيوتر" };
+  var PLAT = { android: "أندرويد", ios: "آيفون", windows: "ويندوز", mac: "ماك", linux: "لينكس", other: "" };
+  function where(m) { if (!m.via) return ""; var p = PLAT[m.platform] || ""; return (VIA[m.via] || m.via) + (p ? " · " + p : "") + (m.appVer ? ' <span class="hint ltr">' + e(m.appVer) + "</span>" : ""); }
+
+  // the plan or the trial, and the days left in it
+  function left(m) {
+    if (m.plan) { var d = H.daysLeft(m.planEndsAt); return m.planExpired ? { t: e(m.plan) + " · خلص", c: "err", d: -1 } : { t: e(m.plan) + " · " + n(d) + " يوم", c: d <= 7 ? "warn" : "ok", d: d }; }
+    var t = H.daysLeft(m.trialEnds);
+    return t > 0 ? { t: "تجربة · " + n(t) + " يوم", c: t <= 3 ? "warn" : "info", d: t } : { t: "التجربة خلصت", c: "err", d: -1 };
+  }
+  function planPill(m) { var l = left(m); return '<span class="pill ' + l.c + '">' + l.t + "</span>"; }
+
+  // signed up more than a day ago and never seen after their first day
+  function neverBack(m) { var c = ms(m.created); return Date.now() - c > DAY() && (!m.lastAt || ms(m.lastAt) - c < DAY()); }
+  function idleDays(m) { return m.lastAt ? Math.floor((Date.now() - ms(m.lastAt)) / DAY()) : 9999; }
+
+  async function load() { data = await H.api("merchants"); return data; }
+
+  // ======================= 1. «📱 أرقام التجار» =======================
+  var MP_F = [["all", "الكل"], ["trial", "في التجربة"], ["paid", "مشترك"], ["expired", "خلص اشتراكه أو تجربته"], ["new7", "اتسجل آخر 7 أيام"], ["idle3", "مش داخل من 3 أيام+"], ["never", "اتسجل ومارجعش"], ["optout", "بعت «وقف»"]];
+  function mpMatch(m, q) {
+    if (q && (m.name + " " + m.slug + " " + m.phone + " " + m.email).toLowerCase().indexOf(q) < 0) return false;
+    var l = left(m);
+    switch (mpF) {
+      case "trial": return !m.plan && l.d > 0;
+      case "paid": return !!m.plan && !m.planExpired;
+      case "expired": return l.d < 0;
+      case "new7": return Date.now() - ms(m.created) <= 7 * DAY();
+      case "idle3": return idleDays(m) >= 3;
+      case "never": return neverBack(m);
+      case "optout": return !!m.optOut;
+    }
+    return true;
+  }
+  function canSend(m) { return !!m.phone && !m.optOut; }
+
+  function phones(root, h, preset) {
+    H = h; css();
+    if (preset) { pick = {}; preset.forEach(function (id) { pick[id] = true; }); mpF = "all"; }
+    root.innerHTML = '<div class="card"><div class="skel"></div></div>';
+    load().then(function () { drawPhones(root); }).catch(function (x) { H.toast(x.message, true); });
+  }
+
+  function drawPhones(root) {
+    var s = data.send || {}, L = s.limits || {};
+    root.innerHTML =
+      '<div class="gr-top">' +
+        '<div class="card anim"><h3>✉️ رسالة للتجار على الواتساب</h3>' +
+          '<p class="sub">بتطلع من رقم واتساب Sellybot نفسه' + (s.number ? ' (<span class="ltr" dir="ltr">+' + e(s.number) + '</span>)' : '') + '. اكتب الرسالة، علّم على التجار تحت، ودوس «ابعت».</p>' +
+          (s.cant ? '<div class="warn-bar" style="margin:10px 0">📵 رقم Sellybot مش جاهز: ' + e(s.cant) + ' <button class="btn sm" type="button" id="mpWa">افتح سيرفر الواتساب</button></div>' : '') +
+          '<label for="mpText">الرسالة</label><textarea id="mpText" class="gr-ta" maxlength="' + (L.maxText || 900) + '" placeholder="أهلًا {المتجر} 👋 …"></textarea>' +
+          '<div class="hint">اكتب <b>{المتجر}</b> ويتحط مكانها اسم متجر كل تاجر. <span id="mpLen"></span></div>' +
+          '<div class="gr-prev" id="mpPrev" hidden></div>' +
+        '</div>' +
+        '<div class="card anim" id="mpNow"></div>' +
+      '</div>' +
+      '<div class="gr-tool"><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="mpQ" placeholder="دوّر بالاسم أو الرقم أو الإيميل"></div>' +
+        '<div class="seg" id="mpF">' + MP_F.map(function (f) { return '<button type="button" data-f="' + f[0] + '"' + (f[0] === mpF ? ' class="on"' : '') + '>' + f[1] + '</button>'; }).join("") + '</div></div>' +
+      '<div class="tbl-wrap"><table><thead><tr><th style="width:34px"><input type="checkbox" class="gr-ck" id="mpAll" aria-label="علّم على الكل"></th><th>المتجر</th><th>رقم الواتساب</th><th>اتسجل</th><th>الباقة / التجربة</th><th>آخر ظهور</th></tr></thead><tbody id="mpRows"></tbody></table></div>' +
+      '<div class="gr-sel" id="mpSel"><b id="mpSelN"></b><span class="hint" id="mpSelH"></span><span class="space"></span><button class="btn ghost sm" type="button" id="mpClear">شيل العلامات</button><button class="btn" type="button" id="mpSend">ابعت</button></div>' +
+      '<div class="card anim" style="margin-top:16px"><h3>🧾 الرسايل اللي فاتت</h3><div class="list" id="mpHist"></div></div>';
+    var ta = root.querySelector("#mpText");
+    try { ta.value = sessionStorage.getItem("gr-text") || ""; } catch (x) { }
+    ta.oninput = function () { try { sessionStorage.setItem("gr-text", ta.value); } catch (x) { } preview(root); };
+    preview(root);
+    if (root.querySelector("#mpWa")) root.querySelector("#mpWa").onclick = function () { H.go("wa"); };
+    root.querySelector("#mpQ").oninput = function () { rows(root); };
+    root.querySelector("#mpF").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; mpF = b.dataset.f; this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); rows(root); };
+    root.querySelector("#mpAll").onchange = function () { var on = this.checked; visible(root).forEach(function (m) { if (canSend(m)) { if (on) pick[m.id] = true; else delete pick[m.id]; } }); rows(root); };
+    root.querySelector("#mpClear").onclick = function () { pick = {}; rows(root); };
+    root.querySelector("#mpSend").onclick = function () { send(root, this); };
+    rows(root); now(root); hist(root);
+  }
+
+  function preview(root) {
+    var ta = root.querySelector("#mpText"), p = root.querySelector("#mpPrev"), t = ta.value.trim();
+    var max = ((data.send || {}).limits || {}).maxText || 900;
+    root.querySelector("#mpLen").textContent = "(" + n(ta.value.length) + " من " + n(max) + " حرف)";
+    var first = data.merchants.filter(function (m) { return pick[m.id]; })[0] || data.merchants[0];
+    p.hidden = !t;
+    if (t) p.textContent = "شكلها عند «" + (first ? first.name : "متجر") + "»:\n\n" + t.split("{المتجر}").join(first ? first.name : "متجرك") + "\n\nلو مش عايز توصلك رسايلنا، ابعت «وقف».";
+  }
+
+  function visible(root) { var q = root.querySelector("#mpQ").value.trim().toLowerCase(); return data.merchants.filter(function (m) { return mpMatch(m, q); }); }
+
+  function rows(root) {
+    var list = visible(root);
+    root.querySelector("#mpRows").innerHTML = list.length ? list.map(function (m) {
+      var ok = canSend(m);
+      return '<tr' + (ok ? '' : ' class="gr-off"') + '><td><input type="checkbox" class="gr-ck" data-id="' + m.id + '"' + (pick[m.id] ? ' checked' : '') + (ok ? '' : ' disabled') + ' aria-label="' + e(m.name) + '"></td>' +
+        '<td><b>' + e(m.name) + '</b><div class="hint ltr" style="text-align:right">' + e(m.slug) + '</div></td>' +
+        '<td>' + (m.phone ? '<a class="ltr" dir="ltr" href="' + waLink(m.phone) + '" target="_blank" rel="noopener">' + e(phoneTxt(m.phone)) + '</a>' : '<span class="hint">مفيش رقم</span>') +
+          (m.optOut ? ' <span class="pill err" title="بعت «وقف» لرقم Sellybot">🚫 بعت «وقف»</span>' : '') + '</td>' +
+        '<td class="hint">' + H.date(m.created) + '</td><td>' + planPill(m) + '</td>' +
+        '<td class="hint">' + (m.lastAt ? H.ago(m.lastAt) : '—') + '</td></tr>';
+    }).join("") : '<tr><td colspan="6"><div class="empty"><span class="e-ic">🔍</span>مفيش تجار مطابقين</div></td></tr>';
+    root.querySelectorAll("#mpRows input[data-id]").forEach(function (c) { c.onchange = function () { if (c.checked) pick[+c.dataset.id] = true; else delete pick[+c.dataset.id]; selBar(root); preview(root); }; });
+    var sendable = list.filter(canSend);
+    var all = root.querySelector("#mpAll"); all.checked = sendable.length > 0 && sendable.every(function (m) { return pick[m.id]; }); all.indeterminate = !all.checked && sendable.some(function (m) { return pick[m.id]; });
+    selBar(root);
+  }
+
+  function chosen() { return data.merchants.filter(function (m) { return pick[m.id] && canSend(m); }); }
+
+  function selBar(root) {
+    var k = chosen().length, s = data.send || {}, L = s.limits || {};
+    root.querySelector("#mpSelN").textContent = k ? "معلّم على " + tj(k) : "علّم على التجار اللي عايز تبعتلهم";
+    var mins = k ? Math.ceil(k * ((L.gapMin || 20) + (L.gapMax || 40)) / 2 / 60) : 0;
+    root.querySelector("#mpSelH").textContent = k ? "هياخد حوالي " + n(mins) + " دقيقة" + (k > (L.daily || 250) ? "، وأكتر من يوم لأن الحد " + n(L.daily) + " رسالة في اليوم" : "") : "";
+    var b = root.querySelector("#mpSend"); b.disabled = !k || !!s.cant || !!(s.current); b.textContent = k ? "ابعت لـ " + tj(k) : "ابعت";
+  }
+
+  async function send(root, btn) {
+    var text = root.querySelector("#mpText").value.trim(), list = chosen();
+    if (text.length < 2) { H.toast("اكتب الرسالة الأول.", true); root.querySelector("#mpText").focus(); return; }
+    if (!list.length) return;
+    var L = (data.send || {}).limits || {};
+    var yes = await window.sbConfirm("هتروح من رقم واتساب Sellybot، رسالة كل " + n(L.gapMin) + "-" + n(L.gapMax) + " ثانية، " + n(L.daily) + " في اليوم بالكتير، ومفيش إرسال بالليل. تقدر توقفها في أي وقت.", { title: "تبعت الرسالة لـ " + tj(list.length) + "؟", ok: "ابعت", no: "لسه" });
+    if (!yes) return;
+    btn.disabled = true;
+    try {
+      var r = await H.api("merchants-send", { ids: list.map(function (m) { return m.id; }), text: text });
+      H.toast("بدأ الإرسال لـ " + tj(r.queued) + (r.skipped ? " (" + n(r.skipped) + " بعتوا «وقف» ومش هيوصلهم)" : "") + " ✅");
+      data.send = r; pick = {}; try { sessionStorage.removeItem("gr-text"); } catch (x) { }
+      root.querySelector("#mpText").value = ""; preview(root); rows(root); now(root); hist(root);
+    } catch (x) { H.toast(x.message, true); btn.disabled = false; }
+  }
+
+  var ST = { waiting: ["مستني", ""], sending: ["بيتبعت", "info"], sent: ["اتبعت", "ok"], delivered: ["وصل ✓", "ok"], failed: ["ماوصلش", "err"], skipped: ["اتشال", ""] };
+  function counts(o) { var c = o.counts || {}; return { done: (c.sent || 0) + (c.delivered || 0), bad: c.failed || 0, skip: c.skipped || 0, wait: (c.waiting || 0) + (c.sending || 0), stop: c.stopped || 0 }; }
+  function bar(o) {
+    var k = counts(o), t = Math.max(1, o.total || 1);
+    return '<div class="gr-bar"><i class="s" style="width:' + (k.done * 100 / t) + '%"></i><i class="f" style="width:' + (k.bad * 100 / t) + '%"></i><i class="k" style="width:' + (k.skip * 100 / t) + '%"></i></div>' +
+      '<div class="gr-nums"><span>اتبعت <b>' + n(k.done) + '</b> من ' + n(o.total) + '</span>' + (k.wait ? '<span>فاضل <b>' + n(k.wait) + '</b></span>' : '') + (k.bad ? '<span>ماوصلش <b>' + n(k.bad) + '</b></span>' : '') +
+      (k.skip ? '<span>اتشال <b>' + n(k.skip) + '</b></span>' : '') + (k.stop ? '<span>ردّوا «وقف» <b>' + n(k.stop) + '</b></span>' : '') + '</div>';
+  }
+
+  function now(root) {
+    var s = data.send || {}, o = s.current, el = root.querySelector("#mpNow"), L = s.limits || {};
+    clearTimeout(poll);
+    var rules = '<p class="hint" style="margin-top:10px">🛡️ عشان الرقم مايتقفلش: رسالة كل ' + n(L.gapMin) + '-' + n(L.gapMax) + ' ثانية، ' + n(L.daily) + ' رسالة في اليوم بالكتير (اتبعت ' + n(s.sentDay || 0) + ' في آخر 24 ساعة)، ومفيش إرسال بالليل. كل رسالة آخرها سطر «ابعت «وقف»»، واللي بيبعتها مابيوصلوش حاجة تاني (' + n(s.optouts || 0) + ' لحد دلوقتي).</p>';
+    if (!o) { el.innerHTML = '<h3>📤 الإرسال دلوقتي</h3><div class="empty" style="padding:18px 0"><span class="e-ic">💤</span>مفيش رسالة بتتبعت دلوقتي.</div>' + rules; return; }
+    if (!o.mine) { el.innerHTML = '<h3>📤 الإرسال دلوقتي</h3><p class="sub">فيه عرض بيتبعت من لوحة متجر Sellybot نفسه. استنى لما يخلص.</p>' + bar(o) + rules; poll = setTimeout(function () { refresh(root); }, 8000); return; }
+    var paused = o.status === "paused";
+    el.innerHTML = '<div class="row"><h3>📤 بتتبعت دلوقتي</h3><span class="space"></span>' + (paused ? '<span class="pill warn">واقفة مؤقتًا</span>' : '<span class="pill info">شغالة</span>') + '</div>' +
+      '<p class="sub" style="white-space:pre-wrap">' + e((o.text || "").slice(0, 160)) + ((o.text || "").length > 160 ? "…" : "") + '</p>' + bar(o) +
+      (o.note ? '<div class="hint" style="margin-top:6px">' + e(o.note) + '</div>' : '') +
+      '<div class="row" style="margin-top:12px;gap:8px">' + (paused ? '<button class="btn sm" type="button" data-do="resume">▶️ كمّل</button>' : '<button class="btn ghost sm" type="button" data-do="pause">⏸️ وقّف مؤقتًا</button>') +
+      '<button class="btn ghost sm" type="button" data-do="stop" style="color:var(--err)">⏹️ وقّف الباقي</button><button class="btn ghost sm" type="button" data-res="' + o.id + '">📋 نتيجة كل رقم</button></div>' + rules;
+    el.querySelectorAll("[data-do]").forEach(function (b) { b.onclick = function () { control(root, o.id, b.dataset.do, b); }; });
+    el.querySelector("[data-res]").onclick = function () { results(o.id); };
+    poll = setTimeout(function () { refresh(root); }, 6000);
+  }
+
+  async function refresh(root) {
+    if (!root.isConnected || root.closest("[data-page]").hidden) return;   // the page was left: stop asking
+    try { var d = await H.api("merchants"); var was = data.send && data.send.current; data = d; now(root); if (was && !d.send.current) { hist(root); selBar(root); } if (openResults) results(openResults, true); } catch (x) { poll = setTimeout(function () { refresh(root); }, 15000); }
+  }
+
+  async function control(root, id, what, btn) {
+    if (what === "stop" && !(await window.sbConfirm("اللي لسه ماتبعتلهمش مش هيوصلهم حاجة. اللي اتبعت خلاص اتبعت.", { title: "توقف باقي الرسالة؟", ok: "وقّف الباقي", no: "سيبها", danger: true }))) return;
+    btn.disabled = true;
+    try { data.send = await H.api("merchants-control", { id: id, do: what }); now(root); hist(root); selBar(root); H.toast(what === "stop" ? "اتوقفت ✅" : what === "pause" ? "وقفت مؤقتًا" : "كمّلت ✅"); }
+    catch (x) { H.toast(x.message, true); btn.disabled = false; }
+  }
+
+  function hist(root) {
+    var h = (data.send || {}).history || [], el = root.querySelector("#mpHist");
+    el.innerHTML = h.length ? h.map(function (o) {
+      var k = counts(o);
+      return '<div class="li"><div class="grow"><b style="white-space:pre-wrap">' + e((o.text || "").slice(0, 90)) + ((o.text || "").length > 90 ? "…" : "") + '</b>' +
+        '<div class="hint">' + H.date(o.createdAt) + ' · اتبعت ' + n(k.done) + ' من ' + n(o.total) + (k.bad ? ' · ماوصلش ' + n(k.bad) : '') + (o.status === "stopped" ? ' · اتوقفت' : '') + '</div></div>' +
+        '<button class="btn ghost sm" type="button" data-res="' + o.id + '">📋 النتيجة</button></div>';
+    }).join("") : '<div class="empty"><span class="e-ic">📭</span>لسه مابعتش رسايل للتجار.</div>';
+    el.querySelectorAll("[data-res]").forEach(function (b) { b.onclick = function () { results(+b.dataset.res); }; });
+  }
+
+  // every number of one message and what became of it, in a box (it refreshes itself while the message is going out)
+  var resBox = null;
+  async function results(id, again) {
+    var d;
+    try { d = await H.api("merchants-results", null, "&id=" + id); } catch (x) { if (!again) H.toast(x.message, true); return; }
+    var body = '<p class="sub" style="white-space:pre-wrap">' + e(d.text) + '</p>' + bar(d) +
+      '<div class="gr-res"><table><thead><tr><th>المتجر</th><th>الرقم</th><th>الحالة</th><th>ملاحظة</th></tr></thead><tbody>' + d.rows.map(function (r) {
+        var s = ST[r.status] || [r.status, ""];
+        return '<tr><td>' + e(r.name) + '</td><td class="ltr" dir="ltr">' + e(phoneTxt(r.phone)) + '</td><td><span class="pill ' + s[1] + '">' + s[0] + '</span>' + (r.stopped ? ' <span class="pill err">ردّ «وقف»</span>' : '') + '</td><td class="hint">' + e(r.note) + (r.sentAt ? (r.note ? " · " : "") + H.ago(r.sentAt) : '') + '</td></tr>';
+      }).join("") + '</tbody></table></div>';
+    if (again) { if (resBox && resBox.isConnected) resBox.querySelector(".gr-body").innerHTML = body; else openResults = null; return; }
+    openResults = id;
+    resBox = H.modal('<div class="d-head"><h2>📋 نتيجة كل رقم</h2><button class="x" data-close aria-label="إغلاق">×</button></div><div class="gr-body">' + body + '</div>', true);
+  }
+
+  // ======================= 3. «📈 نشاط التجار» =======================
+  var MA_F = [["all", "الكل"], ["today", "دخلوا النهارده"], ["daily", "بيفتحوا كل يوم"], ["never", "اتسجلوا ومارجعوش"], ["idle3", "مش داخلين من 3 أيام+"], ["app", "بيستخدموا التطبيق"], ["ending", "التجربة أو الباقة قرّبت تخلص"]];
+  var MA_S = [["last", "آخر ظهور"], ["days", "أيام النشاط"], ["new", "الأحدث تسجيل"], ["left", "الأيام الفاضلة"]];
+  function today(m) { return m.lastAt && new Date(m.lastAt).toDateString() === new Date().toDateString(); }
+  function maMatch(m, q) {
+    if (q && (m.name + " " + m.slug + " " + m.phone + " " + m.email).toLowerCase().indexOf(q) < 0) return false;
+    switch (maF) {
+      case "today": return today(m);
+      case "daily": return m.d7 >= 5;
+      case "never": return neverBack(m);
+      case "idle3": return idleDays(m) >= 3;
+      case "app": return m.app30 > 0 || m.via === "app";
+      case "ending": var l = left(m); return l.d >= 0 && l.d <= 3;
+    }
+    return true;
+  }
+
+  function activity(root, h) {
+    H = h; css();
+    root.innerHTML = '<div class="card"><div class="skel"></div></div>';
+    load().then(function () { drawAct(root); }).catch(function (x) { H.toast(x.message, true); });
+  }
+
+  function drawAct(root) {
+    var M = data.merchants;
+    root.innerHTML = '<div class="kpis" id="maK"></div>' +
+      (data.since ? '<p class="hint" style="margin:-4px 0 14px">📅 الأيام بتتحسب من ' + H.date(data.since + "T12:00:00Z") + '، أول يوم اتسجل فيه النشاط. قبلها بنعرف بس آخر مرة التطبيق اتفتح.</p>' : '') +
+      '<div class="gr-tool"><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="maQ" placeholder="دوّر بالاسم أو الرقم أو الإيميل"></div>' +
+        '<label class="hint" for="maSort">رتّب بـ</label><select id="maSort" class="gr-sort">' + MA_S.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === maSort ? ' selected' : '') + '>' + s[1] + '</option>'; }).join("") + '</select></div>' +
+      '<div class="seg" id="maF" style="margin-bottom:12px">' + MA_F.map(function (f) { return '<button type="button" data-f="' + f[0] + '"' + (f[0] === maF ? ' class="on"' : '') + '>' + f[1] + ' <b></b></button>'; }).join("") + '</div>' +
+      '<div class="tbl-wrap"><table style="min-width:1040px"><thead><tr><th>المتجر</th><th>آخر ظهور</th><th>أيام النشاط</th><th>آخر تسجيل دخول</th><th>عمل إيه</th><th>الباقة / التجربة</th><th>تواصل</th></tr></thead><tbody id="maRows"></tbody></table></div>';
+    H.kpiCards(root.querySelector("#maK"), [
+      { label: "دخلوا النهارده", ic: "🟢", val: M.filter(today).length, sub: "من " + tj(M.length), f: function (v) { return n(Math.round(v)); }, hl: true },
+      { label: "دخلوا آخر 7 أيام", ic: "📅", val: M.filter(function (m) { return m.d7 > 0; }).length, sub: "يوم واحد على الأقل", f: function (v) { return n(Math.round(v)); } },
+      { label: "اتسجلوا ومارجعوش", ic: "👻", val: M.filter(neverBack).length, sub: "بعد أول يوم", f: function (v) { return n(Math.round(v)); } },
+      { label: "مش داخلين من 3 أيام+", ic: "😴", val: M.filter(function (m) { return idleDays(m) >= 3; }).length, sub: "محتاجين رسالة", f: function (v) { return n(Math.round(v)); } },
+    ]);
+    root.querySelector("#maQ").oninput = function () { actRows(root); };
+    root.querySelector("#maSort").onchange = function () { maSort = this.value; actRows(root); };
+    root.querySelector("#maF").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; maF = b.dataset.f; this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); actRows(root); };
+    actRows(root);
+  }
+
+  function did(m) {
+    function chip(on, t) { return '<span class="pill' + (on ? ' ok' : ' no') + '">' + t + '</span>'; }
+    return '<div class="gr-did">' + chip(m.items > 0, "📚 داتا" + (m.items ? " " + n(m.items) : "")) + chip(m.wa, "💬 واتساب") + chip(m.shop === "live", "🛍️ متجره شغال") +
+      chip(m.orders > 0, "🧾 " + n(m.orders) + " أوردر") + chip(m.messages > 0, "✉️ " + n(m.messages) + " رسالة الشهر ده") +
+      chip(m.requests > 0, "📥 " + n(m.requests) + " طلب باقة" + (m.lastRequest === "pending" ? " (مستني)" : "")) + '</div>';
+  }
+
+  function actRows(root) {
+    var q = root.querySelector("#maQ").value.trim().toLowerCase();
+    var cnt = {}; MA_F.forEach(function (f) { var keep = maF; maF = f[0]; cnt[f[0]] = data.merchants.filter(function (m) { return maMatch(m, ""); }).length; maF = keep; });
+    root.querySelectorAll("#maF button").forEach(function (b) { b.querySelector("b").textContent = cnt[b.dataset.f] ? n(cnt[b.dataset.f]) : ""; });
+    var list = data.merchants.filter(function (m) { return maMatch(m, q); });
+    list.sort(function (a, b) {
+      if (maSort === "days") return (b.d30 - a.d30) || (b.d7 - a.d7) || (ms(b.lastAt) - ms(a.lastAt));
+      if (maSort === "new") return ms(b.created) - ms(a.created);
+      if (maSort === "left") return left(a).d - left(b).d;
+      return ms(b.lastAt) - ms(a.lastAt);
+    });
+    root.querySelector("#maRows").innerHTML = list.length ? list.map(function (m) {
+      var idle = idleDays(m);
+      return '<tr><td><b>' + e(m.name) + '</b><div class="hint ltr" style="text-align:right">' + e(m.slug) + '</div><div class="hint">اتسجل ' + H.date(m.created) + '</div></td>' +
+        '<td>' + (m.lastAt ? '<b>' + H.ago(m.lastAt) + '</b>' + (idle >= 3 ? ' <span class="pill warn">' + n(idle) + ' يوم</span>' : '') : '<span class="pill err">مادخلش</span>') +
+          (neverBack(m) ? ' <span class="pill err">👻 مارجعش</span>' : '') + '<div class="hint">' + where(m) + '</div></td>' +
+        '<td><b>' + n(m.d7) + '</b> من ٧<div class="hint">' + n(m.d30) + ' من ٣٠ يوم' + (m.app30 || m.web30 || m.desk30 ? ' · 🌐 ' + n(m.web30) + ' · 📱 ' + n(m.app30) + (m.desk30 ? ' · 🖥️ ' + n(m.desk30) : '') : '') + '</div></td>' +
+        '<td class="hint">' + (m.loginAt ? H.ago(m.loginAt) + (m.loginVia ? '<div>' + (VIA[m.loginVia] || "") + '</div>' : '') : '—') + '</td>' +
+        '<td>' + did(m) + '</td><td>' + planPill(m) + '</td>' +
+        '<td><div class="row" style="gap:6px;flex-wrap:nowrap">' + (m.phone ? '<a class="btn ghost sm" href="' + waLink(m.phone, "أهلًا، معاك فريق Sellybot 👋") + '" target="_blank" rel="noopener" title="افتح الواتساب بتاعك على رقمه">💬 واتساب</a>' : '') +
+          (canSend(m) ? '<button class="btn ghost sm" type="button" data-msg="' + m.id + '" title="رسالة من رقم Sellybot">✉️ رسالة</button>' : (m.optOut ? '<span class="pill err">بعت «وقف»</span>' : '')) + '</div></td></tr>';
+    }).join("") : '<tr><td colspan="7"><div class="empty"><span class="e-ic">🔍</span>مفيش تجار مطابقين</div></td></tr>';
+    root.querySelectorAll("[data-msg]").forEach(function (b) { b.onclick = function () { window.SbGrowth.preset = [+b.dataset.msg]; H.go("mphones"); }; });
+  }
+
+  // ======================= 2. the welcome message («الإعدادات») =======================
+  function welcome(root, h) {
+    H = h; css();
+    H.api("welcome").then(function (w) { drawWelcome(root, w); }).catch(function (x) { root.innerHTML = '<div class="card"><h3>👋 رسالة الترحيب</h3><p class="hint">' + e(x.message) + '</p></div>'; });
+  }
+
+  function linkRow(l) { return '<div class="gr-lnk"><input type="text" class="t" maxlength="80" placeholder="اسم اللينك" value="' + e(l.title) + '"><input type="text" class="u ltr" dir="ltr" maxlength="400" placeholder="https://…" value="' + e(l.url) + '"><button class="btn ghost sm" type="button" aria-label="شيل اللينك">✕</button></div>'; }
+
+  function drawWelcome(root, w) {
+    root.innerHTML = '<div class="card anim" id="wcCard"><div class="row"><h3>👋 رسالة الترحيب على الواتساب</h3><span class="space"></span><span class="pill">اتبعتت ' + n(w.sent) + (w.failed ? ' · ماوصلتش ' + n(w.failed) : '') + '</span></div>' +
+      '<p class="sub">أول ما حد يعمل حساب جديد برقمه (من الموقع، أو من شات Sellybot، أو من التطبيق)، بتوصله رسالة واحدة من رقم واتساب Sellybot فيها لينكات تساعده يبدأ. بتتبعت مرة واحدة بس لكل حساب، ولو الإرسال فشل الحساب بيتعمل عادي.</p>' +
+      (w.cant ? '<div class="warn-bar" style="margin:10px 0">📵 رقم Sellybot مش جاهز، فمش هتتبعت لحد ما تربطه: ' + e(w.cant) + '</div>' : '') +
+      '<label class="switch"><input type="checkbox" id="wcOn"' + (w.on ? ' checked' : '') + '><span class="tg"></span>ابعت رسالة الترحيب للحسابات الجديدة</label>' +
+      '<label for="wcText" style="margin-top:14px">أول الرسالة</label><textarea id="wcText" class="gr-ta" maxlength="1000" style="min-height:90px">' + e(w.text) + '</textarea>' +
+      '<div class="hint"><b>{المتجر}</b> = اسم متجره.</div>' +
+      '<label style="margin-top:14px">اللينكات (بتتحط تحت الكلام، كل واحد في سطر)</label><div id="wcLinks">' + w.links.map(linkRow).join("") + '</div>' +
+      '<div class="hint" style="margin-top:6px">اكتب <b class="ltr">{الدعم}</b> مكان اللينك ويتحط لينك واتساب الدعم (الرقم اللي في «رقم واتساب للتواصل» فوق).</div>' +
+      '<button class="btn ghost sm" type="button" id="wcAdd" style="margin-top:8px">＋ لينك</button>' +
+      '<label style="margin-top:14px">شكلها عند التاجر</label><div class="gr-prev" id="wcPrev">' + e(w.preview) + '</div>' +
+      '<div class="msg" id="wcMsg"></div>' +
+      '<div class="row" style="margin-top:12px;gap:8px"><button class="btn" type="button" id="wcSave">حفظ</button><button class="btn ghost" type="button" id="wcReset">رجّع الكلام الأصلي</button></div></div>';
+    var box = root.querySelector("#wcLinks");
+    function wire() { box.querySelectorAll(".gr-lnk button").forEach(function (b) { b.onclick = function () { b.parentNode.remove(); }; }); }
+    wire();
+    root.querySelector("#wcAdd").onclick = function () { if (box.children.length >= 12) { H.toast("12 لينك بالكتير.", true); return; } box.insertAdjacentHTML("beforeend", linkRow({ title: "", url: "https://" })); wire(); box.lastElementChild.querySelector(".t").focus(); };
+    root.querySelector("#wcOn").onchange = async function () {
+      var on = this.checked;
+      try { var r = await H.api("welcome", { on: on }); H.toast(on ? "رسالة الترحيب شغالة ✅" : "رسالة الترحيب واقفة"); this.checked = r.on; } catch (x) { H.toast(x.message, true); this.checked = !on; }
+    };
+    root.querySelector("#wcSave").onclick = async function () {
+      var btn = this, msg = root.querySelector("#wcMsg"); msg.textContent = ""; btn.disabled = true;
+      var links = Array.prototype.map.call(box.querySelectorAll(".gr-lnk"), function (r) { return { title: r.querySelector(".t").value.trim(), url: r.querySelector(".u").value.trim() }; })
+        .filter(function (l) { return l.title || (l.url && l.url !== "https://"); });
+      try { var r = await H.api("welcome", { text: root.querySelector("#wcText").value, links: links }); drawWelcome(root, r); H.toast("اتحفظت ✅"); }
+      catch (x) { msg.textContent = x.message; msg.className = "msg err"; btn.disabled = false; }
+    };
+    root.querySelector("#wcReset").onclick = async function () {
+      if (!(await window.sbConfirm("الكلام واللينكات هيرجعوا زي ما كانوا أول مرة.", { title: "ترجّع رسالة الترحيب الأصلية؟", ok: "رجّعها", no: "سيبها" }))) return;
+      try { drawWelcome(root, await H.api("welcome", { reset: true })); H.toast("رجعت ✅"); } catch (x) { H.toast(x.message, true); }
+    };
+  }
+
+  window.SbGrowth = {
+    phones: function (root, h) { var p = window.SbGrowth.preset; window.SbGrowth.preset = null; phones(root, h, p); },
+    activity: activity, welcome: welcome, preset: null,
+  };
+})();
