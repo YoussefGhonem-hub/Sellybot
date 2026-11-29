@@ -859,7 +859,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
             {
                 using (var c = Db.Open())
                 {
-                    var b = post ? Web.Body(req, action == "pay-qr" ? 1500000 : 30000) : new Dictionary<string, object>();   // pay-qr carries a picture
+                    var b = post ? Web.Body(req, action == "pay-qr" ? 1500000 : action == "merchants-send" ? 400000 : 30000) : new Dictionary<string, object>();   // pay-qr carries a picture
 
                     if (action == "login" && post)
                     {
@@ -943,6 +943,12 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                         case "ticket-status": if (!post) break; TicketStatus(c, b, res); return;
                         case "settings": if (post) SettingsSave(c, b, res); else Web.Json(res, 200, SettingsGet(c)); return;
                         case "pay-qr": if (post) PayQrUpload(c, b, res); else if (!Billing.PayQrServe(c, res)) Web.Error(res, 404, "not_found"); return;
+                        // «👥 التجار» (MerchantReach.cs): their numbers and activity, a message to them from Sellybot's WhatsApp, the welcome message
+                        case "merchants": Web.Json(res, 200, MerchantReach.List(c)); return;
+                        case "merchants-send": if (!post) break; MerchantReach.Send(c, b, res); return;
+                        case "merchants-results": MerchantReach.Results(c, req, res); return;
+                        case "merchants-control": if (!post) break; MerchantReach.Control(c, b, res); return;
+                        case "welcome": if (post) MerchantReach.WelcomeSave(c, b, res); else Web.Json(res, 200, MerchantReach.WelcomeJson(c)); return;
                         case "password": if (!post) break; ChangePassword(c, adminId.Value, b, res); return;
                     }
                     Web.Error(res, 404, "unknown_action");

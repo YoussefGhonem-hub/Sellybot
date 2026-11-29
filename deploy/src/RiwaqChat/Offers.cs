@@ -532,9 +532,9 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
                 Set(c, bid, "NextAt=SYSUTCDATETIME()");
                 return new Step();
             }
-            string text, tgPhoto;
-            using (var cmd = Db.Cmd(c, "SELECT Text, TgPhoto FROM dbo.Broadcasts WHERE Id=@b", "@b", bid))
-            using (var r = cmd.ExecuteReader()) { r.Read(); text = r.GetString(0); tgPhoto = r.IsDBNull(1) ? null : r.GetString(1); }
+            string text, tgPhoto, audience;
+            using (var cmd = Db.Cmd(c, "SELECT Text, TgPhoto, Audience FROM dbo.Broadcasts WHERE Id=@b", "@b", bid))
+            using (var r = cmd.ExecuteReader()) { r.Read(); text = r.GetString(0); tgPhoto = r.IsDBNull(1) ? null : r.GetString(1); audience = r.GetString(2); }
             byte[] image = null;
             if (type != null)
             {
@@ -547,7 +547,8 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
                 }
                 image = pic.Item1;
             }
-            var body = Compose(text, name);
+            // the admin's message to merchants (MerchantReach.cs): Name is the store's name, {المتجر} in the text
+            var body = audience == MerchantReach.Audience ? MerchantReach.Compose(text, name) : Compose(text, name);
             if (tg)
             {
                 // kept in the customer's Telegram chat too, so the assistant knows the offer when they answer it

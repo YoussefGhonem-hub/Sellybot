@@ -102,7 +102,9 @@ namespace RiwaqChat
         public static StoreInfo Require(HttpContext ctx, SqlConnection c)
         {
             DateTime issued; var id = Web.CurrentStoreId(ctx, out issued);
-            return id == null ? null : Valid(Db.StoreById(c, id.Value), issued);
+            var s = id == null ? null : Valid(Db.StoreById(c, id.Value), issued);
+            MerchantReach.Touch(ctx, c, s);   // «📈 نشاط التجار»: today's row, at most every 5 minutes per store (MerchantReach.cs)
+            return s;
         }
 
         // the same from the cookie's value, for what reads it outside a page request (a SignalR hub)
@@ -174,6 +176,7 @@ namespace RiwaqChat
                         var s = email.Contains("@") ? Db.StoreByEmail(c, email) : Db.StoreBySlug(c, email);
                         if (s == null || !Web.CheckPassword(password, s.PasswordHash)) { Web.Error(res, 401, "bad_login", "بيانات الدخول أو الباسورد غلط."); return; }
                         Web.SignIn(ctx, s.Id);
+                        MerchantReach.Login(ctx, c, s.Id);   // «📈 نشاط التجار»: the last sign-in, and from where
                         Web.Json(res, 200, StoreApp.WithDevice(c, s.Id, b, Me.Describe(c, s)));   // the phone app: its long sign-in on this device
                         return;
                     }
@@ -209,6 +212,8 @@ namespace RiwaqChat
                         // «دعوة تاجر»: the store whose invite link brought this one (the browser's sb_ref cookie, or "ref" from the phone app)
                         Referral.Join(c, ctx, id, email, phone, Web.Str(b, "ref", 40));
                         Web.SignIn(ctx, id);
+                        MerchantReach.Login(ctx, c, id);   // the first day of «📈 نشاط التجار»
+                        MerchantReach.Welcome(id);         // the welcome on WhatsApp, in the background: it never holds or breaks the sign-up
                         Web.Json(res, 200, StoreApp.WithDevice(c, id, b, Me.Describe(c, Db.StoreById(c, id))));
                         return;
                     }

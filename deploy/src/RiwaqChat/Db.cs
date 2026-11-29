@@ -155,7 +155,7 @@ namespace RiwaqChat
             {
                 lock (Lock)
                 {
-                    if (!ensured) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); ensured = true; try { Shops.Ensure(c); PlanGate.Seed(c); Billing.EnsurePriceLocks(c); Billing.EnsureContactNumber(c); AdminApp.Ensure(c); StoreApp.Ensure(c); PlanCoupons.Ensure(c); StoreEvents.Ensure(c); SiteBot.Ensure(c); ShopDemo.Start(); } finally { Jobs.Start(); AdminLive.Start(); StoreLive.Start(); } }
+                    if (!ensured) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); ensured = true; try { Shops.Ensure(c); PlanGate.Seed(c); Billing.EnsurePriceLocks(c); Billing.EnsureContactNumber(c); AdminApp.Ensure(c); StoreApp.Ensure(c); PlanCoupons.Ensure(c); StoreEvents.Ensure(c); MerchantReach.Ensure(c); SiteBot.Ensure(c); ShopDemo.Start(); } finally { Jobs.Start(); AdminLive.Start(); StoreLive.Start(); } }
                 }
             }
             return c;
