@@ -1,0 +1,69 @@
+// Two bots talking (2026-11-29, the user): a merchant's number that has its own auto-reply bot answered Sellybot's message, and the
+// two bots went on answering each other, every turn paid for. WhatsAppBot.Reply asks Seen before writing: when the other side is a
+// bot, the assistant stops in that chat (SellyChat's «وقّف المساعد هنا», BotOff) and the chat shows as needing someone, until a
+// person switches it back on from SellyChat.
+//
+// A bot gives itself away in two ways, read from the last 30 minutes of the chat:
+//   - too fast to type: a long message (40+ letters) right after our reply, faster than 8 letters a second; twice;
+//   - the same thing again: a long message (30+ letters) that mostly repeats one they sent before (most of its words), once it
+//     came fast or a second time;
+// and, whatever it looks like, more than 14 of our replies in 30 minutes.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+namespace RiwaqChat
+{
+    public static class BotLoop
+    {
+        public class Msg { public bool Customer, Owner; public string Body; public DateTime At; }
+
+        const double TypeSpeed = 8;          // letters a second no one types on a phone
+        const int FastLen = 40, SameLen = 30, MaxReplies = 14;
+        const double SameShare = 0.6;
+
+        // newestFirst: the chat's messages, newest first. Returns why it looks like a bot, or null.
+        public static string Seen(List<Msg> newestFirst, DateTime nowUtc)
+        {
+            var list = newestFirst.Where(m => m.At > nowUtc.AddMinutes(-30)).Reverse().ToList();   // oldest first
+            int ours = list.Count(m => !m.Customer && !m.Owner);
+            if (ours == 0) return null;
+            if (ours > MaxReplies) return "replies";
+            int fast = 0, same = 0, fastSame = 0;
+            var before = new List<HashSet<string>>();
+            for (int i = 0; i < list.Count; i++)
+            {
+                var m = list[i];
+                if (!m.Customer) continue;
+                string body = (m.Body ?? "").Trim();
+                // the first message after one of ours: how fast it came
+                bool quick = false;
+                if (i > 0 && !list[i - 1].Customer && !list[i - 1].Owner && body.Length >= FastLen)
+                {
+                    double secs = Math.Max(0.5, (m.At - list[i - 1].At).TotalSeconds);
+                    if (body.Length / secs > TypeSpeed) { fast++; quick = true; }
+                }
+                var words = Words(body);
+                if (body.Length >= SameLen && words.Count >= 4 && before.Any(b => Share(words, b) >= SameShare)) { same++; if (quick) fastSame++; }
+                if (words.Count >= 4) before.Add(words);
+            }
+            if (fast >= 2) return "fast";
+            if (fastSame >= 1 || same >= 2) return "same";
+            return null;
+        }
+
+        static HashSet<string> Words(string t)
+        {
+            t = Crm.Fold(t ?? "");
+            return new HashSet<string>(Regex.Split(t, @"[^\p{L}\p{N}]+").Where(w => w.Length > 1));
+        }
+
+        // how much of the smaller message's words are in the other
+        static double Share(HashSet<string> a, HashSet<string> b)
+        {
+            int small = Math.Min(a.Count, b.Count);
+            return small == 0 ? 0 : (double)a.Count(b.Contains) / small;
+        }
+    }
+}

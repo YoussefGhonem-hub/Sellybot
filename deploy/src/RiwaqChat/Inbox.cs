@@ -110,6 +110,13 @@ WHEN NOT MATCHED AND @k = 1 THEN INSERT (StoreId, Chan, ChatId, LastAt, LastText
             catch (Exception ex) { Log.Error(ex); }
         }
 
+        // the other side is a bot (BotLoop.cs): «وقّف المساعد هنا» switched on for this chat, and it waits for someone
+        public static void StopBot(SqlConnection c, int storeId, string chan, string chat)
+        {
+            try { using (var cmd = Db.Cmd(c, "UPDATE dbo.InboxChats SET BotOff=1, NeedsHuman=1, Status='open' WHERE StoreId=@s AND Chan=@ch AND ChatId=@c", "@s", storeId, "@ch", chan, "@c", chat)) cmd.ExecuteNonQuery(); }
+            catch (Exception ex) { Log.Error(ex); }
+        }
+
         // «وقّف المساعد هنا»: the assistant doesn't answer in this chat (WhatsAppBot / MetaBot / TgBot.Reply ask)
         public static bool Quiet(SqlConnection c, int storeId, string chan, string chat)
         {

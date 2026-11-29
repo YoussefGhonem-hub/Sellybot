@@ -790,6 +790,9 @@ ELSE
                     // the owner (or whoever holds this number) is talking to this customer themselves
                     if (rows.Any(x => x.Owner && x.At > DateTime.UtcNow.AddHours(-PauseHours))) return;
                     if (Inbox.Quiet(c, storeId, Inbox.WaChan(line), chatKey)) return;   // «وقّف المساعد هنا» in SellyChat
+                    // another bot on the other side (BotLoop.cs): stop here before two bots spend the month's balance on each other
+                    if (BotLoop.Seen(rows.Select(x => new BotLoop.Msg { Customer = x.Customer, Owner = x.Owner, Body = x.Body, At = x.At }).ToList(), DateTime.UtcNow) != null)
+                    { Inbox.StopBot(c, storeId, Inbox.WaChan(line), chatKey); return; }
 
                     s = Db.StoreById(c, storeId);
                     if (s == null || s.Status != "active" || !s.WaEnabled || string.IsNullOrEmpty(s.WaInstance)) return;
