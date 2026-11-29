@@ -7,7 +7,7 @@
  */
 (function () {
   var TITLES = { signup: "إنشاء حساب", login: "تسجيل الدخول", plan: "الاشتراك في باقة", whatsapp: "اشتراك الواتساب", ticket: "تذكرة دعم" };
-  var SUPPORT = "https://wa.me/201041775995";
+  var SUPPORT = "https://wa.me/201041775955";
 
   function en(v) {   // Arabic and Persian digits -> 0-9
     return String(v == null ? "" : v).replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x660); }).replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x6F0); });

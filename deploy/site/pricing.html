@@ -478,7 +478,7 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var data = null, size = "small", WA = "201041775995";
+  var data = null, size = "small", WA = "201041775955";
   var HINT = { small: "صفحات قليلة: منتجات وأسعار وشحن", medium: "حوالي 15 صفحة من المعلومات", large: "كتالوج كبير بمئات المنتجات" };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function fmt(n) { return Math.round(n || 0).toLocaleString("ar-EG"); }

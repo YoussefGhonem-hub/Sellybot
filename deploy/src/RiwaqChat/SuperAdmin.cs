@@ -39,7 +39,7 @@ namespace RiwaqChat
         static readonly object Lock = new object();
         public static readonly Dictionary<string, string> Defaults = new Dictionary<string, string>
         {
-            { "UsdRate", "50" }, { "WhatsApp", "01041775995" },
+            { "UsdRate", "50" }, { "WhatsApp", "01041775955" },
             { "UnitsSmall", "3700" }, { "UnitsMedium", "7000" }, { "UnitsLarge", "26000" },
             // the free trial (a store with no plan): this many chat replies a month
             { "FreeMessages", "500" },
@@ -125,7 +125,7 @@ namespace RiwaqChat
         public static int Units(SqlConnection c, string key) { int v; return int.TryParse(Get(c, key), out v) && v > 0 ? v : int.Parse(Defaults[key]); }
         public static string WhatsApp(SqlConnection c) { return Get(c, "WhatsApp"); }
 
-        // 01041775995 -> 201041775995 (wa.me needs the country code)
+        // 01041775955 -> 201041775955 (wa.me needs the country code)
         public static string WaNumber(string local)
         {
             var d = new string((local ?? "").Where(char.IsDigit).ToArray());
@@ -411,6 +411,16 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
             if (string.IsNullOrWhiteSpace(wa) || AsciiDigitsOnly(wa).EndsWith("1229391155")) Set(c, "WhatsApp", Defaults["WhatsApp"]);
             if (info != null && info.Contains("رقم الواتساب بتاعنا")) Set(c, "PaymentInfo", Defaults["PaymentInfo"]);
             using (var cmd = Db.Cmd(c, "INSERT INTO dbo.Migrations(Name) VALUES ('contact-01041775995')")) cmd.ExecuteNonQuery();
+        }
+
+        // Once (2026-11-30, the user): the contact WhatsApp is 01041775955 now, not 01041775995. Every saved setting that still says the
+        // old one (the number itself, the welcome message, the payment text...) gets the new one; the transfer number 01229391155 stays.
+        public static void EnsureContactNumber2(SqlConnection c)
+        {
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Migrations WHERE Name='contact-01041775955'")) if ((int)cmd.ExecuteScalar() > 0) return;
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.AppSettings SET [Value]=REPLACE([Value], N'1041775995', N'1041775955') WHERE [Value] LIKE N'%1041775995%'")) cmd.ExecuteNonQuery();
+            using (var cmd = Db.Cmd(c, "INSERT INTO dbo.Migrations(Name) VALUES ('contact-01041775955')")) cmd.ExecuteNonQuery();
+            lock (Lock) cache = null;
         }
         static string AsciiDigitsOnly(string s) { return new string((s ?? "").Where(ch => ch >= '0' && ch <= '9').ToArray()); }
 
