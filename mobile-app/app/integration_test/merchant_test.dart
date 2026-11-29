@@ -63,6 +63,7 @@ const screens = <(String, String)>[
   ('customer', '/m/crm/{customer}'),
   ('stats', '/m/stats'),
   ('stats-costs', '/m/stats/costs'),
+  ('calc', '/m/calc'),
   ('offers', '/m/offers'),
   ('offer-new', '/m/offers/new'),
   ('offer', '/m/offers/{offer}'),
@@ -80,7 +81,7 @@ const screens = <(String, String)>[
 ];
 
 /// the main screens that also get a dark picture
-const darkToo = {'home', 'chats', 'shop', 'more', 'order', 'product', 'shop-home', 'plan', 'crm', 'stats', 'wa', 'data', 'council', 'account'};
+const darkToo = {'home', 'chats', 'shop', 'more', 'order', 'product', 'shop-home', 'plan', 'crm', 'stats', 'calc', 'wa', 'data', 'council', 'account'};
 
 Future<String> _first(String path, Map<String, String> q, String list, [String key = 'id']) async {
   try {
@@ -172,6 +173,38 @@ void main() {
               await binding.takeScreenshot('m-$tag-$name-2');
             } catch (_) {}
           }
+        }
+      }
+      // «🧮 حاسبة المكسب»: a new price moves the answer, and «📥 املاها من أرقام متجري» fills it from the store's own orders
+      if (only.isEmpty || only.split(',').contains('calc')) {
+        await ThemeChoice.I.set(ThemeMode.light);
+        step('calc: a price');
+        router.go('/m/home');
+        await wait(t, 300);
+        router.push('/m/calc');
+        await wait(t, 2500);
+        String bar() => (t.widget<Text>(find.byKey(const ValueKey('calc-bar')))).data ?? '';
+        final before = bar();
+        await t.enterText(find.byKey(const ValueKey('calc-p')), '600');
+        await wait(t, 600);
+        expect(bar(), isNot(before), reason: 'a new price changes «صافي الأوردر المتسلّم»');
+        // the whole screen, part by part: the result, the 100 orders, the price bar, the three answers, the month, the table
+        for (var i = 1; i <= 6; i++) {
+          await t.drag(find.byType(Scrollable).first, const Offset(0, -700), warnIfMissed: false);
+          await wait(t, 700);
+          await binding.takeScreenshot('m-light-calc-part$i');
+        }
+        await t.drag(find.byType(Scrollable).first, const Offset(0, 6000), warnIfMissed: false);
+        await wait(t, 700);
+        final mine = find.text('📥 املاها من أرقام متجري');
+        if (mine.evaluate().isNotEmpty) {
+          step('calc: the store\'s numbers');
+          await t.ensureVisible(mine);
+          await t.tap(mine);
+          await wait(t, 5000);
+          expect(find.textContaining('اتملت من').evaluate().isNotEmpty || find.textContaining('لسه مفيش أوردرات').evaluate().isNotEmpty, isTrue,
+              reason: 'the button says what it filled');
+          await binding.takeScreenshot('m-light-calc-mine');
         }
       }
       await ThemeChoice.I.set(ThemeMode.system);
