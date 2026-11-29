@@ -1,0 +1,154 @@
+// «📈 نشاط التجار» (admin-growth.js activity): last seen, days in the last 7 / 30, web or app and on what, the last sign-in, what
+// they did, days left; filters and sorting; quick contact (their WhatsApp, or a message from Sellybot's number). GET merchants.
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../ui/kit.dart';
+import 'common.dart';
+
+class MerchantsActivityScreen extends StatefulWidget {
+  const MerchantsActivityScreen({super.key});
+  @override
+  State<MerchantsActivityScreen> createState() => _MerchantsActivityScreenState();
+}
+
+const _filters = ['all', 'today', 'daily', 'never', 'idle3', 'app', 'ending'];
+const _fLabel = {
+  'all': 'الكل', 'today': 'دخلوا النهارده', 'daily': 'بيفتحوا كل يوم', 'never': 'اتسجلوا ومارجعوش', 'idle3': 'مش داخلين من 3 أيام+',
+  'app': 'بيستخدموا التطبيق', 'ending': 'التجربة أو الباقة قرّبت تخلص',
+};
+const _sorts = ['last', 'days', 'new', 'left'];
+const _sLabel = {'last': 'آخر ظهور', 'days': 'أيام النشاط', 'new': 'الأحدث تسجيل', 'left': 'الأيام الفاضلة'};
+
+class _MerchantsActivityScreenState extends State<MerchantsActivityScreen> {
+  final key = GlobalKey<LoadViewState<Json>>();
+  String f = 'all', sort = 'last', q = '';
+
+  bool _match(BuildContext context, Json m, String filter) {
+    switch (filter) {
+      case 'today': return seenToday(m);
+      case 'daily': return m.i('d7') >= 5;
+      case 'never': return neverBack(m);
+      case 'idle3': return idleDays(m) >= 3;
+      case 'app': return m.i('app30') > 0 || m.s('via') == 'app';
+      case 'ending':
+        final l = leftOf(context, m);
+        return l.days >= 0 && l.days <= 3;
+    }
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SbPage(
+      title: 'نشاط التجار',
+      actions: [
+        PopupMenuButton<String>(
+          tooltip: 'رتّب',
+          icon: const Icon(Icons.sort_rounded),
+          initialValue: sort,
+          onSelected: (v) => setState(() => sort = v),
+          itemBuilder: (_) => [for (final v in _sorts) PopupMenuItem(value: v, child: Text('رتّب بـ ${_sLabel[v]}'))],
+        ),
+      ],
+      body: LoadView<Json>(key: key, load: () => Api.I.sa('merchants'), builder: (context, d, reload) => _body(context, d)),
+    );
+  }
+
+  Widget _body(BuildContext context, Json d) {
+    final s = Sb.of(context);
+    final all = d.ls('merchants');
+    final list = all.where((m) => matches(m, q) && _match(context, m, f)).toList();
+    list.sort((a, b) {
+      switch (sort) {
+        case 'days':
+          final x = b.i('d30').compareTo(a.i('d30'));
+          return x != 0 ? x : b.i('d7').compareTo(a.i('d7'));
+        case 'new': return createdMs(b).compareTo(createdMs(a));
+        case 'left': return leftOf(context, a).days.compareTo(leftOf(context, b).days);
+      }
+      return lastMs(b).compareTo(lastMs(a));
+    });
+    return ListView(padding: const EdgeInsets.only(top: 12, bottom: 32), children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          KpiGrid([
+            Kpi(label: 'دخلوا النهارده', value: fmt(all.where(seenToday).length), sub: 'من ${tj(all.length)}', icon: '🟢', color: s.ok, onTap: () => setState(() => f = 'today')),
+            Kpi(label: 'دخلوا آخر 7 أيام', value: fmt(all.where((m) => m.i('d7') > 0).length), sub: 'يوم واحد على الأقل', icon: '📅'),
+            Kpi(label: 'اتسجلوا ومارجعوش', value: fmt(all.where(neverBack).length), sub: 'بعد أول يوم', icon: '👻', onTap: () => setState(() => f = 'never')),
+            Kpi(label: 'مش داخلين من 3 أيام+', value: fmt(all.where((m) => idleDays(m) >= 3).length), sub: 'محتاجين رسالة', icon: '😴', color: s.warn, onTap: () => setState(() => f = 'idle3')),
+          ]),
+          if (d.s('since').isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text('📅 الأيام بتتحسب من ${date('${d.s('since')}T12:00:00Z')}، أول يوم اتسجل فيه النشاط. قبلها بنعرف بس آخر مرة التطبيق اتفتح.', style: TextStyle(color: s.muted, fontSize: 12.5)),
+          ],
+          const SizedBox(height: 12),
+          SearchBox(hint: 'دوّر بالاسم أو الرقم أو الإيميل', onChanged: (v) => setState(() => q = v.trim())),
+        ]),
+      ),
+      const SizedBox(height: 10),
+      Chips<String>(values: _filters, selected: f, label: (v) => _fLabel[v]!, count: (v) => all.where((m) => _match(context, m, v)).length, onSelect: (v) => setState(() => f = v)),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+        child: Text('مترتبين بـ ${_sLabel[sort]} · ${tj(list.length)}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+      ),
+      if (list.isEmpty) const EmptyState('مفيش تجار مطابقين', icon: '🔍'),
+      for (final m in list) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: _card(context, m)),
+    ]);
+  }
+
+  Widget _card(BuildContext context, Json m) {
+    final s = Sb.of(context);
+    final idle = idleDays(m);
+    Widget chip(bool on, String t) => Opacity(opacity: on ? 1 : .45, child: Pill(t, color: on ? s.ok : null));
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(m.s('name'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+              Text('${m.s('slug')} · اتسجل ${date(m.s('created'))}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+            ]),
+          ),
+          planPill(context, m),
+        ]),
+        const SizedBox(height: 10),
+        InfoRow('آخر ظهور',
+            child: Wrap(spacing: 6, runSpacing: 4, alignment: WrapAlignment.end, children: [
+              if (m.s('lastAt').isEmpty) Pill('مادخلش', color: s.err) else Text(ago(m.s('lastAt')), style: const TextStyle(fontWeight: FontWeight.w600)),
+              if (idle >= 3 && idle < 9999) Pill('${fmt(idle)} يوم', color: s.warn),
+              if (neverBack(m)) Pill('👻 مارجعش', color: s.err),
+            ])),
+        if (whereText(m).isNotEmpty) InfoRow('من', value: whereText(m)),
+        InfoRow('أيام النشاط', value: '${fmt(m.i('d7'))} من ٧ · ${fmt(m.i('d30'))} من ٣٠'),
+        if (m.i('web30') + m.i('app30') + m.i('desk30') > 0)
+          InfoRow('آخر ٣٠ يوم', value: '🌐 ${fmt(m.i('web30'))} · 📱 ${fmt(m.i('app30'))}${m.i('desk30') > 0 ? ' · 🖥️ ${fmt(m.i('desk30'))}' : ''}'),
+        InfoRow('آخر تسجيل دخول', value: m.s('loginAt').isEmpty ? '—' : '${ago(m.s('loginAt'))}${m.s('loginVia').isEmpty ? '' : ' · ${via[m.s('loginVia')] ?? ''}'}'),
+        const SizedBox(height: 8),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          chip(m.i('items') > 0, '📚 داتا${m.i('items') > 0 ? ' ${fmt(m.i('items'))}' : ''}'),
+          chip(m.b('wa'), '💬 واتساب'),
+          chip(m.s('shop') == 'live', '🛍️ متجره شغال'),
+          chip(m.i('orders') > 0, '🧾 ${fmt(m.i('orders'))} أوردر'),
+          chip(m.i('messages') > 0, '✉️ ${fmt(m.i('messages'))} رسالة الشهر ده'),
+          chip(m.i('requests') > 0, '📥 ${fmt(m.i('requests'))} طلب باقة${m.s('lastRequest') == 'pending' ? ' (مستني)' : ''}'),
+        ]),
+        if (m.s('welcomeNote').isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text('👋 رسالة الترحيب ماوصلتش: ${m.s('welcomeNote')}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+        ],
+        const SizedBox(height: 10),
+        Row(children: [
+          if (m.s('phone').isNotEmpty)
+            Expanded(child: OutlinedButton(onPressed: () => openWhatsApp(context, m.s('phone'), 'أهلًا، معاك فريق Sellybot 👋'), child: const Text('💬 واتساب'))),
+          if (m.s('phone').isNotEmpty) const SizedBox(width: 8),
+          if (canSend(m))
+            Expanded(child: OutlinedButton(onPressed: () => context.push('/merchants/phones?ids=${m.i('id')}'), child: const Text('✉️ رسالة من رقم Sellybot')))
+          else if (m.b('optOut'))
+            Pill('بعت «وقف»', color: s.err),
+        ]),
+      ]),
+    );
+  }
+}

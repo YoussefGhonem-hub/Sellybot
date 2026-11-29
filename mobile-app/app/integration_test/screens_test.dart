@@ -52,6 +52,9 @@ const screens = <(String, String)>[
   ('apns', '/settings/apns'),
   ('jobs', '/settings/jobs'),
   ('password', '/settings/password'),
+  ('merchants-phones', '/merchants/phones'),
+  ('merchants-activity', '/merchants/activity'),
+  ('welcome', '/settings/welcome'),
 ];
 
 void main() {

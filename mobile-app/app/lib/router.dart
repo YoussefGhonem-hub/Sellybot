@@ -16,6 +16,9 @@ import 'features/auth/update_screen.dart';
 import 'features/council/council_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/inbox/inbox_screen.dart';
+import 'features/merchants/activity_screen.dart';
+import 'features/merchants/phones_screen.dart';
+import 'features/merchants/welcome_screen.dart';
 import 'features/meta/meta_screen.dart';
 import 'features/meta/tg_screen.dart';
 import 'features/money/money_screen.dart';
@@ -148,6 +151,10 @@ final router = GoRouter(
     _top('/settings/apns', (s) => const ApnsScreen()),
     _top('/settings/jobs', (s) => const JobsScreen()),
     _top('/settings/password', (s) => const PasswordScreen()),
+    // «👥 التجار»: their numbers + a message from Sellybot's WhatsApp, their activity, the welcome message (MerchantReach.cs)
+    _top('/merchants/phones', (s) => MerchantsPhonesScreen(preset: (s.uri.queryParameters['ids'] ?? '').split(',').map(int.tryParse).whereType<int>().toList())),
+    _top('/merchants/activity', (s) => const MerchantsActivityScreen()),
+    _top('/settings/welcome', (s) => const WelcomeScreen()),
     // a web page inside the app (Facebook linking, «ادخل كصاحب المتجر»)
     _top('/web', (s) => WebScreen(url: s.uri.queryParameters['url'] ?? '', title: s.uri.queryParameters['title'] ?? 'Sellybot')),
   ],

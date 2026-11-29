@@ -1,0 +1,391 @@
+// «📱 أرقام التجار والرسايل» (admin-growth.js phones): every owner's WhatsApp number; filter, tick, write one message, and it goes
+// out from Sellybot's own number at the offers' safe pace. GET merchants, POST merchants-send {ids, text},
+// GET merchants-results&id=, POST merchants-control {id, do: pause|resume|stop}.
+import 'dart:async';
+
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../ui/kit.dart';
+import 'common.dart';
+
+class MerchantsPhonesScreen extends StatefulWidget {
+  /// merchants ticked when it opens («✉️ رسالة» from «نشاط التجار»)
+  final List<int> preset;
+  const MerchantsPhonesScreen({super.key, this.preset = const []});
+  @override
+  State<MerchantsPhonesScreen> createState() => _MerchantsPhonesScreenState();
+}
+
+const _filters = ['all', 'trial', 'paid', 'expired', 'new7', 'idle3', 'never', 'optout'];
+const _fLabel = {
+  'all': 'الكل', 'trial': 'في التجربة', 'paid': 'مشترك', 'expired': 'خلص اشتراكه أو تجربته', 'new7': 'اتسجل آخر 7 أيام',
+  'idle3': 'مش داخل من 3 أيام+', 'never': 'اتسجل ومارجعش', 'optout': 'بعت «وقف»',
+};
+
+class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
+  final key = GlobalKey<LoadViewState<Json>>();
+  final text = TextEditingController();
+  final pick = <int>{};
+  String f = 'all', q = '';
+  Json? live;   // the «send» part, refreshed while a message goes out
+  Timer? poll;
+
+  @override
+  void initState() {
+    super.initState();
+    pick.addAll(widget.preset);
+  }
+
+  @override
+  void dispose() {
+    poll?.cancel();
+    text.dispose();
+    super.dispose();
+  }
+
+  bool _match(BuildContext context, Json m) {
+    if (!matches(m, q)) return false;
+    final l = leftOf(context, m);
+    switch (f) {
+      case 'trial': return m.s('plan').isEmpty && l.days > 0;
+      case 'paid': return m.s('plan').isNotEmpty && !m.b('planExpired');
+      case 'expired': return l.days < 0;
+      case 'new7': return newSince(m, 7);
+      case 'idle3': return idleDays(m) >= 3;
+      case 'never': return neverBack(m);
+      case 'optout': return m.b('optOut');
+    }
+    return true;
+  }
+
+  // while a message goes out: ask again every 6 seconds (quietly, without the loading circle)
+  void _watch(Json send) {
+    poll?.cancel();
+    if (!send.has('current')) return;
+    poll = Timer(const Duration(seconds: 6), () async {
+      try {
+        final j = await Api.I.sa('merchants');
+        if (mounted) setState(() => live = j.m('send'));
+        if (mounted) _watch(j.m('send'));
+      } catch (_) {
+        poll = Timer(const Duration(seconds: 15), () => _watch(send));
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SbPage(
+      title: 'أرقام التجار والرسايل',
+      actions: [TextButton(onPressed: () { live = null; key.currentState?.reload(); }, child: const Text('حدّث'))],
+      body: LoadView<Json>(
+        key: key,
+        load: () async {
+          final j = await Api.I.sa('merchants');
+          live = null;
+          _watch(j.m('send'));
+          return j;
+        },
+        builder: (context, d, reload) => _body(context, d),
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context, Json d) {
+    final s = Sb.of(context);
+    final send = live ?? d.m('send');
+    final all = d.ls('merchants');
+    final list = all.where((m) => _match(context, m)).toList();
+    final chosen = all.where((m) => pick.contains(m.i('id')) && canSend(m)).toList();
+    final sendable = list.where(canSend).toList();
+    final allOn = sendable.isNotEmpty && sendable.every((m) => pick.contains(m.i('id')));
+    final lim = send.m('limits');
+    return Column(children: [
+      Expanded(
+        child: ListView(padding: const EdgeInsets.only(top: 12, bottom: 24), children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (send.s('cant').isNotEmpty) ...[
+                Note('رقم Sellybot مش جاهز: ${send.s('cant')}', color: s.err, icon: '📵', action: TextButton(onPressed: () => context.push('/wa'), child: const Text('سيرفر الواتساب'))),
+                const SizedBox(height: 12),
+              ],
+              _now(context, send),
+              const SizedBox(height: 12),
+              CardBox(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  const Text('✉️ رسالة للتجار على الواتساب', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+                  const SizedBox(height: 4),
+                  Text('بتطلع من رقم واتساب Sellybot نفسه${send.s('number').isEmpty ? '' : ' (+${send.s('number')})'}. اكتب الرسالة، علّم على التجار تحت، ودوس «ابعت».',
+                      style: TextStyle(color: s.muted, fontSize: 13)),
+                  const SizedBox(height: 10),
+                  Field(text, 'الرسالة', multiline: true, maxLength: lim.i('maxText', 900), hint: 'أهلًا {المتجر} 👋 …', helper: 'اكتب {المتجر} ويتحط مكانها اسم متجر كل تاجر.', onChanged: (_) => setState(() {})),
+                  if (text.text.trim().isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    _preview(context, chosen.isNotEmpty ? chosen.first : (all.isNotEmpty ? all.first : null)),
+                  ],
+                ]),
+              ),
+              const SizedBox(height: 10),
+              Note('عشان الرقم مايتقفلش: رسالة كل ${fmt(lim.i('gapMin'))}-${fmt(lim.i('gapMax'))} ثانية، ${fmt(lim.i('daily'))} رسالة في اليوم بالكتير (اتبعت ${fmt(send.i('sentDay'))} في آخر 24 ساعة)، ومفيش إرسال بالليل. كل رسالة آخرها سطر «ابعت «وقف»»، واللي بيبعتها مابيوصلوش حاجة تاني (${fmt(send.i('optouts'))} لحد دلوقتي).',
+                  icon: '🛡️'),
+              const SizedBox(height: 12),
+              SearchBox(hint: 'دوّر بالاسم أو الرقم أو الإيميل', onChanged: (v) => setState(() => q = v.trim())),
+            ]),
+          ),
+          const SizedBox(height: 10),
+          Chips<String>(values: _filters, selected: f, label: (v) => _fLabel[v]!, onSelect: (v) => setState(() => f = v)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 16, 0),
+            child: CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: allOn,
+              onChanged: sendable.isEmpty ? null : (v) => setState(() { for (final m in sendable) { v == true ? pick.add(m.i('id')) : pick.remove(m.i('id')); } }),
+              title: Text('علّم على الكل (${tj(sendable.length)})', style: const TextStyle(fontSize: 14)),
+            ),
+          ),
+          if (list.isEmpty) const EmptyState('مفيش تجار مطابقين', icon: '🔍'),
+          for (final m in list) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: _row(context, m)),
+          if (send.ls('history').isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Section(title: '🧾 الرسايل اللي فاتت', children: [
+                for (final o in send.ls('history'))
+                  CardBox(
+                    onTap: () => showResults(context, o.i('id')),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(_cut(o.s('text'), 90), style: const TextStyle(fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 4),
+                      Text('${date(o.s('createdAt'))} · ${_doneLine(o)}${o.s('status') == 'stopped' ? ' · اتوقفت' : ''}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                    ]),
+                  ),
+              ]),
+            ),
+        ]),
+      ),
+      _sendBar(context, send, chosen),
+    ]);
+  }
+
+  Widget _preview(BuildContext context, Json? first) {
+    final s = Sb.of(context);
+    final name = first == null ? 'متجرك' : first.s('name');
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(12), border: Border.all(color: s.line)),
+      child: Text('شكلها عند «$name»:\n\n${text.text.trim().replaceAll('{المتجر}', name)}\n\nلو مش عايز توصلك رسايلنا، ابعت «وقف».', style: const TextStyle(fontSize: 13.5, height: 1.6)),
+    );
+  }
+
+  Widget _row(BuildContext context, Json m) {
+    final s = Sb.of(context);
+    final ok = canSend(m), id = m.i('id');
+    return Opacity(
+      opacity: ok ? 1 : .55,
+      child: CardBox(
+        onTap: ok ? () => setState(() => pick.contains(id) ? pick.remove(id) : pick.add(id)) : null,
+        child: Row(children: [
+          Checkbox(value: pick.contains(id), onChanged: ok ? (v) => setState(() => v == true ? pick.add(id) : pick.remove(id)) : null),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(m.s('name'), style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 2),
+              Text(m.s('phone').isEmpty ? 'مفيش رقم' : phoneText(m.s('phone')), textDirection: TextDirection.ltr, style: TextStyle(color: s.muted, fontSize: 13)),
+              const SizedBox(height: 6),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                planPill(context, m),
+                if (m.b('optOut')) Pill('🚫 بعت «وقف»', color: s.err),
+                Pill('اتسجل ${date(m.s('created'))}'),
+                if (m.s('lastAt').isNotEmpty) Pill('آخر ظهور ${ago(m.s('lastAt'))}'),
+              ]),
+            ]),
+          ),
+          if (m.s('phone').isNotEmpty) IconButton(tooltip: 'واتساب', onPressed: () => openWhatsApp(context, m.s('phone')), icon: const Text('💬', style: TextStyle(fontSize: 20))),
+        ]),
+      ),
+    );
+  }
+
+  Widget _sendBar(BuildContext context, Json send, List<Json> chosen) {
+    final s = Sb.of(context);
+    final k = chosen.length;
+    final lim = send.m('limits');
+    final mins = k == 0 ? 0 : (k * (lim.i('gapMin', 20) + lim.i('gapMax', 40)) / 2 / 60).ceil();
+    final blocked = k == 0 || send.s('cant').isNotEmpty || send.has('current');
+    return Material(
+      color: s.card,
+      elevation: 8,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: Row(children: [
+            Expanded(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(k == 0 ? 'علّم على التجار اللي عايز تبعتلهم' : 'معلّم على ${tj(k)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                if (k > 0)
+                  Text('هياخد حوالي ${fmt(mins)} دقيقة${k > lim.i('daily', 250) ? '، وأكتر من يوم' : ''}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                if (send.has('current')) Text('استنى الرسالة اللي بتتبعت تخلص', style: TextStyle(color: s.warn, fontSize: 12.5)),
+              ]),
+            ),
+            const SizedBox(width: 10),
+            if (k > 0) TextButton(onPressed: () => setState(pick.clear), child: const Text('شيل العلامات')),
+            FilledButton(onPressed: blocked ? null : () => _send(context, send, chosen), child: Text(k == 0 ? 'ابعت' : 'ابعت لـ ${tj(k)}')),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _send(BuildContext context, Json send, List<Json> chosen) async {
+    final msg = text.text.trim();
+    if (msg.length < 2) {
+      toast(context, 'اكتب الرسالة الأول.', error: true);
+      return;
+    }
+    final lim = send.m('limits');
+    final yes = await confirm(context,
+        title: 'تبعت الرسالة لـ ${tj(chosen.length)}؟',
+        body: 'هتروح من رقم واتساب Sellybot، رسالة كل ${fmt(lim.i('gapMin'))}-${fmt(lim.i('gapMax'))} ثانية، ${fmt(lim.i('daily'))} في اليوم بالكتير، ومفيش إرسال بالليل. تقدر توقفها في أي وقت.',
+        ok: 'ابعت',
+        cancel: 'لسه');
+    if (!yes || !context.mounted) return;
+    try {
+      final r = await Api.I.sa('merchants-send', body: {'ids': chosen.map((m) => m.i('id')).toList(), 'text': msg});
+      if (!context.mounted) return;
+      toast(context, 'بدأ الإرسال لـ ${tj(r.i('queued'))}${r.i('skipped') > 0 ? ' (${fmt(r.i('skipped'))} بعتوا «وقف» ومش هيوصلهم)' : ''} ✅');
+      setState(() {
+        pick.clear();
+        text.clear();
+        live = r;
+      });
+      _watch(r);
+    } catch (e) {
+      if (context.mounted) toast(context, errText(e), error: true);
+    }
+  }
+
+  // ---------- the message going out now ----------
+  Widget _now(BuildContext context, Json send) {
+    final s = Sb.of(context);
+    if (!send.has('current')) return const SizedBox.shrink();
+    final o = send.m('current');
+    final mine = o.b('mine'), paused = o.s('status') == 'paused';
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Expanded(child: Text('📤 بتتبعت دلوقتي', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5))),
+          Pill(paused ? 'واقفة مؤقتًا' : 'شغالة', color: paused ? s.warn : s.info),
+        ]),
+        const SizedBox(height: 6),
+        if (!mine) Text('فيه عرض بيتبعت من لوحة متجر Sellybot نفسه. استنى لما يخلص.', style: TextStyle(color: s.muted, fontSize: 13)),
+        if (mine) Text(_cut(o.s('text'), 160), style: TextStyle(color: s.muted, fontSize: 13)),
+        const SizedBox(height: 8),
+        Progress(o),
+        if (o.s('note').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(o.s('note'), style: TextStyle(color: s.muted, fontSize: 12.5))),
+        if (mine) ...[
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            paused
+                ? BusyButton('▶️ كمّل', onPressed: () => _control(o.i('id'), 'resume'))
+                : BusyButton('⏸️ وقّف مؤقتًا', ghost: true, onPressed: () => _control(o.i('id'), 'pause')),
+            BusyButton('⏹️ وقّف الباقي', ghost: true, danger: true, onPressed: () async {
+              if (await confirm(context, title: 'توقف باقي الرسالة؟', body: 'اللي لسه ماتبعتلهمش مش هيوصلهم حاجة. اللي اتبعت خلاص اتبعت.', ok: 'وقّف الباقي', cancel: 'سيبها', danger: true)) {
+                await _control(o.i('id'), 'stop');
+              }
+            }),
+            OutlinedButton(onPressed: () => showResults(context, o.i('id')), child: const Text('📋 نتيجة كل رقم')),
+          ]),
+        ],
+      ]),
+    );
+  }
+
+  Future<void> _control(int id, String what) async {
+    final r = await Api.I.sa('merchants-control', body: {'id': id, 'do': what});
+    if (!mounted) return;
+    setState(() => live = r);
+    _watch(r);
+    toast(context, what == 'stop' ? 'اتوقفت ✅' : what == 'pause' ? 'وقفت مؤقتًا' : 'كمّلت ✅');
+  }
+}
+
+String _cut(String t, int n) => t.length > n ? '${t.substring(0, n)}…' : t;
+
+String _doneLine(Json o) {
+  final c = o.m('counts');
+  final done = c.i('sent') + c.i('delivered'), bad = c.i('failed');
+  return 'اتبعت ${fmt(done)} من ${fmt(o.i('total'))}${bad > 0 ? ' · ماوصلش ${fmt(bad)}' : ''}';
+}
+
+/// sent / failed / skipped of one message, as a bar and its numbers
+class Progress extends StatelessWidget {
+  final Json o;
+  const Progress(this.o, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    final c = o.m('counts');
+    final total = o.i('total') == 0 ? 1 : o.i('total');
+    final done = c.i('sent') + c.i('delivered'), bad = c.i('failed'), skip = c.i('skipped'), wait = c.i('waiting') + c.i('sending'), stop = c.i('stopped');
+    Widget part(int v, Color col) => v == 0 ? const SizedBox.shrink() : Expanded(flex: v, child: Container(color: col));
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(99),
+        child: SizedBox(
+          height: 10,
+          child: Row(children: [part(done, s.ok), part(bad, s.err), part(skip, s.muted), part(total - done - bad - skip > 0 ? total - done - bad - skip : 0, s.line)]),
+        ),
+      ),
+      const SizedBox(height: 6),
+      Wrap(spacing: 12, runSpacing: 4, children: [
+        Text('اتبعت ${fmt(done)} من ${fmt(o.i('total'))}', style: const TextStyle(fontSize: 13)),
+        if (wait > 0) Text('فاضل ${fmt(wait)}', style: TextStyle(color: s.muted, fontSize: 13)),
+        if (bad > 0) Text('ماوصلش ${fmt(bad)}', style: TextStyle(color: s.err, fontSize: 13)),
+        if (skip > 0) Text('اتشال ${fmt(skip)}', style: TextStyle(color: s.muted, fontSize: 13)),
+        if (stop > 0) Text('ردّوا «وقف» ${fmt(stop)}', style: TextStyle(color: s.muted, fontSize: 13)),
+      ]),
+    ]);
+  }
+}
+
+const _st = {'waiting': 'مستني', 'sending': 'بيتبعت', 'sent': 'اتبعت', 'delivered': 'وصل ✓', 'failed': 'ماوصلش', 'skipped': 'اتشال'};
+
+/// every number of one message and what became of it (the web's «📋 نتيجة كل رقم»)
+Future<void> showResults(BuildContext context, int id) => showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: .7,
+        maxChildSize: .95,
+        builder: (context, scroll) => LoadView<Json>(
+          load: () => Api.I.sa('merchants-results', q: {'id': '$id'}),
+          builder: (context, d, reload) {
+            final s = Sb.of(context);
+            return ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
+              const Text('📋 نتيجة كل رقم', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+              const SizedBox(height: 6),
+              Text(d.s('text'), style: TextStyle(color: s.muted, fontSize: 13)),
+              const SizedBox(height: 10),
+              Progress(d),
+              const SizedBox(height: 10),
+              for (final r in d.ls('rows'))
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(r.s('name')),
+                  subtitle: Text([phoneText(r.s('phone')), if (r.s('note').isNotEmpty) r.s('note'), if (r.s('sentAt').isNotEmpty) ago(r.s('sentAt'))].join(' · '), style: TextStyle(color: s.muted, fontSize: 12.5)),
+                  trailing: Wrap(spacing: 4, children: [
+                    Pill(_st[r.s('status')] ?? r.s('status'), color: r.s('status') == 'failed' ? s.err : r.s('status') == 'sent' || r.s('status') == 'delivered' ? s.ok : null),
+                    if (r.b('stopped')) Pill('ردّ «وقف»', color: s.err),
+                  ]),
+                ),
+            ]);
+          },
+        ),
+      ),
+    );

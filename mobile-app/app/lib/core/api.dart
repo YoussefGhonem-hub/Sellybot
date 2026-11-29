@@ -107,7 +107,8 @@ class Api {
       connectTimeout: const Duration(seconds: 15),
       sendTimeout: const Duration(seconds: 60),
       receiveTimeout: const Duration(seconds: 60),
-      headers: {'X-Requested-With': 'fetch', 'Accept': 'application/json'},
+      // X-Sb-App: which phone and app version, for the admin's «📈 نشاط التجار» (MerchantReach.cs)
+      headers: {'X-Requested-With': 'fetch', 'Accept': 'application/json', 'X-Sb-App': '${Platform.operatingSystem} $version'},
       validateStatus: (_) => true,
     ));
     dio.interceptors.add(CookieManager(jar));
