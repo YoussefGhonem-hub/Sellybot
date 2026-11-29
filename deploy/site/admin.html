@@ -442,6 +442,8 @@
   .tabpane{animation:fadeUp .3s both}
   .danger-zone{border:1px solid color-mix(in srgb,var(--err) 40%,var(--line));border-radius:14px;padding:14px;margin-top:18px}
   .danger-zone h4{margin:0 0 4px;color:var(--err)}
+  .sc-own{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px;border-color:color-mix(in srgb,var(--brand) 35%,var(--line))}
+  .sc-own-t{flex:1;min-width:240px} .sc-own .btn{text-decoration:none}
   .btn.del-open{color:var(--err)} .btn.del-open:hover{border-color:var(--err);color:var(--err)}
   #wpBody .calc .r{gap:14px} #wpBody .calc .r>span{flex:none} #wpBody .calc .r>b{text-align:end}
   /* ---------- plan requests: a card per request, coloured by its type ---------- */
@@ -928,6 +930,12 @@
 
       <!-- «💬 محادثاتي» (SellyChat, Inbox.cs): who has it before it's open to a plan, employees per store, and which stores use it -->
       <section data-page="sc" hidden>
+        <!-- Sellybot's own chats (store «sellybot»): the same inbox the merchants use, opened as the admin (Inbox.Identify, ?as=sellybot) -->
+        <div class="card anim sc-own">
+          <div class="sc-own-t"><h3>💬 محادثات Sellybot</h3>
+            <p class="sub" style="margin:4px 0 0">كل رسايل Sellybot نفسه من الواتساب والمسنجر والإنستجرام في مكان واحد، بنفس الصفحة اللي التاجر بيرد منها، وتقدر ترد بنفسك على أي حد.</p></div>
+          <a class="btn" href="inbox.html?as=sellybot" target="_blank" rel="noopener">افتح محادثاتي ↗</a>
+        </div>
         <div class="grid2b">
           <form class="card anim" id="scForm" autocomplete="off">
             <h3>«💬 محادثاتي» (SellyChat)</h3>

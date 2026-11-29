@@ -292,7 +292,8 @@
     if (!r.ok) { var e = new Error((data && data.message) || "حصلت مشكلة، جرّب تاني."); e.status = r.status; e.code = data && data.error; throw e; }
     return data;
   }
-  var API = "api/inbox.ashx?action=";
+  // ?as=sellybot: the super admin reading Sellybot's own chats (from admin.html «💬 محادثاتي»): every call says so
+  var API = /[?&]as=sellybot\b/.test(location.search) ? "api/inbox.ashx?as=sellybot&action=" : "api/inbox.ashx?action=";
   var dark = function () { return document.documentElement.getAttribute("data-theme") === "dark"; };
   function logos() { var src = dark() ? "sellychat/logo-dark.svg" : "sellychat/logo.svg"; $("topLogo").src = src; $("loginLogo").src = src; }
   logos();
@@ -342,6 +343,7 @@
     $("app").hidden = false;
     $("storeName").textContent = me.store; $("meName").textContent = me.owner ? "انت (صاحب المتجر)" : me.name; avatar($("meAv"), me.name);
     $("dashLink").hidden = !me.owner; $("logoutBtn").hidden = me.owner;
+    if (me.admin) { $("meName").textContent = "الإدارة"; $("dashLink").href = "admin.html"; $("dashLink").textContent = "🧩 لوحة الإدارة"; document.title = "محادثات Sellybot"; }
     var sel = $("assignSel"); sel.textContent = "";
     sel.appendChild(new Option("👤 مع محدش", "-1"));
     me.people.forEach(function (p) { sel.appendChild(new Option("👤 " + (p.id === me.id ? "معايا" : "مع " + p.name), String(p.id))); });
@@ -444,7 +446,7 @@
     $("botBtn").textContent = c.botOff ? "🤖 المساعد ساكت هنا" : "🤖 المساعد بيرد"; $("botBtn").className = "pill" + (c.botOff ? " off" : "");
     $("botBtn").title = c.botOff ? "دوس عشان المساعد يرجع يرد في المحادثة دي" : "دوس عشان المساعد يسكت في المحادثة دي لحد ما ترجّعه";
     $("doneBtn").textContent = c.status === "done" ? "↩️ افتحها تاني" : "✓ خلصت"; $("doneBtn").className = "pill" + (c.status === "done" ? "" : " done");
-    $("crmLink").hidden = !(me.owner && c.phone); if (c.phone) $("crmLink").href = "dashboard.html#customers/" + c.phone;
+    $("crmLink").hidden = !(me.owner && !me.admin && c.phone); if (c.phone) $("crmLink").href = "dashboard.html#customers/" + c.phone;
     var w = $("winWarn"); w.hidden = true;
     if (c.window !== undefined) {
       var left = c.window ? (new Date(c.window) - Date.now()) / 3600000 : -1;

@@ -211,6 +211,7 @@ WHEN NOT MATCHED AND @k = 1 THEN INSERT (StoreId, Chan, ChatId, LastAt, LastText
         public class Who
         {
             public StoreInfo Store; public Staff Staff;
+            public bool Admin;   // the super admin reading Sellybot's own chats (inbox.html?as=sellybot, from admin.html)
             public int Id { get { return Staff == null ? 0 : Staff.Id; } }
             public bool Owner { get { return Staff == null; } }
         }
@@ -218,6 +219,12 @@ WHEN NOT MATCHED AND @k = 1 THEN INSERT (StoreId, Chan, ChatId, LastAt, LastText
         // the owner (their dashboard sign-in wins) or an employee
         public static Who Identify(HttpContext ctx, SqlConnection c)
         {
+            // the super admin (admin.html sign-in) asks for Sellybot's own store: its WhatsApp, Messenger and Instagram, as its owner
+            if (ctx.Request.QueryString["as"] == SiteBot.Slug && AdminAuth.Current(ctx).HasValue)
+            {
+                var sb = Db.StoreBySlug(c, SiteBot.Slug);
+                return sb == null ? null : new Who { Store = sb, Admin = true };
+            }
             var s = Me.Require(ctx, c);
             if (s != null) return new Who { Store = s };
             var st = FromCookie(ctx, c);
@@ -618,7 +625,7 @@ WHEN NOT MATCHED AND @k = 1 THEN INSERT (StoreId, Chan, ChatId, LastAt, LastText
                 {
                     w = Inbox.Identify(ctx, c);
                     if (w == null) { Web.Error(res, 401, "not_logged_in"); return; }
-                    if (!Inbox.On(c, w.Store))
+                    if (!w.Admin && !Inbox.On(c, w.Store))
                     {
                         if (w.Owner && Inbox.All(c)) { Web.Error(res, 403, "plan_locked", "«💬 محادثاتي» بتشتغل لما يكون عندك باقة شغالة. اشترك أو جدّد من «باقتي»."); return; }
                         if (w.Owner && !string.IsNullOrEmpty(Billing.Get(c, "MinPlan_" + Inbox.Feature))) { PlanGate.Deny(res, c, w.Store, Inbox.Feature); return; }
@@ -637,7 +644,7 @@ WHEN NOT MATCHED AND @k = 1 THEN INSERT (StoreId, Chan, ChatId, LastAt, LastText
         {
             var team = Inbox.Team(c, w.Store.Id);
             return new Dictionary<string, object> {
-                { "id", w.Id }, { "name", w.Owner ? "صاحب المتجر" : w.Staff.Name }, { "owner", w.Owner }, { "store", w.Store.Name }, { "slug", w.Store.Slug },
+                { "id", w.Id }, { "name", w.Owner ? "صاحب المتجر" : w.Staff.Name }, { "owner", w.Owner }, { "admin", w.Admin }, { "store", w.Store.Name }, { "slug", w.Store.Slug },
                 { "people", new[] { new Dictionary<string, object> { { "id", 0 }, { "name", "صاحب المتجر" } } }.Concat(team.Select(t => new Dictionary<string, object> { { "id", t.Id }, { "name", t.Name } })).ToArray() } };
         }
 
