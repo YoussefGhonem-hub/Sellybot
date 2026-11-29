@@ -2,8 +2,9 @@
 // email or the store's id) the merchant part (Session.login; 10 tries every quarter hour on the server). Under it:
 // «نسيت الباسورد؟» (/forgot) and a new store owner's account (/signup).
 // The look: Sellybot's «S» writes itself and floats with a halo, warm light drifts behind, the day's work goes by as chat
-// bubbles (what Sellybot is), the form rises in step, a wrong password shakes it, and «ادخل» waits with typing dots.
-// A phone that asks for less motion gets it all still.
+// bubbles (what Sellybot is), under the name what Sellybot does types itself one line after another (_Features), the form
+// rises in step, a wrong password shakes it, and «ادخل» waits with typing dots.
+// A phone that asks for less motion gets it all still (the lines change only on a tap).
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -113,7 +114,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                     const SizedBox(height: 20),
                     _rise(.30, .58, _Title(intro: intro)),
                     const SizedBox(height: 6),
-                    _rise(.38, .62, _Typed(text: 'متجرك وزباينك في إيدك. ادخل بحسابك.', t: _part(.42, .9, Curves.linear), color: s.muted)),
+                    _rise(.38, .62, _Features(still: still)),
                     const SizedBox(height: 26),
                     AnimatedBuilder(
                       animation: shake,
@@ -337,30 +338,125 @@ class _Title extends StatelessWidget {
   }
 }
 
-/// a line typing itself, with a caret while it types
-class _Typed extends StatelessWidget {
-  final String text;
-  final Animation<double> t;
-  final Color color;
-  const _Typed({required this.text, required this.t, required this.color});
+/// what Sellybot does, one line at a time: the icon pops, the line types itself with a caret, stays, then rubs itself out
+/// and the next one comes; the dots under it show where it is, and a tap goes to the next line
+class _Features extends StatefulWidget {
+  final bool still;
+  const _Features({required this.still});
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-        animation: t,
-        builder: (_, _) {
-          final n = (text.length * t.value).round();
-          final typing = t.value > 0 && t.value < 1;
-          return Text.rich(
-            TextSpan(children: [
-              TextSpan(text: text.substring(0, n)),
-              TextSpan(text: typing ? '|' : '', style: TextStyle(color: Sb.of(context).brand, fontWeight: FontWeight.w300)),
-              // keeps the line's height while it's empty
-              TextSpan(text: text.substring(n), style: const TextStyle(color: Colors.transparent)),
-            ]),
-            textAlign: TextAlign.center,
-            style: TextStyle(color: color, fontSize: 15),
-          );
-        },
-      );
+  State<_Features> createState() => _FeaturesState();
+}
+
+class _FeaturesState extends State<_Features> with SingleTickerProviderStateMixin {
+  static const _lines = [
+    ('🏪', 'اعمل متجرك أونلاين في ٣ دقايق'),
+    ('💬', 'واتساب وماسنجر وإنستجرام في شاشة واحدة'),
+    ('🤖', 'سيلّي بيرد على زباينك ٢٤ ساعة'),
+    ('📣', 'ابعت عرض لكل زباينك بضغطة واحدة'),
+    ('🛒', 'الأوردرات بتتأكد وتتشحن من غير مكالمات'),
+    ('👥', 'اعرف زباينك ورجّعهم يشتروا تاني'),
+    ('💡', '«فكّر معانا»: المستشارين معاك في أي فكرة جديدة'),
+  ];
+
+  // one line: types in the first 30%, stays, rubs out in the last 12%
+  late final c = AnimationController(vsync: this, duration: const Duration(milliseconds: 4400));
+  int i = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.still) {
+      c.value = .5;
+      return;
+    }
+    c.addStatusListener((st) {
+      if (st == AnimationStatus.completed && mounted) {
+        setState(() => i = (i + 1) % _lines.length);
+        c.forward(from: 0);
+      }
+    });
+    // waits for the name to come together first
+    Future.delayed(const Duration(milliseconds: 850), () {
+      if (mounted) c.forward(from: 0);
+    });
+  }
+
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  void _next() {
+    HapticFeedback.selectionClick();
+    setState(() => i = (i + 1) % _lines.length);
+    if (!widget.still) c.forward(from: .3);   // the next line shows whole, then goes on as usual
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    return Semantics(
+      liveRegion: true,
+      label: _lines[i].$2,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _next,
+        child: AnimatedBuilder(
+          animation: c,
+          builder: (_, _) {
+            final (icon, text) = _lines[i];
+            final v = c.value;
+            final shown = v < .3 ? v / .3 : (v > .88 ? 1 - (v - .88) / .12 : 1.0);
+            final n = (text.length * shown).round().clamp(0, text.length);
+            final typing = n > 0 && n < text.length;
+            final pop = Curves.easeOutBack.transform((v / .1).clamp(0.0, 1.0)) * (v > .9 ? 1 - (v - .9) / .1 : 1);
+            return Column(children: [
+              SizedBox(
+                // two lines' room, so the form under it never jumps
+                height: 46,
+                child: Center(
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Transform.scale(scale: pop.clamp(0.0, 1.2), child: Text(icon, style: const TextStyle(fontSize: 18))),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text.rich(
+                        TextSpan(children: [
+                          TextSpan(text: text.substring(0, n)),
+                          TextSpan(text: typing ? '|' : '', style: TextStyle(color: s.brand, fontWeight: FontWeight.w300)),
+                          // keeps the line's width while it types
+                          TextSpan(text: text.substring(n), style: const TextStyle(color: Colors.transparent)),
+                        ]),
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        style: TextStyle(color: s.ink, fontSize: 15.5, fontWeight: FontWeight.w600, height: 1.35),
+                      ),
+                    ),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                for (var k = 0; k < _lines.length; k++)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeOutCubic,
+                    margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                    width: k == i ? 16 : 5,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: k == i ? s.brand : s.muted.withValues(alpha: .3),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+              ]),
+            ]);
+          },
+        ),
+      ),
+    );
+  }
 }
 
 /// «ادخل»: the brand gradient with a light passing over it now and then; three typing dots while it waits
