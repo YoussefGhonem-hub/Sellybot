@@ -1061,6 +1061,9 @@
   .mt-reel:hover,.mt-reel:focus-visible{border-color:var(--brand);outline:none}
   .mt-reel + .mt-reel{margin-top:8px}
   .mt-reel b{display:block;font-size:14.5px}.mt-reel small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+  /* «🎬 فيديو الشرح» at the top of every page that has a how-to reel (PAGE_VID) */
+  .pt-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .vid-btn{display:inline-flex;align-items:center;gap:6px}
   .mt-reel-ic{flex:none;width:38px;height:38px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:14px;padding-left:3px}
   .mt-plan{list-style:none;counter-reset:mtp;margin:14px 0 0;padding:0;display:grid;gap:10px}
   .mt-plan>li{counter-increment:mtp;position:relative;padding:12px 14px;padding-inline-start:50px;border:1px solid var(--line);border-radius:14px;background:var(--soft);min-width:0}
@@ -9265,6 +9268,21 @@
       if (++tries < 60) setTimeout(wait, 150);
     })();
   }
+
+  // «🎬 فيديو الشرح» (the user, 2026-11-30): every page with a how-to reel links to it at the top, like «متجري» does (shop-admin VID).
+  // A page that is not here has no how-to reel yet. reels.html#<id> opens that reel.
+  var PAGE_VID = { data: ["files", "3 حلقات: من ملف، من Shopify، من EasyOrders"], look: ["look", "شكل الشات خطوة بخطوة"], install: ["install", "تضيف الشات لموقعك خطوة بخطوة"],
+    wa: ["whatsapp", "تربط واتساب متجرك خطوة بخطوة"], plan: ["plan", "تشترك أو تجدد باقتك خطوة بخطوة"] };
+  Object.keys(PAGE_VID).forEach(function (k) {
+    var t = document.querySelector('section[data-panel="' + k + '"] > .page-title');
+    if (!t) return;
+    var a = document.createElement("a");
+    a.className = "btn ghost vid-btn"; a.href = "reels.html#" + PAGE_VID[k][0]; a.target = "_blank"; a.rel = "noopener"; a.title = PAGE_VID[k][1];
+    a.innerHTML = '<span aria-hidden="true">🎬</span> فيديو الشرح';
+    var box = document.createElement("div"); box.className = "pt-acts"; box.appendChild(a);
+    [].slice.call(t.children).slice(1).forEach(function (el) { box.appendChild(el); });   // the page's own buttons stay next to it
+    t.appendChild(box);
+  });
 
   // ---------------- start ----------------
   api("api/auth.ashx?action=me").then(function (d) { me = d; showApp(); }).catch(showAuth);
