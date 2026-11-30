@@ -622,6 +622,7 @@
           <button data-go="shops"><span class="ic">🛍️</span>المتاجر المؤجرة <span class="count" id="spCount" hidden>0</span></button>
           <button data-go="wa"><span class="ic">💬</span>سيرفر الواتساب <span class="count" id="waCount" hidden>0</span></button>
           <button data-go="meta"><span class="ic">📨</span>مسنجر وإنستجرام <span class="count" id="mtCount" hidden>0</span></button>
+          <button data-go="posts"><span class="ic">📣</span>نشر البوستات</button>
           <button data-go="tg"><span class="ic">✈️</span>تيليجرام</button>
           <button data-go="sc"><span class="ic">💬</span>محادثاتي</button>
           <button data-go="council"><span class="ic">🧠</span>فكّر معانا <span class="count" id="cnCount" hidden>0</span></button>
@@ -1084,6 +1085,7 @@
 
       <!-- SellyStore: the rented stores (shop-admin/super.js) -->
       <section data-page="shops" hidden><div id="shopsRoot"></div></section>
+      <section data-page="posts" hidden><div id="psRoot"></div></section>
 
       <!-- settings -->
       <section data-page="settings" hidden>
@@ -1246,7 +1248,7 @@
     $("pwWarn").hidden = !defaultPw;
     $("meName").textContent = name; $("meAv").textContent = initial(name);
     var want = (location.hash || "#home").slice(1);
-    go(["home", "money", "stores", "mphones", "mact", "plans", "reqs", "subs", "support", "wa", "meta", "tg", "sc", "council", "shops", "settings"].indexOf(want) >= 0 ? want : "home");
+    go(["home", "money", "stores", "mphones", "mact", "plans", "reqs", "subs", "support", "wa", "meta", "tg", "sc", "council", "shops", "posts", "settings"].indexOf(want) >= 0 ? want : "home");
     api("requests", null, "&status=pending").then(function (d) { rqBadge(d.pending); }).catch(function () {});
     metaApi().then(function (d) { mtBadge(d.asksWaiting); }).catch(function () {});
     cnApi(null, null, "?count=1").then(function (d) { cnBadge(d.waiting); }).catch(function () {});
@@ -1263,7 +1265,7 @@
 
   // ---------- navigation ----------
   var TITLES = { home: ["الرئيسية", "نظرة عامة على المنصة الشهر ده"], money: ["المكسب والتكلفة", "بتكسب كام، بتصرف كام، وتشحن Claude بكام"], reqs: ["طلبات الاشتراك", "أصحاب المتاجر بيدفعوا ويبعتوا طلب، وانت بتوافق أو ترفض"],stores: ["المتاجر والمستخدمين", "اشتراكات، حدود، باسوردات، ودخول كصاحب متجر"], plans: ["الباقات والخصومات", "اعمل باقة، عدّلها، امسحها، أو حط عليها خصم"],
-                 mphones: ["أرقام التجار والرسايل", "رقم كل تاجر، ورسالة ليهم من واتساب Sellybot"], mact: ["نشاط التجار", "مين بيدخل، كل قد إيه، من فين، وعمل إيه"],
+                 mphones: ["أرقام التجار والرسايل", "رقم كل تاجر، ورسالة ليهم من واتساب Sellybot"], mact: ["نشاط التجار", "مين بيدخل، كل قد إيه، من فين، وعمل إيه"], posts: ["النشر على فيسبوك وإنستجرام", "بوستات وفيديوهات على صفحة Sellybot وحسابه، دلوقتي أو في ميعاد"],
                  subs: ["الاشتراكات والإيرادات", "كل اشتراك اتسجل وفلوسه"], support: ["الدعم الفني", "تذاكر أصحاب المتاجر"], wa: ["سيرفر الواتساب", "السيرفر بتاعنا، وكل رقم لأي متجر"],
                  meta: ["مسنجر وإنستجرام", "تطبيق Meta الواحد، والصفحات والحسابات المربوطة"], tg: ["تيليجرام", "بوت Sellybot اللي بيعمل بوتات التجار، والبوتات المربوطة"], sc: ["💬 محادثاتي (SellyChat)", "التاجر وفريقه بيردّوا على كل القنوات من مكان واحد"], council: ["فكّر معانا", "التاجر يعرض فكرته، وبيدفع بالتوكنز لوحدها"], shops: ["المتاجر المؤجرة", "SellyStore: متجر باسم التاجر ولينكه"], settings: ["الإعدادات", "سعر الدولار، واتساب، وباسورد الإدارة"] };
   function moveInd() {
@@ -1280,7 +1282,7 @@
     moveInd(); closeSide();
     if (history.replaceState) history.replaceState(null, "", "#" + page);
     window.scrollTo(0, 0);
-    ({ home: loadHome, money: loadMoney, stores: loadStores, mphones: function () { growth("phones", "mpRoot"); }, mact: function () { growth("activity", "maRoot"); }, plans: loadPlans, reqs: loadReqs, subs: loadSubs, support: loadTickets, wa: loadWa, meta: loadMeta, tg: loadTg, sc: loadSc, council: loadCouncil, shops: loadShops, settings: loadSettings })[page]();
+    ({ home: loadHome, money: loadMoney, stores: loadStores, mphones: function () { growth("phones", "mpRoot"); }, mact: function () { growth("activity", "maRoot"); }, posts: loadPosts, plans: loadPlans, reqs: loadReqs, subs: loadSubs, support: loadTickets, wa: loadWa, meta: loadMeta, tg: loadTg, sc: loadSc, council: loadCouncil, shops: loadShops, settings: loadSettings })[page]();
   }
 
   // ---------- «👥 التجار» + the welcome message, in their own file (admin-growth.js) ----------
@@ -1290,6 +1292,15 @@
       var s = document.createElement("script"); s.src = "admin-growth.js?v=5"; s.onload = ok; s.onerror = function () { grFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
     });
     grFile.then(function () { SbGrowth[kind]($(rootId), { api: api, toast: toast, esc: esc, fmt: fmt, date: date, ago: ago, daysLeft: daysLeft, go: go, kpiCards: kpiCards, modal: modal }); }).catch(function (e) { toast(e.message, true); });
+  }
+
+  // ---------- «📣 النشر»: posts to Sellybot's own Facebook Page and Instagram, in their own file (admin-posts.js, MetaPosts.cs) ----------
+  var psFile = null;
+  function loadPosts() {
+    psFile = psFile || new Promise(function (ok, no) {
+      var s = document.createElement("script"); s.src = "admin-posts.js?v=1"; s.onload = ok; s.onerror = function () { psFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
+    });
+    psFile.then(function () { SbPosts.open($("psRoot"), { toast: toast, esc: esc, fmt: fmt }); }).catch(function (e) { toast(e.message, true); });
   }
 
   // ---------- SellyStore: the rented stores, in their own file ----------

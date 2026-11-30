@@ -189,9 +189,10 @@ namespace RiwaqChat
         }
 
         // path is relative to the version ("me/accounts?fields=..."); token goes as access_token (+ appsecret_proof)
-        public static async Task<JsonElement> Call(HttpMethod method, string path, string token, string secret, object body = null)
+        // host: another Graph host (MetaPosts: graph-video.facebook.com for Page videos); null = the usual one
+        public static async Task<JsonElement> Call(HttpMethod method, string path, string token, string secret, object body = null, string host = null)
         {
-            var url = new StringBuilder(GraphBase).Append(Version).Append('/').Append(path);
+            var url = new StringBuilder(host ?? GraphBase).Append(Version).Append('/').Append(path);
             if (token != null)
             {
                 url.Append(path.Contains("?") ? "&" : "?").Append("access_token=").Append(Uri.EscapeDataString(token));
