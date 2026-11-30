@@ -335,7 +335,16 @@ namespace RiwaqChat
                     }
                 case "order-edit": { var e = ShopOrders.Edit(c, sh, id, b); if (e != null) throw new ShopException("edit", e); Ok(res, "order", Order(c, s, sh, id)); return null; }
                 case "order-note": Exec(c, null, "UPDATE dbo.ShopOrders SET StaffNote=@n WHERE Id=@i AND StoreId=@s", "@n", Nz(Str(b, "note", 1000)), "@i", id, "@s", s.Id); Ok(res); return null;
-                case "order-ship": Exec(c, null, "UPDATE dbo.ShopOrders SET Carrier=@c, Tracking=@t WHERE Id=@i AND StoreId=@s", "@c", Nz(Str(b, "carrier", 30)), "@t", Nz(Str(b, "tracking", 60)), "@i", id, "@s", s.Id); Ok(res, "order", Order(c, s, sh, id)); return null;
+                case "order-ship":
+                    {
+                        // a parcel a linked company is carrying keeps its own number: typed over, the company's updates would no longer match the order (cycle.mjs, 2026-11-30)
+                        var live = Carriers.OfOrder(c, s.Id, id); if (live != null && (live.State == "live" || live.State == "making" || live.State == "unsure")) throw new ShopException("ship", "الأوردر ده متبعت لـ " + (Carriers.Of(live.Company) == null ? live.Company : Carriers.Of(live.Company).Name) + (string.IsNullOrEmpty(live.Tracking) ? "" : " برقم " + live.Tracking) + ". لو عايز تبعته بطريقة تانية، الغي الشحنة دي الأول.");
+                        if (ShopOrders.ById(c, s.Id, id) == null) throw new ShopException("gone", "الأوردر ده مش موجود.");
+                        string car = Str(b, "carrier", 30).Trim(), trk = Str(b, "tracking", 60).Trim();
+                        Exec(c, null, "UPDATE dbo.ShopOrders SET Carrier=@c, Tracking=@t WHERE Id=@i AND StoreId=@s", "@c", Nz(car), "@t", Nz(trk), "@i", id, "@s", s.Id);
+                        if (car.Length + trk.Length > 0) ShopOrders.Log_(c, null, s.Id, id, "owner", "الشحن: " + car + (trk.Length == 0 ? "" : " · رقم التتبع " + trk));
+                        Ok(res, "order", Order(c, s, sh, id)); return null;
+                    }
 
                 case "offer-save": Ok(res, "id", ShopPromo.Save(c, sh, b), "offers", ShopPromo.List(c, sh)); return null;
                 case "offer-check": Ok(res, "losses", ShopPromo.Check(c, sh, b)); return null;

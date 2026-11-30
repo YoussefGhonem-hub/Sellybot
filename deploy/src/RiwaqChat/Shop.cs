@@ -307,7 +307,8 @@ namespace RiwaqChat
         }
         public static bool SlugFree(SqlConnection c, string slug, int storeId)
         {
-            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Shops WHERE (Slug=@v OR PendSlug=@v) AND StoreId<>@s", "@v", slug, "@s", storeId)) return (int)cmd.ExecuteScalar() == 0;
+            // a link another store had before it renamed itself stays theirs: its old shared links keep opening their store (ShopFront.cs; cycle.mjs, 2026-11-30)
+            using (var cmd = Db.Cmd(c, "SELECT (SELECT COUNT(*) FROM dbo.Shops WHERE (Slug=@v OR PendSlug=@v) AND StoreId<>@s) + (SELECT COUNT(*) FROM dbo.ShopRedirects WHERE Kind='s' AND OldSlug=@v AND StoreId<>@s)", "@v", slug, "@s", storeId)) return (int)cmd.ExecuteScalar() == 0;
         }
 
         // Every change customers or the assistant can see: a new version, so the copy in memory and the catalog's address change.

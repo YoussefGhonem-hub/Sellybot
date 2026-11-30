@@ -613,7 +613,9 @@ IF COL_LENGTH('dbo.Carriers', 'MoreBox') IS NULL EXEC sp_executesql N'ALTER TABL
             {
                 try
                 {
-                    CarrierLink k; CarrierShip x; using (var c = Db.Open()) { x = OfOrder(c, storeId, orderId); if (x == null || x.State != "live" || x.Picked) return; k = Link(c, storeId, x.Company); }
+                    CarrierLink k; CarrierShip x; using (var c = Db.Open()) { x = OfOrder(c, storeId, orderId); if (x == null || x.State != "live") return; k = Link(c, storeId, x.Company); }
+                    // the courier has it already: it can't be cancelled from here, and it would still reach the customer (cycle.mjs, 2026-11-30)
+                    if (x.Picked) { ShopHooks.Tell(storeId, "ship", "⚠️ *أوردر " + x.OrderName + " اتلغى، بس الشحنة مع مندوب " + Of(x.Company).Name + " خلاص*\nرقم التتبع: " + x.Tracking + "\n\nكلّم " + Of(x.Company).Name + " يوقفوها ويرجّعوها لك، عشان ماتوصلش للزبون ويتحصّل منه.", "sb-ship-cx-" + x.Id, StoreEvents.OrderRoute(orderId)); return; }
                     string why = null; try { if (k == null) why = "الربط اتشال"; else await CancelNow(k, x, "system"); } catch (CarrierException ex) { why = ex.Message; }
                     if (why != null) ShopHooks.Tell(storeId, "ship", "⚠️ *أوردر " + x.OrderName + " اتلغى وشحنته لسه عند " + Of(x.Company).Name + "*\nرقم التتبع: " + x.Tracking + "\n" + why + "\n\nالغيها من حسابك عندهم قبل ما المندوب ييجي.", "sb-ship-cx-" + x.Id, StoreEvents.OrderRoute(orderId));
                 }
