@@ -3,7 +3,7 @@
 // The owner gets a WhatsApp alert on their own number (Stores.OwnerPhone, from the store's number) with why, what the
 // customer wants and a wa.me link to them. On WhatsApp the customer's number is known; on the site chat the assistant asks
 // for it first. When the owner answers on the store's WhatsApp themselves, the bot already steps aside for that chat
-// (WhatsAppBot.PauseHours). One alert per customer per 2 hours. Every handoff is listed in the dashboard too.
+// (WhatsAppBot.PauseMinutes). One alert per customer per 2 hours. Every handoff is listed in the dashboard too.
 // Plan gate "handoff" (open until the super admin picks a minimum) on top of the WhatsApp service.
 // A store with more than one WhatsApp number and employees' names on them (WaLines.cs): the alert goes to them in turn
 // (Team.Send) instead of the owner, and says which of the store's numbers the customer wrote to (Handoffs.Line / ToName / ToPhone).
@@ -111,8 +111,8 @@ namespace RiwaqChat
             sb.Append("📝 ").Append(summary).Append("\n\n");
             sb.Append("📱 رقمه: +").Append(phone).Append('\n');
             sb.Append("👈 كلّمه على الواتساب: https://wa.me/").Append(phone).Append('\n');
-            if (channel == "wa") sb.Append("\n💡 لو رديت عليه من رقم المتجر").Append(wroteTo != null ? " اللي كتب عليه" : "").Append("، المساعد بيسكت في المحادثة دي ساعتين.");
-            else if (channel == "fb" || channel == "ig") sb.Append("\n💡 لو رديت عليه بنفسك من ").Append(channel == "fb" ? "رسايل الصفحة" : "رسايل الإنستجرام").Append("، المساعد بيسكت في المحادثة دي ساعتين.");
+            if (channel == "wa") sb.Append("\n💡 لو رديت عليه من رقم المتجر").Append(wroteTo != null ? " اللي كتب عليه" : "").Append("، المساعد بيسكت في المحادثة دي ربع ساعة.");
+            else if (channel == "fb" || channel == "ig") sb.Append("\n💡 لو رديت عليه بنفسك من ").Append(channel == "fb" ? "رسايل الصفحة" : "رسايل الإنستجرام").Append("، المساعد بيسكت في المحادثة دي ربع ساعة.");
             return sb.ToString();
         }
 

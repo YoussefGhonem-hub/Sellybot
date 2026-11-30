@@ -672,7 +672,7 @@ ELSE
                         while (r.Read()) rows.Add(new Row { Id = (long)r["Id"], Customer = (bool)r["FromCustomer"], Body = (string)r["Body"], Media = r["Media"] as string,
                             Owner = (r["MsgId"] as string ?? "").StartsWith("owner:"), At = DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc) });
                     if (rows.Count == 0 || rows[0].Id != rowId) return;                                           // a newer message answers everything
-                    if (rows.Any(x => x.Owner && x.At > DateTime.UtcNow.AddHours(-WhatsAppBot.PauseHours))) return;   // the owner is talking to them
+                    if (rows.Any(x => x.Owner && x.At > DateTime.UtcNow.AddMinutes(-WhatsAppBot.PauseMinutes))) return;   // the owner is talking to them
                     if (Inbox.Quiet(c, storeId, ch, chat)) return;   // «وقّف المساعد هنا» in SellyChat
 
                     s = Db.StoreById(c, storeId);

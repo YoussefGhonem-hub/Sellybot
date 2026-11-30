@@ -730,7 +730,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
     // ---------- the bot ----------
     public static class WhatsAppBot
     {
-        public const int PauseHours = 2;            // after the owner answers a customer themselves
+        public const int PauseMinutes = 15;          // after the owner answers a customer themselves (was 2 hours; the user, 2026-11-30: 15 minutes at most)
         static readonly TimeSpan Debounce = TimeSpan.FromSeconds(4);
         const string Fallback = "مقدرش أساعد في ده 🙏 بس اسألني عن أي حاجة تخص المتجر وأنا أساعدك.";
 
@@ -780,7 +780,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
                 if (text.Length > 0 && IsOurs(c, s.Id, key, text, line)) return true;
                 if (text.Length == 0 && m.HasMedia && Inbox.SentPicture(c, s.Id, Inbox.WaChan(line), key)) return true;   // a picture sent from SellyChat
                 Save(c, s.Id, key, false, text.Length > 0 ? text : "[ملف/صورة من المتجر]", "owner:" + (m.Id ?? Guid.NewGuid().ToString("N")), null, line);
-                WaTrace.Add(c, s.Id, line, key, m.Type, text, "owner", "صاحب الرقم رد بنفسه، فالمساعد بيسيب المحادثة دي " + PauseHours + " ساعة");
+                WaTrace.Add(c, s.Id, line, key, m.Type, text, "owner", "صاحب الرقم رد بنفسه، فالمساعد بيسيب المحادثة دي " + PauseMinutes + " دقيقة");
                 return true;
             }
 
@@ -917,7 +917,7 @@ ELSE
                     // the owner (or whoever holds this number) is talking to this customer themselves
                     // «🩺 مشاكل الواتساب» (WaTrace.cs): why there's no answer
                     Action<string, string> why = (o, d) => WaTrace.Add(c, storeId, line, chatKey, null, null, o, d);
-                    if (rows.Any(x => x.Owner && x.At > DateTime.UtcNow.AddHours(-PauseHours))) { why("owner_paused", "صاحب الرقم رد بنفسه في آخر " + PauseHours + " ساعة، فالمساعد سايبله المحادثة"); return; }
+                    if (rows.Any(x => x.Owner && x.At > DateTime.UtcNow.AddMinutes(-PauseMinutes))) { why("owner_paused", "صاحب الرقم رد بنفسه في آخر " + PauseMinutes + " دقيقة، فالمساعد سايبله المحادثة"); return; }
                     if (Inbox.Quiet(c, storeId, Inbox.WaChan(line), chatKey)) { why("bot_quiet", "«وقّف المساعد هنا» متشغّلة في «محادثاتي» للمحادثة دي"); return; }   // «وقّف المساعد هنا» in SellyChat
                     // another bot on the other side (BotLoop.cs): stop here before two bots spend the month's balance on each other
                     var loop = BotLoop.Seen(rows.Select(x => new BotLoop.Msg { Customer = x.Customer, Owner = x.Owner, Body = x.Body, At = x.At }).ToList(), DateTime.UtcNow);
@@ -1428,7 +1428,7 @@ ELSE
             d["relink"] = WaBridge.NeedsQr(s.WaStatus);   // the phone removed the linked device: one button shows a new QR
             d["status"] = s.WaStatus ?? ""; d["lastAt"] = s.WaLastAt.HasValue ? s.WaLastAt.Value.ToString("o") : "";
             if (!platform) d["webhookUrl"] = HookUrl(req, s);
-            d["pauseHours"] = WhatsAppBot.PauseHours;
+            d["pauseMin"] = WhatsAppBot.PauseMinutes;
             using (var cmd = Db.Cmd(c, @"SELECT COUNT(DISTINCT ChatId), ISNULL(SUM(CASE WHEN FromCustomer=0 AND MsgId IS NULL THEN 1 ELSE 0 END),0),
                     (SELECT MAX(CreatedAt) FROM dbo.WaMessages WHERE StoreId=@s AND FromCustomer=1)
                 FROM dbo.WaMessages WHERE StoreId=@s AND CreatedAt > DATEADD(DAY,-30,SYSUTCDATETIME())", "@s", s.Id))

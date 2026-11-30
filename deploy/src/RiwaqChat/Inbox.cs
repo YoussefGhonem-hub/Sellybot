@@ -9,7 +9,7 @@
 // - A chat's thread is the channel's own messages (dbo.WaMessages / MetaMessages) and the team's private notes (dbo.InboxNotes).
 // - An answer from here goes out the way the chat came (the same WhatsApp number through Wapilot, the Page / the Instagram account,
 //   the store's bot) and is kept as the owner's message, MsgId "owner:in-<staff>-<random>" (staff 0 = the owner). So the assistant
-//   steps aside for WhatsAppBot.PauseHours, as when the owner answers from the phone, and the channel's echo of it is known as ours
+//   steps aside for WhatsAppBot.PauseMinutes, as when the owner answers from the phone, and the channel's echo of it is known as ours
 //   (IsOurs). «وقّف المساعد هنا» (InboxChats.BotOff) keeps it quiet in that chat until it's switched back.
 // - Employees (dbo.InboxStaff): the owner adds them in the dashboard. They sign in on inbox.html with their email and a password we
 //   make, into this page only: their own cookie (rc_staff), which nothing else in Sellybot reads.
