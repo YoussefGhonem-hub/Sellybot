@@ -155,6 +155,7 @@ namespace RiwaqChat
             if (ext != ".xlsx" && ext != ".csv") throw new ShopException("type", "ارفع ملف Excel (xlsx) أو CSV.");
             if (f.ContentLength > 5 * 1024 * 1024) throw new ShopException("big", "الملف كبير. أقصى حجم 5 ميجا.");
             byte[] data; using (var ms = new MemoryStream()) { f.InputStream.CopyTo(ms); data = ms.ToArray(); }
+            if (req.Form["kind"] == "reviews") { ShopRevs.ImportFile(c, s, sh, data, ext, res); return; }   // «انقل التقييمات» from a file (ShopRevs.cs)
             List<string[]> rows;
             try { rows = ext == ".xlsx" ? Crm.Sheet(data) : Crm.Csv(Extract.PlainText(data)); } catch (Exception) { throw new ShopException("bad", "الملف مش بيتقري. احفظه Excel (xlsx) وجرّب تاني."); }
             var col = new Dictionary<string, int>(); int head = -1;

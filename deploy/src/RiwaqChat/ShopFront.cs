@@ -152,6 +152,7 @@ namespace RiwaqChat
                 case "pic": ShopPay.Pic(c, x, b, res); return;
                 case "cart": ShopPay.Cart(c, x, b, res); return;
                 case "news": ShopPay.News(c, x, b, res); return;
+                case "rv": ShopRevs.Front(c, x, b, res); return;
                 case "rew": ShopRew.Front(c, x, b, res); return;
                 case "card": ShopCard.Front(c, x, b, res); return;
                 case "ad": ShopAds.Event(c, x, b, res); return;
@@ -352,7 +353,7 @@ namespace RiwaqChat
             }
             else if (seg[0] == "page" && seg.Length == 2) { var pg = d.Pages.FirstOrDefault(y => y.Slug == seg[1] && !y.Hidden); if (pg == null) p.T = "404"; else { p.T = "page"; p.Page = pg; } }
             else if (seg[0] == "thanks" && seg.Length == 2) { p.T = "thanks"; p.Token = Regex.Replace(seg[1], "[^a-f0-9]", ""); p.NoIndex = true; }
-            else if (seg.Length == 1 && (seg[0] == "cart" || seg[0] == "checkout" || seg[0] == "track" || seg[0] == "search" || seg[0] == "offers" || seg[0] == "fav" || seg[0] == "compare" || seg[0] == "account" || seg[0] == "cats" || (seg[0] == "blog" && d.Posts.Any(y => !y.Hidden)))) { p.T = seg[0]; p.NoIndex = seg[0] != "offers" && seg[0] != "blog" && seg[0] != "cats"; }
+            else if (seg.Length == 1 && (seg[0] == "cart" || seg[0] == "checkout" || seg[0] == "track" || seg[0] == "search" || seg[0] == "offers" || seg[0] == "fav" || seg[0] == "compare" || seg[0] == "account" || seg[0] == "cats" || seg[0] == "review" || (seg[0] == "blog" && d.Posts.Any(y => !y.Hidden)))) { p.T = seg[0]; p.NoIndex = seg[0] != "offers" && seg[0] != "blog" && seg[0] != "cats"; }
             else if (seg[0] == "account" && seg.Length <= 3) { p.T = "account"; p.NoIndex = true; }
             else if (seg[0] == "rate" && seg.Length == 2) { p.T = "rate"; p.Token = Regex.Replace(seg[1], "[^a-f0-9]", ""); p.NoIndex = true; }
             else if (seg[0] == "pay" && seg.Length == 2) { p.T = "pay"; p.Token = Regex.Replace(seg[1], "[^a-f0-9]", ""); p.NoIndex = true; }
@@ -376,6 +377,7 @@ namespace RiwaqChat
             if (Regex.IsMatch(file, @"^c-[\w-]+\.json$")) { o = ShopView.Catalog(x.Data, x.Now); fixedFile = file == "c-" + x.Data.CatalogVer(x.Now) + ".json"; }
             else if (m.Success) { ShopProd p; int id = int.Parse(m.Groups[1].Value); if (x.Data.ById.TryGetValue(id, out p) && p.Status == "active") { o = ShopView.Detail(x.Data, p, x.Now); fixedFile = file == "p-" + id + "-" + x.Data.CatalogVer(x.Now) + ".json"; } }
             else if (file == "geo.json") o = ShopGeo.Json();
+            else if ((m = Regex.Match(file, @"^rvs-(\d{1,9})-(\d{1,3})-([nhlp])-[\w-]+\.json$")).Success) { using (var c2 = Db.Open()) o = ShopRevs.Page(c2, x.Row.StoreId, int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), m.Groups[3].Value); fixedFile = false; }
             else if ((m = Regex.Match(file, @"^rv-(\d{1,9})-(\d{1,3})-[\w-]+\.json$")).Success) { using (var c2 = Db.Open()) o = ShopReviews.Page(c2, x.Row.StoreId, int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value)); fixedFile = false; }
             if (o == null) { Web.Error(res, 404, "not_found"); return; }
             res.ContentType = "application/json; charset=utf-8";
@@ -417,7 +419,7 @@ namespace RiwaqChat
                     { "otp", ShopJson.Bool(ShopJson.At(order, "otp")) }, { "codFee", ShopJson.Dec(ShopJson.At(order, "codFee")) }, { "gift", ShopJson.Sub(order, "gift") }, { "recv", ShopJson.Bool(ShopJson.At(order, "recv")) }, { "confirm", ShopJson.Bool(ShopJson.At(order, "confirm"), true) && WaNotify.CantSend(c, x.Store) == null } } },   // confirm: the store really sends «أكّد طلبك» on WhatsApp (ShopBot.SendConfirm)
                 { "pay", new Dictionary<string, object> { { "cod", ShopPrice.Cod(x.Row) }, { "ways", ShopPrice.PayWays(x.Row).Select(w => new Dictionary<string, object> { { "k", ShopJson.At(w, "k") }, { "to", ShopJson.At(w, "to") }, { "name", ShopJson.At(w, "name") } }).ToArray() } } },
                 { "branches", ShopPrice.Branches(x.Row) }, { "acct", ShopAccount.On(x.Row) }, { "retOn", ShopAccount.ReturnsOn(x.Row) }, { "revOn", ShopAccount.ReviewsOn(x.Row) }, { "news", ShopJson.Bool(ShopJson.At(ShopJson.Sub(set, "news"), "on"), true) },
-                { "revs", d.Revs }, { "ugc", d.Ugc }, { "posts", d.Posts.Where(p => !p.Hidden).Select(p => new Dictionary<string, object> { { "s", p.Slug }, { "t", ShopView.Pair(p.Title, p.TitleEn) }, { "x", ShopView.Pair(p.Short, p.ShortEn) }, { "im", p.Image ?? "" }, { "at", ShopView.Unix(p.At) } }).ToArray() },
+                { "revs", d.Revs }, { "srv", ShopRevs.StoreJson(d) }, { "ugc", d.Ugc }, { "posts", d.Posts.Where(p => !p.Hidden).Select(p => new Dictionary<string, object> { { "s", p.Slug }, { "t", ShopView.Pair(p.Title, p.TitleEn) }, { "x", ShopView.Pair(p.Short, p.ShortEn) }, { "im", p.Image ?? "" }, { "at", ShopView.Unix(p.At) } }).ToArray() },
                 { "ship2", ShopShip2.Boot(x) },
                 { "returns", ShopJson.Int(ShopJson.At(set, "returnsDays"), 14) }, { "vacation", ShopPrice.Vacation(d, x.Now) ? ShopJson.Sub(set, "vacation") : null },
                 { "pixel", x.Preview ? "" : ShopJson.Str(ShopJson.At(ShopJson.Sub(set, "pixel"), "meta")) },

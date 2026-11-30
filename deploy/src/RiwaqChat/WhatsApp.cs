@@ -848,6 +848,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
             Offers.Seen(c, s.Id, key);                                                   // «ابعت عرض»: everyone who wrote to the store's number
             string shown = text.Length > 0 ? text : WaImages.Placeholder;
             if (ConfirmAnswers.Intercept(c, s, key, m.Chat, text, row.Value)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "confirm", "رد على رسالة تأكيد أوردر"); return true; } // "1"/"2" answering an order confirmation: Shopify, EasyOrders or the store's own page (works with the bot off too)
+            if (Shops.Ready && ShopRevs.Intercept(c, s, key, m.Chat, text)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "review", "رد على أسئلة التقييم بعد الاستلام"); return true; }   // «5 حلو جدًا» after «قيّمه من 1 لـ 5» (ShopRevs.cs)
             if (WaOptOut.Intercept(c, s, key, m.Chat, text)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "optout", "الزبون طلب يوقف الرسايل"); return true; }                  // «وقف» after an abandoned-cart / back-in-stock message
             if (!s.WaEnabled) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "bot_off", "المساعد مقفول على الواتساب في المتجر ده"); return true; }   // the bot is switched off (the message is still kept as context)
             WaTrace.Add(c, s.Id, line, key, m.Type, shown, "in", image ? "صورة، المساعد هيشوفها" : null);

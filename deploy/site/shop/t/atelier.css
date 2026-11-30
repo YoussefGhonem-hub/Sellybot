@@ -139,3 +139,12 @@
 .t-atelier .bt{position:sticky;bottom:-22px;background:var(--bg);padding:14px 0 22px;display:grid;gap:12px;margin-bottom:-22px}
 .t-atelier .bt .tot.b{border:0;padding:0}
 .st.t-atelier .fbar .srt{border:0;border-bottom:1px solid var(--line2);background:none;color:var(--fg);padding:4px 2px;font-size:14px;min-height:36px;max-width:150px}
+
+/* «آراء الزباين»: the product's block (revBox) and the home's (revHome) */
+.t-atelier .sts,.t-atelier .str .f{color:var(--fg)}.t-atelier .rvs li>i b{background:var(--fg)}
+.t-atelier .rvl article,.t-atelier .rvpr article{background:transparent;border:1px solid var(--line);border-radius:0;padding:16px 18px}.t-atelier .rvl{gap:12px}
+.t-atelier .rvx .rvt{font-size:16px;font-weight:700;line-height:1.4;font-family:var(--ft)}.t-atelier .rvx p{font-size:15px;line-height:1.7}.t-atelier .rvx .rvh b{font-size:15px}
+.t-atelier .rtl{margin-block:2px;color:inherit}.t-atelier .rtl i{color:inherit;opacity:.72}.t-atelier .rtl svg.i{fill:var(--fg)}.t-atelier .rtl b{font-weight:700}
+.t-atelier .rpl{background:var(--card);border-radius:0}.t-atelier .rvso select,.t-atelier .rvpage select{border-radius:0}
+.t-atelier .rvk .sech h2{font-family:var(--fd);font-weight:500;letter-spacing:-.01em}.t-atelier .rva b{font-family:var(--fd);font-weight:500}.t-atelier .rvs li>i{border-radius:0;height:3px}.t-atelier .rvb{border-radius:0;background:transparent;border:1px solid currentColor}
+/* end reviews */

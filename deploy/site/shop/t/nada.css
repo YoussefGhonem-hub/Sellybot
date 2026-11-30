@@ -132,3 +132,12 @@
 .t-nada .cp .sm{background:var(--card);border-radius:28px;padding:18px;display:grid;gap:14px;align-self:start}
 .t-nada .emp{display:grid;gap:16px;justify-items:start;font-size:18px}
 @container st (min-width:820px){.t-nada .cp{padding:24px 34px 80px}.t-nada .cp .cg{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:30px}.t-nada .msg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.t-nada .cp .sm{position:sticky;top:76px}}
+
+/* «آراء الزباين»: the product's block (revBox) and the home's (revHome) */
+.t-nada .sts,.t-nada .str .f{color:var(--hot)}.t-nada .rvs li>i b{background:var(--ac)}
+.t-nada .rvl article,.t-nada .rvpr article{background:var(--card);border:0;border-radius:var(--rl);padding:16px 18px}.t-nada .rvl{gap:12px}
+.t-nada .rvx .rvt{font-size:16px;font-weight:700;line-height:1.4;font-family:var(--ft)}.t-nada .rvx p{font-size:15px;line-height:1.7}.t-nada .rvx .rvh b{font-size:15px}
+.t-nada .rtl{margin-block:2px;color:inherit}.t-nada .rtl i{color:inherit;opacity:.72}.t-nada .rtl svg.i{fill:var(--hot)}.t-nada .rtl b{font-weight:700}
+.t-nada .rpl{background:var(--bg);border-radius:var(--rl)}.t-nada .rvso select,.t-nada .rvpage select{border-radius:var(--rl)}
+.t-nada .rvk .sech h2,.t-nada .rva b{font-family:var(--fd)}.t-nada .rvtop{background:var(--card);border-radius:var(--rl);padding:22px}
+/* end reviews */

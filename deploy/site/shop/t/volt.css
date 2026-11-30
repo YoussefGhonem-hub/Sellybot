@@ -164,3 +164,12 @@
 .t-volt .un{color:var(--mut);font-weight:400;font-size:14px}
 .t-volt .gho.sm{min-height:40px}
 @container st (max-width:519px){.t-volt .bar2>b{font-size:18px;max-width:46%}.t-volt .bar2{gap:9px}}
+
+/* «آراء الزباين»: the product's block (revBox) and the home's (revHome) */
+.t-volt .sts,.t-volt .str .f{color:var(--ac)}.t-volt .rvs li>i b{background:var(--ac)}
+.t-volt .rvl article,.t-volt .rvpr article{background:var(--card);border:1px solid var(--line);border-radius:var(--rl);padding:16px 18px}.t-volt .rvl{gap:12px}
+.t-volt .rvx .rvt{font-size:16px;font-weight:700;line-height:1.4;font-family:var(--ft)}.t-volt .rvx p{font-size:15px;line-height:1.7}.t-volt .rvx .rvh b{font-size:15px}
+.t-volt .rtl{margin-block:2px;color:inherit}.t-volt .rtl i{color:inherit;opacity:.72}.t-volt .rtl svg.i{fill:var(--ac)}.t-volt .rtl b{font-weight:700}
+.t-volt .rpl{background:var(--bg);border-radius:var(--rl)}.t-volt .rvso select,.t-volt .rvpage select{border-radius:var(--rl)}
+.t-volt .rvk .sech h2,.t-volt .rva b{font-family:var(--fd)}.t-volt .rva b{font-variant-numeric:tabular-nums}.t-volt .rvtop{background:var(--card);border:1px solid var(--line);border-radius:var(--rl);padding:20px}
+/* end reviews */

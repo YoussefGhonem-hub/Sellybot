@@ -88,3 +88,12 @@
 @container st (min-width:820px){.t-bareeq .crk{padding-inline:34px}}
 .t-bareeq .un{color:var(--mut)}
 .t-bareeq .gho.sm{min-height:40px}
+
+/* «آراء الزباين»: the product's block (revBox) and the home's (revHome) */
+.t-bareeq .sts,.t-bareeq .str .f{color:var(--gd)}.t-bareeq .rvs li>i b{background:var(--gd)}
+.t-bareeq .rvl article,.t-bareeq .rvpr article{background:var(--card);border:1px solid var(--line);border-radius:var(--rl);padding:16px 18px}.t-bareeq .rvl{gap:12px}
+.t-bareeq .rvx .rvt{font-size:16px;font-weight:700;line-height:1.4;font-family:var(--ft)}.t-bareeq .rvx p{font-size:15px;line-height:1.7}.t-bareeq .rvx .rvh b{font-size:15px}
+.t-bareeq .rtl{margin-block:2px;color:inherit}.t-bareeq .rtl i{color:inherit;opacity:.72}.t-bareeq .rtl svg.i{fill:var(--gd)}.t-bareeq .rtl b{font-weight:700}
+.t-bareeq .rpl{background:var(--bg);border-radius:var(--rl)}.t-bareeq .rvso select,.t-bareeq .rvpage select{border-radius:var(--rl)}
+.t-bareeq .rvk .sech h2,.t-bareeq .rva b{font-family:var(--fd);font-weight:500}.t-bareeq .rvs li>i{height:4px;border-radius:0}
+/* end reviews */

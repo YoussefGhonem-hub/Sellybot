@@ -258,9 +258,6 @@
 .t-selly .y-phone .in0{display:flex;align-items:center;gap:8px;margin:0 10px 12px;padding:6px 14px;padding-inline-end:6px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--mut);flex:none;min-height:48px}.t-selly .y-phone .in0 span{flex:1;text-align:start}.t-selly .y-phone .in0 i{width:34px;height:34px;border-radius:50%;background:var(--grad);display:grid;place-items:center;color:#fff}.t-selly .y-phone .in0 svg.i{width:16px;height:16px}
 
 /* reviews, blog, questions, the last band */
-.t-selly .y-revs{display:grid;gap:14px;grid-template-columns:100%}
-@container st (min-width:640px){.t-selly .y-revs{grid-template-columns:var(--c2)}}@container st (min-width:1060px){.t-selly .y-revs{grid-template-columns:var(--c4)}.t-selly .y-revs.n3{grid-template-columns:var(--c3)}.t-selly .y-revs.n2,.t-selly .y-revs.n1{grid-template-columns:var(--c2)}}
-.t-selly .y-rev{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:10px}.t-selly .y-rev p{font-size:15px}.t-selly .y-rev .who{display:flex;align-items:center;gap:10px;margin-top:auto;font-size:14px}.t-selly .y-rev .av{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-weight:700;color:var(--bt);background:color-mix(in srgb,var(--ac) 15%,transparent);flex:none}.t-selly .y-rev .who>a{margin-inline-start:auto}.t-selly .y-rev .y-tl{width:42px;height:42px;border-radius:13px}.t-selly .y-rev b{display:block;line-height:1.35}.t-selly .y-rev small{color:var(--mut)}
 .t-selly .y-posts{display:grid;gap:14px;grid-template-columns:100%}@container st (min-width:760px){.t-selly .y-posts{grid-template-columns:var(--c3)}.t-selly .y-posts.n2{grid-template-columns:var(--c2)}}
 .t-selly .y-post{background:var(--card);border:1px solid var(--line);border-radius:26px;overflow:hidden;box-shadow:var(--sh);transition:transform .35s var(--spring),box-shadow .35s,opacity .8s;display:flex;flex-direction:column}.t-selly .y-post .im{aspect-ratio:16/10;overflow:hidden;display:block}.t-selly .y-post img{transition:transform .8s var(--out)}.t-selly .y-post .tx{padding:16px 18px 18px;display:block}.t-selly .y-post h3{font-size:18px;line-height:1.45}.t-selly .y-post .tx>span{color:var(--mut);font-size:14.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px}
 @media (hover:hover){.t-selly .y-post:hover{transform:translateY(-4px);box-shadow:var(--lift)}.t-selly .y-post:hover img{transform:scale(1.05)}}
@@ -597,3 +594,7 @@
 .t-selly .y-ckb.on{transform:none}.t-selly .y-ckb>span{display:grid;line-height:1.3;margin-inline-end:auto;min-width:0}.t-selly .y-ckb small{color:var(--mut);font-size:13px}.t-selly .y-ckb b{font-size:19px;white-space:nowrap}.t-selly .y-ckb .cta{min-height:50px;padding:0 20px}
 @container st (min-width:1001px){.t-selly .y-ckb{display:none}}
 @container st (max-width:1000px){.t-selly main.v-co{padding-bottom:84px}}
+/* «آراء الزباين» on the home (revHome inside selly's own section): the latest product reviews as selly's cards */
+.t-selly .y-rvh .rvhome{padding:0}.t-selly .y-rvh .rvhome>.sech{display:none}
+.t-selly .rvpr article{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:var(--sh)}
+.t-selly .rvpp img{border-radius:13px}

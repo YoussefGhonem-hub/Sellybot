@@ -999,3 +999,12 @@
 .t-rafa .okp .obx .tot.b{margin-top:4px;padding-top:10px;border-top:1.5px dashed var(--line2);font-size:16px;font-weight:700}
 .t-rafa .okp .stk0.out{width:100%;text-align:start;margin:0;padding:12px 16px;border-radius:16px;background:var(--erS);color:var(--bad)}
 .t-rafa .okp>h2{font-size:clamp(19px,2vw,24px);font-weight:700;margin-top:6px}
+
+/* «آراء الزباين»: the product's block (revBox) and the home's (revHome) */
+.t-rafa .sts,.t-rafa .str .f{color:var(--starF)}.t-rafa .rvs li>i b{background:var(--starF)}
+.t-rafa .rvl article,.t-rafa .rvpr article{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}.t-rafa .rvl{gap:12px}
+.t-rafa .rvx .rvt{font-size:16px;font-weight:700;line-height:1.4;font-family:var(--ft)}.t-rafa .rvx p{font-size:15px;line-height:1.7}.t-rafa .rvx .rvh b{font-size:15px}
+.t-rafa .rtl{margin-block:2px;color:inherit}.t-rafa .rtl i{color:inherit;opacity:.72}.t-rafa .rtl svg.i{fill:var(--starF)}.t-rafa .rtl b{font-weight:700}
+.t-rafa .rpl{background:var(--soft);border-radius:var(--r)}.t-rafa .rvso select,.t-rafa .rvpage select{border-radius:var(--r)}
+.t-rafa .r-tpan .rvk>.sech{display:none}.t-rafa .rvtop{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+/* end reviews */

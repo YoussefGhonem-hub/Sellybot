@@ -86,3 +86,12 @@
 .t-shatla .trayc{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}.t-shatla .tray{background:#8a6242;border-radius:14px;padding:14px;display:flex;flex-wrap:wrap;gap:10px;box-shadow:inset 0 -9px 0 rgba(0,0,0,.2)}.t-shatla .tray span{position:relative;width:60px;display:grid;justify-items:center;align-content:start}.t-shatla .tray :is(img,.noim){width:58px;height:58px;min-height:0;border-radius:0 50% 0 50%}.t-shatla .tray i{width:38px;height:26px;clip-path:polygon(0 0,100% 0,84% 100%,16% 100%);margin-top:-7px;z-index:1}
 .t-shatla .trayc article{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.t-shatla .trayc article :is(img,.noim){width:64px;height:74px;min-height:0;border-radius:0 18px 0 18px}.t-shatla .trayc article.bad img{opacity:.5}.t-shatla .trayc h3{font:600 15.5px/1.5 var(--ft);overflow-wrap:anywhere}.t-shatla .trayc article p:not(.err){color:var(--mut);font-size:14px;overflow-wrap:anywhere}.t-shatla .trayc select{width:auto;max-width:100%;min-height:40px;padding:3px 10px;font-size:14px;margin-block:4px}.t-shatla .cr{display:flex;gap:5px;align-items:center}.t-shatla .cr svg{width:15px;height:15px}.t-shatla .trayc .e{display:grid;gap:4px;justify-items:end;align-content:space-between}.t-shatla .trayc .e>.ic{margin:-8px -8px 0}
 .t-shatla .bt{display:grid;gap:10px;padding-top:8px}.t-shatla .emp{display:grid;gap:14px;justify-items:start}
+
+/* «آراء الزباين»: the product's block (revBox) and the home's (revHome) */
+.t-shatla .sts,.t-shatla .str .f{color:var(--sun)}.t-shatla .rvs li>i b{background:var(--ac)}
+.t-shatla .rvl article,.t-shatla .rvpr article{background:var(--card);border:1px solid var(--line);border-radius:var(--rb);padding:16px 18px}.t-shatla .rvl{gap:12px}
+.t-shatla .rvx .rvt{font-size:16px;font-weight:700;line-height:1.4;font-family:var(--ft)}.t-shatla .rvx p{font-size:15px;line-height:1.7}.t-shatla .rvx .rvh b{font-size:15px}
+.t-shatla .rtl{margin-block:2px;color:inherit}.t-shatla .rtl i{color:inherit;opacity:.72}.t-shatla .rtl svg.i{fill:var(--sun)}.t-shatla .rtl b{font-weight:700}
+.t-shatla .rpl{background:var(--bg);border-radius:var(--rb)}.t-shatla .rvso select,.t-shatla .rvpage select{border-radius:var(--rb)}
+.t-shatla .rvk .sech h2,.t-shatla .rva b{font-family:var(--fd)}.t-shatla .rvtop{background:var(--card);border-radius:var(--rl);padding:22px}
+/* end reviews */

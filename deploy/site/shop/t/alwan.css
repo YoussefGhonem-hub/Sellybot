@@ -527,3 +527,9 @@
 .t-alwan .a-ckb.on{transform:none}.t-alwan .a-ckb>span{display:grid;line-height:1.3;margin-inline-end:auto;min-width:0}.t-alwan .a-ckb small{font-size:13px;opacity:.85}.t-alwan .a-ckb b .mny,.t-alwan .a-ckb b{font-size:19px;font-weight:800;white-space:nowrap}.t-alwan .a-ckb .a-btn{background:var(--pop);color:var(--onp);min-height:50px;padding:4px 18px}.t-alwan .a-ckb .a-btn>i{background:var(--onp);color:var(--pop);width:34px;height:34px;margin-inline-end:-10px}
 @container st (min-width:901px){.t-alwan .a-ckb{display:none}}
 @container st (max-width:900px){.t-alwan main.v-co{padding-bottom:84px}}
+/* «آراء الزباين»: alwan's own head over the product's block; the home's block in the plain room */
+.t-alwan .a-rvw .rvk>.sech{display:none}
+.t-alwan .rvhome{--qr:var(--bg2);--qi:var(--fg);--qr2:var(--line)}
+.t-alwan .rvhome .rvl,.t-alwan .rvhome .rvpr{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.t-alwan .rvpr article{border:0;padding:24px;border-radius:32px;background:var(--bg2)}
+.t-alwan .rvtop>.rvs{justify-self:start;width:min(100%,680px)}

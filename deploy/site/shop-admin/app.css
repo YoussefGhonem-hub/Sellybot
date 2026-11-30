@@ -335,3 +335,8 @@ button.sm-fill{width:100%;font:inherit;text-align:start;cursor:pointer;border-st
 .sm-caip .sm-chip button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer}
 .sm-caip .sm-chip button:hover,.sm-caip .sm-chip button:focus-visible{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);outline:none}
 .sm-caip .sm-chip .sm-i{width:14px;height:14px}
+/* «التقييمات»: the tiles, the filters, choosing several */
+.sm-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px;margin:12px 0}.sm-tile{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:2px;min-width:0}.sm-tile small{color:var(--muted)}.sm-tile b{font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}.sm-tile.ok b{color:var(--ok)}.sm-tile.y{border-color:#e0a400;background:rgba(224,164,0,.08)}
+.sm-fi{display:inline-grid;gap:2px;min-width:0}.sm-fi span{font-size:12px;color:var(--muted)}.sm-fi select{font:inherit;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--card);color:inherit;max-width:100%}
+.sm-rv .row{flex-wrap:wrap;gap:6px 10px}.sm-rv.y{border-color:#e0a400}.sm-ck{display:inline-flex;align-items:center}.sm-ck input{width:18px;height:18px}.sm-rvim{width:40px;height:40px;object-fit:cover;border-radius:8px;flex:none}
+.sm-bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;margin-top:10px}.lnk{border:0;background:none;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}

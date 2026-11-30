@@ -168,3 +168,12 @@
 .t-taza .noim{background:var(--tile)}.t-taza .pg0 figure:has(.noim){aspect-ratio:2}
 .t-taza .og .wq{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr))}.t-taza .og .wq button{white-space:normal;overflow-wrap:anywhere}
 .t-taza .shr{display:flex;align-items:center;gap:2px}.t-taza .shr .on{fill:currentColor;color:var(--hot)}
+
+/* «آراء الزباين»: the product's block (revBox) and the home's (revHome) */
+.t-taza .sts,.t-taza .str .f{color:var(--sun)}.t-taza .rvs li>i b{background:var(--ac)}
+.t-taza .rvl article,.t-taza .rvpr article{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}.t-taza .rvl{gap:12px}
+.t-taza .rvx .rvt{font-size:16px;font-weight:700;line-height:1.4;font-family:var(--ft)}.t-taza .rvx p{font-size:15px;line-height:1.7}.t-taza .rvx .rvh b{font-size:15px}
+.t-taza .rtl{margin-block:2px;color:inherit}.t-taza .rtl i{color:inherit;opacity:.72}.t-taza .rtl svg.i{fill:var(--sun)}.t-taza .rtl b{font-weight:700}
+.t-taza .rpl{background:var(--tile);border-radius:var(--r)}.t-taza .rvso select,.t-taza .rvpage select{border-radius:var(--r)}
+.t-taza .rvk .sech h2,.t-taza .rva b{font-family:var(--fd)}.t-taza .rvtop{background:var(--tile);border-radius:var(--rl);padding:20px}
+/* end reviews */

@@ -105,3 +105,12 @@
 @container st (min-width:820px){.t-rokn .cp .cg{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.t-rokn .cp .sm{position:sticky;top:20px}.t-rokn .rmx article{grid-template-columns:84px minmax(0,1fr) auto}.t-rokn .re{grid-column:auto;flex-direction:column;align-items:flex-end}}
 /* the engine's own pages keep to the column beside the menu */
 @container st (min-width:980px){.t-rokn main>:is(.wrapk,.pgk,.co,.okp){margin-inline:0;padding-inline:22px}.t-rokn main>.co{max-width:1100px}.t-rokn main>.pgk{max-width:820px}}
+
+/* «آراء الزباين»: the product's block (revBox) and the home's (revHome) */
+.t-rokn .sts,.t-rokn .str .f{color:var(--sun)}.t-rokn .rvs li>i b{background:var(--ac)}
+.t-rokn .rvl article,.t-rokn .rvpr article{background:var(--card);border:1px solid var(--line);border-radius:var(--rl);padding:16px 18px}.t-rokn .rvl{gap:12px}
+.t-rokn .rvx .rvt{font-size:16px;font-weight:700;line-height:1.4;font-family:var(--ft)}.t-rokn .rvx p{font-size:15px;line-height:1.7}.t-rokn .rvx .rvh b{font-size:15px}
+.t-rokn .rtl{margin-block:2px;color:inherit}.t-rokn .rtl i{color:inherit;opacity:.72}.t-rokn .rtl svg.i{fill:var(--sun)}.t-rokn .rtl b{font-weight:700}
+.t-rokn .rpl{background:var(--bg);border-radius:var(--rl)}.t-rokn .rvso select,.t-rokn .rvpage select{border-radius:var(--rl)}
+.t-rokn .rvk .sech h2,.t-rokn .rva b{font-family:var(--fd)}.t-rokn .rvs li>i{height:6px;border-radius:2px}
+/* end reviews */

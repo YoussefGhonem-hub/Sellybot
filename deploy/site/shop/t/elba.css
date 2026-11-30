@@ -136,3 +136,12 @@
 @container st (min-width:700px){.t-elba .set{grid-template-columns:1fr 1.1fr}.t-elba .si{aspect-ratio:auto;min-height:100%;position:relative}.t-elba .si img{position:absolute;inset:0}.t-elba .sx{padding:26px}}
 /* on a phone the words have their own place above the picture */
 @container st (max-width:819px){.t-elba .hero:not(.np){display:flex;flex-direction:column;min-height:0;color:var(--fg)}.t-elba .hero:not(.np) .hx{order:0;padding-bottom:14px}.t-elba .hero:not(.np) .hp{order:1;position:relative;inset:auto;height:190px}.t-elba .hero:not(.np)::before{display:none}}
+
+/* «آراء الزباين»: the product's block (revBox) and the home's (revHome) */
+.t-elba .sts,.t-elba .str .f{color:var(--ac)}.t-elba .rvs li>i b{background:var(--ac)}
+.t-elba .rvl article,.t-elba .rvpr article{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}.t-elba .rvl{gap:12px}
+.t-elba .rvx .rvt{font-size:16px;font-weight:700;line-height:1.4;font-family:var(--ft)}.t-elba .rvx p{font-size:15px;line-height:1.7}.t-elba .rvx .rvh b{font-size:15px}
+.t-elba .rtl{margin-block:2px;color:inherit}.t-elba .rtl i{color:inherit;opacity:.72}.t-elba .rtl svg.i{fill:var(--ac)}.t-elba .rtl b{font-weight:700}
+.t-elba .rpl{background:var(--bg);border-radius:var(--r)}.t-elba .rvso select,.t-elba .rvpage select{border-radius:var(--r)}
+.t-elba .rvk .sech h2,.t-elba .rva b{font-family:var(--fd)}.t-elba .rvtop{background:var(--card);border-radius:var(--rl);padding:20px}
+/* end reviews */

@@ -111,3 +111,13 @@
 .t-hammal .big{font-size:min(clamp(110px,38cqw,220px),calc(178cqw / var(--n,5)))}
 @container st (min-width:820px){.t-hammal .big{font-size:min(clamp(200px,33cqw,430px),calc(178cqw / var(--n,5)))}}
 @container st (min-width:381px) and (max-width:479px){.t-hammal .hd:not(:has(.bagb)) .lg{display:inline-grid}}
+
+
+/* «آراء الزباين»: the product's block (revBox) and the home's (revHome) */
+.t-hammal .sts,.t-hammal .str .f{color:var(--ac)}.t-hammal .rvs li>i b{background:var(--ac)}
+.t-hammal .rvl article,.t-hammal .rvpr article{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}.t-hammal .rvl{gap:12px}
+.t-hammal .rvx .rvt{font-size:16px;font-weight:700;line-height:1.4;font-family:var(--ft)}.t-hammal .rvx p{font-size:15px;line-height:1.7}.t-hammal .rvx .rvh b{font-size:15px}
+.t-hammal .rtl{margin-block:2px;color:inherit}.t-hammal .rtl i{color:inherit;opacity:.72}.t-hammal .rtl svg.i{fill:var(--ac)}.t-hammal .rtl b{font-weight:700}
+.t-hammal .rpl{background:var(--bg);border-radius:var(--r)}.t-hammal .rvso select,.t-hammal .rvpage select{border-radius:var(--r)}
+.t-hammal .mdl .rtl svg.i{fill:currentColor}.t-hammal .rvk{max-width:1200px;margin-inline:auto;padding-inline:max(16px,env(safe-area-inset-left,0px))}.t-hammal .rvk .sech h2,.t-hammal .rva b{font-family:var(--fd)}
+/* end reviews */

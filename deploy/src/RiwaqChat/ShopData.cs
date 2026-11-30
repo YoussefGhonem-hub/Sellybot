@@ -92,7 +92,7 @@ namespace RiwaqChat
         public List<ShopProd> Products = new List<ShopProd>(); public Dictionary<int, ShopProd> ById = new Dictionary<int, ShopProd>(); public Dictionary<string, ShopProd> BySlug = new Dictionary<string, ShopProd>();
         public Dictionary<int, ShopVar> Vars = new Dictionary<int, ShopVar>();
         public List<ShopCat> Cats = new List<ShopCat>(); public Dictionary<int, ShopCat> CatById = new Dictionary<int, ShopCat>(); public Dictionary<string, ShopCat> CatBySlug = new Dictionary<string, ShopCat>();
-        public Dictionary<int, ShopZone> Zones = new Dictionary<int, ShopZone>(); public List<ShopOffer> Offers = new List<ShopOffer>(); public List<ShopPage> Pages = new List<ShopPage>(); public List<ShopPost> Posts = new List<ShopPost>(); public List<object> Revs = new List<object>(), Ugc = new List<object>();
+        public Dictionary<int, ShopZone> Zones = new Dictionary<int, ShopZone>(); public List<ShopOffer> Offers = new List<ShopOffer>(); public List<ShopPage> Pages = new List<ShopPage>(); public List<ShopPost> Posts = new List<ShopPost>(); public List<object> Revs = new List<object>(), Ugc = new List<object>(); public int[] StoreStars;
         public Dictionary<string, int> Redirects = new Dictionary<string, int>();   // "p:old-slug" -> product id
         public Dictionary<int, List<int>> CatOrder = new Dictionary<int, List<int>>(); // category -> its products in the owner's order (pinned first)
         public Dictionary<string, int> Df; public double AvgLen = 1;
@@ -289,7 +289,7 @@ namespace RiwaqChat
             using (var cmd = Db.Cmd(c, "SELECT TOP 100 Id, Slug, Title, TitleEn, LEFT(Body, 400) AS B, LEFT(BodyEn, 400) AS BE, Image, Hidden, At FROM dbo.ShopPosts WHERE StoreId=@s ORDER BY At DESC, Id DESC", "@s", s))
             using (var r = cmd.ExecuteReader())
                 while (r.Read()) d.Posts.Add(new ShopPost { Id = (int)r["Id"], Slug = S(r["Slug"]), Title = S(r["Title"]), TitleEn = S(r["TitleEn"]), Short = ShopPages.Plain(S(r["B"]), 160), ShortEn = ShopPages.Plain(S(r["BE"]), 160), Image = S(r["Image"]), Hidden = (bool)r["Hidden"], At = Dt(r["At"]).Value });
-            ShopReviews.Load(c, d); ShopReviews.LoadPics(c, d);
+            ShopReviews.Load(c, d); ShopReviews.LoadPics(c, d); ShopRevs.LoadStore(c, d);
             ShopCard.Load(c, d);   // paying by card, digital products
             ShopGoods.Load(c, d);
 

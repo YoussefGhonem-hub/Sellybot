@@ -126,3 +126,13 @@
 .t-farfoush .si{aspect-ratio:16/10;padding:10px}.t-farfoush .si img,.t-farfoush .si .noim{border-radius:26px}.t-farfoush .sx{padding:8px 20px 22px;display:grid;gap:10px;align-content:center;min-width:0}.t-farfoush .sx h2{font-size:clamp(28px,4cqw,44px)}.t-farfoush .sx li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:2px dotted rgba(28,26,58,.3);font-weight:500}.t-farfoush .set .cta{background:#1c1a3a;color:#fff;min-height:52px}
 @container st (min-width:820px){.t-farfoush .set{grid-template-columns:1.1fr 1fr;margin-inline:24px}.t-farfoush .sx{padding:30px 40px}.t-farfoush .si{min-height:340px;aspect-ratio:auto;position:relative}.t-farfoush .si img{position:absolute;inset:10px;width:calc(100% - 20px);height:calc(100% - 20px)}}
 @container st (min-width:1360px){.t-farfoush .set{margin-inline:auto}}
+
+
+/* «آراء الزباين»: the product's block (revBox) and the home's (revHome) */
+.t-farfoush .sts,.t-farfoush .str .f{color:#f2a900}.t-farfoush .rvs li>i b{background:var(--ac)}
+.t-farfoush .rvl article,.t-farfoush .rvpr article{background:var(--card);border:2px solid var(--line);border-radius:var(--rl);padding:16px 18px}.t-farfoush .rvl{gap:12px}
+.t-farfoush .rvx .rvt{font-size:16px;font-weight:700;line-height:1.4;font-family:var(--ft)}.t-farfoush .rvx p{font-size:15px;line-height:1.7}.t-farfoush .rvx .rvh b{font-size:15px}
+.t-farfoush .rtl{margin-block:2px;color:inherit}.t-farfoush .rtl i{color:inherit;opacity:.72}.t-farfoush .rtl svg.i{fill:#f2a900}.t-farfoush .rtl b{font-weight:700}
+.t-farfoush .rpl{background:var(--bg);border-radius:var(--rl)}.t-farfoush .rvso select,.t-farfoush .rvpage select{border-radius:var(--rl)}
+.t-farfoush .fc .rtl svg.i{fill:currentColor}.t-farfoush .rvk .sech h2,.t-farfoush .rva b{font-family:var(--fd)}.t-farfoush .rvs li>i{height:10px}.t-farfoush .rvtop{background:var(--card);border:2px solid var(--line);border-radius:var(--rl);padding:20px}
+/* end reviews */

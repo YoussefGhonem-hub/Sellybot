@@ -248,13 +248,13 @@ W.addEventListener("resize",()=>{if(S.view==="p")bbOn();if(S.view==="co")ckBar()
 },
 hd:()=>sideH()+topH(),
 home:()=>{const sk=["cats","new","best","sale","video"],few=t.P.length<7,cs=few?[]:top0().slice(0,8),r=cs.map(catRail).filter(Boolean);let h=`<h1 class="sr">${E(SH.name)}</h1>`+storiesH()+sliderH()+quickH();
-if(few)h+=t.P.length?sec(head(_(X[15]),t.P.length>1?more("all"):"",{ic:"grid",sub:nP(t.P.length)})+gridH(t.P),"n-allg")+secs(sk)+seenH()+askH()+newsH():"";
-else{if(!r.length)r.push(sec(head(_(X[15]),more("all"),{ic:"grid",sub:nP(t.P.length)})+rail(t.P.slice(0,12)),"n-catr"));h+=dealsH()+r.slice(0,2).join("")+chartH()+secs(sk)+r.slice(2).join("")+newH()+seenH()+askH()+newsH();}
+if(few)h+=t.P.length?sec(head(_(X[15]),t.P.length>1?more("all"):"",{ic:"grid",sub:nP(t.P.length)})+gridH(t.P),"n-allg")+secs(sk)+revSec()+seenH()+askH()+newsH():"";
+else{if(!r.length)r.push(sec(head(_(X[15]),more("all"),{ic:"grid",sub:nP(t.P.length)})+rail(t.P.slice(0,12)),"n-catr"));h+=dealsH()+r.slice(0,2).join("")+chartH()+secs(sk)+r.slice(2).join("")+newH()+revSec()+seenH()+askH()+newsH();}
 if(!t.P.length)h+=`<div class="n-w">${empty("bag",_(X[23]),_("المتجر بيجهّز منتجاته.","The shop is getting its products ready."))}</div>`;return h;},
 list:listP,
 pdp:p=>{
 sel(p);if(S.ui.npi!==p.id){S.ui.npi=p.id;S.ui.nw={};}const k=CATS[p.c],up=k&&k.p&&CATS[k.p],r=relL(p),w=setL(p);
-return`<div class="n-w n-pdw">${crumb([...(up?[[up.id,E(up.n)]]:[]),...(k?[[k.id,E(k.n)]]:[]),pn(p)])}<div class="n-pd">${galH(p)}<div class="n-bx">${bx(p)}</div></div></div>${w.length>2&&p.av?sec(head(_("بيتاخدوا مع بعض","Better together"),"",{ic:"plus",sub:_("اختار اللي يناسبك وضيفهم مرة واحدة بسعرهم العادي","Pick what suits you and add them at their normal prices")})+`<div id="nwth">${wth(p)}</div>`,"n-wth"):""}${p.rv>0?`<div class="n-w n-rvw" id="nrev">${revBox(p)}</div>`:""}${r.length>1?sec(head(_("حاجات شبهه","You may also like"),k?more(k.id):"",{ic:"spark"})+rail(r)):""}`;
+return`<div class="n-w n-pdw">${crumb([...(up?[[up.id,E(up.n)]]:[]),...(k?[[k.id,E(k.n)]]:[]),pn(p)])}<div class="n-pd">${galH(p)}<div class="n-bx">${bx(p)}</div></div></div>${w.length>2&&p.av?sec(head(_("بيتاخدوا مع بعض","Better together"),"",{ic:"plus",sub:_("اختار اللي يناسبك وضيفهم مرة واحدة بسعرهم العادي","Pick what suits you and add them at their normal prices")})+`<div id="nwth">${wth(p)}</div>`,"n-wth"):""}${(x=>x?`<div class="n-w n-rvw" id="nrev">${x}</div>`:"")(revBox(p))}${r.length>1?sec(head(_("حاجات شبهه","You may also like"),k?more(k.id):"",{ic:"spark"})+rail(r)):""}`;
 },
 views:{fav:favP,search:srchP,404:nfP,cats:catsP},
 cart:cartP,co,

@@ -42,7 +42,7 @@ namespace RiwaqChat
                 case "returns": Web.Json(res, 200, ShopReturns.List(c, sh, req.QueryString["st"] ?? "")); return true;
                 // «شوف شكله»: the day's summary and the morning's reminder as they'd go now (ShopVisits.cs), nothing sent
                 case "digest": { string dt, rt; var dl = ShopVisits.DayText(c, sh, out dt); var rl = ShopVisits.RemindText(c, sh, out rt); Web.Json(res, 200, D("day", D("title", dt, "lines", dl), "remind", rl == null ? null : D("title", rt, "lines", rl))); return true; }
-                case "reviews": Web.Json(res, 200, ShopReviews.List(c, sh, req.QueryString["st"] ?? "")); return true;
+                case "reviews": Web.Json(res, 200, ShopRevs.List(c, sh, k => req.QueryString[k])); return true;
                 case "posts": Web.Json(res, 200, D("list", Posts(c, sh))); return true;
                 case "post": { var p = Post_(c, sh, id); if (p == null) Web.Error(res, 404, "not_found", "المقال ده مش موجود."); else Web.Json(res, 200, p); return true; }
                 case "report": Web.Json(res, 200, Report(c, sh, req)); return true;
@@ -66,7 +66,8 @@ namespace RiwaqChat
             switch (a)
             {
                 case "return-do": ShopReturns.Do(c, s, sh, b); Web.Json(res, 200, ShopReturns.List(c, sh, Str(b, "f", 10))); return true;
-                case "review-do": ShopReviews.Do(c, sh, b); Web.Json(res, 200, ShopReviews.List(c, sh, Str(b, "f", 10))); return true;
+                case "review-do": { ShopRevs.Do(c, sh, b); var rf = ShopJson.Sub(b, "f"); Web.Json(res, 200, ShopRevs.List(c, sh, k => ShopJson.Str(ShopJson.At(rf, k), 60))); return true; }
+                case "review-import": later = ShopRevs.Import(c, s, sh, b, res); return true;
                 case "pay-review": ShopPay.Review(c, s, sh, b); Ok(res); return true;
                 case "post-save": Ok(res, "id", SavePost(c, sh, b), "list", Posts(c, sh)); return true;
                 case "post-del": Exec(c, "DELETE FROM dbo.ShopPosts WHERE StoreId=@s AND Id=@i", "@s", s.Id, "@i", id); Shops.Bump(c, s.Id); Ok(res, "list", Posts(c, sh)); return true;

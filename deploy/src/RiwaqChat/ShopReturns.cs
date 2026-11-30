@@ -186,11 +186,16 @@ namespace RiwaqChat
             string text = Regex.Replace(ShopJson.Str(ShopJson.At(b, "t"), 1000), @"[\u0000-\u0008\u000B\u000C\u000E-\u001F]", ""), name = Regex.Replace(ShopJson.Str(ShopJson.At(b, "name"), 40), @"[\u0000-\u001F<>]", "").Trim();
             if (name.Length < 2) name = o.Name.Trim().Split(' ')[0]; if (name.Length > 60) name = name.Substring(0, 60);
             var pics = ShopJson.Bool(ShopJson.At(b, "agree")) ? ShopAccount.Pics(c, x.Row.StoreId, ShopJson.At(b, "pics"), 4) : new List<string>();
-            bool auto = ShopJson.Bool(ShopJson.At(ShopJson.Sub(x.Row.Settings, "reviews"), "auto"), true) && pics.Count == 0 && !Odd(text) && !Odd(name);
-            using (var cmd = Db.Cmd(c, @"UPDATE dbo.ShopReviews SET Stars=@r, Text=@t, Name=@n, Pics=ISNULL(@pics, Pics), Status=CASE WHEN Status='hidden' THEN 'hidden' ELSE @st END, ShownAt=CASE WHEN @st='shown' THEN SYSUTCDATETIME() ELSE ShownAt END WHERE OrderId=@o AND ProductId=@p AND StoreId=@s;
-                IF @@ROWCOUNT=0 INSERT INTO dbo.ShopReviews(StoreId, ProductId, OrderId, Phone, Name, Opts, Stars, Text, Pics, Status, ShownAt) VALUES(@s, @p, @o, @ph, @n, @op, @r, @t, @pics, @st, CASE WHEN @st='shown' THEN SYSUTCDATETIME() END)",
-                "@s", x.Row.StoreId, "@p", pid, "@o", o.Id, "@ph", o.Phone, "@n", name, "@op", Nz(it.Opts), "@r", stars, "@t", Nz(text), "@pics", pics.Count == 0 ? null : string.Join(",", pics), "@st", auto ? "shown" : "new")) cmd.ExecuteNonQuery();
-            if (auto) Shops.Bump(c, x.Row.StoreId);
+            // every review waits for the owner (the user, 2026-11-30): nothing shows before «انشره»
+            bool anon = ShopJson.Bool(ShopJson.At(b, "anon")); string title = Regex.Replace(ShopJson.Str(ShopJson.At(b, "ti"), 120), @"[\u0000-\u001F]", "").Trim();
+            int id = 0;
+            using (var cmd = Db.Cmd(c, @"UPDATE dbo.ShopReviews SET Stars=@r, Text=@t, Title=@ti, Anon=@a, Name=@n, Pics=ISNULL(@pics, Pics), Status=CASE WHEN Status='hidden' THEN 'hidden' ELSE 'new' END OUTPUT INSERTED.Id WHERE OrderId=@o AND ProductId=@p AND StoreId=@s;
+                IF @@ROWCOUNT=0 INSERT INTO dbo.ShopReviews(StoreId, ProductId, OrderId, Phone, Name, Opts, Stars, Text, Title, Pics, Status, Src, Anon, Buyer) OUTPUT INSERTED.Id VALUES(@s, @p, @o, @ph, @n, @op, @r, @t, @ti, @pics, 'new', 'site', @a, 1)",
+                "@s", x.Row.StoreId, "@p", pid, "@o", o.Id, "@ph", o.Phone, "@n", name, "@op", Nz(it.Opts), "@r", stars, "@t", Nz(text), "@ti", Nz(title), "@a", anon, "@pics", pics.Count == 0 ? null : string.Join(",", pics)))
+            using (var r = cmd.ExecuteReader()) { do { if (r.Read()) id = (int)r[0]; } while (id == 0 && r.NextResult()); }
+            const bool auto = false;
+            ShopRevs.Waits(c, x.Row.StoreId, id, stars, "«" + it.Name + "»", anon ? "من غير اسم" : name, text);
+            Shops.Bump(c, x.Row.StoreId);
             if (stars <= 2) ShopHooks.Tell(x.Row.StoreId, "review", "⭐ *تقييم " + stars + " من 5* على «" + it.Name + "»\n" + o.Name + " · " + ShopOrders.Local(o.Phone) + " · أوردر " + o.NoText + (text.Length > 0 ? "\n«" + (text.Length > 300 ? text.Substring(0, 300) + "…" : text) + "»" : "") + "\n\nكلّم الزبون وحل المشكلة.", "sb-shop-rev-" + o.Id + "-" + pid);
             Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "shown", auto }, { "rated", Rated(c, o.Id) } });
         }
@@ -201,42 +206,20 @@ namespace RiwaqChat
             using (var cmd = Db.Cmd(c, "SELECT ProductId, Stars, COUNT(*) FROM dbo.ShopReviews WHERE StoreId=@s AND Status='shown' GROUP BY ProductId, Stars", "@s", d.Row.StoreId)) using (var r = cmd.ExecuteReader())
                 while (r.Read()) { ShopProd p; if (!d.ById.TryGetValue((int)r[0], out p)) continue; if (p.Stars == null) p.Stars = new int[5]; int s = (int)r[1]; if (s >= 1 && s <= 5) p.Stars[s - 1] = (int)r[2]; }
             // the home page's row: the latest with something written, from four stars (shown as «من آراء زباينا»)
-            using (var cmd = Db.Cmd(c, "SELECT TOP 12 ProductId, Name, Stars, Text, CreatedAt FROM dbo.ShopReviews WHERE StoreId=@s AND Status='shown' AND Stars>=4 AND LEN(Text)>=8 ORDER BY Id DESC", "@s", d.Row.StoreId)) using (var r = cmd.ExecuteReader())
+            using (var cmd = Db.Cmd(c, "SELECT TOP 12 ProductId, CASE WHEN Anon=1 THEN N'' ELSE Name END, Stars, Text, CreatedAt FROM dbo.ShopReviews WHERE StoreId=@s AND ProductId>0 AND Status='shown' AND Stars>=4 AND LEN(Text)>=8 ORDER BY Id DESC", "@s", d.Row.StoreId)) using (var r = cmd.ExecuteReader())
                 while (r.Read()) if (d.ById.ContainsKey((int)r[0])) d.Revs.Add(new Dictionary<string, object> { { "p", (int)r[0] }, { "n", (string)r[1] }, { "r", (int)r[2] }, { "t", (string)r[3] }, { "at", ShopView.Unix(DateTime.SpecifyKind((DateTime)r[4], DateTimeKind.Utc)) } });
         }
         // «صور زباينا»: the pictures of shown reviews (the customer agreed to it when they sent them)
         public static void LoadPics(SqlConnection c, ShopData d)
         {
-            using (var cmd = Db.Cmd(c, "SELECT TOP 16 ProductId, Name, Pics FROM dbo.ShopReviews WHERE StoreId=@s AND Status='shown' AND Stars>=4 AND Pics IS NOT NULL ORDER BY Id DESC", "@s", d.Row.StoreId)) using (var r = cmd.ExecuteReader())
+            using (var cmd = Db.Cmd(c, "SELECT TOP 16 ProductId, CASE WHEN Anon=1 THEN N'' ELSE Name END, Pics FROM dbo.ShopReviews WHERE StoreId=@s AND Status='shown' AND Stars>=4 AND Pics IS NOT NULL ORDER BY Id DESC", "@s", d.Row.StoreId)) using (var r = cmd.ExecuteReader())
                 while (r.Read() && d.Ugc.Count < 16) foreach (var p in ((string)r[2]).Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Take(2)) if (d.ById.ContainsKey((int)r[0])) d.Ugc.Add(new Dictionary<string, object> { { "im", p }, { "p", (int)r[0] }, { "n", (string)r[1] } });
         }
-        // /_d/rv-<product>-<page>-<version>.json
-        public static Dictionary<string, object> Page(SqlConnection c, int storeId, int productId, int page)
-        {
-            var l = new List<object>(); int n = 0;
-            using (var cmd = Db.Cmd(c, "SELECT Name, Opts, Stars, Text, Pics, Reply, CreatedAt FROM dbo.ShopReviews WHERE StoreId=@s AND ProductId=@p AND Status='shown' ORDER BY Id DESC OFFSET @o ROWS FETCH NEXT 11 ROWS ONLY", "@s", storeId, "@p", productId, "@o", Math.Max(0, page - 1) * 10)) using (var r = cmd.ExecuteReader())
-                while (r.Read()) { if (++n > 10) break; l.Add(new Dictionary<string, object> { { "n", (string)r[0] }, { "o", r[1] as string ?? "" }, { "r", (int)r[2] }, { "t", r[3] as string ?? "" }, { "im", (r[4] as string ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries) }, { "re", r[5] as string ?? "" }, { "at", ShopView.Unix(DateTime.SpecifyKind((DateTime)r[6], DateTimeKind.Utc)) } }); }
-            return new Dictionary<string, object> { { "l", l }, { "more", n > 10 } };
-        }
+        // /_d/rv-<product>-<page>-<version>.json (pages cached before the sort existed): the newest first
+        public static Dictionary<string, object> Page(SqlConnection c, int storeId, int productId, int page) { return ShopRevs.Page(c, storeId, productId, page, "n"); }
 
-        // ---------- the owner ----------
+        // ---------- the owner (the list and its actions: ShopRevs.List / ShopRevs.Do) ----------
         public static int Waiting(SqlConnection c, int storeId) { using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.ShopReviews WHERE StoreId=@s AND Status='new'", "@s", storeId)) return (int)cmd.ExecuteScalar(); }
-        public static object List(SqlConnection c, Shop sh, string st)
-        {
-            var l = new List<object>(); var d = ShopCache.Get(c, sh);
-            using (var cmd = Db.Cmd(c, "SELECT TOP 200 r.*, o.No AS No FROM dbo.ShopReviews r LEFT JOIN dbo.ShopOrders o ON o.Id=r.OrderId WHERE r.StoreId=@s AND (@st='' OR r.Status=@st) ORDER BY CASE WHEN r.Status='new' THEN 0 ELSE 1 END, r.Id DESC", "@s", sh.StoreId, "@st", st == "new" || st == "shown" || st == "hidden" ? st : "")) using (var r = cmd.ExecuteReader())
-                while (r.Read()) { ShopProd p; d.ById.TryGetValue((int)r["ProductId"], out p); l.Add(new Dictionary<string, object> { { "id", (int)r["Id"] }, { "product", (int)r["ProductId"] }, { "pn", p == null ? "منتج اتمسح" : p.Name }, { "im", p == null || p.Pics.Count == 0 ? "" : p.Pics[0].Path }, { "name", (string)r["Name"] }, { "opts", r["Opts"] as string ?? "" }, { "r", (int)r["Stars"] }, { "t", r["Text"] as string ?? "" },
-                    { "pics", (r["Pics"] as string ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries) }, { "st", (string)r["Status"] }, { "reply", r["Reply"] as string ?? "" }, { "no", r["No"] is int ? r["No"] : 0 }, { "order", Convert.ToInt64(r["OrderId"]) }, { "at", ShopView.Unix(DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc)) } }); }
-            double avg = 0; int n = 0; using (var cmd = Db.Cmd(c, "SELECT COUNT(*), AVG(CAST(Stars AS FLOAT)) FROM dbo.ShopReviews WHERE StoreId=@s AND Status='shown'", "@s", sh.StoreId)) using (var r = cmd.ExecuteReader()) { r.Read(); n = (int)r[0]; avg = r[1] is double ? (double)r[1] : 0; }
-            return new Dictionary<string, object> { { "list", l }, { "n", n }, { "avg", Math.Round(avg, 1) }, { "waiting", Waiting(c, sh.StoreId) } };
-        }
-        public static void Do(SqlConnection c, Shop sh, Dictionary<string, object> b)
-        {
-            int id = ShopJson.Int(ShopJson.At(b, "id")); string st = ShopJson.Str(ShopJson.At(b, "st"), 8);
-            if (st == "shown" || st == "hidden") using (var cmd = Db.Cmd(c, "UPDATE dbo.ShopReviews SET Status=@t, ShownAt=CASE WHEN @t='shown' THEN SYSUTCDATETIME() ELSE ShownAt END WHERE Id=@i AND StoreId=@s", "@t", st, "@i", id, "@s", sh.StoreId)) cmd.ExecuteNonQuery();
-            if (b.ContainsKey("reply")) using (var cmd = Db.Cmd(c, "UPDATE dbo.ShopReviews SET Reply=@r WHERE Id=@i AND StoreId=@s", "@r", Nz(ShopJson.Str(ShopJson.At(b, "reply"), 500)), "@i", id, "@s", sh.StoreId)) cmd.ExecuteNonQuery();
-            Shops.Bump(c, sh.StoreId);
-        }
 
         // ---------- «طلب تقييم بعد الاستلام»: once, two days after delivery, by day (Jobs) ----------
         public static async Task Asks(SqlConnection c, CancellationToken ct)
@@ -256,7 +239,10 @@ namespace RiwaqChat
                     if (!on) continue;
                     var o = ShopOrders.ById(c, g.Key, k.Value); if (o == null || WaOptOut.Has(c, s.Id, o.Phone) || !Web.Allow("shop-ask:" + s.Id, 60, TimeSpan.FromHours(1))) continue;
                     bool en = o.Lang == "en"; string name = en && !string.IsNullOrEmpty(sh.NameEn) ? sh.NameEn : sh.Name, first = o.Name.Trim().Split(' ')[0], link = sh.Url + (en && ShopJson.Str(ShopJson.At(sh.Look(false), "langs")) == "both" && ShopJson.Str(ShopJson.At(sh.Look(false), "first")) != "en" ? "/en" : "") + "/rate/" + o.Token;
-                    var why = await WaNotify.ToCustomer(c, s, o.Phone, en ? "Hi " + first + " 👋\nHow was your order " + o.NoText + " from *" + name + "*? Your rating takes half a minute and helps other customers:\n" + link + "\n\n_Reply “stop” if you don't want such messages._" : "أهلًا " + first + " 👋\nإيه رأيك في أوردرك " + o.NoText + " من *" + name + "*؟ تقييمك بياخد نص دقيقة وبيساعد غيرك يختار:\n" + link + "\n\n_لو مش عايز رسايل زي دي، ابعت «وقف»._", "sb-shop-rate-" + o.Id);
+                    // the questions in the chat (ShopRevs.Intercept keeps each answer); an order with nothing left (all returned): the link as before
+                    var items = ShopRevs.AskItems(o);
+                    var why = await WaNotify.ToCustomer(c, s, o.Phone, items.Count > 0 ? ShopRevs.FirstQuestion(sh, o, items, link, en) : en ? "Hi " + first + " 👋\nHow was your order " + o.NoText + " from *" + name + "*? Your rating takes half a minute and helps other customers:\n" + link + "\n\n_Reply “stop” if you don't want such messages._" : "أهلًا " + first + " 👋\nإيه رأيك في أوردرك " + o.NoText + " من *" + name + "*؟ تقييمك بياخد نص دقيقة وبيساعد غيرك يختار:\n" + link + "\n\n_لو مش عايز رسايل زي دي، ابعت «وقف»._", "sb-shop-rate-" + o.Id);
+                    if (why == null && items.Count > 0) ShopRevs.Asked(c, o, items);
                     if (why == null) ShopOrders.Log_(c, null, s.Id, o.Id, "system", "اتبعتله طلب تقييم على الواتساب");
                 }
             }
