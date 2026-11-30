@@ -111,6 +111,12 @@ void main() {
             router.push(route);
           }
           await wait(t, 4000);
+          // «المحادثات»: every chat on every channel, not only the ones waiting for an answer
+          final all = find.text('كلها');
+          if (name == 'chats' && all.evaluate().isNotEmpty) {
+            await t.tap(all.first, warnIfMissed: false);
+            await wait(t, 2000);
+          }
           await binding.takeScreenshot('s-$tag-$name');
           final scroll = find.byType(Scrollable);
           if (scroll.evaluate().isNotEmpty) {
