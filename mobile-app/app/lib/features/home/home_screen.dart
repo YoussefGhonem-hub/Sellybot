@@ -51,7 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ])),
           ]),
         ),
-        actions: const [LiveDot(), SizedBox(width: 8)],
+        actions: const [NotifBell(), LiveDot(), SizedBox(width: 8)],
       ),
       body: LoadView<Json>(
         key: key,

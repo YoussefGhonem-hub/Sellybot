@@ -39,6 +39,7 @@ class _InboxScreenState extends State<InboxScreen> with SingleTickerProviderStat
       appBar: AppBar(
         leading: const TabBack(),
         title: const Text('الطلبات'),
+        actions: const [NotifBell()],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(48),
           child: ValueListenableBuilder(

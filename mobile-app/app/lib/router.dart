@@ -59,6 +59,7 @@ import 'ui/nav.dart';
 import 'ui/shell.dart';
 import 'ui/kit.dart' show EmptyState;
 import 'ui/web_screen.dart';
+import 'ui/bell.dart' show NotificationsScreen;
 
 int _id(GoRouterState s) => int.tryParse(s.pathParameters['id'] ?? '') ?? 0;
 
@@ -153,6 +154,8 @@ final router = GoRouter(
     _top('/settings/apns', (s) => const ApnsScreen()),
     _top('/settings/jobs', (s) => const JobsScreen()),
     _top('/settings/password', (s) => const PasswordScreen()),
+    // the 🔔 in the header (ui/bell.dart)
+    _top('/notifications', (s) => const NotificationsScreen()),
     // «👥 التجار»: their numbers + a message from Sellybot's WhatsApp, their activity, the welcome message (MerchantReach.cs)
     _top('/merchants/phones', (s) => MerchantsPhonesScreen(preset: (s.uri.queryParameters['ids'] ?? '').split(',').map(int.tryParse).whereType<int>().toList())),
     _top('/merchants/activity', (s) => const MerchantsActivityScreen()),

@@ -298,5 +298,77 @@ IF COL_LENGTH('dbo.Admins', 'SignedOutAt') IS NULL ALTER TABLE dbo.Admins ADD Si
             if (ev.Count > 30) ev.RemoveRange(0, ev.Count - 30);
             return res;
         }
+        // ---------- the app's 🔔: what happened lately, newest first ----------
+        // Worked out from the same tables as Since (the admin's events aren't stored), whatever was done with them since: the last 30 days,
+        // at most 15 of each kind, 60 in all. Each one has the key Since gave it, so the app knows which it showed already. done = handled
+        // (a request accepted or refused, a top-up seen, a store reviewed, a link request no longer waiting).
+        public static Dictionary<string, object> Recent(SqlConnection c)
+        {
+            var ev = new List<Dictionary<string, object>>();
+            Action<Dictionary<string, object>, bool> add = (e, done) => { e["done"] = done; ev.Add(e); };
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 15 r.Id, r.Kind, r.What, r.AmountEgp, r.CreatedAt, r.Status, s.Name FROM dbo.PlanRequests r JOIN dbo.Stores s ON s.Id=r.StoreId
+                                         WHERE r.CreatedAt > DATEADD(DAY, -30, SYSUTCDATETIME()) ORDER BY r.Id DESC"))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                {
+                    string w; var what = r["What"] as string ?? ((r["Kind"] as string) == "topup" ? "topup" : (r["Kind"] as string) == "shop" ? "shop-new" : (r["Kind"] as string) == "wa" ? "wa-new" : "new");
+                    if (!What.TryGetValue(what, out w)) w = "طلب";
+                    add(Ev("r" + r["Id"], "request", "💎 طلب جديد: " + w, r["Name"] + " · " + Money(r["AmountEgp"]), r["CreatedAt"], "/requests/" + r["Id"]), (r["Status"] as string) != "pending");
+                }
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 15 m.Id, m.TicketId, m.Body, m.CreatedAt, t.Subject, t.Status, s.Name,
+                                           CASE WHEN EXISTS (SELECT 1 FROM dbo.TicketMessages p WHERE p.TicketId=m.TicketId AND p.Id < m.Id) THEN 0 ELSE 1 END AS First,
+                                           CASE WHEN EXISTS (SELECT 1 FROM dbo.TicketMessages a WHERE a.TicketId=m.TicketId AND a.Id > m.Id AND a.FromAdmin=1) THEN 1 ELSE 0 END AS Answered
+                                         FROM dbo.TicketMessages m JOIN dbo.Tickets t ON t.Id=m.TicketId JOIN dbo.Stores s ON s.Id=t.StoreId
+                                         WHERE m.FromAdmin=0 AND m.CreatedAt > DATEADD(DAY, -30, SYSUTCDATETIME()) ORDER BY m.Id DESC"))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                    add(Ev("m" + r["Id"], "ticket", (int)r["First"] == 1 ? "🎧 تذكرة جديدة من " + r["Name"] : "🎧 رد جديد من " + r["Name"],
+                        Cut((string)r["Subject"], 60) + ": " + Cut((string)r["Body"], 90), r["CreatedAt"], "/tickets/" + r["TicketId"]), (int)r["Answered"] == 1 || (r["Status"] as string) != "open");
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 15 StoreId, Name, SubmittedAt, Status FROM dbo.Shops WHERE SubmittedAt > DATEADD(DAY, -30, SYSUTCDATETIME()) ORDER BY SubmittedAt DESC"))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                    add(Ev("s" + r["StoreId"] + "-" + Ticks(r["SubmittedAt"]), "shop", "🛍️ متجر مستني مراجعتك", (string)r["Name"], r["SubmittedAt"], "/shops/" + r["StoreId"]), (r["Status"] as string) != "review");
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 15 r.Id, r.StoreId, r.Text, r.At, r.Status, sh.Name FROM dbo.ShopReports r JOIN dbo.Shops sh ON sh.StoreId=r.StoreId
+                                         WHERE r.At > DATEADD(DAY, -30, SYSUTCDATETIME()) ORDER BY r.Id DESC"))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                    add(Ev("p" + r["Id"], "report", "🚩 بلاغ من زبون على " + r["Name"], Cut(r["Text"] as string ?? "", 100), r["At"], "/shops/" + r["StoreId"]), (r["Status"] as string) != "new");
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 15 t.Id, t.AmountEgp, t.CreatedAt, t.Status, s.Name FROM dbo.CouncilTopups t JOIN dbo.Stores s ON s.Id=t.StoreId
+                                         WHERE t.CreatedAt > DATEADD(DAY, -30, SYSUTCDATETIME()) ORDER BY t.Id DESC"))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                    add(Ev("c" + r["Id"], "council", "🧠 طلب شحن «فكّر معانا»", r["Name"] + " · " + Money(r["AmountEgp"]), r["CreatedAt"], "/council"), (r["Status"] as string) != "pending");
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 15 m.StoreId, m.UpdatedAt, m.Status, s.Name FROM dbo.MetaRequests m JOIN dbo.Stores s ON s.Id=m.StoreId
+                                         WHERE m.UpdatedAt > DATEADD(DAY, -30, SYSUTCDATETIME()) ORDER BY m.UpdatedAt DESC"))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                    add(Ev("a" + r["StoreId"] + "-" + Ticks(r["UpdatedAt"]), "meta", "🤝 طلب ربط مسنجر وإنستجرام", (string)r["Name"], r["UpdatedAt"], "/meta"), (r["Status"] as string) != "pending");
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 15 s.Id, s.Name, s.Slug, s.OwnerEmail, s.CreatedAt, i.Name AS FromName FROM dbo.Stores s
+                                           LEFT JOIN dbo.Referrals f ON f.StoreId=s.Id LEFT JOIN dbo.Stores i ON i.Id=f.ReferrerId
+                                         WHERE s.IsAdmin=0 AND s.ParentId IS NULL AND s.OwnerPhone IS NOT NULL AND s.CreatedAt > DATEADD(DAY, -30, SYSUTCDATETIME()) ORDER BY s.Id DESC"))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                    add(Ev("n" + r["Id"], "signup", "🎉 حساب جديد: " + Cut((string)r["Name"], 50),
+                        r["Slug"] + " · " + r["OwnerEmail"] + (r["FromName"] is string ? " · من دعوة «" + Cut((string)r["FromName"], 40) + "»" : ""), r["CreatedAt"], "/stores/" + r["Id"]), true);
+            // the WhatsApp server as it is now (its ups and downs aren't kept)
+            var wa = WaBridge.WatchJson(c);
+            var down = wa["downSince"] as string; int lost = Convert.ToInt32(wa["lost"]);
+            if (!string.IsNullOrEmpty(down))
+            {
+                DateTime d; var e = Ev("w1-now", "wa", "📵 سيرفر الواتساب مش بيرد", "الرسايل مش بتتبعت ولا بتوصل لحد ما يرجع.", null, "/wa");
+                if (DateTime.TryParse(down, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out d)) e["at"] = Billing.Iso(d);
+                add(e, false);
+            }
+            if (lost > 0) add(Ev("l-now", "wa", "📵 " + Ar(lost.ToString(CultureInfo.InvariantCulture)) + " رقم واتساب مفصول", "صاحب المتجر محتاج يربطه تاني.", null, "/wa"), false);
+            ev.Sort((a, b) => string.CompareOrdinal(Sortable(b["at"]), Sortable(a["at"])));
+            if (ev.Count > 60) ev.RemoveRange(60, ev.Count - 60);
+            return new Dictionary<string, object> { { "events", ev } };
+        }
+        // "at" comes as Billing.Iso or as "o": compare them as times
+        static string Sortable(object at)
+        {
+            DateTime d;
+            return DateTime.TryParse(at as string, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out d) ? d.Ticks.ToString("D19") : "";
+        }
     }
 }

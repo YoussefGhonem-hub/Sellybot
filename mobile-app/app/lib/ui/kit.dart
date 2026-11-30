@@ -13,11 +13,13 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/api.dart';
 import '../core/fmt.dart';
 import '../core/theme.dart';
+import 'bell.dart' show NotifBell;
 
 export '../core/api.dart' show Api, ApiError;
 export '../core/fmt.dart';
 export '../core/json.dart';
 export '../core/theme.dart' show Sb, BackBadge;
+export 'bell.dart' show NotifBell;
 
 // ---------- messages ----------
 void toast(BuildContext context, String msg, {bool error = false}) {
@@ -252,6 +254,9 @@ class EmptyState extends StatelessWidget {
 }
 
 // ---------- layout ----------
+/// the back of a tab of the bar (ui/shell.dart TabBack): a screen with it is a tab, and gets the 🔔
+abstract interface class TabRoot {}
+
 /// A plain screen: an app bar and a padded scrolling list. Wrap the list in LoadView for screens that load.
 class SbPage extends StatelessWidget {
   final String title;
@@ -260,10 +265,12 @@ class SbPage extends StatelessWidget {
   final Widget? fab;
   final PreferredSizeWidget? bottom;
   final Widget? leading;   // a tab's back (ui/shell.dart TabBack); a screen opened on top gets its back by itself
-  const SbPage({super.key, required this.title, required this.body, this.actions = const [], this.fab, this.bottom, this.leading});
+  /// the 🔔 (ui/bell.dart) at the end of the bar; null = only on a tab of the bar (its leading is a TabRoot)
+  final bool? bell;
+  const SbPage({super.key, required this.title, required this.body, this.actions = const [], this.fab, this.bottom, this.leading, this.bell});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(leading: leading, title: Text(title), actions: actions, bottom: bottom),
+        appBar: AppBar(leading: leading, title: Text(title), actions: [...actions, if (bell ?? leading is TabRoot) const NotifBell()], bottom: bottom),
         floatingActionButton: fab,
         body: SafeArea(top: false, child: body),
       );

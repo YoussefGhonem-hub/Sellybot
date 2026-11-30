@@ -43,7 +43,7 @@ class MoreScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Sb.of(context);
     return Scaffold(
-      appBar: AppBar(leading: const TabBack(), title: const Text('المزيد')),
+      appBar: AppBar(leading: const TabBack(), title: const Text('المزيد'), actions: const [NotifBell()]),
       body: ValueListenableBuilder(
         valueListenable: Badges.I,
         builder: (context, _, _) => ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [

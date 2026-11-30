@@ -3,6 +3,7 @@
 import 'package:go_router/go_router.dart';
 
 import '../../features/settings/notify_settings_screen.dart';
+import '../../ui/bell.dart' show NotificationsScreen;
 import '../../ui/nav.dart';
 import 'account_screen.dart';
 import 'brands_screen.dart';
@@ -36,5 +37,6 @@ final baseRoutes = <RouteBase>[
   mTop('/m/delete', (s) => const DeleteAccountScreen()),
   mTop('/m/news', (s) => const NewsScreen()),
   mTop('/m/notify', (s) => const NotifySettingsScreen()),
+  mTop('/m/notifications', (s) => const NotificationsScreen()),
   mTop('/m/brands', (s) => const BrandsScreen()),
 ];

@@ -14,6 +14,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/config.dart';
+import '../core/feed.dart';
 import '../core/live.dart';
 import '../core/me.dart';
 import '../core/session.dart';
@@ -63,7 +64,7 @@ class ShellNav {
 }
 
 /// the back button on a tab, the same look as every other screen's
-class TabBack extends StatelessWidget {
+class TabBack extends StatelessWidget implements TabRoot {
   const TabBack({super.key});
   @override
   Widget build(BuildContext context) {
@@ -97,7 +98,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) Live.I.resume();
+    if (state == AppLifecycleState.resumed) {
+      Live.I.resume();
+      Feed.I.load();
+    }
   }
 
   void _tab(int i) {

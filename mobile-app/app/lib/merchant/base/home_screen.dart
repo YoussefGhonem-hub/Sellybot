@@ -111,6 +111,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
   Widget build(BuildContext context) {
     return SbPage(
       title: 'الرئيسية',
+      bell: true,
       actions: [IconButton(tooltip: 'الحساب', icon: const Icon(Icons.account_circle_outlined), onPressed: () => context.push('/m/account'))],
       body: ValueListenableBuilder(
         valueListenable: Me.I,

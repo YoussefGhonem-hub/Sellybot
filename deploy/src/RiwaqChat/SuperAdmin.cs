@@ -949,6 +949,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                         // the admin app (AdminApp.cs): badge counts, what's new since it last looked, its devices, Apple's push service
                         case "badges": Web.Json(res, 200, AdminApp.Badges(c)); return;
                         case "events": Web.Json(res, 200, AdminApp.Since(c, req.QueryString["since"]).Json()); return;
+                        case "feed": Web.Json(res, 200, AdminApp.Recent(c)); return;   // the app's bell
                         case "devices": Web.Json(res, 200, AdminApp.Devices(c, adminId.Value, req.QueryString["device"])); return;
                         case "device-revoke": if (!post) break; AdminApp.Revoke(c, adminId.Value, b, res); return;
                         case "devices-out": if (!post) break; AdminApp.OthersOut(ctx, c, adminId.Value, b, res); return;
