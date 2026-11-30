@@ -783,6 +783,30 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
             return sb.ToString();
         }
         public static bool RefLooksRight(string norm) { return norm.Length >= 6 && norm.Length <= 30; }   // English letters and/or digits
+        // A phone number typed where the reference goes (the user, 2026-11-30: several merchants sent a request before paying, with our own
+        // transfer number 01229391155 as «الرقم المرجعي»). null = fine, otherwise what to tell them. An 11-digit 01x number is always a phone;
+        // the 20… form only when it's one of Sellybot's numbers or the owner's own (a real 12-digit reference may start with 201).
+        public static string RefPhoneWhy(SqlConnection c, string norm, string ownerPhone)
+        {
+            if (string.IsNullOrEmpty(norm)) return null;
+            Func<string, string> local = p =>
+            {
+                var d = new string((p ?? "").Where(char.IsDigit).ToArray());
+                if (d.StartsWith("0020")) d = d.Substring(2);
+                if (d.Length == 12 && d.StartsWith("201")) d = "0" + d.Substring(2);
+                else if (d.Length == 10 && d.StartsWith("1")) d = "0" + d;
+                return d;
+            };
+            bool mobile = norm.Length == 11 && norm.StartsWith("01") && "0125".IndexOf(norm[2]) >= 0 && norm.All(char.IsDigit);
+            var mine = local(norm);
+            var pay = local(Get(c, "PayNumber")); var wa = local(Get(c, "WhatsApp"));
+            bool ours = mine.Length == 11 && (mine == pay || mine == wa);
+            if (ours && mine == pay)
+                return mine + " ده رقمنا اللي بتحوّل عليه، مش الرقم المرجعي. حوّل المبلغ الأول، وبعد التحويل هيظهرلك «الرقم المرجعي» في InstaPay أو في رسالة التحويل: اكتبه هنا وابعت الطلب.";
+            if (ours || mobile || (mine.Length == 11 && mine == local(ownerPhone)))
+                return "ده رقم موبايل، مش الرقم المرجعي. الرقم المرجعي بيظهرلك بعد ما التحويل يتم، في InstaPay أو في رسالة التحويل. لو لسه ماحوّلتش، حوّل الأول وبعدين ابعت الطلب.";
+            return null;
+        }
         // already backing a request that is waiting or was approved (UX_PlanRequests_RefNo enforces the same)
         public static bool RefUsed(SqlConnection c, string norm)
         {
@@ -2070,6 +2094,8 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             // the reference number InstaPay shows after the transfer: required, and one payment backs one request only
             string payRef = Billing.NormRef(Web.Str(b, "refNo", 80));
             if (!free && !Billing.RefLooksRight(payRef)) { Web.Error(res, 400, "need_refno", "اكتب الرقم المرجعي اللي ظهرلك في InstaPay بعد التحويل (من 6 لـ 30 حرف أو رقم)."); return; }
+            var phoneWhy = free ? null : Billing.RefPhoneWhy(c, payRef, s.OwnerPhone);
+            if (phoneWhy != null) { Web.Error(res, 400, "ref_is_phone", phoneWhy); return; }
             if (!free && Billing.RefUsed(c, payRef)) { Web.Error(res, 409, "ref_used", Billing.RefUsedMessage); return; }
             string note = (Web.Str(b, "note", 500) ?? "").Trim();
             using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.PlanRequests WHERE StoreId=@s AND Status='pending'", "@s", s.Id))

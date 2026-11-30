@@ -373,6 +373,8 @@ If the message isn't about this idea (another decision, a question about somethi
             if (from.Length < 3) { Web.Error(res, 400, "need_ref", "اكتب الرقم أو الحساب اللي حوّلت منه، عشان نقدر نتأكد من الدفع."); return; }
             string refNo = Billing.NormRef(Web.Str(b, "refNo", 80));
             if (!Billing.RefLooksRight(refNo)) { Web.Error(res, 400, "need_refno", "اكتب الرقم المرجعي اللي ظهرلك بعد التحويل (من 6 لـ 30 حرف أو رقم)."); return; }
+            var phoneWhy = Billing.RefPhoneWhy(c, refNo, s.OwnerPhone);
+            if (phoneWhy != null) { Web.Error(res, 400, "ref_is_phone", phoneWhy); return; }
             if (Billing.RefUsed(c, refNo)) { Web.Error(res, 409, "ref_used", Billing.RefUsedMessage); return; }
             using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.CouncilTopups WHERE StoreId=@s AND Status='pending'", "@s", s.Id))
                 if ((int)cmd.ExecuteScalar() > 0) { Web.Error(res, 409, "has_pending", "عندك طلب شحن لسه بيتراجع. استنى الرد عليه، أو الغيه وابعت طلب جديد."); return; }

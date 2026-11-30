@@ -3966,7 +3966,7 @@
       <div class="ref-box">
         <label for="cnRefNo">🔖 الرقم المرجعي <span class="req" aria-hidden="true">*</span></label>
         <input type="text" id="cnRefNo" class="ltr" maxlength="40" autocomplete="off" spellcheck="false" placeholder="مثلًا: 123456789012">
-        <small>الرقم اللي بيظهرلك بعد ما التحويل يتم، جنب «الرقم المرجعي». كل دفعة ليها رقم واحد، ومينفعش يتبعت في طلبين.</small>
+        <small>الرقم اللي بيظهرلك بعد ما التحويل يتم، جنب «الرقم المرجعي» (مش رقم موبايل). يعني بتحوّل الأول، وبعدين تبعت الطلب. كل دفعة ليها رقم واحد، ومينفعش يتبعت في طلبين.</small>
       </div>
       <div class="cols2">
         <div><label for="cnMethod">دفعت بإيه؟</label><select id="cnMethod"></select></div>
@@ -4077,7 +4077,7 @@
       <div class="ref-box">
         <label for="rqRefNo">🔖 الرقم المرجعي <span class="req" aria-hidden="true">*</span></label>
         <input type="text" id="rqRefNo" class="ltr" maxlength="40" autocomplete="off" spellcheck="false" placeholder="مثلًا: 123456789012" aria-describedby="rqRefNoHint">
-        <small id="rqRefNoHint">الرقم اللي بيظهرلك في InstaPay بعد ما التحويل يتم، جنب «الرقم المرجعي». كل دفعة ليها رقم واحد، ومينفعش يتبعت في طلبين.</small>
+        <small id="rqRefNoHint">الرقم اللي بيظهرلك في InstaPay بعد ما التحويل يتم، جنب «الرقم المرجعي» (مش رقم موبايل). يعني بتحوّل الأول، وبعدين تبعت الطلب. كل دفعة ليها رقم واحد، ومينفعش يتبعت في طلبين.</small>
       </div>
       <div class="cols2">
         <div><label for="rqMethod">دفعت بإيه؟</label><select id="rqMethod"></select></div>
@@ -4276,7 +4276,7 @@
 </div>
 <script src="whats-new.js"></script>
 <script src="feat-icons.js"></script>
-<script src="widget.js?v=20261126a" data-art-only="1"></script>
+<script src="widget.js?v=20261130a" data-art-only="1"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -5621,6 +5621,14 @@
     return String(v || "").replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x660); }).replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x6F0); })
       .toUpperCase().replace(/[^A-Z0-9]/g, "");
   }
+  // a phone number typed as «الرقم المرجعي» (2026-11-30: merchants sent requests before paying, with our transfer number in it).
+  // The server says the same (Billing.RefPhoneWhy); null = fine.
+  function refPhoneWhy(ref, payNum) {
+    var pay = String(payNum || "").replace(/\D/g, "");
+    if (pay && ref === pay) return ref + " ده رقمنا اللي بتحوّل عليه، مش الرقم المرجعي. حوّل المبلغ الأول، وبعد التحويل هيظهرلك «الرقم المرجعي» في InstaPay أو في رسالة التحويل: اكتبه هنا وابعت الطلب.";
+    if (/^01[0125]\d{8}$/.test(ref)) return "ده رقم موبايل، مش الرقم المرجعي. الرقم المرجعي بيظهرلك بعد ما التحويل يتم، في InstaPay أو في رسالة التحويل. لو لسه ماحوّلتش، حوّل الأول وبعدين ابعت الطلب.";
+    return null;
+  }
   $("reqForm").onsubmit = async function (e) {
     e.preventDefault(); setMsg("rqMsg", "");
     var phN = ($("waAddPhone").value.match(/[0-9٠-٩]/g) || []).length;   // in a plan with WhatsApp inside (and for more numbers) the number is optional
@@ -5629,6 +5637,8 @@
     if (!nothingToPay && !$("rqMethod").value) { setMsg("rqMsg", "اختار دفعت بإيه."); return; }
     var refNo = normRef($("rqRefNo").value);
     if (!nothingToPay && (refNo.length < 6 || refNo.length > 30)) { setMsg("rqMsg", "اكتب الرقم المرجعي اللي ظهرلك في InstaPay بعد التحويل (من 6 لـ 30 حرف أو رقم)."); $("rqRefNo").focus(); return; }
+    var refPh = nothingToPay ? null : refPhoneWhy(refNo, plansData && plansData.payNumber);
+    if (refPh) { setMsg("rqMsg", refPh); $("rqRefNo").focus(); return; }
     if (!nothingToPay && $("rqRef").value.trim().length < 3) { setMsg("rqMsg", "اكتب الرقم أو الحساب اللي حوّلت منه."); $("rqRef").focus(); return; }
     var b = $("rqSend"); b.disabled = true;
     try {
@@ -8357,6 +8367,8 @@
     if (!(cnAmount >= cn.minEgp)) { setMsg("cnTopMsg", "اختار مبلغ، أو اكتب مبلغ من " + fmt(cn.minEgp) + " جنيه."); return; }
     var ref = normRef($("cnRefNo").value);
     if (ref.length < 6 || ref.length > 30) { setMsg("cnTopMsg", "اكتب الرقم المرجعي اللي ظهرلك بعد التحويل (من 6 لـ 30 حرف أو رقم)."); $("cnRefNo").focus(); return; }
+    var cnPh = refPhoneWhy(ref, $("cnPayNum").textContent);
+    if (cnPh) { setMsg("cnTopMsg", cnPh); $("cnRefNo").focus(); return; }
     if (!$("cnMethod").value) { setMsg("cnTopMsg", "اختار دفعت بإيه."); return; }
     $("cnTopSend").disabled = true;
     try {

@@ -14,6 +14,11 @@
   }
   function fmt(n) { return Number(n || 0).toLocaleString("en-US"); }
   function normRef(v) { return en(v).toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+  // a phone number typed as «الرقم المرجعي» (2026-11-30: requests sent before paying, with our transfer number in it); the server says the same
+  function refPhone(x, pay) {
+    if (pay && x === pay) return x + " ده رقمنا اللي بتحوّل عليه، مش الرقم المرجعي. حوّل المبلغ الأول، وبعد التحويل هيظهرلك «الرقم المرجعي» في InstaPay أو في رسالة التحويل.";
+    return /^01[0125]d{8}$/.test(x) ? "ده رقم موبايل، مش الرقم المرجعي. الرقم المرجعي بيظهرلك بعد ما التحويل يتم، في InstaPay أو في رسالة التحويل." : null;
+  }
   function mobile(v) {   // an Egyptian mobile in any common form -> 01xxxxxxxxx, or null
     var d = en(v).replace(/\D/g, "");
     if (/^201[0125]\d{8}$/.test(d)) d = "0" + d.slice(2);
@@ -204,7 +209,7 @@
     f.method = m.v;
     await h.say("اكتب **الرقم المرجعي** اللي ظهرلك بعد التحويل (في رسالة InstaPay أو أورانج كاش):");
     f.refNo = normRef(await h.ask({ placeholder: "الرقم المرجعي", max: 40,
-      check: function (v) { var x = normRef(v); return x.length < 6 || x.length > 30 ? "الرقم المرجعي لازم يكون من 6 لـ 30 حرف أو رقم (إنجليزي). هتلاقيه في رسالة التحويل." : null; } }));
+      check: function (v) { var x = normRef(v); return x.length < 6 || x.length > 30 ? "الرقم المرجعي لازم يكون من 6 لـ 30 حرف أو رقم (إنجليزي). هتلاقيه في رسالة التحويل." : refPhone(x, num); } }));
     await h.say("وإيه **الرقم أو الحساب** اللي حوّلت منه؟");
     f.ref = (await h.ask({ placeholder: "مثلًا: 01001234567", max: 100, check: function (v) { return v.trim().length < 3 ? "اكتب الرقم أو الحساب اللي حوّلت منه." : null; } })).trim();
     await h.say("أي ملاحظة للإدارة؟ (اختياري)");
@@ -222,9 +227,9 @@
       if (r.ok && r.data && r.data.ok) { await h.say(doneText); return true; }
       var code = r.data && r.data.error;
       await h.say("⚠️ " + msgOf(r));
-      if (code === "need_refno" || code === "ref_used") {
+      if (code === "need_refno" || code === "ref_used" || code === "ref_is_phone") {
         payInfo.refNo = normRef(await h.ask({ placeholder: "الرقم المرجعي", max: 40,
-          check: function (v) { var x = normRef(v); return x.length < 6 || x.length > 30 ? "الرقم المرجعي لازم يكون من 6 لـ 30 حرف أو رقم (إنجليزي)." : null; } }));
+          check: function (v) { var x = normRef(v); return x.length < 6 || x.length > 30 ? "الرقم المرجعي لازم يكون من 6 لـ 30 حرف أو رقم (إنجليزي)." : refPhone(x); } }));
         continue;
       }
       if (code === "need_ref") { payInfo.ref = (await h.ask({ placeholder: "الرقم أو الحساب اللي حوّلت منه", max: 100 })).trim(); continue; }

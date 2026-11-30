@@ -2044,9 +2044,15 @@
     }
     return '<div class="rq-box rq-bill"><h5>🧾 الفاتورة</h5>' + h + ln("الإجمالي", money(r.amount), "tot") + '</div>';
   }
+  // a mobile number typed as «الرقم المرجعي» (2026-11-30: requests came with our own transfer number in it, nothing paid). New requests
+  // are refused (Billing.RefPhoneWhy); this marks the ones sent before.
+  function refPhoneWarn(r) {
+    var d = r.refNo && /^01[0125]\d{8}$/.test(String(r.refNo)) ? String(r.refNo) : null;
+    return d ? '<div class="hint" style="color:var(--err,#c0392b);font-weight:600">⚠️ ده رقم موبايل مش رقم مرجعي' + (d === "01229391155" ? ' (ده رقم التحويل بتاعنا)' : '') + '، يعني غالبًا مفيش تحويل. اتأكد قبل ما تفعّل.</div>' : '';
+  }
   function rqPay(r) {
     return '<div class="rq-box rq-pay"><h5>💳 الدفع · ' + esc(r.method) + '</h5>' +
-      (r.refNo ? '<div class="ref ltr" dir="ltr" title="الرقم المرجعي">🔖 ' + esc(r.refNo) + '</div>' : '') +
+      (r.refNo ? '<div class="ref ltr" dir="ltr" title="الرقم المرجعي">🔖 ' + esc(r.refNo) + '</div>' + refPhoneWarn(r) : '') +
       '<div class="hint">' + (r.refNo ? "حوّل من " : "رقم العملية: ") + '<span class="ltr" dir="ltr">' + esc(r.ref) + '</span></div>' +
       (r.waPhone ? '<div class="hint">📱 رقم الواتساب: <a class="ltr" dir="ltr" href="https://wa.me/' + esc(r.waPhone) + '" target="_blank" rel="noopener">+' + esc(r.waPhone) + '</a></div>' : '') +
       (r.note ? '<div class="hint">💬 ' + esc(r.note) + '</div>' : '') + '</div>';
@@ -2200,7 +2206,7 @@
       (r.waPhone ? '. رقم الواتساب اللي هيربطه: <span class="ltr" dir="ltr">+' + esc(r.waPhone) + '</span>.' : '.') + waSelf;
     var m = modal('<h3>' + (r.kind === "wa" ? 'تفعيل خدمة الواتساب لـ ' : r.kind === "shop" ? 'تفعيل إيجار المتجر لـ ' : topup ? 'رصيد إضافي لـ ' : up ? 'ترقية ' + esc(r.store) + ' لباقة ' + esc(r.plan) : 'تفعيل باقة ' + esc(r.plan) + ' لـ ') + (up ? '' : esc(r.store)) + '</h3>' +
       (r.refNo ? '<div class="calc" style="margin:0 0 10px"><div class="r"><span>🔖 الرقم المرجعي</span><b class="ltr" style="font-size:18px">' + esc(r.refNo) + '</b></div>' +
-        '<div class="r"><span>حوّل من</span><b class="ltr">' + esc(r.ref) + '</b></div></div>' : '') +
+        '<div class="r"><span>حوّل من</span><b class="ltr">' + esc(r.ref) + '</b></div>' + refPhoneWarn(r) + '</div>' : '') +
       '<p class="sub">اتأكد إن المبلغ وصلك على ' + esc(r.method) + (r.refNo ? ' بنفس الرقم المرجعي ده' : ' (رقم العملية: <span class="ltr">' + esc(r.ref) + '</span>)') + '. ' + what + '</p>' +
       (r.blocked ? '<p class="msg err" style="display:block">' + esc(r.blocked) + '</p>' : '') +
       // the same bill and calendar as on the card
