@@ -1920,7 +1920,24 @@
   .cr-sum{text-align:end;line-height:1.5}.cr-sum b{display:block;font-size:14px;white-space:nowrap}.cr-sum small{color:var(--muted);font-size:12px;white-space:nowrap}
   .cr-go{display:grid;place-items:center;border-inline-start:1px solid var(--line);font-size:19px;text-decoration:none;background:color-mix(in srgb,#25d366 8%,var(--card))}
   .cr-go:hover{background:color-mix(in srgb,#25d366 22%,var(--card))}
-  .cr-more{display:block;margin:12px auto 0}
+  /* the list in one card, 10 a page (the user, 2026-11-30) */
+  .cr-card{border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden}
+  .cr-card .cr-list{gap:0}
+  .cr-card .cr-row{border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
+  .cr-card .cr-row:last-child{border-bottom:0}
+  .cr-card .cr-row:hover{background:var(--soft);box-shadow:none}
+  .cr-card .cr-empty{border:0;border-radius:0}
+  .cr-card > .oc-warn{margin:10px}
+  .cr-pager{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line);background:var(--soft)}
+  .cr-pager[hidden]{display:none}
+  .cr-pager .pg-info{color:var(--muted);font-size:13px}
+  .cr-pager .pg-btns{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+  .cr-pager button{min-width:36px;height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+  .cr-pager button:hover:not(:disabled){border-color:var(--brand)}
+  .cr-pager button.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+  .cr-pager button:disabled{opacity:.4;cursor:default}
+  .cr-pager .gap{color:var(--muted);padding:0 2px}
+  @media (max-width:560px){.cr-pager{justify-content:center}.cr-pager .pg-info{width:100%;text-align:center}}
   .cr-empty{padding:26px 18px;text-align:center;border:1.5px dashed var(--line);border-radius:18px;background:var(--card)}
   .cr-empty .e{font-size:38px;line-height:1.2}.cr-empty b{display:block;font-size:17px;margin:6px 0 2px}.cr-empty p{margin:0 auto;max-width:520px;color:var(--muted);font-size:14px}
   .cr-empty .row{justify-content:center;margin-top:14px}
@@ -3317,8 +3334,10 @@
       <select id="crSort" aria-label="الترتيب"><option value="recent">الأحدث</option><option value="spent">الأعلى شراءً</option><option value="orders">الأكتر أوردرات</option><option value="returns" data-feat="returns">الأكتر مرتجع</option><option value="old">الأقدم</option></select>
     </div>
     <div class="cr-count" id="crCount" aria-live="polite"></div>
-    <div class="cr-list" id="crList"></div>
-    <button class="btn ghost cr-more" id="crMore" type="button" hidden>اعرض كمان</button>
+    <div class="cr-card" id="crCard">
+      <div class="cr-list" id="crList"></div>
+      <nav class="cr-pager" id="crPager" aria-label="صفحات الزباين" hidden></nav>
+    </div>
     <div class="msg" id="crMsg" role="alert"></div>
 
     <!-- the returns alert -->
@@ -7530,12 +7549,15 @@
     await crLoad();
   }
   // page 0 again, or the next one after it
-  async function crLoad(next) {
-    var seq = ++crSeq; if (!next) crPage = 0; setMsg("crMsg", "");
+  // one page of CR_SIZE (no page = the first one again, after a new search, filter or sort)
+  var CR_SIZE = 10;
+  async function crLoad(page) {
+    var seq = ++crSeq, want = Math.max(0, page || 0); setMsg("crMsg", "");
     try {
-      var r = await api("api/customers.ashx?" + crQS({ page: next ? crPage + 1 : 0 }));
+      var r = await api("api/customers.ashx?" + crQS({ page: want, size: CR_SIZE }));
       if (seq !== crSeq) return;   // a newer search is on its way
-      cr = r; if (next) { crPage++; crRows = crRows.concat(r.rows); } else crRows = r.rows;
+      if (!r.rows.length && want > 0 && r.total) { crSeq--; return crLoad(Math.max(0, Math.ceil(r.total / CR_SIZE) - 1)); }   // the page went away (fewer customers now)
+      cr = r; crPage = want; crRows = r.rows;
       if (crF.g !== r.group) crF.g = r.group;
       crDraw();
     } catch (e) { if (seq === crSeq) { setMsg("crMsg", e.message); if (!cr) $("crList").innerHTML = ""; } }
@@ -7546,7 +7568,7 @@
     $("crXls").hidden = !cr.all; $("crUp").hidden = false;
     // Shopify's first pull: its orders come in while the page is open
     clearTimeout(crPollT);
-    if (cr.pulling && current === "customers" && crPolls < 60) { crPolls++; crPollT = setTimeout(function () { if (current === "customers" && $("crFile").hidden && !document.hidden) crLoad(); }, 6000); }
+    if (cr.pulling && current === "customers" && crPolls < 60) { crPolls++; crPollT = setTimeout(function () { if (current === "customers" && $("crFile").hidden && !document.hidden) crLoad(crPage); }, 6000); }
     if (!cr.pulling) crPolls = 0;
   }
   function crGroupsDraw() {
@@ -7639,7 +7661,7 @@
     var ms = $("crMark"), any = Object.keys(CR_M).some(function (k) { return (cr.marks || {})[k]; });
     ms.hidden = !any && !crF.m;
     ms.innerHTML = '<option value="">كل العلامات</option>' + Object.keys(CR_M).map(function (k) { return '<option value="' + k + '"' + (crF.m === k ? " selected" : "") + ">" + CR_M[k] + " (" + fmt((cr.marks || {})[k] || 0) + ")</option>"; }).join("");
-    $("crMore").hidden = !cr.more;
+    crPagerDraw();
     document.querySelector('[data-panel="customers"] .cr-bar').hidden = !cr.all;
     var warn = "";
     if (cr.shopify && !cr.shopifyScope) warn = "⚠️ تطبيق Shopify ناقصه صلاحية read_orders، فمش هنقدر نجيب أوردراتك. ضيفها في Scopes واعمل Release ووافق عليها، وبعدين اربط تاني من «داتا المتجر».";
@@ -7685,7 +7707,28 @@
   $("crQ").oninput = function () { var v = this.value.trim(); clearTimeout(crQT); crQT = setTimeout(function () { if (v === crF.q) return; crF.q = v; crLoad(); }, 300); };
   $("crMark").onchange = function () { crF.m = this.value; crLoad(); };
   $("crSort").onchange = function () { crF.sort = this.value; crLoad(); };
-  $("crMore").onclick = function () { var b = this; b.disabled = true; crLoad(true).then(function () { b.disabled = false; }); };
+  // the page numbers: first, last, and two on each side of this one
+  function crPagerDraw() {
+    var el = $("crPager"), pages = Math.max(1, Math.ceil((cr.total || 0) / CR_SIZE)), p = crPage;
+    el.hidden = !cr.all || !crRows.length || pages < 2;
+    if (el.hidden) { el.innerHTML = ""; return; }
+    var from = p * CR_SIZE + 1, to = Math.min(cr.total, from + crRows.length - 1), nums = [], last = -1;
+    for (var i = 0; i < pages; i++) if (i === 0 || i === pages - 1 || Math.abs(i - p) <= 2) nums.push(i);
+    var btns = '<button type="button" data-pg="' + (p - 1) + '"' + (p === 0 ? " disabled" : "") + ' aria-label="الصفحة اللي قبلها">› السابق</button>';
+    nums.forEach(function (i) {
+      if (last >= 0 && i - last > 1) btns += '<span class="gap" aria-hidden="true">…</span>';
+      btns += '<button type="button" data-pg="' + i + '"' + (i === p ? ' class="on" aria-current="page"' : "") + ' aria-label="صفحة ' + fmt(i + 1) + '">' + fmt(i + 1) + "</button>"; last = i;
+    });
+    btns += '<button type="button" data-pg="' + (p + 1) + '"' + (p >= pages - 1 ? " disabled" : "") + ' aria-label="الصفحة اللي بعدها">التالي ‹</button>';
+    el.innerHTML = '<span class="pg-info">' + fmt(from) + "–" + fmt(to) + " من " + fmt(cr.total) + '</span><span class="pg-btns">' + btns + "</span>";
+    el.querySelectorAll("[data-pg]").forEach(function (b) {
+      b.onclick = function () {
+        var n = +b.dataset.pg; if (b.disabled || n === crPage) return;
+        el.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+        crLoad(n).then(function () { var t = $("crCount"); if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ behavior: "smooth", block: "start" }); });
+      };
+    });
+  }
   // the two boxes at the top: one at a time
   function crBox(id) { ["crAddBox", "crUpBox"].forEach(function (k) { $(k).hidden = k !== id || !$(k).hidden; }); var el = id && $(id); if (el && !el.hidden) { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); var i = el.querySelector("input:not([type=file]):not([type=checkbox])"); if (i) i.focus({ preventScroll: true }); } }
   $("crAdd").onclick = function () { crBox("crAddBox"); }; $("crUp").onclick = function () { crBox("crUpBox"); }; $("crOldUp").onclick = function () { crBox("crUpBox"); };
@@ -7735,7 +7778,7 @@
     $("crFile").hidden = true; document.body.style.overflow = ""; showLiveChat(true); crCur = null;
     if (!fromBack && history.state && history.state.cr) history.back(); else if (!fromBack && history.replaceState) history.replaceState(null, "", "#" + current);
     if (crFrom && document.contains(crFrom)) crFrom.focus({ preventScroll: true });
-    if (current === "customers") crLoad();
+    if (current === "customers") crLoad(crPage);
   }
   addEventListener("popstate", function () {
     var m = /^#customers\/(\d+)$/.exec(location.hash);

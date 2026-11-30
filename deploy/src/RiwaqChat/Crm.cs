@@ -726,14 +726,14 @@ ELSE SELECT 0;";
             return list;
         }
 
-        public static Dictionary<string, object> State(SqlConnection c, StoreInfo s, string group, string mark, string q, string sort, int page)
+        public static Dictionary<string, object> State(SqlConnection c, StoreInfo s, string group, string mark, string q, string sort, int page, int size = PageSize)
         {
             bool groups = Shown(c, s, GroupsFeature), returns = Shown(c, s, ReturnsFeature);
             if (!groups && group != "back") group = ""; if (!returns && group == "back") group = "";
             var all = Load(c, s);
             var now = DateTime.UtcNow;
             var list = Filter(c, s, all, group, mark, q, sort).ToList();
-            page = Math.Max(0, Math.Min(page, 5000));
+            page = Math.Max(0, Math.Min(page, 5000)); size = size < 1 || size > 100 ? PageSize : size;   // «زبايني» on the web asks for 10 a page (2026-11-30)
             bool shop = ShopifyAdmin.For(s) != null, eo = EasyOrders.Connected(s), scope = ShopifyAdmin.Has(s.ShopifyScopes, "read_orders");
             DateTime? shopAt, oldest; int orders, noPhone, del60, ret60, full, fromShop; decimal avg; string cur;
             using (var cmd = Db.Cmd(c, @"SELECT (SELECT CrmShopAt FROM dbo.Stores WHERE Id=@s), COUNT(*), ISNULL(SUM(CASE WHEN Phone IS NULL AND Gone=0 THEN 1 ELSE 0 END),0),
@@ -749,8 +749,8 @@ ELSE SELECT 0;";
             var history = new Dictionary<string, object> { { "all", ShopifyAdmin.Has(s.ShopifyScopes, AllScope) }, { "state", full }, { "oldest", Iso(oldest) }, { "orders", fromShop } };
             var team = Team.Members(c, s);
             return new Dictionary<string, object> {
-                { "total", list.Count }, { "page", page }, { "more", list.Count > (page + 1) * PageSize },
-                { "rows", list.Skip(page * PageSize).Take(PageSize).Select(p => RowJson(p, now, groups, returns)).ToList() },
+                { "total", list.Count }, { "page", page }, { "size", size }, { "pages", (list.Count + size - 1) / size }, { "more", list.Count > (page + 1) * size },
+                { "rows", list.Skip(page * size).Take(size).Select(p => RowJson(p, now, groups, returns)).ToList() },
                 { "all", all.Count }, { "group", group ?? "" },
                 { "groups", groups || returns ? GroupJson(all) : new Dictionary<string, object>() }, { "canGroups", groups }, { "canReturns", returns },
                 { "marks", Marks.ToDictionary(m => m, m => (object)all.Count(p => p.Mark == m)) },
@@ -1189,7 +1189,8 @@ UPDATE dbo.ChatOrders SET Phone=NULL, Name=NULL, Address=NULL WHERE StoreId=@s A
                 bool old = full < 2 && ShopifyAdmin.Has(s.ShopifyScopes, Crm.AllScope);   // the old orders are allowed and not all here yet
                 if ((at == null || old || at < DateTime.UtcNow.AddHours(-1)) && (tried == null || tried < DateTime.UtcNow.AddMinutes(-2))) Pull(s.Id);
             }
-            Web.Json(res, 200, Crm.State(c, s, g, m, q, sort, page));
+            int size; if (!int.TryParse(req.QueryString["size"], out size)) size = Crm.PageSize;
+            Web.Json(res, 200, Crm.State(c, s, g, m, q, sort, page, size));
         }
 
         static void Pull(int storeId) { HostingEnvironment.QueueBackgroundWorkItem(ct => Crm.PullShopify(storeId, 25, ct)); }
