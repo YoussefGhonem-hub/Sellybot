@@ -3,6 +3,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
+import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 import '../core/config.dart';
 import 'kit.dart';
@@ -40,7 +42,14 @@ class _WebScreenState extends State<WebScreen> {
       for (final ck in await Api.I.jar.loadForRequest(Uri.parse('${Config.base}/'))) {
         await cm.setCookie(WebViewCookie(name: ck.name, value: ck.value, domain: uri.host, path: ck.path ?? '/'));
       }
-      final ctl = WebViewController()
+      // videos (the reels, lib/ui/reels.dart) play in the page and may start by themselves, muted
+      final params = WebViewPlatform.instance is WebKitWebViewPlatform
+          ? WebKitWebViewControllerCreationParams(allowsInlineMediaPlayback: true, mediaTypesRequiringUserAction: const <PlaybackMediaTypes>{})
+          : const PlatformWebViewControllerCreationParams();
+      final ctl = WebViewController.fromPlatformCreationParams(params);
+      final android = ctl.platform;
+      if (android is AndroidWebViewController) await android.setMediaPlaybackRequiresUserGesture(false);
+      ctl
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..setNavigationDelegate(NavigationDelegate(
           onProgress: (p) => mounted ? setState(() => progress = p) : null,

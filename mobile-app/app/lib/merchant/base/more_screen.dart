@@ -9,6 +9,7 @@ import '../../core/me.dart';
 import '../../core/sales.dart';
 import '../../core/session.dart';
 import '../../ui/kit.dart';
+import '../../ui/reels.dart' show openReels;
 import '../../ui/shell.dart' show TabBack;
 
 class _Item {
@@ -69,6 +70,10 @@ class MMoreScreen extends StatelessWidget {
                 const _Item('🎁', 'الهدايا والنقط', '/m/rewards'),
                 const _Item('📊', 'التقارير', '/m/reports'),
               ]),
+            ('اتعلّم', [
+              const _Item('🎬', 'فيديوهات الشرح', '!reels', sub: 'إزاي تستخدم Sellybot خطوة بخطوة'),
+              if (me.hasShop) const _Item('🎬', 'شرح «متجري»', '!matjari', sub: 'فيديو لكل صفحة في متجرك'),
+            ]),
             ('حسابي', [
               if (me.can('council')) const _Item('🧠', 'فكّر معانا', '/m/council', sub: 'اعرض فكرتك على 7 مستشارين'),
               _Item('💎', 'باقتي', '/m/plan', sub: noSales ? 'الاستهلاك والباقة' : 'الاستهلاك والباقة والتجديد'),
@@ -107,7 +112,11 @@ class MMoreScreen extends StatelessWidget {
                           if (g.$2[i].badge != null) CountDot(Badges.I.n(g.$2[i].badge!)),
                           Icon(Icons.chevron_left_rounded, color: s.muted),
                         ]),
-                        onTap: () => g.$2[i].route == '/m/chats' ? context.go(g.$2[i].route) : context.push(g.$2[i].route),
+                        onTap: () => g.$2[i].route == '!reels'
+                            ? openReels(context)
+                            : g.$2[i].route == '!matjari'
+                                ? openReels(context, 'reels.html?app=1&list=matjari', 'شرح «متجري»')
+                                : g.$2[i].route == '/m/chats' ? context.go(g.$2[i].route) : context.push(g.$2[i].route),
                       ),
                     ],
                   ]),

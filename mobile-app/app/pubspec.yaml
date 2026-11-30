@@ -29,6 +29,9 @@ dependencies:
   image_picker: ^1.2.4
   file_picker: ^13.4.1
   webview_flutter: ^4.14.1
+  # the reels play inside the page (iPhone: not full screen; Android: without a tap first): ui/web_screen.dart
+  webview_flutter_android: ^4.14.1
+  webview_flutter_wkwebview: ^3.27.2
   # notifications: SignalR while open (lib/core/signalr.dart), a check every 15 minutes on Android, Apple's push on iPhone
   flutter_local_notifications: ^23.0.4
   workmanager: ^0.10.10

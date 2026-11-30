@@ -163,6 +163,7 @@
   .top h1 span{white-space:nowrap}
   @media (max-width:440px){.top.lst .logo b,.top.lst .sep{display:none}}   /* ?list=…: the series' name needs the room on a phone */
   @media (prefers-reduced-motion:reduce){.feed{scroll-behavior:auto}*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+  .in-app .cta,.in-app .top .start{display:none!important}.in-app .top .logo{pointer-events:none}
 </style>
 </head>
 <body>
@@ -211,7 +212,7 @@ var REELS = [
   },
   // the «دعوة تاجر» ad (61 s), for the new feature
   {
-    id: "invite-ad", src: "reels/18-invite-ad.mp4", poster: "reels/18-invite-ad.jpg", v: 1,
+    id: "invite-ad", sale: true, src: "reels/18-invite-ad.mp4", poster: "reels/18-invite-ad.jpg", v: 1,
     series: "ميزة جديدة", ep: "دعوة تاجر",
     title: "ادفع نص تمن اشتراكك، ومش لمرة واحدة بس",
     text: "عندنا ميزة جديدة اسمها «دعوة تاجر». في «💎 باقتي» هتلاقي لينك الدعوة بتاعك: انسخه أو ابعته على واتساب بضغطة لأي صاحب متجر تعرفه. صاحبك يسجّل من لينكك ويبدأ بشهر تجربة ببلاش، وأول ما يشترك في أي باقة، انت تاخد شهر بخصم 50%. عشرة اشتركوا؟ يبقى عشر شهور بنص السعر، شهر ورا شهر. ومش محتاج تعمل حاجة: لما تجدد، المبلغ بيظهرلك بعد الخصم على طول، بدل 1000 تدفع 500. وفي نفس المكان بتشوف مين سجّل من لينكك ومين اشترك، وكام شهر خصم مستنيك. الخصم على الباقة بس، مش على الواتساب ولا الرسايل الإضافية.",
@@ -246,7 +247,7 @@ var REELS = [
     cta: { label: "اربط متجرك", href: "dashboard.html?signup=1" }
   },
   {
-    id: "vs-staff", src: "reels/12-vs-staff.mp4", poster: "reels/12-vs-staff.jpg", v: 1,
+    id: "vs-staff", sale: true, src: "reels/12-vs-staff.mp4", poster: "reels/12-vs-staff.jpg", v: 1,
     series: "Sellybot في 30 ثانية", ep: "أوفر من موظف",
     title: "Sellybot بيرد عنك في ثانية، بأقل من مرتب موظف",
     text: "زباينك بيسألوا «بكام؟» ومستنيين رد، ولو اتأخرت بيمشوا. Sellybot بيرد عنك في ثانية، بأقل من مرتب موظف كل شهر. اعمل حسابك وجرّبه شهر مجانًا (500 رسالة)، وارفع داتا متجرك. ولما تحب تكمّل، اختار باقتك وحوّل بـ InstaPay أو محفظة، واكتب الرقم المرجعي، وباقتك بتتفعّل في نفس اليوم.",
@@ -288,7 +289,7 @@ var REELS = [
     cta: { label: "ضيف الشات لمتجرك", href: "dashboard.html#install" }
   },
   {
-    id: "plan", src: "reels/05-plan.mp4", poster: "reels/05-plan.jpg", v: 1,
+    id: "plan", sale: true, src: "reels/05-plan.mp4", poster: "reels/05-plan.jpg", v: 1,
     series: "خطوة بخطوة · باقتي", ep: "الحلقة 5",
     title: "باقتي: اشترك وجدّد وزوّد رسايلك",
     text: "من «باقتي» كل اشتراكك في مكان واحد. اختار باقة ودوس «اطلب الباقة»، وحوّل المبلغ بـ InstaPay أو فودافون كاش أو أورانج كاش، واكتب الرقم المرجعي اللي بيظهرلك بعد التحويل وابعت الطلب. جدّد قبل ميعادها، والمدة الجديدة بتبدأ بعد آخر يوم في باقتك فمش هتخسر ولا يوم. ولو رسايل الشهر قربت تخلص، دوس «زوّد رسايل للشهر ده» واختار المقترح على أد استهلاكك. وخدمة الواتساب بـ 300 جنيه في الشهر: اكتب رقم واتساب متجرك ودوس «فعّل خدمة». وتابع طلبك خطوة بخطوة، ولما الإدارة ترد هيظهرلك تنبيه، ولو اترفض هتشوف السبب وتعدّله وتبعته تاني.",
@@ -302,7 +303,7 @@ var REELS = [
     cta: { label: "غيّر شكل الشات", href: "dashboard.html#look" }
   },
   {
-    id: "whatsapp", src: "reels/08-whatsapp.mp4", poster: "reels/08-whatsapp.jpg", v: 1,
+    id: "whatsapp", sale: true, src: "reels/08-whatsapp.mp4", poster: "reels/08-whatsapp.jpg", v: 1,
     series: "خطوة بخطوة · الواتساب", ep: "الحلقة 7",
     title: "المساعد على الواتساب: يرد على زباينك من رقم متجرك",
     text: "من «🔗 ربط بحساباتك» ← «واتساب» اكتب رقم واتساب متجرك وفعّل الخدمة بـ 300 جنيه في الشهر. رسايل الواتساب غير محدودة، وردود المساعد بتتحسب من رصيد باقتك. بعد التفعيل دوس «اربط واتساب المتجر» وامسح الكود من موبايل المتجر (واتساب ← الأجهزة المرتبطة)، ودوس «ابعت رسالة تجربة» تتأكد إن كله تمام، ولو عايز ترد بنفسك اقفل «المساعد بيرد عنك». اكتب رقمك انت عشان يوصلك التقرير الأسبوعي كل سبت الصبح، وتنبيه «الزبون محتاجك» لما زبون يطلب يكلّمك. وشغّل باقي المميزات: المساعد بيفهم الصور، و«بلّغني لما يرجع»، واسترجاع السلة المتروكة لو متجرك على Shopify.",
@@ -318,7 +319,7 @@ var REELS = [
     cta: { label: "اربط صفحتك", href: "dashboard.html#social" }
   },
   {
-    id: "invite", src: "reels/19-invite.mp4", poster: "reels/19-invite.jpg", v: 1,
+    id: "invite", sale: true, src: "reels/19-invite.mp4", poster: "reels/19-invite.jpg", v: 1,
     series: "خطوة بخطوة · دعوة تاجر", ep: "الحلقة 8",
     title: "«دعوة تاجر»: كل تاجر يشترك من لينكك = شهر بخصم 50%",
     text: "افتح «💎 باقتي» وانزل لكارت «🎁 دعوة تاجر». انسخ اللينك، أو دوس «ابعته على واتساب» وهتلاقي رسالة جاهزة تبعتها لأي تاجر تعرفه. كل تاجر يسجّل من لينكك ويشترك في أي باقة = شهر بخصم 50% ليك، والباقي بيستنى للشهور اللي بعده: 10 اشتركوا = 10 شهور بنص السعر. في نفس الكارت بتتابع كام واحد سجّل وكام اشترك، وحالة كل تاجر، وكام شهر خصم مستنيك. ولما تبعت طلب التجديد، المبلغ بيظهرلك بعد الخصم على طول. الخصم على الباقة بس، مش على الواتساب ولا الرسايل الإضافية ولا فرق الترقية. بيتحسب لما صاحبك يدفع أول باقة، مش بالتسجيل بس، ولو انت لسه في التجربة المجانية، الخصم بيستناك لحد أول باقة تدفعها. صاحبك بيشوف اسمه وحالته بس عندك، ومينفعش تدعي نفسك.",
@@ -481,6 +482,10 @@ REELS = REELS.filter(function (r) { return !r.hidden; });   // a reel with hidde
 var LIST = (new URLSearchParams(location.search).get("list") || "").toLowerCase(), LISTS = { matjari: { name: "شرح «متجري»", back: "dashboard.html#shop", backLabel: "ارجع لمتجري", soon: "" } };   // soon: the topics still coming, shown on the closing screen (none now)
 if (!LISTS[LIST] || !REELS.some(function (r) { return r.list === LIST; })) LIST = "";
 if (LIST) REELS = REELS.filter(function (r) { return r.list === LIST; });
+// ?app=1: the page inside the phone app (mobile-app lib/ui/reels.dart). The phone sells nothing (Apple 3.1.1, Google Play's Payments
+// policy): no reel marked sale (prices, plans, discounts), no buttons to the web dashboard or the sign-up, the logo goes nowhere.
+var APP = new URLSearchParams(location.search).get("app") === "1";
+if (APP) { REELS = REELS.filter(function (r) { return !r.sale; }); document.documentElement.classList.add("in-app"); }
 
 (function () {
   var feed = document.getElementById("feed");
@@ -538,7 +543,7 @@ if (LIST) REELS = REELS.filter(function (r) { return r.list === LIST; });
       (L.soon ? '<div class="soon"><span class="n" aria-hidden="true">🎬</span><span><b>فيديوهات جديدة قريب</b><small>' + esc(L.soon) + '</small></span></div>' : '') +
       '<a class="cta" href="' + esc(L.back) + '">' + esc(L.backLabel) + SVG.arrow + '</a>'
     : '<h2>شفت كل حلقات «خطوة بخطوة» 🎉</h2>' +
-      '<p>جرّب اللي اتعلمته على متجرك دلوقتي، شهر كامل ببلاش ومن غير كارت.</p>' +
+      (APP ? '<p>جرّب اللي اتعلمته على متجرك دلوقتي.</p>' : '<p>جرّب اللي اتعلمته على متجرك دلوقتي، شهر كامل ببلاش ومن غير كارت.</p>') +
       '<div class="soon"><span class="n" aria-hidden="true">🎬</span><span><b>حلقات جديدة قريب</b><small>تابعها هنا في الريلز</small></span></div>' +
       '<a class="cta" href="dashboard.html?signup=1">ابدأ تجربتك المجانية' + SVG.arrow + '</a>') +
     '<button type="button" class="again" id="again">شوف من الأول</button></div>';
@@ -740,6 +745,7 @@ if (LIST) REELS = REELS.filter(function (r) { return r.list === LIST; });
   window.addEventListener("hashchange", function () { var i = indexOf(location.hash); if (i >= 0 && i !== cur) go(i); });
 })();
 </script>
-<script src="widget.js?v=20261130a" data-store="sellybot" defer></script>
+<!-- سيلّي's chat, not in the phone app's copy (?app=1): it signs up and sells plans -->
+<script>if (!/[?&]app=1(&|$)/.test(location.search)) { var sbw = document.createElement("script"); sbw.src = "widget.js?v=20261130a"; sbw.setAttribute("data-store", "sellybot"); sbw.defer = true; document.body.appendChild(sbw); }</script>
 </body>
 </html>

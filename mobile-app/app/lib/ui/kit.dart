@@ -14,6 +14,7 @@ import '../core/api.dart';
 import '../core/fmt.dart';
 import '../core/theme.dart';
 import 'bell.dart' show NotifBell;
+import 'reels.dart' show ReelButton;
 
 export '../core/api.dart' show Api, ApiError;
 export '../core/fmt.dart';
@@ -270,7 +271,7 @@ class SbPage extends StatelessWidget {
   const SbPage({super.key, required this.title, required this.body, this.actions = const [], this.fab, this.bottom, this.leading, this.bell});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(leading: leading, title: Text(title), actions: [...actions, if (bell ?? leading is TabRoot) const NotifBell()], bottom: bottom),
+        appBar: AppBar(leading: leading, title: Text(title), actions: [const ReelButton(), ...actions, if (bell ?? leading is TabRoot) const NotifBell()], bottom: bottom),
         floatingActionButton: fab,
         body: SafeArea(top: false, child: body),
       );
