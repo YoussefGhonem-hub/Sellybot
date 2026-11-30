@@ -212,7 +212,7 @@ namespace RiwaqChat
             return list;
         }
 
-        static StoreInfo ReadStore(IDataRecord r)
+        internal static StoreInfo ReadStore(IDataRecord r)
         {
             return new StoreInfo
             {

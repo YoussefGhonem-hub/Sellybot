@@ -156,6 +156,7 @@ IF @@ROWCOUNT = 0 INSERT INTO dbo.StoreSeen(StoreId, LastAt, Via, Platform, AppV
             int site = SiteId(c), freeDays = Billing.FreeDays(c);
             var today = Today();
             var list = new List<Dictionary<string, object>>();
+            var ch = Channels(c);
             using (var cmd = Db.Cmd(c, @"
 SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.OwnerPhone, s.Status, s.PlanId, s.PlanName, s.PlanEndsAt, s.CreatedAt, s.WaNumber, s.WaUntil,
   v.LastAt, v.Via, v.Platform, v.AppVer, v.LoginAt, v.LoginVia, v.WelcomeAt, v.WelcomeNote,
@@ -190,8 +191,11 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
                     var last = r["LastAt"] == DBNull.Value ? (object)null : r["LastAt"];
                     // before recording started (or never since): the phone app's device is the only trace
                     if (last == null && r["DevAt"] != DBNull.Value) { last = r["DevAt"]; via = "app"; plat = r["DevPlat"] as string ?? ""; }
+                    Linked k; ch.TryGetValue((int)r["Id"], out k); k = k ?? new Linked();
                     list.Add(new Dictionary<string, object>
                     {
+                        { "waNumber", r["WaNumber"] as string ?? "" }, { "waLines", k.WaLines }, { "waSvc", k.WaSvc },
+                        { "fb", k.Fb ?? "" }, { "ig", k.Ig ?? "" }, { "tg", k.Tg ?? "" },
                         { "id", r["Id"] }, { "slug", r["Slug"] }, { "name", r["Name"] }, { "email", r["OwnerEmail"] as string ?? "" }, { "phone", r["OwnerPhone"] as string ?? "" },
                         { "status", r["Status"] }, { "created", Iso(r["CreatedAt"]) },
                         { "plan", hasPlan ? r["PlanName"] as string : null }, { "planEndsAt", ends.HasValue ? ends.Value.ToString("o") : "" },
@@ -210,6 +214,29 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
             DateTime? since = null;
             using (var cmd = Db.Cmd(c, "SELECT MIN(Day) FROM dbo.StoreDays")) { var v = cmd.ExecuteScalar(); if (v is DateTime) since = (DateTime)v; }
             return new Dictionary<string, object> { { "merchants", list }, { "today", today.ToString("yyyy-MM-dd") }, { "since", since.HasValue ? since.Value.ToString("yyyy-MM-dd") : "" }, { "send", SendState(c) } };
+        }
+
+        // «📡 مين مستخدم إيه» on «📈 نشاط التجار»: what each store linked, and whether it has the WhatsApp service
+        // WaSvc: "paid" = the monthly service or a plan that includes it · "free" = in the free WhatsApp days · "" = neither
+        class Linked { public int WaLines; public string WaSvc = "", Fb, Ig, Tg; }
+        static Dictionary<int, Linked> Channels(SqlConnection c)
+        {
+            var d = new Dictionary<int, Linked>();
+            Func<int, Linked> at = id => { Linked k; if (!d.TryGetValue(id, out k)) d[id] = k = new Linked(); return k; };
+            var stores = new List<StoreInfo>();
+            using (var cmd = Db.Cmd(c, "SELECT * FROM dbo.Stores WHERE IsAdmin=0 AND ParentId IS NULL"))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) stores.Add(Db.ReadStore(r));
+            var now = DateTime.UtcNow;
+            foreach (var s in stores)
+                at(s.Id).WaSvc = (s.WaUntil.HasValue && s.WaUntil.Value > now) || Billing.WaInPlan(s) ? "paid" : WaAccount.InFree(s) ? "free" : "";
+            using (var cmd = Db.Cmd(c, "SELECT StoreId, Channel, ISNULL(NULLIF(Name,''), AccountId) AS Name FROM dbo.MetaLinks WHERE Enabled=1"))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read()) { var k = at((int)r["StoreId"]); if ((string)r["Channel"] == MetaApp.Fb) k.Fb = (string)r["Name"]; else if ((string)r["Channel"] == MetaApp.Ig) k.Ig = (string)r["Name"]; }
+            using (var cmd = Db.Cmd(c, "SELECT StoreId, ISNULL(NULLIF(Username,''), Name) AS U FROM dbo.TgLinks WHERE Enabled=1"))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) at((int)r["StoreId"]).Tg = r["U"] as string ?? "bot";
+            using (var cmd = Db.Cmd(c, "SELECT StoreId, COUNT(*) AS N FROM dbo.WaLines WHERE Number IS NOT NULL GROUP BY StoreId"))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) at((int)r["StoreId"]).WaLines = (int)r["N"];
+            return d;
         }
 
         // ---------- 1. the admin's message to merchants ----------
