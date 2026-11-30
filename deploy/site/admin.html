@@ -2605,6 +2605,7 @@
       '<div class="row" style="margin-top:6px">' + planPill(s) + (s.status === "active" ? '<span class="pill ok">شغال</span>' : '<span class="pill err">موقوف</span>') +
         (s.shopify ? '<span class="pill info">🛍️ Shopify</span>' : '') + '<span class="space"></span>' +
         '<a class="btn ghost sm" href="index.html?store=' + encodeURIComponent(s.slug) + '" target="_blank" rel="noopener">💬 افتح الشات ↗</a>' +
+        (s.phone ? '<button class="btn ghost sm" type="button" id="waOne">📱 ابعتله واتساب</button>' : '') +
         '<button class="btn ghost sm" id="asStore">🔑 ادخل كصاحب المتجر</button><button class="btn ghost sm del-open" type="button" data-del>🗑️ حذف المتجر</button></div>' +
       '<div class="tabs" id="sdTabs"><button data-t="sub" class="on">💎 الاشتراك</button><button data-t="usage">📊 الاستهلاك</button><button data-t="hist">🧾 السجل (' + fmt(d.subscriptions.length + ((d.store.requests || []).length)) + ')</button><button data-t="edit">✏️ البيانات</button><button data-t="tk">🎧 التذاكر (' + fmt(d.tickets.length) + ')</button></div>' +
       // subscription
@@ -2672,6 +2673,16 @@
 
     m.querySelector("#asStore").onclick = async function () {
       try { await api("store-login", { id: s.id }); window.open("dashboard.html", "_blank", "noopener"); toast("اتفتحت لوحة المتجر في تاب جديد"); } catch (e) { toast(e.message, true); }
+    };
+    // «📱 ابعتله واتساب»: one message to the owner from Sellybot's own number, sent now (MerchantReach.ToOne); his answer comes to Sellybot's chats
+    var waOne = m.querySelector("#waOne");
+    if (waOne) waOne.onclick = async function () {
+      var t = await sbPrompt("هتروح دلوقتي من رقم واتساب Sellybot لـ " + (/^20\d{10}$/.test(s.phone) ? "0" + s.phone.slice(2) : s.phone) + "، ورده هيوصل على رقم Sellybot. {المتجر} بتتكتب اسم متجره.", "", { title: "رسالة واتساب لـ «" + s.name + "»", multiline: true, required: true, max: 900, placeholder: "أهلًا يا {المتجر} 👋 …", ok: "ابعت", no: "إلغاء" });
+      if (!t) return;
+      busy(waOne, true);
+      try { await api("store-wa", { id: s.id, text: t }); toast("الرسالة اتبعتت على الواتساب ✅"); }
+      catch (e) { sbAlert(e.message, { title: "الرسالة ماتبعتتش", danger: true }); }
+      busy(waOne, false);
     };
     // subscription form
     var subF = m.querySelector("#subF");

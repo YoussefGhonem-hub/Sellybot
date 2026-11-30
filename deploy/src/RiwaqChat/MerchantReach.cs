@@ -309,6 +309,31 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
             Web.Json(res, 200, d);
         }
 
+        // POST {id, text}: «📱 ابعتله واتساب» in the admin's store box (the user, 2026-11-30). One message to that store's owner, sent now from
+        // Sellybot's own number (no batch: it's one person, like typing it by hand). It's saved like any WhatsApp message, so the chat and his
+        // answer show in Sellybot's chats. A number that said «وقف» gets nothing.
+        public static void ToOne(SqlConnection c, Dictionary<string, object> b, HttpResponse res)
+        {
+            var s = Db.StoreBySlug(c, SiteBot.Slug);
+            var why = s == null ? "متجر Sellybot نفسه لسه ماتعملش." : WaNotify.CantSend(c, s);
+            if (why != null) { Web.Error(res, 400, "wa_off", "رقم واتساب Sellybot مش جاهز: " + why + ". اربطه من «سيرفر الواتساب» ← «📱 رقم واتساب Sellybot نفسه»."); return; }
+            var st = Web.Int(b, "id") is int id ? Db.StoreById(c, id) : null;
+            if (st == null) { Web.Error(res, 404, "not_found", "المتجر مش موجود."); return; }
+            var phone = Offers.Norm(st.OwnerPhone);
+            if (phone == null) { Web.Error(res, 400, "no_phone", "صاحب المتجر ده مالوش رقم واتساب مظبوط في بياناته."); return; }
+            if (phone == s.WaNumber) { Web.Error(res, 400, "own_number", "ده رقم واتساب Sellybot نفسه."); return; }
+            if (WaOptOut.Has(c, s.Id, phone)) { Web.Error(res, 400, "opted_out", "الرقم ده بعت «وقف» لرقم Sellybot، فمش هنبعتله."); return; }
+            var text = (Web.Str(b, "text", MaxText + 50) ?? "").Trim();
+            if (text.Length < 2) { Web.Error(res, 400, "no_text", "اكتب الرسالة الأول."); return; }
+            if (text.Length > MaxText) { Web.Error(res, 400, "long_text", "الرسالة طويلة، خليها " + MaxText.ToString("N0") + " حرف بالكتير."); return; }
+            var body = Compose(text, st.Name);
+            var idem = "sb-one-" + st.Id + "-" + DateTime.UtcNow.Ticks;
+            try { why = Task.Run(() => WaNotify.ToCustomer(c, s, phone, body, idem)).GetAwaiter().GetResult(); }
+            catch (Exception ex) { Log.Error(ex); why = "حصلت مشكلة وإحنا بنبعت"; }
+            if (why != null) { Web.Error(res, 502, "send_failed", "الرسالة ماتبعتتش: " + why); return; }
+            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "phone", phone }, { "text", body } });
+        }
+
         // GET ?id=: one message's numbers and what became of each
         public static void Results(SqlConnection c, HttpRequest req, HttpResponse res)
         {
