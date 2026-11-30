@@ -201,7 +201,8 @@
   function draw() {
     var plus = C.hasF("statsplus"), d = st.d;
     var head = '<div class="st-head"><div><h2>📊 تحليلات متجري</h2><p>متجرك كسبان ولا خسران، بيبيع إيه، ومين أحسن زباينك' + (plus ? "، وأحسن وقت تبيع فيه" : "") + ".</p></div>" +
-      (plus && d ? '<a class="btn ghost sm" href="api/stats.ashx?export=1&' + query() + '" style="text-decoration:none">📥 نزّل Excel</a>' : "") + "</div>";
+      '<div class="pt-acts"><a class="btn ghost sm vid-btn" href="reels.html#stats" target="_blank" rel="noopener" title="تحليلات متجري خطوة بخطوة" style="text-decoration:none"><span aria-hidden="true">🎬</span> فيديو الشرح</a>' +
+      (plus && d ? '<a class="btn ghost sm" href="api/stats.ashx?export=1&' + query() + '" style="text-decoration:none">📥 نزّل Excel</a>' : "") + "</div></div>";
     var presets = PRESETS.map(function (p) { return '<button type="button" class="st-chip' + (st.p === p[0] ? " on" : "") + '" data-p="' + p[0] + '">' + p[1] + "</button>"; }).join("") +
       (plus ? '<button type="button" class="st-chip' + (st.p === "x" ? " on" : "") + '" data-p="x">📅 فترة تختارها</button>' : "");
     var range = st.p === "x" ? '<div class="st-range"><label>من <input type="date" id="stFrom" value="' + e(st.from) + '"></label><label>لحد <input type="date" id="stTo" value="' + e(st.to) + '"></label><button class="btn sm" type="button" id="stGo">اعرض</button></div>' : "";
