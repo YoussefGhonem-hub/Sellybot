@@ -1158,9 +1158,12 @@
           </div>
           <div class="card anim" id="caCard" style="animation-delay:.09s">
             <div class="row"><h3>📣 قياس تسجيلات Sellybot في إعلانات ميتا</h3><span class="space"></span><span class="pill" id="caPill">…</span></div>
-            <p class="sub">لما حد يعمل حساب جديد من الموقع، السيرفر بيبلّغ ميتا بالتسجيل ومعاه الإيميل ورقم الواتساب ورقم الحساب، متشفّرين قبل ما يطلعوا. كده ميتا تعرف مين اللي سجّل وإعلاناتك تتعلم أحسن. محتاج توكن مرة واحدة: Events Manager ← البكسل <span class="ltr">2169409460277527</span> ← الإعدادات ← Conversions API ← اعمل توكن. التوكن بيتحفظ هنا ومابيرجعش لأي حد.</p>
+            <p class="sub">لما حد يعمل حساب جديد من الموقع، السيرفر بيبلّغ ميتا بالتسجيل ومعاه الإيميل ورقم الواتساب ورقم الحساب، متشفّرين قبل ما يطلعوا. وأول ما يبدأ بجد (يضيف داتا متجره، أو يربط قناة، أو يبعت «متجري» للمراجعة) بيتبعت «بدأ التجربة» مرة واحدة. كده ميتا تعرف مين اللي سجّل وإعلاناتك تتعلم أحسن. محتاج توكن مرة واحدة: Events Manager ← البكسل <span class="ltr">2169409460277527</span> ← الإعدادات ← Conversions API ← اعمل توكن. التوكن بيتحفظ هنا ومابيرجعش لأي حد.</p>
             <label for="caToken">التوكن</label><input type="password" id="caToken" class="ltr" autocomplete="off" placeholder="الصق التوكن هنا">
+            <label for="caTest">كود التجربة (اختياري)</label><input type="text" id="caTest" class="ltr" maxlength="40" placeholder="TEST12345">
+            <div class="hint">لو حطيته، كل اللي بيتبعت يروح لتبويب Test Events بس ومايتحسبش في الإعلانات. امسحه بعد ما تخلص تجربة.</div>
             <div class="hint" id="caLast"></div>
+            <div class="hint" id="caTrial"></div>
             <div class="msg" id="caMsg"></div>
             <div class="row" style="margin-top:12px"><button class="btn" type="button" id="caSave">احفظ</button><button class="btn ghost" type="button" id="caDel" hidden>شيل التوكن</button></div>
           </div>
@@ -3184,13 +3187,16 @@
     var a; try { a = await api("selly-capi"); } catch (e) { $("caPill").textContent = "—"; return; }
     $("caPill").className = "pill" + (a.configured ? " ok" : "");
     $("caPill").textContent = a.configured ? "متفعّل · آخره " + a.last4 : "مش متفعّل";
-    $("caDel").hidden = !a.configured;
+    $("caDel").hidden = !a.configured; $("caTest").value = a.test || "";
+    var t = (a.trialLast || "").split("|");
+    $("caTrial").textContent = a.configured && t[0] ? "آخر «بدأ التجربة» اتبعت " + ago(t[1]) + ": " + (t[0] === "ok" ? "ميتا استلمته ✓" : "ميتا رفضته (" + t[0].replace(/^error: ?/, "") + ")") : "";
+    $("caPill").textContent += a.configured && a.test ? " · وضع التجربة" : "";
     var l = (a.last || "").split("|");
     $("caLast").textContent = a.configured ? (l[0] ? "آخر تسجيل اتبعت " + ago(l[1]) + ": " + (l[0] === "ok" ? "ميتا استلمته ✓" : "ميتا رفضته (" + l[0].replace(/^error: ?/, "") + ")") : "التوكن محفوظ. أول حساب جديد هيتبعت لميتا وهتشوف النتيجة هنا.") : "";
   }
   $("caSave").onclick = async function () {
     var btn = this; busy(btn, true); setMsg($("caMsg"), "");
-    try { await api("selly-capi", { token: $("caToken").value.trim() }); $("caToken").value = ""; toast("اتحفظ ✓"); loadCapi(); }
+    try { await api("selly-capi", { token: $("caToken").value.trim(), test: $("caTest").value.trim() }); $("caToken").value = ""; toast("اتحفظ ✓"); loadCapi(); }
     catch (e) { setMsg($("caMsg"), e.message); } finally { busy(btn, false); }
   };
   $("caDel").onclick = async function () {

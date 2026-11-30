@@ -1,9 +1,14 @@
 // Sellybot's OWN ads (the user, 2026-11-30): Meta rated the match quality of our CompleteRegistration 6.1 of 10, because it only got the
 // IP, the browser and the cookies. A new account now also goes to Meta from our server (the Conversions API) with the owner's email and
-// WhatsApp number and the account's id, all SHA-256 as Meta asks, and the visitor's own IP (Web.Ip: Cloudflare's CF-Connecting-IP, never
-// ours). The page's pixel (pixel.js) sends the same event with the same event id ("sb-reg-<id>") and the same external_id, so Meta counts
-// it once. Only the web sign-up (dashboard and the site chat): the phone app and the WhatsApp sign-up have no pixel and no ad click to match.
+// WhatsApp number and the account's id, all SHA-256 as Meta asks, and the visitor's own IP (VisitorIp). The page's pixel (pixel.js) sends
+// the same event with the same event id ("sb-reg-<id>") and the same external_id, so Meta counts it once.
+// StartTrial (the marketer, same day): once per account, from the server only, the first time the owner really starts: adds their store's
+// data, links a channel (WhatsApp, Messenger/Instagram, Telegram) or sends «متجري» for review. It happens later, in the dashboard or the
+// app, so the sign-up's cookies (_fbp/_fbc), IP, browser and page are kept on the store (Stores.Ad*) and go with it. The job lane looks
+// every 5 minutes (Jobs.cs) at accounts made on the website in the last 7 days (Meta takes events up to 7 days old).
+// Only the web sign-up (dashboard and the site chat): the phone app and the WhatsApp sign-up have no pixel and no ad click to match.
 // Off until the admin pastes a Conversions API token for the pixel (admin.html «📣 قياس تسجيلات Sellybot»); kept encrypted (Secrets).
+// A test code from Events Manager > Test Events (optional) sends everything to the test tab only, for trying it out.
 // Never in the way of the sign-up: it goes in the background and every failure is only written down for the admin to see.
 using System;
 using System.Collections.Generic;
@@ -13,6 +18,7 @@ using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
 using System.Web.Hosting;
@@ -22,52 +28,109 @@ namespace RiwaqChat
     public static class SellyAds
     {
         public const string Pixel = "2169409460277527";   // the same id as pixel.js
-        const string TokenKey = "SellyCapiToken", LastKey = "SellyCapiLast", Last4Key = "SellyCapiLast4";
+        const string TokenKey = "SellyCapiToken", LastKey = "SellyCapiLast", Last4Key = "SellyCapiLast4", TestKey = "SellyCapiTest", TrialKey = "SellyCapiTrialLast";
         static string MetaBase { get { return (Web.Setting("MetaGraphBase") ?? "https://graph.facebook.com").TrimEnd('/') + "/" + (Web.Setting("MetaCapiVersion") ?? "v27.0"); } }
         static readonly HttpClient Http = MakeHttp();
         static HttpClient MakeHttp() { ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; var h = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromSeconds(20) }; h.DefaultRequestHeaders.UserAgent.ParseAdd("Sellybot/1.0"); return h; }
 
+        const string Schema = @"
+IF COL_LENGTH('dbo.Stores', 'AdIp') IS NULL
+  ALTER TABLE dbo.Stores ADD AdIp NVARCHAR(60) NULL, AdUa NVARCHAR(500) NULL, AdFbp NVARCHAR(80) NULL, AdFbc NVARCHAR(600) NULL, AdUrl NVARCHAR(300) NULL, AdTrialAt DATETIME2 NULL;";
+        public static void Ensure(SqlConnection c) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); }
+
         public static string EventId(int storeId) { return "sb-reg-" + storeId; }
         static string H(string s) { using (var h = SHA256.Create()) { var b = h.ComputeHash(Encoding.UTF8.GetBytes(s)); var sb = new StringBuilder(64); foreach (var x in b) sb.Append(x.ToString("x2")); return sb.ToString(); } }
+        static long Unix(DateTime t) { return (long)(t - new DateTime(1970, 1, 1)).TotalSeconds; }
+        static string Now() { return Inbox.Iso(DateTime.UtcNow); }
+
+        // The visitor's own address for Meta (the pixel sees the same one): Cloudflare's CF-Connecting-IP, else the first address a proxy
+        // wrote in X-Forwarded-For, else the connecting one. Not Web.Ip: that one believes the headers only from Cloudflare's own servers,
+        // right for rate limits; here a wrong header only costs a weaker match, and a proxy in between must not turn every visitor into it.
+        public static string VisitorIp(HttpRequest req)
+        {
+            IPAddress a;
+            var cf = (req.Headers["CF-Connecting-IP"] ?? "").Trim();
+            if (IPAddress.TryParse(cf, out a)) return Plain(a);
+            foreach (var part in (req.Headers["X-Forwarded-For"] ?? "").Split(','))
+                if (IPAddress.TryParse(part.Trim(), out a) && !Private(a)) return Plain(a);
+            return IPAddress.TryParse(req.UserHostAddress ?? "", out a) ? Plain(a) : null;
+        }
+        static string Plain(IPAddress a) { return a.IsIPv4MappedToIPv6 ? a.MapToIPv4().ToString() : a.ToString(); }
+        static bool Private(IPAddress a)
+        {
+            if (IPAddress.IsLoopback(a)) return true;
+            if (a.IsIPv4MappedToIPv6) a = a.MapToIPv4();
+            var b = a.GetAddressBytes();
+            if (b.Length == 4) return b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] < 32) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254);
+            return a.IsIPv6LinkLocal || a.IsIPv6SiteLocal || (b[0] & 0xFE) == 0xFC;
+        }
 
         // ---------- the admin ----------
         public static Dictionary<string, object> Status(SqlConnection c)
         {
             return new Dictionary<string, object> { { "configured", !string.IsNullOrEmpty(Billing.Get(c, TokenKey)) }, { "last4", Billing.Get(c, Last4Key) ?? "" },
-                { "last", Billing.Get(c, LastKey) ?? "" }, { "pixel", Pixel } };
+                { "last", Billing.Get(c, LastKey) ?? "" }, { "trialLast", Billing.Get(c, TrialKey) ?? "" }, { "test", Billing.Get(c, TestKey) ?? "" }, { "pixel", Pixel } };
         }
-        // POST selly-capi {token} or {clear: true}
+        // POST selly-capi {token?, test?} or {clear: true}. An empty token keeps the saved one (to change the test code alone).
         public static void Save(SqlConnection c, Dictionary<string, object> b, HttpResponse res)
         {
             object cl;
-            if (b.TryGetValue("clear", out cl) && cl is bool && (bool)cl) { Billing.Set(c, TokenKey, ""); Billing.Set(c, Last4Key, ""); Billing.Set(c, LastKey, ""); Web.Json(res, 200, Status(c)); return; }
+            if (b.TryGetValue("clear", out cl) && cl is bool && (bool)cl)
+            {
+                foreach (var k in new[] { TokenKey, Last4Key, LastKey, TrialKey, TestKey }) Billing.Set(c, k, "");
+                Web.Json(res, 200, Status(c)); return;
+            }
             string token = Regex.Replace(Web.Str(b, "token", 600) ?? "", @"\s", "");
-            if (!Regex.IsMatch(token, "^[A-Za-z0-9_-]{40,600}$")) { Web.Error(res, 400, "bad_token", "ده مش شكل توكن Conversions API. انسخه كله من Events Manager ← الإعدادات ← Conversions API ← اعمل توكن."); return; }
-            Billing.Set(c, TokenKey, Secrets.Protect(token)); Billing.Set(c, Last4Key, token.Substring(token.Length - 4)); Billing.Set(c, LastKey, "");
+            string test = Regex.Replace(Web.Str(b, "test", 60) ?? "", @"\s", "");
+            if (test.Length > 0 && !Regex.IsMatch(test, "^[A-Za-z0-9_-]{3,40}$")) { Web.Error(res, 400, "bad_test", "كود التجربة شكله غلط. انسخه من Events Manager ← Test Events (زي TEST12345)."); return; }
+            if (token.Length == 0 && string.IsNullOrEmpty(Billing.Get(c, TokenKey))) { Web.Error(res, 400, "bad_token", "الصق التوكن الأول."); return; }
+            if (token.Length > 0)
+            {
+                if (!Regex.IsMatch(token, "^[A-Za-z0-9_-]{40,600}$")) { Web.Error(res, 400, "bad_token", "ده مش شكل توكن Conversions API. انسخه كله من Events Manager ← الإعدادات ← Conversions API ← اعمل توكن."); return; }
+                Billing.Set(c, TokenKey, Secrets.Protect(token)); Billing.Set(c, Last4Key, token.Substring(token.Length - 4)); Billing.Set(c, LastKey, ""); Billing.Set(c, TrialKey, "");
+            }
+            Billing.Set(c, TestKey, test);
             Web.Json(res, 200, Status(c));
         }
 
+        static string Token(SqlConnection c) { var box = Billing.Get(c, TokenKey); return string.IsNullOrEmpty(box) ? null : Secrets.Unprotect(box); }
+
+        static Dictionary<string, object> User(int storeId, string email, string phone, string ip, string ua, string fbp, string fbc)
+        {
+            var user = new Dictionary<string, object> { { "external_id", new[] { H(storeId.ToString()) } }, { "country", new[] { H("eg") } } };
+            if (!string.IsNullOrWhiteSpace(email)) user["em"] = new[] { H(email.Trim().ToLowerInvariant()) };
+            if (!string.IsNullOrEmpty(phone) && Regex.IsMatch(phone, @"^[1-9]\d{9,14}$")) user["ph"] = new[] { H(phone) };   // international digits: no +, no leading 0
+            if (!string.IsNullOrEmpty(ip)) user["client_ip_address"] = ip;
+            if (!string.IsNullOrEmpty(ua)) user["client_user_agent"] = ua;
+            if (fbp != null) user["fbp"] = fbp; if (fbc != null) user["fbc"] = fbc;
+            return user;
+        }
+        static string Body(SqlConnection c, Dictionary<string, object> ev)
+        {
+            string test = Billing.Get(c, TestKey);
+            return "{\"data\":[" + Web.Js.Serialize(ev) + "]" + (string.IsNullOrEmpty(test) ? "" : ",\"test_event_code\":" + Web.Js.Serialize(test)) + "}";
+        }
+
         // ---------- a new account from the web ----------
-        // What the page's pixel needs to send the same event: {eid, xid}. The server's own copy goes to Meta in the background.
+        // What the page's pixel needs to send the same event: {eid, xid}. The server's own copy goes to Meta in the background, and what
+        // StartTrial will need later is kept on the store.
         public static Dictionary<string, object> Registered(SqlConnection c, HttpRequest req, int storeId, string email, string phone)
         {
             var forPage = new Dictionary<string, object> { { "eid", EventId(storeId) }, { "xid", storeId.ToString() } };
             try
             {
-                string box = Billing.Get(c, TokenKey); if (string.IsNullOrEmpty(box)) return forPage;
-                string token = Secrets.Unprotect(box); if (token == null) { Billing.Set(c, LastKey, "error: التوكن ماتقراش، حطه تاني|" + Inbox.Iso(DateTime.UtcNow)); return forPage; }
-                var user = new Dictionary<string, object> { { "external_id", new[] { H(storeId.ToString()) } }, { "country", new[] { H("eg") } } };
-                if (!string.IsNullOrWhiteSpace(email)) user["em"] = new[] { H(email.Trim().ToLowerInvariant()) };
-                if (!string.IsNullOrEmpty(phone) && Regex.IsMatch(phone, @"^\d{10,15}$")) user["ph"] = new[] { H(phone) };   // international digits, no +
-                string ip = Web.Ip(req); if (!string.IsNullOrEmpty(ip) && ip != "unknown") user["client_ip_address"] = ip;
-                if (!string.IsNullOrEmpty(req.UserAgent)) user["client_user_agent"] = req.UserAgent.Length > 500 ? req.UserAgent.Substring(0, 500) : req.UserAgent;
+                string ip = VisitorIp(req), ua = req.UserAgent; if (ua != null && ua.Length > 500) ua = ua.Substring(0, 500);
                 string fbp = Cookie(req, "_fbp", @"^fb\.\d\.\d{10,14}\.\d{1,25}$", 80), fbc = Cookie(req, "_fbc", @"^fb\.\d\.\d{10,14}\.[A-Za-z0-9_\-]{8,500}$", 600);
-                if (fbp != null) user["fbp"] = fbp; if (fbc != null) user["fbc"] = fbc;
                 // the page they signed up on: our own address and a plain path, nothing from the query
                 var r = req.UrlReferrer; string url = r != null && Regex.IsMatch(r.AbsolutePath, @"^/[A-Za-z0-9/_\-.]{0,199}$") ? r.GetLeftPart(UriPartial.Path) : "https://sellybot.online/dashboard.html";
-                var ev = new Dictionary<string, object> { { "event_name", "CompleteRegistration" }, { "event_time", (long)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds },
-                    { "event_id", EventId(storeId) }, { "action_source", "website" }, { "event_source_url", url }, { "user_data", user } };
-                string body = "{\"data\":[" + Web.Js.Serialize(ev) + "]}";
+                if (url.Length > 300) url = "https://sellybot.online/dashboard.html";
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdIp=@ip, AdUa=@ua, AdFbp=@p, AdFbc=@f, AdUrl=@u WHERE Id=@s",
+                    "@ip", (object)ip ?? "", "@ua", (object)ua ?? DBNull.Value, "@p", (object)fbp ?? DBNull.Value, "@f", (object)fbc ?? DBNull.Value, "@u", url, "@s", storeId)) cmd.ExecuteNonQuery();
+
+                string token = Token(c); if (token == null) { if (!string.IsNullOrEmpty(Billing.Get(c, TokenKey))) Billing.Set(c, LastKey, "error: التوكن ماتقراش، حطه تاني|" + Now()); return forPage; }
+                var ev = new Dictionary<string, object> { { "event_name", "CompleteRegistration" }, { "event_time", Unix(DateTime.UtcNow) }, { "event_id", EventId(storeId) },
+                    { "action_source", "website" }, { "event_source_url", url }, { "user_data", User(storeId, email, phone, ip, ua, fbp, fbc) } };
+                string body = Body(c, ev);
                 HostingEnvironment.QueueBackgroundWorkItem(async ct =>
                 {
                     int[] wait = { 0, 30, 300 };   // three tries: now, in half a minute, in 5 minutes
@@ -75,13 +138,47 @@ namespace RiwaqChat
                     {
                         if (wait[i] > 0) { try { await Task.Delay(wait[i] * 1000, ct); } catch (TaskCanceledException) { return; } }
                         string err = await PostAsync(token, body); bool again = err != null && !err.StartsWith(Refused);
-                        try { using (var c2 = Db.Open()) Billing.Set(c2, LastKey, (err == null ? "ok" : "error: " + err) + "|" + Inbox.Iso(DateTime.UtcNow)); } catch (Exception ex) { Log.Error(ex); }
+                        try { using (var c2 = Db.Open()) Billing.Set(c2, LastKey, (err == null ? "ok" : "error: " + err) + "|" + Now()); } catch (Exception ex) { Log.Error(ex); }
                         if (err == null || !again) return;
                     }
                 });
             }
             catch (Exception ex) { Log.Error(ex); }
             return forPage;
+        }
+
+        // ---------- StartTrial: the first real step, once per account (Jobs.cs, every 5 minutes) ----------
+        const string Started = @"(EXISTS (SELECT 1 FROM dbo.KnowledgeItems k WHERE k.StoreId=s.Id) OR s.WaNumber IS NOT NULL
+  OR EXISTS (SELECT 1 FROM dbo.MetaLinks m WHERE m.StoreId=s.Id) OR EXISTS (SELECT 1 FROM dbo.TgLinks t WHERE t.StoreId=s.Id)
+  OR EXISTS (SELECT 1 FROM dbo.Shops h WHERE h.StoreId=s.Id AND h.SubmittedAt IS NOT NULL))";
+        class Due { public int Id; public string Email, Phone, Ip, Ua, Fbp, Fbc, Url; }
+        public static async Task Trials(SqlConnection c, CancellationToken ct)
+        {
+            string token = Token(c); if (token == null) return;
+            var last = Billing.Get(c, TrialKey) ?? ""; if (last.StartsWith("error: " + Refused)) return;   // wait for a new token
+            var due = new List<Due>();
+            using (var cmd = Db.Cmd(c, "SELECT TOP 20 s.Id, s.OwnerEmail, s.OwnerPhone, s.AdIp, s.AdUa, s.AdFbp, s.AdFbc, s.AdUrl FROM dbo.Stores s WHERE s.AdIp IS NOT NULL AND s.AdTrialAt IS NULL"
+                + " AND s.CreatedAt > DATEADD(DAY, -7, SYSUTCDATETIME()) AND " + Started + " ORDER BY s.Id"))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read()) due.Add(new Due { Id = (int)r[0], Email = r[1] as string, Phone = r[2] as string, Ip = r[3] as string, Ua = r[4] as string, Fbp = r[5] as string, Fbc = r[6] as string, Url = r[7] as string });
+            foreach (var d in due)
+            {
+                if (ct.IsCancellationRequested) return;
+                int n; using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdTrialAt=SYSUTCDATETIME() WHERE Id=@s AND AdTrialAt IS NULL", "@s", d.Id)) n = cmd.ExecuteNonQuery();
+                if (n == 0) continue;   // another run took it
+                var ev = new Dictionary<string, object> { { "event_name", "StartTrial" }, { "event_time", Unix(DateTime.UtcNow) }, { "event_id", "sb-trial-" + d.Id },
+                    { "action_source", "website" }, { "event_source_url", string.IsNullOrEmpty(d.Url) ? "https://sellybot.online/dashboard.html" : d.Url },
+                    { "user_data", User(d.Id, d.Email, d.Phone, string.IsNullOrEmpty(d.Ip) ? null : d.Ip, d.Ua, d.Fbp, d.Fbc) },
+                    { "custom_data", new Dictionary<string, object> { { "value", 1 }, { "currency", "EGP" } } } };
+                string err = await PostAsync(token, Body(c, ev));
+                Billing.Set(c, TrialKey, (err == null ? "ok" : "error: " + err) + "|" + Now());
+                if (err != null)
+                {
+                    // not sent: the next run tries again (Meta's id makes a second copy count once)
+                    using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdTrialAt=NULL WHERE Id=@s", "@s", d.Id)) cmd.ExecuteNonQuery();
+                    return;
+                }
+            }
         }
 
         static string Cookie(HttpRequest req, string name, string rx, int max)

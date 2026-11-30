@@ -9,6 +9,8 @@
 //           and account id for matching (the pixel hashes them itself; xid is the same external_id the server sends)
 (function () {
   var ID = "2169409460277527";
+  // only on the real site: a copy on this computer or a test site must not add visits and sign-ups to the real pixel
+  if (!/^(www\.)?sellybot\.online$/.test(location.hostname)) { window.sbTrack = function () { }; return; }
   var me = document.currentScript;
   var quiet = !!(me && me.hasAttribute("data-quiet"));
   var started = false;
