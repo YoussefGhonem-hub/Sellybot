@@ -967,10 +967,16 @@ ELSE
                 ChatHandler.LoopResult res;
                 try
                 {
-                    ChatHandler.Prepared prep;
-                    using (var c = Db.Open())
-                        prep = ChatHandler.Prepare(c, s, History(rows, imgs), "wa:" + chatKey, ChannelNote(c, s, chatKey, ownStore) + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : "") + pending, extra);
-                    res = await ChatHandler.Run(prep);
+                    try { res = await Answer(s, rows, imgs, chatKey, ownStore, pending, extra); }
+                    catch (Exception ex) when (imgs.Count > 0 && !(ex is OperationCanceledException))
+                    {
+                        // a picture Claude won't take (an animated sticker, a broken file): answer the words without it (2026-11-30, a
+                        // customer's sticker got no answer at all), the picture stays «[الزبون بعت صورة]»
+                        Log.Error(ex);
+                        WaTrace.Add(storeId, line, chatKey, "image_refused", "الصورة اترفضت (" + ex.GetBaseException().Message + ")، فالمساعد رد من غيرها");
+                        imgs.Clear();
+                        res = await Answer(s, rows, imgs, chatKey, ownStore, pending, extra);
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -1004,6 +1010,15 @@ ELSE
             }
             catch (OperationCanceledException) { }
             catch (Exception ex) { Log.Error(ex); }
+        }
+
+        // the assistant's answer to the chat as it stands (the pictures in imgs go in as real images)
+        static async Task<ChatHandler.LoopResult> Answer(StoreInfo s, List<Row> rows, Dictionary<long, ImageBlockParam> imgs, string chatKey, bool ownStore, string pending, List<ChatHandler.ExtraTool> extra)
+        {
+            ChatHandler.Prepared prep;
+            using (var c = Db.Open())
+                prep = ChatHandler.Prepare(c, s, History(rows, imgs), "wa:" + chatKey, ChannelNote(c, s, chatKey, ownStore) + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : "") + pending, extra);
+            return await ChatHandler.Run(prep);
         }
 
         // oldest first; messages in a row from the same side become one turn; starts and ends with the customer
