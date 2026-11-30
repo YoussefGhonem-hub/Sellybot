@@ -99,3 +99,16 @@ test('old messages are not answered: offline ones up to 15 minutes, live ones up
   // a Long-like timestamp (protobuf) works too
   assert.equal(ev(msg({ ts: { toNumber: () => NOW - 1 } })).payload.timestamp, NOW - 1);
 });
+
+test('a cart or a product from the WhatsApp catalog becomes words the assistant answers (it was dropped before)', () => {
+  const cart = ev(msg({ message: { orderMessage: { orderId: '987', token: 'T0K', itemCount: 1, orderTitle: 'تجربة مجانية شهر', totalAmount1000: { toNumber: () => 850000 }, totalCurrencyCode: 'EGP', thumbnail: new Uint8Array(3) } } }));
+  assert.equal(cart.payload.type, 'chat'); assert.equal(cart.payload.has_media, false); assert.equal(cart.download, false);
+  assert.equal(cart.payload.text, '🛒 سلة من كتالوج الواتساب (1 منتج):\n- تجربة مجانية شهر\nالإجمالي: 850 EGP');
+  assert.deepEqual({ id: cart.order.id, token: cart.order.token }, { id: '987', token: 'T0K' });
+  assert.equal(JSON.stringify(cart.payload).includes('T0K'), false);   // the token stays in the bridge
+  const free = ev(msg({ message: { orderMessage: { orderId: '9', itemCount: 3, message: 'عايزهم بكرة' } } }));
+  assert.equal(free.payload.text, '🛒 سلة من كتالوج الواتساب (3 منتجات):\n- (واتساب مابعتش أسماء المنتجات)\nكلام الزبون: عايزهم بكرة');
+  assert.equal(free.order, undefined);   // no token: nothing to ask WhatsApp
+  const prod = ev(msg({ message: { productMessage: { product: { title: 'تيشيرت أسود', priceAmount1000: 250000, currencyCode: 'EGP', description: 'قطن' }, body: 'متاح L؟' } } }));
+  assert.equal(prod.payload.text, '🛍️ منتج من كتالوج الواتساب: تيشيرت أسود — 250 EGP\nقطن\nكلام الزبون: متاح L؟');
+});

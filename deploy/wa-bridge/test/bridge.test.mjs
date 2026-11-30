@@ -305,6 +305,23 @@ test('webhook: a refused post is tried again; the ping says if Sellybot accepts 
   assert.equal(ping.body.ok, true); assert.equal(ping.body.status, 200);
 });
 
+test('a WhatsApp catalog cart reaches Sellybot as words, with every product WhatsApp gives for it', async () => {
+  const c = await api('POST', '/instances', { name: 'cart' }); const inst = c.body.instance.instance_uniquename;
+  await until(async () => (await api('GET', `/instances/${inst}/qr-code`)).body.qr);
+  fake.scan(inst, '201007778890');
+  await until(async () => (await api('GET', `/instances/${inst}/status`)).body.status === 'WORKING');
+  hooks.length = 0;
+  fake.incoming(inst, { from: '201112223334', msgId: 'CART1', order: { orderId: 'O77', itemCount: 3, orderTitle: 'تيشيرت', totalAmount1000: 700000, totalCurrencyCode: 'EGP' },
+    details: { price: { total: 700000, currency: 'EGP' }, products: [{ id: 'a', name: 'تيشيرت', quantity: 2 }, { id: 'b', name: 'كاب', quantity: 1 }] } });
+  const h = await until(() => hooksOf('message', inst)[0]);
+  assert.equal(h.body.payload.type, 'chat');
+  assert.equal(h.body.payload.text, '🛒 سلة من كتالوج الواتساب (3 منتجات):\n- تيشيرت × 2\n- كاب\nالإجمالي: 700 EGP');
+  hooks.length = 0;   // WhatsApp won't say: the cart's title still goes
+  fake.incoming(inst, { from: '201112223334', msgId: 'CART2', order: { orderId: 'O78', itemCount: 1, orderTitle: 'تجربة مجانية شهر' } });
+  const h2 = await until(() => hooksOf('message', inst)[0]);
+  assert.equal(h2.body.payload.text, '🛒 سلة من كتالوج الواتساب (1 منتج):\n- تجربة مجانية شهر');
+});
+
 test('the server refuses more numbers than it holds', async () => {
   for (let i = (await api('GET', '/instances')).body.instances.length; i < 4; i++) assert.equal((await api('POST', '/instances', {})).status, 201);
   const r = await api('POST', '/instances', {});

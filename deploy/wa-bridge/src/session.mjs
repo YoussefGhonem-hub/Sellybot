@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { Seen } from './dedupe.mjs';
 import { Pacer, typingMs } from './pace.mjs';
-import { toEvent, MAX_DOWNLOAD } from './parse.mjs';
+import { toEvent, cartText, MAX_DOWNLOAD } from './parse.mjs';
 import { toJid, digits, isLid } from './jid.mjs';
 import { mediaUrl } from './sign.mjs';
 
@@ -256,6 +256,12 @@ export class Session {
             p.media.url = mediaUrl(this.cfg.publicUrl, this.cfg.secret, this.id, file);
           }
         } catch (e) { this.log.warn('media download failed', { instance: this.id, error: e.message }); }
+      }
+      if (r.order && this.sock && typeof this.sock.getOrderDetails === 'function') {
+        try {   // the cart's product names; WhatsApp only puts the first one's in the message itself
+          const d = await Promise.race([this.sock.getOrderDetails(r.order.id, r.order.token), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 8000))]);
+          if (d && d.products && d.products.length) p.text = cartText(r.order.msg, d).slice(0, 4000);
+        } catch (e) { this.log.warn('cart details failed', { instance: this.id, error: e.message }); }
       }
       this.emit({ event: 'message', instance_id: this.id, payload: p });
     }

@@ -22,7 +22,7 @@ class Ev {
 }
 
 export class FakeWa {
-  constructor() { this.socks = new Map(); this.sent = []; this.notOnWa = new Set(); this.qrN = 0; this.codes = new Map(); this.bytes = new Map(); }
+  constructor() { this.socks = new Map(); this.sent = []; this.notOnWa = new Set(); this.qrN = 0; this.codes = new Map(); this.bytes = new Map(); this.orders = new Map(); }
 
   factory() {
     return async ({ id, dir }) => {
@@ -49,6 +49,7 @@ export class FakeWa {
           return { key, message: content.text ? { conversation: content.text } : { imageMessage: { caption: content.caption || '' } } };
         },
         async sendPresenceUpdate(state, jid) { self.sent.push({ instance: id, jid, presence: state, at: Date.now() }); },
+        async getOrderDetails(orderId, token) { const d = self.orders.get(orderId); if (!d || token !== 'TOK') throw new Error('item-not-found'); return d; },
         async onWhatsApp(jid) { const d = String(jid).split('@')[0]; return [{ jid, exists: !self.notOnWa.has(d) }]; },
         signalRepository: { lidMapping: { getPNForLID: async lid => (String(lid).startsWith('111') ? `2010${String(lid).slice(3, 11)}@s.whatsapp.net` : null) } },
         async logout() { try { fs.rmSync(`${dir}/creds.json`, { force: true }); } catch { } close(401); },
@@ -72,12 +73,14 @@ export class FakeWa {
     s._close(515);   // like WhatsApp: a fresh connection right after the scan
   }
 
-  incoming(id, { from, text, fromMe = false, image = false, voice = false, audio, seconds = 3, type = 'notify', msgId, lid, group = false }) {
+  incoming(id, { from, text, fromMe = false, image = false, voice = false, audio, seconds = 3, type = 'notify', msgId, lid, group = false, order, details }) {
     const s = this.#sock(id);
     const remoteJid = group ? '120363000000@g.us' : lid ? `${lid}@lid` : `${from}@s.whatsapp.net`;
     const message = image ? { imageMessage: { caption: text || '', mimetype: 'image/png', fileLength: 70 } }
+      : order ? { orderMessage: { token: 'TOK', ...order } }
       : voice ? { audioMessage: { ptt: true, mimetype: 'audio/ogg; codecs=opus', seconds, fileLength: 70 } } : { conversation: text };
     const m = { key: { remoteJid, fromMe, id: msgId || `IN${Date.now()}${Math.random().toString(36).slice(2, 7)}` }, messageTimestamp: Math.floor(Date.now() / 1000), pushName: 'Test', message };
+    if (order && details) this.orders.set(order.orderId, details);
     if (audio) this.bytes.set(m.key.id, Buffer.from(String(audio), 'base64'));
     s.ev.emit('messages.upsert', { messages: [m], type });
     return m.key.id;

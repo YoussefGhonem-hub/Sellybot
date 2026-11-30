@@ -16,6 +16,7 @@ const NOISE = new Set(['senderKeyDistributionMessage', 'messageContextInfo']);
 const TYPES = {
   conversation: 'chat', extendedTextMessage: 'chat', buttonsResponseMessage: 'chat', listResponseMessage: 'chat',
   templateButtonReplyMessage: 'chat', interactiveResponseMessage: 'chat',
+  orderMessage: 'chat', productMessage: 'chat',   // a cart / one product from the WhatsApp catalog: turned into words (cartText)
   imageMessage: 'image', videoMessage: 'video', ptvMessage: 'video', audioMessage: 'audio', documentMessage: 'document', stickerMessage: 'sticker',
   locationMessage: 'location', liveLocationMessage: 'location', contactMessage: 'vcard', contactsArrayMessage: 'vcard',
 };
@@ -42,11 +43,43 @@ function textOf(c, kind) {
     case 'listResponseMessage': return x.title || (x.singleSelectReply && x.singleSelectReply.selectedRowId) || '';
     case 'templateButtonReplyMessage': return x.selectedDisplayText || x.selectedId || '';
     case 'interactiveResponseMessage': return (x.body && x.body.text) || '';
+    case 'orderMessage': return cartText(x);
+    case 'productMessage': return productText(x);
     default: return '';
   }
 }
 
-// -> { payload, download } or { skip: 'empty' | 'ignored_chat' | 'system' | 'old' }
+const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
+const money = (v1000, cur) => { const v = num(v1000) / 1000; return v > 0 ? `${Math.round(v * 100) / 100} ${cur || ''}`.trim() : ''; };
+
+// A cart the customer sent from the store's WhatsApp catalog («View received cart»), in words the assistant and the owner read.
+// details: what sock.getOrderDetails gave (names + quantities); without it only the cart's title and count.
+export function cartText(o, details) {
+  o = o || {};
+  const items = ((details && details.products) || []).filter(p => p && p.name);
+  const count = num(o.itemCount) || items.reduce((a, p) => a + (num(p.quantity) || 1), 0);
+  const lines = [`🛒 سلة من كتالوج الواتساب${count ? ` (${count} ${count === 1 ? 'منتج' : 'منتجات'})` : ''}:`];
+  if (items.length) for (const p of items.slice(0, 20)) lines.push(`- ${clip(p.name, 120)}${num(p.quantity) > 1 ? ` × ${num(p.quantity)}` : ''}`);
+  else if (o.orderTitle) lines.push(`- ${clip(o.orderTitle, 160)}`);
+  else lines.push('- (واتساب مابعتش أسماء المنتجات)');
+  const total = money(o.totalAmount1000, o.totalCurrencyCode);
+  if (total) lines.push(`الإجمالي: ${total}`);
+  if (o.message) lines.push(`كلام الزبون: ${clip(o.message, 500)}`);
+  return lines.join('\n');
+}
+
+// One product the customer sent from the catalog (a product card in the chat).
+export function productText(x) {
+  const p = (x && x.product) || {};
+  const price = money(p.salePriceAmount1000 || p.priceAmount1000, p.currencyCode);
+  const lines = [`🛍️ منتج من كتالوج الواتساب: ${clip(p.title, 160) || '(من غير اسم)'}${price ? ` — ${price}` : ''}`];
+  if (p.description) lines.push(clip(p.description, 300));
+  if (x && x.body) lines.push(`كلام الزبون: ${clip(x.body, 500)}`);
+  return lines.join('\n');
+}
+
+// -> { payload, download, order? } or { skip: 'empty' | 'ignored_chat' | 'system' | 'old' }
+// order = { id, token, msg }: the session asks WhatsApp for the cart's products (the token is never sent on)
 // type: Baileys' upsert type ('notify' = live, 'append' = delivered after a reconnect)
 export function toEvent(m, { type = 'notify', now = Math.floor(Date.now() / 1000) } = {}) {
   const key = (m && m.key) || {};
@@ -75,5 +108,6 @@ export function toEvent(m, { type = 'notify', now = Math.floor(Date.now() / 1000
   // only a customer's picture (the assistant looks at it) or voice note (/stt hears it) is fetched; one too big is only described
   const size = media ? num(media.fileLength) : 0;
   const download = !!media && !payload.from_me && (t === 'image' || t === 'sticker' || t === 'ptt' || t === 'audio') && size <= MAX_DOWNLOAD;
-  return { payload, download };
+  const o = kind === 'orderMessage' ? c.orderMessage : null;
+  return o && o.orderId && o.token ? { payload, download, order: { id: o.orderId, token: o.token, msg: o } } : { payload, download };
 }
