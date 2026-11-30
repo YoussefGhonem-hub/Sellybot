@@ -80,7 +80,7 @@
       '</div>' +
       '<div class="card"><h3 style="margin:0 0 4px">🔎 الصلاحيات</h3><div class="hint" style="margin:0">فيسبوك لازم يدّي تطبيق Sellybot صلاحية النشر على الصفحة (pages_manage_posts)، وإنستجرام صلاحية النشر (instagram_content_publish). اكشف هنا قبل أول بوست.</div>' +
       '<div class="row" style="margin-top:12px"><button class="btn ghost sm" type="button" id="psCheck">🔎 اكشف الصلاحيات</button></div><div class="ps-ck" id="psCk"></div>' +
-      '<div class="hint" style="margin-top:14px;line-height:1.7">📏 <b>إنستجرام:</b> صورة أو فيديو بس (مش كلام لوحده)، والفيديو بينزل Reel: MP4 أو MOV، من 3 ثواني لـ 15 دقيقة، والأحسن طولي 9:16. لحد 2,200 حرف و30 هاشتاج.<br>📏 <b>الملفات:</b> الصورة لحد 8 ميجا، والفيديو لحد 250 ميجا. الملف بيتمسح من عندنا بعد 3 أيام من النشر.</div></div>' +
+      '<div class="hint" style="margin-top:14px;line-height:1.7">📏 <b>إنستجرام:</b> صورة أو فيديو بس (مش كلام لوحده)، والفيديو بينزل Reel: MP4 أو MOV، من 3 ثواني لـ 15 دقيقة، والأحسن طولي 9:16. لحد 2,200 حرف و30 هاشتاج.<br>📏 <b>الملفات:</b> الصورة لحد 8 ميجا، والفيديو لحد 250 ميجا. الملف بيتمسح من السيرفر عندنا أول ما فيسبوك وإنستجرام ياخدوه (ولو النشر فشل بيفضل 3 أيام عشان «جرّب تاني»).</div></div>' +
       '</div>' +
       '<div class="card" style="margin-top:16px"><div class="row"><h3 style="margin:0">🗂️ البوستات</h3><span class="space" style="flex:1"></span><button class="btn ghost sm" type="button" id="psReload">↻ حدّث</button></div><div class="ps-list" id="psList"><div class="skel"></div></div></div>';
 
@@ -112,7 +112,12 @@
     paintList(); count();
     clearTimeout(timer);
     // while something is on its way, look again every few seconds (only while this page shows)
-    if ((st.posts || []).some(busy)) timer = setTimeout(function () { if (root && root.offsetParent) load(true); }, 8000);
+    if ((st.posts || []).some(function (p) { return busy(p) || releasing(p); })) timer = setTimeout(function () { if (root && root.offsetParent) load(true); }, 8000);
+  }
+  // out everywhere, and its uploaded file about to go from our server (a Facebook video once Facebook has it): look again for a while
+  function releasing(p) {
+    var failed = (p.fb && p.fb.state === "fail") || (p.ig && p.ig.state === "fail");
+    return !failed && !p.fileGone && /posts\.ashx\?f=/.test(p.mediaUrl || "") && Date.now() - new Date(p.at).getTime() < 20 * 60000;
   }
   function busy(p) { return (p.fb && (p.fb.state === "wait" || p.fb.state === "proc")) || (p.ig && (p.ig.state === "wait" || p.ig.state === "proc")); }
 
@@ -273,7 +278,7 @@
       var future = new Date(p.at).getTime() > Date.now() + 30000;
       return '<div class="ps-it"><div class="ps-th">' + th + "</div><div style=\"min-width:0\">" +
         '<div class="ps-tx">' + (p.text ? e(p.text) : '<span class="hint">من غير كلام</span>') + "</div>" +
-        '<div class="ps-when2">' + (future ? "⏰ هينزل " : "🗓️ ") + e(when(p.at)) + (p.mediaName ? " · " + e(p.mediaName) : "") + (p.fileGone ? " · الملف اتمسح من عندنا" : "") + "</div>" +
+        '<div class="ps-when2">' + (future ? "⏰ هينزل " : "🗓️ ") + e(when(p.at)) + (p.mediaName ? ' · <bdi dir="ltr">' + e(p.mediaName) + "</bdi>" : "") + (p.fileGone ? " · الملف اتمسح من عندنا" : "") + "</div>" +
         '<div class="ps-st">' + target("📘 فيسبوك", p.fb, p) + target("📸 إنستجرام", p.ig, p) + "</div>" +
         '<div class="ps-acts">' + (failed ? '<button class="btn sm" type="button" data-retry="' + p.id + '">↻ جرّب تاني</button>' : "") +
         '<button class="btn ghost sm" type="button" data-del="' + p.id + '" data-wait="' + (waiting ? 1 : 0) + '">' + (waiting && future ? "🗑️ الغي الجدولة" : "🗑️ امسحه من هنا") + "</button></div>" +

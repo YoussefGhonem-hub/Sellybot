@@ -9,8 +9,9 @@
 //   works on it (a video takes a minute or more: status_code IN_PROGRESS → FINISHED) → POST /<ig>/media_publish {creation_id}.
 //   Needs instagram_content_publish (+ instagram_basic).
 // Meta fetches the file itself, so it must be on a public address: a reel is already (/reels/…), an upload is kept under
-// App_Data/site-posts and served by GET api/posts.ashx?f=<random name> (no sign-in; the name is the key), until 3 days after the
-// post is done; then the file goes (the row stays, with its links).
+// App_Data/site-posts and served by GET api/posts.ashx?f=<random name> (no sign-in; the name is the key), and deleted as soon as
+// the post is out everywhere it went (a Facebook video once Facebook says it has fetched it all); kept 3 days when something
+// failed, for «جرّب تاني». The row stays, with its links. Nothing is ever kept on the admin's phone: the page sends the file it picked.
 // When: «انشر دلوقتي» starts at once in the background; a time later is picked up by the background jobs (lane "posts", every few
 // minutes), and an Instagram video still being worked on by Meta is checked again there too.
 using System;
@@ -230,9 +231,9 @@ CREATE TABLE dbo.SitePosts(
                 using (var cmd = Db.Cmd(c, @"SELECT TOP 10 Id FROM dbo.SitePosts WHERE At <= SYSUTCDATETIME() AND (FbState IN ('wait','proc') OR IgState IN ('wait','proc'))
                     AND (ClaimedAt IS NULL OR ClaimedAt < DATEADD(MINUTE,-10,SYSUTCDATETIME())) ORDER BY At"))
                 using (var r = cmd.ExecuteReader()) while (r.Read()) ids.Add((int)r[0]);
-                try { Tidy(c); } catch (Exception ex) { Log.Error(ex); }
             }
             foreach (var id in ids) { if (ct.IsCancellationRequested) break; await Work(id, TimeSpan.FromSeconds(50), ct); }
+            try { await Tidy(ct); } catch (Exception ex) { Log.Error(ex); }
         }
 
         static bool Claim(SqlConnection c, int id)
@@ -266,7 +267,7 @@ CREATE TABLE dbo.SitePosts(
                         await Instagram(p, ig, ki);
                         while (p.IgState == Proc && DateTime.UtcNow < until && !ct.IsCancellationRequested)
                         {
-                            try { await Task.Delay(TimeSpan.FromSeconds(Web.Setting("SitePostsPollSec") == null ? 10 : int.Parse(Web.Setting("SitePostsPollSec"))), ct); } catch (TaskCanceledException) { break; }
+                            try { await Task.Delay(Poll, ct); } catch (TaskCanceledException) { break; }
                             await Instagram(p, ig, ki);
                         }
                     }
@@ -277,11 +278,60 @@ CREATE TABLE dbo.SitePosts(
                     {
                         bool open = (p.ToFb && (p.FbState == Wait || p.FbState == Proc)) || (p.ToIg && (p.IgState == Wait || p.IgState == Proc));
                         Set(c, id, "ClaimedAt=NULL" + (open ? "" : ", DoneAt=SYSUTCDATETIME()"));
+                        if (!open) p.DoneAt = DateTime.UtcNow;
                     }
+                }
+                // out everywhere: the uploaded file goes from our server now (a Facebook video once Facebook has fetched it all)
+                var left = DateTime.UtcNow + watch;
+                while (p.DoneAt.HasValue && !ct.IsCancellationRequested)
+                {
+                    var gone = await Release(p, fb, kf);
+                    if (gone != false || DateTime.UtcNow >= left) break;
+                    try { await Task.Delay(Poll, ct); } catch (TaskCanceledException) { break; }
                 }
             }
             catch (Exception ex) { Log.Error(ex); }
             finally { One.Release(); }
+        }
+
+        static TimeSpan Poll { get { int s; return TimeSpan.FromSeconds(int.TryParse(Web.Setting("SitePostsPollSec"), out s) && s > 0 ? s : 10); } }
+
+        // The uploaded file of a post that is out everywhere it went: deleted from our server as soon as Meta has it. A picture and an
+        // Instagram post are fetched before Meta answers; a Facebook video (file_url) is fetched after, so we ask Facebook first.
+        // A post where something failed keeps its file 3 days for «جرّب تاني» (Tidy). true = deleted (or nothing to delete),
+        // false = not yet (Facebook still fetching), null = can't tell now.
+        static async Task<bool?> Release(Post p, MetaLink fb, MetaCreds k)
+        {
+            if (p.MediaFile == null || p.FileGone) return true;
+            if ((p.ToFb && p.FbState != Done) || (p.ToIg && p.IgState != Done)) return null;
+            if (p.Media == "video" && p.ToFb && !string.IsNullOrEmpty(p.FbId))
+            {
+                if (fb == null || k == null) return null;
+                try
+                {
+                    var r = await MetaApp.Call(HttpMethod.Get, Uri.EscapeDataString(p.FbId) + "?fields=status", fb.Token, k.Secret);
+                    var st = WaJson.O(r, "status");
+                    string vs = st.HasValue ? (WaJson.S(st.Value, "video_status") ?? "") : "";
+                    var up = st.HasValue ? WaJson.O(st.Value, "uploading_phase") : null;
+                    string ups = up.HasValue ? (WaJson.S(up.Value, "status") ?? "") : "";
+                    if (vs == "error" || ups == "error")
+                    {
+                        FbFail(p, "فيسبوك ماقدرش ياخد الفيديو. اتأكد إنه MP4 أو MOV وجرّب تاني.");
+                        p.FbUrl = null; Save(p, "FbUrl=NULL, DoneAt=SYSUTCDATETIME()");
+                        return null;
+                    }
+                    if (!(ups == "complete" || vs == "ready" || vs == "processing" || vs == "published")) return false;
+                }
+                catch (MetaException) { return null; }
+            }
+            Gone(p);
+            return true;
+        }
+        static void Gone(Post p)
+        {
+            try { if (NameRx.IsMatch(p.MediaFile)) { var f = Path.Combine(Dir, p.MediaFile); if (File.Exists(f)) File.Delete(f); } }
+            catch (Exception ex) { Log.Error(ex); return; }
+            p.FileGone = true; Save(p, "FileGone=1");
         }
 
         static void Save(Post p, string sets, params object[] args) { using (var c = Db.Open()) Set(c, p.Id, sets, args); }
@@ -372,8 +422,25 @@ CREATE TABLE dbo.SitePosts(
             return ex.Message;
         }
 
-        // files of posts done 3 days ago (or made 10 days ago) go; pieces of an upload never used go after a day
-        static void Tidy(SqlConnection c)
+        // the files still here: out everywhere → Release (a Facebook video still being fetched waits for the next run); something failed
+        // and 3 days passed (or made 10 days ago) → gone. Pieces of an upload never used go after a day.
+        static async Task Tidy(CancellationToken ct)
+        {
+            var ready = new List<int>();
+            using (var c = Db.Open())
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 20 Id FROM dbo.SitePosts WHERE FileGone=0 AND MediaFile IS NOT NULL AND DoneAt IS NOT NULL AND ClaimedAt IS NULL
+                AND NOT (ToFb=1 AND FbState<>'done') AND NOT (ToIg=1 AND IgState<>'done')"))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) ready.Add((int)r[0]);
+            foreach (var id in ready)
+            {
+                if (ct.IsCancellationRequested) return;
+                Post p; MetaLink fb; MetaCreds k = null;
+                using (var c = Db.Open()) { p = Get(c, id); fb = MetaApp.Link(c, p.StoreId, MetaApp.Fb); if (fb != null) k = MetaApp.ForLink(c, fb); }
+                await Release(p, fb, k);
+            }
+            using (var c = Db.Open()) Old(c);
+        }
+        static void Old(SqlConnection c)
         {
             var gone = new List<Tuple<int, string>>();
             using (var cmd = Db.Cmd(c, @"SELECT TOP 50 Id, MediaFile FROM dbo.SitePosts WHERE FileGone=0 AND MediaFile IS NOT NULL
