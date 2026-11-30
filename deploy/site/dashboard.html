@@ -6923,12 +6923,14 @@
   function bcNums(n) { return bcPlural(n, "رقم واحد", "رقمين", "أرقام", "رقم"); }
   function bcPeople(n) { return bcPlural(n, "شخص واحد", "شخصين", "أشخاص", "شخص"); }   // Telegram: people, not numbers
   function bcWaOk() { return !!(bc && bc.service && bc.whatsapp); }
-  // how long n numbers take: a message every gapMin-gapMax seconds, at most `daily` a day, nothing at night
+  // how long n numbers take: batches of `batch` messages gapMin-gapMax seconds apart, restMin-restMax seconds between batches,
+  // at most `daily` a day, nothing at night
   function bcEta(n) {
-    var L = (bc && bc.limits) || { daily: 250, gapMin: 20, gapMax: 40 };
+    var L = (bc && bc.limits) || { daily: 250, gapMin: 10, gapMax: 20, batch: 5, restMin: 180, restMax: 300 };
     if (!n) return "";
     if (n > L.daily) return "على حوالي " + bcPlural(Math.ceil(n / L.daily), "يوم", "يومين", "أيام", "يوم") + " (" + fmt(L.daily) + " رسالة في اليوم بالكتير)";
-    var min = Math.ceil(n * (L.gapMin + L.gapMax) / 2 / 60);
+    var gap = (L.gapMin + L.gapMax) / 2, rest = ((L.restMin || 180) + (L.restMax || 300)) / 2, b = Math.max(1, L.batch || 5);
+    var min = Math.ceil((n * gap + Math.max(0, Math.ceil(n / b) - 1) * (rest - gap)) / 60);
     return min < 60 ? "في حوالي " + bcPlural(min, "دقيقة", "دقيقتين", "دقايق", "دقيقة") : "في حوالي " + bcPlural(Math.round(min / 60) || 1, "ساعة", "ساعتين", "ساعات", "ساعة");
   }
   function bcAudiences() { return [].slice.call(document.querySelectorAll("#bcAud input:checked")).map(function (x) { return x.value; }); }
@@ -6977,7 +6979,8 @@
     $("bcTestBox").hidden = !waOk;   // the test goes to a WhatsApp number
     if (!$("bcTestPhone").value && bc.ownerPhone) $("bcTestPhone").value = localPhone(bc.ownerPhone);
     var L = bc.limits || {};
-    $("bcSafe").innerHTML = "• الرسايل بتتبعت <b>واحدة واحدة</b>: رسالة كل " + fmt(L.gapMin) + " لـ " + fmt(L.gapMax) + " ثانية، مش كلها مرة واحدة.<br>" +
+    var restM = function (s) { var m = Math.round((s || 0) / 60); return s < 60 ? fmt(s) + " ثانية" : m === 1 ? "دقيقة" : m === 2 ? "دقيقتين" : fmt(m) + " دقايق"; };
+    $("bcSafe").innerHTML = "• الرسايل <b>مش بتتبعت لكله مرة واحدة</b>: بتتبعت على دفعات، كل " + fmt(L.batch || 5) + " رسايل ورا بعض (بين الواحدة والتانية " + fmt(L.gapMin) + " لـ " + fmt(L.gapMax) + " ثانية)، وبعدين راحة " + restM(L.restMin || 180) + " لـ " + restM(L.restMax || 300) + "، وهكذا.<br>" +
       "• <b>" + fmt(L.daily) + " رسالة في اليوم بالكتير</b>، والباقي بيكمّل لوحده تاني يوم. ومش بنبعت بالليل (من 11 بالليل لـ 9 الصبح).<br>" +
       "• كل رسالة في آخرها «ابعت <b>وقف</b>»، واللي يبعتها مايوصلهوش أي عرض تاني منك" + (bc.optouts ? " (لحد دلوقتي " + bcNums(bc.optouts) + ")" : "") + ".<br>" +
       "• ابعت لزباين عارفينك بس. الرسايل لناس ماتعرفكش هي أكتر حاجة بتخلي واتساب يقفل الرقم، لأنهم بيعملوا بلاغ (Report).<br>" +

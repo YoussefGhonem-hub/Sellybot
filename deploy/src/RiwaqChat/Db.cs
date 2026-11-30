@@ -975,6 +975,8 @@ IF OBJECT_ID('dbo.TgContacts') IS NULL
 IF COL_LENGTH('dbo.BcSends', 'Channel') IS NULL ALTER TABLE dbo.BcSends ADD Channel NVARCHAR(4) NOT NULL CONSTRAINT DF_BcSends_Channel DEFAULT 'wa';
 -- our own WhatsApp server's ticks (2026-11-30): Status 'sent' = one grey tick, 'delivered' = reached the phone (two ticks), ReadAt = blue ticks
 IF COL_LENGTH('dbo.BcSends', 'DeliveredAt') IS NULL ALTER TABLE dbo.BcSends ADD DeliveredAt DATETIME2 NULL, ReadAt DATETIME2 NULL;
+-- the admin's message (MerchantReach.cs, 2026-11-30): 'c' = someone who wrote to Sellybot's number, not a merchant (gets the «وقف» line)
+IF COL_LENGTH('dbo.BcSends', 'Kind') IS NULL ALTER TABLE dbo.BcSends ADD Kind NVARCHAR(2) NULL;
 -- the offer's picture as Telegram keeps it after the first send (file_id), so it's uploaded once per offer
 IF COL_LENGTH('dbo.Broadcasts', 'TgPhoto') IS NULL ALTER TABLE dbo.Broadcasts ADD TgPhoto NVARCHAR(300) NULL;
 -- once: the chats the bots had before this (customers' messages still kept)

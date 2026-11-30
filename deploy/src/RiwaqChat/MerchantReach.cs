@@ -238,13 +238,37 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
             return new Dictionary<string, object>
             {
                 { "cant", WaNotify.CantSend(c, s) ?? "" }, { "number", s.WaNumber ?? "" },
-                { "limits", new Dictionary<string, object> { { "daily", Offers.DailyCap(c) }, { "gapMin", Offers.GapMin(c) }, { "gapMax", Offers.GapMax(c) }, { "maxText", MaxText }, { "quiet", Web.Setting("WaQuietHours", "23-9") } } },
+                { "limits", new Dictionary<string, object>(Offers.Pace(c)) { { "maxText", MaxText }, { "quiet", Web.Setting("WaQuietHours", "23-9") } } },
                 { "sentDay", sentDay }, { "optouts", optouts }, { "night", WaNotify.QuietUntil().HasValue },
+                { "contacts", Contacts(c, s).Count },
                 { "current", current }, { "history", history },
             };
         }
 
-        // POST {ids:[store ids], text}: one message to those merchants' numbers
+        // Everyone else who wrote to Sellybot's own WhatsApp number (BcContacts of «sellybot», as «ابعت عرض» keeps them for any store;
+        // the user, 2026-11-30: «لكل الارقام اللي على الواتس»), minus the merchants (they're in the list above), «وقف» and our own number
+        static List<Offers.Who> Contacts(SqlConnection c, StoreInfo s)
+        {
+            var skip = new HashSet<string>();
+            if (!string.IsNullOrEmpty(s.WaNumber)) skip.Add(s.WaNumber);
+            using (var cmd = Db.Cmd(c, "SELECT Phone FROM dbo.WaOptOuts WHERE StoreId=@s", "@s", s.Id))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) skip.Add((string)r[0]);
+            using (var cmd = Db.Cmd(c, "SELECT OwnerPhone FROM dbo.Stores WHERE IsAdmin=0 AND OwnerPhone IS NOT NULL"))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) { var p = Offers.Norm(r[0] as string); if (p != null) skip.Add(p); }
+            var list = new List<Offers.Who>();
+            using (var cmd = Db.Cmd(c, "SELECT Phone, Name FROM dbo.BcContacts WHERE StoreId=@s AND WaLastAt IS NOT NULL ORDER BY WaLastAt DESC", "@s", s.Id))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                {
+                    var p = r[0] as string;
+                    if (string.IsNullOrEmpty(p) || !skip.Add(p)) continue;
+                    list.Add(new Offers.Who { Phone = p, Name = Cut(r[1] as string, 100), Kind = "c" });
+                }
+            return list;
+        }
+
+        // POST {ids:[store ids], contacts: true|false, text}: one message to those merchants' numbers, and (contacts) to everyone
+        // else who wrote to Sellybot's WhatsApp number
         public static void Send(SqlConnection c, Dictionary<string, object> b, HttpResponse res)
         {
             var s = Db.StoreBySlug(c, SiteBot.Slug);
@@ -258,7 +282,8 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
             object v;
             if (b.TryGetValue("ids", out v) && v is System.Collections.IEnumerable && !(v is string))
                 foreach (var x in (System.Collections.IEnumerable)v) { int id; if (int.TryParse(Convert.ToString(x, CultureInfo.InvariantCulture), out id)) ids.Add(id); }
-            if (ids.Count == 0) { Web.Error(res, 400, "nobody", "اختار تاجر واحد على الأقل."); return; }
+            object cv; bool contacts = b.TryGetValue("contacts", out cv) && cv is bool && (bool)cv;
+            if (ids.Count == 0 && !contacts) { Web.Error(res, 400, "nobody", "اختار تاجر واحد على الأقل، أو «كل اللي كلّمونا على الواتساب»."); return; }
 
             var stop = new HashSet<string>();
             using (var cmd = Db.Cmd(c, "SELECT Phone FROM dbo.WaOptOuts WHERE StoreId=@s", "@s", s.Id))
@@ -274,11 +299,13 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
                     if (stop.Contains(p)) { skipped++; continue; }
                     to.Add(new Offers.Who { Phone = p, Name = Cut(r["Name"] as string, 100) });
                 }
+            int merchants = to.Count;
+            if (contacts) foreach (var w in Contacts(c, s)) if (seen.Add(w.Phone)) to.Add(w);
             if (to.Count == 0) { Web.Error(res, 400, "nobody", skipped > 0 ? "كل اللي اخترتهم بعتوا «وقف»، فمش هنبعتلهم." : "مفيش أرقام في اللي اخترته."); return; }
             if (to.Count > Offers.MaxPerOffer) { Web.Error(res, 400, "too_many", "الرسالة الواحدة تروح لـ " + Offers.MaxPerOffer.ToString("N0") + " رقم بالكتير."); return; }
             Offers.Create(c, s, text, null, null, new List<string> { Audience }, to);
             Jobs.Kick();   // the first message goes out now, not at the next timer
-            var d = SendState(c); d["queued"] = to.Count; d["skipped"] = skipped;
+            var d = SendState(c); d["queued"] = to.Count; d["skipped"] = skipped; d["merchantsQueued"] = merchants; d["contactsQueued"] = to.Count - merchants;
             Web.Json(res, 200, d);
         }
 
@@ -290,10 +317,11 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
             var d = Offers.OfferJson(c, id, false);
             if (d == null || !((string[])d["audience"]).Contains(Audience)) { Web.Error(res, 404, "not_found", "الرسالة دي مش موجودة."); return; }
             var rows = new List<Dictionary<string, object>>();
-            using (var cmd = Db.Cmd(c, "SELECT Phone, Name, Status, Note, SentAt, StoppedAt, DeliveredAt, ReadAt FROM dbo.BcSends WHERE BroadcastId=@b AND StoreId=@s ORDER BY Id", "@b", id, "@s", s.Id))
+            using (var cmd = Db.Cmd(c, "SELECT Phone, Name, Status, Note, SentAt, StoppedAt, DeliveredAt, ReadAt, Kind FROM dbo.BcSends WHERE BroadcastId=@b AND StoreId=@s ORDER BY Id", "@b", id, "@s", s.Id))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
                     rows.Add(new Dictionary<string, object> { { "phone", r["Phone"] }, { "name", r["Name"] as string ?? "" }, { "status", r["Status"] }, { "note", r["Note"] as string ?? "" },
+                        { "contact", (r["Kind"] as string) == "c" },
                         { "sentAt", Iso(r["SentAt"]) }, { "stopped", r["StoppedAt"] != DBNull.Value },
                         { "deliveredAt", Iso(r["DeliveredAt"]) }, { "readAt", Iso(r["ReadAt"]) } });
             d["rows"] = rows;

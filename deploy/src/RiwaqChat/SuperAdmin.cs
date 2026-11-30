@@ -978,6 +978,8 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                         case "merchants-send": if (!post) break; MerchantReach.Send(c, b, res); return;
                         case "merchants-results": MerchantReach.Results(c, req, res); return;
                         case "merchants-control": if (!post) break; MerchantReach.Control(c, b, res); return;
+                        // the WhatsApp offers' pace for every store and Sellybot's own number: batches, the gap inside one, the rest, a day's cap
+                        case "bc-pace": Offers.PaceApi(c, post ? b : null, res); return;
                         case "welcome": if (post) MerchantReach.WelcomeSave(c, b, res); else Web.Json(res, 200, MerchantReach.WelcomeJson(c)); return;
                         case "password": if (!post) break; ChangePassword(c, adminId.Value, b, res); return;
                     }

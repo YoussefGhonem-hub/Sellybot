@@ -47,17 +47,36 @@ class NeedBar extends StatelessWidget {
   }
 }
 
-/// how long n numbers take: a message every gapMin-gapMax seconds, at most `daily` a day, nothing at night
+/// how long n numbers take: batches of `batch` messages gapMin-gapMax seconds apart, restMin-restMax seconds between batches,
+/// at most `daily` a day, nothing at night
 String bcEta(Json bc, int n) {
   final l = bc.m('limits');
-  final daily = l.i('daily', 250), gMin = l.i('gapMin', 20), gMax = l.i('gapMax', 40);
+  final daily = l.i('daily', 250);
   if (n <= 0) return '';
   if (n > daily) return 'على حوالي ${plural((n / daily).ceil(), 'يوم', 'يومين', 'أيام', 'يوم')} (${fmt(daily)} رسالة في اليوم بالكتير)';
-  final min = (n * (gMin + gMax) / 2 / 60).ceil();
+  final min = bcEtaMin(l, n);
   if (min < 60) return 'في حوالي ${plural(min, 'دقيقة', 'دقيقتين', 'دقايق', 'دقيقة')}';
   final h = (min / 60).round();
   return 'في حوالي ${plural(h < 1 ? 1 : h, 'ساعة', 'ساعتين', 'ساعات', 'ساعة')}';
 }
+
+/// minutes for n WhatsApp messages at the batches' pace (Offers.Pace on the server)
+int bcEtaMin(Json l, int n) {
+  final b = l.i('batch', 5) < 1 ? 1 : l.i('batch', 5);
+  final gap = (l.i('gapMin', 10) + l.i('gapMax', 20)) / 2, rest = (l.i('restMin', 180) + l.i('restMax', 300)) / 2;
+  final rests = (n / b).ceil() - 1;
+  return ((n * gap + (rests < 0 ? 0 : rests) * (rest - gap)) / 60).ceil();
+}
+
+/// seconds as words: «40 ثانية», «دقيقة», «دقيقتين», «5 دقايق»
+String bcSecs(int s) {
+  final m = (s / 60).round();
+  return s < 60 ? '${fmt(s)} ثانية' : m == 1 ? 'دقيقة' : m == 2 ? 'دقيقتين' : '${fmt(m)} ${m <= 10 ? 'دقايق' : 'دقيقة'}';
+}
+
+/// the pace in one line, for the safety notes
+String bcPace(Json l) =>
+    'على دفعات: كل ${fmt(l.i('batch', 5))} رسايل ورا بعض (بين الواحدة والتانية ${fmt(l.i('gapMin', 10))}-${fmt(l.i('gapMax', 20))} ثانية) وبعدين راحة ${bcSecs(l.i('restMin', 180))} لـ ${bcSecs(l.i('restMax', 300))}';
 
 /// the message as the customer sees it: {الاسم} -> a sample name (or nothing)
 String bcCompose(String text, String name) {

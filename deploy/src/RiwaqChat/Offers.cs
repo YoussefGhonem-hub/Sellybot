@@ -17,8 +17,8 @@
 //            them, and a customer who blocked the bot is skipped until they write to it again
 // Never to a number that sent «وقف» (WaOptOuts) or to the store's own number.
 //
-// WhatsApp bans numbers that blast messages, and the store's number is its business. So: one offer at a time per store, a random
-// 20-40 seconds between messages, at most BcDailyCap (250) a day per store, nothing at night (WaNotify.QuietUntil), the customer's
+// WhatsApp bans numbers that blast messages, and the store's number is its business. So: one offer at a time per store, in
+// batches (5 messages 10-20 seconds apart, then 3-5 minutes' rest: Batch / GapMin / RestMin below), at most BcDailyCap (250) a day per store, nothing at night (WaNotify.QuietUntil), the customer's
 // first name when it's known ({الاسم}), and every message ends with how to stop them («وقف»), which Egypt's data protection law
 // (151/2020) asks of direct marketing too. Each message is kept in the customer's WhatsApp chat, so the assistant knows the offer
 // when they answer it, and Wapilot's echo of it is known as ours.
@@ -55,8 +55,63 @@ namespace RiwaqChat
         public const string Footer = "لو مش عايز توصلك رسايلنا، ابعت «وقف».";
 
         public static int DailyCap(SqlConnection c) { int v; return int.TryParse(Billing.Get(c, "BcDailyCap"), out v) && v > 0 ? v : 250; }
-        public static int GapMin(SqlConnection c) { int v; return int.TryParse(Billing.Get(c, "BcGapMin"), out v) && v >= 5 ? v : 20; }
-        public static int GapMax(SqlConnection c) { int v, min = GapMin(c); return int.TryParse(Billing.Get(c, "BcGapMax"), out v) && v >= min ? v : Math.Max(min, 40); }
+        // In batches (the user, 2026-11-30: «مش عايز الرسالة تتبعت لكله مرة واحدة… تبعت 5 وتستنى شوية وبعدها تبعت 5 تانيين»):
+        // BcBatch (5) WhatsApp messages a random BcGapMin-BcGapMax (10-20) seconds apart, then a random BcRestMin-BcRestMax
+        // (180-300) seconds' rest, and so on. The admin changes them in «📱 أرقام التجار» ← «⚙️ سرعة الإرسال» (superadmin.ashx bc-pace).
+        public static int GapMin(SqlConnection c) { int v; return int.TryParse(Billing.Get(c, "BcGapMin"), out v) && v >= 5 ? v : 10; }
+        public static int GapMax(SqlConnection c) { int v, min = GapMin(c); return int.TryParse(Billing.Get(c, "BcGapMax"), out v) && v >= min ? v : Math.Max(min, 20); }
+        public static int Batch(SqlConnection c) { int v; return int.TryParse(Billing.Get(c, "BcBatch"), out v) && v >= 1 && v <= 50 ? v : 5; }
+        public static int RestMin(SqlConnection c) { int v; return int.TryParse(Billing.Get(c, "BcRestMin"), out v) && v >= 30 ? v : 180; }
+        public static int RestMax(SqlConnection c) { int v, min = RestMin(c); return int.TryParse(Billing.Get(c, "BcRestMax"), out v) && v >= min ? v : Math.Max(min, 300); }
+        // what the pages show (and work out how long a list takes from)
+        public static Dictionary<string, object> Pace(SqlConnection c)
+        {
+            return new Dictionary<string, object> { { "daily", DailyCap(c) }, { "gapMin", GapMin(c) }, { "gapMax", GapMax(c) }, { "batch", Batch(c) }, { "restMin", RestMin(c) }, { "restMax", RestMax(c) } };
+        }
+
+        // GET (b == null): the pace; POST {daily, batch, gapMin, gapMax, restMin, restMax}: the admin sets it for every store and Sellybot's own number
+        public static void PaceApi(SqlConnection c, Dictionary<string, object> b, HttpResponse res)
+        {
+            if (b == null) { Web.Json(res, 200, Pace(c)); return; }
+            var rules = new[]
+            {
+                Tuple.Create("daily", "BcDailyCap", 20, 1000, "عدد الرسايل في اليوم من 20 لـ 1000."),
+                Tuple.Create("batch", "BcBatch", 1, 50, "عدد الرسايل في الدفعة من 1 لـ 50."),
+                Tuple.Create("gapMin", "BcGapMin", 5, 600, "الفرق بين رسايل الدفعة من 5 ثواني لـ 600 ثانية."),
+                Tuple.Create("gapMax", "BcGapMax", 5, 600, "الفرق بين رسايل الدفعة من 5 ثواني لـ 600 ثانية."),
+                Tuple.Create("restMin", "BcRestMin", 30, 3600, "الراحة بين الدفعات من 30 ثانية لـ 3600 ثانية (ساعة)."),
+                Tuple.Create("restMax", "BcRestMax", 30, 3600, "الراحة بين الدفعات من 30 ثانية لـ 3600 ثانية (ساعة)."),
+            };
+            var vals = new Dictionary<string, int>();
+            foreach (var r in rules)
+            {
+                var v = Web.Int(b, r.Item1);
+                if (v == null || v < r.Item3 || v > r.Item4) { Web.Error(res, 400, "bad_" + r.Item1, r.Item5); return; }
+                vals[r.Item1] = v.Value;
+            }
+            if (vals["gapMax"] < vals["gapMin"]) { Web.Error(res, 400, "bad_gap", "أكبر فرق لازم يكون أكبر من أصغر فرق أو قدّه."); return; }
+            if (vals["restMax"] < vals["restMin"]) { Web.Error(res, 400, "bad_rest", "أطول راحة لازم تكون أطول من أقصر راحة أو قدّها."); return; }
+            foreach (var r in rules) Billing.Set(c, r.Item2, vals[r.Item1].ToString(CultureInfo.InvariantCulture));
+            Web.Json(res, 200, Pace(c));
+        }
+
+        // after one WhatsApp message of the offer (sent or failed): a short gap inside the batch, or the rest once a batch is done
+        static void After(SqlConnection c, int bid, Random rnd, bool clearNote)
+        {
+            int done, left;
+            using (var cmd = Db.Cmd(c, @"SELECT SUM(CASE WHEN Status NOT IN ('waiting','sending','skipped') THEN 1 ELSE 0 END), SUM(CASE WHEN Status='waiting' THEN 1 ELSE 0 END)
+                FROM dbo.BcSends WHERE BroadcastId=@b AND Channel='wa'", "@b", bid))
+            using (var r = cmd.ExecuteReader()) { r.Read(); done = r.IsDBNull(0) ? 0 : r.GetInt32(0); left = r.IsDBNull(1) ? 0 : r.GetInt32(1); }
+            int batch = Batch(c);
+            if (left > 0 && done > 0 && done % batch == 0)
+            {
+                int rest = rnd.Next(RestMin(c), RestMax(c) + 1), mins = Math.Max(1, (int)Math.Round(rest / 60.0));
+                Set(c, bid, "NextAt=DATEADD(SECOND,@g,SYSUTCDATETIME()), Note=@n", "@g", rest,
+                    "@n", "☕ استراحة بين الدفعات: الدفعة الجاية بعد حوالي " + (mins == 1 ? "دقيقة" : mins == 2 ? "دقيقتين" : mins + " دقايق") + "، عشان الرقم يفضل في أمان.");
+                return;
+            }
+            Set(c, bid, "NextAt=DATEADD(SECOND,@g,SYSUTCDATETIME())" + (clearNote ? ", Note=NULL" : ""), "@g", rnd.Next(GapMin(c), GapMax(c) + 1));
+        }
 
         // ---------- numbers ----------
         // A number as typed or as Excel kept it -> international digits ("01001234567", "1001234567" (Excel drops the 0),
@@ -82,7 +137,7 @@ namespace RiwaqChat
         }
 
         // Phone = the WhatsApp number, or (Ch "tg") the Telegram chat id
-        public class Who { public string Phone, Name, Ch = "wa"; }
+        public class Who { public string Phone, Name, Ch = "wa", Kind; }   // Kind "c": in the admin's message, someone who wrote to Sellybot's number (not a merchant)
 
         // Everyone a store's WhatsApp customer wrote: kept for the «wa» audiences (WaMessages themselves are cleared after 60 days)
         public static void Seen(SqlConnection c, int storeId, string chatKey)
@@ -386,8 +441,8 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
                 "@a", string.Join(",", audiences), "@n", to.Count))
                 id = (int)cmd.ExecuteScalar();
             var t = new DataTable();
-            foreach (var col in new[] { "BroadcastId", "StoreId", "Phone", "Name", "Status", "Channel" }) t.Columns.Add(col, col.EndsWith("Id") ? typeof(int) : typeof(string));
-            foreach (var w in to) t.Rows.Add(id, s.Id, w.Phone, (object)w.Name ?? DBNull.Value, "waiting", w.Ch ?? "wa");
+            foreach (var col in new[] { "BroadcastId", "StoreId", "Phone", "Name", "Status", "Channel", "Kind" }) t.Columns.Add(col, col.EndsWith("Id") ? typeof(int) : typeof(string));
+            foreach (var w in to) t.Rows.Add(id, s.Id, w.Phone, (object)w.Name ?? DBNull.Value, "waiting", w.Ch ?? "wa", (object)w.Kind ?? DBNull.Value);
             using (var bulk = new SqlBulkCopy(c) { DestinationTableName = "dbo.BcSends", BulkCopyTimeout = 120 })
             {
                 foreach (DataColumn col in t.Columns) bulk.ColumnMappings.Add(col.ColumnName, col.ColumnName);
@@ -512,13 +567,13 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
                     return new Step();
                 }
             }
-            long rowId; string phone, name;
+            long rowId; string phone, name, kind;
             using (var cmd = Db.Cmd(c, @";WITH n AS (SELECT TOP 1 * FROM dbo.BcSends WITH (ROWLOCK, UPDLOCK, READPAST) WHERE BroadcastId=@b AND Status='waiting' AND Channel=@ch ORDER BY Id)
-                UPDATE n SET Status='sending', ClaimedAt=SYSUTCDATETIME() OUTPUT INSERTED.Id, INSERTED.Phone, INSERTED.Name;", "@b", bid, "@ch", ch))
+                UPDATE n SET Status='sending', ClaimedAt=SYSUTCDATETIME() OUTPUT INSERTED.Id, INSERTED.Phone, INSERTED.Name, INSERTED.Kind;", "@b", bid, "@ch", ch))
             using (var r = cmd.ExecuteReader())
             {
-                if (!r.Read()) { rowId = 0; phone = name = null; }
-                else { rowId = r.GetInt64(0); phone = r.GetString(1); name = r.IsDBNull(2) ? null : r.GetString(2); }
+                if (!r.Read()) { rowId = 0; phone = name = kind = null; }
+                else { rowId = r.GetInt64(0); phone = r.GetString(1); name = r.IsDBNull(2) ? null : r.GetString(2); kind = r.IsDBNull(3) ? null : r.GetString(3); }
             }
             if (rowId == 0) { Set(c, bid, "NextAt=SYSUTCDATETIME()"); return new Step(); }   // another run took it: look again
             bool stopped;
@@ -547,8 +602,10 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
                 }
                 image = pic.Item1;
             }
-            // the admin's message to merchants (MerchantReach.cs): Name is the store's name, {المتجر} in the text
-            var body = audience == MerchantReach.Audience ? MerchantReach.Compose(text, name) : Compose(text, name);
+            // the admin's message to merchants (MerchantReach.cs): Name is the store's name, {المتجر} in the text; the people who wrote
+            // to Sellybot's number in the same message (Kind "c") get it like any offer: their first name and the «وقف» line
+            var body = audience == MerchantReach.Audience && kind != "c" ? MerchantReach.Compose(text, name)
+                     : Compose(audience == MerchantReach.Audience ? text.Replace("{المتجر}", "") : text, name);
             if (tg)
             {
                 // kept in the customer's Telegram chat too, so the assistant knows the offer when they answer it
@@ -631,7 +688,7 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
             {
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.BcSends SET Status='sent', SentAt=SYSUTCDATETIME(), WaMsgId=@m WHERE Id=@id", "@id", st.RowId, "@m", (object)msgId ?? DBNull.Value))
                     cmd.ExecuteNonQuery();
-                Set(c, st.Bid, "NextAt=DATEADD(SECOND,@g,SYSUTCDATETIME()), Note=NULL", "@g", rnd.Next(GapMin(c), GapMax(c) + 1));
+                After(c, st.Bid, rnd, true);
                 return;
             }
             if (st.Mine.HasValue) using (var cmd = Db.Cmd(c, "DELETE FROM dbo.WaMessages WHERE Id=@id", "@id", st.Mine.Value)) cmd.ExecuteNonQuery();
@@ -645,7 +702,7 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
                 return;
             }
             using (var cmd = Db.Cmd(c, "UPDATE dbo.BcSends SET Status='failed', Note=@n WHERE Id=@id", "@id", st.RowId, "@n", Cut(fail.Message, 300))) cmd.ExecuteNonQuery();
-            Set(c, st.Bid, "NextAt=DATEADD(SECOND,@g,SYSUTCDATETIME())", "@g", rnd.Next(GapMin(c), GapMax(c) + 1));
+            After(c, st.Bid, rnd, false);
         }
 
         // Wapilot only queues a message: a few minutes later, ask what became of it (went out, or not, e.g. a number not on WhatsApp)
@@ -766,7 +823,7 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
                 { "telegram", bot != null && bot.Token != null }, { "telegramBot", bot != null ? bot.Username ?? "" : "" },
                 { "whatsapp", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) }, { "cant", WaNotify.CantSend(c, s) ?? "" },
                 { "storeNumber", s.WaNumber ?? "" }, { "ownerPhone", s.OwnerPhone ?? "" },
-                { "limits", new Dictionary<string, object> { { "daily", DailyCap(c) }, { "gapMin", GapMin(c) }, { "gapMax", GapMax(c) }, { "maxText", MaxText }, { "maxList", MaxList }, { "maxOffer", MaxPerOffer } } },
+                { "limits", new Dictionary<string, object>(Pace(c)) { { "maxText", MaxText }, { "maxList", MaxList }, { "maxOffer", MaxPerOffer } } },
                 { "sentDay", sentDay }, { "optouts", optouts }, { "audiences", Counts(c, s) },
                 { "list", new Dictionary<string, object> { { "total", ListCount(c, s.Id) }, { "bySource", bySource }, { "recent", recent } } },
                 { "ask", ask },
