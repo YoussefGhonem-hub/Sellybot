@@ -2371,6 +2371,7 @@
           <a class="btn" id="hmOpenChat" target="_blank" rel="noopener">💬 جرّب شاتك</a>
           <button class="btn ghost" type="button" data-goto="data">📚 ضيف داتا</button>
           <button class="btn ghost" type="button" data-goto="install">🛍️ ضيفه لمتجرك</button>
+          <a class="btn ghost vid-btn" href="reels.html#home" target="_blank" rel="noopener" title="«الرئيسية» خطوة بخطوة"><span aria-hidden="true">🎬</span> فيديو الشرح</a>
         </div>
       </div>
       <div class="hm-phone" aria-hidden="true">
@@ -9286,7 +9287,8 @@
   var PAGE_VID = { data: ["files", "3 حلقات: من ملف، من Shopify، من EasyOrders"], look: ["look", "شكل الشات خطوة بخطوة"], install: ["install", "تضيف الشات لموقعك خطوة بخطوة"],
     wa: ["whatsapp", "تربط واتساب متجرك خطوة بخطوة"], plan: ["plan", "تشترك أو تجدد باقتك خطوة بخطوة"],
     social: ["messenger", "تربط صفحتك والإنستجرام خطوة بخطوة"], telegram: ["telegram", "تعمل بوت متجرك على تيليجرام خطوة بخطوة"],
-    calc: ["calc", "تحسب مكسبك من كل أوردر خطوة بخطوة"] };   // «📊 تحليلات متجري» draws its own title: its link is in stats.js
+    calc: ["calc", "تحسب مكسبك من كل أوردر خطوة بخطوة"], settings: ["assistant", "اسم المساعد وأسلوبه خطوة بخطوة"], customers: ["customers", "«زبايني» خطوة بخطوة"],
+    sellychat: ["inbox", "«محادثاتي» انت وفريقك خطوة بخطوة"], offers: ["offers", "تبعت عرض لزباينك خطوة بخطوة"], council: ["council", "«فكّر معانا» خطوة بخطوة"] };   // «📊 تحليلات متجري» draws its own title: its link is in stats.js
   Object.keys(PAGE_VID).forEach(function (k) {
     var t = document.querySelector('section[data-panel="' + k + '"] > .page-title');
     if (!t) return;
