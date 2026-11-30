@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/lock.dart';
 import '../../core/me.dart';
+import '../../core/sales.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
 import 'council_parse.dart';
@@ -466,7 +467,7 @@ class _MCouncilScreenState extends State<MCouncilScreen> with WidgetsBindingObse
   // ---------- top-up ----------
   void _topOpen({bool scrollTo = false}) {
     final c = cn;
-    if (c == null) return;
+    if (c == null || noSales) return;   // the phone: no top-up (../../core/sales.dart)
     if (!topOpen) {
       final packs = c.ls('packs');
       final best = packs.isEmpty ? null : (packs.length > 2 ? packs[1] : packs.last);
@@ -613,7 +614,7 @@ class _MCouncilScreenState extends State<MCouncilScreen> with WidgetsBindingObse
               const SizedBox(height: 12),
               KeyedSubtree(key: outKey, child: outMode.isEmpty ? _who(context) : _out(context, c)),
               if (curTalk != null) ...[const SizedBox(height: 12), KeyedSubtree(key: talkKey, child: _talk(context, c))],
-              if (topOpen) ...[const SizedBox(height: 12), KeyedSubtree(key: topKey, child: _top(context, c))],
+              if (topOpen && !noSales) ...[const SizedBox(height: 12), KeyedSubtree(key: topKey, child: _top(context, c))],
               const SizedBox(height: 12),
               _ideasList(context, c),
               const SizedBox(height: 12),
@@ -657,11 +658,11 @@ class _MCouncilScreenState extends State<MCouncilScreen> with WidgetsBindingObse
         ]),
         Text(empty ? 'الرصيد خلص' : 'يكفي حوالي ${_ideas(c.n('balance'))}', style: TextStyle(color: empty ? s.err : s.muted, fontSize: 13)),
         const SizedBox(height: 8),
-        const IconLine('♾️', Text('التوكنز مابتخلصش بوقت، وكل شحنة بتزيد على الباقي.')),
+        IconLine('♾️', Text(noSales ? 'التوكنز مابتخلصش بوقت.' : 'التوكنز مابتخلصش بوقت، وكل شحنة بتزيد على الباقي.')),
         const IconLine('🧾', Text('رصيد لوحده: مالهوش علاقة برسايل باقتك.')),
         const IconLine('💬', Text('بعد الرأي تقدر تكمّل كلام معاهم في نفس الفكرة.')),
-        if (c.n('free') > 0) IconLine('🎁', Text(empty && !c.b('everPaid') ? 'خلّصت الهدية (${_tok(c.n('free'))}). اشحن وكمّل.' : 'هدية للتجربة: ${_tok(c.n('free'))}.')),
-        if (!pending) ...[
+        if (c.n('free') > 0) IconLine('🎁', Text(empty && !c.b('everPaid') ? 'خلّصت الهدية (${_tok(c.n('free'))}).${noSales ? '' : ' اشحن وكمّل.'}' : 'هدية للتجربة: ${_tok(c.n('free'))}.')),
+        if (!pending && !noSales) ...[
           const SizedBox(height: 8),
           FilledButton(onPressed: () => setState(() => _topOpen(scrollTo: true)), child: const Text('➕ اشحن توكنز')),
         ],
@@ -677,10 +678,10 @@ class _MCouncilScreenState extends State<MCouncilScreen> with WidgetsBindingObse
     final recent = dec != null && DateTime.now().difference(dec).inMilliseconds < 3 * 86400000;
     Widget box(Widget child) => Padding(padding: const EdgeInsets.only(top: 10), child: child);
     if (t.s('status') == 'pending') {
-      return box(Note('⏳ طلب شحن ${egp(t.n('amount'))} (${_tok(t.n('tokens'))}) بيتراجع. التوكنز هتتضاف أول ما نتأكد من التحويل.',
-          color: s.warn, action: TextButton(onPressed: () => _topCancel(t), child: const Text('إلغاء الطلب'))));
+      return box(Note(noSales ? '⏳ في ${_tok(t.n('tokens'))} هيتضافوا لرصيدك قريب.' : '⏳ طلب شحن ${egp(t.n('amount'))} (${_tok(t.n('tokens'))}) بيتراجع. التوكنز هتتضاف أول ما نتأكد من التحويل.',
+          color: s.warn, action: noSales ? null : TextButton(onPressed: () => _topCancel(t), child: const Text('إلغاء الطلب'))));
     }
-    if (t.s('status') == 'rejected' && recent) return box(Note('❌ طلب الشحن (${egp(t.n('amount'))}) اترفض${t.s('adminNote').isNotEmpty ? ': ${t.s('adminNote')}' : '.'}', color: s.err));
+    if (t.s('status') == 'rejected' && recent && !noSales) return box(Note('❌ طلب الشحن (${egp(t.n('amount'))}) اترفض${t.s('adminNote').isNotEmpty ? ': ${t.s('adminNote')}' : '.'}', color: s.err));
     if (t.s('status') == 'approved' && recent) return box(Note('✅ اتضاف ${_tok(t.n('tokens'))} لرصيدك.', color: s.ok));
     return const SizedBox.shrink();
   }
@@ -690,7 +691,7 @@ class _MCouncilScreenState extends State<MCouncilScreen> with WidgetsBindingObse
     final s = Sb.of(context), open = guideOpen ?? false;
     final b = c.n('balance'), avg = _avg, ask = c.i('avgAsk') < 1 ? 1 : c.i('avgAsk');
     final n = (b / avg).floor(), m = ((b - avg) / ask).floor(), p = avg + 3 * ask;
-    final path = 'فكرة + 3 رسايل = حوالي ${_tok(p)}، يعني ${_egp(p)}. ${b <= 0 ? 'رصيدك خلص، اشحن وابدأ.' : 'رصيدك (${_tok(b)}) يكفي حوالي ${_ideas(b)}${n >= 2 && m > 0 ? '، أو فكرة واحدة و${_msgsN(m)}' : n == 1 && m > 0 ? ' و${_msgsN(m)}' : ''}.'}';
+    final path = 'فكرة + 3 رسايل = حوالي ${_tok(p)}${noSales ? '' : '، يعني ${_egp(p)}'}. ${b <= 0 ? (noSales ? 'رصيدك خلص.' : 'رصيدك خلص، اشحن وابدأ.') : 'رصيدك (${_tok(b)}) يكفي حوالي ${_ideas(b)}${n >= 2 && m > 0 ? '، أو فكرة واحدة و${_msgsN(m)}' : n == 1 && m > 0 ? ' و${_msgsN(m)}' : ''}.'}';
     const tabs = ['🎯 بتفيدك في إيه', '✍️ اكتبها صح', '⚖️ افهم الرأي', '💬 كمّل ووفّر'];
     TextStyle lead = const TextStyle(fontSize: 14, height: 1.65);
     Widget card(String ic, String t, String sub) => Container(
@@ -705,7 +706,7 @@ class _MCouncilScreenState extends State<MCouncilScreen> with WidgetsBindingObse
         );
     final List<Widget> body = switch (gAt) {
       0 => [
-          richText(context, 'عرض أو سعر غلط ممكن يخسّرك كتير، وغالبًا بتعرف بعد ما تكون صرفت. هنا بتعرض الفكرة **قبل ما تصرف عليها**: 7 مستشارين، كل واحد بيبصّلها من زاوية، يدوّروا على عيوبها ومميزاتها. وده كله بحوالي **${_egp(avg)}**.', style: lead),
+          richText(context, 'عرض أو سعر غلط ممكن يخسّرك كتير، وغالبًا بتعرف بعد ما تكون صرفت. هنا بتعرض الفكرة **قبل ما تصرف عليها**: 7 مستشارين، كل واحد بيبصّلها من زاوية، يدوّروا على عيوبها ومميزاتها.${noSales ? '' : ' وده كله بحوالي **${_egp(avg)}**.'}', style: lead),
           card('🛡️', 'تشوف المشكلة قبل ما تحصل', 'أخطر 3 حاجات ممكن توقّع الفكرة، مكتوبين قدامك.'),
           card('🧭', 'رأي واحد، مش «على حسب»', 'اعملها، أو ماتعملهاش، أو عدّلها كده. ومعاه نسبة الثقة وأقوى رأي ضده.'),
           card('👣', 'تعرف تبدأ منين', '5 خطوات بالترتيب، على قد متجر صغير.'),
@@ -758,8 +759,8 @@ class _MCouncilScreenState extends State<MCouncilScreen> with WidgetsBindingObse
               style: TextStyle(color: s.muted, fontSize: 13, height: 1.55)),
         ],
       _ => [
-          card('💬', 'رسالة في نفس الفكرة', 'حوالي ${_tok(ask)} (${_egp(ask)})\nغيّرت رقم، أو عايز تفهم خطوة، أو مش مقتنع بحاجة.'),
-          card('💡', 'فكرة جديدة', 'حوالي ${_tok(avg)} (${_egp(avg)})\nقرار تاني خالص، أو عايز النقاش كله من الأول.'),
+          card('💬', 'رسالة في نفس الفكرة', 'حوالي ${_tok(ask)}${noSales ? '' : ' (${_egp(ask)})'}\nغيّرت رقم، أو عايز تفهم خطوة، أو مش مقتنع بحاجة.'),
+          card('💡', 'فكرة جديدة', 'حوالي ${_tok(avg)}${noSales ? '' : ' (${_egp(avg)})'}\nقرار تاني خالص، أو عايز النقاش كله من الأول.'),
           const SizedBox(height: 10),
           const Text('أحسن طريقة تمشي بيها', style: TextStyle(fontWeight: FontWeight.w700)),
           for (final (i, t) in const [
@@ -860,7 +861,7 @@ class _MCouncilScreenState extends State<MCouncilScreen> with WidgetsBindingObse
           child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : const Text('🧠 فكّروا معايا'),
         ),
         const SizedBox(height: 6),
-        Text(empty ? 'اشحن الأول عشان تعرض فكرة جديدة.' : 'الفكرة بتاخد حوالي ${_tok(c.n('avg'))}، ولو ماطلعوش برأي مابتتحسبش.', style: TextStyle(color: s.muted, fontSize: 12.5)),
+        Text(empty ? (noSales ? 'رصيدك خلص.' : 'اشحن الأول عشان تعرض فكرة جديدة.') : 'الفكرة بتاخد حوالي ${_tok(c.n('avg'))}، ولو ماطلعوش برأي مابتتحسبش.', style: TextStyle(color: s.muted, fontSize: 12.5)),
         FormMsg(msg),
       ]),
     );
@@ -1108,8 +1109,8 @@ class _MCouncilScreenState extends State<MCouncilScreen> with WidgetsBindingObse
         const SizedBox(height: 6),
         if (empty)
           Row(children: [
-            Expanded(child: Text('رصيدك خلص. اشحن توكنز وكمّل كلامك.', style: TextStyle(color: s.muted, fontSize: 12.5))),
-            TextButton(onPressed: () => setState(() => _topOpen(scrollTo: true)), child: const Text('اشحن توكنز')),
+            Expanded(child: Text(noSales ? 'رصيدك خلص.' : 'رصيدك خلص. اشحن توكنز وكمّل كلامك.', style: TextStyle(color: s.muted, fontSize: 12.5))),
+            if (!noSales) TextButton(onPressed: () => setState(() => _topOpen(scrollTo: true)), child: const Text('اشحن توكنز')),
           ])
         else
           Text('المستشارين فاكرين الفكرة ورأيهم. الرسالة بتاخد حوالي ${_tok(c.n('avgAsk'))}، وبتزيد شوية كل ما الكلام يطول. لو عندك فكرة تانية، اكتبها فوق.',

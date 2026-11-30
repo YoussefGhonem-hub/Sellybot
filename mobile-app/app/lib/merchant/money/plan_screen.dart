@@ -86,7 +86,7 @@ class _PlanScreenState extends State<PlanScreen> {
 
   // ---------- what the owner can do (doAct) ----------
   void _doKind(PlanCtx c) {
-    if (noSales) return;   // iPhone: the plan and usage only (../../core/sales.dart)
+    if (noSales) return;   // the phone: the plan and usage only (../../core/sales.dart)
     if (widget.planId > 0) {
       _openRequest(c, widget.planId);
       return;
@@ -255,7 +255,7 @@ class _PlanScreenState extends State<PlanScreen> {
         builder: (context, c, reload) {
           final s = Sb.of(context);
           final live = c.liveReq(okId);
-          // iPhone sells nothing (../../core/sales.dart): the plan, its dates and the usage only
+          // the phone app sells nothing (../../core/sales.dart): the plan, its dates and the usage only
           if (noSales) {
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),

@@ -220,7 +220,7 @@ class _MWaLinesScreenState extends State<MWaLinesScreen> {
     } else if (wl.b('canAdd')) {
       t = 'اشتراكك شامل ${fmt(wl.i('allowed'))} رقم، ومربوط منهم ${fmt(lines.length)}. ضيف الرقم واربطه من موبايل الموظف.';
       button = adding ? null : OutlinedButton(onPressed: () => setState(() => adding = true), child: const Text('➕ ضيف رقم واتساب'));
-    } else if (noSales) {   // iPhone: no price and no way to pay (../../core/sales.dart)
+    } else if (noSales) {   // the phone: no price and no way to pay (../../core/sales.dart)
       t = 'اشتراكك شامل ${fmt(wl.i('allowed'))} رقم، ومربوط منهم ${fmt(lines.length)}.';
     } else {
       t = wl.n('addNow') > 0

@@ -521,7 +521,7 @@ void goStep(BuildContext context, Json x, Future<void> Function(String) onGo) {
 
 /// G.acts.rent: the checks, then the plan's own request form with kind "shop"
 void rentGo(BuildContext context, Future<void> Function(String) onGo) {
-  if (noSales) {   // iPhone: the plan and usage only, no rent to pay (../../core/sales.dart)
+  if (noSales) {   // the phone: the plan and usage only, no rent to pay (../../core/sales.dart)
     onGo('/m/plan');
     return;
   }

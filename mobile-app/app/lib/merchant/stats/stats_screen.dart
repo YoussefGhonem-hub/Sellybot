@@ -2,7 +2,7 @@
 //   GET stats.ashx?p=month|last|3m|6m|12m|x (&from&to for x) &src=shop|shopify|eo|excel|hand → the numbers
 //   GET ?export=1 (+ the same) → Excel to the share sheet (statsplus)
 // The full parts (profit, tips, cities, hours, slow products, a chosen period, Excel) come when the plan has "statsplus"; the server
-// leaves them out otherwise. On iPhone (noSales) ns=1: what was paid to Sellybot is counted inside «مصاريف ثابتة», no price shown.
+// leaves them out otherwise. On the phone (noSales) ns=1: what was paid to Sellybot is counted inside «مصاريف ثابتة», no price shown.
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 

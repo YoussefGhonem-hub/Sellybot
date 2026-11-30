@@ -135,7 +135,7 @@ class _MWaScreenState extends State<MWaScreen> {
 
   /// the web's renderLock(…, "wa", up): the WhatsApp service (an add-on), or the plan that has it inside when that one ended
   Widget _upsell(BuildContext context, Json up) {
-    if (noSales) {   // iPhone: the state only, no price or button (../../core/sales.dart)
+    if (noSales) {   // the phone: the state only, no price or button (../../core/sales.dart)
       final ended = up.b('addon') && up.s('until').isNotEmpty;
       return CardBox(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

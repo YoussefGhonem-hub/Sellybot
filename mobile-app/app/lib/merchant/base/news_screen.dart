@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/me.dart';
+import '../../core/sales.dart';
 import '../../ui/kit.dart';
 import '../../ui/web_screen.dart';
 
@@ -16,8 +17,13 @@ const _tabs = {
   'meta': '/m/meta', 'telegram': '/m/tg', 'tg': '/m/tg', 'growth': '/m/growth', 'support': '/m/support', 'shopify': '/m/shopify', 'easyorders': '/m/easyorders',
 };
 
+/// a price in EGP, in Latin or Arabic digits: «850 ج.م», «٣٠٠ جنيه»
+final _price = RegExp(r'[0-9٠-٩][0-9٠-٩,٬.]*\s*(ج\.م|جنيه)');
+
 bool newsVisible(Json n) {
   if (n.b('shop') && !Me.I.hasShop) return false;
+  // the phone sells nothing (../../core/sales.dart): no news that leads to «باقتي» or tells a price to pay
+  if (noSales && (n.m('link').s('tab') == 'plan' || _price.hasMatch('${n.s('title')} ${n.s('text')} ${n['items'] ?? ''}'))) return false;
   final f = n['feature'];
   final list = f is List ? f.map((e) => '$e').toList() : f is String && f.isNotEmpty ? [f] : <String>[];
   return list.isEmpty || list.any(Me.I.can);

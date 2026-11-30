@@ -224,7 +224,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
 
   // ------------------------------------------------------------------ the warning bars (render(), renderWaBanner, renderReplyBanner)
   Widget _bar(BuildContext context, String icon, String title, String sub, String cta, VoidCallback onTap, {bool full = false, double? pctUsed, bool sale = false}) {
-    if (sale && noSales) {   // iPhone: the state only, no way to pay (../../core/sales.dart)
+    if (sale && noSales) {   // the phone: the state only, no way to pay (../../core/sales.dart)
       sub = planInfo;
       cta = '💎 باقتي';
       onTap = () => context.push('/m/plan');

@@ -37,7 +37,7 @@ class NeedBar extends StatelessWidget {
       border: s.warn.withValues(alpha: .45),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(n.$1, style: const TextStyle(fontWeight: FontWeight.w600, height: 1.55)),
-        // iPhone: no button that leads to buying (../../core/sales.dart)
+        // the phone: no button that leads to buying (../../core/sales.dart)
         if (!(noSales && n.$2.startsWith('/m/plan'))) ...[
           const SizedBox(height: 10),
           Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(onPressed: () => context.push(n.$2), child: Text(n.$3))),
