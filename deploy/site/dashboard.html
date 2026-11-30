@@ -4366,7 +4366,7 @@
     try {
       if (!signupPhone($("sPhone").value)) { setMsg("sMsg", "اكتب رقمك على الواتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر)."); $("sPhone").focus(); shake(); return; }
       me = await api("api/auth.ashx?action=signup", { method: "POST", json: { name: $("sName").value, slug: $("sSlug").value, email: $("sEmail").value, phone: $("sPhone").value, password: $("sPass").value } });
-      if (window.sbTrack) window.sbTrack("CompleteRegistration");   // Sellybot's ads (pixel.js): a new account
+      if (window.sbTrack) window.sbTrack("CompleteRegistration", {}, { eid: me && me.ads && me.ads.eid, xid: me && me.ads && me.ads.xid, em: $("sEmail").value });   // Sellybot's ads (pixel.js, SellyAds.cs): a new account
       showApp(true); toast("تم إنشاء متجرك 🎉 ابدأ ضيف الداتا");
     } catch (err) { setMsg("sMsg", err.message); shake(); }
     finally { $("sBtn").classList.remove("loading"); }

@@ -955,6 +955,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                         case "devices-out": if (!post) break; AdminApp.OthersOut(ctx, c, adminId.Value, b, res); return;
                         case "device-push": if (!post) break; AdminApp.SetPush(c, adminId.Value, b, res); return;
                         case "apns": if (post) Apns.Save(c, b, res); else Web.Json(res, 200, Apns.Status(c)); return;
+                        case "selly-capi": if (post) SellyAds.Save(c, b, res); else Web.Json(res, 200, SellyAds.Status(c)); return;   // «📣 قياس تسجيلات Sellybot» (SellyAds.cs)
                         case "apns-test": if (!post) break; Apns.Test(c, adminId.Value, res); return;
                         case "overview": Web.Json(res, 200, Overview(c)); return;
                         case "jobs": Web.Json(res, 200, Jobs.Stats(c)); return;   // «⏱️ الشغل التلقائي» (Jobs.cs)

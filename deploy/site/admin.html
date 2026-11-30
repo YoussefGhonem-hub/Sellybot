@@ -1156,6 +1156,14 @@
             <div class="msg" id="apMsg"></div>
             <div class="row" style="margin-top:12px"><button class="btn" type="button" id="apSave">احفظ</button><button class="btn ghost" type="button" id="apTest" hidden>ابعت إشعار تجربة</button><button class="btn ghost" type="button" id="apDel" hidden>شيل المفتاح</button></div>
           </div>
+          <div class="card anim" id="caCard" style="animation-delay:.09s">
+            <div class="row"><h3>📣 قياس تسجيلات Sellybot في إعلانات ميتا</h3><span class="space"></span><span class="pill" id="caPill">…</span></div>
+            <p class="sub">لما حد يعمل حساب جديد من الموقع، السيرفر بيبلّغ ميتا بالتسجيل ومعاه الإيميل ورقم الواتساب ورقم الحساب، متشفّرين قبل ما يطلعوا. كده ميتا تعرف مين اللي سجّل وإعلاناتك تتعلم أحسن. محتاج توكن مرة واحدة: Events Manager ← البكسل <span class="ltr">2169409460277527</span> ← الإعدادات ← Conversions API ← اعمل توكن. التوكن بيتحفظ هنا ومابيرجعش لأي حد.</p>
+            <label for="caToken">التوكن</label><input type="password" id="caToken" class="ltr" autocomplete="off" placeholder="الصق التوكن هنا">
+            <div class="hint" id="caLast"></div>
+            <div class="msg" id="caMsg"></div>
+            <div class="row" style="margin-top:12px"><button class="btn" type="button" id="caSave">احفظ</button><button class="btn ghost" type="button" id="caDel" hidden>شيل التوكن</button></div>
+          </div>
           <form class="card anim" id="pwForm" style="animation-delay:.1s">
             <h3>باسورد الإدارة</h3>
             <p class="sub">غيّر الباسورد الافتراضي بباسورد قوي محدش يعرفه.</p>
@@ -3171,8 +3179,26 @@
     if (!(await sbConfirm("إشعارات iPhone هتوقف لحد ما ترفع المفتاح تاني. أندرويد مش هيتأثر.", { title: "تشيل مفتاح Apple؟", ok: "شيله", no: "سيبه", danger: true }))) return;
     try { await api("apns", { clear: true }); toast("اتشال المفتاح"); loadApns(); } catch (e) { toast(e.message, true); }
   };
+  // ---------- «📣 قياس تسجيلات Sellybot»: the Conversions API token for Sellybot's own pixel (SellyAds.cs); it goes up once and never comes back ----------
+  async function loadCapi() {
+    var a; try { a = await api("selly-capi"); } catch (e) { $("caPill").textContent = "—"; return; }
+    $("caPill").className = "pill" + (a.configured ? " ok" : "");
+    $("caPill").textContent = a.configured ? "متفعّل · آخره " + a.last4 : "مش متفعّل";
+    $("caDel").hidden = !a.configured;
+    var l = (a.last || "").split("|");
+    $("caLast").textContent = a.configured ? (l[0] ? "آخر تسجيل اتبعت " + ago(l[1]) + ": " + (l[0] === "ok" ? "ميتا استلمته ✓" : "ميتا رفضته (" + l[0].replace(/^error: ?/, "") + ")") : "التوكن محفوظ. أول حساب جديد هيتبعت لميتا وهتشوف النتيجة هنا.") : "";
+  }
+  $("caSave").onclick = async function () {
+    var btn = this; busy(btn, true); setMsg($("caMsg"), "");
+    try { await api("selly-capi", { token: $("caToken").value.trim() }); $("caToken").value = ""; toast("اتحفظ ✓"); loadCapi(); }
+    catch (e) { setMsg($("caMsg"), e.message); } finally { busy(btn, false); }
+  };
+  $("caDel").onclick = async function () {
+    if (!(await sbConfirm("التسجيلات الجديدة هتوصل لميتا من البكسل بس، من غير السيرفر.", { title: "تشيل توكن ميتا؟", ok: "شيله", no: "سيبه", danger: true }))) return;
+    try { await api("selly-capi", { clear: true }); toast("اتشال التوكن"); loadCapi(); } catch (e) { toast(e.message, true); }
+  };
   async function loadSettings() {
-    loadJobs(); loadApns(); growth("welcome", "wcRoot");
+    loadJobs(); loadApns(); loadCapi(); growth("welcome", "wcRoot");
     try {
       var s = await api("settings");
       $("sRate").value = s.usdRate; $("sWa").value = s.whatsapp; $("sUs").value = s.unitsSmall; $("sUm").value = s.unitsMedium; $("sUl").value = s.unitsLarge;

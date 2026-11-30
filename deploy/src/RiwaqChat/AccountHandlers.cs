@@ -206,7 +206,10 @@ namespace RiwaqChat
                         Web.SignIn(ctx, id);
                         MerchantReach.Login(ctx, c, id);   // the first day of «📈 نشاط التجار»
                         MerchantReach.Welcome(id);         // the welcome on WhatsApp, in the background: it never holds or breaks the sign-up
-                        Web.Json(res, 200, StoreApp.WithDevice(c, id, b, Me.Describe(c, Db.StoreById(c, id))));
+                        var made = StoreApp.WithDevice(c, id, b, Me.Describe(c, Db.StoreById(c, id)));
+                        // Sellybot's own ads (SellyAds.cs): the server tells Meta, and the page's pixel sends the same event with this id (not the phone app: no pixel there)
+                        if (string.IsNullOrWhiteSpace(Web.Str(b, "device", 80))) made["ads"] = SellyAds.Registered(c, req, id, email, phone);
+                        Web.Json(res, 200, made);
                         return;
                     }
                     Web.Error(res, 404, "unknown_action");

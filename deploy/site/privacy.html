@@ -97,7 +97,7 @@
   </div>
 
   <div class="short">
-    <div><i>🚫</i><span>مش بنبيع بياناتك ولا بيانات زباينك لأي حد، ومش بنستخدمها في إعلانات. صفحات Sellybot التعريفية بس فيها Meta Pixel لقياس إعلاناتنا.</span></div>
+    <div><i>🚫</i><span>مش بنبيع بياناتك ولا بيانات زباينك لأي حد، ومش بنستخدمها في إعلانات. صفحات Sellybot التعريفية بس فيها Meta Pixel لقياس إعلاناتنا، ولما تعمل حساب بنبلّغ ميتا بإيميلك ورقمك متشفّرين عشان نعرف الإعلان جابك ولا لأ.</span></div>
     <div><i>🎯</i><span>بنستخدم البيانات عشان الخدمة تشتغل بس: المساعد يرد على زباينك من داتا متجرك.</span></div>
     <div><i>🔐</i><span>الباسورد ومفاتيح الربط محفوظة متشفّرة، والاتصال كله HTTPS.</span></div>
     <div><i>🗑️</i><span>تقدر تطلب نسخة من بياناتك أو مسح حسابك في أي وقت.</span></div>
@@ -183,7 +183,7 @@
       <tr><td>GitHub و Microsoft Store</td><td>تنزيل برنامج الكمبيوتر وتحديثاته.</td></tr>
       <tr><td>Apple و Google Play</td><td>تنزيل تطبيق الموبايل وتحديثاته. وعلى الـ iPhone، خدمة الإشعارات بتاعة Apple بتوصّل إشعار التطبيق (عنوانه وسطر منه) لموبايلك.</td></tr>
       <tr><td>Google Fonts</td><td>تحميل خط الصفحات.</td></tr>
-      <tr><td>Meta (فيسبوك وإنستجرام)</td><td>قياس إعلانات Sellybot: Meta Pixel على صفحات Sellybot التعريفية بس، بيعرف إن حد زار الصفحة أو عمل حساب جديد. مش بيوصله داتا متجرك ولا رسايل زباينك.</td></tr>
+      <tr><td>Meta (فيسبوك وإنستجرام)</td><td>قياس إعلانات Sellybot: Meta Pixel على صفحات Sellybot التعريفية بس، بيعرف إن حد زار الصفحة أو عمل حساب جديد. ولما حساب جديد يتعمل من الموقع، بنبعت لميتا من المتصفح ومن السيرفر الإيميل ورقم الواتساب ورقم الحساب متشفّرين (SHA-256)، ومعاهم عنوان الـ IP والمتصفح. مش بيوصلها داتا متجرك ولا رسايل زباينك.</td></tr>
       <tr><td>Meta (المسنجر والإنستجرام)</td><td>استقبال رسايل صفحة المتجر وحسابه على الإنستجرام وإرسال ردود المساعد عليها، لو صاحب الحساب ربطهم. الرسايل دي أصلًا عند Meta، وإحنا بنبعت الرد بس.</td></tr>
       <tr><td>Telegram</td><td>استقبال رسايل بوت المتجر وإرسال ردود المساعد عليها، لو صاحب الحساب ربط بوت.</td></tr>
     </table>
@@ -229,7 +229,7 @@
     <ul>
       <li>كوكي واحدة لتسجيل الدخول في لوحة التحكم.</li>
       <li>تفضيلات بسيطة على جهازك: الوضع الفاتح أو الغامق، والجديد اللي شفته، ورقم جلسة الشات عشان الطلب من الشات يكمّل.</li>
-      <li><b>Meta Pixel:</b> صفحات Sellybot التعريفية (الصفحة الرئيسية، والأسعار، ومن نحن، وبرنامج الكمبيوتر، والريلز) فيها Meta Pixel من فيسبوك. بيحط كوكيز عشان نعرف إعلاناتنا جابت زوار وحسابات قد إيه، ونوصل للناس المهتمين. ولوحة التحكم بتبلّغه بس إن حساب جديد اتعمل، من غير أي بيانات من الحساب.</li>
+      <li><b>Meta Pixel:</b> صفحات Sellybot التعريفية (الصفحة الرئيسية، والأسعار، ومن نحن، وبرنامج الكمبيوتر، والريلز) فيها Meta Pixel من فيسبوك. بيحط كوكيز عشان نعرف إعلاناتنا جابت زوار وحسابات قد إيه، ونوصل للناس المهتمين. ولما تعمل حساب جديد من الموقع، بنبلّغ ميتا بالتسجيل من المتصفح ومن السيرفر، ومعاه إيميلك ورقم الواتساب ورقم حسابك متشفّرين تشفير مابيرجعش (SHA-256)، وعنوان الـ IP ونوع المتصفح. ده عشان ميتا تعرف الإعلان اللي جابك، ومابيوصلهاش أي حاجة تانية من حسابك.</li>
       <li><b>لينك الدعوة:</b> لو فتحت Sellybot من لينك دعوة تاجر (فيه <span dir="ltr">?ref=</span>)، بنحفظ معرّف المتجر اللي دعاك بس في كوكي لمدة 30 يوم، عشان لو سجّلت التاجر ده ياخد مكافأته. الكوكي دي مفيهاش أي بيانات عنك، وبتتمسح أول ما تسجّل. والتاجر اللي دعاك بيشوف اسم متجرك وإنك سجّلت أو اشتركت بس، من غير أي بيانات تانية.</li>
       <li>الـ Pixel <b>مش موجود</b> في شات المتاجر، ولا على مواقع أصحاب الحسابات، ولا في صفحة شات المتجر اللي الزباين بيفتحوها.</li>
       <li>تقدر توقفه من إعدادات الإعلانات في حسابك على فيسبوك، أو تمنع الكوكيز من إعدادات المتصفح.</li>
@@ -300,7 +300,7 @@
       <tr><td>GitHub, Microsoft Store</td><td>Downloads and updates of the desktop app.</td></tr>
       <tr><td>Apple, Google Play</td><td>Downloads and updates of the phone app. On iPhone, Apple's push notification service delivers the app's notifications (their title and a line of text) to the device.</td></tr>
       <tr><td>Google Fonts</td><td>Loading the pages' font.</td></tr>
-      <tr><td>Meta (Facebook, Instagram)</td><td>Measuring Sellybot's own ads: the Meta Pixel on Sellybot's public pages only, reporting page visits and new sign-ups. It receives no store data and no customer messages.</td></tr>
+      <tr><td>Meta (Facebook, Instagram)</td><td>Measuring Sellybot's own ads: the Meta Pixel on Sellybot's public pages only, reporting page visits and new sign-ups. For a new sign-up on the website, the browser and our server also send the account's email, WhatsApp number and account id, hashed with SHA-256, with the IP address and browser. Meta receives no store data and no customer messages.</td></tr>
       <tr><td>Meta (Messenger, Instagram)</td><td>Receiving the messages of a linked Facebook Page / Instagram account and sending the assistant's replies, when the owner links them.</td></tr>
       <tr><td>Telegram</td><td>Receiving the messages of a store's linked Telegram bot and sending the assistant's replies, when the owner links one.</td></tr>
     </table>
@@ -311,7 +311,7 @@
     <h3>The desktop app</h3>
     <p>The app only opens the dashboard on sellybot.online; any other link opens in the default browser. It stores the login (encrypted) and the window position on the device, collects nothing beyond the dashboard, and does not access the user's files. Its data is removed when the app is uninstalled. Updates come from GitHub, or from the Microsoft Store for the Store version.</p>
     <h3>Cookies</h3>
-    <p>One sign-in cookie for the dashboard, plus small preferences in the browser (theme, seen announcements, the chat session id). Sellybot's public pages (home, pricing, about, desktop app, reels) use the Meta Pixel, which sets cookies so we can measure our ads and reach interested people; the dashboard only reports that a new account was created, with no account data. An invite link (?ref=) keeps only the inviting store's id in a cookie for 30 days, so that store gets its reward if you sign up; it is cleared when you sign up, and the inviting store sees only your store's name and whether you signed up or subscribed. The pixel is not used in store chats, on account holders' websites, or on the store chat page their customers open. You can turn it off in your Facebook ad settings or block cookies in your browser.</p>
+    <p>One sign-in cookie for the dashboard, plus small preferences in the browser (theme, seen announcements, the chat session id). Sellybot's public pages (home, pricing, about, desktop app, reels) use the Meta Pixel, which sets cookies so we can measure our ads and reach interested people; when an account is created on the website, the sign-up is reported to Meta from the browser and from our server with the email, WhatsApp number and account id hashed with SHA-256 (one-way), plus the IP address and browser, so Meta can tell which ad brought it; nothing else from the account is sent. An invite link (?ref=) keeps only the inviting store's id in a cookie for 30 days, so that store gets its reward if you sign up; it is cleared when you sign up, and the inviting store sees only your store's name and whether you signed up or subscribed. The pixel is not used in store chats, on account holders' websites, or on the store chat page their customers open. You can turn it off in your Facebook ad settings or block cookies in your browser.</p>
     <h3>Security</h3>
     <p>All traffic uses HTTPS; passwords are hashed; store and WhatsApp keys are encrypted; each account can only access its own data.</p>
     <h3>Your rights and contact</h3>

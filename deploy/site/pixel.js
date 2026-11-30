@@ -4,13 +4,16 @@
 //   <script src="pixel.js"></script>              -> PageView now
 //   <script src="pixel.js" data-quiet></script>   -> nothing until sbTrack(...) is called
 //   window.sbTrack("CompleteRegistration")         -> a conversion (e.g. a new account, from the form or from the chat)
+//   window.sbTrack("CompleteRegistration", {}, {eid, em, xid})
+//        -> with the event id the server sent the same event with (SellyAds.cs, so Meta counts it once), and the owner's email
+//           and account id for matching (the pixel hashes them itself; xid is the same external_id the server sends)
 (function () {
   var ID = "2169409460277527";
   var me = document.currentScript;
   var quiet = !!(me && me.hasAttribute("data-quiet"));
   var started = false;
 
-  function start() {
+  function start(who) {
     if (started) return;
     started = true;
     // Meta's standard loader (unchanged)
@@ -21,11 +24,17 @@
       t.src = v; s = b.getElementsByTagName(e)[0];
       s.parentNode.insertBefore(t, s);
     }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
-    window.fbq('init', ID);
+    if (who) window.fbq('init', ID, who); else window.fbq('init', ID);
   }
 
-  window.sbTrack = function (event, data) {
-    try { start(); window.fbq('track', event, data || {}); } catch (e) { }
+  window.sbTrack = function (event, data, opt) {
+    try {
+      opt = opt || {};
+      var who = null;
+      if (opt.em || opt.xid) { who = {}; if (opt.em) who.em = String(opt.em).trim().toLowerCase(); if (opt.xid) who.external_id = String(opt.xid); }
+      if (!started) start(who); else if (who) window.fbq('init', ID, who);   // the page already counted a visit: init again with who it is
+      if (opt.eid) window.fbq('track', event, data || {}, { eventID: String(opt.eid) }); else window.fbq('track', event, data || {});
+    } catch (e) { }
   };
 
   if (!quiet) window.sbTrack("PageView");
