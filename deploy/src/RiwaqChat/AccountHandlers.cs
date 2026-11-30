@@ -200,16 +200,7 @@ namespace RiwaqChat
                         if (Db.StoreBySlug(c, slug) != null) { Web.Error(res, 409, "slug_taken", "المعرّف ده مستخدم، اختار غيره."); return; }
                         if (Db.StoreByEmail(c, email) != null) { Web.Error(res, 409, "email_taken", "الإيميل ده عنده حساب بالفعل، سجّل دخول."); return; }
 
-                        int freeLimit;
-                        if (!int.TryParse(Web.Setting("FreeMonthlyTokenLimit", "300000"), out freeLimit)) freeLimit = 300000;
-                        int id;
-                        using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.Stores (Slug, Name, OwnerEmail, PasswordHash, IsAdmin, MonthlyTokenLimit, Welcome, BotName, OwnerPhone)
-                                                     OUTPUT INSERTED.Id VALUES (@slug, @name, @email, @hash, @admin, @limit, @welcome, N'', @phone)",
-                            "@slug", slug, "@name", name, "@email", email, "@hash", Web.HashPassword(password), "@admin", admin, "@phone", phone,
-                            "@limit", admin ? 20000000 : freeLimit,
-                            "@welcome", "أهلاً بيك في **" + name + "**! 👋\nعندك أي سؤال؟ اسألني وأنا أساعدك على طول."))
-                            id = (int)cmd.ExecuteScalar();
-                        if (slug == Web.Setting("LegacyStore", "riwaq")) ImportLegacy(c, id);
+                        int id = Create(c, name, slug, email, password, phone);
                         // «دعوة تاجر»: the store whose invite link brought this one (the browser's sb_ref cookie, or "ref" from the phone app)
                         Referral.Join(c, ctx, id, email, phone, Web.Str(b, "ref", 40));
                         Web.SignIn(ctx, id);
@@ -227,9 +218,26 @@ namespace RiwaqChat
             catch (Exception ex) { Log.Error(ex); Web.Error(res, 500, "server_error", "حصلت مشكلة، جرّب تاني."); }
         }
 
+        // A new store on its free trial (the dashboard's sign-up and the WhatsApp one, WaSignup.cs): the caller has checked every field.
+        internal static int Create(SqlConnection c, string name, string slug, string email, string password, string phone)
+        {
+            const bool admin = false;
+            int freeLimit;
+            if (!int.TryParse(Web.Setting("FreeMonthlyTokenLimit", "300000"), out freeLimit)) freeLimit = 300000;
+            int id;
+            using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.Stores (Slug, Name, OwnerEmail, PasswordHash, IsAdmin, MonthlyTokenLimit, Welcome, BotName, OwnerPhone)
+                                         OUTPUT INSERTED.Id VALUES (@slug, @name, @email, @hash, @admin, @limit, @welcome, N'', @phone)",
+                "@slug", slug, "@name", name, "@email", email, "@hash", Web.HashPassword(password), "@admin", admin, "@phone", phone,
+                "@limit", admin ? 20000000 : freeLimit,
+                "@welcome", "أهلاً بيك في **" + name + "**! 👋\nعندك أي سؤال؟ اسألني وأنا أساعدك على طول."))
+                id = (int)cmd.ExecuteScalar();
+            if (slug == Web.Setting("LegacyStore", "riwaq")) ImportLegacy(c, id);
+            return id;
+        }
+
         // The owner's WhatsApp at sign-up, as international digits; null when it doesn't look right.
         // A local number (leading 0) must be an Egyptian mobile (01xxxxxxxxx); with a country code anything of 10-15 digits.
-        static string SignupPhone(string raw)
+        internal static string SignupPhone(string raw)
         {
             var p = WaNotify.Phone(raw);
             if (p != null && System.Text.RegularExpressions.Regex.IsMatch(p, "^1[0125][0-9]{8}$")) p = "20" + p;   // 1001234567: Egyptian without the 0

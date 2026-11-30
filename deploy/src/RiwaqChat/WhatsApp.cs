@@ -842,13 +842,16 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
                 return true;
             }
 
-            long? row = Save(c, s.Id, key, true, text.Length > 0 ? text : WaImages.Placeholder, m.Id, image ? m.MediaUrl : null, line);
+            // the answer to the WhatsApp sign-up's «اكتب باسورد» (WaSignup.cs) is kept as «🔒 …» only: chat, SellyChat, the bell, the assistant
+            bool secret = text.Length > 0 && WaSignup.WantsPassword(c, s, key);
+            long? row = Save(c, s.Id, key, true, secret ? WaSignup.Hidden : text.Length > 0 ? text : WaImages.Placeholder, m.Id, image ? m.MediaUrl : null, line, !secret);
             if (row == null) return true;                                                // duplicate delivery
             Carriers.Answered(c, s, key, m.Chat, text);                                  // the answer to «إنقاذ الأوردر»: the owner hears of it
             Offers.Seen(c, s.Id, key);                                                   // «ابعت عرض»: everyone who wrote to the store's number
-            string shown = text.Length > 0 ? text : WaImages.Placeholder;
+            string shown = secret ? WaSignup.Hidden : text.Length > 0 ? text : WaImages.Placeholder;
             if (ConfirmAnswers.Intercept(c, s, key, m.Chat, text, row.Value)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "confirm", "رد على رسالة تأكيد أوردر"); return true; } // "1"/"2" answering an order confirmation: Shopify, EasyOrders or the store's own page (works with the bot off too)
             if (Shops.Ready && ShopRevs.Intercept(c, s, key, m.Chat, text)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "review", "رد على أسئلة التقييم بعد الاستلام"); return true; }   // «5 حلو جدًا» after «قيّمه من 1 لـ 5» (ShopRevs.cs)
+            if (WaSignup.Intercept(c, s, key, m.Chat, text, line)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "signup", "رد على أسئلة إنشاء الحساب"); return true; }   // Sellybot's own number: a new account here (WaSignup.cs)
             if (WaOptOut.Intercept(c, s, key, m.Chat, text)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "optout", "الزبون طلب يوقف الرسايل"); return true; }                  // «وقف» after an abandoned-cart / back-in-stock message
             if (!s.WaEnabled) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "bot_off", "المساعد مقفول على الواتساب في المتجر ده"); return true; }   // the bot is switched off (the message is still kept as context)
             WaTrace.Add(c, s.Id, line, key, m.Type, shown, "in", image ? "صورة، المساعد هيشوفها" : null);
@@ -860,10 +863,11 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
         // null = already have it (same message id, or the same text from the same customer in the last minute)
         // media = a picture's URL (WaImages): two pictures in a row aren't duplicates even though their text is the same
         // line = the store's number it came to / went out from (0 = the main one, WaLines.cs)
-        public static long? Save(SqlConnection c, int storeId, string chatKey, bool fromCustomer, string body, string msgId, string media = null, int line = 0)
+        // same = false: never «the same text again» (every hidden password is saved as the same «🔒 …», WaSignup.cs)
+        public static long? Save(SqlConnection c, int storeId, string chatKey, bool fromCustomer, string body, string msgId, string media = null, int line = 0, bool same = true)
         {
-            const string sql = @"
-IF @fc = 1 AND @md IS NULL AND EXISTS (SELECT 1 FROM dbo.WaMessages WHERE StoreId=@s AND ChatId=@c AND FromCustomer=1 AND Body=@b AND Line=@l AND CreatedAt > DATEADD(SECOND,-60,SYSUTCDATETIME()))
+            string sql = @"
+IF @fc = 1 AND @md IS NULL AND " + (same ? "1=1" : "1=0") + @" AND EXISTS (SELECT 1 FROM dbo.WaMessages WHERE StoreId=@s AND ChatId=@c AND FromCustomer=1 AND Body=@b AND Line=@l AND CreatedAt > DATEADD(SECOND,-60,SYSUTCDATETIME()))
   SELECT CAST(NULL AS BIGINT);
 ELSE
   INSERT INTO dbo.WaMessages(StoreId, ChatId, FromCustomer, Body, MsgId, Media, Line) OUTPUT INSERTED.Id VALUES(@s, @c, @fc, @b, @m, @md, @l);";
@@ -950,6 +954,7 @@ ELSE
                     ownStore = ShopBot.For(c, s) != null;
                     if (custPhone != null && !ownStore && Restock.On(c, s)) extra.Add(Restock.Tool(s, custPhone));
                     if (custPhone != null && Handoff.On(c, s)) extra.Add(Handoff.Tool(s, "wa", chatKey, line));
+                    if (s.Slug == SiteBot.Slug) extra.Add(WaSignup.Tool(s, chatKey, line));   // «اعملي حساب»: the questions come from WaSignup, not the assistant
                     pending = OrderConfirm.PendingNote(c, s.Id, chatKey) + EoConfirm.PendingNote(c, s.Id, chatKey) + ShopHooks.PendingNote(c, s.Id, chatKey) + Delivery.Note(c, s.Id, chatKey) + Carriers.Note(c, s.Id, chatKey)
                         + Carts.Note(c, s.Id, chatKey) + Handoff.Note(c, s.Id, chatKey);
                 }
@@ -1001,6 +1006,7 @@ ELSE
                     foreach (var part in Wapilot.Split(answer)) await Wapilot.Send(token, from, chat, part, "sb-" + rowId + "-" + (i++));
                 }
                 catch (WaException ex) { failed = "⚠️ " + ex.Message; }
+                if (failed == null && s.Slug == SiteBot.Slug) await WaSignup.AfterReply(token, from, chat, s.Id, chatKey, line);
                 using (var c = Db.Open())
                 {
                     if (failed != null && mine.HasValue) using (var cmd = Db.Cmd(c, "DELETE FROM dbo.WaMessages WHERE Id=@id", "@id", mine.Value)) cmd.ExecuteNonQuery();
@@ -1073,8 +1079,7 @@ ELSE
             {
                 string support = Billing.WaNumber(Billing.WhatsApp(c));
                 bool here = support.Length > 0 && support == (s.WaNumber ?? "");
-                sb.Append("\n- انت هنا على رقم واتساب Sellybot نفسه. مافيش هنا فورمز جوه الشات، ومش بتشوف حساب حد. بدل الفورم ابعت اللينك:\n")
-                  .Append("  • حساب جديد وتجربة مجانية: https://sellybot.online/dashboard.html?signup=1\n")
+                sb.Append("\n- انت هنا على رقم واتساب Sellybot نفسه. الحساب الجديد بيتعمل هنا بأداة " + WaSignup.ToolName + " (هي اللي بتسأل الأسئلة، مش انت). غير كده مافيش هنا فورمز، ومش بتشوف حساب حد، فابعت اللينك:\n")
                   .Append("  • الأسعار والباقات: https://sellybot.online/pricing.html (والاشتراك من «باقتي» في لوحة التحكم بعد تسجيل الدخول)\n")
                   .Append(here || support.Length == 0
                       ? "  • مشكلة في حسابه أو دفع أو أي حاجة محتاجة حد من الفريق: قوله يكتبها هنا بالتفصيل (واسم متجره أو الإيميل اللي سجّل بيه)، وحد من فريق Sellybot هيرد عليه في نفس المحادثة. ماتبعتلوش رقم واتساب الدعم: هو الرقم ده."

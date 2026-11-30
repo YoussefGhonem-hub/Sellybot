@@ -7,7 +7,8 @@
 //   - too fast to type: a long message (40+ letters) right after our reply, faster than 8 letters a second; twice;
 //   - the same thing again: a long message (30+ letters) that mostly repeats one they sent before (most of its words), once it
 //     came fast or a second time;
-// and, whatever it looks like, more than 14 of our replies in 30 minutes.
+// and many replies: more than 14 of ours in 30 minutes when the other side answered within 3 seconds at least 6 times (a person
+// reads first), or more than 30 whatever it looks like. (2026-11-30: «more than 14» alone silenced a real merchant signing up.)
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,7 +21,8 @@ namespace RiwaqChat
         public class Msg { public bool Customer, Owner; public string Body; public DateTime At; }
 
         const double TypeSpeed = 8;          // letters a second no one types on a phone
-        const int FastLen = 40, SameLen = 30, MaxReplies = 14;
+        const int FastLen = 40, SameLen = 30, MaxReplies = 14, MaxRepliesAny = 30, InstantAnswers = 6;
+        const double InstantSecs = 3;
         const double SameShare = 0.6;
 
         // newestFirst: the chat's messages, newest first. Returns why it looks like a bot, or null.
@@ -29,8 +31,8 @@ namespace RiwaqChat
             var list = newestFirst.Where(m => m.At > nowUtc.AddMinutes(-30)).Reverse().ToList();   // oldest first
             int ours = list.Count(m => !m.Customer && !m.Owner);
             if (ours == 0) return null;
-            if (ours > MaxReplies) return "replies";
-            int fast = 0, same = 0, fastSame = 0;
+            if (ours > MaxRepliesAny) return "replies";
+            int fast = 0, same = 0, fastSame = 0, instant = 0;
             var before = new List<HashSet<string>>();
             for (int i = 0; i < list.Count; i++)
             {
@@ -39,6 +41,7 @@ namespace RiwaqChat
                 string body = (m.Body ?? "").Trim();
                 // the first message after one of ours: how fast it came
                 bool quick = false;
+                if (i > 0 && !list[i - 1].Customer && !list[i - 1].Owner && (m.At - list[i - 1].At).TotalSeconds < InstantSecs) instant++;
                 if (i > 0 && !list[i - 1].Customer && !list[i - 1].Owner && body.Length >= FastLen)
                 {
                     double secs = Math.Max(0.5, (m.At - list[i - 1].At).TotalSeconds);
@@ -48,6 +51,7 @@ namespace RiwaqChat
                 if (body.Length >= SameLen && words.Count >= 4 && before.Any(b => Share(words, b) >= SameShare)) { same++; if (quick) fastSame++; }
                 if (words.Count >= 4) before.Add(words);
             }
+            if (ours > MaxReplies && instant >= InstantAnswers) return "replies";
             if (fast >= 2) return "fast";
             if (fastSame >= 1 || same >= 2) return "same";
             return null;
