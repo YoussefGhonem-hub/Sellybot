@@ -512,6 +512,10 @@ END
 IF COL_LENGTH('dbo.Plans', 'IncludesShop') IS NULL ALTER TABLE dbo.Plans ADD IncludesShop BIT NOT NULL CONSTRAINT DF_Plans_IncludesShop DEFAULT 0;
 -- the free days after the first opening (Shops.FreeDays)
 IF COL_LENGTH('dbo.Shops', 'FreeUntil') IS NULL ALTER TABLE dbo.Shops ADD FreeUntil DATETIME2 NULL;
+-- the footer has no «بلّغ عن المتجر» any more (2026-12-01): the default terms' sentence about it goes from every store
+UPDATE dbo.ShopPages SET Body = REPLACE(Body, N' ولو شايف مخالفة، دوس «بلّغ عن المتجر» تحت في أي صفحة.', N''),
+  BodyEn = REPLACE(BodyEn, N' To report a violation, use ""Report this store"" at the bottom of any page.', N'')
+  WHERE Kind = N'terms' AND (CHARINDEX(N'«بلّغ عن المتجر»', Body) > 0 OR CHARINDEX(N'Report this store', BodyEn) > 0);
 ";
     }
 }

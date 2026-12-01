@@ -709,7 +709,7 @@
 .st.t-vitrine .vt-ftr .vt-w>div{display:flex;align-items:center;gap:12px}
 .st.t-vitrine .vt-ftr svg.i{width:46px;height:46px;padding:12px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line2);color:var(--fg);flex:none}
 .st.t-vitrine .vt-ftr b{font-size:15px;font-weight:700}
-.st.t-vitrine .vt-foot footer.ft{background:none!important;color:var(--fg)!important;border-top:0;max-width:1680px;margin-inline:auto;padding-inline:max(var(--g),env(safe-area-inset-left,0px));padding-bottom:30px}
+.st.t-vitrine .vt-foot footer.ft{background:none!important;color:var(--fg)!important;--mut:inherit;--line:inherit;border-top:0;max-width:1680px;margin-inline:auto;padding-inline:max(var(--g),env(safe-area-inset-left,0px));padding-bottom:30px}
 .st.t-vitrine .vt-foot footer.ft h4{font-family:var(--fd);font-size:18px;font-weight:600;color:var(--fg)}
 .st.t-vitrine .vt-foot footer.ft a{color:var(--ink2)}
 .st.t-vitrine .vt-foot footer.ft a:hover{color:var(--fg)}

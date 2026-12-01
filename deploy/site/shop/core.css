@@ -94,7 +94,7 @@ svg.i{width:1.35em;height:1.35em;flex:none;fill:none;stroke:currentColor;stroke-
 @container st (min-width:820px){.co{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);padding:34px 30px 90px;gap:40px}.co h1{grid-column:1/-1}.co .f2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.co .sum{position:sticky;top:20px}}
 .st footer.ft{padding:34px 16px 96px;border-top:1px solid var(--line);display:grid;gap:22px;font-size:14.5px}
 .st footer.ft h4{font-size:15px;margin-bottom:8px;font-family:var(--fd)}
-.st footer.ft li{padding:4px 0;color:var(--mut)}.st footer.ft li button{min-height:34px;min-width:44px}
+.st footer.ft li{padding:4px 0;color:var(--mut);overflow-wrap:break-word;min-width:0}.st footer.ft li a{max-width:100%}@container st (max-width:699px){.st footer.ft li{overflow-wrap:anywhere}}.st footer.ft li button{min-height:34px;min-width:44px}
 .st footer.ft .leg{color:var(--mut);font-size:13.5px;border-top:1px solid var(--line);padding-top:16px;line-height:1.8}
 @container st (min-width:700px){.st footer.ft{grid-template-columns:1.4fr 1fr 1fr 1fr;padding:44px 34px 60px}.st footer.ft .leg{grid-column:1/-1}}
 .hl{animation:hl 1.4s 2}

@@ -54,7 +54,7 @@
 .t-selly .y-lg{display:flex;align-items:center;gap:9px;color:var(--fg);min-width:0;margin-inline-end:auto}
 .t-selly .y-lg .y-mk{width:34px;height:34px;border-radius:12px;font-size:18px;transition:transform .35s var(--spring)}.t-selly .y-lg:hover .y-mk{transform:rotate(-10deg) scale(1.1)}
 .t-selly .y-lg b{font-size:21px;line-height:1.25;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.t-selly .y-lg b span{color:var(--hg)}
-.t-selly .y-lg img.logo{max-width:46cqw}
+.t-selly .y-lg img.logo{max-width:46cqw;max-height:46px;border-radius:10px}
 .t-selly .y-ut{display:flex;align-items:center;gap:10px;flex:none}
 .t-selly .y-dsk,.t-selly .y-cn,.t-selly .y-mg,.t-selly .y-sb:not(.f),.t-selly .y-nav .y-cart{display:none}
 .t-selly .y-sb{position:relative}
@@ -70,7 +70,7 @@
 @container st (max-width:380px){.t-selly .y-lg b{font-size:18px}.t-selly .y-ni,.t-selly .y-ut{gap:7px}}
 @container st (min-width:1001px){
 .t-selly .y-mob{display:none!important}.t-selly .y-ib.y-dsk{display:grid}.t-selly .y-nav .y-cart{display:inline-flex}
-.t-selly .y-ni{height:72px}.t-selly .y-lg{flex:none;margin:0;max-width:300px}.t-selly .y-lg b{font-size:22px}
+.t-selly .y-ni{height:72px}.t-selly .y-lg img.logo{max-height:56px}.t-selly .y-lg{flex:none;margin:0;max-width:300px}.t-selly .y-lg b{font-size:22px}
 .t-selly .y-nav .y-sb{display:block;flex:1;max-width:620px;margin-inline:18px auto}
 .t-selly .y-cn{display:flex;align-items:center;gap:4px;height:50px;padding-bottom:8px}
 }
@@ -457,7 +457,12 @@
 /* footer */
 .t-selly footer.ft{margin-top:44px;border-top:1px solid var(--line);background:var(--bg2);padding:40px max(16px,calc(50cqw - 660px)) calc(100px + env(safe-area-inset-bottom,0px));color:var(--mut);font-size:15px;gap:28px 30px;grid-template-columns:var(--c2)}
 .t-selly footer.ft h4{color:var(--fg);font-size:16px;margin-bottom:8px}.t-selly footer.ft .fa{grid-column:1/-1}.t-selly footer.ft .fa h4{font-size:22px}.t-selly footer.ft .fa p{max-width:40ch}.t-selly footer.ft li{padding:0}.t-selly footer.ft li a{min-height:34px}.t-selly footer.ft a:hover{color:var(--bt)}
-.t-selly .y-hlp{display:grid;gap:8px;align-content:start}.t-selly footer.ft .gho.sm{width:100%;max-width:260px;min-height:42px;color:var(--fg)}.t-selly footer.ft .gho.y-wa,.t-selly footer.ft .gho.y-wa:hover{color:#fff}
+.t-selly .y-hlp{display:grid;gap:8px;align-content:start}
+.t-selly .y-hlb{display:flex;gap:10px;margin:0;flex-wrap:wrap}
+.t-selly footer.ft .y-hic{width:46px;height:46px;min-height:0;padding:0;border-radius:50%;display:inline-grid;place-items:center;background:var(--card);border:1px solid var(--line);color:var(--fg);cursor:pointer;transition:transform .3s var(--spring),box-shadow .3s}
+.t-selly footer.ft .y-hic:hover{transform:translateY(-2px);color:var(--fg);box-shadow:0 10px 22px rgba(0,0,0,.18)}
+.t-selly footer.ft .y-hic svg.i{width:22px;height:22px}
+.t-selly footer.ft .y-hic.y-wa,.t-selly footer.ft .y-hic.y-wa:hover{background:#0d7f40;border-color:#0d7f40;color:#fff}.t-selly footer.ft .gho.sm{width:100%;max-width:260px;min-height:42px;color:var(--fg)}.t-selly footer.ft .gho.y-wa,.t-selly footer.ft .gho.y-wa:hover{color:#fff}
 .t-selly footer.ft .payk{grid-column:1/-1;display:inline-flex;gap:6px;align-items:center;padding:5px 11px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:13px;color:var(--fg);width:fit-content}.t-selly footer.ft .payk svg.i{width:16px;height:16px;color:var(--bt)}
 .t-selly footer.ft .leg{grid-column:1/-1;border-top:1px solid var(--line);font-size:13.5px}
 .t-selly .soc{gap:8px}.st.t-selly .soc a{display:grid;place-items:center;width:42px;height:42px;min-height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:0;color:var(--fg)}.t-selly .soc a{align-content:center}.t-selly .soc a::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:var(--ms) center/contain no-repeat;mask:var(--ms) center/contain no-repeat;--ms:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'/%3E%3C/svg%3E")}
