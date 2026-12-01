@@ -8,7 +8,7 @@
 // H = admin.html's helpers: api, toast, esc, fmt, date, ago, daysLeft, go, kpiCards
 (function () {
   "use strict";
-  var H, data = null, pick = {}, withC = false, mpF = "all", mpPage = 1, MP_PER = 10, maF = "all", maCh = "all", maSort = "last", poll = null, openResults = null;
+  var H, data = null, pick = {}, withC = false, mpF = "all", mpPage = 1, MP_PER = 10, maF = "all", maCh = "all", maSort = "last", maPick = {}, maList = [], poll = null, openResults = null;
 
   var CSS = '' +
     '.gr-top{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;margin-bottom:16px}@media (max-width:1000px){.gr-top{grid-template-columns:1fr}}' +
@@ -516,7 +516,9 @@
       '<div class="gr-tool"><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="maQ" placeholder="دوّر بالاسم أو الرقم أو الإيميل"></div>' +
         '<label class="hint" for="maSort">رتّب بـ</label><select id="maSort" class="gr-sort">' + MA_S.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === maSort ? ' selected' : '') + '>' + s[1] + '</option>'; }).join("") + '</select></div>' +
       '<div class="seg" id="maF" style="margin-bottom:12px">' + MA_F.map(function (f) { return '<button type="button" data-f="' + f[0] + '"' + (f[0] === maF ? ' class="on"' : '') + '>' + f[1] + ' <b></b></button>'; }).join("") + '</div>' +
-      '<div class="tbl-wrap"><table style="min-width:1040px"><thead><tr><th>المتجر</th><th>آخر ظهور</th><th>أيام النشاط</th><th>آخر تسجيل دخول</th><th>عمل إيه</th><th>الباقة / التجربة</th><th>تواصل</th></tr></thead><tbody id="maRows"></tbody></table></div>';
+      '<div class="tbl-wrap"><table style="min-width:1074px"><thead><tr><th style="width:34px"><input type="checkbox" class="gr-ck" id="maAll" aria-label="علّم على الكل" title="بيعلّم على كل اللي في الفلتر ده"></th><th>المتجر</th><th>آخر ظهور</th><th>أيام النشاط</th><th>آخر تسجيل دخول</th><th>عمل إيه</th><th>الباقة / التجربة</th><th>تواصل</th></tr></thead><tbody id="maRows"></tbody></table></div>' +
+      // tick some or all (the 2026-12-01 ask: «تحديد الكل وابعت رساله واتس») → «رسالة للتجار» with them ticked, to write the message and send it
+      '<div class="gr-sel" id="maSel"><b id="maSelN"></b><span class="space"></span><button class="btn ghost sm" type="button" id="maClear" hidden>شيل العلامات</button><button class="btn" type="button" id="maSend" disabled>✉️ ابعتلهم رسالة واتساب</button></div>';
     H.kpiCards(root.querySelector("#maK"), [
       { label: "دخلوا النهارده", ic: "🟢", val: M.filter(today).length, sub: "من " + tj(M.length), f: function (v) { return n(Math.round(v)); }, hl: true },
       { label: "دخلوا آخر ٧ أيام", ic: "📅", val: M.filter(function (m) { return m.d7 > 0; }).length, sub: "يوم واحد على الأقل", f: function (v) { return n(Math.round(v)); } },
@@ -528,6 +530,7 @@
     root.querySelector("#maQ").oninput = function () { actRows(root); };
     root.querySelector("#maSort").onchange = function () { maSort = this.value; actRows(root); };
     root.querySelector("#maF").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; maF = b.dataset.f; this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); actRows(root); };
+    maWire(root);
     actRows(root);
   }
 
@@ -553,7 +556,9 @@
     });
     root.querySelector("#maRows").innerHTML = list.length ? list.map(function (m) {
       var idle = idleDays(m);
-      return '<tr><td><b>' + e(m.name) + '</b><div class="hint ltr" style="text-align:right">' + e(m.slug) + '</div>' + (m.phone ? '<div class="hint ltr" style="text-align:right">📞 <bdi dir="ltr">+' + e(m.phone) + '</bdi></div>' : '') + '<div class="hint">اتسجل ' + H.date(m.created) + '</div></td>' +
+      var ok = canSend(m);
+      return '<tr><td><input type="checkbox" class="gr-ck" data-pk="' + m.id + '"' + (maPick[m.id] && ok ? ' checked' : '') + (ok ? '' : ' disabled title="' + (m.optOut ? 'بعت «وقف»' : 'مفيش رقم') + '"') + ' aria-label="' + e(m.name) + '"></td>' +
+        '<td><b>' + e(m.name) + '</b><div class="hint ltr" style="text-align:right">' + e(m.slug) + '</div>' + (m.phone ? '<div class="hint ltr" style="text-align:right">📞 <bdi dir="ltr">+' + e(m.phone) + '</bdi></div>' : '') + '<div class="hint">اتسجل ' + H.date(m.created) + '</div></td>' +
         '<td>' + (m.lastAt ? '<b>' + H.ago(m.lastAt) + '</b>' + (idle >= 3 ? ' <span class="pill warn">' + n(idle) + ' يوم</span>' : '') : '<span class="pill err">مادخلش</span>') +
           (neverBack(m) ? ' <span class="pill err">👻 مارجعش</span>' : '') + '<div class="hint">' + where(m) + '</div></td>' +
         '<td><b>' + n(m.d7) + '</b> من ٧<div class="hint">' + n(m.d30) + ' من ٣٠ يوم' + (m.app30 || m.web30 || m.desk30 ? ' · 🌐 ' + n(m.web30) + ' · 📱 ' + n(m.app30) + (m.desk30 ? ' · 🖥️ ' + n(m.desk30) : '') : '') + '</div></td>' +
@@ -561,8 +566,27 @@
         '<td>' + did(m) + '</td><td>' + planPill(m) + '</td>' +
         '<td><div class="row" style="gap:6px;flex-wrap:nowrap">' + (m.phone ? '<a class="btn ghost sm" href="' + waLink(m.phone, "أهلًا، معاك فريق Sellybot 👋") + '" target="_blank" rel="noopener" title="افتح الواتساب بتاعك على رقمه">💬 واتساب</a>' : '') +
           (canSend(m) ? '<button class="btn ghost sm" type="button" data-msg="' + m.id + '" title="رسالة من رقم Sellybot">✉️ رسالة</button>' : (m.optOut ? '<span class="pill err">بعت «وقف»</span>' : '')) + '</div></td></tr>';
-    }).join("") : '<tr><td colspan="7"><div class="empty"><span class="e-ic">🔍</span>مفيش تجار مطابقين</div></td></tr>';
+    }).join("") : '<tr><td colspan="8"><div class="empty"><span class="e-ic">🔍</span>مفيش تجار مطابقين</div></td></tr>';
     root.querySelectorAll("[data-msg]").forEach(function (b) { b.onclick = function () { window.SbGrowth.preset = [+b.dataset.msg]; H.go("mphones"); }; });
+    maList = list;
+    root.querySelectorAll("#maRows input[data-pk]").forEach(function (c) { c.onchange = function () { if (c.checked) maPick[+c.dataset.pk] = true; else delete maPick[+c.dataset.pk]; maSel(root); }; });
+    maSel(root);
+  }
+  // «علّم على الكل» = everyone in this filter and search who can get a message (a number, and never sent «وقف»)
+  function maChosen() { return data.merchants.filter(function (m) { return maPick[m.id] && canSend(m); }); }
+  function maSel(root) {
+    var sendable = maList.filter(canSend), all = root.querySelector("#maAll"), k = maChosen().length;
+    all.checked = sendable.length > 0 && sendable.every(function (m) { return maPick[m.id]; });
+    all.indeterminate = !all.checked && sendable.some(function (m) { return maPick[m.id]; });
+    all.disabled = !sendable.length;
+    root.querySelector("#maSelN").textContent = k ? "معلّم على " + tj(k) : "علّم على التجار اللي عايز تبعتلهم رسالة، أو «علّم على الكل» من فوق";
+    root.querySelector("#maClear").hidden = !k;
+    var b = root.querySelector("#maSend"); b.disabled = !k; b.textContent = k ? "✉️ ابعتلهم رسالة واتساب (" + n(k) + ")" : "✉️ ابعتلهم رسالة واتساب";
+  }
+  function maWire(root) {
+    root.querySelector("#maAll").onchange = function () { var on = this.checked; maList.forEach(function (m) { if (canSend(m)) { if (on) maPick[m.id] = true; else delete maPick[m.id]; } }); actRows(root); };
+    root.querySelector("#maClear").onclick = function () { maPick = {}; actRows(root); };
+    root.querySelector("#maSend").onclick = function () { var ids = maChosen().map(function (m) { return m.id; }); if (!ids.length) return; window.SbGrowth.preset = ids; H.go("mphones"); };
   }
 
   // ======================= 2. the welcome message («الإعدادات») =======================

@@ -41,6 +41,8 @@ bool _chOf(Json m, String k) => switch (k) {
 class _MerchantsActivityScreenState extends State<MerchantsActivityScreen> {
   final key = GlobalKey<LoadViewState<Json>>();
   String f = 'all', sort = 'last', q = '', ch = 'all';
+  /// the ticked stores (the 2026-12-01 ask: «تحديد الكل وابعت رساله واتس»): «ابعتلهم رسالة واتساب» opens «رسالة للتجار» with them ticked
+  final pick = <int>{};
 
   bool _match(BuildContext context, Json m, String filter) {
     switch (filter) {
@@ -74,7 +76,6 @@ class _MerchantsActivityScreenState extends State<MerchantsActivityScreen> {
   }
 
   Widget _body(BuildContext context, Json d) {
-    final s = Sb.of(context);
     final all = d.ls('merchants');
     final list = all.where((m) => matches(m, q) && _chOf(m, ch) && _match(context, m, f)).toList();
     list.sort((a, b) {
@@ -87,6 +88,17 @@ class _MerchantsActivityScreenState extends State<MerchantsActivityScreen> {
       }
       return lastMs(b).compareTo(lastMs(a));
     });
+    final sendable = list.where(canSend).toList();
+    final allOn = sendable.isNotEmpty && sendable.every((m) => pick.contains(m.i('id')));
+    final chosen = all.where((m) => pick.contains(m.i('id')) && canSend(m)).toList();
+    return Column(children: [
+      Expanded(child: _list(context, d, all, list, sendable, allOn)),
+      _selBar(context, chosen),
+    ]);
+  }
+
+  Widget _list(BuildContext context, Json d, List<Json> all, List<Json> list, List<Json> sendable, bool allOn) {
+    final s = Sb.of(context);
     return ListView(padding: const EdgeInsets.only(top: 12, bottom: 32), children: [
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -113,9 +125,49 @@ class _MerchantsActivityScreenState extends State<MerchantsActivityScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
         child: Text('مترتبين بـ ${_sLabel[sort]} · ${tj(list.length)}', style: TextStyle(color: s.muted, fontSize: 12.5)),
       ),
+      // «علّم على الكل»: everyone in this filter and search who can get a message (a number, and never sent «وقف»)
+      Padding(
+        padding: const EdgeInsets.fromLTRB(8, 0, 16, 0),
+        child: CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: allOn,
+          onChanged: sendable.isEmpty ? null : (v) => setState(() { for (final m in sendable) { v == true ? pick.add(m.i('id')) : pick.remove(m.i('id')); } }),
+          title: Text('علّم على الكل (${tj(sendable.length)})', style: const TextStyle(fontSize: 14)),
+          subtitle: Text('كل اللي في الفلتر ده وعندهم رقم', style: TextStyle(color: s.muted, fontSize: 12)),
+        ),
+      ),
       if (list.isEmpty) const EmptyState('مفيش تجار مطابقين', icon: '🔍'),
       for (final m in list) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: _card(context, m)),
     ]);
+  }
+
+  /// the bar under the list: how many are ticked, «شيل العلامات», and «ابعتلهم رسالة واتساب» (→ «رسالة للتجار» with them ticked)
+  Widget _selBar(BuildContext context, List<Json> chosen) {
+    final s = Sb.of(context);
+    final k = chosen.length;
+    return Material(
+      color: s.card,
+      elevation: 8,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: Row(children: [
+            Expanded(
+              child: Text(k == 0 ? 'علّم على التجار اللي عايز تبعتلهم رسالة' : 'معلّم على ${tj(k)}',
+                  style: TextStyle(fontWeight: k == 0 ? FontWeight.w400 : FontWeight.w700, color: k == 0 ? s.muted : s.ink, fontSize: k == 0 ? 13 : 14)),
+            ),
+            if (k > 0) TextButton(onPressed: () => setState(pick.clear), child: const Text('شيل العلامات')),
+            const SizedBox(width: 4),
+            FilledButton(
+              onPressed: k == 0 ? null : () => context.push('/merchants/phones?ids=${chosen.map((m) => m.i('id')).join(',')}'),
+              child: Text(k == 0 ? '✉️ ابعت رسالة' : '✉️ ابعتلهم (${fmt(k)})'),
+            ),
+          ]),
+        ),
+      ),
+    );
   }
 
   /// «📡 مين مستخدم إيه»: a tile per channel with how many; a tap filters the list under it, and the line under the tiles
@@ -174,9 +226,20 @@ class _MerchantsActivityScreenState extends State<MerchantsActivityScreen> {
     final s = Sb.of(context);
     final idle = idleDays(m);
     Widget chip(bool on, String t) => Opacity(opacity: on ? 1 : .45, child: Pill(t, color: on ? s.ok : null));
+    final id = m.i('id'), ok = canSend(m);
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(
+            width: 32,
+            height: 28,
+            child: Checkbox(
+              value: ok && pick.contains(id),
+              visualDensity: VisualDensity.compact,
+              onChanged: ok ? (v) => setState(() => v == true ? pick.add(id) : pick.remove(id)) : null,
+            ),
+          ),
+          const SizedBox(width: 4),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(m.s('name'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
