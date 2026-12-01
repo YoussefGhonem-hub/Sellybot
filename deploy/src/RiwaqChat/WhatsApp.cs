@@ -380,6 +380,9 @@ namespace RiwaqChat
         // plan runs, with nothing to buy on its own; leaving it for another plan keeps the time already paid for (Billing.Upgrade).
         public const int ServiceDays = 30;
         public static decimal ServicePrice(SqlConnection c) { var p = Billing.Dec(Billing.Get(c, "WaAddonPrice"), 300); return p > 0 ? p : 300; }
+        // Sold on its own only while some plan doesn't include it. Since 2026-12-01 every plan does (the wa-in-every-plan migration):
+        // the owner is sent to the plans instead of a WhatsApp-only request (extra numbers on a running plan stay their own request).
+        public static bool SoldAlone(SqlConnection c) { return Billing.Plans(c, false).Any(p => !p.IncludesWa); }
         public static bool HasService(StoreInfo s) { return s != null && (s.IsAdmin || (s.WaUntil.HasValue && s.WaUntil.Value > DateTime.UtcNow) || Billing.WaInPlan(s) || InFree(s) || FreeAvail(s)); }
         // Until when it runs: the service's own end, or the end of the plan that includes it, or the free days', whichever is latest (null = never had it)
         public static DateTime? Until(StoreInfo s)
@@ -467,6 +470,16 @@ namespace RiwaqChat
                     using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaFreeSent=@k WHERE Id=@s AND WaFreeSent < @k", "@k", x.Item2, "@s", x.Item1)) if (cmd.ExecuteNonQuery() == 0) continue;
                     var s = Db.StoreById(c, x.Item1); if (s == null || HasPaid(s)) continue;
                     string price = ServicePrice(c).ToString("0.##");
+                    if (!SoldAlone(c))
+                    {
+                        string text2 = x.Item2 == 1
+                            ? "⏰ *الواتساب ببلاش لمتجرك «" + s.Name + "» لحد " + ShopRent.When(s.WaFreeUntil.Value) + "*\nبعدها المساعد هيوقف يرد على زباينك على الواتساب. الواتساب جوه كل باقات Sellybot: اشترك في باقة من «💎 باقتي» عشان يفضل شغال من غير ما يقف.\nhttps://sellybot.online/dashboard.html#plan"
+                            : "🔒 *الأيام المجانية للواتساب في متجرك «" + s.Name + "» خلصت*\nالمساعد وقف يرد على الواتساب، والرقم لسه مربوط وكل حاجة محفوظة. الواتساب جوه كل باقات Sellybot: اشترك في باقة من «💎 باقتي»، ويرجع يرد أول ما نتأكد من الدفع.\nhttps://sellybot.online/dashboard.html#plan";
+                        string key2 = "sb-wafree-" + x.Item2 + "-" + s.Id + "-" + s.WaFreeUntil.Value.ToString("yyyyMMddHH");
+                        StoreEvents.FromWa(c, s.Id, "plan", text2, "/m/plan", key2);
+                        await WaNotify.ToOwner(c, s, text2, key2);
+                        continue;
+                    }
                     string text = x.Item2 == 1
                         ? "⏰ *الواتساب ببلاش لمتجرك «" + s.Name + "» لحد " + ShopRent.When(s.WaFreeUntil.Value) + "*\nبعدها المساعد هيوقف يرد على زباينك على الواتساب. فعّل " + ServiceName + " (" + price + " ج في الشهر) من «💎 باقتي» عشان يفضل شغال من غير ما يقف.\nhttps://sellybot.online/dashboard.html#plan"
                         : "🔒 *الأيام المجانية للواتساب في متجرك «" + s.Name + "» خلصت*\nالمساعد وقف يرد على الواتساب، والرقم لسه مربوط وكل حاجة محفوظة. فعّل " + ServiceName + " (" + price + " ج في الشهر) من «💎 باقتي»، ويرجع يرد على طول أول ما نتأكد من الدفع.\nhttps://sellybot.online/dashboard.html#plan";
@@ -547,6 +560,7 @@ namespace RiwaqChat
                 // on through a plan that includes it: it renews with the plan (no separate renewal, no reminder of its own)
                 { "inPlan", !s.IsAdmin && Billing.WaInPlan(s) }, { "planName", (Billing.WaFromNext(s) ? s.NextPlanName : s.PlanName) ?? "" },
                 { "price", ServicePrice(c) }, { "days", free ? Math.Max(1, freeDays) : ServiceDays }, { "planRunning", s.PlanId.HasValue && !Billing.Expired(s) },
+                { "alone", SoldAlone(c) },   // false: WhatsApp comes with any plan, nothing to buy on its own
                 { "connected", !string.IsNullOrEmpty(s.WaInstance) }, { "pending", pending }, { "number", s.WaNumber ?? "" },   // the linked phone, filled in on a renewal
                 // a number whose phone removed the linked device: a banner on every dashboard page until it's scanned again (WaBridge)
                 { "relink", WaBridge.NeedsQr(s.WaStatus) || RelinkLines(c, s.Id) > 0 },

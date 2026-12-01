@@ -71,7 +71,7 @@ namespace RiwaqChat
             try
             {
                 if (Billing.Get(c, "PlanGateSeed") == "1") return;
-                var plans = Billing.Plans(c, false).Where(p => !p.IncludesWa).ToList();
+                var plans = Billing.Plans(c, false).Where(p => !p.NoDiscounts).ToList();   // all but «الاقتصادية» (every plan has WhatsApp since 2026-12-01)
                 if (plans.Count == 0) return;
                 Func<int, string> rank = i => plans[Math.Min(i, plans.Count - 1)].Id.ToString();
                 var min = new Dictionary<string, string> {

@@ -369,6 +369,13 @@
     if (await pendingStop(h, mine)) return { done: true };
     var wa = me.waService || {}, price = (pub.waAddon && pub.waAddon.price) || 300;
     if (wa.always) { await h.say("الواتساب شغال عندك على طول ✅ مش محتاج اشتراك."); return { done: true }; }
+    // since 2026-12-01 WhatsApp is inside every plan, with nothing to buy on its own: no plan running = the plan's form
+    if (wa.alone === false && !wa.inPlan) {
+      await h.say("📱 الواتساب بقى **جوه كل الباقات**، من غير اشتراك لوحده. اشترك في أي باقة، والمساعد يرد على زباينك على رقم واتساب متجرك." +
+        (wa.paidOn ? " واشتراك الواتساب اللي دفعته قبل كده شغال لحد يوم " + dateAr(wa.paidUntil || wa.until) + "." : ""));
+      if (stop()) return { cancelled: true, silent: true };
+      return plan(h, stop);
+    }
     // one number, or several for the team: 300 for one, 260 each for more (WaLines.cs); a plan with WhatsApp inside has its first number
     var multi = Math.min(wa.multi || (pub.waAddon && pub.waAddon.multi) || price, price), have = Math.max(wa.count || 1, wa.lines || 1, 1), free = Math.max(0, 10 - Math.max(wa.lines || 0, wa.paidOn || wa.inPlan ? (wa.allowed || 0) : 0));
     var mode = "new", body = { kind: "wa" };

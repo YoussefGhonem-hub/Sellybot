@@ -242,6 +242,7 @@ namespace RiwaqChat
         }
 
         // ---------- paying for several months at once: 1, 4, 6 or 12 months, with a discount per period ----------
+        // Owners see only the open periods (the user, 2026-12-01: 4 / 6 months and a year «ملهاش لازمه»); the super admin can still record any by hand.
         public static readonly int[] Periods = { 1, 4, 6, 12 };
         // Periods owners can request right now; the others show as "قريبًا" (coming soon). The super admin can still record any period by hand.
         public static readonly int[] OpenPeriods = { 1 };
@@ -272,7 +273,7 @@ namespace RiwaqChat
 
         public static List<Dictionary<string, object>> QuotesJson(SqlConnection c, PlanInfo p)
         {
-            return Periods.Select(m => { var q = QuoteFor(c, p, m); return new Dictionary<string, object> {
+            return Periods.Where(m => OpenPeriods.Contains(m)).Select(m => { var q = QuoteFor(c, p, m); return new Dictionary<string, object> {
                 { "months", m }, { "total", q.Total }, { "perMonth", Math.Round(q.Total / m, 0) }, { "pct", q.Pct }, { "price", q.Price }, { "save", q.Discount },
                 { "soon", !OpenPeriods.Contains(m) } }; }).ToList();
         }

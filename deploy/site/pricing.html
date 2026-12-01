@@ -377,25 +377,12 @@
     </div>
     <span class="seg-hint" id="segHint"></span>
   </div>
-  <div class="picker" style="margin-top:14px">
-    <span class="q">مدة الاشتراك</span>
-    <div class="seg" id="perSeg"><span class="ind" id="perInd"></span>
-      <button data-m="1" class="on">شهر</button><button data-m="4" class="soon-b" disabled title="قريبًا">4 شهور<i>قريبًا</i></button><button data-m="6" class="soon-b" disabled title="قريبًا">6 شهور<i>قريبًا</i></button><button data-m="12" class="soon-b" disabled title="قريبًا">سنة<i>قريبًا</i></button>
-    </div>
-  </div>
 </section>
 
 <div class="plans" id="plans"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
 <div class="dots" id="planDots" aria-hidden="false"></div>
 <p class="note" id="plansNote"></p>
 
-<section class="blk reveal" id="periodsBlk">
-  <div class="soon-card">
-    <span class="soon-ic">🎁</span>
-    <div class="grow"><b>اشتراك 4 و 6 شهور وسنة <i class="soon-tag">قريبًا</i></b>
-      <p id="soonTxt">قريب هتقدر تدفع لمدة أطول وتوفّر. دلوقتي الاشتراك شهري ومن غير أي عقود.</p></div>
-  </div>
-</section>
 
 <section class="blk reveal" id="features">
   <h2>كل اللي Sellybot بيعمله لمتجرك</h2>
@@ -522,8 +509,8 @@
   // period picker (1, 4, 6 or 12 months): changes the price on every card
   var period = 1;
   function qOf(p) { return (p.periods || []).filter(function (q) { return q.months === period; })[0] || { total: p.finalPrice, price: p.priceEgp, save: 0, perMonth: p.finalPrice }; }
-  function movePer() { var on = document.querySelector("#perSeg button.on"); var ind = $("perInd"); ind.style.width = on.offsetWidth + "px"; ind.style.left = on.offsetLeft + "px"; }
-  $("perSeg").onclick = function (e) {
+  function movePer() { var on = document.querySelector("#perSeg button.on"); var ind = $("perInd"); if (!on || !ind) return; ind.style.width = on.offsetWidth + "px"; ind.style.left = on.offsetLeft + "px"; }
+  if ($("perSeg")) $("perSeg").onclick = function (e) {
     var b = e.target.closest("button"); if (!b || b.disabled) return;
     period = +b.dataset.m; this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); });
     movePer(); if (data) render();
@@ -582,7 +569,7 @@
     // longer periods are coming soon: tell visitors how much they'll save
     var maxPct = 0;
     plans.forEach(function (p) { (p.periods || []).forEach(function (q) { if (q.pct > maxPct) maxPct = q.pct; }); });
-    if (maxPct > 0) $("soonTxt").textContent = "قريب هتقدر تدفع لمدة أطول وتوفّر لحد " + fmt(maxPct) + "% من السعر. دلوقتي الاشتراك شهري ومن غير أي عقود.";
+    if (maxPct > 0 && $("soonTxt")) $("soonTxt").textContent = "قريب هتقدر تدفع لمدة أطول وتوفّر لحد " + fmt(maxPct) + "% من السعر. دلوقتي الاشتراك شهري ومن غير أي عقود.";
     buildDots();
     renderFeats();
     observe();
@@ -633,6 +620,7 @@
     if (!data || !data.plans.length) return;
     // WhatsApp: in the price of a plan that includes it («الاقتصادية»), otherwise a monthly service added to any plan
     var waPrice = data.waAddon && data.waAddon.price, waPlan = data.plans.filter(function (x) { return x.includesWa; })[0];
+    if (data.plans.every(function (x) { return x.includesWa; })) waPrice = 0;   // since 2026-12-01 WhatsApp is inside every plan: the plan's badge only
     $("featGrid").innerHTML = FEATS.map(function (f, i) {
       var p = featPlan(f.k), wa = f.k.indexOf("whatsapp") >= 0 && waPrice;
       var badge = wa ? '<span class="f-plan">📱 ' + (p ? "من باقة " + esc(p.name) + " + اشتراك الواتساب الشهري بـ " + fmt(waPrice) + " ج.م"

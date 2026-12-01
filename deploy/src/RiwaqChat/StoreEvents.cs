@@ -533,7 +533,7 @@ SELECT Id, 'wa', WaUntil, NULL FROM dbo.Stores s WHERE Status='active' AND IsAdm
                 string title, body;
                 if (x.Item2 == "plan") { title = "⏰ باقتك بتخلص " + days; body = "«" + (x.Item4 ?? "").Trim() + "» بتخلص يوم " + Day(x.Item3) + ". جدّدها من «باقتي» عشان المساعد يفضل شغال."; }
                 else if (x.Item2 == "trial") { title = "⏰ التجربة المجانية بتخلص " + days; body = "اختار باقة من «باقتي» قبل يوم " + Day(x.Item3) + " عشان المساعد يفضل يرد على زباينك."; }
-                else { title = "⏰ اشتراك الواتساب بيخلص " + days; body = "بيخلص يوم " + Day(x.Item3) + "، وبعدها المساعد مش هيرد على الواتساب. جدّده من «باقتي»."; }
+                else { title = "⏰ اشتراك الواتساب بيخلص " + days; body = "بيخلص يوم " + Day(x.Item3) + "، وبعدها المساعد مش هيرد على الواتساب. " + (WaAccount.SoldAlone(c) ? "جدّده من «باقتي»." : "الواتساب بقى جوه كل الباقات: اشترك في باقة من «باقتي»."); }
                 Add(c, x.Item1, "plan", title, body, "/m/plan", "end-" + x.Item2 + "-" + x.Item3.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + "-" + mark);
             }
         }

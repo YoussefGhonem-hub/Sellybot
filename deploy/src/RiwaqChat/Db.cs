@@ -1133,6 +1133,18 @@ BEGIN
       AND (@advPlan IS NULL OR p.SortOrder >= (SELECT SortOrder FROM dbo.Plans WHERE Id = @advPlan));
   INSERT INTO dbo.Migrations(Name) VALUES ('crm');
 END
+-- WhatsApp inside every plan (the user, 2026-12-01: «مش هيبقى فيه اضافه ٣٠٠ج للواتس واسعار الباقات هتبقى جواها الواتس اب»):
+-- every plan takes IncludesWa, and its card gets the WhatsApp line under its first one. The prices stay (the admin changes them in
+-- «الباقات»). Stores that paid the separate service keep the time they paid for (Stores.WaUntil); extra numbers stay paid (WaLines.cs).
+IF NOT EXISTS (SELECT 1 FROM dbo.Migrations WHERE Name = 'wa-in-every-plan')
+BEGIN
+  UPDATE dbo.Plans SET Features = CASE WHEN CHARINDEX(NCHAR(10), Features) > 0
+      THEN LEFT(Features, CHARINDEX(NCHAR(10), Features)) + N'الواتساب جوه الباقة من غير اشتراك زيادة' + NCHAR(10) + SUBSTRING(Features, CHARINDEX(NCHAR(10), Features) + 1, LEN(Features))
+      ELSE ISNULL(NULLIF(Features, N'') + NCHAR(10), N'') + N'الواتساب جوه الباقة من غير اشتراك زيادة' END
+    WHERE IsDeleted = 0 AND IncludesWa = 0 AND (Features IS NULL OR Features NOT LIKE N'%الواتساب جوه الباقة%');
+  UPDATE dbo.Plans SET IncludesWa = 1 WHERE IsDeleted = 0 AND IncludesWa = 0;
+  INSERT INTO dbo.Migrations(Name) VALUES ('wa-in-every-plan');
+END
 -- SellyChat («💬 محادثاتي», Inbox.cs): a row per customer chat on any channel (kept up to date as messages are saved), the team's
 -- private notes, the employees (their own sign-in), saved replies, and the pictures the team sends (kept 30 days).
 -- The first try (Chatwoot on its own server, 2026-11-26) left four empty tables: dropped once.
