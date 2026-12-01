@@ -3020,14 +3020,14 @@
         (p.discount ? '<div class="ribbon">' + esc(discountText(p)) + '</div>' : '') +
         '<div class="feat-tag">' + (p.isFeatured ? '<span class="pill brand">⭐ الأكثر طلبًا</span>' : '') + (p.isActive ? '' : ' <span class="pill err">مخفية</span>') + '</div>' +
         (p.includesWa || p.noDiscounts ? '<div class="row" style="gap:6px;margin:0 0 6px">' + (p.includesWa ? '<span class="pill ok">📱 الواتساب جوه الباقة</span>' : '') +
-          (p.noDiscounts ? '<span class="pill">💰 سعر ثابت، من غير خصومات</span>' : '') + '</div>' : '') +
+          (p.noDiscounts ? '<span class="pill">💰 سعر ثابت: من غير كوبونات ولا خصومات تانية</span>' : '') + '</div>' : '') +
         '<div class="p-name" style="margin-top:' + (p.isFeatured || !p.isActive ? "26px" : "0") + '">' + esc(p.name) + '</div><div class="p-desc">' + esc(p.description) + '</div>' +
         '<div class="p-price">' + fmt(p.finalPrice) + ' <small>ج.م / ' + (p.durationDays === 30 ? "شهر" : fmt(p.durationDays) + " يوم") + '</small>' + (p.discount ? '<span class="p-old">' + fmt(p.priceEgp) + '</span>' : '') + '</div>' +
         (p.discount && p.discount.endsAt ? '<div class="hint">⏰ الخصم لحد ' + date(p.discount.endsAt) + '</div>' : '') +
         '<div class="p-stats"><div class="p-stat"><b>' + fmt(p.usdBudget, 2) + '$</b><span>رصيد Claude</span></div><div class="p-stat"><b class="' + (p.minProfitEgp >= 0 ? "up" : "down") + '">' + money(p.minProfitEgp) + '</b><span>أقل ربح لو استهلك كله</span></div>' +
           '<div class="p-stat"><b>~' + fmt(p.messages.small) + '</b><span>رسالة · داتا صغيرة</span></div><div class="p-stat"><b>~' + fmt(p.messages.large) + '</b><span>رسالة · داتا كبيرة</span></div></div>' +
         '<ul>' + p.features.map(function (f) { return sbFeatItem(f, esc); }).join("") + '</ul>' +
-        '<div class="p-actions"><button class="btn sm" data-edit="' + p.id + '">✏️ تعديل</button>' + (p.noDiscounts ? '' : '<button class="btn ghost sm" data-disc="' + p.id + '">🏷️ خصم</button>') + '<span class="space"></span><button class="btn danger sm" data-del="' + p.id + '">حذف</button></div></div>';
+        '<div class="p-actions"><button class="btn sm" data-edit="' + p.id + '">✏️ تعديل</button>' + ('<button class="btn ghost sm" data-disc="' + p.id + '">🏷️ خصم</button>') + '<span class="space"></span><button class="btn danger sm" data-del="' + p.id + '">حذف</button></div></div>';
     }).join("") + '<div class="card plan add anim" id="addPlan" style="animation-delay:' + (state.plans.length * 0.07) + 's"><span class="plus">＋</span><b>باقة جديدة</b></div>';
     $("addPlan").onclick = function () { planForm(null); };
     $("plansGrid").querySelectorAll("[data-edit]").forEach(function (b) { b.onclick = function () { planForm(byId(+b.dataset.edit)); }; });

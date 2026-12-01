@@ -1133,6 +1133,14 @@ BEGIN
       AND (@advPlan IS NULL OR p.SortOrder >= (SELECT SortOrder FROM dbo.Plans WHERE Id = @advPlan));
   INSERT INTO dbo.Migrations(Name) VALUES ('crm');
 END
+-- «الاقتصادية» at 550 instead of 850 for a limited time, its end not said (the user, 2026-12-01): its own offer, 300 off, no end
+-- date. The admin ends it from «🏷️ خصم» on the plan.
+IF NOT EXISTS (SELECT 1 FROM dbo.Migrations WHERE Name = 'economy-550')
+BEGIN
+  UPDATE dbo.Plans SET DiscountType = 'amount', DiscountValue = PriceEgp - 550, DiscountLabel = N'عرض لفترة محدودة', DiscountEndsAt = NULL
+    WHERE Name = N'الاقتصادية' AND IsDeleted = 0 AND PriceEgp > 550;
+  INSERT INTO dbo.Migrations(Name) VALUES ('economy-550');
+END
 -- WhatsApp inside every plan (the user, 2026-12-01: «مش هيبقى فيه اضافه ٣٠٠ج للواتس واسعار الباقات هتبقى جواها الواتس اب»):
 -- every plan takes IncludesWa, and its card gets the WhatsApp line under its first one. The prices stay (the admin changes them in
 -- «الباقات»). Stores that paid the separate service keep the time they paid for (Stores.WaUntil); extra numbers stay paid (WaLines.cs).

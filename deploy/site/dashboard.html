@@ -5875,7 +5875,7 @@
     $("rqAmount").textContent = fmt(tot) + " ج.م";
     $("rqSave").textContent = o ? "🔒 بسعرك القديم: " + fmt(o.price) + " ج.م بدل " + fmt(o.regular) + ". فاضلك بعد الطلب ده " + monthsAr(Math.max(0, o.left - Math.min(m, o.left))) + " بالسعر ده."
       : offer && !rq.plan.noDiscounts && !(lk && lk.planId === rq.plan.id && lk.left <= 0) ? "🔒 هتجدد " + (off ? "بسعر الباقة ده (" + fmt((tot + off) / m) + " ج.م في الشهر)" : "بنفس السعر ده") + " أول " + monthsAr(offer.months) + " في الباقة، حتى بعد ما العرض يخلص."
-      : q.save > 0 ? "وفّرت " + fmt(q.save) + " ج.م" : rq.plan.noDiscounts ? "💰 سعر ثابت، من غير عروض ولا خصومات" : "";
+      : q.save > 0 ? "وفّرت " + fmt(q.save) + " ج.م" : rq.plan.noDiscounts ? (rq.plan.discount ? "🔥 " + (rq.plan.discount.label || "عرض") + ": " + fmt(rq.plan.finalPrice) + " ج.م بدل " + fmt(rq.plan.priceEgp) : "💰 سعر ثابت، من غير عروض ولا خصومات") : "";
     q = { total: tot };
     if (rq.change && rq.change.kind === "downgrade") explainDowngrade(rq.change, m, q.total); else $("rqExplain").hidden = true;
     rq.base = q.total; waAddPaint();   // + the WhatsApp service when it's ticked

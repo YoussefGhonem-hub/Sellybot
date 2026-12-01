@@ -198,7 +198,9 @@ namespace RiwaqChat
 
         public static bool DiscountActive(PlanInfo p)
         {
-            return !p.NoDiscounts && p.DiscountValue.HasValue && p.DiscountValue.Value > 0 && (p.DiscountType == "percent" || p.DiscountType == "amount")
+            // NoDiscounts («سعر ثابت») refuses coupons, «دعوة تاجر», «السعر القديم» and longer periods, not the plan's own offer
+            // (the user, 2026-12-01: «الاقتصادية» at 550 instead of 850 for a while, with no end date said)
+            return p.DiscountValue.HasValue && p.DiscountValue.Value > 0 && (p.DiscountType == "percent" || p.DiscountType == "amount")
                 && (!p.DiscountEndsAt.HasValue || p.DiscountEndsAt.Value > DateTime.UtcNow);
         }
 
