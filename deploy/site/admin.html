@@ -3242,7 +3242,7 @@
     var t = (a.trialLast || "").split("|");
     $("caTrial").textContent = a.configured && t[0] ? "آخر «بدأ التجربة» اتبعت " + ago(t[1]) + ": " + (t[0] === "ok" ? "ميتا استلمته ✓" : "ميتا رفضته (" + t[0].replace(/^error: ?/, "") + ")") : "";
     var u = (a.subLast || "").split("|");
-    $("caSub").textContent = a.configured && u[0] ? "آخر «اشتراك» اتبعت " + ago(u[1]) + ": " + (u[0] === "ok" ? "ميتا استلمته ✓" : "ميتا رفضته (" + u[0].replace(/^error: ?/, "") + ")") : "";
+    $("caSub").textContent = a.configured && u[0] ? "آخر «اشتراك» اتبعت " + ago(u[1]) + ": " + (u[0] === "ok" ? "ميتا استلمته ✓" + (u[2] ? " (" + u[2] + ")" : "") : "ميتا رفضته (" + u[0].replace(/^error: ?/, "") + ")") : "";
     $("caPill").textContent += a.configured && a.test ? " · وضع التجربة" : "";
     var l = (a.last || "").split("|");
     $("caLast").textContent = a.configured ? (l[0] ? "آخر تسجيل اتبعت " + ago(l[1]) + ": " + (l[0] === "ok" ? "ميتا استلمته ✓" : "ميتا رفضته (" + l[0].replace(/^error: ?/, "") + ")") : "التوكن محفوظ. أول حساب جديد هيتبعت لميتا وهتشوف النتيجة هنا.") : "";

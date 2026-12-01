@@ -5115,6 +5115,7 @@
   }
   $("pTabs").querySelectorAll("[data-pt]").forEach(function (b) { b.onclick = function () { showPT(b.dataset.pt); }; });
   async function loadPlanTab() {
+    adsTick();   // a plan the admin just approved: the browser's copy of Subscribe goes now, not on the next visit
     $("planWaTop").href = waLink("أهلاً 👋 عندي سؤال عن باقات Sellybot لمتجر " + me.name + " (" + me.slug + ")");
     markReplySeen();   // the admin's latest reply is shown on top of this page now
     showPT("plans");
@@ -5792,6 +5793,7 @@
       var cpTyped = $("rqCpBox").hidden ? "" : $("rqCoupon").value.trim();
       if (cpTyped) body.coupon = cpTyped;
       await api("api/plans.ashx?action=request", { method: "POST", json: body });
+      adsTick();   // Sellybot's own ads: watch for the admin's approval (the browser's copy of Subscribe)
       var down = rq.change && rq.change.kind === "downgrade";
       if (rq.kind === "wa" || body.wa) refreshMe();   // the banners and cards know a renewal is waiting
       $("reqForm").hidden = true; toast(rq.kind === "wa" ? "اتبعت الطلب ✅ هنفعّل خدمة الواتساب أول ما نتأكد من الدفع" : rq.kind === "topup" ? "اتبعت الطلب ✅ هنضيف الرصيد أول ما نتأكد من الدفع"
@@ -5945,18 +5947,30 @@
     if (!me) return;
     document.dispatchEvent(new CustomEvent("sellybot:look", { detail: { store: me.slug, style: me.bubbleStyle, color: me.brandColor, logo: me.logo || null, logoFit: me.logoFit || "contain", title: me.chatTitle || "", name: me.name, botName: me.botName, suggestions: (me.suggestions || "").split("\n").filter(Boolean) } }));
   }
-  // Sellybot's own ads (pixel.js, SellyAds.PageTrial): the browser's copy of StartTrial with the server's event id, once, while the dashboard is open
-  var adsT = null;
+  // Sellybot's own ads (pixel.js, SellyAds.PageTrial/PageSub): the browser's copies of StartTrial and Subscribe with the server's event ids,
+  // once each, while the dashboard is open (asks again every 2 minutes while the account hasn't started or a plan request waits for the admin)
+  var adsT = null, adsBusy = false;
   async function adsTick() {
+    if (adsBusy) return;   // one ask at a time (the page opening on «باقتي» asks twice)
     clearTimeout(adsT);
     if (document.hidden) { adsT = setTimeout(adsTick, 120000); return; }
+    adsBusy = true;
+    try { await adsAsk(); } finally { adsBusy = false; }
+  }
+  async function adsAsk() {
     var a; try { a = await api("api/auth.ashx?action=ads"); } catch (e) { return; }
-    if (a && a.eid) {
+    if (!a) return;
+    if (a.eid) {
       if (window.sbTrack) window.sbTrack("StartTrial", { currency: "EGP", value: 0 }, { eid: a.eid, xid: a.xid, em: a.em });
       try { await api("api/auth.ashx?action=ads-sent", { method: "POST", json: {} }); } catch (e) { }
-      return;
     }
-    if (a && a.wait) adsT = setTimeout(adsTick, 120000);
+    var s = a.sub;
+    if (s && s.eid) {
+      var d = { currency: s.currency || "EGP", value: Number(s.value) || 0 }; if (s.content_name) d.content_name = s.content_name;
+      if (window.sbTrack) window.sbTrack("Subscribe", d, { eid: s.eid, xid: a.xid, em: a.em });
+      try { await api("api/auth.ashx?action=ads-sent&what=sub", { method: "POST", json: {} }); } catch (e) { }
+    }
+    if (a.wait || a.subWait) adsT = setTimeout(adsTick, 120000);
   }
   async function refreshMe() { try { me = await api("api/auth.ashx?action=me"); render(); } catch (e) {} }
   $("copyLink").onclick = function () { copy($("chatLink").value); toast("اتنسخ اللينك ✅"); };

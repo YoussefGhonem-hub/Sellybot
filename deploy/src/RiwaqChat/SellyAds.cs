@@ -10,6 +10,11 @@
 // Subscribe (the marketer, 2026-12-01: the ad set optimises on paying merchants): once per account, for its FIRST paid plan (a Subscriptions
 // row of Kind 'plan' with money paid; renewals, upgrades, extra messages and a plan the admin gives for free don't count), value = what was
 // paid, event_time = when it was recorded. Same lane and same kept data as StartTrial; only payments of the last 7 days (Meta's limit).
+// The marketer's Subscribe brief (2026-12-01): content_name = the plan's name, event_source_url = «باقتي» (dashboard.html#plan), Meta's answer
+// (events_received) written on the admin card, and the browser's copy too, the same way as StartTrial's: the dashboard gets
+// {sub: {eid "sb-sub-<id>", value, currency, name}} from auth.ashx?action=ads once the payment is recorded (keeps asking every 2 minutes while
+// a plan request waits for the admin), sends it through pixel.js and says so (ads-sent&what=sub, Stores.AdSubPxAt).
+// When the sign-up left no _fbp/_fbc (the pixel hadn't loaded yet), the owner's next visit to the dashboard fills them in (Cookies).
 // The browser's copy of StartTrial (the marketer, 2026-12-01: Test Events must show it from Browser AND Server): dashboard.html asks
 // auth.ashx?action=ads (PageTrial) on load and every 2 minutes; once the account has started it gets the server's event id (sb-trial-<id>),
 // sends it through pixel.js and says so (ads-sent, Stores.AdTrialPxAt), so Meta counts the two copies once. Not from an admin's browser
@@ -46,7 +51,9 @@ IF COL_LENGTH('dbo.Stores', 'AdIp') IS NULL
   ALTER TABLE dbo.Stores ADD AdIp NVARCHAR(60) NULL, AdUa NVARCHAR(500) NULL, AdFbp NVARCHAR(80) NULL, AdFbc NVARCHAR(600) NULL, AdUrl NVARCHAR(300) NULL, AdTrialAt DATETIME2 NULL;
 IF COL_LENGTH('dbo.Stores', 'AdBotAt') IS NULL ALTER TABLE dbo.Stores ADD AdBotAt DATETIME2 NULL;
 IF COL_LENGTH('dbo.Stores', 'AdSubAt') IS NULL ALTER TABLE dbo.Stores ADD AdSubAt DATETIME2 NULL;
-IF COL_LENGTH('dbo.Stores', 'AdTrialPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdTrialPxAt DATETIME2 NULL;";
+IF COL_LENGTH('dbo.Stores', 'AdTrialPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdTrialPxAt DATETIME2 NULL;
+IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSubPxAt DATETIME2 NULL;";
+        const string PlanUrl = "https://sellybot.online/dashboard.html#plan";   // «💎 باقتي», where the owner asks for a plan and pays
         public static void Ensure(SqlConnection c) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); }
 
         public static string EventId(int storeId) { return "sb-reg-" + storeId; }
@@ -223,29 +230,79 @@ IF COL_LENGTH('dbo.Stores', 'AdTrialPxAt') IS NULL ALTER TABLE dbo.Stores ADD Ad
         }
 
         // ---------- Subscribe: the account's first paid plan, once (from Trials, the same lane) ----------
-        class Sub : Due { public decimal Paid; public DateTime At; }
+        class Sub : Due { public decimal Paid; public DateTime At; public string Plan; }
+        // the account's first paid plan (the same row for the server and the page): Kind 'plan' with money paid, oldest first
+        const string FirstPaid = "(SELECT TOP 1 x.PaidEgp, x.PlanName, x.CreatedAt FROM dbo.Subscriptions x WHERE x.StoreId=s.Id AND x.Kind='plan' AND x.PaidEgp > 0 ORDER BY x.Id) f";
+        static Dictionary<string, object> SubData(decimal paid, string plan)
+        {
+            var d = new Dictionary<string, object> { { "value", decimal.Round(paid, 2) }, { "currency", "EGP" } };
+            if (!string.IsNullOrWhiteSpace(plan)) d["content_name"] = plan.Trim();
+            return d;
+        }
         static async Task Subscribes(SqlConnection c, string token, CancellationToken ct)
         {
             if ((Billing.Get(c, SubKey) ?? "").StartsWith("error: " + Refused)) return;
             var due = new List<Sub>();
-            using (var cmd = Db.Cmd(c, @"SELECT TOP 20 s.Id, s.OwnerEmail, s.OwnerPhone, s.AdIp, s.AdUa, s.AdFbp, s.AdFbc, s.AdUrl, f.PaidEgp, f.CreatedAt
-  FROM dbo.Stores s CROSS APPLY (SELECT TOP 1 x.PaidEgp, x.CreatedAt FROM dbo.Subscriptions x WHERE x.StoreId=s.Id AND x.Kind='plan' AND x.PaidEgp > 0 ORDER BY x.Id) f
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 20 s.Id, s.OwnerEmail, s.OwnerPhone, s.AdIp, s.AdUa, s.AdFbp, s.AdFbc, s.AdUrl, f.PaidEgp, f.CreatedAt, f.PlanName
+  FROM dbo.Stores s CROSS APPLY " + FirstPaid + @"
   WHERE s.AdIp IS NOT NULL AND s.AdSubAt IS NULL AND s.IsAdmin=0 AND f.CreatedAt > DATEADD(DAY, -7, SYSUTCDATETIME()) ORDER BY s.Id"))
             using (var r = cmd.ExecuteReader())
-                while (r.Read()) due.Add(new Sub { Id = (int)r[0], Email = r[1] as string, Phone = r[2] as string, Ip = r[3] as string, Ua = r[4] as string, Fbp = r[5] as string, Fbc = r[6] as string, Url = r[7] as string, Paid = (decimal)r[8], At = (DateTime)r[9] });
+                while (r.Read()) due.Add(new Sub { Id = (int)r[0], Email = r[1] as string, Phone = r[2] as string, Ip = r[3] as string, Ua = r[4] as string, Fbp = r[5] as string, Fbc = r[6] as string, Url = r[7] as string, Paid = (decimal)r[8], At = (DateTime)r[9], Plan = r[10] as string });
             foreach (var d in due)
             {
                 if (ct.IsCancellationRequested) return;
                 int n; using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdSubAt=SYSUTCDATETIME() WHERE Id=@s AND AdSubAt IS NULL", "@s", d.Id)) n = cmd.ExecuteNonQuery();
                 if (n == 0) continue;
                 var ev = new Dictionary<string, object> { { "event_name", "Subscribe" }, { "event_time", Unix(d.At > DateTime.UtcNow ? DateTime.UtcNow : d.At) }, { "event_id", "sb-sub-" + d.Id },
-                    { "action_source", "website" }, { "event_source_url", string.IsNullOrEmpty(d.Url) ? "https://sellybot.online/dashboard.html" : d.Url },
+                    { "action_source", "website" }, { "event_source_url", PlanUrl },
                     { "user_data", User(d.Id, d.Email, d.Phone, string.IsNullOrEmpty(d.Ip) ? null : d.Ip, d.Ua, d.Fbp, d.Fbc) },
-                    { "custom_data", new Dictionary<string, object> { { "value", decimal.Round(d.Paid, 2) }, { "currency", "EGP" } } } };
-                string err = await PostAsync(token, Body(c, ev));
-                Billing.Set(c, SubKey, (err == null ? "ok" : "error: " + err) + "|" + Now());
+                    { "custom_data", SubData(d.Paid, d.Plan) } };
+                var sent = await SendAsync(token, Body(c, ev)); string err = sent.Item1;
+                // Meta's answer on the admin card: "ok|when|events_received=1 · fbtrace_id=…"; taken but not counted = not sent
+                if (err == null && sent.Item2 != 1) err = "ميتا ردّت بس ماعدّتش الحدث (events_received=" + sent.Item2 + ")";
+                Billing.Set(c, SubKey, (err == null ? "ok" : "error: " + err) + "|" + Now() + (err == null ? "|events_received=" + sent.Item2 + (sent.Item3.Length > 0 ? " · fbtrace_id=" + sent.Item3 : "") : ""));
                 if (err != null) { using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdSubAt=NULL WHERE Id=@s", "@s", d.Id)) cmd.ExecuteNonQuery(); return; }   // the next run tries again
             }
+        }
+
+        // ---------- the page's copy of Subscribe (added to PageTrial's answer): {sub: {eid, value, currency, content_name}} = send it now,
+        // {subWait} = a plan request waits for the admin (ask again in 2 minutes). Same rules as StartTrial's: not from an admin's
+        // browser, a web sign-up, the payment within 7 days, not later than 47 hours after the server's copy, once (AdSubPxAt).
+        // The owner's own visit also fills in the _fbp/_fbc the sign-up didn't have.
+        public static void PageSub(HttpContext ctx, SqlConnection c, StoreInfo s, Dictionary<string, object> page)
+        {
+            if (s == null || AdminAuth.Current(ctx).HasValue) return;
+            string ip, fbp, fbc, plan = null; bool admin, pending, pxSent; DateTime? subAt, paidAt = null; decimal paid = 0;
+            using (var cmd = Db.Cmd(c, @"SELECT s.AdIp, s.IsAdmin, s.AdSubAt, s.AdSubPxAt, s.AdFbp, s.AdFbc, f.PaidEgp, f.PlanName, f.CreatedAt,
+    CASE WHEN EXISTS (SELECT 1 FROM dbo.PlanRequests q WHERE q.StoreId=s.Id AND q.Status='pending' AND q.Kind='plan') THEN 1 ELSE 0 END
+  FROM dbo.Stores s OUTER APPLY " + FirstPaid + " WHERE s.Id=@s", "@s", s.Id))
+            using (var r = cmd.ExecuteReader())
+            {
+                if (!r.Read()) return;
+                ip = r[0] as string; admin = r[1] is bool && (bool)r[1]; subAt = r[2] as DateTime?; pxSent = !(r[3] is DBNull);
+                fbp = r[4] as string; fbc = r[5] as string; if (!(r[6] is DBNull)) { paid = (decimal)r[6]; plan = r[7] as string; paidAt = (DateTime)r[8]; }
+                pending = Convert.ToInt32(r[9]) == 1;
+            }
+            if (ip == null || admin) return;   // not a web sign-up (the phone app, WhatsApp): no ad click to match
+            Cookies(ctx.Request, c, s.Id, fbp, fbc);
+            if (!paidAt.HasValue) { if (pending) page["subWait"] = true; return; }
+            var now = DateTime.UtcNow;
+            if (pxSent || paidAt.Value <= now.AddDays(-7) || (subAt.HasValue && subAt.Value < now.AddHours(-47))) return;
+            var sub = SubData(paid, plan); sub["eid"] = "sb-sub-" + s.Id;
+            page["sub"] = sub; page["xid"] = s.Id.ToString(); page["em"] = s.OwnerEmail ?? "";
+        }
+        public static void PageSubSent(SqlConnection c, int storeId)
+        {
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdSubPxAt=SYSUTCDATETIME() WHERE Id=@s AND AdSubPxAt IS NULL", "@s", storeId)) cmd.ExecuteNonQuery();
+        }
+        // _fbp/_fbc from the owner's own browser when the sign-up had none (the pixel loads after the page; a later ad click brings _fbc)
+        static void Cookies(HttpRequest req, SqlConnection c, int storeId, string hadFbp, string hadFbc)
+        {
+            if (hadFbp != null && hadFbc != null) return;
+            string fbp = hadFbp == null ? Cookie(req, "_fbp", @"^fb\.\d\.\d{10,14}\.\d{1,25}$", 80) : null, fbc = hadFbc == null ? Cookie(req, "_fbc", @"^fb\.\d\.\d{10,14}\.[A-Za-z0-9_\-]{8,500}$", 600) : null;
+            if (fbp == null && fbc == null) return;
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdFbp=COALESCE(AdFbp, @p), AdFbc=COALESCE(AdFbc, @f) WHERE Id=@s",
+                "@p", (object)fbp ?? DBNull.Value, "@f", (object)fbc ?? DBNull.Value, "@s", storeId)) cmd.ExecuteNonQuery();
         }
 
         static string Cookie(HttpRequest req, string name, string rx, int max)
@@ -256,14 +313,28 @@ IF COL_LENGTH('dbo.Stores', 'AdTrialPxAt') IS NULL ALTER TABLE dbo.Stores ADD Ad
 
         // null = Meta took it; a refused token is not worth another try
         const string Refused = "ميتا مش قابلة التوكن";
-        static async Task<string> PostAsync(string token, string body)
+        static async Task<string> PostAsync(string token, string body) { return (await SendAsync(token, body)).Item1; }
+        // Item1 = null when Meta took it, else why not; Item2 = Meta's events_received, Item3 = its fbtrace_id (to look an event up with Meta)
+        static async Task<Tuple<string, int, string>> SendAsync(string token, string body)
         {
             var q = new HttpRequestMessage(HttpMethod.Post, MetaBase + "/" + Pixel + "/events?access_token=" + Uri.EscapeDataString(token)) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
             try
             {
                 using (var r = await Http.SendAsync(q))
                 {
-                    if (r.IsSuccessStatusCode) return null;
+                    if (r.IsSuccessStatusCode)
+                    {
+                        int got = -1; string trace = "";
+                        try
+                        {
+                            var j = Web.Js.Deserialize<Dictionary<string, object>>(await r.Content.ReadAsStringAsync()); object v;
+                            if (j != null && j.TryGetValue("events_received", out v)) int.TryParse(Convert.ToString(v), out got);
+                            if (j != null && j.TryGetValue("fbtrace_id", out v)) trace = Regex.Replace(Convert.ToString(v) ?? "", @"[^A-Za-z0-9_\-]", "");
+                        }
+                        catch { }
+                        if (trace.Length > 40) trace = trace.Substring(0, 40);
+                        return Tuple.Create((string)null, got, trace);
+                    }
                     var text = await r.Content.ReadAsStringAsync(); string msg = ""; int code = 0;
                     try
                     {
@@ -276,12 +347,13 @@ IF COL_LENGTH('dbo.Stores', 'AdTrialPxAt') IS NULL ALTER TABLE dbo.Stores ADD Ad
                     }
                     catch { }
                     if (msg.Length > 200) msg = msg.Substring(0, 200);
-                    if (code == 190 || code == 102 || (int)r.StatusCode == 401) return Refused + " (" + msg + "). اعمل توكن جديد وحطه";
-                    return "ميتا ردّت بـ " + (int)r.StatusCode + (msg.Length > 0 ? ": " + msg : "");
+                    if (code == 190 || code == 102 || (int)r.StatusCode == 401) return Fail(Refused + " (" + msg + "). اعمل توكن جديد وحطه");
+                    return Fail("ميتا ردّت بـ " + (int)r.StatusCode + (msg.Length > 0 ? ": " + msg : ""));
                 }
             }
-            catch (TaskCanceledException) { return "ميتا مارّدتش في الوقت"; }
-            catch (Exception ex) { var w = (ex as HttpRequestException)?.InnerException as WebException; return "مقدرناش نوصل لميتا" + (w == null ? "" : " (" + w.Status + ")"); }
+            catch (TaskCanceledException) { return Fail("ميتا مارّدتش في الوقت"); }
+            catch (Exception ex) { var w = (ex as HttpRequestException)?.InnerException as WebException; return Fail("مقدرناش نوصل لميتا" + (w == null ? "" : " (" + w.Status + ")")); }
         }
+        static Tuple<string, int, string> Fail(string why) { return Tuple.Create(why, 0, ""); }
     }
 }
