@@ -7,6 +7,9 @@
 // customer on their own website (the chat widget: AdBotAt, stamped by ChatHandler through BotUsed). It happens later, in the dashboard or the
 // app, so the sign-up's cookies (_fbp/_fbc), IP, browser and page are kept on the store (Stores.Ad*) and go with it. The job lane looks
 // every 5 minutes (Jobs.cs) at accounts made on the website in the last 7 days (Meta takes events up to 7 days old).
+// Subscribe (the marketer, 2026-12-01: the ad set optimises on paying merchants): once per account, for its FIRST paid plan (a Subscriptions
+// row of Kind 'plan' with money paid; renewals, upgrades, extra messages and a plan the admin gives for free don't count), value = what was
+// paid, event_time = when it was recorded. Same lane and same kept data as StartTrial; only payments of the last 7 days (Meta's limit).
 // Only the web sign-up (dashboard and the site chat): the phone app and the WhatsApp sign-up have no pixel and no ad click to match.
 // Off until the admin pastes a Conversions API token for the pixel (admin.html «📣 قياس تسجيلات Sellybot»); kept encrypted (Secrets).
 // A test code from Events Manager > Test Events (optional) sends everything to the test tab only, for trying it out.
@@ -29,7 +32,7 @@ namespace RiwaqChat
     public static class SellyAds
     {
         public const string Pixel = "2169409460277527";   // the same id as pixel.js
-        const string TokenKey = "SellyCapiToken", LastKey = "SellyCapiLast", Last4Key = "SellyCapiLast4", TestKey = "SellyCapiTest", TrialKey = "SellyCapiTrialLast";
+        const string TokenKey = "SellyCapiToken", LastKey = "SellyCapiLast", Last4Key = "SellyCapiLast4", TestKey = "SellyCapiTest", TrialKey = "SellyCapiTrialLast", SubKey = "SellyCapiSubLast";
         static string MetaBase { get { return (Web.Setting("MetaGraphBase") ?? "https://graph.facebook.com").TrimEnd('/') + "/" + (Web.Setting("MetaCapiVersion") ?? "v27.0"); } }
         static readonly HttpClient Http = MakeHttp();
         static HttpClient MakeHttp() { ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; var h = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromSeconds(20) }; h.DefaultRequestHeaders.UserAgent.ParseAdd("Sellybot/1.0"); return h; }
@@ -37,7 +40,8 @@ namespace RiwaqChat
         const string Schema = @"
 IF COL_LENGTH('dbo.Stores', 'AdIp') IS NULL
   ALTER TABLE dbo.Stores ADD AdIp NVARCHAR(60) NULL, AdUa NVARCHAR(500) NULL, AdFbp NVARCHAR(80) NULL, AdFbc NVARCHAR(600) NULL, AdUrl NVARCHAR(300) NULL, AdTrialAt DATETIME2 NULL;
-IF COL_LENGTH('dbo.Stores', 'AdBotAt') IS NULL ALTER TABLE dbo.Stores ADD AdBotAt DATETIME2 NULL;";
+IF COL_LENGTH('dbo.Stores', 'AdBotAt') IS NULL ALTER TABLE dbo.Stores ADD AdBotAt DATETIME2 NULL;
+IF COL_LENGTH('dbo.Stores', 'AdSubAt') IS NULL ALTER TABLE dbo.Stores ADD AdSubAt DATETIME2 NULL;";
         public static void Ensure(SqlConnection c) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); }
 
         public static string EventId(int storeId) { return "sb-reg-" + storeId; }
@@ -71,7 +75,7 @@ IF COL_LENGTH('dbo.Stores', 'AdBotAt') IS NULL ALTER TABLE dbo.Stores ADD AdBotA
         public static Dictionary<string, object> Status(SqlConnection c)
         {
             return new Dictionary<string, object> { { "configured", !string.IsNullOrEmpty(Billing.Get(c, TokenKey)) }, { "last4", Billing.Get(c, Last4Key) ?? "" },
-                { "last", Billing.Get(c, LastKey) ?? "" }, { "trialLast", Billing.Get(c, TrialKey) ?? "" }, { "test", Billing.Get(c, TestKey) ?? "" }, { "pixel", Pixel } };
+                { "last", Billing.Get(c, LastKey) ?? "" }, { "trialLast", Billing.Get(c, TrialKey) ?? "" }, { "subLast", Billing.Get(c, SubKey) ?? "" }, { "test", Billing.Get(c, TestKey) ?? "" }, { "pixel", Pixel } };
         }
         // POST selly-capi {token?, test?} or {clear: true}. An empty token keeps the saved one (to change the test code alone).
         public static void Save(SqlConnection c, Dictionary<string, object> b, HttpResponse res)
@@ -79,7 +83,7 @@ IF COL_LENGTH('dbo.Stores', 'AdBotAt') IS NULL ALTER TABLE dbo.Stores ADD AdBotA
             object cl;
             if (b.TryGetValue("clear", out cl) && cl is bool && (bool)cl)
             {
-                foreach (var k in new[] { TokenKey, Last4Key, LastKey, TrialKey, TestKey }) Billing.Set(c, k, "");
+                foreach (var k in new[] { TokenKey, Last4Key, LastKey, TrialKey, SubKey, TestKey }) Billing.Set(c, k, "");
                 Web.Json(res, 200, Status(c)); return;
             }
             string token = Regex.Replace(Web.Str(b, "token", 600) ?? "", @"\s", "");
@@ -89,7 +93,7 @@ IF COL_LENGTH('dbo.Stores', 'AdBotAt') IS NULL ALTER TABLE dbo.Stores ADD AdBotA
             if (token.Length > 0)
             {
                 if (!Regex.IsMatch(token, "^[A-Za-z0-9_-]{40,600}$")) { Web.Error(res, 400, "bad_token", "ده مش شكل توكن Conversions API. انسخه كله من Events Manager ← الإعدادات ← Conversions API ← اعمل توكن."); return; }
-                Billing.Set(c, TokenKey, Secrets.Protect(token)); Billing.Set(c, Last4Key, token.Substring(token.Length - 4)); Billing.Set(c, LastKey, ""); Billing.Set(c, TrialKey, "");
+                Billing.Set(c, TokenKey, Secrets.Protect(token)); Billing.Set(c, Last4Key, token.Substring(token.Length - 4)); Billing.Set(c, LastKey, ""); Billing.Set(c, TrialKey, ""); Billing.Set(c, SubKey, "");
             }
             Billing.Set(c, TestKey, test);
             Web.Json(res, 200, Status(c));
@@ -168,6 +172,7 @@ IF COL_LENGTH('dbo.Stores', 'AdBotAt') IS NULL ALTER TABLE dbo.Stores ADD AdBotA
         {
             string token = Token(c); if (token == null) return;
             var last = Billing.Get(c, TrialKey) ?? ""; if (last.StartsWith("error: " + Refused)) return;   // wait for a new token
+            try { await Subscribes(c, token, ct); } catch (Exception ex) { Log.Error(ex); }
             var due = new List<Due>();
             using (var cmd = Db.Cmd(c, "SELECT TOP 20 s.Id, s.OwnerEmail, s.OwnerPhone, s.AdIp, s.AdUa, s.AdFbp, s.AdFbc, s.AdUrl FROM dbo.Stores s WHERE s.AdIp IS NOT NULL AND s.AdTrialAt IS NULL"
                 + " AND s.CreatedAt > DATEADD(DAY, -7, SYSUTCDATETIME()) AND " + Started + " ORDER BY s.Id"))
@@ -190,6 +195,32 @@ IF COL_LENGTH('dbo.Stores', 'AdBotAt') IS NULL ALTER TABLE dbo.Stores ADD AdBotA
                     using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdTrialAt=NULL WHERE Id=@s", "@s", d.Id)) cmd.ExecuteNonQuery();
                     return;
                 }
+            }
+        }
+
+        // ---------- Subscribe: the account's first paid plan, once (from Trials, the same lane) ----------
+        class Sub : Due { public decimal Paid; public DateTime At; }
+        static async Task Subscribes(SqlConnection c, string token, CancellationToken ct)
+        {
+            if ((Billing.Get(c, SubKey) ?? "").StartsWith("error: " + Refused)) return;
+            var due = new List<Sub>();
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 20 s.Id, s.OwnerEmail, s.OwnerPhone, s.AdIp, s.AdUa, s.AdFbp, s.AdFbc, s.AdUrl, f.PaidEgp, f.CreatedAt
+  FROM dbo.Stores s CROSS APPLY (SELECT TOP 1 x.PaidEgp, x.CreatedAt FROM dbo.Subscriptions x WHERE x.StoreId=s.Id AND x.Kind='plan' AND x.PaidEgp > 0 ORDER BY x.Id) f
+  WHERE s.AdIp IS NOT NULL AND s.AdSubAt IS NULL AND s.IsAdmin=0 AND f.CreatedAt > DATEADD(DAY, -7, SYSUTCDATETIME()) ORDER BY s.Id"))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read()) due.Add(new Sub { Id = (int)r[0], Email = r[1] as string, Phone = r[2] as string, Ip = r[3] as string, Ua = r[4] as string, Fbp = r[5] as string, Fbc = r[6] as string, Url = r[7] as string, Paid = (decimal)r[8], At = (DateTime)r[9] });
+            foreach (var d in due)
+            {
+                if (ct.IsCancellationRequested) return;
+                int n; using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdSubAt=SYSUTCDATETIME() WHERE Id=@s AND AdSubAt IS NULL", "@s", d.Id)) n = cmd.ExecuteNonQuery();
+                if (n == 0) continue;
+                var ev = new Dictionary<string, object> { { "event_name", "Subscribe" }, { "event_time", Unix(d.At > DateTime.UtcNow ? DateTime.UtcNow : d.At) }, { "event_id", "sb-sub-" + d.Id },
+                    { "action_source", "website" }, { "event_source_url", string.IsNullOrEmpty(d.Url) ? "https://sellybot.online/dashboard.html" : d.Url },
+                    { "user_data", User(d.Id, d.Email, d.Phone, string.IsNullOrEmpty(d.Ip) ? null : d.Ip, d.Ua, d.Fbp, d.Fbc) },
+                    { "custom_data", new Dictionary<string, object> { { "value", decimal.Round(d.Paid, 2) }, { "currency", "EGP" } } } };
+                string err = await PostAsync(token, Body(c, ev));
+                Billing.Set(c, SubKey, (err == null ? "ok" : "error: " + err) + "|" + Now());
+                if (err != null) { using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdSubAt=NULL WHERE Id=@s", "@s", d.Id)) cmd.ExecuteNonQuery(); return; }   // the next run tries again
             }
         }
 
