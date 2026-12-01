@@ -226,7 +226,7 @@ class _Guide extends StatelessWidget {
         : gift.s('state') == 'waiting'
             ? '🎁 اشتراكك في «${gift.s('plan')}» معاه أول شهر من «متجري» ببلاش، وبيبدأ من يوم ما متجرك يتفتح.'
             : gift.s('state') == 'offer' && !noSales
-                ? '🎁 اشترك في باقة «${gift.s('plan')}» وخد أول شهر من «متجري» ببلاش.'
+                ? '🎁 ${gift.s('plan').isEmpty ? 'اشترك في أي باقة' : 'اشترك في باقة «${gift.s('plan')}»'} وخد أول شهر من «متجري» ببلاش.'
                 : null;
     final links = <(String, String, String)>[
       ('🏠', 'الرئيسية', '/m/home'), ('📚', 'داتا المتجر', '/m/data'), ('⚙️', 'المساعد', '/m/assistant'), ('🎨', 'شكل الشات', '/m/chat-look'),

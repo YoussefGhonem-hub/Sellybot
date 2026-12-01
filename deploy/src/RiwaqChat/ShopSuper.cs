@@ -194,7 +194,7 @@ namespace RiwaqChat
                 t += "\n\n🎁 *قدامك " + DaysAr(Shops.FreeDays) + " استخدام ببلاش*، لحد " + ShopRent.When(sh.FreeUntil.Value) + ".\nبعدها المتجر بيتقفل قدام الزباين لحد ما تدفع الإيجار" +
                      (rent > 0 ? " (" + rent.ToString("0.##") + " ج في الشهر)" : "") + "، ومنتجاتك وأوردراتك بتفضل محفوظة. الشهر بيبدأ بعد الأيام المجانية، فلو دفعت بدري مش هتخسر ولا يوم.";
             else if (Shops.InPlan(c, s)) t += "\n\n✅ متجرك جوه باقتك، وشغال طول ما باقتك شغالة.";
-            else if (RentGift.Given(c, s.Id) && sh.RentUntil.HasValue && sh.RentUntil.Value > DateTime.UtcNow)   // «الاقتصادية»'s free month (RentGift.cs)
+            else if (RentGift.Given(c, s.Id) && sh.RentUntil.HasValue && sh.RentUntil.Value > DateTime.UtcNow)   // a plan's free month (RentGift.cs)
                 t += "\n\n🎁 *متجرك ببلاش لحد " + ShopRent.When(sh.RentUntil.Value) + "*، هدية باقة «" + (s.PlanName ?? "") + "».\nبعدها المتجر محتاج الإيجار" +
                      (rent > 0 ? " (" + rent.ToString("0.##") + " ج في الشهر)" : "") + " عشان يفضل مفتوح لزباينك، ومنتجاتك وأوردراتك بتفضل محفوظة.";
             else { var u = Shops.Until(c, s, sh); if (u.HasValue && u.Value > DateTime.UtcNow) t += "\n\n✅ إيجار متجرك مدفوع، وشغال لحد " + ShopRent.When(u.Value) + "."; }

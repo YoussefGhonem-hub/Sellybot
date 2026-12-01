@@ -381,7 +381,7 @@ UPDATE dbo.PlanRequests SET OldLeft = CASE WHEN ISNULL(OldLeft, 0) + @d > 0 THEN
         // old: what the request got (null = nothing); start: when the new plan time begins.
         public static void AfterPlanPayment(SqlConnection c, StoreInfo s, PlanInfo p, OldInfo old, DateTime start)
         {
-            RentGift.Try(c, s);   // «الاقتصادية»: «متجري» free for a month (the store already open; else when it opens)
+            RentGift.Try(c, s);   // any plan: «متجري» free for a month, once (the store already open; else when it opens)
             int total = OldPriceMonths(c);
             var l = LockOf(c, s.Id);
             if (old == null)

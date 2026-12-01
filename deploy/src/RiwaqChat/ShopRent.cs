@@ -23,14 +23,14 @@ namespace RiwaqChat
 
         public static Dictionary<string, object> Json(SqlConnection c, StoreInfo s, Shop sh)
         {
-            if (RentGift.Try(c, s)) sh = Shops.ByStore(c, s.Id);   // on «الاقتصادية» with the store already open: its free month now
+            if (RentGift.Try(c, s)) sh = Shops.ByStore(c, s.Id);   // on a plan with the store already open: its free month now
             var until = Shops.Until(c, s, sh); bool on = Shops.HasService(c, s, sh);
             return new Dictionary<string, object> { { "on", on }, { "grace", Shops.InGrace(c, s, sh) }, { "inPlan", Shops.InPlan(c, s) }, { "until", until.HasValue ? until.Value.ToString("o") : "" }, { "days", until.HasValue ? (int)Math.Ceiling((until.Value - DateTime.UtcNow).TotalDays) : 0 },
                 { "price", Price(c) }, { "pending", Pending(c, s.Id) }, { "graceDays", Shops.GraceDays }, { "keepDays", Shops.KeepDays }, { "admin", s.IsAdmin },
                 // free = when the free days end ("" = not used yet) · inFree = they're running now · hoursLeft = until they end
                 { "freeDays", Shops.FreeDays }, { "free", sh != null && sh.FreeUntil.HasValue ? sh.FreeUntil.Value.ToString("o") : "" }, { "inFree", Shops.InFree(sh) },
                 { "hoursLeft", Shops.InFree(sh) ? (int)Math.Ceiling((sh.FreeUntil.Value - DateTime.UtcNow).TotalHours) : 0 },
-                { "gift", RentGift.Json(c, s) } };   // «الاقتصادية»'s free month: waiting / given / offer (RentGift.cs)
+                { "gift", RentGift.Json(c, s) } };   // a plan's free month: waiting / given / offer (RentGift.cs)
         }
         // a rent request the admin hasn't answered yet
         static bool Pending(SqlConnection c, int storeId)
@@ -50,7 +50,7 @@ namespace RiwaqChat
         // open (they were used before and no rent runs). A store that already paid gets the same days added to its rent.
         public static DateTime? OpenFree(SqlConnection c, StoreInfo s, Shop sh)
         {
-            // «الاقتصادية»'s free month (RentGift.cs) takes the free days' place: it starts now, and the free days count as used
+            // a plan's free month (RentGift.cs) takes the free days' place: it starts now, and the free days count as used
             if (RentGift.Due(c, s))
             {
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.Shops SET FreeUntil=SYSUTCDATETIME() WHERE StoreId=@s AND FreeUntil IS NULL", "@s", s.Id)) cmd.ExecuteNonQuery();
@@ -85,7 +85,7 @@ namespace RiwaqChat
             }
             return end;
         }
-        // «الاقتصادية»'s free month (RentGift.cs): a 'shop' payment row of 0 EGP, after the rent or free days still running
+        // a plan's free month (RentGift.cs): a 'shop' payment row of 0 EGP, after the rent or free days still running
         public static DateTime Gift(SqlConnection c, StoreInfo s, int days, string notes, out int subscriptionId)
         {
             var sh = Shops.Create(c, s); var start = Start(sh); var end = start.AddDays(days);

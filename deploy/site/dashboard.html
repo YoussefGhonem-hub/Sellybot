@@ -8079,7 +8079,7 @@
   // They download all together and run in this order (async=false): one after the other took ~0.7 s each on the live site.
   // Browsers and Cloudflare keep shop-admin/ a week (web.template.config), so a change needs a new SHOP_V. The deploy
   // (ci-deploy.ps1) also adds the files' own fingerprint to SHOP_V, so a forgotten bump can't leave anyone on old files.
-  var shopFiles = null, SHOP_V = "20261201b", shopCss = false, shopGot = 0, shopDone = [];
+  var shopFiles = null, SHOP_V = "20261201c", shopCss = false, shopGot = 0, shopDone = [];
   var SHOP_JS = ["app", "qr", "catalog", "sell", "desk", "look", "ship", "deliver", "team", "rew", "ship2", "card", "cat", "seasons", "abtest", "domain", "api"];
   function shopUrl(f) { return "shop-admin/" + f + "?v=" + SHOP_V; }
   function shopLoad() {
@@ -9268,7 +9268,7 @@
     if (navOn("social")) { pills.push(g.fb ? "مسنجر ✓" : "مسنجر لسه"); pills.push(g.ig ? "إنستجرام ✓" : "إنستجرام لسه"); }
     if (g.tg) pills.push("تيليجرام ✓");
     var giftLine = !gift || !shopOn ? "" : gift.state === "waiting" ? '<div class="gd-gift">🎁 اشتراكك في «' + esc(gift.plan) + '» معاه أول شهر من «متجري» ببلاش، وبيبدأ من يوم ما متجرك يتفتح.</div>'
-      : gift.state === "offer" ? '<div class="gd-gift">🎁 اشترك في باقة «' + esc(gift.plan) + '» وخد أول شهر من «متجري» ببلاش.</div>' : "";
+      : gift.state === "offer" ? '<div class="gd-gift">🎁 ' + (gift.plan ? 'اشترك في باقة «' + esc(gift.plan) + '»' : 'اشترك في أي باقة') + ' وخد أول شهر من «متجري» ببلاش.</div>' : "";
     var html =
       step(1, g.data, "📚 ضيف الداتا بتاعتك علشان تبدأ", g.data ? "✓ عندك " + fmt(g.items) + " حاجة في الداتا" : "أول خطوة",
         "منتجاتك وأسعارك والشحن والاسترجاع ومواعيدك: ارفعها ملف أو اكتبها، أو اربط Shopify أو EasyOrders. المساعد بيرد على زباينك من الداتا دي بس.",
