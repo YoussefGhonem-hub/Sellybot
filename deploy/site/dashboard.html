@@ -2114,6 +2114,78 @@
     .nt-pops{inset-inline:12px;bottom:88px;width:auto}
   }
   @media (prefers-reduced-motion:reduce){.nt,.nt-pop,.bell-btn.ring svg{animation:none}}
+
+  /* 🧭 «ابدأ هنا» next to the bell: a small guide in three steps and every page (gdOpen). It keeps calling until the three are done */
+  .guide-btn{position:relative;flex:none;height:38px;padding:0 14px 0 12px;border-radius:999px;border:0;color:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:700;white-space:nowrap;
+    background:linear-gradient(120deg,#d9653a,var(--brand) 40%,#f2a35a 70%,#d9653a);background-size:220% 100%;animation:gdShine 3.2s linear infinite;box-shadow:0 6px 18px color-mix(in srgb,var(--brand) 40%,transparent)}
+  .guide-btn:before{content:"";position:absolute;inset:-4px;border-radius:inherit;border:2px solid var(--brand);opacity:0;animation:gdRing 2.2s ease-out infinite;pointer-events:none}
+  .guide-btn .gd-ic{display:inline-block;font-size:17px;animation:gdTilt 2.2s ease-in-out infinite}
+  .guide-btn.calm:before{animation-duration:4.4s}
+  .guide-btn.done{animation:none;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+  .guide-btn.done:before,.guide-btn.done .gd-ic{animation:none}
+  .guide-btn:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 50%,transparent);outline-offset:2px}
+  @keyframes gdShine{to{background-position:-220% 0}}
+  @keyframes gdRing{0%{opacity:.7;transform:scale(.96)}70%,100%{opacity:0;transform:scale(1.18)}}
+  @keyframes gdTilt{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}50%{transform:rotate(10deg)}75%{transform:rotate(-4deg)}}
+  @media (max-width:1100px){.guide-btn{width:38px;padding:0;justify-content:center}.guide-btn .gd-t{display:none}}
+  @media (min-width:761px) and (max-width:900px){.guide-btn{width:34px;height:34px}}
+  .gd-card{position:relative;width:100%;max-width:600px;border-radius:24px;background:var(--card);border:1px solid var(--line);box-shadow:0 30px 80px rgba(30,15,5,.35);overflow:hidden;animation:newsIn .5s cubic-bezier(.2,.9,.3,1.15)}
+  .gd-head{position:relative;display:flex;align-items:center;gap:14px;padding:20px 22px;color:#fff;background:linear-gradient(135deg,#d9653a,var(--brand) 45%,#f2a35a)}
+  .gd-head b{display:block;font-size:20px;line-height:1.35}
+  .gd-head small{display:block;font-size:13px;opacity:.92}
+  .gd-head .gd-big{font-size:34px;line-height:1}
+  .gd-body{padding:16px 18px 6px;max-height:min(66vh,620px);overflow-y:auto}
+  .gd-step{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--line);border-radius:16px;margin-bottom:10px;animation:newsIt .45s both}
+  .gd-step.ok{border-color:color-mix(in srgb,#1f9d55 45%,var(--line));background:color-mix(in srgb,#1f9d55 6%,var(--card))}
+  .gd-n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:var(--brand)}
+  .gd-step.ok .gd-n{background:#1f9d55}
+  .gd-step h4{margin:2px 0 4px;font-size:16px;line-height:1.5}
+  .gd-step p{margin:0 0 8px;color:var(--muted);font-size:13.5px;line-height:1.7}
+  .gd-st{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 10px;border-radius:999px;margin-bottom:8px;background:color-mix(in srgb,var(--brand) 12%,var(--card));color:var(--brand)}
+  .gd-step.ok .gd-st{background:color-mix(in srgb,#1f9d55 14%,var(--card));color:#1f8a4c}
+  .gd-acts{display:flex;flex-wrap:wrap;gap:8px}
+  .gd-acts .btn{padding:7px 14px;font-size:13.5px}
+  .gd-acts .btn.ghost{background:none;border:1px solid var(--line);color:var(--ink)}
+  .gd-gift{margin-top:8px;font-size:13px;line-height:1.6;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#e8a33d 14%,var(--card));color:var(--ink)}
+  .gd-sec{margin:14px 2px 8px;font-size:14px;font-weight:700}
+  .gd-links{display:flex;flex-wrap:wrap;gap:6px}
+  .gd-links button,.gd-links a{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;text-decoration:none;white-space:nowrap}
+  .gd-links button:hover,.gd-links a:hover{border-color:var(--brand);color:var(--brand)}
+  .gd-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:12px 18px 18px;border-top:1px solid var(--line)}
+  .gd-foot a{font-weight:700;text-decoration:none}
+  @media (max-width:560px){.gd-head{padding:16px}.gd-head b{font-size:17px}.gd-body{padding:12px 12px 4px}.gd-step{padding:12px;gap:10px}.gd-foot{padding:10px 12px 14px}}
+
+  /* Messenger + Instagram not linked yet: once a day (mpPop), with the store's data first */
+  .mp-card{width:100%;max-width:480px;border-radius:24px;background:var(--card);border:1px solid var(--line);box-shadow:0 30px 80px rgba(30,15,5,.35);overflow:hidden;animation:newsIn .5s cubic-bezier(.2,.9,.3,1.15)}
+  .mp-head{display:flex;align-items:center;gap:12px;padding:20px 22px;color:#fff;background:linear-gradient(135deg,#0a7cff,#a334fa 55%,#ff5a6e)}
+  .mp-head b{display:block;font-size:19px;line-height:1.4}
+  .mp-head small{display:block;font-size:13px;opacity:.92}
+  .mp-ics{flex:none;display:flex}
+  .mp-ics svg{width:40px;height:40px;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.85)}
+  .mp-ics svg+svg{margin-inline-start:-10px}
+  .mp-body{padding:16px 20px 4px}
+  .mp-body>p{margin:0 0 12px;line-height:1.75}
+  .mp-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .mp-row span{font-size:13px;font-weight:700;padding:4px 12px;border-radius:999px;border:1px solid var(--line)}
+  .mp-row span.ok{border-color:transparent;background:color-mix(in srgb,#1f9d55 14%,var(--card));color:#1f8a4c}
+  .mp-warn{display:flex;gap:10px;padding:12px;border-radius:14px;background:color-mix(in srgb,#e8a33d 15%,var(--card));border:1px solid color-mix(in srgb,#e8a33d 40%,var(--line));line-height:1.7;font-size:14px}
+  .mp-warn>i{font-style:normal;font-size:20px}
+  .mp-warn small{display:block;margin-top:4px;font-weight:700}
+  .mp-foot{display:flex;flex-wrap:wrap;gap:8px;padding:16px 20px 20px}
+  .mp-foot .btn{flex:1 1 auto}
+  .mp-foot .later{flex:none;border:0;background:none;color:var(--muted);cursor:pointer;padding:8px 12px}
+
+  /* the account is closed (me.lock, PlanLock.cs): this card takes every page's place but «باقتي» and support */
+  .lock-card{max-width:620px;margin:6vh auto 40px;text-align:center;padding:34px 26px;border-radius:24px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+  .lock-card .lk-big{font-size:54px;line-height:1;margin-bottom:10px}
+  .lock-card h2{margin:0 0 8px;font-size:22px;line-height:1.5;text-wrap:balance}
+  .lock-card p{margin:0 auto 14px;color:var(--muted);line-height:1.8;max-width:52ch}
+  .lock-card .lk-acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:8px}
+  .lock-card .lk-keep{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 16px}
+  .lock-card .lk-keep span{font-size:12.5px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,#1f9d55 12%,var(--card));color:#1f8a4c}
+  .lock-card .lk-wait{margin-top:14px;font-size:14px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#e8a33d 14%,var(--card))}
+  .lk-ic{font-size:11px;margin-inline-start:4px;opacity:.75}
+  @media (prefers-reduced-motion:reduce){.guide-btn,.guide-btn:before,.guide-btn .gd-ic,.gd-card,.gd-step,.mt-card{animation:none}}
 </style>
 <!-- Meta Pixel: quiet here (no page views of the dashboard), only a new account is reported (see pixel.js) -->
 <script src="pixel.js" data-quiet></script>
@@ -2186,6 +2258,8 @@
       <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
       <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
     </button>
+    <!-- 🧭 «ابدأ هنا»: three steps to start (the data, the channels, «متجري»), our services guide and every page (gdOpen) -->
+    <button class="guide-btn" id="gdBtn" type="button" aria-haspopup="dialog" aria-controls="gdBox" title="ابدأ هنا: دليل سريع" hidden><span class="gd-ic" aria-hidden="true">🧭</span><span class="gd-t">ابدأ هنا</span></button>
     <!-- 🔔 the store's notifications: the same as the phone app's (StoreEvents, api/app.ashx?action=feed) -->
     <button class="bell-btn" id="ntBtn" type="button" aria-label="الإشعارات" title="الإشعارات" aria-haspopup="dialog" aria-expanded="false" aria-controls="ntBox" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8.5 3 8.5H3S6 15 6 8"/><path d="M10.3 20a1.94 1.94 0 0 0 3.4 0"/></svg>
@@ -4015,6 +4089,9 @@
     </form>
   </section>
 
+  <!-- the account is closed (me.lock): every page but «باقتي» and support shows this (lockDraw) -->
+  <section data-panel="locked" hidden><div class="lock-card" id="acLockCard"></div></section>
+
   <!-- my plan -->
   <section data-panel="plan" hidden>
     <div class="page-title"><div><h2>باقتي</h2><p>كل حاجة عن اشتراكك في مكان واحد: باقتك ومواعيدها، طلباتك وردود الإدارة عليها، وسجل اللي دفعته.</p></div>
@@ -4254,6 +4331,43 @@
     </div>
     <div class="news-list" id="newsList"></div>
     <div class="news-foot"><button class="btn" id="newsOk" type="button">تمام، يلا بينا 🚀</button></div>
+  </div>
+</div>
+<!-- 🧭 «ابدأ هنا» (gdOpen) -->
+<div class="modal news" id="gdBox" role="dialog" aria-modal="true" aria-labelledby="gdTitle" hidden>
+  <div class="gd-card">
+    <div class="gd-head">
+      <span class="gd-big" aria-hidden="true">🧭</span>
+      <div><b id="gdTitle">ابدأ متجرك في 3 خطوات</b><small>كل خطوة بدوسة، وتقدر ترجع هنا في أي وقت من زرار «ابدأ هنا»</small></div>
+      <button class="news-x" id="gdClose" type="button" aria-label="اقفل">✕</button>
+    </div>
+    <div class="gd-body" id="gdBody"></div>
+    <div class="gd-foot">
+      <a href="about.html" id="gdAbout">📖 دليل خدماتنا: Sellybot بيقدّملك إيه</a>
+      <a href="reels.html" id="gdReels">🎬 كل فيديوهات الشرح</a>
+    </div>
+  </div>
+</div>
+<!-- Messenger + Instagram not linked: once a day (mpPop) -->
+<div class="modal news" id="mpBox" role="dialog" aria-modal="true" aria-labelledby="mpTitle" hidden>
+  <div class="mp-card">
+    <div class="mp-head">
+      <span class="mp-ics" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><defs><linearGradient id="mpMs" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0099ff"/><stop offset=".6" stop-color="#a033ff"/><stop offset="1" stop-color="#ff5c87"/></linearGradient></defs><circle cx="12" cy="12" r="12" fill="url(#mpMs)"/><path fill="#fff" d="M12 5.2c-3.9 0-6.9 2.8-6.9 6.6 0 2 .8 3.7 2.2 4.9v2.3l2.1-1.2c.8.2 1.7.4 2.6.4 3.9 0 6.9-2.8 6.9-6.4S15.9 5.2 12 5.2zm.7 8.6-1.8-1.9-3.4 1.9 3.8-4 1.8 1.9 3.4-1.9-3.8 4z"/></svg>
+        <svg viewBox="0 0 24 24"><defs><radialGradient id="mpIgG" cx=".3" cy="1.05" r="1.2"><stop offset="0" stop-color="#ffd776"/><stop offset=".35" stop-color="#f3683c"/><stop offset=".65" stop-color="#d12f7a"/><stop offset="1" stop-color="#7b3fe4"/></radialGradient></defs><circle cx="12" cy="12" r="12" fill="url(#mpIgG)"/><rect x="6.5" y="6.5" width="11" height="11" rx="3.4" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="12" r="2.7" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="15.3" cy="8.7" r=".9" fill="#fff"/></svg>
+      </span>
+      <div><b id="mpTitle">خلّي المساعد يرد على المسنجر والإنستجرام</b><small>زباينك بيبعتولك هناك طول اليوم</small></div>
+    </div>
+    <div class="mp-body">
+      <p>اربط صفحتك على فيسبوك وحسابك على إنستجرام، والمساعد يرد على رسايل زباينك في ثانية، 24 ساعة، حتى وانت نايم.</p>
+      <div class="mp-row" id="mpRow"></div>
+      <div class="mp-warn" id="mpWarn"><i>⚠️</i><div><b>مهم قبل ما تربط:</b> ضيف داتا متجرك الأول (منتجاتك وأسعارك والشحن والاسترجاع) من «📚 داتا المتجر». المساعد بيرد من الداتا دي بس، ومن غيرها مش هيعرف يرد على زباينك.<small id="mpData"></small></div></div>
+    </div>
+    <div class="mp-foot">
+      <button class="btn" id="mpGo" type="button">🔗 اربط دلوقتي</button>
+      <button class="btn ghost" id="mpData2" type="button" hidden>📚 ضيف الداتا الأول</button>
+      <button class="later" id="mpLater" type="button">بعدين</button>
+    </div>
   </div>
 </div>
 <!-- «غيّر الباسورد» from the account menu (api/app.ashx?action=password, StoreApp.cs): the other devices and old sign-ins end, this one stays -->
@@ -4518,14 +4632,20 @@
 
   // ---------------- navigation ----------------
   var current = "home";
+  // «محدش يستخدم أي ميزة من غير اشتراك» (me.lock, PlanLock.cs): the trial or the plan ended. Open: «باقتي», support, the calculator,
+  // the admin's tab, and «متجري» while its own rent runs; any other page shows the lock card (lockDraw)
+  var LOCK_OPEN = { plan: 1, support: 1, calc: 1, admin: 1 };
+  function lockedTab(tab) { return !!(me && me.lock) && !LOCK_OPEN[tab] && !(tab === "shop" && me.lock.shop); }
   function go(tab) {
     current = tab;
     if (!$("crFile").hidden) crClose(true);   // a customer's file open over the page
-    if (tab === "home") homeShow(); else homeStop();
+    var shut = lockedTab(tab);
+    if (tab === "home" && !shut) homeShow(); else homeStop();
     document.querySelectorAll("[data-tab]").forEach(function (x) { x.classList.toggle("on", x.dataset.tab === tab); });
     document.querySelectorAll(".dd").forEach(function (d) { d.querySelector(".dd-btn").classList.toggle("on", !!d.querySelector('.dd-menu [data-tab="' + tab + '"]')); });
-    document.querySelectorAll("[data-panel]").forEach(function (p) { p.hidden = p.dataset.panel !== tab; });
+    document.querySelectorAll("[data-panel]").forEach(function (p) { p.hidden = p.dataset.panel !== (shut ? "locked" : tab); });
     $("acctMenu").hidden = true; sideNav(false); ddClose();
+    if (shut) { lockDraw(); tgStopPoll(); stopUpsell(); showLiveChat(true); if (history.replaceState) history.replaceState(null, "", "#" + tab); window.scrollTo(0, 0); return; }
     if (tab === "admin") loadAdmin();
     if (tab === "look") initLook();
     if (tab === "plan") loadPlanTab();
@@ -4605,6 +4725,8 @@
     if (ordH) ntGo("/m/orders/" + ordH[1]);
     setTimeout(showNews, 1200);   // what's new since this browser last looked
     ntStart();                    // 🔔 the notifications
+    gdStart();                    // 🧭 «ابدأ هنا»
+    setTimeout(mpPop, 3500);      // Messenger + Instagram not linked yet: once a day
   }
 
   // ---------------- home (الرئيسية) ----------------
@@ -4810,6 +4932,7 @@
   // ---------------- my plan + support ----------------
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function waLink(text) { return "https://wa.me/" + (me.whatsapp || "201041775955") + "?text=" + encodeURIComponent(text); }
+  function daysAr(n) { return n === 1 ? "يوم واحد" : n === 2 ? "يومين" : n <= 10 ? fmt(n) + " أيام" : fmt(n) + " يوم"; }
   function dateAr(iso) { return iso ? new Date(iso).toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" }) : "—"; }
 
   // ---------- «❓ أسئلة المساعد ماعرفش يرد عليها» (Gaps.cs, api/gaps.ashx) ----------
@@ -4869,7 +4992,7 @@
     $("myPlan").innerHTML =
       '<div><div class="hint">باقتك الحالية</div><div class="mp-name">' + esc(p.name || "التجربة المجانية") + '</div>' + status +
       '<p class="hint" style="margin:10px 0 0">' + (p.name ? (p.expired ? "خلصت يوم " + dateAr(p.endsAt) + ". المساعد متوقف لحد ما تجدد." : "بتخلص يوم " + dateAr(p.endsAt) + "، وبعدها المساعد بيتوقف لحد ما تجدد.") : tu.trialEnded ? "التجربة المجانية خلصت يوم " + dateAr(tu.trialEnds) + "، والمساعد واقف ومش بيرد على زباينك. اختار باقة من تحت ويرجع يشتغل على طول."
-        : "تجربة مجانية لمدة شهر، مرة واحدة بس: " + fmt(tu.msgLimit) + " رسالة لحد يوم " + dateAr(tu.trialEnds) + " عشان تختبر المساعد على داتا متجرك. بعدها المساعد بيقف لحد ما تشترك في باقة.") + '</p>' +
+        : "تجربة مجانية لمدة " + daysAr(tu.trialDays || 7) + "، مرة واحدة بس: " + fmt(tu.msgLimit) + " رسالة لحد يوم " + dateAr(tu.trialEnds) + " عشان تختبر المساعد على داتا متجرك. بعدها المساعد بيقف لحد ما تشترك في باقة.") + '</p>' +
       (p.name && !p.expired && pct >= 80 ? '<p class="hint" style="margin:8px 0 0;color:#b26b00">⚠️ رصيد الشهر ده قرب يخلص. زوّد الرصيد عشان المساعد مايقفش قبل آخر الشهر.</p>' : '') +
       // a lower plan waiting for this one to end
       (p.next ? '<p class="hint" style="margin:8px 0 0">⬇️ من يوم <b>' + dateAr(p.next.startsAt) + '</b> هتبدأ باقة <b>' + esc(p.next.name) + '</b> لحد يوم ' + dateAr(p.next.endsAt) + '. لحد كده باقتك الحالية شغالة بكل مميزاتها.</p>' : '') +
@@ -4906,7 +5029,7 @@
       if (p.next) out.push(chip("⬇️", "باقة " + esc(p.next.name) + " بتبدأ يوم " + dateAr(p.next.startsAt), "لحد يوم " + dateAr(p.next.endsAt), null, false, "#64748b"));
     } else if (tu.trialEnds) {
       out.push(chip("🎁", (tu.trialEnded ? "التجربة خلصت يوم " : "التجربة بتخلص يوم ") + dateAr(tu.trialEnds),
-        tu.trialEnded ? "اختار باقة والمساعد يرجع يرد" : "فاضل " + fmt(tu.trialDaysLeft) + " يوم · مرة واحدة بس", tu.trialEnded ? 0 : (tu.trialDaysLeft || 0) * 100 / 30, tu.trialEnded || tu.trialDaysLeft <= 5));
+        tu.trialEnded ? "اختار باقة والمساعد يرجع يرد" : "فاضل " + fmt(tu.trialDaysLeft) + " يوم · مرة واحدة بس", tu.trialEnded ? 0 : (tu.trialDaysLeft || 0) * 100 / (tu.trialDays || 7), tu.trialEnded || tu.trialDaysLeft <= 5));
     }
     if (sv.price && !sv.always && sv.until)
       out.push(chip("📱", sv.inPlan ? "الواتساب جوه باقتك لحد يوم " + dateAr(sv.until) : (sv.inFree ? "الواتساب ببلاش لحد يوم " : sv.on ? "الواتساب بيتجدد يوم " : "الواتساب خلص يوم ") + dateAr(sv.until),
@@ -5056,7 +5179,7 @@
     var pct = fmt(r.pct) + "%";
     // a plan with no discounts («الاقتصادية», a fixed price) doesn't take the invite months
     var ndp = plansData && plansData.plans ? plansData.plans.filter(function (x) { return x.noDiscounts; })[0] : null, noDiscName = ndp ? ndp.name : "";
-    var wa = "https://wa.me/?text=" + encodeURIComponent("جرّب Sellybot: مساعد ذكي بيرد على زباين متجرك 24 ساعة على موقعك والواتساب والمسنجر والإنستجرام. شهر تجربة ببلاش ومن غير كارت:\n" + r.link);
+    var wa = "https://wa.me/?text=" + encodeURIComponent("جرّب Sellybot: مساعد ذكي بيرد على زباين متجرك 24 ساعة على موقعك والواتساب والمسنجر والإنستجرام. جرّبه 7 أيام ببلاش ومن غير كارت:\n" + r.link);
     var ST = { joined: ["⏳", "سجّل، ولسه ماشتركش"], ready: ["🎁", "اشترك · شهر بخصم " + pct + " مستنيك"], held: ["📨", "اشترك · خصمه في طلبك اللي بيتراجع"], used: ["✅", "اشترك · خصمه اتخصم من تجديدك"] };
     el.innerHTML = '<div class="ref-head"><span class="ref-ic" aria-hidden="true">🎁</span><div class="grow"><h3>دعوة تاجر <span class="new-tag">جديد</span></h3>' +
         '<p class="sub">كل تاجر يسجّل من لينكك ويشترك في أي باقة، ليك شهر بخصم ' + pct + '. يعني 10 اشتركوا = 10 شهور بخصم ' + pct + '، شهر ورا شهر.</p></div></div>' +
@@ -5770,6 +5893,7 @@
     pb.querySelectorAll("[data-goto]").forEach(function (a) { a.onclick = function (e) { e.preventDefault(); if (renewId) upgradeTo(renewId); else if (topupCta) openTopupAnywhere(); else go("plan"); }; });
     renderWaBanner();
     renderReplyBanner();   // the admin approved / rejected a request
+    applyLock(); gdMark();   // the account closed (me.lock) · «ابدأ هنا»'s three steps
     // storage
     var st = me.storage || {}, bn = $("storageBanner");
     var mb = st.capacityMB > 0 ? " (" + fmt(st.usedMB) + " من " + fmt(st.capacityMB) + " ميجا)" : "";
@@ -9072,6 +9196,124 @@
   $("newsOk").onclick = closeNews; $("newsClose").onclick = closeNews;
   $("newsBox").addEventListener("click", function (e) { if (e.target === $("newsBox")) closeNews(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("newsBox").hidden) closeNews(); });
+
+  // ---------------- the account is closed (me.lock: the trial or the plan ended, PlanLock.cs) ----------------
+  function lockDraw() {
+    var lk = me && me.lock; if (!lk) return;
+    var trial = lk.why === "trial", asked = !!me.pendingRequest && ["wa", "topup", "shop"].indexOf(me.pendingRequest) < 0;
+    $("acLockCard").innerHTML = '<div class="lk-big" aria-hidden="true">🔒</div><h2>' +
+      (trial ? "التجربة المجانية خلصت يوم " + dateAr(lk.at) : "اشتراكك في باقة «" + esc(lk.plan) + "» خلص يوم " + dateAr(lk.at)) + '</h2>' +
+      '<p>' + (trial ? "حسابك مقفول لحد ما تشترك في باقة" : "حسابك مقفول لحد ما تجدّد اشتراكك") + ": المساعد واقف ومش بيرد على زباينك، وكل الصفحات مقفولة ماعدا «باقتي» والدعم.</p>" +
+      '<div class="lk-keep"><span>✓ داتا متجرك</span><span>✓ إعدادات المساعد</span><span>✓ زباينك ومحادثاتك</span><span>✓ أوردراتك</span></div>' +
+      '<p>كل حاجة محفوظة زي ما هي، وأول ما الاشتراك يتفعّل كل المميزات بترجع على طول.</p>' +
+      '<div class="lk-acts"><button class="btn" type="button" data-lk="plan">' + (trial ? "💎 اختار باقتك" : "🔁 جدّد اشتراكك") + '</button>' +
+      '<button class="btn ghost" type="button" data-lk="support">💬 كلّم الدعم</button>' +
+      (lk.shop && !$("shopTabBtn").hidden ? '<button class="btn ghost" type="button" data-lk="shop">🏪 «متجري» شغال، افتحه</button>' : "") + '</div>' +
+      (asked ? '<div class="lk-wait">⏳ طلبك وصلنا وبيتراجع. أول ما نتأكد من الدفع حسابك بيفتح لوحده.</div>' : "");
+    $("acLockCard").querySelectorAll("[data-lk]").forEach(function (b) { b.onclick = function () { go(b.dataset.lk); }; });
+  }
+  // 🔒 on the menu's closed pages, and the page that's open now follows the lock (it started, or the plan came back)
+  function applyLock() {
+    var on = !!(me && me.lock);
+    document.body.classList.toggle("acct-locked", on);
+    document.querySelectorAll(".links [data-tab]").forEach(function (b) {
+      var shut = on && lockedTab(b.dataset.tab);
+      b.querySelectorAll(".lk-ic").forEach(function (x) { if (!shut) x.remove(); });
+      if (!shut || b.querySelector(".lk-ic")) return;
+      var where = b.closest(".dd-menu") ? [b.querySelector("b")] : b.querySelector(".cn-nw") ? [b.querySelector(".cn-nw"), b.querySelector(".cn-nm b")] : [b];
+      where.forEach(function (w) { if (!w) return; var ic = document.createElement("span"); ic.className = "lk-ic"; ic.textContent = "🔒"; ic.setAttribute("aria-hidden", "true"); w.appendChild(ic); });
+    });
+    var panel = document.querySelector('[data-panel="locked"]');
+    if (panel && $("appView") && !$("appView").hidden && panel.hidden === lockedTab(current)) go(current);
+    else if (on && !panel.hidden) lockDraw();
+  }
+
+  // ---------------- 🧭 «ابدأ هنا»: three steps to start, our services guide, and every page ----------------
+  var GD_LINKS = [["home", "🏠", "الرئيسية"], ["data", "📚", "داتا المتجر"], ["look", "🎨", "شكل الشات"], ["settings", "⚙️", "المساعد"], ["install", "🛍️", "ضيفه لمتجرك"],
+    ["wa", "📱", "واتساب"], ["social", "💬", "مسنجر وإنستجرام"], ["telegram", "✈️", "تيليجرام"], ["shop", "🏪", "متجري"], ["customers", "👥", "زبايني"],
+    ["sellychat", "💬", "محادثاتي"], ["stats", "📊", "تحليلات متجري"], ["offers", "📣", "ابعت عرض"], ["council", "🧠", "فكّر معانا"], ["plan", "💎", "باقتي"],
+    ["calc", "🧮", "احسبها الأول"], ["support", "🎧", "الدعم"]];
+  function navOn(tab) { if (tab === "support") return true; var b = document.querySelector('.links [data-tab="' + tab + '"]'); return !!b && !b.hidden && !b.classList.contains("pv-off"); }
+  function gdState() {
+    var k = me.knowledge || {}, ln = me.linked || {}, sh = me.shop;
+    var wa = !!(me.orderConfirm && me.orderConfirm.whatsapp);
+    return { data: k.items > 0, items: k.items || 0, wa: wa, fb: !!ln.fb, ig: !!ln.ig, tg: !!ln.tg, link: wa || !!ln.fb || !!ln.ig || !!ln.tg,
+      shop: !!(sh && sh.status === "live"), shopStatus: sh ? sh.status || "" : "" };
+  }
+  function gdDone(g) { return g.data && g.link && (g.shop || !navOn("shop")); }
+  function gdOpen() {
+    if (!me) return;
+    var g = gdState(), shopOn = navOn("shop"), gift = me.rentGift;
+    lsSet("sb-gd-seen-" + me.id, "1"); gdMark();
+    function step(n, ok, title, status, text, acts, extra) {
+      return '<div class="gd-step' + (ok ? " ok" : "") + '" style="animation-delay:' + (0.08 * n) + 's"><span class="gd-n">' + (ok ? "✓" : n) + '</span><div><h4>' + title + '</h4>' +
+        (status ? '<span class="gd-st">' + status + '</span>' : "") + '<p>' + text + '</p><div class="gd-acts">' + acts + '</div>' + (extra || "") + '</div></div>';
+    }
+    function btn(label, attr, ghost) { return '<button type="button" class="btn' + (ghost ? " ghost" : "") + '" ' + attr + '>' + label + '</button>'; }
+    var pills = [g.wa ? "واتساب ✓" : "واتساب لسه"];
+    if (navOn("social")) { pills.push(g.fb ? "مسنجر ✓" : "مسنجر لسه"); pills.push(g.ig ? "إنستجرام ✓" : "إنستجرام لسه"); }
+    if (g.tg) pills.push("تيليجرام ✓");
+    var giftLine = !gift || !shopOn ? "" : gift.state === "waiting" ? '<div class="gd-gift">🎁 اشتراكك في «' + esc(gift.plan) + '» معاه أول شهر من «متجري» ببلاش، وبيبدأ من يوم ما متجرك يتفتح.</div>'
+      : gift.state === "offer" ? '<div class="gd-gift">🎁 اشترك في باقة «' + esc(gift.plan) + '» وخد أول شهر من «متجري» ببلاش.</div>' : "";
+    var html =
+      step(1, g.data, "📚 ضيف الداتا بتاعتك علشان تبدأ", g.data ? "✓ عندك " + fmt(g.items) + " حاجة في الداتا" : "أول خطوة",
+        "منتجاتك وأسعارك والشحن والاسترجاع ومواعيدك: ارفعها ملف أو اكتبها، أو اربط Shopify أو EasyOrders. المساعد بيرد على زباينك من الداتا دي بس.",
+        btn("📚 افتح داتا المتجر", 'data-gd-tab="data"') + btn("🎬 شوف الشرح", 'data-gd-href="reels.html#files"', true) + (g.data ? btn("💬 جرّب مساعدك", 'data-gd-try="1"', true) : "")) +
+      step(2, g.link, "🔗 اربط البوت بالواتساب والمسنجر والإنستجرام", pills.join(" · "),
+        "المساعد بيرد لوحده على رسايل رقمك وصفحتك وحسابك، في ثانية و24 ساعة. ضيف الداتا الأول عشان يعرف يرد صح.",
+        btn("📱 اربط الواتساب", 'data-gd-tab="wa"') + (navOn("social") ? btn("💬 اربط المسنجر والإنستجرام", 'data-gd-tab="social"') : "") +
+        (navOn("telegram") ? btn("✈️ تيليجرام", 'data-gd-tab="telegram"', true) : "") + btn("🎬 شوف الشرح", 'data-gd-href="reels.html#messenger"', true)) +
+      step(3, g.shop, "🏪 ابني متجرك بنفسك", g.shop ? "✓ متجرك شغال" : g.shopStatus === "review" ? "مستني مراجعتنا" : g.shopStatus ? "لسه ماتنشرش" : "",
+        "متجر أونلاين باسمك ولينكه في دقايق، من غير مبرمج: منتجاتك بصورها، والأوردرات والدفع والشحن، والمساعد بيرد فيه على زباينك.",
+        shopOn ? btn(g.shopStatus ? "🏪 افتح «متجري»" : "🏪 ابدأ متجرك", 'data-gd-tab="shop"') + btn("🎬 شوف الشرح", 'data-gd-href="reels.html?list=matjari"', true)
+          : btn("💬 عايز متجر؟ كلّمنا", 'data-gd-tab="support"', true), giftLine) +
+      '<div class="gd-sec">كل حاجة في Sellybot</div><div class="gd-links">' +
+      GD_LINKS.filter(function (l) { return navOn(l[0]); }).map(function (l) { return '<button type="button" data-gd-tab="' + l[0] + '">' + l[1] + " " + l[2] + "</button>"; }).join("") +
+      '<a href="about.html">📖 دليل خدماتنا</a><a href="reels.html">🎬 فيديوهات الشرح</a></div>';
+    $("gdBody").innerHTML = html;
+    $("gdBody").querySelectorAll("[data-gd-tab]").forEach(function (b) { b.onclick = function () { gdClose(); go(b.dataset.gdTab); }; });
+    $("gdBody").querySelectorAll("[data-gd-href]").forEach(function (b) { b.onclick = function () { location.href = b.dataset.gdHref; }; });
+    $("gdBody").querySelectorAll("[data-gd-try]").forEach(function (b) { b.onclick = function () { gdClose(); $("ddTryBot").click(); }; });
+    $("gdBox").hidden = false; $("gdBtn").setAttribute("aria-expanded", "true"); showLiveChat(false);   // سيلّي's bubble would sit on the window
+    setTimeout(function () { var x = $("gdClose"); if (x) x.focus(); }, 50);
+  }
+  function gdClose() { $("gdBox").hidden = true; $("gdBtn").setAttribute("aria-expanded", "false"); showLiveChat(true); }
+  // the button: loud until it was opened once, calmer after, plain once the three steps are done
+  function gdMark() {
+    if (!me) return;
+    var b = $("gdBtn"), done = gdDone(gdState());
+    b.classList.toggle("done", done); b.classList.toggle("calm", !done && lsGet("sb-gd-seen-" + me.id) === "1");
+  }
+  function gdStart() { if (!me || me.isAdmin) return; $("gdBtn").hidden = false; gdMark(); }
+  $("gdBtn").onclick = function (e) { e.stopPropagation(); gdOpen(); };
+  $("gdClose").onclick = gdClose;
+  $("gdBox").addEventListener("click", function (e) { if (e.target === $("gdBox")) gdClose(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("gdBox").hidden) gdClose(); });
+
+  // ---------------- Messenger + Instagram not linked: once a day, with the store's data first ----------------
+  function mpPop() {
+    if (!me || me.isAdmin || me.lock || !navOn("social") || $("appView").hidden) return;
+    var ln = me.linked || {}, fbOn = hasF("messenger"), igOn = hasF("instagram");
+    if ((ln.fb || !fbOn) && (ln.ig || !igOn)) return;
+    var key = "sb-mt-pop-" + me.id, today = new Date().toLocaleDateString("en-CA");
+    if (lsGet(key) === today) return;
+    // another window is open (what's new, the guide...): wait for it
+    if (!$("newsBox").hidden || !$("gdBox").hidden || !$("pwBox").hidden || !$("editor").hidden || document.querySelector(".lk-modal:not([hidden])")) { setTimeout(mpPop, 2500); return; }
+    lsSet(key, today);
+    var k = me.knowledge || {};
+    $("mpRow").innerHTML = (fbOn ? '<span class="' + (ln.fb ? "ok" : "") + '">' + (ln.fb ? "✓ المسنجر مربوط" : "المسنجر لسه مش مربوط") + '</span>' : "") +
+      (igOn ? '<span class="' + (ln.ig ? "ok" : "") + '">' + (ln.ig ? "✓ الإنستجرام مربوط" : "الإنستجرام لسه مش مربوط") + '</span>' : "");
+    $("mpData").textContent = k.items > 0 ? "✅ عندك " + fmt(k.items) + " حاجة في الداتا، يعني جاهز تربط." : "📭 لسه مفيش داتا في متجرك.";
+    $("mpData2").hidden = k.items > 0;
+    $("mpBox").hidden = false; showLiveChat(false);
+    setTimeout(function () { $("mpGo").focus(); }, 50);
+  }
+  function mpClose() { $("mpBox").hidden = true; showLiveChat(true); }
+  $("mpGo").onclick = function () { mpClose(); go("social"); };
+  $("mpData2").onclick = function () { mpClose(); go("data"); };
+  $("mpLater").onclick = mpClose;
+  $("mpBox").addEventListener("click", function (e) { if (e.target === $("mpBox")) mpClose(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("mpBox").hidden) mpClose(); });
 
   var updKind = null, updLaterUntil = 0, updNotified = {};
   function showUpd(kind, title, sub) {

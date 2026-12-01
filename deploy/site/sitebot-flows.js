@@ -41,7 +41,7 @@
   // the buttons after an account is ready
   async function afterAccount(h, stop, store, isNew) {
     await h.say(isNew
-      ? "🎉 **حسابك اتعمل، وانت مسجّل دخول دلوقتي!**\nتجربتك المجانية بدأت: **شهر و500 رسالة** تجرّب بيها المساعد على داتا متجرك.\nلينك الشات بتاعك: " + h.base + "?store=" + store.slug
+      ? "🎉 **حسابك اتعمل، وانت مسجّل دخول دلوقتي!**\nتجربتك المجانية بدأت: **7 أيام و500 رسالة** تجرّب بيها المساعد على داتا متجرك.\nلينك الشات بتاعك: " + h.base + "?store=" + store.slug
       : "أهلاً بيك تاني يا **" + store.name + "** 👋 انت مسجّل دخول دلوقتي.");
     if (stop()) return { done: true };
     var pick = await h.choose([
@@ -58,7 +58,7 @@
   async function signup(h, stop, a) {
     var cur = await whoAmI(h);
     if (cur) { await h.say("انت مسجّل دخول بالفعل بحساب **" + cur.name + "** 👋"); return afterAccount(h, stop, cur, false); }
-    await h.say("يلا بينا 🚀 هعملك حسابك في **5 أسئلة** بس، وتجربتك المجانية تبدأ على طول (شهر و500 رسالة، من غير كارت).\nأولًا: **اسم متجرك أو نشاطك** إيه؟");
+    await h.say("يلا بينا 🚀 هعملك حسابك في **5 أسئلة** بس، وتجربتك المجانية تبدأ على طول (7 أيام و500 رسالة، من غير كارت).\nأولًا: **اسم متجرك أو نشاطك** إيه؟");
     var f = { name: "", email: "", phone: "", slug: "", password: "" }, step = "name", suggest = [];
     while (!stop()) {
       if (step === "name") {

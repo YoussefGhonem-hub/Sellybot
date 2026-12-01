@@ -259,9 +259,12 @@
 .reels-nav:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(232,74,138,.38)}
 @media (max-width:480px){.reels-nav{width:38px;padding:0;justify-content:center}.reels-nav span{display:none}}
 </style>
+<!-- about.html?app=1 is the phone app's copy («🧭 ابدأ هنا» › «دليل خدماتنا», ui/guide.dart): the phone sells nothing (mobile-app core/sales.dart), so
+     no prices or plans, no way to the sign-up or the pricing page, no ads pixel and no سيلّي chat (it signs up and shows plans) -->
+<script>window.SB_APP = /[?&]app=1(&|$)/.test(location.search); if (window.SB_APP) document.documentElement.classList.add("in-app");</script>
+<style>.in-app #navCta,.in-app .hero-cta a[href="pricing.html"],.in-app a[href="pricing.html"],.in-app a[href^="dashboard.html"],.in-app a[href^="calculator.html"],.in-app a[href^="download.html"],.in-app .final,.in-app .c-foot{display:none!important}.in-app .logo{pointer-events:none}</style>
 <!-- Meta Pixel (Sellybot ads): see pixel.js -->
-<script src="pixel.js"></script>
-<script src="ref.js"></script>
+<script>if (!window.SB_APP) ["pixel.js", "ref.js"].forEach(function (f) { var s = document.createElement("script"); s.src = f; document.head.appendChild(s); });</script>
 </head>
 <body>
 <script src="sb-loader.js?v=1"></script><!-- Sellybot's loader: first in <body>, not deferred (sb-loader.js) -->
@@ -633,6 +636,7 @@
 })();
 </script>
 <!-- Sellybot's own chat: answers visitors about Sellybot (store "sellybot", its data is in App_Data/sitebot) -->
-<script src="widget.js?v=20261130a" data-store="sellybot" defer></script>
+<script>if (!window.SB_APP) { var w = document.createElement("script"); w.src = "widget.js?v=20261130a"; w.defer = true; w.setAttribute("data-store", "sellybot"); document.body.appendChild(w); }
+  else document.querySelectorAll('a[href="reels.html"]').forEach(function (a) { a.href = "reels.html?app=1"; });</script>
 </body>
 </html>
