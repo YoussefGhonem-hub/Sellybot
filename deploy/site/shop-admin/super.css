@@ -13,3 +13,7 @@
 .sp-pr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}.sp-pr figure{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--soft);font-size:13px}.sp-pr img,.sp-pr figure>span{width:100%;aspect-ratio:1;object-fit:cover;display:grid;place-items:center;color:var(--muted)}.sp-pr figcaption{padding:8px 10px}.sp-pr b,.sp-pr small{display:block}.sp-pr small{color:var(--muted)}
 .sp-q{border-inline-start:3px solid var(--line);padding:4px 12px;margin:8px 0;font-size:13.5px}.sp-q.ok{border-color:var(--ok)}.sp-q.bad{border-color:var(--err)}
 .sp-ac{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px;margin-top:6px}.sp-why{margin-top:12px}.sp-why textarea{width:100%;margin-bottom:8px}
+.sp-kl{cursor:pointer;transition:border-color .15s}.sp-kl:hover,.sp-kl:focus-visible{border-color:var(--brand);outline:none}
+/* «المتاجر المؤجرة» in tabs (2026-12-01); the count on a tab */
+.sp-tabs{margin-top:0}.sp-tabs .n{display:inline-block;min-width:18px;padding:0 6px;margin-inline-start:4px;border-radius:9px;background:var(--brand);color:#fff;font-size:11.5px;line-height:18px;text-align:center}
+#rqShops:empty{display:none}#rqShops .card{border-color:color-mix(in srgb,#d8930f 45%,var(--line))}

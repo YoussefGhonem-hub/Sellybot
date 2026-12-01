@@ -798,6 +798,8 @@
           <!-- search every request by the payment's reference number (الرقم المرجعي) -->
           <input type="search" id="rqQ" autocomplete="off" spellcheck="false" placeholder="🔎 دوّر بالرقم المرجعي" aria-label="دوّر بالرقم المرجعي" style="flex:1;min-width:200px;max-width:340px">
         </div>
+        <!-- the rented stores waiting for review before customers see them, and name/link/logo changes (shop-admin/super.js, P.review) -->
+        <div id="rqShops"></div>
         <!-- each request as a card: what the store asks for, the bill, the payment, and what approving does on the calendar -->
         <div class="rq-types" id="rqTypes" role="tablist" aria-label="نوع الطلب"></div>
         <div class="rq-list" id="rqRows"></div>
@@ -1084,7 +1086,23 @@
       </section>
 
       <!-- SellyStore: the rented stores (shop-admin/super.js) -->
-      <section data-page="shops" hidden><div id="shopsRoot"></div></section>
+      <!-- (2026-12-01) in tabs; the stores waiting for review are on «طلبات الاشتراك» (#rqShops) -->
+      <section data-page="shops" hidden>
+        <div class="tabs sp-tabs" id="spTabs" role="tablist" aria-label="أقسام المتاجر المؤجرة">
+          <button type="button" role="tab" data-sp="list" class="on">🏪 المتاجر</button>
+          <button type="button" role="tab" data-sp="issues">🚩 البلاغات والمشاكل <span class="n" id="spIssuesN" hidden></span></button>
+          <button type="button" role="tab" data-sp="setup">⚙️ التشغيل</button>
+          <button type="button" role="tab" data-sp="brands">🧩 أكتر من متجر لنفس التاجر</button>
+          <button type="button" role="tab" data-sp="domains">🌐 الدومينات</button>
+          <button type="button" role="tab" data-sp="ship">🚚 شركات الشحن</button>
+        </div>
+        <div data-spp="list"><div id="shopsRoot"></div></div>
+        <div data-spp="issues" hidden><div id="spIssues"></div></div>
+        <div data-spp="setup" hidden><div id="spSetup"></div></div>
+        <div data-spp="brands" hidden><div id="spBrands"></div></div>
+        <div data-spp="domains" hidden><div id="spDomains"></div></div>
+        <div data-spp="ship" hidden><div id="spShip"></div></div>
+      </section>
       <section data-page="posts" hidden><div id="psRoot"></div></section>
 
       <!-- settings -->
@@ -1263,7 +1281,7 @@
     api("requests", null, "&status=pending").then(function (d) { rqBadge(d.pending); }).catch(function () {});
     metaApi().then(function (d) { mtBadge(d.asksWaiting); }).catch(function () {});
     cnApi(null, null, "?count=1").then(function (d) { cnBadge(d.waiting); }).catch(function () {});
-    fetch("api/shop-admin.ashx?count=1", { credentials: "same-origin", headers: { "X-Requested-With": "fetch" } }).then(function (r) { return r.json(); }).then(function (d) { spBadge(d.waiting); }).catch(function () {});
+    fetch("api/shop-admin.ashx?count=1", { credentials: "same-origin", headers: { "X-Requested-With": "fetch" } }).then(function (r) { return r.json(); }).then(function (d) { spCounts({ review: d.review || 0, reports: d.reports != null ? d.reports : d.waiting }); }).catch(function () {});
   }
   $("pwEye").onclick = function () { var i = $("lPass"); i.type = i.type === "password" ? "text" : "password"; i.focus(); };
   $("loginForm").onsubmit = async function (e) {
@@ -1315,15 +1333,44 @@
   }
 
   // ---------- SellyStore: the rented stores, in their own file ----------
+  // the nav badge here counts new reports; the stores waiting for review count on «طلبات الاشتراك» (rqBadge)
   function spBadge(n) { $("spCount").textContent = fmt(n || 0); $("spCount").hidden = !n; }
+  function spCounts(c) { spBadge(c.reports); $("spIssuesN").textContent = fmt(c.reports); $("spIssuesN").hidden = !c.reports; state.spRev = c.review || 0; rqBadge(); }
+  // (2026-12-01) the page in horizontal tabs; the last one opened is remembered
+  function spTab(t) {
+    if (!document.querySelector('#spTabs [data-sp="' + t + '"]')) t = "list";
+    state.spTab = t; try { localStorage.setItem("sbSpTab", t); } catch (e) {}
+    document.querySelectorAll("#spTabs [data-sp]").forEach(function (b) { b.classList.toggle("on", b.dataset.sp === t); b.setAttribute("aria-selected", b.dataset.sp === t); });
+    document.querySelectorAll("[data-spp]").forEach(function (p) { p.hidden = p.dataset.spp !== t; });
+  }
+  document.querySelectorAll("#spTabs [data-sp]").forEach(function (b) { b.onclick = function () { spTab(b.dataset.sp); }; });
+  var spCtx = { toast: toast, counts: spCounts, tab: spTab, go: function (p) { if (p === "reqs") { state.rqFilter = "pending"; $("rqQ").value = ""; } go(p); } };
   var spFile = null;
-  function loadShops() {
-    spFile = spFile || new Promise(function (ok, no) {
-      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "shop-admin/super.css?v=1"; document.head.appendChild(l);
-      var s = document.createElement("script"); s.src = "shop-admin/super.js?v=3"; s.onload = ok; s.onerror = function () { spFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
+  function spLoad() {
+    return spFile = spFile || new Promise(function (ok, no) {
+      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "shop-admin/super.css?v=2"; document.head.appendChild(l);
+      var s = document.createElement("script"); s.src = "shop-admin/super.js?v=4"; s.onload = ok; s.onerror = function () { spFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
     });
-    spFile.then(function () { var s = document.createElement("script"); s.src = "shop-admin/brands-admin.js?v=1"; s.onload = function () { SbBrands.open($("shopsRoot"), toast); }; if (!window.SbBrands) document.body.appendChild(s); else SbBrands.open($("shopsRoot"), toast); });   // «متجر جديد»: the switch and the groups
-    spFile.then(function () { SbShops.open($("shopsRoot"), { toast: toast, count: spBadge }); if (window.SbDomains) SbDomains.open($("shopsRoot"), toast); else { var sd = document.createElement("script"); sd.src = "shop-admin/domain-admin.js?v=3"; sd.onload = function () { SbDomains.open($("shopsRoot"), toast); }; document.body.appendChild(sd); } if (window.SbCarriers) SbCarriers.open($("shopsRoot"), toast); else { var s = document.createElement("script"); s.src = "shop-admin/ship-admin.js?v=20261127"; s.onload = function () { SbCarriers.open($("shopsRoot"), toast); }; document.body.appendChild(s); } }).catch(function (e) { toast(e.message, true); });
+  }
+  // a part in its own file: loaded once, then opened in its own tab (each puts its card right after the element it's given)
+  function spPart(name, file, el) {
+    if (window[name]) { window[name].open(el, toast); return; }
+    var s = document.createElement("script"); s.src = file; s.onload = function () { window[name].open(el, toast); }; document.body.appendChild(s);
+  }
+  function loadShops() {
+    if (!state.spTab) { var t0 = "list"; try { t0 = localStorage.getItem("sbSpTab") || "list"; } catch (e) {} spTab(t0); }
+    spLoad().then(function () {
+      SbShops.open({ list: $("shopsRoot"), issues: $("spIssues"), setup: $("spSetup"), review: $("rqShops") }, spCtx);
+      spPart("SbBrands", "shop-admin/brands-admin.js?v=1", $("spBrands"));   // «متجر جديد من نفس الحساب»: the switch and the groups
+      spPart("SbDomains", "shop-admin/domain-admin.js?v=3", $("spDomains"));
+      spPart("SbCarriers", "shop-admin/ship-admin.js?v=20261127", $("spShip"));
+    }).catch(function (e) { toast(e.message, true); });
+  }
+  // «طلبات الاشتراك»: the rented stores waiting for review, above the requests (only in «محتاجة مراجعة», not while searching)
+  function loadShopReview() {
+    var show = state.rqFilter === "pending" && !$("rqQ").value.trim();
+    $("rqShops").hidden = !show; if (!show) return;
+    spLoad().then(function () { SbShops.open({ review: $("rqShops") }, spCtx); }).catch(function () {});
   }
 
   // ---------- Messenger + Instagram: one Meta app for every store ----------
@@ -1988,7 +2035,8 @@
 
   // ---------- plan requests (owner pays, then asks; admin approves -> subscription, or rejects with a reason) ----------
   state.rqFilter = "pending"; state.reqs = [];
-  function rqBadge(n) { $("rqCount").textContent = fmt(n); $("rqCount").hidden = !n; }
+  // the plan requests waiting + the rented stores waiting for review (state.spRev, from super.js / the count at start)
+  function rqBadge(n) { if (n != null) state.rqPend = n; var t = (state.rqPend || 0) + (state.spRev || 0); $("rqCount").textContent = fmt(t); $("rqCount").hidden = !t; }
   function monthsAr(m) { return m === 1 ? "شهر" : m === 12 ? "سنة" : fmt(m) + " شهور"; }
   // a payment row: a period, extra quota for one month, or the price difference of an upgrade
   function subLen(x) { return x.kind === "council" ? "شحن «فكّر معانا»" : x.kind === "topup" ? "رصيد إضافي" : x.kind === "upgrade" ? "ترقية (فرق السعر)" : x.months === 1 ? "شهر" : fmt(x.months) + " شهور"; }
@@ -2177,13 +2225,14 @@
     $("rqTypes").querySelectorAll("[data-t]").forEach(function (b) { b.onclick = function () { state.rqType = b.dataset.t; renderReqs(); }; });
     var list = all.filter(g.f), q = $("rqQ").value.trim();
     $("rqRows").innerHTML = list.length ? list.map(rqCard).join("")
-      : '<div class="card"><div class="empty"><span class="e-ic">' + (q ? "🔎" : "📥") + '</span>' + (q ? "مفيش طلب بالرقم ده" : state.rqFilter === "pending" ? "مفيش طلبات مستنية مراجعة 🎉" : "مفيش طلبات") + '</div></div>';
+      : '<div class="card"><div class="empty"><span class="e-ic">' + (q ? "🔎" : "📥") + '</span>' + (q ? "مفيش طلب بالرقم ده" : state.rqFilter === "pending" ? "مفيش طلبات اشتراك مستنية مراجعة 🎉" : "مفيش طلبات") + '</div></div>';
     $("rqRows").querySelectorAll("[data-ok]").forEach(function (b) { b.onclick = function () { approveReq(+b.dataset.ok); }; });
     $("rqRows").querySelectorAll("[data-no]").forEach(function (b) { b.onclick = function () { rejectReq(+b.dataset.no); }; });
     $("rqRows").querySelectorAll("[data-store]").forEach(function (b) { b.onclick = function () { openStore(+b.dataset.store, "hist"); }; });
   }
   var RQ = { pending: '<span class="pill warn">محتاج مراجعة</span>', approved: '<span class="pill ok">اتوافق</span>', rejected: '<span class="pill err">اترفض</span>', cancelled: '<span class="pill">اتلغى</span>' };
   async function loadReqs() {
+    loadShopReview();
     var q = $("rqQ").value.trim();   // a search looks in every request, whatever the filter
     document.querySelectorAll("#rqFilter button").forEach(function (b) { b.classList.toggle("on", !q && b.dataset.f === state.rqFilter); });
     $("rqRows").innerHTML = '<div class="card"><div class="skel"></div><div class="skel" style="margin-top:10px;width:70%"></div></div>';
