@@ -515,6 +515,28 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
                 catch (SqlException ex) when ((ex.Number == 2601 || ex.Number == 2627) && i == 0) { }   // the first request's row came in between: once more
         }
 
+        // ---------- 3. one message to one merchant from Sellybot's own number (the welcome's way) ----------
+        // «متجري» approved, sent back or closed (ShopSuper.Tell): a merchant who never linked a WhatsApp number of their own still gets it,
+        // and it stays in Sellybot's chat with them, so سيلّي knows what was said if they answer. Why it can't go, or null.
+        public static string CantReach(SqlConnection c, StoreInfo st)
+        {
+            var site = Db.StoreBySlug(c, SiteBot.Slug);
+            if (site == null) return "متجر Sellybot نفسه مش موجود";
+            var cant = WaNotify.CantSend(c, site);
+            if (cant != null) return "رقم واتساب Sellybot: " + cant;
+            var phone = Offers.Norm(st == null ? null : st.OwnerPhone);
+            if (phone == null) return "مفيش رقم واتساب لصاحب المتجر";
+            if (WaOptOut.Has(c, site.Id, phone)) return "صاحب المتجر بعت «وقف» لرقم Sellybot";
+            return null;
+        }
+
+        public static async Task<string> ToMerchant(SqlConnection c, StoreInfo st, string text, string idem)
+        {
+            var why = CantReach(c, st);
+            if (why != null) return why;
+            return await WaNotify.ToCustomer(c, Db.StoreBySlug(c, SiteBot.Slug), Offers.Norm(st.OwnerPhone), text, idem);
+        }
+
         // auth.ashx signup, after the account is made: the welcome goes in the background. Never throws, never waits.
         public static void Welcome(int storeId)
         {

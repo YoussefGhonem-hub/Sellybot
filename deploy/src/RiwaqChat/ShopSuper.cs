@@ -129,15 +129,13 @@ namespace RiwaqChat
                     ShopOwner.SaveVersion(c, id, sh.DraftJson, "أول نشر");
                     run("UPDATE dbo.Shops SET Status='live', Live=Draft, DraftAt=NULL, ApprovedAt=SYSUTCDATETIME(), PublishedAt=SYSUTCDATETIME(), ReviewNote=NULL, ReviewChange=0 WHERE StoreId=@s", new object[] { "@s", id }); Shops.Bump(c, id);
                     {
-                        var opened = Shops.ByStore(c, id); bool freeDays = Shops.InFree(opened) && !Shops.HasService(c, s, opened); var rent = ShopRent.Price(c);
-                        Tell(s, "🎉 *متجرك «" + sh.Name + "» اتفتح!*\nلينكه: " + sh.Url + "\nانشره لزباينك، وكل أوردر هيوصلك هنا وفي «متجري»." +
-                            (freeDays ? "\n\n🎁 مفتوح ببلاش لحد " + ShopRent.When(opened.FreeUntil.Value) + "، وبعدها بيتقفل على الزباين لحد ما تدفع الإيجار" + (rent > 0 ? " (" + rent.ToString("0.##") + " ج في الشهر)" : "") + " من «متجري» ← «إيجار المتجر». الشهر بيبدأ بعد الأيام المجانية، فادفع بدري ومش هتخسر حاجة." : ""), "sb-shop-ok-" + id);
+                        var opened = Shops.ByStore(c, id); bool freeDays = Shops.InFree(opened) && !Shops.HasService(c, s, opened);
+                        Answer(res, c, Tell(c, s, Opened(c, s, opened, freeDays), "sb-shop-ok-" + id)); return;
                     }
-                    Web.Json(res, 200, All(c)); return;
                 case "reject":
-                    { var why = ShopJson.Str(ShopJson.At(b, "why"), 400); if (why.Length < 3) throw new ShopException("why", "اكتب السبب عشان صاحب المتجر يعدّله."); run("UPDATE dbo.Shops SET Status='draft', ReviewNote=@n WHERE StoreId=@s AND Status='review'", new object[] { "@n", why, "@s", id }); Tell(s, "📝 *متجرك «" + sh.Name + "» محتاج تعديل قبل ما يتفتح*\n" + why + "\n\nعدّله من «متجري» وابعته تاني.", "sb-shop-no-" + id + "-" + DateTime.UtcNow.Ticks); Web.Json(res, 200, All(c)); return; }
+                    { var why = ShopJson.Str(ShopJson.At(b, "why"), 400); if (why.Length < 3) throw new ShopException("why", "اكتب السبب عشان صاحب المتجر يعدّله."); run("UPDATE dbo.Shops SET Status='draft', ReviewNote=@n WHERE StoreId=@s AND Status='review'", new object[] { "@n", why, "@s", id }); Answer(res, c, Tell(c, s, Returned(c, sh.Name, why), "sb-shop-no-" + id + "-" + DateTime.UtcNow.Ticks)); return; }
                 case "close":
-                    { var why = ShopJson.Str(ShopJson.At(b, "why"), 400); if (why.Length < 3) throw new ShopException("why", "اكتب سبب القفل، صاحب المتجر هيشوفه."); run("UPDATE dbo.Shops SET Status='closed', CloseNote=@n, ClosedAt=SYSUTCDATETIME() WHERE StoreId=@s", new object[] { "@n", why, "@s", id }); Shops.Bump(c, id); Purge(c, sh.Slug); Tell(s, "⛔ *متجرك «" + sh.Name + "» اتقفل*\nالسبب: " + why + "\nكلّمنا لو محتاج توضيح.", "sb-shop-close-" + id + "-" + DateTime.UtcNow.Ticks); Web.Json(res, 200, All(c)); return; }
+                    { var why = ShopJson.Str(ShopJson.At(b, "why"), 400); if (why.Length < 3) throw new ShopException("why", "اكتب سبب القفل، صاحب المتجر هيشوفه."); run("UPDATE dbo.Shops SET Status='closed', CloseNote=@n, ClosedAt=SYSUTCDATETIME() WHERE StoreId=@s", new object[] { "@n", why, "@s", id }); Shops.Bump(c, id); Purge(c, sh.Slug); Answer(res, c, Tell(c, s, "⛔ *متجرك «" + sh.Name + "» اتقفل*\n\n*السبب:*\n" + why + Links(new[] { new[] { "محتاج توضيح؟ كلّمنا على الواتساب", Support(c) } }), "sb-shop-close-" + id + "-" + DateTime.UtcNow.Ticks)); return; }
                 case "reopen": run("UPDATE dbo.Shops SET Status=CASE WHEN Live IS NULL THEN 'draft' ELSE 'live' END, CloseNote=NULL, ClosedAt=NULL WHERE StoreId=@s AND Status='closed'", new object[] { "@s", id }); Shops.Bump(c, id); Web.Json(res, 200, All(c)); return;
                 case "change":   // the name, the link or the logo of an open store
                     if (ShopJson.Bool(ShopJson.At(b, "ok")))
@@ -156,11 +154,64 @@ namespace RiwaqChat
             }
         }
 
-        // the store opened, sent back for changes, or closed: the owner's WhatsApp, and the phone app (StoreEvents) either way
-        static void Tell(StoreInfo s, string text, string idem)
+        // The store opened, sent back for changes, or closed: a WhatsApp message to the owner, and the phone app (StoreEvents) either way.
+        // It goes from Sellybot's own number (the welcome's way, MerchantReach.ToMerchant): a merchant who rents a store usually has no
+        // WhatsApp number of their own linked, and before 2026-12-01 these went only from that number, so most never arrived. When
+        // Sellybot's number can't send, the store's own number does. Returns why no WhatsApp message can go (the admin's toast), or null.
+        static string Tell(SqlConnection c, StoreInfo s, string text, string idem)
         {
+            string why = MerchantReach.CantReach(c, s);
+            if (why != null && WaNotify.CantSend(c, s) == null && !string.IsNullOrEmpty(s.OwnerPhone)) why = null;
             int sid = s.Id;
-            System.Web.Hosting.HostingEnvironment.QueueBackgroundWorkItem(async ct => { try { using (var c = Db.Open()) { StoreEvents.FromWa(c, sid, "store", text, "/m/shop-home", idem); var x = Db.StoreById(c, sid); if (x != null) await WaNotify.ToOwner(c, x, text, idem); } } catch (Exception ex) { Log.Error(ex); } });
+            System.Web.Hosting.HostingEnvironment.QueueBackgroundWorkItem(async ct =>
+            {
+                try
+                {
+                    using (var c2 = Db.Open())
+                    {
+                        StoreEvents.FromWa(c2, sid, "store", text, "/m/shop-home", idem);
+                        var x = Db.StoreById(c2, sid); if (x == null) return;
+                        if (await MerchantReach.ToMerchant(c2, x, text, idem) != null) await WaNotify.ToOwner(c2, x, text, idem);
+                    }
+                }
+                catch (Exception ex) { Log.Error(ex); }
+            });
+            return why;
+        }
+        static void Answer(HttpResponse res, SqlConnection c, string waWhy) { var a = All(c); a["wa"] = waWhy ?? ""; Web.Json(res, 200, a); }
+
+        const string Site = "https://sellybot.online/";
+        static string Support(SqlConnection c) { var n = Billing.WaNumber(Billing.WhatsApp(c)); return string.IsNullOrEmpty(n) ? Site : "https://wa.me/" + n; }
+        static string Links(IEnumerable<string[]> list) { return "\n" + string.Concat(list.Select(l => "\n• " + l[0] + ":\n" + l[1])); }
+        static string DaysAr(int n) { return n == 1 ? "يوم واحد" : n == 2 ? "يومين" : n + " أيام"; }
+
+        // the approval: the store's link to share, the free days and what happens after them, and where to pay
+        static string Opened(SqlConnection c, StoreInfo s, Shop sh, bool freeDays)
+        {
+            var rent = ShopRent.Price(c);
+            var t = "🎉 *مبروك! وافقنا على متجرك «" + sh.Name + "» واتنشر*\nده لينك متجرك، شاركه مع زباينك على الواتساب والفيسبوك والإنستجرام:\n" + sh.Url;
+            if (freeDays)
+                t += "\n\n🎁 *قدامك " + DaysAr(Shops.FreeDays) + " استخدام ببلاش*، لحد " + ShopRent.When(sh.FreeUntil.Value) + ".\nبعدها المتجر بيتقفل قدام الزباين لحد ما تدفع الإيجار" +
+                     (rent > 0 ? " (" + rent.ToString("0.##") + " ج في الشهر)" : "") + "، ومنتجاتك وأوردراتك بتفضل محفوظة. الشهر بيبدأ بعد الأيام المجانية، فلو دفعت بدري مش هتخسر ولا يوم.";
+            else if (Shops.InPlan(c, s)) t += "\n\n✅ متجرك جوه باقتك، وشغال طول ما باقتك شغالة.";
+            else { var u = Shops.Until(c, s, sh); if (u.HasValue && u.Value > DateTime.UtcNow) t += "\n\n✅ إيجار متجرك مدفوع، وشغال لحد " + ShopRent.When(u.Value) + "."; }
+            var links = new List<string[]>();
+            if (freeDays && rent > 0) links.Add(new[] { "ادفع الإيجار", Site + "dashboard.html#shop/rent" });
+            links.Add(new[] { "«متجري»: أوردراتك ومنتجاتك", Site + "dashboard.html#shop/home" });
+            links.Add(new[] { "فيديوهات شرح «متجري»", Site + "reels.html?list=matjari" });
+            links.Add(new[] { "محتاج مساعدة؟ كلّمنا على الواتساب", Support(c) });
+            return t + Links(links);
+        }
+
+        // sent back for changes: the admin's reason, what to do next, and the links for it
+        static string Returned(SqlConnection c, string name, string why)
+        {
+            return "📝 *متجرك «" + name + "» لسه مااتنشرش، محتاج تعديل الأول*\n\n*السبب:*\n" + why +
+                "\n\nاعمل التعديل ده من «متجري»، وبعدين دوس «ابعته للمراجعة» تاني، وهنراجعه في أسرع وقت. ولو حابب تشوفه زي الزبون قبل ما تبعته، دوس «معاينة خاصة»." +
+                Links(new[] {
+                    new[] { "افتح «متجري» واعمل التعديل", Site + "dashboard.html#shop/home" },
+                    new[] { "فيديوهات شرح «متجري» خطوة بخطوة", Site + "reels.html?list=matjari" },
+                    new[] { "محتاج مساعدة؟ كلّمنا على الواتساب", Support(c) } });
         }
 
         // the pages Cloudflare keeps for a closed store go at once (the Worker forgets them when it's told)
