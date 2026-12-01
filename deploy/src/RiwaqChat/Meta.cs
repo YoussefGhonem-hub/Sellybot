@@ -658,6 +658,8 @@ ELSE
 
         internal static async Task Reply(int storeId, string ch, string chat, long rowId, CancellationToken ct)
         {
+            string turn = "meta:" + storeId + ":" + ch + ":" + chat;
+            Turns.Mark(turn, rowId);
             try
             {
                 await Task.Delay(Debounce, ct);
@@ -716,6 +718,12 @@ ELSE
                 }
 
                 string answer = Plain(string.IsNullOrWhiteSpace(res.Text) ? Fallback : res.Text);
+                // the customer wrote again while this was being written: that message's run answers all of it (Turns.cs)
+                if (Turns.Stale(turn, rowId))
+                {
+                    using (var c = Db.Open()) { Db.AddUsage(c, s.Id, 0, res.In, res.CacheRead, res.CacheWrite, res.Out); }
+                    return;
+                }
                 long? mine;
                 using (var c = Db.Open())
                 {
@@ -736,6 +744,7 @@ ELSE
             }
             catch (OperationCanceledException) { }
             catch (Exception ex) { Log.Error(ex); }
+            finally { Turns.Done(turn, rowId); }
         }
 
         // Messenger: /<page>/messages with the Page token; Instagram: /<ig account>/messages with the business's token

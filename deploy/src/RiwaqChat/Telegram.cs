@@ -424,6 +424,8 @@ namespace RiwaqChat
 
         internal static async Task Reply(int storeId, string chat, long rowId, CancellationToken ct)
         {
+            string turn = "tg:" + storeId + ":" + chat;
+            Turns.Mark(turn, rowId);
             try
             {
                 await Task.Delay(Debounce, ct);
@@ -473,6 +475,12 @@ namespace RiwaqChat
                 }
 
                 string answer = MetaBot.Plain(string.IsNullOrWhiteSpace(res.Text) ? Fallback : res.Text);
+                // the customer wrote again while this was being written: that message's run answers all of it (Turns.cs)
+                if (Turns.Stale(turn, rowId))
+                {
+                    using (var c = Db.Open()) { Db.AddUsage(c, s.Id, 0, res.In, res.CacheRead, res.CacheWrite, res.Out); }
+                    return;
+                }
                 long? mine;
                 using (var c = Db.Open())
                 {
@@ -491,6 +499,7 @@ namespace RiwaqChat
             }
             catch (OperationCanceledException) { }
             catch (Exception ex) { Log.Error(ex); }
+            finally { Turns.Done(turn, rowId); }
         }
 
         // Plain text (no parse_mode: nothing the assistant writes can break it), in parts of up to 1900 characters (Telegram takes 4096)

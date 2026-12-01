@@ -901,6 +901,8 @@ ELSE
         // line: the store's number the customer wrote to (WaLines.cs): its own conversation, answered from the same number
         internal static async Task Reply(int storeId, string chatKey, string chat, long rowId, int line, CancellationToken ct)
         {
+            string turn = "wa:" + storeId + ":" + line + ":" + chatKey;
+            Turns.Mark(turn, rowId);
             try
             {
                 await Task.Delay(Debounce, ct);
@@ -992,6 +994,12 @@ ELSE
                 }
 
                 string answer = Wapilot.Format(string.IsNullOrWhiteSpace(res.Text) ? Fallback : res.Text);
+                // the customer wrote again while this was being written: that message's run answers all of it (Turns.cs)
+                if (Turns.Stale(turn, rowId))
+                {
+                    using (var c = Db.Open()) { Db.AddUsage(c, s.Id, 0, res.In, res.CacheRead, res.CacheWrite, res.Out); WaTrace.Add(c, s.Id, line, chatKey, null, answer, "merged", "الزبون بعت رسالة تانية والمساعد بيكتب، فالرد ده اتلغى والمساعد بيرد على رسايله كلها مع بعض"); }
+                    return;
+                }
                 long? mine;
                 using (var c = Db.Open())
                 {
@@ -1017,6 +1025,7 @@ ELSE
             }
             catch (OperationCanceledException) { }
             catch (Exception ex) { Log.Error(ex); }
+            finally { Turns.Done(turn, rowId); }
         }
 
         // the assistant's answer to the chat as it stands (the pictures in imgs go in as real images)
