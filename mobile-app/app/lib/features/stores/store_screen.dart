@@ -658,7 +658,8 @@ class _SubscribeFormState extends State<_SubscribeForm> {
     });
     if (!mounted) return;
     final k = r.s('kind');
-    toast(context, k == 'upgrade' ? 'اترقّت الباقة ✓ لحد ${date(r.s('endsAt'))}' : k == 'downgrade' ? 'اتسجل ✓ الباقة الجديدة هتبدأ ${date(r.s('startsAt'))}' : 'اتسجل الاشتراك ✓ لحد ${date(r.s('endsAt'))}');
+    waToast(context, k == 'upgrade' ? 'اترقّت الباقة ✓ لحد ${date(r.s('endsAt'))}' : k == 'downgrade' ? 'اتسجل ✓ الباقة الجديدة هتبدأ ${date(r.s('startsAt'))}' : 'اتسجل الاشتراك ✓ لحد ${date(r.s('endsAt'))}',
+        r.s('waWhy'));
     widget.onDone();
   }
 

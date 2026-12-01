@@ -39,6 +39,11 @@ void toast(BuildContext context, String msg, {bool error = false}) {
   ));
 }
 
+/// a plan decision (PlanTell.cs on the server): the owner gets a WhatsApp message from Sellybot's number; [why] = why it can't go ('' = it goes)
+void waToast(BuildContext context, String msg, String why) => why.isEmpty
+    ? toast(context, '$msg · وصاحب المتجر هتوصله رسالة على الواتساب')
+    : toast(context, '$msg، بس رسالة الواتساب مش هتوصل لصاحب المتجر: $why', error: true);
+
 String errText(Object e) => e is ApiError ? e.message : ApiError.fallback;
 
 /// sb-dialog's sbConfirm: a title, a line or two, a clear button (red when [danger]). true = yes.

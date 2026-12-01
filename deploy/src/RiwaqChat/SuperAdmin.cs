@@ -1019,9 +1019,9 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                         case "subscription-delete": if (!post) break; SubscriptionDelete(c, b, res); return;
                         case "subscriptions": Web.Json(res, 200, Subscriptions(c)); return;
                         case "requests": { int rid; Web.Json(res, 200, Requests(c, req.QueryString["status"], req.QueryString["q"], int.TryParse(req.QueryString["id"], out rid) ? rid : (int?)null)); return; }
-                        // the owner's phone app hears of the decision (StoreEvents.PlanDecided reads what RequestDecide did)
-                        case "request-approve": if (!post) break; RequestDecide(c, b, res, true); StoreEvents.PlanDecided(c, Web.Int(b, "id")); return;
-                        case "request-reject": if (!post) break; RequestDecide(c, b, res, false); StoreEvents.PlanDecided(c, Web.Int(b, "id")); return;
+                        // the owner hears of the decision on WhatsApp and in the phone app (PlanTell, from RequestDecide's answer)
+                        case "request-approve": if (!post) break; RequestDecide(c, b, res, true); return;
+                        case "request-reject": if (!post) break; RequestDecide(c, b, res, false); return;
                         case "tickets": Web.Json(res, 200, Tickets(c, req.QueryString["status"])); return;
                         case "ticket": TicketDetail(c, req, res); return;
                         case "ticket-reply": if (!post) break; TicketReply(c, b, res); return;
@@ -1390,7 +1390,8 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
                 var endUp = Billing.Upgrade(c, s, p, ch.Amount, paidUp, Web.Str(b, "method", 40), Web.Str(b, "notes", 500), out subId);
                 Billing.AfterPlanPayment(c, s, p, oldUp, DateTime.UtcNow);
                 Referral.Paid(c, s.Id, paidUp);
-                Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "kind", "upgrade" }, { "startsAt", DateTime.UtcNow.ToString("o") }, { "endsAt", endUp.ToString("o") } });
+                Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "kind", "upgrade" }, { "startsAt", DateTime.UtcNow.ToString("o") }, { "endsAt", endUp.ToString("o") },
+                    { "waWhy", PlanTell.Recorded(c, s.Id, subId, "upgrade") ?? "" } });   // the owner's welcome to the plan (PlanTell)
                 return;
             }
             if (months < 1 || months > 12) { Web.Error(res, 400, "bad_months", "المدة من شهر لـ 12 شهر."); return; }
@@ -1402,7 +1403,8 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             var end = Billing.Activate(c, s, p, months, price, paid, Web.Str(b, "method", 40), Web.Str(b, "notes", 500), out subId, out start);
             Billing.AfterPlanPayment(c, s, p, oldM, start);
             Referral.Paid(c, s.Id, paid);
-            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "kind", ch.Kind }, { "startsAt", start.ToString("o") }, { "endsAt", end.ToString("o") } });
+            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "kind", ch.Kind }, { "startsAt", start.ToString("o") }, { "endsAt", end.ToString("o") },
+                { "waWhy", PlanTell.Recorded(c, s.Id, subId, ch.Kind) ?? "" } });   // the owner's welcome to the plan (PlanTell)
         }
 
         // the free WhatsApp days of one store: {storeId, days}: days more (1..60), or 0 = end them now
@@ -1533,6 +1535,14 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             return o;
         }
 
+        // the admin's answer, once the owner is told (PlanTell: WhatsApp from Sellybot's number + the phone app); waWhy = why no WhatsApp
+        // message can go to the owner ("" = it goes)
+        static void Decided(SqlConnection c, HttpResponse res, int requestId, Dictionary<string, object> d)
+        {
+            d["waWhy"] = PlanTell.Decided(c, requestId) ?? "";
+            Web.Json(res, 200, d);
+        }
+
         static void RequestDecide(SqlConnection c, Dictionary<string, object> b, HttpResponse res, bool approve)
         {
             var id = Web.Int(b, "id");
@@ -1564,7 +1574,7 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
                 if (string.IsNullOrWhiteSpace(adminNote)) { Web.Error(res, 400, "need_reason", "اكتب سبب الرفض عشان يظهر لصاحب المتجر."); return; }
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.PlanRequests SET Status='rejected', AdminNote=@n, DecidedAt=SYSUTCDATETIME() WHERE Id=@id AND Status='pending'", "@n", adminNote, "@id", id.Value)) cmd.ExecuteNonQuery();
                 Referral.Release(c, id.Value);   // its invite months go back to the store
-                Web.Json(res, 200, new { ok = true });
+                Decided(c, res, id.Value, new Dictionary<string, object> { { "ok", true } });
                 return;
             }
 
@@ -1588,7 +1598,7 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
                     "@paid", paid, "@method", (object)method ?? DBNull.Value, "@notes", (object)notes ?? DBNull.Value, "@end", s.WaUntil.Value, "@k", waCount)) subId = (int)cmd.ExecuteScalar();
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaCount = WaCount + @k WHERE Id=@s; UPDATE dbo.PlanRequests SET Status='approved', AdminNote=@n, SubscriptionId=@sub, DecidedAt=SYSUTCDATETIME() WHERE Id=@id",
                     "@k", waCount, "@s", s.Id, "@n", (object)adminNote ?? DBNull.Value, "@sub", subId, "@id", id.Value)) cmd.ExecuteNonQuery();
-                Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "kind", "wa" }, { "endsAt", s.WaUntil.Value.ToString("o") } });
+                Decided(c, res, id.Value, new Dictionary<string, object> { { "ok", true }, { "kind", "wa" }, { "endsAt", s.WaUntil.Value.ToString("o") } });
                 return;
             }
             if (kind == "wa")
@@ -1598,14 +1608,14 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
                 using (var cmd = Db.Cmd(c, @"UPDATE dbo.Subscriptions SET WaCount=@k WHERE Id=@sub; UPDATE dbo.Stores SET WaCount=@k WHERE Id=@s;
                     UPDATE dbo.PlanRequests SET Status='approved', AdminNote=@n, SubscriptionId=@sub, DecidedAt=SYSUTCDATETIME() WHERE Id=@id",
                     "@k", waCount, "@s", s.Id, "@n", (object)adminNote ?? DBNull.Value, "@sub", subId, "@id", id.Value)) cmd.ExecuteNonQuery();
-                Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "kind", "wa" }, { "endsAt", waEnd.ToString("o") } });
+                Decided(c, res, id.Value, new Dictionary<string, object> { { "ok", true }, { "kind", "wa" }, { "endsAt", waEnd.ToString("o") } });
                 return;
             }
             if (kind == "shop")
             {
                 var shopEnd = ShopRent.Add(c, s, Math.Max(1, months), price, paid, method, notes, out subId);
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.PlanRequests SET Status='approved', AdminNote=@n, SubscriptionId=@sub, DecidedAt=SYSUTCDATETIME() WHERE Id=@id", "@n", (object)adminNote ?? DBNull.Value, "@sub", subId, "@id", id.Value)) cmd.ExecuteNonQuery();
-                Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "kind", "shop" }, { "endsAt", shopEnd.ToString("o") } });
+                Decided(c, res, id.Value, new Dictionary<string, object> { { "ok", true }, { "kind", "shop" }, { "endsAt", shopEnd.ToString("o") } });
                 return;
             }
             if (kind == "topup")
@@ -1620,7 +1630,7 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
                     "@method", (object)method ?? DBNull.Value, "@notes", notes, "@start", now, "@end", monthEnd)) subId = (int)cmd.ExecuteScalar();
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.PlanRequests SET Status='approved', AdminNote=@n, SubscriptionId=@sub, Month=@m, DecidedAt=SYSUTCDATETIME() WHERE Id=@id",
                     "@n", (object)adminNote ?? DBNull.Value, "@sub", subId, "@m", Db.Month, "@id", id.Value)) cmd.ExecuteNonQuery();
-                Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "kind", "topup" }, { "units", units }, { "endsAt", monthEnd.ToString("o") } });
+                Decided(c, res, id.Value, new Dictionary<string, object> { { "ok", true }, { "kind", "topup" }, { "units", units }, { "endsAt", monthEnd.ToString("o") } });
                 return;
             }
             // the WhatsApp service bought with the plan: the plan's payment row gets the plan's share, the service its own row (below)
@@ -1641,7 +1651,7 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             }
             using (var cmd = Db.Cmd(c, "UPDATE dbo.PlanRequests SET Status='approved', AdminNote=@n, SubscriptionId=@sub, DecidedAt=SYSUTCDATETIME() WHERE Id=@id",
                 "@n", (object)adminNote ?? DBNull.Value, "@sub", subId, "@id", id.Value)) cmd.ExecuteNonQuery();
-            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "kind", kind }, { "startsAt", start.ToString("o") }, { "endsAt", end.ToString("o") } });
+            Decided(c, res, id.Value, new Dictionary<string, object> { { "ok", true }, { "kind", kind }, { "startsAt", start.ToString("o") }, { "endsAt", end.ToString("o") } });
         }
 
         static void SubscriptionCancel(SqlConnection c, Dictionary<string, object> b, HttpResponse res)

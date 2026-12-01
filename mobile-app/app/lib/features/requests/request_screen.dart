@@ -45,7 +45,7 @@ class _RequestScreenState extends State<RequestScreen> {
     if (res == null || !mounted) return;
     final k = res.s('kind');
     final starts = parseIso(res.s('startsAt'));
-    toast(
+    waToast(
         context,
         k == 'wa'
             ? 'اتفعّلت خدمة الواتساب لحد ${date(res.s('endsAt'))} ✅'
@@ -57,14 +57,15 @@ class _RequestScreenState extends State<RequestScreen> {
                         ? 'اترقّت الباقة ✅ لحد ${date(res.s('endsAt'))}'
                         : starts != null && starts.isAfter(DateTime.now().add(const Duration(minutes: 1)))
                             ? 'اتسجلت ✅ هتبدأ يوم ${date(res.s('startsAt'))} لحد ${date(res.s('endsAt'))}'
-                            : 'اتفعّلت الباقة لحد ${date(res.s('endsAt'))} ✅');
+                            : 'اتفعّلت الباقة لحد ${date(res.s('endsAt'))} ✅',
+        res.s('waWhy'));
     _done();
   }
 
   Future<void> _reject(Json r) async {
     final why = await prompt(context,
         title: 'رفض طلب ${r.s('store')}',
-        body: 'السبب هيظهر لصاحب المتجر في لوحته، عشان يعرف يعمل إيه.',
+        body: 'السبب بيوصل لصاحب المتجر في رسالة واتساب من رقم Sellybot، وفي لوحته وتطبيقه، عشان يعرف يعمل إيه.',
         label: 'سبب الرفض',
         hint: 'مثلًا: المبلغ لسه ماوصلش، ابعت صورة التحويل على واتساب',
         ok: 'رفض الطلب',
@@ -73,9 +74,9 @@ class _RequestScreenState extends State<RequestScreen> {
         maxLength: 500);
     if (why == null || !mounted) return;
     try {
-      await Api.I.sa('request-reject', body: {'id': r.i('id'), 'reason': why});
+      final res = await Api.I.sa('request-reject', body: {'id': r.i('id'), 'reason': why});
       if (!mounted) return;
-      toast(context, 'اترفض الطلب');
+      waToast(context, 'اترفض الطلب', res.s('waWhy'));
       _done();
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
@@ -600,7 +601,7 @@ class _ApproveSheetState extends State<_ApproveSheet> {
           const SizedBox(height: 16),
           Field(paid, 'المبلغ اللي وصلك فعلًا (ج.م)', keyboard: const TextInputType.numberWithOptions(decimal: true), dir: TextDirection.ltr),
           const SizedBox(height: 12),
-          Field(note, 'ملاحظة لصاحب المتجر (اختياري)', hint: 'مثلًا: شكرًا لاشتراكك 🙏', maxLength: 500),
+          Field(note, 'ملاحظة لصاحب المتجر (اختياري، بتوصله مع رسالة الترحيب على الواتساب)', hint: 'مثلًا: شكرًا لاشتراكك 🙏', maxLength: 500),
           if (err != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(err!, style: TextStyle(color: s.err, fontWeight: FontWeight.w600, height: 1.6))),
           const SizedBox(height: 12),
           Row(children: [

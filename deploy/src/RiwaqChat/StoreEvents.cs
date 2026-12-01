@@ -307,36 +307,6 @@ IF OBJECT_ID('dbo.StockMarks') IS NULL
                 line > 0 ? "/m/wa-lines" : "/m/wa", key);
         }
 
-        // the admin decided a plan request (SuperAdmin request-approve / request-reject)
-        static readonly Dictionary<string, string> What = new Dictionary<string, string> {
-            { "new", "اشتراكك" }, { "renew", "تجديد الباقة" }, { "upgrade", "الترقية لباقة أعلى" }, { "downgrade", "النزول لباقة أقل" },
-            { "wa-new", "باقة الواتساب" }, { "wa-renew", "تجديد باقة الواتساب" }, { "wa-add", "أرقام الواتساب الزيادة" },
-            { "shop-new", "إيجار المتجر" }, { "shop-renew", "تجديد إيجار المتجر" }, { "topup", "الرسايل الإضافية" } };
-        public static void PlanDecided(SqlConnection c, int? requestId)
-        {
-            if (requestId == null) return;
-            try
-            {
-                int storeId; string status, kind, what, plan, note; decimal amount; DateTime? at;
-                using (var cmd = Db.Cmd(c, "SELECT StoreId, Status, Kind, What, PlanName, AdminNote, AmountEgp, DecidedAt FROM dbo.PlanRequests WHERE Id=@id", "@id", requestId.Value))
-                using (var r = cmd.ExecuteReader())
-                {
-                    if (!r.Read()) return;
-                    storeId = (int)r[0]; status = r[1] as string; kind = r[2] as string; what = r[3] as string; plan = r[4] as string; note = r[5] as string;
-                    amount = r[6] == DBNull.Value ? 0 : (decimal)r[6]; at = r[7] as DateTime?;
-                }
-                if ((status != "approved" && status != "rejected") || !at.HasValue || at.Value < DateTime.UtcNow.AddMinutes(-5)) return;
-                what = what ?? (kind == "topup" ? "topup" : kind == "shop" ? "shop-new" : kind == "wa" ? "wa-new" : "new");
-                string w; if (!What.TryGetValue(what, out w)) w = "طلبك";
-                bool ok = status == "approved";
-                string detail = string.Join(" · ", new[] { string.IsNullOrWhiteSpace(plan) || kind == "wa" || kind == "shop" ? null : plan.Trim(), amount > 0 ? Money(amount) : null }.Where(x => x != null));
-                string body = ok ? (detail.Length > 0 ? detail + "\n" : "") + "اتفعّل خلاص." + (string.IsNullOrWhiteSpace(note) ? "" : "\n" + note.Trim())
-                                 : "السبب: " + (note ?? "").Trim();
-                Add(c, storeId, "plan", ok ? "✅ الإدارة وافقت على " + w : "❌ الإدارة رفضت " + w, body, "/m/plan", "req-" + requestId.Value + "-" + status);
-            }
-            catch (Exception ex) { Log.Error(ex); }
-        }
-
         // support answered the owner's ticket (SuperAdmin ticket-reply)
         public static void SupportReply(SqlConnection c, int ticketId, long messageId, string body)
         {
