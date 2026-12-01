@@ -24,7 +24,14 @@ namespace RiwaqChat
         public const string Tag = "🎤 ";
         public const string Prefix = "voice:";
         public const string Unheard = "معلش، مقدرتش أسمع الفويس ده كويس 🙏 ممكن تكتبلي سؤالك، أو تبعته تاني؟";
-        public const string Note = "\n\nرسايل الزبون اللي أولها 🎤 جت فويس نوت، واتحوّلت لكلام بشكل آلي: ممكن تبقى فيها كلمة غلط أو مكتوبة بالفصحى. افهم المقصود من باقي الكلام والمحادثة، ولو حاجة مهمة مش واضحة (رقم، مقاس، لون، عنوان) اسأله عليها بلطف. ماتقولش إنك مش بتسمع الفويس، وماتقولش إن الكلام اتحوّل.";
+        // 2026-12-01, two real chats on Sellybot's own number: a clear «السلام عليكم» got «الكلام اتحوّل لكلام مكتوب بشكل آلي ومش كله
+        // واضح» and the question it had just asked again; 3 s of nonsense got «مش واضح قصدك من كلامك» while the customer's own text
+        // («عايز أعرف أكتر») went unanswered. Talk as if you heard them, whatever the store's data says about how voice notes work.
+        public const string Note = "\n\n🎤 الفويس نوت: رسايل الزبون اللي أولها 🎤 هي فويس نوت بعته، ده الكلام اللي قاله. رد كأنك سمعته بنفسك:\n" +
+            "- الكلام مفهوم: رد عليه عادي، ومتعلّقش على الفويس خالص. ماتقولش إنه اتحوّل لكلام ولا إنه مكتوب بشكل آلي ولا إن جزء منه مش واضح، حتى لو داتا المتجر بتشرح إزاي الفويس بيتسمع.\n" +
+            "- فيه كلمة شكلها غلط أو بالفصحى: افهم المقصود من باقي الكلام والمحادثة. ولو حاجة مهمة مش واضحة (رقم، مقاس، لون، عنوان) اسأل عليها هي بس بلطف.\n" +
+            "- الكلام كله مالوش معنى أو مالوش علاقة بالمحادثة: سيبه، ورد على اللي الزبون عايزه من رسايله التانية. ولو مفيش غيره، قوله بلطف إن الصوت مكانش واضح واطلب يكتبهالك أو يبعته تاني.\n" +
+            "- لو ردك اللي قبله سأل سؤال أو شرح حاجة، ماتكررهاش: كمّل من عندها (مثلًا «السلام عليكم» بعد ردك = رد السلام بس وكمّل الكلام).";
         const int MaxBytes = 8 * 1024 * 1024;
         static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(200) };
         static Voice() { Http.DefaultRequestHeaders.UserAgent.ParseAdd("Sellybot/1.0"); }
