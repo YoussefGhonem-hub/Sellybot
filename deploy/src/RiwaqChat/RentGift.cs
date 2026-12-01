@@ -26,9 +26,18 @@ BEGIN
         WHEN MATCHED THEN UPDATE SET [Value] = x.[Value]
         WHEN NOT MATCHED THEN INSERT ([Key], [Value]) VALUES (x.[Key], x.[Value]);
       UPDATE dbo.Plans SET Features = ISNULL(Features + NCHAR(10), N'''') + N''🎁 «متجري» ببلاش أول شهر''
-        WHERE Id = @p AND (Features IS NULL OR Features NOT LIKE N''%متجري%'');
+        WHERE Id = @p AND (Features IS NULL OR Features NOT LIKE N''%«متجري» ببلاش%'');
     END';
   INSERT INTO dbo.Migrations(Name) VALUES ('rent-gift-economy');
+END
+-- the line again where rent-gift-economy skipped it: its check took «تحليلات متجري» for it (the live plan, 2026-12-01)
+IF NOT EXISTS (SELECT 1 FROM dbo.Migrations WHERE Name = 'rent-gift-feature')
+BEGIN
+  DECLARE @gp INT = TRY_CAST((SELECT [Value] FROM dbo.AppSettings WHERE [Key] = N'RentGiftPlan') AS INT);
+  IF @gp IS NOT NULL
+    UPDATE dbo.Plans SET Features = ISNULL(Features + NCHAR(10), N'') + N'🎁 «متجري» ببلاش أول شهر'
+      WHERE Id = @gp AND (Features IS NULL OR Features NOT LIKE N'%«متجري» ببلاش%');
+  INSERT INTO dbo.Migrations(Name) VALUES ('rent-gift-feature');
 END";
         public static void Ensure(SqlConnection c) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); }
 
