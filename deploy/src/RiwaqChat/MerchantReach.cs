@@ -195,7 +195,7 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
                     list.Add(new Dictionary<string, object>
                     {
                         { "waNumber", r["WaNumber"] as string ?? "" }, { "waLines", k.WaLines }, { "waSvc", k.WaSvc },
-                        { "fb", k.Fb ?? "" }, { "ig", k.Ig ?? "" }, { "tg", k.Tg ?? "" },
+                        { "fb", k.Fb ?? "" }, { "ig", k.Ig ?? "" }, { "tg", k.Tg ?? "" }, { "shopify", k.Shopify }, { "eo", k.Eo },
                         { "id", r["Id"] }, { "slug", r["Slug"] }, { "name", r["Name"] }, { "email", r["OwnerEmail"] as string ?? "" }, { "phone", r["OwnerPhone"] as string ?? "" },
                         { "status", r["Status"] }, { "created", Iso(r["CreatedAt"]) },
                         { "plan", hasPlan ? r["PlanName"] as string : null }, { "planEndsAt", ends.HasValue ? ends.Value.ToString("o") : "" },
@@ -218,7 +218,8 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
 
         // «📡 مين مستخدم إيه» on «📈 نشاط التجار»: what each store linked, and whether it has the WhatsApp service
         // WaSvc: "paid" = the monthly service or a plan that includes it · "free" = in the free WhatsApp days · "" = neither
-        class Linked { public int WaLines; public string WaSvc = "", Fb, Ig, Tg; }
+        // Shopify / Eo: the store linked its Shopify (as the admin's store box says) or EasyOrders (2026-12-01, «أرقام التجار»'s icons)
+        class Linked { public int WaLines; public string WaSvc = "", Fb, Ig, Tg; public bool Shopify, Eo; }
         static Dictionary<int, Linked> Channels(SqlConnection c)
         {
             var d = new Dictionary<int, Linked>();
@@ -228,7 +229,12 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
             using (var r = cmd.ExecuteReader()) while (r.Read()) stores.Add(Db.ReadStore(r));
             var now = DateTime.UtcNow;
             foreach (var s in stores)
-                at(s.Id).WaSvc = (s.WaUntil.HasValue && s.WaUntil.Value > now) || Billing.WaInPlan(s) ? "paid" : WaAccount.InFree(s) ? "free" : "";
+            {
+                var k = at(s.Id);
+                k.WaSvc = (s.WaUntil.HasValue && s.WaUntil.Value > now) || Billing.WaInPlan(s) ? "paid" : WaAccount.InFree(s) ? "free" : "";
+                k.Shopify = !string.IsNullOrEmpty(s.ShopifyDomain) || !string.IsNullOrEmpty(s.ShopifyShop);
+                k.Eo = EasyOrders.Connected(s);
+            }
             using (var cmd = Db.Cmd(c, "SELECT StoreId, Channel, ISNULL(NULLIF(Name,''), AccountId) AS Name FROM dbo.MetaLinks WHERE Enabled=1"))
             using (var r = cmd.ExecuteReader())
                 while (r.Read()) { var k = at((int)r["StoreId"]); if ((string)r["Channel"] == MetaApp.Fb) k.Fb = (string)r["Name"]; else if ((string)r["Channel"] == MetaApp.Ig) k.Ig = (string)r["Name"]; }

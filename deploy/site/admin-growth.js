@@ -7,7 +7,7 @@
 // H = admin.html's helpers: api, toast, esc, fmt, date, ago, daysLeft, go, kpiCards
 (function () {
   "use strict";
-  var H, data = null, pick = {}, withC = false, mpF = "all", maF = "all", maCh = "all", maSort = "last", poll = null, openResults = null;
+  var H, data = null, pick = {}, withC = false, mpF = "all", mpPage = 1, MP_PER = 10, maF = "all", maCh = "all", maSort = "last", poll = null, openResults = null;
 
   var CSS = '' +
     '.gr-top{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;margin-bottom:16px}@media (max-width:1000px){.gr-top{grid-template-columns:1fr}}' +
@@ -36,7 +36,12 @@
     '.gr-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}' +
     '.gr-hl{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.gr-hl .pill{font-size:12px}' +
     '.gr-sel{position:sticky;bottom:10px;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);box-shadow:var(--lift);border-radius:16px;padding:10px 14px;margin-top:12px}' +
-    '.gr-tool label{display:inline;margin:0}.gr-sort{flex:none;width:auto;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:13px}';
+    '.gr-tool label{display:inline;margin:0}.gr-sort{flex:none;width:auto;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:13px}' +
+    // «📱 أرقام التجار»: the services each one uses (svc), 10 a page (gr-pg)
+    '.gr-sv{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;align-items:center}.gr-sv i{width:22px;height:22px;flex:none;display:inline-grid;place-items:center;border-radius:50%;font-style:normal;font-size:11px;font-weight:700;color:#fff;line-height:1;cursor:help}' +
+    '.gr-sv i svg{width:22px;height:22px;display:block}.gr-sv i.e{background:var(--soft);border:1px solid var(--line);font-size:13px}.gr-sv i.dim{opacity:.4;filter:grayscale(1)}.gr-sv .none{font-size:12px;color:var(--muted)}' +
+    '.gr-pg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}.gr-pg .hint{margin:0 0 0 auto}.gr-pg button{min-width:36px;height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer}' +
+    '.gr-pg button.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}.gr-pg button:disabled{opacity:.4;cursor:default}.gr-pg span.gap{color:var(--muted);padding:0 2px}';
   function css() { if (document.getElementById("grCss")) return; var s = document.createElement("style"); s.id = "grCss"; s.textContent = CSS; document.head.appendChild(s); }
 
   function e(s) { return H.esc(s); }
@@ -65,6 +70,28 @@
     return t > 0 ? { t: "تجربة · " + n(t) + " يوم", c: t <= 3 ? "warn" : "info", d: t } : { t: "التجربة خلصت", c: "err", d: -1 };
   }
   function planPill(m) { var l = left(m); return '<span class="pill ' + l.c + '">' + l.t + "</span>"; }
+
+  // the services one merchant uses, as icons with a tooltip (the user, 2026-12-01): only what they use; faded = started, not running
+  var LOGO = {
+    wa: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#25d366"/><path fill="#fff" transform="translate(2.6 2.6) scale(.78)" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>',
+    fb: '<svg viewBox="0 0 24 24"><path fill="#0a7cff" d="M12 2C6.4 2 2 6.1 2 11.7c0 2.9 1.2 5.4 3.1 7.2.2.1.3.3.3.6l.1 1.8c0 .6.6.9 1.1.7l2-.9c.2-.1.4-.1.5 0 .9.3 1.9.4 2.9.4 5.6 0 10-4.1 10-9.7S17.6 2 12 2z"/><path fill="#fff" d="M6 14.5l2.9-4.7c.5-.7 1.5-.9 2.2-.4l2.3 1.8c.2.2.5.2.7 0l3.2-2.4c.4-.3 1 .2.7.6l-2.9 4.7c-.5.7-1.5.9-2.2.4l-2.3-1.8c-.2-.2-.5-.2-.7 0l-3.2 2.4c-.4.3-1-.2-.7-.6z"/></svg>',
+    ig: '<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="7" fill="#e1306c"/><rect x="5" y="5" width="14" height="14" rx="4.2" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="12" cy="12" r="3.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="16.3" cy="7.7" r="1.1" fill="#fff"/></svg>',
+    tg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#2aabee"/><path fill="#fff" d="M5.4 11.8l10.9-4.2c.5-.2 1 .1.8 1l-1.9 8.8c-.1.6-.5.8-1 .5l-2.8-2.1-1.4 1.3c-.1.2-.3.3-.6.3l.2-2.9 5.3-4.8c.2-.2 0-.3-.3-.1l-6.5 4.1-2.8-.9c-.6-.2-.6-.6.1-1z"/></svg>'
+  };
+  var SHOP_ST = { live: "شغال", draft: "بيجهّزه", review: "مستني مراجعتك", closed: "مقفول" };
+  function svc(m) {
+    var a = [], ic = function (html, title, cls, bg) { a.push('<i class="' + (cls || "") + '" title="' + e(title) + '" aria-label="' + e(title) + '"' + (bg ? ' style="background:' + bg + '"' : '') + '>' + html + '</i>'); };
+    var svcTxt = m.waSvc === "paid" ? " · مشترك في الخدمة" : m.waSvc === "free" ? " · في الأيام المجانية" : " · الخدمة مش شغالة";
+    if (m.waNumber) ic(LOGO.wa, "واتساب مربوط: +" + m.waNumber + (m.waLines ? " و" + n(m.waLines) + " رقم كمان" : "") + svcTxt, m.waSvc ? "" : "dim");
+    else if (m.waSvc) ic(LOGO.wa, "واتساب" + svcTxt + "، بس لسه مربطش رقم", "dim");
+    if (m.fb) ic(LOGO.fb, "ماسنجر: " + m.fb);
+    if (m.ig) ic(LOGO.ig, "إنستجرام: " + m.ig);
+    if (m.tg) ic(LOGO.tg, "تيليجرام: " + (/^[A-Za-z0-9_]+$/.test(m.tg) ? "@" + m.tg : m.tg));
+    if (m.shop) ic("🏪", "«متجري»: " + (SHOP_ST[m.shop] || m.shop), "e" + (m.shop === "live" ? "" : " dim"));
+    if (m.shopify) ic("S", "متجره على Shopify مربوط", "", "#5e8e3e");
+    if (m.eo) ic("EO", "متجره على EasyOrders مربوط", "", "#f05a28");
+    return '<div class="gr-sv">' + (a.length ? a.join("") : '<span class="none">لسه مش رابط حاجة</span>') + '</div>';
+  }
 
   // signed up more than a day ago and never seen after their first day
   function neverBack(m) { var c = ms(m.created); return Date.now() - c > DAY() && (!m.lastAt || ms(m.lastAt) - c < DAY()); }
@@ -145,7 +172,8 @@
       '<label class="card anim" style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin-bottom:12px;cursor:pointer"><input type="checkbox" class="gr-ck" id="mpC"' + (withC ? ' checked' : '') + (s.contacts ? '' : ' disabled') + '>' +
         '<span><b>📞 وكمان كل اللي كلّمونا على واتساب Sellybot</b> <span class="pill">' + (s.contacts ? n(s.contacts) + " رقم" : "لسه مفيش") + '</span>' +
         '<span class="hint" style="display:block">الناس اللي بعتوا لرقم Sellybot ومش تجار عندنا. بيوصلهم نفس الرسالة، و<b>{الاسم}</b> بيتحط مكانها اسمهم و{المتجر} بتتشال، وفي آخرها سطر «ابعت وقف». الرقم اللي مع تاجر مابيتبعتلوش مرتين.</span></span></label>' +
-      '<div class="tbl-wrap"><table><thead><tr><th style="width:34px"><input type="checkbox" class="gr-ck" id="mpAll" aria-label="علّم على الكل"></th><th>المتجر</th><th>رقم الواتساب</th><th>اتسجل</th><th>الباقة / التجربة</th><th>آخر ظهور</th></tr></thead><tbody id="mpRows"></tbody></table></div>' +
+      '<div class="tbl-wrap"><table><thead><tr><th style="width:34px"><input type="checkbox" class="gr-ck" id="mpAll" aria-label="علّم على الكل" title="بيعلّم على كل اللي في الفلتر ده، مش الصفحة دي بس"></th><th>المتجر</th><th>رقم الواتساب</th><th>اتسجل</th><th>الباقة والخدمات</th><th>آخر ظهور</th></tr></thead><tbody id="mpRows"></tbody></table></div>' +
+      '<nav class="gr-pg" id="mpPg" aria-label="صفحات التجار"></nav>' +
       '<div class="gr-sel" id="mpSel"><b id="mpSelN"></b><span class="hint" id="mpSelH"></span><span class="space"></span><button class="btn ghost sm" type="button" id="mpClear">شيل العلامات</button><button class="btn" type="button" id="mpSend">ابعت</button></div>' +
       '<div class="card anim" style="margin-top:16px"><h3>🧾 الرسايل اللي فاتت</h3><div class="list" id="mpHist"></div></div>';
     var ta = root.querySelector("#mpText");
@@ -162,8 +190,13 @@
     };
     preview(root);
     if (root.querySelector("#mpWa")) root.querySelector("#mpWa").onclick = function () { H.go("wa"); };
-    root.querySelector("#mpQ").oninput = function () { rows(root); };
-    root.querySelector("#mpF").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; mpF = b.dataset.f; this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); rows(root); };
+    root.querySelector("#mpQ").oninput = function () { mpPage = 1; rows(root); };
+    root.querySelector("#mpF").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; mpF = b.dataset.f; mpPage = 1; this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); rows(root); };
+    root.querySelector("#mpPg").onclick = function (ev) {
+      var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+      mpPage = +b.dataset.pg; rows(root);
+      var t = root.querySelector(".tbl-wrap"); if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
     root.querySelector("#mpAll").onchange = function () { var on = this.checked; visible(root).forEach(function (m) { if (canSend(m)) { if (on) pick[m.id] = true; else delete pick[m.id]; } }); rows(root); };
     root.querySelector("#mpClear").onclick = function () { pick = {}; withC = false; root.querySelector("#mpC").checked = false; rows(root); };
     root.querySelector("#mpC").onchange = function () { withC = this.checked; selBar(root); };
@@ -182,19 +215,34 @@
 
   function visible(root) { var q = root.querySelector("#mpQ").value.trim().toLowerCase(); return data.merchants.filter(function (m) { return mpMatch(m, q); }); }
 
+  // the page numbers: 1 … around the current one … the last
+  function pager(root, total) {
+    var pages = Math.max(1, Math.ceil(total / MP_PER)), el = root.querySelector("#mpPg");
+    if (total <= MP_PER) { el.innerHTML = total ? '<span class="hint">' + tj(total) + '</span>' : ""; return; }
+    var nums = [], btn = function (p, t, dis) { return '<button type="button" data-pg="' + p + '"' + (p === mpPage && !t ? ' class="on" aria-current="page"' : '') + (dis ? ' disabled' : '') + '>' + (t || n(p)) + '</button>'; };
+    for (var p = 1; p <= pages; p++) if (p === 1 || p === pages || Math.abs(p - mpPage) <= 1) nums.push(p); else if (nums[nums.length - 1] !== 0) nums.push(0);
+    var from = (mpPage - 1) * MP_PER + 1, to = Math.min(total, mpPage * MP_PER);
+    el.innerHTML = btn(mpPage - 1, "› السابق", mpPage === 1) + nums.map(function (p) { return p ? btn(p) : '<span class="gap">…</span>'; }).join("") + btn(mpPage + 1, "التالي ‹", mpPage === pages) +
+      '<span class="hint">' + n(from) + '–' + n(to) + ' من ' + tj(total) + '</span>';
+  }
+
   function rows(root) {
-    var list = visible(root);
+    var all = visible(root), pages = Math.max(1, Math.ceil(all.length / MP_PER));
+    if (mpPage > pages) mpPage = pages; if (mpPage < 1) mpPage = 1;
+    var list = all.slice((mpPage - 1) * MP_PER, mpPage * MP_PER);
+    pager(root, all.length);
     root.querySelector("#mpRows").innerHTML = list.length ? list.map(function (m) {
       var ok = canSend(m);
       return '<tr' + (ok ? '' : ' class="gr-off"') + '><td><input type="checkbox" class="gr-ck" data-id="' + m.id + '"' + (pick[m.id] ? ' checked' : '') + (ok ? '' : ' disabled') + ' aria-label="' + e(m.name) + '"></td>' +
         '<td><b>' + e(m.name) + '</b><div class="hint ltr" style="text-align:right">' + e(m.slug) + '</div></td>' +
         '<td>' + (m.phone ? '<a class="ltr" dir="ltr" href="' + waLink(m.phone) + '" target="_blank" rel="noopener">' + e(phoneTxt(m.phone)) + '</a>' : '<span class="hint">مفيش رقم</span>') +
           (m.optOut ? ' <span class="pill err" title="بعت «وقف» لرقم Sellybot">🚫 بعت «وقف»</span>' : '') + '</td>' +
-        '<td class="hint">' + H.date(m.created) + '</td><td>' + planPill(m) + '</td>' +
+        '<td class="hint">' + H.date(m.created) + '</td><td>' + planPill(m) + svc(m) + '</td>' +
         '<td class="hint">' + (m.lastAt ? H.ago(m.lastAt) : '—') + '</td></tr>';
     }).join("") : '<tr><td colspan="6"><div class="empty"><span class="e-ic">🔍</span>مفيش تجار مطابقين</div></td></tr>';
-    root.querySelectorAll("#mpRows input[data-id]").forEach(function (c) { c.onchange = function () { if (c.checked) pick[+c.dataset.id] = true; else delete pick[+c.dataset.id]; selBar(root); preview(root); }; });
-    var sendable = list.filter(canSend);
+    root.querySelectorAll("#mpRows input[data-id]").forEach(function (c) { c.onchange = function () { if (c.checked) pick[+c.dataset.id] = true; else delete pick[+c.dataset.id]; rows(root); preview(root); }; });
+    // «علّم على الكل» ticks everyone in this filter, not only this page
+    var sendable = all.filter(canSend);
     var all = root.querySelector("#mpAll"); all.checked = sendable.length > 0 && sendable.every(function (m) { return pick[m.id]; }); all.indeterminate = !all.checked && sendable.some(function (m) { return pick[m.id]; });
     selBar(root);
   }
