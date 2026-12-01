@@ -69,6 +69,7 @@
       ".st-rows{display:flex;flex-direction:column;gap:8px}",
       ".st-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) auto;gap:10px;align-items:center;font-size:.9rem}",
       ".st-row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      "@media (max-width:560px){.st-row{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}.st-row .nm{grid-column:1/-1;white-space:normal}}",
       ".st-track{height:10px;background:var(--soft);border-radius:99px;overflow:hidden;display:flex}.st-track span{display:block;height:100%;background:var(--brand)}",
       ".st-row .v{color:var(--muted);font-size:.84rem;white-space:nowrap;text-align:left}",
       ".st-donut{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.st-donut svg{width:150px;height:150px;flex:none}",
@@ -200,7 +201,7 @@
   // ---------------- the page ----------------
   function draw() {
     var plus = C.hasF("statsplus"), d = st.d;
-    var head = '<div class="st-head"><div><h2>📊 تحليلات متجري</h2><p>متجرك كسبان ولا خسران، بيبيع إيه، ومين أحسن زباينك' + (plus ? "، وأحسن وقت تبيع فيه" : "") + ".</p></div>" +
+    var head = '<div class="st-head"><div><h2>📊 تحليلات متجري</h2><p>' + (plus ? "متجرك كسبان ولا خسران، بيبيع إيه، ومين أحسن زباينك، وأحسن وقت تبيع فيه" : "متجرك بيبيع كام وإيه، والأوردرات جاية منين، ومين أحسن زباينك") + ".</p></div>" +
       '<div class="pt-acts"><a class="btn ghost sm vid-btn" href="reels.html#stats" target="_blank" rel="noopener" title="تحليلات متجري خطوة بخطوة" style="text-decoration:none"><span aria-hidden="true">🎬</span> فيديو الشرح</a>' +
       (plus && d ? '<a class="btn ghost sm" href="api/stats.ashx?export=1&' + query() + '" style="text-decoration:none">📥 نزّل Excel</a>' : "") + "</div></div>";
     var presets = PRESETS.map(function (p) { return '<button type="button" class="st-chip' + (st.p === p[0] ? " on" : "") + '" data-p="' + p[0] + '">' + p[1] + "</button>"; }).join("") +

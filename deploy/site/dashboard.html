@@ -1433,6 +1433,7 @@
   .bc-nums .oc-row button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 6px;border-radius:6px}
   .bc-nums .oc-row button:hover{color:var(--err);background:var(--soft)}
   .bc-hist .oc-row{grid-template-columns:1fr auto}
+  .bc-hist .bc-hfail{margin:0 12px 10px}.bc-hist .bc-hfail .oc-row{grid-template-columns:auto 1fr auto}
   .oc-st.sending{background:#e6f6ec;color:#1f7a45;border-color:transparent}
   [data-theme=dark] .oc-st.sending{background:#173726;color:#8be0ad}
   .oc-need{margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--soft);display:flex;flex-direction:column;gap:6px;align-items:flex-start}
@@ -1565,6 +1566,7 @@
   .hm-chans span{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;font-size:13px;background:var(--soft);border:1px solid var(--line);color:var(--muted)}
   .hm-chans span.on{color:var(--ink);background:color-mix(in srgb,var(--ok) 10%,var(--card));border-color:color-mix(in srgb,var(--ok) 32%,var(--line))}
   .hm-chans img{width:16px;height:16px;object-fit:contain}
+  .hm-inbox{text-align:center;color:var(--muted);font-size:13.5px;margin:12px 0 0}.hm-inbox a{color:var(--brand);font-weight:700;cursor:pointer}
 
   /* shortcuts to every part of the dashboard */
   .hm-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -2400,6 +2402,7 @@
         <div class="hm-node"><span class="ic">🙋</span><b>زباينك</b><small>بياخدوا الرد في ثواني، 24 ساعة في اليوم</small></div>
       </div>
       <div class="hm-chans" id="hmChans"></div>
+      <p class="hm-inbox" id="hmInbox" hidden>💬 وكل المحادثات دي بتوصلك في صفحة واحدة: <a data-home-tab="sellychat">«محادثاتي» ←</a>، وتقدر ترد بنفسك في أي وقت.</p>
     </div>
 
     <div>
@@ -3884,7 +3887,7 @@
             <li><b>عايز تعمل إيه؟</b><small>بالظبط، ولمدة قد إيه.</small></li>
             <li><b>أرقامك</b><small>سعر البيع، التكلفة، الشحن، بتبيع كام، والمرتجع.</small></li>
             <li><b>محتار في إيه؟</b><small>البدايل اللي في دماغك، وإيه اللي مخوّفك.</small></li>
-            <li><b>عايز توصل لإيه؟</b><small>مكسب؟ تصفية مخزون؟ زباين جداد؟ وإمتى.</small></li>
+            <li><b>عايز توصل لإيه؟</b><small>مكسب؟ تصفية مخزون؟ زباين جداد؟ وإمت&zwj;ى.</small></li>
           </ol>
           <div class="cn-g-cmp">
             <div class="bad"><b>❌ كده ناقصة</b><p>«أعمل عرض على التيشيرتات ولا لأ؟»</p><small>مفيش أرقام ولا هدف، فهيفترضوا من عندهم.</small></div>
@@ -4613,12 +4616,15 @@
   var HM_ROT = ["في ثانية ⚡", "24 ساعة في اليوم 🌙", "على موقعك 🌐", "وعلى واتساب 💬"];
   var HM_TILES = [
     ["customers", "👥", "زبايني", "ملف لكل زبون، ومين تبيعله تاني ومين تاخد بالك منه", "crm"],
-    ["stats", "📊", "تحليلات متجري", "كسبان ولا خسران، أحسن منتجاتك وأحسن زباينك", "stats"],
+    ["stats", "📊", "تحليلات متجري", "مبيعاتك، أحسن منتجاتك وأحسن زباينك", "stats"],
+    ["sellychat", "💬", "محادثاتي", "رسايل زباينك من كل مكان في صفحة واحدة، انت وفريقك", "inbox"],
     ["offers", "📣", "ابعت عرض", "عرضك يوصل لزباينك على الواتساب والتيليجرام", "broadcast"],
     ["data", "📚", "داتا المتجر", "ارفع ملفاتك أو اربط متجرك، والمساعد يتعلّم منها"],
     ["look", "🎨", "شكل الشات", "أكتر من 30 شكل للفقاعة وأي لون يناسب براندك"],
     ["install", "🛍️", "ضيفه لمتجرك", "سطر كود واحد في Shopify أو EasyOrders أو أي موقع"],
     ["wa", "💬", "واتساب", "المساعد يرد على واتساب متجرك بنفس الداتا"],
+    ["social", "📨", "مسنجر وإنستجرام", "المساعد يرد على رسايل صفحتك والدايركت", "social"],
+    ["telegram", "✈️", "تيليجرام", "المساعد يرد على بوت متجرك على تيليجرام", "telegram"],
     ["settings", "⚙️", "المساعد", "اسمه وأسلوب كلامه وتعليماتك ليه"],
     ["plan", "💎", "باقتي", "استهلاكك وباقتك والتجديد"],
     ["council", "🧠", "فكّر معانا", "اعرض فكرتك على 7 مستشارين وخد رأي واضح", "council"]
@@ -4628,7 +4634,8 @@
 
   function homeBuild() {   // the parts that don't change with the store's data: built once
     homeBuilt = true;
-    $("hmTiles").innerHTML = HM_TILES.filter(function (t) { return !t[4] || hasF(t[4]); }).map(function (t, k) {
+    // «social» = the «مسنجر وإنستجرام» tab is open to this store (me.meta) and the plan has one of them
+    $("hmTiles").innerHTML = HM_TILES.filter(function (t) { return t[4] === "social" ? !!me.meta && anyF("messenger instagram") : !t[4] || hasF(t[4]); }).map(function (t, k) {
       return '<button type="button" class="hm-tile hm-rv" style="--d:' + (k % 3) * 0.08 + 's" data-home-tab="' + t[0] + '"><span class="ic">' + t[1] + '</span><b>' + esc(t[2]) + '</b><p>' + esc(t[3]) + '</p>' +
         '<span class="chip" id="hmChip-' + t[0] + '"></span><span class="arr" aria-hidden="true">←</span></button>';
     }).join("");
@@ -4697,12 +4704,17 @@
     var sh = shopLinked(), eo = !!eoState().connected, wa = !!(me.orderConfirm || {}).whatsapp;
     var origins = (me.allowedOrigins || "").split(",").filter(Boolean).length, hasData = (kn.chars || 0) > 0 || sh || eo;
     // only the channels and store links this plan has (applyPlanView); one already linked still shows
-    var shF = hasF("shopify") || sh, eoF = hasF("easyorders") || eo;
-    $("hmChans").innerHTML = [[origins > 0, "🌐 شات موقعك"], [true, "🔗 لينك الشات"], [wa, "💬 واتساب"], shF && [sh, '<img src="logo-shopify.svg" alt=""> Shopify'], eoF && [eo, '<img src="logo-easyorders.png" alt=""> EasyOrders']]
+    var shF = hasF("shopify") || sh, eoF = hasF("easyorders") || eo, lk = me.linked || {};
+    var fbF = (!!me.meta && hasF("messenger")) || lk.fb, igF = (!!me.meta && hasF("instagram")) || lk.ig, tgF = hasF("telegram") || lk.tg;
+    $("hmChans").innerHTML = [[origins > 0, "🌐 شات موقعك"], [true, "🔗 لينك الشات"], [wa, "💬 واتساب"], fbF && [lk.fb, "📘 ماسنجر"], igF && [lk.ig, "📸 إنستجرام"], tgF && [lk.tg, "✈️ تيليجرام"],
+      shF && [sh, '<img src="logo-shopify.svg" alt=""> Shopify'], eoF && [eo, '<img src="logo-easyorders.png" alt=""> EasyOrders']]
       .filter(Boolean).map(function (c) { return '<span class="' + (c[0] ? "on" : "") + '">' + c[1] + (c[0] ? " ✓" : "") + '</span>'; }).join("");
+    $("hmInbox").hidden = !hasF("inbox");
+    $("hmInbox").querySelectorAll("[data-home-tab]").forEach(function (a) { a.onclick = function () { go("sellychat"); }; });
     $("hmSrcTxt").textContent = shF || eoF ? "ملفات ونصوص، أو منتجاتك من " + (shF && eoF ? "Shopify و EasyOrders" : shF ? "Shopify" : "EasyOrders") : "ملفاتك ونصوصك اللي بتكتبها";
     var tileP = function (tab, text) { var t = document.querySelector('#hmTiles [data-home-tab="' + tab + '"] p'); if (t) t.textContent = text; };
     tileP("data", shF || eoF ? "ارفع ملفاتك أو اربط متجرك، والمساعد يتعلّم منها" : "ارفع ملفاتك أو اكتب نص، والمساعد يتعلّم منه");
+    tileP("stats", hasF("statsplus") ? "كسبان ولا خسران، أحسن منتجاتك وأحسن زباينك" : "مبيعاتك، أحسن منتجاتك وأحسن زباينك");
     tileP("look", hasF("styles") ? "أكتر من 30 شكل للفقاعة وأي لون يناسب براندك" : "اسم الشات وشكل الفقاعة ولونها");
     // each card says where the store stands; the first thing still to do glows
     function chip(tab, cls, text) { var c = $("hmChip-" + tab); c.className = "chip" + (cls ? " " + cls : ""); c.textContent = text; }
@@ -4714,6 +4726,10 @@
     chip("settings", "", me.botName ? "🤖 " + me.botName : "سمّيه");
     if ($("hmChip-offers")) chip("offers", "", "📣 ابعت عرضك");
     if ($("hmChip-council")) chip("council", "", "💡 اعرض فكرة");
+    if ($("hmChip-stats")) chip("stats", "", hasF("statsplus") ? "📊 كسبان ولا خسران؟" : "📊 شوف أرقامك");
+    if ($("hmChip-sellychat")) chip("sellychat", "", "💬 افتح محادثاتك");
+    if ($("hmChip-social")) chip("social", lk.fb || lk.ig ? "ok" : "", lk.fb && lk.ig ? "✓ الاتنين مربوطين" : lk.fb ? "✓ ماسنجر مربوط" : lk.ig ? "✓ إنستجرام مربوط" : "اربط صفحتك");
+    if ($("hmChip-telegram")) chip("telegram", lk.tg ? "ok" : "", lk.tg ? "✓ البوت شغال" : "اعمل بوت متجرك");
     if ($("hmChip-customers") && !$("hmChip-customers").textContent) chip("customers", "", "👥 شوف زباينك");
     chip("plan", pl.name && !pl.expired ? "ok" : "", pl.name ? (pl.expired ? "⛔ جدّدها" : "✓ " + pl.name) : "تجربة مجانية");
     var next = !hasData ? "data" : !origins ? "install" : null;
@@ -6731,7 +6747,7 @@
     var k = scSt.counts || {};
     var stx = mtEl("div", "sc-chans");
     stx.appendChild(mtEl("span", "", "⏳ مستنية رد: " + fmt(k.waiting || 0)));
-    stx.appendChild(mtEl("span", "", "💬 مفتوحة: " + fmt(k.all || 0)));
+    stx.appendChild(mtEl("span", "", "💬 مفتوحة: " + fmt(k.open != null ? k.open : k.all || 0)));
     if (k.unread) stx.appendChild(mtEl("span", "", "🔴 فيها رسايل جديدة: " + fmt(k.unread)));
     body.appendChild(stx);
     var row = mtEl("div", "mt-row");
@@ -7016,14 +7032,7 @@
       var fails = cur.failures || [];
       $("bcFailBox").hidden = !fails.length;
       $("bcFailT").textContent = "⚠️ الأرقام اللي ماوصلتهاش (" + fmt(k.failed || 0) + ")";
-      var fl = $("bcFails"); fl.textContent = "";
-      fails.forEach(function (f) {
-        var row = document.createElement("div"); row.className = "oc-row";
-        var b = document.createElement("b"); b.className = "ltr"; b.textContent = f.channel === "tg" ? "✈️ تيليجرام" : localPhone(f.phone);
-        var n = document.createElement("span"); n.textContent = f.name || "";
-        var st = document.createElement("small"); st.textContent = f.note || "";
-        row.appendChild(b); row.appendChild(n); row.appendChild(document.createElement("span")); row.appendChild(st); fl.appendChild(row);
-      });
+      bcFailRows($("bcFails"), fails);
       $("bcPause").hidden = cur.status !== "sending"; $("bcResume").hidden = cur.status !== "paused";
     }
     $("bcSend").disabled = !!cur || !!need;
@@ -7066,8 +7075,26 @@
       sm.textContent = ago(h.createdAt) + " · " + (h.audience || []).map(function (a) { return BC_AUD[a] || a; }).join(" + ") + " · اتبعتت لـ " + fmt((k.sent || 0) + (k.delivered || 0)) + " من " + fmt(h.total)
         + (k.failed ? " · ماوصلتش " + fmt(k.failed) : "") + (k.stopped ? " · بعتوا «وقف» " + fmt(k.stopped) : "");
       row.appendChild(b); row.appendChild(st); row.appendChild(sm); hl.appendChild(row);
+      // the numbers it didn't reach stay here after the offer ends
+      if (h.failures && h.failures.length) {
+        var fd = document.createElement("details"); fd.className = "name-tip bc-hfail";
+        var fs = document.createElement("summary"); fs.textContent = "⚠️ الأرقام اللي العرض ده ماوصلهاش (" + fmt(k.failed || h.failures.length) + ")" + (k.failed > h.failures.length ? " · آخر " + fmt(h.failures.length) : "");
+        var fb = document.createElement("div"); fb.className = "oc-list"; bcFailRows(fb, h.failures);
+        fd.appendChild(fs); fd.appendChild(fb); hl.appendChild(fd);
+      }
     });
     bcPreview(); bcPoll();
+  }
+  // the numbers an offer didn't reach: number (or ✈️ تيليجرام), name, why
+  function bcFailRows(fl, fails) {
+    fl.textContent = "";
+    fails.forEach(function (f) {
+      var row = document.createElement("div"); row.className = "oc-row";
+      var b = document.createElement("b"); b.className = "ltr"; b.textContent = f.channel === "tg" ? "✈️ تيليجرام" : localPhone(f.phone);
+      var n = document.createElement("span"); n.textContent = f.name || "";
+      var st = document.createElement("small"); st.textContent = f.note || "";
+      row.appendChild(b); row.appendChild(n); row.appendChild(document.createElement("span")); row.appendChild(st); fl.appendChild(row);
+    });
   }
   // how many numbers the ticked audiences make together (a number in two of them counts once)
   function bcCount() {
@@ -7427,7 +7454,7 @@
         ["bot", "❓ زباين سألوا «فيه فرع في إسكندرية؟» ومكانش عندي إجابة. ضيفها في داتا المتجر 👈", "10:00", 2.2],
         ["cu", "تمام هضيفها دلوقتي 👍", "10:05", 4.2]] },
     handoff: { ac: "#f97316", ac2: "#c2410c", ph: "#075e54", av: "🙋", what: "«الزبون محتاجك»",
-      head: 'المساعد يعرف <span class="g">إمتى يناديك</span>',
+      head: 'المساعد يعرف <span class="g">إمت\u200dى يناديك</span>',
       p: "لما زبون يطلب يكلّم حد من المتجر، أو يكون زعلان، أو عايز طلب جملة أو عنده مشكلة في أوردر، المساعد يبلّغك على رقمك بالسبب وطلبه ورقم الزبون، فتلحقه بنفسك.",
       list: [["🙋", "تنبيه على رقمك بالسبب والتفاصيل"], ["📱", "لينك تكلّم الزبون منه على طول"], ["🤫", "لما ترد بنفسك، المساعد يسيبلك المحادثة"]],
       chips: ["🙋 الزبون محتاجك", "📝 طلب جملة", "💬 كلّمه"],
@@ -7460,7 +7487,7 @@
         ["cu", "التوصيل لإسكندرية؟", "7:21", 5.0], ["typing", 5.9, 7.0], ["bot", "أيوه 🚚 خلال يومين، والدفع عند الاستلام.", "7:21", 7.0]] },
     tracking: { ac: "#e8774a", ac2: "#c95a2e", ph: "#7a3a1c", av: "📦", what: "تتبع الأوردرات",
       head: 'الزبون يسأل <span class="g">«طلبي فين؟»</span> ويعرف في ثانية',
-      p: "المساعد يجيب حالة أوردر الزبون من متجرك على Shopify أو EasyOrders: اتشحن ولا لأ، مع أنهي شركة، وهيوصل امتى. من غير ما تفتح موبايلك ولا ترد بنفسك.",
+      p: "المساعد يجيب حالة أوردر الزبون من متجرك على Shopify أو EasyOrders: اتشحن ولا لأ، مع أنهي شركة، وهيوصل امت\u200dى. من غير ما تفتح موبايلك ولا ترد بنفسك.",
       list: [["📦", "حالة الأوردر وشركة الشحن ولينك التتبع"], ["🔒", "بيتأكد من رقم الأوردر والموبايل قبل ما يقول أي حاجة"], ["⏱️", "أسئلة «طلبي فين؟» مش هتاخد من وقتك تاني"]],
       chips: ["📦 #1048", "🚚 اتشحن", "🔗 لينك التتبع"],
       chat: [["cu", "طلبي رقم #1048 وصل لفين؟", "8:15", 0.5], ["typing", 1.6, 3.0],
@@ -7492,7 +7519,7 @@
   var stScript = null;
   function loadStats() {
     if (!stScript) stScript = new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "stats.js?v=20261130r"; s.onload = ok; s.onerror = function () { stScript = null; no(); }; document.head.appendChild(s);
+      var s = document.createElement("script"); s.src = "stats.js?v=20261201a"; s.onload = ok; s.onerror = function () { stScript = null; no(); }; document.head.appendChild(s);
     });
     stScript.then(function () {
       window.SbStats.open($("stRoot"), {
@@ -7648,7 +7675,9 @@
     } else ex.innerHTML = "🧮 <b>مثال:</b> متجر عنده 100 زبون اشتروا واختفوا، ومتوسط أوردره 400 ج.م. لو 5 بس رجعوا يشتروا، دول 2,000 ج.م من رسالة واحدة ومن غير إعلان.".replace(/[0-9,]+/g, function (x) { return fmt(+x.replace(/,/g, "")); }) + "<small>ده حساب للتوضيح، مش وعد بنتيجة.</small>";
     // what fills the page: done, or the button that does it
     var st = [];
-    if (cr.shopify || cr.eo || cr.own) st.push("<em>✓ متجرك مربوط</em>");   // own: «متجري» adds its orders by itself else if (hasF("shopify") || hasF("easyorders")) st.push('<button type="button" data-crst="data">🛍️ اربط متجرك</button>');
+    // own: «متجري» adds its orders by itself
+    if (cr.shopify || cr.eo || cr.own) st.push("<em>✓ متجرك مربوط</em>");
+    else if (hasF("shopify") || hasF("easyorders")) st.push('<button type="button" data-crst="data">🛍️ اربط متجرك</button>');
     st.push(cr.whatsapp ? "<em>✓ الواتساب مربوط</em>" : '<button type="button" data-crst="wa">💬 اربط الواتساب</button>');
     st.push('<button type="button" data-crst="up">⬆️ ارفع أوردراتك القديمة</button>');
     $("crGdSt").innerHTML = st.join("");
@@ -7710,7 +7739,7 @@
     var a = cr.alert || {}, w = [];
     $("crAlert").checked = !!a.on;
     $("crAlertT").textContent = "أول ما زبون رجّع قبل كده (أو علّمت عليه «ماتشحنلوش») يعمل أوردر جديد، يوصل تنبيه على الواتساب " + ((a.team || []).length ? "لفريقك بالدور (" + a.team.join("، ") + ")" : "على رقمك") + " قبل ما تشحن، ويبان هنا فوق وجنب الأوردر في تأكيد الطلبات.";
-    if (a.on && !cr.shopify && !cr.eo) w.push("ℹ️ التنبيه محتاج متجرك مربوط (Shopify ربط كامل أو EasyOrders)، عشان نعرف بالأوردر أول ما يتعمل.");
+    if (a.on && !cr.shopify && !cr.eo && !cr.own) w.push("ℹ️ التنبيه محتاج متجرك مربوط («متجري» أو Shopify ربط كامل أو EasyOrders)، عشان نعرف بالأوردر أول ما يتعمل.");
     if (a.on && a.cant) w.push("ℹ️ " + a.cant + "، فالتنبيه هيظهر هنا بس ومش هيتبعت على الواتساب.");
     else if (a.on && !(a.team || []).length && !a.owner) w.push("ℹ️ اكتب رقمك في صفحة «واتساب» (مميزات الواتساب) عشان التنبيه يوصلك.");
     dnWarn($("crAlertW"), w);

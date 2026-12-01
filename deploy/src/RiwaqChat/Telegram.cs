@@ -238,8 +238,11 @@ namespace RiwaqChat
             if (l != null && l.Token != null)
                 try { await Call(l.Token, "deleteWebhook"); } catch (TgException) { }
             using (var c = Db.Open())
+            // everything Telegram goes with it, as privacy.html says: the chats, the customers who wrote to the bot (their first
+            // names, «ابعت عرض»'s Telegram list) and their rows in «محادثاتي». A new bot can't reach the old one's chats anyway.
             using (var cmd = Db.Cmd(c, @"DELETE FROM dbo.TgLinks WHERE StoreId=@s; DELETE FROM dbo.TgStarts WHERE StoreId=@s;
-                DELETE FROM dbo.MetaMessages WHERE StoreId=@s AND Channel=@ch;", "@s", storeId, "@ch", Ch))
+                DELETE FROM dbo.MetaMessages WHERE StoreId=@s AND Channel=@ch; DELETE FROM dbo.TgContacts WHERE StoreId=@s;
+                DELETE FROM dbo.InboxChats WHERE StoreId=@s AND Chan=@ch;", "@s", storeId, "@ch", Ch))
                 cmd.ExecuteNonQuery();
         }
 

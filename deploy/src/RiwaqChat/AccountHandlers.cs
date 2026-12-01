@@ -26,6 +26,7 @@ namespace RiwaqChat
                 { "deleteAsked", StoreApp.DeleteAsked(s) },   // «احذف حسابي» was asked: when (ISO), or "" (StoreApp.cs)
                 { "shop", Shops.MeJson(c, s) },   // show «متجري» (SellyStore, Shop.cs): null = not open to this store
                 { "meta", MetaApp.Visible(c, s) },   // show the «مسنجر وإنستجرام» tab (Meta.cs)
+                { "linked", Linked(c, s.Id) },   // Messenger / Instagram / Telegram linked and on: the home's «إزاي بيشتغل» and its cards
                 { "gaps", Gaps.OpenCount(c, s.Id) },   // «❓ أسئلة المساعد ماعرفش يرد عليها» waiting for the owner (Gaps.cs): the number on «📚 داتا المتجر»
                 { "hide", Inbox.Hide(c, s, Council.Hide(c, s, PlanGate.Hidden(c, s))) },   // the features this store's plan doesn't include: the dashboard doesn't draw them
                 { "status", s.Status }, { "botName", s.BotName }, { "welcome", s.Welcome ?? "" }, { "instructions", s.Instructions ?? "" },
@@ -65,6 +66,15 @@ namespace RiwaqChat
                 { "knowledge", new Dictionary<string, object> { { "items", items }, { "chars", chars }, { "maxChars", KnowledgeHandler.MaxStoreChars },
                                                                 { "fullModeMaxChars", Claude.FullModeMaxChars }, { "mode", chars > Claude.FullModeMaxChars ? "search" : "full" } } },
             };
+        }
+
+        static Dictionary<string, object> Linked(SqlConnection c, int storeId)
+        {
+            bool fb = false, ig = false, tg = false;
+            using (var cmd = Db.Cmd(c, "SELECT Channel FROM dbo.MetaLinks WHERE StoreId=@s AND Enabled=1", "@s", storeId))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) { var ch = r[0] as string; if (ch == MetaApp.Fb) fb = true; else if (ch == MetaApp.Ig) ig = true; }
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.TgLinks WHERE StoreId=@s AND Enabled=1", "@s", storeId)) tg = (int)cmd.ExecuteScalar() > 0;
+            return new Dictionary<string, object> { { "fb", fb }, { "ig", ig }, { "tg", tg } };
         }
 
         static string PendingKind(SqlConnection c, int storeId)

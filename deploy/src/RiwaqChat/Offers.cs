@@ -797,7 +797,7 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
             var ids = new List<int>();
             using (var cmd = Db.Cmd(c, "SELECT TOP 10 Id FROM dbo.Broadcasts WHERE StoreId=@s AND Status IN ('done','stopped') ORDER BY Id DESC", "@s", s.Id))
             using (var r = cmd.ExecuteReader()) while (r.Read()) ids.Add(r.GetInt32(0));
-            foreach (var id in ids) history.Add(OfferJson(c, id, false));
+            foreach (var id in ids) history.Add(OfferJson(c, id, true));   // with the numbers it didn't reach: they stay after it ends
 
             var bySource = new Dictionary<string, object> { { "manual", 0 }, { "excel", 0 }, { "messenger", 0 }, { "instagram", 0 } };
             using (var cmd = Db.Cmd(c, "SELECT Added, COUNT(*) FROM dbo.BcContacts WHERE StoreId=@s AND Added IS NOT NULL GROUP BY Added", "@s", s.Id))

@@ -306,11 +306,12 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
         public static Dictionary<string, int> Counts(SqlConnection c, Who w)
         {
             using (var cmd = Db.Cmd(c, @"SELECT ISNULL(SUM(CASE WHEN Status='open' AND (LastFrom=1 OR NeedsHuman=1) THEN 1 ELSE 0 END),0), ISNULL(SUM(CASE WHEN Status='open' AND AssignedTo=@me THEN 1 ELSE 0 END),0), COUNT(*),
-                ISNULL(SUM(CASE WHEN Status='open' AND Unread > 0 THEN 1 ELSE 0 END),0) FROM dbo.InboxChats WHERE StoreId=@s", "@s", w.Store.Id, "@me", w.Id))
+                ISNULL(SUM(CASE WHEN Status='open' AND Unread > 0 THEN 1 ELSE 0 END),0), ISNULL(SUM(CASE WHEN Status='open' THEN 1 ELSE 0 END),0)
+                FROM dbo.InboxChats WHERE StoreId=@s", "@s", w.Store.Id, "@me", w.Id))
             using (var r = cmd.ExecuteReader())
             {
                 r.Read();
-                return new Dictionary<string, int> { { "waiting", (int)r[0] }, { "mine", (int)r[1] }, { "all", (int)r[2] }, { "unread", (int)r[3] } };
+                return new Dictionary<string, int> { { "waiting", (int)r[0] }, { "mine", (int)r[1] }, { "all", (int)r[2] }, { "unread", (int)r[3] }, { "open", (int)r[4] } };   // all = «كلها» (closed too), open = still open
             }
         }
 
