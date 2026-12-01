@@ -264,6 +264,7 @@ class _PlanScreenState extends State<PlanScreen> {
                 Text('باقتك ومواعيدها واستهلاكك.', style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.55)),
                 const SizedBox(height: 12),
                 _myPlan(context, c),
+                ..._perks(context, c),
               ],
             );
           }
@@ -276,6 +277,7 @@ class _PlanScreenState extends State<PlanScreen> {
               SizedBox(key: topKey, height: 0),
               if (live != null) ...[_live(context, c, live), const SizedBox(height: 12)],
               _myPlan(context, c),
+              ..._perks(context, c),
               const SizedBox(height: 18),
               const Text('عايز تعمل إيه؟', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
@@ -466,7 +468,7 @@ class _PlanScreenState extends State<PlanScreen> {
       if (next != null) out.add(chip('⬇️', 'باقة ${next.s('name')} بتبدأ يوم ${dateAr(next.s('startsAt'))}', 'لحد يوم ${dateAr(next.s('endsAt'))}', null, false, const Color(0xFF64748B)));
     } else if (tu.s('trialEnds').isNotEmpty) {
       out.add(chip('🎁', '${tu.b('trialEnded') ? 'التجربة خلصت يوم ' : 'التجربة بتخلص يوم '}${dateAr(tu.s('trialEnds'))}',
-          tu.b('trialEnded') ? (noSales ? 'المساعد واقف' : 'اختار باقة والمساعد يرجع يرد') : 'فاضل ${fmt(tu.i('trialDaysLeft'))} يوم · مرة واحدة بس', tu.b('trialEnded') ? 0 : tu.i('trialDaysLeft') * 100 / 30,
+          tu.b('trialEnded') ? (noSales ? 'المساعد واقف' : 'اختار باقة والمساعد يرجع يرد') : 'فاضل ${fmt(tu.i('trialDaysLeft'))} يوم · مرة واحدة بس', tu.b('trialEnded') ? 0 : tu.i('trialDaysLeft') * 100 / (tu.i('trialDays') > 0 ? tu.i('trialDays') : 7),
           tu.b('trialEnded') || tu.i('trialDaysLeft') <= 5, Sb.of(context).brand));
     }
     if (sv.n('price') > 0 && !sv.b('always') && sv.s('until').isNotEmpty) {
@@ -481,6 +483,77 @@ class _PlanScreenState extends State<PlanScreen> {
     }
     if (out.isEmpty) return const [];
     return [const Divider(height: 26), const Text('📅 مواعيدك', style: TextStyle(fontWeight: FontWeight.w700)), const SizedBox(height: 6), ...out];
+  }
+
+  // ---------- «🎁 هدية «متجري» والتجربة المجانية» (renderPerks) ----------
+  // «متجري»'s first month free with any plan, once per store (me.rentGift: offer / waiting / given, RentGift.cs), and the trial a new
+  // account gets now (plans.ashx trial; 7 days since 2026-12-01, older accounts keep theirs). The phone sells nothing: no «اشترك» there.
+  List<Widget> _perks(BuildContext context, PlanCtx c) {
+    final s = Sb.of(context), p = c.plan, tu = c.usage, tr = c.pd.mOrNull('trial'), g = c.me.mOrNull('rentGift');
+    if (tr == null) return const [];
+    String dd(int n) => plural(n, 'يوم واحد', 'يومين', 'أيام', 'يوم');
+    final t = tr.i('days'), rows = <Widget>[];
+    Widget row(Color col, String ic, String title, String sub, [String btn = '', VoidCallback? go]) => Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: col.withValues(alpha: .08), borderRadius: BorderRadius.circular(14), border: Border.all(color: col.withValues(alpha: .35))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(ic, style: const TextStyle(fontSize: 22)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                  const SizedBox(height: 2),
+                  Text(sub, style: TextStyle(color: s.muted, fontSize: 13, height: 1.6)),
+                ]),
+              ),
+            ]),
+            if (btn.isNotEmpty && go != null) Align(alignment: AlignmentDirectional.centerEnd, child: TextButton(onPressed: go, child: Text(btn))),
+          ]),
+        );
+    final state = g?.s('state') ?? '';
+    if (g != null && state.isNotEmpty) {
+      final gd = g.i('days') > 0 ? g.i('days') : 30, first = gd == 30 ? 'أول شهر' : 'أول ${dd(gd)}';
+      void shop() => context.push('/m/shop-home');
+      if (state == 'given') {
+        rows.add(row(s.ok, '✅', 'خدت $first من «متجري» ببلاش',
+            'هدية اشتراكك في ${g.s('plan').isNotEmpty ? '«${g.s('plan')}»' : 'باقتك'}${g.s('until').isNotEmpty ? '، ومتجرك مفتوح بيها لحد يوم ${dateAr(g.s('until'))}' : ''}. الهدية مرة واحدة لكل متجر${noSales ? '.' : '، وبعدها بتجدد الإيجار من «متجري».'}',
+            '🏪 افتح «متجري»', shop));
+      } else if (state == 'waiting') {
+        final pn = g.s('plan').isNotEmpty ? g.s('plan') : p.s('name');
+        rows.add(row(const Color(0xFFE8A33D), '🎁', '«متجري» ببلاش $first مع باقتك',
+            'اشتراكك في «$pn» معاه $first من «متجري» ببلاش، مرة واحدة. الشهر بيبدأ من يوم ما الإدارة توافق على متجرك وتفتحه${noSales ? '.' : '، وبعده بتدفع الإيجار العادي.'}',
+            '🏪 كمّل متجرك', shop));
+      } else if (!noSales) {
+        rows.add(row(const Color(0xFFE8A33D), '🎁', '«متجري» ببلاش $first مع أي باقة',
+            'اشترك في أي باقة، و$first من «متجري» (متجرك الأونلاين باسمك) هدية مننا، مرة واحدة لكل متجر. الشهر بيبدأ من يوم ما متجرك يتفتح، وبعده بتدفع الإيجار العادي.',
+            '💎 شوف الباقات', () => _doAct(c, 'plans')));
+      }
+    }
+    final mine = tu.i('trialDays') > 0 ? tu.i('trialDays') : t;
+    const blue = Color(0xFF3B82F6);
+    if (p.s('name').isEmpty && tu.b('trial') && !tu.b('trialEnded')) {
+      rows.add(row(blue, '⏳', 'التجربة المجانية بقت ${dd(t)}',
+          mine > t
+              ? 'حسابك اتعمل قبل التغيير، فتجربتك فضلت ${dd(mine)} زي ما اتوعدت: لحد يوم ${dateAr(tu.s('trialEnds'))}${noSales ? '.' : '، وبعدها الحساب بيتقفل لحد ما تشترك في باقة.'}'
+              : 'تجربتك ${dd(mine)} و${fmt(tu.i('msgLimit'))} رسالة، مرة واحدة بس، لحد يوم ${dateAr(tu.s('trialEnds'))}.${noSales ? '' : ' بعدها الحساب بيتقفل لحد ما تشترك في باقة.'}'));
+    } else if (p.s('name').isEmpty && tu.b('trialEnded')) {
+      rows.add(row(blue, '⏳', 'التجربة المجانية ${dd(t)}',
+          'تجربتك خلصت يوم ${dateAr(tu.s('trialEnds'))}${noSales ? '.' : '، والحساب مقفول لحد ما تشترك في باقة. اشترك والمساعد يرجع يرد على زباينك أول ما الإدارة توافق.'}'));
+    } else if (p.s('name').isNotEmpty) {
+      rows.add(row(blue, '⏳', 'التجربة المجانية بقت ${dd(t)}', 'الحسابات الجديدة بتبدأ بـ ${dd(t)} و${fmt(tr.i('messages'))} رسالة ببلاش، مرة واحدة. باقتك مش بتتأثر بالتغيير ده.'));
+    }
+    if (rows.isEmpty) return const [];
+    return [
+      const SizedBox(height: 12),
+      CardBox(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(g != null && state.isNotEmpty && (state != 'offer' || !noSales) ? '🎁 هدية «متجري» والتجربة المجانية' : '⏳ التجربة المجانية', style: TextStyle(fontWeight: FontWeight.w700, color: s.muted, fontSize: 13.5)),
+          ...rows,
+        ]),
+      ),
+    ];
   }
 
   // ---------- «عايز تعمل إيه؟» (renderActs) ----------

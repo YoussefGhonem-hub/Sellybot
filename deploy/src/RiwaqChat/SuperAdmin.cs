@@ -1911,6 +1911,8 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
                         // «السعر القديم» while it's open: pay before the end of that day and the first months stay at today's price (null = off / over)
                         { "oldOffer", Billing.OldOfferJson(c) },
                         { "council", Council.On(c) },   // «فكّر معانا» is open (about.html lists it then)
+                        // a new sign-up's free trial now (7 days since 2026-12-01; older accounts keep theirs, me.usage.trialDays): «باقتي»'s card
+                        { "trial", new Dictionary<string, object> { { "days", Billing.FreeDays(c) }, { "messages", Billing.FreeMessages(c) } } },
                         { "inbox", Inbox.All(c) },   // «💬 محادثاتي» is open to every store (about.html lists it then)
                     });
                 }

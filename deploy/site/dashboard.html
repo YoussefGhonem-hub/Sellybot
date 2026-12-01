@@ -353,6 +353,16 @@
   .md.warn{--c:#e8394a;border-color:color-mix(in srgb,#e8394a 40%,var(--line))}
   .md.warn b{color:#c0392b}
   [data-theme=dark] .md.warn b{color:#ff8a7a}
+  /* «🎁 هدية «متجري» والتجربة المجانية» (renderPerks) */
+  .pk-card{margin-top:14px;display:grid;gap:10px}
+  .pk-card .pk-h{font-size:13px;font-weight:700;color:var(--muted)}
+  .pk{--c:var(--brand);display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));background:linear-gradient(165deg,color-mix(in srgb,var(--c) 10%,var(--card)),var(--card) 75%)}
+  .pk .pk-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:color-mix(in srgb,var(--c) 16%,var(--card))}
+  .pk .grow{flex:1;min-width:0}
+  .pk b{display:block;font-size:14.5px}
+  .pk small{display:block;color:var(--muted);font-size:12.5px;line-height:1.7;margin-top:2px}
+  .pk .btn{flex:none}
+  @media (max-width:520px){.pk{flex-wrap:wrap}.pk .btn{width:100%}}
   /* «عايز تعمل إيه؟» */
   .pa-title{margin:22px 0 10px}
   .pa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
@@ -4099,6 +4109,8 @@
     <!-- the latest request as a tracker: sent → the admin checks the payment → on / rejected, with the admin's reply -->
     <div id="reqPending"></div>
     <div class="my-plan card" id="myPlan"></div>
+    <!-- «متجري» free for its first month with any plan (RentGift.cs) and the trial's length now (renderPerks) -->
+    <div class="card pk-card" id="pkCard" hidden></div>
     <!-- what the owner can do now: renew / upgrade / extra messages / WhatsApp (or pick a plan) -->
     <h3 class="sec-title pa-title">عايز تعمل إيه؟</h3>
     <div class="pa-grid" id="mpActs"></div>
@@ -5005,6 +5017,41 @@
     requestAnimationFrame(function () { setTimeout(function () { var r = $("mpRing"); if (r) r.style.setProperty("--p", pct); }, 60); });
     renderActs();
     renderWaStrip();
+    renderPerks();
+  }
+  // «🎁 هدية «متجري» والتجربة المجانية»: «متجري»'s first month free with any plan, once per store (me.rentGift: offer / waiting /
+  // given, RentGift.cs), and the trial a new account gets now (plansData.trial; 7 days since 2026-12-01, older accounts keep theirs)
+  function renderPerks() {
+    var el = $("pkCard"); if (!el) return;
+    var tr = plansData && plansData.trial; if (!tr) { el.hidden = true; return; }
+    var p = me.plan || {}, tu = me.usage, g = me.rentGift, T = tr.days, rows = [];
+    function row(c, ic, title, sub, btn) {
+      return '<div class="pk" style="--c:' + c + '"><span class="pk-ic" aria-hidden="true">' + ic + '</span><div class="grow"><b>' + title + '</b><small>' + sub + '</small></div>' + (btn || "") + '</div>';
+    }
+    function btn(k, label, ghost) { return '<button type="button" class="btn sm' + (ghost ? " ghost" : "") + '" data-pk="' + k + '">' + label + '</button>'; }
+    if (g && g.state) {
+      var first = (g.days || 30) === 30 ? "أول شهر" : "أول " + daysAr(g.days);
+      if (g.state === "given") rows.push(row("#16a34a", "✅", "خدت " + first + " من «متجري» ببلاش",
+        "هدية اشتراكك في " + (g.plan ? "«" + esc(g.plan) + "»" : "باقتك") + (g.until ? "، ومتجرك مفتوح بيها لحد يوم " + dateAr(g.until) : "") +
+        ". الهدية مرة واحدة لكل متجر، وبعدها بتجدد الإيجار من «متجري».", btn("shop", "🏪 افتح «متجري»", true)));
+      else if (g.state === "waiting") rows.push(row("#e8a33d", "🎁", "«متجري» ببلاش " + first + " مع باقتك",
+        "اشتراكك في «" + esc(g.plan || p.name || "") + "» معاه " + first + " من «متجري» ببلاش، مرة واحدة. الشهر بيبدأ من يوم ما الإدارة توافق على متجرك وتفتحه، وبعده بتدفع الإيجار العادي.",
+        btn("shop", "🏪 كمّل متجرك")));
+      else rows.push(row("#e8a33d", "🎁", "«متجري» ببلاش " + first + " مع أي باقة",
+        "اشترك في أي باقة، و" + first + " من «متجري» (متجرك الأونلاين باسمك) هدية مننا، مرة واحدة لكل متجر. الشهر بيبدأ من يوم ما متجرك يتفتح، وبعده بتدفع الإيجار العادي.",
+        btn("plans", "💎 شوف الباقات")));
+    }
+    var mine = tu.trialDays || T;
+    if (!p.name && tu.trial && !tu.trialEnded) rows.push(row("#3b82f6", "⏳", "التجربة المجانية بقت " + daysAr(T),
+      mine > T ? "حسابك اتعمل قبل التغيير، فتجربتك فضلت " + daysAr(mine) + " زي ما اتوعدت: لحد يوم " + dateAr(tu.trialEnds) + "، وبعدها الحساب بيتقفل لحد ما تشترك في باقة."
+        : "تجربتك " + daysAr(mine) + " و" + fmt(tu.msgLimit) + " رسالة، مرة واحدة بس، لحد يوم " + dateAr(tu.trialEnds) + ". بعدها الحساب بيتقفل لحد ما تشترك في باقة."));
+    else if (!p.name && tu.trialEnded) rows.push(row("#3b82f6", "⏳", "التجربة المجانية " + daysAr(T),
+      "تجربتك خلصت يوم " + dateAr(tu.trialEnds) + "، والحساب مقفول لحد ما تشترك في باقة. اشترك والمساعد يرجع يرد على زباينك أول ما الإدارة توافق."));
+    else if (p.name) rows.push(row("#3b82f6", "⏳", "التجربة المجانية بقت " + daysAr(T),
+      "الحسابات الجديدة بتبدأ بـ " + daysAr(T) + " و" + fmt(tr.messages) + " رسالة ببلاش، مرة واحدة. باقتك مش بتتأثر بالتغيير ده."));
+    el.innerHTML = rows.length ? '<div class="pk-h">' + (g && g.state ? "🎁 هدية «متجري» والتجربة المجانية" : "⏳ التجربة المجانية") + '</div>' + rows.join("") : "";
+    el.hidden = !rows.length;
+    el.querySelectorAll("[data-pk]").forEach(function (b) { b.onclick = function () { if (b.dataset.pk === "plans") doAct("plans"); else go("shop"); }; });
   }
   // «مواعيدك»: every date that matters to this store, each with how much of its time is left
   function mpDatesHtml() {
