@@ -7,14 +7,18 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api.dart';
 import '../core/fmt.dart';
+import '../core/json.dart';
+import '../core/me.dart';
 import '../core/theme.dart';
 import 'bell.dart' show NotifBell;
 import 'reels.dart' show ReelButton;
+import 'guide.dart' show GuideButton, LockBody, lockedRoute;
 
 export '../core/api.dart' show Api, ApiError;
 export '../core/fmt.dart';
@@ -270,11 +274,29 @@ class SbPage extends StatelessWidget {
   final bool? bell;
   const SbPage({super.key, required this.title, required this.body, this.actions = const [], this.fab, this.bottom, this.leading, this.bell});
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(leading: leading, title: Text(title), actions: [const ReelButton(), ...actions, if (bell ?? leading is TabRoot) const NotifBell()], bottom: bottom),
-        floatingActionButton: fab,
-        body: SafeArea(top: false, child: body),
-      );
+  Widget build(BuildContext context) {
+    String? route;
+    try {
+      route = GoRouterState.of(context).fullPath;
+    } catch (_) {}
+    final top = bell ?? leading is TabRoot;
+    // a closed account (me.lock): LockBody instead of the screen, but for the plan, support and the account (ui/guide.dart)
+    return ValueListenableBuilder<Json>(
+      valueListenable: Me.I,
+      builder: (context, _, _) {
+        final shut = lockedRoute(route);
+        return Scaffold(
+          appBar: AppBar(leading: leading, title: Text(title), actions: [
+            if (!shut) const ReelButton(),
+            if (!shut) ...actions,
+            if (top) ...[const GuideButton(), const NotifBell()],   // 🧭 «ابدأ هنا» next to the 🔔
+          ], bottom: shut ? null : bottom),
+          floatingActionButton: shut ? null : fab,
+          body: SafeArea(top: false, child: shut ? const LockBody() : body),
+        );
+      },
+    );
+  }
 }
 
 /// the padded list most screens are (16 px sides, 12 px between items, room at the bottom)

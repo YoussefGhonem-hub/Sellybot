@@ -405,7 +405,7 @@ class _PlanScreenState extends State<PlanScreen> {
         ? (p.b('expired') ? 'خلصت يوم ${dateAr(p.s('endsAt'))}. المساعد متوقف لحد ما تجدد.' : 'بتخلص يوم ${dateAr(p.s('endsAt'))}، وبعدها المساعد بيتوقف لحد ما تجدد.')
         : tu.b('trialEnded')
             ? 'التجربة المجانية خلصت يوم ${dateAr(tu.s('trialEnds'))}، والمساعد واقف ومش بيرد على زباينك.${noSales ? '' : ' اختار باقة من تحت ويرجع يشتغل على طول.'}'
-            : 'تجربة مجانية لمدة شهر، مرة واحدة بس: ${fmt(tu.i('msgLimit'))} رسالة لحد يوم ${dateAr(tu.s('trialEnds'))} عشان تختبر المساعد على داتا متجرك.${noSales ? '' : ' بعدها المساعد بيقف لحد ما تشترك في باقة.'}';
+            : 'تجربة مجانية لمدة ${plural(tu.i('trialDays') > 0 ? tu.i('trialDays') : 7, 'يوم واحد', 'يومين', 'أيام', 'يوم')}، مرة واحدة بس: ${fmt(tu.i('msgLimit'))} رسالة لحد يوم ${dateAr(tu.s('trialEnds'))} عشان تختبر المساعد على داتا متجرك.${noSales ? '' : ' بعدها المساعد بيقف لحد ما تشترك في باقة.'}';
     final next = p.mOrNull('next');
     final trial = tu.b('trial');
     return CardBox(
@@ -699,7 +699,7 @@ class _PlanScreenState extends State<PlanScreen> {
     final pct = '${nf(r.n('pct'))}%';
     final nd = c.plans.where((x) => x.b('noDiscounts')).firstOrNull;
     final noDiscName = nd?.s('name') ?? '';
-    final text = 'جرّب Sellybot: مساعد ذكي بيرد على زباين متجرك 24 ساعة على موقعك والواتساب والمسنجر والإنستجرام. شهر تجربة ببلاش ومن غير كارت:\n${r.s('link')}';
+    final text = 'جرّب Sellybot: مساعد ذكي بيرد على زباين متجرك 24 ساعة على موقعك والواتساب والمسنجر والإنستجرام. جرّبه 7 أيام ببلاش ومن غير كارت:\n${r.s('link')}';
     const st = {'joined': ('⏳', 'سجّل، ولسه ماشتركش'), 'held': ('📨', 'اشترك · خصمه في طلبك اللي بيتراجع'), 'used': ('✅', 'اشترك · خصمه اتخصم من تجديدك')};
     Widget stat(String v, String l, {bool hot = false}) => Expanded(
           child: Container(

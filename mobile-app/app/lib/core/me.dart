@@ -24,6 +24,10 @@ class Me extends ValueNotifier<Json> {
   bool can(String feature) => !hidden.contains(feature);
 
   bool get hasShop => value['shop'] != null;
+
+  /// the trial or the plan ended (me.lock, PlanLock.cs): {why: trial|plan, at, plan, shop}; every screen but the plan, support and the
+  /// account shows ui/guide.dart LockBody (shop = «متجري» stays open, its own rent runs). null = open
+  Json? get lock => value['lock'] is Map ? value.m('lock') : null;
   Json get shop => value.m('shop');
 
   void set(Json me) {

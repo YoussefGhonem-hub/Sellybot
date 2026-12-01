@@ -16,6 +16,7 @@ import '../../core/config.dart';
 import '../../core/live.dart';
 import '../../core/me.dart';
 import '../../core/sales.dart';
+import '../../ui/guide.dart' show metaNudge;
 import '../../ui/kit.dart';
 import '../../ui/web_screen.dart';
 import 'news_screen.dart';
@@ -89,6 +90,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
     }());
     await Future.wait(jobs);
     if (mounted) setState(() {});
+    if (!force && mounted) metaNudge(context);   // Messenger + Instagram not linked yet: once a day (ui/guide.dart)
   }
 
   Future<void> _refresh() async {
