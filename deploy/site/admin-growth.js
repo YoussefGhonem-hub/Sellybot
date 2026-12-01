@@ -40,6 +40,8 @@
     '.gr-tool label{display:inline;margin:0}.gr-sort{flex:none;width:auto;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:13px}' +
     // «📱 أرقام التجار»: the services each one uses (svc), 10 a page (gr-pg)
     '.gr-sv{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;align-items:center}.gr-sv i{width:22px;height:22px;flex:none;display:inline-grid;place-items:center;border-radius:50%;font-style:normal;font-size:11px;font-weight:700;color:#fff;line-height:1;cursor:help}' +
+    '.gr-shopl{margin-top:6px;font-size:12.5px;color:var(--ink,inherit)}.gr-shopl .pill{font-size:11px}' +
+    '.gr-shopbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}.gr-shopbar[hidden]{display:none}' +
     '.gr-sv i svg{width:22px;height:22px;display:block}.gr-sv i.e{background:var(--soft);border:1px solid var(--line);font-size:13px}.gr-sv i.dim{opacity:.4;filter:grayscale(1)}.gr-sv .none{font-size:12px;color:var(--muted)}' +
     '.gr-pg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}.gr-pg .hint{margin:0 0 0 auto}.gr-pg button{min-width:36px;height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer}' +
     '.gr-pg button.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}.gr-pg button:disabled{opacity:.4;cursor:default}.gr-pg span.gap{color:var(--muted);padding:0 2px}';
@@ -88,10 +90,19 @@
     if (m.fb) ic(LOGO.fb, "ماسنجر: " + m.fb);
     if (m.ig) ic(LOGO.ig, "إنستجرام: " + m.ig);
     if (m.tg) ic(LOGO.tg, "تيليجرام: " + (/^[A-Za-z0-9_]+$/.test(m.tg) ? "@" + m.tg : m.tg));
-    if (m.shop) ic("🏪", "«متجري»: " + (SHOP_ST[m.shop] || m.shop), "e" + (m.shop === "live" ? "" : " dim"));
+    if (m.shop) ic("🏪", "«متجري»: " + (SHOP_ST[m.shop] || m.shop) + (m.shop === "draft" && m.shopLeft >= 0 ? " · " + leftTxt(m.shopLeft) : ""), "e" + (m.shop === "live" ? "" : " dim"));
     if (m.shopify) ic("S", "متجره على Shopify مربوط", "", "#5e8e3e");
     if (m.eo) ic("EO", "متجره على EasyOrders مربوط", "", "#f05a28");
     return '<div class="gr-sv">' + (a.length ? a.join("") : '<span class="none">لسه مش رابط حاجة</span>') + '</div>';
+  }
+
+  // «متجري» still a draft: how many of the must steps are left (MerchantReach.Drafts), and which
+  function leftTxt(k) { return k <= 0 ? "خلّص الخطوات، لسه مابعتوش للمراجعة" : k === 1 ? "فاضل خطوة واحدة" : k === 2 ? "فاضل خطوتين" : "فاضل " + n(k) + " خطوات"; }
+  function shopLine(m) {
+    if (m.shop !== "draft" || m.shopLeft < 0) return "";
+    var miss = (m.shopMiss || []).join("\n• ");
+    return '<div class="gr-shopl" title="' + e(miss ? "الناقص:\n• " + miss : "كل الخطوات المطلوبة خلصانة") + '">🏗️ «متجري»: ' + e(leftTxt(m.shopLeft)) +
+      (m.shopBack ? ' <span class="pill warn">رجّعناه للتعديل</span>' : '') + (m.shopAt ? ' · <span class="hint">بدأه ' + e(H.ago(m.shopAt)) + '</span>' : '') + '</div>';
   }
 
   // signed up more than a day ago and never seen after their first day
@@ -101,7 +112,7 @@
   async function load() { data = await H.api("merchants"); return data; }
 
   // ======================= 1. «📱 أرقام التجار» =======================
-  var MP_F = [["all", "الكل"], ["trial", "في التجربة"], ["paid", "مشترك"], ["expired", "خلص اشتراكه أو تجربته"], ["new7", "اتسجل آخر ٧ أيام"], ["idle3", "مش داخل من ٣ أيام+"], ["never", "اتسجل ومارجعش"], ["optout", "بعت «وقف»"]];
+  var MP_F = [["all", "الكل"], ["trial", "في التجربة"], ["paid", "مشترك"], ["expired", "خلص اشتراكه أو تجربته"], ["new7", "اتسجل آخر ٧ أيام"], ["idle3", "مش داخل من ٣ أيام+"], ["never", "اتسجل ومارجعش"], ["shop", "🏗️ بدأ متجر ومكمّلش"], ["optout", "بعت «وقف»"]];
   function mpMatch(m, q) {
     if (q && (m.name + " " + m.slug + " " + m.phone + " " + m.email).toLowerCase().indexOf(q) < 0) return false;
     var l = left(m);
@@ -112,6 +123,7 @@
       case "new7": return Date.now() - ms(m.created) <= 7 * DAY();
       case "idle3": return idleDays(m) >= 3;
       case "never": return neverBack(m);
+      case "shop": return m.shop === "draft";
       case "optout": return !!m.optOut;
     }
     return true;
@@ -132,6 +144,7 @@
     ["🚀", "ابدأ من الصفر (كل الخطوات)", "أهلًا يا {المتجر} 👋\nعشان المساعد يبدأ يبيع معاك، دي الخطوات بالترتيب، وكل خطوة ليها لينك 👇\n\n1️⃣ ضيف بيانات متجرك (المنتجات والأسعار والشحن والاستبدال):\nhttps://sellybot.online/dashboard.html#data\n\n2️⃣ جرّب مساعدك واسأله زي ما زبونك هيسأل: من «🤖 الشات» ← «💬 جرّب مساعدك»\n\n3️⃣ اربط رقم واتساب متجرك (أول يومين ببلاش):\nhttps://sellybot.online/dashboard.html#wa\n\n4️⃣ اربط صفحة الفيسبوك والإنستجرام:\nhttps://sellybot.online/dashboard.html#social\n\n5️⃣ حط فقاعة الشات على موقعك، أو خد لينك الشات للبايو:\nhttps://sellybot.online/dashboard.html#install\n\nلو وقفت في أي خطوة ابعتلنا هنا وهنكمّلها معاك 🙏"],
     ["📚", "ضيف بيانات متجرك (خطوات)", "أهلًا يا {المتجر} 👋\nالمساعد بيرد على زباينك من البيانات اللي بتديهاله، وكل ما تكون كاملة ردوده بتبقى أحسن 📚\n\nالخطوات:\n1️⃣ افتح «📚 داتا المتجر» من لوحتك\n2️⃣ لو متجرك على Shopify أو EasyOrders اربطه، والمنتجات والأسعار بتتنقل لوحدها\n3️⃣ لو لأ: دوس «➕ اكتب نص» واكتب منتجاتك وأسعارها، أو ارفع ملف (Excel أو PDF أو Word)\n4️⃣ ماتنساش: الشحن (بكام ولفين وبياخد قد إيه)، والاستبدال والاسترجاع، ومواعيد الشغل\n5️⃣ جرّب مساعدك من «🤖 الشات» ← «💬 جرّب مساعدك» واسأله زي ما زبونك هيسأل\n\nابدأ من هنا:\nhttps://sellybot.online/dashboard.html#data\n\nلو محتاج مساعدة في ترتيب البيانات ابعتلنا هنا 🙏"],
     ["🏪", "ابدأ متجرك (خطوات)", "أهلًا يا {المتجر} 👋\nتقدر تعمل متجر أونلاين باسمك على Sellybot، والمساعد يرد فيه على زباينك 🏪\n\nالخطوات:\n1️⃣ افتح «🏪 متجري» من لوحتك واختار نشاط متجرك وقالبه\n2️⃣ ارفع اللوجو، واعمل قسم، وضيف 3 منتجات بصورها وأسعارها\n3️⃣ راجع سعر الشحن، واكتب رقم موبايل للتواصل\n4️⃣ ابعته للمراجعة، وأول ما نوافق المتجر بيفتح لزباينك، وأول يومين بعد الفتح ببلاش 🎁\n\nابدأ من هنا:\nhttps://sellybot.online/dashboard.html#shop\n\nلو وقفت في أي خطوة ابعتلنا هنا وهنكمّلها معاك 🙏"],
+    ["🔥", "يلا ننشر متجرك (تحفيز)", "أهلًا يا {المتجر} 👋\nشفنا إنك بدأت تعمل متجرك على Sellybot 👏 وفاضلك خطوات بسيطة ويبقى متجرك أونلاين باسمك 🔥\n\nتخيّل متجرك شغال 24 ساعة:\n🛍️ زبونك يشوف منتجاتك ويطلب في أي وقت، حتى وانت نايم\n🤖 المساعد يرد على أسئلة زباينك جوه المتجر\n🔗 لينك باسم متجرك تحطه في البايو وتبعته على الواتساب\n🔔 وكل أوردر جديد يوصلك إشعار على طول\n\n⚡ عايز تخلّص أسرع؟ دوس «✨ جهّزلي متجري من حسابي» ونملالك اللي نعرفه من حسابك.\n\nلما تخلص دوس «ابعته للمراجعة»، وأول ما نوافق متجرك يفتح، وأول يومين ببلاش 🎁\n\nكمّل من هنا:\nhttps://sellybot.online/dashboard.html#shop/home\n\nلو فيه حاجة وقّفتك ابعتلنا هنا، وإحنا نكمّلها معاك خطوة بخطوة 💪"],
     ["🏗️", "كمّل متجرك عشان يتنشر", "أهلًا يا {المتجر} 👋\nمبروك على متجرك الجديد على Sellybot 🎉\n\nعشان نفتحه للزباين، كمّل من «🏪 متجري» ← «خطوات تجهيز المتجر» المطلوب:\n1️⃣ 3 منتجات بصورهم وأسعارهم\n2️⃣ سعر الشحن: افتح «الشحن» ودوس «احفظ»\n3️⃣ رقم موبايل أو واتساب للتواصل\n4️⃣ بيانات البايع: الاسم والعنوان والتليفون\n5️⃣ صفحتك على فيسبوك أو إنستجرام\n6️⃣ صفحة الاستبدال والاسترجاع: افتحها من «الصفحات» واحفظها\n\n💡 أسرع طريقة: دوس «✨ جهّزلي متجري من حسابي» ونملالك اللي نعرفه من حسابك.\n\nلما تخلص دوس «ابعته للمراجعة»، وأول ما نوافق هنبعتلك هنا. وأول يومين بعد الفتح ببلاش 🎁\n\nكمّل من هنا:\nhttps://sellybot.online/dashboard.html#shop/home\n\nفيديوهات الشرح خطوة بخطوة:\nhttps://sellybot.online/reels.html?list=matjari\n\nلو وقفت في أي خطوة ابعتلنا هنا 🙏"],
     ["✅", "متجرك اتقبل", "أهلًا يا {المتجر} 👋\n🎉 مبروك! تم قبول متجرك، وبقى شغال وتقدر تستخدمه من دلوقتي.\n\nلينك متجرك تلاقيه فوق في «🏪 متجري»، انسخه وشاركه مع زباينك على الواتساب والفيسبوك والإنستجرام.\n\n🎁 قدامك يومين استخدام ببلاش. بعدهم المتجر بيتقفل قدام الزباين لحد ما تدفع الإيجار الشهري، ومنتجاتك وأوردراتك بتفضل محفوظة. الشهر بيبدأ بعد اليومين، فلو دفعت بدري مش هتخسر ولا يوم.\n\nكل أوردر جديد هيوصلك في «متجري».\n\nادفع الإيجار:\nhttps://sellybot.online/dashboard.html#shop/rent\n\nافتح «متجري»:\nhttps://sellybot.online/dashboard.html#shop/home\n\nفيديوهات الشرح:\nhttps://sellybot.online/reels.html?list=matjari\n\nبالتوفيق 🙏"],
     ["🛍️", "الشات على موقعك (خطوات)", "أهلًا يا {المتجر} 👋\nعندك موقع على Shopify أو EasyOrders أو أي موقع تاني؟ خلّي المساعد يرد على زوار موقعك في فقاعة شات 💬\n\nالخطوات:\n1️⃣ من لوحتك افتح «🤖 الشات» ← «🛍️ ضيفه لمتجرك»\n2️⃣ اختار موقعك على إيه: Shopify أو EasyOrders أو موقع تاني\n3️⃣ انسخ الكود والصقه في موقعك زي الخطوات اللي قدامك (في Shopify: Online Store ← Themes ← Edit code ← theme.liquid)\n4️⃣ افتح موقعك، هتلاقي فقاعة الشات تحت، وجرّب تكلّمها\n\nمالكش موقع؟ في نفس الصفحة فيه لينك شات تحطه في البايو أو تبعته لزباينك.\n\nابدأ من هنا:\nhttps://sellybot.online/dashboard.html#install\n\nلو عايز حد يحطهولك ابعتلنا هنا 🙏"],
@@ -172,6 +185,7 @@
       '</div>' +
       '<div class="gr-tool"><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="mpQ" placeholder="دوّر بالاسم أو الرقم أو الإيميل"></div>' +
         '<div class="seg" id="mpF">' + MP_F.map(function (f) { return '<button type="button" data-f="' + f[0] + '"' + (f[0] === mpF ? ' class="on"' : '') + '>' + f[1] + '</button>'; }).join("") + '</div></div>' +
+      '<div class="gr-shopbar" id="mpShopBar" hidden></div>' +
       '<label class="card anim" style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin-bottom:12px;cursor:pointer"><input type="checkbox" class="gr-ck" id="mpC"' + (withC ? ' checked' : '') + (s.contacts ? '' : ' disabled') + '>' +
         '<span><b>📞 وكمان كل اللي كلّمونا على واتساب Sellybot</b> <span class="pill">' + (s.contacts ? n(s.contacts) + " رقم" : "لسه مفيش") + '</span>' +
         '<span class="hint" style="display:block">الناس اللي بعتوا لرقم Sellybot ومش تجار عندنا. بيوصلهم نفس الرسالة، و<b>{الاسم}</b> بيتحط مكانها اسمهم و{المتجر} بتتشال، وفي آخرها سطر «ابعت وقف». الرقم اللي مع تاجر مابيتبعتلوش مرتين.</span></span></label>' +
@@ -204,6 +218,13 @@
     root.querySelector("#mpClear").onclick = function () { pick = {}; withC = false; root.querySelector("#mpC").checked = false; rows(root); };
     root.querySelector("#mpC").onchange = function () { withC = this.checked; selBar(root); };
     root.querySelector("#mpSend").onclick = function () { send(root, this); };
+    root.querySelector("#mpShopBar").onclick = function (ev) {
+      if (!ev.target.closest("#mpShopGo")) return;
+      visible(root).forEach(function (m) { if (canSend(m)) pick[m.id] = true; });
+      rows(root);
+      var i = MP_IDEAS.findIndex(function (x) { return x[0] === "🔥"; }), b = root.querySelector('[data-idea="' + i + '"]');
+      if (b) b.click();
+    };
     rows(root); now(root); hist(root);
   }
 
@@ -234,13 +255,20 @@
     if (mpPage > pages) mpPage = pages; if (mpPage < 1) mpPage = 1;
     var list = all.slice((mpPage - 1) * MP_PER, mpPage * MP_PER);
     pager(root, all.length);
+    var bar = root.querySelector("#mpShopBar");
+    if (bar) {
+      var them = data.merchants.filter(function (m) { return m.shop === "draft"; }), can = all.filter(canSend);
+      bar.hidden = mpF !== "shop";
+      if (!bar.hidden) bar.innerHTML = '<span>🏗️ <b>' + tj(them.length) + '</b> بدأوا «متجري» ولسه مابعتوهوش للمراجعة. ابعتلهم رسالة تشجّعهم يكمّلوا وينشروه.</span>' +
+        (can.length ? '<button class="btn sm" type="button" id="mpShopGo">🔥 علّم عليهم وحط رسالة التحفيز (' + n(can.length) + ')</button>' : '');
+    }
     root.querySelector("#mpRows").innerHTML = list.length ? list.map(function (m) {
       var ok = canSend(m);
       return '<tr' + (ok ? '' : ' class="gr-off"') + '><td><input type="checkbox" class="gr-ck" data-id="' + m.id + '"' + (pick[m.id] ? ' checked' : '') + (ok ? '' : ' disabled') + ' aria-label="' + e(m.name) + '"></td>' +
         '<td><b>' + e(m.name) + '</b><div class="hint ltr" style="text-align:right">' + e(m.slug) + '</div></td>' +
         '<td>' + (m.phone ? '<a class="ltr" dir="ltr" href="' + waLink(m.phone) + '" target="_blank" rel="noopener">' + e(phoneTxt(m.phone)) + '</a>' : '<span class="hint">مفيش رقم</span>') +
           (m.optOut ? ' <span class="pill err" title="بعت «وقف» لرقم Sellybot">🚫 بعت «وقف»</span>' : '') + '</td>' +
-        '<td class="hint">' + H.date(m.created) + '</td><td>' + planPill(m) + svc(m) + '</td>' +
+        '<td class="hint">' + H.date(m.created) + '</td><td>' + planPill(m) + svc(m) + shopLine(m) + '</td>' +
         '<td class="hint">' + (m.lastAt ? H.ago(m.lastAt) : '—') + '</td></tr>';
     }).join("") : '<tr><td colspan="6"><div class="empty"><span class="e-ic">🔍</span>مفيش تجار مطابقين</div></td></tr>';
     root.querySelectorAll("#mpRows input[data-id]").forEach(function (c) { c.onchange = function () { if (c.checked) pick[+c.dataset.id] = true; else delete pick[+c.dataset.id]; rows(root); preview(root); }; });

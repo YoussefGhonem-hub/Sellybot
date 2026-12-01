@@ -157,6 +157,7 @@ IF @@ROWCOUNT = 0 INSERT INTO dbo.StoreSeen(StoreId, LastAt, Via, Platform, AppV
             var today = Today();
             var list = new List<Dictionary<string, object>>();
             var ch = Channels(c);
+            var drafts = Drafts(c);
             using (var cmd = Db.Cmd(c, @"
 SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.OwnerPhone, s.Status, s.PlanId, s.PlanName, s.PlanEndsAt, s.CreatedAt, s.WaNumber, s.WaUntil,
   v.LastAt, v.Via, v.Platform, v.AppVer, v.LoginAt, v.LoginVia, v.WelcomeAt, v.WelcomeNote,
@@ -192,6 +193,7 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
                     // before recording started (or never since): the phone app's device is the only trace
                     if (last == null && r["DevAt"] != DBNull.Value) { last = r["DevAt"]; via = "app"; plat = r["DevPlat"] as string ?? ""; }
                     Linked k; ch.TryGetValue((int)r["Id"], out k); k = k ?? new Linked();
+                    Unfinished u; drafts.TryGetValue((int)r["Id"], out u);
                     list.Add(new Dictionary<string, object>
                     {
                         { "waNumber", r["WaNumber"] as string ?? "" }, { "waLines", k.WaLines }, { "waSvc", k.WaSvc },
@@ -207,6 +209,7 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
                         { "items", r["Items"] }, { "chars", Convert.ToInt64(r["Chars"]) },
                         { "wa", !string.IsNullOrEmpty(r["WaNumber"] as string) }, { "waUntil", waUntil.HasValue ? waUntil.Value.ToString("o") : "" },
                         { "shop", r["Shop"] as string ?? "" }, { "orders", r["Orders"] }, { "messages", r["Msgs"] },
+                        { "shopLeft", u == null ? -1 : u.Left }, { "shopMiss", u == null ? new string[0] : u.Miss }, { "shopBack", u != null && u.Back }, { "shopAt", u == null ? "" : u.At },
                         { "requests", r["Reqs"] }, { "lastRequest", r["LastReq"] as string ?? "" },
                         { "optOut", r["OptOut"] }, { "welcomeAt", Iso(r["WelcomeAt"]) }, { "welcomeNote", r["WelcomeNote"] as string ?? "" },
                     });
@@ -242,6 +245,30 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
             using (var r = cmd.ExecuteReader()) while (r.Read()) at((int)r["StoreId"]).Tg = r["U"] as string ?? "bot";
             using (var cmd = Db.Cmd(c, "SELECT StoreId, COUNT(*) AS N FROM dbo.WaLines WHERE Number IS NOT NULL GROUP BY StoreId"))
             using (var r = cmd.ExecuteReader()) while (r.Read()) at((int)r["StoreId"]).WaLines = (int)r["N"];
+            return d;
+        }
+
+        // «🏗️ بدأ متجر ومكمّلش» (the user, 2026-12-01: «للناس اللي بدأو يعملو متجر بس لسه مكلملوش»): every «متجري» still a draft (opened
+        // and never sent for review, or sent back by the admin): how many of the steps it can't be sent without are left, and which
+        // (ShopOwner.Steps, what the owner sees in «خطوات تجهيز المتجر»). Drafts only, and ShopCache keeps each store's data.
+        class Unfinished { public int Left; public string[] Miss; public bool Back; public string At; }
+        static Dictionary<int, Unfinished> Drafts(SqlConnection c)
+        {
+            var d = new Dictionary<int, Unfinished>();
+            var ids = new List<int>();
+            using (var cmd = Db.Cmd(c, "SELECT StoreId FROM dbo.Shops WHERE Status='draft'"))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) ids.Add((int)r[0]);
+            foreach (var id in ids)
+            {
+                try
+                {
+                    var sh = Shops.ByStore(c, id); var s = Db.StoreById(c, id); var data = sh == null ? null : ShopCache.Get(c, sh);
+                    if (s == null || data == null) continue;
+                    var miss = ShopOwner.Steps(c, s, sh, data).Where(x => (bool)x["must"] && !(bool)x["done"]).Select(x => (string)x["t"]).ToArray();
+                    d[id] = new Unfinished { Left = miss.Length, Miss = miss, Back = !string.IsNullOrEmpty(sh.ReviewNote), At = sh.CreatedAt.ToString("o") };
+                }
+                catch (Exception ex) { Log.Error(ex); }
+            }
             return d;
         }
 

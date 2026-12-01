@@ -19,11 +19,14 @@ class MerchantsPhonesScreen extends StatefulWidget {
   State<MerchantsPhonesScreen> createState() => _MerchantsPhonesScreenState();
 }
 
-const _filters = ['all', 'trial', 'paid', 'expired', 'new7', 'idle3', 'never', 'optout'];
+const _filters = ['all', 'trial', 'paid', 'expired', 'new7', 'idle3', 'never', 'shop', 'optout'];
 const _fLabel = {
   'all': 'الكل', 'trial': 'في التجربة', 'paid': 'مشترك', 'expired': 'خلص اشتراكه أو تجربته', 'new7': 'اتسجل آخر ٧ أيام',
-  'idle3': 'مش داخل من ٣ أيام+', 'never': 'اتسجل ومارجعش', 'optout': 'بعت «وقف»',
+  'idle3': 'مش داخل من ٣ أيام+', 'never': 'اتسجل ومارجعش', 'shop': '🏗️ بدأ متجر ومكمّلش', 'optout': 'بعت «وقف»',
 };
+
+/// «متجري» still a draft: how many of the steps it can't be sent for review without are left (MerchantReach.Drafts)
+String _left(int k) => k <= 0 ? 'خلّص الخطوات، لسه مابعتوش' : k == 1 ? 'فاضل خطوة' : k == 2 ? 'فاضل خطوتين' : 'فاضل ${tj(k)} خطوات';
 
 class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
   final key = GlobalKey<LoadViewState<Json>>();
@@ -57,6 +60,7 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
       case 'new7': return newSince(m, 7);
       case 'idle3': return idleDays(m) >= 3;
       case 'never': return neverBack(m);
+      case 'shop': return m.s('shop') == 'draft';
       case 'optout': return m.b('optOut');
     }
     return true;
@@ -251,6 +255,8 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
               Wrap(spacing: 6, runSpacing: 6, children: [
                 planPill(context, m),
                 if (m.b('optOut')) Pill('🚫 بعت «وقف»', color: s.err),
+                if (m.s('shop') == 'draft' && m.i('shopLeft', -1) >= 0) Pill('🏗️ متجري: ${_left(m.i('shopLeft', -1))}'),
+                if (m.s('shop') == 'draft' && m.b('shopBack')) Pill('رجّعناه للتعديل', color: s.warn),
                 Pill('اتسجل ${date(m.s('created'))}'),
                 if (m.s('lastAt').isNotEmpty) Pill('آخر ظهور ${ago(m.s('lastAt'))}'),
               ]),
