@@ -545,8 +545,8 @@ SELECT Id, 'plan' AS W, PlanEndsAt AS E, PlanName FROM dbo.Stores s WHERE Status
   AND PlanEndsAt > @now AND PlanEndsAt <= DATEADD(DAY, 3, @now)
   AND NOT EXISTS (SELECT 1 FROM dbo.PlanRequests r WHERE r.StoreId=s.Id AND r.Status='pending' AND ISNULL(r.Kind,'plan') NOT IN ('wa','shop','topup'))
 UNION ALL
-SELECT Id, 'trial', DATEADD(DAY, @fd, CreatedAt), NULL FROM dbo.Stores s WHERE Status='active' AND IsAdmin=0 AND PlanId IS NULL AND ParentId IS NULL AND @fd > 0
-  AND DATEADD(DAY, @fd, CreatedAt) > @now AND DATEADD(DAY, @fd, CreatedAt) <= DATEADD(DAY, 3, @now)
+SELECT Id, 'trial', DATEADD(DAY, " + Billing.TrialDaysSql(c, "CreatedAt") + @", CreatedAt), NULL FROM dbo.Stores s WHERE Status='active' AND IsAdmin=0 AND PlanId IS NULL AND ParentId IS NULL AND @fd > 0
+  AND DATEADD(DAY, " + Billing.TrialDaysSql(c, "CreatedAt") + @", CreatedAt) > @now AND DATEADD(DAY, " + Billing.TrialDaysSql(c, "CreatedAt") + @", CreatedAt) <= DATEADD(DAY, 3, @now)
   AND NOT EXISTS (SELECT 1 FROM dbo.PlanRequests r WHERE r.StoreId=s.Id AND r.Status='pending')
 UNION ALL
 SELECT Id, 'wa', WaUntil, NULL FROM dbo.Stores s WHERE Status='active' AND IsAdmin=0 AND WaUntil > @now AND WaUntil <= DATEADD(DAY, 3, @now)

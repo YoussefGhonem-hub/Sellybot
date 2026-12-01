@@ -157,7 +157,7 @@ namespace RiwaqChat
             {
                 lock (Lock)
                 {
-                    if (!ensured) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); ensured = true; try { Shops.Ensure(c); PlanGate.Seed(c); Billing.EnsurePriceLocks(c); Billing.EnsureContactNumber(c); Billing.EnsureContactNumber2(c); try { WaTrace.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { SellyAds.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { WaSignup.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { MerchantHello.Ensure(c); } catch (Exception ex) { Log.Error(ex); } AdminApp.Ensure(c); StoreApp.Ensure(c); PlanCoupons.Ensure(c); try { MetaPosts.Ensure(c); } catch (Exception ex) { Log.Error(ex); } StoreEvents.Ensure(c); MerchantReach.Ensure(c); SiteBot.Ensure(c); try { Gaps.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { Stats.Ensure(c); } catch (Exception ex) { Log.Error(ex); } ShopDemo.Start(); StatsDemo.Start(); } finally { Jobs.Start(); AdminLive.Start(); StoreLive.Start(); } }
+                    if (!ensured) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); ensured = true; try { Shops.Ensure(c); try { RentGift.Ensure(c); } catch (Exception ex) { Log.Error(ex); } PlanGate.Seed(c); Billing.EnsurePriceLocks(c); Billing.EnsureContactNumber(c); Billing.EnsureContactNumber2(c); try { WaTrace.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { SellyAds.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { WaSignup.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { MerchantHello.Ensure(c); } catch (Exception ex) { Log.Error(ex); } AdminApp.Ensure(c); StoreApp.Ensure(c); PlanCoupons.Ensure(c); try { MetaPosts.Ensure(c); } catch (Exception ex) { Log.Error(ex); } StoreEvents.Ensure(c); MerchantReach.Ensure(c); SiteBot.Ensure(c); try { Gaps.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { Stats.Ensure(c); } catch (Exception ex) { Log.Error(ex); } ShopDemo.Start(); StatsDemo.Start(); } finally { Jobs.Start(); AdminLive.Start(); StoreLive.Start(); } }
                 }
             }
             return c;
@@ -1215,6 +1215,17 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM dbo.InboxChats i WHERE i.StoreId = x.StoreId AND i.Chan = x.Channel AND i.ChatId = x.ChatId);
   END TRY BEGIN CATCH END CATCH
   INSERT INTO dbo.Migrations(Name) VALUES ('inbox-all');
+END
+-- ---------- the free trial is 7 days (2026-12-01, the user): from now on. Whoever signed up before this keeps the days they were promised
+-- (Billing.TrialDays): TrialOldDays = the trial until now (FreeDays or 30), TrialOldBefore = this moment.
+IF NOT EXISTS (SELECT 1 FROM dbo.Migrations WHERE Name = 'trial-7-days')
+BEGIN
+  DECLARE @oldTrial NVARCHAR(400) = (SELECT [Value] FROM dbo.AppSettings WHERE [Key] = N'FreeDays');
+  IF ISNULL(TRY_CAST(@oldTrial AS INT), 0) <= 0 SET @oldTrial = N'30';
+  MERGE dbo.AppSettings AS t USING (VALUES (N'TrialOldDays', @oldTrial), (N'TrialOldBefore', CONVERT(NVARCHAR(40), SYSUTCDATETIME(), 126)), (N'FreeDays', N'7')) AS x([Key], [Value]) ON t.[Key] = x.[Key]
+    WHEN MATCHED THEN UPDATE SET [Value] = x.[Value]
+    WHEN NOT MATCHED THEN INSERT ([Key], [Value]) VALUES (x.[Key], x.[Value]);
+  INSERT INTO dbo.Migrations(Name) VALUES ('trial-7-days');
 END";
     }
 }

@@ -129,7 +129,8 @@ namespace RiwaqChat
         public static object MeJson(SqlConnection c, StoreInfo s)
         {
             if (!Visible(c, s)) return null;
-            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.ShopOrders WHERE StoreId=@s AND Status IN ('new','noreply')", "@s", s.Id)) return new Dictionary<string, object> { { "n", (int)cmd.ExecuteScalar() } };
+            var sh = ByStore(c, s.Id);   // status: «ابدأ هنا»'s third step (draft / review / live / closed, "" = not started)
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.ShopOrders WHERE StoreId=@s AND Status IN ('new','noreply')", "@s", s.Id)) return new Dictionary<string, object> { { "n", (int)cmd.ExecuteScalar() }, { "status", sh != null ? sh.Status ?? "" : "" } };
         }
         public static bool Visible(SqlConnection c, StoreInfo s) { return Ready && s != null && (On(c) || Tester(c, s) || (s.IsAdmin && Billing.Get(c, "ShopAdmin") == "1")); }
 

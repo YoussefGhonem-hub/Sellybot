@@ -29,6 +29,8 @@ namespace RiwaqChat
                 { "linked", Linked(c, s.Id) },   // Messenger / Instagram / Telegram linked and on: the home's «إزاي بيشتغل» and its cards
                 { "gaps", Gaps.OpenCount(c, s.Id) },   // «❓ أسئلة المساعد ماعرفش يرد عليها» waiting for the owner (Gaps.cs): the number on «📚 داتا المتجر»
                 { "hide", Inbox.Hide(c, s, Council.Hide(c, s, PlanGate.Hidden(c, s))) },   // the features this store's plan doesn't include: the dashboard doesn't draw them
+                { "lock", LockJson(c, s) },
+                { "rentGift", Shops.Visible(c, s) ? RentGift.Json(c, s) : null },   // «الاقتصادية»'s free «متجري» month: waiting / given / offer (RentGift.cs)   // the trial or the plan ended: everything closed but «باقتي», support and the account (PlanLock.cs); null = open
                 { "status", s.Status }, { "botName", s.BotName }, { "welcome", s.Welcome ?? "" }, { "instructions", s.Instructions ?? "" },
                 { "allowedOrigins", s.AllowedOrigins ?? "" }, { "bubbleStyle", s.BubbleStyle }, { "brandColor", s.BrandColor }, { "chatTitle", s.ChatTitle ?? "" }, { "suggestions", s.Suggestions ?? "" },
                 { "logo", LogoHandler.Url(s) }, { "logoFit", LogoHandler.Fit(s) },   // the owner's logo as the chat bubble (StoreLogo.cs)
@@ -66,6 +68,16 @@ namespace RiwaqChat
                 { "knowledge", new Dictionary<string, object> { { "items", items }, { "chars", chars }, { "maxChars", KnowledgeHandler.MaxStoreChars },
                                                                 { "fullModeMaxChars", Claude.FullModeMaxChars }, { "mode", chars > Claude.FullModeMaxChars ? "search" : "full" } } },
             };
+        }
+
+        // why the account is closed, and since when; shop = «متجري» stays open (its own rent runs)
+        static Dictionary<string, object> LockJson(SqlConnection c, StoreInfo s)
+        {
+            if (!Billing.Locked(c, s)) return null;
+            bool trial = Billing.OnTrial(s); var sh = Shops.ByStore(c, s.Id);
+            return new Dictionary<string, object> {
+                { "why", trial ? "trial" : "plan" }, { "at", (trial ? Billing.TrialEnds(c, s) : s.PlanEndsAt.Value).ToString("o") }, { "plan", trial ? "" : s.PlanName ?? "" },
+                { "shop", sh != null && (Shops.HasService(c, s, sh) || Shops.InGrace(c, s, sh) || Shops.InFree(sh)) }, { "message", PlanLockModule.Message } };
         }
 
         static Dictionary<string, object> Linked(SqlConnection c, int storeId)

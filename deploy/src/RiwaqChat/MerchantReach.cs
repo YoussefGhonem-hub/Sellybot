@@ -153,7 +153,7 @@ IF @@ROWCOUNT = 0 INSERT INTO dbo.StoreSeen(StoreId, LastAt, Via, Platform, AppV
         // every owner's store (not Sellybot's own, not a merchant's second store): their number, plan, activity and what they did
         public static Dictionary<string, object> List(SqlConnection c)
         {
-            int site = SiteId(c), freeDays = Billing.FreeDays(c);
+            int site = SiteId(c); var trialDays = Billing.TrialRule(c);
             var today = Today();
             var list = new List<Dictionary<string, object>>();
             var ch = Channels(c);
@@ -202,7 +202,7 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
                         { "status", r["Status"] }, { "created", Iso(r["CreatedAt"]) },
                         { "plan", hasPlan ? r["PlanName"] as string : null }, { "planEndsAt", ends.HasValue ? ends.Value.ToString("o") : "" },
                         { "planExpired", hasPlan && ends.HasValue && ends.Value < DateTime.UtcNow },
-                        { "trial", !hasPlan }, { "trialEnds", !hasPlan ? created.AddDays(freeDays).ToString("o") : "" },
+                        { "trial", !hasPlan }, { "trialEnds", !hasPlan ? created.AddDays(trialDays(created)).ToString("o") : "" },
                         { "lastAt", Iso(last) }, { "via", via }, { "platform", plat }, { "appVer", r["AppVer"] as string ?? "" },
                         { "loginAt", Iso(r["LoginAt"]) }, { "loginVia", r["LoginVia"] as string ?? "" },
                         { "d7", r["D7"] }, { "d30", r["D30"] }, { "web30", r["Web30"] }, { "app30", r["App30"] }, { "desk30", r["Desk30"] },

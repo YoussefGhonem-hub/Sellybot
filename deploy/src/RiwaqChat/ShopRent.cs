@@ -23,12 +23,14 @@ namespace RiwaqChat
 
         public static Dictionary<string, object> Json(SqlConnection c, StoreInfo s, Shop sh)
         {
+            if (RentGift.Try(c, s)) sh = Shops.ByStore(c, s.Id);   // on «الاقتصادية» with the store already open: its free month now
             var until = Shops.Until(c, s, sh); bool on = Shops.HasService(c, s, sh);
             return new Dictionary<string, object> { { "on", on }, { "grace", Shops.InGrace(c, s, sh) }, { "inPlan", Shops.InPlan(c, s) }, { "until", until.HasValue ? until.Value.ToString("o") : "" }, { "days", until.HasValue ? (int)Math.Ceiling((until.Value - DateTime.UtcNow).TotalDays) : 0 },
                 { "price", Price(c) }, { "pending", Pending(c, s.Id) }, { "graceDays", Shops.GraceDays }, { "keepDays", Shops.KeepDays }, { "admin", s.IsAdmin },
                 // free = when the free days end ("" = not used yet) · inFree = they're running now · hoursLeft = until they end
                 { "freeDays", Shops.FreeDays }, { "free", sh != null && sh.FreeUntil.HasValue ? sh.FreeUntil.Value.ToString("o") : "" }, { "inFree", Shops.InFree(sh) },
-                { "hoursLeft", Shops.InFree(sh) ? (int)Math.Ceiling((sh.FreeUntil.Value - DateTime.UtcNow).TotalHours) : 0 } };
+                { "hoursLeft", Shops.InFree(sh) ? (int)Math.Ceiling((sh.FreeUntil.Value - DateTime.UtcNow).TotalHours) : 0 },
+                { "gift", RentGift.Json(c, s) } };   // «الاقتصادية»'s free month: waiting / given / offer (RentGift.cs)
         }
         // a rent request the admin hasn't answered yet
         static bool Pending(SqlConnection c, int storeId)
@@ -48,6 +50,13 @@ namespace RiwaqChat
         // open (they were used before and no rent runs). A store that already paid gets the same days added to its rent.
         public static DateTime? OpenFree(SqlConnection c, StoreInfo s, Shop sh)
         {
+            // «الاقتصادية»'s free month (RentGift.cs) takes the free days' place: it starts now, and the free days count as used
+            if (RentGift.Due(c, s))
+            {
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.Shops SET FreeUntil=SYSUTCDATETIME() WHERE StoreId=@s AND FreeUntil IS NULL", "@s", s.Id)) cmd.ExecuteNonQuery();
+                if (RentGift.Give(c, s).HasValue) return DateTime.UtcNow;
+                sh = Shops.ByStore(c, s.Id);
+            }
             if (Shops.InFree(sh)) return sh.FreeUntil;
             if (sh.FreeUntil.HasValue) return Shops.HasService(c, s, sh) ? (DateTime?)DateTime.UtcNow : null;
             var end = DateTime.UtcNow.AddDays(Shops.FreeDays);
@@ -70,6 +79,20 @@ namespace RiwaqChat
             {
                 using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.Subscriptions(StoreId, PlanId, PlanName, Months, PriceEgp, DiscountEgp, PaidEgp, PaymentMethod, Notes, StartsAt, EndsAt, Kind) OUTPUT INSERTED.Id
                     VALUES (@s, @p, @n, @m, @price, @disc, @paid, @method, @notes, @start, @end, 'shop')", "@s", s.Id, "@p", s.PlanId.HasValue ? (object)s.PlanId.Value : DBNull.Value, "@n", Shops.ServiceName, "@m", Math.Max(1, months), "@price", price, "@disc", Math.Max(0, price - paid), "@paid", paid, "@method", (object)method ?? DBNull.Value, "@notes", (object)notes ?? DBNull.Value, "@start", start, "@end", end))
+                { cmd.Transaction = tx; subscriptionId = (int)cmd.ExecuteScalar(); }
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.Shops SET RentUntil=@e, RemindAt=NULL, LapseAt=NULL, WipeWarnAt=NULL WHERE StoreId=@s", "@e", end, "@s", s.Id)) { cmd.Transaction = tx; cmd.ExecuteNonQuery(); }
+                tx.Commit();
+            }
+            return end;
+        }
+        // «الاقتصادية»'s free month (RentGift.cs): a 'shop' payment row of 0 EGP, after the rent or free days still running
+        public static DateTime Gift(SqlConnection c, StoreInfo s, int days, string notes, out int subscriptionId)
+        {
+            var sh = Shops.Create(c, s); var start = Start(sh); var end = start.AddDays(days);
+            using (var tx = c.BeginTransaction())
+            {
+                using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.Subscriptions(StoreId, PlanId, PlanName, Months, PriceEgp, DiscountEgp, PaidEgp, PaymentMethod, Notes, StartsAt, EndsAt, Kind) OUTPUT INSERTED.Id
+                    VALUES (@s, @p, @n, 1, 0, 0, 0, 'gift', @notes, @start, @end, 'shop')", "@s", s.Id, "@p", s.PlanId.HasValue ? (object)s.PlanId.Value : DBNull.Value, "@n", Shops.ServiceName, "@notes", notes, "@start", start, "@end", end))
                 { cmd.Transaction = tx; subscriptionId = (int)cmd.ExecuteScalar(); }
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.Shops SET RentUntil=@e, RemindAt=NULL, LapseAt=NULL, WipeWarnAt=NULL WHERE StoreId=@s", "@e", end, "@s", s.Id)) { cmd.Transaction = tx; cmd.ExecuteNonQuery(); }
                 tx.Commit();
