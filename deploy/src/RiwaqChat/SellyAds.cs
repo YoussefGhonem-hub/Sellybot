@@ -10,6 +10,10 @@
 // Subscribe (the marketer, 2026-12-01: the ad set optimises on paying merchants): once per account, for its FIRST paid plan (a Subscriptions
 // row of Kind 'plan' with money paid; renewals, upgrades, extra messages and a plan the admin gives for free don't count), value = what was
 // paid, event_time = when it was recorded. Same lane and same kept data as StartTrial; only payments of the last 7 days (Meta's limit).
+// The browser's copy of StartTrial (the marketer, 2026-12-01: Test Events must show it from Browser AND Server): dashboard.html asks
+// auth.ashx?action=ads (PageTrial) on load and every 2 minutes; once the account has started it gets the server's event id (sb-trial-<id>),
+// sends it through pixel.js and says so (ads-sent, Stores.AdTrialPxAt), so Meta counts the two copies once. Not from an admin's browser
+// (store-login), not after 7 days, and not later than 47 hours after the server's copy (Meta pairs the two within 48 hours).
 // Only the web sign-up (dashboard and the site chat): the phone app and the WhatsApp sign-up have no pixel and no ad click to match.
 // Off until the admin pastes a Conversions API token for the pixel (admin.html «📣 قياس تسجيلات Sellybot»); kept encrypted (Secrets).
 // A test code from Events Manager > Test Events (optional) sends everything to the test tab only, for trying it out.
@@ -41,7 +45,8 @@ namespace RiwaqChat
 IF COL_LENGTH('dbo.Stores', 'AdIp') IS NULL
   ALTER TABLE dbo.Stores ADD AdIp NVARCHAR(60) NULL, AdUa NVARCHAR(500) NULL, AdFbp NVARCHAR(80) NULL, AdFbc NVARCHAR(600) NULL, AdUrl NVARCHAR(300) NULL, AdTrialAt DATETIME2 NULL;
 IF COL_LENGTH('dbo.Stores', 'AdBotAt') IS NULL ALTER TABLE dbo.Stores ADD AdBotAt DATETIME2 NULL;
-IF COL_LENGTH('dbo.Stores', 'AdSubAt') IS NULL ALTER TABLE dbo.Stores ADD AdSubAt DATETIME2 NULL;";
+IF COL_LENGTH('dbo.Stores', 'AdSubAt') IS NULL ALTER TABLE dbo.Stores ADD AdSubAt DATETIME2 NULL;
+IF COL_LENGTH('dbo.Stores', 'AdTrialPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdTrialPxAt DATETIME2 NULL;";
         public static void Ensure(SqlConnection c) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); }
 
         public static string EventId(int storeId) { return "sb-reg-" + storeId; }
@@ -196,6 +201,25 @@ IF COL_LENGTH('dbo.Stores', 'AdSubAt') IS NULL ALTER TABLE dbo.Stores ADD AdSubA
                     return;
                 }
             }
+        }
+
+        // ---------- the page's copy of StartTrial: {} = nothing (any more), {wait} = not started yet, {eid, xid, em} = send it now ----------
+        public static Dictionary<string, object> PageTrial(HttpContext ctx, SqlConnection c, StoreInfo s)
+        {
+            var none = new Dictionary<string, object>();
+            if (s == null || AdminAuth.Current(ctx).HasValue) return none;   // the admin opened the account (store-login): not the owner's browser
+            using (var cmd = Db.Cmd(c, @"SELECT CASE WHEN s.AdIp IS NULL OR s.AdTrialPxAt IS NOT NULL OR s.CreatedAt <= DATEADD(DAY, -7, SYSUTCDATETIME())
+    OR s.AdTrialAt < DATEADD(HOUR, -47, SYSUTCDATETIME()) THEN 0 WHEN " + Started + " THEN 2 ELSE 1 END FROM dbo.Stores s WHERE s.Id=@s", "@s", s.Id))
+            {
+                var v = cmd.ExecuteScalar(); int k = v == null || v is DBNull ? 0 : Convert.ToInt32(v);
+                if (k == 0) return none;
+                if (k == 1) return new Dictionary<string, object> { { "wait", true } };
+            }
+            return new Dictionary<string, object> { { "eid", "sb-trial-" + s.Id }, { "xid", s.Id.ToString() }, { "em", s.OwnerEmail ?? "" } };
+        }
+        public static void PageTrialSent(SqlConnection c, int storeId)
+        {
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdTrialPxAt=SYSUTCDATETIME() WHERE Id=@s AND AdTrialPxAt IS NULL", "@s", storeId)) cmd.ExecuteNonQuery();
         }
 
         // ---------- Subscribe: the account's first paid plan, once (from Trials, the same lane) ----------

@@ -4592,7 +4592,7 @@
     $("authView").hidden = true; $("appView").hidden = false; $("navLinks").hidden = false; $("menuBtn").hidden = false; $("acct").hidden = false; heroStop();
     $("adminTabBtn").hidden = !me.isAdmin;
     // Messenger + Instagram: hidden until it opens to everyone (MetaApp.Visible), and when the plan has neither (applyPlanView)
-    render(); loadItems(); mountHelpChat();
+    render(); loadItems(); mountHelpChat(); adsTick();
     // a link from a message (the welcome, «رسالة للتجار»'s step-by-step ones) still opens its page after signing in
     var want = fresh && !/^#(customers\/\d{8,15}|order\/\d{1,12}|shop(\/[a-z]+)?|calc|data|wa|social|telegram|install|look|settings|offers|plan)$/.test(location.hash) ? "" : (location.hash || "").replace("#", ""), file = /^customers\/(\d{8,15})$/.exec(want);   // #customers/2010… = that customer's file
     var ordH = /^order\/(\d{1,12})$/.exec(want);   // #order/12 = that «متجري» order (the order chips of «💬 محادثاتي»)
@@ -5820,6 +5820,19 @@
   function syncLiveChat() {
     if (!me) return;
     document.dispatchEvent(new CustomEvent("sellybot:look", { detail: { store: me.slug, style: me.bubbleStyle, color: me.brandColor, logo: me.logo || null, logoFit: me.logoFit || "contain", title: me.chatTitle || "", name: me.name, botName: me.botName, suggestions: (me.suggestions || "").split("\n").filter(Boolean) } }));
+  }
+  // Sellybot's own ads (pixel.js, SellyAds.PageTrial): the browser's copy of StartTrial with the server's event id, once, while the dashboard is open
+  var adsT = null;
+  async function adsTick() {
+    clearTimeout(adsT);
+    if (document.hidden) { adsT = setTimeout(adsTick, 120000); return; }
+    var a; try { a = await api("api/auth.ashx?action=ads"); } catch (e) { return; }
+    if (a && a.eid) {
+      if (window.sbTrack) window.sbTrack("StartTrial", { currency: "EGP", value: 0 }, { eid: a.eid, xid: a.xid, em: a.em });
+      try { await api("api/auth.ashx?action=ads-sent", { method: "POST", json: {} }); } catch (e) { }
+      return;
+    }
+    if (a && a.wait) adsT = setTimeout(adsTick, 120000);
   }
   async function refreshMe() { try { me = await api("api/auth.ashx?action=me"); render(); } catch (e) {} }
   $("copyLink").onclick = function () { copy($("chatLink").value); toast("اتنسخ اللينك ✅"); };

@@ -152,6 +152,15 @@ namespace RiwaqChat
                         Web.Json(res, 200, Me.Describe(c, s));
                         return;
                     }
+                    // Sellybot's own ads: the dashboard's copy of StartTrial (SellyAds.PageTrial), and that it went out
+                    if (action == "ads" || action == "ads-sent")
+                    {
+                        var s = Me.Require(ctx, c);
+                        if (s == null) { Web.Error(res, 401, "not_logged_in"); return; }
+                        if (action == "ads") { Web.Json(res, 200, SellyAds.PageTrial(ctx, c, s)); return; }
+                        if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }
+                        SellyAds.PageTrialSent(c, s.Id); Web.Json(res, 200, new { ok = true }); return;
+                    }
                     if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }
 
                     if (action == "logout")
