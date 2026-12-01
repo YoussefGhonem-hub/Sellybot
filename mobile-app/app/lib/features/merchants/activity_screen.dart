@@ -1,5 +1,6 @@
 // «📈 نشاط التجار» (admin-growth.js activity): last seen, days in the last 7 / 30, web or app and on what, the last sign-in, what
 // they did, days left; filters and sorting; quick contact (their WhatsApp, or a message from Sellybot's number). GET merchants.
+// «📡 مين مستخدم إيه» (2026-11-30 on the web): who linked WhatsApp, Messenger, Instagram, Telegram; a tile filters the list.
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,9 +21,26 @@ const _fLabel = {
 const _sorts = ['last', 'days', 'new', 'left'];
 const _sLabel = {'last': 'آخر ظهور', 'days': 'أيام النشاط', 'new': 'الأحدث تسجيل', 'left': 'الأيام الفاضلة'};
 
+// «📡 مين مستخدم إيه» (admin-growth.js MA_CH, 19e44fe): what each store linked (MerchantReach.Channels); a tile filters the list
+const _ch = [
+  ('all', '🏪', 'عملوا متاجر'), ('wasvc', '💎', 'مشتركين في خدمة الواتساب'), ('wafree', '🎁', 'في يومين الواتساب ببلاش'), ('wa', '💬', 'رابطين واتساب'),
+  ('fb', '📘', 'رابطين ماسنجر'), ('ig', '📸', 'رابطين إنستجرام'), ('wafb', '🔗', 'واتساب + ماسنجر'), ('tg', '✈️', 'رابطين تيليجرام'), ('none', '🚫', 'مش رابطين أي حاجة'),
+];
+bool _chOf(Json m, String k) => switch (k) {
+      'wasvc' => m.s('waSvc') == 'paid',
+      'wafree' => m.s('waSvc') == 'free',
+      'wa' => m.s('waNumber').isNotEmpty,
+      'fb' => m.s('fb').isNotEmpty,
+      'ig' => m.s('ig').isNotEmpty,
+      'wafb' => m.s('waNumber').isNotEmpty && m.s('fb').isNotEmpty,
+      'tg' => m.s('tg').isNotEmpty,
+      'none' => m.s('waNumber').isEmpty && m.s('fb').isEmpty && m.s('ig').isEmpty && m.s('tg').isEmpty,
+      _ => true,
+    };
+
 class _MerchantsActivityScreenState extends State<MerchantsActivityScreen> {
   final key = GlobalKey<LoadViewState<Json>>();
-  String f = 'all', sort = 'last', q = '';
+  String f = 'all', sort = 'last', q = '', ch = 'all';
 
   bool _match(BuildContext context, Json m, String filter) {
     switch (filter) {
@@ -58,7 +76,7 @@ class _MerchantsActivityScreenState extends State<MerchantsActivityScreen> {
   Widget _body(BuildContext context, Json d) {
     final s = Sb.of(context);
     final all = d.ls('merchants');
-    final list = all.where((m) => matches(m, q) && _match(context, m, f)).toList();
+    final list = all.where((m) => matches(m, q) && _chOf(m, ch) && _match(context, m, f)).toList();
     list.sort((a, b) {
       switch (sort) {
         case 'days':
@@ -84,6 +102,8 @@ class _MerchantsActivityScreenState extends State<MerchantsActivityScreen> {
             Text('📅 الأيام بتتحسب من ${date('${d.s('since')}T12:00:00Z')}، أول يوم اتسجل فيه النشاط. قبلها بنعرف بس آخر مرة التطبيق اتفتح.', style: TextStyle(color: s.muted, fontSize: 12.5)),
           ],
           const SizedBox(height: 12),
+          _uses(context, all),
+          const SizedBox(height: 12),
           SearchBox(hint: 'دوّر بالاسم أو الرقم أو الإيميل', onChanged: (v) => setState(() => q = v.trim())),
         ]),
       ),
@@ -96,6 +116,58 @@ class _MerchantsActivityScreenState extends State<MerchantsActivityScreen> {
       if (list.isEmpty) const EmptyState('مفيش تجار مطابقين', icon: '🔍'),
       for (final m in list) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: _card(context, m)),
     ]);
+  }
+
+  /// «📡 مين مستخدم إيه»: a tile per channel with how many; a tap filters the list under it, and the line under the tiles
+  /// sends them a message from Sellybot's number or copies their numbers
+  Widget _uses(BuildContext context, List<Json> all) {
+    final s = Sb.of(context);
+    final c = _ch.firstWhere((x) => x.$1 == ch, orElse: () => _ch.first);
+    final them = all.where((m) => _chOf(m, ch)).toList();
+    final ph = them.where((m) => m.s('phone').isNotEmpty).toList();
+    final can = them.where(canSend).toList();
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('📡 مين مستخدم إيه', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+        const SizedBox(height: 2),
+        Text('دوس على أي رقم يفلتر القايمة تحت على التجار دول، وتشوف أرقامهم وتبعتلهم رسالة.', style: TextStyle(color: s.muted, fontSize: 12.5)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final x in _ch)
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => setState(() => ch = x.$1),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(
+                  color: ch == x.$1 ? s.brand.withValues(alpha: .12) : s.soft,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: ch == x.$1 ? s.brand : s.line),
+                ),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(fmt(all.where((m) => _chOf(m, x.$1)).length), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: ch == x.$1 ? s.brand : s.ink)),
+                  Text('${x.$2} ${x.$3}', style: TextStyle(fontSize: 11.5, color: s.muted)),
+                ]),
+              ),
+            ),
+        ]),
+        const SizedBox(height: 10),
+        Text('${c.$2} ${c.$3}: ${tj(them.length)}${ph.length < them.length ? '، منهم ${fmt(ph.length)} بأرقامهم' : ''}. القايمة تحت بقت فيهم بس.',
+            style: TextStyle(color: s.muted, fontSize: 12.5)),
+        if (can.isNotEmpty || ph.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            if (can.isNotEmpty)
+              FilledButton(onPressed: () => context.push('/merchants/phones?ids=${can.map((m) => m.i('id')).join(',')}'), child: Text('✉️ ابعتلهم رسالة (${fmt(can.length)})')),
+            if (ph.isNotEmpty)
+              OutlinedButton(
+                onPressed: () => copyText(context, ph.map((m) => '+${m.s('phone')} - ${m.s('name')}').join('\n'), 'اتنسخ ${fmt(ph.length)} رقم ✓'),
+                child: const Text('📋 انسخ أرقامهم'),
+              ),
+          ]),
+        ],
+      ]),
+    );
   }
 
   Widget _card(BuildContext context, Json m) {
@@ -128,7 +200,11 @@ class _MerchantsActivityScreenState extends State<MerchantsActivityScreen> {
         const SizedBox(height: 8),
         Wrap(spacing: 6, runSpacing: 6, children: [
           chip(m.i('items') > 0, '📚 داتا${m.i('items') > 0 ? ' ${fmt(m.i('items'))}' : ''}'),
-          chip(m.b('wa'), '💬 واتساب'),
+          chip(m.s('waNumber').isNotEmpty, '💬 واتساب${m.s('waNumber').isNotEmpty ? ' ${phoneText(m.s('waNumber'))}' : ''}${m.i('waLines') > 0 ? ' +${fmt(m.i('waLines'))} رقم' : ''}'),
+          if (m.s('waSvc').isNotEmpty) Pill(m.s('waSvc') == 'paid' ? '💎 مشترك واتساب' : '🎁 واتساب ببلاش', color: m.s('waSvc') == 'paid' ? s.ok : s.warn),
+          chip(m.s('fb').isNotEmpty, '📘 ماسنجر${m.s('fb').isNotEmpty ? ' · ${m.s('fb')}' : ''}'),
+          chip(m.s('ig').isNotEmpty, '📸 إنستجرام${m.s('ig').isNotEmpty ? ' · ${m.s('ig')}' : ''}'),
+          if (m.s('tg').isNotEmpty) chip(true, '✈️ تيليجرام'),
           chip(m.s('shop') == 'live', '🛍️ متجره شغال'),
           chip(m.i('orders') > 0, '🧾 ${fmt(m.i('orders'))} أوردر'),
           chip(m.i('messages') > 0, '✉️ ${fmt(m.i('messages'))} رسالة الشهر ده'),

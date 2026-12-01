@@ -3,7 +3,6 @@
 // «اختبار البوت», «خطوات التجهيز», and the actions: approve, reject {why}, close {why}, reopen, grant {days}, preview (a 24-hour link).
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/live.dart';
 import '../../ui/kit.dart';
 import 'widgets.dart';
 
@@ -29,23 +28,12 @@ class _ShopScreenState extends State<ShopScreen> {
 
   /// one POST {a, id, ...}; then the badge, the toast and this page again (the list reloads when the admin goes back)
   Future<void> act(Json body, String msg) async {
-    await Api.I.post('shop-admin.ashx', {...body, 'id': widget.storeId});
-    Badges.I.refresh();
+    await shopAct(context, widget.storeId, body, msg);   // says so when the WhatsApp message to the owner can't go (widgets.dart)
     if (!mounted) return;
-    toast(context, msg);
     await key.currentState?.reload();
   }
 
-  /// the reason the owner will read (super.js .sp-why: 3 to 400 letters)
-  Future<String?> askWhy(String title, {String ok = 'ابعت', bool danger = false}) async {
-    final w = await prompt(context, title: title, label: 'السبب', hint: 'اكتب السبب، صاحب المتجر هيشوفه', multiline: true, required: true, maxLength: 400, ok: ok, danger: danger);
-    if (w == null) return null;
-    if (w.trim().length < 3) {
-      if (mounted) toast(context, 'اكتب السبب.', error: true);
-      return null;
-    }
-    return w.trim();
-  }
+  Future<String?> askWhy(String title, {String ok = 'ابعت', bool danger = false}) => askShopWhy(context, title, ok: ok, danger: danger);
 
   Future<void> preview() async {
     final r = asJson(await Api.I.post('shop-admin.ashx', {'a': 'preview', 'id': widget.storeId}));
@@ -227,7 +215,7 @@ class _ShopScreenState extends State<ShopScreen> {
             const SizedBox(height: 8),
             BusyButton('رجّعه بملاحظات', ghost: true, expand: true, onPressed: () async {
               final why = await askWhy('رجّعه بملاحظات');
-              if (why != null) await act({'a': 'reject', 'why': why}, 'اتبعت لصاحب المتجر.');
+              if (why != null) await act({'a': 'reject', 'why': why}, 'رجّعناه، وبعتنا لصاحبه السبب على الواتساب.');
             }),
             const SizedBox(height: 8),
           ],
@@ -236,7 +224,7 @@ class _ShopScreenState extends State<ShopScreen> {
           else
             BusyButton('اقفل المتجر', ghost: true, danger: true, expand: true, icon: Icons.block_rounded, onPressed: () async {
               final why = await askWhy('تقفل «${o.s('name')}»؟', ok: 'اقفل المتجر', danger: true);
-              if (why != null) await act({'a': 'close', 'why': why}, 'اتقفل.');
+              if (why != null) await act({'a': 'close', 'why': why}, 'اتقفل، وبعتنا السبب لصاحبه.');
             }),
           const SizedBox(height: 8),
           BusyButton('زوّد أيام إيجار', ghost: true, expand: true, icon: Icons.more_time_rounded, onPressed: grant),

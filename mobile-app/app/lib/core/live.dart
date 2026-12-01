@@ -21,7 +21,13 @@ class Badges extends ValueNotifier<Json> {
   Badges._() : super(<String, dynamic>{});
   static final I = Badges._();
 
-  int n(String k) => value.i(k);
+  /// (2026-12-01) the rented stores waiting for review moved to «طلبات الاشتراك» (shopRev, AdminApp.Now): they count there, and
+  /// «المتاجر المؤجرة» keeps the new reports. A server without shopRev gives 0, so nothing moves.
+  int n(String k) => switch (k) {
+        'requests' => value.i('requests') + value.i('shopRev'),
+        'shops' => value.i('shops') - value.i('shopRev'),
+        _ => value.i(k),
+      };
   int get inbox => n('requests') + n('tickets');
   int get more => n('shops') + n('meta') + n('council') + n('wa');
 

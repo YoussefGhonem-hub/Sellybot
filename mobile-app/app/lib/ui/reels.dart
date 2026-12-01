@@ -14,6 +14,12 @@ const _steps = {
   '/m/data': 'files', '/m/data/:id': 'files', '/m/chat-look': 'look', '/m/install': 'install',
   '/m/shopify': 'shopify', '/m/easyorders': 'easyorders', '/m/meta': 'messenger', '/m/tg': 'telegram',
   '/m/stats': 'stats', '/m/stats/costs': 'stats', '/m/calc': 'calc',
+  // (2026-12-01) the five how-tos added on the web after this map: «الرئيسية», «المساعد», «زبايني», «محادثاتي», «ابعت عرض»
+  // («فكّر معانا» sells tokens, so the app's copy of reels.html leaves it out)
+  '/m/home': 'home', '/m/assistant': 'assistant',
+  '/m/crm': 'customers', '/m/crm/:id': 'customers', '/m/customer': 'customers',
+  '/m/chat': 'inbox', '/m/inbox-team': 'inbox',
+  '/m/offers': 'offers', '/m/offers/new': 'offers', '/m/offers/:id': 'offers',
 };
 
 /// … or in «شرح متجري» (reels.html?list=matjari)
@@ -32,6 +38,8 @@ String? reelFor(String route) {
   if (!Session.I.isMerchant) return null;
   // the bar's third place: «متجري»'s orders, or «داتا المتجر» when «متجري» isn't open to the store
   if (route == '/m/shop') route = Me.I.hasShop ? '/m/orders' : '/m/data';
+  // … and the second place: «محادثاتي», or «زبايني» when the plan has no inbox
+  if (route == '/m/chats') route = Me.I.can('inbox') ? '/m/chat' : '/m/crm';
   final step = _steps[route];
   if (step != null) return 'reels.html?app=1#$step';
   final mj = _matjari[route];

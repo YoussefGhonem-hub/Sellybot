@@ -194,12 +194,15 @@ IF COL_LENGTH('dbo.Admins', 'SignedOutAt') IS NULL ALTER TABLE dbo.Admins ADD Si
   (SELECT COUNT(*) FROM dbo.PlanRequests WHERE Status='pending'), (SELECT COUNT(*) FROM dbo.Tickets WHERE Status='open'),
   (SELECT COUNT(*) FROM dbo.Shops WHERE Status='review' OR (Status='live' AND ReviewChange=1)) + (SELECT COUNT(*) FROM dbo.ShopReports WHERE Status='new'),
   (SELECT COUNT(*) FROM dbo.MetaRequests WHERE Status='pending'), (SELECT COUNT(*) FROM dbo.CouncilTopups WHERE Status='pending'),
-  (SELECT ISNULL(MAX(Id), 0) FROM dbo.Stores)"))
+  (SELECT ISNULL(MAX(Id), 0) FROM dbo.Stores),
+  (SELECT COUNT(*) FROM dbo.Shops WHERE Status='review' OR (Status='live' AND ReviewChange=1))"))
             using (var r = cmd.ExecuteReader())
             {
                 r.Read();
                 x.R = (int)r[0]; x.M = (int)r[1]; x.P = (int)r[2]; x.C = (int)r[3]; x.G = (int)r[4]; x.S = Ticks(r[5]); x.A = Ticks(r[6]); x.N = (int)r[12];
-                badges = new Dictionary<string, object> { { "requests", (int)r[7] }, { "tickets", (int)r[8] }, { "shops", (int)r[9] }, { "meta", (int)r[10] }, { "council", (int)r[11] } };
+                // "shops" stays the stores waiting + the new reports (what 1.1.x phones show on «المتاجر المؤجرة»); "shopRev" = the
+                // stores waiting alone: since 2026-12-01 they are on «طلبات الاشتراك», so newer apps count them there (core/live.dart)
+                badges = new Dictionary<string, object> { { "requests", (int)r[7] }, { "tickets", (int)r[8] }, { "shops", (int)r[9] }, { "meta", (int)r[10] }, { "council", (int)r[11] }, { "shopRev", (int)r[13] } };
             }
             var wa = WaBridge.WatchJson(c);
             x.W = string.IsNullOrEmpty(wa["downSince"] as string) ? 0 : 1; x.L = Convert.ToInt32(wa["lost"]);

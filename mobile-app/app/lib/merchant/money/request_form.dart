@@ -349,9 +349,12 @@ class _RequestScreenState extends State<RequestScreen> {
     String? bad;
     final phN = RegExp('[0-9٠-٩]').allMatches(phoneC.text).length;
     final refNo = normRef(refNoC.text);
+    final refPh = _nothingToPay && kind != 'shop' ? null : refPhoneWhy(refNo, c.pd.s('payNumber'));   // a mobile number isn't the reference
     if (kind == 'shop') {
       if (refNo.length < 6) {
         bad = 'اكتب الرقم المرجعي (من 6 لـ 30 حرف أو رقم).';
+      } else if (refPh != null) {
+        bad = refPh;
       } else if (fromC.text.trim().length < 3) {
         bad = 'اكتب الرقم أو الحساب اللي حوّلت منه.';
       }
@@ -361,6 +364,8 @@ class _RequestScreenState extends State<RequestScreen> {
       bad = 'اختار دفعت بإيه.';
     } else if (!_nothingToPay && (refNo.length < 6 || refNo.length > 30)) {
       bad = 'اكتب الرقم المرجعي اللي ظهرلك في InstaPay بعد التحويل (من 6 لـ 30 حرف أو رقم).';
+    } else if (refPh != null) {
+      bad = refPh;
     } else if (!_nothingToPay && fromC.text.trim().length < 3) {
       bad = 'اكتب الرقم أو الحساب اللي حوّلت منه.';
     }

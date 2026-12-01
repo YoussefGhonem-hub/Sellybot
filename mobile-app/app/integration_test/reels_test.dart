@@ -48,7 +48,7 @@ void main() {
       final film = find.text('🎬');
 
       // a screen with a reel and one without
-      for (final (route, has) in [('/m/data', true), ('/m/install', true), ('/m/orders', true), ('/m/ship', true), ('/m/products', true), ('/m/assistant', false), ('/m/plan', false), ('/m/wa', false), ('/m/stats', true), ('/m/calc', true), ('/m/tg', true)]) {
+      for (final (route, has) in [('/m/data', true), ('/m/install', true), ('/m/orders', true), ('/m/ship', true), ('/m/products', true), ('/m/assistant', true), ('/m/crm', true), ('/m/offers', true), ('/m/plan', false), ('/m/wa', false), ('/m/council', false), ('/m/stats', true), ('/m/calc', true), ('/m/tg', true)]) {
         step('🎬 on $route: $has');
         router.go('/m/home');
         await wait(t, 600);

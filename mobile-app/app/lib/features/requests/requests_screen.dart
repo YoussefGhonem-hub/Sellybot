@@ -1,5 +1,6 @@
 // Phase 2: «طلبات الاشتراك», the list (admin.html's data-page="reqs": loadReqs, renderReqs, the RG chips, rqCard's head).
 //   GET superadmin.ashx?action=requests&status=pending|approved|rejected|all[&q=الرقم المرجعي]; a search looks in every status.
+// Above the requests: the rented stores waiting for review (../shops/review_box.dart, moved here 2026-12-01 like the web).
 // It sits inside the «الطلبات» tab (inbox_screen.dart), so no app bar of its own. One request opens full screen (request_screen.dart).
 // The request types (RT), their groups (RG), the status pills (RQ) and the sentences live here, for both screens.
 import 'dart:async';
@@ -9,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/live.dart';
 import '../../ui/kit.dart';
+import '../shops/review_box.dart';
 
 // ---------- what a request is, in the admin's words (admin.html's RT / RG / RQ / rqType / rqTitle / rqSay / rqBill) ----------
 class RqType {
@@ -77,6 +79,20 @@ Widget rqStatusPill(BuildContext context, String status) {
 /// bold marks inside a sentence (the web's <b>): text between two of these is bold
 const rqB = '\u0002';
 String rqBold(String x) => '$rqB$x$rqB';
+
+/// a mobile number typed as «الرقم المرجعي» (2026-11-30: requests came with our own transfer number in it, nothing paid). New
+/// requests are refused (Billing.RefPhoneWhy); this marks the ones sent before, like admin.html's refPhoneWarn. null = fine.
+String? rqRefPhone(Json r) {
+  final d = r.s('refNo');
+  if (!RegExp(r'^01[0125]\d{8}$').hasMatch(d)) return null;
+  return '⚠️ ده رقم موبايل مش رقم مرجعي${d == '01229391155' ? ' (ده رقم التحويل بتاعنا)' : ''}، يعني غالبًا مفيش تحويل. اتأكد قبل ما تفعّل.';
+}
+
+Widget rqRefPhoneWarn(BuildContext context, Json r) {
+  final w = rqRefPhone(r);
+  if (w == null) return const SizedBox.shrink();
+  return Padding(padding: const EdgeInsets.only(top: 4), child: Text(w, style: TextStyle(color: Sb.of(context).err, fontWeight: FontWeight.w600, fontSize: 13, height: 1.5)));
+}
 
 /// a phone number or a reference kept left to right inside an Arabic sentence
 String rqLtr(String x) => '${String.fromCharCode(0x2066)}$x${String.fromCharCode(0x2069)}';
@@ -200,7 +216,7 @@ class _RequestsScreenState extends State<RequestsScreen> with AutomaticKeepAlive
   List<Json>? list;
   Object? error;
   bool loading = false;
-  int seq = 0, searchGen = 0;
+  int seq = 0, searchGen = 0, reviewGen = 0;
   StreamSubscription<Json>? sub;
 
   @override
@@ -237,7 +253,8 @@ class _RequestsScreenState extends State<RequestsScreen> with AutomaticKeepAlive
         error = null;
         loading = false;
       });
-      if (d.i('pending') != Badges.I.n('requests')) Badges.I.refresh();
+      reviewGen++;   // the rented stores waiting for review load again with the list
+      if (d.i('pending') != Badges.I.value.i('requests')) Badges.I.refresh();
     } catch (e) {
       if (!mounted || my != seq) return;
       setState(() {
@@ -306,18 +323,22 @@ class _RequestsScreenState extends State<RequestsScreen> with AutomaticKeepAlive
       if (error != null && !loading) return ErrorState(message: errText(error!), onRetry: load);
       return const Center(child: Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator()));
     }
+    // (2026-12-01) the rented stores waiting for review sit here, above the requests: in «محتاجة مراجعة», not while searching,
+    // and under «الكل» or «إيجار متجر» (admin.html #rqShops)
+    final shops = st == 'pending' && q.isEmpty && (group == 'all' || group == 'shop');
     return RefreshIndicator(
       onRefresh: load,
-      child: shown.isEmpty
-          ? Items([
-              CardBox(
-                child: EmptyState(
-                  q.isNotEmpty ? 'مفيش طلب بالرقم ده' : st == 'pending' ? 'مفيش طلبات مستنية مراجعة 🎉' : 'مفيش طلبات',
-                  icon: q.isNotEmpty ? '🔎' : '📥',
-                ),
-              ),
-            ])
-          : Items([for (final r in shown) _card(context, r)]),
+      child: Items([
+        if (shops) ShopReviewBox(gen: reviewGen),
+        if (shown.isEmpty)
+          CardBox(
+            child: EmptyState(
+              q.isNotEmpty ? 'مفيش طلب بالرقم ده' : st == 'pending' ? 'مفيش طلبات اشتراك مستنية مراجعة 🎉' : 'مفيش طلبات',
+              icon: q.isNotEmpty ? '🔎' : '📥',
+            ),
+          ),
+        for (final r in shown) _card(context, r),
+      ]),
     );
   }
 
@@ -343,6 +364,7 @@ class _RequestsScreenState extends State<RequestsScreen> with AutomaticKeepAlive
             Text(r.s('store'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
             Text(r.s('slug'), textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: s.muted, fontSize: 12.5)),
             if (r.s('refNo').isNotEmpty) Text('🔖 ${rqLtr(r.s('refNo'))}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+            if (pend) rqRefPhoneWarn(context, r),
             if (pend && blocked.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text('⚠️ $blocked', maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: s.err, fontSize: 12.5)),

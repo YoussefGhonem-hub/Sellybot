@@ -506,6 +506,8 @@ class _MCouncilScreenState extends State<MCouncilScreen> with WidgetsBindingObse
       bad = 'اختار مبلغ، أو اكتب مبلغ من ${nf(min)} جنيه.';
     } else if (ref.length < 6 || ref.length > 30) {
       bad = 'اكتب الرقم المرجعي اللي ظهرلك بعد التحويل (من 6 لـ 30 حرف أو رقم).';
+    } else if (refPhoneWhy(ref, c.m('pay').s('number')) case final ph?) {
+      bad = ph;   // a mobile number (or our own transfer number) isn't the reference (Billing.RefPhoneWhy)
     } else if (method.isEmpty) {
       bad = 'اختار دفعت بإيه.';
     }

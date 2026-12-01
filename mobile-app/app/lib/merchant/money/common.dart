@@ -76,6 +76,20 @@ String normRef(String v) {
   return b.toString();
 }
 
+/// a mobile number typed as the reference number (2026-11-30: requests came in before paying, with our own transfer number in
+/// it). The server refuses it too (Billing.RefPhoneWhy, ref_is_phone); this says so before sending, like the dashboard's
+/// refPhoneWhy. [ref] is normRef'd, [payNum] the number shown to transfer to. null = fine.
+String? refPhoneWhy(String ref, String payNum) {
+  final pay = payNum.replaceAll(RegExp(r'\D'), '');
+  if (pay.isNotEmpty && ref == pay) {
+    return '$ref ده رقمنا اللي بتحوّل عليه، مش الرقم المرجعي. حوّل المبلغ الأول، وبعد التحويل هيظهرلك «الرقم المرجعي» في InstaPay أو في رسالة التحويل: اكتبه هنا وابعت الطلب.';
+  }
+  if (RegExp(r'^01[0125]\d{8}$').hasMatch(ref)) {
+    return 'ده رقم موبايل، مش الرقم المرجعي. الرقم المرجعي بيظهرلك بعد ما التحويل يتم، في InstaPay أو في رسالة التحويل. لو لسه ماحوّلتش، حوّل الأول وبعدين ابعت الطلب.';
+  }
+  return null;
+}
+
 /// Arabic digits typed in a phone field become 0-9 (the web's waPhonePaint)
 String westDigits(String v) => v.replaceAllMapped(RegExp('[٠-٩]'), (m) => '${m[0]!.codeUnitAt(0) - 0x660}');
 

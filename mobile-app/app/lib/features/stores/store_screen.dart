@@ -1,6 +1,6 @@
 // Phase 4: one store, admin.html's store window (openStore) as a page. GET superadmin.ashx?action=store&id=, plus GET stores for the
 // plans and the merchant's other stores (the web keeps both from its list), and GET plans for the dollar rate (the limit's hint).
-//   on top:   «💬 افتح الشات», «واتساب صاحب المتجر», «🔑 ادخل كصاحب المتجر» (store-login, then dashboard.html in the app's web view),
+//   on top:   «💬 افتح الشات», «📱 ابعتله من رقم Sellybot» (store-wa), «💬 كلّمه من موبايلك» (wa.me), «🔑 ادخل كصاحب المتجر» (store-login, then dashboard.html in the app's web view),
 //             «🗑️ حذف المتجر» (store-wipe shows what goes, the slug typed to confirm, store-delete)
 //   tabs:     💎 الاشتراك (subscribe with the server's changes[], next-cancel, subscription-cancel) · 📊 الاستهلاك ·
 //             🧾 السجل (requests and payments by month, subscription-delete) · ✏️ البيانات (store-update, store-password) · 🎧 التذاكر
@@ -103,6 +103,28 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
     await Api.I.sa('store-login', body: {'id': s.i('id')});
     if (!mounted) return;
     openWeb(context, 'dashboard.html', s.s('name'));
+  }
+
+  /// «📱 ابعتله من رقم Sellybot» (admin.html #waOne, 2026-11-30): one message now from Sellybot's own WhatsApp (MerchantReach.ToOne),
+  /// his answer comes back to Sellybot's number. {المتجر} becomes the store's name.
+  Future<void> _waOne(Json s) async {
+    final p = s.s('phone');
+    final local = RegExp(r'^20\d{10}$').hasMatch(p) ? '0${p.substring(2)}' : p;
+    final t = await prompt(context,
+        title: 'رسالة واتساب لـ «${s.s('name')}»',
+        body: 'هتروح دلوقتي من رقم واتساب Sellybot لـ ${ltr(local)}، ورده هيوصل على رقم Sellybot. {المتجر} بتتكتب اسم متجره.',
+        hint: 'أهلًا يا {المتجر} 👋 …',
+        multiline: true,
+        required: true,
+        maxLength: 900,
+        ok: 'ابعت');
+    if (t == null || t.isEmpty || !mounted) return;
+    try {
+      await Api.I.sa('store-wa', body: {'id': s.i('id'), 'text': t});
+      if (mounted) toast(context, 'الرسالة اتبعتت على الواتساب ✅');
+    } catch (e) {
+      if (mounted) toast(context, 'الرسالة ماتبعتتش: ${errText(e)}', error: true);
+    }
   }
 
   Future<void> _delete(Json s) async {
@@ -220,7 +242,8 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [
           SmallAction('💬 افتح الشات ↗', onPressed: () => openUrl(context, '${Config.base}/index.html?store=${Uri.encodeComponent(s.s('slug'))}')),
-          if (phone.isNotEmpty) SmallAction('📱 واتساب صاحب المتجر', onPressed: () => openWhatsApp(context, phone)),
+          if (phone.isNotEmpty) SmallBusy('📱 ابعتله من رقم Sellybot', onPressed: () => _waOne(s)),
+          if (phone.isNotEmpty) SmallAction('💬 كلّمه من موبايلك', onPressed: () => openWhatsApp(context, phone)),
           SmallBusy('🔑 ادخل كصاحب المتجر', onPressed: () => _loginAs(s)),
           SmallAction('🗑️ حذف المتجر', danger: true, onPressed: () => _delete(s)),
         ]),

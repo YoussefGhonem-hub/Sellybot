@@ -1,6 +1,8 @@
-// Phase 6: «المتاجر المؤجرة» (SellyStore), GET api/shop-admin.ashx, what super.js draws in admin.html's #shopsRoot:
-// 4 KPIs, «مستنية مراجعتك», «تغييرات محتاجة موافقة», «🚩 بلاغات الزباين» («خلصت» = report), a row to «تشغيل المتاجر»
-// (/shops/setup), «كل المتاجر» with its search, and «اللي فشل في آخر ٧ أيام». A store opens /shops/<storeId>.
+// Phase 6: «المتاجر المؤجرة» (SellyStore), GET api/shop-admin.ashx, what super.js draws in admin.html.
+// (2026-12-01, like the web: the page was too crowded) two tabs: «🏪 المتاجر» = the 4 KPIs, a row to «تشغيل المتاجر» (/shops/setup)
+// and «كل المتاجر» with its search and «🔒 اقفل» / «🔓 افتحه تاني» on every store; «🚩 البلاغات والمشاكل» = the customers'
+// reports («خلصت» = report) and «اللي فشل في آخر ٧ أيام». The stores waiting for review and the changes waiting for approval are
+// on «طلبات الاشتراك» now (review_box.dart). A store opens /shops/<storeId>.
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
@@ -16,10 +18,12 @@ class ShopsScreen extends StatefulWidget {
   State<ShopsScreen> createState() => _ShopsScreenState();
 }
 
-class _ShopsScreenState extends State<ShopsScreen> {
+class _ShopsScreenState extends State<ShopsScreen> with SingleTickerProviderStateMixin {
   final key = GlobalKey<LoadViewState<Json>>();
+  late final tabs = TabController(length: 2, vsync: this);
   StreamSubscription<Json>? sub;
   String filt = '';
+  int issues = 0;   // the new reports, on the second tab's name
 
   @override
   void initState() {
@@ -34,6 +38,7 @@ class _ShopsScreenState extends State<ShopsScreen> {
   @override
   void dispose() {
     sub?.cancel();
+    tabs.dispose();
     super.dispose();
   }
 
@@ -41,34 +46,59 @@ class _ShopsScreenState extends State<ShopsScreen> {
     final d = asJson(await Api.I.get('shop-admin.ashx'));
     rememberTemplates(d);
     Badges.I.refresh();
+    final n = d.ls('reports').where((r) => r.s('status') == 'new').length;
+    if (mounted && n != issues) setState(() => issues = n);
     return d;
   }
 
+  Future<void> reload() async => key.currentState?.reload();
+
   Future<void> open(int id) async {
     await context.push('/shops/$id');
-    await key.currentState?.reload();
+    await reload();
   }
 
   Future<void> setup() async {
     await context.push('/shops/setup');
-    await key.currentState?.reload();
+    await reload();
   }
 
   @override
-  Widget build(BuildContext context) => SbPage(
-        title: 'المتاجر المؤجرة',
-        actions: [IconButton(tooltip: 'تشغيل المتاجر', icon: const Icon(Icons.tune_rounded), onPressed: setup)],
-        body: LoadView<Json>(key: key, load: load, builder: (context, d, reload) => Items(_items(context, d))),
-      );
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    return SbPage(
+      title: 'المتاجر المؤجرة',
+      actions: [IconButton(tooltip: 'تشغيل المتاجر', icon: const Icon(Icons.tune_rounded), onPressed: setup)],
+      bottom: TabBar(
+        controller: tabs,
+        labelColor: s.brand,
+        unselectedLabelColor: s.muted,
+        indicatorColor: s.brand,
+        tabs: [
+          const Tab(text: '🏪 المتاجر'),
+          Tab(child: Row(mainAxisSize: MainAxisSize.min, children: [const Text('🚩 البلاغات والمشاكل'), const SizedBox(width: 6), CountDot(issues)])),
+        ],
+      ),
+      body: LoadView<Json>(
+        key: key,
+        load: load,
+        refresh: false,   // each tab pulls to refresh by itself
+        builder: (context, d, reload) => TabBarView(controller: tabs, children: [
+          KeepTab(RefreshIndicator(onRefresh: reload, child: Items(_list(context, d)))),
+          KeepTab(RefreshIndicator(onRefresh: reload, child: Items(_issues(context, d)))),
+        ]),
+      ),
+    );
+  }
 
-  List<Widget> _items(BuildContext context, Json d) {
+  // ---------- 🏪 المتاجر ----------
+  List<Widget> _list(BuildContext context, Json d) {
     final s = Sb.of(context);
     final l = d.ls('shops'), set = d.m('settings');
     final live = l.where((x) => x.b('open')).length;
-    final wait = l.where((x) => x.s('status') == 'review').toList();
-    final chg = l.where((x) => x.b('change') && x.s('status') == 'live').toList();
-    final rep = d.ls('reports').where((r) => r.s('status') == 'new').toList();
-    final fails = d.ls('fails');
+    final wait = l.where((x) => x.s('status') == 'review').length + l.where((x) => x.b('change') && x.s('status') == 'live').length;
+    final rep = d.ls('reports').where((r) => r.s('status') == 'new').length;
+    final fails = d.ls('fails').length;
     final openTpl = set.ls('templates').where((t) => t.b('open')).length;
     final q = filt.toLowerCase();
     final list = q.isEmpty ? l : l.where((x) => [x.s('name'), x.s('slug'), x.s('store'), x.s('email')].join(' ').toLowerCase().contains(q)).toList();
@@ -77,86 +107,11 @@ class _ShopsScreenState extends State<ShopsScreen> {
     return [
       KpiGrid([
         Kpi(icon: '🏪', label: 'متاجر شغالة', value: fmt(live), sub: 'من ${fmt(l.length)}'),
-        Kpi(icon: '⏳', label: 'مستنية مراجعتك', value: fmt(wait.length + chg.length), sub: '${fmt(chg.length)} تغيير اسم أو لوجو', color: wait.length + chg.length > 0 ? s.warn : null),
+        // the stores waiting for review are on «طلبات الاشتراك» now
+        Kpi(icon: '⏳', label: 'مستنية مراجعتك', value: fmt(wait), sub: 'في «طلبات الاشتراك» ←', color: wait > 0 ? s.warn : null, onTap: () => context.go('/inbox?tab=requests')),
         Kpi(icon: '🧾', label: 'أوردرات ٣٠ يوم', value: fmt(l.fold<int>(0, (a, x) => a + x.i('orders30'))), sub: '${fmt(l.fold<int>(0, (a, x) => a + x.i('visits30')))} زيارة'),
-        Kpi(icon: '🚩', label: 'بلاغات جديدة', value: fmt(rep.length), sub: '${fmt(fails.length)} مشكلة في ٧ أيام', color: rep.isNotEmpty ? s.err : null),
+        Kpi(icon: '🚩', label: 'بلاغات جديدة', value: fmt(rep), sub: '${fmt(fails)} مشكلة في ٧ أيام ←', color: rep > 0 ? s.err : null, onTap: () => tabs.animateTo(1)),
       ]),
-
-      // ---- stores sent for review ----
-      if (wait.isNotEmpty)
-        Section(title: 'مستنية مراجعتك', sub: 'راجع المتجر قبل ما الزباين يشوفوه.', children: [
-          for (final x in wait)
-            CardBox(
-              onTap: () => open(x.i('id')),
-              child: Row(children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(x.s('name'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                    ltr('${x.s('slug')}.${d.s('domain')}', style: muted, maxLines: 1),
-                    Text([x.s('email'), '${fmt(x.i('products'))} منتج', if (x.s('submitted').isNotEmpty) 'اتبعت ${ago(x.s('submitted'))}'].where((t) => t.isNotEmpty).join(' · '), style: muted),
-                  ]),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(onPressed: () => open(x.i('id')), child: const Text('راجعه')),
-              ]),
-            ),
-        ]),
-
-      // ---- a new name, link or logo of an open store ----
-      if (chg.isNotEmpty)
-        Section(title: 'تغييرات محتاجة موافقة', children: [
-          for (final x in chg)
-            CardBox(
-              onTap: () => open(x.i('id')),
-              child: Row(children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(x.s('name'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                    Text(
-                      [
-                        if (x.s('pendName').isNotEmpty) 'الاسم الجديد: ${x.s('pendName')}',
-                        if (x.s('pendSlug').isNotEmpty) 'اللينك الجديد: ${x.s('pendSlug')}',
-                        if (x.s('pendName').isEmpty && x.s('pendSlug').isEmpty) 'لوجو جديد',
-                      ].join(' · '),
-                      style: muted,
-                    ),
-                  ]),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton(onPressed: () => open(x.i('id')), child: const Text('شوفه')),
-              ]),
-            ),
-        ]),
-
-      // ---- customers' reports ----
-      if (rep.isNotEmpty)
-        Section(title: '🚩 بلاغات الزباين', children: [
-          for (final r in rep)
-            CardBox(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Row(children: [
-                  Expanded(child: Text(r.s('name'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
-                  const SizedBox(width: 8),
-                  Pill(reportReason(r.s('reason')), color: s.warn),
-                ]),
-                if (r.s('text').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: SelectableText(r.s('text'), style: const TextStyle(height: 1.6))),
-                const SizedBox(height: 4),
-                if (r.s('contact').isNotEmpty) Align(alignment: AlignmentDirectional.centerStart, child: ltr(r.s('contact'), style: muted, select: true)),
-                if (r.s('page').isNotEmpty) Align(alignment: AlignmentDirectional.centerStart, child: ltr(r.s('page'), style: muted, select: true)),
-                Text(ago(r.s('at')), style: muted),
-                const SizedBox(height: 8),
-                Row(children: [
-                  OutlinedButton(onPressed: () => open(r.i('store')), child: const Text('المتجر')),
-                  const SizedBox(width: 8),
-                  BusyButton('خلصت', ghost: true, onPressed: () async {
-                    await Api.I.post('shop-admin.ashx', {'a': 'report', 'report': r.i('id')});
-                    Badges.I.refresh();
-                    await key.currentState?.reload();
-                  }),
-                ]),
-              ]),
-            ),
-        ]),
 
       // ---- «تشغيل المتاجر», shipping, domains, more than one store: on their own screen ----
       CardBox(
@@ -180,7 +135,50 @@ class _ShopsScreenState extends State<ShopsScreen> {
         SearchBox(hint: 'دوّر بالاسم أو اللينك أو الإيميل', initial: filt, onChanged: (v) => setState(() => filt = v)),
       ]),
       if (list.isEmpty) CardBox(child: EmptyState(l.isEmpty ? 'لسه مفيش متاجر.' : 'مفيش متجر بالاسم ده.', icon: '🏪')),
-      for (final x in list) _ShopCard(x, onTap: () => open(x.i('id'))),
+      for (final x in list)
+        _ShopCard(x, onTap: () => open(x.i('id')), onCloseOrOpen: () async {
+          if (await shopCloseOrOpen(context, x)) await reload();
+        }),
+    ];
+  }
+
+  // ---------- 🚩 البلاغات والمشاكل ----------
+  List<Widget> _issues(BuildContext context, Json d) {
+    final s = Sb.of(context);
+    final rep = d.ls('reports').where((r) => r.s('status') == 'new').toList();
+    final fails = d.ls('fails');
+    final muted = TextStyle(color: s.muted, fontSize: 13);
+    if (rep.isEmpty && fails.isEmpty) return [const CardBox(child: EmptyState('مفيش بلاغات جديدة، ومفيش حاجة فشلت في آخر ٧ أيام.', icon: '🎉'))];
+    return [
+      // ---- customers' reports ----
+      if (rep.isNotEmpty)
+        Section(title: '🚩 بلاغات الزباين', children: [
+          for (final r in rep)
+            CardBox(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  Expanded(child: Text(r.s('name'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
+                  const SizedBox(width: 8),
+                  Pill(reportReason(r.s('reason')), color: s.warn),
+                ]),
+                if (r.s('text').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: SelectableText(r.s('text'), style: const TextStyle(height: 1.6))),
+                const SizedBox(height: 4),
+                if (r.s('contact').isNotEmpty) Align(alignment: AlignmentDirectional.centerStart, child: ltr(r.s('contact'), style: muted, select: true)),
+                if (r.s('page').isNotEmpty) Align(alignment: AlignmentDirectional.centerStart, child: ltr(r.s('page'), style: muted, select: true)),
+                Text(ago(r.s('at')), style: muted),
+                const SizedBox(height: 8),
+                Row(children: [
+                  OutlinedButton(onPressed: () => open(r.i('store')), child: const Text('المتجر')),
+                  const SizedBox(width: 8),
+                  BusyButton('خلصت', ghost: true, onPressed: () async {
+                    await Api.I.post('shop-admin.ashx', {'a': 'report', 'report': r.i('id')});
+                    Badges.I.refresh();
+                    await reload();
+                  }),
+                ]),
+              ]),
+            ),
+        ]),
 
       // ---- what failed ----
       if (fails.isNotEmpty)
@@ -201,11 +199,13 @@ class _ShopsScreenState extends State<ShopsScreen> {
   }
 }
 
-/// one row of «كل المتاجر»: the name, its state, the rent, products, orders and visits over 30 days
+/// one row of «كل المتاجر»: the name, its state, the rent, products, orders and visits over 30 days, and «افتح» +
+/// «🔒 اقفل» / «🔓 افتحه تاني» (super.js .sp-acts)
 class _ShopCard extends StatelessWidget {
   final Json x;
   final VoidCallback onTap;
-  const _ShopCard(this.x, {required this.onTap});
+  final Future<void> Function() onCloseOrOpen;
+  const _ShopCard(this.x, {required this.onTap, required this.onCloseOrOpen});
   @override
   Widget build(BuildContext context) {
     final s = Sb.of(context);
@@ -240,6 +240,16 @@ class _ShopCard extends StatelessWidget {
           MiniStat('المنتجات', fmt(x.i('products'))),
           MiniStat('أوردرات ٣٠ يوم', fmt(x.i('orders30'))),
           MiniStat('زيارات ٣٠ يوم', fmt(x.i('visits30'))),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: OutlinedButton(onPressed: onTap, child: const Text('افتح'))),
+          const SizedBox(width: 8),
+          Expanded(
+            child: st == 'closed'
+                ? BusyButton('🔓 افتحه تاني', ghost: true, onPressed: onCloseOrOpen)
+                : BusyButton('🔒 اقفل', ghost: true, danger: true, onPressed: onCloseOrOpen),
+          ),
         ]),
       ]),
     );

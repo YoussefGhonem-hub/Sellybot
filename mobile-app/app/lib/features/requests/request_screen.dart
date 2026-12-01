@@ -282,6 +282,7 @@ class _Pay extends StatelessWidget {
     final refNo = r.s('refNo'), wa = r.s('waPhone');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (refNo.isNotEmpty) _row(context, '🔖 الرقم المرجعي', refNo, big: true),
+      if (refNo.isNotEmpty) rqRefPhoneWarn(context, r),
       _row(context, refNo.isNotEmpty ? 'حوّل من' : 'رقم العملية:', r.s('ref')),
       if (wa.isNotEmpty)
         Padding(
@@ -587,6 +588,7 @@ class _ApproveSheetState extends State<_ApproveSheet> {
                   Expanded(child: Text('حوّل من', style: TextStyle(color: s.muted))),
                   SelectableText(r.s('ref'), textDirection: TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.w700)),
                 ]),
+                rqRefPhoneWarn(context, r),
               ]),
             ),
           RqText(_what, style: TextStyle(color: s.ink, fontSize: 14, height: 1.7)),

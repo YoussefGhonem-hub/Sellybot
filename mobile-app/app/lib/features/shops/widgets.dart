@@ -2,7 +2,55 @@
 // what failed; the template names (admin.html keeps them from the list, so does the app); and a few small pieces.
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/live.dart';
 import '../../ui/kit.dart';
+
+/// one POST {a, id, ...} to shop-admin.ashx, then the badges and the toast. Approve, send back and close also tell the owner on
+/// WhatsApp from Sellybot's number (ShopSuper.Tell); when that can't go, `wa` says why, and the toast says the action was done
+/// but the message won't reach him (super.js, 2026-12-01). The answer comes back (the whole list, like the web's).
+Future<Json> shopAct(BuildContext context, int id, Json body, String msg) async {
+  final r = asJson(await Api.I.post('shop-admin.ashx', {...body, 'id': id}));
+  Badges.I.refresh();
+  if (!context.mounted) return r;
+  final a = body.s('a');
+  const done = {'approve': 'اتفتح ✅', 'reject': 'رجّعناه للتعديل', 'close': 'اتقفل'};
+  if (r.s('wa').isNotEmpty && done.containsKey(a)) {
+    toast(context, '${done[a]}، بس رسالة الواتساب مش هتوصل لصاحبه: ${r.s('wa')}', error: true);
+  } else {
+    toast(context, msg);
+  }
+  return r;
+}
+
+/// the reason the owner will read (super.js .sp-why: 3 to 400 letters); null = cancelled
+Future<String?> askShopWhy(BuildContext context, String title, {String ok = 'ابعت', bool danger = false}) async {
+  final w = await prompt(context, title: title, label: 'السبب', hint: 'اكتب السبب، صاحب المتجر هيشوفه', multiline: true, required: true, maxLength: 400, ok: ok, danger: danger);
+  if (w == null) return null;
+  if (w.trim().length < 3) {
+    if (context.mounted) toast(context, 'اكتب السبب.', error: true);
+    return null;
+  }
+  return w.trim();
+}
+
+/// «🔒 اقفل» / «🔓 افتحه تاني» for one store, from its page or from «كل المتاجر» (42d2e57 on the web). true = done.
+Future<bool> shopCloseOrOpen(BuildContext context, Json x) async {
+  final id = x.i('id'), name = x.s('name');
+  if (x.s('status') == 'closed') {
+    final ok = await confirm(context,
+        title: 'تفتح «$name» تاني؟',
+        body: 'بيرجع زي ما كان قبل القفل: لو كان شغال، الزباين يقدروا يفتحوه تاني طالما إيجاره أو أيامه المجانية لسه شغالة، ولو كان لسه بيجهّز، صاحبه يكمّل تجهيزه.',
+        ok: 'افتحه',
+        cancel: 'رجوع');
+    if (!ok || !context.mounted) return false;
+    await shopAct(context, id, {'a': 'reopen'}, 'اتفتح تاني.');
+    return true;
+  }
+  final why = await askShopWhy(context, 'تقفل «$name»؟', ok: '🔒 اقفل المتجر', danger: true);
+  if (why == null || !context.mounted) return false;
+  await shopAct(context, id, {'a': 'close', 'why': why}, 'اتقفل، وبعتنا السبب لصاحبه.');
+  return true;
+}
 
 /// super.js ST: a store's state
 Pill shopStatus(BuildContext context, String status) {

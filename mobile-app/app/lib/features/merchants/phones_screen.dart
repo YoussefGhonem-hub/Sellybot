@@ -2,6 +2,7 @@
 // out from Sellybot's own number at the offers' safe pace (batches: 5, a rest, 5…). «📞 وكمان كل اللي كلّمونا» adds everyone else
 // who wrote to Sellybot's WhatsApp (send.contacts). GET merchants, POST merchants-send {ids, contacts, text},
 // GET merchants-results&id=, POST merchants-control {id, do: pause|resume|stop}.
+// (2026-12-01, like the web) 10 merchants a page, and the plan with the services each one uses as icons (common.dart ServiceIcons).
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
@@ -34,6 +35,10 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
   final pick = <int>{};
   String f = 'all', q = '';
   bool withC = false;   // also everyone who wrote to Sellybot's WhatsApp
+  // (2026-12-01, like the web) 10 merchants a page; a search or a filter goes back to the first
+  static const per = 10;
+  int page = 1;
+  final listTop = GlobalKey();
   Json? live;   // the «send» part, refreshed while a message goes out
   Timer? poll;
 
@@ -108,6 +113,9 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
     final sendable = list.where(canSend).toList();
     final allOn = sendable.isNotEmpty && sendable.every((m) => pick.contains(m.i('id')));
     final lim = send.m('limits');
+    final pages = list.isEmpty ? 1 : (list.length + per - 1) ~/ per;
+    if (page > pages) page = pages;
+    final shown = list.skip((page - 1) * per).take(per).toList();
     return Column(children: [
       Expanded(
         child: ListView(padding: const EdgeInsets.only(top: 12, bottom: 24), children: [
@@ -153,12 +161,25 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
               Note('عشان الرقم مايتقفلش: ${_pace(lim)}، ${fmt(lim.i('daily'))} رسالة في اليوم بالكتير (اتبعت ${fmt(send.i('sentDay'))} في آخر ٢٤ ساعة)، ومفيش إرسال بالليل. أي تاجر يرد بـ «وقف» مابيوصلوش حاجة تاني (${fmt(send.i('optouts'))} لحد دلوقتي).',
                   icon: '🛡️'),
               const SizedBox(height: 12),
-              SearchBox(hint: 'دوّر بالاسم أو الرقم أو الإيميل', onChanged: (v) => setState(() => q = v.trim())),
+              SearchBox(
+                  hint: 'دوّر بالاسم أو الرقم أو الإيميل',
+                  onChanged: (v) => setState(() {
+                        q = v.trim();
+                        page = 1;
+                      })),
             ]),
           ),
           const SizedBox(height: 10),
-          Chips<String>(values: _filters, selected: f, label: (v) => _fLabel[v]!, onSelect: (v) => setState(() => f = v)),
+          Chips<String>(
+              values: _filters,
+              selected: f,
+              label: (v) => _fLabel[v]!,
+              onSelect: (v) => setState(() {
+                    f = v;
+                    page = 1;
+                  })),
           Padding(
+            key: listTop,
             padding: const EdgeInsets.fromLTRB(8, 4, 16, 0),
             child: CheckboxListTile(
               contentPadding: EdgeInsets.zero,
@@ -166,10 +187,13 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
               value: allOn,
               onChanged: sendable.isEmpty ? null : (v) => setState(() { for (final m in sendable) { v == true ? pick.add(m.i('id')) : pick.remove(m.i('id')); } }),
               title: Text('علّم على الكل (${tj(sendable.length)})', style: const TextStyle(fontSize: 14)),
+              // the ones on the other pages too, like the web's
+              subtitle: pages > 1 ? Text('كل اللي في الفلتر ده، في كل الصفحات', style: TextStyle(color: s.muted, fontSize: 12)) : null,
             ),
           ),
           if (list.isEmpty) const EmptyState('مفيش تجار مطابقين', icon: '🔍'),
-          for (final m in list) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: _row(context, m)),
+          for (final m in shown) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: _row(context, m)),
+          if (list.isNotEmpty) _pager(context, list.length, pages),
           if (send.ls('history').isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -252,8 +276,10 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
               const SizedBox(height: 2),
               Text(m.s('phone').isEmpty ? 'مفيش رقم' : phoneText(m.s('phone')), textDirection: TextDirection.ltr, style: TextStyle(color: s.muted, fontSize: 13)),
               const SizedBox(height: 6),
+              // «الباقة والخدمات»: the plan, then what he uses as icons (a tap on one says what it is)
+              Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [planPill(context, m), ServiceIcons(m)]),
+              const SizedBox(height: 6),
               Wrap(spacing: 6, runSpacing: 6, children: [
-                planPill(context, m),
                 if (m.b('optOut')) Pill('🚫 بعت «وقف»', color: s.err),
                 if (m.s('shop') == 'draft' && m.i('shopLeft', -1) >= 0) Pill('🏗️ متجري: ${_left(m.i('shopLeft', -1))}'),
                 if (m.s('shop') == 'draft' && m.b('shopBack')) Pill('رجّعناه للتعديل', color: s.warn),
@@ -265,6 +291,64 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
           if (m.s('phone').isNotEmpty) IconButton(tooltip: 'واتساب', onPressed: () => openWhatsApp(context, m.s('phone')), icon: const Text('💬', style: TextStyle(fontSize: 20))),
         ]),
       ),
+    );
+  }
+
+  /// ‹ ١ ٢ … ٦ › and «١–١٠ من ٥٧ تاجر» (admin-growth.js pager); a new page scrolls back up to «علّم على الكل»
+  Widget _pager(BuildContext context, int total, int pages) {
+    final s = Sb.of(context);
+    final from = (page - 1) * per + 1, to = page * per > total ? total : page * per;
+    void go(int p) {
+      if (p < 1 || p > pages || p == page) return;
+      setState(() => page = p);
+      final c = listTop.currentContext;
+      if (c != null) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 250));
+    }
+
+    // the first, the last, and one each side of the current one; «…» in the gaps (0)
+    final nums = <int>[];
+    for (var p = 1; p <= pages; p++) {
+      if (p == 1 || p == pages || (p - page).abs() <= 1) {
+        nums.add(p);
+      } else if (nums.isNotEmpty && nums.last != 0) {
+        nums.add(0);
+      }
+    }
+    Widget btn(Widget child, VoidCallback? on, {bool cur = false, String? tip}) {
+      final b = SizedBox(
+        width: 38,
+        height: 38,
+        child: TextButton(
+          onPressed: on,
+          style: TextButton.styleFrom(
+            padding: EdgeInsets.zero,
+            backgroundColor: cur ? s.brand : null,
+            foregroundColor: cur ? Colors.white : s.ink,
+            disabledForegroundColor: s.line,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: cur ? s.brand : s.line)),
+          ),
+          child: child,
+        ),
+      );
+      return Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: tip == null ? b : Tooltip(message: tip, child: b));
+    }
+
+    return Padding(
+      key: const ValueKey('mpPager'),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+      child: Column(children: [
+        if (pages > 1)
+          Wrap(alignment: WrapAlignment.center, runSpacing: 4, children: [
+            btn(const Icon(Icons.chevron_right_rounded), page > 1 ? () => go(page - 1) : null, tip: 'السابق'),
+            for (final p in nums)
+              p == 0
+                  ? SizedBox(width: 22, height: 38, child: Center(child: Text('…', style: TextStyle(color: s.muted))))
+                  : btn(Text(fmt(p), style: const TextStyle(fontWeight: FontWeight.w700)), () => go(p), cur: p == page),
+            btn(const Icon(Icons.chevron_left_rounded), page < pages ? () => go(page + 1) : null, tip: 'التالي'),
+          ]),
+        const SizedBox(height: 6),
+        Text('${fmt(from)}–${fmt(to)} من ${tj(total)}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+      ]),
     );
   }
 
