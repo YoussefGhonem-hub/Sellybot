@@ -2,8 +2,9 @@
 // IP, the browser and the cookies. A new account now also goes to Meta from our server (the Conversions API) with the owner's email and
 // WhatsApp number and the account's id, all SHA-256 as Meta asks, and the visitor's own IP (VisitorIp). The page's pixel (pixel.js) sends
 // the same event with the same event id ("sb-reg-<id>") and the same external_id, so Meta counts it once.
-// StartTrial (the marketer, same day): once per account, from the server only, the first time the owner really starts: adds their store's
-// data, links a channel (WhatsApp, Messenger/Instagram, Telegram) or sends «متجري» for review. It happens later, in the dashboard or the
+// StartTrial (the marketer, same day; value 0 since 2026-12-01): once per account, from the server only, the first time the owner really starts:
+// adds their store's data, links a channel (WhatsApp, Messenger/Instagram, Telegram), sends «متجري» for review, or their assistant answers a
+// customer on their own website (the chat widget: AdBotAt, stamped by ChatHandler through BotUsed). It happens later, in the dashboard or the
 // app, so the sign-up's cookies (_fbp/_fbc), IP, browser and page are kept on the store (Stores.Ad*) and go with it. The job lane looks
 // every 5 minutes (Jobs.cs) at accounts made on the website in the last 7 days (Meta takes events up to 7 days old).
 // Only the web sign-up (dashboard and the site chat): the phone app and the WhatsApp sign-up have no pixel and no ad click to match.
@@ -35,7 +36,8 @@ namespace RiwaqChat
 
         const string Schema = @"
 IF COL_LENGTH('dbo.Stores', 'AdIp') IS NULL
-  ALTER TABLE dbo.Stores ADD AdIp NVARCHAR(60) NULL, AdUa NVARCHAR(500) NULL, AdFbp NVARCHAR(80) NULL, AdFbc NVARCHAR(600) NULL, AdUrl NVARCHAR(300) NULL, AdTrialAt DATETIME2 NULL;";
+  ALTER TABLE dbo.Stores ADD AdIp NVARCHAR(60) NULL, AdUa NVARCHAR(500) NULL, AdFbp NVARCHAR(80) NULL, AdFbc NVARCHAR(600) NULL, AdUrl NVARCHAR(300) NULL, AdTrialAt DATETIME2 NULL;
+IF COL_LENGTH('dbo.Stores', 'AdBotAt') IS NULL ALTER TABLE dbo.Stores ADD AdBotAt DATETIME2 NULL;";
         public static void Ensure(SqlConnection c) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); }
 
         public static string EventId(int storeId) { return "sb-reg-" + storeId; }
@@ -150,7 +152,17 @@ IF COL_LENGTH('dbo.Stores', 'AdIp') IS NULL
         // ---------- StartTrial: the first real step, once per account (Jobs.cs, every 5 minutes) ----------
         const string Started = @"(EXISTS (SELECT 1 FROM dbo.KnowledgeItems k WHERE k.StoreId=s.Id) OR s.WaNumber IS NOT NULL
   OR EXISTS (SELECT 1 FROM dbo.MetaLinks m WHERE m.StoreId=s.Id) OR EXISTS (SELECT 1 FROM dbo.TgLinks t WHERE t.StoreId=s.Id)
-  OR EXISTS (SELECT 1 FROM dbo.Shops h WHERE h.StoreId=s.Id AND h.SubmittedAt IS NOT NULL))";
+  OR EXISTS (SELECT 1 FROM dbo.Shops h WHERE h.StoreId=s.Id AND h.SubmittedAt IS NOT NULL) OR s.AdBotAt IS NOT NULL)";
+
+        // The assistant answered a customer on the owner's own website (ChatHandler, after the reply): written once per store; the
+        // stores already written are remembered so a busy chat costs no more database writes.
+        static readonly System.Collections.Concurrent.ConcurrentDictionary<int, bool> BotSeen = new System.Collections.Concurrent.ConcurrentDictionary<int, bool>();
+        public static void BotUsed(int storeId)
+        {
+            if (!BotSeen.TryAdd(storeId, true)) return;
+            try { using (var c = Db.Open()) using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdBotAt=SYSUTCDATETIME() WHERE Id=@s AND AdBotAt IS NULL", "@s", storeId)) cmd.ExecuteNonQuery(); }
+            catch (Exception ex) { BotSeen.TryRemove(storeId, out _); Log.Error(ex); }
+        }
         class Due { public int Id; public string Email, Phone, Ip, Ua, Fbp, Fbc, Url; }
         public static async Task Trials(SqlConnection c, CancellationToken ct)
         {
@@ -169,7 +181,7 @@ IF COL_LENGTH('dbo.Stores', 'AdIp') IS NULL
                 var ev = new Dictionary<string, object> { { "event_name", "StartTrial" }, { "event_time", Unix(DateTime.UtcNow) }, { "event_id", "sb-trial-" + d.Id },
                     { "action_source", "website" }, { "event_source_url", string.IsNullOrEmpty(d.Url) ? "https://sellybot.online/dashboard.html" : d.Url },
                     { "user_data", User(d.Id, d.Email, d.Phone, string.IsNullOrEmpty(d.Ip) ? null : d.Ip, d.Ua, d.Fbp, d.Fbc) },
-                    { "custom_data", new Dictionary<string, object> { { "value", 1 }, { "currency", "EGP" } } } };
+                    { "custom_data", new Dictionary<string, object> { { "value", 0 }, { "currency", "EGP" } } } };   // value 0: the marketer, 2026-12-01
                 string err = await PostAsync(token, Body(c, ev));
                 Billing.Set(c, TrialKey, (err == null ? "ok" : "error: " + err) + "|" + Now());
                 if (err != null)

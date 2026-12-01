@@ -75,6 +75,8 @@ namespace RiwaqChat
                 if (store == null && slug != legacySlug) { Web.Error(res, 404, "no_store"); return; }
                 if (!Embed(req, res, store == null || store.AllowedOrigins == null ? new string[0] : store.AllowedOrigins.Split(','))) return;
                 if (store != null && store.Status != "active") { Web.Error(res, 403, "store_off"); return; }
+                // the chat on the owner's own website (another site's Origin, not their SellyStore page): its first answer is a real start (SellyAds.BotUsed)
+                string from = req.Headers["Origin"]; bool theirSite = store != null && !string.IsNullOrEmpty(from) && !SameSite(req, from) && ctx.Items["shop"] == null;
 
                 // ---- monthly limit per store ----
                 // (a plan whose end date passed allows nothing until the super admin renews it)
@@ -185,7 +187,7 @@ namespace RiwaqChat
                     }
                     catch (Exception ex) { Log.Error(ex); Send(res, Oops); }
                     Done(res);
-                    SaveUsage(store, inTok, cacheRead, cacheWrite, outTok);
+                    SaveUsage(store, inTok, cacheRead, cacheWrite, outTok); if (theirSite) SellyAds.BotUsed(store.Id);
                     return;
                 }
 
@@ -216,7 +218,7 @@ namespace RiwaqChat
                 }
                 Done(res);
 
-                SaveUsage(store, inTok, cacheRead, cacheWrite, outTok);
+                SaveUsage(store, inTok, cacheRead, cacheWrite, outTok); if (theirSite) SellyAds.BotUsed(store.Id);
             }
             catch (Exception ex)
             {
