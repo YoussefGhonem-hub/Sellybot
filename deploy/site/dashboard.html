@@ -56,10 +56,11 @@
   .theme-btn{flex:none;margin-inline-start:auto;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;overflow:hidden;transition:border-color .2s,transform .2s}
   .theme-btn:hover{border-color:var(--brand);transform:rotate(-12deg)}
   @media (min-width:1440px){.nav-in{gap:24px}.links{gap:6px}.links button{padding:0 14px;font-size:14.5px}}
-  @media (min-width:761px) and (max-width:1240px){.links button{padding:0 9px}}
+  @media (min-width:761px) and (max-width:1320px){.links button{padding:0 9px}}
   @media (min-width:761px) and (max-width:1100px){.links button{padding:0 6px;font-size:13.5px}.logo small{display:none}.nav-in{gap:10px}}
   @media (min-width:761px) and (max-width:1060px){.acct .acct-txt{display:none}.acct .acct-btn{padding:4px 8px 4px 4px}}   /* just the picture, so every tab fits */
   @media (min-width:761px) and (max-width:840px){.logo > span{display:none}}   /* and just the logo's mark */
+  @media (min-width:761px) and (max-width:900px){.links .dd-car{display:none}}
   @media (min-width:761px) and (max-width:900px){.links{gap:0}.links button{padding:0 5px;font-size:13px}.nav-in{gap:8px;padding:0 12px}.theme-btn{width:34px;height:34px}}
   /* dropdowns in the navbar (الشات · المزيد): the menu hangs from the header (.nav), so the tabs' scroll box doesn't cut it off; JS lines it up under its button */
   .dd{display:flex;height:100%;flex:none}
@@ -120,15 +121,21 @@
     .links button:hover{background:var(--soft)}
     .links button.on{background:color-mix(in srgb,var(--brand) 12%,var(--card))}
     .links button.on:after{inset:10px 0 10px auto;width:3px;height:auto;border-radius:3px 0 0 3px}
-    /* in the sidebar a dropdown is just a titled group, always open */
+    /* in the sidebar a dropdown is a group that opens with a tap (the one with the open page opens with the sidebar) */
     .dd{display:block;height:auto;margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
     /* a plain item right after a group starts below a line too, so it doesn't read as part of that group */
     .links .dd + button{margin-top:6px;position:relative}
+    .links .dd + button[hidden] + button{margin-top:6px;position:relative}
+    .links .dd + button[hidden] + button:before{content:"";position:absolute;top:-4px;left:0;right:0;border-top:1px solid var(--line)}
     .links .dd + button:before{content:"";position:absolute;top:-4px;left:0;right:0;border-top:1px solid var(--line)}
-    .links .dd-btn{width:100%;padding:6px 14px 4px;font-size:12px;font-weight:600;color:var(--muted);cursor:default;pointer-events:none}
+    .links .dd-btn{width:100%;padding:12px 14px;font-size:15px;color:var(--ink);cursor:pointer;justify-content:flex-start}
+    .links .dd-btn .dd-car{display:block;margin-inline-start:auto;width:16px;height:16px}
+    .links .dd-btn.on{background:none;color:var(--brand);font-weight:600}
+    .dd.open > .dd-btn{font-weight:600}
     .links .dd-btn.on{background:none}
-    .links .dd-btn:after,.dd-car{display:none}
-    .dd-menu,.dd.open .dd-menu{position:static;display:flex;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;animation:none}
+    .links .dd-btn:after{display:none}
+    .dd-menu{position:static;display:none;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;animation:none}
+    .dd.open .dd-menu{display:flex;padding-inline-start:12px;animation:ddIn .16s ease-out}
     .links .dd-menu button{gap:0;padding:12px 14px;border-radius:12px;font-size:15px}
     .links .dd-menu button.on:after{display:block}
     .dd-ic,.links .dd-menu button.on .dd-ic{width:auto;height:auto;background:none;font-size:inherit;margin-inline-end:5px}
@@ -1349,7 +1356,8 @@
   .lk-strip b{color:var(--ac2,#3f3fb8)}
   .lk-strip .go{margin-inline-start:auto;font-weight:700;white-space:nowrap;color:var(--ac2,#3f3fb8)}
   .lk-strip[hidden]{display:none}
-  .pv-off{display:none!important}   /* a feature this store's plan doesn't include (applyPlanView) */
+  .pv-off{display:none!important}
+  .links .lk-off{display:none!important}   /* a closed account: the menu has «باقتي» only, until a plan or «المجانية» (applyLock) */   /* a feature this store's plan doesn't include (applyPlanView) */
   .sty.locked{position:relative}
   .sty.locked:after{content:"🔒";position:absolute;top:6px;left:6px;font-size:12px;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:var(--card);box-shadow:0 2px 6px rgba(0,0,0,.15)}
   .src .lk-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;color:#fff;background:linear-gradient(135deg,#5e8e3e,#95bf47)}
@@ -2281,14 +2289,20 @@
     <div class="nav-back" id="navBack"></div>
     <nav class="links" id="navLinks" hidden>
       <div class="side-head"><b>القائمة</b><button type="button" id="navClose" aria-label="اقفل القائمة">✕</button></div>
+      <!-- (the user, 2026-12-01) «باقتي» first, then the store's accounts and «متجري»; the rest in groups that open with a tap on a phone -->
+      <button data-tab="plan">💎 باقتي <span class="nb" id="planNb" hidden title="رد جديد من الإدارة على طلبك">1</span></button>
       <button data-tab="home" class="on">🏠 الرئيسية</button>
+      <!-- the store's own accounts the assistant answers on: WhatsApp, and Messenger + Instagram (hidden until MetaApp.Visible) -->
+      <div class="dd">
+        <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddLink">🔗 ربط بحساباتك <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="dd-menu" id="ddLink" role="menu" aria-label="ربط بحساباتك">
+          <button data-tab="wa" role="menuitem"><span class="dd-ic br" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#25d366"/><path fill="#fff" transform="translate(2.6 2.6) scale(.78)" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></span><span><b>واتساب</b><small>المساعد يرد على رقم واتساب متجرك</small></span></button>
+          <button data-tab="social" id="socialTabBtn" role="menuitem" hidden><span class="dd-ic br br2" aria-hidden="true"><svg viewBox="0 0 24 24"><defs><linearGradient id="ddMsG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0099ff"/><stop offset=".6" stop-color="#a033ff"/><stop offset=".9" stop-color="#ff5280"/><stop offset="1" stop-color="#ff7061"/></linearGradient></defs><path fill="url(#ddMsG)" d="M12 2C6.4 2 2 6.1 2 11.7c0 2.9 1.2 5.4 3.1 7.2.2.1.3.3.3.6l.1 1.8c0 .6.6.9 1.1.7l2-.9c.2-.1.4-.1.5 0 .9.3 1.9.4 2.9.4 5.6 0 10-4.1 10-9.7S17.6 2 12 2z"/><path fill="#fff" d="M6 14.5l2.9-4.7c.5-.7 1.5-.9 2.2-.4l2.3 1.8c.2.2.5.2.7 0l3.2-2.4c.4-.3 1 .2.7.6l-2.9 4.7c-.5.7-1.5.9-2.2.4l-2.3-1.8c-.2-.2-.5-.2-.7 0l-3.2 2.4c-.4.3-1-.2-.7-.6z"/></svg><svg viewBox="0 0 24 24"><defs><radialGradient id="ddIgG" cx=".3" cy="1.07" r="1.2"><stop offset="0" stop-color="#fdf497"/><stop offset=".08" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".62" stop-color="#d6249f"/><stop offset=".95" stop-color="#285aeb"/></radialGradient></defs><rect width="24" height="24" rx="7" fill="url(#ddIgG)"/><rect x="5" y="5" width="14" height="14" rx="4.2" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="12" cy="12" r="3.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="16.3" cy="7.7" r="1.1" fill="#fff"/></svg></span><span><b>مسنجر وإنستجرام</b><small>المساعد يرد على صفحتك والدايركت</small></span></button>
+          <button data-tab="telegram" data-feat="telegram" role="menuitem"><span class="dd-ic br" aria-hidden="true"><svg viewBox="0 0 24 24"><defs><linearGradient id="ddTgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#37aee2"/><stop offset="1" stop-color="#1e96c8"/></linearGradient></defs><circle cx="12" cy="12" r="12" fill="url(#ddTgG)"/><path fill="#fff" d="M5.4 11.8l10.9-4.2c.5-.2 1 .1.8 1l-1.9 8.8c-.1.6-.5.8-1 .5l-2.8-2.1-1.4 1.3c-.1.2-.3.3-.6.3l.2-2.9 5.3-4.8c.2-.2 0-.3-.3-.1l-6.5 4.1-2.8-.9c-.6-.2-.6-.6.1-1z"/></svg></span><span><b>تيليجرام</b><small>المساعد يرد على بوت متجرك</small></span></button>
+        </div>
+      </div>
       <!-- «متجري» (SellyStore): its files are shop-admin/*.js, loaded when it opens; hidden until the admin opens it to this store (me.shop) -->
       <button data-tab="shop" id="shopTabBtn" hidden>🏪 متجري <span class="nb" id="shopNb" hidden></span></button>
-      <button data-tab="customers" data-feat="crm">👥 زبايني</button>
-      <!-- «📊 تحليلات متجري» (Stats.cs, stats.js): the store's numbers from every place it sells -->
-      <button data-tab="stats" data-feat="stats">📊 تحليلات متجري</button>
-      <!-- SellyChat (Inbox.cs, inbox.html): one inbox for every channel; hidden until the admin opens it (me.hide "inbox") -->
-      <button data-tab="sellychat" data-feat="inbox">💬 محادثاتي</button>
       <button data-tab="data">📚 داتا المتجر <span class="nb" id="gapsNb" hidden title="أسئلة المساعد ماعرفش يرد عليها"></span></button>
       <div class="dd">
         <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddChat">🤖 الشات <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -2299,21 +2313,20 @@
           <button type="button" id="ddTryBot" role="menuitem"><span class="dd-ic">💬</span><span><b>جرّب مساعدك</b><small>كلّمه زي ما زبونك هيكلّمه</small></span></button>
         </div>
       </div>
-      <!-- the store's own accounts the assistant answers on: WhatsApp, and Messenger + Instagram (hidden until MetaApp.Visible) -->
+      <!-- the customers and the sales: «زبايني», «📊 تحليلات متجري» (Stats.cs, stats.js), «💬 محادثاتي» (Inbox.cs, hidden until the admin opens it), «📣 ابعت عرض» -->
       <div class="dd">
-        <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddLink">🔗 ربط بحساباتك <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-        <div class="dd-menu" id="ddLink" role="menu" aria-label="ربط بحساباتك">
-          <button data-tab="wa" role="menuitem"><span class="dd-ic br" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#25d366"/><path fill="#fff" transform="translate(2.6 2.6) scale(.78)" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></span><span><b>واتساب</b><small>المساعد يرد على رقم واتساب متجرك</small></span></button>
-          <button data-tab="social" id="socialTabBtn" role="menuitem" hidden><span class="dd-ic br br2" aria-hidden="true"><svg viewBox="0 0 24 24"><defs><linearGradient id="ddMsG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0099ff"/><stop offset=".6" stop-color="#a033ff"/><stop offset=".9" stop-color="#ff5280"/><stop offset="1" stop-color="#ff7061"/></linearGradient></defs><path fill="url(#ddMsG)" d="M12 2C6.4 2 2 6.1 2 11.7c0 2.9 1.2 5.4 3.1 7.2.2.1.3.3.3.6l.1 1.8c0 .6.6.9 1.1.7l2-.9c.2-.1.4-.1.5 0 .9.3 1.9.4 2.9.4 5.6 0 10-4.1 10-9.7S17.6 2 12 2z"/><path fill="#fff" d="M6 14.5l2.9-4.7c.5-.7 1.5-.9 2.2-.4l2.3 1.8c.2.2.5.2.7 0l3.2-2.4c.4-.3 1 .2.7.6l-2.9 4.7c-.5.7-1.5.9-2.2.4l-2.3-1.8c-.2-.2-.5-.2-.7 0l-3.2 2.4c-.4.3-1-.2-.7-.6z"/></svg><svg viewBox="0 0 24 24"><defs><radialGradient id="ddIgG" cx=".3" cy="1.07" r="1.2"><stop offset="0" stop-color="#fdf497"/><stop offset=".08" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".62" stop-color="#d6249f"/><stop offset=".95" stop-color="#285aeb"/></radialGradient></defs><rect width="24" height="24" rx="7" fill="url(#ddIgG)"/><rect x="5" y="5" width="14" height="14" rx="4.2" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="12" cy="12" r="3.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="16.3" cy="7.7" r="1.1" fill="#fff"/></svg></span><span><b>مسنجر وإنستجرام</b><small>المساعد يرد على صفحتك والدايركت</small></span></button>
-          <button data-tab="telegram" data-feat="telegram" role="menuitem"><span class="dd-ic br" aria-hidden="true"><svg viewBox="0 0 24 24"><defs><linearGradient id="ddTgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#37aee2"/><stop offset="1" stop-color="#1e96c8"/></linearGradient></defs><circle cx="12" cy="12" r="12" fill="url(#ddTgG)"/><path fill="#fff" d="M5.4 11.8l10.9-4.2c.5-.2 1 .1.8 1l-1.9 8.8c-.1.6-.5.8-1 .5l-2.8-2.1-1.4 1.3c-.1.2-.3.3-.6.3l.2-2.9 5.3-4.8c.2-.2 0-.3-.3-.1l-6.5 4.1-2.8-.9c-.6-.2-.6-.6.1-1z"/></svg></span><span><b>تيليجرام</b><small>المساعد يرد على بوت متجرك</small></span></button>
+        <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddSales">📈 زباينك <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="dd-menu" id="ddSales" role="menu" aria-label="زباينك ومبيعاتك">
+          <button data-tab="customers" data-feat="crm" role="menuitem"><span class="dd-ic">👥</span><span><b>زبايني</b><small>ملف لكل زبون بأوردراته</small></span></button>
+          <button data-tab="stats" data-feat="stats" role="menuitem"><span class="dd-ic">📊</span><span><b>تحليلات متجري</b><small>مبيعاتك وأحسن منتجاتك</small></span></button>
+          <button data-tab="sellychat" data-feat="inbox" role="menuitem"><span class="dd-ic">💬</span><span><b>محادثاتي</b><small>كل رسايل زباينك في مكان واحد</small></span></button>
+          <button data-tab="offers" data-feat="broadcast" id="bcTabBtn" class="nav2" role="menuitem"><span class="cn-nw">📣 ابعت عرض</span><span class="dd-ic cn-nm">📣</span><span class="cn-nm"><b>ابعت عرض</b><small>عرضك يوصل لزباينك</small></span></button>
         </div>
       </div>
-      <button data-tab="offers" data-feat="broadcast" id="bcTabBtn" class="nav2"><span class="cn-nw">📣 ابعت عرض</span><span class="dd-ic cn-nm">📣</span><span class="cn-nm"><b>ابعت عرض</b><small>عرضك يوصل لزباينك</small></span></button>
-      <button data-tab="council" data-feat="council" id="cnTabBtn" class="nav2"><span class="cn-nw">🧠 فكّر معانا</span><span class="dd-ic cn-nm">🧠</span><span class="cn-nm"><b>فكّر معانا</b><small>اعرض فكرتك وخد رأي واضح</small></span></button>
-      <button data-tab="plan">💎 باقتي <span class="nb" id="planNb" hidden title="رد جديد من الإدارة على طلبك">1</span></button>
       <div class="dd">
         <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddMore">✨ المزيد <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="dd-menu" id="ddMore" role="menu" aria-label="المزيد">
+          <button data-tab="council" data-feat="council" id="cnTabBtn" class="nav2" role="menuitem"><span class="cn-nw">🧠 فكّر معانا</span><span class="dd-ic cn-nm">🧠</span><span class="cn-nm"><b>فكّر معانا</b><small>اعرض فكرتك وخد رأي واضح</small></span></button>
           <button type="button" data-tab="calc" role="menuitem"><span class="dd-ic">🧮</span><span><b>احسبها الأول</b><small>الأوردر هيكسّبك كام بجد</small></span></button>
           <button type="button" data-href="reels.html" role="menuitem"><span class="dd-ic">🎬</span><span><b>ريلز</b><small>فيديوهات بتشرح الموقع</small></span></button>
           <button type="button" data-href="about.html" role="menuitem"><span class="dd-ic">ℹ️</span><span><b>من نحن</b><small>مين إحنا وخدماتنا</small></span></button>
@@ -4701,6 +4714,11 @@
     document.body.classList.toggle("nav-open", open);
     $("menuBtn").setAttribute("aria-expanded", open ? "true" : "false");
     showLiveChat(!open);   // the chat bubble would sit on top of the menu
+    // the group with the open page opens with the sidebar (after this click, which closes groups on its way up)
+    if (open) setTimeout(function () {
+      var it = document.querySelector('#navLinks .dd-menu [data-tab="' + current + '"]'), d = it && it.closest(".dd");
+      ddClose(d); if (d) { d.classList.add("open"); d.querySelector(".dd-btn").setAttribute("aria-expanded", "true"); }
+    }, 0);
   }
   $("menuBtn").onclick = function () { sideNav(!document.body.classList.contains("nav-open")); };
   $("navBack").onclick = $("navClose").onclick = function () { sideNav(false); };
@@ -4776,7 +4794,7 @@
     });
   });
   document.addEventListener("click", function (e) { if (!e.target.closest(".dd")) ddClose(); });
-  $("navLinks").addEventListener("scroll", function () { ddClose(); });
+  $("navLinks").addEventListener("scroll", function () { if (!matchMedia("(max-width:760px)").matches) ddClose(); });   // the sidebar scrolls with its groups open
   addEventListener("resize", function () { ddClose(); });
   $("acctBtn").onclick = function (e) { e.stopPropagation(); ddClose(); $("acctMenu").hidden = !$("acctMenu").hidden; };
   document.addEventListener("click", function (e) { if (!e.target.closest("#acct")) $("acctMenu").hidden = true; });
@@ -8506,22 +8524,13 @@
 
   // The tabs that go into «المزيد» when they don't fit: «فكّر معانا» first, then «ابعت عرض». Measured, not by width alone: the store's
   // name, the plan's features and the admin's tab all change how much room there is. In the phone's sidebar everything fits.
-  var navFit = (function () {
-    var off = $("bcTabBtn"), cn = $("cnTabBtn"), nav = off.parentNode, menu = $("ddMore"), mark = document.createComment("tabs that may move"), raf = 0;
-    nav.insertBefore(mark, off);
-    function fit() {
-      raf = 0;
-      nav.insertBefore(off, mark.nextSibling); nav.insertBefore(cn, off.nextSibling);
-      if (!matchMedia("(max-width:760px)").matches && !nav.hidden)
-        [cn, off].forEach(function (x) { if (nav.scrollWidth > nav.clientWidth + 1 && x.offsetParent) menu.insertBefore(x, menu.firstChild); });
-      document.querySelectorAll(".dd").forEach(function (d) { d.querySelector(".dd-btn").classList.toggle("on", !!d.querySelector('.dd-menu [data-tab="' + current + '"]')); });
-    }
-    function ask() { if (!raf) raf = requestAnimationFrame(fit); }
-    addEventListener("resize", ask);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(ask);
-    fit();
-    return ask;
-  })();
+  // every group of the menu: hidden when none of its items shows (not in the plan, or a closed account), and marked when its page is open
+  function navFit() {
+    document.querySelectorAll("#navLinks .dd").forEach(function (d) {
+      d.hidden = ![].some.call(d.querySelectorAll(".dd-menu > button"), function (b) { return !b.hidden && !b.classList.contains("pv-off") && !b.classList.contains("lk-off"); });
+      d.querySelector(".dd-btn").classList.toggle("on", !!d.querySelector('.dd-menu [data-tab="' + current + '"]'));
+    });
+  }
 
   // ---- the skill's text -> its parts. Works on a half-written answer too (live = still being written). ----
   function cnParse(text, live) {
@@ -9463,13 +9472,12 @@
   function applyLock() {
     var on = !!(me && me.lock);
     document.body.classList.toggle("acct-locked", on);
-    document.querySelectorAll(".links [data-tab]").forEach(function (b) {
-      var shut = on && lockedTab(b.dataset.tab);
-      b.querySelectorAll(".lk-ic").forEach(function (x) { if (!shut) x.remove(); });
-      if (!shut || b.querySelector(".lk-ic")) return;
-      var where = b.closest(".dd-menu") ? [b.querySelector("b")] : b.querySelector(".cn-nw") ? [b.querySelector(".cn-nw"), b.querySelector(".cn-nm b")] : [b];
-      where.forEach(function (w) { if (!w) return; var ic = document.createElement("span"); ic.className = "lk-ic"; ic.textContent = "🔒"; ic.setAttribute("aria-hidden", "true"); w.appendChild(ic); });
+    // closed: the menu keeps «باقتي» (and «متجري» while its own rent runs) and nothing else, until a plan or «المجانية»
+    document.querySelectorAll("#navLinks > button, #navLinks .dd-menu > button").forEach(function (b) {
+      var t = b.dataset.tab;
+      b.classList.toggle("lk-off", on && !(t === "plan" || t === "admin" || (t === "shop" && me.lock.shop)));
     });
+    navFit();
     var panel = document.querySelector('[data-panel="locked"]');
     // a web sign-up that hasn't picked «المجانية» yet: straight to the plans, once per visit
     if (on && me.lock.why === "start" && !applyLock.toPlans && $("appView") && !$("appView").hidden) { applyLock.toPlans = true; if (current !== "plan") { go("plan"); return; } }
