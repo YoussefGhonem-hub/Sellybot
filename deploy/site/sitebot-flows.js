@@ -35,15 +35,39 @@
   function dateAr(iso) { try { return new Date(iso).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return ""; } }
   function dashUrl(h) { return h.base + "dashboard.html"; }
   function goDash(h) { if (/dashboard\.html$/i.test(location.pathname)) location.reload(); else location.href = dashUrl(h); }
+  // «المجانية» (FreeTrial.cs): starts the free trial, and Meta's StartTrial from this page too (the server's id: counted once)
+  async function startFree(h) {
+    var r = await h.api("api/plans.ashx?action=trial", {});
+    if (!r.ok) { await h.say("⚠️ " + msgOf(r, "مقدرناش نبدأ التجربة دلوقتي.")); return false; }
+    try {
+      var a = await h.api("api/auth.ashx?action=ads");
+      if (a.ok && a.data && a.data.eid && window.sbTrack) {
+        window.sbTrack("StartTrial", { currency: "EGP", value: 0, content_name: "المجانية" }, { eid: a.data.eid, xid: a.data.xid, em: a.data.em });
+        await h.api("api/auth.ashx?action=ads-sent", {});
+      }
+    } catch (e) { }
+    var d = r.data || {};
+    h.note("الزائر بدأ التجربة المجانية («المجانية») دلوقتي");
+    await h.say("🎉 **التجربة المجانية بدأت!** " + (d.days || 7) + " أيام بكل المميزات، ولحد " + fmt(d.messages || 500) + " رسالة. ابدأ ضيف داتا متجرك من لوحة التحكم عشان المساعد يعرف يرد.");
+    return true;
+  }
   async function whoAmI(h) { var r = await h.api("api/auth.ashx?action=me"); return r.ok && r.data && r.data.slug ? r.data : null; }
   function msgOf(r, fallback) { return (r && r.data && r.data.message) || fallback || "حصلت مشكلة، جرّب تاني."; }
 
   // the buttons after an account is ready
   async function afterAccount(h, stop, store, isNew) {
     await h.say(isNew
-      ? "🎉 **حسابك اتعمل، وانت مسجّل دخول دلوقتي!**\nتجربتك المجانية بدأت: **7 أيام و500 رسالة** تجرّب بيها المساعد على داتا متجرك.\nلينك الشات بتاعك: " + h.base + "?store=" + store.slug
+      ? "🎉 **حسابك اتعمل، وانت مسجّل دخول دلوقتي!**\nابدأ «المجانية»: **7 أيام بكل المميزات و500 رسالة** تجرّب بيها المساعد على داتا متجرك، ببلاش.\nلينك الشات بتاعك: " + h.base + "?store=" + store.slug
       : "أهلاً بيك تاني يا **" + store.name + "** 👋 انت مسجّل دخول دلوقتي.");
     if (stop()) return { done: true };
+    var meNow = isNew ? await whoAmI(h) : null, canFree = !!(meNow && meNow.usage && meNow.usage.trialCan);
+    if (canFree) {
+      var f0 = await h.choose([{ label: "🎁 ابدأ التجربة المجانية", sub: "7 أيام بكل المميزات · 500 رسالة", v: "free" }, { label: "💎 اشترك في باقة", v: "plan" }]);
+      if (stop()) return { done: true };
+      if (f0.v === "plan") return plan(h, stop, {});
+      await startFree(h);
+      if (stop()) return { done: true };
+    }
     var pick = await h.choose([
       { label: "افتح لوحة التحكم ←", v: "dash" },
       { label: "💎 اشترك في باقة", v: "plan" },
@@ -127,7 +151,7 @@
         if (res.ok && res.data && res.data.slug) {
           var ads = res.data.ads || {};
           if (window.sbTrack) window.sbTrack("CompleteRegistration", {}, { eid: ads.eid, xid: ads.xid, em: f.email });   // Sellybot's ads (pixel.js, SellyAds.cs): a new account
-          h.note("الزائر عمل حساب جديد على Sellybot من الشات: متجر «" + res.data.name + "» بالمعرّف " + res.data.slug + "، وهو مسجّل دخول دلوقتي وفي التجربة المجانية");
+          h.note("الزائر عمل حساب جديد على Sellybot من الشات: متجر «" + res.data.name + "» بالمعرّف " + res.data.slug + "، وهو مسجّل دخول دلوقتي. التجربة المجانية لسه مابدأتش: بتبدأ لما يختار «المجانية»");
           if (a && a.cont) { await h.say("🎉 حسابك اتعمل وانت مسجّل دخول دلوقتي! نكمّل 👇"); return { store: res.data }; }
           return afterAccount(h, stop, res.data, true);
         }
@@ -291,11 +315,16 @@
       if (c.kind === "downgrade") return "تبدأ بعد باقتك · " + fmt(mineP) + " ج.م" + wa;
       return fmt(mineP) + " ج.م في الشهر" + wa;
     }
+    // «المجانية»: first, while this store can still take it
+    var canFree = !!(me.usage && me.usage.trialCan) && !(me.plan && me.plan.name);
+    if (canFree && /مجان|تجرب|free/i.test(String((a && a.plan) || ""))) { await startFree(h); return { done: true }; }
     var chosen = null, want = String((a && a.plan) || "").replace(/\s/g, "");
     if (want) chosen = plans.filter(function (p) { var n = String(p.name).replace(/\s/g, ""); return n === want || n.indexOf(want) >= 0 || want.indexOf(n) >= 0; })[0] || null;
     if (!chosen) {
       await h.say("اختار الباقة 💎" + (me.plan && me.plan.name ? " (انت دلوقتي على باقة " + me.plan.name + ")" : ""));
-      var pk = await h.choose(plans.map(function (p) { return { label: p.name + (p.isFeatured ? " ⭐" : ""), sub: sub(p), plan: p }; }));
+      var pk = await h.choose((canFree ? [{ label: "المجانية 🎁", sub: "7 أيام بكل المميزات · 500 رسالة · ببلاش", free: true }] : [])
+        .concat(plans.map(function (p) { return { label: p.name + (p.isFeatured ? " ⭐" : ""), sub: sub(p), plan: p }; })));
+      if (pk.free) { await startFree(h); return { done: true }; }
       chosen = pk.plan;
     } else await h.say("باقة **" + chosen.name + "**: " + sub(chosen));
     if (stop()) return { cancelled: true, silent: true };

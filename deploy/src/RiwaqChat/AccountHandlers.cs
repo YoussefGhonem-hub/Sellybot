@@ -76,7 +76,7 @@ namespace RiwaqChat
             if (!Billing.Locked(c, s)) return null;
             bool trial = Billing.OnTrial(s); var sh = Shops.ByStore(c, s.Id);
             return new Dictionary<string, object> {
-                { "why", trial ? "trial" : "plan" }, { "at", (trial ? Billing.TrialEnds(c, s) : s.PlanEndsAt.Value).ToString("o") }, { "plan", trial ? "" : s.PlanName ?? "" },
+                { "why", trial ? (s.TrialAt.HasValue || s.ParentId.HasValue ? "trial" : "start") : "plan" },   // start = a web sign-up that hasn't picked «المجانية» yet { "at", (trial ? Billing.TrialEnds(c, s) : s.PlanEndsAt.Value).ToString("o") }, { "plan", trial ? "" : s.PlanName ?? "" },
                 { "shop", sh != null && (Shops.HasService(c, s, sh) || Shops.InGrace(c, s, sh) || Shops.InFree(sh)) }, { "message", PlanLockModule.Message } };
         }
 
@@ -210,6 +210,8 @@ namespace RiwaqChat
                         if (s == null || !Web.CheckPassword(password, s.PasswordHash)) { Web.Error(res, 401, "bad_login", "بيانات الدخول أو الباسورد غلط."); return; }
                         Web.SignIn(ctx, s.Id);
                         MerchantReach.Login(ctx, c, s.Id);   // «📈 نشاط التجار»: the last sign-in, and from where
+                        // the phone app shows no plans: a web sign-up that never picked «المجانية» gets its trial when it signs in there (FreeTrial.cs)
+                        if (!string.IsNullOrWhiteSpace(Web.Str(b, "device", 80)) && FreeTrial.Cant(s) == null) { FreeTrial.StartQuiet(c, s.Id); s = Db.StoreById(c, s.Id); }
                         Web.Json(res, 200, StoreApp.WithDevice(c, s.Id, b, Me.Describe(c, s)));   // the phone app: its long sign-in on this device
                         return;
                     }
@@ -233,6 +235,8 @@ namespace RiwaqChat
                         if (Db.StoreByEmail(c, email) != null) { Web.Error(res, 409, "email_taken", "الإيميل ده عنده حساب بالفعل، سجّل دخول."); return; }
 
                         int id = Create(c, name, slug, email, password, phone);
+                        // the website: the free trial starts when the owner picks «المجانية» in «باقتي» (FreeTrial.cs); the phone app keeps it from now
+                        if (string.IsNullOrWhiteSpace(Web.Str(b, "device", 80))) FreeTrial.Wait(c, id);
                         // «دعوة تاجر»: the store whose invite link brought this one (the browser's sb_ref cookie, or "ref" from the phone app)
                         Referral.Join(c, ctx, id, email, phone, Web.Str(b, "ref", 40));
                         Web.SignIn(ctx, id);

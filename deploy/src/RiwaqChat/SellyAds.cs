@@ -2,6 +2,9 @@
 // IP, the browser and the cookies. A new account now also goes to Meta from our server (the Conversions API) with the owner's email and
 // WhatsApp number and the account's id, all SHA-256 as Meta asks, and the visitor's own IP (VisitorIp). The page's pixel (pixel.js) sends
 // the same event with the same event id ("sb-reg-<id>") and the same external_id, so Meta counts it once.
+// StartTrial since «المجانية» (the user, 2026-12-01, FreeTrial.cs): the moment the owner picks it, sent at once (TrialNow) with that request's
+// IP, browser and cookies; the page sends its copy right after (PageTrial, the same id). Accounts made before kept the old rule below until
+// their 7 days pass (their TrialAt is their sign-up).
 // StartTrial (the marketer, same day; value 0 since 2026-12-01): once per account, from the server only, the first time the owner really starts:
 // adds their store's data, links a channel (WhatsApp, Messenger/Instagram, Telegram), sends «متجري» for review, or their assistant answers a
 // customer on their own website (the chat widget: AdBotAt, stamped by ChatHandler through BotUsed). It happens later, in the dashboard or the
@@ -166,9 +169,57 @@ IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSu
         }
 
         // ---------- StartTrial: the first real step, once per account (Jobs.cs, every 5 minutes) ----------
-        const string Started = @"(EXISTS (SELECT 1 FROM dbo.KnowledgeItems k WHERE k.StoreId=s.Id) OR s.WaNumber IS NOT NULL
+        // «المجانية» picked (its TrialAt comes after the sign-up), or for an account made before it (TrialAt = its sign-up) the old first step
+        const string Started = @"(s.TrialAt > DATEADD(SECOND, 1, s.CreatedAt) OR (s.TrialAt <= DATEADD(SECOND, 1, s.CreatedAt) AND (EXISTS (SELECT 1 FROM dbo.KnowledgeItems k WHERE k.StoreId=s.Id) OR s.WaNumber IS NOT NULL
   OR EXISTS (SELECT 1 FROM dbo.MetaLinks m WHERE m.StoreId=s.Id) OR EXISTS (SELECT 1 FROM dbo.TgLinks t WHERE t.StoreId=s.Id)
-  OR EXISTS (SELECT 1 FROM dbo.Shops h WHERE h.StoreId=s.Id AND h.SubmittedAt IS NOT NULL) OR s.AdBotAt IS NOT NULL)";
+  OR EXISTS (SELECT 1 FROM dbo.Shops h WHERE h.StoreId=s.Id AND h.SubmittedAt IS NOT NULL) OR s.AdBotAt IS NOT NULL)))";
+        static Dictionary<string, object> TrialEvent(int id, string email, string phone, string ip, string ua, string fbp, string fbc, string url)
+        {
+            return new Dictionary<string, object> { { "event_name", "StartTrial" }, { "event_time", Unix(DateTime.UtcNow) }, { "event_id", "sb-trial-" + id },
+                { "action_source", "website" }, { "event_source_url", string.IsNullOrEmpty(url) ? "https://sellybot.online/dashboard.html" : url },
+                { "user_data", User(id, email, phone, string.IsNullOrEmpty(ip) ? null : ip, ua, fbp, fbc) },
+                { "custom_data", new Dictionary<string, object> { { "value", 0 }, { "currency", "EGP" }, { "content_name", "المجانية" } } } };   // value 0: the marketer, 2026-12-01
+        }
+        // «المجانية» picked just now (FreeTrial.Start): StartTrial at once, with this request's own IP, browser and cookies (the sign-up's
+        // when this one has none); a web sign-up only. Three tries; if all fail the job lane tries again (AdTrialAt back to NULL).
+        public static void TrialNow(SqlConnection c, HttpRequest req, int storeId)
+        {
+            try
+            {
+                string email, phone, ip0, ua0, fbp0, fbc0;
+                using (var cmd = Db.Cmd(c, "SELECT OwnerEmail, OwnerPhone, AdIp, AdUa, AdFbp, AdFbc FROM dbo.Stores WHERE Id=@s AND AdIp IS NOT NULL AND AdTrialAt IS NULL AND IsAdmin=0", "@s", storeId))
+                using (var r = cmd.ExecuteReader())
+                {
+                    if (!r.Read()) return;   // not a web sign-up, or already sent
+                    email = r[0] as string; phone = r[1] as string; ip0 = r[2] as string; ua0 = r[3] as string; fbp0 = r[4] as string; fbc0 = r[5] as string;
+                }
+                Cookies(req, c, storeId, fbp0, fbc0);
+                string token = Token(c); if (token == null) return;
+                if ((Billing.Get(c, TrialKey) ?? "").StartsWith("error: " + Refused)) return;   // wait for a new token
+                int n; using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdTrialAt=SYSUTCDATETIME() WHERE Id=@s AND AdTrialAt IS NULL", "@s", storeId)) n = cmd.ExecuteNonQuery();
+                if (n == 0) return;
+                string ip = VisitorIp(req) ?? (string.IsNullOrEmpty(ip0) ? null : ip0), ua = req.UserAgent ?? ua0; if (ua != null && ua.Length > 500) ua = ua.Substring(0, 500);
+                string fbp = Cookie(req, "_fbp", @"^fb\.\d\.\d{10,14}\.\d{1,25}$", 80) ?? fbp0, fbc = Cookie(req, "_fbc", @"^fb\.\d\.\d{10,14}\.[A-Za-z0-9_\-]{8,500}$", 600) ?? fbc0;
+                string body = Body(c, TrialEvent(storeId, email, phone, ip, ua, fbp, fbc, PlanUrl));
+                HostingEnvironment.QueueBackgroundWorkItem(async ct =>
+                {
+                    int[] wait = { 0, 30, 300 };
+                    for (int i = 0; i < wait.Length && !ct.IsCancellationRequested; i++)
+                    {
+                        if (wait[i] > 0) { try { await Task.Delay(wait[i] * 1000, ct); } catch (TaskCanceledException) { return; } }
+                        string err = await PostAsync(token, body); bool again = err != null && !err.StartsWith(Refused);
+                        try { using (var c2 = Db.Open()) Billing.Set(c2, TrialKey, (err == null ? "ok" : "error: " + err) + "|" + Now()); } catch (Exception ex) { Log.Error(ex); }
+                        if (err == null) return;
+                        if (!again || i == wait.Length - 1)
+                        {
+                            try { using (var c2 = Db.Open()) using (var cmd = Db.Cmd(c2, "UPDATE dbo.Stores SET AdTrialAt=NULL WHERE Id=@s", "@s", storeId)) cmd.ExecuteNonQuery(); } catch (Exception ex) { Log.Error(ex); }
+                            return;
+                        }
+                    }
+                });
+            }
+            catch (Exception ex) { Log.Error(ex); }
+        }
 
         // The assistant answered a customer on the owner's own website (ChatHandler, after the reply): written once per store; the
         // stores already written are remembered so a busy chat costs no more database writes.
@@ -187,7 +238,7 @@ IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSu
             try { await Subscribes(c, token, ct); } catch (Exception ex) { Log.Error(ex); }
             var due = new List<Due>();
             using (var cmd = Db.Cmd(c, "SELECT TOP 20 s.Id, s.OwnerEmail, s.OwnerPhone, s.AdIp, s.AdUa, s.AdFbp, s.AdFbc, s.AdUrl FROM dbo.Stores s WHERE s.AdIp IS NOT NULL AND s.AdTrialAt IS NULL"
-                + " AND s.CreatedAt > DATEADD(DAY, -7, SYSUTCDATETIME()) AND " + Started + " ORDER BY s.Id"))
+                + " AND ISNULL(s.TrialAt, s.CreatedAt) > DATEADD(DAY, -7, SYSUTCDATETIME()) AND " + Started + " ORDER BY s.Id"))
             using (var r = cmd.ExecuteReader())
                 while (r.Read()) due.Add(new Due { Id = (int)r[0], Email = r[1] as string, Phone = r[2] as string, Ip = r[3] as string, Ua = r[4] as string, Fbp = r[5] as string, Fbc = r[6] as string, Url = r[7] as string });
             foreach (var d in due)
@@ -195,10 +246,7 @@ IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSu
                 if (ct.IsCancellationRequested) return;
                 int n; using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdTrialAt=SYSUTCDATETIME() WHERE Id=@s AND AdTrialAt IS NULL", "@s", d.Id)) n = cmd.ExecuteNonQuery();
                 if (n == 0) continue;   // another run took it
-                var ev = new Dictionary<string, object> { { "event_name", "StartTrial" }, { "event_time", Unix(DateTime.UtcNow) }, { "event_id", "sb-trial-" + d.Id },
-                    { "action_source", "website" }, { "event_source_url", string.IsNullOrEmpty(d.Url) ? "https://sellybot.online/dashboard.html" : d.Url },
-                    { "user_data", User(d.Id, d.Email, d.Phone, string.IsNullOrEmpty(d.Ip) ? null : d.Ip, d.Ua, d.Fbp, d.Fbc) },
-                    { "custom_data", new Dictionary<string, object> { { "value", 0 }, { "currency", "EGP" } } } };   // value 0: the marketer, 2026-12-01
+                var ev = TrialEvent(d.Id, d.Email, d.Phone, d.Ip, d.Ua, d.Fbp, d.Fbc, d.Url);
                 string err = await PostAsync(token, Body(c, ev));
                 Billing.Set(c, TrialKey, (err == null ? "ok" : "error: " + err) + "|" + Now());
                 if (err != null)
@@ -215,7 +263,7 @@ IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSu
         {
             var none = new Dictionary<string, object>();
             if (s == null || AdminAuth.Current(ctx).HasValue) return none;   // the admin opened the account (store-login): not the owner's browser
-            using (var cmd = Db.Cmd(c, @"SELECT CASE WHEN s.AdIp IS NULL OR s.AdTrialPxAt IS NOT NULL OR s.CreatedAt <= DATEADD(DAY, -7, SYSUTCDATETIME())
+            using (var cmd = Db.Cmd(c, @"SELECT CASE WHEN s.AdIp IS NULL OR s.AdTrialPxAt IS NOT NULL OR ISNULL(s.TrialAt, s.CreatedAt) <= DATEADD(DAY, -7, SYSUTCDATETIME())
     OR s.AdTrialAt < DATEADD(HOUR, -47, SYSUTCDATETIME()) THEN 0 WHEN " + Started + " THEN 2 ELSE 1 END FROM dbo.Stores s WHERE s.Id=@s", "@s", s.Id))
             {
                 var v = cmd.ExecuteScalar(); int k = v == null || v is DBNull ? 0 : Convert.ToInt32(v);

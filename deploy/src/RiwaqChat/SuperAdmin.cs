@@ -715,7 +715,13 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
         }
         // a store with no plan is on the free trial (the admin's own store keeps its unit limit)
         public static bool OnTrial(StoreInfo s) { return !s.PlanId.HasValue && !s.IsAdmin; }
-        public static DateTime TrialEnds(SqlConnection c, StoreInfo s) { var at = DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc); return at.AddDays(s.ParentId.HasValue ? 0 : TrialDays(c, at)); }   // a merchant's second store has no trial (ShopBrands.cs)
+        // from when it started (FreeTrial.cs: picking «المجانية»); not started yet = over at sign-up, so the account stays closed but «باقتي»
+        public static DateTime TrialEnds(SqlConnection c, StoreInfo s)
+        {
+            var made = DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc);
+            if (!s.TrialAt.HasValue || s.ParentId.HasValue) return made;
+            return DateTime.SpecifyKind(s.TrialAt.Value, DateTimeKind.Utc).AddDays(TrialDays(c, made));
+        }   // a merchant's second store has no trial (ShopBrands.cs)
         public static bool TrialEnded(SqlConnection c, StoreInfo s) { return OnTrial(s) && DateTime.UtcNow >= TrialEnds(c, s); }
         // «محدش يستخدم أي ميزة من غير اشتراك» (the user, 2026-12-01): the trial ended with no plan, or the plan ended. Everything is closed
         // then but «باقتي», support and the account (PlanLock.cs); «متجري» stays open while its own rent runs.
@@ -728,7 +734,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
         public static int TrialUsed(SqlConnection c, StoreInfo s)
         {
             using (var cmd = Db.Cmd(c, "SELECT ISNULL(SUM(Messages), 0) FROM dbo.UsageMonthly WHERE StoreId=@s AND Month >= @m",
-                "@s", s.Id, "@m", s.CreatedAt.ToString("yyyy-MM", CultureInfo.InvariantCulture)))
+                "@s", s.Id, "@m", (s.TrialAt ?? s.CreatedAt).ToString("yyyy-MM", CultureInfo.InvariantCulture)))
                 return Convert.ToInt32(cmd.ExecuteScalar());
         }
 
@@ -757,7 +763,9 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                 pct = ended ? 100 : used * 100.0 / msgLimit;
                 trialInfo = new Dictionary<string, object> {
                     { "trialUsed", used }, { "trialEnds", ends.ToString("o") }, { "trialEnded", ended }, { "trialDays", s.ParentId.HasValue ? 0 : TrialDays(c, DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc)) },
-                    { "trialDaysLeft", ended ? 0 : (int)Math.Ceiling((ends - DateTime.UtcNow).TotalDays) } };
+                    { "trialDaysLeft", ended ? 0 : (int)Math.Ceiling((ends - DateTime.UtcNow).TotalDays) },
+                    // «المجانية» (FreeTrial.cs): started, or still to pick (a web sign-up; once per store)
+                    { "trialStarted", s.TrialAt.HasValue }, { "trialCan", FreeTrial.Cant(s) == null } };
             }
             else
             {
@@ -1206,7 +1214,8 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                 { "planExpired", hasPlan && ends.HasValue && ends.Value < DateTime.UtcNow },
                 // free trial: its allowance is a number of messages, not units
                 { "trial", trial }, { "msgLimit", trial ? freeMessages : 0 },
-                { "trialEnds", trial ? DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc).AddDays(r["ParentId"] is int ? 0 : trialDays(DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc))).ToString("o") : "" },
+                { "trialEnds", trial ? (r["TrialAt"] is DateTime ? DateTime.SpecifyKind((DateTime)r["TrialAt"], DateTimeKind.Utc) : DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc)).AddDays(r["ParentId"] is int || !(r["TrialAt"] is DateTime) ? 0 : trialDays(DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc))).ToString("o") : "" },
+                { "trialStarted", trial && r["TrialAt"] is DateTime },
                 { "parentId", r["ParentId"] is int ? r["ParentId"] : null }, { "parentName", r["ParentName"] as string ?? "" },   // a merchant's second store and its main one (ShopBrands.cs)
                 { "messages", u.Messages }, { "used", u.Weighted }, { "costEgp", Math.Round(Billing.UsdForUnits(u.Weighted) * rate, 2) },
                 { "chars", Convert.ToInt64(r["Chars"]) }, { "openTickets", r["OpenTickets"] }, { "created", Billing.Iso(r["CreatedAt"]) },
@@ -1215,7 +1224,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
         }
 
         const string StoreSelect = @"SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.Status, s.IsAdmin, s.MonthlyTokenLimit, s.PlanId, s.PlanName, s.PlanEndsAt, s.CreatedAt,
-  s.ShopifyDomain, s.ShopifyShop, s.AllowedOrigins, s.BubbleStyle, s.BrandColor, s.OwnerPhone, s.ParentId, (SELECT p.Name FROM dbo.Stores p WHERE p.Id = s.ParentId) AS ParentName,
+  s.ShopifyDomain, s.ShopifyShop, s.AllowedOrigins, s.BubbleStyle, s.BrandColor, s.OwnerPhone, s.ParentId, s.TrialAt, (SELECT p.Name FROM dbo.Stores p WHERE p.Id = s.ParentId) AS ParentName,
   ISNULL(u.Messages,0) AS Messages, ISNULL(u.InputTokens,0) AS I, ISNULL(u.CacheReadTokens,0) AS CR, ISNULL(u.CacheWriteTokens,0) AS CW, ISNULL(u.OutputTokens,0) AS O,
   (SELECT ISNULL(SUM(CAST(LEN(k.Content) AS BIGINT)),0) FROM dbo.KnowledgeItems k WHERE k.StoreId = s.Id) AS Chars,
   (SELECT COUNT(*) FROM dbo.Tickets t WHERE t.StoreId = s.Id AND t.Status = 'open') AS OpenTickets
@@ -1906,6 +1915,7 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
                         if (!Billing.PayQrServe(c, res)) Web.Error(res, 404, "not_found");
                         return;
                     }
+                    if (post && req.QueryString["action"] == "trial") { FreeTrial.Start(ctx, c, res); return; }
                     if (post || req.QueryString["mine"] == "1") { Mine(ctx, c, post); return; }
                     var wa = Billing.WhatsApp(c);
                     Web.Json(res, 200, new Dictionary<string, object>

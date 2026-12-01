@@ -47,7 +47,7 @@ namespace RiwaqChat
                     type = "string", @enum = Forms,
                     description = "signup = حساب جديد وتجربة مجانية، login = تسجيل دخول، plan = اشتراك أو تجديد أو ترقية باقة، whatsapp = أرقام واتساب زيادة على باقته (الواتساب نفسه جوه كل الباقات من 1 ديسمبر 2026، ومفيش اشتراك واتساب لوحده: اللي عايز الواتساب يشترك في باقة بـ form=plan)، ticket = تذكرة دعم لمشكلة في حسابه."
                 }),
-                ["plan"] = JsonSerializer.SerializeToElement(new { type = "string", description = "مع form=plan بس: اسم الباقة لو الزائر حددها (الاقتصادية / الأساسية / المتقدمة / الاحترافية)." }),
+                ["plan"] = JsonSerializer.SerializeToElement(new { type = "string", description = "مع form=plan بس: اسم الباقة لو الزائر حددها (المجانية / الاقتصادية / الأساسية / المتقدمة / الاحترافية). «المجانية» = يبدأ التجربة المجانية." }),
                 ["coupon"] = JsonSerializer.SerializeToElement(new { type = "string", description = "مع form=plan بس: كود كوبون الخصم لو الزائر كتبه في الشات (زي SB7K2Q9M)، زي ما كتبه بالظبط." }),
             };
             t.Tools.Add(new ChatHandler.ExtraTool

@@ -159,7 +159,7 @@ IF @@ROWCOUNT = 0 INSERT INTO dbo.StoreSeen(StoreId, LastAt, Via, Platform, AppV
             var ch = Channels(c);
             var drafts = Drafts(c);
             using (var cmd = Db.Cmd(c, @"
-SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.OwnerPhone, s.Status, s.PlanId, s.PlanName, s.PlanEndsAt, s.CreatedAt, s.WaNumber, s.WaUntil,
+SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.OwnerPhone, s.Status, s.PlanId, s.PlanName, s.PlanEndsAt, s.CreatedAt, s.TrialAt, s.WaNumber, s.WaUntil,
   v.LastAt, v.Via, v.Platform, v.AppVer, v.LoginAt, v.LoginVia, v.WelcomeAt, v.WelcomeNote,
   (SELECT COUNT(*) FROM dbo.StoreDays d WHERE d.StoreId=s.Id AND d.Day >= @d7) AS D7,
   (SELECT COUNT(*) FROM dbo.StoreDays d WHERE d.StoreId=s.Id AND d.Day >= @d30) AS D30,
@@ -202,7 +202,7 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
                         { "status", r["Status"] }, { "created", Iso(r["CreatedAt"]) },
                         { "plan", hasPlan ? r["PlanName"] as string : null }, { "planEndsAt", ends.HasValue ? ends.Value.ToString("o") : "" },
                         { "planExpired", hasPlan && ends.HasValue && ends.Value < DateTime.UtcNow },
-                        { "trial", !hasPlan }, { "trialEnds", !hasPlan ? created.AddDays(trialDays(created)).ToString("o") : "" },
+                        { "trial", !hasPlan }, { "trialEnds", !hasPlan ? (r["TrialAt"] is DateTime ? DateTime.SpecifyKind((DateTime)r["TrialAt"], DateTimeKind.Utc).AddDays(trialDays(created)) : created).ToString("o") : "" }, { "trialStarted", !hasPlan && r["TrialAt"] is DateTime },
                         { "lastAt", Iso(last) }, { "via", via }, { "platform", plat }, { "appVer", r["AppVer"] as string ?? "" },
                         { "loginAt", Iso(r["LoginAt"]) }, { "loginVia", r["LoginVia"] as string ?? "" },
                         { "d7", r["D7"] }, { "d30", r["D30"] }, { "web30", r["Web30"] }, { "app30", r["App30"] }, { "desk30", r["Desk30"] },

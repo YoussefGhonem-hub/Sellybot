@@ -22,6 +22,7 @@ namespace RiwaqChat
         public bool WaEnabled;
         public DateTime? WaLastAt;
         public DateTime? WaUntil;          // the WhatsApp service (an add-on on any plan) runs until then (WaAccount.HasService)
+        public DateTime? TrialAt;          // when the free trial started (FreeTrial.cs: null = a web sign-up that hasn't picked «المجانية» yet)
         public DateTime? WaFreeUntil;      // the free WhatsApp days (WaAccount.InFree): set once, when the first number is linked
         public string WaFreeNumber;        // the number that took them: one free try per number, on any store
         public bool CoOn;                  // ordering from the chat (Shopify draft orders)
@@ -157,7 +158,7 @@ namespace RiwaqChat
             {
                 lock (Lock)
                 {
-                    if (!ensured) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); ensured = true; try { Shops.Ensure(c); try { RentGift.Ensure(c); } catch (Exception ex) { Log.Error(ex); } PlanGate.Seed(c); Billing.EnsurePriceLocks(c); Billing.EnsureContactNumber(c); Billing.EnsureContactNumber2(c); try { WaTrace.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { SellyAds.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { WaSignup.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { MerchantHello.Ensure(c); } catch (Exception ex) { Log.Error(ex); } AdminApp.Ensure(c); StoreApp.Ensure(c); PlanCoupons.Ensure(c); try { MetaPosts.Ensure(c); } catch (Exception ex) { Log.Error(ex); } StoreEvents.Ensure(c); MerchantReach.Ensure(c); SiteBot.Ensure(c); try { Gaps.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { Stats.Ensure(c); } catch (Exception ex) { Log.Error(ex); } ShopDemo.Start(); StatsDemo.Start(); } finally { Jobs.Start(); AdminLive.Start(); StoreLive.Start(); } }
+                    if (!ensured) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); ensured = true; try { Shops.Ensure(c); try { RentGift.Ensure(c); } catch (Exception ex) { Log.Error(ex); } PlanGate.Seed(c); Billing.EnsurePriceLocks(c); Billing.EnsureContactNumber(c); Billing.EnsureContactNumber2(c); try { WaTrace.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { SellyAds.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { FreeTrial.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { WaSignup.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { MerchantHello.Ensure(c); } catch (Exception ex) { Log.Error(ex); } AdminApp.Ensure(c); StoreApp.Ensure(c); PlanCoupons.Ensure(c); try { MetaPosts.Ensure(c); } catch (Exception ex) { Log.Error(ex); } StoreEvents.Ensure(c); MerchantReach.Ensure(c); SiteBot.Ensure(c); try { Gaps.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { Stats.Ensure(c); } catch (Exception ex) { Log.Error(ex); } ShopDemo.Start(); StatsDemo.Start(); } finally { Jobs.Start(); AdminLive.Start(); StoreLive.Start(); } }
                 }
             }
             return c;
@@ -297,6 +298,7 @@ namespace RiwaqChat
                 NextPlanName = r["NextPlanName"] as string,
                 NextDays = r["NextDays"] is int ? (int)r["NextDays"] : 0,
                 ParentId = ShopBrands.Parent(r),
+                TrialAt = StoreApp.When(r, "TrialAt"),
                 SignedOutAt = StoreApp.When(r, "SignedOutAt"), DeleteAskedAt = StoreApp.When(r, "DeleteAskedAt"),
             };
         }

@@ -2686,7 +2686,7 @@
           (s.next ? '<div class="r"><span>الباقة الجاية</span><b>⬇️ ' + esc(s.next.name) + ' · من ' + date(s.next.startsAt) + ' لحد ' + date(s.next.endsAt) +
             ' <button type="button" class="btn ghost sm" id="sbNextCancel">إلغاء التغيير</button></b></div>' : '') + '</div>'
           : '<div class="calc" style="margin:0 0 14px">' + (s.trial ? 'المتجر ده مالوش باقة، فهو على التجربة المجانية: ' + fmt(s.msgLimit) + ' رسالة مرة واحدة، ' +
-            (s.trialEnds && new Date(s.trialEnds) <= new Date() ? '<b>خلصت يوم ' + date(s.trialEnds) + '</b> والمساعد واقف لحد ما يشترك.' : 'لحد يوم ' + date(s.trialEnds) + '.') + ' (استخدم الشهر ده ' + fmt(s.messages) + ')'
+            (s.trialStarted === false ? '<b>لسه مابدأهاش</b>: بتبدأ لما يختار «المجانية» من «باقتي».' : s.trialEnds && new Date(s.trialEnds) <= new Date() ? '<b>خلصت يوم ' + date(s.trialEnds) + '</b> والمساعد واقف لحد ما يشترك.' : 'لحد يوم ' + date(s.trialEnds) + '.') + ' (استخدم الشهر ده ' + fmt(s.messages) + ')'
           : 'المتجر ده مالوش باقة. حده الحالي ' + fmt(s.limitUsd, 2) + '$ في الشهر.') + '</div>') +
         // the WhatsApp service renews on its own monthly date (requests from «الطلبات»)
         '<div class="calc" style="margin:0 0 14px"><div class="r"><span>📱 خدمة الواتساب</span><b>' + (s.waAlways ? "شغالة دايمًا (متجر الإدارة)"

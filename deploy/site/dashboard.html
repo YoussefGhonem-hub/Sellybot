@@ -486,6 +486,9 @@
   .pl .pl-all{align-self:flex-start;border:0;background:none;padding:2px 0 10px;font:inherit;font-size:13px;font-weight:700;color:var(--brand);cursor:pointer}
   .pl.all .pl-all{display:none}
   .pl .pl-go{width:100%;padding:13px;font-size:15.5px;margin-top:auto}
+  /* «المجانية»: the free trial as a plan (FreeTrial.cs) */
+  .pl.free:not(.cur){border:2px dashed color-mix(in srgb,#16a34a 45%,var(--line))}
+  .pl.free .pl-go:not(.ghost){background:linear-gradient(135deg,#16a34a,#22c55e);border-color:transparent}
   @media (max-width:520px){.pl-grid{grid-template-columns:1fr}}
   /* the request: a sheet from the bottom on a phone, a window in the middle on a computer */
   .rq-dim{position:fixed;inset:0;z-index:66;background:rgba(15,23,42,.55);backdrop-filter:blur(2px);animation:rqIn .2s both}
@@ -5059,13 +5062,14 @@
   var plansData = null, mineReady = false;
   function renderMyPlan() {
     var p = me.plan || {}, pct = Math.round(me.usage.pct), left = me.usage.msgLeft, tu = me.usage;
-    var status = !p.name ? (tu.trialEnded ? '<span class="st-pill" style="background:#fdecea;color:#b23324;border-color:transparent">التجربة خلصت</span>'
+    var status = !p.name ? (tu.trialStarted === false ? '<span class="st-pill open">🎁 التجربة المجانية مستنياك</span>' : tu.trialEnded ? '<span class="st-pill" style="background:#fdecea;color:#b23324;border-color:transparent">التجربة خلصت</span>'
                                           : '<span class="st-pill">تجربة مجانية · فاضل ' + fmt(tu.trialDaysLeft) + ' يوم</span>')
       : p.expired ? '<span class="st-pill" style="background:#fdecea;color:#b23324;border-color:transparent">الاشتراك خلص</span>'
       : '<span class="st-pill answered">شغالة · فاضل ' + fmt(p.daysLeft) + ' يوم</span>';
     $("myPlan").innerHTML =
       '<div><div class="hint">باقتك الحالية</div><div class="mp-name">' + esc(p.name || "التجربة المجانية") + '</div>' + status +
-      '<p class="hint" style="margin:10px 0 0">' + (p.name ? (p.expired ? "خلصت يوم " + dateAr(p.endsAt) + ". المساعد متوقف لحد ما تجدد." : "بتخلص يوم " + dateAr(p.endsAt) + "، وبعدها المساعد بيتوقف لحد ما تجدد.") : tu.trialEnded ? "التجربة المجانية خلصت يوم " + dateAr(tu.trialEnds) + "، والمساعد واقف ومش بيرد على زباينك. اختار باقة من تحت ويرجع يشتغل على طول."
+      '<p class="hint" style="margin:10px 0 0">' + (p.name ? (p.expired ? "خلصت يوم " + dateAr(p.endsAt) + ". المساعد متوقف لحد ما تجدد." : "بتخلص يوم " + dateAr(p.endsAt) + "، وبعدها المساعد بيتوقف لحد ما تجدد.") : tu.trialStarted === false ? "لسه مابدأتش التجربة المجانية. دوس «🎁 ابدأ التجربة المجانية» في كارت «المجانية» تحت: " + daysAr(tu.trialDays || 7) + " بكل المميزات ولحد " + fmt(tu.msgLimit) + " رسالة، ببلاش ومرة واحدة. أو اشترك في باقة على طول."
+        : tu.trialEnded ? "التجربة المجانية خلصت يوم " + dateAr(tu.trialEnds) + "، والمساعد واقف ومش بيرد على زباينك. اختار باقة من تحت ويرجع يشتغل على طول."
         : "تجربة مجانية لمدة " + daysAr(tu.trialDays || 7) + "، مرة واحدة بس: " + fmt(tu.msgLimit) + " رسالة لحد يوم " + dateAr(tu.trialEnds) + " عشان تختبر المساعد على داتا متجرك. بعدها المساعد بيقف لحد ما تشترك في باقة.") + '</p>' +
       (p.name && !p.expired && pct >= 80 ? '<p class="hint" style="margin:8px 0 0;color:#b26b00">⚠️ رصيد الشهر ده قرب يخلص. زوّد الرصيد عشان المساعد مايقفش قبل آخر الشهر.</p>' : '') +
       // a lower plan waiting for this one to end
@@ -5104,7 +5108,8 @@
         btn("plans", "💎 شوف الباقات")));
     }
     var mine = tu.trialDays || T;
-    if (!p.name && tu.trial && !tu.trialEnded) rows.push(row("#3b82f6", "⏳", "التجربة المجانية بقت " + daysAr(T),
+    if (!p.name && tu.trialStarted === false) { }   // «المجانية»'s card says it
+    else if (!p.name && tu.trial && !tu.trialEnded) rows.push(row("#3b82f6", "⏳", "التجربة المجانية بقت " + daysAr(T),
       mine > T ? "حسابك اتعمل قبل التغيير، فتجربتك فضلت " + daysAr(mine) + " زي ما اتوعدت: لحد يوم " + dateAr(tu.trialEnds) + "، وبعدها الحساب بيتقفل لحد ما تشترك في باقة."
         : "تجربتك " + daysAr(mine) + " و" + fmt(tu.msgLimit) + " رسالة، مرة واحدة بس، لحد يوم " + dateAr(tu.trialEnds) + ". بعدها الحساب بيتقفل لحد ما تشترك في باقة."));
     else if (!p.name && tu.trialEnded) rows.push(row("#3b82f6", "⏳", "التجربة المجانية " + daysAr(T),
@@ -5136,7 +5141,7 @@
       if (!p.expired && new Date(p.endsAt) > nm) out.push(chip("🔄", "رصيد الرسايل بيتجدد يوم " + dateAr(nm.toISOString()), "فاضلك " + fmt(tu.msgLeft) + " رسالة الشهر ده",
         100 - tu.pct, tu.pct >= 80, "#0ea5a4"));
       if (p.next) out.push(chip("⬇️", "باقة " + esc(p.next.name) + " بتبدأ يوم " + dateAr(p.next.startsAt), "لحد يوم " + dateAr(p.next.endsAt), null, false, "#64748b"));
-    } else if (tu.trialEnds) {
+    } else if (tu.trialEnds && tu.trialStarted !== false) {
       out.push(chip("🎁", (tu.trialEnded ? "التجربة خلصت يوم " : "التجربة بتخلص يوم ") + dateAr(tu.trialEnds),
         tu.trialEnded ? "اختار باقة والمساعد يرجع يرد" : "فاضل " + fmt(tu.trialDaysLeft) + " يوم · مرة واحدة بس", tu.trialEnded ? 0 : (tu.trialDaysLeft || 0) * 100 / (tu.trialDays || 7), tu.trialEnded || tu.trialDaysLeft <= 5));
     }
@@ -5297,8 +5302,55 @@
         '<button type="button" class="btn pl-go' + (cur || waiting ? " ghost" : "") + '" data-req="' + p.id + '">' + btn + '</button>' +
         (note ? '<div class="chg-note">' + note + '</div>' : '') + '</div>';
     }).join("") : '<div class="card hint">مفيش باقات متاحة دلوقتي. كلّمنا على واتساب.</div>';
+    $("plGrid").insertAdjacentHTML("afterbegin", freeCard(row));
+    $("plGrid").querySelectorAll("[data-free]").forEach(function (b) { b.onclick = startFree; });
     $("plGrid").querySelectorAll("[data-req]").forEach(function (b) { b.onclick = function () { rq.months = M; openRequest(+b.dataset.req); }; });
     $("plGrid").querySelectorAll("[data-all]").forEach(function (b) { b.onclick = function () { b.closest(".pl").classList.add("all"); }; });
+  }
+  // «المجانية» (FreeTrial.cs): the free trial shown as a plan. A web sign-up starts it here (once per store); while it runs the card says so.
+  // Not shown with a plan, after the trial, or on a merchant's second store (no trial there).
+  function freeCard(row) {
+    var tu = me.usage || {}, tr = plansData.trial || {}, p = me.plan || {};
+    if (p.name || !tu.trial) return "";
+    var started = tu.trialStarted !== false;
+    if (!tu.trialCan && !(started && !tu.trialEnded)) return "";
+    var days = tu.trialDays || tr.days || 7, msgs = tu.msgLimit || tr.messages || 500, sv = waSvc(), F = freeFeats(), SHOW = 6;
+    var wa = sv.freeAvail ? row("📱", "#16a34a", "الواتساب", (sv.freeDays === 2 ? "يومين" : daysAr(sv.freeDays || 2)) + " ببلاش", "من أول ما تربط رقمك")
+      : sv.inFree ? row("📱", "#16a34a", "الواتساب", "ببلاش", "لحد يوم " + dateAr(sv.until)) : "";
+    return '<div class="card pl free' + (started ? " cur" : "") + '">' +
+      (started ? '<span class="pl-badge">✓ شغالة · فاضل ' + fmt(tu.trialDaysLeft) + ' يوم</span>' : '<span class="pl-badge">🎁 ببلاش</span>') +
+      '<h3 class="pl-name">المجانية</h3><p class="pl-desc">جرّب Sellybot بكل مميزاته على متجرك قبل ما تدفع أي حاجة.</p>' +
+      '<div class="pr"><b>ببلاش</b><small>لمدة ' + daysAr(days) + '</small></div>' +
+      '<div class="pl-tot">مرة واحدة لكل متجر، من غير كارت ولا تحويل</div>' +
+      '<div class="pl-rows">' + row("💬", "#3b82f6", "الرسايل", fmt(msgs) + " رسالة", "بحد أقصى طول التجربة") +
+        row("📅", "#e8a33d", "المدة", daysAr(days), started ? "لحد يوم " + dateAr(tu.trialEnds) : "من لحظة ما تدوس «ابدأ»") + wa + '</div>' +
+      '<ul class="pl-feats">' + F.map(function (f, j) { return '<li' + (j >= SHOW ? ' class="more"' : '') + '><span class="ck" aria-hidden="true">✓</span><span>' + esc(f) + '</span></li>'; }).join("") + '</ul>' +
+      (F.length > SHOW ? '<button type="button" class="pl-all" data-all>+ ' + fmt(F.length - SHOW) + ' مميزات تانية</button>' : '') +
+      (started ? '<button type="button" class="btn pl-go ghost" disabled>انت في التجربة دلوقتي</button>'
+        : '<button type="button" class="btn pl-go" data-free>🎁 ابدأ التجربة المجانية</button>') +
+      '<div class="chg-note">' + (started ? "بعدها اختار باقة من هنا عشان المساعد مايقفش" : "بتبدأ على طول، وكل المميزات بتتفتح") + '</div></div>';
+  }
+  // every feature of every plan, once (the plans' own lines), without the lines that only compare plans
+  function freeFeats() {
+    var seen = {}, out = [];
+    (plansData.plans || []).forEach(function (p) {
+      (p.features || []).forEach(function (f) {
+        var t = String(f || "").trim();
+        if (!t || seen[t] || /^كل مميزات|«متجري» ببلاش|رسايل أكتر|أكبر عدد رسايل|الواتساب جوه الباقة|أولوية في الدعم|دعم مباشر/.test(t)) return;
+        seen[t] = 1; out.push(t);
+      });
+    });
+    return out;
+  }
+  async function startFree() {
+    var b = this; b.disabled = true; b.textContent = "⏳ بنبدأ التجربة…";
+    var d;
+    try { d = await api("api/plans.ashx?action=trial", { method: "POST", json: {} }); }
+    catch (e) { b.disabled = false; b.textContent = "🎁 ابدأ التجربة المجانية"; toast(e.message); if (e.code === "trial_taken") refreshMe(); return; }
+    if (d && d.me) me = d.me;
+    adsTick();   // Meta's StartTrial from the page too (the server sent its copy; the same id)
+    toast("🎉 التجربة المجانية بدأت: " + daysAr(d.days || 7) + " بكل المميزات ولحد " + fmt(d.messages || 500) + " رسالة");
+    render(); go("home");
   }
   // what picking plan id means for this store right now (from the server): new / renew / upgrade / downgrade, with the numbers
   function changeOf(id) { return (mine.changes || []).filter(function (x) { return x.planId === id; })[0] || null; }
@@ -6132,7 +6184,7 @@
     var a; try { a = await api("api/auth.ashx?action=ads"); } catch (e) { return; }
     if (!a) return;
     if (a.eid) {
-      if (window.sbTrack) window.sbTrack("StartTrial", { currency: "EGP", value: 0 }, { eid: a.eid, xid: a.xid, em: a.em });
+      if (window.sbTrack) window.sbTrack("StartTrial", { currency: "EGP", value: 0, content_name: "المجانية" }, { eid: a.eid, xid: a.xid, em: a.em });
       try { await api("api/auth.ashx?action=ads-sent", { method: "POST", json: {} }); } catch (e) { }
     }
     var s = a.sub;
@@ -9386,6 +9438,16 @@
   function lockDraw() {
     var lk = me && me.lock; if (!lk) return;
     var trial = lk.why === "trial", asked = !!me.pendingRequest && ["wa", "topup", "shop"].indexOf(me.pendingRequest) < 0;
+    if (lk.why === "start") {
+      var tu0 = me.usage || {};
+      $("acLockCard").innerHTML = '<div class="lk-big" aria-hidden="true">🎁</div><h2>حسابك جاهز! ابدأ تجربتك المجانية</h2>' +
+        '<p>اختار «المجانية» من «باقتي»: ' + daysAr(tu0.trialDays || 7) + ' بكل المميزات ولحد ' + fmt(tu0.msgLimit || 500) + ' رسالة، ببلاش ومن غير كارت. أو اشترك في باقة على طول.</p>' +
+        '<div class="lk-acts"><button class="btn" type="button" data-lk="plan">🎁 ابدأ مجانًا</button>' +
+        '<button class="btn ghost" type="button" data-lk="support">💬 كلّم الدعم</button></div>' +
+        (asked ? '<div class="lk-wait">⏳ طلبك وصلنا وبيتراجع. أول ما نتأكد من الدفع حسابك بيفتح لوحده.</div>' : "");
+      $("acLockCard").querySelectorAll("[data-lk]").forEach(function (b) { b.onclick = function () { go(b.dataset.lk); }; });
+      return;
+    }
     $("acLockCard").innerHTML = '<div class="lk-big" aria-hidden="true">🔒</div><h2>' +
       (trial ? "التجربة المجانية خلصت يوم " + dateAr(lk.at) : "اشتراكك في باقة «" + esc(lk.plan) + "» خلص يوم " + dateAr(lk.at)) + '</h2>' +
       '<p>' + (trial ? "حسابك مقفول لحد ما تشترك في باقة" : "حسابك مقفول لحد ما تجدّد اشتراكك") + ": المساعد واقف ومش بيرد على زباينك، وكل الصفحات مقفولة ماعدا «باقتي» والدعم.</p>" +
@@ -9409,6 +9471,8 @@
       where.forEach(function (w) { if (!w) return; var ic = document.createElement("span"); ic.className = "lk-ic"; ic.textContent = "🔒"; ic.setAttribute("aria-hidden", "true"); w.appendChild(ic); });
     });
     var panel = document.querySelector('[data-panel="locked"]');
+    // a web sign-up that hasn't picked «المجانية» yet: straight to the plans, once per visit
+    if (on && me.lock.why === "start" && !applyLock.toPlans && $("appView") && !$("appView").hidden) { applyLock.toPlans = true; if (current !== "plan") { go("plan"); return; } }
     if (panel && $("appView") && !$("appView").hidden && panel.hidden === lockedTab(current)) go(current);
     else if (on && !panel.hidden) lockDraw();
   }

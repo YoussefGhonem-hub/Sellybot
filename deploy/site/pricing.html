@@ -102,13 +102,16 @@
   @keyframes hintIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
   /* plans */
-  .plans{max-width:1240px;margin:26px auto 0;padding:0 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;align-items:stretch}
+  .plans{max-width:1340px;margin:26px auto 0;padding:0 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;align-items:stretch}
   .plan{position:relative;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:28px 24px 24px;box-shadow:var(--shadow);display:flex;flex-direction:column;
         transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s;overflow:hidden}
   .plan:hover{transform:translateY(-8px);box-shadow:var(--lift)}
   .plan.feat{border:2px solid var(--brand);background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 7%,var(--card)),var(--card) 45%)}
   @media (min-width:960px){.plan.feat{scale:1.04}}
   .plan .tag{position:absolute;top:18px;left:18px;font-size:12.5px;font-weight:700;padding:5px 12px;border-radius:999px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;box-shadow:0 6px 14px rgba(232,119,74,.35);animation:bob 2.6s ease-in-out infinite}
+  .plan .ftag{position:absolute;top:18px;left:18px;font-size:12.5px;font-weight:700;padding:5px 12px;border-radius:999px;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff}
+  .plan.free{border:2px dashed color-mix(in srgb,#16a34a 45%,var(--line))}
+  .plan.free .btn:not(.ghost){background:linear-gradient(135deg,#16a34a,#22c55e)}
   .plan .dtag{position:absolute;top:18px;left:18px;font-size:12.5px;font-weight:700;padding:5px 12px;border-radius:999px;background:linear-gradient(135deg,#e8394a,#ff6b5c);color:#fff;box-shadow:0 6px 14px rgba(232,57,74,.35);animation:bob 2.6s ease-in-out infinite}
   .plan.feat .dtag{top:52px}
   .plan h3{margin:0;font-size:22px}
@@ -527,7 +530,7 @@
   }
   function updateMsgs(anim) {
     if (!data) return;
-    document.querySelectorAll(".plan").forEach(function (card) {
+    document.querySelectorAll(".plan[data-i]").forEach(function (card) {
       var p = data.plans[+card.dataset.i], n = p.messages[size], el = card.querySelector(".n");
       if (anim) { el.classList.remove("tick"); void el.offsetWidth; el.classList.add("tick"); }
       countTo(el, n);
@@ -548,6 +551,26 @@
     if (p.includesWa) return '<div class="wa-line in">📱 الواتساب جوه الباقة، من غير اشتراك زيادة' + (multi ? '، وكل رقم زيادة بـ ' + fmt(multi) + ' ج.م' : '') + '</div>';
     return wa ? '<div class="wa-line add">📱 الواتساب باشتراك لوحده: +' + fmt(wa) + ' ج.م في الشهر' + (multi && multi < wa ? '، ولو أكتر من رقم كل رقم بـ ' + fmt(multi) : '') + '</div>' : "";
   }
+  // «المجانية» (FreeTrial.cs): the free trial as a plan, with every plan's features; it starts from «باقتي» after signing in
+  function freeCard() {
+    var tr = data.trial || {}, days = tr.days || 7, msgs = tr.messages || 500, seen = {}, F = [];
+    data.plans.forEach(function (p) {
+      (p.features || []).forEach(function (f) {
+        var t = String(f || "").trim();
+        if (!t || seen[t] || /^كل مميزات|«متجري» ببلاش|رسايل أكتر|أكبر عدد رسايل|الواتساب جوه الباقة|أولوية في الدعم|دعم مباشر/.test(t)) return;
+        seen[t] = 1; F.push(t);
+      });
+    });
+    var d = days === 1 ? "يوم واحد" : days === 2 ? "يومين" : fmt(days) + (days <= 10 ? " أيام" : " يوم");
+    return '<div class="plan free" style="animation:fadeUp .7s .05s cubic-bezier(.2,.8,.2,1) both"><span class="ftag">🎁 ببلاش</span>' +
+      '<h3>المجانية</h3><div class="desc">جرّب Sellybot بكل مميزاته على متجرك قبل ما تدفع أي حاجة</div>' +
+      '<div class="price"><b>ببلاش</b><small>لمدة ' + d + '</small></div>' +
+      '<div class="wa-line in">🎁 مرة واحدة لكل متجر، من غير كارت ولا تحويل</div>' +
+      '<div class="msgs-box"><span class="em">💬</span><div><span class="n">' + fmt(msgs) + '</span> <span class="l">رسالة بحد أقصى طول التجربة</span></div></div>' +
+      '<div class="per-day">كل المميزات مفتوحة طول الـ ' + d + '</div>' +
+      '<ul>' + F.map(function (f) { return sbFeatItem(f, esc); }).join("") + '</ul>' +
+      '<a class="btn" href="dashboard.html#plan">🎁 ابدأ مجانًا</a></div>';
+  }
   function render() {
     var plans = data.plans;
     if (!plans.length) { $("plans").innerHTML = ""; $("plansNote").textContent = "الباقات هتنزل قريب. كلّمنا على واتساب نعرّفك الأسعار."; return; }
@@ -565,7 +588,8 @@
         '<ul>' + p.features.map(function (f) { return sbFeatItem(f, esc); }).join("") + '</ul>' +
         '<a class="btn' + (p.isFeatured ? "" : " ghost") + '" href="dashboard.html">ابدأ واشترك من لوحتك</a></div>';
     }).join("");
-    $("plansNote").textContent = "الأسعار بالجنيه المصري. اعمل حساب لمتجرك، واطلب الباقة من تاب \"باقتي\" بعد ما تحوّل (InstaPay أو أورانج كاش)، ومن غير أي عقود.";
+    $("plans").insertAdjacentHTML("afterbegin", freeCard());
+    $("plansNote").textContent = "الأسعار بالجنيه المصري. اعمل حساب لمتجرك وابدأ بـ «المجانية»، أو اطلب باقة من تاب \"باقتي\" بعد ما تحوّل (InstaPay أو أورانج كاش)، ومن غير أي عقود.";
     // longer periods are coming soon: tell visitors how much they'll save
     var maxPct = 0;
     plans.forEach(function (p) { (p.periods || []).forEach(function (q) { if (q.pct > maxPct) maxPct = q.pct; }); });
