@@ -28,7 +28,7 @@ namespace RiwaqChat
                     s = Me.Require(ctx, c);
                     if (s == null) { Web.Error(res, 401, "not_logged_in"); return; }
                     if (!Shops.Visible(c, s)) { Web.Error(res, 403, "not_open", "المتاجر لسه مافتحتش."); return; }
-                    var sh = Shops.Create(c, s);
+                    var sh = Shops.Create(c, s, true);
                     if (req.HttpMethod == "GET")
                     {
                         if (!Web.Allow("shop-get:" + s.Id, 3000, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "طلبات كتير، استنى شوية."); return; }

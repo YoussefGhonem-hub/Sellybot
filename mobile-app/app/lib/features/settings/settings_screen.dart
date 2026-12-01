@@ -363,6 +363,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       link('🍎', 'إشعارات iPhone (Apple)', '/settings/apns'),
       link('🔑', 'باسورد الإدارة', '/settings/password'),
       link('👋', 'رسالة الترحيب', '/settings/welcome', sub: 'واتساب لكل حساب جديد'),
+      link('🔗', 'رسايل الترحيب بعد الربط', '/settings/hellos', sub: 'واتساب لما التاجر يربط حساب أو يعمل متجر'),
       link('⏱️', 'الشغل التلقائي', '/settings/jobs', extra: jobs == null ? null : Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: JobsPill(jobs!))),
     ];
     final android = !kIsWeb && Platform.isAndroid;

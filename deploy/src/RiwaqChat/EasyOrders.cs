@@ -996,6 +996,7 @@ namespace RiwaqChat
                                 using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET EoUrl=@u WHERE Id=@s", "@u", (object)url ?? DBNull.Value, "@s", s.Id)) cmd.ExecuteNonQuery();
                             var saveErr = EasyOrders.Save(c, s.Id, r, EasyOrders.FileName(url));
                             if (saveErr != null) { Web.Error(res, 400, "too_much", saveErr); return; }
+                            if (action == "connect") MerchantHello.Fire(s.Id, "eo");   // «مبروك الربط», once (MerchantHello.cs)
                             Web.Json(res, 200, new Dictionary<string, object> { { "products", r.Products }, { "chars", r.Text.Length } });
                             return;
                         }
@@ -1060,6 +1061,7 @@ namespace RiwaqChat
                 cmd.ExecuteNonQuery();
             int storeId = s.Id;
             HostingEnvironment.QueueBackgroundWorkItem(ct => EasyOrders.SyncNow(storeId, ct));
+            MerchantHello.Fire(storeId, "eo");   // «مبروك الربط», once (MerchantHello.cs)
             Web.Json(res, 200, new { ok = true });
         }
     }

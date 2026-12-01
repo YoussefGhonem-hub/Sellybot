@@ -105,6 +105,7 @@ namespace RiwaqChat
                             "@sh", shop, "@ci", clientId, "@se", Secrets.Protect(secret), "@sc", tok.Scopes, "@o", orders, "@s", s.Id)) cmd.ExecuteNonQuery();
                         var saveErr = Shopify.Save(c, s.Id, r);
                         if (saveErr != null) { Web.Error(res, 400, "too_much", saveErr); return; }
+                        MerchantHello.Fire(s.Id, "shopify");   // «مبروك الربط» from Sellybot's number, once (MerchantHello.cs)
 
                         // instant updates: Shopify calls us when a product or its stock changes (needs our site to be reachable over https)
                         string siteBase = "https://" + req.Url.Host + req.ApplicationPath;

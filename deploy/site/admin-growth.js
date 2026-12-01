@@ -4,6 +4,7 @@
 //                             each number's result, pause / go on / stop
 //   SbGrowth.activity(root, H) «📈 نشاط التجار»: last seen, days in the last 7 / 30, web or app, what they did, days left; quick contact
 //   SbGrowth.welcome(root, H)  the welcome card in «الإعدادات»: on/off, the text, the links, a preview
+//   SbGrowth.hellos(root, H)   «رسايل الترحيب بعد الربط» in «الإعدادات»: one card per kind (MerchantHello.cs), on/off, the text, a preview
 // H = admin.html's helpers: api, toast, esc, fmt, date, ago, daysLeft, go, kpiCards
 (function () {
   "use strict";
@@ -578,8 +579,49 @@
     };
   }
 
+  // ======================= 3. «رسايل الترحيب بعد الربط» («الإعدادات», MerchantHello.cs) =======================
+  function hellos(root, h) {
+    H = h; css();
+    H.api("hellos").then(function (w) { drawHellos(root, w); }).catch(function (x) { root.innerHTML = '<div class="card"><h3>🔗 رسايل الترحيب بعد الربط</h3><p class="hint">' + e(x.message) + '</p></div>'; });
+  }
+
+  function drawHellos(root, w, open) {
+    root.innerHTML = '<div class="card anim"><h3>🔗 رسايل الترحيب بعد الربط</h3>' +
+      '<p class="sub">أول ما التاجر يربط حساب أو يعمل متجر على «متجري»، بتوصله رسالة واحدة من رقم واتساب Sellybot: مبروك، وإيه اللي اشتغل، والخطوة الجاية. كل رسالة بتتبعت مرة واحدة بس لكل متجر، ولو الإرسال فشل الربط بيكمل عادي.</p>' +
+      (w.cant ? '<div class="warn-bar" style="margin:10px 0">📵 رقم Sellybot مش جاهز، فمش هتتبعت لحد ما تربطه: ' + e(w.cant) + '</div>' : '') +
+      w.kinds.map(function (k) {
+        return '<details class="gr-hl" data-k="' + e(k.k) + '"' + (open === k.k ? ' open' : '') + ' style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px">' +
+          '<summary style="cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>' + k.icon + ' ' + e(k.title) + '</b>' +
+          '<span class="pill">' + (k.on ? 'شغالة' : 'واقفة') + '</span><span class="pill">اتبعتت ' + n(k.sent) + (k.failed ? ' · ماوصلتش ' + n(k.failed) : '') + '</span>' + (k.mine ? '<span class="pill">متعدّلة</span>' : '') + '</summary>' +
+          '<p class="hint" style="margin-top:8px">بتتبعت: ' + e(k.when) + '.</p>' +
+          '<label class="switch"><input type="checkbox" class="hl-on"' + (k.on ? ' checked' : '') + '><span class="tg"></span>ابعت الرسالة دي</label>' +
+          '<label style="margin-top:12px">الرسالة</label><textarea class="gr-ta hl-text" maxlength="1500" style="min-height:150px">' + e(k.text) + '</textarea>' +
+          '<div class="hint"><b>{المتجر}</b> = اسم متجره، <b class="ltr">{الدعم}</b> = لينك واتساب الدعم.</div>' +
+          '<label style="margin-top:12px">شكلها عند التاجر</label><div class="gr-prev">' + e(k.preview) + '</div>' +
+          '<div class="msg hl-msg"></div>' +
+          '<div class="row" style="margin-top:10px;gap:8px"><button class="btn sm hl-save" type="button">حفظ</button>' + (k.mine ? '<button class="btn ghost sm hl-reset" type="button">رجّع الكلام الأصلي</button>' : '') + '</div></details>';
+      }).join("") + '</div>';
+    root.querySelectorAll(".gr-hl").forEach(function (box) {
+      var k = box.dataset.k;
+      box.querySelector(".hl-on").onchange = async function () {
+        var on = this.checked;
+        try { drawHellos(root, await H.api("hellos", { k: k, on: on }), k); H.toast(on ? "الرسالة شغالة ✅" : "الرسالة واقفة"); } catch (x) { H.toast(x.message, true); this.checked = !on; }
+      };
+      box.querySelector(".hl-save").onclick = async function () {
+        var btn = this, msg = box.querySelector(".hl-msg"); msg.textContent = ""; btn.disabled = true;
+        try { drawHellos(root, await H.api("hellos", { k: k, text: box.querySelector(".hl-text").value }), k); H.toast("اتحفظت ✅"); }
+        catch (x) { msg.textContent = x.message; msg.className = "msg err hl-msg"; btn.disabled = false; }
+      };
+      var rs = box.querySelector(".hl-reset");
+      if (rs) rs.onclick = async function () {
+        if (!(await window.sbConfirm("الكلام هيرجع زي ما كان أول مرة.", { title: "ترجّع الرسالة الأصلية؟", ok: "رجّعها", no: "سيبها" }))) return;
+        try { drawHellos(root, await H.api("hellos", { k: k, reset: true }), k); H.toast("رجعت ✅"); } catch (x) { H.toast(x.message, true); }
+      };
+    });
+  }
+
   window.SbGrowth = {
     phones: function (root, h) { var p = window.SbGrowth.preset; window.SbGrowth.preset = null; phones(root, h, p); },
-    activity: activity, welcome: welcome, preset: null,
+    activity: activity, welcome: welcome, hellos: hellos, preset: null,
   };
 })();

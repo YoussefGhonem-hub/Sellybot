@@ -1198,6 +1198,7 @@
         </div>
         <!-- 👋 the welcome message to new accounts (admin-growth.js, MerchantReach.cs) -->
         <div id="wcRoot" style="margin-top:16px"></div>
+        <div id="hlRoot" style="margin-top:16px"></div>
       </section>
     </div>
   </main>
@@ -1318,7 +1319,7 @@
   var grFile = null;
   function growth(kind, rootId) {
     grFile = grFile || new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "admin-growth.js?v=8"; s.onload = ok; s.onerror = function () { grFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
+      var s = document.createElement("script"); s.src = "admin-growth.js?v=9"; s.onload = ok; s.onerror = function () { grFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
     });
     grFile.then(function () { SbGrowth[kind]($(rootId), { api: api, toast: toast, esc: esc, fmt: fmt, date: date, ago: ago, daysLeft: daysLeft, go: go, kpiCards: kpiCards, modal: modal }); }).catch(function (e) { toast(e.message, true); });
   }
@@ -3253,7 +3254,7 @@
     try { await api("selly-capi", { clear: true }); toast("اتشال التوكن"); loadCapi(); } catch (e) { toast(e.message, true); }
   };
   async function loadSettings() {
-    loadJobs(); loadApns(); loadCapi(); growth("welcome", "wcRoot");
+    loadJobs(); loadApns(); loadCapi(); growth("welcome", "wcRoot"); growth("hellos", "hlRoot");
     try {
       var s = await api("settings");
       $("sRate").value = s.usdRate; $("sWa").value = s.whatsapp; $("sUs").value = s.unitsSmall; $("sUm").value = s.unitsMedium; $("sUl").value = s.unitsLarge;

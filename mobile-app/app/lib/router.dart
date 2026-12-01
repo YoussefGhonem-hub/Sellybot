@@ -19,6 +19,7 @@ import 'features/inbox/inbox_screen.dart';
 import 'features/merchants/activity_screen.dart';
 import 'features/merchants/phones_screen.dart';
 import 'features/merchants/welcome_screen.dart';
+import 'features/merchants/hellos_screen.dart';
 import 'features/meta/meta_screen.dart';
 import 'features/meta/tg_screen.dart';
 import 'features/money/money_screen.dart';
@@ -160,6 +161,7 @@ final router = GoRouter(
     _top('/merchants/phones', (s) => MerchantsPhonesScreen(preset: (s.uri.queryParameters['ids'] ?? '').split(',').map(int.tryParse).whereType<int>().toList())),
     _top('/merchants/activity', (s) => const MerchantsActivityScreen()),
     _top('/settings/welcome', (s) => const WelcomeScreen()),
+    _top('/settings/hellos', (s) => const HellosScreen()),   // «رسايل الترحيب بعد الربط» (MerchantHello.cs)
     // a web page inside the app (Facebook linking, «ادخل كصاحب المتجر»)
     _top('/web', (s) => WebScreen(url: s.uri.queryParameters['url'] ?? '', title: s.uri.queryParameters['title'] ?? 'Sellybot')),
   ],

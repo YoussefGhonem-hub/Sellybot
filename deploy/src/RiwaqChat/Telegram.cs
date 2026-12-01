@@ -215,6 +215,7 @@ namespace RiwaqChat
                     cmd.ExecuteNonQuery();
             }
             catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627) { return "البوت ده مربوط بمتجر تاني على Sellybot."; }
+            MerchantHello.Fire(storeId, "tg");   // «مبروك الربط» from Sellybot's number, once (MerchantHello.cs)
             return null;
         }
 

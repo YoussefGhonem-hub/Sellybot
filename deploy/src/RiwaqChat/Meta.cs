@@ -336,6 +336,7 @@ namespace RiwaqChat
                     "@st", why == null ? (object)DBNull.Value : Cut("⚠️ الربط تم، بس فيسبوك ماوافقش يبعتلنا الرسايل: " + why, 400)))
                     cmd.ExecuteNonQuery();
             }
+            if (why == null) MerchantHello.Fire(storeId, ch == Fb ? "fb" : "ig");   // «مبروك الربط», once (MerchantHello.cs)
             return null;
         }
 

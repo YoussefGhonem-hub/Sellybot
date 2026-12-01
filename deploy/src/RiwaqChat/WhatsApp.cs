@@ -1329,6 +1329,7 @@ ELSE
                         if (!string.IsNullOrEmpty(st.Number) && st.Number != s.WaNumber)
                             using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaNumber=@n, WaStatus=NULL WHERE Id=@s", "@n", st.Number, "@s", s.Id)) cmd.ExecuteNonQuery();
                         WaAccount.StartFree(c, s, st.Number ?? s.WaNumber);   // the first number: the free days start now
+                        MerchantHello.Fire(s.Id, "wa");                      // «مبروك الربط» from Sellybot's number, once (MerchantHello.cs)
                         d["number"] = st.Number ?? s.WaNumber ?? "";
                     }
                     else

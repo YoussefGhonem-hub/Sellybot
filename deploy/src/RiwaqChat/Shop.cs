@@ -279,7 +279,8 @@ namespace RiwaqChat
         }
 
         // a store's first visit to «متجري»: the row, the pages with ready text, and the first look (a draft)
-        public static Shop Create(SqlConnection c, StoreInfo s)
+        // owner: the merchant opened «متجري» (ShopOwner), not the admin, the demo or a rent: a new store gets «أهلًا بيك في متجري» (MerchantHello)
+        public static Shop Create(SqlConnection c, StoreInfo s, bool owner = false)
         {
             var sh = ByStore(c, s.Id);
             if (sh != null) return sh;
@@ -289,6 +290,7 @@ namespace RiwaqChat
                 using (var cmd = Db.Cmd(c, "INSERT INTO dbo.Shops(StoreId, Slug, Name, Draft, Settings) VALUES(@s, @slug, @n, @d, @set)", "@s", s.Id, "@slug", slug,
                     "@n", s.Name, "@d", ShopJson.Write(ShopLook.Start(s)), "@set", ShopJson.Write(ShopLook.StartSettings(s)))) cmd.ExecuteNonQuery();
                 ShopLook.StartPages(c, s);
+                if (owner) MerchantHello.Fire(s.Id, "shop");
             }
             catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627) { }   // two tabs opened it at once
             return ByStore(c, s.Id);

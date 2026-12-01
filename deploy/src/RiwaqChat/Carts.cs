@@ -322,7 +322,11 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Source, CheckoutId, Phone, Customer, Item
             if (phone == null) return false;
             using (var cmd = Db.Cmd(c, @"SELECT (SELECT COUNT(*) FROM dbo.CartReminders WHERE StoreId=@s AND Phone=@p AND SentAt > DATEADD(DAY,-14,SYSUTCDATETIME()))
                 + (SELECT COUNT(*) FROM dbo.RestockWaits WHERE StoreId=@s AND Phone=@p AND (Status='waiting' OR SentAt > DATEADD(DAY,-14,SYSUTCDATETIME())))
-                + (SELECT COUNT(*) FROM dbo.BcSends WHERE StoreId=@s AND Phone=@p AND SentAt > DATEADD(DAY,-14,SYSUTCDATETIME()))", "@s", s.Id, "@p", phone))
+                + (SELECT COUNT(*) FROM dbo.BcSends WHERE StoreId=@s AND Phone=@p AND SentAt > DATEADD(DAY,-14,SYSUTCDATETIME()))
+                -- Sellybot's own number: the sign-up welcome and «مبروك الربط» (MerchantHello) went to this merchant
+                + (SELECT COUNT(*) FROM dbo.Stores st WHERE @own=1 AND st.OwnerPhone=@p AND (
+                    EXISTS (SELECT 1 FROM dbo.MerchantHellos h WHERE h.StoreId=st.Id AND h.At > DATEADD(DAY,-14,SYSUTCDATETIME()))
+                    OR EXISTS (SELECT 1 FROM dbo.StoreSeen ss WHERE ss.StoreId=st.Id AND ss.WelcomeAt > DATEADD(DAY,-14,SYSUTCDATETIME()))))", "@s", s.Id, "@p", phone, "@own", s.Slug == SiteBot.Slug))
                 if ((int)cmd.ExecuteScalar() == 0) return false;   // «وقف» out of the blue is just a message for the assistant
             using (var cmd = Db.Cmd(c, @"IF NOT EXISTS (SELECT 1 FROM dbo.WaOptOuts WHERE StoreId=@s AND Phone=@p) INSERT INTO dbo.WaOptOuts(StoreId, Phone) VALUES(@s, @p);
                 UPDATE dbo.RestockWaits SET Status='expired', Note=N'الزبون بعت «وقف»' WHERE StoreId=@s AND Phone=@p AND Status='waiting';
