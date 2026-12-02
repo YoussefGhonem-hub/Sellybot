@@ -6,6 +6,9 @@
 // the dashboard's sign-up (AuthHandler.Create): 1 email, 2 store name, 3 store id (a free one suggested), 4 password. The password
 // never reaches Claude, and it is kept in the chat (WaMessages, SellyChat, the bell) as «🔒 …» only. The owner's WhatsApp is the
 // number that is writing. «إلغاء» stops it; an open sign-up ends by itself after 30 minutes of silence.
+// 2026-12-02: a merchant writing from a WhatsApp username (WhatsApp hides the number, the chat is "...@lid") was told
+// «مش قادر أعمل الحساب من الشات ده». Now a hidden number is one more question, after the store id: his WhatsApp number, checked as
+// the dashboard's sign-up checks it (AuthHandler.SignupPhone, not confirmed by a code there either). 5 steps instead of 4.
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -33,18 +36,29 @@ IF OBJECT_ID('dbo.WaSignups') IS NULL
   CREATE TABLE dbo.WaSignups(Id INT IDENTITY(1,1) PRIMARY KEY, StoreId INT NOT NULL, ChatId NVARCHAR(100) NOT NULL, Line INT NOT NULL DEFAULT 0,
     Step TINYINT NOT NULL DEFAULT 1, Email NVARCHAR(200) NULL, Name NVARCHAR(100) NULL, Slug NVARCHAR(40) NULL, Suggest NVARCHAR(40) NULL,
     At DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(), DoneAt DATETIME2 NULL, NewStoreId INT NULL);
+IF COL_LENGTH('dbo.WaSignups', 'Phone') IS NULL ALTER TABLE dbo.WaSignups ADD Phone NVARCHAR(20) NULL;
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
   CREATE INDEX IX_WaSignups_Chat ON dbo.WaSignups(StoreId, ChatId, DoneAt);", c)) cmd.ExecuteNonQuery();
         }
 
-        class Open { public int Id, Step, Line; public string Email, Name, Slug, Suggest; }
+        // Step: 1 email, 2 store name, 3 store id, AskPhone (only when WhatsApp hides the number), 4 password, 5 being made
+        const int AskPhone = 6;
+        class Open { public int Id, Step, Line; public string Email, Name, Slug, Suggest, Phone; }
+
+        // the number writing, or null when WhatsApp hides it (a username / "...@lid" chat)
+        static string ChatPhone(string chatKey) { return AuthHandler.SignupPhone(WaChat.Digits(chatKey)); }
+        // «*2/4*», or «*2/5*» with the number's question
+        static string Of(int n, string chatKey) { return "*" + n + "/" + (ChatPhone(chatKey) == null ? 5 : 4) + "*"; }
+        static string PasswordAsk(string chatKey) { return Of(ChatPhone(chatKey) == null ? 5 : 4, chatKey) + " آخر خطوة: اكتب *باسورد* للحساب، 8 حروف أو أرقام على الأقل.\n🔒 بيتحفظ متشفّر، ومش بيظهر في المحادثة عندنا."; }
+        const string PhoneAsk = "*4/5* اكتب *رقم الواتساب* بتاعك (عليه هتوصلك تنبيهات متجرك وتقريرك)، مثلًا 01001234567 أو برمز الدولة لو برّه مصر.\n" +
+                                "_الواتساب مش بيورّينا رقمك في المحادثة دي (انت داخل باسم مستخدم)، عشان كده بنسألك عليه._";
 
         static Open Find(SqlConnection c, int storeId, string chatKey)
         {
-            using (var cmd = Db.Cmd(c, "SELECT TOP 1 Id, Step, Line, Email, Name, Slug, Suggest FROM dbo.WaSignups WHERE StoreId=@s AND ChatId=@c AND DoneAt IS NULL AND At > DATEADD(MINUTE,-@m,SYSUTCDATETIME()) ORDER BY Id DESC",
+            using (var cmd = Db.Cmd(c, "SELECT TOP 1 Id, Step, Line, Email, Name, Slug, Suggest, Phone FROM dbo.WaSignups WHERE StoreId=@s AND ChatId=@c AND DoneAt IS NULL AND At > DATEADD(MINUTE,-@m,SYSUTCDATETIME()) ORDER BY Id DESC",
                 "@s", storeId, "@c", chatKey, "@m", OpenMinutes))
             using (var r = cmd.ExecuteReader())
-                return r.Read() ? new Open { Id = (int)r[0], Step = Convert.ToInt32(r[1]), Line = (int)r[2], Email = r[3] as string, Name = r[4] as string, Slug = r[5] as string, Suggest = r[6] as string } : null;
+                return r.Read() ? new Open { Id = (int)r[0], Step = Convert.ToInt32(r[1]), Line = (int)r[2], Email = r[3] as string, Name = r[4] as string, Slug = r[5] as string, Suggest = r[6] as string, Phone = r[7] as string } : null;
         }
 
         // Before the message is saved: the answer to «اكتب باسورد» is kept as «🔒 …» everywhere (chat, SellyChat, the bell)
@@ -65,7 +79,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
                 Def = new Tool
                 {
                     Name = ToolName,
-                    Description = "يبدأ إنشاء حساب Sellybot جديد (تجربة مجانية) هنا على الواتساب: السيستم بيسأله الإيميل واسم المتجر والمعرّف والباسورد واحدة واحدة ويعمل الحساب بنفسه.",
+                    Description = "يبدأ إنشاء حساب Sellybot جديد (تجربة مجانية) هنا على الواتساب: السيستم بيسأله الإيميل واسم المتجر والمعرّف والباسورد واحدة واحدة (ورقم الواتساب لو الواتساب مخبّيه، زي اللي داخل باسم مستخدم) ويعمل الحساب بنفسه.",
                     InputSchema = new InputSchema { Properties = new Dictionary<string, JsonElement>(), Required = new List<string>() },
                 },
                 Run = tu => Task.FromResult(Start(s.Id, chatKey, line)),
@@ -79,15 +93,13 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
         {
             try
             {
-                if (AuthHandler.SignupPhone(WaChat.Digits(chatKey)) == null)
-                    return "مش قادرين نعرف رقمه من المحادثة دي، فمش هينفع نعمل الحساب هنا. ابعتله اللينك يعمله في دقيقة: https://sellybot.online/dashboard.html?signup=1";
                 using (var c = Db.Open())
                 {
                     using (var cmd = Db.Cmd(c, @"UPDATE dbo.WaSignups SET DoneAt=SYSUTCDATETIME() WHERE StoreId=@s AND ChatId=@c AND DoneAt IS NULL;
                         INSERT INTO dbo.WaSignups(StoreId, ChatId, Line) VALUES(@s, @c, @l);", "@s", storeId, "@c", chatKey, "@l", line)) cmd.ExecuteNonQuery();
                 }
                 starting[storeId + "|" + chatKey] = true;
-                return "تمام: أول سؤال (الإيميل) هيتبعتله لوحده بعد ردك على طول، والباقي واحدة واحدة. ردك دلوقتي سطر واحد قصير زي «تمام، هعملك الحساب هنا في 4 خطوات سريعة 👇». ماتسألش انت أي سؤال منها.";
+                return "تمام: أول سؤال (الإيميل) هيتبعتله لوحده بعد ردك على طول، والباقي واحدة واحدة. ردك دلوقتي سطر واحد قصير زي «تمام، هعملك الحساب هنا في " + (ChatPhone(chatKey) == null ? 5 : 4) + " خطوات سريعة 👇». ماتسألش انت أي سؤال منها.";
             }
             catch (Exception ex) { Log.Error(ex); return "حصلت مشكلة. ابعتله اللينك يعمل الحساب منه: https://sellybot.online/dashboard.html?signup=1"; }
         }
@@ -97,7 +109,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
         {
             bool _;
             if (!starting.TryRemove(storeId + "|" + chatKey, out _)) return;
-            await Say(token, from, chat, storeId, chatKey, line, "*1/4* اكتب إيميلك (هتدخل بيه على حسابك):\n\n_لو حبيت توقف في أي وقت ابعت «إلغاء»._", "sb-signup-" + storeId + "-" + chatKey + "-1-" + DateTime.UtcNow.Ticks);
+            await Say(token, from, chat, storeId, chatKey, line, Of(1, chatKey) + " اكتب إيميلك (هتدخل بيه على حسابك):\n\n_لو حبيت توقف في أي وقت ابعت «إلغاء»._", "sb-signup-" + storeId + "-" + chatKey + "-1-" + DateTime.UtcNow.Ticks);
         }
 
         // ---------- each answer ----------
@@ -131,7 +143,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
                     if (local.Length > 24) local = local.Substring(0, 24).Trim('-');
                     string sug = local.Length >= 3 ? Free(c, local).FirstOrDefault() : null;
                     if (!Step(c, o, 2, "Email", email, sug)) return true;
-                    say = "تمام ✅\n\n*2/4* اسم متجرك إيه؟ (بالعربي أو الإنجليزي، زي ما الزباين يعرفوه)";
+                    say = "تمام ✅\n\n" + Of(2, chatKey) + " اسم متجرك إيه؟ (بالعربي أو الإنجليزي، زي ما الزباين يعرفوه)";
                 }
             }
             else if (o.Step == 2)
@@ -148,7 +160,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
                         sug = fromName.Length >= 3 ? Free(c, fromName).FirstOrDefault() : null;
                     }
                     if (!Step(c, o, 3, "Name", name, sug)) return true;
-                    say = "حلو 👌\n\n*3/4* اختار *معرّف* لمتجرك: حروف إنجليزي صغيرة وأرقام وشرطة (-)، وهو اللي بيظهر في لينك الشات بتاعك." +
+                    say = "حلو 👌\n\n" + Of(3, chatKey) + " اختار *معرّف* لمتجرك: حروف إنجليزي صغيرة وأرقام وشرطة (-)، وهو اللي بيظهر في لينك الشات بتاعك." +
                           (sug != null ? "\nمقترح: *" + sug + "*\nابعت *1* لو عاجبك، أو اكتب غيره." : "\nمثلًا: my-store");
                 }
             }
@@ -166,8 +178,19 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
                 }
                 else
                 {
-                    if (!Step(c, o, 4, "Slug", slug, null)) return true;
-                    say = "تمام ✅\n\n*4/4* آخر خطوة: اكتب *باسورد* للحساب، 8 حروف أو أرقام على الأقل.\n🔒 بيتحفظ متشفّر، ومش بيظهر في المحادثة عندنا.";
+                    bool hidden = ChatPhone(chatKey) == null;
+                    if (!Step(c, o, hidden ? AskPhone : 4, "Slug", slug, null)) return true;
+                    say = "تمام ✅\n\n" + (hidden ? PhoneAsk : PasswordAsk(chatKey));
+                }
+            }
+            else if (o.Step == AskPhone)
+            {
+                string phone = AuthHandler.SignupPhone(text);
+                if (phone == null) say = "اكتب رقمك على الواتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر):";
+                else
+                {
+                    if (!Step(c, o, 4, "Phone", phone, null)) return true;
+                    say = "تمام ✅\n\n" + PasswordAsk(chatKey);
                 }
             }
             else // 4: the password
@@ -176,14 +199,19 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
                 else if (text.Length > 200) say = "الباسورد طويل أوي، اكتب واحد أقصر:";
                 else
                 {
-                    string phone = AuthHandler.SignupPhone(WaChat.Digits(chatKey));
+                    string phone = ChatPhone(chatKey) ?? o.Phone;
+                    if (phone == null)   // hidden, and no number typed (a sign-up begun before the number's question existed): ask it now
+                    {
+                        using (var cmd = Db.Cmd(c, "UPDATE dbo.WaSignups SET Step=@p, At=SYSUTCDATETIME() WHERE Id=@i AND Step=4", "@p", AskPhone, "@i", o.Id)) if (cmd.ExecuteNonQuery() == 0) return true;
+                        Send(s.Id, chatKey, chat, line, PhoneAsk, "sb-signup-" + o.Id + "-phone");
+                        return true;
+                    }
                     // claimed before creating: a second message at the same moment can't make two stores
                     using (var cmd = Db.Cmd(c, "UPDATE dbo.WaSignups SET Step=5, At=SYSUTCDATETIME() WHERE Id=@i AND Step=4", "@i", o.Id)) if (cmd.ExecuteNonQuery() == 0) return true;
-                    if (phone == null || !Web.Allow("wa-signup:" + phone, 3, TimeSpan.FromDays(1)))
+                    if (!Web.Allow("wa-signup:" + phone, 3, TimeSpan.FromDays(1)) || (ChatPhone(chatKey) == null && !Web.Allow("wa-signup:" + chatKey, 3, TimeSpan.FromDays(1))))
                     {
                         Done(c, o.Id, null);
-                        say = phone == null ? "مش قادرين نعرف رقمك من المحادثة دي. اعمل الحساب من هنا في دقيقة: https://sellybot.online/dashboard.html?signup=1"
-                                            : "عملت حسابات كتير من الرقم ده النهارده. لو محتاج حساب تاني كلّمنا هنا وحد من الفريق هيساعدك.";
+                        say = "عملت حسابات كتير من الرقم ده النهارده. لو محتاج حساب تاني كلّمنا هنا وحد من الفريق هيساعدك.";
                     }
                     else if (Db.StoreBySlug(c, o.Slug) != null || Db.StoreByEmail(c, o.Email) != null)
                     {

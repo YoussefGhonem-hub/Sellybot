@@ -223,6 +223,11 @@ namespace RiwaqChat
             t.Append("- كل رقم واتساب زيادة على الرقم الأول: ").Append(N(live["wa_multi"])).Append(" ج.م في الشهر.\n");
             if (live["shop_price"] > 0)
                 t.Append("- إيجار «متجري» (المتجر الأونلاين الجاهز باسمك على sellystore.online): ").Append(N(live["shop_price"])).Append(" ج.م في الشهر، اشتراك لوحده منفصل عن الباقة.\n");
+            // «الدومين» (2026-12-02: «طب والدوبامين؟» got «مش لاقي تفاصيل»): the store's address, and whether its own domain is open (ShopDomains.On)
+            bool ownDomain = false; try { ownDomain = ShopDomains.On(c); } catch (Exception ex) { Log.Error(ex); }
+            t.Append("- الدومين (لينك «متجري»): كل متجر بياخد لينك باسمه https://اسم-متجرك.sellystore.online جوه الإيجار من غير فلوس زيادة. ")
+             .Append(ownDomain ? "ولو عندك دومين خاص بيك (زي nour.com) تقدر تربطه بمتجرك من «متجري»، والخطوات بتظهرلك هناك.\n"
+                               : "ربط دومين خاص بيك (زي nour.com) مش متاح دلوقتي.\n");
             t.Append("- التجربة المجانية («المجانية»): ").Append(Days((int)live["trial_days"])).Append(" بكل المميزات ولحد ").Append(N(live["trial_messages"])).Append(" رسالة، مرة واحدة ومن غير كارت.\n");
             if (live["app_gift"] > 0)
                 t.Append("- هدية أبلكيشن الموبايل: أي تاجر يدخل من أبلكيشن Sellybot على الموبايل (آيفون أو أندرويد) بياخد كود خصم ").Append(N(live["app_gift"])).Append(" ج.م خاص بيه، مرة واحدة على طلب باقة (مش على باقة سعرها ثابت). الكود بيوصله على الواتساب من رقم Sellybot وبيظهر فوق في لوحة التحكم على الموقع، ويكتبه في «باقتي» على الموقع. جوه الأبلكيشن نفسه مفيش أسعار ولا دفع.\n");
