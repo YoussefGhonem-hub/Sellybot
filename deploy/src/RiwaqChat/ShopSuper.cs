@@ -100,7 +100,7 @@ namespace RiwaqChat
                     if (b.ContainsKey("on")) Billing.Set(c, "ShopOn", ShopJson.Bool(b["on"]) ? "1" : "0");
                     if (b.ContainsKey("admin")) Billing.Set(c, "ShopAdmin", ShopJson.Bool(b["admin"]) ? "1" : "0");
                     if (b.ContainsKey("testers")) Billing.Set(c, "ShopTesters", ShopJson.Str(b["testers"], 1000).ToLowerInvariant());
-                    if (b.ContainsKey("price")) Billing.Set(c, "ShopPrice", Math.Max(0, Math.Min(100000, ShopJson.Dec(b["price"]))).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+                    if (b.ContainsKey("price")) { Billing.Set(c, "ShopPrice", Math.Max(0, Math.Min(100000, ShopJson.Dec(b["price"]))).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)); SiteBot.Ensure(c); }   // what سيلّي says about the rent follows it
                     if (b.ContainsKey("tpl"))   // one template, open or not
                     {
                         string t = ShopJson.Str(b["tpl"], 20); bool open = ShopJson.Bool(ShopJson.At(b, "open")); var card = ShopTemplates.Cards().FirstOrDefault(x => x.Id == t); if (card == null) throw new ShopException("tpl", "القالب ده مش موجود.");

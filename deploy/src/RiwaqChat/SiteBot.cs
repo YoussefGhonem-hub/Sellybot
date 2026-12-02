@@ -4,6 +4,11 @@
 // At app start the store is created if it is missing, and whenever those files changed since the last sync the persona
 // and the parts are rewritten. Parts added by hand (the super admin can sign in as the store) are left alone, and
 // settings changed by hand last until the files change again.
+// The prices the admin sets (AppSettings, Plans) are filled in at sync time, never typed in the files: {{shop_price}},
+// {{wa_multi}}, {{trial_days}}, {{trial_messages}} (also {{wa_multi*2}} or {{wa_multi*12/30}} for a worked example), and
+// a part of its own, «الأسعار دلوقتي», with every price as it is now. The hash covers them, so a changed price syncs again:
+// right away from the admin's save, and from the background jobs for the rest (a plan's offer that ends by its date).
+// (2026-12-02: the files said «متجري» 200 a month while the admin had set 230.)
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
@@ -50,6 +55,11 @@ namespace RiwaqChat
                 string title = first.Length > 0 ? first : Path.GetFileNameWithoutExtension(f);
                 parts.Add(new Part { FileName = Marker + Path.GetFileName(f), Title = title.Length > 200 ? title.Substring(0, 200) : title, Content = text });
             }
+
+            var live = LiveValues(c);
+            settingsRaw = Fill(settingsRaw, live);
+            foreach (var p in parts) p.Content = Fill(p.Content, live);
+            parts.Insert(0, LivePart(c, live));
 
             string hash;
             using (var sha = SHA256.Create())
@@ -153,5 +163,67 @@ namespace RiwaqChat
             return s.Length == 0 ? null : s;
         }
         static string Cut(string s, int max) { return s == null ? null : (s.Length > max ? s.Substring(0, max) : s); }
+
+        // ---------- the prices as the admin set them ----------
+        static Dictionary<string, decimal> LiveValues(SqlConnection c)
+        {
+            return new Dictionary<string, decimal>(StringComparer.Ordinal)
+            {
+                { "shop_price", ShopRent.Price(c) },          // «متجري» a month (AppSettings ShopPrice)
+                { "wa_multi", WaLines.UnitPrice(c, 2) },      // each WhatsApp number past the first (WaMultiPrice)
+                { "trial_days", Billing.FreeDays(c) },
+                { "trial_messages", Billing.FreeMessages(c) },
+            };
+        }
+
+        static readonly System.Text.RegularExpressions.Regex Slot = new System.Text.RegularExpressions.Regex(@"\{\{\s*([a-z_]+)\s*(?:\*\s*(\d+)\s*)?(?:/\s*(\d+)\s*)?\}\}");
+
+        // {{name}}, {{name*N}}, {{name*N/M}} -> the number, rounded; an unknown name stays as it is (the tests look for "{{")
+        public static string Fill(string text, Dictionary<string, decimal> live)
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOf("{{", StringComparison.Ordinal) < 0) return text;
+            return Slot.Replace(text, m =>
+            {
+                decimal v;
+                if (!live.TryGetValue(m.Groups[1].Value, out v)) return m.Value;
+                if (m.Groups[2].Success) v *= decimal.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
+                if (m.Groups[3].Success) { var d = decimal.Parse(m.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture); if (d == 0) return m.Value; v /= d; }
+                return N(v);
+            });
+        }
+
+        static string N(decimal v) { return Math.Round(v, 0, MidpointRounding.AwayFromZero).ToString("0", System.Globalization.CultureInfo.InvariantCulture); }
+        static string Days(int n) { return n == 1 ? "يوم واحد" : n == 2 ? "يومين" : n >= 3 && n <= 10 ? n + " أيام" : n + " يوم"; }
+
+        // «الأسعار دلوقتي»: every price from the settings, first among the parts
+        static Part LivePart(SqlConnection c, Dictionary<string, decimal> live)
+        {
+            const string title = "الأسعار دلوقتي (من إعدادات Sellybot)";
+            var t = new StringBuilder("# " + title + "\n");
+            t.Append("الأرقام دي متاخدة من إعدادات Sellybot نفسها، وبتتغيّر لوحدها أول ما الإدارة تغيّر سعر. هي الأصح: لو رقم في أي جزء تاني مختلف عنها، قول اللي هنا.\n\n");
+            var plans = Billing.Plans(c, false);
+            if (plans.Count > 0)
+            {
+                t.Append("الباقات:\n");
+                foreach (var p in plans)
+                {
+                    decimal fin = Billing.FinalPrice(p);
+                    t.Append("- ").Append(p.Name).Append(": ").Append(N(fin)).Append(" ج.م ").Append(p.DurationDays == 30 ? "في الشهر" : "لـ " + Days(p.DurationDays));
+                    if (fin < p.PriceEgp)
+                    {
+                        t.Append(" بدل ").Append(N(p.PriceEgp));
+                        if (!string.IsNullOrWhiteSpace(p.DiscountLabel)) t.Append(" (").Append(p.DiscountLabel.Trim()).Append(')');
+                    }
+                    if (p.IncludesWa) t.Append("، والواتساب جوه الباقة");
+                    t.Append('\n');
+                }
+                t.Append('\n');
+            }
+            t.Append("- كل رقم واتساب زيادة على الرقم الأول: ").Append(N(live["wa_multi"])).Append(" ج.م في الشهر.\n");
+            if (live["shop_price"] > 0)
+                t.Append("- إيجار «متجري» (المتجر الأونلاين الجاهز باسمك على sellystore.online): ").Append(N(live["shop_price"])).Append(" ج.م في الشهر، اشتراك لوحده منفصل عن الباقة.\n");
+            t.Append("- التجربة المجانية («المجانية»): ").Append(Days((int)live["trial_days"])).Append(" بكل المميزات ولحد ").Append(N(live["trial_messages"])).Append(" رسالة، مرة واحدة ومن غير كارت.\n");
+            return new Part { FileName = Marker + "00-live-prices.md", Title = title, Content = t.ToString().Trim() };
+        }
     }
 }

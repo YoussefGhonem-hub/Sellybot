@@ -1577,6 +1577,7 @@ ELSE
                             if (pr < 1 || pr > 100000) { Web.Error(res, 400, "bad_price", "اكتب سعر الخدمة في الشهر بالجنيه، رقم أكبر من صفر."); return; }
                             Billing.Set(c, "WaAddonPrice", Math.Round(pr, 0).ToString(System.Globalization.CultureInfo.InvariantCulture));
                         }
+                        if (price != null || multi != null) SiteBot.Ensure(c);   // what سيلّي says about an extra number follows the price
                         Web.Json(res, 200, await State(c, req));
                         return;
                     }

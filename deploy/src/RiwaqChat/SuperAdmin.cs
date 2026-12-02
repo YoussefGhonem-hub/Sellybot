@@ -1204,6 +1204,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                 using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.Plans(Name, Description, Features, PriceEgp, UsdBudget, TokenLimit, DurationDays, IsActive, IsFeatured, SortOrder, DiscountType, DiscountValue, DiscountEndsAt, DiscountLabel, IncludesWa, NoDiscounts)
                                              VALUES (@n, @d, @f, @p, @u, @l, @days, @a, @feat, @sort, @dt, @dv, @de, @dl, ISNULL(@iw, 0), ISNULL(@nd, 0))", ps)) cmd.ExecuteNonQuery();
             Billing.ForgetWaPlans();   // WhatsApp in a plan may have changed: WaAccount.HasService reads it fresh
+            SiteBot.Ensure(c);         // «الأسعار دلوقتي» in what سيلّي knows
             Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "plans", Billing.Plans(c, true).Select(p => Billing.PlanJson(c, p, true)).ToList() } });
         }
 
@@ -1213,6 +1214,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
             if (id == null) { Web.Error(res, 400, "bad_request"); return; }
             // kept in the database (hidden) so old subscriptions keep their history; stores on it keep their allowance until their end date
             using (var cmd = Db.Cmd(c, "UPDATE dbo.Plans SET IsDeleted=1, IsActive=0 WHERE Id=@id", "@id", id.Value)) cmd.ExecuteNonQuery();
+            SiteBot.Ensure(c);
             Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "plans", Billing.Plans(c, true).Select(p => Billing.PlanJson(c, p, true)).ToList() } });
         }
 
