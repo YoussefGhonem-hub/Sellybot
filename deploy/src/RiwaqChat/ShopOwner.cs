@@ -115,18 +115,18 @@ namespace RiwaqChat
         public static List<Dictionary<string, object>> Steps(SqlConnection c, StoreInfo s, Shop sh, ShopData d)
         {
             var look = sh.Look(true); var set = sh.Settings; var contact = ShopJson.Sub(set, "contact"); var legal = ShopJson.Sub(set, "legal");
-            var l = new List<Dictionary<string, object>>();
+            var l = new List<Dictionary<string, object>>(); bool show = ShopTemplates.Catalog(look) != null;   // «معرض»: nothing is sold, so no shipping or returns to check
             Action<string, string, bool, bool, string> add = (k, t, done, must, tab) => l.Add(new Dictionary<string, object> { { "k", k }, { "t", t }, { "done", done }, { "must", must }, { "tab", tab } });
             add("biz", "اختار نشاط متجرك وقالبه", !string.IsNullOrEmpty(sh.Biz), true, "look");
             add("logo", "ارفع لوجو المتجر", ShopJson.Str(ShopJson.At(look, "logo")).Length > 0, false, "look");
             add("cats", "اعمل قسم واحد على الأقل", d.Cats.Count > 0, false, "cats");
-            add("products", "ضيف 3 منتجات بصورهم وأسعارهم", d.Products.Count(p => p.Status == "active" && p.Pics.Count > 0) >= (ShopJson.Str(ShopJson.At(look, "template")) == "hammal" ? 1 : 3), true, "products");
-            add("ship", "راجع سعر الشحن", ShopJson.Bool(ShopJson.At(set, "shipSeen")) || d.Zones.Count > 0, true, "ship");
+            add("products", show ? "ضيف 3 قطع بصورهم ومقاساتهم" : "ضيف 3 منتجات بصورهم وأسعارهم", d.Products.Count(p => p.Status == "active" && p.Pics.Count > 0) >= (ShopJson.Str(ShopJson.At(look, "template")) == "hammal" ? 1 : 3), true, "products");
+            if (!show) add("ship", "راجع سعر الشحن", ShopJson.Bool(ShopJson.At(set, "shipSeen")) || d.Zones.Count > 0, true, "ship");
             add("contact", "اكتب رقم موبايل أو واتساب للتواصل", ShopJson.Str(ShopJson.At(contact, "phone")).Length > 0 || ShopJson.Str(ShopJson.At(contact, "wa")).Length > 0, true, "info");
             add("legal", "اكتب بيانات البايع (القانون بيطلبها)", ShopJson.Str(ShopJson.At(legal, "seller")).Length > 1 && ShopJson.Str(ShopJson.At(legal, "address")).Length > 4 && ShopJson.Str(ShopJson.At(legal, "phone")).Length > 4, true, "info");
             add("social", "ضيف صفحتك على فيسبوك أو إنستجرام", ShopJson.Str(ShopJson.At(ShopJson.Sub(set, "social"), "fb")).Length > 0 || ShopJson.Str(ShopJson.At(ShopJson.Sub(set, "social"), "ig")).Length > 0, true, "info");
-            add("returns", "راجع صفحة الاستبدال والاسترجاع", ShopJson.Bool(ShopJson.At(set, "returnsSeen")), true, "pages");
-            add("wa", "اربط رقم واتساب المتجر (تأكيد الطلبات)", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber), false, "wa");
+            if (!show) add("returns", "راجع صفحة الاستبدال والاسترجاع", ShopJson.Bool(ShopJson.At(set, "returnsSeen")), true, "pages");
+            add("wa", show ? "اربط رقم واتساب المتجر (عليه بتوصلك الاستفسارات)" : "اربط رقم واتساب المتجر (تأكيد الطلبات)", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber), false, "wa");
             // the rent doesn't stop the first opening: it's free for Shops.FreeDays days, then the store closes to customers until it's paid
             if (Shops.HasService(c, s, sh)) add("rent", "فعّل إيجار المتجر من «باقتي»", true, true, "plan");
             else if (!sh.FreeUntil.HasValue && RentGift.Due(c, s)) add("rent", "🎁 أول " + RentGift.Days(c) + " يوم بعد الفتح ببلاش، هدية «" + (s.PlanName ?? "") + "»", true, false, "plan");   // RentGift.cs
@@ -821,7 +821,7 @@ namespace RiwaqChat
     // A new template is only its files: nothing here names them.
     public static class ShopTemplates
     {
-        public class Card { public string Id; public string[] Name; public string For; public int Sort; public bool Hold; }   // Hold: waits until the admin ticks it
+        public class Card { public string Id; public string[] Name; public string For; public int Sort; public bool Hold; public bool Catalog; }   // Hold: waits until the admin ticks it · Catalog: a showroom («معرض»), meta "catalog": true
         static Card[] cards; static DateTime until;
         public static Card[] Cards()
         {
@@ -835,7 +835,7 @@ namespace RiwaqChat
                     {
                         var id = System.IO.Path.GetFileNameWithoutExtension(f); if (!Regex.IsMatch(id, "^[a-z]{3,16}$") || !System.IO.File.Exists(System.IO.Path.ChangeExtension(f, ".css"))) continue;
                         var meta = System.IO.Path.Combine(dir, id + ".meta.json"); var m = System.IO.File.Exists(meta) ? ShopJson.Obj(System.IO.File.ReadAllText(meta, System.Text.Encoding.UTF8)) : new Dictionary<string, object>(); var n = ShopJson.List(ShopJson.At(m, "n"));
-                        l.Add(new Card { Id = id, Name = new[] { n.Count > 0 ? ShopJson.Str(n[0], 40) : id, n.Count > 1 ? ShopJson.Str(n[1], 40) : id }, For = ShopJson.Str(ShopJson.At(m, "for"), 200), Sort = ShopJson.Int(ShopJson.At(m, "sort"), 100), Hold = ShopJson.Bool(ShopJson.At(m, "hold")) });
+                        l.Add(new Card { Id = id, Name = new[] { n.Count > 0 ? ShopJson.Str(n[0], 40) : id, n.Count > 1 ? ShopJson.Str(n[1], 40) : id }, For = ShopJson.Str(ShopJson.At(m, "for"), 200), Sort = ShopJson.Int(ShopJson.At(m, "sort"), 100), Hold = ShopJson.Bool(ShopJson.At(m, "hold")), Catalog = ShopJson.Bool(ShopJson.At(m, "catalog")) });
                     }
             }
             catch (Exception ex) { Log.Error(ex); if (c != null) return c; }
@@ -849,5 +849,18 @@ namespace RiwaqChat
             return k.Hold ? (Billing.Get(c, "ShopTplOn") ?? "").Split(',').Contains(t) : !(Billing.Get(c, "ShopTplOff") ?? "").Split(',').Contains(t);
         }
         public static string[] List(SqlConnection c) { return ShopLook.Templates.Where(t => IsOpen(c, t)).ToArray(); }
+
+        // A showroom template («معرض», 2026-12-02: «حد بتاع أثاث يعرض منتجاته للعرض والاستفسارات»): no cart and no order anywhere
+        // (the page, /_a/order, the assistant), and the prices only when the owner turns on «اعرض الأسعار» (look.opts "<id>.prices").
+        // null = an ordinary store. look: the one being shown (a preview's draft) or Shop.Look(false) for the live store.
+        public class Show { public bool Prices; }
+        public static Show Catalog(Dictionary<string, object> look)
+        {
+            var t = ShopJson.Str(ShopJson.At(look, "template")); if (string.IsNullOrEmpty(t)) return null;
+            var k = Cards().FirstOrDefault(x => x.Id == t); if (k == null || !k.Catalog) return null;
+            return new Show { Prices = ShopJson.Bool(ShopJson.At(ShopJson.Sub(look, "opts"), t + ".prices")) };
+        }
+        public static bool HidesPrices(Dictionary<string, object> look) { var k = Catalog(look); return k != null && !k.Prices; }
+        public static Dictionary<string, object> CatalogJson(Dictionary<string, object> look) { var k = Catalog(look); return k == null ? null : new Dictionary<string, object> { { "pr", k.Prices } }; }
     }
 }

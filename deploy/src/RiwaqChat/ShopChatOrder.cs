@@ -20,7 +20,7 @@ namespace RiwaqChat
     public static class ShopChatOrder
     {
         public const string ToolName = "store_make_order";
-        public static bool On(SqlConnection c, StoreInfo s, Shop sh) { return s != null && sh != null && ShopJson.Bool(ShopJson.At(ShopJson.Sub(sh.Settings, "order"), "chat"), true) && PlanGate.Allows(c, s, ChatOrders.Feature) && !Billing.Expired(s) && Shops.Open(c, s, sh); }
+        public static bool On(SqlConnection c, StoreInfo s, Shop sh) { return s != null && sh != null && ShopJson.Bool(ShopJson.At(ShopJson.Sub(sh.Settings, "order"), "chat"), true) && PlanGate.Allows(c, s, ChatOrders.Feature) && !Billing.Expired(s) && Shops.Open(c, s, sh) && ShopTemplates.Catalog(sh.Look(false)) == null; }   // «معرض»: no order in the chat either
 
         static JsonElement J(object o) { return JsonSerializer.SerializeToElement(o); }
         // own: the customer's number when the channel proves it (WhatsApp). ip: who is asking, for the limits. sure: false in a preview.

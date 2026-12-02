@@ -228,6 +228,13 @@ namespace RiwaqChat
             t.Append("- الدومين (لينك «متجري»): كل متجر بياخد لينك باسمه https://اسم-متجرك.sellystore.online جوه الإيجار من غير فلوس زيادة. ")
              .Append(ownDomain ? "ولو عندك دومين خاص بيك (زي nour.com) تقدر تربطه بمتجرك من «متجري»، والخطوات بتظهرلك هناك.\n"
                                : "ربط دومين خاص بيك (زي nour.com) مش متاح دلوقتي.\n");
+            // «معرض» (a showroom template): known once the admin opens it to merchants (ShopTemplates.IsOpen), like every template's own choice
+            try
+            {
+                foreach (var k in ShopTemplates.Cards().Where(x => x.Catalog && ShopTemplates.IsOpen(c, x.Id)))
+                    t.Append("- قالب «").Append(k.Name[0]).Append("» في «متجري» (").Append(k.For).Append("): للعرض والاستفسار بس، من غير سلة ولا طلب أونلاين، والأسعار مخفية إلا لو صاحب المتجر فعّل «اعرض الأسعار». تحت كل قطعة مقاساتها وخامتها، والزبون يسأل عليها على واتساب المحل أو يجمّع القطع في «قايمة الاستفسار» ويبعتها كلها في رسالة واحدة. بيتختار من «متجري» ← «الشكل» ← «اختار القالب»، والإيجار نفسه.\n");
+            }
+            catch (Exception ex) { Log.Error(ex); }
             t.Append("- التجربة المجانية («المجانية»): ").Append(Days((int)live["trial_days"])).Append(" بكل المميزات ولحد ").Append(N(live["trial_messages"])).Append(" رسالة، مرة واحدة ومن غير كارت.\n");
             if (live["app_gift"] > 0)
                 t.Append("- هدية أبلكيشن الموبايل: أي تاجر يدخل من أبلكيشن Sellybot على الموبايل (آيفون أو أندرويد) بياخد كود خصم ").Append(N(live["app_gift"])).Append(" ج.م خاص بيه، مرة واحدة على طلب باقة (مش على باقة سعرها ثابت). الكود بيوصله على الواتساب من رقم Sellybot وبيظهر فوق في لوحة التحكم على الموقع، ويكتبه في «باقتي» على الموقع. جوه الأبلكيشن نفسه مفيش أسعار ولا دفع.\n");
