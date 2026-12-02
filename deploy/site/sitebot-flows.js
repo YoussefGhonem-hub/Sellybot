@@ -43,6 +43,8 @@
       var a = await h.api("api/auth.ashx?action=ads");
       if (a.ok && a.data && a.data.eid && window.sbTrack) {
         window.sbTrack("StartTrial", { currency: "EGP", value: 0, content_name: "المجانية" }, { eid: a.data.eid, xid: a.data.xid, em: a.data.em });
+        // «المجانية» is a subscription too (2026-12-02): Subscribe at 0 with the server's id for it (SellyAds.FreeSubId)
+        if (a.data.freeEid) window.sbTrack("Subscribe", { currency: "EGP", value: 0, content_name: "المجانية" }, { eid: a.data.freeEid, xid: a.data.xid, em: a.data.em });
         await h.api("api/auth.ashx?action=ads-sent", {});
       }
     } catch (e) { }

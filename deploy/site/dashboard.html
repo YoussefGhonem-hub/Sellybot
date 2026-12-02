@@ -4484,7 +4484,7 @@
 </div>
 <script src="whats-new.js"></script>
 <script src="feat-icons.js"></script>
-<script src="widget.js?v=20261130a" data-art-only="1"></script>
+<script src="widget.js?v=20261202a" data-art-only="1"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -6223,6 +6223,8 @@
     if (!a) return;
     if (a.eid) {
       if (window.sbTrack) window.sbTrack("StartTrial", { currency: "EGP", value: 0, content_name: "المجانية" }, { eid: a.eid, xid: a.xid, em: a.em });
+      // «المجانية» is a subscription too (2026-12-02): Subscribe at 0 with the server's id for it (SellyAds.FreeSubId); a paid plan sends its own later
+      if (a.freeEid && window.sbTrack) window.sbTrack("Subscribe", { currency: "EGP", value: 0, content_name: "المجانية" }, { eid: a.freeEid, xid: a.xid, em: a.em });
       try { await api("api/auth.ashx?action=ads-sent", { method: "POST", json: {} }); } catch (e) { }
     }
     var s = a.sub;

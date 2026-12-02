@@ -5,6 +5,8 @@
 // StartTrial since «المجانية» (the user, 2026-12-01, FreeTrial.cs): the moment the owner picks it, sent at once (TrialNow) with that request's
 // IP, browser and cookies; the page sends its copy right after (PageTrial, the same id). Accounts made before kept the old rule below until
 // their 7 days pass (their TrialAt is their sign-up).
+// Subscribe on «المجانية» too (the user, 2026-12-02): every StartTrial goes with a Subscribe at 0 EGP named «المجانية» (FreeSubEvent, id
+// sb-subfree-<id>), from the server and from the page; the first PAID plan still sends its own Subscribe with its amount (sb-sub-<id>).
 // StartTrial (the marketer, same day; value 0 since 2026-12-01): once per account, from the server only, the first time the owner really starts:
 // adds their store's data, links a channel (WhatsApp, Messenger/Instagram, Telegram), sends «متجري» for review, or their assistant answers a
 // customer on their own website (the chat widget: AdBotAt, stamped by ChatHandler through BotUsed). It happens later, in the dashboard or the
@@ -126,10 +128,12 @@ IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSu
             if (fbp != null) user["fbp"] = fbp; if (fbc != null) user["fbc"] = fbc;
             return user;
         }
-        static string Body(SqlConnection c, Dictionary<string, object> ev)
+        // one request to Meta with one event or more (StartTrial goes with «المجانية»'s Subscribe)
+        static string Body(SqlConnection c, params Dictionary<string, object>[] evs)
         {
             string test = Billing.Get(c, TestKey);
-            return "{\"data\":[" + Web.Js.Serialize(ev) + "]" + (string.IsNullOrEmpty(test) ? "" : ",\"test_event_code\":" + Web.Js.Serialize(test)) + "}";
+            var data = new List<string>(); foreach (var ev in evs) data.Add(Web.Js.Serialize(ev));
+            return "{\"data\":[" + string.Join(",", data) + "]" + (string.IsNullOrEmpty(test) ? "" : ",\"test_event_code\":" + Web.Js.Serialize(test)) + "}";
         }
 
         // ---------- a new account from the web ----------
@@ -180,6 +184,20 @@ IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSu
                 { "user_data", User(id, email, phone, string.IsNullOrEmpty(ip) ? null : ip, ua, fbp, fbc) },
                 { "custom_data", new Dictionary<string, object> { { "value", 0 }, { "currency", "EGP" }, { "content_name", "المجانية" } } } };   // value 0: the marketer, 2026-12-01
         }
+        // «المجانية» counts as a subscription too (the user, 2026-12-02: «عايز ال subscribe يبقى على الباقه المجانيه بردو»): Subscribe at 0 EGP
+        // goes with every StartTrial, in the same request, with the same data. Its own id (sb-subfree-<id>, not the paid plan's sb-sub-<id>),
+        // so when the owner later pays, that Subscribe still counts as a second one with its amount.
+        public static string FreeSubId(int storeId) { return "sb-subfree-" + storeId; }
+        static Dictionary<string, object> FreeSubEvent(Dictionary<string, object> trial, int storeId)
+        {
+            var ev = new Dictionary<string, object>(trial); ev["event_name"] = "Subscribe"; ev["event_id"] = FreeSubId(storeId);
+            return ev;
+        }
+        static string TrialBody(SqlConnection c, int id, string email, string phone, string ip, string ua, string fbp, string fbc, string url)
+        {
+            var trial = TrialEvent(id, email, phone, ip, ua, fbp, fbc, url);
+            return Body(c, trial, FreeSubEvent(trial, id));
+        }
         // «المجانية» picked just now (FreeTrial.Start): StartTrial at once, with this request's own IP, browser and cookies (the sign-up's
         // when this one has none); a web sign-up only. Three tries; if all fail the job lane tries again (AdTrialAt back to NULL).
         public static void TrialNow(SqlConnection c, HttpRequest req, int storeId)
@@ -200,7 +218,7 @@ IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSu
                 if (n == 0) return;
                 string ip = VisitorIp(req) ?? (string.IsNullOrEmpty(ip0) ? null : ip0), ua = req.UserAgent ?? ua0; if (ua != null && ua.Length > 500) ua = ua.Substring(0, 500);
                 string fbp = Cookie(req, "_fbp", @"^fb\.\d\.\d{10,14}\.\d{1,25}$", 80) ?? fbp0, fbc = Cookie(req, "_fbc", @"^fb\.\d\.\d{10,14}\.[A-Za-z0-9_\-]{8,500}$", 600) ?? fbc0;
-                string body = Body(c, TrialEvent(storeId, email, phone, ip, ua, fbp, fbc, PlanUrl));
+                string body = TrialBody(c, storeId, email, phone, ip, ua, fbp, fbc, PlanUrl);   // StartTrial + «المجانية»'s Subscribe
                 HostingEnvironment.QueueBackgroundWorkItem(async ct =>
                 {
                     int[] wait = { 0, 30, 300 };
@@ -246,8 +264,7 @@ IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSu
                 if (ct.IsCancellationRequested) return;
                 int n; using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdTrialAt=SYSUTCDATETIME() WHERE Id=@s AND AdTrialAt IS NULL", "@s", d.Id)) n = cmd.ExecuteNonQuery();
                 if (n == 0) continue;   // another run took it
-                var ev = TrialEvent(d.Id, d.Email, d.Phone, d.Ip, d.Ua, d.Fbp, d.Fbc, d.Url);
-                string err = await PostAsync(token, Body(c, ev));
+                string err = await PostAsync(token, TrialBody(c, d.Id, d.Email, d.Phone, d.Ip, d.Ua, d.Fbp, d.Fbc, d.Url));   // StartTrial + «المجانية»'s Subscribe
                 Billing.Set(c, TrialKey, (err == null ? "ok" : "error: " + err) + "|" + Now());
                 if (err != null)
                 {
@@ -270,7 +287,8 @@ IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSu
                 if (k == 0) return none;
                 if (k == 1) return new Dictionary<string, object> { { "wait", true } };
             }
-            return new Dictionary<string, object> { { "eid", "sb-trial-" + s.Id }, { "xid", s.Id.ToString() }, { "em", s.OwnerEmail ?? "" } };
+            // freeEid: the page sends «المجانية»'s Subscribe (0 EGP) right after StartTrial, with the server's id for it
+            return new Dictionary<string, object> { { "eid", "sb-trial-" + s.Id }, { "freeEid", FreeSubId(s.Id) }, { "xid", s.Id.ToString() }, { "em", s.OwnerEmail ?? "" } };
         }
         public static void PageTrialSent(SqlConnection c, int storeId)
         {

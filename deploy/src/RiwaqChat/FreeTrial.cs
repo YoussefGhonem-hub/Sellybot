@@ -1,6 +1,6 @@
 // «المجانية» (the user, 2026-12-01): a new account from the website no longer starts its free trial at sign-up. It sees the plans
 // first («باقتي»; every other page is closed, PlanLock) and starts the trial itself by picking «المجانية»: FreeDays (7) days with
-// every feature and up to FreeMessages (500) replies, once per store. That moment goes to Meta as StartTrial (SellyAds.TrialNow from
+// every feature and up to FreeMessages (500) replies, once per store. That moment goes to Meta as StartTrial + a Subscribe at 0 (since 2026-12-02) (SellyAds.TrialNow from
 // the server, and pixel.js from the page with the same event id), the ad's sign of a merchant who really wants to try.
 // Stores.TrialAt = when the trial started (Billing.TrialEnds counts from it). Every way a store is made sets it at once (the column's
 // default): the phone app, the WhatsApp sign-up, the admin, a demo. Only the web sign-up (the dashboard and the site chat) clears it
