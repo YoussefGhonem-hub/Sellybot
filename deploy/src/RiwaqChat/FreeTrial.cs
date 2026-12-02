@@ -50,6 +50,16 @@ END", c)) cmd.ExecuteNonQuery();
             using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET TrialAt=SYSUTCDATETIME() WHERE Id=@s AND TrialAt IS NULL AND PlanId IS NULL AND ParentId IS NULL AND IsAdmin=0", "@s", storeId)) cmd.ExecuteNonQuery();
         }
 
+        // «ابدأ مجانًا» / «ابدأ تجربتك المجانية» on the landing page (dashboard.html?signup=1&free=1; the user, 2026-12-02): «المجانية» is
+        // picked before the account exists, so its 7 days start with it. TrialAt = 2 seconds after CreatedAt: later than the sign-up, so
+        // SellyAds counts «المجانية» picked (its StartTrial rule) and sends StartTrial now; the trial is the same 7 days give or take 2 seconds.
+        public static void StartWithSignup(SqlConnection c, HttpRequest req, int storeId)
+        {
+            int n;
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET TrialAt=DATEADD(SECOND, 2, CreatedAt) WHERE Id=@s AND TrialAt IS NULL AND PlanId IS NULL AND ParentId IS NULL AND IsAdmin=0", "@s", storeId)) n = cmd.ExecuteNonQuery();
+            if (n > 0) SellyAds.TrialNow(c, req, storeId);
+        }
+
         // POST api/plans.ashx?action=trial: starts it now (once), tells Meta, and answers with the owner's account as it is now
         public static void Start(HttpContext ctx, SqlConnection c, HttpResponse res)
         {

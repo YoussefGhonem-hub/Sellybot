@@ -763,7 +763,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                 pct = ended ? 100 : used * 100.0 / msgLimit;
                 trialInfo = new Dictionary<string, object> {
                     { "trialUsed", used }, { "trialEnds", ends.ToString("o") }, { "trialEnded", ended }, { "trialDays", s.ParentId.HasValue ? 0 : TrialDays(c, DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc)) },
-                    { "trialDaysLeft", ended ? 0 : (int)Math.Ceiling((ends - DateTime.UtcNow).TotalDays) },
+                    { "trialDaysLeft", ended ? 0 : Math.Min(TrialDays(c, DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc)), (int)Math.Ceiling((ends - DateTime.UtcNow).TotalDays)) },   // never more than the trial (it starts 2 s after a «ابدأ مجانًا» sign-up)
                     // «المجانية» (FreeTrial.cs): started, or still to pick (a web sign-up; once per store)
                     { "trialStarted", s.TrialAt.HasValue }, { "trialCan", FreeTrial.Cant(s) == null } };
             }

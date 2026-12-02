@@ -721,6 +721,12 @@
   .field{position:relative}
   .field>svg{position:absolute;right:13px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--muted);pointer-events:none;transition:color .2s}
   .field input{padding-right:42px!important;height:46px;border-radius:12px!important;transition:border-color .2s,box-shadow .2s,background .2s}
+  @media (max-width:760px){.field input{font-size:16px!important}.auth-grid.su-first{grid-template-areas:"card" "top" "bot"}
+    body:has(#authView:not([hidden])) [id^="store-chat-"]{display:none!important}}
+  .mail-fix{display:block;margin:-4px 0 6px;font-size:13px}
+  .pw-hint{margin-top:-2px}.pw-hint.ok{color:var(--ok)}
+  .su-free{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0 16px}
+  .su-free span{font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,#16a34a 12%,var(--card));color:#15803d}
   .field:focus-within>svg{color:var(--brand)}
   .field .eye{position:absolute;left:6px;top:50%;margin-top:-17px;width:34px;height:34px;border:0;background:none;border-radius:8px;color:var(--muted);display:grid;place-items:center;cursor:pointer}
   .field .eye:hover{color:var(--ink);background:var(--soft)}
@@ -2473,17 +2479,18 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5 4.5 4h15L21 9.5"/><path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/></svg>
           <input type="text" id="sName" required maxlength="100" placeholder="مثلًا: رِواق">
         </div>
-        <label for="sSlug">معرّف المتجر (بيظهر في لينك الشات)</label>
+        <div hidden><label for="sSlug">معرّف المتجر (بيظهر في لينك الشات)</label>
         <div class="field">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>
-          <input type="text" id="sSlug" class="ltr" required maxlength="30" placeholder="my-store">
+          <input type="text" id="sSlug" class="ltr" maxlength="30" placeholder="my-store">
         </div>
-        <div class="hint">حروف إنجليزي صغيرة وأرقام وشرطة (-) بس. لينكك: <span class="ltr" id="slugPreview">…/?store=my-store</span></div>
+        <div class="hint">حروف إنجليزي صغيرة وأرقام وشرطة (-) بس. لينكك: <span class="ltr" id="slugPreview">…/?store=my-store</span></div></div>
         <label for="sEmail">الإيميل</label>
         <div class="field">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
           <input type="email" id="sEmail" class="ltr" required autocomplete="email" placeholder="you@store.com">
         </div>
+        <button type="button" class="auth-link mail-fix" id="sMailFix" hidden></button>
         <label for="sPhone">رقمك على الواتساب</label>
         <div class="field">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
@@ -2493,11 +2500,12 @@
         <label for="sPass">الباسورد (8 حروف على الأقل)</label>
         <div class="field pw">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
-          <input type="password" id="sPass" class="ltr" required minlength="8" autocomplete="new-password" placeholder="••••••••">
+          <input type="password" id="sPass" class="ltr" required minlength="8" autocomplete="new-password" placeholder="••••••••" aria-describedby="sPassHint">
           <button type="button" class="eye" aria-label="اظهر الباسورد"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
         </div>
+        <div class="hint pw-hint" id="sPassHint" aria-live="polite"></div>
         <div class="msg" id="sMsg"></div>
-        <button class="btn big" id="sBtn">إنشاء الحساب <span class="arr">←</span></button>
+        <button class="btn big" id="sBtn"><span id="sBtnT">إنشاء الحساب</span> <span class="arr">←</span></button>
       </form>
       <p class="trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>اتصال آمن، والباسورد بيتخزن متشفّر</p>
     </div>
@@ -4556,7 +4564,25 @@
   };
 
   // ---------------- auth ----------------
-  var AUTH_TEXT = { login: ["أهلاً بيك تاني 👋", "ادخل على لوحة متجرك وتابع مساعدك"], signup: ["يلا نبدأ 🚀", "اعمل حساب لمتجرك في أقل من دقيقة"] };
+  // dashboard.html?signup=1&free=1: «ابدأ مجانًا» on the landing page = «المجانية» picked; the account starts its 7 days (FreeTrial.StartWithSignup)
+  var SU_FREE = /[?&]free=1\b/.test(location.search);
+  var AUTH_TEXT = { login: ["أهلاً بيك تاني 👋", "ادخل على لوحة متجرك وتابع مساعدك"],
+    signup: SU_FREE ? ["ابدأ تجربتك المجانية 🎁", "7 أيام بكل المميزات و500 رسالة، من غير كارت ولا تحويل"] : ["يلا نبدأ 🚀", "اعمل حساب لمتجرك في أقل من دقيقة"] };
+  if (SU_FREE) $("sBtnT").textContent = "🎁 ابدأ الـ7 أيام ببلاش";
+  // the email's usual misspellings: one tap fixes it
+  var MAIL_FIX = { "gmial.com": "gmail.com", "gmal.com": "gmail.com", "gamil.com": "gmail.com", "gmaill.com": "gmail.com", "gmail.co": "gmail.com", "gmail.con": "gmail.com", "gmail.cm": "gmail.com", "gmai.com": "gmail.com", "gnail.com": "gmail.com",
+    "hotmial.com": "hotmail.com", "hotmai.com": "hotmail.com", "hotmail.con": "hotmail.com", "yahooo.com": "yahoo.com", "yaho.com": "yahoo.com", "yahoo.con": "yahoo.com", "outlok.com": "outlook.com", "outlook.con": "outlook.com", "icloud.con": "icloud.com" };
+  function mailFix() {
+    var v = $("sEmail").value.trim(), at = v.lastIndexOf("@"), dom = at > 0 ? v.slice(at + 1).toLowerCase() : "", to = MAIL_FIX[dom], b = $("sMailFix");
+    b.hidden = !to; if (to) { b.textContent = "قصدك " + v.slice(0, at + 1) + to + "؟ دوس هنا وصلّحه"; b.dataset.to = v.slice(0, at + 1) + to; }
+  }
+  $("sEmail").addEventListener("blur", mailFix); $("sEmail").addEventListener("input", function () { if (!$("sMailFix").hidden) mailFix(); });
+  $("sMailFix").onclick = function () { $("sEmail").value = this.dataset.to; this.hidden = true; $("sPhone").focus(); };
+  $("sPass").addEventListener("input", function () {
+    var n = this.value.length, h = $("sPassHint");
+    h.textContent = !n ? "" : n < 8 ? "فاضل " + (8 - n) + (8 - n === 1 ? " حرف" : 8 - n === 2 ? " حرفين" : " حروف") + " وتبقى الباسورد كفاية" : "✓ الباسورد تمام";
+    h.classList.toggle("ok", n >= 8);
+  });
   document.querySelectorAll("[data-auth]").forEach(function (b) {
     b.onclick = function () {
       var mode = b.dataset.auth;
@@ -4599,9 +4625,10 @@
     e.preventDefault(); setMsg("sMsg", ""); $("sBtn").classList.add("loading");
     try {
       if (!signupPhone($("sPhone").value)) { setMsg("sMsg", "اكتب رقمك على الواتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر)."); $("sPhone").focus(); shake(); return; }
-      me = await api("api/auth.ashx?action=signup", { method: "POST", json: { name: $("sName").value, slug: $("sSlug").value, email: $("sEmail").value, phone: $("sPhone").value, password: $("sPass").value } });
+      if ($("sPass").value.length < 8) { setMsg("sMsg", "الباسورد لازم يكون 8 حروف على الأقل."); $("sPass").focus(); shake(); return; }
+      me = await api("api/auth.ashx?action=signup", { method: "POST", json: { name: $("sName").value, slug: $("sSlug").value, email: $("sEmail").value, phone: $("sPhone").value, password: $("sPass").value, free: SU_FREE } });
       if (window.sbTrack) window.sbTrack("CompleteRegistration", {}, { eid: me && me.ads && me.ads.eid, xid: me && me.ads && me.ads.xid, em: $("sEmail").value });   // Sellybot's ads (pixel.js, SellyAds.cs): a new account
-      showApp(true); toast("تم إنشاء متجرك 🎉 ابدأ ضيف الداتا");
+      showApp(true); toast(me && me.usage && me.usage.trialStarted ? "🎉 تجربتك المجانية بدأت: 7 أيام بكل المميزات. ابدأ ضيف داتا متجرك" : "تم إنشاء متجرك 🎉");
     } catch (err) { setMsg("sMsg", err.message); shake(); }
     finally { $("sBtn").classList.remove("loading"); }
   };
@@ -4734,7 +4761,11 @@
     document.body.appendChild(s);
   }
   // dashboard.html?signup=1 (the landing page's buttons) opens on the sign-up form
-  if (/[?&]signup=1\b/.test(location.search)) { var sb = document.querySelector('[data-auth="signup"]'); if (sb) sb.click(); }
+  if (/[?&]signup=1\b/.test(location.search)) {
+    var sb = document.querySelector('[data-auth="signup"]'); if (sb) sb.click();
+    document.querySelector(".auth-grid").classList.add("su-first");   // a phone: the form first, the pitch under it
+    if (SU_FREE) { var fr = document.createElement("div"); fr.className = "su-free"; fr.innerHTML = "<span>✓ 7 أيام ببلاش</span><span>✓ 500 رسالة</span><span>✓ من غير كارت</span>"; $("authSeg").parentNode.insertBefore(fr, $("authSeg")); }
+  }
 
   // ---------------- mobile sidebar ----------------
   function sideNav(open) {

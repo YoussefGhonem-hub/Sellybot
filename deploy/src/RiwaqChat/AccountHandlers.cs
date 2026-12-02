@@ -226,7 +226,9 @@ namespace RiwaqChat
                     {
                         if (!Web.Allow("signup:" + Web.Ip(req), 5, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "عملت حسابات كتير، جرّب بعد ساعة."); return; }
                         string name = Web.Str(b, "name", 100);
-                        string slug = (Web.Str(b, "slug", 40) ?? "").ToLowerInvariant();
+                        string slug = (Web.Str(b, "slug", 40) ?? "").Trim().ToLowerInvariant();
+                        // the website's form has no slug field any more (the 2026-12-02 review: a must-fill English field lost sign-ups): made from the name
+                        if (slug.Length == 0) slug = FreeSlug(c, name);
                         // Sign-up never makes an admin (no admin code any more); the platform is run from the super admin console.
                         const bool admin = false;
                         if (string.IsNullOrWhiteSpace(name) || name.Length < 2) { Web.Error(res, 400, "bad_name", "اكتب اسم المتجر."); return; }
@@ -242,15 +244,19 @@ namespace RiwaqChat
 
                         int id = Create(c, name, slug, email, password, phone);
                         // the website: the free trial starts when the owner picks «المجانية» in «باقتي» (FreeTrial.cs); the phone app keeps it from now
-                        if (string.IsNullOrWhiteSpace(Web.Str(b, "device", 80))) FreeTrial.Wait(c, id);
+                        bool web = string.IsNullOrWhiteSpace(Web.Str(b, "device", 80));
+                        if (web) FreeTrial.Wait(c, id);
+                        // Sellybot's own ads (SellyAds.cs): the server tells Meta, and the page's pixel sends the same event with this id (not the phone app: no pixel there)
+                        Dictionary<string, object> ads = web ? SellyAds.Registered(c, req, id, email, phone) : null;
+                        // «ابدأ مجانًا» on the landing page (free: true) = «المجانية» picked already: its 7 days start with the account, StartTrial with them
+                        object fv; if (web && b.TryGetValue("free", out fv) && fv is bool && (bool)fv) FreeTrial.StartWithSignup(c, req, id);
                         // «دعوة تاجر»: the store whose invite link brought this one (the browser's sb_ref cookie, or "ref" from the phone app)
                         Referral.Join(c, ctx, id, email, phone, Web.Str(b, "ref", 40));
                         Web.SignIn(ctx, id);
                         MerchantReach.Login(ctx, c, id);   // the first day of «📈 نشاط التجار»
                         MerchantReach.Welcome(id);         // the welcome on WhatsApp, in the background: it never holds or breaks the sign-up
                         var made = StoreApp.WithDevice(c, id, b, Me.Describe(c, Db.StoreById(c, id)));
-                        // Sellybot's own ads (SellyAds.cs): the server tells Meta, and the page's pixel sends the same event with this id (not the phone app: no pixel there)
-                        if (string.IsNullOrWhiteSpace(Web.Str(b, "device", 80))) made["ads"] = SellyAds.Registered(c, req, id, email, phone);
+                        if (ads != null) made["ads"] = ads;
                         Web.Json(res, 200, made);
                         return;
                     }
@@ -264,6 +270,21 @@ namespace RiwaqChat
         }
 
         // A new store on its free trial (the dashboard's sign-up and the WhatsApp one, WaSignup.cs): the caller has checked every field.
+        // a slug from the store's name: its latin letters and digits (or "store") and four random digits, free and not reserved
+        static string FreeSlug(SqlConnection c, string name)
+        {
+            var a = System.Text.RegularExpressions.Regex.Replace((name ?? "").ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
+            if (a.Length > 20) a = a.Substring(0, 20).Trim('-');
+            if (a.Length < 3) a = "store";
+            var rnd = new Random();
+            for (int i = 0; i < 25; i++)
+            {
+                var s = a + "-" + rnd.Next(1000, 10000);
+                if (Web.SlugRx.IsMatch(s) && !Web.Reserved(s) && Db.StoreBySlug(c, s) == null) return s;
+            }
+            return "store-" + Guid.NewGuid().ToString("N").Substring(0, 10);
+        }
+
         internal static int Create(SqlConnection c, string name, string slug, string email, string password, string phone)
         {
             const bool admin = false;
