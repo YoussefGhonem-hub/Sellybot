@@ -393,6 +393,13 @@
   /* ---------- pricing ---------- */
   .plans{display:grid;gap:14px;align-items:stretch}
   @media (min-width:900px){.plans{grid-template-columns:repeat(3,1fr);gap:18px}}
+  @media (min-width:1100px){.plans{grid-template-columns:repeat(4,1fr)}}
+  /* «المجانية» (FreeTrial.cs): the free trial as a plan, a whole row above the paid ones */
+  .pc.free{grid-column:1/-1;border:2px dashed color-mix(in srgb,var(--ok) 55%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--ok) 8%,var(--card)),var(--card) 60%)}
+  .pc.free .badge{background:var(--ok);box-shadow:none}
+  .pc.free .fr{display:grid;gap:18px;align-items:start}
+  @media (min-width:900px){.pc.free .fr{grid-template-columns:minmax(240px,1fr) 2fr}.pc.free ul{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;margin-top:0}}
+  .pc.free .btn{background:var(--ok);border-color:transparent;color:#fff}
   .pc{position:relative;display:flex;flex-direction:column;background:var(--card);border:1.5px solid var(--line);border-radius:26px;padding:24px 20px 20px;box-shadow:var(--shadow);transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .35s}
   @media (hover:hover){.pc:hover{transform:translateY(-6px);box-shadow:var(--lift)}}
   .pc.feat{border-color:var(--brand);box-shadow:0 24px 60px rgba(232,119,74,.22);background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 7%,var(--card)),var(--card) 40%)}
@@ -748,7 +755,7 @@
         <div class="tags"><span class="tag">كل الباقات</span></div>
       </article>
     </div>
-    <p class="wa-note rv">المميزات اللي عليها <span class="tag w">واتساب</span> محتاجة اشتراك الواتساب الشهري (<b id="waPrice">300</b> ج.م)، وتقدر تضيفه في أي وقت.</p>
+    <p class="wa-note rv">المميزات اللي عليها <span class="tag w">واتساب</span> بتشتغل على رقم واتساب متجرك، والواتساب جوه كل الباقات من غير اشتراك زيادة.</p>
   </div>
 </section>
 
@@ -763,7 +770,7 @@
       <div class="rail" aria-hidden="true"><i></i></div>
       <div class="step rv">
         <span class="num">1</span>
-        <div><h3>اعمل حسابك</h3><p>سجّل متجرك في أقل من دقيقة، وخد 7 أيام تجربة مجانًا تختبر فيها المساعد على داتا متجرك.</p></div>
+        <div><h3>اعمل حسابك</h3><p>سجّل متجرك في أقل من دقيقة، واختار «المجانية»: 7 أيام تجربة ببلاش تختبر فيها المساعد على داتا متجرك.</p></div>
         <div class="sv" aria-hidden="true"><div class="form"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><b>🚀 يلا نبدأ</b></div></div>
       </div>
       <div class="step rv">
@@ -789,14 +796,14 @@
     <div class="head rv">
       <span class="kicker">💎 الأسعار</span>
       <h2>ابدأ مجانًا،<br><span class="g">واشترك لما تقتنع</span></h2>
-      <p>باقات شهرية من غير عقود. كل حساب جديد بياخد 7 أيام تجربة مجانًا.</p>
+      <p>باقات شهرية من غير عقود، والواتساب جوه كل الباقات. ابدأ بـ «المجانية»: 7 أيام بكل المميزات ببلاش.</p>
     </div>
     <div class="plans" id="plans">
       <div class="pc sk" aria-hidden="true"></div><div class="pc sk" aria-hidden="true"></div><div class="pc sk" aria-hidden="true"></div>
     </div>
     <div class="pnotes rv">
-      <span class="pn">🎁 تجربة مجانية شهر: 500 رسالة</span>
-      <span class="pn">📱 الواتساب: <b id="waPrice2">300</b> ج.م في الشهر، تضيفه في أي وقت</span>
+      <span class="pn">🎁 «المجانية»: 7 أيام بكل المميزات و500 رسالة</span>
+      <span class="pn">📱 الواتساب جوه كل الباقات، من غير اشتراك زيادة</span>
       <span class="pn">💳 InstaPay أو أورانج كاش</span>
     </div>
     <p class="more"><a href="pricing.html">قارن الباقات بالتفصيل ←</a> · <button class="linkbtn" type="button" data-chat="أنهي باقة تناسب متجري؟">اسأل المساعد أنهي باقة تناسبك</button></p>
@@ -1083,10 +1090,27 @@
     return '<div class="pc' + (p.isFeatured ? " feat" : "") + ' rv">' +
       (p.isFeatured ? '<span class="badge">⭐ الأكثر طلبًا</span>' : "") + (d ? '<span class="badge d">🔥 ' + esc(label) + "</span>" : "") +
       "<h3>" + esc(p.name) + '</h3><div class="ds">' + esc(p.description || "") + "</div>" +
-      '<div class="pr"><b>' + fmt(price) + "</b><small>ج.م / شهريًا</small>" + (old ? "<s>" + fmt(old) + "</s>" : "") + "</div>" + oldOfferLine(oldOffer) +
+      '<div class="pr"><b>' + fmt(price) + "</b><small>ج.م / شهريًا</small>" + (old ? "<s>" + fmt(old) + "</s>" : "") + "</div>" + (p.noDiscounts ? "" : oldOfferLine(oldOffer)) +
       (lo && hi ? '<div class="mq"><span>💬</span><div><b>من ' + fmt(lo) + " لـ " + fmt(hi) + " رسالة</b> في الشهر<small>تقريبًا، حسب حجم داتا متجرك</small></div></div>" : "") +
       "<ul>" + (p.features || []).map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("") + "</ul>" +
-      '<a class="btn ' + (p.isFeatured ? "primary" : "ghost") + '" href="dashboard.html?signup=1">ابدأ بالتجربة المجانية</a></div>';
+      '<a class="btn ' + (p.isFeatured ? "primary" : "ghost") + '" href="dashboard.html?signup=1">اشترك في الباقة</a></div>';
+  }
+  // «المجانية»: every plan's features, 7 days and 500 replies, once per store; it starts from «باقتي» after signing up
+  function freeCard(plans, tr) {
+    tr = tr || {}; var days = tr.days || 7, msgs = tr.messages || 500, seen = {}, F = [];
+    plans.forEach(function (p) {
+      (p.features || []).forEach(function (f) {
+        var t = String(f || "").trim();
+        if (!t || seen[t] || /^كل مميزات|«متجري» ببلاش|رسايل أكتر|أكبر عدد رسايل|الواتساب جوه الباقة|أولوية في الدعم|دعم مباشر/.test(t)) return;
+        seen[t] = 1; F.push(t);
+      });
+    });
+    return '<div class="pc free rv"><span class="badge">🎁 ببلاش</span><div class="fr"><div>' +
+      '<h3>المجانية</h3><div class="ds">جرّب Sellybot بكل مميزاته على متجرك قبل ما تدفع أي حاجة</div>' +
+      '<div class="pr"><b>ببلاش</b><small>لمدة ' + fmt(days) + ' أيام</small></div>' +
+      '<div class="mq"><span>💬</span><div><b>' + fmt(msgs) + ' رسالة</b> بحد أقصى<small>مرة واحدة لكل متجر، من غير كارت ولا تحويل</small></div></div>' +
+      '<a class="btn" href="dashboard.html?signup=1">🎁 ابدأ مجانًا</a></div>' +
+      '<ul>' + F.map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("") + '</ul></div></div>';
   }
   function plansFailed() {
     $("plans").innerHTML = '<div class="pc" style="grid-column:1/-1;text-align:center;align-items:center;gap:12px"><b style="font-size:18px">الأسعار بتبدأ من باقة شهرية من غير عقود</b><a class="btn primary" href="pricing.html" style="width:auto">شوف الأسعار</a></div>';
@@ -1094,10 +1118,9 @@
   fetch("api/plans.ashx", { credentials: "same-origin" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
     var plans = (d && d.plans) || []; oldOffer = d && d.oldOffer;
     if (!plans.length) { plansFailed(); return; }
-    $("plans").innerHTML = plans.map(planCard).join("");
+    $("plans").innerHTML = freeCard(plans, d.trial) + plans.map(planCard).join("");
     $("plans").querySelectorAll(".rv").forEach(function (el, i) { el.style.setProperty("--d", (i * .1) + "s"); });
     observe($("plans"));
-    if (d.waAddon && d.waAddon.price) { $("waPrice").textContent = fmt(d.waAddon.price); $("waPrice2").textContent = fmt(d.waAddon.price); }
     if (d.wa && /^\d{10,15}$/.test(d.wa)) document.querySelectorAll("[data-wa]").forEach(function (a) { a.href = a.href.replace(/wa\.me\/\d+/, "wa.me/" + d.wa); });
     if (d.whatsapp && /^0\d{10}$/.test(d.whatsapp)) document.querySelectorAll("[data-wa-num]").forEach(function (n) { n.textContent = d.whatsapp.replace(/^(\d{4})(\d{3})(\d{4})$/, "$1 $2 $3"); });
   }).catch(plansFailed);

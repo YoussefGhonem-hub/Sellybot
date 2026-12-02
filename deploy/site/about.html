@@ -578,7 +578,7 @@
     var c = catOf(s.cat), p = planFor(s.k || []);
     var ic = s.logo ? '<span class="c-ic logo"><img src="' + esc(s.logo) + '" alt=""></span>' : '<span class="c-ic" aria-hidden="true">' + s.ic + '</span>';
     // WhatsApp isn't in a plan: it's a monthly service added to any plan
-    var waPrice = plansData && plansData.waAddon && (s.k || []).indexOf("whatsapp") >= 0 ? plansData.waAddon.price : 0;
+    var waPrice = plansData && plansData.waAddon && (s.k || []).indexOf("whatsapp") >= 0 && !(plansData.plans || []).every(function (x) { return x.includesWa; }) ? plansData.waAddon.price : 0;   // WhatsApp inside every plan since 2026-12-01
     var plan = !plansData ? "" : waPrice ? '<span class="plan">📱 ' + (p ? "من باقة " + esc(p.name) + " + " : "") + "اشتراك الواتساب الشهري بـ " + Number(waPrice).toLocaleString("ar-EG") + " ج.م، في أي وقت</span>"
       : p ? '<span class="plan">💎 ' + (s.part ? esc(s.part) + " " : "") + "من باقة " + esc(p.name) + "</span>" : '<span class="plan all">✓ في كل الباقات</span>';
     return '<article class="card" style="--c:' + c.c + ';animation-delay:' + Math.min(i, 8) * 45 + 'ms">' +
