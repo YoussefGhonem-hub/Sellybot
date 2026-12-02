@@ -6,11 +6,11 @@
 //   /m/meta          مسنجر وإنستجرام (meta.ashx): «ضيفنا على صفحتك» and the two channels
 //   /m/tg            تيليجرام (telegram.ashx)
 //   /m/data          داتا المتجر (knowledge.ashx); /m/data/:id one part (0 = a new text, ?tpl=ship = EasyOrders' shipping template)
-//   /m/shopify       Shopify (knowledge.ashx shopify-*, chatorders.ashx)
-//   /m/easyorders    EasyOrders (easyorders.ashx)
+//   /m/shopify       Shopify in tabs: the link · the chat on the store · orders · shipping (?tab=chat|orders|ship)
+//   /m/easyorders    EasyOrders, the same tabs (easyorders.ashx)
 //   /m/assistant     المساعد (store.ashx, knowledge.ashx?action=suggest)
 //   /m/chat-look     شكل الشات (store.ashx, logo.ashx)
-//   /m/install       ضيفه لمتجرك (store.ashx allowedOrigins)
+//   /m/install       🌐 موقع تاني: the chat on any other site + the chat link (?tab=link); was «ضيفه لمتجرك»
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,11 +38,11 @@ final channelsRoutes = <RouteBase>[
   mTop('/m/tg', (s) => const MTgScreen()),
   mTop('/m/data', (s) => const SbPage(title: 'داتا المتجر', body: DataBody())),
   mTop('/m/data/:id', (s) => KnowledgeEditor(id: idOf(s), tpl: qp(s, 'tpl'))),
-  mTop('/m/shopify', (s) => const MShopifyScreen()),
-  mTop('/m/easyorders', (s) => const MEasyOrdersScreen()),
+  mTop('/m/shopify', (s) => MShopifyScreen(tab: qp(s, 'tab'))),
+  mTop('/m/easyorders', (s) => MEasyOrdersScreen(tab: qp(s, 'tab'))),
   mTop('/m/assistant', (s) => const MAssistantScreen()),
   mTop('/m/chat-look', (s) => const MChatLookScreen()),
-  mTop('/m/install', (s) => const MInstallScreen()),
+  mTop('/m/install', (s) => MInstallScreen(tab: qp(s, 'tab'))),
 ];
 
 /// the bottom bar's tab «داتا المتجر» (when «متجري» isn't open)

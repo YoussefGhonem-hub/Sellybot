@@ -19,6 +19,7 @@ import '../../core/sales.dart';
 import '../../ui/guide.dart' show metaNudge;
 import '../../ui/kit.dart';
 import '../../ui/web_screen.dart';
+import '../channels/chat_kit.dart' show chatHome;
 import 'news_screen.dart';
 
 /// the dashboard's fmtSize: the data's characters as bytes (×2), in Arabic units
@@ -515,8 +516,8 @@ class _MHomeScreenState extends State<MHomeScreen> {
     return [
       Section(title: 'المساعد بيرد فين', children: [
         Wrap(spacing: 8, runSpacing: 8, children: [
-          chip(origins > 0, '🌐 شات موقعك', '/m/install'),
-          chip(true, '🔗 لينك الشات', '/m/install'),
+          chip(origins > 0, '🌐 شات موقعك', chatHome()),
+          chip(true, '🔗 لينك الشات', '/m/install?tab=link'),
           chip(wa, '💬 واتساب', '/m/wa'),
           if (Me.I.can('shopify') || shLinked) chip(shLinked, 'Shopify', '/m/shopify'),
           if (Me.I.can('easyorders') || eoLinked) chip(eoLinked, 'EasyOrders', '/m/easyorders'),
@@ -551,7 +552,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
       if (Me.I.can('broadcast')) ('offers', '📣', 'ابعت عرض', 'عرضك يوصل لزباينك على الواتساب والتيليجرام', '📣 ابعت عرضك', '/m/offers', false),
       ('data', '📚', 'داتا المتجر', 'ارفع ملفاتك أو اكتب نصوص، والمساعد يتعلّم منها', hasData ? '✓ فيه داتا · ${dataSize(kn.i('chars'))}' : 'ابدأ من هنا', '/m/data', hasData),
       ('look', '🎨', 'شكل الشات', Me.I.can('styles') ? 'أكتر من 30 شكل للفقاعة وأي لون يناسب براندك' : 'اسم الشات وشكل الفقاعة ولونها', '🎨 غيّر الشكل واللون', '/m/chat-look', false),
-      ('install', '🛍️', 'ضيفه لمتجرك', 'سطر كود واحد في Shopify أو EasyOrders أو أي موقع', origins > 0 ? '✓ شغال على ${fmt(origins)} دومين' : '⏳ ضيف الكود لموقعك', '/m/install', origins > 0),
+      ('install', '🧩', 'الشات على موقعك', 'فقاعة شات على متجرك في Shopify أو EasyOrders أو أي موقع', origins > 0 ? '✓ شغال على ${fmt(origins)} دومين' : '⏳ ضيف الكود لموقعك', chatHome(), origins > 0),
       ('wa', '💬', 'واتساب', 'المساعد يرد على واتساب متجرك بنفس الداتا', waText, '/m/wa', wa && sv.b('on')),
       ('settings', '⚙️', 'المساعد', 'اسمه وأسلوب كلامه وتعليماتك ليه', me.s('botName').isNotEmpty ? '🤖 ${me.s('botName')}' : 'سمّيه', '/m/assistant', false),
       ('plan', '💎', 'باقتي', noSales ? 'استهلاكك وباقتك' : 'استهلاكك وباقتك والتجديد', pl.s('name').isNotEmpty ? (pl.b('expired') ? (noSales ? '⛔ خلصت' : '⛔ جدّدها') : '✓ ${pl.s('name')}') : 'تجربة مجانية', '/m/plan', pl.s('name').isNotEmpty && !pl.b('expired')),

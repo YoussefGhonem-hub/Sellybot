@@ -251,7 +251,7 @@ IF OBJECT_ID('dbo.ShipFinds') IS NULL
         internal static void Fault(SqlConnection c, CarrierLink k, string why)
         {
             Exec(c, "UPDATE dbo.Carriers SET LastError=@e, LastErrorAt=SYSUTCDATETIME() WHERE StoreId=@s AND Company=@c", "@e", Cut(why, 300), "@s", k.StoreId, "@c", k.Company);
-            if (Web.Allow("ship-fault:" + k.StoreId + ":" + k.Company, 1, TimeSpan.FromHours(24))) { bool shop = Shops.ByStore(c, k.StoreId) != null; var t = "⚠️ *ربط " + Of(k.Company).Name + " وقف*\n" + why + (shop ? "\n\nافتح «متجري» ثم «الشحن» واربط المفتاح تاني." : "\n\nافتح «🚚 شركات الشحن» في لوحة التحكم واربط المفتاح تاني."); var idem = "sb-ship-key-" + k.StoreId + "-" + k.Company + "-" + DateTime.UtcNow.ToString("yyyyMMdd"); if (shop) ShopHooks.Tell(k.StoreId, "ship", t, idem); else OuterTellStore(k.StoreId, k.Company, t, idem, "/m/shopify"); }
+            if (Web.Allow("ship-fault:" + k.StoreId + ":" + k.Company, 1, TimeSpan.FromHours(24))) { bool shop = Shops.ByStore(c, k.StoreId) != null; var t = "⚠️ *ربط " + Of(k.Company).Name + " وقف*\n" + why + (shop ? "\n\nافتح «متجري» ثم «الشحن» واربط المفتاح تاني." : "\n\nافتح «🚚 شركات الشحن» في لوحة التحكم واربط المفتاح تاني."); var idem = "sb-ship-key-" + k.StoreId + "-" + k.Company + "-" + DateTime.UtcNow.ToString("yyyyMMdd"); if (shop) ShopHooks.Tell(k.StoreId, "ship", t, idem); else OuterTellStore(k.StoreId, k.Company, t, idem, "/m/shopify?tab=ship"); }
         }
         static CarrierLink Need(SqlConnection c, int storeId, string company)
         {

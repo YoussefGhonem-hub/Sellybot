@@ -1,22 +1,29 @@
-// /m/easyorders (the web's «متجرك على EasyOrders» source in data-panel="data": renderEo, api/easyorders.ashx in EasyOrders.cs):
-//   - not linked: «⚡ ربط بضغطة»: installUrl opens in the browser, then "me" is asked for every 5 s (6 minutes at most, while the app is
-//     in front) until the key has arrived and the products are in; or «🔑 ربط بـ API Key» (connect {key, url})
-//   - linked: the state, the webhook link with «انسخ» (when EasyOrders hasn't sent an order yet), «تتبع الأوردرات في الشات»
-//     (orders {enabled}), «📲 تأكيد الطلبات على واتساب» (confirm {enabled, scope}, follow), «🚚 رسالة يوم التوصيل» (delivery {enabled}),
-//     the store's link with «🔄 حدّث دلوقتي» (sync {url}), «افتح المتجر ↗», «إلغاء الربط» (disconnect, red)
-//   - what EasyOrders gives compared with Shopify, and «✍️ اكتب معلومات الشحن» (a ready text in «داتا المتجر»)
+// /m/easyorders, the web's data-panel="easyorders" (renderEo, api/easyorders.ashx in EasyOrders.cs), in tabs (?tab=chat|orders|ship;
+// the user, 2026-12-03: everything about the store's EasyOrders on its own page):
+//   - «🔗 الربط»: not linked: «⚡ ربط بضغطة»: installUrl opens in the browser, then "me" is asked for every 5 s (6 minutes at most, while
+//     the app is in front) until the key has arrived and the products are in; or «🔑 ربط بـ API Key» (connect {key, url}). Linked: the
+//     state, the webhook link with «انسخ» (when EasyOrders hasn't sent an order yet), the store's link with «🔄 حدّث دلوقتي» (sync {url}),
+//     «افتح المتجر ↗», «إلغاء الربط» (disconnect, red); what EasyOrders gives compared with Shopify, «✍️ اكتب معلومات الشحن» (a ready
+//     text in «داتا المتجر»), and the data pulled from it
+//   - «💬 الشات في متجرك»: the embed line, EasyOrders' steps and the domains (ChatKit)
+//   - «📲 الطلبات والواتساب»: «تتبع الأوردرات في الشات» (orders {enabled}), «📲 تأكيد الطلبات على واتساب» (confirm {enabled, scope},
+//     follow), «🚚 رسالة يوم التوصيل» (delivery {enabled})
+//   - «🚚 شركات الشحن» (me.shipOutCan): the parcels of these orders (ShipOutPart, once linked)
 // The state is "me" (me.easyorders): every action ends with Me.I.reload().
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/me.dart';
 import '../../ui/kit.dart';
+import 'chat_kit.dart';
 import 'common.dart';
 import 'confirm_parts.dart';
 import 'data_screen.dart' show SyncedParts;
 import 'ship_out.dart';
+import 'shopify_screen.dart' show shipTab;
 
 class MEasyOrdersScreen extends StatefulWidget {
-  const MEasyOrdersScreen({super.key});
+  final String? tab;
+  const MEasyOrdersScreen({super.key, this.tab});
   @override
   State<MEasyOrdersScreen> createState() => _MEasyOrdersScreenState();
 }
@@ -94,20 +101,46 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => SbPage(
-        title: 'EasyOrders',
-        actions: [IconButton(tooltip: 'حدّث', icon: const Icon(Icons.refresh_rounded), onPressed: _refresh)],
-        body: ValueListenableBuilder<Json>(valueListenable: Me.I, builder: (context, me, _) => RefreshIndicator(onRefresh: _refresh, child: _page(context))),
+  Widget build(BuildContext context) => ValueListenableBuilder<Json>(
+        valueListenable: Me.I,
+        builder: (context, me, _) => !Me.I.can('easyorders')
+            ? SbPage(title: 'EasyOrders', body: Items([const EmptyState('باقتك مافيهاش ربط EasyOrders.', icon: '🟢')]))
+            : PfPage(
+                title: 'EasyOrders',
+                tab: widget.tab,
+                onRefresh: _refresh,
+                actions: [IconButton(tooltip: 'حدّث', icon: const Icon(Icons.refresh_rounded), onPressed: _refresh)],
+                tabs: [
+                  ('link', '🔗 الربط${eo.b('connected') ? ' ✓' : ''}', _link),
+                  ('chat', '💬 الشات${chatOn('easyorders') ? ' ✓' : ''}', (c) => const [
+                        PfLead('💬 فقاعة شات على متجرك: الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. 3 خطوات: انسخ الكود، حطه في EasyOrders، وضيف لينك متجرك.'),
+                        ChatKit(plat: 'easyorders'),
+                      ]),
+                  ('orders', '📲 الطلبات', _orders),
+                  if (shipTab()) ('ship', '🚚 الشحن', _ship),
+                ],
+              ),
       );
 
-  Widget _page(BuildContext context) {
+  List<Widget> _orders(BuildContext context) => [
+        const PfLead('📲 اللي المساعد بيعمله في أوردرات EasyOrders: يرد على «طلبي فين؟»، وكل طلب جديد يتأكد مع الزبون على واتساب وحالته تتغيّر في EasyOrders لوحدها، ورسالة يوم التوصيل.'),
+        if (!eo.b('connected')) const PfNeed('الحاجات دي بتشتغل على أوردرات متجرك، فمحتاجة ربط EasyOrders (بضغطة واحدة).') else ..._parts(context),
+        if (msg.isNotEmpty) Msg(msg, ok: msgOk),
+      ];
+
+  List<Widget> _ship(BuildContext context) => [
+        const PfLead('🚚 تابع شحنات أوردرات EasyOrders مع شركة الشحن، وسبب أي أوردر مااتسلّمش يوصلك على واتساب.'),
+        if (!eo.b('connected')) const PfNeed('بعد الربط، شحنات أوردرات EasyOrders بتظهر هنا مع شركة الشحن.') else const ShipOutPart(src: 'eo'),
+      ];
+
+  List<Widget> _link(BuildContext context) {
     final s = Sb.of(context);
-    if (!Me.I.can('easyorders')) return Items([const EmptyState('باقتك مافيهاش ربط EasyOrders.', icon: '🟢')]);
     final on = eo.b('connected');
     final shopLinked = Me.I.value.m('shopify').s('domain').isNotEmpty || Me.I.value.m('shopify').b('full');
     final blockedBoth = !on && shopLinked && !Me.I.can('bothstores');
-    return Items([
+    return [
       ?shopNote(context),
+      const PfLead('🔗 الربط بيخلّي المساعد يقرا منتجاتك واختياراتها ومخزونها من EasyOrders على طول، فيرد على زباينك منها في الشات والواتساب. وعشان فقاعة الشات تظهر على متجرك، افتح تاب «💬 الشات».'),
       Panel(
         icon: '🟢',
         title: 'اربط متجرك على EasyOrders',
@@ -123,11 +156,9 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
           if (msg.isNotEmpty) Msg(msg, ok: msgOk),
         ],
       ),
-      if (on && !blockedBoth) ..._parts(context),
       _compare(context, on),
-      if (on) const ShipOutPart(src: 'eo'),   // «🚚 شركات الشحن» for EasyOrders orders (CarrierOuter.cs)
       if (on) const SyncedParts(type: 'easyorders', title: '🟢 الداتا اللي اتسحبت من EasyOrders'),
-    ]);
+    ];
   }
 
   List<Widget> _off(BuildContext context) {

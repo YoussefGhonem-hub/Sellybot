@@ -1,0 +1,276 @@
+// What the Shopify, EasyOrders and «🌐 موقع تاني» screens share (the user, 2026-12-03: each store system's page holds all of it, in tabs;
+// «ضيفه لمتجرك» is gone and «موقع تاني» has any other site + the chat link). The web's pages in dashboard.html do the same.
+//   - PfPage: a screen in tabs (the web's .pf-tabs), [tab] picks the first one open (?tab=chat), each tab kept while you look at another
+//   - PfNeed: «اربط متجرك الأول» on a tab that needs the store linked, with «🔗 روح للربط» (the first tab)
+//   - ChatKit: the chat on the store's site = the embed line, the platform's steps and the store's domains (the web's #instCode, the
+//     [data-plat-steps] cards and #instDomains: POST api/store.ashx {allowedOrigins}, with the ones known from the store link one tap away)
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/me.dart';
+import '../../ui/kit.dart';
+import 'common.dart';
+
+/// one tab: its key (for ?tab=), what the bar says, and its list
+typedef PfTab = (String key, String label, List<Widget> Function(BuildContext) body);
+
+class PfPage extends StatelessWidget {
+  final String title;
+  final List<Widget> actions;
+  final List<PfTab> tabs;
+  final String? tab;
+  final Future<void> Function() onRefresh;
+  const PfPage({super.key, required this.title, required this.tabs, required this.onRefresh, this.actions = const [], this.tab});
+  @override
+  Widget build(BuildContext context) {
+    final c = Sb.of(context);
+    final start = tabs.indexWhere((t) => t.$1 == tab);
+    return DefaultTabController(
+      key: ValueKey(tabs.map((t) => t.$1).join(',')),   // a tab that comes or goes (🚚 with me.shipOut): a new controller
+      length: tabs.length,
+      initialIndex: start < 0 ? 0 : start,
+      child: SbPage(
+        title: title,
+        actions: actions,
+        bottom: TabBar(
+          // short names that fit a phone side by side (the tab itself says the rest in its first line)
+          labelColor: c.brand,
+          unselectedLabelColor: c.muted,
+          indicatorColor: c.brand,
+          dividerColor: c.line,
+          labelStyle: const TextStyle(fontFamily: 'Plex', fontWeight: FontWeight.w700, fontSize: 14),
+          unselectedLabelStyle: const TextStyle(fontFamily: 'Plex', fontWeight: FontWeight.w500, fontSize: 14),
+          tabs: [for (final t in tabs) Tab(text: t.$2)],
+        ),
+        body: TabBarView(children: [
+          for (final t in tabs) _Pane(key: PageStorageKey('pf-${t.$1}'), onRefresh: onRefresh, build: t.$3),
+        ]),
+      ),
+    );
+  }
+}
+
+/// a tab's list, pull to refresh, kept alive while another tab is open (a half-typed field stays)
+class _Pane extends StatefulWidget {
+  final Future<void> Function() onRefresh;
+  final List<Widget> Function(BuildContext) build;
+  const _Pane({super.key, required this.onRefresh, required this.build});
+  @override
+  State<_Pane> createState() => _PaneState();
+}
+
+class _PaneState extends State<_Pane> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return RefreshIndicator(onRefresh: widget.onRefresh, child: Items(widget.build(context)));
+  }
+}
+
+/// the line on top of a tab: what it's for, in one sentence
+class PfLead extends StatelessWidget {
+  final String text;
+  const PfLead(this.text, {super.key});
+  @override
+  Widget build(BuildContext context) => Text(text, style: TextStyle(color: Sb.of(context).muted, fontSize: 13.5, height: 1.6));
+}
+
+/// a tab that needs the store linked first: what it'll do, and the way to the link tab
+class PfNeed extends StatelessWidget {
+  final String text;
+  const PfNeed(this.text, {super.key});
+  @override
+  Widget build(BuildContext context) => Panel(title: 'اربط متجرك الأول', sub: text, children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FilledButton(onPressed: () => DefaultTabController.maybeOf(context)?.animateTo(0), child: const Text('🔗 روح للربط ←')),
+        ),
+      ]);
+}
+
+/// is the chat already on [plat]'s site? (a domain of it in allowedOrigins): the tab's ✓
+bool chatOn(String plat) {
+  final me = Me.I.value;
+  final hosts = me.s('allowedOrigins').split(',').map(ChatKit.host).where((h) => h.isNotEmpty).toList();
+  final sh = [me.m('shopify').s('domain'), me.m('shopify').s('shop')].map(ChatKit.host).where((h) => h.isNotEmpty).toSet();
+  final eo = {ChatKit.host(me.m('easyorders').s('url'))}..remove('');
+  bool isSh(String h) => h.endsWith('.myshopify.com') || sh.contains(h);
+  bool isEo(String h) => h.endsWith('.myeasyorders.com') || eo.contains(h);
+  return switch (plat) {
+    'shopify' => hosts.any(isSh),
+    'easyorders' => hosts.any(isEo),
+    // «موقع تاني»: a domain of a store system with its own page counts there
+    _ => hosts.any((h) => !(isSh(h) && Me.I.can('shopify')) && !(isEo(h) && Me.I.can('easyorders'))),
+  };
+}
+
+/// the chat on the store's site: 1. the line to paste, 2. where to paste it on [plat] (shopify | easyorders | site), 3. the domains
+class ChatKit extends StatefulWidget {
+  final String plat;
+  const ChatKit({super.key, required this.plat});
+  static String host(String u) {
+    final h = u.trim().toLowerCase().replaceFirst(RegExp(r'^https?://'), '').split(RegExp(r'[/?#:]')).first;
+    return RegExp(r'^[a-z0-9.-]+\.[a-z]{2,}$').hasMatch(h) ? h : '';
+  }
+
+  @override
+  State<ChatKit> createState() => _ChatKitState();
+}
+
+class _ChatKitState extends State<ChatKit> {
+  final origins = TextEditingController();
+  String msg = '';
+  bool msgOk = false;
+
+  Json get me => Me.I.value;
+  String get embed => '<script src="${siteBase}widget.js" data-store="${Me.I.slug}" defer></script>';
+
+  @override
+  void initState() {
+    super.initState();
+    origins.text = me.s('allowedOrigins').split(',').where((x) => x.isNotEmpty).join(', ');
+    origins.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    origins.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() => msg = '');
+    try {
+      final r = asJson(await Api.I.post('store.ashx', {'allowedOrigins': origins.text}));
+      if (r.has('slug')) {
+        Me.I.set(r);
+      } else {
+        await Me.I.reload();
+      }
+      if (!mounted) return;
+      origins.text = me.s('allowedOrigins').split(',').where((x) => x.isNotEmpty).join(', ');
+      setState(() {
+        msg = 'اتحفظ ✅';
+        msgOk = true;
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          msg = errText(e);
+          msgOk = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Panel(title: '1. الكود بتاعك', sub: 'ده كود متجرك بالظبط، انسخه زي ما هو.', children: [
+        CopyBox(embed, share: true),
+        Text('💡 الجزء data-store="${Me.I.slug}" ده معرّف متجرك، ماتغيرهوش. انسخ الكود كله زي ما هو.', style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
+      ]),
+      const SizedBox(height: 12),
+      _steps(context),
+      const SizedBox(height: 12),
+      _domains(context),
+    ]);
+  }
+
+  Widget _steps(BuildContext context) {
+    final s = Sb.of(context);
+    final List<(String, String)> steps;
+    String? tip;
+    switch (widget.plat) {
+      case 'shopify':
+        steps = const [
+          ('افتح لوحة Shopify', 'من Online Store (المتجر الإلكتروني) ← Themes (القوالب).'),
+          ('افتح تعديل الكود', 'جنب القالب الحالي دوس على … ← Edit code.'),
+          ('افتح ملف theme.liquid', 'من قسم layout على الشمال ← theme.liquid.'),
+          ('الصق الكود', 'دوّر على </body> والصق الكود في السطر اللي قبله على طول.'),
+          ('احفظ', 'دوس Save فوق على اليمين.'),
+          ('ضيف دومين متجرك هنا', 'في خانة الدومينات تحت، عشان الشات يقبل يشتغل على موقعك.'),
+          ('اقفل شات Shopify لو شغال', 'لو مفعّل Shopify Inbox هيظهر شاتين: من Online Store ← Themes ← Customize افتح App embeds واقفل Shopify Inbox ← Save.'),
+          ('جرّب', 'افتح متجرك، هتلاقي الفقاعة في الركن. ممكن تاخد دقيقة لحد ما تظهر.'),
+        ];
+        if (Me.I.can('shopify')) tip = 'الكود بيحط الشات بس: عشان المساعد يعرف منتجاتك والكمية بالظبط ويتابع الأوردرات، اربط متجرك من تاب «🔗 الربط».';
+      case 'easyorders':
+        steps = const [
+          ('افتح «إضافة كود مخصص»', 'من لوحة EasyOrders افتح صفحة Add Custom Code (إضافة كود للهيدر).'),
+          ('الصق الكود', 'الصقه في المربع زي ما هو. هو أصلًا جوه <script>، فمش محتاج تزود حاجة.'),
+          ('احفظ', 'دوس Save.'),
+          ('ضيف دومين متجرك هنا', 'لينك متجرك على EasyOrders، في خانة الدومينات، عشان الشات يقبل يشتغل عليه.'),
+          ('جرّب', 'افتح متجرك، هتلاقي الفقاعة في الركن. ممكن تاخد دقيقة لحد ما تظهر.'),
+        ];
+        if (Me.I.can('easyorders')) tip = 'الكود بيحط الشات بس: عشان المساعد يعرف منتجاتك وأوردراتك ويأكد الطلبات على واتساب، اربط متجرك من تاب «🔗 الربط»، بضغطة واحدة.';
+      default:
+        steps = const [
+          ('افتح مكان الأكواد المخصصة', 'في WordPress استخدم إضافة زي WPCode. وفي أي منصة تانية دوّر في الإعدادات على Custom Code أو «أكواد مخصصة».'),
+          ('الصق الكود', 'قبل </body>، أو في الهيدر لو ده المتاح. الاتنين شغالين.'),
+          ('احفظ وضيف الدومين', 'ضيف دومين موقعك في خانة الدومينات.'),
+          ('جرّب', 'افتح موقعك، هتلاقي الفقاعة في الركن.'),
+        ];
+        tip = '📄 الداتا من ملفاتك: ارفع كتالوج المنتجات والأسعار والشحن (PDF أو Excel أو Word) من «📚 داتا المتجر»، والمساعد يرد منه.';
+    }
+    final tabs = DefaultTabController.maybeOf(context);
+    final toLink = widget.plat != 'site' && tabs != null && tip != null;
+    return Panel(title: '2. حطه في ${widget.plat == 'shopify' ? 'Shopify' : widget.plat == 'easyorders' ? 'EasyOrders' : 'موقعك'}', sub: widget.plat == 'site' ? 'نفس الكود بيشتغل على أي موقع:' : 'بياخد دقيقتين:', children: [
+      Steps(steps),
+      if (tip != null)
+        Note(tip, color: s.info, action: toLink ? TextButton(onPressed: () => tabs.animateTo(0), child: const Text('🔗 الربط ←')) : widget.plat == 'site' ? TextButton(onPressed: () => goTo(context, '/m/data'), child: const Text('📚 داتا المتجر ←')) : null),
+      fromComputer(context, 'لزق الكود في ثيم المتجر أو الموقع أسهل من الكمبيوتر. ابعت لنفسك اللينك وكمّل من هناك، أو انسخ الكود من هنا.'),
+    ]);
+  }
+
+  Widget _domains(BuildContext context) {
+    final s = Sb.of(context);
+    final n = me.s('allowedOrigins').split(',').where((x) => x.isNotEmpty).length;
+    final have = origins.text.split(RegExp(r'[\s,]+')).map(ChatKit.host).toSet();
+    final sh = me.m('shopify'), eo = me.m('easyorders');
+    final want = <String>{};
+    for (final u in [sh.s('domain'), sh.s('shop'), eo.s('url')]) {
+      final h = ChatKit.host(u);
+      if (h.isNotEmpty && !have.contains(h)) want.add(h);
+    }
+    final p = widget.plat;
+    final ph = p == 'easyorders' ? 'my-shop.myeasyorders.com, www.mystore.com' : p == 'site' ? 'mystore.com, www.mystore.com' : 'my-shop.myshopify.com, www.mystore.com';
+    final hint = p == 'easyorders'
+        ? 'حط لينك متجرك على EasyOrders (اللي آخره .myeasyorders.com) وكمان دومينك الخاص لو مربوط. افصل بينهم بفاصلة.'
+        : p == 'site'
+            ? 'حط دومين موقعك، ولو بيفتح بـ www ومن غيرها حط الاتنين. افصل بينهم بفاصلة.'
+            : 'حط دومين Shopify بتاعك (اللي آخره .myshopify.com) وكمان دومينك الخاص لو عندك. افصل بينهم بفاصلة.';
+    return Panel(title: '3. دومينات متجرك', sub: 'الشات مش هيشتغل غير على المواقع اللي هنا (عشان محدش ياخد الكود ويستخدمه على حسابك).', children: [
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: n > 0 ? Pill('✅ مضاف ${fmt(n)} دومين', color: s.ok) : Pill('⚠️ لسه مفيش دومين، الفقاعة مش هترد على موقعك لحد ما تضيفه', color: s.warn),
+      ),
+      Field(origins, 'الدومينات', hint: ph, multiline: true, dir: TextDirection.ltr, keyboard: TextInputType.url, helper: hint),
+      if (want.isNotEmpty) ...[
+        Text('عرفناهم من ربط متجرك، دوس عشان تضيفه:', style: TextStyle(color: s.muted, fontSize: 13)),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final x in want)
+            ActionChip(
+              label: Text('+ $x', textDirection: TextDirection.ltr),
+              onPressed: () {
+                final v = origins.text.trim().replaceFirst(RegExp(r'[,\s]+$'), '');
+                origins.text = v.isEmpty ? x : '$v, $x';
+                _save();
+              },
+            ),
+        ]),
+      ],
+      if (msg.isNotEmpty) Msg(msg, ok: msgOk),
+      BusyButton('حفظ الدومينات', onPressed: _save),
+    ]);
+  }
+}
+
+/// «الشات على موقعك» (the home): the linked store's own screen, on its chat tab, else «🌐 موقع تاني» (the web's chatHome)
+String chatHome() {
+  final me = Me.I.value;
+  if (Me.I.can('shopify') && me.m('shopify').s('domain').isNotEmpty) return '/m/shopify?tab=chat';
+  if (Me.I.can('easyorders') && me.m('easyorders').b('connected')) return '/m/easyorders?tab=chat';
+  return '/m/install';
+}

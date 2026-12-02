@@ -987,21 +987,26 @@
   .eo-fill .tx{flex:1;min-width:200px;display:flex;flex-direction:column;gap:2px}
   .eo-fill b{font-size:14px}
   .eo-fill small{font-size:12.5px;color:var(--muted);line-height:1.6}
-  /* install tab: steps per platform */
-  .plat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:4px 0 12px}
-  .plat button{--c:var(--brand);position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px 12px;border-radius:16px;border:2px solid var(--line);background:var(--card);cursor:pointer;font:inherit;color:inherit;text-align:center;transition:border-color .2s,transform .2s,background .2s}
-  .plat button:hover{transform:translateY(-2px)}
-  .plat button.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 7%,var(--card))}
-  .plat button.on:after{content:"✓";position:absolute;top:8px;left:8px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:var(--c)}
-  .pl-ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:22px;background:color-mix(in srgb,var(--c) 14%,var(--card))}
-  .plat b{font-size:14.5px}
-  .plat small{font-size:11.5px;color:var(--muted)}
-  @media (max-width:640px){.plat{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  .plat-gets{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:var(--soft);border:1px solid var(--line)}
-  .plat-gets .chip-g{font-size:12.5px;padding:4px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
-  .plat-gets .space{flex:1}
-  .plat-gets .lk{font-size:12.5px;color:var(--muted);text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;font-family:inherit}
+  /* Shopify / EasyOrders / «🌐 موقع تاني»: each page in tabs (.ptabs); the chat's code, steps and domains are one set moved between them (kitTo) */
+  .pf-tabs{margin:14px 0 16px}
+  .pf-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .pf-tabs .src-dot{width:8px;height:8px;box-shadow:none}
+  .pf-tabs .src-dot:not(.ok):not(.warn){display:none}
+  .pf-lead{margin:0 2px 14px;font-size:13.5px;line-height:1.8;color:var(--muted)}
+  .pf-lead b{color:var(--ink)}
+  .pf-rule{margin-top:0}
+  .pf-need{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-bottom:12px}
+  .pf-need h3,.pf-need .sub{margin:0}
+  .pf-ord{margin-bottom:12px}
+  .pf-ord > .toggle:first-child{margin-top:0}
+  .pf-ord > .oc-box:first-child,.pf-ord > .pv-off:first-child + .oc-box{margin-top:0;padding-top:0;border-top:0}
+  [data-pfp="orders"] > .oc-need{margin:0 0 12px}
+  .pf-other{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:12px 14px;margin:0 0 12px;border-radius:14px;background:var(--soft);border:1px solid var(--line);font-size:13.5px;line-height:1.7}
+  .pf-other .seg{flex:1 1 100%;max-width:520px;margin:0}
+  .pf-other .btn img{width:16px;height:16px;vertical-align:-3px}
+  @media (max-width:640px){.pf-tabs{display:grid;grid-template-columns:1fr 1fr;overflow:visible}.pf-tabs button{white-space:normal;padding:9px 8px}}
   .two.solo{grid-template-columns:minmax(0,1fr)}
+  #instTwo{align-items:start}
   @media (max-width:560px){#instCode .codepre{white-space:pre-wrap;word-break:break-all}}   /* the whole code visible on a phone */
   .o-sugg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 2px;font-size:12px;color:var(--muted)}
   .o-sugg button{font:12px ui-monospace,Consolas,monospace;padding:4px 10px;border-radius:999px;border:1px dashed color-mix(in srgb,var(--brand) 55%,var(--line));background:color-mix(in srgb,var(--brand) 7%,var(--card));color:var(--ink);cursor:pointer;direction:ltr}
@@ -2311,6 +2316,7 @@
           <button data-tab="social" id="socialTabBtn" role="menuitem" hidden><span class="dd-ic br br2" aria-hidden="true"><svg viewBox="0 0 24 24"><defs><linearGradient id="ddMsG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0099ff"/><stop offset=".6" stop-color="#a033ff"/><stop offset=".9" stop-color="#ff5280"/><stop offset="1" stop-color="#ff7061"/></linearGradient></defs><path fill="url(#ddMsG)" d="M12 2C6.4 2 2 6.1 2 11.7c0 2.9 1.2 5.4 3.1 7.2.2.1.3.3.3.6l.1 1.8c0 .6.6.9 1.1.7l2-.9c.2-.1.4-.1.5 0 .9.3 1.9.4 2.9.4 5.6 0 10-4.1 10-9.7S17.6 2 12 2z"/><path fill="#fff" d="M6 14.5l2.9-4.7c.5-.7 1.5-.9 2.2-.4l2.3 1.8c.2.2.5.2.7 0l3.2-2.4c.4-.3 1 .2.7.6l-2.9 4.7c-.5.7-1.5.9-2.2.4l-2.3-1.8c-.2-.2-.5-.2-.7 0l-3.2 2.4c-.4.3-1-.2-.7-.6z"/></svg><svg viewBox="0 0 24 24"><defs><radialGradient id="ddIgG" cx=".3" cy="1.07" r="1.2"><stop offset="0" stop-color="#fdf497"/><stop offset=".08" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".62" stop-color="#d6249f"/><stop offset=".95" stop-color="#285aeb"/></radialGradient></defs><rect width="24" height="24" rx="7" fill="url(#ddIgG)"/><rect x="5" y="5" width="14" height="14" rx="4.2" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="12" cy="12" r="3.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="16.3" cy="7.7" r="1.1" fill="#fff"/></svg></span><span><b>مسنجر وإنستجرام</b><small>المساعد يرد على صفحتك والدايركت</small></span></button>
           <button data-tab="shopify" data-feat="shopify" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-shopify.svg" alt=""></span><span><b>Shopify <i class="src-dot" id="srcShopDot"></i></b><small id="srcShopInfo">المساعد يرد من منتجات متجرك</small></span></button>
           <button data-tab="easyorders" data-feat="easyorders" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-easyorders.png" alt=""></span><span><b>EasyOrders <i class="src-dot" id="srcEoDot"></i></b><small id="srcEoInfo">المساعد يرد من منتجات متجرك</small></span></button>
+          <button data-tab="install" role="menuitem"><span class="dd-ic br" aria-hidden="true">🌐</span><span><b>موقع تاني <i class="src-dot" id="srcSiteDot"></i></b><small id="srcSiteInfo">WordPress، سلة، زد… أو لينك الشات</small></span></button>
           <button data-tab="telegram" data-feat="telegram" role="menuitem"><span class="dd-ic br" aria-hidden="true"><svg viewBox="0 0 24 24"><defs><linearGradient id="ddTgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#37aee2"/><stop offset="1" stop-color="#1e96c8"/></linearGradient></defs><circle cx="12" cy="12" r="12" fill="url(#ddTgG)"/><path fill="#fff" d="M5.4 11.8l10.9-4.2c.5-.2 1 .1.8 1l-1.9 8.8c-.1.6-.5.8-1 .5l-2.8-2.1-1.4 1.3c-.1.2-.3.3-.6.3l.2-2.9 5.3-4.8c.2-.2 0-.3-.3-.1l-6.5 4.1-2.8-.9c-.6-.2-.6-.6.1-1z"/></svg></span><span><b>تيليجرام</b><small>المساعد يرد على بوت متجرك</small></span></button>
         </div>
       </div>
@@ -2322,7 +2328,6 @@
         <div class="dd-menu" id="ddChat" role="menu" aria-label="الشات">
           <button data-tab="look" role="menuitem"><span class="dd-ic">🎨</span><span><b>شكل الشات</b><small>الفقاعة والألوان واللوجو</small></span></button>
           <button data-tab="settings" role="menuitem"><span class="dd-ic">⚙️</span><span><b>المساعد</b><small>اسمه وأسلوبه في الرد</small></span></button>
-          <button data-tab="install" role="menuitem"><span class="dd-ic">🛍️</span><span><b>ضيفه لمتجرك</b><small>سطر الكود ولينك الشات</small></span></button>
           <button type="button" id="ddTryBot" role="menuitem"><span class="dd-ic">💬</span><span><b>جرّب مساعدك</b><small>كلّمه زي ما زبونك هيكلّمه</small></span></button>
         </div>
       </div>
@@ -2368,7 +2373,7 @@
       </button>
       <div class="menu" id="acctMenu" hidden>
         <a id="menuChat" target="_blank" rel="noopener">💬 افتح الشات ↗</a>
-        <button data-goto="install">🛍️ كود الإضافة لمتجرك</button>
+        <button data-goto="chat-home">🧩 الشات على موقعك</button>
         <button data-goto="plan">💎 باقتي والاشتراك</button>
         <button data-goto="support">🎧 الدعم الفني <span class="nb" id="supBadge" hidden></span></button>
         <a href="reviews.html#rate">⭐ قيّم Sellybot</a>
@@ -2546,7 +2551,7 @@
         <div class="hm-cta">
           <a class="btn" id="hmOpenChat" target="_blank" rel="noopener">💬 جرّب شاتك</a>
           <button class="btn ghost" type="button" data-goto="data">📚 ضيف داتا</button>
-          <button class="btn ghost" type="button" data-goto="install">🛍️ ضيفه لمتجرك</button>
+          <button class="btn ghost" type="button" data-goto="chat-home">🧩 ضيف الشات لموقعك</button>
           <a class="btn ghost vid-btn" href="reels.html#home" target="_blank" rel="noopener" title="«الرئيسية» خطوة بخطوة"><span aria-hidden="true">🎬</span> فيديو الشرح</a>
         </div>
       </div>
@@ -2654,7 +2659,7 @@
       <div id="gapsList"></div>
       <button class="btn ghost sm" id="gapsMore" type="button" hidden></button>
     </div>
-    <!-- the numbers that used to sit here are elsewhere now (usage: «باقتي», the chat link: «ضيفه لمتجرك»); kept hidden because the code
+    <!-- the numbers that used to sit here are elsewhere now (usage: «باقتي», the chat link: «🌐 موقع تاني»); kept hidden because the code
          still fills them (instLink reads chatLink) -->
     <div hidden>
     <div class="grid g4">
@@ -2722,12 +2727,20 @@
 
   <!-- Shopify: its own page under «🔗 ربط بحساباتك» (a tab of «داتا المتجر» until 2026-12-02); the same blocks and ids -->
   <section data-panel="shopify" hidden>
-    <div class="page-title"><div><h2><img class="plogo-i" src="logo-shopify.svg" alt=""> Shopify</h2><p>اربط متجرك على Shopify، والمساعد يرد من منتجاته وأسعاره ومخزونه، ويتابع أوردرات زباينك.</p></div>
+    <div class="page-title"><div><h2><img class="plogo-i" src="logo-shopify.svg" alt=""> Shopify</h2><p>كل حاجة تخص متجرك على Shopify في مكان واحد: اربطه عشان المساعد يرد من منتجاته، وحط الشات عليه، وشغّل تأكيد الطلبات على واتساب.</p></div>
       <button class="btn ghost sm" type="button" data-goto="data">📚 ملفاتك ونصوصك</button></div>
     <div class="wa-warn" id="bothWarn" hidden style="margin:12px 2px 0">⚠️ متجرك مربوط بـ Shopify و EasyOrders، وباقتك دلوقتي بتسمح بمتجر واحد بس. الاتنين هيفضلوا شغالين، بس داتا المتجرين بتستهلك من رصيد رسايلك أكتر. رقّي باقتك من «باقتي»، أو ألغي ربط واحد منهم.</div>
-    <p class="src-rule" data-feat="shopify easyorders">⚖️ لو نفس المعلومة موجودة في ملفاتك وفي متجرك (Shopify أو EasyOrders) ومختلفة، المساعد بياخد بكلام <b>ملفاتك</b>. ولو مش موجودة في ملفاتك، بياخدها من متجرك.</p>
+    <div class="ptabs pf-tabs" id="shopTabs" role="tablist" aria-label="أقسام صفحة Shopify">
+      <button type="button" role="tab" data-pf="link" aria-selected="true" class="on">🔗 الربط <i class="src-dot" id="shopTabLink"></i></button>
+      <button type="button" role="tab" data-pf="chat" aria-selected="false">💬 الشات في متجرك <i class="src-dot" id="shopTabChat"></i></button>
+      <button type="button" role="tab" data-pf="orders" aria-selected="false">📲 الطلبات والواتساب</button>
+      <button type="button" role="tab" data-pf="ship" aria-selected="false" hidden>🚚 شركات الشحن</button>
+    </div>
     <!-- source 2: Shopify -->
     <div id="srcShop">
+    <div data-pfp="link" role="tabpanel">
+    <p class="pf-lead">🔗 <b>الربط</b> بيخلّي المساعد يقرا منتجاتك وأسعارها ومخزونها من Shopify على طول، فيرد على زباينك منها في الشات والواتساب. وعشان فقاعة الشات تظهر على متجرك، افتح «💬 الشات في متجرك».</p>
+    <p class="src-rule pf-rule" data-feat="shopify easyorders">⚖️ لو نفس المعلومة موجودة في ملفاتك وفي متجرك (Shopify أو EasyOrders) ومختلفة، المساعد بياخد بكلام <b>ملفاتك</b>. ولو مش موجودة في ملفاتك، بياخدها من متجرك.</p>
     <div class="wa-up" id="lockShop" hidden></div>
     <div class="card shop-card" id="shopCard" style="margin-bottom:12px">
       <div class="shop-head">
@@ -2792,64 +2805,7 @@
 
       <div id="shopOn" hidden>
         <div class="shop-status"><span class="ok-pill" id="shopPill">✅ مربوط</span><span class="hint" id="shopInfo" style="margin:0"></span></div>
-        <div id="shopFullInfo" hidden>
-          <div class="feat-list" id="shopFeats"></div>
-          <label class="toggle" id="ordersRow" data-feat="tracking"><input type="checkbox" id="ordersToggle"><span class="tg" aria-hidden="true"></span>
-            <span><b>تتبع الأوردرات في الشات</b><small id="ordersHint">الزبون يسأل عن أوردره ويعرف حالته بعد ما يأكد رقم الأوردر والإيميل أو الموبايل.</small></span></label>
-          <div class="oc-box co-box" data-feat="chatorders">
-            <label class="toggle"><input type="checkbox" id="coToggle"><span class="tg" aria-hidden="true"></span>
-              <span><b>🛒 الطلب من الشات <span class="new-tag">جديد</span></b><small>الزبون يطلب من جوه الشات من غير ما يفتح الموقع: المساعد يسأله عن اختيارات المنتج (المقاس، اللون…) والكمية وعنوانه وطريقة الشحن، Shopify يحسب الإجمالي، والزبون يأكد برقمه على واتساب، والأوردر ينزل عندك في Shopify.</small></span></label>
-            <div class="co-lock" id="coLock" hidden></div>
-            <div id="coOpts" hidden>
-              <div class="hint" style="margin:8px 0 6px">طريقة الدفع اللي الزبون يختار منها:</div>
-              <div class="seg" id="coPay" role="tablist">
-                <button type="button" data-v="cod">💵 كاش عند الاستلام</button>
-                <button type="button" data-v="card">💳 أونلاين (لينك دفع)</button>
-                <button type="button" data-v="both">الاتنين</button>
-              </div>
-              <div class="oc-warn" id="coWarn" hidden></div>
-              <div class="oc-list" id="coList"></div>
-            </div>
-          </div>
-          <div class="oc-box">
-            <label class="toggle"><input type="checkbox" id="ocToggle"><span class="tg" aria-hidden="true"></span>
-              <span><b>📲 تأكيد الطلبات على واتساب</b><small>أول ما زبون يطلب، يوصله من رقم متجرك رسالة فيها تفاصيل طلبه. يرد بـ <b style="display:inline">1</b> يأكد أو <b style="display:inline">2</b> يلغي، والإلغاء بيتنفذ في Shopify على طول.</small></span></label>
-            <div id="ocOpts" hidden>
-              <div class="seg" id="ocScope" role="tablist">
-                <button type="button" data-v="all">كل الطلبات</button>
-                <button type="button" data-v="cod">الدفع عند الاستلام بس</button>
-              </div>
-              <!-- the customer didn't answer: a reminder, then someone calls them (Followup.cs) -->
-              <div class="gr-row oc-follow"><span>📵 لو الزبون مردّش</span>
-                <div class="seg" id="ocFollow" role="radiogroup" aria-label="لو الزبون مردّش"><button type="button" data-v="1">تذكير بعد ساعة</button><button type="button" data-v="3">بعد 3 ساعات</button><button type="button" data-v="6">بعد 6 ساعات</button><button type="button" data-v="0">من غير تذكير</button></div></div>
-              <p class="hint oc-follow-t" id="ocFollowT"></p>
-              <div class="gr-stats oc-rate" id="ocRate"></div>
-              <div class="oc-warn" id="ocWarn" hidden></div>
-              <div class="oc-list" id="ocList"></div>
-            </div>
-          </div>
-          <div class="oc-box" data-feat="delivery">
-            <label class="toggle"><input type="checkbox" id="dnToggle"><span class="tg" aria-hidden="true"></span>
-              <span><b>🚚 رسالة يوم التوصيل <span class="new-tag">جديد</span></b><small>لما شركة الشحن تحدّث الشحنة في Shopify إنها «خرجت للتوصيل»، يوصل للزبون من رقم متجرك: المندوب جايلك النهارده، جهّز المبلغ، وخلّي موبايلك جنبك. بتقلّل الأوردرات اللي بترجع عشان الزبون مارَدّش على المندوب.</small></span></label>
-            <details class="name-tip">
-              <summary>💡 إزاي بتشتغل؟ ولازمها إيه؟</summary>
-              <div>• الرسالة بتتبعت <b>لوحدها</b> لما شركة الشحن تبلّغ Shopify إن الأوردر <b>«خرج للتوصيل»</b> (Out for delivery).<br>
-              • <b>مش كل شركات الشحن بتعمل كده.</b> لو بتعلّم الأوردر «Fulfilled» بإيدك من غير تطبيق تتبع، الرسالة مش هتتبعت. لو مش متأكد، اسأل شركة الشحن: <b>«التطبيق بتاعكم بيحدّث حالة الشحنة في Shopify لـ Out for delivery؟»</b><br>
-              • الرسايل بتتبعت من <b>رقم واتساب متجرك</b>، فلازم يكون مربوط من صفحة الواتساب.<br>
-              • تعرف إنها شغالة إزاي؟ أول أوردر يخرج للتوصيل هيظهر في اللستة تحت الزرار، ومكتوب جنبه الرسالة اتبعتت ولا لأ وليه.</div>
-            </details>
-            <div id="dnOpts" hidden>
-              <div class="oc-warn" id="dnWarn" hidden></div>
-              <div class="oc-list" id="dnList"></div>
-            </div>
-          </div>
-        </div>
-        <div class="oc-need" id="shopUpgrade" hidden>
-          <b>📲 عايز تأكيد الطلبات على واتساب؟</b>
-          <span>الميزة دي محتاجة <b>الربط الكامل</b> مع Shopify، لأنها بتعرف الطلبات الجديدة أول بأول وبتلغي الأوردر اللي الزبون يرفضه. الربط السريع بيقرا المنتجات والأسعار بس.
-          ومع الربط الكامل كمان المساعد يعرف الكمية بالظبط<span data-feat="tracking"> ويرد على "الأوردر بتاعي فين؟"</span>.</span>
-          <a href="#" id="shopUpgradeLink" class="btn sm">🔐 اعمل ربط كامل</a>
-        </div>
+        <div class="feat-list" id="shopFeats" hidden></div>
         <div class="row" style="margin-top:10px">
           <button class="btn sm" id="shopSync" type="button">🔄 حدّث دلوقتي</button>
           <a class="btn ghost sm" id="shopOpen" target="_blank" rel="noopener">افتح المتجر ↗</a>
@@ -2859,24 +2815,111 @@
       </div>
       <div class="msg" id="shopMsg"></div>
     </div>
-      <!-- «🚚 شركات الشحن» for Shopify orders (CarrierOuter.cs, ship-out.js): drawn when the page opens, for a store that sees it -->
-      <div id="shopShip" hidden></div>
       <div id="shopDataWrap" hidden>
         <div class="list-head"><h3><img class="plogo-i" src="logo-shopify.svg" alt=""> الداتا اللي اتسحبت من Shopify</h3><span class="hint" style="margin:0">بتتحدث لوحدها، ومش بتتعدّل من هنا</span></div>
         <div id="shopData"></div>
       </div>
+    </div>
+    <div data-pfp="chat" role="tabpanel" hidden>
+      <p class="pf-lead">💬 <b>فقاعة شات على متجرك:</b> الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. 3 خطوات: انسخ الكود، حطه في Shopify، وضيف دومين متجرك.</p>
+      <!-- the code, the steps and the domains: one set for the three pages, moved here when this page opens (kitTo) -->
+      <div id="shopKit"></div>
+    </div>
+    <div data-pfp="orders" role="tabpanel" hidden>
+      <p class="pf-lead">📲 اللي المساعد بيعمله في أوردرات Shopify: يرد على «طلبي فين؟»، والزبون يطلب من جوه الشات، وكل طلب جديد يتأكد مع الزبون على واتساب، ورسالة يوم التوصيل.</p>
+      <div class="card pf-need" id="shopOrdNeed" hidden>
+        <h3>اربط متجرك الأول</h3>
+        <p class="sub">الحاجات دي بتشتغل على أوردرات متجرك، فمحتاجة <b>الربط الكامل</b> مع Shopify.</p>
+        <button type="button" class="btn sm" data-pf-go="link">🔗 روح للربط ←</button>
+      </div>
+      <div class="oc-need" id="shopUpgrade" hidden>
+        <b>📲 عايز تأكيد الطلبات على واتساب؟</b>
+        <span>الميزة دي محتاجة <b>الربط الكامل</b> مع Shopify، لأنها بتعرف الطلبات الجديدة أول بأول وبتلغي الأوردر اللي الزبون يرفضه. الربط السريع بيقرا المنتجات والأسعار بس.
+        ومع الربط الكامل كمان المساعد يعرف الكمية بالظبط<span data-feat="tracking"> ويرد على "الأوردر بتاعي فين؟"</span>.</span>
+        <a href="#" id="shopUpgradeLink" class="btn sm">🔐 اعمل ربط كامل</a>
+      </div>
+      <div class="card pf-ord" id="shopFullInfo" hidden>
+        <label class="toggle" id="ordersRow" data-feat="tracking"><input type="checkbox" id="ordersToggle"><span class="tg" aria-hidden="true"></span>
+          <span><b>تتبع الأوردرات في الشات</b><small id="ordersHint">الزبون يسأل عن أوردره ويعرف حالته بعد ما يأكد رقم الأوردر والإيميل أو الموبايل.</small></span></label>
+        <div class="oc-box co-box" data-feat="chatorders">
+          <label class="toggle"><input type="checkbox" id="coToggle"><span class="tg" aria-hidden="true"></span>
+            <span><b>🛒 الطلب من الشات <span class="new-tag">جديد</span></b><small>الزبون يطلب من جوه الشات من غير ما يفتح الموقع: المساعد يسأله عن اختيارات المنتج (المقاس، اللون…) والكمية وعنوانه وطريقة الشحن، Shopify يحسب الإجمالي، والزبون يأكد برقمه على واتساب، والأوردر ينزل عندك في Shopify.</small></span></label>
+          <div class="co-lock" id="coLock" hidden></div>
+          <div id="coOpts" hidden>
+            <div class="hint" style="margin:8px 0 6px">طريقة الدفع اللي الزبون يختار منها:</div>
+            <div class="seg" id="coPay" role="tablist">
+              <button type="button" data-v="cod">💵 كاش عند الاستلام</button>
+              <button type="button" data-v="card">💳 أونلاين (لينك دفع)</button>
+              <button type="button" data-v="both">الاتنين</button>
+            </div>
+            <div class="oc-warn" id="coWarn" hidden></div>
+            <div class="oc-list" id="coList"></div>
+          </div>
+        </div>
+        <div class="oc-box">
+          <label class="toggle"><input type="checkbox" id="ocToggle"><span class="tg" aria-hidden="true"></span>
+            <span><b>📲 تأكيد الطلبات على واتساب</b><small>أول ما زبون يطلب، يوصله من رقم متجرك رسالة فيها تفاصيل طلبه. يرد بـ <b style="display:inline">1</b> يأكد أو <b style="display:inline">2</b> يلغي، والإلغاء بيتنفذ في Shopify على طول.</small></span></label>
+          <div id="ocOpts" hidden>
+            <div class="seg" id="ocScope" role="tablist">
+              <button type="button" data-v="all">كل الطلبات</button>
+              <button type="button" data-v="cod">الدفع عند الاستلام بس</button>
+            </div>
+            <!-- the customer didn't answer: a reminder, then someone calls them (Followup.cs) -->
+            <div class="gr-row oc-follow"><span>📵 لو الزبون مردّش</span>
+              <div class="seg" id="ocFollow" role="radiogroup" aria-label="لو الزبون مردّش"><button type="button" data-v="1">تذكير بعد ساعة</button><button type="button" data-v="3">بعد 3 ساعات</button><button type="button" data-v="6">بعد 6 ساعات</button><button type="button" data-v="0">من غير تذكير</button></div></div>
+            <p class="hint oc-follow-t" id="ocFollowT"></p>
+            <div class="gr-stats oc-rate" id="ocRate"></div>
+            <div class="oc-warn" id="ocWarn" hidden></div>
+            <div class="oc-list" id="ocList"></div>
+          </div>
+        </div>
+        <div class="oc-box" data-feat="delivery">
+          <label class="toggle"><input type="checkbox" id="dnToggle"><span class="tg" aria-hidden="true"></span>
+            <span><b>🚚 رسالة يوم التوصيل <span class="new-tag">جديد</span></b><small>لما شركة الشحن تحدّث الشحنة في Shopify إنها «خرجت للتوصيل»، يوصل للزبون من رقم متجرك: المندوب جايلك النهارده، جهّز المبلغ، وخلّي موبايلك جنبك. بتقلّل الأوردرات اللي بترجع عشان الزبون مارَدّش على المندوب.</small></span></label>
+          <details class="name-tip">
+            <summary>💡 إزاي بتشتغل؟ ولازمها إيه؟</summary>
+            <div>• الرسالة بتتبعت <b>لوحدها</b> لما شركة الشحن تبلّغ Shopify إن الأوردر <b>«خرج للتوصيل»</b> (Out for delivery).<br>
+            • <b>مش كل شركات الشحن بتعمل كده.</b> لو بتعلّم الأوردر «Fulfilled» بإيدك من غير تطبيق تتبع، الرسالة مش هتتبعت. لو مش متأكد، اسأل شركة الشحن: <b>«التطبيق بتاعكم بيحدّث حالة الشحنة في Shopify لـ Out for delivery؟»</b><br>
+            • الرسايل بتتبعت من <b>رقم واتساب متجرك</b>، فلازم يكون مربوط من صفحة الواتساب.<br>
+            • تعرف إنها شغالة إزاي؟ أول أوردر يخرج للتوصيل هيظهر في اللستة تحت الزرار، ومكتوب جنبه الرسالة اتبعتت ولا لأ وليه.</div>
+          </details>
+          <div id="dnOpts" hidden>
+            <div class="oc-warn" id="dnWarn" hidden></div>
+            <div class="oc-list" id="dnList"></div>
+          </div>
+        </div>
+      </div>
+      <div class="msg" id="shopMsgO"></div>
+    </div>
+    <div data-pfp="ship" role="tabpanel" hidden>
+      <div class="card pf-need" id="shopShipNeed" hidden>
+        <h3>اربط متجرك الأول</h3>
+        <p class="sub">بعد الربط، تابع شحنات أوردرات Shopify مع شركة الشحن، وسبب أي أوردر مااتسلّمش يوصلك على واتساب.</p>
+        <button type="button" class="btn sm" data-pf-go="link">🔗 روح للربط ←</button>
+      </div>
+      <!-- «🚚 شركات الشحن» for Shopify orders, its own tab (CarrierOuter.cs, ship-out.js): drawn when the page opens, for a store that sees it -->
+      <div id="shopShip" hidden></div>
+    </div>
     </div>
 
   </section>
 
   <!-- EasyOrders: its own page under «🔗 ربط بحساباتك», the same way -->
   <section data-panel="easyorders" hidden>
-    <div class="page-title"><div><h2><img class="plogo-i" src="logo-easyorders.png" alt=""> EasyOrders</h2><p>اربط متجرك على EasyOrders، والمساعد يرد من منتجاته واختياراتها ومخزونه، ويأكّد الطلبات على واتساب.</p></div>
+    <div class="page-title"><div><h2><img class="plogo-i" src="logo-easyorders.png" alt=""> EasyOrders</h2><p>كل حاجة تخص متجرك على EasyOrders في مكان واحد: اربطه بضغطة عشان المساعد يرد من منتجاته، وحط الشات عليه، وشغّل تأكيد الطلبات على واتساب.</p></div>
       <button class="btn ghost sm" type="button" data-goto="data">📚 ملفاتك ونصوصك</button></div>
     <div class="wa-warn" id="bothWarn2" hidden style="margin:12px 2px 0">⚠️ متجرك مربوط بـ Shopify و EasyOrders، وباقتك دلوقتي بتسمح بمتجر واحد بس. الاتنين هيفضلوا شغالين، بس داتا المتجرين بتستهلك من رصيد رسايلك أكتر. رقّي باقتك من «باقتي»، أو ألغي ربط واحد منهم.</div>
-    <p class="src-rule" data-feat="shopify easyorders">⚖️ لو نفس المعلومة موجودة في ملفاتك وفي متجرك (Shopify أو EasyOrders) ومختلفة، المساعد بياخد بكلام <b>ملفاتك</b>. ولو مش موجودة في ملفاتك، بياخدها من متجرك.</p>
+    <div class="ptabs pf-tabs" id="eoTabs" role="tablist" aria-label="أقسام صفحة EasyOrders">
+      <button type="button" role="tab" data-pf="link" aria-selected="true" class="on">🔗 الربط <i class="src-dot" id="eoTabLink"></i></button>
+      <button type="button" role="tab" data-pf="chat" aria-selected="false">💬 الشات في متجرك <i class="src-dot" id="eoTabChat"></i></button>
+      <button type="button" role="tab" data-pf="orders" aria-selected="false">📲 الطلبات والواتساب</button>
+      <button type="button" role="tab" data-pf="ship" aria-selected="false" hidden>🚚 شركات الشحن</button>
+    </div>
     <!-- source 3: EasyOrders -->
     <div id="srcEo">
+    <div data-pfp="link" role="tabpanel">
+    <p class="pf-lead">🔗 <b>الربط</b> بيخلّي المساعد يقرا منتجاتك واختياراتها ومخزونها من EasyOrders على طول، فيرد على زباينك منها في الشات والواتساب. وعشان فقاعة الشات تظهر على متجرك، افتح «💬 الشات في متجرك».</p>
+    <p class="src-rule pf-rule" data-feat="shopify easyorders">⚖️ لو نفس المعلومة موجودة في ملفاتك وفي متجرك (Shopify أو EasyOrders) ومختلفة، المساعد بياخد بكلام <b>ملفاتك</b>. ولو مش موجودة في ملفاتك، بياخدها من متجرك.</p>
     <div class="wa-up" id="lockEo" hidden></div>
     <div class="card shop-card" id="eoCard" style="margin-bottom:12px">
       <div class="shop-head">
@@ -2961,40 +3004,6 @@
           <span class="scope-box"><code class="ltr" id="eoHookUrl"></code><button type="button" class="btn ghost sm" id="eoCopyHook">نسخ</button></span>
         </div>
         <p class="hint" id="eoHookState" style="margin:8px 0"></p>
-        <label class="toggle" data-feat="tracking"><input type="checkbox" id="eoOrdersToggle"><span class="tg" aria-hidden="true"></span>
-          <span><b>تتبع الأوردرات في الشات</b><small>الزبون يسأل عن أوردره ويعرف حالته بعد ما يأكد رقم الأوردر والموبايل اللي طلب بيه.</small></span></label>
-        <div class="oc-box">
-          <label class="toggle"><input type="checkbox" id="eoOcToggle"><span class="tg" aria-hidden="true"></span>
-            <span><b>📲 تأكيد الطلبات على واتساب</b><small>أول ما زبون يطلب، يوصله من رقم متجرك رسالة فيها تفاصيل طلبه. يرد بـ <b style="display:inline">1</b> يأكد أو <b style="display:inline">2</b> يلغي، وحالة الأوردر بتتغيّر في EasyOrders لوحدها.</small></span></label>
-          <div id="eoOcOpts" hidden>
-            <div class="seg" id="eoOcScope" role="tablist">
-              <button type="button" data-v="all">كل الطلبات</button>
-              <button type="button" data-v="cod">الدفع عند الاستلام بس</button>
-            </div>
-            <!-- the customer didn't answer: a reminder, then someone calls them (Followup.cs) -->
-            <div class="gr-row oc-follow"><span>📵 لو الزبون مردّش</span>
-              <div class="seg" id="eoOcFollow" role="radiogroup" aria-label="لو الزبون مردّش"><button type="button" data-v="1">تذكير بعد ساعة</button><button type="button" data-v="3">بعد 3 ساعات</button><button type="button" data-v="6">بعد 6 ساعات</button><button type="button" data-v="0">من غير تذكير</button></div></div>
-            <p class="hint oc-follow-t" id="eoOcFollowT"></p>
-            <div class="gr-stats oc-rate" id="eoOcRate"></div>
-            <div class="oc-warn" id="eoOcWarn" hidden></div>
-            <div class="oc-list" id="eoOcList"></div>
-          </div>
-        </div>
-        <div class="oc-box" data-feat="delivery">
-          <label class="toggle"><input type="checkbox" id="eoDnToggle"><span class="tg" aria-hidden="true"></span>
-            <span><b>🚚 رسالة يوم التوصيل <span class="new-tag">جديد</span></b><small>لما حالة الأوردر في EasyOrders تبقى «In delivery»، يوصل للزبون من رقم متجرك إن طلبه خرج مع شركة الشحن، والمبلغ اللي يجهّزه، ويخلّي موبايله جنبه. بتقلّل الأوردرات اللي بترجع عشان الزبون مارَدّش على المندوب.</small></span></label>
-          <details class="name-tip">
-            <summary>💡 إزاي بتشتغل؟ ولازمها إيه؟</summary>
-            <div>• الرسالة بتتبعت <b>لوحدها</b> أول ما حالة الأوردر في EasyOrders تبقى <b>«In delivery»</b>.<br>
-            • لو شركة الشحن <b>مش بتغيّر الحالة دي لوحدها</b>، غيّرها إنت من EasyOrders لما تسلّم الأوردر للمندوب، والرسالة هتروح للزبون على طول.<br>
-            • الرسايل بتتبعت من <b>رقم واتساب متجرك</b>، فلازم يكون مربوط من صفحة الواتساب.<br>
-            • جرّبها: اعمل أوردر تجربة <b>برقمك إنت</b> وغيّر حالته لـ «In delivery»، هتوصلك الرسالة وتظهر في اللستة تحت الزرار.</div>
-          </details>
-          <div id="eoDnOpts" hidden>
-            <div class="oc-warn" id="eoDnWarn" hidden></div>
-            <div class="oc-list" id="eoDnList"></div>
-          </div>
-        </div>
         <div class="shop-fields" style="margin-top:12px">
           <div><label for="eoUrlOn">لينك متجرك (عشان لينكات المنتجات)</label>
             <input type="text" id="eoUrlOn" class="ltr" maxlength="200" placeholder="mystore.myeasyorders.com" autocomplete="off"></div>
@@ -3034,12 +3043,69 @@
         </div>
       </div>
     </details>
-      <!-- «🚚 شركات الشحن» for EasyOrders orders (CarrierOuter.cs, ship-out.js) -->
-      <div id="eoShip" hidden></div>
       <div id="eoDataWrap" hidden>
         <div class="list-head"><h3><img class="plogo-i" src="logo-easyorders.png" alt=""> الداتا اللي اتسحبت من EasyOrders</h3><span class="hint" style="margin:0">بتتحدث لوحدها، ومش بتتعدّل من هنا</span></div>
         <div id="eoData"></div>
       </div>
+    </div>
+    <div data-pfp="chat" role="tabpanel" hidden>
+      <p class="pf-lead">💬 <b>فقاعة شات على متجرك:</b> الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. 3 خطوات: انسخ الكود، حطه في EasyOrders، وضيف لينك متجرك.</p>
+      <div id="eoKit"></div>
+    </div>
+    <div data-pfp="orders" role="tabpanel" hidden>
+      <p class="pf-lead">📲 اللي المساعد بيعمله في أوردرات EasyOrders: يرد على «طلبي فين؟»، وكل طلب جديد يتأكد مع الزبون على واتساب وحالته تتغيّر في EasyOrders لوحدها، ورسالة يوم التوصيل.</p>
+      <div class="card pf-need" id="eoOrdNeed" hidden>
+        <h3>اربط متجرك الأول</h3>
+        <p class="sub">الحاجات دي بتشتغل على أوردرات متجرك، فمحتاجة ربط EasyOrders (بضغطة واحدة).</p>
+        <button type="button" class="btn sm" data-pf-go="link">🔗 روح للربط ←</button>
+      </div>
+      <div class="card pf-ord" id="eoOrdBox" hidden>
+      <label class="toggle" data-feat="tracking"><input type="checkbox" id="eoOrdersToggle"><span class="tg" aria-hidden="true"></span>
+        <span><b>تتبع الأوردرات في الشات</b><small>الزبون يسأل عن أوردره ويعرف حالته بعد ما يأكد رقم الأوردر والموبايل اللي طلب بيه.</small></span></label>
+      <div class="oc-box">
+        <label class="toggle"><input type="checkbox" id="eoOcToggle"><span class="tg" aria-hidden="true"></span>
+          <span><b>📲 تأكيد الطلبات على واتساب</b><small>أول ما زبون يطلب، يوصله من رقم متجرك رسالة فيها تفاصيل طلبه. يرد بـ <b style="display:inline">1</b> يأكد أو <b style="display:inline">2</b> يلغي، وحالة الأوردر بتتغيّر في EasyOrders لوحدها.</small></span></label>
+        <div id="eoOcOpts" hidden>
+          <div class="seg" id="eoOcScope" role="tablist">
+            <button type="button" data-v="all">كل الطلبات</button>
+            <button type="button" data-v="cod">الدفع عند الاستلام بس</button>
+          </div>
+          <!-- the customer didn't answer: a reminder, then someone calls them (Followup.cs) -->
+          <div class="gr-row oc-follow"><span>📵 لو الزبون مردّش</span>
+            <div class="seg" id="eoOcFollow" role="radiogroup" aria-label="لو الزبون مردّش"><button type="button" data-v="1">تذكير بعد ساعة</button><button type="button" data-v="3">بعد 3 ساعات</button><button type="button" data-v="6">بعد 6 ساعات</button><button type="button" data-v="0">من غير تذكير</button></div></div>
+          <p class="hint oc-follow-t" id="eoOcFollowT"></p>
+          <div class="gr-stats oc-rate" id="eoOcRate"></div>
+          <div class="oc-warn" id="eoOcWarn" hidden></div>
+          <div class="oc-list" id="eoOcList"></div>
+        </div>
+      </div>
+      <div class="oc-box" data-feat="delivery">
+        <label class="toggle"><input type="checkbox" id="eoDnToggle"><span class="tg" aria-hidden="true"></span>
+          <span><b>🚚 رسالة يوم التوصيل <span class="new-tag">جديد</span></b><small>لما حالة الأوردر في EasyOrders تبقى «In delivery»، يوصل للزبون من رقم متجرك إن طلبه خرج مع شركة الشحن، والمبلغ اللي يجهّزه، ويخلّي موبايله جنبه. بتقلّل الأوردرات اللي بترجع عشان الزبون مارَدّش على المندوب.</small></span></label>
+        <details class="name-tip">
+          <summary>💡 إزاي بتشتغل؟ ولازمها إيه؟</summary>
+          <div>• الرسالة بتتبعت <b>لوحدها</b> أول ما حالة الأوردر في EasyOrders تبقى <b>«In delivery»</b>.<br>
+          • لو شركة الشحن <b>مش بتغيّر الحالة دي لوحدها</b>، غيّرها إنت من EasyOrders لما تسلّم الأوردر للمندوب، والرسالة هتروح للزبون على طول.<br>
+          • الرسايل بتتبعت من <b>رقم واتساب متجرك</b>، فلازم يكون مربوط من صفحة الواتساب.<br>
+          • جرّبها: اعمل أوردر تجربة <b>برقمك إنت</b> وغيّر حالته لـ «In delivery»، هتوصلك الرسالة وتظهر في اللستة تحت الزرار.</div>
+        </details>
+        <div id="eoDnOpts" hidden>
+          <div class="oc-warn" id="eoDnWarn" hidden></div>
+          <div class="oc-list" id="eoDnList"></div>
+        </div>
+      </div>
+      </div>
+      <div class="msg" id="eoMsgO"></div>
+    </div>
+    <div data-pfp="ship" role="tabpanel" hidden>
+      <div class="card pf-need" id="eoShipNeed" hidden>
+        <h3>اربط متجرك الأول</h3>
+        <p class="sub">بعد الربط، تابع شحنات أوردرات EasyOrders مع شركة الشحن، وسبب أي أوردر مااتسلّمش يوصلك على واتساب.</p>
+        <button type="button" class="btn sm" data-pf-go="link">🔗 روح للربط ←</button>
+      </div>
+      <!-- «🚚 شركات الشحن» for EasyOrders orders, its own tab (CarrierOuter.cs, ship-out.js) -->
+      <div id="eoShip" hidden></div>
+    </div>
     </div>
   </section>
 
@@ -3101,20 +3167,15 @@
 
   <!-- install -->
   <section data-panel="install" hidden>
-    <div class="page-title"><div><h2>ضيف الشات لمتجرك</h2><p>على Shopify أو EasyOrders أو أي موقع: كود واحد بتحطه مرة، والمساعد يرد على زباينك من الداتا اللي بتوصله بأكتر من طريقة.</p></div></div>
-
-    <div class="card" id="instPick" style="margin-bottom:12px">
-      <h3>متجرك على إيه؟</h3>
-      <p class="sub">اختار، وهنوريك الخطوات بالظبط.</p>
-      <div class="plat" role="tablist" aria-label="متجرك على إيه">
-        <button type="button" role="tab" data-plat="shopify" style="--c:#6f9e35"><span class="pl-ic logo-tile" aria-hidden="true"><img class="plogo" src="logo-shopify.svg" alt=""></span><b>Shopify</b><small data-plat-sub="shopify">الشات + ربط الداتا</small></button>
-        <button type="button" role="tab" data-plat="easyorders" style="--c:#16a34a"><span class="pl-ic logo-tile" aria-hidden="true"><img class="plogo" src="logo-easyorders.png" alt=""></span><b>EasyOrders</b><small data-plat-sub="easyorders">الشات + ربط الداتا</small></button>
-        <button type="button" role="tab" data-plat="site" style="--c:#3b82c4"><span class="pl-ic" aria-hidden="true">🌐</span><b>موقع تاني</b><small>WordPress، سلة، زد…</small></button>
-        <button type="button" role="tab" data-plat="link" style="--c:#7c5cff"><span class="pl-ic" aria-hidden="true">🔗</span><b>من غير موقع</b><small>لينك تشاركه</small></button>
-      </div>
-      <div class="plat-gets" id="platGets"></div>
+    <div class="page-title"><div><h2>🌐 موقع تاني</h2><p>متجرك على WordPress أو سلة أو زد أو Wix أو أي موقع؟ حط فقاعة الشات عليه بكود واحد، والمساعد يرد على زوارك من داتا متجرك. ومعندكش موقع؟ شارك لينك الشات.</p></div></div>
+    <div class="ptabs pf-tabs" id="siteTabs" role="tablist" aria-label="أقسام صفحة موقع تاني">
+      <button type="button" role="tab" data-pf="chat" aria-selected="true" class="on">💬 الشات في موقعك <i class="src-dot" id="siteTabChat"></i></button>
+      <button type="button" role="tab" data-pf="link" aria-selected="false">🔗 من غير موقع: لينك الشات</button>
     </div>
-
+    <div data-pfp="chat" role="tabpanel">
+      <!-- Shopify / EasyOrders: their chat is a tab of their own page; a plan without that page gets their steps here (renderSitePick) -->
+      <div class="pf-other" id="sitePick" hidden></div>
+      <div id="siteKit">
     <div class="card" id="instCode" style="margin-bottom:12px">
       <h3>1. الكود بتاعك</h3>
       <p class="sub">ده كود متجرك بالظبط، انسخه زي ما هو.</p>
@@ -3145,6 +3206,7 @@
           <li><b>اقفل شات Shopify لو شغال</b><span>لو مفعّل <b style="display:inline">Shopify Inbox</b> هيظهر شاتين: من <b style="display:inline">Online Store ← Themes ← Customize</b> افتح <b style="display:inline">App embeds</b> واقفل <b style="display:inline">Shopify Inbox</b> ← <b style="display:inline">Save</b>.</span></li>
           <li><b>جرّب</b><span>افتح متجرك، هتلاقي الفقاعة في الركن. ممكن تاخد دقيقة لحد ما تظهر.</span></li>
         </ol>
+        <div class="tip" style="margin:14px 0 0" data-feat="shopify"><strong><img class="plogo-i" src="logo-shopify.svg" alt=""> الكود بيحط الشات بس</strong><div>عشان المساعد يعرف منتجاتك والكمية بالظبط ويتابع الأوردرات، اربط متجرك من تاب <a href="#shopify" data-pf-go="link">«🔗 الربط»</a>.</div></div>
       </div>
       <div class="card" data-plat-steps="easyorders" hidden>
         <h3>2. حطه في EasyOrders</h3>
@@ -3156,7 +3218,7 @@
           <li><b>ضيف دومين متجرك هنا</b><span>لينك متجرك على EasyOrders، في خانة الدومينات، عشان الشات يقبل يشتغل عليه.</span></li>
           <li><b>جرّب</b><span>افتح متجرك، هتلاقي الفقاعة في الركن. ممكن تاخد دقيقة لحد ما تظهر.</span></li>
         </ol>
-        <div class="tip" style="margin:14px 0 0"><strong><img class="plogo-i" src="logo-easyorders.png" alt=""> الكود بيحط الشات بس</strong><div>عشان المساعد يعرف منتجاتك وأوردراتك ويأكد الطلبات على واتساب، اربط داتا EasyOrders من صفحة الداتا، بضغطة واحدة.</div></div>
+        <div class="tip" style="margin:14px 0 0" data-feat="easyorders"><strong><img class="plogo-i" src="logo-easyorders.png" alt=""> الكود بيحط الشات بس</strong><div>عشان المساعد يعرف منتجاتك وأوردراتك ويأكد الطلبات على واتساب، اربط متجرك من تاب <a href="#easyorders" data-pf-go="link">«🔗 الربط»</a>، بضغطة واحدة.</div></div>
       </div>
       <div class="card" data-plat-steps="site" hidden>
         <h3>2. حطه في موقعك</h3>
@@ -3167,18 +3229,7 @@
           <li><b>احفظ وضيف الدومين</b><span>ضيف دومين موقعك في خانة الدومينات.</span></li>
           <li><b>جرّب</b><span>افتح موقعك، هتلاقي الفقاعة في الركن.</span></li>
         </ol>
-        <div class="tip" style="margin:14px 0 0"><strong>📄 الداتا من ملفاتك</strong><div>ارفع كتالوج المنتجات والأسعار والشحن (PDF أو Excel أو Word) من صفحة الداتا، والمساعد يرد منه.</div></div>
-      </div>
-      <div class="card" data-plat-steps="link" hidden>
-        <h3>شارك لينك الشات</h3>
-        <p class="sub">صفحة شات كاملة باسم متجرك، من غير ما تركّب أي حاجة:</p>
-        <div class="link-box"><input type="text" id="instLink" class="ltr" readonly aria-label="لينك الشات"><button type="button" class="btn sm" id="instCopyLink">نسخ اللينك</button><a class="btn ghost sm" id="instOpenLink" target="_blank" rel="noopener">افتحه ↗</a></div>
-        <ol class="steps">
-          <li><b>حطه في البايو</b><span>انستجرام وتيك توك وفيسبوك: الزبون يدوس ويسأل على طول.</span></li>
-          <li><b>ابعته على الواتساب</b><span>في الرد السريع أو رسالة الترحيب في واتساب بيزنس.</span></li>
-          <li><b>حطه في إعلاناتك</b><span>زرار «اسألنا» يفتح الشات، بدل ما الزبون يستنى رد.</span></li>
-        </ol>
-        <div class="tip" style="margin:14px 0 0"><strong>💡 عايز المساعد يرد على الواتساب نفسه؟</strong><div>اربط رقمك من <a href="#wa" data-goto="wa">صفحة الواتساب</a>، ويرد على زباينك هناك من غير لينك.</div></div>
+        <div class="tip" style="margin:14px 0 0"><strong>📄 الداتا من ملفاتك</strong><div>ارفع كتالوج المنتجات والأسعار والشحن (PDF أو Excel أو Word) من <a href="#data" data-goto="data">«📚 داتا المتجر»</a>، والمساعد يرد منه.</div></div>
       </div>
       <div class="card" id="instDomains">
         <h3>3. دومينات متجرك</h3>
@@ -3189,6 +3240,21 @@
         <div class="hint" id="originsHint">حط دومين Shopify بتاعك (اللي آخره <span class="ltr">.myshopify.com</span>) وكمان دومينك الخاص لو عندك. افصل بينهم بفاصلة.</div>
         <div class="msg" id="orMsg"></div>
         <button class="btn" id="saveOrigins">حفظ الدومينات</button>
+      </div>
+    </div>
+      </div>
+    </div>
+    <div data-pfp="link" role="tabpanel" hidden>
+      <div class="card" id="instLinkCard">
+        <h3>🔗 لينك الشات: من غير موقع خالص</h3>
+        <p class="sub">صفحة شات كاملة باسم متجرك، من غير ما تركّب أي حاجة:</p>
+        <div class="link-box"><input type="text" id="instLink" class="ltr" readonly aria-label="لينك الشات"><button type="button" class="btn sm" id="instCopyLink">نسخ اللينك</button><a class="btn ghost sm" id="instOpenLink" target="_blank" rel="noopener">افتحه ↗</a></div>
+        <ol class="steps">
+          <li><b>حطه في البايو</b><span>انستجرام وتيك توك وفيسبوك: الزبون يدوس ويسأل على طول.</span></li>
+          <li><b>ابعته على الواتساب</b><span>في الرد السريع أو رسالة الترحيب في واتساب بيزنس.</span></li>
+          <li><b>حطه في إعلاناتك</b><span>زرار «اسألنا» يفتح الشات، بدل ما الزبون يستنى رد.</span></li>
+        </ol>
+        <div class="tip" style="margin:14px 0 0"><strong>💡 عايز المساعد يرد على الواتساب نفسه؟</strong><div>اربط رقمك من <a href="#wa" data-goto="wa">صفحة الواتساب</a>، ويرد على زباينك هناك من غير لينك.</div></div>
       </div>
     </div>
   </section>
@@ -4775,6 +4841,8 @@
   var LOCK_OPEN = { plan: 1, support: 1, calc: 1, admin: 1 };
   function lockedTab(tab) { return !!(me && me.lock) && !LOCK_OPEN[tab] && !(tab === "shop" && me.lock.shop); }
   function go(tab) {
+    if (tab === "chat-home") tab = chatHome();   // «الشات على موقعك»: the linked store's own page, else «🌐 موقع تاني»
+    var sub = /^(shopify|easyorders|install)\/([a-z]+)$/.exec(tab); if (sub) { tab = sub[1]; sub = sub[2]; }   // #shopify/chat = that tab
     current = tab;
     if (!$("crFile").hidden) crClose(true);   // a customer's file open over the page
     var shut = lockedTab(tab);
@@ -4799,11 +4867,12 @@
     if (tab === "telegram") loadTg(); else tgStopPoll();
     if (tab === "sellychat") loadSc();
     if (tab === "data" || tab === "look" || tab === "install" || tab === "shopify" || tab === "easyorders") loadLocks();
+    if (PF_TABS[tab]) { kitTo(tab); pfShow(tab, sub || pfCur[tab]); }   // the page's tabs; the chat's code + steps + domains come with it
     if (tab === "shopify" || tab === "easyorders") loadShip(tab === "shopify" ? "shopify" : "eo");   // «🚚 شركات الشحن» (ship-out.js)   // which features this store's plan doesn't include
     if (tab === "data") loadGaps();
     if (tab !== "wa") stopUpsell();
     showLiveChat(true);
-    if (history.replaceState) history.replaceState(null, "", "#" + tab);
+    if (history.replaceState) history.replaceState(null, "", "#" + tab + pfHash(tab));
     window.scrollTo(0, 0);
   }
   document.querySelectorAll("[data-tab]").forEach(function (b) { b.onclick = function () { go(b.dataset.tab); }; });
@@ -4857,14 +4926,17 @@
     // Messenger + Instagram: hidden until it opens to everyone (MetaApp.Visible), and when the plan has neither (applyPlanView)
     render(); loadItems(); mountHelpChat(); adsTick();
     // a link from a message (the welcome, «رسالة للتجار»'s step-by-step ones) still opens its page after signing in
-    var want = fresh && !/^#(customers\/\d{8,15}|order\/\d{1,12}|shop(\/[a-z]+)?|calc|data|wa|social|telegram|shopify|easyorders|install|look|settings|offers|plan)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15})$/.exec(want);   // #customers/2010… = that customer's file
+    var want = fresh && !/^#(customers\/\d{8,15}|order\/\d{1,12}|shop(\/[a-z]+)?|calc|data|wa|social|telegram|(shopify|easyorders|install)(\/[a-z]+)?|look|settings|offers|plan)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15})$/.exec(want);   // #customers/2010… = that customer's file
     var ordH = /^order\/(\d{1,12})$/.exec(want);   // #order/12 = that «متجري» order (the order chips of «💬 محادثاتي»)
     if (ordH) want = "home";
     if (file) want = "customers";
     var shopV = /^shop\/([a-z]+)$/.exec(want);   // #shop/orders = that tab of «متجري» (the «متجري» reels' buttons)
     if (shopV) { want = "shop"; try { sessionStorage.setItem("sm-view", shopV[1]); } catch (e) { } }
+    var pfW = /^(shopify|easyorders|install)\/([a-z]+)$/.exec(want);   // #shopify/chat = that tab of the page
+    if (pfW) want = pfW[1];
     go(["home", "data", "look", "install", "wa", "offers", "settings", "plan", "support", "calc"].indexOf(want) >= 0 || (want === "admin" && me.isAdmin) || (want === "social" && !$("socialTabBtn").hidden) || (want === "telegram" && hasF("telegram")) || ((want === "shopify" || want === "easyorders") && hasF(want)) || (want === "customers" && hasF("crm")) || (want === "stats" && hasF("stats")) || (want === "council" && hasF("council")) || (want === "sellychat" && hasF("inbox")) || (want === "shop" && me.shop) ? want : "home");
     if (file && current === "customers") crOpen(file[1]);
+    if (pfW && current === pfW[1]) pfShow(current, pfW[2]);
     if (ordH) ntGo("/m/orders/" + ordH[1]);
     setTimeout(showNews, 1200);   // what's new since this browser last looked
     ntStart();                    // 🔔 the notifications
@@ -4886,7 +4958,7 @@
     ["offers", "📣", "ابعت عرض", "عرضك يوصل لزباينك على الواتساب والتيليجرام", "broadcast"],
     ["data", "📚", "داتا المتجر", "ارفع ملفاتك أو اكتب نصوص، والمساعد يتعلّم منها"],
     ["look", "🎨", "شكل الشات", "أكتر من 30 شكل للفقاعة وأي لون يناسب براندك"],
-    ["install", "🛍️", "ضيفه لمتجرك", "سطر كود واحد في Shopify أو EasyOrders أو أي موقع"],
+    ["chat-home", "🧩", "الشات على موقعك", "فقاعة شات على متجرك في Shopify أو EasyOrders أو أي موقع"],
     ["wa", "💬", "واتساب", "المساعد يرد على واتساب متجرك بنفس الداتا"],
     ["social", "📨", "مسنجر وإنستجرام", "المساعد يرد على رسايل صفحتك والدايركت", "social"],
     ["telegram", "✈️", "تيليجرام", "المساعد يرد على بوت متجرك على تيليجرام", "telegram"],
@@ -4985,7 +5057,7 @@
     function chip(tab, cls, text) { var c = $("hmChip-" + tab); c.className = "chip" + (cls ? " " + cls : ""); c.textContent = text; }
     chip("data", hasData ? "ok" : "go", hasData ? "✓ فيه داتا · " + fmtSize(kn.chars) : "ابدأ من هنا");
     chip("look", "", "🎨 غيّر الشكل واللون");
-    chip("install", origins ? "ok" : "", origins ? "✓ شغال على " + fmt(origins) + " دومين" : "⏳ ضيف الكود لموقعك");
+    chip("chat-home", origins ? "ok" : "", origins ? "✓ شغال على " + fmt(origins) + " دومين" : "⏳ ضيف الكود لموقعك");
     var waSv = me.waService || {};   // WhatsApp is a service added to the plan
     chip("wa", wa && waSv.on ? "ok" : "", wa && waSv.on ? "✓ مربوط" : wa ? "⏳ الخدمة خلصت، جدّدها" : waSv.on ? "اربطه" : me.waComing ? "⏳ جاي مع «" + me.waComing + "»" : "📱 ضيفه لباقتك");
     chip("settings", "", me.botName ? "🤖 " + me.botName : "سمّيه");
@@ -4997,7 +5069,7 @@
     if ($("hmChip-telegram")) chip("telegram", lk.tg ? "ok" : "", lk.tg ? "✓ البوت شغال" : "اعمل بوت متجرك");
     if ($("hmChip-customers") && !$("hmChip-customers").textContent) chip("customers", "", "👥 شوف زباينك");
     chip("plan", pl.name && !pl.expired ? "ok" : "", pl.name ? (pl.expired ? "⛔ جدّدها" : "✓ " + pl.name) : "تجربة مجانية");
-    var next = !hasData ? "data" : !origins ? "install" : null;
+    var next = !hasData ? "data" : !origins ? "chat-home" : null;
     document.querySelectorAll("#hmTiles .hm-tile").forEach(function (t) { t.classList.toggle("next", t.dataset.homeTab === next); });
     // the desktop app box
     $("hmInApp").hidden = !IN_APP; $("hmAppGet").hidden = IN_APP || !homeWin(); $("hmNotWin").hidden = IN_APP || homeWin();
@@ -6303,6 +6375,7 @@
     $("originsState").innerHTML = me.allowedOrigins
       ? '<span class="ok-pill">✅ مضاف ' + fmt(me.allowedOrigins.split(",").length) + " دومين</span>"
       : '<span class="warn-pill">⚠️ لسه مفيش دومين، الفقاعة مش هترد على موقعك لحد ما تضيفه</span>';
+    pfState();
   }
   // keeps the floating chat on this page in step with what was just saved (look, title, names)
   function syncLiveChat() {
@@ -6358,58 +6431,108 @@
     clearTimeout(b.t); b.t = setTimeout(function () { b.classList.remove("done"); l.textContent = "نسخ الكود"; }, 2200);
     toast("اتنسخ الكود ✅ " + (PLAT[plat] || PLAT.shopify).paste);
   };
-  // ---------------- install tab: the whole picture, and steps for the owner's platform ----------------
+  // ---------------- the chat on the store's own site: one set (the code, the steps, the domains) shown in three pages ----------------
+  // (2026-12-03) «ضيفه لمتجرك» is gone: Shopify and EasyOrders have it as the «💬 الشات في متجرك» tab of their page, any other site in
+  // «🌐 موقع تاني» (still data-panel "install", so the old #install links land there) next to the chat link. kitTo moves the set.
   var PLAT = {
-    shopify: { name: "Shopify", src: "shopify", paste: "الصقه في Shopify", fname: "theme.liquid — before </body>",
-      gets: ["💬 الشات في متجرك", ["📦 المنتجات والسياسات بتتسحب لوحدها", "shopify"], ["🚚 تتبع الأوردرات", "tracking"], ["📲 تأكيد الأوردرات على واتساب", "shopify"], ["🛒 الطلب من جوه الشات", "chatorders"]],
+    shopify: { name: "Shopify", paste: "الصقه في Shopify", fname: "theme.liquid — before </body>",
       ph: "my-shop.myshopify.com, www.mystore.com", hint: ["حط دومين Shopify بتاعك (اللي آخره ", ".myshopify.com", ") وكمان دومينك الخاص لو عندك. افصل بينهم بفاصلة."] },
-    easyorders: { name: "EasyOrders", src: "easyorders", paste: "الصقه في EasyOrders", fname: "EasyOrders — Add Custom Code",
-      gets: ["💬 الشات في متجرك", ["📦 المنتجات والمخزون بيتسحبوا لوحدهم", "easyorders"], ["🚚 تتبع الأوردرات", "tracking"], ["📲 تأكيد الأوردرات على واتساب", "easyorders"]],
+    easyorders: { name: "EasyOrders", paste: "الصقه في EasyOrders", fname: "EasyOrders — Add Custom Code",
       ph: "my-shop.myeasyorders.com, www.mystore.com", hint: ["حط لينك متجرك على EasyOrders (اللي آخره ", ".myeasyorders.com", ") وكمان دومينك الخاص لو مربوط. افصل بينهم بفاصلة."] },
-    site: { name: "", src: "files", paste: "الصقه في موقعك", fname: "before </body>",
-      gets: ["💬 الشات في موقعك", "📄 الداتا من ملفاتك ونصوصك", "📲 وكمان على واتساب"],
-      ph: "mystore.com, www.mystore.com", hint: ["حط دومين موقعك، ولو بيفتح بـ ", "www", " ومن غيرها حط الاتنين. افصل بينهم بفاصلة."] },
-    link: { paste: "", gets: ["🔗 صفحة شات كاملة باسم متجرك", "🚫 مش محتاج موقع ولا كود", "📱 بتفتح من أي موبايل"] }
+    site: { name: "", paste: "الصقه في موقعك", fname: "before </body>",
+      ph: "mystore.com, www.mystore.com", hint: ["حط دومين موقعك، ولو بيفتح بـ ", "www", " ومن غيرها حط الاتنين. افصل بينهم بفاصلة."] }
   };
-  var plat = null;
+  var plat = "site", kitAt = "install", sitePlat = "site";
+  function kitTo(tab) {
+    var host = $(tab === "shopify" ? "shopKit" : tab === "easyorders" ? "eoKit" : "siteKit");
+    if ($("instCode").parentNode !== host) { host.appendChild($("instCode")); host.appendChild($("instTwo")); }
+    kitAt = tab; renderInstall();
+  }
   function renderInstall() {
     if (!me) return;
-    var sh = me.shopify || {}, eo = eoState(), kn = me.knowledge || {};
-    if (!plat) { try { plat = localStorage.getItem("sb-plat"); } catch (e) {} }
-    if (!PLAT[plat]) plat = eo.connected ? "easyorders" : "shopify";
-    // the platform: what it gives, then only its own steps
+    if (kitAt === "install" && sitePlat !== "site" && hasF(sitePlat)) sitePlat = "site";   // that store has its own page
+    plat = kitAt === "install" ? sitePlat : kitAt;
     var P = PLAT[plat];
-    document.querySelectorAll("#instPick .plat button").forEach(function (b) { var on = b.dataset.plat === plat; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
-    var g = $("platGets"); g.textContent = "";
-    P.gets.forEach(function (t) {   // [text, feature]: only what this plan has (tracking needs the store link too)
-      if (Array.isArray(t)) { if (!hasF(t[1]) || (t[1] === "tracking" && !hasF(P.src))) return; t = t[0]; }
-      var c = document.createElement("span"); c.className = "chip-g"; c.textContent = t; g.appendChild(c);
-    });
-    var sp = document.createElement("span"); sp.className = "space"; g.appendChild(sp);
-    if (plat === "easyorders" && hasF("easyorders")) {
-      var cmp = document.createElement("button"); cmp.type = "button"; cmp.className = "lk"; cmp.textContent = "⚖️ إيه الفرق بينها وبين Shopify؟";
-      cmp.onclick = function () { go("data"); showSource("easyorders"); $("eoCmp").open = true; setTimeout(function () { $("eoCmp").scrollIntoView({ behavior: "smooth", block: "start" }); }, 80); };
-      g.appendChild(cmp);
-    }
-    if (P.src && hasF(P.src)) {
-      var linked = P.src === "shopify" ? shopLinked() : P.src === "easyorders" ? !!eo.connected : (kn.items || 0) > 0;
-      var cta = document.createElement("button"); cta.type = "button"; cta.className = "btn sm" + (linked ? " ghost" : "");
-      cta.textContent = P.src === "files" ? (linked ? "📄 ملفاتك وداتا متجرك" : "📄 ارفع ملفاتك ←") : linked ? "✓ داتا " + P.name + " مربوطة · افتحها"
-        : storeLock(P.src) ? (storeLock(P.src).up.renew ? "⏳ جدّد باقتك عشان ربط " + P.name + " ←" : storeLock(P.src).key === "bothstores" ? "ربط " + P.name + " (متجر واحد في باقتك) ←" : "🔒 ربط " + P.name + " من باقة أعلى ←")
-        : "اربط داتا " + P.name + " ←";
-      cta.onclick = function () { go("data"); showSource(P.src); };
-      g.appendChild(cta);
-    }
     document.querySelectorAll("[data-plat-steps]").forEach(function (x) { x.hidden = x.dataset.platSteps !== plat; });
-    var noSite = plat === "link";
-    $("instCode").hidden = noSite; $("instDomains").hidden = noSite; $("instTwo").classList.toggle("solo", noSite);
     $("instLink").value = $("chatLink").value; $("instOpenLink").href = $("chatLink").value || "#";
-    if (noSite) return;
     $("codeFname").textContent = P.fname;
     $("stOrigins").placeholder = P.ph;
     var h = $("originsHint"); h.textContent = "";
     h.appendChild(document.createTextNode(P.hint[0])); var l = document.createElement("bdi"); l.dir = "ltr"; l.textContent = P.hint[1]; h.appendChild(l); h.appendChild(document.createTextNode(P.hint[2]));
-    renderOriginSugg();
+    renderOriginSugg(); renderSitePick(); pfState();
+  }
+  // «🌐 موقع تاني», above the steps: where the Shopify / EasyOrders chat is now, or, for a plan without their page, their steps here
+  function renderSitePick() {
+    var box = $("sitePick"), own = ["shopify", "easyorders"].filter(hasF), here = ["shopify", "easyorders"].filter(function (x) { return !hasF(x); });
+    box.textContent = ""; box.hidden = false;
+    function txt(t) { var x = document.createElement("span"); x.textContent = t; box.appendChild(x); }
+    if (own.length) {
+      txt("متجرك على " + own.map(function (x) { return PLAT[x].name; }).join(" أو ") + "؟ الشات بتاعه في صفحته، جنب الربط:");
+      own.forEach(function (x) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "btn ghost sm";
+        b.innerHTML = '<img src="' + (x === "shopify" ? "logo-shopify.svg" : "logo-easyorders.png") + '" alt=""> ' + PLAT[x].name + " ← 💬 الشات";
+        b.onclick = function () { go(x + "/chat"); }; box.appendChild(b);
+      });
+    }
+    if (here.length) {
+      txt(own.length ? "أو موقعك على:" : "موقعك على إيه؟ اختار، وهنوريك الخطوات بالظبط.");
+      var seg = document.createElement("div"); seg.className = "seg"; seg.setAttribute("role", "tablist"); seg.setAttribute("aria-label", "موقعك على إيه");
+      ["site"].concat(here).forEach(function (x) {
+        var b = document.createElement("button"); b.type = "button"; b.textContent = x === "site" ? "🌐 أي موقع تاني" : PLAT[x].name;
+        b.className = sitePlat === x ? "on" : ""; b.onclick = function () { sitePlat = x; renderInstall(); };
+        seg.appendChild(b);
+      });
+      box.appendChild(seg);
+    }
+  }
+  // ---------------- the tabs of the Shopify / EasyOrders / «موقع تاني» pages ----------------
+  var PF_TABS = { shopify: "shopTabs", easyorders: "eoTabs", install: "siteTabs" }, pfCur = {};
+  function pfFirst(page) { return $(PF_TABS[page]).querySelector("[data-pf]").dataset.pf; }
+  function pfHash(page) { return PF_TABS[page] && pfCur[page] && pfCur[page] !== pfFirst(page) ? "/" + pfCur[page] : ""; }
+  function pfShow(page, sub) {
+    var bar = $(PF_TABS[page]); if (!bar) return;
+    var btn = bar.querySelector('[data-pf="' + sub + '"]');
+    if (!btn || btn.hidden) btn = bar.querySelector("[data-pf]");
+    pfCur[page] = sub = btn.dataset.pf;
+    bar.querySelectorAll("[data-pf]").forEach(function (b) { var on = b === btn; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+    document.querySelectorAll('[data-panel="' + page + '"] [data-pfp]').forEach(function (p) { p.hidden = p.dataset.pfp !== sub; });
+    if (current === page && history.replaceState) history.replaceState(null, "", "#" + page + pfHash(page));
+  }
+  Object.keys(PF_TABS).forEach(function (page) {
+    $(PF_TABS[page]).querySelectorAll("[data-pf]").forEach(function (b) { b.onclick = function () { pfShow(page, b.dataset.pf); }; });
+  });
+  // «🔗 روح للربط ←» and the links in the steps' notes: that tab of the page that's open
+  document.querySelectorAll("[data-pf-go]").forEach(function (b) {
+    b.onclick = function (e) { e.preventDefault(); if (PF_TABS[current]) { pfShow(current, b.dataset.pfGo); window.scrollTo({ top: 0, behavior: "smooth" }); } };
+  });
+  // «الشات على موقعك» (the home, the account menu): the linked store's own page, else «🌐 موقع تاني»
+  function chatHome() { return hasF("shopify") && shopLinked() ? "shopify/chat" : hasF("easyorders") && eoState().connected ? "easyorders/chat" : "install"; }
+  // what each tab says before it's opened: linked, the chat on that store, the orders' switches, the shipping companies
+  function pfState() {
+    if (!me) return;
+    var sh = me.shopify || {}, eo = eoState(), shOn = !!sh.domain, eoOn = !!eo.connected;
+    var hosts = (me.allowedOrigins || "").split(",").map(hostOf).filter(Boolean);
+    var shH = [sh.domain, sh.shop].map(hostOf).filter(Boolean), eoH = [eo.url].map(hostOf).filter(Boolean);
+    var shChat = hosts.some(function (x) { return /\.myshopify\.com$/.test(x) || shH.indexOf(x) >= 0; });
+    var eoChat = hosts.some(function (x) { return /\.myeasyorders\.com$/.test(x) || eoH.indexOf(x) >= 0; });
+    var siteChat = hosts.some(function (x) {   // a domain of a store system with its own page counts there, not here
+      var isSh = /\.myshopify\.com$/.test(x) || shH.indexOf(x) >= 0, isEo = /\.myeasyorders\.com$/.test(x) || eoH.indexOf(x) >= 0;
+      return !(isSh && hasF("shopify")) && !(isEo && hasF("easyorders"));
+    });
+    function dot(id, cls) { $(id).className = "src-dot" + (cls ? " " + cls : ""); }
+    dot("shopTabLink", shOn ? (/^⚠️/.test(sh.status || "") ? "warn" : "ok") : "");
+    dot("eoTabLink", eoOn ? (/^⚠️/.test(eo.status || "") ? "warn" : "ok") : "");
+    dot("shopTabChat", shChat ? "ok" : ""); dot("eoTabChat", eoChat ? "ok" : ""); dot("siteTabChat", siteChat ? "ok" : ""); dot("srcSiteDot", siteChat ? "ok" : "");
+    $("srcSiteInfo").textContent = siteChat ? "الشات شغال على موقعك" : "WordPress، سلة، زد… أو لينك الشات";
+    // the orders' switches need the link (Shopify's need the full one: renderShop shows them)
+    $("shopOrdNeed").hidden = shOn; $("shopUpgrade").hidden = !shOn || !!sh.full; if (!shOn) $("shopFullInfo").hidden = true;
+    $("eoOrdNeed").hidden = eoOn; $("eoOrdBox").hidden = !eoOn;
+    // «🚚 شركات الشحن»: a tab when the carriers are open to this store (me.shipOutCan, linked or not; an older server: me.shipOut);
+    // before the link, what they'll do; the section itself is drawn once linked (me.shipOut, loadShip)
+    var soCan = me.shipOutCan !== undefined ? !!me.shipOutCan : !!me.shipOut;
+    document.querySelectorAll('#shopTabs [data-pf="ship"], #eoTabs [data-pf="ship"]').forEach(function (b) { b.hidden = !soCan; });
+    $("shopShipNeed").hidden = shOn; $("eoShipNeed").hidden = eoOn;
+    if (!soCan) ["shopify", "easyorders"].forEach(function (p) { if (pfCur[p] === "ship") pfShow(p, "link"); });
   }
   // domains we already know from the store links (Shopify, EasyOrders): one tap adds and saves them
   function hostOf(u) { u = String(u || "").trim().toLowerCase().replace(/^https?:\/\//, "").split(/[\/?#:]/)[0]; return /^[a-z0-9.-]+\.[a-z]{2,}$/.test(u) ? u : ""; }
@@ -6426,9 +6549,6 @@
     });
   }
   $("stOrigins").addEventListener("input", function () { if (me) renderOriginSugg(); });
-  document.querySelectorAll("#instPick .plat button").forEach(function (b) {
-    b.onclick = function () { plat = b.dataset.plat; try { localStorage.setItem("sb-plat", plat); } catch (e) {} renderInstall(); };
-  });
   $("instCopyLink").onclick = function () { copy($("instLink").value); toast("اتنسخ اللينك ✅"); };
   function copy(t) { try { navigator.clipboard.writeText(t); } catch (e) { var ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); } }
 
@@ -6542,6 +6662,7 @@
   function renderShop() {
     var sh = (me && me.shopify) || {}, on = !!sh.domain;
     $("shopOff").hidden = on; $("shopOn").hidden = !on;
+    pfState();
     // summary on the "Shopify" source button
     var bad = on && /^⚠️/.test(sh.status || "");
     $("srcShopDot").className = "src-dot" + (on ? (bad ? " warn" : " ok") : "");
@@ -6554,7 +6675,7 @@
       $("shopPill").textContent = warn ? "⚠️ مربوط، بس آخر تحديث فشل" : (sh.full ? "✅ ربط كامل بـ " : "✅ ربط سريع بـ ") + (sh.full ? sh.shop : sh.domain);
       $("shopInfo").textContent = (warn ? sh.status.replace(/^⚠️\s*/, "") : (sh.status || "")) + (sh.syncedAt ? " · آخر تحديث " + ago(sh.syncedAt) : "");
       $("shopOpen").href = "https://" + sh.domain;
-      $("shopFullInfo").hidden = !sh.full; $("shopUpgrade").hidden = !!sh.full;
+      $("shopFullInfo").hidden = $("shopFeats").hidden = !sh.full; $("shopUpgrade").hidden = !!sh.full;
       if (sh.full) {
         var f = $("shopFeats"); f.textContent = "";
         function chip(ok, text) { var s = document.createElement("span"); s.textContent = (ok ? "✓ " : "✕ ") + text; if (!ok) s.className = "no"; f.appendChild(s); }
@@ -6584,7 +6705,7 @@
   }
   document.querySelectorAll("#shopModes button").forEach(function (b) { b.onclick = function () { shopMode(b.dataset.mode); }; });
   $("copyScopes").onclick = function () { copy($("scopeText").textContent); this.textContent = "✓ اتنسخ"; var b = this; setTimeout(function () { b.textContent = "نسخ"; }, 1800); };
-  $("shopUpgradeLink").onclick = function (e) { e.preventDefault(); $("shopOff").hidden = false; shopMode("full"); $("admShop").focus(); };
+  $("shopUpgradeLink").onclick = function (e) { e.preventDefault(); pfShow("shopify", "link"); $("shopOff").hidden = false; shopMode("full"); $("admShop").focus(); };
   $("admConnect").onclick = async function () {
     var body = { shop: $("admShop").value.trim(), clientId: $("admClient").value.trim(), secret: $("admSecret").value.trim() };
     if (!body.shop || !body.clientId || !body.secret) { setMsg("shopMsg", "اكتب الدومين والـ Client ID والـ Client secret."); return; }
@@ -6600,7 +6721,7 @@
     var t = this, want = t.checked;
     if (want && locks.tracking) { t.checked = false; openLock("tracking"); return; }   // order tracking isn't in this plan
     try { await api("api/knowledge.ashx?action=shopify-orders", { method: "POST", json: { enabled: want } }); await refreshMe(); toast(want ? "تتبع الأوردرات اتفعّل ✅" : "تتبع الأوردرات اتقفل"); }
-    catch (err) { t.checked = !want; setMsg("shopMsg", err.message); }
+    catch (err) { t.checked = !want; setMsg("shopMsgO", err.message); }
   };
   // ---------- order confirmation on WhatsApp ----------
   var OC_STATUS = { pending: "⏳ مستني رد الزبون", confirmed: "✅ اتأكد", cancelled: "❌ الزبون لغاه", failed: "⚠️ محتاج تبص عليه", skipped: "— ماتبعتلوش" };
@@ -6656,12 +6777,12 @@
     document.querySelectorAll("#" + id + " button").forEach(function (b) { b.onclick = function () { if (!b.classList.contains("on")) saveFollow(+b.dataset.v); }; });
   });
   async function saveOc(enabled, scope, btn) {
-    setMsg("shopMsg", "");
+    setMsg("shopMsgO", "");
     try {
       await api("api/knowledge.ashx?action=order-confirm", { method: "POST", json: { enabled: enabled, scope: scope } });
       await refreshMe(); renderShop();
       return true;
-    } catch (err) { setMsg("shopMsg", err.message); renderOc(); return false; }
+    } catch (err) { setMsg("shopMsgO", err.message); renderOc(); return false; }
   }
   $("ocToggle").onchange = async function () {
     var want = this.checked, oc = (me && me.orderConfirm) || {};
@@ -6707,7 +6828,7 @@
     } catch (err) { t.checked = !want; setMsg(msgId, err.message); }
     t.disabled = false;
   }
-  $("dnToggle").onchange = function () { saveDelivery("api/knowledge.ashx?action=delivery-msg", this, "shopMsg", function () { renderShop(); }); };
+  $("dnToggle").onchange = function () { saveDelivery("api/knowledge.ashx?action=delivery-msg", this, "shopMsgO", function () { renderShop(); }); };
   // ---------- ordering from the chat ----------
   var co = null;
   var CO_STATUS = { placed: "✅ اتعمل في Shopify", awaiting_payment: "💳 مستني الدفع", failed: "⚠️ محتاج تبص عليه" };
@@ -6747,9 +6868,9 @@
     });
   }
   async function saveCo(enabled, pay) {
-    setMsg("shopMsg", "");
+    setMsg("shopMsgO", "");
     try { co = await api("api/chatorders.ashx", { method: "POST", json: { enabled: enabled, pay: pay } }); renderCo(); return true; }
-    catch (err) { setMsg("shopMsg", err.message); renderCo(); return false; }
+    catch (err) { setMsg("shopMsgO", err.message); renderCo(); return false; }
   }
   $("coToggle").onchange = async function () {
     var want = this.checked; this.disabled = true;
@@ -6796,11 +6917,12 @@
     var uses = [eo.orders ? "التتبع" : "", (eo.confirm || {}).on ? "التأكيد" : ""].filter(Boolean);
     lane("eoLaneKey", true, bad ? "⚠️ آخر تحديث فشل" : "✅ شغال", bad);
     lane("eoLaneHook", !!eo.hookAt, eo.hookAt ? "✅ آخر طلب وصل " + ago(eo.hookAt) : "⏳ لسه مستنيين أول طلب");
-    lane("eoLaneCust", uses.length > 0, uses.length ? "✅ شغال: " + uses.join(" و") : "⏸️ التتبع والتأكيد مقفولين، شغّلهم تحت");
+    lane("eoLaneCust", uses.length > 0, uses.length ? "✅ شغال: " + uses.join(" و") : "⏸️ التتبع والتأكيد مقفولين، شغّلهم من «📲 الطلبات والواتساب»");
   }
   function renderEo() {
     var eo = eoState(), on = !!eo.connected;
     $("eoOff").hidden = on; $("eoOn").hidden = !on;
+    pfState();
     var bad = on && /^⚠️/.test(eo.status || "");
     renderEoFlow(eo, on, bad);
     if (!eoCmpSet && me) { eoCmpSet = true; $("eoCmp").open = !on; }   // open for someone deciding; closed once linked
@@ -6916,12 +7038,12 @@
     var t = this, want = t.checked;
     if (want && locks.tracking) { t.checked = false; openLock("tracking"); return; }
     try { await api("api/easyorders.ashx?action=orders", { method: "POST", json: { enabled: want } }); await refreshMe(); toast(want ? "تتبع الأوردرات اتفعّل ✅" : "تتبع الأوردرات اتقفل"); }
-    catch (err) { t.checked = !want; setMsg("eoMsg", err.message); }
+    catch (err) { t.checked = !want; setMsg("eoMsgO", err.message); }
   };
   async function saveEoOc(enabled, scope) {
-    setMsg("eoMsg", "");
+    setMsg("eoMsgO", "");
     try { await api("api/easyorders.ashx?action=confirm", { method: "POST", json: { enabled: enabled, scope: scope } }); await refreshMe(); return true; }
-    catch (err) { setMsg("eoMsg", err.message); renderEo(); return false; }
+    catch (err) { setMsg("eoMsgO", err.message); renderEo(); return false; }
   }
   $("eoOcToggle").onchange = async function () {
     var want = this.checked, oc = eoState().confirm || {};
@@ -6932,7 +7054,7 @@
   document.querySelectorAll("#eoOcScope button").forEach(function (b) {
     b.onclick = async function () { if (b.classList.contains("on")) return; if (await saveEoOc(true, b.dataset.v)) toast("اتحفظ ✓"); };
   });
-  $("eoDnToggle").onchange = function () { saveDelivery("api/easyorders.ashx?action=delivery", this, "eoMsg", function () { renderEo(); }); };
+  $("eoDnToggle").onchange = function () { saveDelivery("api/easyorders.ashx?action=delivery", this, "eoMsgO", function () { renderEo(); }); };
   // EasyOrders vs Shopify, said plainly: [icon, feature, EasyOrders has it, EasyOrders note, Shopify note, plan feature (optional)].
   // The gaps are EasyOrders' public API (no courier, tracking number, delivery date, policies or create-order), not ours.
   var EO_CMP = [
@@ -8510,7 +8632,6 @@
     var files = hasF("files");   // files: only the kinds the plan uploads
     $("dropHint").textContent = files ? "TXT · CSV · PDF · Word (.docx) · Excel (.xlsx) — لحد 10 ميجا" : "TXT · CSV — لحد 10 ميجا";
     $("fileInput").accept = files ? ".txt,.md,.csv,.pdf,.docx,.xlsx" : ".txt,.md,.csv";
-    document.querySelectorAll("[data-plat-sub]").forEach(function (x) { x.textContent = hasF(x.dataset.platSub) ? "الشات + ربط الداتا" : "الشات في متجرك"; });
     var allStyles = hasF("styles");   // the chat's look: the shapes the plan has
     document.querySelectorAll(".sty").forEach(function (c) { c.classList.toggle("pv-off", !allStyles && FREE_STYLES.indexOf(c.dataset.style) < 0); });
     $("socialTabBtn").hidden = !me.meta || !anyF("messenger instagram");
@@ -9626,7 +9747,7 @@
   }
 
   // ---------------- 🧭 «ابدأ هنا»: three steps to start, our services guide, and every page ----------------
-  var GD_LINKS = [["home", "🏠", "الرئيسية"], ["data", "📚", "داتا المتجر"], ["look", "🎨", "شكل الشات"], ["settings", "⚙️", "المساعد"], ["install", "🛍️", "ضيفه لمتجرك"],
+  var GD_LINKS = [["home", "🏠", "الرئيسية"], ["data", "📚", "داتا المتجر"], ["look", "🎨", "شكل الشات"], ["settings", "⚙️", "المساعد"], ["install", "🌐", "موقع تاني"],
     ["wa", "📱", "واتساب"], ["social", "💬", "مسنجر وإنستجرام"], ["telegram", "✈️", "تيليجرام"], ["shopify", "🛍️", "Shopify"], ["easyorders", "🟠", "EasyOrders"], ["shop", "🏪", "متجري"], ["customers", "👥", "زبايني"],
     ["sellychat", "💬", "محادثاتي"], ["stats", "📊", "تحليلات متجري"], ["offers", "📣", "ابعت عرض"], ["council", "🧠", "فكّر معانا"], ["plan", "💎", "باقتي"],
     ["calc", "🧮", "احسبها الأول"], ["support", "🎧", "الدعم"]];
@@ -9942,7 +10063,7 @@
     var shopV = { "/m/products": "products", "/m/returns": "returns", "/m/reviews": "reviews", "/m/shop-home": "home", "/m/shop-domain": "info", "/m/orders": "orders" }[path];
     if (shopV) return ntShop(shopV);
     if (path === "/m/chat" && hasF("inbox")) { var ch = q.get("chan") || "", id = q.get("chat") || ""; window.open("inbox.html" + (/^\w+$/.test(ch) && id ? "#" + ch + "/" + encodeURIComponent(id) : ""), "_blank", "noopener"); return; }
-    if (path === "/m/shopify" || path === "/m/easyorders") return go(path === "/m/shopify" ? "shopify" : "easyorders");
+    if (path === "/m/shopify" || path === "/m/easyorders") return go((path === "/m/shopify" ? "shopify" : "easyorders") + (/^[a-z]+$/.test(q.get("tab") || "") ? "/" + q.get("tab") : ""));   // ?tab=ship = that tab
     if (/^\/m\/support/.test(path)) return go("support");
     if (/^\/m\/offers/.test(path)) return go(hasF("broadcast") ? "offers" : "home");
     var tab = { "/m/plan": "plan", "/m/wa": "wa", "/m/wa-lines": "wa", "/m/council": "council", "/m/meta": "social", "/m/tg": "telegram", "/m/crm": "customers", "/m/chats": "sellychat" }[path];
@@ -9965,7 +10086,7 @@
 
   // «🎬 فيديو الشرح» (the user, 2026-11-30): every page with a how-to reel links to it at the top, like «متجري» does (shop-admin VID).
   // A page that is not here has no how-to reel yet. reels.html#<id> opens that reel.
-  var PAGE_VID = { data: ["files", "3 حلقات: من ملف، من Shopify، من EasyOrders"], look: ["look", "شكل الشات خطوة بخطوة"], install: ["install", "تضيف الشات لموقعك خطوة بخطوة"],
+  var PAGE_VID = { data: ["files", "ترفع ملفاتك ونصوصك خطوة بخطوة"], shopify: ["shopify", "تربط Shopify خطوة بخطوة"], easyorders: ["easyorders", "تربط EasyOrders خطوة بخطوة"], look: ["look", "شكل الشات خطوة بخطوة"], install: ["install", "تضيف الشات لموقعك خطوة بخطوة"],
     wa: ["whatsapp", "تربط واتساب متجرك خطوة بخطوة"], plan: ["plan", "تشترك أو تجدد باقتك خطوة بخطوة"],
     social: ["messenger", "تربط صفحتك والإنستجرام خطوة بخطوة"], telegram: ["telegram", "تعمل بوت متجرك على تيليجرام خطوة بخطوة"],
     calc: ["calc", "تحسب مكسبك من كل أوردر خطوة بخطوة"], settings: ["assistant", "اسم المساعد وأسلوبه خطوة بخطوة"], customers: ["customers", "«زبايني» خطوة بخطوة"],

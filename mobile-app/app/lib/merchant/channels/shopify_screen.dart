@@ -1,15 +1,19 @@
-// /m/shopify (the web's «متجرك على Shopify» source in data-panel="data": renderShop, api/knowledge.ashx in KnowledgeHandler.cs):
-//   - not linked: the quick link by domain (shopify-connect {domain}); the full link with the owner's Shopify app keys is a computer job
-//     (MERCHANT-PHASES §4), so it's a «الأسهل من الكمبيوتر» note here
-//   - linked: the state, «🔄 حدّث دلوقتي» (shopify-sync), «افتح المتجر ↗», «إلغاء الربط» (shopify-disconnect, red); with the full
-//     link: what it gives, «تتبع الأوردرات في الشات» (shopify-orders), «🛒 الطلب من الشات» (api/chatorders.ashx {enabled, pay}),
-//     «📲 تأكيد الطلبات على واتساب» (order-confirm {enabled, scope}, follow), «🚚 رسالة يوم التوصيل» (delivery-msg {enabled})
+// /m/shopify, the web's data-panel="shopify" (renderShop, api/knowledge.ashx in KnowledgeHandler.cs), in tabs (?tab=chat|orders|ship;
+// the user, 2026-12-03: everything about the store's Shopify on its own page):
+//   - «🔗 الربط»: not linked: the quick link by domain (shopify-connect {domain}); the full link with the owner's Shopify app keys is a
+//     computer job (MERCHANT-PHASES §4), so it's a «الأسهل من الكمبيوتر» note here. Linked: the state, «🔄 حدّث دلوقتي» (shopify-sync),
+//     «افتح المتجر ↗», «إلغاء الربط» (shopify-disconnect, red), and the data pulled from it
+//   - «💬 الشات في متجرك»: the embed line, Shopify's steps and the domains (ChatKit)
+//   - «📲 الطلبات والواتساب» (the full link): «تتبع الأوردرات في الشات» (shopify-orders), «🛒 الطلب من الشات» (api/chatorders.ashx
+//     {enabled, pay}), «📲 تأكيد الطلبات على واتساب» (order-confirm {enabled, scope}, follow), «🚚 رسالة يوم التوصيل» (delivery-msg {enabled})
+//   - «🚚 شركات الشحن» (me.shipOutCan): the parcels of these orders (ShipOutPart, once linked)
 // The state is "me" (me.shopify, me.orderConfirm, me.delivery): every action ends with Me.I.reload().
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/me.dart';
 import '../../core/sales.dart';
 import '../../ui/kit.dart';
+import 'chat_kit.dart';
 import 'common.dart';
 import 'confirm_parts.dart';
 import 'data_screen.dart' show SyncedParts;
@@ -17,8 +21,12 @@ import 'ship_out.dart';
 
 const _coStatus = {'placed': '✅ اتعمل في Shopify', 'awaiting_payment': '💳 مستني الدفع', 'failed': '⚠️ محتاج تبص عليه'};
 
+/// «🚚 شركات الشحن» is a tab when the carriers are open to the store, linked or not (an older server: only once linked)
+bool shipTab() => Me.I.value.has('shipOutCan') ? Me.I.value.b('shipOutCan') : Me.I.value.b('shipOut');
+
 class MShopifyScreen extends StatefulWidget {
-  const MShopifyScreen({super.key});
+  final String? tab;
+  const MShopifyScreen({super.key, this.tab});
   @override
   State<MShopifyScreen> createState() => _MShopifyScreenState();
 }
@@ -83,24 +91,57 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return SbPage(
-      title: 'Shopify',
-      actions: [IconButton(tooltip: 'حدّث', icon: const Icon(Icons.refresh_rounded), onPressed: _refresh)],
-      body: ValueListenableBuilder<Json>(
+  Widget build(BuildContext context) => ValueListenableBuilder<Json>(
         valueListenable: Me.I,
-        builder: (context, me, _) => RefreshIndicator(onRefresh: _refresh, child: _page(context)),
-      ),
-    );
+        builder: (context, me, _) => !Me.I.can('shopify')
+            ? SbPage(title: 'Shopify', body: Items([const EmptyState('باقتك مافيهاش ربط Shopify.', icon: '🛍️')]))
+            : PfPage(
+                title: 'Shopify',
+                tab: widget.tab,
+                onRefresh: _refresh,
+                actions: [IconButton(tooltip: 'حدّث', icon: const Icon(Icons.refresh_rounded), onPressed: _refresh)],
+                tabs: [
+                  ('link', '🔗 الربط${linked ? ' ✓' : ''}', _link),
+                  ('chat', '💬 الشات${chatOn('shopify') ? ' ✓' : ''}', (c) => const [
+                        PfLead('💬 فقاعة شات على متجرك: الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. 3 خطوات: انسخ الكود، حطه في Shopify، وضيف دومين متجرك.'),
+                        ChatKit(plat: 'shopify'),
+                      ]),
+                  ('orders', '📲 الطلبات', _orders),
+                  if (shipTab()) ('ship', '🚚 الشحن', _ship),
+                ],
+              ),
+      );
+
+  List<Widget> _orders(BuildContext context) {
+    final s = Sb.of(context);
+    return [
+      const PfLead('📲 اللي المساعد بيعمله في أوردرات Shopify: يرد على «طلبي فين؟»، والزبون يطلب من جوه الشات، وكل طلب جديد يتأكد مع الزبون على واتساب، ورسالة يوم التوصيل.'),
+      if (!linked)
+        const PfNeed('الحاجات دي بتشتغل على أوردرات متجرك، فمحتاجة الربط الكامل مع Shopify.')
+      else if (!sh.b('full')) ...[
+        Note(
+            '📲 عايز تأكيد الطلبات على واتساب؟ الميزة دي محتاجة الربط الكامل مع Shopify، لأنها بتعرف الطلبات الجديدة أول بأول وبتلغي الأوردر اللي الزبون يرفضه. الربط السريع بيقرا المنتجات والأسعار بس.'
+            ' ومع الربط الكامل كمان المساعد يعرف الكمية بالظبط${Me.I.can('tracking') ? ' ويرد على "الأوردر بتاعي فين؟"' : ''}.',
+            color: s.info),
+        fromComputer(context, 'الربط الكامل محتاج تطبيق على dev.shopify.com ومفاتيحه (الـ Client ID والـ secret).'),
+      ] else
+        ..._fullParts(context),
+      if (msg.isNotEmpty) Msg(msg, ok: msgOk),
+    ];
   }
 
-  Widget _page(BuildContext context) {
+  List<Widget> _ship(BuildContext context) => [
+        const PfLead('🚚 تابع شحنات أوردرات Shopify مع شركة الشحن، وسبب أي أوردر مااتسلّمش يوصلك على واتساب.'),
+        if (!linked) const PfNeed('بعد الربط، شحنات أوردرات Shopify بتظهر هنا مع شركة الشحن.') else const ShipOutPart(src: 'shopify'),
+      ];
+
+  List<Widget> _link(BuildContext context) {
     final s = Sb.of(context);
-    if (!Me.I.can('shopify')) return Items([const EmptyState('باقتك مافيهاش ربط Shopify.', icon: '🛍️')]);
     final eoOn = Me.I.value.m('easyorders').b('connected');
     final blockedBoth = !linked && eoOn && !Me.I.can('bothstores');
-    return Items([
+    return [
       ?shopNote(context),
+      const PfLead('🔗 الربط بيخلّي المساعد يقرا منتجاتك وأسعارها ومخزونها من Shopify على طول، فيرد على زباينك منها في الشات والواتساب. وعشان فقاعة الشات تظهر على متجرك، افتح تاب «💬 الشات».'),
       Panel(
         icon: '🛍️',
         title: 'اربط متجرك على Shopify',
@@ -116,10 +157,8 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
           if (msg.isNotEmpty) Msg(msg, ok: msgOk),
         ],
       ),
-      if (linked && !blockedBoth) ..._fullParts(context),
-      if (linked) const ShipOutPart(src: 'shopify'),   // «🚚 شركات الشحن» for Shopify orders (CarrierOuter.cs)
       if (linked) const SyncedParts(type: 'shopify', title: '🛍️ الداتا اللي اتسحبت من Shopify'),
-    ]);
+    ];
   }
 
   List<Widget> _off(BuildContext context) {
@@ -142,7 +181,7 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
         toast(this.context, 'اتربط متجرك على Shopify 🎉');
       }),
       fromComputer(context,
-          '«🔐 الربط الكامل» (الأفضل): الكمية بالظبط، و«الأوردر بتاعي فين؟»، والتحديث الفوري، وتأكيد الطلبات على واتساب. محتاج تعمل تطبيق على dev.shopify.com وتحط الـ Client ID والـ secret في «داتا المتجر» (حوالي 5 دقايق).'),
+          '«🔐 الربط الكامل» (الأفضل): الكمية بالظبط، و«الأوردر بتاعي فين؟»، والتحديث الفوري، وتأكيد الطلبات على واتساب. محتاج تعمل تطبيق على dev.shopify.com وتحط الـ Client ID والـ secret في صفحة Shopify في لوحة التحكم (حوالي 5 دقايق).'),
     ];
   }
 
@@ -164,13 +203,8 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
           if (Me.I.can('tracking')) chip(has('read_orders'), 'تتبع الأوردرات'),
           chip(sh.i('webhooks') > 0, sh.i('webhooks') > 0 ? 'تحديث فوري' : 'تحديث فوري (بيشتغل على السيرفر بس)'),
         ])
-      else ...[
-        Note(
-            '📲 عايز تأكيد الطلبات على واتساب؟ الميزة دي محتاجة الربط الكامل مع Shopify، لأنها بتعرف الطلبات الجديدة أول بأول وبتلغي الأوردر اللي الزبون يرفضه. الربط السريع بيقرا المنتجات والأسعار بس.'
-            ' ومع الربط الكامل كمان المساعد يعرف الكمية بالظبط${Me.I.can('tracking') ? ' ويرد على "الأوردر بتاعي فين؟"' : ''}.',
-            color: s.info),
-        fromComputer(context, 'الربط الكامل محتاج تطبيق على dev.shopify.com ومفاتيحه (الـ Client ID والـ secret).'),
-      ],
+      else   // what the full link adds is said on «📲 الطلبات والواتساب»
+        fromComputer(context, '«🔐 الربط الكامل» (الأفضل): الكمية بالظبط، وتأكيد الطلبات على واتساب. محتاج تطبيق على dev.shopify.com ومفاتيحه (الـ Client ID والـ secret).'),
       Wrap(spacing: 8, runSpacing: 8, children: [
         BusyButton('🔄 حدّث دلوقتي', onPressed: () async {
           _say('⏳ بنحدّث…', true);

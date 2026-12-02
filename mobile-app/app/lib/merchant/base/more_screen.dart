@@ -38,7 +38,6 @@ class MMoreScreen extends StatelessWidget {
               const _Item('📚', 'داتا المتجر', '/m/data', sub: 'ملفاتك ونصوصك اللي المساعد بيرد منها'),
               const _Item('⚙️', 'المساعد', '/m/assistant', sub: 'اسمه وترحيبه وتعليماتك ليه'),
               const _Item('🎨', 'شكل الشات', '/m/chat-look'),
-              const _Item('🛍️', 'ضيفه لمتجرك', '/m/install', sub: 'سطر الكود ولينك الشات'),
             ]),
             ('ربط بحساباتك', [
               const _Item('💬', 'واتساب', '/m/wa'),
@@ -46,8 +45,9 @@ class MMoreScreen extends StatelessWidget {
               const _Item('🚀', 'مميزات الواتساب', '/m/growth', sub: 'السلة المتروكة، التقارير، «زبون محتاجك»'),
               if (v.b('meta') && (me.can('messenger') || me.can('instagram'))) const _Item('🔗', 'مسنجر وإنستجرام', '/m/meta'),
               if (me.can('telegram')) const _Item('✈️', 'تيليجرام', '/m/tg'),
-              if (me.can('shopify') || v.m('shopify').s('domain').isNotEmpty) const _Item('🛍️', 'Shopify', '/m/shopify', sub: 'المساعد يرد من منتجات متجرك'),
-              if (me.can('easyorders') || v.m('easyorders').b('connected')) const _Item('🟢', 'EasyOrders', '/m/easyorders', sub: 'المساعد يرد من منتجات متجرك'),
+              if (me.can('shopify') || v.m('shopify').s('domain').isNotEmpty) const _Item('🛍️', 'Shopify', '/m/shopify', sub: 'الربط، والشات على متجرك، والطلبات'),
+              if (me.can('easyorders') || v.m('easyorders').b('connected')) const _Item('🟢', 'EasyOrders', '/m/easyorders', sub: 'الربط، والشات على متجرك، والطلبات'),
+              const _Item('🌐', 'موقع تاني', '/m/install', sub: 'الشات على أي موقع، أو لينك الشات'),
             ]),
             ('الزباين', [
               if (me.can('stats')) const _Item('📊', 'تحليلات متجري', '/m/stats', sub: 'كسبان ولا خسران، أحسن منتجاتك وزباينك'),

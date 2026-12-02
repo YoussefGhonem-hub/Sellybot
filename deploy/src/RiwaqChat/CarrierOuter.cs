@@ -260,7 +260,7 @@ namespace RiwaqChat
         }
 
         // the owner (or the team's next one) on WhatsApp from the store's own number, and the app's 🔔; each link's «tell» switch
-        internal static void OuterTell(int storeId, CarrierShip x, string text, string idem) { OuterTellStore(storeId, x.Company, text, idem, x.Source == "shopify" ? "/m/shopify" : "/m/easyorders"); }
+        internal static void OuterTell(int storeId, CarrierShip x, string text, string idem) { OuterTellStore(storeId, x.Company, text, idem, x.Source == "shopify" ? "/m/shopify?tab=ship" : "/m/easyorders?tab=ship"); }   // that page's «🚚 شركات الشحن» tab
         internal static void OuterTellStore(int storeId, string company, string text, string idem, string route)
         {
             try
