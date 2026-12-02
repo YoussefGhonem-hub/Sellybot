@@ -66,7 +66,7 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
       case 'idle3': return idleDays(m) >= 3;
       case 'never': return neverBack(m);
       case 'shop': return m.s('shop') == 'draft';
-      case 'shoponly': return m.s('shop') == 'live' && !(m.s('plan').isNotEmpty && !m.b('planExpired'));
+      case 'shoponly': return m.b('shopRent') && !(m.s('plan').isNotEmpty && !m.b('planExpired'));   // rents «متجري», no plan running
       case 'optout': return m.b('optOut');
     }
     return true;

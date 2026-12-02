@@ -125,7 +125,7 @@
       case "idle3": return idleDays(m) >= 3;
       case "never": return neverBack(m);
       case "shop": return m.shop === "draft";
-      case "shoponly": return m.shop === "live" && !(m.plan && !m.planExpired);   // «متجري» open, no plan running (trial or none)
+      case "shoponly": return !!m.shopRent && !(m.plan && !m.planExpired);   // rents «متجري», no plan running (the stores list's filter of the same name)
       case "optout": return !!m.optOut;
     }
     return true;

@@ -1322,7 +1322,7 @@
   var grFile = null;
   function growth(kind, rootId) {
     grFile = grFile || new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "admin-growth.js?v=12"; s.onload = ok; s.onerror = function () { grFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
+      var s = document.createElement("script"); s.src = "admin-growth.js?v=13"; s.onload = ok; s.onerror = function () { grFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
     });
     grFile.then(function () { SbGrowth[kind]($(rootId), { api: api, toast: toast, esc: esc, fmt: fmt, date: date, ago: ago, daysLeft: daysLeft, go: go, kpiCards: kpiCards, modal: modal }); }).catch(function (e) { toast(e.message, true); });
   }

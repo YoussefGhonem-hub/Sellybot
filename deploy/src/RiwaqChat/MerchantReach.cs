@@ -158,6 +158,7 @@ IF @@ROWCOUNT = 0 INSERT INTO dbo.StoreSeen(StoreId, LastAt, Via, Platform, AppV
             var list = new List<Dictionary<string, object>>();
             var ch = Channels(c);
             var drafts = Drafts(c);
+            var renting = Renting(c);
             using (var cmd = Db.Cmd(c, @"
 SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.OwnerPhone, s.Status, s.PlanId, s.PlanName, s.PlanEndsAt, s.CreatedAt, s.TrialAt, s.WaNumber, s.WaUntil,
   v.LastAt, v.Via, v.Platform, v.AppVer, v.LoginAt, v.LoginVia, v.WelcomeAt, v.WelcomeNote,
@@ -210,6 +211,7 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
                         { "wa", !string.IsNullOrEmpty(r["WaNumber"] as string) }, { "waUntil", waUntil.HasValue ? waUntil.Value.ToString("o") : "" },
                         { "shop", r["Shop"] as string ?? "" }, { "orders", r["Orders"] }, { "messages", r["Msgs"] },
                         { "shopLeft", u == null ? -1 : u.Left }, { "shopMiss", u == null ? new string[0] : u.Miss }, { "shopBack", u != null && u.Back }, { "shopAt", u == null ? "" : u.At },
+                        { "shopRent", renting.Contains((int)r["Id"]) },
                         { "requests", r["Reqs"] }, { "lastRequest", r["LastReq"] as string ?? "" },
                         { "optOut", r["OptOut"] }, { "welcomeAt", Iso(r["WelcomeAt"]) }, { "welcomeNote", r["WelcomeNote"] as string ?? "" },
                     });
@@ -252,6 +254,25 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
         // and never sent for review, or sent back by the admin): how many of the steps it can't be sent without are left, and which
         // (ShopOwner.Steps, what the owner sees in «خطوات تجهيز المتجر»). Drafts only, and ShopCache keeps each store's data.
         class Unfinished { public int Left; public string[] Miss; public bool Back; public string At; }
+        // «🏪 متجري من غير باقة» (the user, 2026-12-02: «التجار اللي مشتركين في المتجر بس مش مشتركين في الباقات»): the stores whose «متجري»
+        // rent runs, paid or days the admin gave, as the stores list's filter of the same name counts them (SuperAdmin.AddShops, state "on").
+        // A plan's free month alone (RentGift.cs, never paid) isn't renting. The page adds «no plan running».
+        static HashSet<int> Renting(SqlConnection c)
+        {
+            var set = new HashSet<int>();
+            if (!Shops.Ready) return set;
+            try
+            {
+                bool gifts; using (var cmd = Db.Cmd(c, "SELECT CASE WHEN OBJECT_ID('dbo.RentGifts') IS NULL THEN 0 ELSE 1 END")) gifts = (int)cmd.ExecuteScalar() == 1;
+                using (var cmd = Db.Cmd(c, @"SELECT h.StoreId FROM dbo.Shops h WHERE h.RentUntil > SYSUTCDATETIME() AND (
+  EXISTS (SELECT 1 FROM dbo.Subscriptions x WHERE x.StoreId = h.StoreId AND x.Kind = 'shop' AND x.PaidEgp > 0)" +
+                    (gifts ? " OR NOT EXISTS (SELECT 1 FROM dbo.RentGifts g WHERE g.StoreId = h.StoreId)" : " OR 1 = 1") + ")"))
+                using (var r = cmd.ExecuteReader()) while (r.Read()) set.Add((int)r[0]);
+            }
+            catch (Exception ex) { Log.Error(ex); }
+            return set;
+        }
+
         static Dictionary<int, Unfinished> Drafts(SqlConnection c)
         {
             var d = new Dictionary<int, Unfinished>();
