@@ -1223,6 +1223,49 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
             };
         }
 
+        // Each store's «متجري» for the admin's list (the user, 2026-12-02: «هل مشترك في باقه المتجر ولا لا», and a filter for the stores that
+        // rent it with no plan). shop = { state, until, status, paid }, absent when the store never made one:
+        //   on = its rent runs (paid, or days the admin gave) · gift = a plan's free month (RentGift.cs) · plan = the plan includes it ·
+        //   free = its free days after the first opening · grace = the rent ended, still open a few days · ended · none = made, never opened or paid.
+        // A query of its own, so a database without «متجري»'s tables still lists its stores.
+        static void AddShops(SqlConnection c, List<Dictionary<string, object>> list)
+        {
+            if (!Shops.Ready || list.Count == 0) return;
+            try
+            {
+                var byId = list.ToDictionary(x => Convert.ToInt32(x["id"]));
+                bool gifts; using (var cmd = Db.Cmd(c, "SELECT CASE WHEN OBJECT_ID('dbo.RentGifts') IS NULL THEN 0 ELSE 1 END")) gifts = (int)cmd.ExecuteScalar() == 1;
+                var now = DateTime.UtcNow;
+                using (var cmd = Db.Cmd(c, @"SELECT h.StoreId, h.Status, h.RentUntil, h.FreeUntil, s.IsAdmin, s.PlanId, s.PlanEndsAt,
+  CASE WHEN EXISTS (SELECT 1 FROM dbo.Subscriptions x WHERE x.StoreId = h.StoreId AND x.Kind = 'shop' AND x.PaidEgp > 0) THEN 1 ELSE 0 END AS Paid,
+  " + (gifts ? "CASE WHEN EXISTS (SELECT 1 FROM dbo.RentGifts g WHERE g.StoreId = h.StoreId) THEN 1 ELSE 0 END" : "0") + @" AS Gift
+FROM dbo.Shops h JOIN dbo.Stores s ON s.Id = h.StoreId"))
+                // read them all first: Shops.PlanIncludes may ask the database itself, and the connection can't while a reader is open
+                using (var t = new System.Data.DataTable()) { using (var rd = cmd.ExecuteReader()) t.Load(rd);
+                    foreach (System.Data.DataRow r in t.Rows)
+                    {
+                        Dictionary<string, object> row; if (!byId.TryGetValue(Convert.ToInt32(r["StoreId"]), out row)) continue;
+                        DateTime? rent = r["RentUntil"] is DateTime ? DateTime.SpecifyKind((DateTime)r["RentUntil"], DateTimeKind.Utc) : (DateTime?)null;
+                        DateTime? freeTo = r["FreeUntil"] is DateTime ? DateTime.SpecifyKind((DateTime)r["FreeUntil"], DateTimeKind.Utc) : (DateTime?)null;
+                        DateTime? planEnds = r["PlanEndsAt"] is DateTime ? DateTime.SpecifyKind((DateTime)r["PlanEndsAt"], DateTimeKind.Utc) : (DateTime?)null;
+                        bool planOn = r["PlanId"] is int && !(planEnds.HasValue && planEnds.Value < now);
+                        bool inPlan = planOn && Shops.PlanIncludes(c, (int)r["PlanId"]);
+                        bool paid = Convert.ToInt32(r["Paid"]) == 1, gift = Convert.ToInt32(r["Gift"]) == 1;
+                        DateTime? until = rent; if (inPlan && planEnds.HasValue && (!until.HasValue || planEnds.Value > until.Value)) until = planEnds;
+                        string state; DateTime? at = until;
+                        if ((bool)r["IsAdmin"]) state = "own";
+                        else if (until.HasValue && until.Value > now) state = !(rent.HasValue && rent.Value > now) ? "plan" : paid ? "on" : gift ? "gift" : "on";
+                        else if (freeTo.HasValue && freeTo.Value > now) { state = "free"; at = freeTo; }
+                        else if (until.HasValue && until.Value.AddDays(Shops.GraceDays) > now) state = "grace";
+                        else if (until.HasValue || freeTo.HasValue) { state = "ended"; at = until ?? freeTo; }
+                        else state = "none";
+                        row["shop"] = new Dictionary<string, object> { { "state", state }, { "until", at.HasValue ? at.Value.ToString("o") : "" }, { "status", r["Status"] as string ?? "" }, { "paid", paid } };
+                    }
+                }
+            }
+            catch (Exception ex) { Log.Error(ex); }
+        }
+
         const string StoreSelect = @"SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.Status, s.IsAdmin, s.MonthlyTokenLimit, s.PlanId, s.PlanName, s.PlanEndsAt, s.CreatedAt,
   s.ShopifyDomain, s.ShopifyShop, s.AllowedOrigins, s.BubbleStyle, s.BrandColor, s.OwnerPhone, s.ParentId, s.TrialAt, (SELECT p.Name FROM dbo.Stores p WHERE p.Id = s.ParentId) AS ParentName,
   ISNULL(u.Messages,0) AS Messages, ISNULL(u.InputTokens,0) AS I, ISNULL(u.CacheReadTokens,0) AS CR, ISNULL(u.CacheWriteTokens,0) AS CW, ISNULL(u.OutputTokens,0) AS O,
@@ -1236,6 +1279,7 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             var list = new List<Dictionary<string, object>>();
             using (var cmd = Db.Cmd(c, StoreSelect + "ORDER BY s.CreatedAt DESC", "@m", Db.Month))
             using (var r = cmd.ExecuteReader()) while (r.Read()) list.Add(StoreRow(r, rate, free, freeDays));
+            AddShops(c, list);
             return new Dictionary<string, object> { { "stores", list }, { "plans", Billing.Plans(c, true).Select(p => new Dictionary<string, object> { { "id", p.Id }, { "name", p.Name }, { "finalPrice", Billing.FinalPrice(p) }, { "priceEgp", p.PriceEgp }, { "durationDays", p.DurationDays }, { "isActive", p.IsActive } }).ToList() } };
         }
 

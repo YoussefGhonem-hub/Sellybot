@@ -746,13 +746,13 @@
             <input type="search" id="stQ" placeholder="دوّر بالاسم أو المعرّف أو الإيميل"></div>
           <div class="seg" id="stFilter">
             <button data-f="all" class="on">الكل</button><button data-f="active">مشترك</button><button data-f="expiring">هتخلص قريب</button>
-            <button data-f="expired">خلص اشتراكه</button><button data-f="none">بدون باقة</button><button data-f="suspended">موقوف</button>
+            <button data-f="expired">خلص اشتراكه</button><button data-f="none">بدون باقة</button><button data-f="shoponly" title="متجري بإيجار شغال، ومن غير باقة شغالة">🏪 متجري من غير باقة</button><button data-f="suspended">موقوف</button>
           </div>
           <span class="space"></span>
           <button class="btn" id="addStoreBtn">＋ متجر جديد</button>
         </div>
         <div class="tbl-wrap"><table>
-          <thead><tr><th>المتجر</th><th>الباقة</th><th>الاستهلاك الشهر ده</th><th>رسائل</th><th>تكلفة Claude</th><th>الحالة</th><th>اتسجل</th></tr></thead>
+          <thead><tr><th>المتجر</th><th>الباقة</th><th>متجري</th><th>الاستهلاك الشهر ده</th><th>رسائل</th><th>تكلفة Claude</th><th>الحالة</th><th>اتسجل</th></tr></thead>
           <tbody id="stRows"></tbody>
         </table></div>
       </section>
@@ -2618,6 +2618,7 @@
     if (f === "expiring") return s.plan && !s.planExpired && d <= 7;
     if (f === "expired") return s.plan && s.planExpired;
     if (f === "none") return !s.plan;
+    if (f === "shoponly") return !!s.shop && s.shop.state === "on" && !(s.plan && !s.planExpired);   // rents «متجري», no plan running
     if (f === "suspended") return s.status !== "active";
     return true;
   }
@@ -2625,6 +2626,19 @@
   function grpOf(s) { return state.stores.filter(function (x) { return x.id === s.parentId; })[0] || null; }
   function grpPill(s) { var k = state.stores.filter(function (x) { return x.parentId === s.id; }).length; return s.parentId ? ' <span class="pill info">🔗 تبع ' + esc(s.parentName || (grpOf(s) || {}).name || "") + '</span>' : k ? ' <span class="pill info">🔗 معاه ' + fmt(k) + (k === 1 ? ' متجر تاني' : ' متاجر تانية') + '</span>' : ''; }
   function grpLine(s) { var kids = state.stores.filter(function (x) { return x.parentId === s.id; }), m = s.parentId ? grpOf(s) : null; return s.parentId ? '<div class="hint">🔗 متجر تاني لصاحب «' + esc(s.parentName) + '»' + (m ? ' (' + esc(m.email) + ')' : '') + '. مالوش تجربة مجانية، وصاحبه بيدخله من حساب متجره الأساسي.</div>' : kids.length ? '<div class="hint">🔗 متاجره التانية: ' + kids.map(function (x) { return esc(x.name) + ' (' + esc(x.slug) + ')'; }).join('، ') + '</div>' : ''; }
+  // «متجري» on a store (SuperAdmin.AddShops): rented or not, until when
+  function shopPill(s) {
+    var h = s.shop, u = h && h.until ? " · لحد " + date(h.until) : "";
+    if (!h) return '<span class="pill" style="opacity:.75">🏪 مالوش متجر</span>';
+    if (h.state === "own") return '<span class="pill brand">🏪 متجر Sellybot</span>';
+    if (h.state === "on") return '<span class="pill ok">🏪 مشترك' + u + '</span>';
+    if (h.state === "gift") return '<span class="pill ok">🎁 هدية الباقة' + u + '</span>';
+    if (h.state === "plan") return '<span class="pill ok">🏪 جوه الباقة</span>';
+    if (h.state === "free") return '<span class="pill warn">🏪 أيام ببلاش' + u + '</span>';
+    if (h.state === "grace") return '<span class="pill err">🏪 خلص · مهلة</span>';
+    if (h.state === "ended") return '<span class="pill err">🏪 خلص' + u + '</span>';
+    return '<span class="pill">🏪 مش مشترك' + (h.status === "review" ? " · مستني مراجعتك" : "") + '</span>';
+  }
   function renderStores() {
     var list = state.stores.filter(storeMatches);
     $("stRows").innerHTML = list.length ? list.map(function (s, i) {
@@ -2634,11 +2648,12 @@
           (s.isAdmin ? ' <span class="pill brand">أدمن</span>' : '') + (s.openTickets ? ' <span class="pill info">🎧 ' + fmt(s.openTickets) + '</span>' : '') + grpPill(s) +
           '<div class="hint ltr" style="text-align:right">' + esc(s.slug) + ' · ' + esc(s.parentId && grpOf(s) ? grpOf(s).email : s.email) + '</div></div></div></td>' +
         '<td>' + planPill(s) + '</td>' +
+        '<td>' + shopPill(s) + '</td>' +
         '<td><div class="ubar' + (p >= 85 ? " hot" : "") + '"><i data-w="' + p + '"></i></div><div class="hint">' + p + '% من ' + fmt(s.limitUsd, 2) + '$</div></td>' +
         '<td>' + fmt(s.messages) + '</td><td>' + fmt(s.costEgp, 2) + ' ج.م</td>' +
         '<td>' + (s.status === "active" ? '<span class="pill ok">شغال</span>' : '<span class="pill err">موقوف</span>') + '</td>' +
         '<td class="hint">' + date(s.created) + '</td></tr>';
-    }).join("") : '<tr><td colspan="7"><div class="empty"><span class="e-ic">🔍</span>مفيش متاجر مطابقة</div></td></tr>';
+    }).join("") : '<tr><td colspan="8"><div class="empty"><span class="e-ic">🔍</span>مفيش متاجر مطابقة</div></td></tr>';
     growBars($("stRows"));
     $("stRows").querySelectorAll("tr[data-id]").forEach(function (tr) { tr.onclick = function () { openStore(+tr.dataset.id); }; });
   }

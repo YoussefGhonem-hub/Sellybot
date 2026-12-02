@@ -1,5 +1,6 @@
 // Phase 4: «المتاجر», the bottom tab. GET superadmin.ashx?action=stores (stores[] + plans[]), like admin.html's stores page:
-// the search (name, slug, email, mobile), the filters (الكل، مشترك، هتخلص قريب، خلص اشتراكه، بدون باقة، موقوف) with their counts,
+// the search (name, slug, email, mobile), the filters (الكل، مشترك، هتخلص قريب، خلص اشتراكه، بدون باقة، 🏪 متجري من غير باقة، موقوف)
+// with their counts, each store's «متجري» (shopPill),
 // and each row of the web's table as a card. «＋ متجر جديد» opens /stores/new, a card opens /stores/<id>.
 // The list loads again whenever the admin comes back to it (after a store was changed, added or deleted).
 import 'package:go_router/go_router.dart';
@@ -15,8 +16,8 @@ class StoresScreen extends StatefulWidget {
   State<StoresScreen> createState() => _StoresScreenState();
 }
 
-const _filters = ['all', 'active', 'expiring', 'expired', 'none', 'suspended'];
-const _filterNames = {'all': 'الكل', 'active': 'مشترك', 'expiring': 'هتخلص قريب', 'expired': 'خلص اشتراكه', 'none': 'بدون باقة', 'suspended': 'موقوف'};
+const _filters = ['all', 'active', 'expiring', 'expired', 'none', 'shoponly', 'suspended'];
+const _filterNames = {'all': 'الكل', 'active': 'مشترك', 'expiring': 'هتخلص قريب', 'expired': 'خلص اشتراكه', 'none': 'بدون باقة', 'shoponly': '🏪 متجري من غير باقة', 'suspended': 'موقوف'};
 
 class _StoresScreenState extends State<StoresScreen> {
   final key = GlobalKey<LoadViewState<Json>>();
@@ -72,6 +73,8 @@ class _StoresScreenState extends State<StoresScreen> {
         return plan && expired;
       case 'none':
         return !plan;
+      case 'shoponly':   // rents «متجري», no plan running (admin.html storeMatches)
+        return s.mOrNull('shop')?.s('state') == 'on' && !(plan && !expired);
       case 'suspended':
         return s.s('status') != 'active';
     }
@@ -125,6 +128,30 @@ class _StoresScreenState extends State<StoresScreen> {
   }
 }
 
+// «متجري» on a store (SuperAdmin.AddShops, admin.html shopPill): rented or not, until when
+Widget _shopPill(BuildContext context, Json s) {
+  final c = Sb.of(context), h = s.mOrNull('shop');
+  if (h == null) return Pill('🏪 مالوش متجر', color: c.muted);
+  final u = h.s('until').isNotEmpty ? ' · لحد ${date(h.s('until'))}' : '';
+  switch (h.s('state')) {
+    case 'own':
+      return Pill('🏪 متجر Sellybot', color: c.brand);
+    case 'on':
+      return Pill('🏪 مشترك$u', color: c.ok);
+    case 'gift':
+      return Pill('🎁 هدية الباقة$u', color: c.ok);
+    case 'plan':
+      return Pill('🏪 جوه الباقة', color: c.ok);
+    case 'free':
+      return Pill('🏪 أيام ببلاش$u', color: c.warn);
+    case 'grace':
+      return Pill('🏪 خلص · مهلة', color: c.err);
+    case 'ended':
+      return Pill('🏪 خلص$u', color: c.err);
+  }
+  return Pill('🏪 مش مشترك${h.s('status') == 'review' ? ' · مستني مراجعتك' : ''}', color: c.muted);
+}
+
 class _StoreCard extends StatelessWidget {
   final Json s;
   final List<Json> all;
@@ -163,7 +190,7 @@ class _StoreCard extends StatelessWidget {
           Icon(Icons.chevron_left_rounded, color: c.muted),
         ]),
         const SizedBox(height: 10),
-        Wrap(spacing: 6, runSpacing: 6, children: [planPill(context, s), statusPill(context, s)]),
+        Wrap(spacing: 6, runSpacing: 6, children: [planPill(context, s), _shopPill(context, s), statusPill(context, s)]),
         const SizedBox(height: 10),
         Text('الاستهلاك الشهر ده', style: TextStyle(color: c.muted, fontSize: 12.5)),
         const SizedBox(height: 4),
