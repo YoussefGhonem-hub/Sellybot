@@ -136,7 +136,8 @@ void main() {
           await reveal(pub);
           await t.tap(pub.first);
           await wait(t, 3000);
-          await t.tap(find.textContaining('منشورة').first);
+          // exactly «منشورة» (the tile / chip that filters), not «المتوسط (المنشورة)» which only shows the average
+          await t.tap(find.text('منشورة').first);
           await wait(t, 4000);
           expect(has('✅ منشور'), true, reason: texts());
           await binding.takeScreenshot('reviews-1-published');
