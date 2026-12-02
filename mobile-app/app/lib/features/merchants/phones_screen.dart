@@ -20,10 +20,10 @@ class MerchantsPhonesScreen extends StatefulWidget {
   State<MerchantsPhonesScreen> createState() => _MerchantsPhonesScreenState();
 }
 
-const _filters = ['all', 'trial', 'paid', 'expired', 'new7', 'idle3', 'never', 'shop', 'optout'];
+const _filters = ['all', 'trial', 'paid', 'expired', 'new7', 'idle3', 'never', 'shop', 'shoponly', 'optout'];
 const _fLabel = {
   'all': 'الكل', 'trial': 'في التجربة', 'paid': 'مشترك', 'expired': 'خلص اشتراكه أو تجربته', 'new7': 'اتسجل آخر ٧ أيام',
-  'idle3': 'مش داخل من ٣ أيام+', 'never': 'اتسجل ومارجعش', 'shop': '🏗️ بدأ متجر ومكمّلش', 'optout': 'بعت «وقف»',
+  'idle3': 'مش داخل من ٣ أيام+', 'never': 'اتسجل ومارجعش', 'shop': '🏗️ بدأ متجر ومكمّلش', 'shoponly': '🏪 متجري من غير باقة', 'optout': 'بعت «وقف»',
 };
 
 /// «متجري» still a draft: how many of the steps it can't be sent for review without are left (MerchantReach.Drafts)
@@ -66,6 +66,7 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
       case 'idle3': return idleDays(m) >= 3;
       case 'never': return neverBack(m);
       case 'shop': return m.s('shop') == 'draft';
+      case 'shoponly': return m.s('shop') == 'live' && !(m.s('plan').isNotEmpty && !m.b('planExpired'));
       case 'optout': return m.b('optOut');
     }
     return true;
