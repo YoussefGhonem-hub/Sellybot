@@ -604,8 +604,8 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
             }
             // the admin's message to merchants (MerchantReach.cs): Name is the store's name, {المتجر} in the text; the people who wrote
             // to Sellybot's number in the same message (Kind "c") get it like any offer: their first name and the «وقف» line
-            var body = audience == MerchantReach.Audience && kind != "c" ? MerchantReach.Compose(text, name)
-                     : Compose(audience == MerchantReach.Audience ? text.Replace("{المتجر}", "") : text, name);
+            var body = audience == MerchantReach.Audience && kind != "c" ? MerchantReach.Compose(c, text, name, phone)
+                     : Compose(audience == MerchantReach.Audience ? text.Replace("{المتجر}", "").Replace(SellyReviews.LinkTag, SellyReviews.PageUrl) : text, name);
             if (tg)
             {
                 // kept in the customer's Telegram chat too, so the assistant knows the offer when they answer it

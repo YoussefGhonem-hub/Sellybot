@@ -1,5 +1,5 @@
 // The badge counts and the live connection (SignalR, the server's /signalr hub "admin" for the admin, "store" for a store owner).
-//   - Badges.I: the admin's requests / tickets / shops / meta / council / wa / total (superadmin.ashx badges), or the store
+//   - Badges.I: the admin's requests / tickets / shops / meta / council / wa / reviews / total (superadmin.ashx badges), or the store
 //     owner's orders / pay / returns / reviews / chats / unread / support / reply / total (app.ashx badges), and every live message
 //   - Live.I: connects while the admin is signed in and the app is open; each new event becomes a notification and refreshes
 //     the badges. On every (re)connection hello(cursor) brings what was missed: the badges, and on Android the notifications
@@ -29,7 +29,8 @@ class Badges extends ValueNotifier<Json> {
         _ => value.i(k),
       };
   int get inbox => n('requests') + n('tickets');
-  int get more => n('shops') + n('meta') + n('council') + n('wa');
+  /// «المزيد»: + «⭐ آراء التجار» waiting for the admin (reviews, 2026-12-02; a store owner's «reviews» is «متجري»'s, counted in [shop])
+  int get more => n('shops') + n('meta') + n('council') + n('wa') + n('reviews');
 
   // ---- a store owner's ----
   /// «المحادثات»: conversations waiting (or «زبايني» when the plan has no inbox: nothing to count)

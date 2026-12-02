@@ -15,7 +15,9 @@ import 'msg_ideas.dart';
 class MerchantsPhonesScreen extends StatefulWidget {
   /// merchants ticked when it opens («✉️ رسالة» from «نشاط التجار»)
   final List<int> preset;
-  const MerchantsPhonesScreen({super.key, this.preset = const []});
+  /// a ready message put in the box when it opens (msg_ideas.dart ideaText: «rate» from «⭐ آراء التجار»)
+  final String idea;
+  const MerchantsPhonesScreen({super.key, this.preset = const [], this.idea = ''});
   @override
   State<MerchantsPhonesScreen> createState() => _MerchantsPhonesScreenState();
 }
@@ -46,6 +48,8 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
   void initState() {
     super.initState();
     pick.addAll(widget.preset);
+    final it = ideaText(widget.idea);
+    if (it != null) text.text = lastIdea = it;
   }
 
   @override
@@ -138,7 +142,7 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
                   const SizedBox(height: 10),
                   _ideas(context),
                   const SizedBox(height: 10),
-                  Field(text, 'الرسالة', multiline: true, maxLength: lim.i('maxText', 900), hint: 'أهلًا {المتجر} 👋 …', helper: 'اكتب {المتجر} ويتحط مكانها اسم متجر كل تاجر.', onChanged: (_) => setState(() {})),
+                  Field(text, 'الرسالة', multiline: true, maxLength: lim.i('maxText', 900), hint: 'أهلًا {المتجر} 👋 …', helper: 'اكتب {المتجر} ويتحط مكانها اسم متجر كل تاجر، و{لينك التقييم} ويتحط مكانها لينك التقييم الخاص بيه (يقيّم Sellybot من غير ما يدخل).', onChanged: (_) => setState(() {})),
                   if (text.text.trim().isNotEmpty) ...[
                     const SizedBox(height: 8),
                     _preview(context, chosen.isNotEmpty ? chosen.first : (all.isNotEmpty ? all.first : null)),
@@ -257,7 +261,7 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(12), border: Border.all(color: s.line)),
-      child: Text('شكلها عند «$name»:\n\n${text.text.trim().replaceAll('{المتجر}', name)}', style: const TextStyle(fontSize: 13.5, height: 1.6)),
+      child: Text('شكلها عند «$name»:\n\n${text.text.trim().replaceAll('{المتجر}', name).replaceAll('{لينك التقييم}', 'https://sellybot.online/reviews.html?k=…')}', style: const TextStyle(fontSize: 13.5, height: 1.6)),
     );
   }
 

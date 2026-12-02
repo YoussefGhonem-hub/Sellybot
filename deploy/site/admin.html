@@ -616,6 +616,7 @@
           <button data-go="mphones"><span class="ic">📱</span>أرقام التجار والرسايل</button>
           <button data-go="mact"><span class="ic">📈</span>نشاط التجار</button>
           <button data-go="mnote"><span class="ic">🔔</span>إشعار للأبلكيشن</button>
+          <button data-go="mrev"><span class="ic">⭐</span>آراء التجار <span class="count" id="mrCount" hidden>0</span></button>
         </div></div>
       </div>
       <button data-go="support"><span class="ic">🎧</span>الدعم الفني <span class="count" id="tkCount" hidden>0</span></button>
@@ -778,6 +779,7 @@
       <section data-page="mact" hidden><div id="maRoot"></div></section>
       <!-- «🔔 إشعار للأبلكيشن»: a notification to the merchants' phones and bells (admin-notify.js, AppNotify.cs) -->
       <section data-page="mnote" hidden><div id="mnRoot"></div></section>
+      <section data-page="mrev" hidden><div id="mrRoot"></div></section>
 
       <!-- plans -->
       <section data-page="plans" hidden>
@@ -1317,6 +1319,7 @@
     var want = (location.hash || "#home").slice(1);
     go(["home", "money", "stores", "mphones", "mact", "mnote", "plans", "reqs", "subs", "support", "wa", "meta", "tg", "sc", "council", "shops", "posts", "settings"].indexOf(want) >= 0 ? want : "home");
     api("requests", null, "&status=pending").then(function (d) { rqBadge(d.pending); }).catch(function () {});
+    api("reviews", null, "&status=new").then(function (d) { mrBadge((d.counts || {})["new"]); }).catch(function () {});   // «⭐ آراء التجار» waiting
     metaApi().then(function (d) { mtBadge(d.asksWaiting); }).catch(function () {});
     cnApi(null, null, "?count=1").then(function (d) { cnBadge(d.waiting); }).catch(function () {});
     fetch("api/shop-admin.ashx?count=1", { credentials: "same-origin", headers: { "X-Requested-With": "fetch" } }).then(function (r) { return r.json(); }).then(function (d) { spCounts({ review: d.review || 0, reports: d.reports != null ? d.reports : d.waiting }); }).catch(function () {});
@@ -1332,7 +1335,7 @@
 
   // ---------- navigation ----------
   var TITLES = { home: ["الرئيسية", "نظرة عامة على المنصة الشهر ده"], money: ["المكسب والتكلفة", "بتكسب كام، بتصرف كام، وتشحن Claude بكام"], reqs: ["طلبات الاشتراك", "أصحاب المتاجر بيدفعوا ويبعتوا طلب، وانت بتوافق أو ترفض"],stores: ["المتاجر والمستخدمين", "اشتراكات، حدود، باسوردات، ودخول كصاحب متجر"], plans: ["الباقات والخصومات", "اعمل باقة، عدّلها، امسحها، أو حط عليها خصم"],
-                 mphones: ["أرقام التجار والرسايل", "رقم كل تاجر، ورسالة ليهم من واتساب Sellybot"], mact: ["نشاط التجار", "مين بيدخل، كل قد إيه، من فين، وعمل إيه"], mnote: ["إشعار للأبلكيشن", "إشعار يوصل موبايلات التجار وجرس لوحة التحكم"], posts: ["النشر على فيسبوك وإنستجرام", "بوستات وفيديوهات على صفحة Sellybot وحسابه، دلوقتي أو في ميعاد"],
+                 mphones: ["أرقام التجار والرسايل", "رقم كل تاجر، ورسالة ليهم من واتساب Sellybot"], mact: ["نشاط التجار", "مين بيدخل، كل قد إيه، من فين، وعمل إيه"], mrev: ["آراء التجار", "تقييمات التجار لـ Sellybot: انت بتوافق قبل ما تظهر في صفحة التقييمات"], mnote: ["إشعار للأبلكيشن", "إشعار يوصل موبايلات التجار وجرس لوحة التحكم"], posts: ["النشر على فيسبوك وإنستجرام", "بوستات وفيديوهات على صفحة Sellybot وحسابه، دلوقتي أو في ميعاد"],
                  subs: ["الاشتراكات والإيرادات", "كل اشتراك اتسجل وفلوسه"], support: ["الدعم الفني", "تذاكر أصحاب المتاجر"], wa: ["سيرفر الواتساب", "السيرفر بتاعنا، وكل رقم لأي متجر"],
                  meta: ["مسنجر وإنستجرام", "تطبيق Meta الواحد، والصفحات والحسابات المربوطة"], tg: ["تيليجرام", "بوت Sellybot اللي بيعمل بوتات التجار، والبوتات المربوطة"], sc: ["💬 محادثاتي (SellyChat)", "التاجر وفريقه بيردّوا على كل القنوات من مكان واحد"], council: ["فكّر معانا", "التاجر يعرض فكرته، وبيدفع بالتوكنز لوحدها"], shops: ["المتاجر المؤجرة", "SellyStore: متجر باسم التاجر ولينكه"], settings: ["الإعدادات", "سعر الدولار، واتساب، وباسورد الإدارة"] };
   function moveInd() {
@@ -1349,14 +1352,14 @@
     moveInd(); closeSide();
     if (history.replaceState) history.replaceState(null, "", "#" + page);
     window.scrollTo(0, 0);
-    ({ home: loadHome, money: loadMoney, stores: loadStores, mphones: function () { growth("phones", "mpRoot"); }, mact: function () { growth("activity", "maRoot"); }, mnote: function () { notifyPage(); }, posts: loadPosts, plans: loadPlans, reqs: loadReqs, subs: loadSubs, support: loadTickets, wa: loadWa, meta: loadMeta, tg: loadTg, sc: loadSc, council: loadCouncil, shops: loadShops, settings: loadSettings })[page]();
+    ({ home: loadHome, money: loadMoney, stores: loadStores, mphones: function () { growth("phones", "mpRoot"); }, mact: function () { growth("activity", "maRoot"); }, mrev: loadReviews, mnote: function () { notifyPage(); }, posts: loadPosts, plans: loadPlans, reqs: loadReqs, subs: loadSubs, support: loadTickets, wa: loadWa, meta: loadMeta, tg: loadTg, sc: loadSc, council: loadCouncil, shops: loadShops, settings: loadSettings })[page]();
   }
 
   // ---------- «👥 التجار» + the welcome message, in their own file (admin-growth.js) ----------
   var grFile = null;
   function growthFile() {
     return grFile = grFile || new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "admin-growth.js?v=15"; s.onload = ok; s.onerror = function () { grFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
+      var s = document.createElement("script"); s.src = "admin-growth.js?v=16"; s.onload = ok; s.onerror = function () { grFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
     });
   }
   function growth(kind, rootId) {
@@ -1373,6 +1376,20 @@
   // «رسالة للتجار» with these stores ticked (from «المتاجر»): the message is written and sent there, at the safe pace
   function msgMerchants(ids) {
     growthFile().then(function () { SbGrowth.preset = ids; go("mphones"); }).catch(function (e) { toast(e.message, true); });
+  }
+
+  // ---------- «⭐ آراء التجار»: the merchants' reviews of Sellybot, approved here before reviews.html shows them (admin-reviews.js, SellyReviews.cs) ----------
+  function mrBadge(n) { $("mrCount").textContent = fmt(n || 0); $("mrCount").hidden = !n; ngSum(); }
+  var rvFile = null;
+  function loadReviews() {
+    rvFile = rvFile || new Promise(function (ok, no) {
+      var s = document.createElement("script"); s.src = "admin-reviews.js?v=1"; s.onload = ok; s.onerror = function () { rvFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
+    });
+    rvFile.then(function () {
+      SbReviews.open($("mrRoot"), { api: api, toast: toast, esc: esc, fmt: fmt, date: date, ago: ago, badge: mrBadge, openStore: function (id) { openStore(id); },
+        // «✉️ ابعت للتجار رسالة التقييم»: «أرقام التجار» with the ready message that carries each one's {لينك التقييم}
+        ask: function () { growthFile().then(function () { SbGrowth.idea = "rate"; go("mphones"); }).catch(function (e) { toast(e.message, true); }); } });
+    }).catch(function (e) { toast(e.message, true); });
   }
 
   // ---------- «📣 النشر»: posts to Sellybot's own Facebook Page and Instagram, in their own file (admin-posts.js, MetaPosts.cs) ----------

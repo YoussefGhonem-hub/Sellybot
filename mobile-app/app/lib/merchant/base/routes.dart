@@ -12,6 +12,7 @@ import 'devices_screen.dart';
 import 'forgot_screen.dart';
 import 'news_screen.dart';
 import 'password_screen.dart';
+import 'rate_screen.dart';
 import 'signup_screen.dart';
 import 'staff_screens.dart';
 import '../inbox/routes.dart' show MChatsScreen;
@@ -39,4 +40,5 @@ final baseRoutes = <RouteBase>[
   mTop('/m/notify', (s) => const NotifySettingsScreen()),
   mTop('/m/notifications', (s) => const NotificationsScreen()),
   mTop('/m/brands', (s) => const BrandsScreen()),
+  mTop('/m/rate', (s) => const RateScreen()),   // «⭐ قيّم Sellybot» (not «متجري»'s store reviews, /m/reviews)
 ];

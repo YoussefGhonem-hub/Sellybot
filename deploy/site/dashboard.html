@@ -2345,6 +2345,7 @@
           <button type="button" data-tab="calc" role="menuitem"><span class="dd-ic">🧮</span><span><b>احسبها الأول</b><small>الأوردر هيكسّبك كام بجد</small></span></button>
           <button type="button" data-href="reels.html" role="menuitem"><span class="dd-ic">🎬</span><span><b>ريلز</b><small>فيديوهات بتشرح الموقع</small></span></button>
           <button type="button" data-href="about.html" role="menuitem"><span class="dd-ic">ℹ️</span><span><b>من نحن</b><small>مين إحنا وخدماتنا</small></span></button>
+          <button type="button" data-href="reviews.html#rate" role="menuitem"><span class="dd-ic">⭐</span><span><b>قيّم Sellybot</b><small>رأيك بيفرق معانا، ولو حابب من غير اسم</small></span></button>
           <button type="button" id="ddDesktop" role="menuitem"><span class="dd-ic">🖥️</span><span><b>برنامج الكمبيوتر</b><small>نزّل Sellybot على Windows، مجاني</small></span></button>
         </div>
       </div>
@@ -2372,6 +2373,7 @@
         <button data-goto="install">🛍️ كود الإضافة لمتجرك</button>
         <button data-goto="plan">💎 باقتي والاشتراك</button>
         <button data-goto="support">🎧 الدعم الفني <span class="nb" id="supBadge" hidden></span></button>
+        <a href="reviews.html#rate">⭐ قيّم Sellybot</a>
         <a id="menuWa" target="_blank" rel="noopener">🟢 كلّمنا على واتساب ↗</a>
         <button type="button" id="menuDesktop" hidden>🖥️ نزّل البرنامج على الكمبيوتر</button>
         <button type="button" id="menuPass">🔑 غيّر الباسورد</button>
@@ -4825,8 +4827,9 @@
   document.addEventListener("click", function (e) { if (!e.target.closest("#acct")) $("acctMenu").hidden = true; });
 
   // fresh = just logged in or signed up: always the home page. A reload keeps the tab in the address (#look...).
-  // ?back=calculator.html(#numbers): calculator.html sends visitors here to sign in / up and gets them back (the only page allowed)
-  function backTo() { var b = ""; try { b = new URLSearchParams(location.search).get("back") || ""; } catch (e) { } return /^calculator.html(#[A-Za-z0-9=&._-]{0,600})?$/.test(b) ? b : ""; }
+  // ?back=calculator.html(#numbers): calculator.html sends visitors here to sign in / up and gets them back; reviews.html#rate too
+  // («⭐ قيّم Sellybot»: a merchant signs in to write their review). Only these two pages.
+  function backTo() { var b = ""; try { b = new URLSearchParams(location.search).get("back") || ""; } catch (e) { } return /^calculator.html(#[A-Za-z0-9=&._-]{0,600})?$/.test(b) || b === "reviews.html#rate" ? b : ""; }
   function showApp(fresh) {
     if (backTo()) { var bk = backTo(); setTimeout(function () { location.replace(bk); }, 300); return; }   // a moment for the sign-up pixel
     $("authView").hidden = true; $("appView").hidden = false; $("navLinks").hidden = false; $("menuBtn").hidden = false; $("acct").hidden = false; heroStop();

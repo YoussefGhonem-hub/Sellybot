@@ -17,6 +17,7 @@ const _groups = <(String, List<_Item>)>[
   ('التجار', [
     _Item('📱', 'أرقام التجار والرسايل', '/merchants/phones', sub: 'رسالة ليهم من واتساب Sellybot'),
     _Item('📈', 'نشاط التجار', '/merchants/activity', sub: 'مين بيدخل، كل قد إيه، من فين، وعمل إيه'),
+    _Item('⭐', 'آراء التجار', '/merchants/reviews', sub: 'تقييماتهم لـ Sellybot، وانت بتوافق قبل ما تظهر', badge: 'reviews'),
   ]),
   ('الفلوس والباقات', [
     _Item('💰', 'المكسب والتكلفة', '/money', sub: 'الإيرادات، تكلفة Claude، الحاسبة'),

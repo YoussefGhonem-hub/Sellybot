@@ -132,8 +132,9 @@
   }
   function canSend(m) { return !!m.phone && !m.optOut; }
 
-  function phones(root, h, preset) {
-    H = h; css();
+  var ideaWant = "";   // a ready message to put in the box once the page is drawn («⭐ آراء التجار» → «ابعت للتجار رسالة التقييم»)
+  function phones(root, h, preset, idea) {
+    H = h; css(); ideaWant = idea || "";
     if (preset) { pick = {}; preset.forEach(function (id) { pick[id] = true; }); mpF = "all"; }
     root.innerHTML = '<div class="card"><div class="skel"></div></div>';
     load().then(function () { drawPhones(root); }).catch(function (x) { H.toast(x.message, true); });
@@ -156,7 +157,8 @@
     ["🎨", "شكل الشات والمساعد (خطوات)", "أهلًا يا {المتجر} 👋\nخلّي الشات شبه متجرك، والمساعد يتكلم بطريقتك 🎨\n\nالخطوات:\n1️⃣ «🤖 الشات» ← «🎨 شكل الشات»: اختار ألوان متجرك وارفع اللوجو\n2️⃣ «🤖 الشات» ← «⚙️ المساعد»: سمّيه واختار أسلوبه في الرد\n3️⃣ «💬 جرّب مساعدك» واسأله زي ما زبونك هيسأل، وعدّل لحد ما يعجبك\n\nابدأ من هنا:\nhttps://sellybot.online/dashboard.html#look\n\nلو عايز رأينا في الشكل ابعتلنا هنا 🙏"],
     ["💬", "رأيك يهمنا", "أهلًا يا {المتجر} 👋\nمعاك فريق Sellybot.\n\nحبينا نطمّن عليك: إيه رأيك في Sellybot لحد دلوقتي؟ 🙏\nفيه حاجة مش عاجباك، أو حاجة نفسك نضيفها؟\n\nردّك هنا بيوصلنا إحنا مباشرة، وبنقرا كل رسالة 🧡"],
     ["🙋", "محتاج مساعدة؟", "أهلًا يا {المتجر} 👋\nلو واقف في أي خطوة: ربط الواتساب، رفع منتجاتك، أو ربط Shopify و EasyOrders، ابعتلنا هنا كلمة «ساعدني» وهنكلّمك ونخلّصها معاك خطوة بخطوة، ببلاش 💪"],
-    ["⭐", "قيّمنا من 1 لـ 5", "أهلًا يا {المتجر} 👋\nسؤال سريع ياخد ثانية: من 1 لـ 5، تدّي Sellybot كام؟ ⭐\nولو عندك جملة واحدة تقولها لنا (حلوة أو وحشة)، ابعتها مع الرقم. بنعدّل على كلامكم 🙏"],
+    // «⭐ آراء التجار» (SellyReviews.cs): {لينك التقييم} = each merchant's own link to rate Sellybot on reviews.html, no sign-in
+    ["⭐", "قيّم Sellybot (رأيهم)", "أهلًا {المتجر} 👋\nإحنا فريق Sellybot، ورأيك يهمنا جدًا ⭐\nقيّم تجربتك معانا في دقيقة: اختار من 1 لـ 5 نجوم واكتب كلمتين عن تجربتك، ولو حابب ماتظهرش اسمك عادي جدًا 🙈\n👈 قيّمنا من هنا:\n{لينك التقييم}\nرأيك بيساعدنا نحسّن Sellybot، وبيساعد تجار تانيين يعرفوا هو بيعمل إيه بجد. شكرًا ليك 🙏"],
     ["📊", "الجديد: تحليلات متجري", "أهلًا يا {المتجر} 👋\nنزّلنا في لوحتك صفحة جديدة: «📊 تحليلات متجري» 🎉\n\n• متجرك كسبان ولا خسران\n• أكتر منتجاتك بيعًا، وأحسن زباينك\n• مبيعاتك آخر 12 شهر جنب بعض\n\nبتجمع أوردراتك من «متجري» و Shopify و EasyOrders مع بعض. ادخل لوحتك وجرّبها، وقولنا رأيك 👇\nhttps://sellybot.online/dashboard.html#stats"],
     ["🎤", "المساعد بيسمع الفويس", "أهلًا يا {المتجر} 👋\nخبر حلو: مساعد متجرك بقى بيسمع الفويس نوت اللي زباينك بيبعتوها على الواتساب والمسنجر والإنستجرام وتيليجرام، ويرد عليها زي الرسالة المكتوبة 🎤\nفي كل الباقات، ومن غير ما تعمل أي حاجة."],
     ["📲", "اربط الواتساب", "أهلًا يا {المتجر} 👋\nلاحظنا إن الواتساب لسه مش مربوط عندك 📲\nلما تربطه، المساعد يرد على زباينك على رقم متجرك 24 ساعة، ويأكّد الأوردرات، ويفكّرهم بالسلة اللي سابوها.\nالربط دقيقة: من لوحتك ← «🔗 ربط بحساباتك» ← «واتساب» وامسح الكود من موبايل المتجر.\nلو احتجت مساعدة ابعتلنا هنا."],
@@ -181,7 +183,7 @@
           (s.cant ? '<div class="warn-bar" style="margin:10px 0">📵 رقم Sellybot مش جاهز: ' + e(s.cant) + ' <button class="btn sm" type="button" id="mpWa">افتح سيرفر الواتساب</button></div>' : '') +
           '<div class="gr-ideas" role="group" aria-label="رسايل جاهزة"><b>💡 رسايل جاهزة:</b>' + MP_IDEAS.map(function (x, i) { return '<button type="button" class="gr-idea" data-idea="' + i + '">' + x[0] + ' ' + e(x[1]) + '</button>'; }).join("") + '</div>' +
           '<label for="mpText">الرسالة</label><textarea id="mpText" class="gr-ta" maxlength="' + (L.maxText || 900) + '" placeholder="أهلًا {المتجر} 👋 …"></textarea>' +
-          '<div class="hint">اكتب <b>{المتجر}</b> ويتحط مكانها اسم متجر كل تاجر. <span id="mpLen"></span></div>' +
+          '<div class="hint">اكتب <b>{المتجر}</b> ويتحط مكانها اسم متجر كل تاجر، و<b>{لينك التقييم}</b> ويتحط مكانها لينك كل تاجر يقيّم Sellybot من غير ما يدخل حسابه. <span id="mpLen"></span></div>' +
           '<div class="gr-prev" id="mpPrev" hidden></div>' +
         '</div>' +
         '<div class="card anim" id="mpNow"></div>' +
@@ -229,6 +231,7 @@
       if (b) b.click();
     };
     rows(root); now(root); hist(root);
+    if (ideaWant === "rate") { ideaWant = ""; var ri = MP_IDEAS.findIndex(function (x) { return x[2].indexOf("{لينك التقييم}") >= 0; }), rb = root.querySelector('[data-idea="' + ri + '"]'); if (rb) rb.click(); }
   }
 
   function preview(root) {
@@ -237,7 +240,7 @@
     root.querySelector("#mpLen").textContent = "(" + n(ta.value.length) + " من " + n(max) + " حرف)";
     var first = data.merchants.filter(function (m) { return pick[m.id]; })[0] || data.merchants[0];
     p.hidden = !t;
-    if (t) p.textContent = "شكلها عند «" + (first ? first.name : "متجر") + "»:\n\n" + t.split("{المتجر}").join(first ? first.name : "متجرك");
+    if (t) p.textContent = "شكلها عند «" + (first ? first.name : "متجر") + "»:\n\n" + t.split("{المتجر}").join(first ? first.name : "متجرك").split("{لينك التقييم}").join("https://sellybot.online/reviews.html?k=…#rate");
   }
 
   function visible(root) { var q = root.querySelector("#mpQ").value.trim().toLowerCase(); return data.merchants.filter(function (m) { return mpMatch(m, q); }); }
@@ -682,7 +685,7 @@
   }
 
   window.SbGrowth = {
-    phones: function (root, h) { var p = window.SbGrowth.preset; window.SbGrowth.preset = null; phones(root, h, p); },
+    phones: function (root, h) { var p = window.SbGrowth.preset, i = window.SbGrowth.idea; window.SbGrowth.preset = window.SbGrowth.idea = null; phones(root, h, p, i); },
     activity: activity, welcome: welcome, hellos: hellos, preset: null,
   };
 })();

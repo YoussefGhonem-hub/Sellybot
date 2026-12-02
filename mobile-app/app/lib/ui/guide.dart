@@ -23,7 +23,7 @@ import 'web_screen.dart' show openWeb;
 
 /// screens that stay open on a closed account; «متجري»'s while its own rent runs (me.lock.shop)
 const _lockOpen = {'/m/more', '/m/plan', '/m/support', '/m/support/:id', '/m/account', '/m/password', '/m/devices', '/m/delete', '/m/news',
-  '/m/notifications', '/m/notify', '/m/brands', '/m/calc'};
+  '/m/notifications', '/m/notify', '/m/brands', '/m/calc', '/m/rate'};   // «⭐ قيّم Sellybot» needs no plan
 bool _shopRoute(String r) =>
     r == '/m/shop' || r.startsWith('/m/shop-') || r.startsWith('/m/orders') || r.startsWith('/m/products') || r.startsWith('/m/categories') ||
     const {'/m/ship', '/m/prep', '/m/pay-settings', '/m/reviews', '/m/returns', '/m/rewards', '/m/team', '/m/reports'}.contains(r);

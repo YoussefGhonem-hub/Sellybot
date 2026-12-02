@@ -78,6 +78,7 @@ class MMoreScreen extends StatelessWidget {
               if (me.can('council')) const _Item('🧠', 'فكّر معانا', '/m/council', sub: 'اعرض فكرتك على 7 مستشارين'),
               _Item('💎', 'باقتي', '/m/plan', sub: noSales ? 'الاستهلاك والباقة' : 'الاستهلاك والباقة والتجديد'),
               const _Item('🎧', 'الدعم الفني', '/m/support', badge: 'support'),
+              if (!Session.I.isStaff) const _Item('⭐', 'قيّم Sellybot', '/m/rate', sub: 'رأيك بيفرق معانا، ولو حابب من غير اسم'),
               const _Item('👤', 'الحساب', '/m/account', sub: 'متاجرك، الأجهزة، الباسورد، الإشعارات'),
             ]),
           ];

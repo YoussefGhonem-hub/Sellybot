@@ -412,6 +412,7 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
             if (text.Length < 2) { Web.Error(res, 400, "no_text", "اكتب الرسالة الأول."); return; }
             if (text.Length > MaxText) { Web.Error(res, 400, "long_text", "الرسالة طويلة، خليها " + MaxText.ToString("N0") + " حرف بالكتير."); return; }
             var body = Compose(text, st.Name);
+            if (body.Contains(SellyReviews.LinkTag)) body = body.Replace(SellyReviews.LinkTag, SellyReviews.LinkFor(c, Root(c, st), phone));
             var idem = "sb-one-" + st.Id + "-" + DateTime.UtcNow.Ticks;
             try { why = Task.Run(() => WaNotify.ToCustomer(c, s, phone, body, idem)).GetAwaiter().GetResult(); }
             catch (Exception ex) { Log.Error(ex); why = "حصلت مشكلة وإحنا بنبعت"; }
@@ -457,6 +458,14 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
 
         // The text one merchant gets: {المتجر} = the store's name (Offers.Next calls this for Audience "merchants"). No «وقف» line under it
         // (the user, 2026-11-29: they're Sellybot's own merchants); a merchant who answers «وقف» still gets nothing more.
+        // the same for a message in the queue (Offers.Next): {لينك التقييم} = that merchant's own «⭐ قيّم Sellybot» link (SellyReviews.cs)
+        public static string Compose(SqlConnection c, string text, string storeName, string phone)
+        {
+            var t = Compose(text, storeName);
+            return t.Contains(SellyReviews.LinkTag) ? t.Replace(SellyReviews.LinkTag, SellyReviews.LinkForPhone(c, phone)) : t;
+        }
+        static int Root(SqlConnection c, StoreInfo st) { return st.ParentId ?? st.Id; }
+
         public static string Compose(string text, string storeName)
         {
             var t = (text ?? "").Replace("{المتجر}", (storeName ?? "").Trim()).Replace("{الاسم}", (storeName ?? "").Trim());

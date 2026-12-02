@@ -18,6 +18,7 @@ import 'features/home/home_screen.dart';
 import 'features/inbox/inbox_screen.dart';
 import 'features/merchants/activity_screen.dart';
 import 'features/merchants/phones_screen.dart';
+import 'features/merchants/reviews_screen.dart';
 import 'features/merchants/welcome_screen.dart';
 import 'features/merchants/hellos_screen.dart';
 import 'features/meta/meta_screen.dart';
@@ -158,7 +159,8 @@ final router = GoRouter(
     // the 🔔 in the header (ui/bell.dart)
     _top('/notifications', (s) => const NotificationsScreen()),
     // «👥 التجار»: their numbers + a message from Sellybot's WhatsApp, their activity, the welcome message (MerchantReach.cs)
-    _top('/merchants/phones', (s) => MerchantsPhonesScreen(preset: (s.uri.queryParameters['ids'] ?? '').split(',').map(int.tryParse).whereType<int>().toList())),
+    _top('/merchants/phones', (s) => MerchantsPhonesScreen(preset: (s.uri.queryParameters['ids'] ?? '').split(',').map(int.tryParse).whereType<int>().toList(), idea: s.uri.queryParameters['idea'] ?? '')),
+    _top('/merchants/reviews', (s) => const MerchantReviewsScreen()),   // «⭐ آراء التجار» (SellyReviews.cs)
     _top('/merchants/activity', (s) => const MerchantsActivityScreen()),
     _top('/settings/welcome', (s) => const WelcomeScreen()),
     _top('/settings/hellos', (s) => const HellosScreen()),   // «رسايل الترحيب بعد الربط» (MerchantHello.cs)

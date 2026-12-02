@@ -1069,6 +1069,10 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                         case "bc-pace": Offers.PaceApi(c, post ? b : null, res); return;
                         case "welcome": if (post) MerchantReach.WelcomeSave(c, b, res); else Web.Json(res, 200, MerchantReach.WelcomeJson(c)); return;
                         case "hellos": if (post) MerchantHello.Save(c, b, res); else Web.Json(res, 200, MerchantHello.Json(c)); return;   // «رسايل الترحيب بعد الربط»
+                        // «⭐ آراء التجار» (SellyReviews.cs): the merchants' reviews of Sellybot, public only once approved here
+                        case "reviews": Web.Json(res, 200, SellyReviews.AdminList(c, req.QueryString["status"])); return;
+                        case "review-set": if (!post) break; SellyReviews.AdminSet(c, b, res); return;
+                        case "review-delete": if (!post) break; SellyReviews.AdminDelete(c, b, res); return;
                         case "password": if (!post) break; ChangePassword(ctx, c, adminId.Value, b, res); return;
                     }
                     Web.Error(res, 404, "unknown_action");
