@@ -80,6 +80,11 @@ namespace RiwaqChat
         public abstract Task<CarrierMade> Create(CarrierLink k, CarrierParcel p);
         // a shipment with this reference, or null when the company surely has none
         public abstract Task<CarrierMade> Find(CarrierLink k, string reference);
+        // CarrierOuter.cs: a parcel the merchant made somewhere else (EasyOrders' own button, the company's dashboard) for one of their
+        // EasyOrders orders: by the order's id / number as their reference, or the customer's phone, made after «since». null = not found
+        // (or the company can't be asked: J&T and Aramex only answer a waybill number, typed by the owner)
+        public virtual Task<CarrierMade> FindOuter(CarrierLink k, string[] refs, string phone, DateTime since) { return Task.FromResult<CarrierMade>(null); }
+        public virtual bool CanFindOuter { get { return false; } }
         public abstract Task<byte[]> Labels(CarrierLink k, List<CarrierShip> l, string size);
         public abstract Task<string> Pickup(CarrierLink k, DateTime day, int parcels, string place, string note, List<CarrierShip> waiting);
         public abstract Task Cancel(CarrierLink k, CarrierShip x);
@@ -151,6 +156,9 @@ IF OBJECT_ID('dbo.CarrierPicks') IS NULL
     PRIMARY KEY(StoreId, Company, Gov, Place));
 -- the merchant's other secrets (encrypted), and when the company's first notification for this link checked out
 IF COL_LENGTH('dbo.Carriers', 'MoreBox') IS NULL EXEC sp_executesql N'ALTER TABLE dbo.Carriers ADD MoreBox NVARCHAR(MAX) NULL, HeardAt DATETIME2 NULL;';
+-- CarrierOuter.cs: an EasyOrders order looked for at the companies (how many times, and when last), so it's asked every few hours, not every run
+IF OBJECT_ID('dbo.ShipFinds') IS NULL
+  CREATE TABLE dbo.ShipFinds(StoreId INT NOT NULL REFERENCES dbo.Stores(Id) ON DELETE CASCADE, OrderId NVARCHAR(64) NOT NULL, Tries INT NOT NULL DEFAULT 0, At DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(), PRIMARY KEY(StoreId, OrderId));
 ";
 
         // ---------- small things ----------
@@ -243,7 +251,7 @@ IF COL_LENGTH('dbo.Carriers', 'MoreBox') IS NULL EXEC sp_executesql N'ALTER TABL
         internal static void Fault(SqlConnection c, CarrierLink k, string why)
         {
             Exec(c, "UPDATE dbo.Carriers SET LastError=@e, LastErrorAt=SYSUTCDATETIME() WHERE StoreId=@s AND Company=@c", "@e", Cut(why, 300), "@s", k.StoreId, "@c", k.Company);
-            if (Web.Allow("ship-fault:" + k.StoreId + ":" + k.Company, 1, TimeSpan.FromHours(24))) ShopHooks.Tell(k.StoreId, "ship", "⚠️ *ربط " + Of(k.Company).Name + " وقف*\n" + why + "\n\nافتح «متجري» ثم «الشحن» واربط المفتاح تاني.", "sb-ship-key-" + k.StoreId + "-" + k.Company + "-" + DateTime.UtcNow.ToString("yyyyMMdd"));
+            if (Web.Allow("ship-fault:" + k.StoreId + ":" + k.Company, 1, TimeSpan.FromHours(24))) { bool shop = Shops.ByStore(c, k.StoreId) != null; var t = "⚠️ *ربط " + Of(k.Company).Name + " وقف*\n" + why + (shop ? "\n\nافتح «متجري» ثم «الشحن» واربط المفتاح تاني." : "\n\nافتح «🚚 شركات الشحن» في لوحة التحكم واربط المفتاح تاني."); var idem = "sb-ship-key-" + k.StoreId + "-" + k.Company + "-" + DateTime.UtcNow.ToString("yyyyMMdd"); if (shop) ShopHooks.Tell(k.StoreId, "ship", t, idem); else OuterTellStore(k.StoreId, k.Company, t, idem, "/m/shopify"); }
         }
         static CarrierLink Need(SqlConnection c, int storeId, string company)
         {

@@ -2901,6 +2901,8 @@
       </div>
       <div class="msg" id="shopMsg"></div>
     </div>
+      <!-- «🚚 شركات الشحن» for Shopify orders (CarrierOuter.cs, ship-out.js): drawn when the page opens, for a store that sees it -->
+      <div id="shopShip" hidden></div>
       <div id="shopDataWrap" hidden>
         <div class="list-head"><h3><img class="plogo-i" src="logo-shopify.svg" alt=""> الداتا اللي اتسحبت من Shopify</h3><span class="hint" style="margin:0">بتتحدث لوحدها، ومش بتتعدّل من هنا</span></div>
         <div id="shopData"></div>
@@ -3074,6 +3076,8 @@
         </div>
       </div>
     </details>
+      <!-- «🚚 شركات الشحن» for EasyOrders orders (CarrierOuter.cs, ship-out.js) -->
+      <div id="eoShip" hidden></div>
       <div id="eoDataWrap" hidden>
         <div class="list-head"><h3><img class="plogo-i" src="logo-easyorders.png" alt=""> الداتا اللي اتسحبت من EasyOrders</h3><span class="hint" style="margin:0">بتتحدث لوحدها، ومش بتتعدّل من هنا</span></div>
         <div id="eoData"></div>
@@ -4859,7 +4863,8 @@
     if (tab === "council") loadCouncil();
     if (tab === "telegram") loadTg(); else tgStopPoll();
     if (tab === "sellychat") loadSc();
-    if (tab === "data" || tab === "look" || tab === "install" || tab === "shopify" || tab === "easyorders") loadLocks();   // which features this store's plan doesn't include
+    if (tab === "data" || tab === "look" || tab === "install" || tab === "shopify" || tab === "easyorders") loadLocks();
+    if (tab === "shopify" || tab === "easyorders") loadShip(tab === "shopify" ? "shopify" : "eo");   // «🚚 شركات الشحن» (ship-out.js)   // which features this store's plan doesn't include
     if (tab === "data") loadGaps();
     if (tab !== "wa") stopUpsell();
     showLiveChat(true);
@@ -8117,6 +8122,20 @@
       list: [["🎨", "أي لون بكود لون البراند بتاعك"], ["🐱", "أشكال مضحكة وأشكال لكل نوع متجر"], ["✨", "حركات بتشد الزبون يدوس ويسأل"]],
       chips: ["🐱 قطة", "🐼 باندا", "🎨 أي لون"] }
   };
+  // ---------------- «🚚 شركات الشحن» in the Shopify / EasyOrders page (api/ship-out.ashx): ship-out.js draws it, loaded the first time ----------------
+  var soScript = null;
+  function loadShip(src) {
+    var el = $(src === "shopify" ? "shopShip" : "eoShip"); if (!el) return;
+    if (!me || !me.shipOut) { el.hidden = true; return; }
+    if (!soScript) soScript = new Promise(function (ok, no) {
+      var s = document.createElement("script"); s.src = "ship-out.js?v=20261202a"; s.onload = ok; s.onerror = function () { soScript = null; no(); }; document.head.appendChild(s);
+    });
+    soScript.then(function () {
+      window.SbShipOut.open(el, { api: api, fmt: fmt, esc: esc, toast: toast, agoAr: agoAr,
+        file: function (phone) { go("customers"); crOpen(phone); }, wa: function () { go("wa"); } }, src);
+    }).catch(function () { el.hidden = true; });
+  }
+
   // ---------------- «📊 تحليلات متجري» (api/stats.ashx): stats.js draws it, loaded the first time the tab opens ----------------
   var stScript = null;
   function loadStats() {

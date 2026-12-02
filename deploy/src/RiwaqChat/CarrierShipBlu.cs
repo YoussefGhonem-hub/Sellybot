@@ -70,6 +70,24 @@ namespace RiwaqChat
             return null;
         }
 
+        // CarrierOuter.cs: an EasyOrders order the merchant shipped with ShipBlu from somewhere else: «search» by the order's id / number,
+        // then by the customer's phone; the newest live one made after «since»
+        public override bool CanFindOuter { get { return true; } }
+        public override async Task<CarrierMade> FindOuter(CarrierLink k, string[] refs, string phone, DateTime since)
+        {
+            var asks = refs.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToList(); var local = ShopOrders.Local(phone); if (!string.IsNullOrEmpty(local)) asks.Add(local);
+            foreach (var q in asks)
+            {
+                var l = Rows(await Call(k, HttpMethod.Get, "/delivery-orders/?limit=50&search=" + Uri.EscapeDataString(q)));
+                Func<Dictionary<string, object>, DateTime?> at = o => { DateTime t; return DateTime.TryParse(T(o, "created", 40), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out t) ? t : (DateTime?)null; };
+                var x = l.Where(o => T(o, "tracking_number").Length > 0 && !string.Equals(T(o, "status"), "CANCELLED", StringComparison.OrdinalIgnoreCase) && (!at(o).HasValue || at(o).Value >= since)
+                                     && (refs.Contains(T(o, "merchant_order_reference", 100)) || Carriers.SamePhone(ShopJson.Str(ShopJson.At(o, "customer", "phone"), 30), phone)))
+                         .OrderByDescending(o => at(o) ?? DateTime.MinValue).FirstOrDefault();
+                if (x != null) return new CarrierMade { Tracking = T(x, "tracking_number"), Id = T(x, "id") };
+            }
+            return null;
+        }
+
         public override async Task<byte[]> Labels(CarrierLink k, List<CarrierShip> l, string size)
         {
             var r = await Call(k, HttpMethod.Get, "/orders/shipping-label/?tracking_numbers=" + Uri.EscapeDataString(string.Join(",", l.Select(x => x.Tracking))).Replace("%2C", ",") + "&type=pdf" + (size == "A6" ? "&one_per_page=True" : ""));

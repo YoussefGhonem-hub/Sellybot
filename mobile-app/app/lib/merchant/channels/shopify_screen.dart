@@ -13,6 +13,7 @@ import '../../ui/kit.dart';
 import 'common.dart';
 import 'confirm_parts.dart';
 import 'data_screen.dart' show SyncedParts;
+import 'ship_out.dart';
 
 const _coStatus = {'placed': '✅ اتعمل في Shopify', 'awaiting_payment': '💳 مستني الدفع', 'failed': '⚠️ محتاج تبص عليه'};
 
@@ -116,6 +117,7 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
         ],
       ),
       if (linked && !blockedBoth) ..._fullParts(context),
+      if (linked) const ShipOutPart(src: 'shopify'),   // «🚚 شركات الشحن» for Shopify orders (CarrierOuter.cs)
       if (linked) const SyncedParts(type: 'shopify', title: '🛍️ الداتا اللي اتسحبت من Shopify'),
     ]);
   }

@@ -20,7 +20,7 @@ namespace RiwaqChat
         // the owner's features: a write here needs a running trial or plan
         static readonly HashSet<string> Locked = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
             "store", "knowledge", "whatsapp", "wa-lines", "meta", "meta-connect", "telegram", "easyorders", "chatorders", "customers",
-            "growth", "offers", "council", "gaps", "stats", "logo" };
+            "growth", "offers", "council", "gaps", "stats", "logo", "ship-out" };
         // «متجري»: open while the rent runs
         static readonly HashSet<string> ShopOnes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "shop", "team" };
 

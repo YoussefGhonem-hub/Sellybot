@@ -81,6 +81,39 @@ namespace RiwaqChat
             walk(r.Root); return found;
         }
 
+        // CarrierOuter.cs: an EasyOrders order the merchant shipped with Bosta from somewhere else. The search's written filter is businessReference
+        // (EasyOrders may put its order there); then the newest deliveries the search gives, by the customer's phone. Not tried on a real
+        // account yet: a miss proves nothing, and the owner can type the number by hand.
+        public override bool CanFindOuter { get { return true; } }
+        public override async Task<CarrierMade> FindOuter(CarrierLink k, string[] refs, string phone, DateTime since)
+        {
+            foreach (var rf in refs.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct())
+            {
+                var r = await Call(k, HttpMethod.Post, "/deliveries/search", new Dictionary<string, object> { { "businessReference", rf } });
+                var m = Newest(r.Root, d => ShopJson.Str(ShopJson.At(d, "businessReference"), 100) == rf || ShopJson.Str(ShopJson.At(d, "uniqueBusinessReference"), 100) == rf, since);
+                if (m != null) return m;
+            }
+            if (string.IsNullOrEmpty(phone)) return null;
+            var all = await Call(k, HttpMethod.Post, "/deliveries/search", new Dictionary<string, object> { { "pageNumber", 0 }, { "pageLimit", 50 } });
+            return Newest(all.Root, d => Carriers.SamePhone(ShopJson.Str(ShopJson.At(d, "receiver", "phone"), 30), phone), since);
+        }
+        // the newest live delivery that fits, made after «since» (a delivery with no date is taken)
+        static CarrierMade Newest(object root, Func<Dictionary<string, object>, bool> fits, DateTime since)
+        {
+            var l = new List<Dictionary<string, object>>(); Action<object> walk = null;
+            walk = v =>
+            {
+                var d = v as Dictionary<string, object>;
+                if (d != null) { if (ShopJson.Str(ShopJson.At(d, "trackingNumber"), 60).Length > 0) l.Add(d); else foreach (var x in d.Values) walk(x); return; }
+                foreach (var x in ShopJson.List(v)) walk(x);
+            };
+            walk(root);
+            Func<Dictionary<string, object>, DateTime?> at = d => { DateTime t; return DateTime.TryParse(ShopJson.Str(ShopJson.At(d, "createdAt"), 40), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out t) ? t : (DateTime?)null; };
+            var hit = l.Where(d => { int st = ShopJson.Int(ShopJson.At(d, "state", "code")); var t = at(d); return st != 48 && st != 49 && (!t.HasValue || t.Value >= since) && fits(d); })
+                       .OrderByDescending(d => at(d) ?? DateTime.MinValue).FirstOrDefault();
+            return hit == null ? null : new CarrierMade { Tracking = ShopJson.Str(ShopJson.At(hit, "trackingNumber"), 60), Id = ShopJson.Str(ShopJson.At(hit, "_id"), 60) };
+        }
+
         public override async Task<byte[]> Labels(CarrierLink k, List<CarrierShip> l, string size)
         {
             var r = await Call(k, HttpMethod.Post, "/deliveries/mass-awb", new Dictionary<string, object> { { "trackingNumbers", string.Join(",", l.Select(x => x.Tracking)) }, { "requestedAwbType", size == "A6" ? "A6" : "A4" }, { "lang", "ar" } });
@@ -108,9 +141,26 @@ namespace RiwaqChat
             foreach (var x in l)
             {
                 var r = await Call(k, HttpMethod.Get, "/deliveries/business/" + Uri.EscapeDataString(x.Tracking)); int st = ShopJson.Int(At(r, "data", "state", "code"), -1); if (st < 0) continue;
-                string type = ShopJson.Str(At(r, "data", "type", "code"), 10); var e = Map(st, type == "10" ? "SEND" : type.Length > 0 && type != "10" ? ShopJson.Str(At(r, "data", "type", "value"), 40) : "", 0, null); e.Tracking = x.Tracking; e.Attempts = ShopJson.Int(At(r, "data", "deliveryAttemptsLength")); o.Add(e);
+                string type = ShopJson.Str(At(r, "data", "type", "code"), 10), said = null; int exc = st == 47 ? Exception(At(r, "data"), out said) : 0; if (exc == 0) said = null;
+                var e = Map(st, type == "10" ? "SEND" : type.Length > 0 && type != "10" ? ShopJson.Str(At(r, "data", "type", "value"), 40) : "", exc, said); e.Tracking = x.Tracking;
+                e.Attempts = ShopJson.Int(At(r, "data", "deliveryAttemptsLength")); if (e.Attempts == 0) e.Attempts = ShopJson.Int(At(r, "data", "numberOfAttempts")); o.Add(e);
             }
             return o;
+        }
+        // An exception's code and words when we ask (the notifications send exceptionCode / exceptionReason; where the delivery itself keeps
+        // them isn't written in the docs, so the usual places are read: the same names, or state.exception as an object or a list, its last).
+        // CarrierOuter.cs needs it most: the parcels it follows are only asked about. Not seen on a real account yet.
+        static int Exception(object data, out string said)
+        {
+            said = null; var d = data as Dictionary<string, object>; if (d == null) return 0;
+            int code = ShopJson.Int(ShopJson.At(d, "exceptionCode")); said = ShopJson.Str(ShopJson.At(d, "exceptionReason"), 150);
+            if (code == 0) code = ShopJson.Int(ShopJson.At(d, "state", "exceptionCode"));
+            if (code == 0)
+            {
+                var ex = ShopJson.At(d, "state", "exception") ?? ShopJson.At(d, "exception"); var last = ShopJson.List(ex).OfType<Dictionary<string, object>>().LastOrDefault() ?? ex as Dictionary<string, object>;
+                if (last != null) { code = ShopJson.Int(ShopJson.At(last, "code")); if (string.IsNullOrEmpty(said)) said = ShopJson.Str(ShopJson.At(last, "reason"), 150); if (string.IsNullOrEmpty(said)) said = ShopJson.Str(ShopJson.At(last, "value"), 150); }
+            }
+            return code;
         }
 
         public override async Task<List<CarrierAreaRow>> Areas(CarrierLink k)

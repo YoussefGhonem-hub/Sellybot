@@ -51,13 +51,15 @@ Widget _numbered(List<String> l) => Column(crossAxisAlignment: CrossAxisAlignmen
     ]);
 
 /// a company's POST: the answer is its tab ({list, look, ok})
-Future<Json> carrierPost(String a, Json body) async => asJson(await Api.I.post('shop.ashx', {'a': a, ...body}));
+/// api: shop.ashx («متجري»), or ship-out.ashx (the Shopify / EasyOrders pages: ../channels/ship_out.dart)
+Future<Json> carrierPost(String a, Json body, {String api = 'shop.ashx'}) async => asJson(await Api.I.post(api, {'a': a, ...body}));
 
 // ---------------------------------------------------------------- «ربط …» (ship-link)
 
 class CarrierLinkScreen extends StatefulWidget {
   final Json k;
-  const CarrierLinkScreen({super.key, required this.k});
+  final String api;
+  const CarrierLinkScreen({super.key, required this.k, this.api = 'shop.ashx'});
   @override
   State<CarrierLinkScreen> createState() => _CarrierLinkScreenState();
 }
@@ -110,7 +112,7 @@ class _CarrierLinkScreenState extends State<CarrierLinkScreen> {
           ...form(),
           const Hint('🔒 بيتحفظوا متشفّرين، ومابيظهروش تاني لأي حد ولا لينا، ولما تفصل الشركة بيتمسحوا.'),
           BusyButton('اربط', expand: true, onPressed: () async {
-            final t = await carrierPost('ship-link', {'c': id, for (final e in f.entries) e.key: e.value.text.trim()});
+            final t = await carrierPost('ship-link', {'c': id, for (final e in f.entries) e.key: e.value.text.trim()}, api: widget.api);
             if (!mounted) return;
             toast(this.context, 'اتربطت ✅');
             Navigator.pop(this.context, t);

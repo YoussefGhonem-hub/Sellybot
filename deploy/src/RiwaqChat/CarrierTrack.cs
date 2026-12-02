@@ -35,7 +35,8 @@ namespace RiwaqChat
         static void Happened(SqlConnection c, int storeId, long shipId, CarrierEvent e, string src)
         {
             var x = ById(c, storeId, shipId); if (x != null && x.Source == "ret") { ShopShipBack.Happened(c, x, e, src); return; }   // a return pickup (ShopShipBack) never moves the order
-            if (x == null || x.Source != "shop") return; long oid = long.Parse(x.OrderId, CultureInfo.InvariantCulture);
+            // a Shopify / EasyOrders order's parcel (CarrierOuter.cs) goes the same way up to the order's part, which is OuterMoved's
+            if (x == null || (x.Source != "shop" && !Outer(x.Source))) return; long oid = x.Source == "shop" ? long.Parse(x.OrderId, CultureInfo.InvariantCulture) : 0;
             // the notification came before our own answer was saved
             if (string.IsNullOrEmpty(x.Tracking) && !string.IsNullOrEmpty(e.Tracking) && (x.State == "making" || x.State == "unsure")) { Made(c, x, new CarrierMade { Tracking = e.Tracking, Id = e.TheirId }); x = ById(c, storeId, shipId); }
             // what asking gives has no time of its own: only a change counts
@@ -49,7 +50,11 @@ namespace RiwaqChat
             if (x.State == "done")
             {
                 // delivered, and then it comes back: the owner decides what that means for the order
-                if (x.Ours == "delivered" && (e.Ours == "returning" || e.Ours == "returned")) ShopHooks.Tell(storeId, "ship", "↩️ *" + Of(x.Company).Name + " بتقول إن أوردر " + x.OrderName + " راجع بعد ما اتسلّم*\nراجعه معاهم. رقم التتبع: " + x.Tracking, "sb-ship-odd-" + x.Id, x.Source == "shop" ? StoreEvents.OrderRoute(x.OrderId) : null);
+                if (x.Ours == "delivered" && (e.Ours == "returning" || e.Ours == "returned"))
+                {
+                    var odd = "↩️ *" + Of(x.Company).Name + " بتقول إن أوردر " + x.OrderName + " راجع بعد ما اتسلّم*\nراجعه معاهم. رقم التتبع: " + x.Tracking;
+                    if (Outer(x.Source)) OuterTell(storeId, x, odd, "sb-ship-odd-" + x.Id); else ShopHooks.Tell(storeId, "ship", odd, "sb-ship-odd-" + x.Id, x.Source == "shop" ? StoreEvents.OrderRoute(x.OrderId) : null);
+                }
                 Exec(c, "UPDATE dbo.Shipments SET LastEventAt=@a, Status=@st WHERE Id=@i", "@a", at, "@st", Cut(e.Code, 40), "@i", x.Id); return;
             }
             string ours = e.Ours; if (ours == "" || ours == "hold" || (ours == "transit" && (x.Ours == "out" || x.Ours == "attempt" || x.Ours == "returning")) || (ours == "out" && e.Blind && x.Ours == "returning")) ours = x.Ours ?? "made";
@@ -57,6 +62,7 @@ namespace RiwaqChat
             bool end = ours == "delivered" || ours == "returned" || ours == "lost" || (ours == "cancelled" && x.Picked);
             Exec(c, "UPDATE dbo.Shipments SET Status=@st, Ours=@o, LastEventAt=@a, Attempts=@n, Reason=CASE WHEN @att=1 THEN @rs ELSE Reason END, ReasonText=CASE WHEN @att=1 OR @txt IS NOT NULL THEN @txt ELSE ReasonText END, CheckedAt=SYSUTCDATETIME(), State=CASE WHEN @end=1 THEN 'done' ELSE State END, DoneAt=CASE WHEN @end=1 THEN SYSUTCDATETIME() ELSE DoneAt END, RescueDue=CASE WHEN @keep=1 THEN RescueDue ELSE NULL END, BackAt=CASE WHEN @o='returned' THEN @a ELSE BackAt END WHERE Id=@i",
                 "@st", Cut(e.Code, 40), "@o", ours, "@a", at, "@n", tries, "@att", e.Ours == "attempt" ? 1 : 0, "@rs", Nz(Cut(e.Reason, 12)), "@txt", Nz(Cut(e.Text, 200)), "@end", end ? 1 : 0, "@keep", ours == "attempt" ? 1 : 0, "@i", x.Id);
+            if (Outer(x.Source)) { OuterMoved(c, storeId, x, e, ours, moves, again, tries); return; }
             if (e.Cod.HasValue && ours == "delivered") ShopShipCash.Collected(c, x, e.Cod.Value);
             var co = Of(x.Company); string why = string.IsNullOrEmpty(e.Text) ? "" : "\nالسبب: " + e.Text, track = "\nرقم التتبع: " + x.Tracking, idem = "sb-ship-" + x.Id + "-";
             var o = ShopOrders.ById(c, storeId, oid); if (o == null) return;
@@ -172,6 +178,7 @@ namespace RiwaqChat
                 {
                     using (var c = Db.Open())
                     {
+                        if (Outer(x.Source)) { await OuterDue(c, x); continue; }   // a Shopify / EasyOrders order's parcel (CarrierOuter.cs)
                         var s = Db.StoreById(c, x.StoreId); var o = s == null ? null : ShopOrders.ById(c, x.StoreId, long.Parse(x.OrderId, CultureInfo.InvariantCulture));
                         if (o == null || !On(c, s) || !CanRescue(x.State, x.Ours, o.Status)) { Exec(c, "UPDATE dbo.Shipments SET RescueDue=NULL WHERE Id=@i", "@i", x.Id); continue; }
                         var no = await Rescue(c, s, x, o, x.Attempts); if (!string.IsNullOrEmpty(no)) ShopHooks.Tell(x.StoreId, "ship", "🚚 أوردر " + x.OrderName + ": ماقدرناش نبعت للزبون رسالة الإنقاذ (" + no + ")، فكلّمه إنت.", "sb-ship-" + x.Id + "-mno-" + x.Attempts, StoreEvents.OrderRoute(o.Id));
@@ -198,7 +205,9 @@ namespace RiwaqChat
         static void Take(SqlConnection c, int sid, string phone, string text)
         {
             long id; using (var cmd = Db.Cmd(c, "WITH x AS (SELECT TOP 1 * FROM dbo.Shipments WHERE StoreId=@s AND RescuedAt>DATEADD(DAY,-@d,SYSUTCDATETIME()) AND AnsweredAt IS NULL AND RIGHT(Phone,9)=@t ORDER BY RescuedAt DESC) UPDATE x SET AnsweredAt=SYSUTCDATETIME() OUTPUT INSERTED.Id", "@s", sid, "@d", AnswerDays, "@t", phone.Length > 9 ? phone.Substring(phone.Length - 9) : phone)) { var v = cmd.ExecuteScalar(); if (v == null) return; id = Convert.ToInt64(v); }
-            var x = ById(c, sid, id); if (x == null) return; text = Cut(Regex.Replace(text, @"\s+", " ").Trim(), 300); long oid = long.Parse(x.OrderId, CultureInfo.InvariantCulture);
+            var x = ById(c, sid, id); if (x == null) return; text = Cut(Regex.Replace(text, @"\s+", " ").Trim(), 300);
+            if (Outer(x.Source)) { OuterAnswered(c, sid, x, phone, text); return; }   // a Shopify / EasyOrders order's parcel (CarrierOuter.cs)
+            long oid = long.Parse(x.OrderId, CultureInfo.InvariantCulture);
             ShopOrders.Log_(c, null, sid, oid, "customer", Cut("ردّ على رسالة الإنقاذ: " + text, 290)); Event(c, sid, id, "answer:" + x.Rescued, "", "الزبون ردّ: " + text, DateTime.UtcNow, "own");
             ShopHooks.Tell(sid, "ship", "💬 *الزبون ردّ على رسالة الإنقاذ: أوردر " + x.OrderName + "* (" + Of(x.Company).Name + ")\n«" + text + "»\n\n👈 كلّمه: https://wa.me/" + phone + "\nرقم التتبع: " + x.Tracking, "sb-ship-" + id + "-ans-" + x.Rescued, StoreEvents.OrderRoute(oid));
         }
@@ -250,6 +259,7 @@ namespace RiwaqChat
             try { await RescueDue(ct); } catch (Exception ex) { Log.Error(ex); }
             try { await ShopShipBack.Run(ct); } catch (Exception ex) { Log.Error(ex); }
             try { await Unsure(ct, until); } catch (Exception ex) { Log.Error(ex); }
+            try { await OuterFind(ct, until); } catch (Exception ex) { Log.Error(ex); }   // EasyOrders orders' parcels at the companies (CarrierOuter.cs)
             foreach (var co in All) try { await Poll(co, ct, until); } catch (Exception ex) { Log.Error(ex); }
         }
         static async Task Unsure(CancellationToken ct, DateTime until)
@@ -273,7 +283,7 @@ namespace RiwaqChat
                     // a link no notification has reached yet is asked every two hours at most (Bosta's day would bring «خرج للتوصيل» a day late)
                     var ids = new List<long>();
                     using (var cmd = Db.Cmd(c, @"WITH x AS (SELECT TOP 60 s.* FROM dbo.Shipments s JOIN dbo.Carriers k ON k.StoreId=s.StoreId AND k.Company=s.Company WHERE s.State='live' AND s.Company=@c AND s.CreatedAt>DATEADD(DAY,-60,SYSUTCDATETIME())
-                        AND (s.CheckedAt IS NULL OR s.CheckedAt<DATEADD(MINUTE,-(CASE WHEN k.HeardAt IS NULL AND @m>120 THEN 120 ELSE @m END),SYSUTCDATETIME())) AND (s.LastEventAt IS NULL OR s.LastEventAt<DATEADD(MINUTE,-(CASE WHEN k.HeardAt IS NULL AND @m>120 THEN 120 ELSE @m END),SYSUTCDATETIME()) OR (CASE WHEN k.HeardAt IS NULL AND @m>120 THEN 120 ELSE @m END)<=60) AND (k.LastErrorAt IS NULL OR k.LastErrorAt<DATEADD(HOUR,-1,SYSUTCDATETIME())) AND (@q=0 OR k.HeardAt IS NULL) ORDER BY ISNULL(s.CheckedAt,'2000-01-01'))
+                        AND (s.CheckedAt IS NULL OR s.CheckedAt<DATEADD(MINUTE,-(CASE WHEN s.Source IN ('shopify','eo') AND @m>60 THEN 60 WHEN k.HeardAt IS NULL AND @m>120 THEN 120 ELSE @m END),SYSUTCDATETIME())) AND (s.LastEventAt IS NULL OR s.LastEventAt<DATEADD(MINUTE,-(CASE WHEN s.Source IN ('shopify','eo') AND @m>60 THEN 60 WHEN k.HeardAt IS NULL AND @m>120 THEN 120 ELSE @m END),SYSUTCDATETIME()) OR (CASE WHEN s.Source IN ('shopify','eo') AND @m>60 THEN 60 WHEN k.HeardAt IS NULL AND @m>120 THEN 120 ELSE @m END)<=60) AND (k.LastErrorAt IS NULL OR k.LastErrorAt<DATEADD(HOUR,-1,SYSUTCDATETIME())) AND (@q=0 OR k.HeardAt IS NULL OR s.Source IN ('shopify','eo')) ORDER BY ISNULL(s.CheckedAt,'2000-01-01'))
                         UPDATE x SET CheckedAt=SYSUTCDATETIME() OUTPUT INSERTED.Id", "@c", co.Id, "@m", co.PollMinutes, "@q", co.QuietAfterPush ? 1 : 0)) using (var r = cmd.ExecuteReader()) while (r.Read()) ids.Add(Convert.ToInt64(r[0]));
                     if (ids.Count > 0) l = Ships(c, 0, "Id IN (" + string.Join(",", ids) + ")");
                 }

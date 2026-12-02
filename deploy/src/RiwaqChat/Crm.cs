@@ -214,6 +214,7 @@ namespace RiwaqChat
         {
             public string Source, Id, Name, Phone, Customer, City, Currency, Items, Status; public decimal? Total; public DateTime At;
             public List<Stats.Line> Lines;   // the products, for «تحليلات متجري» (Shopify / EasyOrders; null = not known)
+            public List<string[]> Tracks;    // Shopify: each parcel's [company, tracking number], for the shipping companies' links (CarrierOuter.cs)
         }
 
         // The status an order gets when the store's system says @st: never over one the owner set by hand; cancelled (or refunded) once
@@ -311,7 +312,7 @@ ELSE SELECT 0;";
 
         const string OrderFields = "id name createdAt updatedAt cancelledAt displayFinancialStatus displayFulfillmentStatus {RET} tags paymentGatewayNames phone test " +
             "totalPriceSet { shopMoney { amount currencyCode } } shippingAddress { name phone countryCodeV2 city } billingAddress { name phone countryCodeV2 } " +
-            "lineItems(first:10) { nodes { name title sku quantity originalUnitPriceSet { shopMoney { amount } } } } fulfillments(first:3) { displayStatus deliveredAt } ";
+            "lineItems(first:10) { nodes { name title sku quantity originalUnitPriceSet { shopMoney { amount } } } } fulfillments(first:3) { displayStatus deliveredAt trackingInfo(first:3) { company number } } ";
 
         static readonly ConcurrentDictionary<int, bool> Pulling = new ConcurrentDictionary<int, bool>();
         public static bool IsPulling(int storeId) { return Pulling.ContainsKey(storeId); }
@@ -369,6 +370,7 @@ ELSE SELECT 0;";
                         {
                             var x = FromShopify(o);
                             if (x != null) Take(c, s, x);
+                            if (x != null && x.Tracks != null && x.Tracks.Count > 0) Carriers.FromShopify(c, s, x);   // «🚚 شركات الشحن»: its parcels are followed (CarrierOuter.cs)
                             upTo = When(J(o, "updatedAt")) ?? upTo;
                         }
                         var info = O(orders, "pageInfo");
@@ -421,7 +423,8 @@ ELSE SELECT 0;";
             return new OrderIn { Source = "shopify", Id = id, Name = J(o, "name"), Phone = phone, Customer = J(ship, "name") ?? J(bill, "name"), City = J(ship, "city"),
                 Total = D(J(money, "amount")), Currency = Cur(J(money, "currencyCode")), Items = string.Join("، ", items.Select(x => (J(x, "name") ?? "").Trim() + Times(J(x, "quantity"))).Where(x => x.Length > 0)),
                 Lines = items.Select(x => new Stats.Line { Name = J(x, "title") ?? J(x, "name"), Sku = J(x, "sku"), Qty = Qty(J(x, "quantity")), Price = D(J(O(O(x, "originalUnitPriceSet"), "shopMoney"), "amount")) }).ToList(),
-                Status = st, At = When(J(o, "createdAt")) ?? DateTime.UtcNow };
+                Status = st, At = When(J(o, "createdAt")) ?? DateTime.UtcNow,
+                Tracks = Arr(o, "fulfillments").SelectMany(f => Arr(f, "trackingInfo")).Select(t => new[] { J(t, "company") ?? "", (J(t, "number") ?? "").Trim() }).Where(t => t[1].Length > 0).ToList() };
         }
 
         // ---------- EasyOrders ----------
