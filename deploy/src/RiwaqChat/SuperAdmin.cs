@@ -2257,6 +2257,7 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             // two requests with the same reference at the same moment: the unique index lets only one in
             catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627) { Web.Error(res, 409, "ref_used", Billing.RefUsedMessage); return; }
             if (refK > 0) Referral.Hold(c, s.Id, newId, refK);
+            PlanTell.Received(c, newId);   // «📩 وصلنا طلبك» on WhatsApp and the phone, before the admin decides
             Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "id", newId }, { "amount", q.Total }, { "refMonths", refK }, { "refAmount", refEgp } });
         }
     }

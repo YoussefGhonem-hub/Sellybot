@@ -47,7 +47,8 @@ END", c)) cmd.ExecuteNonQuery();
         // the phone app's sign-in (no plans there, no pixel): the trial starts with nothing sent to Meta
         public static void StartQuiet(SqlConnection c, int storeId)
         {
-            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET TrialAt=SYSUTCDATETIME() WHERE Id=@s AND TrialAt IS NULL AND PlanId IS NULL AND ParentId IS NULL AND IsAdmin=0", "@s", storeId)) cmd.ExecuteNonQuery();
+            int n; using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET TrialAt=SYSUTCDATETIME() WHERE Id=@s AND TrialAt IS NULL AND PlanId IS NULL AND ParentId IS NULL AND IsAdmin=0", "@s", storeId)) n = cmd.ExecuteNonQuery();
+            if (n > 0) PlanTell.TrialStarted(c, storeId);   // «تجربتك المجانية بدأت» on WhatsApp and the phone
         }
 
         // «ابدأ مجانًا» / «ابدأ تجربتك المجانية» on the landing page (dashboard.html?signup=1&free=1; the user, 2026-12-02): «المجانية» is
@@ -70,7 +71,8 @@ END", c)) cmd.ExecuteNonQuery();
             int n;
             using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET TrialAt=SYSUTCDATETIME() WHERE Id=@s AND TrialAt IS NULL AND PlanId IS NULL AND ParentId IS NULL AND IsAdmin=0", "@s", s.Id)) n = cmd.ExecuteNonQuery();
             if (n == 0) { Web.Error(res, 409, "trial_taken", "خدت التجربة المجانية قبل كده، وهي مرة واحدة لكل متجر."); return; }
-            if (!AdminAuth.Current(ctx).HasValue) SellyAds.TrialNow(c, ctx.Request, s.Id);   // not when the admin opened the account (store-login)
+            if (!AdminAuth.Current(ctx).HasValue) SellyAds.TrialNow(c, ctx.Request, s.Id);
+            PlanTell.TrialStarted(c, s.Id);   // «تجربتك المجانية بدأت» on WhatsApp and the phone (PlanTell)   // not when the admin opened the account (store-login)
             s = Db.StoreById(c, s.Id);
             var ends = Billing.TrialEnds(c, s);
             Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "ends", ends.ToString("o") }, { "days", Billing.TrialDays(c, DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc)) },

@@ -60,6 +60,65 @@ namespace RiwaqChat
             catch (Exception ex) { Log.Error(ex); return null; }
         }
 
+        // «المجانية» started (the user, 2026-12-02: «رساله الترحيب هي اللي بتوصل للتاجر بس مفيش رساله بتوصله بعد ما يشترك في الباقه
+        // المجانيه او اي باقه تانيه»): FreeTrial.Start («ابدأ المجانية» in «باقتي») and FreeTrial.StartQuiet (the phone app's first sign-in).
+        // Not the sign-ups that start it themselves («ابدأ مجانًا», the app, Sellybot's WhatsApp): their own welcome already says it began.
+        public static string TrialStarted(SqlConnection c, int storeId)
+        {
+            try
+            {
+                var s = Db.StoreById(c, storeId); if (s == null || !s.TrialAt.HasValue || s.PlanId.HasValue) return null;
+                var ends = Billing.TrialEnds(c, s);
+                int days = Billing.TrialDays(c, DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc)), msgs = Billing.FreeMessages(c), waDays = WaAccount.FreeDays(c);
+                string store = (s.Name ?? "").Trim(), dayWord = days == 1 ? "يوم" : days == 2 ? "يومين" : days <= 10 ? days + " أيام" : days + " يوم";
+                var t = new StringBuilder(); var links = new List<string[]>();
+                t.Append("🎁 *تجربتك المجانية بدأت يا " + store + "!*\n")
+                 .Append("اشتركت في «المجانية»: " + dayWord + " بكل مميزات Sellybot، لحد " + Day(ends) + (msgs > 0 ? "، وفيها " + msgs.ToString("#,0", CultureInfo.InvariantCulture) + " رسالة" : "") + ".");
+                t.Append("\n\n*ابدأ من هنا:*\n1️⃣ ضيف بيانات متجرك (المنتجات والأسعار والشحن) عشان المساعد يرد على زباينك صح.");
+                links.Add(new[] { "ضيف بيانات متجرك", Site + "dashboard.html#data" });
+                if (!Linked(s))
+                {
+                    t.Append("\n2️⃣ اربط رقم واتساب متجرك" + (waDays > 0 ? " (" + (waDays == 1 ? "يوم" : waDays == 2 ? "يومين" : waDays + " أيام") + " ببلاش من أول ما تربطه)" : "") + ".");
+                    links.Add(new[] { "اربط رقم الواتساب", Site + "dashboard.html#wa" });
+                }
+                t.Append("\n" + (Linked(s) ? "2️⃣" : "3️⃣") + " اربط الماسنجر والإنستجرام.");
+                links.Add(new[] { "اربط الماسنجر والإنستجرام", Site + "dashboard.html#social" });
+                links.Add(new[] { "فيديوهات قصيرة بتشرح كل حاجة", Site + "reels.html" });
+                t.Append("\n\nولما التجربة تخلص، اشترك في باقة من «باقتي» والمساعد يفضل شغال من غير ما يقف.");
+                links.Add(new[] { "«باقتي»: أيامك ورصيد رسايلك", Site + "dashboard.html#plan" });
+                links.Add(new[] { "محتاج مساعدة؟ كلّمنا على الواتساب", Support(c) });
+                var m = new Msg { Wa = t + Links(links), Title = "🎁 تجربتك المجانية بدأت", Route = "/m/home", Key = "sb-trial-start-" + s.Id,
+                    Body = "بكل المميزات لحد " + Day(ends) + (msgs > 0 ? "، و" + StoreEvents.Ar(msgs) + " رسالة" : "") + ". ابدأ بإضافة بيانات متجرك." };
+                return Send(c, s, m);
+            }
+            catch (Exception ex) { Log.Error(ex); return null; }
+        }
+
+        // a request sent from «باقتي» (SuperAdmin's plan-request): «وصلنا طلبك» at once, so the merchant isn't left waiting in silence until
+        // the admin decides (Decided then sends the welcome to the plan, or the reason it was refused)
+        public static string Received(SqlConnection c, int requestId)
+        {
+            try
+            {
+                int storeId; string what, plan, kind; decimal amount;
+                using (var cmd = Db.Cmd(c, "SELECT StoreId, What, PlanName, Kind, AmountEgp FROM dbo.PlanRequests WHERE Id=@id AND Status='pending'", "@id", requestId))
+                using (var r = cmd.ExecuteReader())
+                {
+                    if (!r.Read()) return null;
+                    storeId = (int)r[0]; what = r[1] as string ?? "new"; plan = r[2] as string; kind = r[3] as string ?? "plan"; amount = r[4] == DBNull.Value ? 0 : Convert.ToDecimal(r[4]);
+                }
+                var s = Db.StoreById(c, storeId); if (s == null) return null;
+                string w; if (!What.TryGetValue(what, out w)) w = "الاشتراك";
+                string about = w + (string.IsNullOrWhiteSpace(plan) || kind == "wa" || kind == "shop" || kind == "topup" ? "" : " في باقة «" + plan.Trim() + "»");
+                var t = "📩 *وصلنا طلب " + about + " يا " + (s.Name ?? "").Trim() + "*\n" +
+                        (amount > 0 ? "المبلغ: " + amount.ToString("#,0", CultureInfo.InvariantCulture) + " ج.م.\nهنراجع التحويل ونفعّل طلبك في أسرع وقت، " : "هنراجعه ونفعّله في أسرع وقت، ") +
+                        "وأول ما يتفعّل هيوصلك رسالة هنا." +
+                        Links(new[] { new[] { "تابع طلبك من «باقتي»", Site + "dashboard.html#plan" }, new[] { "عندك سؤال؟ كلّمنا على الواتساب", Support(c) } });
+                return Send(c, s, new Msg { Wa = t, Title = "📩 وصلنا طلب " + w, Body = "هنراجعه ونفعّله في أسرع وقت، ويوصلك إشعار أول ما يتفعّل.", Route = "/m/plan", Key = "req-" + requestId + "-received" });
+            }
+            catch (Exception ex) { Log.Error(ex); return null; }
+        }
+
         // ---------- sending ----------
 
         // the phone app at once (one insert), WhatsApp in the background; why WhatsApp can't go, or null
