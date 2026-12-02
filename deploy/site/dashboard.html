@@ -4832,12 +4832,15 @@
   function backTo() { var b = ""; try { b = new URLSearchParams(location.search).get("back") || ""; } catch (e) { } return /^calculator.html(#[A-Za-z0-9=&._-]{0,600})?$/.test(b) || b === "reviews.html#rate" ? b : ""; }
   function showApp(fresh) {
     if (backTo()) { var bk = backTo(); setTimeout(function () { location.replace(bk); }, 300); return; }   // a moment for the sign-up pixel
+    // a «متجري» link (#shop/info, the reels' buttons) on a closed account whose «متجري» is still open: render() → applyLock() draws the
+    // lock with go(current) first, which rewrites the address, so it's read before (the other closed pages keep going where the lock sends them)
+    var hash0 = location.hash, hashNow = function () { return me && me.lock && me.lock.shop && (hash0 === "#shop" || hash0.indexOf("#shop/") === 0) ? hash0 : location.hash; };
     $("authView").hidden = true; $("appView").hidden = false; $("navLinks").hidden = false; $("menuBtn").hidden = false; $("acct").hidden = false; heroStop();
     $("adminTabBtn").hidden = !me.isAdmin;
     // Messenger + Instagram: hidden until it opens to everyone (MetaApp.Visible), and when the plan has neither (applyPlanView)
     render(); loadItems(); mountHelpChat(); adsTick();
     // a link from a message (the welcome, «رسالة للتجار»'s step-by-step ones) still opens its page after signing in
-    var want = fresh && !/^#(customers\/\d{8,15}|order\/\d{1,12}|shop(\/[a-z]+)?|calc|data|wa|social|telegram|install|look|settings|offers|plan)$/.test(location.hash) ? "" : (location.hash || "").replace("#", ""), file = /^customers\/(\d{8,15})$/.exec(want);   // #customers/2010… = that customer's file
+    var want = fresh && !/^#(customers\/\d{8,15}|order\/\d{1,12}|shop(\/[a-z]+)?|calc|data|wa|social|telegram|install|look|settings|offers|plan)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15})$/.exec(want);   // #customers/2010… = that customer's file
     var ordH = /^order\/(\d{1,12})$/.exec(want);   // #order/12 = that «متجري» order (the order chips of «💬 محادثاتي»)
     if (ordH) want = "home";
     if (file) want = "customers";
@@ -8423,7 +8426,7 @@
   // They download all together and run in this order (async=false): one after the other took ~0.7 s each on the live site.
   // Browsers and Cloudflare keep shop-admin/ a week (web.template.config), so a change needs a new SHOP_V. The deploy
   // (ci-deploy.ps1) also adds the files' own fingerprint to SHOP_V, so a forgotten bump can't leave anyone on old files.
-  var shopFiles = null, SHOP_V = "20261202s", shopCss = false, shopGot = 0, shopDone = [];
+  var shopFiles = null, SHOP_V = "20261202t", shopCss = false, shopGot = 0, shopDone = [];
   var SHOP_JS = ["app", "qr", "catalog", "sell", "desk", "look", "ship", "deliver", "team", "rew", "ship2", "card", "cat", "seasons", "abtest", "domain", "api"];
   function shopUrl(f) { return "shop-admin/" + f + "?v=" + SHOP_V; }
   function shopLoad() {

@@ -429,7 +429,8 @@ namespace RiwaqChat
                 { "popup", Popup(c, x) },
                 { "rw", ShopRew.Public(x.Row) }, { "card", ShopCard.FrontJson(c, x) },
                 { "capi", !x.Preview && ShopAds.On(c, x.Row) },   // «القياس من السيرفر»: the page gives its pixel calls an event id
-                { "chat", new Dictionary<string, object> { { "on", x.Store.Status == "active" }, { "store", x.Store.Slug }, { "v", (Load("~/widget.js") ?? new FileCopy { Tag = "1" }).Tag }, { "bot", x.Store.BotName ?? "" } } }
+                { "chat", new Dictionary<string, object> { { "on", x.Store.Status == "active" && ShopJson.Bool(ShopJson.At(ShopJson.Sub(set, "bot"), "on"), true) },   // off: no bubble and no «اسأل المساعد» in any template (the owner's «مساعد المتجر» switch)
+                     { "store", x.Store.Slug }, { "v", (Load("~/widget.js") ?? new FileCopy { Tag = "1" }).Tag }, { "bot", x.Store.BotName ?? "" } } }
             };
         }
         static string Px(Dictionary<string, object> set, string k) { return ShopJson.Str(ShopJson.At(ShopJson.Sub(set, "pixel"), k), 40); }

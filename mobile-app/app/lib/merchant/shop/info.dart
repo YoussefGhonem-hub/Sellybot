@@ -1,5 +1,5 @@
 // /m/shop-info: «البيانات» (app.js V.info): the name, the link and the kind of store; contact and social pages; the seller's data the law
-// asks for; ordering; «التذكير والملخص اليومي» (desk.js V.feat: alerts.daily / dailyWa / remind / remindWa / delivered); the days to
+// asks for; «مساعد المتجر» (settings.bot.on: the chat bubble on the store's pages, ShopFront chat.on); ordering; «التذكير والملخص اليومي» (desk.js V.feat: alerts.daily / dailyWa / remind / remindWa / delivered); the days to
 // return; the vacation. «احفظ» = POST {a:"info", name, nameEn, slug, biz} then {a:"settings", settings}
 // (ShopLook.CleanSettings merges each part with what the store had). A live store's new name or link waits for the admin.
 import 'package:go_router/go_router.dart';
@@ -38,6 +38,8 @@ class _InfoFormState extends State<_InfoForm> {
   late final returnsDays = TextEditingController(text: numText(set.i('returnsDays', 14) == 0 ? 14 : set.i('returnsDays', 14)));
   late final order = {for (final k in ['phone2', 'area', 'waBtn', 'confirm']) k: set.m('order')[k] != false};
   late bool alertWa = set.m('alerts')['wa'] != false;
+  // «مساعد المتجر يظهر في المتجر»: on unless turned off
+  late bool botOn = set.m('bot')['on'] != false;
   // «التذكير والملخص اليومي» (desk.js V.feat, ShopVisits.cs): on unless turned off
   late final remind = {for (final k in ['daily', 'dailyWa', 'remind', 'remindWa', 'delivered']) k: set.m('alerts')[k] != false};
   late bool vacOn = set.m('vacation').b('on');
@@ -65,6 +67,7 @@ class _InfoFormState extends State<_InfoForm> {
         'legal': {for (final e in lg.entries) e.key: e.value.text.trim()},
         'order': {'min': numOf(min), 'maxQty': numOf(maxQty), ...order},
         'alerts': {'wa': alertWa, ...remind},
+        'bot': {'on': botOn},
         'returnsDays': numOf(returnsDays),
         'vacation': {'on': vacOn, 'until': vacUntil, 'msg': twoText(vacMsg)},
       },
@@ -139,6 +142,20 @@ class _InfoFormState extends State<_InfoForm> {
             f(lg['address']!, 'عنوان البايع (مطلوب)', max: 200),
             f(lg['reg']!, 'رقم السجل التجاري', helper: 'لو عندك', ltr: true, max: 40),
             f(lg['tax']!, 'الرقم الضريبي', helper: 'لو عندك', ltr: true, max: 40),
+          ]),
+          FormCard(title: 'مساعد المتجر', children: [
+            SwitchRow(
+                title: 'المساعد يظهر في المتجر',
+                sub: 'فقاعة الشات اللي بترد على زباينك في صفحات المتجر. لو قفلته بتختفي هي وأزرار «اسأل المساعد» من كل الصفحات خلال دقيقة، والواتساب ومسنجر مابيتأثروش.',
+                value: botOn,
+                onChanged: (v) => setState(() {
+                      botOn = v;
+                      dirty = true;
+                    })),
+            // the bot can't answer now (ShopOwner botCan: no plan running, or its messages used up) and the bubble is still on
+            if (st['botCan'] == false && botOn)
+              Note('البوت مش بيرد على الزباين دلوقتي\nمفيش باقة شغالة للبوت، أو رسايلها خلصت. الزبون اللي يكتبله في المتجر هيلاقيه بيقول «مش متاح»، فاقفله لحد ما يرجع يرد.',
+                  color: s.warn, icon: '⚠️'),
           ]),
           FormCard(title: 'الطلبات', children: [
             NumField(min, 'أقل قيمة للطلب', suffix: 'ج', helper: 'فاضي = مفيش حد أدنى', onChanged: (_) => mark()),
