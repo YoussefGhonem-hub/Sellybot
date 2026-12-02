@@ -1,17 +1,18 @@
 // «داتا المتجر» (api/knowledge.ashx, KnowledgeHandler.cs), the web's data-panel="data": the tab (MDataScreen, when «متجري» isn't open)
 // and /m/data on top. Everything the assistant knows about the store:
-//   - this month's use, the data's size, the chat link
-//   - the owner's own data: «➕ اكتب نص» (add {title, content}), a file from the phone's files / iCloud / Drive (upload, multipart
+//   (2026-12-02, the user) the owner's own files and texts only, the web's way: «➕ ضيف داتا جديدة» = the data's size, then two ways in
+//   - «ارفع ملف»: a file from the phone's files / iCloud / Drive (upload, multipart
 //     "file" + "title"): txt, md, csv always, pdf / docx / xlsx when the plan has «files», up to 10 MB
 //   - the list; a part opens in /m/data/:id to read, edit (update {id, title, content}) or delete (delete {id}, red)
-//   - Shopify / EasyOrders: where each one stands (/m/shopify, /m/easyorders) and the parts pulled from it, read only
+//   - «اكتب نص» (add {title, content}), or from a ready shape (_tpls: ?tpl=ship|ret|faq|info)
+//   - Shopify / EasyOrders are in «ربط بحساباتك» (/m/shopify, /m/easyorders, each with the parts pulled from it: SyncedParts); here
+//     only a line that says so when one is linked
 //   - when «متجري» is open, one line says the server leaves the Shopify / EasyOrders data out meanwhile (the web doesn't say it)
-// /m/data/:id (0 = a new text; ?tpl=ship = EasyOrders' shipping template) is the web's #editor.
+// /m/data/:id (0 = a new text; ?tpl= a ready shape) is the web's #editor.
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/me.dart';
-import '../../core/sales.dart';
 import '../../ui/files.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
@@ -136,21 +137,13 @@ class _DataBodyState extends State<DataBody> {
     final me = Me.I.value;
     final items = d.ls('items');
     final files = items.where((it) => !_synced(it.s('type'))).toList();
-    final shop = items.where((it) => it.s('type') == 'shopify').toList();
-    final eoItems = items.where((it) => it.s('type') == 'easyorders').toList();
-    final canSh = Me.I.can('shopify'), canEo = Me.I.can('easyorders');
+    final shop = items.where((it) => it.s('type') == 'shopify').length;
+    final eoItems = items.where((it) => it.s('type') == 'easyorders').length;
     return Items([
-      Text('كل اللي المساعد بيعرفه عن متجرك، ومنه بيرد على زباينك', style: TextStyle(color: s.muted)),
+      Text('ملفاتك والنصوص اللي بتكتبها: منتجات، أسعار، شحن، أسئلة شائعة. المساعد بيرد منها على زباينك.', style: TextStyle(color: s.muted, height: 1.5)),
       ?shopNote(context),
-      _stats(context, me),
-      if (canSh || canEo) ...[
-        const Text('مصادر الداتا', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
-        if (canSh) _source(context, '🛍️', 'متجرك على Shopify', _shopInfo(me), '/m/shopify'),
-        if (canEo) _source(context, '🟢', 'متجرك على EasyOrders', _eoInfo(me), '/m/easyorders'),
-        Text('⚖️ لو نفس المعلومة موجودة في ملفاتك وفي متجرك (Shopify أو EasyOrders) ومختلفة، المساعد بياخد بكلام ملفاتك. ولو مش موجودة في ملفاتك، بياخدها من متجرك.',
-            style: TextStyle(color: s.muted, fontSize: 13, height: 1.5)),
-      ],
-      _add(context),
+      _add(context, me),
+      ?_linked(context, me, shop, eoItems),
       Section(
         title: '📁 الداتا اللي ضفتها${files.isNotEmpty ? ' (${fmt(files.length)})' : ''}',
         sub: files.isNotEmpty ? 'دوس على أي جزء عشان تشوفه أو تعدّله' : null,
@@ -158,110 +151,99 @@ class _DataBodyState extends State<DataBody> {
             ? [
                 CardBox(
                     child: Text(
-                        'لسه مفيش ملفات. ارفع ملف أو اكتب نص فيه المنتجات والأسعار والشحن والأسئلة الشائعة، والمساعد هيرد منها.${shop.isNotEmpty ? ' (المساعد بيرد دلوقتي من داتا Shopify بس.)' : eoItems.isNotEmpty ? ' (المساعد بيرد دلوقتي من داتا EasyOrders بس.)' : ''}',
+                        'لسه مفيش ملفات. ارفع ملف أو اكتب نص فيه المنتجات والأسعار والشحن والأسئلة الشائعة، والمساعد هيرد منها.${shop > 0 ? ' (المساعد بيرد دلوقتي من داتا Shopify بس.)' : eoItems > 0 ? ' (المساعد بيرد دلوقتي من داتا EasyOrders بس.)' : ''}',
                         style: TextStyle(color: s.muted, height: 1.55))),
               ]
             : [for (final it in files) _item(context, it)],
       ),
-      if (shop.isNotEmpty)
-        Section(title: '🛍️ الداتا اللي اتسحبت من Shopify', sub: 'بتتحدث لوحدها، ومش بتتعدّل من هنا', children: [for (final it in shop) _item(context, it)]),
-      if (eoItems.isNotEmpty)
-        Section(title: '🟢 الداتا اللي اتسحبت من EasyOrders', sub: 'بتتحدث لوحدها، ومش بتتعدّل من هنا', children: [for (final it in eoItems) _item(context, it)]),
     ]);
   }
 
-  Widget _stats(BuildContext context, Json me) {
-    final mu = me.m('usage'), kn = me.m('knowledge'), pl = me.m('plan');
-    final pctUsed = mu.n('pct').round();
-    final hint = mu.b('trial')
-        ? (mu.b('trialEnded') ? (noSales ? 'التجربة المجانية خلصت، والمساعد واقف' : 'التجربة المجانية خلصت، اشترك في باقة عشان المساعد يرجع يرد') : 'فاضل ${fmt(mu.i('msgLeft'))} رسالة من ${fmt(mu.i('msgLimit'))} في التجربة المجانية')
-        : pl.b('expired')
-            ? (noSales ? 'الباقة خلصت، والمساعد واقف' : 'الباقة خلصت، جدّدها عشان المساعد يرجع يرد')
-            : 'فاضل حوالي ${fmt(mu.i('msgLeft'))} رسالة في باقتك';
-    final dpct = kn.n('maxChars') > 0 ? (kn.n('chars') * 100 / kn.n('maxChars')).round().clamp(0, 100) : 0;
+  /// a linked store: its products are on its own screen now («🔗 ربط بحساباتك»), and the files win when both say something
+  Widget? _linked(BuildContext context, Json me, int shop, int eo) {
     final s = Sb.of(context);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      KpiGrid([
-        Kpi(label: 'الاستهلاك الشهر ده', value: 'استخدمت ${fmt(mu.b('trial') ? mu.i('trialUsed') : mu.i('messages'))} رسالة', sub: '${pctUsed >= 80 ? '⚠️ ' : ''}$hint', color: pctUsed >= 80 ? s.err : null),
-        Kpi(
-            label: 'حجم داتا المتجر',
-            value: fmtSize(kn.n('chars')),
-            sub: 'من أصل ${fmtSize(kn.n('maxChars'))} · ${kn.s('mode') == 'search' ? '🔎 وضع البحث: الداتا كبيرة، فالمساعد بيدوّر فيها مع كل سؤال' : 'كل الداتا بتتقري مع كل سؤال'}'),
-      ]),
-      const SizedBox(height: 8),
-      UsageBar(dpct.toDouble()),
-      const SizedBox(height: 12),
-      Text('لينك الشات بتاعك', style: TextStyle(color: s.muted, fontSize: 13)),
-      const SizedBox(height: 4),
-      CopyBox(chatLink(), share: true),
-    ]);
-  }
-
-  String _shopInfo(Json me) {
-    final sh = me.m('shopify');
-    if (sh.s('domain').isEmpty) return 'مش مربوط · اربطه في دقايق';
-    if (sh.s('status').startsWith('⚠️')) return '⚠️ مربوط، بس آخر تحديث فشل';
-    return '${sh.b('full') ? 'ربط كامل' : 'ربط سريع'} · ${sh.s('status')}${sh.s('syncedAt').isNotEmpty ? ' · ${ago(sh.s('syncedAt'))}' : ''}';
-  }
-
-  String _eoInfo(Json me) {
-    final eo = me.m('easyorders');
-    if (!eo.b('connected')) return 'مش مربوط · اربطه بضغطة';
-    if (eo.s('status').startsWith('⚠️')) return '⚠️ مربوط، بس آخر تحديث فشل';
-    return '${eo.s('status', 'مربوط')}${eo.s('syncedAt').isNotEmpty ? ' · ${ago(eo.s('syncedAt'))}' : ''}';
-  }
-
-  Widget _source(BuildContext context, String icon, String title, String info, String path) {
-    final s = Sb.of(context);
+    final sh = me.m('shopify').s('domain').isNotEmpty, e = me.m('easyorders').b('connected');
+    if (!sh && !e && shop == 0 && eo == 0) return null;
+    final names = [if (sh || shop > 0) 'Shopify', if (e || eo > 0) 'EasyOrders'].join(' و');
+    String n(int k) => k > 0 ? ' · ${fmt(k)} ${k == 1 ? 'جزء' : 'أجزاء'}' : '';
     return CardBox(
-      onTap: () async {
-        await context.push(path);
-        if (mounted) await key.currentState?.reload();
-      },
-      child: Row(children: [
-        Text(icon, style: const TextStyle(fontSize: 22)),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text(info, style: TextStyle(color: s.muted, fontSize: 13)),
-          ]),
-        ),
-        Icon(Icons.chevron_left_rounded, color: s.muted),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('🔗 منتجاتك اللي على $names بتتحدث لوحدها من صفحتها في «ربط بحساباتك». ولو نفس المعلومة موجودة هنا ومختلفة، المساعد بياخد بكلام ملفاتك ونصوصك.',
+            style: TextStyle(color: s.muted, fontSize: 13, height: 1.6)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          if (sh || shop > 0) OutlinedButton(onPressed: () => context.push('/m/shopify'), child: Text('🛍️ Shopify${n(shop)} ←')),
+          if (e || eo > 0) OutlinedButton(onPressed: () => context.push('/m/easyorders'), child: Text('🟢 EasyOrders${n(eo)} ←')),
+        ]),
       ]),
     );
   }
 
-  Widget _add(BuildContext context) {
+  /// one of the two ways in: a card with its icon, name and line
+  Widget _way(BuildContext context, String icon, String title, String sub, List<Widget> children) {
+    final s = Sb.of(context);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(16), border: Border.all(color: s.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(
+              width: 42, height: 42, alignment: Alignment.center,
+              decoration: BoxDecoration(color: s.card, borderRadius: BorderRadius.circular(13), border: Border.all(color: s.line)),
+              child: Text(icon, style: const TextStyle(fontSize: 20))),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              Text(sub, style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.45)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        ...children,
+      ]),
+    );
+  }
+
+  Widget _add(BuildContext context, Json me) {
     final s = Sb.of(context);
     final files = Me.I.can('files');
+    final kn = me.m('knowledge');
+    final dpct = kn.n('maxChars') > 0 ? (kn.n('chars') * 100 / kn.n('maxChars')).round().clamp(0, 100) : 0;
     return Panel(
-      title: 'ضيف داتا جديدة',
-      sub: 'ارفع ملف أو اكتب نص: منتجات، أسعار، شحن، أسئلة شائعة، أي حاجة عايز المساعد يعرفها.',
+      title: '➕ ضيف داتا جديدة',
+      sub: 'اختار طريقة: ارفع ملف عندك، أو اكتب المعلومة بنفسك.',
       children: [
-        Field(upTitle, 'اسم واضح للملف اللي هترفعه (اختياري)', hint: 'مثلًا: كتالوج المنتجات والأسعار 2026', maxLength: 200, helper: 'لو فاضي هنستخدم اسم الملف'),
         Row(children: [
-          Expanded(child: FilledButton.icon(onPressed: uploading ? null : _upload, icon: const Icon(Icons.attach_file_rounded), label: const Text('📎 اختار ملف'))),
-          const SizedBox(width: 8),
-          Expanded(child: OutlinedButton(onPressed: () => _open(0), child: const Text('➕ اكتب نص'))),
+          Text('حجم الداتا ', style: TextStyle(color: s.muted, fontSize: 13)),
+          Text(fmtSize(kn.n('chars')), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+          Text(' من ${fmtSize(kn.n('maxChars'))}', style: TextStyle(color: s.muted, fontSize: 13)),
         ]),
-        Text(files ? 'TXT · CSV · PDF · Word (.docx) · Excel (.xlsx) — لحد 10 ميجا، من ملفات الموبايل أو iCloud أو Drive' : 'TXT · CSV — لحد 10 ميجا، من ملفات الموبايل أو iCloud أو Drive',
-            style: TextStyle(color: s.muted, fontSize: 12.5)),
-        if (uploading) LinearProgressIndicator(value: progress != null && progress! < 1 ? progress : null),
-        if (upMsg.isNotEmpty) Msg(upMsg, ok: upOk),
+        UsageBar(dpct.toDouble()),
+        const SizedBox(height: 4),
+        _way(context, '📎', 'ارفع ملف',
+            files ? 'TXT · CSV · PDF · Word (.docx) · Excel (.xlsx) — لحد 10 ميجا، من ملفات الموبايل أو iCloud أو Drive' : 'TXT · CSV — لحد 10 ميجا، من ملفات الموبايل أو iCloud أو Drive', [
+          Field(upTitle, 'اسم واضح للملف (اختياري)', hint: 'مثلًا: كتالوج المنتجات والأسعار 2026', maxLength: 200, helper: 'لو فاضي هنستخدم اسم الملف'),
+          FilledButton.icon(onPressed: uploading ? null : _upload, icon: const Icon(Icons.attach_file_rounded), label: const Text('اختار ملف')),
+          if (uploading) ...[const SizedBox(height: 8), LinearProgressIndicator(value: progress != null && progress! < 1 ? progress : null)],
+          if (upMsg.isNotEmpty) ...[const SizedBox(height: 8), Msg(upMsg, ok: upOk)],
+        ]),
+        _way(context, '✍️', 'اكتب نص', 'معلومة مش في ملف؟ اكتبها بنفسك، أو ابدأ من نموذج جاهز.', [
+          FilledButton.tonal(onPressed: () => _open(0), child: const Text('✍️ اكتب نص جديد')),
+          const SizedBox(height: 10),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final t in _tpls.entries) ActionChip(label: Text(t.value.$1), onPressed: () => _open(0, tpl: t.key)),
+          ]),
+        ]),
         const Expand(
-          title: '📝 مهم: اكتب تفاصيل كل منتج',
-          child: Text('إحنا مش بنحفظ صور منتجاتك، حتى لو جوه الملف: المساعد بيعرف منتجاتك من الوصف اللي انت بتكتبه بس. فلما زبون يبعت صورة منتج ويسأل «بكام؟»، المساعد بيقارن الصورة بالوصف ده.\n'
+          title: '💡 إزاي تكتب داتا المساعد يفهمها ويرد منها صح؟',
+          child: Text('📝 اكتب تفاصيل كل منتج: إحنا مش بنحفظ صور منتجاتك، حتى لو جوه الملف. المساعد بيعرف منتجاتك من الوصف اللي انت بتكتبه بس، فلما زبون يبعت صورة منتج ويسأل «بكام؟»، المساعد بيقارن الصورة بالوصف ده.\n'
               'كل ما تكتب لكل منتج الكود والاسم والسعر وشكله (اللون، الخامة، أي تفصيلة مميزة) والمقاسات والألوان المتاحة، كل ما المساعد يلاقي المنتج الصح أسرع ويرد صح.\n\n'
               '❌ كده مش كفاية: فستان أسود – 350 ج\n'
               '✅ كده المساعد يلاقيه على طول: كود 105 · فستان «ليلى» · 350 ج.م. فستان سواريه أسود طويل، كُم شيفون طويل، حزام دهبي على الوسط، قماش كريب. المقاسات: S – M – L – XL · الألوان: أسود، كحلي\n\n'
               'في Excel خلّي لكل حاجة عمود: الكود · الاسم · السعر · الوصف · المقاسات · الألوان.\n'
-              '💡 اكتب نفس الكود على صور المنتجات اللي بتنزّلها في الستوري والبوستات. لو زبون بعتلك سكرين شوت منها على الواتساب، المساعد بيقرا الكود من الصورة ويعرف المنتج على طول.',
-              style: TextStyle(height: 1.6, fontSize: 13.5)),
-        ),
-        const Expand(
-          title: '💡 إزاي تسمّي ملفاتك عشان المساعد يلاقي المعلومة أسرع؟',
-          child: Text('سمّي كل ملف أو نص باسم بيوصف اللي جواه، مثلًا "أسعار منتجات التنظيف - نوفمبر 2026" أو "سياسة الشحن والاسترجاع" بدل "file1.pdf" أو "مستند جديد". ولو المعلومة اتغيرت، عدّل الملف القديم بدل ما ترفع نسخة جديدة جنبه.',
+              '💡 اكتب نفس الكود على صور المنتجات اللي بتنزّلها في الستوري والبوستات. لو زبون بعتلك سكرين شوت منها على الواتساب، المساعد بيقرا الكود من الصورة ويعرف المنتج على طول.\n\n'
+              '🏷️ سمّي كل ملف ونص اسم واضح بيوصف اللي جواه، مثلًا "أسعار منتجات التنظيف - نوفمبر 2026" أو "سياسة الشحن والاسترجاع" بدل "file1.pdf" أو "مستند جديد". ولو المعلومة اتغيرت، عدّل الملف القديم بدل ما ترفع نسخة جديدة جنبه.',
               style: TextStyle(height: 1.6, fontSize: 13.5)),
         ),
       ],
@@ -290,6 +272,15 @@ class _DataBodyState extends State<DataBody> {
   }
 }
 
+/// «اكتب نص» from a ready shape (the web's DN_TPL): ?tpl= key → (the chip, the title, the text); ship is also EasyOrders' missing pieces
+const _tpls = <String, (String, String, String)>{
+  'ship': ('🚚 الشحن والتوصيل', 'معلومات الشحن والتوصيل والاسترجاع', _shipTpl),
+  'ret': ('↩️ الاستبدال والاسترجاع', 'سياسة الاستبدال والاسترجاع',
+      'الاستبدال:\n- خلال ___ يوم من الاستلام\n- شرط المنتج: ___\n- مصاريف الشحن في الاستبدال على: ___\n\nالاسترجاع:\n- خلال ___ يوم من الاستلام\n- الفلوس بترجع خلال ___ يوم، عن طريق: ___\n- منتجات مش بتترجع: ___\n'),
+  'faq': ('❓ أسئلة بتتكرر', 'أسئلة بتتكرر وإجاباتها', 'س: ___؟\nج: ___\n\nس: ___؟\nج: ___\n\nس: ___؟\nج: ___\n'),
+  'info': ('🕒 المواعيد والتواصل', 'المواعيد والتواصل', 'مواعيد الشغل: من ___ لـ ___، أيام ___\nالعنوان أو الفروع: ___\nرقم التواصل: ___\nطرق الدفع: ___\n'),
+};
+
 /// EasyOrders' missing pieces, written once by the owner (the web's EO_SHIP_TPL)
 const _shipTpl = 'أسعار الشحن:\n- القاهرة والجيزة: ___\n- الإسكندرية: ___\n- الدلتا والقناة: ___\n- الصعيد: ___\n\n'
     'مدة التوصيل:\n- القاهرة والجيزة: من ___ لـ ___ أيام\n- باقي المحافظات: من ___ لـ ___ أيام\n\n'
@@ -317,11 +308,12 @@ class _KnowledgeEditorState extends State<KnowledgeEditor> {
   @override
   void initState() {
     super.initState();
-    if (isNew && widget.tpl == 'ship') {
-      // the first blank chosen, ready to type over (the web's eoShipTpl)
-      title.text = 'معلومات الشحن والتوصيل والاسترجاع';
-      content.text = _shipTpl;
-      final i = _shipTpl.indexOf('___');
+    final t = _tpls[widget.tpl];
+    if (isNew && t != null) {
+      // the first blank chosen, ready to type over (the web's dnTpl)
+      title.text = t.$2;
+      content.text = t.$3;
+      final i = t.$3.indexOf('___');
       content.selection = TextSelection(baseOffset: i, extentOffset: i + 3);
     }
     content.addListener(() {
@@ -456,5 +448,54 @@ class _KnowledgeEditorState extends State<KnowledgeEditor> {
       ]);
     }
     return SbPage(title: head, body: body);
+  }
+}
+
+/// the parts pulled from Shopify / EasyOrders, read only: on the store's own screen (they left «داتا المتجر» on 2026-12-02)
+class SyncedParts extends StatefulWidget {
+  final String type, title;
+  const SyncedParts({super.key, required this.type, required this.title});
+  @override
+  State<SyncedParts> createState() => _SyncedPartsState();
+}
+
+class _SyncedPartsState extends State<SyncedParts> {
+  List<Json>? items;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final d = asJson(await Api.I.get('knowledge.ashx'));
+      if (mounted) setState(() => items = d.ls('items').where((it) => it.s('type') == widget.type).toList());
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    final l = items;
+    if (l == null || l.isEmpty) return const SizedBox.shrink();
+    return Section(title: widget.title, sub: 'بتتحدث لوحدها، ومش بتتعدّل من هنا', children: [
+      for (final it in l)
+        CardBox(
+          onTap: () => context.push('/m/data/${it.i('id')}'),
+          child: Row(children: [
+            Text(_icon[it.s('type')] ?? '📄', style: const TextStyle(fontSize: 22)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(it.s('title'), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text('${fmt(it.i('chars'))} حرف · اتحدثت ${it.s('updated')}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+              ]),
+            ),
+            Text('عرض', style: TextStyle(color: s.brand, fontSize: 13)),
+          ]),
+        ),
+    ]);
   }
 }

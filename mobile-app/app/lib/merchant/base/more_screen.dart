@@ -35,19 +35,19 @@ class MMoreScreen extends StatelessWidget {
           final inboxTab = me.can('inbox');
           final groups = <(String, List<_Item>)>[
             ('المساعد', [
-              const _Item('📚', 'داتا المتجر', '/m/data', sub: 'الملفات والنصوص اللي المساعد بيرد منها'),
+              const _Item('📚', 'داتا المتجر', '/m/data', sub: 'ملفاتك ونصوصك اللي المساعد بيرد منها'),
               const _Item('⚙️', 'المساعد', '/m/assistant', sub: 'اسمه وترحيبه وتعليماتك ليه'),
               const _Item('🎨', 'شكل الشات', '/m/chat-look'),
               const _Item('🛍️', 'ضيفه لمتجرك', '/m/install', sub: 'سطر الكود ولينك الشات'),
             ]),
-            ('القنوات', [
+            ('ربط بحساباتك', [
               const _Item('💬', 'واتساب', '/m/wa'),
               const _Item('📱', 'أرقام زيادة والفريق', '/m/wa-lines'),
               const _Item('🚀', 'مميزات الواتساب', '/m/growth', sub: 'السلة المتروكة، التقارير، «زبون محتاجك»'),
               if (v.b('meta') && (me.can('messenger') || me.can('instagram'))) const _Item('🔗', 'مسنجر وإنستجرام', '/m/meta'),
               if (me.can('telegram')) const _Item('✈️', 'تيليجرام', '/m/tg'),
-              if (me.can('shopify') || v.m('shopify').s('domain').isNotEmpty) const _Item('🟢', 'Shopify', '/m/shopify'),
-              if (me.can('easyorders') || v.m('easyorders').b('connected')) const _Item('🟠', 'EasyOrders', '/m/easyorders'),
+              if (me.can('shopify') || v.m('shopify').s('domain').isNotEmpty) const _Item('🛍️', 'Shopify', '/m/shopify', sub: 'المساعد يرد من منتجات متجرك'),
+              if (me.can('easyorders') || v.m('easyorders').b('connected')) const _Item('🟢', 'EasyOrders', '/m/easyorders', sub: 'المساعد يرد من منتجات متجرك'),
             ]),
             ('الزباين', [
               if (me.can('stats')) const _Item('📊', 'تحليلات متجري', '/m/stats', sub: 'كسبان ولا خسران، أحسن منتجاتك وزباينك'),

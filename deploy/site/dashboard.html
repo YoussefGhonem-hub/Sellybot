@@ -1059,6 +1059,38 @@
   .src-dot.ok{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 20%,transparent)}
   .src-dot.warn{background:#e8a33d;box-shadow:0 0 0 4px rgba(232,163,61,.2)}
   .src-rule{margin:10px 2px 16px;font-size:13px;color:var(--muted)}
+  /* «داتا المتجر» (2026-12-02): files and texts only */
+  .dn-add{margin-bottom:14px}
+  .dn-top{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}
+  .dn-top>div:first-child{flex:1 1 260px}
+  .dn-size{flex:0 1 240px;display:grid;gap:5px;font-size:13px;color:var(--muted)}
+  .dn-size b{color:var(--ink)}
+  .dn-size .bar{margin:0}
+  .dn-size .hint{margin:0;font-size:12px}
+  .dn-ways{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:760px){.dn-ways{grid-template-columns:1fr}}
+  .dn-way{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--soft);display:flex;flex-direction:column;gap:10px;min-width:0}
+  .dn-way-h{display:flex;gap:12px;align-items:center}
+  .dn-way-h b{display:block;font-size:16px}
+  .dn-way-h small{display:block;color:var(--muted);font-size:12.5px;line-height:1.5}
+  .dn-ic{width:42px;height:42px;flex:none;border-radius:13px;display:grid;place-items:center;font-size:21px;background:var(--card);border:1px solid var(--line)}
+  .dn-way .drop{background:var(--card);padding:18px 12px}
+  .dn-drop-ic{display:block;font-size:22px;margin-bottom:4px}
+  .dn-way label{margin:0;font-size:13px}
+  .dn-way label small{color:var(--muted);font-weight:400}
+  .dn-way input[type=text]{margin:0}
+  .dn-way .btn{align-self:flex-start}
+  .dn-tpls{display:flex;flex-wrap:wrap;gap:6px}
+  .dn-tpls button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;transition:border-color .15s,transform .15s}
+  .dn-tpls button:hover{border-color:var(--brand);transform:translateY(-1px)}
+  .dn-tips{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+  .dn-tips summary{cursor:pointer;font-weight:600;font-size:14.5px}
+  .dn-linked{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card)}
+  .dn-linked-t{flex:1 1 100%;margin:0;font-size:13.5px;color:var(--muted);line-height:1.7}
+  .dn-linked-t b{color:var(--ink)}
+  .dd-ic.lg img{width:22px;height:22px;object-fit:contain;display:block}
+  .dd-menu b .src-dot{display:inline-block;width:8px;height:8px;vertical-align:middle;margin-inline-start:4px;box-shadow:none}
+  .dd-menu b .src-dot:not(.ok):not(.warn){display:none}
   .src-rule b{color:var(--ink)}
   .src-panel{animation:fadeUp .35s cubic-bezier(.2,.8,.2,1)}
   .list-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 2px 10px}
@@ -2319,6 +2351,8 @@
         <div class="dd-menu" id="ddLink" role="menu" aria-label="ربط بحساباتك">
           <button data-tab="wa" role="menuitem"><span class="dd-ic br" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#25d366"/><path fill="#fff" transform="translate(2.6 2.6) scale(.78)" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></span><span><b>واتساب</b><small>المساعد يرد على رقم واتساب متجرك</small></span></button>
           <button data-tab="social" id="socialTabBtn" role="menuitem" hidden><span class="dd-ic br br2" aria-hidden="true"><svg viewBox="0 0 24 24"><defs><linearGradient id="ddMsG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0099ff"/><stop offset=".6" stop-color="#a033ff"/><stop offset=".9" stop-color="#ff5280"/><stop offset="1" stop-color="#ff7061"/></linearGradient></defs><path fill="url(#ddMsG)" d="M12 2C6.4 2 2 6.1 2 11.7c0 2.9 1.2 5.4 3.1 7.2.2.1.3.3.3.6l.1 1.8c0 .6.6.9 1.1.7l2-.9c.2-.1.4-.1.5 0 .9.3 1.9.4 2.9.4 5.6 0 10-4.1 10-9.7S17.6 2 12 2z"/><path fill="#fff" d="M6 14.5l2.9-4.7c.5-.7 1.5-.9 2.2-.4l2.3 1.8c.2.2.5.2.7 0l3.2-2.4c.4-.3 1 .2.7.6l-2.9 4.7c-.5.7-1.5.9-2.2.4l-2.3-1.8c-.2-.2-.5-.2-.7 0l-3.2 2.4c-.4.3-1-.2-.7-.6z"/></svg><svg viewBox="0 0 24 24"><defs><radialGradient id="ddIgG" cx=".3" cy="1.07" r="1.2"><stop offset="0" stop-color="#fdf497"/><stop offset=".08" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".62" stop-color="#d6249f"/><stop offset=".95" stop-color="#285aeb"/></radialGradient></defs><rect width="24" height="24" rx="7" fill="url(#ddIgG)"/><rect x="5" y="5" width="14" height="14" rx="4.2" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="12" cy="12" r="3.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="16.3" cy="7.7" r="1.1" fill="#fff"/></svg></span><span><b>مسنجر وإنستجرام</b><small>المساعد يرد على صفحتك والدايركت</small></span></button>
+          <button data-tab="shopify" data-feat="shopify" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-shopify.svg" alt=""></span><span><b>Shopify <i class="src-dot" id="srcShopDot"></i></b><small id="srcShopInfo">المساعد يرد من منتجات متجرك</small></span></button>
+          <button data-tab="easyorders" data-feat="easyorders" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-easyorders.png" alt=""></span><span><b>EasyOrders <i class="src-dot" id="srcEoDot"></i></b><small id="srcEoInfo">المساعد يرد من منتجات متجرك</small></span></button>
           <button data-tab="telegram" data-feat="telegram" role="menuitem"><span class="dd-ic br" aria-hidden="true"><svg viewBox="0 0 24 24"><defs><linearGradient id="ddTgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#37aee2"/><stop offset="1" stop-color="#1e96c8"/></linearGradient></defs><circle cx="12" cy="12" r="12" fill="url(#ddTgG)"/><path fill="#fff" d="M5.4 11.8l10.9-4.2c.5-.2 1 .1.8 1l-1.9 8.8c-.1.6-.5.8-1 .5l-2.8-2.1-1.4 1.3c-.1.2-.3.3-.6.3l.2-2.9 5.3-4.8c.2-.2 0-.3-.3-.1l-6.5 4.1-2.8-.9c-.6-.2-.6-.6.1-1z"/></svg></span><span><b>تيليجرام</b><small>المساعد يرد على بوت متجرك</small></span></button>
         </div>
       </div>
@@ -2654,7 +2688,7 @@
 
   <!-- data -->
   <section data-panel="data" hidden>
-    <div class="page-title"><div><h2>داتا المتجر</h2><p>كل اللي المساعد بيعرفه عن متجرك، ومنه بيرد على زباينك</p></div></div>
+    <div class="page-title"><div><h2>داتا المتجر</h2><p>ملفاتك والنصوص اللي بتكتبها: منتجات، أسعار، شحن، أسئلة شائعة. المساعد بيرد منها على زباينك.</p></div></div>
     <!-- «❓ أسئلة المساعد ماعرفش يرد عليها» (Gaps.cs, api/gaps.ashx): shown only while some wait for an answer -->
     <div class="card gp" id="gapsCard" hidden>
       <div class="gp-h"><b>❓ أسئلة المساعد ماعرفش يرد عليها</b><span class="gp-n" id="gapsCount"></span></div>
@@ -2662,54 +2696,50 @@
       <div id="gapsList"></div>
       <button class="btn ghost sm" id="gapsMore" type="button" hidden></button>
     </div>
+    <!-- the numbers that used to sit here are elsewhere now (usage: «باقتي», the chat link: «ضيفه لمتجرك»); kept hidden because the code
+         still fills them (instLink reads chatLink) -->
+    <div hidden>
     <div class="grid g4">
       <div class="card stat" id="usageCard"><div class="label">الاستهلاك الشهر ده</div><div class="value" id="usageVal">—</div><div class="bar" id="usageBar"><i style="width:0"></i></div><div class="hint" id="usageHint"></div><div class="hint ends" id="usageEnds"></div></div>
       <!-- WhatsApp: its own monthly subscription, unlimited messages; the bar is the time left in its month -->
       <div class="card stat" id="waStat"><div class="label">📱 رسايل الواتساب الشهر ده</div><div class="value" id="waStatVal">—</div><div class="bar wa" id="waStatBar"><i style="width:0"></i></div><div class="hint" id="waStatHint"></div><div class="hint ends" id="waStatEnds"></div></div>
-      <div class="card stat"><div class="label">حجم داتا المتجر</div><div class="value" id="dataVal">—</div><div class="bar" id="dataBar"><i style="width:0"></i></div><div class="hint" id="dataHint"></div></div>
       <div class="card stat"><div class="label">لينك الشات بتاعك</div>
         <input type="text" id="chatLink" class="ltr" readonly style="margin:6px 0 8px">
         <div class="row"><button class="btn sm" id="copyLink">نسخ</button><a class="btn ghost sm" id="openLink" target="_blank" rel="noopener">افتح الشات ↗</a></div>
       </div>
     </div>
-    <!-- where the assistant's knowledge comes from: two sources, one at a time -->
-    <h3 class="sec-title" data-feat="shopify easyorders">مصادر الداتا</h3>
-    <div class="sources" role="tablist" data-feat="shopify easyorders" aria-label="مصادر الداتا">
-      <button class="src on" type="button" role="tab" data-src="files" aria-selected="true">
-        <span class="src-ic">📁</span>
-        <span class="src-txt"><b>ملفاتك ونصوصك</b><small id="srcFilesInfo">…</small></span>
-        <span class="src-count" id="srcFilesCount">0</span>
-      </button>
-      <button class="src" type="button" role="tab" data-src="shopify" data-feat="shopify" aria-selected="false">
-        <span class="src-ic shop logo-tile"><img class="plogo" src="logo-shopify.svg" alt=""></span>
-        <span class="src-txt"><b>متجرك على Shopify</b><small id="srcShopInfo">…</small></span>
-        <span class="src-dot" id="srcShopDot" aria-hidden="true"></span>
-      </button>
-      <button class="src" type="button" role="tab" data-src="easyorders" data-feat="easyorders" aria-selected="false">
-        <span class="src-ic eo logo-tile"><img class="plogo" src="logo-easyorders.png" alt=""></span>
-        <span class="src-txt"><b>متجرك على EasyOrders</b><small id="srcEoInfo">…</small></span>
-        <span class="src-dot" id="srcEoDot" aria-hidden="true"></span>
-      </button>
     </div>
-    <div class="wa-warn" id="bothWarn" hidden style="margin:12px 2px 0">⚠️ متجرك مربوط بـ Shopify و EasyOrders، وباقتك دلوقتي بتسمح بمتجر واحد بس. الاتنين هيفضلوا شغالين، بس داتا المتجرين بتستهلك من رصيد رسايلك أكتر. رقّي باقتك من «باقتي»، أو ألغي ربط واحد منهم.</div>
-    <p class="src-rule" data-feat="shopify easyorders">⚖️ لو نفس المعلومة موجودة في ملفاتك وفي متجرك (Shopify أو EasyOrders) ومختلفة، المساعد بياخد بكلام <b>ملفاتك</b>. ولو مش موجودة في ملفاتك، بياخدها من متجرك.</p>
-
-    <!-- source 1: the owner's own files and texts -->
-    <div class="src-panel" id="srcFiles" role="tabpanel">
-      <div class="card" style="margin-bottom:12px">
-        <div class="row"><div><h3>ضيف داتا جديدة</h3><p class="sub" style="margin:0">ارفع ملف أو اكتب نص: منتجات، أسعار، شحن، أسئلة شائعة، أي حاجة عايز المساعد يعرفها.</p></div>
-          <span class="space"></span><button class="btn sm" id="addTextBtn">➕ اكتب نص</button></div>
-        <label for="upTitle">اسم واضح للملف اللي هترفعه (اختياري، لو فاضي هنستخدم اسم الملف)</label>
-        <input type="text" id="upTitle" maxlength="200" placeholder="مثلًا: كتالوج المنتجات والأسعار 2026">
-        <div class="drop" id="drop" style="margin-top:12px">
-          📎 اسحب ملف هنا أو <u>اختار ملف</u><br>
-          <span class="hint" id="dropHint">TXT · CSV · PDF · Word (.docx) · Excel (.xlsx) — لحد 10 ميجا</span>
-          <input type="file" id="fileInput" accept=".txt,.md,.csv,.pdf,.docx,.xlsx" hidden>
+    <!-- (2026-12-02, the user) «داتا المتجر» = the owner's own files and texts only: two clear ways in, the tips folded away.
+         Shopify and EasyOrders have their own pages under «🔗 ربط بحساباتك» (data-panel shopify / easyorders) -->
+    <div class="card dn-add">
+      <div class="dn-top"><div><h3>➕ ضيف داتا جديدة</h3><p class="sub" style="margin:0">اختار طريقة: ارفع ملف عندك، أو اكتب المعلومة بنفسك.</p></div>
+        <div class="dn-size" title="حجم داتا المتجر"><span class="dn-size-l">حجم الداتا <b id="dataVal">—</b></span><div class="bar" id="dataBar"><i style="width:0"></i></div><span class="hint" id="dataHint"></span></div></div>
+      <div class="dn-ways">
+        <div class="dn-way">
+          <div class="dn-way-h"><span class="dn-ic" aria-hidden="true">📎</span><div><b>ارفع ملف</b><small id="dropHint">TXT · CSV · PDF · Word (.docx) · Excel (.xlsx) — لحد 10 ميجا</small></div></div>
+          <div class="drop" id="drop" role="button" tabindex="0" aria-label="اختار ملف ترفعه">
+            <span class="dn-drop-ic" aria-hidden="true">⬆️</span>اسحب الملف هنا أو <u>اختار ملف</u>
+            <input type="file" id="fileInput" accept=".txt,.md,.csv,.pdf,.docx,.xlsx" hidden>
+          </div>
+          <label for="upTitle">اسم واضح للملف <small>(اختياري: لو فاضي هنستخدم اسم الملف)</small></label>
+          <input type="text" id="upTitle" maxlength="200" placeholder="مثلًا: كتالوج المنتجات والأسعار 2026">
+          <button type="button" class="lk-strip" id="lockFiles" hidden></button>
         </div>
-        <button type="button" class="lk-strip" id="lockFiles" hidden></button>
-        <div class="msg" id="upMsg"></div>
-        <!-- the assistant finds products by the words in the files (and matches customers' photos against them): ask for full details -->
-        <div class="detail-tip">
+        <div class="dn-way">
+          <div class="dn-way-h"><span class="dn-ic" aria-hidden="true">✍️</span><div><b>اكتب نص</b><small>معلومة مش في ملف؟ اكتبها بنفسك، أو ابدأ من نموذج جاهز.</small></div></div>
+          <button class="btn" id="addTextBtn" type="button">✍️ اكتب نص جديد</button>
+          <div class="dn-tpls" role="group" aria-label="نماذج جاهزة">
+            <button type="button" data-dtpl="ship">🚚 الشحن والتوصيل</button>
+            <button type="button" data-dtpl="ret">↩️ الاستبدال والاسترجاع</button>
+            <button type="button" data-dtpl="faq">❓ أسئلة بتتكرر</button>
+            <button type="button" data-dtpl="info">🕒 المواعيد والتواصل</button>
+          </div>
+        </div>
+      </div>
+      <div class="msg" id="upMsg"></div>
+      <details class="dn-tips">
+        <summary>💡 إزاي تكتب داتا المساعد يفهمها ويرد منها صح؟</summary>
+        <div class="detail-tip" style="margin-top:10px">
           <div class="dt-head">📝 <b>مهم: اكتب تفاصيل كل منتج</b></div>
           <p>إحنا <b>مش بنحفظ صور منتجاتك</b>، حتى لو جوه الملف: المساعد بيعرف منتجاتك من <b>الوصف اللي انت بتكتبه</b> بس. فلما زبون يبعت صورة منتج ويسأل «بكام؟»، المساعد بيقارن الصورة بالوصف ده.
             كل ما تكتب لكل منتج <b>الكود والاسم والسعر وشكله</b> (اللون، الخامة، أي تفصيلة مميزة) <b>والمقاسات والألوان المتاحة</b>، كل ما المساعد يلاقي المنتج الصح أسرع ويرد صح.</p>
@@ -2720,18 +2750,26 @@
           <p>في Excel خلّي لكل حاجة عمود: <b>الكود · الاسم · السعر · الوصف · المقاسات · الألوان</b>.</p>
           <p>💡 اكتب نفس الكود على صور المنتجات اللي بتنزّلها في الستوري والبوستات. لو زبون بعتلك سكرين شوت منها على الواتساب، المساعد بيقرا الكود من الصورة ويعرف المنتج على طول.</p>
         </div>
-        <details class="name-tip">
-          <summary>💡 إزاي تسمّي ملفاتك عشان المساعد يلاقي المعلومة أسرع؟</summary>
-          <div>سمّي كل ملف أو نص باسم بيوصف اللي جواه، مثلًا <b>"أسعار منتجات التنظيف - نوفمبر 2026"</b> أو <b>"سياسة الشحن والاسترجاع"</b> بدل "file1.pdf" أو "مستند جديد".
-          ولو المعلومة اتغيرت، <b>عدّل الملف القديم</b> بدل ما ترفع نسخة جديدة جنبه.</div>
-        </details>
-      </div>
-      <div class="list-head"><h3>📁 الداتا اللي ضفتها <span class="n" id="filesN"></span></h3><span class="hint" style="margin:0">دوس على أي جزء عشان تشوفه أو تعدّله</span></div>
-      <div id="items"></div>
+          <div class="dt-head" style="margin-top:14px">🏷️ <b>سمّي كل ملف ونص اسم واضح</b></div>
+          <p style="margin:6px 0 0">سمّي كل ملف أو نص باسم بيوصف اللي جواه، مثلًا <b>"أسعار منتجات التنظيف - نوفمبر 2026"</b> أو <b>"سياسة الشحن والاسترجاع"</b> بدل "file1.pdf" أو "مستند جديد".
+          ولو المعلومة اتغيرت، <b>عدّل الملف القديم</b> بدل ما ترفع نسخة جديدة جنبه.</p>
+      </details>
     </div>
+    <!-- a linked store: where its data lives now, and which wins (the files) -->
+    <div class="dn-linked" id="dnLinked" hidden></div>
+    <div class="list-head"><h3>📁 الداتا اللي ضفتها <span class="n" id="filesN"></span></h3><span class="hint" style="margin:0" id="srcFilesInfo">…</span><span id="srcFilesCount" hidden>0</span></div>
+    <p class="hint" style="margin:-4px 2px 10px">دوس على أي جزء عشان تشوفه أو تعدّله.</p>
+    <div id="items"></div>
+  </section>
 
+  <!-- Shopify: its own page under «🔗 ربط بحساباتك» (a tab of «داتا المتجر» until 2026-12-02); the same blocks and ids -->
+  <section data-panel="shopify" hidden>
+    <div class="page-title"><div><h2><img class="plogo-i" src="logo-shopify.svg" alt=""> Shopify</h2><p>اربط متجرك على Shopify، والمساعد يرد من منتجاته وأسعاره ومخزونه، ويتابع أوردرات زباينك.</p></div>
+      <button class="btn ghost sm" type="button" data-goto="data">📚 ملفاتك ونصوصك</button></div>
+    <div class="wa-warn" id="bothWarn" hidden style="margin:12px 2px 0">⚠️ متجرك مربوط بـ Shopify و EasyOrders، وباقتك دلوقتي بتسمح بمتجر واحد بس. الاتنين هيفضلوا شغالين، بس داتا المتجرين بتستهلك من رصيد رسايلك أكتر. رقّي باقتك من «باقتي»، أو ألغي ربط واحد منهم.</div>
+    <p class="src-rule" data-feat="shopify easyorders">⚖️ لو نفس المعلومة موجودة في ملفاتك وفي متجرك (Shopify أو EasyOrders) ومختلفة، المساعد بياخد بكلام <b>ملفاتك</b>. ولو مش موجودة في ملفاتك، بياخدها من متجرك.</p>
     <!-- source 2: Shopify -->
-    <div class="src-panel" id="srcShop" role="tabpanel" hidden>
+    <div id="srcShop">
     <div class="wa-up" id="lockShop" hidden></div>
     <div class="card shop-card" id="shopCard" style="margin-bottom:12px">
       <div class="shop-head">
@@ -2869,8 +2907,16 @@
       </div>
     </div>
 
+  </section>
+
+  <!-- EasyOrders: its own page under «🔗 ربط بحساباتك», the same way -->
+  <section data-panel="easyorders" hidden>
+    <div class="page-title"><div><h2><img class="plogo-i" src="logo-easyorders.png" alt=""> EasyOrders</h2><p>اربط متجرك على EasyOrders، والمساعد يرد من منتجاته واختياراتها ومخزونه، ويأكّد الطلبات على واتساب.</p></div>
+      <button class="btn ghost sm" type="button" data-goto="data">📚 ملفاتك ونصوصك</button></div>
+    <div class="wa-warn" id="bothWarn2" hidden style="margin:12px 2px 0">⚠️ متجرك مربوط بـ Shopify و EasyOrders، وباقتك دلوقتي بتسمح بمتجر واحد بس. الاتنين هيفضلوا شغالين، بس داتا المتجرين بتستهلك من رصيد رسايلك أكتر. رقّي باقتك من «باقتي»، أو ألغي ربط واحد منهم.</div>
+    <p class="src-rule" data-feat="shopify easyorders">⚖️ لو نفس المعلومة موجودة في ملفاتك وفي متجرك (Shopify أو EasyOrders) ومختلفة، المساعد بياخد بكلام <b>ملفاتك</b>. ولو مش موجودة في ملفاتك، بياخدها من متجرك.</p>
     <!-- source 3: EasyOrders -->
-    <div class="src-panel" id="srcEo" role="tabpanel" hidden>
+    <div id="srcEo">
     <div class="wa-up" id="lockEo" hidden></div>
     <div class="card shop-card" id="eoCard" style="margin-bottom:12px">
       <div class="shop-head">
@@ -4813,7 +4859,7 @@
     if (tab === "council") loadCouncil();
     if (tab === "telegram") loadTg(); else tgStopPoll();
     if (tab === "sellychat") loadSc();
-    if (tab === "data" || tab === "look" || tab === "install") loadLocks();   // which features this store's plan doesn't include
+    if (tab === "data" || tab === "look" || tab === "install" || tab === "shopify" || tab === "easyorders") loadLocks();   // which features this store's plan doesn't include
     if (tab === "data") loadGaps();
     if (tab !== "wa") stopUpsell();
     showLiveChat(true);
@@ -4871,13 +4917,13 @@
     // Messenger + Instagram: hidden until it opens to everyone (MetaApp.Visible), and when the plan has neither (applyPlanView)
     render(); loadItems(); mountHelpChat(); adsTick();
     // a link from a message (the welcome, «رسالة للتجار»'s step-by-step ones) still opens its page after signing in
-    var want = fresh && !/^#(customers\/\d{8,15}|order\/\d{1,12}|shop(\/[a-z]+)?|calc|data|wa|social|telegram|install|look|settings|offers|plan)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15})$/.exec(want);   // #customers/2010… = that customer's file
+    var want = fresh && !/^#(customers\/\d{8,15}|order\/\d{1,12}|shop(\/[a-z]+)?|calc|data|wa|social|telegram|shopify|easyorders|install|look|settings|offers|plan)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15})$/.exec(want);   // #customers/2010… = that customer's file
     var ordH = /^order\/(\d{1,12})$/.exec(want);   // #order/12 = that «متجري» order (the order chips of «💬 محادثاتي»)
     if (ordH) want = "home";
     if (file) want = "customers";
     var shopV = /^shop\/([a-z]+)$/.exec(want);   // #shop/orders = that tab of «متجري» (the «متجري» reels' buttons)
     if (shopV) { want = "shop"; try { sessionStorage.setItem("sm-view", shopV[1]); } catch (e) { } }
-    go(["home", "data", "look", "install", "wa", "offers", "settings", "plan", "support", "calc"].indexOf(want) >= 0 || (want === "admin" && me.isAdmin) || (want === "social" && !$("socialTabBtn").hidden) || (want === "telegram" && hasF("telegram")) || (want === "customers" && hasF("crm")) || (want === "stats" && hasF("stats")) || (want === "council" && hasF("council")) || (want === "sellychat" && hasF("inbox")) || (want === "shop" && me.shop) ? want : "home");
+    go(["home", "data", "look", "install", "wa", "offers", "settings", "plan", "support", "calc"].indexOf(want) >= 0 || (want === "admin" && me.isAdmin) || (want === "social" && !$("socialTabBtn").hidden) || (want === "telegram" && hasF("telegram")) || ((want === "shopify" || want === "easyorders") && hasF(want)) || (want === "customers" && hasF("crm")) || (want === "stats" && hasF("stats")) || (want === "council" && hasF("council")) || (want === "sellychat" && hasF("inbox")) || (want === "shop" && me.shop) ? want : "home");
     if (file && current === "customers") crOpen(file[1]);
     if (ordH) ntGo("/m/orders/" + ordH[1]);
     setTimeout(showNews, 1200);   // what's new since this browser last looked
@@ -4898,7 +4944,7 @@
     ["stats", "📊", "تحليلات متجري", "مبيعاتك، أحسن منتجاتك وأحسن زباينك", "stats"],
     ["sellychat", "💬", "محادثاتي", "رسايل زباينك من كل مكان في صفحة واحدة، انت وفريقك", "inbox"],
     ["offers", "📣", "ابعت عرض", "عرضك يوصل لزباينك على الواتساب والتيليجرام", "broadcast"],
-    ["data", "📚", "داتا المتجر", "ارفع ملفاتك أو اربط متجرك، والمساعد يتعلّم منها"],
+    ["data", "📚", "داتا المتجر", "ارفع ملفاتك أو اكتب نصوص، والمساعد يتعلّم منها"],
     ["look", "🎨", "شكل الشات", "أكتر من 30 شكل للفقاعة وأي لون يناسب براندك"],
     ["install", "🛍️", "ضيفه لمتجرك", "سطر كود واحد في Shopify أو EasyOrders أو أي موقع"],
     ["wa", "💬", "واتساب", "المساعد يرد على واتساب متجرك بنفس الداتا"],
@@ -6472,16 +6518,13 @@
 
   // ---------------- knowledge ----------------
   // ---------------- data sources (files | Shopify) ----------------
+  // (2026-12-02) Shopify and EasyOrders are their own pages under «🔗 ربط بحساباتك»; «داتا المتجر» is the owner's files and texts
   function showSource(src) {
-    document.querySelectorAll(".sources .src").forEach(function (b) { var on = b.dataset.src === src; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
-    $("srcFiles").hidden = src !== "files"; $("srcShop").hidden = src !== "shopify";
-    $("srcEo").hidden = src !== "easyorders";
-    try { localStorage.setItem("sb-data-src", src); } catch (e) {}
+    var t = src === "shopify" || src === "easyorders" ? src : "data";
+    if (current !== t) go(t);
   }
-  document.querySelectorAll(".sources .src").forEach(function (b) { b.onclick = function () { showSource(b.dataset.src); }; });
-  try { var lastSrc = localStorage.getItem("sb-data-src"); if (lastSrc === "shopify" || lastSrc === "easyorders") showSource(lastSrc); } catch (e) {}
   // back from EasyOrders' "install app" page (redirect_url = dashboard.html?eo=1)
-  if (/[?&]eo=1\b/.test(location.search)) { showSource("easyorders"); try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} }
+  if (/[?&]eo=1\b/.test(location.search)) { try { history.replaceState(null, "", location.pathname + "#easyorders"); } catch (e) {} }
 
   function itemRow(it) {
     var row = document.createElement("div"); row.className = "item"; row.tabIndex = 0; row.style.cursor = "pointer";
@@ -6500,6 +6543,22 @@
     row.appendChild(ic); row.appendChild(meta); row.appendChild(edit);
     return row;
   }
+  // «داتا المتجر» with Shopify or EasyOrders linked: their products are on their own page, and the files win when both say something
+  function dnLinked(sh, eo) {
+    var box = $("dnLinked"), list = [];
+    if (sh || shopLinked()) list.push(["shopify", "Shopify", "logo-shopify.svg", sh]);
+    if (eo || eoState().connected) list.push(["easyorders", "EasyOrders", "logo-easyorders.png", eo]);
+    box.textContent = ""; box.hidden = !list.length; if (!list.length) return;
+    var p = document.createElement("p"); p.className = "dn-linked-t";
+    p.innerHTML = "🔗 منتجاتك اللي على " + list.map(function (x) { return "<b>" + x[1] + "</b>"; }).join(" و") +
+      " بتتحدث لوحدها من صفحتها في «🔗 ربط بحساباتك». ولو نفس المعلومة موجودة هنا ومختلفة، المساعد بياخد بكلام <b>ملفاتك ونصوصك</b>.";
+    box.appendChild(p);
+    list.forEach(function (x) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "btn ghost sm";
+      b.innerHTML = '<img class="plogo-i" src="' + x[2] + '" alt=""> ' + x[1] + (x[3] ? " · " + fmt(x[3]) + (x[3] === 1 ? " جزء" : " أجزاء") : "") + " ←";
+      b.onclick = function () { go(x[0]); }; box.appendChild(b);
+    });
+  }
   async function loadItems() {
     var box = $("items"), shopBox = $("shopData");
     try {
@@ -6508,6 +6567,7 @@
       var synced = data.items.filter(function (it) { return it.type === "shopify"; });
       var eoItems = data.items.filter(function (it) { return it.type === "easyorders"; });
       box.textContent = ""; shopBox.textContent = ""; $("eoData").textContent = "";
+      dnLinked(synced.length, eoItems.length);
       // files
       $("srcFilesCount").textContent = fmt(files.length);
       $("filesN").textContent = files.length ? "(" + fmt(files.length) + ")" : "";
@@ -7008,6 +7068,19 @@
     "مدة التوصيل:\n- القاهرة والجيزة: من ___ لـ ___ أيام\n- باقي المحافظات: من ___ لـ ___ أيام\n\n" +
     "شركة الشحن: ___\nلو الزبون عايز يتابع شحنته: ___\n\n" +
     "الاسترجاع والاستبدال:\n- خلال ___ يوم من الاستلام\n- شرط المنتج: ___\n- مصاريف الشحن في الاسترجاع على: ___\n";
+  var DN_TPL = {
+    ship: ["معلومات الشحن والتوصيل والاسترجاع", null],
+    ret: ["سياسة الاستبدال والاسترجاع", "الاستبدال:\n- خلال ___ يوم من الاستلام\n- شرط المنتج: ___\n- مصاريف الشحن في الاستبدال على: ___\n\nالاسترجاع:\n- خلال ___ يوم من الاستلام\n- الفلوس بترجع خلال ___ يوم، عن طريق: ___\n- منتجات مش بتترجع: ___\n"],
+    faq: ["أسئلة بتتكرر وإجاباتها", "س: ___؟\nج: ___\n\nس: ___؟\nج: ___\n\nس: ___؟\nج: ___\n"],
+    info: ["المواعيد والتواصل", "مواعيد الشغل: من ___ لـ ___، أيام ___\nالعنوان أو الفروع: ___\nرقم التواصل: ___\nطرق الدفع: ___\n"]
+  };
+  function dnTpl(k) {
+    var t = DN_TPL[k]; if (!t) return;
+    openEditor(null); $("edTitle").value = t[0];
+    var ed = $("edContent"), body = t[1] || EO_SHIP_TPL, i = body.indexOf("___");
+    ed.value = body; updateCount(); ed.focus(); ed.setSelectionRange(i, i + 3); ed.scrollTop = 0;
+  }
+  document.querySelectorAll("[data-dtpl]").forEach(function (b) { b.onclick = function () { dnTpl(b.dataset.dtpl); }; });
   $("eoShipTpl").onclick = function () {
     showSource("files"); openEditor(null);
     $("edTitle").value = "معلومات الشحن والتوصيل والاسترجاع";
@@ -8503,8 +8576,7 @@
   function applyPlanView() {
     if (!me) return;
     document.querySelectorAll("[data-feat]").forEach(function (el) { el.classList.toggle("pv-off", !anyF(el.dataset.feat)); });
-    var cur = document.querySelector(".sources .src.on");   // a data source the plan doesn't have can't stay open
-    if (cur && cur.classList.contains("pv-off")) showSource("files");
+    if ((current === "shopify" || current === "easyorders") && !hasF(current) && !(current === "shopify" ? shopLinked() : eoState().connected)) go("data");   // a store page the plan doesn't have
     var files = hasF("files");   // files: only the kinds the plan uploads
     $("dropHint").textContent = files ? "TXT · CSV · PDF · Word (.docx) · Excel (.xlsx) — لحد 10 ميجا" : "TXT · CSV — لحد 10 ميجا";
     $("fileInput").accept = files ? ".txt,.md,.csv,.pdf,.docx,.xlsx" : ".txt,.md,.csv";
@@ -9052,7 +9124,7 @@
     var eol = storeLock("easyorders");
     $("lockEo").hidden = !eol; $("eoCard").hidden = !!eol;
     if (eol) { lockOrNote($("lockEo"), eol, "easyorders"); storeLockInfo(eol, "srcEoInfo"); } else stopLock($("lockEo"));
-    $("bothWarn").hidden = !(locks.bothstores && shopLinked() && eoState().connected);   // linked both, then moved to a plan without it
+    $("bothWarn").hidden = $("bothWarn2").hidden = !(locks.bothstores && shopLinked() && eoState().connected);   // linked both, then moved to a plan without it
     if (me) renderInstall();
     lockStrip($("lockFiles"), "files", "🔒 ارفع ملفات <b>PDF و Word و Excel</b> زي ما هي مع باقة {plan}. ملفات TXT و CSV والنص متاحين ليك دلوقتي.");
     lockStrip($("lockLook"), "styles", "✨ الأشكال اللي عليها 🔒 وأي لون خاص متاحين مع باقة {plan}. جرّبهم في المعاينة دلوقتي، واحفظهم بعد الترقية.");
@@ -9624,7 +9696,7 @@
 
   // ---------------- 🧭 «ابدأ هنا»: three steps to start, our services guide, and every page ----------------
   var GD_LINKS = [["home", "🏠", "الرئيسية"], ["data", "📚", "داتا المتجر"], ["look", "🎨", "شكل الشات"], ["settings", "⚙️", "المساعد"], ["install", "🛍️", "ضيفه لمتجرك"],
-    ["wa", "📱", "واتساب"], ["social", "💬", "مسنجر وإنستجرام"], ["telegram", "✈️", "تيليجرام"], ["shop", "🏪", "متجري"], ["customers", "👥", "زبايني"],
+    ["wa", "📱", "واتساب"], ["social", "💬", "مسنجر وإنستجرام"], ["telegram", "✈️", "تيليجرام"], ["shopify", "🛍️", "Shopify"], ["easyorders", "🟠", "EasyOrders"], ["shop", "🏪", "متجري"], ["customers", "👥", "زبايني"],
     ["sellychat", "💬", "محادثاتي"], ["stats", "📊", "تحليلات متجري"], ["offers", "📣", "ابعت عرض"], ["council", "🧠", "فكّر معانا"], ["plan", "💎", "باقتي"],
     ["calc", "🧮", "احسبها الأول"], ["support", "🎧", "الدعم"]];
   function navOn(tab) { if (tab === "support") return true; var b = document.querySelector('.links [data-tab="' + tab + '"]'); return !!b && !b.hidden && !b.classList.contains("pv-off"); }
@@ -9651,7 +9723,7 @@
       : gift.state === "offer" ? '<div class="gd-gift">🎁 ' + (gift.plan ? 'اشترك في باقة «' + esc(gift.plan) + '»' : 'اشترك في أي باقة') + ' وخد أول شهر من «متجري» ببلاش.</div>' : "";
     var html =
       step(1, g.data, "📚 ضيف الداتا بتاعتك علشان تبدأ", g.data ? "✓ عندك " + fmt(g.items) + " حاجة في الداتا" : "أول خطوة",
-        "منتجاتك وأسعارك والشحن والاسترجاع ومواعيدك: ارفعها ملف أو اكتبها، أو اربط Shopify أو EasyOrders. المساعد بيرد على زباينك من الداتا دي بس.",
+        "منتجاتك وأسعارك والشحن والاسترجاع ومواعيدك: ارفعها ملف أو اكتبها في «📚 داتا المتجر»، ولو متجرك على Shopify أو EasyOrders اربطه من «🔗 ربط بحساباتك». المساعد بيرد على زباينك من الداتا دي بس.",
         btn("📚 افتح داتا المتجر", 'data-gd-tab="data"') + btn("🎬 شوف الشرح", 'data-gd-href="reels.html#files"', true) + (g.data ? btn("💬 جرّب مساعدك", 'data-gd-try="1"', true) : "")) +
       step(2, g.link, "🔗 اربط البوت بالواتساب والمسنجر والإنستجرام", pills.join(" · "),
         "المساعد بيرد لوحده على رسايل رقمك وصفحتك وحسابك، في ثانية و24 ساعة. ضيف الداتا الأول عشان يعرف يرد صح.",
@@ -9939,7 +10011,7 @@
     var shopV = { "/m/products": "products", "/m/returns": "returns", "/m/reviews": "reviews", "/m/shop-home": "home", "/m/shop-domain": "info", "/m/orders": "orders" }[path];
     if (shopV) return ntShop(shopV);
     if (path === "/m/chat" && hasF("inbox")) { var ch = q.get("chan") || "", id = q.get("chat") || ""; window.open("inbox.html" + (/^\w+$/.test(ch) && id ? "#" + ch + "/" + encodeURIComponent(id) : ""), "_blank", "noopener"); return; }
-    if (path === "/m/shopify" || path === "/m/easyorders") { go("data"); try { showSource(path === "/m/shopify" ? "shopify" : "easyorders"); } catch (e) { } return; }
+    if (path === "/m/shopify" || path === "/m/easyorders") return go(path === "/m/shopify" ? "shopify" : "easyorders");
     if (/^\/m\/support/.test(path)) return go("support");
     if (/^\/m\/offers/.test(path)) return go(hasF("broadcast") ? "offers" : "home");
     var tab = { "/m/plan": "plan", "/m/wa": "wa", "/m/wa-lines": "wa", "/m/council": "council", "/m/meta": "social", "/m/tg": "telegram", "/m/crm": "customers", "/m/chats": "sellychat" }[path];

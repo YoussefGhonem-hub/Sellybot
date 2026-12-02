@@ -12,6 +12,7 @@ import '../../core/me.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
 import 'confirm_parts.dart';
+import 'data_screen.dart' show SyncedParts;
 
 class MEasyOrdersScreen extends StatefulWidget {
   const MEasyOrdersScreen({super.key});
@@ -123,6 +124,7 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
       ),
       if (on && !blockedBoth) ..._parts(context),
       _compare(context, on),
+      if (on) const SyncedParts(type: 'easyorders', title: '🟢 الداتا اللي اتسحبت من EasyOrders'),
     ]);
   }
 

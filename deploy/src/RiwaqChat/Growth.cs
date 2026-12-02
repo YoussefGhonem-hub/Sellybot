@@ -54,7 +54,7 @@ namespace RiwaqChat
                             var stop = Needs(c, s, Carts.Feature);
                             if (stop != null) { Deny(res, c, s, stop); return; }
                             var creds = ShopifyAdmin.For(s);
-                            if (creds == null) { Web.Error(res, 400, "no_shopify", "استرجاع السلة شغال مع Shopify بس: اعمل ربط كامل لمتجرك على Shopify الأول (بالـ Client ID والـ secret) من «داتا المتجر»."); return; }
+                            if (creds == null) { Web.Error(res, 400, "no_shopify", "استرجاع السلة شغال مع Shopify بس: اعمل ربط كامل لمتجرك على Shopify الأول (بالـ Client ID والـ secret) من «🔗 ربط بحساباتك» ← «Shopify»."); return; }
                             if (!ShopifyAdmin.Has(s.ShopifyScopes, "read_orders")) { Web.Error(res, 400, "no_scope", "التطبيق ناقصه صلاحية read_orders. ضيفها في Scopes واعمل Release للنسخة ووافق عليها، وبعدين اربط تاني."); return; }
                             if (!hooked)
                             {
@@ -75,7 +75,7 @@ namespace RiwaqChat
                         {
                             var stop = Needs(c, s, Restock.Feature);
                             if (stop != null) { Deny(res, c, s, stop); return; }
-                            if (!Restock.CanWatch(s)) { Web.Error(res, 400, "no_store", "عشان نعرف إن المنتج رجع، لازم متجرك يكون مربوط: ربط Shopify الكامل أو EasyOrders من «داتا المتجر»."); return; }
+                            if (!Restock.CanWatch(s)) { Web.Error(res, 400, "no_store", "عشان نعرف إن المنتج رجع، لازم متجرك يكون مربوط: ربط Shopify الكامل أو EasyOrders من «🔗 ربط بحساباتك»."); return; }
                         }
                         using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET RestockOn=@o WHERE Id=@s", "@o", on, "@s", s.Id)) cmd.ExecuteNonQuery();
                         Web.Json(res, 200, State(c, Db.StoreById(c, s.Id)));

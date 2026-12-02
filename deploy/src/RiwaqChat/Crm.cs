@@ -1283,7 +1283,7 @@ UPDATE dbo.ChatOrders SET Phone=NULL, Name=NULL, Address=NULL WHERE StoreId=@s A
                     return;
                 }
                 case "sync":
-                    if (ShopifyAdmin.For(s) == null) { Web.Error(res, 400, "no_shopify", "اربط متجرك على Shopify (ربط كامل) الأول من «داتا المتجر»."); return; }
+                    if (ShopifyAdmin.For(s) == null) { Web.Error(res, 400, "no_shopify", "اربط متجرك على Shopify (ربط كامل) الأول من «🔗 ربط بحساباتك» ← «Shopify»."); return; }
                     if (!Web.Allow("crm-sync:" + s.Id, 12, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "حدّثت كتير، استنى شوية."); return; }
                     Pull(s.Id);
                     Web.Json(res, 200, new { ok = true });

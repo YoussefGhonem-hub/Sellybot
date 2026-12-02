@@ -253,7 +253,7 @@ class _Guide extends StatelessWidget {
       ),
       const SizedBox(height: 12),
       _Step(1, g.data, '📚 ضيف الداتا بتاعتك علشان تبدأ', g.data ? '✓ عندك ${fmt(g.items)} حاجة في الداتا' : 'أول خطوة',
-          'منتجاتك وأسعارك والشحن والاسترجاع ومواعيدك: ارفعها ملف أو اكتبها، أو اربط Shopify أو EasyOrders. المساعد بيرد على زباينك من الداتا دي بس.', [
+          'منتجاتك وأسعارك والشحن والاسترجاع ومواعيدك: ارفعها ملف أو اكتبها في «داتا المتجر»، ولو متجرك على Shopify أو EasyOrders اربطه من «ربط بحساباتك». المساعد بيرد على زباينك من الداتا دي بس.', [
         FilledButton(onPressed: () => go('/m/data'), child: const Text('📚 افتح داتا المتجر')),
         OutlinedButton(onPressed: () => reel('reels.html?app=1#files'), child: const Text('🎬 شوف الشرح')),
       ]),

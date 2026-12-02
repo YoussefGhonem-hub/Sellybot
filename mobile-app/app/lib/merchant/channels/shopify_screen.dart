@@ -12,6 +12,7 @@ import '../../core/sales.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
 import 'confirm_parts.dart';
+import 'data_screen.dart' show SyncedParts;
 
 const _coStatus = {'placed': '✅ اتعمل في Shopify', 'awaiting_payment': '💳 مستني الدفع', 'failed': '⚠️ محتاج تبص عليه'};
 
@@ -115,16 +116,7 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
         ],
       ),
       if (linked && !blockedBoth) ..._fullParts(context),
-      if (linked)
-        CardBox(
-          onTap: () => goTo(context, '/m/data'),
-          child: Row(children: [
-            const Text('📚'),
-            const SizedBox(width: 8),
-            const Expanded(child: Text('الداتا اللي اتسحبت من Shopify', style: TextStyle(fontWeight: FontWeight.w600))),
-            Icon(Icons.chevron_left_rounded, color: s.muted),
-          ]),
-        ),
+      if (linked) const SyncedParts(type: 'shopify', title: '🛍️ الداتا اللي اتسحبت من Shopify'),
     ]);
   }
 
