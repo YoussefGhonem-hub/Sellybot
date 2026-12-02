@@ -1058,6 +1058,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                         // «👥 التجار» (MerchantReach.cs): their numbers and activity, a message to them from Sellybot's WhatsApp, the welcome message
                         case "merchants": Web.Json(res, 200, MerchantReach.List(c)); return;
                         case "merchants-send": if (!post) break; MerchantReach.Send(c, b, res); return;
+                        case "app-notify": if (post) AppNotify.Send(c, adminId, b, res); else Web.Json(res, 200, AppNotify.State(c)); return;   // «🔔 إشعار للأبلكيشن»
                         case "merchants-results": MerchantReach.Results(c, req, res); return;
                         case "store-wa": if (!post) break; MerchantReach.ToOne(c, b, res); return;   // «📱 ابعتله واتساب» in the store's box
                         case "merchants-control": if (!post) break; MerchantReach.Control(c, b, res); return;

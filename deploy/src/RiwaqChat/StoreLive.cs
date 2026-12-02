@@ -220,8 +220,12 @@ namespace RiwaqChat
                 long was, max = Max(c);
                 if (!long.TryParse(wasText ?? "", out was) || was > max) { Billing.Set(c, "StorePushCursor", max.ToString()); return; }   // first run: from now
                 if (max == was) return;
-                var rows = Rows(c, was, 300, 10);
-                Billing.Set(c, "StorePushCursor", max.ToString());
+                // oldest first, 300 a round: a bigger burst (the admin's «🔔 إشعار للأبلكيشن» to every store, AppNotify.cs) goes on in the next rounds
+                var rows = new List<Row>();
+                using (var cmd = Db.Cmd(c, "SELECT TOP 300 Id, StoreId, Kind, Title, Body, Route, At FROM dbo.StoreEvents WHERE Id > @a AND Id <= @m AND At > DATEADD(MINUTE, -10, SYSUTCDATETIME()) ORDER BY Id", "@a", was, "@m", max))
+                using (var r = cmd.ExecuteReader())
+                    while (r.Read()) rows.Add(new Row { Id = r.GetInt64(0), StoreId = r.GetInt32(1), Kind = r.GetString(2), Title = r.GetString(3), Body = r.GetString(4), Route = r.GetString(5), At = r[6] });
+                Billing.Set(c, "StorePushCursor", (rows.Count == 300 ? rows[rows.Count - 1].Id : max).ToString());
                 if (rows.Count == 0) return;
                 var stores = rows.Select(x => x.StoreId).Distinct().ToList();
                 var devs = new Dictionary<int, List<Apns.Device>>();

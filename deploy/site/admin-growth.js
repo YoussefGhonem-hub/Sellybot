@@ -521,7 +521,7 @@
       '<div class="seg" id="maF" style="margin-bottom:12px">' + MA_F.map(function (f) { return '<button type="button" data-f="' + f[0] + '"' + (f[0] === maF ? ' class="on"' : '') + '>' + f[1] + ' <b></b></button>'; }).join("") + '</div>' +
       '<div class="tbl-wrap"><table style="min-width:1074px"><thead><tr><th style="width:34px"><input type="checkbox" class="gr-ck" id="maAll" aria-label="علّم على الكل" title="بيعلّم على كل اللي في الفلتر ده"></th><th>المتجر</th><th>آخر ظهور</th><th>أيام النشاط</th><th>آخر تسجيل دخول</th><th>عمل إيه</th><th>الباقة / التجربة</th><th>تواصل</th></tr></thead><tbody id="maRows"></tbody></table></div>' +
       // tick some or all (the 2026-12-01 ask: «تحديد الكل وابعت رساله واتس») → «رسالة للتجار» with them ticked, to write the message and send it
-      '<div class="gr-sel" id="maSel"><b id="maSelN"></b><span class="space"></span><button class="btn ghost sm" type="button" id="maClear" hidden>شيل العلامات</button><button class="btn" type="button" id="maSend" disabled>✉️ ابعتلهم رسالة واتساب</button></div>';
+      '<div class="gr-sel" id="maSel"><b id="maSelN"></b><span class="space"></span><button class="btn ghost sm" type="button" id="maClear" hidden>شيل العلامات</button><button class="btn ghost" type="button" id="maNote" disabled>🔔 ابعتلهم إشعار</button><button class="btn" type="button" id="maSend" disabled>✉️ ابعتلهم رسالة واتساب</button></div>';
     H.kpiCards(root.querySelector("#maK"), [
       { label: "دخلوا النهارده", ic: "🟢", val: M.filter(today).length, sub: "من " + tj(M.length), f: function (v) { return n(Math.round(v)); }, hl: true },
       { label: "دخلوا آخر ٧ أيام", ic: "📅", val: M.filter(function (m) { return m.d7 > 0; }).length, sub: "يوم واحد على الأقل", f: function (v) { return n(Math.round(v)); } },
@@ -585,8 +585,12 @@
     root.querySelector("#maSelN").textContent = k ? "معلّم على " + tj(k) : "علّم على التجار اللي عايز تبعتلهم رسالة، أو «علّم على الكل» من فوق";
     root.querySelector("#maClear").hidden = !k;
     var b = root.querySelector("#maSend"); b.disabled = !k; b.textContent = k ? "✉️ ابعتلهم رسالة واتساب (" + n(k) + ")" : "✉️ ابعتلهم رسالة واتساب";
+    var nb = root.querySelector("#maNote"); nb.disabled = !maNoteIds().length; nb.textContent = maNoteIds().length ? "🔔 ابعتلهم إشعار (" + n(maNoteIds().length) + ")" : "🔔 ابعتلهم إشعار";
   }
+  // the notification needs no WhatsApp number: every ticked merchant («🔔 إشعار للأبلكيشن», admin-notify.js)
+  function maNoteIds() { return data.merchants.filter(function (m) { return maPick[m.id]; }).map(function (m) { return m.id; }); }
   function maWire(root) {
+    root.querySelector("#maNote").onclick = function () { var ids = maNoteIds(); if (ids.length && window.sbNotifyTo) window.sbNotifyTo(ids); };
     root.querySelector("#maAll").onchange = function () { var on = this.checked; maList.forEach(function (m) { if (canSend(m)) { if (on) maPick[m.id] = true; else delete maPick[m.id]; } }); actRows(root); };
     root.querySelector("#maClear").onclick = function () { maPick = {}; actRows(root); };
     root.querySelector("#maSend").onclick = function () { var ids = maChosen().map(function (m) { return m.id; }); if (!ids.length) return; window.SbGrowth.preset = ids; H.go("mphones"); };
