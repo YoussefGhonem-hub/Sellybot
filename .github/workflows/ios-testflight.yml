@@ -211,6 +211,17 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: node "$GITHUB_WORKSPACE/.github/ios/asc.mjs" testers "$BUILD_ID" "$TESTERS"
 
+      # «فيه نسخة جديدة» (deploy/src/RiwaqChat/AppVersion.cs): the build is in TestFlight now, so the app asks the older ones to update.
+      # The key comes from AUTH_SECRET like the cron's. A site that doesn't take it only leaves a warning: the build is up either way.
+      - name: Tell the site there's a new version
+        env:
+          AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+        run: |
+          set +x
+          key=$(printf '%s' "sellybot-app-version" | openssl dgst -sha256 -hmac "$AUTH_SECRET" -hex | sed 's/^.*= //' | cut -c1-32)
+          echo "::add-mask::$key"
+          curl -fsS -m 60 --retry 3 --retry-all-errors --retry-delay 30 -X POST -H "Content-Type: application/json" -H "X-Requested-With: fetch"             -d "{\"platform\":\"ios\",\"version\":\"$VERSION+$BUILD\"}" "https://sellybot.online/api/app.ashx?action=version-built&key=$key"             || echo "::warning::the site didn't take version $VERSION+$BUILD (set it in admin «📱 تحديث الأبلكيشن»)"
+
       - name: Summary
         if: success()
         run: |

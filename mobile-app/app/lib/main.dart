@@ -14,6 +14,7 @@ import 'core/push.dart';
 import 'core/session.dart';
 import 'core/theme.dart';
 import 'router.dart';
+import 'ui/update.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,6 +31,7 @@ Future<void> main() async {
   await Push.init();
   runApp(const SellybotApp());
   unawaited(Session.I.start());
+  AppUpdate.I.start();   // «فيه نسخة جديدة»: on every launch, not forced (ui/update.dart)
   listenToTaps();
 }
 

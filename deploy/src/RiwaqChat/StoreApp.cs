@@ -529,6 +529,9 @@ SELECT TOP 1 Id, Kind, Status, DecidedAt FROM dbo.PlanRequests WHERE StoreId=@s 
                         case "reset": if (!post) break; StoreApp.Reset(ctx, c, b, res); return;
                         case "app-error": if (!post) break; StoreApp.AppError(req, b, res); return;
                         case "whats-new": StoreApp.WhatsNew(ctx, res); return;
+                        // «فيه نسخة جديدة» (AppVersion.cs): the latest version per platform; GitHub tells it each TestFlight build
+                        case "version": res.Cache.SetCacheability(HttpCacheability.NoCache); Web.Json(res, 200, AppVersion.Json(c)); return;
+                        case "version-built": if (!post) break; AppVersion.Built(ctx, c, b, res); return;
                         // the device's token is enough to end it, so this works after the cookie ran out too
                         case "logout": if (!post) break; StoreApp.Logout(ctx, c, Me.Require(ctx, c), b, res); return;
                     }

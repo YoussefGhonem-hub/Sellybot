@@ -70,6 +70,8 @@ class Api {
   late final PersistCookieJar jar;
   String? _device;
   String version = '1.0.0';
+  /// the build number (TestFlight's on iPhone, pubspec's on Android): «فيه نسخة جديدة» compares it too (ui/update.dart)
+  String build = '';
 
   /// who is signed in on this phone: 'admin' (superadmin.ashx) or 'merchant' (a store owner: auth.ashx / app.ashx)
   String role = 'admin';
@@ -99,7 +101,9 @@ class Api {
     if (_ready) return;
     _ready = true;
     try {
-      version = (await PackageInfo.fromPlatform()).version;
+      final pi = await PackageInfo.fromPlatform();
+      version = pi.version;
+      build = pi.buildNumber;
     } catch (_) {}
     jar = PersistCookieJar(storage: SecureCookieStorage(secure));
     dio = Dio(BaseOptions(

@@ -1057,6 +1057,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                         case "ticket-reply": if (!post) break; TicketReply(c, b, res); return;
                         case "ticket-status": if (!post) break; TicketStatus(c, b, res); return;
                         case "settings": if (post) SettingsSave(c, b, res); else Web.Json(res, 200, SettingsGet(c)); return;
+                        case "app-version": if (post) AppVersion.AdminSave(c, b, res); else Web.Json(res, 200, AppVersion.AdminJson(c)); return;   // «📱 تحديث الأبلكيشن»
                         case "pay-qr": if (post) PayQrUpload(c, b, res); else if (!Billing.PayQrServe(c, res)) Web.Error(res, 404, "not_found"); return;
                         // «👥 التجار» (MerchantReach.cs): their numbers and activity, a message to them from Sellybot's WhatsApp, the welcome message
                         case "merchants": Web.Json(res, 200, MerchantReach.List(c)); return;
