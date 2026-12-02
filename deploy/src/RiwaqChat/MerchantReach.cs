@@ -109,6 +109,7 @@ IF OBJECT_ID('dbo.StoreSeen') IS NULL
                 Marks[s.Id] = new Mark { Day = day, At = now, Key = key };
                 if (Marks.Count > 20000) Marks.Clear();
                 Save(c, s.Id, day, w, false);
+                AppGift.Give(c, s.Id, w);   // «🎁 هدية الأبلكيشن»: the owner's discount code, the first time they come from the phone app (AppGift.cs)
             }
             catch (Exception ex) { Log.Error(ex); }   // never lose the owner's request over this
         }
@@ -122,6 +123,7 @@ IF OBJECT_ID('dbo.StoreSeen') IS NULL
                 var w = Detect(ctx.Request);
                 Marks[storeId] = new Mark { Day = Today(), At = DateTime.UtcNow, Key = w.Via + "|" + w.Platform + "|" + w.Ver };
                 Save(c, storeId, Today(), w, true);
+                AppGift.Give(c, storeId, w);
             }
             catch (Exception ex) { Log.Error(ex); }
         }

@@ -617,6 +617,17 @@
     background:linear-gradient(135deg,var(--bn2),var(--bn));box-shadow:0 10px 20px -10px var(--bn)}
   .banner .bn-cta:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.4) 50%,transparent 70%);animation:upShine 3.2s 1s ease-in-out infinite}
   @media (max-width:560px){.banner{flex-wrap:wrap}.banner .bn-cta{width:100%;text-align:center}}
+  /* «🎁 هدية الأبلكيشن» (me.appGift, AppGift.cs): one slim line above the banners, the code and a copy button */
+  .gift-bar{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding-block:6px;padding-inline:12px 6px;min-height:42px;border-radius:12px;font-size:13.5px;color:var(--ink);
+    border:1px dashed color-mix(in srgb,var(--brand) 55%,var(--line));background:color-mix(in srgb,var(--brand) 7%,var(--card));animation:upIn .5s cubic-bezier(.2,.8,.2,1) both}
+  .gift-bar .gb-ic{flex:none;font-size:17px;line-height:1}
+  .gift-bar .gb-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+  .gift-bar .gb-t a{color:var(--brand);font-weight:700;text-decoration:none}.gift-bar .gb-t a:hover{text-decoration:underline}
+  .gift-bar .gb-t small{color:var(--muted);font-size:12.5px}
+  .gift-bar .gb-code{flex:none;font:700 13.5px/1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.06em;padding:7px 9px;border-radius:8px;background:var(--card);border:1px solid var(--line);direction:ltr;user-select:all}
+  .gift-bar .gb-copy{flex:none;border:0;border-radius:8px;padding:7px 11px;font:inherit;font-weight:700;font-size:13px;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand2));cursor:pointer;white-space:nowrap}
+  .gift-bar .gb-copy.done{background:var(--ok)}
+  @media (max-width:560px){.gift-bar .gb-long,.gift-bar .gb-t small{display:none}}
 
   /* ---------- auth (login / signup page) ---------- */
   .seg{display:flex;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:4px;margin:12px 0 4px}
@@ -2510,6 +2521,8 @@
 
 <!-- ================= app ================= -->
 <div class="wrap" id="appView" hidden>
+  <!-- «🎁 هدية الأبلكيشن» (AppGift.cs): the owner's own discount code from signing in to the phone app; gone once a request uses it (renderGift) -->
+  <div class="gift-bar" id="giftBar" role="status" hidden><span class="gb-ic" aria-hidden="true">🎁</span><span class="gb-t" id="giftText"></span><b class="gb-code" id="giftCode"></b><button type="button" class="gb-copy" id="giftCopy">📋 انسخ</button></div>
   <div class="banner" id="storageBanner" hidden></div>
   <div class="banner" id="planBanner" hidden></div>
   <div class="banner wa" id="waBanner" hidden></div>
@@ -5641,6 +5654,8 @@
     $("rqRef").value = ""; $("rqRefNo").value = ""; $("rqNote").value = ""; setMsg("rqMsg", "");
     rq.cp = null; $("rqCoupon").value = ""; cpSay(""); $("rqCpBox").classList.remove("on");
     $("rqCpBox").hidden = !((rq.kind === "plan" || rq.kind === "upgrade") && rq.plan && !rq.plan.noDiscounts);
+    // «🎁 هدية الأبلكيشن» (me.appGift): the owner's own code is typed in and checked for them
+    if (me.appGift && !$("rqCpBox").hidden) { $("rqCoupon").value = me.appGift.code; $("rqCpApply").click(); }
     waAddSetup();
   }
   // ---- «كوبون خصم» (PlanCoupons.cs): its value is checked by the server, then taken off the plan's amount here the same way ----
@@ -6084,7 +6099,7 @@
       await api("api/plans.ashx?action=request", { method: "POST", json: body });
       adsTick();   // Sellybot's own ads: watch for the admin's approval (the browser's copy of Subscribe)
       var down = rq.change && rq.change.kind === "downgrade";
-      if (rq.kind === "wa" || body.wa) refreshMe();   // the banners and cards know a renewal is waiting
+      if (rq.kind === "wa" || body.wa || body.coupon) refreshMe();   // the banners and cards know a renewal is waiting; a used app gift code leaves the top bar
       $("reqForm").hidden = true; toast(rq.kind === "wa" ? "اتبعت الطلب ✅ هنفعّل خدمة الواتساب أول ما نتأكد من الدفع" : rq.kind === "topup" ? "اتبعت الطلب ✅ هنضيف الرصيد أول ما نتأكد من الدفع"
         : rq.kind === "upgrade" ? "اتبعت طلب الترقية ✅ الباقة الجديدة هتشتغل أول ما نتأكد من الدفع"
         : down ? "اتبعت الطلب ✅ الباقة الجديدة هتبدأ بعد ما باقتك الحالية تخلص" : "اتبعت الطلب ✅ هنفعّل الباقة أول ما نتأكد من الدفع");
@@ -6138,9 +6153,24 @@
     finally { $("tkSend").disabled = false; }
   };
 
+  // «🎁 هدية الأبلكيشن» (me.appGift, AppGift.cs): the bar with the owner's code; the server stops sending it once a request uses it
+  function renderGift() {
+    var g = me && me.appGift, bar = $("giftBar");
+    bar.hidden = !g; if (!g) return;
+    $("giftText").innerHTML = '<span class="gb-long">هدية الأبلكيشن: </span>خصم <b>' + fmt(g.amount) + ' ج.م</b><span class="gb-long"> على باقتك</span>' +
+      '<small> · ' + (g.until ? "لحد " + esc(dateAr(g.until)) + " · " : "") + '<a href="#plan" id="giftGo">استخدمه في «باقتي»</a></small>';
+    $("giftCode").textContent = g.code;
+    $("giftGo").onclick = function (e) { e.preventDefault(); e.stopPropagation(); go("plan"); };
+    $("giftText").onclick = function () { go("plan"); };   // on a phone the link is hidden: the words take you there
+  }
+  $("giftCopy").onclick = function () {
+    var g = me && me.appGift, b = this; if (!g) return;
+    function done() { b.textContent = "✓ اتنسخ"; b.classList.add("done"); setTimeout(function () { b.textContent = "📋 انسخ"; b.classList.remove("done"); }, 2000); }
+    if (navigator.clipboard) navigator.clipboard.writeText(g.code).then(done, function () { sbCopy(g.code, { title: "انسخ كود الخصم", text: "المتصفح ماسمحلناش ننسخه لوحدنا. دوس «انسخ» أو علّم على الكود وانسخه." }); }); else sbCopy(g.code, { title: "انسخ كود الخصم", text: "المتصفح ماسمحلناش ننسخه لوحدنا. دوس «انسخ» أو علّم على الكود وانسخه." });
+  };
   function render() {
     var link = BASE + "?store=" + me.slug;
-    syncLiveChat(); renderShop(); renderEo(); applyLocks(); applyPlanView();
+    syncLiveChat(); renderShop(); renderEo(); applyLocks(); applyPlanView(); renderGift();
     $("acctName").textContent = me.name; $("acctAvatar").textContent = (me.name || "م").trim().charAt(0);
     $("acctStatus").textContent = me.status === "active" ? "شغال" : "موقوف";
     $("acctDot").className = "sdot" + (me.status === "active" ? "" : " off");

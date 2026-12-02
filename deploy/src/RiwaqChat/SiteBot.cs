@@ -173,6 +173,7 @@ namespace RiwaqChat
                 { "wa_multi", WaLines.UnitPrice(c, 2) },      // each WhatsApp number past the first (WaMultiPrice)
                 { "trial_days", Billing.FreeDays(c) },
                 { "trial_messages", Billing.FreeMessages(c) },
+                { "app_gift", AppGift.On(c) ? AppGift.Amount(c) : 0 },   // «🎁 هدية الأبلكيشن» (AppGift.cs); 0 = off
             };
         }
 
@@ -223,6 +224,9 @@ namespace RiwaqChat
             if (live["shop_price"] > 0)
                 t.Append("- إيجار «متجري» (المتجر الأونلاين الجاهز باسمك على sellystore.online): ").Append(N(live["shop_price"])).Append(" ج.م في الشهر، اشتراك لوحده منفصل عن الباقة.\n");
             t.Append("- التجربة المجانية («المجانية»): ").Append(Days((int)live["trial_days"])).Append(" بكل المميزات ولحد ").Append(N(live["trial_messages"])).Append(" رسالة، مرة واحدة ومن غير كارت.\n");
+            if (live["app_gift"] > 0)
+                t.Append("- هدية أبلكيشن الموبايل: أي تاجر يدخل من أبلكيشن Sellybot على الموبايل (آيفون أو أندرويد) بياخد كود خصم ").Append(N(live["app_gift"])).Append(" ج.م خاص بيه، مرة واحدة على طلب باقة (مش على باقة سعرها ثابت). الكود بيوصله على الواتساب من رقم Sellybot وبيظهر فوق في لوحة التحكم على الموقع، ويكتبه في «باقتي» على الموقع. جوه الأبلكيشن نفسه مفيش أسعار ولا دفع.\n");
+            else t.Append("- هدية أبلكيشن الموبايل (كود الخصم) متوقفة دلوقتي: ماتوعدش حد بكود خصم من الأبلكيشن.\n");
             return new Part { FileName = Marker + "00-live-prices.md", Title = title, Content = t.ToString().Trim() };
         }
     }

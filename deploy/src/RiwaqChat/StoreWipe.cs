@@ -108,7 +108,7 @@ namespace RiwaqChat
                 foreach (var id in cfIds.Distinct())
                     using (var cmd = Db.Cmd(c, "IF OBJECT_ID('dbo.ShopDomainDrops') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.ShopDomainDrops WHERE CfId=@i) INSERT INTO dbo.ShopDomainDrops(CfId) VALUES(@i)", "@i", id))
                     { cmd.Transaction = tx; cmd.ExecuteNonQuery(); }
-                using (var cmd = Db.Cmd(c, "DELETE FROM dbo.Referrals WHERE ReferrerId IN (" + list + "); DELETE FROM dbo.Stores WHERE Id IN (" + list + ")"))
+                using (var cmd = Db.Cmd(c, "DELETE FROM dbo.Referrals WHERE ReferrerId IN (" + list + "); DELETE FROM dbo.PlanCoupons WHERE StoreId IN (" + list + "); DELETE FROM dbo.Stores WHERE Id IN (" + list + ")"))
                 { cmd.Transaction = tx; cmd.CommandTimeout = 300; cmd.ExecuteNonQuery(); }
                 tx.Commit();
             }

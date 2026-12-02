@@ -13,6 +13,13 @@ import '../../ui/kit.dart';
 import '../shops/review_box.dart';
 
 // ---------- what a request is, in the admin's words (admin.html's RT / RG / RQ / rqType / rqTitle / rqSay / rqBill) ----------
+/// «🎁 كود هدية الأبلكيشن» (AppGift.cs): "ios 1.1.1" → «آيفون · نسخة 1.1.1»
+String appPhone(String info) {
+  final p = info.split(' ');
+  final os = p[0] == 'ios' ? 'آيفون' : p[0] == 'android' ? 'أندرويد' : 'الموبايل';
+  return p.length > 1 && p[1].isNotEmpty ? '$os · نسخة ${p[1]}' : os;
+}
+
 class RqType {
   final String ic, t;
   final Color c;
@@ -165,7 +172,7 @@ List<RqLine> rqBill(Json r) {
     final other = r.n('discount') - r.n('refAmount') - r.n('couponAmount'); // «دعوة تاجر» and the coupon are shown on their own lines
     if (other > 0) out.add(('🏷️ خصم', '− ${money(other)}', 1));
     if (r.n('refAmount') > 0) out.add(('🎁 خصم دعوة تاجر · ${monthsAr(r.i('refMonths'))}', '− ${money(r.n('refAmount'))}', 1));
-    if (r.n('couponAmount') > 0) out.add(('🎟️ كوبون ${r.s('couponCode')}', '− ${money(r.n('couponAmount'))}', 1));
+    if (r.n('couponAmount') > 0) out.add(('${r.s('couponApp').isNotEmpty ? '🎁 كود هدية الأبلكيشن' : '🎟️ كوبون'} ${r.s('couponCode')}', '− ${money(r.n('couponAmount'))}', 1));
     if (r.b('wa')) {
       out.add(('📱 باقة الواتساب · شهر', money(r.n('waAmount')), 0));
     } else if (r.b('waInPlan')) {

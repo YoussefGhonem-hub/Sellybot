@@ -250,7 +250,7 @@ namespace RiwaqChat
 
         static readonly string[] Days = { "الحد", "الاتنين", "التلات", "الأربع", "الخميس", "الجمعة", "السبت" };
         // «الخميس 31/12/2026» in Cairo's time
-        static string Day(DateTime? utc)
+        internal static string Day(DateTime? utc)
         {
             if (!utc.HasValue) return "";
             var t = DateTime.ParseExact(ShopPromo.Local(utc.Value), "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);

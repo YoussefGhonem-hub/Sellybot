@@ -803,6 +803,8 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                 // «دعوة تاجر»: how many of its months are at the invite discount, and how much it took off (Referral.cs)
                 // «كوبون خصم» (PlanCoupons.cs): its code and how much it took off
                 { "couponCode", r["CouponCode"] as string ?? "" }, { "couponAmount", r["CouponEgp"] == DBNull.Value ? 0m : (decimal)r["CouponEgp"] },
+                // «🎁 هدية الأبلكيشن» (AppGift.cs): the code was the owner's own app gift: the phone and app version ("ios 1.1.1"), and when it was made
+                { "couponApp", r["CouponApp"] as string ?? "" }, { "couponAppAt", Iso(r["CouponAppAt"]) },
                 { "refMonths", r["RefMonths"] == DBNull.Value ? 0 : (int)r["RefMonths"] }, { "refAmount", r["RefEgp"] == DBNull.Value ? 0m : (decimal)r["RefEgp"] },
                 // «السعر القديم»: the monthly old price this request got (0 = none), and how many months are left at it after this one
                 { "oldPrice", r["OldPrice"] == DBNull.Value ? 0m : (decimal)r["OldPrice"] }, { "oldLeft", r["OldLeft"] == DBNull.Value ? 0 : (int)r["OldLeft"] },
@@ -1023,6 +1025,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                         case "coupons": Web.Json(res, 200, PlanCoupons.List(c)); return;                      // «🏷️ كوبونات الخصم» (PlanCoupons.cs)
                         case "coupon-make": if (!post) break; PlanCoupons.Make(c, b, res); return;
                         case "coupon-active": if (!post) break; PlanCoupons.SetActive(c, b, res); return;
+                        case "app-gift": if (post) AppGift.Save(c, b, res); else Web.Json(res, 200, AppGift.Admin(c)); return;   // «🎁 كود هدية الأبلكيشن» (AppGift.cs)
                         case "stores": Web.Json(res, 200, Stores(c)); return;
                         case "store": StoreDetail(c, req, res); return;
                         case "store-create": if (!post) break; StoreCreate(c, b, res); return;
@@ -2232,9 +2235,11 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             int newId;
             try
             {
-                using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.PlanRequests(StoreId, PlanId, PlanName, Months, PriceEgp, DiscountEgp, AmountEgp, PaymentMethod, PaymentRef, Note, Kind, Units, WaAddon, WaEgp, WaPhone, RefNo, What, Msgs, Calc, OldPrice, OldLeft, RefMonths, RefEgp, WaCount, CouponId, CouponCode, CouponEgp)
-                                             OUTPUT INSERTED.Id VALUES (@s, @p, @n, @m, @price, @disc, @amt, @method, @ref, @note, @kind, @units, @wa, @waEgp, @waPhone, @refNo, @what, @msgs, @calc, @oldP, @oldL, @refM, @refE, @waN, @cpId, @cpCode, @cpEgp)",
+                using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.PlanRequests(StoreId, PlanId, PlanName, Months, PriceEgp, DiscountEgp, AmountEgp, PaymentMethod, PaymentRef, Note, Kind, Units, WaAddon, WaEgp, WaPhone, RefNo, What, Msgs, Calc, OldPrice, OldLeft, RefMonths, RefEgp, WaCount, CouponId, CouponCode, CouponEgp, CouponApp, CouponAppAt)
+                                             OUTPUT INSERTED.Id VALUES (@s, @p, @n, @m, @price, @disc, @amt, @method, @ref, @note, @kind, @units, @wa, @waEgp, @waPhone, @refNo, @what, @msgs, @calc, @oldP, @oldL, @refM, @refE, @waN, @cpId, @cpCode, @cpEgp, @cpApp, @cpAppAt)",
                     "@cpId", cp != null ? (object)cp.Id : DBNull.Value, "@cpCode", cp != null ? (object)cp.Code : DBNull.Value, "@cpEgp", cp != null ? (object)cpEgp : DBNull.Value,
+                    // «🎁 هدية الأبلكيشن» (AppGift.cs): the card says it's the app's gift, from which phone and since when
+                    "@cpApp", cp != null && cp.Source == AppGift.Source ? (object)(cp.SourceInfo ?? "app") : DBNull.Value, "@cpAppAt", cp != null && cp.Source == AppGift.Source ? (object)cp.CreatedAt : DBNull.Value,
                     "@waN", wantWa && waQ != null ? (object)waQ.Count : DBNull.Value,
                     "@refM", refK > 0 ? (object)refK : DBNull.Value, "@refE", refK > 0 ? (object)refEgp : DBNull.Value,
                     "@oldP", old != null ? (object)old.Price : DBNull.Value, "@oldL", old != null ? (object)old.LeftAfter : DBNull.Value,

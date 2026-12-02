@@ -386,6 +386,10 @@
   .cp-amt{font-weight:800;font-size:16px}
   .cp-meta{flex:1 1 220px;color:var(--muted);font-size:13px;line-height:1.7}
   .cp-acts{display:flex;gap:6px}
+  .ag-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .ag-stats span{padding:6px 12px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:13px}
+  .ag-stats b{font-size:15px}
+  .cp.ag .cp-code{font-size:14px;padding:4px 9px}
   @media (max-width:640px){.cp-form{grid-template-columns:1fr 1fr}.cp-once{grid-column:1/-1}}
   .pill.info{background:#e5efff;color:#1f5bb5;border-color:transparent}
   .pill.brand{background:color-mix(in srgb,var(--brand) 14%,var(--card));color:var(--brand);border-color:transparent}
@@ -519,6 +523,7 @@
   .rq-now{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
   .rq-old{--rc:#16a34a}
   .rq-refd{--rc:#e8774a}
+  .rq-app{--rc:#16a34a}
   .rq-inv{--rc:#7c5cff}
   .rq-calc{margin-top:10px;padding:10px 12px;border-radius:14px;font-size:13px;line-height:1.7;border:1px dashed color-mix(in srgb,var(--rc) 45%,var(--line));background:color-mix(in srgb,var(--rc) 6%,var(--card))}
   .rq-calc .big{font-size:20px;font-weight:800;color:var(--rc)}
@@ -799,6 +804,21 @@
           </form>
           <div class="msg" id="cpMsg"></div>
           <div class="cp-list" id="cpRows"><div class="skel" style="height:60px"></div></div>
+        </div>
+        <!-- «🎁 كود هدية الأبلكيشن» (AppGift.cs): every owner who signs in from the phone app gets their own code, used once -->
+        <div class="card" style="margin-top:16px" id="agCard">
+          <h3>🎁 كود هدية الأبلكيشن</h3>
+          <p class="sub">كل تاجر يدخل من أبلكيشن الموبايل (آيفون أو أندرويد) بياخد كود خصم خاص بيه، بيتستخدم مرة واحدة على طلب باقة. الكود بيوصله على الواتساب من رقم Sellybot، وبيظهر فوق في لوحته على الموقع لحد ما يستخدمه. جوه الأبلكيشن مش بيظهر خالص، عشان Apple وGoogle مابيسمحوش بخصم على دفع برّه الأبلكيشن. ومش بيتطبق على باقة «من غير خصومات».</p>
+          <form id="agForm" class="cp-form">
+            <div><label for="agAmount">قيمة الخصم (ج.م)</label><input type="number" id="agAmount" class="ltr" min="1" step="1" required placeholder="100"></div>
+            <div><label for="agDays">الكود شغال لمدة (يوم)</label><input type="number" id="agDays" class="ltr" min="1" step="1" placeholder="على طول"></div>
+            <label class="cp-once"><input type="checkbox" id="agOn"> شغّالة: اللي يدخل من الأبلكيشن ياخد كود</label>
+            <button class="btn" id="agSave">💾 احفظ</button>
+          </form>
+          <div class="hint" style="margin-top:8px">القيمة والمدة الجديدة بتتطبق على الأكواد اللي هتتعمل بعد الحفظ. الكود اللي اتبعت لتاجر قبل كده بيفضل بالقيمة اللي اتقالتله.</div>
+          <div class="msg" id="agMsg"></div>
+          <div class="ag-stats" id="agStats"></div>
+          <div class="cp-list" id="agRows"></div>
         </div>
       </section>
 
@@ -2129,7 +2149,7 @@
       var other = r.discount - (r.refAmount || 0) - (r.couponAmount || 0);   // «دعوة تاجر» and the coupon are shown on their own lines
       if (other > 0) h += ln("🏷️ خصم", "− " + money(other), "off");
       if (r.refAmount > 0) h += ln("🎁 خصم دعوة تاجر · " + monthsAr(r.refMonths), "− " + money(r.refAmount), "off");
-      if (r.couponAmount > 0) h += ln('🎟️ كوبون <span class="ltr">' + esc(r.couponCode) + "</span>", "− " + money(r.couponAmount), "off");
+      if (r.couponAmount > 0) h += ln((r.couponApp ? "🎁 كود هدية الأبلكيشن " : "🎟️ كوبون ") + '<span class="ltr">' + esc(r.couponCode) + "</span>", "− " + money(r.couponAmount), "off");
       if (r.wa) h += ln("📱 باقة الواتساب · شهر", money(r.waAmount));
       else if (r.waInPlan) h += ln("📱 الواتساب", "جوه الباقة");
     }
@@ -2194,7 +2214,9 @@
         (r.calc ? '<div class="rq-calc">📊 <b>حسبناها له إزاي:</b> ' + esc(r.calc) + '</div>' : '') +
         (r.oldPrice > 0 ? '<div class="rq-calc rq-old">🔒 <b>مشترك بالسعر القديم:</b> ' + money(r.oldPrice) + ' في الشهر · ' +
           (r.oldLeft > 0 ? 'فاضله بعد الطلب ده <b>' + (r.oldLeft === 1 ? 'شهر واحد' : r.oldLeft === 2 ? 'شهرين' : fmt(r.oldLeft) + ' شهور') + '</b> بالسعر ده' : '<b>ده آخر شهر بالسعر القديم</b>، وبعده سعر الباقة العادي') + '</div>' : '') +
-        (r.couponAmount > 0 ? '<div class="rq-calc rq-refd">🎟️ <b>بعت كوبون خصم <span class="ltr">' + esc(r.couponCode) + '</span> قيمته ' + money(r.couponAmount) + '</b>، والإجمالي اللي فوق بعد الخصم.</div>' : '') +
+        (r.couponAmount > 0 && r.couponApp ? '<div class="rq-calc rq-app">📱 <b>كود خصم صحيح ✅ عشان نزّل الأبلكيشن:</b> <span class="ltr">' + esc(r.couponCode) + '</span> قيمته ' + money(r.couponAmount) +
+          '. الكود ده اتعمله لوحده لما دخل من أبلكيشن Sellybot على <b>' + appPhone(r.couponApp) + '</b>' + (r.couponAppAt ? ' يوم ' + date(r.couponAppAt) : "") + '، وبيتستخدم مرة واحدة بس لحسابه. الإجمالي اللي فوق بعد الخصم.</div>' : "") +
+        (r.couponAmount > 0 && !r.couponApp ? '<div class="rq-calc rq-refd">🎟️ <b>بعت كوبون خصم <span class="ltr">' + esc(r.couponCode) + '</span> قيمته ' + money(r.couponAmount) + '</b>، والإجمالي اللي فوق بعد الخصم.</div>' : '') +
         (r.refMonths > 0 ? '<div class="rq-calc rq-refd">🎁 <b>عليه خصم «دعوة تاجر»:</b> −' + money(r.refAmount) + ' على ' + (r.refMonths === 1 ? 'شهر' : monthsAr(r.refMonths)) +
           '، والإجمالي اللي فوق بعد الخصم. ' + (r.refStores && r.refStores.length ? 'بسبب ' + (r.refStores.length === 1 ? 'تاجر اشترك' : 'تجار اشتركوا') + ' فعلًا من لينك الدعوة بتاعه: ' +
           r.refStores.map(function (x) { return '<b>' + esc(x.name) + '</b> <span class="slug ltr">' + esc(x.slug) + '</span> (دفع ' + date(x.paidAt) + ')'; }).join('، ') : '') + '</div>' : '') +
@@ -3001,7 +3023,7 @@
   async function loadPlans() {
     $("plansGrid").innerHTML = '<div class="card plan"><div class="skel"></div><div class="skel" style="margin-top:12px;height:30px"></div></div>';
     try { var d = await api("plans"); state.plans = d.plans; state.usdRate = d.usdRate; renderPlans(); } catch (e) { toast(e.message, true); }
-    loadGates(); loadCoupons();
+    loadGates(); loadCoupons(); loadAppGift();
   }
   // ---------- «🏷️ كوبونات الخصم» (PlanCoupons.cs) ----------
   async function loadCoupons() { try { renderCoupons(await api("coupons")); } catch (e) { $("cpRows").innerHTML = '<div class="hint">' + esc(e.message) + "</div>"; } }
@@ -3034,6 +3056,28 @@
     if (!on && !(await sbConfirm("الطلبات اللي اتبعتت بيه قبل كده بتفضل زي ما هي.", { title: "توقّف الكوبون ده؟", ok: "وقّفه", no: "سيبه", danger: true }))) return;
     busy(o, true);
     try { renderCoupons(await api("coupon-active", { id: +o.dataset.cpOn, active: on })); toast(on ? "الكوبون اشتغل ✓" : "الكوبون اتوقف"); } catch (err) { toast(err.message, true); busy(o, false); }
+  };
+  // ---------- «🎁 كود هدية الأبلكيشن» (AppGift.cs) ----------
+  function appPhone(info) {   // "ios 1.1.1" → «آيفون · نسخة 1.1.1»
+    var p = String(info || "").split(" "), os = p[0] === "ios" ? "آيفون" : p[0] === "android" ? "أندرويد" : "الموبايل";
+    return os + (p[1] ? " · نسخة " + p[1] : "");
+  }
+  async function loadAppGift() { try { renderAppGift(await api("app-gift")); } catch (e) { $("agRows").innerHTML = '<div class="hint">' + esc(e.message) + "</div>"; } }
+  function renderAppGift(d) {
+    $("agAmount").value = d.amount; $("agDays").value = d.days > 0 ? d.days : ""; $("agOn").checked = !!d.on;
+    $("agStats").innerHTML = '<span>' + (d.on ? "✅ شغّالة" : "⏸️ متوقفة") + '</span><span>اتعمل <b>' + fmt(d.made) + '</b> كود</span><span>اتستخدم <b>' + fmt(d.used) + '</b></span>' +
+      (d.waiting ? '<span>في طلب مستني مراجعتك <b>' + fmt(d.waiting) + '</b></span>' : "");
+    var ST = { used: '<span class="pill ok">اتستخدم ✓</span>', waiting: '<span class="pill info">في طلب مستني</span>', open: '<span class="pill">لسه</span>', expired: '<span class="pill warn">انتهى</span>' };
+    $("agRows").innerHTML = (d.list || []).length ? d.list.map(function (k) {
+      return '<div class="cp ag"><span class="cp-code">' + esc(k.code) + '</span><span class="cp-amt">−' + money(k.amount) + "</span>" + (ST[k.state] || "") +
+        '<div class="cp-meta"><b>' + esc(k.store || "—") + '</b> <span class="slug ltr">' + esc(k.slug) + "</span> · " + appPhone(k.info) + " · اتعمل " + date(k.at) + (k.until ? " · لحد " + date(k.until) : "") + "</div></div>";
+    }).join("") : '<div class="hint">لسه محدش دخل من الأبلكيشن وأخد كود.</div>';
+  }
+  $("agForm").onsubmit = async function (e) {
+    e.preventDefault(); setMsg($("agMsg"), ""); var b = $("agSave"); busy(b, true);
+    try { renderAppGift(await api("app-gift", { amount: $("agAmount").value, days: +$("agDays").value || 0, on: $("agOn").checked })); setMsg($("agMsg"), "اتحفظ ✓", true); }
+    catch (err) { setMsg($("agMsg"), err.message); }
+    busy(b, false);
   };
   // which plan each locked feature starts from (api/locks.ashx?admin=1)
   async function gateApi(body) {
