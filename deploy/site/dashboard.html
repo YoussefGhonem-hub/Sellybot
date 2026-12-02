@@ -989,47 +989,7 @@
   .eo-fill .tx{flex:1;min-width:200px;display:flex;flex-direction:column;gap:2px}
   .eo-fill b{font-size:14px}
   .eo-fill small{font-size:12.5px;color:var(--muted);line-height:1.6}
-  /* install tab: the whole picture (data in → assistant → where it answers), then steps per platform */
-  .hub-card{background:radial-gradient(70% 90% at 100% 0,color-mix(in srgb,#f26b1d 7%,transparent),transparent 60%),radial-gradient(70% 90% at 0 100%,color-mix(in srgb,#7c5cff 7%,transparent),transparent 60%),var(--card)}
-  .hub-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-  .hub-head h3{margin:0}
-  .hub{display:grid;grid-template-columns:minmax(0,1fr) minmax(30px,.42fr) minmax(150px,.62fr) minmax(30px,.42fr) minmax(0,1fr);grid-template-rows:auto repeat(3,minmax(66px,auto));row-gap:10px;align-items:center}
-  .hub-cap{font-size:12.5px;font-weight:700;color:var(--muted);padding:0 4px}
-  .hub-cap.s{grid-area:1/1}.hub-cap.o{grid-area:1/5}
-  .hub-item.s.r1{grid-area:2/1}.hub-item.s.r2{grid-area:3/1}.hub-item.s.r3{grid-area:4/1}
-  .hub-w.s.r1{grid-area:2/2}.hub-w.s.r2{grid-area:3/2}.hub-w.s.r3{grid-area:4/2}
-  .hub-core{grid-area:2/3/5/4}
-  .hub-w.o.r1{grid-area:2/4}.hub-w.o.r2{grid-area:3/4}.hub-w.o.r3{grid-area:4/4}
-  .hub-item.o.r1{grid-area:2/5}.hub-item.o.r2{grid-area:3/5}.hub-item.o.r3{grid-area:4/5}
-  .hub.src-solo .hub-item.s.r3{grid-area:3/1}.hub.src-solo .hub-w.s.r3{grid-area:3/2}   /* the plan has no store link: the files sit in the middle */
-  .hub-w{padding:0 3px}
-  .hub-item{--c:var(--brand);display:flex;align-items:center;gap:10px;width:100%;height:100%;text-align:right;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow);cursor:pointer;font:inherit;color:inherit;transition:transform .2s,border-color .2s}
-  .hub-item:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--c) 55%,var(--line))}
-  .hub-item:focus-visible{outline:2px solid var(--c);outline-offset:2px}
-  .hi-ic{width:38px;height:38px;flex:none;border-radius:11px;display:grid;place-items:center;font-size:19px;background:color-mix(in srgb,var(--c) 15%,var(--card))}
-  .hi-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-  .hi-tx b{font-size:14px}
-  .hi-tx small{font-size:11.5px;color:var(--muted);line-height:1.45}
-  .hi-st{flex:none;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--card))}
-  .hi-st.ok{background:#e6f6ec;color:#1f7a45}
-  [data-theme=dark] .hi-st.ok{background:#173726;color:#8be0ad}
-  .hub-core{align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:16px 10px;border-radius:22px;
-    background:radial-gradient(circle at 50% 32%,color-mix(in srgb,var(--brand) 15%,var(--card)),var(--card) 72%);border:1.5px solid color-mix(in srgb,var(--brand) 35%,var(--line));box-shadow:var(--shadow)}
-  .hub-logo{width:66px;height:66px;border-radius:20px;overflow:hidden;box-shadow:0 0 0 0 rgba(232,119,74,.45);animation:pulse 2.4s infinite}
-  .hub-logo img{width:100%;height:100%;display:block}
-  .hub-core .tx{display:flex;flex-direction:column;gap:2px}
-  .hub-core b{font-size:15px}
-  .hub-core small{font-size:11.5px;color:var(--muted);line-height:1.5}
-  @media (max-width:760px){
-    .hub{display:flex;flex-direction:column;align-items:stretch;gap:8px}
-    .hub-w{display:none}
-    .hub-cap.o{margin-top:6px}
-    .hub-core{position:relative;flex-direction:row;justify-content:flex-start;text-align:right;gap:12px;padding:12px 14px;margin:16px 0 10px}
-    .hub-core:before,.hub-core:after{content:"";position:absolute;right:50%;width:2px;height:16px;background:linear-gradient(var(--line),color-mix(in srgb,var(--brand) 60%,var(--line)))}
-    .hub-core:before{top:-18px}.hub-core:after{bottom:-18px}
-    .hub-logo{width:50px;height:50px;border-radius:15px;flex:none}
-  }
-  @media (prefers-reduced-motion:reduce){.hub-logo{animation:none}}
+  /* install tab: steps per platform */
   .plat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:4px 0 12px}
   .plat button{--c:var(--brand);position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px 12px;border-radius:16px;border:2px solid var(--line);background:var(--card);cursor:pointer;font:inherit;color:inherit;text-align:center;transition:border-color .2s,transform .2s,background .2s}
   .plat button:hover{transform:translateY(-2px)}
@@ -3144,27 +3104,6 @@
   <!-- install -->
   <section data-panel="install" hidden>
     <div class="page-title"><div><h2>ضيف الشات لمتجرك</h2><p>على Shopify أو EasyOrders أو أي موقع: كود واحد بتحطه مرة، والمساعد يرد على زباينك من الداتا اللي بتوصله بأكتر من طريقة.</p></div></div>
-
-    <div class="card hub-card" style="margin-bottom:12px">
-      <div class="hub-head"><h3>الصورة كاملة</h3><span class="hint" style="margin:0">دوس على أي حاجة عشان تروحلها</span></div>
-      <div class="hub" id="hub">
-        <span class="hub-cap s">📥 الداتا بتوصل للمساعد منين</span>
-        <button type="button" class="hub-item s r1" data-hub="shopify" data-feat="shopify" style="--c:#6f9e35"><span class="hi-ic logo-tile" aria-hidden="true"><img class="plogo" src="logo-shopify.svg" alt=""></span><span class="hi-tx"><b>Shopify</b><small>بلينك متجرك أو ربط كامل · المنتجات والسياسات والأوردرات</small></span><span class="hi-st" id="hubShop"></span></button>
-        <button type="button" class="hub-item s r2" data-hub="easyorders" data-feat="easyorders" style="--c:#16a34a"><span class="hi-ic logo-tile" aria-hidden="true"><img class="plogo" src="logo-easyorders.png" alt=""></span><span class="hi-tx"><b>EasyOrders</b><small>بضغطة أو بـ API Key · المنتجات والأوردرات وتأكيدها</small></span><span class="hi-st" id="hubEo"></span></button>
-        <button type="button" class="hub-item s r3" data-hub="files" style="--c:#e8774a"><span class="hi-ic" aria-hidden="true">📄</span><span class="hi-tx"><b>ملفاتك ونصوصك</b><small id="hubFilesS">PDF · Word · Excel · CSV، أو نص تكتبه</small></span><span class="hi-st" id="hubFiles"></span></button>
-        <span class="eo-lane hub-w s r1" id="hwShop" data-feat="shopify" style="--c:#6f9e35" aria-hidden="true"><span class="eo-wire"><i></i><i></i></span></span>
-        <span class="eo-lane hub-w s r2" id="hwEo" data-feat="easyorders" style="--c:#16a34a" aria-hidden="true"><span class="eo-wire"><i></i><i></i></span></span>
-        <span class="eo-lane hub-w s r3" id="hwFiles" style="--c:#e8774a" aria-hidden="true"><span class="eo-wire"><i></i><i></i></span></span>
-        <div class="hub-core"><span class="hub-logo"><img src="sellybot-icon.svg" alt=""></span><span class="tx"><b>المساعد</b><small>بيقرا كل ده ويرد في ثانية، 24 ساعة</small></span></div>
-        <span class="eo-lane hub-w o r1" id="hwBubble" style="--c:#e8774a" aria-hidden="true"><span class="eo-wire"><i></i><i></i></span></span>
-        <span class="eo-lane hub-w o r2" id="hwWa" style="--c:#25b862" aria-hidden="true"><span class="eo-wire"><i></i><i></i></span></span>
-        <span class="eo-lane hub-w o r3" id="hwLink" style="--c:#7c5cff" aria-hidden="true"><span class="eo-wire"><i></i><i></i></span></span>
-        <span class="hub-cap o">📤 وبيرد على زباينك فين</span>
-        <button type="button" class="hub-item o r1" data-hub="bubble" style="--c:#e8774a"><span class="hi-ic" aria-hidden="true">💬</span><span class="hi-tx"><b>فقاعة في متجرك</b><small>بالكود اللي تحت</small></span><span class="hi-st" id="hubBubble"></span></button>
-        <button type="button" class="hub-item o r2" data-hub="wa" style="--c:#25b862"><span class="hi-ic" aria-hidden="true">📲</span><span class="hi-tx"><b>واتساب متجرك</b><small>نفس المساعد على رقمك</small></span><span class="hi-st" id="hubWa"></span></button>
-        <button type="button" class="hub-item o r3" data-hub="link" style="--c:#7c5cff"><span class="hi-ic" aria-hidden="true">🔗</span><span class="hi-tx"><b>لينك الشات</b><small>للبايو والإعلانات والواتساب</small></span><span class="hi-st" id="hubLink">نسخ</span></button>
-      </div>
-    </div>
 
     <div class="card" id="instPick" style="margin-bottom:12px">
       <h3>متجرك على إيه؟</h3>
@@ -6442,15 +6381,6 @@
     var sh = me.shopify || {}, eo = eoState(), kn = me.knowledge || {};
     if (!plat) { try { plat = localStorage.getItem("sb-plat"); } catch (e) {} }
     if (!PLAT[plat]) plat = eo.connected ? "easyorders" : "shopify";
-    // the picture: each source / channel says whether it's live, and its wire runs only when it is
-    var origins = (me.allowedOrigins || "").split(",").filter(Boolean).length;
-    var shL = storeLock("shopify"), eoL = storeLock("easyorders");   // locked by plan, or by "one store per plan"
-    hubState("hubShop", "hwShop", shopLinked(), "✓ مربوط", shL ? lockWord(shL) : "اربطه ←");
-    hubState("hubEo", "hwEo", !!eo.connected, "✓ مربوط", eoL ? lockWord(eoL) : "اربطه ←");
-    hubState("hubFiles", "hwFiles", (kn.items || 0) > 0, "✓ فيه داتا", "ضيف ←");
-    hubState("hubBubble", "hwBubble", origins > 0, "✓ " + fmt(origins) + " دومين", "⏳ ضيف الكود");
-    hubState("hubWa", "hwWa", !!(me.orderConfirm || {}).whatsapp, "✓ مربوط", "اربطه ←");
-    $("hwLink").classList.add("on");
     // the platform: what it gives, then only its own steps
     var P = PLAT[plat];
     document.querySelectorAll("#instPick .plat button").forEach(function (b) { var on = b.dataset.plat === plat; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
@@ -6485,12 +6415,6 @@
     h.appendChild(document.createTextNode(P.hint[0])); var l = document.createElement("bdi"); l.dir = "ltr"; l.textContent = P.hint[1]; h.appendChild(l); h.appendChild(document.createTextNode(P.hint[2]));
     renderOriginSugg();
   }
-  // a store link the plan stops: an ended plan (renew), one store per plan, or (while the plan has it) a higher plan
-  function lockWord(L) { return L.up.renew ? "⏳ جدّد باقتك" : L.key === "bothstores" ? "متجر واحد في باقتك" : "🔒 باقة أعلى"; }
-  function hubState(stId, wireId, live, onText, offText) {
-    var st = $(stId); st.textContent = live ? onText : offText; st.classList.toggle("ok", live);
-    $(wireId).classList.toggle("on", live);
-  }
   // domains we already know from the store links (Shopify, EasyOrders): one tap adds and saves them
   function hostOf(u) { u = String(u || "").trim().toLowerCase().replace(/^https?:\/\//, "").split(/[\/?#:]/)[0]; return /^[a-z0-9.-]+\.[a-z]{2,}$/.test(u) ? u : ""; }
   function renderOriginSugg() {
@@ -6508,15 +6432,6 @@
   $("stOrigins").addEventListener("input", function () { if (me) renderOriginSugg(); });
   document.querySelectorAll("#instPick .plat button").forEach(function (b) {
     b.onclick = function () { plat = b.dataset.plat; try { localStorage.setItem("sb-plat", plat); } catch (e) {} renderInstall(); };
-  });
-  document.querySelectorAll("[data-hub]").forEach(function (b) {
-    b.onclick = function () {
-      var k = b.dataset.hub;
-      if (k === "shopify" || k === "easyorders" || k === "files") { go("data"); showSource(k); }
-      else if (k === "wa") go("wa");
-      else if (k === "link") { copy($("chatLink").value); toast("اتنسخ لينك الشات ✅"); }
-      else $("instPick").scrollIntoView({ behavior: "smooth", block: "start" });
-    };
   });
   $("instCopyLink").onclick = function () { copy($("instLink").value); toast("اتنسخ اللينك ✅"); };
   function copy(t) { try { navigator.clipboard.writeText(t); } catch (e) { var ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); } }
@@ -8599,8 +8514,6 @@
     var files = hasF("files");   // files: only the kinds the plan uploads
     $("dropHint").textContent = files ? "TXT · CSV · PDF · Word (.docx) · Excel (.xlsx) — لحد 10 ميجا" : "TXT · CSV — لحد 10 ميجا";
     $("fileInput").accept = files ? ".txt,.md,.csv,.pdf,.docx,.xlsx" : ".txt,.md,.csv";
-    $("hubFilesS").textContent = files ? "PDF · Word · Excel · CSV، أو نص تكتبه" : "CSV أو TXT، أو نص تكتبه";
-    $("hub").classList.toggle("src-solo", !hasF("shopify") && !hasF("easyorders"));
     document.querySelectorAll("[data-plat-sub]").forEach(function (x) { x.textContent = hasF(x.dataset.platSub) ? "الشات + ربط الداتا" : "الشات في متجرك"; });
     var allStyles = hasF("styles");   // the chat's look: the shapes the plan has
     document.querySelectorAll(".sty").forEach(function (c) { c.classList.toggle("pv-off", !allStyles && FREE_STYLES.indexOf(c.dataset.style) < 0); });

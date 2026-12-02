@@ -1,5 +1,4 @@
 // /m/install «ضيفه لمتجرك», the web's data-panel="install" (renderCode, renderInstall, renderOriginSugg):
-//   - the whole picture: where the assistant's data comes from and where it answers, each with its state and the way to it
 //   - the chat link and the embed line (widget.js with data-store) with «انسخ» / «شارك»
 //   - the platform's steps (Shopify / EasyOrders / another site / no site). Pasting the line into a theme is a computer job
 //     (MERCHANT-PHASES §4): «الأسهل من الكمبيوتر»
@@ -73,13 +72,11 @@ class _MInstallScreenState extends State<MInstallScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Sb.of(context);
-    final canSh = Me.I.can('shopify'), canEo = Me.I.can('easyorders');
     final plats = ['shopify', 'easyorders', 'site', 'link'];
     return SbPage(
       title: 'ضيفه لمتجرك',
       body: Items([
         Text('على Shopify أو EasyOrders أو أي موقع: كود واحد بتحطه مرة، والمساعد يرد على زباينك من الداتا اللي بتوصله بأكتر من طريقة.', style: TextStyle(color: s.muted, height: 1.55)),
-        _hub(context, canSh, canEo),
         Panel(title: '🔗 لينك الشات', sub: 'صفحة شات كاملة باسم متجرك، من غير ما تركّب أي حاجة. حطه في البايو وفي إعلاناتك وابعته على الواتساب.', children: [
           CopyBox(chatLink(), share: true),
           Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => openUrl(context, chatLink()), child: const Text('افتحه ↗'))),
@@ -100,36 +97,6 @@ class _MInstallScreenState extends State<MInstallScreen> {
           ]),
           _domains(context),
         ],
-      ]),
-    );
-  }
-
-  Widget _hub(BuildContext context, bool canSh, bool canEo) {
-    final s = Sb.of(context);
-    final sh = me.m('shopify'), eo = me.m('easyorders'), kn = me.m('knowledge');
-    final shopOn = sh.s('domain').isNotEmpty || sh.b('full');
-    final n = me.s('allowedOrigins').split(',').where((x) => x.isNotEmpty).length;
-    Widget row(String icon, String title, String sub, bool live, String on, String off, VoidCallback? tap) => ListTile(
-          contentPadding: EdgeInsets.zero,
-          onTap: tap,
-          leading: Text(icon, style: const TextStyle(fontSize: 22)),
-          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-          subtitle: Text(sub, style: TextStyle(color: s.muted, fontSize: 12.5)),
-          trailing: Pill(live ? on : off, color: live ? s.ok : s.muted),
-        );
-    return Expand(
-      title: 'الصورة كاملة',
-      sub: 'الداتا بتوصل للمساعد منين، وبيرد على زباينك فين',
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('📥 الداتا بتوصل للمساعد منين', style: TextStyle(color: s.muted, fontWeight: FontWeight.w600)),
-        if (canSh) row('🛍️', 'Shopify', 'بلينك متجرك أو ربط كامل · المنتجات والسياسات والأوردرات', shopOn, '✓ مربوط', 'اربطه ←', () => goTo(context, '/m/shopify')),
-        if (canEo) row('🟢', 'EasyOrders', 'بضغطة أو بـ API Key · المنتجات والأوردرات وتأكيدها', eo.b('connected'), '✓ مربوط', 'اربطه ←', () => goTo(context, '/m/easyorders')),
-        row('📄', 'ملفاتك ونصوصك', 'PDF · Word · Excel · CSV، أو نص تكتبه', kn.i('items') > 0, '✓ فيه داتا', 'ضيف ←', () => goTo(context, '/m/data')),
-        const Divider(),
-        Text('📤 وبيرد على زباينك فين', style: TextStyle(color: s.muted, fontWeight: FontWeight.w600)),
-        row('💬', 'فقاعة في متجرك', 'بالكود اللي تحت', n > 0, '✓ ${fmt(n)} دومين', '⏳ ضيف الكود', null),
-        row('📲', 'واتساب متجرك', 'نفس المساعد على رقمك', me.m('orderConfirm').b('whatsapp'), '✓ مربوط', 'اربطه ←', () => goTo(context, '/m/wa')),
-        row('🔗', 'لينك الشات', 'للبايو والإعلانات والواتساب', true, 'انسخ', 'انسخ', () => copyText(context, chatLink(), 'اتنسخ لينك الشات ✅')),
       ]),
     );
   }
