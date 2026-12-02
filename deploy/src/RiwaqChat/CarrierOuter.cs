@@ -36,6 +36,13 @@ namespace RiwaqChat
             catch (Exception ex) { Log.Error(ex); return false; }
         }
 
+        // the store may see the «🚚 شركات الشحن» tab of the Shopify / EasyOrders page, linked or not: before the link it says what it will do (me.shipOutCan)
+        public static bool OuterCan(SqlConnection c, StoreInfo s)
+        {
+            try { return s != null && !s.IsAdmin && On(c, s); }
+            catch (Exception ex) { Log.Error(ex); return false; }
+        }
+
         // two ways of writing one Egyptian mobile («01001234567», «201001234567», «+20 100 123 4567»)
         internal static bool SamePhone(string a, string b)
         {
