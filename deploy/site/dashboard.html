@@ -226,6 +226,10 @@
   .my-plan{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;align-items:center;animation:fadeUp .45s both;position:relative;overflow:hidden}
   .my-plan:before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(232,119,74,.14),transparent 70%);top:-110px;left:-70px}
   @media (max-width:760px){.my-plan{grid-template-columns:1fr}}
+  /* «⬆️ رقّي باقتك» on the plan's card, and «→ رجوع لتفاصيل باقتي» over the plans (planShow, 2026-12-02) */
+  .mp-go{margin-top:14px;position:relative}
+  .pv-back{margin:0 0 14px}
+  @media (max-width:560px){.mp-go .btn{width:100%}}
   .mp-name{font-size:24px;font-weight:700;margin:2px 0}
   .mp-ring{--p:0;width:120px;height:120px;border-radius:50%;display:grid;place-items:center;flex:none;transition:--p 1s;
     background:conic-gradient(var(--brand) calc(var(--p)*1%),var(--soft) 0);box-shadow:inset 0 0 0 1px var(--line)}
@@ -4175,16 +4179,21 @@
 
   <!-- my plan -->
   <section data-panel="plan" hidden>
-    <div class="page-title"><div><h2>باقتي</h2><p>اختار باقتك واشترك في 3 خطوات، وتابع طلباتك واللي دفعته من هنا.</p></div>
+    <div class="page-title"><div><h2>باقتي</h2><p id="planSub">اختار باقتك واشترك في 3 خطوات، وتابع طلباتك واللي دفعته من هنا.</p></div>
       <a class="btn wa-btn" id="planWaTop" target="_blank" rel="noopener">🟢 كلّمنا على واتساب</a></div>
     <!-- the latest request as a tracker: sent → the admin checks the payment → on / rejected, with the admin's reply -->
     <div id="reqPending"></div>
+    <!-- (2026-12-02, the user) two views (planShow): «pv-all» = the plans alone, all a new account sees until it subscribes (a plan,
+         «المجانية», or a request sent); «pv-mine» = once subscribed: the plan's details, what to do, the requests and payments, with
+         «⬆️ رقّي باقتك» to the plans (and «→ رجوع لباقتي» back) -->
+    <div class="pv-mine">
     <div class="my-plan card" id="myPlan"></div>
-    <!-- what the owner can do now besides picking a plan: renew / upgrade / extra messages / WhatsApp (the plans are right below) -->
+    <!-- what the owner can do now: renew / upgrade / extra messages / WhatsApp («كل الباقات» is the button on the card above) -->
     <h3 class="sec-title pa-title" id="paTitle">عايز تعمل إيه؟</h3>
     <div class="pa-grid" id="mpActs"></div>
     <!-- higher plans with what each one adds and the price difference -->
     <div class="card up-panel" id="upPanel" hidden></div>
+    </div>
 
     <!-- request a plan -->
     <div class="rq-dim" id="rqDim" hidden></div>
@@ -4254,35 +4263,38 @@
       <button class="btn" id="rqSend">📨 ابعت الطلب</button>
     </form>
 
-    <!-- three views: the plans / my requests with the admin's replies / what I subscribed to and paid -->
+    <!-- once subscribed: my requests with the admin's replies / what I subscribed to and paid (planTabs: only when there's one of them) -->
+    <div class="pv-mine">
     <div class="ptabs" id="pTabs" role="tablist" aria-label="أقسام باقتي">
-      <button type="button" role="tab" data-pt="plans" aria-selected="true" class="on">💎 الباقات</button>
-      <button type="button" role="tab" data-pt="reqs" aria-selected="false">📨 طلباتي والردود <small id="pTabReqN"></small></button>
+      <button type="button" role="tab" data-pt="reqs" aria-selected="true" class="on">📨 طلباتي والردود <small id="pTabReqN"></small></button>
       <button type="button" role="tab" data-pt="subs" aria-selected="false">🧾 سجل اشتراكاتي <small id="pTabSubN"></small></button>
     </div>
-    <div data-pp="plans" role="tabpanel">
-      <div class="pl-head"><h3>اختار الباقة اللي تناسبك</h3><p>بتدفع بتحويل (InstaPay أو محفظة)، والباقة بتشتغل أول ما الإدارة تتأكد من الدفع.</p></div>
-      <div class="pl-per" id="plPer" role="radiogroup" aria-label="مدة الاشتراك" hidden></div>
-      <p class="pl-per-note" id="plPerNote" hidden></p>
-      <div class="wa-strip" id="waStrip" hidden></div>
-      <div class="pl-grid" id="plGrid"><div class="card"><div class="hint">بنحمّل الباقات…</div></div></div>
-      <div class="est-note">
-        <span class="ic" aria-hidden="true">💡</span>
-        <div class="grow"><b>عدد الرسايل تقديري</b><span>بيعتمد على حجم داتا متجرك واستهلاكك الحقيقي، وهتشوف استهلاكك أول بأول في الصفحة دي.</span></div>
-        <a class="btn ghost sm" href="pricing.html" target="_blank" rel="noopener">تفاصيل الأسعار ↗</a>
-      </div>
-      <!-- «متجري» free for its first month with any plan (RentGift.cs) and the trial's length now (renderPerks) -->
-      <div class="card pk-card" id="pkCard" hidden></div>
-      <!-- «دعوة تاجر»: each store that subscribes from this link = one month at the discount (Referral.cs) -->
-      <div class="card ref-card" id="refCard" hidden></div>
-    </div>
-    <div data-pp="reqs" role="tabpanel" hidden>
+    <div data-pp="reqs" role="tabpanel">
       <p class="hint pp-lead">كل طلب بعته، وحالته، ورد الإدارة عليه. الإدارة بتراجع التحويل وبتفعّل أو بترد عليك بالسبب.</p>
       <div class="tl" id="reqList"></div>
     </div>
     <div data-pp="subs" role="tabpanel" hidden>
       <div class="ss-grid" id="subSum"></div>
       <div class="tl" id="subList"></div>
+    </div>
+    <!-- «متجري» free for its first month with any plan (RentGift.cs) and the trial's length now (renderPerks) -->
+    <div class="card pk-card" id="pkCard" hidden></div>
+    <!-- «دعوة تاجر»: each store that subscribes from this link = one month at the discount (Referral.cs) -->
+    <div class="card ref-card" id="refCard" hidden></div>
+    </div>
+    <!-- every plan: the whole page for a new account, or opened from «⬆️ رقّي باقتك» -->
+    <div class="pv-all">
+      <button type="button" class="btn ghost sm pv-back" id="planBack" hidden>→ رجوع لتفاصيل باقتي</button>
+      <div class="pl-head"><h3>اختار الباقة اللي تناسبك</h3><p>بتدفع بتحويل (InstaPay أو محفظة)، والباقة بتشتغل أول ما الإدارة تتأكد من الدفع.</p></div>
+      <div class="pl-per" id="plPer" role="radiogroup" aria-label="مدة الاشتراك" hidden></div>
+      <p class="pl-per-note" id="plPerNote" hidden></p>
+      <div class="wa-strip" id="waStrip" hidden></div>
+      <div class="pl-grid" id="plGrid"><div class="card"><div class="hint">بنحمّل الباقات…</div></div></div>
+      <div class="est-note" id="estNote">
+        <span class="ic" aria-hidden="true">💡</span>
+        <div class="grow"><b>عدد الرسايل تقديري</b><span>بيعتمد على حجم داتا متجرك واستهلاكك الحقيقي، وهتشوف استهلاكك أول بأول في الصفحة دي.</span></div>
+        <a class="btn ghost sm" href="pricing.html" target="_blank" rel="noopener">تفاصيل الأسعار ↗</a>
+      </div>
     </div>
   </section>
 
@@ -5078,7 +5090,14 @@
     return ch <= 40000 ? U.small : ch <= 150000 ? U.medium : U.large;
   }
   var plansData = null, mineReady = false;
+  // (2026-12-02, the user: «مكتوب باقتك الحاليه التجربه المجانيه وهو اصلا لسه ماختارش») a new account that hasn't picked anything yet
+  // («المجانية» not started, no plan) has no «باقتك الحالية»: the welcome banner on top and the plan cards are the whole page
+  function nothingYet() { var p = me.plan || {}; return !p.name && me.usage.trialStarted === false; }
   function renderMyPlan() {
+    var none = nothingYet();
+    $("myPlan").hidden = none;
+    $("planSub").textContent = none ? "ابدأ بـ«المجانية» ببلاش، أو اختار باقة واشترك على طول." : "اختار باقتك واشترك في 3 خطوات، وتابع طلباتك واللي دفعته من هنا.";
+    if (none) { $("myPlan").innerHTML = ""; renderActs(); renderWaStrip(); renderPerks(); planShow(planView); return; }
     var p = me.plan || {}, tu = me.usage, wait = !p.name && tu.trialStarted === false;   // «المجانية» not picked yet: 0%, all 500 waiting
     var pct = wait ? 0 : Math.round(me.usage.pct), left = wait ? tu.msgLimit : me.usage.msgLeft;
     var status = !p.name ? (tu.trialStarted === false ? '<span class="st-pill open">🎁 التجربة المجانية مستنياك</span>' : tu.trialEnded ? '<span class="st-pill" style="background:#fdecea;color:#b23324;border-color:transparent">التجربة خلصت</span>'
@@ -5088,11 +5107,13 @@
     $("myPlan").innerHTML =
       '<div><div class="hint">باقتك الحالية</div><div class="mp-name">' + esc(p.name || "التجربة المجانية") + '</div>' + status +
       '<p class="hint" style="margin:10px 0 0">' + (p.name ? (p.expired ? "خلصت يوم " + dateAr(p.endsAt) + ". المساعد متوقف لحد ما تجدد." : "بتخلص يوم " + dateAr(p.endsAt) + "، وبعدها المساعد بيتوقف لحد ما تجدد.") : tu.trialStarted === false ? "لسه مابدأتش التجربة المجانية. دوس «🎁 ابدأ التجربة المجانية» في كارت «المجانية» تحت: " + daysAr(tu.trialDays || 7) + " بكل المميزات ولحد " + fmt(tu.msgLimit) + " رسالة، ببلاش ومرة واحدة. أو اشترك في باقة على طول."
-        : tu.trialEnded ? "التجربة المجانية خلصت يوم " + dateAr(tu.trialEnds) + "، والمساعد واقف ومش بيرد على زباينك. اختار باقة من تحت ويرجع يشتغل على طول."
+        : tu.trialEnded ? "التجربة المجانية خلصت يوم " + dateAr(tu.trialEnds) + "، والمساعد واقف ومش بيرد على زباينك. اختار باقة واشترك ويرجع يشتغل على طول."
         : "تجربة مجانية لمدة " + daysAr(tu.trialDays || 7) + "، مرة واحدة بس: " + fmt(tu.msgLimit) + " رسالة لحد يوم " + dateAr(tu.trialEnds) + " عشان تختبر المساعد على داتا متجرك. بعدها المساعد بيقف لحد ما تشترك في باقة.") + '</p>' +
       (p.name && !p.expired && pct >= 80 ? '<p class="hint" style="margin:8px 0 0;color:#b26b00">⚠️ رصيد الشهر ده قرب يخلص. زوّد الرصيد عشان المساعد مايقفش قبل آخر الشهر.</p>' : '') +
       // a lower plan waiting for this one to end
       (p.next ? '<p class="hint" style="margin:8px 0 0">⬇️ من يوم <b>' + dateAr(p.next.startsAt) + '</b> هتبدأ باقة <b>' + esc(p.next.name) + '</b> لحد يوم ' + dateAr(p.next.endsAt) + '. لحد كده باقتك الحالية شغالة بكل مميزاتها.</p>' : '') +
+      // (2026-12-02, the user) the plans aren't under this card any more: this opens them (planShow "all")
+      '<div class="mp-go"><button type="button" class="btn" id="mpAllBtn">' + (p.name ? (p.expired ? "🔁 جدّد أو غيّر باقتك" : "⬆️ رقّي باقتك") : tu.trialEnded ? "💎 اختار باقة واشترك" : "⬆️ رقّي باقتك") + '</button></div>' +
       '</div>' +   // renew / upgrade / extra messages / WhatsApp: the «عايز تعمل إيه؟» tiles under this card
       '<div class="row" style="justify-content:center;gap:18px"><div class="mp-ring" id="mpRing" style="--p:0"><b>' + pct + '%<small>' + (tu.trial ? "من رسايل التجربة" : "من رصيد الشهر") + '</small></b></div>' +
       '<div><div class="hint">' + (tu.trial ? "في التجربة" : "الشهر ده") + '</div><div style="font-size:20px;font-weight:700">' + fmt(tu.trial ? tu.trialUsed : me.usage.messages) + ' رسالة</div>' +
@@ -5100,10 +5121,26 @@
       '<div class="hint">فاضل ' + (me.usage.trial ? "" : "حوالي ") + '<b style="color:var(--ink)">' + fmt(left) + '</b> رسالة' + (me.usage.trial ? " من " + fmt(me.usage.msgLimit) : "") + '</div></div></div>' +
       mpDatesHtml();
     requestAnimationFrame(function () { setTimeout(function () { var r = $("mpRing"); if (r) r.style.setProperty("--p", pct); }, 60); });
+    $("mpAllBtn").onclick = function () { doAct("plans"); };
     renderActs();
     renderWaStrip();
     renderPerks();
+    planShow(planView);
   }
+  // ---- the page's two views (2026-12-02, the user: «لو لسه ماشتركش في اي باقه هتظهر فقط الباقات ويبدأ يشترك، لما يشترك في باقه
+  // تبدأ تظهرله باقي التفاصيل بس ماتظهرش الباقات، هيبقى فيه زرار زي upgrade يروح لصفحة الباقات كلها») ----
+  // subscribed = a plan (running or ended), «المجانية» picked, or a request / payment on record
+  var planView = "mine";
+  function subscribedYet() { return !nothingYet() || (mineReady && ((mine.requests || []).length > 0 || (mine.subscriptions || []).length > 0)); }
+  function planShow(v) {
+    planView = v;   // the view asked for; before any plan the plans show whatever was asked (the requests may not be in yet)
+    var sub = subscribedYet(); if (!sub) v = "all";
+    document.querySelectorAll('[data-panel="plan"] .pv-mine').forEach(function (x) { x.hidden = v !== "mine"; });
+    document.querySelectorAll('[data-panel="plan"] .pv-all').forEach(function (x) { x.hidden = v !== "all"; });
+    $("planBack").hidden = !sub;   // «→ رجوع لتفاصيل باقتي» once there are details to go back to
+    $("estNote").hidden = !sub;    // before any plan: the plans alone
+  }
+  $("planBack").onclick = function () { planShow("mine"); $("myPlan").scrollIntoView({ behavior: "smooth", block: "start" }); };
   // «🎁 هدية «متجري» والتجربة المجانية»: «متجري»'s first month free with any plan, once per store (me.rentGift: offer / waiting /
   // given, RentGift.cs), and the trial a new account gets now (plansData.trial; 7 days since 2026-12-01, older accounts keep theirs)
   function renderPerks() {
@@ -5205,8 +5242,8 @@
     el.querySelectorAll(".pa").forEach(function (b) { b.onclick = function () { doAct(b.dataset.act); }; });
   }
   function doAct(a) {
-    if (a === "plans") { showPT("plans"); $("pTabs").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-    if (a === "upgrade") { openUpgrades(); return; }
+    // every plan, as its own view (with «→ رجوع لتفاصيل باقتي»); «رقّي» goes there too, where each card shows what it costs now
+    if (a === "plans" || a === "upgrade") { planShow("all"); document.querySelector('[data-panel="plan"] .page-title').scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if (a === "topup") { openTopup(); return; }
     if (a === "wa") { openWaService(); return; }
     if (a === "renew") {
@@ -5244,17 +5281,27 @@
     el.querySelectorAll("[data-up]").forEach(function (b) { b.onclick = function () { el.hidden = true; openRequest(+b.dataset.up); }; });
     el.scrollIntoView({ behavior: "smooth", block: "start" });
   }
-  // the three views of the page
+  // the two tabs under the plan's details: «📨 طلباتي والردود» / «🧾 سجل اشتراكاتي» (the plans are their own view now, planShow)
+  var ptNow = "reqs";
   function showPT(k) {
+    ptNow = k;
     $("pTabs").querySelectorAll("[data-pt]").forEach(function (b) { var on = b.dataset.pt === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
     document.querySelectorAll("[data-pp]").forEach(function (x) { x.hidden = x.dataset.pp !== k; });
   }
   $("pTabs").querySelectorAll("[data-pt]").forEach(function (b) { b.onclick = function () { showPT(b.dataset.pt); }; });
+  // (2026-12-02, the user) the two tabs show once there's something in them: a request sent or a record of a payment
+  function planTabs() {
+    var rs = mineReady ? (mine.requests || []).length : 0, ss = mineReady ? (mine.subscriptions || []).length : 0;
+    $("pTabs").hidden = !(rs || ss);
+    if (!(rs || ss)) { document.querySelectorAll("[data-pp]").forEach(function (x) { x.hidden = true; }); return; }
+    showPT(ptNow === "subs" && ss ? "subs" : rs ? "reqs" : "subs");
+  }
   async function loadPlanTab() {
     adsTick();   // a plan the admin just approved: the browser's copy of Subscribe goes now, not on the next visit
     $("planWaTop").href = waLink("أهلاً 👋 عندي سؤال عن باقات Sellybot لمتجر " + me.name + " (" + me.slug + ")");
     markReplySeen();   // the admin's latest reply is shown on top of this page now
-    showPT("plans");
+    planView = "mine";   // opened: the plan's details (or the plans alone, before any)
+    planTabs();
     renderMyPlan();
     var mineP = loadMine();   // in parallel with the plans; what each plan would mean for this store (upgrade / lower plan later / renew), for the cards below
     try { plansData = await api("api/plans.ashx"); } catch (e) { $("plGrid").innerHTML = '<div class="card hint">مقدرناش نحمّل الباقات دلوقتي.</div>'; return; }
@@ -5394,7 +5441,7 @@
   function renderRef() {
     var r = mine.referral, el = $("refCard");
     if (!el) return;
-    if (!r || !r.pct) { el.hidden = true; return; }
+    if (!r || !r.pct || nothingYet()) { el.hidden = true; return; }   // «دعوة تاجر» once the owner has started (a plan or «المجانية»)
     var pct = fmt(r.pct) + "%";
     // a plan with no discounts («الاقتصادية», a fixed price) doesn't take the invite months
     var ndp = plansData && plansData.plans ? plansData.plans.filter(function (x) { return x.noDiscounts; })[0] : null, noDiscName = ndp ? ndp.name : "";
@@ -5430,7 +5477,7 @@
   async function loadMine() {
     try { mine = await api("api/plans.ashx?mine=1"); } catch (e) { return; }
     mineReady = true;
-    renderLive(); renderReqList(); renderSubs(); renderRef();
+    renderLive(); renderReqList(); renderSubs(); renderRef(); planTabs(); planShow(planView);   // a request on record = subscribed: the details
     if (plansData) renderActs();   // the tiles say "wait for your request" while one is pending
   }
   // a request's type when it was sent: icon, colour, name (the same types the admin sees)
@@ -5713,8 +5760,8 @@
     opts = opts || {};
     if (!opts.add && !waAlone()) {
       if (current !== "plan") go("plan");
-      showPT("plans"); toast("📱 الواتساب جوه كل الباقات. اشترك في باقة وبيشتغل معاها.");
-      setTimeout(function () { var g = $("plGrid"); if (g) g.scrollIntoView({ behavior: "smooth", block: "start" }); }, 350);
+      toast("📱 الواتساب جوه كل الباقات. اشترك في باقة وبيشتغل معاها.");
+      setTimeout(function () { planShow("all"); var g = $("plGrid"); if (g) g.scrollIntoView({ behavior: "smooth", block: "start" }); }, 350);
       return;
     }
     if (current !== "plan") go("plan");
@@ -6041,6 +6088,7 @@
       $("reqForm").hidden = true; toast(rq.kind === "wa" ? "اتبعت الطلب ✅ هنفعّل خدمة الواتساب أول ما نتأكد من الدفع" : rq.kind === "topup" ? "اتبعت الطلب ✅ هنضيف الرصيد أول ما نتأكد من الدفع"
         : rq.kind === "upgrade" ? "اتبعت طلب الترقية ✅ الباقة الجديدة هتشتغل أول ما نتأكد من الدفع"
         : down ? "اتبعت الطلب ✅ الباقة الجديدة هتبدأ بعد ما باقتك الحالية تخلص" : "اتبعت الطلب ✅ هنفعّل الباقة أول ما نتأكد من الدفع");
+      planView = "mine";   // sent: back to the details, the request on top and in «طلباتي والردود»
       await loadMine(); $("reqPending").scrollIntoView({ behavior: "smooth", block: "center" });
     } catch (err) { setMsg("rqMsg", err.message); }
     finally { b.disabled = false; }
