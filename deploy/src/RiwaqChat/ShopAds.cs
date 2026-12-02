@@ -82,7 +82,7 @@ END
             // the page we tell them about: the store's own address and a plain path (never a token: /thanks/<token>, /pay/<token>)
             string path = ShopJson.Str(ShopJson.At(b, "u"), 200); if (!Regex.IsMatch(path, @"^/[A-Za-z0-9/_\-]{0,199}$")) path = "/";
             var seg = path.Trim('/').Split('/'); if (seg.Length > 0 && (seg[0] == "thanks" || seg[0] == "pay" || seg[0] == "rate" || seg[0] == "account" || seg[0] == "cart")) path = "/" + seg[0];
-            return new Who { Ip = x.Ip, Ua = req == null ? null : Cut(req.UserAgent, 500), Url = x.Row.Url + path,
+            return new Who { Ip = req == null ? x.Ip : Web.FullIp(req), Ua = req == null ? null : Cut(req.UserAgent, 500), Url = x.Row.Url + path,
                 Fbp = ck("fbp", @"^fb\.\d\.\d{10,14}\.\d{1,25}$", 80), Fbc = ck("fbc", @"^fb\.\d\.\d{10,14}\.[A-Za-z0-9_\-]{8,500}$", 600), Ttp = ck("ttp", @"^[A-Za-z0-9_\-.]{8,120}$", 120), Ttc = ck("ttc", @"^[A-Za-z0-9_\-.]{8,300}$", 300) };
         }
         static Dictionary<string, object> MetaUser(Who u)
@@ -306,7 +306,7 @@ END
                         if (k.Test.Length == 0) throw new ShopException("test", "اكتب «Test event code» من Events Manager (تبويب Test events) واحفظ، عشان التجربة ماتتحسبش زيارة حقيقية.");
                         if (!Web.Allow("ads-test:" + s.Id, 20, TimeSpan.FromHours(1))) throw new ShopException("too_many", "جرّبت كتير. استنى شوية.");
                         string eid = "sbtest-" + Shops.Token(8), ev = net == "meta" ? "PageView" : "ViewContent";
-                        var body = Body(net, ev, eid, new Who { Ip = Web.Ip(HttpContext.Current.Request), Ua = Cut(HttpContext.Current.Request.UserAgent, 500), Url = sh.Url + "/" }, null, new List<Item>(), null); int sid = s.Id;
+                        var body = Body(net, ev, eid, new Who { Ip = Web.FullIp(HttpContext.Current.Request), Ua = Cut(HttpContext.Current.Request.UserAgent, 500), Url = sh.Url + "/" }, null, new List<Item>(), null); int sid = s.Id;
                         later = async () =>
                         {
                             bool bad = false; var why = await Post(k, new List<string> { body }, k.Test, x => bad = x);

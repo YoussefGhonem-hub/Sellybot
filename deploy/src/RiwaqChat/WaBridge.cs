@@ -444,6 +444,7 @@ namespace RiwaqChat
             int every; if (!int.TryParse(Web.Setting("WaWatchEverySec"), out every) || every < 1) every = 170;   // the setting: tests only
             if (!Web.Allow("wa-bridge-watch", 1, TimeSpan.FromSeconds(every))) return;
             JsonElement health = default(JsonElement); List<Wapilot.Instance> list = null; string err = null;
+            var idle = new List<KeyValuePair<int, string>>();
             try
             {
                 health = await Call(url, secret, HttpMethod.Get, "health", null, null, 10);
@@ -478,6 +479,23 @@ namespace RiwaqChat
                 seen.Numbers = list.Count; seen.Linked = list.Count(i => WaAccount.Linked((i.Status ?? "").ToUpperInvariant()));
                 foreach (var i in list) try { Apply(c, i.Id, i.Status, i.Number); } catch (Exception ex) { Log.Error(ex); }
                 Keep(c, seen);
+                // A number a store took for its QR that no phone linked in 45 minutes goes back: the server holds few, and pressing «اربط»
+                // makes a new one. Sellybot's own store keeps its own.
+                var open = new HashSet<string>(list.Where(i => !WaAccount.Linked((i.Status ?? "").ToUpperInvariant())).Select(i => i.Id));
+                using (var cmd = Db.Cmd(c, @"SELECT Id, WaInstance FROM dbo.Stores WHERE WaInstance IS NOT NULL AND WaToken IS NULL AND ISNULL(WaNumber, '') = ''
+                    AND WaPickedAt < DATEADD(MINUTE, -45, SYSUTCDATETIME()) AND Slug <> @sb", "@sb", SiteBot.Slug))
+                using (var r = cmd.ExecuteReader()) while (r.Read()) if (open.Contains((string)r[1])) idle.Add(new KeyValuePair<int, string>((int)r[0], (string)r[1]));
+            }
+            foreach (var x in idle)
+            {
+                try
+                {
+                    await Delete(token, x.Value);
+                    using (var c = Db.Open())
+                    using (var cmd = Db.Cmd(c, @"UPDATE dbo.Stores SET WaInstance=NULL, WaStatus=NULL, WaEnabled=0, WaLastAt=NULL, WaPickedAt=NULL
+                        WHERE Id=@s AND WaInstance=@i AND ISNULL(WaNumber, '') = ''", "@s", x.Key, "@i", x.Value)) cmd.ExecuteNonQuery();
+                }
+                catch (Exception ex) { Log.Error(ex); }
             }
         }
 

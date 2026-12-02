@@ -1423,9 +1423,7 @@ ELSE
 
         internal static bool SignedIn(HttpContext ctx, SqlConnection c)
         {
-            var adminId = AdminAuth.Current(ctx);
-            if (!adminId.HasValue) return false;
-            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Admins WHERE Id=@id", "@id", adminId.Value)) return (int)cmd.ExecuteScalar() > 0;
+            return AdminAuth.Valid(ctx, c).HasValue;
         }
 
         public override async Task ProcessRequestAsync(HttpContext ctx)

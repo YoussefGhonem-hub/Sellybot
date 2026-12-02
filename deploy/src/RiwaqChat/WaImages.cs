@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using Anthropic.Models.Messages;
 
@@ -19,7 +20,7 @@ namespace RiwaqChat
         public const string Placeholder = "[الزبون بعت صورة]";
         public const int MaxPerTurn = 3;
         const int MaxBytes = 5 * 1024 * 1024;   // Claude's limit per image
-        static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        static readonly HttpClient Http = new HttpClient(new SafeMediaHandler()) { Timeout = TimeSpan.FromSeconds(20) };
         static readonly Dictionary<string, string> Types = new Dictionary<string, string> {
             { "image/jpeg", "image/jpeg" }, { "image/jpg", "image/jpeg" }, { "image/png", "image/png" }, { "image/webp", "image/webp" }, { "image/gif", "image/gif" } };
 
@@ -132,5 +133,39 @@ namespace RiwaqChat
         public const string Note = "\n- الزبون بعت صورة (موجودة في رسالته). لو صورة منتج: دوّر في منتجات المتجر على الأقرب ليها ورشّحه بالاسم والسعر واللينك، " +
             "ولو مش متأكد إنه نفس المنتج قول كده بصراحة واسأله سؤال يوضّح (اللون، المقاس، الخامة). ماتخترعش منتج مش في بيانات المتجر. " +
             "لو الصورة لمشكلة (منتج تالف، أوردر غلط، إيصال تحويل): اعتذر بلطف ووضّح إن المتجر هيشوفها ويتابع معاه، وماتوعدش بحاجة.";
+    }
+
+    // Media links come from customers' channels (WhatsApp, Messenger, Instagram, a merchant's own Meta app): every hop, the first and
+    // each redirect, must pass WaImages.SafeUrl and its name must resolve to public addresses only, so a link can't send our server to
+    // itself or a private network. A provider's token header never follows a redirect to another host. WaImages, Voice and «محادثاتي» use it.
+    public class SafeMediaHandler : DelegatingHandler
+    {
+        const int MaxHops = 3;
+        public SafeMediaHandler() : base(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { }
+
+        static async Task<bool> Allowed(Uri u)
+        {
+            if (!WaImages.SafeUrl(u.AbsoluteUri)) return false;
+            if (u.IsLoopback) return true;   // only the local test servers get past SafeUrl on this machine
+            return await Shopify.IsPublicHost(u.DnsSafeHost).ConfigureAwait(false);
+        }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var req = request; var url = req.RequestUri;
+            for (int hop = 0; ; hop++)
+            {
+                if (!await Allowed(url).ConfigureAwait(false)) throw new HttpRequestException("media address not allowed");
+                var res = await base.SendAsync(req, ct).ConfigureAwait(false);
+                int code = (int)res.StatusCode;
+                if (code < 300 || code > 399 || res.Headers.Location == null || hop >= MaxHops) return res;
+                var next = res.Headers.Location.IsAbsoluteUri ? res.Headers.Location : new Uri(url, res.Headers.Location);
+                res.Dispose();
+                var again = new HttpRequestMessage(HttpMethod.Get, next);
+                if (string.Equals(next.Host, url.Host, StringComparison.OrdinalIgnoreCase))
+                    foreach (var h in req.Headers) again.Headers.TryAddWithoutValidation(h.Key, h.Value);
+                req = again; url = next;
+            }
+        }
     }
 }

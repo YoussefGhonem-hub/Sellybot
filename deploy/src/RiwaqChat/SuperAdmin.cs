@@ -901,6 +901,20 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
         public static void SignOut(HttpContext ctx) { ctx.Response.Cookies.Add(new HttpCookie(Cookie, "") { HttpOnly = true, Path = "/", Expires = DateTime.UtcNow.AddDays(-1) }); }
 
         public static int? Current(HttpContext ctx) { DateTime issued; return Current(ctx, out issued); }
+
+        // The one check every admin endpoint uses: a signed cookie, the admin still there, and the sign-in not ended since it was
+        // given («اخرج من الأجهزة التانية» or a new password set Admins.SignedOutAt).
+        public static int? Valid(HttpContext ctx, SqlConnection c)
+        {
+            DateTime issued; var id = Current(ctx, out issued); if (!id.HasValue) return null;
+            using (var cmd = Db.Cmd(c, "SELECT SignedOutAt FROM dbo.Admins WHERE Id=@id", "@id", id.Value))
+            using (var r = cmd.ExecuteReader())
+            {
+                if (!r.Read()) return null;
+                if (r[0] is DateTime && issued < (DateTime)r[0]) return null;
+            }
+            return id;
+        }
         public static int? Current(HttpContext ctx, out DateTime issued)
         {
             var c = ctx.Request.Cookies[Cookie];
@@ -954,7 +968,9 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                         int id = 0; string hash = null;
                         using (var cmd = Db.Cmd(c, "SELECT Id, PasswordHash FROM dbo.Admins WHERE Username = @u", "@u", user))
                         using (var r = cmd.ExecuteReader()) if (r.Read()) { id = (int)r[0]; hash = (string)r[1]; }
-                        if (hash == null || !Web.CheckPassword(pass, hash)) { Web.Error(res, 401, "bad_login", "اسم المستخدم أو الباسورد غلط."); return; }
+                        string acct = Web.AccountKey(user);
+                        if (Web.Over(acct, Web.AccountTries, Web.AccountWindow)) { Web.Error(res, 429, "rate_limited", Web.AccountBusy); return; }
+                        if (hash == null || !Web.CheckPassword(pass, hash)) { Web.Miss(acct, Web.AccountWindow); Web.Error(res, 401, "bad_login", "اسم المستخدم أو الباسورد غلط."); return; }
                         using (var cmd = Db.Cmd(c, "UPDATE dbo.Admins SET LastLoginAt = SYSUTCDATETIME() WHERE Id = @id", "@id", id)) cmd.ExecuteNonQuery();
                         AdminAuth.SignIn(ctx, id);
                         bool isDefault;
@@ -1049,7 +1065,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                         case "bc-pace": Offers.PaceApi(c, post ? b : null, res); return;
                         case "welcome": if (post) MerchantReach.WelcomeSave(c, b, res); else Web.Json(res, 200, MerchantReach.WelcomeJson(c)); return;
                         case "hellos": if (post) MerchantHello.Save(c, b, res); else Web.Json(res, 200, MerchantHello.Json(c)); return;   // «رسايل الترحيب بعد الربط»
-                        case "password": if (!post) break; ChangePassword(c, adminId.Value, b, res); return;
+                        case "password": if (!post) break; ChangePassword(ctx, c, adminId.Value, b, res); return;
                     }
                     Web.Error(res, 404, "unknown_action");
                 }
@@ -1922,7 +1938,7 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             Web.Json(res, 200, SettingsGet(c));
         }
 
-        static void ChangePassword(SqlConnection c, int adminId, Dictionary<string, object> b, HttpResponse res)
+        static void ChangePassword(HttpContext ctx, SqlConnection c, int adminId, Dictionary<string, object> b, HttpResponse res)
         {
             var cur = Web.Str(b, "current", 200) ?? ""; var nw = Web.Str(b, "password", 200) ?? "";
             string hash;
@@ -1930,7 +1946,11 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             if (hash == null || !Web.CheckPassword(cur, hash)) { Web.Error(res, 400, "bad_current", "الباسورد الحالي غلط."); return; }
             if (nw.Length < 8) { Web.Error(res, 400, "weak_password", "الباسورد الجديد لازم يكون 8 حروف على الأقل."); return; }
             if (nw == cur) { Web.Error(res, 400, "same_password", "اختار باسورد مختلف عن الحالي."); return; }
-            using (var cmd = Db.Cmd(c, "UPDATE dbo.Admins SET PasswordHash=@h, DefaultPassword=0 WHERE Id=@id", "@h", Web.HashPassword(nw), "@id", adminId)) cmd.ExecuteNonQuery();
+            // a new password ends every other sign-in: the cookies given before now and the phone app's devices (this one stays in)
+            using (var cmd = Db.Cmd(c, @"UPDATE dbo.Admins SET PasswordHash=@h, DefaultPassword=0, SignedOutAt=DATEADD(SECOND, DATEDIFF(SECOND, '2020-01-01', SYSUTCDATETIME()), '2020-01-01') WHERE Id=@id;
+                                         UPDATE dbo.AdminDevices SET RevokedAt=SYSUTCDATETIME(), PushToken=NULL WHERE AdminId=@id AND RevokedAt IS NULL AND TokenHash<>@mine;",
+                "@h", Web.HashPassword(nw), "@id", adminId, "@mine", AdminApp.TokenHash(Web.Str(b, "device", 100) ?? ""))) cmd.ExecuteNonQuery();
+            AdminAuth.SignIn(ctx, adminId);
             Web.Json(res, 200, new { ok = true });
         }
     }

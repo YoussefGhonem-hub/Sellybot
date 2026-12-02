@@ -222,9 +222,9 @@ namespace RiwaqChat
                 {
                     if (req.QueryString["admin"] == "1")
                     {
-                        var adminId = AdminAuth.Current(ctx);
+                        var adminId = AdminAuth.Valid(ctx, c);
                         bool ok = false;
-                        if (adminId.HasValue) using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Admins WHERE Id=@id", "@id", adminId.Value)) ok = (int)cmd.ExecuteScalar() > 0;
+                        ok = adminId.HasValue;
                         if (!ok) { Web.Error(res, 401, "not_logged_in"); return Task.CompletedTask; }
                         if (req.HttpMethod == "POST")
                         {

@@ -120,7 +120,7 @@ if (B.preview && B.dash) W.addEventListener("message", e => {
   if (d.at) { const el = D.querySelector("#st " + d.at); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); }
 });
 W.addEventListener("popstate", e => { if (skipPop) { skipPop = false; return; } if ($("ovl")) { depth--; closeS(true, true); return; } const [v, a] = parse(location.pathname); show(v, a, e.state && e.state.y || 0); });
-A.lang = () => { const n = S.lang === "ar" ? "en" : "ar", path = location.pathname.replace(/^\/(ar|en)(?=\/|$)/, "") || "/"; location.href = au(((n === S.first ? "" : "/" + n) + (path === "/" && n !== S.first ? "" : path) || "/") + location.search.replace(/[?&]_pv=[a-f0-9]+/, "")); };
+A.lang = () => { const n = S.lang === "ar" ? "en" : "ar", path = location.pathname.replace(/^\/(ar|en)(?=\/|$)/, "").replace(/^[\\/]+/, "/") || "/"; location.href = au(((n === S.first ? "" : "/" + n) + (path === "/" && n !== S.first ? "" : path) || "/") + location.search.replace(/[?&]_pv=[a-f0-9]+/, "")); };
 A.theme = () => { S.th = theme() === "dark" ? "light" : "dark"; ls.set("ss-th", S.th); tokens(); R(true); if (sheetFn) RS(); };
 A.fav = id => { if (S.fav[id]) delete S.fav[id]; else S.fav[id] = 1; ls.set("ss-fav", S.fav); R(true); };
 const seen = p => { if (!p) return; S.seen = [p.id, ...S.seen.filter(x => x !== p.id)].slice(0, 12); ls.set("ss-seen", S.seen); };

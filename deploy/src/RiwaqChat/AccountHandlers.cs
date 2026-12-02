@@ -191,6 +191,8 @@ namespace RiwaqChat
                     if (action == "login")
                     {
                         if (!Web.Allow("login:" + Web.Ip(req), 10, TimeSpan.FromMinutes(15))) { Web.Error(res, 429, "rate_limited", "محاولات كتير، استنى شوية وجرّب تاني."); return; }
+                        string acct = Web.AccountKey(email);
+                        if (Web.Over(acct, Web.AccountTries, Web.AccountWindow)) { Web.Error(res, 429, "rate_limited", Web.AccountBusy); return; }
                         // a super admin (platform console) can sign in from the same form: then they go to admin.html
                         if (!email.Contains("@"))
                         {
@@ -207,7 +209,10 @@ namespace RiwaqChat
                         }
                         // log in with the email or with the store id (e.g. "riwaq")
                         var s = email.Contains("@") ? Db.StoreByEmail(c, email) : Db.StoreBySlug(c, email);
-                        if (s == null || !Web.CheckPassword(password, s.PasswordHash)) { Web.Error(res, 401, "bad_login", "بيانات الدخول أو الباسورد غلط."); return; }
+                        // the store's own bucket too: its email and its store id are one account
+                        string mine = s == null ? null : "acct-fail:store:" + s.Id;
+                        if (mine != null && Web.Over(mine, Web.AccountTries, Web.AccountWindow)) { Web.Error(res, 429, "rate_limited", Web.AccountBusy); return; }
+                        if (s == null || !Web.CheckPassword(password, s.PasswordHash)) { Web.Miss(acct, Web.AccountWindow); if (mine != null) Web.Miss(mine, Web.AccountWindow); Web.Error(res, 401, "bad_login", "بيانات الدخول أو الباسورد غلط."); return; }
                         Web.SignIn(ctx, s.Id);
                         MerchantReach.Login(ctx, c, s.Id);   // «📈 نشاط التجار»: the last sign-in, and from where
                         // the phone app shows no plans: a web sign-up that never picked «المجانية» gets its trial when it signs in there (FreeTrial.cs)

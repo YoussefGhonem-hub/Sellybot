@@ -1018,7 +1018,7 @@ UPDATE dbo.ChatOrders SET Phone=NULL, Name=NULL, Address=NULL WHERE StoreId=@s A
         {
             var rows = new List<string[]>();
             using (var ms = new MemoryStream(data))
-            using (var doc = SpreadsheetDocument.Open(ms, false))
+            using (var doc = SpreadsheetDocument.Open(Extract.Safe(ms), false, Extract.Limits))
             {
                 var wb = doc.WorkbookPart;
                 var shared = wb.SharedStringTablePart?.SharedStringTable?.Elements<X.SharedStringItem>().Select(x => x.InnerText).ToList() ?? new List<string>();

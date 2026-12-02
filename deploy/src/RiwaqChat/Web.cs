@@ -73,7 +73,19 @@ namespace RiwaqChat
         // from Cloudflare (its published ranges, https://www.cloudflare.com/ips): anyone else could write any address in it
         // and get a fresh rate-limit bucket on every request. Without Cloudflare in front it's simply the connecting address.
         // A store page (ShopFront.cs) comes through our Worker on Cloudflare: the Worker says who the visitor is, with its secret.
-        public static string Ip(HttpRequest req)
+        // An IPv6 visitor usually holds a whole /64 (more addresses than anyone can count): Ip gives that /64, so a rate limit
+        // can't be walked around by changing the address inside it. FullIp is the exact address (the ad platforms want it).
+        public static string Ip(HttpRequest req) { return Net64(FullIp(req)); }
+
+        public static string Net64(string ip)
+        {
+            System.Net.IPAddress a;
+            if (string.IsNullOrEmpty(ip) || !System.Net.IPAddress.TryParse(ip, out a) || a.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6 || a.IsIPv4MappedToIPv6) return ip;
+            var b = a.GetAddressBytes(); for (int i = 8; i < 16; i++) b[i] = 0;
+            return new System.Net.IPAddress(b).ToString() + "/64";
+        }
+
+        public static string FullIp(HttpRequest req)
         {
             System.Net.IPAddress a; string v = req.Headers["X-Shop-Ip"];
             if (v != null && System.Net.IPAddress.TryParse(v, out a) && Shops.SameKey(req.Headers["X-Shop-Key"], Shops.KnownKey())) return a.ToString();
@@ -127,6 +139,21 @@ namespace RiwaqChat
         class Bucket { public readonly Queue<DateTime> Hits = new Queue<DateTime>(); public TimeSpan Window; public bool Gone; }
         static readonly ConcurrentDictionary<string, Bucket> Buckets = new ConcurrentDictionary<string, Bucket>();
         static long nextSweep;
+
+        // A limit counted on failures only (a wrong password): Over = the key is full already; Miss counts one failure.
+        // One account's tries from every address together, so guessing a password doesn't speed up with more addresses.
+        public static bool Over(string key, int perWindow, TimeSpan window)
+        {
+            Bucket b; if (!Buckets.TryGetValue(key, out b)) return false;
+            var now = DateTime.UtcNow;
+            lock (b) { while (b.Hits.Count > 0 && now - b.Hits.Peek() >= window) b.Hits.Dequeue(); return b.Hits.Count >= perWindow; }
+        }
+        public static void Miss(string key, TimeSpan window) { Allow(key, int.MaxValue, window); }
+        // a sign-in name's bucket (store email, store id or admin username: one name, one bucket, whichever form it came through)
+        public static string AccountKey(string name) { return "acct-fail:" + (name ?? "").Trim().ToLowerInvariant(); }
+        public const int AccountTries = 8;
+        public static readonly TimeSpan AccountWindow = TimeSpan.FromMinutes(15);
+        public const string AccountBusy = "اتجرّب باسورد غلط كتير على الحساب ده. استنى ربع ساعة، أو غيّر الباسورد من «نسيت الباسورد».";
 
         public static bool Allow(string key, int perWindow, TimeSpan window)
         {

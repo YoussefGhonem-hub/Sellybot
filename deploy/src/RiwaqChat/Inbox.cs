@@ -34,7 +34,7 @@ namespace RiwaqChat
         public const string Feature = "inbox", Brand = "SellyChat";
         const string TeamPrefix = "owner:in-";   // a message written here: owner:in-<staff id>-<random>
         const int MaxImage = 5 * 1024 * 1024;
-        static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        static readonly HttpClient Http = new HttpClient(new SafeMediaHandler()) { Timeout = TimeSpan.FromSeconds(20) };
 
         // ---------- who has it ----------
         public static bool Tester(SqlConnection c, StoreInfo s) { return s != null && (Billing.Get(c, "InboxTesters") ?? "").Split(new[] { ',', ' ', '\n', '،' }, StringSplitOptions.RemoveEmptyEntries).Contains(s.Slug, StringComparer.OrdinalIgnoreCase); }
@@ -240,7 +240,7 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
         public static Who Identify(HttpContext ctx, SqlConnection c)
         {
             // the super admin (admin.html sign-in) asks for Sellybot's own store: its WhatsApp, Messenger and Instagram, as its owner
-            if (ctx.Request.QueryString["as"] == SiteBot.Slug && AdminAuth.Current(ctx).HasValue)
+            if (ctx.Request.QueryString["as"] == SiteBot.Slug && AdminAuth.Valid(ctx, c).HasValue)
             {
                 var sb = Db.StoreBySlug(c, SiteBot.Slug);
                 return sb == null ? null : new Who { Store = sb, Admin = true };
@@ -555,6 +555,13 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
             using (var r = cmd.ExecuteReader()) return r.Read() ? Tuple.Create((byte[])r[0], (string)r[1]) : null;
         }
 
+        // A customer's or a channel's file shown from sellybot.online: never run as a page, whatever is in it
+        public static void FileHeaders(HttpResponse res)
+        {
+            res.AddHeader("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox");
+            res.AddHeader("X-Content-Type-Options", "nosniff");
+        }
+
         public static string Sniff(byte[] b)
         {
             if (b == null) return null;
@@ -589,6 +596,7 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
                     if (!WaImages.SafeUrl(media)) return null;
                     string token = null;
                     if (wa) using (var c = Db.Open()) token = WaAccount.Token(c, s);
+                    if (WaBridge.Is(token)) token = null;   // our server's links are signed: no header, and its secret never leaves for another host (as WaImages.Load, Voice.Fetch)
                     for (int attempt = 0; attempt < 2 && bytes == null; attempt++)
                         using (var req = new HttpRequestMessage(HttpMethod.Get, media))
                         {
@@ -603,8 +611,10 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
                 }
                 if (bytes == null || bytes.Length == 0 || bytes.Length > MaxImage) return null;
                 if (voice) { mime = Voice.Mime(bytes, mime); return mime != null ? Tuple.Create(bytes, mime) : null; }
-                mime = Sniff(bytes) ?? mime;
-                return mime != null && mime.StartsWith("image/") ? Tuple.Create(bytes, mime) : null;
+                // the picture's own first bytes say what it is (jpeg / png / webp / gif); what the far server said is never kept: an
+                // "image" there could be an SVG or a page, and it is shown from sellybot.online
+                mime = Sniff(bytes);
+                return mime != null ? Tuple.Create(bytes, mime) : null;
             }
             catch (Exception ex) { Log.Error(new Exception("Inbox picture: " + ex.GetType().Name)); return null; }
         }
@@ -696,7 +706,7 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
                 var pic = await Inbox.Picture(w.Store, Chan(req), id);
                 if (pic == null) { res.StatusCode = 404; return; }
                 res.Cache.SetCacheability(HttpCacheability.Private); res.Cache.SetMaxAge(TimeSpan.FromDays(1));
-                res.ContentType = pic.Item2; res.BinaryWrite(pic.Item1);
+                Inbox.FileHeaders(res); res.ContentType = pic.Item2; res.BinaryWrite(pic.Item1);
                 return;
             }
             using (var c = Db.Open())
@@ -875,9 +885,9 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
             {
                 Tuple<byte[], string> f;
                 using (var c = Db.Open()) f = Inbox.GetFile(c, k);
-                if (f == null) { res.StatusCode = 404; return; }
+                if (f == null || Inbox.Sniff(f.Item1) == null) { res.StatusCode = 404; return; }   // pictures only, by their own bytes
                 res.Cache.SetCacheability(HttpCacheability.Public); res.Cache.SetMaxAge(TimeSpan.FromDays(7));
-                res.ContentType = f.Item2; res.BinaryWrite(f.Item1);
+                Inbox.FileHeaders(res); res.ContentType = Inbox.Sniff(f.Item1); res.BinaryWrite(f.Item1);
             }
             catch (Exception ex) { Log.Error(ex); res.StatusCode = 500; }
         }

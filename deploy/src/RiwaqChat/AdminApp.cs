@@ -60,6 +60,8 @@ IF COL_LENGTH('dbo.Admins', 'SignedOutAt') IS NULL ALTER TABLE dbo.Admins ADD Si
             return token;
         }
 
+        public static string TokenHash(string token) { return Hash(token); }
+
         // the device's row while its token still works: not ended, used in the last 30 days
         static int DeviceRow(SqlConnection c, string token, out int adminId)
         {

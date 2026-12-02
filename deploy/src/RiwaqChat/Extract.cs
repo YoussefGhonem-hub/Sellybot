@@ -12,6 +12,27 @@ namespace RiwaqChat
 {
     public static class Extract
     {
+        // An Office file (xlsx / docx) is a zip, and a small upload can unpack into gigabytes in the site's memory. Every one is looked
+        // at before it's opened (its parts' sizes, how much they grew, how many), and the parser stops at Limits whatever the zip says.
+        public static readonly OpenSettings Limits = new OpenSettings { MaxCharactersInPart = 16000000 };
+        const long MaxPart = 40L * 1024 * 1024, MaxAll = 80L * 1024 * 1024; const int MaxParts = 1500, MaxGrow = 1000;
+        public static MemoryStream Safe(MemoryStream ms)
+        {
+            ms.Position = 0;
+            using (var z = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Read, true))
+            {
+                long all = 0; int n = 0;
+                foreach (var e in z.Entries)
+                {
+                    all += e.Length;
+                    if (++n > MaxParts || e.Length > MaxPart || all > MaxAll || (e.Length > 1024 * 1024 && e.Length > (long)MaxGrow * Math.Max(1, e.CompressedLength)))
+                        throw new InvalidDataException("office file too big inside");
+                }
+            }
+            ms.Position = 0;
+            return ms;
+        }
+
         public static string TypeOf(string fileName)
         {
             switch (Path.GetExtension(fileName ?? "").ToLowerInvariant())
@@ -34,7 +55,7 @@ namespace RiwaqChat
         public static string Word(byte[] data)
         {
             using (var ms = new MemoryStream(data))
-            using (var doc = WordprocessingDocument.Open(ms, false))
+            using (var doc = WordprocessingDocument.Open(Safe(ms), false, Limits))
             {
                 var body = doc.MainDocumentPart?.Document?.Body;
                 if (body == null) return "";
@@ -63,7 +84,7 @@ namespace RiwaqChat
         public static string Excel(byte[] data)
         {
             using (var ms = new MemoryStream(data))
-            using (var doc = SpreadsheetDocument.Open(ms, false))
+            using (var doc = SpreadsheetDocument.Open(Safe(ms), false, Limits))
             {
                 var wb = doc.WorkbookPart;
                 var shared = wb.SharedStringTablePart?.SharedStringTable?.Elements<SharedStringItem>().Select(s => s.InnerText).ToList() ?? new List<string>();

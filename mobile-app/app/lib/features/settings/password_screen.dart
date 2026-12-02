@@ -1,4 +1,4 @@
-// «باسورد الإدارة»: POST password {current, password}; the server says bad_current / weak_password / same_password in Arabic.
+// «باسورد الإدارة»: POST password {current, password, device} (every other device and web sign-in ends); the server says bad_current / weak_password / same_password in Arabic.
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,7 +26,7 @@ class _PasswordScreenState extends State<PasswordScreen> {
   Future<void> save() async {
     if (nw.text.length < 8) throw ApiError(400, 'weak_password', 'الباسورد الجديد لازم يكون ٨ حروف على الأقل.');
     if (nw.text != again.text) throw ApiError(400, 'mismatch', 'الباسورد الجديد مش زي اللي كتبته تاني.');
-    await Api.I.sa('password', body: {'current': cur.text, 'password': nw.text});
+    await Api.I.sa('password', body: {'current': cur.text, 'password': nw.text, 'device': Api.I.deviceToken ?? ''});   // a new password ends the other devices; this one stays in
     Session.I.passwordChanged();
     if (mounted) {
       toast(context, 'اتغيّر الباسورد ✅');

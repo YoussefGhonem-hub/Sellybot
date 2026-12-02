@@ -30,7 +30,9 @@ namespace RiwaqChat
         {
             var req = ctx.Request;
             if (req.HttpMethod == "GET" || req.HttpMethod == "HEAD" || req.HttpMethod == "OPTIONS") return;
-            string path = req.Url.AbsolutePath ?? "";
+            // FilePath, not Url.AbsolutePath: /api/knowledge.ashx/x runs knowledge.ashx too (ASP.NET path info), and the name must come
+            // from the handler that runs, whatever is added after it
+            string path = req.FilePath ?? "";
             int slash = path.LastIndexOf('/');
             if (slash < 0 || !path.EndsWith(".ashx", StringComparison.OrdinalIgnoreCase) || path.IndexOf("/api/", StringComparison.OrdinalIgnoreCase) < 0) return;
             string name = path.Substring(slash + 1, path.Length - slash - 1 - 5);
@@ -54,7 +56,12 @@ namespace RiwaqChat
                     ctx.ApplicationInstance.CompleteRequest();
                 }
             }
-            catch (Exception ex) { Log.Error(ex); }   // never stop a request over this: the handler's own checks still run
+            catch (Exception ex)
+            {
+                // an owner's write on a locked-kind endpoint we couldn't check: stop it (try again) rather than let it through
+                Log.Error(ex);
+                try { Web.Error(ctx.Response, 503, "try_again", "حصلت مشكلة، جرّب تاني بعد شوية."); ctx.ApplicationInstance.CompleteRequest(); } catch { }
+            }
         }
     }
 }

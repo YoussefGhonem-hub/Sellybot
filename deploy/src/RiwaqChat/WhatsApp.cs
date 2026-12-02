@@ -605,7 +605,7 @@ namespace RiwaqChat
             {
                 var made = await Wapilot.Create(token, "store " + storeId + " main");
                 int got;
-                using (var cmd = Db.Cmd(c, @"UPDATE dbo.Stores SET WaInstance=@i, WaToken=NULL, WaHookKey=NULL, WaNumber=NULL, WaStatus=NULL, WaEnabled=1, WaLastAt=NULL
+                using (var cmd = Db.Cmd(c, @"UPDATE dbo.Stores SET WaInstance=@i, WaToken=NULL, WaHookKey=NULL, WaNumber=NULL, WaStatus=NULL, WaEnabled=1, WaLastAt=NULL, WaPickedAt=SYSUTCDATETIME()
                     WHERE Id=@s AND WaInstance IS NULL", "@i", made.Id, "@s", storeId)) got = cmd.ExecuteNonQuery();
                 if (got == 0) { try { await WaBridge.Delete(token, made.Id); } catch (WaException) { } return null; }   // a second press a moment ago took one
                 return made.Id;
@@ -1154,6 +1154,7 @@ ELSE
                     StoreInfo s = null;
                     if (platform)
                     {
+                        if (WaBridge.On(c)) { res.StatusCode = 404; return; }   // Sellybot's numbers are on our own server now: the old shared door stays shut
                         var pk = WaAccount.PlatformHookKey(c, false);
                         if (string.IsNullOrEmpty(pk) || !Secrets.Same(Encoding.UTF8.GetBytes(pk), Encoding.UTF8.GetBytes(key))) { res.StatusCode = 401; return; }
                     }
@@ -1497,9 +1498,9 @@ ELSE
             {
                 using (var c = Db.Open())
                 {
-                    var adminId = AdminAuth.Current(ctx);
+                    var adminId = AdminAuth.Valid(ctx, c);
                     bool ok = false;
-                    if (adminId.HasValue) using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Admins WHERE Id=@id", "@id", adminId.Value)) ok = (int)cmd.ExecuteScalar() > 0;
+                    ok = adminId.HasValue;
                     if (!ok) { Web.Error(res, 401, "not_logged_in"); return; }
 
                     string action = (req.QueryString["action"] ?? "").ToLowerInvariant();

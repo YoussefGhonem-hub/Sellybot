@@ -196,6 +196,7 @@ namespace RiwaqChat
                     if (action == "suggest")
                     {
                         if (!Web.Allow("sg:" + s.Id, 15, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "جرّبت كتير، استنى شوية وجرّب تاني."); return; }
+                        if (Billing.LimitReached(c, s)) { Web.Error(res, 403, "limit", "رصيد باقتك خلص الشهر ده."); return; }   // Claude writes them: from the plan's balance
                         var idx = Search.For(c, s);
                         if (idx.TotalChars < 40) { Web.Error(res, 400, "no_data", "ضيف داتا المتجر الأول من تاب \"داتا المتجر\"، وبعدين نقترح أسئلة منها."); return; }
                         var sr = await Claude.SuggestQuestions(s, idx);
@@ -220,6 +221,12 @@ namespace RiwaqChat
                         var early = Storage.CheckRoom(c, 0);
                         if (early != null) { Web.Error(res, 507, "storage_full", early); return; }
 
+                        // a PDF is read by Claude: from the plan's balance, and a few a day
+                        if (type == "pdf")
+                        {
+                            if (Billing.LimitReached(c, s)) { Web.Error(res, 403, "limit", "رصيد باقتك خلص الشهر ده، فمش هنقدر نقرا ملفات PDF. ارفعه Word أو نص، أو زوّد الرصيد."); return; }
+                            if (!Web.Allow("kn-pdf:" + s.Id, 10, TimeSpan.FromDays(1))) { Web.Error(res, 429, "rate_limited", "قريت ١٠ ملفات PDF النهارده. كمّل بكرة، أو ارفع الملف Word أو نص."); return; }
+                        }
                         string text;
                         try
                         {

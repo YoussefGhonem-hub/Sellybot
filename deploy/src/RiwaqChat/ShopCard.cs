@@ -87,6 +87,10 @@ BEGIN
   CREATE UNIQUE INDEX UX_ShopCardPays_Try ON dbo.ShopCardPays(OrderId, Try);
   CREATE INDEX IX_ShopCardPays_Tell ON dbo.ShopCardPays(State, TellAt);
 END
+-- one Paymob transaction pays one try, never two
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_ShopCardPays_Txn' AND object_id = OBJECT_ID('dbo.ShopCardPays'))
+  AND NOT EXISTS (SELECT 1 FROM dbo.ShopCardPays WHERE Txn IS NOT NULL GROUP BY StoreId, Txn HAVING COUNT(*) > 1)
+  EXEC sp_executesql N'CREATE UNIQUE INDEX UX_ShopCardPays_Txn ON dbo.ShopCardPays(StoreId, Txn) WHERE Txn IS NOT NULL;';
 -- money given back through Paymob. Kind: void / refund. State: making, done, failed, unsure (no answer: the owner or Paymob's answer settles it)
 IF OBJECT_ID('dbo.ShopCardRefunds') IS NULL
 BEGIN
@@ -352,7 +356,10 @@ END
         static bool Apply(SqlConnection c, CardSet k, Dictionary<string, object> t, string via)
         {
             string reference = RefOf(t), txn = Val(ShopJson.At(t, "id")); long po; long.TryParse(Val(ShopJson.At(t, "order", "id")), out po);
-            var p = (reference.Length > 0 ? Pays(c, "StoreId=@s AND Ref=@r", "@s", k.StoreId, "@r", reference) : new List<Pay>()).FirstOrDefault() ?? (po > 0 ? Pays(c, "StoreId=@s AND PmOrder=@p", "@s", k.StoreId, "@p", po).FirstOrDefault() : null);
+            // the try is picked by Paymob's order id, which the HMAC covers; our reference (merchant_order_id) isn't signed, so it only
+            // picks a try whose Paymob order is unknown or the same one
+            var p = po > 0 ? Pays(c, "StoreId=@s AND PmOrder=@p", "@s", k.StoreId, "@p", po).FirstOrDefault() : null;
+            if (p == null && reference.Length > 0) { var q = Pays(c, "StoreId=@s AND Ref=@r", "@s", k.StoreId, "@r", reference).FirstOrDefault(); if (q != null && (q.PmOrder == 0 || q.PmOrder == po)) p = q; }
             if (p == null) return false;
             if (ShopJson.Bool(ShopJson.At(t, "has_parent_transaction"))) { RefundSeen(c, k, p, t); return true; }   // a refund or a void of our payment
             long cents; long.TryParse(Val(ShopJson.At(t, "amount_cents")), out cents); string cur = Val(ShopJson.At(t, "currency"));
@@ -377,15 +384,21 @@ END
         public static string Paid(SqlConnection c, int storeId, long payId, string txn, string kind, string pan, string via)
         {
             var p = Pays(c, "Id=@i AND StoreId=@s", "@i", payId, "@s", storeId).FirstOrDefault(); if (p == null) return "gone";
-            using (var cmd = Db.Cmd(c, "UPDATE dbo.ShopCardPays SET State='paid', Txn=@t, Kind=@k, Pan=@p, Err=NULL, DoneAt=SYSUTCDATETIME() WHERE Id=@i AND State<>'paid'", "@t", txn, "@k", Nz(kind), "@p", Nz(pan.Length > 8 ? pan.Substring(pan.Length - 4) : pan), "@i", payId))
-                if (cmd.ExecuteNonQuery() == 0) return p.Txn == txn ? "again" : Extra(c, p, txn, "تاني عملية ناجحة لنفس صفحة الدفع");
+            if (string.IsNullOrEmpty(txn) || Num(c, "SELECT COUNT(*) FROM dbo.ShopCardPays WHERE StoreId=@s AND Txn=@t AND Id<>@i", "@s", storeId, "@t", txn, "@i", payId) > 0) return "again";   // one transaction, one try
+            try
+            {
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.ShopCardPays SET State='paid', Txn=@t, Kind=@k, Pan=@p, Err=NULL, DoneAt=SYSUTCDATETIME() WHERE Id=@i AND State<>'paid'", "@t", txn, "@k", Nz(kind), "@p", Nz(pan.Length > 8 ? pan.Substring(pan.Length - 4) : pan), "@i", payId))
+                    if (cmd.ExecuteNonQuery() == 0) return p.Txn == txn ? "again" : Extra(c, p, txn, "تاني عملية ناجحة لنفس صفحة الدفع");
+            }
+            catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627) { return "again"; }   // the same transaction landed on another try a moment ago
             p.Txn = txn; decimal egp = p.Amount / 100m; string mode;
             using (var tx = c.BeginTransaction())
             {
                 try
                 {
-                    string st, ps, pay; decimal paid, total;
-                    using (var cmd = Db.Cmd(c, "SELECT Status, PayState, Paid, Pay, Total FROM dbo.ShopOrders WITH (UPDLOCK, ROWLOCK) WHERE Id=@i AND StoreId=@s", "@i", p.OrderId, "@s", storeId)) { cmd.Transaction = tx; using (var r = cmd.ExecuteReader()) { if (!r.Read()) { tx.Rollback(); return "gone"; } st = (string)r[0]; ps = r[1] as string; paid = (decimal)r[2]; pay = (string)r[3]; total = (decimal)r[4]; } }
+                    string st = null, ps = null, pay = null; decimal paid = 0, total = 0; bool found;
+                    using (var cmd = Db.Cmd(c, "SELECT Status, PayState, Paid, Pay, Total FROM dbo.ShopOrders WITH (UPDLOCK, ROWLOCK) WHERE Id=@i AND StoreId=@s", "@i", p.OrderId, "@s", storeId)) { cmd.Transaction = tx; using (var r = cmd.ExecuteReader()) { found = r.Read(); if (found) { st = (string)r[0]; ps = r[1] as string; paid = (decimal)r[2]; pay = (string)r[3]; total = (decimal)r[4]; } } }
+                    if (!found) { tx.Rollback(); return "gone"; }   // the reader is closed first (a rollback with it open threw, and Paymob kept sending)
                     Func<string, bool> set = sql => { using (var cmd = Db.Cmd(c, sql, "@a", egp, "@w", p.Way, "@i", p.OrderId, "@s", storeId)) { cmd.Transaction = tx; return cmd.ExecuteNonQuery() == 1; } };
                     if (ps == "card" && st != "cancelled" && st != "returned") mode = set("UPDATE dbo.ShopOrders SET PayState='paid', Paid=Paid+@a, Pay=@w, Seen=0 WHERE Id=@i AND StoreId=@s AND PayState='card'") ? "paid" : "extra";
                     else if (pay == "cod" && string.IsNullOrEmpty(ps) && paid == 0 && (st == "new" || st == "noreply" || st == "confirmed") && Cents(total) == p.Amount) mode = set("UPDATE dbo.ShopOrders SET PayState='paid', Paid=@a, Deposit=@a, Pay=@w, Seen=0 WHERE Id=@i AND StoreId=@s AND ISNULL(PayState,'')='' AND Paid=0") ? "pre" : "extra";

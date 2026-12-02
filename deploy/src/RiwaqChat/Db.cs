@@ -1008,6 +1008,12 @@ END
 IF COL_LENGTH('dbo.Stores', 'WaStaff') IS NULL ALTER TABLE dbo.Stores ADD WaStaff NVARCHAR(60) NULL,
   WaCount INT NOT NULL CONSTRAINT DF_Stores_WaCount DEFAULT 1, ReportLine INT NOT NULL CONSTRAINT DF_Stores_ReportLine DEFAULT 0,
   TeamTurn INT NOT NULL CONSTRAINT DF_Stores_TeamTurn DEFAULT 0;
+-- when the store took a number on our WhatsApp server for its QR (WaBridge.Watch gives back one no phone linked)
+IF COL_LENGTH('dbo.Stores', 'WaPickedAt') IS NULL
+BEGIN
+  ALTER TABLE dbo.Stores ADD WaPickedAt DATETIME2 NULL;
+  EXEC sp_executesql N'UPDATE dbo.Stores SET WaPickedAt = SYSUTCDATETIME() WHERE WaInstance IS NOT NULL;';
+END
 -- which number a message came to / went out from (0 = the main number)
 IF COL_LENGTH('dbo.WaMessages', 'Line') IS NULL ALTER TABLE dbo.WaMessages ADD Line INT NOT NULL CONSTRAINT DF_WaMessages_Line DEFAULT 0;
 -- a handoff: the number the customer wrote to, and who on the team the alert went to

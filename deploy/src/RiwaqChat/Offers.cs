@@ -317,7 +317,7 @@ UNION ALL SELECT Phone, Customer FROM dbo.CrmOrders WHERE StoreId=@s AND Status 
         {
             var sb = new StringBuilder();
             using (var ms = new MemoryStream(data))
-            using (var doc = SpreadsheetDocument.Open(ms, false))
+            using (var doc = SpreadsheetDocument.Open(Extract.Safe(ms), false, Extract.Limits))
             {
                 var wb = doc.WorkbookPart;
                 var shared = wb.SharedStringTablePart?.SharedStringTable?.Elements<X.SharedStringItem>().Select(x => x.InnerText).ToList() ?? new List<string>();

@@ -33,7 +33,9 @@ namespace RiwaqChat
             "- الكلام كله مالوش معنى أو مالوش علاقة بالمحادثة: سيبه، ورد على اللي الزبون عايزه من رسايله التانية. ولو مفيش غيره، قوله بلطف إن الصوت مكانش واضح واطلب يكتبهالك أو يبعته تاني.\n" +
             "- لو ردك اللي قبله سأل سؤال أو شرح حاجة، ماتكررهاش: كمّل من عندها (مثلًا «السلام عليكم» بعد ردك = رد السلام بس وكمّل الكلام).";
         const int MaxBytes = 8 * 1024 * 1024;
-        static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(200) };
+        // our WhatsApp server (it carries its secret: no redirect is followed), and the customers' voice notes (SafeMediaHandler)
+        static readonly HttpClient Http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(200) };
+        static readonly HttpClient Media = new HttpClient(new SafeMediaHandler()) { Timeout = TimeSpan.FromSeconds(200) };
         static Voice() { Http.DefaultRequestHeaders.UserAgent.ParseAdd("Sellybot/1.0"); }
         static DateTime offUntil = DateTime.MinValue;
 
@@ -147,7 +149,7 @@ namespace RiwaqChat
                 {
                     if (attempt == 1) { if (string.IsNullOrEmpty(token)) return null; req.Headers.TryAddWithoutValidation("token", token); req.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token); }
                     using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
-                    using (var res = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token))
+                    using (var res = await Media.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token))
                     {
                         if ((res.StatusCode == HttpStatusCode.Unauthorized || res.StatusCode == HttpStatusCode.Forbidden) && attempt == 0) continue;
                         if (!res.IsSuccessStatusCode || res.Content.Headers.ContentLength > MaxBytes) return null;

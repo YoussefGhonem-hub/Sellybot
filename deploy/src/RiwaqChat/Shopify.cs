@@ -62,7 +62,7 @@ namespace RiwaqChat
         }
 
         // The server must never be pointed at itself or at a private network (SSRF): every address the name resolves to must be public.
-        static async Task<bool> IsPublicHost(string host)
+        internal static async Task<bool> IsPublicHost(string host)
         {
             IPAddress[] addrs;
             try { addrs = await Dns.GetHostAddressesAsync(host); } catch { return false; }

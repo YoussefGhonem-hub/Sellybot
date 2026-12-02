@@ -40,7 +40,8 @@ namespace RiwaqChat
             }
             string path = HttpUtility.UrlDecode(req.Headers["X-Shop-Path"] ?? "/") ?? "/";
             string name = (req.Headers["X-Shop-Name"] ?? "").ToLowerInvariant();
-            if (path.Length > 300 || path.Contains("..") || name.Length > 40) { res.StatusCode = 404; return; }
+            // "//x" or "/\x" in a redirect sends the visitor to another site: such a path is never one of the store's
+            if (path.Length > 300 || path.Contains("..") || path.Contains("//") || path.Contains("\\") || name.Length > 40) { res.StatusCode = 404; return; }
             try
             {
                 if (name == "_host") { ShopDomains.Lookup(path, res); return; }   // the Worker: which store is a merchant's own domain
@@ -301,7 +302,7 @@ namespace RiwaqChat
             if (!PreviewOk(c, x.Row.StoreId, token)) { res.StatusCode = 410; Message(res, "لينك المعاينة خلص", "اطلب من صاحب المتجر لينك جديد."); return; }
             Cookie(res, token, DateTime.UtcNow.AddHours(24));
             res.Cache.SetCacheability(HttpCacheability.NoCache);
-            res.StatusCode = 302; res.AddHeader("Location", (to.StartsWith("/") && !to.StartsWith("//") ? to : "/") + (frame ? "?_pv=" + token + (live ? "&_lv=1" : "") : ""));
+            res.StatusCode = 302; res.AddHeader("Location", (to.StartsWith("/") && !to.StartsWith("//") && to.IndexOf('\\') < 0 ? to : "/") + (frame ? "?_pv=" + token + (live ? "&_lv=1" : "") : ""));
         }
 
         // ---------- pages ----------
@@ -314,7 +315,7 @@ namespace RiwaqChat
             if (m.Success)
             {
                 string want = m.Groups[1].Value;
-                if (langs != "both" || want == first) { res.StatusCode = 301; res.AddHeader("Location", "/" + path.Substring(m.Length) + Query(req)); return; }
+                if (langs != "both" || want == first) { res.StatusCode = 301; res.AddHeader("Location", "/" + path.Substring(m.Length).TrimStart('/', '\\') + Query(req)); return; }
                 x.Lang = want; x.Prefix = "/" + want; path = "/" + path.Substring(m.Length);
             }
             if (path.Length > 1 && path.EndsWith("/")) path = path.TrimEnd('/');

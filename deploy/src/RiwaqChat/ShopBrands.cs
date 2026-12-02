@@ -147,8 +147,8 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Stores_Parent') EXEC s
 
         static void Admin(SqlConnection c, HttpContext ctx, Dictionary<string, object> b)
         {
-            var res = ctx.Response; var adminId = AdminAuth.Current(ctx); bool ok = false;
-            if (adminId.HasValue) using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Admins WHERE Id=@id", "@id", adminId.Value)) ok = (int)cmd.ExecuteScalar() > 0;
+            var res = ctx.Response; var adminId = AdminAuth.Valid(ctx, c); bool ok = false;
+            ok = adminId.HasValue;
             if (!ok) { Web.Error(res, 401, "not_logged_in"); return; }
             if (b != null) Billing.Set(c, "BrandsOn", ShopJson.Bool(ShopJson.At(b, "on")) ? "1" : "0");
             var groups = new Dictionary<int, List<Dictionary<string, object>>>();
