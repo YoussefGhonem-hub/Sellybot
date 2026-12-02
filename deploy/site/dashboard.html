@@ -5079,7 +5079,8 @@
   }
   var plansData = null, mineReady = false;
   function renderMyPlan() {
-    var p = me.plan || {}, pct = Math.round(me.usage.pct), left = me.usage.msgLeft, tu = me.usage;
+    var p = me.plan || {}, tu = me.usage, wait = !p.name && tu.trialStarted === false;   // «المجانية» not picked yet: 0%, all 500 waiting
+    var pct = wait ? 0 : Math.round(me.usage.pct), left = wait ? tu.msgLimit : me.usage.msgLeft;
     var status = !p.name ? (tu.trialStarted === false ? '<span class="st-pill open">🎁 التجربة المجانية مستنياك</span>' : tu.trialEnded ? '<span class="st-pill" style="background:#fdecea;color:#b23324;border-color:transparent">التجربة خلصت</span>'
                                           : '<span class="st-pill">تجربة مجانية · فاضل ' + fmt(tu.trialDaysLeft) + ' يوم</span>')
       : p.expired ? '<span class="st-pill" style="background:#fdecea;color:#b23324;border-color:transparent">الاشتراك خلص</span>'
@@ -6120,7 +6121,26 @@
       asked ? "طلب التجديد وصلنا وبيتراجع، والمساعد هيرجع يرد أول ما نتأكد من الدفع." : "المساعد واقف على موقعك ومش بيرد على زباينك. جدّد ويرجع يشتغل في ساعتها.", asked ? "شوف الطلب" : "🔁 جدّد دلوقتي"); renewId = asked ? 0 : pl.id; }
     else if (pl.name && pl.daysLeft <= 5 && !pl.next) { bn("", "⏳", "تجديد باقتك قرّب: بتخلص يوم " + dateAr(pl.endsAt) + (pl.daysLeft <= 1 ? " (بكرة)" : " (بعد " + fmt(pl.daysLeft) + " يوم)"),
       asked ? "طلب التجديد وصلنا وبيتراجع، والمدة الجديدة بتبدأ بعد آخر يوم في باقتك." : "جدّد من دلوقتي عشان المساعد مايقفش لحظة، والمدة الجديدة بتبدأ بعد آخر يوم في باقتك.", asked ? "شوف الطلب" : "🔁 جدّد الباقة"); renewId = asked ? 0 : pl.id; }
-    // the free trial: one month from signing up, once. Ended, or ending within 5 days
+    // a new web account that hasn't picked «المجانية» yet (FreeTrial.cs): a welcome, never «خلصت»; the button goes to its card
+    else if (!pl.name && me.usage.trialStarted === false && me.usage.trialCan) {
+      bn("", "🎁", "أهلاً بيك في Sellybot! ابدأ تجربتك المجانية",
+        asked ? "طلب الاشتراك وصلنا وبيتراجع، والمساعد هيشتغل أول ما نتأكد من الدفع." : daysAr(me.usage.trialDays || 7) + " بكل المميزات ولحد " + fmt(me.usage.msgLimit) + " رسالة، ببلاش ومرة واحدة. أو اختار باقة.",
+        asked ? "شوف الطلب" : "🎁 ابدأ التجربة المجانية");
+      var fc = pb.querySelector(".bn-cta");
+      if (fc && !asked) fc.removeAttribute("data-goto");   // not the page-wide «go to the tab» (it draws the plans again under the scroll)
+      if (fc && !asked) fc.onclick = function (e) {
+        // on «باقتي» already: straight to the card; from another page: wait for «باقتي» to draw its plans again (a new card)
+        e.preventDefault(); e.stopPropagation();
+        var on = !document.querySelector("[data-panel=plan]").hidden, old = on ? null : document.querySelector("#plGrid [data-free]"), n = 0;
+        if (!on) go("plan");
+        (function seek() {
+          var f = document.querySelector("#plGrid [data-free]");
+          if (f && (f !== old || n >= 25)) { f.scrollIntoView({ behavior: "smooth", block: "center" }); try { f.focus({ preventScroll: true }); } catch (x) { } }
+          else if (++n <= 25) setTimeout(seek, 150);
+        })();
+      };
+    }
+    // the free trial: from picking «المجانية», once. Ended, or ending within 5 days
     else if (!pl.name && me.usage.trialEnded) bn("full", "⛔", "التجربة المجانية خلصت يوم " + dateAr(me.usage.trialEnds),
       asked ? "طلب الاشتراك وصلنا وبيتراجع، والمساعد هيرجع يرد أول ما نتأكد من الدفع." : "المساعد واقف ومش بيرد على زباينك. اختار باقة ويرجع يشتغل على طول.", asked ? "شوف الطلب" : "💎 اختار باقة");
     else if (!pl.name && me.usage.trial && me.usage.trialDaysLeft <= 5 && upct < 100) bn("", "⏳", "التجربة المجانية بتخلص يوم " + dateAr(me.usage.trialEnds) + (me.usage.trialDaysLeft <= 1 ? " (بكرة)" : " (بعد " + fmt(me.usage.trialDaysLeft) + " يوم)"),
@@ -6145,19 +6165,19 @@
     else bn.hidden = true;
     // stats
     // messages used and left: the free trial has a fixed number, a plan's are estimated from its units (server side)
-    var mu = me.usage, pct = Math.round(mu.pct);
+    var mu = me.usage, muWait = !(me.plan && me.plan.name) && mu.trialStarted === false, pct = muWait ? 0 : Math.round(mu.pct);
     $("usageVal").textContent = "استخدمت " + fmt(mu.trial ? mu.trialUsed : mu.messages) + " رسالة";
     // nearly used up (80%+): the bar, the number and the line under it turn red
     var low = pct >= 80;
     $("usageBar").querySelector("i").style.width = Math.max(pct, mu.messages > 0 ? 1 : 0) + "%"; $("usageBar").classList.toggle("hot", low);
     $("usageCard").classList.toggle("low", low);
     $("usageHint").className = "hint" + (low ? " warn" : "");
-    $("usageHint").textContent = (low && !(me.plan && me.plan.expired) ? "⚠️ " : "") + (mu.trial ? (mu.trialEnded ? "التجربة المجانية خلصت، اشترك في باقة عشان المساعد يرجع يرد"
+    $("usageHint").textContent = (low && !(me.plan && me.plan.expired) ? "⚠️ " : "") + (mu.trial ? (muWait ? "التجربة المجانية مستنياك: " + fmt(mu.msgLimit) + " رسالة، ابدأها من «باقتي»" : mu.trialEnded ? "التجربة المجانية خلصت، اشترك في باقة عشان المساعد يرجع يرد"
         : "فاضل " + fmt(mu.msgLeft) + " رسالة من " + fmt(mu.msgLimit) + " في التجربة المجانية")
       : (me.plan && me.plan.expired) ? "الباقة خلصت، جدّدها عشان المساعد يرجع يرد" : "فاضل حوالي " + fmt(mu.msgLeft) + " رسالة في باقتك");
     // until when: the plan's end date, or the trial's (one month from signing up, once)
     var upl = me.plan || {};
-    $("usageEnds").textContent = !upl.name ? (mu.trialEnded ? "📅 التجربة المجانية خلصت يوم " + dateAr(mu.trialEnds)
+    $("usageEnds").textContent = !upl.name ? (muWait ? "📅 التجربة المجانية " + daysAr(mu.trialDays || 7) + " من يوم ما تبدأها" : mu.trialEnded ? "📅 التجربة المجانية خلصت يوم " + dateAr(mu.trialEnds)
         : "📅 التجربة المجانية لحد يوم " + dateAr(mu.trialEnds) + " (فاضل " + fmt(mu.trialDaysLeft) + " يوم)، ومش بتتجدد")
       : upl.expired ? "📅 باقة " + upl.name + " خلصت يوم " + dateAr(upl.endsAt) : "📅 باقة " + upl.name + " لحد يوم " + dateAr(upl.endsAt) + " (فاضل " + fmt(upl.daysLeft) + " يوم)";
     // nearly used up on a running plan: extra messages, worked out from the store's pace
