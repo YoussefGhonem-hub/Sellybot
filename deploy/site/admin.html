@@ -393,6 +393,12 @@
   [data-theme=dark] .pill.err{background:#3d1a16;color:#ff9a8b}[data-theme=dark] .pill.info{background:#162a47;color:#9cc3ff}
   .ubar{height:7px;background:var(--soft);border-radius:999px;overflow:hidden;border:1px solid var(--line);min-width:90px}
   .ubar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brand2),var(--brand));border-radius:999px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+  /* «المتاجر»: 10 a page, a tick on each, and the bar that sends them a WhatsApp message (2026-12-02) */
+  .st-ck{width:18px;height:18px;accent-color:var(--brand);cursor:pointer;margin:0}.st-ck:disabled{cursor:not-allowed;opacity:.45}
+  .st-pg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}.st-pg .hint{margin:0 0 0 auto}
+  .st-pg button{min-width:36px;height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer}
+  .st-pg button.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}.st-pg button:disabled{opacity:.4;cursor:default}.st-pg .gap{color:var(--muted);padding:0 2px}
+  .st-sel{position:sticky;bottom:10px;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);box-shadow:var(--lift);border-radius:16px;padding:10px 14px;margin-top:12px}
   .ubar.hot i{background:var(--err)}
   .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
   .search{position:relative;flex:1;min-width:220px;max-width:380px}
@@ -752,9 +758,11 @@
           <button class="btn" id="addStoreBtn">＋ متجر جديد</button>
         </div>
         <div class="tbl-wrap"><table>
-          <thead><tr><th>المتجر</th><th>الباقة</th><th>متجري</th><th>الاستهلاك الشهر ده</th><th>رسائل</th><th>تكلفة Claude</th><th>الحالة</th><th>اتسجل</th></tr></thead>
+          <thead><tr><th style="width:34px"><input type="checkbox" class="st-ck" id="stAll" aria-label="علّم على الكل" title="بيعلّم على كل اللي في الفلتر ده وعندهم رقم، في كل الصفحات"></th><th>المتجر</th><th>الباقة</th><th>متجري</th><th>الاستهلاك الشهر ده</th><th>رسائل</th><th>تكلفة Claude</th><th>الحالة</th><th>اتسجل</th></tr></thead>
           <tbody id="stRows"></tbody>
         </table></div>
+        <nav class="st-pg" id="stPg" aria-label="صفحات المتاجر"></nav>
+        <div class="st-sel" id="stSel"><b id="stSelN"></b><span class="space"></span><button class="btn ghost sm" type="button" id="stClear" hidden>شيل العلامات</button><button class="btn" type="button" id="stSend" disabled>✉️ ابعتلهم رسالة واتساب</button></div>
       </section>
 
       <!-- «👥 التجار»: their numbers + a message from Sellybot's WhatsApp, and their activity (admin-growth.js, MerchantReach.cs) -->
@@ -1320,11 +1328,17 @@
 
   // ---------- «👥 التجار» + the welcome message, in their own file (admin-growth.js) ----------
   var grFile = null;
-  function growth(kind, rootId) {
-    grFile = grFile || new Promise(function (ok, no) {
+  function growthFile() {
+    return grFile = grFile || new Promise(function (ok, no) {
       var s = document.createElement("script"); s.src = "admin-growth.js?v=13"; s.onload = ok; s.onerror = function () { grFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
     });
-    grFile.then(function () { SbGrowth[kind]($(rootId), { api: api, toast: toast, esc: esc, fmt: fmt, date: date, ago: ago, daysLeft: daysLeft, go: go, kpiCards: kpiCards, modal: modal }); }).catch(function (e) { toast(e.message, true); });
+  }
+  function growth(kind, rootId) {
+    growthFile().then(function () { SbGrowth[kind]($(rootId), { api: api, toast: toast, esc: esc, fmt: fmt, date: date, ago: ago, daysLeft: daysLeft, go: go, kpiCards: kpiCards, modal: modal }); }).catch(function (e) { toast(e.message, true); });
+  }
+  // «رسالة للتجار» with these stores ticked (from «المتاجر»): the message is written and sent there, at the safe pace
+  function msgMerchants(ids) {
+    growthFile().then(function () { SbGrowth.preset = ids; go("mphones"); }).catch(function (e) { toast(e.message, true); });
   }
 
   // ---------- «📣 النشر»: posts to Sellybot's own Facebook Page and Instagram, in their own file (admin-posts.js, MetaPosts.cs) ----------
@@ -2607,7 +2621,7 @@
 
   // ---------- stores ----------
   async function loadStores() {
-    $("stRows").innerHTML = '<tr><td colspan="7"><div class="skel"></div></td></tr>';
+    $("stRows").innerHTML = '<tr><td colspan="9"><div class="skel"></div></td></tr>';
     try { var d = await api("stores"); state.stores = d.stores; state.plansList = d.plans; renderStores(); } catch (e) { toast(e.message, true); }
   }
   function storeMatches(s) {
@@ -2639,11 +2653,39 @@
     if (h.state === "ended") return '<span class="pill err">🏪 خلص' + u + '</span>';
     return '<span class="pill">🏪 مش مشترك' + (h.status === "review" ? " · مستني مراجعتك" : "") + '</span>';
   }
+  // 10 a page, and a tick on each store to send them a WhatsApp message from Sellybot's number (the user, 2026-12-02). Only the
+  // merchants «رسالة للتجار» can send to: a number, not an admin account, not a merchant's second store (it goes to the main one)
+  var ST_PER = 10, stPage = 1, stPick = {};
+  function stCan(s) { return !!s.phone && !s.isAdmin && !s.parentId; }
+  function stWhyNot(s) { return s.isAdmin ? "حساب أدمن" : s.parentId ? "متجر تاني لنفس التاجر: الرسالة بتوصله على متجره الأساسي" : "مفيش رقم واتساب"; }
+  function stN(k) { return k === 1 ? "متجر واحد" : k === 2 ? "متجرين" : fmt(k) + (k >= 3 && k <= 10 ? " متاجر" : " متجر"); }
+  function stPager(total) {
+    var pages = Math.max(1, Math.ceil(total / ST_PER)), el = $("stPg");
+    if (total <= ST_PER) { el.innerHTML = total ? '<span class="hint">' + stN(total) + '</span>' : ""; return; }
+    var nums = [], btn = function (p, t, dis) { return '<button type="button" data-pg="' + p + '"' + (p === stPage && !t ? ' class="on" aria-current="page"' : '') + (dis ? ' disabled' : '') + '>' + (t || fmt(p)) + '</button>'; };
+    for (var p = 1; p <= pages; p++) if (p === 1 || p === pages || Math.abs(p - stPage) <= 1) nums.push(p); else if (nums[nums.length - 1] !== 0) nums.push(0);
+    el.innerHTML = btn(stPage - 1, "› السابق", stPage === 1) + nums.map(function (p) { return p ? btn(p) : '<span class="gap">…</span>'; }).join("") + btn(stPage + 1, "التالي ‹", stPage === pages) +
+      '<span class="hint">' + fmt((stPage - 1) * ST_PER + 1) + '–' + fmt(Math.min(total, stPage * ST_PER)) + ' من ' + stN(total) + '</span>';
+  }
+  function stChosen() { return state.stores.filter(function (s) { return stPick[s.id] && stCan(s); }); }
+  function stSelBar(all) {
+    var can = all.filter(stCan), box = $("stAll"), k = stChosen().length;
+    box.checked = can.length > 0 && can.every(function (s) { return stPick[s.id]; });
+    box.indeterminate = !box.checked && can.some(function (s) { return stPick[s.id]; });
+    box.disabled = !can.length;
+    $("stSelN").textContent = k ? "معلّم على " + stN(k) : "علّم على المتاجر اللي عايز تبعتلهم رسالة واتساب، أو «علّم على الكل» من فوق";
+    $("stClear").hidden = !k;
+    $("stSend").disabled = !k; $("stSend").textContent = k ? "✉️ ابعتلهم رسالة واتساب (" + fmt(k) + ")" : "✉️ ابعتلهم رسالة واتساب";
+  }
   function renderStores() {
-    var list = state.stores.filter(storeMatches);
+    var all = state.stores.filter(storeMatches), pages = Math.max(1, Math.ceil(all.length / ST_PER));
+    if (stPage > pages) stPage = pages; if (stPage < 1) stPage = 1;
+    var list = all.slice((stPage - 1) * ST_PER, stPage * ST_PER);
+    stPager(all.length);
     $("stRows").innerHTML = list.length ? list.map(function (s, i) {
-      var p = usePct(s);
+      var p = usePct(s), ok = stCan(s);
       return '<tr class="click" data-id="' + s.id + '" style="animation-delay:' + Math.min(i * 0.03, 0.4) + 's">' +
+        '<td class="st-cktd"><input type="checkbox" class="st-ck" data-pk="' + s.id + '"' + (ok && stPick[s.id] ? ' checked' : '') + (ok ? '' : ' disabled title="' + esc(stWhyNot(s)) + '"') + ' aria-label="' + esc(s.name) + '"></td>' +
         '<td><div class="row" style="flex-wrap:nowrap"><div class="mini-av">' + esc(initial(s.name)) + '</div><div style="min-width:0"><b>' + esc(s.name) + '</b>' +
           (s.isAdmin ? ' <span class="pill brand">أدمن</span>' : '') + (s.openTickets ? ' <span class="pill info">🎧 ' + fmt(s.openTickets) + '</span>' : '') + grpPill(s) +
           '<div class="hint ltr" style="text-align:right">' + esc(s.slug) + ' · ' + esc(s.parentId && grpOf(s) ? grpOf(s).email : s.email) + '</div></div></div></td>' +
@@ -2653,12 +2695,24 @@
         '<td>' + fmt(s.messages) + '</td><td>' + fmt(s.costEgp, 2) + ' ج.م</td>' +
         '<td>' + (s.status === "active" ? '<span class="pill ok">شغال</span>' : '<span class="pill err">موقوف</span>') + '</td>' +
         '<td class="hint">' + date(s.created) + '</td></tr>';
-    }).join("") : '<tr><td colspan="8"><div class="empty"><span class="e-ic">🔍</span>مفيش متاجر مطابقة</div></td></tr>';
+    }).join("") : '<tr><td colspan="9"><div class="empty"><span class="e-ic">🔍</span>مفيش متاجر مطابقة</div></td></tr>';
     growBars($("stRows"));
-    $("stRows").querySelectorAll("tr[data-id]").forEach(function (tr) { tr.onclick = function () { openStore(+tr.dataset.id); }; });
+    // a click on the row opens the store; on its tick (or the cell around it) it only ticks
+    $("stRows").querySelectorAll("tr[data-id]").forEach(function (tr) { tr.onclick = function (ev) { if (ev.target.closest(".st-cktd")) return; openStore(+tr.dataset.id); }; });
+    $("stRows").querySelectorAll(".st-cktd").forEach(function (td) { td.onclick = function (ev) { var c = td.querySelector("input"); if (ev.target !== c && !c.disabled) { c.checked = !c.checked; c.onchange(); } }; });
+    $("stRows").querySelectorAll("input[data-pk]").forEach(function (c) { c.onchange = function () { if (c.checked) stPick[+c.dataset.pk] = true; else delete stPick[+c.dataset.pk]; stSelBar(all); }; });
+    stSelBar(all);
   }
-  $("stQ").oninput = renderStores;
-  $("stFilter").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; state.stFilter = b.dataset.f; this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); renderStores(); };
+  $("stQ").oninput = function () { stPage = 1; renderStores(); };
+  $("stFilter").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; state.stFilter = b.dataset.f; stPage = 1; this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); renderStores(); };
+  $("stPg").onclick = function (ev) {
+    var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+    stPage = +b.dataset.pg; renderStores();
+    var t = $("stRows").closest(".tbl-wrap"); if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  $("stAll").onchange = function () { var on = this.checked; state.stores.filter(storeMatches).forEach(function (s) { if (stCan(s)) { if (on) stPick[s.id] = true; else delete stPick[s.id]; } }); renderStores(); };
+  $("stClear").onclick = function () { stPick = {}; renderStores(); };
+  $("stSend").onclick = function () { var ids = stChosen().map(function (s) { return s.id; }); if (ids.length) msgMerchants(ids); };
 
   $("addStoreBtn").onclick = function () {
     var m = modal('<div class="d-head"><h2>متجر جديد</h2><button class="x" data-close aria-label="إغلاق">×</button></div>' +
