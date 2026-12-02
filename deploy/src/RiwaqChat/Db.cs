@@ -1248,6 +1248,10 @@ BEGIN
     WHEN MATCHED THEN UPDATE SET [Value] = x.[Value]
     WHEN NOT MATCHED THEN INSERT ([Key], [Value]) VALUES (x.[Key], x.[Value]);
   INSERT INTO dbo.Migrations(Name) VALUES ('trial-7-days');
-END";
+END
+-- ---------- AppSettings.Value was NVARCHAR(400) (2026-12-02): the welcome card's texts (up to 1000) and its 7 default links didn't fit, so
+-- its «حفظ» answered «حصلت مشكلة» (SQL truncation). Wide enough for every setting now.
+IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.AppSettings') AND name = 'Value' AND max_length <> -1)
+  ALTER TABLE dbo.AppSettings ALTER COLUMN [Value] NVARCHAR(MAX) NULL;";
     }
 }

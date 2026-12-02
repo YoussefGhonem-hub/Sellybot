@@ -1,5 +1,6 @@
 // «👋 رسالة الترحيب» (admin-growth.js welcome, the card in «الإعدادات»): one WhatsApp message from Sellybot's number to each new
-// account, with links. GET welcome, POST welcome {on} / {text, links:[{title,url}]} / {reset:true}.
+// account, with links. GET welcome, POST welcome {on} / {waitText, text, links:[{title,url}]} / {reset:true}.
+// Two texts (2026-12-02): waitText for a web sign-up that hasn't picked «المجانية» yet, text for one whose trial runs (the app's sign-up).
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
@@ -22,6 +23,7 @@ class _Link {
 class _WelcomeScreenState extends State<WelcomeScreen> {
   final key = GlobalKey<LoadViewState<Json>>();
   final text = TextEditingController();
+  final wait = TextEditingController();
   final links = <_Link>[];
   Json? w;
   bool? on;
@@ -29,6 +31,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   @override
   void dispose() {
     text.dispose();
+    wait.dispose();
     for (final l in links) {
       l.dispose();
     }
@@ -39,6 +42,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     w = d;
     on = d.b('on');
     text.text = d.s('text');
+    wait.text = d.s('waitText');
     for (final l in links) {
       l.dispose();
     }
@@ -58,7 +62,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       for (final l in links)
         if (l.title.text.trim().isNotEmpty || (l.url.text.trim().isNotEmpty && l.url.text.trim() != 'https://')) {'title': l.title.text.trim(), 'url': l.url.text.trim()},
     ];
-    final r = await Api.I.sa('welcome', body: {'text': text.text, 'links': list});
+    final r = await Api.I.sa('welcome', body: {'waitText': wait.text, 'text': text.text, 'links': list});
     if (mounted) setState(() => _fill(r));
   }
 
@@ -74,7 +78,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     final s = Sb.of(context);
     final d = w!;
     return Items([
-      Text('أول ما حد يعمل حساب جديد برقمه (من الموقع، أو من شات Sellybot، أو من التطبيق)، بتوصله رسالة واحدة من رقم واتساب Sellybot فيها لينكات تساعده يبدأ. بتتبعت مرة واحدة بس لكل حساب، ولو الإرسال فشل الحساب بيتعمل عادي.',
+      Text('أول ما حد يعمل حساب جديد برقمه، بتوصله رسالة واحدة من رقم واتساب Sellybot فيها لينكات تساعده يبدأ. اللي بيسجّل من الموقع أو من شات Sellybot تجربته مابتبدأش غير لما يختار «المجانية» في «باقتي»، فبتوصله الرسالة الأولى. واللي بيسجّل من التطبيق تجربته بتبدأ على طول، فبتوصله التانية. بتتبعت مرة واحدة بس لكل حساب، ولو الإرسال فشل الحساب بيتعمل عادي.',
           style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.6)),
       if (d.s('cant').isNotEmpty) Note('رقم Sellybot مش جاهز، فمش هتتبعت لحد ما تربطه: ${d.s('cant')}', color: s.err, icon: '📵'),
       CardBox(
@@ -101,7 +105,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       ),
       CardBox(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Field(text, 'أول الرسالة', multiline: true, maxLength: 1000, helper: '{المتجر} = اسم متجره.'),
+          Field(wait, '🎁 أول الرسالة: لسه مااختارش «المجانية» (من الموقع أو شات Sellybot)', multiline: true, maxLength: 1000),
+          const SizedBox(height: 10),
+          Field(text, '✅ أول الرسالة: تجربته شغالة (من التطبيق)', multiline: true, maxLength: 1000,
+              helper: '{المتجر} = اسم متجره · {أيام التجربة} = مدة التجربة المجانية دلوقتي (${d.s('trialDays')}).'),
           const SizedBox(height: 10),
           const Text('اللينكات (بتتحط تحت الكلام، كل واحد في سطر)', style: TextStyle(fontWeight: FontWeight.w600)),
           for (var i = 0; i < links.length; i++)
@@ -134,19 +141,20 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           ),
         ]),
       ),
-      Section(title: 'شكلها عند التاجر (بعد ما تحفظ)', children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(12), border: Border.all(color: s.line)),
-          child: Text(d.s('preview'), style: const TextStyle(fontSize: 13.5, height: 1.6)),
-        ),
-      ]),
+      Section(title: 'شكلها عند اللي لسه مااختارش «المجانية» (بعد ما تحفظ)', children: [_preview(s, d.s('waitPreview'))]),
+      Section(title: 'شكلها عند اللي تجربته شغالة (بعد ما تحفظ)', children: [_preview(s, d.s('preview'))]),
       BusyButton('حفظ', expand: true, done: 'اتحفظت ✅', onPressed: _save),
       BusyButton('رجّع الكلام الأصلي', ghost: true, expand: true, onPressed: () async {
-        if (!await confirm(context, title: 'ترجّع رسالة الترحيب الأصلية؟', body: 'الكلام واللينكات هيرجعوا زي ما كانوا أول مرة.', ok: 'رجّعها', cancel: 'سيبها')) return;
+        if (!await confirm(context, title: 'ترجّع رسالة الترحيب الأصلية؟', body: 'الرسالتين واللينكات هيرجعوا زي ما كانوا أول مرة.', ok: 'رجّعها', cancel: 'سيبها')) return;
         final r = await Api.I.sa('welcome', body: {'reset': true});
         if (mounted) setState(() => _fill(r));
       }),
     ]);
   }
+
+  Widget _preview(Sb s, String body) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(12), border: Border.all(color: s.line)),
+        child: Text(body, style: const TextStyle(fontSize: 13.5, height: 1.6)),
+      );
 }

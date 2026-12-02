@@ -602,15 +602,17 @@
 
   function drawWelcome(root, w) {
     root.innerHTML = '<div class="card anim" id="wcCard"><div class="row"><h3>👋 رسالة الترحيب على الواتساب</h3><span class="space"></span><span class="pill">اتبعتت ' + n(w.sent) + (w.failed ? ' · ماوصلتش ' + n(w.failed) : '') + '</span></div>' +
-      '<p class="sub">أول ما حد يعمل حساب جديد برقمه (من الموقع، أو من شات Sellybot، أو من التطبيق)، بتوصله رسالة واحدة من رقم واتساب Sellybot فيها لينكات تساعده يبدأ. بتتبعت مرة واحدة بس لكل حساب، ولو الإرسال فشل الحساب بيتعمل عادي.</p>' +
+      '<p class="sub">أول ما حد يعمل حساب جديد برقمه، بتوصله رسالة واحدة من رقم واتساب Sellybot فيها لينكات تساعده يبدأ. اللي بيسجّل من الموقع أو من شات Sellybot تجربته مابتبدأش غير لما يختار «المجانية» في «باقتي»، فبتوصله الرسالة الأولى. واللي بيسجّل من التطبيق تجربته بتبدأ على طول، فبتوصله التانية. بتتبعت مرة واحدة بس لكل حساب، ولو الإرسال فشل الحساب بيتعمل عادي.</p>' +
       (w.cant ? '<div class="warn-bar" style="margin:10px 0">📵 رقم Sellybot مش جاهز، فمش هتتبعت لحد ما تربطه: ' + e(w.cant) + '</div>' : '') +
       '<label class="switch"><input type="checkbox" id="wcOn"' + (w.on ? ' checked' : '') + '><span class="tg"></span>ابعت رسالة الترحيب للحسابات الجديدة</label>' +
-      '<label for="wcText" style="margin-top:14px">أول الرسالة</label><textarea id="wcText" class="gr-ta" maxlength="1000" style="min-height:90px">' + e(w.text) + '</textarea>' +
-      '<div class="hint"><b>{المتجر}</b> = اسم متجره.</div>' +
+      '<label for="wcWait" style="margin-top:14px">🎁 أول الرسالة: لسه مااختارش «المجانية» (اللي بيسجّل من الموقع أو شات Sellybot)</label><textarea id="wcWait" class="gr-ta" maxlength="1000" style="min-height:120px">' + e(w.waitText) + '</textarea>' +
+      '<label for="wcText" style="margin-top:14px">✅ أول الرسالة: تجربته شغالة (اللي بيسجّل من التطبيق)</label><textarea id="wcText" class="gr-ta" maxlength="1000" style="min-height:90px">' + e(w.text) + '</textarea>' +
+      '<div class="hint"><b>{المتجر}</b> = اسم متجره · <b>{أيام التجربة}</b> = مدة التجربة المجانية دلوقتي (' + e(w.trialDays || "") + ').</div>' +
       '<label style="margin-top:14px">اللينكات (بتتحط تحت الكلام، كل واحد في سطر)</label><div id="wcLinks">' + w.links.map(linkRow).join("") + '</div>' +
       '<div class="hint" style="margin-top:6px">اكتب <b class="ltr">{الدعم}</b> مكان اللينك ويتحط لينك واتساب الدعم (الرقم اللي في «رقم واتساب للتواصل» فوق).</div>' +
       '<button class="btn ghost sm" type="button" id="wcAdd" style="margin-top:8px">＋ لينك</button>' +
-      '<label style="margin-top:14px">شكلها عند التاجر</label><div class="gr-prev" id="wcPrev">' + e(w.preview) + '</div>' +
+      '<label style="margin-top:14px">شكلها عند اللي لسه مااختارش «المجانية»</label><div class="gr-prev" id="wcPrevW">' + e(w.waitPreview) + '</div>' +
+      '<label style="margin-top:14px">شكلها عند اللي تجربته شغالة</label><div class="gr-prev" id="wcPrev">' + e(w.preview) + '</div>' +
       '<div class="msg" id="wcMsg"></div>' +
       '<div class="row" style="margin-top:12px;gap:8px"><button class="btn" type="button" id="wcSave">حفظ</button><button class="btn ghost" type="button" id="wcReset">رجّع الكلام الأصلي</button></div></div>';
     var box = root.querySelector("#wcLinks");
@@ -625,11 +627,11 @@
       var btn = this, msg = root.querySelector("#wcMsg"); msg.textContent = ""; btn.disabled = true;
       var links = Array.prototype.map.call(box.querySelectorAll(".gr-lnk"), function (r) { return { title: r.querySelector(".t").value.trim(), url: r.querySelector(".u").value.trim() }; })
         .filter(function (l) { return l.title || (l.url && l.url !== "https://"); });
-      try { var r = await H.api("welcome", { text: root.querySelector("#wcText").value, links: links }); drawWelcome(root, r); H.toast("اتحفظت ✅"); }
+      try { var r = await H.api("welcome", { waitText: root.querySelector("#wcWait").value, text: root.querySelector("#wcText").value, links: links }); drawWelcome(root, r); H.toast("اتحفظت ✅"); }
       catch (x) { msg.textContent = x.message; msg.className = "msg err"; btn.disabled = false; }
     };
     root.querySelector("#wcReset").onclick = async function () {
-      if (!(await window.sbConfirm("الكلام واللينكات هيرجعوا زي ما كانوا أول مرة.", { title: "ترجّع رسالة الترحيب الأصلية؟", ok: "رجّعها", no: "سيبها" }))) return;
+      if (!(await window.sbConfirm("الرسالتين واللينكات هيرجعوا زي ما كانوا أول مرة.", { title: "ترجّع رسالة الترحيب الأصلية؟", ok: "رجّعها", no: "سيبها" }))) return;
       try { drawWelcome(root, await H.api("welcome", { reset: true })); H.toast("رجعت ✅"); } catch (x) { H.toast(x.message, true); }
     };
   }

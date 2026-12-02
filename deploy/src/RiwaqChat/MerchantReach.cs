@@ -8,6 +8,8 @@
 //   2. The welcome message: right after a new account with a phone number (auth.ashx signup: the website, Sellybot's own chat
 //      form and the phone app all sign up there), one WhatsApp message from Sellybot's number with useful links. The admin edits
 //      the text and the links and turns it on or off in «الإعدادات» (AppSettings WelcomeOn / WelcomeText / WelcomeLinks).
+//      Two texts (2026-12-02): WelcomeWaitText for an account that hasn't picked «المجانية» yet (the web sign-up: pick it first,
+//      with the «باقتي» link), WelcomeText for one whose trial already runs (the phone app's sign-up). The links are the same.
 //      Once per account (StoreSeen.WelcomeAt is claimed before sending); it runs in the background, so a failure never touches
 //      the sign-up itself; why it didn't go is kept (StoreSeen.WelcomeNote) and shown on the merchant's row.
 //   3. «📈 نشاط التجار»: when each owner was last seen, how many days they came in the last 7 / 30, web or app and on what, the
@@ -462,7 +464,13 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
 
         // ---------- 2. the welcome message ----------
         // the free WhatsApp days (WaAccount.FreeDays, 2026-11-29): said here, with the store's data first
+        // DefaultText = an account whose trial already runs (the phone app's sign-up starts it at once, FreeTrial.cs).
         public const string DefaultText = "أهلًا بيك في Sellybot 👋\nحساب «{المتجر}» اتعمل، والتجربة المجانية شغالة من دلوقتي، ومعاها يومين واتساب ببلاش 🎁 بيبدأوا من أول ما تربط رقمك.\nضيف بيانات متجرك الأول عشان المساعد يرد صح، وبعدين اربط الواتساب والماسنجر والإنستجرام. دي أهم اللينكات:";
+        // DefaultWaitText = a web sign-up (the dashboard, Sellybot's chat) that hasn't picked «المجانية» yet (the user, 2026-12-02): its
+        // trial hasn't started and every page but «باقتي» is closed, so «شغالة من دلوقتي» was wrong. The first step is picking it.
+        // {أيام التجربة} = the trial's length for a new account («7 أيام», Billing.TrialDays).
+        public const string DefaultWaitText = "أهلًا بيك في Sellybot 👋\nحساب «{المتجر}» اتعمل ✅\nأول خطوة: ادخل «باقتي» واختار «المجانية» 🎁 عشان تبدأ تجربتك المجانية: {أيام التجربة} بكل المميزات، ومعاها يومين واتساب ببلاش بيبدأوا من أول ما تربط رقمك.\n👈 ابدأ تجربتك المجانية من هنا:\n" + PlanLink + "\nوبعد ما تبدأ، ضيف بيانات متجرك الأول عشان المساعد يرد صح، وبعدين اربط الواتساب والماسنجر والإنستجرام. دي أهم اللينكات:";
+        const string PlanLink = "https://sellybot.online/dashboard.html#plan";
         public static readonly string[][] DefaultLinks =
         {
             new[] { "لوحة التحكم بتاعتك", "https://sellybot.online/dashboard.html" },
@@ -476,6 +484,11 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
 
         public static bool WelcomeOn(SqlConnection c) { return (Billing.Get(c, "WelcomeOn") ?? "1") != "0"; }
         static string WelcomeText(SqlConnection c) { var t = Billing.Get(c, "WelcomeText"); return string.IsNullOrWhiteSpace(t) ? DefaultText : t; }
+        static string WaitText(SqlConnection c) { var t = Billing.Get(c, "WelcomeWaitText"); return string.IsNullOrWhiteSpace(t) ? DefaultWaitText : t; }
+        // this account's trial waits for «المجانية» (a web sign-up, FreeTrial.Wait), read when the message goes
+        static bool Waits(StoreInfo st) { return st != null && !st.TrialAt.HasValue && !st.PlanId.HasValue && !st.ParentId.HasValue && !st.IsAdmin; }
+        // «7 أيام», «يومين», «14 يوم»: the Arabic count
+        static string DaysText(int n) { return n == 1 ? "يوم واحد" : n == 2 ? "يومين" : n >= 3 && n <= 10 ? n + " أيام" : n + " يوم"; }
         static List<string[]> WelcomeLinks(SqlConnection c)
         {
             var raw = Billing.Get(c, "WelcomeLinks");
@@ -491,10 +504,13 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
             return list;
         }
 
-        // the whole message for this store ({الدعم} = Sellybot's support WhatsApp as a wa.me link)
-        public static string WelcomeBody(SqlConnection c, string storeName)
+        // the whole message for this store ({الدعم} = Sellybot's support WhatsApp as a wa.me link); wait = it hasn't picked «المجانية» yet
+        public static string WelcomeBody(SqlConnection c, string storeName, bool wait = false)
         {
-            var sb = new StringBuilder(WelcomeText(c).Replace("{المتجر}", (storeName ?? "").Trim()).Replace("{الاسم}", (storeName ?? "").Trim()).Trim());
+            var name = (storeName ?? "").Trim();
+            var text = (wait ? WaitText(c) : WelcomeText(c)).Replace("{المتجر}", name).Replace("{الاسم}", name);
+            if (text.Contains("{أيام التجربة}")) text = text.Replace("{أيام التجربة}", DaysText(Billing.TrialDays(c, DateTime.UtcNow)));
+            var sb = new StringBuilder(text.Trim());
             var support = Billing.WaNumber(Billing.WhatsApp(c));
             var links = WelcomeLinks(c);
             if (links.Count > 0) sb.Append("\n");
@@ -514,26 +530,29 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
             var s = Db.StoreBySlug(c, SiteBot.Slug);
             return new Dictionary<string, object>
             {
-                { "on", WelcomeOn(c) }, { "text", WelcomeText(c) },
+                { "on", WelcomeOn(c) }, { "text", WelcomeText(c) }, { "waitText", WaitText(c) },
                 { "links", WelcomeLinks(c).Select(l => new Dictionary<string, object> { { "title", l[0] }, { "url", l[1] } }).ToList() },
-                { "preview", WelcomeBody(c, "متجر تجربة") }, { "sent", sent }, { "failed", failed },
+                { "preview", WelcomeBody(c, "متجر تجربة") }, { "waitPreview", WelcomeBody(c, "متجر تجربة", true) },
+                { "trialDays", DaysText(Billing.TrialDays(c, DateTime.UtcNow)) }, { "sent", sent }, { "failed", failed },
                 { "cant", s == null ? "متجر Sellybot نفسه لسه ماتعملش." : WaNotify.CantSend(c, s) ?? "" },
             };
         }
 
-        // POST {on, text, links:[{title,url}]} (each part optional); {reset:true} = back to the default text and links
+        // POST {on, text, waitText, links:[{title,url}]} (each part optional); {reset:true} = back to the default texts and links
         public static void WelcomeSave(SqlConnection c, Dictionary<string, object> b, HttpResponse res)
         {
             object v;
-            if (b.TryGetValue("reset", out v) && v is bool && (bool)v) { Billing.Set(c, "WelcomeText", ""); Billing.Set(c, "WelcomeLinks", ""); Web.Json(res, 200, WelcomeJson(c)); return; }
+            if (b.TryGetValue("reset", out v) && v is bool && (bool)v) { Billing.Set(c, "WelcomeText", ""); Billing.Set(c, "WelcomeWaitText", ""); Billing.Set(c, "WelcomeLinks", ""); Web.Json(res, 200, WelcomeJson(c)); return; }
             var save = new List<Action>();
             if (b.TryGetValue("on", out v) && v is bool) { var on = (bool)v; save.Add(() => Billing.Set(c, "WelcomeOn", on ? "1" : "0")); }
-            if (b.ContainsKey("text"))
+            foreach (var k in new[] { "waitText", "text" })
             {
-                var t = (Web.Str(b, "text", 1200) ?? "").Trim();
-                if (t.Length < 5) { Web.Error(res, 400, "no_text", "اكتب نص الرسالة."); return; }
+                if (!b.ContainsKey(k)) continue;
+                var t = (Web.Str(b, k, 1200) ?? "").Trim();
+                if (t.Length < 5) { Web.Error(res, 400, "no_text", "اكتب نص الرسالة" + (k == "waitText" ? " للي لسه مااختارش «المجانية»." : " للي تجربته شغالة.")); return; }
                 if (t.Length > 1000) { Web.Error(res, 400, "long_text", "النص طويل، خليه 1000 حرف بالكتير."); return; }
-                save.Add(() => Billing.Set(c, "WelcomeText", t));
+                var key = k == "waitText" ? "WelcomeWaitText" : "WelcomeText";
+                save.Add(() => Billing.Set(c, key, t));
             }
             if (b.TryGetValue("links", out v) && v is System.Collections.IEnumerable && !(v is string))
             {
@@ -614,7 +633,7 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
                     var phone = Offers.Norm(st.OwnerPhone);
                     string why = site == null ? "متجر Sellybot نفسه مش موجود" : phone == null ? "الرقم مش مظبوط" : null;
                     if (why == null && WaOptOut.Has(c, site.Id, phone)) why = "الرقم ده بعت «وقف» لرقم Sellybot";
-                    if (why == null) why = await WaNotify.ToCustomer(c, site, phone, WelcomeBody(c, st.Name), "sb-welcome-" + storeId);
+                    if (why == null) why = await WaNotify.ToCustomer(c, site, phone, WelcomeBody(c, st.Name, Waits(st)), "sb-welcome-" + storeId);
                     if (why != null)
                         using (var cmd = Db.Cmd(c, "UPDATE dbo.StoreSeen SET WelcomeNote=@n WHERE StoreId=@s", "@s", storeId, "@n", Cut(why, 300))) cmd.ExecuteNonQuery();
                 }
