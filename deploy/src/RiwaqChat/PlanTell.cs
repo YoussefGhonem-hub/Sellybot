@@ -62,7 +62,8 @@ namespace RiwaqChat
 
         // «المجانية» started (the user, 2026-12-02: «رساله الترحيب هي اللي بتوصل للتاجر بس مفيش رساله بتوصله بعد ما يشترك في الباقه
         // المجانيه او اي باقه تانيه»): FreeTrial.Start («ابدأ المجانية» in «باقتي») and FreeTrial.StartQuiet (the phone app's first sign-in).
-        // Not the sign-ups that start it themselves («ابدأ مجانًا», the app, Sellybot's WhatsApp): their own welcome already says it began.
+        // Not the sign-ups that start it themselves (the app, Sellybot's WhatsApp): their own welcome already says it began. The website's
+        // sign-up never does (since 2026-12-03 not even «ابدأ مجانًا» on the landing page): its welcome says «اختار باقتك»; this one follows the pick.
         public static string TrialStarted(SqlConnection c, int storeId)
         {
             try

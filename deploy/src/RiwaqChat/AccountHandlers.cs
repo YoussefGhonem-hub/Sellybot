@@ -250,8 +250,8 @@ namespace RiwaqChat
                         if (web) FreeTrial.Wait(c, id);
                         // Sellybot's own ads (SellyAds.cs): the server tells Meta, and the page's pixel sends the same event with this id (not the phone app: no pixel there)
                         Dictionary<string, object> ads = web ? SellyAds.Registered(c, req, id, email, phone) : null;
-                        // «ابدأ مجانًا» on the landing page (free: true) = «المجانية» picked already: its 7 days start with the account, StartTrial with them
-                        object fv; if (web && b.TryGetValue("free", out fv) && fv is bool && (bool)fv) FreeTrial.StartWithSignup(c, req, id);
+                        // no "free" any more (the user, 2026-12-03): «ابدأ مجانًا» on the landing page only opens this form; every web account picks
+                        // its plan in «باقتي» after signing up, «المجانية» among them, and that's when the trial starts and its message goes (FreeTrial.Start)
                         // «دعوة تاجر»: the store whose invite link brought this one (the browser's sb_ref cookie, or "ref" from the phone app)
                         Referral.Join(c, ctx, id, email, phone, Web.Str(b, "ref", 40));
                         Web.SignIn(ctx, id);

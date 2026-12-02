@@ -725,8 +725,6 @@
     body:has(#authView:not([hidden])) [id^="store-chat-"]{display:none!important}}
   .mail-fix{display:block;margin:-4px 0 6px;font-size:13px}
   .pw-hint{margin-top:-2px}.pw-hint.ok{color:var(--ok)}
-  .su-free{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0 16px}
-  .su-free span{font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,#16a34a 12%,var(--card));color:#15803d}
   .field:focus-within>svg{color:var(--brand)}
   .field .eye{position:absolute;left:6px;top:50%;margin-top:-17px;width:34px;height:34px;border:0;background:none;border-radius:8px;color:var(--muted);display:grid;place-items:center;cursor:pointer}
   .field .eye:hover{color:var(--ink);background:var(--soft)}
@@ -4553,11 +4551,10 @@
   };
 
   // ---------------- auth ----------------
-  // dashboard.html?signup=1&free=1: «ابدأ مجانًا» on the landing page = «المجانية» picked; the account starts its 7 days (FreeTrial.StartWithSignup)
-  var SU_FREE = /[?&]free=1\b/.test(location.search);
+  // «ابدأ مجانًا» on the landing page only opens the sign-up (the user, 2026-12-03): the plan, «المجانية» among them, is picked in
+  // «باقتي» after it. An old link's &free=1 means nothing any more.
   var AUTH_TEXT = { login: ["أهلاً بيك تاني 👋", "ادخل على لوحة متجرك وتابع مساعدك"],
-    signup: SU_FREE ? ["ابدأ تجربتك المجانية 🎁", "7 أيام بكل المميزات و500 رسالة، من غير كارت ولا تحويل"] : ["يلا نبدأ 🚀", "اعمل حساب لمتجرك في أقل من دقيقة"] };
-  if (SU_FREE) $("sBtnT").textContent = "🎁 ابدأ الـ7 أيام ببلاش";
+    signup: ["يلا نبدأ 🚀", "اعمل حساب لمتجرك في أقل من دقيقة"] };
   // the email's usual misspellings: one tap fixes it
   var MAIL_FIX = { "gmial.com": "gmail.com", "gmal.com": "gmail.com", "gamil.com": "gmail.com", "gmaill.com": "gmail.com", "gmail.co": "gmail.com", "gmail.con": "gmail.com", "gmail.cm": "gmail.com", "gmai.com": "gmail.com", "gnail.com": "gmail.com",
     "hotmial.com": "hotmail.com", "hotmai.com": "hotmail.com", "hotmail.con": "hotmail.com", "yahooo.com": "yahoo.com", "yaho.com": "yahoo.com", "yahoo.con": "yahoo.com", "outlok.com": "outlook.com", "outlook.con": "outlook.com", "icloud.con": "icloud.com" };
@@ -4615,9 +4612,9 @@
     try {
       if (!signupPhone($("sPhone").value)) { setMsg("sMsg", "اكتب رقمك على الواتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر)."); $("sPhone").focus(); shake(); return; }
       if ($("sPass").value.length < 8) { setMsg("sMsg", "الباسورد لازم يكون 8 حروف على الأقل."); $("sPass").focus(); shake(); return; }
-      me = await api("api/auth.ashx?action=signup", { method: "POST", json: { name: $("sName").value, slug: $("sSlug").value, email: $("sEmail").value, phone: $("sPhone").value, password: $("sPass").value, free: SU_FREE } });
+      me = await api("api/auth.ashx?action=signup", { method: "POST", json: { name: $("sName").value, slug: $("sSlug").value, email: $("sEmail").value, phone: $("sPhone").value, password: $("sPass").value } });
       if (window.sbTrack) window.sbTrack("CompleteRegistration", {}, { eid: me && me.ads && me.ads.eid, xid: me && me.ads && me.ads.xid, em: $("sEmail").value });   // Sellybot's ads (pixel.js, SellyAds.cs): a new account
-      showApp(true); toast(me && me.usage && me.usage.trialStarted ? "🎉 تجربتك المجانية بدأت: 7 أيام بكل المميزات. ابدأ ضيف داتا متجرك" : "تم إنشاء متجرك 🎉");
+      showApp(true); toast("تم إنشاء متجرك 🎉 اختار باقتك عشان تبدأ");   // a web account starts with no plan and no trial: «باقتي» comes next (applyLock)
     } catch (err) { setMsg("sMsg", err.message); shake(); }
     finally { $("sBtn").classList.remove("loading"); }
   };
@@ -4753,7 +4750,6 @@
   if (/[?&]signup=1\b/.test(location.search)) {
     var sb = document.querySelector('[data-auth="signup"]'); if (sb) sb.click();
     document.querySelector(".auth-grid").classList.add("su-first");   // a phone: the form first, the pitch under it
-    if (SU_FREE) { var fr = document.createElement("div"); fr.className = "su-free"; fr.innerHTML = "<span>✓ 7 أيام ببلاش</span><span>✓ 500 رسالة</span><span>✓ من غير كارت</span>"; $("authSeg").parentNode.insertBefore(fr, $("authSeg")); }
   }
 
   // ---------------- mobile sidebar ----------------
@@ -9560,6 +9556,9 @@
   function showNews() {
     if (newsShown || !NEWS.length || !me) return;
     newsShown = true;
+    // an account that hasn't picked its plan yet (a new web sign-up; the user, 2026-12-03: «بعدها يختار الباقة الأول»): nothing covers
+    // «باقتي». Every feature is new to it anyway, so what's there now counts as seen.
+    if (me.usage && nothingYet()) { lsSet("sb-news-seen", NEWS_TOP); return; }
     var seen = lsGet("sb-news-seen"), fresh = [];
     for (var i = 0; i < NEWS.length && NEWS[i].id !== seen; i++) if (newsVisible(NEWS[i])) fresh.push(NEWS[i]);
     // only what's recent (a first visit, or a long time away, doesn't get the whole history)
