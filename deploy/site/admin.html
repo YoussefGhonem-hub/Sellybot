@@ -757,6 +757,8 @@
           <span class="space"></span>
           <button class="btn" id="addStoreBtn">＋ متجر جديد</button>
         </div>
+        <!-- the plan: every plan, and «المجانية» (the free trial running now); works together with the row above -->
+        <div class="toolbar st-plans"><div class="seg" id="stPlanF" aria-label="الباقة"></div></div>
         <div class="tbl-wrap"><table>
           <thead><tr><th style="width:34px"><input type="checkbox" class="st-ck" id="stAll" aria-label="علّم على الكل" title="بيعلّم على كل اللي في الفلتر ده وعندهم رقم، في كل الصفحات"></th><th>المتجر</th><th>الباقة</th><th>متجري</th><th>الاستهلاك الشهر ده</th><th>رسائل</th><th>تكلفة Claude</th><th>الحالة</th><th>اتسجل</th></tr></thead>
           <tbody id="stRows"></tbody>
@@ -1222,7 +1224,7 @@
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var API = "api/superadmin.ashx?action=";
-  var state = { page: "home", stores: [], plansList: [], plans: [], subs: [], ov: null, tickets: [], tkFilter: "open", stFilter: "all", ticketId: null, usdRate: 50 };
+  var state = { page: "home", stores: [], plansList: [], plans: [], subs: [], ov: null, tickets: [], tkFilter: "open", stFilter: "all", stPlan: "all", ticketId: null, usdRate: 50 };
 
   // ---------- helpers ----------
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -1268,6 +1270,7 @@
   // a store's share of this month: the free trial counts messages (msgLimit), a plan counts units
   function usePct(s) { return s.msgLimit > 0 ? pct(s.messages, s.msgLimit) : pct(s.used, s.limit); }
   function planPill(s) {
+    if (onFree(s)) return '<span class="pill ok">🎁 المجانية · ' + fmt(daysLeft(s.trialEnds)) + ' يوم</span>';
     if (!s.plan) return '<span class="pill">بدون باقة</span>';
     var d = daysLeft(s.planEndsAt);
     if (s.planExpired) return '<span class="pill err">' + esc(s.plan) + ' · خلص</span>';
@@ -2627,7 +2630,15 @@
   function storeMatches(s) {
     var q = $("stQ").value.trim().toLowerCase();
     if (q && (s.name + " " + s.slug + " " + s.email + " " + (s.phone || "")).toLowerCase().indexOf(q) < 0) return false;
-    var f = state.stFilter, d = daysLeft(s.planEndsAt);
+    if (!planOf(s, state.stPlan)) return false;
+    return stStatus(s, state.stFilter);
+  }
+  // the free trial running now: no plan, «المجانية» picked, its days not over
+  function onFree(s) { return !s.plan && !!s.trial && !!s.trialStarted && !!s.trialEnds && new Date(s.trialEnds) > new Date(); }
+  // the plan row: all / free / a plan's id (its stores whether it runs or ended: the status row tells them apart)
+  function planOf(s, p) { return p === "all" ? true : p === "free" ? onFree(s) : String(s.planId) === String(p); }
+  function stStatus(s, f) {
+    var d = daysLeft(s.planEndsAt);
     if (f === "active") return s.plan && !s.planExpired;
     if (f === "expiring") return s.plan && !s.planExpired && d <= 7;
     if (f === "expired") return s.plan && s.planExpired;
@@ -2677,7 +2688,17 @@
     $("stClear").hidden = !k;
     $("stSend").disabled = !k; $("stSend").textContent = k ? "✉️ ابعتلهم رسالة واتساب (" + fmt(k) + ")" : "✉️ ابعتلهم رسالة واتساب";
   }
+  function stPlanChips() {
+    var q = $("stQ").value.trim().toLowerCase();
+    var base = state.stores.filter(function (s) { return (!q || (s.name + " " + s.slug + " " + s.email + " " + (s.phone || "")).toLowerCase().indexOf(q) >= 0) && stStatus(s, state.stFilter); });
+    var n = function (p) { return base.filter(function (s) { return planOf(s, p); }).length; };
+    var opts = [["all", "كل الباقات"], ["free", "🎁 المجانية"]].concat((state.plansList || []).filter(function (p) { return p.isActive || state.stores.some(function (s) { return String(s.planId) === String(p.id); }); })
+      .map(function (p) { return [String(p.id), p.name]; }));
+    if (!opts.some(function (o) { return o[0] === String(state.stPlan); })) state.stPlan = "all";
+    $("stPlanF").innerHTML = opts.map(function (o) { var k = n(o[0]); return '<button data-p="' + esc(o[0]) + '"' + (o[0] === String(state.stPlan) ? ' class="on"' : '') + '>' + esc(o[1]) + (k ? ' <small>' + fmt(k) + '</small>' : '') + '</button>'; }).join("");
+  }
   function renderStores() {
+    stPlanChips();
     var all = state.stores.filter(storeMatches), pages = Math.max(1, Math.ceil(all.length / ST_PER));
     if (stPage > pages) stPage = pages; if (stPage < 1) stPage = 1;
     var list = all.slice((stPage - 1) * ST_PER, stPage * ST_PER);
@@ -2704,6 +2725,7 @@
     stSelBar(all);
   }
   $("stQ").oninput = function () { stPage = 1; renderStores(); };
+  $("stPlanF").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; state.stPlan = b.dataset.p; stPage = 1; renderStores(); };
   $("stFilter").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; state.stFilter = b.dataset.f; stPage = 1; this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); renderStores(); };
   $("stPg").onclick = function (ev) {
     var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;

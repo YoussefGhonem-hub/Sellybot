@@ -9,9 +9,17 @@ int usePct(Json s) => s.i('msgLimit') > 0 ? pctOf(s.n('messages'), s.n('msgLimit
 
 bool hasPlan(Json s) => s.s('plan').isNotEmpty;
 
-/// the web's planPill: «بدون باقة», «الباقة · خلص», «الباقة · ١٢ يوم» (orange from 7 days)
+/// the free trial running now: no plan, «المجانية» picked, its days not over (the web's onFree)
+bool onFreeTrial(Json s) {
+  if (hasPlan(s) || !s.b('trial') || !s.b('trialStarted')) return false;
+  final e = DateTime.tryParse(s.s('trialEnds'));
+  return e != null && e.isAfter(DateTime.now());
+}
+
+/// the web's planPill: «🎁 المجانية · ٥ يوم», «بدون باقة», «الباقة · خلص», «الباقة · ١٢ يوم» (orange from 7 days)
 Widget planPill(BuildContext context, Json s) {
   final c = Sb.of(context);
+  if (onFreeTrial(s)) return Pill('🎁 المجانية · ${fmt(daysLeft(s.s('trialEnds')) ?? 0)} يوم', color: c.ok);
   if (!hasPlan(s)) return const Pill('بدون باقة');
   if (s.b('planExpired')) return Pill('${s.s('plan')} · خلص', color: c.err);
   final d = daysLeft(s.s('planEndsAt')) ?? 0;

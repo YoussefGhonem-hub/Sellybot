@@ -1,5 +1,6 @@
 // Phase 4: «المتاجر», the bottom tab. GET superadmin.ashx?action=stores (stores[] + plans[]), like admin.html's stores page:
-// the search (name, slug, email, mobile), the filters (الكل، مشترك، هتخلص قريب، خلص اشتراكه، بدون باقة، 🏪 متجري من غير باقة، موقوف)
+// the search (name, slug, email, mobile), the filters (الكل، مشترك، هتخلص قريب، خلص اشتراكه، بدون باقة، 🏪 متجري من غير باقة، موقوف),
+// and the plan row under them (كل الباقات، 🎁 المجانية = the free trial running now، every plan) — the web's stPlanF, both rows together
 // with their counts, each store's «متجري» (shopPill),
 // and each row of the web's table as a card. «＋ متجر جديد» opens /stores/new, a card opens /stores/<id>.
 // The list loads again whenever the admin comes back to it (after a store was changed, added or deleted).
@@ -29,7 +30,7 @@ String _n(int k) => k == 1 ? 'متجر واحد' : k == 2 ? 'متجرين' : '${
 
 class _StoresScreenState extends State<StoresScreen> {
   final key = GlobalKey<LoadViewState<Json>>();
-  String q = '', filter = 'all';
+  String q = '', filter = 'all', planF = 'all';
   int page = 1;
   final pick = <int>{};
   final scroll = ScrollController();
@@ -72,6 +73,9 @@ class _StoresScreenState extends State<StoresScreen> {
     return t.contains(q.toLowerCase());
   }
 
+  // the plan row (the web's planOf): all / free (the trial running now) / a plan's id, its stores whether it runs or ended
+  bool _plan(Json s, String p) => p == 'all' ? true : p == 'free' ? onFreeTrial(s) : s.i('planId').toString() == p;
+
   // the web's storeMatches (a plan with no end date counts as "soon", as it does there)
   bool _is(Json s, String f) {
     final d = daysLeft(s.s('planEndsAt')) ?? 0;
@@ -108,7 +112,13 @@ class _StoresScreenState extends State<StoresScreen> {
         builder: (context, d, reload) {
           final all = d.ls('stores');
           final found = all.where(_search).toList();
-          final list = found.where((s) => _is(s, filter)).toList();
+          // every plan (and those that ended that someone is still on), after «كل الباقات» and «🎁 المجانية»
+          final planNames = <String, String>{'all': 'كل الباقات', 'free': '🎁 المجانية'};
+          for (final p in d.ls('plans')) {
+            if (p.b('isActive') || all.any((s) => s.i('planId') == p.i('id'))) planNames[p.i('id').toString()] = p.s('name');
+          }
+          final pf = planNames.containsKey(planF) ? planF : 'all';
+          final list = found.where((s) => _is(s, filter) && _plan(s, pf)).toList();
           final pages = list.isEmpty ? 1 : (list.length + _per - 1) ~/ _per;
           if (page > pages) page = pages;
           final shown = list.skip((page - 1) * _per).take(_per).toList();
@@ -125,8 +135,16 @@ class _StoresScreenState extends State<StoresScreen> {
               values: _filters,
               selected: filter,
               label: (f) => _filterNames[f]!,
-              count: (f) => found.where((s) => _is(s, f)).length,
+              count: (f) => found.where((s) => _plan(s, pf) && _is(s, f)).length,
               onSelect: (f) => setState(() { filter = f; page = 1; }),
+            ),
+            const SizedBox(height: 8),
+            Chips<String>(
+              values: planNames.keys.toList(),
+              selected: pf,
+              label: (p) => planNames[p]!,
+              count: (p) => found.where((s) => _is(s, filter) && _plan(s, p)).length,
+              onSelect: (p) => setState(() { planF = p; page = 1; }),
             ),
             // «علّم على الكل»: everyone in this filter and search who can get a message, on every page
             Padding(
