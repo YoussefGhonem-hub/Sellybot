@@ -138,7 +138,7 @@ class _MChatLookScreenState extends State<MChatLookScreen> {
     _post();
   }
 
-  Future<void> _save() async {
+  Future<bool> _save() async {
     setState(() => msg = '');
     try {
       final r = asJson(await Api.I.post('store.ashx', {'bubbleStyle': style, 'brandColor': color, 'chatTitle': title.text.trim(), 'logoFit': fit}));
@@ -147,12 +147,13 @@ class _MChatLookScreenState extends State<MChatLookScreen> {
       } else {
         await Me.I.reload();
       }
-      if (!mounted) return;
+      if (!mounted) return true;
       setState(() {
         title.text = me.s('chatTitle');
         msgOk = true;
       });
-      toast(context, 'اتحفظ الشكل ✅ هيظهر لزباينك على طول');
+      toast(context, 'اتحفظ الشكل ✅ هيظهر في الشات على موقعك ولينك الشات');
+      return true;
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -160,6 +161,7 @@ class _MChatLookScreenState extends State<MChatLookScreen> {
           msgOk = false;
         });
       }
+      return false;
     }
   }
 
@@ -217,14 +219,24 @@ class _MChatLookScreenState extends State<MChatLookScreen> {
   Widget build(BuildContext context) {
     final s = Sb.of(context);
     final def = me.s('name', me.s('botName'));
-    return SbPage(
+    // a shape, a colour or a name picked and not saved: going back asks first (the web's leaveAsk, the CRO review)
+    return PopScope(
+      canPop: !changed,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final r = await askLeave(context, 'الشكل واللون اللي اخترتهم لسه ماتحفظوش. لو خرجت من غير حفظ هيرجعوا زي ما كانوا.');
+        if (r == null || !context.mounted) return;
+        if (r && !await _save()) return;
+        if (context.mounted) Navigator.of(context).pop();
+      },
+      child: SbPage(
       title: 'شكل الشات',
       actions: [TextButton(onPressed: changed ? _save : null, child: Text(changed ? 'حفظ الشكل •' : 'محفوظ ✓'))],
       body: Items([
-        Text('اختار شكل الفقاعة ولون الشات اللي يناسب موقعك. التغيير بيظهر في المعاينة على طول.', style: TextStyle(color: s.muted, height: 1.5)),
+        Text('ده شكل الشات على موقعك ولينك الشات (الواتساب والماسنجر بيفضلوا بشكلهم). اختار الفقاعة واللون، والتغيير بيظهر في المعاينة على طول.', style: TextStyle(color: s.muted, height: 1.5)),
         _preview(context),
         Panel(title: 'اسم الشات', sub: 'الاسم اللي بيظهر فوق في الشات جنب صورة المساعد، وفي عنوان صفحة الشات.', children: [
-          Field(title, 'اسم الشات', hint: def, maxLength: 80, helper: 'سيبه فاضي عشان يظهر اسم المتجر: $def. مثلًا: "خدمة عملاء رِواق" أو "اسأل رِواق 💬".'),
+          Field(title, 'اسم الشات', hint: def, maxLength: 80, helper: 'سيبه فاضي عشان يظهر اسم المتجر: $def. مثلًا: "خدمة العملاء" أو "اسألنا 💬".'),
         ]),
         if (styles) _logo(context),
         Panel(title: 'شكل الفقاعة', sub: 'الفقاعة اللي بتظهر في ركن موقعك، والزبون بيدوس عليها عشان يفتح الشات.', children: [
@@ -270,7 +282,7 @@ class _MChatLookScreenState extends State<MChatLookScreen> {
         if (msg.isNotEmpty) Msg(msg, ok: msgOk),
         if (changed) BusyButton('حفظ الشكل', expand: true, onPressed: _save) else const FilledButton(onPressed: null, child: Text('محفوظ ✓')),
       ]),
-    );
+    ));
   }
 
   Widget _preview(BuildContext context) {

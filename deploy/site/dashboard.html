@@ -155,7 +155,7 @@
     .dd-ic.br2 svg:first-child{top:-3px;inset-inline-start:0}
     .dd-ic.br2 svg:last-child,.links .dd-menu button.on .dd-ic.br2 svg:last-child{bottom:-3px;inset-inline-end:0;box-shadow:0 0 0 2px var(--card)}
     .dd-menu b{font-weight:inherit}
-    .dd-menu small{display:none}
+    .dd-menu small{display:block;font-size:11.5px;line-height:1.45;margin-top:1px}   /* on a phone too: «موقع تاني» = the chat link too, «محادثاتي» = the customers' messages (the CRO review) */
     .side-head{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 12px;margin-bottom:6px;border-bottom:1px solid var(--line)}
     .side-head b{font-size:16px}
     .side-head button{width:36px;height:36px;padding:0;border-radius:10px;display:grid;place-items:center;font-size:18px;color:var(--muted)}
@@ -772,6 +772,8 @@
   .auth-card .btn.big .arr{transition:transform .25s}
   .auth-card .btn.big:hover .arr{transform:translateX(-5px)}
   /* «نسيت الباسورد؟» (api/app.ashx forgot / reset) and «غيّر الباسورد» (password) */
+  .auth-taken{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:-4px 0 14px}
+  .auth-taken .auth-link{padding:0}
   .auth-link{display:inline-block;background:none;border:0;padding:6px 0 0;color:var(--brand);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
   .auth-link:hover{text-decoration:underline}
   .auth-links{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -2423,6 +2425,10 @@
   .lock-card .lk-acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:8px}
   .lock-card .lk-keep{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 16px}
   .lock-card .lk-keep span{font-size:12.5px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,#1f9d55 12%,var(--card));color:#1f8a4c}
+  .lock-card .lk-did{margin:0 0 14px;font-size:15px}
+  .lock-card .lk-offer{margin:0 0 14px;font-weight:700;color:var(--brand)}
+  .lock-card .lk-wait a{font-weight:700}
+  body.acct-locked:has(section[data-panel="locked"]:not([hidden])) #planBanner{display:none !important}   /* the same words twice over the card (the CRO review) */
   .lock-card .lk-wait{margin-top:14px;font-size:14px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#e8a33d 14%,var(--card))}
   .lk-ic{font-size:11px;margin-inline-start:4px;opacity:.75}
   @media (prefers-reduced-motion:reduce){.guide-btn,.guide-btn:before,.guide-btn .gd-ic,.gd-card,.gd-step,.mt-card{animation:none}}
@@ -2704,7 +2710,7 @@
         <label for="sEmail">الإيميل</label>
         <div class="field">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
-          <input type="email" id="sEmail" class="ltr" required autocomplete="email" placeholder="you@store.com">
+          <input type="email" id="sEmail" class="ltr" required autocomplete="email" placeholder="you@store.com" pattern="[^@ ]+@[^@ ]+[.][^@ ]{2,}">
         </div>
         <button type="button" class="auth-link mail-fix" id="sMailFix" hidden></button>
         <label for="sPhone">رقمك على الواتساب</label>
@@ -2721,6 +2727,7 @@
         </div>
         <div class="hint pw-hint" id="sPassHint" aria-live="polite"></div>
         <div class="msg" id="sMsg"></div>
+        <div class="auth-taken" id="sTaken" hidden><button type="button" class="btn ghost sm" id="sTakenIn">ادخل بالإيميل ده</button><button type="button" class="auth-link" id="sTakenPw">نسيت الباسورد؟</button></div>
         <button class="btn big" id="sBtn"><span id="sBtnT">إنشاء الحساب</span> <span class="arr">←</span></button>
       </form>
       <p class="trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>اتصال آمن، والباسورد بيتخزن متشفّر</p>
@@ -3751,7 +3758,7 @@
 
   <!-- look -->
   <section data-panel="look" hidden>
-    <div class="page-title"><div><h2>شكل الشات</h2><p>اختار شكل الفقاعة ولون الشات اللي يناسب موقعك. التغيير بيظهر في المعاينة على طول.</p></div>
+    <div class="page-title"><div><h2>شكل الشات</h2><p>ده شكل الشات على موقعك ولينك الشات (الواتساب والماسنجر بيفضلوا بشكلهم). اختار الفقاعة واللون، والتغيير بيظهر في المعاينة على طول.</p></div>
       <button class="btn" id="saveLook">حفظ الشكل</button></div>
     <div class="look">
       <div class="look-side">
@@ -3759,7 +3766,7 @@
           <h3>اسم الشات</h3>
           <p class="sub">الاسم اللي بيظهر فوق في الشات جنب صورة المساعد، وفي عنوان صفحة الشات.</p>
           <input type="text" id="chatTitle" maxlength="80" aria-label="اسم الشات">
-          <div class="hint">سيبه فاضي عشان يظهر اسم المتجر: <b id="chatTitleDef"></b>. مثلًا: "خدمة عملاء رِواق" أو "اسأل رِواق 💬".</div>
+          <div class="hint">سيبه فاضي عشان يظهر اسم المتجر: <b id="chatTitleDef"></b>. مثلًا: "خدمة العملاء" أو "اسألنا 💬".</div>
         </div>
         <div class="card look-shapes">
           <h3>شكل الفقاعة</h3>
@@ -3807,7 +3814,7 @@
 
   <!-- install -->
   <section data-panel="install" hidden>
-    <div class="page-title"><div><h2>🌐 موقع تاني</h2><p>متجرك على WordPress أو سلة أو زد أو Wix أو أي موقع؟ حط فقاعة الشات عليه بكود واحد، والمساعد يرد على زوارك من داتا متجرك. ومعندكش موقع؟ شارك لينك الشات.</p></div></div>
+    <div class="page-title"><div><h2>🌐 موقع تاني</h2><p>متجرك على WordPress أو سلة أو زد أو Wix أو أي موقع؟ حط فقاعة الشات عليه بكود واحد، والمساعد يرد على زوارك من داتا متجرك. ومعندكش موقع؟ <a href="#install/link" id="siteToLink">خد لينك الشات للبايو والإعلانات ←</a></p></div></div>
     <div class="ptabs pf-tabs" id="siteTabs" role="tablist" aria-label="أقسام صفحة موقع تاني">
       <button type="button" role="tab" data-pf="chat" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-chat"/></svg></span>الشات في موقعك <i class="src-dot" id="siteTabChat"></i></button>
       <button type="button" role="tab" data-pf="link" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-link"/></svg></span>من غير موقع: لينك الشات</button>
@@ -4916,17 +4923,17 @@
         <div class="hint">سيبه فاضي والمساعد هيتكلم باسم المتجر بس. ولو كتبت اسم، هيعرّف نفسه بيه.</div>
         <label>رسالة الترحيب</label>
         <textarea id="stWelcome" maxlength="600" style="min-height:80px"></textarea>
-        <div class="hint">أول رسالة الزبون بيشوفها لما يفتح الشات. ينفع تستخدم **كلام بخط عريض**.</div>
+        <div class="hint">أول رسالة الزبون بيشوفها لما يفتح الشات على موقعك أو لينك الشات (مش بتتبعت على الواتساب والماسنجر). ينفع تستخدم **كلام بخط عريض**.</div>
       </div>
       <div class="st-col">
         <label for="stSugg">أسئلة مقترحة للزبون</label>
-        <textarea id="stSugg" maxlength="400" style="min-height:100px" placeholder="سؤال في كل سطر، لحد 4 أسئلة. مثلًا:&#10;إزاي أعمل حساب؟ 📱&#10;التطبيق ببلاش؟ 💸"></textarea>
+        <textarea id="stSugg" maxlength="400" style="min-height:100px" placeholder="سؤال في كل سطر، لحد 4 أسئلة. مثلًا:&#10;التوصيل لإسكندرية بكام؟ 🚚&#10;المقاس L متاح؟ 📏"></textarea>
         <div class="sugg-row">
           <button type="button" class="btn ghost sm" id="suggestBtn">✨ اقترحلي من داتا المتجر</button>
-          <span class="hint" style="margin:0">بتظهر للزبون كأزرار تحت أول رسالة، يدوس عليها بدل ما يكتب. سيبها فاضية عشان ماتظهرش.</span>
+          <span class="hint" style="margin:0">بتظهر للزبون كأزرار تحت أول رسالة في الشات على موقعك ولينك الشات، يدوس عليها بدل ما يكتب. سيبها فاضية عشان ماتظهرش.</span>
         </div>
         <label>تعليمات إضافية للمساعد</label>
-        <textarea id="stIns" maxlength="20000" placeholder="مثال: اتكلم باللهجة السعودية، ورشّح المنتج الأغلى لو الزبون محتار."></textarea>
+        <textarea id="stIns" maxlength="20000" placeholder="مثال: ردودك قصيرة وبالمصري، ورشّح المنتج الأغلى لو الزبون محتار، وماتديش خصم من عندك."></textarea>
         <div class="hint">أسلوب الكلام، قواعد مهمة، حاجات مايقولهاش... (الداتا نفسها في "داتا المتجر").</div>
       </div>
       <div class="msg" id="stMsg"></div>
@@ -5367,16 +5374,20 @@
     try { fetch("api/plans.ashx?action=hit", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" }, body: JSON.stringify({ page: page, src: src }) }).catch(function () {}); } catch (e) {}
   }
   $("signupForm").onsubmit = async function (e) {
-    e.preventDefault(); setMsg("sMsg", ""); $("sBtn").classList.add("loading");
+    e.preventDefault(); setMsg("sMsg", ""); $("sTaken").hidden = true; $("sBtn").classList.add("loading");
     try {
       if (!signupPhone($("sPhone").value)) { sbHit("err", "bad_phone"); setMsg("sMsg", "اكتب رقمك على الواتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر)."); $("sPhone").focus(); shake(); return; }
       if ($("sPass").value.length < 8) { sbHit("err", "weak_password"); setMsg("sMsg", "الباسورد لازم يكون 8 حروف على الأقل."); $("sPass").focus(); shake(); return; }
       me = await api("api/auth.ashx?action=signup", { method: "POST", json: { name: $("sName").value, slug: $("sSlug").value, email: $("sEmail").value, phone: $("sPhone").value, password: $("sPass").value } });
       if (window.sbTrack) window.sbTrack("CompleteRegistration", {}, { eid: me && me.ads && me.ads.eid, xid: me && me.ads && me.ads.xid, em: $("sEmail").value });   // Sellybot's ads (pixel.js, SellyAds.cs): a new account
       showApp(true); toast("تم إنشاء متجرك 🎉 اختار باقتك عشان تبدأ");   // a web account starts with no plan and no trial: «باقتي» comes next (applyLock)
-    } catch (err) { sbHit("err", err.code || (err.status ? "server" : "network")); setMsg("sMsg", err.message); shake(); }
+    } catch (err) { sbHit("err", err.code || (err.status ? "server" : "network")); setMsg("sMsg", err.message); $("sTaken").hidden = err.code !== "email_taken"; shake(); }
     finally { $("sBtn").classList.remove("loading"); }
   };
+  // «الإيميل ده عنده حساب بالفعل»: straight to signing in with it, or to a new password (the CRO review: the message had no button)
+  function takenToLogin() { var em = $("sEmail").value.trim(); document.querySelector('[data-auth="login"]').click(); $("lEmail").value = em; }
+  $("sTakenIn").onclick = function () { takenToLogin(); $("lPass").focus(); };
+  $("sTakenPw").onclick = function () { takenToLogin(); showForgot(true); };
 
   // «نسيت الباسورد؟»: step 1 the email (a code goes to the owner's WhatsApp), step 2 the code + a new password -> signed in.
   // The server answers step 1 the same whether the email has an account or not (StoreApp.Forgot).
@@ -5536,17 +5547,21 @@
   matchMedia("(min-width:761px)").addEventListener("change", function (m) { if (m.matches) sideNav(false); });
 
   // ---------------- navigation ----------------
-  var current = "home";
+  var current = "home", goReady = false;   // goReady: the first page of a visit rewrites the address, the next ones are steps back
   // «محدش يستخدم أي ميزة من غير اشتراك» (me.lock, PlanLock.cs): the trial or the plan ended. Open: «باقتي», support, the calculator,
   // the admin's tab, and «متجري» while its own rent runs; any other page shows the lock card (lockDraw)
   var LOCK_OPEN = { plan: 1, support: 1, calc: 1, admin: 1 };
   function lockedTab(tab) { return !!(me && me.lock) && !LOCK_OPEN[tab] && !(tab === "shop" && me.lock.shop); }
-  function go(tab) {
+  function go(tab, o) {
+    o = o || {};
     if (tab === "chat-home") tab = chatHome();   // «الشات على موقعك»: the linked store's own page, else «🌐 موقع تاني»
     // «📊 تحليلات متجري» left the menu (the user, 2026-12-03): an old link (#stats, «الجديد», the reels) opens the analytics of the store's
     // Shopify or EasyOrders; a store with neither still gets the old page
     if (tab === "stats" && me) { var stTo = me.shopify && me.shopify.domain && hasF("shopify") ? "shopify/stats" : hasF("easyorders") && eoState().connected ? "easyorders/stats" : hasF("woocommerce") && wooState().connected ? "woocommerce/stats" : ""; if (stTo) tab = stTo; }
     var sub = /^(shopify|easyorders|woocommerce|install)\/([a-z]+)$/.exec(tab); if (sub) { tab = sub[1]; sub = sub[2]; }   // #shopify/chat = that tab
+    // «عندك تعديلات ماتحفظتش» (the CRO review): leaving «المساعد» or «شكل الشات» with changes not saved asks first
+    if (!o.force && tab !== current && LEAVE && LEAVE[current] && LEAVE[current]()) { leaveAsk(sub ? tab + "/" + sub : tab, o.pop); return; }
+    var from = current;
     current = tab;
     if (!$("crFile").hidden) crClose(true);   // a customer's file open over the page
     var shut = lockedTab(tab);
@@ -5579,8 +5594,35 @@
     // «شكل الشات» shows the owner's own bubble: سيلّي's next to it was taken for it (the CRO review). A class, so it holds for a bubble
     // that comes in after this page opened
     document.body.classList.toggle("on-look", tab === "look");
-    if (history.replaceState) history.replaceState(null, "", "#" + tab + pfHash(tab));
+    // the phone's «رجوع» goes back to the page before, not out of the dashboard (the CRO review): a new page is a step in the
+    // browser's history; the first page, the same page again and a step back (popstate) only rewrite the address
+    var h = "#" + tab + pfHash(tab);
+    if (!o.pop && goReady && from !== tab && history.pushState) history.pushState({ tab: tab }, "", h);
+    else if (history.replaceState) history.replaceState({ tab: tab }, "", h);
+    goReady = true;
     window.scrollTo(0, 0);
+  }
+  // the pages this account can open (an old link or a step back to one it can't: the home)
+  function tabOk(t) {
+    return ["home", "data", "look", "install", "wa", "offers", "settings", "plan", "support", "calc"].indexOf(t) >= 0 || (t === "admin" && me.isAdmin) || (t === "social" && !$("socialTabBtn").hidden) || (t === "telegram" && hasF("telegram")) || ((t === "shopify" || t === "easyorders" || t === "woocommerce") && hasF(t)) || (t === "customers" && hasF("crm")) || (t === "stats" && hasF("stats")) || (t === "council" && hasF("council")) || (t === "sellychat" && hasF("inbox")) || (t === "shop" && !!me.shop);
+  }
+  // «رجوع» / «قدّام»: the page in the address. A customer's file (#customers/2010…) has its own handler further down.
+  addEventListener("popstate", function () {
+    if (!me || $("appView").hidden) return;
+    var hh = location.hash.replace(/^#/, ""), t = hh.split("/")[0] || "home";
+    if (t === current) { var ps = /^(shopify|easyorders|woocommerce|install)\/([a-z]+)$/.exec(hh); if (ps && PF_TABS[t]) pfShow(t, ps[2]); return; }
+    if (!tabOk(t)) { go("home", { pop: true }); return; }
+    go(PF_TABS[t] && hh.indexOf("/") > 0 ? hh : t, { pop: true });
+  });
+  async function leaveAsk(to, pop) {
+    var from = current;
+    if (pop && history.pushState) history.pushState({ tab: from }, "", "#" + from + pfHash(from));   // «رجوع» moved the address already: back on this page while asking
+    var r = await SbDialog.ask({ title: "عندك تعديلات ماتحفظتش", icon: "warn", ok: "احفظها", no: "سيبها",
+      text: from === "look" ? "الشكل واللون اللي اخترتهم لسه ماتحفظوش. لو خرجت من غير حفظ هيرجعوا زي ما كانوا." : "تعديلاتك في «المساعد» لسه ماتحفظتش. لو خرجت من غير حفظ هتضيع." });
+    if (r === null || current !== from) return;   // closed: stays here
+    if (r === true && !(await (from === "look" ? saveLook() : saveSettings()))) return;   // couldn't save: the reason is on the page
+    if (r === false) { if (from === "settings") stFill(); else initLook(); }
+    go(to, { force: true });
   }
   document.querySelectorAll("[data-tab]").forEach(function (b) { b.onclick = function () { go(b.dataset.tab); }; });
   document.querySelectorAll("[data-goto]").forEach(function (b) { b.onclick = function () { go(b.dataset.goto); }; });
@@ -5641,7 +5683,7 @@
     if (shopV) { want = "shop"; try { sessionStorage.setItem("sm-view", shopV[1]); } catch (e) { } }
     var pfW = /^(shopify|easyorders|woocommerce|install)\/([a-z]+)$/.exec(want);   // #shopify/chat = that tab of the page
     if (pfW) want = pfW[1];
-    go(["home", "data", "look", "install", "wa", "offers", "settings", "plan", "support", "calc"].indexOf(want) >= 0 || (want === "admin" && me.isAdmin) || (want === "social" && !$("socialTabBtn").hidden) || (want === "telegram" && hasF("telegram")) || ((want === "shopify" || want === "easyorders" || want === "woocommerce") && hasF(want)) || (want === "customers" && hasF("crm")) || (want === "stats" && hasF("stats")) || (want === "council" && hasF("council")) || (want === "sellychat" && hasF("inbox")) || (want === "shop" && me.shop) ? want : "home");
+    goReady = false; go(tabOk(want) ? want : "home");
     if (file && current === "customers") crOpen(file[1]);
     if (pfW && current === pfW[1]) pfShow(current, pfW[2]);
     if (ordH) ntGo("/m/orders/" + ordH[1]);
@@ -5808,14 +5850,19 @@
     // version and size of the newest desktop release, once
     if (!homeVer && homeWin() && !IN_APP) {
       homeVer = true;
-      fetch("https://api.github.com/repos/YoussefGhonem-hub/Sellybot/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+      // GitHub's API allows 60 calls an hour from one address and answered 403 on many openings (the CRO review): once in 12 hours
+      // per browser, and after a failure 2 hours
+      var verC = null; try { verC = JSON.parse(localStorage.getItem("sb-dl-ver") || "null"); } catch (e) { }
+      var verKeep = function (t) { try { localStorage.setItem("sb-dl-ver", JSON.stringify({ t: Date.now(), v: t })); } catch (e) { } };
+      if (verC && Date.now() - verC.t < (verC.v ? 432e5 : 72e5)) { if (verC.v) $("hmVer").textContent = verC.v; }
+      else fetch("https://api.github.com/repos/YoussefGhonem-hub/Sellybot/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (rel) {
-          if (!rel) return;
+          if (!rel) { verKeep(""); return; }
           var a = (rel.assets || []).filter(function (x) { return x.name === "Sellybot-Setup.exe"; })[0], v = String(rel.tag_name || "").replace(/^v/, "");
           var parts = []; if (v) parts.push("نسخة " + v); if (a && a.size) parts.push(fmt(Math.round(a.size / 1048576)) + " ميجا");
-          $("hmVer").textContent = parts.join(" · ");
-        }).catch(function () {});
+          verKeep(parts.join(" · ")); $("hmVer").textContent = parts.join(" · ");
+        }).catch(function () { verKeep(""); });
     }
     if (reduce) { hmChatStatic(); return; }
     hmRotLoop(run).catch(function () {}); hmChatLoop(run).catch(function () {});
@@ -6295,7 +6342,7 @@
         'بيتحسب لما التاجر يدفع أول باقة (مش بالتسجيل بس)، وعلى الباقة بس: مش على الواتساب ولا الرسايل الإضافية' +
         (noDiscName ? '، ومش على باقة «' + esc(noDiscName) + '» لأن سعرها ثابت: شهورك بتستناك لحد ما تشترك في باقة أعلى' : '') + '.</p>';
     $("refLink").value = r.link; $("refWa").href = wa;
-    $("refCopy").onclick = function () { copy(r.link); toast("✅ اتنسخ لينك الدعوة"); };
+    $("refCopy").onclick = function () { copy(r.link).then(function (ok) { if (ok) toast("✅ اتنسخ لينك الدعوة"); }); };
     el.hidden = false;
   }
 
@@ -6881,7 +6928,7 @@
     d.onclick = function () { f.hidden = true; };
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !f.hidden) f.hidden = true; });
   })();
-  $("rqPayCopy").onclick = function () { copy($("rqPayNum").textContent); toast("اتنسخ الرقم ✅"); };
+  $("rqPayCopy").onclick = function () { copy($("rqPayNum").textContent).then(function (ok) { if (ok) toast("اتنسخ الرقم ✅"); }); };
   // the reference number as the server keeps it: Arabic digits -> 0-9, letters upper case, spaces and dashes out
   function normRef(v) {
     return String(v || "").replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x660); }).replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x6F0); })
@@ -7017,7 +7064,7 @@
     // the month's messages running out on a running plan: extra messages worked out from the store's pace (or the request already sent)
     var running = pl.name && !pl.expired, topupAsked = me.pendingRequest === "topup", topupCta = running && !topupAsked;
     if (pl.name && pl.expired) { bn("full", "⛔", "اشتراكك في باقة " + esc(pl.name) + " خلص يوم " + dateAr(pl.endsAt),
-      asked ? "طلب التجديد وصلنا وبيتراجع، والمساعد هيرجع يرد أول ما نتأكد من الدفع." : "المساعد واقف على موقعك ومش بيرد على زباينك. جدّد ويرجع يشتغل في ساعتها.", asked ? "شوف الطلب" : "🔁 جدّد دلوقتي"); renewId = asked ? 0 : pl.id; }
+      asked ? "طلب التجديد وصلنا وبيتراجع، والمساعد هيرجع يرد أول ما نتأكد من الدفع." : "حسابك مقفول والمساعد واقف ومش بيرد على زباينك، وداتاك محفوظة. جدّد وحوّل، ويرجع يشتغل أول ما نتأكد من التحويل (عادةً في نفس اليوم).", asked ? "شوف الطلب" : "🔁 جدّد دلوقتي"); renewId = asked ? 0 : pl.id; }
     else if (pl.name && pl.daysLeft <= 5 && !pl.next) { bn("", "⏳", "تجديد باقتك قرّب: بتخلص يوم " + dateAr(pl.endsAt) + (pl.daysLeft <= 1 ? " (بكرة)" : " (بعد " + fmt(pl.daysLeft) + " يوم)"),
       asked ? "طلب التجديد وصلنا وبيتراجع، والمدة الجديدة بتبدأ بعد آخر يوم في باقتك." : "جدّد من دلوقتي عشان المساعد مايقفش لحظة، والمدة الجديدة بتبدأ بعد آخر يوم في باقتك.", asked ? "شوف الطلب" : "🔁 جدّد الباقة"); renewId = asked ? 0 : pl.id; }
     // a new web account that hasn't picked «المجانية» yet (FreeTrial.cs): a welcome, never «خلصت»; the button goes to its card
@@ -7041,11 +7088,11 @@
     }
     // the free trial: from picking «المجانية», once. Ended, or ending within 5 days
     else if (!pl.name && me.usage.trialEnded) bn("full", "⛔", "التجربة المجانية خلصت يوم " + dateAr(me.usage.trialEnds),
-      asked ? "طلب الاشتراك وصلنا وبيتراجع، والمساعد هيرجع يرد أول ما نتأكد من الدفع." : "المساعد واقف ومش بيرد على زباينك. اختار باقة ويرجع يشتغل على طول.", asked ? "شوف الطلب" : "💎 اختار باقة");
+      asked ? "طلب الاشتراك وصلنا وبيتراجع، والمساعد هيرجع يرد أول ما نتأكد من الدفع." : "حسابك مقفول والمساعد واقف ومش بيرد على زباينك، وداتاك محفوظة. اختار باقة وحوّل، ويرجع يشتغل أول ما نتأكد من التحويل (عادةً في نفس اليوم).", asked ? "شوف الطلب" : "💎 اختار باقة");
     else if (!pl.name && me.usage.trial && me.usage.trialDaysLeft <= 5 && upct < 100) bn("", "⏳", "التجربة المجانية بتخلص يوم " + dateAr(me.usage.trialEnds) + (me.usage.trialDaysLeft <= 1 ? " (بكرة)" : " (بعد " + fmt(me.usage.trialDaysLeft) + " يوم)"),
-      asked ? "طلب الاشتراك وصلنا وبيتراجع." : "التجربة مش بتتجدد. اشترك في باقة من دلوقتي عشان المساعد مايقفش عن زباينك.", asked ? "شوف الطلب" : "💎 اختار باقة");
+      asked ? "طلب الاشتراك وصلنا وبيتراجع." : "بعدها الحساب بيتقفل والمساعد بيقف لحد ما تشترك، وداتاك بتفضل محفوظة. اشترك من دلوقتي عشان زباينك مايستنوش.", asked ? "شوف الطلب" : "💎 اختار باقة");
     else if (!pl.expired && upct >= 100) bn("full", "🪫", pl.name ? "رصيد الشهر خلص" : "رسايل التجربة المجانية خلصت",
-      topupAsked ? "طلب الرسايل الإضافية وصلنا وبيتراجع، والمساعد هيرجع يرد أول ما نتأكد من الدفع." : running ? "المساعد واقف لحد أول الشهر. زوّد رسايل تكمّل بيها الشهر، وإحنا هنحسبلك العدد المناسب من استهلاكك." : "المساعد واقف. اشترك في باقة ويرجع يرد على زباينك على طول.",
+      topupAsked ? "طلب الرسايل الإضافية وصلنا وبيتراجع، والمساعد هيرجع يرد أول ما نتأكد من الدفع." : running ? "المساعد واقف لحد أول الشهر. زوّد رسايل تكمّل بيها الشهر، وإحنا هنحسبلك العدد المناسب من استهلاكك." : "المساعد واقف. اشترك في باقة ويرجع يرد على زباينك أول ما الاشتراك يتفعّل.",
       topupAsked ? "شوف الطلب" : running ? "➕ زوّد رسايل" : "🚀 اشترك في باقة", 100);
     else if (!pl.expired && upct >= 90) bn("", "⚡", "استهلكت " + Math.round(upct) + (pl.name ? "% من رصيد الشهر" : "% من رسايل التجربة"),
       topupAsked ? "طلب الرسايل الإضافية وصلنا وبيتراجع." : running ? "زباينك بيسألوا كتير 👏 زوّد رسايل قبل ما الرصيد يخلص، وهنقترحلك العدد اللي يكفيك لآخر الشهر." : "زباينك بيسألوا كتير 👏 اشترك في باقة قبل ما الرصيد يخلص والمساعد يقف.",
@@ -7094,7 +7141,7 @@
       (me.knowledge.mode === "search" ? "🔎 وضع البحث: الداتا كبيرة، فالمساعد بيدوّر فيها مع كل سؤال" : "كل الداتا بتتقري مع كل سؤال");
     $("chatLink").value = link; $("openLink").href = link;
     // settings
-    $("stName").value = me.name; $("stBot").value = me.botName; $("stWelcome").value = me.welcome; $("stIns").value = me.instructions; $("stSugg").value = me.suggestions || "";
+    stFill();
     // install
     renderCode(); renderInstall();
     $("stOrigins").value = (me.allowedOrigins || "").split(",").filter(Boolean).join(", ");
@@ -7136,7 +7183,7 @@
     if (a.wait || a.subWait) adsT = setTimeout(adsTick, 120000);
   }
   async function refreshMe() { try { me = await api("api/auth.ashx?action=me"); render(); } catch (e) {} }
-  $("copyLink").onclick = function () { copy($("chatLink").value); toast("اتنسخ اللينك ✅"); };
+  $("copyLink").onclick = function () { copy($("chatLink").value).then(function (ok) { if (ok) toast("اتنسخ اللينك ✅"); }); };
   // the embed code, shown with colors (built from text nodes, never HTML strings)
   var embedCode = "";
   function renderCode() {
@@ -7151,11 +7198,13 @@
     $("slugNote").textContent = 'data-store="' + me.slug + '"';
   }
   $("copyCode").onclick = function () {
-    copy(embedCode);
-    var b = $("copyCode"), l = b.querySelector(".lbl");
-    b.classList.add("done"); l.textContent = "✓ اتنسخ";
-    clearTimeout(b.t); b.t = setTimeout(function () { b.classList.remove("done"); l.textContent = "نسخ الكود"; }, 2200);
-    toast("اتنسخ الكود ✅ " + (PLAT[plat] || PLAT.shopify).paste);
+    copy(embedCode).then(function (ok) {
+      if (!ok) return;
+      var b = $("copyCode"), l = b.querySelector(".lbl");
+      b.classList.add("done"); l.textContent = "✓ اتنسخ";
+      clearTimeout(b.t); b.t = setTimeout(function () { b.classList.remove("done"); l.textContent = "نسخ الكود"; }, 2200);
+      toast("اتنسخ الكود ✅ " + (PLAT[plat] || PLAT.shopify).paste);
+    });
   };
   // ---------------- the chat on the store's own site: one set (the code, the steps, the domains) shown in three pages ----------------
   // (2026-12-03) «ضيفه لمتجرك» is gone: Shopify and EasyOrders have it as the «💬 الشات في متجرك» tab of their page, any other site in
@@ -7290,8 +7339,37 @@
     });
   }
   $("stOrigins").addEventListener("input", function () { if (me) renderOriginSugg(); });
-  $("instCopyLink").onclick = function () { copy($("instLink").value); toast("اتنسخ اللينك ✅"); };
-  function copy(t) { try { navigator.clipboard.writeText(t); } catch (e) { var ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); } }
+  $("instCopyLink").onclick = function () { copy($("instLink").value).then(function (ok) { if (ok) toast("اتنسخ اللينك ✅"); }); };
+  // copies, and says whether it did (the CRO review: «✓ اتنسخ» showed even when the browser refused, inside Facebook's or WhatsApp's
+  // own browser for one). Refused both ways: the text in a box with «انسخ» (sbCopy), and false so the caller says nothing.
+  function copy(t, o) {
+    t = String(t == null ? "" : t);
+    function old() { try { var ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.top = "0"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); var ok = document.execCommand("copy"); ta.remove(); return !!ok; } catch (e) { return false; } }
+    var p = navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(t).then(function () { return true; }, old) : Promise.resolve(old());
+    return p.then(function (ok) { if (!ok && window.sbCopy) sbCopy(t, o); return ok; });
+  }
+  // a «نسخ» button that says «✓ اتنسخ» for a moment, only when it did
+  function copyBtn(b, t, back) { copy(t).then(function (ok) { if (!ok) return; b.textContent = "✓ اتنسخ"; clearTimeout(b.cpT); b.cpT = setTimeout(function () { b.textContent = back || "نسخ"; }, 1800); }); }
+  // the browser's own «Please fill in this field.» (English on an English phone: the CRO review): the same checks, said in Arabic.
+  // Set while the browser shows it and cleared right after, so a value changed by code is never held back by an old message.
+  function validAr(el) {
+    var v = el.validity; if (!v || v.valid) return "";
+    if (v.valueMissing) return el.type === "checkbox" ? "علّم على الخانة دي الأول." : el.tagName === "SELECT" ? "اختار من القايمة." : el.type === "file" ? "اختار ملف." : "املى الخانة دي.";
+    if (el.type === "email" && (v.typeMismatch || v.patternMismatch)) return "اكتب الإيميل كامل، مثلًا name@gmail.com.";
+    if (v.typeMismatch) return el.type === "url" ? "اكتب لينك صح، يبدأ بـ https://" : "الكتابة دي مش مظبوطة.";
+    if (v.tooShort) return "لازم " + fmt(el.minLength) + " حروف على الأقل.";
+    if (v.tooLong) return "أطول من اللازم: " + fmt(el.maxLength) + " حرف بالكتير.";
+    if (v.rangeUnderflow) return "أقل رقم ينفع " + el.min + ".";
+    if (v.rangeOverflow) return "أكبر رقم ينفع " + el.max + ".";
+    if (v.badInput || v.stepMismatch) return "اكتب رقم صح.";
+    if (v.patternMismatch) return el.title || "الكتابة دي مش مظبوطة.";
+    return "";
+  }
+  document.addEventListener("invalid", function (e) {
+    var el = e.target; if (!el || !el.setCustomValidity) return;
+    var m = validAr(el); if (!m) return;
+    el.setCustomValidity(m); setTimeout(function () { el.setCustomValidity(""); }, 0);
+  }, true);
 
   // ---------------- knowledge ----------------
   // ---------------- data sources (files | Shopify) ----------------
@@ -7457,7 +7535,7 @@
     $("shopFull").hidden = mode !== "full"; $("shopQuick").hidden = mode !== "quick";
   }
   document.querySelectorAll("#shopModes button").forEach(function (b) { b.onclick = function () { shopMode(b.dataset.mode); }; });
-  $("copyScopes").onclick = function () { copy($("scopeText").textContent); this.textContent = "✓ اتنسخ"; var b = this; setTimeout(function () { b.textContent = "نسخ"; }, 1800); };
+  $("copyScopes").onclick = function () { copyBtn(this, $("scopeText").textContent); };
   $("shopUpgradeLink").onclick = function (e) { e.preventDefault(); pfShow("shopify", "link"); $("shopOff").hidden = false; shopMode("full"); $("admShop").focus(); };
   $("admConnect").onclick = async function () {
     var body = { shop: $("admShop").value.trim(), clientId: $("admClient").value.trim(), secret: $("admSecret").value.trim() };
@@ -7780,7 +7858,7 @@
     if (r) setMsg("eoMsg", "✅ اتحدثت: " + fmt(r.products) + " منتج.", true);
   };
   $("eoUrlOn").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("eoSync").click(); } });
-  $("eoCopyHook").onclick = function () { copy($("eoHookUrl").textContent); this.textContent = "✓ اتنسخ"; var b = this; setTimeout(function () { b.textContent = "نسخ"; }, 1800); };
+  $("eoCopyHook").onclick = function () { copyBtn(this, $("eoHookUrl").textContent); };
   $("eoOffBtn").onclick = async function () {
     if (!(await sbConfirm("هنمسح داتا EasyOrders اللي اتسحبت، ونوقف تتبع الأوردرات وتأكيدها على واتساب. ملفاتك التانية مش هتتأثر، وتقدر تربط تاني في أي وقت.", { title: "تفصل EasyOrders؟", ok: "افصله", no: "سيبه", danger: true }))) return;
     var r = await eoCall("disconnect", {}, this, "…");
@@ -8177,7 +8255,7 @@
     if (waiting) {
       var w = mtEl("div", "mt-ask");
       w.appendChild(mtEl("b", "", "⏳ طلبك وصلنا " + ago(r.updatedAt) + "."));
-      w.appendChild(document.createTextNode(" هنقبل الإضافة من فيسبوك ونربط صفحتك في أقرب وقت، وأول ما تتربط هتلاقيها في كارت المسنجر تحت."));
+      w.appendChild(document.createTextNode(" هنقبل الإضافة من فيسبوك ونربط صفحتك بنفسنا، وأول ما تتربط هيوصلك رسالة على الواتساب وهتلاقيها في كارت المسنجر تحت. مش محتاج تعمل حاجة تانية."));
       var pg = mtEl("div", "hint ltr", r.pageUrl + (r.igUser ? "  ·  @" + r.igUser : "")); pg.style.marginTop = "4px"; w.appendChild(pg);
       var row = mtEl("div", "mt-row"), ed = mtEl("button", "btn ghost sm", "تعديل الطلب"), cx = mtEl("button", "btn ghost sm", "إلغاء الطلب");
       ed.type = cx.type = "button";
@@ -8252,7 +8330,7 @@
     try {
       mt = await api("api/meta.ashx?action=easy", { method: "POST", json: { pageUrl: page, igUser: $("mtEasyIg").value.trim() } });
       mtEasyOpen = false; mtTop("", true); renderMtEasy(true); renderMtApp(false); renderMt("fb"); renderMt("ig");
-      toast("✅ طلبك وصلنا. هنربط صفحتك في أقرب وقت.");
+      toast("✅ طلبك وصلنا. هنربط صفحتك، وهيوصلك واتساب أول ما تتربط.");
     } catch (err) { if (err.code === "plan_locked") openLock("messenger"); else setMsg("mtEasyMsg", err.message); }
     b.disabled = false;
   };
@@ -8302,7 +8380,7 @@
     };
   });
   document.querySelectorAll("[data-mtcopy]").forEach(function (b) {
-    b.onclick = function () { copy($(b.getAttribute("data-mtcopy")).textContent); b.textContent = "✓ اتنسخ"; setTimeout(function () { b.textContent = "نسخ"; }, 1800); };
+    b.onclick = function () { copyBtn(b, $(b.getAttribute("data-mtcopy")).textContent); };
   });
   function mtTop(text, ok) { var el = $("mtTop"); el.hidden = !text; el.textContent = text || ""; el.className = "msg mt-top " + (ok ? "ok" : "err"); }
   function mtEl(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -8442,7 +8520,7 @@
       var text = "ادخل SellyChat من " + location.origin + "/inbox.html\nالإيميل: " + scPw.email + "\nالباسورد: " + scPw.password;
       var sb = mtEl("span", "scope-box"), code = mtEl("code", "", text), cp = mtEl("button", "btn ghost sm", "نسخ"); cp.type = "button";
       code.style.whiteSpace = "pre-wrap"; code.style.fontFamily = "inherit"; code.style.lineHeight = "1.8"; code.dir = "rtl";
-      cp.onclick = function () { copy(text); cp.textContent = "✓ اتنسخ"; setTimeout(function () { cp.textContent = "نسخ"; }, 1800); };
+      cp.onclick = function () { copyBtn(cp, text); };
       sb.appendChild(code); sb.appendChild(cp); box.appendChild(sb);
       box.appendChild(mtEl("small", "", "لو نسيه، دوس «🔑 باسورد جديد» جنب اسمه."));
       pw.appendChild(box);
@@ -8562,7 +8640,7 @@
     if (L.url) {
       var lb = mtEl("div", "tg-link"); lb.appendChild(mtEl("label", "", "لينك البوت لزباينك: حطه على صفحتك وفي البايو"));
       var sb = mtEl("span", "scope-box"), code = mtEl("code", "ltr", L.url), cp = mtEl("button", "btn ghost sm", "نسخ"); cp.type = "button";
-      cp.onclick = function () { copy(L.url); cp.textContent = "✓ اتنسخ"; setTimeout(function () { cp.textContent = "نسخ"; }, 1800); };
+      cp.onclick = function () { copyBtn(cp, L.url); };
       sb.appendChild(code); sb.appendChild(cp); lb.appendChild(sb);
       lb.appendChild(mtEl("p", "hint", "تقدر تغيّر اسم البوت وصورته ووصفه من ⁨@BotFather⁩ ← ⁨/mybots⁩."));
       body.appendChild(lb);
@@ -9593,7 +9671,7 @@
   $("crfName").onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); this.blur(); } };
   $("crfNote").oninput = function () { $("crfSaved").textContent = ""; };
   $("crfNote").onchange = async function () { if (await crSave("note", { note: this.value.trim() })) $("crfSaved").textContent = "· اتحفظت ✓"; };
-  $("crfCopy").onclick = function () { copy(localPhone(crCur.phone)); toast("الرقم اتنسخ"); };
+  $("crfCopy").onclick = function () { copy(localPhone(crCur.phone)).then(function (ok) { if (ok) toast("الرقم اتنسخ"); }); };
   $("crfLS").innerHTML = Object.keys(CR_S).map(function (k) { return '<option value="' + k + '"' + (k === "delivered" ? " selected" : "") + ">" + CR_S[k] + "</option>"; }).join("");
   $("crfLogF").onsubmit = async function (e) {
     e.preventDefault();
@@ -10257,6 +10335,7 @@
       var fsv = waSvc(), freeNote = !blocked && !up && fsv.freeAvail;
       $("waFreeNote").hidden = !freeNote;
       if (freeNote) $("waFreeNote").innerHTML = '<b>🎁 أول ' + (fsv.freeDays === 2 ? "يومين" : fmt(fsv.freeDays) + " أيام") + ' ببلاش</b> بيبدأوا من أول ما تربط رقمك، والمساعد يرد على زباينك طول الوقت ده.' +
+        ' لو ربطت النهارده يفضل شغال لحد ' + dateAr(new Date(Date.now() + (fsv.freeDays || 2) * 864e5).toISOString()) + '، وبعدها الواتساب بس بيقف لحد ما تشترك في باقة.' +
         '<br>ضيف بيانات متجرك الأول (المنتجات والأسعار والشحن) عشان يرد صح: <a href="#data">📚 داتا المتجر</a>';
       $("wl").hidden = true; stopLineQr();   // «أرقام الواتساب والفريق» needs the main number first
       stopQr(); return;
@@ -10338,7 +10417,7 @@
     } catch (e) { setMsg("waPairMsg", e.message); }
     finally { b.disabled = false; b.textContent = old; }
   };
-  $("waPairCopy").onclick = function () { copy($("waPairCode").dataset.code || $("waPairCode").textContent); this.textContent = "✓ اتنسخ"; var t = this; setTimeout(function () { t.textContent = "نسخ"; }, 1800); };
+  $("waPairCopy").onclick = function () { copyBtn(this, $("waPairCode").dataset.code || $("waPairCode").textContent); };
   function stopQr() { clearTimeout(qrTimer); qrTimer = null; }
   function startQr() { if (!qrTimer && !qrBusy) pollQr(); }
   async function pollQr() {
@@ -10538,11 +10617,13 @@
     // a template's «___» still empty: the assistant would read «من ___ لـ ___ أيام» (the CRO review)
     if (/___/.test($("edContent").value) && !(await sbConfirm("الخانات دي المساعد هيقراها زي ما هي ويرد بيها على زباينك.", { title: "لسه فيه خانات فاضية (___)", ok: "احفظه كده برضه", no: "هكمّلها", icon: "info" }))) { var ed0 = $("edContent"), j0 = ed0.value.indexOf("___"); ed0.focus(); ed0.setSelectionRange(j0, j0 + 3); return; }
     $("edSave").disabled = true;
+    var firstData = !editingId && !(me.knowledge && me.knowledge.items > 0);
     try {
       var body = { title: $("edTitle").value, content: $("edContent").value };
       if (editingId) { body.id = editingId; await api("api/knowledge.ashx?action=update", { method: "POST", json: body }); }
       else await api("api/knowledge.ashx?action=add", { method: "POST", json: body });
       $("editor").hidden = true; toast("اتحفظ ✅ المساعد هيستخدم الداتا الجديدة على طول"); loadItems(); refreshMe();
+      if (firstData) askTry();
     } catch (err) { setMsg("edMsg", err.message); if (err.status === 507) refreshMe(); }
     finally { $("edSave").disabled = false; }
   };
@@ -10563,15 +10644,24 @@
       return;
     }
     if (file.size > 10 * 1024 * 1024) { setMsg("upMsg", "الملف أكبر من 10 ميجا."); return; }
-    setMsg("upMsg", (/\.pdf$/i.test(file.name) ? "بنقرا الـ PDF بالذكاء الاصطناعي، ممكن ياخد دقيقة… ⏳" : "بنقرا الملف… ⏳"), true);
+    setMsg("upMsg", (/\.pdf$/i.test(file.name) ? "بنقرا الـ PDF بالذكاء الاصطناعي، ممكن ياخد دقيقة… ⏳" : "بنقرا الملف… ⏳"), true); upSee();
+    var firstData = !(me.knowledge && me.knowledge.items > 0);
     var fd = new FormData(); fd.append("file", file);
     var title = $("upTitle").value.trim(); if (title) fd.append("title", title);
     try {
       var it = await api("api/knowledge.ashx?action=upload", { method: "POST", form: fd });
       var note = vagueName(it.title) ? " 💡 الاسم \"" + it.title + "\" مش واضح، دوس \"عرض / تعديل\" وسمّيه باسم بيوصف محتواه." : " افتحه وراجع النص لو حابب.";
       setMsg("upMsg", "✅ اتضاف \"" + it.title + "\" (" + fmt(it.chars) + " حرف)." + note, true);
-      $("upTitle").value = ""; loadItems(); refreshMe();
-    } catch (err) { setMsg("upMsg", err.message); if (err.status === 507) refreshMe(); }
+      $("upTitle").value = ""; loadItems(); refreshMe(); upSee();
+      if (firstData) askTry();
+    } catch (err) { setMsg("upMsg", err.message); upSee(); if (err.status === 507) refreshMe(); }
+  }
+  // the upload's result sat 5px under a phone's screen, so the file was picked again (the CRO review)
+  function upSee() { try { $("upMsg").scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" }); } catch (e) { } }
+  // the first data in is the moment to ask the assistant something (the CRO review: it got a toast and nothing else)
+  function askTry() {
+    sbConfirm("اسأله سؤال زي ما زبونك هيسأله، عن سعر منتج أو التوصيل مثلًا، وشوف هيرد إزاي. أي سؤال بيتحسب من رسايلك.", { title: "المساعد عرف متجرك 🎉 جرّبه دلوقتي", ok: "💬 اسأله دلوقتي", no: "بعدين", icon: "ok" })
+      .then(function (y) { if (y && me) window.open(BASE + "?store=" + encodeURIComponent(me.slug), "_blank", "noopener"); });
   }
 
   // ---------------- look (bubble style + color) ----------------
@@ -10625,9 +10715,10 @@
     $("logoDel").hidden = !me.logo; $("logoFit").hidden = !me.logo;
     document.querySelectorAll("#logoFit button").forEach(function (b) { b.classList.toggle("on", b.dataset.fit === look.logoFit); });
     postLook();
-    var sv = lookSaved(), changed = look.style !== sv.style || look.color !== sv.color || look.title.trim() !== (me.chatTitle || "") || look.logoFit !== (me.logoFit || "contain");
+    var changed = lookDirty();
     $("saveLook").textContent = changed ? "حفظ الشكل •" : "محفوظ ✓"; $("saveLook").disabled = !changed;
   }
+  function lookDirty() { if (!lookInit || !me) return false; var sv = lookSaved(); return look.style !== sv.style || look.color !== sv.color || look.title.trim() !== (me.chatTitle || "") || look.logoFit !== (me.logoFit || "contain"); }
   function postLook() {
     try { $("preview").contentWindow.postMessage({ type: "chat-look", style: look.style, color: look.color, title: look.title.trim(), logo: me.logo || null, logoFit: look.logoFit }, location.origin); } catch (e) {}
   }
@@ -10694,31 +10785,49 @@
     });
   }
 
-  $("saveLook").onclick = async function () {
+  async function saveLook() {
     setMsg("lookMsg", "");
     // a locked style or color can be tried in the preview; saving it needs the plan that has it
-    if (locks.styles && ((look.style !== me.bubbleStyle && FREE_STYLES.indexOf(look.style) < 0) || (look.color !== me.brandColor && SWATCHES.indexOf(look.color) < 0))) { openLock("styles"); return; }
+    if (locks.styles && ((look.style !== me.bubbleStyle && FREE_STYLES.indexOf(look.style) < 0) || (look.color !== me.brandColor && SWATCHES.indexOf(look.color) < 0))) { openLock("styles"); return false; }
     try {
       me = await api("api/store.ashx", { method: "POST", json: { bubbleStyle: look.style, brandColor: look.color, chatTitle: look.title.trim(), logoFit: look.logoFit } });
       look.title = me.chatTitle || ""; $("chatTitle").value = look.title;
-      render(); updateLook(); toast("اتحفظ الشكل ✅ هيظهر لزباينك على طول");
+      render(); updateLook(); toast("اتحفظ الشكل ✅ هيظهر في الشات على موقعك ولينك الشات");
+      return true;
     }
-    catch (err) { setMsg("lookMsg", err.message); }
-  };
+    catch (err) { setMsg("lookMsg", err.message); return false; }
+  }
+  $("saveLook").onclick = function () { saveLook(); };
 
   // ---------------- install (domains) ----------------
+  $("siteToLink").onclick = function (e) { e.preventDefault(); pfShow("install", "link"); };
   $("saveOrigins").onclick = async function () {
     setMsg("orMsg", "");
+    // a Facebook / Instagram page or a name isn't a site: it was saved and said «✅ مضاف» (the CRO review)
+    var notSite = $("stOrigins").value.split(/[\s,،]+/).filter(Boolean).filter(function (d) { return /(^|[./])(facebook|fb|instagram|wa|whatsapp|tiktok|m\.me)[./]/i.test(d + "/") || d.indexOf(".") < 0; })[0];
+    if (notSite) { setMsg("orMsg", "«" + notSite + "» مش عنوان موقع. اكتب دومين موقعك زي mystore.com. ولو معاك صفحة فيسبوك أو إنستجرام بس، مش محتاج تضيف حاجة هنا: خد «لينك الشات» وحطه في البايو."); return; }
     try { me = await api("api/store.ashx", { method: "POST", json: { allowedOrigins: $("stOrigins").value } }); render(); setMsg("orMsg", "اتحفظ ✅", true); }
     catch (err) { setMsg("orMsg", err.message); }
   };
 
   // ---------------- settings ----------------
-  $("settingsForm").onsubmit = async function (e) {
-    e.preventDefault(); setMsg("stMsg", "");
-    try { me = await api("api/store.ashx", { method: "POST", json: { name: $("stName").value, botName: $("stBot").value, welcome: $("stWelcome").value, instructions: $("stIns").value, suggestions: $("stSugg").value } }); render(); setMsg("stMsg", "اتحفظ ✅", true); }
-    catch (err) { setMsg("stMsg", err.message); }
-  };
+  function stFill() { $("stName").value = me.name || ""; $("stBot").value = me.botName || ""; $("stWelcome").value = me.welcome || ""; $("stIns").value = me.instructions || ""; $("stSugg").value = me.suggestions || ""; }
+  function stNl(t) { return String(t || "").replace(/\r\n?/g, "\n"); }   // a textarea's value has \n where the saved text may have \r\n
+  function stDirty() {
+    return !!me && ($("stName").value !== (me.name || "") || $("stBot").value !== (me.botName || "") || stNl($("stWelcome").value) !== stNl(me.welcome) ||
+      stNl($("stIns").value) !== stNl(me.instructions) || stNl($("stSugg").value) !== stNl(me.suggestions));
+  }
+  async function saveSettings() {
+    setMsg("stMsg", "");
+    // more than 4 questions: the server kept the first 4 and dropped the rest without a word (the CRO review)
+    var qn = $("stSugg").value.split("\n").filter(function (x) { return x.trim(); }).length;
+    if (qn > 4) { setMsg("stMsg", "الأسئلة المقترحة 4 بالكتير، وانت كاتب " + fmt(qn) + ". شيل " + (qn === 5 ? "سؤال" : fmt(qn - 4) + " أسئلة") + " وبعدين احفظ."); $("stSugg").focus(); return false; }
+    try { me = await api("api/store.ashx", { method: "POST", json: { name: $("stName").value, botName: $("stBot").value, welcome: $("stWelcome").value, instructions: $("stIns").value, suggestions: $("stSugg").value } }); render(); setMsg("stMsg", "اتحفظ ✅", true); return true; }
+    catch (err) { setMsg("stMsg", err.message); return false; }
+  }
+  $("settingsForm").onsubmit = function (e) { e.preventDefault(); saveSettings(); };
+  // the pages that ask before leaving with changes not saved (go)
+  var LEAVE = { settings: stDirty, look: lookDirty };
   // Claude reads the store's data and proposes questions; the owner reviews them, then saves.
   $("suggestBtn").onclick = async function () {
     var b = this, old = b.textContent;
@@ -10817,16 +10926,36 @@
       $("acLockCard").querySelectorAll("[data-lk]").forEach(function (b) { b.onclick = function () { go(b.dataset.lk); }; });
       return;
     }
+    // what the assistant did in the trial, the lowest price and the offer while it runs (the CRO review: the card didn't sell)
+    var lkUsed = trial ? (me.usage && me.usage.trialUsed) || 0 : 0;
     $("acLockCard").innerHTML = '<div class="lk-big" aria-hidden="true">🔒</div><h2>' +
       (trial ? "التجربة المجانية خلصت يوم " + dateAr(lk.at) : "اشتراكك في باقة «" + esc(lk.plan) + "» خلص يوم " + dateAr(lk.at)) + '</h2>' +
       '<p>' + (trial ? "حسابك مقفول لحد ما تشترك في باقة" : "حسابك مقفول لحد ما تجدّد اشتراكك") + ": المساعد واقف ومش بيرد على زباينك، وكل الصفحات مقفولة ماعدا «باقتي» والدعم.</p>" +
+      (lkUsed > 0 ? '<p class="lk-did">💬 المساعد رد على <b>' + fmt(lkUsed) + '</b> رسالة من زباينك في التجربة. اشترك وخلّيه يكمّل.</p>' : '') +
       '<div class="lk-keep"><span>✓ داتا متجرك</span><span>✓ إعدادات المساعد</span><span>✓ زباينك ومحادثاتك</span><span>✓ أوردراتك</span></div>' +
       '<p>كل حاجة محفوظة زي ما هي، وأول ما الاشتراك يتفعّل كل المميزات بترجع على طول.</p>' +
-      '<div class="lk-acts"><button class="btn" type="button" data-lk="plan">' + (trial ? "💎 اختار باقتك" : "🔁 جدّد اشتراكك") + '</button>' +
+      '<p class="lk-offer" id="lkOffer" hidden></p>' +
+      '<div class="lk-acts">' + (asked ? '<button class="btn" type="button" data-lk="plan">⏳ تابع طلبك</button>' : '<button class="btn" type="button" data-lk="plan" id="lkPlans">' + (trial ? "💎 اختار باقتك" : "🔁 جدّد اشتراكك") + '</button>') +
       '<button class="btn ghost" type="button" data-lk="support">💬 كلّم الدعم</button>' +
       (lk.shop && !$("shopTabBtn").hidden ? '<button class="btn ghost" type="button" data-lk="shop">🏪 «متجري» شغال، افتحه</button>' : "") + '</div>' +
-      (asked ? '<div class="lk-wait">⏳ طلبك وصلنا وبيتراجع. أول ما نتأكد من الدفع حسابك بيفتح لوحده.</div>' : "");
+      (asked ? '<div class="lk-wait">⏳ طلبك وصلنا وبنراجع التحويل. أول ما نتأكد حسابك بيفتح لوحده، وبيوصلك تأكيد على الواتساب. <a id="lkProof" target="_blank" rel="noopener">ابعت صورة التحويل على الواتساب</a></div>' : "");
     $("acLockCard").querySelectorAll("[data-lk]").forEach(function (b) { b.onclick = function () { go(b.dataset.lk); }; });
+    if ($("lkProof")) $("lkProof").href = waLink("أهلاً 👋 دي صورة التحويل لاشتراك متجر " + me.name + " (" + me.slug + ")");
+    if (!asked) lockSell(trial);
+  }
+  function lockSell(trial) {
+    (plansData || lockSell.d ? Promise.resolve(plansData || lockSell.d) : api("api/plans.ashx").then(function (d) { lockSell.d = d; return d; })).then(function (d) {
+      var b = $("lkPlans"), el = $("lkOffer"); if (!b || !d || !d.plans) return;
+      var monthly = d.plans.filter(function (p) { return p.durationDays === 30 && p.finalPrice > 0; });
+      var min = monthly.map(function (p) { return p.finalPrice; }).sort(function (x, y) { return x - y; })[0];
+      if (min && trial) b.textContent = "💎 شوف الباقات (من " + fmt(min) + " ج.م في الشهر)";
+      var of = d.oldOffer, open = d.plans.filter(function (p) { return !p.noDiscounts; }), not = d.plans.filter(function (p) { return p.noDiscounts; });
+      if (of && open.length && el) {
+        el.textContent = "🔒 اشترك لحد " + new Date(of.day).toLocaleDateString("ar-EG", { day: "numeric", month: "long" }) + " وتفضل بنفس السعر أول " + monthsAr(of.months) +
+          (not.length ? " (ماعدا " + not.map(function (p) { return "«" + p.name + "»"; }).join(" و") + ")" : "") + ".";
+        el.hidden = false;
+      }
+    }).catch(function () { });
   }
   // 🔒 on the menu's closed pages, and the page that's open now follows the lock (it started, or the plan came back)
   function applyLock() {

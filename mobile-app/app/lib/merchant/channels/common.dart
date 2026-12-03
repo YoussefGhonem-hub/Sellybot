@@ -335,3 +335,20 @@ class CopyBox extends StatelessWidget {
 
 /// go to another screen of the app (another folder's path from the routes table)
 void goTo(BuildContext context, String path) => context.push(path);
+
+/// «عندك تعديلات ماتحفظتش» (the web's leaveAsk, the CRO review 2026-12-03): true = save them, false = leave them, null = stay
+Future<bool?> askLeave(BuildContext context, String body) {
+  final s = Sb.of(context);
+  return showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: const Text('عندك تعديلات ماتحفظتش', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+      content: Text(body, style: TextStyle(color: s.muted, height: 1.6)),
+      actionsAlignment: MainAxisAlignment.start,
+      actions: [
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('احفظها')),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text('سيبها', style: TextStyle(color: s.muted))),
+      ],
+    ),
+  );
+}

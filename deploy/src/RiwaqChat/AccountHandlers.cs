@@ -238,7 +238,9 @@ namespace RiwaqChat
 
                     if (action == "signup")
                     {
-                        if (!Web.Allow("signup:" + Web.Ip(req), 5, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "عملت حسابات كتير، جرّب بعد ساعة."); return; }
+                        // two limits per address (the CRO review: one limit counted every try, a typo or «الإيميل ده عنده حساب» too, and then said
+                        // «عملت حسابات كتير» to someone who made none): 10 tries an hour, and 5 accounts made an hour (just before Create)
+                        if (!Web.Allow("signup-try:" + Web.Ip(req), 10, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "حاولت كتير في الساعة دي. استنى شوية وجرّب تاني، ولو فيه مشكلة كلّمنا على الواتساب " + Billing.WhatsApp(c) + "."); return; }
                         string name = Web.Str(b, "name", 100);
                         string slug = (Web.Str(b, "slug", 40) ?? "").Trim().ToLowerInvariant();
                         // the website's form has no slug field any more (the 2026-12-02 review: a must-fill English field lost sign-ups): made from the name
@@ -254,7 +256,8 @@ namespace RiwaqChat
                         string phone = SignupPhone(Web.Str(b, "phone", 40));
                         if (phone == null) { Web.Error(res, 400, "bad_phone", "اكتب رقمك على الواتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر)."); return; }
                         if (Db.StoreBySlug(c, slug) != null) { Web.Error(res, 409, "slug_taken", "المعرّف ده مستخدم، اختار غيره."); return; }
-                        if (Db.StoreByEmail(c, email) != null) { Web.Error(res, 409, "email_taken", "الإيميل ده عنده حساب بالفعل، سجّل دخول."); return; }
+                        if (Db.StoreByEmail(c, email) != null) { Web.Error(res, 409, "email_taken", "الإيميل ده عنده حساب بالفعل. ادخل بيه، ولو نسيت الباسورد هنبعتلك كود على الواتساب."); return; }
+                        if (!Web.Allow("signup:" + Web.Ip(req), 5, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "اتعملت حسابات كتير من نفس النت في الساعة دي. جرّب بعد ساعة، أو كلّمنا على الواتساب " + Billing.WhatsApp(c) + "."); return; }
 
                         int id = Create(c, name, slug, email, password, phone);
                         // the website: the free trial starts when the owner picks «المجانية» in «باقتي» (FreeTrial.cs); the phone app keeps it from now
