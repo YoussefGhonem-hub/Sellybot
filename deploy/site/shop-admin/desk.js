@@ -246,7 +246,7 @@ const RPT = {
   },
   srcs() {
     const l = RP.srcs || [], tot = l.reduce((a, g) => a + g[1], 0);
-    return rcard("🧭 الأوردرات جاية منين", l.length ? hb(l.map(g => [esc(g[0]), g[1], `${ordN(g[1])} · ${pct(g[1], tot)} · اتسلّم ${fmt(g[3])}`])) : empty("🧭", "مفيش أوردرات في الفترة دي."), "حسب الصفحة أو الإعلان اللي الزبون دخل منه.") +
+    return rcard("🧭 الأوردرات جاية منين", l.length ? hb(l.map(g => [esc(g[0]), g[1], `${ordN(g[1])} · ${pct(g[1], tot)} · اتسلّم ${fmt(g[3])}`])) : empty("🧭", "مفيش أوردرات في الفترة دي."), "حسب الصفحة أو الإعلان اللي الزبون دخل منه.", '<button type="button" class="btn ghost sm" data-do="tab:ads">📣 قياس الإعلانات</button>') +
       tbl("📋 كل المصادر", ["جه منين", "أوردرات", "مبيعات", "اتسلّم", "نسبة التسليم"], l.map(g => [`<b>${esc(g[0])}</b>`, fmt(g[1]), mny(g[2]), fmt(g[3]), pct(g[3], g[1])]), "srcs");
   },
   time() {
@@ -270,7 +270,7 @@ const RPT = {
   }
 };
 V.report = {
-  async open(body) { RP = await get("report", range()); if (SB.view() === "report") V.report.draw(body); },
+  async open(body, a) { if (a) RT = a; RP = await get("report", range()); if (SB.view() === "report") V.report.draw(body); },
   draw(body) {
     RTIP = []; RP.days = allDays(RP); if (!RPT[RT]) RT = "sum";
     const head = `<section class="card rp-head"><div class="rp-hrow"><div class="rp-ttl"><h3>📊 التقارير</h3><p class="sub">أرقام «متجري» من ${SB.day(RP.from)} لحد ${SB.day(RP.to)}${cmp() ? `، ومقارنة بـ${cmpWord()}` : ""}.</p></div>${chips("rk", [["1", "النهارده"], ["7", "7 أيام"], ["30", "30 يوم"], ["90", "90 يوم"], ["x", "فترة"]], RR.k)}</div>${RR.k === "x" ? `<div class="sm-2 rp-dates">${fld("from", "من", RR.from, { type: "date", x: 'data-ch="rd:from"' })}${fld("to", "لحد", RR.to, { type: "date", x: 'data-ch="rd:to"' })}</div>` : ""}</section>`;
@@ -326,10 +326,37 @@ V.pay = {
 };
 const keepP = () => { const d = SB.read(SB.body().querySelector("[data-form]")); PW.ways.forEach((w, i) => Object.assign(w, d["w" + i])); PW.br.forEach((b, i) => { Object.assign(b, d["b" + i]); b.gov = +b.gov; }); return d; };
 
+/* ================= «قياس الإعلانات»: its own page under «الإعدادات» (2026-12-03, the user couldn't find it on «المميزات») =================
+   the pixels, «القياس من السيرفر» (api.js, after the pixels), the catalogue, and what the ads brought: the report's sources, last 30 days */
+const AD_SRC = /فيسبوك|إنستجرام|تيك توك|جوجل|سناب|يوتيوب/;
+V.ads = {
+  async open(body) {
+    dirty = false; const px = st().settings.pixel || {};
+    body.innerHTML = `<form class="sm-form" data-sub="adsSave" data-form>
+      <section class="card"><h3>قياس الإعلانات</h3><p class="sub">حط رقم الـ Pixel بتاع إعلاناتك، فالمنصة تعرف مين شاف منتج، ومين حط في السلة، ومين اشترى، وتوصّل إعلانك للي هيشتري. كل واحد اختياري، وبيظهروا في صفحة الخصوصية في متجرك.</p><div class="sm-2">${fld("pixel.meta", "Meta Pixel", px.meta, { dir: "ltr", mode: "numeric", max: 20 })}${fld("pixel.tiktok", "TikTok Pixel", px.tiktok, { dir: "ltr", max: 30 })}</div><div class="sm-2">${fld("pixel.snap", "Snapchat Pixel", px.snap, { dir: "ltr", max: 40 })}${fld("pixel.ga", "Google Analytics", px.ga, { dir: "ltr", max: 20, ph: "G-XXXXXXX" })}</div></section>
+      <section class="card"><h3>كتالوج المنتجات</h3><p class="sub">لينك بيتحدّث لوحده، تحطه في مدير التجارة عند فيسبوك أو في Google Merchant.</p><div class="sm-list"><div class="sm-row"><span class="grow"><b>فيسبوك وإنستجرام</b><small dir="ltr">${esc(st().url)}/feed/facebook.csv</small></span><button type="button" class="btn ghost sm" data-do="copy:${encodeURIComponent(st().url + "/feed/facebook.csv")}">انسخ</button></div><div class="sm-row"><span class="grow"><b>Google Shopping</b><small dir="ltr">${esc(st().url)}/feed/google.xml</small></span><button type="button" class="btn ghost sm" data-do="copy:${encodeURIComponent(st().url + "/feed/google.xml")}">انسخ</button></div></div></section>
+      <section class="card ad-got"><div class="row"><h3>الإعلانات جابت كام</h3><span class="space"></span><button type="button" class="btn ghost sm" data-do="tab:report:srcs">التقرير كله</button></div><p class="sub">الأوردرات في آخر 30 يوم، حسب الزبون جه منين. اللي داخل من إعلان بيتحسب على المنصة بتاعته.</p><div class="ad-got-l"><div class="sm-load" role="status"><i></i> ثانية واحدة...</div></div></section>
+      ${bar("adsSave")}</form>`;
+    body.querySelector("[data-form]").addEventListener("input", mark);
+    if (SB.capiCard) SB.capiCard(body);   // «القياس من السيرفر» (api.js), right after the pixels
+    const box = body.querySelector(".ad-got-l"), t = new Date(), f = new Date(); f.setDate(f.getDate() - 29);
+    try {
+      const r = await get("report", { from: iso(f), to: iso(t) }); if (!box.isConnected) return;
+      const l = r.srcs || [], tot = l.reduce((a, g) => a + g[1], 0), ads = l.filter(g => AD_SRC.test(g[0]));
+      box.innerHTML = l.length ? `<div class="sm-nums"><div><small>أوردرات من السوشيال والإعلانات</small><b>${fmt(ads.reduce((a, g) => a + g[1], 0))}</b></div><div><small>مبيعاتهم</small><b>${mny(ads.reduce((a, g) => a + g[2], 0))}</b></div><div><small>كل الأوردرات</small><b>${fmt(tot)}</b></div></div>
+        <div class="sm-list">${l.slice(0, 8).map(g => `<div class="sm-row"><span class="grow"><b>${esc(g[0])}</b><small>${fmt(g[1])} أوردر · ${mny(g[2])} · اتسلّم ${fmt(g[3])}</small></span></div>`).join("")}</div>`
+        : empty("🧭", "مفيش أوردرات في آخر 30 يوم لسه.");
+    } catch (e) { if (box.isConnected) box.innerHTML = `<p class="sm-hint">${esc(e.message)}</p>`; }
+  },
+  leave, acts: {
+    adsSave: b => run(b.tagName === "FORM" ? b.querySelector(".sm-save .btn") : b, async () => { const d = SB.read(SB.body().querySelector("[data-form]")); await post("settings", { settings: { pixel: d.pixel } }); dirty = false; say("اتحفظ ✅"); SB.show("ads"); })
+  }
+};
+
 /* ================= the store's features ================= */
 V.feat = {
   async open(body) {
-    dirty = false; const s = st().settings, o = s.order || {}, al = s.alerts || {}, rv = s.reviews || {}, ab = s.abandon || {}, px = s.pixel || {}, wa = st().wa.linked, on = x => (x || {}).on !== false, w = wa ? "" : " (محتاجة رقم واتساب مربوط)";
+    dirty = false; const s = st().settings, o = s.order || {}, al = s.alerts || {}, rv = s.reviews || {}, ab = s.abandon || {}, wa = st().wa.linked, on = x => (x || {}).on !== false, w = wa ? "" : " (محتاجة رقم واتساب مربوط)";
     body.innerHTML = `<form class="sm-form" data-sub="fSave" data-form>
       <section class="card"><h3>حساب الزبون</h3><p class="sub">الزبون يدخل برقمه وكود على الواتساب، من غير باسورد.</p>${SB.tog("acct.on", on(s.acct), "حسابات الزباين" + w, "طلباته وعناوينه والمرتجعات في مكان واحد")}${SB.tog("order.selfCancel", o.selfCancel !== false, "يلغي طلبه أو يغيّر العنوان بنفسه", "قبل ما يخرج للشحن بس، وبيوصلك تنبيه")}${SB.tog("returns.on", on(s.returns), "يطلب استرجاع أو استبدال من المتجر", "خلال مدة الاسترجاع، وانت اللي بتوافق")}</section>
       <section class="card"><h3>الطلبات الوهمية</h3>${SB.tog("order.otp", o.otp, "كود تأكيد على الواتساب قبل الطلب" + w, "الرقم اللي اتأكد مرة مابيتسألش تاني 60 يوم")}${SB.tog("order.chat", o.chat !== false, "البوت ياخد الطلب من الشات", "بيحسب الإجمالي، والزبون يوافق، فالأوردر يتسجّل عندك")}${SB.tog("order.block", o.block !== false, "الأرقام اللي معلّم عليها «ماتشحنلوش» ماتطلبش", "بتعلّمها من «زبايني»")}</section>
@@ -337,14 +364,12 @@ V.feat = {
       <section class="card"><h3>رجّع الزباين</h3>${SB.tog("abandon.on", ab.on !== false, "السلة المتروكة" + w, st().plans.carts ? "رسالة واحدة بلينك السلة للي كتب رقمه وماكمّلش" : "باقتك الحالية مش شاملاها")}<div class="sm-2"><div class="sm-f"><label>تتبعت بعد</label>${SB.sel("abandon.delay", [[30, "نص ساعة"], [60, "ساعة"], [180, "3 ساعات"]], ab.delay || 60)}</div>${fld("abandon.coupon", "كود خصم معاها", ab.coupon, { dir: "ltr", max: 30, hint: "اختياري، ومن أكوادك" })}</div>${SB.tog("restock.on", on(s.restock), "«بلّغني لما يرجع»" + w, st().plans.restock ? "على المنتج الخلصان" : "باقتك الحالية مش شاملاها")}${SB.tog("news.on", on(s.news), "«أخبار المتجر» على الواتساب", "الزبون يكتب رقمه فيدخل قايمة «ابعت عرض»")}</section>
       <section class="card"><h3>تنبيهاتك على الواتساب</h3>${[["cancel", "زبون لغى طلبه"], ["edit", "زبون غيّر عنوانه"], ["return", "طلب استرجاع أو استبدال"], ["pay", "صورة تحويل وصلت"], ["review", "تقييم نجمة أو اتنين"], ["low", "منتج قرب يخلص"]].map(x => SB.tog("alerts." + x[0], al[x[0]] !== false, x[1])).join("")}${fld("alerts.lowAt", "نبّهني لما الكمية توصل", al.lowAt == null ? 3 : al.lowAt, { mode: "numeric", suf: "قطعة", x: "data-n" })}${SB.tog("alerts.shipMsg", al.shipMsg !== false, "ابعت للزبون «اتشحن» برقم التتبع" + w)}</section>
       <section class="card"><h3>التذكير والملخص اليومي</h3><p class="sub">بيوصلوك في 🔔 لوحة التحكم وتطبيق Sellybot، وعلى الواتساب من رقم متجرك لو سايبه شغال.</p>${SB.tog("alerts.daily", al.daily !== false, "ملخص آخر اليوم، الساعة 10 بالليل", "كام زائر وكام أوردر، الأكتر مشاهدة، الزوار جم منين، واللي مستنيك")}${SB.tog("alerts.dailyWa", al.dailyWa !== false, "ابعتهولي على الواتساب كمان" + w)}${SB.tog("alerts.remind", al.remind !== false, "فكّرني بالأوردرات اللي مستنية، الساعة 11 الصبح", "مستنية تأكيدك، أو متأكدة ولسه متشحنتش، أو الزبون اختار يستلمها النهارده. مابيجيش لو مفيش حاجة مستنية.")}${SB.tog("alerts.remindWa", al.remindWa !== false, "ابعتهولي على الواتساب كمان" + w)}${SB.tog("alerts.delivered", al.delivered !== false, "لما شركة الشحن تسلّم أوردر للزبون", "إشعار بس، من غير واتساب")}<button type="button" class="btn ghost sm" data-do="dgSee">👀 شوف شكل الملخص والتذكير دلوقتي</button></section>
-      <section class="card"><h3>قياس الإعلانات</h3><p class="sub">كل واحد اختياري. بيقيسوا المشاهدة والسلة والشراء، وبيظهروا في صفحة الخصوصية.</p><div class="sm-2">${fld("pixel.meta", "Meta Pixel", px.meta, { dir: "ltr", mode: "numeric", max: 20 })}${fld("pixel.tiktok", "TikTok Pixel", px.tiktok, { dir: "ltr", max: 30 })}</div><div class="sm-2">${fld("pixel.snap", "Snapchat Pixel", px.snap, { dir: "ltr", max: 40 })}${fld("pixel.ga", "Google Analytics", px.ga, { dir: "ltr", max: 20, ph: "G-XXXXXXX" })}</div><h4>كتالوج المنتجات</h4><p class="sub">لينك بيتحدّث لوحده، تحطه في مدير التجارة عند فيسبوك أو في Google Merchant.</p><div class="sm-list"><div class="sm-row"><span class="grow"><b>فيسبوك وإنستجرام</b><small dir="ltr">${esc(st().url)}/feed/facebook.csv</small></span><button type="button" class="btn ghost sm" data-do="copy:${encodeURIComponent(st().url + "/feed/facebook.csv")}">انسخ</button></div><div class="sm-row"><span class="grow"><b>Google Shopping</b><small dir="ltr">${esc(st().url)}/feed/google.xml</small></span><button type="button" class="btn ghost sm" data-do="copy:${encodeURIComponent(st().url + "/feed/google.xml")}">انسخ</button></div></div></section>
       <section class="card"><h3>الأوردرات على Google Sheets</h3><p class="sub">كل أوردر يتكتب في شيت عندك، ويتحدّث لما حالته تتغيّر.</p><details class="sm-kn"><summary>الخطوات (مرة واحدة)</summary><ol class="sm-ol2"><li>افتح شيت جديد، ومن فوق: الإضافات (Extensions) ثم Apps Script.</li><li>امسح اللي مكتوب والصق الكود ده، واحفظ.</li><li>اضغط Deploy ثم New deployment، اختار Web app، وفي «Who has access» اختار Anyone.</li><li>انسخ لينك الـ Web app والصقه تحت.</li></ol><button type="button" class="btn ghost sm" data-do="gsCopy">انسخ الكود</button></details>${fld("sheet.url", "لينك الـ Web app", (s.sheet || {}).url, { dir: "ltr", max: 200, ph: "https://script.google.com/macros/s/.../exec" })}<button type="button" class="btn ghost sm" data-do="gsTry">جرّب</button></section>
       <section class="card"><h3>الفاتورة</h3>${SB.tog("tax.on", (s.tax || {}).on, "متسجّل في الضريبة", "الأسعار شاملة الضريبة، وبتتكتب في الفاتورة")}${fld("tax.pct", "نسبة الضريبة", (s.tax || {}).pct || 14, { mode: "decimal", suf: "%", x: "data-n" })}</section>
       <section class="card"><h3>نسخة من متجرك</h3><p class="sub">منتجاتك وأوردراتك وزباينك وإعداداتك في ملف واحد، تنزّله في أي وقت.</p><a class="btn ghost" href="${API}backup">نزّل النسخة</a></section>
       ${bar("fSave")}</form>`;
     body.querySelector("[data-form]").addEventListener("input", mark);
     if (SB.catFeat) SB.catFeat(body);   // cat.js: moving products, WhatsApp, pre-orders, warehouses
-    if (SB.capiCard) SB.capiCard(body);   // «القياس من السيرفر» (api.js)
   },
   leave, acts: {
     /* the day's summary and the reminder as they'd go now (api digest: nothing is sent) */

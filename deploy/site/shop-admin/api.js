@@ -1,5 +1,5 @@
 /* «متجري»: «ربط ببرامج تانية» (keys for the merchant's accounting or warehouse program, the addresses that get events, what the programs
-   changed) and «القياس من السيرفر» (Meta Conversions API, TikTok Events API), a card inside «المميزات». Server: ShopApi*.cs, ShopAds.cs. */
+   changed) and «القياس من السيرفر» (Meta Conversions API, TikTok Events API), a card on «قياس الإعلانات» (desk.js V.ads). Server: ShopApi*.cs, ShopAds.cs. */
 (() => {
 "use strict";
 const SB = window.SbShop, V = SB.v, { esc, fmt, ico, fld, run, say, post, get, pane, sure } = SB, D = document, A = SB.acts;
@@ -57,7 +57,7 @@ function hookPane(id) {
     acts: { go: b => run(b, async () => { const d = SB.read(p.el), ev = T.events.map(e => e.k).filter(k => d.ev && d.ev[k.replace(".", "_")]); const r = await post("api-hook", { id, url: d.url, events: ev }); T = r.tab; p.close(true); draw(SB.body()); if (r.secret) once("السر بتاع العنوان ده", r.secret, "المبرمج بيستخدمه عشان يتأكد إن الرسالة جاية من متجرك فعلًا (التوقيع)."); else say("اتحفظ ✅"); }) } });
 }
 
-/* ================= «القياس من السيرفر»: a card in «المميزات», next to «قياس الإعلانات» ================= */
+/* ================= «القياس من السيرفر»: a card on «قياس الإعلانات», after the pixels ================= */
 const EV = { Purchase: "شراء", CompletePayment: "شراء", InitiateCheckout: "فتح صفحة الطلب", AddToCart: "حط في السلة", ViewContent: "شاف منتج", test: "تجربة" };
 const HOW = {
   meta: ["افتح Events Manager على فيسبوك، واختار الـ Pixel بتاعك.", "ادخل Settings، وانزل لـ Conversions API، ودوس Generate access token.", "انسخ التوكن والصقه هنا. ولو عايز تجرّب: من تبويب Test events انسخ الكود اللي زي TEST12345."],

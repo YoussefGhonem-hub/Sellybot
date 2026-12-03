@@ -5,10 +5,12 @@
 //   /m/shop-look        the look on the phone (?g=logo|color|lang|ann|hero|tpl opens that part)
 //   /m/shop-info        the store's data · /m/shop-domain its own domain
 //   /m/shop-pages       the pages (returns, privacy, …) · /m/shop-blog the blog · /m/shop-seasons the seasons
+//   /m/shop-ads         «قياس الإعلانات»: the pixels, «القياس من السيرفر», the catalogue, what the ads brought
 //   /m/ship             shipping · /m/pay-settings payments and branches · /m/team the staff · /m/rewards gifts and points · /m/reports
 import 'package:go_router/go_router.dart';
 
 import '../../ui/nav.dart';
+import 'ads.dart';
 import 'blog.dart';
 import 'domain.dart';
 import 'home.dart';
@@ -34,9 +36,10 @@ final shopRoutes = <RouteBase>[
   mTop('/m/shop-pages', (s) => const PagesScreen()),
   mTop('/m/shop-blog', (s) => const BlogScreen()),
   mTop('/m/shop-seasons', (s) => const SeasonsScreen()),
+  mTop('/m/shop-ads', (s) => const AdsScreen()),
   mTop('/m/ship', (s) => const ShipScreen()),
   mTop('/m/pay-settings', (s) => const PaySettingsScreen()),
   mTop('/m/team', (s) => const TeamScreen()),
   mTop('/m/rewards', (s) => const RewardsScreen()),
-  mTop('/m/reports', (s) => const ReportsScreen()),
+  mTop('/m/reports', (s) => ReportsScreen(part: qp(s, 'p'))),
 ];

@@ -8,6 +8,7 @@
 //   GET ?a=report-xls {k, from, to} → an Excel file to the share sheet · GET ?a=rew-report {from, to}
 import 'dart:math' as math;
 
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/files.dart';
@@ -34,14 +35,17 @@ String _hourName(int h) =>
     'الساعة ${fmt(h % 12 == 0 ? 12 : h % 12)} ${h < 3 ? 'بالليل' : h < 6 ? 'الفجر' : h < 12 ? 'الصبح' : h < 15 ? 'الضهر' : h < 18 ? 'العصر' : h < 20 ? 'المغرب' : 'بالليل'}';
 
 class ReportsScreen extends StatefulWidget {
-  const ReportsScreen({super.key});
+  /// the part to open (/m/reports?p=srcs from «قياس الإعلانات»), «الملخص» when empty or unknown
+  final String part;
+  const ReportsScreen({super.key, this.part = ''});
   @override
   State<ReportsScreen> createState() => _ReportsScreenState();
 }
 
 class _ReportsScreenState extends State<ReportsScreen> {
   final key = GlobalKey<LoadViewState<Json>>();
-  String rk = '30', rt = 'sum', from = '', to = '';
+  String rk = '30', from = '', to = '';
+  late String rt = _parts.any((p) => p.$1 == widget.part) ? widget.part : 'sum';
   Json? rew;
 
   ({String from, String to}) range() {
@@ -574,6 +578,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       FormCard(
         title: '🧭 الأوردرات جاية منين',
         sub: 'حسب الصفحة أو الإعلان اللي الزبون دخل منه.',
+        trailing: TextButton(onPressed: () => context.push('/m/shop-ads'), child: const Text('📣 قياس الإعلانات')),
         children: [
           l.isEmpty ? const EmptyState('مفيش أوردرات في الفترة دي.', icon: '🧭') : HBars([for (final g in l) ('${g[0]}', _n(g, 1), '${_ordN(_n(g, 1))} · ${pctOf2(_n(g, 1), tot)} · اتسلّم ${fmt(_n(g, 3))}', null)]),
         ],

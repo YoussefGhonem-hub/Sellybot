@@ -865,6 +865,7 @@ class _Menu extends StatelessWidget {
         row('🌐', 'دومين خاص بيك', '/m/shop-domain'),
         row('🚚', 'الشحن', '/m/ship', sub: 'الأسعار، بوصّل بنفسي، شركات الشحن'),
         row('💳', 'الدفع والفروع', '/m/pay-settings'),
+        row('📣', 'قياس الإعلانات', '/m/shop-ads', sub: 'Meta وTikTok وSnapchat وGoogle، والقياس من السيرفر، والإعلانات جابت كام'),
         row('🧑‍💼', 'الموظفين', '/m/team'),
       ]),
     ]);
