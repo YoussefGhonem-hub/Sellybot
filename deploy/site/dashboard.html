@@ -988,8 +988,13 @@
   .eo-fill b{font-size:14px}
   .eo-fill small{font-size:12.5px;color:var(--muted);line-height:1.6}
   /* Shopify / EasyOrders / «🌐 موقع تاني»: each page in tabs (.ptabs); the chat's code, steps and domains are one set moved between them (kitTo) */
-  .pf-tabs{margin:14px 0 16px}
-  .pf-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .pf-tabs{margin:14px 0 18px;padding:6px;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}   /* white bar + an orange «you are here», not the page's own colour */
+  .pf-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:7px 12px;border-radius:12px;border:1px solid transparent;transition:background .2s,color .2s,border-color .2s}
+  .pf-tabs button:hover{color:var(--ink);background:var(--soft)}
+  .pf-tabs button.on{color:color-mix(in srgb,var(--brand) 62%,var(--ink));background:color-mix(in srgb,var(--brand) 10%,var(--card));border-color:color-mix(in srgb,var(--brand) 45%,var(--line));box-shadow:none}
+  .pf-tabs button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+  .pf-tabs .pf-ic{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;line-height:1;background:var(--bg);transition:background .2s,box-shadow .2s}
+  .pf-tabs button.on .pf-ic{background:var(--card);box-shadow:0 3px 8px -3px color-mix(in srgb,var(--brand) 60%,transparent)}
   .pf-tabs .src-dot{width:8px;height:8px;box-shadow:none}
   .pf-tabs .src-dot:not(.ok):not(.warn){display:none}
   .pf-lead{margin:0 2px 14px;font-size:13.5px;line-height:1.8;color:var(--muted)}
@@ -1004,7 +1009,7 @@
   .pf-other{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:12px 14px;margin:0 0 12px;border-radius:14px;background:var(--soft);border:1px solid var(--line);font-size:13.5px;line-height:1.7}
   .pf-other .seg{flex:1 1 100%;max-width:520px;margin:0}
   .pf-other .btn img{width:16px;height:16px;vertical-align:-3px}
-  @media (max-width:640px){.pf-tabs{display:grid;grid-template-columns:1fr 1fr;overflow:visible}.pf-tabs button{white-space:normal;padding:9px 8px}}
+  @media (max-width:640px){.pf-tabs{display:grid;grid-template-columns:1fr 1fr;overflow:visible}.pf-tabs button{white-space:normal;padding:7px 8px;justify-content:flex-start;text-align:start;font-size:13px}.pf-tabs button:nth-child(odd):has(+ button[hidden]),.pf-tabs button:nth-child(odd):last-child{grid-column:1 / -1;justify-content:center}}
   .two.solo{grid-template-columns:minmax(0,1fr)}
   #instTwo{align-items:start}
   @media (max-width:560px){#instCode .codepre{white-space:pre-wrap;word-break:break-all}}   /* the whole code visible on a phone */
@@ -2731,10 +2736,10 @@
       <button class="btn ghost sm" type="button" data-goto="data">📚 ملفاتك ونصوصك</button></div>
     <div class="wa-warn" id="bothWarn" hidden style="margin:12px 2px 0">⚠️ متجرك مربوط بـ Shopify و EasyOrders، وباقتك دلوقتي بتسمح بمتجر واحد بس. الاتنين هيفضلوا شغالين، بس داتا المتجرين بتستهلك من رصيد رسايلك أكتر. رقّي باقتك من «باقتي»، أو ألغي ربط واحد منهم.</div>
     <div class="ptabs pf-tabs" id="shopTabs" role="tablist" aria-label="أقسام صفحة Shopify">
-      <button type="button" role="tab" data-pf="link" aria-selected="true" class="on">🔗 الربط <i class="src-dot" id="shopTabLink"></i></button>
-      <button type="button" role="tab" data-pf="chat" aria-selected="false">💬 الشات في متجرك <i class="src-dot" id="shopTabChat"></i></button>
-      <button type="button" role="tab" data-pf="orders" aria-selected="false">📲 الطلبات والواتساب</button>
-      <button type="button" role="tab" data-pf="ship" aria-selected="false" hidden>🚚 شركات الشحن</button>
+      <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true">🔗</span>الربط <i class="src-dot" id="shopTabLink"></i></button>
+      <button type="button" role="tab" data-pf="chat" aria-selected="false"><span class="pf-ic" aria-hidden="true">💬</span>الشات في متجرك <i class="src-dot" id="shopTabChat"></i></button>
+      <button type="button" role="tab" data-pf="orders" aria-selected="false"><span class="pf-ic" aria-hidden="true">📲</span>الطلبات والواتساب</button>
+      <button type="button" role="tab" data-pf="ship" aria-selected="false" hidden><span class="pf-ic" aria-hidden="true">🚚</span>شركات الشحن</button>
     </div>
     <!-- source 2: Shopify -->
     <div id="srcShop">
@@ -2910,10 +2915,10 @@
       <button class="btn ghost sm" type="button" data-goto="data">📚 ملفاتك ونصوصك</button></div>
     <div class="wa-warn" id="bothWarn2" hidden style="margin:12px 2px 0">⚠️ متجرك مربوط بـ Shopify و EasyOrders، وباقتك دلوقتي بتسمح بمتجر واحد بس. الاتنين هيفضلوا شغالين، بس داتا المتجرين بتستهلك من رصيد رسايلك أكتر. رقّي باقتك من «باقتي»، أو ألغي ربط واحد منهم.</div>
     <div class="ptabs pf-tabs" id="eoTabs" role="tablist" aria-label="أقسام صفحة EasyOrders">
-      <button type="button" role="tab" data-pf="link" aria-selected="true" class="on">🔗 الربط <i class="src-dot" id="eoTabLink"></i></button>
-      <button type="button" role="tab" data-pf="chat" aria-selected="false">💬 الشات في متجرك <i class="src-dot" id="eoTabChat"></i></button>
-      <button type="button" role="tab" data-pf="orders" aria-selected="false">📲 الطلبات والواتساب</button>
-      <button type="button" role="tab" data-pf="ship" aria-selected="false" hidden>🚚 شركات الشحن</button>
+      <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true">🔗</span>الربط <i class="src-dot" id="eoTabLink"></i></button>
+      <button type="button" role="tab" data-pf="chat" aria-selected="false"><span class="pf-ic" aria-hidden="true">💬</span>الشات في متجرك <i class="src-dot" id="eoTabChat"></i></button>
+      <button type="button" role="tab" data-pf="orders" aria-selected="false"><span class="pf-ic" aria-hidden="true">📲</span>الطلبات والواتساب</button>
+      <button type="button" role="tab" data-pf="ship" aria-selected="false" hidden><span class="pf-ic" aria-hidden="true">🚚</span>شركات الشحن</button>
     </div>
     <!-- source 3: EasyOrders -->
     <div id="srcEo">
@@ -3169,8 +3174,8 @@
   <section data-panel="install" hidden>
     <div class="page-title"><div><h2>🌐 موقع تاني</h2><p>متجرك على WordPress أو سلة أو زد أو Wix أو أي موقع؟ حط فقاعة الشات عليه بكود واحد، والمساعد يرد على زوارك من داتا متجرك. ومعندكش موقع؟ شارك لينك الشات.</p></div></div>
     <div class="ptabs pf-tabs" id="siteTabs" role="tablist" aria-label="أقسام صفحة موقع تاني">
-      <button type="button" role="tab" data-pf="chat" aria-selected="true" class="on">💬 الشات في موقعك <i class="src-dot" id="siteTabChat"></i></button>
-      <button type="button" role="tab" data-pf="link" aria-selected="false">🔗 من غير موقع: لينك الشات</button>
+      <button type="button" role="tab" data-pf="chat" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true">💬</span>الشات في موقعك <i class="src-dot" id="siteTabChat"></i></button>
+      <button type="button" role="tab" data-pf="link" aria-selected="false"><span class="pf-ic" aria-hidden="true">🔗</span>من غير موقع: لينك الشات</button>
     </div>
     <div data-pfp="chat" role="tabpanel">
       <!-- Shopify / EasyOrders: their chat is a tab of their own page; a plan without that page gets their steps here (renderSitePick) -->
