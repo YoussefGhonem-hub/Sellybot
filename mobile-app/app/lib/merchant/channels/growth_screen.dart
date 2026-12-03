@@ -263,7 +263,7 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
           Pill(on ? '✅ شغالة لوحدها' : 'مع خدمة الواتساب', color: on ? s.ok : s.muted),
         ]),
         const SizedBox(height: 6),
-        Text('🎤 الفويس نوت لسه مش مدعومة: المساعد بيطلب من الزبون يكتب سؤاله.', style: TextStyle(color: s.muted, fontSize: 12.5)),
+        Text('🎤 والفويس نوت كمان: المساعد بيسمعها ويرد عليها زي الرسالة المكتوبة.', style: TextStyle(color: s.muted, fontSize: 12.5)),
       ]),
     );
   }

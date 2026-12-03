@@ -70,7 +70,7 @@ namespace RiwaqChat
         {
             get { long v; return long.TryParse(Web.Setting("FullModeMaxChars", "150000"), out v) ? v : 150000; }
         }
-        public static bool UseSearch(StoreIndex idx) { return idx != null && idx.TotalChars > FullModeMaxChars; }
+        public static bool UseSearch(StoreIndex idx) { return idx != null && idx.TotalChars > (idx.OwnSite ? SiteBot.FullModeMaxChars : FullModeMaxChars); }
 
         public const string SearchToolName = "search_store_data";
 

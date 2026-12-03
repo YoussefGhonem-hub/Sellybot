@@ -30,6 +30,13 @@ namespace RiwaqChat
         const string HashKey = "SiteBotHash";
         const int MonthlyLimit = 100000000;              // weighted tokens a month; the super admin can change it
 
+        // سيلّي reads ALL of its knowledge on every reply. Past Claude.FullModeMaxChars (150K, the merchants' stores) it would only
+        // search it, and a search misses details and the newest changes (it passed 150K on 2026-12-03). Merchants keep their limit.
+        public static long FullModeMaxChars
+        {
+            get { long v; return long.TryParse(Web.Setting("SiteBotFullModeMaxChars", "240000"), out v) ? v : 240000; }
+        }
+
         public static void Ensure(SqlConnection c)
         {
             try { Sync(c, HostingEnvironment.MapPath("~/App_Data/sitebot")); }
@@ -228,6 +235,11 @@ namespace RiwaqChat
             t.Append("- الدومين (لينك «متجري»): كل متجر بياخد لينك باسمه https://اسم-متجرك.sellystore.online جوه الإيجار من غير فلوس زيادة. ")
              .Append(ownDomain ? "ولو عندك دومين خاص بيك (زي nour.com) تقدر تربطه بمتجرك من «متجري»، والخطوات بتظهرلك هناك.\n"
                                : "ربط دومين خاص بيك (زي nour.com) مش متاح دلوقتي.\n");
+            // «متجري» open to every store or still with a few testers (Shops.On = AppSettings ShopOn): the files can't know, so it's said here
+            bool shopOpen = false; try { shopOpen = Shops.On(c); } catch (Exception ex) { Log.Error(ex); }
+            t.Append(shopOpen
+                ? "- «متجري» مفتوح لكل التجار دلوقتي: زرار «🏪 متجري» في القايمة اللي فوق في لوحة التحكم. عشان يبني متجره لازم يكون في «المجانية» أو باقة شغالة.\n"
+                : "- «متجري» لسه بيتجرّب مع تجار قليلين ومش مفتوح للكل: لو زرار «🏪 متجري» مش ظاهر في لوحة التحكم، يبقى لسه مش متاح لحسابه، وماتوعدش بميعاد.\n");
             // «معرض» (a showroom template): known once the admin opens it to merchants (ShopTemplates.IsOpen), like every template's own choice
             try
             {

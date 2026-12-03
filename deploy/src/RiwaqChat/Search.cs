@@ -27,6 +27,7 @@ namespace RiwaqChat
         public Dictionary<string, int> Df = new Dictionary<string, int>();
         public double AvgLen;
         public string FullText;                                  // used in full mode
+        public bool OwnSite;                                     // Sellybot's own chat (سيلّي): full mode up to SiteBot.FullModeMaxChars
     }
 
     public static class Search
@@ -41,7 +42,7 @@ namespace RiwaqChat
             StoreIndex hit; int key = ownStore ? -s.Id : s.Id;
             if (Cache.TryGetValue(key, out hit) && hit.Version == s.DataVersion) return hit;
 
-            var idx = new StoreIndex { Version = s.DataVersion };
+            var idx = new StoreIndex { Version = s.DataVersion, OwnSite = s.IsAdmin && s.Slug == SiteBot.Slug };
             var full = new StringBuilder();
             using (var cmd = Db.Cmd(c, "SELECT Title, Content, UpdatedAt FROM dbo.KnowledgeItems WHERE StoreId=@s" + (ownStore ? " AND SourceType NOT IN ('" + Shopify.SourceType + "','" + EasyOrders.SourceType + "')" : "") + " ORDER BY Id", "@s", s.Id))
             using (var r = cmd.ExecuteReader())

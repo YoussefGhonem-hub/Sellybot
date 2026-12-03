@@ -271,14 +271,14 @@ var REELS = [
     id: "shopify", src: "reels/02-shopify.mp4", poster: "reels/02-shopify.jpg", v: 1,
     series: "خطوة بخطوة · داتا المتجر", ep: "الحلقة 2",
     title: "اربط متجرك على Shopify في 5 دقايق",
-    text: "من «داتا المتجر» اختار Shopify واعمل الربط الكامل، من غير برمجة: افتح Dev Dashboard بتاع Shopify، واعمل تطبيق اسمه Sellybot، واختار الصلاحيات (Scopes) وبيانات الزبون، وبعدين انسخ الـ Client ID والـ secret وحطهم في Sellybot. كده المساعد يعرف المنتجات والمخزون والمقاسات بالظبط، ويرد على «الأوردر بتاعي فين؟»، ويأكّد الطلبات على واتساب.",
+    text: "من «🔗 ربط بحساباتك» ← «Shopify» اعمل الربط الكامل (في الفيديو كان لسه في «داتا المتجر»)، من غير برمجة: افتح Dev Dashboard بتاع Shopify، واعمل تطبيق اسمه Sellybot، واختار الصلاحيات (Scopes) وبيانات الزبون، وبعدين انسخ الـ Client ID والـ secret وحطهم في Sellybot. كده المساعد يعرف المنتجات والمخزون والمقاسات بالظبط، ويرد على «الأوردر بتاعي فين؟»، ويأكّد الطلبات على واتساب.",
     cta: { label: "اربط متجرك", href: "dashboard.html" }
   },
   {
     id: "easyorders", src: "reels/03-easyorders.mp4", poster: "reels/03-easyorders.jpg", v: 1,
     series: "خطوة بخطوة · داتا المتجر", ep: "الحلقة 3",
     title: "اربط متجرك على EasyOrders",
-    text: "من «داتا المتجر» دوس «ربط بضغطة»، ووافق في EasyOrders، وترجع لوحدك والربط جاهز. ولو حابب تربط بـ API Key: من Settings ← Public API في EasyOrders اعمل مفتاح جديد، وعلّم على Read Products و Read Orders و Update Orders وخلّيه Is Active، وانسخه في Sellybot ودوس «احفظ واختبر الربط». وبعدين اعمل Webhook بلينك Sellybot مرتين: نوع «Orders» ونوع «Order Status Update»، عشان تأكيد الطلبات على واتساب ويعرف الزبون أوردره فين. وفي الآخر دوس «اكتب معلومات الشحن» وكمّل أسعار الشحن والاسترجاع اللي EasyOrders مابتبعتهاش.",
+    text: "من «🔗 ربط بحساباتك» ← «EasyOrders» دوس «ربط بضغطة» (في الفيديو كان لسه في «داتا المتجر»)، ووافق في EasyOrders، وترجع لوحدك والربط جاهز. ولو حابب تربط بـ API Key: من Settings ← Public API في EasyOrders اعمل مفتاح جديد، وعلّم على Read Products و Read Orders و Update Orders وخلّيه Is Active، وانسخه في Sellybot ودوس «احفظ واختبر الربط». وبعدين اعمل Webhook بلينك Sellybot مرتين: نوع «Orders» ونوع «Order Status Update»، عشان تأكيد الطلبات على واتساب ويعرف الزبون أوردره فين. وفي الآخر دوس «اكتب معلومات الشحن» وكمّل أسعار الشحن والاسترجاع اللي EasyOrders مابتبعتهاش.",
     cta: { label: "اربط متجرك", href: "dashboard.html" }
   },
   {
@@ -789,6 +789,6 @@ if (APP) { REELS = REELS.filter(function (r) { return !r.sale; }); document.docu
 })();
 </script>
 <!-- سيلّي's chat, not in the phone app's copy (?app=1): it signs up and sells plans -->
-<script>if (!/[?&]app=1(&|$)/.test(location.search)) { var sbw = document.createElement("script"); sbw.src = "widget.js?v=20261202a"; sbw.setAttribute("data-store", "sellybot"); sbw.defer = true; document.body.appendChild(sbw); }</script>
+<script>if (!/[?&]app=1(&|$)/.test(location.search)) { var sbw = document.createElement("script"); sbw.src = "widget.js?v=20261203k"; sbw.setAttribute("data-store", "sellybot"); sbw.defer = true; document.body.appendChild(sbw); }</script>
 </body>
 </html>
