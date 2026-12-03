@@ -356,6 +356,9 @@ class _ChatKitState extends State<ChatKit> {
     final where = switch (widget.plat) { 'shopify' => 'Shopify', 'easyorders' => 'EasyOrders', 'woocommerce' => 'WordPress', _ => 'موقعك' };
     return Panel(title: '2. حطه في $where', sub:widget.plat == 'site' ? 'نفس الكود بيشتغل على أي موقع:' : 'بياخد دقيقتين:', children: [
       Steps(steps),
+      // «موقع تاني»: the steps for each kind of site (the CRO review: «دوّر على Custom Code» only)
+      if (widget.plat == 'site')
+        Note('موقعك على إيه؟\n• WordPress: إضافة WPCode ← Code Snippets ← Header & Footer ← الصق الكود في Footer ← Save Changes.\n• Wix: Settings ← Custom Code ← + Add Custom Code ← الصق الكود، واختار All pages و Body - end ← Apply (Wix بيطلب دومين مربوط بالموقع).\n• سلة وزد ومنصات تانية: دوّر في إعدادات المتجر على «كود مخصص» أو Custom Code أو Scripts. ولو مش لاقيه، ابعتلنا لينك موقعك ونقولك فين أو نحطه لك.', color: s.info),
       if (tip != null)
         Note(tip, color: s.info, action: toLink ? TextButton(onPressed: () => tabs.animateTo(0), child: const Text('🔗 الربط ←')) : widget.plat == 'site' ? TextButton(onPressed: () => goTo(context, '/m/data'), child: const Text('📚 داتا المتجر ←')) : null),
       fromComputer(context, 'لزق الكود في ثيم المتجر أو الموقع أسهل من الكمبيوتر. ابعت لنفسك اللينك وكمّل من هناك، أو انسخ الكود من هنا.'),

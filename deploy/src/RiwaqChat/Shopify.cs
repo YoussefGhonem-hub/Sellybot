@@ -61,6 +61,28 @@ namespace RiwaqChat
             return HostRx.IsMatch(host) ? host : null;
         }
 
+        // The store's own domain (www.mystore.com) for the full link, which needs the .myshopify.com name (the CRO review: owners know
+        // their domain, and «Settings ← Domains» is hard to find). A Shopify storefront tells that name at /meta.json
+        // ("myshopify_domain"). Public hosts only (IsPublicHost), no redirects (Http), 6 seconds; null = not found.
+        public static async Task<string> MyshopifyOf(string input)
+        {
+            var host = NormalizeDomain(input);
+            if (host == null || host.EndsWith(".myshopify.com", StringComparison.Ordinal)) return null;
+            if (!await IsPublicHost(host)) return null;
+            try
+            {
+                using (var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(6)))
+                using (var r = await Http.GetAsync("https://" + host + "/meta.json", cts.Token))
+                {
+                    if (!r.IsSuccessStatusCode) return null;
+                    var txt = await r.Content.ReadAsStringAsync();
+                    var m = Regex.Match(txt.Length > 100000 ? txt.Substring(0, 100000) : txt, "\"myshopify_domain\"\\s*:\\s*\"([a-z0-9][a-z0-9-]{0,60}\\.myshopify\\.com)\"");
+                    return m.Success ? m.Groups[1].Value : null;
+                }
+            }
+            catch (Exception) { return null; }
+        }
+
         // The server must never be pointed at itself or at a private network (SSRF): every address the name resolves to must be public.
         internal static async Task<bool> IsPublicHost(string host)
         {

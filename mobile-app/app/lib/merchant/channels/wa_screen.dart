@@ -266,7 +266,8 @@ class _MWaScreenState extends State<MWaScreen> {
               await _reload();
             },
           ),
-        SwitchRow(
+        if (linked)
+          SwitchRow(
           title: 'المساعد بيرد على الواتساب',
           sub: 'اقفله لو عايز ترد بنفسك على كل الرسايل لفترة. الرسايل بتتسجل برضه، فلما ترجّعه يفهم المحادثة.',
           value: wa.b('enabled'),
@@ -282,7 +283,8 @@ class _MWaScreenState extends State<MWaScreen> {
             }
           },
         ),
-        StatRow([
+        if (linked)
+          StatRow([
           (fmt(wa.i('chats30')), '💬 محادثة في آخر 30 يوم', false),
           (fmt(wa.i('replies30')), '🤖 رد من المساعد', false),
           (fmt(wa.i('pauseMin', 15)), '⏸️ دقيقة بيسكت لما ترد بنفسك', false),

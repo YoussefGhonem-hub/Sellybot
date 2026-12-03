@@ -253,6 +253,7 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
         ),
         Text('لو الصفحة دي ماشتغلتش معاك، استخدم «ربط بـ API Key».', style: TextStyle(color: s.muted, fontSize: 12.5)),
       ] else ...[
+        Text('💡 لو «⚡ ربط بضغطة» اشتغل معاك، مش محتاج الطريقة دي ولا الـ Webhook. دي للي الربط بضغطة ماشتغلش معاه.', style: TextStyle(color: s.muted, fontSize: 12.5)),
         const Steps([
           ('افتح إعدادات EasyOrders', 'من لوحة متجرك على EasyOrders ادخل على Settings ← Public API.'),
           ('اعمل مفتاح جديد', 'دوس Create New API Key، وعلّم على Read Products وRead Orders وUpdate Orders، وخلّي Is Active شغال، ودوس Save.'),

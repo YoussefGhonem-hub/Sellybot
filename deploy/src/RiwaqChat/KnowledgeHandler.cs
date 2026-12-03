@@ -82,7 +82,8 @@ namespace RiwaqChat
                         string shop = ShopifyAdmin.NormalizeShop(Web.Str(body, "shop", 300));
                         string clientId = (Web.Str(body, "clientId", 200) ?? "").Trim();
                         string secret = (Web.Str(body, "secret", 300) ?? "").Trim();
-                        if (shop == null) { Web.Error(res, 400, "bad_shop", "اكتب دومين متجرك اللي آخره .myshopify.com (تلاقيه في Shopify: Settings ← Domains)."); return; }
+                        if (shop == null) shop = await Shopify.MyshopifyOf(Web.Str(body, "shop", 300));   // www.mystore.com: its .myshopify.com name from the storefront
+                        if (shop == null) { Web.Error(res, 400, "bad_shop", "مالقيناش متجر Shopify بالدومين ده. اكتب دومين متجرك (زي www.mystore.com) أو اللي آخره .myshopify.com (تلاقيه في Shopify: Settings ← Domains)."); return; }
                         if (!System.Text.RegularExpressions.Regex.IsMatch(clientId, "^[A-Za-z0-9_-]{8,100}$")) { Web.Error(res, 400, "bad_client", "الـ Client ID مش مظبوط. انسخه زي ما هو من إعدادات التطبيق."); return; }
                         if (secret.Length < 10 || secret.Length > 300 || secret.Contains(" ")) { Web.Error(res, 400, "bad_secret", "الـ Client secret مش مظبوط. انسخه زي ما هو من إعدادات التطبيق."); return; }
                         var early = Storage.CheckRoom(c, 0);

@@ -158,24 +158,26 @@ class _MMetaScreenState extends State<MMetaScreen> {
     final agent = e.s('agentName');
     Widget agentRow() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SelectableText(agent, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-          if (e.s('agentUrl').isNotEmpty) TextButton(onPressed: () => openUrl(context, e.s('agentUrl')), child: Text(en ? 'Open the account to check the photo ↗' : 'افتح الحساب واتأكد من الصورة ↗')),
+          if (e.s('agentUrl').isNotEmpty) TextButton(onPressed: () => openUrl(context, e.s('agentUrl')), child: const Text('افتح الحساب واتأكد من الصورة ↗')),
         ]);
     final steps = en
         ? <(String, List<String>)>[
-            ('1. Open "Page access"', ['Log in to Facebook with your personal account that manages the store\'s Page.', 'On your phone: switch to your Page in the Facebook app → ☰ Menu → Settings & privacy → Settings → Page access.', 'Can\'t find it? Type "Page access" in the search box at the top of Settings.']),
-            ('2. Add our account, messages only', ['Page access → People with task access (not "People with Facebook access" above it) → Add new.', 'Search for this name and select it:']),
-            ('3. Instagram (if you want it too)', ['Your Instagram must be a Professional account (Business or Creator) linked to your Page.', 'If it isn\'t linked to the Page: Page settings → Linked accounts → Instagram → Connect.', 'Then in the Instagram app: your profile → ☰ → Messages and story replies → Message controls → under Connected tools: turn on Allow access to messages.']),
-            ('4. Send us your Page link', ['Open your Page and copy its link (or Share → Copy link), paste it below and press the button. Once we link it, it shows in the Messenger card below.']),
+            ('1. افتح «Page access»', ['ادخل فيسبوك بحسابك الشخصي اللي أدمن على صفحة المتجر.', 'من تطبيق فيسبوك حوّل لصفحتك ← ☰ Menu (القائمة) ← Settings & privacy ← Settings ← Page access.', 'مش لاقيها؟ اكتب «Page access» في خانة البحث اللي فوق في الإعدادات.']),
+            ('2. ضيف حسابنا بصلاحية الرسايل بس', ['Page access ← People with task access (مش «People with Facebook access» اللي فوقه) ← Add new.', 'اكتب الاسم ده في البحث واختاره:']),
+            ('3. الإنستجرام (لو عايزه كمان)', ['حساب متجرك على الإنستجرام لازم يكون Professional (Business أو Creator) ومربوط بصفحتك.', 'لو مش مربوط بالصفحة: إعدادات الصفحة ← Linked accounts ← Instagram ← Connect.', 'ومن تطبيق إنستجرام: صفحتك الشخصية ← ☰ ← Messages and story replies ← Message controls ← تحت Connected tools: فعّل Allow access to messages.']),
+            ('4. ابعتلنا لينك صفحتك', ['افتح صفحتك وانسخ اللينك من فوق (أو Share ← Copy link)، وحطه هنا تحت ودوس الزرار. أول ما نربطها هيوصلك واتساب، وهتلاقيها في كارت المسنجر تحت.']),
           ]
         : <(String, List<String>)>[
             ('1. افتح «الوصول إلى الصفحة»', ['ادخل فيسبوك بحسابك الشخصي اللي أدمن على صفحة المتجر.', 'من تطبيق فيسبوك حوّل لصفحتك ← ☰ (القائمة) ← الإعدادات والخصوصية ← الإعدادات ← الوصول إلى الصفحة.', 'مش لاقيها؟ اكتب «الوصول إلى الصفحة» في خانة البحث اللي فوق في الإعدادات. الأسامي ممكن تختلف كلمة حسب نسخة فيسبوك.']),
             ('2. ضيف حسابنا بصلاحية الرسايل بس', ['الوصول إلى الصفحة ← الأشخاص الذين لديهم حق الوصول إلى المهام (مش «الوصول إلى فيسبوك» اللي فوقه) ← إضافة جديد.', 'اكتب الاسم ده في البحث واختاره:']),
             ('3. الإنستجرام (لو عايزه كمان)', ['حساب متجرك على الإنستجرام لازم يكون احترافي (نشاط تجاري أو صانع محتوى) ومربوط بصفحتك.', 'لو مش مربوط بالصفحة: إعدادات الصفحة ← الحسابات المرتبطة ← Instagram ← ربط.', 'ومن تطبيق إنستجرام: صفحتك الشخصية ← ☰ ← الرسائل والردود على القصص ← عناصر التحكم في الرسائل ← تحت الأدوات المتصلة: فعّل السماح بالوصول إلى الرسائل.']),
-            ('4. ابعتلنا لينك صفحتك', ['افتح صفحتك وانسخ اللينك من فوق (أو مشاركة ← نسخ الرابط)، وحطه هنا تحت ودوس الزرار. أول ما نربطها هتلاقيها في كارت المسنجر تحت.']),
+            ('4. ابعتلنا لينك صفحتك', ['افتح صفحتك وانسخ اللينك من فوق (أو مشاركة ← نسخ الرابط)، وحطه هنا تحت ودوس الزرار. أول ما نربطها هيوصلك واتساب، وهتلاقيها في كارت المسنجر تحت.']),
           ];
+    // why «نشاط المجتمع» (Meta wants MESSAGING + MODERATE from whoever answers: Meta.cs)
+    const why = 'ليه «نشاط المجتمع»؟ فيسبوك بيطلبه مع «الرسائل» لأي حد بيرد على الرسايل من الصفحة. ومش بيدينا صلاحية ننشر بوستات ولا نشوف إعلاناتك أو إحصائياتك.';
     final after2 = en
-        ? ['Turn on two switches only: Messages and calls and Community activity (leave Content, Ads and Insights off).', 'Give access, then enter your Facebook password to confirm. Your password is typed on Facebook to confirm it\'s you. It never reaches us.']
-        : ['فعّل المفتاحين «الرسائل والمكالمات» و«نشاط المجتمع» بس، وسيب المحتوى والإعلانات والإحصائيات مقفولين.', '«منح حق الوصول»، واكتب باسورد فيسبوك بتاعك للتأكيد. الباسورد بيتكتب عند فيسبوك عشان يتأكد إنه انت، ومش بيوصلنا.'];
+        ? ['فعّل المفتاحين «Messages and calls» و«Community activity» بس، وسيب Content وAds وInsights مقفولين.', why, '«Give access»، واكتب باسورد فيسبوك بتاعك للتأكيد. الباسورد بيتكتب عند فيسبوك عشان يتأكد إنه انت، ومش بيوصلنا.']
+        : ['فعّل المفتاحين «الرسائل والمكالمات» و«نشاط المجتمع» بس، وسيب المحتوى والإعلانات والإحصائيات مقفولين.', why, '«منح حق الوصول»، واكتب باسورد فيسبوك بتاعك للتأكيد. الباسورد بيتكتب عند فيسبوك عشان يتأكد إنه انت، ومش بيوصلنا.'];
     return [
       Row(children: [
         Expanded(child: Text('فيسبوك عندك بأنهي لغة؟', style: TextStyle(color: s.muted))),
@@ -186,19 +188,19 @@ class _MMetaScreenState extends State<MMetaScreen> {
           title: steps[i].$1,
           open: i == 0,
           child: Directionality(
-            textDirection: en ? TextDirection.ltr : TextDirection.rtl,
+            textDirection: TextDirection.rtl,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               for (final t in steps[i].$2) Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text('• $t', style: const TextStyle(height: 1.55))),
               if (i == 1) ...[agentRow(), for (final t in after2) Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text('• $t', style: const TextStyle(height: 1.55)))],
             ]),
           ),
         ),
-      Field(page, en ? 'Your Facebook Page link' : 'لينك صفحتك على فيسبوك', hint: 'https://www.facebook.com/my.store', keyboard: TextInputType.url, dir: TextDirection.ltr),
-      Field(ig, en ? 'Instagram username (optional)' : 'يوزر الإنستجرام (اختياري)', hint: '@my.store', dir: TextDirection.ltr),
-      BusyButton(en ? (resend ? '✅ Send the request again' : '✅ Done, link my Page') : (resend ? '✅ ابعت الطلب تاني' : '✅ ضفتكم، اربطوا صفحتي'), expand: true, onPressed: () async {
+      Field(page, 'لينك صفحتك على فيسبوك', hint: 'https://www.facebook.com/my.store', keyboard: TextInputType.url, dir: TextDirection.ltr),
+      Field(ig, 'يوزر الإنستجرام (اختياري)', hint: '@my.store', dir: TextDirection.ltr),
+      BusyButton(resend ? '✅ ابعت الطلب تاني' : '✅ ضفتكم، اربطوا صفحتي', expand: true, onPressed: () async {
         final p = page.text.trim();
         if (p.isEmpty) {
-          toast(context, en ? 'Paste your Page link first: open your Page on Facebook and copy the link from the address bar.' : 'حط لينك صفحتك الأول: افتح صفحتك على فيسبوك وانسخ اللينك من فوق.', error: true);
+          toast(context, 'حط لينك صفحتك الأول: افتح صفحتك على فيسبوك وانسخ اللينك من فوق.', error: true);
           return;
         }
         try {

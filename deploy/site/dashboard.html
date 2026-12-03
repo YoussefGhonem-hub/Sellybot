@@ -86,6 +86,9 @@
   .links .dd-menu button.on .dd-ic.br2 svg:last-child{box-shadow:0 0 0 2px var(--card)}
   .dd-menu b{display:block;font-weight:600}
   .dd-menu small{display:block;margin-top:1px;font-size:12px;color:var(--muted)}
+  /* «ربط بحساباتك»'s three kinds (the CRO review: six items of the same weight): where it answers, where the products come from, the site */
+  .dd-sec{display:block;padding:10px 12px 3px;font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.2px}
+  .dd-sec:first-child{padding-top:4px}
   /* the line icons (#niSprite, the user 2026-12-03: formal, not emoji): the menu, its lists, the pages' tabs */
   .ni{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .links > button,.links .dd-btn{display:flex;align-items:center;gap:5px}
@@ -1303,6 +1306,7 @@
   .mt-lang button:hover,.mt-lang button:focus-visible{border-color:var(--brand);outline:none}
   .mt-lang button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
   #mtEasy [data-fblang][hidden]{display:none}
+  #mtEasy .mt-path li.mt-why{list-style:none;color:var(--muted);font-size:13px}
   /* «ضيفنا على صفحتك»: the steps fold, one open at a time; each header = number, where it happens, title, arrow */
   .mt-stps{display:grid;gap:10px;margin-top:14px}
   .mt-stp{border:1px solid var(--line);border-radius:14px;background:var(--soft);min-width:0;transition:border-color .15s,box-shadow .15s}
@@ -1376,7 +1380,16 @@
   .wa-block .codepre{white-space:pre-wrap;word-break:break-all}
   .wa-qr{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;margin:14px 0 4px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--soft)}
   .wa-qr h4{margin:0 0 8px;font-size:15px}
+  .site-plats{margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
+  .site-plats summary{cursor:pointer;font-weight:700}
+  .site-plat-list{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+  .site-plat-list li{display:grid;gap:2px}
+  .site-plat-list li > span{color:var(--muted);font-size:13.5px;line-height:1.7}
   .wa-link-box{margin:14px 0 4px}
+  /* the steps and «اربط» first, «إزاي بيشتغل؟» under them (the CRO review: the button came a screen and more down on a phone) */
+  #waOff:not([hidden]){display:flex;flex-direction:column}
+  #waOff > #waUp{order:-2}
+  #waOff > #waPlat{order:-1;margin-bottom:16px}
   .wa-link-box > .wa-qr{margin-top:10px}
   .wa-how{margin:0 0 12px}
   #waCodeWay{padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--soft)}
@@ -2536,12 +2549,15 @@
       <div class="dd">
         <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddLink"><svg class="ni" aria-hidden="true"><use href="#ni-link"/></svg>ربط بحساباتك <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="dd-menu" id="ddLink" role="menu" aria-label="ربط بحساباتك">
-          <button data-tab="wa" role="menuitem"><span class="dd-ic br" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#25d366"/><path fill="#fff" transform="translate(2.6 2.6) scale(.78)" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></span><span><b>واتساب</b><small>المساعد يرد على رقم واتساب متجرك</small></span></button>
-          <button data-tab="social" id="socialTabBtn" role="menuitem" hidden><span class="dd-ic br br2" aria-hidden="true"><svg viewBox="0 0 24 24"><defs><linearGradient id="ddMsG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0099ff"/><stop offset=".6" stop-color="#a033ff"/><stop offset=".9" stop-color="#ff5280"/><stop offset="1" stop-color="#ff7061"/></linearGradient></defs><path fill="url(#ddMsG)" d="M12 2C6.4 2 2 6.1 2 11.7c0 2.9 1.2 5.4 3.1 7.2.2.1.3.3.3.6l.1 1.8c0 .6.6.9 1.1.7l2-.9c.2-.1.4-.1.5 0 .9.3 1.9.4 2.9.4 5.6 0 10-4.1 10-9.7S17.6 2 12 2z"/><path fill="#fff" d="M6 14.5l2.9-4.7c.5-.7 1.5-.9 2.2-.4l2.3 1.8c.2.2.5.2.7 0l3.2-2.4c.4-.3 1 .2.7.6l-2.9 4.7c-.5.7-1.5.9-2.2.4l-2.3-1.8c-.2-.2-.5-.2-.7 0l-3.2 2.4c-.4.3-1-.2-.7-.6z"/></svg><svg viewBox="0 0 24 24"><defs><radialGradient id="ddIgG" cx=".3" cy="1.07" r="1.2"><stop offset="0" stop-color="#fdf497"/><stop offset=".08" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".62" stop-color="#d6249f"/><stop offset=".95" stop-color="#285aeb"/></radialGradient></defs><rect width="24" height="24" rx="7" fill="url(#ddIgG)"/><rect x="5" y="5" width="14" height="14" rx="4.2" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="12" cy="12" r="3.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="16.3" cy="7.7" r="1.1" fill="#fff"/></svg></span><span><b>مسنجر وإنستجرام</b><small>المساعد يرد على صفحتك والدايركت</small></span></button>
-          <button data-tab="telegram" data-feat="telegram" role="menuitem"><span class="dd-ic br" aria-hidden="true"><svg viewBox="0 0 24 24"><defs><linearGradient id="ddTgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#37aee2"/><stop offset="1" stop-color="#1e96c8"/></linearGradient></defs><circle cx="12" cy="12" r="12" fill="url(#ddTgG)"/><path fill="#fff" d="M5.4 11.8l10.9-4.2c.5-.2 1 .1.8 1l-1.9 8.8c-.1.6-.5.8-1 .5l-2.8-2.1-1.4 1.3c-.1.2-.3.3-.6.3l.2-2.9 5.3-4.8c.2-.2 0-.3-.3-.1l-6.5 4.1-2.8-.9c-.6-.2-.6-.6.1-1z"/></svg></span><span><b>تيليجرام</b><small>المساعد يرد على بوت متجرك</small></span></button>
+          <div class="dd-sec" aria-hidden="true">فين المساعد يرد؟</div>
+          <button data-tab="wa" role="menuitem"><span class="dd-ic br" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#25d366"/><path fill="#fff" transform="translate(2.6 2.6) scale(.78)" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></span><span><b>واتساب <i class="src-dot" id="srcWaDot"></i></b><small id="srcWaInfo">المساعد يرد على رقم واتساب متجرك</small></span></button>
+          <button data-tab="social" id="socialTabBtn" role="menuitem" hidden><span class="dd-ic br br2" aria-hidden="true"><svg viewBox="0 0 24 24"><defs><linearGradient id="ddMsG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0099ff"/><stop offset=".6" stop-color="#a033ff"/><stop offset=".9" stop-color="#ff5280"/><stop offset="1" stop-color="#ff7061"/></linearGradient></defs><path fill="url(#ddMsG)" d="M12 2C6.4 2 2 6.1 2 11.7c0 2.9 1.2 5.4 3.1 7.2.2.1.3.3.3.6l.1 1.8c0 .6.6.9 1.1.7l2-.9c.2-.1.4-.1.5 0 .9.3 1.9.4 2.9.4 5.6 0 10-4.1 10-9.7S17.6 2 12 2z"/><path fill="#fff" d="M6 14.5l2.9-4.7c.5-.7 1.5-.9 2.2-.4l2.3 1.8c.2.2.5.2.7 0l3.2-2.4c.4-.3 1 .2.7.6l-2.9 4.7c-.5.7-1.5.9-2.2.4l-2.3-1.8c-.2-.2-.5-.2-.7 0l-3.2 2.4c-.4.3-1-.2-.7-.6z"/></svg><svg viewBox="0 0 24 24"><defs><radialGradient id="ddIgG" cx=".3" cy="1.07" r="1.2"><stop offset="0" stop-color="#fdf497"/><stop offset=".08" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".62" stop-color="#d6249f"/><stop offset=".95" stop-color="#285aeb"/></radialGradient></defs><rect width="24" height="24" rx="7" fill="url(#ddIgG)"/><rect x="5" y="5" width="14" height="14" rx="4.2" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="12" cy="12" r="3.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="16.3" cy="7.7" r="1.1" fill="#fff"/></svg></span><span><b>مسنجر وإنستجرام <i class="src-dot" id="srcMetaDot"></i></b><small id="srcMetaInfo">المساعد يرد على صفحتك والدايركت</small></span></button>
+          <button data-tab="telegram" data-feat="telegram" role="menuitem"><span class="dd-ic br" aria-hidden="true"><svg viewBox="0 0 24 24"><defs><linearGradient id="ddTgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#37aee2"/><stop offset="1" stop-color="#1e96c8"/></linearGradient></defs><circle cx="12" cy="12" r="12" fill="url(#ddTgG)"/><path fill="#fff" d="M5.4 11.8l10.9-4.2c.5-.2 1 .1.8 1l-1.9 8.8c-.1.6-.5.8-1 .5l-2.8-2.1-1.4 1.3c-.1.2-.3.3-.6.3l.2-2.9 5.3-4.8c.2-.2 0-.3-.3-.1l-6.5 4.1-2.8-.9c-.6-.2-.6-.6.1-1z"/></svg></span><span><b>تيليجرام <i class="src-dot" id="srcTgDot"></i></b><small id="srcTgInfo">المساعد يرد على بوت متجرك</small></span></button>
+          <div class="dd-sec" aria-hidden="true">منين ياخد منتجاتك؟</div>
           <button data-tab="shopify" data-feat="shopify" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-shopify.svg" alt=""></span><span><b>Shopify <i class="src-dot" id="srcShopDot"></i></b><small id="srcShopInfo">المساعد يرد من منتجات متجرك</small></span></button>
           <button data-tab="easyorders" data-feat="easyorders" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-easyorders.png" alt=""></span><span><b>EasyOrders <i class="src-dot" id="srcEoDot"></i></b><small id="srcEoInfo">المساعد يرد من منتجات متجرك</small></span></button>
           <button data-tab="woocommerce" data-feat="woocommerce" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-woocommerce.svg" alt=""></span><span><b>WooCommerce <i class="src-dot" id="srcWooDot"></i></b><small id="srcWooInfo">المساعد يرد من منتجات متجرك</small></span></button>
+          <div class="dd-sec" aria-hidden="true">الشات على موقعك</div>
           <button data-tab="install" role="menuitem"><span class="dd-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-globe"/></svg></span><span><b>موقع تاني <i class="src-dot" id="srcSiteDot"></i></b><small id="srcSiteInfo">WordPress، سلة، زد… أو لينك الشات</small></span></button>
         </div>
       </div>
@@ -3002,7 +3018,7 @@
           <p class="hint" style="margin:0 0 12px">💡 شكل الشاشات في Shopify ممكن يختلف شوية عن الكلام ده. لو حاجة مش واضحة، كلّمنا ونساعدك.</p>
 
           <div class="shop-fields">
-            <div><label for="admShop">دومين متجرك (اللي آخره .myshopify.com)</label>
+            <div><label for="admShop">دومين متجرك (www.mystore.com أو اللي آخره .myshopify.com)</label>
               <input type="text" id="admShop" class="ltr" maxlength="200" placeholder="my-shop.myshopify.com" autocomplete="off"></div>
             <div><label for="admClient">Client ID</label>
               <input type="text" id="admClient" class="ltr" maxlength="200" autocomplete="off" spellcheck="false"></div>
@@ -3247,6 +3263,7 @@
           <p class="hint" style="margin:10px 0 0">لو الصفحة دي ماشتغلتش معاك، استخدم «ربط بـ API Key».</p>
         </div>
         <div id="eoKeyBox" hidden>
+          <p class="hint" style="margin:0 0 10px">💡 لو «⚡ ربط بضغطة» اشتغل معاك، مش محتاج الطريقة دي ولا الـ Webhook. دي للي الربط بضغطة ماشتغلش معاه.</p>
           <h4 class="steps-title">الخطوات (حوالي دقيقتين)</h4>
           <ol class="steps shop-steps">
             <li><b>افتح إعدادات EasyOrders</b><span>من لوحة متجرك على EasyOrders ادخل على <b style="display:inline">Settings ← Public API</b>.</span></li>
@@ -3842,7 +3859,7 @@
     <div class="two" id="instTwo">
       <div class="card" data-plat-steps="shopify">
         <h3>2. حطه في Shopify</h3>
-        <p class="sub">بياخد دقيقتين:</p>
+        <p class="sub">بياخد دقيقتين، بس 💻 محتاج كمبيوتر (تعديل كود القالب مش بيتعمل من الموبايل). مش عايز تعمله بنفسك؟ <a class="wa-help" data-msg="أهلاً 👋 عايز حد يحط شات Sellybot على متجري على Shopify">ابعتلنا ونحطه لك</a>.</p>
         <ol class="steps">
           <li><b>افتح لوحة Shopify</b><span>من <b style="display:inline">Online Store</b> (المتجر الإلكتروني) ← <b style="display:inline">Themes</b> (القوالب).</span></li>
           <li><b>افتح تعديل الكود</b><span>جنب القالب الحالي دوس على <span class="kbd">…</span> ← <b style="display:inline">Edit code</b>.</span></li>
@@ -3888,6 +3905,14 @@
           <li><b>احفظ وضيف الدومين</b><span>ضيف دومين موقعك في خانة الدومينات.</span></li>
           <li><b>جرّب</b><span>افتح موقعك، هتلاقي الفقاعة في الركن.</span></li>
         </ol>
+        <details class="site-plats"><summary>موقعك على إيه؟ الخطوات لكل واحد</summary>
+          <ul class="site-plat-list">
+            <li><b>WordPress</b><span>إضافة <b dir="ltr">WPCode</b> ← <b dir="ltr">Code Snippets ← Header &amp; Footer</b> ← الصق الكود في <b dir="ltr">Footer</b> ← <b dir="ltr">Save Changes</b>.</span></li>
+            <li><b>Wix</b><span><b dir="ltr">Settings</b> ← <b dir="ltr">Custom Code</b> ← <b dir="ltr">+ Add Custom Code</b> ← الصق الكود، واختار <b dir="ltr">All pages</b> و<b dir="ltr">Body - end</b> ← <b dir="ltr">Apply</b>. (Wix بيطلب دومين مربوط بالموقع.)</span></li>
+            <li><b>سلة وزد ومنصات تانية</b><span>دوّر في إعدادات المتجر على «كود مخصص» أو <bdi dir="ltr">Custom Code</bdi> أو <bdi dir="ltr">Scripts</bdi>. ولو مش لاقيه، ابعتلنا ونقولك فين أو نحطه لك.</span></li>
+          </ul>
+          <p class="hint" style="margin:8px 0 0">مش عارف موقعك على إيه؟ <a class="wa-help" data-msg="أهلاً 👋 عايز أحط شات Sellybot على موقعي، ده اللينك:">ابعتلنا لينك موقعك</a> ونقولك تعمل إيه.</p>
+        </details>
         <div class="tip" style="margin:14px 0 0"><strong>📄 الداتا من ملفاتك</strong><div>ارفع كتالوج المنتجات والأسعار والشحن (PDF أو Excel أو Word) من <a href="#data" data-goto="data">«📚 داتا المتجر»</a>، والمساعد يرد منه.</div></div>
       </div>
       <div class="card" id="instDomains">
@@ -3947,8 +3972,8 @@
         <div id="waPlat">
           <h4 class="steps-title" id="waStepsT">الربط في دقيقة، من غير أي حسابات</h4>
           <ol class="steps shop-steps" id="waSteps">
-            <li><b>دوس "اربط واتساب المتجر"</b><span>هنجهّزلك رقم ربط ويظهرلك كود QR هنا.</span></li>
-            <li><b>امسح الكود من موبايل المتجر</b><span>واتساب ← الإعدادات ← <b style="display:inline">الأجهزة المرتبطة</b> ← ربط جهاز.</span></li>
+            <li><b>دوس «اربط واتساب المتجر» تحت</b><span>بنجهّز الربط في ثواني. ده نفس رقم متجرك، مش رقم جديد.</span></li>
+            <li><b>اربطه من موبايل المتجر</b><span>بكود تكتبه في واتساب لو فاتح من نفس الموبايل، أو بمسح الـ QR من موبايل تاني: واتساب ← الإعدادات ← <b style="display:inline">الأجهزة المرتبطة</b> ← ربط جهاز.</span></li>
             <li><b>خلاص!</b><span>المساعد هيبدأ يرد على الرسايل اللي بتوصل لرقم متجرك، وانت لسه تقدر تستخدم الواتساب عادي من موبايلك.</span></li>
           </ol>
           <div class="wa-warn" id="waPlatBlocked" hidden></div>
@@ -4423,7 +4448,7 @@
       <div class="shop-head" style="margin-bottom:0">
         <div class="shop-logo mt-logo mt-easy" aria-hidden="true">🤝</div>
         <div style="flex:1;min-width:0"><h3 style="margin:0">الطريقة السهلة: ضيفنا على صفحتك <span class="new-tag">الأسهل</span></h3>
-          <p class="sub" style="margin:2px 0 0" id="mtEasySub">من غير developers.facebook ولا أرقام: بتضيف حساب Sellybot على صفحتك بصلاحية الرسايل بس، وإحنا نربطها لك.</p></div>
+          <p class="sub" style="margin:2px 0 0" id="mtEasySub">من غير developers.facebook ولا أرقام: بتضيف حساب Sellybot على صفحتك بصلاحية الرسايل بس، وإحنا نربطها لك. والإنستجرام لازم يكون حساب <b>احترافي</b> (Professional) ومربوط بصفحتك.</p></div>
         <button class="btn ghost sm" id="mtEasyToggle" type="button" hidden>الخطوات</button>
       </div>
       <div id="mtEasyState"></div>
@@ -4465,30 +4490,30 @@
               <button type="button" class="btn ghost sm mt-next" data-mtnext>خلصت؟ الخطوة اللي بعدها ↓</button>
             </div>
           </details>
-          <details class="mt-stp" name="mtstep" data-fblang="en" dir="ltr" lang="en" open>
-            <summary><span class="mt-n">1</span><span class="mt-ic fbk" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M13.6 23.9v-8.4h2.8l.5-3.3h-3.3v-2.1c0-.9.3-1.6 1.6-1.6h1.8V5.6c-.3 0-1.4-.1-2.6-.1-2.6 0-4.3 1.6-4.3 4.4v2.4H7.2v3.3h2.9v8.3c.6.1 1.2.1 1.9.1.5 0 1.1 0 1.6-.1z"/></svg></span><span class="mt-t">Open "Page access"</span><span class="mt-chev" aria-hidden="true"></span></summary>
+          <details class="mt-stp" name="mtstep" data-fblang="en" open>
+            <summary><span class="mt-n">1</span><span class="mt-ic fbk" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M13.6 23.9v-8.4h2.8l.5-3.3h-3.3v-2.1c0-.9.3-1.6 1.6-1.6h1.8V5.6c-.3 0-1.4-.1-2.6-.1-2.6 0-4.3 1.6-4.3 4.4v2.4H7.2v3.3h2.9v8.3c.6.1 1.2.1 1.9.1.5 0 1.1 0 1.6-.1z"/></svg></span><span class="mt-t">افتح <bdi dir="ltr">Page access</bdi></span><span class="mt-chev" aria-hidden="true"></span></summary>
             <div class="mt-stp-body">
-              <p>Log in to Facebook with your personal account that manages the store's Page.</p>
-              <details class="mt-dev" data-dev="phone"><summary>📱 On your phone</summary>
+              <p>ادخل فيسبوك بحسابك الشخصي اللي أدمن على صفحة المتجر.</p>
+              <details class="mt-dev" data-dev="phone"><summary>📱 من الموبايل</summary>
                 <ul class="mt-path">
-                  <li>Switch to your Page in the Facebook app</li>
-                  <li><b>☰ Menu</b></li>
-                  <li><b>Settings &amp; privacy</b></li>
-                  <li><b>Settings</b></li>
-                  <li><b>Page access</b></li>
+                  <li>من تطبيق فيسبوك حوّل لصفحتك</li>
+                  <li><b dir="ltr">☰ Menu</b> (القائمة)</li>
+                  <li><b dir="ltr">Settings &amp; privacy</b></li>
+                  <li><b dir="ltr">Settings</b></li>
+                  <li><b dir="ltr">Page access</b></li>
                 </ul></details>
-              <details class="mt-dev" data-dev="pc"><summary>💻 On a computer</summary>
+              <details class="mt-dev" data-dev="pc"><summary>💻 من الكمبيوتر</summary>
                 <ul class="mt-path">
-                  <li>Click your profile picture (top right)</li>
-                  <li><b>See all profiles</b>, and choose your store's Page</li>
-                  <li>Click the Page's picture (top right)</li>
-                  <li><b>Settings &amp; privacy</b></li>
-                  <li><b>Settings</b></li>
-                  <li><b>Page setup</b></li>
-                  <li><b>Page access</b></li>
+                  <li>دوس صورتك فوق</li>
+                  <li><b dir="ltr">See all profiles</b>، واختار صفحة متجرك</li>
+                  <li>دوس صورة الصفحة فوق</li>
+                  <li><b dir="ltr">Settings &amp; privacy</b></li>
+                  <li><b dir="ltr">Settings</b></li>
+                  <li><b dir="ltr">Page setup</b></li>
+                  <li><b dir="ltr">Page access</b></li>
                 </ul></details>
-              <p class="hint">Can't find it? Type "Page access" in the search box at the top of Settings.</p>
-              <button type="button" class="btn ghost sm mt-next" data-mtnext>Done? Next step ↓</button>
+              <p class="hint">مش لاقيها؟ اكتب <bdi dir="ltr">Page access</bdi> في خانة البحث اللي فوق في الإعدادات.</p>
+              <button type="button" class="btn ghost sm mt-next" data-mtnext>خلصت؟ الخطوة اللي بعدها ↓</button>
             </div>
           </details>
           <details class="mt-stp" name="mtstep" data-fblang="ar">
@@ -4501,26 +4526,28 @@
                 <li>اكتب الاسم ده في البحث واختاره:
                   <div class="mt-agent"><b dir="auto" class="mt-agent-name"></b><a class="btn ghost sm mt-agent-url" target="_blank" rel="noopener" hidden>افتح الحساب واتأكد من الصورة ↗</a></div></li>
                 <li>فعّل المفتاحين <b>الرسائل والمكالمات</b> و<b>نشاط المجتمع</b> بس، وسيب المحتوى والإعلانات والإحصائيات مقفولين</li>
+                <li class="mt-why">ليه «نشاط المجتمع»؟ فيسبوك بيطلبه مع «الرسائل» لأي حد بيرد على الرسايل من الصفحة. ومش بيدينا صلاحية ننشر بوستات ولا نشوف إعلاناتك أو إحصائياتك.</li>
                 <li><b>منح حق الوصول</b>، واكتب باسورد فيسبوك بتاعك للتأكيد</li>
               </ul>
               <p class="hint">الباسورد بيتكتب عند فيسبوك عشان يتأكد إنه انت، ومش بيوصلنا.</p>
               <button type="button" class="btn ghost sm mt-next" data-mtnext>خلصت؟ الخطوة اللي بعدها ↓</button>
             </div>
           </details>
-          <details class="mt-stp" name="mtstep" data-fblang="en" dir="ltr" lang="en">
-            <summary><span class="mt-n">2</span><span class="mt-ic fbk" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M13.6 23.9v-8.4h2.8l.5-3.3h-3.3v-2.1c0-.9.3-1.6 1.6-1.6h1.8V5.6c-.3 0-1.4-.1-2.6-.1-2.6 0-4.3 1.6-4.3 4.4v2.4H7.2v3.3h2.9v8.3c.6.1 1.2.1 1.9.1.5 0 1.1 0 1.6-.1z"/></svg></span><span class="mt-t">Add our account, messages only</span><span class="mt-chev" aria-hidden="true"></span></summary>
+          <details class="mt-stp" name="mtstep" data-fblang="en">
+            <summary><span class="mt-n">2</span><span class="mt-ic fbk" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M13.6 23.9v-8.4h2.8l.5-3.3h-3.3v-2.1c0-.9.3-1.6 1.6-1.6h1.8V5.6c-.3 0-1.4-.1-2.6-.1-2.6 0-4.3 1.6-4.3 4.4v2.4H7.2v3.3h2.9v8.3c.6.1 1.2.1 1.9.1.5 0 1.1 0 1.6-.1z"/></svg></span><span class="mt-t">ضيف حسابنا بصلاحية الرسايل بس</span><span class="mt-chev" aria-hidden="true"></span></summary>
             <div class="mt-stp-body">
               <ul class="mt-path">
-                <li><b>Page access</b></li>
-                <li><b>People with task access</b> (not "People with Facebook access" above it)</li>
-                <li><b>Add new</b></li>
-                <li>Search for this name and select it:
-                  <div class="mt-agent"><b dir="auto" class="mt-agent-name"></b><a class="btn ghost sm mt-agent-url" target="_blank" rel="noopener" hidden>Open the account to check the photo ↗</a></div></li>
-                <li>Turn on two switches only: <b>Messages and calls</b> and <b>Community activity</b> (leave Content, Ads and Insights off)</li>
-                <li><b>Give access</b>, then enter your Facebook password to confirm</li>
+                <li><b dir="ltr">Page access</b></li>
+                <li><b dir="ltr">People with task access</b> (مش <bdi dir="ltr">People with Facebook access</bdi> اللي فوقه)</li>
+                <li><b dir="ltr">Add new</b></li>
+                <li>اكتب الاسم ده في البحث واختاره:
+                  <div class="mt-agent"><b dir="auto" class="mt-agent-name"></b><a class="btn ghost sm mt-agent-url" target="_blank" rel="noopener" hidden>افتح الحساب واتأكد من الصورة ↗</a></div></li>
+                <li>فعّل المفتاحين <b dir="ltr">Messages and calls</b> و<b dir="ltr">Community activity</b> بس، وسيب <bdi dir="ltr">Content</bdi> و<bdi dir="ltr">Ads</bdi> و<bdi dir="ltr">Insights</bdi> مقفولين</li>
+                <li class="mt-why">ليه «نشاط المجتمع»؟ فيسبوك بيطلبه مع «الرسائل» لأي حد بيرد على الرسايل من الصفحة. ومش بيدينا صلاحية ننشر بوستات ولا نشوف إعلاناتك أو إحصائياتك.</li>
+                <li><b dir="ltr">Give access</b>، واكتب باسورد فيسبوك بتاعك للتأكيد</li>
               </ul>
-              <p class="hint">Your password is typed on Facebook to confirm it's you. It never reaches us.</p>
-              <button type="button" class="btn ghost sm mt-next" data-mtnext>Done? Next step ↓</button>
+              <p class="hint">الباسورد بيتكتب عند فيسبوك عشان يتأكد إنه انت، ومش بيوصلنا.</p>
+              <button type="button" class="btn ghost sm mt-next" data-mtnext>خلصت؟ الخطوة اللي بعدها ↓</button>
             </div>
           </details>
           <details class="mt-stp" name="mtstep" data-fblang="ar">
@@ -4544,42 +4571,42 @@
               <button type="button" class="btn ghost sm mt-next" data-mtnext>خلصت؟ الخطوة اللي بعدها ↓</button>
             </div>
           </details>
-          <details class="mt-stp" name="mtstep" data-fblang="en" dir="ltr" lang="en">
-            <summary><span class="mt-n">3</span><span class="mt-ic ig" title="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg></span><span class="mt-t">Instagram <small>(if you want it too)</small></span><span class="mt-chev" aria-hidden="true"></span></summary>
+          <details class="mt-stp" name="mtstep" data-fblang="en">
+            <summary><span class="mt-n">3</span><span class="mt-ic ig" title="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg></span><span class="mt-t">الإنستجرام <small>(لو عايزه كمان)</small></span><span class="mt-chev" aria-hidden="true"></span></summary>
             <div class="mt-stp-body">
-              <p>Your Instagram must be a <b>Professional</b> account (Business or Creator) linked to your Page.</p>
-              <p class="mt-how">If it isn't linked to the Page:</p>
+              <p>حساب متجرك على الإنستجرام لازم يكون <b dir="ltr">Professional</b> (<bdi dir="ltr">Business</bdi> أو <bdi dir="ltr">Creator</bdi>) ومربوط بصفحتك.</p>
+              <p class="mt-how">لو مش مربوط بالصفحة:</p>
               <ul class="mt-path">
-                <li>Page settings</li>
-                <li><b>Linked accounts</b></li>
+                <li>إعدادات الصفحة</li>
+                <li><b dir="ltr">Linked accounts</b></li>
                 <li><b>Instagram</b></li>
-                <li><b>Connect</b></li>
+                <li><b dir="ltr">Connect</b></li>
               </ul>
-              <p class="mt-how">Then in the Instagram app:</p>
+              <p class="mt-how">ومن تطبيق إنستجرام:</p>
               <ul class="mt-path">
-                <li>Your profile → <b>☰</b></li>
-                <li><b>Messages and story replies</b></li>
-                <li><b>Message controls</b></li>
-                <li>Under <b>Connected tools</b>: turn on <b>Allow access to messages</b></li>
+                <li>صفحتك الشخصية ← <b>☰</b></li>
+                <li><b dir="ltr">Messages and story replies</b></li>
+                <li><b dir="ltr">Message controls</b></li>
+                <li>تحت <b dir="ltr">Connected tools</b>: فعّل <b dir="ltr">Allow access to messages</b></li>
               </ul>
-              <button type="button" class="btn ghost sm mt-next" data-mtnext>Done? Next step ↓</button>
+              <button type="button" class="btn ghost sm mt-next" data-mtnext>خلصت؟ الخطوة اللي بعدها ↓</button>
             </div>
           </details>
           <details class="mt-stp" name="mtstep" id="mtEasyStep4">
-            <summary><span class="mt-n">4</span><span class="mt-ic go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></span><span class="mt-t"><span data-fblang="ar">ابعتلنا لينك صفحتك</span><span data-fblang="en" lang="en">Send us your Page link</span></span><span class="mt-chev" aria-hidden="true"></span></summary>
+            <summary><span class="mt-n">4</span><span class="mt-ic go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></span><span class="mt-t"><span data-fblang="ar">ابعتلنا لينك صفحتك</span><span data-fblang="en">ابعتلنا لينك صفحتك</span></span><span class="mt-chev" aria-hidden="true"></span></summary>
             <div class="mt-stp-body">
               <ul class="mt-path" data-fblang="ar">
                 <li>افتح صفحتك وانسخ اللينك من فوق (أو <b>مشاركة</b> ← <b>نسخ الرابط</b>)</li>
-                <li>حطه هنا تحت، ودوس الزرار. أول ما نربطها هتلاقيها في كارت المسنجر تحت</li>
+                <li>حطه هنا تحت، ودوس الزرار. أول ما نربطها هيوصلك واتساب، وهتلاقيها في كارت المسنجر تحت</li>
               </ul>
-              <ul class="mt-path" data-fblang="en" lang="en">
-                <li>Open your Page and copy its link (or <b>Share</b> → <b>Copy link</b>)</li>
-                <li>Paste it below and press the button. Once we link it, it shows in the Messenger card below</li>
+              <ul class="mt-path" data-fblang="en">
+                <li>افتح صفحتك وانسخ اللينك من فوق (أو <b dir="ltr">Share</b> ← <b dir="ltr">Copy link</b>)</li>
+                <li>حطه هنا تحت، ودوس الزرار. أول ما نربطها هيوصلك واتساب، وهتلاقيها في كارت المسنجر تحت</li>
               </ul>
               <div class="shop-fields mt-fields">
-                <div><label for="mtEasyPage"><span data-fblang="ar">لينك صفحتك على فيسبوك</span><span data-fblang="en" lang="en">Your Facebook Page link</span></label>
+                <div><label for="mtEasyPage"><span data-fblang="ar">لينك صفحتك على فيسبوك</span><span data-fblang="en">لينك صفحتك على فيسبوك</span></label>
                   <input type="text" id="mtEasyPage" class="ltr" maxlength="300" autocomplete="off" spellcheck="false" placeholder="https://www.facebook.com/my.store"></div>
-                <div><label for="mtEasyIg"><span data-fblang="ar">يوزر الإنستجرام (اختياري)</span><span data-fblang="en" lang="en">Instagram username (optional)</span></label>
+                <div><label for="mtEasyIg"><span data-fblang="ar">يوزر الإنستجرام (اختياري)</span><span data-fblang="en">يوزر الإنستجرام (اختياري)</span></label>
                   <input type="text" id="mtEasyIg" class="ltr" maxlength="100" autocomplete="off" spellcheck="false" placeholder="@my.store"></div>
               </div>
               <button class="btn sm" type="button" id="mtEasySend" style="margin-top:10px">✅ ضفتكم، اربطوا صفحتي</button>
@@ -4695,7 +4722,7 @@
       <div class="why" style="margin:0">
         <b>إزاي بيشتغل؟</b>
         <ul>
-          <li><span>🤖</span><div><b>بوت باسم متجرك، بضغطة</b><small>بتعمله من هنا في أقل من دقيقة، وبيبقى ملكك على حساب تيليجرام بتاعك.</small></div></li>
+          <li><span>🤖</span><div><b id="tgWhyT">بوت باسم متجرك، بضغطة</b><small id="tgWhyS">بتعمله من هنا في أقل من دقيقة، وبيبقى ملكك على حساب تيليجرام بتاعك.</small></div></li>
           <li><span>⚡</span><div><b>رد في ثواني</b><small>أي حد يكلّم البوت، المساعد يرد عليه من داتا متجرك، ويفهم كمان صور المنتجات.</small></div></li>
           <li><span>🔗</span><div><b>لينك لزباينك</b><small>حط لينك البوت على صفحتك أو في البايو. الزبون يدوس «Start» ويسأل على طول.</small></div></li>
           <li><span>📊</span><div><b>من نفس رصيدك</b><small>كل رد بيتحسب رسالة من رصيد باقتك، زي الموقع والواتساب بالظبط.</small></div></li>
@@ -7289,6 +7316,14 @@
   });
   // «الشات على موقعك» (the home, the account menu): the linked store's own page, else «🌐 موقع تاني»
   function chatHome() { return hasF("shopify") && shopLinked() ? "shopify/chat" : hasF("easyorders") && eoState().connected ? "easyorders/chat" : hasF("woocommerce") && wooState().connected ? "woocommerce/chat" : "install"; }
+  // a menu heading whose items are all hidden (the plan has none of them) hides too
+  function ddSecs() {
+    document.querySelectorAll(".dd-sec").forEach(function (h) {
+      var n = h.nextElementSibling, any = false;
+      while (n && !n.classList.contains("dd-sec")) { if (!n.hidden && !n.classList.contains("pv-off")) any = true; n = n.nextElementSibling; }
+      h.hidden = !any;
+    });
+  }
   // what each tab says before it's opened: linked, the chat on that store, the orders' switches, the shipping companies
   function pfState() {
     if (!me) return;
@@ -7309,6 +7344,15 @@
     dot("wooTabLink", wcOn ? (/^⚠️/.test(wc.status || "") ? "warn" : "ok") : ""); dot("wooTabChat", wcChat ? "ok" : "");
     dot("shopTabChat", shChat ? "ok" : ""); dot("eoTabChat", eoChat ? "ok" : ""); dot("siteTabChat", siteChat ? "ok" : ""); dot("srcSiteDot", siteChat ? "ok" : "");
     $("srcSiteInfo").textContent = siteChat ? "الشات شغال على موقعك" : "WordPress، سلة، زد… أو لينك الشات";
+    // WhatsApp / Messenger + Instagram / Telegram linked: a dot and a line in the menu too (the CRO review: only the stores had them)
+    var lk2 = me.linked || {}, waOn2 = !!(me.orderConfirm || {}).whatsapp, mtOn2 = !!(lk2.fb || lk2.ig);
+    dot("srcWaDot", waOn2 ? "ok" : ""); dot("srcMetaDot", mtOn2 ? "ok" : ""); dot("srcTgDot", lk2.tg ? "ok" : "");
+    $("srcWaInfo").textContent = waOn2 ? "مربوط · المساعد بيرد على رقمك" : "دقيقة من موبايل المتجر، بكود أو QR";
+    $("srcMetaInfo").textContent = mtOn2 ? "مربوط · " + (lk2.fb && lk2.ig ? "الصفحة والإنستجرام" : lk2.fb ? "صفحة فيسبوك" : "الإنستجرام") : "المساعد يرد على صفحتك والدايركت";
+    $("srcTgInfo").textContent = lk2.tg ? "مربوط · المساعد بيرد في البوت" : "المساعد يرد على بوت متجرك";
+    // «ابعتلنا ونحطه لك» links: our WhatsApp with the store's name
+    document.querySelectorAll("a.wa-help").forEach(function (a) { a.href = waLink(a.dataset.msg + " (" + me.name + " · " + me.slug + ")"); a.target = "_blank"; a.rel = "noopener"; });
+    ddSecs();
     // the orders' switches need the link (Shopify's need the full one: renderShop shows them)
     $("shopOrdNeed").hidden = shOn; $("shopUpgrade").hidden = !shOn || !!sh.full; if (!shOn) $("shopFullInfo").hidden = true;
     $("eoOrdNeed").hidden = eoOn; $("eoOrdBox").hidden = !eoOn;
@@ -8278,7 +8322,7 @@
       st.appendChild(mtEl("div", "mt-ask ok", "✅ صفحتك اتربطت عن طريقنا. لو حبيت توقف المساعد: «إلغاء الربط» في كارت المسنجر تحت، وشيل حساب Sellybot من «الوصول إلى الصفحة»."));
     }
     $("mtEasySub").textContent = fbLinked ? "صفحتك مربوطة. الخطوات هنا لو حبيت تربط صفحة تانية." : waiting ? "من غير developers.facebook ولا أرقام. طلبك عندنا دلوقتي."
-      : "من غير developers.facebook ولا أرقام: بتضيف حساب Sellybot على صفحتك بصلاحية الرسايل بس، وإحنا نربطها لك.";
+      : "من غير developers.facebook ولا أرقام: بتضيف حساب Sellybot على صفحتك بصلاحية الرسايل بس، وإحنا نربطها لك. والإنستجرام لازم يكون حساب احترافي (Professional) ومربوط بصفحتك.";
     $("mtEasyToggle").hidden = !fold || !e.open; $("mtEasyToggle").textContent = mtEasyOpen ? "إخفاء" : "الخطوات";
     $("mtEasyBody").hidden = !e.open || (fold && !mtEasyOpen);
     mtEasyResend = !!(r && r.status !== "done"); mtEasyBtn();
@@ -8289,8 +8333,7 @@
   var mtFbLang = (function () { try { var v = localStorage.getItem("sbFbLang"); if (v === "ar" || v === "en") return v; } catch (err) { } return /^ar\b/i.test(navigator.language || "") ? "ar" : "en"; })();
   var mtEasyResend = false;
   function mtEasyBtn() {
-    $("mtEasySend").textContent = mtFbLang === "en" ? (mtEasyResend ? "✅ Send the request again" : "✅ Done, link my Page")
-      : (mtEasyResend ? "✅ ابعت الطلب تاني" : "✅ ضفتكم، اربطوا صفحتي");
+    $("mtEasySend").textContent = mtEasyResend ? "✅ ابعت الطلب تاني" : "✅ ضفتكم، اربطوا صفحتي";
   }
   // the steps of one language (the last one, the Page-link form, is in both)
   function mtAccs(l) { return [].slice.call(document.querySelectorAll("#mtEasy .mt-stp")).filter(function (d) { var x = d.getAttribute("data-fblang"); return !x || x === l; }); }
@@ -8301,7 +8344,7 @@
     // the same step stays open in the other language (one open at a time: the two step 1s can't both start open)
     var now = mtAccs(l); if (now.length && !now.some(function (d) { return d.open; })) now[Math.max(0, was)].open = true;
     document.querySelectorAll("#mtEasy [data-fblang-pick]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-fblang-pick") === l)); });
-    $("mtEasyStep4").dir = l === "en" ? "ltr" : "rtl";   // the shared step (the form) reads in the same direction as the rest
+    $("mtEasyStep4").dir = "rtl";   // Arabic sentences in both (the CRO review): only Facebook's menu names follow its language
     mtEasyBtn();
   }
   document.querySelectorAll("#mtEasy [data-fblang-pick]").forEach(function (b) {
@@ -8325,7 +8368,7 @@
   $("mtEasySend").onclick = async function () {
     var b = this, page = $("mtEasyPage").value.trim();
     setMsg("mtEasyMsg", "");
-    if (!page) { setMsg("mtEasyMsg", mtFbLang === "en" ? "Paste your Page link first: open your Page on Facebook and copy the link from the address bar." : "حط لينك صفحتك الأول: افتح صفحتك على فيسبوك وانسخ اللينك من فوق."); $("mtEasyPage").focus(); return; }
+    if (!page) { setMsg("mtEasyMsg", "حط لينك صفحتك الأول: افتح صفحتك على فيسبوك وانسخ اللينك من فوق."); $("mtEasyPage").focus(); return; }
     b.disabled = true;
     try {
       mt = await api("api/meta.ashx?action=easy", { method: "POST", json: { pageUrl: page, igUser: $("mtEasyIg").value.trim() } });
@@ -8599,6 +8642,9 @@
   function renderTg() {
     var body = $("tgBody"); body.textContent = "";
     if (!tgSt) return;
+    // no one-tap bot without Sellybot's manager bot (Telegram's managed bots): the way that's really here (the CRO review)
+    $("tgWhyT").textContent = tgSt.auto ? "بوت باسم متجرك، بضغطة" : "بوت باسم متجرك";
+    $("tgWhyS").textContent = tgSt.auto ? "بتعمله من هنا في أقل من دقيقة، وبيبقى ملكك على حساب تيليجرام بتاعك." : "بتعمله من @BotFather على تيليجرام في دقيقتين بالخطوات اللي تحت، وبيبقى ملكك على حساب تيليجرام بتاعك.";
     var L = tgSt.link;
     if (!L) {
       var st = tgSt.start;
@@ -9753,6 +9799,7 @@
   function applyPlanView() {
     if (!me) return;
     document.querySelectorAll("[data-feat]").forEach(function (el) { el.classList.toggle("pv-off", !anyF(el.dataset.feat)); });
+    ddSecs();
     if ((current === "shopify" || current === "easyorders" || current === "woocommerce") && !hasF(current) && !sysLinked(current)) go("data");   // a store page the plan doesn't have
     var files = hasF("files");   // files: only the kinds the plan uploads
     $("dropHint").textContent = files ? "TXT · CSV · PDF · Word (.docx) · Excel (.xlsx) — لحد 10 ميجا" : "TXT · CSV — لحد 10 ميجا";
@@ -10376,6 +10423,9 @@
       var rb = document.createElement("button"); rb.type = "button"; rb.className = "btn sm"; rb.style.marginInlineStart = "8px";
       rb.textContent = "🔁 جدّد خدمة الواتساب"; rb.onclick = addWaService; $("waWarn").appendChild(rb);
     }
+    // before the phone is linked there's nothing to switch, test or unlink yet (the CRO review: they showed under the QR)
+    $("waToggle").closest(".toggle").hidden = !linked; $("waStats").hidden = !linked; $("waTest").closest(".wa-block").hidden = !linked;
+    $("waOffBtn").textContent = linked ? "إلغاء الربط" : "إلغاء"; $("waOffBtn").className = linked ? "btn danger sm" : "btn ghost sm";
     $("waToggle").checked = !!wa.enabled;
     var st = $("waStats"); st.textContent = "";
     [["💬", fmt(wa.chats30) + " محادثة في آخر 30 يوم"], ["🤖", fmt(wa.replies30) + " رد من المساعد"], ["⏸️", "بيسكت " + fmt(wa.pauseMin || 15) + " دقيقة لما ترد بنفسك"]]
