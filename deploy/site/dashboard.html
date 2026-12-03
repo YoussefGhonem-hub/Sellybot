@@ -2225,6 +2225,19 @@
   @keyframes gdTilt{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}50%{transform:rotate(10deg)}75%{transform:rotate(-4deg)}}
   @media (max-width:1100px){.guide-btn{width:38px;padding:0;justify-content:center}.guide-btn .gd-t{display:none}}
   @media (min-width:761px) and (max-width:900px){.guide-btn{width:34px;height:34px}}
+  /* phones: the header's pieces (menu, logo, theme, «ابدأ هنا», bell, account) took 406px, so a 390 phone (and 360 by 34px) scrolled sideways */
+  @media (max-width:430px){
+    .nav-in{gap:6px;padding:0 10px}
+    .logo{gap:8px;min-width:0;flex:0 1 auto}
+    .logo > span{min-width:0;overflow:hidden}   /* a last resort (the font not loaded yet): the word is cut, the page never scrolls */
+    .acct-btn{gap:4px;padding:3px 7px 3px 3px}
+    .acct-btn .nb{position:absolute;top:-5px;inset-inline-end:-6px;margin:0;animation:none;box-shadow:0 0 0 2px var(--card)}   /* the support reply count sits on the corner, like the bell's */
+  }
+  @media (max-width:380px){
+    .menu-btn{width:36px;height:36px}
+    .theme-btn,.bell-btn,.guide-btn{width:34px;height:34px}
+  }
+  @media (max-width:359px){.logo > span{display:none}}   /* small phones: just the logo's mark */
   .gd-card{position:relative;width:100%;max-width:600px;border-radius:24px;background:var(--card);border:1px solid var(--line);box-shadow:0 30px 80px rgba(30,15,5,.35);overflow:hidden;animation:newsIn .5s cubic-bezier(.2,.9,.3,1.15)}
   .gd-head{position:relative;display:flex;align-items:center;gap:14px;padding:20px 22px;color:#fff;background:linear-gradient(135deg,#d9653a,var(--brand) 45%,#f2a35a)}
   .gd-head b{display:block;font-size:20px;line-height:1.35}
