@@ -226,7 +226,7 @@ namespace RiwaqChat
             if (string.IsNullOrEmpty(slug) || !Web.SlugRx.IsMatch(slug)) return "الاسم لازم يكون من 3 لـ 30 حرف إنجليزي صغير أو رقم أو شرطة، ومايبدأش أو يخلص بشرطة.";
             if (slug.StartsWith("xn--", StringComparison.Ordinal) || slug.Contains("--")) return "الاسم ده مش مسموح. ماتكررش الشرطة.";
             if (admin) return null;
-            if (Names.Contains(slug) || Web.Reserved(slug)) return "الاسم ده محجوز للموقع. اختار اسم تاني.";
+            if (Names.Contains(slug) || ShopDemo.Slugs.Contains(slug) || Web.Reserved(slug)) return "الاسم ده محجوز للموقع. اختار اسم تاني.";
             if (slug.Split('-').Any(w => Brands.Contains(w)) || BrandParts.Any(slug.Contains)) return "الاسم ده فيه اسم بنك أو ماركة أو جهة رسمية، فمش هينفع. اختار اسم متجرك انت.";
             return null;
         }

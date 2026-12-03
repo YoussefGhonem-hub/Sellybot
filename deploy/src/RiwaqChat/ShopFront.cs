@@ -88,6 +88,12 @@ namespace RiwaqChat
                 if (path == "/_preview-off") { ShopPages.Cookie(res, "", DateTime.UtcNow.AddDays(-1)); res.Redirect("/", false); return; }
                 // «شوفه بمنتجات تجريبية»: Sellybot's sample store is always a preview (ShopDemo.cs)
                 x.Demo = ShopDemo.Is(c, x.Row);
+                // a template with a sample store of its own (the restaurant one) is shown there: ?t=sofra on demo.<domain> goes to demo-food
+                if (x.Demo && !chat && req.HttpMethod == "GET" && !path.StartsWith("/_", StringComparison.Ordinal))
+                {
+                    var to = ShopDemo.Elsewhere(c, x.Row, req.Headers["X-Shop-Query"]);
+                    if (to != null) { res.StatusCode = 302; res.AddHeader("Location", to); res.Cache.SetCacheability(HttpCacheability.NoCache); return; }
+                }
                 x.Preview = x.Demo || (token != null && ShopPages.PreviewOk(c, x.Row.StoreId, token));
                 open = x.Demo || Shops.Open(c, x.Store, x.Row);
                 if (!open && !x.Preview)

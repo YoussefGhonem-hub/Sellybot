@@ -1,0 +1,849 @@
+{
+ "about": "«سُفرة»'s sample store (demo-food.<domain>): ShopDemo.cs builds it from this file and img/ like the general one, for the templates whose meta says \"demo\": \"food\". Pictures: Openverse, CC0 or public domain only (no credit needed; each one's page in credits). Prices in EGP. x = the template's own fields (meta extras). stock 0 = sold out today.",
+ "name": [
+  "فحم وفرن",
+  "Fahm & Forn"
+ ],
+ "template": "sofra",
+ "mode": "light",
+ "opts": {
+  "sofra.open": "9",
+  "sofra.close": "3",
+  "sofra.shut": false,
+  "sofra.eta": 45,
+  "sofra.note": true,
+  "sofra.best": true
+ },
+ "settings": {
+  "contact": {
+   "address": "القاهرة، مصر",
+   "hours": "كل يوم من 9 الصبح لـ 3 الفجر"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 20,
+   "freeOver": 400,
+   "days": ""
+  },
+  "order": {
+   "min": 60
+  }
+ },
+ "about_text": [
+  "«فحم وفرن» مطعم تجريبي من Sellybot: أكل للتجربة عشان تشوف شكل قالب «سُفرة» قبل ما تختاره. الطلب هنا مش بيتسجّل.",
+  "Fahm & Forn is a sample restaurant by Sellybot: try-out dishes so you can see the Sofra template before you choose it. Orders here aren't kept."
+ ],
+ "ann": [
+  "التوصيل في حوالي 45 دقيقة · الدفع عند الاستلام",
+  "Delivered in about 45 minutes · Cash on delivery"
+ ],
+ "slides": [
+  {
+   "im": "hfood",
+   "t": [
+    "مشويات على الفحم كل يوم",
+    "Charcoal grills, every day"
+   ],
+   "x": [
+    "من على الفحم لباب البيت وهي سخنة",
+    "From the coals to your door, still hot"
+   ],
+   "b": [
+    "اطلب دلوقتي",
+    "Order now"
+   ],
+   "l": "grill"
+  }
+ ],
+ "cats": [
+  {
+   "k": "grill",
+   "n": [
+    "مشويات",
+    "Grills"
+   ],
+   "d": [
+    "على الفحم كل يوم.",
+    "On charcoal, every day."
+   ],
+   "im": "fmixgrill"
+  },
+  {
+   "k": "sandwich",
+   "n": [
+    "سندوتشات وبرجر",
+    "Sandwiches & burgers"
+   ],
+   "d": [
+    "في عيش طازة.",
+    "In fresh bread."
+   ],
+   "im": "fburger"
+  },
+  {
+   "k": "pizza",
+   "n": [
+    "بيتزا ومكرونة",
+    "Pizza & pasta"
+   ],
+   "d": [
+    "من الفرن على طول.",
+    "Straight from the oven."
+   ],
+   "im": "fpepperoni"
+  },
+  {
+   "k": "starters",
+   "n": [
+    "سلطات وشوربة",
+    "Salads & soup"
+   ],
+   "d": [
+    "تبدأ بيها.",
+    "To start with."
+   ],
+   "im": "fsalad"
+  },
+  {
+   "k": "sweets",
+   "n": [
+    "حلويات",
+    "Sweets"
+   ],
+   "d": [
+    "تختم بيها.",
+    "To finish with."
+   ],
+   "im": "fbaklava"
+  },
+  {
+   "k": "drinks",
+   "n": [
+    "مشروبات",
+    "Drinks"
+   ],
+   "d": [
+    "ساقعة وسخنة.",
+    "Cold and hot."
+   ],
+   "im": "flemon"
+  }
+ ],
+ "products": [
+  {
+   "s": "charcoal-chicken",
+   "c": "grill",
+   "n": [
+    "فراخ مشوية على الفحم",
+    "Charcoal chicken"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "ربع فرخة",
+       "Quarter"
+      ],
+      [
+       "نص فرخة",
+       "Half"
+      ],
+      [
+       "فرخة كاملة",
+       "Whole"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    110,
+    190,
+    340
+   ],
+   "pr": 110,
+   "im": [
+    "fmixgrill"
+   ],
+   "sd": 140,
+   "age": 90,
+   "feat": true,
+   "x": {
+    "sh": [
+     "متبلة ومشوية على الفحم، مع رز وسلطة وطحينة",
+     "Spiced and grilled on charcoal, with rice, salad and tahini"
+    ]
+   },
+   "d": [
+    "فراخنا متبلة من الليلة اللي قبلها، وبتطلع من على الفحم على طول.\n- مع رز وسلطة خضرا وطحينة",
+    "Marinated overnight and straight off the coals.\n- With rice, a green salad and tahini"
+   ]
+  },
+  {
+   "s": "kofta",
+   "c": "grill",
+   "n": [
+    "كفتة مشوية",
+    "Grilled kofta"
+   ],
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "ربع كيلو",
+       "250 g"
+      ],
+      [
+       "نص كيلو",
+       "500 g"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    120,
+    220
+   ],
+   "pr": 120,
+   "im": [
+    "fkofta"
+   ],
+   "sd": 120,
+   "age": 90,
+   "x": {
+    "sh": [
+     "كفتة بلدي متبلة على الفحم مع رز وسلطة",
+     "Spiced kofta on charcoal, with rice and salad"
+    ]
+   }
+  },
+  {
+   "s": "shish-tawook",
+   "c": "grill",
+   "n": [
+    "شيش طاووق",
+    "Shish tawook"
+   ],
+   "pr": 150,
+   "im": [
+    "ftawook"
+   ],
+   "sd": 95,
+   "age": 80,
+   "x": {
+    "sh": [
+     "فراخ متبلة بالزبادي والتوم على السيخ",
+     "Chicken in yoghurt and garlic, on skewers"
+    ],
+    "hot": "1",
+    "kcal": 610
+   }
+  },
+  {
+   "s": "grilled-chicken",
+   "c": "grill",
+   "n": [
+    "صدور فراخ مشوية",
+    "Grilled chicken breast"
+   ],
+   "pr": 165,
+   "im": [
+    "fchicken"
+   ],
+   "sd": 60,
+   "age": 70,
+   "x": {
+    "sh": [
+     "صدور متبلة بالبابريكا مع خضار سوتيه",
+     "Paprika chicken breast with sautéed vegetables"
+    ],
+    "kcal": 520
+   }
+  },
+  {
+   "s": "mushroom-steak",
+   "c": "grill",
+   "n": [
+    "ستيك لحمة بالمشروم",
+    "Steak with mushroom sauce"
+   ],
+   "pr": 320,
+   "old": 360,
+   "im": [
+    "fsteak"
+   ],
+   "sd": 40,
+   "age": 20,
+   "x": {
+    "sh": [
+     "ستيك 250 جم مع رز وصوص مشروم",
+     "A 250 g steak with rice and mushroom sauce"
+    ]
+   }
+  },
+  {
+   "s": "shawarma-plate",
+   "c": "grill",
+   "n": [
+    "طبق شاورما لحمة",
+    "Beef shawarma plate"
+   ],
+   "pr": 185,
+   "im": [
+    "fshawplate"
+   ],
+   "sd": 85,
+   "age": 60,
+   "x": {
+    "sh": [
+     "شاورما لحمة مع رز وبطاطس وفلفل",
+     "Beef shawarma with rice, fries and peppers"
+    ]
+   }
+  },
+  {
+   "s": "classic-burger",
+   "c": "sandwich",
+   "n": [
+    "برجر كلاسيك",
+    "Classic burger"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "سنجل",
+       "Single"
+      ],
+      [
+       "دبل",
+       "Double"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    135,
+    185
+   ],
+   "pr": 135,
+   "im": [
+    "fburger"
+   ],
+   "sd": 160,
+   "age": 90,
+   "feat": true,
+   "x": {
+    "sh": [
+     "لحمة 150 جم وجبنة شيدر وخس وطماطم",
+     "150 g beef, cheddar, lettuce and tomato"
+    ]
+   }
+  },
+  {
+   "s": "smoky-double",
+   "c": "sandwich",
+   "n": [
+    "سموكي دبل برجر",
+    "Smoky double burger"
+   ],
+   "pr": 210,
+   "im": [
+    "fsmoky"
+   ],
+   "sd": 70,
+   "age": 5,
+   "x": {
+    "sh": [
+     "طبقتين لحمة وبيض وبيكون بقري وصوص مدخّن",
+     "Two patties, egg, beef bacon and smoky sauce"
+    ],
+    "hot": "1"
+   }
+  },
+  {
+   "s": "chicken-shawarma",
+   "c": "sandwich",
+   "n": [
+    "شاورما فراخ",
+    "Chicken shawarma"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "عادي",
+       "Regular"
+      ],
+      [
+       "كبير",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    85,
+    115
+   ],
+   "pr": 85,
+   "im": [
+    "fshawarma"
+   ],
+   "sd": 210,
+   "age": 90,
+   "feat": true,
+   "x": {
+    "sh": [
+     "فراخ متبلة وتومية ومخلل، مع بطاطس",
+     "Spiced chicken, garlic sauce and pickles, with fries"
+    ]
+   }
+  },
+  {
+   "s": "beef-shawarma",
+   "c": "sandwich",
+   "n": [
+    "شاورما لحمة سوري",
+    "Syrian beef shawarma"
+   ],
+   "pr": 105,
+   "im": [
+    "fdoner"
+   ],
+   "sd": 90,
+   "age": 60,
+   "x": {
+    "sh": [
+     "لحمة في عيش شامي مع طحينة وبصل",
+     "Beef in pita with tahini and onion"
+    ]
+   }
+  },
+  {
+   "s": "taameya",
+   "c": "sandwich",
+   "n": [
+    "سندوتش طعمية",
+    "Falafel sandwich"
+   ],
+   "pr": 25,
+   "old": 30,
+   "im": [
+    "ftaameya"
+   ],
+   "sd": 300,
+   "age": 90,
+   "x": {
+    "sh": [
+     "طعمية سخنة وسلطة وطحينة",
+     "Hot falafel, salad and tahini"
+    ],
+    "veg": true
+   }
+  },
+  {
+   "s": "pepperoni-pizza",
+   "c": "pizza",
+   "n": [
+    "بيتزا بيبروني",
+    "Pepperoni pizza"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "وسط",
+       "Medium"
+      ],
+      [
+       "كبيرة",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    175,
+    230
+   ],
+   "pr": 175,
+   "im": [
+    "fpepperoni"
+   ],
+   "sd": 75,
+   "age": 50,
+   "x": {
+    "sh": [
+     "بيبروني بقري وموتزاريلا",
+     "Beef pepperoni and mozzarella"
+    ],
+    "hot": "1"
+   }
+  },
+  {
+   "s": "bbq-chicken-pizza",
+   "c": "pizza",
+   "n": [
+    "بيتزا فراخ باربكيو",
+    "BBQ chicken pizza"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "وسط",
+       "Medium"
+      ],
+      [
+       "كبيرة",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    190,
+    245
+   ],
+   "pr": 190,
+   "im": [
+    "fpizzaveg"
+   ],
+   "sd": 50,
+   "age": 4,
+   "x": {
+    "sh": [
+     "فراخ وبصل وصوص باربكيو",
+     "Chicken, onion and barbecue sauce"
+    ]
+   }
+  },
+  {
+   "s": "arrabbiata",
+   "c": "pizza",
+   "n": [
+    "مكرونة أرابياتا",
+    "Penne arrabbiata"
+   ],
+   "pr": 110,
+   "im": [
+    "farrabbiata"
+   ],
+   "sd": 45,
+   "age": 40,
+   "x": {
+    "sh": [
+     "بيني بصوص طماطم حار وتوم وريحان",
+     "Penne in a hot tomato, garlic and basil sauce"
+    ],
+    "hot": "2",
+    "veg": true
+   }
+  },
+  {
+   "s": "green-salad",
+   "c": "starters",
+   "n": [
+    "سلطة خضرا",
+    "Green salad"
+   ],
+   "pr": 45,
+   "im": [
+    "fsalad"
+   ],
+   "sd": 70,
+   "age": 90,
+   "x": {
+    "sh": [
+     "خس وخيار وطماطم وصوص ليمون",
+     "Lettuce, cucumber, tomato, lemon dressing"
+    ],
+    "veg": true,
+    "kcal": 120
+   }
+  },
+  {
+   "s": "hummus",
+   "c": "starters",
+   "n": [
+    "حمص بالطحينة",
+    "Hummus"
+   ],
+   "pr": 50,
+   "im": [
+    "fhummus"
+   ],
+   "sd": 55,
+   "age": 90,
+   "x": {
+    "sh": [
+     "بزيت زيتون وبابريكا",
+     "With olive oil and paprika"
+    ],
+    "veg": true
+   }
+  },
+  {
+   "s": "lentil-soup",
+   "c": "starters",
+   "n": [
+    "شوربة عدس",
+    "Lentil soup"
+   ],
+   "pr": 55,
+   "im": [
+    "flentil"
+   ],
+   "sd": 40,
+   "age": 30,
+   "x": {
+    "sh": [
+     "مع عيش محمص وليمون",
+     "With toasted bread and lemon"
+    ],
+    "veg": true
+   }
+  },
+  {
+   "s": "fries",
+   "c": "starters",
+   "n": [
+    "بطاطس محمرة",
+    "Fries"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "صغيرة",
+       "Small"
+      ],
+      [
+       "كبيرة",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    40,
+    60
+   ],
+   "pr": 40,
+   "im": [
+    "ffries"
+   ],
+   "sd": 180,
+   "age": 90,
+   "x": {
+    "veg": true
+   }
+  },
+  {
+   "s": "baklava",
+   "c": "sweets",
+   "n": [
+    "بقلاوة بالفستق",
+    "Pistachio baklava"
+   ],
+   "pr": 70,
+   "im": [
+    "fbaklava"
+   ],
+   "sd": 80,
+   "age": 90,
+   "x": {
+    "sh": [
+     "3 قطع بالسمنة البلدي",
+     "3 pieces, made with ghee"
+    ]
+   }
+  },
+  {
+   "s": "berry-cheesecake",
+   "c": "sweets",
+   "n": [
+    "تشيز كيك بالتوت",
+    "Berry cheesecake"
+   ],
+   "pr": 95,
+   "old": 110,
+   "im": [
+    "fcheesecake"
+   ],
+   "sd": 45,
+   "age": 30
+  },
+  {
+   "s": "brownies",
+   "c": "sweets",
+   "n": [
+    "براونيز شوكولاتة",
+    "Chocolate brownies"
+   ],
+   "pr": 65,
+   "im": [
+    "fchoc"
+   ],
+   "sd": 35,
+   "age": 6,
+   "x": {
+    "sh": [
+     "طبقات شوكولاتة مع شريحة برتقال",
+     "Layers of chocolate with a slice of orange"
+    ]
+   }
+  },
+  {
+   "s": "berry-crumble",
+   "c": "sweets",
+   "n": [
+    "آيس كريم بكرامبل التوت",
+    "Berry crumble and ice cream"
+   ],
+   "pr": 75,
+   "im": [
+    "ficecream"
+   ],
+   "sd": 25,
+   "age": 20,
+   "x": {
+    "sh": [
+     "بولة فانيليا على كرامبل توت سخن",
+     "Vanilla on warm berry crumble"
+    ]
+   }
+  },
+  {
+   "s": "lemon-mint",
+   "c": "drinks",
+   "n": [
+    "ليمون نعناع",
+    "Lemon and mint"
+   ],
+   "pr": 40,
+   "im": [
+    "flemon"
+   ],
+   "sd": 150,
+   "age": 90,
+   "x": {
+    "veg": true
+   }
+  },
+  {
+   "s": "mango-juice",
+   "c": "drinks",
+   "n": [
+    "عصير مانجا",
+    "Mango juice"
+   ],
+   "pr": 50,
+   "im": [
+    "fmango"
+   ],
+   "sd": 90,
+   "age": 90,
+   "x": {
+    "veg": true
+   }
+  },
+  {
+   "s": "berry-lemonade",
+   "c": "drinks",
+   "n": [
+    "ليمونادة توت",
+    "Berry lemonade"
+   ],
+   "pr": 45,
+   "im": [
+    "fstrawberry"
+   ],
+   "sd": 30,
+   "age": 30,
+   "stock": 0,
+   "x": {
+    "veg": true
+   }
+  },
+  {
+   "s": "mint-tea",
+   "c": "drinks",
+   "n": [
+    "شاي بالنعناع",
+    "Mint tea"
+   ],
+   "pr": 30,
+   "im": [
+    "ftea"
+   ],
+   "sd": 60,
+   "age": 90,
+   "x": {
+    "sh": [
+     "براد يكفي اتنين",
+     "A pot for two"
+    ],
+    "ppl": 2,
+    "veg": true
+   }
+  }
+ ],
+ "credits": {
+  "fmixgrill": "cc0 https://www.rawpixel.com/image/5907518/photo-image-public-domain-plant-green",
+  "fchicken": "cc0 https://www.flickr.com/photos/151415985@N06/36888489224",
+  "ftawook": "cc0 https://www.rawpixel.com/image/5904782/photo-image-public-domain-summer-food",
+  "fsteak": "cc0 https://wordpress.org/photos/photo/13769ce12d/",
+  "fkofta": "pdm https://www.flickr.com/photos/68319403@N00/24995573542",
+  "fburger": "cc0 https://www.flickr.com/photos/198895458@N04/53097399019",
+  "fsmoky": "cc0 https://www.rawpixel.com/image/448120/free-photo-image-burger-hamburger-food",
+  "fshawarma": "cc0 https://www.flickr.com/photos/195390427@N03/52140128548",
+  "fdoner": "pdm https://www.flickr.com/photos/49399018@N00/31087678242",
+  "ftaameya": "cc0 https://www.rawpixel.com/image/448189/free-photo-image-falafel-sandwich-bread",
+  "fpizzaveg": "pdm https://www.flickr.com/photos/123529748@N03/18092872879",
+  "fpepperoni": "pdm https://www.flickr.com/photos/91355143@N05/27505724630",
+  "farrabbiata": "cc0 https://www.flickr.com/photos/35034347371@N01/112084560",
+  "fsalad": "cc0 https://www.rawpixel.com/image/5925656/photo-image-public-domain-plant-green",
+  "fhummus": "cc0 https://www.rawpixel.com/image/5921833/photo-image-public-domain-food-pizza",
+  "flentil": "cc0 https://www.flickr.com/photos/35034347371@N01/830727",
+  "ffries": "cc0 https://www.flickr.com/photos/137346712@N07/25066497079",
+  "fbaklava": "cc0 https://wordpress.org/photos/photo/34364bf44a/",
+  "fcheesecake": "pdm https://www.flickr.com/photos/154153748@N08/33317651184",
+  "fchoc": "cc0 https://www.flickr.com/photos/137643065@N06/23698710074",
+  "ficecream": "cc0 https://www.flickr.com/photos/47121680@N00/51787829677",
+  "flemon": "cc0 https://wordpress.org/photos/photo/75864ff902/",
+  "fmango": "cc0 https://wordpress.org/photos/photo/7576a9e770/",
+  "fstrawberry": "cc0 https://www.flickr.com/photos/157635012@N07/43108065435",
+  "ftea": "cc0 https://wordpress.org/photos/photo/7316225090/",
+  "hfood": "cc0 https://wordpress.org/photos/photo/762680fd59/",
+  "fshawplate": "cc0 https://wordpress.org/photos/photo/7986a25dbc/"
+ }
+}

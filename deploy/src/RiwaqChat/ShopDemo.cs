@@ -5,6 +5,10 @@
 // visitor sends is kept (ShopActions.Run lets only the cart's sum and the search through). ?t=<template> shows it in any template
 // open to merchants (ShopTemplates.IsOpen), so a held one stays hidden here too.
 // Its account (Stores slug "sellystore-demo") can't sign in, has no chat (status suspended) and counts as the platform's own (IsAdmin).
+// A template made for one kind of shop can have a sample store of its own (meta "demo": "<kit>"): «سُفرة» shows a restaurant,
+// demo-food.<domain> from App_Data/shopdemo-food (the user 2026-12-03, seeing cameras in the restaurant template: «هو دا قالب جديد
+// للمطاعم؟!!»). ?t= of a template that lives in the other sample store goes there (Elsewhere, a 302), so every link that only knows
+// demo.<domain>/?t=<id> (the dashboard, the app, sellystore.online, the bar on top) lands on the right one.
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
@@ -22,22 +26,31 @@ namespace RiwaqChat
     public static class ShopDemo
     {
         public const string Slug = "demo";                     // a name merchants can't take (Shops.Names)
-        const string StoreSlug = "sellystore-demo", Email = "shopdemo@sellybot.online", HashKey = "ShopDemoHash";
-        static int known = -1;                                 // the demo store's id: -1 = not looked up yet, 0 = none
-        const int Version = 3;                                 // raise it when Build changes: the store is built again on the next start
+        const int Version = 3;                                 // raise it when Build changes: the stores are built again on the next start
+
+        // one sample store: its link, its account, its files and where its build is noted. Key = the meta "demo" of the templates it's for
+        sealed class Kit { public string Key, Slug, StoreSlug, Email, Dir, HashKey; public int Known = -1; }   // Known: -1 = not looked up, 0 = none
+        static readonly Kit[] Kits =
+        {
+            new Kit { Key = "", Slug = Slug, StoreSlug = "sellystore-demo", Email = "shopdemo@sellybot.online", Dir = "shopdemo", HashKey = "ShopDemoHash" },
+            new Kit { Key = "food", Slug = "demo-food", StoreSlug = "sellystore-demo-food", Email = "shopdemo-food@sellybot.online", Dir = "shopdemo-food", HashKey = "ShopDemoHashFood" },
+        };
+        public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 
         // started with the site, away from the first request (the pictures may go to R2). A deploy starts a second copy of the site
-        // and then stops the first: whichever copy is left keeps trying every 30 seconds until the store is built (Sync says so).
+        // and then stops the first: whichever copy is left keeps trying every 30 seconds until the stores are built (Sync says so).
         public static void Start()
         {
             try
             {
                 HostingEnvironment.QueueBackgroundWorkItem(async ct =>
                 {
-                    var dir = HostingEnvironment.MapPath("~/App_Data/shopdemo");
-                    for (int i = 0; i < 40 && !ct.IsCancellationRequested; i++)
+                    var left = Kits.ToList();
+                    for (int i = 0; i < 40 && left.Count > 0 && !ct.IsCancellationRequested; i++)
                     {
-                        try { using (var c = Db.Open()) if (Sync(c, dir)) return; } catch (Exception ex) { Log.Error(ex); }
+                        foreach (var k in left.ToArray())
+                            try { using (var c = Db.Open()) if (Sync(c, k, HostingEnvironment.MapPath("~/App_Data/" + k.Dir))) left.Remove(k); } catch (Exception ex) { Log.Error(ex); }
+                        if (left.Count == 0) return;
                         try { await Task.Delay(TimeSpan.FromSeconds(30), ct); } catch (TaskCanceledException) { return; }
                     }
                 });
@@ -45,23 +58,48 @@ namespace RiwaqChat
             catch (Exception ex) { Log.Error(ex); }   // never stop the site over this
         }
 
-        public static int Id(SqlConnection c)
+        static int IdOf(SqlConnection c, Kit k)
         {
-            if (known >= 0) return known;
-            using (var cmd = Db.Cmd(c, "SELECT TOP 1 s.Id FROM dbo.Stores s JOIN dbo.Shops sh ON sh.StoreId=s.Id WHERE s.Slug=@s AND s.OwnerEmail=@e AND sh.Slug=@d", "@s", StoreSlug, "@e", Email, "@d", Slug))
-            { var v = cmd.ExecuteScalar(); known = v == null ? 0 : (int)v; }
-            return known;
+            if (k.Known >= 0) return k.Known;
+            using (var cmd = Db.Cmd(c, "SELECT TOP 1 s.Id FROM dbo.Stores s JOIN dbo.Shops sh ON sh.StoreId=s.Id WHERE s.Slug=@s AND s.OwnerEmail=@e AND sh.Slug=@d", "@s", k.StoreSlug, "@e", k.Email, "@d", k.Slug))
+            { var v = cmd.ExecuteScalar(); k.Known = v == null ? 0 : (int)v; }
+            return k.Known;
         }
-        public static bool Is(SqlConnection c, Shop sh) { return sh != null && sh.Slug == Slug && sh.StoreId == Id(c); }
+        public static int Id(SqlConnection c) { return IdOf(c, Kits[0]); }
+        public static bool Is(SqlConnection c, Shop sh) { return sh != null && Kits.Any(k => sh.Slug == k.Slug && sh.StoreId == IdOf(c, k)); }
 
         // where the dashboard shows it; null until it's built
         public static string Url(SqlConnection c) { return Id(c) > 0 ? Shops.Address(Slug) : null; }
 
+        // the sample store a template is shown in: its own kit (meta "demo") once that one is built, else the general one
+        static Kit KitFor(SqlConnection c, string template)
+        {
+            var card = ShopTemplates.Cards().FirstOrDefault(x => x.Id == template);
+            var k = card == null || string.IsNullOrEmpty(card.Demo) ? null : Kits.FirstOrDefault(x => x.Key == card.Demo);
+            return k != null && IdOf(c, k) > 0 ? k : Kits[0];
+        }
+        static string Asked(SqlConnection c, string query)
+        {
+            var m = Regex.Match(query ?? "", "[?&]t=([a-z]{3,16})(&|$)");
+            return m.Success && ShopTemplates.IsOpen(c, m.Groups[1].Value) ? m.Groups[1].Value : null;
+        }
+
+        // a page of a sample store that belongs in the other one: where to send it (a 302), or null. ?t= of a template of the other kit
+        // goes to that kit's front page; a kit of its own whose templates are all held sends its visitors to the general one.
+        public static string Elsewhere(SqlConnection c, Shop sh, string query)
+        {
+            var here = Kits.FirstOrDefault(k => k.Slug == sh.Slug); if (here == null) return null;
+            var t = Asked(c, query);
+            if (t == null) return here == Kits[0] || ShopTemplates.Cards().Any(x => x.Demo == here.Key && ShopTemplates.IsOpen(c, x.Id)) ? null : Shops.Address(Kits[0].Slug) + "/";
+            var want = KitFor(c, t);
+            return want == here ? null : Shops.Address(want.Slug) + "/?t=" + t;
+        }
+
         // the look a visit gets: its own, in the template the address asks for (?t=), when merchants may pick that one
         public static Dictionary<string, object> Look(SqlConnection c, Dictionary<string, object> look, string query)
         {
-            var m = Regex.Match(query ?? "", "[?&]t=([a-z]{3,16})(&|$)");
-            if (m.Success && ShopTemplates.IsOpen(c, m.Groups[1].Value)) look["template"] = m.Groups[1].Value;
+            var t = Asked(c, query);
+            if (t != null) look["template"] = t;
             return look;
         }
         // the templates the bar on top offers: [id, name] in the order merchants see them
@@ -71,8 +109,18 @@ namespace RiwaqChat
             return ShopTemplates.Cards().Where(x => open.Contains(x.Id)).Select(x => (object)new[] { x.Id, x.Name[0], x.Name[1] }).ToArray();
         }
 
+        // A build that stopped halfway (a deploy ends the old copy of the site) left a store with only some of the products and its
+        // page never published; its files' hash was already noted from an earlier build, so it was never made again (live «دكّانة»
+        // until 2026-12-03: 12 of 25 products, the plain new-store look). Build sets the page to draft first and publishes it last, so
+        // a published page = the last build finished.
+        static bool Finished(SqlConnection c, Kit k)
+        {
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Shops WHERE StoreId=@s AND Status='live' AND Live IS NOT NULL", "@s", IdOf(c, k)))
+                return (int)cmd.ExecuteScalar() > 0;
+        }
+
         // true = the store is as the files say (or can't be made: logged); false = another copy is building it now, try again later
-        public static bool Sync(SqlConnection c, string dir)
+        static bool Sync(SqlConnection c, Kit k, string dir)
         {
             if (!Shops.Ready || string.IsNullOrEmpty(dir) || !File.Exists(Path.Combine(dir, "demo.json"))) return true;
             string raw = File.ReadAllText(Path.Combine(dir, "demo.json"), Encoding.UTF8).TrimStart('﻿');
@@ -84,43 +132,47 @@ namespace RiwaqChat
                 foreach (var f in pics) all.Append('\0').Append(Path.GetFileName(f)).Append('\0').Append(new FileInfo(f).Length);
                 hash = BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(all.ToString()))).Replace("-", "").ToLowerInvariant();
             }
-            if (Billing.Get(c, HashKey) == hash && Id(c) > 0) return true;   // nothing changed
+            if (Billing.Get(c, k.HashKey) == hash && IdOf(c, k) > 0 && Finished(c, k)) return true;   // nothing changed
 
             // one copy at a time (the two copies of the site overlap for a moment after a deploy); the other one just leaves it
-            using (var cmd = Db.Cmd(c, "DECLARE @r INT; EXEC @r = sp_getapplock @Resource='shopdemo', @LockMode='Exclusive', @LockOwner='Session', @LockTimeout=0; SELECT @r")) if ((int)cmd.ExecuteScalar() < 0) return false;
+            string lk = "shopdemo" + k.Key;
+            using (var cmd = Db.Cmd(c, "DECLARE @r INT; EXEC @r = sp_getapplock @Resource=@lk, @LockMode='Exclusive', @LockOwner='Session', @LockTimeout=0; SELECT @r", "@lk", lk)) if ((int)cmd.ExecuteScalar() < 0) return false;
             try
             {
-                if (Billing.Get(c, HashKey) == hash && Id(c) > 0) return true;
-                Build(c, ShopJson.Obj(raw), Path.Combine(dir, "img"));
-                Billing.Set(c, HashKey, hash);
+                k.Known = -1;
+                if (Billing.Get(c, k.HashKey) == hash && IdOf(c, k) > 0 && Finished(c, k)) return true;
+                Build(c, k, ShopJson.Obj(raw), Path.Combine(dir, "img"));
+                Billing.Set(c, k.HashKey, hash);
                 return true;
             }
             finally
             {
-                known = -1;
-                using (var cmd = Db.Cmd(c, "EXEC sp_releaseapplock @Resource='shopdemo', @LockOwner='Session'")) cmd.ExecuteNonQuery();
+                k.Known = -1;
+                using (var cmd = Db.Cmd(c, "EXEC sp_releaseapplock @Resource=@lk, @LockOwner='Session'", "@lk", lk)) cmd.ExecuteNonQuery();
             }
         }
 
-        static void Build(SqlConnection c, Dictionary<string, object> j, string imgDir)
+        static void Build(SqlConnection c, Kit kit, Dictionary<string, object> j, string imgDir)
         {
             var name = ShopJson.List(ShopJson.At(j, "name")); string ar = ShopJson.Str(name.Count > 0 ? name[0] : "", 80), en = ShopJson.Str(name.Count > 1 ? name[1] : "", 80);
 
             // the account: made once, never one a person owns
             int id = 0; string owner = null;
-            using (var cmd = Db.Cmd(c, "SELECT Id, OwnerEmail FROM dbo.Stores WHERE Slug=@s", "@s", StoreSlug)) using (var r = cmd.ExecuteReader()) if (r.Read()) { id = (int)r["Id"]; owner = r["OwnerEmail"] as string; }
-            if (id != 0 && !string.Equals(owner, Email, StringComparison.OrdinalIgnoreCase)) { Log.Error(new InvalidOperationException("shopdemo: the name " + StoreSlug + " belongs to an account")); return; }
-            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Shops WHERE Slug=@d AND StoreId<>@i", "@d", Slug, "@i", id)) if ((int)cmd.ExecuteScalar() > 0) { Log.Error(new InvalidOperationException("shopdemo: a store already has the link " + Slug)); return; }
+            using (var cmd = Db.Cmd(c, "SELECT Id, OwnerEmail FROM dbo.Stores WHERE Slug=@s", "@s", kit.StoreSlug)) using (var r = cmd.ExecuteReader()) if (r.Read()) { id = (int)r["Id"]; owner = r["OwnerEmail"] as string; }
+            if (id != 0 && !string.Equals(owner, kit.Email, StringComparison.OrdinalIgnoreCase)) { Log.Error(new InvalidOperationException("shopdemo: the name " + kit.StoreSlug + " belongs to an account")); return; }
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Shops WHERE Slug=@d AND StoreId<>@i", "@d", kit.Slug, "@i", id)) if ((int)cmd.ExecuteScalar() > 0) { Log.Error(new InvalidOperationException("shopdemo: a store already has the link " + kit.Slug)); return; }
             if (id == 0)
             {
                 byte[] rnd = new byte[32]; using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(rnd);
                 using (var cmd = Db.Cmd(c, "INSERT INTO dbo.Stores (Slug, Name, OwnerEmail, PasswordHash, IsAdmin, MonthlyTokenLimit, Welcome, BotName) OUTPUT INSERTED.Id VALUES (@s, @n, @e, @h, 1, 0, NULL, '')",
-                    "@s", StoreSlug, "@n", ar, "@e", Email, "@h", Web.HashPassword(Convert.ToBase64String(rnd)))) id = (int)cmd.ExecuteScalar();
+                    "@s", kit.StoreSlug, "@n", ar, "@e", kit.Email, "@h", Web.HashPassword(Convert.ToBase64String(rnd)))) id = (int)cmd.ExecuteScalar();
             }
             using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET Name=@n, Status='suspended', IsAdmin=1 WHERE Id=@i", "@n", ar, "@i", id)) cmd.ExecuteNonQuery();
             var s = Db.StoreById(c, id);
             var sh = Shops.Create(c, s); if (sh == null) return;
-            using (var cmd = Db.Cmd(c, "UPDATE dbo.Shops SET Slug=@d, Name=@n, NameEn=@ne, Biz='general' WHERE StoreId=@i", "@d", Slug, "@n", ar, "@ne", en.Length > 0 ? (object)en : DBNull.Value, "@i", id)) cmd.ExecuteNonQuery();
+            var biz = ShopJson.Str(ShopJson.At(j, "biz"), 20); if (!ShopLook.Bizzes.Contains(biz)) biz = "general";
+            // draft until it's all in (Finished): a build cut short is made again on the next start
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Shops SET Slug=@d, Name=@n, NameEn=@ne, Biz=@b, Status='draft' WHERE StoreId=@i", "@d", kit.Slug, "@n", ar, "@ne", en.Length > 0 ? (object)en : DBNull.Value, "@b", biz, "@i", id)) cmd.ExecuteNonQuery();
 
             // what an older copy put in goes first: products, sections and their pictures
             var old = new List<string>(); using (var cmd = Db.Cmd(c, "SELECT Path FROM dbo.ShopImages WHERE StoreId=@s", "@s", id)) using (var r = cmd.ExecuteReader()) while (r.Read()) old.Add((string)r[0]);
@@ -169,7 +221,7 @@ namespace RiwaqChat
                     { "price", price }, { "old", ShopJson.Dec(ShopJson.At(p, "old")) }, { "unit", ShopJson.Str(ShopJson.At(p, "unit"), 20) }, { "feat", ShopJson.Bool(ShopJson.At(p, "feat")) },
                     { "track", track }, { "stock", stock }, { "out", "show" }, { "cats", cat > 0 ? new object[] { cat } : new object[0] }, { "main", cat },
                     { "options", opts.Select(o => (object)new Dictionary<string, object> { { "n", ShopJson.At(o, "n") }, { "v", ShopJson.At(o, "v") } }).ToArray() }, { "vars", vars.ToArray() },
-                    { "specs", ShopJson.At(p, "sp") ?? new object[0] },
+                    { "specs", ShopJson.At(p, "sp") ?? new object[0] }, { "extra", ShopJson.Sub(p, "x") },   // the template's own fields (meta extras: «سُفرة»'s short line, spicy, for how many)
                     { "images", ShopJson.List(ShopJson.At(p, "im")).Select(k => (object)pic(ShopJson.Str(k, 40))).Where(x => ((string)x).Length > 0).ToArray() }
                 };
                 int pid = ShopOwner.SaveProductFrom(c, sh, b, null);
@@ -178,13 +230,18 @@ namespace RiwaqChat
             }
 
             // its settings: delivery with a free line, a place and opening hours, no phone or WhatsApp (they'd be someone's)
+            // (demo.json "settings" may give its own hours and address, "ship" and "order": a restaurant's is minutes away, not days)
             sh = Shops.ByStore(c, id);
-            var set = ShopLook.CleanSettings(new Dictionary<string, object>
+            var js = ShopJson.Sub(j, "settings"); var jc = ShopJson.Sub(js, "contact"); var jship = ShopJson.Sub(js, "ship");
+            var input = new Dictionary<string, object>
             {
-                { "contact", new Dictionary<string, object> { { "phone", "" }, { "wa", "" }, { "email", "" }, { "address", "القاهرة، مصر" }, { "hours", "كل يوم من 10 الصبح لـ 10 بالليل" }, { "waBtn", false } } },
-                { "ship", new Dictionary<string, object> { { "mode", "flat" }, { "fee", 50 }, { "freeOver", 1500 }, { "days", "1-3" } } },
+                { "contact", new Dictionary<string, object> { { "phone", "" }, { "wa", "" }, { "email", "" }, { "address", ShopJson.Str(ShopJson.At(jc, "address"), 200).Length > 0 ? ShopJson.At(jc, "address") : "القاهرة، مصر" },
+                    { "hours", ShopJson.Str(ShopJson.At(jc, "hours"), 100).Length > 0 ? ShopJson.At(jc, "hours") : "كل يوم من 10 الصبح لـ 10 بالليل" }, { "waBtn", false } } },
+                { "ship", jship.Count > 0 ? jship : new Dictionary<string, object> { { "mode", "flat" }, { "fee", 50 }, { "freeOver", 1500 }, { "days", "1-3" } } },
                 { "returnsDays", 14 }
-            }, sh.Settings);
+            };
+            if (ShopJson.Sub(js, "order").Count > 0) input["order"] = ShopJson.Sub(js, "order");
+            var set = ShopLook.CleanSettings(input, sh.Settings);
             set["shipSeen"] = true; set["returnsSeen"] = true;
             Shops.SaveSettings(c, sh, set);
 
@@ -199,6 +256,10 @@ namespace RiwaqChat
             look["langs"] = "both"; look["first"] = "ar";
             look["ann"] = new Dictionary<string, object> { { "on", true }, { "text", ShopJson.At(j, "ann") }, { "link", "" } };
             if (slides.Length > 0) look["hero"] = slides[0];
+            // a kit of its own opens in its template («سُفرة»), with that template's choices (look.opts "<id>.<k>") and a light or dark start
+            var tpl = ShopJson.Str(ShopJson.At(j, "template"), 16); if (ShopLook.Templates.Contains(tpl)) look["template"] = tpl;
+            var mode = ShopJson.Str(ShopJson.At(j, "mode"), 8); if (mode.Length > 0) look["mode"] = mode;
+            if (ShopJson.Sub(j, "opts").Count > 0) look["opts"] = ShopJson.Sub(j, "opts");
             look["sections"] = new object[]
             {
                 new Dictionary<string, object> { { "t", "slider" }, { "on", slides.Length > 1 }, { "items", slides.Skip(1).ToArray() } },

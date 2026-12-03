@@ -821,7 +821,7 @@ namespace RiwaqChat
     // A new template is only its files: nothing here names them.
     public static class ShopTemplates
     {
-        public class Card { public string Id; public string[] Name; public string For; public int Sort; public bool Hold; public bool Catalog; }   // Hold: waits until the admin ticks it · Catalog: a showroom («معرض»), meta "catalog": true
+        public class Card { public string Id; public string[] Name; public string For; public int Sort; public bool Hold; public bool Catalog; public string Demo; }   // Hold: waits until the admin ticks it · Catalog: a showroom («معرض»), meta "catalog": true · Demo: its own sample store (ShopDemo's kits), meta "demo": "food"
         static Card[] cards; static DateTime until;
         public static Card[] Cards()
         {
@@ -835,7 +835,7 @@ namespace RiwaqChat
                     {
                         var id = System.IO.Path.GetFileNameWithoutExtension(f); if (!Regex.IsMatch(id, "^[a-z]{3,16}$") || !System.IO.File.Exists(System.IO.Path.ChangeExtension(f, ".css"))) continue;
                         var meta = System.IO.Path.Combine(dir, id + ".meta.json"); var m = System.IO.File.Exists(meta) ? ShopJson.Obj(System.IO.File.ReadAllText(meta, System.Text.Encoding.UTF8)) : new Dictionary<string, object>(); var n = ShopJson.List(ShopJson.At(m, "n"));
-                        l.Add(new Card { Id = id, Name = new[] { n.Count > 0 ? ShopJson.Str(n[0], 40) : id, n.Count > 1 ? ShopJson.Str(n[1], 40) : id }, For = ShopJson.Str(ShopJson.At(m, "for"), 200), Sort = ShopJson.Int(ShopJson.At(m, "sort"), 100), Hold = ShopJson.Bool(ShopJson.At(m, "hold")), Catalog = ShopJson.Bool(ShopJson.At(m, "catalog")) });
+                        l.Add(new Card { Id = id, Name = new[] { n.Count > 0 ? ShopJson.Str(n[0], 40) : id, n.Count > 1 ? ShopJson.Str(n[1], 40) : id }, For = ShopJson.Str(ShopJson.At(m, "for"), 200), Sort = ShopJson.Int(ShopJson.At(m, "sort"), 100), Hold = ShopJson.Bool(ShopJson.At(m, "hold")), Catalog = ShopJson.Bool(ShopJson.At(m, "catalog")), Demo = ShopJson.Str(ShopJson.At(m, "demo"), 16) });
                     }
             }
             catch (Exception ex) { Log.Error(ex); if (c != null) return c; }
