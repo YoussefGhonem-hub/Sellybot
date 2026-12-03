@@ -5326,6 +5326,7 @@
       document.querySelectorAll("[data-auth]").forEach(function (x) { x.classList.toggle("on", x === b); });
       $("authSeg").classList.toggle("sign", mode === "signup");
       $("loginForm").hidden = mode !== "login"; $("signupForm").hidden = mode !== "signup";
+      if (mode === "signup") sbHit("form", sbHitAd() ? "ad" : "other");   // «🎯 من الإعلان للاشتراك»: the form opened
       $("authTitle").textContent = AUTH_TEXT[mode][0]; $("authSub").textContent = AUTH_TEXT[mode][1];
       var first = (mode === "login" ? $("lEmail") : $("sName")); if (matchMedia("(hover:hover)").matches) first.focus();
     };
@@ -5358,15 +5359,22 @@
     if (d.charAt(0) === "0" || d.length < 10 || d.length > 15) return null;
     return d.indexOf("20") === 0 && !/^201[0125]\d{8}$/.test(d) ? null : d;
   }
+  // «🎯 من الإعلان للاشتراك» (Funnel.cs): the sign-up form opened (once per tab session) and why a sign-up was refused; nothing about the visitor is kept
+  function sbHitAd() { return /[?&](fbclid=|utm_source=(fb|facebook|ig|instagram|meta))/i.test(location.search) || /(^|; )_fbc=/.test(document.cookie); }
+  function sbHit(page, src) {
+    if (page === "form") { try { if (sessionStorage.getItem("sb-hit-form")) return; sessionStorage.setItem("sb-hit-form", "1"); } catch (e) {} }
+    src = String(src || "other").toLowerCase().replace(/[^a-z_]/g, "").slice(0, 24); if (src.length < 2) src = "other";
+    try { fetch("api/plans.ashx?action=hit", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" }, body: JSON.stringify({ page: page, src: src }) }).catch(function () {}); } catch (e) {}
+  }
   $("signupForm").onsubmit = async function (e) {
     e.preventDefault(); setMsg("sMsg", ""); $("sBtn").classList.add("loading");
     try {
-      if (!signupPhone($("sPhone").value)) { setMsg("sMsg", "اكتب رقمك على الواتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر)."); $("sPhone").focus(); shake(); return; }
-      if ($("sPass").value.length < 8) { setMsg("sMsg", "الباسورد لازم يكون 8 حروف على الأقل."); $("sPass").focus(); shake(); return; }
+      if (!signupPhone($("sPhone").value)) { sbHit("err", "bad_phone"); setMsg("sMsg", "اكتب رقمك على الواتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر)."); $("sPhone").focus(); shake(); return; }
+      if ($("sPass").value.length < 8) { sbHit("err", "weak_password"); setMsg("sMsg", "الباسورد لازم يكون 8 حروف على الأقل."); $("sPass").focus(); shake(); return; }
       me = await api("api/auth.ashx?action=signup", { method: "POST", json: { name: $("sName").value, slug: $("sSlug").value, email: $("sEmail").value, phone: $("sPhone").value, password: $("sPass").value } });
       if (window.sbTrack) window.sbTrack("CompleteRegistration", {}, { eid: me && me.ads && me.ads.eid, xid: me && me.ads && me.ads.xid, em: $("sEmail").value });   // Sellybot's ads (pixel.js, SellyAds.cs): a new account
       showApp(true); toast("تم إنشاء متجرك 🎉 اختار باقتك عشان تبدأ");   // a web account starts with no plan and no trial: «باقتي» comes next (applyLock)
-    } catch (err) { setMsg("sMsg", err.message); shake(); }
+    } catch (err) { sbHit("err", err.code || (err.status ? "server" : "network")); setMsg("sMsg", err.message); shake(); }
     finally { $("sBtn").classList.remove("loading"); }
   };
 

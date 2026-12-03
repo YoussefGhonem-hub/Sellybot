@@ -1071,6 +1071,8 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                         case "pay-qr": if (post) PayQrUpload(c, b, res); else if (!Billing.PayQrServe(c, res)) Web.Error(res, 404, "not_found"); return;
                         // «👥 التجار» (MerchantReach.cs): their numbers and activity, a message to them from Sellybot's WhatsApp, the welcome message
                         case "merchants": Web.Json(res, 200, MerchantReach.List(c)); return;
+                        // «🎯 من الإعلان للاشتراك» (Funnel.cs): the steps from a visit to a paid plan, and what's wrong with them
+                        case "funnel": { int fd; Web.Json(res, 200, Funnel.Json(c, int.TryParse(req.QueryString["days"], out fd) ? fd : 14, req.QueryString["brief"] == "1")); return; }
                         case "merchants-send": if (!post) break; MerchantReach.Send(c, b, res); return;
                         case "app-notify": if (post) AppNotify.Send(c, adminId, b, res); else Web.Json(res, 200, AppNotify.State(c)); return;   // «🔔 إشعار للأبلكيشن»
                         case "merchants-results": MerchantReach.Results(c, req, res); return;
@@ -2001,6 +2003,8 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
                         return;
                     }
                     if (post && req.QueryString["action"] == "trial") { FreeTrial.Start(ctx, c, res); return; }
+                    // a visit to start / pricing / the sign-up form, or the form's error (Funnel.cs): counted per Cairo day, nothing about the visitor kept
+                    if (post && req.QueryString["action"] == "hit") { Funnel.Hit(ctx, c, res); return; }
                     if (post || req.QueryString["mine"] == "1") { Mine(ctx, c, post); return; }
                     var wa = Billing.WhatsApp(c);
                     Web.Json(res, 200, new Dictionary<string, object>

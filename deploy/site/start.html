@@ -1152,5 +1152,12 @@
 })();
 </script>
 <script src="widget.js?v=20261203k" data-store="sellybot" defer></script>
+<script>
+// «🎯 من الإعلان للاشتراك» (Funnel.cs): one visit per tab session, from an ad or not (fbclid / utm / Meta's _fbc cookie); nothing about the visitor is kept
+(function () { try { if (sessionStorage.getItem("sb-hit-start")) return; sessionStorage.setItem("sb-hit-start", "1"); } catch (e) {}
+  var ad = /[?&](fbclid=|utm_source=(fb|facebook|ig|instagram|meta))/i.test(location.search) || /(^|; )_fbc=/.test(document.cookie);
+  try { fetch("api/plans.ashx?action=hit", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" }, body: JSON.stringify({ page: "start", src: ad ? "ad" : "other" }) }).catch(function () {}); } catch (e) {}
+})();
+</script>
 </body>
 </html>
