@@ -48,6 +48,10 @@ IF OBJECT_ID('dbo.StatsConf') IS NULL
 IF OBJECT_ID('dbo.StatsCosts') IS NULL
   CREATE TABLE dbo.StatsCosts(StoreId INT NOT NULL REFERENCES dbo.Stores(Id) ON DELETE CASCADE, NameKey NVARCHAR(150) NOT NULL, Name NVARCHAR(150) NOT NULL,
     Cost DECIMAL(12,2) NOT NULL, UpdatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(), PRIMARY KEY(StoreId, NameKey));
+-- the owner's sales goal for a month, one per page: '' = every source («📊 تحليلات متجري»), 'shopify', 'eo' (their pages' «📊 التحليلات»)
+IF OBJECT_ID('dbo.StatsGoals') IS NULL
+  CREATE TABLE dbo.StatsGoals(StoreId INT NOT NULL REFERENCES dbo.Stores(Id) ON DELETE CASCADE, Src NVARCHAR(10) NOT NULL, Goal DECIMAL(14,2) NOT NULL,
+    UpdatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(), PRIMARY KEY(StoreId, Src));
 -- once: the full analytics from «المتقدمة» (the super admin can change it), and a line on the plans' cards
 IF NOT EXISTS (SELECT 1 FROM dbo.Migrations WHERE Name = 'stats')
 BEGIN
@@ -115,6 +119,21 @@ END";
                 using (var cmd = Db.Cmd(c, @"UPDATE dbo.StatsCosts SET Cost=@c, Name=@n, UpdatedAt=SYSUTCDATETIME() WHERE StoreId=@s AND NameKey=@k;
                     IF @@ROWCOUNT = 0 INSERT INTO dbo.StatsCosts(StoreId, NameKey, Name, Cost) VALUES(@s, @k, @n, @c);", "@s", storeId, "@k", key, "@n", name, "@c", cost.Value)) cmd.ExecuteNonQuery();
             else using (var cmd = Db.Cmd(c, "DELETE FROM dbo.StatsCosts WHERE StoreId=@s AND NameKey=@k", "@s", storeId, "@k", key)) cmd.ExecuteNonQuery();
+            Forget(storeId);
+        }
+
+        public static decimal? GoalOf(SqlConnection c, int storeId, string src)
+        {
+            using (var cmd = Db.Cmd(c, "SELECT Goal FROM dbo.StatsGoals WHERE StoreId=@s AND Src=@src", "@s", storeId, "@src", src ?? ""))
+            { var v = cmd.ExecuteScalar(); return v is decimal ? (decimal?)v : null; }
+        }
+
+        public static void SaveGoal(SqlConnection c, int storeId, string src, decimal? goal)
+        {
+            if (goal.HasValue && goal.Value > 0)
+                using (var cmd = Db.Cmd(c, @"UPDATE dbo.StatsGoals SET Goal=@g, UpdatedAt=SYSUTCDATETIME() WHERE StoreId=@s AND Src=@src;
+                    IF @@ROWCOUNT = 0 INSERT INTO dbo.StatsGoals(StoreId, Src, Goal) VALUES(@s, @src, @g);", "@s", storeId, "@src", src ?? "", "@g", goal.Value)) cmd.ExecuteNonQuery();
+            else using (var cmd = Db.Cmd(c, "DELETE FROM dbo.StatsGoals WHERE StoreId=@s AND Src=@src", "@s", storeId, "@src", src ?? "")) cmd.ExecuteNonQuery();
             Forget(storeId);
         }
 
@@ -297,11 +316,11 @@ END";
 
         public static readonly string[] Sources = { "shop", "shopify", "eo", "excel", "hand" };
 
-        public class Ask { public DateTime From, To; public string Src = ""; public bool Plus, NoSales; public string Preset = ""; }
+        public class Ask { public DateTime From, To; public string Src = ""; public bool Plus, NoSales; public string Preset = ""; public string Unit = ""; }
 
         public static Dictionary<string, object> Get(SqlConnection c, StoreInfo s, Ask a)
         {
-            string key = s.Id + "|" + a.From.ToString("yyyyMMdd") + "|" + a.To.ToString("yyyyMMdd") + "|" + a.Src + "|" + (a.Plus ? 1 : 0) + "|" + (a.NoSales ? 1 : 0);
+            string key = s.Id + "|" + a.From.ToString("yyyyMMdd") + "|" + a.To.ToString("yyyyMMdd") + "|" + a.Src + "|" + (a.Plus ? 1 : 0) + "|" + (a.NoSales ? 1 : 0) + "|" + a.Unit;
             Tuple<DateTime, Dictionary<string, object>> hit;
             if (Cache.TryGetValue(key, out hit) && DateTime.UtcNow - hit.Item1 < TimeSpan.FromMinutes(5)) return hit.Item2;
             var ans = Build(c, s, a);
@@ -445,7 +464,8 @@ END";
             DateTime pf, pt; Before(a.From, a.To, out pf, out pt);
             var today = Today;
             var m12 = new DateTime(today.Year, today.Month, 1).AddMonths(-11);
-            var winFrom = new[] { pf, m12, a.From }.Min();
+            DateTime yf = a.From.AddYears(-1), yt = a.To.AddYears(-1);   // the same days last year
+            var winFrom = new[] { pf, m12, a.From, yf }.Min();
             var winTo = (a.To > today ? a.To : today).AddDays(1);
             var linesFrom = new[] { pf, a.From.AddDays(-90) }.Min();
             if (!a.Plus) linesFrom = a.From;
@@ -469,19 +489,57 @@ END";
             };
             // which sources this store has at all (the filter's buttons)
             j["sources"] = Sources.Where(x => d.Rows.Any(o => o.Src == x)).ToList();
-            // ---- sales over time ----
+            // ---- the same days last year (the hero number's second comparison) ----
+            var ky = Count(d.Rows.Where(o => src(o) && o.At >= yf && o.At < yt.AddDays(1)), null, yf);
+            bool yfair = d.FirstEver.HasValue && d.FirstEver.Value <= yf.AddDays(3);
+            j["yoy"] = new Dictionary<string, object> { { "from", Day(yf) }, { "to", Day(yt) }, { "fair", yfair }, { "sales", R(ky.Sales) }, { "orders", ky.Orders }, { "got", R(ky.Got) },
+                { "change", new Dictionary<string, object> { { "sales", yfair ? Change(k.Sales, ky.Sales) : null }, { "orders", yfair ? Change(k.Orders, ky.Orders) : null } } } };
+            // ---- this month against the owner's goal (always this month, whatever the period shown) ----
+            var gm = new DateTime(today.Year, today.Month, 1);
+            decimal gSales = d.Rows.Where(o => src(o) && o.Live && o.At >= gm && o.At < today.AddDays(1)).Sum(o => o.Total);
+            decimal lastSales = d.Rows.Where(o => src(o) && o.Live && o.At >= gm.AddMonths(-1) && o.At < gm).Sum(o => o.Total);
+            int dim = DateTime.DaysInMonth(today.Year, today.Month);
+            j["goal"] = new Dictionary<string, object> { { "goal", GoalOf(c, s.Id, a.Src) }, { "month", gm.ToString("yyyy-MM", CultureInfo.InvariantCulture) }, { "sales", R(gSales) },
+                { "day", today.Day }, { "days", dim }, { "pace", R(gSales / today.Day * dim) }, { "lastMonth", R(lastSales) } };
+            // ---- sales over time: by day / week / month, the owner's pick when it fits the period ----
             int days = (int)(a.To - a.From).TotalDays + 1;
-            string unit = days <= 62 ? "day" : days <= 200 ? "week" : "month";
+            var units = new List<string>();
+            if (days <= 92) units.Add("day");
+            if (days >= 14 && days <= 740) units.Add("week");
+            if (days >= 28) units.Add("month");
+            string unit = units.Contains(a.Unit) ? a.Unit : days <= 62 ? "day" : days <= 200 ? "week" : "month";
             Func<DateTime, DateTime> bucket = t => unit == "day" ? t.Date : unit == "week" ? t.Date.AddDays(-(((int)t.DayOfWeek + 1) % 7)) : new DateTime(t.Year, t.Month, 1);
-            var series = new List<object>();
+            // the products in the stacked chart: the 4 that brought the most money, the rest in one
+            var prods = Products(cur);
+            var top = prods.Values.Where(p => p.Sales > 0).OrderByDescending(p => p.Sales).Take(4).ToList();
+            var topIx = new Dictionary<string, int>(); for (int i = 0; i < top.Count; i++) topIx[top[i].Key] = i;
+            var series = new List<object>(); var mixSeries = new List<object>();
             var groups = cur.GroupBy(o => bucket(o.At)).ToDictionary(g => g.Key);
             for (var t = bucket(a.From); t <= a.To; t = unit == "day" ? t.AddDays(1) : unit == "week" ? t.AddDays(7) : t.AddMonths(1))
             {
                 IGrouping<DateTime, Row> g; groups.TryGetValue(t, out g);
                 var rows = g == null ? new List<Row>() : g.ToList();
                 series.Add(new object[] { Day(t), rows.Count, R(rows.Where(o => o.Live).Sum(o => o.Total)), R(rows.Where(o => o.Status == "delivered").Sum(o => o.Total)) });
+                var mix = new decimal[top.Count + 1];
+                foreach (var o in rows)
+                {
+                    if (o.Status == "cancelled" || o.Status == "returned") continue;   // what was sold, as in Products()
+                    foreach (var l in o.Lines)
+                    {
+                        int kept = Math.Max(0, l.Qty - l.Back), ix;
+                        mix[topIx.TryGetValue(l.Key, out ix) ? ix : top.Count] += l.Qty > 0 ? l.Sales * kept / l.Qty : 0;
+                    }
+                }
+                var mrow = new List<object> { Day(t) }; mrow.AddRange(mix.Select(v => (object)R(v)));
+                mixSeries.Add(mrow);
             }
-            j["unit"] = unit; j["series"] = series;
+            j["unit"] = unit; j["units"] = units; j["series"] = series;
+            decimal allSales = prods.Values.Sum(p => p.Sales); int allQty = prods.Values.Sum(p => p.Qty);
+            j["mix"] = new Dictionary<string, object> {
+                { "names", top.Select(p => p.Name).ToList() }, { "guess", top.Any(p => p.Guess) },
+                { "sales", top.Select(p => R(p.Sales)).Concat(new[] { R(allSales - top.Sum(p => p.Sales)) }).ToList() },
+                { "qty", top.Select(p => p.Qty).Concat(new[] { allQty - top.Sum(p => p.Qty) }).ToList() },
+                { "series", mixSeries } };
             // ---- the last 12 months ----
             var months = new List<object>();
             for (int i = 0; i < 12; i++)
@@ -500,7 +558,6 @@ END";
             j["bySource"] = cur.GroupBy(SourceKey).Select(g => new Dictionary<string, object> { { "k", g.Key }, { "name", SourceName(g.Key) }, { "orders", g.Count() }, { "sales", R(g.Where(o => o.Live).Sum(o => o.Total)) },
                 { "returned", g.Count(o => o.Status == "returned") } }).OrderByDescending(x => (int)x["orders"]).ToList();
             // ---- products ----
-            var prods = Products(cur);
             j["topQty"] = prods.Values.Where(p => p.Qty > 0).OrderByDescending(p => p.Qty).ThenByDescending(p => p.Sales).Take(10).Select(ProdJson).ToList();
             j["topSales"] = prods.Values.Where(p => p.Sales > 0).OrderByDescending(p => p.Sales).Take(10).Select(ProdJson).ToList();
             j["prodCount"] = prods.Count;
@@ -742,7 +799,7 @@ END";
                     bool plus = Crm.Shown(c, s, Stats.PlusFeature);
                     if (req.HttpMethod == "GET") Get(c, s, req, res, plus);
                     else if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) Web.Error(res, 400, "bad_request");
-                    else if (!plus) PlanGate.Deny(res, c, s, Stats.PlusFeature);
+                    else if (!plus && (req.QueryString["action"] ?? "").ToLowerInvariant() != "goal") PlanGate.Deny(res, c, s, Stats.PlusFeature);   // the month's goal: every plan with «تحليلات»
                     else if (!Web.Allow("stats-post:" + s.Id, 600, TimeSpan.FromHours(1))) Web.Error(res, 429, "rate_limited", "تعديلات كتير، استنى شوية وجرّب تاني.");
                     else Post(c, s, req, res);
                 }
@@ -764,6 +821,7 @@ END";
             var a = new Stats.Ask { Plus = plus, Preset = (req.QueryString["p"] ?? "month").ToLowerInvariant() };
             switch (a.Preset)
             {
+                case "30d": a.From = today.AddDays(-29); a.To = today; break;   // the dashboard's first look: always a whole month of days
                 case "last": a.From = month.AddMonths(-1); a.To = month.AddDays(-1); break;
                 case "3m": a.From = month.AddMonths(-2); a.To = today; break;
                 case "6m": a.From = month.AddMonths(-5); a.To = today; break;
@@ -779,6 +837,8 @@ END";
             }
             var src = (req.QueryString["src"] ?? "").ToLowerInvariant();
             a.Src = Stats.Sources.Contains(src) ? src : "";
+            var g = (req.QueryString["g"] ?? "").ToLowerInvariant();   // the chart by day / week / month (Build keeps it only when it fits the period)
+            a.Unit = g == "day" || g == "week" || g == "month" ? g : "";
             a.NoSales = (req.Headers["X-Sb-App"] ?? "").StartsWith("ios", StringComparison.OrdinalIgnoreCase) || req.QueryString["ns"] == "1";
             return a;
         }
@@ -833,6 +893,15 @@ END";
                     f.Monthly = Money(b, "monthly", 100000000, out bad); if (bad) { Web.Error(res, 400, "bad_monthly", "اكتب المصاريف الشهرية أرقام بس، مثلًا 5000."); return; }
                     Stats.SaveConf(c, s.Id, f);
                     Web.Json(res, 200, new { ok = true });
+                    return;
+                }
+                case "goal":
+                {
+                    string src = (Web.Str(b, "src", 10) ?? "").Trim().ToLowerInvariant();
+                    if (src.Length > 0 && !Stats.Sources.Contains(src)) { Web.Error(res, 400, "bad_src"); return; }
+                    var v = Money(b, "goal", 10000000000m, out bad); if (bad) { Web.Error(res, 400, "bad_goal", "اكتب الهدف أرقام بس، مثلًا 50000."); return; }
+                    Stats.SaveGoal(c, s.Id, src, v);
+                    Web.Json(res, 200, new { ok = true, goal = v });
                     return;
                 }
                 case "cost":

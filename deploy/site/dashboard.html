@@ -2805,6 +2805,7 @@
       <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true">🔗</span>الربط <i class="src-dot" id="shopTabLink"></i></button>
       <button type="button" role="tab" data-pf="chat" aria-selected="false"><span class="pf-ic" aria-hidden="true">💬</span>الشات في متجرك <i class="src-dot" id="shopTabChat"></i></button>
       <button type="button" role="tab" data-pf="orders" aria-selected="false"><span class="pf-ic" aria-hidden="true">📲</span>الطلبات والواتساب</button>
+      <button type="button" role="tab" data-pf="stats" aria-selected="false"><span class="pf-ic" aria-hidden="true">📊</span>التحليلات</button>
       <button type="button" role="tab" data-pf="ship" aria-selected="false" hidden><span class="pf-ic" aria-hidden="true">🚚</span>شركات الشحن</button>
     </div>
     <!-- source 2: Shopify -->
@@ -2964,6 +2965,12 @@
       </div>
       <div class="msg" id="shopMsgO"></div>
     </div>
+    <div data-pfp="stats" role="tabpanel" hidden>
+      <div class="pf-stats">   <!-- no .pf-lead straight inside the panel: on a big screen the charts keep the whole width -->
+        <p class="pf-lead">📊 أرقام متجرك على <b>Shopify</b> بس: مبيعاتك وأوردراتك كل يوم أو أسبوع أو شهر، أكتر منتجات بتجيب فلوس، أحسن زباينك، وهدفك للشهر. كل مصادرك مع بعض في «📊 تحليلات متجري».</p>
+        <div id="shopStats"></div>
+      </div>
+    </div>
     <div data-pfp="ship" role="tabpanel" hidden>
       <div class="card pf-need" id="shopShipNeed" hidden>
         <h3>اربط متجرك الأول</h3>
@@ -2986,6 +2993,7 @@
       <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true">🔗</span>الربط <i class="src-dot" id="eoTabLink"></i></button>
       <button type="button" role="tab" data-pf="chat" aria-selected="false"><span class="pf-ic" aria-hidden="true">💬</span>الشات في متجرك <i class="src-dot" id="eoTabChat"></i></button>
       <button type="button" role="tab" data-pf="orders" aria-selected="false"><span class="pf-ic" aria-hidden="true">📲</span>الطلبات والواتساب</button>
+      <button type="button" role="tab" data-pf="stats" aria-selected="false"><span class="pf-ic" aria-hidden="true">📊</span>التحليلات</button>
       <button type="button" role="tab" data-pf="ship" aria-selected="false" hidden><span class="pf-ic" aria-hidden="true">🚚</span>شركات الشحن</button>
     </div>
     <!-- source 3: EasyOrders -->
@@ -3171,6 +3179,12 @@
       </div>
       </div>
       <div class="msg" id="eoMsgO"></div>
+    </div>
+    <div data-pfp="stats" role="tabpanel" hidden>
+      <div class="pf-stats">   <!-- no .pf-lead straight inside the panel: on a big screen the charts keep the whole width -->
+        <p class="pf-lead">📊 أرقام متجرك على <b>EasyOrders</b> بس: مبيعاتك وأوردراتك كل يوم أو أسبوع أو شهر، أكتر منتجات بتجيب فلوس، أحسن زباينك، وهدفك للشهر. كل مصادرك مع بعض في «📊 تحليلات متجري».</p>
+        <div id="eoStats"></div>
+      </div>
     </div>
     <div data-pfp="ship" role="tabpanel" hidden>
       <div class="card pf-need" id="eoShipNeed" hidden>
@@ -6585,6 +6599,7 @@
     pfCur[page] = sub = btn.dataset.pf;
     bar.querySelectorAll("[data-pf]").forEach(function (b) { var on = b === btn; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
     document.querySelectorAll('[data-panel="' + page + '"] [data-pfp]').forEach(function (p) { p.hidden = p.dataset.pfp !== sub; });
+    if (sub === "stats" && current === page) loadStats(page);   // «📊 التحليلات»: stats.js, that source only
     if (current === page && history.replaceState) history.replaceState(null, "", "#" + page + pfHash(page));
   }
   Object.keys(PF_TABS).forEach(function (page) {
@@ -6621,6 +6636,9 @@
     var soCan = me.shipOutCan !== undefined ? !!me.shipOutCan : !!me.shipOut;
     document.querySelectorAll('#shopTabs [data-pf="ship"], #eoTabs [data-pf="ship"]').forEach(function (b) { b.hidden = !soCan; });
     $("shopShipNeed").hidden = shOn; $("eoShipNeed").hidden = eoOn;
+    // «📊 التحليلات»: the plan's "stats" (employees never have it)
+    document.querySelectorAll('#shopTabs [data-pf="stats"], #eoTabs [data-pf="stats"]').forEach(function (b) { b.hidden = !hasF("stats"); });
+    if (!hasF("stats")) ["shopify", "easyorders"].forEach(function (p) { if (pfCur[p] === "stats") pfShow(p, "link"); });
     if (!soCan) ["shopify", "easyorders"].forEach(function (p) { if (pfCur[p] === "ship") pfShow(p, "link"); });
   }
   // domains we already know from the store links (Shopify, EasyOrders): one tap adds and saves them
@@ -8258,20 +8276,26 @@
     }).catch(function () { el.hidden = true; });
   }
 
-  // ---------------- «📊 تحليلات متجري» (api/stats.ashx): stats.js draws it, loaded the first time the tab opens ----------------
+  // ---------------- «📊 تحليلات متجري» (api/stats.ashx): stats.js draws it, loaded the first time one of its places opens ----------------
+  // the menu's page (every source) and the Shopify / EasyOrders pages' «📊 التحليلات» tab (that source only); each keeps its own period
   var stScript = null;
-  function loadStats() {
+  function loadStats(page) {
+    var src = page === "shopify" ? "shopify" : page === "easyorders" ? "eo" : "", el = $(page === "shopify" ? "shopStats" : page === "easyorders" ? "eoStats" : "stRoot");
     if (!stScript) stScript = new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "stats.js?v=20261201a"; s.onload = ok; s.onerror = function () { stScript = null; no(); }; document.head.appendChild(s);
+      var s = document.createElement("script"); s.src = "stats.js?v=20261203a"; s.onload = ok; s.onerror = function () { stScript = null; no(); }; document.head.appendChild(s);
     });
     stScript.then(function () {
-      window.SbStats.open($("stRoot"), {
+      window.SbStats.open(el, {
         api: api, fmt: fmt, esc: esc, toast: toast, hasF: hasF, me: me,
         file: function (phone) { go("customers"); crOpen(phone); },
         offer: function (aud, text) { bcPreset = { aud: aud, text: text }; go("offers"); },
         report: function () { try { sessionStorage.setItem("sm-view", "report"); } catch (e) { } go("shop"); }
-      });
-    }).catch(function () { $("stRoot").innerHTML = '<div class="card">مقدرناش نفتح الصفحة. اعمل ريفريش وجرّب تاني.</div>'; });
+      }, src ? {
+        src: src, fixed: true,
+        linked: function () { return src === "shopify" ? !!(me.shopify && me.shopify.domain) : !!eoState().connected; },
+        goLink: function () { pfShow(page, "link"); window.scrollTo({ top: 0, behavior: "smooth" }); }
+      } : { head: true });
+    }).catch(function () { el.innerHTML = '<div class="card">مقدرناش نفتح الصفحة. اعمل ريفريش وجرّب تاني.</div>'; });
   }
 
   // ---------------- «🧮 احسبها الأول» (calc.js): «📥 املاها من أرقام متجري» reads the last 3 months from api/stats.ashx ----------------
