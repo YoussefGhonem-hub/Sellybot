@@ -8282,7 +8282,7 @@
   function loadStats(page) {
     var src = page === "shopify" ? "shopify" : page === "easyorders" ? "eo" : "", el = $(page === "shopify" ? "shopStats" : page === "easyorders" ? "eoStats" : "stRoot");
     if (!stScript) stScript = new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "stats.js?v=20261203a"; s.onload = ok; s.onerror = function () { stScript = null; no(); }; document.head.appendChild(s);
+      var s = document.createElement("script"); s.src = "stats.js?v=20261203b"; s.onload = ok; s.onerror = function () { stScript = null; no(); }; document.head.appendChild(s);
     });
     stScript.then(function () {
       window.SbStats.open(el, {

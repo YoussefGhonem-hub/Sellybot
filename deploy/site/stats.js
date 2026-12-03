@@ -75,24 +75,19 @@
       ".st-seg button.on{background:color-mix(in srgb,var(--brand) 12%,var(--card));color:var(--ink);font-weight:700}",
       ".sx-range{color:var(--muted);font-size:.84rem;margin:0 0 16px}",
       // sections, like a dashboard: a title, one line that says what the numbers mean, then the cards
-      ".sx-sec{margin:22px 0 4px;font-size:1.2rem;display:flex;align-items:center;gap:8px}.sx-sec:first-of-type{margin-top:6px}",
+      ".sx-sec{margin:28px 0 4px;font-size:1.15rem;display:flex;align-items:center;gap:10px}.sx-sec:first-of-type{margin-top:8px}",
+      ".sx-sec::after{content:'';flex:1;height:1px;background:linear-gradient(to left,var(--line),transparent)}",
       ".sx-say{margin:0 0 14px;color:var(--muted);font-size:.92rem;line-height:1.7}.sx-say b{color:var(--ink)}",
-      ".sx-top{display:grid;grid-template-columns:minmax(250px,1fr) minmax(0,2fr);gap:14px;margin-bottom:14px;align-items:stretch}",
-      ".sx-side{display:flex;flex-direction:column;gap:14px;min-width:0}",
-      ".sx-mix{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:14px;margin-bottom:14px}",
-      ".st-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}",
-      ".st-grid>.card,.sx-mix>.card,.sx-top>.card,.st-one{min-width:0}.st-one{margin-bottom:14px}",
-      "@media(max-width:980px){.sx-top,.sx-mix{grid-template-columns:1fr}}@media(max-width:900px){.st-grid{grid-template-columns:1fr}}",
       ".sbst .card{margin:0}",
       ".st-card h3{margin:0 0 2px;font-size:1rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.st-card h3 .sp{flex:1}",
       ".st-card .sub{color:var(--muted);font-size:.84rem;margin:0 0 10px}",
       // the hero number: exactly one on the page
-      ".sx-hero{display:flex;flex-direction:column;gap:4px}",
+      ".sx-hero{display:flex;flex-direction:column;gap:4px}.sbst .sx-hero{background:radial-gradient(130% 100% at 0% 0%,var(--sx-vs),transparent 60%),var(--card)}",
       ".sx-hero .lbl{color:var(--muted);font-size:.88rem;font-weight:600}",
-      ".sx-hero .big{font-size:clamp(34px,4.2vw,50px);font-weight:800;line-height:1.1;letter-spacing:-.5px;margin:6px 0 2px;overflow-wrap:anywhere}",
+      ".sx-hero .big{font-size:clamp(40px,1.6cqi + 30px,60px);font-weight:800;line-height:1.1;letter-spacing:-.5px;margin:6px 0 2px;overflow-wrap:anywhere}",
       ".sx-hero .big small{font-size:.38em;font-weight:600;color:var(--muted);margin-inline-start:6px;letter-spacing:0}",
       ".sx-hero .sx-per{color:var(--muted);font-size:.84rem;margin-bottom:8px}",
-      ".sx-cmp{display:flex;flex-direction:column;gap:7px;font-size:.86rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}",
+      ".sx-cmp{margin-top:auto;display:flex;flex-direction:column;gap:7px;font-size:.86rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}",
       ".sx-cmp div{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.sx-cmp b{color:var(--ink);font-weight:600}",
       // the month's goal: a meter (violet on a lighter violet), and where you'd be by today
       ".sx-goal .meter{position:relative;height:30px;border-radius:8px;background:var(--sx-vs);margin:26px 0 8px}",
@@ -103,10 +98,12 @@
       ".sx-goal .say{font-size:.88rem;line-height:1.65;margin:10px 0 0}",
       ".sx-goal form{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}.sx-goal form input{flex:1;min-width:120px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}",
       // the tiles
-      ".st-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:14px}",
-      ".st-k{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);min-width:0}",
-      ".st-k small{color:var(--muted);display:block;font-size:.8rem}.st-k b{display:block;font-size:1.3rem;margin:3px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-      ".st-k i{font-style:normal;color:var(--muted);font-size:.78rem;display:flex;gap:6px;align-items:center;flex-wrap:wrap}",
+      ".st-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}",
+      ".st-k{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);min-width:0;display:flex;flex-direction:column}",
+      ".st-k small{color:var(--muted);display:flex;align-items:center;gap:8px;font-size:.82rem;font-weight:600;min-width:0}",
+      ".st-k small .ic{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-size:.92rem;background:color-mix(in srgb,var(--brand) 9%,var(--card))}",
+      ".st-k b{display:block;font-size:clamp(1.25rem,.5rem + 1.05cqi,1.8rem);font-weight:800;line-height:1.2;margin:10px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      ".st-k i{margin-top:auto;font-style:normal;color:var(--muted);font-size:.78rem;display:flex;gap:6px;align-items:center;flex-wrap:wrap}",
       ".st-chg{font-size:.78rem;font-weight:700;border-radius:999px;padding:1px 7px;background:var(--soft);color:var(--muted);white-space:nowrap}",
       ".st-chg.up{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent)}.st-chg.down{color:var(--err);background:color-mix(in srgb,var(--err) 12%,transparent)}",
       // charts
@@ -151,11 +148,12 @@
       ".sx-tv summary:hover{color:var(--ink)}.sx-tv[open] summary{margin-bottom:6px}",
       ".st-acts{display:flex;gap:6px;justify-content:flex-end}.st-acts a,.st-acts button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:4px 9px;cursor:pointer;text-decoration:none;font:inherit;font-size:.82rem;white-space:nowrap}",
       ".st-acts a:hover,.st-acts button:hover{border-color:var(--brand)}",
-      ".st-tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:14px}",
-      ".st-tip{display:flex;gap:10px;align-items:flex-start;border-radius:14px;padding:12px 13px;border:1px solid var(--line);background:var(--card);font-size:.92rem;line-height:1.6}",
-      ".st-tip .ic{font-size:1.25rem;line-height:1.2}.st-tip.bad{border-color:color-mix(in srgb,var(--err) 35%,var(--line));background:color-mix(in srgb,var(--err) 6%,var(--card))}",
-      ".st-tip.good{border-color:color-mix(in srgb,var(--ok) 35%,var(--line));background:color-mix(in srgb,var(--ok) 6%,var(--card))}",
-      ".st-pl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}@media(max-width:760px){.st-pl{grid-template-columns:1fr}}",
+      // the tips: full rows (body() sets --tc, how many in a row, so no row is left half empty), the kind's colour on the side
+      ".st-tips{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}",
+      ".st-tip{--tk:var(--brand);flex:1 1 calc((100% - (var(--tc,1) - 1) * 12px) / var(--tc,1) - 1px);min-width:0;box-sizing:border-box;display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:14px 16px;border:1px solid var(--line);border-inline-start:4px solid var(--tk);background:var(--card);box-shadow:var(--shadow);font-size:.92rem;line-height:1.65}",
+      ".st-tip .ic{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:1.1rem;line-height:1;background:color-mix(in srgb,var(--tk) 12%,var(--card))}",
+      ".st-tip.good{--tk:var(--ok)}.st-tip.bad{--tk:var(--err)}",
+      ".st-pl{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}",
       ".st-verdict{border-radius:14px;padding:16px;text-align:center}.st-verdict b{display:block;font-size:1.8rem;margin:4px 0}.st-verdict small{color:var(--muted)}",
       ".st-verdict.win{background:color-mix(in srgb,var(--ok) 11%,var(--card));border:1px solid color-mix(in srgb,var(--ok) 35%,var(--line))}.st-verdict.win b{color:var(--ok)}",
       ".st-verdict.loss{background:color-mix(in srgb,var(--err) 10%,var(--card));border:1px solid color-mix(in srgb,var(--err) 35%,var(--line))}.st-verdict.loss b{color:var(--err)}",
@@ -176,14 +174,34 @@
       ".st-note{font-size:.82rem;color:var(--muted);margin-top:8px}",
       ".st-link{background:none;border:0;color:var(--brand);cursor:pointer;font:inherit;padding:0;text-decoration:underline}",
       ".st-sk{height:120px;border-radius:14px;background:linear-gradient(90deg,var(--soft),var(--line),var(--soft));background-size:200% 100%;animation:stsk 1.2s infinite}",
-      "@keyframes stsk{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){.st-sk{animation:none}.sx-goal .meter i{transition:none}}"
+      "@keyframes stsk{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){.st-sk{animation:none}.sx-goal .meter i{transition:none}}",
+      // ---- the layout (2026-12-03): it follows the analytics' own width (@container), with the steps cw() and pack() use.
+      // A phone: one under the other. From 700px: two across. From 980px a 3-column dashboard, every row's cards ending on one line
+      ".sbst{container:sbst/inline-size}",
+      ".sx-top,.sx-mix,.sx-money,.sx-pack,.sx-skel{display:grid;gap:16px;margin-bottom:16px;grid-template-columns:minmax(0,1fr)}",
+      ".sx-top>*,.sx-mix>*,.sx-money>*,.sx-pack>*,.sx-col>*{min-width:0}",
+      ".sx-top>.card,.sx-side>.card,.sx-mix>.card,.sx-money>.card,.sx-pack .card{display:flex;flex-direction:column}",
+      ".sbst .st-card>.sx-tv:last-child{margin-top:auto;padding-top:8px}",
+      ".sx-top{grid-template-areas:'hero' 'goal' 'chart' 'kpis' 'state'}.sx-top.ng{grid-template-areas:'hero' 'chart' 'kpis' 'state'}",
+      ".sx-top>.sx-hero{grid-area:hero}.sx-top>.sx-side{grid-area:goal}.sx-top>.sx-trend{grid-area:chart}.sx-top>.st-kpis{grid-area:kpis;margin:0}.sx-top>.sx-state{grid-area:state}",
+      ".sx-side{display:flex;flex-direction:column}.sx-side>.card{flex:1 1 auto}.sx-state .sx-sl{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));margin-bottom:auto}.sx-state .sx-seg{margin-top:auto}",
+      ".sx-mix>.card:first-child .sx-ring{flex:1;align-content:center;justify-content:center;gap:24px}.sx-mix>.card:first-child .sx-ring ul{flex:0 1 320px}",
+      ".sx-money.open{align-items:start}",
+      ".sx-pack{grid-template-columns:repeat(var(--pc,1),minmax(0,1fr));align-items:start}.sx-pack.on{align-items:stretch}",
+      ".sx-col{display:flex;flex-direction:column;gap:16px}.sx-col>.card:last-child{flex:1 1 auto}",
+      "@container sbst (min-width:700px){.sx-top{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'hero goal' 'chart chart' 'kpis kpis' 'state state'}.sx-top.ng{grid-template-areas:'hero state' 'chart chart' 'kpis kpis'}.st-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.sx-mix{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}.st-pl{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}}",
+      "@container sbst (min-width:980px){.sx-top{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto 1fr;grid-template-areas:'hero kpis kpis' 'chart chart goal' 'chart chart state'}.sx-top.ng{grid-template-rows:auto 1fr;grid-template-areas:'hero kpis kpis' 'chart chart state'}.sx-top>.st-kpis{grid-auto-rows:1fr}.sx-mix,.sx-skel{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.sx-money{grid-template-columns:repeat(2,minmax(0,1fr))}}",
+      "@container sbst (min-width:980px) and (max-width:1279px){.sx-money .st-pl{grid-template-columns:minmax(0,1fr)}}",
+      "@container sbst (min-width:1800px){.sx-money{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}}"
     ].join("\n");
     document.head.appendChild(s);
   }
 
   // ---------------- the charts ----------------
   // drawn at the card's own width, so their words stay readable on a phone
-  function cw(I, part) { var w = I.root && I.root.clientWidth ? I.root.clientWidth : 700; if (part && w > 980) w = w * part; return Math.max(290, Math.min(1100, w - 40)); }
+  // (part = the card's share of the analytics' width, as the @container rules lay it out; 16px between cards, 38 of padding and border)
+  function rw(I) { return I.root && I.root.clientWidth ? I.root.clientWidth : 700; }
+  function cw(I, part) { return Math.max(290, Math.round((rw(I) + 16) * (part || 1) - 16 - 38)); }
   function nice(max) { if (max <= 0) return 1; var p = Math.pow(10, Math.floor(Math.log10(max))), f = max / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
   // an axis: round steps (1 · 2 · 2.5 · 5 × 10ⁿ, whole ones for counts) from lo (0 unless something is below it) to hi
   function axis(min, max, count, whole) {
@@ -210,7 +228,7 @@
   // the sales (columns) and the orders (a line) on one time line: two panels, each its own axis
   function trendChart(I) {
     var d = I.d, rows = d.series, N = rows.length;
-    var W = cw(I, 0.64), narrow = W < 520;
+    var W = cw(I, rw(I) >= 980 ? 2 / 3 : 1), narrow = W < 520;
     var L = 52, R = 10, T = 24, H1 = narrow ? 150 : 185, GAP = 40, H2 = narrow ? 66 : 80, B = 24, H = T + H1 + GAP + H2 + B;
     var y2top = T + H1 + GAP, base1 = T + H1, base2 = y2top + H2;
     var aS = axis(0, Math.max.apply(null, rows.map(function (r) { return r[2]; }).concat([1])), 4), aO = axis(0, Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([1])), 2, true), maxS = aS.hi, maxO = aO.hi;
@@ -253,7 +271,7 @@
   // the products' sales over time, stacked (the 4 that brought the most money, then the rest in gray)
   function stackChart(I) {
     var d = I.d, m = d.mix, rows = m.series, N = rows.length, k = m.names.length, hasRest = m.sales[k] > 0;
-    var W = cw(I, 0.6), narrow = W < 520, L = 52, R = 10, T = 22, B = 24, H = (narrow ? 200 : 240), base = H - B, h = base - T;
+    var W = cw(I, rw(I) >= 980 ? 2 / 3 : rw(I) >= 700 ? 1.4 / 2.4 : 1), narrow = W < 520, L = 52, R = 10, T = 22, B = 24, H = (narrow ? 200 : 240), base = H - B, h = base - T;
     var tot = rows.map(function (r) { var s = 0; for (var j = 1; j <= k + 1; j++) s += r[j]; return s; });
     var ax = axis(0, Math.max.apply(null, tot.concat([1])), 4), max = ax.hi, bw = (W - L - R) / Math.max(N, 1), cwid = Math.max(3, Math.min(24, bw * 0.62));
     var g = '<svg class="st-svg" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="مبيعات المنتجات ' + e(unitWord(I)) + '">';
@@ -308,8 +326,8 @@
   }
 
   // the 12 months: sales (violet) and profit (green / red beside them) when known
-  function monthsChart(I, ms, withProfit) {
-    var W = cw(I), narrow = W < 560, H = narrow ? 210 : 240, L = 52, R = 10, T = 18, B = 24, w = W - L - R, h = H - T - B;
+  function monthsChart(I, ms, withProfit, part) {
+    var W = cw(I, part), narrow = W < 560, H = narrow ? 210 : 240, L = 52, R = 10, T = 18, B = 24, w = W - L - R, h = H - T - B;
     var vals = []; ms.forEach(function (m) { vals.push(m.sales); if (withProfit && m.profit != null) vals.push(m.profit); });
     var ax = axis(Math.min.apply(null, vals.concat([0])), Math.max.apply(null, vals.concat([1])), 4), lo = ax.lo, span = ax.hi - ax.lo;
     var Y = function (v) { return T + h - h * (v - lo) / span; };
@@ -371,10 +389,11 @@
     h += bar(I, plus);
     I.tips = [];
     if (I.err) h += '<div class="card st-empty"><b>مقدرناش نجيب الأرقام</b>' + e(I.err) + '<div style="margin-top:12px"><button class="btn sm" type="button" data-a="again">جرّب تاني</button></div></div>';
-    else if (!d) h += '<div class="sx-top"><div class="st-sk" style="height:300px"></div><div class="st-sk" style="height:300px"></div></div><div class="st-kpis">' + "<div class=st-sk style='height:84px'></div>".repeat(4) + "</div>";
+    else if (!d) h += '<div class="sx-skel"><div class="st-sk" style="height:230px"></div><div class="st-kpis" style="margin:0">' + "<div class=st-sk style='height:96px'></div>".repeat(8) + "</div></div>";
     else h += body(I, d, plus);
     I.root.innerHTML = h + '<div class="sx-tip" role="tooltip" aria-hidden="true"></div>';
     I.root.style.opacity = I.busy && d ? ".6" : "";
+    if (d && !I.err) pack(I);
   }
 
   // the filters: the period (a menu of presets, a chosen period at its foot), by day / week / month, the sources (the whole store's page)
@@ -392,16 +411,18 @@
   }
 
   function body(I, d, plus) {
-    var k = d.kpi, ch = d.change, h = "";
+    var k = d.kpi, ch = d.change, h = "", w = rw(I);
     if (!d.everOrders) return empty(I);
     // ---- «صحة متجرك» ----
     h += '<h3 class="sx-sec">💚 صحة متجرك' + (I.src ? " على " + e(srcName(I)) : "") + "</h3><p class=\"sx-say\">" + say(I, d) + "</p>";
     var trendRows = d.series.map(function (r) { return [e(xLong(I, r[0])), C.fmt(r[1]), mny(I, r[2]), mny(I, r[3])]; });
-    // the hero number first (right on a computer, on top on a phone), the chart beside it
-    h += '<div class="sx-top"><div class="sx-side">' + hero(I, d) + goal(I, d) + "</div>" + card("📈 المبيعات والأوردرات " + unitWord(I), "", '<div class="st-leg"><span><i style="background:var(--sx-v)"></i>المبيعات</span><span><i class="l" style="background:var(--sx-o)"></i>الأوردرات</span></div>' + trendChart(I) +
-      tableView([d.unit === "month" ? "الشهر" : d.unit === "week" ? "الأسبوع" : "اليوم", "أوردرات", "المبيعات", "اتسلّم"], trendRows)) + "</div>";
-    var fin = k.delivered + k.returned;
-    h += '<div class="st-kpis">' +
+    // one grid: the hero number with the 8 tiles beside it, the chart under them with the month's goal and the orders' state beside it.
+    // A phone has them one under the other in the page's order (the hero first, the goal, the chart, the tiles, the state)
+    var fin = k.delivered + k.returned, gl = goal(I, d);
+    h += '<div class="sx-top' + (gl ? "" : " ng") + '">' + hero(I, d) + (gl ? '<div class="sx-side">' + gl + "</div>" : "") +
+      card("📈 المبيعات والأوردرات " + unitWord(I), "", '<div class="st-leg"><span><i style="background:var(--sx-v)"></i>المبيعات</span><span><i class="l" style="background:var(--sx-o)"></i>الأوردرات</span></div>' + trendChart(I) +
+      tableView([d.unit === "month" ? "الشهر" : d.unit === "week" ? "الأسبوع" : "اليوم", "أوردرات", "المبيعات", "اتسلّم"], trendRows), "", "sx-trend") +
+      '<div class="st-kpis">' +
       kpi("🧾 الأوردرات", C.fmt(k.orders), chg(ch.orders) + "<span>" + C.fmt(k.open) + " لسه شغالة</span>") +
       kpi("🧺 متوسط الأوردر", mny(I, k.aov), chg(ch.aov)) +
       kpi("✅ اللي اتسلّم فعلًا", mny(I, k.got), chg(ch.got) + "<span>" + ordN(k.delivered) + "</span>") +
@@ -410,10 +431,19 @@
       kpi("❌ الملغي", C.fmt(k.cancelled), "<span>" + pct(k.cancelled, k.orders) + " من الأوردرات</span>") +
       kpi("👥 الزباين", C.fmt(k.customers), chg(ch.customers) + "<span>" + C.fmt(k.new) + " جداد · " + C.fmt(k.back) + " رجعوا</span>") +
       kpi("🔁 اشتروا تاني", k.customers ? pct(k.back, k.customers) : "—", "<span>من زباين الفترة اشتروا قبل كده</span>") +
-      "</div>";
-    // the tips: what to do about these numbers
-    if (plus && d.tips && d.tips.length) h += '<h3 class="sx-sec">💡 نصايح من أرقامك</h3><div class="st-tips">' + d.tips.map(function (t) { return '<div class="st-tip ' + e(t.kind) + '"><span class="ic" aria-hidden="true">' + e(t.icon) + "</span><span>" + e(ar(t.text)) + "</span></div>"; }).join("") + "</div>";
-    if (plus && d.money) h += profit(I, d);
+      "</div>" + card("📋 حالة الأوردرات", "", stateBar(I), "", "sx-state") + "</div>";
+    // the tips: what to do about these numbers, in full rows (as many in a row as fit at ~360px, then evened out: 7 = 4 + 3, never 6 + 1)
+    var tn = plus && d.tips ? d.tips.length : 0;
+    if (tn) {
+      var per = Math.max(1, Math.min(tn, Math.floor((w + 12) / 372))), tc = Math.ceil(tn / Math.ceil(tn / per));
+      h += '<h3 class="sx-sec">💡 نصايح من أرقامك</h3><div class="st-tips" style="--tc:' + tc + '">' + d.tips.map(function (t) { return '<div class="st-tip ' + e(t.kind) + '"><span class="ic" aria-hidden="true">' + e(t.icon) + "</span><span>" + e(ar(t.text)) + "</span></div>"; }).join("") + "</div>";
+    }
+    // the last 12 months: beside «كسبان ولا خسران؟» when there is one, otherwise with the cards under «بالتفصيل»
+    var money = plus && d.money, withProfit = plus && d.months.some(function (x) { return x.profit != null; });
+    var mPart = money ? (w >= 1800 ? 2 / 3 : w >= 980 ? 1 / 2 : 1) : (w >= 1800 ? 1 / 3 : w >= 980 ? 1 / 2 : 1);
+    var months = card("🗓️ آخر 12 شهر", withProfit ? "المبيعات والمكسب كل شهر" + (d.months.some(function (x) { return x.profit != null && !x.sure; }) ? ' <span class="st-est">تقريبي</span>' : "") : "المبيعات كل شهر، عشان تشوف شهرك ده جنب اللي قبله",
+      '<div class="st-leg"><span><i style="background:var(--sx-v)"></i>المبيعات</span>' + (withProfit ? '<span><i style="background:var(--ok)"></i>المكسب</span><span><i style="background:var(--err)"></i>الخسارة</span>' : "") + "</div>" + monthsChart(I, d.months, withProfit, mPart) + monthsTable(I, d.months, withProfit), "", "sx-months");
+    if (money) h += '<div class="sx-money' + (I.showCosts ? " open" : "") + '">' + profit(I, d) + months + "</div>";
     // ---- «بالتفصيل» ----
     var m = d.mix, tq = m && m.qty.reduce(function (a, v) { return a + v; }, 0);
     h += '<h3 class="sx-sec">🔍 بالتفصيل</h3><p class="sx-say">' + sayMix(I, d) + "</p>";
@@ -424,21 +454,46 @@
       h += '<div class="sx-mix">' + card("🧩 القطع اللي اتباعت حسب المنتج", "أكتر " + (k2 === 1 ? "منتج" : plural(k2, "منتج", "منتجين", "منتجات")) + " جابوا فلوس، والباقي مع بعض.", ring(I)) +
         card("📦 مبيعات المنتجات " + unitWord(I), m.guess ? 'فيها أوردرات من غير سعر لكل منتج، فاتقسّمت بالتقريب.' : "", leg + stackChart(I) + tableView(mixHead, mixRows)) + "</div>";
     }
-    h += '<div class="st-grid">' + card("📋 حالة الأوردرات", "", stateBar(I)) +
-      (!I.fixed && d.bySource.length > 1 ? card("🧭 الأوردرات جاية منين", "", hbars(d.bySource, function (x) { return x.orders; }, function (x) { return x.name; }, function (x) { return ordN(x.orders) + " · " + mny(I, x.sales); }), d.hasShop && C.me && C.me.shop ? '<button type="button" class="st-link" data-a="report">زيارات «متجري» والبحث ←</button>' : "")
-        : plus ? cities(I, d) : card("🏆 أكتر منتج بيتباع", "", d.topQty.length ? hbars(d.topQty.slice(0, 6), function (x) { return x.qty; }, function (x) { return x.name; }, function (x) { return pcsN(x.qty); }) : '<p class="sub">مفيش منتجات اتباعت في الفترة دي.</p>')) + "</div>";
-    h += '<div class="st-one">' + products(I, d) + "</div>";
-    h += '<div class="st-one">' + customers(I, d) + "</div>";
-    if (plus) {
-      h += '<div class="st-grid">' + (!I.fixed && d.bySource.length > 1 ? cities(I, d) : "") + when(I, d) + "</div>";
-      h += '<div class="st-one">' + slow(I, d) + "</div>";
-    }
-    // the months
-    var withProfit = plus && d.months.some(function (x) { return x.profit != null; });
-    h += '<div class="st-one">' + card("🗓️ آخر 12 شهر", withProfit ? "المبيعات والمكسب كل شهر" + (d.months.some(function (x) { return x.profit != null && !x.sure; }) ? ' <span class="st-est">تقريبي</span>' : "") : "المبيعات كل شهر، عشان تشوف شهرك ده جنب اللي قبله",
-      '<div class="st-leg"><span><i style="background:var(--sx-v)"></i>المبيعات</span>' + (withProfit ? '<span><i style="background:var(--ok)"></i>المكسب</span><span><i style="background:var(--err)"></i>الخسارة</span>' : "") + "</div>" + monthsChart(I, d.months, withProfit) + monthsTable(I, d.months, withProfit)) + "</div>";
+    // the rest, in the page's order; on a big screen pack() spreads them on 2 or 3 columns that end on one line
+    var many = !I.fixed && d.bySource.length > 1, pk = [["prod", products(I, d)], ["cust", customers(I, d)]];
+    if (many) pk.push(["src", card("🧭 الأوردرات جاية منين", "", hbars(d.bySource, function (x) { return x.orders; }, function (x) { return x.name; }, function (x) { return ordN(x.orders) + " · " + mny(I, x.sales); }), d.hasShop && C.me && C.me.shop ? '<button type="button" class="st-link" data-a="report">زيارات «متجري» والبحث ←</button>' : "")]);
+    if (plus) pk.push(["city", cities(I, d)], ["when", when(I, d)], ["slow", slow(I, d)]);
+    else if (!many) pk.push(["top", card("🏆 أكتر منتج بيتباع", "", d.topQty.length ? hbars(d.topQty.slice(0, 6), function (x) { return x.qty; }, function (x) { return x.name; }, function (x) { return pcsN(x.qty); }) : '<p class="sub">مفيش منتجات اتباعت في الفترة دي.</p>')]);
+    if (!money) pk.push(["months", months]);
+    h += '<div class="sx-pack">' + pk.map(function (x) { return x[1].replace("<section ", '<section data-k="' + x[0] + '" '); }).join("") + "</div>";
     if (d.guessed) h += '<p class="st-note">ℹ️ ' + plural(d.guessed, "أوردر واحد", "أوردرين", "أوردرات", "أوردر") + " من غير تفاصيل منتجات (من ملف أو قديمة)، فقسّمنا مبلغهم على المنتجات المكتوبة فيهم بالتقريب.</p>";
     return h;
+  }
+
+  // «بالتفصيل»'s cards on a big screen: 2 columns from 980px, 3 from 1800px. Each card goes to a column (the page's order kept inside each one)
+  // so the columns come out as even as they can, measured at the column's width; the last card of each column then grows to the same bottom line.
+  // The same data at the same width keeps the same columns, so switching a card's tab doesn't move the cards around.
+  function pack(I) {
+    var box = I.root.querySelector(".sx-pack"); if (!box) return;
+    var cards = [].slice.call(box.children), w = rw(I), n = Math.min(cards.length, w >= 1800 ? 3 : w >= 980 ? 2 : 1);
+    if (n < 2) { box.style.removeProperty("--pc"); return; }
+    box.style.setProperty("--pc", n);
+    var sig = I.at + "|" + n + "|" + cards.map(function (c) { return c.getAttribute("data-k"); }).join(","), to = I.pack && I.pack.sig === sig ? I.pack.to : null;
+    if (!to) {
+      var hs = cards.map(function (c) { return c.offsetHeight; }), G = 16, best = null, a = [];
+      (function walk(i, used) {
+        if (i === cards.length) {
+          if (used < n) return;
+          var s = []; for (var j = 0; j < n; j++) s.push(-G);
+          a.forEach(function (c, q) { s[c] += hs[q] + G; });
+          var hi = Math.max.apply(null, s), sp = hi - Math.min.apply(null, s);
+          if (!best || hi < best.hi - 1 || (hi <= best.hi + 1 && sp < best.sp)) best = { hi: hi, sp: sp, to: a.slice() };
+          return;
+        }
+        // the first card opens the first column (the right one), a new column opens only after the ones before it
+        for (var c = 0; c <= Math.min(used, n - 1); c++) { a[i] = c; walk(i + 1, Math.max(used, c + 1)); }
+      })(0, 0);
+      to = best.to; I.pack = { sig: sig, to: to };
+    }
+    var cols = []; for (var j = 0; j < n; j++) { var col = document.createElement("div"); col.className = "sx-col"; cols.push(col); }
+    cards.forEach(function (c, q) { cols[to[q]].appendChild(c); });
+    cols.forEach(function (c) { box.appendChild(c); });
+    box.classList.add("on");
   }
 
   function empty(I) {
@@ -496,7 +551,7 @@
     return card(title, pct(g.sales, g.goal) + " من الهدف · يوم " + ar(g.day) + " من " + ar(g.days), meter + '<p class="say">' + txt + "</p>", '<button type="button" class="st-link" data-a="goaledit">✏️ غيّر</button>', "sx-goal");
   }
 
-  function kpi(t, v, sub) { return '<div class="st-k"><small>' + t + "</small><b>" + v + "</b><i>" + (sub || "") + "</i></div>"; }
+  function kpi(t, v, sub) { var p = /^(\S+)\s+([\s\S]+)$/.exec(t); return '<div class="st-k"><small>' + (p ? '<span class="ic" aria-hidden="true">' + p[1] + "</span><span>" + p[2] + "</span>" : t) + "</small><b>" + v + "</b><i>" + (sub || "") + "</i></div>"; }
 
   function monthsTable(I, ms, withProfit) {
     var list = ms.slice().reverse().filter(function (m) { return m.orders > 0; });
@@ -523,8 +578,8 @@
       '<li class="tot"><span>' + (m.profit < 0 ? "الخسارة" : "صافي المكسب") + '</span><span class="m" style="color:' + (m.profit < 0 ? "var(--err)" : "var(--ok)") + '">' + (m.profit < 0 ? "−" : "") + mny(I, Math.abs(m.profit)) + "</span></li></ul>" +
       (m.missing && m.missing.length ? '<div class="st-miss">✍️ ناقصنا: ' + e(ar(m.missing.join("، "))) + '. <button type="button" class="st-link" data-a="costs">اكتبها هنا</button> والرقم يبقى أدق.</div>' : "");
     var form = I.showCosts ? costsForm(I, cf) : "";
-    return '<div class="st-one">' + card("💵 كسبان ولا خسران؟", "المكسب من الأوردرات اللي اتسلّمت بس، بعد تمن المنتجات والشحن والمرتجع ومصاريفك.", '<div class="st-pl"><div>' + left + "</div><div>" + calc + "</div></div>" + form,
-      '<button type="button" class="btn ghost sm" data-a="costs" aria-expanded="' + !!I.showCosts + '">⚙️ حساب المكسب</button>') + "</div>";
+    return card("💵 كسبان ولا خسران؟", "المكسب من الأوردرات اللي اتسلّمت بس، بعد تمن المنتجات والشحن والمرتجع ومصاريفك.", '<div class="st-pl"><div>' + left + "</div><div>" + calc + "</div></div>" + form,
+      '<button type="button" class="btn ghost sm" data-a="costs" aria-expanded="' + !!I.showCosts + '">⚙️ حساب المكسب</button>');
   }
 
   function val(v) { return v == null ? "" : String(v); }
