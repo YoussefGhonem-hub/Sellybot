@@ -243,9 +243,14 @@ export class Session {
       const key = m && m.key;
       if (!key || !key.id) continue;
       if (key.fromMe && this.sentIds.has(key.id)) continue;      // our own message coming back
-      if (!this.seen.add(key.id)) continue;                       // the same message twice
       const r = toEvent(m, { type, now: Math.floor(this.now() / 1000) });
-      if (r.skip) continue;
+      if (r.skip) {
+        if (r.skip === 'pending') this.log.info('a message not readable yet, waiting for the phone to resend it', { instance: this.id });
+        continue;
+      }
+      // the same message twice. Checked after toEvent (2026-12-03): a 'pending' one comes again with its content and the same id,
+      // and marking it seen then dropped a new contact's first message from the site's WhatsApp link (no answer at all)
+      if (!this.seen.add(key.id)) continue;
       const p = r.payload;
       if (!p.from_me) { const d = digits(p.chat_id); if (d) this.talked.add(d); }
       if (r.download && this.download) {

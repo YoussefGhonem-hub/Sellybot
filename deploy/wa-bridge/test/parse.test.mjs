@@ -89,6 +89,8 @@ test('reactions, edits, deletes, polls and empty messages are skipped', () => {
   assert.equal(ev(msg({ message: { pollUpdateMessage: {} } })).skip, 'system');
   assert.equal(ev(msg({ message: null })).skip, 'empty');
   assert.equal(ev({ key: {} }).skip, 'empty');
+  // not readable yet (a new contact, a chat from an ad): its content comes later with the same id
+  assert.equal(ev({ ...msg({ message: null }), messageStubType: 2, messageStubParameters: ['Message absent from node'] }).skip, 'pending');
 });
 
 test('old messages are not answered: offline ones up to 15 minutes, live ones up to a day', () => {

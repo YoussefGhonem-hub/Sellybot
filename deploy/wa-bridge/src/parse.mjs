@@ -78,7 +78,11 @@ export function productText(x) {
   return lines.join('\n');
 }
 
-// -> { payload, download, order? } or { skip: 'empty' | 'ignored_chat' | 'system' | 'old' }
+// Baileys' CIPHERTEXT stub: a message this linked device can't read yet (often a new contact's first message, or a chat from an
+// ad). The id comes with no content; the real message follows later with the same id, once the phone resends it.
+const CIPHERTEXT = 2;
+
+// -> { payload, download, order? } or { skip: 'empty' | 'pending' | 'ignored_chat' | 'system' | 'old' }
 // order = { id, token, msg }: the session asks WhatsApp for the cart's products (the token is never sent on)
 // type: Baileys' upsert type ('notify' = live, 'append' = delivered after a reconnect)
 export function toEvent(m, { type = 'notify', now = Math.floor(Date.now() / 1000) } = {}) {
@@ -88,7 +92,7 @@ export function toEvent(m, { type = 'notify', now = Math.floor(Date.now() / 1000
   if (isLid(jid) && key.remoteJidAlt && digits(key.remoteJidAlt)) jid = key.remoteJidAlt;   // the phone number next to a hidden id
   if (ignoredJid(jid) || ignoredJid(key.remoteJid)) return { skip: 'ignored_chat' };
   const c = unwrap(m.message);
-  if (!c || typeof c !== 'object') return { skip: 'empty' };
+  if (!c || typeof c !== 'object') return { skip: num(m.messageStubType) === CIPHERTEXT ? 'pending' : 'empty' };
   const keys = Object.keys(c).filter(k => c[k] != null && !NOISE.has(k));
   if (!keys.length) return { skip: 'empty' };
   if (keys.some(k => SYSTEM.has(k))) return { skip: 'system' };

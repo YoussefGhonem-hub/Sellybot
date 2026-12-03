@@ -209,13 +209,16 @@ refused by Sellybot when older than 5 minutes:
 
 Groups, status updates, channels, broadcast lists, reactions, edits and deletes are never posted; our own sends are not
 echoed back; a message seen twice is posted once; messages older than 15 minutes after a reconnect are not posted.
+A message this linked device can't read yet (Baileys gives its id with no content: often a new contact's first message, or a
+chat from an ad) is not posted and not counted as seen: the phone resends it with the same id, and that one is posted. The log
+says `a message not readable yet` when it happens.
 The owner's own messages typed on the phone are posted with `from_me: true`, so Sellybot keeps "the owner answered, the bot
 steps aside". A failed post is tried again (2 s … 2 min).
 
 ## 12. Developing and testing (no WhatsApp needed)
 
 ```bash
-cd deploy/wa-bridge && npm ci && npm test      # 49 tests: the pure parts + the whole bridge on a pretend WhatsApp against a pretend Sellybot
+cd deploy/wa-bridge && npm ci && npm test      # 53 tests: the pure parts + the whole bridge on a pretend WhatsApp against a pretend Sellybot
 FAKE_WA=1 BRIDGE_SECRET=<32+ chars> DATA_DIR=./data node src/main.mjs   # a local bridge on a pretend WhatsApp (adds /_fake/* routes)
 ```
 

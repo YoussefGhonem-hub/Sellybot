@@ -73,13 +73,16 @@ export class FakeWa {
     s._close(515);   // like WhatsApp: a fresh connection right after the scan
   }
 
-  incoming(id, { from, text, fromMe = false, image = false, voice = false, audio, seconds = 3, type = 'notify', msgId, lid, group = false, order, details }) {
+  // stub: like Baileys when this linked device can't read a message yet (a new contact, an ad's chat): the message id with no
+  // content (CIPHERTEXT), the real one following later with the same id, once the phone resends it
+  incoming(id, { from, text, fromMe = false, image = false, voice = false, audio, seconds = 3, type = 'notify', msgId, lid, group = false, order, details, stub = false }) {
     const s = this.#sock(id);
     const remoteJid = group ? '120363000000@g.us' : lid ? `${lid}@lid` : `${from}@s.whatsapp.net`;
     const message = image ? { imageMessage: { caption: text || '', mimetype: 'image/png', fileLength: 70 } }
       : order ? { orderMessage: { token: 'TOK', ...order } }
       : voice ? { audioMessage: { ptt: true, mimetype: 'audio/ogg; codecs=opus', seconds, fileLength: 70 } } : { conversation: text };
-    const m = { key: { remoteJid, fromMe, id: msgId || `IN${Date.now()}${Math.random().toString(36).slice(2, 7)}` }, messageTimestamp: Math.floor(Date.now() / 1000), pushName: 'Test', message };
+    const m = { key: { remoteJid, fromMe, id: msgId || `IN${Date.now()}${Math.random().toString(36).slice(2, 7)}` }, messageTimestamp: Math.floor(Date.now() / 1000), pushName: 'Test',
+      ...(stub ? { messageStubType: 2, messageStubParameters: ['Message absent from node'] } : { message }) };
     if (order && details) this.orders.set(order.orderId, details);
     if (audio) this.bytes.set(m.key.id, Buffer.from(String(audio), 'base64'));
     s.ev.emit('messages.upsert', { messages: [m], type });

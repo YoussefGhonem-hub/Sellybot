@@ -96,6 +96,21 @@ test('a customer message reaches Sellybot signed, once, with the chat id Sellybo
   assert.deepEqual({ ...h.body.payload, timestamp: 0 }, { id: 'M1', chat_id: '201112223334@c.us', from_me: false, type: 'chat', text: 'عندكم مقاس L؟', timestamp: 0, push_name: 'Test', has_media: false });
 });
 
+// 2026-12-03: a new contact's first message from the site's wa.me link got no answer. The linked device couldn't read it at first,
+// Baileys gave its id with no content, and the real message that followed with the same id was taken for a duplicate.
+test('a message WhatsApp lets us read only later still reaches Sellybot, once', async () => {
+  hooks.length = 0;
+  fake.incoming(inst, { from: '201112223335', msgId: 'LATE1', stub: true });
+  await sleep(100);
+  assert.equal(hooksOf('message', inst).length, 0);   // nothing to pass on yet
+  fake.incoming(inst, { from: '201112223335', text: 'أهلاً، جاي من صفحة Sellybot وعايز أعرف أكتر', msgId: 'LATE1' });
+  const h = await until(() => hooksOf('message', inst)[0]);
+  assert.equal(h && h.body.payload.text, 'أهلاً، جاي من صفحة Sellybot وعايز أعرف أكتر');
+  fake.incoming(inst, { from: '201112223335', text: 'أهلاً، جاي من صفحة Sellybot وعايز أعرف أكتر', msgId: 'LATE1' });   // and again: a real duplicate
+  await sleep(100);
+  assert.equal(hooksOf('message', inst).length, 1);
+});
+
 test('groups are ignored; the owner typing on the phone is passed on as from_me', async () => {
   hooks.length = 0;
   fake.incoming(inst, { group: true, text: 'hello group' });
