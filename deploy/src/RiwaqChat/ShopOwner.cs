@@ -77,6 +77,7 @@ namespace RiwaqChat
                 case "product": { var p = Product(c, sh, id); if (p == null) Web.Error(res, 404, "not_found", "المنتج ده مش موجود."); else Web.Json(res, 200, p); return; }
                 case "cat": { var k = CatRows(c, sh, id); if (k == null) Web.Error(res, 404, "not_found", "القسم ده مش موجود."); else Web.Json(res, 200, k); return; }
                 case "orders": Web.Json(res, 200, Orders(c, sh, req)); return;
+                case "order-ids": Web.Json(res, 200, OrderIds(c, sh, req)); return;
                 case "order": { var o = Order(c, s, sh, id); if (o == null) Web.Error(res, 404, "not_found", "الأوردر ده مش موجود."); else Web.Json(res, 200, o); return; }
                 case "home": Web.Json(res, 200, Home(c, s, sh)); return;
                 case "stock": Web.Json(res, 200, StockLog(c, sh, id)); return;
@@ -204,6 +205,12 @@ namespace RiwaqChat
             if (DateTime.TryParseExact(from, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dt)) { where += " AND CreatedAt>=@f"; args.Add("@f"); args.Add(dt.AddHours(-2)); }
             if (DateTime.TryParseExact(to, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dt)) { where += " AND CreatedAt<@t"; args.Add("@t"); args.Add(dt.AddDays(1).AddHours(-2)); }
             if (req != null) where += ShopShipDay.Filter(req, args);   // ?day=: the delivery day the customer chose
+            // ?car= (2026-12-03): the company the order went to (Carrier, written when it's sent), else the one its customer chose in the checkout
+            // (Extras.car, «الزبون يختار شركة الشحن»; Web.Js writes it compact with "k" first). self = «توصيل المتجر», none = neither
+            var car = qs("car"); var carCo = Carriers.Of(car); const string noCarrier = "ISNULL(Carrier,'')=''";
+            if (carCo != null) { where += " AND (Carrier=@carN OR (" + noCarrier + " AND Extras LIKE @carL))"; args.AddRange(new object[] { "@carN", carCo.Name, "@carL", "%\"car\":{\"k\":\"" + carCo.Id + "\"%" }); }
+            else if (car == "self") { where += " AND " + noCarrier + " AND Extras LIKE @carL"; args.AddRange(new object[] { "@carL", "%\"car\":{\"k\":\"self\"%" }); }
+            else if (car == "none") where += " AND " + noCarrier + " AND (Extras IS NULL OR Extras NOT LIKE '%\"car\":{%')";
             if (q.Length > 0)
             {
                 var digits = Regex.Replace(ShopJson.Digits(q), @"\D", ""); int no; int.TryParse(digits.Length < 9 ? digits : "", out no);
@@ -223,6 +230,14 @@ namespace RiwaqChat
             var counts = new Dictionary<string, object>();
             using (var cmd = Db.Cmd(c, "SELECT Status, COUNT(*) FROM dbo.ShopOrders WHERE StoreId=@s GROUP BY Status", "@s", sh.StoreId)) using (var r = cmd.ExecuteReader()) while (r.Read()) counts[(string)r[0]] = (int)r[1];
             return new Dictionary<string, object> { { "total", total }, { "sum", sum }, { "page", page }, { "size", 30 }, { "counts", counts }, { "list", rows.Select(o => OrderRow(c, o)).ToArray() } };
+        }
+        // «علّم على الكل» (2026-12-03): the orders the list shows now (the same filter, every page), newest first, as many as one bulk action takes
+        static Dictionary<string, object> OrderIds(SqlConnection c, Shop sh, HttpRequest req)
+        {
+            var args = new List<object>(); string where = OrderWhere(sh, req, args); int total; var ids = new List<long>();
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.ShopOrders WHERE " + where, args.ToArray())) total = Convert.ToInt32(cmd.ExecuteScalar());
+            using (var cmd = Db.Cmd(c, "SELECT TOP (" + Carriers.Bulk + ") Id FROM dbo.ShopOrders WHERE " + where + " ORDER BY Id DESC", args.ToArray())) using (var r = cmd.ExecuteReader()) while (r.Read()) ids.Add(Convert.ToInt64(r[0]));
+            return new Dictionary<string, object> { { "ids", ids }, { "total", total }, { "max", Carriers.Bulk } };
         }
         static Dictionary<string, object> OrderRow(SqlConnection c, ShopOrder o)
         {

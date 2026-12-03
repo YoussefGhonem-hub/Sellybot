@@ -28,7 +28,7 @@ class OrdersScreen extends StatefulWidget {
 
 class _OrdersScreenState extends State<OrdersScreen> {
   late String st = widget.st, q = widget.q;
-  String from = '', to = '', day = '';
+  String from = '', to = '', day = '', car = '';
   int page = 0, seq = 0;
   Json? L;
   Object? err;
@@ -61,7 +61,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
     try {
       if (state) await ShopState.I.refresh();
-      final r = asJson(await Api.I.get('shop.ashx', q: {'a': 'orders', 'st': st, 'q': q, 'from': from, 'to': to, 'day': day, 'page': '$page'}));
+      final r = asJson(await Api.I.get('shop.ashx', q: {'a': 'orders', 'st': st, 'q': q, 'from': from, 'to': to, 'day': day, 'car': car, 'page': '$page'}));
       if (n != seq || !mounted) return;
       setState(() {
         L = r;
@@ -109,7 +109,38 @@ class _OrdersScreenState extends State<OrdersScreen> {
     _load();
   }
 
-  Future<void> _export(String what) => shareDownload(context, Api.I.bytes('shop.ashx', q: {'a': 'export', 'what': what, 'st': st, 'from': from, 'to': to, 'q': q, 'day': day}));
+  Future<void> _export(String what) => shareDownload(context, Api.I.bytes('shop.ashx', q: {'a': 'export', 'what': what, 'st': st, 'from': from, 'to': to, 'q': q, 'day': day, 'car': car}));
+
+  // ---------- the company (?car=, 2026-12-03): the one an order went to, else the one its customer chose ----------
+  static const _carEm = {'bosta': '🔴', 'shipblu': '🔵', 'jt': '🟥', 'aramex': '🟧'};
+  String _carName(String k) => k == 'self' ? 'توصيل المتجر' : k == 'none' ? 'من غير شركة' : ShopState.I.linkedCarriers.where((x) => x.s('id') == k).firstOrNull?.s('name') ?? k;
+  Future<void> _carPick() async {
+    final ks = ShopState.I.linkedCarriers;
+    final v = await pickFrom<String>(context, title: 'شركة الشحن', items: ['', ...ks.map((k) => k.s('id')), 'self', 'none'], label: (k) => k.isEmpty ? 'كل الشركات' : '${_carEm[k] ?? ''} ${_carName(k)}'.trim(), selected: car);
+    if (v == null || v == car) return;
+    setState(() => car = v);
+    page = 0;
+    picked.clear();
+    _load();
+  }
+
+  // ---------- «علّم على الكل»: every order under the filter, on every page (order-ids), as many as one bulk action takes ----------
+  Future<void> _all(bool on) async {
+    if (!on) {
+      setState(picked.clear);
+      return;
+    }
+    try {
+      final r = asJson(await Api.I.get('shop.ashx', q: {'a': 'order-ids', 'st': st, 'q': q, 'from': from, 'to': to, 'day': day, 'car': car}));
+      if (!mounted) return;
+      setState(() => picked
+        ..clear()
+        ..addAll(r.l('ids').map((x) => (x as num).toInt())));
+      if (r.i('total') > r.i('max')) toast(context, 'اتعلّم على أحدث ${fmt(r.i('max'))} أوردر. خلّص عليهم، وبعدين علّم على الباقي.');
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
 
   // ---------- several at once ----------
   Future<void> _many(String to) async {
@@ -240,6 +271,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final list = L!.ls('list');
     final total = L!.i('total'), size = L!.i('size', 30), pages = (total / size).ceil();
     final ddayOn = ShopState.I.ship2('dday').b('on') || day.isNotEmpty;
+    final cars = Me.I.can('carriers') && ShopState.I.linkedCarriers.isNotEmpty;
+    final allN = total < 100 ? total : 100, allOn = list.isNotEmpty && list.every((o) => picked.contains(o.i('id'))) && picked.length >= allN;
     return RefreshIndicator(
       onRefresh: () => _load(state: true),
       child: ListView(controller: scroll, physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.only(top: 8, bottom: 96), children: [
@@ -284,9 +317,40 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 _load();
               }),
             ],
+            if (cars || car.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              InputChip(
+                label: Text(car.isEmpty ? '🚚 كل الشركات' : '${_carEm[car] ?? '🚚'} ${_carName(car)}'),
+                selected: car.isNotEmpty,
+                showCheckmark: false,
+                onPressed: _carPick,
+                onDeleted: car.isEmpty
+                    ? null
+                    : () {
+                        setState(() => car = '');
+                        page = 0;
+                        picked.clear();
+                        _load();
+                      },
+              ),
+            ],
           ]),
         ),
         const SizedBox(height: 10),
+        if (total > 1)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 16, 4),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => _all(!allOn),
+              child: Row(children: [
+                Checkbox(value: allOn, onChanged: (v) => _all(v == true)),
+                Text('علّم على الكل ', style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(fmt(allN), style: const TextStyle(fontWeight: FontWeight.w700)),
+                if (total > 100) Flexible(child: Text('  (أحدث ${fmt(100)} من ${fmt(total)})', overflow: TextOverflow.ellipsis, style: TextStyle(color: s.muted, fontSize: 12.5))),
+              ]),
+            ),
+          ),
         if (list.isEmpty)
           EmptyState(st == 'todo' && q.isEmpty ? 'مفيش أوردرات مستنياك. كله تمام.' : 'مفيش أوردرات هنا.', icon: '🧾')
         else

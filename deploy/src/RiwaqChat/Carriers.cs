@@ -424,19 +424,51 @@ IF OBJECT_ID('dbo.ShipFinds') IS NULL
         }
         static string GoodsText(ShopOrder o) { return Cut(string.Join("، ", o.Items.Select(i => i.Name + (string.IsNullOrEmpty(i.Opts) ? "" : " (" + i.Opts + ")") + " × " + i.Qty)), 250); }
 
+        // orders in one «ابعت للشحن»: what «علّم على الكل» marks at most (ShopOwner.OrderIds), as many as the bulk status change takes
+        public const int Bulk = 100;
         static void CheckMany(SqlConnection c, StoreInfo s, Shop sh, Dictionary<string, object> b, HttpResponse res)
         {
-            var co = Of(Str(b, "c", 10)); var k = Need(c, s.Id, Str(b, "c", 10)); var ids = ShopJson.List(ShopJson.At(b, "ids")).Select(x => (long)ShopJson.Int(x)).Distinct().Take(60).ToList();
-            bool empty = CarrierAreas.Count(c, co.Id) == 0; if (empty) HostingEnvironment.QueueBackgroundWorkItem(ct => CarrierAreas.Refresh(co, true, ct));
-            var rows = ids.Select(i => ShopOrders.ById(c, s.Id, i)).Where(o => o != null).Select(o =>
-            {
-                string err = CantSend(o) ?? Already(OfOrder(c, s.Id, o.Id)); if (err == null && co.MaxCod > 0 && o.Due > co.MaxCod) err = co.Name + " بتحصّل لحد " + ShopOrders.Money(co.MaxCod) + " بس.";
-                var h = err != null || empty ? null : CarrierAreas.Match(c, s.Id, co.Id, o.Gov, o.City, o.Area); var warn = new List<string>();
-                if (o.Deposit > 0 && o.PayState != "paid") warn.Add(o.PayState == "sent" ? "راجع صورة التحويل الأول" : "لسه ماحوّلش، فالمندوب هيحصّل المبلغ كله"); if (Crm.Of(c, s.Id, o.Phone).Mark == "block") warn.Add("متعلّم «ماتشحنلوش»");
-                if (h != null && h.Row == null && h.Closed) warn.Add(co.Name + " مابتوصّلش للمنطقة دي");
-                return D("id", o.Id, "no", o.No, "name", o.Name, "place", string.Join("، ", new[] { ShopGeo.Name(o.Gov), o.City, o.Area }.Where(x => !string.IsNullOrWhiteSpace(x))), "addr", Cut(o.Address, 120), "gov", o.Gov, "cod", o.Due, "err", err ?? "", "warn", warn, "pick", ShopShipPick.KeyOf(o), "key", h != null && h.Sure ? h.Row.Key : "", "area", h != null && h.Sure ? h.Row.Label : "", "picked", h != null && h.Picked, "more", h == null ? new object[0] : h.More.Take(12).Select(x => (object)D("k", x.Key, "t", x.Label)).ToArray());
-            }).ToArray();
+            var ids = ShopJson.List(ShopJson.At(b, "ids")).Select(x => (long)ShopJson.Int(x)).Distinct().Take(Bulk).ToList();
+            if (Str(b, "c", 10) == "auto") { CheckAuto(c, s, b, ids, res); return; }
+            var co = Of(Str(b, "c", 10)); var k = Need(c, s.Id, Str(b, "c", 10)); bool empty = AreasLoading(c, co);
+            var rows = ids.Select(i => ShopOrders.ById(c, s.Id, i)).Where(o => o != null).Select(o => CheckRow(c, s, co, empty, o)).ToArray();
             Ok(res, "list", rows, "need", co.NotReady(k) ?? "", "empty", empty, "open", k.B("open", false));
+        }
+        // the company's areas aren't here yet: they're fetched in the background, and the pane asks again in a few seconds
+        static bool AreasLoading(SqlConnection c, Carrier co) { bool empty = CarrierAreas.Count(c, co.Id) == 0; if (empty) HostingEnvironment.QueueBackgroundWorkItem(ct => CarrierAreas.Refresh(co, true, ct)); return empty; }
+        // one order in «ابعت للشحن» for company co. co null = it goes to none, and skip says why (after the order's own reasons)
+        static Dictionary<string, object> CheckRow(SqlConnection c, StoreInfo s, Carrier co, bool empty, ShopOrder o, string skip = null, string note = null)
+        {
+            string err = CantSend(o) ?? Already(OfOrder(c, s.Id, o.Id)) ?? skip; if (err == null && co.MaxCod > 0 && o.Due > co.MaxCod) err = co.Name + " بتحصّل لحد " + ShopOrders.Money(co.MaxCod) + " بس.";
+            var h = err != null || empty || co == null ? null : CarrierAreas.Match(c, s.Id, co.Id, o.Gov, o.City, o.Area); var warn = new List<string>(); if (note != null) warn.Add(note);
+            if (o.Deposit > 0 && o.PayState != "paid") warn.Add(o.PayState == "sent" ? "راجع صورة التحويل الأول" : "لسه ماحوّلش، فالمندوب هيحصّل المبلغ كله"); if (Crm.Of(c, s.Id, o.Phone).Mark == "block") warn.Add("متعلّم «ماتشحنلوش»");
+            if (h != null && h.Row == null && h.Closed) warn.Add(co.Name + " مابتوصّلش للمنطقة دي");
+            return D("id", o.Id, "no", o.No, "name", o.Name, "place", string.Join("، ", new[] { ShopGeo.Name(o.Gov), o.City, o.Area }.Where(x => !string.IsNullOrWhiteSpace(x))), "addr", Cut(o.Address, 120), "gov", o.Gov, "cod", o.Due, "err", err ?? "", "warn", warn, "pick", ShopShipPick.KeyOf(o), "c", co == null ? "" : co.Id, "key", h != null && h.Sure ? h.Row.Key : "", "area", h != null && h.Sure ? h.Row.Label : "", "picked", h != null && h.Picked, "more", h == null ? new object[0] : h.More.Take(12).Select(x => (object)D("k", x.Key, "t", x.Label)).ToArray());
+        }
+        // «كل أوردر لشركته» (the user, 2026-12-03): one press sends each order to the company its customer chose in the checkout («الزبون يختار
+        // شركة الشحن», Extras.car) when it's linked here, and the rest to the owner's main company (def). The customer's «توصيل المتجر» stays out:
+        // the store delivers it. A chosen company that isn't linked any more: the main one, and the row says so. Each row says its company (c);
+        // cos = each company in use, what it still needs in its settings or its link (need) and its areas still loading (empty). The pane then
+        // sends each company's rows to it with ship-send, as one company always was.
+        static void CheckAuto(SqlConnection c, StoreInfo s, Dictionary<string, object> b, List<long> ids, HttpResponse res)
+        {
+            string def = Str(b, "def", 10); Need(c, s.Id, def);
+            var linked = new HashSet<string>(Links(c, s.Id).Select(k => k.Company)); var cos = new Dictionary<string, Dictionary<string, object>>();
+            Func<string, Dictionary<string, object>> use = id =>
+            {
+                Dictionary<string, object> x; if (cos.TryGetValue(id, out x)) return x; var co = Of(id); string need;
+                try { need = co.NotReady(Need(c, s.Id, id)) ?? ""; } catch (ShopException ex) { need = ex.Message; }
+                return cos[id] = D("id", id, "name", co.Name, "need", need, "empty", AreasLoading(c, co));
+            };
+            use(def); var rows = new List<object>();
+            foreach (var o in ids.Select(i => ShopOrders.ById(c, s.Id, i)).Where(o => o != null))
+            {
+                string pick = ShopShipPick.KeyOf(o), to = def, note = null;
+                if (pick == "self") { rows.Add(CheckRow(c, s, null, false, o, "الزبون اختار توصيل المتجر، فمش هيتبعت لشركة.")); continue; }
+                if (pick.Length > 0 && pick != def && Of(pick) != null) { if (linked.Contains(pick)) to = pick; else note = "الزبون اختار " + Of(pick).Name + "، وهي مش مربوطة عندك، فهيروح لـ " + Of(def).Name; }
+                rows.Add(CheckRow(c, s, Of(to), (bool)use(to)["empty"], o, null, note));
+            }
+            Ok(res, "list", rows, "cos", cos.Values.ToArray(), "def", def);
         }
 
         static Func<Task> SendMany(SqlConnection c, StoreInfo s, Dictionary<string, object> b, HttpResponse res)

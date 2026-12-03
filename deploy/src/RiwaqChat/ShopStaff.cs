@@ -30,11 +30,11 @@ namespace RiwaqChat
         public static readonly string[] Perms = { "orders", "products", "returns", "money", "ship" };
         // what each tick opens. GET "print" and "export" are checked with their kind: print:label, export:products...
         static readonly Dictionary<string, string[]> GetOk = new Dictionary<string, string[]> {
-            { "orders", new[] { "orders", "order", "prep", "print:label", "print:invoice", "print:prep" } },
+            { "orders", new[] { "orders", "order-ids", "order", "prep", "print:label", "print:invoice", "print:prep" } },
             { "products", new[] { "products", "product", "cat", "stock", "print:tags", "export:products", "export:template" } },
             { "returns", new[] { "returns", "reviews", "order" } },
-            { "money", new[] { "home", "report", "report-xls", "orders", "order" } },
-            { "ship", new[] { "orders", "order", "ship", "ship-list", "ship-areas", "print:label", "export:shipping" } } };
+            { "money", new[] { "home", "report", "report-xls", "orders", "order-ids", "order" } },
+            { "ship", new[] { "orders", "order-ids", "order", "ship", "ship-list", "ship-areas", "print:label", "export:shipping" } } };
         static readonly Dictionary<string, string[]> PostOk = new Dictionary<string, string[]> {
             { "orders", new[] { "order-status", "order-note", "order-prep" } },
             { "products", new[] { "cat-save", "cat-del", "cat-sort", "cat-products", "prod-save", "prod-del", "prod-dup", "prod-bulk", "prod-sort", "stock", "image", "image-del", "image-sort", "image-alt", "file" } },

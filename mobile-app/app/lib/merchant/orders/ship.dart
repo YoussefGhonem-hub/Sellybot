@@ -1,6 +1,7 @@
 // Sending orders to the linked shipping companies and what follows on an order (ship.js):
 //   ShipSendScreen   «ابعت للشحن»: ship-check -> the orders whose area isn't clear pick it (ship-areas) -> ship-send, 3 at a time with progress,
-//                    then the company's labels (ship-labels)
+//                    then the company's labels (ship-labels) and each company's courier; «كل أوردر لشركته» (ship-check c=auto) sends
+//                    each order to the company its customer chose, the rest to the main one
 //   PickupScreen     «اطلب مندوب»: ship-pickup (GET ship gives the companies, their pickup places and what waits)
 //   ShipCard         the carrier card on an order: the shipment's state and moves, refresh (ship-ask), cancel (ship-cancel, the companies
 //                    that allow it: canCancel), «وصلتني» (ship-got), a number found by hand (ship-fix), «اتأكدت إنها مش عندهم» (ship-drop);
@@ -34,6 +35,9 @@ Future<bool> openShipSend(BuildContext context, List<int> ids) async {
   return r == true;
 }
 
+/// ship.js send(): the orders to one company (c), or each to its own (mode 'auto', «كل أوردر لشركته», 2026-12-03): the company its customer
+/// chose in the checkout when it's linked, the rest to the main one (def); «توصيل المتجر» stays out. The server says each row's company (c)
+/// and each company's state (cos: need, empty); each company's rows then go to it with ship-send, three at a time.
 class ShipSendScreen extends StatefulWidget {
   final List<int> ids;
   const ShipSendScreen({super.key, required this.ids});
@@ -43,18 +47,33 @@ class ShipSendScreen extends StatefulWidget {
 
 class _ShipSendScreenState extends State<ShipSendScreen> {
   late final ks = ShopState.I.linkedCarriers;
-  late String c = ks.first.s('id');
-  Json? L;
+  late String c = ks.first.s('id'), def = c;
+  String mode = 'one';
+  Json? L, tab;
   String? err;
-  bool busy = false, first = true;
+  bool busy = false, first = true, offer = false;
   int done = 0, total = 0;
   final sent = <int>[];
+  final by = <String, int>{};
 
-  String get name => ks.firstWhere((k) => k.s('id') == c, orElse: () => ks.first).s('name');
+  String nameOf(String id) => ks.where((k) => k.s('id') == id).firstOrNull?.s('name') ?? id;
+  String get name => nameOf(c);
+  String cOf(Json o) => mode == 'auto' ? o.s('c') : c;
+  Json coOf(String id) => mode == 'auto' ? (L?.ls('cos') ?? const <Json>[]).where((x) => x.s('id') == id).firstOrNull ?? <String, dynamic>{} : {'need': L?.s('need') ?? '', 'empty': L?.b('empty') ?? false};
+  bool stuck(String id) {
+    final x = coOf(id);
+    return x.s('need').isNotEmpty || x.b('empty');
+  }
+
+  bool get loading => L != null && (mode == 'auto' ? L!.ls('cos').any((x) => x.b('empty')) : L!.b('empty'));
+
+  /// what the customer chose, by its name even when it isn't linked
+  String pickName(String id) => id == 'self' ? 'توصيل المتجر' : (ShopState.I.value.mOrNull('carriers')?.ls('list') ?? const <Json>[]).where((k) => k.s('id') == id).firstOrNull?.s('name') ?? id;
+
   /// the rows as the owner changes them (an area picked, a result): kept, since ls() gives fresh copies
   List<Json> rows = [];
   List<Json> get list => rows;
-  List<Json> get ready => list.where((o) => o.s('err').isEmpty && o.s('tracking').isEmpty && o.s('key').isNotEmpty).toList();
+  List<Json> get ready => list.where((o) => o.s('err').isEmpty && o.s('tracking').isEmpty && o.s('key').isNotEmpty && cOf(o).isNotEmpty && !stuck(cOf(o))).toList();
   List<Json> get wants => list.where((o) => o.s('err').isEmpty && o.s('tracking').isEmpty && o.s('key').isEmpty).toList();
 
   @override
@@ -67,9 +86,15 @@ class _ShipSendScreenState extends State<ShipSendScreen> {
     try {
       final p = await SharedPreferences.getInstance();
       final x = p.getString('sm-ship');
-      if (x != null && ks.any((k) => k.s('id') == x)) c = x;
+      if (x != null && ks.any((k) => k.s('id') == x)) c = def = x;
     } catch (_) {}
     _load();
+  }
+
+  Future<void> _keep(String v) async {
+    try {
+      (await SharedPreferences.getInstance()).setString('sm-ship', v);
+    } catch (_) {}
   }
 
   Future<void> _load() async {
@@ -78,25 +103,35 @@ class _ShipSendScreenState extends State<ShipSendScreen> {
       err = null;
     });
     try {
-      final r = asJson(await Api.I.post('shop.ashx', {'a': 'ship-check', 'c': c, 'ids': widget.ids}));
+      final r = asJson(await Api.I.post('shop.ashx', mode == 'auto' ? {'a': 'ship-check', 'c': 'auto', 'def': def, 'ids': widget.ids} : {'a': 'ship-check', 'c': c, 'ids': widget.ids}));
       if (!mounted) return;
-      // «الزبون يختار شركة الشحن»: start on the company the customer chose, when they all chose the same linked one
+      // «الزبون يختار شركة الشحن»: customers who chose different companies (or one and none) start on «كل أوردر لشركته»; all the same linked one, on it
       if (first) {
         first = false;
-        final pk = r.ls('list').map((o) => o.s('pick')).where((x) => x.isNotEmpty).toSet();
-        if (pk.length == 1 && pk.first != c && ks.any((k) => k.s('id') == pk.first)) {
-          c = pk.first;
-          await _load();
-          return;
+        final live = r.ls('list').where((o) => o.s('err').isEmpty).toList();
+        offer = ks.length > 1 && r.ls('list').any((o) => o.s('pick').isNotEmpty);
+        if (live.any((o) => o.s('pick').isNotEmpty)) {
+          final to = live.map((o) => o.s('pick') == 'self' ? 'self' : ks.any((k) => k.s('id') == o.s('pick')) ? o.s('pick') : c).toSet();
+          if (offer && to.length > 1) {
+            mode = 'auto';
+            def = c;
+            await _load();
+            return;
+          }
+          if (to.length == 1 && to.first != c && ks.any((k) => k.s('id') == to.first)) {
+            c = to.first;
+            await _load();
+            return;
+          }
         }
       }
       setState(() {
         L = r;
         rows = r.ls('list');
       });
-      if (r.b('empty')) {
+      if (loading) {
         Future.delayed(const Duration(seconds: 6), () {
-          if (mounted && L != null && L!.b('empty') && !busy) _load();
+          if (mounted && loading && !busy) _load();
         });
       }
     } catch (e) {
@@ -107,22 +142,34 @@ class _ShipSendScreenState extends State<ShipSendScreen> {
   }
 
   Future<void> _company(String v) async {
-    if (busy || v == c) return;
-    c = v;
-    try {
-      (await SharedPreferences.getInstance()).setString('sm-ship', c);
-    } catch (_) {}
+    if (busy) return;
+    if (v == 'auto') {
+      if (mode == 'auto') return;
+      mode = 'auto';
+    } else {
+      if (mode == 'one' && v == c) return;
+      mode = 'one';
+      c = v;
+      _keep(c);
+    }
     _load();
   }
 
-  /// the same city in the other rows takes the same area, until the owner says otherwise
+  Future<void> _main(String v) async {
+    if (busy || v == def) return;
+    def = v;
+    _keep(v);
+    _load();
+  }
+
+  /// the same city in the other rows of the same company takes the same area, until the owner says otherwise
   void _set(Json o, Json m) {
     setState(() {
       o['key'] = m.s('k');
       o['area'] = m.s('t');
       o['fail'] = '';
       for (final x in list) {
-        if (!identical(x, o) && x.s('key').isEmpty && x.s('err').isEmpty && x.s('place') == o.s('place')) {
+        if (!identical(x, o) && x.s('key').isEmpty && x.s('err').isEmpty && x.s('place') == o.s('place') && cOf(x) == cOf(o)) {
           x['key'] = m.s('k');
           x['area'] = m.s('t');
         }
@@ -131,7 +178,7 @@ class _ShipSendScreenState extends State<ShipSendScreen> {
   }
 
   Future<void> _search(Json o) async {
-    final m = await pickArea(context, c, o.i('gov'), 'منطقة أوردر #${o.i('no')}', o.ls('more'));
+    final m = await pickArea(context, cOf(o).isEmpty ? c : cOf(o), o.i('gov'), 'منطقة أوردر #${o.i('no')}', o.ls('more'));
     if (m != null) _set(o, m);
   }
 
@@ -143,46 +190,69 @@ class _ShipSendScreenState extends State<ShipSendScreen> {
       done = 0;
       total = l.length;
     });
-    try {
-      for (var i = 0; i < l.length; i += 3) {
-        final part = l.sublist(i, i + 3 > l.length ? l.length : i + 3);
-        final r = asJson(await Api.I.post('shop.ashx', {
-          'a': 'ship-send',
-          'c': c,
-          'items': [for (final o in part) {'id': o.i('id'), 'area': o.s('key')}],
-        }));
-        final res = r.ls('list');
-        setState(() {
-          for (final x in res) {
-            final o = list.firstWhere((y) => y.i('id') == x.i('id'), orElse: () => <String, dynamic>{});
-            if (o.isEmpty) continue;
-            if (x.b('ok')) {
-              o['tracking'] = x.s('tracking');
-              o['had'] = x.b('had');
-              o['fail'] = '';
-              sent.add(o.i('id'));
-            } else {
-              o['fail'] = x.s('err');
-              if (x.s('code') == 'area') o['key'] = '';
+    // company by company: one that stops answering (or refuses) keeps its orders here, and the next company still goes
+    for (final g in l.map(cOf).toSet()) {
+      final mine = l.where((o) => cOf(o) == g).toList();
+      try {
+        for (var i = 0; i < mine.length; i += 3) {
+          final part = mine.sublist(i, i + 3 > mine.length ? mine.length : i + 3);
+          final r = asJson(await Api.I.post('shop.ashx', {
+            'a': 'ship-send',
+            'c': g,
+            'items': [for (final o in part) {'id': o.i('id'), 'area': o.s('key')}],
+          }));
+          final res = r.ls('list');
+          if (!mounted) return;
+          setState(() {
+            for (final x in res) {
+              final o = list.firstWhere((y) => y.i('id') == x.i('id'), orElse: () => <String, dynamic>{});
+              if (o.isEmpty) continue;
+              if (x.b('ok')) {
+                o['tracking'] = x.s('tracking');
+                o['had'] = x.b('had');
+                o['fail'] = '';
+                sent.add(o.i('id'));
+                by[g] = (by[g] ?? 0) + 1;
+              } else {
+                o['fail'] = x.s('err');
+                if (x.s('code') == 'area') o['key'] = '';
+              }
+              done++;
             }
-            done++;
-          }
-        });
-        if (res.any((x) => x.s('code') == 'net' || x.s('code') == 'badkey')) break;
+          });
+          if (res.any((x) => x.s('code') == 'net' || x.s('code') == 'badkey')) break;
+        }
+      } catch (e) {
+        if (mounted) toast(context, '${mode == 'auto' ? '${nameOf(g)}: ' : ''}${errText(e)}', error: true);
       }
-    } catch (e) {
-      if (mounted) toast(context, errText(e), error: true);
-    } finally {
-      if (mounted) setState(() => busy = false);
-      ShopState.I.refresh();
-      Badges.I.refresh();
     }
-    if (mounted && sent.isNotEmpty && list.every((o) => o.s('tracking').isNotEmpty || o.s('err').isNotEmpty)) toast(context, '${ordersN(sent.length)} اتبعت لـ $name ✅');
+    if (mounted) setState(() => busy = false);
+    ShopState.I.refresh();
+    Badges.I.refresh();
+    // the courier of each company that comes when called (the «الشحن» tab's data: pickup)
+    if (sent.isNotEmpty) {
+      try {
+        final t = asJson(await Api.I.get('shop.ashx', q: {'a': 'ship'}));
+        if (mounted) setState(() => tab = t);
+      } catch (_) {}
+    }
+    if (mounted && sent.isNotEmpty && list.every((o) => o.s('tracking').isNotEmpty || o.s('err').isNotEmpty)) toast(context, '${ordersN(sent.length)} اتبعت لـ ${by.keys.map(nameOf).join(' و')} ✅');
   }
 
   @override
   Widget build(BuildContext context) {
     final s = Sb.of(context);
+    final rest = mode == 'auto' && list.any((o) => o.s('err').isEmpty && o.s('pick') != 'self' && !ks.any((k) => k.s('id') == o.s('pick')));
+    Widget chips(List<(String, String)> items, String on, void Function(String) tap) => SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            for (final x in items)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: ChoiceChip(label: Text(x.$2), selected: x.$1 == on, showCheckmark: false, onSelected: busy ? null : (_) => tap(x.$1)),
+              ),
+          ]),
+        );
     return PopScope(
       canPop: !busy,
       onPopInvokedWithResult: (did, _) {
@@ -200,22 +270,22 @@ class _ShipSendScreenState extends State<ShipSendScreen> {
             Expanded(
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: [
                 if (ks.length > 1 && sent.isEmpty) ...[
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(children: [
-                      for (final k in ks)
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(end: 8),
-                          child: ChoiceChip(label: Text('${_em[k.s('id')] ?? '🚚'} ${k.s('name')}'), selected: k.s('id') == c, showCheckmark: false, onSelected: busy ? null : (_) => _company(k.s('id'))),
-                        ),
-                    ]),
-                  ),
+                  chips([if (offer) ('auto', 'كل أوردر لشركته'), for (final k in ks) (k.s('id'), '${_em[k.s('id')] ?? '🚚'} ${k.s('name')}')], mode == 'auto' ? 'auto' : c, _company),
+                  const SizedBox(height: 12),
+                ],
+                if (rest && sent.isEmpty && L != null) ...[
+                  Hint('اللي مااختاروش شركة يروحوا لـ'),
+                  const SizedBox(height: 4),
+                  chips([for (final k in ks) (k.s('id'), k.s('name'))], def, _main),
                   const SizedBox(height: 12),
                 ],
                 if (L == null && err == null)
                   const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()))
                 else if (L == null)
                   ErrorState(message: err!, onRetry: _load)
+                else if (mode == 'auto')
+                  // each company's orders under its name, then the ones that go to none
+                  for (final id in [...ks.map((k) => k.s('id')), '']) ..._group(s, id)
                 else ...[
                   if (L!.s('need').isNotEmpty) ...[Risk(L!.s('need')), const SizedBox(height: 10)],
                   if (L!.b('empty')) ...[Note('لسه بنجيب مناطق $name. استنى شوية وهتظهر لوحدها.', color: s.warn), const SizedBox(height: 10)],
@@ -230,9 +300,29 @@ class _ShipSendScreenState extends State<ShipSendScreen> {
     );
   }
 
+  List<Widget> _group(Sb s, String id) {
+    final l = list.where((o) => o.s('c') == id).toList();
+    if (l.isEmpty) return const [];
+    final x = id.isEmpty ? <String, dynamic>{} : coOf(id);
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 8),
+        child: Text.rich(TextSpan(children: [
+          TextSpan(text: id.isEmpty ? 'مش هيتبعتوا لشركة' : '${_em[id] ?? '🚚'} ${nameOf(id)}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+          TextSpan(text: '  ${ordersN(l.length)}', style: TextStyle(color: s.muted, fontSize: 13)),
+        ])),
+      ),
+      if (x.s('need').isNotEmpty) ...[Risk(x.s('need')), const SizedBox(height: 10)],
+      if (x.b('empty')) ...[Note('لسه بنجيب مناطق ${nameOf(id)}. استنى شوية وهتظهر لوحدها.', color: s.warn), const SizedBox(height: 10)],
+      for (final o in l) Padding(padding: const EdgeInsets.only(bottom: 10), child: _row(s, o)),
+    ];
+  }
+
   Widget _row(Sb s, Json o) {
     final ok = o.s('tracking').isNotEmpty, bad = o.s('err').isNotEmpty || o.s('fail').isNotEmpty, need = !ok && !bad && o.s('key').isEmpty;
-    final pick = o.s('pick');
+    final pick = o.s('pick'), oc = cOf(o).isEmpty ? c : cOf(o);
+    // in «كل أوردر لشركته» the server's own line says it for a company that isn't linked and for «توصيل المتجر»
+    final note = pick.isNotEmpty && pick != oc && !ok && !(mode == 'auto' && (o.s('c').isEmpty || !ks.any((k) => k.s('id') == pick)));
     return CardBox(
       border: ok ? s.ok.withValues(alpha: .5) : bad ? s.err.withValues(alpha: .5) : need ? s.warn.withValues(alpha: .6) : null,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -242,10 +332,9 @@ class _ShipSendScreenState extends State<ShipSendScreen> {
         ]),
         const SizedBox(height: 2),
         Hint('${o.s('place')} · ${o.s('addr')}'),
-        if (pick.isNotEmpty && pick != c && !ok)
-          Hint('الزبون اختار ${ks.where((k) => k.s('id') == pick).firstOrNull?.s('name') ?? (pick == 'self' ? 'توصيل المتجر' : pick)}', color: s.warn),
+        if (note) Hint('الزبون اختار ${pickName(pick)}', color: s.warn),
         if (ok)
-          Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [Text('✅ ${o.b('had') ? 'كان متبعت' : 'اتبعت'} · ', style: TextStyle(color: s.ok)), Ltr(o.s('tracking'), style: TextStyle(color: s.ok, fontWeight: FontWeight.w600))])
+          Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [Text('✅ ${o.b('had') ? 'كان متبعت' : 'اتبعت'}${mode == 'auto' ? ' لـ ${nameOf(oc)}' : ''} · ', style: TextStyle(color: s.ok)), Ltr(o.s('tracking'), style: TextStyle(color: s.ok, fontWeight: FontWeight.w600))])
         else if (o.s('err').isNotEmpty)
           Text(o.s('err'), style: TextStyle(color: s.err))
         else ...[
@@ -258,7 +347,7 @@ class _ShipSendScreenState extends State<ShipSendScreen> {
               TextButton(onPressed: busy ? null : () => _search(o), child: const Text('غيّرها')),
             ])
           else ...[
-            Hint('اختار منطقته عند $name:', color: s.warn),
+            Hint('اختار منطقته عند ${nameOf(oc)}:', color: s.warn),
             const SizedBox(height: 4),
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (final m in o.ls('more').take(5))
@@ -272,17 +361,26 @@ class _ShipSendScreenState extends State<ShipSendScreen> {
   }
 
   Widget _foot(Sb s) {
-    final r = ready;
+    final r = ready, gs = r.map(cOf).toSet().toList();
+    final couriers = by.keys.where((id) => (tab?.ls('list') ?? const <Json>[]).any((k) => k.s('id') == id && k.b('pickup'))).toList();
     return Material(
       color: s.card,
       elevation: 8,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
         child: sent.isNotEmpty && r.isEmpty && !busy
-            ? Row(children: [
-                Expanded(child: FilledButton(onPressed: () => carrierLabels(context, sent), child: Text('اطبع ${fmt(sent.length)} ${sent.length > 2 && sent.length < 11 ? 'بوليصات' : 'بوليصة'}'))),
-                const SizedBox(width: 8),
-                OutlinedButton(onPressed: () => Navigator.pop(context, true), child: const Text('تمام')),
+            ? Column(mainAxisSize: MainAxisSize.min, children: [
+                Row(children: [
+                  Expanded(child: FilledButton(onPressed: () => carrierLabels(context, sent), child: Text('اطبع ${fmt(sent.length)} ${sent.length > 2 && sent.length < 11 ? 'بوليصات' : 'بوليصة'}'))),
+                  const SizedBox(width: 8),
+                  OutlinedButton(onPressed: () => Navigator.pop(context, true), child: const Text('تمام')),
+                ]),
+                if (couriers.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Wrap(spacing: 8, runSpacing: 6, alignment: WrapAlignment.center, children: [
+                    for (final id in couriers) OutlinedButton(onPressed: () => openPickup(context, only: id), child: Text('اطلب مندوب ${nameOf(id)}')),
+                  ]),
+                ],
               ])
             : Column(mainAxisSize: MainAxisSize.min, children: [
                 if (wants.isNotEmpty || done > 0)
@@ -293,8 +391,10 @@ class _ShipSendScreenState extends State<ShipSendScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
-                    onPressed: !busy && r.isNotEmpty && L!.s('need').isEmpty && !L!.b('empty') ? _go : null,
-                    child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : Text('ابعت ${r.isNotEmpty ? ordersN(r.length) : ''} لـ $name'),
+                    onPressed: !busy && r.isNotEmpty ? _go : null,
+                    child: busy
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+                        : Text('ابعت${r.isNotEmpty ? ' ${ordersN(r.length)}' : ''}${gs.isNotEmpty ? ' لـ ${gs.map(nameOf).join(' و')}' : mode == 'auto' ? '' : ' لـ $name'}'),
                   ),
                 ),
               ]),
@@ -406,8 +506,8 @@ class _AreaSheetState extends State<_AreaSheet> {
 
 // ---------------------------------------------------------------- the courier
 
-/// «اطلب مندوب»: the linked companies that take a pickup call; one of them, then its form
-Future<void> openPickup(BuildContext context) async {
+/// «اطلب مندوب»: the linked companies that take a pickup call; one of them, then its form ([only]: that company's, after «ابعت للشحن»)
+Future<void> openPickup(BuildContext context, {String? only}) async {
   Json t;
   try {
     t = asJson(await Api.I.get('shop.ashx', q: {'a': 'ship'}));
@@ -416,7 +516,7 @@ Future<void> openPickup(BuildContext context) async {
     return;
   }
   if (!context.mounted) return;
-  final ks = t.ls('list').where((k) => k.b('linked') && k.b('pickup')).toList();
+  final ks = t.ls('list').where((k) => k.b('linked') && k.b('pickup') && (only == null || k.s('id') == only)).toList();
   if (ks.isEmpty) {
     toast(context, t.ls('list').any((k) => k.b('linked')) ? 'مندوب J&T بييجي مع الأوردر نفسه، في الميعاد اللي في الإعدادات.' : 'اربط شركة شحن الأول من «الشحن».', error: true);
     return;
