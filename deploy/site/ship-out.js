@@ -53,7 +53,10 @@
       ".so-chips button.on{background:var(--brand);border-color:var(--brand);color:#fff}.so-list{display:grid;gap:8px}.so-r{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:4px;background:var(--card)}" +
       ".so-r .so-r1{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.so-r .so-r2{font-size:12.5px;color:var(--muted);line-height:1.7}.so-r .so-why{font-size:13px;line-height:1.6}.so-r .so-btns{margin-top:4px}" +
       ".so-empty{color:var(--muted);font-size:13.5px;padding:8px 2px}.so-pg{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px;font-size:13px}" +
-      "@media (max-width:640px){.so-hand .so-hf{grid-template-columns:1fr}.so-2{grid-template-columns:1fr}}";
+      "@media (max-width:640px){.so-hand .so-hf{grid-template-columns:1fr}.so-2{grid-template-columns:1fr}}" +
+      // a big screen (2026-12-03): the companies on one side, the parcels on the other
+      "@media (min-width:1400px){.so{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);column-gap:24px;align-items:start}.so-grid{grid-template-columns:repeat(2,minmax(0,1fr))}" +
+      ".so-b{border-inline-start:1px solid var(--line);padding-inline-start:24px;min-height:100%}.so-b .so-chips{margin-top:0}}";
     document.head.appendChild(s);
   }
 
@@ -69,15 +72,15 @@
     }
     function draw() {
       var lk = linked();
-      root.innerHTML = '<section class="card so"><div class="so-head"><span class="so-ic" aria-hidden="true">🚚</span><div><h3>شركات الشحن</h3>' +
+      root.innerHTML = '<section class="card so"><div class="so-a"><div class="so-head"><span class="so-ic" aria-hidden="true">🚚</span><div><h3>شركات الشحن</h3>' +
         '<p>اربط حسابك على شركة الشحن، وإحنا نتابع شحنات أوردرات ' + NAME[src] + ' بتاعتك. لو التسليم فشل بنقولك السبب على الواتساب، ونبعت للزبون رسالة يقولنا فيها إيه المشكلة، ولو ردّ بنبعتلك ردّه. ونسبة استلام كل زبون في «زبايني» بتبقى من شركة الشحن نفسها.</p></div></div>' +
         (T.outer.whatsapp ? "" : '<div class="so-warn">⚠️ التنبيهات ورسالة الزبون بيطلعوا من رقم واتساب متجرك، وهو مش مربوط دلوقتي. <button type="button" class="btn ghost sm" data-so="wa">اربطه</button></div>') +
         '<ul class="so-how">' + how().join("") + '<li><span>📲</span><span>التنبيه بيوصلك على الواتساب وفي الأبلكيشن 🔔، وكل شركة ليها زرارها تحت.</span></li></ul>' +
         '<div class="so-grid">' + T.list.map(card).join("") + "</div>" +
-        (lk.length ? hand(lk) : "") +
+        (lk.length ? hand(lk) : "") + '</div><div class="so-b">' +   // a big screen: the companies | the parcels
         '<div class="so-chips" role="group" aria-label="الشحنات">' + [["", "كل الشحنات"], ["look", "محتاجة تبص" + (T.outer.look ? " (" + C.fmt(T.outer.look) + ")" : "")], ["open", "في الطريق" + (T.outer.open ? " (" + C.fmt(T.outer.open) + ")" : "")]]
           .map(function (x) { return '<button type="button" data-so="f:' + x[0] + '" class="' + (LF === x[0] ? "on" : "") + '">' + x[1] + "</button>"; }).join("") + "</div>" +
-        '<div class="so-list" aria-live="polite"><div class="so-empty">ثانية واحدة...</div></div></section>';
+        '<div class="so-list" aria-live="polite"><div class="so-empty">ثانية واحدة...</div></div></div></section>';
       root.hidden = false;
     }
     function card(k) {

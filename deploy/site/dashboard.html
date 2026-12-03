@@ -821,8 +821,7 @@
     .look-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr);min-height:0}
     .look-side > .look-shapes{grid-column:1/-1;grid-row:2;min-height:250px;display:flex;flex-direction:column}
     .look-side .colorrow{flex-wrap:wrap}
-    @media (min-width:1200px){   /* a wide screen: the page gets wider here, chat name + colour in a column, the shapes card the full height next to it */
-      #appView:has(> [data-panel="look"]:not([hidden])){max-width:1440px}
+    @media (min-width:1200px){   /* a wide screen: chat name + colour in a column, the shapes card the full height next to it (every page has the whole width since 2026-12-03) */
       .look-side{grid-template-columns:300px minmax(0,1fr)}
       .look-side > .card{grid-column:1}
       .look-side > .look-shapes{grid-column:2;grid-row:1/-1}
@@ -2283,6 +2282,73 @@
   .lock-card .lk-wait{margin-top:14px;font-size:14px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#e8a33d 14%,var(--card))}
   .lk-ic{font-size:11px;margin-inline-start:4px;opacity:.75}
   @media (prefers-reduced-motion:reduce){.guide-btn,.guide-btn:before,.guide-btn .gd-ic,.gd-card,.gd-step,.mt-card{animation:none}}
+
+  /* ================= the whole screen (2026-12-03): no centred box; big screens put cards side by side ================= */
+  @media (min-width:761px){.wrap{max-width:none;padding-inline:clamp(16px,2.4vw,40px)}}   /* the same side margins as the top bar */
+  /* Shopify / EasyOrders / «🌐 موقع تاني»: from 1000px the tabs are a side menu on the right (a small card, the open item filled orange) */
+  @media (min-width:1000px){
+    :is([data-panel="shopify"],[data-panel="easyorders"],[data-panel="install"]):not([hidden]){display:grid;grid-template-columns:232px minmax(0,1fr);column-gap:22px;align-items:start}
+    :is([data-panel="shopify"],[data-panel="easyorders"],[data-panel="install"]) > *{grid-column:1 / -1}
+    :is([data-panel="shopify"],[data-panel="easyorders"],[data-panel="install"]) > :is(#srcShop,#srcEo,[data-pfp]){grid-column:2;min-width:0}
+    .pf-tabs{grid-column:1 !important;position:sticky;top:84px;align-self:start;flex-direction:column;align-items:stretch;gap:4px;margin:4px 0 0;padding:14px 10px 12px;border-radius:20px;overflow:visible;
+      background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--brand) 4%,var(--card)));box-shadow:0 1px 2px rgba(40,25,10,.05),0 14px 34px -12px rgba(60,35,15,.16)}
+    .pf-tabs::before{content:attr(aria-label);display:block;margin:0 10px 8px;font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.2px}
+    .pf-tabs button{flex:none;justify-content:flex-start;gap:10px;padding:9px 10px;border-radius:13px;font-size:14px;font-weight:600;color:var(--muted);white-space:normal;text-align:start;line-height:1.35}
+    .pf-tabs button:hover{background:var(--soft);color:var(--ink)}
+    .pf-tabs .pf-ic{width:30px;height:30px;border-radius:10px;font-size:15px;background:var(--soft)}
+    .pf-tabs button.on{color:#fff;background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 78%,#7a2e10));border-color:transparent;box-shadow:0 10px 22px -10px color-mix(in srgb,var(--brand) 85%,transparent)}
+    .pf-tabs button.on .pf-ic{background:rgba(255,255,255,.2);box-shadow:none}
+    .pf-tabs .src-dot{margin-inline-start:auto}
+    .pf-tabs button.on .src-dot{box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+  }
+  /* a tab with its own explanation: the cards in the wide column, the explanation in a narrow card beside them (it stays in view) */
+  @media (min-width:1280px){
+    :is(#srcShop,#srcEo,[data-panel="install"]) [data-pfp]:not([hidden]):has(> :is(.pf-side,.pf-lead)){display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,30%);column-gap:20px;align-items:start}
+    :is(#srcShop,#srcEo,[data-panel="install"]) [data-pfp]:has(> :is(.pf-side,.pf-lead)) > *{grid-column:1;min-width:0}
+    :is(#srcShop,#srcEo,[data-panel="install"]) [data-pfp] > :is(.pf-side,.pf-lead){grid-column:2;grid-row:1 / span 2;position:sticky;top:84px}
+    :is(#srcShop,#srcEo) [data-pfp] > :is(#shopDataWrap,#eoDataWrap){grid-column:1 / -1}
+    :is(#srcShop,#srcEo,[data-panel="install"]) [data-pfp] > .pf-lead,.pf-side{margin:0;padding:14px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+    .pf-side > p{margin:0}
+    .pf-side > p + p{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+  }
+  /* the pages that were one narrow column: no width of their own, and from 1200px their cards side by side */
+  @media (min-width:761px){.mt-grid,.mt-top,.bc-card,.bc-now,.bc-need{max-width:none}}
+  @media (min-width:1200px){
+    :is([data-panel="wa"],[data-panel="social"],[data-panel="telegram"],[data-panel="sellychat"],[data-panel="offers"],[data-panel="customers"]):not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;align-items:start}
+    :is([data-panel="wa"],[data-panel="social"],[data-panel="telegram"],[data-panel="sellychat"],[data-panel="offers"],[data-panel="customers"]) > *{grid-column:1 / -1;min-width:0}
+    /* WhatsApp: linking the number (+ another number) | the WhatsApp extras */
+    [data-panel="wa"] > .card{grid-column:1;margin-top:0 !important;margin-bottom:16px}
+    [data-panel="wa"] > #growth{grid-column:2;grid-row:2 / span 2}
+    /* Messenger + Instagram: how it works | the two cards (each linking flow, when open, gets the whole width) */
+    [data-panel="social"]{grid-template-columns:minmax(0,1fr) minmax(0,2fr) !important;grid-auto-flow:row dense}
+    [data-panel="social"] > .card:not(#mtEasy):not(#mtApp){grid-column:1}
+    [data-panel="social"] > .mt-grid{grid-column:2}
+    /* Telegram, SellyChat: the cards side by side; the team list under them */
+    :is([data-panel="telegram"],[data-panel="sellychat"]) > .card:not(#scTeam){grid-column:auto;margin-top:0 !important;margin-bottom:16px !important}
+    /* offers: the offer | the Excel list and the Messenger ask; what was sent under them */
+    [data-panel="offers"]{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) !important}
+    [data-panel="offers"] > #bcNew{grid-column:1}
+    [data-panel="offers"] > .bc-side{grid-column:2}
+    /* «زبايني»: the two guides side by side, the list the whole width, the settings and «إزاي» side by side at the end */
+    [data-panel="customers"] > :is(#crGuide,#crOld,.cr-set,.cr-how){grid-column:auto}
+    /* settings: two columns inside the form */
+    .st-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;align-items:start}
+    .st-form > :not(.st-col){grid-column:1 / -1}
+    .st-form > .btn{justify-self:start}
+    #stIns{min-height:230px}
+    /* «باقتي»: your plan | what you can do; the rest under them */
+    .pv-mine:has(> #myPlan):not([hidden]){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:20px;align-items:start}
+    .pv-mine > *{grid-column:1 / -1;min-width:0}
+    .pv-mine > #myPlan{grid-column:1;grid-row:1 / span 2}
+    .pv-mine > #paTitle{grid-column:2;grid-row:1;margin-top:0}
+    .pv-mine > #mpActs{grid-column:2;grid-row:2}
+    .pv-mine > :is(#pkCard,#refCard){grid-column:auto}
+    /* «فكّر معانا»: the idea and the answers in the wide column, the guide and «مين بيفكّر معاك» stacked in a column beside them (floats: each column keeps its own height) */
+    [data-panel="council"] > *{max-width:none}
+    [data-panel="council"] > :is(#cnGuide,#cnWho){float:left;clear:left;width:min(38%,640px);margin:0 20px 16px 0}
+    [data-panel="council"] > :is(#cnForm,#cnOut,#cnTalk,#cnTop){display:flow-root}
+    [data-panel="council"] > :is(.cn-cols,.cn-credit){clear:both}
+  }
 </style>
 <!-- Meta Pixel: quiet here (no page views of the dashboard), only a new account is reported (see pixel.js) -->
 <script src="pixel.js" data-quiet></script>
@@ -2744,8 +2810,10 @@
     <!-- source 2: Shopify -->
     <div id="srcShop">
     <div data-pfp="link" role="tabpanel">
+    <div class="pf-side">   <!-- the tab's own explanation: a narrow column beside the card on a big screen -->
     <p class="pf-lead">🔗 <b>الربط</b> بيخلّي المساعد يقرا منتجاتك وأسعارها ومخزونها من Shopify على طول، فيرد على زباينك منها في الشات والواتساب. وعشان فقاعة الشات تظهر على متجرك، افتح «💬 الشات في متجرك».</p>
     <p class="src-rule pf-rule" data-feat="shopify easyorders">⚖️ لو نفس المعلومة موجودة في ملفاتك وفي متجرك (Shopify أو EasyOrders) ومختلفة، المساعد بياخد بكلام <b>ملفاتك</b>. ولو مش موجودة في ملفاتك، بياخدها من متجرك.</p>
+    </div>
     <div class="wa-up" id="lockShop" hidden></div>
     <div class="card shop-card" id="shopCard" style="margin-bottom:12px">
       <div class="shop-head">
@@ -2923,8 +2991,10 @@
     <!-- source 3: EasyOrders -->
     <div id="srcEo">
     <div data-pfp="link" role="tabpanel">
+    <div class="pf-side">   <!-- the tab's own explanation: a narrow column beside the card on a big screen -->
     <p class="pf-lead">🔗 <b>الربط</b> بيخلّي المساعد يقرا منتجاتك واختياراتها ومخزونها من EasyOrders على طول، فيرد على زباينك منها في الشات والواتساب. وعشان فقاعة الشات تظهر على متجرك، افتح «💬 الشات في متجرك».</p>
     <p class="src-rule pf-rule" data-feat="shopify easyorders">⚖️ لو نفس المعلومة موجودة في ملفاتك وفي متجرك (Shopify أو EasyOrders) ومختلفة، المساعد بياخد بكلام <b>ملفاتك</b>. ولو مش موجودة في ملفاتك، بياخدها من متجرك.</p>
+    </div>
     <div class="wa-up" id="lockEo" hidden></div>
     <div class="card shop-card" id="eoCard" style="margin-bottom:12px">
       <div class="shop-head">
@@ -3272,7 +3342,7 @@
   <!-- WhatsApp -->
   <section data-panel="wa" hidden>
     <div class="page-title"><div><h2>المساعد على الواتساب</h2><p>نفس المساعد، بنفس داتا متجرك وطريقة كلامه، يرد على زباينك على رقم واتساب المتجر 24 ساعة.</p></div></div>
-    <div class="card" style="max-width:880px">
+    <div class="card">
       <div class="shop-head">
         <div class="shop-logo wa-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></div>
         <div><h3 style="margin:0">ربط واتساب المتجر</h3>
@@ -3345,7 +3415,7 @@
     </div>
 
     <!-- more than one WhatsApp number, and who holds each (WaLines.cs, api/wa-lines.ashx) -->
-    <div class="card" id="wl" hidden style="max-width:880px;margin-top:16px">
+    <div class="card" id="wl" hidden style="margin-top:16px">
       <div class="shop-head">
         <div class="shop-logo wl-logo" aria-hidden="true">👥</div>
         <div><h3 style="margin:0">أرقام الواتساب والفريق <span class="new-tag">جديد</span></h3>
@@ -3369,7 +3439,7 @@
     </div>
 
     <!-- WhatsApp growth features: messages Sellybot sends by itself from the store's number (Growth.cs, api/growth.ashx) -->
-    <div class="card gr" id="growth" data-feat="carts waimages restock report handoff" style="max-width:880px;margin-top:16px">
+    <div class="card gr" id="growth" data-feat="carts waimages restock report handoff" style="margin-top:16px">
       <div class="shop-head">
         <div class="shop-logo gr-logo" aria-hidden="true">🚀</div>
         <div><h3 style="margin:0">مميزات الواتساب <span class="new-tag">جديد</span></h3>
@@ -3679,41 +3749,43 @@
     </div>
 
     <!-- the owner's own list: typed, from Excel / CSV, and from Messenger / Instagram -->
-    <div class="card bc-card" id="bcListCard">
-      <div class="shop-head">
-        <div class="shop-logo gr-logo" aria-hidden="true">📒</div>
-        <div><h3 style="margin:0">قايمتك</h3>
-          <p class="sub" style="margin:2px 0 0">أرقام زباينك اللي عندك برّه Sellybot: اكتبها أو ارفعها من ملف Excel، وابعتلهم العروض مع الباقيين.</p></div>
+    <div class="bc-side">   <!-- a big screen: the Excel list and the Messenger ask in a column beside the offer -->
+      <div class="card bc-card" id="bcListCard">
+        <div class="shop-head">
+          <div class="shop-logo gr-logo" aria-hidden="true">📒</div>
+          <div><h3 style="margin:0">قايمتك</h3>
+            <p class="sub" style="margin:2px 0 0">أرقام زباينك اللي عندك برّه Sellybot: اكتبها أو ارفعها من ملف Excel، وابعتلهم العروض مع الباقيين.</p></div>
+        </div>
+        <div class="gr-stats" id="bcListStats"></div>
+        <div class="seg" id="bcAddSeg" role="tablist" aria-label="ضيف أرقام">
+          <button type="button" data-v="type" class="on" role="tab">✍️ اكتب الأرقام</button>
+          <button type="button" data-v="file" role="tab">📄 ارفع ملف Excel</button>
+        </div>
+        <div id="bcAddType">
+          <textarea id="bcNums" aria-label="الأرقام" placeholder="كل رقم في سطر، والاسم جنبه لو تحب:&#10;01001234567 أحمد&#10;01112345678 - منى"></textarea>
+        </div>
+        <div id="bcAddFile" hidden>
+          <label class="bc-drop" for="bcXls"><b id="bcXlsName">📄 اختار ملف Excel (.xlsx) أو CSV</b>
+            <small>الأرقام في أي عمود، والاسم جنبها لو موجود. صف العناوين اللي فوق عادي، ولو Excel شال الصفر من أول الرقم بنرجّعه.</small></label>
+          <input type="file" id="bcXls" accept=".xlsx,.csv,.txt" hidden>
+        </div>
+        <label class="bc-consent"><input type="checkbox" id="bcConsent"><span>الناس دي زباين متجري، ووافقوا يوصلهم رسايل منه.</span></label>
+        <button class="btn" id="bcAdd" type="button">➕ ضيف لقايمتي</button>
+        <div class="msg" id="bcListMsg"></div>
+        <div class="oc-list bc-nums" id="bcNumsList"></div>
+        <div class="row" style="margin-top:10px"><span class="hint" id="bcNumsMore" style="margin:0"></span><span class="space"></span><button class="btn danger sm" id="bcClear" type="button" hidden>امسح القايمة كلها</button></div>
       </div>
-      <div class="gr-stats" id="bcListStats"></div>
-      <div class="seg" id="bcAddSeg" role="tablist" aria-label="ضيف أرقام">
-        <button type="button" data-v="type" class="on" role="tab">✍️ اكتب الأرقام</button>
-        <button type="button" data-v="file" role="tab">📄 ارفع ملف Excel</button>
-      </div>
-      <div id="bcAddType">
-        <textarea id="bcNums" aria-label="الأرقام" placeholder="كل رقم في سطر، والاسم جنبه لو تحب:&#10;01001234567 أحمد&#10;01112345678 - منى"></textarea>
-      </div>
-      <div id="bcAddFile" hidden>
-        <label class="bc-drop" for="bcXls"><b id="bcXlsName">📄 اختار ملف Excel (.xlsx) أو CSV</b>
-          <small>الأرقام في أي عمود، والاسم جنبها لو موجود. صف العناوين اللي فوق عادي، ولو Excel شال الصفر من أول الرقم بنرجّعه.</small></label>
-        <input type="file" id="bcXls" accept=".xlsx,.csv,.txt" hidden>
-      </div>
-      <label class="bc-consent"><input type="checkbox" id="bcConsent"><span>الناس دي زباين متجري، ووافقوا يوصلهم رسايل منه.</span></label>
-      <button class="btn" id="bcAdd" type="button">➕ ضيف لقايمتي</button>
-      <div class="msg" id="bcListMsg"></div>
-      <div class="oc-list bc-nums" id="bcNumsList"></div>
-      <div class="row" style="margin-top:10px"><span class="hint" id="bcNumsMore" style="margin:0"></span><span class="space"></span><button class="btn danger sm" id="bcClear" type="button" hidden>امسح القايمة كلها</button></div>
-    </div>
 
-    <!-- Messenger / Instagram: ask for the customer's WhatsApp number -->
-    <div class="card bc-card" id="bcAskCard">
-      <label class="toggle"><input type="checkbox" id="bcAsk"><span class="tg" aria-hidden="true"></span>
-        <span><b>💬 اسأل زباين المسنجر والإنستجرام عن رقمهم</b><small>بعد ما المساعد يرد على زبون، يسأله مرة واحدة بس: «تحب يوصلك جديدنا وعروضنا على الواتساب؟». الزبون يدوس على رقمه (فيسبوك بيعرضهوله جاهز) أو يكتبه، فيتضاف لقايمتك بموافقته.</small></span></label>
-      <div class="gr-stats" id="bcAskStats"></div>
-      <div class="oc-warn" id="bcAskWarn" hidden></div>
-    </div>
+      <!-- Messenger / Instagram: ask for the customer's WhatsApp number -->
+      <div class="card bc-card" id="bcAskCard">
+        <label class="toggle"><input type="checkbox" id="bcAsk"><span class="tg" aria-hidden="true"></span>
+          <span><b>💬 اسأل زباين المسنجر والإنستجرام عن رقمهم</b><small>بعد ما المساعد يرد على زبون، يسأله مرة واحدة بس: «تحب يوصلك جديدنا وعروضنا على الواتساب؟». الزبون يدوس على رقمه (فيسبوك بيعرضهوله جاهز) أو يكتبه، فيتضاف لقايمتك بموافقته.</small></span></label>
+        <div class="gr-stats" id="bcAskStats"></div>
+        <div class="oc-warn" id="bcAskWarn" hidden></div>
+      </div>
 
-    <!-- past offers -->
+      <!-- past offers -->
+    </div>
     <div class="card bc-card" id="bcHistCard" hidden>
       <h3>🗂️ العروض اللي بعتها</h3>
       <div class="oc-list" id="bcHist"></div>
@@ -3724,7 +3796,7 @@
   <section data-panel="social" hidden>
     <div class="page-title"><div><h2>مسنجر وإنستجرام</h2><p>نفس المساعد، بنفس داتا متجرك وطريقة كلامه، يرد على رسايل صفحتك على فيسبوك والدايركت على الإنستجرام.</p></div></div>
     <div class="msg mt-top" id="mtTop" hidden></div>
-    <div class="card" style="max-width:880px;margin-bottom:16px">
+    <div class="card" style="margin-bottom:16px">
       <div class="why" style="margin:0">
         <b>إزاي بيشتغل؟</b>
         <ul>
@@ -3737,7 +3809,7 @@
     </div>
     <!-- «ضيفنا على صفحتك» (Meta.cs MetaEasy, dbo.MetaRequests): the owner adds Sellybot's Facebook account to their Page with
          messages-only access and asks here; the super admin links the Page from admin.html. No Meta app of their own. -->
-    <div class="card" id="mtEasy" style="max-width:880px;margin-bottom:16px" hidden>
+    <div class="card" id="mtEasy" style="margin-bottom:16px" hidden>
       <div class="shop-head" style="margin-bottom:0">
         <div class="shop-logo mt-logo mt-easy" aria-hidden="true">🤝</div>
         <div style="flex:1;min-width:0"><h3 style="margin:0">الطريقة السهلة: ضيفنا على صفحتك <span class="new-tag">الأسهل</span></h3>
@@ -3909,7 +3981,7 @@
       </div>
     </div>
     <!-- the owner's own Meta app (Meta.cs, dbo.MetaApps): made once on developers.facebook.com, its numbers saved here -->
-    <div class="card" id="mtApp" style="max-width:880px;margin-bottom:16px" hidden>
+    <div class="card" id="mtApp" style="margin-bottom:16px" hidden>
       <div class="shop-head" style="margin-bottom:0">
         <div class="shop-logo mt-logo mt-key" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3M16 7l3 3M14 9l2 2"/></svg></div>
         <div style="flex:1;min-width:0"><h3 style="margin:0"><span id="mtAppAlt" hidden>الطريقة التانية: </span>تطبيق Meta بتاعك <span class="ok-pill" id="mtAppOk" hidden>✅ متظبط</span></h3>
@@ -4001,7 +4073,7 @@
         <div class="mt-body"></div>
       </div>
     </div>
-    <p class="hint" style="max-width:880px">فيسبوك وإنستجرام بيسمحوا بالرد على الزبون لحد 24 ساعة من آخر رسالة بعتها، والمساعد بيرد في ثواني، فده مش بيأثر عليه. التعليقات على البوستات مش بيرد عليها، الرسايل بس.</p>
+    <p class="hint">فيسبوك وإنستجرام بيسمحوا بالرد على الزبون لحد 24 ساعة من آخر رسالة بعتها، والمساعد بيرد في ثواني، فده مش بيأثر عليه. التعليقات على البوستات مش بيرد عليها، الرسايل بس.</p>
   </section>
 
   <!-- Telegram (Telegram.cs, api/telegram.ashx): the store's own bot. «اعمل بوت متجرك» makes it through Sellybot's manager bot
@@ -4009,7 +4081,7 @@
   <section data-panel="telegram" hidden>
     <div class="page-title"><div><h2>تيليجرام</h2><p>بوت تيليجرام باسم متجرك، والمساعد يرد فيه على زباينك بنفس داتا متجرك وطريقة كلامه.</p></div></div>
     <div class="msg mt-top" id="tgTop" hidden></div>
-    <div class="card" style="max-width:880px;margin-bottom:16px">
+    <div class="card" style="margin-bottom:16px">
       <div class="why" style="margin:0">
         <b>إزاي بيشتغل؟</b>
         <ul>
@@ -4020,7 +4092,7 @@
         </ul>
       </div>
     </div>
-    <div class="card mt-card" id="tgCard" style="max-width:880px">
+    <div class="card mt-card" id="tgCard">
       <div class="shop-head">
         <div class="shop-logo mt-logo mt-tg" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.6 18.8 19.2c-.2 1-.8 1.3-1.7.8l-4.6-3.4-2.2 2.1c-.3.3-.5.5-1 .5l.3-4.7 8.6-7.8c.4-.3-.1-.5-.6-.2L6.9 13.2l-4.6-1.4c-1-.3-1-1 .2-1.5L20.6 3.4c.8-.3 1.6.2 1.3 1.2z"/></svg></div>
         <div><h3 style="margin:0">بوت متجرك على تيليجرام <span class="new-tag">جديد</span></h3>
@@ -4028,7 +4100,7 @@
       </div>
       <div class="mt-body" id="tgBody"></div>
     </div>
-    <p class="hint" style="max-width:880px">على تيليجرام مفيش حد 24 ساعة زي فيسبوك، بس البوت مايقدرش يبدأ الكلام: الزبون هو اللي بيفتح البوت ويدوس «Start». البوت بيرد في المحادثات الخاصة بس، مش في الجروبات.</p>
+    <p class="hint">على تيليجرام مفيش حد 24 ساعة زي فيسبوك، بس البوت مايقدرش يبدأ الكلام: الزبون هو اللي بيفتح البوت ويدوس «Start». البوت بيرد في المحادثات الخاصة بس، مش في الجروبات.</p>
   </section>
 
   <!-- SellyChat («💬 محادثاتي», Inbox.cs): every channel's customers in one list (inbox.html), the owner and their team answer there.
@@ -4036,7 +4108,7 @@
   <section data-panel="sellychat" data-feat="inbox" hidden>
     <div class="page-title"><div><h2>💬 محادثاتي <span class="new-tag">جديد</span></h2><p>كل رسايل زباينك من الواتساب والمسنجر والإنستجرام وتيليجرام في مكان واحد، وانت وفريقك تردّوا منه.</p></div></div>
     <div class="msg mt-top" id="scTop" hidden></div>
-    <div class="card mt-card" style="max-width:880px">
+    <div class="card mt-card">
       <div class="shop-head">
         <div class="shop-logo mt-logo sc-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-4 3v-3H6a2 2 0 0 1-2-2z"/><path d="M14.5 8.2c0-1-.9-1.7-2.3-1.7S9.8 7.2 9.8 8.4s1.1 1.6 2.4 1.9 2.5.8 2.5 2-1 2-2.6 2-2.4-.8-2.4-1.8"/></svg></div>
         <div><h3 style="margin:0">SellyChat</h3>
@@ -4044,7 +4116,7 @@
       </div>
       <div class="mt-body" id="scBody"></div>
     </div>
-    <div class="card" style="max-width:880px;margin-top:16px">
+    <div class="card" style="margin-top:16px">
       <div class="why" style="margin:0">
         <b>بيعمل إيه؟</b>
         <ul>
@@ -4055,7 +4127,7 @@
         </ul>
       </div>
     </div>
-    <div class="card mt-card" id="scTeam" style="max-width:880px;margin-top:16px" hidden>
+    <div class="card mt-card" id="scTeam" style="margin-top:16px" hidden>
       <h3 style="margin:0">👥 فريقك</h3>
       <p class="sub" style="margin:4px 0 0">كل موظف بيدخل SellyChat بإيميله وباسورد بنعمله احنا، ويشوف المحادثات ويرد. مايقدرش يفتح لوحة التحكم ولا إعدادات متجرك.</p>
       <div class="sc-team" id="scAgents"></div>
@@ -4067,7 +4139,7 @@
       </form>
       <p class="hint" id="scSeats"></p>
     </div>
-    <p class="hint" style="max-width:880px">شات الموقع مش جوه SellyChat: الزبون على موقعك بيكلّم المساعد على طول. ولو عايز توقّف المساعد على قناة كلها، اقفله من صفحتها في «🔗 ربط بحساباتك».</p>
+    <p class="hint">شات الموقع مش جوه SellyChat: الزبون على موقعك بيكلّم المساعد على طول. ولو عايز توقّف المساعد على قناة كلها، اقفله من صفحتها في «🔗 ربط بحساباتك».</p>
   </section>
 
   <!-- «فكّر معانا» (Council.cs): an idea -> seven advisors argue -> one verdict. Its own prepaid tokens. Hidden until the admin opens it (me.hide "council"). -->
@@ -4232,24 +4304,28 @@
   <!-- settings -->
   <section data-panel="settings" hidden>
     <div class="page-title"><div><h2>إعدادات المساعد</h2><p>اسمه وطريقة كلامه وأول رسالة الزبون بيشوفها</p></div></div>
-    <form class="card" id="settingsForm" style="max-width:760px">
-      <label>اسم المتجر</label>
-      <input type="text" id="stName" maxlength="100">
-      <label>اسم المساعد</label>
-      <input type="text" id="stBot" maxlength="50" placeholder="اختياري، مثلًا: سارة">
-      <div class="hint">سيبه فاضي والمساعد هيتكلم باسم المتجر بس. ولو كتبت اسم، هيعرّف نفسه بيه.</div>
-      <label>رسالة الترحيب</label>
-      <textarea id="stWelcome" maxlength="600" style="min-height:80px"></textarea>
-      <div class="hint">أول رسالة الزبون بيشوفها لما يفتح الشات. ينفع تستخدم **كلام بخط عريض**.</div>
-      <label for="stSugg">أسئلة مقترحة للزبون</label>
-      <textarea id="stSugg" maxlength="400" style="min-height:100px" placeholder="سؤال في كل سطر، لحد 4 أسئلة. مثلًا:&#10;إزاي أعمل حساب؟ 📱&#10;التطبيق ببلاش؟ 💸"></textarea>
-      <div class="sugg-row">
-        <button type="button" class="btn ghost sm" id="suggestBtn">✨ اقترحلي من داتا المتجر</button>
-        <span class="hint" style="margin:0">بتظهر للزبون كأزرار تحت أول رسالة، يدوس عليها بدل ما يكتب. سيبها فاضية عشان ماتظهرش.</span>
+    <form class="card st-form" id="settingsForm">
+      <div class="st-col">   <!-- a big screen: the chat's name and first message here, the questions and instructions beside them -->
+        <label>اسم المتجر</label>
+        <input type="text" id="stName" maxlength="100">
+        <label>اسم المساعد</label>
+        <input type="text" id="stBot" maxlength="50" placeholder="اختياري، مثلًا: سارة">
+        <div class="hint">سيبه فاضي والمساعد هيتكلم باسم المتجر بس. ولو كتبت اسم، هيعرّف نفسه بيه.</div>
+        <label>رسالة الترحيب</label>
+        <textarea id="stWelcome" maxlength="600" style="min-height:80px"></textarea>
+        <div class="hint">أول رسالة الزبون بيشوفها لما يفتح الشات. ينفع تستخدم **كلام بخط عريض**.</div>
       </div>
-      <label>تعليمات إضافية للمساعد</label>
-      <textarea id="stIns" maxlength="20000" placeholder="مثال: اتكلم باللهجة السعودية، ورشّح المنتج الأغلى لو الزبون محتار."></textarea>
-      <div class="hint">أسلوب الكلام، قواعد مهمة، حاجات مايقولهاش... (الداتا نفسها في "داتا المتجر").</div>
+      <div class="st-col">
+        <label for="stSugg">أسئلة مقترحة للزبون</label>
+        <textarea id="stSugg" maxlength="400" style="min-height:100px" placeholder="سؤال في كل سطر، لحد 4 أسئلة. مثلًا:&#10;إزاي أعمل حساب؟ 📱&#10;التطبيق ببلاش؟ 💸"></textarea>
+        <div class="sugg-row">
+          <button type="button" class="btn ghost sm" id="suggestBtn">✨ اقترحلي من داتا المتجر</button>
+          <span class="hint" style="margin:0">بتظهر للزبون كأزرار تحت أول رسالة، يدوس عليها بدل ما يكتب. سيبها فاضية عشان ماتظهرش.</span>
+        </div>
+        <label>تعليمات إضافية للمساعد</label>
+        <textarea id="stIns" maxlength="20000" placeholder="مثال: اتكلم باللهجة السعودية، ورشّح المنتج الأغلى لو الزبون محتار."></textarea>
+        <div class="hint">أسلوب الكلام، قواعد مهمة، حاجات مايقولهاش... (الداتا نفسها في "داتا المتجر").</div>
+      </div>
       <div class="msg" id="stMsg"></div>
       <button class="btn">حفظ الإعدادات</button>
     </form>
@@ -8174,7 +8250,7 @@
     var el = $(src === "shopify" ? "shopShip" : "eoShip"); if (!el) return;
     if (!me || !me.shipOut) { el.hidden = true; return; }
     if (!soScript) soScript = new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "ship-out.js?v=20261202a"; s.onload = ok; s.onerror = function () { soScript = null; no(); }; document.head.appendChild(s);
+      var s = document.createElement("script"); s.src = "ship-out.js?v=20261203a"; s.onload = ok; s.onerror = function () { soScript = null; no(); }; document.head.appendChild(s);
     });
     soScript.then(function () {
       window.SbShipOut.open(el, { api: api, fmt: fmt, esc: esc, toast: toast, agoAr: agoAr,
