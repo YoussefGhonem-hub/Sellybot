@@ -116,6 +116,42 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
         static readonly Regex CancelRx = new Regex(@"^\s*(إلغاء|الغاء|الغي|إلغي|كانسل|cancel|stop|وقف|خلاص مش عايز)\s*[.!]*\s*$", RegexOptions.IgnoreCase);
         static readonly Regex YesRx = new Regex(@"^\s*(1|١|اه|آه|أه|ايوه|أيوه|ايوة|أيوة|تمام|ماشي|اوك|أوك|ok|okay|yes|موافق|حلو)\s*[.!]*\s*$", RegexOptions.IgnoreCase);
 
+        // 2026-12-03: «1/4 اكتب إيميلك» → «مش حافظه» → «الإيميل ده شكله مش مظبوط», then «ثواني» → the same again. A short «ثواني» /
+        // «تمام» is now «تمام، مستنيك» (once per question), and words that aren't an answer (a question, «مش حافظه») go to the assistant,
+        // which answers them and asks for the same thing again (Note).
+        static readonly Regex WaitRx = new Regex(@"^\s*((طيب|اوك|أوك|ok|okay|ماشي|تمام|حاضر|معلش)\s*[,،]?\s*)?" +
+            @"(ثواني|ثوانى|ثانية|ثانيه|لحظة|لحظه|لحظات|دقيقة|دقيقه|دقايق|استنى|استني|استنا|اصبر|wait|sec|a sec|one sec|1 sec|hold on|" +
+            @"هشوف|هدور|بدور|بشوف|هجيبه|هجيبهولك|هبعته|هبعتهولك|هكتبه|جاي|جايلك)" +
+            @"(\s+(بس|كده|كدا|واحدة|واحده|معلش|يا باشا|يا فندم|من فضلك|لو سمحت|عليا|عليه|وراجع|وجاي))*\s*[.!…\p{Cs}️‍]*\s*$", RegexOptions.IgnoreCase);
+        static readonly Regex AckRx = new Regex(@"^\s*(تمام|ماشي|اوك|أوك|ok|okay|حاضر|طيب|حلو|اه|آه|ايوه|أيوه|ايوة|أيوة)\s*[.!…\p{Cs}️‍]*\s*$", RegexOptions.IgnoreCase);
+        static readonly Regex NotSureRx = new Regex(@"مش حافظ|مش فاكر|مش عارف|معرفش|ماعرفش|مااعرفش|ناسي|نسيت|مش متأكد|مش متاكد|يعني (ايه|إيه|اية|إية)|مش فاهم|مفهمتش|" +
+            @"ماعنديش|معنديش|مش عندي|ماليش|مليش", RegexOptions.IgnoreCase);
+        static readonly Regex ArabicRx = new Regex(@"\p{IsArabic}");
+
+        // not an answer to the question asked: a question, «مش حافظه», or Arabic words where an email is asked (an email has none)
+        static bool NotAnAnswer(int step, string text)
+        {
+            if (text.Contains("?") || text.Contains("؟") || NotSureRx.IsMatch(text)) return true;
+            return step == 1 && !text.Contains("@") && ArabicRx.IsMatch(text);
+        }
+
+        static string What(int step) { return step == 1 ? "الإيميل" : step == 2 ? "اسم المتجر" : step == 3 ? "المعرّف" : step == AskPhone ? "رقم الواتساب" : "الباسورد"; }
+
+        // the open sign-up stays open while he talks (it ends by itself after 30 minutes of silence)
+        static void Touch(SqlConnection c, int id) { using (var cmd = Db.Cmd(c, "UPDATE dbo.WaSignups SET At=SYSUTCDATETIME() WHERE Id=@i", "@i", id)) cmd.ExecuteNonQuery(); }
+
+        // for the assistant (WhatsAppBot.Reply): a sign-up is open here and what he said isn't its answer
+        public static string Note(SqlConnection c, int storeId, string chatKey)
+        {
+            Open o;
+            try { o = Find(c, storeId, chatKey); } catch (Exception ex) { Log.Error(ex); return ""; }
+            if (o == null || o.Step == 4 || o.Step == 5) return "";
+            string what = What(o.Step);
+            return "\n- العميل في نص إنشاء حساب هنا على الواتساب، والسيستم مستني منه " + what + ". رسالته الأخيرة مش إجابة السؤال ده: رد عليها باختصار وبشكل طبيعي" +
+                   (o.Step == 1 ? " (لو مش فاكر إيميله: يفتح تطبيق Gmail على موبايله ويدوس على صورته فوق، هيلاقي الإيميل مكتوب. ولو مالوش إيميل يعمل واحد من gmail.com في دقيقة)" : "") +
+                   "، وفي آخر ردك قوله يبعت " + what + " هنا لما يجهز، أو «إلغاء» لو مش عايز يكمّل دلوقتي. ماتستخدمش أداة " + ToolName + " تاني، وماتسألش انت باقي الأسئلة، وماتطلبش الباسورد في الشات.";
+        }
+
         // true = the message was an answer here (the assistant doesn't answer it)
         public static bool Intercept(SqlConnection c, StoreInfo s, string chatKey, string chat, string text, int line)
         {
@@ -123,15 +159,36 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
             var o = Find(c, s.Id, chatKey); if (o == null) return false;
             text = text.Trim();
             string say;
+            bool asking = o.Step != 5;   // 5: the account is being made right now
             if (CancelRx.IsMatch(text))
             {
                 Done(c, o.Id, null);
                 say = "تمام، وقفت إنشاء الحساب 👍 ولو حبيت تكمّله بعدين قولّي «عايز أعمل حساب»، أو اعمله من هنا: https://sellybot.online/dashboard.html?signup=1";
             }
+            else if (asking && (WaitRx.IsMatch(text) || (AckRx.IsMatch(text) && !(o.Step == 3 && !string.IsNullOrEmpty(o.Suggest)))))
+            {
+                // «ثواني» / «تمام»: he is getting it. Said once per question; after that we wait quietly (the sign-up stays open)
+                Touch(c, o.Id);
+                if (!Web.Allow("wa-signup-wait:" + o.Id + ":" + o.Step, 1, TimeSpan.FromMinutes(OpenMinutes))) return true;
+                say = "تمام، مستنيك 👌 ابعت " + What(o.Step) + " هنا لما تجهز.";
+            }
+            else if (asking && o.Step != 4 && NotAnAnswer(o.Step, text))
+            {
+                // a question, «مش حافظه»: the assistant answers it (with Note below) and asks for the same thing again.
+                // Never at the password: whatever is typed there may be the password, and it never reaches Claude.
+                Touch(c, o.Id);
+                return false;
+            }
+            else if (o.Step == 4 && text.Contains(" ") && NotAnAnswer(4, text))
+            {
+                // «إزاي أختار باسورد؟» was taken for the password (8+ letters). Words with a question are not one.
+                Touch(c, o.Id);
+                say = "ده شكله سؤال مش باسورد 🙂 اكتب *الباسورد* بس (8 حروف أو أرقام على الأقل).\n_ولو عندك سؤال ابعت «إلغاء» الأول واسأل براحتك._";
+            }
             else if (o.Step == 1)
             {
                 string email = text.ToLowerInvariant().Replace(" ", "");
-                if (!Web.ValidEmail(email)) say = "الإيميل ده شكله مش مظبوط 🤔 اكتبه كامل، مثلًا name@gmail.com\n\n_أو ابعت «إلغاء» لو عايز تسأل حاجة الأول._";
+                if (!Web.ValidEmail(email)) say = "الإيميل ده شكله مش مظبوط 🤔 اكتبه كامل، مثلًا name@gmail.com\n\n_أو ابعت «إلغاء» لو مش عايز تكمّل دلوقتي._";
                 else if (Db.StoreByEmail(c, email) != null)
                 {
                     Done(c, o.Id, null);

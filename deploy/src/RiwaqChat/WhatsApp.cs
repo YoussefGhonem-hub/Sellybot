@@ -972,7 +972,8 @@ ELSE
                     if (custPhone != null && Handoff.On(c, s)) extra.Add(Handoff.Tool(s, "wa", chatKey, line));
                     if (s.Slug == SiteBot.Slug) extra.Add(WaSignup.Tool(s, chatKey, line));   // «اعملي حساب»: the questions come from WaSignup, not the assistant
                     pending = OrderConfirm.PendingNote(c, s.Id, chatKey) + EoConfirm.PendingNote(c, s.Id, chatKey) + WooConfirm.PendingNote(c, s.Id, chatKey) + ShopHooks.PendingNote(c, s.Id, chatKey) + Delivery.Note(c, s.Id, chatKey) + Carriers.Note(c, s.Id, chatKey)
-                        + Carts.Note(c, s.Id, chatKey) + Handoff.Note(c, s.Id, chatKey);
+                        + Carts.Note(c, s.Id, chatKey) + Handoff.Note(c, s.Id, chatKey)
+                        + (s.Slug == SiteBot.Slug ? WaSignup.Note(c, s.Id, chatKey) : "");   // a sign-up open here: answer what he said, then ask its question again
                 }
 
                 // "typing…" on the customer's phone while the assistant writes (our own server only)
