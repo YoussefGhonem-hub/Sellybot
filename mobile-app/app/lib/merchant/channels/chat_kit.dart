@@ -45,16 +45,43 @@ class PfPage extends StatelessWidget {
           dividerColor: c.line,
           labelStyle: const TextStyle(fontFamily: 'Plex', fontWeight: FontWeight.w700, fontSize: 14),
           unselectedLabelStyle: const TextStyle(fontFamily: 'Plex', fontWeight: FontWeight.w500, fontSize: 14),
-          // more than 4 don't fit a phone side by side (🔗 · ℹ️ · 💬 · 📲 · 📊 · 🚚): then the bar scrolls, from the right
+          // more than 4 don't fit a phone side by side (الربط · الشات · الطلبات · التحليلات · الشحن · معلومات): then the bar scrolls, from the right
           isScrollable: tabs.length > 4,
           tabAlignment: tabs.length > 4 ? TabAlignment.start : null,
-          tabs: [for (final t in tabs) Tab(text: t.$2)],
+          tabs: [for (final t in tabs) _PfTabLabel(key: ValueKey('pf-tab-${t.$1}'), tabKey: t.$1, label: t.$2)],
         ),
         body: TabBarView(children: [
           for (final t in tabs) _Pane(key: PageStorageKey('pf-${t.$1}'), onRefresh: onRefresh, build: t.$3),
         ]),
         ),
       ),
+    );
+  }
+}
+
+/// a tab's line icon + its name (the user, 2026-12-03: formal icons, not emoji, the web's #niSprite): the icon comes from the tab's
+/// key, and an emoji the label starts with is dropped («🔗 الربط ✓» → link icon + «الربط ✓»)
+class _PfTabLabel extends StatelessWidget {
+  final String tabKey, label;
+  const _PfTabLabel({super.key, required this.tabKey, required this.label});
+  static const _icons = {
+    'link': Icons.link_rounded,
+    'info': Icons.info_outline_rounded,
+    'chat': Icons.chat_bubble_outline_rounded,
+    'orders': Icons.receipt_long_outlined,
+    'stats': Icons.bar_chart_rounded,
+    'ship': Icons.local_shipping_outlined,
+  };
+  static final _lead = RegExp(r'^[^\p{L}\p{N}]+', unicode: true);
+  @override
+  Widget build(BuildContext context) {
+    final icon = _icons[tabKey];
+    final text = label.replaceFirst(_lead, '');
+    return Tab(
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 6)],
+        Text(text),
+      ]),
     );
   }
 }

@@ -114,15 +114,15 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
                 onRefresh: _refresh,
                 actions: [IconButton(tooltip: 'حدّث', icon: const Icon(Icons.refresh_rounded), onPressed: _refresh)],
                 tabs: [
-                  ('link', '🔗 الربط${eo.b('connected') ? ' ✓' : ''}', _link),
-                  ('chat', '💬 الشات${chatOn('easyorders') ? ' ✓' : ''}', (c) => const [
+                  ('link', 'الربط${eo.b('connected') ? ' ✓' : ''}', _link),
+                  ('chat', 'الشات${chatOn('easyorders') ? ' ✓' : ''}', (c) => const [
                         PfLead('💬 فقاعة شات على متجرك: الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. 3 خطوات: انسخ الكود، حطه في EasyOrders، وضيف لينك متجرك.'),
                         ChatKit(plat: 'easyorders'),
                       ]),
-                  ('orders', '📲 الطلبات', _orders),
-                  if (Me.I.can('stats')) ('stats', '📊 التحليلات', (c) => [StatsLink(src: 'eo', name: 'EasyOrders', linked: eo.b('connected'))]),
-                  if (shipTab()) ('ship', '🚚 الشحن', _ship),
-                  ('info', 'ℹ️ معلومات', _info),   // the last tab (the user, 2026-12-03)
+                  ('orders', 'الطلبات', _orders),
+                  if (Me.I.can('stats')) ('stats', 'التحليلات', (c) => [StatsLink(src: 'eo', name: 'EasyOrders', linked: eo.b('connected'))]),
+                  if (shipTab()) ('ship', 'الشحن', _ship),
+                  ('info', 'معلومات', _info),   // the last tab (the user, 2026-12-03)
                 ],
               ),
       );

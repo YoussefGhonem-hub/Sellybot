@@ -45,6 +45,8 @@ void main() {
         await t.tap(f);
         await wait(t, 1800);
       }
+      // the tabs' keys, in order (each tab is keyed pf-tab-<key>)
+      List<String> tabKeys() => t.widget<TabBar>(find.byType(TabBar)).tabs.map((w) => (w.key! as ValueKey<String>).value.replaceFirst('pf-tab-', '')).toList();
       // the open tab's list scrolls down to [text] (the list builds lazily, so a far card isn't there before); drags, not
       // scrollUntilVisible (the app animates forever: parity_test.dart's reveal)
       Future<void> scrollTo(String text) async {
@@ -89,15 +91,17 @@ void main() {
       step('Shopify ?tab=chat: its steps');
       router.go('/m/shopify?tab=chat');
       await wait(t, 4000);
-      expect(has('🔗 الربط') && has('ℹ️ معلومات') && has('💬 الشات') && has('📲 الطلبات'), true, reason: 'the tabs');
+      expect(tabKeys().join(','), matches(RegExp(r'^link,chat,orders,(stats,)?(ship,)?info$')), reason: 'the tabs, «معلومات» last');
+      expect(find.descendant(of: find.byType(TabBar), matching: find.byType(Icon)).evaluate().length, tabKeys().length, reason: 'a line icon on every tab (no emoji)');
+      expect(find.descendant(of: find.byType(TabBar), matching: find.textContaining(RegExp(r'[🔗ℹ💬📲📊🚚]'))).evaluate().isEmpty, true, reason: 'no emoji in the tab names');
       expect(shows('2. حطه في Shopify'), true, reason: "Shopify's steps open");
       await binding.takeScreenshot('st-3-shop-chat');
 
       step('Shopify orders tab: the full link switches');
-      await tab('📲 الطلبات');
+      await tab('الطلبات');
       expect(shows('📲 تأكيد الطلبات على واتساب'), true, reason: 'the switches are here');
       await binding.takeScreenshot('st-4-shop-orders');
-      await tab('🔗 الربط');
+      await tab('الربط');
       expect(shows('اربط متجرك على Shopify') && has('ربط كامل'), true, reason: 'the link tab: the state');
       expect(shows('📲 تأكيد الطلبات على واتساب'), false, reason: 'no switches on the link tab');
       expect(shows('ليه الربط الكامل أحسن') || shows('الداتا اللي اتسحبت من Shopify'), false, reason: 'the link tab holds the linking only');
@@ -109,7 +113,7 @@ void main() {
       expect(shows('الربط بيعمل إيه؟') && shows('ملفاتك'), true, reason: 'what the link does + which wins');
       expect(has('ليه الربط الكامل أحسن من السريع؟') && has('الكمية بالظبط'), true, reason: 'why the full link');
       expect(shows('اربط متجرك على Shopify'), false, reason: 'no link card on «معلومات»');
-      expect((t.widget<TabBar>(find.byType(TabBar)).tabs.last as Tab).text, 'ℹ️ معلومات', reason: '«معلومات» is the last tab');
+      expect(tabKeys().last, 'info', reason: '«معلومات» is the last tab');
       await binding.takeScreenshot('st-5b-shop-info');
 
       step('Shopify «معلومات»: the messages, the shipping companies, «طلبي فين؟»');
@@ -140,7 +144,7 @@ void main() {
       await binding.takeScreenshot('st-7-eo-link');
 
       step('EasyOrders «ℹ️ معلومات»: the key + webhook and the comparison');
-      await tab('ℹ️ معلومات');
+      await tab('معلومات');
       expect(shows('الربط محتاج حاجتين: API Key و Webhook'), true, reason: 'what the link needs');
       await binding.takeScreenshot('st-8-eo-info');
       await scrollTo('الرسايل بتمشي إزاي؟');

@@ -35,8 +35,8 @@ class _MInstallScreenState extends State<MInstallScreen> {
           tab: widget.tab,
           onRefresh: _refresh,
           tabs: [
-            ('chat', '💬 الشات على موقعك${chatOn('site') ? ' ✓' : ''}', _chat),
-            ('link', '🔗 لينك الشات', _link),
+            ('chat', 'الشات على موقعك${chatOn('site') ? ' ✓' : ''}', _chat),
+            ('link', 'لينك الشات', _link),
           ],
         ),
       );

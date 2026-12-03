@@ -105,15 +105,15 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
                 onRefresh: _refresh,
                 actions: [IconButton(tooltip: 'حدّث', icon: const Icon(Icons.refresh_rounded), onPressed: _refresh)],
                 tabs: [
-                  ('link', '🔗 الربط${linked ? ' ✓' : ''}', _link),
-                  ('chat', '💬 الشات${chatOn('shopify') ? ' ✓' : ''}', (c) => const [
+                  ('link', 'الربط${linked ? ' ✓' : ''}', _link),
+                  ('chat', 'الشات${chatOn('shopify') ? ' ✓' : ''}', (c) => const [
                         PfLead('💬 فقاعة شات على متجرك: الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. 3 خطوات: انسخ الكود، حطه في Shopify، وضيف دومين متجرك.'),
                         ChatKit(plat: 'shopify'),
                       ]),
-                  ('orders', '📲 الطلبات', _orders),
-                  if (Me.I.can('stats')) ('stats', '📊 التحليلات', (c) => [StatsLink(src: 'shopify', name: 'Shopify', linked: linked)]),
-                  if (shipTab()) ('ship', '🚚 الشحن', _ship),
-                  ('info', 'ℹ️ معلومات', _info),   // the last tab (the user, 2026-12-03)
+                  ('orders', 'الطلبات', _orders),
+                  if (Me.I.can('stats')) ('stats', 'التحليلات', (c) => [StatsLink(src: 'shopify', name: 'Shopify', linked: linked)]),
+                  if (shipTab()) ('ship', 'الشحن', _ship),
+                  ('info', 'معلومات', _info),   // the last tab (the user, 2026-12-03)
                 ],
               ),
       );

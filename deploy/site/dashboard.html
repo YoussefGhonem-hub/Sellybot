@@ -86,6 +86,15 @@
   .links .dd-menu button.on .dd-ic.br2 svg:last-child{box-shadow:0 0 0 2px var(--card)}
   .dd-menu b{display:block;font-weight:600}
   .dd-menu small{display:block;margin-top:1px;font-size:12px;color:var(--muted)}
+  /* the line icons (#niSprite, the user 2026-12-03: formal, not emoji): the menu, its lists, the pages' tabs */
+  .ni{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .links > button,.links .dd-btn{display:flex;align-items:center;gap:5px}
+  .cn-nw{display:inline-flex;align-items:center;gap:5px}
+  .links > button > .ni,.links .dd-btn > .ni,.cn-nw > .ni{width:15px;height:15px;opacity:.8}   /* the room an emoji took: the menu is no wider */
+  .links > button.on > .ni,.links .dd-btn.on > .ni,.links > button.on .cn-nw > .ni{color:var(--brand);opacity:1}
+  .dd-ic{color:var(--ink)}
+  .dd-ic .ni{width:19px;height:19px;opacity:.85}
+  .links .dd-menu button.on .dd-ic{color:var(--brand)}
   .theme-btn svg{width:18px;height:18px;grid-area:1/1;transition:transform .5s cubic-bezier(.34,1.56,.64,1),opacity .3s}
   .theme-btn .moon{transform:translateY(130%) rotate(-90deg);opacity:0}
   [data-theme=dark] .theme-btn .sun{transform:translateY(-130%) rotate(90deg);opacity:0}
@@ -993,6 +1002,9 @@
   .pf-tabs button.on{color:color-mix(in srgb,var(--brand) 62%,var(--ink));background:color-mix(in srgb,var(--brand) 10%,var(--card));border-color:color-mix(in srgb,var(--brand) 45%,var(--line));box-shadow:none}
   .pf-tabs button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
   .pf-tabs .pf-ic{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;line-height:1;background:var(--bg);transition:background .2s,box-shadow .2s}
+  .pf-tabs .pf-ic{color:var(--muted)}
+  .pf-tabs .pf-ic .ni{width:16px;height:16px}
+  .pf-tabs button.on .pf-ic{color:var(--brand)}
   .pf-tabs button.on .pf-ic{background:var(--card);box-shadow:0 3px 8px -3px color-mix(in srgb,var(--brand) 60%,transparent)}
   .pf-tabs .src-dot{width:8px;height:8px;box-shadow:none}
   .pf-tabs .src-dot:not(.ok):not(.warn){display:none}
@@ -2347,7 +2359,7 @@
     .pf-tabs button:hover{background:var(--soft);color:var(--ink)}
     .pf-tabs .pf-ic{width:30px;height:30px;border-radius:10px;font-size:15px;background:var(--soft)}
     .pf-tabs button.on{color:#fff;background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 78%,#7a2e10));border-color:transparent;box-shadow:0 10px 22px -10px color-mix(in srgb,var(--brand) 85%,transparent)}
-    .pf-tabs button.on .pf-ic{background:rgba(255,255,255,.2);box-shadow:none}
+    .pf-tabs button.on .pf-ic{background:rgba(255,255,255,.2);box-shadow:none;color:#fff}
     .pf-tabs .src-dot{margin-inline-start:auto}
     .pf-tabs button.on .src-dot{box-shadow:0 0 0 2px rgba(255,255,255,.85)}
   }
@@ -2406,6 +2418,8 @@
 <script src="ref.js"></script>
 </head>
 <body>
+<!-- the line icons of the menu, its lists and the pages' tabs (the user, 2026-12-03: formal icons instead of emoji); <svg class="ni"><use href="#ni-…"/></svg> -->
+<svg id="niSprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ni-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5V15h4v5.5"/></symbol><symbol id="ni-plan" viewBox="0 0 24 24"><path d="M6.5 3.5h11l3.5 5.5-9 11.5L3 9z"/><path d="M3 9h18M10 3.5 8.5 9l3.5 11.5L15.5 9 14 3.5"/></symbol><symbol id="ni-link" viewBox="0 0 24 24"><path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l2.9-2.9a4.6 4.6 0 0 0-6.5-6.5l-1.6 1.6"/><path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-2.9 2.9a4.6 4.6 0 0 0 6.5 6.5l1.6-1.6"/></symbol><symbol id="ni-store" viewBox="0 0 24 24"><path d="M3.5 9 5 4h14l1.5 5"/><path d="M3.5 9a2.8 2.8 0 0 0 5.7 0 2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.7 0"/><path d="M5 11.5v9h14v-9"/><path d="M10 20.5V16h4v4.5"/></symbol><symbol id="ni-data" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol><symbol id="ni-chat" viewBox="0 0 24 24"><path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/></symbol><symbol id="ni-trend" viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="m4.5 15.5 5-5 3.5 3.5 6.5-6.5"/><path d="M15 7.5h4.5V12"/></symbol><symbol id="ni-more" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></symbol><symbol id="ni-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.8 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.7 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol><symbol id="ni-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></symbol><symbol id="ni-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.6-.7 1.6-1.5 0-.9-.7-1.2-.7-2 0-.9.8-1.5 1.6-1.5h1.8a3.8 3.8 0 0 0 3.8-3.8c0-4.6-3.8-8.2-8.1-8.2z"/><circle cx="7.6" cy="11.4" r=".9"/><circle cx="10" cy="7.6" r=".9"/><circle cx="14.8" cy="7.6" r=".9"/></symbol><symbol id="ni-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11.5" rx="3"/><path d="M12 8V4.5M2.5 13v3M21.5 13v3M9.5 12.5v1.5M14.5 12.5v1.5"/><circle cx="12" cy="3.8" r=".9"/></symbol><symbol id="ni-try" viewBox="0 0 24 24"><path d="M7.8 19.8A8.5 8.5 0 1 0 4.2 16.2L3 21z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></symbol><symbol id="ni-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2a5 5 0 0 1 3 4.6V20"/></symbol><symbol id="ni-inbox" viewBox="0 0 24 24"><path d="M21 12.5h-5.5l-1.8 2.8h-3.4l-1.8-2.8H3"/><path d="M5.8 5.2 3 12.5v5.5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5.5l-2.8-7.3A2 2 0 0 0 16.4 4H7.6a2 2 0 0 0-1.8 1.2z"/></symbol><symbol id="ni-offer" viewBox="0 0 24 24"><path d="M3.5 10.5v3a1 1 0 0 0 1 1h2.2l5.8 4.5v-14L6.7 9.5H4.5a1 1 0 0 0-1 1z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.8 6.2a8.5 8.5 0 0 1 0 11.6"/></symbol><symbol id="ni-idea" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1v.1h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></symbol><symbol id="ni-calc" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.2"/><path d="M8.5 6.5h7v3h-7z"/><path d="M8.5 13.5h.01M12 13.5h.01M15.5 13.5h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01"/></symbol><symbol id="ni-video" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3z"/></symbol><symbol id="ni-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></symbol><symbol id="ni-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol><symbol id="ni-desktop" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></symbol><symbol id="ni-orders" viewBox="0 0 24 24"><path d="M6 3h12v18l-2.5-1.7L13 21l-2.5-1.7L8 21l-2-1.4z"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/></symbol><symbol id="ni-stats" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="M8 16.5v-4M12.5 16.5V8M17 16.5v-6"/></symbol><symbol id="ni-ship" viewBox="0 0 24 24"><path d="M14 17.5V6a1.5 1.5 0 0 0-1.5-1.5h-8A1.5 1.5 0 0 0 3 6v10.5a1 1 0 0 0 1 1h1.5"/><path d="M14.5 17.5h-5"/><path d="M18.5 17.5h1.5a1 1 0 0 0 1-1v-3.4a1 1 0 0 0-.2-.6l-3.3-4.1a1 1 0 0 0-.8-.4H14"/><circle cx="16.5" cy="17.5" r="2"/><circle cx="7.5" cy="17.5" r="2"/></symbol></defs></svg>
 <script src="sb-loader.js?v=1"></script><!-- Sellybot's loader: first in <body>, not deferred (sb-loader.js) -->
 <script src="sb-dialog.js?v=1" defer></script><!-- Sellybot's own confirm / prompt boxes (sb-dialog.js) -->
 
@@ -2427,53 +2441,53 @@
     <nav class="links" id="navLinks" hidden>
       <div class="side-head"><b>القائمة</b><button type="button" id="navClose" aria-label="اقفل القائمة">✕</button></div>
       <!-- (the user, 2026-12-03) «الرئيسية» first, then «باقتي», then the store's accounts and «متجري»; the rest in groups that open with a tap on a phone -->
-      <button data-tab="home" class="on">🏠 الرئيسية</button>
-      <button data-tab="plan">💎 باقتي <span class="nb" id="planNb" hidden title="رد جديد من الإدارة على طلبك">1</span></button>
+      <button data-tab="home" class="on"><svg class="ni" aria-hidden="true"><use href="#ni-home"/></svg>الرئيسية</button>
+      <button data-tab="plan"><svg class="ni" aria-hidden="true"><use href="#ni-plan"/></svg>باقتي <span class="nb" id="planNb" hidden title="رد جديد من الإدارة على طلبك">1</span></button>
       <!-- the store's own accounts the assistant answers on: WhatsApp, and Messenger + Instagram (hidden until MetaApp.Visible) -->
       <div class="dd">
-        <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddLink">🔗 ربط بحساباتك <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddLink"><svg class="ni" aria-hidden="true"><use href="#ni-link"/></svg>ربط بحساباتك <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="dd-menu" id="ddLink" role="menu" aria-label="ربط بحساباتك">
           <button data-tab="wa" role="menuitem"><span class="dd-ic br" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#25d366"/><path fill="#fff" transform="translate(2.6 2.6) scale(.78)" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></span><span><b>واتساب</b><small>المساعد يرد على رقم واتساب متجرك</small></span></button>
           <button data-tab="social" id="socialTabBtn" role="menuitem" hidden><span class="dd-ic br br2" aria-hidden="true"><svg viewBox="0 0 24 24"><defs><linearGradient id="ddMsG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0099ff"/><stop offset=".6" stop-color="#a033ff"/><stop offset=".9" stop-color="#ff5280"/><stop offset="1" stop-color="#ff7061"/></linearGradient></defs><path fill="url(#ddMsG)" d="M12 2C6.4 2 2 6.1 2 11.7c0 2.9 1.2 5.4 3.1 7.2.2.1.3.3.3.6l.1 1.8c0 .6.6.9 1.1.7l2-.9c.2-.1.4-.1.5 0 .9.3 1.9.4 2.9.4 5.6 0 10-4.1 10-9.7S17.6 2 12 2z"/><path fill="#fff" d="M6 14.5l2.9-4.7c.5-.7 1.5-.9 2.2-.4l2.3 1.8c.2.2.5.2.7 0l3.2-2.4c.4-.3 1 .2.7.6l-2.9 4.7c-.5.7-1.5.9-2.2.4l-2.3-1.8c-.2-.2-.5-.2-.7 0l-3.2 2.4c-.4.3-1-.2-.7-.6z"/></svg><svg viewBox="0 0 24 24"><defs><radialGradient id="ddIgG" cx=".3" cy="1.07" r="1.2"><stop offset="0" stop-color="#fdf497"/><stop offset=".08" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".62" stop-color="#d6249f"/><stop offset=".95" stop-color="#285aeb"/></radialGradient></defs><rect width="24" height="24" rx="7" fill="url(#ddIgG)"/><rect x="5" y="5" width="14" height="14" rx="4.2" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="12" cy="12" r="3.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="16.3" cy="7.7" r="1.1" fill="#fff"/></svg></span><span><b>مسنجر وإنستجرام</b><small>المساعد يرد على صفحتك والدايركت</small></span></button>
           <button data-tab="shopify" data-feat="shopify" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-shopify.svg" alt=""></span><span><b>Shopify <i class="src-dot" id="srcShopDot"></i></b><small id="srcShopInfo">المساعد يرد من منتجات متجرك</small></span></button>
           <button data-tab="easyorders" data-feat="easyorders" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-easyorders.png" alt=""></span><span><b>EasyOrders <i class="src-dot" id="srcEoDot"></i></b><small id="srcEoInfo">المساعد يرد من منتجات متجرك</small></span></button>
-          <button data-tab="install" role="menuitem"><span class="dd-ic br" aria-hidden="true">🌐</span><span><b>موقع تاني <i class="src-dot" id="srcSiteDot"></i></b><small id="srcSiteInfo">WordPress، سلة، زد… أو لينك الشات</small></span></button>
+          <button data-tab="install" role="menuitem"><span class="dd-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-globe"/></svg></span><span><b>موقع تاني <i class="src-dot" id="srcSiteDot"></i></b><small id="srcSiteInfo">WordPress، سلة، زد… أو لينك الشات</small></span></button>
           <button data-tab="telegram" data-feat="telegram" role="menuitem"><span class="dd-ic br" aria-hidden="true"><svg viewBox="0 0 24 24"><defs><linearGradient id="ddTgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#37aee2"/><stop offset="1" stop-color="#1e96c8"/></linearGradient></defs><circle cx="12" cy="12" r="12" fill="url(#ddTgG)"/><path fill="#fff" d="M5.4 11.8l10.9-4.2c.5-.2 1 .1.8 1l-1.9 8.8c-.1.6-.5.8-1 .5l-2.8-2.1-1.4 1.3c-.1.2-.3.3-.6.3l.2-2.9 5.3-4.8c.2-.2 0-.3-.3-.1l-6.5 4.1-2.8-.9c-.6-.2-.6-.6.1-1z"/></svg></span><span><b>تيليجرام</b><small>المساعد يرد على بوت متجرك</small></span></button>
         </div>
       </div>
       <!-- «متجري» (SellyStore): its files are shop-admin/*.js, loaded when it opens; hidden until the admin opens it to this store (me.shop) -->
-      <button data-tab="shop" id="shopTabBtn" hidden>🏪 متجري <span class="nb" id="shopNb" hidden></span></button>
-      <button data-tab="data">📚 داتا المتجر <span class="nb" id="gapsNb" hidden title="أسئلة المساعد ماعرفش يرد عليها"></span></button>
+      <button data-tab="shop" id="shopTabBtn" hidden><svg class="ni" aria-hidden="true"><use href="#ni-store"/></svg>متجري <span class="nb" id="shopNb" hidden></span></button>
+      <button data-tab="data"><svg class="ni" aria-hidden="true"><use href="#ni-data"/></svg>داتا المتجر <span class="nb" id="gapsNb" hidden title="أسئلة المساعد ماعرفش يرد عليها"></span></button>
       <div class="dd">
-        <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddChat">🤖 الشات <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddChat"><svg class="ni" aria-hidden="true"><use href="#ni-chat"/></svg>الشات <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="dd-menu" id="ddChat" role="menu" aria-label="الشات">
-          <button data-tab="look" role="menuitem"><span class="dd-ic">🎨</span><span><b>شكل الشات</b><small>الفقاعة والألوان واللوجو</small></span></button>
-          <button data-tab="settings" role="menuitem"><span class="dd-ic">⚙️</span><span><b>المساعد</b><small>اسمه وأسلوبه في الرد</small></span></button>
-          <button type="button" id="ddTryBot" role="menuitem"><span class="dd-ic">💬</span><span><b>جرّب مساعدك</b><small>كلّمه زي ما زبونك هيكلّمه</small></span></button>
+          <button data-tab="look" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-palette"/></svg></span><span><b>شكل الشات</b><small>الفقاعة والألوان واللوجو</small></span></button>
+          <button data-tab="settings" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-bot"/></svg></span><span><b>المساعد</b><small>اسمه وأسلوبه في الرد</small></span></button>
+          <button type="button" id="ddTryBot" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-try"/></svg></span><span><b>جرّب مساعدك</b><small>كلّمه زي ما زبونك هيكلّمه</small></span></button>
         </div>
       </div>
       <!-- the customers and the sales: «زبايني», «💬 محادثاتي» (Inbox.cs, hidden until the admin opens it), «📣 ابعت عرض». The analytics are
            in the Shopify / EasyOrders pages («📊 التحليلات»): «📊 تحليلات متجري» left this menu (the user, 2026-12-03), and #stats goes there -->
       <div class="dd">
-        <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddSales">📈 زباينك <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddSales"><svg class="ni" aria-hidden="true"><use href="#ni-trend"/></svg>زباينك <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="dd-menu" id="ddSales" role="menu" aria-label="زباينك ومبيعاتك">
-          <button data-tab="customers" data-feat="crm" role="menuitem"><span class="dd-ic">👥</span><span><b>زبايني</b><small>ملف لكل زبون بأوردراته</small></span></button>
-          <button data-tab="sellychat" data-feat="inbox" role="menuitem"><span class="dd-ic">💬</span><span><b>محادثاتي</b><small>كل رسايل زباينك في مكان واحد</small></span></button>
-          <button data-tab="offers" data-feat="broadcast" id="bcTabBtn" class="nav2" role="menuitem"><span class="cn-nw">📣 ابعت عرض</span><span class="dd-ic cn-nm">📣</span><span class="cn-nm"><b>ابعت عرض</b><small>عرضك يوصل لزباينك</small></span></button>
+          <button data-tab="customers" data-feat="crm" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-users"/></svg></span><span><b>زبايني</b><small>ملف لكل زبون بأوردراته</small></span></button>
+          <button data-tab="sellychat" data-feat="inbox" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-inbox"/></svg></span><span><b>محادثاتي</b><small>كل رسايل زباينك في مكان واحد</small></span></button>
+          <button data-tab="offers" data-feat="broadcast" id="bcTabBtn" class="nav2" role="menuitem"><span class="cn-nw"><svg class="ni" aria-hidden="true"><use href="#ni-offer"/></svg>ابعت عرض</span><span class="dd-ic cn-nm"><svg class="ni" aria-hidden="true"><use href="#ni-offer"/></svg></span><span class="cn-nm"><b>ابعت عرض</b><small>عرضك يوصل لزباينك</small></span></button>
         </div>
       </div>
       <div class="dd">
-        <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddMore">✨ المزيد <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddMore"><svg class="ni" aria-hidden="true"><use href="#ni-more"/></svg>المزيد <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="dd-menu" id="ddMore" role="menu" aria-label="المزيد">
-          <button data-tab="council" data-feat="council" id="cnTabBtn" class="nav2" role="menuitem"><span class="cn-nw">🧠 فكّر معانا</span><span class="dd-ic cn-nm">🧠</span><span class="cn-nm"><b>فكّر معانا</b><small>اعرض فكرتك وخد رأي واضح</small></span></button>
-          <button type="button" data-tab="calc" role="menuitem"><span class="dd-ic">🧮</span><span><b>احسبها الأول</b><small>الأوردر هيكسّبك كام بجد</small></span></button>
-          <button type="button" data-href="reels.html" role="menuitem"><span class="dd-ic">🎬</span><span><b>ريلز</b><small>فيديوهات بتشرح الموقع</small></span></button>
-          <button type="button" data-href="about.html" role="menuitem"><span class="dd-ic">ℹ️</span><span><b>من نحن</b><small>مين إحنا وخدماتنا</small></span></button>
-          <button type="button" data-href="reviews.html#rate" role="menuitem"><span class="dd-ic">⭐</span><span><b>قيّم Sellybot</b><small>رأيك بيفرق معانا، ولو حابب من غير اسم</small></span></button>
-          <button type="button" id="ddDesktop" role="menuitem"><span class="dd-ic">🖥️</span><span><b>برنامج الكمبيوتر</b><small>نزّل Sellybot على Windows، مجاني</small></span></button>
+          <button data-tab="council" data-feat="council" id="cnTabBtn" class="nav2" role="menuitem"><span class="cn-nw"><svg class="ni" aria-hidden="true"><use href="#ni-idea"/></svg>فكّر معانا</span><span class="dd-ic cn-nm"><svg class="ni" aria-hidden="true"><use href="#ni-idea"/></svg></span><span class="cn-nm"><b>فكّر معانا</b><small>اعرض فكرتك وخد رأي واضح</small></span></button>
+          <button type="button" data-tab="calc" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-calc"/></svg></span><span><b>احسبها الأول</b><small>الأوردر هيكسّبك كام بجد</small></span></button>
+          <button type="button" data-href="reels.html" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-video"/></svg></span><span><b>ريلز</b><small>فيديوهات بتشرح الموقع</small></span></button>
+          <button type="button" data-href="about.html" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-info"/></svg></span><span><b>من نحن</b><small>مين إحنا وخدماتنا</small></span></button>
+          <button type="button" data-href="reviews.html#rate" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-star"/></svg></span><span><b>قيّم Sellybot</b><small>رأيك بيفرق معانا، ولو حابب من غير اسم</small></span></button>
+          <button type="button" id="ddDesktop" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-desktop"/></svg></span><span><b>برنامج الكمبيوتر</b><small>نزّل Sellybot على Windows، مجاني</small></span></button>
         </div>
       </div>
-      <button data-tab="admin" id="adminTabBtn" hidden>🛡️ الأدمن</button>
+      <button data-tab="admin" id="adminTabBtn" hidden><svg class="ni" aria-hidden="true"><use href="#ni-shield"/></svg>الأدمن</button>
     </nav>
     <button class="theme-btn" id="themeBtn" type="button" aria-label="غيّر الوضع الفاتح / الغامق" title="الوضع الفاتح / الغامق">
       <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
@@ -2852,13 +2866,13 @@
       <button class="btn ghost sm" type="button" data-goto="data">📚 ملفاتك ونصوصك</button></div>
     <div class="wa-warn" id="bothWarn" hidden style="margin:12px 2px 0">⚠️ متجرك مربوط بـ Shopify و EasyOrders، وباقتك دلوقتي بتسمح بمتجر واحد بس. الاتنين هيفضلوا شغالين، بس داتا المتجرين بتستهلك من رصيد رسايلك أكتر. رقّي باقتك من «باقتي»، أو ألغي ربط واحد منهم.</div>
     <div class="ptabs pf-tabs" id="shopTabs" role="tablist" aria-label="أقسام صفحة Shopify">
-      <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true">🔗</span>الربط <i class="src-dot" id="shopTabLink"></i></button>
-      <button type="button" role="tab" data-pf="chat" aria-selected="false"><span class="pf-ic" aria-hidden="true">💬</span>الشات في متجرك <i class="src-dot" id="shopTabChat"></i></button>
-      <button type="button" role="tab" data-pf="orders" aria-selected="false"><span class="pf-ic" aria-hidden="true">📲</span>الطلبات والواتساب</button>
-      <button type="button" role="tab" data-pf="stats" aria-selected="false"><span class="pf-ic" aria-hidden="true">📊</span>التحليلات</button>
-      <button type="button" role="tab" data-pf="ship" aria-selected="false" hidden><span class="pf-ic" aria-hidden="true">🚚</span>شركات الشحن</button>
+      <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-link"/></svg></span>الربط <i class="src-dot" id="shopTabLink"></i></button>
+      <button type="button" role="tab" data-pf="chat" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-chat"/></svg></span>الشات في متجرك <i class="src-dot" id="shopTabChat"></i></button>
+      <button type="button" role="tab" data-pf="orders" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-orders"/></svg></span>الطلبات والواتساب</button>
+      <button type="button" role="tab" data-pf="stats" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-stats"/></svg></span>التحليلات</button>
+      <button type="button" role="tab" data-pf="ship" aria-selected="false" hidden><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-ship"/></svg></span>شركات الشحن</button>
       <!-- «معلومات» is the last tab (the user, 2026-12-03) -->
-      <button type="button" role="tab" data-pf="info" aria-selected="false"><span class="pf-ic" aria-hidden="true">ℹ️</span>معلومات</button>
+      <button type="button" role="tab" data-pf="info" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-info"/></svg></span>معلومات</button>
     </div>
     <!-- source 2: Shopify -->
     <div id="srcShop">
@@ -3096,12 +3110,12 @@
       <button class="btn ghost sm" type="button" data-goto="data">📚 ملفاتك ونصوصك</button></div>
     <div class="wa-warn" id="bothWarn2" hidden style="margin:12px 2px 0">⚠️ متجرك مربوط بـ Shopify و EasyOrders، وباقتك دلوقتي بتسمح بمتجر واحد بس. الاتنين هيفضلوا شغالين، بس داتا المتجرين بتستهلك من رصيد رسايلك أكتر. رقّي باقتك من «باقتي»، أو ألغي ربط واحد منهم.</div>
     <div class="ptabs pf-tabs" id="eoTabs" role="tablist" aria-label="أقسام صفحة EasyOrders">
-      <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true">🔗</span>الربط <i class="src-dot" id="eoTabLink"></i></button>
-      <button type="button" role="tab" data-pf="chat" aria-selected="false"><span class="pf-ic" aria-hidden="true">💬</span>الشات في متجرك <i class="src-dot" id="eoTabChat"></i></button>
-      <button type="button" role="tab" data-pf="orders" aria-selected="false"><span class="pf-ic" aria-hidden="true">📲</span>الطلبات والواتساب</button>
-      <button type="button" role="tab" data-pf="stats" aria-selected="false"><span class="pf-ic" aria-hidden="true">📊</span>التحليلات</button>
-      <button type="button" role="tab" data-pf="ship" aria-selected="false" hidden><span class="pf-ic" aria-hidden="true">🚚</span>شركات الشحن</button>
-      <button type="button" role="tab" data-pf="info" aria-selected="false"><span class="pf-ic" aria-hidden="true">ℹ️</span>معلومات</button>
+      <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-link"/></svg></span>الربط <i class="src-dot" id="eoTabLink"></i></button>
+      <button type="button" role="tab" data-pf="chat" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-chat"/></svg></span>الشات في متجرك <i class="src-dot" id="eoTabChat"></i></button>
+      <button type="button" role="tab" data-pf="orders" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-orders"/></svg></span>الطلبات والواتساب</button>
+      <button type="button" role="tab" data-pf="stats" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-stats"/></svg></span>التحليلات</button>
+      <button type="button" role="tab" data-pf="ship" aria-selected="false" hidden><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-ship"/></svg></span>شركات الشحن</button>
+      <button type="button" role="tab" data-pf="info" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-info"/></svg></span>معلومات</button>
     </div>
     <!-- source 3: EasyOrders -->
     <div id="srcEo">
@@ -3417,8 +3431,8 @@
   <section data-panel="install" hidden>
     <div class="page-title"><div><h2>🌐 موقع تاني</h2><p>متجرك على WordPress أو سلة أو زد أو Wix أو أي موقع؟ حط فقاعة الشات عليه بكود واحد، والمساعد يرد على زوارك من داتا متجرك. ومعندكش موقع؟ شارك لينك الشات.</p></div></div>
     <div class="ptabs pf-tabs" id="siteTabs" role="tablist" aria-label="أقسام صفحة موقع تاني">
-      <button type="button" role="tab" data-pf="chat" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true">💬</span>الشات في موقعك <i class="src-dot" id="siteTabChat"></i></button>
-      <button type="button" role="tab" data-pf="link" aria-selected="false"><span class="pf-ic" aria-hidden="true">🔗</span>من غير موقع: لينك الشات</button>
+      <button type="button" role="tab" data-pf="chat" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-chat"/></svg></span>الشات في موقعك <i class="src-dot" id="siteTabChat"></i></button>
+      <button type="button" role="tab" data-pf="link" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-link"/></svg></span>من غير موقع: لينك الشات</button>
     </div>
     <div data-pfp="chat" role="tabpanel">
       <!-- Shopify / EasyOrders: their chat is a tab of their own page; a plan without that page gets their steps here (renderSitePick) -->
