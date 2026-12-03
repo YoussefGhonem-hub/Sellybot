@@ -280,13 +280,15 @@ String chatHome() {
 /// that source only (/m/stats?src=…; the app's menus have no «تحليلات متجري» since 2026-12-03)
 class StatsLink extends StatelessWidget {
   final String src, name;
-  const StatsLink({super.key, required this.src, required this.name});
+  /// false: the store isn't linked yet; the analytics screen then says «اربط متجرك الأول» with a way back to «🔗 الربط»
+  final bool linked;
+  const StatsLink({super.key, required this.src, required this.name, this.linked = true});
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         PfLead('📊 أرقام متجرك على $name بس: مبيعاتك وأوردراتك كل يوم أو أسبوع أو شهر، أكتر منتجات بتجيب فلوس، أحسن زباينك، وهدفك للشهر.'),
         const SizedBox(height: 12),
         FilledButton.icon(
-          onPressed: () => GoRouter.of(context).push('/m/stats?src=$src'),
+          onPressed: () => GoRouter.of(context).push('/m/stats?src=$src${linked ? '' : '&off=1'}'),
           icon: const Text('📊', style: TextStyle(fontSize: 18)),
           label: Text('افتح تحليلات $name'),
         ),

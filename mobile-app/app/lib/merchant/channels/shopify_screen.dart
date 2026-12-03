@@ -108,7 +108,7 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
                         ChatKit(plat: 'shopify'),
                       ]),
                   ('orders', '📲 الطلبات', _orders),
-                  if (Me.I.can('stats')) ('stats', '📊 التحليلات', (c) => [StatsLink(src: 'shopify', name: 'Shopify')]),
+                  if (Me.I.can('stats')) ('stats', '📊 التحليلات', (c) => [StatsLink(src: 'shopify', name: 'Shopify', linked: linked)]),
                   if (shipTab()) ('ship', '🚚 الشحن', _ship),
                 ],
               ),

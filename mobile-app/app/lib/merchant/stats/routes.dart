@@ -14,5 +14,5 @@ import 'stats_screen.dart';
 final statsRoutes = <RouteBase>[
   mTop('/m/calc', (s) => const CalcScreen()),
   mTop('/m/stats/costs', (s) => const StatsCostsScreen()),
-  mTop('/m/stats', (s) => StatsScreen(only: s.uri.queryParameters['src'] ?? '')),   // ?src=shopify|eo: that source only
+  mTop('/m/stats', (s) => StatsScreen(only: s.uri.queryParameters['src'] ?? '', off: s.uri.queryParameters['off'] == '1')),   // ?src=shopify|eo: that source only; &off=1: not linked yet
 ];
