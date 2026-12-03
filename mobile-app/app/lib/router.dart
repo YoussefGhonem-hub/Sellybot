@@ -17,6 +17,7 @@ import 'features/council/council_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/inbox/inbox_screen.dart';
 import 'features/merchants/activity_screen.dart';
+import 'features/merchants/funnel_screen.dart';
 import 'features/merchants/phones_screen.dart';
 import 'features/merchants/reviews_screen.dart';
 import 'features/merchants/welcome_screen.dart';
@@ -162,6 +163,7 @@ final router = GoRouter(
     _top('/merchants/phones', (s) => MerchantsPhonesScreen(preset: (s.uri.queryParameters['ids'] ?? '').split(',').map(int.tryParse).whereType<int>().toList(), idea: s.uri.queryParameters['idea'] ?? '')),
     _top('/merchants/reviews', (s) => const MerchantReviewsScreen()),   // «⭐ آراء التجار» (SellyReviews.cs)
     _top('/merchants/activity', (s) => const MerchantsActivityScreen()),
+    _top('/merchants/cro', (s) => const FunnelScreen()),   // «🎯 من الإعلان للاشتراك» (Funnel.cs, admin-funnel.js)
     _top('/settings/welcome', (s) => const WelcomeScreen()),
     _top('/settings/hellos', (s) => const HellosScreen()),   // «رسايل الترحيب بعد الربط» (MerchantHello.cs)
     // a web page inside the app (Facebook linking, «ادخل كصاحب المتجر»)

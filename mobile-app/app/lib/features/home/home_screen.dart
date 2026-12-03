@@ -1,6 +1,7 @@
 // Phase 1: «الرئيسية», GET superadmin.ashx?action=overview, the same numbers as admin.html's home:
 // 8 KPIs, «الإيرادات مقابل تكلفة Claude» (6 months), «أكتر المتاجر استهلاكًا», «آخر الاشتراكات», «تذاكر محتاجة رد»,
-// and the bars for the background jobs and the WhatsApp server when something is wrong.
+// and the bars for the background jobs and the WhatsApp server when something is wrong; a red «🎯 من الإعلان للاشتراك» alert
+// (funnel&days=7&brief=1, like the web's #croWarn) puts its card on top.
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
@@ -11,6 +12,7 @@ import '../../core/session.dart';
 import '../../core/signalr.dart';
 import '../../ui/charts.dart';
 import '../../ui/kit.dart';
+import '../merchants/funnel_screen.dart' show croAr;
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -21,12 +23,26 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final key = GlobalKey<LoadViewState<Json>>();
   StreamSubscription<Json>? sub;
+  /// «🎯 من الإعلان للاشتراك» for the last 7 days (funnel&brief=1, like the web's croBadge): a red alert → the card on top
+  Json? cro;
+  DateTime? croAt;
 
   @override
   void initState() {
     super.initState();
     // a new request or ticket arrives live: the numbers here follow
     sub = Live.I.events.stream.listen((_) => key.currentState?.reload());
+  }
+
+  /// on its own, after the home's numbers: a failure (an older server, a slow query) only leaves the card out.
+  /// At most once a minute, since a live request or ticket reloads the home.
+  void _loadCro() {
+    final now = DateTime.now();
+    if (croAt != null && now.difference(croAt!).inSeconds < 60) return;
+    croAt = now;
+    Api.I.sa('funnel', q: {'days': '7', 'brief': '1'}).then((d) {
+      if (mounted) setState(() => cro = d);
+    }).catchError((_) {});
   }
 
   @override
@@ -58,12 +74,14 @@ class _HomeScreenState extends State<HomeScreen> {
         load: () async {
           final o = await Api.I.sa('overview');
           Badges.I.refresh();
+          _loadCro();
           return o;
         },
         builder: (context, o, reload) => Items([
           if (Session.I.defaultPassword)
             Note('انت داخل بالباسورد الافتراضي. غيّره دلوقتي علشان محدش تاني يقدر يدخل.', color: s.warn, icon: '⚠️',
                 action: TextButton(onPressed: () => context.push('/settings/password'), child: const Text('غيّر الباسورد'))),
+          ?_croCard(context),
           ..._warnings(context, o),
           KpiGrid(_kpis(context, o)),
           CardBox(
@@ -171,6 +189,26 @@ class _HomeScreenState extends State<HomeScreen> {
       Kpi(icon: '⏳', label: 'هتخلص خلال ٧ أيام', value: fmt(o.n('expiringSoon')), sub: 'كلّمهم يجددوا', onTap: () => context.go('/stores')),
       Kpi(icon: '🎧', label: 'تذاكر محتاجة رد', value: fmt(o.n('openTickets')), sub: o.i('openTickets') > 0 ? 'ردّ عليهم بسرعة' : 'مفيش حاجة مستنية 👌', onTap: () => context.go('/inbox?tab=tickets')),
     ];
+  }
+
+  /// the web's #croWarn: «🎯 فيه ٣ مشاكل في التحويل: (the first red title) · و٢ تانية» → «من الإعلان للاشتراك». Amber alone: nothing.
+  Widget? _croCard(BuildContext context) {
+    final red = (cro?.ls('alerts') ?? const <Json>[]).where((a) => a.s('level') == 'red').toList();
+    if (red.isEmpty) return null;
+    final s = Sb.of(context);
+    final n = red.length;
+    final head = n == 1 ? 'فيه مشكلة في التحويل' : n == 2 ? 'فيه مشكلتين في التحويل' : 'فيه ${fmt(n)} مشاكل في التحويل';
+    final t = '$head: ${croAr(red.first.s('title'))}${n > 1 ? ' · و${fmt(n - 1)} تانية' : ''}';
+    void open() => context.push('/merchants/cro');
+    return Material(
+      key: const ValueKey('croWarn'),
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: open,
+        child: Note(t, color: s.err, icon: '🎯', action: TextButton(onPressed: open, child: const Text('التفاصيل'))),
+      ),
+    );
   }
 
   List<Widget> _warnings(BuildContext context, Json o) {
