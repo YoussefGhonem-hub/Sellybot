@@ -47,6 +47,7 @@ class MMoreScreen extends StatelessWidget {
               if (me.can('telegram')) const _Item('✈️', 'تيليجرام', '/m/tg'),
               if (me.can('shopify') || v.m('shopify').s('domain').isNotEmpty) const _Item('🛍️', 'Shopify', '/m/shopify', sub: 'الربط، والشات على متجرك، والطلبات'),
               if (me.can('easyorders') || v.m('easyorders').b('connected')) const _Item('🟢', 'EasyOrders', '/m/easyorders', sub: 'الربط، والشات على متجرك، والطلبات'),
+              if (me.can('woocommerce') || v.m('woocommerce').b('connected')) const _Item('🟣', 'WooCommerce', '/m/woocommerce', sub: 'الربط، والشات على متجرك، والطلبات'),
               const _Item('🌐', 'موقع تاني', '/m/install', sub: 'الشات على أي موقع، أو لينك الشات'),
             ]),
             ('الزباين', [

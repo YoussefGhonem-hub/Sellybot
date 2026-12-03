@@ -8,6 +8,7 @@
 //   /m/data          داتا المتجر (knowledge.ashx); /m/data/:id one part (0 = a new text, ?tpl=ship = EasyOrders' shipping template)
 //   /m/shopify       Shopify in tabs: the link · the chat on the store · orders · shipping (?tab=chat|orders|ship)
 //   /m/easyorders    EasyOrders, the same tabs (easyorders.ashx)
+//   /m/woocommerce   WooCommerce, the same tabs (woocommerce.ashx)
 //   /m/assistant     المساعد (store.ashx, knowledge.ashx?action=suggest)
 //   /m/chat-look     شكل الشات (store.ashx, logo.ashx)
 //   /m/install       🌐 موقع تاني: the chat on any other site + the chat link (?tab=link); was «ضيفه لمتجرك»
@@ -28,6 +29,7 @@ import 'shopify_screen.dart';
 import 'tg_screen.dart';
 import 'wa_lines_screen.dart';
 import 'wa_screen.dart';
+import 'woocommerce_screen.dart';
 
 /// this folder's screens on top of the bar (mTop from ../../ui/nav.dart)
 final channelsRoutes = <RouteBase>[
@@ -40,6 +42,7 @@ final channelsRoutes = <RouteBase>[
   mTop('/m/data/:id', (s) => KnowledgeEditor(id: idOf(s), tpl: qp(s, 'tpl'))),
   mTop('/m/shopify', (s) => MShopifyScreen(tab: qp(s, 'tab'))),
   mTop('/m/easyorders', (s) => MEasyOrdersScreen(tab: qp(s, 'tab'))),
+  mTop('/m/woocommerce', (s) => MWooCommerceScreen(tab: qp(s, 'tab'))),
   mTop('/m/assistant', (s) => const MAssistantScreen()),
   mTop('/m/chat-look', (s) => const MChatLookScreen()),
   mTop('/m/install', (s) => MInstallScreen(tab: qp(s, 'tab'))),

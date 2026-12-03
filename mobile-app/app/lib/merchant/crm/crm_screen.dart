@@ -498,7 +498,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
       if (c.b('pulling')) {
         out.add(const _Empty(icon: '🔄', title: 'بنسحب أوردراتك من Shopify', text: 'أول مرة بتاخد دقيقة أو اتنين. زباينك هيظهروا هنا لوحدهم.'));
       } else {
-        final linked = c.b('shopify') || c.b('eo') || c.b('own') || !Me.I.can('shopify');
+        final linked = c.b('shopify') || c.b('eo') || c.b('wc') || c.b('own') || !Me.I.can('shopify');
         out.add(_Empty(
           icon: '👥',
           title: 'زباينك هيظهروا هنا لوحدهم',
@@ -533,7 +533,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
     final on = a.b('on');
     final w = <String>[];
     // «متجري» feeds the alert too (Crm.FromShop): the web shows this line even then
-    if (on && !c.b('shopify') && !c.b('eo') && !c.b('own')) w.add('ℹ️ التنبيه محتاج متجرك مربوط (Shopify ربط كامل أو EasyOrders)، عشان نعرف بالأوردر أول ما يتعمل.');
+    if (on && !c.b('shopify') && !c.b('eo') && !c.b('wc') && !c.b('own')) w.add('ℹ️ التنبيه محتاج متجرك مربوط («متجري» أو Shopify ربط كامل أو EasyOrders أو WooCommerce)، عشان نعرف بالأوردر أول ما يتعمل.');
     if (on && a.s('cant').isNotEmpty) {
       w.add('ℹ️ ${a.s('cant')}، فالتنبيه هيظهر هنا بس ومش هيتبعت على الواتساب.');
     } else if (on && team.isEmpty && a.s('owner').isEmpty) {
@@ -834,7 +834,7 @@ class _Guide extends StatelessWidget {
     } else if (canG && all == 0) {
       ex = '🧮 مثال: متجر عنده ${fmt(100)} زبون اشتروا واختفوا، ومتوسط أوردره ${fmt(400)} ج.م. لو ${fmt(5)} بس رجعوا يشتروا، دول ${fmt(2000)} ج.م من رسالة واحدة ومن غير إعلان.';
     }
-    final linked = c.b('shopify') || c.b('eo') || c.b('own');
+    final linked = c.b('shopify') || c.b('eo') || c.b('wc') || c.b('own');
     return Expand(
       key: ValueKey('guide$open'),   // open on the first visit (the flag comes after the first draw)
       title: '💡 إزاي تستفيد من «زبايني»؟',
@@ -869,7 +869,7 @@ class _Guide extends StatelessWidget {
         Wrap(spacing: 8, runSpacing: 8, children: [
           if (linked)
             Pill('✓ متجرك مربوط', color: s.ok)
-          else if (Me.I.can('shopify') || Me.I.can('easyorders'))
+          else if (Me.I.can('shopify') || Me.I.can('easyorders') || Me.I.can('woocommerce'))
             OutlinedButton(onPressed: () => context.push('/m/data'), child: const Text('🛍️ اربط متجرك')),
           c.b('whatsapp') ? Pill('✓ الواتساب مربوط', color: s.ok) : OutlinedButton(onPressed: () => context.push('/m/wa'), child: const Text('💬 اربط الواتساب')),
           OutlinedButton(onPressed: onUp, child: const Text('⬆️ ارفع أوردراتك القديمة')),

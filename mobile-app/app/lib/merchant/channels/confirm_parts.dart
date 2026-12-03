@@ -1,4 +1,4 @@
-// The switches Shopify and EasyOrders share (the web's .oc-box parts in data-panel="data"):
+// The switches Shopify, EasyOrders and WooCommerce share (the web's .oc-box parts in data-panel="data"):
 //   - OcPart «📲 تأكيد الطلبات على واتساب»: on/off, all orders or cash on delivery, «لو الزبون مردّش» (FollowPart), the warnings,
 //     the orders since it was switched on
 //   - DnPart «🚚 رسالة يوم التوصيل»: on/off, how it works, the warnings, the orders that went out
@@ -64,7 +64,9 @@ class DnPart extends StatelessWidget {
   final String sub, how;
   final List<String> warns;
   final Future<void> Function(bool on) onSave;
-  const DnPart({super.key, required this.dn, required this.sub, required this.how, required this.warns, required this.onSave});
+  /// under the switch, on or off (WooCommerce: which of the store's statuses means «خرج للتوصيل»)
+  final Widget? extra;
+  const DnPart({super.key, required this.dn, required this.sub, required this.how, required this.warns, required this.onSave, this.extra});
   @override
   Widget build(BuildContext context) {
     final s = Sb.of(context);
@@ -72,6 +74,7 @@ class DnPart extends StatelessWidget {
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SwitchRow(title: '🚚 رسالة يوم التوصيل', sub: sub, value: on, onChanged: onSave),
+        if (extra != null) ...[extra!, const SizedBox(height: 8)],
         Expand(title: '💡 إزاي بتشتغل؟ ولازمها إيه؟', child: Text(how, style: const TextStyle(height: 1.6, fontSize: 13.5))),
         if (on) ...[
           const SizedBox(height: 8),

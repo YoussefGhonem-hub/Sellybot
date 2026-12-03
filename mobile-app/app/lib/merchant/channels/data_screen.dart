@@ -5,7 +5,8 @@
 //     "file" + "title"): txt, md, csv always, pdf / docx / xlsx when the plan has «files», up to 10 MB
 //   - the list; a part opens in /m/data/:id to read, edit (update {id, title, content}) or delete (delete {id}, red)
 //   - «اكتب نص» (add {title, content}), or from a ready shape (_tpls: ?tpl=ship|ret|faq|info)
-//   - Shopify / EasyOrders are in «ربط بحساباتك» (/m/shopify, /m/easyorders, each with the parts pulled from it: SyncedParts); here
+//   - Shopify / EasyOrders / WooCommerce are in «ربط بحساباتك» (/m/shopify, /m/easyorders, /m/woocommerce, each with the parts pulled
+//     from it: SyncedParts, types shopify / easyorders / woo); here
 //     only a line that says so when one is linked
 //   - when «متجري» is open, one line says the server leaves the Shopify / EasyOrders data out meanwhile (the web doesn't say it)
 // /m/data/:id (0 = a new text; ?tpl= a ready shape) is the web's #editor.
@@ -17,8 +18,8 @@ import '../../ui/files.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
 
-const _icon = {'text': '📝', 'txt': '📄', 'pdf': '📕', 'docx': '📘', 'xlsx': '📗', 'shopify': '🛍️', 'easyorders': '🟢'};
-bool _synced(String type) => type == 'shopify' || type == 'easyorders';
+const _icon = {'text': '📝', 'txt': '📄', 'pdf': '📕', 'docx': '📘', 'xlsx': '📗', 'shopify': '🛍️', 'easyorders': '🟢', 'woo': '🟣'};
+bool _synced(String type) => type == 'shopify' || type == 'easyorders' || type == 'woo';
 
 /// a name that doesn't say what's inside ("file1.pdf", "مستند جديد"): the web's vagueName
 bool vagueName(String t) {
@@ -139,11 +140,12 @@ class _DataBodyState extends State<DataBody> {
     final files = items.where((it) => !_synced(it.s('type'))).toList();
     final shop = items.where((it) => it.s('type') == 'shopify').length;
     final eoItems = items.where((it) => it.s('type') == 'easyorders').length;
+    final wcItems = items.where((it) => it.s('type') == 'woo').length;
     return Items([
       Text('ملفاتك والنصوص اللي بتكتبها: منتجات، أسعار، شحن، أسئلة شائعة. المساعد بيرد منها على زباينك.', style: TextStyle(color: s.muted, height: 1.5)),
       ?shopNote(context),
       _add(context, me),
-      ?_linked(context, me, shop, eoItems),
+      ?_linked(context, me, shop, eoItems, wcItems),
       Section(
         title: '📁 الداتا اللي ضفتها${files.isNotEmpty ? ' (${fmt(files.length)})' : ''}',
         sub: files.isNotEmpty ? 'دوس على أي جزء عشان تشوفه أو تعدّله' : null,
@@ -151,7 +153,7 @@ class _DataBodyState extends State<DataBody> {
             ? [
                 CardBox(
                     child: Text(
-                        'لسه مفيش ملفات. ارفع ملف أو اكتب نص فيه المنتجات والأسعار والشحن والأسئلة الشائعة، والمساعد هيرد منها.${shop > 0 ? ' (المساعد بيرد دلوقتي من داتا Shopify بس.)' : eoItems > 0 ? ' (المساعد بيرد دلوقتي من داتا EasyOrders بس.)' : ''}',
+                        'لسه مفيش ملفات. ارفع ملف أو اكتب نص فيه المنتجات والأسعار والشحن والأسئلة الشائعة، والمساعد هيرد منها.${shop > 0 ? ' (المساعد بيرد دلوقتي من داتا Shopify بس.)' : eoItems > 0 ? ' (المساعد بيرد دلوقتي من داتا EasyOrders بس.)' : wcItems > 0 ? ' (المساعد بيرد دلوقتي من داتا WooCommerce بس.)' : ''}',
                         style: TextStyle(color: s.muted, height: 1.55))),
               ]
             : [for (final it in files) _item(context, it)],
@@ -160,11 +162,11 @@ class _DataBodyState extends State<DataBody> {
   }
 
   /// a linked store: its products are on its own screen now («🔗 ربط بحساباتك»), and the files win when both say something
-  Widget? _linked(BuildContext context, Json me, int shop, int eo) {
+  Widget? _linked(BuildContext context, Json me, int shop, int eo, int wc) {
     final s = Sb.of(context);
-    final sh = me.m('shopify').s('domain').isNotEmpty, e = me.m('easyorders').b('connected');
-    if (!sh && !e && shop == 0 && eo == 0) return null;
-    final names = [if (sh || shop > 0) 'Shopify', if (e || eo > 0) 'EasyOrders'].join(' و');
+    final sh = me.m('shopify').s('domain').isNotEmpty, e = me.m('easyorders').b('connected'), w = me.m('woocommerce').b('connected');
+    if (!sh && !e && !w && shop == 0 && eo == 0 && wc == 0) return null;
+    final names = [if (sh || shop > 0) 'Shopify', if (e || eo > 0) 'EasyOrders', if (w || wc > 0) 'WooCommerce'].join(' و');
     String n(int k) => k > 0 ? ' · ${fmt(k)} ${k == 1 ? 'جزء' : 'أجزاء'}' : '';
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -174,6 +176,7 @@ class _DataBodyState extends State<DataBody> {
         Wrap(spacing: 8, runSpacing: 8, children: [
           if (sh || shop > 0) OutlinedButton(onPressed: () => context.push('/m/shopify'), child: Text('🛍️ Shopify${n(shop)} ←')),
           if (e || eo > 0) OutlinedButton(onPressed: () => context.push('/m/easyorders'), child: Text('🟢 EasyOrders${n(eo)} ←')),
+          if (w || wc > 0) OutlinedButton(onPressed: () => context.push('/m/woocommerce'), child: Text('🟣 WooCommerce${n(wc)} ←')),
         ]),
       ]),
     );
@@ -400,7 +403,7 @@ class _KnowledgeEditorState extends State<KnowledgeEditor> {
   @override
   Widget build(BuildContext context) {
     final s = Sb.of(context);
-    final head = isNew ? 'إضافة نص' : type == 'shopify' ? 'داتا Shopify' : type == 'easyorders' ? 'داتا EasyOrders' : 'تعديل الداتا';
+    final head = isNew ? 'إضافة نص' : type == 'shopify' ? 'داتا Shopify' : type == 'easyorders' ? 'داتا EasyOrders' : type == 'woo' ? 'داتا WooCommerce' : 'تعديل الداتا';
     Widget body;
     if (loading) {
       body = const Center(child: CircularProgressIndicator());
@@ -412,7 +415,9 @@ class _KnowledgeEditorState extends State<KnowledgeEditor> {
           Note(
               type == 'shopify'
                   ? '🛍️ الجزء ده بيتسحب من متجرك على Shopify وبيتحدث لوحده. عدّل منتجاتك على Shopify ودوس "حدّث دلوقتي".'
-                  : 'الجزء ده بيتسحب من متجرك على EasyOrders وبيتحدث لوحده. عدّل منتجاتك على EasyOrders ودوس "حدّث دلوقتي".',
+                  : type == 'woo'
+                      ? '🟣 الجزء ده بيتسحب من متجرك على WooCommerce وبيتحدث لوحده. عدّل منتجاتك على WooCommerce، والتغيير بيوصلنا لوحده.'
+                      : 'الجزء ده بيتسحب من متجرك على EasyOrders وبيتحدث لوحده. عدّل منتجاتك على EasyOrders ودوس "حدّث دلوقتي".',
               color: s.info),
         if (readOnly && Me.I.hasShop) ...[const SizedBox(height: 8), ?shopNote(context)],
         const SizedBox(height: 10),

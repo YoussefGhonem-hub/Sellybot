@@ -1,5 +1,5 @@
 // /m/install «🌐 موقع تاني» (was «ضيفه لمتجرك»; the user, 2026-12-03), the web's data-panel="install", in two tabs (?tab=link):
-//   - «💬 الشات في موقعك»: the code, the steps for any site and the domains (ChatKit). Shopify / EasyOrders have this in their own screen
+//   - «💬 الشات في موقعك»: the code, the steps for any site and the domains (ChatKit). Shopify / EasyOrders / WooCommerce have this in their own screen
 //     («💬 الشات في متجرك»), so a line sends there; a plan without those screens picks them here («موقعك على إيه؟»)
 //   - «🔗 لينك الشات»: the chat page with the store's name, for a store with no site (bio, WhatsApp, ads)
 import 'package:material_ui/material_ui.dart';
@@ -43,10 +43,10 @@ class _MInstallScreenState extends State<MInstallScreen> {
 
   List<Widget> _chat(BuildContext context) {
     final s = Sb.of(context);
-    final own = ['shopify', 'easyorders'].where(Me.I.can).toList();
-    final here = ['shopify', 'easyorders'].where((x) => !Me.I.can(x)).toList();
+    final own = storeSys.keys.where(Me.I.can).toList();
+    final here = storeSys.keys.where((x) => !Me.I.can(x)).toList();
     if (plat != 'site' && Me.I.can(plat)) plat = 'site';   // that store has its own screen
-    String name(String x) => x == 'shopify' ? 'Shopify' : 'EasyOrders';
+    String name(String x) => storeSys[x] ?? x;
     return [
       const PfLead('متجرك على WordPress أو سلة أو زد أو Wix أو أي موقع؟ حط فقاعة الشات عليه بكود واحد، والمساعد يرد على زوارك من داتا متجرك.'),
       if (own.isNotEmpty)

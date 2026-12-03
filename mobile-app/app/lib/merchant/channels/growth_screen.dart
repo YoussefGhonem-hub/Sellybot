@@ -440,7 +440,9 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
 
   Widget _follow(BuildContext context) {
     final me = Me.I.value;
-    final f = me.m('orderConfirm').mOrNull('follow') ?? me.m('easyorders').m('confirm').m('follow');
+    // the hours are the store's; the numbers are the linked store's (Shopify, else EasyOrders, else WooCommerce)
+    final f = me.m('orderConfirm').mOrNull('follow') ??
+        (!me.m('easyorders').b('connected') && me.m('woocommerce').b('connected') ? me.m('woocommerce').m('confirm').m('follow') : me.m('easyorders').m('confirm').m('follow'));
     return Panel(
       title: '📵 متابعة الأوردرات اللي مردّش أصحابها على التأكيد',
       sub: 'مع «📲 تأكيد الطلبات على واتساب»: تذكير للزبون اللي مردّش، وبعده حد من فريقك يكلّمه.',

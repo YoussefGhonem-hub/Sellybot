@@ -37,7 +37,7 @@ const crMarks = {'star': '⭐ مهم', 'follow': '🔁 محتاج متابعة',
 const crStatuses = {'open': '⏳ لسه', 'shipped': '🚚 اتشحن', 'delivered': '✅ اتسلم', 'returned': '↩️ رجع', 'cancelled': '❌ اتلغى'};
 
 /// where an order came from
-const crSources = {'shop': '«متجري»', 'shopify': 'Shopify', 'eo': 'EasyOrders', 'excel': 'من ملف', 'hand': 'سجّلته بإيدك'};
+const crSources = {'shop': '«متجري»', 'shopify': 'Shopify', 'eo': 'EasyOrders', 'wc': 'WooCommerce', 'excel': 'من ملف', 'hand': 'سجّلته بإيدك'};
 
 /// the channels a customer talked on
 const crChannels = {'wa': '💬', 'fb': '📘', 'ig': '📸', 'tg': '✈️', 'web': '🌐'};

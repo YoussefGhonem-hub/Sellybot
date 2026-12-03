@@ -137,7 +137,7 @@ Widget fromComputer(BuildContext context, String text) => Note(
 /// «متجري» is open: the assistant answers from it and the server leaves the Shopify / EasyOrders data out (Search.cs), so say so once
 Widget? shopNote(BuildContext context) => !Me.I.hasShop
     ? null
-    : Note('«متجري» مفتوح عندك، فالمساعد بيرد من منتجات «متجري» وأوردراته، وبيتجاهل داتا Shopify وEasyOrders لحد ما «متجري» يتقفل. ملفاتك ونصوصك شغالة عادي.',
+    : Note('«متجري» مفتوح عندك، فالمساعد بيرد من منتجات «متجري» وأوردراته، وبيتجاهل داتا Shopify وEasyOrders وWooCommerce لحد ما «متجري» يتقفل. ملفاتك ونصوصك شغالة عادي.',
         color: Sb.of(context).warn, icon: '🏪');
 
 /// the web's .seg: a few choices in a row, the chosen one filled ([onPick] null = read only)

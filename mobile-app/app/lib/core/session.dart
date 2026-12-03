@@ -164,7 +164,7 @@ class Session extends ChangeNotifier {
 
   /// what the merchant screens read about the store, for an employee: only their part is open
   Future<void> _inStaff(String kind, Json j) async {
-    const features = ['shopify', 'files', 'styles', 'chatorders', 'easyorders', 'tracking', 'bothstores', 'delivery', 'carts', 'waimages', 'restock', 'report', 'handoff',
+    const features = ['shopify', 'files', 'styles', 'chatorders', 'easyorders', 'woocommerce', 'tracking', 'bothstores', 'delivery', 'carts', 'waimages', 'restock', 'report', 'handoff',
       'messenger', 'instagram', 'broadcast', 'telegram', 'crm', 'crmgroups', 'returns', 'carriers', 'inbox', 'council', 'stats', 'statsplus'];
     final perms = j.ss('perms');
     final me = <String, dynamic>{

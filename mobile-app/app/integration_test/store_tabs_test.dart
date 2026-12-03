@@ -1,5 +1,5 @@
-// Shopify / EasyOrders in tabs, «ضيفه لمتجرك» → «🌐 موقع تاني», and «ℹ️ معلومات» as the last tab with the messages, the shipping companies and «طلبي فين؟» (the user,
-// 2026-12-03). The owner has Shopify fully linked and EasyOrders
+// Shopify / EasyOrders / WooCommerce in tabs, «ضيفه لمتجرك» → «🌐 موقع تاني», and «ℹ️ معلومات» as the last tab with the messages, the shipping companies and «طلبي فين؟»
+// (the user, 2026-12-03): accordions (the first open, «↕️ افتح الكل») and WhatsApp previews. The owner has Shopify fully linked and EasyOrders
 // not linked (set on the test site's database before the run). Owner only:
 //   flutter drive --driver=test_driver/integration_test.dart --target=integration_test/store_tabs_test.dart --no-enable-impeller \
 //     --dart-define=SB_BASE=http://localhost:6250 --dart-define=SB_OWNER=<owner email> --dart-define=SB_OWNER_PASS=<password>
@@ -110,8 +110,11 @@ void main() {
       step('Shopify «ℹ️ الربط بيعمل إيه؟ ←» → «ℹ️ معلومات»');
       await t.tap(find.text('ℹ️ الربط بيعمل إيه؟ ←').first);
       await wait(t, 1800);
-      expect(shows('الربط بيعمل إيه؟') && shows('ملفاتك'), true, reason: 'what the link does + which wins');
-      expect(has('ليه الربط الكامل أحسن من السريع؟') && has('الكمية بالظبط'), true, reason: 'why the full link');
+      expect(shows('الربط بيعمل إيه؟') && shows('ملفاتك'), true, reason: 'what the link does + which wins (the first card open)');
+      expect(has('ليه الربط الكامل أحسن من السريع؟') && !has('فاضل 3 قطع'), true, reason: 'the other cards closed');
+      await t.tap(find.text('↕️ افتح الكل').first);
+      await wait(t, 1200);
+      expect(has('فاضل 3 قطع') && has('⬆️ اقفل الكل'), true, reason: '«افتح الكل» opens every card');
       expect(shows('اربط متجرك على Shopify'), false, reason: 'no link card on «معلومات»');
       expect(tabKeys().last, 'info', reason: '«معلومات» is the last tab');
       await binding.takeScreenshot('st-5b-shop-info');
@@ -119,6 +122,9 @@ void main() {
       step('Shopify «معلومات»: the messages, the shipping companies, «طلبي فين؟»');
       await scrollTo('الرسايل بتمشي إزاي؟');
       expect(shows('الزبون طلب') && shows('للزبون'), true, reason: 'the order\'s way, who gets each message');
+      await t.tap(find.textContaining('ده اللي بيوصل لزبونك على الواتساب').first);
+      await wait(t, 1200);
+      expect(has('من فضلك أكّد طلبك'), true, reason: 'the WhatsApp preview opens');
       await binding.takeScreenshot('st-5c-shop-msgs');
       await scrollTo('شركة الشحن كبّرت حجم الشحنة');
       expect(has('إنت شحنته «Small»، وبوسطة سجّلته «Large»'), true, reason: 'the size message as it goes');
@@ -146,6 +152,8 @@ void main() {
       step('EasyOrders «ℹ️ معلومات»: the key + webhook and the comparison');
       await tab('معلومات');
       expect(shows('الربط محتاج حاجتين: API Key و Webhook'), true, reason: 'what the link needs');
+      await t.tap(find.text('↕️ افتح الكل').first);
+      await wait(t, 1200);
       await binding.takeScreenshot('st-8-eo-info');
       await scrollTo('الرسايل بتمشي إزاي؟');
       await scrollTo('الأوردر خرج للتوصيل');
@@ -156,6 +164,27 @@ void main() {
       await scrollTo('ليه EasyOrders أقل؟');
       expect(has('هتاخد إيه من EasyOrders، وإيه اللي في Shopify بس؟'), true, reason: 'the comparison, open');
       await binding.takeScreenshot('st-8c-eo-cmp');
+
+      step('WooCommerce: its tabs, the one-store rule (Shopify is linked), «ℹ️ معلومات»');
+      router.go('/m/woocommerce');
+      await wait(t, 4000);
+      if (has('باقتك مافيهاش ربط WooCommerce')) {
+        say('the plan has no WooCommerce: its screen says so (nothing more to check)');
+      } else {
+        expect(has('🔗 الربط') && has('ℹ️ معلومات') && has('💬 الشات') && has('📲 الطلبات'), true, reason: 'the tabs');
+        expect(shows('اربط متجرك على WooCommerce'), true, reason: 'the link card');
+        expect(has('ربط بضغطة') || has('ألغي ربط Shopify الأول'), true, reason: 'the one-click link, or the one-store rule');
+        await binding.takeScreenshot('st-9-woo-link');
+        await tab('💬 الشات');
+        expect(shows('2. حطه في WordPress'), true, reason: 'WordPress steps');
+        await tab('ℹ️ معلومات');
+        expect(shows('الربط محتاج إيه؟'), true, reason: 'what the link needs');
+        await t.tap(find.text('↕️ افتح الكل').first);
+        await wait(t, 1200);
+        await scrollTo('هتاخد إيه من WooCommerce');
+        expect(has('أسعار الشحن لكل منطقة'), true, reason: 'the comparison');
+        await binding.takeScreenshot('st-9b-woo-info');
+      }
       say('ALL GOOD');
     } catch (e) {
       say('FAILED at «$at»: $e');

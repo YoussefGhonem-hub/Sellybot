@@ -1,5 +1,5 @@
 // /m/stats: the web's stats.js on the phone, as a dashboard (StatsView, stats_view.dart), from the same api/stats.ashx.
-//   /m/stats?src=shopify|eo: the Shopify / EasyOrders screens' «📊 التحليلات» (StatsLink): that source only, no source chips, its own title
+//   /m/stats?src=shopify|eo|wc: the Shopify / EasyOrders / WooCommerce screens' «📊 التحليلات» (StatsLink): that source only, no source chips, its own title
 //   /m/stats: every source with the source chips (old links; the menus don't have it since 2026-12-03)
 //   GET ?export=1 → Excel to the share sheet (statsplus, the bar's 📥)
 // The full parts (profit, tips, cities, hours, slow products, a chosen period, Excel) come when the plan has "statsplus"; the server
@@ -10,7 +10,7 @@ import '../../core/me.dart';
 import '../../ui/kit.dart';
 import 'stats_view.dart';
 
-const _onlyNames = {'shopify': 'Shopify', 'eo': 'EasyOrders'};
+const _onlyNames = {'shopify': 'Shopify', 'eo': 'EasyOrders', 'wc': 'WooCommerce'};
 
 class StatsScreen extends StatefulWidget {
   /// one source only (/m/stats?src=shopify|eo, from the Shopify / EasyOrders screens): no source chips, its own title

@@ -1,5 +1,7 @@
-// What the Shopify, EasyOrders and «🌐 موقع تاني» screens share (the user, 2026-12-03: each store system's page holds all of it, in tabs;
-// «ضيفه لمتجرك» is gone and «موقع تاني» has any other site + the chat link). The web's pages in dashboard.html do the same.
+// What the Shopify, EasyOrders, WooCommerce and «🌐 موقع تاني» screens share (the user, 2026-12-03: each store system's page holds all
+// of it, in tabs; «ضيفه لمتجرك» is gone and «موقع تاني» has any other site + the chat link). The web's pages in dashboard.html do the same.
+//   - storeSys / sysLinked / bothBlocked: the store systems with their own screen, and «one store system per plan» (the web's
+//     STORE_SYS, sysLinked, lockOrNote + bothAlt): a plan without "bothstores" links one of the three
 //   - PfPage: a screen in tabs (the web's .pf-tabs), [tab] picks the first one open (?tab=chat), each tab kept while you look at another
 //   - PfNeed: «اربط متجرك الأول» on a tab that needs the store linked, with «🔗 روح للربط» (the first tab)
 //   - «ℹ️ معلومات» (the user, 2026-12-03: «الربط» holds the linking only): PfMore = «ℹ️ الربط بيعمل إيه؟ ←» on the link card (the
@@ -127,8 +129,35 @@ class PfLead extends StatelessWidget {
   Widget build(BuildContext context) => Text(text, style: TextStyle(color: Sb.of(context).muted, fontSize: 13.5, height: 1.6));
 }
 
-/// the files win over the store's data (the web's .src-rule)
+/// the files win over the store's data (the web's .src-rule); pfRuleWoo is the WooCommerce page's (it names the three)
 const pfRule = '⚖️ لو نفس المعلومة موجودة في ملفاتك وفي متجرك (Shopify أو EasyOrders) ومختلفة، المساعد بياخد بكلام ملفاتك. ولو مش موجودة في ملفاتك، بياخدها من متجرك.';
+const pfRuleWoo = '⚖️ لو نفس المعلومة موجودة في ملفاتك وفي متجرك (Shopify أو EasyOrders أو WooCommerce) ومختلفة، المساعد بياخد بكلام ملفاتك. ولو مش موجودة في ملفاتك، بياخدها من متجرك.';
+
+/// the store systems that have their own screen: key (the plan feature, the route /m/key) → name (the web's STORE_SYS)
+const storeSys = {'shopify': 'Shopify', 'easyorders': 'EasyOrders', 'woocommerce': 'WooCommerce'};
+
+/// is that store system linked? (the web's sysLinked: Shopify by its domain or the full link)
+bool sysLinked(String k) {
+  final me = Me.I.value;
+  return switch (k) {
+    'shopify' => me.m('shopify').s('domain').isNotEmpty || me.m('shopify').b('full'),
+    'easyorders' => me.m('easyorders').b('connected'),
+    _ => me.m('woocommerce').b('connected'),
+  };
+}
+
+/// one store system per plan: [which] isn't linked, another one is, and the plan has no "bothstores" → the rule and the way to the
+/// other one (unlink it first); empty when [which] can be linked
+List<Widget> bothBlocked(BuildContext context, String which) {
+  final others = storeSys.keys.where((k) => k != which && sysLinked(k)).toList();
+  if (sysLinked(which) || others.isEmpty || Me.I.can('bothstores')) return const [];
+  final names = storeSys.keys.where((k) => k == which || Me.I.can(k) || sysLinked(k)).map((k) => storeSys[k]).join(' أو ');
+  final other = others.first;
+  return [
+    Note('🔗 باقتك فيها ربط متجر واحد: $names. خليك على متجر واحد: ألغي ربط ${storeSys[other]} الأول، وبعدها اربط ${storeSys[which]} بداله.', color: Sb.of(context).warn),
+    OutlinedButton(onPressed: () => goTo(context, '/m/$other'), child: Text('افتح ${storeSys[other]} ←')),
+  ];
+}
 
 /// «ℹ️ الربط بيعمل إيه؟ ←» on the link card: the «ℹ️ معلومات» tab (the last one since 2026-12-03, the user)
 class PfMore extends StatelessWidget {
@@ -190,17 +219,21 @@ bool chatOn(String plat) {
   final hosts = me.s('allowedOrigins').split(',').map(ChatKit.host).where((h) => h.isNotEmpty).toList();
   final sh = [me.m('shopify').s('domain'), me.m('shopify').s('shop')].map(ChatKit.host).where((h) => h.isNotEmpty).toSet();
   final eo = {ChatKit.host(me.m('easyorders').s('url'))}..remove('');
+  final wc = {ChatKit.host(me.m('woocommerce').s('url'))}..remove('');
   bool isSh(String h) => h.endsWith('.myshopify.com') || sh.contains(h);
   bool isEo(String h) => h.endsWith('.myeasyorders.com') || eo.contains(h);
+  // WooCommerce is the owner's own domain: with or without www
+  bool isWc(String h) => wc.contains(h) || wc.contains('www.$h') || wc.contains(h.replaceFirst(RegExp(r'^www\.'), ''));
   return switch (plat) {
     'shopify' => hosts.any(isSh),
     'easyorders' => hosts.any(isEo),
+    'woocommerce' => hosts.any(isWc),
     // «موقع تاني»: a domain of a store system with its own page counts there
-    _ => hosts.any((h) => !(isSh(h) && Me.I.can('shopify')) && !(isEo(h) && Me.I.can('easyorders'))),
+    _ => hosts.any((h) => !(isSh(h) && Me.I.can('shopify')) && !(isEo(h) && Me.I.can('easyorders')) && !(isWc(h) && Me.I.can('woocommerce'))),
   };
 }
 
-/// the chat on the store's site: 1. the line to paste, 2. where to paste it on [plat] (shopify | easyorders | site), 3. the domains
+/// the chat on the store's site: 1. the line to paste, 2. where to paste it on [plat] (shopify | easyorders | woocommerce | site), 3. the domains
 class ChatKit extends StatefulWidget {
   final String plat;
   const ChatKit({super.key, required this.plat});
@@ -300,6 +333,15 @@ class _ChatKitState extends State<ChatKit> {
           ('جرّب', 'افتح متجرك، هتلاقي الفقاعة في الركن. ممكن تاخد دقيقة لحد ما تظهر.'),
         ];
         if (Me.I.can('easyorders')) tip = 'الكود بيحط الشات بس: عشان المساعد يعرف منتجاتك وأوردراتك ويأكد الطلبات على واتساب، اربط متجرك من تاب «🔗 الربط»، بضغطة واحدة.';
+      case 'woocommerce':
+        steps = const [
+          ('نزّل إضافة WPCode', 'من لوحة WordPress ← الإضافات ← أضف جديد (Plugins ← Add New)، دوّر على WPCode، ودوس «التنصيب الآن» وبعدين «تفعيل».'),
+          ('افتح Header & Footer', 'من القايمة: Code Snippets ← Header & Footer.'),
+          ('الصق الكود في الـ Footer', 'الصقه زي ما هو في خانة Footer، ودوس Save Changes.'),
+          ('ضيف دومين متجرك هنا', 'في خانة الدومينات، ولو بيفتح بـ www ومن غيرها حط الاتنين.'),
+          ('جرّب', 'افتح متجرك، هتلاقي الفقاعة في الركن. لو عندك إضافة كاش (زي LiteSpeed أو WP Rocket) امسح الكاش الأول.'),
+        ];
+        if (Me.I.can('woocommerce')) tip = 'الكود بيحط الشات بس: عشان المساعد يعرف منتجاتك وأسعار الشحن ويأكد الطلبات على واتساب، اربط متجرك من تاب «🔗 الربط».';
       default:
         steps = const [
           ('افتح مكان الأكواد المخصصة', 'في WordPress استخدم إضافة زي WPCode. وفي أي منصة تانية دوّر في الإعدادات على Custom Code أو «أكواد مخصصة».'),
@@ -311,7 +353,8 @@ class _ChatKitState extends State<ChatKit> {
     }
     final tabs = DefaultTabController.maybeOf(context);
     final toLink = widget.plat != 'site' && tabs != null && tip != null;
-    return Panel(title: '2. حطه في ${widget.plat == 'shopify' ? 'Shopify' : widget.plat == 'easyorders' ? 'EasyOrders' : 'موقعك'}', sub: widget.plat == 'site' ? 'نفس الكود بيشتغل على أي موقع:' : 'بياخد دقيقتين:', children: [
+    final where = switch (widget.plat) { 'shopify' => 'Shopify', 'easyorders' => 'EasyOrders', 'woocommerce' => 'WordPress', _ => 'موقعك' };
+    return Panel(title: '2. حطه في $where', sub:widget.plat == 'site' ? 'نفس الكود بيشتغل على أي موقع:' : 'بياخد دقيقتين:', children: [
       Steps(steps),
       if (tip != null)
         Note(tip, color: s.info, action: toLink ? TextButton(onPressed: () => tabs.animateTo(0), child: const Text('🔗 الربط ←')) : widget.plat == 'site' ? TextButton(onPressed: () => goTo(context, '/m/data'), child: const Text('📚 داتا المتجر ←')) : null),
@@ -323,19 +366,25 @@ class _ChatKitState extends State<ChatKit> {
     final s = Sb.of(context);
     final n = me.s('allowedOrigins').split(',').where((x) => x.isNotEmpty).length;
     final have = origins.text.split(RegExp(r'[\s,]+')).map(ChatKit.host).toSet();
-    final sh = me.m('shopify'), eo = me.m('easyorders');
+    final sh = me.m('shopify'), eo = me.m('easyorders'), wc = me.m('woocommerce');
     final want = <String>{};
-    for (final u in [sh.s('domain'), sh.s('shop'), eo.s('url')]) {
+    for (final u in [sh.s('domain'), sh.s('shop'), eo.s('url'), wc.s('url')]) {
       final h = ChatKit.host(u);
       if (h.isNotEmpty && !have.contains(h)) want.add(h);
     }
     final p = widget.plat;
-    final ph = p == 'easyorders' ? 'my-shop.myeasyorders.com, www.mystore.com' : p == 'site' ? 'mystore.com, www.mystore.com' : 'my-shop.myshopify.com, www.mystore.com';
+    final ph = p == 'easyorders'
+        ? 'my-shop.myeasyorders.com, www.mystore.com'
+        : p == 'site' || p == 'woocommerce'
+            ? 'mystore.com, www.mystore.com'
+            : 'my-shop.myshopify.com, www.mystore.com';
     final hint = p == 'easyorders'
         ? 'حط لينك متجرك على EasyOrders (اللي آخره .myeasyorders.com) وكمان دومينك الخاص لو مربوط. افصل بينهم بفاصلة.'
         : p == 'site'
             ? 'حط دومين موقعك، ولو بيفتح بـ www ومن غيرها حط الاتنين. افصل بينهم بفاصلة.'
-            : 'حط دومين Shopify بتاعك (اللي آخره .myshopify.com) وكمان دومينك الخاص لو عندك. افصل بينهم بفاصلة.';
+            : p == 'woocommerce'
+                ? 'حط دومين متجرك، ولو بيفتح بـ www ومن غيرها حط الاتنين. افصل بينهم بفاصلة.'
+                : 'حط دومين Shopify بتاعك (اللي آخره .myshopify.com) وكمان دومينك الخاص لو عندك. افصل بينهم بفاصلة.';
     return Panel(title: '3. دومينات متجرك', sub: 'الشات مش هيشتغل غير على المواقع اللي هنا (عشان محدش ياخد الكود ويستخدمه على حسابك).', children: [
       Align(
         alignment: AlignmentDirectional.centerStart,
@@ -367,10 +416,11 @@ String chatHome() {
   final me = Me.I.value;
   if (Me.I.can('shopify') && me.m('shopify').s('domain').isNotEmpty) return '/m/shopify?tab=chat';
   if (Me.I.can('easyorders') && me.m('easyorders').b('connected')) return '/m/easyorders?tab=chat';
+  if (Me.I.can('woocommerce') && me.m('woocommerce').b('connected')) return '/m/woocommerce?tab=chat';
   return '/m/install';
 }
 
-/// «📊 التحليلات» in the Shopify / EasyOrders screens (the web's tab in those pages): what it shows, and the button to the numbers of
+/// «📊 التحليلات» in the Shopify / EasyOrders / WooCommerce screens (the web's tab in those pages): what it shows, and the button to the numbers of
 /// that source only (/m/stats?src=…; the app's menus have no «تحليلات متجري» since 2026-12-03)
 class StatsLink extends StatelessWidget {
   final String src, name;

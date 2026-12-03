@@ -1,4 +1,4 @@
-// «🚚 شركات الشحن» inside /m/shopify and /m/easyorders: the web's ship-out.js (CarrierOuter.cs, api/ship-out.ashx). Link Bosta / ShipBlu / J&T /
+// «🚚 شركات الشحن» inside /m/shopify, /m/easyorders and /m/woocommerce (src wc): the web's ship-out.js (CarrierOuter.cs, api/ship-out.ashx). Link Bosta / ShipBlu / J&T /
 // Aramex («متجري»'s own link screen, posting to ship-out.ashx), the two switches (ship-prefs), the parcels of this platform's orders with the
 // company's reason, «حدّث» (ship-ask), «وقّف المتابعة» (ship-stop), a waybill typed by hand (ship-watch). Shown when the store sees it
 // (me.shipOut) and the server says this platform is linked.
@@ -14,7 +14,7 @@ import 'common.dart';
 const _em = {'bosta': '🔴', 'shipblu': '🔵', 'jt': '🟥', 'aramex': '🟧'};
 
 class ShipOutPart extends StatefulWidget {
-  final String src; // shopify | eo
+  final String src; // shopify | eo | wc (WooCommerce)
   const ShipOutPart({super.key, required this.src});
   @override
   State<ShipOutPart> createState() => _ShipOutPartState();
@@ -26,8 +26,8 @@ class _ShipOutPartState extends State<ShipOutPart> {
   int total = 0;
   String f = '', err = '';
 
-  String get name => widget.src == 'shopify' ? 'Shopify' : 'EasyOrders';
-  bool get on => t != null && t!.m('outer').b(widget.src == 'shopify' ? 'shopify' : 'eo');
+  String get name => switch (widget.src) { 'shopify' => 'Shopify', 'wc' => 'WooCommerce', _ => 'EasyOrders' };
+  bool get on => t != null && t!.m('outer').b(widget.src == 'shopify' || widget.src == 'wc' ? widget.src : 'eo');
   List<Json> get linked => (t?.ls('list') ?? []).where((k) => k.b('linked') && k.s('soon').isEmpty).toList();
 
   @override
@@ -144,7 +144,7 @@ class _ShipOutPartState extends State<ShipOutPart> {
         if (k.s('soon').isNotEmpty)
           Text(k.s('soon'), style: TextStyle(color: s.muted, fontSize: 13))
         else if (!k.b('linked')) ...[
-          Text(widget.src == 'eo' ? (find ? 'بنلاقي شحنات أوردراتك عندها لوحدنا.' : 'بتكتب رقم البوليصة بنفسك، وإحنا نتابعها.') : 'بنتابع الشحنات اللي أبلكيشنها كتب رقمها على أوردراتك.',
+          Text(widget.src == 'eo' || widget.src == 'wc' ? (find ? 'بنلاقي شحنات أوردراتك عندها لوحدنا.' : 'بتكتب رقم البوليصة بنفسك، وإحنا نتابعها.') : 'بنتابع الشحنات اللي أبلكيشنها كتب رقمها على أوردراتك.',
               style: TextStyle(color: s.muted, fontSize: 13, height: 1.6)),
           Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(onPressed: () => _link(k), child: const Text('اربطها'))),
         ] else ...[
@@ -246,7 +246,7 @@ class _ShipOutPartState extends State<ShipOutPart> {
           Note('التنبيهات ورسالة الزبون بيطلعوا من رقم واتساب متجرك، وهو مش مربوط دلوقتي.', icon: '⚠️', color: s.warn, action: TextButton(onPressed: () => goTo(context, '/m/wa'), child: const Text('اربطه'))),
         Hint(widget.src == 'shopify'
             ? '🔎 بنلاقي الشحنة لوحدنا من رقم التتبع اللي أبلكيشن شركة الشحن بيكتبه على الأوردر في Shopify.'
-            : '🔎 أول ما الأوردر يبقى «في الشحن» على EasyOrders بندوّر على شحنته عند $finds لوحدنا. J&T وأرامكس: اكتب رقم البوليصة بنفسك.'),
+            : '🔎 أول ما الأوردر يبقى «${widget.src == 'wc' ? 'اتشحن» أو «خرج للتوصيل' : 'في الشحن'}» على $name بندوّر على شحنته عند $finds لوحدنا. J&T وأرامكس: اكتب رقم البوليصة بنفسك.'),
         for (final k in t!.ls('list')) _card(context, k),
         if (linked.isNotEmpty) OutlinedButton(onPressed: _hand, child: const Text('✍️ تابع شحنة برقم البوليصة')),
         if (linked.isNotEmpty) ShipSizeEntry(src: widget.src),   // «📏 حجم الشحنات»

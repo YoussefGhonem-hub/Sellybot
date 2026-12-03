@@ -4,7 +4,7 @@
 //     computer job (MERCHANT-PHASES §4), so it's a «الأسهل من الكمبيوتر» note here. Linked: the state, «🔄 حدّث دلوقتي» (shopify-sync),
 //     «افتح المتجر ↗», «إلغاء الربط» (shopify-disconnect, red). The linking only (the user, 2026-12-03), with «ℹ️ الربط بيعمل إيه؟ ←»
 //   - «ℹ️ معلومات» (the last tab): what the link does + which wins (pfRule), why the full link (PfWhy), the messages / shipping
-//     companies / «طلبي فين؟» (pfInfoMore), and the data pulled from it
+//     companies / «طلبي فين؟» (pfInfoMore), and the data pulled from it; the cards are accordions (PfInfo, PfAcc)
 //   - «💬 الشات في متجرك»: the embed line, Shopify's steps and the domains (ChatKit)
 //   - «📲 الطلبات والواتساب» (the full link): «تتبع الأوردرات في الشات» (shopify-orders), «🛒 الطلب من الشات» (api/chatorders.ashx
 //     {enabled, pay}), «📲 تأكيد الطلبات على واتساب» (order-confirm {enabled, scope}, follow), «🚚 رسالة يوم التوصيل» (delivery-msg {enabled})
@@ -142,9 +142,7 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
       ];
 
   List<Widget> _link(BuildContext context) {
-    final s = Sb.of(context);
-    final eoOn = Me.I.value.m('easyorders').b('connected');
-    final blockedBoth = !linked && eoOn && !Me.I.can('bothstores');
+    final blocked = linked ? const <Widget>[] : bothBlocked(context, 'shopify');   // one store system per plan
     return [
       ?shopNote(context),
       Panel(
@@ -152,10 +150,9 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
         title: 'اربط متجرك على Shopify',
         children: [
           const PfMore(),
-          if (blockedBoth) ...[
-            Note('🔗 باقتك فيها ربط متجر واحد: Shopify أو EasyOrders. خليك على متجر واحد: ألغي ربط EasyOrders الأول، وبعدها اربط Shopify بداله.', color: s.warn),
-            OutlinedButton(onPressed: () => goTo(context, '/m/easyorders'), child: const Text('افتح EasyOrders ←')),
-          ] else if (!linked)
+          if (blocked.isNotEmpty)
+            ...blocked
+          else if (!linked)
             ..._off(context)
           else
             ..._on(context),
@@ -165,32 +162,42 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
     ];
   }
 
-  /// «ℹ️ معلومات»: what the link does, why the full link, the data pulled
+  /// «ℹ️ معلومات»: what the link does, why the full link, the messages / shipping / tracking, the data pulled; every card an
+  /// accordion, the first open (the web, 2026-12-03)
   List<Widget> _info(BuildContext context) {
     final s = Sb.of(context);
     return [
-      Panel(
-        icon: '🔗',
-        title: 'الربط بيعمل إيه؟',
-        sub: 'المساعد يقرا منتجاتك وأسعارها والمخزون وسياسات الشحن والاسترجاع من متجرك على Shopify على طول، فيرد على زباينك منها في الشات والواتساب بإجابات أدق، من غير ما ترفع ملفات. والداتا بتتحدث لوحدها. وعشان فقاعة الشات تظهر على متجرك، افتح تاب «💬 الشات».',
-        children: [Text(pfRule, style: TextStyle(color: s.muted, fontSize: 13, height: 1.55))],
-      ),
-      Panel(
-        icon: '🔐',
-        title: 'ليه الربط الكامل أحسن من السريع؟',
-        sub: 'الربط السريع بيقرا بس اللي أي زبون بيشوفه على متجرك. الكامل بيدّيك كمان:',
-        children: [
-          PfWhy([
-            ('📦', 'الكمية بالظبط', 'المساعد يقول للزبون "فاضل 3 قطع من مقاس 42" بدل "متاح" بس، فيشجّعه يطلب.'),
-            if (Me.I.can('tracking')) ('🚚', '"الأوردر بتاعي فين؟"', 'الزبون يعرف حالة أوردره وشركة الشحن ولينك التتبع من الشات، بدل ما يكلّمك. بعد ما يأكد رقم الأوردر والإيميل أو الموبايل اللي طلب بيه.'),
-            ('⚡', 'تحديث فوري', 'أول ما تغيّر سعر أو منتج يخلص، المساعد يعرف في ثواني.'),
-            ('📲', 'تأكيد الطلبات على واتساب', 'كل طلب جديد يوصل للزبون على واتساب يأكده أو يلغيه، والإلغاء بيتنفذ في Shopify لوحده. أقل أوردرات وهمية ومرتجعات. متاحة مع الربط الكامل بس.'),
-            ('🔒', 'تحت سيطرتك', 'مش بنعدّل حاجة في متجرك، غير إننا نلغي الأوردر اللي الزبون نفسه رفضه (لو فعّلت تأكيد الطلبات). مش بنشوف بيانات الدفع، والمفتاح بيتحفظ متشفّر، وتقدر توقفه من Shopify في أي وقت.'),
-          ]),
-        ],
-      ),
-      ...pfInfoMore(context, shopify: true),   // the messages, the shipping companies, «طلبي فين؟»
-      if (linked) const SyncedParts(type: 'shopify', title: '🛍️ الداتا اللي اتسحبت من Shopify'),
+      PfInfo([
+        PfAcc(
+          key: const ValueKey('pf-what'),
+          icon: '🔗',
+          title: 'الربط بيعمل إيه؟',
+          sub: 'اللي المساعد بياخده من متجرك على Shopify، وبياخد بكلام مين لو المعلومة مختلفة.',
+          open: true,
+          children: [
+            const Text('المساعد يقرا منتجاتك وأسعارها والمخزون وسياسات الشحن والاسترجاع من متجرك على Shopify على طول، فيرد على زباينك منها في الشات والواتساب بإجابات أدق، من غير ما ترفع ملفات. والداتا بتتحدث لوحدها. وعشان فقاعة الشات تظهر على متجرك، افتح تاب «💬 الشات».',
+                style: TextStyle(fontSize: 13.5, height: 1.6)),
+            Text(pfRule, style: TextStyle(color: s.muted, fontSize: 13, height: 1.55)),
+          ],
+        ),
+        PfAcc(
+          key: const ValueKey('pf-full'),
+          icon: '🔐',
+          title: 'ليه الربط الكامل أحسن من السريع؟',
+          sub: 'الربط السريع بيقرا بس اللي أي زبون بيشوفه على متجرك. الكامل بيدّيك كمان:',
+          children: [
+            PfWhy([
+              ('📦', 'الكمية بالظبط', 'المساعد يقول للزبون "فاضل 3 قطع من مقاس 42" بدل "متاح" بس، فيشجّعه يطلب.'),
+              if (Me.I.can('tracking')) ('🚚', '"الأوردر بتاعي فين؟"', 'الزبون يعرف حالة أوردره وشركة الشحن ولينك التتبع من الشات، بدل ما يكلّمك. بعد ما يأكد رقم الأوردر والإيميل أو الموبايل اللي طلب بيه.'),
+              ('⚡', 'تحديث فوري', 'أول ما تغيّر سعر أو منتج يخلص، المساعد يعرف في ثواني.'),
+              ('📲', 'تأكيد الطلبات على واتساب', 'كل طلب جديد يوصل للزبون على واتساب يأكده أو يلغيه، والإلغاء بيتنفذ في Shopify لوحده. أقل أوردرات وهمية ومرتجعات. متاحة مع الربط الكامل بس.'),
+              ('🔒', 'تحت سيطرتك', 'مش بنعدّل حاجة في متجرك، غير إننا نلغي الأوردر اللي الزبون نفسه رفضه (لو فعّلت تأكيد الطلبات). مش بنشوف بيانات الدفع، والمفتاح بيتحفظ متشفّر، وتقدر توقفه من Shopify في أي وقت.'),
+            ]),
+          ],
+        ),
+        ...pfInfoMore(context, 'shopify'),   // the messages, the shipping companies, «طلبي فين؟»
+        if (linked) const SyncedParts(type: 'shopify', title: '🛍️ الداتا اللي اتسحبت من Shopify'),
+      ]),
     ];
   }
 

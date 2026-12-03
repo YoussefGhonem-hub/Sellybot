@@ -22,7 +22,7 @@ import '../../ui/kit.dart';
 import 'charts.dart';
 
 const _presets = {'30d': 'آخر ٣٠ يوم', 'month': 'الشهر ده', 'last': 'الشهر اللي فات', '3m': 'آخر ٣ شهور', '6m': 'آخر ٦ شهور', '12m': 'آخر سنة'};
-const _srcNames = {'': 'كل المصادر', 'shop': '«متجري»', 'shopify': 'Shopify', 'eo': 'EasyOrders', 'excel': 'من ملف', 'hand': 'بإيدك'};
+const _srcNames = {'': 'كل المصادر', 'shop': '«متجري»', 'shopify': 'Shopify', 'eo': 'EasyOrders', 'wc': 'WooCommerce', 'excel': 'من ملف', 'hand': 'بإيدك'};
 const _units = {'day': 'يوم', 'week': 'أسبوع', 'month': 'شهر'};
 
 String _plural(num n, String one, String two, String few, [String? many]) {
@@ -315,12 +315,12 @@ class StatsViewState extends State<StatsView> {
   }
 
   Widget _empty(BuildContext context) {
-    if (src == 'shopify' || src == 'eo') {
+    if (src == 'shopify' || src == 'eo' || src == 'wc') {
       final nm = _srcNames[src]!, linked = widget.linked?.call() ?? true;
       return EmptyState(
         'لسه مفيش أوردرات من $nm\n${linked ? 'أول ما أوردر يوصل من متجرك على $nm هتلاقي مبيعاتك وأحسن منتجاتك وزباينك هنا لوحدها.' : 'اربط متجرك الأول من «🔗 الربط»، وأول ما الأوردرات توصل هتلاقي أرقامها هنا.'}',
         icon: '📊',
-        action: linked || !fixed ? null : FilledButton(onPressed: () { final tabs = DefaultTabController.maybeOf(context); if (tabs != null) { tabs.animateTo(0); } else { context.go(src == 'eo' ? '/m/easyorders' : '/m/shopify'); } }, child: const Text('🔗 روح للربط ←')),
+        action: linked || !fixed ? null : FilledButton(onPressed: () { final tabs = DefaultTabController.maybeOf(context); if (tabs != null) { tabs.animateTo(0); } else { context.go(src == 'eo' ? '/m/easyorders' : src == 'wc' ? '/m/woocommerce' : '/m/shopify'); } }, child: const Text('🔗 روح للربط ←')),
       );
     }
     if (src.isNotEmpty) {
@@ -329,7 +329,7 @@ class StatsViewState extends State<StatsView> {
         reload();
       }, child: const Text('شوف كل المصادر ←')));
     }
-    return EmptyState('أول ما أوردرات متجرك تيجي من «متجري» أو Shopify أو EasyOrders هتظهر هنا لوحدها.\nعندك أوردرات قديمة؟ ارفعها من «زبايني».',
+    return EmptyState('أول ما أوردرات متجرك تيجي من «متجري» أو Shopify أو EasyOrders أو WooCommerce هتظهر هنا لوحدها.\nعندك أوردرات قديمة؟ ارفعها من «زبايني».',
         icon: '📊', action: Me.I.can('crm') ? OutlinedButton(onPressed: () => context.push('/m/crm'), child: const Text('👥 افتح «زبايني»')) : null);
   }
 
