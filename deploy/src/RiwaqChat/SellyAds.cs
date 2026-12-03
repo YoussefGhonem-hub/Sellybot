@@ -69,16 +69,22 @@ IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSu
         // The visitor's own address for Meta (the pixel sees the same one): Cloudflare's CF-Connecting-IP, else the first address a proxy
         // wrote in X-Forwarded-For, else the connecting one. Not Web.Ip: that one believes the headers only from Cloudflare's own servers,
         // right for rate limits; here a wrong header only costs a weaker match, and a proxy in between must not turn every visitor into it.
+        // IPv6 first (Meta, 2026-12-03: «CAPI بيبعت IPv4 والبيكسل بيبعت IPv6»): with Cloudflare's «Pseudo IPv4» on, an IPv6 visitor's
+        // CF-Connecting-IP is a made-up 240.x.x.x address and the real one is in CF-Connecting-IPv6; a 240.x address is never sent.
         public static string VisitorIp(HttpRequest req)
         {
             IPAddress a;
+            var v6 = (req.Headers["CF-Connecting-IPv6"] ?? "").Trim();
+            if (IPAddress.TryParse(v6, out a) && a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 && !a.IsIPv4MappedToIPv6 && !Private(a)) return a.ToString();
             var cf = (req.Headers["CF-Connecting-IP"] ?? "").Trim();
-            if (IPAddress.TryParse(cf, out a)) return Plain(a);
+            if (IPAddress.TryParse(cf, out a) && !Pseudo(a)) return Plain(a);
             foreach (var part in (req.Headers["X-Forwarded-For"] ?? "").Split(','))
-                if (IPAddress.TryParse(part.Trim(), out a) && !Private(a)) return Plain(a);
+                if (IPAddress.TryParse(part.Trim(), out a) && !Private(a) && !Pseudo(a)) return Plain(a);
             return IPAddress.TryParse(req.UserHostAddress ?? "", out a) ? Plain(a) : null;
         }
         static string Plain(IPAddress a) { return a.IsIPv4MappedToIPv6 ? a.MapToIPv4().ToString() : a.ToString(); }
+        // Cloudflare's Pseudo IPv4 (240.0.0.0/4): stands in for an IPv6 visitor, no real address
+        static bool Pseudo(IPAddress a) { if (a.IsIPv4MappedToIPv6) a = a.MapToIPv4(); var b = a.GetAddressBytes(); return b.Length == 4 && b[0] >= 240; }
         static bool Private(IPAddress a)
         {
             if (IPAddress.IsLoopback(a)) return true;
