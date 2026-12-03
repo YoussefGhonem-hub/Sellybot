@@ -4801,7 +4801,15 @@
   function showLiveChat(on) { var h = document.getElementById("store-chat-sellybot"); if (h) h.style.display = on ? "" : "none"; }
   $("logoutBtn").onclick = logout;
 
-  function showAuth() { $("authView").hidden = false; $("appView").hidden = true; $("navLinks").hidden = true; $("menuBtn").hidden = true; $("acct").hidden = true; sideNav(false); heroStart(); mountHelpChat(); }
+  function showAuth() { $("authView").hidden = false; $("appView").hidden = true; $("navLinks").hidden = true; $("menuBtn").hidden = true; $("acct").hidden = true; signedOutUI(); sideNav(false); heroStart(); mountHelpChat(); }
+  // Signed out (the button, or a 401: the 14-day sign-in ran out, a new password): what belongs to the account goes with it, not
+  // only «حسابي». The 🔔 stops asking and hides with its count, «ابدأ هنا» hides, and a window of the account still open closes.
+  // The next sign-in (maybe another store) brings them back from showApp (ntStart, gdStart).
+  function signedOutUI() {
+    ntStop(); $("gdBtn").hidden = true; $("gdBtn").setAttribute("aria-expanded", "false");
+    ["gdBox", "mpBox", "newsBox", "pwBox", "editor", "crFile"].forEach(function (id) { $(id).hidden = true; });
+    document.body.style.overflow = ""; crCur = null; showLiveChat(true);   // the customer's file had locked the page and hidden سيلّي
+  }
 
   // ---------------- Sellybot's own chat: on the login / sign-up screen and on every tab after login (it knows the account then: my_account) ----------------
   function mountHelpChat() {
@@ -9896,7 +9904,7 @@
     ["ship", "🚚", "شحن ومرتجعات", "الشحن اتحرك، أو مرتجع، أو مشكلة مع شركة الشحن"], ["store", "📦", "المخزون و«متجري»", "منتج خلص أو قرّب يخلص، تقييم جديد، ملخص اليوم"],
     ["plan", "💎", "الباقة والرسايل", "الباقة أو التجربة قرّبت تخلص، أو رسايل الشهر قربت تخلص"], ["support", "🎧", "رد الإدارة والدعم", "رد على تذكرة، أو الإدارة ردّت على طلبك"],
     ["wa", "📵", "الواتساب اتفصل", "رقم الواتساب اتفصل ومحتاج يتربط تاني"]];
-  var NT = { cursor: "", list: [], seen: 0, timer: 0, started: false, busy: false, filter: "all", fails: 0 };
+  var NT = { cursor: "", list: [], seen: 0, timer: 0, started: false, busy: false, filter: "all", fails: 0, gen: 0 };
   function ntStoreKey(k) { return "sb.nt." + k + "." + ((me && me.slug) || ""); }
   function ntGet(k, d) { try { var v = localStorage.getItem(ntStoreKey(k)); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
   function ntPut(k, v) { try { localStorage.setItem(ntStoreKey(k), JSON.stringify(v)); } catch (e) { } }
@@ -9917,12 +9925,24 @@
     NT.seen = ntGet("seen", -1);
     ntPoll(true);
   }
+  // signed out (signedOutUI): no more asking, the button, its count (and the tab title's «(1)»), the list and the cards go.
+  // gen drops an answer that was on its way; the next ntStart begins clean, for whichever store signs in.
+  function ntStop() {
+    if (!NT) return;   // a sign-in page before this part of the script ran: nothing started yet
+    clearTimeout(NT.timer); NT.gen++;
+    NT.started = false; NT.busy = false; NT.cursor = ""; NT.list = []; NT.fails = 0;
+    $("ntBox").hidden = true; $("ntBtn").setAttribute("aria-expanded", "false"); $("ntBtn").hidden = true; $("ntPops").textContent = "";
+    ntDraw();
+  }
   async function ntPoll(first) {
     clearTimeout(NT.timer);
+    if (!NT.started) return;
+    var gen = NT.gen;
     if (!NT.busy) {
       NT.busy = true;
       try {
         var d = await api("api/app.ashx?action=feed" + (first || !NT.cursor ? "" : "&since=" + encodeURIComponent(NT.cursor)));
+        if (gen !== NT.gen) return;   // signed out while it was asking
         NT.fails = 0; NT.cursor = d.cursor || NT.cursor;
         var evs = d.events || [];
         if (first) {
@@ -9936,6 +9956,7 @@
         }
         ntDraw();
       } catch (e) {
+        if (gen !== NT.gen) return;
         NT.fails++;
         if (e.status === 401) { NT.busy = false; return; }   // signed out: the page shows the sign-in by itself
       }
