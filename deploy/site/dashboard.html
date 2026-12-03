@@ -232,9 +232,33 @@
   .nb{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--brand);color:#fff;font-size:11px;font-weight:700;margin-inline-start:4px;animation:pulse 2s infinite}
   .wa-btn{background:linear-gradient(135deg,#1faa53,#25d366);text-decoration:none;display:inline-flex;align-items:center;gap:6px}
   .wa-btn:hover{box-shadow:0 6px 14px rgba(37,211,102,.3)}
-  .my-plan{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;align-items:center;animation:fadeUp .45s both;position:relative;overflow:hidden}
-  .my-plan:before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(232,119,74,.14),transparent 70%);top:-110px;left:-70px}
-  @media (max-width:760px){.my-plan{grid-template-columns:1fr}}
+  /* «باقتك الحالية» (2026-12-03, the user: «خلي الديزاين شكله افضل»): the plan | the messages | «مواعيدك», laid out by the card's own width */
+  .my-plan{container-type:inline-size;animation:fadeUp .45s both;position:relative;overflow:hidden}
+  .my-plan:before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(232,119,74,.14),transparent 70%);top:-110px;left:-70px;pointer-events:none}
+  .mp-in{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start;position:relative}
+  .mp-a{min-width:0}
+  .mp-k{font-size:13px;color:var(--muted)}
+  .mp-desc{margin:12px 0 0;color:var(--muted);font-size:13.5px;line-height:1.8;max-width:62ch}
+  .mp-note{margin:8px 0 0;font-size:13px;line-height:1.7;color:var(--muted)}
+  .mp-note.warn{color:#b26b00}
+  /* the messages: the ring and its numbers in a panel of their own */
+  .mp-b{display:flex;align-items:center;gap:18px;padding:16px 18px;border-radius:16px;background:var(--soft);border:1px solid var(--line)}
+  .mp-st{min-width:0;display:grid;gap:4px}
+  .mp-st .mp-k{font-size:12.5px}
+  .mp-used{font-size:28px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+  .mp-used small{font-size:14px;font-weight:600;color:var(--muted);margin-inline-start:4px}
+  .mp-used small.pre{margin-inline:0 4px}
+  .mp-left{font-size:13px;color:var(--muted)}
+  .mp-left b{color:var(--ink)}
+  @container (min-width:760px){
+    .mp-in{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:stretch}
+    .mp-b{justify-content:center}
+  }
+  @container (min-width:1080px){
+    .mp-in{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)}
+    .mp-in > .mp-more{grid-column:auto;border-top:0;padding-top:0;padding-inline-start:20px;border-inline-start:1px dashed var(--line)}
+    .mp-in > .mp-more .mp-dates{grid-template-columns:minmax(0,1fr)}
+  }
   /* «⬆️ رقّي باقتك» on the plan's card, and «→ رجوع لتفاصيل باقتي» over the plans (planShow, 2026-12-02) */
   .mp-go{margin-top:14px;position:relative}
   .pv-back{margin:0 0 14px}
@@ -242,7 +266,7 @@
   .mp-name{font-size:24px;font-weight:700;margin:2px 0}
   .mp-ring{--p:0;width:120px;height:120px;border-radius:50%;display:grid;place-items:center;flex:none;transition:--p 1s;
     background:conic-gradient(var(--brand) calc(var(--p)*1%),var(--soft) 0);box-shadow:inset 0 0 0 1px var(--line)}
-  .mp-ring b{width:94px;height:94px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:22px;text-align:center;line-height:1.1}
+  .mp-ring b{width:94px;height:94px;border-radius:50%;background:var(--card);box-shadow:0 1px 0 var(--line);display:grid;place-items:center;font-size:22px;text-align:center;line-height:1.1}
   .mp-ring b small{display:block;font-size:11px;color:var(--muted);font-weight:500}
   .pl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
   .pl{position:relative;display:flex;flex-direction:column;gap:4px;animation:fadeUp .45s both;transition:transform .25s,box-shadow .25s;overflow:hidden}
@@ -374,15 +398,16 @@
   .md.warn b{color:#c0392b}
   [data-theme=dark] .md.warn b{color:#ff8a7a}
   /* «🎁 هدية «متجري» والتجربة المجانية» (renderPerks) */
-  .pk-card{margin-top:14px;display:grid;gap:10px}
-  .pk-card .pk-h{font-size:13px;font-weight:700;color:var(--muted)}
-  .pk{--c:var(--brand);display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));background:linear-gradient(165deg,color-mix(in srgb,var(--c) 10%,var(--card)),var(--card) 75%)}
+  /* side by side (2026-12-03, the user: «خليهم 2 كارد جنب بعض»); one alone keeps the width */
+  .pk-card{margin-top:14px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+  .pk-card .pk-h{grid-column:1 / -1;font-size:13px;font-weight:700;color:var(--muted)}
+  .pk{--c:var(--brand);display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:12px;align-items:start;padding:14px 16px;border-radius:14px;border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));background:linear-gradient(165deg,color-mix(in srgb,var(--c) 10%,var(--card)),var(--card) 75%)}
   .pk .pk-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:color-mix(in srgb,var(--c) 16%,var(--card))}
-  .pk .grow{flex:1;min-width:0}
+  .pk .grow{grid-column:2;grid-row:1;min-width:0}
   .pk b{display:block;font-size:14.5px}
   .pk small{display:block;color:var(--muted);font-size:12.5px;line-height:1.7;margin-top:2px}
-  .pk .btn{flex:none}
-  @media (max-width:520px){.pk{flex-wrap:wrap}.pk .btn{width:100%}}
+  .pk .btn{grid-column:2;grid-row:2;justify-self:start;align-self:end;margin-top:12px}
+  @media (max-width:520px){.pk .btn{grid-column:1 / -1;width:100%}}
   /* «عايز تعمل إيه؟» */
   .pa-title{margin:22px 0 10px}
   .pa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
@@ -2404,6 +2429,7 @@
     .pv-mine > #myPlan{grid-column:1;grid-row:1 / span 2}
     .pv-mine > #paTitle{grid-column:2;grid-row:1;margin-top:0}
     .pv-mine > #mpActs{grid-column:2;grid-row:2}
+    .pv-mine:has(> #mpActs[hidden]) > #myPlan{grid-column:1 / -1}   /* the trial: nothing to do there, so no empty half */
     .pv-mine > :is(#pkCard,#refCard){grid-column:auto}
     /* «فكّر معانا»: the idea and the answers in the wide column, the guide and «مين بيفكّر معاك» stacked in a column beside them (floats: each column keeps its own height) */
     [data-panel="council"] > *{max-width:none}
@@ -5490,28 +5516,31 @@
                                           : '<span class="st-pill">تجربة مجانية · فاضل ' + fmt(tu.trialDaysLeft) + ' يوم</span>')
       : p.expired ? '<span class="st-pill" style="background:#fdecea;color:#b23324;border-color:transparent">الاشتراك خلص</span>'
       : '<span class="st-pill answered">شغالة · فاضل ' + fmt(p.daysLeft) + ' يوم</span>';
-    $("myPlan").innerHTML =
-      '<div><div class="hint">باقتك الحالية</div><div class="mp-name">' + esc(p.name || "التجربة المجانية") + '</div>' + status +
-      '<p class="hint" style="margin:10px 0 0">' + (p.name ? (p.expired ? "خلصت يوم " + dateAr(p.endsAt) + ". المساعد متوقف لحد ما تجدد." : "بتخلص يوم " + dateAr(p.endsAt) + "، وبعدها المساعد بيتوقف لحد ما تجدد.") : tu.trialStarted === false ? "لسه مابدأتش التجربة المجانية. دوس «🎁 ابدأ التجربة المجانية» في كارت «المجانية» تحت: " + daysAr(tu.trialDays || 7) + " بكل المميزات ولحد " + fmt(tu.msgLimit) + " رسالة، ببلاش ومرة واحدة. أو اشترك في باقة على طول."
+    $("myPlan").innerHTML = '<div class="mp-in">' +
+      '<div class="mp-a"><div class="mp-k">باقتك الحالية</div><div class="mp-name">' + esc(p.name || "التجربة المجانية") + '</div>' + status +
+      '<p class="mp-desc">' + (p.name ? (p.expired ? "خلصت يوم " + dateAr(p.endsAt) + ". المساعد متوقف لحد ما تجدد." : "بتخلص يوم " + dateAr(p.endsAt) + "، وبعدها المساعد بيتوقف لحد ما تجدد.") : tu.trialStarted === false ? "لسه مابدأتش التجربة المجانية. دوس «🎁 ابدأ التجربة المجانية» في كارت «المجانية» تحت: " + daysAr(tu.trialDays || 7) + " بكل المميزات ولحد " + fmt(tu.msgLimit) + " رسالة، ببلاش ومرة واحدة. أو اشترك في باقة على طول."
         : tu.trialEnded ? "التجربة المجانية خلصت يوم " + dateAr(tu.trialEnds) + "، والمساعد واقف ومش بيرد على زباينك. اختار باقة واشترك ويرجع يشتغل على طول."
         : "تجربة مجانية لمدة " + daysAr(tu.trialDays || 7) + "، مرة واحدة بس: " + fmt(tu.msgLimit) + " رسالة لحد يوم " + dateAr(tu.trialEnds) + " عشان تختبر المساعد على داتا متجرك. بعدها المساعد بيقف لحد ما تشترك في باقة.") + '</p>' +
-      (p.name && !p.expired && pct >= 80 ? '<p class="hint" style="margin:8px 0 0;color:#b26b00">⚠️ رصيد الشهر ده قرب يخلص. زوّد الرصيد عشان المساعد مايقفش قبل آخر الشهر.</p>' : '') +
+      (p.name && !p.expired && pct >= 80 ? '<p class="mp-note warn">⚠️ رصيد الشهر ده قرب يخلص. زوّد الرصيد عشان المساعد مايقفش قبل آخر الشهر.</p>' : '') +
       // a lower plan waiting for this one to end
-      (p.next ? '<p class="hint" style="margin:8px 0 0">⬇️ من يوم <b>' + dateAr(p.next.startsAt) + '</b> هتبدأ باقة <b>' + esc(p.next.name) + '</b> لحد يوم ' + dateAr(p.next.endsAt) + '. لحد كده باقتك الحالية شغالة بكل مميزاتها.</p>' : '') +
+      (p.next ? '<p class="mp-note">⬇️ من يوم <b>' + dateAr(p.next.startsAt) + '</b> هتبدأ باقة <b>' + esc(p.next.name) + '</b> لحد يوم ' + dateAr(p.next.endsAt) + '. لحد كده باقتك الحالية شغالة بكل مميزاتها.</p>' : '') +
       // (2026-12-02, the user) the plans aren't under this card any more: this opens them (planShow "all")
       '<div class="mp-go"><button type="button" class="btn" id="mpAllBtn">' + (p.name ? (p.expired ? "🔁 جدّد أو غيّر باقتك" : "⬆️ رقّي باقتك") : tu.trialEnded ? "💎 اختار باقة واشترك" : "⬆️ رقّي باقتك") + '</button></div>' +
       '</div>' +   // renew / upgrade / extra messages / WhatsApp: the «عايز تعمل إيه؟» tiles under this card
-      '<div class="row" style="justify-content:center;gap:18px"><div class="mp-ring" id="mpRing" style="--p:0"><b>' + pct + '%<small>' + (tu.trial ? "من رسايل التجربة" : "من رصيد الشهر") + '</small></b></div>' +
-      '<div><div class="hint">' + (tu.trial ? "في التجربة" : "الشهر ده") + '</div><div style="font-size:20px;font-weight:700">' + fmt(tu.trial ? tu.trialUsed : me.usage.messages) + ' رسالة</div>' +
-      (me.usage.extra > 0 ? '<div class="hint">➕ فيه رصيد إضافي الشهر ده</div>' : '') +
-      '<div class="hint">فاضل ' + (me.usage.trial ? "" : "حوالي ") + '<b style="color:var(--ink)">' + fmt(left) + '</b> رسالة' + (me.usage.trial ? " من " + fmt(me.usage.msgLimit) : "") + '</div></div></div>' +
-      mpDatesHtml();
+      // the messages: the ring and its numbers in their own panel
+      '<div class="mp-b"><div class="mp-ring" id="mpRing" style="--p:0"><b>' + pct + '%<small>' + (tu.trial ? "من رسايل التجربة" : "من رصيد الشهر") + '</small></b></div>' +
+      // what's left is the big number (what matters, and a lone «٠» is only a dot); what was used under it
+      '<div class="mp-st"><div class="mp-k">' + (tu.trial ? "فاضلك في التجربة" : "فاضلك الشهر ده") + '</div><div class="mp-used">' + (tu.trial ? "" : '<small class="pre">حوالي</small>') + fmt(left) + '<small>رسالة</small></div>' +
+      '<div class="mp-left">استخدمت <b>' + fmt(tu.trial ? tu.trialUsed : me.usage.messages) + '</b>' + (tu.trial ? " من " + fmt(me.usage.msgLimit) + " رسالة" : " رسالة الشهر ده") + '</div>' +
+      (me.usage.extra > 0 ? '<div class="mp-left">➕ فيه رصيد إضافي الشهر ده</div>' : '') + '</div></div>' +
+      mpDatesHtml() + '</div>';
     requestAnimationFrame(function () { setTimeout(function () { var r = $("mpRing"); if (r) r.style.setProperty("--p", pct); }, 60); });
     $("mpAllBtn").onclick = function () { doAct("plans"); };
     renderActs();
     renderWaStrip();
     renderPerks();
     planShow(planView);
+    var more = $("myPlan").querySelector(".mp-more"); if (more && $("myPlan").clientWidth >= 1080) more.open = true;
   }
   // ---- the page's two views (2026-12-02, the user: «لو لسه ماشتركش في اي باقه هتظهر فقط الباقات ويبدأ يشترك، لما يشترك في باقه
   // تبدأ تظهرله باقي التفاصيل بس ماتظهرش الباقات، هيبقى فيه زرار زي upgrade يروح لصفحة الباقات كلها») ----

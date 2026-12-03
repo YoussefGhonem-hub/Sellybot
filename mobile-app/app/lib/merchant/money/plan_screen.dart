@@ -427,18 +427,27 @@ class _PlanScreenState extends State<PlanScreen> {
                 style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.55)),
           ),
         const SizedBox(height: 14),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          _Ring(value: pct.toDouble(), label: trial ? 'من رسايل التجربة' : 'من رصيد الشهر'),
-          const SizedBox(width: 18),
-          Flexible(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(trial ? 'في التجربة' : 'الشهر ده', style: TextStyle(color: s.muted, fontSize: 13)),
-              Text('${fmt(trial ? tu.i('trialUsed') : tu.i('messages'))} رسالة', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-              if (tu.n('extra') > 0) Text('➕ فيه رصيد إضافي الشهر ده', style: TextStyle(color: s.muted, fontSize: 13)),
-              richText(context, 'فاضل ${trial ? '' : 'حوالي '}**${fmt(tu.i('msgLeft'))}** رسالة${trial ? ' من ${fmt(tu.i('msgLimit'))}' : ''}', style: TextStyle(color: s.muted, fontSize: 13)),
-            ]),
-          ),
-        ]),
+        // the messages in a panel of their own, what's left as the big number (the web's .mp-b, 2026-12-03)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(16), border: Border.all(color: s.line)),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            _Ring(value: pct.toDouble(), label: trial ? 'من رسايل التجربة' : 'من رصيد الشهر'),
+            const SizedBox(width: 18),
+            Flexible(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(trial ? 'فاضلك في التجربة' : 'فاضلك الشهر ده', style: TextStyle(color: s.muted, fontSize: 13)),
+                Text.rich(TextSpan(children: [
+                  if (!trial) TextSpan(text: 'حوالي ', style: TextStyle(color: s.muted, fontSize: 14, fontWeight: FontWeight.w600)),
+                  TextSpan(text: fmt(tu.i('msgLeft')), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
+                  TextSpan(text: ' رسالة', style: TextStyle(color: s.muted, fontSize: 14, fontWeight: FontWeight.w600)),
+                ])),
+                richText(context, 'استخدمت **${fmt(trial ? tu.i('trialUsed') : tu.i('messages'))}**${trial ? ' من ${fmt(tu.i('msgLimit'))} رسالة' : ' رسالة الشهر ده'}', style: TextStyle(color: s.muted, fontSize: 13)),
+                if (tu.n('extra') > 0) Text('➕ فيه رصيد إضافي الشهر ده', style: TextStyle(color: s.muted, fontSize: 13)),
+              ]),
+            ),
+          ]),
+        ),
         ..._dates(context, c),
       ]),
     );
