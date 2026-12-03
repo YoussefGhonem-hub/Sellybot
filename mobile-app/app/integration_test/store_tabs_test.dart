@@ -171,13 +171,14 @@ void main() {
       if (has('باقتك مافيهاش ربط WooCommerce')) {
         say('the plan has no WooCommerce: its screen says so (nothing more to check)');
       } else {
-        expect(has('🔗 الربط') && has('ℹ️ معلومات') && has('💬 الشات') && has('📲 الطلبات'), true, reason: 'the tabs');
+        expect(tabKeys().join(','), matches(RegExp(r'^link,chat,orders,(stats,)?(ship,)?info$')), reason: 'the tabs, «معلومات» last');
+        expect(find.descendant(of: find.byType(TabBar), matching: find.byType(Icon)).evaluate().length, tabKeys().length, reason: 'a line icon on every tab (no emoji)');
         expect(shows('اربط متجرك على WooCommerce'), true, reason: 'the link card');
         expect(has('ربط بضغطة') || has('ألغي ربط Shopify الأول'), true, reason: 'the one-click link, or the one-store rule');
         await binding.takeScreenshot('st-9-woo-link');
-        await tab('💬 الشات');
+        await tab('الشات');
         expect(shows('2. حطه في WordPress'), true, reason: 'WordPress steps');
-        await tab('ℹ️ معلومات');
+        await tab('معلومات');
         expect(shows('الربط محتاج إيه؟'), true, reason: 'what the link needs');
         await t.tap(find.text('↕️ افتح الكل').first);
         await wait(t, 1200);

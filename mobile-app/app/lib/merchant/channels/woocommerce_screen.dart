@@ -135,15 +135,15 @@ class _MWooCommerceScreenState extends State<MWooCommerceScreen> {
                 onRefresh: _refresh,
                 actions: [IconButton(tooltip: 'حدّث', icon: const Icon(Icons.refresh_rounded), onPressed: _refresh)],
                 tabs: [
-                  ('link', '🔗 الربط${wc.b('connected') ? ' ✓' : ''}', _link),
-                  ('chat', '💬 الشات${chatOn('woocommerce') ? ' ✓' : ''}', (c) => const [
+                  ('link', 'الربط${wc.b('connected') ? ' ✓' : ''}', _link),
+                  ('chat', 'الشات${chatOn('woocommerce') ? ' ✓' : ''}', (c) => const [
                         PfLead('💬 فقاعة شات على متجرك: الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. 3 خطوات: انسخ الكود، حطه في WordPress، وضيف لينك متجرك.'),
                         ChatKit(plat: 'woocommerce'),
                       ]),
-                  ('orders', '📲 الطلبات', _orders),
-                  if (Me.I.can('stats')) ('stats', '📊 التحليلات', (c) => [StatsLink(src: 'wc', name: 'WooCommerce', linked: wc.b('connected'))]),
-                  if (shipTab()) ('ship', '🚚 الشحن', _ship),
-                  ('info', 'ℹ️ معلومات', _info),   // the last tab, like Shopify's and EasyOrders'
+                  ('orders', 'الطلبات', _orders),
+                  if (Me.I.can('stats')) ('stats', 'التحليلات', (c) => [StatsLink(src: 'wc', name: 'WooCommerce', linked: wc.b('connected'))]),
+                  if (shipTab()) ('ship', 'الشحن', _ship),
+                  ('info', 'معلومات', _info),   // the last tab, like Shopify's and EasyOrders'
                 ],
               ),
       );
