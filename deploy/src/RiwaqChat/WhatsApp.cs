@@ -842,6 +842,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
                     : m.Type == "sticker" ? "ملصق وصل من غير صورته، فالمساعد ماقدرش يشوفه"
                     : "مش صورة ولا فويس (" + (m.Type ?? "") + (string.IsNullOrEmpty(m.Mime) ? "" : ", " + m.Mime) + ")";
                 if (!s.WaEnabled || !WaAccount.HasService(s)) { WaTrace.Add(c, s.Id, line, key, m.Type, label, "bot_off", why + "، والمساعد مقفول أو خدمة الواتساب مش شغالة"); return true; }
+                if (OwnerPaused(c, s.Id, key, line)) { WaTrace.Add(c, s.Id, line, key, m.Type, label, "owner_paused", PausedWhy); return true; }
                 if (!Web.Allow("wa-media:" + s.Id + ":" + key, 1, TimeSpan.FromHours(1))) { WaTrace.Add(c, s.Id, line, key, m.Type, label, "media_quiet", why + "، ورسالة «اكتبلي سؤالك» اتبعتت للزبون ده من أقل من ساعة"); return true; }
                 var token = WaAccount.Token(c, s);
                 string say = WaImages.MediaReply(m.Type, m.Mime), from = WaLines.InstanceOf(c, s, line);
@@ -900,13 +901,26 @@ ELSE
             catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627) { return null; }
         }
 
-        // what we sent ourselves: the assistant's replies, and the answers written in SellyChat (MsgId owner:in-<staff>-<random>)
+        // what we sent ourselves: the assistant's replies, and the answers written in SellyChat (MsgId owner:in-<staff>-<random>).
+        // A part of a long reply (Wapilot.Split) comes back as a piece of it; a short text only as the whole message or its last part
+        // (2026-12-03: the owner's «تمام» on the phone was found inside our «تمام ✅ …», taken for our echo, and the bot didn't step aside).
         static bool IsOurs(SqlConnection c, int storeId, string chatKey, string text, int line)
         {
             using (var cmd = Db.Cmd(c, @"SELECT COUNT(*) FROM dbo.WaMessages WHERE StoreId=@s AND ChatId=@c AND FromCustomer=0 AND (MsgId IS NULL OR MsgId LIKE 'owner:in-%') AND Line=@l
-                AND CreatedAt > DATEADD(MINUTE,-30,SYSUTCDATETIME()) AND CHARINDEX(@t, Body) > 0", "@s", storeId, "@c", chatKey, "@t", text, "@l", line))
+                AND CreatedAt > DATEADD(MINUTE,-30,SYSUTCDATETIME())
+                AND (Body = @t OR RIGHT(Body, LEN(@t)) = @t OR (LEN(@t) >= 20 AND CHARINDEX(@t, Body) > 0))", "@s", storeId, "@c", chatKey, "@t", text, "@l", line))
                 return (int)cmd.ExecuteScalar() > 0;
         }
+
+        // the owner (on the phone) or the team (SellyChat) wrote to this customer in the last PauseMinutes: every automatic answer
+        // steps aside (the assistant, the WhatsApp sign-up's questions, «اكتبلي سؤالك» for a sticker)
+        internal static bool OwnerPaused(SqlConnection c, int storeId, string chatKey, int line)
+        {
+            using (var cmd = Db.Cmd(c, @"SELECT COUNT(*) FROM dbo.WaMessages WHERE StoreId=@s AND ChatId=@c AND Line=@l AND FromCustomer=0 AND MsgId LIKE 'owner:%'
+                AND CreatedAt > DATEADD(MINUTE,-@m,SYSUTCDATETIME())", "@s", storeId, "@c", chatKey, "@l", line, "@m", PauseMinutes))
+                return (int)cmd.ExecuteScalar() > 0;
+        }
+        const string PausedWhy = "صاحب الرقم رد بنفسه في آخر 15 دقيقة، فالمساعد سايبله المحادثة";
 
         class Row { public long Id; public bool Customer, Owner; public string Body, Media; public DateTime At; }
 

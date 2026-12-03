@@ -130,11 +130,14 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
             @"لسه (مفيش|ماعملتش|معملتش|ماعملتوش|معملتوش|بفكر|بفكّر|هبدأ|هبتدي|هعمل|بادئ|ببدأ|مختارتش|ماخترتش|ماختارتش|مسمّيتش|مسميتش)", RegexOptions.IgnoreCase);
         static readonly Regex ArabicRx = new Regex(@"\p{IsArabic}");
 
-        // not an answer to the question asked: a question, «مش حافظه», or Arabic words where an email is asked (an email has none)
+        // not an answer to the question asked: a question, «مش حافظه», or Arabic words where an email or a store id is asked (neither has
+        // any; «خليه كاشف معادن بالانجليزي» at the store id got «المعرّف لازم يكون حروف إنجليزي» twice, 2026-12-03)
         static bool NotAnAnswer(int step, string text)
         {
             if (text.Contains("?") || text.Contains("؟") || NotSureRx.IsMatch(text)) return true;
-            return step == 1 && !text.Contains("@") && ArabicRx.IsMatch(text);
+            if (step == 1) return !text.Contains("@") && ArabicRx.IsMatch(text);
+            if (step == 3) return ArabicRx.IsMatch(text) && !YesRx.IsMatch(text);   // «١» / «ايوه» still take the suggested one
+            return false;
         }
 
         static string What(int step) { return step == 1 ? "الإيميل" : step == 2 ? "اسم المتجر" : step == 3 ? "المعرّف" : step == AskPhone ? "رقم الواتساب" : "الباسورد"; }
@@ -152,7 +155,9 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
             return "\n- العميل في نص إنشاء حساب هنا على الواتساب، والسيستم مستني منه " + what + ". رسالته الأخيرة مش إجابة السؤال ده: رد عليها باختصار وبشكل طبيعي" +
                    (o.Step == 1 ? " (لو مش فاكر إيميله: يفتح تطبيق Gmail على موبايله ويدوس على صورته فوق، هيلاقي الإيميل مكتوب. ولو مالوش إيميل يعمل واحد من gmail.com في دقيقة)" : "") +
                    (o.Step == 2 ? " (لو قال إن معندوش متجر لسه، أو لسه بيبدأ، أو مش عارف يسمّيه إيه: طمّنه إن ده عادي وكتير بيبدأوا كده، واسم المتجر هو أي اسم هيبيع بيه: اسم البراند، أو اسمه، أو حاجة بسيطة زي «متجر أحمد»، ويقدر يغيّره بعدين من «إعدادات المساعد»)" : "") +
-                   (o.Step == 3 ? " (لو مش فاهم المعرّف: ده كلمة إنجليزي قصيرة بتبقى في لينك الشات بتاع متجره، ولو المقترح عاجبه يبعت 1)" : "") +
+                   (o.Step == 3 ? " (المعرّف كلمة إنجليزي قصيرة بتبقى في لينك الشات بتاع متجره: حروف إنجليزي صغيرة وأرقام وشرطة (-) بس، من 3 لـ 30 حرف. " +
+                                  "لو كتب اسم بالعربي أو طلب يتكتب بالإنجليزي: اقترح عليه معرّف بالمعنى، زي «كاشف معادن» ← metal-detector، وقوله يبعته هنا زي ما هو. ولو " +
+                                  (string.IsNullOrEmpty(o.Suggest) ? "مش عارف يختار، أي كلمة إنجليزي بسيطة تنفع)" : "المقترح «" + o.Suggest + "» عاجبه يبعت 1)") : "") +
                    "، وفي آخر ردك قوله يبعت " + what + " هنا لما يجهز، أو «إلغاء» لو مش عايز يكمّل دلوقتي. ماتستخدمش أداة " + ToolName + " تاني، وماتسألش انت باقي الأسئلة، وماتطلبش الباسورد في الشات.";
         }
 
@@ -161,6 +166,9 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
         {
             if (s == null || s.Slug != SiteBot.Slug || string.IsNullOrWhiteSpace(text)) return false;
             var o = Find(c, s.Id, chatKey); if (o == null) return false;
+            // the owner (on the phone) or the team (SellyChat) is answering this customer by hand: the questions wait like the assistant
+            // does (WhatsAppBot.Reply writes «owner_paused»), and go on from the same step after 15 minutes (2026-12-03)
+            if (o.Step != 5 && WhatsAppBot.OwnerPaused(c, s.Id, chatKey, line)) return false;
             text = text.Trim();
             string say;
             bool asking = o.Step != 5;   // 5: the account is being made right now
