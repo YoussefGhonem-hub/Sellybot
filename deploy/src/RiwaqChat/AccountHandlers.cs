@@ -30,6 +30,7 @@ namespace RiwaqChat
                 { "gaps", Gaps.OpenCount(c, s.Id) },   // «❓ أسئلة المساعد ماعرفش يرد عليها» waiting for the owner (Gaps.cs): the number on «📚 داتا المتجر»
                 { "hide", Inbox.Hide(c, s, Council.Hide(c, s, PlanGate.Hidden(c, s))) },   // the features this store's plan doesn't include: the dashboard doesn't draw them
                 { "lock", LockJson(c, s) },
+                { "created", s.CreatedAt.ToString("yyyy-MM-dd") },   // the account's first day: «الجديد في Sellybot» shows only what came after it
                 { "appGift", AppGift.Json(c, s) },
                 { "shipOut", Carriers.OuterOn(c, s) },   // «🚚 شركات الشحن» for Shopify / EasyOrders orders (CarrierOuter.cs)   // «🎁 هدية الأبلكيشن»: the owner's own discount code while it can be used; the website only, never the phone app (AppGift.cs)
                 { "shipOutCan", Carriers.OuterCan(c, s) },   // …its tab may show before Shopify / EasyOrders is linked (says «اربط متجرك الأول»); shipOut = linked and drawn
@@ -79,7 +80,11 @@ namespace RiwaqChat
             if (!Billing.Locked(c, s)) return null;
             bool trial = Billing.OnTrial(s); var sh = Shops.ByStore(c, s.Id);
             return new Dictionary<string, object> {
-                { "why", trial ? (s.TrialAt.HasValue || s.ParentId.HasValue ? "trial" : "start") : "plan" },   // start = a web sign-up that hasn't picked «المجانية» yet { "at", (trial ? Billing.TrialEnds(c, s) : s.PlanEndsAt.Value).ToString("o") }, { "plan", trial ? "" : s.PlanName ?? "" },
+                // start = a web sign-up that hasn't picked «المجانية» yet. (Until 2026-12-03 this comment sat in the middle of the line and
+                // swallowed "at" and "plan", so the lock card said «خلصت يوم —»: the CRO review.)
+                { "why", trial ? (s.TrialAt.HasValue || s.ParentId.HasValue ? "trial" : "start") : "plan" },
+                { "at", trial ? Billing.TrialEnds(c, s).ToString("o") : s.PlanEndsAt.HasValue ? s.PlanEndsAt.Value.ToString("o") : null },
+                { "plan", trial ? "" : s.PlanName ?? "" },
                 { "shop", sh != null && (Shops.HasService(c, s, sh) || Shops.InGrace(c, s, sh) || Shops.InFree(sh)) }, { "message", PlanLockModule.Message } };
         }
 

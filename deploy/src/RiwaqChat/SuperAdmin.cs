@@ -57,7 +57,7 @@ namespace RiwaqChat
             // «ضيفنا على صفحتك» (Meta.cs MetaEasy): the personal Facebook account owners add to their Page (the user, 2026-11-23)
             { "MetaAgentName", "Yousef Ghoniem" },
             // shown to store owners in the plan request form
-            { "PaymentInfo", "حوّل المبلغ على InstaPay أو أورانج كاش على رقم التحويل اللي هنا (ده للتحويل بس، مش رقم التواصل)، وبعدين اكتب رقم العملية (أو الرقم اللي حوّلت منه) في الطلب." },
+            { "PaymentInfo", "حوّل المبلغ على InstaPay أو أورانج كاش على رقم التحويل اللي هنا (ده للتحويل بس، مش رقم التواصل)، وبعدين اكتب في الطلب «الرقم المرجعي» اللي ظهرلك بعد التحويل، والرقم أو الحساب اللي حوّلت منه." },
         };
 
         public static string Get(SqlConnection c, string key)
@@ -425,6 +425,16 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
             using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Migrations WHERE Name='contact-01041775955'")) if ((int)cmd.ExecuteScalar() > 0) return;
             using (var cmd = Db.Cmd(c, "UPDATE dbo.AppSettings SET [Value]=REPLACE([Value], N'1041775995', N'1041775955') WHERE [Value] LIKE N'%1041775995%'")) cmd.ExecuteNonQuery();
             using (var cmd = Db.Cmd(c, "INSERT INTO dbo.Migrations(Name) VALUES ('contact-01041775955')")) cmd.ExecuteNonQuery();
+            lock (Lock) cache = null;
+        }
+        // Once (2026-12-03, the CRO review): the payment text said «رقم العملية (أو الرقم اللي حوّلت منه)» while the request wants both the
+        // reference number and the account paid from, so merchants got an error after paying. Only the old default sentence is touched.
+        public static void EnsurePayInfoRef(SqlConnection c)
+        {
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Migrations WHERE Name='payinfo-refno'")) if ((int)cmd.ExecuteScalar() > 0) return;
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.AppSettings SET [Value]=REPLACE([Value], @a, @b) WHERE [Key]='PaymentInfo' AND [Value] LIKE N'%' + @a + N'%'",
+                "@a", "وبعدين اكتب رقم العملية (أو الرقم اللي حوّلت منه) في الطلب.", "@b", "وبعدين اكتب في الطلب «الرقم المرجعي» اللي ظهرلك بعد التحويل، والرقم أو الحساب اللي حوّلت منه.")) cmd.ExecuteNonQuery();
+            using (var cmd = Db.Cmd(c, "INSERT INTO dbo.Migrations(Name) VALUES ('payinfo-refno')")) cmd.ExecuteNonQuery();
             lock (Lock) cache = null;
         }
         static string AsciiDigitsOnly(string s) { return new string((s ?? "").Where(ch => ch >= '0' && ch <= '9').ToArray()); }
@@ -2019,7 +2029,8 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             catch (Exception ex) { Log.Error(ex); Web.Error(res, 500, "server_error"); }
         }
 
-        static readonly string[] Methods = { "InstaPay", "أورانج كاش", "كاش" };
+        // no «كاش»: every request wants the reference number of a transfer, which cash never has (the CRO review, 2026-12-03)
+        static readonly string[] Methods = { "InstaPay", "أورانج كاش" };
 
         static void Mine(HttpContext ctx, SqlConnection c, bool post)
         {

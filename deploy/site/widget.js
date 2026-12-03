@@ -12,6 +12,7 @@
   var BASE = new URL(me.src, location.href).href.replace(/widget\.js(\?.*)?$/, "");
   var VER = ((me.src || "").match(/[?&]v=([^&]+)/) || [])[1] || "1";
   var qs = new URLSearchParams(location.search);
+  var HELP = me.getAttribute("data-help-chat") === "1";   // سيلّي inside the dashboard (mountHelpChat): owners, not visitors
   var MODE = me.getAttribute("data-mode") || "bubble";            // "bubble" = floating button on a website, "page" = full chat page
   if (MODE === "page" && !me.getAttribute("data-store") && !qs.get("store")) return;   // the bare site address isn't a chat link (index.html sends it on)
   var STORE = (me.getAttribute("data-store") || qs.get("store") || "riwaq").toLowerCase().replace(/[^a-z0-9-]/g, "");
@@ -1009,7 +1010,7 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
     var btn = $(".lb");
     if (S.pill) { btn.className = "lb pillBtn"; btn.innerHTML = '<span class="ic">' + S.art() + "</span><span>اسألنا 👋</span>"; }
     else { btn.className = "lb bubbleBtn"; btn.innerHTML = (S.launcher ? S.launcher() : S.art(true)); }
-    if (!opened) btn.insertAdjacentHTML("beforeend", '<span class="badge">1</span>');
+    if (!opened && !HELP) btn.insertAdjacentHTML("beforeend", '<span class="badge">1</span>');   // no «1» for an owner in the dashboard: nothing is waiting there (the CRO review, 2026-12-03)
     $(".hdr").innerHTML = S.art();
     w.querySelectorAll(".row.bot .av").forEach(function (a) { a.innerHTML = S.art(); });
     $(".title").textContent = chatTitle();
@@ -1204,7 +1205,9 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
 
   // ---------------------------------------------------------------- texts
   var RIWAQ = STORE === "riwaq", SELLY = STORE === "sellybot";
-  var HELLO = SELLY
+  var HELLO = SELLY && HELP
+    ? ["محتاج مساعدة؟ 👋<br>اسألني عن أي حاجة في Sellybot"]   // the dashboard: one line for the owner, not the visitors' pitch
+    : SELLY
     ? ["أهلاً! 👋<br>عايز تعرف Sellybot بيعمل إيه؟", "عندك متجر؟ 🛍️<br>خلّيني أرد على زباينك بدالك", "اسألني عن الباقات والأسعار 💎", "أنا نفسي مساعد Sellybot 😉<br>جرّبني دلوقتي"]
     : RIWAQ
     ? ["أهلاً! 👋<br>محتاج مساعدة في التنظيف؟", "بقعة عنيدة؟ 😤<br>سيبهالي أنا!", "اسألني عن أي منتج 🫧<br>مش بعضّ والله 😄", "ريحة رطوبة؟ 🤢<br>عندي الحل!"]
@@ -1419,11 +1422,15 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
   else {
     var fi = 0;
     setTimeout(function () { say(1800); }, 1400);
-    setInterval(function () {
-      var h = $(".hello"); if (h.hidden || opened) return;
+    // Sellybot's own pages: each line once, then the speech bubble goes away, so it doesn't sit on the page's own buttons for good
+    // (the CRO review, 2026-12-03: it changed every 5 seconds and never stopped). The chat button itself stays. A store's own chat on
+    // its site keeps going round, as before.
+    var helloT = setInterval(function () {
+      var h = $(".hello"); if (h.hidden || opened) { if (SELLY) clearInterval(helloT); return; }
+      if (SELLY && fi + 1 >= HELLO.length) { clearInterval(helloT); h.hidden = true; return; }
       fi = (fi + 1) % HELLO.length; $(".helloTxt").innerHTML = HELLO[fi];
       h.classList.remove("swap"); void h.offsetWidth; h.classList.add("swap"); say();
-    }, 5000);
+    }, HELLO.length > 1 ? 5000 : 9000);
   }
 
   // dashboard: after the owner saves, the store's own floating chat on the same page updates right away

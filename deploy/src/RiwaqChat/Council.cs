@@ -292,7 +292,7 @@ If the message isn't about this idea (another decision, a question about somethi
         }
 
         // ---------- what the owner's page draws ----------
-        public static readonly string[] Methods = { "InstaPay", "أورانج كاش", "كاش" };
+        public static readonly string[] Methods = { "InstaPay", "أورانج كاش" };   // no «كاش»: the reference number of a transfer is required
 
         static Dictionary<string, object> TopupRow(SqlDataReader r)
         {

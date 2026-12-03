@@ -509,6 +509,8 @@
   .pl .pl-badge{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;margin-bottom:8px;color:#15803d;background:rgba(22,163,74,.1);border:1px solid rgba(22,163,74,.3)}
   .pl .pl-badge.hot{color:#fff;background:linear-gradient(135deg,#e8394a,#ff6b5c);border-color:transparent}
   .pl .pl-badge.star{color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand2));border-color:transparent}
+  .pl .pl-badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .pl .pl-badges .pl-badge{margin-bottom:0}
   .pl .pl-badge.wait{color:var(--ink);background:var(--soft);border-color:var(--line)}
   .pl .pl-name{margin:0;font-size:22px}
   .pl .pl-desc{margin:4px 0 0;color:var(--muted);font-size:13.5px;line-height:1.7}
@@ -1628,7 +1630,7 @@
   @media (max-width:560px){
     .page-title{align-items:stretch}
     .page-title .btn{width:100%}
-    .wrap{padding:16px 12px 48px}
+    .wrap{padding:16px 12px 104px}   /* room under the last button: سيلّي's bubble (about 80px from the bottom) sat on it (the CRO review) */
     .card{padding:14px}
     .phone{border-radius:26px;padding:8px}
     .phone iframe{height:540px;border-radius:20px}
@@ -5511,11 +5513,12 @@
     $("planSub").textContent = none ? "ابدأ بـ«المجانية» ببلاش، أو اختار باقة واشترك على طول." : "اختار باقتك واشترك في 3 خطوات، وتابع طلباتك واللي دفعته من هنا.";
     if (none) { $("myPlan").innerHTML = ""; renderActs(); renderWaStrip(); renderPerks(); planShow(planView); return; }
     var p = me.plan || {}, tu = me.usage, wait = !p.name && tu.trialStarted === false;   // «المجانية» not picked yet: 0%, all 500 waiting
-    var pct = wait ? 0 : Math.round(me.usage.pct), left = wait ? tu.msgLimit : me.usage.msgLeft;
+    // the trial's ring = the messages it used (the server says 100 once the days are over, which read «100%» over «٠ رسالة»: the CRO review)
+    var pct = wait ? 0 : tu.trial ? Math.round(Math.min(100, (tu.trialUsed || 0) * 100 / (tu.msgLimit || 500))) : Math.round(me.usage.pct), left = wait ? tu.msgLimit : me.usage.msgLeft;
     var status = !p.name ? (tu.trialStarted === false ? '<span class="st-pill open">🎁 التجربة المجانية مستنياك</span>' : tu.trialEnded ? '<span class="st-pill" style="background:#fdecea;color:#b23324;border-color:transparent">التجربة خلصت</span>'
-                                          : '<span class="st-pill">تجربة مجانية · فاضل ' + fmt(tu.trialDaysLeft) + ' يوم</span>')
+                                          : '<span class="st-pill">تجربة مجانية · فاضل ' + daysAr(tu.trialDaysLeft) + '</span>')
       : p.expired ? '<span class="st-pill" style="background:#fdecea;color:#b23324;border-color:transparent">الاشتراك خلص</span>'
-      : '<span class="st-pill answered">شغالة · فاضل ' + fmt(p.daysLeft) + ' يوم</span>';
+      : '<span class="st-pill answered">شغالة · فاضل ' + daysAr(p.daysLeft) + '</span>';
     $("myPlan").innerHTML = '<div class="mp-in">' +
       '<div class="mp-a"><div class="mp-k">باقتك الحالية</div><div class="mp-name">' + esc(p.name || "التجربة المجانية") + '</div>' + status +
       '<p class="mp-desc">' + (p.name ? (p.expired ? "خلصت يوم " + dateAr(p.endsAt) + ". المساعد متوقف لحد ما تجدد." : "بتخلص يوم " + dateAr(p.endsAt) + "، وبعدها المساعد بيتوقف لحد ما تجدد.") : tu.trialStarted === false ? "لسه مابدأتش التجربة المجانية. دوس «🎁 ابدأ التجربة المجانية» في كارت «المجانية» تحت: " + daysAr(tu.trialDays || 7) + " بكل المميزات ولحد " + fmt(tu.msgLimit) + " رسالة، ببلاش ومرة واحدة. أو اشترك في باقة على طول."
@@ -5614,7 +5617,7 @@
       if (p.next) out.push(chip("⬇️", "باقة " + esc(p.next.name) + " بتبدأ يوم " + dateAr(p.next.startsAt), "لحد يوم " + dateAr(p.next.endsAt), null, false, "#64748b"));
     } else if (tu.trialEnds && tu.trialStarted !== false) {
       out.push(chip("🎁", (tu.trialEnded ? "التجربة خلصت يوم " : "التجربة بتخلص يوم ") + dateAr(tu.trialEnds),
-        tu.trialEnded ? "اختار باقة والمساعد يرجع يرد" : "فاضل " + fmt(tu.trialDaysLeft) + " يوم · مرة واحدة بس", tu.trialEnded ? 0 : (tu.trialDaysLeft || 0) * 100 / (tu.trialDays || 7), tu.trialEnded || tu.trialDaysLeft <= 5));
+        tu.trialEnded ? "اختار باقة والمساعد يرجع يرد" : "فاضل " + daysAr(tu.trialDaysLeft) + " · مرة واحدة بس", tu.trialEnded ? 0 : (tu.trialDaysLeft || 0) * 100 / (tu.trialDays || 7), tu.trialEnded || tu.trialDaysLeft <= 5));
     }
     if (sv.price && !sv.always && sv.until)
       out.push(chip("📱", sv.inPlan ? "الواتساب جوه باقتك لحد يوم " + dateAr(sv.until) : (sv.inFree ? "الواتساب ببلاش لحد يوم " : sv.on ? "الواتساب بيتجدد يوم " : "الواتساب خلص يوم ") + dateAr(sv.until),
@@ -5716,6 +5719,9 @@
     $("planWaTop").href = waLink("أهلاً 👋 عندي سؤال عن باقات Sellybot لمتجر " + me.name + " (" + me.slug + ")");
     markReplySeen();   // the admin's latest reply is shown on top of this page now
     planView = "mine";   // opened: the plan's details (or the plans alone, before any)
+    // the trial is over, no plan and no request waiting: straight to the plans, not the summary of the trial that ended («اختار باقتك»
+    // on the lock card was 3 taps away from the form: the CRO review, 2026-12-03)
+    if (me.lock && !(me.plan && me.plan.name) && !me.pendingRequest) planView = "all";
     planTabs();
     renderMyPlan();
     var mineP = loadMine();   // in parallel with the plans; what each plan would mean for this store (upgrade / lower plan later / renew), for the cards below
@@ -5768,7 +5774,7 @@
         : '<div class="pr"><b>' + fmt(mine1 ? mine1.price : p.finalPrice) + '</b><small>ج.م / ' + mon + '</small>' +
           (mine1 ? '<s>' + fmt(mine1.regular) + '</s>' : d ? '<s>' + fmt(p.priceEgp) + '</s>' : '') + '</div>';
       var badge = cur ? '<span class="pl-badge">✓ باقتك</span>' : waiting ? '<span class="pl-badge wait">جاية يوم ' + dateAr(next.startsAt) + '</span>'
-        : d ? '<span class="pl-badge hot">🔥 ' + esc(label) + '</span>' : p.isFeatured ? '<span class="pl-badge star">⭐ الأكثر طلبًا</span>' : '';
+        : (p.isFeatured || d) ? '<div class="pl-badges">' + (p.isFeatured ? '<span class="pl-badge star">⭐ الأكثر طلبًا</span>' : '') + (d ? '<span class="pl-badge hot">🔥 ' + esc(label) + '</span>' : '') + '</div>' : '';   // both: a discount used to hide «الأكثر طلبًا» (the CRO review)
       var F = p.features, SHOW = 5;
       return '<div class="card pl' + (cur ? " cur" : "") + (p.isFeatured ? " feat" : "") + '" style="animation-delay:' + (i * 0.07) + 's">' + badge +
         '<h3 class="pl-name">' + esc(p.name) + '</h3>' + (p.description ? '<p class="pl-desc">' + esc(p.description) + '</p>' : '') + price +
@@ -5799,7 +5805,7 @@
     var wa = sv.freeAvail ? row("📱", "#16a34a", "الواتساب", (sv.freeDays === 2 ? "يومين" : daysAr(sv.freeDays || 2)) + " ببلاش", "من أول ما تربط رقمك")
       : sv.inFree ? row("📱", "#16a34a", "الواتساب", "ببلاش", "لحد يوم " + dateAr(sv.until)) : "";
     return '<div class="card pl free' + (started ? " cur" : "") + '">' +
-      (started ? '<span class="pl-badge">✓ شغالة · فاضل ' + fmt(tu.trialDaysLeft) + ' يوم</span>' : '<span class="pl-badge">🎁 ببلاش</span>') +
+      (started ? '<span class="pl-badge">✓ شغالة · فاضل ' + daysAr(tu.trialDaysLeft) + '</span>' : '<span class="pl-badge">🎁 ببلاش</span>') +
       '<h3 class="pl-name">المجانية</h3><p class="pl-desc">جرّب Sellybot بكل مميزاته على متجرك قبل ما تدفع أي حاجة.</p>' +
       '<div class="pr"><b>ببلاش</b><small>لمدة ' + daysAr(days) + '</small></div>' +
       '<div class="pl-tot">مرة واحدة لكل متجر، من غير كارت ولا تحويل</div>' +
@@ -6206,6 +6212,7 @@
     var inPlan = waInPlanReq();   // the plan picked has WhatsApp inside: nothing to add, the number is only so we know it
     $("waAddTitle").textContent = inPlan ? "📱 الواتساب جوه الباقة" : "ضيف خدمة الواتساب";
     $("waAddOn").style.display = inPlan ? "none" : "";
+    $("waAddPrice").nextElementSibling.hidden = inPlan;   // «ج.م في الشهر» sat on «جوه الباقة» (the CRO review)
     $("waAddPhoneLbl").textContent = inPlan ? "رقم الواتساب اللي هتربطه بالمساعد (اختياري)" : "رقم الواتساب اللي هتربطه بالمساعد";
     if (inPlan) {
       $("waAdd").hidden = false; $("waRunNote").hidden = true;
@@ -6445,7 +6452,7 @@
               '<li><span>📅</span><span>باقة <b>' + name + '</b> بتبدأ لوحدها يوم <b>' + dateAr(start) + '</b>، لمدة ' + monthsAr(months) + '.</span></li>') +
       '<li><span>💰</span><span>بتدفع سعر باقة ' + name + ' (' + fmt(total) + ' ج.م) دلوقتي، والإدارة بتسجّلها تبدأ في ميعادها.</span></li></ul>' +
       '<div class="ex">مثال بأرقامك:</div>' +
-      (more ? '' : '<div class="calc-line">من النهارده لحد ' + dateAr(curEnds) + ' (فاضل ' + fmt(ch.days) + ' يوم): باقة <b>' + cur + '</b> زي ما هي</div>') +
+      (more ? '' : '<div class="calc-line">من النهارده لحد ' + dateAr(curEnds) + ' (فاضل ' + daysAr(ch.days) + '): باقة <b>' + cur + '</b> زي ما هي</div>') +
       '<div class="calc-line">من ' + dateAr(start) + ' لحد ' + dateAr(end) + ': باقة <b>' + name + '</b></div>' +
       (more ? '' : '<p class="hint">لو باقة ' + cur + ' فيها مميزات مش موجودة في ' + name + '، المميزات دي بتقف من يوم ' + dateAr(start) + '.</p>');
     $("rqExplain").hidden = false;
@@ -10005,6 +10012,9 @@
 
   function showNews() {
     if (newsShown || !NEWS.length || !me) return;
+    // a closed account (the trial or the plan ended): the lock card alone, the news would send it to pages it can't open (the CRO
+    // review, 2026-12-03). Not marked seen: once a plan opens it, what's recent shows then.
+    if (me.lock) return;
     newsShown = true;
     // an account that hasn't picked its plan yet (a new web sign-up; the user, 2026-12-03: «بعدها يختار الباقة الأول»): nothing covers
     // «باقتي». Every feature is new to it anyway, so what's there now counts as seen.
@@ -10012,7 +10022,10 @@
     var seen = lsGet("sb-news-seen"), fresh = [];
     for (var i = 0; i < NEWS.length && NEWS[i].id !== seen; i++) if (newsVisible(NEWS[i])) fresh.push(NEWS[i]);
     // only what's recent (a first visit, or a long time away, doesn't get the whole history)
-    fresh = fresh.filter(function (n) { return Date.now() - new Date(n.date).getTime() < (seen ? 60 : 21) * 864e5; }).slice(0, 5);
+    fresh = fresh.filter(function (n) { return Date.now() - new Date(n.date).getTime() < (seen ? 60 : 21) * 864e5; });
+    // and only what came after the account's first day: a new merchant isn't told about changes to things they never saw before
+    if (me.created) fresh = fresh.filter(function (n) { return String(n.date) > me.created; });
+    fresh = fresh.slice(0, 5);
     lsSet("sb-news-seen", NEWS_TOP);
     if (!fresh.length) return;
     var list = $("newsList"); list.innerHTML = "";
@@ -10026,9 +10039,9 @@
     });
     $("newsSub").textContent = fresh.length === 1 ? "حاجة جديدة نزلت لمتجرك" : fmt(fresh.length) + " حاجات جديدة نزلت لمتجرك";
     list.querySelectorAll("[data-news-tab]").forEach(function (b) { b.onclick = function () { closeNews(); go(b.dataset.newsTab); }; });
-    $("newsBox").hidden = false;
+    $("newsBox").hidden = false; showLiveChat(false);   // سيلّي's bubble sat on «تمام، يلا بينا» on a phone, like the other windows hide it
   }
-  function closeNews() { $("newsBox").hidden = true; }
+  function closeNews() { if (!$("newsBox").hidden) showLiveChat(true); $("newsBox").hidden = true; }
   $("newsOk").onclick = closeNews; $("newsClose").onclick = closeNews;
   $("newsBox").addEventListener("click", function (e) { if (e.target === $("newsBox")) closeNews(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("newsBox").hidden) closeNews(); });

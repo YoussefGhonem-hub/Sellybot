@@ -396,13 +396,14 @@ class _PlanScreenState extends State<PlanScreen> {
   // ---------- the plan now (renderMyPlan) ----------
   Widget _myPlan(BuildContext context, PlanCtx c) {
     final s = Sb.of(context), p = c.plan, tu = c.usage;
-    final pct = tu.n('pct').round();
+    // the trial's ring = the messages it used (the server says 100 once the days are over: «100%» over «٠ رسالة», the CRO review)
+    final pct = tu.b('trial') ? (tu.i('trialUsed') * 100 / (tu.i('msgLimit') > 0 ? tu.i('msgLimit') : 500)).clamp(0, 100).round() : tu.n('pct').round();
     final red = Pill(p.s('name').isEmpty ? 'التجربة خلصت' : 'الاشتراك خلص', color: s.err);
     final status = p.s('name').isEmpty
-        ? (tu.b('trialEnded') ? red : Pill('تجربة مجانية · فاضل ${fmt(tu.i('trialDaysLeft'))} يوم', color: s.info))
+        ? (tu.b('trialEnded') ? red : Pill('تجربة مجانية · فاضل ${plural(tu.i('trialDaysLeft'), 'يوم واحد', 'يومين', 'أيام', 'يوم')}', color: s.info))
         : p.b('expired')
             ? red
-            : Pill('شغالة · فاضل ${fmt(p.i('daysLeft'))} يوم', color: s.ok);
+            : Pill('شغالة · فاضل ${plural(p.i('daysLeft'), 'يوم واحد', 'يومين', 'أيام', 'يوم')}', color: s.ok);
     final line = p.s('name').isNotEmpty
         ? (p.b('expired') ? 'خلصت يوم ${dateAr(p.s('endsAt'))}. المساعد متوقف لحد ما تجدد.' : 'بتخلص يوم ${dateAr(p.s('endsAt'))}، وبعدها المساعد بيتوقف لحد ما تجدد.')
         : tu.b('trialEnded')
@@ -460,7 +461,7 @@ class _PlanScreenState extends State<PlanScreen> {
     if (p.s('name').isNotEmpty) {
       final pl = c.planById(p.i('id'));
       final dur = pl != null && pl.i('durationDays') > 0 ? pl.i('durationDays') : 30;
-      out.add(chip('💎', '${p.b('expired') ? 'باقتك خلصت يوم ' : 'باقتك بتخلص يوم '}${dateAr(p.s('endsAt'))}', p.b('expired') ? 'المساعد واقف لحد ما تجدّد' : 'فاضل ${fmt(p.i('daysLeft'))} يوم',
+      out.add(chip('💎', '${p.b('expired') ? 'باقتك خلصت يوم ' : 'باقتك بتخلص يوم '}${dateAr(p.s('endsAt'))}', p.b('expired') ? 'المساعد واقف لحد ما تجدّد' : 'فاضل ${plural(p.i('daysLeft'), 'يوم واحد', 'يومين', 'أيام', 'يوم')}',
           p.b('expired') ? 0 : p.i('daysLeft') * 100 / dur, p.b('expired') || p.i('daysLeft') <= 5, const Color(0xFF3B82F6)));
       // «السعر القديم»: its first months on this plan at the price it paid before the offer ended
       final lk = c.priceLock;
@@ -477,7 +478,7 @@ class _PlanScreenState extends State<PlanScreen> {
       if (next != null) out.add(chip('⬇️', 'باقة ${next.s('name')} بتبدأ يوم ${dateAr(next.s('startsAt'))}', 'لحد يوم ${dateAr(next.s('endsAt'))}', null, false, const Color(0xFF64748B)));
     } else if (tu.s('trialEnds').isNotEmpty) {
       out.add(chip('🎁', '${tu.b('trialEnded') ? 'التجربة خلصت يوم ' : 'التجربة بتخلص يوم '}${dateAr(tu.s('trialEnds'))}',
-          tu.b('trialEnded') ? (noSales ? 'المساعد واقف' : 'اختار باقة والمساعد يرجع يرد') : 'فاضل ${fmt(tu.i('trialDaysLeft'))} يوم · مرة واحدة بس', tu.b('trialEnded') ? 0 : tu.i('trialDaysLeft') * 100 / (tu.i('trialDays') > 0 ? tu.i('trialDays') : 7),
+          tu.b('trialEnded') ? (noSales ? 'المساعد واقف' : 'اختار باقة والمساعد يرجع يرد') : 'فاضل ${plural(tu.i('trialDaysLeft'), 'يوم واحد', 'يومين', 'أيام', 'يوم')} · مرة واحدة بس', tu.b('trialEnded') ? 0 : tu.i('trialDaysLeft') * 100 / (tu.i('trialDays') > 0 ? tu.i('trialDays') : 7),
           tu.b('trialEnded') || tu.i('trialDaysLeft') <= 5, Sb.of(context).brand));
     }
     if (sv.n('price') > 0 && !sv.b('always') && sv.s('until').isNotEmpty) {
@@ -485,7 +486,7 @@ class _PlanScreenState extends State<PlanScreen> {
       out.add(chip(
           '📱',
           sv.b('inPlan') ? 'الواتساب جوه باقتك لحد يوم ${dateAr(sv.s('until'))}' : '${sv.b('on') ? 'الواتساب بيتجدد يوم ' : 'الواتساب خلص يوم '}${dateAr(sv.s('until'))}',
-          sv.b('inPlan') ? 'بيتجدد مع الباقة' : sv.b('on') ? 'فاضل ${fmt(sv.i('daysLeft'))} يوم · تجديده لوحده' : 'المساعد مش بيرد على واتساب متجرك',
+          sv.b('inPlan') ? 'بيتجدد مع الباقة' : sv.b('on') ? 'فاضل ${plural(sv.i('daysLeft'), 'يوم واحد', 'يومين', 'أيام', 'يوم')} · تجديده لوحده' : 'المساعد مش بيرد على واتساب متجرك',
           sv.b('on') ? sv.i('daysLeft') * 100 / days : 0,
           !sv.b('on') || sv.i('daysLeft') <= warnDays,
           const Color(0xFF1FAE55)));

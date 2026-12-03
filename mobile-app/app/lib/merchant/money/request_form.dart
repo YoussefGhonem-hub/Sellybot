@@ -654,7 +654,7 @@ class _RequestScreenState extends State<RequestScreen> {
       ],
       IconLine('💰', Text('بتدفع سعر باقة $name (${nf(total)} ج.م) دلوقتي، والإدارة بتسجّلها تبدأ في ميعادها.')),
       _ex(context),
-      if (!more) _calc(context, 'من النهارده لحد ${dateAr(curEnds)} (فاضل ${fmt(x.i('days'))} يوم): باقة **$cur** زي ما هي'),
+      if (!more) _calc(context, 'من النهارده لحد ${dateAr(curEnds)} (فاضل ${plural(x.i('days'), 'يوم واحد', 'يومين', 'أيام', 'يوم')}): باقة **$cur** زي ما هي'),
       _calc(context, 'من ${dateAr(start)} لحد ${dateAr(end)}: باقة **$name**'),
       if (!more)
         Padding(

@@ -20,6 +20,7 @@ import '../../ui/guide.dart' show metaNudge;
 import '../../ui/kit.dart';
 import '../../ui/web_screen.dart';
 import '../channels/chat_kit.dart' show chatHome;
+import '../catalog/common.dart' show plural;
 import 'news_screen.dart';
 
 /// the dashboard's fmtSize: the data's characters as bytes (×2), in Arabic units
@@ -177,7 +178,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
         Kpi(
           label: 'الباقة',
           value: pl.s('name', 'تجربة مجانية'),
-          sub: pl.s('name').isEmpty ? (noSales ? 'التجربة المجانية' : 'اشترك في باقة عشان المساعد مايقفش') : pl.b('expired') ? (noSales ? 'خلصت' : 'خلصت، جدّدها من «باقتي»') : 'فاضل ${fmt(pl.i('daysLeft'))} يوم في باقتك',
+          sub: pl.s('name').isEmpty ? (noSales ? 'التجربة المجانية' : 'اشترك في باقة عشان المساعد مايقفش') : pl.b('expired') ? (noSales ? 'خلصت' : 'خلصت، جدّدها من «باقتي»') : 'فاضل ${plural(pl.i('daysLeft'), 'يوم واحد', 'يومين', 'أيام', 'يوم')} في باقتك',
           icon: '💎',
           onTap: () => context.push('/m/plan'),
         ),

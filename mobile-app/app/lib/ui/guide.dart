@@ -74,7 +74,8 @@ class LockBody extends StatelessWidget {
         ),
       ],
       const SizedBox(height: 20),
-      FilledButton(onPressed: () => openRoute('/m/plan'), child: Text(noSales ? 'تفاصيل باقتك' : (trial ? '💎 اختار باقتك' : '🔁 جدّد اشتراكك'))),
+      // the trial is over and nothing asked yet: straight to the plans (the web's planView "all"; the CRO review, 2026-12-03)
+      FilledButton(onPressed: () => openRoute(trial && !asked && !noSales ? '/m/plan?kind=plans' : '/m/plan'), child: Text(noSales ? 'تفاصيل باقتك' : (trial ? '💎 اختار باقتك' : '🔁 جدّد اشتراكك'))),
       const SizedBox(height: 8),
       OutlinedButton(onPressed: () => openRoute('/m/support'), child: const Text('💬 كلّم الدعم')),
       if (lk.b('shop') && Me.I.hasShop) ...[
