@@ -3,7 +3,8 @@
 //   - PfPage: a screen in tabs (the web's .pf-tabs), [tab] picks the first one open (?tab=chat), each tab kept while you look at another
 //   - PfNeed: «اربط متجرك الأول» on a tab that needs the store linked, with «🔗 روح للربط» (the first tab)
 //   - «ℹ️ معلومات» (the user, 2026-12-03: «الربط» holds the linking only): PfMore = «ℹ️ الربط بيعمل إيه؟ ←» on the link card (the
-//     second tab), PfWhy = the web's .why list (icon, bold line, small line), pfRule = which wins, the owner's files or the store
+//     last tab, the user later that day), PfWhy = the web's .why list (icon, bold line, small line), pfRule = which wins, the owner's
+//     files or the store; pfGo(context, key) opens a tab by its key; the messages / shipping / tracking parts are in pf_info.dart
 //   - ChatKit: the chat on the store's site = the embed line, the platform's steps and the store's domains (the web's #instCode, the
 //     [data-plat-steps] cards and #instDomains: POST api/store.ashx {allowedOrigins}, with the ones known from the store link one tap away)
 import 'package:go_router/go_router.dart';
@@ -31,7 +32,9 @@ class PfPage extends StatelessWidget {
       key: ValueKey(tabs.map((t) => t.$1).join(',')),   // a tab that comes or goes (🚚 with me.shipOut): a new controller
       length: tabs.length,
       initialIndex: start < 0 ? 0 : start,
-      child: SbPage(
+      child: _PfKeys(
+        keys: [for (final t in tabs) t.$1],
+        child: SbPage(
         title: title,
         actions: actions,
         bottom: TabBar(
@@ -50,9 +53,24 @@ class PfPage extends StatelessWidget {
         body: TabBarView(children: [
           for (final t in tabs) _Pane(key: PageStorageKey('pf-${t.$1}'), onRefresh: onRefresh, build: t.$3),
         ]),
+        ),
       ),
     );
   }
+}
+
+/// the tabs' keys, so a link opens a tab by its name (the tabs come and go with the plan: 📊, 🚚)
+class _PfKeys extends InheritedWidget {
+  final List<String> keys;
+  const _PfKeys({required this.keys, required super.child});
+  @override
+  bool updateShouldNotify(_PfKeys old) => old.keys.join(',') != keys.join(',');
+}
+
+/// open the tab [key] of the PfPage around [context] (the web's data-pf-go); nothing when that tab isn't there
+void pfGo(BuildContext context, String key) {
+  final i = context.dependOnInheritedWidgetOfExactType<_PfKeys>()?.keys.indexOf(key) ?? -1;
+  if (i >= 0) DefaultTabController.maybeOf(context)?.animateTo(i);
 }
 
 /// a tab's list, pull to refresh, kept alive while another tab is open (a half-typed field stays)
@@ -85,7 +103,7 @@ class PfLead extends StatelessWidget {
 /// the files win over the store's data (the web's .src-rule)
 const pfRule = '⚖️ لو نفس المعلومة موجودة في ملفاتك وفي متجرك (Shopify أو EasyOrders) ومختلفة، المساعد بياخد بكلام ملفاتك. ولو مش موجودة في ملفاتك، بياخدها من متجرك.';
 
-/// «ℹ️ الربط بيعمل إيه؟ ←» on the link card: the «ℹ️ معلومات» tab (always the second one)
+/// «ℹ️ الربط بيعمل إيه؟ ←» on the link card: the «ℹ️ معلومات» tab (the last one since 2026-12-03, the user)
 class PfMore extends StatelessWidget {
   const PfMore({super.key});
   @override
@@ -94,7 +112,7 @@ class PfMore extends StatelessWidget {
         child: TextButton(
           // a small link under the card's title, not a 48dp button with its own empty band
           style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4), minimumSize: const Size(0, 32), tapTargetSize: MaterialTapTargetSize.shrinkWrap, visualDensity: VisualDensity.compact),
-          onPressed: () => DefaultTabController.maybeOf(context)?.animateTo(1),
+          onPressed: () => pfGo(context, 'info'),
           child: const Text('ℹ️ الربط بيعمل إيه؟ ←'),
         ),
       );

@@ -1,7 +1,10 @@
-// Shopify / EasyOrders in tabs, «ضيفه لمتجرك» → «🌐 موقع تاني», and «ℹ️ معلومات» beside «🔗 الربط» (the user, 2026-12-03). The owner has Shopify fully linked and EasyOrders
+// Shopify / EasyOrders in tabs, «ضيفه لمتجرك» → «🌐 موقع تاني», and «ℹ️ معلومات» as the last tab with the messages, the shipping companies and «طلبي فين؟» (the user,
+// 2026-12-03). The owner has Shopify fully linked and EasyOrders
 // not linked (set on the test site's database before the run). Owner only:
 //   flutter drive --driver=test_driver/integration_test.dart --target=integration_test/store_tabs_test.dart --no-enable-impeller \
 //     --dart-define=SB_BASE=http://localhost:6250 --dart-define=SB_OWNER=<owner email> --dart-define=SB_OWNER_PASS=<password>
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -41,6 +44,20 @@ void main() {
         expect(t.getRect(f).right <= t.view.physicalSize.width / t.view.devicePixelRatio && t.getRect(f).left >= 0, true, reason: '«$label» fits on the screen');
         await t.tap(f);
         await wait(t, 1800);
+      }
+      // the open tab's list scrolls down to [text] (the list builds lazily, so a far card isn't there before); drags, not
+      // scrollUntilVisible (the app animates forever: parity_test.dart's reveal)
+      Future<void> scrollTo(String text) async {
+        final list = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).hitTestable();
+        final want = find.textContaining(text, skipOffstage: false);
+        for (var i = 0; i < 25 && want.evaluate().isEmpty; i++) {
+          await t.drag(list.first, const Offset(0, -400), warnIfMissed: false);
+          await wait(t, 400);
+        }
+        final els = want.evaluate().toList();
+        if (els.isEmpty) throw StateError('not on the screen after scrolling: $text');
+        unawaited(Scrollable.ensureVisible(els.first, alignment: .15));
+        await wait(t, 900);
       }
 
       step('owner sign in');
@@ -92,7 +109,24 @@ void main() {
       expect(shows('الربط بيعمل إيه؟') && shows('ملفاتك'), true, reason: 'what the link does + which wins');
       expect(has('ليه الربط الكامل أحسن من السريع؟') && has('الكمية بالظبط'), true, reason: 'why the full link');
       expect(shows('اربط متجرك على Shopify'), false, reason: 'no link card on «معلومات»');
+      expect((t.widget<TabBar>(find.byType(TabBar)).tabs.last as Tab).text, 'ℹ️ معلومات', reason: '«معلومات» is the last tab');
       await binding.takeScreenshot('st-5b-shop-info');
+
+      step('Shopify «معلومات»: the messages, the shipping companies, «طلبي فين؟»');
+      await scrollTo('الرسايل بتمشي إزاي؟');
+      expect(shows('الزبون طلب') && shows('للزبون'), true, reason: 'the order\'s way, who gets each message');
+      await binding.takeScreenshot('st-5c-shop-msgs');
+      await scrollTo('شركة الشحن كبّرت حجم الشحنة');
+      expect(has('إنت شحنته «Small»، وبوسطة سجّلته «Large»'), true, reason: 'the size message as it goes');
+      await binding.takeScreenshot('st-5d-shop-msgs2');
+      await scrollTo('شركات الشحن: بتستفيد إيه؟');
+      await binding.takeScreenshot('st-5e-shop-ship');
+      await scrollTo('«طلبي فين؟»: الزبون يعرف لوحده');
+      expect(has('وشركة الشحن ولينك التتبع'), true, reason: 'Shopify gives the carrier and the tracking link');
+      await binding.takeScreenshot('st-5f-shop-track');
+      await t.tap(find.text('📲 الطلبات والواتساب ←').hitTestable().first);
+      await wait(t, 1800);
+      expect(shows('📲 تأكيد الطلبات على واتساب'), true, reason: 'the link inside «معلومات» opens «📲 الطلبات»');
 
       step('EasyOrders ?tab=orders, not linked: «اربط متجرك الأول»');
       router.go('/m/easyorders?tab=orders');
@@ -108,8 +142,16 @@ void main() {
       step('EasyOrders «ℹ️ معلومات»: the key + webhook and the comparison');
       await tab('ℹ️ معلومات');
       expect(shows('الربط محتاج حاجتين: API Key و Webhook'), true, reason: 'what the link needs');
-      expect(has('هتاخد إيه من EasyOrders، وإيه اللي في Shopify بس؟') && has('ليه EasyOrders أقل؟'), true, reason: 'the comparison, open');
       await binding.takeScreenshot('st-8-eo-info');
+      await scrollTo('الرسايل بتمشي إزاي؟');
+      await scrollTo('الأوردر خرج للتوصيل');
+      expect(has('«In delivery»'), true, reason: 'EasyOrders\' delivery-day words');
+      await binding.takeScreenshot('st-8b-eo-msgs');
+      await scrollTo('«طلبي فين؟»: الزبون يعرف لوحده');
+      expect(has('مابتدّيناش اسم شركة الشحن ولا رقم التتبع'), true, reason: 'EasyOrders gives no carrier name');
+      await scrollTo('ليه EasyOrders أقل؟');
+      expect(has('هتاخد إيه من EasyOrders، وإيه اللي في Shopify بس؟'), true, reason: 'the comparison, open');
+      await binding.takeScreenshot('st-8c-eo-cmp');
       say('ALL GOOD');
     } catch (e) {
       say('FAILED at «$at»: $e');

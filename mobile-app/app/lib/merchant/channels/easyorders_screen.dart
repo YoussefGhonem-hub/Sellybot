@@ -4,8 +4,9 @@
 //     the app is in front) until the key has arrived and the products are in; or «🔑 ربط بـ API Key» (connect {key, url}). Linked: the
 //     state, the webhook link with «انسخ» (when EasyOrders hasn't sent an order yet), the store's link with «🔄 حدّث دلوقتي» (sync {url}),
 //     «افتح المتجر ↗», «إلغاء الربط» (disconnect, red). The linking only (the user, 2026-12-03), with «ℹ️ الربط بيعمل إيه؟ ←»
-//   - «ℹ️ معلومات»: what the link does + which wins (pfRule), the key and the webhook, what EasyOrders gives compared with Shopify,
-//     «✍️ اكتب معلومات الشحن» (a ready text in «داتا المتجر»), and the data pulled from it
+//   - «ℹ️ معلومات» (the last tab): what the link does + which wins (pfRule), the key and the webhook, the messages / shipping
+//     companies / «طلبي فين؟» (pfInfoMore), what EasyOrders gives compared with Shopify, «✍️ اكتب معلومات الشحن» (a ready text in
+//     «داتا المتجر»), and the data pulled from it
 //   - «💬 الشات في متجرك»: the embed line, EasyOrders' steps and the domains (ChatKit)
 //   - «📲 الطلبات والواتساب»: «تتبع الأوردرات في الشات» (orders {enabled}), «📲 تأكيد الطلبات على واتساب» (confirm {enabled, scope},
 //     follow), «🚚 رسالة يوم التوصيل» (delivery {enabled})
@@ -19,6 +20,7 @@ import 'chat_kit.dart';
 import 'common.dart';
 import 'confirm_parts.dart';
 import 'data_screen.dart' show SyncedParts;
+import 'pf_info.dart';
 import 'ship_out.dart';
 import 'shopify_screen.dart' show shipTab;
 
@@ -113,7 +115,6 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
                 actions: [IconButton(tooltip: 'حدّث', icon: const Icon(Icons.refresh_rounded), onPressed: _refresh)],
                 tabs: [
                   ('link', '🔗 الربط${eo.b('connected') ? ' ✓' : ''}', _link),
-                  ('info', 'ℹ️ معلومات', _info),
                   ('chat', '💬 الشات${chatOn('easyorders') ? ' ✓' : ''}', (c) => const [
                         PfLead('💬 فقاعة شات على متجرك: الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. 3 خطوات: انسخ الكود، حطه في EasyOrders، وضيف لينك متجرك.'),
                         ChatKit(plat: 'easyorders'),
@@ -121,6 +122,7 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
                   ('orders', '📲 الطلبات', _orders),
                   if (Me.I.can('stats')) ('stats', '📊 التحليلات', (c) => [StatsLink(src: 'eo', name: 'EasyOrders', linked: eo.b('connected'))]),
                   if (shipTab()) ('ship', '🚚 الشحن', _ship),
+                  ('info', 'ℹ️ معلومات', _info),   // the last tab (the user, 2026-12-03)
                 ],
               ),
       );
@@ -184,6 +186,7 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
           Text('🔒 بنقرا بس، ومش بنغيّر غير حالة الأوردر اللي الزبون نفسه أكده أو لغاه. المفتاح بيتحفظ متشفّر، وتقدر توقفه من EasyOrders في أي وقت.', style: TextStyle(color: s.muted, fontSize: 13, height: 1.5)),
         ],
       ),
+      ...pfInfoMore(context, shopify: false),   // the messages, the shipping companies, «طلبي فين؟»
       _compare(context),
       if (eo.b('connected')) const SyncedParts(type: 'easyorders', title: '🟢 الداتا اللي اتسحبت من EasyOrders'),
     ];

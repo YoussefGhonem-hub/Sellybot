@@ -1020,6 +1020,25 @@
   .pf-info .eo-needs{margin-bottom:12px}
   .pf-info .eo-safe{margin:0}
   .pf-info .src-rule{margin:0}
+  /* «الرسايل بتمشي إزاي؟»: the order's way, one step under the other on a line, who gets each message in a pill */
+  .pf-steps{list-style:none;margin:0;padding:0}
+  .pf-steps > li{position:relative;display:grid;grid-template-columns:38px minmax(0,1fr);gap:12px;padding:0 0 16px}
+  .pf-steps > li::before{content:"";position:absolute;inset-inline-start:18px;top:40px;bottom:2px;width:2px;border-radius:2px;background:var(--line)}
+  .pf-steps > li:not(:has(~ li:not([hidden]):not(.pv-off))){padding-bottom:0}
+  .pf-steps > li:not(:has(~ li:not([hidden]):not(.pv-off)))::before{display:none}
+  .pf-steps .st-ic{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:17px;background:color-mix(in srgb,var(--brand) 12%,var(--card))}
+  .pf-steps .st-tx{min-width:0;padding-top:8px}
+  .pf-steps .st-tx > b{font-size:14.5px;margin-inline-end:4px}
+  .pf-steps .st-tx p{margin:4px 0 0;font-size:13px;line-height:1.75;color:var(--muted)}
+  .pf-steps .st-tx p b{color:var(--ink)}
+  .pf-who{display:inline-block;font-size:11.5px;font-weight:700;line-height:1.5;padding:1px 9px;border-radius:99px;margin-inline-start:5px;vertical-align:1px}
+  .pf-who.cu{background:color-mix(in srgb,var(--ok) 14%,var(--card));color:var(--ok)}
+  .pf-who.me{background:color-mix(in srgb,var(--brand) 14%,var(--card));color:var(--brand)}
+  .pf-who.in{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+  .pf-steps .pf-quote{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--line);color:var(--ink);font-size:13px;line-height:1.8}
+  .pf-also{display:flex;flex-direction:column;gap:5px;margin:14px 0 0;padding:12px 14px;border-radius:14px;background:var(--soft);border:1px solid var(--line);font-size:13.5px;line-height:1.7}
+  .pf-foot{margin:14px 0 0;font-size:13.5px;line-height:1.8;color:var(--muted)}
+  .pf-foot .pf-more{white-space:normal}
   .eo-cmp .eo-cmp-h{padding:16px 18px;margin:0}
   .pf-more{font-weight:600;color:var(--brand);text-decoration:none;white-space:nowrap}
   .pf-more:hover{text-decoration:underline}
@@ -2834,11 +2853,12 @@
     <div class="wa-warn" id="bothWarn" hidden style="margin:12px 2px 0">⚠️ متجرك مربوط بـ Shopify و EasyOrders، وباقتك دلوقتي بتسمح بمتجر واحد بس. الاتنين هيفضلوا شغالين، بس داتا المتجرين بتستهلك من رصيد رسايلك أكتر. رقّي باقتك من «باقتي»، أو ألغي ربط واحد منهم.</div>
     <div class="ptabs pf-tabs" id="shopTabs" role="tablist" aria-label="أقسام صفحة Shopify">
       <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true">🔗</span>الربط <i class="src-dot" id="shopTabLink"></i></button>
-      <button type="button" role="tab" data-pf="info" aria-selected="false"><span class="pf-ic" aria-hidden="true">ℹ️</span>معلومات</button>
       <button type="button" role="tab" data-pf="chat" aria-selected="false"><span class="pf-ic" aria-hidden="true">💬</span>الشات في متجرك <i class="src-dot" id="shopTabChat"></i></button>
       <button type="button" role="tab" data-pf="orders" aria-selected="false"><span class="pf-ic" aria-hidden="true">📲</span>الطلبات والواتساب</button>
       <button type="button" role="tab" data-pf="stats" aria-selected="false"><span class="pf-ic" aria-hidden="true">📊</span>التحليلات</button>
       <button type="button" role="tab" data-pf="ship" aria-selected="false" hidden><span class="pf-ic" aria-hidden="true">🚚</span>شركات الشحن</button>
+      <!-- «معلومات» is the last tab (the user, 2026-12-03) -->
+      <button type="button" role="tab" data-pf="info" aria-selected="false"><span class="pf-ic" aria-hidden="true">ℹ️</span>معلومات</button>
     </div>
     <!-- source 2: Shopify -->
     <div id="srcShop">
@@ -2926,6 +2946,53 @@
             <li><span>🔒</span><div><b>تحت سيطرتك</b><small>مش بنعدّل حاجة في متجرك، غير إننا نلغي الأوردر اللي الزبون نفسه رفضه (لو فعّلت تأكيد الطلبات). مش بنشوف بيانات الدفع، والمفتاح بيتحفظ متشفّر، وتقدر توقفه من Shopify في أي وقت.</small></div></li>
           </ul>
           </div>
+        </section>
+        <!-- what the merchant gets from the messages, the shipping companies and the tracking (the user, 2026-12-03); .pf-ship-only
+             follows the «🚚 شركات الشحن» tab (pfState) -->
+        <section class="card">
+          <div class="pf-ihead"><span class="ic" aria-hidden="true">📲</span><span class="tx"><b>الرسايل بتمشي إزاي؟</b><small>من ساعة ما الزبون يطلب من متجرك على Shopify لحد ما الأوردر يتسلّم: إمتى بتتبعت رسالة، ولمين. كلها محتاجة الربط الكامل.</small></span></div>
+          <ol class="pf-steps">
+            <li><span class="st-ic" aria-hidden="true">🛒</span><div class="st-tx"><b>الزبون طلب</b><span class="pf-who cu">للزبون</span>
+              <p>رسالة فيها تفاصيل طلبه. يرد بـ <b>1</b> يأكد أو <b>2</b> يلغي، والإلغاء بيتنفذ في Shopify لوحده. أقل أوردرات وهمية ومرتجعات.</p></div></li>
+            <li><span class="st-ic" aria-hidden="true">⏰</span><div class="st-tx"><b>الزبون مردّش</b><span class="pf-who cu">للزبون</span><span class="pf-who me">ليك</span>
+              <p>تذكير واحد بعد ساعة أو 3 أو 6 ساعات، إنت بتختار. ولو فضل مردّش، يوصلك تنبيه تكلّمه، أو يوصل لفريقك بالدور. ومش بنبعت بالليل.</p></div></li>
+            <li data-feat="delivery"><span class="st-ic" aria-hidden="true">🚚</span><div class="st-tx"><b>الأوردر خرج للتوصيل</b><span class="pf-who cu">للزبون</span>
+              <p>رسالة إن المندوب جايله النهارده، يجهّز المبلغ ويخلّي موبايله جنبه. بتتبعت لما شركة الشحن تحدّث الشحنة في Shopify لـ «Out for delivery»، وبتقلّل الأوردرات اللي بترجع عشان الزبون مارَدّش على المندوب.</p></div></li>
+            <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">📵</span><div class="st-tx"><b>التسليم فشل</b><span class="pf-who cu">للزبون</span><span class="pf-who me">ليك</span>
+              <p>يوصلك السبب اللي المندوب كتبه، والزبون يوصله «رسالة الإنقاذ» يقولنا فيها إيه المشكلة، ولو ردّ بنبعتلك ردّه. فتلحق الأوردر قبل ما يرجع.</p></div></li>
+            <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">↩️</span><div class="st-tx"><b>الشحنة راجعة أو اتلغت أو ضاعت</b><span class="pf-who me">ليك</span>
+              <p>تنبيه على الواتساب وفي الأبلكيشن 🔔، عشان مفيش مرتجع يفوتك.</p></div></li>
+            <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">📏</span><div class="st-tx"><b>شركة الشحن كبّرت حجم الشحنة</b><span class="pf-who me">ليك</span>
+              <p>لو سجّلتها أكبر أو أتقل من اللي بعته، يوصلك:</p>
+              <p class="pf-quote">⚠️ أوردر #1043 (أحمد محمد): إنت شحنته «Small»، وبوسطة سجّلته «Large». ده ممكن يزوّد عليك مصاريف الشحن حوالي 25 ج.م. لو الحجم ده غلط، كلّم بوسطة واطلب مراجعته.</p></div></li>
+            <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">✅</span><div class="st-tx"><b>اتسلّم أو رجع</b><span class="pf-who in">في «زبايني»</span>
+              <p>حالة الأوردر ونسبة استلام الزبون بتتحدث لوحدها من شركة الشحن، فتعرف مين بيستلم ومين بيرجّع.</p></div></li>
+          </ol>
+          <div class="pf-also" data-feat="carts restock"><b>ومن «🚀 مميزات الواتساب» في صفحة الواتساب كمان:</b>
+            <span data-feat="carts">🛒 الزبون اللي ساب منتجات في السلة ومكمّلش الطلب يوصله تذكير.</span>
+            <span data-feat="restock">🔔 الزبون اللي سأل على منتج خلصان يوصله رسالة أول ما يرجع.</span></div>
+          <p class="pf-foot">💡 رسايل الزبون كلها بتطلع من <b>رقم واتساب متجرك</b>، فلازم يكون مربوط من صفحة الواتساب. وكل رسالة ليها زرار تشغّلها أو تقفلها بيه في <a href="#" class="pf-more" data-pf-go="orders">📲 الطلبات والواتساب ←</a><span class="pf-ship-only" hidden> و<a href="#" class="pf-more" data-pf-go="ship">🚚 شركات الشحن ←</a></span></p>
+        </section>
+        <section class="card pf-ship-only" hidden>
+          <div class="pf-ihead"><span class="ic" aria-hidden="true">🚚</span><span class="tx"><b>شركات الشحن: بتستفيد إيه؟</b><small>اربط حسابك على بوسطة أو ShipBlu أو J&amp;T أو أرامكس، وإحنا نتابع شحنات أوردرات Shopify بتاعتك بدالك.</small></span></div>
+          <div class="why"><ul>
+            <li><span>🔎</span><div><b>من غير ما تكتب حاجة</b><small>بنلاقي الشحنة لوحدنا من رقم التتبع اللي أبلكيشن شركة الشحن بيكتبه على الأوردر في Shopify. ولو عندك رقم بوليصة تاني، تكتبه بنفسك.</small></div></li>
+            <li><span>📵</span><div><b>تعرف ليه الأوردر مااتسلّمش</b><small>السبب يوصلك على الواتساب أول ما المندوب يكتبه، والزبون يوصله «رسالة الإنقاذ»، فتلحق الأوردر قبل ما يرجع.</small></div></li>
+            <li><span>↩️</span><div><b>مفيش مرتجع يفوتك</b><small>لو الشحنة راجعة أو اتلغت أو ضاعت أو اتعطّلت عند الشركة، يوصلك تنبيه.</small></div></li>
+            <li><span>📏</span><div><b>الشركة ماتكبّرش الحجم عليك</b><small>لو سجّلت الشحنة أكبر أو أتقل من اللي كانت عليه قبل ما تستلمها، بنقولك رقم الأوردر وقد إيه ممكن تزوّد عليك. وتقدر ترفع كشف حساب الشركة ونراجعه كله.</small></div></li>
+            <li><span>👥</span><div><b>«زبايني» من الشركة نفسها</b><small>حالة كل أوردر (اتشحن، اتسلّم، رجع) ونسبة استلام كل زبون بتتحدث من شركة الشحن.</small></div></li>
+            <li><span>🔒</span><div><b>مفاتيحك في أمان</b><small>بتتحفظ متشفّرة، ولما تفصل الشركة بتتمسح. ولكل شركة زرار تقفل بيه رسالة الزبون، وزرار للتنبيهات.</small></div></li>
+          </ul></div>
+          <p class="pf-foot"><a href="#" class="pf-more" data-pf-go="ship">🚚 اربط شركة الشحن ←</a></p>
+        </section>
+        <section class="card" data-feat="tracking">
+          <div class="pf-ihead"><span class="ic" aria-hidden="true">📍</span><span class="tx"><b>«طلبي فين؟»: الزبون يعرف لوحده</b><small>بدل ما يكلّمك ويسألك، يسأل المساعد في الشات أو على الواتساب.</small></span></div>
+          <div class="why"><ul>
+            <li><span>💬</span><div><b>يسأل ويعرف في ثانية</b><small>المساعد يقوله حالة أوردره وشركة الشحن ولينك التتبع.</small></div></li>
+            <li><span>🔒</span><div><b>محدش يشوف أوردر حد تاني</b><small>المساعد مابيقولش أي تفاصيل غير لما الزبون يكتب رقم الأوردر والإيميل أو الموبايل اللي طلب بيه وتطابق، ومحاولات التخمين ليها حد.</small></div></li>
+            <li class="pf-ship-only" hidden><span>🚚</span><div><b>وإنت كمان بتتابع</b><small>كل شحنة وحالتها وآخر تحديث من الشركة في «🚚 شركات الشحن».</small></div></li>
+          </ul></div>
+          <p class="pf-foot">بيشتغل مع الربط الكامل، وبتشغّله من <a href="#" class="pf-more" data-pf-go="orders">📲 الطلبات والواتساب ←</a></p>
         </section>
         <div id="shopDataWrap" hidden>
           <div class="list-head"><h3><img class="plogo-i" src="logo-shopify.svg" alt=""> الداتا اللي اتسحبت من Shopify</h3><span class="hint" style="margin:0">بتتحدث لوحدها، ومش بتتعدّل من هنا</span></div>
@@ -3030,11 +3097,11 @@
     <div class="wa-warn" id="bothWarn2" hidden style="margin:12px 2px 0">⚠️ متجرك مربوط بـ Shopify و EasyOrders، وباقتك دلوقتي بتسمح بمتجر واحد بس. الاتنين هيفضلوا شغالين، بس داتا المتجرين بتستهلك من رصيد رسايلك أكتر. رقّي باقتك من «باقتي»، أو ألغي ربط واحد منهم.</div>
     <div class="ptabs pf-tabs" id="eoTabs" role="tablist" aria-label="أقسام صفحة EasyOrders">
       <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true">🔗</span>الربط <i class="src-dot" id="eoTabLink"></i></button>
-      <button type="button" role="tab" data-pf="info" aria-selected="false"><span class="pf-ic" aria-hidden="true">ℹ️</span>معلومات</button>
       <button type="button" role="tab" data-pf="chat" aria-selected="false"><span class="pf-ic" aria-hidden="true">💬</span>الشات في متجرك <i class="src-dot" id="eoTabChat"></i></button>
       <button type="button" role="tab" data-pf="orders" aria-selected="false"><span class="pf-ic" aria-hidden="true">📲</span>الطلبات والواتساب</button>
       <button type="button" role="tab" data-pf="stats" aria-selected="false"><span class="pf-ic" aria-hidden="true">📊</span>التحليلات</button>
       <button type="button" role="tab" data-pf="ship" aria-selected="false" hidden><span class="pf-ic" aria-hidden="true">🚚</span>شركات الشحن</button>
+      <button type="button" role="tab" data-pf="info" aria-selected="false"><span class="pf-ic" aria-hidden="true">ℹ️</span>معلومات</button>
     </div>
     <!-- source 3: EasyOrders -->
     <div id="srcEo">
@@ -3146,6 +3213,51 @@
           </div>
           <div class="eo-howto"><span aria-hidden="true">⚡</span><div><b>مع «ربط بضغطة»، EasyOrders بتعمل الاتنين لوحدها.</b><small>ومع «ربط بـ API Key» بتعملهم بإيدك في دقيقتين، والخطوات في «🔗 الربط».</small></div></div>
           <p class="eo-safe">🔒 بنقرا بس، ومش بنغيّر غير حالة الأوردر اللي الزبون نفسه أكده أو لغاه. المفتاح بيتحفظ متشفّر، وتقدر توقفه من EasyOrders في أي وقت.</p>
+        </section>
+        <!-- the messages, the shipping companies and the tracking, the same way as Shopify's (the user, 2026-12-03) -->
+        <section class="card">
+          <div class="pf-ihead"><span class="ic" aria-hidden="true">📲</span><span class="tx"><b>الرسايل بتمشي إزاي؟</b><small>من ساعة ما الزبون يطلب من متجرك على EasyOrders لحد ما الأوردر يتسلّم: إمتى بتتبعت رسالة، ولمين.</small></span></div>
+          <ol class="pf-steps">
+            <li><span class="st-ic" aria-hidden="true">🛒</span><div class="st-tx"><b>الزبون طلب</b><span class="pf-who cu">للزبون</span>
+              <p>أول ما الـ Webhook يبلّغنا بالطلب، يوصل للزبون رسالة فيها تفاصيل طلبه. يرد بـ <b>1</b> يأكد أو <b>2</b> يلغي، وحالة الأوردر بتتغيّر في EasyOrders لوحدها. أقل أوردرات وهمية ومرتجعات.</p></div></li>
+            <li><span class="st-ic" aria-hidden="true">⏰</span><div class="st-tx"><b>الزبون مردّش</b><span class="pf-who cu">للزبون</span><span class="pf-who me">ليك</span>
+              <p>تذكير واحد بعد ساعة أو 3 أو 6 ساعات، إنت بتختار. ولو فضل مردّش، يوصلك تنبيه تكلّمه، أو يوصل لفريقك بالدور. ومش بنبعت بالليل.</p></div></li>
+            <li data-feat="delivery"><span class="st-ic" aria-hidden="true">🚚</span><div class="st-tx"><b>الأوردر خرج للتوصيل</b><span class="pf-who cu">للزبون</span>
+              <p>رسالة إن طلبه خرج مع شركة الشحن، والمبلغ اللي يجهّزه، ويخلّي موبايله جنبه. بتتبعت أول ما حالة الأوردر في EasyOrders تبقى «In delivery»، ولو شركة الشحن مش بتغيّرها لوحدها غيّرها إنت. بتقلّل الأوردرات اللي بترجع عشان الزبون مارَدّش على المندوب.</p></div></li>
+            <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">📵</span><div class="st-tx"><b>التسليم فشل</b><span class="pf-who cu">للزبون</span><span class="pf-who me">ليك</span>
+              <p>يوصلك السبب اللي المندوب كتبه، والزبون يوصله «رسالة الإنقاذ» يقولنا فيها إيه المشكلة، ولو ردّ بنبعتلك ردّه. فتلحق الأوردر قبل ما يرجع.</p></div></li>
+            <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">↩️</span><div class="st-tx"><b>الشحنة راجعة أو اتلغت أو ضاعت</b><span class="pf-who me">ليك</span>
+              <p>تنبيه على الواتساب وفي الأبلكيشن 🔔، عشان مفيش مرتجع يفوتك.</p></div></li>
+            <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">📏</span><div class="st-tx"><b>شركة الشحن كبّرت حجم الشحنة</b><span class="pf-who me">ليك</span>
+              <p>لو سجّلتها أكبر أو أتقل من اللي بعته، يوصلك:</p>
+              <p class="pf-quote">⚠️ أوردر #1043 (أحمد محمد): إنت شحنته «Small»، وبوسطة سجّلته «Large». ده ممكن يزوّد عليك مصاريف الشحن حوالي 25 ج.م. لو الحجم ده غلط، كلّم بوسطة واطلب مراجعته.</p></div></li>
+            <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">✅</span><div class="st-tx"><b>اتسلّم أو رجع</b><span class="pf-who in">في «زبايني»</span>
+              <p>حالة الأوردر ونسبة استلام الزبون بتتحدث لوحدها من شركة الشحن، فتعرف مين بيستلم ومين بيرجّع.</p></div></li>
+          </ol>
+          <div class="pf-also" data-feat="restock"><b>ومن «🚀 مميزات الواتساب» في صفحة الواتساب كمان:</b>
+            <span>🔔 الزبون اللي سأل على منتج خلصان يوصله رسالة أول ما يرجع.</span></div>
+          <p class="pf-foot">💡 رسايل الزبون كلها بتطلع من <b>رقم واتساب متجرك</b>، فلازم يكون مربوط من صفحة الواتساب. وكل رسالة ليها زرار تشغّلها أو تقفلها بيه في <a href="#" class="pf-more" data-pf-go="orders">📲 الطلبات والواتساب ←</a><span class="pf-ship-only" hidden> و<a href="#" class="pf-more" data-pf-go="ship">🚚 شركات الشحن ←</a></span></p>
+        </section>
+        <section class="card pf-ship-only" hidden>
+          <div class="pf-ihead"><span class="ic" aria-hidden="true">🚚</span><span class="tx"><b>شركات الشحن: بتستفيد إيه؟</b><small>اربط حسابك على بوسطة أو ShipBlu أو J&amp;T أو أرامكس، وإحنا نتابع شحنات أوردرات EasyOrders بتاعتك بدالك.</small></span></div>
+          <div class="why"><ul>
+            <li><span>🔎</span><div><b>من غير ما تكتب حاجة</b><small>أول ما الأوردر يبقى «في الشحن» على EasyOrders بندوّر على شحنته عند بوسطة وShipBlu لوحدنا. ومع J&amp;T وأرامكس بتكتب رقم البوليصة بنفسك.</small></div></li>
+            <li><span>📵</span><div><b>تعرف ليه الأوردر مااتسلّمش</b><small>السبب يوصلك على الواتساب أول ما المندوب يكتبه، والزبون يوصله «رسالة الإنقاذ»، فتلحق الأوردر قبل ما يرجع.</small></div></li>
+            <li><span>↩️</span><div><b>مفيش مرتجع يفوتك</b><small>لو الشحنة راجعة أو اتلغت أو ضاعت أو اتعطّلت عند الشركة، يوصلك تنبيه.</small></div></li>
+            <li><span>📏</span><div><b>الشركة ماتكبّرش الحجم عليك</b><small>لو سجّلت الشحنة أكبر أو أتقل من اللي كانت عليه قبل ما تستلمها، بنقولك رقم الأوردر وقد إيه ممكن تزوّد عليك. وتقدر ترفع كشف حساب الشركة ونراجعه كله.</small></div></li>
+            <li><span>👥</span><div><b>«زبايني» من الشركة نفسها</b><small>حالة كل أوردر (اتشحن، اتسلّم، رجع) ونسبة استلام كل زبون بتتحدث من شركة الشحن.</small></div></li>
+            <li><span>🔒</span><div><b>مفاتيحك في أمان</b><small>بتتحفظ متشفّرة، ولما تفصل الشركة بتتمسح. ولكل شركة زرار تقفل بيه رسالة الزبون، وزرار للتنبيهات.</small></div></li>
+          </ul></div>
+          <p class="pf-foot"><a href="#" class="pf-more" data-pf-go="ship">🚚 اربط شركة الشحن ←</a></p>
+        </section>
+        <section class="card" data-feat="tracking">
+          <div class="pf-ihead"><span class="ic" aria-hidden="true">📍</span><span class="tx"><b>«طلبي فين؟»: الزبون يعرف لوحده</b><small>بدل ما يكلّمك ويسألك، يسأل المساعد في الشات أو على الواتساب.</small></span></div>
+          <div class="why"><ul>
+            <li><span>💬</span><div><b>يسأل ويعرف في ثانية</b><small>المساعد يقوله حالة أوردره (اتأكد، بيتجهز، خرج مع شركة الشحن…) والمنتجات والإجمالي. EasyOrders مابتدّيناش اسم شركة الشحن ولا رقم التتبع.</small></div></li>
+            <li><span>🔒</span><div><b>محدش يشوف أوردر حد تاني</b><small>المساعد مابيقولش أي تفاصيل غير لما الزبون يكتب رقم الأوردر والموبايل اللي طلب بيه وتطابق، ومحاولات التخمين ليها حد.</small></div></li>
+            <li class="pf-ship-only" hidden><span>🚚</span><div><b>وإنت كمان بتتابع</b><small>كل شحنة وحالتها وآخر تحديث من الشركة في «🚚 شركات الشحن».</small></div></li>
+          </ul></div>
+          <p class="pf-foot">بتشغّله من <a href="#" class="pf-more" data-pf-go="orders">📲 الطلبات والواتساب ←</a></p>
         </section>
         <section class="card eo-cmp" id="eoCmp">
           <div class="pf-ihead eo-cmp-h">
@@ -6685,6 +6797,7 @@
     // before the link, what they'll do; the section itself is drawn once linked (me.shipOut, loadShip)
     var soCan = me.shipOutCan !== undefined ? !!me.shipOutCan : !!me.shipOut;
     document.querySelectorAll('#shopTabs [data-pf="ship"], #eoTabs [data-pf="ship"]').forEach(function (b) { b.hidden = !soCan; });
+    document.querySelectorAll(".pf-ship-only").forEach(function (el) { el.hidden = !soCan; });   // «ℹ️ معلومات»: what the companies give
     $("shopShipNeed").hidden = shOn; $("eoShipNeed").hidden = eoOn;
     // «📊 التحليلات»: the plan's "stats" (employees never have it)
     document.querySelectorAll('#shopTabs [data-pf="stats"], #eoTabs [data-pf="stats"]').forEach(function (b) { b.hidden = !hasF("stats"); });

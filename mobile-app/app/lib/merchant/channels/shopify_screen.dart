@@ -3,7 +3,8 @@
 //   - «🔗 الربط»: not linked: the quick link by domain (shopify-connect {domain}); the full link with the owner's Shopify app keys is a
 //     computer job (MERCHANT-PHASES §4), so it's a «الأسهل من الكمبيوتر» note here. Linked: the state, «🔄 حدّث دلوقتي» (shopify-sync),
 //     «افتح المتجر ↗», «إلغاء الربط» (shopify-disconnect, red). The linking only (the user, 2026-12-03), with «ℹ️ الربط بيعمل إيه؟ ←»
-//   - «ℹ️ معلومات»: what the link does + which wins (pfRule), why the full link (PfWhy), and the data pulled from it
+//   - «ℹ️ معلومات» (the last tab): what the link does + which wins (pfRule), why the full link (PfWhy), the messages / shipping
+//     companies / «طلبي فين؟» (pfInfoMore), and the data pulled from it
 //   - «💬 الشات في متجرك»: the embed line, Shopify's steps and the domains (ChatKit)
 //   - «📲 الطلبات والواتساب» (the full link): «تتبع الأوردرات في الشات» (shopify-orders), «🛒 الطلب من الشات» (api/chatorders.ashx
 //     {enabled, pay}), «📲 تأكيد الطلبات على واتساب» (order-confirm {enabled, scope}, follow), «🚚 رسالة يوم التوصيل» (delivery-msg {enabled})
@@ -19,6 +20,7 @@ import 'chat_kit.dart';
 import 'common.dart';
 import 'confirm_parts.dart';
 import 'data_screen.dart' show SyncedParts;
+import 'pf_info.dart';
 import 'ship_out.dart';
 
 const _coStatus = {'placed': '✅ اتعمل في Shopify', 'awaiting_payment': '💳 مستني الدفع', 'failed': '⚠️ محتاج تبص عليه'};
@@ -104,7 +106,6 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
                 actions: [IconButton(tooltip: 'حدّث', icon: const Icon(Icons.refresh_rounded), onPressed: _refresh)],
                 tabs: [
                   ('link', '🔗 الربط${linked ? ' ✓' : ''}', _link),
-                  ('info', 'ℹ️ معلومات', _info),
                   ('chat', '💬 الشات${chatOn('shopify') ? ' ✓' : ''}', (c) => const [
                         PfLead('💬 فقاعة شات على متجرك: الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. 3 خطوات: انسخ الكود، حطه في Shopify، وضيف دومين متجرك.'),
                         ChatKit(plat: 'shopify'),
@@ -112,6 +113,7 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
                   ('orders', '📲 الطلبات', _orders),
                   if (Me.I.can('stats')) ('stats', '📊 التحليلات', (c) => [StatsLink(src: 'shopify', name: 'Shopify', linked: linked)]),
                   if (shipTab()) ('ship', '🚚 الشحن', _ship),
+                  ('info', 'ℹ️ معلومات', _info),   // the last tab (the user, 2026-12-03)
                 ],
               ),
       );
@@ -187,6 +189,7 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
           ]),
         ],
       ),
+      ...pfInfoMore(context, shopify: true),   // the messages, the shipping companies, «طلبي فين؟»
       if (linked) const SyncedParts(type: 'shopify', title: '🛍️ الداتا اللي اتسحبت من Shopify'),
     ];
   }
