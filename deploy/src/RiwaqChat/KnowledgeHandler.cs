@@ -213,7 +213,7 @@ namespace RiwaqChat
                         if (file.ContentLength > MaxFileBytes) { Web.Error(res, 400, "file_too_big", "الملف أكبر من 10 ميجا."); return; }
                         string fileName = Path.GetFileName(file.FileName);
                         string type = Extract.TypeOf(fileName);
-                        if (type == null) { Web.Error(res, 400, "bad_type", "نوع الملف مش مدعوم. المسموح: txt, md, csv, pdf, docx, xlsx"); return; }
+                        if (type == null) { Web.Error(res, 400, "bad_type", BadTypeWhy(fileName)); return; }
                         if (PlanGate.LockedFileTypes.Contains(type) && !PlanGate.Allows(c, s, "files")) { PlanGate.Deny(res, c, s, "files"); return; }
                         byte[] data;
                         using (var ms = new MemoryStream()) { file.InputStream.CopyTo(ms); data = ms.ToArray(); }
@@ -240,7 +240,15 @@ namespace RiwaqChat
                                 Db.AddUsage(c, s.Id, 0, r.In, r.CacheRead, r.CacheWrite, r.Out);
                             }
                         }
-                        catch (Exception ex) { Log.Error(ex); Web.Error(res, 400, "unreadable", "مقدرناش نقرا الملف ده. اتأكد إنه مش تالف أو محمي بباسورد."); return; }
+                        catch (Exception ex)
+                        {
+                            Log.Error(ex);
+                            // a PDF is read by Claude: a failure there may be ours (busy, down), not the file's (the CRO review: it always blamed the file)
+                            Web.Error(res, 400, "unreadable", type == "pdf"
+                                ? "مقدرناش نقرا الـ PDF ده دلوقتي. جرّب ترفعه تاني بعد شوية. ولو نفس الرسالة رجعت، يبقى الملف غالبًا محمي بباسورد أو صور من غير نص: احفظه Word، أو اكتب اللي فيه في «✍️ اكتب نص»."
+                                : "مقدرناش نقرا الملف ده. اتأكد إنه مش تالف أو محمي بباسورد.");
+                            return;
+                        }
 
                         if (string.IsNullOrWhiteSpace(text)) { Web.Error(res, 400, "empty", "الملف مافيهوش نص نقدر نقراه."); return; }
                         string title = Web.Str(new Dictionary<string, object> { { "t", req.Form["title"] } }, "t", 200);
@@ -334,6 +342,17 @@ namespace RiwaqChat
             return id;
         }
 
+        // a file we can't read, said for what it is (it was «المسموح: txt, md, csv…» in English: the CRO review)
+        static string BadTypeWhy(string fileName)
+        {
+            var ext = (Path.GetExtension(fileName ?? "") ?? "").TrimStart('.').ToLowerInvariant();
+            if (ext == "xls") return "ده ملف Excel قديم (xls). افتحه واحفظه Excel جديد (xlsx)، وارفعه تاني.";
+            if (ext == "doc") return "ده ملف Word قديم (doc). افتحه واحفظه Word جديد (docx)، وارفعه تاني.";
+            if (ext == "jpg" || ext == "jpeg" || ext == "png" || ext == "webp" || ext == "heic" || ext == "gif")
+                return "دي صورة، والصور مش بتترفع كملف هنا. لو فيها منتجاتك وأسعارك، اكتبها في «✍️ اكتب نص».";
+            return "الملف ده مش من الأنواع اللي بنقراها. ارفعه Word أو Excel أو PDF أو ملف نص.";
+        }
+
         static List<Dictionary<string, object>> List(SqlConnection c, int storeId)
         {
             var list = new List<Dictionary<string, object>>();
@@ -343,7 +362,7 @@ namespace RiwaqChat
                     list.Add(new Dictionary<string, object>
                     {
                         { "id", r["Id"] }, { "title", r["Title"] }, { "type", r["SourceType"] }, { "fileName", r["FileName"] as string },
-                        { "chars", r["Chars"] }, { "updated", ((DateTime)r["UpdatedAt"]).ToString("yyyy-MM-dd HH:mm") },
+                        { "chars", r["Chars"] }, { "updated", Carriers.Cairo((DateTime)r["UpdatedAt"]).ToString("yyyy-MM-dd HH:mm") },   // Cairo time (it showed UTC: 2 hours early)
                     });
             return list;
         }

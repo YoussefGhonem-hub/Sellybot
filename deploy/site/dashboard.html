@@ -166,7 +166,7 @@
   }
 
   /* ---------- layout ---------- */
-  .wrap{max-width:1080px;margin:0 auto;padding:20px 16px 60px}
+  .wrap{max-width:1080px;margin:0 auto;padding:20px 16px 110px}   /* room under the last button for سيلّي's bubble (it sat on «حفظ الإعدادات»: the CRO review) */
   .page-title{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:4px 0 16px;flex-wrap:wrap}
   .page-title .btn{white-space:nowrap}
   .page-title h2{margin:0;font-size:22px}
@@ -1724,6 +1724,9 @@
   .hm-live i{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent);animation:hmPing 1.8s infinite}
   .hm-live.off{background:color-mix(in srgb,var(--err) 10%,var(--card));border-color:color-mix(in srgb,var(--err) 30%,var(--line))}
   .hm-live.off i{background:var(--err);animation:none}
+  .hm-live.half{background:color-mix(in srgb,#d97706 10%,var(--card));border-color:color-mix(in srgb,#d97706 30%,var(--line))}
+  .hm-live.half i{background:#d97706;animation:none}
+  body.on-look #store-chat-sellybot{display:none!important}
   .hm-live a{font-weight:700;text-decoration:none;cursor:pointer}
   @keyframes hmPing{70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
   .hm-cta{display:flex;gap:10px;flex-wrap:wrap}
@@ -2960,13 +2963,15 @@
 
       <div id="shopOff">
         <div class="seg shop-seg" id="shopModes" role="tablist">
-          <button class="on" type="button" data-mode="full">🔐 ربط كامل <small>(الأفضل)</small></button>
-          <button type="button" data-mode="quick">⚡ ربط سريع بالدومين</button>
+          <!-- the quick link first: a minute, one field; the full one after it, for a computer (the CRO review, 2026-12-03) -->
+          <button class="on" type="button" data-mode="quick">⚡ ربط سريع <small>(دقيقة)</small></button>
+          <button type="button" data-mode="full">🔐 ربط كامل <small>(من الكمبيوتر)</small></button>
         </div>
 
         <!-- full connection: the owner's own Shopify app -->
-        <div id="shopFull">
-          <h4 class="steps-title">الخطوات (حوالي 5 دقايق، من غير أي برمجة)</h4>
+        <div id="shopFull" hidden>
+          <p class="hint" style="margin:0 0 10px">💻 الأسهل من الكمبيوتر، وبياخد حوالي 15 دقيقة. بيدّيك الكمية بالظبط، و«الأوردر بتاعي فين؟»، وتأكيد الطلبات على واتساب. ولو لسه بتجرّب، ابدأ بالربط السريع.</p>
+          <h4 class="steps-title">الخطوات (من غير أي برمجة)</h4>
           <ol class="steps shop-steps">
             <li><b>افتح Dev Dashboard بتاع Shopify</b><span>ادخل على <a href="https://dev.shopify.com/dashboard/" target="_blank" rel="noopener" class="ltr">dev.shopify.com/dashboard</a> بنفس حساب متجرك.</span></li>
             <li><b>اعمل تطبيق جديد</b><span>دوس <b style="display:inline">Create app</b> وسمّيه <span class="kbd">Sellybot</span>. ده مش برنامج ولا كود: ده "إذن دخول" بتديه لـ Sellybot عشان يقرا داتا متجرك.</span></li>
@@ -2992,7 +2997,7 @@
         </div>
 
         <!-- quick connection: public data only -->
-        <div id="shopQuick" hidden>
+        <div id="shopQuick">
           <div class="shop-form">
             <input type="text" id="shopDomain" class="ltr" maxlength="200" placeholder="my-shop.myshopify.com" aria-label="دومين متجرك على Shopify">
             <button class="btn" id="shopConnect" type="button">🔗 اربط واسحب الداتا</button>
@@ -4302,6 +4307,8 @@
         <div class="shop-form"><input type="tel" id="bcTestPhone" class="ltr" maxlength="25" placeholder="01001234567" aria-label="رقمك للتجربة"><button class="btn ghost" id="bcTest" type="button">📤 جرّب على رقمي</button></div>
         <div class="hint">الرسالة بتوصلك دلوقتي على الرقم ده من رقم متجرك، عشان تشوف شكلها قبل ما تبعتها للكل.</div>
       </div>
+      <!-- the reason right next to the button (it was a banner at the top, three screens up: the CRO review) -->
+      <div class="wa-warn" id="bcSendNeed" hidden style="margin:0 0 10px">⚠️ عشان تبعت، اربط واتساب المتجر (أو بوت تيليجرام). عرضك هيستناك هنا. <button class="btn sm" type="button" data-goto="wa">💬 اربط الواتساب</button></div>
       <button class="btn bc-send" id="bcSend" type="button">📣 ابعت العرض</button>
       <details class="name-tip">
         <summary>🛡️ إزاي بنحافظ على رقمك من الحظر؟</summary>
@@ -5526,6 +5533,9 @@
     if (tab === "data") loadGaps();
     if (tab !== "wa") stopUpsell();
     showLiveChat(true);
+    // «شكل الشات» shows the owner's own bubble: سيلّي's next to it was taken for it (the CRO review). A class, so it holds for a bubble
+    // that comes in after this page opened
+    document.body.classList.toggle("on-look", tab === "look");
     if (history.replaceState) history.replaceState(null, "", "#" + tab + pfHash(tab));
     window.scrollTo(0, 0);
   }
@@ -5676,9 +5686,18 @@
     $("hmWa").href = waLink("أهلاً 👋 أنا صاحب متجر " + me.name + " (" + me.slug + ") على Sellybot");
     // is the assistant answering right now?
     var why = me.status !== "active" ? "الحساب موقوف" : pl.name && pl.expired ? "الباقة خلصت" : u.pct >= 100 ? "رصيد الشهر خلص" : "";
-    $("hmLive").classList.toggle("off", !!why);
-    $("hmLiveT").innerHTML = why ? "المساعد واقف: " + esc(why) + (me.status === "active" ? ' · <a data-home-tab="plan">جدّده من «باقتي» ←</a>' : "") : "المساعد شغال دلوقتي وبيرد على زباينك";
-    $("hmLiveT").querySelectorAll("[data-home-tab]").forEach(function (a) { a.onclick = function () { go("plan"); }; });
+    // not stopped: says what's true (the CRO review: «شغال وبيرد على زباينك» with no data and no channel). No data yet → add it; data but
+    // nowhere to answer but the chat link → link a channel; else where it answers
+    var lkd = me.linked || {}, shL = shopLinked(), eoL = !!eoState().connected, waL = !!(me.orderConfirm || {}).whatsapp;
+    var dataL = (kn.chars || 0) > 0 || shL || eoL, siteL = (me.allowedOrigins || "").split(",").filter(Boolean).length > 0;
+    var where = [waL && "واتساب", lkd.fb && "ماسنجر", lkd.ig && "إنستجرام", lkd.tg && "تيليجرام", siteL && "موقعك"].filter(Boolean);
+    var half = !why && (!dataL || !where.length);
+    $("hmLive").classList.toggle("off", !!why); $("hmLive").classList.toggle("half", half);
+    $("hmLiveT").innerHTML = why ? "المساعد واقف: " + esc(why) + (me.status === "active" ? ' · <a data-home-tab="plan">جدّده من «باقتي» ←</a>' : "")
+      : !dataL ? 'المساعد لسه مايعرفش حاجة عن متجرك · <a data-home-tab="data">ضيف داتا متجرك ←</a>'
+      : !where.length ? 'المساعد عارف متجرك، ولسه مش مربوط بأي قناة · <a data-home-tab="wa">اربطه بالواتساب ←</a>'
+      : "المساعد شغال وبيرد على زباينك على " + where.join(" و");
+    $("hmLiveT").querySelectorAll("[data-home-tab]").forEach(function (a) { a.onclick = function () { go(a.dataset.homeTab); }; });
     // the numbers
     var left = Math.max(0, Math.round(u.msgLeft || 0));
     $("hmMsgs").dataset.n = u.messages || 0; $("hmMsgs").textContent = fmt(u.messages);
@@ -6186,6 +6205,8 @@
     adsTick();   // Meta's StartTrial from the page too (the server sent its copy; the same id)
     toast("🎉 التجربة المجانية بدأت: " + daysAr(d.days || 7) + " بكل المميزات ولحد " + fmt(d.messages || 500) + " رسالة");
     render(); go("home");
+    // the first visit's next step: «🧭 ابدأ هنا» opens by itself, once (it only opened on a tap: the CRO review, 2026-12-03)
+    setTimeout(function () { if ($("gdBox").hidden && $("newsBox").hidden) gdOpen(); }, 900);
   }
   // what picking plan id means for this store right now (from the server): new / renew / upgrade / downgrade, with the numbers
   function changeOf(id) { return (mine.changes || []).filter(function (x) { return x.planId === id; })[0] || null; }
@@ -8599,6 +8620,7 @@
     });
     if (waOk) { wa30.disabled = wa.checked; if (wa.checked) wa30.checked = false; wa30.closest("label").classList.toggle("off", wa.checked); }
     if (!bc.telegram) $("bcN-tg").textContent = "اربط بوت التيليجرام الأول من صفحة «تيليجرام»";
+    $("bcSendNeed").hidden = waOk || !!bc.telegram;   // nowhere to send yet: say it by the button
     var ah = $("bcAudHint");
     ah.hidden = waOk || !bc.telegram;
     ah.textContent = "ℹ️ واتساب المتجر مش مربوط" + (bc.service ? "" : " أو خدمته مش مفعّلة") + "، فالعرض هيروح على التيليجرام بس دلوقتي.";
@@ -10456,7 +10478,7 @@
   drop.addEventListener("drop", function (e) { var f = e.dataTransfer.files[0]; if (f) upload(f); });
   async function upload(file) {
     if (locks.files && /\.(pdf|docx|xlsx)$/i.test(file.name)) {   // the plan doesn't include these
-      if (hasF("files")) openLock("files"); else setMsg("upMsg", "باقتك بترفع ملفات TXT و CSV، أو اكتب النص بنفسك من «➕ اكتب نص».");
+      if (hasF("files")) openLock("files"); else setMsg("upMsg", "باقتك بترفع ملفات TXT و CSV، أو اكتب النص بنفسك من «✍️ اكتب نص جديد».");
       return;
     }
     if (file.size > 10 * 1024 * 1024) { setMsg("upMsg", "الملف أكبر من 10 ميجا."); return; }
@@ -10811,6 +10833,12 @@
     if ((ln.fb || !fbOn) && (ln.ig || !igOn)) return;
     var key = "sb-mt-pop-" + me.id, today = new Date().toLocaleDateString("en-CA");
     if (lsGet(key) === today) return;
+    // (the CRO review, 2026-12-03) not before there's data to answer from (linking first was the wrong order), not over «متجري» or an
+    // open menu, and «بعدين» twice = it stops coming back
+    var kd = me.knowledge || {};
+    if (!(kd.items > 0 || shopLinked() || eoState().connected)) return;
+    if (current === "shop" || document.querySelector("#navLinks .dd.open") || document.body.classList.contains("nav-open")) return;
+    if (+(lsGet("sb-mt-later-" + me.id) || 0) >= 2) return;
     // another window is open (what's new, the guide...): wait for it
     if (!$("newsBox").hidden || !$("gdBox").hidden || !$("pwBox").hidden || !$("editor").hidden || document.querySelector(".lk-modal:not([hidden])")) { setTimeout(mpPop, 2500); return; }
     lsSet(key, today);
@@ -10825,7 +10853,7 @@
   function mpClose() { $("mpBox").hidden = true; showLiveChat(true); }
   $("mpGo").onclick = function () { mpClose(); go("social"); };
   $("mpData2").onclick = function () { mpClose(); go("data"); };
-  $("mpLater").onclick = mpClose;
+  $("mpLater").onclick = function () { if (me) lsSet("sb-mt-later-" + me.id, String(+(lsGet("sb-mt-later-" + me.id) || 0) + 1)); mpClose(); };
   $("mpBox").addEventListener("click", function (e) { if (e.target === $("mpBox")) mpClose(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("mpBox").hidden) mpClose(); });
 

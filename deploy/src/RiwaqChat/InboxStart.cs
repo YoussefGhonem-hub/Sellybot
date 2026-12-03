@@ -34,7 +34,7 @@ namespace RiwaqChat
             using (var cmd = Db.Cmd(c, "SELECT TOP 1 Chan FROM dbo.InboxChats WHERE StoreId=@s AND Chan LIKE 'wa%' AND ChatId=@c ORDER BY LastAt DESC", "@s", s.Id, "@c", d))
             { var old = cmd.ExecuteScalar() as string; if (old != null) { chan = old; chat = d; return null; } }
             if (!Usable(c, s, line)) line = FirstUsable(c, s);
-            if (line < 0) return "واتساب المتجر مش مربوط أو مش شغال دلوقتي. اربطه الأول من «📱 واتساب المتجر» في لوحة التحكم.";
+            if (line < 0) return "واتساب المتجر مش مربوط أو مش شغال دلوقتي. اربطه الأول من «🔗 ربط بحساباتك» ← «واتساب» في لوحة التحكم.";
             if (!Web.Allow("inbox-start:" + s.Id, PerDay, TimeSpan.FromDays(1))) return "فتحتوا محادثات جديدة كتير النهارده. كمّلوا بكرة.";
             chan = Inbox.WaChan(line); chat = d;
             try

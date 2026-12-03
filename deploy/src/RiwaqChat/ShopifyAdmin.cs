@@ -143,7 +143,7 @@ namespace RiwaqChat
                 {
                     string err = body ?? "";
                     if (err.Contains("shop_not_permitted"))
-                        throw new ShopifyException("Shopify رفضت الربط: التطبيق لازم يكون معمول من نفس حساب المتجر في Dev Dashboard ومتركّب عليه. راجع الخطوات 1 و4.");
+                        throw new ShopifyException("Shopify رفضت الربط: التطبيق لازم يكون معمول من نفس حساب المتجر في Dev Dashboard ومتركّب عليه. راجع الخطوات 1 و5.");
                     if (err.Contains("application_cannot_be_found"))
                         throw new ShopifyException("Shopify مالقتش تطبيق بالـ Client ID ده. انسخه تاني من Settings بتاع التطبيق في Dev Dashboard (ومن غير مسافات).");
                     if (err.Contains("invalid_client") || (int)resp.StatusCode == 401)
@@ -151,7 +151,7 @@ namespace RiwaqChat
                     if ((int)resp.StatusCode == 404)
                         throw new ShopifyException("مالقيناش متجر بالدومين ده. اكتب الدومين اللي آخره .myshopify.com (تلاقيه في Shopify: Settings ← Domains).");
                     if (err.Contains("not_installed") || err.Contains("installation"))
-                        throw new ShopifyException("التطبيق لسه مش متركّب على متجرك. دوس Install عليه من Dev Dashboard (الخطوة 4).");
+                        throw new ShopifyException("التطبيق لسه مش متركّب على متجرك. دوس Install عليه من Dev Dashboard (الخطوة 5).");
                     var plain = Regex.Replace(Regex.Replace(Regex.Replace(err, @"<(style|script)[\s\S]*?</\1>", " "), "<[^>]+>", " "), @"\s+", " ").Trim();
                     Log.Error(new Exception("Shopify token " + (int)resp.StatusCode + ": " + (plain.Length > 200 ? plain.Substring(0, 200) : plain)));
                     throw new ShopifyException("Shopify رفضت الربط (" + (int)resp.StatusCode + "). اتأكد إن التطبيق متركّب على متجرك وإن المفاتيح صح.");

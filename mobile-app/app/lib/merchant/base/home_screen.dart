@@ -140,6 +140,16 @@ class _MHomeScreenState extends State<MHomeScreen> {
                 : '';
     final left = u.n('msgLeft') < 0 ? 0 : u.n('msgLeft').round();
     final chars = kn.i('chars');
+    final lk = me.m('linked');
+    final dataL = chars > 0 || me.m('shopify').s('domain').isNotEmpty || me.m('easyorders').b('connected');
+    final where = [
+      if (me.m('orderConfirm').b('whatsapp')) 'واتساب',
+      if (lk.b('fb')) 'ماسنجر',
+      if (lk.b('ig')) 'إنستجرام',
+      if (lk.b('tg')) 'تيليجرام',
+      if (me.s('allowedOrigins').split(',').any((o) => o.trim().isNotEmpty)) 'موقعك',
+    ];
+    final half = why.isEmpty && (!dataL || where.isEmpty);
     return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 28), children: [
       ..._banners(context, me),
       CardBox(
@@ -149,13 +159,27 @@ class _MHomeScreenState extends State<MHomeScreen> {
           Text(me.s('name', 'متجرك'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
           Text('🤖 ${me.s('botName').isEmpty ? 'مساعد ${me.s('name', 'متجرك')}' : me.s('botName')}', style: TextStyle(color: s.muted)),
           const SizedBox(height: 10),
+          // what's true (the web's #hmLive; the CRO review: «شغال وبيرد» with no data and no channel)
           Row(children: [
-            Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: why.isEmpty ? s.ok : s.err)),
+            Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: why.isNotEmpty ? s.err : half ? s.warn : s.ok)),
             const SizedBox(width: 8),
-            Expanded(child: Text(why.isEmpty ? 'المساعد شغال دلوقتي وبيرد على زباينك' : 'المساعد واقف: $why', style: TextStyle(fontWeight: FontWeight.w600, color: why.isEmpty ? null : s.err))),
+            Expanded(
+                child: Text(
+                    why.isNotEmpty
+                        ? 'المساعد واقف: $why'
+                        : !dataL
+                            ? 'المساعد لسه مايعرفش حاجة عن متجرك'
+                            : where.isEmpty
+                                ? 'المساعد عارف متجرك، ولسه مش مربوط بأي قناة'
+                                : 'المساعد شغال وبيرد على زباينك على ${where.join(' و')}',
+                    style: TextStyle(fontWeight: FontWeight.w600, color: why.isEmpty ? null : s.err))),
           ]),
           if (why.isNotEmpty && me.s('status') == 'active')
-            Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => context.push('/m/plan'), child: Text(noSales ? 'تفاصيل باقتك ←' : 'جدّده من «باقتي» ←'))),
+            Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => context.push('/m/plan'), child: Text(noSales ? 'تفاصيل باقتك ←' : 'جدّده من «باقتي» ←')))
+          else if (half)
+            Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(onPressed: () => context.push(!dataL ? '/m/data' : '/m/wa'), child: Text(!dataL ? 'ضيف داتا متجرك ←' : 'اربطه بالواتساب ←'))),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 8, children: [
             FilledButton.tonalIcon(onPressed: () => openWeb(context, _chatLink, 'جرّب الشات'), icon: const Icon(Icons.chat_bubble_outline_rounded), label: const Text('جرّب الشات')),

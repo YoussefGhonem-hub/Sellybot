@@ -89,6 +89,12 @@ namespace RiwaqChat
                 { "shop", sh != null && (Shops.HasService(c, s, sh) || Shops.InGrace(c, s, sh) || Shops.InFree(sh)) }, { "message", PlanLockModule.Message } };
         }
 
+        // any channel a customer can write on: WhatsApp, Messenger / Instagram, Telegram («محادثاتي» says when there's none: the CRO review)
+        internal static bool AnyChannel(SqlConnection c, StoreInfo s)
+        {
+            if (!string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber)) return true;
+            var l = Linked(c, s.Id); return (bool)l["fb"] || (bool)l["ig"] || (bool)l["tg"];
+        }
         static Dictionary<string, object> Linked(SqlConnection c, int storeId)
         {
             bool fb = false, ig = false, tg = false;

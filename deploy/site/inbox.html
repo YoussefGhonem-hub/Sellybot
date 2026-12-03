@@ -406,7 +406,14 @@
     if (startS && q && !chats.some(function (c) { return c.phone === startS.phone; })) box.appendChild(startCard(startS));
     if (!chats.length) {
       if (startS && q) return;
-      var n = el("div", "none"); n.appendChild(el("b", "", view === "waiting" ? "مفيش حد مستني رد 👌" : view === "mine" ? "مفيش محادثات معاك" : view === "done" ? "مفيش محادثات خلصت" : "لسه مفيش محادثات"));
+      var n = el("div", "none");
+      // no channel linked at all: «مفيش حد مستني رد 👌» read as all's well, while nothing can come in (the CRO review, 2026-12-03)
+      if (me && me.chans === false && !q) {
+        n.appendChild(el("b", "", "لسه مفيش قناة مربوطة"));
+        n.appendChild(el("span", "", "فمفيش رسايل هتوصل هنا. اربط واتساب المتجر أو صفحتك على فيسبوك وإنستجرام، ورسايل زباينك هتظهر هنا."));
+        if (me.owner) { var go2 = el("a", "btn", "🔗 اربط حساباتك"); go2.href = "dashboard.html#wa"; var w2 = el("div"); w2.style.marginTop = "14px"; w2.appendChild(go2); n.appendChild(w2); }
+        box.appendChild(n); return;
+      } n.appendChild(el("b", "", view === "waiting" ? "مفيش حد مستني رد 👌" : view === "mine" ? "مفيش محادثات معاك" : view === "done" ? "مفيش محادثات خلصت" : "لسه مفيش محادثات"));
       n.appendChild(el("span", "", view === "waiting" ? "أول ما زبون يكتب، المحادثة بتظهر هنا." : q ? "جرّب كلمة تانية." : "المحادثات بتبدأ لما زبون يبعت رسالة على أي قناة مربوطة."));
       box.appendChild(n); return;
     }

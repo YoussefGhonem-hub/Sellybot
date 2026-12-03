@@ -162,6 +162,11 @@ SB.editProduct = async id => {
       save: (more, b) => { if (typeof more !== "string") { b = more; more = ""; } return run(b, async () => {
         if (busy) throw new Error("استنى الصور تخلص رفع."); const pend = o.el.querySelectorAll(".sm-vadd"); pend.forEach((i, k) => { if (i.value.trim()) o.acts.vAdd(String(k)); });
         if (p.name.trim().length < 2) throw new Error("اكتب اسم المنتج."); if (!(p.price > 0)) throw new Error("اكتب السعر."); const named = p.options.filter(x => x.v.length); if (named.some(x => !x.n[0].trim())) throw new Error("اكتب اسم الاختيار (مقاس، لون...).");
+        // a new product, «عدّ الكمية» on and no quantity: it would be saved «خلص» and no one could order it (the CRO review, 2026-12-03)
+        if (!p.id && p.track && (p.vars.length ? p.vars.every(v => !(+v.stock > 0)) : !(+p.stock > 0))) {
+          if (await SB.sure("ماكتبتش الكمية اللي عندك، فالمنتج هيتحفظ «خلص» والزباين مش هيقدروا يطلبوه. تحفظه متاح على طول من غير عدّ للكمية؟", "احفظه متاح")) p.track = false;
+          else throw new Error("اكتب الكمية اللي عندك في «الكمية عندك».");
+        }
         const body = { ...p, options: named.map(x => ({ n: x.n, v: x.v })), specs: p.specs.filter(x => x[0] && x[1]), ask: p.ask.filter(a => a.n[0].trim()), images: p.images.map(x => x.path), vars: p.vars.map(v => ({ o: v.o, price: v.price, old: v.old, cost: v.cost, stock: v.stock, ...(v.id ? { stock0: v.stock0 } : {}), sku: v.sku, image: v.image, active: v.active })), guide: p.guide && p.guide.rows.length ? p.guide : null };
         if (!p.vars.length) { body.stock = p.stock; if (p.id) body.stock0 = p.stock0; delete body.vars; }
         const r = await post("prod-save", body); if (SB.digiSave) await SB.digiSave(r.id); for (const x of gone) try { await post("image-del", { path: x }); } catch (e) { } dirty = false; await SB.reload(); say("اتحفظ ✅"); await o.close(true); if (SB.view() === "products") load(); else if (SB.view() === "home") SB.show("home"); if (more === "more") SB.editProduct(0); return r;

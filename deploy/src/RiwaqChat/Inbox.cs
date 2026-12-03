@@ -681,6 +681,7 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
             var team = Inbox.Team(c, w.Store.Id);
             return new Dictionary<string, object> {
                 { "id", w.Id }, { "name", w.Owner ? "صاحب المتجر" : w.Staff.Name }, { "owner", w.Owner }, { "admin", w.Admin }, { "store", w.Store.Name }, { "slug", w.Store.Slug },
+                { "chans", w.Admin || Me.AnyChannel(c, w.Store) },   // false = no channel linked yet: no message can come in
                 { "people", new[] { new Dictionary<string, object> { { "id", 0 }, { "name", "صاحب المتجر" } } }.Concat(team.Select(t => new Dictionary<string, object> { { "id", t.Id }, { "name", t.Name } })).ToArray() } };
         }
 

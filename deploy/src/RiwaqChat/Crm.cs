@@ -139,7 +139,11 @@ namespace RiwaqChat
                 if (p.FirstOrder == null || f < p.FirstOrder) p.FirstOrder = f;
                 if (p.LastOrder == null || l > p.LastOrder) p.LastOrder = l;
             });
-            each(@"SELECT Phone, Customer, City, Items FROM (SELECT Phone, Customer, City, Items, ROW_NUMBER() OVER (PARTITION BY Phone ORDER BY OrderedAt DESC, Id DESC) AS K
+            // the name and the city from the newest order that HAS them: an order typed by hand (no name, no city) used to blank the
+            // customer in the list and the file (the CRO review, 2026-12-03); the items stay the newest order's
+            each(@"SELECT Phone, Customer, City, Items FROM (SELECT Phone, Items, ROW_NUMBER() OVER (PARTITION BY Phone ORDER BY OrderedAt DESC, Id DESC) AS K,
+                     FIRST_VALUE(Customer) OVER (PARTITION BY Phone ORDER BY CASE WHEN NULLIF(LTRIM(Customer), '') IS NULL THEN 1 ELSE 0 END, OrderedAt DESC, Id DESC) AS Customer,
+                     FIRST_VALUE(City) OVER (PARTITION BY Phone ORDER BY CASE WHEN NULLIF(LTRIM(City), '') IS NULL THEN 1 ELSE 0 END, OrderedAt DESC, Id DESC) AS City
                    FROM dbo.CrmOrders WHERE StoreId=@s AND Phone IS NOT NULL) x WHERE K=1", r =>
             {
                 var p = at(r["Phone"] as string); if (p == null) return;

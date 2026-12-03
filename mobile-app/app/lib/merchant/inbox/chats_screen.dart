@@ -13,6 +13,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/live.dart';
+import '../../core/me.dart';
 import '../../ui/kit.dart';
 import '../../ui/shell.dart' show TabBack;
 import 'common.dart';
@@ -332,6 +333,23 @@ class _ChatsState extends State<_Chats> with InboxPolling {
 
   Widget _empty(BuildContext context) {
     final s = Sb.of(context);
+    // no channel linked at all (the owner's me): nothing can come in, so «مفيش حد مستني رد 👌» would read as all's well (the CRO review)
+    final me = Me.I.value, lk = me.m('linked');
+    if (me.has('orderConfirm') && q.isEmpty && !me.m('orderConfirm').b('whatsapp') && !lk.b('fb') && !lk.b('ig') && !lk.b('tg')) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+        child: Column(children: [
+          const Text('🔗', style: TextStyle(fontSize: 38)),
+          const SizedBox(height: 10),
+          const Text('لسه مفيش قناة مربوطة', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text('فمفيش رسايل هتوصل هنا. اربط واتساب المتجر أو صفحتك على فيسبوك وإنستجرام، ورسايل زباينك هتظهر هنا.',
+              textAlign: TextAlign.center, style: TextStyle(color: s.muted, fontSize: 14, height: 1.5)),
+          const SizedBox(height: 14),
+          FilledButton(onPressed: () => context.push('/m/wa'), child: const Text('🔗 اربط حساباتك')),
+        ]),
+      );
+    }
     final title = switch (view) {
       'waiting' => 'مفيش حد مستني رد 👌',
       'mine' => 'مفيش محادثات معاك',
