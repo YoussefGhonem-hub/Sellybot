@@ -128,7 +128,7 @@ test('a picture comes with a signed link Sellybot can fetch, and only that link 
   const m = h.body.payload.media;
   assert.equal(h.body.payload.type, 'image'); assert.equal(m.mimetype, 'image/png'); assert.match(m.url, /\/media\/wa[0-9a-f]+\/IMG1\.png\?exp=\d+&sig=[0-9a-f]+$/);
   const r = await fetch(m.url); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/png');
-  assert.equal((await fetch(m.url.replace(/sig=./, 'sig=0'))).status, 403);
+  assert.equal((await fetch(m.url.replace(/sig=(.)/, (_, x) => 'sig=' + (x === '0' ? '1' : '0')))).status, 403);   // always a different signature (a sig starting with 0 stayed the same)
   assert.equal((await fetch(m.url.replace('IMG1', 'IMG2'))).status, 403);
 });
 
