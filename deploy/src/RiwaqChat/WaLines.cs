@@ -250,7 +250,8 @@ namespace RiwaqChat
             foreach (var l in lines.Where(x => !string.IsNullOrEmpty(x.Number)))
                 using (var cmd = Db.Cmd(c, @"SELECT (SELECT COUNT(*) FROM dbo.Handoffs WHERE StoreId=@s AND ToPhone=@p AND CreatedAt >= @f)
                     + (SELECT COUNT(*) FROM dbo.OrderConfirms WHERE StoreId=@s AND AlertTo LIKE @like AND AlertedAt >= @f)
-                    + (SELECT COUNT(*) FROM dbo.EoConfirms WHERE StoreId=@s AND AlertTo LIKE @like AND AlertedAt >= @f)", "@s", s.Id, "@p", l.Number, "@like", "%" + l.Number, "@f", from))
+                    + (SELECT COUNT(*) FROM dbo.EoConfirms WHERE StoreId=@s AND AlertTo LIKE @like AND AlertedAt >= @f)
+                    + (SELECT COUNT(*) FROM dbo.WooConfirms WHERE StoreId=@s AND AlertTo LIKE @like AND AlertedAt >= @f)", "@s", s.Id, "@p", l.Number, "@like", "%" + l.Number, "@f", from))
                     d[l.Id].Alerts = Convert.ToInt32(cmd.ExecuteScalar());
             return d;
         }

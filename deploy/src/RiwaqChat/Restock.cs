@@ -26,7 +26,7 @@ namespace RiwaqChat
         public const string ToolName = "notify_when_back";
         const int WaitDays = 60, CheckEveryMin = 30, MaxPerPhone = 5;
 
-        public static bool CanWatch(StoreInfo s) { return ShopifyAdmin.For(s) != null || EasyOrders.For(s) != null; }
+        public static bool CanWatch(StoreInfo s) { return ShopifyAdmin.For(s) != null || EasyOrders.For(s) != null || WooCommerce.For(s) != null; }
         // a rented store (SellyStore) watches its own stock: the customer asks from the product's page, and the owner's switch is the store's own
         public static bool ShopOn(SqlConnection c, StoreInfo s, Shop sh) { return s != null && sh != null && ShopJson.Bool(ShopJson.At(ShopJson.Sub(sh.Settings, "restock"), "on"), true) && WaAccount.HasService(s) && PlanGate.Allows(c, s, Feature); }
         public static void FromShop(SqlConnection c, StoreInfo s, Shop sh, ShopProd p, ShopVar v, string phone, string prefix)
@@ -145,7 +145,7 @@ namespace RiwaqChat
                 return new Pick { Source = "shopify", Key = Str(n0, "id") + "|" + vbest.v.Key, Product = Str(n0, "title"), Variant = vbest.v.Value.Key, Url = url, Available = vbest.v.Value.Value };
             }
             var k = EasyOrders.For(s);
-            if (k == null) return null;
+            if (k == null) return await FindWoo(s, product, variant);
             var items = await EasyOrders.StockList(k, s.EoUrl);
             var byProduct = items.GroupBy(i => i.Id).Select(gp => new { gp, score = Score(product, gp.First().Name) }).Where(x => x.score >= 0.5).OrderByDescending(x => x.score).FirstOrDefault();
             if (byProduct == null) return null;
@@ -161,6 +161,28 @@ namespace RiwaqChat
             var vb = rows.Select(r => new { r, score = Score(variant, r.Variant) }).Where(x => x.score >= 0.5).OrderByDescending(x => x.score).FirstOrDefault();
             if (vb == null) return new Pick { Options = rows.Select(r => r.Variant + (r.Available ? " (متاح)" : " (خلصان)")).ToList() };
             return new Pick { Source = "eo", Key = first.Id + "|" + vb.r.VariantId, Product = first.Name, Variant = vb.r.Variant, Url = first.Url, Available = vb.r.Available };
+        }
+
+        // WooCommerce: the same as EasyOrders, from its products and variations (Source "wc")
+        static async Task<Pick> FindWoo(StoreInfo s, string product, string variant)
+        {
+            var k = WooCommerce.For(s);
+            if (k == null) return null;
+            var items = await WooCommerce.StockList(k);
+            var byProduct = items.GroupBy(i => i.Id).Select(gp => new { gp, score = Score(product, gp.First().Name) }).Where(x => x.score >= 0.5).OrderByDescending(x => x.score).FirstOrDefault();
+            if (byProduct == null) return null;
+            var rows = byProduct.gp.ToList();
+            var first = rows[0];
+            if (rows.Count == 1 && string.IsNullOrEmpty(first.VariantId))
+                return new Pick { Source = WooCommerce.Src, Key = first.Id, Product = first.Name, Url = first.Url, Available = first.Available };
+            if (string.IsNullOrWhiteSpace(variant))
+            {
+                if (rows.All(r => !r.Available)) return new Pick { Source = WooCommerce.Src, Key = first.Id, Product = first.Name, Url = first.Url, Available = false };
+                return new Pick { Options = rows.Select(r => r.Variant + (r.Available ? " (متاح)" : " (خلصان)")).ToList() };
+            }
+            var vb = rows.Select(r => new { r, score = Score(variant, r.Variant) }).Where(x => x.score >= 0.5).OrderByDescending(x => x.score).FirstOrDefault();
+            if (vb == null) return new Pick { Options = rows.Select(r => r.Variant + (r.Available ? " (متاح)" : " (خلصان)")).ToList() };
+            return new Pick { Source = WooCommerce.Src, Key = first.Id + "|" + vb.r.VariantId, Product = first.Name, Variant = vb.r.Variant, Url = first.Url, Available = vb.r.Available };
         }
 
         // ---------- 2. watching the stock (Jobs) ----------
@@ -238,7 +260,19 @@ namespace RiwaqChat
                 return back;
             }
             var eo = EasyOrders.For(s);
-            if (eo == null) return back;
+            if (eo == null)
+            {
+                var wk = WooCommerce.For(s);
+                if (wk == null) return back;
+                var wItems = await WooCommerce.StockList(wk);
+                foreach (var k in keys)
+                {
+                    var parts = k.Split('|');
+                    var hit = parts.Length == 2 ? wItems.Where(i => i.Id == parts[0] && i.VariantId == parts[1]) : wItems.Where(i => i.Id == parts[0]);
+                    if (hit.Any(i => i.Available)) back.Add(k);
+                }
+                return back;
+            }
             var items = await EasyOrders.StockList(eo, s.EoUrl);
             foreach (var k in keys)
             {

@@ -134,12 +134,12 @@
     <ul>
       <li><b>بيانات الحساب:</b> اسم المتجر، والإيميل، والباسورد (بيتحفظ متشفّر بطريقة ماينفعش ترجّعه لأصله).</li>
       <li><b>داتا المتجر:</b> الملفات والنصوص اللي بترفعها (منتجات، أسعار، سياسات...)، وتعليماتك للمساعد وإعدادات شكل الشات، ولوجو متجرك لو رفعته عشان يبقى فقاعة الشات.</li>
-      <li><b>الربط مع المتاجر:</b> لو ربطت Shopify أو EasyOrders، بنحفظ مفاتيح الربط متشفّرة، وبنسحب منتجاتك وأسعارها ومخزونها.</li>
+      <li><b>الربط مع المتاجر:</b> لو ربطت Shopify أو EasyOrders أو WooCommerce، بنحفظ مفاتيح الربط متشفّرة، وبنسحب منتجاتك وأسعارها ومخزونها.</li>
       <li><b>واتساب:</b> لو ربطت رقم واتساب المتجر، بنحفظ الرقم وبيانات الربط.</li>
       <li><b>مسنجر وإنستجرام:</b> لو ربطت صفحة فيسبوك أو حساب إنستجرام، بنحفظ اسم الصفحة أو الحساب ورقمه، ومفتاح الربط اللي فيسبوك بيدّيهولنا لما توافق (متشفّر)، عشان نستقبل رسايلها ونرد عليها. مش بنوصل لباسوردك، ومش بننشر حاجة باسمك. ولو اخترت «ضيفنا على صفحتك»، بتضيف حساب Sellybot على صفحتك بصلاحية «الرسائل ونشاط المجتمع» بس، وبنحفظ لينك الصفحة ويوزر الإنستجرام اللي كتبتهم في الطلب.</li>
       <li><b>تيليجرام:</b> لو ربطت بوت تيليجرام، بنحفظ اسم البوت ورقمه ومفتاح التحكم فيه (التوكن، متشفّر)، عشان نستقبل رسايله ونرد عليها. ولو عملت البوت بضغطة من Sellybot، بنحفظ كمان رقم حساب تيليجرام اللي عمله. البوت ملكك، وتقدر تغيّر مفتاحه أو تمسحه من @BotFather في أي وقت.</li>
       <li><b>قايمة أرقام زباينك («ابعت عرض»):</b> لو كتبت أرقام زباينك أو رفعتها من ملف Excel أو CSV عشان تبعتلهم عروض، بنحفظ الرقم والاسم لو موجود، وتقدر تمسحها في أي وقت. انت مسؤول إن الناس دي زباينك ووافقوا يوصلهم رسايل منك.</li>
-      <li><b>«زبايني»:</b> لو ربطت متجرك على Shopify أو EasyOrders، أو رفعت أوردراتك القديمة من ملف، أو سجّلت أوردر بإيدك، بنحفظ أوردرات متجرك (رقم الأوردر والتاريخ والمبلغ والمنتجات والحالة، واسم الزبون ورقمه ومدينته)، والملاحظات والعلامات اللي بتكتبها على زباينك، عشان نعملك ملف لكل زبون. انت مسؤول إن دي أوردرات متجرك.</li>
+      <li><b>«زبايني»:</b> لو ربطت متجرك على Shopify أو EasyOrders أو WooCommerce، أو رفعت أوردراتك القديمة من ملف، أو سجّلت أوردر بإيدك، بنحفظ أوردرات متجرك (رقم الأوردر والتاريخ والمبلغ والمنتجات والحالة، واسم الزبون ورقمه ومدينته)، والملاحظات والعلامات اللي بتكتبها على زباينك، عشان نعملك ملف لكل زبون. انت مسؤول إن دي أوردرات متجرك.</li>
       <li><b>الباقة والدعم:</b> باقتك وطلبات الاشتراك، ورسايلك للدعم الفني وردودنا عليها.</li>
       <li><b>تقييمك لـ Sellybot («⭐ قيّم Sellybot»):</b> لو قيّمتنا، بنحفظ النجوم والكلام اللي كتبته والاسم اللي اخترته يظهر. بيتنشر في صفحة «آراء التجار» بعد ما نراجعه بس، ولو اخترت «من غير اسم» بيظهر «تاجر على Sellybot» ومحدش غيرنا بيعرف إنه انت. تقدر تعدّله أو تمسحه في أي وقت.</li>
     </ul>
@@ -179,7 +179,7 @@
       <tr><th>الجهة</th><th>ليه</th></tr>
       <tr><td>Anthropic (نموذج Claude)</td><td>كتابة ردود المساعد. الرسالة وداتا المتجر اللي محتاجها الرد بتتبعت ليهم. ولو صاحب المتجر استخدم «فكّر معانا»: فكرته ورسايله عنها، ولو وافق داتا متجره وآخر رسايل زباينه من غير أرقامهم. حسب شروطهم التجارية، مش بيدرّبوا نماذجهم على البيانات دي.</td></tr>
       <tr><td>مزوّد ربط واتساب</td><td>استقبال وإرسال رسايل واتساب لرقم المتجر، لو صاحب الحساب ربطه.</td></tr>
-      <tr><td>Shopify و EasyOrders</td><td>سحب المنتجات، ومتابعة الأوردرات، وعمل الطلبات أو تأكيدها، لو صاحب الحساب ربط متجره.</td></tr>
+      <tr><td>Shopify و EasyOrders و WooCommerce</td><td>سحب المنتجات، ومتابعة الأوردرات، وعمل الطلبات أو تأكيدها، لو صاحب الحساب ربط متجره.</td></tr>
       <tr><td>شركة الاستضافة</td><td>السيرفر وقاعدة البيانات اللي الخدمة شغالة عليها.</td></tr>
       <tr><td>GitHub و Microsoft Store</td><td>تنزيل برنامج الكمبيوتر وتحديثاته.</td></tr>
       <tr><td>Apple و Google Play</td><td>تنزيل تطبيق الموبايل وتحديثاته. وعلى الـ iPhone، خدمة الإشعارات بتاعة Apple بتوصّل إشعار التطبيق (عنوانه وسطر منه) لموبايلك.</td></tr>
@@ -298,7 +298,7 @@
       <tr><th>Recipient</th><th>Purpose</th></tr>
       <tr><td>Anthropic (Claude)</td><td>Writing the assistant's replies. If the store owner uses «فكّر معانا» (Think with us): their idea, their messages about it and, when they allow it, their store's data and recent customer messages without phone numbers. Under its commercial terms it does not train its models on this data.</td></tr>
       <tr><td>WhatsApp connection provider</td><td>Sending and receiving WhatsApp messages for a linked store number.</td></tr>
-      <tr><td>Shopify, EasyOrders</td><td>Products, order tracking, placing and confirming orders, when the owner links a store.</td></tr>
+      <tr><td>Shopify, EasyOrders, WooCommerce</td><td>Products, order tracking, placing and confirming orders, when the owner links a store.</td></tr>
       <tr><td>Hosting provider</td><td>The servers and database that run the service.</td></tr>
       <tr><td>GitHub, Microsoft Store</td><td>Downloads and updates of the desktop app.</td></tr>
       <tr><td>Apple, Google Play</td><td>Downloads and updates of the phone app. On iPhone, Apple's push notification service delivers the app's notifications (their title and a line of text) to the device.</td></tr>

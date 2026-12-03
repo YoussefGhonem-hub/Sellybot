@@ -36,7 +36,7 @@ namespace RiwaqChat
 {
     public static class PlanGate
     {
-        public static readonly string[] Features = { "shopify", "files", "styles", "chatorders", "easyorders", "tracking", "bothstores", "delivery", "carts", "waimages", "restock", "report", "handoff", "messenger", "instagram", "broadcast", "telegram", "crm", "crmgroups", "returns", "carriers", "inbox", "stats", "statsplus" };
+        public static readonly string[] Features = { "shopify", "files", "styles", "chatorders", "easyorders", "woocommerce", "tracking", "bothstores", "delivery", "carts", "waimages", "restock", "report", "handoff", "messenger", "instagram", "broadcast", "telegram", "crm", "crmgroups", "returns", "carriers", "inbox", "stats", "statsplus" };
         public static readonly HashSet<string> FreeStyles = new HashSet<string> { "classic", "pill", "agent", "minimal", "orb", "duo", "wave", "mail", "phone", "bear" };
         public static readonly HashSet<string> FreeColors = new HashSet<string> { "#e8774a", "#e8a33d", "#d64545", "#e84a8a", "#9b5de5", "#5b5bd6", "#1a73e8", "#0ea5a4", "#2f8f5b", "#6b8e23", "#1f3a5f", "#222222" };
         public static readonly HashSet<string> LockedFileTypes = new HashSet<string> { "pdf", "docx", "xlsx" };
@@ -44,8 +44,8 @@ namespace RiwaqChat
 
         static readonly Dictionary<string, string> Names = new Dictionary<string, string> {
             { "shopify", "ربط Shopify" }, { "tracking", "تتبع الأوردرات في الشات" }, { "files", "رفع ملفات PDF و Word و Excel" }, { "styles", "أشكال الشات والألوان ولوجو متجرك" }, { "chatorders", "الطلب من الشات" },
-            { "easyorders", "ربط EasyOrders" },
-            { "bothstores", "ربط Shopify و EasyOrders مع بعض" }, { "delivery", "رسالة يوم التوصيل على واتساب" },
+            { "easyorders", "ربط EasyOrders" }, { "woocommerce", "ربط WooCommerce" },
+            { "bothstores", "ربط أكتر من متجر مع بعض (Shopify و EasyOrders و WooCommerce)" }, { "delivery", "رسالة يوم التوصيل على واتساب" },
             { "carts", "استرجاع السلة المتروكة على واتساب" }, { "waimages", "المساعد يفهم الصور على واتساب" }, { "restock", "«بلّغني لما يرجع»" },
             { "report", "التقرير الأسبوعي على واتساب" }, { "handoff", "التحويل ليك لما الزبون يحتاجك" },
             { "messenger", "المساعد على المسنجر" }, { "instagram", "المساعد على الإنستجرام" }, { "broadcast", "«ابعت عرض» على الواتساب" }, { "telegram", "المساعد على تيليجرام" },
@@ -56,7 +56,7 @@ namespace RiwaqChat
             int id;
             if (int.TryParse(Billing.Get(c, "MinPlan_" + feature) ?? "", out id) && id > 0) return id;
             // EasyOrders is the same kind of feature as Shopify: until the super admin picks its own minimum, it follows Shopify's
-            if (feature == "easyorders") return MinPlanId(c, "shopify");
+            if (feature == "easyorders" || feature == "woocommerce") return MinPlanId(c, "shopify");
             // both stores at once is an upsell: until a minimum is picked, only the top active plan has it
             if (feature == "bothstores") { var top = Billing.Plans(c, true).LastOrDefault(p => p.IsActive); return top != null ? top.Id : 0; }
             return 0;
@@ -85,14 +85,18 @@ namespace RiwaqChat
             catch (Exception ex) { Log.Error(ex); }
         }
 
-        // ---- one store system per plan: Shopify or EasyOrders; both together need "bothstores" ----
+        // ---- one store system per plan: Shopify, EasyOrders or WooCommerce; more than one together needs "bothstores" ----
         public static bool ShopifyLinked(StoreInfo s) { return !string.IsNullOrEmpty(s.ShopifyDomain) || !string.IsNullOrEmpty(s.ShopifyClientId); }
+        public static string SystemName(string key) { return key == "shopify" ? "Shopify" : key == "easyorders" ? "EasyOrders" : key == "woocommerce" ? "WooCommerce" : key; }
 
-        // The system already linked that stands in the way of linking `linking` ("shopify" / "easyorders"), or null
+        // The system(s) already linked that stand in the way of linking `linking` ("shopify" / "easyorders" / "woocommerce"), or null
         public static string OtherStore(StoreInfo s, string linking)
         {
-            if (linking == "shopify") return EasyOrders.Connected(s) ? "EasyOrders" : null;
-            return ShopifyLinked(s) ? "Shopify" : null;
+            var other = new List<string>();
+            if (linking != "shopify" && ShopifyLinked(s)) other.Add("Shopify");
+            if (linking != "easyorders" && EasyOrders.Connected(s)) other.Add("EasyOrders");
+            if (linking != "woocommerce" && WooCommerce.Connected(s)) other.Add("WooCommerce");
+            return other.Count == 0 ? null : string.Join(" و ", other);
         }
 
         public static bool BothBlocked(SqlConnection c, StoreInfo s, string linking) { return OtherStore(s, linking) != null && !Allows(c, s, "bothstores"); }
@@ -100,7 +104,7 @@ namespace RiwaqChat
         public static void DenyBoth(HttpResponse res, SqlConnection c, StoreInfo s, string linking)
         {
             PlanInfo offer; Allows(c, s, "bothstores", out offer);
-            string other = OtherStore(s, linking), mine = linking == "shopify" ? "Shopify" : "EasyOrders";
+            string other = OtherStore(s, linking), mine = SystemName(linking);
             Web.Error(res, 403, "plan_locked", "متجرك مربوط بـ " + other + "، وباقتك بتسمح بمتجر واحد بس. ربط " + mine + " و " + other + " مع بعض"
                 + (offer != null ? " متاح من باقة «" + offer.Name + "». رقّي باقتك من «باقتي»، أو ألغي ربط " + other + " الأول." : " مش متاح في باقتك. ألغي ربط " + other + " الأول."));
         }
@@ -192,7 +196,8 @@ namespace RiwaqChat
             {
                 if (s.ShopifyOrders && !Allows(c, s, "shopify")) s.ShopifyOrders = false;
                 if (s.EoOrders && !Allows(c, s, "easyorders")) s.EoOrders = false;
-                if ((s.ShopifyOrders || s.EoOrders) && !Allows(c, s, "tracking")) { s.ShopifyOrders = false; s.EoOrders = false; }
+                if (s.WooOrders && !Allows(c, s, "woocommerce")) s.WooOrders = false;
+                if ((s.ShopifyOrders || s.EoOrders || s.WooOrders) && !Allows(c, s, "tracking")) { s.ShopifyOrders = false; s.EoOrders = false; s.WooOrders = false; }
                 bool lockedStyle = !FreeStyles.Contains(s.BubbleStyle ?? ""), lockedColor = !FreeColors.Contains((s.BrandColor ?? "").ToLowerInvariant());
                 if ((lockedStyle || lockedColor) && !Allows(c, s, "styles"))
                 {
@@ -258,9 +263,10 @@ namespace RiwaqChat
         static readonly string[][] Rows = {
             new[] { "store", "shopify", "🛍️", "ربط Shopify", "" },
             new[] { "store", "easyorders", "🧡", "ربط EasyOrders وتأكيد طلباته", "" },
-            new[] { "store", "bothstores", "🔗", "Shopify و EasyOrders مع بعض", "متجر واحد هو الطبيعي، والاتنين بياكلوا من الرصيد أكتر" },
+            new[] { "store", "woocommerce", "🟣", "ربط WooCommerce وتأكيد طلباته", "" },
+            new[] { "store", "bothstores", "🔗", "أكتر من متجر مع بعض", "متجر واحد هو الطبيعي (Shopify أو EasyOrders أو WooCommerce)، وأكتر من واحد بياكل من الرصيد أكتر" },
             new[] { "store", "chatorders", "🛒", "الطلب من الشات", "الزبون يطلب من جوه الشات (Shopify)" },
-            new[] { "store", "tracking", "📦", "تتبع الأوردرات في الشات", "«طلبي فين؟» من Shopify و EasyOrders" },
+            new[] { "store", "tracking", "📦", "تتبع الأوردرات في الشات", "«طلبي فين؟» من Shopify و EasyOrders و WooCommerce" },
             new[] { "bot", "files", "📄", "رفع ملفات PDF و Word و Excel", "الكتابة وملفات txt و csv مفتوحة للكل" },
             new[] { "bot", "styles", "🎨", "أشكال الشات المميزة والألوان الخاصة واللوجو", "الأشكال العادية والدبدوب و١٢ لون مفتوحين للكل" },
             new[] { "bot", "handoff", "🙋", "التحويل لصاحب المتجر", "لما الزبون يحتاج حد يكلّمه" },
@@ -282,7 +288,7 @@ namespace RiwaqChat
         // What «no plan picked» (an empty MinPlan_<f>) means, per feature:
         //   all = every plan (and the trial) · open = every store, plan or not (Carriers.On) · closed = nobody (Inbox.On)
         //   follow = whatever Shopify's minimum is (MinPlanId) · none = the top active plan, so the table offers no «everyone» for it
-        static string Zero(string f) { return f == "carriers" ? "open" : f == "inbox" ? "closed" : f == "easyorders" ? "follow" : f == "bothstores" ? "none" : "all"; }
+        static string Zero(string f) { return f == "carriers" ? "open" : f == "inbox" ? "closed" : f == "easyorders" || f == "woocommerce" ? "follow" : f == "bothstores" ? "none" : "all"; }
 
         static Dictionary<string, object> AdminState(SqlConnection c)
         {

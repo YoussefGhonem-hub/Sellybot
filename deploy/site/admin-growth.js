@@ -94,6 +94,7 @@
     if (m.shop) ic("🏪", "«متجري»: " + (SHOP_ST[m.shop] || m.shop) + (m.shop === "draft" && m.shopLeft >= 0 ? " · " + leftTxt(m.shopLeft) : ""), "e" + (m.shop === "live" ? "" : " dim"));
     if (m.shopify) ic("S", "متجره على Shopify مربوط", "", "#5e8e3e");
     if (m.eo) ic("EO", "متجره على EasyOrders مربوط", "", "#f05a28");
+    if (m.wc) ic("Woo", "متجره على WooCommerce مربوط", "", "#7f54b3");
     return '<div class="gr-sv">' + (a.length ? a.join("") : '<span class="none">لسه مش رابط حاجة</span>') + '</div>';
   }
 

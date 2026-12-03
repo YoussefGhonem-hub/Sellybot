@@ -36,6 +36,12 @@ namespace RiwaqChat
         public bool EoOrders, EoOcOn;
         // the delivery-day message on WhatsApp (Delivery.cs): DnOn/DnHooked for Shopify, EoDnOn for EasyOrders
         public bool DnOn, DnHooked, EoDnOn;
+        // WooCommerce (WooCommerce.cs): key / secret = the REST key's two halves, encrypted; mode "app" (WooCommerce's approval page) or "key";
+        // rest "json" | "route" (+ "-q": the key goes in the query string); hook key = our webhooks' secret (hashed: the one-click callback's key);
+        // WooDnStatus = the store's status that means "out for delivery" (empty: found by its name)
+        public string WooUrl, WooKey, WooSecret, WooMode, WooRest, WooStatus, WooOcScope, WooDnStatus, WooHookKey, WooHookIds, WooCurrency;
+        public DateTime? WooSyncedAt, WooHookAt;
+        public bool WooOrders, WooOcOn, WooDnOn;
         // WhatsApp growth features: the owner's own number (report + handoff alerts), abandoned carts (Carts.cs),
         // «بلّغني لما يرجع» (Restock.cs), the weekly report (WeeklyReport.cs), handoff to the owner (Handoff.cs)
         public string OwnerPhone, CartCoupon;
@@ -287,6 +293,12 @@ namespace RiwaqChat
                 EoOcScope = r["EoOcScope"] as string ?? "all",
                 EoHookKey = r["EoHookKey"] as string,
                 EoHookAt = r["EoHookAt"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["EoHookAt"], DateTimeKind.Utc),
+                WooUrl = r["WooUrl"] as string, WooKey = r["WooKey"] as string, WooSecret = r["WooSecret"] as string, WooMode = r["WooMode"] as string,
+                WooRest = r["WooRest"] as string, WooStatus = r["WooStatus"] as string, WooOcScope = r["WooOcScope"] as string ?? "all",
+                WooDnStatus = r["WooDnStatus"] as string, WooHookKey = r["WooHookKey"] as string, WooHookIds = r["WooHookIds"] as string, WooCurrency = r["WooCurrency"] as string,
+                WooSyncedAt = r["WooSyncedAt"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["WooSyncedAt"], DateTimeKind.Utc),
+                WooHookAt = r["WooHookAt"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["WooHookAt"], DateTimeKind.Utc),
+                WooOrders = r["WooOrders"] is bool && (bool)r["WooOrders"], WooOcOn = r["WooOcOn"] is bool && (bool)r["WooOcOn"], WooDnOn = r["WooDnOn"] is bool && (bool)r["WooDnOn"],
                 Suggestions = r["Suggestions"] as string,
                 MonthlyTokenLimit = (int)r["MonthlyTokenLimit"],
                 DataVersion = (int)r["DataVersion"],
@@ -1258,6 +1270,36 @@ END
 -- ---------- AppSettings.Value was NVARCHAR(400) (2026-12-02): the welcome card's texts (up to 1000) and its 7 default links didn't fit, so
 -- its «حفظ» answered «حصلت مشكلة» (SQL truncation). Wide enough for every setting now.
 IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.AppSettings') AND name = 'Value' AND max_length <> -1)
-  ALTER TABLE dbo.AppSettings ALTER COLUMN [Value] NVARCHAR(MAX) NULL;";
+  ALTER TABLE dbo.AppSettings ALTER COLUMN [Value] NVARCHAR(MAX) NULL;
+-- ---------- WooCommerce (WooCommerce.cs, 2026-12-03, the user): the third store system, like EasyOrders ----------
+IF COL_LENGTH('dbo.Stores', 'WooKey') IS NULL ALTER TABLE dbo.Stores ADD WooUrl NVARCHAR(300) NULL, WooKey NVARCHAR(1000) NULL, WooSecret NVARCHAR(1000) NULL,
+  WooMode NVARCHAR(10) NULL, WooRest NVARCHAR(10) NULL, WooStatus NVARCHAR(400) NULL, WooSyncedAt DATETIME2 NULL,
+  WooOrders BIT NOT NULL CONSTRAINT DF_Stores_WooOrders DEFAULT 0, WooOcOn BIT NOT NULL CONSTRAINT DF_Stores_WooOcOn DEFAULT 0,
+  WooOcScope NVARCHAR(10) NOT NULL CONSTRAINT DF_Stores_WooOcScope DEFAULT 'all', WooDnOn BIT NOT NULL CONSTRAINT DF_Stores_WooDnOn DEFAULT 0,
+  WooDnStatus NVARCHAR(60) NULL, WooHookKey NVARCHAR(64) NULL, WooHookAt DATETIME2 NULL, WooHookIds NVARCHAR(200) NULL, WooCurrency NVARCHAR(10) NULL;
+IF OBJECT_ID('dbo.WooConfirms') IS NULL
+BEGIN
+  CREATE TABLE dbo.WooConfirms(
+    Id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    StoreId INT NOT NULL REFERENCES dbo.Stores(Id) ON DELETE CASCADE,
+    OrderId NVARCHAR(64) NOT NULL,
+    OrderName NVARCHAR(40) NULL, Customer NVARCHAR(100) NULL, Phone NVARCHAR(20) NULL, Total NVARCHAR(40) NULL,
+    Status NVARCHAR(20) NOT NULL, Note NVARCHAR(300) NULL,
+    CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(), AnsweredAt DATETIME2 NULL,
+    RemindedAt DATETIME2 NULL, AlertedAt DATETIME2 NULL, AlertTo NVARCHAR(80) NULL);
+  CREATE UNIQUE INDEX UX_WooConfirms_Order ON dbo.WooConfirms(StoreId, OrderId);   -- WooCommerce retries a webhook it thinks failed
+  CREATE INDEX IX_WooConfirms_Pending ON dbo.WooConfirms(StoreId, Status, Id);
+END
+-- its minimum plan: the same as EasyOrders' (PlanGate.Seed ran long ago); the plan cards say «Shopify أو EasyOrders أو WooCommerce»
+IF NOT EXISTS (SELECT 1 FROM dbo.Migrations WHERE Name = 'woocommerce')
+BEGIN
+  DECLARE @eoMin NVARCHAR(MAX) = (SELECT [Value] FROM dbo.AppSettings WHERE [Key] = N'MinPlan_easyorders');
+  IF @eoMin IS NULL SET @eoMin = (SELECT [Value] FROM dbo.AppSettings WHERE [Key] = N'MinPlan_shopify');
+  IF @eoMin IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.AppSettings WHERE [Key] = N'MinPlan_woocommerce')
+    INSERT INTO dbo.AppSettings([Key], [Value]) VALUES (N'MinPlan_woocommerce', @eoMin);
+  UPDATE dbo.Plans SET Features = REPLACE(Features, N'Shopify أو EasyOrders', N'Shopify أو EasyOrders أو WooCommerce')
+    WHERE Features LIKE N'%Shopify أو EasyOrders%' AND Features NOT LIKE N'%WooCommerce%';
+  INSERT INTO dbo.Migrations(Name) VALUES ('woocommerce');
+END";
     }
 }

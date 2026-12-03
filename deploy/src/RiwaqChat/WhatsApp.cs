@@ -961,7 +961,7 @@ ELSE
                     if (!freeWa && Billing.LimitReached(c, s)) { SetStatus(c, s.Id, "⚠️ رصيد الشهر خلص، فالمساعد مش بيرد على الواتساب لحد ما تزوّد الرصيد أو يبدأ شهر جديد."); why("limit", Billing.OnTrial(s) ? "التجربة المجانية خلصت (أيامها أو رسايلها)" : "رصيد الشهر خلص"); return; }
                     if (!Web.Allow("wa-chat:" + s.Id + ":" + chatKey, 30, TimeSpan.FromHours(1))) { why("rate_limited", "الزبون ده بعت أكتر من 30 رسالة في ساعة"); return; }   // one customer can't burn the quota
                     try { Shopify.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
-                    try { EasyOrders.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
+                    try { EasyOrders.RefreshIfOld(s); WooCommerce.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
 
                     // tools the growth features add to this chat («بلّغني لما يرجع», handoff to the owner)
                     extra = new List<ChatHandler.ExtraTool>();
@@ -971,7 +971,7 @@ ELSE
                     if (custPhone != null && !ownStore && Restock.On(c, s)) extra.Add(Restock.Tool(s, custPhone));
                     if (custPhone != null && Handoff.On(c, s)) extra.Add(Handoff.Tool(s, "wa", chatKey, line));
                     if (s.Slug == SiteBot.Slug) extra.Add(WaSignup.Tool(s, chatKey, line));   // «اعملي حساب»: the questions come from WaSignup, not the assistant
-                    pending = OrderConfirm.PendingNote(c, s.Id, chatKey) + EoConfirm.PendingNote(c, s.Id, chatKey) + ShopHooks.PendingNote(c, s.Id, chatKey) + Delivery.Note(c, s.Id, chatKey) + Carriers.Note(c, s.Id, chatKey)
+                    pending = OrderConfirm.PendingNote(c, s.Id, chatKey) + EoConfirm.PendingNote(c, s.Id, chatKey) + WooConfirm.PendingNote(c, s.Id, chatKey) + ShopHooks.PendingNote(c, s.Id, chatKey) + Delivery.Note(c, s.Id, chatKey) + Carriers.Note(c, s.Id, chatKey)
                         + Carts.Note(c, s.Id, chatKey) + Handoff.Note(c, s.Id, chatKey);
                 }
 

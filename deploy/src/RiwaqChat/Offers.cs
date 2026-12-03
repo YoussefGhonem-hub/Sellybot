@@ -173,6 +173,7 @@ namespace RiwaqChat
                 case "orders": return Read(c, @"
 SELECT Phone, Customer FROM dbo.OrderConfirms WHERE StoreId=@s AND Phone IS NOT NULL
 UNION ALL SELECT Phone, Customer FROM dbo.EoConfirms WHERE StoreId=@s AND Phone IS NOT NULL
+UNION ALL SELECT Phone, Customer FROM dbo.WooConfirms WHERE StoreId=@s AND Phone IS NOT NULL
 UNION ALL SELECT Phone, Customer FROM dbo.DeliveryNotices WHERE StoreId=@s AND Phone IS NOT NULL
 UNION ALL SELECT Phone, Name FROM dbo.ChatOrders WHERE StoreId=@s AND Status='placed' AND Phone IS NOT NULL
 UNION ALL SELECT Phone, Customer FROM dbo.CartReminders WHERE StoreId=@s AND Status IN ('ordered','recovered') AND Phone IS NOT NULL

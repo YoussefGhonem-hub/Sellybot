@@ -691,7 +691,7 @@ ELSE
                     if (!Web.Allow("meta-chat:" + s.Id + ":" + ch + ":" + chat, 30, TimeSpan.FromHours(1))) return;   // one customer can't burn the quota
                     PlanGate.Apply(c, s);
                     try { Shopify.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
-                    try { EasyOrders.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
+                    try { EasyOrders.RefreshIfOld(s); WooCommerce.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
                     extra = new List<ChatHandler.ExtraTool>();
                     if (Handoff.On(c, s)) extra.Add(Handoff.Tool(s, ch, chat));   // the customer's number isn't known here: the assistant asks for it
                 }

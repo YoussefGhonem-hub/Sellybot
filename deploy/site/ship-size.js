@@ -3,7 +3,7 @@
    Each linked company: the WhatsApp switch and the owner's prices for each size (or kilo), so the difference is said in pounds. And «ارفع كشف
    الحساب»: the company's statement, Excel or CSV, for the companies whose API doesn't say the size.
    dashboard.html loads this file the first time (window.sbShipSize): «متجري»'s «الشحن» (shop-admin/ship.js) and the Shopify / EasyOrders
-   «🚚 شركات الشحن». SbShipSize.open(root, ctx, src)   src: "shop" | "shopify" | "eo"   ctx: { toast } */
+   «🚚 شركات الشحن». SbShipSize.open(root, ctx, src)   src: "shop" | "shopify" | "eo" | "wc"   ctx: { toast } */
 (function () {
   "use strict";
   var API = "api/ship-size.ashx", css = false;
@@ -68,7 +68,7 @@
     function row(x) {
       return '<div class="szc-r"><div class="szc-r1"><b>أوردر <bdi dir="ltr">' + esc(x.name) + "</bdi></b>" + (x.customer ? "<span>· " + esc(x.customer) + "</span>" : "") + '<span class="sp"></span><span class="szc-pill y">' + esc(extra(x) || "اتسجّلت أكبر") + "</span></div>" +
         '<div class="szc-what">' + what(x) + "</div>" +
-        '<div class="szc-r2">' + (EM[x.c] || "🚚") + " " + esc(x.cName) + (x.tracking ? ' · <bdi dir="ltr">' + esc(x.tracking) + "</bdi>" : "") + (x.from === "sheet" ? " · من كشف الحساب" : "") + (src === "" && x.src ? " · " + (x.src === "shop" ? "متجري" : x.src === "shopify" ? "Shopify" : "EasyOrders") : "") + "</div>" +
+        '<div class="szc-r2">' + (EM[x.c] || "🚚") + " " + esc(x.cName) + (x.tracking ? ' · <bdi dir="ltr">' + esc(x.tracking) + "</bdi>" : "") + (x.from === "sheet" ? " · من كشف الحساب" : "") + (src === "" && x.src ? " · " + (x.src === "shop" ? "متجري" : x.src === "shopify" ? "Shopify" : x.src === "wc" ? "WooCommerce" : "EasyOrders") : "") + "</div>" +
         '<div class="szc-btns"><button type="button" class="btn ghost sm" data-ss="copy:' + x.id + '">📋 انسخ الرسالة</button><button type="button" class="btn ghost sm" data-ss="hide:' + x.id + '">خلاص، شيلها</button></div></div>';
     }
     function result(r) {

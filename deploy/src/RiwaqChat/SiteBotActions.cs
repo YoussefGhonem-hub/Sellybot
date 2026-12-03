@@ -115,7 +115,7 @@ namespace RiwaqChat
                     {
                         { "store", s.Name }, { "storeId", s.Slug }, { "email", s.OwnerEmail }, { "chatLink", "https://sellybot.online/?store=" + s.Slug },
                         { "plan", d["plan"] }, { "usageThisMonth", d["usage"] }, { "whatsappService", d.ContainsKey("waService") ? d["waService"] : null },
-                        { "shopifyLinked", PlanGate.ShopifyLinked(s) }, { "easyordersLinked", EasyOrders.Connected(s) },
+                        { "shopifyLinked", PlanGate.ShopifyLinked(s) }, { "easyordersLinked", EasyOrders.Connected(s) }, { "woocommerceLinked", WooCommerce.Connected(s) },
                         { "pendingRequest", d.ContainsKey("pendingRequest") ? d["pendingRequest"] : "" }, { "latestRequests", requests },
                         // «دعوة تاجر»: his link, who signed up / subscribed from it, and the months at the discount waiting for his renewals
                         // (state: joined = signed up only, ready = subscribed and its month is waiting, held = in his pending request, used = taken off a renewal)

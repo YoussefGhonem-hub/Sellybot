@@ -55,6 +55,7 @@ namespace RiwaqChat
                     { "whatsapp", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) },
                     { "recent", s.DnOn ? (object)Delivery.Recent(c, s.Id, "shopify") : new object[0] } } },
                 { "easyorders", EasyOrders.Describe(c, s) },
+                { "woocommerce", WooCommerce.Describe(c, s) },
                 { "usage", Billing.UsageJson(c, s, u, chars) },
                 { "plan", Billing.StorePlan(s) }, { "whatsapp", Billing.WaNumber(Billing.WhatsApp(c)) },
                 // the WhatsApp service (its own monthly subscription): on / until / price / this month's numbers, for the banners, «داتا المتجر» and «باقتي»

@@ -26,13 +26,13 @@ namespace RiwaqChat
 {
     public static partial class Carriers
     {
-        public static bool Outer(string src) { return src == "shopify" || src == "eo"; }
+        public static bool Outer(string src) { return src == "shopify" || src == "eo" || src == "wc"; }
         static bool HasShopify(StoreInfo s) { return ShopifyAdmin.Has(s.ShopifyScopes, "read_orders"); }
 
         // the store sees «🚚 شركات الشحن» outside «متجري»: the companies are open to it and Shopify or EasyOrders brings its orders
         public static bool OuterOn(SqlConnection c, StoreInfo s)
         {
-            try { return s != null && !s.IsAdmin && (HasShopify(s) || EasyOrders.Connected(s)) && On(c, s); }
+            try { return s != null && !s.IsAdmin && (HasShopify(s) || EasyOrders.Connected(s) || WooCommerce.Connected(s)) && On(c, s); }
             catch (Exception ex) { Log.Error(ex); return false; }
         }
 
@@ -120,19 +120,20 @@ namespace RiwaqChat
             catch (Exception ex) { Log.Error(ex); }
         }
 
-        // EasyOrders orders that went «في الشحن» and have no parcel yet: looked for at the companies that can be searched, every 3 hours, 8 times
+        // EasyOrders / WooCommerce orders that went «في الشحن» and have no parcel yet (neither gives a tracking number): looked for at the
+        // companies that can be searched, every 3 hours, 8 times. ShipFinds has no Source: a WooCommerce order's key there is "wc-<id>".
         static async Task OuterFind(CancellationToken ct, DateTime until)
         {
-            var due = new List<Tuple<int, string, string, string, decimal, DateTime>>();
+            var due = new List<Tuple<int, string, string, string, decimal, DateTime, string>>();
             using (var c = Db.Open())
-            using (var cmd = Db.Cmd(c, @"SELECT TOP 20 o.StoreId, o.OrderId, o.OrderName, o.Phone, ISNULL(o.Total,0), o.OrderedAt FROM dbo.CrmOrders o
-                WHERE o.Source='eo' AND o.Status='shipped' AND ISNULL(o.StatusAt, o.OrderedAt) > DATEADD(DAY,-@d,SYSUTCDATETIME())
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 20 o.StoreId, o.OrderId, o.OrderName, o.Phone, ISNULL(o.Total,0), o.OrderedAt, o.Source FROM dbo.CrmOrders o
+                WHERE o.Source IN ('eo','wc') AND o.Status='shipped' AND ISNULL(o.StatusAt, o.OrderedAt) > DATEADD(DAY,-@d,SYSUTCDATETIME())
                   AND EXISTS (SELECT 1 FROM dbo.Carriers k WHERE k.StoreId=o.StoreId AND k.Company IN ('bosta','shipblu'))
-                  AND NOT EXISTS (SELECT 1 FROM dbo.Shipments s WHERE s.StoreId=o.StoreId AND s.Source='eo' AND s.OrderId=o.OrderId)
-                  AND NOT EXISTS (SELECT 1 FROM dbo.ShipFinds f WHERE f.StoreId=o.StoreId AND f.OrderId=o.OrderId AND (f.Tries>=8 OR f.At>DATEADD(HOUR,-3,SYSUTCDATETIME())))
+                  AND NOT EXISTS (SELECT 1 FROM dbo.Shipments s WHERE s.StoreId=o.StoreId AND s.Source=o.Source AND s.OrderId=o.OrderId)
+                  AND NOT EXISTS (SELECT 1 FROM dbo.ShipFinds f WHERE f.StoreId=o.StoreId AND f.OrderId=(CASE WHEN o.Source='wc' THEN 'wc-' + o.OrderId ELSE o.OrderId END) AND (f.Tries>=8 OR f.At>DATEADD(HOUR,-3,SYSUTCDATETIME())))
                 ORDER BY ISNULL(o.StatusAt, o.OrderedAt) DESC", "@d", OuterDays))
             using (var r = cmd.ExecuteReader())
-                while (r.Read()) due.Add(Tuple.Create((int)r[0], (string)r[1], r[2] as string ?? "", r[3] as string, Convert.ToDecimal(r[4]), r[5] is DateTime ? (DateTime)r[5] : DateTime.UtcNow));
+                while (r.Read()) due.Add(Tuple.Create((int)r[0], (string)r[1], r[2] as string ?? "", r[3] as string, Convert.ToDecimal(r[4]), r[5] is DateTime ? (DateTime)r[5] : DateTime.UtcNow, (string)r[6]));
             foreach (var d in due)
             {
                 if (ct.IsCancellationRequested || DateTime.UtcNow > until) return;
@@ -142,7 +143,7 @@ namespace RiwaqChat
                     // claimed: two runs never ask twice
                     if (Num(c, @"MERGE dbo.ShipFinds AS t USING (SELECT @s AS StoreId, @o AS OrderId) AS x ON t.StoreId=x.StoreId AND t.OrderId=x.OrderId
                         WHEN MATCHED AND t.At<=DATEADD(HOUR,-3,SYSUTCDATETIME()) AND t.Tries<8 THEN UPDATE SET Tries=t.Tries+1, At=SYSUTCDATETIME()
-                        WHEN NOT MATCHED THEN INSERT(StoreId, OrderId, Tries) VALUES(@s, @o, 1); SELECT @@ROWCOUNT;", "@s", d.Item1, "@o", d.Item2) == 0) continue;
+                        WHEN NOT MATCHED THEN INSERT(StoreId, OrderId, Tries) VALUES(@s, @o, 1); SELECT @@ROWCOUNT;", "@s", d.Item1, "@o", d.Item7 == "wc" ? "wc-" + d.Item2 : d.Item2) == 0) continue;
                     var s = Db.StoreById(c, d.Item1); if (s == null || s.Status != "active" || !On(c, s)) continue;
                     links = Links(c, d.Item1).Where(k => Of(k.Company).CanFindOuter && !string.IsNullOrEmpty(k.Key)).ToList();
                 }
@@ -153,7 +154,7 @@ namespace RiwaqChat
                     catch (CarrierException ex) { if (ex.BadKey) using (var c = Db.Open()) Fault(c, k, ex.Message); continue; }
                     catch (Exception ex) { Log.Error(ex); continue; }
                     if (m == null || string.IsNullOrEmpty(m.Tracking)) continue;
-                    using (var c = Db.Open()) { long id; Watch(c, d.Item1, "eo", d.Item2, d.Item3, d.Item4, d.Item5, k.Company, m.Tracking, out id); }
+                    using (var c = Db.Open()) { long id; Watch(c, d.Item1, d.Item7, d.Item2, d.Item3, d.Item4, d.Item5, k.Company, m.Tracking, out id); }
                     break;
                 }
             }
@@ -174,7 +175,7 @@ namespace RiwaqChat
             return o;
         }
         static string Who(OuterOrder o) { return string.Join(" · ", new[] { o.Customer, ShopOrders.Local(o.Phone), o.Total }.Where(v => !string.IsNullOrEmpty(v))); }
-        static string Src(string src) { return src == "shopify" ? "Shopify" : "EasyOrders"; }
+        static string Src(string src) { return src == "shopify" ? "Shopify" : src == "wc" ? "WooCommerce" : "EasyOrders"; }
 
         static void OuterMoved(SqlConnection c, int storeId, CarrierShip x, CarrierEvent e, string ours, bool moves, bool again, int tries)
         {
@@ -260,7 +261,7 @@ namespace RiwaqChat
         }
 
         // the owner (or the team's next one) on WhatsApp from the store's own number, and the app's 🔔; each link's «tell» switch
-        internal static void OuterTell(int storeId, CarrierShip x, string text, string idem) { OuterTellStore(storeId, x.Company, text, idem, x.Source == "shopify" ? "/m/shopify?tab=ship" : "/m/easyorders?tab=ship"); }   // that page's «🚚 شركات الشحن» tab
+        internal static void OuterTell(int storeId, CarrierShip x, string text, string idem) { OuterTellStore(storeId, x.Company, text, idem, x.Source == "shopify" ? "/m/shopify?tab=ship" : x.Source == "wc" ? "/m/woocommerce?tab=ship" : "/m/easyorders?tab=ship"); }   // that page's «🚚 شركات الشحن» tab
         internal static void OuterTellStore(int storeId, string company, string text, string idem, string route)
         {
             try
@@ -285,12 +286,12 @@ namespace RiwaqChat
         }
 
         // ---------- the owner's page (api/ship-out.ashx) ----------
-        const string OuterRows = "StoreId=@s AND Source IN ('shopify','eo') AND (@src='' OR Source=@src) AND State<>'failed'";
-        static string SrcOf(string v) { return v == "shopify" || v == "eo" ? v : ""; }
+        const string OuterRows = "StoreId=@s AND Source IN ('shopify','eo','wc') AND (@src='' OR Source=@src) AND State<>'failed'";
+        static string SrcOf(string v) { return v == "shopify" || v == "eo" || v == "wc" ? v : ""; }
         internal static Dictionary<string, object> OuterTab(SqlConnection c, StoreInfo s, string src)
         {
             var t = Tab(c, s);
-            t["outer"] = D("shopify", HasShopify(s), "eo", EasyOrders.Connected(s),
+            t["outer"] = D("shopify", HasShopify(s), "eo", EasyOrders.Connected(s), "wc", WooCommerce.Connected(s),
                 "open", Num(c, "SELECT COUNT(*) FROM dbo.Shipments WHERE " + OuterRows + " AND State='live'", "@s", s.Id, "@src", SrcOf(src)),
                 "look", Num(c, "SELECT COUNT(*) FROM dbo.Shipments WHERE " + OuterRows + " AND " + NeedsLook, "@s", s.Id, "@src", SrcOf(src)),
                 "find", All.Where(co => co.CanFindOuter).Select(co => co.Id).ToArray(),
@@ -324,12 +325,12 @@ namespace RiwaqChat
             if (q.Length == 0) return "اكتب رقم الأوردر أو رقم موبايل الزبون.";
             string digits = Regex.Replace(q, @"\D", ""), name = q.TrimStart('#');
             string src = null, oid = null, oname = null, phone = null; decimal total = 0;
-            using (var cmd = Db.Cmd(c, @"SELECT TOP 1 Source, OrderId, OrderName, Phone, ISNULL(Total,0) FROM dbo.CrmOrders WHERE StoreId=@s AND Source IN ('shopify','eo')
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 1 Source, OrderId, OrderName, Phone, ISNULL(Total,0) FROM dbo.CrmOrders WHERE StoreId=@s AND Source IN ('shopify','eo','wc')
                 AND (OrderName=@q OR OrderName=@h OR REPLACE(OrderName,'#','')=@n OR OrderId=@q OR (LEN(@d)>=9 AND RIGHT(Phone,9)=RIGHT(@d,9))) ORDER BY OrderedAt DESC",
                 "@s", s.Id, "@q", q, "@h", "#" + name, "@n", name, "@d", digits))
             using (var r = cmd.ExecuteReader())
                 if (r.Read()) { src = (string)r[0]; oid = (string)r[1]; oname = r[2] as string; phone = r[3] as string; total = Convert.ToDecimal(r[4]); }
-            if (oid == null) return "مالقيناش أوردر من Shopify أو EasyOrders بالرقم ده في «زبايني».";
+            if (oid == null) return "مالقيناش أوردر من Shopify أو EasyOrders أو WooCommerce بالرقم ده في «زبايني».";
             return Watch(c, s.Id, src, oid, oname, phone, total, company, tracking, out id);
         }
     }
@@ -351,7 +352,7 @@ namespace RiwaqChat
                 {
                     var s = Me.Require(ctx, c);
                     if (s == null) { Web.Error(res, 401, "not_logged_in"); return; }
-                    if (!Shops.Ready || !Carriers.OuterOn(c, s)) { Web.Error(res, 403, "not_open", "شركات الشحن بتشتغل مع أوردرات Shopify وEasyOrders: اربط متجرك الأول."); return; }
+                    if (!Shops.Ready || !Carriers.OuterOn(c, s)) { Web.Error(res, 403, "not_open", "شركات الشحن بتشتغل مع أوردرات Shopify وEasyOrders وWooCommerce: اربط متجرك الأول."); return; }
                     if (req.HttpMethod == "GET")
                     {
                         if (!Web.Allow("ship-out-get:" + s.Id, 1500, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "طلبات كتير، استنى شوية."); return; }
@@ -373,7 +374,7 @@ namespace RiwaqChat
                     if (a == "ship-stop")
                     {
                         long id; long.TryParse(ShopJson.Str(ShopJson.At(b, "id"), 20), out id);
-                        Carriers.Exec(c, "UPDATE dbo.Shipments SET State='off', Error=N'وقّفت متابعتها' WHERE StoreId=@s AND Id=@i AND Source IN ('shopify','eo') AND State='live'", "@s", s.Id, "@i", id);
+                        Carriers.Exec(c, "UPDATE dbo.Shipments SET State='off', Error=N'وقّفت متابعتها' WHERE StoreId=@s AND Id=@i AND Source IN ('shopify','eo','wc') AND State='live'", "@s", s.Id, "@i", id);
                         Web.Json(res, 200, Carriers.OuterList(c, s, "", 0, ShopJson.Str(ShopJson.At(b, "src"), 10))); return;
                     }
                     if (!Posts.Contains(a) || !Carriers.Post(c, s, null, a, b, res, out later)) { Web.Error(res, 400, "bad_request"); return; }

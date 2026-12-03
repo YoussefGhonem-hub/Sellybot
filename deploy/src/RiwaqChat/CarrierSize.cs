@@ -268,7 +268,7 @@ END";
             var due = new List<Tuple<long, bool>>();
             using (var c = Db.Open())
             using (var cmd = Db.Cmd(c, @"SELECT TOP 30 s.Id, CASE WHEN s.State='done' THEN 1 ELSE 0 END FROM dbo.ShipSizes z JOIN dbo.Shipments s ON s.Id=z.ShipmentId JOIN dbo.Carriers k ON k.StoreId=s.StoreId AND k.Company=s.Company
-                WHERE s.Tracking IS NOT NULL AND s.Source IN ('shop','shopify','eo') AND (z.DeclCode IS NOT NULL OR z.DeclKg IS NOT NULL OR z.DeclFee IS NOT NULL) AND z.Final=0
+                WHERE s.Tracking IS NOT NULL AND s.Source IN ('shop','shopify','eo','wc') AND (z.DeclCode IS NOT NULL OR z.DeclKg IS NOT NULL OR z.DeclFee IS NOT NULL) AND z.Final=0
                   AND (k.LastErrorAt IS NULL OR k.LastErrorAt<DATEADD(HOUR,-1,SYSUTCDATETIME())) AND ISNULL(z.AskedAt,'2000-01-01')<DATEADD(HOUR,-20,SYSUTCDATETIME())
                   AND ((s.State='done' AND s.DoneAt>DATEADD(DAY,-10,SYSUTCDATETIME())) OR (s.State='live' AND ISNULL(s.Ours,'made')<>'made' AND ISNULL(z.SeenAt,'2000-01-01')<DATEADD(HOUR,-20,SYSUTCDATETIME())))
                 ORDER BY ISNULL(z.AskedAt,'2000-01-01')"))
@@ -318,7 +318,7 @@ END";
         // the page: each linked company's switch and prices, the parcels written down bigger (newest first), and how many were checked
         internal static Dictionary<string, object> SizePage(SqlConnection c, StoreInfo s, string src)
         {
-            src = src == "shop" || src == "shopify" || src == "eo" ? src : "";
+            src = src == "shop" || src == "shopify" || src == "eo" || src == "wc" ? src : "";
             var links = Links(c, s.Id).Where(k => Of(k.Company).Closed(c) == null).Select(k => D("id", k.Company, "name", Of(k.Company).Name, "kind", k.Company == "bosta" || k.Company == "shipblu" ? "size" : "kg",
                 "on", k.B("szOn", true), "fees", ShopJson.Sub(k.Set, "szFees"), "steps", k.Company == "bosta" ? new[] { "S", "M", "L", "LB", "HB" } : k.Company == "shipblu" ? new[] { "S", "M", "L", "XL" } : new string[0])).ToArray();
             var rows = new List<Tuple<SizeRow, CarrierShip>>();
@@ -363,7 +363,7 @@ END";
             try { rows = ext == ".xlsx" ? Crm.Sheet(data) : Crm.Csv(Extract.PlainText(data)); } catch (Exception) { throw new ShopException("bad", "الملف مش بيتقري. احفظه Excel (xlsx) أو CSV وجرّب تاني."); }
             // the store's parcels of the last four months, by their number and by our reference
             var known = new Dictionary<string, CarrierShip>();
-            foreach (var x in Ships(c, 0, "StoreId=@s AND Source IN ('shop','shopify','eo') AND Tracking IS NOT NULL AND CreatedAt>DATEADD(DAY,-120,SYSUTCDATETIME()) AND (@src='' OR Source=@src) ORDER BY Id", "@s", s.Id, "@src", src == "shop" || src == "shopify" || src == "eo" ? src : ""))
+            foreach (var x in Ships(c, 0, "StoreId=@s AND Source IN ('shop','shopify','eo','wc') AND Tracking IS NOT NULL AND CreatedAt>DATEADD(DAY,-120,SYSUTCDATETIME()) AND (@src='' OR Source=@src) ORDER BY Id", "@s", s.Id, "@src", src == "shop" || src == "shopify" || src == "eo" ? src : ""))
             { known[Key(x.Tracking)] = x; if (x.Source == "shop") known[Key(x.Ref)] = x; }
             if (known.Count == 0) throw new ShopException("none", "لسه مفيش شحنات بنتابعها عندك، فمش هنعرف نقارن الكشف بحاجة.");
             // the head: the row (of the first 15) that names the most of what's looked for
@@ -407,7 +407,7 @@ END";
                 var text = "📏 *راجعنا كشف حساب شركة الشحن*\nلقينا " + (fresh.Count == 1 ? "شحنة واحدة" : fresh.Count == 2 ? "شحنتين" : fresh.Count + (fresh.Count <= 10 ? " شحنات" : " شحنة")) + " اتسجّلت أكبر من اللي بعته:\n\n" +
                     string.Join("\n\n", fresh.Take(8).Select(d => SizeLine(c, d.Ship, d.Row) + (string.IsNullOrEmpty(d.Ship.Tracking) ? "" : "\nرقم التتبع: " + d.Ship.Tracking))) + (fresh.Count > 8 ? "\n\nوالباقي في «📏 حجم الشحنات»." : "");
                 var idem = "sb-ship-sheet-" + s.Id + "-" + DateTime.UtcNow.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture); var x0 = fresh[0].Ship;
-                if (fresh.Any(d => d.Ship.Source == "shop")) ShopHooks.Tell(s.Id, "ship", text, idem); else OuterTellStore(s.Id, x0.Company, text, idem, x0.Source == "shopify" ? "/m/shopify?tab=ship" : "/m/easyorders?tab=ship");
+                if (fresh.Any(d => d.Ship.Source == "shop")) ShopHooks.Tell(s.Id, "ship", text, idem); else OuterTellStore(s.Id, x0.Company, text, idem, x0.Source == "shopify" ? "/m/shopify?tab=ship" : x0.Source == "wc" ? "/m/woocommerce?tab=ship" : "/m/easyorders?tab=ship");
             }
             return D("ok", true, "rows", data2.Count, "matched", matched, "compared", compared, "other", other, "told", fresh.Count,
                 "cols", D("size", cSize >= 0, "kg", cKg >= 0, "fee", cFee >= 0), "list", diffs.Select(d => SizeJson(c, d.Ship, d.Row)).ToArray());

@@ -404,7 +404,7 @@ IF OBJECT_ID('dbo.StockMarks') IS NULL
 
                 var outs = worse.Count(w => w.Item2 == 2); var lows = worse.Count - outs;
                 Func<Tuple<StockItem, int>, string> left = w => w.Item2 == 2 ? "خلص" : "باقي " + Ar(w.Item1.Qty);
-                string where = src == "shopify" ? "من Shopify" : src == "eo" ? "من EasyOrders" : "من «المنتجات»";
+                string where = src == "shopify" ? "من Shopify" : src == "eo" ? "من EasyOrders" : src == "wc" ? "من WooCommerce" : "من «المنتجات»";
                 string title, body;
                 if (worse.Count == 1)
                 {
@@ -419,7 +419,7 @@ IF OBJECT_ID('dbo.StockMarks') IS NULL
                     if (worse.Count > 4) lines.Add("و" + Products(worse.Count - 4) + " كمان");
                     body = string.Join("\n", lines) + "\nزوّد الكمية " + where + ".";
                 }
-                string route = src == "shopify" ? "/m/shopify" : src == "eo" ? "/m/easyorders"
+                string route = src == "shopify" ? "/m/shopify" : src == "eo" ? "/m/easyorders" : src == "wc" ? "/m/woocommerce"
                     : worse.Select(w => w.Item1.ProductId).Distinct().Count() == 1 && worse[0].Item1.ProductId > 0 ? "/m/products/" + worse[0].Item1.ProductId
                     : "/m/products?st=" + (lows == 0 ? "out" : "low");
                 Add(c, storeId, "store", title, body, route, null);
@@ -436,12 +436,12 @@ IF OBJECT_ID('dbo.StockMarks') IS NULL
             try
             {
                 if (string.IsNullOrEmpty(id)) return;
-                string from = src == "shopify" ? "Shopify" : "EasyOrders";
+                string from = src == "shopify" ? "Shopify" : src == "wc" ? "WooCommerce" : "EasyOrders";
                 var list = (items ?? new List<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToList();
                 var what = string.Join("، ", list.Take(3)) + (list.Count > 3 ? "، و" + Ar(list.Count - 3) + " كمان" : "");
                 Add(c, storeId, "order", "🛒 أوردر جديد على " + from + " " + (name ?? "").Trim() + (string.IsNullOrEmpty(total) ? "" : " · " + Ar(total)),
                     string.Join("\n", new[] { (customer ?? "").Trim(), what }.Where(x => x.Length > 0)),
-                    src == "shopify" ? "/m/shopify" : "/m/easyorders", "out-" + src + "-" + id);
+                    src == "shopify" ? "/m/shopify" : src == "wc" ? "/m/woocommerce" : "/m/easyorders", "out-" + src + "-" + id);
             }
             catch (Exception ex) { Log.Error(ex); }
         }

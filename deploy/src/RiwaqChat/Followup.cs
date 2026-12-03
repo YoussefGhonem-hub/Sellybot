@@ -24,7 +24,7 @@ namespace RiwaqChat
         const int Window = 14;        // hours past due after which an order is too old for this step
         const int BusyMinutes = 30;   // the customer wrote this recently: they're talking to the store, don't interrupt
 
-        static readonly string[][] Sources = { new[] { "OrderConfirms", "OcOn", "Shopify" }, new[] { "EoConfirms", "EoOcOn", "EasyOrders" }, new[] { "ShopConfirms", null, "متجرك" } };
+        static readonly string[][] Sources = { new[] { "OrderConfirms", "OcOn", "Shopify" }, new[] { "EoConfirms", "EoOcOn", "EasyOrders" }, new[] { "WooConfirms", "WooOcOn", "WooCommerce" }, new[] { "ShopConfirms", null, "متجرك" } };
 
         class Due { public string Table, Source; public long Id; public int StoreId; public string Phone, Name, Customer, Total; public bool Remind; }
 
@@ -121,7 +121,7 @@ namespace RiwaqChat
         public static Rate Stats(SqlConnection c, int storeId, string table, DateTime from)
         {
             var rate = new Rate();
-            foreach (var t in table == null ? (Shops.Ready ? new[] { "OrderConfirms", "EoConfirms", "ShopConfirms" } : new[] { "OrderConfirms", "EoConfirms" }) : new[] { table })
+            foreach (var t in table == null ? (Shops.Ready ? new[] { "OrderConfirms", "EoConfirms", "WooConfirms", "ShopConfirms" } : new[] { "OrderConfirms", "EoConfirms", "WooConfirms" }) : new[] { table })
                 using (var cmd = Db.Cmd(c, @"SELECT ISNULL(SUM(CASE WHEN Status='confirmed' THEN 1 ELSE 0 END),0) AS Yes,
                         ISNULL(SUM(CASE WHEN Status='cancelled' THEN 1 ELSE 0 END),0) AS No,
                         ISNULL(SUM(CASE WHEN Status='pending' AND (AlertedAt IS NOT NULL OR CreatedAt < DATEADD(HOUR,-24,SYSUTCDATETIME())) THEN 1 ELSE 0 END),0) AS Silent,

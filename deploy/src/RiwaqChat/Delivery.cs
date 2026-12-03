@@ -67,6 +67,41 @@ namespace RiwaqChat
             catch (Exception ex) { Log.Error(ex); }
         }
 
+        // ---------- WooCommerce: order.updated with the store's "out for delivery" status (the webhook brings the whole order) ----------
+        public static bool WooOut(StoreInfo s, string status)
+        {
+            if (string.IsNullOrEmpty(status)) return false;
+            return string.IsNullOrEmpty(s.WooDnStatus) ? WooCommerce.IsOutForDelivery(status) : string.Equals(status, s.WooDnStatus, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static void QueueWoo(int storeId, JsonElement o)
+        {
+            HostingEnvironment.QueueBackgroundWorkItem(ct => OnWoo(storeId, o));
+        }
+
+        static async Task OnWoo(int storeId, JsonElement o)
+        {
+            try
+            {
+                using (var c = Db.Open())
+                {
+                    var s = Db.StoreById(c, storeId);
+                    if (s == null || !s.WooDnOn || s.Status != "active" || !WooCommerce.Connected(s)) return;
+                    string orderId = WooCommerce.Str(o, "id");
+                    if (string.IsNullOrEmpty(orderId) || Exists(c, s.Id, WooCommerce.Src, orderId)) return;
+                    JsonElement bill, shipTo; o.TryGetProperty("billing", out bill); o.TryGetProperty("shipping", out shipTo);
+                    bool cod = WooCommerce.IsCod(o);
+                    string due = cod ? WooCommerce.Money(WooCommerce.Num(o, "total"), WooCommerce.CurText(WooCommerce.Str(o, "currency"))) : null;
+                    string status = WooCommerce.Str(o, "status");
+                    string skip = !WooOut(s, status) ? "حالته في WooCommerce بقت «" + WooCommerce.StatusText(status) + "»" : null;
+                    var d = new Notice { Source = WooCommerce.Src, OrderId = orderId, Name = "#" + (WooCommerce.Str(o, "number") ?? orderId), First = FirstName(WooCommerce.Str(bill, "first_name")),
+                        Phone = OrderConfirm.Phone(WooCommerce.Str(bill, "phone") ?? WooCommerce.Str(shipTo, "phone"), null), Due = string.IsNullOrEmpty(due) ? null : due, Paid = !cod, Today = false };
+                    await Send(c, s, d, skip, WooCommerce.Feature);
+                }
+            }
+            catch (Exception ex) { Log.Error(ex); }
+        }
+
         // ---------- Shopify ----------
         // The fulfillment_events/create webhook (called from ShopifyWebhookHandler, the HMAC already checked)
         public static void OnShopifyEvent(StoreInfo s, byte[] body)

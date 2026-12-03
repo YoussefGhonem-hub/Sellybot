@@ -75,7 +75,7 @@ namespace RiwaqChat
                         {
                             var stop = Needs(c, s, Restock.Feature);
                             if (stop != null) { Deny(res, c, s, stop); return; }
-                            if (!Restock.CanWatch(s)) { Web.Error(res, 400, "no_store", "عشان نعرف إن المنتج رجع، لازم متجرك يكون مربوط: ربط Shopify الكامل أو EasyOrders من «🔗 ربط بحساباتك»."); return; }
+                            if (!Restock.CanWatch(s)) { Web.Error(res, 400, "no_store", "عشان نعرف إن المنتج رجع، لازم متجرك يكون مربوط: ربط Shopify الكامل أو EasyOrders أو WooCommerce من «🔗 ربط بحساباتك»."); return; }
                         }
                         using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET RestockOn=@o WHERE Id=@s", "@o", on, "@s", s.Id)) cmd.ExecuteNonQuery();
                         Web.Json(res, 200, State(c, Db.StoreById(c, s.Id)));
@@ -171,7 +171,7 @@ namespace RiwaqChat
             var d = new Dictionary<string, object> {
                 { "ownerPhone", s.OwnerPhone ?? "" }, { "storeNumber", s.WaNumber ?? "" },
                 { "service", WaAccount.HasService(s) }, { "whatsapp", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) },
-                { "shopify", shopifyFull }, { "easyorders", EasyOrders.Connected(s) },
+                { "shopify", shopifyFull }, { "easyorders", EasyOrders.Connected(s) }, { "woocommerce", WooCommerce.Connected(s) },
                 { "carts", new Dictionary<string, object> {
                     { "on", s.CartOn }, { "delay", Carts.Delays.Contains(s.CartDelay) ? s.CartDelay : 60 }, { "coupon", s.CartCoupon ?? "" }, { "hooked", s.CartHooked },
                     { "scope", ShopifyAdmin.Has(s.ShopifyScopes, "read_orders") },

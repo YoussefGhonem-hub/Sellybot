@@ -89,6 +89,8 @@ namespace RiwaqChat
             var cfIds = Strings(c, "ShopDomains", "SELECT CfId, CfWww FROM dbo.ShopDomains WHERE StoreId IN (" + list + ")");
             var tgTokens = new List<string>();
             foreach (var x in g) { var l = Tg.Link(c, x.Id); if (l != null && !string.IsNullOrEmpty(l.Token)) tgTokens.Add(l.Token); }
+            // our webhooks on the store's WooCommerce (WooCommerce.cs): removed with the key we still have
+            var woo = g.Where(WooCommerce.Connected).Select(x => Tuple.Create(WooCommerce.For(x), x.WooHookIds)).Where(t => t.Item1 != null && !string.IsNullOrEmpty(t.Item2)).ToList();
             var meta = new List<string[]>();   // account, token, app secret
             var chans = new List<Tuple<int, string>>();
             using (var cmd = Db.Cmd(c, "SELECT StoreId, Channel FROM dbo.MetaLinks WHERE StoreId IN (" + list + ")")) using (var r = cmd.ExecuteReader()) while (r.Read()) chans.Add(Tuple.Create(r.GetInt32(0), r.GetString(1)));
@@ -124,10 +126,11 @@ namespace RiwaqChat
             foreach (var slug in shopSlugs) ShopAdminHandler.Purge(c, slug);
 
             // ---- the services outside (best effort, after the answer) ----
-            if (tgTokens.Count > 0 || meta.Count > 0 || (waToken != null && waInst.Count > 0))
+            if (tgTokens.Count > 0 || meta.Count > 0 || woo.Count > 0 || (waToken != null && waInst.Count > 0))
                 HostingEnvironment.QueueBackgroundWorkItem(async ct =>
                 {
                     foreach (var t in tgTokens) try { await Tg.Call(t, "deleteWebhook"); } catch (Exception ex) { if (!(ex is TgException)) Log.Error(ex); }
+                    foreach (var w in woo) try { await WooCommerce.DropSaved(w.Item1, w.Item2); } catch (Exception ex) { Log.Error(ex); }
                     foreach (var m in meta) try { await MetaApp.Call(HttpMethod.Delete, Uri.EscapeDataString(m[0]) + "/subscribed_apps", m[1], m[2]); } catch (Exception ex) { if (!(ex is MetaException)) Log.Error(ex); }
                     if (waToken != null) foreach (var i in waInst.Distinct()) try { await Wapilot.Release(waToken, i); } catch (Exception ex) { if (!(ex is WaException)) Log.Error(ex); }
                 });

@@ -35,6 +35,9 @@ namespace RiwaqChat
             new Kind { Key = "eo", Icon = "🧾", Title = "ربط EasyOrders", When = "أول ما متجره على EasyOrders يتربط",
                 Text = "مبروك يا {المتجر} 🎉 متجرك على EasyOrders اتربط بـ Sellybot، والمنتجات والأسعار بتوصل للمساعد لوحدها.\n\n" +
                        "الخطوة الجاية: خلي المساعد يوصل لزباينك. حط الشات على متجرك:\nhttps://sellybot.online/dashboard.html#install\nأو اربط رقم واتساب متجرك:\nhttps://sellybot.online/dashboard.html#wa" + Tail },
+            new Kind { Key = "woo", Icon = "🟣", Title = "ربط WooCommerce", When = "أول ما متجره على WooCommerce يتربط",
+                Text = "مبروك يا {المتجر} 🎉 متجرك على WooCommerce اتربط بـ Sellybot، والمنتجات والأسعار وأسعار الشحن بتوصل للمساعد لوحدها.\n\n" +
+                       "الخطوة الجاية: خلي المساعد يوصل لزباينك. حط الشات على متجرك:\nhttps://sellybot.online/dashboard.html#woocommerce/chat\nأو اربط رقم واتساب متجرك:\nhttps://sellybot.online/dashboard.html#wa" + Tail },
             new Kind { Key = "fb", Icon = "📘", Title = "ربط صفحة الفيسبوك", When = "أول ما صفحته على فيسبوك تتربط",
                 Text = "مبروك يا {المتجر} 🎉 صفحة الفيسبوك بتاعتك اتربطت بـ Sellybot، والمساعد بقى بيرد على رسايل المسنجر 24 ساعة.\n\n" +
                        "جرّب: ابعت رسالة لصفحتك من حساب تاني وشوف الرد.\nوكل ما بيانات متجرك تبقى كاملة، ردوده بتبقى أحسن:\nhttps://sellybot.online/dashboard.html#data" + Tail },

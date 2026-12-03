@@ -314,7 +314,7 @@ END";
         static readonly ConcurrentDictionary<string, Tuple<DateTime, Dictionary<string, object>>> Cache = new ConcurrentDictionary<string, Tuple<DateTime, Dictionary<string, object>>>();
         public static void Forget(int storeId) { foreach (var k in Cache.Keys.Where(k => k.StartsWith(storeId + "|")).ToList()) { Tuple<DateTime, Dictionary<string, object>> x; Cache.TryRemove(k, out x); } }
 
-        public static readonly string[] Sources = { "shop", "shopify", "eo", "excel", "hand" };
+        public static readonly string[] Sources = { "shop", "shopify", "eo", "wc", "excel", "hand" };
 
         public class Ask { public DateTime From, To; public string Src = ""; public bool Plus, NoSales; public string Preset = ""; public string Unit = ""; }
 
@@ -395,7 +395,7 @@ END";
             switch (k)
             {
                 case "shop": return "«متجري»"; case "shop-chat": return "«متجري» من الشات"; case "shop-wa": return "«متجري» من الواتساب"; case "shop-msgr": return "«متجري» من المسنجر";
-                case "shop-ig": return "«متجري» من إنستجرام"; case "shop-tg": return "«متجري» من تيليجرام"; case "shopify": return "Shopify"; case "eo": return "EasyOrders";
+                case "shop-ig": return "«متجري» من إنستجرام"; case "shop-tg": return "«متجري» من تيليجرام"; case "shopify": return "Shopify"; case "eo": return "EasyOrders"; case "wc": return "WooCommerce";
                 case "excel": return "من ملف Excel"; default: return "متسجل بإيدك";
             }
         }

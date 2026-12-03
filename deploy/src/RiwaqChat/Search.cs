@@ -44,7 +44,7 @@ namespace RiwaqChat
 
             var idx = new StoreIndex { Version = s.DataVersion, OwnSite = s.IsAdmin && s.Slug == SiteBot.Slug };
             var full = new StringBuilder();
-            using (var cmd = Db.Cmd(c, "SELECT Title, Content, UpdatedAt FROM dbo.KnowledgeItems WHERE StoreId=@s" + (ownStore ? " AND SourceType NOT IN ('" + Shopify.SourceType + "','" + EasyOrders.SourceType + "')" : "") + " ORDER BY Id", "@s", s.Id))
+            using (var cmd = Db.Cmd(c, "SELECT Title, Content, UpdatedAt FROM dbo.KnowledgeItems WHERE StoreId=@s" + (ownStore ? " AND SourceType NOT IN ('" + Shopify.SourceType + "','" + EasyOrders.SourceType + "','" + WooCommerce.SourceType + "')" : "") + " ORDER BY Id", "@s", s.Id))
             using (var r = cmd.ExecuteReader())
             {
                 while (r.Read())

@@ -1,7 +1,7 @@
 /* «📊 تحليلات متجري» (Stats.cs, api/stats.ashx) as a dashboard: the store's numbers, drawn in more than one place.
    dashboard.html loads this file the first time one of them opens: SbStats.open(el, ctx, opts)
      - the menu's «📊 تحليلات متجري» page: every source («متجري», Shopify, EasyOrders, Excel, by hand), with the source chips
-     - the Shopify / EasyOrders pages' «📊 التحليلات» tab: opts.src = "shopify" | "eo", that source only (opts.fixed)
+     - the Shopify / EasyOrders pages' «📊 التحليلات» tab: opts.src = "shopify" | "eo" | "wc", that source only (opts.fixed)
    ctx:  { api, fmt, esc, toast, hasF, me, file(phone), offer(aud, text), report() }
    opts: { src, fixed, head (the page's own title + video), linked(), goLink() }
    Each element keeps its own state (period, grouping, data), so the three can be open side by side.
@@ -15,7 +15,7 @@
   "use strict";
   var C, css = false;
   var PRESETS = [["30d", "آخر ٣٠ يوم"], ["month", "الشهر ده"], ["last", "الشهر اللي فات"], ["3m", "آخر ٣ شهور"], ["6m", "آخر ٦ شهور"], ["12m", "آخر سنة"]];
-  var SRC = { shop: "«متجري»", shopify: "Shopify", eo: "EasyOrders", excel: "من ملف", hand: "بإيدك" };
+  var SRC = { shop: "«متجري»", shopify: "Shopify", eo: "EasyOrders", wc: "WooCommerce", excel: "من ملف", hand: "بإيدك" };
   var UNITS = [["day", "يوم"], ["week", "أسبوع"], ["month", "شهر"]];
   var STATUS = { open: ["⏳", "لسه", "#d99a1c"], shipped: ["🚚", "اتشحن", "#5b6bd6"], delivered: ["✅", "اتسلّم", "var(--ok)"], returned: ["↩️", "رجع", "var(--err)"], cancelled: ["❌", "اتلغى", "#9a8f85"] };
   var MONTHS = ["يناير", "فبراير", "مارس", "إبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
@@ -512,13 +512,13 @@
   }
 
   function empty(I) {
-    if (I.src === "shopify" || I.src === "eo") {
+    if (I.src === "shopify" || I.src === "eo" || I.src === "wc") {
       var nm = srcName(I), linked = I.linked ? I.linked() : true;
       return '<div class="card st-empty"><b>لسه مفيش أوردرات من ' + nm + "</b>" + (linked ? "أول ما أوردر يوصل من متجرك على " + nm + " هتلاقي مبيعاتك وأحسن منتجاتك وزباينك هنا لوحدها." :
         "اربط متجرك الأول من «🔗 الربط»، وأول ما الأوردرات توصل هتلاقي أرقامها هنا.") + (linked ? "" : '<div style="margin-top:12px"><button class="btn sm" type="button" data-a="golink">🔗 روح للربط ←</button></div>') + "</div>";
     }
     if (I.src) return '<div class="card st-empty"><b>مفيش أوردرات من ' + e(SRC[I.src] || "") + '</b><button class="st-link" type="button" data-src="">شوف كل المصادر ←</button></div>';
-    return '<div class="card st-empty"><b>لسه مفيش أوردرات نحسب منها</b>أول ما أوردرات متجرك تيجي من «متجري» أو Shopify أو EasyOrders هتظهر هنا لوحدها.<br>عندك أوردرات قديمة؟ ارفعها من «👥 زبايني» ← «ارفع أوردرات قديمة».</div>';
+    return '<div class="card st-empty"><b>لسه مفيش أوردرات نحسب منها</b>أول ما أوردرات متجرك تيجي من «متجري» أو Shopify أو EasyOrders أو WooCommerce هتظهر هنا لوحدها.<br>عندك أوردرات قديمة؟ ارفعها من «👥 زبايني» ← «ارفع أوردرات قديمة».</div>';
   }
 
   // one line that says what the numbers mean

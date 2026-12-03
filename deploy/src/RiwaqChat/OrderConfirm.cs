@@ -334,7 +334,7 @@ namespace RiwaqChat
 
         static string Waiting(bool shop, bool forPhone)
         {
-            var p = new List<string> { "sh:OrderConfirms", "eo:EoConfirms" }; if (shop) p.Add("st:ShopConfirms");
+            var p = new List<string> { "sh:OrderConfirms", "eo:EoConfirms", "wc:WooConfirms" }; if (shop) p.Add("st:ShopConfirms");
             return string.Join(" UNION ALL ", p.Select(x => "SELECT '" + x.Substring(0, 2) + "' AS k, Id, CreatedAt FROM dbo." + x.Substring(3) +
                 " WHERE StoreId=@s AND Status='pending' AND CreatedAt > DATEADD(DAY,-@d,SYSUTCDATETIME())" + (forPhone ? " AND Phone IS NOT NULL AND RIGHT(Phone, 9) = @t" : "")));
         }
@@ -384,6 +384,7 @@ namespace RiwaqChat
                 if (k == null) return null;
                 if (k == "sh" && OrderConfirm.Claim(c, id, yes)) return (chat, key) => OrderConfirm.Act(storeId, id, yes, chat, key);
                 if (k == "eo" && EoConfirm.Claim(c, id, yes)) return (chat, key) => EoConfirm.Act(storeId, id, yes, chat, key);
+                if (k == "wc" && WooConfirm.Claim(c, id, yes)) return (chat, key) => WooConfirm.Act(storeId, id, yes, chat, key);
                 if (k == "st" && ShopHooks.Claim(c, id, yes)) return (chat, key) => ShopHooks.Act(storeId, id, yes, chat, key);
             }
             return null;

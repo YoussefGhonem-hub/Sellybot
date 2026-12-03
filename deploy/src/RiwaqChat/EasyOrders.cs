@@ -674,19 +674,28 @@ namespace RiwaqChat
         static bool SameText(string a, string b) { return a != null && b != null && Secrets.Same(Encoding.UTF8.GetBytes(a), Encoding.UTF8.GetBytes(b)); }
     }
 
-    // "Where is my order?" for whichever store system is connected (Shopify first, when its tracking is on).
+    // "Where is my order?" for whichever store system is connected (Shopify first, when its tracking is on, then EasyOrders, then WooCommerce).
     public static class OrderTracking
     {
         static bool ShopifyOn(StoreInfo s) { return s != null && s.ShopifyOrders && ShopifyAdmin.For(s) != null; }
-        public static bool On(StoreInfo s) { return ShopifyOn(s) || EasyOrders.TrackingOn(s); }
-        // Both linked (the "bothstores" plan): Shopify first; when it has no such order, EasyOrders. The second look doesn't
-        // count against the customer's attempts again, so one question is one attempt.
+        public static bool On(StoreInfo s) { return ShopifyOn(s) || EasyOrders.TrackingOn(s) || WooCommerce.TrackingOn(s); }
+        // More than one linked (the "bothstores" plan): each in turn while the last said "no such order". Only the first look
+        // counts against the customer's attempts, so one question is one attempt.
         public static async Task<string> Lookup(StoreInfo s, string ip, string orderNumber, string contact)
         {
-            if (!ShopifyOn(s)) return await EasyOrders.LookupOrder(s, ip, orderNumber, contact);
-            var r = await ShopifyAdmin.LookupOrder(s, ip, orderNumber, contact);
-            if (!EasyOrders.TrackingOn(s) || r == null || !r.StartsWith(NoMatchStart, StringComparison.Ordinal)) return r;
-            return await EasyOrders.LookupOrder(s, ip, orderNumber, contact, false);
+            string r = null; bool counted = false;
+            if (ShopifyOn(s))
+            {
+                r = await ShopifyAdmin.LookupOrder(s, ip, orderNumber, contact); counted = true;
+                if (r == null || !r.StartsWith(NoMatchStart, StringComparison.Ordinal)) return r;
+            }
+            if (EasyOrders.TrackingOn(s))
+            {
+                r = await EasyOrders.LookupOrder(s, ip, orderNumber, contact, !counted); counted = true;
+                if (r == null || !r.StartsWith(NoMatchStart, StringComparison.Ordinal)) return r;
+            }
+            if (WooCommerce.TrackingOn(s)) return await WooCommerce.LookupOrder(s, ip, orderNumber, contact, !counted);
+            return r ?? await EasyOrders.LookupOrder(s, ip, orderNumber, contact);   // none on: its "not available here" answer
         }
         const string NoMatchStart = "البيانات دي مش مطابقة";   // how both lookups begin their "no such order" answer
     }

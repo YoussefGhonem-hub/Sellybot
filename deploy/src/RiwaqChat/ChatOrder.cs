@@ -594,12 +594,12 @@ namespace RiwaqChat
         // details are collected as if an order was being placed. Added after the cached prompt (it depends on the plan).
         public static string NoOrderNote(StoreInfo s)
         {
-            bool eo = EasyOrders.Connected(s), sh = PlanGate.ShopifyLinked(s);
+            bool eo = EasyOrders.Connected(s), wc = WooCommerce.Connected(s), sh = PlanGate.ShopifyLinked(s);
             const string noFake = "- ماتاخدش منه اسم أو عنوان أو رقم موبايل كأنك بتسجّل الطلب، وماتقولش إن الطلب اتسجل أو اتأكد (إلا لو تعليمات صاحب المتجر فيها طريقة تانية للطلب، امشي عليها).\n";
-            if (!eo && !sh)
+            if (!eo && !sh && !wc)
                 return "الطلب من الشات: مفيش طلب بيتعمل من الشات. لو حد قال إنه عايز يطلب أو يشتري أو يحجز أو يشترك، قوله في جملة قصيرة يعمل ده إزاي " +
                        "بالطريقة المكتوبة في البيانات (لينك، واتساب، تليفون...)، ولو مفيش طريقة مكتوبة قوله يتواصل مع " + s.Name + ".\n" + noFake;
-            string site = eo ? s.EoUrl : !string.IsNullOrEmpty(s.ShopifyDomain) ? "https://" + s.ShopifyDomain : null;
+            string site = eo ? s.EoUrl : wc ? s.WooUrl : !string.IsNullOrEmpty(s.ShopifyDomain) ? "https://" + s.ShopifyDomain : null;
             return "الطلب من الشات: مش متاح في المحادثة دي. الطلب بيتعمل من صفحة المنتج على موقع المتجر" + (string.IsNullOrEmpty(site) ? "" : " (" + site + ")") + ".\n" +
                    "- لو الزبون قال إنه عايز يطلب أو يشتري أو \"احجزلي\": قوله بوضوح في جملة قصيرة إن الطلب مش بيتعمل من الشات، بيتعمل من صفحة المنتج على الموقع، وابعتله لينك المنتج نفسه من بيانات المنتجات. " +
                    "مثلًا: \"الطلب بيتعمل من صفحة المنتج على الموقع مش من الشات، اطلبه من هنا 👇\" وبعده اللينك، وبعدين سطر \"اختار المقاس واكتب بياناتك\" (قول طريقة الدفع والشحن بس لو مكتوبين).\n" +

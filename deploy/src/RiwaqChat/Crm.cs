@@ -503,12 +503,94 @@ ELSE SELECT 0;";
             catch (Exception ex) { Log.Error(ex); }
         }
 
+        // ---------- WooCommerce (the webhook brings the whole order; a missed one is read again by Run) ----------
+        public static string WooStatus(string v)
+        {
+            switch (v ?? "")
+            {
+                case "completed": return "delivered";
+                case "cancelled": case "failed": return "cancelled";
+                case "refunded": return "refund";
+                case "pending": case "processing": case "on-hold": case "checkout-draft": case "": return "open";
+                default:   // a shipping plugin's own statuses
+                    if (Regex.IsMatch(v, "return|rto|rejected", RegexOptions.IgnoreCase)) return "returned";
+                    if (Regex.IsMatch(v, @"(^|-)delivered$", RegexOptions.IgnoreCase)) return "delivered";
+                    if (WooCommerce.IsOutForDelivery(v) || Regex.IsMatch(v, "ship|courier|transit", RegexOptions.IgnoreCase)) return "shipped";
+                    return "open";
+            }
+        }
+
+        public static void QueueWoo(int storeId, string orderId)
+        {
+            if (string.IsNullOrEmpty(orderId) || !Regex.IsMatch(orderId, @"^\d{1,12}$")) return;
+            HostingEnvironment.QueueBackgroundWorkItem(ct => ReadWoo(storeId, orderId));
+        }
+
+        static async Task ReadWoo(int storeId, string orderId)
+        {
+            try
+            {
+                StoreInfo s; using (var c = Db.Open()) s = Db.StoreById(c, storeId);
+                var k = s == null || s.Status != "active" ? null : WooCommerce.For(s);
+                if (k == null) return;
+                JsonElement o;
+                try { o = await WooCommerce.GetOrder(k, orderId); }
+                catch (WooException ex)
+                {
+                    if (ex.Status == 404) using (var c = Db.Open()) using (var cmd = Db.Cmd(c, "UPDATE dbo.CrmOrders SET CheckedAt=SYSUTCDATETIME() WHERE StoreId=@s AND Source=@src AND OrderId=@o", "@s", storeId, "@src", WooCommerce.Src, "@o", orderId)) cmd.ExecuteNonQuery();
+                    return;
+                }
+                using (var c = Db.Open()) FromWoo(c, s, o);
+            }
+            catch (Exception ex) { Log.Error(ex); }
+        }
+
+        // an order as WooCommerce gave it (the webhook's body, or read back from the store)
+        public static void FromWoo(SqlConnection c, StoreInfo s, JsonElement o)
+        {
+            try
+            {
+                string id = WooCommerce.Str(o, "id");
+                if (string.IsNullOrEmpty(id) || WooCommerce.Str(o, "status") == "checkout-draft") return;
+                var bill = O(o, "billing"); var ship = O(o, "shipping");
+                string phone = OrderConfirm.Phone(J(bill, "phone") ?? J(ship, "phone"), null);
+                string name = ((J(bill, "first_name") ?? "") + " " + (J(bill, "last_name") ?? "")).Trim();
+                string city = J(ship, "city"); if (string.IsNullOrWhiteSpace(city)) city = J(bill, "city");
+                Take(c, s, new OrderIn { Source = WooCommerce.Src, Id = id, Name = "#" + (WooCommerce.Str(o, "number") ?? id), Phone = phone,
+                    Customer = name.Length > 0 ? name : null, City = city, Total = WooCommerce.Num(o, "total"), Items = string.Join("، ", WooCommerce.ItemLines(o).Take(5)), Lines = WooLines(o),
+                    Status = WooStatus(WooCommerce.Str(o, "status")), At = When(WooCommerce.Str(o, "date_created_gmt") is string g && g.Length > 0 ? g + "Z" : WooCommerce.Str(o, "date_created")) ?? DateTime.UtcNow });
+            }
+            catch (Exception ex) { Log.Error(ex); }
+        }
+
+        static List<Stats.Line> WooLines(JsonElement o)
+        {
+            var list = new List<Stats.Line>();
+            foreach (var li in Arr(o, "line_items").Take(30))
+            {
+                string name = WooCommerce.Plain(WooCommerce.Str(li, "name")); if (string.IsNullOrWhiteSpace(name)) continue;
+                int qty = (int)Math.Max(1, Math.Min(100000, WooCommerce.Num(li, "quantity") ?? 1));
+                decimal? price = WooCommerce.Num(li, "price"); if (price == null && WooCommerce.Num(li, "total") is decimal t) price = Math.Round(t / qty, 2);
+                list.Add(new Stats.Line { Name = name, Sku = WooCommerce.Str(li, "sku"), Qty = qty, Price = price });
+            }
+            return list;
+        }
+
+        // order.updated: the new status; an order «زبايني» doesn't have yet is taken whole
+        public static void OnWooOrder(SqlConnection c, StoreInfo s, JsonElement o)
+        {
+            string id = WooCommerce.Str(o, "id"), st = WooCommerce.Str(o, "status");
+            if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(st)) return;
+            try { if (SetStatus(c, s.Id, WooCommerce.Src, id, WooStatus(st)) == 0) FromWoo(c, s, o); }
+            catch (Exception ex) { Log.Error(ex); }
+        }
+
         // ---------- in the background (Jobs) ----------
         public static async Task Run(CancellationToken ct)
         {
             await SendAlerts(null, ct);
             // Shopify stores whose last pull is old (the first one starts when the owner opens «زبايني»)
-            var shops = new List<int>(); var eo = new List<Tuple<int, string>>();
+            var shops = new List<int>(); var eo = new List<Tuple<int, string>>(); var wc = new List<Tuple<int, string>>();
             using (var c = Db.Open())
             {
                 using (var cmd = Db.Cmd(c, @"SELECT TOP 3 Id FROM dbo.Stores WHERE Status='active' AND ShopifyClientId IS NOT NULL AND ShopifyScopes LIKE '%_orders%'
@@ -522,6 +604,12 @@ ELSE SELECT 0;";
                         AND o.OrderedAt > DATEADD(DAY,-@d,SYSUTCDATETIME()) AND (o.CheckedAt IS NULL OR o.CheckedAt < DATEADD(HOUR,-48,SYSUTCDATETIME()))) x
                     WHERE x.K <= 10 ORDER BY ISNULL(x.CheckedAt,'2000-01-01')", "@d", HistoryDays))
                 using (var r = cmd.ExecuteReader()) while (r.Read()) eo.Add(Tuple.Create((int)r[0], (string)r[1]));
+                // WooCommerce: the same, for an order.updated webhook that never came
+                using (var cmd = Db.Cmd(c, @"SELECT TOP 30 x.StoreId, x.OrderId FROM (SELECT o.StoreId, o.OrderId, o.CheckedAt, ROW_NUMBER() OVER (PARTITION BY o.StoreId ORDER BY ISNULL(o.CheckedAt,'2000-01-01'), o.Id) AS K
+                      FROM dbo.CrmOrders o JOIN dbo.Stores s ON s.Id=o.StoreId WHERE o.Source=@src AND o.ByHand=0 AND o.Gone=0 AND o.Status IN ('open','shipped') AND s.WooKey IS NOT NULL AND s.Status='active'
+                        AND o.OrderedAt > DATEADD(DAY,-@d,SYSUTCDATETIME()) AND (o.CheckedAt IS NULL OR o.CheckedAt < DATEADD(HOUR,-48,SYSUTCDATETIME()))) x
+                    WHERE x.K <= 10 ORDER BY ISNULL(x.CheckedAt,'2000-01-01')", "@d", HistoryDays, "@src", WooCommerce.Src))
+                using (var r = cmd.ExecuteReader()) while (r.Read()) wc.Add(Tuple.Create((int)r[0], (string)r[1]));
             }
             foreach (var id in shops) { if (ct.IsCancellationRequested) return; await PullShopify(id, 8, ct); }
             foreach (var x in eo)
@@ -530,6 +618,12 @@ ELSE SELECT 0;";
                 // claimed first, so an order EasyOrders can't give us isn't asked for on every run
                 using (var c = Db.Open()) using (var cmd = Db.Cmd(c, "UPDATE dbo.CrmOrders SET CheckedAt=SYSUTCDATETIME() WHERE StoreId=@s AND Source='eo' AND OrderId=@o", "@s", x.Item1, "@o", x.Item2)) cmd.ExecuteNonQuery();
                 await ReadEo(x.Item1, x.Item2);
+            }
+            foreach (var x in wc)
+            {
+                if (ct.IsCancellationRequested) return;
+                using (var c = Db.Open()) using (var cmd = Db.Cmd(c, "UPDATE dbo.CrmOrders SET CheckedAt=SYSUTCDATETIME() WHERE StoreId=@s AND Source=@src AND OrderId=@o", "@s", x.Item1, "@src", WooCommerce.Src, "@o", x.Item2)) cmd.ExecuteNonQuery();
+                await ReadWoo(x.Item1, x.Item2);
             }
         }
 
@@ -737,7 +831,7 @@ ELSE SELECT 0;";
             var now = DateTime.UtcNow;
             var list = Filter(c, s, all, group, mark, q, sort).ToList();
             page = Math.Max(0, Math.Min(page, 5000)); size = size < 1 || size > 100 ? PageSize : size;   // «زبايني» on the web asks for 10 a page (2026-11-30)
-            bool shop = ShopifyAdmin.For(s) != null, eo = EasyOrders.Connected(s), scope = ShopifyAdmin.Has(s.ShopifyScopes, "read_orders");
+            bool shop = ShopifyAdmin.For(s) != null, eo = EasyOrders.Connected(s), wc = WooCommerce.Connected(s), scope = ShopifyAdmin.Has(s.ShopifyScopes, "read_orders");
             DateTime? shopAt, oldest; int orders, noPhone, del60, ret60, full, fromShop; decimal avg; string cur;
             using (var cmd = Db.Cmd(c, @"SELECT (SELECT CrmShopAt FROM dbo.Stores WHERE Id=@s), COUNT(*), ISNULL(SUM(CASE WHEN Phone IS NULL AND Gone=0 THEN 1 ELSE 0 END),0),
                 ISNULL(SUM(CASE WHEN Status='delivered' AND OrderedAt > DATEADD(DAY,-60,SYSUTCDATETIME()) THEN 1 ELSE 0 END),0),
@@ -760,7 +854,7 @@ ELSE SELECT 0;";
                 { "watch", returns ? (object)Watch(c, s, all) : new object[0] },
                 { "returns", new Dictionary<string, object> { { "delivered", del60 }, { "returned", ret60 } } },
                 { "orders", orders }, { "noPhone", noPhone }, { "avgOrder", Math.Round(avg) }, { "avgCurrency", cur ?? "" },   // the guide's example
-                { "shopify", shop }, { "own", Shops.Ready && Shops.ByStore(c, s.Id) != null }, { "shopifyScope", scope }, { "shopAt", Iso(shopAt) }, { "history", history }, { "pulling", IsPulling(s.Id) || (shop && scope && shopAt == null) }, { "eo", eo },
+                { "shopify", shop }, { "own", Shops.Ready && Shops.ByStore(c, s.Id) != null }, { "shopifyScope", scope }, { "shopAt", Iso(shopAt) }, { "history", history }, { "pulling", IsPulling(s.Id) || (shop && scope && shopAt == null) }, { "eo", eo }, { "wc", wc },
                 { "whatsapp", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) }, { "service", WaAccount.HasService(s) },
                 { "alert", new Dictionary<string, object> { { "on", AlertOn(c, s.Id) }, { "team", team.Select(m => m.Name).ToList() }, { "owner", s.OwnerPhone ?? "" }, { "cant", WaNotify.CantSend(c, s) ?? "" } } } };
         }
@@ -805,7 +899,7 @@ ELSE SELECT 0;";
                 add(Utc(r["CreatedAt"]), "hand", "طلب يكلّم حد من المتجر" + (r["ToName"] is string ? " (راح لـ " + r["ToName"] + ")" : ""), r["Reason"] as string));
             each(@"SELECT TOP 20 b.Text, x.SentAt, x.StoppedAt FROM dbo.BcSends x JOIN dbo.Broadcasts b ON b.Id=x.BroadcastId WHERE x.StoreId=@s AND x.Channel='wa' AND x.Phone=@p AND x.SentAt IS NOT NULL ORDER BY x.Id DESC", r =>
                 add(Utc(r["SentAt"]), "offer", "اتبعتله عرض" + (r["StoppedAt"] != DBNull.Value ? "، وبعت «وقف»" : ""), Cut(((string)r["Text"]).Split('\n')[0], 90)));
-            foreach (var t in new[] { "OrderConfirms", "EoConfirms" })
+            foreach (var t in new[] { "OrderConfirms", "EoConfirms", "WooConfirms" })
                 each("SELECT TOP 20 OrderName, Status, AnsweredAt FROM dbo." + t + " WHERE StoreId=@s AND Phone IS NOT NULL AND RIGHT(Phone,9)=@t AND AnsweredAt IS NOT NULL ORDER BY Id DESC", r =>
                     add(Utc(r["AnsweredAt"]), "confirm", (r["Status"] as string) == "cancelled" ? "لغى طلب " + r["OrderName"] + " من رسالة التأكيد" : "أكّد طلب " + r["OrderName"] + " على الواتساب", ""));
             each("SELECT CreatedAt FROM dbo.WaOptOuts WHERE StoreId=@s AND Phone=@p", r => add(Utc(r[0]), "stop", "مابقاش يوصله رسايل ولا عروض", ""));
@@ -850,6 +944,7 @@ UPDATE dbo.BcSends SET Status='skipped', Note=N'بيانات الزبون اتم
 UPDATE dbo.BcSends SET Name=NULL WHERE StoreId=@s AND Channel='wa' AND Phone=@p;
 UPDATE dbo.OrderConfirms SET Phone=NULL, Customer=NULL WHERE StoreId=@s AND Phone IS NOT NULL AND RIGHT(Phone,9)=@t;
 UPDATE dbo.EoConfirms SET Phone=NULL, Customer=NULL WHERE StoreId=@s AND Phone IS NOT NULL AND RIGHT(Phone,9)=@t;
+UPDATE dbo.WooConfirms SET Phone=NULL, Customer=NULL WHERE StoreId=@s AND Phone IS NOT NULL AND RIGHT(Phone,9)=@t;
 UPDATE dbo.DeliveryNotices SET Phone=NULL, Customer=NULL WHERE StoreId=@s AND Phone IS NOT NULL AND RIGHT(Phone,9)=@t;
 UPDATE dbo.ChatOrders SET Phone=NULL, Name=NULL, Address=NULL WHERE StoreId=@s AND Phone IS NOT NULL AND RIGHT(Phone,9)=@t AND Status NOT IN ('draft','code_sent','placing');",
                 "@s", storeId, "@p", phone, "@t", Tail(phone))) { cmd.CommandTimeout = 60; cmd.ExecuteNonQuery(); }
@@ -946,7 +1041,7 @@ UPDATE dbo.ChatOrders SET Phone=NULL, Name=NULL, Address=NULL WHERE StoreId=@s A
 
             // orders we already have from the store itself: only their status is learnt (an open one becomes what the file says)
             var have = new Dictionary<string, long>();
-            using (var cmd = Db.Cmd(c, "SELECT Id, REPLACE(OrderName,'#','') FROM dbo.CrmOrders WHERE StoreId=@s AND Source IN ('shopify','eo') AND OrderName IS NOT NULL", "@s", s.Id))
+            using (var cmd = Db.Cmd(c, "SELECT Id, REPLACE(OrderName,'#','') FROM dbo.CrmOrders WHERE StoreId=@s AND Source IN ('shopify','eo','wc') AND OrderName IS NOT NULL", "@s", s.Id))
             using (var r = cmd.ExecuteReader()) while (r.Read()) have[r[1] as string ?? ""] = (long)r[0];
             foreach (var o in seq)
             {
@@ -1079,7 +1174,7 @@ UPDATE dbo.ChatOrders SET Phone=NULL, Name=NULL, Address=NULL WHERE StoreId=@s A
 
         // ---------- helpers ----------
         static string Hash(string t) { using (var h = SHA256.Create()) return string.Concat(h.ComputeHash(Encoding.UTF8.GetBytes(t)).Take(12).Select(b => b.ToString("x2"))); }
-        public static string SourceName(string src) { return src == "shop" ? "متجرك" : src == "eo" ? "EasyOrders" : src == "shopify" ? "Shopify" : src == "excel" ? "Excel" : "متسجل بإيدك"; }
+        public static string SourceName(string src) { return src == "shop" ? "متجرك" : src == "eo" ? "EasyOrders" : src == "wc" ? "WooCommerce" : src == "shopify" ? "Shopify" : src == "excel" ? "Excel" : "متسجل بإيدك"; }
         public static string Money(decimal n, string cur) { return n.ToString(n == Math.Floor(n) ? "#,0" : "#,0.##", CultureInfo.InvariantCulture) + " " + (string.IsNullOrWhiteSpace(cur) ? "ج.م" : cur); }
         static string Cur(string code) { return string.IsNullOrEmpty(code) ? null : code == "EGP" ? "ج.م" : code; }
         static int Qty(string q) { int n; return int.TryParse(q, NumberStyles.Integer, CultureInfo.InvariantCulture, out n) && n > 0 ? Math.Min(n, 100000) : 1; }
