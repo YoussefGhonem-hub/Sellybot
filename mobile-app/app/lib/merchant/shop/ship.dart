@@ -10,6 +10,7 @@ import '../../ui/kit.dart';
 import 'common.dart';
 import 'ship_carriers.dart';
 import 'ship_more.dart';
+import 'ship_size.dart';
 
 class ShipScreen extends StatefulWidget {
   const ShipScreen({super.key});
@@ -130,6 +131,7 @@ class _ShipScreenState extends State<ShipScreen> {
                     _price(context),
                     if (mode == 'zones') _zones(context),
                     if (tab != null) _shipments(context),
+                    if (tab != null && (tab!.ls('list')).any((k) => k.b('linked'))) const ShipSizeEntry(src: 'shop'),   // «📏 حجم الشحنات»
                     _more(context),
                   ]),
                 ),
@@ -396,6 +398,7 @@ class _ShipScreenState extends State<ShipScreen> {
                         if (x.b('back') && !x.b('got')) 'مستنية «وصلتني»',
                         if (x.s('answered').isNotEmpty) 'الزبون ردّ' else if (x.s('rescued').isNotEmpty) 'اتبعتله رسالة',
                         if (x.s('state') == 'unsure') x.s('err'),
+                        if (x.mOrNull('size') != null) shipSizeLine(x.m('size'), x.s('cName')),
                         ago(x.s('last').isNotEmpty ? x.s('last') : x.s('at')),
                       ].where((t) => t.isNotEmpty).join(' · '),
                       style: TextStyle(color: s.muted, fontSize: 12.5),

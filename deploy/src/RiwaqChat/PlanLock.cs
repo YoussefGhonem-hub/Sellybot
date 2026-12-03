@@ -22,7 +22,7 @@ namespace RiwaqChat
             "store", "knowledge", "whatsapp", "wa-lines", "meta", "meta-connect", "telegram", "easyorders", "chatorders", "customers",
             "growth", "offers", "council", "gaps", "stats", "logo", "ship-out" };
         // «متجري»: open while the rent runs
-        static readonly HashSet<string> ShopOnes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "shop", "team" };
+        static readonly HashSet<string> ShopOnes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "shop", "team", "ship-size" };   // ship-size: «📏 حجم الشحنات», «متجري»'s and Shopify / EasyOrders'
 
         public const string Message = "حسابك مقفول لحد ما تشترك في باقة. كل حاجة محفوظة زي ما هي، وأول ما الاشتراك يتفعّل كل المميزات بترجع.";
 

@@ -301,12 +301,12 @@ namespace RiwaqChat
         {
             string where = OuterRows + (f == "look" ? " AND " + NeedsLook : f == "open" ? " AND State='live'" : "");
             var l = Ships(c, 0, where + " ORDER BY Id DESC OFFSET " + Math.Max(0, page) * 30 + " ROWS FETCH NEXT 30 ROWS ONLY", "@s", s.Id, "@src", SrcOf(src));
-            return D("total", Num(c, "SELECT COUNT(*) FROM dbo.Shipments WHERE " + where, "@s", s.Id, "@src", SrcOf(src)), "page", page, "size", 30, "list", l.Select(x =>
+            return D("total", Num(c, "SELECT COUNT(*) FROM dbo.Shipments WHERE " + where, "@s", s.Id, "@src", SrcOf(src)), "page", page, "size", 30, "list", SizeRows(c, s.Id, l.Select(x =>
             {
                 var d = ShipJson(c, x, false); var o = OrderOf(c, x);
                 d["src"] = x.Source; d["customer"] = o.Customer; d["phone"] = o.Phone ?? ""; d["reason"] = x.ReasonText ?? ""; d["attempts"] = x.Attempts;
                 return d;
-            }).ToList());
+            }).ToList()));
         }
         // this page's two switches, kept next to «متجري»'s own settings of the same link (ship-set would reset those)
         internal static void OuterPrefs(SqlConnection c, StoreInfo s, Dictionary<string, object> b)

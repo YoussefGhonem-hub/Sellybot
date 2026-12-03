@@ -13,6 +13,7 @@ import '../../core/live.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
 import 'print.dart';
+import '../shop/ship_size.dart' show shipSizeLine;
 
 const _em = {'bosta': '🔴', 'shipblu': '🔵', 'jt': '🟥', 'aramex': '🟧'};
 const _tone = {'made': 'b', 'picked': 'b', 'transit': 'b', 'out': 'b', 'attempt': 'bad', 'delivered': 'ok', 'returning': 'y', 'returned': 'y', 'cancelled': 'g', 'lost': 'bad', 'hold': 'y'};
@@ -742,6 +743,7 @@ class _ShipCardState extends State<ShipCard> {
             if (x.i('n') > 0) plural(x.i('n'), 'محاولة واحدة', 'محاولتين', 'محاولات', 'محاولة'),
             if (x.s('why').isNotEmpty) x.s('why'),
           ].join(' · ')),
+          if (x.mOrNull('size') != null) Hint(shipSizeLine(x.m('size'), cName), color: s.warn),   // «📏 حجم الشحنات»
           if (q['diff'] != null)
             Risk('المبلغ اتغيّر بعد ما بعتّه: عند $cName ${egp(x.n('cod'))} والأوردر بقى ${egp(q.n('diff'))}. ${x.b('canCancel') ? 'الغي الشحنة وابعتها تاني، أو عدّلها من حسابك عندهم.' : 'عدّله من حسابك عندهم.'}'),
           if (x.s('answered').isNotEmpty)

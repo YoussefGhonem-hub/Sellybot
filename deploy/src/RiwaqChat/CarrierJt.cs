@@ -167,7 +167,8 @@ namespace RiwaqChat
                 string type = ShopJson.Str(ShopJson.At(d, "scanType"), 60), said = ShopJson.Str(ShopJson.At(d, "probleDescription"), 150); if (said.Length == 0) said = ShopJson.Str(ShopJson.At(d, "problemReason"), 150); var e = Map(ShopJson.Str(ShopJson.At(d, "scanTypeCode"), 4), type, said);
                 e.Tracking = bill.Length > 0 ? bill : ShopJson.Str(ShopJson.At(d, "billCode"), 60); e.Ref = reference; e.At = Carriers.FromCairo(ShopJson.Str(ShopJson.At(d, "scanTime"), 30)) ?? Carriers.FromCairo(ShopJson.Str(ShopJson.At(d, "time"), 30)); o.Add(e);
             }
-            return o.OrderBy(e => e.At ?? DateTime.MaxValue).ToList();
+            var sorted = o.OrderBy(e => e.At ?? DateTime.MaxValue).ToList(); var sz = Carriers.JtSize(w, l); if (sz != null && sorted.Count > 0) sorted[sorted.Count - 1].Size = sz;   // «📏 حجم الشحنات»: the weight J&T weighed
+            return sorted;
         }
         // by the number when it comes, else by the words (the trace's own example has the words alone)
         public static CarrierEvent Map(string code, string type, string said)

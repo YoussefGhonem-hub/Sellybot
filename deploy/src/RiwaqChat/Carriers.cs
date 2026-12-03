@@ -51,7 +51,7 @@ namespace RiwaqChat
     public class CarrierMade { public string Tracking, Id; }
     // what a company says happened; Ours: made, picked, transit, out, attempt, delivered, returning, returned, cancelled, lost, hold, "" (nothing for us).
     // Loud: the owner must hear it. Blind: it came without the shipment's type, so «on its way» may be back to the owner
-    public class CarrierEvent { public string Ref, Tracking, TheirId, Code, Ours = "", Reason = "", Text; public int Attempts; public DateTime? At; public bool Loud, Blind; public decimal? Cod; }
+    public class CarrierEvent { public string Ref, Tracking, TheirId, Code, Ours = "", Reason = "", Text; public int Attempts; public DateTime? At; public bool Loud, Blind; public decimal? Cod; public CarrierSize Size; }   // Size: what it says of the parcel's size / weight / fee (CarrierSize.cs)
     public class CarrierShip
     {
         public long Id; public int StoreId, Attempts, Rescued; public string Source, OrderId, OrderName, Company, Ref, Phone, Tracking, TheirId, State, Status, Ours, Reason, ReasonText, Area, Error; public decimal Cod;
@@ -347,7 +347,7 @@ IF OBJECT_ID('dbo.ShipFinds') IS NULL
         static Dictionary<string, object> List(SqlConnection c, StoreInfo s, string f, int page)
         {
             string where = "StoreId=@s AND State<>'failed'" + (f == "look" ? " AND " + NeedsLook : f == "open" ? " AND State IN ('making','unsure','live')" : "");
-            return D("total", Num(c, "SELECT COUNT(*) FROM dbo.Shipments WHERE " + where, "@s", s.Id), "page", page, "size", 30, "list", Ships(c, 0, where + " ORDER BY Id DESC OFFSET " + Math.Max(0, page) * 30 + " ROWS FETCH NEXT 30 ROWS ONLY", "@s", s.Id).Select(x => ShipJson(c, x, false)).ToArray());
+            return D("total", Num(c, "SELECT COUNT(*) FROM dbo.Shipments WHERE " + where, "@s", s.Id), "page", page, "size", 30, "list", SizeRows(c, s.Id, Ships(c, 0, where + " ORDER BY Id DESC OFFSET " + Math.Max(0, page) * 30 + " ROWS FETCH NEXT 30 ROWS ONLY", "@s", s.Id).Select(x => ShipJson(c, x, false)).ToList()));
         }
         static Dictionary<string, object> ShipJson(SqlConnection c, CarrierShip x, bool events)
         {
@@ -355,6 +355,7 @@ IF OBJECT_ID('dbo.ShipFinds') IS NULL
             var d = D("id", x.Id, "order", x.OrderId, "name", x.OrderName, "c", x.Company, "cName", Of(x.Company) == null ? x.Company : Of(x.Company).Name, "ref", x.Ref, "tracking", x.Tracking ?? "", "state", x.State, "ours", x.Ours ?? "made", "text", ours, "status", x.Status ?? "", "why", x.ReasonText ?? "", "n", x.Attempts, "cod", x.Cod, "area", x.Area ?? "", "err", x.Error ?? "",
                 "at", Iso(x.CreatedAt), "last", Iso(x.LastEventAt), "printed", x.PrintedAt.HasValue, "back", x.BackAt.HasValue, "got", x.GotAt.HasValue, "canCancel", x.State == "live" && !x.Picked && (Of(x.Company) == null || Of(x.Company).CanCancel), "noCancel", Of(x.Company) != null && !Of(x.Company).CanCancel, "rescued", Iso(x.RescuedAt), "answered", Iso(x.AnsweredAt), "due", Iso(x.RescueDue));
             if (!events) return d;
+            SizeFill(c, x.StoreId, new[] { d });   // «📏 حجم الشحنات»
             var l = new List<object>(); using (var cmd = Db.Cmd(c, "SELECT TOP 60 Code, Ours, Text, At FROM dbo.ShipmentEvents WHERE ShipmentId=@i AND StoreId=@s ORDER BY At DESC, Id DESC", "@i", x.Id, "@s", x.StoreId)) using (var r = cmd.ExecuteReader()) while (r.Read()) { string o; l.Add(D("t", r[2] as string ?? (OursText.TryGetValue((string)r[1], out o) ? o : (string)r[0]), "ours", (string)r[1], "at", Iso(Dt(r[3])))); }
             d["events"] = l; return d;
         }
@@ -526,7 +527,7 @@ IF OBJECT_ID('dbo.ShipFinds') IS NULL
             catch (Exception ex) { Log.Error(ex); maybe = true; why = new CarrierException("حصلت مشكلة عندنا.", "bug", unsure: true); }
             using (var c = Db.Open())
             {
-                if (why == null) { Made(c, row, made); return ById(c, sid, row.Id); }
+                if (why == null) { Made(c, row, made); SizeDeclare(c, row, co, k, p); return ById(c, sid, row.Id); }   // «📏 حجم الشحنات»: what we sent
                 string text = maybe && !(co.GuardsDup && why.Code == "dup") ? why.Message + " مش متأكدين إن الشحنة اتسجّلت، فهنسأل الشركة عنها قبل أي محاولة تانية." : why.Message;
                 Exec(c, "UPDATE dbo.Shipments SET State=@st, Error=@e, ClaimedAt=SYSUTCDATETIME() WHERE Id=@i AND State='making'", "@st", maybe ? "unsure" : "failed", "@e", Cut(text, 300), "@i", row.Id);
                 ShopOrders.Log_(c, null, sid, oid, "system", Cut("ماتبعتش لـ " + co.Name + ": " + text, 290));

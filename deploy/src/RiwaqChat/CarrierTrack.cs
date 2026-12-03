@@ -27,7 +27,7 @@ namespace RiwaqChat
         public static bool Apply(SqlConnection c, int storeId, long shipId, CarrierEvent e, string src)
         {
             if (!Lock(c, shipId)) return false;
-            try { Happened(c, storeId, shipId, e, src); return true; } finally { Unlock(c, shipId); }
+            try { Happened(c, storeId, shipId, e, src); if (e.Size != null) try { SizeSeen(c, storeId, shipId, e.Size, src); } catch (Exception ex) { Log.Error(ex); } return true; } finally { Unlock(c, shipId); }   // e.Size: «📏 حجم الشحنات» (CarrierSize.cs)
         }
         static string Say(CarrierEvent e) { string t; return !OursText.TryGetValue(e.Ours, out t) ? e.Text : string.IsNullOrEmpty(e.Text) ? t : t + ": " + e.Text; }
         static bool SameState(CarrierShip x, CarrierEvent e) { var st = x.Status ?? ""; return e.Code == st || st.StartsWith(e.Code + ":", StringComparison.Ordinal); }
@@ -261,6 +261,7 @@ namespace RiwaqChat
             try { await Unsure(ct, until); } catch (Exception ex) { Log.Error(ex); }
             try { await OuterFind(ct, until); } catch (Exception ex) { Log.Error(ex); }   // EasyOrders orders' parcels at the companies (CarrierOuter.cs)
             foreach (var co in All) try { await Poll(co, ct, until); } catch (Exception ex) { Log.Error(ex); }
+            try { await SizeRun(ct, until); } catch (Exception ex) { Log.Error(ex); }   // «📏 حجم الشحنات»: a parcel the company has had a day, a finished one once more (CarrierSize.cs)
         }
         static async Task Unsure(CancellationToken ct, DateTime until)
         {

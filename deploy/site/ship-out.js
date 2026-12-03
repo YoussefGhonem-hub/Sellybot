@@ -22,6 +22,11 @@
   function local(p) { p = String(p || ""); return p.length === 12 && p.indexOf("20") === 0 ? "0" + p.slice(2) : p ? "+" + p : ""; }
   function plural(v, one, two, few, many) { return v === 1 ? one : v === 2 ? two : C.fmt(v) + " " + (v <= 10 ? few : (many || few)); }
   function parcels(v) { return plural(v, "شحنة واحدة", "شحنتين", "شحنات", "شحنة"); }
+  // «📏 حجم الشحنات» (CarrierSize.cs): the company wrote the parcel down bigger than it was sent
+  function sizeLine(z, co) {
+    var t = z.kind === "fee" ? "مصاريف الشحن بقت " + e(z.now) + " بدل " + e(z.decl) : (z.kind === "kg" ? "إنت بعته بوزن " : "إنت بعته ") + '«<bdi dir="ltr">' + e(z.decl) + "</bdi>»، و" + e(co) + ' سجّلته «<bdi dir="ltr">' + e(z.now) + "</bdi>»";
+    return "📏 " + t + (z.extra != null ? (z.sure ? " · زوّد عليك " : " · حوالي ") + C.fmt(z.extra) + " ج.م" : "");
+  }
   function get(q) { return C.api(API + "?" + q); }
   function post(body) { return C.api(API, { method: "POST", json: body }); }
   function fld(name, label, o) {
@@ -113,6 +118,7 @@
       return '<div class="so-r"><div class="so-r1"><b>أوردر ' + e(x.name) + "</b>" + (x.customer ? "<span>· " + e(x.customer) + "</span>" : "") +
         '<span class="sp"></span><span class="so-pill ' + (x.state === "off" ? "g" : TONE[x.ours] || "b") + '">' + e(x.text) + "</span></div>" +
         (why && (x.ours === "attempt" || x.ours === "returning" || x.ours === "returned") ? '<div class="so-why">السبب: ' + e(why) + (x.attempts ? " · المحاولة " + ar(x.attempts) : "") + "</div>" : "") +
+        (x.size ? '<div class="so-why">' + sizeLine(x.size, x.cName) + "</div>" : "") +
         '<div class="so-r2">' + (EM[x.c] || "🚚") + " " + e(x.cName) + ' · <bdi dir="ltr">' + e(x.tracking) + "</bdi>" + (x.last ? " · آخر تحديث " + e(C.agoAr(x.last)) : "") + (x.phone ? ' · <bdi dir="ltr">' + e(local(x.phone)) + "</bdi>" : "") + "</div>" +
         '<div class="so-btns">' + (x.state === "live" ? '<button type="button" class="btn ghost sm" data-so="ask:' + x.id + '">🔄 حدّث</button>' : "") +
         (x.phone ? '<button type="button" class="btn ghost sm" data-so="file:' + e(x.phone) + '">👤 ملف الزبون</button>' : "") +

@@ -120,7 +120,7 @@ namespace RiwaqChat
             foreach (var x in l)
             {
                 var d = Rows(await Call(k, HttpMethod.Get, "/delivery-orders/?tracking_number=" + Uri.EscapeDataString(x.Tracking))).FirstOrDefault(y => T(y, "tracking_number") == x.Tracking); if (d == null) continue;
-                var e = Map(T(d, "status", 40)); e.Tracking = x.Tracking; e.Attempts = ShopJson.Int(ShopJson.At(d, "delivery_attempts"));
+                var e = Map(T(d, "status", 40)); e.Tracking = x.Tracking; e.Attempts = ShopJson.Int(ShopJson.At(d, "delivery_attempts")); e.Size = Carriers.ShipBluSize(d);   // «📏 حجم الشحنات»
                 // asked once an hour: an attempt that failed in between shows only in the count
                 if (e.Attempts > x.Attempts && (e.Ours == "transit" || e.Ours == "made")) o.Add(new CarrierEvent { Tracking = x.Tracking, Code = "DELIVERY_ATTEMPTED", Ours = "attempt", Attempts = e.Attempts });
                 o.Add(e);

@@ -190,7 +190,7 @@ namespace RiwaqChat
                 foreach (var t in g.Value.OfType<Dictionary<string, object>>())
                 {
                     var e = Map(ShopJson.Str(ShopJson.At(t, "UpdateCode"), 10), ShopJson.Str(ShopJson.At(t, "UpdateDescription"), 200), ShopJson.Str(ShopJson.At(t, "Comments"), 200) + " " + ShopJson.Str(ShopJson.At(t, "ProblemCode"), 40));
-                    var wb = ShopJson.Str(ShopJson.At(t, "WaybillNumber"), 60); e.Tracking = wb.Length > 0 ? wb : g.Key; e.At = When(ShopJson.At(t, "UpdateDateTime")); o.Add(e);
+                    var wb = ShopJson.Str(ShopJson.At(t, "WaybillNumber"), 60); e.Tracking = wb.Length > 0 ? wb : g.Key; e.At = When(ShopJson.At(t, "UpdateDateTime")); e.Size = Carriers.AramexSize(t); o.Add(e);   // Size: «📏 حجم الشحنات»
                 }
             return o.OrderBy(e => e.At ?? DateTime.MaxValue).ToList();
         }

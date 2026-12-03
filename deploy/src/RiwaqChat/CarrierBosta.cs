@@ -142,7 +142,7 @@ namespace RiwaqChat
             {
                 var r = await Call(k, HttpMethod.Get, "/deliveries/business/" + Uri.EscapeDataString(x.Tracking)); int st = ShopJson.Int(At(r, "data", "state", "code"), -1); if (st < 0) continue;
                 string type = ShopJson.Str(At(r, "data", "type", "code"), 10), said = null; int exc = st == 47 ? Exception(At(r, "data"), out said) : 0; if (exc == 0) said = null;
-                var e = Map(st, type == "10" ? "SEND" : type.Length > 0 && type != "10" ? ShopJson.Str(At(r, "data", "type", "value"), 40) : "", exc, said); e.Tracking = x.Tracking;
+                var e = Map(st, type == "10" ? "SEND" : type.Length > 0 && type != "10" ? ShopJson.Str(At(r, "data", "type", "value"), 40) : "", exc, said); e.Tracking = x.Tracking; e.Size = Carriers.BostaSize(At(r, "data"));   // «📏 حجم الشحنات»
                 e.Attempts = ShopJson.Int(At(r, "data", "deliveryAttemptsLength")); if (e.Attempts == 0) e.Attempts = ShopJson.Int(At(r, "data", "numberOfAttempts")); o.Add(e);
             }
             return o;
@@ -204,7 +204,7 @@ namespace RiwaqChat
         public static CarrierEvent FromHook(Dictionary<string, object> b)
         {
             int st = ShopJson.Int(ShopJson.At(b, "state"), -1); if (st < 0) return null; var e = Map(st, ShopJson.Str(ShopJson.At(b, "type"), 40), ShopJson.Int(ShopJson.At(b, "exceptionCode")), ShopJson.Str(ShopJson.At(b, "exceptionReason"), 150));
-            e.Tracking = ShopJson.Str(ShopJson.At(b, "trackingNumber"), 60); e.Ref = ShopJson.Str(ShopJson.At(b, "businessReference"), 60); e.TheirId = ShopJson.Str(ShopJson.At(b, "_id"), 60); e.Attempts = ShopJson.Int(ShopJson.At(b, "numberOfAttempts")); e.Cod = ShopJson.DecN(ShopJson.At(b, "cod"));
+            e.Tracking = ShopJson.Str(ShopJson.At(b, "trackingNumber"), 60); e.Ref = ShopJson.Str(ShopJson.At(b, "businessReference"), 60); e.TheirId = ShopJson.Str(ShopJson.At(b, "_id"), 60); e.Attempts = ShopJson.Int(ShopJson.At(b, "numberOfAttempts")); e.Cod = ShopJson.DecN(ShopJson.At(b, "cod")); e.Size = Carriers.BostaSize(b);
             decimal ms; if (decimal.TryParse(ShopJson.Str(ShopJson.At(b, "timeStamp"), 20), NumberStyles.Number, CultureInfo.InvariantCulture, out ms) && ms > 1600000000000m && ms < 4000000000000m) e.At = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMilliseconds((double)ms);
             return e;
         }

@@ -8,6 +8,7 @@ import '../../core/me.dart';
 import '../../ui/kit.dart';
 import '../shop/common.dart' show Hint, openPage;
 import '../shop/ship_carriers.dart' show CarrierLinkScreen;
+import '../shop/ship_size.dart';
 import 'common.dart';
 
 const _em = {'bosta': '🔴', 'shipblu': '🔵', 'jt': '🟥', 'aramex': '🟧'};
@@ -200,6 +201,7 @@ class _ShipOutPartState extends State<ShipOutPart> {
         ]),
         if (why.isNotEmpty && ['attempt', 'returning', 'returned'].contains(x.s('ours')))
           Padding(padding: const EdgeInsets.only(top: 4), child: Text('السبب: $why${x.i('attempts') > 0 ? ' · المحاولة ${fmt(x.i('attempts'))}' : ''}')),
+        if (x.mOrNull('size') != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(shipSizeLine(x.m('size'), x.s('cName')), style: TextStyle(color: s.warn))),
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text('${_em[x.s('c')] ?? '🚚'} ${x.s('cName')} · ${x.s('tracking')}${x.s('last').isNotEmpty ? ' · ${ago(x.s('last'))}' : ''}', style: TextStyle(color: s.muted, fontSize: 12.5)),
@@ -247,6 +249,7 @@ class _ShipOutPartState extends State<ShipOutPart> {
             : '🔎 أول ما الأوردر يبقى «في الشحن» على EasyOrders بندوّر على شحنته عند $finds لوحدنا. J&T وأرامكس: اكتب رقم البوليصة بنفسك.'),
         for (final k in t!.ls('list')) _card(context, k),
         if (linked.isNotEmpty) OutlinedButton(onPressed: _hand, child: const Text('✍️ تابع شحنة برقم البوليصة')),
+        if (linked.isNotEmpty) ShipSizeEntry(src: widget.src),   // «📏 حجم الشحنات»
         Wrap(spacing: 6, children: [
           for (final c in [('', 'كل الشحنات'), ('look', 'محتاجة تبص${o.i('look') > 0 ? ' (${fmt(o.i('look'))})' : ''}'), ('open', 'في الطريق${o.i('open') > 0 ? ' (${fmt(o.i('open'))})' : ''}')])
             ChoiceChip(
