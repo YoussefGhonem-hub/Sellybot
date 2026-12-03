@@ -6,6 +6,7 @@
 //   - «💬 الشات في متجرك»: the embed line, Shopify's steps and the domains (ChatKit)
 //   - «📲 الطلبات والواتساب» (the full link): «تتبع الأوردرات في الشات» (shopify-orders), «🛒 الطلب من الشات» (api/chatorders.ashx
 //     {enabled, pay}), «📲 تأكيد الطلبات على واتساب» (order-confirm {enabled, scope}, follow), «🚚 رسالة يوم التوصيل» (delivery-msg {enabled})
+//   - «📊 التحليلات» (stats): opens /m/stats?src=shopify, the store's Shopify numbers only (StatsLink)
 //   - «🚚 شركات الشحن» (me.shipOutCan): the parcels of these orders (ShipOutPart, once linked)
 // The state is "me" (me.shopify, me.orderConfirm, me.delivery): every action ends with Me.I.reload().
 import 'package:material_ui/material_ui.dart';
@@ -107,6 +108,7 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
                         ChatKit(plat: 'shopify'),
                       ]),
                   ('orders', '📲 الطلبات', _orders),
+                  if (Me.I.can('stats')) ('stats', '📊 التحليلات', (c) => [StatsLink(src: 'shopify', name: 'Shopify')]),
                   if (shipTab()) ('ship', '🚚 الشحن', _ship),
                 ],
               ),

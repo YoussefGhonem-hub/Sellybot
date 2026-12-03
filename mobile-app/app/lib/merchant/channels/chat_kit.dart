@@ -4,6 +4,7 @@
 //   - PfNeed: «اربط متجرك الأول» on a tab that needs the store linked, with «🔗 روح للربط» (the first tab)
 //   - ChatKit: the chat on the store's site = the embed line, the platform's steps and the store's domains (the web's #instCode, the
 //     [data-plat-steps] cards and #instDomains: POST api/store.ashx {allowedOrigins}, with the ones known from the store link one tap away)
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/me.dart';
@@ -273,4 +274,21 @@ String chatHome() {
   if (Me.I.can('shopify') && me.m('shopify').s('domain').isNotEmpty) return '/m/shopify?tab=chat';
   if (Me.I.can('easyorders') && me.m('easyorders').b('connected')) return '/m/easyorders?tab=chat';
   return '/m/install';
+}
+
+/// «📊 التحليلات» in the Shopify / EasyOrders screens (the web's tab in those pages): what it shows, and the button to the numbers of
+/// that source only (/m/stats?src=…; the app's menus have no «تحليلات متجري» since 2026-12-03)
+class StatsLink extends StatelessWidget {
+  final String src, name;
+  const StatsLink({super.key, required this.src, required this.name});
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        PfLead('📊 أرقام متجرك على $name بس: مبيعاتك وأوردراتك كل يوم أو أسبوع أو شهر، أكتر منتجات بتجيب فلوس، أحسن زباينك، وهدفك للشهر.'),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: () => GoRouter.of(context).push('/m/stats?src=$src'),
+          icon: const Text('📊', style: TextStyle(fontSize: 18)),
+          label: Text('افتح تحليلات $name'),
+        ),
+      ]);
 }

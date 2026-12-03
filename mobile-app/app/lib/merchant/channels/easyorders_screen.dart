@@ -117,6 +117,7 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
                         ChatKit(plat: 'easyorders'),
                       ]),
                   ('orders', '📲 الطلبات', _orders),
+                  if (Me.I.can('stats')) ('stats', '📊 التحليلات', (c) => [StatsLink(src: 'eo', name: 'EasyOrders')]),
                   if (shipTab()) ('ship', '🚚 الشحن', _ship),
                 ],
               ),

@@ -232,7 +232,7 @@ class _Guide extends StatelessWidget {
       ('🏠', 'الرئيسية', '/m/home'), ('📚', 'داتا المتجر', '/m/data'), ('⚙️', 'المساعد', '/m/assistant'), ('🎨', 'شكل الشات', '/m/chat-look'),
       ('🌐', 'موقع تاني', '/m/install'), ('📱', 'واتساب', '/m/wa'), if (_metaOn) ('💬', 'مسنجر وإنستجرام', '/m/meta'),
       if (Me.I.can('telegram')) ('✈️', 'تيليجرام', '/m/tg'), if (shopOn) ('🏪', 'متجري', '/m/shop'), if (Me.I.can('crm')) ('👥', 'زبايني', '/m/crm'),
-      if (Me.I.can('inbox')) ('💬', 'محادثاتي', '/m/chats'), if (Me.I.can('stats')) ('📊', 'تحليلات متجري', '/m/stats'),
+      if (Me.I.can('inbox')) ('💬', 'محادثاتي', '/m/chats'),
       if (Me.I.can('broadcast')) ('📣', 'ابعت عرض', '/m/offers'), if (Me.I.can('council')) ('🧠', 'فكّر معانا', '/m/council'),
       ('💎', 'باقتي', '/m/plan'), ('🧮', 'احسبها الأول', '/m/calc'), ('🎧', 'الدعم', '/m/support'),
     ];

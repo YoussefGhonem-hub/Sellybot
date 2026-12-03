@@ -34,14 +34,17 @@ String dayName(String iso) {
 }
 
 class StatsScreen extends StatefulWidget {
-  const StatsScreen({super.key});
+  /// one source only (/m/stats?src=shopify|eo, from the Shopify / EasyOrders screens): no source chips, its own title
+  final String only;
+  const StatsScreen({super.key, this.only = ''});
   @override
   State<StatsScreen> createState() => _StatsScreenState();
 }
 
 class _StatsScreenState extends State<StatsScreen> {
   final key = GlobalKey<LoadViewState<Json>>();
-  String p = 'month', src = '', from = '', to = '', prodTab = 'qty', custTab = 'spend', slowTab = 'stopped';
+  String p = 'month', from = '', to = '', prodTab = 'qty', custTab = 'spend', slowTab = 'stopped';
+  late String src = widget.only;
   bool get plus => Me.I.can('statsplus');
 
   Map<String, String> get q => {
@@ -76,7 +79,7 @@ class _StatsScreenState extends State<StatsScreen> {
 
   @override
   Widget build(BuildContext context) => SbPage(
-        title: '📊 تحليلات متجري',
+        title: widget.only.isEmpty ? '📊 تحليلات متجري' : '📊 تحليلات ${_srcNames[widget.only] ?? widget.only}',
         actions: [
           if (plus)
             IconButton(
@@ -116,7 +119,7 @@ class _StatsScreenState extends State<StatsScreen> {
             ),
         ]),
       ),
-      if (srcs.length > 2)
+      if (widget.only.isEmpty && srcs.length > 2)
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(children: [

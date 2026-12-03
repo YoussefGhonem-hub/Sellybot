@@ -2376,9 +2376,9 @@
     <div class="nav-back" id="navBack"></div>
     <nav class="links" id="navLinks" hidden>
       <div class="side-head"><b>القائمة</b><button type="button" id="navClose" aria-label="اقفل القائمة">✕</button></div>
-      <!-- (the user, 2026-12-01) «باقتي» first, then the store's accounts and «متجري»; the rest in groups that open with a tap on a phone -->
-      <button data-tab="plan">💎 باقتي <span class="nb" id="planNb" hidden title="رد جديد من الإدارة على طلبك">1</span></button>
+      <!-- (the user, 2026-12-03) «الرئيسية» first, then «باقتي», then the store's accounts and «متجري»; the rest in groups that open with a tap on a phone -->
       <button data-tab="home" class="on">🏠 الرئيسية</button>
+      <button data-tab="plan">💎 باقتي <span class="nb" id="planNb" hidden title="رد جديد من الإدارة على طلبك">1</span></button>
       <!-- the store's own accounts the assistant answers on: WhatsApp, and Messenger + Instagram (hidden until MetaApp.Visible) -->
       <div class="dd">
         <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddLink">🔗 ربط بحساباتك <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -2402,12 +2402,12 @@
           <button type="button" id="ddTryBot" role="menuitem"><span class="dd-ic">💬</span><span><b>جرّب مساعدك</b><small>كلّمه زي ما زبونك هيكلّمه</small></span></button>
         </div>
       </div>
-      <!-- the customers and the sales: «زبايني», «📊 تحليلات متجري» (Stats.cs, stats.js), «💬 محادثاتي» (Inbox.cs, hidden until the admin opens it), «📣 ابعت عرض» -->
+      <!-- the customers and the sales: «زبايني», «💬 محادثاتي» (Inbox.cs, hidden until the admin opens it), «📣 ابعت عرض». The analytics are
+           in the Shopify / EasyOrders pages («📊 التحليلات»): «📊 تحليلات متجري» left this menu (the user, 2026-12-03), and #stats goes there -->
       <div class="dd">
         <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddSales">📈 زباينك <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="dd-menu" id="ddSales" role="menu" aria-label="زباينك ومبيعاتك">
           <button data-tab="customers" data-feat="crm" role="menuitem"><span class="dd-ic">👥</span><span><b>زبايني</b><small>ملف لكل زبون بأوردراته</small></span></button>
-          <button data-tab="stats" data-feat="stats" role="menuitem"><span class="dd-ic">📊</span><span><b>تحليلات متجري</b><small>مبيعاتك وأحسن منتجاتك</small></span></button>
           <button data-tab="sellychat" data-feat="inbox" role="menuitem"><span class="dd-ic">💬</span><span><b>محادثاتي</b><small>كل رسايل زباينك في مكان واحد</small></span></button>
           <button data-tab="offers" data-feat="broadcast" id="bcTabBtn" class="nav2" role="menuitem"><span class="cn-nw">📣 ابعت عرض</span><span class="dd-ic cn-nm">📣</span><span class="cn-nm"><b>ابعت عرض</b><small>عرضك يوصل لزباينك</small></span></button>
         </div>
@@ -2966,8 +2966,7 @@
       <div class="msg" id="shopMsgO"></div>
     </div>
     <div data-pfp="stats" role="tabpanel" hidden>
-      <div class="pf-stats">   <!-- no .pf-lead straight inside the panel: on a big screen the charts keep the whole width -->
-        <p class="pf-lead">📊 أرقام متجرك على <b>Shopify</b> بس: مبيعاتك وأوردراتك كل يوم أو أسبوع أو شهر، أكتر منتجات بتجيب فلوس، أحسن زباينك، وهدفك للشهر. كل مصادرك مع بعض في «📊 تحليلات متجري».</p>
+      <div class="pf-stats">   <!-- stats.js draws its own top card (what it is, the filters, «صحة متجرك»), then the cards -->
         <div id="shopStats"></div>
       </div>
     </div>
@@ -3181,8 +3180,7 @@
       <div class="msg" id="eoMsgO"></div>
     </div>
     <div data-pfp="stats" role="tabpanel" hidden>
-      <div class="pf-stats">   <!-- no .pf-lead straight inside the panel: on a big screen the charts keep the whole width -->
-        <p class="pf-lead">📊 أرقام متجرك على <b>EasyOrders</b> بس: مبيعاتك وأوردراتك كل يوم أو أسبوع أو شهر، أكتر منتجات بتجيب فلوس، أحسن زباينك، وهدفك للشهر. كل مصادرك مع بعض في «📊 تحليلات متجري».</p>
+      <div class="pf-stats">   <!-- stats.js draws its own top card (what it is, the filters, «صحة متجرك»), then the cards -->
         <div id="eoStats"></div>
       </div>
     </div>
@@ -4945,6 +4943,9 @@
   function lockedTab(tab) { return !!(me && me.lock) && !LOCK_OPEN[tab] && !(tab === "shop" && me.lock.shop); }
   function go(tab) {
     if (tab === "chat-home") tab = chatHome();   // «الشات على موقعك»: the linked store's own page, else «🌐 موقع تاني»
+    // «📊 تحليلات متجري» left the menu (the user, 2026-12-03): an old link (#stats, «الجديد», the reels) opens the analytics of the store's
+    // Shopify or EasyOrders; a store with neither still gets the old page
+    if (tab === "stats" && me) { var stTo = me.shopify && me.shopify.domain && hasF("shopify") ? "shopify/stats" : hasF("easyorders") && eoState().connected ? "easyorders/stats" : ""; if (stTo) tab = stTo; }
     var sub = /^(shopify|easyorders|install)\/([a-z]+)$/.exec(tab); if (sub) { tab = sub[1]; sub = sub[2]; }   // #shopify/chat = that tab
     current = tab;
     if (!$("crFile").hidden) crClose(true);   // a customer's file open over the page
@@ -5056,7 +5057,6 @@
   var HM_ROT = ["في ثانية ⚡", "24 ساعة في اليوم 🌙", "على موقعك 🌐", "وعلى واتساب 💬"];
   var HM_TILES = [
     ["customers", "👥", "زبايني", "ملف لكل زبون، ومين تبيعله تاني ومين تاخد بالك منه", "crm"],
-    ["stats", "📊", "تحليلات متجري", "مبيعاتك، أحسن منتجاتك وأحسن زباينك", "stats"],
     ["sellychat", "💬", "محادثاتي", "رسايل زباينك من كل مكان في صفحة واحدة، انت وفريقك", "inbox"],
     ["offers", "📣", "ابعت عرض", "عرضك يوصل لزباينك على الواتساب والتيليجرام", "broadcast"],
     ["data", "📚", "داتا المتجر", "ارفع ملفاتك أو اكتب نصوص، والمساعد يتعلّم منها"],
@@ -8282,7 +8282,7 @@
   function loadStats(page) {
     var src = page === "shopify" ? "shopify" : page === "easyorders" ? "eo" : "", el = $(page === "shopify" ? "shopStats" : page === "easyorders" ? "eoStats" : "stRoot");
     if (!stScript) stScript = new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "stats.js?v=20261203b"; s.onload = ok; s.onerror = function () { stScript = null; no(); }; document.head.appendChild(s);
+      var s = document.createElement("script"); s.src = "stats.js?v=20261203d"; s.onload = ok; s.onerror = function () { stScript = null; no(); }; document.head.appendChild(s);
     });
     stScript.then(function () {
       window.SbStats.open(el, {
@@ -9862,7 +9862,7 @@
   // ---------------- 🧭 «ابدأ هنا»: three steps to start, our services guide, and every page ----------------
   var GD_LINKS = [["home", "🏠", "الرئيسية"], ["data", "📚", "داتا المتجر"], ["look", "🎨", "شكل الشات"], ["settings", "⚙️", "المساعد"], ["install", "🌐", "موقع تاني"],
     ["wa", "📱", "واتساب"], ["social", "💬", "مسنجر وإنستجرام"], ["telegram", "✈️", "تيليجرام"], ["shopify", "🛍️", "Shopify"], ["easyorders", "🟠", "EasyOrders"], ["shop", "🏪", "متجري"], ["customers", "👥", "زبايني"],
-    ["sellychat", "💬", "محادثاتي"], ["stats", "📊", "تحليلات متجري"], ["offers", "📣", "ابعت عرض"], ["council", "🧠", "فكّر معانا"], ["plan", "💎", "باقتي"],
+    ["sellychat", "💬", "محادثاتي"], ["offers", "📣", "ابعت عرض"], ["council", "🧠", "فكّر معانا"], ["plan", "💎", "باقتي"],
     ["calc", "🧮", "احسبها الأول"], ["support", "🎧", "الدعم"]];
   function navOn(tab) { if (tab === "support") return true; var b = document.querySelector('.links [data-tab="' + tab + '"]'); return !!b && !b.hidden && !b.classList.contains("pv-off"); }
   function gdState() {

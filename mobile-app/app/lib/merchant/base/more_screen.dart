@@ -50,7 +50,6 @@ class MMoreScreen extends StatelessWidget {
               const _Item('🌐', 'موقع تاني', '/m/install', sub: 'الشات على أي موقع، أو لينك الشات'),
             ]),
             ('الزباين', [
-              if (me.can('stats')) const _Item('📊', 'تحليلات متجري', '/m/stats', sub: 'كسبان ولا خسران، أحسن منتجاتك وزباينك'),
               if (!Session.I.isStaff || me.can('stats')) const _Item('🧮', 'احسبها الأول', '/m/calc', sub: 'الأوردر هيكسّبك كام بجد، قبل ما تسعّر أو تعلن'),
               if (inboxTab && me.can('crm')) const _Item('👥', 'زبايني', '/m/crm'),
               if (!inboxTab && me.can('inbox')) const _Item('📥', 'محادثاتي', '/m/chats'),

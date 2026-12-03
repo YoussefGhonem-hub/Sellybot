@@ -548,7 +548,6 @@ class _MHomeScreenState extends State<MHomeScreen> {
     // id, icon, name, what it is, where it stands, route, done
     final tiles = <(String, String, String, String, String, String, bool)>[
       if (Me.I.can('crm')) ('customers', '👥', 'زبايني', 'ملف لكل زبون، ومين تبيعله تاني ومين تاخد بالك منه', custN > 0 ? '✓ ${fmt(custN)} زبون' : 'هيظهروا لوحدهم', '/m/crm', custN > 0),
-      if (Me.I.can('stats')) ('stats', '📊', 'تحليلات متجري', 'كسبان ولا خسران، أحسن منتجاتك وأحسن زباينك', '📊 شوف أرقامك', '/m/stats', false),
       if (Me.I.can('broadcast')) ('offers', '📣', 'ابعت عرض', 'عرضك يوصل لزباينك على الواتساب والتيليجرام', '📣 ابعت عرضك', '/m/offers', false),
       ('data', '📚', 'داتا المتجر', 'ارفع ملفاتك أو اكتب نصوص، والمساعد يتعلّم منها', hasData ? '✓ فيه داتا · ${dataSize(kn.i('chars'))}' : 'ابدأ من هنا', '/m/data', hasData),
       ('look', '🎨', 'شكل الشات', Me.I.can('styles') ? 'أكتر من 30 شكل للفقاعة وأي لون يناسب براندك' : 'اسم الشات وشكل الفقاعة ولونها', '🎨 غيّر الشكل واللون', '/m/chat-look', false),

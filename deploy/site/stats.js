@@ -53,10 +53,15 @@
       // orange, the products blue · aqua · yellow · pink and the rest gray
       ".sbst{position:relative;--sx-v:#6a4ce2;--sx-vs:color-mix(in srgb,#6a4ce2 16%,var(--card));--sx-o:#e8774a;--sx-p1:#257de0;--sx-p2:#00b894;--sx-p3:#f2a600;--sx-p4:#ee7fac;--sx-p0:#bdb3a9;--sx-axis:color-mix(in srgb,var(--muted) 45%,var(--line))}",
       ":root[data-theme=dark] .sbst{--sx-v:#9887ef;--sx-vs:color-mix(in srgb,#9887ef 22%,var(--card));--sx-p1:#338ced;--sx-p2:#00a888;--sx-p3:#d28e05;--sx-p4:#e24d8b;--sx-p0:#6d6157}",
-      ".st-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 0 14px}",
-      ".st-head h2{margin:0}.st-head p{margin:4px 0 0;color:var(--muted)}",
-      // the filters: one row above everything they change
-      ".sx-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.sx-sp{flex:1}",
+      // the top card: the title and what it is, the filters beside them (under them on a phone), the period, «صحة متجرك»
+      ".sbst .sx-head.card{display:flex;flex-direction:column;gap:12px;margin:0 0 18px;padding:18px 20px}",
+      ".sx-hrow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}",
+      ".sx-ttl{flex:1 1 320px;min-width:0}.sx-ttl h2{margin:0;font-size:1.2rem;line-height:1.4}.sx-ttl p{margin:4px 0 0;color:var(--muted);font-size:.9rem;line-height:1.7;max-width:72ch}",
+      ".sx-ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sx-srcs{display:flex;gap:6px;flex-wrap:wrap}",
+      ".sx-head .sx-range{margin:0;padding-top:10px;border-top:1px dashed var(--line)}",
+      ".sx-health{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--ok) 7%,var(--card));border:1px solid color-mix(in srgb,var(--ok) 22%,var(--line))}",
+      ".sx-health .ic{font-size:1.1rem;line-height:1.6}.sx-health .t{display:block;font-size:.95rem}.sx-health p{margin:2px 0 0;color:var(--muted);font-size:.9rem;line-height:1.7}.sx-health p b{color:var(--ink)}",
+      "@container sbst (max-width:620px){.sbst .sx-head.card{padding:14px}.sx-ctl{width:100%}}",
       ".sx-dd{position:relative}",
       ".sx-ddb{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer;font:inherit;font-size:.9rem;font-weight:600;box-shadow:var(--shadow)}",
       ".sx-ddb:hover{border-color:color-mix(in srgb,var(--brand) 45%,var(--line))}.sx-ddb .cv{font-size:.7rem;color:var(--muted)}",
@@ -384,9 +389,7 @@
   // ---------------- the page ----------------
   function draw(I) {
     var plus = C.hasF("statsplus"), d = I.d, h = "";
-    if (I.head) h += '<div class="st-head"><div><h2>📊 تحليلات متجري</h2><p>' + (plus ? "متجرك كسبان ولا خسران، بيبيع إيه، ومين أحسن زباينك، وأحسن وقت تبيع فيه" : "متجرك بيبيع كام وإيه، والأوردرات جاية منين، ومين أحسن زباينك") +
-      '. Shopify و EasyOrders ليهم كمان «📊 التحليلات» في صفحتهم.</p></div><a class="btn ghost sm vid-btn" href="reels.html#stats" target="_blank" rel="noopener" title="تحليلات متجري خطوة بخطوة" style="text-decoration:none"><span aria-hidden="true">🎬</span> فيديو الشرح</a></div>';
-    h += bar(I, plus);
+    h += top(I, plus);
     I.tips = [];
     if (I.err) h += '<div class="card st-empty"><b>مقدرناش نجيب الأرقام</b>' + e(I.err) + '<div style="margin-top:12px"><button class="btn sm" type="button" data-a="again">جرّب تاني</button></div></div>';
     else if (!d) h += '<div class="sx-skel"><div class="st-sk" style="height:230px"></div><div class="st-kpis" style="margin:0">' + "<div class=st-sk style='height:96px'></div>".repeat(8) + "</div></div>";
@@ -396,7 +399,21 @@
     if (d && !I.err) pack(I);
   }
 
+  // the top card (the user, 2026-12-03, of the Shopify / EasyOrders tab: «محتاج يبقى منظم أكتر وشكله أفضل ويبقى جوا كارد»): what the
+  // numbers are, the filters beside it, the period they cover, and «صحة متجرك» in a line of its own under them. The cards come after it.
+  function top(I, plus) {
+    var d = I.d, live = d && !I.err && d.everOrders, f = bar(I, plus);
+    var title = I.fixed ? "📊 تحليلات " + e(srcName(I)) : "📊 تحليلات متجري";
+    var sub = I.fixed ? "أرقام متجرك على " + e(srcName(I)) + " بس: مبيعاتك وأوردراتك كل يوم أو أسبوع أو شهر، أكتر منتجات بتجيب فلوس، أحسن زباينك، وهدفك للشهر."
+      : plus ? "متجرك كسبان ولا خسران، بيبيع إيه، ومين أحسن زباينك، وأحسن وقت تبيع فيه." : "متجرك بيبيع كام وإيه، والأوردرات جاية منين، ومين أحسن زباينك.";
+    var vid = I.head ? '<a class="btn ghost sm vid-btn" href="reels.html#stats" target="_blank" rel="noopener" title="تحليلات متجري خطوة بخطوة" style="text-decoration:none"><span aria-hidden="true">🎬</span> فيديو الشرح</a>' : "";
+    return '<section class="card sx-head"><div class="sx-hrow"><div class="sx-ttl"><h2>' + title + "</h2><p>" + sub + '</p></div><div class="sx-ctl">' + f.ctl + vid + "</div></div>" +
+      (f.srcs ? '<div class="sx-srcs">' + f.srcs + "</div>" : "") + (f.range ? '<p class="sx-range">' + f.range + "</p>" : "") +
+      (live ? '<div class="sx-health"><span class="ic" aria-hidden="true">💚</span><div><b class="t">صحة متجرك' + (I.src ? " على " + e(srcName(I)) : "") + "</b><p>" + say(I, d) + "</p></div></div>" : "") + "</section>";
+  }
+
   // the filters: the period (a menu of presets, a chosen period at its foot), by day / week / month, the sources (the whole store's page)
+  // { ctl: the period + by day / week / month + Excel, srcs: the source chips, range: what period it is }
   function bar(I, plus) {
     var d = I.d, label = I.p === "x" && I.from ? day(I.from) + " ← " + day(I.to) : (PRESETS.filter(function (p) { return p[0] === I.p; })[0] || PRESETS[0])[1];
     var menu = '<div class="sx-dd"><button type="button" class="sx-ddb" data-a="pmenu" aria-haspopup="menu" aria-expanded="' + !!I.menu + '"><span aria-hidden="true">📅</span><span>' + e(label) + '</span><span class="cv" aria-hidden="true">▼</span></button>' +
@@ -405,16 +422,14 @@
     var units = d && d.units && d.units.length > 1 ? '<div class="st-seg" role="group" aria-label="الرسم بالـ">' + UNITS.filter(function (u) { return d.units.indexOf(u[0]) >= 0; }).map(function (u) { var on = d.unit === u[0]; return '<button type="button" class="' + (on ? "on" : "") + '" aria-pressed="' + on + '" data-g="' + u[0] + '">بالـ' + u[1] + "</button>"; }).join("") + "</div>" : "";
     var srcs = !I.fixed && d && d.sources && d.sources.length > 1 ? '<div class="st-chips" role="group" aria-label="مصدر الأوردرات"><button type="button" class="st-chip' + (!I.src ? " on" : "") + '" data-src="">كل المصادر</button>' + d.sources.map(function (k) { return '<button type="button" class="st-chip' + (I.src === k ? " on" : "") + '" data-src="' + k + '">' + SRC[k] + "</button>"; }).join("") + "</div>" : "";
     var xls = plus && d && d.everOrders ? '<a class="btn ghost sm" href="api/stats.ashx?export=1&' + query(I) + '" style="text-decoration:none">📥 نزّل Excel</a>' : "";
-    var h = '<div class="sx-bar">' + menu + units + '<span class="sx-sp"></span>' + xls + "</div>" + (srcs ? '<div class="sx-bar">' + srcs + "</div>" : "");
-    if (d) h += '<p class="sx-range">من ' + day(d.from) + " لـ " + day(d.to) + (d.fair ? " · مقارنة بـ " + day(d.prevFrom) + " لـ " + day(d.prevTo) : "") + (d.otherCur ? " · " + plural(d.otherCur, "أوردر واحد", "أوردرين", "أوردرات", "أوردر") + " بعملة تانية مش محسوبين" : "") + "</p>";
-    return h;
+    return { ctl: menu + units + xls, srcs: srcs,
+      range: d ? "من " + day(d.from) + " لـ " + day(d.to) + (d.fair ? " · مقارنة بـ " + day(d.prevFrom) + " لـ " + day(d.prevTo) : "") + (d.otherCur ? " · " + plural(d.otherCur, "أوردر واحد", "أوردرين", "أوردرات", "أوردر") + " بعملة تانية مش محسوبين" : "") : "" };
   }
 
   function body(I, d, plus) {
     var k = d.kpi, ch = d.change, h = "", w = rw(I);
     if (!d.everOrders) return empty(I);
-    // ---- «صحة متجرك» ----
-    h += '<h3 class="sx-sec">💚 صحة متجرك' + (I.src ? " على " + e(srcName(I)) : "") + "</h3><p class=\"sx-say\">" + say(I, d) + "</p>";
+    // ---- «صحة متجرك» (its line is in the top card) ----
     var trendRows = d.series.map(function (r) { return [e(xLong(I, r[0])), C.fmt(r[1]), mny(I, r[2]), mny(I, r[3])]; });
     // one grid: the hero number with the 8 tiles beside it, the chart under them with the month's goal and the orders' state beside it.
     // A phone has them one under the other in the page's order (the hero first, the goal, the chart, the tiles, the state)
