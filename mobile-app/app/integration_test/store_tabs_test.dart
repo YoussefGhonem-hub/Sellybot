@@ -1,4 +1,4 @@
-// Shopify / EasyOrders in tabs, «ضيفه لمتجرك» → «🌐 موقع تاني» (the user, 2026-12-03). The owner has Shopify fully linked and EasyOrders
+// Shopify / EasyOrders in tabs, «ضيفه لمتجرك» → «🌐 موقع تاني», and «ℹ️ معلومات» beside «🔗 الربط» (the user, 2026-12-03). The owner has Shopify fully linked and EasyOrders
 // not linked (set on the test site's database before the run). Owner only:
 //   flutter drive --driver=test_driver/integration_test.dart --target=integration_test/store_tabs_test.dart --no-enable-impeller \
 //     --dart-define=SB_BASE=http://localhost:6250 --dart-define=SB_OWNER=<owner email> --dart-define=SB_OWNER_PASS=<password>
@@ -36,6 +36,8 @@ void main() {
       bool shows(Pattern p) => find.byWidgetPredicate((w) => w is Text && ((w.data ?? w.textSpan?.toPlainText() ?? '').contains(p))).evaluate().isNotEmpty;
       Future<void> tab(String label) async {
         final f = find.descendant(of: find.byType(TabBar), matching: find.textContaining(label)).first;
+        await t.ensureVisible(f);   // 6 tabs scroll sideways on a phone
+        await wait(t, 600);
         expect(t.getRect(f).right <= t.view.physicalSize.width / t.view.devicePixelRatio && t.getRect(f).left >= 0, true, reason: '«$label» fits on the screen');
         await t.tap(f);
         await wait(t, 1800);
@@ -70,7 +72,7 @@ void main() {
       step('Shopify ?tab=chat: its steps');
       router.go('/m/shopify?tab=chat');
       await wait(t, 4000);
-      expect(has('🔗 الربط') && has('💬 الشات') && has('📲 الطلبات'), true, reason: 'the tabs');
+      expect(has('🔗 الربط') && has('ℹ️ معلومات') && has('💬 الشات') && has('📲 الطلبات'), true, reason: 'the tabs');
       expect(shows('2. حطه في Shopify'), true, reason: "Shopify's steps open");
       await binding.takeScreenshot('st-3-shop-chat');
 
@@ -81,7 +83,16 @@ void main() {
       await tab('🔗 الربط');
       expect(shows('اربط متجرك على Shopify') && has('ربط كامل'), true, reason: 'the link tab: the state');
       expect(shows('📲 تأكيد الطلبات على واتساب'), false, reason: 'no switches on the link tab');
+      expect(shows('ليه الربط الكامل أحسن') || shows('الداتا اللي اتسحبت من Shopify'), false, reason: 'the link tab holds the linking only');
       await binding.takeScreenshot('st-5-shop-link');
+
+      step('Shopify «ℹ️ الربط بيعمل إيه؟ ←» → «ℹ️ معلومات»');
+      await t.tap(find.text('ℹ️ الربط بيعمل إيه؟ ←').first);
+      await wait(t, 1800);
+      expect(shows('الربط بيعمل إيه؟') && shows('ملفاتك'), true, reason: 'what the link does + which wins');
+      expect(has('ليه الربط الكامل أحسن من السريع؟') && has('الكمية بالظبط'), true, reason: 'why the full link');
+      expect(shows('اربط متجرك على Shopify'), false, reason: 'no link card on «معلومات»');
+      await binding.takeScreenshot('st-5b-shop-info');
 
       step('EasyOrders ?tab=orders, not linked: «اربط متجرك الأول»');
       router.go('/m/easyorders?tab=orders');
@@ -91,7 +102,14 @@ void main() {
       await t.tap(find.text('🔗 روح للربط ←').first);
       await wait(t, 1800);
       expect(shows('اربط متجرك على EasyOrders'), true, reason: '«روح للربط» opens the link tab');
+      expect(shows('هتاخد إيه من EasyOrders') || shows('الربط محتاج حاجتين'), false, reason: 'the link tab holds the linking only');
       await binding.takeScreenshot('st-7-eo-link');
+
+      step('EasyOrders «ℹ️ معلومات»: the key + webhook and the comparison');
+      await tab('ℹ️ معلومات');
+      expect(shows('الربط محتاج حاجتين: API Key و Webhook'), true, reason: 'what the link needs');
+      expect(has('هتاخد إيه من EasyOrders، وإيه اللي في Shopify بس؟') && has('ليه EasyOrders أقل؟'), true, reason: 'the comparison, open');
+      await binding.takeScreenshot('st-8-eo-info');
       say('ALL GOOD');
     } catch (e) {
       say('FAILED at «$at»: $e');

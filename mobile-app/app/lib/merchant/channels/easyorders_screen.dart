@@ -1,10 +1,11 @@
-// /m/easyorders, the web's data-panel="easyorders" (renderEo, api/easyorders.ashx in EasyOrders.cs), in tabs (?tab=chat|orders|ship;
+// /m/easyorders, the web's data-panel="easyorders" (renderEo, api/easyorders.ashx in EasyOrders.cs), in tabs (?tab=info|chat|orders|ship;
 // the user, 2026-12-03: everything about the store's EasyOrders on its own page):
 //   - «🔗 الربط»: not linked: «⚡ ربط بضغطة»: installUrl opens in the browser, then "me" is asked for every 5 s (6 minutes at most, while
 //     the app is in front) until the key has arrived and the products are in; or «🔑 ربط بـ API Key» (connect {key, url}). Linked: the
 //     state, the webhook link with «انسخ» (when EasyOrders hasn't sent an order yet), the store's link with «🔄 حدّث دلوقتي» (sync {url}),
-//     «افتح المتجر ↗», «إلغاء الربط» (disconnect, red); what EasyOrders gives compared with Shopify, «✍️ اكتب معلومات الشحن» (a ready
-//     text in «داتا المتجر»), and the data pulled from it
+//     «افتح المتجر ↗», «إلغاء الربط» (disconnect, red). The linking only (the user, 2026-12-03), with «ℹ️ الربط بيعمل إيه؟ ←»
+//   - «ℹ️ معلومات»: what the link does + which wins (pfRule), the key and the webhook, what EasyOrders gives compared with Shopify,
+//     «✍️ اكتب معلومات الشحن» (a ready text in «داتا المتجر»), and the data pulled from it
 //   - «💬 الشات في متجرك»: the embed line, EasyOrders' steps and the domains (ChatKit)
 //   - «📲 الطلبات والواتساب»: «تتبع الأوردرات في الشات» (orders {enabled}), «📲 تأكيد الطلبات على واتساب» (confirm {enabled, scope},
 //     follow), «🚚 رسالة يوم التوصيل» (delivery {enabled})
@@ -112,6 +113,7 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
                 actions: [IconButton(tooltip: 'حدّث', icon: const Icon(Icons.refresh_rounded), onPressed: _refresh)],
                 tabs: [
                   ('link', '🔗 الربط${eo.b('connected') ? ' ✓' : ''}', _link),
+                  ('info', 'ℹ️ معلومات', _info),
                   ('chat', '💬 الشات${chatOn('easyorders') ? ' ✓' : ''}', (c) => const [
                         PfLead('💬 فقاعة شات على متجرك: الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. 3 خطوات: انسخ الكود، حطه في EasyOrders، وضيف لينك متجرك.'),
                         ChatKit(plat: 'easyorders'),
@@ -141,12 +143,11 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
     final blockedBoth = !on && shopLinked && !Me.I.can('bothstores');
     return [
       ?shopNote(context),
-      const PfLead('🔗 الربط بيخلّي المساعد يقرا منتجاتك واختياراتها ومخزونها من EasyOrders على طول، فيرد على زباينك منها في الشات والواتساب. وعشان فقاعة الشات تظهر على متجرك، افتح تاب «💬 الشات».'),
       Panel(
         icon: '🟢',
         title: 'اربط متجرك على EasyOrders',
-        sub: 'المساعد يقرا منتجاتك وأسعارها واختياراتها (المقاس، اللون…) والمخزون من متجرك على EasyOrders على طول، ويتابع أوردرات زباينك. ملفاتك ليها الأولوية دايمًا لو فيها معلومة مختلفة.',
         children: [
+          const PfMore(),
           if (blockedBoth) ...[
             Note('🔗 باقتك فيها ربط متجر واحد: Shopify أو EasyOrders. خليك على متجر واحد: ألغي ربط Shopify الأول، وبعدها اربط EasyOrders بداله.', color: s.warn),
             OutlinedButton(onPressed: () => goTo(context, '/m/shopify'), child: const Text('افتح Shopify ←')),
@@ -157,21 +158,40 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
           if (msg.isNotEmpty) Msg(msg, ok: msgOk),
         ],
       ),
-      _compare(context, on),
-      if (on) const SyncedParts(type: 'easyorders', title: '🟢 الداتا اللي اتسحبت من EasyOrders'),
+    ];
+  }
+
+  /// «ℹ️ معلومات»: what the link does, what it needs, what EasyOrders gives next to Shopify, the data pulled
+  List<Widget> _info(BuildContext context) {
+    final s = Sb.of(context);
+    return [
+      Panel(
+        icon: '🔗',
+        title: 'الربط بيعمل إيه؟',
+        sub: 'المساعد يقرا منتجاتك وأسعارها واختياراتها (المقاس، اللون…) والمخزون من متجرك على EasyOrders على طول، ويتابع أوردرات زباينك، فيرد عليهم منها في الشات والواتساب. وعشان فقاعة الشات تظهر على متجرك، افتح تاب «💬 الشات».',
+        children: [Text(pfRule, style: TextStyle(color: s.muted, fontSize: 13, height: 1.55))],
+      ),
+      Panel(
+        icon: '🔑',
+        title: 'الربط محتاج حاجتين: API Key و Webhook',
+        sub: 'كل واحدة فيهم بتعمل إيه، ومن غير الـ Webhook إيه اللي مش هيشتغل.',
+        children: [
+          Steps([
+            ('🔑 API Key: «المفتاح» اللي بيخلّينا نقرا من متجرك', 'تصريح منك لـ Sellybot يدخل متجرك على EasyOrders. من غيره مفيش ربط. الصلاحيات: Read Products · Read Orders · Update Orders.'),
+            ('📬 Webhook: «جرس» بيرن عندنا مع كل طلب', 'لينك من عندنا بيتحط في EasyOrders، عشان تأكيد الطلبات على واتساب ونحدّث المخزون بعد كل طلب. من غيره: المنتجات بتتحدث كل 6 ساعات${Me.I.can('tracking') ? '، وتتبع الأوردر شغال عادي' : ''}، بس مفيش تأكيد للطلبات على واتساب.'),
+          ]),
+          Note('⚡ مع «ربط بضغطة»، EasyOrders بتعمل الاتنين لوحدها. ومع «ربط بـ API Key» بتعملهم بإيدك في دقيقتين، والخطوات في تاب «🔗 الربط».', color: s.info),
+          Text('🔒 بنقرا بس، ومش بنغيّر غير حالة الأوردر اللي الزبون نفسه أكده أو لغاه. المفتاح بيتحفظ متشفّر، وتقدر توقفه من EasyOrders في أي وقت.', style: TextStyle(color: s.muted, fontSize: 13, height: 1.5)),
+        ],
+      ),
+      _compare(context),
+      if (eo.b('connected')) const SyncedParts(type: 'easyorders', title: '🟢 الداتا اللي اتسحبت من EasyOrders'),
     ];
   }
 
   List<Widget> _off(BuildContext context) {
     final s = Sb.of(context);
     return [
-      const Text('محتاجين منك حاجتين بس', style: TextStyle(fontWeight: FontWeight.w700)),
-      Steps([
-        ('🔑 API Key: «المفتاح» اللي بيخلّينا نقرا من متجرك', 'تصريح منك لـ Sellybot يدخل متجرك على EasyOrders. من غيره مفيش ربط. الصلاحيات: Read Products · Read Orders · Update Orders.'),
-        ('📬 Webhook: «جرس» بيرن عندنا مع كل طلب', 'لينك من عندنا بيتحط في EasyOrders، عشان تأكيد الطلبات على واتساب ونحدّث المخزون بعد كل طلب. من غيره: المنتجات بتتحدث كل 6 ساعات${Me.I.can('tracking') ? '، وتتبع الأوردر شغال عادي' : ''}، بس مفيش تأكيد للطلبات على واتساب.'),
-      ]),
-      Note('⚡ مع «ربط بضغطة»، EasyOrders بتعمل الاتنين لوحدها. ومع «ربط بـ API Key» بتعملهم بإيدك في دقيقتين.', color: s.info),
-      Text('🔒 بنقرا بس، ومش بنغيّر غير حالة الأوردر اللي الزبون نفسه أكده أو لغاه. المفتاح بيتحفظ متشفّر، وتقدر توقفه من EasyOrders في أي وقت.', style: TextStyle(color: s.muted, fontSize: 13, height: 1.5)),
       Seg<bool>(values: const [false, true], selected: byKey, label: (v) => v ? '🔑 ربط بـ API Key' : '⚡ ربط بضغطة (الأسهل)', onPick: (v) => setState(() => byKey = v)),
       if (!byKey) ...[
         Text('دوس الزرار، وهتفتحلك صفحة من EasyOrders فيها الصلاحيات اللي محتاجينها (قراءة المنتجات، وقراءة وتعديل حالة الأوردرات). وافق، وارجع هنا هتلاقي الربط شغال. EasyOrders هتبعتلنا الطلبات الجديدة لوحدها.',
@@ -320,7 +340,7 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
   }
 
   /// the web's #eoCmp: [icon, feature, EasyOrders has it, its note, Shopify's note, the plan feature it needs]
-  Widget _compare(BuildContext context, bool on) {
+  Widget _compare(BuildContext context) {
     final s = Sb.of(context);
     const rows = [
       ('📦', 'المنتجات والأسعار والخصومات', true, '', '', ''),
@@ -335,11 +355,11 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
     ];
     final shown = rows.where((r) => r.$6.isEmpty || Me.I.can(r.$6)).toList();
     final has = shown.where((r) => r.$3).length;
-    return Expand(
-      title: '⚖️ هتاخد إيه من EasyOrders، وإيه اللي في Shopify بس؟',
+    return Panel(
+      icon: '⚖️',
+      title: 'هتاخد إيه من EasyOrders، وإيه اللي في Shopify بس؟',
       sub: 'EasyOrders: ${fmt(has)} من ${fmt(shown.length)} · Shopify: ${fmt(shown.length)} من ${fmt(shown.length)}',
-      open: !on,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      children: [Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final r in shown)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
@@ -356,7 +376,7 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
         Text('✍️ كمّل الناقص في دقيقة: اكتب أسعار الشحن لكل محافظة، ومدة التوصيل، وشركة الشحن، وسياسة الاسترجاع، والمساعد هيرد بيهم على طول. جهزنالك قالب تملاه.', style: TextStyle(fontSize: 13.5, height: 1.55)),
         const SizedBox(height: 6),
         OutlinedButton(onPressed: () => goTo(context, '/m/data/0?tpl=ship'), child: const Text('✍️ اكتب معلومات الشحن')),
-      ]),
+      ])],
     );
   }
 }

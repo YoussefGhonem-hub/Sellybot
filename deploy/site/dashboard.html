@@ -1005,10 +1005,28 @@
   .pf-ord > .toggle:first-child{margin-top:0}
   .pf-ord > .oc-box:first-child,.pf-ord > .pv-off:first-child + .oc-box{margin-top:0;padding-top:0;border-top:0}
   [data-pfp="orders"] > .oc-need{margin:0 0 12px}
+  /* «ℹ️ معلومات»: cards one under the other, each with an icon + title + one line */
+  .pf-info{display:flex;flex-direction:column;gap:14px}
+  .pf-info > *{margin:0}
+  .pf-info > [id$="DataWrap"] > .list-head{margin-top:4px}
+  .pf-ihead{display:flex;gap:12px;align-items:center;margin:0 0 14px}
+  .pf-ihead > .ic{width:44px;height:44px;flex:none;border-radius:13px;display:grid;place-items:center;font-size:21px;background:color-mix(in srgb,var(--brand) 12%,var(--card))}
+  .pf-ihead > .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .pf-ihead > .tx b{font-size:15px}
+  .pf-ihead > .tx small{font-size:12.5px;color:var(--muted);line-height:1.6}
+  .pf-p{margin:0 0 14px;font-size:14px;line-height:1.85}
+  .pf-info .why{background:none;border:0;padding:0;margin:0}
+  .pf-info .eo-flow{margin:0 0 14px}
+  .pf-info .eo-needs{margin-bottom:12px}
+  .pf-info .eo-safe{margin:0}
+  .pf-info .src-rule{margin:0}
+  .eo-cmp .eo-cmp-h{padding:16px 18px;margin:0}
+  .pf-more{font-weight:600;color:var(--brand);text-decoration:none;white-space:nowrap}
+  .pf-more:hover{text-decoration:underline}
   .pf-other{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:12px 14px;margin:0 0 12px;border-radius:14px;background:var(--soft);border:1px solid var(--line);font-size:13.5px;line-height:1.7}
   .pf-other .seg{flex:1 1 100%;max-width:520px;margin:0}
   .pf-other .btn img{width:16px;height:16px;vertical-align:-3px}
-  @media (max-width:640px){.pf-tabs{display:grid;grid-template-columns:1fr 1fr;overflow:visible}.pf-tabs button{white-space:normal;padding:7px 8px;justify-content:flex-start;text-align:start;font-size:13px}.pf-tabs button:nth-child(odd):has(+ button[hidden]),.pf-tabs button:nth-child(odd):last-child{grid-column:1 / -1;justify-content:center}}
+  @media (max-width:640px){.pf-tabs{display:grid;grid-template-columns:1fr 1fr;overflow:visible}.pf-tabs button{white-space:normal;padding:7px 8px;justify-content:flex-start;text-align:start;font-size:13px}.pf-tabs button:nth-child(odd):has(+ button[hidden]),.pf-tabs button:nth-child(odd):last-child{grid-column:1 / -1;justify-content:center}.pf-tabs button:nth-child(odd of :not([hidden])):nth-last-child(1 of :not([hidden])){grid-column:1 / -1;justify-content:center}}
   .two.solo{grid-template-columns:minmax(0,1fr)}
   #instTwo{align-items:start}
   @media (max-width:560px){#instCode .codepre{white-space:pre-wrap;word-break:break-all}}   /* the whole code visible on a phone */
@@ -2816,6 +2834,7 @@
     <div class="wa-warn" id="bothWarn" hidden style="margin:12px 2px 0">⚠️ متجرك مربوط بـ Shopify و EasyOrders، وباقتك دلوقتي بتسمح بمتجر واحد بس. الاتنين هيفضلوا شغالين، بس داتا المتجرين بتستهلك من رصيد رسايلك أكتر. رقّي باقتك من «باقتي»، أو ألغي ربط واحد منهم.</div>
     <div class="ptabs pf-tabs" id="shopTabs" role="tablist" aria-label="أقسام صفحة Shopify">
       <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true">🔗</span>الربط <i class="src-dot" id="shopTabLink"></i></button>
+      <button type="button" role="tab" data-pf="info" aria-selected="false"><span class="pf-ic" aria-hidden="true">ℹ️</span>معلومات</button>
       <button type="button" role="tab" data-pf="chat" aria-selected="false"><span class="pf-ic" aria-hidden="true">💬</span>الشات في متجرك <i class="src-dot" id="shopTabChat"></i></button>
       <button type="button" role="tab" data-pf="orders" aria-selected="false"><span class="pf-ic" aria-hidden="true">📲</span>الطلبات والواتساب</button>
       <button type="button" role="tab" data-pf="stats" aria-selected="false"><span class="pf-ic" aria-hidden="true">📊</span>التحليلات</button>
@@ -2824,16 +2843,12 @@
     <!-- source 2: Shopify -->
     <div id="srcShop">
     <div data-pfp="link" role="tabpanel">
-    <div class="pf-side">   <!-- the tab's own explanation: a narrow column beside the card on a big screen -->
-    <p class="pf-lead">🔗 <b>الربط</b> بيخلّي المساعد يقرا منتجاتك وأسعارها ومخزونها من Shopify على طول، فيرد على زباينك منها في الشات والواتساب. وعشان فقاعة الشات تظهر على متجرك، افتح «💬 الشات في متجرك».</p>
-    <p class="src-rule pf-rule" data-feat="shopify easyorders">⚖️ لو نفس المعلومة موجودة في ملفاتك وفي متجرك (Shopify أو EasyOrders) ومختلفة، المساعد بياخد بكلام <b>ملفاتك</b>. ولو مش موجودة في ملفاتك، بياخدها من متجرك.</p>
-    </div>
     <div class="wa-up" id="lockShop" hidden></div>
     <div class="card shop-card" id="shopCard" style="margin-bottom:12px">
       <div class="shop-head">
         <span class="shop-logo logo-tile" aria-hidden="true"><img class="plogo" src="logo-shopify.svg" alt=""></span>
         <div style="flex:1;min-width:0"><h3>اربط متجرك على Shopify</h3>
-          <p class="sub" style="margin:0">المساعد يقرا منتجاتك وأسعارها والمخزون وسياسات الشحن والاسترجاع من متجرك على طول، فيرد على زباينك بإجابات أدق من غير ما ترفع ملفات. ملفاتك ليها الأولوية دايمًا لو فيها معلومة مختلفة.</p></div>
+          <p class="sub" style="margin:0"><a href="#" class="pf-more" data-pf-go="info">ℹ️ الربط بيعمل إيه؟ ←</a></p></div>
       </div>
 
       <div id="shopOff">
@@ -2844,17 +2859,6 @@
 
         <!-- full connection: the owner's own Shopify app -->
         <div id="shopFull">
-          <div class="why">
-            <b>ليه محتاجين الربط الكامل؟</b>
-            <ul>
-              <li><span>📦</span><div><b>الكمية بالظبط</b><small>المساعد يقول للزبون "فاضل 3 قطع من مقاس 42" بدل "متاح" بس، فيشجّعه يطلب.</small></div></li>
-              <li data-feat="tracking"><span>🚚</span><div><b>"الأوردر بتاعي فين؟"</b><small>الزبون يعرف حالة أوردره وشركة الشحن ولينك التتبع من الشات، بدل ما يكلّمك. بعد ما يأكد رقم الأوردر والإيميل أو الموبايل اللي طلب بيه.</small></div></li>
-              <li><span>⚡</span><div><b>تحديث فوري</b><small>أول ما تغيّر سعر أو منتج يخلص، المساعد يعرف في ثواني.</small></div></li>
-              <li><span>📲</span><div><b>تأكيد الطلبات على واتساب</b><small>كل طلب جديد يوصل للزبون على واتساب يأكده أو يلغيه، والإلغاء بيتنفذ في Shopify لوحده. أقل أوردرات وهمية ومرتجعات. <b style="display:inline">متاحة مع الربط الكامل بس.</b></small></div></li>
-              <li><span>🔒</span><div><b>تحت سيطرتك</b><small>مش بنعدّل حاجة في متجرك، غير إننا نلغي الأوردر اللي الزبون نفسه رفضه (لو فعّلت تأكيد الطلبات). مش بنشوف بيانات الدفع، والمفتاح بيتحفظ متشفّر، وتقدر توقفه من Shopify في أي وقت.</small></div></li>
-            </ul>
-          </div>
-
           <h4 class="steps-title">الخطوات (حوالي 5 دقايق، من غير أي برمجة)</h4>
           <ol class="steps shop-steps">
             <li><b>افتح Dev Dashboard بتاع Shopify</b><span>ادخل على <a href="https://dev.shopify.com/dashboard/" target="_blank" rel="noopener" class="ltr">dev.shopify.com/dashboard</a> بنفس حساب متجرك.</span></li>
@@ -2902,9 +2906,31 @@
       </div>
       <div class="msg" id="shopMsg"></div>
     </div>
-      <div id="shopDataWrap" hidden>
-        <div class="list-head"><h3><img class="plogo-i" src="logo-shopify.svg" alt=""> الداتا اللي اتسحبت من Shopify</h3><span class="hint" style="margin:0">بتتحدث لوحدها، ومش بتتعدّل من هنا</span></div>
-        <div id="shopData"></div>
+    </div>
+    <!-- «ℹ️ معلومات» (the user, 2026-12-03: «الربط» holds the linking only): what the link does, why the full one, the data pulled -->
+    <div data-pfp="info" role="tabpanel" hidden>
+      <div class="pf-info">
+        <section class="card">
+          <div class="pf-ihead"><span class="ic" aria-hidden="true">🔗</span><span class="tx"><b>الربط بيعمل إيه؟</b><small>اللي المساعد بياخده من متجرك على Shopify، وبياخد بكلام مين لو المعلومة مختلفة.</small></span></div>
+          <p class="pf-p">المساعد يقرا منتجاتك وأسعارها والمخزون وسياسات الشحن والاسترجاع من متجرك على Shopify على طول، فيرد على زباينك منها في الشات والواتساب بإجابات أدق، من غير ما ترفع ملفات. والداتا بتتحدث لوحدها. وعشان فقاعة الشات تظهر على متجرك، افتح «💬 الشات في متجرك».</p>
+          <p class="src-rule pf-rule" data-feat="shopify easyorders">⚖️ لو نفس المعلومة موجودة في ملفاتك وفي متجرك (Shopify أو EasyOrders) ومختلفة، المساعد بياخد بكلام <b>ملفاتك</b>. ولو مش موجودة في ملفاتك، بياخدها من متجرك.</p>
+        </section>
+        <section class="card">
+          <div class="pf-ihead"><span class="ic" aria-hidden="true">🔐</span><span class="tx"><b>ليه الربط الكامل أحسن من السريع؟</b><small>الربط السريع بيقرا بس اللي أي زبون بيشوفه على متجرك. الكامل بيدّيك كمان:</small></span></div>
+          <div class="why">
+          <ul>
+            <li><span>📦</span><div><b>الكمية بالظبط</b><small>المساعد يقول للزبون "فاضل 3 قطع من مقاس 42" بدل "متاح" بس، فيشجّعه يطلب.</small></div></li>
+            <li data-feat="tracking"><span>🚚</span><div><b>"الأوردر بتاعي فين؟"</b><small>الزبون يعرف حالة أوردره وشركة الشحن ولينك التتبع من الشات، بدل ما يكلّمك. بعد ما يأكد رقم الأوردر والإيميل أو الموبايل اللي طلب بيه.</small></div></li>
+            <li><span>⚡</span><div><b>تحديث فوري</b><small>أول ما تغيّر سعر أو منتج يخلص، المساعد يعرف في ثواني.</small></div></li>
+            <li><span>📲</span><div><b>تأكيد الطلبات على واتساب</b><small>كل طلب جديد يوصل للزبون على واتساب يأكده أو يلغيه، والإلغاء بيتنفذ في Shopify لوحده. أقل أوردرات وهمية ومرتجعات. <b style="display:inline">متاحة مع الربط الكامل بس.</b></small></div></li>
+            <li><span>🔒</span><div><b>تحت سيطرتك</b><small>مش بنعدّل حاجة في متجرك، غير إننا نلغي الأوردر اللي الزبون نفسه رفضه (لو فعّلت تأكيد الطلبات). مش بنشوف بيانات الدفع، والمفتاح بيتحفظ متشفّر، وتقدر توقفه من Shopify في أي وقت.</small></div></li>
+          </ul>
+          </div>
+        </section>
+        <div id="shopDataWrap" hidden>
+          <div class="list-head"><h3><img class="plogo-i" src="logo-shopify.svg" alt=""> الداتا اللي اتسحبت من Shopify</h3><span class="hint" style="margin:0">بتتحدث لوحدها، ومش بتتعدّل من هنا</span></div>
+          <div id="shopData"></div>
+        </div>
       </div>
     </div>
     <div data-pfp="chat" role="tabpanel" hidden>
@@ -3004,6 +3030,7 @@
     <div class="wa-warn" id="bothWarn2" hidden style="margin:12px 2px 0">⚠️ متجرك مربوط بـ Shopify و EasyOrders، وباقتك دلوقتي بتسمح بمتجر واحد بس. الاتنين هيفضلوا شغالين، بس داتا المتجرين بتستهلك من رصيد رسايلك أكتر. رقّي باقتك من «باقتي»، أو ألغي ربط واحد منهم.</div>
     <div class="ptabs pf-tabs" id="eoTabs" role="tablist" aria-label="أقسام صفحة EasyOrders">
       <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true">🔗</span>الربط <i class="src-dot" id="eoTabLink"></i></button>
+      <button type="button" role="tab" data-pf="info" aria-selected="false"><span class="pf-ic" aria-hidden="true">ℹ️</span>معلومات</button>
       <button type="button" role="tab" data-pf="chat" aria-selected="false"><span class="pf-ic" aria-hidden="true">💬</span>الشات في متجرك <i class="src-dot" id="eoTabChat"></i></button>
       <button type="button" role="tab" data-pf="orders" aria-selected="false"><span class="pf-ic" aria-hidden="true">📲</span>الطلبات والواتساب</button>
       <button type="button" role="tab" data-pf="stats" aria-selected="false"><span class="pf-ic" aria-hidden="true">📊</span>التحليلات</button>
@@ -3012,57 +3039,15 @@
     <!-- source 3: EasyOrders -->
     <div id="srcEo">
     <div data-pfp="link" role="tabpanel">
-    <div class="pf-side">   <!-- the tab's own explanation: a narrow column beside the card on a big screen -->
-    <p class="pf-lead">🔗 <b>الربط</b> بيخلّي المساعد يقرا منتجاتك واختياراتها ومخزونها من EasyOrders على طول، فيرد على زباينك منها في الشات والواتساب. وعشان فقاعة الشات تظهر على متجرك، افتح «💬 الشات في متجرك».</p>
-    <p class="src-rule pf-rule" data-feat="shopify easyorders">⚖️ لو نفس المعلومة موجودة في ملفاتك وفي متجرك (Shopify أو EasyOrders) ومختلفة، المساعد بياخد بكلام <b>ملفاتك</b>. ولو مش موجودة في ملفاتك، بياخدها من متجرك.</p>
-    </div>
     <div class="wa-up" id="lockEo" hidden></div>
     <div class="card shop-card" id="eoCard" style="margin-bottom:12px">
       <div class="shop-head">
         <span class="shop-logo eo-logo" aria-hidden="true"><img class="plogo" src="logo-easyorders.png" alt=""></span>
         <div style="flex:1;min-width:0"><h3>اربط متجرك على EasyOrders</h3>
-          <p class="sub" style="margin:0">المساعد يقرا منتجاتك وأسعارها واختياراتها (المقاس، اللون…) والمخزون من متجرك على EasyOrders على طول، ويتابع أوردرات زباينك. ملفاتك ليها الأولوية دايمًا لو فيها معلومة مختلفة.</p></div>
-      </div>
-
-      <div class="eo-flow" id="eoFlow" role="img" aria-label="إزاي الربط بيشتغل: متجرك على EasyOrders بيتكلم مع المساعد بالـ API Key والـ Webhook، والمساعد بيرد على زبونك في الشات والواتساب">
-        <div class="eo-node"><span class="ic eo" aria-hidden="true"><img class="plogo" src="logo-easyorders.png" alt=""></span><span class="tx"><b>متجرك على EasyOrders</b><small>المنتجات والأوردرات</small></span></div>
-        <div class="eo-link">
-          <div class="eo-lane both on" id="eoLaneKey"><span class="lb"><b>🔑 API Key</b>بنقرا منتجاتك ونحدّث حالة الأوردر</span><span class="eo-wire"><i></i><i></i></span><small class="st"></small></div>
-          <div class="eo-lane hook on" id="eoLaneHook"><span class="lb"><b>📬 Webhook</b>EasyOrders بتبلّغنا بكل طلب جديد</span><span class="eo-wire"><i></i><i></i></span><small class="st"></small></div>
-        </div>
-        <div class="eo-node me"><span class="ic"><img src="sellybot-icon.svg" alt=""></span><span class="tx"><b>المساعد</b><small>Sellybot</small></span></div>
-        <div class="eo-link">
-          <div class="eo-lane cust both on" id="eoLaneCust"><span class="lb"><b>💬 الشات و 📲 واتساب</b>بيرد ويتابع ويأكد الطلب</span><span class="eo-wire"><i></i><i></i></span><small class="st"></small></div>
-        </div>
-        <div class="eo-node"><span class="ic" aria-hidden="true">🙋</span><span class="tx"><b>زبونك</b><small>بيسأل ويطلب ويأكد</small></span></div>
+          <p class="sub" style="margin:0"><a href="#" class="pf-more" data-pf-go="info">ℹ️ الربط بيعمل إيه؟ ←</a></p></div>
       </div>
 
       <div id="eoOff">
-        <h4 class="steps-title">محتاجين منك حاجتين بس</h4>
-        <div class="eo-needs">
-          <div class="eo-need">
-            <div class="eo-need-top"><span class="eo-need-ic" aria-hidden="true">🔑</span><span class="tx"><b>API Key</b><small>«المفتاح» اللي بيخلّينا نقرا من متجرك</small></span><span class="eo-tag">لازم</span></div>
-            <p>تصريح منك لـ Sellybot يدخل متجرك على EasyOrders. من غيره مفيش ربط.</p>
-            <ul class="eo-gets">
-              <li>📦 المنتجات والأسعار والمقاسات والمخزون</li>
-              <li data-feat="tracking">🚚 حالة الأوردر لما الزبون يسأل «طلبي فين؟»</li>
-              <li>✅ تغيير حالة الأوردر لما الزبون يأكد أو يلغي</li>
-            </ul>
-            <div class="eo-perms"><span>الصلاحيات:</span><span class="kbd">Read Products</span><span class="kbd">Read Orders</span><span class="kbd">Update Orders</span></div>
-          </div>
-          <div class="eo-need hook">
-            <div class="eo-need-top"><span class="eo-need-ic" aria-hidden="true">📬</span><span class="tx"><b>Webhook</b><small>«جرس» بيرن عندنا مع كل طلب</small></span><span class="eo-tag opt">عشان تأكيد واتساب</span></div>
-            <p>لينك من عندنا بيتحط في EasyOrders. أول ما زبون يطلب، EasyOrders بتبلّغنا في نفس الثانية.</p>
-            <ul class="eo-gets">
-              <li>📲 رسالة التأكيد توصل للزبون على واتساب على طول</li>
-              <li>🔄 المخزون يتحدث بعد كل طلب</li>
-            </ul>
-            <div class="eo-perms"><span>نوعين:</span><span class="kbd">Orders</span><span class="kbd">Order Status Update</span></div>
-            <small class="eo-without">من غيره: المنتجات بتتحدث كل 6 ساعات<span data-feat="tracking">، وتتبع الأوردر شغال عادي</span>، بس مفيش تأكيد للطلبات على واتساب.</small>
-          </div>
-        </div>
-        <div class="eo-howto"><span aria-hidden="true">⚡</span><div><b>مع «ربط بضغطة»، EasyOrders بتعمل الاتنين لوحدها.</b><small>ومع «ربط بـ API Key» بتعملهم بإيدك في دقيقتين، والخطوات تحت.</small></div></div>
-        <p class="eo-safe">🔒 بنقرا بس، ومش بنغيّر غير حالة الأوردر اللي الزبون نفسه أكده أو لغاه. المفتاح بيتحفظ متشفّر، وتقدر توقفه من EasyOrders في أي وقت.</p>
         <div class="seg shop-seg" id="eoModes" role="tablist">
           <button class="on" type="button" data-mode="app">⚡ ربط بضغطة <small>(الأسهل)</small></button>
           <button type="button" data-mode="key">🔑 ربط بـ API Key</button>
@@ -3113,35 +3098,84 @@
       </div>
       <div class="msg" id="eoMsg"></div>
     </div>
-    <details class="card eo-cmp" id="eoCmp">
-      <summary>
-        <span class="eo-cmp-ic" aria-hidden="true">⚖️</span>
-        <span class="tx"><b>هتاخد إيه من EasyOrders، وإيه اللي في Shopify بس؟</b><small>بصراحة: EasyOrders بتدّينا بيانات أقل من Shopify، فشوية حاجات مش هتبقى متاحة. اعرفهم من الأول.</small></span>
-        <span class="eo-chev" aria-hidden="true"></span>
-      </summary>
-      <div class="eo-cmp-body">
-        <div class="eo-score">
-          <div class="eo-sc"><b><span><img class="plogo-i" src="logo-easyorders.png" alt=""> EasyOrders</span><span id="eoScEo"></span></b><div class="eo-bar"><i id="eoBarEo"></i></div></div>
-          <div class="eo-sc sh"><b><span><img class="plogo-i" src="logo-shopify.svg" alt=""> Shopify</span><span id="eoScSh"></span></b><div class="eo-bar"><i id="eoBarSh"></i></div></div>
+    </div>
+    <!-- «ℹ️ معلومات» (the user, 2026-12-03: «الربط» holds the linking only): what the link does (the live diagram), the key and the
+         webhook, what EasyOrders gives next to Shopify, the data pulled -->
+    <div data-pfp="info" role="tabpanel" hidden>
+      <div class="pf-info">
+        <section class="card">
+          <div class="pf-ihead"><span class="ic" aria-hidden="true">🔗</span><span class="tx"><b>الربط بيعمل إيه؟</b><small>إزاي متجرك على EasyOrders بيتكلم مع المساعد، وبعد الربط كل خط بيقولك شغال ولا لأ.</small></span></div>
+          <p class="pf-p">المساعد يقرا منتجاتك وأسعارها واختياراتها (المقاس، اللون…) والمخزون من متجرك على EasyOrders على طول، ويتابع أوردرات زباينك، فيرد عليهم منها في الشات والواتساب. وعشان فقاعة الشات تظهر على متجرك، افتح «💬 الشات في متجرك».</p>
+          <div class="eo-flow" id="eoFlow" role="img" aria-label="إزاي الربط بيشتغل: متجرك على EasyOrders بيتكلم مع المساعد بالـ API Key والـ Webhook، والمساعد بيرد على زبونك في الشات والواتساب">
+            <div class="eo-node"><span class="ic eo" aria-hidden="true"><img class="plogo" src="logo-easyorders.png" alt=""></span><span class="tx"><b>متجرك على EasyOrders</b><small>المنتجات والأوردرات</small></span></div>
+            <div class="eo-link">
+              <div class="eo-lane both on" id="eoLaneKey"><span class="lb"><b>🔑 API Key</b>بنقرا منتجاتك ونحدّث حالة الأوردر</span><span class="eo-wire"><i></i><i></i></span><small class="st"></small></div>
+              <div class="eo-lane hook on" id="eoLaneHook"><span class="lb"><b>📬 Webhook</b>EasyOrders بتبلّغنا بكل طلب جديد</span><span class="eo-wire"><i></i><i></i></span><small class="st"></small></div>
+            </div>
+            <div class="eo-node me"><span class="ic"><img src="sellybot-icon.svg" alt=""></span><span class="tx"><b>المساعد</b><small>Sellybot</small></span></div>
+            <div class="eo-link">
+              <div class="eo-lane cust both on" id="eoLaneCust"><span class="lb"><b>💬 الشات و 📲 واتساب</b>بيرد ويتابع ويأكد الطلب</span><span class="eo-wire"><i></i><i></i></span><small class="st"></small></div>
+            </div>
+            <div class="eo-node"><span class="ic" aria-hidden="true">🙋</span><span class="tx"><b>زبونك</b><small>بيسأل ويطلب ويأكد</small></span></div>
+          </div>
+          <p class="src-rule pf-rule" data-feat="shopify easyorders">⚖️ لو نفس المعلومة موجودة في ملفاتك وفي متجرك (Shopify أو EasyOrders) ومختلفة، المساعد بياخد بكلام <b>ملفاتك</b>. ولو مش موجودة في ملفاتك، بياخدها من متجرك.</p>
+        </section>
+        <section class="card">
+          <div class="pf-ihead"><span class="ic" aria-hidden="true">🔑</span><span class="tx"><b>الربط محتاج حاجتين: API Key و Webhook</b><small>كل واحدة فيهم بتعمل إيه، ومن غير الـ Webhook إيه اللي مش هيشتغل.</small></span></div>
+          <div class="eo-needs">
+            <div class="eo-need">
+              <div class="eo-need-top"><span class="eo-need-ic" aria-hidden="true">🔑</span><span class="tx"><b>API Key</b><small>«المفتاح» اللي بيخلّينا نقرا من متجرك</small></span><span class="eo-tag">لازم</span></div>
+              <p>تصريح منك لـ Sellybot يدخل متجرك على EasyOrders. من غيره مفيش ربط.</p>
+              <ul class="eo-gets">
+                <li>📦 المنتجات والأسعار والمقاسات والمخزون</li>
+                <li data-feat="tracking">🚚 حالة الأوردر لما الزبون يسأل «طلبي فين؟»</li>
+                <li>✅ تغيير حالة الأوردر لما الزبون يأكد أو يلغي</li>
+              </ul>
+              <div class="eo-perms"><span>الصلاحيات:</span><span class="kbd">Read Products</span><span class="kbd">Read Orders</span><span class="kbd">Update Orders</span></div>
+            </div>
+            <div class="eo-need hook">
+              <div class="eo-need-top"><span class="eo-need-ic" aria-hidden="true">📬</span><span class="tx"><b>Webhook</b><small>«جرس» بيرن عندنا مع كل طلب</small></span><span class="eo-tag opt">عشان تأكيد واتساب</span></div>
+              <p>لينك من عندنا بيتحط في EasyOrders. أول ما زبون يطلب، EasyOrders بتبلّغنا في نفس الثانية.</p>
+              <ul class="eo-gets">
+                <li>📲 رسالة التأكيد توصل للزبون على واتساب على طول</li>
+                <li>🔄 المخزون يتحدث بعد كل طلب</li>
+              </ul>
+              <div class="eo-perms"><span>نوعين:</span><span class="kbd">Orders</span><span class="kbd">Order Status Update</span></div>
+              <small class="eo-without">من غيره: المنتجات بتتحدث كل 6 ساعات<span data-feat="tracking">، وتتبع الأوردر شغال عادي</span>، بس مفيش تأكيد للطلبات على واتساب.</small>
+            </div>
+          </div>
+          <div class="eo-howto"><span aria-hidden="true">⚡</span><div><b>مع «ربط بضغطة»، EasyOrders بتعمل الاتنين لوحدها.</b><small>ومع «ربط بـ API Key» بتعملهم بإيدك في دقيقتين، والخطوات في «🔗 الربط».</small></div></div>
+          <p class="eo-safe">🔒 بنقرا بس، ومش بنغيّر غير حالة الأوردر اللي الزبون نفسه أكده أو لغاه. المفتاح بيتحفظ متشفّر، وتقدر توقفه من EasyOrders في أي وقت.</p>
+        </section>
+        <section class="card eo-cmp" id="eoCmp">
+          <div class="pf-ihead eo-cmp-h">
+            <span class="eo-cmp-ic" aria-hidden="true">⚖️</span>
+            <span class="tx"><b>هتاخد إيه من EasyOrders، وإيه اللي في Shopify بس؟</b><small>بصراحة: EasyOrders بتدّينا بيانات أقل من Shopify، فشوية حاجات مش هتبقى متاحة. اعرفهم من الأول.</small></span>
+          </div>
+          <div class="eo-cmp-body">
+            <div class="eo-score">
+              <div class="eo-sc"><b><span><img class="plogo-i" src="logo-easyorders.png" alt=""> EasyOrders</span><span id="eoScEo"></span></b><div class="eo-bar"><i id="eoBarEo"></i></div></div>
+              <div class="eo-sc sh"><b><span><img class="plogo-i" src="logo-shopify.svg" alt=""> Shopify</span><span id="eoScSh"></span></b><div class="eo-bar"><i id="eoBarSh"></i></div></div>
+            </div>
+            <div class="eo-cmp-t" id="eoCmpT" role="table" aria-label="مقارنة اللي المساعد يقدر يعمله مع EasyOrders ومع Shopify">
+              <div class="eo-cr eo-ch" role="row"><span role="columnheader">الميزة</span><span role="columnheader"><img class="plogo-i" src="logo-easyorders.png" alt=""> EasyOrders</span><span role="columnheader"><img class="plogo-i" src="logo-shopify.svg" alt=""> Shopify</span></div>
+            </div>
+            <div class="eo-why">
+              <span aria-hidden="true">💡</span>
+              <div><b>ليه EasyOrders أقل؟</b>
+                <p>الفرق مش من عندنا. EasyOrders بتدّي البرامج اللي بتتربط بيها، زي Sellybot، بيانات أقل من Shopify: مفيهاش اسم شركة الشحن، ولا رقم التتبع، ولا ميعاد التوصيل، ولا سياسات المتجر، ومفيهاش طريقة نعمل بيها أوردر جديد من الشات. ولو EasyOrders ضافت أي حاجة منهم، هنضيفها عندك على طول.</p></div>
+            </div>
+            <div class="eo-fill">
+              <span aria-hidden="true">✍️</span>
+              <div class="tx"><b>كمّل الناقص في دقيقة</b><small>اكتب أسعار الشحن لكل محافظة، ومدة التوصيل، وشركة الشحن، وسياسة الاسترجاع، والمساعد هيرد بيهم على طول. جهزنالك قالب تملاه.</small></div>
+              <button type="button" class="btn sm" id="eoShipTpl">✍️ اكتب معلومات الشحن</button>
+            </div>
+          </div>
+        </section>
+        <div id="eoDataWrap" hidden>
+          <div class="list-head"><h3><img class="plogo-i" src="logo-easyorders.png" alt=""> الداتا اللي اتسحبت من EasyOrders</h3><span class="hint" style="margin:0">بتتحدث لوحدها، ومش بتتعدّل من هنا</span></div>
+          <div id="eoData"></div>
         </div>
-        <div class="eo-cmp-t" id="eoCmpT" role="table" aria-label="مقارنة اللي المساعد يقدر يعمله مع EasyOrders ومع Shopify">
-          <div class="eo-cr eo-ch" role="row"><span role="columnheader">الميزة</span><span role="columnheader"><img class="plogo-i" src="logo-easyorders.png" alt=""> EasyOrders</span><span role="columnheader"><img class="plogo-i" src="logo-shopify.svg" alt=""> Shopify</span></div>
-        </div>
-        <div class="eo-why">
-          <span aria-hidden="true">💡</span>
-          <div><b>ليه EasyOrders أقل؟</b>
-            <p>الفرق مش من عندنا. EasyOrders بتدّي البرامج اللي بتتربط بيها، زي Sellybot، بيانات أقل من Shopify: مفيهاش اسم شركة الشحن، ولا رقم التتبع، ولا ميعاد التوصيل، ولا سياسات المتجر، ومفيهاش طريقة نعمل بيها أوردر جديد من الشات. ولو EasyOrders ضافت أي حاجة منهم، هنضيفها عندك على طول.</p></div>
-        </div>
-        <div class="eo-fill">
-          <span aria-hidden="true">✍️</span>
-          <div class="tx"><b>كمّل الناقص في دقيقة</b><small>اكتب أسعار الشحن لكل محافظة، ومدة التوصيل، وشركة الشحن، وسياسة الاسترجاع، والمساعد هيرد بيهم على طول. جهزنالك قالب تملاه.</small></div>
-          <button type="button" class="btn sm" id="eoShipTpl">✍️ اكتب معلومات الشحن</button>
-        </div>
-      </div>
-    </details>
-      <div id="eoDataWrap" hidden>
-        <div class="list-head"><h3><img class="plogo-i" src="logo-easyorders.png" alt=""> الداتا اللي اتسحبت من EasyOrders</h3><span class="hint" style="margin:0">بتتحدث لوحدها، ومش بتتعدّل من هنا</span></div>
-        <div id="eoData"></div>
       </div>
     </div>
     <div data-pfp="chat" role="tabpanel" hidden>
@@ -6615,6 +6649,7 @@
     bar.querySelectorAll("[data-pf]").forEach(function (b) { var on = b === btn; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
     document.querySelectorAll('[data-panel="' + page + '"] [data-pfp]').forEach(function (p) { p.hidden = p.dataset.pfp !== sub; });
     if (sub === "stats" && current === page) loadStats(page);   // «📊 التحليلات»: stats.js, that source only
+    if (sub === "info" && page === "easyorders" && eoBars) eoBars();   // the comparison's two bars
     if (current === page && history.replaceState) history.replaceState(null, "", "#" + page + pfHash(page));
   }
   Object.keys(PF_TABS).forEach(function (page) {
@@ -7030,7 +7065,7 @@
   };
   // ---------------- EasyOrders ----------------
   var EO_STATUS = { pending: "⏳ مستني رد الزبون", confirmed: "✅ اتأكد", cancelled: "❌ الزبون لغاه", failed: "⚠️ محتاج تبص عليه", skipped: "— ماتبعتلوش" };
-  var eoPoll = null, eoHookOpen = false, eoCmpSet = false;
+  var eoPoll = null, eoHookOpen = false, eoBars = null;
   function eoState() { return (me && me.easyorders) || {}; }
   // the diagram: before linking every lane runs (how it will work); after linking each lane shows what's really live
   function renderEoFlow(eo, on, bad) {
@@ -7047,7 +7082,6 @@
     pfState();
     var bad = on && /^⚠️/.test(eo.status || "");
     renderEoFlow(eo, on, bad);
-    if (!eoCmpSet && me) { eoCmpSet = true; $("eoCmp").open = !on; }   // open for someone deciding; closed once linked
     $("srcEoDot").className = "src-dot" + (on ? (bad ? " warn" : " ok") : "");
     $("srcEoInfo").textContent = !on ? "مش مربوط · اربطه بضغطة"
       : bad ? "⚠️ مربوط، بس آخر تحديث فشل"
@@ -7214,14 +7248,14 @@
       $("eoScEo").textContent = has + " من " + all; $("eoScSh").textContent = all + " من " + all;
       return all;
     }
-    var total = score();
-    $("eoCmp").addEventListener("toggle", function () {
-      var open = this.open; total = score();
+    // «ℹ️ معلومات» opened: the two bars fill up to this plan's score (pfShow)
+    eoBars = function () {
+      var total = score(); $("eoBarEo").style.width = "0"; $("eoBarSh").style.width = "0";
       requestAnimationFrame(function () { requestAnimationFrame(function () {
-        $("eoBarEo").style.width = open ? Math.round(100 * has / total) + "%" : "0";
-        $("eoBarSh").style.width = open ? "100%" : "0";
+        $("eoBarEo").style.width = Math.round(100 * has / total) + "%"; $("eoBarSh").style.width = "100%";
       }); });
-    });
+    };
+    score();
   })();
   // what EasyOrders can't give us, the owner writes once: a ready template in the text editor, first blank selected
   var EO_SHIP_TPL = "أسعار الشحن:\n- القاهرة والجيزة: ___\n- الإسكندرية: ___\n- الدلتا والقناة: ___\n- الصعيد: ___\n\n" +

@@ -2,6 +2,8 @@
 // «ضيفه لمتجرك» is gone and «موقع تاني» has any other site + the chat link). The web's pages in dashboard.html do the same.
 //   - PfPage: a screen in tabs (the web's .pf-tabs), [tab] picks the first one open (?tab=chat), each tab kept while you look at another
 //   - PfNeed: «اربط متجرك الأول» on a tab that needs the store linked, with «🔗 روح للربط» (the first tab)
+//   - «ℹ️ معلومات» (the user, 2026-12-03: «الربط» holds the linking only): PfMore = «ℹ️ الربط بيعمل إيه؟ ←» on the link card (the
+//     second tab), PfWhy = the web's .why list (icon, bold line, small line), pfRule = which wins, the owner's files or the store
 //   - ChatKit: the chat on the store's site = the embed line, the platform's steps and the store's domains (the web's #instCode, the
 //     [data-plat-steps] cards and #instDomains: POST api/store.ashx {allowedOrigins}, with the ones known from the store link one tap away)
 import 'package:go_router/go_router.dart';
@@ -40,6 +42,9 @@ class PfPage extends StatelessWidget {
           dividerColor: c.line,
           labelStyle: const TextStyle(fontFamily: 'Plex', fontWeight: FontWeight.w700, fontSize: 14),
           unselectedLabelStyle: const TextStyle(fontFamily: 'Plex', fontWeight: FontWeight.w500, fontSize: 14),
+          // more than 4 don't fit a phone side by side (🔗 · ℹ️ · 💬 · 📲 · 📊 · 🚚): then the bar scrolls, from the right
+          isScrollable: tabs.length > 4,
+          tabAlignment: tabs.length > 4 ? TabAlignment.start : null,
           tabs: [for (final t in tabs) Tab(text: t.$2)],
         ),
         body: TabBarView(children: [
@@ -75,6 +80,50 @@ class PfLead extends StatelessWidget {
   const PfLead(this.text, {super.key});
   @override
   Widget build(BuildContext context) => Text(text, style: TextStyle(color: Sb.of(context).muted, fontSize: 13.5, height: 1.6));
+}
+
+/// the files win over the store's data (the web's .src-rule)
+const pfRule = '⚖️ لو نفس المعلومة موجودة في ملفاتك وفي متجرك (Shopify أو EasyOrders) ومختلفة، المساعد بياخد بكلام ملفاتك. ولو مش موجودة في ملفاتك، بياخدها من متجرك.';
+
+/// «ℹ️ الربط بيعمل إيه؟ ←» on the link card: the «ℹ️ معلومات» tab (always the second one)
+class PfMore extends StatelessWidget {
+  const PfMore({super.key});
+  @override
+  Widget build(BuildContext context) => Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton(
+          // a small link under the card's title, not a 48dp button with its own empty band
+          style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4), minimumSize: const Size(0, 32), tapTargetSize: MaterialTapTargetSize.shrinkWrap, visualDensity: VisualDensity.compact),
+          onPressed: () => DefaultTabController.maybeOf(context)?.animateTo(1),
+          child: const Text('ℹ️ الربط بيعمل إيه؟ ←'),
+        ),
+      );
+}
+
+/// the web's .why list: an icon, a bold line and a small one under it
+class PfWhy extends StatelessWidget {
+  final List<(String, String, String)> rows;
+  const PfWhy(this.rows, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final r in rows)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(r.$1, style: const TextStyle(fontSize: 19, height: 1.3)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(r.$2, style: const TextStyle(fontWeight: FontWeight.w700, height: 1.45)),
+                Text(r.$3, style: TextStyle(color: s.muted, fontSize: 13, height: 1.55)),
+              ]),
+            ),
+          ]),
+        ),
+    ]);
+  }
 }
 
 /// a tab that needs the store linked first: what it'll do, and the way to the link tab

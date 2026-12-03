@@ -1,8 +1,9 @@
-// /m/shopify, the web's data-panel="shopify" (renderShop, api/knowledge.ashx in KnowledgeHandler.cs), in tabs (?tab=chat|orders|ship;
+// /m/shopify, the web's data-panel="shopify" (renderShop, api/knowledge.ashx in KnowledgeHandler.cs), in tabs (?tab=info|chat|orders|ship;
 // the user, 2026-12-03: everything about the store's Shopify on its own page):
 //   - «🔗 الربط»: not linked: the quick link by domain (shopify-connect {domain}); the full link with the owner's Shopify app keys is a
 //     computer job (MERCHANT-PHASES §4), so it's a «الأسهل من الكمبيوتر» note here. Linked: the state, «🔄 حدّث دلوقتي» (shopify-sync),
-//     «افتح المتجر ↗», «إلغاء الربط» (shopify-disconnect, red), and the data pulled from it
+//     «افتح المتجر ↗», «إلغاء الربط» (shopify-disconnect, red). The linking only (the user, 2026-12-03), with «ℹ️ الربط بيعمل إيه؟ ←»
+//   - «ℹ️ معلومات»: what the link does + which wins (pfRule), why the full link (PfWhy), and the data pulled from it
 //   - «💬 الشات في متجرك»: the embed line, Shopify's steps and the domains (ChatKit)
 //   - «📲 الطلبات والواتساب» (the full link): «تتبع الأوردرات في الشات» (shopify-orders), «🛒 الطلب من الشات» (api/chatorders.ashx
 //     {enabled, pay}), «📲 تأكيد الطلبات على واتساب» (order-confirm {enabled, scope}, follow), «🚚 رسالة يوم التوصيل» (delivery-msg {enabled})
@@ -103,6 +104,7 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
                 actions: [IconButton(tooltip: 'حدّث', icon: const Icon(Icons.refresh_rounded), onPressed: _refresh)],
                 tabs: [
                   ('link', '🔗 الربط${linked ? ' ✓' : ''}', _link),
+                  ('info', 'ℹ️ معلومات', _info),
                   ('chat', '💬 الشات${chatOn('shopify') ? ' ✓' : ''}', (c) => const [
                         PfLead('💬 فقاعة شات على متجرك: الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. 3 خطوات: انسخ الكود، حطه في Shopify، وضيف دومين متجرك.'),
                         ChatKit(plat: 'shopify'),
@@ -143,12 +145,11 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
     final blockedBoth = !linked && eoOn && !Me.I.can('bothstores');
     return [
       ?shopNote(context),
-      const PfLead('🔗 الربط بيخلّي المساعد يقرا منتجاتك وأسعارها ومخزونها من Shopify على طول، فيرد على زباينك منها في الشات والواتساب. وعشان فقاعة الشات تظهر على متجرك، افتح تاب «💬 الشات».'),
       Panel(
         icon: '🛍️',
         title: 'اربط متجرك على Shopify',
-        sub: 'المساعد يقرا منتجاتك وأسعارها والمخزون وسياسات الشحن والاسترجاع من متجرك على طول، فيرد على زباينك بإجابات أدق من غير ما ترفع ملفات. ملفاتك ليها الأولوية دايمًا لو فيها معلومة مختلفة.',
         children: [
+          const PfMore(),
           if (blockedBoth) ...[
             Note('🔗 باقتك فيها ربط متجر واحد: Shopify أو EasyOrders. خليك على متجر واحد: ألغي ربط EasyOrders الأول، وبعدها اربط Shopify بداله.', color: s.warn),
             OutlinedButton(onPressed: () => goTo(context, '/m/easyorders'), child: const Text('افتح EasyOrders ←')),
@@ -157,6 +158,33 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
           else
             ..._on(context),
           if (msg.isNotEmpty) Msg(msg, ok: msgOk),
+        ],
+      ),
+    ];
+  }
+
+  /// «ℹ️ معلومات»: what the link does, why the full link, the data pulled
+  List<Widget> _info(BuildContext context) {
+    final s = Sb.of(context);
+    return [
+      Panel(
+        icon: '🔗',
+        title: 'الربط بيعمل إيه؟',
+        sub: 'المساعد يقرا منتجاتك وأسعارها والمخزون وسياسات الشحن والاسترجاع من متجرك على Shopify على طول، فيرد على زباينك منها في الشات والواتساب بإجابات أدق، من غير ما ترفع ملفات. والداتا بتتحدث لوحدها. وعشان فقاعة الشات تظهر على متجرك، افتح تاب «💬 الشات».',
+        children: [Text(pfRule, style: TextStyle(color: s.muted, fontSize: 13, height: 1.55))],
+      ),
+      Panel(
+        icon: '🔐',
+        title: 'ليه الربط الكامل أحسن من السريع؟',
+        sub: 'الربط السريع بيقرا بس اللي أي زبون بيشوفه على متجرك. الكامل بيدّيك كمان:',
+        children: [
+          PfWhy([
+            ('📦', 'الكمية بالظبط', 'المساعد يقول للزبون "فاضل 3 قطع من مقاس 42" بدل "متاح" بس، فيشجّعه يطلب.'),
+            if (Me.I.can('tracking')) ('🚚', '"الأوردر بتاعي فين؟"', 'الزبون يعرف حالة أوردره وشركة الشحن ولينك التتبع من الشات، بدل ما يكلّمك. بعد ما يأكد رقم الأوردر والإيميل أو الموبايل اللي طلب بيه.'),
+            ('⚡', 'تحديث فوري', 'أول ما تغيّر سعر أو منتج يخلص، المساعد يعرف في ثواني.'),
+            ('📲', 'تأكيد الطلبات على واتساب', 'كل طلب جديد يوصل للزبون على واتساب يأكده أو يلغيه، والإلغاء بيتنفذ في Shopify لوحده. أقل أوردرات وهمية ومرتجعات. متاحة مع الربط الكامل بس.'),
+            ('🔒', 'تحت سيطرتك', 'مش بنعدّل حاجة في متجرك، غير إننا نلغي الأوردر اللي الزبون نفسه رفضه (لو فعّلت تأكيد الطلبات). مش بنشوف بيانات الدفع، والمفتاح بيتحفظ متشفّر، وتقدر توقفه من Shopify في أي وقت.'),
+          ]),
         ],
       ),
       if (linked) const SyncedParts(type: 'shopify', title: '🛍️ الداتا اللي اتسحبت من Shopify'),
