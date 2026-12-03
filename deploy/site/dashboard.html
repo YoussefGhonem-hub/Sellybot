@@ -1168,6 +1168,8 @@
   .dn-way input[type=text]{margin:0}
   .dn-way .btn{align-self:flex-start}
   .dn-tpls{display:flex;flex-wrap:wrap;gap:6px}
+  .dn-dl{display:block;margin:10px 0 2px;font-size:13.5px;font-weight:600;color:var(--brand);text-decoration:none;line-height:1.6}
+  .dn-dl:hover{text-decoration:underline}
   .dn-tpls button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;transition:border-color .15s,transform .15s}
   .dn-tpls button:hover{border-color:var(--brand);transform:translateY(-1px)}
   .dn-tips{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
@@ -1372,6 +1374,12 @@
   .wa-block .codepre{white-space:pre-wrap;word-break:break-all}
   .wa-qr{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;margin:14px 0 4px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--soft)}
   .wa-qr h4{margin:0 0 8px;font-size:15px}
+  .wa-link-box{margin:14px 0 4px}
+  .wa-link-box > .wa-qr{margin-top:10px}
+  .wa-how{margin:0 0 12px}
+  #waCodeWay{padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--soft)}
+  .wa-code{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+  .wa-code b{font-size:30px;font-weight:800;letter-spacing:4px;color:var(--brand);font-family:ui-monospace,Consolas,monospace}
   .wa-qr-img{width:236px;height:236px;border-radius:14px;background:#fff;display:grid;place-items:center;padding:8px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
   .wa-qr-img img{width:100%;height:100%;image-rendering:pixelated}
   .wa-qr-wait{color:#6b5a4d;font-size:13.5px;text-align:center;padding:10px}
@@ -2895,6 +2903,7 @@
             <span class="dn-drop-ic" aria-hidden="true">⬆️</span>اسحب الملف هنا أو <u>اختار ملف</u>
             <input type="file" id="fileInput" accept=".txt,.md,.csv,.pdf,.docx,.xlsx" hidden>
           </div>
+          <a class="dn-dl" href="products-template.csv" download="منتجاتي-وأسعارها.csv">⬇️ نزّل ملف جاهز لمنتجاتك وأسعارها، املاه في Excel وارفعه هنا</a>
           <label for="upTitle">اسم واضح للملف <small>(اختياري: لو فاضي هنستخدم اسم الملف)</small></label>
           <input type="text" id="upTitle" maxlength="200" placeholder="مثلًا: كتالوج المنتجات والأسعار 2026">
           <button type="button" class="lk-strip" id="lockFiles" hidden></button>
@@ -2903,6 +2912,7 @@
           <div class="dn-way-h"><span class="dn-ic" aria-hidden="true">✍️</span><div><b>اكتب نص</b><small>معلومة مش في ملف؟ اكتبها بنفسك، أو ابدأ من نموذج جاهز.</small></div></div>
           <button class="btn" id="addTextBtn" type="button">✍️ اكتب نص جديد</button>
           <div class="dn-tpls" role="group" aria-label="نماذج جاهزة">
+            <button type="button" data-dtpl="products">🛍️ منتجاتك وأسعارها</button>
             <button type="button" data-dtpl="ship">🚚 الشحن والتوصيل</button>
             <button type="button" data-dtpl="ret">↩️ الاستبدال والاسترجاع</button>
             <button type="button" data-dtpl="faq">❓ أسئلة بتتكرر</button>
@@ -3946,7 +3956,30 @@
         <!-- the phone removed the linked device (WaBridge.LostText): one button shows a new QR -->
         <button class="btn" id="waRelink" type="button" hidden style="margin-top:10px">📷 اربطه تاني بالـ QR</button>
         <!-- phone not linked yet: the QR, refreshed until it's scanned -->
-        <div class="wa-qr" id="waQrBox" hidden>
+        <!-- two ways to link the phone (the CRO review, 2026-12-03: a QR can't be scanned from the phone that shows it, and most owners
+             use this page on that very phone): «بكود» first on a phone, the QR first on a computer -->
+        <div class="wa-link-box" id="waQrBox" hidden>
+          <div class="seg wa-how" id="waHow" role="tablist" aria-label="طريقة الربط">
+            <button type="button" data-v="code">🔢 بكود (من نفس الموبايل)</button>
+            <button type="button" data-v="qr">📷 بالـ QR (من موبايل تاني)</button>
+          </div>
+          <div id="waCodeWay" hidden>
+            <p class="hint" style="margin:0 0 10px">اكتب رقم الواتساب اللي على موبايل المتجر، وهيظهرلك كود تكتبه في واتساب على نفس الموبايل. مش محتاج موبايل تاني.</p>
+            <div class="shop-form"><input type="tel" id="waPairPhone" class="ltr" maxlength="25" placeholder="01001234567" aria-label="رقم واتساب المتجر"><button class="btn" id="waPairGo" type="button">🔢 اطلب كود الربط</button></div>
+            <div class="msg" id="waPairMsg"></div>
+            <div id="waPairOut" hidden>
+              <p style="margin:12px 0 6px"><b>اكتب الكود ده في واتساب على موبايل المتجر:</b></p>
+              <div class="wa-code"><b id="waPairCode" dir="ltr"></b><button type="button" class="btn ghost sm" id="waPairCopy">نسخ</button></div>
+              <ol class="wa-qr-steps">
+                <li>افتح واتساب على الموبايل اللي عليه الرقم ده.</li>
+                <li>الإعدادات (أو ⋮ على أندرويد) ← <b>الأجهزة المرتبطة</b> ← <b>ربط جهاز</b>.</li>
+                <li>دوس <b>«الربط برقم الهاتف بدلاً من ذلك»</b> تحت الكاميرا. ولو واتساب طلعلك إشعار «أدخل الكود»، دوس عليه على طول.</li>
+                <li>اكتب الكود. أول ما يتربط الصفحة هتتحدث لوحدها.</li>
+              </ol>
+              <p class="hint" style="margin:0">الكود بيخلص بعد دقايق. لو خلص، دوس «اطلب كود الربط» تاني.</p>
+            </div>
+          </div>
+          <div class="wa-qr" id="waQrWay">
           <div class="wa-qr-img"><img id="waQr" alt="كود QR لربط واتساب المتجر" hidden><div class="wa-qr-wait" id="waQrWait">⏳ بنجهّز الكود…</div></div>
           <div>
             <h4>امسح الكود من موبايل المتجر</h4>
@@ -3956,6 +3989,7 @@
               <li>وجّه الكاميرا على الكود ده.</li>
             </ol>
             <p class="hint">الكود بيتغير كل شوية لوحده، فلو مااشتغلش استنى ثواني وجرّب تاني. أول ما يتربط الصفحة هتتحدث لوحدها.</p>
+          </div>
           </div>
         </div>
         <label class="toggle"><input type="checkbox" id="waToggle"><span class="tg" aria-hidden="true"></span>
@@ -5270,7 +5304,8 @@
   // «ابدأ مجانًا» on the landing page only opens the sign-up (the user, 2026-12-03): the plan, «المجانية» among them, is picked in
   // «باقتي» after it. An old link's &free=1 means nothing any more.
   var AUTH_TEXT = { login: ["أهلاً بيك تاني 👋", "ادخل على لوحة متجرك وتابع مساعدك"],
-    signup: ["يلا نبدأ 🚀", "اعمل حساب لمتجرك في أقل من دقيقة"] };
+    // the form says it's free and what comes next (the CRO review: it said neither, and visitors from the ads leave on «a payment?»)
+    signup: ["اعمل حساب لمتجرك ببلاش 🚀", "في أقل من دقيقة ومن غير كارت. حسابك ← اختار «المجانية» (7 أيام ببلاش) ← ضيف داتا متجرك"] };
   // the email's usual misspellings: one tap fixes it
   var MAIL_FIX = { "gmial.com": "gmail.com", "gmal.com": "gmail.com", "gamil.com": "gmail.com", "gmaill.com": "gmail.com", "gmail.co": "gmail.com", "gmail.con": "gmail.com", "gmail.cm": "gmail.com", "gmai.com": "gmail.com", "gnail.com": "gmail.com",
     "hotmial.com": "hotmail.com", "hotmai.com": "hotmail.com", "hotmail.con": "hotmail.com", "yahooo.com": "yahoo.com", "yaho.com": "yahoo.com", "yahoo.con": "yahoo.com", "outlok.com": "outlook.com", "outlook.con": "outlook.com", "icloud.con": "icloud.com" };
@@ -8084,6 +8119,8 @@
     "شركة الشحن: ___\nلو الزبون عايز يتابع شحنته: ___\n\n" +
     "الاسترجاع والاستبدال:\n- خلال ___ يوم من الاستلام\n- شرط المنتج: ___\n- مصاريف الشحن في الاسترجاع على: ___\n";
   var DN_TPL = {
+    // the store's products and prices first: the assistant knows nothing else about the store (the CRO review: no template for them)
+    products: ["منتجاتك وأسعارها", "كود ___ · ___ (اسم المنتج)\nالسعر: ___ جنيه\nالمقاسات أو الأحجام: ___\nالألوان: ___\nالوصف: ___ (الخامة، المقاس بالظبط، أي حاجة الزبون بيسأل عليها)\nمتاح: أيوه\n\nكود ___ · ___ (اسم المنتج)\nالسعر: ___ جنيه\nالمقاسات أو الأحجام: ___\nالألوان: ___\nالوصف: ___\nمتاح: أيوه\n"],
     ship: ["معلومات الشحن والتوصيل والاسترجاع", null],
     ret: ["سياسة الاستبدال والاسترجاع", "الاستبدال:\n- خلال ___ يوم من الاستلام\n- شرط المنتج: ___\n- مصاريف الشحن في الاستبدال على: ___\n\nالاسترجاع:\n- خلال ___ يوم من الاستلام\n- الفلوس بترجع خلال ___ يوم، عن طريق: ___\n- منتجات مش بتترجع: ___\n"],
     faq: ["أسئلة بتتكرر وإجاباتها", "س: ___؟\nج: ___\n\nس: ___؟\nج: ___\n\nس: ___؟\nج: ___\n"],
@@ -10237,9 +10274,10 @@
       $("waPill").className = "warn-pill"; $("waPill").textContent = "📵 محتاج تربطه تاني";
       $("waInfo").textContent = "المساعد واقف على الواتساب لحد ما تمسح الكود تاني من موبايل المتجر.";
     } else if (!linked) {
-      $("waPill").className = "warn-pill"; $("waPill").textContent = "📱 مستني تمسح الـ QR";
-      $("waInfo").textContent = "امسح الكود من موبايل المتجر وهيتربط على طول.";
-      startQr();
+      $("waPill").className = "warn-pill"; $("waPill").textContent = "📱 مستني تربط موبايل المتجر";
+      $("waInfo").textContent = "اربطه بكود من نفس الموبايل، أو امسح الـ QR من موبايل تاني.";
+      if (!$("waPairPhone").value) $("waPairPhone").value = localPhone(wa.number || me.phone || "");
+      waHowShow(waHow);
     } else {
       stopQr(); waQrOpen = false;
       $("waPill").className = warn ? "warn-pill" : "ok-pill";
@@ -10259,7 +10297,40 @@
   // QR polling: every ~4s while the tab is open and the phone isn't linked; the QR itself rotates on WhatsApp's side
   var qrTimer = null, qrBusy = false, waQrOpen = false;   // waQrOpen: «اربطه تاني» pressed after the phone removed the link
   // the QR is wanted while the number isn't linked (and, after the phone removed the link, once the owner asked for it)
-  function qrWanted() { return current === "wa" && !!wa && !!wa.connected && !wa.linked && !(wa.service && !wa.service.on) && (!wa.relink || waQrOpen); }
+  function qrWanted() { return current === "wa" && !!wa && !!wa.connected && !wa.linked && !(wa.service && !wa.service.on) && (!wa.relink || waQrOpen) && waHow === "qr"; }
+  // «بكود» / «بالـ QR»: a phone starts on the code (it can't scan its own screen), a computer on the QR
+  var waHow = matchMedia("(max-width:760px), (pointer:coarse)").matches ? "code" : "qr", pairTimer = null;
+  function waHowShow(v) {
+    waHow = v;
+    document.querySelectorAll("#waHow button").forEach(function (b) { var on = b.dataset.v === v; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+    $("waCodeWay").hidden = v !== "code"; $("waQrWay").hidden = v !== "qr";
+    if (v === "qr") { stopPair(); startQr(); } else { stopQr(); if (!$("waPairOut").hidden) startPair(); }
+  }
+  document.querySelectorAll("#waHow button").forEach(function (b) { b.onclick = function () { waHowShow(b.dataset.v); }; });
+  // a code on screen: is the phone linked yet? (the state, every 5 s, like the app)
+  function stopPair() { clearTimeout(pairTimer); pairTimer = null; }
+  function startPair() { stopPair(); pairTimer = setTimeout(pollPair, 5000); }
+  async function pollPair() {
+    pairTimer = null;
+    if (current !== "wa" || waHow !== "code" || !wa || wa.linked) return;
+    try { var st = await api("api/whatsapp.ashx"); if (st.linked) { toast("اتربط واتساب المتجر 🎉 المساعد هيرد على زباينك من دلوقتي"); wa = st; renderWa(); return; } } catch (e) { }
+    startPair();
+  }
+  $("waPairGo").onclick = async function () {
+    var b = this, p = $("waPairPhone").value.trim(); setMsg("waPairMsg", "");
+    if ((p.match(/[0-9٠-٩]/g) || []).length < 8) { setMsg("waPairMsg", "اكتب رقم الواتساب اللي هتربطه صح، مثلًا 01001234567."); $("waPairPhone").focus(); return; }
+    b.disabled = true; var old = b.textContent; b.textContent = "⏳ بنجهّز الكود…";
+    try {
+      var r = await api("api/whatsapp.ashx?action=pair", { method: "POST", json: { phone: p } });
+      if (r.linked) { toast("اتربط واتساب المتجر 🎉"); await loadWa(); return; }
+      var c = String(r.code || "").replace(/[\s-]/g, "").toUpperCase();
+      if (!c) { setMsg("waPairMsg", "مقدرناش نجهّز كود دلوقتي، جرّب تاني كمان شوية أو اربط بالـ QR."); return; }
+      $("waPairCode").textContent = r.display || (c.length === 8 ? c.slice(0, 4) + "-" + c.slice(4) : c); $("waPairCode").dataset.code = c;
+      $("waPairOut").hidden = false; startPair();
+    } catch (e) { setMsg("waPairMsg", e.message); }
+    finally { b.disabled = false; b.textContent = old; }
+  };
+  $("waPairCopy").onclick = function () { copy($("waPairCode").dataset.code || $("waPairCode").textContent); this.textContent = "✓ اتنسخ"; var t = this; setTimeout(function () { t.textContent = "نسخ"; }, 1800); };
   function stopQr() { clearTimeout(qrTimer); qrTimer = null; }
   function startQr() { if (!qrTimer && !qrBusy) pollQr(); }
   async function pollQr() {
@@ -10456,6 +10527,8 @@
   $("editorForm").onsubmit = async function (e) {
     e.preventDefault(); setMsg("edMsg", "");
     if (vagueName($("edTitle").value) && !(await sbConfirm("الأسماء الواضحة بتخلّي المساعد يلاقي المعلومة أسرع.", { title: "الاسم «" + $("edTitle").value + "» مش بيوصف المحتوى", ok: "احفظ بالاسم ده برضه", no: "هغيّره", icon: "info" }))) { $("edTitle").focus(); return; }
+    // a template's «___» still empty: the assistant would read «من ___ لـ ___ أيام» (the CRO review)
+    if (/___/.test($("edContent").value) && !(await sbConfirm("الخانات دي المساعد هيقراها زي ما هي ويرد بيها على زباينك.", { title: "لسه فيه خانات فاضية (___)", ok: "احفظه كده برضه", no: "هكمّلها", icon: "info" }))) { var ed0 = $("edContent"), j0 = ed0.value.indexOf("___"); ed0.focus(); ed0.setSelectionRange(j0, j0 + 3); return; }
     $("edSave").disabled = true;
     try {
       var body = { title: $("edTitle").value, content: $("edContent").value };
@@ -10837,7 +10910,7 @@
     // open menu, and «بعدين» twice = it stops coming back
     var kd = me.knowledge || {};
     if (!(kd.items > 0 || shopLinked() || eoState().connected)) return;
-    if (current === "shop" || document.querySelector("#navLinks .dd.open") || document.body.classList.contains("nav-open")) return;
+    if (current === "shop" || current === "wa" || current === "social" || current === "telegram" || document.querySelector("#navLinks .dd.open") || document.body.classList.contains("nav-open")) return;
     if (+(lsGet("sb-mt-later-" + me.id) || 0) >= 2) return;
     // another window is open (what's new, the guide...): wait for it
     if (!$("newsBox").hidden || !$("gdBox").hidden || !$("pwBox").hidden || !$("editor").hidden || document.querySelector(".lk-modal:not([hidden])")) { setTimeout(mpPop, 2500); return; }

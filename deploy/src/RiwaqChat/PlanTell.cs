@@ -120,6 +120,98 @@ namespace RiwaqChat
             catch (Exception ex) { Log.Error(ex); return null; }
         }
 
+        // ---------- the trial's WhatsApp nudges (Jobs, at most every 10 minutes; the CRO review, 2026-12-03) ----------
+        // Sellybot's own number to the owner, once each (dbo.TrialNudges), 10:00-21:00 Cairo only, never while a request waits:
+        //   nodata  the trial started 24-72 hours ago and the assistant still knows nothing (no file or text, no Shopify / EasyOrders):
+        //           9 in 10 new merchants never add data, so the assistant never answers anyone and nobody sees what they'd pay for
+        //   2d      2 days before the trial ends: what the assistant did, the cheapest plan, the activation the same day
+        //   end     the day it ended: the data is kept, and how to get the assistant back
+        // The bell already has the trial's end 3 days and 1 day before (StoreEvents.Ending): «2d» is WhatsApp only.
+        public static void TrialNudges(SqlConnection c)
+        {
+            int every; if (!int.TryParse(Web.Setting("TrialNudgesEverySec"), out every) || every < 1) every = 600;   // the setting: tests only
+            if (!Web.Allow("trial-nudges", 1, TimeSpan.FromSeconds(every))) return;
+            int h = Carriers.Cairo(DateTime.UtcNow).Hour; bool anyHour = Web.Setting("TrialNudgesAnyHour") == "1";   // tests
+            if (!anyHour && (h < 10 || h >= 21)) return;
+            EnsureNudges(c);
+            var now = DateTime.UtcNow; var rows = new List<Tuple<int, string>>();
+            string ends = "DATEADD(DAY, " + Billing.TrialDaysSql(c, "CreatedAt") + ", TrialAt)";
+            using (var cmd = Db.Cmd(c, @"
+SELECT Id, K FROM (
+  SELECT Id, 'nodata' AS K FROM dbo.Stores s WHERE TrialAt <= DATEADD(HOUR, -24, @now) AND TrialAt > DATEADD(HOUR, -72, @now) AND " + ends + @" > @now
+    AND ISNULL(ShopifyDomain, '') = '' AND ISNULL(EoKey, '') = '' AND NOT EXISTS (SELECT 1 FROM dbo.KnowledgeItems k WHERE k.StoreId=s.Id)
+  UNION ALL SELECT Id, '2d' FROM dbo.Stores s WHERE " + ends + @" > DATEADD(HOUR, 6, @now) AND " + ends + @" <= DATEADD(DAY, 2, @now)
+  UNION ALL SELECT Id, 'end' FROM dbo.Stores s WHERE " + ends + @" <= @now AND " + ends + @" > DATEADD(DAY, -1, @now)
+) x WHERE EXISTS (SELECT 1 FROM dbo.Stores s WHERE s.Id=x.Id AND s.Status='active' AND s.IsAdmin=0 AND s.PlanId IS NULL AND s.ParentId IS NULL
+    AND s.TrialAt IS NOT NULL AND ISNULL(s.OwnerPhone, '') <> '')
+  AND NOT EXISTS (SELECT 1 FROM dbo.PlanRequests r WHERE r.StoreId=x.Id AND r.Status='pending')
+  AND NOT EXISTS (SELECT 1 FROM dbo.TrialNudges n WHERE n.StoreId=x.Id AND n.Kind=x.K)", "@now", now))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) rows.Add(Tuple.Create((int)r[0], (string)r[1]));
+            foreach (var x in rows.Take(40))
+            {
+                try
+                {
+                    // the claim first: a second run (another server, a retry) never sends it twice
+                    try { using (var cmd = Db.Cmd(c, "INSERT INTO dbo.TrialNudges (StoreId, Kind) VALUES (@s, @k)", "@s", x.Item1, "@k", x.Item2)) cmd.ExecuteNonQuery(); }
+                    catch (SqlException) { continue; }
+                    var s = Db.StoreById(c, x.Item1); if (s == null || s.IsAdmin || s.Slug == SiteBot.Slug) continue;
+                    var m = Nudge(c, s, x.Item2); if (m == null) continue;
+                    if (x.Item2 == "2d") SendWaOnly(c, s, m); else Send(c, s, m);
+                }
+                catch (Exception ex) { Log.Error(ex); }
+            }
+        }
+
+        static bool nudgesReady;
+        static void EnsureNudges(SqlConnection c)
+        {
+            if (nudgesReady) return;
+            using (var cmd = Db.Cmd(c, "IF OBJECT_ID('dbo.TrialNudges') IS NULL CREATE TABLE dbo.TrialNudges (StoreId INT NOT NULL REFERENCES dbo.Stores(Id) ON DELETE CASCADE, Kind NVARCHAR(10) NOT NULL, At DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(), PRIMARY KEY (StoreId, Kind))")) cmd.ExecuteNonQuery();
+            nudgesReady = true;
+        }
+
+        static Msg Nudge(SqlConnection c, StoreInfo s, string kind)
+        {
+            string store = (s.Name ?? "").Trim();
+            var ends = Billing.TrialEnds(c, s);
+            if (kind == "nodata")
+            {
+                var t = "👋 *أهلاً يا " + store + "!*\nمساعدك جاهز، بس لسه مايعرفش حاجة عن متجرك، فمش هيعرف يرد على زباينك.\n" +
+                        "ضيف منتجاتك وأسعارك في دقيقتين (فيه نموذج جاهز تملاه)، وبعدها اسأله أي سؤال بنفسك وشوف هيرد إزاي." +
+                        Links(new[] { new[] { "ضيف داتا متجرك", Site + "dashboard.html#data" }, new[] { "محتاج مساعدة؟ كلّمنا على الواتساب", Support(c) } });
+                return new Msg { Wa = t, Title = "👋 مساعدك لسه مايعرفش متجرك", Body = "ضيف منتجاتك وأسعارك في دقيقتين، وبعدها جرّبه بنفسك.", Route = "/m/data", Key = "sb-nodata-" + s.Id };
+            }
+            int used = Billing.TrialUsed(c, s);
+            decimal min = 0; try { min = Billing.Plans(c, false).Select(p => Billing.FinalPrice(p)).Where(p => p > 0).DefaultIfEmpty(0).Min(); } catch (Exception ex) { Log.Error(ex); }
+            string from = min > 0 ? " الباقات من " + min.ToString("#,0", CultureInfo.InvariantCulture) + " ج.م في الشهر." : "";
+            string did = used > 0 ? "المساعد رد على " + used.ToString("#,0", CultureInfo.InvariantCulture) + " رسالة لحد دلوقتي." : "";
+            var links = new[] { new[] { "اختار باقتك من «باقتي»", Site + "dashboard.html#plan" }, new[] { "عندك سؤال؟ كلّمنا على الواتساب", Support(c) } };
+            if (kind == "2d")
+            {
+                var t = "⏰ *تجربتك المجانية بتخلص يوم " + Day(ends) + "* يا " + store + "\n" + (did.Length > 0 ? did + "\n" : "") +
+                        "عشان المساعد يفضل يرد على زباينك من غير ما يقف، اختار باقة من «باقتي» وحوّل." + from + "\nالتفعيل عادةً في نفس اليوم بعد ما نتأكد من التحويل." + Links(links);
+                return new Msg { Wa = t, Title = "⏰ التجربة المجانية بتخلص قريب", Body = "", Route = "/m/plan", Key = "sb-trial-2d-" + s.Id };
+            }
+            var e = "🔒 *تجربتك المجانية خلصت* يا " + store + "\nالمساعد وقف يرد على زباينك، بس كل داتاك محفوظة زي ما هي.\n" + (did.Length > 0 ? did + "\n" : "") +
+                    "اختار باقة من «باقتي» وحوّل، والتفعيل عادةً في نفس اليوم، والمساعد بيرجع يرد على طول بعدها." + from + Links(links);
+            return new Msg { Wa = e, Title = "🔒 التجربة المجانية خلصت", Body = "داتاك محفوظة. اختار باقة والمساعد يرجع يرد أول ما تتفعّل.", Route = "/m/plan", Key = "sb-trial-end-" + s.Id };
+        }
+
+        // WhatsApp alone (the bell has its own reminder already)
+        static void SendWaOnly(SqlConnection c, StoreInfo s, Msg m)
+        {
+            int sid = s.Id; string text = m.Wa, idem = m.Key;
+            try
+            {
+                System.Web.Hosting.HostingEnvironment.QueueBackgroundWorkItem(async ct =>
+                {
+                    try { using (var c2 = Db.Open()) { var x = Db.StoreById(c2, sid); if (x != null && await MerchantReach.ToMerchant(c2, x, text, idem) != null) await WaNotify.ToOwner(c2, x, text, idem); } }
+                    catch (Exception ex) { Log.Error(ex); }
+                });
+            }
+            catch (Exception ex) { Log.Error(ex); }
+        }
+
         // ---------- sending ----------
 
         // the phone app at once (one insert), WhatsApp in the background; why WhatsApp can't go, or null
