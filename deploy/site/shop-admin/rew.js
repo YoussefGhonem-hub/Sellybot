@@ -106,10 +106,10 @@ if (V.custs && V.custs.acts && V.custs.acts.cMore) { const m0 = V.custs.acts.cMo
 
 /* «التقارير»: cards sold and used, points and friends, apart from the sales */
 const iso = d => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 6e4); return z.toISOString().slice(0, 10); };
-if (V.report && V.report.draw) { const d0 = V.report.draw; V.report.draw = body => { d0(body); const s = st(); if (!s || !body.querySelector(".sm-nums") || !body.querySelector('[data-do="rt:sum"][aria-checked="true"]')) return; const on = ["gcard", "points", "refer"].some(k => (s.settings[k] || {}).on);
+if (V.report && V.report.draw) { const d0 = V.report.draw; V.report.draw = body => { d0(body); const s = st(); if (!s || !body.querySelector(".rp-rew")) return;   // «الملخص» keeps a place for it (desk.js, 2026-12-03) const on = ["gcard", "points", "refer"].some(k => (s.settings[k] || {}).on);
   const k = ((body.querySelector('.sm-chips [data-do^="rk:"].on') || {}).dataset || {}).do || "rk:30", n = k.slice(3); let q;
   if (n === "x") q = { from: (body.querySelector('[data-k="from"]') || {}).value || "", to: (body.querySelector('[data-k="to"]') || {}).value || "" }; else { const t = new Date(), f = new Date(); f.setDate(f.getDate() - (+n - 1)); q = { from: iso(f), to: iso(t) }; }
   get("rew-report", q).then(r => { if (SB.view() !== "report" || !body.isConnected || body.querySelector(".rw-rep")) return; const c = r.cards, p = r.pts, f = r.ref; if (!on && !c.sold && !c.used && !p.given && !f.friends) return;
     const sec = D.createElement("section"); sec.className = "card rw-rep"; sec.innerHTML = `<h3>🎁 الكروت والنقط</h3><p class="sub">برّه المبيعات: فلوس الكارت بتتحسب مرة واحدة لما يتباع، واللي اتدفع بيه في الطلبات مش فلوس جديدة.</p><div class="sm-nums"><div><small>كروت اتباعت</small><b>${fmt(c.sold)}</b><i>${mny(c.soldEgp)}</i></div><div><small>اتدفع بالكروت في طلبات</small><b>${mny(c.used)}</b></div>${c.hand ? `<div><small>كروت بإيدك</small><b>${mny(c.hand)}</b></div>` : ""}<div><small>نقط اتدّت</small><b>${fmt(p.given)}</b></div><div><small>خصم بالنقط</small><b>${mny(p.off)}</b><i>${fmt(p.used)} نقطة</i></div><div><small>أصحاب طلبوا</small><b>${fmt(f.friends)}</b><i>خصم ${mny(f.off)}</i></div></div>`;
-    const after = body.querySelectorAll("section.card")[1]; if (after) after.after(sec); else body.appendChild(sec); }).catch(() => { }); }; }
+    const at = body.querySelector(".rp-rew"); if (at) at.replaceWith(sec); }).catch(() => { }); }; }
 })();

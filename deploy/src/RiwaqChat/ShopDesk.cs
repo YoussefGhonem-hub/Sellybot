@@ -266,16 +266,44 @@ namespace RiwaqChat
             if (s.Contains("تليفون")) return "تليفون"; if (s.Contains("instagram") || s.StartsWith("ig")) return "إنستجرام"; if (s.Contains("facebook") || s.StartsWith("fb") || s.Contains("fbclid")) return "فيسبوك"; if (s.Contains("tiktok")) return "تيك توك"; if (s.Contains("whatsapp") || s.Contains("wa.me")) return "واتساب"; if (s.Contains("google")) return "جوجل"; if (s.Contains("snap")) return "سناب شات"; if (s.Contains("youtube")) return "يوتيوب"; if (s.Contains("t.me") || s.Contains("telegram")) return "تيليجرام"; if (s.Contains("chat")) return "الشات";
             return s.Length > 40 ? s.Substring(0, 40) : s;
         }
-        static Dictionary<string, object> Report(SqlConnection c, Shop sh, HttpRequest req)
+        // the period's totals (the summary's tiles), for the period itself and for the one before it
+        static Dictionary<string, object> Sums(SqlConnection c, int sid, DateTime f, DateTime t)
         {
-            DateTime from, to; Span(req, out from, out to); DateTime f = from.AddHours(-2), t = to.AddDays(1).AddHours(-2); object[] a = { "@s", sh.StoreId, "@f", f, "@t", t }; var d = ShopCache.Get(c, sh);
-            var sum = Rows(c, r => D("orders", (int)r[0], "sales", (decimal)r[1], "got", (int)r[2], "gotEgp", (decimal)r[3], "cancelled", (int)r[4], "returned", (int)r[5], "disc", (decimal)r[6], "ship", (decimal)r[7], "refund", (decimal)r[8], "open", (int)r[9]),
-                "SELECT COUNT(*), ISNULL(SUM(CASE WHEN " + Good + " THEN o.Total ELSE 0 END),0), ISNULL(SUM(CASE WHEN o.Status='delivered' AND o.Channel<>'gift' THEN 1 ELSE 0 END),0), ISNULL(SUM(CASE WHEN o.Status='delivered' AND o.Channel<>'gift' THEN o.Total-o.Refund ELSE 0 END),0), ISNULL(SUM(CASE WHEN o.Status='cancelled' THEN 1 ELSE 0 END),0), ISNULL(SUM(CASE WHEN o.Status='returned' THEN 1 ELSE 0 END),0), ISNULL(SUM(CASE WHEN " + Good + " THEN o.Discount ELSE 0 END),0), ISNULL(SUM(CASE WHEN o.Status='delivered' AND o.Channel<>'gift' THEN o.Ship ELSE 0 END),0), ISNULL(SUM(o.Refund),0), ISNULL(SUM(CASE WHEN o.Status IN ('new','noreply','confirmed','shipped','out') THEN 1 ELSE 0 END),0) FROM dbo.ShopOrders o WHERE o.StoreId=@s AND o.CreatedAt>=@f AND o.CreatedAt<@t", a)[0];
+            object[] a = { "@s", sid, "@f", f, "@t", t };
+            var sum = Rows(c, r => D("orders", (int)r[0], "sales", (decimal)r[1], "got", (int)r[2], "gotEgp", (decimal)r[3], "cancelled", (int)r[4], "returned", (int)r[5], "disc", (decimal)r[6], "ship", (decimal)r[7], "refund", (decimal)r[8], "open", (int)r[9], "good", (int)r[10], "custs", (int)r[11]),
+                "SELECT COUNT(*), ISNULL(SUM(CASE WHEN " + Good + " THEN o.Total ELSE 0 END),0), ISNULL(SUM(CASE WHEN o.Status='delivered' AND o.Channel<>'gift' THEN 1 ELSE 0 END),0), ISNULL(SUM(CASE WHEN o.Status='delivered' AND o.Channel<>'gift' THEN o.Total-o.Refund ELSE 0 END),0), ISNULL(SUM(CASE WHEN o.Status='cancelled' THEN 1 ELSE 0 END),0), ISNULL(SUM(CASE WHEN o.Status='returned' THEN 1 ELSE 0 END),0), ISNULL(SUM(CASE WHEN " + Good + " THEN o.Discount ELSE 0 END),0), ISNULL(SUM(CASE WHEN o.Status='delivered' AND o.Channel<>'gift' THEN o.Ship ELSE 0 END),0), ISNULL(SUM(o.Refund),0), ISNULL(SUM(CASE WHEN o.Status IN ('new','noreply','confirmed','shipped','out') THEN 1 ELSE 0 END),0), ISNULL(SUM(CASE WHEN " + Good + " THEN 1 ELSE 0 END),0), COUNT(DISTINCT CASE WHEN o.Phone<>'' AND o.Channel<>'gift' THEN o.Phone END) FROM dbo.ShopOrders o WHERE o.StoreId=@s AND o.CreatedAt>=@f AND o.CreatedAt<@t", a)[0];
             // profit of what was delivered: what was paid for the pieces less what they cost the owner (a piece with no cost is told apart)
             var pf = Rows(c, r => new[] { (decimal)r[0], (decimal)r[1], (decimal)r[2] }, "SELECT ISNULL(SUM(CASE WHEN i.Cost IS NOT NULL THEN (i.Price*i.Qty-i.Discount)*(i.Qty-i.Returned)/i.Qty ELSE 0 END),0), ISNULL(SUM(CASE WHEN i.Cost IS NOT NULL THEN i.Cost*(i.Qty-i.Returned) ELSE 0 END),0), ISNULL(SUM(CASE WHEN i.Cost IS NULL THEN (i.Price*i.Qty-i.Discount)*(i.Qty-i.Returned)/i.Qty ELSE 0 END),0) FROM dbo.ShopOrderItems i JOIN dbo.ShopOrders o ON o.Id=i.OrderId WHERE o.StoreId=@s AND o.Status='delivered' AND o.Channel<>'gift' AND i.Qty>0 AND o.CreatedAt>=@f AND o.CreatedAt<@t", a)[0];
             sum["profit"] = Math.Round(pf[0] - pf[1], 2); sum["cost"] = Math.Round(pf[1], 2); sum["noCost"] = Math.Round(pf[2], 2);
+            return sum;
+        }
+        static readonly string[] WeekDays = { "السبت", "الأحد", "الاتنين", "التلات", "الأربع", "الخميس", "الجمعة" };
+        static Dictionary<string, object> Report(SqlConnection c, Shop sh, HttpRequest req)
+        {
+            DateTime from, to; Span(req, out from, out to); DateTime f = from.AddHours(-2), t = to.AddDays(1).AddHours(-2); object[] a = { "@s", sh.StoreId, "@f", f, "@t", t }; var d = ShopCache.Get(c, sh);
+            var sum = Sums(c, sh.StoreId, f, t);
             sum["rew"] = ShopRew.Report(c, sh.StoreId, req);   // gift cards sold and used, points, friends: apart
-            var days = Rows(c, r => new object[] { ((DateTime)r[0]).ToString("yyyy-MM-dd"), (int)r[1], (decimal)r[2] }, "SELECT CAST(DATEADD(HOUR,2,o.CreatedAt) AS DATE), COUNT(*), ISNULL(SUM(CASE WHEN " + Good + " THEN o.Total ELSE 0 END),0) FROM dbo.ShopOrders o WHERE o.StoreId=@s AND o.CreatedAt>=@f AND o.CreatedAt<@t GROUP BY CAST(DATEADD(HOUR,2,o.CreatedAt) AS DATE) ORDER BY 1", a);
+            // the period before, as long as this one; when this one ends today, only as far into it as today has gone (today until now ↔ yesterday until the same hour)
+            int n = (int)(to - from).TotalDays + 1; DateTime pf0 = f.AddDays(-n), now = DateTime.UtcNow, pt0 = pf0 + ((t > now ? now : t) - f);
+            var prev = Sums(c, sh.StoreId, pf0, pt0); prev["from"] = from.AddDays(-n).ToString("yyyy-MM-dd"); prev["to"] = from.AddDays(-1).ToString("yyyy-MM-dd"); prev["part"] = t > now;
+            // [day, orders, sales, delivered money]
+            var days = Rows(c, r => new object[] { ((DateTime)r[0]).ToString("yyyy-MM-dd"), (int)r[1], (decimal)r[2], (decimal)r[3] }, "SELECT CAST(DATEADD(HOUR,2,o.CreatedAt) AS DATE), COUNT(*), ISNULL(SUM(CASE WHEN " + Good + " THEN o.Total ELSE 0 END),0), ISNULL(SUM(CASE WHEN o.Status='delivered' AND o.Channel<>'gift' THEN o.Total-o.Refund ELSE 0 END),0) FROM dbo.ShopOrders o WHERE o.StoreId=@s AND o.CreatedAt>=@f AND o.CreatedAt<@t GROUP BY CAST(DATEADD(HOUR,2,o.CreatedAt) AS DATE) ORDER BY 1", a);
+            // the orders' state: still going / shipped / delivered / returned / cancelled (the analytics' own five)
+            var stt = new Dictionary<string, decimal[]> { { "open", new decimal[2] }, { "shipped", new decimal[2] }, { "delivered", new decimal[2] }, { "returned", new decimal[2] }, { "cancelled", new decimal[2] } };
+            foreach (var x in Rows(c, r => new { k = (string)r[0], n = (int)r[1], e = (decimal)r[2] }, "SELECT o.Status, COUNT(*), ISNULL(SUM(o.Total),0) FROM dbo.ShopOrders o WHERE o.StoreId=@s AND o.Channel<>'gift' AND o.CreatedAt>=@f AND o.CreatedAt<@t GROUP BY o.Status", a))
+            { var k = x.k == "out" ? "shipped" : stt.ContainsKey(x.k) ? x.k : "open"; stt[k][0] += x.n; stt[k][1] += x.e; }
+            // how they paid (what wasn't cancelled or returned)
+            var pays = Rows(c, r => new { k = ShopPay.WayName(r[0] as string ?? "cod"), n = (int)r[1], e = (decimal)r[2] }, "SELECT o.Pay, COUNT(*), ISNULL(SUM(o.Total),0) FROM dbo.ShopOrders o WHERE o.StoreId=@s AND " + Good + " AND o.CreatedAt>=@f AND o.CreatedAt<@t GROUP BY o.Pay", a)
+                .GroupBy(x => x.k).Select(g => D("name", g.Key, "n", g.Sum(x => x.n), "egp", g.Sum(x => x.e))).OrderByDescending(x => (int)x["n"]).ToArray();
+            // when they order: the hour (Cairo) and the day of the week (Saturday first; 1900-01-06 was a Saturday)
+            var hours = new int[24]; var wd = new int[7];
+            foreach (var x in Rows(c, r => new[] { (int)r[0], (int)r[1], (int)r[2] }, "SELECT w, h, COUNT(*) FROM (SELECT DATEDIFF(DAY, '19000106', CAST(DATEADD(HOUR,2,o.CreatedAt) AS DATE)) % 7 AS w, DATEPART(HOUR, DATEADD(HOUR,2,o.CreatedAt)) AS h FROM dbo.ShopOrders o WHERE o.StoreId=@s AND o.Channel<>'gift' AND o.CreatedAt>=@f AND o.CreatedAt<@t) x GROUP BY w, h", a))
+            { if (x[0] >= 0 && x[0] < 7) wd[x[0]] += x[2]; if (x[1] >= 0 && x[1] < 24) hours[x[1]] += x[2]; }
+            // the customers: new (their first order is in the period) or back (they ordered before), who ordered more than once, who spent the most
+            var cl = Rows(c, r => new { n = r[1] as string ?? "", k = (int)r[2], e = (decimal)r[3], old = (int)r[4] == 1 },
+                "SELECT TOP 20000 o.Phone, MAX(o.Name), COUNT(*), ISNULL(SUM(CASE WHEN " + Good + " THEN o.Total ELSE 0 END),0), CASE WHEN EXISTS(SELECT 1 FROM dbo.ShopOrders z WHERE z.StoreId=@s AND z.Phone=o.Phone AND z.Channel<>'gift' AND z.CreatedAt<@f) THEN 1 ELSE 0 END FROM dbo.ShopOrders o WHERE o.StoreId=@s AND o.Phone<>'' AND o.Channel<>'gift' AND o.CreatedAt>=@f AND o.CreatedAt<@t GROUP BY o.Phone", a);
+            var custs = D("all", cl.Count, "fresh", cl.Count(x => !x.old), "back", cl.Count(x => x.old), "again", cl.Count(x => x.k > 1), "freshEgp", cl.Where(x => !x.old).Sum(x => x.e), "backEgp", cl.Where(x => x.old).Sum(x => x.e),
+                "top", cl.Where(x => x.e > 0).OrderByDescending(x => x.e).ThenByDescending(x => x.k).Take(8).Select(x => D("name", x.n, "n", x.k, "egp", x.e)).ToArray());
             var seen = Rows(c, r => new[] { (int)r[0], (int)r[1], (int)r[2] }, "SELECT ProductId, SUM(Views), SUM(Carts) FROM dbo.ShopProdDaily WHERE StoreId=@s AND Day>=@a AND Day<=@z GROUP BY ProductId", "@s", sh.StoreId, "@a", from, "@z", to).ToDictionary(x => x[0]);
             var sold = Rows(c, r => D("id", (int)r[0], "n", (string)r[1], "q", (int)r[2], "egp", (decimal)r[3], "profit", r[4] is decimal ? (object)(decimal)r[4] : null, "back", (int)r[5]),
                 "SELECT i.ProductId, MAX(i.Name), SUM(CASE WHEN " + Good + " THEN i.Qty ELSE 0 END), SUM(CASE WHEN " + Good + " THEN i.Price*i.Qty-i.Discount ELSE 0 END), SUM(CASE WHEN o.Status='delivered' AND i.Cost IS NOT NULL AND i.Qty>0 THEN ((i.Price*i.Qty-i.Discount)/i.Qty-i.Cost)*(i.Qty-i.Returned) END), SUM(CASE WHEN o.Status='returned' THEN i.Qty ELSE i.Returned END) FROM dbo.ShopOrderItems i JOIN dbo.ShopOrders o ON o.Id=i.OrderId WHERE o.StoreId=@s AND o.CreatedAt>=@f AND o.CreatedAt<@t GROUP BY i.ProductId", a).ToDictionary(x => (int)x["id"]);
@@ -288,13 +316,15 @@ namespace RiwaqChat
             var fn = Rows(c, r => new[] { (int)r[0], (int)r[1], (int)r[2], (int)r[3], (int)r[4], (int)r[5] }, "SELECT ISNULL(SUM(Visitors),0), ISNULL(SUM(Visits),0), ISNULL(SUM(Views),0), ISNULL(SUM(Carts),0), ISNULL(SUM(Checkouts),0), ISNULL(SUM(Orders),0) FROM dbo.ShopDaily WHERE StoreId=@s AND Day>=@a AND Day<=@z", "@s", sh.StoreId, "@a", from, "@z", to)[0];
             Func<string, object> find = w => Rows(c, r => new object[] { (string)r[0], (int)r[1], (int)r[2] }, "SELECT TOP 20 Q, SUM(N), MAX(Found) FROM dbo.ShopSearches WHERE StoreId=@s AND Day>=@a AND Day<=@z GROUP BY Q " + w + " ORDER BY SUM(N) DESC", "@s", sh.StoreId, "@a", from, "@z", to).ToArray();
             return D("from", from.ToString("yyyy-MM-dd"), "to", to.ToString("yyyy-MM-dd"), "sum", sum, "days", days, "prods", prods.OrderByDescending(x => (decimal)x["egp"]).ThenByDescending(x => (int)x["views"]).Take(100).ToArray(), "cats", cats.OrderByDescending(k => k.Value[2]).Select(k => new object[] { k.Key, k.Value[0], k.Value[1], k.Value[2], k.Value[3] }).ToArray(),
-                "govs", govs, "srcs", srcs, "funnel", fn, "find", find(""), "miss", find("HAVING MAX(Found)=0"), "carts", Carts.Stats(c, sh.StoreId));
+                "govs", govs, "srcs", srcs, "funnel", fn, "find", find(""), "miss", find("HAVING MAX(Found)=0"), "carts", Carts.Stats(c, sh.StoreId),
+                "prev", prev, "statuses", stt.Select(k => D("k", k.Key, "n", (int)k.Value[0], "egp", k.Value[1])).ToArray(), "pays", pays, "hours", hours,
+                "weekdays", wd.Select((v, i) => D("name", WeekDays[i], "orders", v)).ToArray(), "custs", custs);
         }
         static void ReportXls(SqlConnection c, Shop sh, HttpRequest req, HttpResponse res)
         {
             var r = Report(c, sh, req); string k = req.QueryString["k"] ?? "prods";
             if (k == "govs") Xls(res, "governorates.xlsx", ShopExcel.Book("المحافظات", new[] { "المحافظة", "أوردرات", "مبيعات", "رجع" }, ((List<object[]>)r["govs"])));
-            else if (k == "days") Xls(res, "days.xlsx", ShopExcel.Book("الأيام", new[] { "اليوم", "أوردرات", "مبيعات" }, (List<object[]>)r["days"]));
+            else if (k == "days") Xls(res, "days.xlsx", ShopExcel.Book("الأيام", new[] { "اليوم", "أوردرات", "مبيعات", "اتسلّم فعلًا" }, (List<object[]>)r["days"]));
             else if (k == "cats") Xls(res, "categories.xlsx", ShopExcel.Book("الأقسام", new[] { "القسم", "مشاهدات", "قطع", "مبيعات", "رجع" }, (object[][])r["cats"]));
             else if (k == "srcs") Xls(res, "sources.xlsx", ShopExcel.Book("المصادر", new[] { "المصدر", "أوردرات", "مبيعات", "اتسلّم" }, (object[][])r["srcs"]));
             else Xls(res, "products-report.xlsx", ShopExcel.Book("المنتجات", new[] { "المنتج", "مشاهدات", "اتحط في السلة", "قطع", "مبيعات", "مكسب", "رجع" }, ((Dictionary<string, object>[])r["prods"]).Select(x => new object[] { x["n"], x["views"], x["carts"], x["q"], x["egp"], x["profit"] ?? "", x["back"] })));
