@@ -31,6 +31,7 @@ namespace RiwaqChat
                 { "hide", Inbox.Hide(c, s, Council.Hide(c, s, PlanGate.Hidden(c, s))) },   // the features this store's plan doesn't include: the dashboard doesn't draw them
                 { "lock", LockJson(c, s) },
                 { "created", s.CreatedAt.ToString("yyyy-MM-dd") },   // the account's first day: «الجديد في Sellybot» shows only what came after it
+                { "newsSeen", StoreApp.NewsSeen(c, s) },   // …and the newest of it this account has seen on any browser or phone (StoreApp.cs)
                 { "appGift", AppGift.Json(c, s) },
                 { "shipOut", Carriers.OuterOn(c, s) },   // «🚚 شركات الشحن» for Shopify / EasyOrders orders (CarrierOuter.cs)   // «🎁 هدية الأبلكيشن»: the owner's own discount code while it can be used; the website only, never the phone app (AppGift.cs)
                 { "shipOutCan", Carriers.OuterCan(c, s) },   // …its tab may show before Shopify / EasyOrders is linked (says «اربط متجرك الأول»); shipOut = linked and drawn

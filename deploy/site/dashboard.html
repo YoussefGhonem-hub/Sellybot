@@ -1935,8 +1935,17 @@
   @keyframes hmRunV{0%{top:0;opacity:0;transform:scale(.4)}15%{opacity:1;transform:scale(1)}85%{opacity:1;transform:scale(1)}100%{top:calc(100% - 12px);opacity:0;transform:scale(.4)}}
   @media (max-width:560px){
     .hm-card{padding:20px 16px}
-    .hm-tiles{grid-template-columns:minmax(0,1fr)}
     .hm-stat{padding:14px}.hm-stat b{font-size:20px}
+    /* phones (the CRO review, part 2 §5 item 10: the home was 5424 px, help and the desktop app at the very bottom): the two
+       drawings go, «إزاي بيشتغل» in one row, the sections two by two, «محتاج مساعدة؟» and «الجديد» right after the numbers */
+    .hm-phone,.hm-lap{display:none}
+    .hm-hero{order:-3}.hm-stats,.hm-cust{order:-2}.hm-two,.hm-help{order:-1}
+    .hm-flow{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
+    .hm-wire,.hm-node small,.hm-tile p,.hm-ni p{display:none}
+    .hm-node{padding:12px 6px}.hm-node .ic{width:44px;height:44px;margin-bottom:6px;border-radius:14px;font-size:21px}.hm-node b{font-size:13.5px}
+    .hm-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .hm-tile{grid-template-columns:minmax(0,1fr);gap:6px;padding:14px;border-radius:16px}
+    .hm-tile .ic{grid-row:auto;width:40px;height:40px;border-radius:12px;font-size:20px}
     .hm-chip{font-size:11px;padding:4px 9px}.hm-chip.c2{left:-6px}.hm-chip.c3{right:-4px}
   }
   @media (prefers-reduced-motion:reduce){
@@ -10985,6 +10994,16 @@
   var IN_APP = /SellybotDesktop/.test(navigator.userAgent);
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  // «الجديد» seen per account, not only per browser (the CRO review, 2026-12-04: it came back on every new device). NEWS is newest
+  // first; an id this list doesn't have (dropped from whats-new.js) loses to one it has.
+  function newsAt(id) { for (var i = 0; id && i < NEWS.length; i++) if (NEWS[i].id === id) return i; return -1; }
+  function newsNewer(a, b) { var ia = newsAt(a), ib = newsAt(b); return ia < 0 ? (ib < 0 ? a || b : b) : ib < 0 || ia <= ib ? a : b; }
+  function newsSeenSet() {
+    lsSet("sb-news-seen", NEWS_TOP);
+    if (!me || !NEWS_TOP || me.newsSeen === NEWS_TOP) return;
+    me.newsSeen = NEWS_TOP;
+    api("api/app.ashx?action=news-seen", { method: "POST", json: { id: NEWS_TOP } }).catch(function () { });
+  }
 
   function showNews() {
     if (newsShown || !NEWS.length || !me) return;
@@ -10994,15 +11013,16 @@
     newsShown = true;
     // an account that hasn't picked its plan yet (a new web sign-up; the user, 2026-12-03: «بعدها يختار الباقة الأول»): nothing covers
     // «باقتي». Every feature is new to it anyway, so what's there now counts as seen.
-    if (me.usage && nothingYet()) { lsSet("sb-news-seen", NEWS_TOP); return; }
-    var seen = lsGet("sb-news-seen"), fresh = [];
+    if (me.usage && nothingYet()) { newsSeenSet(); return; }
+    // seen on this browser and on the account (me.newsSeen: any browser or the phone app, StoreApp.cs): the newer of the two
+    var seen = newsNewer(lsGet("sb-news-seen"), me.newsSeen), fresh = [];
     for (var i = 0; i < NEWS.length && NEWS[i].id !== seen; i++) if (newsVisible(NEWS[i])) fresh.push(NEWS[i]);
     // only what's recent (a first visit, or a long time away, doesn't get the whole history)
     fresh = fresh.filter(function (n) { return Date.now() - new Date(n.date).getTime() < (seen ? 60 : 21) * 864e5; });
     // and only what came after the account's first day: a new merchant isn't told about changes to things they never saw before
     if (me.created) fresh = fresh.filter(function (n) { return String(n.date) > me.created; });
     fresh = fresh.slice(0, 5);
-    lsSet("sb-news-seen", NEWS_TOP);
+    newsSeenSet();
     if (!fresh.length) return;
     var list = $("newsList"); list.innerHTML = "";
     fresh.forEach(function (n, k) {

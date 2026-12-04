@@ -49,6 +49,7 @@ BEGIN
 END
 IF COL_LENGTH('dbo.Stores', 'SignedOutAt') IS NULL ALTER TABLE dbo.Stores ADD SignedOutAt DATETIME2 NULL;
 IF COL_LENGTH('dbo.Stores', 'DeleteAskedAt') IS NULL ALTER TABLE dbo.Stores ADD DeleteAskedAt DATETIME2 NULL;
+IF COL_LENGTH('dbo.Stores', 'NewsSeen') IS NULL ALTER TABLE dbo.Stores ADD NewsSeen NVARCHAR(80) NULL;
 IF OBJECT_ID('dbo.StoreCodes') IS NULL
 BEGIN
   CREATE TABLE dbo.StoreCodes(
@@ -345,19 +346,43 @@ END";
             return list.Count == 0 || list.Any(f => !hide.Contains(f));
         }
 
-        // {items: [...newest first], top: the newest id of all (what the web keeps as "seen"), filtered: true when signed in}
+        // {items: [...newest first], top: the newest id of all (what the web keeps as "seen"), filtered: true when signed in,
+        //  seen: the newest of these items this account has already seen, on the website or any phone ("" = none)}
         public static void WhatsNew(HttpContext ctx, HttpResponse res)
         {
             var all = News();
-            StoreInfo s = null; List<string> hide = null; bool shop = false;
+            StoreInfo s = null; List<string> hide = null; bool shop = false; string seen = "";
             if (ctx.Request.Cookies[Web.StoreCookieName] != null)
                 using (var c = Db.Open())
                 {
                     s = Me.Require(ctx, c);
-                    if (s != null) { hide = Hidden(c, s); shop = Shops.Visible(c, s); }
+                    if (s != null) { hide = Hidden(c, s); shop = Shops.Visible(c, s); seen = NewsSeen(c, s); }
                 }
             var items = s == null ? all : all.Where(n => NewsFor(n, hide, shop)).ToList();
-            Web.Json(res, 200, new Dictionary<string, object> { { "items", items }, { "top", all.Count > 0 ? all[0]["id"] : "" }, { "filtered", s != null } });
+            // the account keeps the place it reached in the whole list (the web marks the top of all of it): here the first of this
+            // store's own items at or after that place, so the app compares its own items only
+            int at = NewsAt(all, seen); var mark = at < 0 ? null : all.Skip(at).FirstOrDefault(n => items.Contains(n));
+            Web.Json(res, 200, new Dictionary<string, object> { { "items", items }, { "top", all.Count > 0 ? all[0]["id"] : "" }, { "filtered", s != null },
+                { "seen", mark == null ? "" : Convert.ToString(mark["id"]) } });
+        }
+
+        // «الجديد في Sellybot» seen per account, not per browser (the CRO review, 2026-12-04: it came back on every new device).
+        // Stores.NewsSeen = an id of whats-new.js; only ever moves to a newer one (an old cached page or app can't move it back).
+        static int NewsAt(List<Dictionary<string, object>> all, string id)
+        {
+            return string.IsNullOrEmpty(id) ? -1 : all.FindIndex(n => Convert.ToString(n["id"]) == id);
+        }
+        public static string NewsSeen(SqlConnection c, StoreInfo s)
+        {
+            try { using (var cmd = Db.Cmd(c, "SELECT NewsSeen FROM dbo.Stores WHERE Id=@s", "@s", s.Id)) return cmd.ExecuteScalar() as string ?? ""; }
+            catch (SqlException ex) { Log.Error(ex); return ""; }   // never the reason «me» fails
+        }
+        public static void SeenNews(SqlConnection c, StoreInfo s, Dictionary<string, object> b, HttpResponse res)
+        {
+            var all = News(); int to = NewsAt(all, Web.Str(b, "id", 80)), now = NewsAt(all, NewsSeen(c, s));
+            if (to >= 0 && (now < 0 || to < now))
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET NewsSeen=@id WHERE Id=@s", "@id", Convert.ToString(all[to]["id"]), "@s", s.Id)) cmd.ExecuteNonQuery();
+            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true } });
         }
 
         // ---------- signed in ----------
@@ -542,6 +567,7 @@ SELECT TOP 1 Id, Kind, Status, DecidedAt FROM dbo.PlanRequests WHERE StoreId=@s 
                         case "badges": Web.Json(res, 200, StoreApp.Badges(c, s)); return;
                         case "events": Web.Json(res, 200, StoreEvents.Since(c, s, req.QueryString["since"]).Json()); return;
                         case "feed": Web.Json(res, 200, StoreEvents.Feed(c, s, req.QueryString["since"])); return;   // the dashboard's bell
+                        case "news-seen": if (!post) break; StoreApp.SeenNews(c, s, b, res); return;   // «الجديد في Sellybot» seen, per account
                         case "devices": StoreApp.Devices(c, s, req.QueryString["device"], res); return;
                         case "device-revoke": if (!post) break; StoreApp.Revoke(c, s, b, res); return;
                         case "devices-out": if (!post) break; StoreApp.OthersOut(ctx, c, s, b, res); return;

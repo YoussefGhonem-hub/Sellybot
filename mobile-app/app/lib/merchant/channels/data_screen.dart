@@ -174,6 +174,7 @@ class _DataBodyState extends State<DataBody> {
         Note('📲 أسهل من الموبايل: ابعت ملفاتك (Excel أو PDF أو Word أو نص) على واتساب Sellybot من رقمك اللي سجّلت بيه، وهتتضاف هنا لوحدها ويوصلك رد بالنتيجة.',
             action: TextButton(onPressed: () => openWhatsApp(context, me.s('filesWa'), 'عايز أبعت ملفات لمساعد متجري «${me.s('name')}»'), child: const Text('ابعتها على الواتساب'))),
       ?shopNote(context),
+      GapsCard(hasData: items.isNotEmpty || me.m('shop').s('status') == 'live', onAnswered: () => key.currentState?.reload()),
       _add(context, me),
       ?_linked(context, me, shop, eoItems, wcItems),
       Section(
@@ -302,6 +303,113 @@ class _DataBodyState extends State<DataBody> {
         ),
         Text(synced ? 'عرض' : 'عرض / تعديل', style: TextStyle(color: s.brand, fontSize: 13)),
       ]),
+    );
+  }
+}
+
+/// «❓ أسئلة المساعد ماعرفش يرد عليها» (api/gaps.ashx, Gaps.cs), the web's gapsCard: what customers asked on WhatsApp / Messenger /
+/// Instagram / Telegram that the assistant had no answer for. An answer goes into «علّم مساعدك» at once; «مش مهم» asks first.
+/// With data and nothing waiting: one line saying where they'll show (the CRO review: the card was invisible until one came).
+class GapsCard extends StatefulWidget {
+  final bool hasData;
+  final VoidCallback onAnswered;
+  const GapsCard({super.key, required this.hasData, required this.onAnswered});
+  @override
+  State<GapsCard> createState() => _GapsCardState();
+}
+
+class _GapsCardState extends State<GapsCard> {
+  static const _ch = {'wa': 'واتساب', 'fb': 'ماسنجر', 'ig': 'إنستجرام', 'tg': 'تيليجرام'};
+  List<Json>? open;
+  bool all = false;
+  final busy = <int>{};
+  final answers = <int, TextEditingController>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    for (final c in answers.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final d = asJson(await Api.I.get('gaps.ashx'));
+      if (mounted) setState(() => open = d.ls('open'));
+    } catch (_) {}
+  }
+
+  TextEditingController _ctl(int id) => answers.putIfAbsent(id, TextEditingController.new);
+
+  Future<void> _do(Json g, bool answer) async {
+    final id = g.i('id'), text = _ctl(id).text.trim();
+    if (!answer && !await confirm(context, title: 'تشيل السؤال ده؟', body: 'مش هيظهر هنا تاني، والمساعد هيفضل مايعرفش إجابته لو حد سأله.', ok: 'شيله', cancel: 'سيبه')) return;
+    if (!mounted) return;
+    if (answer && text.length < 2) {
+      toast(context, 'اكتب الإجابة الأول');
+      return;
+    }
+    setState(() => busy.add(id));
+    try {
+      final r = asJson(await Api.I.post('gaps.ashx', answer ? {'id': id, 'answer': text} : {'id': id}, q: {'action': answer ? 'answer' : 'skip'}));
+      if (!mounted) return;
+      setState(() {
+        open = r.ls('open');
+        busy.remove(id);
+        answers.remove(id)?.dispose();
+      });
+      toast(context, answer ? 'اتضافت لـ«${r.s('item').isEmpty ? 'علّم مساعدك' : r.s('item')}»، والمساعد هيرد بيها من دلوقتي' : 'تمام، مش هيظهر تاني');
+      Me.I.reload().ignore();   // the number on «علّم مساعدك»
+      if (answer) widget.onAnswered();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => busy.remove(id));
+      toast(context, errText(e), error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    final list = open;
+    if (list == null || (list.isEmpty && !widget.hasData)) return const SizedBox.shrink();
+    final shown = all ? list : list.take(5).toList();
+    return Panel(
+      title: '❓ أسئلة المساعد ماعرفش يرد عليها${list.isEmpty ? '' : ' (${fmt(list.length)})'}',
+      sub: list.isEmpty
+          ? 'لسه مفيش ✓ لو زبون سأل على الواتساب أو المسنجر أو الإنستجرام أو تيليجرام حاجة مش في معلوماتك، السؤال هيظهر هنا وتكتب إجابته مرة واحدة.'
+          : 'زباينك سألوها على الواتساب أو المسنجر أو الإنستجرام أو تيليجرام، والمساعد ماكانش عنده إجابتها. اكتب الإجابة مرة واحدة، والمساعد هيرد بيها على طول من دلوقتي.',
+      children: [
+        for (final g in shown)
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(14), border: Border.all(color: s.line)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(g.s('q'), style: const TextStyle(fontWeight: FontWeight.w700, height: 1.5)),
+              Text(
+                  'سأله ${g.i('asks') == 1 ? 'زبون واحد' : '${fmt(g.i('asks'))} زباين'}'
+                  '${() {
+                    final ch = g.s('chan').split(',').map((x) => _ch[x]).whereType<String>().join(' و');
+                    return ch.isEmpty ? '' : ' على $ch';
+                  }()} · آخر مرة ${date(g.s('last'))}',
+                  style: TextStyle(color: s.muted, fontSize: 12.5)),
+              const SizedBox(height: 8),
+              Field(_ctl(g.i('id')), 'الإجابة', hint: 'اكتب الإجابة زي ما تحب المساعد يقولها للزبون…', multiline: true, maxLength: 1500, enabled: !busy.contains(g.i('id'))),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                FilledButton(onPressed: busy.contains(g.i('id')) ? null : () => _do(g, true), child: const Text('✓ ضيف الإجابة')),
+                TextButton(onPressed: busy.contains(g.i('id')) ? null : () => _do(g, false), child: Text('مش مهم', style: TextStyle(color: s.muted))),
+              ]),
+            ]),
+          ),
+        if (!all && list.length > 5) OutlinedButton(onPressed: () => setState(() => all = true), child: Text('شوف الباقي (${fmt(list.length - 5)})')),
+      ],
     );
   }
 }

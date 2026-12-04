@@ -1,6 +1,6 @@
 // «الجديد في Sellybot»: the same list the dashboard shows (deploy/site/whats-new.js, as JSON from app.ashx whats-new), only what
-// this store's plan has (feature / shop, like the web's newsVisible). The newest one seen is kept on the phone, so the home page
-// can say there's something new (NewsSeen).
+// this store's plan has (feature / shop, like the web's newsVisible). The newest one seen is kept on the phone and on the account,
+// so the home page can say there's something new (NewsSeen).
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -30,15 +30,44 @@ bool newsVisible(Json n) {
   return list.isEmpty || list.any(Me.I.can);
 }
 
+/// The newest entry seen: on this phone and on the account (app.ashx whats-new «seen»: any browser or phone, StoreApp.cs), the
+/// newer of the two, so what was seen on the website doesn't come back here (the CRO review, 2026-12-04).
 class NewsSeen {
   static const _k = 'sb.m.news.seen';
-  static Future<String> get() async => (await SharedPreferences.getInstance()).getString(_k) ?? '';
-  static Future<void> set(String id) async => (await SharedPreferences.getInstance()).setString(_k, id);
+  static String _account = '';
+  static List<String> _ids = const [], _shown = const [];   // the store's entries / the ones this phone shows, newest first
+
+  static Future<String> get() async {
+    final mine = (await SharedPreferences.getInstance()).getString(_k) ?? '';
+    final a = _ids.indexOf(mine), b = _ids.indexOf(_account);
+    final s = a < 0 ? (b < 0 && mine.isNotEmpty ? mine : _account) : (b < 0 || a <= b ? mine : _account);
+    // as one of the entries this phone shows (it hides some, newsVisible): the first of them at or after it
+    final i = _ids.indexOf(s);
+    if (i >= 0) {
+      for (final id in _ids.skip(i)) {
+        if (_shown.contains(id)) return id;
+      }
+    }
+    return s;
+  }
+
+  static Future<void> set(String id) async {
+    await (await SharedPreferences.getInstance()).setString(_k, id);
+    if (id.isEmpty || id == _account) return;
+    _account = id;
+    try {
+      await Api.I.app('news-seen', body: {'id': id});
+    } catch (_) {}
+  }
 
   /// the entries this store sees, newest first
   static Future<List<Json>> load() async {
     final r = await Api.I.app('whats-new');
-    return r.ls('items').where(newsVisible).toList();
+    _account = r.s('seen');
+    _ids = r.ls('items').map((e) => e.s('id')).toList();
+    final l = r.ls('items').where(newsVisible).toList();
+    _shown = l.map((e) => e.s('id')).toList();
+    return l;
   }
 }
 
@@ -52,8 +81,8 @@ class _NewsScreenState extends State<NewsScreen> {
   String seen = '';
 
   Future<List<Json>> _load() async {
-    seen = await NewsSeen.get();
     final l = await NewsSeen.load();
+    seen = await NewsSeen.get();
     if (l.isNotEmpty) await NewsSeen.set(l.first.s('id'));
     return l;
   }
