@@ -277,7 +277,10 @@
   .ask-linked span[dir]{font-weight:600;font-size:13.5px}
   .ask-linked .ask-off{margin-top:2px;font-size:12px;padding:3px 10px}
   .ask-linked .ask-off:hover{border-color:var(--err);color:var(--err);background:none}
-  .ask-linked .pill.warn{white-space:normal;max-width:100%;border-radius:10px;line-height:1.6;padding:5px 10px}   /* a long warning stays in its own column */
+  /* a link's warning: a note in its own column, what happened in bold, then what to do */
+  .ask-warn{display:flex;flex-direction:column;gap:3px;width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;background:#fff6e3;border:1px solid #f2dcae;border-inline-start:3px solid var(--warn);color:#6e4708;font-size:12.5px;line-height:1.65;white-space:normal;overflow-wrap:anywhere}
+  .ask-warn b{font-weight:700;color:#8a5200}
+  [data-theme=dark] .ask-warn{background:#2e2210;border-color:#4a3714;color:#eac88a}[data-theme=dark] .ask-warn b{color:#f3c26b}
   .ask-linked .ask-btns{display:flex;gap:6px;flex-wrap:wrap}
   .ask-weak{font-size:12px;color:#b4542a;margin:-2px 2px 2px;line-height:1.5}
   .ask-picks{display:flex;flex-direction:column;gap:6px;align-items:stretch;margin-top:6px}
@@ -1677,13 +1680,19 @@
   function askSrc(ic, url, text) {
     return '<div class="ask-src"><a dir="ltr" target="_blank" rel="noopener noreferrer" href="' + esc(url) + '" title="' + esc(url) + '">' + ic + '<span class="u">' + esc(text) + '</span><span class="go">↗</span></a></div>';
   }
+  // a link's warning («⚠️ الربط تم، بس …: why»): the part before the first «:» as its title, the reason under it
+  function askWarn(t) {
+    t = String(t).replace(/^⚠️s*/, "");
+    var i = t.indexOf(": "), head = i > 0 && i <= 80 ? t.slice(0, i) : "", body = head ? t.slice(i + 2) : t;
+    return '<div class="ask-warn" role="note">' + (head ? "<b>⚠️ " + esc(head) + "</b><span>" + esc(body) + "</span>" : "<span>⚠️ " + esc(body) + "</span>") + "</div>";
+  }
   // one channel's cell: linked / not in the plan / the Pages to pick from / «اربط» (a plain link: Facebook's login as our account)
   function askCh(a, ch) {
     var x = a[ch] || {}, l = x.link, go = "api/meta-connect.ashx?start=" + ch + "&for=" + a.store;
     var h = '<td class="ask-ch" data-ch="' + ch + '">';
     if (ch === "ig" && !a.igUser) return h + '<span class="ask-none">مش مطلوب</span></td>';
     h += ch === "fb" ? askSrc(ASK_IC.fb, a.pageUrl, askShort(a.pageUrl)) : askSrc(ASK_IC.ig, "https://www.instagram.com/" + a.igUser + "/", "@" + a.igUser);
-    if (l) return h + '<div class="ask-linked"><span dir="auto">' + esc(l.name || l.id) + '</span><span class="pill ok">مربوط ✅</span>' + (l.status ? '<span class="pill warn">' + esc(l.status) + "</span>" : "")
+    if (l) return h + '<div class="ask-linked"><span dir="auto">' + esc(l.name || l.id) + '</span><span class="pill ok">مربوط ✅</span>' + (l.status ? askWarn(l.status) : "")
       + '<div class="ask-btns">' + (l.status ? '<button class="btn ghost sm" type="button" data-ask="resub" title="بعد ما التاجر يصلّح الصلاحية">🔄 جدّد الربط</button>' : "")
       + '<button class="btn ghost sm ask-off" type="button" data-ask="unlink" data-name="' + esc(l.name || l.id) + '">🔌 فك الربط</button></div></div></td>';
     if (!x.allowed) return h + '<span class="ask-none">باقته مافيهاش ' + (ch === "fb" ? "المسنجر" : "الإنستجرام") + "</span></td>";
