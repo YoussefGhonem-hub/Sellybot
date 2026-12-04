@@ -3,7 +3,7 @@
 // private message on Messenger, Facebook's "private reply" to a comment, so the talk can go on in private.
 //
 // Flow: Meta → api/meta-webhook.ashx (object "page", entry.changes[] with field "feed", value.item "comment", verb "add")
-//       → saved in dbo.MetaMessages (Channel "fbc", ChatId = the comment thread: the top comment's id) → 200 right away
+//       → saved in dbo.MetaMessages (Channel "fbc", ChatId = the comment thread: the top comment's id; a reply to a reply we have joins its thread) → 200 right away
 //       → background: wait a few seconds, answer with the thread and the post's text → POST /<thread>/comments {message}.
 // The assistant can also say SKIP: a tag of a friend, an emoji, spam... gets no reply.
 // The Page's own comments come back through the same webhook: ours (MsgId "c:<id>", or the same text a moment ago) are
@@ -24,6 +24,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
@@ -71,7 +72,7 @@ namespace RiwaqChat
             string text = (WaJson.S(x, "message") ?? "").Trim();
             if (string.IsNullOrEmpty(commentId) || string.IsNullOrEmpty(fromId)) return;
             if (text.Length > 1500) text = text.Substring(0, 1500);
-            string thread = Thread(commentId, parentId, postId);
+            string thread = Known(c, s.Id, parentId, postId) ?? Thread(commentId, parentId, postId);
 
             if (fromId == link.AccountId)
             {
@@ -91,14 +92,32 @@ namespace RiwaqChat
             HostingEnvironment.QueueBackgroundWorkItem(ct => Reply(sid, thread, rowId, commentId, fromId, post, ct));
         }
 
-        // our own reply: its comment id (saved after the POST), or the same text in this thread a moment ago (the webhook can beat the POST)
+        // the thread of the comment this one answers, when we have it. Meta's parent_id is the comment replied to: a reply under
+        // our own reply (the user, 2026-12-04: «Sellybot بيع» under «بيع ولا إيجار؟» got nothing) has our reply's id there, and
+        // was a new thread with no history. Ours ("c:"), the owner's ("owner:") or a customer's comment: it joins that one's thread.
+        static string Known(SqlConnection c, int storeId, string parentId, string postId)
+        {
+            if (string.IsNullOrEmpty(parentId) || parentId == postId) return null;
+            using (var cmd = Db.Cmd(c, "SELECT TOP 1 ChatId FROM dbo.MetaMessages WHERE StoreId=@s AND Channel=@ch AND MsgId IN (@p, @c, @o)",
+                "@s", storeId, "@ch", Ch, "@p", MetaApp.Cut(parentId, 150), "@c", MetaApp.Cut("c:" + parentId, 150), "@o", MetaApp.Cut("owner:" + parentId, 150)))
+                return cmd.ExecuteScalar() as string;
+        }
+
+        // our own reply: its comment id (saved after the POST), or the same text in this thread a moment ago (the webhook can beat the POST).
+        // The text is compared without spaces and line breaks: Facebook may give them back changed, and our own reply taken for
+        // the owner's would silence the assistant in this thread for 15 minutes.
         static bool Ours(SqlConnection c, int storeId, string thread, string commentId, string text)
         {
-            using (var cmd = Db.Cmd(c, @"SELECT COUNT(*) FROM dbo.MetaMessages WHERE StoreId=@s AND Channel=@ch AND ChatId=@t AND FromCustomer=0 AND
-                (MsgId=@m OR ((MsgId IS NULL OR MsgId LIKE 'c:%') AND @x <> N'' AND CreatedAt > DATEADD(MINUTE,-30,SYSUTCDATETIME()) AND CHARINDEX(@x, Body) > 0))",
-                "@s", storeId, "@ch", Ch, "@t", MetaApp.Cut(thread, 64), "@m", "c:" + commentId, "@x", MetaApp.Cut(text, 3000)))
-                return (int)cmd.ExecuteScalar() > 0;
+            string t = Squash(text);
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 20 MsgId, Body FROM dbo.MetaMessages WHERE StoreId=@s AND Channel=@ch AND ChatId=@t AND FromCustomer=0 AND
+                (MsgId=@m OR ((MsgId IS NULL OR MsgId LIKE 'c:%') AND CreatedAt > DATEADD(MINUTE,-30,SYSUTCDATETIME()))) ORDER BY Id DESC",
+                "@s", storeId, "@ch", Ch, "@t", MetaApp.Cut(thread, 64), "@m", "c:" + commentId))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                    if ((r["MsgId"] as string) == "c:" + commentId || (t.Length > 0 && Squash(r["Body"] as string).Contains(t))) return true;
+            return false;
         }
+        static string Squash(string x) { return Regex.Replace(x ?? "", @"\s+", ""); }
 
         // null = already have it (same comment id). Not in SellyChat's list: a comment thread isn't a chat you can write into there.
         public static long? Save(SqlConnection c, int storeId, string thread, bool fromCustomer, string body, string msgId)
@@ -260,6 +279,11 @@ namespace RiwaqChat
             catch (MetaException ex) { return ex.Message; }
         }
 
+        static string PageName(StoreInfo s, MetaLink link)
+        {
+            return !string.IsNullOrWhiteSpace(link.Name) ? link.Name.Trim() : s.Slug == SiteBot.Slug ? "Sellybot" : s.Name;
+        }
+
         static string Note(SqlConnection c, StoreInfo s, MetaLink link, string post)
         {
             var sb = new StringBuilder("دي مش محادثة خاصة: ده كومنت علني تحت بوست على صفحة المتجر على فيسبوك، وردّك هيتنشر رد على الكومنت باسم الصفحة والكل هيشوفه:\n")
@@ -269,6 +293,8 @@ namespace RiwaqChat
                 .Append("- ماتطلبش ولا تكتب أي بيانات شخصية هنا (موبايل، عنوان، إيميل، تفاصيل أوردر أو حساب). لو محتاج حاجة زي دي أو الكلام محتاج تفاصيل كتير، قوله يبعت رسالة للصفحة على الماسنجر: ")
                 .Append(MetaApp.ChatUrl(link)).Append("\n")
                 .Append("- لو الكومنت مش محتاج رد (منشن لصحابه بس، إيموجي، شكر قصير من غير سؤال، كلام مالوش علاقة بالمتجر، سبام أو شتيمة)، اكتب كلمة ").Append(Skip).Append(" لوحدها ومن غير أي حاجة تانية.\n")
+                .Append("- لو الكومنت فيه اسم الصفحة نفسها (").Append(PageName(s, link)).Append(") أو منشن ليها، يبقى بيكلّمنا إحنا، مش بيعمل منشن لصحابه: رد عليه.\n")
+                .Append("- لو آخر رد مننا هنا كان سؤال (زي «بيع ولا إيجار؟») والكومنت ده بيجاوبه، حتى لو بكلمة واحدة، يبقى ده جواب: كمّل معاه على أساسه وماتكتبش ").Append(Skip).Append(".\n")
                 .Append("- لو فيه رد في الكومنتات من الصفحة نفسها (صاحب الصفحة رد بنفسه)، كمّل على كلامه وماتناقضهوش.");
             if (s.Slug == SiteBot.Slug)
             {
