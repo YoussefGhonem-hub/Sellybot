@@ -227,6 +227,8 @@ namespace RiwaqChat
                 { "messages", new Dictionary<string, object> { { "small", p.TokenLimit / small }, { "medium", p.TokenLimit / medium }, { "large", p.TokenLimit / large } } },
                 { "periods", QuotesJson(c, p) },
                 { "includesWa", p.IncludesWa }, { "noDiscounts", p.NoDiscounts },
+                // the channels the assistant answers on in this plan, besides the store's own chat (the cards' one line)
+                { "channels", ((Func<List<PlanInfo>, string[]>)(all => new[] { "messenger", "instagram", "telegram" }.Where(f => PlanGate.PlanHas(c, p.Id, f, all)).ToArray()))(Billing.Plans(c, true)) },
             };
             if (forAdmin)
             {

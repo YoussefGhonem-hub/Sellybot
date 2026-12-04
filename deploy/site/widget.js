@@ -725,6 +725,8 @@ button{font:inherit;cursor:pointer;color:inherit}
 /* ----- launcher (bubble mode) ----- */
 .launcher{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(max(20px,env(safe-area-inset-bottom)) + var(--sb-lift,0px));z-index:2147483000;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .25s}
 .launcher.hide{transform:scale(0) rotate(-20deg);opacity:0;pointer-events:none}
+/* the page asked it to step aside for a moment (storeChat.away: Sellybot's plans on a phone, where it covered the prices) */
+.launcher.away{transform:scale(0);opacity:0;pointer-events:none}
 .bubbleBtn{position:relative;display:block;width:68px;height:68px;border:0;background:none;padding:0;
   animation:popIn .9s cubic-bezier(.34,1.56,.64,1) both,float 3.2s ease-in-out 1s infinite}
 .tall .bubbleBtn{width:92px;height:105px}
@@ -1239,6 +1241,7 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
       var a = { form: name }; if (extra) for (var k in extra) a[k] = extra[k];
       setTimeout(function () { Promise.resolve(welcomeP || ready).then(function () { startFlow(a); }); }, MODE === "page" ? 0 : 320);
     },
+    away: function (on) { if (MODE !== "page") $(".launcher").classList.toggle("away", !!on); },
     remove: function () {
       host.remove(); delete LOADED[STORE];
       if (window.storeChats) delete window.storeChats[STORE];
@@ -1421,16 +1424,28 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
   if (MODE === "page") { opened = true; welcome(); }
   else {
     var fi = 0;
-    setTimeout(function () { say(1800); }, 1400);
+    // Sellybot's own pages: the hello waits until the visitor scrolls down a bit (or 12 s on a bigger screen), so it doesn't sit on the first screen's
+    // buttons on a phone (the CRO review, 2026-12-04). A store's chat on its own site says hello as before.
+    if (SELLY && !HELP) {
+      var h0 = $(".hello"), went = false; h0.hidden = true;
+      var helloGo = function () {
+        if (went) return; went = true; removeEventListener("scroll", helloScroll);
+        if (opened || $(".launcher").classList.contains("moved")) return;
+        h0.hidden = false; setTimeout(function () { say(1800); }, 1400); helloLoop();
+      };
+      var helloScroll = function () { if (scrollY > innerHeight * .6) helloGo(); };
+      addEventListener("scroll", helloScroll, { passive: true });
+      if (innerWidth >= 760) setTimeout(helloGo, 12000);   // a phone: only after a scroll (Sellybot's first screen has its own small chat there)
+    } else { setTimeout(function () { say(1800); }, 1400); helloLoop(); }
     // Sellybot's own pages: each line once, then the speech bubble goes away, so it doesn't sit on the page's own buttons for good
     // (the CRO review, 2026-12-03: it changed every 5 seconds and never stopped). The chat button itself stays. A store's own chat on
     // its site keeps going round, as before.
-    var helloT = setInterval(function () {
+    function helloLoop() { var helloT = setInterval(function () {
       var h = $(".hello"); if (h.hidden || opened) { if (SELLY) clearInterval(helloT); return; }
       if (SELLY && fi + 1 >= HELLO.length) { clearInterval(helloT); h.hidden = true; return; }
       fi = (fi + 1) % HELLO.length; $(".helloTxt").innerHTML = HELLO[fi];
       h.classList.remove("swap"); void h.offsetWidth; h.classList.add("swap"); say();
-    }, HELLO.length > 1 ? 5000 : 9000);
+    }, HELLO.length > 1 ? 5000 : 9000); }
   }
 
   // dashboard: after the owner saves, the store's own floating chat on the same page updates right away

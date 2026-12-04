@@ -5,13 +5,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sellybot · موظف المبيعات اللي مابينامش</title>
-<meta name="description" content="Sellybot مساعد ذكي بيرد على زباين متجرك في ثانية، 24 ساعة، من داتا متجرك وبأسلوبك، على موقعك وواتساب. بيشتغل مع Shopify و EasyOrders. جرّبه 7 أيام مجانًا.">
+<meta name="description" content="Sellybot مساعد ذكي بيرد على زباين متجرك في ثانية، 24 ساعة، على واتساب وماسنجر وإنستجرام وموقعك، من منتجاتك وأسعارك وبأسلوبك. بيشتغل مع Shopify و EasyOrders. جرّبه 7 أيام مجانًا.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ar_EG">
 <meta property="og:site_name" content="Sellybot">
 <meta property="og:url" content="https://sellybot.online/start.html">
 <meta property="og:title" content="Sellybot · موظف المبيعات اللي مابينامش">
-<meta property="og:description" content="مساعد ذكي بيرد على زباينك في ثانية، 24 ساعة، على واتساب وماسنجر وإنستجرام وموقعك. 7 أيام تجربة مجانًا.">
+<meta property="og:description" content="Sellybot مساعد ذكي بيرد على زباين متجرك في ثانية، 24 ساعة، على واتساب وماسنجر وإنستجرام وموقعك، من منتجاتك وأسعارك وبأسلوبك. بيشتغل مع Shopify و EasyOrders. جرّبه 7 أيام مجانًا.">
 <meta name="theme-color" content="#faf6f1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#120d0a" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='12 2 60 72'%3E%3Cpath d='M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15' fill='none' stroke='%23E8774A' stroke-width='9' stroke-linecap='round'/%3E%3Cpath d='M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15' fill='none' stroke='%233a2a20' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
@@ -419,7 +419,7 @@
   .pc .pr{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin:14px 0 4px}
   .pc .pr b{font-size:40px;line-height:1;letter-spacing:-1px}
   .pc .pr small{color:var(--muted);font-size:14px}
-  .pc .old-offer{font-size:13px;font-weight:600;color:#16a34a;background:rgba(22,163,74,.1);border:1px solid rgba(22,163,74,.25);border-radius:12px;padding:8px 10px;margin:4px 0 6px;line-height:1.6}
+  .pc .old-offer{font-size:12.5px;font-weight:600;color:#16a34a;background:rgba(22,163,74,.1);border:1px solid rgba(22,163,74,.25);border-radius:12px;padding:6px 10px;margin:4px 0 4px;line-height:1.55}
   .pc .pr s{color:var(--muted);font-size:15px}
   .pc .mq{display:flex;gap:10px;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:9px 12px;margin:10px 0 4px;font-size:13.5px}
   .pc .mq b{font-size:15px}
@@ -475,34 +475,7 @@
     .js .rv{opacity:1;transform:none}
     html{scroll-behavior:auto}
   }
-  /* WhatsApp: talk to us directly (nav, hero, floating button, final band, footer). The number follows the site's setting. */
-  .icon-btn.wa-nav{color:#fff;background:var(--wa);border-color:transparent;box-shadow:0 8px 20px rgba(37,211,102,.3)}
-  .icon-btn.wa-nav svg{width:21px;height:21px}
-  @media (max-width:520px){.icon-btn.wa-nav{display:none}}
   .num{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
-  .hero-wa{display:inline-flex;align-items:center;gap:10px;margin-top:18px;padding:7px 16px 7px 7px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);
-    color:var(--ink);text-decoration:none;font-size:14.5px;line-height:1.4;box-shadow:var(--shadow);transition:transform .25s,border-color .25s}
-  .hero-wa:hover{transform:translateY(-2px);border-color:var(--wa)}
-  .hero-wa i{position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--wa);color:#fff;flex:none}
-  .hero-wa i svg{width:20px;height:20px}
-  .hero-wa b{font-weight:700;letter-spacing:.3px}
-  .hero-txt>.hero-wa{animation-delay:1s}
-  .hero-flow{margin:12px 0 0;font-size:14.5px;color:var(--muted)}
-  .hero-txt>.hero-flow{animation-delay:.78s}
-  .wa-float{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));z-index:50;display:flex;align-items:center;gap:10px;direction:ltr;
-    text-decoration:none;opacity:0;transform:translateY(24px) scale(.7);pointer-events:none;transition:opacity .4s,transform .6s cubic-bezier(.34,1.56,.64,1)}
-  .wa-float.on{opacity:1;transform:none;pointer-events:auto}
-  .wa-float .ic{position:relative;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--wa);color:#fff;box-shadow:0 12px 28px rgba(37,211,102,.42);transition:transform .25s}
-  .wa-float:hover .ic{transform:scale(1.08) rotate(-8deg)}
-  .wa-float .ic svg{width:31px;height:31px}
-  .wa-float .ic:before,.wa-float .ic:after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--wa);animation:waPulse 2.6s ease-out infinite}
-  .wa-float .ic:after{animation-delay:1.3s}
-  .wa-float .lb{direction:rtl;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:7px 13px;font-size:14px;line-height:1.35;box-shadow:var(--shadow);text-align:right}
-  .wa-float .lb small{display:block;font-size:12.5px;color:var(--muted)}
-  @keyframes waPulse{0%{transform:scale(1);opacity:.65}100%{transform:scale(1.65);opacity:0}}
-  @media (max-width:640px){.wa-float .lb{display:none}.wa-float .ic{width:54px;height:54px}}
-  .final .wa-line{margin:16px 0 0;font-size:15px;opacity:.95}
-  .final .wa-line a{color:inherit;text-decoration:underline;text-underline-offset:3px}
   .foot-wa{display:inline-flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font-weight:600}
   .foot-wa svg{width:20px;height:20px;color:var(--wa)}
   /* Sellybot's social accounts (footer) */
@@ -510,12 +483,81 @@
   .social a{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);color:var(--muted);text-decoration:none;transition:color .15s,border-color .15s}
   .social svg{width:17px;height:17px;fill:currentColor}
   .social a.fb:hover{color:#1877F2;border-color:#1877F2}.social a.ig:hover{color:#E4405F;border-color:#E4405F}.social a.tt:hover{color:var(--ink);border-color:var(--ink)}
-  @media (prefers-reduced-motion:reduce){.wa-float .ic:before,.wa-float .ic:after{animation:none;opacity:0}}
-/* the «ريلز» button in the nav: short videos that show how to use the site (reels.html) */
-.reels-nav{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px 0 14px;border-radius:999px;flex:none;background:linear-gradient(135deg,#e8774a,#e84a8a);color:#fff!important;font-weight:700;font-size:14px;text-decoration:none;box-shadow:0 4px 14px rgba(232,74,138,.28);transition:transform .2s,box-shadow .2s;white-space:nowrap}
-.reels-nav svg{width:18px;height:18px;flex:none}
-.reels-nav:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(232,74,138,.38)}
-@media (max-width:480px){.reels-nav{width:38px;padding:0;justify-content:center}.reels-nav span{display:none}}
+  /* ---------- the CRO review, 2026-12-04 ---------- */
+  /* a phone: a small live chat in the first screen (the big phone demo is further down), and the eyebrow's «متصل دلوقتي» moves into it */
+  #rateChip:before{display:none}
+  .mini{display:none}
+  @media (max-width:979px){
+    .hero-txt>.eyebrow{display:none}
+    .hero-txt>h1{margin-top:4px}
+    .cta-row .try{display:none}
+    .mini{display:block;width:100%;max-width:440px;margin:20px 0 0;padding:0;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--card);box-shadow:var(--lift);text-align:start;animation-delay:.95s}
+  }
+  .mini>span{display:flex}
+  .mini-h{align-items:center;gap:10px;padding:9px 12px;color:#fff;background:linear-gradient(135deg,var(--brand2),var(--brand))}
+  .mini-h .ph-av{width:32px;height:32px;border-radius:11px}
+  .mini-h .ph-av svg{width:18px;height:22px}
+  .mini-h b{display:block;font-size:14px;line-height:1.3}
+  .mini-h small{display:flex;align-items:center;gap:6px;font-size:12px;opacity:.95}
+  .mini-h small:before{content:"";width:7px;height:7px;border-radius:50%;background:#b9ffcf}
+  .mini-b{flex-direction:column;gap:7px;padding:11px 12px 6px;background:var(--soft)}
+  .mini-b .m{animation:msgIn .45s cubic-bezier(.34,1.56,.64,1) both}
+  .mini-b .mu{align-self:flex-start;background:color-mix(in srgb,var(--ink) 7%,var(--card));border-bottom-right-radius:6px;animation-delay:1.1s}
+  .mini-b .mb{position:relative;align-self:flex-end;background:var(--card);border:1px solid color-mix(in srgb,var(--brand) 22%,var(--line));border-bottom-left-radius:6px;animation-delay:1.6s}
+  .mini-b .mb .typing{position:absolute;inset:0;align-items:center;padding:0 13px;animation:miniOut .2s 2.7s forwards}
+  .mini-b .mb .t{opacity:0;animation:miniIn .3s 2.7s forwards}
+  @keyframes miniOut{to{opacity:0;visibility:hidden}}
+  @keyframes miniIn{to{opacity:1}}
+  .mini-in{align-items:center;gap:8px;margin:6px 10px 10px;padding:6px 7px 6px 13px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+  .mini-in span{flex:1}
+  .mini-in i{width:30px;height:30px;border-radius:50%;background:var(--brand);display:grid;place-items:center;flex:none}
+  .mini-in i svg{width:15px;height:15px;fill:#fff;transform:scaleX(-1)}
+  .mini:active{transform:scale(.99)}
+  .mini:focus-visible,.feats-more:focus-visible,.pdots button:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+
+  /* real reviews only (api/rate.ashx), the section shows when there's one with words */
+  .revs{display:grid;gap:14px;max-width:1000px;margin:0 auto}
+  .revs.n1{max-width:620px}
+  @media (min-width:800px){.revs.n2{grid-template-columns:1fr 1fr}.revs.n3{grid-template-columns:repeat(3,1fr)}}
+  .rev{margin:0;display:flex;flex-direction:column;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:var(--shadow)}
+  .rev .st{color:#f2a516;font-size:18px;letter-spacing:2px;line-height:1}
+  .rev .st i{font-style:normal;color:var(--line)}
+  .rev blockquote{margin:0;font-size:18px;line-height:1.75;font-weight:500}
+  .rev figcaption{margin-top:auto;display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px}
+  .rev figcaption b{color:var(--ink);font-weight:600}
+  .rev .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:var(--brand3);background:color-mix(in srgb,var(--brand) 14%,transparent);flex:none}
+
+  /* features: a phone shows 6, the rest behind a button */
+  .feats-more{display:none}
+  @media (max-width:639px){
+    .feats.short>.fc:nth-child(n+7){display:none}
+    .feats.short~.feats-more{display:flex;margin:14px auto 0}
+  }
+
+  /* plans: price, one number for the messages, the channels, 3-4 lines; a phone slides them sideways */
+  .pc .chs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+  .pc .chs span{font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
+  .pc .chs span.w{background:color-mix(in srgb,var(--wa) 13%,transparent);border-color:transparent;color:color-mix(in srgb,var(--wad) 85%,var(--ink))}
+  [data-theme=dark] .pc .chs span.w{color:#7be3a4}
+  .pc .until{font-size:13px;font-weight:600;color:var(--bad);margin:-2px 0 4px}
+  .pc .gift{font-size:13.5px;font-weight:600;color:color-mix(in srgb,var(--ok) 80%,var(--ink));margin:-8px 0 16px}
+  .pc.free .how{font-size:13.5px;color:var(--muted);margin:10px 0 14px}
+  .pc.free .how b{color:var(--ink)}
+  .pdots{display:none}
+  @media (max-width:899px){
+    .plans{display:flex;align-items:stretch;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;
+      margin:0 -16px;padding:18px 16px 10px;scroll-padding:0 16px}
+    .plans::-webkit-scrollbar{display:none}
+    .plans>.pc{flex:0 0 min(84%,340px);scroll-snap-align:center;align-self:flex-start}
+    .pc .mq{margin:8px 0 2px;padding:8px 11px}
+    .pc ul{margin:10px 0 14px;gap:6px}
+    .pc ul li:nth-child(n+4){display:none}
+    .pc.feat{order:0}.pc.free{order:0}
+    .pc.free .fr{display:block}
+    .pdots{display:flex;justify-content:center;gap:6px;margin-top:8px}
+    .pdots button{width:8px;height:8px;padding:0;border:0;border-radius:4px;background:var(--line);transition:width .3s,background-color .3s}
+    .pdots button.on{width:22px;background:var(--brand)}
+  }
 </style>
 <!-- Meta Pixel (Sellybot ads): see pixel.js -->
 <script src="pixel.js"></script>
@@ -539,8 +581,6 @@
     <a class="link" href="#features">المميزات</a>
     <a class="link" href="#pricing">الأسعار</a>
     <a class="link" href="#faq">الأسئلة</a>
-    <a class="icon-btn wa-nav" data-wa href="https://wa.me/201041775955?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%20%F0%9F%91%8B%20%D8%AC%D8%A7%D9%8A%20%D9%85%D9%86%20%D8%B5%D9%81%D8%AD%D8%A9%20Sellybot%20%D9%88%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AA%D8%B1" target="_blank" rel="noopener" aria-label="كلّمنا على واتساب" title="كلّمنا على واتساب"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.3-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.4 9.8 10.1 5.2 16 5.2s10.6 4.6 10.6 10.4S21.9 26.1 16 26.1zm5.8-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.6.1-.2.1-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg></a>
-    <a class="reels-nav" href="reels.html" aria-label="ريلز: فيديوهات قصيرة بتشرح الموقع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M3 8.5h18M8 3l3 5.5M14 3l3 5.5"/><path d="M10 12.2v5.2l4.4-2.6z" fill="currentColor" stroke="none"/></svg><span>ريلز</span></a>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="الوضع الفاتح / الغامق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg></button>
     <a class="btn ghost nav-login" id="navLogin" href="dashboard.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg><span class="l">تسجيل الدخول</span><span class="s">دخول</span></a>
     <a class="btn ghost nav-price" href="#pricing">الأسعار</a>
@@ -562,11 +602,15 @@
         <p class="lead lead-2">معاك صفحة فيسبوك أو إنستجرام بس؟ ينفع. وعندك Shopify أو EasyOrders؟ بيتربط بيهم.</p>
         <div class="cta-row">
           <a class="btn primary magnet" href="dashboard.html?signup=1"><span>ابدأ تجربتك المجانية</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
-          <button class="btn ghost" type="button" data-chat="">جرّب المساعد دلوقتي 💬</button>
+          <button class="btn ghost try" type="button" data-chat="">جرّب المساعد دلوقتي 💬</button>
         </div>
-        <p class="hero-flow">أو <button class="linkbtn" type="button" data-flow="signup">خلّي المساعد يعملك الحساب من الشات في دقيقة 💬</button></p>
-        <ul class="trust"><li>7 أيام تجربة مجانًا</li><li>من غير كارت</li><li>حسابك جاهز في دقيقة</li></ul>
-        <a class="hero-wa" data-wa href="https://wa.me/201041775955?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%20%F0%9F%91%8B%20%D8%AC%D8%A7%D9%8A%20%D9%85%D9%86%20%D8%B5%D9%81%D8%AD%D8%A9%20Sellybot%20%D9%88%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AA%D8%B1" target="_blank" rel="noopener"><i><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.3-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.4 9.8 10.1 5.2 16 5.2s10.6 4.6 10.6 10.4S21.9 26.1 16 26.1zm5.8-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.6.1-.2.1-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg></i><span>عندك سؤال؟ كلّمنا مباشرة على واتساب <b class="num" data-wa-num>0104 177 5955</b></span></a>
+        <ul class="trust"><li>7 أيام مجانًا، منهم يومين واتساب</li><li>من غير كارت</li><li>حسابك جاهز في دقيقة</li><li id="rateChip" hidden></li></ul>
+        <!-- a phone: the chat in the first screen (the CRO review, 2026-12-04); a tap opens the real assistant -->
+        <button class="mini" type="button" data-chat="" aria-label="جرّب المساعد: اسأله أي سؤال">
+          <span class="mini-h"><span class="ph-av"><svg viewBox="12 2 60 72" aria-hidden="true"><path d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15" fill="none" stroke="#E8774A" stroke-width="9" stroke-linecap="round"/><path d="M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15" fill="none" stroke="#3a2a20" stroke-width="9" stroke-linecap="round"/></svg></span><span><b>مساعد متجرك</b><small>متصل دلوقتي · بيرد في ثانية</small></span></span>
+          <span class="mini-b" aria-hidden="true"><span class="m mu">الفستان الكحلي فيه مقاس M؟</span><span class="m mb"><span class="typing"><span></span><span></span><span></span></span><span class="t">أيوه موجود 😍 بـ 850 ج.م، أسجّلهولك؟</span></span></span>
+          <span class="mini-in"><span>اسأل المساعد بتاعنا أي سؤال…</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6l-.01 6.53L15 12 3.39 13.87z"/></svg></i></span>
+        </button>
       </div>
 
       <div class="vis" id="demo">
@@ -619,8 +663,6 @@
     <span class="lg"><span class="e">💬</span>شات موقعك</span>
     <span class="lg"><span class="e">🔗</span>لينك في بايو انستجرام وتيك توك</span>
     <span class="lg"><span class="e">🌐</span>WordPress · سلة · زد</span>
-    <span class="lg"><span class="e">📄</span>PDF · Word · Excel</span>
-    <span class="lg"><span class="e">🖥️</span>Microsoft Store</span>
   </div></div>
 </section>
 
@@ -674,7 +716,7 @@
       <h2>مش بس بيرد…<br><span class="g">ده بيبيع ويتابع معاك</span></h2>
       <p>من أول سؤال لحد ما الأوردر يوصل، وكمان بيرجّعلك الزباين اللي مشيوا.</p>
     </div>
-    <div class="feats" id="feats">
+    <div class="feats short" id="feats">
       <article class="fc big rv">
         <span class="fi a-bob"><span>💬</span></span>
         <h3>بيرد على كل زبون، 24 ساعة</h3>
@@ -767,6 +809,7 @@
         <div class="tags"><span class="tag">كل الباقات</span></div>
       </article>
     </div>
+    <button class="btn ghost feats-more" id="featsMore" type="button" aria-controls="feats">شوف كل المميزات (<span id="featsN">14</span>)</button>
     <p class="wa-note rv">المميزات اللي عليها <span class="tag w">واتساب</span> بتشتغل على رقم واتساب متجرك، والواتساب جوه كل الباقات من غير اشتراك زيادة.</p>
   </div>
 </section>
@@ -782,7 +825,7 @@
       <div class="rail" aria-hidden="true"><i></i></div>
       <div class="step rv">
         <span class="num">1</span>
-        <div><h3>اعمل حسابك</h3><p>سجّل متجرك في أقل من دقيقة، واختار «المجانية»: 7 أيام تجربة ببلاش تختبر فيها المساعد على داتا متجرك.</p></div>
+        <div><h3>اعمل حسابك</h3><p>سجّل متجرك في أقل من دقيقة، وبعدها دوسة واحدة على «المجانية»: 7 أيام ببلاش، منهم يومين واتساب، تختبر فيها المساعد على داتا متجرك.</p></div>
         <div class="sv" aria-hidden="true"><div class="form"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><b>🚀 يلا نبدأ</b></div></div>
       </div>
       <div class="step rv">
@@ -805,21 +848,35 @@
   </div>
 </section>
 
+<!-- ======================= REVIEWS (real ones only) ======================= -->
+<section class="sec" id="reviews" hidden style="padding-bottom:0">
+  <div class="wrap">
+    <div class="head rv">
+      <span class="kicker">⭐ آراء التجار</span>
+      <h2>من تجار بيستخدموه</h2>
+      <p>تقييمات حقيقية من تجار على Sellybot، زي ما كتبوها.</p>
+    </div>
+    <div class="revs" id="revs"></div>
+    <p class="more"><a href="reviews.html">كل آراء التجار ←</a></p>
+  </div>
+</section>
+
 <!-- ======================= PRICING ======================= -->
 <section class="sec" id="pricing">
   <div class="wrap">
     <div class="head rv">
       <span class="kicker">💎 الأسعار</span>
       <h2>ابدأ مجانًا،<br><span class="g">واشترك لما تقتنع</span></h2>
-      <p>باقات شهرية من غير عقود، والواتساب جوه كل الباقات. ابدأ بـ «المجانية»: 7 أيام بكل المميزات ببلاش.</p>
+      <p>باقات شهرية من غير عقود، والواتساب جوه كل الباقات. ابدأ بـ «المجانية»: 7 أيام ببلاش، منهم يومين واتساب.</p>
     </div>
     <div class="plans" id="plans">
       <div class="pc sk" aria-hidden="true"></div><div class="pc sk" aria-hidden="true"></div><div class="pc sk" aria-hidden="true"></div>
     </div>
+    <div class="pdots" id="pdots" aria-label="الباقات"></div>
     <div class="pnotes rv">
-      <span class="pn">🎁 «المجانية»: 7 أيام بكل المميزات و500 رسالة</span>
+      <span class="pn">🎁 «المجانية»: 7 أيام و500 رسالة، منهم يومين واتساب</span>
       <span class="pn">📱 الواتساب جوه كل الباقات، من غير اشتراك زيادة</span>
-      <span class="pn">💳 InstaPay أو أورانج كاش</span>
+      <span class="pn">💳 InstaPay أو أورانج كاش، وبنفعّل الباقة خلال 3 ساعات من التحويل</span>
     </div>
     <p class="more"><a href="pricing.html">قارن الباقات بالتفصيل ←</a> · <button class="linkbtn" type="button" data-chat="أنهي باقة تناسب متجري؟">اسأل المساعد أنهي باقة تناسبك</button></p>
   </div>
@@ -833,13 +890,13 @@
       <h2>عندك سؤال؟</h2>
     </div>
     <div class="faq rv">
-      <details><summary>أقدر أجرّب قبل ما أدفع؟</summary><p>أيوه. سجّل في دقيقة، واختار «المجانية» من «باقتي»: 7 أيام ببلاش، مرة واحدة، فيها 500 رسالة تختبر بيها المساعد على داتا متجرك، ومن غير كارت. والواتساب: يومين ببلاش من أول ما تربط رقمك. بعد الـ 7 أيام، أو لما الرسايل تخلص، حسابك بيتقفل لحد ما تشترك في باقة، وكل داتاك بتفضل محفوظة.</p></details>
+      <details><summary>أقدر أجرّب قبل ما أدفع؟</summary><p>أيوه. سجّل في دقيقة، وبعدها دوسة واحدة على «المجانية» في «باقتي» والتجربة تبدأ: 7 أيام ببلاش، منهم يومين واتساب، مرة واحدة، فيها 500 رسالة تختبر بيها المساعد على داتا متجرك، ومن غير كارت. اليومين بتوعك على الواتساب بيبدأوا من أول ما تربط رقمك، وطول الـ 7 أيام المساعد بيرد على موقعك والمسنجر والإنستجرام. بعد الـ 7 أيام، أو لما الرسايل تخلص، حسابك بيتقفل لحد ما تشترك في باقة، وكل داتاك بتفضل محفوظة.</p></details>
       <details><summary>بيشتغل مع Shopify و EasyOrders؟</summary><p>أيوه. تربط متجرك والمنتجات والأسعار والمقاسات والمخزون بتتسحب وتتحدث لوحدها. وكمان بيشتغل على أي موقع تاني بسطر كود واحد (WordPress وسلة وزد وغيرهم)، أو من غير موقع خالص بلينك شات تحطه في البايو.</p></details>
       <details><summary>لازم يكون عندي متجر إلكتروني؟</summary><p>لأ. عيادة أو أكاديمية أو شركة أو مطعم: ارفع داتا نشاطك (خدمات، أسعار، مواعيد، أسئلة شائعة) والمساعد يرد على عملائك منها. الربط بالمتاجر اختياري.</p></details>
       <details><summary>الواتساب بيشتغل إزاي؟</summary><p>بتربط رقم واتساب متجرك في دقيقة بمسح QR، أو بكود من نفس الموبايل، ونفس المساعد بنفس الداتا يرد على زباينك هناك. الواتساب جوه كل الباقات من غير اشتراك زيادة، وفي التجربة المجانية بتاخد يومين واتساب ببلاش من أول ما تربط رقمك. ولو رديت إنت بنفسك على زبون، المساعد بيسكت ربع ساعة ويسيبلك المحادثة.</p></details>
       <details><summary>محتاج مبرمج أو خبرة تقنية؟</summary><p>لأ. الواتساب بمسح QR أو بكود من نفس الموبايل، وماسنجر وإنستجرام بخطوات بالصور أو نربطهالك إحنا، و«لينك الشات» بتنسخه وتحطه في البايو. ولو عندك موقع، الكود سطر واحد تنسخه، ولو محتاج حد يحطهولك كلّمنا.</p></details>
       <details><summary>ممكن المساعد يقول معلومة غلط؟</summary><p>المساعد بيرد من داتاك بس، ومابيألّفش أسعار ولا عروض. ولو حاجة مش موجودة في داتاك بيقول إنه مش متأكد منها، وتقدر تخليه يبلّغك لما زبون يحتاج يكلّمك بنفسك.</p></details>
-      <details><summary>بدفع إزاي؟ وأقدر أغيّر الباقة؟</summary><p>مفيش دفع أونلاين: بتحوّل على InstaPay أو أورانج كاش وإحنا بنفعّل الباقة على حسابك. ومن «باقتي» في لوحتك تقدر ترقّي أو تنزل لباقة تانية في أي وقت، من غير عقود.</p></details>
+      <details><summary>بدفع إزاي؟ وأقدر أغيّر الباقة؟</summary><p>بتحوّل على InstaPay أو أورانج كاش، وبنفعّل الباقة على حسابك خلال 3 ساعات من التحويل، وبيوصلك تأكيد على الواتساب. ومن «باقتي» في لوحتك تقدر ترقّي أو تنزل لباقة تانية في أي وقت، من غير عقود.</p></details>
     </div>
     <p class="more">لسه عندك سؤال؟ <button class="linkbtn" type="button" data-chat="">اسأل المساعد بتاعنا 💬</button></p>
   </div>
@@ -858,13 +915,11 @@
         <button class="btn ghost-light" type="button" data-flow="signup">💬 اعمل حسابك من الشات</button>
         <a class="btn wa" id="waCta" data-wa href="https://wa.me/201041775955?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%20%F0%9F%91%8B%20%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AA%D8%B1%20%D8%B9%D9%86%20Sellybot" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.3-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.4 9.8 10.1 5.2 16 5.2s10.6 4.6 10.6 10.4S21.9 26.1 16 26.1zm5.8-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.6.1-.2.1-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>كلّمنا على واتساب</a>
       </div>
-      <p class="wa-line">📱 أو كلّمنا مباشرة على واتساب: <a data-wa href="https://wa.me/201041775955?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%20%F0%9F%91%8B%20%D8%AC%D8%A7%D9%8A%20%D9%85%D9%86%20%D8%B5%D9%81%D8%AD%D8%A9%20Sellybot%20%D9%88%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AA%D8%B1" target="_blank" rel="noopener"><b class="num" data-wa-num>0104 177 5955</b></a></p>
     </div>
   </div>
 </section>
 </main>
 
-<a class="wa-float" id="waFloat" data-wa href="https://wa.me/201041775955?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%20%F0%9F%91%8B%20%D8%AC%D8%A7%D9%8A%20%D9%85%D9%86%20%D8%B5%D9%81%D8%AD%D8%A9%20Sellybot%20%D9%88%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AA%D8%B1" target="_blank" rel="noopener" aria-label="كلّمنا على واتساب"><span class="ic"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.3-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.4 9.8 10.1 5.2 16 5.2s10.6 4.6 10.6 10.4S21.9 26.1 16 26.1zm5.8-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.6.1-.2.1-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg></span><span class="lb">كلّمنا على واتساب<small class="num" data-wa-num>0104 177 5955</small></span></a>
 
 <footer>
   <div class="wrap foot">
@@ -872,7 +927,7 @@
       <svg viewBox="12 2 60 72" aria-hidden="true"><path d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15" fill="none" stroke="#E8774A" stroke-width="9" stroke-linecap="round"/><path d="M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/></svg>
       <b>Selly<span>bot</span></b>
     </a>
-    <nav><a href="about.html">من نحن وخدماتنا</a><a href="pricing.html">الباقات والأسعار</a><a href="download.html">برنامج الكمبيوتر</a><a href="reviews.html">آراء التجار</a><a href="privacy.html">الخصوصية</a><a href="dashboard.html">دخول</a></nav>
+    <nav><a href="about.html">من نحن وخدماتنا</a><a href="pricing.html">الباقات والأسعار</a><a href="download.html">برنامج الكمبيوتر</a><a href="reels.html">ريلز</a><a href="reviews.html">آراء التجار</a><a href="privacy.html">الخصوصية</a><a href="dashboard.html">دخول</a></nav>
     <span class="social"><a class="fb" href="https://www.facebook.com/profile.php?id=61596532536711" target="_blank" rel="noopener" aria-label="Sellybot على فيسبوك" title="Sellybot على فيسبوك"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg></a><a class="ig" href="https://www.instagram.com/sellybot.app/" target="_blank" rel="noopener" aria-label="Sellybot على إنستجرام" title="Sellybot على إنستجرام"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg></a><a class="tt" href="https://www.tiktok.com/@sellybot" target="_blank" rel="noopener" aria-label="Sellybot على تيك توك" title="Sellybot على تيك توك"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg></a></span>
     <a class="foot-wa" data-wa href="https://wa.me/201041775955?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%20%F0%9F%91%8B%20%D8%AC%D8%A7%D9%8A%20%D9%85%D9%86%20%D8%B5%D9%81%D8%AD%D8%A9%20Sellybot%20%D9%88%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AA%D8%B1" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.3-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.4 9.8 10.1 5.2 16 5.2s10.6 4.6 10.6 10.4S21.9 26.1 16 26.1zm5.8-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.6.1-.2.1-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg><span>واتساب: <b class="num" data-wa-num>0104 177 5955</b></span></a>
     <span>منتج مصري · © <span id="yr">2026</span> Sellybot</span>
@@ -899,7 +954,6 @@
   var nav = $("nav");
   window.addEventListener("scroll", function () { nav.classList.toggle("scrolled", scrollY > 8); }, { passive: true });
 
-  setTimeout(function () { $("waFloat").classList.add("on"); }, 1400);
 
   // already signed in (or just signed up / logged in from the chat): the bar's login button becomes «لوحة التحكم»
   function signedInBar() {
@@ -1094,40 +1148,70 @@
   // ---------- pricing from the live plans ----------
   // «السعر القديم»: while the offer is open, the first months stay at today's price (api/plans.ashx oldOffer)
   function oldOfferLine(o) {
-    if (!o) return "";
-    var day = new Date(o.day).toLocaleDateString("ar-EG", { day: "numeric", month: "long" });
-    var m = o.months === 1 ? "شهر" : (o.months || 0).toLocaleString("ar-EG") + " شهور";
+    if (!o || (o.until && new Date(o.until) <= new Date())) return "";   // the offer ended: the line goes, even on a page left open
+    var day = new Date(o.day).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" });
+    var m = o.months === 1 ? "شهر" : fmt(o.months) + " شهور";
     return '<div class="old-offer">🔒 اشترك لحد ' + day + '، وجدّد بنفس السعر أول ' + m + ' في باقتك</div>';
   }
   var oldOffer = null;
+  // The cards were 4,300 px on a phone (the CRO review, 2026-12-04): now the price, one number for the messages, the channels the same way
+  // on every card (api/plans.ashx channels), the 3-4 lines that tell the plans apart, and the gift. The whole list is on pricing.html.
+  var SAME = /مساعد ذكي بيرد|الواتساب جوه الباقة|المسنجر والإنستجرام|ماسنجر وإنستجرام|تيليجرام|رسايل أكتر|أكبر عدد رسايل|ابعت عروضك/;
+  var CH = { messenger: "ماسنجر", instagram: "إنستجرام", telegram: "تيليجرام" };
+  function chips(p) {
+    var on = p.channels || ["messenger", "instagram", "telegram"];   // a server from before: every plan had them
+    return '<div class="chs" aria-label="بيرد على"><span class="w">واتساب</span>' + on.map(function (c) { return CH[c] ? "<span>" + CH[c] + "</span>" : ""; }).join("") + "<span>موقعك</span></div>";
+  }
+  function offerEnd(d) {
+    if (!d || !d.endsAt) return "";
+    var e = new Date(d.endsAt); if (isNaN(e) || e <= new Date()) return "";
+    return '<div class="until">العرض لحد ' + e.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" }) + "</div>";
+  }
   function planCard(p) {
-    var d = p.discount, label = d ? (d.label || (d.type === "percent" ? "خصم " + fmt(d.value) + "%" : "وفّر " + fmt(d.value) + " ج.م")) : "";
-    var price = p.finalPrice != null ? p.finalPrice : p.priceEgp, old = p.priceEgp > price ? p.priceEgp : 0;
-    var m = p.messages || {}, lo = m.large, hi = m.small;
+    var d = p.discount, price = p.finalPrice != null ? p.finalPrice : p.priceEgp, old = p.priceEgp > price ? p.priceEgp : 0;
+    if (d && d.endsAt && new Date(d.endsAt) <= new Date()) { price = p.priceEgp; old = 0; d = null; }   // ended while the page was open
+    var mid = (p.messages || {}).medium, gift = "", lines = [];
+    (p.features || []).forEach(function (f) {
+      var t = String(f || "").trim(); if (!t) return;
+      if (/^🎁/.test(t)) { gift = gift || t; return; }
+      if (!SAME.test(t) && lines.length < 4) lines.push(t);
+    });
     return '<div class="pc' + (p.isFeatured ? " feat" : "") + ' rv">' +
-      (p.isFeatured ? '<span class="badge">⭐ الأكثر طلبًا</span>' : "") + (d ? '<span class="badge d">🔥 ' + esc(label) + "</span>" : "") +
+      (p.isFeatured ? '<span class="badge">⭐ الأكثر طلبًا</span>' : "") + (old ? '<span class="badge d">🔥 وفّر ' + fmt(old - price) + " ج.م</span>" : "") +
       "<h3>" + esc(p.name) + '</h3><div class="ds">' + esc(p.description || "") + "</div>" +
-      '<div class="pr"><b>' + fmt(price) + "</b><small>ج.م / شهريًا</small>" + (old ? "<s>" + fmt(old) + "</s>" : "") + "</div>" + (p.noDiscounts ? "" : oldOfferLine(oldOffer)) +
-      (lo && hi ? '<div class="mq"><span>💬</span><div><b>من ' + fmt(lo) + " لـ " + fmt(hi) + " رسالة</b> في الشهر<small>تقريبًا، حسب حجم داتا متجرك</small></div></div>" : "") +
-      "<ul>" + (p.features || []).map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("") + "</ul>" +
+      '<div class="pr"><b>' + fmt(price) + "</b><small>ج.م / شهريًا</small>" + (old ? "<s>" + fmt(old) + "</s>" : "") + "</div>" + offerEnd(d) +
+      (p.noDiscounts ? "" : oldOfferLine(oldOffer)) +
+      (mid ? '<div class="mq"><span>💬</span><div><b>حوالي ' + fmt(mid) + " رسالة</b> في الشهر<small>لمتجر متوسط الحجم</small></div></div>" : "") +
+      chips(p) +
+      "<ul>" + lines.map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("") + "</ul>" +
+      (gift ? '<div class="gift">' + esc(gift) + "</div>" : "") +
       '<a class="btn ' + (p.isFeatured ? "primary" : "ghost") + '" href="dashboard.html?signup=1">اشترك في الباقة</a></div>';
   }
-  // «المجانية»: every plan's features, 7 days and 500 replies, once per store; it starts from «باقتي» after signing up
+  // «المجانية»: 7 days and 500 replies, once per store; it starts with one tap in «باقتي» after signing up (FreeTrial.cs)
   function freeCard(plans, tr) {
-    tr = tr || {}; var days = tr.days || 7, msgs = tr.messages || 500, seen = {}, F = [];
-    plans.forEach(function (p) {
-      (p.features || []).forEach(function (f) {
-        var t = String(f || "").trim();
-        if (!t || seen[t] || /^كل مميزات|«متجري» ببلاش|رسايل أكتر|أكبر عدد رسايل|الواتساب جوه الباقة|أولوية في الدعم|دعم مباشر/.test(t)) return;
-        seen[t] = 1; F.push(t);
-      });
-    });
+    tr = tr || {}; var days = tr.days || 7, msgs = tr.messages || 500;
     return '<div class="pc free rv"><span class="badge">🎁 ببلاش</span><div class="fr"><div>' +
-      '<h3>المجانية</h3><div class="ds">جرّب Sellybot بكل مميزاته على متجرك قبل ما تدفع أي حاجة</div>' +
-      '<div class="pr"><b>ببلاش</b><small>لمدة ' + fmt(days) + ' أيام</small></div>' +
-      '<div class="mq"><span>💬</span><div><b>' + fmt(msgs) + ' رسالة</b> بحد أقصى<small>مرة واحدة لكل متجر، من غير كارت ولا تحويل</small></div></div>' +
-      '<a class="btn" href="dashboard.html?signup=1">🎁 ابدأ مجانًا</a></div>' +
-      '<ul>' + F.map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("") + '</ul></div></div>';
+      '<h3>المجانية</h3><div class="ds">جرّب Sellybot على متجرك قبل ما تدفع أي حاجة</div>' +
+      '<div class="pr"><b>ببلاش</b><small>لمدة ' + fmt(days) + ' أيام، منهم يومين واتساب</small></div>' +
+      '<div class="mq"><span>💬</span><div><b>' + fmt(msgs) + ' رسالة</b> بحد أقصى<small>مرة واحدة لكل متجر، من غير كارت ولا تحويل</small></div></div></div><div>' +
+      '<p class="how">بعد ما تعمل حسابك، <b>دوسة واحدة على «المجانية»</b> في «باقتي» والتجربة تبدأ. اليومين بتوع الواتساب بيبدأوا من أول ما تربط رقمك.</p>' +
+      '<a class="btn" href="dashboard.html?signup=1">🎁 ابدأ مجانًا</a></div></div></div>';
+  }
+  // a phone: dots under the sliding cards (where you are, and a tap goes to that card)
+  function planDots() {
+    var box = $("plans"), dots = $("pdots"), cards = box.querySelectorAll(".pc");
+    dots.innerHTML = Array.prototype.map.call(cards, function (c, i) {
+      var h = c.querySelector("h3"); return '<button type="button" aria-label="' + esc(h ? h.textContent : "باقة " + (i + 1)) + '"></button>';
+    }).join("");
+    var bs = dots.querySelectorAll("button");
+    function mark() {
+      var mid = box.getBoundingClientRect().left + box.clientWidth / 2, best = 0, gap = 1e9;
+      cards.forEach(function (c, i) { var r = c.getBoundingClientRect(), g = Math.abs(r.left + r.width / 2 - mid); if (g < gap) { gap = g; best = i; } });
+      bs.forEach(function (b, i) { b.classList.toggle("on", i === best); b.setAttribute("aria-current", i === best ? "true" : "false"); });
+    }
+    bs.forEach(function (b, i) { b.onclick = function () { cards[i].scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest", inline: "center" }); }; });
+    var raf = 0; box.addEventListener("scroll", function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; mark(); }); }, { passive: true });
+    mark();
   }
   function plansFailed() {
     $("plans").innerHTML = '<div class="pc" style="grid-column:1/-1;text-align:center;align-items:center;gap:12px"><b style="font-size:18px">الأسعار بتبدأ من باقة شهرية من غير عقود</b><a class="btn primary" href="pricing.html" style="width:auto">شوف الأسعار</a></div>';
@@ -1136,11 +1220,40 @@
     var plans = (d && d.plans) || []; oldOffer = d && d.oldOffer;
     if (!plans.length) { plansFailed(); return; }
     $("plans").innerHTML = freeCard(plans, d.trial) + plans.map(planCard).join("");
+    planDots();
     $("plans").querySelectorAll(".rv").forEach(function (el, i) { el.style.setProperty("--d", (i * .1) + "s"); });
     observe($("plans"));
     if (d.wa && /^\d{10,15}$/.test(d.wa)) document.querySelectorAll("[data-wa]").forEach(function (a) { a.href = a.href.replace(/wa\.me\/\d+/, "wa.me/" + d.wa); });
     if (d.whatsapp && /^0\d{10}$/.test(d.whatsapp)) document.querySelectorAll("[data-wa-num]").forEach(function (n) { n.textContent = d.whatsapp.replace(/^(\d{4})(\d{3})(\d{4})$/, "$1 $2 $3"); });
   }).catch(plansFailed);
+
+  // ---------- features: a phone shows 6, the button opens the rest ----------
+  (function () {
+    var fs = $("feats"), b = $("featsMore"); $("featsN").textContent = fs.querySelectorAll(".fc").length;
+    b.onclick = function () { fs.classList.remove("short"); var x = fs.querySelectorAll(".fc")[6]; if (x) x.querySelector("h3").setAttribute("tabindex", "-1"), x.querySelector("h3").focus({ preventScroll: true }); };
+  })();
+
+  // ---------- real reviews (api/rate.ashx): the section shows only when one has words; no made-up numbers ----------
+  fetch("api/rate.ashx?action=list", { credentials: "same-origin" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+    var list = ((d && d.reviews) || []).filter(function (v) { return v.stars >= 4 && String(v.text || "").trim(); }).slice(0, 3);
+    if (list.length) {
+      $("revs").className = "revs n" + list.length;
+      $("revs").innerHTML = list.map(function (v, i) {
+        var who = v.anon || !v.name ? "تاجر على Sellybot" : v.name, at = v.at ? new Date(v.at).toLocaleDateString("ar-EG-u-nu-latn", { month: "long", year: "numeric" }) : "";
+        return '<figure class="rev rv" style="--d:' + (i * .08) + 's"><div class="st" role="img" aria-label="' + v.stars + ' من 5">' + "★".repeat(v.stars) + "<i>" + "★".repeat(5 - v.stars) + "</i></div>" +
+          "<blockquote>«" + esc(String(v.text).trim()) + "»</blockquote><figcaption><span class=\"av\" aria-hidden=\"true\">" + esc(who.trim().charAt(0)) + "</span><span><b>" + esc(who) + "</b>" + (at ? "<br>" + esc(at) : "") + "</span></figcaption></figure>";
+      }).join("");
+      $("reviews").hidden = false; observe($("reviews"));
+    }
+    // next to the promise up top: the real average, once enough merchants rated
+    if (d && d.count >= 3 && d.avg) { var c = $("rateChip"); c.textContent = "⭐ " + (Math.round(d.avg * 10) / 10) + " من 5 من " + fmt(d.count) + " تاجر"; c.hidden = false; }
+  }).catch(function () {});
+
+  // ---------- a phone: the chat button covered the prices, so it steps aside while the plans are on screen ----------
+  onScreen($("plans"), function (on) { var c = window.storeChats && window.storeChats.sellybot; if (c && c.away) c.away(on && innerWidth < 900); }, .15);
+
+  // ---------- the ads (pixel.js): a tap on a WhatsApp link is a «Contact» ----------
+  document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("a[data-wa]"); if (a && window.sbTrack) window.sbTrack("Contact", { content_name: "whatsapp" }); });
 
   // ---------- final band: a few rising sparks ----------
   if (!reduce) {
@@ -1155,7 +1268,7 @@
   }
 })();
 </script>
-<script src="widget.js?v=20261203k" data-store="sellybot" defer></script>
+<script src="widget.js?v=20261204d" data-store="sellybot" defer></script>
 <script>
 // «🎯 من الإعلان للاشتراك» (Funnel.cs): one visit per tab session, from an ad or not (fbclid / utm / Meta's _fbc cookie); nothing about the visitor is kept
 (function () { try { if (sessionStorage.getItem("sb-hit-start")) return; sessionStorage.setItem("sb-hit-start", "1"); } catch (e) {}

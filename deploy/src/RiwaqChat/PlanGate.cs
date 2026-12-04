@@ -137,6 +137,15 @@ namespace RiwaqChat
             return false;
         }
 
+        // Does this plan include the feature (its minimum is this plan or a lower one; no minimum = every plan)? The pricing cards say
+        // the channels from it (the CRO review, 2026-12-04: «الاقتصادية» listed Messenger and Instagram and «الأساسية» didn't).
+        public static bool PlanHas(SqlConnection c, int planId, string feature, List<PlanInfo> all = null)
+        {
+            all = all ?? Billing.Plans(c, true);
+            int minId = MinPlanId(c, feature), minRank = minId > 0 ? all.FindIndex(p => p.Id == minId) : -1, rank = all.FindIndex(p => p.Id == planId);
+            return minRank < 0 || (rank >= 0 && rank >= minRank);
+        }
+
         // What the dashboard shows (the user's rule, 2026-11-23): each store sees only its own plan's features, in the menu and inside
         // the pages; a feature its plan doesn't include is hidden, not shown locked (plans are compared and upgraded from «باقتي» alone).
         //   - the free trial: everything;

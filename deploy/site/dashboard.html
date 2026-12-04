@@ -5316,7 +5316,7 @@
 </div>
 <script src="whats-new.js"></script>
 <script src="feat-icons.js"></script>
-<script src="widget.js?v=20261203k" data-art-only="1"></script>
+<script src="widget.js?v=20261204d" data-art-only="1"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -6045,7 +6045,7 @@
       : '<span class="st-pill answered">شغالة · فاضل ' + daysAr(p.daysLeft) + '</span>';
     $("myPlan").innerHTML = '<div class="mp-in">' +
       '<div class="mp-a"><div class="mp-k">باقتك الحالية</div><div class="mp-name">' + esc(p.name || "التجربة المجانية") + '</div>' + status +
-      '<p class="mp-desc">' + (p.name ? (p.expired ? "خلصت يوم " + dateAr(p.endsAt) + ". المساعد متوقف لحد ما تجدد." : "بتخلص يوم " + dateAr(p.endsAt) + "، وبعدها المساعد بيتوقف لحد ما تجدد.") : tu.trialStarted === false ? "لسه مابدأتش التجربة المجانية. دوس «🎁 ابدأ التجربة المجانية» في كارت «المجانية» تحت: " + daysAr(tu.trialDays || 7) + " بكل المميزات ولحد " + fmt(tu.msgLimit) + " رسالة، ببلاش ومرة واحدة. أو اشترك في باقة على طول."
+      '<p class="mp-desc">' + (p.name ? (p.expired ? "خلصت يوم " + dateAr(p.endsAt) + ". المساعد متوقف لحد ما تجدد." : "بتخلص يوم " + dateAr(p.endsAt) + "، وبعدها المساعد بيتوقف لحد ما تجدد.") : tu.trialStarted === false ? "لسه مابدأتش التجربة المجانية. دوس «🎁 ابدأ التجربة المجانية» في كارت «المجانية» تحت: " + daysAr(tu.trialDays || 7) + "، منهم يومين واتساب، ولحد " + fmt(tu.msgLimit) + " رسالة، ببلاش ومرة واحدة. أو اشترك في باقة على طول."
         : tu.trialEnded ? "التجربة المجانية خلصت يوم " + dateAr(tu.trialEnds) + "، والمساعد واقف ومش بيرد على زباينك. اختار باقة واشترك ويرجع يشتغل على طول."
         : "تجربة مجانية لمدة " + daysAr(tu.trialDays || 7) + "، مرة واحدة بس: " + fmt(tu.msgLimit) + " رسالة لحد يوم " + dateAr(tu.trialEnds) + " عشان تختبر المساعد على داتا متجرك. بعدها المساعد بيقف لحد ما تشترك في باقة.") + '</p>' +
       (p.name && !p.expired && pct >= 80 ? '<p class="mp-note warn">⚠️ رصيد الشهر ده قرب يخلص. زوّد الرصيد عشان المساعد مايقفش قبل آخر الشهر.</p>' : '') +
@@ -6360,7 +6360,7 @@
     catch (e) { b.disabled = false; b.textContent = "🎁 ابدأ التجربة المجانية"; toast(e.message); if (e.code === "trial_taken") refreshMe(); return; }
     if (d && d.me) me = d.me;
     adsTick();   // Meta's StartTrial from the page too (the server sent its copy; the same id)
-    toast("🎉 التجربة المجانية بدأت: " + daysAr(d.days || 7) + " بكل المميزات ولحد " + fmt(d.messages || 500) + " رسالة");
+    toast("🎉 التجربة المجانية بدأت: " + daysAr(d.days || 7) + "، منهم يومين واتساب، ولحد " + fmt(d.messages || 500) + " رسالة");
     render(); go("home");
     // the first visit's next step: «🧭 ابدأ هنا» opens by itself, once (it only opened on a tap: the CRO review, 2026-12-03)
     setTimeout(function () { if ($("gdBox").hidden && $("newsBox").hidden) gdOpen(); }, 900);
@@ -7137,7 +7137,7 @@
     // a new web account that hasn't picked «المجانية» yet (FreeTrial.cs): a welcome, never «خلصت»; the button goes to its card
     else if (!pl.name && me.usage.trialStarted === false && me.usage.trialCan) {
       bn("", "🎁", "أهلاً بيك في Sellybot! ابدأ تجربتك المجانية",
-        asked ? "طلب الاشتراك وصلنا وبيتراجع، والمساعد هيشتغل أول ما نتأكد من الدفع." : daysAr(me.usage.trialDays || 7) + " بكل المميزات ولحد " + fmt(me.usage.msgLimit) + " رسالة، ببلاش ومرة واحدة. أو اختار باقة.",
+        asked ? "طلب الاشتراك وصلنا وبيتراجع، والمساعد هيشتغل أول ما نتأكد من الدفع." : daysAr(me.usage.trialDays || 7) + "، منهم يومين واتساب، ولحد " + fmt(me.usage.msgLimit) + " رسالة، ببلاش ومرة واحدة. أو اختار باقة.",
         asked ? "شوف الطلب" : "🎁 ابدأ التجربة المجانية");
       var fc = pb.querySelector(".bn-cta");
       if (fc && !asked) fc.removeAttribute("data-goto");   // not the page-wide «go to the tab» (it draws the plans again under the scroll)
@@ -11049,7 +11049,7 @@
     if (lk.why === "start") {
       var tu0 = me.usage || {};
       $("acLockCard").innerHTML = '<div class="lk-big" aria-hidden="true">🎁</div><h2>حسابك جاهز! ابدأ تجربتك المجانية</h2>' +
-        '<p>اختار «المجانية» من «باقتي»: ' + daysAr(tu0.trialDays || 7) + ' بكل المميزات ولحد ' + fmt(tu0.msgLimit || 500) + ' رسالة، ببلاش ومن غير كارت. أو اشترك في باقة على طول.</p>' +
+        '<p>اختار «المجانية» من «باقتي»: ' + daysAr(tu0.trialDays || 7) + '، منهم يومين واتساب، ولحد ' + fmt(tu0.msgLimit || 500) + ' رسالة، ببلاش ومن غير كارت. أو اشترك في باقة على طول.</p>' +
         '<div class="lk-acts"><button class="btn" type="button" data-lk="plan">🎁 ابدأ مجانًا</button>' +
         '<button class="btn ghost" type="button" data-lk="support">💬 كلّم الدعم</button></div>' +
         (asked ? '<div class="lk-wait">⏳ طلبك وصلنا وبيتراجع. أول ما نتأكد من الدفع حسابك بيفتح لوحده.</div>' : "");
