@@ -2027,7 +2027,7 @@
     $("wbHealth").innerHTML = !b.secretSet ? row("الحالة", "مستني المفتاح") : !w.at ? row("الحالة", "لسه ماتكشفش عليه (خلال 3 دقايق)") :
       row("الحالة", w.downSince ? "مش بيرد " + esc(ago(w.downSince)) + (w.error ? " (" + esc(w.error) + ")" : "") : "شغال ✓", w.downSince ? "bad" : "good") +
       row("آخر كشف", esc(wbAgo(w.at))) + (w.okAt && w.downSince ? row("آخر مرة كان شغال", esc(wbAgo(w.okAt))) : "") +
-      row("الأرقام", fmt(w.numbers || 0) + " (مربوط منهم " + fmt(w.linked || 0) + ")" + (w.lost ? ' <small>· ' + fmt(w.lost) + ' اتفصل</small>' : ""), w.lost ? "bad" : "") +
+      row("الأرقام", fmt(w.numbers || 0) + " (مربوط منهم " + fmt(w.linked || 0) + ")" + (w.lost ? '، <small>' + fmt(w.lost) + ' اتفصل</small>' : ""), w.lost ? "bad" : "") +
       (w.rss ? row("الرام", fmt(w.rss) + " ميجا") : "") + (w.version ? row("النسخة", esc(w.version)) : "");
     wbWarn(w);
     if (document.activeElement !== $("waPrice")) $("waPrice").value = d.price || "";

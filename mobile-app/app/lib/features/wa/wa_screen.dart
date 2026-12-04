@@ -364,7 +364,7 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
           InfoRow('آخر كشف', value: _ago(w.s('at'))),
           if (w.s('okAt').isNotEmpty && down.isNotEmpty) InfoRow('آخر مرة كان شغال', value: _ago(w.s('okAt'))),
           InfoRow('الأرقام',
-              child: v('${fmt(w.i('numbers'))} (مربوط منهم ${fmt(w.i('linked'))})${w.i('lost') > 0 ? ' · ${fmt(w.i('lost'))} اتفصل' : ''}', w.i('lost') > 0 ? s.err : null)),
+              child: v('${fmt(w.i('numbers'))} (مربوط منهم ${fmt(w.i('linked'))})${w.i('lost') > 0 ? '، ${fmt(w.i('lost'))} اتفصل' : ''}', w.i('lost') > 0 ? s.err : null)),
           if (w.i('rss') > 0) InfoRow('الرام', value: '${fmt(w.i('rss'))} ميجا'),
           if (w.s('version').isNotEmpty) InfoRow('النسخة', value: w.s('version')),
         ],
