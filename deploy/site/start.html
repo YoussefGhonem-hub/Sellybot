@@ -1149,7 +1149,7 @@
   // «السعر القديم»: while the offer is open, the first months stay at today's price (api/plans.ashx oldOffer)
   function oldOfferLine(o) {
     if (!o || (o.until && new Date(o.until) <= new Date())) return "";   // the offer ended: the line goes, even on a page left open
-    var day = new Date(o.day).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" });
+    var day = new Date(o.day).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", timeZone: "UTC" });
     var m = o.months === 1 ? "شهر" : fmt(o.months) + " شهور";
     return '<div class="old-offer">🔒 اشترك لحد ' + day + '، وجدّد بنفس السعر أول ' + m + ' في باقتك</div>';
   }
@@ -1165,7 +1165,8 @@
   function offerEnd(d) {
     if (!d || !d.endsAt) return "";
     var e = new Date(d.endsAt); if (isNaN(e) || e <= new Date()) return "";
-    return '<div class="until">العرض لحد ' + e.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" }) + "</div>";
+    // the day as the admin set it (saved as that day's 23:59:59 UTC; Cairo's clock would already say the next day)
+    return '<div class="until">العرض لحد ' + e.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", timeZone: "UTC" }) + "</div>";
   }
   function planCard(p) {
     var d = p.discount, price = p.finalPrice != null ? p.finalPrice : p.priceEgp, old = p.priceEgp > price ? p.priceEgp : 0;
