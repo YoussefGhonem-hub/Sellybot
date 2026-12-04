@@ -155,6 +155,25 @@
   .me{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px 4px 4px;font-size:13px}
   .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand2))}
   .menu-btn{display:none}
+  /* 🔔 (2026-12-04): what happened lately (the app's bell), unread since it was last opened */
+  .bell-w{position:relative}
+  .bell-btn{position:relative}
+  .bell-btn[aria-expanded="true"]{border-color:var(--brand)}
+  .bell-n{position:absolute;top:-5px;inset-inline-end:-6px;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--err,#d64545);color:#fff;font-size:11.5px;font-weight:700;display:grid;place-items:center;border:2px solid var(--bg)}
+  .bell-pop{position:absolute;top:calc(100% + 10px);left:0;width:min(400px,calc(100vw - 24px));max-height:min(560px,calc(100vh - 90px));display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--lift);z-index:40;overflow:hidden;animation:fadeUp .18s}
+  .bell-h{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .bell-h b{font-size:15px}
+  .bell-l{overflow:auto;overscroll-behavior:contain}
+  .bell-i{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:right;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);padding:11px 14px;cursor:pointer;font:inherit}
+  .bell-i:hover{background:var(--soft)}
+  .bell-i b{font-size:13.5px;font-weight:600;line-height:1.5}
+  .bell-i small{grid-column:1;color:var(--muted);font-size:12.5px;line-height:1.6;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .bell-i time{grid-row:1;grid-column:2;color:var(--muted);font-size:12px;white-space:nowrap}
+  .bell-i.new{background:color-mix(in srgb,var(--brand) 8%,transparent)}
+  .bell-i.new b:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--brand);margin-inline-end:7px;vertical-align:middle}
+  .bell-i.done b{color:var(--muted);font-weight:500}
+  .bell-e{padding:26px 14px;text-align:center;color:var(--muted);font-size:13.5px}
+  @media (max-width:640px){.bell-pop{position:fixed;top:62px;left:10px;right:10px;width:auto}}
   /* big screens: the page grows up to 1680px and sits in the middle; the top bar lines up with it */
   .content{padding:22px 24px 60px;max-width:1680px;width:100%;margin-inline:auto}
   .top{padding-inline:max(24px,calc((100% - 1680px) / 2 + 24px))}
@@ -609,35 +628,44 @@
     <nav class="nav" id="nav">
       <div class="nav-ind" id="navInd"></div>
       <button data-go="home"><span class="ic">📊</span>الرئيسية</button>
-      <button data-go="stores"><span class="ic">🏪</span>المتاجر والمستخدمين</button>
       <div class="ng" data-g="mer">
         <button class="ngh" type="button" aria-expanded="false" aria-controls="ngMer"><span class="ic">👥</span>التجار<span class="ngx"><span class="count" hidden>0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
         <div class="ngb" id="ngMer"><div>
-          <button data-go="mphones"><span class="ic">📱</span>أرقام التجار والرسايل</button>
+          <button data-go="stores"><span class="ic">🏪</span>المتاجر والمستخدمين</button>
           <button data-go="mact"><span class="ic">📈</span>نشاط التجار</button>
           <button data-go="cro"><span class="ic">🎯</span>من الإعلان للاشتراك <span class="count" id="croCount" hidden>0</span></button>
-          <button data-go="mnote"><span class="ic">🔔</span>إشعار للأبلكيشن</button>
           <button data-go="mrev"><span class="ic">⭐</span>آراء التجار <span class="count" id="mrCount" hidden>0</span></button>
+          <button data-go="support"><span class="ic">🎧</span>الدعم الفني <span class="count" id="tkCount" hidden>0</span></button>
         </div></div>
       </div>
-      <button data-go="support"><span class="ic">🎧</span>الدعم الفني <span class="count" id="tkCount" hidden>0</span></button>
       <div class="ng" data-g="money">
         <button class="ngh" type="button" aria-expanded="false" aria-controls="ngMoney"><span class="ic">🏦</span>الفلوس والباقات<span class="ngx"><span class="count" hidden>0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
         <div class="ngb" id="ngMoney"><div>
-          <button data-go="money"><span class="ic">💰</span>المكسب والتكلفة</button>
           <button data-go="reqs"><span class="ic">📥</span>طلبات الاشتراك <span class="count" id="rqCount" hidden>0</span></button>
           <button data-go="subs"><span class="ic">🧾</span>الاشتراكات والإيرادات</button>
           <button data-go="plans"><span class="ic">💎</span>الباقات والخصومات</button>
+          <button data-go="money"><span class="ic">💰</span>المكسب والتكلفة</button>
+        </div></div>
+      </div>
+      <div class="ng" data-g="wa">
+        <button class="ngh" type="button" aria-expanded="false" aria-controls="ngWa"><span class="ic">🟢</span>الواتساب<span class="ngx"><span class="count" hidden>0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+        <div class="ngb" id="ngWa"><div>
+          <button data-go="wa"><span class="ic">🖥️</span>سيرفر الواتساب <span class="count" id="waCount" hidden>0</span></button>
+          <button data-go="mphones"><span class="ic">📱</span>رسايل للتجار</button>
+        </div></div>
+      </div>
+      <div class="ng" data-g="social">
+        <button class="ngh" type="button" aria-expanded="false" aria-controls="ngSocial"><span class="ic">📣</span>السوشيال ميديا<span class="ngx"><span class="count" hidden>0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+        <div class="ngb" id="ngSocial"><div>
+          <button data-go="meta"><span class="ic">📨</span>مسنجر وإنستجرام <span class="count" id="mtCount" hidden>0</span></button>
+          <button data-go="posts"><span class="ic">📝</span>نشر البوستات</button>
+          <button data-go="tg"><span class="ic">✈️</span>تيليجرام</button>
         </div></div>
       </div>
       <div class="ng" data-g="feat">
-        <button class="ngh" type="button" aria-expanded="false" aria-controls="ngFeat"><span class="ic">✨</span>المميزات<span class="ngx"><span class="count" hidden>0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+        <button class="ngh" type="button" aria-expanded="false" aria-controls="ngFeat"><span class="ic">🧩</span>خدمات Sellybot<span class="ngx"><span class="count" hidden>0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
         <div class="ngb" id="ngFeat"><div>
           <button data-go="shops"><span class="ic">🛍️</span>المتاجر المؤجرة <span class="count" id="spCount" hidden>0</span></button>
-          <button data-go="wa"><span class="ic">💬</span>سيرفر الواتساب <span class="count" id="waCount" hidden>0</span></button>
-          <button data-go="meta"><span class="ic">📨</span>مسنجر وإنستجرام <span class="count" id="mtCount" hidden>0</span></button>
-          <button data-go="posts"><span class="ic">📣</span>نشر البوستات</button>
-          <button data-go="tg"><span class="ic">✈️</span>تيليجرام</button>
           <button data-go="sc"><span class="ic">💬</span>محادثاتي</button>
           <button data-go="council"><span class="ic">🧠</span>فكّر معانا <span class="count" id="cnCount" hidden>0</span></button>
         </div></div>
@@ -655,6 +683,13 @@
       <button class="icon-btn menu-btn" id="menuBtn" aria-label="القائمة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <div><h1 id="pgTitle">الرئيسية</h1><div class="sub" id="pgSub"></div></div>
       <span class="space"></span>
+      <div class="bell-w">
+        <button class="icon-btn bell-btn" id="bellBtn" type="button" aria-label="الإشعارات" aria-expanded="false" aria-controls="bellPop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bell-n" id="bellN" hidden>0</span></button>
+        <div class="bell-pop" id="bellPop" role="dialog" aria-label="الإشعارات" hidden>
+          <div class="bell-h"><b>الإشعارات</b><span class="space"></span><button class="btn sm ghost" type="button" data-go="mnote">📣 ابعت إشعار للتجار</button></div>
+          <div class="bell-l" id="bellL"><div class="bell-e">ثانية واحدة...</div></div>
+        </div>
+      </div>
       <button class="icon-btn" id="themeBtn" aria-label="الوضع الفاتح / الغامق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg></button>
       <div class="me"><div class="av" id="meAv">A</div><span id="meName">admin</span></div>
       <button class="icon-btn" id="logoutBtn" aria-label="تسجيل الخروج" title="تسجيل الخروج"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 17l-5-5 5-5M10 12h11M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8"/></svg></button>
@@ -1342,6 +1377,7 @@
     var want = (location.hash || "#home").slice(1);
     go(["home", "money", "stores", "mphones", "mact", "cro", "mnote", "plans", "reqs", "subs", "support", "wa", "meta", "tg", "sc", "council", "shops", "posts", "settings"].indexOf(want) >= 0 ? want : "home");
     api("requests", null, "&status=pending").then(function (d) { rqBadge(d.pending); }).catch(function () {});
+    bellLoad();
     api("reviews", null, "&status=new").then(function (d) { mrBadge((d.counts || {})["new"]); }).catch(function () {});   // «⭐ آراء التجار» waiting
     metaApi().then(function (d) { mtBadge(d.asksWaiting); }).catch(function () {});
     api("funnel", null, "&days=7&brief=1").then(croBadge).catch(function () {});   // «🎯 من الإعلان للاشتراك»: a problem → the bar on top + the count
@@ -1359,12 +1395,12 @@
 
   // ---------- navigation ----------
   var TITLES = { home: ["الرئيسية", "نظرة عامة على المنصة الشهر ده"], money: ["المكسب والتكلفة", "بتكسب كام، بتصرف كام، وتشحن Claude بكام"], reqs: ["طلبات الاشتراك", "أصحاب المتاجر بيدفعوا ويبعتوا طلب، وانت بتوافق أو ترفض"],stores: ["المتاجر والمستخدمين", "اشتراكات، حدود، باسوردات، ودخول كصاحب متجر"], plans: ["الباقات والخصومات", "اعمل باقة، عدّلها، امسحها، أو حط عليها خصم"],
-                 mphones: ["أرقام التجار والرسايل", "رقم كل تاجر، ورسالة ليهم من واتساب Sellybot"], mact: ["نشاط التجار", "مين بيدخل، كل قد إيه، من فين، وعمل إيه"], mrev: ["آراء التجار", "تقييمات التجار لـ Sellybot: انت بتوافق قبل ما تظهر في صفحة التقييمات"], mnote: ["إشعار للأبلكيشن", "إشعار يوصل موبايلات التجار وجرس لوحة التحكم"], posts: ["النشر على فيسبوك وإنستجرام", "بوستات وفيديوهات على صفحة Sellybot وحسابه، دلوقتي أو في ميعاد"],
+                 mphones: ["رسايل للتجار", "رقم كل تاجر، ورسالة ليهم من واتساب Sellybot"], mact: ["نشاط التجار", "مين بيدخل، كل قد إيه، من فين، وعمل إيه"], mrev: ["آراء التجار", "تقييمات التجار لـ Sellybot: انت بتوافق قبل ما تظهر في صفحة التقييمات"], mnote: ["ابعت إشعار للتجار", "إشعار يوصل موبايلات التجار وجرس لوحة التحكم (من 🔔 فوق)"], posts: ["النشر على فيسبوك وإنستجرام", "بوستات وفيديوهات على صفحة Sellybot وحسابه، دلوقتي أو في ميعاد"],
                  subs: ["الاشتراكات والإيرادات", "كل اشتراك اتسجل وفلوسه"], support: ["الدعم الفني", "تذاكر أصحاب المتاجر"], wa: ["سيرفر الواتساب", "السيرفر بتاعنا، وكل رقم لأي متجر"],
                  meta: ["مسنجر وإنستجرام", "تطبيق Meta الواحد، والصفحات والحسابات المربوطة"], tg: ["تيليجرام", "بوت Sellybot اللي بيعمل بوتات التجار، والبوتات المربوطة"], sc: ["💬 محادثاتي (SellyChat)", "التاجر وفريقه بيردّوا على كل القنوات من مكان واحد"], council: ["فكّر معانا", "التاجر يعرض فكرته، وبيدفع بالتوكنز لوحدها"], shops: ["المتاجر المؤجرة", "SellyStore: متجر باسم التاجر ولينكه"], settings: ["الإعدادات", "سعر الدولار، واتساب، وباسورد الإدارة"] };
   TITLES.cro = ["من الإعلان للاشتراك", "كل خطوة من أول زيارة لحد الدفع، وإيه اللي واقف وليه (بيتحسب لوحده)"];
   function moveInd() {
-    var on = document.querySelector("#nav button.on"); if (!on) return;
+    var on = document.querySelector("#nav button.on"); $("navInd").style.opacity = on ? "" : "0"; if (!on) return;
     var g = on.closest(".ng"); if (g && !g.classList.contains("open")) on = g.querySelector(".ngh");
     document.querySelectorAll("#nav .ngh").forEach(function (h) { h.classList.toggle("has", h === on); });
     $("navInd").style.transform = "translateY(" + (on.offsetTop) + "px)"; $("navInd").style.height = on.offsetHeight + "px";
@@ -2406,7 +2442,7 @@
       catch (e) { setMsg(m.querySelector("#rjMsg"), e.message); busy(this, false); }
     };
   }
-  // ---------- nav groups («الفلوس والباقات», «المميزات»): open and close, remembered; a closed group adds up its pages' badges ----------
+  // ---------- nav groups (by subject, 2026-12-04: التجار، الفلوس والباقات، الواتساب، السوشيال ميديا، خدمات Sellybot): open and close, remembered; a closed group adds up its pages' badges ----------
   var NG_KEY = "sb-admin-ng", ngRaf = 0;
   function ngSet(g, open) {
     if (g.classList.contains("open") === open) return;
@@ -2441,7 +2477,51 @@
     });
     ngSum(); requestAnimationFrame(function () { requestAnimationFrame(function () { nav.classList.remove("ng-still"); }); });
   })();
-  document.addEventListener("click", function (e) { var b = e.target.closest("[data-go]"); if (b) { e.preventDefault(); go(b.dataset.go); } });
+  // ---------- 🔔: superadmin.ashx feed (AdminApp.Recent, the same list as the app's bell): unread = newer than the last time it was opened
+  // (kept in this browser; the first time, everything there counts as seen); each one opens its page, handled ones greyed ----------
+  var BELL_KEY = "sb-admin-bell-seen", bell = { list: [], fresh: {}, at: 0 };
+  function bellSeen() { try { return localStorage.getItem(BELL_KEY) || ""; } catch (e) { return ""; } }
+  function bellT(x) { var t = Date.parse(x.at); return isNaN(t) ? 0 : t; }
+  function bellCount() {
+    var seen = Date.parse(bellSeen()), n = isNaN(seen) ? 0 : bell.list.filter(function (x) { return bellT(x) > seen; }).length;
+    $("bellN").textContent = n > 99 ? "+٩٩" : fmt(n); $("bellN").hidden = !n || !$("bellPop").hidden;
+    $("bellBtn").setAttribute("aria-label", n ? "الإشعارات: " + fmt(n) + " جديد" : "الإشعارات");
+  }
+  function bellDraw() {
+    $("bellL").innerHTML = bell.list.length ? bell.list.map(function (x, i) {
+      return '<button type="button" class="bell-i' + (bell.fresh[x.key] ? " new" : "") + (x.done ? " done" : "") + '" data-i="' + i + '"><b>' + esc(x.title) + '</b><time>' + esc(ago(x.at)) + '</time>' + (x.body ? '<small>' + esc(x.body) + '</small>' : "") + '</button>';
+    }).join("") : '<div class="bell-e">مفيش حاجة جديدة في آخر 30 يوم.</div>';
+  }
+  async function bellLoad() {
+    try { bell.list = ((await api("feed")).events || []); bell.at = Date.now(); } catch (e) { return; }
+    if (!bellSeen() && bell.list.length) { try { localStorage.setItem(BELL_KEY, bell.list[0].at); } catch (e) {} }
+    bellCount(); if (!$("bellPop").hidden) bellDraw();
+  }
+  function bellOpen(open) {
+    $("bellPop").hidden = !open; $("bellBtn").setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) {
+      var seen = Date.parse(bellSeen()); bell.fresh = {};
+      bell.list.forEach(function (x) { if (!isNaN(seen) && bellT(x) > seen) bell.fresh[x.key] = 1; });
+      if (bell.list.length) { try { localStorage.setItem(BELL_KEY, bell.list[0].at); } catch (e) {} }
+      bellDraw(); if (Date.now() - bell.at > 30000) bellLoad();
+    }
+    bellCount();
+  }
+  // the app's routes (AdminApp.Ev) → this page
+  function bellGo(r) {
+    var m;
+    if ((m = /^\/tickets\/(\d+)/.exec(r))) { state.ticketId = +m[1]; state.tkFilter = "all"; go("support"); }
+    else if ((m = /^\/stores\/(\d+)/.exec(r))) { go("stores"); openStore(+m[1]); }
+    else if (/^\/requests/.test(r)) go("reqs");
+    else if (/^\/shops/.test(r)) go("shops");
+    else go({ "/council": "council", "/meta": "meta", "/merchants/reviews": "mrev", "/wa": "wa" }[r] || "home");
+  }
+  $("bellBtn").onclick = function () { bellOpen($("bellPop").hidden); };
+  $("bellL").onclick = function (e) { var b = e.target.closest(".bell-i"); if (!b) return; var x = bell.list[+b.dataset.i]; bellOpen(false); if (x) bellGo(x.route || ""); };
+  document.addEventListener("click", function (e) { if (!$("bellPop").hidden && !e.target.closest(".bell-w")) bellOpen(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("bellPop").hidden) { bellOpen(false); $("bellBtn").focus(); } });
+  setInterval(function () { if (!$("appView").hidden && document.visibilityState === "visible") bellLoad(); }, 120000);
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-go]"); if (b) { e.preventDefault(); if (b.closest(".bell-pop")) bellOpen(false); go(b.dataset.go); } });
   window.addEventListener("resize", moveInd);
   $("menuBtn").onclick = function () { $("side").classList.add("open"); $("scrim").hidden = false; };
   function closeSide() { $("side").classList.remove("open"); $("scrim").hidden = true; }

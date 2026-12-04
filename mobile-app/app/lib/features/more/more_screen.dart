@@ -1,4 +1,5 @@
-// «المزيد»: the rest of admin.html's menu, in its groups («الفلوس والباقات», «المميزات»), each row with its count.
+// «المزيد»: the rest of admin.html's menu, in its groups by subject (2026-12-04: التجار، الفلوس والباقات، الواتساب، السوشيال ميديا،
+// خدمات Sellybot), each row with its count. «المتاجر» and «الطلبات» (requests + tickets) are tabs of their own; the 🔔 is in the header.
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,22 +16,26 @@ class _Item {
 
 const _groups = <(String, List<_Item>)>[
   ('التجار', [
-    _Item('📱', 'أرقام التجار والرسايل', '/merchants/phones', sub: 'رسالة ليهم من واتساب Sellybot'),
     _Item('📈', 'نشاط التجار', '/merchants/activity', sub: 'مين بيدخل، كل قد إيه، من فين، وعمل إيه'),
     _Item('🎯', 'من الإعلان للاشتراك', '/merchants/cro', sub: 'كل خطوة من أول زيارة لحد الدفع، وإيه اللي واقف وليه'),
     _Item('⭐', 'آراء التجار', '/merchants/reviews', sub: 'تقييماتهم لـ Sellybot، وانت بتوافق قبل ما تظهر', badge: 'reviews'),
   ]),
   ('الفلوس والباقات', [
-    _Item('💰', 'المكسب والتكلفة', '/money', sub: 'الإيرادات، تكلفة Claude، الحاسبة'),
     _Item('🧾', 'الاشتراكات والإيرادات', '/subs', sub: 'كل دفعة اتسجلت'),
     _Item('💎', 'الباقات والخصومات', '/plans'),
     _Item('🔒', 'المميزات حسب الباقة', '/locks'),
+    _Item('💰', 'المكسب والتكلفة', '/money', sub: 'الإيرادات، تكلفة Claude، الحاسبة'),
   ]),
-  ('المميزات', [
-    _Item('🛍️', 'المتاجر المؤجرة', '/shops', sub: 'SellyStore: المراجعة، البلاغات، التشغيل', badge: 'shops'),
-    _Item('📱', 'سيرفر الواتساب', '/wa', badge: 'wa'),
-    _Item('🤝', 'مسنجر وإنستجرام', '/meta', sub: '«ضيفنا على صفحتك»', badge: 'meta'),
+  ('الواتساب', [
+    _Item('🖥️', 'سيرفر الواتساب', '/wa', sub: 'السيرفر، رقم Sellybot، وأرقام المتاجر', badge: 'wa'),
+    _Item('📱', 'رسايل للتجار', '/merchants/phones', sub: 'رقم كل تاجر، ورسالة ليهم من واتساب Sellybot'),
+  ]),
+  ('السوشيال ميديا', [
+    _Item('📨', 'مسنجر وإنستجرام', '/meta', sub: '«ضيفنا على صفحتك»', badge: 'meta'),
     _Item('✈️', 'تيليجرام', '/tg'),
+  ]),
+  ('خدمات Sellybot', [
+    _Item('🛍️', 'المتاجر المؤجرة', '/shops', sub: 'SellyStore: المراجعة، البلاغات، التشغيل', badge: 'shops'),
     _Item('💬', 'محادثاتي', '/sellychat'),
     _Item('🧠', 'فكّر معانا', '/council', badge: 'council'),
   ]),

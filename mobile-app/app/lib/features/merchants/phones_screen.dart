@@ -94,7 +94,7 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
   @override
   Widget build(BuildContext context) {
     return SbPage(
-      title: 'أرقام التجار والرسايل',
+      title: 'رسايل للتجار',
       actions: [TextButton(onPressed: () { live = null; key.currentState?.reload(); }, child: const Text('حدّث'))],
       body: LoadView<Json>(
         key: key,
