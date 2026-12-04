@@ -408,6 +408,7 @@ namespace RiwaqChat
                 lock (typeof(Log)) File.AppendAllText(path, DateTime.UtcNow.ToString("o") + "\t" + ex.GetType().Name + "\t" + ex.Message + Environment.NewLine);
             }
             catch { }
+            AiWatch.Saw(ex);   // Claude refusing every call (the balance, the key, the model): the admin hears it at once
         }
     }
 }

@@ -108,7 +108,7 @@ namespace RiwaqChat
 
                 var messages = new List<MessageParam>();
                 int start = Math.Max(0, incoming.Count - MaxHistory);
-                string lastRole = "";
+                string lastRole = "", lastUser = null;
                 for (int i = start; i < incoming.Count; i++)
                 {
                     var item = incoming[i] as Dictionary<string, object>;
@@ -120,7 +120,7 @@ namespace RiwaqChat
                     if (content.Length > 4000) content = content.Substring(0, 4000);
                     if (messages.Count == 0 && role != "user") continue;
                     if (role == lastRole) continue;
-                    if (role == "user") messages.Add(new UserMessageParam { Content = content });
+                    if (role == "user") { messages.Add(new UserMessageParam { Content = content }); lastUser = content; }
                     else messages.Add(new AssistantMessageParam { Content = content });
                     lastRole = role;
                 }
@@ -185,7 +185,7 @@ namespace RiwaqChat
                         for (int i = 0; i < answer.Length; i += 60) Send(res, answer.Substring(i, Math.Min(60, answer.Length - i)));
                         if (siteBot != null && siteBot.Action != null) SendEvent(res, "action", siteBot.Action);   // the widget opens that form
                     }
-                    catch (Exception ex) { Log.Error(ex); Send(res, Oops); }
+                    catch (Exception ex) { Log.Error(ex); Send(res, Oops); Trace(store, chatSid, lastUser, ex); }
                     Done(res);
                     SaveUsage(store, inTok, cacheRead, cacheWrite, outTok); if (theirSite) SellyAds.BotUsed(store.Id);
                     return;
@@ -215,6 +215,7 @@ namespace RiwaqChat
                 {
                     Log.Error(ex);
                     if (!wrote) Send(res, Oops);
+                    Trace(store, chatSid, lastUser, ex);
                 }
                 Done(res);
 
@@ -402,6 +403,15 @@ namespace RiwaqChat
             if (store == null) return;
             try { using (var c = Db.Open()) Db.AddUsage(c, store.Id, 1, inTok, cacheRead, cacheWrite, outTok); }
             catch (Exception ex) { Log.Error(ex); }
+        }
+
+        // The site chat's «حصلت مشكلة صغيرة» in «🩺 مشاكل الواتساب» too (the user, 2026-12-04: it said that to every question, and
+        // nothing showed why): the chat as "web:<sid>", the question, and what Claude said.
+        static void Trace(StoreInfo store, string sid, string question, Exception ex)
+        {
+            if (store == null) return;
+            try { using (var c = Db.Open()) WaTrace.Add(c, store.Id, 0, "web:" + (sid ?? "?"), null, question, "ai_error", AiWatch.Detail(ex)); }
+            catch (Exception e) { Log.Error(e); }
         }
 
         // Cross-site embedding: only the store's own sites (same-site requests carry no Origin, or our own).

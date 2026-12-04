@@ -348,6 +348,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Day, Messages, Units) VALUES (@s, x.Day, 
             long weighted = new UsageInfo { InputTokens = input, CacheReadTokens = cacheRead, CacheWriteTokens = cacheWrite, OutputTokens = output }.Weighted;
             using (var cmd = Cmd(c, sql, "@s", storeId, "@m", Month, "@n", messages, "@i", input, "@cr", cacheRead, "@cw", cacheWrite, "@o", output, "@w", weighted))
                 cmd.ExecuteNonQuery();
+            if (input + output > 0) AiWatch.Ok(c);   // Claude answered: a refusal the admin was told about is over
         }
 
         public static void BumpVersion(SqlConnection c, int storeId)

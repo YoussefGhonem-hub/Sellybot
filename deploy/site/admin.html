@@ -728,6 +728,8 @@
     <div class="content">
       <div class="warn-bar" id="pwWarn" hidden>🔐 <b>انت داخل بالباسورد الافتراضي.</b> أي حد يعرفه يقدر يدخل لوحة الإدارة، غيّره دلوقتي بباسورد قوي. <button class="btn sm" data-go="settings">غيّر الباسورد</button></div>
       <!-- the background jobs stood still (Jobs.cs): loadHome -->
+      <!-- Claude refusing every call: the balance, the limit, the key, the model (AiWatch.cs): loadHome -->
+      <div class="warn-bar" id="aiWarn" hidden>🚨 <span id="aiWarnT"></span> <a class="btn sm" id="aiWarnGo" href="https://console.anthropic.com/" target="_blank" rel="noopener">افتح حساب Anthropic</a></div>
       <!-- our WhatsApp server down, or numbers whose phone removed the link (WaBridge.Watch): loadHome -->
       <div class="warn-bar" id="wbWarn" hidden>📵 <span id="wbWarnT"></span> <button class="btn sm" data-go="wa">افتح سيرفر الواتساب</button></div>
       <div class="warn-bar" id="croWarn" hidden>🎯 <span id="croWarnT"></span> <button class="btn sm" data-go="cro">التفاصيل</button></div>
@@ -2027,6 +2029,13 @@
     return '<span class="pill' + (x[0] ? " " + x[0] : "") + '">' + esc(x[1]) + '</span>';
   }
   function wbAgo(iso) { return iso ? ago(iso) : "—"; }
+  // the red bar on top: Claude refuses every call (AiWatch.cs), so no store's assistant answers anyone
+  function aiWarn(a) {
+    $("aiWarn").hidden = !a; if (!a) return;
+    $("aiWarnT").innerHTML = "<b>المساعد وقف يرد في كل المتاجر " + esc(ago(a.since)) + ".</b> " + esc(a.why) + ". " + esc(a.fix) +
+      (a.error ? '<br><span class="meta ltr">Anthropic: ' + esc(a.error) + '</span>' : "");
+    $("aiWarnGo").href = "https://console.anthropic.com/" + ({ credit: "settings/billing", limit: "settings/limits", key: "settings/keys", nokey: "settings/keys" }[a.kind] || "");
+  }
   // the bar on top of every page: the server down, or numbers waiting for their owner to scan again
   function wbWarn(w) {
     var t = "";
@@ -2264,7 +2273,7 @@
     if (!d.rows.length) { body.innerHTML = '<div class="empty"><span class="e-ic">🩺</span>' + ($("wtOnly").checked ? "مفيش مشاكل في آخر 14 يوم" : "مفيش رسايل وصلت في آخر 14 يوم") + '</div>'; return; }
     body.innerHTML = '<div class="list">' + d.rows.map(function (r) {
       var o = WT[r.outcome] || ["•", r.outcome, ""];
-      return '<div class="li"><div class="grow"><div class="ttl">' + o[0] + ' <span class="pill ' + (o[2] || "") + '">' + esc(o[1]) + '</span> <span class="ltr">' + esc(r.chat.replace(/@c\.us$/, "")) + '</span>' + (r.line ? " · رقم " + fmt(r.line + 1) : "") + '</div>' +
+      return '<div class="li"><div class="grow"><div class="ttl">' + o[0] + ' <span class="pill ' + (o[2] || "") + '">' + esc(o[1]) + '</span> ' + (r.chat.indexOf("web:") === 0 ? "🌐 شات الموقع" : '<span class="ltr">' + esc(r.chat.replace(/@c\.us$/, "")) + '</span>') + (r.line ? " · رقم " + fmt(r.line + 1) : "") + '</div>' +
         (r.text ? '<div class="meta">«' + esc(r.text) + '»' + (r.kind && r.kind !== "chat" && r.kind !== "text" ? " · " + esc(r.kind) : "") + '</div>' : "") +
         (r.detail ? '<div class="meta">' + esc(r.detail) + '</div>' : "") + '</div><span class="meta" title="' + esc(new Date(r.at).toLocaleString("ar-EG")) + '">' + ago(r.at) + '</span></div>';
     }).join("") + '</div>';
@@ -2774,7 +2783,7 @@
     var o;
     try { o = await api("overview"); } catch (e) { toast(e.message, true); return; }
     state.ov = o; state.usdRate = o.usdRate;
-    badge(o.openTickets); jbWarn(o.jobs); wbWarn(o.waBridge);
+    badge(o.openTickets); jbWarn(o.jobs); wbWarn(o.waBridge); aiWarn(o.ai);
     var K = [
       { ic: "💰", label: "إيرادات الشهر", val: o.revenueMonth, f: money, sub: "إجمالي كل الوقت: " + money(o.revenueTotal), hl: true },
       { ic: "🤖", label: "تكلفة Claude الشهر ده", val: o.costEgpMonth, f: function (v) { return fmt(v, 2) + " ج.م"; }, sub: "≈ " + fmt(o.costUsdMonth, 3) + "$ · الدولار بـ " + fmt(o.usdRate, 2) },

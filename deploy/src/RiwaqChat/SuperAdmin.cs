@@ -1172,6 +1172,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                 { "messagesMonth", thisMonth.Messages }, { "costUsdMonth", Math.Round(costUsd, 4) }, { "costEgpMonth", Math.Round(costUsd * rate, 2) },
                 { "profitMonth", Math.Round(revMonth - costUsd * rate, 2) },
                 { "series", series }, { "topStores", top }, { "recentSubs", subs }, { "recentTickets", Tickets(c, "active", 5)["tickets"] }, { "jobs", Jobs.Stats(c) }, { "waBridge", WaBridge.On(c) ? WaBridge.WatchJson(c) : null },
+                { "ai", AiWatch.Json(c) },   // Claude refusing every call: the red bar on top (AiWatch.cs)
             };
         }
 

@@ -1030,7 +1030,7 @@ ELSE
                 catch (Exception ex)
                 {
                     Log.Error(ex);
-                    using (var c = Db.Open()) { SetStatus(c, s.Id, "⚠️ حصلت مشكلة وإحنا بنجهّز رد على آخر رسالة. لو اتكررت كلّم الدعم."); WaTrace.Add(c, s.Id, line, chatKey, null, null, "ai_error", ex.GetBaseException().Message); }
+                    using (var c = Db.Open()) { SetStatus(c, s.Id, "⚠️ حصلت مشكلة وإحنا بنجهّز رد على آخر رسالة. لو اتكررت كلّم الدعم."); WaTrace.Add(c, s.Id, line, chatKey, null, null, "ai_error", AiWatch.Detail(ex)); }
                     return;
                 }
 
