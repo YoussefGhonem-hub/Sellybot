@@ -2408,6 +2408,8 @@
   .gd-acts .btn.ghost{background:none;border:1px solid var(--line);color:var(--ink)}
   .gd-gift{margin-top:8px;font-size:13px;line-height:1.6;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#e8a33d 14%,var(--card));color:var(--ink)}
   .gd-sec{margin:14px 2px 8px;font-size:14px;font-weight:700}
+  .gd-more summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px}.gd-more summary::-webkit-details-marker{display:none}
+  .gd-more summary::after{content:"▾";font-size:12px;opacity:.7;transition:transform .2s}.gd-more[open] summary::after{transform:rotate(180deg)}
   .gd-links{display:flex;flex-wrap:wrap;gap:6px}
   .gd-links button,.gd-links a{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;text-decoration:none;white-space:nowrap}
   .gd-links button:hover,.gd-links a:hover{border-color:var(--brand);color:var(--brand)}
@@ -2797,7 +2799,9 @@
         <div class="hm-live" id="hmLive"><i></i><span id="hmLiveT">المساعد شغال دلوقتي</span></div>
         <div class="hm-cta">
           <a class="btn" id="hmOpenChat" target="_blank" rel="noopener">💬 جرّب شاتك</a>
-          <button class="btn ghost" type="button" data-goto="data">📚 ضيف داتا</button>
+          <button class="btn ghost" type="button" data-goto="data" id="hmDataGo">🎓 علّم مساعدك</button>
+          <a class="btn ghost" id="hmFilesWa" target="_blank" rel="noopener" hidden>📲 ابعت ملفاتك على الواتساب</a>
+          <button class="btn ghost" type="button" data-goto="wa" id="hmWaGo" hidden>📱 اربط الواتساب</button>
           <button class="btn ghost" type="button" data-goto="chat-home">🧩 ضيف الشات لموقعك</button>
           <a class="btn ghost vid-btn" href="reels.html#home" target="_blank" rel="noopener" title="«الرئيسية» خطوة بخطوة"><span aria-hidden="true">🎬</span> فيديو الشرح</a>
         </div>
@@ -2811,7 +2815,7 @@
     <div class="hm-stats">
       <div class="hm-stat hm-rv" style="--d:0s"><div class="ic">💬</div><b id="hmMsgs">٠</b><small>رسالة رد عليها المساعد الشهر ده</small></div>
       <div class="hm-stat hm-rv" style="--d:.08s"><div class="ic">🔋</div><b id="hmLeft">٠</b><small id="hmLeftS">رسالة فاضلة في رصيدك</small><div class="mini-bar"><i id="hmLeftBar"></i></div></div>
-      <div class="hm-stat hm-rv" style="--d:.16s"><div class="ic">📚</div><b id="hmData">—</b><small id="hmDataS">داتا متجرك</small></div>
+      <div class="hm-stat hm-rv" style="--d:.16s"><div class="ic">🎓</div><b id="hmData">—</b><small id="hmDataS">داتا متجرك</small></div>
       <div class="hm-stat hm-rv" style="--d:.24s"><div class="ic">💎</div><b id="hmPlan">—</b><small id="hmPlanS"></small></div>
     </div>
 
@@ -2821,7 +2825,7 @@
     <div class="hm-card hm-rv">
       <div class="hm-h"><span class="tg">⚙️ إزاي بيشتغل</span><h2>من داتا متجرك لرد في ثانية</h2><p>انت بتديله الداتا مرة واحدة، وهو بيرد على كل زبون بيها.</p></div>
       <div class="hm-flow">
-        <div class="hm-node"><span class="ic">📚</span><b>داتا متجرك</b><small id="hmSrcTxt">ملفات ونصوص، أو منتجاتك من Shopify و EasyOrders</small></div>
+        <div class="hm-node"><span class="ic">🎓</span><b>داتا متجرك</b><small id="hmSrcTxt">ملفات ونصوص، أو منتجاتك من Shopify و EasyOrders</small></div>
         <div class="hm-wire" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="hm-node core"><span class="ic"><svg viewBox="12 2 60 72" aria-hidden="true"><path d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15" fill="none" stroke="#E8774A" stroke-width="9" stroke-linecap="round"/><path d="M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><path d="M58 22l8-6" stroke="#E8774A" stroke-width="5" stroke-linecap="round"/><path d="M26 54l-8 6" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></span><b>Sellybot</b><small>بيفهم سؤال الزبون ويدوّر على الإجابة في داتاك</small></div>
         <div class="hm-wire" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -2910,6 +2914,7 @@
     <div class="card gp" id="gapsCard" hidden>
       <div class="gp-h"><b>❓ أسئلة المساعد ماعرفش يرد عليها</b><span class="gp-n" id="gapsCount"></span></div>
       <p class="gp-sub">زباينك سألوها على الواتساب أو المسنجر أو الإنستجرام أو تيليجرام، والمساعد ماكانش عنده إجابتها. اكتب الإجابة مرة واحدة، والمساعد هيرد بيها على طول من دلوقتي.</p>
+      <p class="gp-sub" id="gapsNone" hidden>لسه مفيش ✓ لو زبون سأل على الواتساب أو المسنجر أو الإنستجرام أو تيليجرام حاجة مش في معلوماتك، السؤال هيظهر هنا وتكتب إجابته مرة واحدة.</p>
       <div id="gapsList"></div>
       <button class="btn ghost sm" id="gapsMore" type="button" hidden></button>
     </div>
@@ -2984,7 +2989,7 @@
   <!-- Shopify: its own page under «🔗 ربط بحساباتك» (a tab of «علّم مساعدك» until 2026-12-02); the same blocks and ids -->
   <section data-panel="shopify" hidden>
     <div class="page-title"><div><h2><img class="plogo-i" src="logo-shopify.svg" alt=""> Shopify</h2><p>كل حاجة تخص متجرك على Shopify في مكان واحد: اربطه عشان المساعد يرد من منتجاته، وحط الشات عليه، وشغّل تأكيد الطلبات على واتساب.</p></div>
-      <button class="btn ghost sm" type="button" data-goto="data">📚 ملفاتك ونصوصك</button></div>
+      <button class="btn ghost sm" type="button" data-goto="data">🎓 ملفاتك ونصوصك</button></div>
     <div class="wa-warn" id="bothWarn" hidden style="margin:12px 2px 0">⚠️ متجرك مربوط بـ Shopify و EasyOrders، وباقتك دلوقتي بتسمح بمتجر واحد بس. الاتنين هيفضلوا شغالين، بس داتا المتجرين بتستهلك من رصيد رسايلك أكتر. رقّي باقتك من «باقتي»، أو ألغي ربط واحد منهم.</div>
     <div class="ptabs pf-tabs" id="shopTabs" role="tablist" aria-label="أقسام صفحة Shopify">
       <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-link"/></svg></span>الربط <i class="src-dot" id="shopTabLink"></i></button>
@@ -3243,7 +3248,7 @@
   <!-- EasyOrders: its own page under «🔗 ربط بحساباتك», the same way -->
   <section data-panel="easyorders" hidden>
     <div class="page-title"><div><h2><img class="plogo-i" src="logo-easyorders.png" alt=""> EasyOrders</h2><p>كل حاجة تخص متجرك على EasyOrders في مكان واحد: اربطه بضغطة عشان المساعد يرد من منتجاته، وحط الشات عليه، وشغّل تأكيد الطلبات على واتساب.</p></div>
-      <button class="btn ghost sm" type="button" data-goto="data">📚 ملفاتك ونصوصك</button></div>
+      <button class="btn ghost sm" type="button" data-goto="data">🎓 ملفاتك ونصوصك</button></div>
     <div class="wa-warn" id="bothWarn2" hidden style="margin:12px 2px 0">⚠️ متجرك مربوط بـ Shopify و EasyOrders، وباقتك دلوقتي بتسمح بمتجر واحد بس. الاتنين هيفضلوا شغالين، بس داتا المتجرين بتستهلك من رصيد رسايلك أكتر. رقّي باقتك من «باقتي»، أو ألغي ربط واحد منهم.</div>
     <div class="ptabs pf-tabs" id="eoTabs" role="tablist" aria-label="أقسام صفحة EasyOrders">
       <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-link"/></svg></span>الربط <i class="src-dot" id="eoTabLink"></i></button>
@@ -3523,7 +3528,7 @@
   <!-- WooCommerce (WooCommerce.cs, the user 2026-12-03): its own page under «🔗 ربط بحساباتك», the same way as EasyOrders -->
   <section data-panel="woocommerce" hidden>
     <div class="page-title"><div><h2><img class="plogo-i" src="logo-woocommerce.svg" alt=""> WooCommerce</h2><p>كل حاجة تخص متجرك على WooCommerce (WordPress) في مكان واحد: اربطه بضغطة عشان المساعد يرد من منتجاته وأسعار الشحن، وحط الشات عليه، وشغّل تأكيد الطلبات على واتساب.</p></div>
-      <button class="btn ghost sm" type="button" data-goto="data">📚 ملفاتك ونصوصك</button></div>
+      <button class="btn ghost sm" type="button" data-goto="data">🎓 ملفاتك ونصوصك</button></div>
     <div class="wa-warn" id="bothWarn3" hidden style="margin:12px 2px 0"></div>
     <div class="ptabs pf-tabs" id="wooTabs" role="tablist" aria-label="أقسام صفحة WooCommerce">
       <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-link"/></svg></span>الربط <i class="src-dot" id="wooTabLink"></i></button>
@@ -5823,6 +5828,14 @@
       : !where.length ? 'المساعد عارف متجرك، ولسه مش مربوط بأي قناة · <a data-home-tab="wa">اربطه بالواتساب ←</a>'
       : "المساعد شغال وبيرد على زباينك على " + where.join(" و");
     $("hmLiveT").querySelectorAll("[data-home-tab]").forEach(function (a) { a.onclick = function () { go(a.dataset.homeTab); }; });
+    // the main button follows the state (the CRO review: always «جرّب شاتك», even with nothing to answer from): no data → «علّم مساعدك»
+    // (+ files on Sellybot's WhatsApp), data but no channel → try it + «اربط الواتساب», else try it
+    var noData = !why && !dataL, noCh = !why && dataL && !where.length;
+    $("hmDataGo").className = "btn" + (noData ? "" : " ghost"); $("hmOpenChat").className = "btn" + (noData ? " ghost" : "");
+    $("hmDataGo").style.order = noData ? -2 : 0;
+    $("hmFilesWa").hidden = !(noData && me.filesWa); $("hmFilesWa").style.order = -1;
+    if (me.filesWa) $("hmFilesWa").href = "https://wa.me/" + me.filesWa + "?text=" + encodeURIComponent("عايز أبعت ملفات لمساعد متجري «" + (me.name || "") + "»");
+    $("hmWaGo").hidden = !noCh || !navOn("wa");
     // the numbers
     var left = Math.max(0, Math.round(u.msgLeft || 0));
     $("hmMsgs").dataset.n = u.messages || 0; $("hmMsgs").textContent = fmt(u.messages);
@@ -5830,7 +5843,8 @@
     $("hmLeftS").textContent = u.trial ? "رسالة فاضلة من " + fmt(u.msgLimit) + " في التجربة" : "رسالة فاضلة تقريبًا في رصيدك";
     $("hmLeftBar").dataset.w = Math.max(0, Math.min(100, 100 - (u.pct || 0)));
     $("hmLeftBar").parentNode.classList.toggle("hot", (u.pct || 0) >= 80);
-    $("hmData").textContent = fmtSize(kn.chars);
+    // in words like «علّم مساعدك» (the CRO review: «٠ بايت» meant nothing)
+    $("hmData").textContent = (kn.chars || 0) > 0 ? (kn.chars <= 40000 ? "صغيرة" : kn.chars <= 150000 ? "متوسطة" : "كبيرة") : dataL ? "من متجرك" : "لسه فاضية";
     $("hmDataS").textContent = (kn.chars || 0) > 0 ? "داتا متجرك اللي المساعد بيرد منها" : "لسه مفيش داتا، ضيفها من «علّم مساعدك»";
     $("hmPlan").textContent = pl.name || "تجربة مجانية";
     $("hmPlanS").textContent = !pl.name ? "اشترك في باقة عشان المساعد مايقفش" : pl.expired ? "خلصت، جدّدها من «باقتي»" : "فاضل " + fmt(pl.daysLeft) + " يوم في باقتك";
@@ -5964,7 +5978,10 @@
   function renderGaps() {
     var list = gaps && gaps.open || [], card = $("gapsCard");
     gapsBadge(list.length);
-    card.hidden = !list.length; if (!list.length) return;
+    var kd = me && me.knowledge || {};
+    card.hidden = !list.length && !((kd.items || 0) > 0);
+    $("gapsNone").hidden = !!list.length; card.querySelector(".gp-sub:not(#gapsNone)").hidden = !list.length;
+    if (!list.length) { $("gapsCount").textContent = ""; $("gapsList").innerHTML = ""; $("gapsMore").hidden = true; return; }
     $("gapsCount").textContent = fmt(list.length);
     var shown = gapsAll ? list : list.slice(0, 5);
     $("gapsList").innerHTML = shown.map(function (g) {
@@ -11076,7 +11093,9 @@
   function gdState() {
     var k = me.knowledge || {}, ln = me.linked || {}, sh = me.shop;
     var wa = !!(me.orderConfirm && me.orderConfirm.whatsapp);
-    return { data: k.items > 0, items: k.items || 0, wa: wa, fb: !!ln.fb, ig: !!ln.ig, tg: !!ln.tg, link: wa || !!ln.fb || !!ln.ig || !!ln.tg,
+    // «ضيف الداتا» is done with real data (the CRO review: one line of working hours ticked it): 200+ characters, or a store linked
+    var store = shopLinked() || !!eoState().connected || !!wooState().connected;
+    return { data: (k.chars || 0) >= 200 || store, thin: (k.items || 0) > 0 && (k.chars || 0) < 200 && !store, items: k.items || 0, wa: wa, fb: !!ln.fb, ig: !!ln.ig, tg: !!ln.tg, link: wa || !!ln.fb || !!ln.ig || !!ln.tg,
       shop: !!(sh && sh.status === "live"), shopStatus: sh ? sh.status || "" : "" };
   }
   function gdDone(g) { return g.data && g.link && (g.shop || !navOn("shop")); }
@@ -11095,9 +11114,11 @@
     var giftLine = !gift || !shopOn ? "" : gift.state === "waiting" ? '<div class="gd-gift">🎁 اشتراكك في «' + esc(gift.plan) + '» معاه أول شهر من «متجري» ببلاش، وبيبدأ من يوم ما متجرك يتفتح.</div>'
       : gift.state === "offer" ? '<div class="gd-gift">🎁 ' + (gift.plan ? 'اشترك في باقة «' + esc(gift.plan) + '»' : 'اشترك في أي باقة') + ' وخد أول شهر من «متجري» ببلاش.</div>' : "";
     var html =
-      step(1, g.data, "📚 ضيف الداتا بتاعتك علشان تبدأ", g.data ? "✓ عندك " + fmt(g.items) + " حاجة في الداتا" : "أول خطوة",
+      step(1, g.data, "🎓 علّم مساعدك منتجاتك وأسعارك", g.data ? (g.items ? "✓ عندك " + fmt(g.items) + " حاجة في «علّم مساعدك»" : "✓ منتجاتك جاية من متجرك") : g.thin ? "فيه حاجة قليلة: ضيف منتجاتك وأسعارك" : "أول خطوة",
         "منتجاتك وأسعارك والشحن والاسترجاع ومواعيدك: ارفعها ملف أو اكتبها في «🎓 علّم مساعدك»، ولو متجرك على Shopify أو EasyOrders اربطه من «🔗 ربط بحساباتك». المساعد بيرد على زباينك من الداتا دي بس.",
-        btn("🎓 افتح «علّم مساعدك»", 'data-gd-tab="data"') + btn("🎬 شوف الشرح", 'data-gd-href="reels.html#files"', true) + (g.data ? btn("💬 جرّب مساعدك", 'data-gd-try="1"', true) : "")) +
+        btn("🎓 افتح «علّم مساعدك»", 'data-gd-tab="data"') +
+        (me.filesWa && !g.data ? '<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/' + me.filesWa + "?text=" + encodeURIComponent("عايز أبعت ملفات لمساعد متجري «" + (me.name || "") + "»") + '">📲 ابعت ملفاتك على الواتساب</a>' : "") +
+        btn("🎬 شوف الشرح", 'data-gd-href="reels.html#files"', true) + (g.data ? btn("💬 جرّب مساعدك بنفسك", 'data-gd-try="1"') : "")) +
       step(2, g.link, "🔗 اربط البوت بالواتساب والمسنجر والإنستجرام", pills.join(" · "),
         "المساعد بيرد لوحده على رسايل رقمك وصفحتك وحسابك، في ثانية و24 ساعة. ضيف الداتا الأول عشان يعرف يرد صح.",
         btn("📱 اربط الواتساب", 'data-gd-tab="wa"') + (navOn("social") ? btn("💬 اربط المسنجر والإنستجرام", 'data-gd-tab="social"') : "") +
@@ -11106,10 +11127,15 @@
         "متجر أونلاين باسمك ولينكه في دقايق، من غير مبرمج: منتجاتك بصورها، والأوردرات والدفع والشحن، والمساعد بيرد فيه على زباينك.",
         shopOn ? btn(g.shopStatus ? "🏪 افتح «متجري»" : "🏪 ابدأ متجرك", 'data-gd-tab="shop"') + btn("🎬 شوف الشرح", 'data-gd-href="reels.html?list=matjari"', true)
           : btn("💬 عايز متجر؟ كلّمنا", 'data-gd-tab="support"', true), giftLine) +
-      '<div class="gd-sec">كل حاجة في Sellybot</div><div class="gd-links">' +
+      // every page, folded (the CRO review: 17 links under the 3 steps)
+      '<details class="gd-more"><summary class="gd-sec">كل صفحات Sellybot</summary><div class="gd-links">' +
       GD_LINKS.filter(function (l) { return navOn(l[0]); }).map(function (l) { return '<button type="button" data-gd-tab="' + l[0] + '">' + l[1] + " " + l[2] + "</button>"; }).join("") +
-      '<a href="about.html">📖 دليل خدماتنا</a><a href="reels.html">🎬 فيديوهات الشرح</a></div>';
+      '<a href="about.html">📖 دليل خدماتنا</a><a href="reels.html">🎬 فيديوهات الشرح</a></div></details>';
     $("gdBody").innerHTML = html;
+    // how far: «خلّصت ١ من ٣»
+    var all = shopOn ? 3 : 2, did = (g.data ? 1 : 0) + (g.link ? 1 : 0) + (shopOn && g.shop ? 1 : 0);
+    $("gdTitle").textContent = shopOn ? "ابدأ متجرك في 3 خطوات" : "ابدأ في خطوتين";
+    $("gdTitle").nextElementSibling.textContent = (did ? "✓ خلّصت " + fmt(did) + " من " + fmt(all) + " · " : "") + "كل خطوة بدوسة، وتقدر ترجع هنا في أي وقت من زرار «ابدأ هنا»";
     $("gdBody").querySelectorAll("[data-gd-tab]").forEach(function (b) { b.onclick = function () { gdClose(); go(b.dataset.gdTab); }; });
     $("gdBody").querySelectorAll("[data-gd-href]").forEach(function (b) { b.onclick = function () { location.href = b.dataset.gdHref; }; });
     $("gdBody").querySelectorAll("[data-gd-try]").forEach(function (b) { b.onclick = function () { gdClose(); $("ddTryBot").click(); }; });

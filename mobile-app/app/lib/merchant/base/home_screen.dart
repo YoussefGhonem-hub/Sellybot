@@ -181,7 +181,14 @@ class _MHomeScreenState extends State<MHomeScreen> {
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton(onPressed: () => context.push(!dataL ? '/m/data' : '/m/wa'), child: Text(!dataL ? 'ضيف داتا متجرك ←' : 'اربطه بالواتساب ←'))),
           const SizedBox(height: 8),
+          // the main button follows the state (the web's .hm-cta; the CRO review): no data → «علّم مساعدك» (+ files on Sellybot's WhatsApp)
           Wrap(spacing: 8, runSpacing: 8, children: [
+            if (why.isEmpty && !dataL) ...[
+              FilledButton.icon(onPressed: () => context.push('/m/data'), icon: const Text('🎓'), label: const Text('علّم مساعدك')),
+              if (me.s('filesWa').isNotEmpty)
+                OutlinedButton.icon(
+                    onPressed: () => openWhatsApp(context, me.s('filesWa'), 'عايز أبعت ملفات لمساعد متجري «${me.s('name')}»'), icon: const Text('📲'), label: const Text('ابعت ملفاتك على الواتساب')),
+            ],
             FilledButton.tonalIcon(onPressed: () => openWeb(context, _chatLink, 'جرّب الشات'), icon: const Icon(Icons.chat_bubble_outline_rounded), label: const Text('جرّب الشات')),
             OutlinedButton.icon(onPressed: () => copyText(context, _chatLink, 'اتنسخ اللينك ✅'), icon: const Icon(Icons.link_rounded), label: const Text('انسخ لينك الشات')),
           ]),
@@ -198,7 +205,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
           color: u.n('pct') >= 80 ? s.err : null,
           onTap: () => context.push('/m/plan'),
         ),
-        Kpi(label: 'الداتا', value: dataSize(chars), sub: chars > 0 ? 'داتا متجرك اللي المساعد بيرد منها' : 'لسه مفيش داتا، ضيفها من «علّم مساعدك»', icon: '📚', onTap: () => context.push('/m/data')),
+        Kpi(label: 'الداتا', value: chars > 0 ? (chars <= 40000 ? 'صغيرة' : chars <= 150000 ? 'متوسطة' : 'كبيرة') : dataL ? 'من متجرك' : 'لسه فاضية', sub: chars > 0 ? 'داتا متجرك اللي المساعد بيرد منها' : 'لسه مفيش داتا، ضيفها من «علّم مساعدك»', icon: '🎓', onTap: () => context.push('/m/data')),
         Kpi(
           label: 'الباقة',
           value: pl.s('name', 'تجربة مجانية'),

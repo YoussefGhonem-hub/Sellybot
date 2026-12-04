@@ -25,7 +25,7 @@ namespace RiwaqChat
         const string Tail = "\n\nأي سؤال ابعتهولنا هنا 👋";
         public static readonly Kind[] Kinds =
         {
-            new Kind { Key = "wa", Icon = "💬", Title = "ربط رقم الواتساب", When = "أول ما موبايل المتجر يمسح الكود ويتربط",
+            new Kind { Key = "wa", Icon = "💬", Title = "ربط رقم الواتساب", When = "أول ما موبايل المتجر يمسح الكود ويتربط (ولو المتجر لسه مالوش داتا، بيتزوّد سطر «⚠️ المساعد لسه مايعرفش حاجة عن متجرك» وإزاي يبعت ملفاته)",
                 Text = "مبروك يا {المتجر} 🎉 رقم واتساب متجرك اتربط بـ Sellybot، والمساعد بقى بيرد على زباينك عليه 24 ساعة.\n\n" +
                        "عشان ردوده تبقى صح:\n1️⃣ اتأكد إن بيانات متجرك كاملة (المنتجات والأسعار والشحن والاستبدال):\nhttps://sellybot.online/dashboard.html#data\n" +
                        "2️⃣ ابعت لرقم متجرك رسالة من موبايل تاني وشوف بيرد إزاي.\n\nولو رديت بنفسك على زبون من الموبايل، المساعد بيسيبلك المحادثة دي." + Tail },
@@ -38,13 +38,13 @@ namespace RiwaqChat
             new Kind { Key = "woo", Icon = "🟣", Title = "ربط WooCommerce", When = "أول ما متجره على WooCommerce يتربط",
                 Text = "مبروك يا {المتجر} 🎉 متجرك على WooCommerce اتربط بـ Sellybot، والمنتجات والأسعار وأسعار الشحن بتوصل للمساعد لوحدها.\n\n" +
                        "الخطوة الجاية: خلي المساعد يوصل لزباينك. حط الشات على متجرك:\nhttps://sellybot.online/dashboard.html#woocommerce/chat\nأو اربط رقم واتساب متجرك:\nhttps://sellybot.online/dashboard.html#wa" + Tail },
-            new Kind { Key = "fb", Icon = "📘", Title = "ربط صفحة الفيسبوك", When = "أول ما صفحته على فيسبوك تتربط",
+            new Kind { Key = "fb", Icon = "📘", Title = "ربط صفحة الفيسبوك", When = "أول ما صفحته على فيسبوك تتربط (ولو المتجر لسه مالوش داتا، بيتزوّد سطر «⚠️ المساعد لسه مايعرفش حاجة عن متجرك» وإزاي يبعت ملفاته)",
                 Text = "مبروك يا {المتجر} 🎉 صفحة الفيسبوك بتاعتك اتربطت بـ Sellybot، والمساعد بقى بيرد على رسايل المسنجر 24 ساعة.\n\n" +
                        "جرّب: ابعت رسالة لصفحتك من حساب تاني وشوف الرد.\nوكل ما بيانات متجرك تبقى كاملة، ردوده بتبقى أحسن:\nhttps://sellybot.online/dashboard.html#data" + Tail },
-            new Kind { Key = "ig", Icon = "📸", Title = "ربط الإنستجرام", When = "أول ما حسابه على إنستجرام يتربط",
+            new Kind { Key = "ig", Icon = "📸", Title = "ربط الإنستجرام", When = "أول ما حسابه على إنستجرام يتربط (ولو المتجر لسه مالوش داتا، بيتزوّد سطر «⚠️ المساعد لسه مايعرفش حاجة عن متجرك» وإزاي يبعت ملفاته)",
                 Text = "مبروك يا {المتجر} 🎉 حساب الإنستجرام بتاعك اتربط بـ Sellybot، والمساعد بقى بيرد على الدايركت 24 ساعة.\n\n" +
                        "جرّب: ابعت رسالة لحسابك من حساب تاني وشوف الرد.\nوكل ما بيانات متجرك تبقى كاملة، ردوده بتبقى أحسن:\nhttps://sellybot.online/dashboard.html#data" + Tail },
-            new Kind { Key = "tg", Icon = "✈️", Title = "ربط بوت تيليجرام", When = "أول ما بوت متجره على تيليجرام يشتغل",
+            new Kind { Key = "tg", Icon = "✈️", Title = "ربط بوت تيليجرام", When = "أول ما بوت متجره على تيليجرام يشتغل (ولو المتجر لسه مالوش داتا، بيتزوّد سطر «⚠️ المساعد لسه مايعرفش حاجة عن متجرك» وإزاي يبعت ملفاته)",
                 Text = "مبروك يا {المتجر} 🎉 بوت تيليجرام بتاع متجرك اشتغل، والمساعد بيرد على اللي بيكلّمه 24 ساعة.\n\n" +
                        "الخطوة الجاية: ابعت لينك البوت لزباينك وحطه على صفحاتك. اللينك موجود هنا:\nhttps://sellybot.online/dashboard.html#telegram" + Tail },
             new Kind { Key = "shop", Icon = "🏪", Title = "متجر جديد على «متجري»", When = "أول ما يفتح «متجري» ويتعمله متجر",
@@ -70,6 +70,17 @@ IF OBJECT_ID('dbo.MerchantHellos') IS NULL
             var support = Billing.WaNumber(Billing.WhatsApp(c));
             return Text(c, k).Replace("{المتجر}", (storeName ?? "").Trim()).Replace("{الاسم}", (storeName ?? "").Trim())
                 .Replace("{الدعم}", string.IsNullOrEmpty(support) ? "https://sellybot.online" : "https://wa.me/" + support).Trim();
+        }
+
+        // a channel linked while the assistant knows nothing yet (the CRO review: «بيرد 24 ساعة» with no data): one more line, after the
+        // admin's text, saying so, and that a file sent back here is added at once (OwnerFiles.cs)
+        static string NoData(SqlConnection c, StoreInfo st, string kind)
+        {
+            if (kind != "wa" && kind != "fb" && kind != "ig" && kind != "tg") return "";
+            if (!string.IsNullOrEmpty(st.ShopifyDomain) || !string.IsNullOrEmpty(st.EoKey)) return "";
+            using (var cmd = Db.Cmd(c, "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.KnowledgeItems WHERE StoreId=@s) OR EXISTS (SELECT 1 FROM dbo.Shops WHERE StoreId=@s AND Status='live') THEN 1 ELSE 0 END", "@s", st.Id))
+                if (Convert.ToInt32(cmd.ExecuteScalar()) == 1) return "";
+            return "\n\n⚠️ بس المساعد لسه مايعرفش حاجة عن متجرك، فمش هيعرف يقول لزباينك أسعار ولا منتجات. ابعتلي هنا ملف أسعارك أو منتجاتك (Excel أو PDF أو Word) وهيتضاف على طول، أو ضيفها من «🎓 علّم مساعدك»:\nhttps://sellybot.online/dashboard.html#data";
         }
 
         // the link happened: the message goes in the background (a few seconds later, after the page's own answer)
@@ -98,7 +109,7 @@ IF OBJECT_ID('dbo.MerchantHellos') IS NULL
                     var phone = Offers.Norm(st.OwnerPhone);
                     string why = site == null ? "متجر Sellybot نفسه مش موجود" : phone == null ? "الرقم مش مظبوط" : null;
                     if (why == null && WaOptOut.Has(c, site.Id, phone)) why = "الرقم ده بعت «وقف» لرقم Sellybot";
-                    if (why == null) why = await WaNotify.ToCustomer(c, site, phone, Body(c, k, st.Name), "sb-hello-" + kind + "-" + storeId);
+                    if (why == null) why = await WaNotify.ToCustomer(c, site, phone, Body(c, k, st.Name) + NoData(c, st, kind), "sb-hello-" + kind + "-" + storeId);
                     if (why != null)
                         using (var cmd = Db.Cmd(c, "UPDATE dbo.MerchantHellos SET Note=@n WHERE StoreId=@s AND Kind=@k", "@n", why.Length > 300 ? why.Substring(0, 300) : why, "@s", storeId, "@k", kind)) cmd.ExecuteNonQuery();
                 }

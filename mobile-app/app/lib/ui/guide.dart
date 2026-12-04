@@ -89,12 +89,15 @@ class LockBody extends StatelessWidget {
 // ---------------- «🧭 ابدأ هنا» ----------------
 
 class _Steps {
-  final bool data, wa, fb, ig, tg, shop;
+  final bool data, thin, wa, fb, ig, tg, shop;
   final int items;
   final String shopStatus;
+  // «ضيف الداتا» is done with real data (the web's gdState; the CRO review): 200+ characters, or a store linked
+  static bool _store(Json me) => me.m('shopify').s('domain').isNotEmpty || me.m('easyorders').b('connected') || me.m('woocommerce').b('connected');
   _Steps(Json me)
       : items = me.m('knowledge').i('items'),
-        data = me.m('knowledge').i('items') > 0,
+        data = me.m('knowledge').i('chars') >= 200 || _store(me),
+        thin = me.m('knowledge').i('items') > 0 && me.m('knowledge').i('chars') < 200 && !_store(me),
         wa = me.m('orderConfirm').b('whatsapp'),
         fb = me.m('linked').b('fb'),
         ig = me.m('linked').b('ig'),
@@ -210,7 +213,7 @@ class _Guide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = Sb.of(context), me = Me.I.value, g = _Steps(me), shopOn = Me.I.hasShop, gift = me['rentGift'] is Map ? me.m('rentGift') : null;
+    final s = Sb.of(context), me = Me.I.value, g = _Steps(me), shopOn = Me.I.hasShop, did = (g.data ? 1 : 0) + (g.link ? 1 : 0) + (Me.I.hasShop && g.shop ? 1 : 0), gift = me['rentGift'] is Map ? me.m('rentGift') : null;
     void go(String route) {
       Navigator.of(context).pop();
       openRoute(route);
@@ -241,21 +244,24 @@ class _Guide extends StatelessWidget {
       Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(gradient: s.grad, borderRadius: BorderRadius.circular(18)),
-        child: const Row(children: [
-          Text('🧭', style: TextStyle(fontSize: 32)),
-          SizedBox(width: 12),
+        child: Row(children: [
+          const Text('🧭', style: TextStyle(fontSize: 32)),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('ابدأ متجرك في 3 خطوات', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
-              Text('كل خطوة بدوسة، وترجع هنا في أي وقت من 🧭', style: TextStyle(color: Colors.white, fontSize: 12.5)),
+              Text(shopOn ? 'ابدأ متجرك في 3 خطوات' : 'ابدأ في خطوتين', style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+              Text('${did > 0 ? '✓ خلّصت ${fmt(did)} من ${fmt(shopOn ? 3 : 2)} · ' : ''}كل خطوة بدوسة، وترجع هنا في أي وقت من 🧭', style: const TextStyle(color: Colors.white, fontSize: 12.5)),
             ]),
           ),
         ]),
       ),
       const SizedBox(height: 12),
-      _Step(1, g.data, '📚 ضيف الداتا بتاعتك علشان تبدأ', g.data ? '✓ عندك ${fmt(g.items)} حاجة في الداتا' : 'أول خطوة',
+      _Step(1, g.data, '🎓 علّم مساعدك منتجاتك وأسعارك', g.data ? (g.items > 0 ? '✓ عندك ${fmt(g.items)} حاجة في «علّم مساعدك»' : '✓ منتجاتك جاية من متجرك') : g.thin ? 'فيه حاجة قليلة: ضيف منتجاتك وأسعارك' : 'أول خطوة',
           'منتجاتك وأسعارك والشحن والاسترجاع ومواعيدك: ارفعها ملف أو اكتبها في «علّم مساعدك»، ولو متجرك على Shopify أو EasyOrders اربطه من «ربط بحساباتك». المساعد بيرد على زباينك من الداتا دي بس.', [
         FilledButton(onPressed: () => go('/m/data'), child: const Text('🎓 افتح «علّم مساعدك»')),
+        if (!g.data && Me.I.value.s('filesWa').isNotEmpty)
+          OutlinedButton(
+              onPressed: () => openWhatsApp(context, Me.I.value.s('filesWa'), 'عايز أبعت ملفات لمساعد متجري «${Me.I.value.s('name')}»'), child: const Text('📲 ابعت ملفاتك على الواتساب')),
         OutlinedButton(onPressed: () => reel('reels.html?app=1#files'), child: const Text('🎬 شوف الشرح')),
       ]),
       _Step(2, g.link, '🔗 اربط البوت بالواتساب والمسنجر والإنستجرام', pills.join(' · '),
@@ -274,11 +280,19 @@ class _Guide extends StatelessWidget {
           OutlinedButton(onPressed: () => go('/m/support'), child: const Text('💬 عايز متجر؟ كلّمنا')),
       ], extra: giftLine),
       const SizedBox(height: 6),
-      const Text('كل حاجة في Sellybot', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-      const SizedBox(height: 8),
-      Wrap(spacing: 6, runSpacing: 6, children: [
-        for (final l in links) ActionChip(label: Text('${l.$1} ${l.$2}'), onPressed: () => go(l.$3)),
-      ]),
+      // every page, folded (the web's .gd-more; the CRO review: the long list under the steps)
+      ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        title: const Text('كل صفحات Sellybot', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+        children: [
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final l in links) ActionChip(label: Text('${l.$1} ${l.$2}'), onPressed: () => go(l.$3)),
+            ]),
+          ),
+        ],
+      ),
       const SizedBox(height: 14),
       FilledButton.tonal(
         onPressed: () {

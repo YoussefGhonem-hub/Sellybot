@@ -75,14 +75,18 @@ namespace RiwaqChat
                 var t = new StringBuilder(); var links = new List<string[]>();
                 t.Append("🎁 *تجربتك المجانية بدأت يا " + store + "!*\n")
                  .Append("اشتركت في «المجانية»: " + dayWord + " بكل مميزات Sellybot، لحد " + Day(ends) + (msgs > 0 ? "، وفيها " + msgs.ToString("#,0", CultureInfo.InvariantCulture) + " رسالة" : "") + ".");
-                t.Append("\n\n*ابدأ من هنا:*\n1️⃣ ضيف بيانات متجرك (المنتجات والأسعار والشحن) عشان المساعد يرد على زباينك صح.");
-                links.Add(new[] { "ضيف بيانات متجرك", Site + "dashboard.html#data" });
+                t.Append("\n\n*ابدأ من هنا:*\n1️⃣ علّم مساعدك منتجاتك وأسعارك والشحن عشان يرد على زباينك صح. أسهل حاجة: *ابعتلي ملف أسعارك أو منتجاتك هنا* (Excel أو PDF أو Word) وهيتضاف على طول.");
+                links.Add(new[] { "أو ضيفها من «🎓 علّم مساعدك»", Site + "dashboard.html#data" });
+                // the CRO review: the message never said «try it yourself», the moment the merchant sees what they'd pay for
+                t.Append("\n2️⃣ جرّبه بنفسك: اسأله زي ما زبونك هيسأل وشوف بيرد إزاي.");
+                links.Add(new[] { "جرّب مساعدك", Site + "?store=" + Uri.EscapeDataString(s.Slug ?? "") });
+                int n = 3;
                 if (!Linked(s))
                 {
-                    t.Append("\n2️⃣ اربط رقم واتساب متجرك" + (waDays > 0 ? " (" + (waDays == 1 ? "يوم" : waDays == 2 ? "يومين" : waDays + " أيام") + " ببلاش من أول ما تربطه)" : "") + ".");
+                    t.Append("\n" + Num(n++) + " اربط رقم واتساب متجرك" + (waDays > 0 ? " (" + (waDays == 1 ? "يوم" : waDays == 2 ? "يومين" : waDays + " أيام") + " ببلاش من أول ما تربطه)" : "") + ".");
                     links.Add(new[] { "اربط رقم الواتساب", Site + "dashboard.html#wa" });
                 }
-                t.Append("\n" + (Linked(s) ? "2️⃣" : "3️⃣") + " اربط الماسنجر والإنستجرام.");
+                t.Append("\n" + Num(n) + " اربط الماسنجر والإنستجرام.");
                 links.Add(new[] { "اربط الماسنجر والإنستجرام", Site + "dashboard.html#social" });
                 links.Add(new[] { "فيديوهات قصيرة بتشرح كل حاجة", Site + "reels.html" });
                 t.Append("\n\nولما التجربة تخلص، اشترك في باقة من «باقتي» والمساعد يفضل شغال من غير ما يقف.");
@@ -126,6 +130,8 @@ namespace RiwaqChat
         //           9 in 10 new merchants never add data, so the assistant never answers anyone and nobody sees what they'd pay for
         //   2d      2 days before the trial ends: what the assistant did, the cheapest plan, the activation the same day
         //   end     the day it ended: the data is kept, and how to get the assistant back
+        //   first   (the CRO review) a customer wrote on WhatsApp / Messenger / Instagram / Telegram for the first time and the assistant
+        //           answered: «🎉 مبروك», where to read it, and what to do when it didn't know (trials of the last 14 days)
         // The bell already has the trial's end 3 days and 1 day before (StoreEvents.Ending): «2d» is WhatsApp only.
         public static void TrialNudges(SqlConnection c)
         {
@@ -142,6 +148,8 @@ SELECT Id, K FROM (
     AND ISNULL(ShopifyDomain, '') = '' AND ISNULL(EoKey, '') = '' AND NOT EXISTS (SELECT 1 FROM dbo.KnowledgeItems k WHERE k.StoreId=s.Id)
   UNION ALL SELECT Id, '2d' FROM dbo.Stores s WHERE " + ends + @" > DATEADD(HOUR, 6, @now) AND " + ends + @" <= DATEADD(DAY, 2, @now)
   UNION ALL SELECT Id, 'end' FROM dbo.Stores s WHERE " + ends + @" <= @now AND " + ends + @" > DATEADD(DAY, -1, @now)
+  UNION ALL SELECT Id, 'first' FROM dbo.Stores s WHERE TrialAt > DATEADD(DAY, -14, @now) AND " + ends + @" > @now
+    AND EXISTS (SELECT 1 FROM dbo.InboxChats i WHERE i.StoreId=s.Id AND i.LastCustomerAt IS NOT NULL AND i.BotOff=0)
 ) x WHERE EXISTS (SELECT 1 FROM dbo.Stores s WHERE s.Id=x.Id AND s.Status='active' AND s.IsAdmin=0 AND s.PlanId IS NULL AND s.ParentId IS NULL
     AND s.TrialAt IS NOT NULL AND ISNULL(s.OwnerPhone, '') <> '')
   AND NOT EXISTS (SELECT 1 FROM dbo.PlanRequests r WHERE r.StoreId=x.Id AND r.Status='pending')
@@ -177,9 +185,20 @@ SELECT Id, K FROM (
             if (kind == "nodata")
             {
                 var t = "👋 *أهلاً يا " + store + "!*\nمساعدك جاهز، بس لسه مايعرفش حاجة عن متجرك، فمش هيعرف يرد على زباينك.\n" +
-                        "ضيف منتجاتك وأسعارك في دقيقتين (فيه نموذج جاهز تملاه)، وبعدها اسأله أي سؤال بنفسك وشوف هيرد إزاي." +
-                        Links(new[] { new[] { "ضيف داتا متجرك", Site + "dashboard.html#data" }, new[] { "محتاج مساعدة؟ كلّمنا على الواتساب", Support(c) } });
+                        "*ابعتلي هنا ملف أسعارك أو منتجاتك* (Excel أو PDF أو Word) وهيتضاف لمساعدك على طول، أو ضيفها من لوحتك (فيه نموذج جاهز تملاه). وبعدها اسأله أي سؤال بنفسك وشوف هيرد إزاي." +
+                        Links(new[] { new[] { "«🎓 علّم مساعدك» في لوحتك", Site + "dashboard.html#data" }, new[] { "محتاج مساعدة؟ كلّمنا على الواتساب", Support(c) } });
                 return new Msg { Wa = t, Title = "👋 مساعدك لسه مايعرفش متجرك", Body = "ضيف منتجاتك وأسعارك في دقيقتين، وبعدها جرّبه بنفسك.", Route = "/m/data", Key = "sb-nodata-" + s.Id };
+            }
+            if (kind == "first")
+            {
+                string chan = null;
+                using (var cmd = Db.Cmd(c, "SELECT TOP 1 Chan FROM dbo.InboxChats WHERE StoreId=@s AND LastCustomerAt IS NOT NULL AND BotOff=0 ORDER BY LastCustomerAt", "@s", s.Id))
+                    chan = cmd.ExecuteScalar() as string;
+                string where = chan == null ? "" : chan.StartsWith("wa") ? " على الواتساب" : chan == MetaApp.Fb ? " على المسنجر" : chan == MetaApp.Ig ? " على الإنستجرام" : chan == Tg.Ch ? " على تيليجرام" : "";
+                var t = "🎉 *مبروك يا " + store + "!*\nأول زبون كلّم متجرك" + where + "، والمساعد رد عليه لوحده.\n" +
+                        "اقرا المحادثة من «💬 محادثاتي»، ولو المساعد ماعرفش يرد على سؤال هتلاقيه في «🎓 علّم مساعدك» تكتب إجابته مرة واحدة." +
+                        Links(new[] { new[] { "«💬 محادثاتي»", Site + "dashboard.html#sellychat" }, new[] { "«🎓 علّم مساعدك»", Site + "dashboard.html#data" } });
+                return new Msg { Wa = t, Title = "🎉 أول زبون اترد عليه", Body = "المساعد رد على أول زبون" + where + ". اقرا المحادثة.", Route = "/m/chats", Key = "sb-first-" + s.Id };
             }
             int used = Billing.TrialUsed(c, s);
             decimal min = 0; try { min = Billing.Plans(c, false).Select(p => Billing.FinalPrice(p)).Where(p => p > 0).DefaultIfEmpty(0).Min(); } catch (Exception ex) { Log.Error(ex); }
@@ -365,6 +384,7 @@ SELECT Id, K FROM (
             foreach (var l in lines) t.Append("\n").Append(char.IsLetterOrDigit(l[0]) || l[0] == '«' ? "✅ " + l : l);
         }
 
+        static string Num(int n) { return n == 3 ? "3️⃣" : n == 4 ? "4️⃣" : n.ToString(CultureInfo.InvariantCulture) + "."; }
         static bool Linked(StoreInfo s) { return !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber); }
 
         // WhatsApp inside the plan, or the service bought with it: is the number linked, and where to link it
