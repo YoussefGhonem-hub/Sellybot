@@ -230,7 +230,7 @@ class _Guide extends StatelessWidget {
                 ? '🎁 ${gift.s('plan').isEmpty ? 'اشترك في أي باقة' : 'اشترك في باقة «${gift.s('plan')}»'} وخد أول شهر من «متجري» ببلاش.'
                 : null;
     final links = <(String, String, String)>[
-      ('🏠', 'الرئيسية', '/m/home'), ('📚', 'داتا المتجر', '/m/data'), ('⚙️', 'المساعد', '/m/assistant'), ('🎨', 'شكل الشات', '/m/chat-look'),
+      ('🏠', 'الرئيسية', '/m/home'), ('🎓', 'علّم مساعدك', '/m/data'), ('⚙️', 'المساعد', '/m/assistant'), ('🎨', 'شكل الشات', '/m/chat-look'),
       ('🌐', 'موقع تاني', '/m/install'), ('📱', 'واتساب', '/m/wa'), if (_metaOn) ('💬', 'مسنجر وإنستجرام', '/m/meta'),
       if (Me.I.can('telegram')) ('✈️', 'تيليجرام', '/m/tg'), if (shopOn) ('🏪', 'متجري', '/m/shop'), if (Me.I.can('crm')) ('👥', 'زبايني', '/m/crm'),
       if (Me.I.can('inbox')) ('💬', 'محادثاتي', '/m/chats'),
@@ -254,8 +254,8 @@ class _Guide extends StatelessWidget {
       ),
       const SizedBox(height: 12),
       _Step(1, g.data, '📚 ضيف الداتا بتاعتك علشان تبدأ', g.data ? '✓ عندك ${fmt(g.items)} حاجة في الداتا' : 'أول خطوة',
-          'منتجاتك وأسعارك والشحن والاسترجاع ومواعيدك: ارفعها ملف أو اكتبها في «داتا المتجر»، ولو متجرك على Shopify أو EasyOrders اربطه من «ربط بحساباتك». المساعد بيرد على زباينك من الداتا دي بس.', [
-        FilledButton(onPressed: () => go('/m/data'), child: const Text('📚 افتح داتا المتجر')),
+          'منتجاتك وأسعارك والشحن والاسترجاع ومواعيدك: ارفعها ملف أو اكتبها في «علّم مساعدك»، ولو متجرك على Shopify أو EasyOrders اربطه من «ربط بحساباتك». المساعد بيرد على زباينك من الداتا دي بس.', [
+        FilledButton(onPressed: () => go('/m/data'), child: const Text('🎓 افتح «علّم مساعدك»')),
         OutlinedButton(onPressed: () => reel('reels.html?app=1#files'), child: const Text('🎬 شوف الشرح')),
       ]),
       _Step(2, g.link, '🔗 اربط البوت بالواتساب والمسنجر والإنستجرام', pills.join(' · '),
@@ -387,7 +387,7 @@ Future<void> metaNudge(BuildContext context) async {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: s.warn.withValues(alpha: .15), borderRadius: BorderRadius.circular(14), border: Border.all(color: s.warn.withValues(alpha: .4))),
             child: Text(
-                '⚠️ مهم قبل ما تربط: ضيف داتا متجرك الأول (منتجاتك وأسعارك والشحن والاسترجاع) من «📚 داتا المتجر». المساعد بيرد من الداتا دي بس، ومن غيرها مش هيعرف يرد على زباينك.\n'
+                '⚠️ مهم قبل ما تربط: ضيف داتا متجرك الأول (منتجاتك وأسعارك والشحن والاسترجاع) من «🎓 علّم مساعدك». المساعد بيرد من الداتا دي بس، ومن غيرها مش هيعرف يرد على زباينك.\n'
                 '${items > 0 ? '✅ عندك ${fmt(items)} حاجة في الداتا، يعني جاهز تربط.' : '📭 لسه مفيش داتا في متجرك.'}',
                 style: const TextStyle(height: 1.7)),
           ),

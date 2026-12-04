@@ -156,15 +156,41 @@ namespace RiwaqChat
             if (f.ContentLength > 5 * 1024 * 1024) throw new ShopException("big", "الملف كبير. أقصى حجم 5 ميجا.");
             byte[] data; using (var ms = new MemoryStream()) { f.InputStream.CopyTo(ms); data = ms.ToArray(); }
             if (req.Form["kind"] == "reviews") { ShopRevs.ImportFile(c, s, sh, data, ext, res); return; }   // «انقل التقييمات» from a file (ShopRevs.cs)
-            List<string[]> rows;
-            try { rows = ext == ".xlsx" ? Crm.Sheet(data) : Crm.Csv(Extract.PlainText(data)); } catch (Exception) { throw new ShopException("bad", "الملف مش بيتقري. احفظه Excel (xlsx) وجرّب تاني."); }
-            var col = new Dictionary<string, int>(); int head = -1;
-            for (int i = 0; i < Math.Min(8, rows.Count) && head < 0; i++)
+            var r = ImportData(c, s, sh, data, ext);
+            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "added", r.Added }, { "updated", r.Updated }, { "cats", r.Cats }, { "errors", r.Errors.Take(40).ToArray() }, { "errorCount", r.Errors.Count } });
+        }
+
+        static List<string[]> Rows(byte[] data, string ext)
+        {
+            try { return ext == ".xlsx" ? Crm.Sheet(data) : Crm.Csv(Extract.PlainText(data)); } catch (Exception) { throw new ShopException("bad", "الملف مش بيتقري. احفظه Excel (xlsx) وجرّب تاني."); }
+        }
+        // the line with the column names (in the first 8): a «الاسم» and a «السعر»; -1 = none
+        static int HeadOf(List<string[]> rows, Dictionary<string, int> col)
+        {
+            for (int i = 0; i < Math.Min(8, rows.Count); i++)
             {
                 col.Clear();
                 for (int j = 0; j < rows[i].Length; j++) { var h = (rows[i][j] ?? "").Trim().ToLowerInvariant(); foreach (var kv in Cols) if (!col.ContainsKey(kv.Key) && kv.Value.Any(x => x.ToLowerInvariant() == h)) col[kv.Key] = j; }
-                if (col.ContainsKey("name") && col.ContainsKey("price")) head = i;
+                if (col.ContainsKey("name") && col.ContainsKey("price")) return i;
             }
+            return -1;
+        }
+        // a products sheet of «متجري» (the ready file, the example, or any sheet with a «الاسم» and a «السعر»): OwnerFiles.cs sends it
+        // to the store's products, not to the assistant's data
+        public static bool IsProducts(byte[] data, string ext)
+        {
+            if (ext != ".xlsx" && ext != ".csv") return false;
+            try { return HeadOf(Rows(data, ext), new Dictionary<string, int>()) >= 0; } catch (ShopException) { return false; }
+        }
+        // the example file (rows to replace + «اقرا الأول»), sent on WhatsApp by Sellybot's assistant (OwnerFiles.Tool)
+        public static byte[] ExampleFile() { return Sheets(new Sh { Name = "المنتجات", Note = ExampleNote, Head = Head, Widths = HeadW, Rows = Example }, ReadMe()); }
+
+        public class Imported { public int Added, Updated, Cats; public List<string> Errors = new List<string>(); }
+        // the products of a sheet into the store (the dashboard's «ارفع ملف Excel», and the file the owner sends Sellybot's WhatsApp)
+        public static Imported ImportData(SqlConnection c, StoreInfo s, Shop sh, byte[] data, string ext)
+        {
+            List<string[]> rows = Rows(data, ext);
+            var col = new Dictionary<string, int>(); int head = HeadOf(rows, col);
             if (head < 0) throw new ShopException("head", "الملف محتاج عمود «الاسم» وعمود «السعر». نزّل الملف الجاهز واملاه.");
             Func<string[], string, string> cell = (r, k) => { int j; return col.TryGetValue(k, out j) && j < r.Length ? (r[j] ?? "").Trim() : ""; };
 
@@ -249,7 +275,7 @@ namespace RiwaqChat
             }
             Shops.Bump(c, s.Id);
             try { ShopPlaces.FromXls(c, sh, rows, head, cell); } catch (ShopException ex) { errors.Add(ex.Message); }   // a column per place
-            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "added", added }, { "updated", updated }, { "cats", cats }, { "errors", errors.Take(40).ToArray() }, { "errorCount", errors.Count } });
+            return new Imported { Added = added, Updated = updated, Cats = cats, Errors = errors };
         }
         static string Num(string v) { return ShopJson.Digits(v ?? "").Replace(",", "").Replace("ج.م", "").Replace("جنيه", "").Replace("EGP", "").Replace("LE", "").Trim(); }
 

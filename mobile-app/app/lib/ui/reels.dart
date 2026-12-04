@@ -36,7 +36,7 @@ const _matjari = {
 /// the page to open for [route] (null = no reel)
 String? reelFor(String route) {
   if (!Session.I.isMerchant) return null;
-  // the bar's third place: «متجري»'s orders, or «داتا المتجر» when «متجري» isn't open to the store
+  // the bar's third place: «متجري»'s orders, or «علّم مساعدك» when «متجري» isn't open to the store
   if (route == '/m/shop') route = Me.I.hasShop ? '/m/orders' : '/m/data';
   // … and the second place: «محادثاتي», or «زبايني» when the plan has no inbox
   if (route == '/m/chats') route = Me.I.can('inbox') ? '/m/chat' : '/m/crm';

@@ -1,5 +1,5 @@
 // The merchant app: phases 8 (القنوات) + 9 (داتا المتجر والمساعد). See ../../../../MERCHANT-PHASES.md.
-// lib/router.dart uses channelsRoutes and MDataScreen (the bar's «داتا المتجر» tab when «متجري» isn't open).
+// lib/router.dart uses channelsRoutes and MDataScreen (the bar's «علّم مساعدك» tab when «متجري» isn't open).
 //   /m/wa            واتساب (whatsapp.ashx): the service card, linking by code or QR, on/off, a test message, unlinking
 //   /m/wa-lines      أرقام الواتساب والفريق (wa-lines.ashx)
 //   /m/growth        مميزات الواتساب (growth.ashx)
@@ -38,7 +38,7 @@ final channelsRoutes = <RouteBase>[
   mTop('/m/growth', (s) => const MGrowthScreen()),
   mTop('/m/meta', (s) => const MMetaScreen()),
   mTop('/m/tg', (s) => const MTgScreen()),
-  mTop('/m/data', (s) => const SbPage(title: 'داتا المتجر', body: DataBody())),
+  mTop('/m/data', (s) => const SbPage(title: 'علّم مساعدك', body: DataBody())),
   mTop('/m/data/:id', (s) => KnowledgeEditor(id: idOf(s), tpl: qp(s, 'tpl'))),
   mTop('/m/shopify', (s) => MShopifyScreen(tab: qp(s, 'tab'))),
   mTop('/m/easyorders', (s) => MEasyOrdersScreen(tab: qp(s, 'tab'))),
@@ -48,9 +48,9 @@ final channelsRoutes = <RouteBase>[
   mTop('/m/install', (s) => MInstallScreen(tab: qp(s, 'tab'))),
 ];
 
-/// the bottom bar's tab «داتا المتجر» (when «متجري» isn't open)
+/// the bottom bar's tab «علّم مساعدك» (when «متجري» isn't open)
 class MDataScreen extends StatelessWidget {
   const MDataScreen({super.key});
   @override
-  Widget build(BuildContext context) => const SbPage(title: 'داتا المتجر', leading: TabBack(), body: DataBody());
+  Widget build(BuildContext context) => const SbPage(title: 'علّم مساعدك', leading: TabBack(), body: DataBody());
 }

@@ -184,6 +184,7 @@ secrets from one address in 10 minutes = refused for 10 minutes.
 | `POST /instances/{id}/start` · `/logout` | start the connection · unlink the phone (the login is deleted) |
 | `POST /instances/{id}/send-message` `{chat_id, text}` | queued, paced → `{ message_id, status: "pending" }`; header `Idempotency-Key` never sends twice |
 | `POST /instances/{id}/send-image` `{chat_id, base64|url, mimetype, caption}` | the same for a picture |
+| `POST /instances/{id}/send-document` `{chat_id, base64, mimetype, file_name, caption}` | the same for a file (up to 16 MB): Sellybot's «متجري» products sheet to a merchant (OwnerFiles.cs) |
 | `POST /instances/{id}/send-typing` `{chat_id}` | "typing…" |
 | `GET /instances/{id}/messages/{message_id}` | `{ data: { status: pending|delivered|failed, error_code } }` |
 | `GET /instances/{id}/lids/{lid}` | a hidden number (`@lid`) back to the phone, when WhatsApp knows it |
@@ -202,7 +203,9 @@ refused by Sellybot when older than 5 minutes:
   "payload": { "id": "3EB0…", "chat_id": "201001234567@c.us", "from_me": false, "type": "chat|image|video|ptt|audio|document|sticker|location|vcard",
                "text": "…", "timestamp": 1764300000, "push_name": "…", "has_media": false,
                "media": { "mimetype": "image/jpeg", "url": "https://wa.sellybot.online/media/<id>/<msg>.jpg?exp=…&sig=…" } } }
-   (a customer's picture or voice note comes with its signed `url`, kept 6 hours; a voice note also has `media.seconds`)
+   (a customer's picture or voice note comes with its signed `url`, kept 6 hours; a voice note also has `media.seconds`.
+    A document comes with `media.file_name`, and its `url` only when it is a file Sellybot reads (pdf, docx, xlsx, csv, txt, md,
+    xls, doc) of 10 MB or less: merchants send their price lists to Sellybot's own number, OwnerFiles.cs)
 { "event": "session.status", "instance_id": "…", "payload": { "status": "WORKING|LOGGED_OUT|FAILED|DISCONNECTED", "me_id": "2010…" } }
 { "event": "ping" }
 ```

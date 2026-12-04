@@ -76,7 +76,7 @@
       { label: "تمام كده 👍", v: "ok" }]);
     if (pick.v === "dash") { goDash(h); return { done: true }; }
     if (pick.v === "plan") return plan(h, stop, {});
-    await h.say("تمام 🙌 لو عايز أي حاجة تانية اسألني هنا. ولما تفتح لوحة التحكم ابدأ بـ «📚 داتا المتجر» (ارفع ملف منتجاتك أو اكتب نص)، أو اربط متجرك من «🔗 ربط بحساباتك».");
+    await h.say("تمام 🙌 لو عايز أي حاجة تانية اسألني هنا. ولما تفتح لوحة التحكم ابدأ بـ «🎓 علّم مساعدك» (ارفع ملف منتجاتك أو اكتب نص)، أو اربط متجرك من «🔗 ربط بحساباتك».");
     return { done: true };
   }
 
@@ -472,7 +472,7 @@
     var me = await needAccount(h, stop, "عشان نفتحلك تذكرة دعم،");
     if (!me) return { done: true };
     await h.say("تمام 🎧 المشكلة في إيه؟");
-    var c = await h.choose([{ label: "🛠️ مشكلة تقنية", v: "technical" }, { label: "💳 الدفع والاشتراك", v: "billing" }, { label: "📦 داتا المتجر", v: "data" },
+    var c = await h.choose([{ label: "🛠️ مشكلة تقنية", v: "technical" }, { label: "💳 الدفع والاشتراك", v: "billing" }, { label: "🎓 علّم مساعدك", v: "data" },
                             { label: "💡 اقتراح", v: "suggestion" }, { label: "حاجة تانية", v: "other" }]);
     await h.say("اكتب **عنوان قصير** للمشكلة:");
     var subject = (await h.ask({ placeholder: "مثلًا: المساعد مش بيرد على الواتساب", max: 150, check: function (v) { return v.trim().length < 3 ? "اكتب عنوان للمشكلة." : null; } })).trim();

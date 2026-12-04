@@ -35,7 +35,7 @@ class MMoreScreen extends StatelessWidget {
           final inboxTab = me.can('inbox');
           final groups = <(String, List<_Item>)>[
             ('المساعد', [
-              const _Item('📚', 'داتا المتجر', '/m/data', sub: 'ملفاتك ونصوصك اللي المساعد بيرد منها'),
+              const _Item('🎓', 'علّم مساعدك', '/m/data', sub: 'ملفاتك ونصوصك اللي المساعد بيرد منها'),
               const _Item('⚙️', 'المساعد', '/m/assistant', sub: 'اسمه وترحيبه وتعليماتك ليه'),
               const _Item('🎨', 'شكل الشات', '/m/chat-look'),
             ]),

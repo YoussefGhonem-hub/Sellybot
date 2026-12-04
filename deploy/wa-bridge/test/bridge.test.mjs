@@ -132,6 +132,25 @@ test('a picture comes with a signed link Sellybot can fetch, and only that link 
   assert.equal((await fetch(m.url.replace('IMG1', 'IMG2'))).status, 403);
 });
 
+test("a file (a merchant's data for Sellybot) comes with its name and a link; a file goes out as a document", async () => {
+  hooks.length = 0;
+  const csv = Buffer.from('الكود,الاسم,السعر\n101,فستان ليلى,450\n', 'utf8');
+  fake.incoming(inst, { from: '201112223334', doc: csv.toString('base64'), docName: 'prices.csv', docMime: 'text/csv', text: 'أسعاري', msgId: 'DOC1' });
+  const h = await until(() => hooksOf('message', inst)[0]);
+  const m = h.body.payload.media;
+  assert.equal(h.body.payload.type, 'document'); assert.equal(m.file_name, 'prices.csv'); assert.equal(h.body.payload.text, 'أسعاري');
+  assert.match(m.url, /\/media\/wa[0-9a-f]+\/DOC1\.csv\?exp=\d+&sig=[0-9a-f]+$/);
+  const got = await fetch(m.url); assert.equal(got.status, 200); assert.equal(got.headers.get('content-type'), 'text/csv');
+  assert.equal(Buffer.from(await got.arrayBuffer()).toString('utf8'), csv.toString('utf8'));
+  fake.sent.length = 0;
+  const r = await api('POST', `/instances/${inst}/send-document`, { chat_id: '201112223334@c.us', base64: Buffer.from('PK fake xlsx').toString('base64'),
+    mimetype: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', file_name: 'منتجات-متجري.xlsx', caption: 'املاه وابعتهولي' });
+  assert.equal(r.status, 200);
+  const d = await until(() => fake.sent.find(x => x.content && x.content.document));
+  assert.equal(d.content.fileName, 'منتجات-متجري.xlsx'); assert.equal(d.content.caption, 'املاه وابعتهولي'); assert.match(d.content.document, /^<\d+ bytes>$/);
+  assert.equal((await api('POST', `/instances/${inst}/send-document`, { chat_id: '201112223334@c.us' })).body.code, 'NO_FILE');
+});
+
 test('a voice note comes with its link and length; /stt hears it from that link or from bytes, and only with the secret', async () => {
   hooks.length = 0;
   fake.incoming(inst, { from: '201112223334', voice: true, seconds: 4, msgId: 'VN1' });

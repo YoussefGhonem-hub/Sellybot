@@ -187,7 +187,7 @@ class _FunnelScreenState extends State<FunnelScreen> {
         FilledButton(
           key: ValueKey('crMsg-${a.s('key')}'),
           style: small,
-          onPressed: () => context.push('/merchants/phones?ids=${ids.join(',')}'),
+          onPressed: () => context.push('/merchants/phones?ids=${ids.join(',')}${a.s('idea').isEmpty ? '' : '&idea=${a.s('idea')}'}'),
           child: Text('✉️ ابعتلهم رسالة واتساب (${fmt(ids.length)})'),
         ),
       if (go == 'reqs') FilledButton(style: small, onPressed: () => context.go('/inbox?tab=requests'), child: const Text('📥 افتح طلبات الاشتراك')),

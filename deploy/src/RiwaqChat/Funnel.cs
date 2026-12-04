@@ -273,10 +273,11 @@ WHERE s.IsAdmin = 0 AND s.ParentId IS NULL AND s.CreatedAt >= @a
             }
         }
 
-        static Dictionary<string, object> Alert(string key, string level, string title, string value, string target, List<string> why, List<string> fix, string go, IEnumerable<int> ids)
+        // idea: the ready message «ابعتلهم رسالة واتساب» puts in the box (admin-growth.js MP_IDEAS / msg_ideas.dart ideaText), "" = none
+        static Dictionary<string, object> Alert(string key, string level, string title, string value, string target, List<string> why, List<string> fix, string go, IEnumerable<int> ids, string idea = "")
         {
             return new Dictionary<string, object> { { "key", key }, { "level", level }, { "title", title }, { "value", value ?? "" }, { "target", target ?? "" },
-                { "why", why }, { "fix", fix }, { "go", go ?? "" }, { "ids", ids == null ? new List<int>() : ids.Take(200).ToList() } };
+                { "why", why }, { "fix", fix }, { "go", go ?? "" }, { "ids", ids == null ? new List<int>() : ids.Take(200).ToList() }, { "idea", idea ?? "" } };
         }
         static string Lv(double pct, double red, double amber) { return pct < red ? "red" : pct < amber ? "amber" : "green"; }
         static string N(int n) { return n.ToString(CultureInfo.InvariantCulture); }
@@ -301,7 +302,7 @@ WHERE s.IsAdmin = 0 AND s.ParentId IS NULL AND s.CreatedAt >= @a
                     new List<string> { "لما التجربة تخلص الحساب بيتقفل، واللي ماشافش المساعد بيرد على زبون حقيقي مش هيدفع.",
                         N(cold.Count(x => !x.Data)) + " منهم مفيش عندهم داتا خالص، فالمساعد مش هيعرف يرد بحاجة.",
                         N(cold.Count(x => !x.Linked)) + " منهم مش رابطين واتساب ولا ماسنجر، فمحدش من زباينهم وصله." },
-                    new List<string> { "ابعتلهم رسالة واتساب: «ابعتلنا صورة أسعارك ورقم الواتساب ونجهّزلك المساعد في 10 دقايق».", "اللي رد عليك، ساعده بنفسه على مكالمة قصيرة." },
+                    new List<string> { "ابعتلهم رسالة واتساب: اللي من غير داتا يبعت ملف أسعاره (Excel أو PDF أو Word) على واتساب Sellybot من رقمه ويتضاف لمساعده في ساعتها، واللي من غير قناة يربط الواتساب أو الماسنجر.", "اللي رد عليك، ساعده بنفسه على مكالمة قصيرة." },
                     "message", cold.Select(x => x.Id)));
 
             // 3. landing visits → accounts
@@ -359,11 +360,11 @@ WHERE s.IsAdmin = 0 AND s.ParentId IS NULL AND s.CreatedAt >= @a
                     var none = d24.Where(x => !x.Data).ToList();
                     L.Add(Alert("data", lv, "📚 " + P(pct) + " بس ضافوا داتا في أول 24 ساعة", N(none.Count) + " من " + N(d24.Count) + " لسه مفيش عندهم داتا خالص", "الطبيعي " + P(DataAmber) + " أو أكتر",
                         new List<string> { "من غير داتا المساعد مايعرفش أسعار ولا منتجات، فمش هيرد بحاجة مفيدة ومحدش هيدفع.",
-                            "«🧭 ابدأ هنا» مابيفتحش لوحده بعد ما التجربة تبدأ، والرئيسية بتقول «المساعد شغال» والداتا صفر.",
-                            "مفيش قالب جاهز للمنتجات والأسعار ولا ملف Excel ينزّله ويملاه.",
-                            "على الموبايل نتيجة رفع الملف بتظهر برا الشاشة، فبيفتكر إنه ماترفعش." },
-                        new List<string> { "ابعت للي ماضافوش داتا: «ابعتلنا صورة أسعارك على الواتساب ونضيفهالك».", "صلّح بنود «داتا المتجر» و«أول مرة التاجر يدخل» في ملف المشاكل." },
-                        "message", none.Select(x => x.Id)));
+                            "أغلب التجار على الموبايل، والملف بيبقى عندهم على الواتساب مش على الموبايل نفسه، فرفعه من اللوحة بيوقّفهم.",
+                            "كتير منهم مايعرفش إنه يقدر يبعت الملف على واتساب Sellybot ويتضاف لوحده." },
+                        new List<string> { "ابعت للي ماضافوش داتا رسالة «📎 ابعتلنا ملفاتك» (الزرار تحت بيحطها جاهزة): يبعت ملفاته على نفس الشات من رقمه وتتضاف لمساعده في ساعتها ويوصله رد بالنتيجة.",
+                            "اللي بعت صورة بدل الملف أو ماعرفش، كلّمه مكالمة قصيرة وساعده يضيف أول ملف." },
+                        "message", none.Select(x => x.Id), "files"));
                 }
             }
 

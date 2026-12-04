@@ -198,7 +198,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
           color: u.n('pct') >= 80 ? s.err : null,
           onTap: () => context.push('/m/plan'),
         ),
-        Kpi(label: 'الداتا', value: dataSize(chars), sub: chars > 0 ? 'داتا متجرك اللي المساعد بيرد منها' : 'لسه مفيش داتا، ضيفها من «داتا المتجر»', icon: '📚', onTap: () => context.push('/m/data')),
+        Kpi(label: 'الداتا', value: dataSize(chars), sub: chars > 0 ? 'داتا متجرك اللي المساعد بيرد منها' : 'لسه مفيش داتا، ضيفها من «علّم مساعدك»', icon: '📚', onTap: () => context.push('/m/data')),
         Kpi(
           label: 'الباقة',
           value: pl.s('name', 'تجربة مجانية'),
@@ -576,7 +576,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
     final tiles = <(String, String, String, String, String, String, bool)>[
       if (Me.I.can('crm')) ('customers', '👥', 'زبايني', 'ملف لكل زبون، ومين تبيعله تاني ومين تاخد بالك منه', custN > 0 ? '✓ ${fmt(custN)} زبون' : 'هيظهروا لوحدهم', '/m/crm', custN > 0),
       if (Me.I.can('broadcast')) ('offers', '📣', 'ابعت عرض', 'عرضك يوصل لزباينك على الواتساب والتيليجرام', '📣 ابعت عرضك', '/m/offers', false),
-      ('data', '📚', 'داتا المتجر', 'ارفع ملفاتك أو اكتب نصوص، والمساعد يتعلّم منها', hasData ? '✓ فيه داتا · ${dataSize(kn.i('chars'))}' : 'ابدأ من هنا', '/m/data', hasData),
+      ('data', '🎓', 'علّم مساعدك', 'ارفع ملفاتك أو اكتب نصوص، والمساعد يتعلّم منها', hasData ? '✓ فيه داتا · ${dataSize(kn.i('chars'))}' : 'ابدأ من هنا', '/m/data', hasData),
       ('look', '🎨', 'شكل الشات', Me.I.can('styles') ? 'أكتر من 30 شكل للفقاعة وأي لون يناسب براندك' : 'اسم الشات وشكل الفقاعة ولونها', '🎨 غيّر الشكل واللون', '/m/chat-look', false),
       ('install', '🧩', 'الشات على موقعك', 'فقاعة شات على متجرك في Shopify أو EasyOrders أو أي موقع', origins > 0 ? '✓ شغال على ${fmt(origins)} دومين' : '⏳ ضيف الكود لموقعك', chatHome(), origins > 0),
       ('wa', '💬', 'واتساب', 'المساعد يرد على واتساب متجرك بنفس الداتا', waText, '/m/wa', wa && sv.b('on')),

@@ -200,7 +200,7 @@ class _Bar extends StatelessWidget {
                 tab(0, Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, 'الرئيسية', 0),
                 me.can('inbox') ? tab(1, Icons.forum_outlined, Icons.forum_rounded, 'المحادثات', b.chats) : tab(1, Icons.people_alt_outlined, Icons.people_alt_rounded, 'زبايني', 0),
                 const SizedBox(width: _btn + 22),
-                me.hasShop ? tab(2, Icons.storefront_outlined, Icons.storefront_rounded, 'متجري', b.shop) : tab(2, Icons.menu_book_outlined, Icons.menu_book_rounded, 'داتا المتجر', 0),
+                me.hasShop ? tab(2, Icons.storefront_outlined, Icons.storefront_rounded, 'متجري', b.shop) : tab(2, Icons.menu_book_outlined, Icons.menu_book_rounded, 'علّم مساعدك', 0),
                 tab(3, Icons.grid_view_outlined, Icons.grid_view_rounded, 'المزيد', b.mMore),
               ]
             : [

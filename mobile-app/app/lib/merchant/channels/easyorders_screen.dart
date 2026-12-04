@@ -6,7 +6,7 @@
 //     «افتح المتجر ↗», «إلغاء الربط» (disconnect, red). The linking only (the user, 2026-12-03), with «ℹ️ الربط بيعمل إيه؟ ←»
 //   - «ℹ️ معلومات» (the last tab): what the link does + which wins (pfRule), the key and the webhook, the messages / shipping
 //     companies / «طلبي فين؟» (pfInfoMore), what EasyOrders gives compared with Shopify, «✍️ اكتب معلومات الشحن» (a ready text in
-//     «داتا المتجر»), and the data pulled from it; the cards are accordions (PfInfo, PfAcc), the link's lines with their state (PfFlow)
+//     «علّم مساعدك»), and the data pulled from it; the cards are accordions (PfInfo, PfAcc), the link's lines with their state (PfFlow)
 //   - «💬 الشات في متجرك»: the embed line, EasyOrders' steps and the domains (ChatKit)
 //   - «📲 الطلبات والواتساب»: «تتبع الأوردرات في الشات» (orders {enabled}), «📲 تأكيد الطلبات على واتساب» (confirm {enabled, scope},
 //     follow), «🚚 رسالة يوم التوصيل» (delivery {enabled})

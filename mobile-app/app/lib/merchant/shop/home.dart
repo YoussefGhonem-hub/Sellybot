@@ -510,6 +510,7 @@ void goStep(BuildContext context, Json x, Future<void> Function(String) onGo) {
     'look' => k == 'biz' ? '/m/shop-templates' : '/m/shop-look?g=$k',
     'cats' => '/m/categories',
     'products' => '/m/products/0',
+    'nopic' => '/m/products?st=nopic',   // «ارفع صور منتجاتك»: the products with no picture (ShopOwner.Steps «pics»)
     'ship' => '/m/ship',
     'pages' => '/m/shop-pages',
     _ => '/m/shop-info',

@@ -1,4 +1,4 @@
-// «داتا المتجر» (api/knowledge.ashx, KnowledgeHandler.cs), the web's data-panel="data": the tab (MDataScreen, when «متجري» isn't open)
+// «علّم مساعدك» (api/knowledge.ashx, KnowledgeHandler.cs), the web's data-panel="data": the tab (MDataScreen, when «متجري» isn't open)
 // and /m/data on top. Everything the assistant knows about the store:
 //   (2026-12-02, the user) the owner's own files and texts only, the web's way: «➕ ضيف داتا جديدة» = the data's size, then two ways in
 //   - «ارفع ملف»: a file from the phone's files / iCloud / Drive (upload, multipart
@@ -169,6 +169,10 @@ class _DataBodyState extends State<DataBody> {
       if (items.isEmpty && me.m('shop').s('status') != 'live')
         Note('⚠️ المساعد مابيعرفش أي حاجة عن متجرك غير اللي هنا. ابدأ بمنتجاتك وأسعارها، وبعدها الشحن والاسترجاع والمواعيد.', color: s.warn,
             action: TextButton(onPressed: () => _open(0, tpl: 'products'), child: const Text('🛍️ ابدأ بمنتجاتك وأسعارها'))),
+      // files sent to Sellybot's own WhatsApp go in here by themselves (OwnerFiles.cs)
+      if (me.s('filesWa').isNotEmpty)
+        Note('📲 أسهل من الموبايل: ابعت ملفاتك (Excel أو PDF أو Word أو نص) على واتساب Sellybot من رقمك اللي سجّلت بيه، وهتتضاف هنا لوحدها ويوصلك رد بالنتيجة.',
+            action: TextButton(onPressed: () => openWhatsApp(context, me.s('filesWa'), 'عايز أبعت ملفات لمساعد متجري «${me.s('name')}»'), child: const Text('ابعتها على الواتساب'))),
       ?shopNote(context),
       _add(context, me),
       ?_linked(context, me, shop, eoItems, wcItems),
@@ -486,7 +490,7 @@ class _KnowledgeEditorState extends State<KnowledgeEditor> {
   }
 }
 
-/// the parts pulled from Shopify / EasyOrders, read only: on the store's own screen (they left «داتا المتجر» on 2026-12-02)
+/// the parts pulled from Shopify / EasyOrders, read only: on the store's own screen (they left «علّم مساعدك» on 2026-12-02)
 class SyncedParts extends StatefulWidget {
   final String type, title;
   const SyncedParts({super.key, required this.type, required this.title});

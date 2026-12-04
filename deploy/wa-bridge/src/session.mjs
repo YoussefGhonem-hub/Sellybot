@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { Seen } from './dedupe.mjs';
 import { Pacer, typingMs } from './pace.mjs';
-import { toEvent, cartText, MAX_DOWNLOAD } from './parse.mjs';
+import { toEvent, cartText, MAX_DOWNLOAD, MAX_DOC, docExt } from './parse.mjs';
 import { toJid, digits, isLid } from './jid.mjs';
 import { mediaUrl } from './sign.mjs';
 
@@ -256,8 +256,9 @@ export class Session {
       if (r.download && this.download) {
         try {
           const buf = await this.download(m);
-          if (buf && buf.length && buf.length <= MAX_DOWNLOAD) {
-            const file = this.media.save(this.id, key.id, buf, p.media.mimetype);
+          const doc = p.type === 'document';
+          if (buf && buf.length && buf.length <= (doc ? MAX_DOC : MAX_DOWNLOAD)) {
+            const file = this.media.save(this.id, key.id, buf, p.media.mimetype, doc ? docExt(p.media.file_name, p.media.mimetype) : '');
             p.media.url = mediaUrl(this.cfg.publicUrl, this.cfg.secret, this.id, file);
           }
         } catch (e) { this.log.warn('media download failed', { instance: this.id, error: e.message }); }
@@ -332,6 +333,14 @@ export class Session {
     if (!buffer && !url) throw new BridgeError(400, 'NO_IMAGE', 'send url or base64');
     if (buffer && buffer.length > 10 * 1024 * 1024) throw new BridgeError(413, 'TOO_LARGE', 'the picture is over 10 MB');
     const content = { image: buffer || { url }, ...(caption ? { caption: String(caption).slice(0, 1024) } : {}), ...(mimetype ? { mimetype } : {}) };
+    return this.#queue(chatId, idem, content, null);
+  }
+
+  // a file (Sellybot's ready Excel for a merchant's products): a Buffer, its type and the name the phone shows
+  sendDocument(chatId, { buffer, mimetype, fileName, caption }, idem) {
+    if (!buffer || !buffer.length) throw new BridgeError(400, 'NO_FILE', 'send base64');
+    if (buffer.length > 10 * 1024 * 1024) throw new BridgeError(413, 'TOO_LARGE', 'the file is over 10 MB');
+    const content = { document: buffer, mimetype: String(mimetype || 'application/octet-stream'), fileName: String(fileName || 'file').slice(0, 120), ...(caption ? { caption: String(caption).slice(0, 1024) } : {}) };
     return this.#queue(chatId, idem, content, null);
   }
 

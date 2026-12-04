@@ -10,7 +10,7 @@ import '../../core/live.dart';
 import '../../ui/kit.dart';
 
 /// the ticket's kind, in the owner's words (the web's CAT)
-const ticketCats = {'technical': 'مشكلة تقنية', 'billing': 'اشتراك ودفع', 'data': 'داتا المتجر', 'suggestion': 'اقتراح', 'other': 'حاجة تانية'};
+const ticketCats = {'technical': 'مشكلة تقنية', 'billing': 'اشتراك ودفع', 'data': 'علّم مساعدك', 'suggestion': 'اقتراح', 'other': 'حاجة تانية'};
 
 String ticketCat(String c) => ticketCats[c] ?? c;
 

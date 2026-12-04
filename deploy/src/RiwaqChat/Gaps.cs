@@ -6,7 +6,7 @@
 // last read stopped (no further back than 3 days). One short Claude call gets the unanswered questions; it also sees the questions
 // still open, so the same one asked again counts one more instead of a new row. A question the owner answered or set aside
 // («مش مهم») never comes back by the same words.
-// The dashboard: a card at the top of «📚 داتا المتجر» and a number on its tab (me.gaps); api/gaps.ashx.
+// The dashboard: a card at the top of «🎓 علّم مساعدك» and a number on its tab (me.gaps); api/gaps.ashx.
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;

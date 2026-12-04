@@ -24,7 +24,7 @@ IF OBJECT_ID('dbo.AdminNotes') IS NULL
         public const int MaxTitle = 60, MaxBody = 240;
         // the screens a notification may open (the app's routes; the dashboard maps them to its pages)
         static readonly Dictionary<string, string> Routes = new Dictionary<string, string> {
-            { "/m/home", "الرئيسية" }, { "/m/plan", "💎 باقتي" }, { "/m/shop", "🏪 متجري" }, { "/m/data", "📚 داتا المتجر" }, { "/m/wa", "📱 الواتساب" },
+            { "/m/home", "الرئيسية" }, { "/m/plan", "💎 باقتي" }, { "/m/shop", "🏪 متجري" }, { "/m/data", "🎓 علّم مساعدك" }, { "/m/wa", "📱 الواتساب" },
             { "/m/offers", "📣 ابعت عرض" }, { "/m/stats", "📊 تحليلات متجري" }, { "/m/crm", "👥 زبايني" }, { "/m/support", "🎧 الدعم" } };
 
         // the merchants' stores (not Sellybot's own, not a second store, not closed)

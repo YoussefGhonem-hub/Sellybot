@@ -191,7 +191,7 @@
   .bar{height:8px;background:var(--soft);border-radius:999px;overflow:hidden;border:1px solid var(--line)}
   .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brand2),var(--brand));border-radius:999px;transition:width .4s}
   .bar.hot i{background:var(--err)}
-  /* «داتا المتجر»: plan messages, WhatsApp, data size, chat link */
+  /* «علّم مساعدك»: plan messages, WhatsApp, data size, chat link */
   .grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
   @media (max-width:1100px){.grid.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media (max-width:760px){.grid.g4{grid-template-columns:1fr}}
@@ -224,6 +224,9 @@
   .item .meta{flex:1;min-width:0}
   .dn-must{margin:0 0 16px;padding:14px 16px;border-radius:16px;line-height:1.9;background:color-mix(in srgb,#e8a33d 14%,var(--card));border:1px solid color-mix(in srgb,#e8a33d 40%,var(--line))}
   .dn-must .btn{margin-inline-start:6px}
+  .dn-wa{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:12px 14px;border-radius:16px;border:1px solid color-mix(in srgb,#25d366 35%,var(--line));background:color-mix(in srgb,#25d366 7%,var(--card))}
+  .dn-wa>span{font-size:22px}.dn-wa>div{flex:1;min-width:0;display:grid;gap:2px}.dn-wa small{color:var(--muted);line-height:1.6}
+  @media (max-width:560px){.dn-wa{flex-wrap:wrap}.dn-wa .btn{width:100%;text-align:center}}
   .item .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .item .s{font-size:12px;color:var(--muted)}
   .empty{text-align:center;color:var(--muted);padding:30px 10px}
@@ -1153,7 +1156,7 @@
   .src-dot.ok{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 20%,transparent)}
   .src-dot.warn{background:#e8a33d;box-shadow:0 0 0 4px rgba(232,163,61,.2)}
   .src-rule{margin:10px 2px 16px;font-size:13px;color:var(--muted)}
-  /* «داتا المتجر» (2026-12-02): files and texts only */
+  /* «علّم مساعدك» (2026-12-02): files and texts only */
   .dn-add{margin-bottom:14px}
   .dn-top{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}
   .dn-top>div:first-child{flex:1 1 260px}
@@ -1785,7 +1788,7 @@
   .hm-stat small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
   .hm-stat .mini-bar{height:6px;margin-top:10px;border-radius:9px;background:var(--soft);border:1px solid var(--line);overflow:hidden}
   .hm-stat .mini-bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--brand2),var(--brand));transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
-  .hm-stat .mini-bar.hot i{background:var(--err)}   /* the month's messages nearly used up (same 80% as «داتا المتجر») */
+  .hm-stat .mini-bar.hot i{background:var(--err)}   /* the month's messages nearly used up (same 80% as «علّم مساعدك») */
   .hm-stat:after{content:"";position:absolute;inset:auto -30px -40px auto;width:110px;height:110px;border-radius:50%;background:color-mix(in srgb,var(--brand) 9%,transparent);transition:transform .5s}
   .hm-stat:hover:after{transform:scale(1.5)}
 
@@ -2565,7 +2568,7 @@
       </div>
       <!-- «متجري» (SellyStore): its files are shop-admin/*.js, loaded when it opens; hidden until the admin opens it to this store (me.shop) -->
       <button data-tab="shop" id="shopTabBtn" hidden><svg class="ni" aria-hidden="true"><use href="#ni-store"/></svg>متجري <span class="nb" id="shopNb" hidden></span></button>
-      <button data-tab="data"><svg class="ni" aria-hidden="true"><use href="#ni-data"/></svg>داتا المتجر <span class="nb" id="gapsNb" hidden title="أسئلة المساعد ماعرفش يرد عليها"></span></button>
+      <button data-tab="data"><svg class="ni" aria-hidden="true"><use href="#ni-data"/></svg>علّم مساعدك <span class="nb" id="gapsNb" hidden title="أسئلة المساعد ماعرفش يرد عليها"></span></button>
       <div class="dd">
         <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddChat"><svg class="ni" aria-hidden="true"><use href="#ni-chat"/></svg>الشات <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="dd-menu" id="ddChat" role="menu" aria-label="الشات">
@@ -2895,10 +2898,14 @@
 
   <!-- data -->
   <section data-panel="data" hidden>
-    <div class="page-title"><div><h2>داتا المتجر</h2><p>ملفاتك والنصوص اللي بتكتبها: منتجات، أسعار، شحن، أسئلة شائعة. المساعد بيرد منها على زباينك، ولو زبون سأل حاجة مش هنا هتظهرلك فوق عشان تكتب إجابتها.</p></div></div>
+    <div class="page-title"><div><h2>علّم مساعدك</h2><p>ملفاتك والنصوص اللي بتكتبها: منتجات، أسعار، شحن، أسئلة شائعة. المساعد بيرد منها على زباينك، ولو زبون سأل حاجة مش هنا هتظهرلك فوق عشان تكتب إجابتها.</p></div></div>
     <!-- nothing here yet: the one thing to do first (the CRO review: the page didn't say it's the step that matters) -->
     <div class="dn-must" id="dnMust" hidden><b>⚠️ المساعد مابيعرفش أي حاجة عن متجرك غير اللي هنا.</b> ابدأ بمنتجاتك وأسعارها، وبعدها الشحن والاسترجاع والمواعيد.
       <button type="button" class="btn sm" id="dnMustGo">🛍️ ابدأ بمنتجاتك وأسعارها</button></div>
+    <!-- files sent to Sellybot's own WhatsApp go in here by themselves (OwnerFiles.cs; the user, 2026-12-04) -->
+    <div class="dn-wa" id="dnWa" hidden><span aria-hidden="true">📲</span><div><b>أسهل من الموبايل: ابعت ملفاتك على واتساب Sellybot</b>
+      <small>Excel أو PDF أو Word أو نص، ملف أو أكتر وفي أي وقت، من رقمك اللي سجّلت بيه. بتتضاف هنا لوحدها وبيوصلك رد بالنتيجة.</small></div>
+      <a class="btn ghost sm" id="dnWaGo" target="_blank" rel="noopener">ابعتها على الواتساب</a></div>
     <!-- «❓ أسئلة المساعد ماعرفش يرد عليها» (Gaps.cs, api/gaps.ashx): shown only while some wait for an answer -->
     <div class="card gp" id="gapsCard" hidden>
       <div class="gp-h"><b>❓ أسئلة المساعد ماعرفش يرد عليها</b><span class="gp-n" id="gapsCount"></span></div>
@@ -2919,11 +2926,11 @@
       </div>
     </div>
     </div>
-    <!-- (2026-12-02, the user) «داتا المتجر» = the owner's own files and texts only: two clear ways in, the tips folded away.
+    <!-- (2026-12-02, the user) «علّم مساعدك» = the owner's own files and texts only: two clear ways in, the tips folded away.
          Shopify and EasyOrders have their own pages under «🔗 ربط بحساباتك» (data-panel shopify / easyorders) -->
     <div class="card dn-add">
       <div class="dn-top"><div><h3>➕ ضيف داتا جديدة</h3><p class="sub" style="margin:0">اختار طريقة: ارفع ملف عندك، أو اكتب المعلومة بنفسك.</p></div>
-        <div class="dn-size" title="حجم داتا المتجر"><span class="dn-size-l">حجم الداتا <b id="dataVal">—</b></span><div class="bar" id="dataBar"><i style="width:0"></i></div><span class="hint" id="dataHint"></span></div></div>
+        <div class="dn-size" title="حجم اللي علّمته لمساعدك"><span class="dn-size-l">حجم الداتا <b id="dataVal">—</b></span><div class="bar" id="dataBar"><i style="width:0"></i></div><span class="hint" id="dataHint"></span></div></div>
       <div class="dn-ways">
         <div class="dn-way">
           <div class="dn-way-h"><span class="dn-ic" aria-hidden="true">📎</span><div><b>ارفع ملف</b><small id="dropHint">TXT · CSV · PDF · Word (.docx) · Excel (.xlsx) — لحد 10 ميجا</small></div></div>
@@ -2974,7 +2981,7 @@
     <div id="items"></div>
   </section>
 
-  <!-- Shopify: its own page under «🔗 ربط بحساباتك» (a tab of «داتا المتجر» until 2026-12-02); the same blocks and ids -->
+  <!-- Shopify: its own page under «🔗 ربط بحساباتك» (a tab of «علّم مساعدك» until 2026-12-02); the same blocks and ids -->
   <section data-panel="shopify" hidden>
     <div class="page-title"><div><h2><img class="plogo-i" src="logo-shopify.svg" alt=""> Shopify</h2><p>كل حاجة تخص متجرك على Shopify في مكان واحد: اربطه عشان المساعد يرد من منتجاته، وحط الشات عليه، وشغّل تأكيد الطلبات على واتساب.</p></div>
       <button class="btn ghost sm" type="button" data-goto="data">📚 ملفاتك ونصوصك</button></div>
@@ -3918,7 +3925,7 @@
           </ul>
           <p class="hint" style="margin:8px 0 0">مش عارف موقعك على إيه؟ <a class="wa-help" data-msg="أهلاً 👋 عايز أحط شات Sellybot على موقعي، ده اللينك:">ابعتلنا لينك موقعك</a> ونقولك تعمل إيه.</p>
         </details>
-        <div class="tip" style="margin:14px 0 0"><strong>📄 الداتا من ملفاتك</strong><div>ارفع كتالوج المنتجات والأسعار والشحن (PDF أو Excel أو Word) من <a href="#data" data-goto="data">«📚 داتا المتجر»</a>، والمساعد يرد منه.</div></div>
+        <div class="tip" style="margin:14px 0 0"><strong>📄 الداتا من ملفاتك</strong><div>ارفع كتالوج المنتجات والأسعار والشحن (PDF أو Excel أو Word) من <a href="#data" data-goto="data">«🎓 علّم مساعدك»</a>، والمساعد يرد منه.</div></div>
       </div>
       <div class="card" id="instDomains">
         <h3>3. دومينات متجرك</h3>
@@ -4961,12 +4968,12 @@
         <label for="stSugg">أسئلة مقترحة للزبون</label>
         <textarea id="stSugg" maxlength="400" style="min-height:100px" placeholder="سؤال في كل سطر، لحد 4 أسئلة. مثلًا:&#10;التوصيل لإسكندرية بكام؟ 🚚&#10;المقاس L متاح؟ 📏"></textarea>
         <div class="sugg-row">
-          <button type="button" class="btn ghost sm" id="suggestBtn">✨ اقترحلي من داتا المتجر</button>
+          <button type="button" class="btn ghost sm" id="suggestBtn">✨ اقترحلي من معلوماتك</button>
           <span class="hint" style="margin:0">بتظهر للزبون كأزرار تحت أول رسالة في الشات على موقعك ولينك الشات، يدوس عليها بدل ما يكتب. سيبها فاضية عشان ماتظهرش.</span>
         </div>
         <label>تعليمات إضافية للمساعد</label>
         <textarea id="stIns" maxlength="20000" placeholder="مثال: ردودك قصيرة وبالمصري، ورشّح المنتج الأغلى لو الزبون محتار، وماتديش خصم من عندك."></textarea>
-        <div class="hint">أسلوب الكلام، قواعد مهمة، حاجات مايقولهاش... (الداتا نفسها في "داتا المتجر").</div>
+        <div class="hint">أسلوب الكلام، قواعد مهمة، حاجات مايقولهاش... (الداتا نفسها في "علّم مساعدك").</div>
       </div>
       <div class="msg" id="stMsg"></div>
       <button class="btn">حفظ الإعدادات</button>
@@ -5106,7 +5113,7 @@
         <h3>تذكرة جديدة</h3>
         <p class="sub">اكتب المشكلة بالتفصيل، وهيوصلك الرد هنا.</p>
         <label for="tkCat">النوع</label>
-        <select id="tkCat"><option value="technical">مشكلة تقنية في الشات</option><option value="data">داتا المتجر</option><option value="billing">الاشتراك والدفع</option><option value="suggestion">اقتراح</option><option value="other">حاجة تانية</option></select>
+        <select id="tkCat"><option value="technical">مشكلة تقنية في الشات</option><option value="data">علّم مساعدك</option><option value="billing">الاشتراك والدفع</option><option value="suggestion">اقتراح</option><option value="other">حاجة تانية</option></select>
         <label for="tkSub">العنوان</label><input type="text" id="tkSub" maxlength="150" required placeholder="مثلًا: الشات مش ظاهر على موقعي">
         <label for="tkBody">التفاصيل</label><textarea id="tkBody" maxlength="4000" required placeholder="إيه اللي حصل؟ وعلى أنهي صفحة؟"></textarea>
         <div class="msg" id="tkMsg"></div>
@@ -5262,7 +5269,7 @@
     <div class="mp-body">
       <p>اربط صفحتك على فيسبوك وحسابك على إنستجرام، والمساعد يرد على رسايل زباينك في ثانية، 24 ساعة، حتى وانت نايم.</p>
       <div class="mp-row" id="mpRow"></div>
-      <div class="mp-warn" id="mpWarn"><i>⚠️</i><div><b>مهم قبل ما تربط:</b> ضيف داتا متجرك الأول (منتجاتك وأسعارك والشحن والاسترجاع) من «📚 داتا المتجر». المساعد بيرد من الداتا دي بس، ومن غيرها مش هيعرف يرد على زباينك.<small id="mpData"></small></div></div>
+      <div class="mp-warn" id="mpWarn"><i>⚠️</i><div><b>مهم قبل ما تربط:</b> ضيف داتا متجرك الأول (منتجاتك وأسعارك والشحن والاسترجاع) من «🎓 علّم مساعدك». المساعد بيرد من الداتا دي بس، ومن غيرها مش هيعرف يرد على زباينك.<small id="mpData"></small></div></div>
     </div>
     <div class="mp-foot">
       <button class="btn" id="mpGo" type="button">🔗 اربط دلوقتي</button>
@@ -5712,7 +5719,8 @@
     if (ordH) want = "home";
     if (file) want = "customers";
     var shopV = /^shop\/([a-z]+)$/.exec(want);   // #shop/orders = that tab of «متجري» (the «متجري» reels' buttons)
-    if (shopV) { want = "shop"; try { sessionStorage.setItem("sm-view", shopV[1]); } catch (e) { } }
+    // #shop/nopic = the products with no picture (the answer to a products sheet sent on Sellybot's WhatsApp, OwnerFiles.cs)
+    if (shopV) { want = "shop"; try { sessionStorage.setItem("sm-view", shopV[1] === "nopic" ? "products" : shopV[1]); if (shopV[1] === "nopic") sessionStorage.setItem("sm-arg", "nopic"); } catch (e) { } }
     var pfW = /^(shopify|easyorders|woocommerce|install)\/([a-z]+)$/.exec(want);   // #shopify/chat = that tab of the page
     if (pfW) want = pfW[1];
     goReady = false; go(tabOk(want) ? want : "home");
@@ -5736,7 +5744,7 @@
     ["customers", "👥", "زبايني", "ملف لكل زبون، ومين تبيعله تاني ومين تاخد بالك منه", "crm"],
     ["sellychat", "💬", "محادثاتي", "رسايل زباينك من كل مكان في صفحة واحدة، انت وفريقك", "inbox"],
     ["offers", "📣", "ابعت عرض", "عرضك يوصل لزباينك على الواتساب والتيليجرام", "broadcast"],
-    ["data", "📚", "داتا المتجر", "ارفع ملفاتك أو اكتب نصوص، والمساعد يتعلّم منها"],
+    ["data", "🎓", "علّم مساعدك", "ارفع ملفاتك أو اكتب نصوص، والمساعد يتعلّم منها"],
     ["look", "🎨", "شكل الشات", "أكتر من 30 شكل للفقاعة وأي لون يناسب براندك"],
     ["chat-home", "🧩", "الشات على موقعك", "فقاعة شات على متجرك في Shopify أو EasyOrders أو أي موقع"],
     ["wa", "💬", "واتساب", "المساعد يرد على واتساب متجرك بنفس الداتا"],
@@ -5823,7 +5831,7 @@
     $("hmLeftBar").dataset.w = Math.max(0, Math.min(100, 100 - (u.pct || 0)));
     $("hmLeftBar").parentNode.classList.toggle("hot", (u.pct || 0) >= 80);
     $("hmData").textContent = fmtSize(kn.chars);
-    $("hmDataS").textContent = (kn.chars || 0) > 0 ? "داتا متجرك اللي المساعد بيرد منها" : "لسه مفيش داتا، ضيفها من «داتا المتجر»";
+    $("hmDataS").textContent = (kn.chars || 0) > 0 ? "داتا متجرك اللي المساعد بيرد منها" : "لسه مفيش داتا، ضيفها من «علّم مساعدك»";
     $("hmPlan").textContent = pl.name || "تجربة مجانية";
     $("hmPlanS").textContent = !pl.name ? "اشترك في باقة عشان المساعد مايقفش" : pl.expired ? "خلصت، جدّدها من «باقتي»" : "فاضل " + fmt(pl.daysLeft) + " يوم في باقتك";
     // where the assistant answers, and which store system feeds it
@@ -5979,7 +5987,7 @@
       var r = await api("api/gaps.ashx?action=" + (answer ? "answer" : "skip"), { method: "POST", json: answer ? { id: id, answer: ta.value.trim() } : { id: id } });
       row.classList.add("gone");
       setTimeout(function () { gaps = r; renderGaps(); }, 260);
-      toast(answer ? "اتضافت لـ«" + (r.item || "داتا المتجر") + "»، والمساعد هيرد بيها من دلوقتي" : "تمام، مش هيظهر تاني");
+      toast(answer ? "اتضافت لـ«" + (r.item || "علّم مساعدك") + "»، والمساعد هيرد بيها من دلوقتي" : "تمام، مش هيظهر تاني");
       if (answer) try { loadItems(); } catch (x) { }
     } catch (err) { row.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); toast(err.message); }
   });
@@ -6587,7 +6595,7 @@
   $("rqCoupon").addEventListener("input", function () { if (rq.cp && this.value.trim().toUpperCase() !== rq.cp.code) { rq.cp = null; cpSay(""); $("rqCpBox").classList.remove("on"); cpRepaint(); } });
 
   // ---------------- the WhatsApp service: its own monthly subscription, at any time ----------------
-  // Asked for alone (kind "wa": «باقتي», the WhatsApp tab, the banner, «داتا المتجر»), or ticked in a plan request while it isn't running.
+  // Asked for alone (kind "wa": «باقتي», the WhatsApp tab, the banner, «علّم مساعدك»), or ticked in a plan request while it isn't running.
   // It renews on its own date, never with the plan. The admin sees the request with the number to link.
   // coming = a request waiting for a plan that includes WhatsApp («الاقتصادية»): WhatsApp comes with its approval, nothing to ask for
   function waSvc() { var s = me.waService || {}; s.coming = !s.on && !s.always && me.waComing ? me.waComing : ""; return s; }
@@ -6648,7 +6656,7 @@
     wb.hidden = false;
     wb.querySelector(".bn-cta").onclick = function (e) { e.preventDefault(); if (sv.pending) go("plan"); else openWaService(); };
   }
-  // its card in «داتا المتجر»: messages this month (no limit) and until when; the bar is the time left in its month
+  // its card in «علّم مساعدك»: messages this month (no limit) and until when; the bar is the time left in its month
   function renderWaStat() {
     var sv = waSvc(), card = $("waStat"); if (!card) return;
     var on = !!sv.on, ended = !on && !!sv.until, ending = on && !sv.always && !sv.freeAvail && sv.daysLeft <= (sv.warnDays || 2);
@@ -7011,7 +7019,7 @@
   };
 
   var openTk = null;
-  var CATS = { technical: "مشكلة تقنية", data: "داتا المتجر", billing: "الاشتراك والدفع", suggestion: "اقتراح", other: "حاجة تانية" };
+  var CATS = { technical: "مشكلة تقنية", data: "علّم مساعدك", billing: "الاشتراك والدفع", suggestion: "اقتراح", other: "حاجة تانية" };
   function stPill(s) { return '<span class="st-pill ' + s + '">' + (s === "answered" ? "اترد عليك ✓" : s === "open" ? "مستنية رد" : "مقفولة") + '</span>'; }
   async function loadSupport() {
     $("supWa").href = waLink("أهلاً 👋 محتاج مساعدة في متجر " + me.name + " (" + me.slug + ")");
@@ -7424,7 +7432,7 @@
 
   // ---------------- knowledge ----------------
   // ---------------- data sources (files | Shopify) ----------------
-  // (2026-12-02) Shopify and EasyOrders are their own pages under «🔗 ربط بحساباتك»; «داتا المتجر» is the owner's files and texts
+  // (2026-12-02) Shopify and EasyOrders are their own pages under «🔗 ربط بحساباتك»; «علّم مساعدك» is the owner's files and texts
   function showSource(src) {
     var t = src === "shopify" || src === "easyorders" || src === "woocommerce" ? src : "data";
     if (current !== t) go(t);
@@ -7459,7 +7467,7 @@
     row.appendChild(edit);
     return row;
   }
-  // «داتا المتجر» with Shopify or EasyOrders linked: their products are on their own page, and the files win when both say something
+  // «علّم مساعدك» with Shopify or EasyOrders linked: their products are on their own page, and the files win when both say something
   function dnLinked(sh, eo, wc) {
     var box = $("dnLinked"), list = [];
     if (sh || shopLinked()) list.push(["shopify", "Shopify", "logo-shopify.svg", sh]);
@@ -7489,6 +7497,8 @@
       // files
       $("srcFilesCount").textContent = fmt(files.length); filesNow = files;
       $("dnMust").hidden = !!(files.length || synced.length || eoItems.length || wooItems.length || (me.shop && me.shop.status === "live"));
+      $("dnWa").hidden = !me.filesWa;
+      if (me.filesWa) $("dnWaGo").href = "https://wa.me/" + me.filesWa + "?text=" + encodeURIComponent("عايز أبعت ملفات لمساعد متجري «" + (me.name || "") + "»");
       if (!loadItems.tipsSet) { loadItems.tipsSet = true; $("dnTips").open = !files.length; }   // the good-data guide open until the first data
       $("filesN").textContent = files.length ? "(" + fmt(files.length) + ")" : "";
       $("srcFilesInfo").textContent = files.length
@@ -9256,7 +9266,7 @@
       list: [["📈", "أرقام الأسبوع في رسالة واحدة"], ["🔥", "أكتر حاجات الزباين سألوا عنها"], ["❓", "الأسئلة اللي محتاج تضيف إجابتها"]],
       chips: ["📊 السبت الصبح", "🔥 أكتر سؤال", "❓ إجابات ناقصة"],
       chat: [["bot", "📊 تقرير الأسبوع: المساعد رد على 342 رسالة، و9 زباين رجعوا كمّلوا السلة 🛒", "10:00", 0.5],
-        ["bot", "❓ زباين سألوا «فيه فرع في إسكندرية؟» ومكانش عندي إجابة. ضيفها في داتا المتجر 👈", "10:00", 2.2],
+        ["bot", "❓ زباين سألوا «فيه فرع في إسكندرية؟» ومكانش عندي إجابة. ضيفها في «علّم مساعدك» 👈", "10:00", 2.2],
         ["cu", "تمام هضيفها دلوقتي 👍", "10:05", 4.2]] },
     handoff: { ac: "#f97316", ac2: "#c2410c", ph: "#075e54", av: "🙋", what: "«الزبون محتاجك»",
       head: 'المساعد يعرف <span class="g">إمت\u200dى يناديك</span>',
@@ -9553,7 +9563,7 @@
     crPagerDraw();
     document.querySelector('[data-panel="customers"] .cr-bar').hidden = !cr.all;
     var warn = "";
-    if (cr.shopify && !cr.shopifyScope) warn = "⚠️ تطبيق Shopify ناقصه صلاحية read_orders، فمش هنقدر نجيب أوردراتك. ضيفها في Scopes واعمل Release ووافق عليها، وبعدين اربط تاني من «داتا المتجر».";
+    if (cr.shopify && !cr.shopifyScope) warn = "⚠️ تطبيق Shopify ناقصه صلاحية read_orders، فمش هنقدر نجيب أوردراتك. ضيفها في Scopes واعمل Release ووافق عليها، وبعدين اربط تاني من «علّم مساعدك».";
     else if (cr.noPhone >= 5 && cr.noPhone * 2 > cr.orders) warn = "ℹ️ " + fmt(cr.noPhone) + " أوردر من غير رقم موبايل. لو ده في كل أوردرات Shopify، غالبًا باقتك على Shopify مخبّية أرقام الزباين عن التطبيقات. تقدر ترفع أوردراتك من ملف بدل كده.";
     if (!cr.all) {
       el.innerHTML = cr.pulling ? '<div class="cr-empty"><div class="e">🔄</div><b>بنسحب أوردراتك من Shopify</b><p>أول مرة بتاخد دقيقة أو اتنين. زباينك هيظهروا هنا لوحدهم.</p></div>'
@@ -9771,7 +9781,7 @@
   // They download all together and run in this order (async=false): one after the other took ~0.7 s each on the live site.
   // Browsers and Cloudflare keep shop-admin/ a week (web.template.config), so a change needs a new SHOP_V. The deploy
   // (ci-deploy.ps1) also adds the files' own fingerprint to SHOP_V, so a forgotten bump can't leave anyone on old files.
-  var shopFiles = null, SHOP_V = "20261203w", shopCss = false, shopGot = 0, shopDone = [];
+  var shopFiles = null, SHOP_V = "20261204a", shopCss = false, shopGot = 0, shopDone = [];
   var SHOP_JS = ["app", "qr", "catalog", "sell", "desk", "look", "ship", "deliver", "team", "rew", "ship2", "card", "cat", "seasons", "abtest", "domain", "api"];
   function shopUrl(f) { return "shop-admin/" + f + "?v=" + SHOP_V; }
   function shopLoad() {
@@ -10402,7 +10412,7 @@
       $("waFreeNote").hidden = !freeNote;
       if (freeNote) $("waFreeNote").innerHTML = '<b>🎁 أول ' + (fsv.freeDays === 2 ? "يومين" : fmt(fsv.freeDays) + " أيام") + ' ببلاش</b> بيبدأوا من أول ما تربط رقمك، والمساعد يرد على زباينك طول الوقت ده.' +
         ' لو ربطت النهارده يفضل شغال لحد ' + dateAr(new Date(Date.now() + (fsv.freeDays || 2) * 864e5).toISOString()) + '، وبعدها الواتساب بس بيقف لحد ما تشترك في باقة.' +
-        '<br>ضيف بيانات متجرك الأول (المنتجات والأسعار والشحن) عشان يرد صح: <a href="#data">📚 داتا المتجر</a>';
+        '<br>ضيف بيانات متجرك الأول (المنتجات والأسعار والشحن) عشان يرد صح: <a href="#data">🎓 علّم مساعدك</a>';
       $("wl").hidden = true; stopLineQr();   // «أرقام الواتساب والفريق» needs the main number first
       stopQr(); return;
     }
@@ -11058,7 +11068,7 @@
   }
 
   // ---------------- 🧭 «ابدأ هنا»: three steps to start, our services guide, and every page ----------------
-  var GD_LINKS = [["home", "🏠", "الرئيسية"], ["data", "📚", "داتا المتجر"], ["look", "🎨", "شكل الشات"], ["settings", "⚙️", "المساعد"], ["install", "🌐", "موقع تاني"],
+  var GD_LINKS = [["home", "🏠", "الرئيسية"], ["data", "🎓", "علّم مساعدك"], ["look", "🎨", "شكل الشات"], ["settings", "⚙️", "المساعد"], ["install", "🌐", "موقع تاني"],
     ["wa", "📱", "واتساب"], ["social", "💬", "مسنجر وإنستجرام"], ["telegram", "✈️", "تيليجرام"], ["shopify", "🛍️", "Shopify"], ["easyorders", "🟠", "EasyOrders"], ["woocommerce", "🟣", "WooCommerce"], ["shop", "🏪", "متجري"], ["customers", "👥", "زبايني"],
     ["sellychat", "💬", "محادثاتي"], ["offers", "📣", "ابعت عرض"], ["council", "🧠", "فكّر معانا"], ["plan", "💎", "باقتي"],
     ["calc", "🧮", "احسبها الأول"], ["support", "🎧", "الدعم"]];
@@ -11086,8 +11096,8 @@
       : gift.state === "offer" ? '<div class="gd-gift">🎁 ' + (gift.plan ? 'اشترك في باقة «' + esc(gift.plan) + '»' : 'اشترك في أي باقة') + ' وخد أول شهر من «متجري» ببلاش.</div>' : "";
     var html =
       step(1, g.data, "📚 ضيف الداتا بتاعتك علشان تبدأ", g.data ? "✓ عندك " + fmt(g.items) + " حاجة في الداتا" : "أول خطوة",
-        "منتجاتك وأسعارك والشحن والاسترجاع ومواعيدك: ارفعها ملف أو اكتبها في «📚 داتا المتجر»، ولو متجرك على Shopify أو EasyOrders اربطه من «🔗 ربط بحساباتك». المساعد بيرد على زباينك من الداتا دي بس.",
-        btn("📚 افتح داتا المتجر", 'data-gd-tab="data"') + btn("🎬 شوف الشرح", 'data-gd-href="reels.html#files"', true) + (g.data ? btn("💬 جرّب مساعدك", 'data-gd-try="1"', true) : "")) +
+        "منتجاتك وأسعارك والشحن والاسترجاع ومواعيدك: ارفعها ملف أو اكتبها في «🎓 علّم مساعدك»، ولو متجرك على Shopify أو EasyOrders اربطه من «🔗 ربط بحساباتك». المساعد بيرد على زباينك من الداتا دي بس.",
+        btn("🎓 افتح «علّم مساعدك»", 'data-gd-tab="data"') + btn("🎬 شوف الشرح", 'data-gd-href="reels.html#files"', true) + (g.data ? btn("💬 جرّب مساعدك", 'data-gd-try="1"', true) : "")) +
       step(2, g.link, "🔗 اربط البوت بالواتساب والمسنجر والإنستجرام", pills.join(" · "),
         "المساعد بيرد لوحده على رسايل رقمك وصفحتك وحسابك، في ثانية و24 ساعة. ضيف الداتا الأول عشان يعرف يرد صح.",
         btn("📱 اربط الواتساب", 'data-gd-tab="wa"') + (navOn("social") ? btn("💬 اربط المسنجر والإنستجرام", 'data-gd-tab="social"') : "") +

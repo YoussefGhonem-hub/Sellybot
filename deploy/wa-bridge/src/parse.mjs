@@ -4,6 +4,16 @@
 import { ignoredJid, toChatId, isLid, digits } from './jid.mjs';
 
 export const MAX_DOWNLOAD = 5 * 1024 * 1024;   // the assistant's limit for one picture (a 10-minute voice note is ~2 MB)
+export const MAX_DOC = 10 * 1024 * 1024;       // a file a merchant sends Sellybot's number for their assistant's data (the site's own limit)
+// the files Sellybot reads (Extract.cs, ShopExcel.cs): fetched like pictures; any other file is only described
+export const DOC_EXT = new Set(['pdf', 'docx', 'xlsx', 'csv', 'txt', 'md', 'xls', 'doc']);
+export const docExt = (name, mime) => {
+  const e = (/\.([A-Za-z0-9]{1,5})$/.exec(String(name || '')) || [])[1];
+  if (e && DOC_EXT.has(e.toLowerCase())) return e.toLowerCase();
+  return ({ 'application/pdf': 'pdf', 'text/csv': 'csv', 'text/comma-separated-values': 'csv', 'text/plain': 'txt', 'text/markdown': 'md',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+    'application/vnd.ms-excel': 'xls', 'application/msword': 'doc' })[String(mime || '').split(';')[0].trim().toLowerCase()] || '';
+};
 const OFFLINE_MAX_AGE = 15 * 60;              // delivered after a reconnect: still answered if this recent
 const LIVE_MAX_AGE = 24 * 3600;
 
@@ -108,10 +118,12 @@ export function toEvent(m, { type = 'notify', now = Math.floor(Date.now() / 1000
     timestamp: ts, push_name: m.pushName || '', has_media: !!media,
   };
   if (media) payload.media = { mimetype: media.mimetype || '' };
+  if (media && t === 'document') payload.media.file_name = clip(media.fileName || media.title || '', 200);
   if (media && (t === 'ptt' || t === 'audio')) payload.media.seconds = num(media.seconds);
   // only a customer's picture (the assistant looks at it) or voice note (/stt hears it) is fetched; one too big is only described
   const size = media ? num(media.fileLength) : 0;
-  const download = !!media && !payload.from_me && (t === 'image' || t === 'sticker' || t === 'ptt' || t === 'audio') && size <= MAX_DOWNLOAD;
+  const download = !!media && !payload.from_me && ((t === 'image' || t === 'sticker' || t === 'ptt' || t === 'audio') && size <= MAX_DOWNLOAD
+    || t === 'document' && size <= MAX_DOC && !!docExt(media.fileName, media.mimetype));
   const o = kind === 'orderMessage' ? c.orderMessage : null;
   return o && o.orderId && o.token ? { payload, download, order: { id: o.orderId, token: o.token, msg: o } } : { payload, download };
 }

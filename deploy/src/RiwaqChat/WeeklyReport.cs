@@ -1,7 +1,7 @@
 // The weekly report on WhatsApp: every Saturday from 10:00 Cairo, from the store's number to the owner's own number
 // (Stores.OwnerPhone). What the assistant did in the last 7 days, the growth features' results, and, from that week's
 // WhatsApp chats, what customers asked about most and the questions the assistant had no answer for (one short Claude call,
-// counted in the store's usage), with a nudge to add those answers to «داتا المتجر». Then the month's quota and the plan's end.
+// counted in the store's usage), with a nudge to add those answers to «علّم مساعدك». Then the month's quota and the plan's end.
 // Jobs runs SendDue; a store that slept through Saturday gets it at the next run. "ابعتلي تقرير دلوقتي" sends one at once.
 // Plan gate "report" (open until the super admin picks a minimum) on top of the WhatsApp service.
 // The morning summary (the user, 2026-11-24): the same report for the last 24 hours, every day from 9:00 Cairo (Stores.ReportDaily),
@@ -173,7 +173,7 @@ namespace RiwaqChat
                 if (ins.Topics.Count > 0) sb.Append("\n🔥 *أكتر حاجات الزباين سألوا عنها:*\n").Append(string.Concat(ins.Topics.Select(t => "• " + t + "\n")));
                 if (ins.Gaps.Count > 0)
                     sb.Append("\n❓ *أسئلة المساعد ماكانش عنده إجابتها:*\n").Append(string.Concat(ins.Gaps.Select(t => "• " + t + "\n")))
-                      .Append("👈 جاوبهم من «📚 داتا المتجر» ← «❓ أسئلة المساعد ماعرفش يرد عليها»، والمساعد هيرد بيها من دلوقتي:\nhttps://sellybot.online/dashboard.html#data\n");   // Gaps.cs
+                      .Append("👈 جاوبهم من «🎓 علّم مساعدك» ← «❓ أسئلة المساعد ماعرفش يرد عليها»، والمساعد هيرد بيها من دلوقتي:\nhttps://sellybot.online/dashboard.html#data\n");   // Gaps.cs
             }
 
             // the month and the plan (the morning summary only when something needs doing soon)

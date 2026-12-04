@@ -110,7 +110,7 @@ final router = GoRouter(
         StatefulShellBranch(routes: [GoRoute(path: '/m/home', builder: (_, _) => const MHomeScreen())]),
         // «المحادثات», or «زبايني» when the plan has no «محادثاتي»
         StatefulShellBranch(routes: [GoRoute(path: '/m/chats', builder: (_, _) => const _ByPlan(inbox: true))]),
-        // «متجري» (its orders), or «داتا المتجر» when «متجري» isn't open to this store
+        // «متجري» (its orders), or «علّم مساعدك» when «متجري» isn't open to this store
         StatefulShellBranch(routes: [GoRoute(path: '/m/shop', builder: (_, _) => const _ByPlan(inbox: false))]),
         StatefulShellBranch(routes: [GoRoute(path: '/m/more', builder: (_, _) => const MMoreScreen())]),
       ],

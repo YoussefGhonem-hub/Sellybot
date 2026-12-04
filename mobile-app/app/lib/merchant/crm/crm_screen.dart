@@ -489,7 +489,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
     final out = <Widget>[];
     String warn = '';
     if (c.b('shopify') && !c.b('shopifyScope')) {
-      warn = '⚠️ تطبيق Shopify ناقصه صلاحية read_orders، فمش هنقدر نجيب أوردراتك. ضيفها في Scopes واعمل Release ووافق عليها، وبعدين اربط تاني من «داتا المتجر».';
+      warn = '⚠️ تطبيق Shopify ناقصه صلاحية read_orders، فمش هنقدر نجيب أوردراتك. ضيفها في Scopes واعمل Release ووافق عليها، وبعدين اربط تاني من «علّم مساعدك».';
     } else if (c.i('noPhone') >= 5 && c.i('noPhone') * 2 > c.i('orders')) {
       warn = 'ℹ️ ${fmt(c.i('noPhone'))} أوردر من غير رقم موبايل. لو ده في كل أوردرات Shopify، غالبًا باقتك على Shopify مخبّية أرقام الزباين عن التطبيقات. تقدر ترفع أوردراتك من ملف بدل كده.';
     }

@@ -1,6 +1,6 @@
 // /m/assistant «المساعد» (POST api/store.ashx, StoreHandler in AccountHandlers.cs: only the fields sent change), the web's
 // data-panel="settings" «إعدادات المساعد»: the store's name, the assistant's name, the welcome, up to 4 suggested questions with
-// «✨ اقترحلي من داتا المتجر» (knowledge.ashx?action=suggest: Claude writes them, nothing is saved until «حفظ الإعدادات»), the
+// «✨ اقترحلي من معلوماتك» (knowledge.ashx?action=suggest: Claude writes them, nothing is saved until «حفظ الإعدادات»), the
 // instructions. The answer is "me" again (Me.Describe).
 import 'package:material_ui/material_ui.dart';
 
@@ -133,14 +133,14 @@ class _MAssistantScreenState extends State<MAssistantScreen> {
           sub: 'بتظهر للزبون كأزرار تحت أول رسالة في الشات على موقعك ولينك الشات، يدوس عليها بدل ما يكتب. سيبها فاضية عشان ماتظهرش.',
           children: [
             for (var i = 0; i < 4; i++) Field(sugg[i], 'سؤال ${fmt(i + 1)}', hint: i == 0 ? 'مثلًا: التوصيل لإسكندرية بكام؟ 🚚' : i == 1 ? 'المقاس L متاح؟ 📏' : null, maxLength: 100),
-            Align(alignment: AlignmentDirectional.centerStart, child: BusyButton('✨ اقترحلي من داتا المتجر', ghost: true, onPressed: _suggest)),
+            Align(alignment: AlignmentDirectional.centerStart, child: BusyButton('✨ اقترحلي من معلوماتك', ghost: true, onPressed: _suggest)),
           ],
         ),
         Field(ins, 'تعليمات إضافية للمساعد',
             multiline: true,
             maxLength: 20000,
             hint: 'مثال: ردودك قصيرة وبالمصري، ورشّح المنتج الأغلى لو الزبون محتار، وماتديش خصم من عندك.',
-            helper: 'أسلوب الكلام، قواعد مهمة، حاجات مايقولهاش... (الداتا نفسها في "داتا المتجر").'),
+            helper: 'أسلوب الكلام، قواعد مهمة، حاجات مايقولهاش... (الداتا نفسها في "علّم مساعدك").'),
         if (msg.isNotEmpty) Msg(msg, ok: msgOk),
         BusyButton('حفظ الإعدادات', expand: true, onPressed: _save),
         CardBox(

@@ -75,7 +75,7 @@
     ]);
     root.querySelector("#crDays").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; days = +b.dataset.d; root.innerHTML = '<div class="card"><div class="skel"></div></div>'; load(root); };
     root.querySelector("#crRe").onclick = function () { load(root); };
-    root.querySelectorAll("[data-cr-msg]").forEach(function (b) { b.onclick = function () { var a = d.alerts[+b.dataset.crMsg]; H.msg(a.ids); }; });
+    root.querySelectorAll("[data-cr-msg]").forEach(function (b) { b.onclick = function () { var a = d.alerts[+b.dataset.crMsg]; H.msg(a.ids, a.idea); }; });
     root.querySelectorAll("[data-cr-go]").forEach(function (b) { b.onclick = function () { H.go(b.dataset.crGo); }; });
     var all = root.querySelector("#crEndMsg"); if (all) all.onclick = function () { H.msg(d.ending.map(function (x) { return x.id; })); };
   }

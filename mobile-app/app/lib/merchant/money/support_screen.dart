@@ -11,8 +11,8 @@ import '../../ui/kit.dart';
 import 'common.dart';
 
 /// the web's CATS (the list) and the form's longer names
-const supportCats = {'technical': 'مشكلة تقنية', 'data': 'داتا المتجر', 'billing': 'الاشتراك والدفع', 'suggestion': 'اقتراح', 'other': 'حاجة تانية'};
-const _formCats = {'technical': 'مشكلة تقنية في الشات', 'data': 'داتا المتجر', 'billing': 'الاشتراك والدفع', 'suggestion': 'اقتراح', 'other': 'حاجة تانية'};
+const supportCats = {'technical': 'مشكلة تقنية', 'data': 'علّم مساعدك', 'billing': 'الاشتراك والدفع', 'suggestion': 'اقتراح', 'other': 'حاجة تانية'};
+const _formCats = {'technical': 'مشكلة تقنية في الشات', 'data': 'علّم مساعدك', 'billing': 'الاشتراك والدفع', 'suggestion': 'اقتراح', 'other': 'حاجة تانية'};
 
 /// the web's stPill
 Widget ticketPill(BuildContext context, String st) {

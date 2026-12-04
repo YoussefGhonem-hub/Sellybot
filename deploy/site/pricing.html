@@ -399,7 +399,7 @@
 <section class="blk reveal" id="how">
   <h2>إزاي بنحسب عدد الرسايل؟</h2>
   <p class="lead">كل باقة فيها رصيد شهري. كل رسالة بتاخد جزء منه، والجزء ده بيكبر كل ما داتا متجرك تكبر، لأن المساعد بيقرا داتا متجرك كلها قبل ما يرد.</p>
-  <div class="tbl"><div class="wrap"><table id="cmpTable"><thead><tr><th>حجم داتا المتجر</th></tr></thead><tbody></tbody></table></div></div>
+  <div class="tbl"><div class="wrap"><table id="cmpTable"><thead><tr><th>حجم اللي تعلّمه لمساعدك</th></tr></thead><tbody></tbody></table></div></div>
   <p class="note">الأرقام تقريبية. المحادثة اللي فيها كذا سؤال ورا بعض أرخص من أسئلة متفرقة، وهتشوف استهلاكك الحقيقي في لوحة متجرك أول بأول.</p>
 </section>
 
@@ -608,7 +608,7 @@
     tickEnds(); if (!render.ticking) { render.ticking = true; setInterval(tickEnds, 1000); }
     // comparison table
     var U = data.units, rows = [["صغيرة", "small"], ["متوسطة", "medium"], ["كبيرة", "large"]];
-    $("cmpTable").querySelector("thead tr").innerHTML = "<th>حجم داتا المتجر</th>" + plans.map(function (p) { return "<th>" + esc(p.name) + "</th>"; }).join("");
+    $("cmpTable").querySelector("thead tr").innerHTML = "<th>حجم اللي تعلّمه لمساعدك</th>" + plans.map(function (p) { return "<th>" + esc(p.name) + "</th>"; }).join("");
     $("cmpTable").querySelector("tbody").innerHTML = rows.map(function (r) {
       return "<tr><td><b>" + r[0] + "</b><div style='font-size:12.5px;color:var(--muted)'>" + HINT[r[1]] + "</div></td>" + plans.map(function (p) { return "<td data-label='" + esc(p.name) + "'>~" + fmt(p.messages[r[1]]) + " رسالة</td>"; }).join("") + "</tr>";
     }).join("");

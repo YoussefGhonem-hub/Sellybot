@@ -205,6 +205,13 @@ namespace RiwaqChat
         }
 
         // A picture (jpg / png / webp; Wapilot takes up to 10 MB) with an optional caption (Official numbers: up to 1024 characters)
+        // a file (OwnerFiles: «متجري»'s ready Excel): our own server only; null = this number can't (Wapilot), send a link instead
+        public static Task<string> SendDocument(string token, string instance, string chatId, byte[] file, string contentType, string fileName, string caption, string idem)
+        {
+            if (WaBridge.Is(token)) return WaBridge.SendDocument(token, instance, chatId, file, contentType, fileName, caption, idem);
+            return Task.FromResult<string>(null);
+        }
+
         public static Task<string> SendImage(string token, string instance, string chatId, byte[] image, string contentType, string caption, string idem)
         {
             if (WaBridge.Is(token)) return WaBridge.SendImage(token, instance, chatId, image, contentType, caption, idem);
@@ -748,7 +755,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
         static readonly TimeSpan Debounce = TimeSpan.FromSeconds(4);
         const string Fallback = "مقدرش أساعد في ده 🙏 بس اسألني عن أي حاجة تخص المتجر وأنا أساعدك.";
 
-        public class Incoming { public string Event, Instance, Chat, Text, Id, Type, MediaUrl, Mime; public bool FromMe, HasMedia; }
+        public class Incoming { public string Event, Instance, Chat, Text, Id, Type, MediaUrl, Mime, FileName; public bool FromMe, HasMedia; }
 
         public static Incoming Parse(JsonElement root)
         {
@@ -764,7 +771,8 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
             x.Type = type;
             // a picture / voice note / file: payload.media { url, mimetype } (Wapilot's v2 contract), or flat fields from other senders
             var media = WaJson.O(msg, "media");
-            if (media.HasValue) { x.MediaUrl = WaJson.S(media.Value, "url", "link"); x.Mime = WaJson.S(media.Value, "mimetype", "mime_type", "mimeType"); }
+            if (media.HasValue) { x.MediaUrl = WaJson.S(media.Value, "url", "link"); x.Mime = WaJson.S(media.Value, "mimetype", "mime_type", "mimeType"); x.FileName = WaJson.S(media.Value, "file_name", "filename", "fileName"); }
+            x.FileName = x.FileName ?? WaJson.S(msg, "file_name", "filename", "fileName");
             x.MediaUrl = x.MediaUrl ?? WaJson.S(msg, "media_url", "mediaUrl");
             x.Mime = x.Mime ?? WaJson.S(msg, "mimetype", "mime_type");
             x.HasMedia = (WaJson.B(msg, "hasMedia", "has_media") ?? false) || !string.IsNullOrEmpty(x.MediaUrl) || new[] { "image", "video", "audio", "ptt", "voice", "document", "sticker" }.Contains(type);
@@ -797,6 +805,9 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
                 WaTrace.Add(c, s.Id, line, key, m.Type, text, "owner", "صاحب الرقم رد بنفسه، فالمساعد بيسيب المحادثة دي " + PauseMinutes + " دقيقة");
                 return true;
             }
+
+            // Sellybot's own number: a merchant's file goes into their account at once (OwnerFiles.cs), never «اكتبلي سؤالك»
+            if (OwnerFiles.Intercept(c, s, key, m, text, line)) { WaTrace.Add(c, s.Id, line, key, m.Type, "[ملف] " + (m.FileName ?? ""), "owner_file", "ملف من تاجر: بيتضاف لحسابه"); return true; }
 
             // a picture the assistant can look at (WaImages): kept with the message, fetched when it answers
             bool image = m.HasMedia && !string.IsNullOrEmpty(m.MediaUrl) && WaImages.IsImage(m.Type, m.Mime) && WaImages.SafeUrl(m.MediaUrl)
@@ -985,6 +996,7 @@ ELSE
                     if (custPhone != null && !ownStore && Restock.On(c, s)) extra.Add(Restock.Tool(s, custPhone));
                     if (custPhone != null && Handoff.On(c, s)) extra.Add(Handoff.Tool(s, "wa", chatKey, line));
                     if (s.Slug == SiteBot.Slug) extra.Add(WaSignup.Tool(s, chatKey, line));   // «اعملي حساب»: the questions come from WaSignup, not the assistant
+                    if (s.Slug == SiteBot.Slug) extra.Add(OwnerFiles.Tool(s, chatKey, chat, line));   // «متجري»'s ready Excel, sent as a file
                     pending = OrderConfirm.PendingNote(c, s.Id, chatKey) + EoConfirm.PendingNote(c, s.Id, chatKey) + WooConfirm.PendingNote(c, s.Id, chatKey) + ShopHooks.PendingNote(c, s.Id, chatKey) + Delivery.Note(c, s.Id, chatKey) + Carriers.Note(c, s.Id, chatKey)
                         + Carts.Note(c, s.Id, chatKey) + Handoff.Note(c, s.Id, chatKey)
                         + (s.Slug == SiteBot.Slug ? WaSignup.Note(c, s.Id, chatKey) : "");   // a sign-up open here: answer what he said, then ask its question again

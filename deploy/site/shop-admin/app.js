@@ -203,14 +203,14 @@ SB.body = () => root.querySelector(".sm-body"); SB.view = () => view;
 SB.open = async (el, ctx) => {
   X = ctx; root = el; SB.x = ctx;
   if (!opened) { opened = true; el.innerHTML = '<div class="sm"><header class="sm-head"></header><nav class="sm-nav" aria-label="أقسام متجري">' + navH() + '</nav><div class="sm-body"></div></div>'; wire(el); const nr = el.querySelector(".sm-nr"); if (nr) nr.addEventListener("scroll", ngPlace, { passive: true }); }
-  let v = "home"; try { v = sessionStorage.getItem("sm-view") || "home"; } catch (e) { }
+  let v = "home", a0 = null; try { v = sessionStorage.getItem("sm-view") || "home"; a0 = sessionStorage.getItem("sm-arg"); sessionStorage.removeItem("sm-arg"); } catch (e) { }   // sm-arg: #shop/nopic's filter
   const payNow = v === "rent"; if (payNow) v = "home";   // #shop/rent (the approval message on WhatsApp, ShopSuper.Opened): the rent opens over the home
   // the home page's numbers are asked for together with the state, not after it (each call to the live site is ~0.5 s)
   if ((ctx.view || v) === "home") hFirst = { p: SB.get("home").catch(() => null), at: Date.now() };
   try { if (!st) el.querySelector(".sm-body").innerHTML = '<div class="sm-load" role="status"><i></i> بنفتح متجرك...</div>'; setState(await SB.get("state")); }
   catch (e) { el.querySelector(".sm-body").innerHTML = `<div class="card sm-empty"><p>${esc(e.message)}</p></div>`; opened = false; hFirst = null; return; }
   if (!st.biz) { SB.wizard(); }
-  const shown = SB.show(ctx.view || v, ctx.arg);
+  const shown = SB.show(ctx.view || v, ctx.arg || a0 || undefined);
   if (payNow && st.biz) Promise.resolve(shown).then(() => G.acts.rent());
 };
 
@@ -268,7 +268,7 @@ SB.fill = btn => run(btn, async () => {
 });
 G.acts.fillMe = b => SB.fill(b);
 const stepRow = x => `<button type="button" class="sm-step ${x.done ? "ok" : ""}" data-do="step:${x.tab}"><i>${x.done ? ico("check") : ""}</i><span>${esc(x.t)}</span>${x.must && !x.done ? "<em>مطلوب</em>" : ""}${x.done ? "" : ico("next")}</button>`;
-const goStep = t => { if (t === "plan") return G.acts.rent(); if (t === "wa") return X.go("wa"); SB.show(t === "look" ? "look" : t); };
+const goStep = t => { if (t === "plan") return G.acts.rent(); if (t === "wa") return X.go("wa"); if (t === "nopic") return SB.show("products", "nopic"); SB.show(t === "look" ? "look" : t); };
 G.acts.step = goStep;
 
 /* ---------- the rent: a month at a time, paid apart from the plan ---------- */
@@ -418,7 +418,7 @@ V.pages = {
 V.bot = {
   async open(body) {
     const b = await SB.get("bot"); if (view !== "bot") return; const good = b.test.filter(x => x.ok).length;
-    body.innerHTML = `${(st.settings.bot || {}).on === false ? `<div class="sm-rc y"><span>🙈</span><div><b>المساعد مخفي من متجرك</b><small style="display:block">الزباين مش شايفين الشات في صفحات المتجر. تقدر تظهره من «البيانات» ← «مساعد المتجر».</small><button type="button" class="btn sm ghost" style="margin-top:8px" data-do="goInfo">⚙️ البيانات</button></div></div>` : ""}<section class="card"><h3>البوت بيعرف متجرك لوحده</h3><p class="sub">أول ما تحفظ منتج أو سعر أو عرض أو شحن، البوت بيقوله صح في نفس اللحظة${b.channels.wa ? "، على المتجر وعلى واتساب" : " على المتجر"}. مش محتاج ترفعله ملفات.</p><div class="sm-nums"><div><small>منتجات عارفها</small><b>${fmt(b.count)}</b></div><div><small>ملفات إضافية</small><b>${fmt(b.files.length)}</b><i>من «داتا المتجر»</i></div>${b.test.length ? `<div><small>آخر اختبار</small><b>${fmt(good)} من ${fmt(b.test.length)}</b><i>${SB.ago(b.testAt)}</i></div>` : ""}</div></section>
+    body.innerHTML = `${(st.settings.bot || {}).on === false ? `<div class="sm-rc y"><span>🙈</span><div><b>المساعد مخفي من متجرك</b><small style="display:block">الزباين مش شايفين الشات في صفحات المتجر. تقدر تظهره من «البيانات» ← «مساعد المتجر».</small><button type="button" class="btn sm ghost" style="margin-top:8px" data-do="goInfo">⚙️ البيانات</button></div></div>` : ""}<section class="card"><h3>البوت بيعرف متجرك لوحده</h3><p class="sub">أول ما تحفظ منتج أو سعر أو عرض أو شحن، البوت بيقوله صح في نفس اللحظة${b.channels.wa ? "، على المتجر وعلى واتساب" : " على المتجر"}. مش محتاج ترفعله ملفات.</p><div class="sm-nums"><div><small>منتجات عارفها</small><b>${fmt(b.count)}</b></div><div><small>ملفات إضافية</small><b>${fmt(b.files.length)}</b><i>من «علّم مساعدك»</i></div>${b.test.length ? `<div><small>آخر اختبار</small><b>${fmt(good)} من ${fmt(b.test.length)}</b><i>${SB.ago(b.testAt)}</i></div>` : ""}</div></section>
       <section class="card"><div class="row"><div><h3>جرّبه: 10 أسئلة من متجرك</h3><p class="sub">بنسأله أسئلة زي الزباين (سعر، مقاس خلص، شحن، عرض، منتج مش عندك) ونقارن رده بالبيانات الحقيقية.</p></div><span class="space"></span><button type="button" class="btn sm" data-do="botTest">${b.test.length ? "اختبره تاني" : "ابدأ الاختبار"}</button></div><div class="sm-bt">${b.test.map(x => `<details class="${x.ok ? "ok" : "bad"}"><summary><i>${x.ok ? ico("check") : ico("x")}</i><span>${esc(x.q)}</span><small>${esc(x.k)}</small></summary><p>${esc(x.a)}</p>${x.ok ? "" : `<p class="sm-hint">كان المفروض: ${esc(x.want)}</p>`}</details>`).join("")}</div></section>
       <section class="card"><h3>اللي هو عارفه دلوقتي</h3>${[["عن المتجر", b.summary], ["الشحن", b.shipping], ["العروض", b.offers], ["الاستبدال والاسترجاع", b.returns], ["التواصل", b.contact], ["أول المنتجات", b.products]].map(x => `<details class="sm-kn"><summary>${x[0]}</summary><pre dir="rtl">${esc(x[1])}</pre></details>`).join("")}</section>`;
   },

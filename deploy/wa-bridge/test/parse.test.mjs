@@ -72,6 +72,13 @@ test('pictures and voice notes are fetched for the assistant; videos and files a
   assert.equal(ev(msg({ key: { fromMe: true }, message: { audioMessage: { ptt: true, mimetype: 'audio/ogg' } } })).download, false);   // the owner's own
   assert.equal(ev(msg({ message: { videoMessage: { mimetype: 'video/mp4' } } })).payload.type, 'video');
   assert.equal(ev(msg({ message: { documentMessage: { mimetype: 'application/pdf' } } })).payload.type, 'document');
+  // a file a merchant sends Sellybot's number for their assistant: fetched with its name when Sellybot can read it
+  const xl = ev(msg({ message: { documentMessage: { fileName: 'منتجاتي.xlsx', mimetype: 'application/octet-stream', fileLength: 40000, caption: 'الأسعار الجديدة' } } }));
+  assert.equal(xl.payload.type, 'document'); assert.equal(xl.download, true); assert.equal(xl.payload.media.file_name, 'منتجاتي.xlsx'); assert.equal(xl.payload.text, 'الأسعار الجديدة');
+  assert.equal(ev(msg({ message: { documentMessage: { fileName: 'x', mimetype: 'application/pdf', fileLength: 9000 } } })).download, true);   // the kind from its type
+  assert.equal(ev(msg({ message: { documentMessage: { fileName: 'show.mp4', mimetype: 'video/mp4', fileLength: 9000 } } })).download, false);   // not a kind we read
+  assert.equal(ev(msg({ message: { documentMessage: { fileName: 'big.pdf', mimetype: 'application/pdf', fileLength: 11 * 1024 * 1024 } } })).download, false);   // over 10 MB
+  assert.equal(ev(msg({ key: { fromMe: true }, message: { documentMessage: { fileName: 'a.pdf', mimetype: 'application/pdf' } } })).download, false);   // the owner's own
   assert.equal(ev(msg({ message: { stickerMessage: { mimetype: 'image/webp' } } })).payload.type, 'sticker');
   // the owner's own picture from the phone is not fetched (Sellybot only notes it)
   assert.equal(ev(msg({ key: { fromMe: true }, message: { imageMessage: { mimetype: 'image/jpeg' } } })).download, false);

@@ -73,7 +73,7 @@ void main() {
       expect(find.text('🔗 اربط البوت بالواتساب والمسنجر والإنستجرام'), findsOneWidget);
       await binding.takeScreenshot('guide-sheet');
       step('a step opens its screen');
-      await t.tap(find.text('📚 افتح داتا المتجر'));
+      await t.tap(find.text('🎓 افتح «علّم مساعدك»'));
       await wait(t, 3000);
       expect(router.routerDelegate.currentConfiguration.last.matchedLocation, '/m/data');   // a pushed screen is the last match
 

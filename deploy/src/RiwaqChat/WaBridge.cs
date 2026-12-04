@@ -219,6 +219,14 @@ namespace RiwaqChat
             return WaJson.S(r, "message_id");
         }
 
+        public static async Task<string> SendDocument(string token, string instance, string chatId, byte[] file, string contentType, string fileName, string caption, string idem)
+        {
+            var body = new Dictionary<string, object> { { "chat_id", chatId }, { "base64", Convert.ToBase64String(file ?? new byte[0]) }, { "mimetype", contentType ?? "application/octet-stream" }, { "file_name", fileName ?? "file" } };
+            if (!string.IsNullOrEmpty(caption)) body["caption"] = caption;
+            var r = await Call(token, HttpMethod.Post, "instances/" + Id(instance) + "/send-document", body, idem);
+            return WaJson.S(r, "message_id");
+        }
+
         // "typing…" in the customer's chat while the assistant writes (WhatsApp clears it by itself after a few seconds)
         public static Task Typing(string token, string instance, string chatId)
         {

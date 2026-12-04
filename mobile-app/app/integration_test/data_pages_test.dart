@@ -1,4 +1,4 @@
-// «داتا المتجر» = the owner's files and texts only, Shopify and EasyOrders under «ربط بحساباتك» (2026-12-02): «المزيد» has the group,
+// «علّم مساعدك» = the owner's files and texts only, Shopify and EasyOrders under «ربط بحساباتك» (2026-12-02): «المزيد» has the group,
 // /m/data has the two ways in (and no sources, no usage, no chat link), a ready shape opens the editor filled, and the two store
 // screens open. Owner only:
 //   flutter drive --driver=test_driver/integration_test.dart --target=integration_test/data_pages_test.dart --no-enable-impeller \
@@ -23,7 +23,7 @@ void main() {
     }
   }
 
-  testWidgets('«داتا المتجر» and «ربط بحساباتك»', (t) async {
+  testWidgets('«علّم مساعدك» and «ربط بحساباتك»', (t) async {
     var at = 'start';
     // ignore: avoid_print
     void step(String s) => print('STEP ${at = s}');
@@ -50,7 +50,7 @@ void main() {
       expect(has('Shopify') && has('EasyOrders'), true, reason: 'both stores in it');
       await binding.takeScreenshot('dp-0-more');
 
-      step('«داتا المتجر»: files and texts only');
+      step('«علّم مساعدك»: files and texts only');
       router.go('/m/data');
       await wait(t, 5000);
       expect(has('ضيف داتا جديدة') && has('ارفع ملف') && has('اكتب نص'), true, reason: 'the two ways in');

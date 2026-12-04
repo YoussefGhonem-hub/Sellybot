@@ -88,6 +88,12 @@ export function createBridge(cfg, { makeSocket, fetchFn, log = makeLog('info'), 
       const link = body.url && /^https:\/\//i.test(String(body.url)) ? String(body.url) : null;
       json(res, 200, manager.get(id).sendImage(body.chat_id, { buffer, url: link, mimetype: body.mimetype, caption: body.caption }, req.headers['idempotency-key'] || body.idempotency_key));
     }, false, 16 * 1024 * 1024],
+    // a file: { chat_id, base64, mimetype, file_name, caption }
+    ['POST', /^\/instances\/([a-z0-9]+)\/send-document$/, async (req, res, [id], url, body) => {
+      const buffer = body.base64 ? Buffer.from(String(body.base64), 'base64') : null;
+      if (!buffer || !buffer.length) throw new BridgeError(400, 'NO_FILE', 'base64 is empty');
+      json(res, 200, manager.get(id).sendDocument(body.chat_id, { buffer, mimetype: body.mimetype, fileName: body.file_name, caption: body.caption }, req.headers['idempotency-key'] || body.idempotency_key));
+    }, false, 16 * 1024 * 1024],
     ['POST', /^\/instances\/([a-z0-9]+)\/send-typing$/, async (req, res, [id], url, body) => { await manager.get(id).typing(body.chat_id, body.state); json(res, 200, { ok: true }); }],
     ['GET', /^\/instances\/([a-z0-9]+)\/messages\/([A-Za-z0-9]+)$/, async (req, res, [id, mid]) => {
       const st = manager.get(id).messageStatus(mid);

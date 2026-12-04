@@ -349,7 +349,7 @@ class _ChatKitState extends State<ChatKit> {
           ('احفظ وضيف الدومين', 'ضيف دومين موقعك في خانة الدومينات.'),
           ('جرّب', 'افتح موقعك، هتلاقي الفقاعة في الركن.'),
         ];
-        tip = '📄 الداتا من ملفاتك: ارفع كتالوج المنتجات والأسعار والشحن (PDF أو Excel أو Word) من «📚 داتا المتجر»، والمساعد يرد منه.';
+        tip = '📄 الداتا من ملفاتك: ارفع كتالوج المنتجات والأسعار والشحن (PDF أو Excel أو Word) من «🎓 علّم مساعدك»، والمساعد يرد منه.';
     }
     final tabs = DefaultTabController.maybeOf(context);
     final toLink = widget.plat != 'site' && tabs != null && tip != null;
@@ -360,7 +360,7 @@ class _ChatKitState extends State<ChatKit> {
       if (widget.plat == 'site')
         Note('موقعك على إيه؟\n• WordPress: إضافة WPCode ← Code Snippets ← Header & Footer ← الصق الكود في Footer ← Save Changes.\n• Wix: Settings ← Custom Code ← + Add Custom Code ← الصق الكود، واختار All pages و Body - end ← Apply (Wix بيطلب دومين مربوط بالموقع).\n• سلة وزد ومنصات تانية: دوّر في إعدادات المتجر على «كود مخصص» أو Custom Code أو Scripts. ولو مش لاقيه، ابعتلنا لينك موقعك ونقولك فين أو نحطه لك.', color: s.info),
       if (tip != null)
-        Note(tip, color: s.info, action: toLink ? TextButton(onPressed: () => tabs.animateTo(0), child: const Text('🔗 الربط ←')) : widget.plat == 'site' ? TextButton(onPressed: () => goTo(context, '/m/data'), child: const Text('📚 داتا المتجر ←')) : null),
+        Note(tip, color: s.info, action: toLink ? TextButton(onPressed: () => tabs.animateTo(0), child: const Text('🔗 الربط ←')) : widget.plat == 'site' ? TextButton(onPressed: () => goTo(context, '/m/data'), child: const Text('🎓 علّم مساعدك ←')) : null),
       fromComputer(context, 'لزق الكود في ثيم المتجر أو الموقع أسهل من الكمبيوتر. ابعت لنفسك اللينك وكمّل من هناك، أو انسخ الكود من هنا.'),
     ]);
   }

@@ -27,7 +27,7 @@ namespace RiwaqChat
                 { "shop", Shops.MeJson(c, s) },   // show «متجري» (SellyStore, Shop.cs): null = not open to this store
                 { "meta", MetaApp.Visible(c, s) },   // show the «مسنجر وإنستجرام» tab (Meta.cs)
                 { "linked", Linked(c, s.Id) },   // Messenger / Instagram / Telegram linked and on: the home's «إزاي بيشتغل» and its cards
-                { "gaps", Gaps.OpenCount(c, s.Id) },   // «❓ أسئلة المساعد ماعرفش يرد عليها» waiting for the owner (Gaps.cs): the number on «📚 داتا المتجر»
+                { "gaps", Gaps.OpenCount(c, s.Id) },   // «❓ أسئلة المساعد ماعرفش يرد عليها» waiting for the owner (Gaps.cs): the number on «🎓 علّم مساعدك»
                 { "hide", Inbox.Hide(c, s, Council.Hide(c, s, PlanGate.Hidden(c, s))) },   // the features this store's plan doesn't include: the dashboard doesn't draw them
                 { "lock", LockJson(c, s) },
                 { "created", s.CreatedAt.ToString("yyyy-MM-dd") },   // the account's first day: «الجديد في Sellybot» shows only what came after it
@@ -58,7 +58,8 @@ namespace RiwaqChat
                 { "woocommerce", WooCommerce.Describe(c, s) },
                 { "usage", Billing.UsageJson(c, s, u, chars) },
                 { "plan", Billing.StorePlan(s) }, { "whatsapp", Billing.WaNumber(Billing.WhatsApp(c)) },
-                // the WhatsApp service (its own monthly subscription): on / until / price / this month's numbers, for the banners, «داتا المتجر» and «باقتي»
+                { "filesWa", OwnerFiles.Number(c) },   // «📲 ابعت ملفاتك على واتساب Sellybot» (OwnerFiles.cs): "" while Sellybot's own number isn't linked
+                // the WhatsApp service (its own monthly subscription): on / until / price / this month's numbers, for the banners, «علّم مساعدك» and «باقتي»
                 { "waService", WaAccount.ServiceJson(c, s) },
                 // a request waiting for a plan that includes WhatsApp: it comes with that plan, so nothing sells the add-on meanwhile
                 { "waComing", WaComing(c, s.Id) },

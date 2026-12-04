@@ -1420,7 +1420,7 @@
   var grFile = null;
   function growthFile() {
     return grFile = grFile || new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "admin-growth.js?v=19"; s.onload = ok; s.onerror = function () { grFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
+      var s = document.createElement("script"); s.src = "admin-growth.js?v=20"; s.onload = ok; s.onerror = function () { grFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
     });
   }
   function growth(kind, rootId) {
@@ -1437,7 +1437,7 @@
   var crFile = null;
   function croPage() {
     (crFile = crFile || new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "admin-funnel.js?v=1"; s.onload = ok; s.onerror = function () { crFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.head.appendChild(s);
+      var s = document.createElement("script"); s.src = "admin-funnel.js?v=2"; s.onload = ok; s.onerror = function () { crFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.head.appendChild(s);
     })).then(function () { SbFunnel.page($("croRoot"), { api: api, toast: toast, esc: esc, fmt: fmt, date: date, go: go, kpiCards: kpiCards, msg: msgMerchants }); }).catch(function (e) { toast(e.message, true); });
   }
   function croBadge(d) {
@@ -1449,8 +1449,8 @@
   window.sbCroBadge = function (d) { if (d && d.days === 7) croBadge(d); };
   window.sbNotifyTo = function (ids) { window.SbNotify = window.SbNotify || {}; window.SbNotify.preset = ids; go("mnote"); };
   // «رسالة للتجار» with these stores ticked (from «المتاجر»): the message is written and sent there, at the safe pace
-  function msgMerchants(ids) {
-    growthFile().then(function () { SbGrowth.preset = ids; go("mphones"); }).catch(function (e) { toast(e.message, true); });
+  function msgMerchants(ids, idea) {   // idea: a ready message's key (admin-growth.js MP_IDEAS, e.g. "files"), put in the box
+    growthFile().then(function () { SbGrowth.preset = ids; SbGrowth.idea = idea || null; go("mphones"); }).catch(function (e) { toast(e.message, true); });
   }
 
   // ---------- «⭐ آراء التجار»: the merchants' reviews of Sellybot, approved here before reviews.html shows them (admin-reviews.js, SellyReviews.cs) ----------
@@ -3414,7 +3414,7 @@
   $("subQ").oninput = renderSubs; $("subMonth").onchange = renderSubs;
 
   // ---------- support ----------
-  var CAT = { technical: "مشكلة تقنية", billing: "اشتراك ودفع", data: "داتا المتجر", suggestion: "اقتراح", other: "حاجة تانية" };
+  var CAT = { technical: "مشكلة تقنية", billing: "اشتراك ودفع", data: "علّم مساعدك", suggestion: "اقتراح", other: "حاجة تانية" };
   function tkPill(s) { return s === "open" ? '<span class="pill warn">محتاجة رد</span>' : s === "answered" ? '<span class="pill ok">اترد عليها</span>' : '<span class="pill">مقفولة</span>'; }
   async function loadTickets() {
     document.querySelectorAll("#tkFilter button").forEach(function (b) { b.classList.toggle("on", b.dataset.f === state.tkFilter); });

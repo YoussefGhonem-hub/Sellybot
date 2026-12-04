@@ -199,7 +199,7 @@ namespace RiwaqChat
                         if (!Web.Allow("sg:" + s.Id, 15, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "جرّبت كتير، استنى شوية وجرّب تاني."); return; }
                         if (Billing.LimitReached(c, s)) { Web.Error(res, 403, "limit", "رصيد باقتك خلص الشهر ده."); return; }   // Claude writes them: from the plan's balance
                         var idx = Search.For(c, s);
-                        if (idx.TotalChars < 40) { Web.Error(res, 400, "no_data", "ضيف داتا المتجر الأول من تاب \"داتا المتجر\"، وبعدين نقترح أسئلة منها."); return; }
+                        if (idx.TotalChars < 40) { Web.Error(res, 400, "no_data", "ضيف معلومات متجرك الأول في «علّم مساعدك»، وبعدين نقترح أسئلة منها."); return; }
                         var sr = await Claude.SuggestQuestions(s, idx);
                         Db.AddUsage(c, s.Id, 0, sr.In, sr.CacheRead, sr.CacheWrite, sr.Out);
                         if (sr.Items.Count == 0) { Web.Error(res, 502, "no_suggestions", "مقدرناش نطلع أسئلة دلوقتي، جرّب تاني."); return; }
@@ -218,48 +218,9 @@ namespace RiwaqChat
                         if (PlanGate.LockedFileTypes.Contains(type) && !PlanGate.Allows(c, s, "files")) { PlanGate.Deny(res, c, s, "files"); return; }
                         byte[] data;
                         using (var ms = new MemoryStream()) { file.InputStream.CopyTo(ms); data = ms.ToArray(); }
-                        // stop early if the database is already full (before spending time or Claude tokens reading the file)
-                        var early = Storage.CheckRoom(c, 0);
-                        if (early != null) { Web.Error(res, 507, "storage_full", early); return; }
-
-                        // a PDF is read by Claude: from the plan's balance, and a few a day
-                        if (type == "pdf")
-                        {
-                            if (Billing.LimitReached(c, s)) { Web.Error(res, 403, "limit", "رصيد باقتك خلص الشهر ده، فمش هنقدر نقرا ملفات PDF. ارفعه Word أو نص، أو زوّد الرصيد."); return; }
-                            if (!Web.Allow("kn-pdf:" + s.Id, 10, TimeSpan.FromDays(1))) { Web.Error(res, 429, "rate_limited", "قريت ١٠ ملفات PDF النهارده. كمّل بكرة، أو ارفع الملف Word أو نص."); return; }
-                        }
-                        string text;
-                        try
-                        {
-                            if (type == "txt") text = Extract.PlainText(data);
-                            else if (type == "docx") text = Extract.Word(data);
-                            else if (type == "xlsx") text = Extract.Excel(data);
-                            else
-                            {
-                                var r = await Claude.PdfToText(data);
-                                text = r.Text;
-                                Db.AddUsage(c, s.Id, 0, r.In, r.CacheRead, r.CacheWrite, r.Out);
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            Log.Error(ex);
-                            // a PDF is read by Claude: a failure there may be ours (busy, down), not the file's (the CRO review: it always blamed the file)
-                            Web.Error(res, 400, "unreadable", type == "pdf"
-                                ? "مقدرناش نقرا الـ PDF ده دلوقتي. جرّب ترفعه تاني بعد شوية. ولو نفس الرسالة رجعت، يبقى الملف غالبًا محمي بباسورد أو صور من غير نص: احفظه Word، أو اكتب اللي فيه في «✍️ اكتب نص»."
-                                : "مقدرناش نقرا الملف ده. اتأكد إنه مش تالف أو محمي بباسورد.");
-                            return;
-                        }
-
-                        if (string.IsNullOrWhiteSpace(text)) { Web.Error(res, 400, "empty", "الملف مافيهوش نص نقدر نقراه."); return; }
-                        string title = Web.Str(new Dictionary<string, object> { { "t", req.Form["title"] } }, "t", 200);
-                        if (string.IsNullOrWhiteSpace(title)) title = Path.GetFileNameWithoutExtension(fileName);
-                        var err = CheckSize(c, s.Id, 0, text);
-                        if (err != null) { Web.Error(res, 400, "too_much", err); return; }
-                        var room = Storage.CheckRoom(c, text.Length);
-                        if (room != null) { Web.Error(res, 507, "storage_full", room); return; }
-                        int id = Insert(c, s.Id, title, type, fileName, text);
-                        Web.Json(res, 200, Item(c, s.Id, id, true));
+                        var add = await AddFile(c, s, data, fileName, req.Form["title"]);
+                        if (add.Error != null) { Web.Error(res, add.Status, add.Code, add.Error); return; }
+                        Web.Json(res, 200, Item(c, s.Id, add.Id, true));
                         return;
                     }
 
@@ -333,6 +294,58 @@ namespace RiwaqChat
             return null;
         }
 
+        // A file's words into the store's data: the dashboard's upload, and a file the owner sends Sellybot's own WhatsApp number
+        // (OwnerFiles.cs). The caller checked the size, the kind (Extract.TypeOf) and the plan's file kinds (PlanGate.LockedFileTypes).
+        // Error = what to tell the owner, with the dashboard's status and code.
+        public class FileAdd { public int Id, Chars, Status = 200; public string Title, Type, Code, Error; }
+        public static async Task<FileAdd> AddFile(SqlConnection c, StoreInfo s, byte[] data, string fileName, string title)
+        {
+            var a = new FileAdd { Type = Extract.TypeOf(fileName) };
+            Func<int, string, string, FileAdd> no = (st, code, msg) => { a.Status = st; a.Code = code; a.Error = msg; return a; };
+            if (a.Type == null) return no(400, "bad_type", BadTypeWhy(fileName));
+            // stop early if the database is already full (before spending time or Claude tokens reading the file)
+            var early = Storage.CheckRoom(c, 0);
+            if (early != null) return no(507, "storage_full", early);
+
+            // a PDF is read by Claude: from the plan's balance, and a few a day
+            if (a.Type == "pdf")
+            {
+                if (Billing.LimitReached(c, s)) return no(403, "limit", "رصيد باقتك خلص الشهر ده، فمش هنقدر نقرا ملفات PDF. ارفعه Word أو نص، أو زوّد الرصيد.");
+                if (!Web.Allow("kn-pdf:" + s.Id, 10, TimeSpan.FromDays(1))) return no(429, "rate_limited", "قريت ١٠ ملفات PDF النهارده. كمّل بكرة، أو ارفع الملف Word أو نص.");
+            }
+            string text;
+            try
+            {
+                if (a.Type == "txt") text = Extract.PlainText(data);
+                else if (a.Type == "docx") text = Extract.Word(data);
+                else if (a.Type == "xlsx") text = Extract.Excel(data);
+                else
+                {
+                    var r = await Claude.PdfToText(data);
+                    text = r.Text;
+                    Db.AddUsage(c, s.Id, 0, r.In, r.CacheRead, r.CacheWrite, r.Out);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex);
+                // a PDF is read by Claude: a failure there may be ours (busy, down), not the file's (the CRO review: it always blamed the file)
+                return no(400, "unreadable", a.Type == "pdf"
+                    ? "مقدرناش نقرا الـ PDF ده دلوقتي. جرّب ترفعه تاني بعد شوية. ولو نفس الرسالة رجعت، يبقى الملف غالبًا محمي بباسورد أو صور من غير نص: احفظه Word، أو اكتب اللي فيه في «✍️ اكتب نص»."
+                    : "مقدرناش نقرا الملف ده. اتأكد إنه مش تالف أو محمي بباسورد.");
+            }
+
+            if (string.IsNullOrWhiteSpace(text)) return no(400, "empty", "الملف مافيهوش نص نقدر نقراه.");
+            a.Title = Web.Str(new Dictionary<string, object> { { "t", title } }, "t", 200);
+            if (string.IsNullOrWhiteSpace(a.Title)) a.Title = Path.GetFileNameWithoutExtension(fileName);
+            var err = CheckSize(c, s.Id, 0, text);
+            if (err != null) return no(400, "too_much", err);
+            var room = Storage.CheckRoom(c, text.Length);
+            if (room != null) return no(507, "storage_full", room);
+            a.Id = Insert(c, s.Id, a.Title, a.Type, fileName, text); a.Chars = text.Length;
+            return a;
+        }
+
         internal static int Insert(SqlConnection c, int storeId, string title, string type, string fileName, string content)
         {
             int id;
@@ -344,7 +357,7 @@ namespace RiwaqChat
         }
 
         // a file we can't read, said for what it is (it was «المسموح: txt, md, csv…» in English: the CRO review)
-        static string BadTypeWhy(string fileName)
+        internal static string BadTypeWhy(string fileName)
         {
             var ext = (Path.GetExtension(fileName ?? "") ?? "").TrimStart('.').ToLowerInvariant();
             if (ext == "xls") return "ده ملف Excel قديم (xls). افتحه واحفظه Excel جديد (xlsx)، وارفعه تاني.";

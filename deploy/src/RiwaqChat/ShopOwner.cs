@@ -122,6 +122,10 @@ namespace RiwaqChat
             add("logo", "ارفع لوجو المتجر", ShopJson.Str(ShopJson.At(look, "logo")).Length > 0, false, "look");
             add("cats", "اعمل قسم واحد على الأقل", d.Cats.Count > 0, false, "cats");
             add("products", show ? "ضيف 3 قطع بصورهم ومقاساتهم" : "ضيف 3 منتجات بصورهم وأسعارهم", d.Products.Count(p => p.Status == "active" && p.Pics.Count > 0) >= (ShopJson.Str(ShopJson.At(look, "template")) == "hammal" ? 1 : 3), true, "products");
+            // a product can be made without a picture (a sheet sent on WhatsApp, OwnerFiles.cs): the store shows ours until there is one,
+            // and it can't go to review with any shown product still on ours (the user, 2026-12-04)
+            int noPic = d.Products.Count(p => p.Status == "active" && p.Pics.Count == 0);
+            if (noPic > 0) add("pics", "ارفع صور منتجاتك (" + (noPic == 1 ? "منتج واحد من غير صورة)" : noPic.ToString(System.Globalization.CultureInfo.InvariantCulture) + (noPic <= 10 ? " منتجات من غير صور)" : " منتج من غير صور)")), false, true, "nopic");
             if (!show) add("ship", "راجع سعر الشحن", ShopJson.Bool(ShopJson.At(set, "shipSeen")) || d.Zones.Count > 0, true, "ship");
             add("contact", "اكتب رقم موبايل أو واتساب للتواصل", ShopJson.Str(ShopJson.At(contact, "phone")).Length > 0 || ShopJson.Str(ShopJson.At(contact, "wa")).Length > 0, true, "info");
             add("legal", "اكتب بيانات البايع (القانون بيطلبها)", ShopJson.Str(ShopJson.At(legal, "seller")).Length > 1 && ShopJson.Str(ShopJson.At(legal, "address")).Length > 4 && ShopJson.Str(ShopJson.At(legal, "phone")).Length > 4, true, "info");
