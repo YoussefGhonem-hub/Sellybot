@@ -859,7 +859,7 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
             object body = link.Channel == MetaApp.Fb
                 ? (object)new Dictionary<string, object> { { "recipient", new { id = chat } }, { "messaging_type", "RESPONSE" }, { "message", new Dictionary<string, object> { { "text", AskText }, { "quick_replies", quick } } } }
                 : new Dictionary<string, object> { { "recipient", new { id = chat } }, { "message", new Dictionary<string, object> { { "text", AskText }, { "quick_replies", quick } } } };
-            try { await MetaApp.Call(HttpMethod.Post, Uri.EscapeDataString(link.AccountId) + "/messages", link.Token, secret, body); }
+            try { await MetaApp.Call(HttpMethod.Post, Uri.EscapeDataString(MetaApp.PageOf(link) ?? link.AccountId) + "/messages", link.Token, secret, body); }
             catch (MetaException ex)
             {
                 Log.Error(new Exception("BcAsk " + link.Channel + ": " + ex.Message));

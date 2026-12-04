@@ -532,7 +532,7 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
                 {
                     object msg = new { attachment = new { type = "image", payload = new { url = imageUrl, is_reusable = false } } };
                     object body = ch == MetaApp.Fb ? (object)new { recipient = new { id = chat }, messaging_type = "RESPONSE", message = msg } : new { recipient = new { id = chat }, message = msg };
-                    await MetaApp.Call(HttpMethod.Post, Uri.EscapeDataString(link.AccountId) + "/messages", link.Token, k.Secret, body);
+                    await MetaApp.Call(HttpMethod.Post, Uri.EscapeDataString(MetaApp.PageOf(link) ?? link.AccountId) + "/messages", link.Token, k.Secret, body);
                 }
                 if (text.Length > 0) await MetaBot.Send(link, chat, MetaBot.Plain(text), k.Secret);
                 return null;

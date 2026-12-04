@@ -17,6 +17,11 @@
 // - Instagram: "Instagram API with Unified Login", the only setup Meta gives new apps (2026). The owner logs in with
 //   Instagram or Facebook (configuration MetaIgConfig) → a Business Integration System User token for their business
 //   portfolio → their Instagram account (me/assigned_instagram_accounts) → subscribed to the webhooks. graph.facebook.com.
+//   That's a store's own app now. Sellybot's app (since 2026-12-04, the user: a merchant's Instagram didn't show in Meta's
+//   picker) links Instagram THROUGH ITS FACEBOOK PAGE, like Messenger: the same Messenger configuration (with instagram_basic +
+//   instagram_manage_messages added), the Page's «instagram_business_account», the Page's token. The Page's «الرسائل» task
+//   is what lets a person grant instagram_manage_messages (Meta's Page tasks), so «ضيفنا على صفحتك» covers both. Such a link
+//   keeps "page:<PageId>" in BusinessId: it's subscribed through the Page and answers through /<PageId>/messages.
 // Flow: Meta → api/meta-webhook.ashx (signed with the App Secret: X-Hub-Signature-256) → message saved (MetaMessages,
 //       duplicates dropped) → 200 right away → background: wait a few seconds (customers send 2-3 short messages),
 //       answer with the recent conversation, send with the Send API.
@@ -109,8 +114,14 @@ namespace RiwaqChat
             var own = Own(c, l.StoreId);
             return own != null && own.AppId == l.AppId ? own : null;
         }
-        // Messenger works with plain scopes too; Instagram (Unified Login) needs its configuration
-        public static bool Ready(MetaCreds k, string ch) { return k != null && !string.IsNullOrEmpty(k.AppId) && k.Secret != null && (ch == Fb || !string.IsNullOrEmpty(k.IgConfig)); }
+        // Messenger works with plain scopes too; Instagram through Sellybot's app goes through the Page (the Messenger configuration);
+        // a store's own app links Instagram with Unified Login, which needs its own configuration
+        public static bool Ready(MetaCreds k, string ch) { return k != null && !string.IsNullOrEmpty(k.AppId) && k.Secret != null && (ch == Fb || IgByPage(k) || !string.IsNullOrEmpty(k.IgConfig)); }
+        public static bool IgByPage(MetaCreds k) { return k != null && !k.StoreId.HasValue; }
+        // An Instagram link made through its Facebook Page: BusinessId = "page:<PageId>"
+        public const string ViaPage = "page:";
+        public static string PageOf(string businessId) { return businessId != null && businessId.StartsWith(ViaPage) && businessId.Length > ViaPage.Length ? businessId.Substring(ViaPage.Length) : null; }
+        public static string PageOf(MetaLink l) { return l != null && l.Channel == Ig ? PageOf(l.BusinessId) : null; }
 
         // Testers (MetaTesters): stores that may link through Sellybot's app without one of their own (SharedOk).
         // The tab used to stay hidden until the super admin ticked MetaLive; since 2026-11-21 it's open to every store (the
@@ -175,9 +186,10 @@ namespace RiwaqChat
             var q = new StringBuilder(DialogBase).Append(Version).Append("/dialog/oauth?client_id=").Append(Uri.EscapeDataString(k.AppId))
                 .Append("&redirect_uri=").Append(Uri.EscapeDataString(RedirectUri(req))).Append("&state=").Append(Uri.EscapeDataString(state))
                 .Append("&response_type=code");
-            var config = ch == Fb ? k.FbConfig : k.IgConfig;
+            bool byPage = ch == Ig && IgByPage(k);
+            var config = ch == Fb || byPage ? k.FbConfig : k.IgConfig;
             if (!string.IsNullOrEmpty(config)) q.Append("&config_id=").Append(Uri.EscapeDataString(config)).Append("&override_default_response_type=true");
-            else q.Append("&scope=").Append(Uri.EscapeDataString("pages_show_list,pages_messaging,pages_manage_metadata,business_management"));
+            else q.Append("&scope=").Append(Uri.EscapeDataString("pages_show_list,pages_messaging,pages_manage_metadata,business_management" + (byPage ? ",instagram_basic,instagram_manage_messages" : "")));
             return q.ToString();
         }
 
@@ -314,10 +326,18 @@ namespace RiwaqChat
         }
 
         // Subscribes the account to the app's webhooks; null = done, otherwise why not. feed: the Page's comments too (MetaComments.cs)
-        public static async Task<string> Subscribe(string ch, string accountId, string token, string secret, bool feed = false)
+        // page: an Instagram account linked through its Page (PageOf): the Page's subscription brings its Instagram messages too, so the
+        // Page is subscribed with its own Messenger fields (and its comments when this store's Messenger link of that Page has them on)
+        public static async Task<string> Subscribe(string ch, string accountId, string token, string secret, bool feed = false, string page = null, int storeId = 0)
         {
             try
             {
+                if (page != null)
+                {
+                    bool f = false;
+                    if (storeId > 0) using (var c = Db.Open()) { var fl = Link(c, storeId, Fb); f = fl != null && fl.AccountId == page && fl.Comments > 0; }
+                    ch = Fb; accountId = page; feed = f;
+                }
                 string fields = ch == Fb ? "messages,messaging_postbacks,message_echoes" + (feed ? ",feed" : "") : "messages";
                 await Call(HttpMethod.Post, Uri.EscapeDataString(accountId) + "/subscribed_apps?subscribed_fields=" + fields, token, secret);
                 return null;
@@ -338,8 +358,8 @@ namespace RiwaqChat
                 // linking the same Page again (a new token, e.g. after adding a permission) keeps its comments setting
                 if (other != null) comments = other.Comments;
             }
-            var why = await Subscribe(ch, accountId, token, k.Secret, comments > 0);
-            if (why != null && ch == Fb && MessagesOnly(tasks)) why = NeedsModerate;   // what to change, not «اربط تاني»
+            var why = await Subscribe(ch, accountId, token, k.Secret, comments > 0, ch == Ig ? PageOf(businessId) : null, storeId);
+            if (why != null && (ch == Fb || PageOf(businessId) != null) && MessagesOnly(tasks)) why = NeedsModerate;   // what to change, not «اربط تاني»
             using (var c = Db.Open())
             {
                 using (var cmd = Db.Cmd(c, @"DELETE FROM dbo.MetaLinks WHERE StoreId=@s AND Channel=@ch;
@@ -763,7 +783,8 @@ ELSE
             finally { Turns.Done(turn, rowId); }
         }
 
-        // Messenger: /<page>/messages with the Page token; Instagram: /<ig account>/messages with the business's token
+        // Messenger: /<page>/messages with the Page token; Instagram: /<ig account>/messages with the business's token, or through its
+        // Page (/<page>/messages with the Page token, the customer's Instagram-scoped id as the recipient)
         public static async Task Send(MetaLink link, string chat, string text, string secret)
         {
             foreach (var part in Split(text, link.Channel))
@@ -771,7 +792,7 @@ ELSE
                 object body = link.Channel == MetaApp.Fb
                     ? (object)new { recipient = new { id = chat }, messaging_type = "RESPONSE", message = new { text = part } }
                     : new { recipient = new { id = chat }, message = new { text = part } };
-                await MetaApp.Call(HttpMethod.Post, Uri.EscapeDataString(link.AccountId) + "/messages", link.Token, secret, body);
+                await MetaApp.Call(HttpMethod.Post, Uri.EscapeDataString(MetaApp.PageOf(link) ?? link.AccountId) + "/messages", link.Token, secret, body);
             }
         }
 
@@ -1031,11 +1052,13 @@ ELSE
                         + "&redirect_uri=" + Uri.EscapeDataString(MetaApp.RedirectUri(req)) + "&code=" + Uri.EscapeDataString(code), null, null);
                     string token = WaJson.S(tok, "access_token");
                     if (string.IsNullOrEmpty(token)) { Back(res, admin, "error", "فيسبوك مارجّعش صلاحية. جرّب تاني."); return; }
-                    var choices = ch == MetaApp.Fb ? await Pages(token, appId, secret) : await IgAccounts(token, appId, secret);
+                    bool byPage = ch == MetaApp.Ig && MetaApp.IgByPage(k);
+                    var choices = ch == MetaApp.Fb ? await Pages(token, appId, secret) : byPage ? await IgOfPages(await Pages(token, appId, secret), secret) : await IgAccounts(token, appId, secret);
                     if (choices.Count == 0)
                     {
                         Back(res, admin, "error", ch == MetaApp.Fb
                             ? "مالقيناش صفحة فيسبوك انت أدمن عليها. لو عندك صفحة، ابدأ تاني واختارها لما فيسبوك يسألك."
+                            : byPage ? "مالقيناش حساب إنستجرام مربوط بالصفحات اللي اخترتها. الإنستجرام لازم يكون حساب Professional (Business أو Creator) ومربوط بصفحة الفيسبوك (إعدادات الصفحة ← الحسابات المرتبطة ← إنستجرام)، واختار الصفحة دي لما فيسبوك يسألك."
                             : "مالقيناش حساب إنستجرام. لازم يكون حساب Professional (Business أو Creator)، واختاره لما فيسبوك يسألك.");
                         return;
                     }
@@ -1044,6 +1067,7 @@ ELSE
                         var one = choices[0];
                         var err = await MetaApp.Save(s.Id, ch, one.Id, one.Name, one.Token, one.Business, k, one.Tasks);
                         if (err != null) { Back(res, admin, "error", err); return; }
+                        if (ch == MetaApp.Fb) await AlsoInstagram(s, one, k);
                         if (forStoreFlow) using (var c = Db.Open()) MetaEasy.Settle(c, s.Id);
                         Back(res, admin, pre + "ok_" + ch);
                         return;
@@ -1098,6 +1122,46 @@ ELSE
                     if (!string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(pt)) list.Add(new Choice { Id = id, Name = name ?? id, Token = pt, Tasks = tasks });
                 }
             return list;
+        }
+
+        // Instagram through the Page: each chosen Page's connected Instagram professional account, answered with that Page's token.
+        // A Page token without the instagram_* permissions (the configuration doesn't have them yet) can't read the field: say so.
+        internal static async Task<List<Choice>> IgOfPages(List<Choice> pages, string secret)
+        {
+            var list = new List<Choice>(); string why = null;
+            foreach (var p in pages.Take(50))
+                try
+                {
+                    var r = await MetaApp.Call(HttpMethod.Get, Uri.EscapeDataString(p.Id) + "?fields=instagram_business_account{id,username}", p.Token, secret);
+                    JsonElement ig;
+                    if (!r.TryGetProperty("instagram_business_account", out ig) || ig.ValueKind != JsonValueKind.Object) continue;
+                    string id = WaJson.S(ig, "id"), user = WaJson.S(ig, "username");
+                    if (!string.IsNullOrEmpty(id) && id.All(char.IsDigit))
+                        list.Add(new Choice { Id = id, Name = string.IsNullOrEmpty(user) ? id : "@" + user, Token = p.Token, Business = MetaApp.ViaPage + p.Id, Tasks = p.Tasks });
+                }
+                catch (MetaException ex) { why = ex.Message; }
+            if (list.Count == 0 && why != null)
+                throw new MetaException("فيسبوك ماادّاناش حساب الإنستجرام المربوط بالصفحة (" + MetaApp.Cut(why, 160) + ")."
+                    + " اتأكد إن Configuration المسنجر في تطبيق Meta فيه instagram_basic و instagram_manage_messages، واربط تاني.");
+            return list;
+        }
+
+        // Linking a Page through Sellybot's app links its Instagram too, when it has one, the store hasn't one linked, and its plan
+        // has Instagram. Quiet: Messenger is linked either way.
+        internal static async Task AlsoInstagram(StoreInfo s, Choice page, MetaCreds k)
+        {
+            try
+            {
+                if (!MetaApp.IgByPage(k)) return;
+                using (var c = Db.Open())
+                {
+                    if (MetaApp.Link(c, s.Id, MetaApp.Ig) != null || !PlanGate.Allows(c, s, MetaApp.IgFeature)) return;
+                }
+                var ig = await IgOfPages(new List<Choice> { page }, k.Secret);
+                if (ig.Count == 1) await MetaApp.Save(s.Id, MetaApp.Ig, ig[0].Id, ig[0].Name, ig[0].Token, ig[0].Business, k, ig[0].Tasks);
+            }
+            catch (MetaException) { }
+            catch (Exception ex) { Log.Error(ex); }
         }
 
         // Unified Login: the business's system-user token reaches the Instagram accounts the owner picked in Facebook's dialog.
@@ -1313,6 +1377,7 @@ ELSE
                 if (pick == null || string.IsNullOrEmpty(pick.Token) || k == null) { Web.Error(res, 400, "expired", "الاختيار ده انتهى. ابدأ الربط تاني."); return false; }
                 var err = await MetaApp.Save(s.Id, ch, pick.Id, pick.Name, pick.Token, pick.Business, k, pick.Tasks);
                 if (err != null) { Web.Error(res, 400, "taken", err); return false; }
+                if (ch == MetaApp.Fb) await MetaConnectHandler.AlsoInstagram(s, pick, k);
             }
             else if (action == "enable")
             {
@@ -1356,7 +1421,7 @@ ELSE
             {
                 MetaLink link; MetaCreds k;
                 using (var c = Db.Open()) { link = MetaApp.Link(c, s.Id, ch); k = MetaApp.ForLink(c, link); }
-                if (link != null && link.Token != null)
+                if (link != null && link.Token != null && MetaApp.PageOf(link) == null)   // through its Page: the Page's subscription stays (Messenger)
                     try { await MetaApp.Call(HttpMethod.Delete, Uri.EscapeDataString(link.AccountId) + "/subscribed_apps", link.Token, k != null ? k.Secret : null); }
                     catch (MetaException) { }   // the owner may have removed the app on Facebook already
                 using (var c = Db.Open())
@@ -1371,7 +1436,7 @@ ELSE
                 using (var c = Db.Open()) { link = MetaApp.Link(c, s.Id, ch); k = MetaApp.ForLink(c, link); }
                 if (link == null || link.Token == null) { Web.Error(res, 400, "not_linked", "مفيش ربط. اربط الأول."); return false; }
                 if (k == null) { Web.Error(res, 400, "relink", "تطبيق Meta اللي الربط اتعمل بيه اتغيّر. اربط تاني."); return false; }
-                var why = await MetaApp.Subscribe(ch, link.AccountId, link.Token, k.Secret, link.Comments > 0);
+                var why = await MetaApp.Subscribe(ch, link.AccountId, link.Token, k.Secret, link.Comments > 0, MetaApp.PageOf(link), s.Id);
                 if (why == MetaApp.NoPermission && (link.Status ?? "").Contains("«نشاط المجتمع»")) why = MetaApp.NeedsModerate;
                 using (var c = Db.Open())
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.MetaLinks SET Subscribed=@sub, Status=@st WHERE StoreId=@s AND Channel=@ch",
@@ -1536,6 +1601,7 @@ ELSE
                             if (pick == null || string.IsNullOrEmpty(pick.Token)) { Web.Error(res, 400, "expired", "الاختيار ده انتهى (بيفضل نص ساعة). دوس «اربط» تاني."); return; }
                             var err = await MetaApp.Save(storeId, ch, pick.Id, pick.Name, pick.Token, pick.Business, MetaApp.Shared(c), pick.Tasks);
                             if (err != null) { Web.Error(res, 400, "taken", err); return; }
+                            if (ch == MetaApp.Fb) await MetaConnectHandler.AlsoInstagram(s, pick, MetaApp.Shared(c));   // the Page brings its Instagram
                             MetaEasy.Settle(c, storeId);
                         }
                         else if (what == "problem")
