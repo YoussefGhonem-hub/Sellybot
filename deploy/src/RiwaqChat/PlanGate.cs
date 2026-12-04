@@ -10,7 +10,8 @@
 //   tracking: order tracking in the chat ("where's my order?"), Shopify and EasyOrders
 //   bothstores : Shopify AND EasyOrders linked together (one of them is the norm: two catalogs cost more of the quota);
 //                until the super admin picks a minimum it's the top active plan, never "open to everyone"
-//   files   : uploading PDF, Word and Excel files (typed text, .txt, .csv and .md stay open)
+//   files   : uploading PDF, Word and Excel files (typed text, .txt, .csv and .md stay open); from «الاقتصادية» up since 2026-12-04
+//             (the files-economy migration; it was from «الأساسية»)
 //   styles  : the fun and "any store" bubble styles and custom colors (classic styles, the bear and the 12 swatches stay open)
 //   delivery: the delivery-day message on WhatsApp (Delivery.cs), on top of the store link and the WhatsApp plan
 //   carts / waimages / restock / report / handoff: the WhatsApp growth features (Carts.cs, the bot reading images, Restock.cs,
@@ -64,7 +65,8 @@ namespace RiwaqChat
 
         // Once: each feature's minimum plan as the pricing-page cards say (plans by rank: الأساسية, المتقدمة, الاحترافية).
         // The super admin can change any of them afterwards; this never runs again. A plan that includes WhatsApp («الاقتصادية», below
-        // الأساسية) is left out of the ranks: it has no gated feature but Messenger and Instagram (open to every plan). Since 2026-11-23
+        // الأساسية) is left out of the ranks: its gated features are Messenger and Instagram (open to every plan) and, since 2026-12-04, the
+        // PDF / Word / Excel files, which start at it. Since 2026-11-23
         // الأساسية has the Shopify / EasyOrders link too (the plan-economy migration moved it there on databases seeded before).
         public static void Seed(SqlConnection c)
         {
@@ -74,8 +76,9 @@ namespace RiwaqChat
                 var plans = Billing.Plans(c, false).Where(p => !p.NoDiscounts).ToList();   // all but «الاقتصادية» (every plan has WhatsApp since 2026-12-01)
                 if (plans.Count == 0) return;
                 Func<int, string> rank = i => plans[Math.Min(i, plans.Count - 1)].Id.ToString();
+                var first = Billing.Plans(c, false).FirstOrDefault();   // the cheapest plan, «الاقتصادية» when there is one
                 var min = new Dictionary<string, string> {
-                    { "files", rank(0) }, { "styles", rank(0) },
+                    { "files", first != null ? first.Id.ToString() : rank(0) }, { "styles", rank(0) },   // files: «الاقتصادية» too since 2026-12-04
                     { "carts", rank(0) }, { "waimages", rank(0) }, { "restock", rank(0) }, { "report", rank(0) }, { "handoff", rank(0) },
                     { "shopify", rank(0) }, { "easyorders", rank(0) }, { "chatorders", rank(1) }, { "delivery", rank(1) },
                     { "tracking", rank(2) }, { "bothstores", rank(2) } };

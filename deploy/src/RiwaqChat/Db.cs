@@ -1301,6 +1301,24 @@ BEGIN
     WHERE Features LIKE N'%Shopify أو EasyOrders%' AND Features NOT LIKE N'%WooCommerce%';
   INSERT INTO dbo.Migrations(Name) VALUES ('woocommerce');
 END
+-- «الاقتصادية» reads PDF, Word and Excel too (the user, 2026-12-04: «عايز الباقه الاقتصاديه تشمل ال pdf علشان التاجر يقدر يحط الداتا
+-- للمساعد»): the files feature starts at it (it was from «الأساسية»), and its card says so under the WhatsApp line. A minimum the admin
+-- never set (empty / 0) is already every plan and stays so; on a new database PlanGate.Seed starts it at «الاقتصادية» too.
+IF NOT EXISTS (SELECT 1 FROM dbo.Migrations WHERE Name = 'files-economy')
+BEGIN
+  DECLARE @ecoFiles INT = (SELECT TOP 1 Id FROM dbo.Plans WHERE Name = N'الاقتصادية' AND IsDeleted = 0 ORDER BY Id);
+  IF @ecoFiles IS NOT NULL
+  BEGIN
+    UPDATE dbo.AppSettings SET [Value] = CAST(@ecoFiles AS NVARCHAR(20))
+      WHERE [Key] = N'MinPlan_files' AND ISNULL(TRY_CAST([Value] AS INT), 0) > 0;
+    UPDATE dbo.Plans SET Features = REPLACE(Features, N'الواتساب جوه الباقة من غير اشتراك زيادة',
+        N'الواتساب جوه الباقة من غير اشتراك زيادة' + NCHAR(10) + N'رفع ملفات PDF و Word و Excel')
+      WHERE Id = @ecoFiles AND Features LIKE N'%الواتساب جوه الباقة من غير اشتراك زيادة%' AND Features NOT LIKE N'%PDF%';
+    UPDATE dbo.Plans SET Features = ISNULL(NULLIF(Features, N'') + NCHAR(10), N'') + N'رفع ملفات PDF و Word و Excel'
+      WHERE Id = @ecoFiles AND (Features IS NULL OR Features NOT LIKE N'%PDF%');
+  END
+  INSERT INTO dbo.Migrations(Name) VALUES ('files-economy');
+END
 -- ---------- «📜 سجل الفك» (WaUnlinks.cs, 2026-12-04, the user): every number the admin took off a store in «سيرفر الواتساب», what
 -- the store had then (Kind: free / paid / running and its dates), and the WhatsApp message that told its owner
 IF OBJECT_ID('dbo.WaUnlinks') IS NULL
