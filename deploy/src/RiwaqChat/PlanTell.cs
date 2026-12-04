@@ -216,6 +216,17 @@ SELECT Id, K FROM (
             return new Msg { Wa = e, Title = "🔒 التجربة المجانية خلصت", Body = "داتاك محفوظة. اختار باقة والمساعد يرجع يرد أول ما تتفعّل.", Route = "/m/plan", Key = "sb-trial-end-" + s.Id };
         }
 
+        // WhatsApp alone, for a message that isn't a plan's (Meta.cs MetaEasy.TellProblem: the phone app has its own event already):
+        // why it can't go (the admin's toast), or null
+        public static string WaOnly(SqlConnection c, StoreInfo s, string text, string idem)
+        {
+            if (s.IsAdmin || s.Slug == SiteBot.Slug) return "ده متجر الإدارة";
+            string why = MerchantReach.CantReach(c, s);
+            if (why != null && WaNotify.CantSend(c, s) == null && !string.IsNullOrEmpty(s.OwnerPhone)) why = null;   // the store's own number will
+            SendWaOnly(c, s, new Msg { Wa = text, Key = idem });
+            return why;
+        }
+
         // WhatsApp alone (the bell has its own reminder already)
         static void SendWaOnly(SqlConnection c, StoreInfo s, Msg m)
         {

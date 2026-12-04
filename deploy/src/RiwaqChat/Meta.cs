@@ -466,6 +466,18 @@ namespace RiwaqChat
             if (was != null && (was.Status != status || (status == Problem && (was.Note ?? "") != (note ?? "")))) StoreEvents.MetaAsk(c, storeId, status, note);
         }
 
+        // «قول للتاجر إن فيه مشكلة» (the user, 2026-12-04: «محتاج ان الرساله دي بردو تتبعت لرقم الواتس»): besides the dashboard and the
+        // phone app (Set), the admin's note goes on WhatsApp from Sellybot's own number, the plan messages' way (PlanTell.WaOnly).
+        // Why it can't go (the admin's toast), or null.
+        public static string TellProblem(SqlConnection c, StoreInfo s, string note)
+        {
+            string store = (s.Name ?? "").Trim();
+            var t = "⚠️ *لسه مقدرناش نربط صفحتك" + (store.Length > 0 ? " يا " + store : "") + "*\n" + MetaApp.Cut(note, 400).Trim() +
+                    "\n\nاعمل اللي فوق، وبعدين دوس «✅ ابعت الطلب تاني» في صفحة «مسنجر وإنستجرام» في لوحتك." +
+                    "\n\n• افتح «مسنجر وإنستجرام»:\nhttps://sellybot.online/dashboard.html#social";
+            return PlanTell.WaOnly(c, s, t, "meta-problem-" + s.Id + "-" + DateTime.UtcNow.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
         // After the admin links a channel for the store: done once the Page (and the Instagram account, when asked for) are linked
         public static void Settle(SqlConnection c, int storeId)
         {
@@ -1581,7 +1593,7 @@ ELSE
                         if (!b.TryGetValue("store", out sv) || sv == null || !int.TryParse(Convert.ToString(sv, System.Globalization.CultureInfo.InvariantCulture), out storeId)) { Web.Error(res, 400, "bad_request"); return; }
                         var s = Db.StoreById(c, storeId);
                         if (s == null || MetaEasy.Get(c, storeId) == null) { Web.Error(res, 404, "not_found", "الطلب ده مش موجود. يمكن التاجر لغاه."); return; }
-                        string what = (Web.Str(b, "do", 20) ?? "").ToLowerInvariant();
+                        string what = (Web.Str(b, "do", 20) ?? "").ToLowerInvariant(), waWhy = null;
                         if (what == "pick")
                         {
                             string ch = (Web.Str(b, "channel", 4) ?? "").ToLowerInvariant(), id = Web.Str(b, "id", 40) ?? "";
@@ -1609,6 +1621,7 @@ ELSE
                             string note = (Web.Str(b, "note", 600) ?? "").Trim();
                             if (note.Length == 0) { Web.Error(res, 400, "no_note", "اكتب للتاجر إيه المشكلة وهو يعمل إيه."); return; }
                             MetaEasy.Set(c, storeId, MetaEasy.Problem, note);
+                            waWhy = MetaEasy.TellProblem(c, s, note);
                         }
                         else if (what == "done") MetaEasy.Set(c, storeId, MetaEasy.Done, null);
                         else if (what == "resub") { if (!await MetaHandler.Act(res, s, "resubscribe", b)) return; }   // after the owner fixed the Page's access
@@ -1620,7 +1633,9 @@ ELSE
                             var a = MetaEasy.Get(c, storeId); if (a != null && a.Status == MetaEasy.Done) MetaEasy.Set(c, storeId, MetaEasy.Done, null);
                         }
                         else { Web.Error(res, 400, "bad_request"); return; }
-                        Web.Json(res, 200, State(c, req));
+                        var state = State(c, req);
+                        if (what == "problem") state["waWhy"] = waWhy ?? "";
+                        Web.Json(res, 200, state);
                         return;
                     }
                     Web.Error(res, 400, "bad_request");

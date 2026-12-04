@@ -91,13 +91,14 @@ class _MetaScreenState extends State<MetaScreen> {
     return d;
   }
 
-  Future<void> _post(String action, Json body, {bool force = false}) async {
+  Future<Json> _post(String action, Json body, {bool force = false}) async {
     final d = asJson(await Api.I.post('meta-admin.ashx', body, q: {'action': action}));
     if (mounted) {
       setState(() => fresh = d);
       _fill(d, force: force);
     }
     Badges.I.refresh();
+    return d;
   }
 
   /// Facebook's login (meta-connect.ashx) inside the app; it ends on admin.html?meta=…#meta, and the page loads again on the way back.
@@ -323,14 +324,14 @@ class _MetaScreenState extends State<MetaScreen> {
   Future<void> _problem(Json a) async {
     final note = await prompt(context,
         title: 'قول للتاجر إن فيه مشكلة',
-        body: 'هيشوفها في لوحته، فاكتبله إيه المشكلة وهو يعمل إيه.',
+        body: 'هيشوفها في لوحته وتوصله على الواتساب من رقم Sellybot، فاكتبله إيه المشكلة وهو يعمل إيه.',
         initial: 'مالقيناش حسابنا على صفحتك. اتأكد إنك ضفته من «الوصول إلى الصفحة» ← «الأشخاص اللي ليهم وصول للمهام» بصلاحية «الرسائل ونشاط المجتمع».',
         multiline: true,
         required: true,
         ok: 'ابعتها للتاجر');
     if (note == null || note.isEmpty) return;
-    await _post('ask', {'store': a.i('store'), 'do': 'problem', 'note': note});
-    if (mounted) toast(context, 'تم ✓');
+    final d = await _post('ask', {'store': a.i('store'), 'do': 'problem', 'note': note});
+    if (mounted) waToast(context, 'اتبعتت للتاجر في لوحته', d.s('waWhy'));
   }
 
   Future<void> _unlink(Json a, String ch, String linkName) async {

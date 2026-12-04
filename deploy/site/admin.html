@@ -1720,11 +1720,11 @@
       if (!(await sbConfirm("المساعد هيبطّل يرد على " + where + " بتاعه، ورسايله اللي عندنا هتتمسح. وتقدر تربطه تاني بعدين من نفس الصف.", { title: "تفك ربط «" + b.dataset.name + "» (" + where + ") من متجر «" + who + "»؟", ok: "افك الربط", no: "سيبه", danger: true }))) return;
     }
     if (what === "problem") {
-      var n = await sbPrompt("هيشوفها في لوحته، فاكتبله إيه المشكلة وهو يعمل إيه.", "مالقيناش حسابنا على صفحتك. اتأكد إنك ضفته من «الوصول إلى الصفحة» ← «الأشخاص اللي ليهم وصول للمهام» بصلاحية «الرسائل ونشاط المجتمع».", { title: "قول للتاجر إن فيه مشكلة", multiline: true, required: true, ok: "ابعتها للتاجر", no: "إلغاء" });
+      var n = await sbPrompt("هيشوفها في لوحته وتوصله على الواتساب من رقم Sellybot، فاكتبله إيه المشكلة وهو يعمل إيه.", "مالقيناش حسابنا على صفحتك. اتأكد إنك ضفته من «الوصول إلى الصفحة» ← «الأشخاص اللي ليهم وصول للمهام» بصلاحية «الرسائل ونشاط المجتمع».", { title: "قول للتاجر إن فيه مشكلة", multiline: true, required: true, ok: "ابعتها للتاجر", no: "إلغاء" });
       if (!n) return; body.note = n;
     }
     busy(b, true);
-    try { renderMeta(await metaApi("ask", body)); toast(what === "pick" ? "اتربط ✓" : what === "unlink" ? "اتفك الربط ✓" : what === "resub" ? "✅ اتجدد، والرسايل هتوصل" : "تم ✓"); } catch (err) { toast(err.message, true); busy(b, false); }
+    try { var got = await metaApi("ask", body); renderMeta(got); if (what === "problem") return waToast("اتبعتت للتاجر في لوحته", got.waWhy); toast(what === "pick" ? "اتربط ✓" : what === "unlink" ? "اتفك الربط ✓" : what === "resub" ? "✅ اتجدد، والرسايل هتوصل" : "تم ✓"); } catch (err) { toast(err.message, true); busy(b, false); }
   };
   $("mtAgentForm").onsubmit = async function (e) {
     e.preventDefault(); busy($("mtAgentSave"), true);
