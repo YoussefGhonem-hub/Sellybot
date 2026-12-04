@@ -1,7 +1,8 @@
 // Phase 10: «مسنجر وإنستجرام», api/meta-admin.ashx (MetaAdminHandler + MetaEasy in Meta.cs), the same as admin.html's
 // data-page="meta":
-//   - «🤝 ضيفنا على صفحتك»: the account owners add to their Page (POST agent {name, url}) and their asks, filtered
-//     (مستنية الربط / مستنية التاجر / اتربطت / الكل), each closed with POST ask {store, do: done | problem (note) | unlink (channel)
+//   - «🤝 ضيفنا على صفحتك»: the account owners add to their Page (POST agent {name, url}) and their asks, 10 a page from the
+//     server (MetaEasy.ForAdmin: ?page=&f=&q= on every call, like the web's mtQs), filtered (مستنية الربط / مستنية التاجر /
+//     اتربطت / الكل) and searched, each closed with POST ask {store, do: done | problem (note) | unlink (channel)
 //     | pick (channel, id)}. «اربط» is Facebook's login (meta-connect.ashx?start=fb|ig&for=<store>): it opens inside the app
 //     and the page loads again when the admin comes back.
 //   - «صفحة Sellybot نفسها»: POST site {do: enable | resubscribe | unlink | pick, channel}
@@ -15,6 +16,7 @@ import '../../core/config.dart';
 import '../../core/live.dart';
 import '../../ui/kit.dart';
 import '../../ui/web_screen.dart';
+import '../wa/widgets.dart' show PageNav;
 
 const _chName = {'fb': 'المسنجر', 'ig': 'الإنستجرام'};
 
@@ -22,7 +24,6 @@ const _chName = {'fb': 'المسنجر', 'ig': 'الإنستجرام'};
 const _filters = ['pending', 'problem', 'done', 'all'];
 const _filterLabel = {'pending': 'مستنية الربط', 'problem': 'مستنية التاجر', 'done': 'اتربطت', 'all': 'الكل'};
 const _filterEmpty = {'pending': 'مفيش طلبات مستنية الربط 🎉', 'problem': 'مفيش طلبات مستنية التاجر.', 'done': 'مفيش صفحات مربوطة دلوقتي.', 'all': 'لسه محدش طلب الربط.'};
-const _order = {'pending': 0, 'problem': 1, 'done': 2, 'off': 3};
 
 /// a settled ask whose Page was unlinked since: «اتفك الربط» (not counted with the linked ones), like askSt on the web
 String _askSt(Json a) => a.s('status') == 'done' && a.m('fb').mOrNull('link') == null ? 'off' : a.s('status');
@@ -60,8 +61,20 @@ class _MetaScreenState extends State<MetaScreen> {
   /// the state an action answered with (newer than what LoadView loaded; cleared by the next load)
   Json? fresh;
 
-  /// the asks' filter: null until the first look (then the waiting ones, or everything when none is waiting)
+  /// the asks' kind, page and search (the web's mtAskF / mtAskPage / #mtAskQ), sent with every call. The kind is null until the
+  /// first look: the server picks it (the waiting ones, or everything when none is waiting) and says which (asksF).
   String? f;
+  int page = 1;
+  String q = '';
+  final scroll = ScrollController();
+
+  Map<String, String> get _qs => {'page': '$page', 'f': ?f, 'q': q};
+
+  /// the page and the kind as the server answered them (it moves a page that is past the end back)
+  void _took(Json d) {
+    page = d.i('asksPage', 1);
+    if (_filters.contains(d.s('asksF'))) f = d.s('asksF');
+  }
 
   final agentName = TextEditingController(), agentUrl = TextEditingController();
   final _was = <TextEditingController, String>{};
@@ -70,6 +83,7 @@ class _MetaScreenState extends State<MetaScreen> {
   void dispose() {
     agentName.dispose();
     agentUrl.dispose();
+    scroll.dispose();
     super.dispose();
   }
 
@@ -84,21 +98,40 @@ class _MetaScreenState extends State<MetaScreen> {
   }
 
   Future<Json> _load() async {
-    final d = asJson(await Api.I.get('meta-admin.ashx'));
-    fresh = null;
+    final d = asJson(await Api.I.get('meta-admin.ashx', q: _qs));
+    if (mounted) {
+      setState(() {
+        fresh = null;
+        _took(d);
+      });
+    }
     _fill(d);
     Badges.I.refresh();
     return d;
   }
 
   Future<Json> _post(String action, Json body, {bool force = false}) async {
-    final d = asJson(await Api.I.post('meta-admin.ashx', body, q: {'action': action}));
+    final d = asJson(await Api.I.post('meta-admin.ashx', body, q: {'action': action, ..._qs}));
     if (mounted) {
-      setState(() => fresh = d);
+      setState(() {
+        fresh = d;
+        _took(d);
+      });
       _fill(d, force: force);
     }
     Badges.I.refresh();
     return d;
+  }
+
+  /// another page / kind / search of the asks: loaded with the old ones still on screen (LoadView keeps them while it loads)
+  void _list({int? toPage, String? kind, String? search}) {
+    setState(() {
+      if (kind != null) f = kind;
+      if (search != null) q = search;
+      page = toPage ?? 1;
+    });
+    key.currentState?.reload();
+    if (toPage != null && scroll.hasClients) scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
   }
 
   /// Facebook's login (meta-connect.ashx) inside the app; it ends on admin.html?meta=…#meta, and the page loads again on the way back.
@@ -122,37 +155,38 @@ class _MetaScreenState extends State<MetaScreen> {
   }
 
   Widget _page(BuildContext context, Json d) {
-    final asks = d.ls('asks');
-    final shown = f ?? (asks.any((a) => a.s('status') == 'pending') ? 'pending' : 'all');
-    final n = {'pending': 0, 'problem': 0, 'done': 0, 'all': asks.length};
-    for (final a in asks) {
-      final k = _askSt(a);
-      if (n.containsKey(k)) n[k] = n[k]! + 1;
-    }
-    final rows = asks.where((a) => shown == 'all' || _askSt(a) == shown).toList()
-      ..sort((x, y) {
-        final o = (_order[_askSt(x)] ?? 0) - (_order[_askSt(y)] ?? 0);
-        if (o != 0) return o;
-        final tx = parseIso(x.s('updatedAt')) ?? DateTime(0), ty = parseIso(y.s('updatedAt')) ?? DateTime(0);
-        // waiting ones: oldest on top (it's a queue); linked ones: newest first
-        return x.s('status') == 'done' ? ty.compareTo(tx) : tx.compareTo(ty);
-      });
+    // the server's page: already this kind, this search, in its order (waiting ones oldest on top, it's a queue; linked ones newest first)
+    final rows = d.ls('asks'), n = d.m('asksCounts');
+    final shown = _filters.contains(d.s('asksF')) ? d.s('asksF') : (f ?? 'all');
     final appReady = d.s('appId').isNotEmpty && d.b('hasSecret');
     Widget p(Widget w) => Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: w);
-    return Items(padding: const EdgeInsets.fromLTRB(0, 8, 0, 96), [
+    final kids = [
       p(_easyHead(context, d)),
+      p(SearchBox(hint: 'اسم المتجر أو صفحته', initial: q, onChanged: (v) => _list(search: v))),
       Chips<String>(
         values: _filters,
         selected: shown,
         label: (k) => _filterLabel[k]!,
-        count: (k) => n[k] ?? 0,
-        onSelect: (k) => setState(() => f = k),
+        count: (k) => n.i(k),
+        onSelect: (k) => _list(kind: k),
       ),
-      if (rows.isEmpty) p(CardBox(child: EmptyState(_filterEmpty[shown]!, icon: '🤝'))) else ...[for (final a in rows) p(_ask(context, a))],
+      if (rows.isEmpty)
+        p(CardBox(child: EmptyState(q.trim().isNotEmpty ? 'مفيش طلبات مطابقة للبحث.' : _filterEmpty[shown]!, icon: '🤝')))
+      else ...[for (final a in rows) p(_ask(context, a))],
+      p(PageNav(page: d.i('asksPage', 1), pages: d.i('asksPages', 1), total: d.i('asksTotal'), say: (k) => '${fmt(k)} طلب', onGo: (pg) => _list(toPage: pg))),
       if (!appReady) p(_app(context, d)),
       p(_site(context, d)),
       p(_links(context, d)),
-    ]);
+    ];
+    // Items' list, with a controller: a new page of asks goes back up
+    return ListView.separated(
+      controller: scroll,
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(0, 8, 0, 96),
+      itemCount: kids.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (_, i) => kids[i],
+    );
   }
 
   // ---------- «🤝 ضيفنا على صفحتك»: the account to add, and how ----------
@@ -210,6 +244,7 @@ class _MetaScreenState extends State<MetaScreen> {
     };
     final name = a.s('storeName').isEmpty ? a.s('slug') : a.s('storeName');
     return CardBox(
+      key: ValueKey('ask-${a.i('store')}'),
       border: st == 'pending' ? s.warn.withValues(alpha: .5) : null,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [

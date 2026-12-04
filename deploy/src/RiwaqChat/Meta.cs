@@ -507,13 +507,43 @@ namespace RiwaqChat
             return list;
         }
 
-        // admin.html: the asks still open, the ones settled in the last week, and every store still linked (so it can be unlinked)
-        public static List<Dictionary<string, object>> ForAdmin(SqlConnection c)
+        // admin.html: the asks still open, the ones settled in the last week, and every store still linked (so it can be unlinked).
+        // 10 a page from the server (the user, 2026-12-04, the same as «سيرفر الواتساب»): which kind (f), a store's name / link /
+        // Page / Instagram (q), and the page; the counts of each kind for the filter's buttons (with the search, without the kind).
+        // The kinds are the web's askSt: pending / problem / done (its Page still linked) / off (settled, the Page unlinked since,
+        // only under «الكل»). Waiting ones first, oldest on top (a queue); settled ones newest first.
+        public const int PerPage = 10;
+        static readonly string[] Kinds = { "pending", "problem", "done", "all" };
+        public static Dictionary<string, object> ForAdmin(SqlConnection c, string f, string q, int page)
         {
+            q = (q ?? "").Trim(); if (q.Length > 80) q = q.Substring(0, 80);
+            f = (f ?? "").ToLowerInvariant();
+            string like = "%" + q.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]") + "%";
+            const string Set = @"WITH a AS (SELECT r.*, s.Slug, s.Name AS StoreName,
+                    CASE WHEN r.Status = 'pending' THEN 0 WHEN r.Status = 'problem' THEN 1
+                         WHEN r.Status = 'done' AND EXISTS (SELECT 1 FROM dbo.MetaLinks l WHERE l.StoreId = r.StoreId AND l.Channel = 'fb') THEN 2
+                         WHEN r.Status = 'done' THEN 3 ELSE 4 END AS K
+                FROM dbo.MetaRequests r JOIN dbo.Stores s ON s.Id = r.StoreId
+                WHERE (r.Status <> 'done' OR r.UpdatedAt > DATEADD(DAY,-7,SYSUTCDATETIME()) OR EXISTS (SELECT 1 FROM dbo.MetaLinks l WHERE l.StoreId = r.StoreId))
+                  AND (@q = '' OR s.Name LIKE @l OR s.Slug LIKE @l OR r.PageUrl LIKE @l OR r.IgUser LIKE @l)) ";
+            var counts = Kinds.ToDictionary(k => k, k => 0);
+            using (var cmd = Db.Cmd(c, Set + "SELECT K, COUNT(*) AS N FROM a GROUP BY K", "@q", q, "@l", like))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                {
+                    int k = (int)r["K"], n = (int)r["N"];
+                    counts["all"] += n;
+                    if (k < 3) counts[Kinds[k]] += n;
+                }
+            // the first look (no kind asked for yet): the ones waiting for us, or everything when none is
+            if (Array.IndexOf(Kinds, f) < 0) f = counts["pending"] > 0 ? "pending" : "all";
+            int want = f == "all" ? -1 : Array.IndexOf(Kinds, f), total = counts[f];
+            int pages = Math.Max(1, (total + PerPage - 1) / PerPage);
+            page = Math.Max(1, Math.Min(page, pages));
             var asks = new List<Tuple<Ask, string, string>>();
-            using (var cmd = Db.Cmd(c, @"SELECT TOP 200 r.*, s.Slug, s.Name AS StoreName FROM dbo.MetaRequests r JOIN dbo.Stores s ON s.Id = r.StoreId
-                WHERE r.Status <> 'done' OR r.UpdatedAt > DATEADD(DAY,-7,SYSUTCDATETIME()) OR EXISTS (SELECT 1 FROM dbo.MetaLinks l WHERE l.StoreId = r.StoreId)
-                ORDER BY CASE r.Status WHEN 'pending' THEN 0 WHEN 'problem' THEN 1 ELSE 2 END, r.CreatedAt"))
+            using (var cmd = Db.Cmd(c, Set + @"SELECT * FROM a WHERE @k < 0 OR K = @k
+                ORDER BY K, CASE WHEN Status = 'done' THEN UpdatedAt END DESC, UpdatedAt, StoreId
+                OFFSET @o ROWS FETCH NEXT @n ROWS ONLY", "@q", q, "@l", like, "@k", want, "@o", (page - 1) * PerPage, "@n", PerPage))
             using (var r = cmd.ExecuteReader())
                 while (r.Read()) asks.Add(Tuple.Create(Read(r), (string)r["Slug"], (string)r["StoreName"]));
             var list = new List<Dictionary<string, object>>();
@@ -532,7 +562,10 @@ namespace RiwaqChat
                 }
                 list.Add(d);
             }
-            return list;
+            int waiting;   // the menu's count: every ask waiting for us, whatever the search
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.MetaRequests r JOIN dbo.Stores s ON s.Id = r.StoreId WHERE r.Status = 'pending'")) waiting = (int)cmd.ExecuteScalar();
+            return new Dictionary<string, object> { { "asks", list }, { "asksF", f }, { "asksQ", q }, { "asksPage", page }, { "asksPages", pages }, { "asksTotal", total },
+                { "asksPerPage", PerPage }, { "asksCounts", counts }, { "asksWaiting", waiting } };
         }
     }
 
@@ -1646,7 +1679,8 @@ ELSE
 
         static Dictionary<string, object> State(SqlConnection c, HttpRequest req)
         {
-            var asks = MetaEasy.ForAdmin(c);
+            int page; if (!int.TryParse(req.QueryString["page"], out page)) page = 1;
+            var asks = MetaEasy.ForAdmin(c, req.QueryString["f"], req.QueryString["q"], page);   // every call carries ?page=&f=&q= (the asks on screen)
             var site = Db.StoreBySlug(c, SiteBot.Slug);   // Sellybot's own Page / account, linked from here
             var links = new List<Dictionary<string, object>>();
             string sharedApp = MetaApp.AppId(c) ?? "";
@@ -1661,14 +1695,15 @@ ELSE
                         { "status", r["Status"] as string ?? "" }, { "lastAt", r["LastAt"] is DateTime ? ((DateTime)r["LastAt"]).ToString("o") + "Z" : null },
                         { "store", r["StoreName"] }, { "slug", r["Slug"] }, { "ownApp", !string.IsNullOrEmpty(linkApp) && linkApp != sharedApp } });
                 }
-            return new Dictionary<string, object> {
+            var st = new Dictionary<string, object> {
                 { "appId", MetaApp.AppId(c) ?? "" }, { "hasSecret", MetaApp.Secret(c) != null },
                 { "fbConfig", MetaApp.Config(c, MetaApp.Fb) ?? "" }, { "igConfig", MetaApp.Config(c, MetaApp.Ig) ?? "" },
                 { "verifyToken", MetaApp.VerifyToken(c, true) }, { "hookUrl", MetaApp.HookUrl(req) }, { "redirectUri", MetaApp.RedirectUri(req) },
                 { "testers", MetaApp.Testers(c) },
                 { "version", MetaApp.Version }, { "links", links }, { "site", site != null ? MetaHandler.State(c, site) : null },
-                { "agentName", MetaEasy.AgentName(c) }, { "agentUrl", MetaEasy.AgentUrl(c) }, { "easyOpen", MetaEasy.Open(c) }, { "asks", asks },
-                { "asksWaiting", asks.Count(a => (string)a["status"] == MetaEasy.Pending) } };
+                { "agentName", MetaEasy.AgentName(c) }, { "agentUrl", MetaEasy.AgentUrl(c) }, { "easyOpen", MetaEasy.Open(c) } };
+            foreach (var kv in asks) st[kv.Key] = kv.Value;
+            return st;
         }
     }
 }

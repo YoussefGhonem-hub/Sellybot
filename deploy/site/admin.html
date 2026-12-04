@@ -243,6 +243,7 @@
   .ask-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 10px}
   .ask-bar h4{margin:0;font-size:15px}
   .ask-bar .seg b{font-weight:700;margin-inline-start:4px;color:var(--brand)}
+  .ask-bar input[type=search]{width:auto;flex:0 1 240px;min-width:170px;margin:0}
   .ask-wrap{box-shadow:none}
   /* fixed column widths (colgroup), everything in the middle of the row, everything starting on the right like its header;
      each channel's cell = what the owner sent for it (their Page / their Instagram) on top, what we do with it under it */
@@ -1050,6 +1051,7 @@
           <div class="hint">⚠️ لازم يكون حساب شخصي (بروفايل) مش صفحة: فيسبوك مابيسمحش تتضاف صفحة على صفحة. واسمه يكون سهل التاجر يلاقيه في البحث.</div>
           <div class="hint">⚠️ الحساب ده لازم يكون أدمن على تطبيق Sellybot في developers.facebook.com. ولما فيسبوك يسألك على الصفحات، سيب كل الصفحات المتعلّمة زي ما هي وعلّم على صفحة التاجر الجديدة كمان: لو شلت العلامة من صفحة، المساعد يقف عليها.</div>
           <div class="ask-bar"><h4>الطلبات</h4><span class="space"></span>
+            <input type="search" id="mtAskQ" placeholder="اسم المتجر أو صفحته" aria-label="دوّر على طلب متجر">
             <div class="seg" id="mtAskFilter"><button type="button" data-f="pending">مستنية الربط<b></b></button><button type="button" data-f="problem">مستنية التاجر<b></b></button><button type="button" data-f="done">اتربطت<b></b></button><button type="button" data-f="all">الكل<b></b></button></div>
           </div>
           <div class="tbl-wrap ask-wrap"><table class="ask-tbl">
@@ -1057,6 +1059,7 @@
             <thead><tr><th>المتجر</th><th><span class="ask-h" id="mtAskThFb">المسنجر</span></th><th><span class="ask-h" id="mtAskThIg">الإنستجرام</span></th><th>الحالة</th><th></th></tr></thead>
             <tbody id="mtAsks"></tbody>
           </table></div>
+          <nav class="st-pg" id="mtAskPg" aria-label="صفحات الطلبات"></nav>
         </div>
         <!-- Sellybot's Meta app (its numbers, and the links to copy into it): hidden once it's set up (MT_APP_FORM in the script) -->
         <div class="grid2b" id="mtAppCards">
@@ -1590,7 +1593,7 @@
   async function metaApi(action, body) {
     var init = { method: body ? "POST" : "GET", credentials: "same-origin", headers: { "X-Requested-With": "fetch" } };
     if (body) { init.headers["Content-Type"] = "application/json"; init.body = JSON.stringify(body); }
-    var r = await fetch("api/meta-admin.ashx" + (action ? "?action=" + action : ""), init), data = null;
+    var r = await fetch("api/meta-admin.ashx?action=" + (action || "") + mtQs(), init), data = null;
     try { data = await r.json(); } catch (e) {}
     if (r.status === 401) { showLogin(); throw new Error("سجّل دخول تاني."); }
     if (!r.ok) throw new Error((data && data.message) || "حصلت مشكلة، جرّب تاني.");
@@ -1621,38 +1624,48 @@
     $("mtAgentName").value = d.agentName || ""; $("mtAgentUrl").value = d.agentUrl || "";
     $("mtAgentHint").textContent = !d.agentName ? "لحد ما تكتب اسم الحساب، «ضيفنا على صفحتك» مش بيظهر للتجار."
       : !d.easyOpen ? "كمّل إعدادات تطبيق Meta تحت (App ID و Secret) عشان الطريقة تظهر للتجار." : "✅ التجار شايفين «ضيفنا على صفحتك» في لوحتهم.";
-    mtBadge(d.asksWaiting);
-    mtAsksAll = d.asks || [];
-    // first look: the ones waiting for us, or everything when none is
-    if (mtAskF === null) mtAskF = mtAsksAll.some(function (a) { return a.status === "pending"; }) ? "pending" : "all";
-    drawAsks();
+    drawAsks(d);
   }
-  // the asks as a table: waiting ones first (oldest on top, it's a queue), then the owner's turn, then the linked ones (newest first)
-  var mtAsksAll = [], mtAskF = null;
-  var ASK_ORDER = { pending: 0, problem: 1, done: 2, off: 3 };
+  // the asks as a table, 10 a page from the server (MetaEasy.ForAdmin, the user 2026-12-04): which kind (mtAskF), the search
+  // (#mtAskQ) and the page go with every meta-admin call, so each answer is the page on screen. The server sorts them: waiting
+  // ones first (oldest on top, it's a queue), then the owner's turn, then the linked ones (newest first).
+  var mtAskF = null, mtAskPage = 1;   // null = the first look: the server picks (the waiting ones, or everything when none is)
+  function mtQs() {
+    var q = ($("mtAskQ").value || "").trim();
+    return "&page=" + mtAskPage + (mtAskF ? "&f=" + mtAskF : "") + (q ? "&q=" + encodeURIComponent(q) : "");
+  }
   // a settled ask whose Page was unlinked since: «اتفك الربط» (not counted with the linked ones)
   function askSt(a) { return a.status === "done" && !(a.fb && a.fb.link) ? "off" : a.status; }
-  function drawAsks() {
-    var n = { pending: 0, problem: 0, done: 0, all: mtAsksAll.length };
-    mtAsksAll.forEach(function (a) { if (n[askSt(a)] !== undefined) n[askSt(a)]++; });
+  function drawAsks(d) {
+    var n = d.asksCounts || {}, rows = d.asks || [], q = ($("mtAskQ").value || "").trim();
+    mtBadge(d.asksWaiting);
+    if (d.asksF) mtAskF = d.asksF; mtAskPage = d.asksPage || 1;
     document.querySelectorAll("#mtAskFilter button").forEach(function (b) {
       var f = b.dataset.f; b.classList.toggle("on", f === mtAskF); b.querySelector("b").textContent = n[f] ? fmt(n[f]) : "";
     });
-    var rows = mtAsksAll.filter(function (a) { return mtAskF === "all" || askSt(a) === mtAskF; }).sort(function (x, y) {
-      var o = (ASK_ORDER[askSt(x)] || 0) - (ASK_ORDER[askSt(y)] || 0); if (o) return o;
-      var tx = new Date(x.updatedAt).getTime(), ty = new Date(y.updatedAt).getTime();
-      return x.status === "done" ? ty - tx : tx - ty;
-    });
     var EMPTY = { pending: "مفيش طلبات مستنية الربط 🎉", problem: "مفيش طلبات مستنية التاجر.", done: "مفيش صفحات مربوطة دلوقتي.", all: "لسه محدش طلب الربط." };
-    $("mtAsks").innerHTML = rows.length ? rows.map(askHtml).join("") : '<tr><td colspan="5" class="ask-empty">' + EMPTY[mtAskF] + "</td></tr>";
+    $("mtAsks").innerHTML = rows.length ? rows.map(askHtml).join("") : '<tr><td colspan="5" class="ask-empty">' + (q ? "مفيش طلبات مطابقة للبحث." : EMPTY[mtAskF]) + "</td></tr>";
+    $("mtAskPg").innerHTML = pgHtml(mtAskPage, d.asksPages || 1, d.asksTotal || 0, function (k) { return fmt(k) + " طلب"; });
   }
+  // another page / kind / search: only the asks again (the forms above keep what the admin is typing)
+  async function mtAskList() {
+    $("mtAsks").innerHTML = '<tr><td colspan="5"><div class="skel"></div></td></tr>';
+    try { drawAsks(await metaApi()); } catch (e) { toast(e.message, true); }
+  }
+  $("mtAskPg").onclick = function (ev) {
+    var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+    mtAskPage = +b.dataset.pg; mtAskList();
+    var w = $("mtAsks").closest(".tbl-wrap"); if (w && w.getBoundingClientRect().top < 0) w.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  var mtAskQT = null;
+  $("mtAskQ").oninput = function () { clearTimeout(mtAskQT); mtAskQT = setTimeout(function () { mtAskPage = 1; mtAskList(); }, 350); };
   // the Facebook / Instagram marks (same as the owner's steps in the dashboard): in the headers and on the links the owner sent
   var ASK_IC = {
     fb: '<span class="ask-ic fb" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M13.6 23.9v-8.4h2.8l.5-3.3h-3.3v-2.1c0-.9.3-1.6 1.6-1.6h1.8V5.6c-.3 0-1.4-.1-2.6-.1-2.6 0-4.3 1.6-4.3 4.4v2.4H7.2v3.3h2.9v8.3c.6.1 1.2.1 1.9.1.5 0 1.1 0 1.6-.1z"/></svg></span>',
     ig: '<span class="ask-ic ig" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor" stroke="none"/></svg></span>'
   };
   $("mtAskThFb").insertAdjacentHTML("afterbegin", ASK_IC.fb); $("mtAskThIg").insertAdjacentHTML("afterbegin", ASK_IC.ig);
-  $("mtAskFilter").onclick = function (e) { var b = e.target.closest("button[data-f]"); if (!b) return; mtAskF = b.dataset.f; drawAsks(); };
+  $("mtAskFilter").onclick = function (e) { var b = e.target.closest("button[data-f]"); if (!b) return; mtAskF = b.dataset.f; mtAskPage = 1; mtAskList(); };
   // just what names the Page (the mark already says Facebook; the full link is on hover and on click):
   // facebook.com/my.store → my.store, …/people/My-Store/615… → My-Store, profile.php?id=61596532536711 → id …36711
   function askShort(u) {
