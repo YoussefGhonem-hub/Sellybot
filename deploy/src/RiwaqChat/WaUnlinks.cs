@@ -186,7 +186,7 @@ namespace RiwaqChat
                 AND (@q = '' OR u.StoreName LIKE @l OR u.Slug LIKE @l OR u.Number LIKE @l OR u.Instance LIKE @l OR (@dl IS NOT NULL AND (u.Number LIKE @dl OR u.MsgTo LIKE @dl)))";
             Func<string, object[]> args = sql => new object[] { "@k", kind, "@q", q, "@l", like, "@dl", (object)dlike ?? DBNull.Value };
             int total = 0, back = 0, paidAfter = 0, all = 0, paid = 0, free = 0;
-            using (var cmd = Db.Cmd(c, @"SELECT COUNT(*), SUM(CASE WHEN s.WaInstance IS NOT NULL THEN 1 ELSE 0 END), SUM(CASE WHEN s.WaUntil > u.At AND (u.WaUntil IS NULL OR s.WaUntil > u.WaUntil) THEN 1 ELSE 0 END)
+            using (var cmd = Db.Cmd(c, @"SELECT COUNT(*), SUM(CASE WHEN s.WaInstance IS NOT NULL THEN 1 ELSE 0 END), SUM(CASE WHEN s.WaUntil > u.At AND (u.WaUntil IS NULL OR s.WaUntil > DATEADD(MINUTE, 1, u.WaUntil)) THEN 1 ELSE 0 END)
                 FROM dbo.WaUnlinks u LEFT JOIN dbo.Stores s ON s.Id = u.StoreId" + where, args(null)))
             using (var r = cmd.ExecuteReader()) if (r.Read()) { total = (int)r[0]; back = r[1] is int ? (int)r[1] : 0; paidAfter = r[2] is int ? (int)r[2] : 0; }
             // the kinds' counts for the filter's buttons (the search applies, the kind doesn't)
@@ -214,9 +214,10 @@ namespace RiwaqChat
                             { "text", r["MsgText"] as string ?? "" }, { "at", Iso(r["MsgAt"]) } } },
                         { "at", at.ToString("o") },
                         // now: linked again (the store has a number on it), and paid for WhatsApp after it was taken off (its WhatsApp now runs
-                        // past what it had then: a store still paid for when it was taken off hasn't «اشترك بعدها» until it renews)
+                        // past what it had then: a store still paid for when it was taken off hasn't «اشترك بعدها» until it renews;
+                        // a minute's margin: the saved date loses its fractions of a second, a renewal adds days)
                         { "back", r["WaInstance"] != DBNull.Value }, { "backNumber", r["WaNumber"] as string ?? "" },
-                        { "paidAfter", nowUntil.HasValue && nowUntil.Value > at && (!wasUntil.HasValue || nowUntil.Value > wasUntil.Value) }, { "nowUntil", nowUntil.HasValue ? nowUntil.Value.ToString("o") : "" } });
+                        { "paidAfter", nowUntil.HasValue && nowUntil.Value > at && (!wasUntil.HasValue || nowUntil.Value > wasUntil.Value.AddMinutes(1)) }, { "nowUntil", nowUntil.HasValue ? nowUntil.Value.ToString("o") : "" } });
                 }
             return new Dictionary<string, object> { { "rows", rows }, { "total", total }, { "page", page }, { "pages", pages }, { "perPage", PerPage },
                 { "back", back }, { "paidAfter", paidAfter }, { "counts", new Dictionary<string, object> { { "all", all }, { "paid", paid }, { "free", free } } } };
