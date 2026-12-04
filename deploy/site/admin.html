@@ -277,6 +277,9 @@
   .ask-linked span[dir]{font-weight:600;font-size:13.5px}
   .ask-linked .ask-off{margin-top:2px;font-size:12px;padding:3px 10px}
   .ask-linked .ask-off:hover{border-color:var(--err);color:var(--err);background:none}
+  .ask-linked .pill.warn{white-space:normal;max-width:100%;border-radius:10px;line-height:1.6;padding:5px 10px}   /* a long warning stays in its own column */
+  .ask-linked .ask-btns{display:flex;gap:6px;flex-wrap:wrap}
+  .ask-weak{font-size:12px;color:#b4542a;margin:-2px 2px 2px;line-height:1.5}
   .ask-picks{display:flex;flex-direction:column;gap:6px;align-items:stretch;margin-top:6px}
   .ask-picks .btn{justify-content:flex-start;white-space:normal;text-align:right}
   .ask-ch .hint:first-child{margin-top:0}
@@ -1681,14 +1684,20 @@
     if (ch === "ig" && !a.igUser) return h + '<span class="ask-none">مش مطلوب</span></td>';
     h += ch === "fb" ? askSrc(ASK_IC.fb, a.pageUrl, askShort(a.pageUrl)) : askSrc(ASK_IC.ig, "https://www.instagram.com/" + a.igUser + "/", "@" + a.igUser);
     if (l) return h + '<div class="ask-linked"><span dir="auto">' + esc(l.name || l.id) + '</span><span class="pill ok">مربوط ✅</span>' + (l.status ? '<span class="pill warn">' + esc(l.status) + "</span>" : "")
-      + '<button class="btn ghost sm ask-off" type="button" data-ask="unlink" data-name="' + esc(l.name || l.id) + '">🔌 فك الربط</button></div></td>';
+      + '<div class="ask-btns">' + (l.status ? '<button class="btn ghost sm" type="button" data-ask="resub" title="بعد ما التاجر يصلّح الصلاحية">🔄 جدّد الربط</button>' : "")
+      + '<button class="btn ghost sm ask-off" type="button" data-ask="unlink" data-name="' + esc(l.name || l.id) + '">🔌 فك الربط</button></div></div></td>';
     if (!x.allowed) return h + '<span class="ask-none">باقته مافيهاش ' + (ch === "fb" ? "المسنجر" : "الإنستجرام") + "</span></td>";
     if (x.choices && x.choices.length) {
       var pageId = (a.pageUrl.match(/[?&]id=(\d+)/) || [])[1];   // a profile.php?id= link names the Page: mark it
       h += '<div class="hint">اختار صفحة التاجر:</div><div class="ask-picks">' + x.choices.map(function (o) {
         return '<button class="btn ' + (pageId && o.id === pageId ? "" : "ghost ") + 'sm" type="button" data-ask="pick" data-id="' + esc(o.id) + '"' + (o.taken ? " disabled" : "") + '><span dir="auto">'
-          + esc(o.name) + "</span>" + (o.taken ? ' <span class="hint ltr">(' + esc(o.taken) + ")</span>" : "") + "</button>";
+          + esc(o.name) + "</span>" + (o.taken ? ' <span class="hint ltr">(' + esc(o.taken) + ")</span>" : "") + "</button>"
+          + (o.weak ? '<div class="ask-weak">⚠️ حسابنا عنده «الرسائل» بس على الصفحة دي، ومن غير «نشاط المجتمع» فيسبوك مش هيبعت رسايلها.</div>' : "");
       }).join("") + "</div>";
+      var want = String(a.igUser || "").replace(/^@/, "").toLowerCase();
+      if (ch === "ig" && want && !x.choices.some(function (o) { return String(o.name || "").replace(/^@/, "").toLowerCase() === want; }))
+        h += '<div class="ask-weak" style="margin-top:6px">⚠️ حساب التاجر <bdi dir="ltr">@' + esc(want) + '</bdi> مش في القايمة: فيسبوك مش مدّي حسابنا وصول ليه.'
+          + ' ادخل تاني، وفي شاشة فيسبوك دوس «تعديل» واختار حسابه. ولو مش ظاهر هناك، التاجر لازم يربط الإنستجرام بصفحته ويفعّل «نشاط المجتمع» لحسابنا على الصفحة.</div>';
       return h + '<div class="hint" style="margin-top:6px">مش لاقيها؟ <a href="' + go + '">ادخل تاني</a></div></td>';
     }
     return h + '<a class="btn sm" href="' + go + '">' + (ch === "fb" ? "اربط المسنجر" : "اربط الإنستجرام") + "</a></td>";
@@ -1696,7 +1705,7 @@
   $("mtAsks").onclick = async function (e) {
     var b = e.target.closest("[data-ask]"); if (!b) return;
     var what = b.dataset.ask, body = { do: what, store: +b.closest("[data-store]").dataset.store };
-    if (what === "pick" || what === "unlink") { body.channel = b.closest("[data-ch]").dataset.ch; body.id = b.dataset.id; }
+    if (what === "pick" || what === "unlink" || what === "resub") { body.channel = b.closest("[data-ch]").dataset.ch; body.id = b.dataset.id; }
     if (what === "unlink") {
       var who = b.closest("[data-store]").querySelector(".ask-who b").textContent, where = body.channel === "fb" ? "المسنجر" : "الإنستجرام";
       if (!(await sbConfirm("المساعد هيبطّل يرد على " + where + " بتاعه، ورسايله اللي عندنا هتتمسح. وتقدر تربطه تاني بعدين من نفس الصف.", { title: "تفك ربط «" + b.dataset.name + "» (" + where + ") من متجر «" + who + "»؟", ok: "افك الربط", no: "سيبه", danger: true }))) return;
@@ -1706,7 +1715,7 @@
       if (!n) return; body.note = n;
     }
     busy(b, true);
-    try { renderMeta(await metaApi("ask", body)); toast(what === "pick" ? "اتربط ✓" : what === "unlink" ? "اتفك الربط ✓" : "تم ✓"); } catch (err) { toast(err.message, true); busy(b, false); }
+    try { renderMeta(await metaApi("ask", body)); toast(what === "pick" ? "اتربط ✓" : what === "unlink" ? "اتفك الربط ✓" : what === "resub" ? "✅ اتجدد، والرسايل هتوصل" : "تم ✓"); } catch (err) { toast(err.message, true); busy(b, false); }
   };
   $("mtAgentForm").onsubmit = async function (e) {
     e.preventDefault(); busy($("mtAgentSave"), true);

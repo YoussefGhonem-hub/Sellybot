@@ -223,6 +223,19 @@ namespace RiwaqChat
             }
         }
 
+        public const string NoPermission = "ناقص صلاحية من فيسبوك. اربط تاني ووافق على كل الصلاحيات اللي بتتطلب.";
+        // Meta subscribes a Page to an app's webhooks only for someone who can moderate it: MANAGE, CREATE_CONTENT or MODERATE
+        // (the Page Subscribed Apps reference). «ضيفنا على صفحتك» asks for «الرسائل والمكالمات» + «نشاط المجتمع» (MESSAGING +
+        // MODERATE); with the messages alone the link is made and nothing arrives (the user, 2026-12-04). tasks = me/accounts' tasks.
+        public static bool MessagesOnly(string tasks)
+        {
+            if (string.IsNullOrEmpty(tasks)) return false;   // not known (an older pick list): say nothing
+            var t = tasks.Split(',');
+            return !t.Contains("MANAGE") && !t.Contains("CREATE_CONTENT") && !t.Contains("MODERATE");
+        }
+        public const string NeedsModerate = "حساب Sellybot عنده «الرسائل» بس على الصفحة دي، وفيسبوك مش بيبعت رسايل الصفحة غير لحد عنده «نشاط المجتمع» كمان."
+            + " فعّل «نشاط المجتمع» لحساب Sellybot من «الوصول إلى الصفحة» ← «الأشخاص الذين لديهم حق الوصول إلى المهام»، وبعدها دوس «🔄 جدّد الربط».";
+
         static MetaException Friendly(int status, int code, int sub, string msg)
         {
             string why = (msg ?? "").Trim(); if (why.Length > 160) why = why.Substring(0, 160);
@@ -230,7 +243,7 @@ namespace RiwaqChat
             if (code == 190 || code == 102) text = "الربط بفيسبوك وقف (الصلاحية اتشالت، أو الباسورد اتغيّر). اربط تاني من «مسنجر وإنستجرام».";
             else if (code == 10 && sub == 2018278) text = "عدّى أكتر من 24 ساعة على آخر رسالة من الزبون، وفيسبوك مش بيسمح بالرد بعدها.";
             else if (code == 551 || sub == 1545041) text = "الشخص ده مش متاح يستقبل رسايل دلوقتي.";
-            else if (code == 10 || code == 200 || (code >= 200 && code < 300)) text = "ناقص صلاحية من فيسبوك. اربط تاني ووافق على كل الصلاحيات اللي بتتطلب.";
+            else if (code == 10 || code == 200 || (code >= 200 && code < 300)) text = NoPermission;
             else if (code == 4 || code == 17 || code == 32 || code == 613 || status == 429) text = "فيسبوك بيقول الطلبات كتير دلوقتي، هنحاول تاني بعد شوية.";
             else text = "فيسبوك رفض الطلب" + (why.Length > 0 ? ": " + why : "") + " (" + status + (code > 0 ? " #" + code : "") + ").";
             return new MetaException(text, status, code, sub);
@@ -314,7 +327,7 @@ namespace RiwaqChat
 
         // Saves the link (replacing this store's old one on that channel) and subscribes it to the app k it came through.
         // Returns an error, or null.
-        public static async Task<string> Save(int storeId, string ch, string accountId, string name, string token, string businessId, MetaCreds k)
+        public static async Task<string> Save(int storeId, string ch, string accountId, string name, string token, string businessId, MetaCreds k, string tasks = null)
         {
             int comments = 0;
             using (var c = Db.Open())
@@ -326,6 +339,7 @@ namespace RiwaqChat
                 if (other != null) comments = other.Comments;
             }
             var why = await Subscribe(ch, accountId, token, k.Secret, comments > 0);
+            if (why != null && ch == Fb && MessagesOnly(tasks)) why = NeedsModerate;   // what to change, not «اربط تاني»
             using (var c = Db.Open())
             {
                 using (var cmd = Db.Cmd(c, @"DELETE FROM dbo.MetaLinks WHERE StoreId=@s AND Channel=@ch;
@@ -455,7 +469,8 @@ namespace RiwaqChat
                 string id = x.ContainsKey("id") ? x["id"] : "", taken = null;
                 using (var cmd = Db.Cmd(c, "SELECT TOP 1 s.Slug FROM dbo.MetaLinks l JOIN dbo.Stores s ON s.Id = l.StoreId WHERE l.Channel=@ch AND l.AccountId=@a AND l.StoreId<>@s",
                     "@ch", ch, "@a", id, "@s", storeId)) taken = cmd.ExecuteScalar() as string;
-                list.Add(new Dictionary<string, object> { { "id", id }, { "name", x.ContainsKey("name") ? x["name"] : "" }, { "taken", taken } });
+                list.Add(new Dictionary<string, object> { { "id", id }, { "name", x.ContainsKey("name") ? x["name"] : "" }, { "taken", taken },
+                    { "weak", ch == MetaApp.Fb && MetaApp.MessagesOnly(x.ContainsKey("tasks") ? x["tasks"] : null) } });
             }
             return list;
         }
@@ -1027,7 +1042,7 @@ ELSE
                     if (choices.Count == 1)
                     {
                         var one = choices[0];
-                        var err = await MetaApp.Save(s.Id, ch, one.Id, one.Name, one.Token, one.Business, k);
+                        var err = await MetaApp.Save(s.Id, ch, one.Id, one.Name, one.Token, one.Business, k, one.Tasks);
                         if (err != null) { Back(res, admin, "error", err); return; }
                         if (forStoreFlow) using (var c = Db.Open()) MetaEasy.Settle(c, s.Id);
                         Back(res, admin, pre + "ok_" + ch);
@@ -1037,7 +1052,7 @@ ELSE
                     using (var c = Db.Open())
                     using (var cmd = Db.Cmd(c, @"DELETE FROM dbo.MetaConnects WHERE StoreId=@s AND Channel=@ch;
                         INSERT INTO dbo.MetaConnects(StoreId, Channel, Choices, ExpiresAt) VALUES(@s, @ch, @j, DATEADD(MINUTE,30,SYSUTCDATETIME()));",
-                        "@s", s.Id, "@ch", connectKey, "@j", Secrets.Protect(JsonSerializer.Serialize(choices.Take(100).Select(x => new { id = x.Id, name = x.Name, token = x.Token, business = x.Business })))))
+                        "@s", s.Id, "@ch", connectKey, "@j", Secrets.Protect(JsonSerializer.Serialize(choices.Take(100).Select(x => new { id = x.Id, name = x.Name, token = x.Token, business = x.Business, tasks = x.Tasks })))))
                         cmd.ExecuteNonQuery();
                     Back(res, admin, pre + "pick_" + ch);
                 }
@@ -1057,7 +1072,7 @@ ELSE
                 + "<body style=\"font-family:system-ui,sans-serif;text-align:center;margin-top:3em\"><a href=\"" + a + "\">لحظة… لو الصفحة ماتحركتش دوس هنا</a></body></html>");
         }
 
-        public class Choice { public string Id, Name, Token, Business; }
+        public class Choice { public string Id, Name, Token, Business, Tasks; }
 
         // The Pages this person manages, each with its own token (from a long-lived user token, so the Page token doesn't expire)
         static async Task<List<Choice>> Pages(string userToken, string appId, string secret)
@@ -1076,8 +1091,11 @@ ELSE
             if (r.TryGetProperty("data", out data) && data.ValueKind == JsonValueKind.Array)
                 foreach (var p in data.EnumerateArray())
                 {
-                    string id = WaJson.S(p, "id"), name = WaJson.S(p, "name"), pt = WaJson.S(p, "access_token");
-                    if (!string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(pt)) list.Add(new Choice { Id = id, Name = name ?? id, Token = pt });
+                    string id = WaJson.S(p, "id"), name = WaJson.S(p, "name"), pt = WaJson.S(p, "access_token"), tasks = null;
+                    JsonElement ta;
+                    if (p.TryGetProperty("tasks", out ta) && ta.ValueKind == JsonValueKind.Array)
+                        tasks = string.Join(",", ta.EnumerateArray().Where(t => t.ValueKind == JsonValueKind.String).Select(t => t.GetString()));
+                    if (!string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(pt)) list.Add(new Choice { Id = id, Name = name ?? id, Token = pt, Tasks = tasks });
                 }
             return list;
         }
@@ -1288,12 +1306,12 @@ ELSE
                         if (json != null)
                             pick = JsonSerializer.Deserialize<List<Dictionary<string, string>>>(json)
                                 .Where(x => x.ContainsKey("id") && x["id"] == id)
-                                .Select(x => new MetaConnectHandler.Choice { Id = x["id"], Name = x.ContainsKey("name") ? x["name"] : null, Token = x.ContainsKey("token") ? x["token"] : null, Business = x.ContainsKey("business") ? x["business"] : null })
+                                .Select(x => new MetaConnectHandler.Choice { Id = x["id"], Name = x.ContainsKey("name") ? x["name"] : null, Token = x.ContainsKey("token") ? x["token"] : null, Business = x.ContainsKey("business") ? x["business"] : null, Tasks = x.ContainsKey("tasks") ? x["tasks"] : null })
                                 .FirstOrDefault();
                     }
                 }
                 if (pick == null || string.IsNullOrEmpty(pick.Token) || k == null) { Web.Error(res, 400, "expired", "الاختيار ده انتهى. ابدأ الربط تاني."); return false; }
-                var err = await MetaApp.Save(s.Id, ch, pick.Id, pick.Name, pick.Token, pick.Business, k);
+                var err = await MetaApp.Save(s.Id, ch, pick.Id, pick.Name, pick.Token, pick.Business, k, pick.Tasks);
                 if (err != null) { Web.Error(res, 400, "taken", err); return false; }
             }
             else if (action == "enable")
@@ -1354,6 +1372,7 @@ ELSE
                 if (link == null || link.Token == null) { Web.Error(res, 400, "not_linked", "مفيش ربط. اربط الأول."); return false; }
                 if (k == null) { Web.Error(res, 400, "relink", "تطبيق Meta اللي الربط اتعمل بيه اتغيّر. اربط تاني."); return false; }
                 var why = await MetaApp.Subscribe(ch, link.AccountId, link.Token, k.Secret, link.Comments > 0);
+                if (why == MetaApp.NoPermission && (link.Status ?? "").Contains("«نشاط المجتمع»")) why = MetaApp.NeedsModerate;
                 using (var c = Db.Open())
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.MetaLinks SET Subscribed=@sub, Status=@st WHERE StoreId=@s AND Channel=@ch",
                     "@sub", why == null, "@st", why == null ? (object)DBNull.Value : MetaApp.Cut("⚠️ " + why, 400), "@s", s.Id, "@ch", ch))
@@ -1490,7 +1509,7 @@ ELSE
                         Web.Json(res, 200, State(c, req));
                         return;
                     }
-                    // a store's ask: {store, do: pick (channel, id) | problem (note, the owner sees it) | done | unlink (channel)}
+                    // a store's ask: {store, do: pick (channel, id) | problem (note, the owner sees it) | done | unlink (channel) | resub (channel)}
                     if (action == "ask")
                     {
                         int storeId; object sv;
@@ -1511,11 +1530,11 @@ ELSE
                                 if (json != null)
                                     pick = JsonSerializer.Deserialize<List<Dictionary<string, string>>>(json)
                                         .Where(x => x.ContainsKey("id") && x["id"] == id)
-                                        .Select(x => new MetaConnectHandler.Choice { Id = x["id"], Name = x.ContainsKey("name") ? x["name"] : null, Token = x.ContainsKey("token") ? x["token"] : null, Business = x.ContainsKey("business") ? x["business"] : null })
+                                        .Select(x => new MetaConnectHandler.Choice { Id = x["id"], Name = x.ContainsKey("name") ? x["name"] : null, Token = x.ContainsKey("token") ? x["token"] : null, Business = x.ContainsKey("business") ? x["business"] : null, Tasks = x.ContainsKey("tasks") ? x["tasks"] : null })
                                         .FirstOrDefault();
                             }
                             if (pick == null || string.IsNullOrEmpty(pick.Token)) { Web.Error(res, 400, "expired", "الاختيار ده انتهى (بيفضل نص ساعة). دوس «اربط» تاني."); return; }
-                            var err = await MetaApp.Save(storeId, ch, pick.Id, pick.Name, pick.Token, pick.Business, MetaApp.Shared(c));
+                            var err = await MetaApp.Save(storeId, ch, pick.Id, pick.Name, pick.Token, pick.Business, MetaApp.Shared(c), pick.Tasks);
                             if (err != null) { Web.Error(res, 400, "taken", err); return; }
                             MetaEasy.Settle(c, storeId);
                         }
@@ -1526,6 +1545,7 @@ ELSE
                             MetaEasy.Set(c, storeId, MetaEasy.Problem, note);
                         }
                         else if (what == "done") MetaEasy.Set(c, storeId, MetaEasy.Done, null);
+                        else if (what == "resub") { if (!await MetaHandler.Act(res, s, "resubscribe", b)) return; }   // after the owner fixed the Page's access
                         else if (what == "unlink")
                         {
                             // the same as the owner's «إلغاء الربط»: Meta stops sending us the Page's messages, its token and the messages we kept go.
