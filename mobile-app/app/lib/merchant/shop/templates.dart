@@ -1,6 +1,6 @@
 // «اختار شكل متجرك» / «اختار القالب» (look.js tplPick) and «👁️ شوفه بمنتجات تجريبية» (look.js demoPane: each template filled with
 // Sellybot's sample store, ShopDemo.cs, at state.demo + "/?t=<template>" — demo.sellystore.online live, demo.localhost:5961 on the test site).
-//   /m/shop-templates?first=1   the cards; «اختار ده» = POST {a:"template", t}
+//   /m/shop-templates?first=1   the tiles (look.js tiles); a tile = POST {a:"template", t}
 //   /m/shop-demo?t=<id>          the sample store in a web view; «اختار «…» لمتجري» answers the template to the screen that opened it
 // ShopFrame is this folder's own web view (the store's preview and the sample store live on the store's own site, so no cookie is needed).
 import 'package:go_router/go_router.dart';
@@ -79,6 +79,8 @@ class TemplatesScreen extends StatefulWidget {
 }
 
 class _TemplatesScreenState extends State<TemplatesScreen> {
+  String busy = '';
+
   Future<List<Json>> load() async {
     final st = await ShopState.I.ensure();
     return Future.wait(st.ss('templates').map(tplMeta));
@@ -91,15 +93,22 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
     context.pop(t);
   }
 
+  /// a tile is the button that picks: one at a time, its tile turning while the draft changes
+  Future<void> pick(String t) async {
+    if (busy.isNotEmpty) return;
+    setState(() => busy = t);
+    try {
+      await use(t);
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    } finally {
+      if (mounted) setState(() => busy = '');
+    }
+  }
+
   Future<void> demo(String t) async {
     final picked = await context.push<String>('/m/shop-demo?t=${Uri.encodeComponent(t)}');
-    if (picked != null && picked.isNotEmpty && mounted) {
-      try {
-        await use(picked);
-      } catch (e) {
-        if (mounted) toast(context, errText(e), error: true);
-      }
-    }
+    if (picked != null && picked.isNotEmpty && mounted) await pick(picked);
   }
 
   @override
@@ -110,10 +119,42 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
           builder: (context, ms, reload) => ValueListenableBuilder<Json>(
             valueListenable: ShopState.I,
             builder: (context, st, _) {
+              final s = Sb.of(context);
               final cur = st.m('draft').s('template');
+              final hasDemo = st.s('demo').isNotEmpty;
+              final mine = ms.where((m) => m.s('id') == cur).firstOrNull;
               return Items([
-                const Hint('غيّر براحتك: منتجاتك وأقسامك وعروضك بتفضل زي ما هي، والزباين مش هيشوفوا التغيير غير لما تنشر.'),
-                for (final m in ms) _TplCard(meta: m, current: m.s('id') == cur, hasDemo: st.s('demo').isNotEmpty, onUse: () => use(m.s('id')), onDemo: () => demo(m.s('id'))),
+                const Hint('دوس على القالب اللي عايزه. منتجاتك وأقسامك وعروضك بتفضل زي ما هي، والزباين مش هيشوفوا التغيير غير لما تنشر.'),
+                // two tiles a row on a phone, more on a tablet (look.js tiles: .sm-tpls)
+                LayoutBuilder(builder: (context, box) {
+                  final cols = box.maxWidth >= 900 ? 5 : box.maxWidth >= 640 ? 4 : box.maxWidth >= 430 ? 3 : 2;
+                  const gap = 12.0;
+                  final w = ((box.maxWidth - gap * (cols - 1)) / cols).floorToDouble();
+                  return Wrap(spacing: gap, runSpacing: 18, children: [
+                    for (final m in ms)
+                      SizedBox(
+                        width: w,
+                        child: _TplTile(meta: m, current: m.s('id') == cur, busy: busy == m.s('id'), hasDemo: hasDemo, onUse: () => pick(m.s('id')), onDemo: () => demo(m.s('id'))),
+                      ),
+                  ]);
+                }),
+                if (mine != null)
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(14)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Text(mine.ss('n').firstOrNull ?? cur, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                      if (mine.s('about').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text(mine.s('about'), style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.6))),
+                      if (hasDemo)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: OutlinedButton.icon(onPressed: () => demo(cur), icon: const Icon(Icons.visibility_outlined, size: 18), label: const Text('شوف القوالب بمنتجات تجريبية')),
+                          ),
+                        ),
+                    ]),
+                  ),
               ]);
             },
           ),
@@ -121,52 +162,89 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
       );
 }
 
-class _TplCard extends StatelessWidget {
+/// a template's own line: its description up to «:», what tells «سيللي 1» from «سيللي 2» (look.js tagOf)
+String tplTag(String about) {
+  final i = about.indexOf(':');
+  return i > 0 && i <= 70 ? about.substring(0, i) : '';
+}
+
+/// a template as a tile (look.js tiles): its picture peeking out of a mat, the name, who it is for and its own line; the draft's is
+/// ringed and says «قالبك»; the 👁️ on its corner opens it with sample products
+class _TplTile extends StatelessWidget {
   final Json meta;
-  final bool current, hasDemo;
-  final Future<void> Function() onUse;
-  final VoidCallback onDemo;
-  const _TplCard({required this.meta, required this.current, required this.hasDemo, required this.onUse, required this.onDemo});
+  final bool current, busy, hasDemo;
+  final VoidCallback onUse, onDemo;
+  const _TplTile({required this.meta, required this.current, required this.busy, required this.hasDemo, required this.onUse, required this.onDemo});
   @override
   Widget build(BuildContext context) {
     final s = Sb.of(context);
     final id = meta.s('id');
     final name = meta.ss('n').firstOrNull ?? id;
-    return CardBox(
-      padding: EdgeInsets.zero,
-      border: current ? s.brand : null,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Stack(children: [
+    final tag = tplTag(meta.s('about'));
+    return Semantics(
+      button: true,
+      selected: current,
+      label: current ? '$name، قالبك' : name,
+      child: InkWell(
+        onTap: current || busy ? null : onUse,
+        borderRadius: BorderRadius.circular(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           AspectRatio(
-            aspectRatio: 16 / 10,
-            child: Image.network(tplImage(id), fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(color: s.soft, alignment: Alignment.center, child: Icon(Icons.storefront_rounded, size: 40, color: s.muted))),
-          ),
-          PositionedDirectional(
-            bottom: 8,
-            start: 8,
-            child: Row(children: [
-              for (final c in meta.ss('look'))
-                Container(width: 18, height: 18, margin: const EdgeInsetsDirectional.only(end: 4), decoration: BoxDecoration(color: hexColor(c) ?? s.soft, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2))),
+            aspectRatio: 1,
+            child: Stack(children: [
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: current ? Color.alphaBlend(s.brand.withValues(alpha: .15), s.soft) : s.soft,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: current ? s.brand : s.line, width: current ? 2 : 1),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
+                    child: Image.network(tplImage(id), fit: BoxFit.fitWidth, alignment: Alignment.topCenter, errorBuilder: (_, _, _) => Center(child: Icon(Icons.storefront_rounded, size: 36, color: s.muted))),
+                  ),
+                ),
+              ),
+              if (current)
+                PositionedDirectional(
+                  bottom: 8,
+                  start: 8,
+                  child: Container(
+                    padding: const EdgeInsetsDirectional.fromSTEB(7, 3, 9, 3),
+                    decoration: BoxDecoration(color: s.brand, borderRadius: BorderRadius.circular(99), boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 2))]),
+                    child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.check_rounded, size: 14, color: Colors.white),
+                      SizedBox(width: 3),
+                      Text('قالبك', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                    ]),
+                  ),
+                ),
+              if (hasDemo)
+                PositionedDirectional(
+                  top: 6,
+                  end: 6,
+                  child: Material(
+                    color: Colors.white.withValues(alpha: .94),
+                    shape: const CircleBorder(),
+                    elevation: 2,
+                    child: IconButton(
+                      tooltip: 'شوفه بمنتجات تجريبية',
+                      onPressed: onDemo,
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.visibility_outlined, size: 19, color: Color(0xFF2A2018)),
+                    ),
+                  ),
+                ),
+              if (busy) Positioned.fill(child: Container(decoration: BoxDecoration(color: s.card.withValues(alpha: .6), borderRadius: BorderRadius.circular(14)), alignment: Alignment.center, child: const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 3)))),
             ]),
           ),
+          const SizedBox(height: 7),
+          Text(name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+          if (meta.s('for').isNotEmpty) Text(meta.s('for'), style: TextStyle(color: s.brand, fontSize: 12.5, fontWeight: FontWeight.w600)),
+          if (tag.isNotEmpty) Text(tag, style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.45)),
         ]),
-        Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Expanded(child: Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-              if (current) Pill('الحالي', color: s.brand),
-            ]),
-            if (meta.s('for').isNotEmpty) Text(meta.s('for'), style: TextStyle(color: s.brand, fontSize: 13)),
-            if (meta.s('about').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Hint(meta.s('about'))),
-            const SizedBox(height: 10),
-            Btns([
-              if (!current) BusyButton('اختار ده', onPressed: onUse),
-              if (hasDemo) OutlinedButton.icon(onPressed: onDemo, icon: const Icon(Icons.visibility_outlined, size: 18), label: const Text('شوفه بمنتجات تجريبية')),
-            ]),
-          ]),
-        ),
-      ]),
+      ),
     );
   }
 }
