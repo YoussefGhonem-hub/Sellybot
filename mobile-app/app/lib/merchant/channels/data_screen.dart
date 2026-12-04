@@ -85,15 +85,36 @@ class _DataBodyState extends State<DataBody> {
       return;
     }
     if (!files && const ['pdf', 'docx', 'xlsx'].contains(ext)) {
-      _upSay('باقتك بترفع ملفات TXT و CSV، أو اكتب النص بنفسك من «➕ اكتب نص».');
+      _upSay('باقتك بترفع ملفات TXT و CSV، أو اكتب النص بنفسك من «✍️ اكتب نص جديد».');
       return;
+    }
+    Json? old;
+    try {
+      old = asJson(await Api.I.get('knowledge.ashx')).ls('items').where((x) => x.s('fileName').toLowerCase() == f!.name.toLowerCase() && x.s('fileName').isNotEmpty).firstOrNull;
+    } catch (_) {}
+    if (!mounted) return;
+    if (old != null) {
+      final r = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('فيه ملف بنفس الاسم', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          content: Text('«${old!.s('title')}» اترفع قبل كده من ملف بنفس الاسم. لو الأسعار أو المعلومات اتغيرت، بدّله عشان المساعد مايقراش نسختين مختلفين.', style: TextStyle(color: Sb.of(c).muted, height: 1.6)),
+          actionsAlignment: MainAxisAlignment.start,
+          actions: [
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('🔄 بدّله بالجديد')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text('ضيفه جنبه', style: TextStyle(color: Sb.of(c).muted))),
+          ],
+        ),
+      );
+      if (r == null || !mounted) return;
+      if (!r) old = null;
     }
     setState(() {
       uploading = true;
       progress = null;
     });
     _upSay(ext == 'pdf' ? 'بنقرا الـ PDF بالذكاء الاصطناعي، ممكن ياخد دقيقة… ⏳' : 'بنقرا الملف… ⏳', true);
-    final title = upTitle.text.trim();
+    final title = upTitle.text.trim().isNotEmpty ? upTitle.text.trim() : old?.s('title') ?? '';
     try {
       final it = asJson(await Api.I.multipart('knowledge.ashx',
           q: {'action': 'upload'},
@@ -102,10 +123,11 @@ class _DataBodyState extends State<DataBody> {
           onProgress: (sent, total) {
             if (mounted && total > 0) setState(() => progress = sent / total);
           }));
+      if (old != null) await Api.I.post('knowledge.ashx', {'id': old.i('id')}, q: {'action': 'delete'}).catchError((_) => null);   // the old copy goes once the new one is in
       if (!mounted) return;
       final note = vagueName(it.s('title')) ? ' 💡 الاسم "${it.s('title')}" مش واضح، افتحه وسمّيه باسم بيوصف محتواه.' : ' افتحه وراجع النص لو حابب.';
       upTitle.clear();
-      _upSay('✅ اتضاف "${it.s('title')}" (${fmt(it.i('chars'))} حرف).$note', true);
+      _upSay('${old != null ? '✅ اتبدّل "${it.s('title')}" بالنسخة الجديدة' : '✅ اتضاف "${it.s('title')}"'} (${fmt(it.i('chars'))} حرف).$note', true);
       await key.currentState?.reload();
     } catch (e) {
       if (mounted) _upSay(errText(e));
@@ -142,13 +164,17 @@ class _DataBodyState extends State<DataBody> {
     final eoItems = items.where((it) => it.s('type') == 'easyorders').length;
     final wcItems = items.where((it) => it.s('type') == 'woo').length;
     return Items([
-      Text('ملفاتك والنصوص اللي بتكتبها: منتجات، أسعار، شحن، أسئلة شائعة. المساعد بيرد منها على زباينك.', style: TextStyle(color: s.muted, height: 1.5)),
+      Text('ملفاتك والنصوص اللي بتكتبها: منتجات، أسعار، شحن، أسئلة شائعة. المساعد بيرد منها على زباينك، ولو زبون سأل حاجة مش هنا هتظهرلك عشان تكتب إجابتها.', style: TextStyle(color: s.muted, height: 1.5)),
+      // nothing here yet: the one thing to do first (the web's dnMust, the CRO review)
+      if (items.isEmpty && me.m('shop').s('status') != 'live')
+        Note('⚠️ المساعد مابيعرفش أي حاجة عن متجرك غير اللي هنا. ابدأ بمنتجاتك وأسعارها، وبعدها الشحن والاسترجاع والمواعيد.', color: s.warn,
+            action: TextButton(onPressed: () => _open(0, tpl: 'products'), child: const Text('🛍️ ابدأ بمنتجاتك وأسعارها'))),
       ?shopNote(context),
       _add(context, me),
       ?_linked(context, me, shop, eoItems, wcItems),
       Section(
         title: '📁 الداتا اللي ضفتها${files.isNotEmpty ? ' (${fmt(files.length)})' : ''}',
-        sub: files.isNotEmpty ? 'دوس على أي جزء عشان تشوفه أو تعدّله' : null,
+        sub: files.isNotEmpty ? 'دوس على أي ملف أو نص عشان تشوفه أو تعدّله' : null,
         children: files.isEmpty
             ? [
                 CardBox(
@@ -167,7 +193,7 @@ class _DataBodyState extends State<DataBody> {
     final sh = me.m('shopify').s('domain').isNotEmpty, e = me.m('easyorders').b('connected'), w = me.m('woocommerce').b('connected');
     if (!sh && !e && !w && shop == 0 && eo == 0 && wc == 0) return null;
     final names = [if (sh || shop > 0) 'Shopify', if (e || eo > 0) 'EasyOrders', if (w || wc > 0) 'WooCommerce'].join(' و');
-    String n(int k) => k > 0 ? ' · ${fmt(k)} ${k == 1 ? 'جزء' : 'أجزاء'}' : '';
+    String n(int k) => k > 0 ? ' · ${k == 1 ? 'حاجة واحدة' : k == 2 ? 'حاجتين' : '${fmt(k)} ${k <= 10 ? 'حاجات' : 'حاجة'}'}' : '';
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('🔗 منتجاتك اللي على $names بتتحدث لوحدها من صفحتها في «ربط بحساباتك». ولو نفس المعلومة موجودة هنا ومختلفة، المساعد بياخد بكلام ملفاتك ونصوصك.',
@@ -219,9 +245,10 @@ class _DataBodyState extends State<DataBody> {
       children: [
         Row(children: [
           Text('حجم الداتا ', style: TextStyle(color: s.muted, fontSize: 13)),
-          Text(fmtSize(kn.n('chars')), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-          Text(' من ${fmtSize(kn.n('maxChars'))}', style: TextStyle(color: s.muted, fontSize: 13)),
+          Text(kn.n('chars') <= 0 ? 'لسه فاضية' : kn.n('chars') <= 40000 ? 'صغيرة' : kn.n('chars') <= 150000 ? 'متوسطة' : 'كبيرة', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+          Expanded(child: Text(' (${fmtSize(kn.n('chars'))} من ${fmtSize(kn.n('maxChars'))})', style: TextStyle(color: s.muted, fontSize: 13))),
         ]),
+        Text('الداتا الأكبر بتخلّي كل رد ياخد من رسايلك أكتر.', style: TextStyle(color: s.muted, fontSize: 12)),
         UsageBar(dpct.toDouble()),
         const SizedBox(height: 4),
         _way(context, '📎', 'ارفع ملف',
@@ -391,7 +418,7 @@ class _KnowledgeEditorState extends State<KnowledgeEditor> {
   }
 
   Future<void> _delete() async {
-    if (!await confirm(context, title: 'تمسح الجزء ده؟', body: 'مش هينفع ترجعه.', ok: 'امسحه', cancel: 'سيبه', danger: true)) return;
+    if (!await confirm(context, title: 'تمسح الملف أو النص ده؟', body: 'مش هينفع ترجعه.', ok: 'امسحه', cancel: 'سيبه', danger: true)) return;
     try {
       await Api.I.post('knowledge.ashx', {'id': widget.id}, q: {'action': 'delete'});
       await Me.I.reload().catchError((_) => <String, dynamic>{});
@@ -451,7 +478,7 @@ class _KnowledgeEditorState extends State<KnowledgeEditor> {
         if (!readOnly)
           Row(children: [
             Expanded(child: BusyButton('حفظ', onPressed: _save)),
-            if (!isNew) ...[const SizedBox(width: 8), BusyButton('امسح الجزء ده', ghost: true, danger: true, onPressed: _delete)],
+            if (!isNew) ...[const SizedBox(width: 8), BusyButton('امسحه', ghost: true, danger: true, onPressed: _delete)],
           ]),
       ]);
     }

@@ -222,6 +222,8 @@
   .item{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--card)}
   .item .ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--soft);font-size:20px;flex:none}
   .item .meta{flex:1;min-width:0}
+  .dn-must{margin:0 0 16px;padding:14px 16px;border-radius:16px;line-height:1.9;background:color-mix(in srgb,#e8a33d 14%,var(--card));border:1px solid color-mix(in srgb,#e8a33d 40%,var(--line))}
+  .dn-must .btn{margin-inline-start:6px}
   .item .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .item .s{font-size:12px;color:var(--muted)}
   .empty{text-align:center;color:var(--muted);padding:30px 10px}
@@ -2893,7 +2895,10 @@
 
   <!-- data -->
   <section data-panel="data" hidden>
-    <div class="page-title"><div><h2>داتا المتجر</h2><p>ملفاتك والنصوص اللي بتكتبها: منتجات، أسعار، شحن، أسئلة شائعة. المساعد بيرد منها على زباينك.</p></div></div>
+    <div class="page-title"><div><h2>داتا المتجر</h2><p>ملفاتك والنصوص اللي بتكتبها: منتجات، أسعار، شحن، أسئلة شائعة. المساعد بيرد منها على زباينك، ولو زبون سأل حاجة مش هنا هتظهرلك فوق عشان تكتب إجابتها.</p></div></div>
+    <!-- nothing here yet: the one thing to do first (the CRO review: the page didn't say it's the step that matters) -->
+    <div class="dn-must" id="dnMust" hidden><b>⚠️ المساعد مابيعرفش أي حاجة عن متجرك غير اللي هنا.</b> ابدأ بمنتجاتك وأسعارها، وبعدها الشحن والاسترجاع والمواعيد.
+      <button type="button" class="btn sm" id="dnMustGo">🛍️ ابدأ بمنتجاتك وأسعارها</button></div>
     <!-- «❓ أسئلة المساعد ماعرفش يرد عليها» (Gaps.cs, api/gaps.ashx): shown only while some wait for an answer -->
     <div class="card gp" id="gapsCard" hidden>
       <div class="gp-h"><b>❓ أسئلة المساعد ماعرفش يرد عليها</b><span class="gp-n" id="gapsCount"></span></div>
@@ -2922,13 +2927,13 @@
       <div class="dn-ways">
         <div class="dn-way">
           <div class="dn-way-h"><span class="dn-ic" aria-hidden="true">📎</span><div><b>ارفع ملف</b><small id="dropHint">TXT · CSV · PDF · Word (.docx) · Excel (.xlsx) — لحد 10 ميجا</small></div></div>
+          <label for="upTitle">اسم واضح للملف <small>(اختياري، قبل ما تختاره: لو فاضي هنستخدم اسم الملف)</small></label>
+          <input type="text" id="upTitle" maxlength="200" placeholder="مثلًا: كتالوج المنتجات والأسعار 2026">
           <div class="drop" id="drop" role="button" tabindex="0" aria-label="اختار ملف ترفعه">
             <span class="dn-drop-ic" aria-hidden="true">⬆️</span>اسحب الملف هنا أو <u>اختار ملف</u>
             <input type="file" id="fileInput" accept=".txt,.md,.csv,.pdf,.docx,.xlsx" hidden>
           </div>
           <a class="dn-dl" href="products-template.csv" download="منتجاتي-وأسعارها.csv">⬇️ نزّل ملف جاهز لمنتجاتك وأسعارها، املاه في Excel وارفعه هنا</a>
-          <label for="upTitle">اسم واضح للملف <small>(اختياري: لو فاضي هنستخدم اسم الملف)</small></label>
-          <input type="text" id="upTitle" maxlength="200" placeholder="مثلًا: كتالوج المنتجات والأسعار 2026">
           <button type="button" class="lk-strip" id="lockFiles" hidden></button>
         </div>
         <div class="dn-way">
@@ -2944,7 +2949,7 @@
         </div>
       </div>
       <div class="msg" id="upMsg"></div>
-      <details class="dn-tips">
+      <details class="dn-tips" id="dnTips">
         <summary>💡 إزاي تكتب داتا المساعد يفهمها ويرد منها صح؟</summary>
         <div class="detail-tip" style="margin-top:10px">
           <div class="dt-head">📝 <b>مهم: اكتب تفاصيل كل منتج</b></div>
@@ -2965,7 +2970,7 @@
     <!-- a linked store: where its data lives now, and which wins (the files) -->
     <div class="dn-linked" id="dnLinked" hidden></div>
     <div class="list-head"><h3>📁 الداتا اللي ضفتها <span class="n" id="filesN"></span></h3><span class="hint" style="margin:0" id="srcFilesInfo">…</span><span id="srcFilesCount" hidden>0</span></div>
-    <p class="hint" style="margin:-4px 2px 10px">دوس على أي جزء عشان تشوفه أو تعدّله.</p>
+    <p class="hint" style="margin:-4px 2px 10px">دوس على أي ملف أو نص عشان تشوفه أو تعدّله.</p>
     <div id="items"></div>
   </section>
 
@@ -5967,6 +5972,7 @@
   $("gapsList").addEventListener("click", async function (e) {
     var b = e.target.closest("[data-gp]"); if (!b) return;
     var row = b.closest(".gp-q"), id = +row.dataset.gap, ta = row.querySelector("textarea"), answer = b.dataset.gp === "answer";
+    if (!answer && !(await sbConfirm("مش هيظهر هنا تاني، والمساعد هيفضل مايعرفش إجابته لو حد سأله.", { title: "تشيل السؤال ده؟", ok: "شيله", no: "سيبه", icon: "ask" }))) return;
     if (answer && ta.value.trim().length < 2) { ta.focus(); toast("اكتب الإجابة الأول"); return; }
     row.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
     try {
@@ -7162,9 +7168,10 @@
     }
     renderWaStat();
     var dpct = Math.min(100, Math.round(me.knowledge.chars * 100 / me.knowledge.maxChars));
-    $("dataVal").textContent = fmtSize(me.knowledge.chars);
+    // words, not bytes (the CRO review), on the same steps as unitsPerMsg
+    var kch = me.knowledge.chars; $("dataVal").textContent = !kch ? "لسه فاضية" : kch <= 40000 ? "صغيرة" : kch <= 150000 ? "متوسطة" : "كبيرة";
     $("dataBar").querySelector("i").style.width = Math.max(dpct, me.knowledge.chars > 0 ? 1 : 0) + "%";
-    $("dataHint").textContent = "من أصل " + fmtSize(me.knowledge.maxChars) + " · " +
+    $("dataHint").textContent = fmtSize(kch) + " من أصل " + fmtSize(me.knowledge.maxChars) + " · الداتا الأكبر بتخلّي كل رد ياخد من رسايلك أكتر · " +
       (me.knowledge.mode === "search" ? "🔎 وضع البحث: الداتا كبيرة، فالمساعد بيدوّر فيها مع كل سؤال" : "كل الداتا بتتقري مع كل سؤال");
     $("chatLink").value = link; $("openLink").href = link;
     // settings
@@ -7443,7 +7450,13 @@
     function open(e) { if (e) e.stopPropagation(); openEditor(it.id); }
     edit.onclick = open; row.onclick = function () { open(); };
     row.onkeydown = function (e) { if (e.key === "Enter") open(); };
-    row.appendChild(ic); row.appendChild(meta); row.appendChild(edit);
+    row.appendChild(ic); row.appendChild(meta);
+    if (it.fileName && !SYNCED[it.type]) {
+      var rp = document.createElement("button"); rp.className = "btn ghost sm"; rp.type = "button"; rp.textContent = "🔄 نسخة جديدة"; rp.title = "ارفع نسخة جديدة مكان الملف ده";
+      rp.onclick = function (e) { e.stopPropagation(); upReplace = it; $("fileInput").click(); };
+      row.appendChild(rp);
+    }
+    row.appendChild(edit);
     return row;
   }
   // «داتا المتجر» with Shopify or EasyOrders linked: their products are on their own page, and the files win when both say something
@@ -7474,10 +7487,12 @@
       box.textContent = ""; shopBox.textContent = ""; $("eoData").textContent = ""; $("wooData").textContent = "";
       dnLinked(synced.length, eoItems.length, wooItems.length);
       // files
-      $("srcFilesCount").textContent = fmt(files.length);
+      $("srcFilesCount").textContent = fmt(files.length); filesNow = files;
+      $("dnMust").hidden = !!(files.length || synced.length || eoItems.length || wooItems.length || (me.shop && me.shop.status === "live"));
+      if (!loadItems.tipsSet) { loadItems.tipsSet = true; $("dnTips").open = !files.length; }   // the good-data guide open until the first data
       $("filesN").textContent = files.length ? "(" + fmt(files.length) + ")" : "";
       $("srcFilesInfo").textContent = files.length
-        ? fmt(files.length) + (files.length === 1 ? " جزء" : " أجزاء") + " · آخر تعديل " + files.map(function (f) { return f.updated; }).sort().pop().slice(0, 10)
+        ? (files.length === 1 ? "ملف أو نص واحد" : files.length === 2 ? "حاجتين" : fmt(files.length) + (files.length <= 10 ? " حاجات" : " حاجة")) + " · آخر تعديل " + files.map(function (f) { return f.updated; }).sort().pop().slice(0, 10)
         : "لسه مارفعتش حاجة";
       if (!files.length) {
         var e = document.createElement("div"); e.className = "card empty";
@@ -7497,6 +7512,9 @@
     } catch (err) { if (err.status === 401) showAuth(); else toast(err.message); }
   }
   $("addTextBtn").onclick = function () { openEditor(null); };
+  $("dnMustGo").onclick = function () { document.querySelector('[data-dtpl="products"]').click(); };
+  // «🔄 بدّل الملف» (the CRO review: the same file uploaded again = two copies with different prices, and the assistant reads both)
+  var filesNow = [], upReplace = null;
   async function openEditor(id) {
     editingId = id; setMsg("edMsg", ""); $("edDelete").hidden = !id;
     $("edTitleLbl").textContent = id ? "تعديل الداتا" : "إضافة نص";
@@ -9802,7 +9820,8 @@
     ddSecs();
     if ((current === "shopify" || current === "easyorders" || current === "woocommerce") && !hasF(current) && !sysLinked(current)) go("data");   // a store page the plan doesn't have
     var files = hasF("files");   // files: only the kinds the plan uploads
-    $("dropHint").textContent = files ? "TXT · CSV · PDF · Word (.docx) · Excel (.xlsx) — لحد 10 ميجا" : "TXT · CSV — لحد 10 ميجا";
+    var inTrial = !(me.plan && me.plan.name) && !!(me.usage && me.usage.trial);
+    $("dropHint").textContent = files ? "TXT · CSV · PDF · Word (.docx) · Excel (.xlsx) — لحد 10 ميجا" + (inTrial ? ". في التجربة كل الأنواع شغالة، وفيه باقات بترفع TXT و CSV بس" : "") : "TXT · CSV — لحد 10 ميجا";
     $("fileInput").accept = files ? ".txt,.md,.csv,.pdf,.docx,.xlsx" : ".txt,.md,.csv";
     var allStyles = hasF("styles");   // the chat's look: the shapes the plan has
     document.querySelectorAll(".sty").forEach(function (c) { c.classList.toggle("pv-off", !allStyles && FREE_STYLES.indexOf(c.dataset.style) < 0); });
@@ -10678,30 +10697,44 @@
     finally { $("edSave").disabled = false; }
   };
   $("edDelete").onclick = async function () {
-    if (!editingId || !(await sbConfirm("مش هينفع ترجعه.", { title: "تمسح الجزء ده؟", ok: "امسحه", no: "سيبه", danger: true }))) return;
+    if (!editingId || !(await sbConfirm("مش هينفع ترجعه.", { title: "تمسح «" + ($("edTitle").value.trim() || "ده") + "»؟", ok: "امسحه", no: "سيبه", danger: true }))) return;
     try { await api("api/knowledge.ashx?action=delete", { method: "POST", json: { id: editingId } }); $("editor").hidden = true; toast("اتمسح"); loadItems(); refreshMe(); }
     catch (err) { setMsg("edMsg", err.message); }
   };
   var drop = $("drop");
-  drop.onclick = function () { $("fileInput").click(); };
+  // a plain upload, not the last «🔄 نسخة جديدة» the picker was closed on. The input sits inside the drop zone, so its own click (from
+  // «🔄 نسخة جديدة») bubbles here: that one is left alone
+  drop.onclick = function (e) { if (e && e.target === $("fileInput")) return; upReplace = null; $("fileInput").click(); };
+  $("fileInput").addEventListener("cancel", function () { upReplace = null; });
   $("fileInput").onchange = function () { if (this.files[0]) upload(this.files[0]); this.value = ""; };
   ["dragenter", "dragover"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("over"); }); });
   ["dragleave", "drop"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("over"); }); });
-  drop.addEventListener("drop", function (e) { var f = e.dataTransfer.files[0]; if (f) upload(f); });
+  drop.addEventListener("drop", function (e) { var f = e.dataTransfer.files[0]; upReplace = null; if (f) upload(f); });
   async function upload(file) {
     if (locks.files && /\.(pdf|docx|xlsx)$/i.test(file.name)) {   // the plan doesn't include these
       if (hasF("files")) openLock("files"); else setMsg("upMsg", "باقتك بترفع ملفات TXT و CSV، أو اكتب النص بنفسك من «✍️ اكتب نص جديد».");
       return;
     }
     if (file.size > 10 * 1024 * 1024) { setMsg("upMsg", "الملف أكبر من 10 ميجا."); return; }
+    var rep0 = upReplace; upReplace = null;
+    if (!rep0) {
+      var same = filesNow.filter(function (x) { return x.fileName && x.fileName.toLowerCase() === file.name.toLowerCase(); })[0];
+      if (same) {
+        var ans = await SbDialog.ask({ title: "فيه ملف بنفس الاسم", icon: "ask", ok: "🔄 بدّله بالجديد", no: "ضيفه جنبه",
+          text: "«" + same.title + "» اترفع قبل كده من ملف بنفس الاسم. لو الأسعار أو المعلومات اتغيرت، بدّله عشان المساعد مايقراش نسختين مختلفين." });
+        if (ans === null) return;
+        if (ans) rep0 = same;
+      }
+    }
     setMsg("upMsg", (/\.pdf$/i.test(file.name) ? "بنقرا الـ PDF بالذكاء الاصطناعي، ممكن ياخد دقيقة… ⏳" : "بنقرا الملف… ⏳"), true); upSee();
     var firstData = !(me.knowledge && me.knowledge.items > 0);
     var fd = new FormData(); fd.append("file", file);
-    var title = $("upTitle").value.trim(); if (title) fd.append("title", title);
+    var title = $("upTitle").value.trim() || (rep0 ? rep0.title : ""); if (title) fd.append("title", title);
     try {
       var it = await api("api/knowledge.ashx?action=upload", { method: "POST", form: fd });
+      if (rep0) { try { await api("api/knowledge.ashx?action=delete", { method: "POST", json: { id: rep0.id } }); } catch (e) { } }   // the old copy goes once the new one is in
       var note = vagueName(it.title) ? " 💡 الاسم \"" + it.title + "\" مش واضح، دوس \"عرض / تعديل\" وسمّيه باسم بيوصف محتواه." : " افتحه وراجع النص لو حابب.";
-      setMsg("upMsg", "✅ اتضاف \"" + it.title + "\" (" + fmt(it.chars) + " حرف)." + note, true);
+      setMsg("upMsg", (rep0 ? "✅ اتبدّل \"" + it.title + "\" بالنسخة الجديدة (" : "✅ اتضاف \"" + it.title + "\" (") + fmt(it.chars) + " حرف)." + note, true);
       $("upTitle").value = ""; loadItems(); refreshMe(); upSee();
       if (firstData) askTry();
     } catch (err) { setMsg("upMsg", err.message); upSee(); if (err.status === 507) refreshMe(); }
