@@ -1,17 +1,21 @@
 // Phase 7: «سيرفر الواتساب», api/wa-admin.ashx (WhatsAppAdminHandler in WhatsApp.cs, WaBridge.cs), the same as admin.html's
-// data-page="wa":
-//   - the bar on top: the server down («سيرفر الواتساب مش بيرد …») or numbers that lost their phone
-//   - «سيرفر الواتساب»: the address and the secret (POST bridge {url, secret}; an empty secret keeps the saved one),
-//     «🔌 جرّب الاتصال» (bridge-test): its 3 steps, the version, the RAM, the numbers out of the maximum
-//   - «حالة السيرفر» (WaBridge.WatchJson, checked by itself every 3 minutes), the prices (settings {price} / {multiPrice})
-//   - «متاجر مستنية رقم» with their ticket
-//   - «الأرقام على السيرفر»: assign {instance, storeId}, unassign {instance, logout}, delete {instance} (a free number only)
+// data-page="wa". In tabs since 2026-12-04 (the user: too much on one page), like the web's #waTabs:
+//   «📱 الأرقام»       the bar on top (the server down / numbers that lost their phone), «متاجر مستنية رقم» with their ticket,
+//                      «الأرقام على السيرفر» 10 a page from the server (?page=&f=&q= on every call, so every answer is the page on
+//                      screen), the kind with its count (مربوط / مستني QR / اتفصل / خدمته خلصت / من غير متجر) and the search;
+//                      assign {instance, storeId}, delete {instance} (a free number only), and «فك» = unassign {instance, logout, tell}:
+//                      the admin reads the WhatsApp message its owner gets from Sellybot's number first (GET unlink-preview&instance=)
+//                      and may take it off without it («شيله من غير رسالة» = tell:false)
+//   «📜 سجل الفك»      unlinks.dart (WaUnlinks.cs): every number taken off a store, what it had, the message, and now
+//   «⚙️ السيرفر»       (the prices too; short so the three tabs fit a phone) the address and the secret (POST bridge {url, secret}; an empty secret keeps the saved one), «🔌 جرّب الاتصال»
+//                      (bridge-test), «حالة السيرفر» (WaBridge.WatchJson, every 3 minutes), the prices (settings {price} / {multiPrice})
 // Every POST answers with the whole state, shown as it is (like renderWa). The QR is never shown here: the owner scans it.
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/live.dart';
 import '../../ui/kit.dart';
+import 'unlinks.dart';
 import 'widgets.dart';
 
 /// a number's state on the server, in the web's words (WB_ST): its colour and its text
@@ -25,6 +29,9 @@ const _states = {
   'STOPPED': ('', 'مستني صاحب المتجر يطلب الـ QR'),
 };
 
+/// the numbers' kinds (WhatsAppAdminHandler.Kinds), in the web's #waF order and words
+const _kinds = {'all': 'الكل', 'linked': 'مربوط', 'waiting': 'مستني QR', 'lost': 'اتفصل', 'ended': 'خدمته خلصت', 'nostore': 'من غير متجر'};
+
 Color _tone(Sb s, String k) => k == 'ok' ? s.ok : k == 'warn' ? s.warn : k == 'err' ? s.err : s.muted;
 
 /// "من ٥ دقيقة" (or "—" when it never happened), like wbAgo on the web
@@ -36,8 +43,9 @@ class WaScreen extends StatefulWidget {
   State<WaScreen> createState() => _WaScreenState();
 }
 
-class _WaScreenState extends State<WaScreen> {
+class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin {
   final key = GlobalKey<LoadViewState<Json>>();
+  late final tabs = TabController(length: 3, vsync: this);
 
   /// the state an action answered with (newer than what LoadView loaded; cleared by the next load)
   Json? fresh;
@@ -49,16 +57,31 @@ class _WaScreenState extends State<WaScreen> {
   String msg = '';
   bool msgOk = false;
 
+  /// the numbers' page, kind and search (the web's waPage / waF / #waQ), sent with every call
+  int page = 1;
+  String f = 'all', q = '';
+
+  /// the tabs' counts: every number on the server, every number in «سجل الفك»
+  int nAll = 0, nLog = 0;
+
+  /// bumped after a «فك» so «سجل الفك» loads again
+  int logStamp = 0;
+
+  final scroll = ScrollController();
   final url = TextEditingController(), secret = TextEditingController(), price = TextEditingController(), multi = TextEditingController();
   final _was = <TextEditingController, String>{};
 
   @override
   void dispose() {
+    tabs.dispose();
+    scroll.dispose();
     for (final c in [url, secret, price, multi]) {
       c.dispose();
     }
     super.dispose();
   }
+
+  Map<String, String> get _qs => {'page': '$page', 'f': f, 'q': q};
 
   /// a field takes the server's value unless the admin has typed something else in it since ([force]: the one just saved)
   void _set(TextEditingController c, String v, {bool force = false}) {
@@ -72,25 +95,50 @@ class _WaScreenState extends State<WaScreen> {
     _set(multi, d.i('multiPrice') > 0 ? '${d.i('multiPrice')}' : '', force: saved == multi);
   }
 
+  /// the page, the kind and the counts as the server answered them (it moves a page that is past the end back)
+  void _took(Json d) {
+    page = d.i('page', 1);
+    if (_kinds.containsKey(d.s('f'))) f = d.s('f');
+    nAll = d.i('all');
+    nLog = d.i('unlinks');
+  }
+
   Future<Json> _load() async {
-    final d = asJson(await Api.I.get('wa-admin.ashx'));
-    fresh = null;
+    final d = asJson(await Api.I.get('wa-admin.ashx', q: _qs));
+    if (mounted) {
+      setState(() {
+        fresh = null;
+        _took(d);
+      });
+    }
     _fill(d);
     return d;
   }
 
-  /// POST ?action=…: the answer is the whole page again
+  /// POST ?action=…: the answer is the whole page again (the numbers' page, kind and search with it)
   Future<Json> _post(String action, Json body, {TextEditingController? saved}) async {
-    final d = asJson(await Api.I.post('wa-admin.ashx', body, q: {'action': action}));
+    final d = asJson(await Api.I.post('wa-admin.ashx', body, q: {'action': action, ..._qs}));
     if (mounted) {
       setState(() {
         fresh = d;
+        _took(d);
         if (d.has('test')) test = d.m('test');
       });
       _fill(d, saved: saved);
     }
     Badges.I.refresh();
     return d;
+  }
+
+  /// another page / kind / search: loaded with the old list still on screen (LoadView keeps it while it loads)
+  void _list({int? toPage, String? kind, String? search}) {
+    setState(() {
+      if (kind != null) f = kind;
+      if (search != null) q = search;
+      page = toPage ?? 1;
+    });
+    key.currentState?.reload();
+    if (scroll.hasClients) scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
   }
 
   void _say(String text, [bool ok = false]) => setState(() {
@@ -127,34 +175,95 @@ class _WaScreenState extends State<WaScreen> {
     }
   }
 
+  Widget _tab(String t, int n) => Tab(child: Row(mainAxisSize: MainAxisSize.min, children: [Text(t), TabCount(n)]));
+
   @override
   Widget build(BuildContext context) {
+    final s = Sb.of(context);
     return SbPage(
       title: 'سيرفر الواتساب',
       actions: [IconButton(tooltip: 'تحديث', icon: const Icon(Icons.refresh_rounded), onPressed: () => key.currentState?.reload())],
+      bottom: TabBar(
+        controller: tabs,
+        isScrollable: true,
+        tabAlignment: TabAlignment.start,
+        labelColor: s.brand,
+        unselectedLabelColor: s.muted,
+        indicatorColor: s.brand,
+        labelStyle: const TextStyle(fontFamily: 'Plex', fontWeight: FontWeight.w700, fontSize: 14.5),
+        unselectedLabelStyle: const TextStyle(fontFamily: 'Plex', fontWeight: FontWeight.w500, fontSize: 14.5),
+        tabs: [_tab('📱 الأرقام', nAll), _tab('📜 سجل الفك', nLog), const Tab(text: '⚙️ السيرفر')],
+      ),
       body: LoadView<Json>(
         key: key,
         load: _load,
-        builder: (context, data, reload) => _page(context, fresh ?? data),
+        // each tab pulls to refresh on its own (a RefreshIndicator around the tabs never hears their lists)
+        refresh: false,
+        builder: (context, data, reload) {
+          final d = fresh ?? data;
+          return TabBarView(controller: tabs, children: [
+            _numbersTab(context, d, reload),
+            UnlinkLog(stamp: logStamp, onCount: (n) {
+              if (n != nLog) setState(() => nLog = n);
+            }),
+            RefreshIndicator(
+              onRefresh: reload,
+              child: Items([
+                ?_warn(context, d),
+                _server(context, d),
+                _health(context, d),
+                _prices(context, d),
+              ]),
+            ),
+          ]);
+        },
       ),
     );
   }
 
-  Widget _page(BuildContext context, Json d) {
+  /// the bar on top of every page on the web (wbWarn): the server down, or numbers that lost their phone
+  Widget? _warn(BuildContext context, Json d) {
     final s = Sb.of(context);
     final w = d.m('bridge').m('watch');
-    final waiting = d.ls('waiting');
-    return Items([
-      // the bar on top of every page on the web (wbWarn)
-      if (w.s('downSince').isNotEmpty)
-        Note('سيرفر الواتساب مش بيرد ${ago(w.s('downSince'))}. رسايل الواتساب مش بتوصل ومش بتطلع لحد ما يرجع.', color: s.err, icon: '📵')
-      else if (w.i('lost') > 0)
-        Note('${fmt(w.i('lost'))} رقم واتساب اتفصل من الموبايل. أصحاب المتاجر شايفين تنبيه يربطوه تاني بالـ QR.', color: s.warn, icon: '📵'),
-      _server(context, d),
-      _health(context, d),
-      _prices(context, d),
-      if (waiting.isNotEmpty) _waiting(context, waiting),
-      Section(title: 'الأرقام على السيرفر', children: _numbers(context, d)),
+    if (w.s('downSince').isNotEmpty) return Note('سيرفر الواتساب مش بيرد ${ago(w.s('downSince'))}. رسايل الواتساب مش بتوصل ومش بتطلع لحد ما يرجع.', color: s.err, icon: '📵');
+    if (w.i('lost') > 0) return Note('${fmt(w.i('lost'))} رقم واتساب اتفصل من الموبايل. أصحاب المتاجر شايفين تنبيه يربطوه تاني بالـ QR.', color: s.warn, icon: '📵');
+    return null;
+  }
+
+  // ---------- «📱 الأرقام» ----------
+  Widget _numbersTab(BuildContext context, Json d, Future<void> Function() reload) {
+    final waiting = d.ls('waiting'), c = d.m('counts');
+    final ready = d.b('tokenSet') && d.s('error').isEmpty;
+    return Column(children: [
+      if (ready) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: SearchBox(hint: 'اسم المتجر أو الرقم', initial: q, onChanged: (v) => _list(search: v)),
+        ),
+        Chips<String>(
+          values: _kinds.keys.toList(),
+          selected: f,
+          label: (k) => _kinds[k]!,
+          count: (k) => c.i(k),
+          onSelect: (k) => _list(kind: k),
+        ),
+      ],
+      Expanded(
+        child: RefreshIndicator(
+          onRefresh: reload,
+          child: ListView(
+            controller: scroll,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 96),
+            children: [
+              if (_warn(context, d) case final w?) ...[w, const SizedBox(height: 12)],
+              if (waiting.isNotEmpty) ...[_waiting(context, waiting), const SizedBox(height: 12)],
+              ..._numbers(context, d),
+              if (ready) PageNav(page: d.i('page', 1), pages: d.i('pages', 1), total: d.i('total'), say: (n) => '${fmt(n)} رقم', onGo: (p) => _list(toPage: p)),
+            ],
+          ),
+        ),
+      ),
     ]);
   }
 
@@ -291,6 +400,7 @@ class _WaScreenState extends State<WaScreen> {
     return Expand(
       title: 'الأسعار',
       sub: 'الخدمة ${money(d.n('price'))} في الشهر · الرقم ${money(d.n('multiPrice'))} لما يبقى أكتر من رقم',
+      open: true,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         one(
             price,
@@ -338,13 +448,14 @@ class _WaScreenState extends State<WaScreen> {
     );
   }
 
-  // ---------- «الأرقام على السيرفر» ----------
+  // ---------- «الأرقام على السيرفر» (this page of them) ----------
   List<Widget> _numbers(BuildContext context, Json d) {
     if (!d.b('tokenSet')) return const [CardBox(child: EmptyState('احفظ عنوان السيرفر ومفتاحه الأول', icon: '🔑'))];
     if (d.s('error').isNotEmpty) return [CardBox(child: EmptyState(d.s('error'), icon: '⚠️'))];
     final list = d.ls('instances');
+    if (list.isEmpty && d.i('all') > 0) return [CardBox(child: EmptyState('مفيش أرقام ${q.isNotEmpty ? 'بالاسم أو الرقم ده' : 'من النوع ده'}', icon: '🔍'))];
     if (list.isEmpty) return const [CardBox(child: EmptyState('مفيش أرقام على السيرفر لسه. أول ما صاحب متجر يدوس «اربط واتساب المتجر» هيظهر هنا.', icon: '📱'))];
-    return [for (final i in list) _number(context, d, i)];
+    return [for (final i in list) Padding(padding: const EdgeInsets.only(bottom: 10), child: _number(context, d, i))];
   }
 
   Widget _number(BuildContext context, Json d, Json i) {
@@ -353,6 +464,7 @@ class _WaScreenState extends State<WaScreen> {
     final st = _states[status.toUpperCase()] ?? ('', status.isEmpty ? 'مش معروف' : status);
     final sid = i.i('storeId'), until = i.s('waUntil');
     return CardBox(
+      key: ValueKey('wa-${i.s('id')}'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
@@ -362,7 +474,7 @@ class _WaScreenState extends State<WaScreen> {
             ]),
           ),
           const SizedBox(width: 8),
-          Pill(st.$2, color: _tone(s, st.$1)),
+          Flexible(child: Pill(st.$2, color: _tone(s, st.$1))),
         ]),
         const SizedBox(height: 6),
         InfoRow('الموبايل المربوط',
@@ -375,7 +487,7 @@ class _WaScreenState extends State<WaScreen> {
         else if (sid > 0 && until.isNotEmpty && !i.b('always'))
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text('الخدمة لحد ${date(until)}', style: TextStyle(color: s.muted, fontSize: 13)),
+            child: Text('${i.b('free') ? '🎁 الأيام المجانية لحد' : 'الخدمة لحد'} ${date(until)}', style: TextStyle(color: s.muted, fontSize: 13)),
           ),
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -405,17 +517,56 @@ class _WaScreenState extends State<WaScreen> {
     if (mounted) toast(context, 'الرقم اتخصص للمتجر. صاحب المتجر هيلاقي الـ QR في لوحته.');
   }
 
+  /// «فك» (the web's unassignWa): delete it from the server too?, then the message its owner gets from Sellybot's number
+  /// (the user, 2026-12-04): read first, and «شيله من غير رسالة» takes it off without it. When it can't go now (no phone,
+  /// «وقف», Sellybot's number down) the admin is told why, and it waits in «📜 سجل الفك» with «ابعتها تاني».
   Future<void> _unassign(Json i) async {
+    final store = i.s('store');
     final logout = await askTwoWays(context,
         title: 'تحذف الرقم من السيرفر كمان؟',
         body: 'لو حذفته، الموبايل هيتفك والرقم هيتمسح. لو سبته هيفضل على السيرفر من غير متجر، وتقدر تخصّصه لمتجر تاني.',
         ok: 'احذفه',
         no: 'سيبه على السيرفر');
     if (logout == null || !mounted) return;
-    final go = await confirm(context, title: 'تشيل الرقم من «${i.s('store')}»؟', body: 'المساعد هيبطّل يرد عليه.', ok: 'شيله', cancel: 'سيبه', danger: true);
-    if (!go) return;
-    await _post('unassign', {'instance': i.s('id'), 'logout': logout});
-    if (mounted) toast(context, logout ? 'الرقم اتشال من المتجر واتحذف.' : 'الرقم اتشال من المتجر.');
+    Json? pv;
+    try {
+      pv = asJson(await Api.I.get('wa-admin.ashx', q: {'action': 'unlink-preview', 'instance': i.s('id')}));
+    } catch (_) {}
+    if (!mounted) return;
+    var tell = true;
+    if (pv != null && pv.s('to').isNotEmpty) {
+      final ans = await askTwoWays(context,
+          title: 'تشيل الرقم من «$store»؟',
+          body: 'المساعد هيبطّل يرد عليه، والرسالة دي هتروح لصاحب المتجر على ${waLocal(pv.s('to'))} من رقم Sellybot:',
+          quote: pv.s('text'),
+          ok: 'شيله وابعت الرسالة',
+          no: 'شيله من غير رسالة');
+      if (ans == null) return;
+      tell = ans;
+    } else {
+      final why = pv?.s('why') ?? '';
+      final go = await confirm(context,
+          title: 'تشيل الرقم من «$store»؟',
+          body: 'المساعد هيبطّل يرد عليه.${why.isNotEmpty ? '\n\nومش هتروح رسالة لصاحب المتجر دلوقتي: $why. هتلاقيها في «📜 سجل الفك» وتقدر تبعتها من هناك بعدين.' : ''}',
+          ok: 'شيله',
+          cancel: 'سيبه',
+          danger: true);
+      if (!go) return;
+    }
+    final d = await _post('unassign', {'instance': i.s('id'), 'logout': logout, 'tell': tell});
+    if (!mounted) return;
+    setState(() => logStamp++);
+    final told = d.ls('told');
+    final m = told.isEmpty ? <String, dynamic>{} : told.first;
+    final done = logout ? 'الرقم اتشال من المتجر واتحذف' : 'الرقم اتشال من المتجر';
+    switch (m.s('state')) {
+      case 'sending':
+        toast(context, '$done، والرسالة رايحة لصاحبه على ${waLocal(m.s('to'))} ✅');
+      case 'failed':
+        toast(context, '$done، بس الرسالة ماراحتش: ${m.s('why')}. تقدر تبعتها من «📜 سجل الفك».', error: true);
+      default:
+        toast(context, '$done من غير رسالة.');
+    }
   }
 
   Future<void> _delete(Json i) async {

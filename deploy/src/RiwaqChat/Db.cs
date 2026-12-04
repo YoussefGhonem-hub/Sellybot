@@ -1300,6 +1300,21 @@ BEGIN
   UPDATE dbo.Plans SET Features = REPLACE(Features, N'Shopify أو EasyOrders', N'Shopify أو EasyOrders أو WooCommerce')
     WHERE Features LIKE N'%Shopify أو EasyOrders%' AND Features NOT LIKE N'%WooCommerce%';
   INSERT INTO dbo.Migrations(Name) VALUES ('woocommerce');
+END
+-- ---------- «📜 سجل الفك» (WaUnlinks.cs, 2026-12-04, the user): every number the admin took off a store in «سيرفر الواتساب», what
+-- the store had then (Kind: free / paid / running and its dates), and the WhatsApp message that told its owner
+IF OBJECT_ID('dbo.WaUnlinks') IS NULL
+BEGIN
+  CREATE TABLE dbo.WaUnlinks(
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    StoreId INT NOT NULL REFERENCES dbo.Stores(Id) ON DELETE CASCADE,
+    StoreName NVARCHAR(200) NOT NULL, Slug NVARCHAR(100) NULL,
+    Instance NVARCHAR(150) NOT NULL, Number NVARCHAR(30) NULL, Extra BIT NOT NULL DEFAULT 0,
+    Kind NVARCHAR(10) NOT NULL, WaUntil DATETIME2 NULL, FreeUntil DATETIME2 NULL, ServiceUntil DATETIME2 NULL,
+    Deleted BIT NOT NULL DEFAULT 0, AdminId INT NULL,
+    MsgTo NVARCHAR(30) NULL, MsgState NVARCHAR(10) NULL, MsgNote NVARCHAR(300) NULL, MsgText NVARCHAR(MAX) NULL, MsgAt DATETIME2 NULL,
+    At DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME());
+  CREATE INDEX IX_WaUnlinks_Store ON dbo.WaUnlinks(StoreId);
 END";
     }
 }

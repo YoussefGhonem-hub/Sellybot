@@ -1531,7 +1531,14 @@ ELSE
                     if (!ok) { Web.Error(res, 401, "not_logged_in"); return; }
 
                     string action = (req.QueryString["action"] ?? "").ToLowerInvariant();
-                    if (req.HttpMethod == "GET") { Web.Json(res, 200, action == "site" ? await SiteState(c, req) : await State(c, req)); return; }
+                    if (req.HttpMethod == "GET")
+                    {
+                        // «📜 سجل الفك» (WaUnlinks.cs): 10 a page; and the dialog before «فك»: what the owner will be told, and to which number
+                        if (action == "history") { Web.Json(res, 200, WaUnlinks.History(c, QInt(req, "page", 1), req.QueryString["k"], req.QueryString["q"])); return; }
+                        if (action == "unlink-preview") { Web.Json(res, 200, WaUnlinks.Preview(c, (req.QueryString["instance"] ?? "").Trim())); return; }
+                        Web.Json(res, 200, action == "site" ? await SiteState(c, req) : await State(c, req));
+                        return;
+                    }
                     if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }
                     var b = Web.Body(req, 4000);
 
@@ -1679,11 +1686,28 @@ ELSE
                         var inst = (Web.Str(b, "instance", 150) ?? "").Trim();
                         object lo; bool logout = b.TryGetValue("logout", out lo) && lo is bool && (bool)lo;
                         if (inst.Length == 0) { Web.Error(res, 400, "bad_request"); return; }
+                        // tell (the user, 2026-12-04): the owner hears of it on WhatsApp from Sellybot's number; an app that doesn't say means yes
+                        object tl; bool tell = !(b.TryGetValue("tell", out tl) && tl is bool && !(bool)tl);
+                        var holders = WaUnlinks.Holders(c, inst);   // read before the number leaves them: «📜 سجل الفك» keeps who had it
                         using (var cmd = Db.Cmd(c, @"UPDATE dbo.Stores SET WaInstance=NULL, WaNumber=NULL, WaStatus=NULL, WaEnabled=0, WaLastAt=NULL WHERE WaInstance=@i AND WaToken IS NULL;
                             UPDATE dbo.WaLines SET Instance=NULL, Number=NULL, Status=NULL WHERE Instance=@i;", "@i", inst)) cmd.ExecuteNonQuery();
                         // logout: on our server the number is deleted (nobody else would use it), on Wapilot the phone is logged out
-                        if (logout) try { await Wapilot.Release(token2, inst); } catch (WaException ex) { if (ex.Status != 404) { Web.Error(res, 400, "wapilot", ex.Message); return; } }
-                        Web.Json(res, 200, await State(c, req));
+                        string releaseWhy = null;
+                        if (logout) try { await Wapilot.Release(token2, inst); } catch (WaException ex) { if (ex.Status != 404) releaseWhy = ex.Message; }
+                        var told = WaUnlinks.Record(c, holders, inst, logout && releaseWhy == null, adminId, tell);
+                        if (releaseWhy != null) { Web.Error(res, 400, "wapilot", "الرقم اتشال من المتجر، بس ماتحذفش من السيرفر: " + releaseWhy); return; }
+                        var d = await State(c, req);
+                        d["told"] = told;
+                        Web.Json(res, 200, d);
+                        return;
+                    }
+                    if (action == "unlink-resend")
+                    {
+                        var id = Web.Int(b, "id");
+                        if (!id.HasValue) { Web.Error(res, 400, "bad_request"); return; }
+                        var why = WaUnlinks.Resend(c, id.Value);
+                        if (why != null) { Web.Error(res, 400, "cant_send", why); return; }
+                        Web.Json(res, 200, new Dictionary<string, object> { { "ok", true } });
                         return;
                     }
                     Web.Error(res, 400, "bad_action");
@@ -1719,7 +1743,7 @@ ELSE
             // every store, for the "assign to" list, with what it uses now and until when its WhatsApp service runs
             var stores = new List<Dictionary<string, object>>();
             var byInstance = new Dictionary<string, Dictionary<string, object>>(StringComparer.OrdinalIgnoreCase);
-            using (var cmd = Db.Cmd(c, "SELECT Id, Slug, Name, WaInstance, CASE WHEN WaToken IS NULL THEN 0 ELSE 1 END AS Own, PlanId, PlanEndsAt, NextPlanId, ISNULL(NextDays,0) AS NextDays, WaUntil, IsAdmin FROM dbo.Stores ORDER BY Name"))
+            using (var cmd = Db.Cmd(c, "SELECT Id, Slug, Name, WaInstance, CASE WHEN WaToken IS NULL THEN 0 ELSE 1 END AS Own, PlanId, PlanEndsAt, NextPlanId, ISNULL(NextDays,0) AS NextDays, WaUntil, WaFreeUntil, IsAdmin FROM dbo.Stores ORDER BY Name"))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
                 {
@@ -1731,12 +1755,16 @@ ELSE
                         planEnds = planEnds.Value.AddDays(Convert.ToInt32(r["NextDays"]));
                     else if (!Billing.PlanHasWa(r["PlanId"] as int?)) planEnds = null;
                     if (planEnds.HasValue && planEnds.Value > DateTime.UtcNow && (!until.HasValue || planEnds.Value > until.Value)) until = planEnds;
+                    // the free WhatsApp days count too (WaAccount.InFree): «خدمته خلصت» only once they're over as well (2026-12-04)
+                    var freeEnds = r["WaFreeUntil"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["WaFreeUntil"], DateTimeKind.Utc);
+                    bool inFree = freeEnds.HasValue && freeEnds.Value > DateTime.UtcNow && (!until.HasValue || freeEnds.Value > until.Value);
+                    if (inFree) until = freeEnds;
                     var st = new Dictionary<string, object> {
                         { "id", (int)r["Id"] }, { "slug", (string)r["Slug"] }, { "name", (string)r["Name"] },
                         { "instance", r["WaInstance"] as string ?? "" }, { "own", Convert.ToInt32(r["Own"]) == 1 && r["WaInstance"] != DBNull.Value },
                         { "paid", r["PlanId"] != DBNull.Value && r["PlanEndsAt"] != DBNull.Value && (DateTime)r["PlanEndsAt"] >= DateTime.UtcNow },
                         { "service", (bool)r["IsAdmin"] || (until.HasValue && until.Value > DateTime.UtcNow) }, { "always", (bool)r["IsAdmin"] },
-                        { "waUntil", until.HasValue ? until.Value.ToString("o") : "" } };
+                        { "waUntil", until.HasValue ? until.Value.ToString("o") : "" }, { "free", inFree } };
                     stores.Add(st);
                     if (r["WaInstance"] != DBNull.Value && Convert.ToInt32(r["Own"]) == 0) byInstance[(string)r["WaInstance"]] = st;
                 }
@@ -1756,6 +1784,7 @@ ELSE
                 }
             foreach (var st in stores) { int k; lineCount.TryGetValue((int)st["id"], out k); st["extra"] = k; }
             if (bridge) d["bridge"] = new Dictionary<string, object> { { "url", WaBridge.Url(c) }, { "secretSet", token != null }, { "watch", WaBridge.WatchJson(c) } };
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.WaUnlinks")) d["unlinks"] = (int)cmd.ExecuteScalar();   // «📜 سجل الفك»'s tab
             if (token == null) return d;
             if (!bridge) d["webhookUrl"] = WaAccount.PlatformHookUrl(req, c);
             // tickets from owners who found no free number (for their main number, or an extra one)
@@ -1773,7 +1802,7 @@ ELSE
             try
             {
                 var reserved = WaAccount.Reserved(c);
-                d["instances"] = (await Wapilot.Instances(token)).Select(i =>
+                var all = (await Wapilot.Instances(token)).Select(i =>
                 {
                     Dictionary<string, object> st; byInstance.TryGetValue(i.Id, out st);
                     return new Dictionary<string, object> {
@@ -1782,11 +1811,41 @@ ELSE
                         { "storeId", st == null ? (object)null : st["id"] }, { "store", st == null ? "" : st["name"] },
                         { "line", st != null && st.ContainsKey("line") ? st["line"] : null },   // one of the store's extra numbers (WaLines.cs)
                         // the store's WhatsApp service: a number whose store stopped paying can go back to the pool (or not be renewed on Wapilot)
-                        { "service", st == null ? (object)null : st["service"] }, { "always", st != null && (bool)st["always"] }, { "waUntil", st == null ? "" : st["waUntil"] } };
+                        { "service", st == null ? (object)null : st["service"] }, { "always", st != null && (bool)st["always"] }, { "waUntil", st == null ? "" : st["waUntil"] },
+                        { "free", st != null && (bool)st["free"] } };
                 }).ToList();
+                Page(d, all, req);
             }
-            catch (WaException ex) { d["instances"] = new List<object>(); d["error"] = ex.Message; }
+            catch (WaException ex) { d["instances"] = new List<object>(); d["error"] = ex.Message; Page(d, new List<Dictionary<string, object>>(), req); }
             return d;
         }
+
+        // «الأرقام على السيرفر» (the user, 2026-12-04: «لازم يبقى فيه paggination 10 items server side»): which kind (f), a store's
+        // name / number / id (q), and the page; the counts of each kind for the filter's buttons (with the search, without the kind)
+        public const int PerPage = 10;
+        static readonly string[] Kinds = { "all", "linked", "waiting", "lost", "ended", "nostore" };
+        static string KindOf(Dictionary<string, object> i)
+        {
+            var st = ((string)i["status"] ?? "").ToUpperInvariant();
+            if (i["storeId"] != null && Equals(i["service"], false)) return "ended";
+            if (i["storeId"] == null) return "nostore";
+            if (WaAccount.Linked(st)) return "linked";
+            if (st == "LOGGED_OUT" || st == "FAILED") return "lost";
+            return "waiting";
+        }
+        static void Page(Dictionary<string, object> d, List<Dictionary<string, object>> all, HttpRequest req)
+        {
+            string f = (req.QueryString["f"] ?? "all").ToLowerInvariant(), q = (req.QueryString["q"] ?? "").Trim().ToLowerInvariant();
+            if (Array.IndexOf(Kinds, f) < 0) f = "all";
+            string qd = WaChat.Digits(q) ?? "";
+            var found = all.Where(i => q.Length == 0 || ((string)i["store"] ?? "").ToLowerInvariant().Contains(q) || ((string)i["id"] ?? "").ToLowerInvariant().Contains(q)
+                || (qd.Length >= 4 && ((string)i["number"] ?? "").Contains(qd.StartsWith("0") ? qd.Substring(1) : qd))).ToList();
+            var counts = Kinds.ToDictionary(k => k, k => (object)(k == "all" ? found.Count : found.Count(i => KindOf(i) == k)));
+            var list = f == "all" ? found : found.Where(i => KindOf(i) == f).ToList();
+            int pages = Math.Max(1, (list.Count + PerPage - 1) / PerPage), page = Math.Max(1, Math.Min(QInt(req, "page", 1), pages));
+            d["instances"] = list.Skip((page - 1) * PerPage).Take(PerPage).ToList();
+            d["total"] = list.Count; d["all"] = all.Count; d["page"] = page; d["pages"] = pages; d["perPage"] = PerPage; d["f"] = f; d["counts"] = counts;
+        }
+        static int QInt(HttpRequest req, string name, int dflt) { int v; return int.TryParse(req.QueryString[name], out v) ? v : dflt; }
     }
 }

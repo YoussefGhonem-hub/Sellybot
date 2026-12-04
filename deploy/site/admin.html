@@ -421,6 +421,29 @@
   .st-pg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}.st-pg .hint{margin:0 0 0 auto}
   .st-pg button{min-width:36px;height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer}
   .st-pg button.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}.st-pg button:disabled{opacity:.4;cursor:default}.st-pg .gap{color:var(--muted);padding:0 2px}
+  /* «سيرفر الواتساب» in tabs (2026-12-04): the counts on the tabs, the filter with its counts, «📜 سجل الفك» */
+  .wa-tabs{margin-top:0}.wa-tabs .n{display:inline-block;min-width:18px;padding:0 6px;margin-inline-start:4px;border-radius:9px;background:var(--brand);color:#fff;font-size:11.5px;line-height:18px;text-align:center}
+  .wa-bar{margin-top:6px;flex-wrap:wrap;gap:8px}.wa-bar input[type=search],.wl-bar input[type=search]{width:auto;flex:0 1 260px;min-width:170px;margin:0}
+  .wa-f,.wl-bar .seg{margin:10px 0 12px;flex-wrap:wrap}.wa-f b:not(:empty),#wlK b:not(:empty){margin-inline-start:6px;font-weight:600;opacity:.75;font-size:12px}
+  .wl-bar{gap:10px;flex-wrap:wrap;align-items:center}.wl-bar .seg{margin:0}
+  .wl-tbl td{vertical-align:top}.wl-tbl .wl-msg{max-width:260px}.wl-tbl .pill{white-space:normal}
+  .wl-st{display:block;margin-top:4px;font-size:12.5px}.wl-st.err{color:var(--err)}
+  .wa-f b:not(:empty),#wlK b:not(:empty){color:var(--brand);opacity:1;font-weight:700}
+  /* phones: each number / each history row is a card, the column name over its value, «فك» in reach without sliding the table */
+  @media (max-width:700px){
+    .wa-tbl,.wl-tbl{display:block;min-width:0}
+    .wa-tbl thead,.wl-tbl thead{display:none}
+    .wa-tbl tbody,.wl-tbl tbody{display:block}
+    .wa-tbl tr,.wl-tbl tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px;padding:14px;border-bottom:1px solid var(--line)}
+    .wa-tbl tr:last-child,.wl-tbl tr:last-child{border-bottom:0}
+    .wa-tbl td,.wl-tbl td{display:block;padding:0;border:0;min-width:0}
+    .wa-tbl td.full,.wl-tbl td.full,.wa-tbl td[colspan],.wl-tbl td[colspan]{grid-column:1/-1}
+    .wa-tbl td[data-l]::before,.wl-tbl td[data-l]::before{content:attr(data-l);display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:3px}
+    .wa-tbl select{width:100%;min-width:0!important}.wa-tbl .pill{white-space:normal;max-width:100%}
+    .wl-tbl .wl-msg{max-width:none}
+    .wa-tbl td.ltr,.wl-tbl td.ltr{text-align:right}.wa-tbl td.ltr::before,.wl-tbl td.ltr::before{direction:rtl}
+  }
+  .linkish{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;text-align:inherit}.linkish:hover b,.linkish:focus-visible b{text-decoration:underline}
   .st-sel{position:sticky;bottom:10px;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);box-shadow:var(--lift);border-radius:16px;padding:10px 14px;margin-top:12px}
   .ubar.hot i{background:var(--err)}
   .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
@@ -907,62 +930,102 @@
         </div>
       </section>
 
-      <!-- WhatsApp: our own WhatsApp server (deploy/wa-bridge, WaBridge.cs) and which number belongs to which store -->
+      <!-- WhatsApp: our own WhatsApp server (deploy/wa-bridge, WaBridge.cs) and which number belongs to which store.
+           (the user, 2026-12-04) in tabs: «📱 الأرقام» (10 a page, filtered and searched on the server), «📜 سجل الفك» (WaUnlinks.cs),
+           «🩺 مشاكل الواتساب», «💬 رقم Sellybot», «⚙️ السيرفر والأسعار»; the last one opened is remembered -->
       <section data-page="wa" hidden>
-        <!-- Sellybot's own number (wa-admin.ashx?action=site, WhatsAppHandler.Act on the store SiteBot.cs runs): سيلّي answers whoever
-             writes to it, and the owners' password / staff codes go out from it (StoreApp, ShopStaff) -->
-        <div class="card anim" id="wsCard" style="margin-bottom:16px">
-          <h3>📱 رقم واتساب Sellybot نفسه</h3>
-          <p class="sub">اربط رقم واتساب Sellybot من هنا، وسيلّي يرد على أي حد يكلّمه، بنفس اللي بيعرفه على الموقع وصفحة فيسبوك. لو رديت انت بنفسك من الموبايل في محادثة، سيلّي بيسكت فيها ربع ساعة.</p>
-          <div id="wsBody"><div class="skel"></div></div>
+        <div class="tabs wa-tabs" id="waTabs" role="tablist" aria-label="أقسام سيرفر الواتساب">
+          <button type="button" role="tab" data-wt="nums" class="on" aria-selected="true">📱 الأرقام <span class="n" id="waTabN" hidden></span></button>
+          <button type="button" role="tab" data-wt="log" aria-selected="false">📜 سجل الفك <span class="n" id="wlTabN" hidden></span></button>
+          <button type="button" role="tab" data-wt="trace" aria-selected="false">🩺 مشاكل الواتساب</button>
+          <button type="button" role="tab" data-wt="site" aria-selected="false">💬 رقم Sellybot</button>
+          <button type="button" role="tab" data-wt="server" aria-selected="false">⚙️ السيرفر والأسعار</button>
         </div>
-        <!-- «🩺 مشاكل الواتساب» (WaTrace.cs, superadmin "wa-trace"): every message that reached us and what happened to it -->
-        <div class="card anim" id="wtCard" style="margin-bottom:16px">
-          <h3>🩺 مشاكل الواتساب: الرسالة وصلت؟ واترد عليها؟</h3>
-          <p class="sub">كل رسالة واتساب وصلتنا من آخر 14 يوم، واللي حصل فيها: المساعد رد، أو ماردش وليه. لو رسالة مش موجودة هنا خالص، يبقى ماوصلتناش من سيرفر الواتساب أصلًا.</p>
-          <div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0">
-            <input type="text" id="wtStore" class="ltr" placeholder="لينك المتجر (فاضي = Sellybot)" style="flex:1;min-width:160px">
-            <input type="search" id="wtQ" class="ltr" placeholder="رقم الزبون" style="flex:1;min-width:140px">
-            <label class="switch" style="margin:0"><input type="checkbox" id="wtOnly" checked><span class="tg"></span>المشاكل بس</label>
-            <button type="button" class="btn sm" id="wtGo">اعرض</button>
+        <div data-wtp="nums" role="tabpanel">
+          <div id="waWaiting"></div>
+          <div class="toolbar wa-bar"><h3 style="margin:0">الأرقام على السيرفر</h3><span class="space"></span>
+            <input type="search" id="waQ" placeholder="اسم المتجر أو الرقم" aria-label="دوّر على متجر أو رقم">
+            <button class="btn ghost sm" id="waReload">تحديث</button></div>
+          <div class="seg wa-f" id="waF" role="group" aria-label="أنهي أرقام">
+            <button type="button" data-f="all" class="on">الكل<b></b></button><button type="button" data-f="linked">مربوط<b></b></button><button type="button" data-f="waiting">مستني QR<b></b></button><button type="button" data-f="lost">اتفصل<b></b></button><button type="button" data-f="ended">خدمته خلصت<b></b></button><button type="button" data-f="nostore">من غير متجر<b></b></button>
           </div>
-          <div id="wtHead" class="hint"></div>
-          <div id="wtBody"></div>
+          <div class="tbl-wrap"><table class="wa-tbl">
+            <thead><tr><th>الرقم</th><th>الموبايل المربوط</th><th>الحالة</th><th>المتجر</th><th></th></tr></thead>
+            <tbody id="waRows"></tbody>
+          </table></div>
+          <nav class="st-pg" id="waPg" aria-label="صفحات الأرقام"></nav>
         </div>
-        <div class="grid2b">
-          <form class="card anim" id="wbForm" autocomplete="off">
-            <h3>سيرفر الواتساب</h3>
-            <p class="sub">السيرفر بتاعنا اللي بيربط أرقام واتساب المتاجر. صاحب المتجر بيدوس «اربط واتساب المتجر» ويمسح الـ QR من لوحته، وسيلّي بيعمل الرقم على السيرفر لوحده.</p>
-            <div id="wbState" class="hint" style="margin-bottom:6px"></div>
-            <label for="wbUrl">عنوان السيرفر</label>
-            <input type="text" id="wbUrl" class="ltr" inputmode="url" placeholder="https://wa.sellybot.online" spellcheck="false">
-            <label for="wbSecret" style="margin-top:12px">مفتاح السيرفر</label>
-            <input type="password" id="wbSecret" class="ltr" autocomplete="new-password" placeholder="الصق المفتاح هنا" spellcheck="false">
-            <div class="hint" style="margin-top:4px">نفس المفتاح اللي في ملف الإعدادات على السيرفر. بيتحفظ متشفّر ومحدش يقدر يقراه تاني. لو بتغيّر العنوان بس، سيبه فاضي.</div>
-            <div class="msg" id="wbMsg"></div>
-            <div class="row" style="margin-top:12px"><button class="btn" id="wbSave">حفظ</button><button class="btn ghost" type="button" id="wbTest">🔌 جرّب الاتصال</button></div>
-            <div class="wb-test" id="wbResult" hidden></div>
-          </form>
-          <div class="card anim" style="animation-delay:.1s">
-            <h3>حالة السيرفر</h3>
-            <p class="sub">سيلّي بيكشف عليه لوحده كل 3 دقايق، ولو وقع أو رقم اتفصل بيبلّغك هنا وعلى الواتساب.</p>
-            <div class="calc" id="wbHealth" style="margin-top:8px"></div>
-            <div style="margin-top:16px;max-width:420px">
-              <label for="waPrice">سعر خدمة الواتساب في الشهر (ج.م)</label>
-              <div class="row" style="gap:6px;flex-wrap:nowrap"><input type="number" id="waPrice" class="ltr" min="1" step="1"><button class="btn ghost sm" type="button" id="waPriceSave">حفظ</button></div>
-              <div class="hint" style="margin-top:4px">خدمة بيضيفها صاحب المتجر على أي باقة: بيعلّم عليها في طلب الباقة، أو بيطلبها لوحدها لو باقته شغالة، وتوافق عليها من «الطلبات». كل شهر مدفوع = 30 يوم واتساب. الطلبات اللي اتبعتت قبل كده بتفضل بسعرها.</div>
-              <label for="waMulti" style="margin-top:12px">سعر الرقم في الشهر لما المتجر يبقى عنده أكتر من رقم (ج.م)</label>
-              <div class="row" style="gap:6px;flex-wrap:nowrap"><input type="number" id="waMulti" class="ltr" min="1" step="1"><button class="btn ghost sm" type="button" id="waMultiSave">حفظ</button></div>
-              <div class="hint" style="margin-top:4px">متجر عنده كذا رقم واتساب (موظفين على أرقام مختلفة) بيدفع السعر ده لكل رقم بدل سعر الرقم الواحد. ولو ضاف رقم وخدمته شغالة، بيدفع بس الأيام الباقية لحد تجديدها.</div>
+        <!-- «📜 سجل الفك» (WaUnlinks.cs): every number taken off a store with «فك», what the store had, the message to its owner, and now -->
+        <div data-wtp="log" role="tabpanel" hidden>
+          <div class="card anim">
+            <h3>📜 سجل الفك: مين اتفك رقمه، وكان مشترك ولا لأ</h3>
+            <p class="sub">كل رقم شيلته من متجر بـ«فك»: المتجر كان مشترك في الواتساب ولا كان في الفترة المجانية، والرسالة اللي وصلت صاحبه، ورجع اشترك بعدها ولا لأ.</p>
+            <div class="row wl-bar">
+              <div class="seg" id="wlK" role="group" aria-label="كان إيه"><button type="button" data-k="all" class="on">الكل<b></b></button><button type="button" data-k="paid">كان مشترك<b></b></button><button type="button" data-k="free">الفترة المجانية<b></b></button></div>
+              <input type="search" id="wlQ" placeholder="اسم المتجر أو لينكه أو الرقم" aria-label="دوّر في السجل">
             </div>
-            <div id="waWaiting" style="margin-top:14px"></div>
+            <div id="wlSum" class="hint" style="margin:10px 0"></div>
+            <div class="tbl-wrap"><table class="wl-tbl">
+              <thead><tr><th>المتجر</th><th>الرقم</th><th>كان</th><th>الرسالة لصاحبه</th><th>دلوقتي</th><th>اتفك</th></tr></thead>
+              <tbody id="wlRows"></tbody>
+            </table></div>
+            <nav class="st-pg" id="wlPg" aria-label="صفحات السجل"></nav>
           </div>
         </div>
-        <div class="toolbar" style="margin-top:16px"><h3 style="margin:0">الأرقام على السيرفر</h3><span class="space"></span><button class="btn ghost sm" id="waReload">تحديث</button></div>
-        <div class="tbl-wrap"><table>
-          <thead><tr><th>الرقم</th><th>الموبايل المربوط</th><th>الحالة</th><th>المتجر</th><th></th></tr></thead>
-          <tbody id="waRows"></tbody>
-        </table></div>
+        <div data-wtp="trace" role="tabpanel" hidden>
+          <div class="card anim" id="wtCard">
+            <h3>🩺 مشاكل الواتساب: الرسالة وصلت؟ واترد عليها؟</h3>
+            <p class="sub">كل رسالة واتساب وصلتنا من آخر 14 يوم، واللي حصل فيها: المساعد رد، أو ماردش وليه. لو رسالة مش موجودة هنا خالص، يبقى ماوصلتناش من سيرفر الواتساب أصلًا.</p>
+            <div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0">
+              <input type="text" id="wtStore" class="ltr" placeholder="لينك المتجر (فاضي = Sellybot)" style="flex:1;min-width:160px">
+              <input type="search" id="wtQ" class="ltr" placeholder="رقم الزبون" style="flex:1;min-width:140px">
+              <label class="switch" style="margin:0"><input type="checkbox" id="wtOnly" checked><span class="tg"></span>المشاكل بس</label>
+              <button type="button" class="btn sm" id="wtGo">اعرض</button>
+            </div>
+            <div id="wtHead" class="hint"></div>
+            <div id="wtBody"></div>
+          </div>
+
+        </div>
+        <div data-wtp="site" role="tabpanel" hidden>
+          <!-- Sellybot's own number (wa-admin.ashx?action=site, WhatsAppHandler.Act on the store SiteBot.cs runs): سيلّي answers whoever
+               writes to it, and the owners' password / staff codes go out from it (StoreApp, ShopStaff) -->
+          <div class="card anim" id="wsCard">
+            <h3>📱 رقم واتساب Sellybot نفسه</h3>
+            <p class="sub">اربط رقم واتساب Sellybot من هنا، وسيلّي يرد على أي حد يكلّمه، بنفس اللي بيعرفه على الموقع وصفحة فيسبوك. لو رديت انت بنفسك من الموبايل في محادثة، سيلّي بيسكت فيها ربع ساعة.</p>
+            <div id="wsBody"><div class="skel"></div></div>
+          </div>
+        </div>
+        <div data-wtp="server" role="tabpanel" hidden>
+          <div class="grid2b">
+            <form class="card anim" id="wbForm" autocomplete="off">
+              <h3>سيرفر الواتساب</h3>
+              <p class="sub">السيرفر بتاعنا اللي بيربط أرقام واتساب المتاجر. صاحب المتجر بيدوس «اربط واتساب المتجر» ويمسح الـ QR من لوحته، وسيلّي بيعمل الرقم على السيرفر لوحده.</p>
+              <div id="wbState" class="hint" style="margin-bottom:6px"></div>
+              <label for="wbUrl">عنوان السيرفر</label>
+              <input type="text" id="wbUrl" class="ltr" inputmode="url" placeholder="https://wa.sellybot.online" spellcheck="false">
+              <label for="wbSecret" style="margin-top:12px">مفتاح السيرفر</label>
+              <input type="password" id="wbSecret" class="ltr" autocomplete="new-password" placeholder="الصق المفتاح هنا" spellcheck="false">
+              <div class="hint" style="margin-top:4px">نفس المفتاح اللي في ملف الإعدادات على السيرفر. بيتحفظ متشفّر ومحدش يقدر يقراه تاني. لو بتغيّر العنوان بس، سيبه فاضي.</div>
+              <div class="msg" id="wbMsg"></div>
+              <div class="row" style="margin-top:12px"><button class="btn" id="wbSave">حفظ</button><button class="btn ghost" type="button" id="wbTest">🔌 جرّب الاتصال</button></div>
+              <div class="wb-test" id="wbResult" hidden></div>
+            </form>
+            <div class="card anim" style="animation-delay:.1s">
+              <h3>حالة السيرفر</h3>
+              <p class="sub">سيلّي بيكشف عليه لوحده كل 3 دقايق، ولو وقع أو رقم اتفصل بيبلّغك هنا وعلى الواتساب.</p>
+              <div class="calc" id="wbHealth" style="margin-top:8px"></div>
+              <div style="margin-top:16px;max-width:420px">
+                <label for="waPrice">سعر خدمة الواتساب في الشهر (ج.م)</label>
+                <div class="row" style="gap:6px;flex-wrap:nowrap"><input type="number" id="waPrice" class="ltr" min="1" step="1"><button class="btn ghost sm" type="button" id="waPriceSave">حفظ</button></div>
+                <div class="hint" style="margin-top:4px">خدمة بيضيفها صاحب المتجر على أي باقة: بيعلّم عليها في طلب الباقة، أو بيطلبها لوحدها لو باقته شغالة، وتوافق عليها من «الطلبات». كل شهر مدفوع = 30 يوم واتساب. الطلبات اللي اتبعتت قبل كده بتفضل بسعرها.</div>
+                <label for="waMulti" style="margin-top:12px">سعر الرقم في الشهر لما المتجر يبقى عنده أكتر من رقم (ج.م)</label>
+                <div class="row" style="gap:6px;flex-wrap:nowrap"><input type="number" id="waMulti" class="ltr" min="1" step="1"><button class="btn ghost sm" type="button" id="waMultiSave">حفظ</button></div>
+                <div class="hint" style="margin-top:4px">متجر عنده كذا رقم واتساب (موظفين على أرقام مختلفة) بيدفع السعر ده لكل رقم بدل سعر الرقم الواحد. ولو ضاف رقم وخدمته شغالة، بيدفع بس الأيام الباقية لحد تجديدها.</div>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- Messenger + Instagram: Sellybot's one Meta app (api/meta-admin.ashx, Meta.cs) -->
@@ -1898,10 +1961,13 @@
   });
 
   // ---------- «سيرفر الواتساب»: our own WhatsApp server (WaBridge.cs) and every number on it ----------
-  async function waApi(action, body) {
+  // the numbers' page, kind and search ride on every call, so whatever the server answers is the page on screen (qs: its own instead)
+  var waPage = 1, waF = "all";
+  function waQs() { return "&page=" + waPage + "&f=" + waF + "&q=" + encodeURIComponent(($("waQ") && $("waQ").value || "").trim()); }
+  async function waApi(action, body, qs) {
     var init = { method: body ? "POST" : "GET", credentials: "same-origin", headers: { "X-Requested-With": "fetch" } };
     if (body) { init.headers["Content-Type"] = "application/json"; init.body = JSON.stringify(body); }
-    var r = await fetch("api/wa-admin.ashx" + (action ? "?action=" + action : ""), init), data = null;
+    var r = await fetch("api/wa-admin.ashx?action=" + (action || "") + (qs === undefined ? waQs() : qs), init), data = null;
     try { data = await r.json(); } catch (e) {}
     if (r.status === 401) { showLogin(); throw new Error("سجّل دخول تاني."); }
     if (!r.ok) { var er = new Error((data && data.message) || "حصلت مشكلة، جرّب تاني."); er.status = r.status; er.code = data && data.error; throw er; }
@@ -1968,10 +2034,10 @@
     if (document.activeElement !== $("waMulti")) $("waMulti").value = d.multiPrice || "";
     // stores still waiting for a number (the server was full when they asked): their ticket
     var waiting = d.waiting || [];
-    $("waWaiting").innerHTML = waiting.length ? '<h3>متاجر مستنية رقم</h3><div class="list">' + waiting.map(function (x) {
+    $("waWaiting").innerHTML = waiting.length ? '<div class="card anim" style="margin-bottom:14px"><h3>متاجر مستنية رقم</h3><div class="list">' + waiting.map(function (x) {
       return '<div class="row" style="gap:8px"><b>' + esc(x.store) + '</b>' + (x.extra ? '<span class="pill brand">رقم إضافي</span>' : '') + '<span class="hint">' + ago(x.at) + '</span><span class="space"></span>' +
         '<button class="btn ghost sm" data-tk="' + x.ticketId + '">التذكرة</button></div>';
-    }).join("") + '</div><p class="hint">السيرفر كان مليان لما طلبوا. لما يبقى فيه مكان، صاحب المتجر يدوس «جرّب تاني» في لوحته وهياخد رقم على طول.</p>' : '';
+    }).join("") + '</div><p class="hint">السيرفر كان مليان لما طلبوا. لما يبقى فيه مكان، صاحب المتجر يدوس «جرّب تاني» في لوحته وهياخد رقم على طول.</p></div>' : '';
     $("waWaiting").querySelectorAll("[data-tk]").forEach(function (x) { x.onclick = function () { state.tkFilter = "all"; go("support"); }; });
     var stores = d.stores || [];
     var opts = function (cur) {
@@ -1983,18 +2049,20 @@
     var list = d.instances || [];
     $("waRows").innerHTML = !d.tokenSet ? '<tr><td colspan="5"><div class="empty"><span class="e-ic">🔑</span>احفظ عنوان السيرفر ومفتاحه الأول</div></td></tr>'
       : d.error ? '<tr><td colspan="5"><div class="empty"><span class="e-ic">⚠️</span>' + esc(d.error) + '</div></td></tr>'
+      : !list.length && d.all ? '<tr><td colspan="5"><div class="empty"><span class="e-ic">🔍</span>مفيش أرقام ' + (($("waQ").value || "").trim() ? "بالاسم أو الرقم ده" : "من النوع ده") + '</div></td></tr>'
       : !list.length ? '<tr><td colspan="5"><div class="empty"><span class="e-ic">📱</span>مفيش أرقام على السيرفر لسه. أول ما صاحب متجر يدوس «اربط واتساب المتجر» هيظهر هنا.</div></td></tr>'
       : list.map(function (i, n) {
-        return '<tr style="animation-delay:' + Math.min(n * 0.03, 0.4) + 's"><td><b>' + esc(i.store || "رقم فاضي") + '</b><div class="hint ltr" style="text-align:right">' + esc(i.id) + '</div></td>' +
-          '<td class="ltr">' + (i.number ? "+" + esc(i.number) : '<span class="hint">—</span>') + '</td>' +
-          '<td>' + waStatusPill(i) + '</td>' +
-          '<td><select data-as="' + esc(i.id) + '" style="min-width:180px" aria-label="المتجر اللي معاه الرقم ده">' + opts(i.storeId) + '</select>' +
+        return '<tr style="animation-delay:' + Math.min(n * 0.03, 0.4) + 's"><td class="full"><b>' + esc(i.store || "رقم فاضي") + '</b><div class="hint ltr" style="text-align:right">' + esc(i.id) + '</div></td>' +
+          '<td class="ltr" data-l="الموبايل المربوط">' + (i.number ? "+" + esc(i.number) : '<span class="hint">—</span>') + '</td>' +
+          '<td data-l="الحالة">' + waStatusPill(i) + '</td>' +
+          '<td class="full" data-l="المتجر"><select data-as="' + esc(i.id) + '" style="min-width:180px" aria-label="المتجر اللي معاه الرقم ده">' + opts(i.storeId) + '</select>' +
             (i.storeId && i.service === false ? '<div class="hint" style="color:#b23324;margin-top:4px">⏳ خدمة الواتساب خلصت' + (i.waUntil ? " يوم " + date(i.waUntil) : "") + '. لو مش هيجدد، فكّه واحذفه.</div>'
-              : i.storeId && i.waUntil && !i.always ? '<div class="hint" style="margin-top:4px">الخدمة لحد ' + date(i.waUntil) + '</div>' : '') + '</td>' +
-          '<td><div class="row" style="gap:6px;flex-wrap:nowrap">' +
+              : i.storeId && i.waUntil && !i.always ? '<div class="hint" style="margin-top:4px">' + (i.free ? '🎁 الأيام المجانية لحد ' : 'الخدمة لحد ') + date(i.waUntil) + '</div>' : '') + '</td>' +
+          '<td class="full"><div class="row" style="gap:6px;flex-wrap:nowrap">' +
             (i.storeId ? '<button class="btn ghost sm" data-un="' + esc(i.id) + '">فك</button>' : '<button class="btn ghost sm danger" data-del="' + esc(i.id) + '">احذفه</button>') +
           '</div></td></tr>';
       }).join("");
+    waPager(d);
     $("waRows").querySelectorAll("[data-as]").forEach(function (sel) {
       var was = sel.value;
       sel.onchange = async function () {
@@ -2015,13 +2083,135 @@
       };
     });
   }
+  // an Egyptian number the way people write it
+  function waLocal(n) { n = String(n || ""); return n.length === 12 && n.indexOf("201") === 0 ? "0" + n.slice(2) : n ? "+" + n : ""; }
   async function unassignWa(id) {
     var i = (state.wa.instances || []).filter(function (x) { return x.id === id; })[0]; if (!i || !i.storeId) return;
     var logout = await SbDialog.ask({ title: "تحذف الرقم من السيرفر كمان؟", text: "لو حذفته، الموبايل هيتفك والرقم هيتمسح. لو سبته هيفضل على السيرفر من غير متجر، وتقدر تخصّصه لمتجر تاني.", ok: "احذفه", no: "سيبه على السيرفر" });
     if (logout === null) return;
-    if (!(await sbConfirm("المساعد هيبطّل يرد عليه.", { title: "تشيل الرقم من «" + i.store + "»؟", ok: "شيله", no: "سيبه", danger: true }))) return;
-    try { renderWa(await waApi("unassign", { instance: id, logout: !!logout })); toast(logout ? "الرقم اتشال من المتجر واتحذف." : "الرقم اتشال من المتجر."); } catch (e) { toast(e.message, true); }
+    // (the user, 2026-12-04) its owner hears of it on WhatsApp from Sellybot's number: the admin reads the message first, and may say no
+    var pv = null; try { pv = await waApi("unlink-preview", null, "&instance=" + encodeURIComponent(id)); } catch (e) {}
+    var tell = true;
+    if (pv && pv.to) {
+      var ans = await SbDialog.ask({ title: "تشيل الرقم من «" + i.store + "»؟", icon: "warn",
+        text: "المساعد هيبطّل يرد عليه، والرسالة دي هتروح لصاحب المتجر على " + waLocal(pv.to) + " من رقم Sellybot:\n\n" + pv.text,
+        ok: "شيله وابعت الرسالة", no: "شيله من غير رسالة" });
+      if (ans === null) return;
+      tell = ans === true;
+    } else if (!(await sbConfirm("المساعد هيبطّل يرد عليه." + (pv && pv.why ? "\n\nومش هتروح رسالة لصاحب المتجر دلوقتي: " + pv.why + ". هتلاقيها في «📜 سجل الفك» وتقدر تبعتها من هناك بعدين." : ""),
+      { title: "تشيل الرقم من «" + i.store + "»؟", ok: "شيله", no: "سيبه", danger: true }))) return;
+    try {
+      var d = await waApi("unassign", { instance: id, logout: !!logout, tell: tell });
+      renderWa(d); wlStale = true;
+      var m = (d.told || [])[0] || {}, done = logout ? "الرقم اتشال من المتجر واتحذف" : "الرقم اتشال من المتجر";
+      if (m.state === "sending") toast(done + "، والرسالة رايحة لصاحبه على " + waLocal(m.to) + " ✅");
+      else if (m.state === "failed") toast(done + "، بس الرسالة ماراحتش: " + (m.why || "") + ". تقدر تبعتها من «📜 سجل الفك».", true);
+      else toast(done + " من غير رسالة.");
+    } catch (e) { toast(e.message, true); }
   }
+  // the numbers' pages (10 each, from the server) and how many of each kind, with the search
+  function waPager(d) {
+    var total = d.total || 0, pages = d.pages || 1, el = $("waPg"), c = d.counts || {};
+    waPage = d.page || 1; if (d.f) waF = d.f;
+    $("waF").querySelectorAll("[data-f]").forEach(function (b) { b.classList.toggle("on", b.dataset.f === waF); b.querySelector("b").textContent = c[b.dataset.f] ? fmt(c[b.dataset.f]) : ""; });
+    $("waTabN").textContent = fmt(d.all || 0); $("waTabN").hidden = !d.all;
+    $("wlTabN").textContent = fmt(d.unlinks || 0); $("wlTabN").hidden = !d.unlinks;
+    el.innerHTML = pgHtml(waPage, pages, total, function (k) { return fmt(k) + " رقم"; });
+  }
+  // a pager like «المتاجر»' (stPager): ‹ › around the page numbers, «1–10 من 23»
+  function pgHtml(page, pages, total, say) {
+    if (total <= 10) return total ? '<span class="hint">' + say(total) + '</span>' : "";
+    var nums = [], btn = function (p, t, dis) { return '<button type="button" data-pg="' + p + '"' + (p === page && !t ? ' class="on" aria-current="page"' : '') + (dis ? ' disabled' : '') + '>' + (t || fmt(p)) + '</button>'; };
+    for (var p = 1; p <= pages; p++) if (p === 1 || p === pages || Math.abs(p - page) <= 1) nums.push(p); else if (nums[nums.length - 1] !== 0) nums.push(0);
+    return btn(page - 1, "› السابق", page === 1) + nums.map(function (p) { return p ? btn(p) : '<span class="gap">…</span>'; }).join("") + btn(page + 1, "التالي ‹", page === pages) +
+      '<span class="hint">' + fmt((page - 1) * 10 + 1) + '–' + fmt(Math.min(total, page * 10)) + ' من ' + say(total) + '</span>';
+  }
+  async function waList() {
+    $("waRows").innerHTML = '<tr><td colspan="5"><div class="skel"></div></td></tr>';
+    try { renderWa(await waApi("")); } catch (e) { toast(e.message, true); }
+  }
+  $("waPg").onclick = function (ev) {
+    var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+    waPage = +b.dataset.pg; waList();
+    var w = $("waRows").closest(".tbl-wrap"); if (w && w.getBoundingClientRect().top < 0) w.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  $("waF").onclick = function (ev) { var b = ev.target.closest("[data-f]"); if (!b) return; waF = b.dataset.f; waPage = 1; waList(); };
+  var waQT = null;
+  $("waQ").oninput = function () { clearTimeout(waQT); waQT = setTimeout(function () { waPage = 1; waList(); }, 350); };
+
+  // ---------- «📜 سجل الفك» (WaUnlinks.cs): 10 a page from the server ----------
+  var wlPage = 1, wlK = "all", wlStale = true, wlQT = null;
+  var WL_KIND = { running: ["ok", "مشترك والخدمة كانت شغالة"], paid: ["warn", "كان مشترك وخلص"], free: ["", "الفترة المجانية"] };
+  function wlUntil(r) {
+    return r.kind === "free" ? (r.freeUntil ? (new Date(r.freeUntil) < new Date(r.at) ? "خلصت " : "لحد ") + date(r.freeUntil) : "ماخدش أيام ببلاش")
+      : r.until ? (r.kind === "running" ? "كانت لحد " : "خلص ") + date(r.until) : "";
+  }
+  function wlMsg(r) {
+    var m = r.msg || {}, read = m.text ? ' <button type="button" class="btn ghost sm" data-wl-read="' + r.id + '">اقرا الرسالة</button>' : "";
+    if (m.state === "sent") return '<span class="pill ok">✅ اتبعتت</span>' + read + '<span class="wl-st ltr" style="text-align:right">' + esc(waLocal(m.to)) + (m.at ? " · " + esc(ago(m.at)) : "") + '</span>';
+    if (m.state === "sending") return '<span class="pill warn">⏳ بتتبعت</span>' + read;
+    if (m.state === "failed") return '<span class="pill err">⚠️ ماوصلتش</span>' + read + '<span class="wl-st err">' + esc(m.note || "") + '</span>' +
+      '<button type="button" class="btn ghost sm" style="margin-top:6px" data-wl-again="' + r.id + '">ابعتها تاني</button>';
+    return '<span class="hint">من غير رسالة</span>';
+  }
+  function wlNow(r) {
+    if (r.back) return '<span class="pill ok">✅ رجع اتربط</span>' + (r.backNumber ? '<span class="wl-st ltr" style="text-align:right">' + esc(waLocal(r.backNumber)) + '</span>' : "");
+    if (r.paidAfter) return '<span class="pill brand">💳 اشترك بعدها</span><span class="wl-st">لحد ' + esc(date(r.nowUntil)) + '</span>';
+    return '<span class="hint">لسه مفكوك</span>';
+  }
+  function renderWl(d) {
+    state.wl = d; wlPage = d.page; wlStale = false;
+    var c = d.counts || {};
+    $("wlK").querySelectorAll("[data-k]").forEach(function (b) { b.classList.toggle("on", b.dataset.k === wlK); b.querySelector("b").textContent = c[b.dataset.k] ? fmt(c[b.dataset.k]) : ""; });
+    $("wlTabN").textContent = fmt(c.all || 0); $("wlTabN").hidden = !c.all;
+    $("wlSum").innerHTML = d.total ? fmt(d.total) + " رقم اتفك" + (d.back ? "، رجع منهم <b>" + fmt(d.back) + "</b> اتربط تاني" : "") + (d.paidAfter ? "، <b>" + fmt(d.paidAfter) + "</b> اشترك بعدها" : "") : "";
+    $("wlRows").innerHTML = !d.rows.length
+      ? '<tr><td colspan="6"><div class="empty"><span class="e-ic">📜</span>' + (($("wlQ").value || "").trim() || wlK !== "all" ? "مفيش حاجة مطابقة في السجل" : "لسه مفيش أرقام اتفكّت. أول ما تدوس «فك» على رقم في «📱 الأرقام» هيتسجل هنا.") + '</div></td></tr>'
+      : d.rows.map(function (r, n) {
+        var k = WL_KIND[r.kind] || ["", r.kind];
+        return '<tr style="animation-delay:' + Math.min(n * 0.03, 0.3) + 's">' +
+          '<td class="full"><button type="button" class="linkish" data-wl-store="' + r.storeId + '"><b>' + esc(r.store) + '</b></button>' + (r.extra ? ' <span class="pill brand">رقم إضافي</span>' : '') +
+            '<div class="hint ltr" style="text-align:right">' + esc(r.slug) + '</div></td>' +
+          '<td class="ltr" style="text-align:right" data-l="الرقم">' + (r.number ? esc(waLocal(r.number)) : '<span class="hint">—</span>') + '<div class="hint">' + (r.deleted ? "اتحذف من السيرفر" : "فضل على السيرفر") + '</div></td>' +
+          '<td data-l="كان"><span class="pill ' + k[0] + '">' + esc(k[1]) + '</span><span class="wl-st">' + esc(wlUntil(r)) + '</span></td>' +
+          '<td class="wl-msg full" data-l="الرسالة لصاحبه">' + wlMsg(r) + '</td>' +
+          '<td data-l="دلوقتي">' + wlNow(r) + '</td>' +
+          '<td data-l="اتفك"><span title="' + esc(new Date(r.at).toLocaleString("ar-EG")) + '">' + esc(date(r.at)) + '</span><div class="hint">' + esc(ago(r.at)) + (r.by ? " · " + esc(r.by) : "") + '</div></td></tr>';
+      }).join("");
+    $("wlPg").innerHTML = pgHtml(d.page, d.pages, d.total, function (k) { return fmt(k) + " رقم"; });
+    $("wlRows").querySelectorAll("[data-wl-read]").forEach(function (b) { b.onclick = function () { var r = d.rows.filter(function (x) { return x.id === +b.dataset.wlRead; })[0]; if (r) sbAlert(r.msg.text, { title: "الرسالة لـ «" + r.store + "»" }); }; });
+    $("wlRows").querySelectorAll("[data-wl-store]").forEach(function (b) { b.onclick = function () { openStore(+b.dataset.wlStore); }; });
+    $("wlRows").querySelectorAll("[data-wl-again]").forEach(function (b) {
+      b.onclick = async function () {
+        busy(b, true);
+        try { await waApi("unlink-resend", { id: +b.dataset.wlAgain }, ""); toast("الرسالة رايحة ✅"); setTimeout(loadWl, 2500); loadWl(); }
+        catch (e) { toast(e.message, true); busy(b, false); }
+      };
+    });
+  }
+  async function loadWl() {
+    if (!state.wl) $("wlRows").innerHTML = '<tr><td colspan="6"><div class="skel"></div></td></tr>';
+    try { renderWl(await waApi("history", null, "&page=" + wlPage + "&k=" + wlK + "&q=" + encodeURIComponent(($("wlQ").value || "").trim()))); }
+    catch (e) { $("wlRows").innerHTML = '<tr><td colspan="6"><div class="empty">' + esc(e.message) + '</div></td></tr>'; }
+  }
+  $("wlPg").onclick = function (ev) { var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return; wlPage = +b.dataset.pg; loadWl(); };
+  $("wlK").onclick = function (ev) { var b = ev.target.closest("[data-k]"); if (!b) return; wlK = b.dataset.k; wlPage = 1; loadWl(); };
+  $("wlQ").oninput = function () { clearTimeout(wlQT); wlQT = setTimeout(function () { wlPage = 1; loadWl(); }, 350); };
+
+  // ---------- the page's tabs: what each one loads the first time it opens (the QR's timer stops away from «رقم Sellybot») ----------
+  var waTabsSeen = {};
+  function waTab(t, fresh) {
+    if (!document.querySelector('#waTabs [data-wt="' + t + '"]')) t = "nums";
+    state.waTab = t; try { localStorage.setItem("sbWaTab", t); } catch (e) {}
+    document.querySelectorAll("#waTabs [data-wt]").forEach(function (b) { b.classList.toggle("on", b.dataset.wt === t); b.setAttribute("aria-selected", b.dataset.wt === t); });
+    document.querySelectorAll("[data-wtp]").forEach(function (p) { p.hidden = p.dataset.wtp !== t; });
+    if (t !== "site") wsStop();
+    if (t === "site" && (fresh || !waTabsSeen.site)) loadWs();
+    if (t === "trace" && (fresh || !waTabsSeen.trace)) loadWt();
+    if (t === "log" && (fresh || wlStale)) loadWl();
+    waTabsSeen[t] = true;
+  }
+  document.querySelectorAll("#waTabs [data-wt]").forEach(function (b) { b.onclick = function () { waTab(b.dataset.wt); }; });
   // ---------- «🩺 مشاكل الواتساب» (WaTrace.cs) ----------
   var WT = {
     "in": ["📥", "وصلت، ورايحة للمساعد", ""], sent: ["✅", "المساعد رد", "ok"], confirm: ["☑️", "رد على تأكيد أوردر", "ok"], review: ["⭐", "رد على أسئلة التقييم", "ok"], optout: ["🔕", "طلب يوقف الرسايل", "ok"],
@@ -2053,7 +2243,8 @@
 
   async function loadWa() {
     $("waRows").innerHTML = '<tr><td colspan="5"><div class="skel"></div></td></tr>';
-    loadWs(); loadWt();
+    var t = state.waTab; if (!t) try { t = localStorage.getItem("sbWaTab"); } catch (e) {}
+    waTab(t || "nums", true);
     try { renderWa(await waApi("")); } catch (e) { toast(e.message, true); }
   }
   // ---------- Sellybot's own WhatsApp number (api/wa-admin.ashx?action=site) ----------
