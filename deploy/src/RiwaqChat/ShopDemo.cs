@@ -34,6 +34,8 @@ namespace RiwaqChat
         {
             new Kit { Key = "", Slug = Slug, StoreSlug = "sellystore-demo", Email = "shopdemo@sellybot.online", Dir = "shopdemo", HashKey = "ShopDemoHash" },
             new Kit { Key = "food", Slug = "demo-food", StoreSlug = "sellystore-demo-food", Email = "shopdemo-food@sellybot.online", Dir = "shopdemo-food", HashKey = "ShopDemoHashFood" },
+            // «غيط الخير»: farm supplies for «محصول» (pictures drawn by D:/sellystore-work/agri-demo/make-img.mjs)
+            new Kit { Key = "agri", Slug = "demo-agri", StoreSlug = "sellystore-demo-agri", Email = "shopdemo-agri@sellybot.online", Dir = "shopdemo-agri", HashKey = "ShopDemoHashAgri" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 

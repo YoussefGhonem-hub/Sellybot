@@ -1,0 +1,1008 @@
+{
+ "about": "«محصول»'s sample store (demo-agri.<domain>): ShopDemo.cs builds it from this file and img/ like the general one, for the templates whose meta says \"demo\": \"agri\". Pictures: drawn by D:/sellystore-work/agri-demo/make-img.mjs (no photos, no credits needed). Prices in EGP. x = the template's own fields (meta extras). stock 0 = sold out.",
+ "name": [
+  "غيط الخير",
+  "Gheet El Kheir"
+ ],
+ "template": "mahsool",
+ "mode": "light",
+ "opts": {
+  "mahsool.area": "fd",
+  "mahsool.season": true,
+  "mahsool.eng": true,
+  "mahsool.bulk": [
+   "للكميات الكبيرة والمزارع كلّمنا على الواتساب",
+   "For large quantities and farms, message us on WhatsApp"
+  ]
+ },
+ "settings": {
+  "contact": {
+   "address": "الدقهلية، مصر",
+   "hours": "كل يوم من 8 الصبح لـ 8 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 60,
+   "freeOver": 3000,
+   "days": "2-4"
+  },
+  "order": {
+   "min": 100
+  }
+ },
+ "about_text": [
+  "«غيط الخير» متجر تجريبي من Sellybot: منتجات للتجربة عشان تشوف شكل قالب «محصول» قبل ما تختاره. الطلب هنا مش بيتسجّل.",
+  "Gheet El Kheir is a sample store by Sellybot: try-out products so you can see the Mahsool template before you choose it. Orders here aren't kept."
+ ],
+ "ann": [
+  "توصيل لكل المحافظات · الدفع عند الاستلام",
+  "Delivery to every governorate · Cash on delivery"
+ ],
+ "slides": [],
+ "cats": [
+  {
+   "k": "fert",
+   "n": [
+    "أسمدة",
+    "Fertilisers"
+   ],
+   "d": [
+    "نيتروجين وفوسفور وبوتاسيوم وعضوي.",
+    "Nitrogen, phosphorus, potassium and organic."
+   ],
+   "im": "urea46"
+  },
+  {
+   "k": "pest",
+   "n": [
+    "مبيدات ومكافحة",
+    "Pest control"
+   ],
+   "d": [
+    "فطرية وحشرية ومصايد.",
+    "Fungicides, insecticides and traps."
+   ],
+   "im": "copperfungicide"
+  },
+  {
+   "k": "seed",
+   "n": [
+    "بذور وتقاوي",
+    "Seeds"
+   ],
+   "d": [
+    "تقاوي حقلية وبذور خضار.",
+    "Field and vegetable seeds."
+   ],
+   "im": "wheatseed"
+  },
+  {
+   "k": "grow",
+   "n": [
+    "منشطات ومحسنات",
+    "Boosters"
+   ],
+   "d": [
+    "للجذور والتربة.",
+    "For roots and soil."
+   ],
+   "im": "humicacid"
+  },
+  {
+   "k": "irr",
+   "n": [
+    "ري وأدوات",
+    "Irrigation and tools"
+   ],
+   "d": [
+    "خراطيم تنقيط ورشاشات وأدوات الغيط.",
+    "Drip tape, sprayers and field tools."
+   ],
+   "im": "knapsacksprayer"
+  },
+  {
+   "k": "feed",
+   "n": [
+    "أعلاف",
+    "Animal feed"
+   ],
+   "d": [
+    "أعلاف المواشي.",
+    "Livestock feed."
+   ],
+   "im": "cattlefeed"
+  }
+ ],
+ "products": [
+  {
+   "s": "urea-46",
+   "c": "fert",
+   "n": [
+    "يوريا 46% نيتروجين",
+    "Urea 46% nitrogen"
+   ],
+   "pr": 1250,
+   "im": [
+    "urea46"
+   ],
+   "sd": 160,
+   "age": 60,
+   "x": {
+    "kind": "fert",
+    "crops": [
+     "wheat",
+     "corn",
+     "rice",
+     "cotton",
+     "cane"
+    ],
+    "n": 46,
+    "dose": 160,
+    "du": "kg",
+    "per": "fd",
+    "pack": 50,
+    "how": "soil",
+    "when": [
+     "على دفعات بعد الزراعة، قبل الري",
+     "In doses after sowing, before watering"
+    ],
+    "use": [
+     {
+      "c": "قمح",
+      "ce": "Wheat",
+      "d": "160",
+      "w": "3 دفعات: مع الزراعة وقبل الرية الأولى والتانية",
+      "we": "3 doses: at sowing and before the 1st and 2nd watering"
+     },
+     {
+      "c": "ذرة",
+      "ce": "Maize",
+      "d": "260",
+      "w": "دفعتين قبل الرية الأولى والتانية",
+      "we": "2 doses before the 1st and 2nd watering"
+     },
+     {
+      "c": "أرز",
+      "ce": "Rice",
+      "d": "130",
+      "w": "قبل الغمر وبعد 30 يوم",
+      "we": "Before flooding and 30 days later"
+     }
+    ]
+   },
+   "d": [
+    "سماد نيتروجيني حبيبات، بيدوب بسرعة ويدّي الزرع لون أخضر ونمو خضري.\n- اخلطه بالتراب أو ارميه قبل الري مباشرة\n- ماتحطوش على ورق مبلول",
+    "Granular nitrogen fertiliser that dissolves fast for green growth.\n- Mix it into the soil or spread it just before watering\n- Don't put it on wet leaves"
+   ],
+   "old": 1350,
+   "unit": "شكارة",
+   "feat": true
+  },
+  {
+   "s": "ammonium-nitrate",
+   "c": "fert",
+   "n": [
+    "نترات النشادر 33.5%",
+    "Ammonium nitrate 33.5%"
+   ],
+   "pr": 1150,
+   "im": [
+    "ammoniumnitrate"
+   ],
+   "sd": 120,
+   "age": 70,
+   "x": {
+    "kind": "fert",
+    "crops": [
+     "wheat",
+     "corn",
+     "cotton",
+     "potato",
+     "veg"
+    ],
+    "n": 33.5,
+    "dose": 225,
+    "du": "kg",
+    "per": "fd",
+    "pack": 50,
+    "how": "soil",
+    "when": [
+     "مع الري، على دفعات",
+     "With the watering, in doses"
+    ]
+   },
+   "d": [
+    "سماد نيتروجيني نصه سريع ونصه بطيء، مناسب للأراضي القلوية.",
+    "Nitrogen fertiliser, half fast and half slow, good for alkaline soils."
+   ],
+   "unit": "شكارة"
+  },
+  {
+   "s": "superphosphate",
+   "c": "fert",
+   "n": [
+    "سوبر فوسفات أحادي 15%",
+    "Single superphosphate 15%"
+   ],
+   "pr": 480,
+   "im": [
+    "superphosphate"
+   ],
+   "sd": 90,
+   "age": 80,
+   "x": {
+    "kind": "fert",
+    "crops": [
+     "wheat",
+     "corn",
+     "clover",
+     "beans",
+     "potato",
+     "tomato"
+    ],
+    "p": 15,
+    "dose": 150,
+    "du": "kg",
+    "per": "fd",
+    "pack": 50,
+    "how": "soil",
+    "when": [
+     "مع الخدمة قبل الزراعة",
+     "When preparing the land, before sowing"
+    ]
+   },
+   "d": [
+    "فوسفور للجذور والتفريع، بيتحط مع خدمة الأرض قبل الزراعة.",
+    "Phosphorus for roots and tillering, spread while preparing the land."
+   ],
+   "unit": "شكارة"
+  },
+  {
+   "s": "potassium-sulphate",
+   "c": "fert",
+   "n": [
+    "سلفات بوتاسيوم 50%",
+    "Potassium sulphate 50%"
+   ],
+   "pr": 1350,
+   "im": [
+    "potassiumsulphat"
+   ],
+   "sd": 75,
+   "age": 40,
+   "x": {
+    "kind": "fert",
+    "crops": [
+     "potato",
+     "tomato",
+     "citrus",
+     "grape",
+     "mango",
+     "cucurb"
+    ],
+    "k": 50,
+    "dose": 50,
+    "du": "kg",
+    "per": "fd",
+    "pack": 25,
+    "how": "soil",
+    "when": [
+     "قبل التزهير وفي العقد",
+     "Before flowering and at fruit set"
+    ]
+   },
+   "d": [
+    "بوتاسيوم لحجم الثمار ولونها وحلاوتها.",
+    "Potassium for the fruit's size, colour and sweetness."
+   ],
+   "unit": "شكارة",
+   "stock": 0
+  },
+  {
+   "s": "npk-20-20-20",
+   "c": "fert",
+   "n": [
+    "مركب 20-20-20 ذائب",
+    "Soluble NPK 20-20-20"
+   ],
+   "pr": 190,
+   "im": [
+    "npk202020"
+   ],
+   "sd": 140,
+   "age": 20,
+   "x": {
+    "kind": "fert",
+    "crops": [
+     "tomato",
+     "potato",
+     "cucurb",
+     "citrus",
+     "grape",
+     "straw",
+     "veg",
+     "orn"
+    ],
+    "n": 20,
+    "p": 20,
+    "k": 20,
+    "dose": 200,
+    "du": "g",
+    "per": "w100",
+    "how": "spray",
+    "when": [
+     "كل 10 لـ 15 يوم في النمو الخضري",
+     "Every 10 to 15 days during growth"
+    ]
+   },
+   "d": [
+    "سماد متوازن بيدوب 100% في الميّه، للرش أو مع ميّه التنقيط.",
+    "A balanced fertiliser that dissolves fully, for spraying or the drip water."
+   ],
+   "feat": true,
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "كيس 1 كيلو",
+       "1 kg bag"
+      ],
+      [
+       "شكارة 10 كيلو",
+       "10 kg sack"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    190,
+    1650
+   ]
+  },
+  {
+   "s": "compost",
+   "c": "fert",
+   "n": [
+    "سماد عضوي كمبوست",
+    "Organic compost"
+   ],
+   "pr": 160,
+   "im": [
+    "compost"
+   ],
+   "sd": 60,
+   "age": 100,
+   "x": {
+    "kind": "fert",
+    "crops": [
+     "citrus",
+     "mango",
+     "grape",
+     "olive",
+     "palm",
+     "fruit",
+     "orn"
+    ],
+    "dose": 10,
+    "du": "kg",
+    "per": "tr",
+    "pack": 50,
+    "how": "soil",
+    "org": true,
+    "when": [
+     "في الخريف حوالين الشجرة",
+     "In autumn around each tree"
+    ]
+   },
+   "d": [
+    "مادة عضوية متحللة بتحسّن التربة وبتمسك الميّه.",
+    "Decomposed organic matter that improves the soil and holds water."
+   ],
+   "unit": "شكارة"
+  },
+  {
+   "s": "humic-acid",
+   "c": "grow",
+   "n": [
+    "حمض هيوميك 85%",
+    "Humic acid 85%"
+   ],
+   "pr": 320,
+   "im": [
+    "humicacid"
+   ],
+   "sd": 85,
+   "age": 30,
+   "x": {
+    "kind": "grow",
+    "crops": [
+     "tomato",
+     "potato",
+     "cucurb",
+     "citrus",
+     "grape",
+     "mango",
+     "straw",
+     "veg"
+    ],
+    "dose": 2,
+    "du": "kg",
+    "per": "fd",
+    "pack": 1,
+    "how": "drip",
+    "org": true,
+    "when": [
+     "من أول الزراعة، كل أسبوعين",
+     "From planting, every two weeks"
+    ]
+   },
+   "d": [
+    "بيحسّن الجذور وبيساعد الزرع ياخد السماد أحسن.",
+    "Helps the roots and helps the plants take up fertiliser."
+   ],
+   "unit": "كيس"
+  },
+  {
+   "s": "micronutrients",
+   "c": "fert",
+   "n": [
+    "عناصر صغرى مخلبية",
+    "Chelated micronutrients"
+   ],
+   "pr": 210,
+   "im": [
+    "micronutrients"
+   ],
+   "sd": 50,
+   "age": 25,
+   "x": {
+    "kind": "fert",
+    "crops": [
+     "citrus",
+     "grape",
+     "mango",
+     "tomato",
+     "potato",
+     "veg"
+    ],
+    "dose": 100,
+    "du": "g",
+    "per": "w100",
+    "pack": 500,
+    "how": "spray",
+    "when": [
+     "لما يظهر اصفرار بين العروق",
+     "When yellowing shows between the veins"
+    ]
+   },
+   "d": [
+    "حديد وزنك ومنجنيز مخلبي، للرش على الورق.",
+    "Chelated iron, zinc and manganese for foliar spraying."
+   ],
+   "unit": "كيس"
+  },
+  {
+   "s": "copper-fungicide",
+   "c": "pest",
+   "n": [
+    "مبيد فطري نحاسي",
+    "Copper fungicide"
+   ],
+   "pr": 260,
+   "im": [
+    "copperfungicide"
+   ],
+   "sd": 70,
+   "age": 50,
+   "x": {
+    "kind": "pest",
+    "crops": [
+     "tomato",
+     "potato",
+     "grape",
+     "citrus",
+     "olive"
+    ],
+    "dose": 250,
+    "du": "g",
+    "per": "w100",
+    "pack": 500,
+    "how": "spray",
+    "phi": 7,
+    "when": [
+     "وقاية قبل الندى والرطوبة",
+     "As prevention before dew and humidity"
+    ]
+   },
+   "d": [
+    "للوقاية من الأمراض الفطرية زي الندوة.",
+    "For preventing fungal diseases such as blight."
+   ],
+   "unit": "كيس"
+  },
+  {
+   "s": "mineral-oil",
+   "c": "pest",
+   "n": [
+    "زيت معدني صيفي",
+    "Summer mineral oil"
+   ],
+   "pr": 190,
+   "im": [
+    "mineraloil"
+   ],
+   "sd": 55,
+   "age": 45,
+   "x": {
+    "kind": "pest",
+    "crops": [
+     "citrus",
+     "mango",
+     "olive",
+     "fruit"
+    ],
+    "dose": 1.5,
+    "du": "l",
+    "per": "w100",
+    "pack": 1,
+    "how": "spray",
+    "phi": 1,
+    "when": [
+     "في الصبح بدري أو آخر النهار",
+     "Early morning or late afternoon"
+    ]
+   },
+   "d": [
+    "للحشرات القشرية والمن على الشجر.",
+    "Against scale insects and aphids on trees."
+   ],
+   "unit": "زجاجة"
+  },
+  {
+   "s": "micronised-sulphur",
+   "c": "pest",
+   "n": [
+    "كبريت ميكروني",
+    "Micronised sulphur"
+   ],
+   "pr": 140,
+   "im": [
+    "micronisedsulphu"
+   ],
+   "sd": 65,
+   "age": 55,
+   "x": {
+    "kind": "pest",
+    "crops": [
+     "grape",
+     "cucurb",
+     "mango",
+     "straw"
+    ],
+    "dose": 250,
+    "du": "g",
+    "per": "w100",
+    "pack": 1000,
+    "how": "spray",
+    "phi": 3,
+    "org": true,
+    "when": [
+     "أول ما يظهر البياض الدقيقي",
+     "When powdery mildew first shows"
+    ]
+   },
+   "d": [
+    "للبياض الدقيقي والأكاروس.",
+    "For powdery mildew and mites."
+   ],
+   "unit": "كيس"
+  },
+  {
+   "s": "sticky-traps",
+   "c": "pest",
+   "n": [
+    "مصايد لاصقة صفرا (10 قطع)",
+    "Yellow sticky traps (10)"
+   ],
+   "pr": 150,
+   "im": [
+    "stickytraps"
+   ],
+   "sd": 45,
+   "age": 35,
+   "x": {
+    "kind": "pest",
+    "crops": [
+     "tomato",
+     "cucurb",
+     "straw",
+     "veg",
+     "orn"
+    ],
+    "dose": 20,
+    "du": "u",
+    "per": "fd",
+    "pack": 10,
+    "how": "bait",
+    "org": true,
+    "when": [
+     "من أول الزراعة",
+     "From planting"
+    ]
+   },
+   "d": [
+    "بتمسك الذبابة البيضا والمن والتربس من غير رش.",
+    "They catch whitefly, aphids and thrips without spraying."
+   ],
+   "unit": "عبوة"
+  },
+  {
+   "s": "wheat-seed",
+   "c": "seed",
+   "n": [
+    "تقاوي قمح معتمدة",
+    "Certified wheat seed"
+   ],
+   "pr": 1050,
+   "im": [
+    "wheatseed"
+   ],
+   "sd": 110,
+   "age": 15,
+   "x": {
+    "kind": "seed",
+    "crops": [
+     "wheat"
+    ],
+    "dose": 60,
+    "du": "kg",
+    "per": "fd",
+    "pack": 30,
+    "how": "soil",
+    "when": [
+     "من 15 نوفمبر لآخر نوفمبر",
+     "From mid to late November"
+    ]
+   },
+   "d": [
+    "تقاوي معاملة ومعبّاية في شكاير 30 كيلو.",
+    "Treated seed packed in 30 kg sacks."
+   ],
+   "unit": "شكارة",
+   "feat": true
+  },
+  {
+   "s": "tomato-seed",
+   "c": "seed",
+   "n": [
+    "بذور طماطم هجين",
+    "Hybrid tomato seed"
+   ],
+   "pr": 380,
+   "im": [
+    "tomatoseed"
+   ],
+   "sd": 80,
+   "age": 10,
+   "x": {
+    "kind": "seed",
+    "crops": [
+     "tomato"
+    ],
+    "dose": 50,
+    "du": "g",
+    "per": "fd",
+    "pack": 10,
+    "how": "soil",
+    "when": [
+     "في المشتل قبل الشتل بـ 30 يوم",
+     "In the nursery 30 days before transplanting"
+    ]
+   },
+   "d": [
+    "بذور هجين للمشتل، الظرف 10 جرام.",
+    "Hybrid seed for the nursery, 10 g a packet."
+   ],
+   "unit": "ظرف"
+  },
+  {
+   "s": "clover-seed",
+   "c": "seed",
+   "n": [
+    "تقاوي برسيم مسقاوي",
+    "Egyptian clover seed"
+   ],
+   "pr": 2400,
+   "im": [
+    "cloverseed"
+   ],
+   "sd": 40,
+   "age": 25,
+   "x": {
+    "kind": "seed",
+    "crops": [
+     "clover"
+    ],
+    "dose": 25,
+    "du": "kg",
+    "per": "fd",
+    "pack": 25,
+    "how": "soil",
+    "when": [
+     "أكتوبر ونوفمبر",
+     "October and November"
+    ]
+   },
+   "d": [
+    "برسيم متعدد الحشات للعلف الأخضر.",
+    "Multi-cut clover for green fodder."
+   ],
+   "unit": "شكارة"
+  },
+  {
+   "s": "faba-bean-seed",
+   "c": "seed",
+   "n": [
+    "تقاوي فول بلدي",
+    "Faba bean seed"
+   ],
+   "pr": 1500,
+   "im": [
+    "fababeanseed"
+   ],
+   "sd": 35,
+   "age": 28,
+   "x": {
+    "kind": "seed",
+    "crops": [
+     "beans"
+    ],
+    "dose": 50,
+    "du": "kg",
+    "per": "fd",
+    "pack": 25,
+    "how": "soil",
+    "when": [
+     "آخر أكتوبر ونوفمبر",
+     "Late October and November"
+    ]
+   },
+   "d": [
+    "تقاوي فول للزراعة الشتوي.",
+    "Faba bean seed for the winter season."
+   ],
+   "unit": "شكارة"
+  },
+  {
+   "s": "root-booster",
+   "c": "grow",
+   "n": [
+    "منشط جذور أحماض أمينية",
+    "Amino acid root booster"
+   ],
+   "pr": 280,
+   "im": [
+    "rootbooster"
+   ],
+   "sd": 70,
+   "age": 18,
+   "x": {
+    "kind": "grow",
+    "crops": [
+     "tomato",
+     "potato",
+     "cucurb",
+     "straw",
+     "citrus",
+     "veg",
+     "orn"
+    ],
+    "dose": 1,
+    "du": "l",
+    "per": "fd",
+    "how": "drip",
+    "when": [
+     "بعد الشتل بأسبوع، وكل 15 يوم",
+     "A week after transplanting, then every 15 days"
+    ]
+   },
+   "d": [
+    "أحماض أمينية وطحالب بحرية للجذور وتحمّل الحر.",
+    "Amino acids and seaweed for roots and heat tolerance."
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "زجاجة 1 لتر",
+       "1 L bottle"
+      ],
+      [
+       "جركن 5 لتر",
+       "5 L jerrycan"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    280,
+    1250
+   ]
+  },
+  {
+   "s": "drip-tape",
+   "c": "irr",
+   "n": [
+    "خرطوم تنقيط 16 مم (400 متر)",
+    "Drip tape 16 mm (400 m)"
+   ],
+   "pr": 1450,
+   "im": [
+    "driptape"
+   ],
+   "sd": 50,
+   "age": 45,
+   "x": {
+    "kind": "irr",
+    "crops": [
+     "tomato",
+     "potato",
+     "cucurb",
+     "straw",
+     "veg"
+    ]
+   },
+   "d": [
+    "لفة 400 متر، نقاط كل 30 أو 50 سم.",
+    "A 400 m roll with an emitter every 30 or 50 cm."
+   ],
+   "o": [
+    {
+     "n": [
+      "المسافة بين النقاطات",
+      "Emitter spacing"
+     ],
+     "v": [
+      [
+       "30 سم",
+       "30 cm"
+      ],
+      [
+       "50 سم",
+       "50 cm"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    1450,
+    1450
+   ]
+  },
+  {
+   "s": "knapsack-sprayer",
+   "c": "irr",
+   "n": [
+    "رشاشة ظهر 20 لتر",
+    "20 L knapsack sprayer"
+   ],
+   "pr": 950,
+   "im": [
+    "knapsacksprayer"
+   ],
+   "sd": 60,
+   "age": 12,
+   "x": {
+    "kind": "tool"
+   },
+   "d": [
+    "رشاشة يدوي بطلمبة وبشبوري قابل للتعديل.",
+    "A hand-pumped sprayer with an adjustable nozzle."
+   ],
+   "old": 1100
+  },
+  {
+   "s": "nitrile-gloves",
+   "c": "irr",
+   "n": [
+    "جوانتي نتريل للرش (10 أزواج)",
+    "Nitrile spraying gloves (10 pairs)"
+   ],
+   "pr": 160,
+   "im": [
+    "nitrilegloves"
+   ],
+   "sd": 40,
+   "age": 30,
+   "x": {
+    "kind": "tool"
+   },
+   "d": [
+    "جوانتي طويل بيحمي إيدك وقت الرش.",
+    "Long gloves that protect your hands while spraying."
+   ]
+  },
+  {
+   "s": "soil-meter",
+   "c": "irr",
+   "n": [
+    "جهاز قياس رطوبة وحموضة التربة",
+    "Soil moisture and pH meter"
+   ],
+   "pr": 480,
+   "im": [
+    "soilmeter"
+   ],
+   "sd": 25,
+   "age": 8,
+   "x": {
+    "kind": "tool"
+   },
+   "d": [
+    "بيقيس الرطوبة والحموضة والنور من غير بطاريات.",
+    "Measures moisture, pH and light, no batteries needed."
+   ]
+  },
+  {
+   "s": "pruning-shears",
+   "c": "irr",
+   "n": [
+    "مقص تقليم",
+    "Pruning shears"
+   ],
+   "pr": 320,
+   "im": [
+    "pruningshears"
+   ],
+   "sd": 30,
+   "age": 22,
+   "x": {
+    "kind": "tool",
+    "crops": [
+     "citrus",
+     "grape",
+     "mango",
+     "olive",
+     "fruit",
+     "orn"
+    ]
+   },
+   "d": [
+    "مقص صلب للتقليم لحد سُمك 2 سم.",
+    "Steel shears for pruning up to 2 cm thick."
+   ]
+  },
+  {
+   "s": "cattle-feed",
+   "c": "feed",
+   "n": [
+    "علف تسمين مواشي 16% بروتين",
+    "Cattle fattening feed 16% protein"
+   ],
+   "pr": 1100,
+   "im": [
+    "cattlefeed"
+   ],
+   "sd": 55,
+   "age": 33,
+   "x": {
+    "kind": "feed",
+    "pack": 50,
+    "du": "kg"
+   },
+   "d": [
+    "علف مكعبات متوازن لتسمين العجول.",
+    "A balanced pelleted feed for fattening calves."
+   ],
+   "unit": "شكارة"
+  }
+ ]
+}
