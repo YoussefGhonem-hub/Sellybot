@@ -13,6 +13,14 @@
 // - After loading, the entries this browser hasn't seen yet open once in the "الجديد في Sellybot" window.
 window.SB_NEWS = [
   {
+    id: "2026-12-05-phone-app", date: "2026-12-05", icon: "📱",
+    title: "أبلكيشن Sellybot على Google Play و App Store",
+    text: "نزّل أبلكيشن Sellybot على موبايلك (أندرويد أو آيفون) وادخل بنفس حسابك: رسايل زباينك وأوردراتك و«متجري» والإشعارات في إيدك. افتح sellybot.online/app من الموبايل، وهو يوديك للمتجر المناسب لموبايلك.",
+    items: ["أندرويد: sellybot.online/android · آيفون: sellybot.online/iphone",
+            "أول دخول من الأبلكيشن بيوصلك كود خصم هدية على الواتساب",
+            "وأيقونة Google Play وأيقونة Apple تحت في آخر صفحات الموقع"]
+  },
+  {
     id: "2026-12-05-wa-ticket", date: "2026-12-05", icon: "🎧",
     title: "مشكلة في حسابك؟ قولها على واتساب Sellybot",
     text: "اكتب مشكلتك على واتساب Sellybot (مش عارف تدخل، نسيت الإيميل، عايز تمسح حسابك، حوّلت والباقة ماتفعّلتش)، والمساعد يفتحلك تذكرة دعم لفريقنا برقمك على طول، والرد بيوصلك على نفس المحادثة.",

@@ -34,4 +34,7 @@
 - كل خدماتنا بالتفصيل (من نحن): https://sellybot.online/about.html
 - برنامج الكمبيوتر: https://sellybot.online/download.html
 - Microsoft Store: https://apps.microsoft.com/detail/9PF6W2MNNRK8
+- أبلكيشن الموبايل (بيفتح Google Play أو App Store حسب الموبايل): https://sellybot.online/app
+- أبلكيشن أندرويد: https://sellybot.online/android
+- أبلكيشن آيفون: https://sellybot.online/iphone
 - سياسة الخصوصية: https://sellybot.online/privacy.html
