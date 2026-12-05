@@ -164,7 +164,7 @@ namespace RiwaqChat
             {
                 lock (Lock)
                 {
-                    if (!ensured) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); ensured = true; try { Shops.Ensure(c); try { RentGift.Ensure(c); } catch (Exception ex) { Log.Error(ex); } PlanGate.Seed(c); Billing.EnsurePriceLocks(c); Billing.EnsureContactNumber(c); Billing.EnsureContactNumber2(c); try { Billing.EnsurePayInfoRef(c); } catch (Exception ex) { Log.Error(ex); } try { WaTrace.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { PdfReads.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { SellyAds.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { Funnel.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { FreeTrial.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { AppNotify.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { WaSignup.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { WaRate.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { MerchantHello.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { SellyReviews.Ensure(c); } catch (Exception ex) { Log.Error(ex); } AdminApp.Ensure(c); StoreApp.Ensure(c); PlanCoupons.Ensure(c); try { MetaPosts.Ensure(c); } catch (Exception ex) { Log.Error(ex); } StoreEvents.Ensure(c); MerchantReach.Ensure(c); SiteBot.Ensure(c); try { Gaps.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { Stats.Ensure(c); } catch (Exception ex) { Log.Error(ex); } ShopDemo.Start(); StatsDemo.Start(); } finally { Jobs.Start(); AdminLive.Start(); StoreLive.Start(); } }
+                    if (!ensured) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); ensured = true; try { Shops.Ensure(c); try { RentGift.Ensure(c); } catch (Exception ex) { Log.Error(ex); } PlanGate.Seed(c); Billing.EnsurePriceLocks(c); Billing.EnsureContactNumber(c); Billing.EnsureContactNumber2(c); try { Billing.EnsurePayInfoRef(c); } catch (Exception ex) { Log.Error(ex); } try { WaTrace.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { PdfReads.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { SellyAds.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { Funnel.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { FreeTrial.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { AppNotify.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { WaSignup.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { SlugChange.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { WaRate.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { MerchantHello.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { SellyReviews.Ensure(c); } catch (Exception ex) { Log.Error(ex); } AdminApp.Ensure(c); StoreApp.Ensure(c); PlanCoupons.Ensure(c); try { MetaPosts.Ensure(c); } catch (Exception ex) { Log.Error(ex); } StoreEvents.Ensure(c); MerchantReach.Ensure(c); SiteBot.Ensure(c); try { Gaps.Ensure(c); } catch (Exception ex) { Log.Error(ex); } try { Stats.Ensure(c); } catch (Exception ex) { Log.Error(ex); } ShopDemo.Start(); StatsDemo.Start(); } finally { Jobs.Start(); AdminLive.Start(); StoreLive.Start(); } }
                 }
             }
             return c;
@@ -180,7 +180,13 @@ namespace RiwaqChat
 
         public static string Month { get { return DateTime.UtcNow.ToString("yyyy-MM"); } }
 
-        public static StoreInfo StoreBySlug(SqlConnection c, string slug) { return OneStore(c, "WHERE Slug=@v", slug); }
+        public static StoreInfo StoreBySlug(SqlConnection c, string slug)
+        {
+            var s = OneStore(c, "WHERE Slug=@v", slug);
+            if (s != null || !SlugChange.Ready || string.IsNullOrEmpty(slug)) return s;
+            // an id the store had before «غيّر لينك الشات» (SlugChange.cs): the old links, codes and webhooks still reach it
+            return OneStore(c, "WHERE Id=(SELECT StoreId FROM dbo.StoreSlugs WHERE OldSlug=@v)", slug);
+        }
         public static StoreInfo StoreById(SqlConnection c, int id) { return OneStore(c, "WHERE Id=@v", id); }
         public static StoreInfo StoreByEmail(SqlConnection c, string email) { return OneStore(c, "WHERE OwnerEmail=@v", email); }
 

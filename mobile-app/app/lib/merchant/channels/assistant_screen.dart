@@ -2,11 +2,24 @@
 // data-panel="settings" «إعدادات المساعد»: the store's name, the assistant's name, the welcome, up to 4 suggested questions with
 // «✨ اقترحلي من معلوماتك» (knowledge.ashx?action=suggest: Claude writes them, nothing is saved until «حفظ الإعدادات»), the
 // instructions. The answer is "me" again (Me.Describe).
+// «🔗 لينك الشات بتاعك» (the CRO review, 2026-12-05; SlugChange.cs): the id in the chat link, made from the name at sign-up (store-1234
+// for an Arabic name), changes with its own button ({slug} alone); the old link, the code on a website and the webhooks keep working.
+// Not offered to the platform's own stores (me.slugFixed). The web's twin is #slugCard in «إعدادات المساعد».
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/me.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
+
+class _SlugFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final t = newValue.text.toLowerCase().replaceAll(RegExp(r'[^a-z0-9-]'), '');
+    if (t == newValue.text) return newValue;
+    return TextEditingValue(text: t, selection: TextSelection.collapsed(offset: t.length));
+  }
+}
 
 class MAssistantScreen extends StatefulWidget {
   const MAssistantScreen({super.key});
@@ -17,8 +30,9 @@ class MAssistantScreen extends StatefulWidget {
 class _MAssistantScreenState extends State<MAssistantScreen> {
   final name = TextEditingController(), bot = TextEditingController(), welcome = TextEditingController(), ins = TextEditingController();
   final sugg = List.generate(4, (_) => TextEditingController());
-  String msg = '';
-  bool msgOk = false;
+  final slug = TextEditingController();
+  String msg = '', slugMsg = '';
+  bool msgOk = false, slugOk = false;
   bool _dirtyNow = false;   // changes not saved: going back asks first (askLeave)
 
   @override
@@ -28,6 +42,10 @@ class _MAssistantScreenState extends State<MAssistantScreen> {
     for (final c in [name, bot, welcome, ins, ...sugg]) {
       c.addListener(_watch);
     }
+    slug.text = Me.I.slug;
+    slug.addListener(() {
+      if (mounted) setState(() {});   // the whole link under the box
+    });
   }
 
   bool get _dirty {
@@ -55,7 +73,7 @@ class _MAssistantScreenState extends State<MAssistantScreen> {
 
   @override
   void dispose() {
-    for (final c in [name, bot, welcome, ins, ...sugg]) {
+    for (final c in [name, bot, welcome, ins, ...sugg, slug]) {
       c.dispose();
     }
     super.dispose();
@@ -88,6 +106,37 @@ class _MAssistantScreenState extends State<MAssistantScreen> {
     } catch (e) {
       if (mounted) _say(errText(e));
       return false;
+    }
+  }
+
+  void _saySlug(String t, [bool ok = false]) => setState(() {
+        slugMsg = t;
+        slugOk = ok;
+      });
+
+  Future<void> _changeSlug() async {
+    final v = slug.text.trim().toLowerCase(), old = Me.I.slug;
+    _saySlug('');
+    if (v == old) {
+      _saySlug('ده نفس لينكك دلوقتي. اكتب الجديد مكانه وبعدين دوس «غيّر اللينك».', true);
+      return;
+    }
+    if (!RegExp(r'^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$').hasMatch(v)) {
+      _saySlug('اللينك لازم يكون من 3 لـ 30 حرف: حروف إنجليزي صغيرة وأرقام وشرطة (-)، ويبدأ ويخلص بحرف أو رقم.');
+      return;
+    }
+    try {
+      final r = asJson(await Api.I.post('store.ashx', {'slug': v}));
+      if (r.has('slug')) {
+        Me.I.set(r);
+      } else {
+        await Me.I.reload();
+      }
+      if (!mounted) return;
+      slug.text = Me.I.slug;
+      _saySlug('✅ لينكك الجديد:\n${chatLink()}\nوالقديم ($old) لسه شغال ويفتح نفس الشات.', true);
+    } catch (e) {
+      if (mounted) _saySlug(errText(e));
     }
   }
 
@@ -143,6 +192,30 @@ class _MAssistantScreenState extends State<MAssistantScreen> {
             helper: 'أسلوب الكلام، قواعد مهمة، حاجات مايقولهاش... (الداتا نفسها في "علّم مساعدك").'),
         if (msg.isNotEmpty) Msg(msg, ok: msgOk),
         BusyButton('حفظ الإعدادات', expand: true, onPressed: _save),
+        if (!Me.I.value.b('slugFixed'))
+          Section(
+            title: '🔗 لينك الشات بتاعك',
+            sub: 'ده اللينك اللي بتحطه في البايو وبتبعته لزباينك. خلّي آخره اسم متجرك بالإنجليزي عشان يبقى سهل يتحفظ.',
+            children: [
+              TextField(
+                controller: slug,
+                textDirection: TextDirection.ltr,
+                keyboardType: TextInputType.visiblePassword,
+                autocorrect: false,
+                enableSuggestions: false,
+                maxLength: 30,
+                inputFormatters: [_SlugFormatter()],
+                decoration: const InputDecoration(
+                    labelText: 'آخر لينك الشات (بالإنجليزي)',
+                    hintText: 'my-store',
+                    helperText: 'حروف إنجليزي صغيرة وأرقام وشرطة (-)، من 3 لـ 30. اللينك القديم هيفضل شغال ويفتح نفس الشات.',
+                    helperMaxLines: 3),
+              ),
+              Text('$siteBase?store=${slug.text.isEmpty ? '…' : slug.text}', textDirection: TextDirection.ltr, style: TextStyle(color: s.muted, fontSize: 13)),
+              if (slugMsg.isNotEmpty) Msg(slugMsg, ok: slugOk),
+              Align(alignment: AlignmentDirectional.centerStart, child: BusyButton('غيّر اللينك', onPressed: _changeSlug)),
+            ],
+          ),
         CardBox(
           onTap: () => goTo(context, '/m/chat-look'),
           child: Row(children: [

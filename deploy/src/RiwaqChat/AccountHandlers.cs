@@ -21,6 +21,7 @@ namespace RiwaqChat
             return new Dictionary<string, object>
             {
                 { "id", s.Id }, { "slug", s.Slug }, { "name", s.Name }, { "email", s.OwnerEmail }, { "isAdmin", s.IsAdmin },
+                { "slugFixed", SlugChange.Fixed(s) },   // «غيّر لينك الشات» isn't offered (the platform's own stores)
                 { "phone", s.OwnerPhone ?? "" },   // the owner's own WhatsApp (sign-up): the phone app sends them links there
                 { "appMin", StoreApp.MinVersion(c) },   // the lowest merchant phone app version that still works (AppSettings AppMin, "" = any)
                 { "deleteAsked", StoreApp.DeleteAsked(s) },   // «احذف حسابي» was asked: when (ISO), or "" (StoreApp.cs)
@@ -372,6 +373,12 @@ namespace RiwaqChat
 
                     // Only the fields that were sent are changed (each dashboard tab saves its own part).
                     var b = Web.Body(req, 60000);
+                    // «غيّر لينك الشات» (SlugChange.cs): sent alone from its own box; the old id keeps working
+                    if (b.ContainsKey("slug"))
+                    {
+                        try { SlugChange.Change(c, s, Web.Str(b, "slug", 40)); }
+                        catch (SlugChange.Refused ex) { Web.Error(res, ex.Status, ex.Code, ex.Message); return; }
+                    }
                     var sets = new List<string>();
                     var ps = new List<object>();
                     if (b.ContainsKey("name")) { var v = Web.Str(b, "name", 100); if (!string.IsNullOrWhiteSpace(v)) { sets.Add("Name=@name"); ps.Add("@name"); ps.Add(v); } }

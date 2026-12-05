@@ -112,8 +112,9 @@ namespace RiwaqChat
         static Pic Load(string slug)
         {
             using (var c = Db.Open())
-            using (var cmd = Db.Cmd(c, @"SELECT s.LogoVer, l.ContentType, l.Data FROM dbo.Stores s JOIN dbo.StoreLogos l ON l.StoreId = s.Id
-                WHERE s.Slug=@slug AND s.LogoVer > 0", "@slug", slug))
+            // an old id (SlugChange.cs) too: the code on a store's website still has the id from before «غيّر لينك الشات»
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 1 s.LogoVer, l.ContentType, l.Data FROM dbo.Stores s JOIN dbo.StoreLogos l ON l.StoreId = s.Id
+                WHERE " + (SlugChange.Ready ? "(s.Slug=@slug OR s.Id=(SELECT StoreId FROM dbo.StoreSlugs WHERE OldSlug=@slug))" : "s.Slug=@slug") + " AND s.LogoVer > 0", "@slug", slug))
             using (var r = cmd.ExecuteReader())
                 return r.Read() ? new Pic { Ver = (int)r[0], Type = (string)r[1], Data = (byte[])r[2] } : null;
         }

@@ -78,6 +78,10 @@ class _MInstallScreenState extends State<MInstallScreen> {
       const PfLead('معندكش موقع؟ لينك الشات صفحة شات كاملة باسم متجرك، من غير ما تركّب أي حاجة.'),
       Panel(title: '🔗 لينك الشات: من غير موقع خالص', sub: 'حطه في البايو وفي إعلاناتك وابعته على الواتساب.', children: [
         CopyBox(chatLink(), share: true),
+        if (!Me.I.value.b('slugFixed'))   // «غيّر لينك الشات» lives in «المساعد» (SlugChange.cs)
+          Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(onPressed: () => goTo(context, '/m/assistant'), child: const Text('عايز آخر اللينك يبقى اسم متجرك؟ غيّره من «المساعد» ←'))),
         Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => openUrl(context, chatLink()), child: const Text('افتحه ↗'))),
         const Steps([
           ('حطه في البايو', 'انستجرام وتيك توك وفيسبوك: الزبون يدوس ويسأل على طول.'),

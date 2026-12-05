@@ -1148,6 +1148,14 @@
   .both-alt button{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
   .link-box{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 16px}
   .link-box input{flex:1;min-width:220px;margin:0}
+  /* «غيّر لينك الشات»: the fixed start of the link joined to the box, left to right like a web address */
+  #slugCard{margin-top:16px}
+  .slug-row{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin:10px 0 6px}
+  .slug-in{display:flex;flex:1 1 300px;min-width:0;direction:ltr;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);margin:0}
+  .slug-in:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px rgba(232,119,74,.15)}
+  .slug-in span{display:flex;align-items:center;padding:0 4px 0 12px;color:var(--muted);font-size:13.5px;white-space:nowrap;user-select:none}
+  .slug-in input[type=text]{border:0;border-radius:0;box-shadow:none;padding-inline-start:0;min-width:80px;flex:1;margin:0;font-weight:700;direction:ltr}
+  .slug-in input[type=text]:focus{box-shadow:none}
   .src-txt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
   .src-txt b{font-size:15px}
   .src-txt small{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3959,6 +3967,7 @@
         <h3>🔗 لينك الشات: من غير موقع خالص</h3>
         <p class="sub">صفحة شات كاملة باسم متجرك، من غير ما تركّب أي حاجة:</p>
         <div class="link-box"><input type="text" id="instLink" class="ltr" readonly aria-label="لينك الشات"><button type="button" class="btn sm" id="instCopyLink">نسخ اللينك</button><a class="btn ghost sm" id="instOpenLink" target="_blank" rel="noopener">افتحه ↗</a></div>
+        <p class="hint" id="instSlug" hidden style="margin:-8px 0 14px">عايز آخر اللينك يبقى اسم متجرك؟ <a href="#settings" id="instSlugGo">غيّره من «إعدادات المساعد»</a>، والقديم هيفضل شغال.</p>
         <ol class="steps">
           <li><b>حطه في البايو</b><span>انستجرام وتيك توك وفيسبوك: الزبون يدوس ويسأل على طول.</span></li>
           <li><b>ابعته على الواتساب</b><span>في الرد السريع أو رسالة الترحيب في واتساب بيزنس.</span></li>
@@ -4992,6 +5001,17 @@
       <div class="msg" id="stMsg"></div>
       <button class="btn">حفظ الإعدادات</button>
     </form>
+    <!-- «غيّر لينك الشات» (SlugChange.cs, the CRO review 2026-12-05): its own box and button, apart from «حفظ الإعدادات»; the old link keeps working -->
+    <div class="card" id="slugCard" hidden>
+      <h3>🔗 لينك الشات بتاعك</h3>
+      <p class="sub">ده اللينك اللي بتحطه في البايو وبتبعته لزباينك. خلّي آخره اسم متجرك بالإنجليزي عشان يبقى سهل يتحفظ.</p>
+      <div class="slug-row">
+        <label class="slug-in"><span id="slugPre">sellybot.online/?store=</span><input type="text" id="stSlug" maxlength="30" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="آخر لينك الشات"></label>
+        <button type="button" class="btn" id="slugSave">غيّر اللينك</button>
+      </div>
+      <div class="hint">حروف إنجليزي صغيرة وأرقام وشرطة (-)، من 3 لـ 30. <b>اللينك القديم هيفضل شغال</b> ويفتح نفس الشات، والكود اللي على موقعك مش محتاج يتغيّر.</div>
+      <div class="msg" id="slugMsg"></div>
+    </div>
   </section>
 
   <!-- the account is closed (me.lock): every page but «باقتي» and support shows this (lockDraw) -->
@@ -10963,7 +10983,38 @@
   };
 
   // ---------------- settings ----------------
-  function stFill() { $("stName").value = me.name || ""; $("stBot").value = me.botName || ""; $("stWelcome").value = me.welcome || ""; $("stIns").value = me.instructions || ""; $("stSugg").value = me.suggestions || ""; }
+  function stFill() { $("stName").value = me.name || ""; $("stBot").value = me.botName || ""; $("stWelcome").value = me.welcome || ""; $("stIns").value = me.instructions || ""; $("stSugg").value = me.suggestions || ""; slugFill(); }
+  // ---------- «غيّر لينك الشات» (SlugChange.cs, the CRO review 2026-12-05): the id made from the name at sign-up (store-1234 for an
+  // Arabic name) changes here; the old link, the code on the owner's site and the webhooks keep working with the old id ----------
+  function slugFill() {
+    var c = $("slugCard"); c.hidden = !me || !!me.slugFixed; $("instSlug").hidden = c.hidden; if (c.hidden) return;
+    $("slugPre").textContent = BASE.replace(/^https?:\/\//, "") + "?store=";
+    if (document.activeElement !== $("stSlug")) $("stSlug").value = me.slug;
+  }
+  $("stSlug").addEventListener("input", function () { var v = this.value.toLowerCase().replace(/[^a-z0-9-]/g, ""); if (v !== this.value) this.value = v; });
+  $("stSlug").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("slugSave").click(); } });
+  $("slugSave").onclick = async function () {
+    var b = this, v = $("stSlug").value.trim().toLowerCase(), old = me.slug;
+    setMsg("slugMsg", "");
+    if (v === old) { setMsg("slugMsg", "ده نفس لينكك دلوقتي. اكتب الجديد مكانه وبعدين دوس «غيّر اللينك».", true); $("stSlug").focus(); return; }
+    if (!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(v)) { setMsg("slugMsg", "اللينك لازم يكون من 3 لـ 30 حرف: حروف إنجليزي صغيرة وأرقام وشرطة (-)، ويبدأ ويخلص بحرف أو رقم."); $("stSlug").focus(); return; }
+    b.disabled = true;
+    try {
+      var ids = ["stName", "stBot", "stWelcome", "stIns", "stSugg"], keep = stDirty() ? ids.map(function (id) { return $(id).value; }) : null;   // render() fills the settings again
+      me = await api("api/store.ashx", { method: "POST", json: { slug: v } });
+      render();
+      if (keep) ids.forEach(function (id, i) { $(id).value = keep[i]; });
+      $("stSlug").value = me.slug;
+      var sm = $("slugMsg"); sm.className = "msg ok";   // the link on its own line: mixed in the Arabic words it read backwards on a phone
+      sm.innerHTML = "✅ لينكك الجديد:<br><bdi class=\"ltr\" style=\"font-weight:700\">" + esc(BASE + "?store=" + me.slug) + "</bdi><br>والقديم (<bdi>" + esc(old) + "</bdi>) لسه شغال ويفتح نفس الشات.";
+      toast("اتغيّر لينك الشات ✅");
+    } catch (err) { setMsg("slugMsg", err.message); }
+    finally { b.disabled = false; }
+  };
+  $("instSlugGo").onclick = function (e) {
+    e.preventDefault(); go("settings");
+    setTimeout(function () { $("slugCard").scrollIntoView({ block: "center", behavior: "smooth" }); $("stSlug").focus({ preventScroll: true }); }, 120);
+  };
   function stNl(t) { return String(t || "").replace(/\r\n?/g, "\n"); }   // a textarea's value has \n where the saved text may have \r\n
   function stDirty() {
     return !!me && ($("stName").value !== (me.name || "") || $("stBot").value !== (me.botName || "") || stNl($("stWelcome").value) !== stNl(me.welcome) ||

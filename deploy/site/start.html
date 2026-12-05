@@ -311,6 +311,8 @@
   .tag.w{background:color-mix(in srgb,var(--wa) 13%,transparent);border-color:transparent;color:color-mix(in srgb,var(--wad) 85%,var(--ink))}
   [data-theme=dark] .tag.w{color:#7be3a4}
   .tag.n{background:var(--brand);border-color:transparent;color:#fff}
+  .tag.p{background:color-mix(in srgb,var(--brand) 12%,transparent);border-color:color-mix(in srgb,var(--brand) 35%,transparent);color:var(--brand3)}
+  [data-theme=dark] .tag.p{color:var(--brand2)}
   .fi{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;font-size:25px;background:color-mix(in srgb,var(--brand) 12%,transparent);position:relative;overflow:hidden}
   .fi span{display:inline-block}
   .a-swing span{transform-origin:50% 10%;animation:swing 2.2s ease-in-out infinite}
@@ -728,7 +730,7 @@
           <div class="bubbles"><i></i><i></i><i></i></div>
         </div>
       </article>
-      <article class="fc big rv" style="--d:.08s">
+      <article data-gate="chatorders shopify" class="fc big rv" style="--d:.08s">
         <span class="fi a-shake"><span>🛒</span></span>
         <h3>الزبون يطلب من جوه الشات</h3>
         <p>يختار المقاس واللون والكمية ويكتب عنوانه، والأوردر ينزل عندك في Shopify على طول، من غير ما يسيب الشات.</p>
@@ -737,55 +739,55 @@
           <div class="cart"><span class="c">🛒</span><span class="it">👗</span><span class="it">👟</span><span class="it">👜</span><span class="sum">850 ج.م</span><span class="ok">✓ اتطلب</span></div>
         </div>
       </article>
-      <article class="fc rv">
+      <article data-gate="shopify|easyorders" class="fc rv">
         <span class="fi a-check"><svg viewBox="0 0 24 24" fill="none" stroke="#2e9d5b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
         <h3>تأكيد الطلبات على واتساب</h3>
         <p>كل طلب جديد يوصل للزبون على واتساب: يرد 1 يأكد أو 2 يلغي، وحالة الأوردر بتتغيّر في متجرك لوحدها.</p>
         <div class="tags"><span class="tag w">واتساب</span><span class="tag">Shopify</span><span class="tag">EasyOrders</span></div>
       </article>
-      <article class="fc rv" style="--d:.05s">
+      <article data-gate="delivery" class="fc rv" style="--d:.05s">
         <span class="fi a-drive"><span>🚚</span></span>
         <h3>رسالة يوم التوصيل</h3>
         <p>أول ما الأوردر يخرج للتوصيل، الزبون يعرف إن المندوب جايله والمبلغ اللي يجهّزه. مرتجعات أقل.</p>
         <div class="tags"><span class="tag w">واتساب</span><span class="tag">Shopify</span><span class="tag">EasyOrders</span></div>
       </article>
-      <article class="fc rv" style="--d:.1s">
+      <article data-gate="tracking" class="fc rv" style="--d:.1s">
         <span class="fi a-bob"><span>📦</span></span>
         <h3>«طلبي فين؟»</h3>
         <p>الزبون يعرف حالة أوردره من الشات أو الواتساب، بعد ما يأكد رقم الأوردر وموبايله، من غير ما يكلّمك.</p>
         <div class="tags"><span class="tag">Shopify</span><span class="tag">EasyOrders</span></div>
       </article>
-      <article class="fc rv" style="--d:.15s">
+      <article data-gate="carts shopify" class="fc rv" style="--d:.15s">
         <span class="fi a-shake"><span>🛍️</span></span>
         <h3>استرجاع السلة المتروكة <span class="tag n">جديد</span></h3>
         <p>زبون وصل لصفحة الدفع ومشي؟ يوصله تذكير على واتساب فيه اللي اختاره ولينك يكمّل منه، وممكن كود خصم.</p>
         <div class="tags"><span class="tag w">واتساب</span><span class="tag">Shopify</span></div>
       </article>
-      <article class="fc rv">
+      <article data-gate="waimages" class="fc rv">
         <span class="fi a-scan"><span>📷</span></span>
         <h3>بيفهم صور المنتجات <span class="tag n">جديد</span></h3>
         <p>الزبون يبعت صورة منتج على واتساب، والمساعد يلاقيله الأقرب من منتجاتك بالسعر واللينك.</p>
         <div class="tags"><span class="tag w">واتساب</span></div>
       </article>
-      <article class="fc rv" style="--d:.05s">
+      <article data-gate="restock" class="fc rv" style="--d:.05s">
         <span class="fi a-swing"><span>🔔</span></span>
         <h3>«بلّغني لما يرجع» <span class="tag n">جديد</span></h3>
         <p>مقاس أو منتج خلصان؟ الزبون يوصله واتساب أول ما يرجع المخزون، ومعاه لينك المنتج.</p>
         <div class="tags"><span class="tag w">واتساب</span><span class="tag">Shopify</span><span class="tag">EasyOrders</span></div>
       </article>
-      <article class="fc rv" style="--d:.1s">
+      <article data-gate="report" class="fc rv" style="--d:.1s">
         <span class="fi a-bars"><i></i><i></i><i></i></span>
         <h3>تقرير كل سبت <span class="tag n">جديد</span></h3>
         <p>ملخص أسبوع متجرك على رقمك، وفيه الأسئلة اللي المساعد ماكانش عنده إجابتها عشان تضيفها.</p>
         <div class="tags"><span class="tag w">واتساب</span></div>
       </article>
-      <article class="fc rv" style="--d:.15s">
+      <article data-gate="handoff" class="fc rv" style="--d:.15s">
         <span class="fi a-buzz"><span>🙋</span></span>
         <h3>«الزبون محتاجك» <span class="tag n">جديد</span></h3>
         <p>زبون عايز يكلّم حد، أو عنده شكوى، أو طلب جملة؟ يوصلك تنبيه على رقمك بالسبب ورقم الزبون.</p>
         <div class="tags"><span class="tag w">واتساب</span><span class="tag">شات الموقع</span></div>
       </article>
-      <article class="fc rv">
+      <article data-gate="styles" class="fc rv">
         <span class="fi a-hue"><span>🎨</span></span>
         <h3>شكل على مقاس براندك</h3>
         <p>أكتر من 30 شكل للفقاعة (دبدوب، قرد مبرمج، قطة، باندا…) وأي لون، وبيتبع الوضع الفاتح والغامق بتاع موقعك.</p>
@@ -812,6 +814,7 @@
     </div>
     <button class="btn ghost feats-more" id="featsMore" type="button" aria-controls="feats">شوف كل المميزات (<span id="featsN">14</span>)</button>
     <p class="wa-note rv">المميزات اللي عليها <span class="tag w">واتساب</span> بتشتغل على رقم واتساب متجرك، والواتساب جوه كل الباقات من غير اشتراك زيادة.</p>
+    <p class="wa-note rv" id="gateNote" style="margin-top:8px" hidden>في الـ <span id="gateDays">7</span> أيام المجانية كل المميزات مفتوحة. بعدها الميزة اللي عليها <span class="tag p">من باقة …</span> بتبقى في الباقة دي واللي أعلى منها.</p>
   </div>
 </section>
 
@@ -1224,6 +1227,25 @@
     var raf = 0; box.addEventListener("scroll", function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; mark(); }); }, { passive: true });
     mark();
   }
+  // Each feature card says the lowest plan that has it (the CRO review, 2026-12-05: «طلبي فين؟» was only in «الاحترافية» and the page
+  // didn't say). From api/plans.ashx gates = the admin's MinPlan_<feature> settings, the same as pricing.html, so a change there shows here.
+  // data-gate: keys with a space are all needed (the highest of them), «a|b» = either one (the lower). The first plan = every plan.
+  // No gates (an old server, or the call failed): no plan word at all, rather than a wrong one.
+  function gateTags(plans, gates, trial) {
+    if (!gates || !plans.length) return;
+    function rankOf(k) { var id = +(gates[k] || 0); if (!id) return 0; for (var i = 0; i < plans.length; i++) if (plans[i].id === id) return i; return 0; }
+    var some = false;
+    document.querySelectorAll("#feats [data-gate]").forEach(function (el) {
+      var r = 0, tags = el.querySelector(".tags"); if (!tags) return;
+      el.getAttribute("data-gate").split(" ").forEach(function (k) { var x = Math.min.apply(null, k.split("|").map(rankOf)); if (x > r) r = x; });
+      var old = tags.querySelector(".pl"); if (old) old.remove();
+      var t = document.createElement("span");
+      t.className = r > 0 ? "tag p pl" : "tag pl"; t.textContent = r > 0 ? "من باقة " + plans[r].name : "كل الباقات";
+      tags.insertBefore(t, tags.firstChild);
+      if (r > 0) some = true;
+    });
+    if (some) { if (trial && trial.days) $("gateDays").textContent = fmt(trial.days); $("gateNote").hidden = false; }
+  }
   function plansFailed() {
     $("plans").innerHTML = '<div class="pc" style="grid-column:1/-1;text-align:center;align-items:center;gap:12px"><b style="font-size:18px">الأسعار بتبدأ من باقة شهرية من غير عقود</b><a class="btn primary" href="pricing.html" style="width:auto">شوف الأسعار</a></div>';
   }
@@ -1231,6 +1253,7 @@
     var plans = (d && d.plans) || []; oldOffer = d && d.oldOffer;
     if (!plans.length) { plansFailed(); return; }
     $("plans").innerHTML = freeCard(plans, d.trial) + plans.map(planCard).join("");
+    gateTags(plans, d.gates, d.trial);
     planDots();
     $("plans").querySelectorAll(".rv").forEach(function (el, i) { el.style.setProperty("--d", (i * .1) + "s"); });
     observe($("plans"));
