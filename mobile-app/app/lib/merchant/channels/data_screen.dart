@@ -113,7 +113,7 @@ class _DataBodyState extends State<DataBody> {
       uploading = true;
       progress = null;
     });
-    _upSay(ext == 'pdf' ? 'بنقرا الـ PDF بالذكاء الاصطناعي، ممكن ياخد دقيقة… ⏳' : 'بنقرا الملف… ⏳', true);
+    _upSay(ext == 'pdf' ? 'بنقرا الـ PDF… ⏳' : 'بنقرا الملف… ⏳', true);
     final title = upTitle.text.trim().isNotEmpty ? upTitle.text.trim() : old?.s('title') ?? '';
     try {
       final it = asJson(await Api.I.multipart('knowledge.ashx',

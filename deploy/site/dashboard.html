@@ -10788,7 +10788,7 @@
         if (ans) rep0 = same;
       }
     }
-    setMsg("upMsg", (/\.pdf$/i.test(file.name) ? "بنقرا الـ PDF بالذكاء الاصطناعي، ممكن ياخد دقيقة… ⏳" : "بنقرا الملف… ⏳"), true); upSee();
+    setMsg("upMsg", (/\.pdf$/i.test(file.name) ? "بنقرا الـ PDF… ⏳" : "بنقرا الملف… ⏳"), true); upSee();
     var firstData = !(me.knowledge && me.knowledge.items > 0);
     var fd = new FormData(); fd.append("file", file);
     var title = $("upTitle").value.trim() || (rep0 ? rep0.title : ""); if (title) fd.append("title", title);

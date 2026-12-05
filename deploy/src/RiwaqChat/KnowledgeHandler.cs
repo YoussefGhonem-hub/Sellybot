@@ -319,9 +319,27 @@ namespace RiwaqChat
             if (string.IsNullOrWhiteSpace(a.Title)) a.Title = Path.GetFileNameWithoutExtension(fileName);
             if (replaceId > 0 && !IsFileItem(c, s.Id, replaceId)) replaceId = 0;
 
-            // a PDF is read by Claude: from the plan's balance, and a few a day; in passes, in the background (PdfReads.cs)
+            // a PDF is read by code first (PdfText.cs: its letters, tables and Arabic put right, in a few seconds, no tokens); one it
+            // can't read well (a scan, a font whose letters don't map, Excel's Calibri) is read by Claude: from the plan's balance,
+            // and a few a day; in passes, in the background (PdfReads.cs)
             if (a.Type == "pdf")
             {
+                if (!Web.Allow("kn-pdfcode:" + s.Id, 60, TimeSpan.FromHours(1))) return no(429, "rate_limited", "رفعت ملفات PDF كتير في الساعة دي. استنى شوية وجرّب تاني.");
+                PdfText.Result pt = null;
+                try { pt = await Task.Run(() => PdfText.Read(data)); }
+                catch (Exception ex) { Log.Error(ex); }
+                if (pt != null) Log.Note("pdftext.log", s.Id + "\t" + pt.Pages + "p\t" + pt.Chars + "c\t" + pt.Ms + "ms\t" + (pt.Ok ? "code" : "ai:" + pt.Why));
+                if (pt != null && pt.Ok)
+                {
+                    var perr = CheckSize(c, s.Id, replaceId, pt.Text);
+                    if (perr != null) return no(400, "too_much", perr);
+                    var proom = Storage.CheckRoom(c, pt.Text.Length);
+                    if (proom != null) return no(507, "storage_full", proom);
+                    a.Id = Insert(c, s.Id, a.Title, "pdf", fileName, pt.Text); a.Chars = pt.Text.Length;
+                    if (replaceId > 0) a.Replaced = DropItem(c, s.Id, replaceId);
+                    else if (replyTo != null) a.Replaced = DropSameName(c, s.Id, a.Id, fileName);
+                    return a;
+                }
                 if (Billing.LimitReached(c, s)) return no(403, "limit", "رصيد باقتك خلص الشهر ده، فمش هنقدر نقرا ملفات PDF. ارفعه Word أو نص، أو زوّد الرصيد.");
                 if (!Web.Allow("kn-pdf:" + s.Id, 10, TimeSpan.FromDays(1))) return no(429, "rate_limited", "قريت ١٠ ملفات PDF النهارده. كمّل بكرة، أو ارفع الملف Word أو نص.");
                 int rid = PdfReads.Begin(c, s, data, fileName, a.Title, replaceId, replyTo);
@@ -440,6 +458,18 @@ namespace RiwaqChat
             }
             catch { }
             AiWatch.Saw(ex);   // Claude refusing every call (the balance, the key, the model): the admin hears it at once
+        }
+
+        // a line in App_Data/<file> (how each PDF was read: by code or by Claude, and why)
+        public static void Note(string file, string line)
+        {
+            try
+            {
+                var path = System.Web.Hosting.HostingEnvironment.MapPath("~/App_Data/" + file);
+                if (path == null) return;
+                lock (typeof(Log)) File.AppendAllText(path, DateTime.UtcNow.ToString("o") + "\t" + line + Environment.NewLine);
+            }
+            catch { }
         }
     }
 }

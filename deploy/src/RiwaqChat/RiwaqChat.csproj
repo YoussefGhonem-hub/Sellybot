@@ -11,6 +11,8 @@
   <ItemGroup>
     <PackageReference Include="Anthropic" Version="13.8.0" />
     <PackageReference Include="DocumentFormat.OpenXml" Version="3.3.0" />
+    <!-- PDFs read by code (PdfText.cs): their letters, positions and drawn table borders -->
+    <PackageReference Include="PdfPig" Version="0.1.16" />
     <!-- the admin app's live notifications (AdminLive.cs): ASP.NET SignalR 2 on OWIN, and HTTP/2 for Apple's push service -->
     <PackageReference Include="Microsoft.AspNet.SignalR.Core" Version="2.4.3" />
     <PackageReference Include="Microsoft.AspNet.SignalR.SystemWeb" Version="2.4.3" />
