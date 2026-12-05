@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/me.dart';
 import '../core/sales.dart';
 import '../core/session.dart';
+import '../merchant/base/rate_ask.dart' show RateAsk;
 import '../router.dart' show openRoute;
 import 'kit.dart';
 import 'reels.dart' show openReels;
@@ -365,6 +366,12 @@ class _Step extends StatelessWidget {
 
 /// «الرئيسية» calls it after it shows: a sheet with «اربط دلوقتي» and the store's data first. Once a day (on this phone), until both are linked.
 Future<void> metaNudge(BuildContext context) async {
+  // one window at a time: «⭐ قيّم Sellybot»'s check first (rate_ask.dart); when its window came up since the app opened, this one
+  // comes another time
+  for (var i = 0; RateAsk.I.busy && i < 240; i++) {
+    await Future.delayed(const Duration(milliseconds: 500));
+  }
+  if (RateAsk.I.busy || RateAsk.I.shown > 0 || !context.mounted) return;
   final me = Me.I.value;
   if (me.isEmpty || !Session.I.isMerchant || Session.I.isStaff || Me.I.lock != null || !me.b('meta')) return;
   final fbOn = Me.I.can('messenger'), igOn = Me.I.can('instagram'), ln = me.m('linked');

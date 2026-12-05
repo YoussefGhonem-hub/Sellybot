@@ -13,6 +13,7 @@ import 'core/notify.dart';
 import 'core/push.dart';
 import 'core/session.dart';
 import 'core/theme.dart';
+import 'merchant/base/rate_ask.dart';
 import 'router.dart';
 import 'ui/update.dart';
 
@@ -30,6 +31,7 @@ Future<void> main() async {
   await Future.wait([Api.I.init(), ThemeChoice.I.load(), Notify.I.init(), AppLock.I.load()]);
   await Push.init();
   runApp(const SellybotApp());
+  RateAsk.I.start();   // «⭐ قيّم Sellybot» as a window for an owner with no review yet (merchant/base/rate_ask.dart); before the session starts
   unawaited(Session.I.start());
   AppUpdate.I.start();   // «فيه نسخة جديدة»: on every launch, not forced (ui/update.dart)
   listenToTaps();

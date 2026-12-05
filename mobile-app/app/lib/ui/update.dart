@@ -58,8 +58,20 @@ class AppUpdate with WidgetsBindingObserver {
     return mb > 0 && lb > mb;
   }
 
+  /// the first check is over (its window closed, or there was nothing to show): «قيّم Sellybot»'s window waits for it (rate_ask.dart)
+  bool settled = false;
+  bool get open => _open;
+
   /// asks the site, and shows the window when this app is older (once at a time)
   Future<void> check() async {
+    try {
+      await _check();
+    } finally {
+      settled = true;
+    }
+  }
+
+  Future<void> _check() async {
     final p = platform;
     if (p == null || _open) return;
     Json v;

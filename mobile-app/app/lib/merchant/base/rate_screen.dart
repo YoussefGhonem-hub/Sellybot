@@ -91,7 +91,7 @@ class _RateScreenState extends State<RateScreen> {
           const SizedBox(height: 4),
           Text('رأيك بيساعدنا نحسّن Sellybot، وبيساعد تجار تانيين يعرفوا هو بيعمل إيه بجد.', style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.6)),
           const SizedBox(height: 14),
-          _starPicker(context),
+          RateStars(stars, (i) => setState(() => stars = i)),
           const SizedBox(height: 14),
           Field(text, 'رأيك في كلمتين (لو حابب)', multiline: true, maxLength: 1000, hint: 'إيه اللي عجبك؟ وإيه اللي نحسّنه؟', onChanged: (_) => setState(() {})),
           const SizedBox(height: 4),
@@ -114,40 +114,6 @@ class _RateScreenState extends State<RateScreen> {
           }),
           child: const Text('إلغاء'),
         ),
-    ]);
-  }
-
-  Widget _starPicker(BuildContext context) {
-    final s = Sb.of(context);
-    return Column(children: [
-      Directionality(
-        // 1 on the right, the way the page reads
-        textDirection: TextDirection.rtl,
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          for (var i = 1; i <= 5; i++)
-            Semantics(
-              button: true,
-              selected: stars == i,
-              label: '${fmt(i)} من ٥ نجوم',
-              excludeSemantics: true,
-              child: InkResponse(
-                onTap: () => setState(() => stars = i),
-                radius: 28,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  child: AnimatedScale(
-                    scale: stars == i ? 1.18 : 1,
-                    duration: const Duration(milliseconds: 160),
-                    child: Text('★', style: TextStyle(fontSize: 44, height: 1.1, color: i <= stars ? _gold : s.line)),
-                  ),
-                ),
-              ),
-            ),
-        ]),
-      ),
-      const SizedBox(height: 2),
-      Text(stars == 0 ? 'دوس على النجوم' : '${fmt(stars)} من ٥ · ${_starWords[stars]}',
-          style: TextStyle(color: stars == 0 ? s.muted : s.ink, fontWeight: stars == 0 ? FontWeight.w400 : FontWeight.w600, fontSize: 14)),
     ]);
   }
 
@@ -205,5 +171,48 @@ class _RateScreenState extends State<RateScreen> {
         ]),
       ]),
     );
+  }
+}
+
+/// the five stars to pick from, with the words under them (this page and the window, rate_ask.dart)
+class RateStars extends StatelessWidget {
+  final int stars;
+  final ValueChanged<int> onChanged;
+  final double size;
+  const RateStars(this.stars, this.onChanged, {super.key, this.size = 44});
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    return Column(children: [
+      Directionality(
+        // 1 on the right, the way the page reads
+        textDirection: TextDirection.rtl,
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          for (var i = 1; i <= 5; i++)
+            Semantics(
+              button: true,
+              selected: stars == i,
+              label: '${fmt(i)} من ٥ نجوم',
+              excludeSemantics: true,
+              child: InkResponse(
+                key: ValueKey('rate-star-$i'),
+                onTap: () => onChanged(i),
+                radius: size * .64,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  child: AnimatedScale(
+                    scale: stars == i ? 1.18 : 1,
+                    duration: const Duration(milliseconds: 160),
+                    child: Text('★', style: TextStyle(fontSize: size, height: 1.1, color: i <= stars ? _gold : s.line)),
+                  ),
+                ),
+              ),
+            ),
+        ]),
+      ),
+      const SizedBox(height: 2),
+      Text(stars == 0 ? 'دوس على النجوم' : '${fmt(stars)} من ٥ · ${_starWords[stars]}',
+          style: TextStyle(color: stars == 0 ? s.muted : s.ink, fontWeight: stars == 0 ? FontWeight.w400 : FontWeight.w600, fontSize: 14)),
+    ]);
   }
 }
