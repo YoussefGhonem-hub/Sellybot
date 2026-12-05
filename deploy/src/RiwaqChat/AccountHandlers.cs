@@ -34,6 +34,7 @@ namespace RiwaqChat
                 { "created", s.CreatedAt.ToString("yyyy-MM-dd") },   // the account's first day: «الجديد في Sellybot» shows only what came after it
                 { "newsSeen", StoreApp.NewsSeen(c, s) },   // …and the newest of it this account has seen on any browser or phone (StoreApp.cs)
                 { "appGift", AppGift.Json(c, s) },
+                { "appGiftAsk", AppGift.Ask(c, s) },   // …or, while this owner never had one, how much it is worth: «باقتي» says how to get it (0 = no)
                 { "shipOut", Carriers.OuterOn(c, s) },   // «🚚 شركات الشحن» for Shopify / EasyOrders orders (CarrierOuter.cs)   // «🎁 هدية الأبلكيشن»: the owner's own discount code while it can be used; the website only, never the phone app (AppGift.cs)
                 { "shipOutCan", Carriers.OuterCan(c, s) },   // …its tab may show before Shopify / EasyOrders is linked (says «اربط متجرك الأول»); shipOut = linked and drawn
                 { "rentGift", Shops.Visible(c, s) ? RentGift.Json(c, s) : null },   // a plan's free «متجري» month: waiting / given / offer (RentGift.cs)   // the trial or the plan ended: everything closed but «باقتي», support and the account (PlanLock.cs); null = open

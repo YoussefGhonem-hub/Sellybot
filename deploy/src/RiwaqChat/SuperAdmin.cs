@@ -2086,6 +2086,8 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
                         // a new sign-up's free trial now (7 days since 2026-12-01; older accounts keep theirs, me.usage.trialDays): «باقتي»'s card
                         { "trial", new Dictionary<string, object> { { "days", Billing.FreeDays(c) }, { "messages", Billing.FreeMessages(c) } } },
                         { "inbox", Inbox.All(c) },   // «💬 محادثاتي» is open to every store (about.html lists it then)
+                        // «🎁 هدية الأبلكيشن» (AppGift.cs): a new account made from the phone app gets a code worth this much (0 = off); the plans show it
+                        { "appGift", AppGift.On(c) ? AppGift.Amount(c) : 0 },
                     });
                 }
             }
