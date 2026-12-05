@@ -144,7 +144,7 @@ namespace RiwaqChat
                     try { await ShopRew.Due(c, ct); } catch (Exception ex) { Log.Error(ex); }                // SellyStore: gift cards at their time, friends' rewards
                     try { await ShopDomains.Run(c, ct); } catch (Exception ex) { Log.Error(ex); }            // SellyStore: the merchants' own domains on Cloudflare
                     try { StoreEvents.Ending(c); } catch (Exception ex) { Log.Error(ex); }
-                    try { PlanTell.TrialNudges(c); } catch (Exception ex) { Log.Error(ex); }                  // the trial's WhatsApp nudges (no data after 24 h, 2 days before the end, the end)                   // the phone app: the plan / trial / WhatsApp about to end
+                    try { PlanTell.TrialNudges(c); } catch (Exception ex) { Log.Error(ex); }                  // the trial's WhatsApp nudges (no data after 3 h, 2 days before the end, the end)                   // the phone app: the plan / trial / WhatsApp about to end
                     try { StoreEvents.Balance(c); } catch (Exception ex) { Log.Error(ex); }                  // the phone app + the bell: this month's messages 80% used / all used
                     SiteBot.Ensure(c);                                                                         // سيلّي's prices: a plan's offer that ended, a setting changed (SiteBot.cs)
                 }

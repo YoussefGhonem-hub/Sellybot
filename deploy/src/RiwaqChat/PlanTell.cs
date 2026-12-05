@@ -126,8 +126,12 @@ namespace RiwaqChat
 
         // ---------- the trial's WhatsApp nudges (Jobs, at most every 10 minutes; the CRO review, 2026-12-03) ----------
         // Sellybot's own number to the owner, once each (dbo.TrialNudges), 10:00-21:00 Cairo only, never while a request waits:
-        //   nodata  the trial started 24-72 hours ago and the assistant still knows nothing (no file or text, no Shopify / EasyOrders):
-        //           9 in 10 new merchants never add data, so the assistant never answers anyone and nobody sees what they'd pay for
+        //   nodata  the trial started 3-72 hours ago and the assistant still knows nothing (no file or text, no «متجري» product, no
+        //           Shopify / EasyOrders / WooCommerce: the funnel's «data», Funnel.cs). 9 in 10 new merchants never add data, so the
+        //           assistant never answers anyone and nobody sees what they'd pay for. It was 24 hours until 2026-12-05, when the user
+        //           chose to move it: the admin funnel's «📚 ضافوا داتا في أول 24 ساعة» counts the first day, so the message has to come
+        //           inside it (10:00-21:00 only: a sign-up at night gets it in the morning, still within the day). A store whose channel
+        //           hello said «ابعتلي ملفك» (MerchantHello.NoData) in the last 20 hours waits, so the two don't come together.
         //   2d      2 days before the trial ends: what the assistant did, the cheapest plan, the activation the same day
         //   end     the day it ended: the data is kept, and how to get the assistant back
         //   first   (the CRO review) a customer wrote on WhatsApp / Messenger / Instagram / Telegram for the first time and the assistant
@@ -144,8 +148,10 @@ namespace RiwaqChat
             string ends = "DATEADD(DAY, " + Billing.TrialDaysSql(c, "CreatedAt") + ", TrialAt)";
             using (var cmd = Db.Cmd(c, @"
 SELECT Id, K FROM (
-  SELECT Id, 'nodata' AS K FROM dbo.Stores s WHERE TrialAt <= DATEADD(HOUR, -24, @now) AND TrialAt > DATEADD(HOUR, -72, @now) AND " + ends + @" > @now
-    AND ISNULL(ShopifyDomain, '') = '' AND ISNULL(EoKey, '') = '' AND NOT EXISTS (SELECT 1 FROM dbo.KnowledgeItems k WHERE k.StoreId=s.Id)
+  SELECT Id, 'nodata' AS K FROM dbo.Stores s WHERE TrialAt <= DATEADD(HOUR, -3, @now) AND TrialAt > DATEADD(HOUR, -72, @now) AND " + ends + @" > @now
+    AND ISNULL(ShopifyDomain, '') = '' AND ISNULL(ShopifyShop, '') = '' AND ISNULL(EoKey, '') = '' AND WooKey IS NULL
+    AND NOT EXISTS (SELECT 1 FROM dbo.KnowledgeItems k WHERE k.StoreId=s.Id) AND NOT EXISTS (SELECT 1 FROM dbo.ShopProducts p WHERE p.StoreId=s.Id)
+    AND NOT EXISTS (SELECT 1 FROM dbo.MerchantHellos h WHERE h.StoreId=s.Id AND h.Kind IN ('wa', 'fb', 'ig', 'tg') AND h.Note IS NULL AND h.At > DATEADD(HOUR, -20, @now))
   UNION ALL SELECT Id, '2d' FROM dbo.Stores s WHERE " + ends + @" > DATEADD(HOUR, 6, @now) AND " + ends + @" <= DATEADD(DAY, 2, @now)
   UNION ALL SELECT Id, 'end' FROM dbo.Stores s WHERE " + ends + @" <= @now AND " + ends + @" > DATEADD(DAY, -1, @now)
   UNION ALL SELECT Id, 'first' FROM dbo.Stores s WHERE TrialAt > DATEADD(DAY, -14, @now) AND " + ends + @" > @now
