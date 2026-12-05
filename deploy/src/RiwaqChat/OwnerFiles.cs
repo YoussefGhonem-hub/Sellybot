@@ -95,7 +95,7 @@ namespace RiwaqChat
             var gate = Gates.GetOrAdd(siteId + "|" + key, _ => new SemaphoreSlim(1, 1));
             string say = null;
             await gate.WaitAsync(ct);
-            try { say = await One(siteId, key, line, url, name, mime, caption, b, ct); }
+            try { say = await One(siteId, key, chat, line, url, name, mime, caption, b, ct); }
             catch (Exception ex) { Log.Error(ex); say = "⚠️ «" + (name.Length > 0 ? name : "الملف") + "»: حصلت مشكلة وأنا بضيفه. جرّب تبعته تاني بعد شوية، أو ارفعه من «🎓 علّم مساعدك» في لوحتك: " + DataLink; }
             finally { gate.Release(); }
             lock (b) { if (say != null) b.Lines.Add(say); b.Pending--; }
@@ -125,7 +125,7 @@ namespace RiwaqChat
         }
 
         // one file: what to say about it (one line), and the batch learns what to add at the end
-        static async Task<string> One(int siteId, string key, int line, string url, string name, string mime, string caption, Batch b, CancellationToken ct)
+        static async Task<string> One(int siteId, string key, string chat, int line, string url, string name, string mime, string caption, Batch b, CancellationToken ct)
         {
             string shown = name.Length > 0 ? name : "الملف";
             // the merchant: the owner's number, or the number WhatsApp hides behind an @lid
@@ -189,20 +189,17 @@ namespace RiwaqChat
                     return "⚠️ «" + shown + "»: باقتك بترفع ملفات TXT و CSV بس. احفظه CSV وابعته تاني، أو اكتب اللي فيه في «✍️ اكتب نص جديد» في «🎓 علّم مساعدك»: " + DataLink;
                 string title = Path.GetFileNameWithoutExtension(name);
                 if (Vague(title) && caption.Length >= 3 && caption.Length <= 60) title = caption;   // «IMG-2026…» / «document»: the words he sent with it
-                var add = await KnowledgeHandler.AddFile(c, st, data, name, title);
+                // a long PDF is read in the background (PdfReads.cs): its end comes here later, in this chat (Later)
+                var add = await KnowledgeHandler.AddFile(c, st, data, name, title, 0, siteId + "|" + line + "|" + key + "|" + chat, 45);
                 if (add.Error != null) return "⚠️ «" + shown + "»: " + add.Error;
-                // the same file again: the new copy takes the old one's place
-                int old = 0;
-                using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.KnowledgeItems WHERE StoreId=@s AND Id<>@id AND LOWER(FileName)=LOWER(@f) AND SourceType IN ('txt','docx','xlsx','pdf')", "@s", st.Id, "@id", add.Id, "@f", name))
-                    old = Convert.ToInt32(cmd.ExecuteScalar());
-                if (old > 0)
-                {
-                    using (var cmd = Db.Cmd(c, "DELETE FROM dbo.KnowledgeItems WHERE StoreId=@s AND Id<>@id AND LOWER(FileName)=LOWER(@f) AND SourceType IN ('txt','docx','xlsx','pdf')", "@s", st.Id, "@id", add.Id, "@f", name)) cmd.ExecuteNonQuery();
-                    Db.BumpVersion(c, st.Id);
-                }
+                if (add.Pending)
+                    return "⏳ بقرا «" + add.Title + "»… الملف كبير وبيتقري على أجزاء، وده بياخد كام دقيقة. هبعتلك هنا أول ما أخلص.\n💡 " + PdfReads.ExcelTip;
+                // the same file again: the new copy takes the old one's place (a PDF's read did it already)
+                int old = add.Type == "pdf" ? add.Replaced : KnowledgeHandler.DropSameName(c, st.Id, add.Id, name);
                 lock (b) b.Data = true;
-                return old > 0 ? "✅ بدّلت «" + add.Title + "» بالنسخة الجديدة في «🎓 علّم مساعدك» (القديمة اتشالت عشان المساعد مايقراش نسختين)."
-                               : "✅ ضفت «" + add.Title + "» لـ«🎓 علّم مساعدك» (" + N(add.Chars) + " حرف).";
+                return (old > 0 ? "✅ بدّلت «" + add.Title + "» بالنسخة الجديدة في «🎓 علّم مساعدك» (القديمة اتشالت عشان المساعد مايقراش نسختين)."
+                                : "✅ ضفت «" + add.Title + "» لـ«🎓 علّم مساعدك» (" + N(add.Chars) + " حرف).") +
+                       (add.Partial != null ? "\n⚠️ بس الملف اتضاف ناقص: " + add.Partial : "");
             }
         }
 
@@ -215,6 +212,15 @@ namespace RiwaqChat
         {
             t = (t ?? "").Trim().ToLowerInvariant();
             return t.Length < 3 || t.StartsWith("img") || t.StartsWith("doc-") || t.StartsWith("whatsapp") || t == "document" || t == "file" || t == "untitled" || t == "new" || t == "book1" || t.All(ch => char.IsDigit(ch) || ch == '-' || ch == '_' || ch == ' ');
+        }
+
+        // a long PDF's read ended after the answer went (PdfReads.Tell): its end, in the chat the file came from ("site|line|key|chat")
+        public static async Task Later(string replyTo, string text, string idem)
+        {
+            var p = (replyTo ?? "").Split('|');
+            int siteId, line;
+            if (p.Length != 4 || !int.TryParse(p[0], out siteId) || !int.TryParse(p[1], out line)) return;
+            await Send(siteId, p[2], p[3], line, text, idem);
         }
 
         static async Task Send(int siteId, string key, string chat, int line, string text, string idem)

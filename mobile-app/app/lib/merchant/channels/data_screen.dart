@@ -118,16 +118,23 @@ class _DataBodyState extends State<DataBody> {
     try {
       final it = asJson(await Api.I.multipart('knowledge.ashx',
           q: {'action': 'upload'},
-          fields: {if (title.isNotEmpty) 'title': title},
+          // the old copy goes on the server once the new one is in (a long PDF: when its read ends)
+          fields: {if (title.isNotEmpty) 'title': title, if (old != null) 'replace': '${old.i('id')}'},
           files: {'file': (bytes: f.bytes, name: f.name, mime: _mime(ext))},
           onProgress: (sent, total) {
             if (mounted && total > 0) setState(() => progress = sent / total);
           }));
-      if (old != null) await Api.I.post('knowledge.ashx', {'id': old.i('id')}, q: {'action': 'delete'}).catchError((_) => null);   // the old copy goes once the new one is in
       if (!mounted) return;
-      final note = vagueName(it.s('title')) ? ' 💡 الاسم "${it.s('title')}" مش واضح، افتحه وسمّيه باسم بيوصف محتواه.' : ' افتحه وراجع النص لو حابب.';
       upTitle.clear();
-      _upSay('${old != null ? '✅ اتبدّل "${it.s('title')}" بالنسخة الجديدة' : '✅ اتضاف "${it.s('title')}"'} (${fmt(it.i('chars'))} حرف).$note', true);
+      // a long PDF is read in parts in the background (PdfReads.cs): a notice comes when it's in
+      if (it.b('pending')) {
+        _upSay('⏳ "${it.s('title')}" كبير وبيتقري على أجزاء، وده بياخد كام دقيقة. هيوصلك إشعار أول ما يخلص. 💡 لو الملف أصله Excel أو Word، ارفعه هو بدل الـ PDF: بيتقري كله في ساعتها.', true);
+        return;
+      }
+      final note = it.s('partial').isNotEmpty
+          ? ' ⚠️ بس اتضاف ناقص: ${it.s('partial')}'
+          : vagueName(it.s('title')) ? ' 💡 الاسم "${it.s('title')}" مش واضح، افتحه وسمّيه باسم بيوصف محتواه.' : ' افتحه وراجع النص لو حابب.';
+      _upSay('${old != null && it.b('replaced') ? '✅ اتبدّل "${it.s('title')}" بالنسخة الجديدة' : '✅ اتضاف "${it.s('title')}"'} (${fmt(it.i('chars'))} حرف).$note', it.s('partial').isEmpty);
       await key.currentState?.reload();
     } catch (e) {
       if (mounted) _upSay(errText(e));

@@ -7530,6 +7530,28 @@
       $("srcFilesInfo").textContent = files.length
         ? (files.length === 1 ? "ملف أو نص واحد" : files.length === 2 ? "حاجتين" : fmt(files.length) + (files.length <= 10 ? " حاجات" : " حاجة")) + " · آخر تعديل " + files.map(function (f) { return f.updated; }).sort().pop().slice(0, 10)
         : "لسه مارفعتش حاجة";
+      // long PDFs read in parts in the background (PdfReads.cs): reading now, or ended short / not added in the last 2 days
+      var reads = data.reads || [], readingNow = {};
+      reads.forEach(function (r) {
+        var n = document.createElement("div"), sp = document.createElement("span");
+        if (r.status === "reading") {
+          readingNow[r.id] = r.title; n.className = "cn-note wait";
+          sp.textContent = "⏳ بنقرا \"" + r.title + "\" على أجزاء" + (r.chars > 0 ? " (اتقرا لحد دلوقتي " + fmt(r.chars) + " حرف)" : "") + ". الملفات الكبيرة بتاخد كام دقيقة، وهيظهر هنا أول ما يخلص.";
+        } else {
+          n.className = "cn-note bad";
+          sp.textContent = (r.status === "partial" ? "⚠️ \"" + r.title + "\" اتضاف ناقص: " : "⚠️ \"" + r.title + "\" ماتضافش: ") + r.note;
+        }
+        n.appendChild(sp); box.appendChild(n);
+      });
+      // a read that was going on the last time and isn't now has ended: say so, and look again in a bit while any is going on
+      Object.keys(loadItems.reading || {}).forEach(function (id) {
+        if (readingNow[id]) return;
+        var r = reads.filter(function (x) { return String(x.id) === id; })[0];
+        if (!r) { toast("✅ \"" + loadItems.reading[id] + "\" اتقرا كله واتضاف"); refreshMe(); }
+      });
+      loadItems.reading = readingNow;
+      clearTimeout(loadItems.poll);
+      if (Object.keys(readingNow).length) loadItems.poll = setTimeout(function again() { if (!document.hidden) loadItems(); else loadItems.poll = setTimeout(again, 15000); }, 15000);
       if (!files.length) {
         var e = document.createElement("div"); e.className = "card empty";
         e.textContent = "لسه مفيش ملفات. ارفع ملف أو اكتب نص فيه المنتجات والأسعار والشحن والأسئلة الشائعة، والمساعد هيرد منها." +
@@ -10766,11 +10788,18 @@
     var firstData = !(me.knowledge && me.knowledge.items > 0);
     var fd = new FormData(); fd.append("file", file);
     var title = $("upTitle").value.trim() || (rep0 ? rep0.title : ""); if (title) fd.append("title", title);
+    if (rep0) fd.append("replace", rep0.id);   // the old copy goes on the server once the new one is in (a long PDF: when its read ends)
     try {
       var it = await api("api/knowledge.ashx?action=upload", { method: "POST", form: fd });
-      if (rep0) { try { await api("api/knowledge.ashx?action=delete", { method: "POST", json: { id: rep0.id } }); } catch (e) { } }   // the old copy goes once the new one is in
-      var note = vagueName(it.title) ? " 💡 الاسم \"" + it.title + "\" مش واضح، دوس \"عرض / تعديل\" وسمّيه باسم بيوصف محتواه." : " افتحه وراجع النص لو حابب.";
-      setMsg("upMsg", (rep0 ? "✅ اتبدّل \"" + it.title + "\" بالنسخة الجديدة (" : "✅ اتضاف \"" + it.title + "\" (") + fmt(it.chars) + " حرف)." + note, true);
+      // a long PDF is read in parts in the background (PdfReads.cs): it shows in the list as «بيتقري» and the page says when it's in
+      if (it.pending) {
+        setMsg("upMsg", "⏳ \"" + it.title + "\" كبير وبيتقري على أجزاء، وده بياخد كام دقيقة. كمّل شغلك عادي: هيظهر هنا أول ما يخلص، ولو قفلت الصفحة هيوصلك إشعار. 💡 لو الملف أصله Excel أو Word، ارفعه هو بدل الـ PDF: بيتقري كله في ساعتها.", true);
+        $("upTitle").value = ""; loadItems(); upSee();
+        return;
+      }
+      var note = it.partial ? " ⚠️ بس اتضاف ناقص: " + it.partial
+        : vagueName(it.title) ? " 💡 الاسم \"" + it.title + "\" مش واضح، دوس \"عرض / تعديل\" وسمّيه باسم بيوصف محتواه." : " افتحه وراجع النص لو حابب.";
+      setMsg("upMsg", (rep0 && it.replaced ? "✅ اتبدّل \"" + it.title + "\" بالنسخة الجديدة (" : "✅ اتضاف \"" + it.title + "\" (") + fmt(it.chars) + " حرف)." + note, !it.partial);
       $("upTitle").value = ""; loadItems(); refreshMe(); upSee();
       if (firstData) askTry();
     } catch (err) { setMsg("upMsg", err.message); upSee(); if (err.status === 507) refreshMe(); }

@@ -36,7 +36,7 @@ namespace RiwaqChat
                     {
                         int id;
                         if (int.TryParse(req.QueryString["id"], out id)) { var one = Item(c, s.Id, id, true); if (one == null) Web.Error(res, 404, "not_found"); else Web.Json(res, 200, one); }
-                        else Web.Json(res, 200, new Dictionary<string, object> { { "items", List(c, s.Id) } });
+                        else Web.Json(res, 200, new Dictionary<string, object> { { "items", List(c, s.Id) }, { "reads", PdfReads.List(c, s.Id) } });
                         return;
                     }
                     if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }
@@ -218,9 +218,15 @@ namespace RiwaqChat
                         if (PlanGate.LockedFileTypes.Contains(type) && !PlanGate.Allows(c, s, "files")) { PlanGate.Deny(res, c, s, "files"); return; }
                         byte[] data;
                         using (var ms = new MemoryStream()) { file.InputStream.CopyTo(ms); data = ms.ToArray(); }
-                        var add = await AddFile(c, s, data, fileName, req.Form["title"]);
+                        int replace; int.TryParse(req.Form["replace"], out replace);   // «🔄 بدّله بالجديد»: the old copy goes once the new one is in
+                        var add = await AddFile(c, s, data, fileName, req.Form["title"], replace);
                         if (add.Error != null) { Web.Error(res, add.Status, add.Code, add.Error); return; }
-                        Web.Json(res, 200, Item(c, s.Id, add.Id, true));
+                        // a long PDF still being read (PdfReads.cs): the dashboard shows it reading and hears when it's in
+                        if (add.Pending) { Web.Json(res, 200, new Dictionary<string, object> { { "pending", true }, { "readId", add.ReadId }, { "title", add.Title }, { "id", 0 }, { "chars", 0 } }); return; }
+                        var item = Item(c, s.Id, add.Id, true);
+                        item["replaced"] = add.Replaced > 0;
+                        if (add.Partial != null) item["partial"] = add.Partial;
+                        Web.Json(res, 200, item);
                         return;
                     }
 
@@ -297,8 +303,11 @@ namespace RiwaqChat
         // A file's words into the store's data: the dashboard's upload, and a file the owner sends Sellybot's own WhatsApp number
         // (OwnerFiles.cs). The caller checked the size, the kind (Extract.TypeOf) and the plan's file kinds (PlanGate.LockedFileTypes).
         // Error = what to tell the owner, with the dashboard's status and code.
-        public class FileAdd { public int Id, Chars, Status = 200; public string Title, Type, Code, Error; }
-        public static async Task<FileAdd> AddFile(SqlConnection c, StoreInfo s, byte[] data, string fileName, string title)
+        //   replaceId: the dashboard's «🔄 بدّله بالجديد» (that item goes once the new one is in); replyTo: a file that came on WhatsApp
+        //   (PdfReads tells the owner there when a long PDF ends after the wait). A PDF is read in the background (PdfReads.cs): the
+        //   answer waits up to `wait`, then Pending (the read goes on, ReadId), else the end as for any file, Partial = what was missing.
+        public class FileAdd { public int Id, Chars, Status = 200, ReadId, Replaced; public bool Pending; public string Title, Type, Code, Error, Partial; }
+        public static async Task<FileAdd> AddFile(SqlConnection c, StoreInfo s, byte[] data, string fileName, string title, int replaceId = 0, string replyTo = null, int waitSec = 60)
         {
             var a = new FileAdd { Type = Extract.TypeOf(fileName) };
             Func<int, string, string, FileAdd> no = (st, code, msg) => { a.Status = st; a.Code = code; a.Error = msg; return a; };
@@ -306,44 +315,66 @@ namespace RiwaqChat
             // stop early if the database is already full (before spending time or Claude tokens reading the file)
             var early = Storage.CheckRoom(c, 0);
             if (early != null) return no(507, "storage_full", early);
+            a.Title = Web.Str(new Dictionary<string, object> { { "t", title } }, "t", 200);
+            if (string.IsNullOrWhiteSpace(a.Title)) a.Title = Path.GetFileNameWithoutExtension(fileName);
+            if (replaceId > 0 && !IsFileItem(c, s.Id, replaceId)) replaceId = 0;
 
-            // a PDF is read by Claude: from the plan's balance, and a few a day
+            // a PDF is read by Claude: from the plan's balance, and a few a day; in passes, in the background (PdfReads.cs)
             if (a.Type == "pdf")
             {
                 if (Billing.LimitReached(c, s)) return no(403, "limit", "رصيد باقتك خلص الشهر ده، فمش هنقدر نقرا ملفات PDF. ارفعه Word أو نص، أو زوّد الرصيد.");
                 if (!Web.Allow("kn-pdf:" + s.Id, 10, TimeSpan.FromDays(1))) return no(429, "rate_limited", "قريت ١٠ ملفات PDF النهارده. كمّل بكرة، أو ارفع الملف Word أو نص.");
+                int rid = PdfReads.Begin(c, s, data, fileName, a.Title, replaceId, replyTo);
+                var d = await PdfReads.WaitFor(rid, TimeSpan.FromSeconds(waitSec));
+                if (d == null) { a.Pending = true; a.ReadId = rid; return a; }
+                if (d.Status == "failed") return no(d.Code == "storage_full" ? 507 : 400, d.Code, d.Note);
+                a.Id = d.ItemId; a.Chars = d.Chars; a.Replaced = d.Replaced; a.Partial = d.Status == "partial" ? d.Note : null;
+                return a;
             }
             string text;
             try
             {
                 if (a.Type == "txt") text = Extract.PlainText(data);
                 else if (a.Type == "docx") text = Extract.Word(data);
-                else if (a.Type == "xlsx") text = Extract.Excel(data);
-                else
-                {
-                    var r = await Claude.PdfToText(data);
-                    text = r.Text;
-                    Db.AddUsage(c, s.Id, 0, r.In, r.CacheRead, r.CacheWrite, r.Out);
-                }
+                else text = Extract.Excel(data);
             }
             catch (Exception ex)
             {
                 Log.Error(ex);
-                // a PDF is read by Claude: a failure there may be ours (busy, down), not the file's (the CRO review: it always blamed the file)
-                return no(400, "unreadable", a.Type == "pdf"
-                    ? "مقدرناش نقرا الـ PDF ده دلوقتي. جرّب ترفعه تاني بعد شوية. ولو نفس الرسالة رجعت، يبقى الملف غالبًا محمي بباسورد أو صور من غير نص: احفظه Word، أو اكتب اللي فيه في «✍️ اكتب نص»."
-                    : "مقدرناش نقرا الملف ده. اتأكد إنه مش تالف أو محمي بباسورد.");
+                return no(400, "unreadable", "مقدرناش نقرا الملف ده. اتأكد إنه مش تالف أو محمي بباسورد.");
             }
 
             if (string.IsNullOrWhiteSpace(text)) return no(400, "empty", "الملف مافيهوش نص نقدر نقراه.");
-            a.Title = Web.Str(new Dictionary<string, object> { { "t", title } }, "t", 200);
-            if (string.IsNullOrWhiteSpace(a.Title)) a.Title = Path.GetFileNameWithoutExtension(fileName);
-            var err = CheckSize(c, s.Id, 0, text);
+            var err = CheckSize(c, s.Id, replaceId, text);
             if (err != null) return no(400, "too_much", err);
             var room = Storage.CheckRoom(c, text.Length);
             if (room != null) return no(507, "storage_full", room);
             a.Id = Insert(c, s.Id, a.Title, a.Type, fileName, text); a.Chars = text.Length;
+            if (replaceId > 0) a.Replaced = DropItem(c, s.Id, replaceId);
             return a;
+        }
+
+        // the files and texts an owner added (never a store system's synced data)
+        static bool IsFileItem(SqlConnection c, int storeId, int id)
+        {
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.KnowledgeItems WHERE Id=@id AND StoreId=@s AND SourceType IN ('text','txt','docx','xlsx','pdf')", "@id", id, "@s", storeId))
+                return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+        }
+        internal static int DropItem(SqlConnection c, int storeId, int id)
+        {
+            int n;
+            using (var cmd = Db.Cmd(c, "DELETE FROM dbo.KnowledgeItems WHERE Id=@id AND StoreId=@s AND SourceType IN ('text','txt','docx','xlsx','pdf')", "@id", id, "@s", storeId)) n = cmd.ExecuteNonQuery();
+            if (n > 0) Db.BumpVersion(c, storeId);
+            return n;
+        }
+        // the same file name again (a file sent on WhatsApp): the new copy takes the old one's place, so the assistant doesn't read two
+        internal static int DropSameName(SqlConnection c, int storeId, int newId, string fileName)
+        {
+            int n;
+            using (var cmd = Db.Cmd(c, "DELETE FROM dbo.KnowledgeItems WHERE StoreId=@s AND Id<>@id AND LOWER(FileName)=LOWER(@f) AND SourceType IN ('txt','docx','xlsx','pdf')", "@s", storeId, "@id", newId, "@f", fileName))
+                n = cmd.ExecuteNonQuery();
+            if (n > 0) Db.BumpVersion(c, storeId);
+            return n;
         }
 
         internal static int Insert(SqlConnection c, int storeId, string title, string type, string fileName, string content)

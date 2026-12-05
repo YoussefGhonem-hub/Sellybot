@@ -213,34 +213,44 @@ namespace RiwaqChat
             return list;
         }
 
-        // ---------- PDF -> text (Claude reads the PDF once at upload time) ----------
-        public class ExtractResult { public string Text; public long In, CacheRead, CacheWrite, Out; }
+        // ---------- PDF -> text (PdfReads.cs reads a PDF in passes, each one up to PdfPassTokens) ----------
+        // One pass used to be all: a 100-page price list stopped at the output cap a quarter of the way, and the rest was lost without
+        // a word (the user, 2026-12-04). Now a pass that hits the cap (Full) is followed by another that goes on after the last lines
+        // already written (tail), with the document cached, so the later passes read it for a tenth of the price.
+        public class ExtractResult { public string Text; public bool Full, Ended; public long In, CacheRead, CacheWrite, Out; }
+        public const string PdfEndMark = "[[خلص]]";
+        public static int PdfPassTokens { get { int v; return int.TryParse(Web.Setting("PdfPassTokens", "32000"), out v) && v >= 500 ? v : 32000; } }
 
-        public static async Task<ExtractResult> PdfToText(byte[] pdf)
+        public static async Task<ExtractResult> PdfPass(byte[] pdf, string tail, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
         {
+            string ask = "انقل كل المعلومات اللي في الملف ده كنص منظم (Markdown بسيط) عشان يتستخدم كبيانات لمساعد خدمة عملاء متجر.\n" +
+                         "- انقل الكلام زي ما هو بالظبط: أسماء المنتجات، الأسعار، المقاسات، المكونات، طرق الاستخدام، التحذيرات، الشحن والسياسات.\n" +
+                         "- الجداول اكتب كل صف في سطر: \"العمود: القيمة | العمود: القيمة\".\n" +
+                         "- ماتلخصش وماتضيفش أي معلومة مش موجودة في الملف، وماتكتبش مقدمة أو تعليق، النص بس.";
+            if (!string.IsNullOrEmpty(tail))
+                ask += "\n\nالملف طويل واتنقل منه جزء قبل كده. آخر سطور اتنقلت كانت:\n«««\n" + tail + "\n»»»\n" +
+                       "كمّل النقل من السطر اللي بعدها في الملف على طول، بنفس الطريقة، من غير ما تكرر أي حاجة اتنقلت ومن غير ما تقول إنك بتكمّل. " +
+                       "لو مفيش حاجة في الملف بعد السطور دي، اكتب بس: " + PdfEndMark;
             var p = new MessageCreateParams
             {
                 Model = Model,
-                MaxTokens = 32000,
+                MaxTokens = PdfPassTokens,
                 Messages = new List<MessageParam>
                 {
                     new UserMessageParam
                     {
                         Content = new List<ContentBlockParam>
                         {
-                            new DocumentBlockParam { Source = new Base64PdfSource { Data = Convert.ToBase64String(pdf) } },
-                            new TextBlockParam { Text =
-                                "انقل كل المعلومات اللي في الملف ده كنص منظم (Markdown بسيط) عشان يتستخدم كبيانات لمساعد خدمة عملاء متجر.\n" +
-                                "- انقل الكلام زي ما هو بالظبط: أسماء المنتجات، الأسعار، المقاسات، المكونات، طرق الاستخدام، التحذيرات، الشحن والسياسات.\n" +
-                                "- الجداول اكتب كل صف في سطر: \"العمود: القيمة | العمود: القيمة\".\n" +
-                                "- ماتلخصش وماتضيفش أي معلومة مش موجودة في الملف، وماتكتبش مقدمة أو تعليق، النص بس." }
+                            new DocumentBlockParam { Source = new Base64PdfSource { Data = Convert.ToBase64String(pdf) }, CacheControl = new CacheControlEphemeral() },
+                            new TextBlockParam { Text = ask }
                         }
                     }
                 },
             };
             var res = new ExtractResult();
             var sb = new StringBuilder();
-            await foreach (RawMessageStreamEvent ev in Client().Messages.CreateStreaming(p))
+            string stop = null;
+            await foreach (RawMessageStreamEvent ev in Client().Messages.CreateStreaming(p, ct))
             {
                 if (ev.TryPickContentBlockDelta(out var d) && d.Delta.TryPickText(out var t)) sb.Append(t.Text);
                 else if (ev.TryPickStart(out var st))
@@ -249,9 +259,12 @@ namespace RiwaqChat
                     res.CacheRead = st.Message.Usage.CacheReadInputTokens ?? 0;
                     res.CacheWrite = st.Message.Usage.CacheCreationInputTokens ?? 0;
                 }
-                else if (ev.TryPickDelta(out var md)) res.Out = md.Usage.OutputTokens;
+                else if (ev.TryPickDelta(out var md)) { res.Out = md.Usage.OutputTokens; if (md.Delta.StopReason != null) stop = md.Delta.StopReason.Raw(); }
             }
-            res.Text = sb.ToString().Trim();
+            res.Text = sb.ToString();
+            res.Full = stop == "max_tokens";
+            if (res.Text.Contains(PdfEndMark)) { res.Text = res.Text.Replace(PdfEndMark, ""); res.Full = false; res.Ended = true; }
+            res.Text = res.Text.Trim();
             return res;
         }
     }

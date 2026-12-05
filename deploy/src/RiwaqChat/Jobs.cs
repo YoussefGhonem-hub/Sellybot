@@ -65,6 +65,8 @@ namespace RiwaqChat
             new Lane { Name = "wa", Work = (src, ct) => WaBridge.Watch(ct) },
             // «📣 النشر»: Sellybot's own Facebook / Instagram posts whose time has come, and Instagram videos Meta is still working on (MetaPosts.cs)
             new Lane { Name = "posts", Work = (src, ct) => MetaPosts.Run(ct) },
+            // «📕 ملفات PDF الكبيرة»: a read in passes whose worker stopped (a restart, a failed pass) goes on from its last pass (PdfReads.cs)
+            new Lane { Name = "pdf", Work = (src, ct) => PdfReads.Run(ct) },
         };
 
         public static void Start()
