@@ -5071,7 +5071,7 @@
       <p class="hint" id="waRunNote" hidden style="margin:4px 0 14px"></p>
       <!-- «كوبون خصم» from the admin (PlanCoupons.cs): checked by the server (a dry request), taken off the plan's amount -->
       <div class="cp-box" id="rqCpBox" hidden>
-        <label for="rqCoupon">🎟️ عندك كوبون خصم؟</label>
+        <label for="rqCoupon" id="rqCpLbl">🎟️ عندك كوبون خصم؟</label>
         <div class="cp-in"><input type="text" id="rqCoupon" class="ltr" maxlength="30" autocomplete="off" spellcheck="false" placeholder="مثلًا: SB7K2Q9M"><button type="button" class="btn ghost sm" id="rqCpApply">طبّق</button></div>
         <small class="cp-msg" id="rqCpMsg" role="status"></small>
       </div>
@@ -5336,7 +5336,7 @@
 </div>
 <script src="whats-new.js"></script>
 <script src="feat-icons.js"></script>
-<script src="widget.js?v=20261205a" data-art-only="1"></script>
+<script src="widget.js?v=20261205b" data-art-only="1"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -6611,7 +6611,10 @@
     if ((mine.methods || []).length === 1) $("rqMethod").value = mine.methods[0];
     $("rqRef").value = ""; $("rqRefNo").value = ""; $("rqNote").value = ""; setMsg("rqMsg", "");
     rq.cp = null; $("rqCoupon").value = ""; cpSay(""); $("rqCpBox").classList.remove("on");
-    $("rqCpBox").hidden = !((rq.kind === "plan" || rq.kind === "upgrade") && rq.plan && !rq.plan.noDiscounts);
+    // a fixed-price plan («الاقتصادية») takes no coupon but the owner's own «🎁 هدية الأبلكيشن» code (2026-12-05): the box shows there only with it
+    var cpFixed = !!(rq.plan && rq.plan.noDiscounts);
+    $("rqCpBox").hidden = !((rq.kind === "plan" || rq.kind === "upgrade") && rq.plan && (!cpFixed || me.appGift));
+    $("rqCpLbl").textContent = cpFixed ? "🎁 كود هدية الأبلكيشن (الخصم الوحيد على الباقة دي)" : "🎟️ عندك كوبون خصم؟";
     // «🎁 هدية الأبلكيشن» (me.appGift): the owner's own code is typed in and checked for them
     if (me.appGift && !$("rqCpBox").hidden) { $("rqCoupon").value = me.appGift.code; $("rqCpApply").click(); }
     waAddSetup();
@@ -6967,7 +6970,7 @@
     $("rqAmount").textContent = fmt(tot) + " ج.م";
     $("rqSave").textContent = o ? "🔒 بسعرك القديم: " + fmt(o.price) + " ج.م بدل " + fmt(o.regular) + ". فاضلك بعد الطلب ده " + monthsAr(Math.max(0, o.left - Math.min(m, o.left))) + " بالسعر ده."
       : offer && !rq.plan.noDiscounts && !(lk && lk.planId === rq.plan.id && lk.left <= 0) ? "🔒 هتجدد " + (off ? "بسعر الباقة ده (" + fmt((tot + off) / m) + " ج.م في الشهر)" : "بنفس السعر ده") + " أول " + monthsAr(offer.months) + " في الباقة، حتى بعد ما العرض يخلص."
-      : q.save > 0 ? "وفّرت " + fmt(q.save) + " ج.م" : rq.plan.noDiscounts ? (rq.plan.discount ? "🔥 " + (rq.plan.discount.label || "عرض") + ": " + fmt(rq.plan.finalPrice) + " ج.م بدل " + fmt(rq.plan.priceEgp) : "💰 سعر ثابت، من غير عروض ولا خصومات") : "";
+      : q.save > 0 ? "وفّرت " + fmt(q.save) + " ج.م" : rq.plan.noDiscounts ? (rq.plan.discount ? "🔥 " + (rq.plan.discount.label || "عرض") + ": " + fmt(rq.plan.finalPrice) + " ج.م بدل " + fmt(rq.plan.priceEgp) : rq.cp ? "💰 سعر ثابت، والخصم الوحيد عليها كود هدية الأبلكيشن" : "💰 سعر ثابت، من غير عروض ولا خصومات") : "";
     q = { total: tot };
     if (rq.change && rq.change.kind === "downgrade") explainDowngrade(rq.change, m, q.total); else $("rqExplain").hidden = true;
     rq.base = q.total; waAddPaint();   // + the WhatsApp service when it's ticked

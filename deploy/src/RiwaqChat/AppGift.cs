@@ -1,7 +1,8 @@
 // «🎁 هدية الأبلكيشن» (the user, 2026-12-02): an owner who signs in to Sellybot's phone app (iPhone or Android) gets a discount
 // code of their own: one per owner (their main store; a second store shares it), used once, on a plan request in «باقتي».
 // The code is a PlanCoupons row (StoreId = the owner's main store, Source 'app', MaxUses 1), so pricing, «used» and «a rejected
-// request gives it back» are the coupons' own rules (PlanCoupons.Check), and a plan «من غير خصومات» never takes it.
+// request gives it back» are the coupons' own rules (PlanCoupons.Check). A plan «من غير خصومات» («الاقتصادية») takes this code
+// and no other coupon (SuperAdmin.cs plan request; the user, 2026-12-05).
 //
 // Where the owner sees it: a WhatsApp message from Sellybot's own number when it's made, and a one-line bar at the top of the
 // dashboard on the website (me.appGift) until a request uses it. NEVER inside the phone app: a code for paying outside the app
@@ -105,7 +106,8 @@ namespace RiwaqChat
             t.Append("اكتبه في «باقتي» على الموقع وانت بتطلب الباقة، والخصم بينزل من المبلغ على طول.\n");
             t.Append("• بيتستخدم مرة واحدة بس.\n");
             t.Append(until.HasValue ? "• شغال لحد يوم " + PlanTell.Day(until) + ".\n" : "• مالوش ميعاد انتهاء.\n");
-            if (fixedPlans.Count > 0) t.Append("• مش بيتطبق على ").Append(fixedPlans.Count == 1 ? "باقة " + fixedPlans[0] : "باقات " + string.Join(" و", fixedPlans)).Append(" (سعرها ثابت).\n");
+            // every plan takes it, the fixed-price ones too (the user, 2026-12-05)
+            t.Append("• بيتطبق على أي باقة").Append(fixedPlans.Count > 0 ? "، حتى " + string.Join(" و", fixedPlans) : "").Append(".\n");
             t.Append("\n• «باقتي»:\n").Append(Site).Append("dashboard.html#plan");
             int sid = s.Id; string text = t.ToString(), idem = "sb-appgift-" + sid.ToString(CultureInfo.InvariantCulture);
             try

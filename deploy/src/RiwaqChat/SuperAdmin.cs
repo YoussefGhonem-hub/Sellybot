@@ -2240,14 +2240,16 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
                 if (refEgp <= 0) refK = 0; else { q.Discount += refEgp; q.Total -= refEgp; }
             }
             // «كوبون خصم» (PlanCoupons.cs): the admin's fixed amount off a plan (new / renewal / later / upgrade), after the invite discount,
-            // never below 0, never on a plan with no discounts and never on the WhatsApp service added below
+            // never below 0 and never on the WhatsApp service added below. A plan with no discounts («الاقتصادية») takes only the owner's
+            // «🎁 هدية الأبلكيشن» code (AppGift.cs; the user, 2026-12-05: «عايزها تطبق على الاقتصادية»), never another coupon
             string cpTyped = (Web.Str(b, "coupon", 40) ?? "").Trim(); PlanCoupons.Coupon cp = null; decimal cpEgp = 0;
             if (cpTyped.Length > 0)
             {
                 if (kind != "plan" && kind != "upgrade") { Web.Error(res, 400, "coupon_kind", "كوبون الخصم بيتطبق على طلب باقة بس."); return; }
-                if (p.NoDiscounts) { Web.Error(res, 400, "coupon_plan", "باقة «" + p.Name + "» سعرها ثابت ومن غير خصومات، فالكوبون مش بيتطبق عليها."); return; }
                 string cpWhy; cp = PlanCoupons.Check(c, s.Id, cpTyped, out cpWhy);
                 if (cp == null) { Web.Error(res, 400, "bad_coupon", cpWhy); return; }
+                if (p.NoDiscounts && cp.Source != AppGift.Source)
+                { Web.Error(res, 400, "coupon_plan", "باقة «" + p.Name + "» سعرها ثابت ومن غير خصومات، فالكوبون ده مش بيتطبق عليها."); return; }
                 cpEgp = Math.Min(cp.Amount, Math.Max(0, q.Total));
                 q.Discount += cpEgp; q.Total -= cpEgp;
             }

@@ -129,7 +129,7 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
       SwitchRow(title: 'ظاهرة للعملاء', value: active, onChanged: (v) => setState(() => active = v)),
       SwitchRow(title: '⭐ الأكثر طلبًا', value: featured, onChanged: (v) => setState(() => featured = v)),
       SwitchRow(title: '📱 الواتساب جوه الباقة', sub: 'من غير اشتراك لوحده', value: waIn, onChanged: (v) => setState(() => waIn = v)),
-      SwitchRow(title: '💰 سعر ثابت', sub: 'من غير عروض ولا خصم مدة ولا سعر قديم ولا «دعوة تاجر»', value: fixedPrice, onChanged: (v) => setState(() => fixedPrice = v)),
+      SwitchRow(title: '💰 سعر ثابت', sub: 'من غير عروض ولا خصم مدة ولا سعر قديم ولا «دعوة تاجر» ولا كوبونات (غير كود هدية الأبلكيشن)', value: fixedPrice, onChanged: (v) => setState(() => fixedPrice = v)),
       if (!fixedPrice) ...[
         const SizedBox(height: 10),
         const Text('🏷️ الخصم', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),

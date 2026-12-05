@@ -4,7 +4,7 @@
 // (new, renewal, a lower plan later, or an upgrade): the request is priced with it (PlansHandler, dry first to show it) and the
 // admin's request card says which code and how much it took off (PlanRequests.CouponCode / CouponEgp).
 // A code counts as used by a request that's waiting or approved; a rejected or cancelled request gives it back. A plan sold
-// «من غير خصومات» (Plans.NoDiscounts) never takes one. Never more than what the plan part costs (never below 0).
+// «من غير خصومات» (Plans.NoDiscounts) takes none but the owner's «🎁 هدية الأبلكيشن» code (AppGift.cs, 2026-12-05). Never more than what the plan part costs (never below 0).
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;

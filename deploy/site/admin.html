@@ -3625,7 +3625,7 @@
         (p.discount ? '<div class="ribbon">' + esc(discountText(p)) + '</div>' : '') +
         '<div class="feat-tag">' + (p.isFeatured ? '<span class="pill brand">⭐ الأكثر طلبًا</span>' : '') + (p.isActive ? '' : ' <span class="pill err">مخفية</span>') + '</div>' +
         (p.includesWa || p.noDiscounts ? '<div class="row" style="gap:6px;margin:0 0 6px">' + (p.includesWa ? '<span class="pill ok">📱 الواتساب جوه الباقة</span>' : '') +
-          (p.noDiscounts ? '<span class="pill">💰 سعر ثابت: من غير كوبونات ولا خصومات تانية</span>' : '') + '</div>' : '') +
+          (p.noDiscounts ? '<span class="pill">💰 سعر ثابت: من غير كوبونات ولا خصومات تانية، غير كود هدية الأبلكيشن</span>' : '') + '</div>' : '') +
         '<div class="p-name" style="margin-top:' + (p.isFeatured || !p.isActive ? "26px" : "0") + '">' + esc(p.name) + '</div><div class="p-desc">' + esc(p.description) + '</div>' +
         '<div class="p-price">' + fmt(p.finalPrice) + ' <small>ج.م / ' + (p.durationDays === 30 ? "شهر" : fmt(p.durationDays) + " يوم") + '</small>' + (p.discount ? '<span class="p-old">' + fmt(p.priceEgp) + '</span>' : '') + '</div>' +
         (p.discount && p.discount.endsAt ? '<div class="hint">⏰ الخصم لحد ' + date(p.discount.endsAt) + '</div>' : '') +
@@ -3660,7 +3660,7 @@
       '<label class="switch"><input type="checkbox" id="plFeatd"' + (p && p.isFeatured ? " checked" : "") + '><span class="tg"></span>⭐ الأكثر طلبًا</label>' +
       '<div style="width:110px"><label style="margin-top:0">الترتيب</label><input type="number" id="plSort" class="ltr" value="' + (p ? p.sortOrder : state.plans.length + 1) + '"></div></div>' +
       '<div class="row" style="gap:20px;margin-top:10px"><label class="switch"><input type="checkbox" id="plWa"' + (p && p.includesWa ? " checked" : "") + '><span class="tg"></span>📱 الواتساب جوه الباقة (من غير اشتراك لوحده)</label>' +
-      '<label class="switch"><input type="checkbox" id="plNoDisc"' + (p && p.noDiscounts ? " checked" : "") + '><span class="tg"></span>💰 سعر ثابت: من غير عروض ولا خصم مدة ولا سعر قديم ولا «دعوة تاجر»</label></div>' +
+      '<label class="switch"><input type="checkbox" id="plNoDisc"' + (p && p.noDiscounts ? " checked" : "") + '><span class="tg"></span>💰 سعر ثابت: من غير عروض ولا خصم مدة ولا سعر قديم ولا «دعوة تاجر» ولا كوبونات (غير كود هدية الأبلكيشن)</label></div>' +
       '<div id="plDiscPart"><h3 style="margin-top:18px" id="discHead">🏷️ الخصم</h3>' +
       '<div class="seg" id="plDType"><button type="button" data-v="">بدون خصم</button><button type="button" data-v="percent">نسبة %</button><button type="button" data-v="amount">مبلغ ثابت</button></div>' +
       '<div id="plDBox"><div class="cols3"><div><label>قيمة الخصم</label><input type="number" id="plDVal" class="ltr" min="0" step="1" value="' + esc(d.value) + '"></div>' +

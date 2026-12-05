@@ -115,7 +115,7 @@ class _PlansScreenState extends State<PlansScreen> {
               if (p.b('isFeatured')) Pill('⭐ الأكثر طلبًا', color: s.brand),
               if (!p.b('isActive')) Pill('مخفية', color: s.err),
               if (p.b('includesWa')) Pill('📱 الواتساب جوه الباقة', color: s.ok),
-              if (p.b('noDiscounts')) const Pill('💰 سعر ثابت، من غير خصومات'),
+              if (p.b('noDiscounts')) const Pill('💰 سعر ثابت: الخصم الوحيد هدية الأبلكيشن'),
             ]),
           ),
         Row(children: [

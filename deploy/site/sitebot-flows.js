@@ -341,11 +341,16 @@
       }
     }
     if (stop()) return { cancelled: true, silent: true };
-    // «🎟️ كوبون الخصم» (PlanCoupons.cs): a plan with discounts and something to pay. The code the visitor wrote in the chat (the
-    // assistant passes it), or asked here; the server checks it (dry) and the reason it's refused is said as it is.
-    if (!chosen.noDiscounts && !(ch.kind === "upgrade" && !(ch.amount > 0))) {
+    // «🎟️ كوبون الخصم» (PlanCoupons.cs): something to pay. The code the visitor wrote in the chat (the assistant passes it), or
+    // asked here; the server checks it (dry) and the reason it's refused is said as it is. A fixed-price plan («الاقتصادية») takes
+    // only the owner's «🎁 هدية الأبلكيشن» code (me.appGift, 2026-12-05): used by itself, nothing asked
+    if (!(ch.kind === "upgrade" && !(ch.amount > 0))) {
       var cpWant = String((a && a.coupon) || "").trim();
-      if (!cpWant) {
+      if (!cpWant && chosen.noDiscounts) {
+        var meG = await whoAmI(h), gift = meG && meG.appGift;
+        if (gift && gift.code) { cpWant = gift.code; await h.say("🎁 عندك **كود هدية الأبلكيشن**، وده الخصم الوحيد اللي بيتطبق على باقة " + chosen.name + ". هنطبّقه:"); }
+      }
+      if (!cpWant && !chosen.noDiscounts) {
         await h.say("🎟️ عندك **كوبون خصم**؟");
         var cq = await h.choose([{ label: "مفيش", v: "" }], { typed: true, placeholder: "اكتب كود الكوبون أو دوس «مفيش»" });
         cpWant = cq.typed != null ? cq.typed.trim() : "";
