@@ -175,7 +175,11 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
     }
   }
 
-  Widget _tab(String t, int n) => Tab(child: Row(mainAxisSize: MainAxisSize.min, children: [Text(t), TabCount(n)]));
+  // (2026-12-05, like the web's .vtabs and the store pages' tabs) a line icon, the name, its count; keyed wa-tab-<part>
+  Widget _tab(String k, IconData icon, String t, [int? n]) => Tab(
+        key: ValueKey('wa-tab-$k'),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 18), const SizedBox(width: 6), Text(t), if (n != null) TabCount(n)]),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -190,9 +194,14 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
         labelColor: s.brand,
         unselectedLabelColor: s.muted,
         indicatorColor: s.brand,
+        dividerColor: s.line,
         labelStyle: const TextStyle(fontFamily: 'Plex', fontWeight: FontWeight.w700, fontSize: 14.5),
         unselectedLabelStyle: const TextStyle(fontFamily: 'Plex', fontWeight: FontWeight.w500, fontSize: 14.5),
-        tabs: [_tab('📱 الأرقام', nAll), _tab('📜 سجل الفك', nLog), const Tab(text: '⚙️ السيرفر')],
+        tabs: [
+          _tab('nums', Icons.smartphone_outlined, 'الأرقام', nAll),
+          _tab('log', Icons.history_rounded, 'سجل الفك', nLog),
+          _tab('server', Icons.dns_outlined, 'السيرفر'),
+        ],
       ),
       body: LoadView<Json>(
         key: key,
@@ -547,7 +556,7 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
       final why = pv?.s('why') ?? '';
       final go = await confirm(context,
           title: 'تشيل الرقم من «$store»؟',
-          body: 'المساعد هيبطّل يرد عليه.${why.isNotEmpty ? '\n\nومش هتروح رسالة لصاحب المتجر دلوقتي: $why. هتلاقيها في «📜 سجل الفك» وتقدر تبعتها من هناك بعدين.' : ''}',
+          body: 'المساعد هيبطّل يرد عليه.${why.isNotEmpty ? '\n\nومش هتروح رسالة لصاحب المتجر دلوقتي: $why. هتلاقيها في «سجل الفك» وتقدر تبعتها من هناك بعدين.' : ''}',
           ok: 'شيله',
           cancel: 'سيبه',
           danger: true);
@@ -563,7 +572,7 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
       case 'sending':
         toast(context, '$done، والرسالة رايحة لصاحبه على ${waLocal(m.s('to'))} ✅');
       case 'failed':
-        toast(context, '$done، بس الرسالة ماراحتش: ${m.s('why')}. تقدر تبعتها من «📜 سجل الفك».', error: true);
+        toast(context, '$done، بس الرسالة ماراحتش: ${m.s('why')}. تقدر تبعتها من «سجل الفك».', error: true);
       default:
         toast(context, '$done من غير رسالة.');
     }

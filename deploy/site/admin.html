@@ -622,10 +622,47 @@
   .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(140px);background:var(--ink);color:var(--bg);padding:11px 20px;border-radius:14px;transition:transform .35s cubic-bezier(.34,1.56,.64,1);z-index:120;max-width:92vw;box-shadow:var(--lift);font-size:14px}
   .toast.show{transform:translateX(-50%) translateY(0)}
   .toast.err{background:var(--err);color:#fff}
+
+  /* ===== page tabs as tiles / a side menu (the user, 2026-12-05, «سيرفر الواتساب»: «ديزاين مختلف للتاب»): like the store pages in the
+     merchants' dashboard: a white bar of tiles, from 1340px (the tables need the room) a side menu on the right with the open part filled orange, two a row on a phone ===== */
+  .ai{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vtabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+  .vtabs button{display:inline-flex;align-items:center;gap:9px;padding:6px 12px 6px 8px;border-radius:12px;border:1px solid transparent;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s,border-color .2s,box-shadow .2s}
+  .vtabs button:hover{color:var(--ink);background:var(--soft)}
+  .vtabs button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+  .vtabs .vt-ic{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--bg);color:var(--muted);transition:background .2s,color .2s}
+  .vtabs .vt-t{min-width:0}
+  .vtabs button.on{color:color-mix(in srgb,var(--brand) 62%,var(--ink));background:color-mix(in srgb,var(--brand) 10%,var(--card));border-color:color-mix(in srgb,var(--brand) 45%,var(--line))}
+  .vtabs button.on .vt-ic{background:var(--card);color:var(--brand);box-shadow:0 3px 8px -3px color-mix(in srgb,var(--brand) 60%,transparent)}
+  .vtabs .n{display:inline-block;min-width:20px;padding:0 6px;margin-inline-start:2px;border-radius:10px;background:var(--brand);color:#fff;font-size:11.5px;font-weight:700;line-height:20px;text-align:center}
+  @media (min-width:1340px){
+    section[data-page="wa"]:not([hidden]){display:grid;grid-template-columns:212px minmax(0,1fr);column-gap:22px;align-items:start}
+    section[data-page="wa"] > *{grid-column:2;min-width:0}
+    section[data-page="wa"] > .vtabs{grid-column:1;grid-row:1 / span 8}
+    .vtabs{position:sticky;top:96px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px;margin:0;padding:14px 10px 12px;border-radius:20px;
+      background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--brand) 4%,var(--card)));box-shadow:0 1px 2px rgba(40,25,10,.05),0 14px 34px -12px rgba(60,35,15,.16)}
+    .vtabs::before{content:attr(aria-label);display:block;margin:0 10px 8px;font-size:11.5px;font-weight:600;color:var(--muted)}
+    .vtabs button{gap:10px;padding:8px 10px;border-radius:13px;white-space:normal;text-align:start;line-height:1.35}
+    .vtabs .vt-ic{background:var(--soft)}
+    .vtabs .n{margin-inline-start:auto}
+    .vtabs button.on{color:#fff;background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 78%,#7a2e10));border-color:transparent;box-shadow:0 10px 22px -10px color-mix(in srgb,var(--brand) 85%,transparent)}
+    .vtabs button.on .vt-ic{background:rgba(255,255,255,.2);color:#fff;box-shadow:none}
+    .vtabs button.on .n{background:#fff;color:var(--brand)}
+  }
+  @media (max-width:640px){
+    .vtabs{display:grid;grid-template-columns:1fr 1fr}
+    .vtabs button{white-space:normal;padding:6px 8px 6px 6px;font-size:13px;text-align:start;line-height:1.3}
+    .vtabs button:nth-child(odd):last-child{grid-column:1 / -1;justify-content:center}
+  }
+  /* search boxes: a value the browser put there by itself starts this animation, and the script wipes it («search boxes» in the script) */
+  input[type="search"]:-webkit-autofill,input[data-find]:-webkit-autofill{animation:sbAutofill 1ms}
+  @keyframes sbAutofill{from{outline-offset:0}to{outline-offset:0}}
 </style>
 </head>
 <body>
 <script src="sb-loader.js?v=1"></script><!-- Sellybot's loader: first in <body>, not deferred (sb-loader.js) -->
+<!-- line icons for the admin's page tabs (.ai, <svg class="ai"><use href="#ai-x"/></svg>), drawn like the dashboard's #niSprite -->
+<svg id="aiSprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ai-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></symbol><symbol id="ai-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v4.5H8"/><path d="M12 7.5V12l3 2"/></symbol><symbol id="ai-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 5 12 2.5-6H21"/></symbol><symbol id="ai-chat" viewBox="0 0 24 24"><path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/></symbol><symbol id="ai-server" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01M11 7.5h6M11 16.5h6"/></symbol></defs></svg>
 <script src="sb-dialog.js?v=1" defer></script><!-- Sellybot's own confirm / prompt boxes (sb-dialog.js) -->
 
 <!-- ============ login ============ -->
@@ -951,20 +988,21 @@
       </section>
 
       <!-- WhatsApp: our own WhatsApp server (deploy/wa-bridge, WaBridge.cs) and which number belongs to which store.
-           (the user, 2026-12-04) in tabs: «📱 الأرقام» (10 a page, filtered and searched on the server), «📜 سجل الفك» (WaUnlinks.cs),
-           «🩺 مشاكل الواتساب», «💬 رقم Sellybot», «⚙️ السيرفر والأسعار»; the last one opened is remembered -->
+           (the user, 2026-12-04) in tabs: «الأرقام» (10 a page, filtered and searched on the server), «سجل الفك» (WaUnlinks.cs),
+           «🩺 مشاكل الواتساب», «💬 رقم Sellybot», «⚙️ السيرفر والأسعار»; the last one opened is remembered.
+           (2026-12-05) the tabs are .vtabs: a side menu from 1340px like the store pages, line icons from #aiSprite -->
       <section data-page="wa" hidden>
-        <div class="tabs wa-tabs" id="waTabs" role="tablist" aria-label="أقسام سيرفر الواتساب">
-          <button type="button" role="tab" data-wt="nums" class="on" aria-selected="true">📱 الأرقام <span class="n" id="waTabN" hidden></span></button>
-          <button type="button" role="tab" data-wt="log" aria-selected="false">📜 سجل الفك <span class="n" id="wlTabN" hidden></span></button>
-          <button type="button" role="tab" data-wt="trace" aria-selected="false">🩺 مشاكل الواتساب</button>
-          <button type="button" role="tab" data-wt="site" aria-selected="false">💬 رقم Sellybot</button>
-          <button type="button" role="tab" data-wt="server" aria-selected="false">⚙️ السيرفر والأسعار</button>
+        <div class="wa-tabs vtabs" id="waTabs" role="tablist" aria-label="أقسام سيرفر الواتساب">
+          <button type="button" role="tab" data-wt="nums" class="on" aria-selected="true"><span class="vt-ic" aria-hidden="true"><svg class="ai" aria-hidden="true"><use href="#ai-phone"/></svg></span><span class="vt-t">الأرقام</span><span class="n" id="waTabN" hidden></span></button>
+          <button type="button" role="tab" data-wt="log" aria-selected="false"><span class="vt-ic" aria-hidden="true"><svg class="ai" aria-hidden="true"><use href="#ai-history"/></svg></span><span class="vt-t">سجل الفك</span><span class="n" id="wlTabN" hidden></span></button>
+          <button type="button" role="tab" data-wt="trace" aria-selected="false"><span class="vt-ic" aria-hidden="true"><svg class="ai" aria-hidden="true"><use href="#ai-pulse"/></svg></span><span class="vt-t">مشاكل الواتساب</span></button>
+          <button type="button" role="tab" data-wt="site" aria-selected="false"><span class="vt-ic" aria-hidden="true"><svg class="ai" aria-hidden="true"><use href="#ai-chat"/></svg></span><span class="vt-t">رقم Sellybot</span></button>
+          <button type="button" role="tab" data-wt="server" aria-selected="false"><span class="vt-ic" aria-hidden="true"><svg class="ai" aria-hidden="true"><use href="#ai-server"/></svg></span><span class="vt-t">السيرفر والأسعار</span></button>
         </div>
         <div data-wtp="nums" role="tabpanel">
           <div id="waWaiting"></div>
           <div class="toolbar wa-bar"><h3 style="margin:0">الأرقام على السيرفر</h3><span class="space"></span>
-            <input type="search" id="waQ" placeholder="اسم المتجر أو الرقم" aria-label="دوّر على متجر أو رقم">
+            <input type="search" id="waQ" autocomplete="off" spellcheck="false" placeholder="اسم المتجر أو الرقم" aria-label="دوّر على متجر أو رقم">
             <button class="btn ghost sm" id="waReload">تحديث</button></div>
           <div class="seg wa-f" id="waF" role="group" aria-label="أنهي أرقام">
             <button type="button" data-f="all" class="on">الكل<b></b></button><button type="button" data-f="linked">مربوط<b></b></button><button type="button" data-f="waiting">مستني QR<b></b></button><button type="button" data-f="lost">اتفصل<b></b></button><button type="button" data-f="ended">خدمته خلصت<b></b></button><button type="button" data-f="nostore">من غير متجر<b></b></button>
@@ -982,7 +1020,7 @@
             <p class="sub">كل رقم شيلته من متجر بـ«فك»: المتجر كان مشترك في الواتساب ولا كان في الفترة المجانية، والرسالة اللي وصلت صاحبه، ورجع اشترك بعدها ولا لأ.</p>
             <div class="row wl-bar">
               <div class="seg" id="wlK" role="group" aria-label="كان إيه"><button type="button" data-k="all" class="on">الكل<b></b></button><button type="button" data-k="paid">كان مشترك<b></b></button><button type="button" data-k="free">الفترة المجانية<b></b></button></div>
-              <input type="search" id="wlQ" placeholder="اسم المتجر أو لينكه أو الرقم" aria-label="دوّر في السجل">
+              <input type="search" id="wlQ" autocomplete="off" spellcheck="false" placeholder="اسم المتجر أو لينكه أو الرقم" aria-label="دوّر في السجل">
             </div>
             <div id="wlSum" class="hint" style="margin:10px 0"></div>
             <div class="tbl-wrap"><table class="wl-tbl">
@@ -997,8 +1035,8 @@
             <h3>🩺 مشاكل الواتساب: الرسالة وصلت؟ واترد عليها؟</h3>
             <p class="sub">كل رسالة واتساب وصلتنا من آخر 14 يوم، واللي حصل فيها: المساعد رد، أو ماردش وليه. لو رسالة مش موجودة هنا خالص، يبقى ماوصلتناش من سيرفر الواتساب أصلًا.</p>
             <div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0">
-              <input type="text" id="wtStore" class="ltr" placeholder="لينك المتجر (فاضي = Sellybot)" style="flex:1;min-width:160px">
-              <input type="search" id="wtQ" class="ltr" placeholder="رقم الزبون" style="flex:1;min-width:140px">
+              <input type="text" id="wtStore" class="ltr" data-find autocomplete="off" spellcheck="false" placeholder="لينك المتجر (فاضي = Sellybot)" style="flex:1;min-width:160px">
+              <input type="search" id="wtQ" class="ltr" autocomplete="off" placeholder="رقم الزبون" style="flex:1;min-width:140px">
               <label class="switch" style="margin:0"><input type="checkbox" id="wtOnly" checked><span class="tg"></span>المشاكل بس</label>
               <button type="button" class="btn sm" id="wtGo">اعرض</button>
             </div>
@@ -1393,6 +1431,23 @@
   var $ = function (id) { return document.getElementById(id); };
   var API = "api/superadmin.ashx?action=";
   var state = { page: "home", stores: [], plansList: [], plans: [], subs: [], ov: null, tickets: [], tkFilter: "open", stFilter: "all", stPlan: "all", ticketId: null, usdRate: 50 };
+
+  // ---------- search boxes take only what the admin types or pastes ----------
+  // (the user's screenshot, 2026-12-05) Chrome put the saved login «admin» into «الأرقام»'s search box, since the page has password
+  // boxes, so the list searched for «admin» and looked empty. autocomplete="off" doesn't stop a password manager: a value that came
+  // without typing (the browser's fill sends no beforeinput) or that the browser marks as autofilled is wiped, and the box's own
+  // input handler then runs with it empty, so its list comes back whole.
+  (function () {
+    var SEL = 'input[type="search"],input[data-find]';
+    function isBox(el) { return !!(el && el.matches && el.matches(SEL)); }
+    function filled(el) { try { return el.matches(":autofill"); } catch (e) { try { return el.matches(":-webkit-autofill"); } catch (e2) { return false; } } }
+    function wipe(el) { if (!el.value || (el.dataset.typed && !filled(el))) return false; el.value = ""; delete el.dataset.typed; return true; }
+    document.addEventListener("beforeinput", function (e) { if (isBox(e.target)) e.target.dataset.typed = "1"; }, true);
+    document.addEventListener("input", function (e) { if (isBox(e.target)) wipe(e.target); }, true);
+    document.addEventListener("animationstart", function (e) {
+      if (e.animationName === "sbAutofill" && isBox(e.target) && wipe(e.target)) e.target.dispatchEvent(new Event("input", { bubbles: true }));
+    }, true);
+  })();
 
   // ---------- helpers ----------
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -2173,14 +2228,14 @@
         ok: "شيله وابعت الرسالة", no: "شيله من غير رسالة" });
       if (ans === null) return;
       tell = ans === true;
-    } else if (!(await sbConfirm("المساعد هيبطّل يرد عليه." + (pv && pv.why ? "\n\nومش هتروح رسالة لصاحب المتجر دلوقتي: " + pv.why + ". هتلاقيها في «📜 سجل الفك» وتقدر تبعتها من هناك بعدين." : ""),
+    } else if (!(await sbConfirm("المساعد هيبطّل يرد عليه." + (pv && pv.why ? "\n\nومش هتروح رسالة لصاحب المتجر دلوقتي: " + pv.why + ". هتلاقيها في «سجل الفك» وتقدر تبعتها من هناك بعدين." : ""),
       { title: "تشيل الرقم من «" + i.store + "»؟", ok: "شيله", no: "سيبه", danger: true }))) return;
     try {
       var d = await waApi("unassign", { instance: id, logout: !!logout, tell: tell });
       renderWa(d); wlStale = true;
       var m = (d.told || [])[0] || {}, done = logout ? "الرقم اتشال من المتجر واتحذف" : "الرقم اتشال من المتجر";
       if (m.state === "sending") toast(done + "، والرسالة رايحة لصاحبه على " + waLocal(m.to) + " ✅");
-      else if (m.state === "failed") toast(done + "، بس الرسالة ماراحتش: " + (m.why || "") + ". تقدر تبعتها من «📜 سجل الفك».", true);
+      else if (m.state === "failed") toast(done + "، بس الرسالة ماراحتش: " + (m.why || "") + ". تقدر تبعتها من «سجل الفك».", true);
       else toast(done + " من غير رسالة.");
     } catch (e) { toast(e.message, true); }
   }
@@ -2241,7 +2296,7 @@
     $("wlTabN").textContent = fmt(c.all || 0); $("wlTabN").hidden = !c.all;
     $("wlSum").innerHTML = d.total ? fmt(d.total) + " رقم اتفك" + (d.back ? "، رجع منهم <b>" + fmt(d.back) + "</b> اتربط تاني" : "") + (d.paidAfter ? "، <b>" + fmt(d.paidAfter) + "</b> اشترك بعدها" : "") : "";
     $("wlRows").innerHTML = !d.rows.length
-      ? '<tr><td colspan="6"><div class="empty"><span class="e-ic">📜</span>' + (($("wlQ").value || "").trim() || wlK !== "all" ? "مفيش حاجة مطابقة في السجل" : "لسه مفيش أرقام اتفكّت. أول ما تدوس «فك» على رقم في «📱 الأرقام» هيتسجل هنا.") + '</div></td></tr>'
+      ? '<tr><td colspan="6"><div class="empty"><span class="e-ic">📜</span>' + (($("wlQ").value || "").trim() || wlK !== "all" ? "مفيش حاجة مطابقة في السجل" : "لسه مفيش أرقام اتفكّت. أول ما تدوس «فك» على رقم في «الأرقام» هيتسجل هنا.") + '</div></td></tr>'
       : d.rows.map(function (r, n) {
         var k = WL_KIND[r.kind] || ["", r.kind];
         return '<tr style="animation-delay:' + Math.min(n * 0.03, 0.3) + 's">' +

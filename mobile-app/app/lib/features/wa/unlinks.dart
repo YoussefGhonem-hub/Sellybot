@@ -144,7 +144,7 @@ class _UnlinkLogState extends State<UnlinkLog> with AutomaticKeepAliveClientMixi
               if (rows.isEmpty)
                 CardBox(
                   child: EmptyState(
-                    q.isNotEmpty || k != 'all' ? 'مفيش حاجة مطابقة في السجل' : 'لسه مفيش أرقام اتفكّت. أول ما تدوس «فك» على رقم في «📱 الأرقام» هيتسجل هنا.',
+                    q.isNotEmpty || k != 'all' ? 'مفيش حاجة مطابقة في السجل' : 'لسه مفيش أرقام اتفكّت. أول ما تدوس «فك» على رقم في «الأرقام» هيتسجل هنا.',
                     icon: '📜',
                   ),
                 )

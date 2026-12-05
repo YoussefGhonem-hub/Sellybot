@@ -140,14 +140,19 @@ void main() {
       expect(find.byType(WaScreen), findsOneWidget);
       expect(await waitFor(keyed('wa-')), isTrue, reason: 'the numbers loaded');
       await wait(t, 800);
-      for (final x in ['📱 الأرقام', '📜 سجل الفك', '⚙️ السيرفر']) {
-        expect(has(x), isTrue, reason: 'tab $x');
+      // (2026-12-05) line icons, no emoji, keyed wa-tab-<part>
+      for (final k in ['nums', 'log', 'server']) {
+        final tab = find.byKey(ValueKey('wa-tab-$k'));
+        expect(tab, findsOneWidget, reason: 'tab $k');
+        expect(find.descendant(of: tab, matching: find.byType(Icon)), findsOneWidget, reason: 'tab $k has its icon');
+        final words = t.widgetList<Text>(find.descendant(of: tab, matching: find.byType(Text))).map((w) => w.data ?? '').join(' ');
+        expect(words.runes.any((r) => r >= 0x1F000 || (r >= 0x2600 && r <= 0x27BF) || r == 0xFE0F), isFalse, reason: 'no emoji in tab $k: $words');
       }
       // all three on a phone, none past the edge
       final screenW = t.view.physicalSize.width / t.view.devicePixelRatio;
-      for (final x in ['📱 الأرقام', '📜 سجل الفك', '⚙️ السيرفر']) {
-        final r = t.getRect(withText(x).first);
-        expect(r.left >= 0 && r.right <= screenW, isTrue, reason: 'tab $x on the screen ($r of $screenW)');
+      for (final k in ['nums', 'log', 'server']) {
+        final r = t.getRect(find.byKey(ValueKey('wa-tab-$k')));
+        expect(r.left >= 0 && r.right <= screenW, isTrue, reason: 'tab $k on the screen ($r of $screenW)');
       }
       await binding.takeScreenshot('wa-nums-light');
 
@@ -215,7 +220,7 @@ void main() {
       expect((await sent()).length, before + 1, reason: 'no second message');
 
       step('«📜 سجل الفك»: the two, what they had, the message');
-      await t.tap(find.text('📜 سجل الفك'));
+      await t.tap(find.byKey(const ValueKey('wa-tab-log')));
       await wait(t, 2500);
       expect(await waitFor(keyed('wl-')), isTrue, reason: 'the log loaded');
       expect(has('٢ رقم اتفك'), isTrue, reason: 'the sum line');
@@ -238,7 +243,7 @@ void main() {
       expect(has('من غير رسالة'), isTrue);
 
       step('«⚙️ السيرفر»: the server and the prices');
-      await t.tap(find.text('⚙️ السيرفر'));
+      await t.tap(find.byKey(const ValueKey('wa-tab-server')));
       await wait(t, 1500);
       expect(has('حالة السيرفر'), isTrue);
       await reveal(withText('سعر خدمة الواتساب في الشهر', skipOffstage: false));
@@ -249,10 +254,10 @@ void main() {
       await ThemeChoice.I.set(ThemeMode.dark);
       await wait(t, 1200);
       await binding.takeScreenshot('wa-server-dark');
-      await t.tap(find.text('📜 سجل الفك'));
+      await t.tap(find.byKey(const ValueKey('wa-tab-log')));
       await wait(t, 1500);
       await binding.takeScreenshot('wa-log-dark');
-      await t.tap(find.text('📱 الأرقام'));
+      await t.tap(find.byKey(const ValueKey('wa-tab-nums')));
       await wait(t, 1500);
       await binding.takeScreenshot('wa-nums-dark');
       await ThemeChoice.I.set(ThemeMode.light);
