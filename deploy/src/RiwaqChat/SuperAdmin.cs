@@ -1069,7 +1069,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                         // the owner hears of the decision on WhatsApp and in the phone app (PlanTell, from RequestDecide's answer)
                         case "request-approve": if (!post) break; RequestDecide(c, b, res, true); return;
                         case "request-reject": if (!post) break; RequestDecide(c, b, res, false); return;
-                        case "tickets": Web.Json(res, 200, Tickets(c, req.QueryString["status"])); return;
+                        case "tickets": { int tp; if (!int.TryParse(req.QueryString["page"], out tp)) tp = 1; Web.Json(res, 200, TicketsPage(c, req.QueryString["status"], req.QueryString["q"], tp)); return; }
                         case "ticket": TicketDetail(c, req, res); return;
                         case "ticket-reply": if (!post) break; TicketReply(c, b, res); return;
                         case "ticket-status": if (!post) break; TicketStatus(c, b, res); return;
@@ -1783,25 +1783,72 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
         }
 
         // ---------- support tickets ----------
+        // the home's latest (status "active" = not closed)
         public static Dictionary<string, object> Tickets(SqlConnection c, string status, int top = 300)
         {
             string where = status == "open" ? "WHERE t.Status = 'open'" : status == "answered" ? "WHERE t.Status = 'answered'" : status == "closed" ? "WHERE t.Status = 'closed'"
                          : status == "active" ? "WHERE t.Status <> 'closed'" : "";
             var list = new List<Dictionary<string, object>>();
-            using (var cmd = Db.Cmd(c, @"SELECT TOP (@top) t.*, s.Name AS StoreName, s.Slug,
-                  (SELECT COUNT(*) FROM dbo.TicketMessages m WHERE m.TicketId = t.Id) AS Msgs,
-                  (SELECT TOP 1 Body FROM dbo.TicketMessages m WHERE m.TicketId = t.Id ORDER BY m.Id DESC) AS LastBody
-                FROM dbo.Tickets t JOIN dbo.Stores s ON s.Id = t.StoreId " + where + " ORDER BY CASE t.Status WHEN 'open' THEN 0 WHEN 'answered' THEN 1 ELSE 2 END, t.UpdatedAt DESC", "@top", top))
-            using (var r = cmd.ExecuteReader())
-                while (r.Read())
-                {
-                    var last = r["LastBody"] as string ?? "";
-                    list.Add(new Dictionary<string, object> {
-                        { "id", r["Id"] }, { "storeId", r["StoreId"] }, { "store", r["StoreName"] }, { "slug", r["Slug"] }, { "subject", r["Subject"] }, { "category", r["Category"] },
-                        { "status", r["Status"] }, { "messages", r["Msgs"] }, { "last", last.Length > 140 ? last.Substring(0, 140) + "…" : last },
-                        { "created", Billing.Iso(r["CreatedAt"]) }, { "updated", Billing.Iso(r["UpdatedAt"]) } });
-                }
+            using (var cmd = Db.Cmd(c, "SELECT TOP (@top) " + TicketCols + " FROM dbo.Tickets t LEFT JOIN dbo.Stores s ON s.Id = t.StoreId " + where + " ORDER BY CASE t.Status WHEN 'open' THEN 0 WHEN 'answered' THEN 1 ELSE 2 END, t.UpdatedAt DESC", "@top", top))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) list.Add(TicketRow(r));
             return new Dictionary<string, object> { { "tickets", list } };
+        }
+
+        const string TicketCols = @"t.*, s.Name AS StoreName, s.Slug,
+                  (SELECT COUNT(*) FROM dbo.TicketMessages m WHERE m.TicketId = t.Id) AS Msgs,
+                  (SELECT TOP 1 Body FROM dbo.TicketMessages m WHERE m.TicketId = t.Id ORDER BY m.Id DESC) AS LastBody";
+
+        // a ticket from Sellybot's WhatsApp may have no store (WaTicket.cs): its number stands for it
+        static string TicketWho(object storeName, object phone)
+        {
+            var n = storeName as string; if (!string.IsNullOrEmpty(n)) return n;
+            var p = phone as string; return string.IsNullOrEmpty(p) ? "واتساب Sellybot" : "واتساب " + WaTicket.Ltr("+" + p);
+        }
+
+        static Dictionary<string, object> TicketRow(SqlDataReader r)
+        {
+            var last = r["LastBody"] as string ?? "";
+            return new Dictionary<string, object> {
+                { "id", r["Id"] }, { "storeId", r["StoreId"] is DBNull ? 0 : (int)r["StoreId"] }, { "store", TicketWho(r["StoreName"], r["Phone"]) }, { "slug", r["Slug"] as string ?? "" },
+                { "subject", r["Subject"] }, { "category", r["Category"] }, { "via", r["Via"] as string ?? "" }, { "phone", r["Phone"] as string ?? "" },
+                { "status", r["Status"] }, { "messages", r["Msgs"] }, { "last", last.Length > 140 ? last.Substring(0, 140) + "…" : last },
+                { "created", Billing.Iso(r["CreatedAt"]) }, { "updated", Billing.Iso(r["UpdatedAt"]) } };
+        }
+
+        // «🎧 الدعم الفني»: 10 a page from the server (the user's rule for admin lists, 2026-12-04), the ones needing an answer first.
+        // q = words of the subject, the store's name / id / email, a WhatsApp number, or #12; the counts per status follow q, «open» doesn't (the badge).
+        public const int TicketsPerPage = 10;
+        static readonly string[] TicketKinds = { "open", "answered", "closed", "all" };
+        public static Dictionary<string, object> TicketsPage(SqlConnection c, string status, string q, int page)
+        {
+            if (!TicketKinds.Contains(status)) status = "open";
+            q = (q ?? "").Trim(); if (q.Length > 80) q = q.Substring(0, 80);
+            string like = "%" + q.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]") + "%";
+            string digits = new string((ShopJson.Digits(q) ?? "").Where(ch => ch >= '0' && ch <= '9').ToArray());
+            int idQ; if (digits.Length > 9 || !int.TryParse(digits, out idQ)) idQ = 0;
+            string search = q.Length == 0 ? "1=1" : q.StartsWith("#") && idQ > 0 ? "t.Id = @id"
+                : "(t.Subject LIKE @q OR s.Name LIKE @q OR s.Slug LIKE @q OR s.OwnerEmail LIKE @q" + (digits.Length >= 4 ? " OR t.Phone LIKE @d OR s.OwnerPhone LIKE @d" : "") + ")";
+            var args = new object[] { "@q", like, "@d", "%" + (digits.Length > 10 ? digits.Substring(digits.Length - 10) : digits) + "%", "@id", idQ };
+
+            var counts = new Dictionary<string, object> { { "open", 0 }, { "answered", 0 }, { "closed", 0 }, { "all", 0 } };
+            int all = 0;
+            using (var cmd = Db.Cmd(c, "SELECT t.Status, COUNT(*) FROM dbo.Tickets t LEFT JOIN dbo.Stores s ON s.Id = t.StoreId WHERE " + search + " GROUP BY t.Status", args))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) { var k = r[0] as string ?? ""; int n = (int)r[1]; all += n; if (counts.ContainsKey(k)) counts[k] = n; }
+            counts["all"] = all;
+            int total = (int)counts[status];
+            int pages = Math.Max(1, (total + TicketsPerPage - 1) / TicketsPerPage);
+            page = Math.Max(1, Math.Min(page, pages));
+
+            var list = new List<Dictionary<string, object>>();
+            using (var cmd = Db.Cmd(c, "SELECT " + TicketCols + " FROM dbo.Tickets t LEFT JOIN dbo.Stores s ON s.Id = t.StoreId WHERE " + search + (status == "all" ? "" : " AND t.Status = @st") +
+                " ORDER BY CASE t.Status WHEN 'open' THEN 0 WHEN 'answered' THEN 1 ELSE 2 END, t.UpdatedAt DESC, t.Id DESC OFFSET @o ROWS FETCH NEXT @n ROWS ONLY",
+                args.Concat(new object[] { "@st", status, "@o", (page - 1) * TicketsPerPage, "@n", TicketsPerPage }).ToArray()))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) list.Add(TicketRow(r));
+            int open;
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Tickets WHERE Status = 'open'")) open = (int)cmd.ExecuteScalar();
+            return new Dictionary<string, object> {
+                { "tickets", list }, { "status", status }, { "q", q }, { "page", page }, { "pages", pages }, { "total", total }, { "perPage", TicketsPerPage },
+                { "counts", counts }, { "open", open } };
         }
 
         public static List<Dictionary<string, object>> Messages(SqlConnection c, int ticketId)
@@ -1817,11 +1864,14 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
         {
             int id; if (!int.TryParse(req.QueryString["id"], out id)) { Web.Error(res, 400, "bad_request"); return; }
             Dictionary<string, object> t = null;
-            using (var cmd = Db.Cmd(c, "SELECT t.*, s.Name AS StoreName, s.Slug, s.OwnerEmail, s.PlanName FROM dbo.Tickets t JOIN dbo.Stores s ON s.Id = t.StoreId WHERE t.Id = @id", "@id", id))
+            using (var cmd = Db.Cmd(c, "SELECT t.*, s.Name AS StoreName, s.Slug, s.OwnerEmail, s.PlanName FROM dbo.Tickets t LEFT JOIN dbo.Stores s ON s.Id = t.StoreId WHERE t.Id = @id", "@id", id))
             using (var r = cmd.ExecuteReader())
                 if (r.Read()) t = new Dictionary<string, object> {
-                    { "id", r["Id"] }, { "storeId", r["StoreId"] }, { "store", r["StoreName"] }, { "slug", r["Slug"] }, { "email", r["OwnerEmail"] }, { "plan", r["PlanName"] as string ?? "" },
-                    { "subject", r["Subject"] }, { "category", r["Category"] }, { "status", r["Status"] }, { "created", Billing.Iso(r["CreatedAt"]) } };
+                    { "id", r["Id"] }, { "storeId", r["StoreId"] is DBNull ? 0 : (int)r["StoreId"] }, { "store", TicketWho(r["StoreName"], r["Phone"]) }, { "slug", r["Slug"] as string ?? "" },
+                    { "email", r["OwnerEmail"] as string ?? "" }, { "plan", r["PlanName"] as string ?? "" },
+                    { "subject", r["Subject"] }, { "category", r["Category"] }, { "status", r["Status"] }, { "created", Billing.Iso(r["CreatedAt"]) },
+                    // from Sellybot's WhatsApp (WaTicket.cs): his number, and the reply goes to him there
+                    { "via", r["Via"] as string ?? "" }, { "phone", r["Phone"] as string ?? "" }, { "wa", !(r["WaChat"] is DBNull) } };
             if (t == null) { Web.Error(res, 404, "not_found", "التذكرة مش موجودة."); return; }
             t["messages"] = Messages(c, id);
             Web.Json(res, 200, t);
@@ -1835,7 +1885,9 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             long mid;
             using (var cmd = Db.Cmd(c, "INSERT INTO dbo.TicketMessages(TicketId, FromAdmin, Body) OUTPUT INSERTED.Id VALUES (@t, 1, @b); UPDATE dbo.Tickets SET Status='answered', UpdatedAt=SYSUTCDATETIME() WHERE Id=@t", "@t", id.Value, "@b", body)) mid = Convert.ToInt64(cmd.ExecuteScalar());
             StoreEvents.SupportReply(c, id.Value, mid, body);   // the owner's phone app
-            Web.Json(res, 200, new { ok = true });
+            string wa;   // a ticket from Sellybot's WhatsApp: the reply goes to him there too
+            try { wa = WaTicket.TellReply(c, id.Value, mid, body); } catch (Exception ex) { Log.Error(ex); wa = "الرد ماوصلهوش على الواتساب (حصلت مشكلة)، بس اتحفظ في التذكرة."; }
+            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "wa", wa == null ? "" : wa.Length == 0 ? "sent" : "failed" }, { "waWhy", wa ?? "" } });
         }
 
         static bool TicketExists(SqlConnection c, int id) { using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Tickets WHERE Id=@id", "@id", id)) return (int)cmd.ExecuteScalar() > 0; }

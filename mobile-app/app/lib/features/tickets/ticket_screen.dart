@@ -1,6 +1,8 @@
 // Phase 3: one ticket as a chat (admin.html's openTicket): the owner's messages on one side, the support's on the other, a reply box.
 //   GET superadmin.ashx?action=ticket&id=   -> subject, store, email, category, plan, status, messages [{fromAdmin, body, at}]
-//   POST ticket-reply {id, body} (up to 4000 characters; the ticket becomes «اترد عليها»)   POST ticket-status {id, status}
+//   POST ticket-reply {id, body} (up to 4000 characters; the ticket becomes «اترد عليها») -> wa: sent | failed (waWhy) | ""   POST ticket-status {id, status}
+// A ticket سيلّي opened on Sellybot's WhatsApp (via "wa", WaTicket.cs): the merchant's number (maybe no account: storeId 0), and the
+// reply goes to him there from Sellybot's number.
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
@@ -51,10 +53,14 @@ class _TicketScreenState extends State<TicketScreen> {
     if (text.isEmpty || sending) return;
     setState(() => sending = true);
     try {
-      await Api.I.sa('ticket-reply', body: {'id': widget.id, 'body': text});
+      final r = await Api.I.sa('ticket-reply', body: {'id': widget.id, 'body': text});
       if (!mounted) return;
       body.clear();
-      toast(context, 'اتبعت الرد ✓');
+      if (r.s('wa') == 'failed') {
+        toast(context, r.s('waWhy'), error: true);
+      } else {
+        toast(context, r.s('wa') == 'sent' ? 'اتبعت الرد ✓ ووصله على الواتساب' : 'اتبعت الرد ✓');
+      }
       Badges.I.refresh();
       await key.currentState?.reload();
     } catch (e) {
@@ -86,7 +92,7 @@ class _TicketScreenState extends State<TicketScreen> {
     return SbPage(
       title: 'تذكرة',
       actions: [
-        if (tk != null) TextButton(onPressed: () => context.push('/stores/${tk.i('storeId')}?tab=tickets'), child: const Text('المتجر')),
+        if (tk != null && tk.i('storeId') > 0) TextButton(onPressed: () => context.push('/stores/${tk.i('storeId')}?tab=tickets'), child: const Text('المتجر')),
         if (tk != null)
           switching
               ? const Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2)))
@@ -136,8 +142,34 @@ class _TicketScreenState extends State<TicketScreen> {
           const SizedBox(height: 4),
           Text(meta, style: TextStyle(color: s.muted, fontSize: 13, height: 1.5)),
           if (t.s('created').isNotEmpty) Text('اتفتحت ${dateTime(t.s('created'))}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+          if (t.s('via') == 'wa') _wa(context, t),
         ]),
       ),
+    );
+  }
+
+  /// from Sellybot's WhatsApp: his number (copy), whether an account has it, and where the reply goes (the web's .tk-num)
+  Widget _wa(BuildContext context, Json t) {
+    final s = Sb.of(context);
+    final phone = t.s('phone');
+    return Container(
+      key: const ValueKey('tk-wa'),
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+      decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(12), border: Border.all(color: s.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          tkWa(context),
+          const SizedBox(width: 8),
+          Expanded(
+            child: phone.isEmpty
+                ? Text('رقمه مخفي على واتساب', style: TextStyle(color: s.ink, fontSize: 13.5))
+                : Text('${String.fromCharCode(0x2066)}+$phone${String.fromCharCode(0x2069)}', style: TextStyle(color: s.ink, fontSize: 14.5, fontWeight: FontWeight.w700)),
+          ),
+          if (phone.isNotEmpty) IconButton(tooltip: 'انسخ الرقم', icon: const Icon(Icons.copy_rounded, size: 20), onPressed: () => copyText(context, '+$phone', 'اتنسخ الرقم ✅')),
+        ]),
+        Text('${t.i('storeId') > 0 ? '' : 'مفيش حساب على الرقم ده · '}ردك هنا بيوصله على واتساب من رقم Sellybot', style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
+      ]),
     );
   }
 
@@ -158,7 +190,7 @@ class _TicketScreenState extends State<TicketScreen> {
             onChanged: (_) => setState(() {}),
             buildCounter: (context, {required currentLength, required isFocused, maxLength}) =>
                 currentLength > 3500 ? Text('${fmt(currentLength)} / ${fmt(maxLength ?? 4000)}', style: TextStyle(color: s.muted, fontSize: 11.5)) : null,
-            decoration: const InputDecoration(hintText: 'اكتب ردك هنا…'),
+            decoration: InputDecoration(hintText: t?.s('via') == 'wa' ? 'اكتب ردك… هيوصله على الواتساب' : 'اكتب ردك هنا…'),
           ),
         ),
         const SizedBox(width: 8),

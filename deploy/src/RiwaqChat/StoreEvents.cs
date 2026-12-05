@@ -314,7 +314,7 @@ IF OBJECT_ID('dbo.StockMarks') IS NULL
             {
                 int storeId; string subject;
                 using (var cmd = Db.Cmd(c, "SELECT StoreId, Subject FROM dbo.Tickets WHERE Id=@t", "@t", ticketId))
-                using (var r = cmd.ExecuteReader()) { if (!r.Read()) return; storeId = (int)r[0]; subject = r[1] as string ?? ""; }
+                using (var r = cmd.ExecuteReader()) { if (!r.Read() || r[0] is DBNull) return; storeId = (int)r[0]; subject = r[1] as string ?? ""; }   // no store: a WhatsApp ticket from a number with no account
                 Add(c, storeId, "support", "🎧 رد من الدعم: " + Cut(subject, 60), Cut(body, 300), "/m/support/" + ticketId, "tm-" + messageId);
             }
             catch (Exception ex) { Log.Error(ex); }

@@ -595,6 +595,12 @@
   .support{display:grid;grid-template-columns:360px 1fr;gap:14px;min-height:560px}
   @media (max-width:900px){.support{grid-template-columns:1fr}}
   .t-list{display:flex;flex-direction:column;gap:8px;max-height:72vh;overflow-y:auto;padding:2px}
+  #tkFilter b:not(:empty){margin-inline-start:6px;font-weight:600;opacity:.75;font-size:12px}
+  .tk-q{width:100%;margin:0 0 10px}
+  .tk-wa{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#128c4a;background:rgba(37,211,102,.12);border-radius:999px;padding:1px 8px;margin-inline-end:6px;white-space:nowrap}
+  [data-theme=dark] .tk-wa{color:#5fe39a;background:rgba(37,211,102,.16)}
+  .tk-num{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-size:13.5px}
+  .tk-num .ltr{font-weight:700}
   .t-item{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px;cursor:pointer;transition:border-color .2s,transform .2s;animation:fadeUp .35s both}
   .t-item:hover{transform:translateX(-3px);border-color:var(--brand)}
   .t-item.on{border-color:var(--brand);box-shadow:0 0 0 3px rgba(232,119,74,.15)}
@@ -931,10 +937,12 @@
       <section data-page="support" hidden>
         <div class="support">
           <div>
-            <div class="seg" id="tkFilter" style="margin-bottom:12px">
-              <button data-f="open" class="on">محتاجة رد</button><button data-f="answered">اترد عليها</button><button data-f="closed">مقفولة</button><button data-f="all">الكل</button>
+            <div class="seg" id="tkFilter" style="margin-bottom:10px">
+              <button data-f="open" class="on">محتاجة رد<b></b></button><button data-f="answered">اترد عليها<b></b></button><button data-f="closed">مقفولة<b></b></button><button data-f="all">الكل<b></b></button>
             </div>
+            <input type="search" id="tkQ" class="tk-q" placeholder="الموضوع، المتجر، رقم الواتساب، أو #رقم التذكرة" aria-label="دوّر على تذكرة">
             <div class="t-list" id="tkList"></div>
+            <nav class="st-pg" id="tkPg" aria-label="صفحات التذاكر"></nav>
           </div>
           <div class="card conv" id="tkConv">
             <div class="empty" style="margin:auto"><span class="e-ic">💬</span>اختار تذكرة عشان تشوف المحادثة وترد عليها</div>
@@ -2284,7 +2292,7 @@
     "in": ["📥", "وصلت، ورايحة للمساعد", ""], sent: ["✅", "المساعد رد", "ok"], confirm: ["☑️", "رد على تأكيد أوردر", "ok"], review: ["⭐", "رد على أسئلة التقييم", "ok"], optout: ["🔕", "طلب يوقف الرسايل", "ok"],
     owner: ["🙋", "صاحب الرقم رد بنفسه", "ok"], shop_add: ["🏪", "صاحب المتجر بيضيف منتج", "ok"], voice: ["🎤", "فويس", ""],
     media: ["🖼️", "من غير كلام: اتطلب منه يكتب", "warn"], media_quiet: ["🖼️", "من غير كلام: مفيش رد", "err"],
-    bot_off: ["⏸️", "المساعد مقفول", "err"], bot_quiet: ["🤐", "«المساعد ساكت هنا»", "warn"], owner_paused: ["🙋", "ساكت عشان صاحب الرقم رد", "warn"], signup: ["🆕", "رد على أسئلة إنشاء الحساب", "ok"], sb_rate: ["⭐", "رد على أسئلة تقييم Sellybot", "ok"], merged: ["🧩", "بعت رسالة تانية، فالرد اتجمع مع اللي بعدها", "ok"],
+    bot_off: ["⏸️", "المساعد مقفول", "err"], bot_quiet: ["🤐", "«المساعد ساكت هنا»", "warn"], owner_paused: ["🙋", "ساكت عشان صاحب الرقم رد", "warn"], signup: ["🆕", "رد على أسئلة إنشاء الحساب", "ok"], sb_rate: ["⭐", "رد على أسئلة تقييم Sellybot", "ok"], sb_ticket: ["🎧", "تذكرة دعم من واتساب Sellybot", "ok"], merged: ["🧩", "بعت رسالة تانية، فالرد اتجمع مع اللي بعدها", "ok"],
     bot_loop: ["🤖", "اللي بيكلّمنا بوت: وقف", "warn"], store_off: ["⛔", "المتجر أو الواتساب واقف", "err"], no_line: ["📵", "الرقم مش جاهز يبعت", "err"],
     service_off: ["💳", "خدمة الواتساب خلصت", "err"], line_unpaid: ["💳", "رقم إضافي مش مدفوع", "err"], plan_ended: ["💳", "الباقة خلصت", "err"],
     limit: ["📉", "الرصيد خلص", "err"], rate_limited: ["🚦", "رسايل كتير من نفس الزبون", "warn"], ai_error: ["⚠️", "مشكلة وإحنا بنجهّز الرد", "err"],
@@ -3674,42 +3682,67 @@
   // ---------- support ----------
   var CAT = { technical: "مشكلة تقنية", billing: "اشتراك ودفع", data: "علّم مساعدك", suggestion: "اقتراح", other: "حاجة تانية" };
   function tkPill(s) { return s === "open" ? '<span class="pill warn">محتاجة رد</span>' : s === "answered" ? '<span class="pill ok">اترد عليها</span>' : '<span class="pill">مقفولة</span>'; }
+  // 10 a page from the server (SuperAdmin.TicketsPage): the kind, the search (#tkQ) and the page go with each call; the counts on
+  // the kinds follow the search, the badge is every open one
+  var tkPage = 1, tkData = null;
   async function loadTickets() {
-    document.querySelectorAll("#tkFilter button").forEach(function (b) { b.classList.toggle("on", b.dataset.f === state.tkFilter); });
-    try { state.tickets = (await api("tickets", null, "&status=" + state.tkFilter)).tickets; } catch (e) { toast(e.message, true); return; }
+    var q = ($("tkQ").value || "").trim();
+    try { tkData = await api("tickets", null, "&status=" + state.tkFilter + "&page=" + tkPage + (q ? "&q=" + encodeURIComponent(q) : "")); } catch (e) { toast(e.message, true); return; }
+    state.tickets = tkData.tickets; state.tkFilter = tkData.status || state.tkFilter; tkPage = tkData.page || 1;
+    var n = tkData.counts || {};
+    document.querySelectorAll("#tkFilter button").forEach(function (b) { b.classList.toggle("on", b.dataset.f === state.tkFilter); b.querySelector("b").textContent = n[b.dataset.f] ? fmt(n[b.dataset.f]) : ""; });
     renderTickets();
     if (state.ticketId) openTicket(state.ticketId);
-    try { var o = await api("tickets", null, "&status=open"); badge(o.tickets.length); } catch (e) {}
+    badge(tkData.open || 0);
   }
+  // a ticket سيلّي opened on Sellybot's WhatsApp (WaTicket.cs): the mark, and its number when no account has it
+  function tkWa(t) { return t.via === "wa" ? '<span class="tk-wa" title="سيلّي فتحها من واتساب Sellybot">📱 واتساب</span>' : ""; }
   function renderTickets() {
+    var q = ($("tkQ").value || "").trim();
     $("tkList").innerHTML = state.tickets.length ? state.tickets.map(function (t, i) {
       return '<div class="t-item' + (t.id === state.ticketId ? " on" : "") + '" data-id="' + t.id + '" style="animation-delay:' + Math.min(i * 0.04, 0.4) + 's"><div class="row"><span class="t-sub">' + esc(t.subject) + '</span><span class="space"></span>' + tkPill(t.status) + '</div>' +
-        '<div class="hint">' + esc(t.store) + ' · ' + esc(CAT[t.category] || t.category) + ' · ' + ago(t.updated) + '</div><div class="t-last">' + esc(t.last) + '</div></div>';
-    }).join("") : '<div class="empty"><span class="e-ic">🎉</span>مفيش تذاكر هنا</div>';
+        '<div class="hint">' + tkWa(t) + esc(t.store) + ' · ' + esc(CAT[t.category] || t.category) + ' · ' + ago(t.updated) + '</div><div class="t-last">' + esc(t.last) + '</div></div>';
+    }).join("") : '<div class="empty"><span class="e-ic">' + (q ? "🔍" : "🎉") + '</span>' + (q ? "مفيش تذاكر مطابقة للبحث" : "مفيش تذاكر هنا") + '</div>';
     $("tkList").querySelectorAll(".t-item").forEach(function (el) { el.onclick = function () { openTicket(+el.dataset.id); }; });
+    $("tkPg").innerHTML = tkData ? pgHtml(tkPage, tkData.pages || 1, tkData.total || 0, function (k) { return fmt(k) + " تذكرة"; }) : "";
   }
-  $("tkFilter").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; state.tkFilter = b.dataset.f; state.ticketId = null; loadTickets(); };
+  $("tkFilter").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; state.tkFilter = b.dataset.f; state.ticketId = null; tkPage = 1; loadTickets(); };
+  $("tkPg").onclick = function (ev) {
+    var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+    tkPage = +b.dataset.pg; loadTickets(); $("tkList").scrollTop = 0;
+    var w = $("tkFilter"); if (w.getBoundingClientRect().top < 0) w.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  var tkQT = null;
+  $("tkQ").oninput = function () { clearTimeout(tkQT); tkQT = setTimeout(function () { tkPage = 1; loadTickets(); }, 350); };
   async function openTicket(id) {
     state.ticketId = id;
     $("tkList").querySelectorAll(".t-item").forEach(function (el) { el.classList.toggle("on", +el.dataset.id === id); });
     var t;
     try { t = await api("ticket", null, "&id=" + id); } catch (e) { toast(e.message, true); return; }
     var c = $("tkConv");
-    c.innerHTML = '<div class="row"><div style="min-width:0"><h3>' + esc(t.subject) + '</h3><div class="hint">' + esc(t.store) + ' · <span class="ltr">' + esc(t.email) + '</span> · ' + esc(CAT[t.category] || t.category) + (t.plan ? " · " + esc(t.plan) : "") + '</div></div>' +
-      '<span class="space"></span>' + tkPill(t.status) + '<button class="btn ghost sm" id="tkStore">المتجر</button>' +
+    var wa = t.via === "wa";
+    c.innerHTML = '<div class="row"><div style="min-width:0"><h3>' + esc(t.subject) + '</h3><div class="hint">' + tkWa(t) + esc(t.store) + (t.email ? ' · <span class="ltr">' + esc(t.email) + '</span>' : "") + ' · ' + esc(CAT[t.category] || t.category) + (t.plan ? " · " + esc(t.plan) : "") + '</div></div>' +
+      '<span class="space"></span>' + tkPill(t.status) + (t.storeId ? '<button class="btn ghost sm" id="tkStore">المتجر</button>' : "") +
       (t.status === "closed" ? '<button class="btn ghost sm" id="tkReopen">إعادة فتح</button>' : '<button class="btn ghost sm" id="tkClose">قفل التذكرة</button>') + '</div>' +
+      (wa ? '<div class="tk-num">📱 ' + (t.phone ? 'واتساب التاجر: <span class="ltr">+' + esc(t.phone) + '</span><button type="button" class="btn ghost sm" id="tkCopy">انسخ الرقم</button>' : "رقمه مخفي على واتساب") +
+        '<span class="hint" style="margin:0">' + (t.storeId ? "" : "مفيش حساب على الرقم ده · ") + 'ردك هنا بيوصله على واتساب من رقم Sellybot</span></div>' : "") +
       '<div class="msgs" id="tkMsgs">' + t.messages.map(function (x, i) {
         return '<div class="bub ' + (x.fromAdmin ? "us" : "them") + '" style="animation-delay:' + Math.min(i * 0.05, 0.5) + 's">' + esc(x.body) + '<small>' + (x.fromAdmin ? "الدعم الفني" : esc(t.store)) + ' · ' + ago(x.at) + '</small></div>'; }).join("") + '</div>' +
-      '<form class="reply" id="tkReply"><textarea id="tkBody" placeholder="اكتب ردك هنا… (Ctrl+Enter للإرسال)" maxlength="4000" required></textarea><button class="btn" id="tkSend">إرسال ➤</button></form>';
+      '<form class="reply" id="tkReply"><textarea id="tkBody" placeholder="' + (wa ? "اكتب ردك هنا… هيوصله على الواتساب (Ctrl+Enter للإرسال)" : "اكتب ردك هنا… (Ctrl+Enter للإرسال)") + '" maxlength="4000" required></textarea><button class="btn" id="tkSend">إرسال ➤</button></form>';
     var box = $("tkMsgs"); box.scrollTop = box.scrollHeight;
-    $("tkStore").onclick = function () { openStore(t.storeId, "tk"); };
+    if ($("tkStore")) $("tkStore").onclick = function () { openStore(t.storeId, "tk"); };
+    if ($("tkCopy")) $("tkCopy").onclick = function () { var p = "+" + t.phone; (navigator.clipboard ? navigator.clipboard.writeText(p) : Promise.reject()).then(function () { toast("اتنسخ " + p + " ✓"); }, function () { sbCopy(p, { title: "انسخ الرقم", text: " " }); }); };
     var cl = $("tkClose"), ro = $("tkReopen");
     if (cl) cl.onclick = async function () { busy(cl, true); try { await api("ticket-status", { id: id, status: "closed" }); toast("اتقفلت التذكرة"); loadTickets(); } catch (e) { toast(e.message, true); } finally { busy(cl, false); } };
     if (ro) ro.onclick = async function () { busy(ro, true); try { await api("ticket-status", { id: id, status: "open" }); toast("اتفتحت تاني"); loadTickets(); } catch (e) { toast(e.message, true); } finally { busy(ro, false); } };
     $("tkBody").onkeydown = function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("tkReply").requestSubmit(); };
     $("tkReply").onsubmit = async function (e) {
       e.preventDefault(); var btn = $("tkSend"); busy(btn, true);
-      try { await api("ticket-reply", { id: id, body: $("tkBody").value }); toast("اتبعت الرد ✓"); await loadTickets(); }
+      try {
+        var rr = await api("ticket-reply", { id: id, body: $("tkBody").value });
+        if (rr && rr.wa === "failed") toast(rr.waWhy, true); else toast(rr && rr.wa === "sent" ? "اتبعت الرد ✓ ووصله على الواتساب" : "اتبعت الرد ✓");
+        await loadTickets();
+      }
       catch (err) { toast(err.message, true); busy(btn, false); }
     };
   }

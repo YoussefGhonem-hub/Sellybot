@@ -253,9 +253,9 @@ IF COL_LENGTH('dbo.Admins', 'SignedOutAt') IS NULL ALTER TABLE dbo.Admins ADD Si
                         ev.Add(Ev("r" + r["Id"], "request", "💎 طلب جديد: " + w, r["Name"] + " · " + Money(r["AmountEgp"]), r["CreatedAt"], "/requests/" + r["Id"]));
                     }
             if (now.M > was.M)
-                using (var cmd = Db.Cmd(c, @"SELECT TOP 20 m.Id, m.TicketId, m.Body, m.CreatedAt, t.Subject, s.Name,
+                using (var cmd = Db.Cmd(c, @"SELECT TOP 20 m.Id, m.TicketId, m.Body, m.CreatedAt, t.Subject, COALESCE(s.Name, N'واتساب ' + NCHAR(8294) + N'+' + t.Phone + NCHAR(8297), N'واتساب Sellybot') AS Name,
                                                CASE WHEN EXISTS (SELECT 1 FROM dbo.TicketMessages p WHERE p.TicketId=m.TicketId AND p.Id < m.Id) THEN 0 ELSE 1 END AS First
-                                             FROM dbo.TicketMessages m JOIN dbo.Tickets t ON t.Id=m.TicketId JOIN dbo.Stores s ON s.Id=t.StoreId
+                                             FROM dbo.TicketMessages m JOIN dbo.Tickets t ON t.Id=m.TicketId LEFT JOIN dbo.Stores s ON s.Id=t.StoreId
                                              WHERE m.Id > @m AND m.FromAdmin=0 ORDER BY m.Id", "@m", was.M))
                 using (var r = cmd.ExecuteReader())
                     while (r.Read())
@@ -331,10 +331,10 @@ IF COL_LENGTH('dbo.Admins', 'SignedOutAt') IS NULL ALTER TABLE dbo.Admins ADD Si
                     if (!What.TryGetValue(what, out w)) w = "طلب";
                     add(Ev("r" + r["Id"], "request", "💎 طلب جديد: " + w, r["Name"] + " · " + Money(r["AmountEgp"]), r["CreatedAt"], "/requests/" + r["Id"]), (r["Status"] as string) != "pending");
                 }
-            using (var cmd = Db.Cmd(c, @"SELECT TOP 15 m.Id, m.TicketId, m.Body, m.CreatedAt, t.Subject, t.Status, s.Name,
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 15 m.Id, m.TicketId, m.Body, m.CreatedAt, t.Subject, t.Status, COALESCE(s.Name, N'واتساب ' + NCHAR(8294) + N'+' + t.Phone + NCHAR(8297), N'واتساب Sellybot') AS Name,
                                            CASE WHEN EXISTS (SELECT 1 FROM dbo.TicketMessages p WHERE p.TicketId=m.TicketId AND p.Id < m.Id) THEN 0 ELSE 1 END AS First,
                                            CASE WHEN EXISTS (SELECT 1 FROM dbo.TicketMessages a WHERE a.TicketId=m.TicketId AND a.Id > m.Id AND a.FromAdmin=1) THEN 1 ELSE 0 END AS Answered
-                                         FROM dbo.TicketMessages m JOIN dbo.Tickets t ON t.Id=m.TicketId JOIN dbo.Stores s ON s.Id=t.StoreId
+                                         FROM dbo.TicketMessages m JOIN dbo.Tickets t ON t.Id=m.TicketId LEFT JOIN dbo.Stores s ON s.Id=t.StoreId
                                          WHERE m.FromAdmin=0 AND m.CreatedAt > DATEADD(DAY, -30, SYSUTCDATETIME()) ORDER BY m.Id DESC"))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())

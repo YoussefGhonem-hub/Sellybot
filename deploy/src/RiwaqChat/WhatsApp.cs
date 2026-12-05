@@ -999,9 +999,10 @@ ELSE
                     if (s.Slug == SiteBot.Slug) extra.Add(WaSignup.Tool(s, chatKey, line));   // «اعملي حساب»: the questions come from WaSignup, not the assistant
                     if (s.Slug == SiteBot.Slug) extra.Add(OwnerFiles.Tool(s, chatKey, chat, line));   // «متجري»'s ready Excel, sent as a file
                     if (s.Slug == SiteBot.Slug) extra.Add(WaRate.Tool(s, chatKey, line));   // «عايز أقيّم Sellybot»: the questions come from WaRate, saved for the admin to approve
+                    if (s.Slug == SiteBot.Slug) extra.Add(WaTicket.Tool(s, chatKey, chat, line));   // a problem for the team: a support ticket with his number, the reply comes back here
                     pending = OrderConfirm.PendingNote(c, s.Id, chatKey) + EoConfirm.PendingNote(c, s.Id, chatKey) + WooConfirm.PendingNote(c, s.Id, chatKey) + ShopHooks.PendingNote(c, s.Id, chatKey) + Delivery.Note(c, s.Id, chatKey) + Carriers.Note(c, s.Id, chatKey)
                         + Carts.Note(c, s.Id, chatKey) + Handoff.Note(c, s.Id, chatKey)
-                        + (s.Slug == SiteBot.Slug ? WaSignup.Note(c, s.Id, chatKey) + WaRate.Note(c, s.Id, chatKey) : "");   // a sign-up / a rating open here: answer what he said, then ask its question again
+                        + (s.Slug == SiteBot.Slug ? WaSignup.Note(c, s.Id, chatKey) + WaRate.Note(c, s.Id, chatKey) + WaTicket.Note(c, s.Id, chatKey) : "");   // a sign-up / a rating open here: answer what he said, then ask its question again; his open ticket
                 }
 
                 // "typing…" on the customer's phone while the assistant writes (our own server only)
@@ -1125,17 +1126,15 @@ ELSE
             if (phone != null && !ownStore && OrderTracking.On(s))   // the Shopify / EasyOrders order tool (the store's own tells ShopBot.Prompt)
                 sb.Append("\n- رقم واتساب الزبون: +").Append(phone).Append(". لو سأل عن أوردر وقال إنه طلب بنفس الرقم ده، استخدمه كرقم الموبايل في أداة الأوردرات من غير ما تطلبه منه تاني.");
             // Sellybot's own number (linked from admin.html): its instructions talk about forms inside the site chat (sign up, plans,
-            // tickets) and the visitor's own account, and neither exists here. Links instead. When this number is the support number
-            // the site shows (AppSettings WhatsApp), a person reads the same chat: the customer writes the problem here.
+            // tickets) and the visitor's own account, and neither exists here. Links instead, and a support ticket for what needs the
+            // team (WaTicket.cs): the support link was this very chat, and a merchant got it twice (2026-12-05).
             if (s != null && s.Slug == SiteBot.Slug)
             {
-                string support = Billing.WaNumber(Billing.WhatsApp(c));
-                bool here = support.Length > 0 && support == (s.WaNumber ?? "");
-                sb.Append("\n- انت هنا على رقم واتساب Sellybot نفسه. الحساب الجديد بيتعمل هنا بأداة " + WaSignup.ToolName + "، وتقييم التاجر لـ Sellybot بأداة " + WaRate.ToolName + " (هما اللي بيسألوا الأسئلة، مش انت). غير كده مافيش هنا فورمز، ومش بتشوف حساب حد، فابعت اللينك:\n")
+                sb.Append("\n- انت هنا على رقم واتساب Sellybot نفسه، وده هو رقم الدعم. الحساب الجديد بيتعمل هنا بأداة " + WaSignup.ToolName + "، وتقييم التاجر لـ Sellybot بأداة " + WaRate.ToolName + " (هما اللي بيسألوا الأسئلة، مش انت)، " +
+                          "وأي مشكلة محتاجة فريق Sellybot بأداة " + WaTicket.ToolName + ". غير كده مافيش هنا فورمز، ومش بتشوف حساب حد، فابعت اللينك:\n")
                   .Append("  • الأسعار والباقات: https://sellybot.online/pricing.html (والاشتراك من «باقتي» في لوحة التحكم بعد تسجيل الدخول)\n")
-                  .Append(here || support.Length == 0
-                      ? "  • مشكلة في حسابه أو دفع أو أي حاجة محتاجة حد من الفريق: قوله يكتبها هنا بالتفصيل (واسم متجره أو الإيميل اللي سجّل بيه)، وحد من فريق Sellybot هيرد عليه في نفس المحادثة. ماتبعتلوش رقم واتساب الدعم: هو الرقم ده."
-                      : "  • مشكلة في حسابه أو دفع أو أي حاجة محتاجة حد من الفريق: واتساب الدعم https://wa.me/" + support);
+                  .Append("  • مشكلة في حسابه أو دفع أو أي حاجة محتاجة حد من الفريق: افتحله تذكرة دعم بأداة " + WaTicket.ToolName + " (المشكلة بكلامه، واسم متجره أو الإيميل لو قالهم)، والفريق هيرد عليه هنا في نفس المحادثة. " +
+                          "أي حاجة في المعلومات بتقول «كلّم الدعم على واتساب» أو «افتح تذكرة دعم» معناها هنا الأداة دي. ماتبعتلوش لينك أو رقم واتساب الدعم أبدًا: هو الرقم اللي بيكلّمنا عليه.");
             }
             return sb.ToString();
         }
