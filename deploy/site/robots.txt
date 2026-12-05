@@ -1,0 +1,5 @@
+# Sellybot: every public page may be crawled. Pages that shouldn't show in search (admin) say noindex themselves.
+User-agent: *
+Allow: /
+
+Sitemap: https://sellybot.online/sitemap.xml

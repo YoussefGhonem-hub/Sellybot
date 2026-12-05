@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sellybot's public pages, for search engines (linked from robots.txt). A new public page gets a line here. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://sellybot.online/</loc></url>
+  <url><loc>https://sellybot.online/pricing.html</loc></url>
+  <url><loc>https://sellybot.online/about.html</loc></url>
+  <url><loc>https://sellybot.online/calculator.html</loc></url>
+  <url><loc>https://sellybot.online/reviews.html</loc></url>
+  <url><loc>https://sellybot.online/reels.html</loc></url>
+  <url><loc>https://sellybot.online/download.html</loc></url>
+  <url><loc>https://sellybot.online/privacy.html</loc></url>
+</urlset>
