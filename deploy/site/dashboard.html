@@ -5327,6 +5327,7 @@
   var BASE = location.origin + location.pathname.replace(/dashboard\.html$/, "");
 
   function fmt(n) { return Number(n || 0).toLocaleString("ar-EG"); }
+  function fmtIn(s) { return String(s || "").replace(/\d[\d,]*/g, function (m) { return fmt(+m.replace(/,/g, "")); }); }   // a server note's numbers as the page writes them (٣٬٦٥٢)
   // store data is saved as NVARCHAR, 2 bytes per character
   function fmtSize(chars) {
     var b = Number(chars || 0) * 2, u = ["بايت", "كيلوبايت", "ميجابايت", "جيجابايت"], i = 0;
@@ -7539,7 +7540,7 @@
           sp.textContent = "⏳ بنقرا \"" + r.title + "\" على أجزاء" + (r.chars > 0 ? " (اتقرا لحد دلوقتي " + fmt(r.chars) + " حرف)" : "") + ". الملفات الكبيرة بتاخد كام دقيقة، وهيظهر هنا أول ما يخلص.";
         } else {
           n.className = "cn-note bad";
-          sp.textContent = (r.status === "partial" ? "⚠️ \"" + r.title + "\" اتضاف ناقص: " : "⚠️ \"" + r.title + "\" ماتضافش: ") + r.note;
+          sp.textContent = (r.status === "partial" ? "⚠️ \"" + r.title + "\" اتضاف ناقص: " : "⚠️ \"" + r.title + "\" ماتضافش: ") + fmtIn(r.note);
         }
         n.appendChild(sp); box.appendChild(n);
       });
@@ -10797,7 +10798,7 @@
         $("upTitle").value = ""; loadItems(); upSee();
         return;
       }
-      var note = it.partial ? " ⚠️ بس اتضاف ناقص: " + it.partial
+      var note = it.partial ? " ⚠️ بس اتضاف ناقص: " + fmtIn(it.partial)
         : vagueName(it.title) ? " 💡 الاسم \"" + it.title + "\" مش واضح، دوس \"عرض / تعديل\" وسمّيه باسم بيوصف محتواه." : " افتحه وراجع النص لو حابب.";
       setMsg("upMsg", (rep0 && it.replaced ? "✅ اتبدّل \"" + it.title + "\" بالنسخة الجديدة (" : "✅ اتضاف \"" + it.title + "\" (") + fmt(it.chars) + " حرف)." + note, !it.partial);
       $("upTitle").value = ""; loadItems(); refreshMe(); upSee();
