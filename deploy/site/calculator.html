@@ -6,8 +6,18 @@
 <title>احسبها الأول: حاسبة المكسب للبيع بالدفع عند الاستلام · Sellybot</title>
 <meta name="description" content="حاسبة مجانية بالعربي: اكتب سعر منتجك وتكلفته والشحن والإعلان ونسبة التأكيد والتسليم، واعرف هتكسب كام فعلًا في كل أوردر، وأقل سعر تبيع بيه، وأقصى تكلفة إعلان.">
 <link rel="canonical" href="https://sellybot.online/calculator.html">
+<!-- What WhatsApp, Facebook and X show when someone shares this link (og/sellybot-share.jpg, 1200x630) -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:site_name" content="Sellybot">
+<meta property="og:url" content="https://sellybot.online/calculator.html">
 <meta property="og:title" content="الأوردر ده هيكسّبك كام بجد؟ · احسبها الأول من Sellybot">
 <meta property="og:description" content="من كل ١٠٠ أوردر بيجولك: كام هيتسلّم، وكل جنيه في السعر بيروح فين. ببلاش بحساب Sellybot.">
+<meta property="og:image" content="https://sellybot.online/og/sellybot-share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Sellybot: موظف المبيعات اللي مابينامش، مساعد بيرد على زباين متجرك على واتساب وماسنجر وإنستجرام وموقعك">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='12 2 60 72'%3E%3Cpath d='M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15' fill='none' stroke='%23E8774A' stroke-width='9' stroke-linecap='round'/%3E%3Cpath d='M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15' fill='none' stroke='%233a2a20' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
 <script>
   (function () {
@@ -18,9 +28,20 @@
     document.documentElement.classList.add("js");
   })();
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- IBM Plex Sans Arabic from our own server (fonts/, kept a month; licence fonts/OFL.txt), not Google Fonts: the page no longer
+     waits on Google's servers before it shows (the SEO review, Lighthouse). The same block is on every public page. -->
+<link rel="preload" href="fonts/plex-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/plex-arabic-700.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:400;font-display:swap;src:url(fonts/plex-arabic-400.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:400;font-display:swap;src:url(fonts/plex-latin-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:500;font-display:swap;src:url(fonts/plex-arabic-500.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:500;font-display:swap;src:url(fonts/plex-latin-500.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:600;font-display:swap;src:url(fonts/plex-arabic-600.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:600;font-display:swap;src:url(fonts/plex-latin-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:700;font-display:swap;src:url(fonts/plex-arabic-700.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:700;font-display:swap;src:url(fonts/plex-latin-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+</style>
 <style>
   :root{
     color-scheme:light;
@@ -101,8 +122,8 @@
   .reels-nav:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(232,74,138,.38)}
   @media (max-width:480px){.reels-nav{width:38px;padding:0;justify-content:center}.reels-nav span{display:none}}
 </style>
-<script src="pixel.js"></script>
-<script src="ref.js"></script>
+<script src="pixel.js" defer></script><!-- deferred: it only counts the visit, so the page doesn't wait for it -->
+<script src="ref.js" defer></script>
 </head>
 <body>
 <script src="sb-loader.js?v=1"></script><!-- Sellybot's loader: first in <body>, not deferred (sb-loader.js) -->
