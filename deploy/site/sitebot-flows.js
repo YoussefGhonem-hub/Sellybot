@@ -84,8 +84,10 @@
   async function signup(h, stop, a) {
     var cur = await whoAmI(h);
     if (cur) { await h.say("انت مسجّل دخول بالفعل بحساب **" + cur.name + "** 👋"); return afterAccount(h, stop, cur, false); }
-    await h.say("يلا بينا 🚀 هعملك حسابك في **5 أسئلة** بس، وبعدها تبدأ «المجانية» بدوسة واحدة (7 أيام و500 رسالة، من غير كارت).\nأولًا: **اسم متجرك أو نشاطك** إيه؟");
-    var f = { name: "", email: "", phone: "", slug: "", password: "" }, step = "name", suggest = [];
+    // 4 questions: no «معرّف المتجر» since 2026-12-05 (the CRO review: an English-only must-answer scares a phone owner off), the
+    // server makes it from the name (AccountHandlers FreeSlug), like the website's form and the app
+    await h.say("يلا بينا 🚀 هعملك حسابك في **4 أسئلة** بس، وبعدها تبدأ «المجانية» بدوسة واحدة (7 أيام و500 رسالة، من غير كارت).\nأولًا: **اسم متجرك أو نشاطك** إيه؟");
+    var f = { name: "", email: "", phone: "", password: "", sent: false }, step = "name";
     while (!stop()) {
       if (step === "name") {
         f.name = (await h.ask({ placeholder: "مثلًا: متجر النور", max: 100, check: function (v) { return v.trim().length < 2 ? "اكتب اسم المتجر (حرفين على الأقل) 🙏" : null; } })).trim();
@@ -105,41 +107,25 @@
           if (p.v === "login") return login(h, stop, { email: em, cont: a && a.cont });
           await h.say("تمام، اكتب الإيميل التاني:"); continue;
         }
-        f.email = em; suggest = r.data.suggest || [];
+        f.email = em;
         if (!f.phone) {
           await h.say("تمام ✅ **رقمك على الواتساب** إيه؟\nرقمك الشخصي (مش لازم يكون رقم المتجر): عليه بيوصلك التقرير الأسبوعي والتنبيهات المهمة، ونتواصل معاك منه لو احتجت مساعدة. مش بيظهر لزباينك.");
           step = "phone"; continue;
         }
-        step = "slugask"; continue;
+        step = f.sent ? "passagain" : "passask"; continue;
       }
       if (step === "phone") {
         var ph = ownerPhone(await h.ask({ type: "tel", placeholder: "مثلًا: 01001234567", max: 20, autocomplete: "tel",
           check: function (v) { return ownerPhone(v) ? null : "اكتب رقم واتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر)."; } }));
         if (stop()) break;
         f.phone = ph;
-        if (f.slug) { await h.say("تمام ✅ اكتب **الباسورد** تاني 🔒"); step = "password"; continue; }   // back here after the server refused the number
-        step = "slugask"; continue;
+        step = f.sent ? "passagain" : "passask"; continue;   // after the server refused the number: only the password again
       }
-      if (step === "slugask") {
-        await h.say("تمام ✅ دلوقتي اختار **معرّف لمتجرك** بالإنجليزي (حروف صغيرة وأرقام وشرطة -). هيبان في لينك الشات بتاعك، مثلًا:\n" + h.base + "?store=" + (suggest[0] || "my-store") +
-          (suggest.length ? "\nاختار واحد من دول أو اكتب اللي يعجبك:" : ""));
-        step = "slug"; continue;
-      }
-      if (step === "slug") {
-        var sl;
-        if (suggest.length) {
-          var c = await h.choose(suggest.map(function (x) { return { label: x, v: x }; }), { typed: true, placeholder: "أو اكتب معرّف تاني..." });
-          sl = c.typed != null ? c.typed : c.v;
-        } else sl = await h.ask({ placeholder: "مثلًا: my-store", max: 30 });
-        if (stop()) break;
-        sl = en(sl).trim().toLowerCase().replace(/\s+/g, "-");
-        if (!/^[a-z0-9](?:[a-z0-9-]{1,28})[a-z0-9]$/.test(sl)) { await h.say("المعرّف لازم يكون حروف إنجليزي صغيرة وأرقام وشرطة (-) بس، من 3 لـ 30 حرف، ومايبدأش أو يخلصش بشرطة. مثلًا: my-store"); suggest = []; continue; }
-        var rs = await h.api("api/sitebot.ashx?action=check&slug=" + encodeURIComponent(sl));
-        if (rs.ok && rs.data && rs.data.ok === false) { suggest = rs.data.suggest || []; await h.say(rs.data.message + (suggest.length ? " جرّب واحد من دول:" : "")); continue; }
-        f.slug = sl;
+      if (step === "passask") {
         await h.say("آخر سؤال 🔒 اختار **باسورد** لحسابك (8 حروف أو أرقام على الأقل).\nالباسورد مش بيتبعت للمساعد ولا بيتحفظ في المحادثة.");
         step = "password"; continue;
       }
+      if (step === "passagain") { await h.say("تمام ✅ اكتب **الباسورد** تاني 🔒"); step = "password"; continue; }
       if (step === "password") {
         f.password = await h.ask({ type: "password", placeholder: "الباسورد (8 على الأقل)", max: 100, autocomplete: "new-password",
           check: function (v) { return v.length < 8 ? "الباسورد لازم يكون 8 حروف أو أرقام على الأقل." : null; } });
@@ -148,8 +134,8 @@
       if (step === "send") {
         if (stop()) break;
         h.busy(true); await h.say("⏳ بعمل حسابك…");
-        var res = await h.api("api/auth.ashx?action=signup", { name: f.name, slug: f.slug, email: f.email, phone: f.phone, password: f.password });
-        h.busy(false); f.password = "";
+        var res = await h.api("api/auth.ashx?action=signup", { name: f.name, email: f.email, phone: f.phone, password: f.password });
+        h.busy(false); f.password = ""; f.sent = true;
         if (res.ok && res.data && res.data.slug) {
           var ads = res.data.ads || {};
           if (window.sbTrack) window.sbTrack("CompleteRegistration", {}, { eid: ads.eid, xid: ads.xid, em: f.email });   // Sellybot's ads (pixel.js, SellyAds.cs): a new account
@@ -159,7 +145,8 @@
         }
         var code = res.data && res.data.error;
         await h.say("⚠️ " + msgOf(res));
-        if (code === "slug_taken" || code === "reserved_slug" || code === "bad_slug") { step = "slug"; suggest = []; await h.say("اكتب معرّف تاني:"); continue; }
+        // the id the server picked was taken in the same second (it picks a free one): it picks again with the password typed again
+        if (code === "slug_taken" || code === "reserved_slug" || code === "bad_slug") { step = "passagain"; continue; }
         if (code === "email_taken" || code === "bad_email") { step = "email"; await h.say("اكتب إيميل تاني:"); continue; }
         if (code === "bad_phone") { step = "phone"; await h.say("اكتب رقمك على الواتساب تاني:"); continue; }
         if (code === "weak_password") { step = "password"; continue; }

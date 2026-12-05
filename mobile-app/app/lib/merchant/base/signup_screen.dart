@@ -1,11 +1,11 @@
 // «يلا نبدأ 🚀»: a new store owner's account from the phone (phase 1), the dashboard's sign-up form: auth.ashx signup
-// {name, slug, email, phone, password} (+ ref from an invite link, «دعوة تاجر»). The server's errors come as they are
-// (bad_slug, reserved_slug, slug_taken, email_taken, bad_phone, weak_password; 5 accounts an hour from one address).
-// Signed in right after: the router opens the merchant's home and the free trial starts.
+// {name, email, phone, password} (+ ref from an invite link, «دعوة تاجر»). No «معرّف المتجر» any more, like the website since
+// 2026-12-02 (the CRO review, 2026-12-05: a must-fill English field scares a phone owner off): the server makes it from the name
+// (AccountHandlers FreeSlug). The server's errors come as they are (email_taken, bad_phone, weak_password; 5 accounts an hour
+// from one address). Signed in right after: the router opens the merchant's home and the free trial starts.
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/config.dart';
 import '../../core/session.dart';
 import '../../ui/kit.dart';
 import '../../ui/logo.dart';
@@ -18,24 +18,13 @@ class SignupScreen extends StatefulWidget {
 }
 
 class _SignupScreenState extends State<SignupScreen> {
-  final name = TextEditingController(), slug = TextEditingController(), email = TextEditingController(), phone = TextEditingController(), pass = TextEditingController();
-  bool show = false, slugTouched = false;
+  final name = TextEditingController(), email = TextEditingController(), phone = TextEditingController(), pass = TextEditingController();
+  bool show = false;
   String? msg;
 
   @override
-  void initState() {
-    super.initState();
-    // the id follows the name while it's written in English letters, until the owner types their own
-    name.addListener(() {
-      if (slugTouched) return;
-      final s = name.text.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
-      if (s.length >= 3) slug.text = s.length > 30 ? s.substring(0, 30) : s;
-    });
-  }
-
-  @override
   void dispose() {
-    for (final c in [name, slug, email, phone, pass]) {
+    for (final c in [name, email, phone, pass]) {
       c.dispose();
     }
     super.dispose();
@@ -57,12 +46,11 @@ class _SignupScreenState extends State<SignupScreen> {
   Future<void> go() async {
     setState(() => msg = null);
     if (name.text.trim().length < 2) return setState(() => msg = 'اكتب اسم المتجر.');
-    if (!RegExp(r'^[a-z0-9-]{3,30}$').hasMatch(slug.text.trim())) return setState(() => msg = 'معرّف المتجر لازم يكون حروف إنجليزي صغيرة وأرقام وشرطة (-)، من 3 لـ 30 حرف.');
     if (_phone(phone.text) == null) return setState(() => msg = 'اكتب رقمك على الواتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر).');
     if (pass.text.length < 8) return setState(() => msg = 'الباسورد لازم يكون 8 حروف على الأقل.');
     FocusScope.of(context).unfocus();
     try {
-      await Session.I.signup(name: name.text, slug: slug.text, email: email.text, phone: phone.text, password: pass.text, ref: widget.ref);
+      await Session.I.signup(name: name.text, email: email.text, phone: phone.text, password: pass.text, ref: widget.ref);
     } catch (e) {
       if (mounted) setState(() => msg = errText(e));
     }
@@ -88,23 +76,6 @@ class _SignupScreenState extends State<SignupScreen> {
                   if (widget.ref.isNotEmpty) ...[const SizedBox(height: 12), Note('جاي من دعوة تاجر 🎁 الحساب هيتسجّل من دعوته.', color: s.ok, icon: '🤝')],
                   const SizedBox(height: 20),
                   Field(name, 'اسم المتجر', hint: 'مثلًا: رِواق'),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: slug,
-                    textDirection: TextDirection.ltr,
-                    keyboardType: TextInputType.url,
-                    onChanged: (v) {
-                      slugTouched = true;
-                      final clean = v.toLowerCase().replaceAll(RegExp(r'[^a-z0-9-]'), '');
-                      if (clean != v) slug.value = TextEditingValue(text: clean, selection: TextSelection.collapsed(offset: clean.length));
-                      setState(() {});
-                    },
-                    decoration: InputDecoration(
-                      labelText: 'معرّف المتجر (بيظهر في لينك الشات)',
-                      helperText: 'حروف إنجليزي صغيرة وأرقام وشرطة (-) بس. لينكك: ${Config.base}/?store=${slug.text.isEmpty ? 'my-store' : slug.text}',
-                      helperMaxLines: 3,
-                    ),
-                  ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: email,

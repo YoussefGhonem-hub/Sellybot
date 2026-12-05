@@ -289,8 +289,10 @@ namespace RiwaqChat
         }
 
         // A new store on its free trial (the dashboard's sign-up and the WhatsApp one, WaSignup.cs): the caller has checked every field.
-        // a slug from the store's name: its latin letters and digits (or "store") and four random digits, free and not reserved
-        static string FreeSlug(SqlConnection c, string name)
+        // a slug from the store's name: its latin letters and digits (or "store") and four random digits, free and not reserved.
+        // The website's form, سيلّي's chat, the app and the WhatsApp sign-up (WaSignup) all leave the id to this (the CRO review,
+        // 2026-12-02 / 2026-12-05)
+        internal static string FreeSlug(SqlConnection c, string name)
         {
             var a = System.Text.RegularExpressions.Regex.Replace((name ?? "").ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
             if (a.Length > 20) a = a.Substring(0, 20).Trim('-');

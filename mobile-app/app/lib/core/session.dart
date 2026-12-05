@@ -240,7 +240,7 @@ class Session extends ChangeNotifier {
   }
 
   /// a new store owner's account (auth.ashx signup), signed in right after; [ref] = «دعوة تاجر»
-  Future<void> signup({required String name, required String slug, required String email, required String phone, required String password, String ref = ''}) async {
+  Future<void> signup({required String name, String slug = '', required String email, required String phone, required String password, String ref = ''}) async {
     await Api.I.init();
     final r = asJson(await Api.I.post('auth.ashx', {
       'name': name.trim(),

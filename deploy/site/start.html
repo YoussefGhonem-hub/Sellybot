@@ -1008,15 +1008,24 @@
   }
 
   // ---------- counters (real numbers only) ----------
+  // The CRO review (2026-12-05) read «-488 ساعة» and «10,148 رسالة»: the count timed itself from performance.now() but stepped on
+  // the frames' own times, which can come earlier, so it went below zero, and a page whose frames stopped kept that. Now the
+  // count times itself from its first frame and stays between 0 and the number; the real number sits in the page until the count
+  // starts (a fast scroll or a page without frames never sees «0»), and it's back at the end whatever the frames did.
+  function countTo(el, to, dur) {
+    var t0 = null, end = false;
+    function step(t) {
+      if (end) return; if (t0 === null) t0 = t;
+      var p = Math.max(0, Math.min(1, (t - t0) / dur)), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = fmt(to * e); if (p < 1) requestAnimationFrame(step); else end = true;
+    }
+    requestAnimationFrame(step);
+    setTimeout(function () { end = true; el.textContent = fmt(to); }, dur + 80);
+  }
   document.querySelectorAll(".cnt").forEach(function (el) {
     var to = +el.dataset.to; if (reduce || to < 5) return;
-    el.textContent = "0";
-    onScreen(el, function (on) {
-      if (!on || el.dataset.done) return; el.dataset.done = 1;
-      var t0 = performance.now(), dur = 1300;
-      (function step(t) { var p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(to * e); if (p < 1) requestAnimationFrame(step); })(t0);
-      setTimeout(function () { el.textContent = fmt(to); }, dur + 80);
-    }, .6);
+    // it starts while the stat is still fading in (.rv), so the jump from the number to 0 isn't seen
+    onScreen(el, function (on) { if (!on || el.dataset.done) return; el.dataset.done = 1; countTo(el, to, 1300); });
   });
 
   // ---------- the phone demo: real-feeling chats in a loop ----------
@@ -1269,7 +1278,7 @@
   }
 })();
 </script>
-<script src="widget.js?v=20261204d" data-store="sellybot" defer></script>
+<script src="widget.js?v=20261205a" data-store="sellybot" defer></script>
 <script>
 // «🎯 من الإعلان للاشتراك» (Funnel.cs): one visit per tab session, from an ad or not (fbclid / utm / Meta's _fbc cookie); nothing about the visitor is kept
 (function () { try { if (sessionStorage.getItem("sb-hit-start")) return; sessionStorage.setItem("sb-hit-start", "1"); } catch (e) {}

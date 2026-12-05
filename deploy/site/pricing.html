@@ -529,11 +529,13 @@
   requestAnimationFrame(movePer);
 
   function countTo(el, to) {
-    var from = Number(el.dataset.v || 0), start = performance.now(), dur = 700;
+    // timed from its first frame and kept between the two numbers: a frame's own time can come before performance.now(), and the
+    // count ran past them (the CRO review, 2026-12-05, «-488 ساعة» on the landing page); the last word is the timer's
+    var from = Number(el.dataset.v || 0), start = null, dur = 700, end = false;
     el.dataset.v = to;
-    function step(t) { if (el.dataset.v != to) return; var p = Math.min(1, (t - start) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(from + (to - from) * e); if (p < 1) requestAnimationFrame(step); }
+    function step(t) { if (end || el.dataset.v != to) return; if (start === null) start = t; var p = Math.max(0, Math.min(1, (t - start) / dur)), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(from + (to - from) * e); if (p < 1) requestAnimationFrame(step); }
     requestAnimationFrame(step);
-    setTimeout(function () { if (el.dataset.v == to) el.textContent = fmt(to); }, dur + 60);   // frames pause in background tabs
+    setTimeout(function () { end = true; if (el.dataset.v == to) el.textContent = fmt(to); }, dur + 60);   // frames pause in background tabs
   }
   function updateMsgs(anim) {
     if (!data) return;
@@ -702,7 +704,7 @@
 })();
 </script>
 <!-- Sellybot's own chat: answers visitors about Sellybot (store "sellybot", its data is in App_Data/sitebot) -->
-<script src="widget.js?v=20261204d" data-store="sellybot" defer></script>
+<script src="widget.js?v=20261205a" data-store="sellybot" defer></script>
 <script>
 // «🎯 من الإعلان للاشتراك» (Funnel.cs): one visit per tab session, from an ad or not (fbclid / utm / Meta's _fbc cookie); nothing about the visitor is kept
 (function () { try { if (sessionStorage.getItem("sb-hit-pricing")) return; sessionStorage.setItem("sb-hit-pricing", "1"); } catch (e) {}

@@ -1419,10 +1419,12 @@
   }
   function busy(btn, on) { if (btn) { btn.classList.toggle("loading", on); btn.disabled = on; } }
   function countUp(el, to, fmtFn) {
-    var start = performance.now(), dur = 900, from = 0;
-    function step(t) { var p = Math.min(1, (t - start) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = fmtFn(from + (to - from) * e); if (p < 1) requestAnimationFrame(step); }
+    // timed from its first frame and kept between 0 and `to` (a frame's own time can come before performance.now(): the landing
+    // page showed «-488 ساعة», the CRO review 2026-12-05); the timer has the last word
+    var start = null, dur = 900, from = 0, end = false;
+    function step(t) { if (end) return; if (start === null) start = t; var p = Math.max(0, Math.min(1, (t - start) / dur)), e = 1 - Math.pow(1 - p, 3); el.textContent = fmtFn(from + (to - from) * e); if (p < 1) requestAnimationFrame(step); }
     requestAnimationFrame(step);
-    setTimeout(function () { el.textContent = fmtFn(to); }, dur + 60);   // frames pause in background tabs
+    setTimeout(function () { end = true; el.textContent = fmtFn(to); }, dur + 60);   // frames pause in background tabs
   }
   function pct(used, limit) { return limit > 0 ? Math.min(100, Math.round(used * 100 / limit)) : (used > 0 ? 100 : 0); }
   // a store's share of this month: the free trial counts messages (msgLimit), a plan counts units

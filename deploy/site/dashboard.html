@@ -5316,7 +5316,7 @@
 </div>
 <script src="whats-new.js"></script>
 <script src="feat-icons.js"></script>
-<script src="widget.js?v=20261204d" data-art-only="1"></script>
+<script src="widget.js?v=20261205a" data-art-only="1"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -5934,9 +5934,12 @@
   function homeStop() { homeRun++; }
   function hmWait(ms, run) { return new Promise(function (res, rej) { setTimeout(function () { run === homeRun ? res() : rej("stop"); }, ms); }); }
   function countUp(el, n) {
-    if (reduce || !n) { el.textContent = fmt(n); return; }
-    var t0 = performance.now(), d = 1400;
-    (function step(t) { var p = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(Math.round(n * e)); if (p < 1) requestAnimationFrame(step); })(t0);
+    if (reduce || !n) { el.cuRun = null; el.textContent = fmt(n); return; }
+    // timed from its first frame and kept between 0 and n (a frame's own time can come before performance.now(): the landing page
+    // showed «-488 ساعة», the CRO review 2026-12-05), and the real number at the end even when frames stop (a background tab)
+    var t0 = null, d = 1400, me = el.cuRun = {};   // a newer count on the same number stops this one
+    (function step(t) { if (el.cuRun !== me) return; if (t0 === null) t0 = t; var p = Math.max(0, Math.min(1, (t - t0) / d)), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(Math.round(n * e)); if (p < 1) requestAnimationFrame(step); })(performance.now());
+    setTimeout(function () { if (el.cuRun !== me) return; el.cuRun = null; el.textContent = fmt(n); }, d + 60);
   }
   async function hmRotLoop(run) {
     var el = $("hmRot"), i = 0;
