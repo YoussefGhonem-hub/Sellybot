@@ -6,9 +6,9 @@
 // Excel file is read (Extract.Excel). A heading comes out "## …"; a line every page repeats (a table's header, a page
 // number) once or not at all.
 // Read() also says whether the text can be trusted (Ok). When it can't, the file goes to Claude as before (PdfReads), so a
-// wrong name or price never reaches the assistant: a scan with no text; a font with no letter map (gibberish); a font whose
-// Arabic is drawn as shared shapes plus loose dots (Calibri from Excel: «بر» and «نر» get one letter map, so the text is
-// wrong in the file itself); Arabic that still came out reversed, in pieces or glued.
+// wrong name or price never reaches the assistant: a scan with no text; a font with no letter map (gibberish); Arabic drawn
+// as dotless shapes plus loose dots that the Calibri map doesn't know (Calibri itself, from Excel and Word, is read through
+// the map: see "Calibri's Arabic"); Arabic that still came out reversed, in pieces or glued.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -21,21 +21,21 @@ using UglyToad.PdfPig.Core;
 
 namespace RiwaqChat
 {
-    public static class PdfText
+    public static partial class PdfText
     {
         public class Result
         {
             public string Text = "";
             public bool Ok;
             public string Why = "";                     // when not Ok: what was wrong (for the log)
-            public int Pages, TextPages, Chars;
+            public int Pages, TextPages, Chars, Loose;   // Loose: dots and shapes left unread (Calibri)
             public long Ms;
         }
 
         // one glyph (with the zero-width pieces drawn on it, if any)
         sealed class G
         {
-            public string V; public double L, R, Y, Size, Ink, InkY; public bool Space; public int I;
+            public string V; public double L, R, Y, Size, Ink, InkY, IL, IR, IB, IT; public bool Space, Calibri, Dot; public int I;
             public List<G> Parts;
             public double X => (L + R) / 2;
         }
@@ -72,7 +72,7 @@ namespace RiwaqChat
 
             res.Text = Join(pages);
             res.Chars = res.Text.Length;
-            res.Why = Check(res, st);
+            res.Why = Check(res, st); res.Loose = st.Loose;
             res.Ok = res.Why == "";
             res.Ms = sw.ElapsedMilliseconds;
             return res;
@@ -80,7 +80,8 @@ namespace RiwaqChat
 
         // ================================================================ a page
 
-        static List<Line> PageLines(Page page, Stats st)
+        // the page's glyphs, in drawing order
+        static List<G> Glyphs(Page page, Stats st)
         {
             var src = page.Letters;
             var gs = new List<G>(src.Count);
@@ -88,15 +89,25 @@ namespace RiwaqChat
             {
                 var l = src[i];
                 if (l.TextOrientation != TextOrientation.Horizontal || string.IsNullOrEmpty(l.Value)) continue;
-                var v = Clean(l.Value, st);
-                if (v.Length == 0) continue;
                 double a = l.StartBaseLine.X, b = l.EndBaseLine.X;
-                var g = new G { V = v, L = Math.Min(a, b), R = Math.Max(a, b), Y = l.StartBaseLine.Y, Size = l.PointSize > 0 ? l.PointSize : 10, Space = v.Trim().Length == 0, I = i,
-                                Ink = (l.GlyphRectangle.Left + l.GlyphRectangle.Right) / 2, InkY = (l.GlyphRectangle.Bottom + l.GlyphRectangle.Top) / 2 };
-                if (!g.Space && IsArabicLetter(v[0]) && g.R - g.L < 0.01) st.Loose++;
-                gs.Add(g);
+                var box = l.GlyphRectangle;
+                bool calibri = (l.FontName ?? "").IndexOf("Calibri", StringComparison.OrdinalIgnoreCase) >= 0;
+                // Calibri's dots drawn as their own piece: no width, ink, any label (a letter, a space)
+                bool dot = calibri && Math.Abs(b - a) < 0.01 && box.Height > 0.01 && box.Width > 0.01 && !IsMark(l.Value);
+                var v = dot ? "·" : Clean(l.Value, st);
+                if (v.Length == 0) continue;
+                gs.Add(new G { V = v, L = Math.Min(a, b), R = Math.Max(a, b), Y = l.StartBaseLine.Y, Size = l.PointSize > 0 ? l.PointSize : 10, Space = !dot && v.Trim().Length == 0, I = i,
+                               Ink = (box.Left + box.Right) / 2, InkY = (box.Bottom + box.Top) / 2, IL = box.Left, IR = box.Right, IB = box.Bottom, IT = box.Top, Calibri = calibri, Dot = dot });
             }
+            return gs;
+        }
+
+        static List<Line> PageLines(Page page, Stats st)
+        {
+            var gs = Glyphs(page, st);
             if (gs.Count == 0) return new List<Line>();
+            Calibri(gs, st);
+            foreach (var g in gs) if (!g.Space && IsArabicLetter(g.V[0]) && g.R - g.L < 0.01) st.Loose++;
 
             // pieces go with the glyph they're drawn on (of the glyphs next to them in drawing order, the one that covers them): a
             // zero-width piece (a ligature's second letter) and a vowel mark (ـَ ـّ), placed by its ink, since its pen position
@@ -661,6 +672,128 @@ namespace RiwaqChat
             foreach (var c in s)
                 if (IsArabicLetter(c)) ar++;
                 else if (c < '֐' && char.IsLetter(c)) la++;
+        }
+
+        // ================================================================ Calibri's Arabic (Excel)
+        // Excel draws some Arabic letter groups in Calibri as one dotless shape with the dots as pieces of their own («ير»: a
+        // tooth and a ra, two dots under the tooth), and the file's letter map labels each shape and each dot piece with what it
+        // was first used for: «سبراي» read «سيراي», «المنزل» «الميننل», «غير» «غ ي». A shape is known here by its size (its
+        // width and ink, in ems), and with its dots (how big, where) it says which letters it is: CalibriMap, learned from
+        // Excel's own export of every letter pair and triple in Calibri and Calibri bold (pdf-lab: gen-ref.mjs, make-ref.ps1,
+        // learn/). A shape or dots the map doesn't know are counted loose: past a few, the file goes to Claude (Check).
+        internal sealed class Unit { public string Label; public int[] Sig; public List<int[]> Dots = new List<int[]>(); public double L, R, Y, Size; }
+
+        // each dot piece with the glyph its ink is on, of the glyphs near it in drawing order (Excel draws the dots first)
+        static Dictionary<G, List<G>> DotsOn(List<G> gs, out int loose)
+        {
+            var on = new Dictionary<G, List<G>>(); loose = 0;
+            for (int i = 0; i < gs.Count; i++)
+            {
+                var z = gs[i]; if (!z.Dot) continue;
+                G best = null; double score = double.MaxValue, off = 0;
+                for (int d = 1; d <= 6; d++)
+                    foreach (var k in new[] { i + d, i - d })
+                    {
+                        if (k < 0 || k >= gs.Count) continue; var h = gs[k];
+                        if (h.Dot || h.Space || !h.Calibri || Math.Abs(h.Y - z.Y) > h.Size) continue;
+                        double o = z.Ink < h.IL ? h.IL - z.Ink : z.Ink > h.IR ? z.Ink - h.IR : 0;
+                        double sc = o + (k < i ? 1e-3 : 0) + d * 1e-5;
+                        if (sc < score) { score = sc; best = h; off = o; }
+                    }
+                if (best == null || off > best.Size * 0.15) { loose++; continue; }
+                List<G> l; if (!on.TryGetValue(best, out l)) on[best] = l = new List<G>();
+                l.Add(z);
+            }
+            return on;
+        }
+
+        // a shape's size: width (thousandths of an em), ink width and height (hundredths); a dot's size and where its ink sits
+        // from the shape's left ink edge and its baseline (hundredths)
+        static int[] Sig(G b) => new[] { (int)Math.Round((b.R - b.L) / b.Size * 1000), (int)Math.Round((b.IR - b.IL) / b.Size * 100), (int)Math.Round((b.IT - b.IB) / b.Size * 100) };
+        static int[] DotSig(G z, G b) => new[] { (int)Math.Round((z.IR - z.IL) / b.Size * 100), (int)Math.Round((z.IT - z.IB) / b.Size * 100),
+                                                 (int)Math.Round((z.Ink - b.IL) / b.Size * 100), (int)Math.Round((z.InkY - b.Y) / b.Size * 100) };
+
+        static void Calibri(List<G> gs, Stats st)
+        {
+            if (!gs.Any(g => g.Calibri)) return;
+            int loose; var on = DotsOn(gs, out loose);
+            foreach (var g in gs)
+            {
+                if (!g.Calibri || g.Dot || g.Space) continue;
+                List<G> dots; on.TryGetValue(g, out dots);
+                bool known; var t = MapText(g, dots, out known);
+                if (t != null) g.V = t;
+                else if (known || dots != null) loose++;   // a shape the map knows, with dots it hasn't seen; dots on a shape it doesn't
+            }
+            gs.RemoveAll(g => g.Dot);
+            st.Loose += loose;
+        }
+
+        sealed class Shape { public int IW, IH; public List<int[]> Dots; public string Text; }
+        static readonly Lazy<Dictionary<int, List<Shape>>> Shapes = new Lazy<Dictionary<int, List<Shape>>>(() =>
+        {
+            var m = new Dictionary<int, List<Shape>>();
+            foreach (var line in CalibriMap.Split('\n'))
+            {
+                var p = line.Split('|'); if (p.Length != 3) continue;
+                var b = p[0].Split(' ').Select(int.Parse).ToArray();
+                var s = new Shape { IW = b[1], IH = b[2], Text = p[2], Dots = p[1].Length == 0 ? new List<int[]>() : p[1].Split(';').Select(d => d.Split(' ').Select(int.Parse).ToArray()).ToList() };
+                List<Shape> l; if (!m.TryGetValue(b[0], out l)) m[b[0]] = l = new List<Shape>();
+                l.Add(s);
+            }
+            return m;
+        });
+
+        // the letters a shape and its dots are (null: not a shape the map has; known: it is, but not with these dots)
+        static string MapText(G g, List<G> dots, out bool known)
+        {
+            known = false;
+            var s = Sig(g); var cands = new List<Shape>();
+            for (int a = s[0] - 1; a <= s[0] + 1; a++)
+            {
+                List<Shape> l; if (Shapes.Value.TryGetValue(a, out l)) cands.AddRange(l.Where(e => Math.Abs(e.IW - s[1]) <= 2 && Math.Abs(e.IH - s[2]) <= 2));
+            }
+            if (cands.Count == 0) return null;
+            known = true;
+            // the nearest entry whose every dot is one of these (a hamza and three dots differ by an em hundredth or two)
+            var ds = dots == null ? new List<int[]>() : dots.Select(z => DotSig(z, g)).ToList();
+            string best = null; int bestD = int.MaxValue;
+            foreach (var e in cands)
+            {
+                if (e.Dots.Count != ds.Count) continue;
+                var used = new bool[ds.Count]; int sum = 0; bool all = true;
+                foreach (var w in e.Dots)
+                {
+                    int f = -1, fd = int.MaxValue;
+                    for (int j = 0; j < ds.Count; j++)
+                    {
+                        if (used[j] || Math.Abs(w[0] - ds[j][0]) > 1 || Math.Abs(w[1] - ds[j][1]) > 1 || Math.Abs(w[2] - ds[j][2]) > 2 || Math.Abs(w[3] - ds[j][3]) > 2) continue;
+                        int d = Math.Abs(w[0] - ds[j][0]) + Math.Abs(w[1] - ds[j][1]) + Math.Abs(w[2] - ds[j][2]) + Math.Abs(w[3] - ds[j][3]);
+                        if (d < fd) { fd = d; f = j; }
+                    }
+                    if (f < 0) { all = false; break; }
+                    used[f] = true; sum += fd;
+                }
+                sum += Math.Abs(e.IW - s[1]) + Math.Abs(e.IH - s[2]);
+                if (all && sum < bestD) { bestD = sum; best = e.Text; }
+            }
+            return best;
+        }
+
+        // pdf-lab's learner: a page's Calibri glyphs with their dots, in drawing order
+        internal static List<Unit> Units(Page page)
+        {
+            var gs = Glyphs(page, new Stats()); int loose; var on = DotsOn(gs, out loose);
+            var units = new List<Unit>();
+            foreach (var g in gs)
+            {
+                if (!g.Calibri || g.Dot || g.Space) continue;
+                var u = new Unit { Label = g.V, Sig = Sig(g), L = g.L, R = g.R, Y = g.Y, Size = g.Size };
+                List<G> ds; if (on.TryGetValue(g, out ds)) foreach (var z in ds) u.Dots.Add(DotSig(z, g));
+                u.Dots.Sort((p, q) => p[2] != q[2] ? p[2].CompareTo(q[2]) : p[3].CompareTo(q[3]));
+                units.Add(u);
+            }
+            return units;
         }
 
         // ================================================================ glyph values

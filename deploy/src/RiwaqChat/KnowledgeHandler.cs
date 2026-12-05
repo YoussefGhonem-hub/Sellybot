@@ -320,7 +320,7 @@ namespace RiwaqChat
             if (replaceId > 0 && !IsFileItem(c, s.Id, replaceId)) replaceId = 0;
 
             // a PDF is read by code first (PdfText.cs: its letters, tables and Arabic put right, in a few seconds, no tokens); one it
-            // can't read well (a scan, a font whose letters don't map, Excel's Calibri) is read by Claude: from the plan's balance,
+            // can't read well (a scan, a font whose letters don't map) is read by Claude: from the plan's balance,
             // and a few a day; in passes, in the background (PdfReads.cs)
             if (a.Type == "pdf")
             {
@@ -328,7 +328,7 @@ namespace RiwaqChat
                 PdfText.Result pt = null;
                 try { pt = await Task.Run(() => PdfText.Read(data)); }
                 catch (Exception ex) { Log.Error(ex); }
-                if (pt != null) Log.Note("pdftext.log", s.Id + "\t" + pt.Pages + "p\t" + pt.Chars + "c\t" + pt.Ms + "ms\t" + (pt.Ok ? "code" : "ai:" + pt.Why));
+                if (pt != null) Log.Note("pdftext.log", s.Id + "\t" + pt.Pages + "p\t" + pt.Chars + "c\t" + pt.Ms + "ms\t" + pt.Loose + "loose\t" + (pt.Ok ? "code" : "ai:" + pt.Why));
                 if (pt != null && pt.Ok)
                 {
                     var perr = CheckSize(c, s.Id, replaceId, pt.Text);
