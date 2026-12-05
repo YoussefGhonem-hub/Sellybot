@@ -1,0 +1,180 @@
+name: Android app to Google Play
+
+# The Sellybot Android app (mobile-app/app) built, signed with the upload key and put on Google Play's INTERNAL TESTING track
+# (the testers' list in Play Console gets it at once, no review), like the iPhone app goes to TestFlight.
+#   - every push to uat that changes the app (or this pipeline)
+#   - Actions > "Android app to Google Play" > Run workflow, by hand
+# Production is never touched by a push. "Run workflow" with «production» = a versionCode (or latest) sends that build to
+# production instead: Google reviews it and it goes live by itself (managed publishing is off).
+# How it works, the secrets, the testers: .github/ANDROID-PLAY.md
+# The repo is public: no pull_request trigger (forks never reach the secrets), every action pinned to a commit.
+on:
+  push:
+    branches: [uat]
+    paths:
+      - "mobile-app/app/**"
+      - ".github/workflows/android-play.yml"
+      - ".github/android/**"
+  workflow_dispatch:
+    inputs:
+      production:
+        description: "Leave empty to build for internal testing. Or send a build to production: its versionCode, or latest (the newest on internal testing)"
+        required: false
+        default: ""
+      notes:
+        description: "Production only: the Arabic «What's new» text (up to 500 characters)"
+        required: false
+        default: ""
+
+# one at a time, and a running upload is never cancelled halfway
+concurrency:
+  group: android-play
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PLAY_PACKAGE: online.sellybot.app
+  FLUTTER_VERSION: "3.50.1"        # the same as the iPhone pipeline (pubspec.yaml's sdk ^3.14)
+  # the upload key's certificate (public: anyone can read it from the app). A bundle signed with anything else never leaves the machine.
+  UPLOAD_SHA1: "69:6E:AF:EF:BD:89:A2:D3:8D:43:40:B7:FB:02:1D:39:E3:B3:E6:C3"
+
+jobs:
+  internal:
+    name: Build, sign, upload to internal testing
+    if: github.event_name == 'push' || inputs.production == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: mobile-app/app
+    steps:
+      - name: Get the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Java 21
+        run: |
+          J="${JAVA_HOME_21_X64:-$JAVA_HOME_17_X64}"
+          [ -n "$J" ] || { echo "::error::no JDK 17/21 on the runner"; exit 1; }
+          echo "JAVA_HOME=$J" >> "$GITHUB_ENV"; echo "$J/bin" >> "$GITHUB_PATH"
+          "$J/bin/java" -version 2>&1 | head -1
+
+      - name: Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Gradle cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('mobile-app/app/android/**/*.gradle*', 'mobile-app/app/android/gradle/wrapper/gradle-wrapper.properties', 'mobile-app/app/pubspec.lock') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Keys (upload key + Play service account, on this machine only)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set +x
+          for v in KEYSTORE_B64 STORE_PASS KEY_ALIAS KEY_PASS PLAY_JSON; do
+            if [ -z "${!v}" ]; then echo "::error::A secret is missing ($v). See .github/ANDROID-PLAY.md"; exit 1; fi
+          done
+          umask 077
+          S="$RUNNER_TEMP/sign"; mkdir -p "$S"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$S/upload.jks"
+          printf '%s' "$PLAY_JSON" > "$S/play.json"
+          # android/key.properties is git-ignored; build.gradle.kts signs the release with it
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$S/upload.jks" "$STORE_PASS" "$KEY_ALIAS" "$KEY_PASS" > android/key.properties
+          echo "PLAY_KEY_PATH=$S/play.json" >> "$GITHUB_ENV"
+          echo "keystore $(stat -c %s "$S/upload.jks") bytes, service account key $(stat -c %s "$S/play.json") bytes"
+
+      - name: Version and versionCode
+        run: |
+          # the version name from pubspec.yaml ("1.1.3+6" -> 1.1.3); the versionCode from Google Play: its highest + 1
+          # (a re-run of the same run adds its attempt number, so it never sends a versionCode twice)
+          VERSION=$(sed -nE 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' pubspec.yaml | head -1)
+          [ -n "$VERSION" ] || { echo "::error::no version in pubspec.yaml"; exit 1; }
+          CODE=$(node "$GITHUB_WORKSPACE/.github/android/play.mjs" next-code "$GITHUB_RUN_ATTEMPT")
+          [[ "$CODE" =~ ^[0-9]+$ ]] || { echo "::error::no versionCode from Google Play"; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"; echo "CODE=$CODE" >> "$GITHUB_ENV"
+          echo "version $VERSION, versionCode $CODE"
+
+      - name: Build the app bundle
+        run: |
+          START=$(date +%s)
+          flutter pub get
+          flutter build appbundle --release --build-name "$VERSION" --build-number "$CODE"
+          AAB="$PWD/build/app/outputs/bundle/release/app-release.aab"
+          [ -f "$AAB" ] || { echo "::error::no app bundle was made"; exit 1; }
+          # signed with the upload key, never the debug key (build.gradle.kts falls back to debug without key.properties)
+          SHA1=$(keytool -printcert -jarfile "$AAB" | sed -nE 's/^[[:space:]]*SHA1:[[:space:]]*//p' | head -1)
+          [ "$SHA1" = "$UPLOAD_SHA1" ] || { echo "::error::the bundle isn't signed with the upload key (SHA1 $SHA1)"; exit 1; }
+          echo "AAB=$AAB" >> "$GITHUB_ENV"
+          echo "BUILD_SECONDS=$(( $(date +%s) - START ))" >> "$GITHUB_ENV"
+          ls -lh "$AAB"; echo "signed with the upload key ✓"
+
+      - name: Upload to Google Play (internal testing)
+        run: |
+          START=$(date +%s)
+          node "$GITHUB_WORKSPACE/.github/android/play.mjs" upload "$AAB" internal
+          echo "UPLOAD_SECONDS=$(( $(date +%s) - START ))" >> "$GITHUB_ENV"
+
+      - name: Summary
+        if: success()
+        run: |
+          {
+            echo "### Sellybot $VERSION ($CODE) is on Google Play internal testing"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Version | $VERSION |"
+            echo "| versionCode | $CODE |"
+            echo "| Track | internal testing (no review) |"
+            echo "| Build | $(( BUILD_SECONDS / 60 )) min |"
+            echo "| Upload | $(( UPLOAD_SECONDS / 60 )) min |"
+            echo ""
+            echo "On the phone: Google Play > Sellybot > Update (testers on the internal list only)."
+            echo "To send it to everyone: Run workflow with production = $CODE (or latest)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up keys
+        if: always()
+        run: |
+          set +x
+          rm -rf "$RUNNER_TEMP/sign" android/key.properties
+          echo "keystore, key.properties and the service account key removed"
+
+  production:
+    name: Send a build to production
+    if: github.event_name == 'workflow_dispatch' && inputs.production != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Get the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Promote
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          WHICH: ${{ inputs.production }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set +x
+          [ -n "$PLAY_JSON" ] || { echo "::error::A secret is missing (PLAY_SERVICE_ACCOUNT_JSON). See .github/ANDROID-PLAY.md"; exit 1; }
+          [[ "$WHICH" =~ ^([0-9]+|latest)$ ]] || { echo "::error::production must be a versionCode or latest"; exit 1; }
+          umask 077; K="$RUNNER_TEMP/play.json"; trap 'rm -f "$K"' EXIT; printf '%s' "$PLAY_JSON" > "$K"
+          PLAY_KEY_PATH="$K" node .github/android/play.mjs promote "$WHICH" "$NOTES"
