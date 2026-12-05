@@ -68,6 +68,8 @@ void main() {
       }
 
       Finder keyed(String prefix) => find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith(prefix), skipOffstage: false);
+      // the number cards are wa-<id>; the tabs above them are wa-tab-<part>
+      final numCards = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('wa-') && !(w.key as ValueKey<String>).value.startsWith('wa-tab-'), skipOffstage: false);
       Finder card(String id) => find.byKey(ValueKey('wa-$id'), skipOffstage: false);
       final vlist = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down);
       Future<void> reveal(Finder any) async {
@@ -94,12 +96,12 @@ void main() {
         await top();
         final seen = <String>{};
         for (var i = 0; i < 14; i++) {
-          seen.addAll(keyed('wa-').evaluate().map((e) => (e.widget.key as ValueKey<String>).value.substring(3)));
+          seen.addAll(numCards.evaluate().map((e) => (e.widget.key as ValueKey<String>).value.substring(3)));
           if (has(RegExp(r'^(?:[٠-٩]+–[٠-٩]+ من )?[٠-٩]+ رقم$'))) break;
           await t.drag(vlist.first, const Offset(0, -350), warnIfMissed: false);
           await wait(t, 350);
         }
-        seen.addAll(keyed('wa-').evaluate().map((e) => (e.widget.key as ValueKey<String>).value.substring(3)));
+        seen.addAll(numCards.evaluate().map((e) => (e.widget.key as ValueKey<String>).value.substring(3)));
         return seen;
       }
 
@@ -138,7 +140,7 @@ void main() {
       router.go('/wa');
       await wait(t, 1000);
       expect(find.byType(WaScreen), findsOneWidget);
-      expect(await waitFor(keyed('wa-')), isTrue, reason: 'the numbers loaded');
+      expect(await waitFor(numCards), isTrue, reason: 'the numbers loaded');
       await wait(t, 800);
       // (2026-12-05) line icons, no emoji, keyed wa-tab-<part>
       for (final k in ['nums', 'log', 'server']) {
@@ -185,7 +187,7 @@ void main() {
       await wait(t, 1500);
       await t.enterText(find.byType(TextField).first, 'inst-0');
       await wait(t, 2000);
-      expect(keyed('wa-').evaluate().map((e) => (e.widget.key as ValueKey<String>).value).toSet(), {'wa-inst-0'});
+      expect(numCards.evaluate().map((e) => (e.widget.key as ValueKey<String>).value).toSet(), {'wa-inst-0'});
       await t.enterText(find.byType(TextField).first, '');
       await wait(t, 2000);
 
