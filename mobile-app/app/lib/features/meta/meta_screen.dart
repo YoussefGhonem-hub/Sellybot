@@ -319,12 +319,21 @@ class _MetaScreenState extends State<MetaScreen> {
     final s = Sb.of(context);
     final x = a.m(ch), l = x.mOrNull('link'), store = a.i('store');
     final head = Text(ch == 'fb' ? '💬 المسنجر' : '📸 الإنستجرام', style: TextStyle(color: s.muted, fontSize: 13, fontWeight: FontWeight.w600));
-    if (ch == 'ig' && a.s('igUser').isEmpty) {
+    // an Instagram the owner didn't ask for: «مش مطلوب»; one linked anyway (before 2026-12-05 the Page brought it by itself) shows, to unlink it
+    final unasked = ch == 'ig' && a.s('igUser').isEmpty;
+    if (unasked && l == null) {
       return Row(children: [head, const Spacer(), Text('مش مطلوب', style: TextStyle(color: s.muted, fontSize: 13))]);
     }
     final srcUrl = ch == 'fb' ? a.s('pageUrl') : 'https://www.instagram.com/${a.s('igUser')}/';
     final srcText = ch == 'fb' ? _short(a.s('pageUrl')) : '@${a.s('igUser')}';
     final kids = <Widget>[
+      if (unasked)
+        Row(children: [
+          head,
+          const SizedBox(width: 8),
+          Expanded(child: Text('التاجر ماطلبش الإنستجرام، واتربط لوحده مع صفحته. لو مش عايزه، فك الربط.', key: const ValueKey('meta-ig-unasked'), style: TextStyle(color: s.warn, fontSize: 12.5))),
+        ])
+      else
       Row(children: [
         head,
         const SizedBox(width: 8),

@@ -1793,8 +1793,10 @@
   function askCh(a, ch) {
     var x = a[ch] || {}, l = x.link, go = "api/meta-connect.ashx?start=" + ch + "&for=" + a.store;
     var h = '<td class="ask-ch" data-ch="' + ch + '">';
-    if (ch === "ig" && !a.igUser) return h + '<span class="ask-none">مش مطلوب</span></td>';
-    h += ch === "fb" ? askSrc(ASK_IC.fb, a.pageUrl, askShort(a.pageUrl)) : askSrc(ASK_IC.ig, "https://www.instagram.com/" + a.igUser + "/", "@" + a.igUser);
+    // an Instagram the owner didn't ask for: «مش مطلوب»; but one linked anyway (before 2026-12-05 the Page brought it by itself) shows, so it can be unlinked
+    if (ch === "ig" && !a.igUser && !l) return h + '<span class="ask-none">مش مطلوب</span></td>';
+    h += ch === "fb" ? askSrc(ASK_IC.fb, a.pageUrl, askShort(a.pageUrl)) : a.igUser ? askSrc(ASK_IC.ig, "https://www.instagram.com/" + a.igUser + "/", "@" + a.igUser)
+      : '<div class="ask-weak ask-unasked">التاجر ماطلبش الإنستجرام، واتربط لوحده مع صفحته. لو مش عايزه، فك الربط.</div>';
     if (l) return h + '<div class="ask-linked"><span dir="auto">' + esc(l.name || l.id) + '</span><span class="pill ok">مربوط ✅</span>' + (l.status ? askWarn(l.status) : "")
       + '<div class="ask-btns">' + (l.status ? '<button class="btn ghost sm" type="button" data-ask="resub" title="بعد ما التاجر يصلّح الصلاحية">🔄 جدّد الربط</button>' : "")
       + '<button class="btn ghost sm ask-off" type="button" data-ask="unlink" data-name="' + esc(l.name || l.id) + '">🔌 فك الربط</button></div></div></td>';

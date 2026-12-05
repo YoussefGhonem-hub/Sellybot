@@ -1113,7 +1113,7 @@ ELSE
                         var one = choices[0];
                         var err = await MetaApp.Save(s.Id, ch, one.Id, one.Name, one.Token, one.Business, k, one.Tasks);
                         if (err != null) { Back(res, admin, "error", err); return; }
-                        if (ch == MetaApp.Fb) await AlsoInstagram(s, one, k);
+                        if (ch == MetaApp.Fb) await AlsoInstagram(s, one, k, forStoreFlow);
                         if (forStoreFlow) using (var c = Db.Open()) MetaEasy.Settle(c, s.Id);
                         Back(res, admin, pre + "ok_" + ch);
                         return;
@@ -1194,7 +1194,9 @@ ELSE
 
         // Linking a Page through Sellybot's app links its Instagram too, when it has one, the store hasn't one linked, and its plan
         // has Instagram. Quiet: Messenger is linked either way.
-        internal static async Task AlsoInstagram(StoreInfo s, Choice page, MetaCreds k)
+        // forAsk: the admin links the Page for a «ضيفنا على صفحتك» ask: its Instagram only when the owner asked for Instagram too
+        // (the user, 2026-12-05: a store that asked for Messenger only got «حساب الإنستجرام بتاعك اتربط» from Sellybot's number)
+        internal static async Task AlsoInstagram(StoreInfo s, Choice page, MetaCreds k, bool forAsk = false)
         {
             try
             {
@@ -1202,6 +1204,7 @@ ELSE
                 using (var c = Db.Open())
                 {
                     if (MetaApp.Link(c, s.Id, MetaApp.Ig) != null || !PlanGate.Allows(c, s, MetaApp.IgFeature)) return;
+                    if (forAsk && string.IsNullOrEmpty(MetaEasy.Get(c, s.Id)?.IgUser)) return;
                 }
                 var ig = await IgOfPages(new List<Choice> { page }, k.Secret);
                 if (ig.Count == 1) await MetaApp.Save(s.Id, MetaApp.Ig, ig[0].Id, ig[0].Name, ig[0].Token, ig[0].Business, k, ig[0].Tasks);
@@ -1647,7 +1650,7 @@ ELSE
                             if (pick == null || string.IsNullOrEmpty(pick.Token)) { Web.Error(res, 400, "expired", "الاختيار ده انتهى (بيفضل نص ساعة). دوس «اربط» تاني."); return; }
                             var err = await MetaApp.Save(storeId, ch, pick.Id, pick.Name, pick.Token, pick.Business, MetaApp.Shared(c), pick.Tasks);
                             if (err != null) { Web.Error(res, 400, "taken", err); return; }
-                            if (ch == MetaApp.Fb) await MetaConnectHandler.AlsoInstagram(s, pick, MetaApp.Shared(c));   // the Page brings its Instagram
+                            if (ch == MetaApp.Fb) await MetaConnectHandler.AlsoInstagram(s, pick, MetaApp.Shared(c), true);   // the Page brings its Instagram, when the owner asked for it
                             MetaEasy.Settle(c, storeId);
                         }
                         else if (what == "problem")

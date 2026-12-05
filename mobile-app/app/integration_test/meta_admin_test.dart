@@ -17,6 +17,8 @@ import 'package:sellybot/router.dart';
 import 'package:sellybot/ui/kit.dart';
 
 const pass = String.fromEnvironment('SB_PASS');
+// a store whose Instagram got linked without the owner asking (before 2026-12-05 the Page brought it by itself): its slug, to search
+const unasked = String.fromEnvironment('SB_UNASKED');
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -169,6 +171,25 @@ void main() {
       await wait(t, 2500);
       final back = await onPage();
       check(back.length == 10, 'all again: ${back.length}');
+
+      if (unasked.isNotEmpty) {
+        step('an Instagram the owner didn''t ask for, linked anyway: shown with «فك الربط», not «مش مطلوب»');
+        await top();
+        await t.enterText(find.descendant(of: find.byType(SearchBox), matching: find.byType(TextField)), unasked);
+        await wait(t, 2500);
+        final note = find.byKey(const ValueKey('meta-ig-unasked'), skipOffstage: false);
+        check(await waitFor(note), 'the note «التاجر ماطلبش الإنستجرام»');
+        if (note.evaluate().isNotEmpty) {
+          await Scrollable.ensureVisible(note.evaluate().first, alignment: .3);
+          await wait(t, 700);
+          check(!has('مش مطلوب'), 'no «مش مطلوب» on it');
+          check(withText('فك الربط').evaluate().length >= 2, '«فك الربط» on the Page and on the Instagram');
+          await binding.takeScreenshot('meta-ig-unasked');
+        }
+        await top();
+        await t.enterText(find.descendant(of: find.byType(SearchBox), matching: find.byType(TextField)), '');
+        await wait(t, 2500);
+      }
 
       step('dark');
       await ThemeChoice.I.set(ThemeMode.dark);
