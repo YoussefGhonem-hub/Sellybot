@@ -5,7 +5,8 @@
 //   - who: the owner signed in (the dashboard's cookie, the phone app), or a personal link with no sign-in (reviews.html?k=…):
 //     {لينك التقييم} in a message from Sellybot's WhatsApp to the merchants (MerchantReach.Compose) is each one's own link, a random
 //     key in SellyReviewKeys (only ever lets them write or remove their own review). The admin inside a store («دخول كصاحب متجر»)
-//     can't write one: reviews are the merchant's own words.
+//     can't write one: reviews are the merchant's own words. Or on Sellybot's own WhatsApp, from the owner's number, asked one
+//     question at a time (WaRate.cs, Via "wa", 2026-12-05).
 //   - api/rate.ashx: list (public), mine, save, delete. superadmin.ashx: reviews, review-set, review-delete (SuperAdmin.cs).
 //   - the admin hears of it: AdminApp's badge "reviews" and event "review" (cursor V), the web nav count.
 using System;
@@ -46,7 +47,7 @@ END";
         public const string AnonName = "تاجر على Sellybot";
         public const string LinkTag = "{لينك التقييم}";
         const string Letters = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
-        static readonly Regex Links = new Regex(@"https?://|www\.|wa\.me/|t\.me/", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        internal static readonly Regex Links = new Regex(@"https?://|www\.|wa\.me/|t\.me/", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         // ---------- the personal link ({لينك التقييم}) ----------
         static string NewToken()
@@ -115,7 +116,7 @@ END";
         }
         static DateTime? Utc(object v) { return v is DateTime ? DateTime.SpecifyKind((DateTime)v, DateTimeKind.Utc) : (DateTime?)null; }
         static string Iso(DateTime? t) { return t.HasValue ? t.Value.ToString("o") : ""; }
-        static Review Of(SqlConnection c, int storeId)
+        internal static Review Of(SqlConnection c, int storeId)
         {
             using (var cmd = Db.Cmd(c, "SELECT * FROM dbo.SellyReviews WHERE StoreId=@s", "@s", storeId))
             using (var r = cmd.ExecuteReader()) return r.Read() ? Read(r) : null;
@@ -123,7 +124,7 @@ END";
         public static string Shown(Review v) { return v.Anon || string.IsNullOrWhiteSpace(v.ShowName) ? AnonName : v.ShowName; }
 
         // the account a review belongs to: a merchant's second store reviews as the main one; Sellybot's own stores never
-        static StoreInfo Root(SqlConnection c, StoreInfo s)
+        internal static StoreInfo Root(SqlConnection c, StoreInfo s)
         {
             if (s != null && s.ParentId.HasValue) s = Db.StoreById(c, s.ParentId.Value);
             return s == null || s.IsAdmin ? null : s;
@@ -138,7 +139,7 @@ END";
                     { "id", v.Id }, { "stars", v.Stars }, { "text", v.Body }, { "name", v.ShowName }, { "anon", v.Anon }, { "status", v.Status }, { "at", Iso(v.At) }, { "updated", Iso(v.Updated) } } } };
         }
 
-        static string Clean(string v)
+        internal static string Clean(string v)
         {
             v = Regex.Replace(v ?? "", @"[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F​-‏‪-‮⁦-⁩]", "");
             v = Regex.Replace(v.Replace("\r\n", "\n").Replace("\r", "\n"), @"\n{3,}", "\n\n");
@@ -219,19 +220,27 @@ END";
                     if (!anon && (name.Length < 2 || name.Length > 60)) { Web.Error(res, 400, "bad_name", "اكتب الاسم اللي يظهر (من حرفين لـ 60 حرف)، أو اختار «من غير اسم»."); return; }
                     if (name.Length > 60) name = name.Substring(0, 60);
                     if (Links.IsMatch(text) || Links.IsMatch(name)) { Web.Error(res, 400, "no_links", "من غير لينكات من فضلك، اكتب رأيك بس."); return; }
-                    using (var cmd = Db.Cmd(c, @"
-UPDATE dbo.SellyReviews SET Stars=@st, Body=@b, ShowName=@n, Anon=@a, Via=@v, Status='new', DecidedAt=NULL, UpdatedAt=SYSUTCDATETIME(),
-  Edited=CASE WHEN Edited=1 OR Status<>'new' OR Stars<>@st OR ISNULL(Body,'')<>ISNULL(@b,'') THEN 1 ELSE 0 END WHERE StoreId=@s;
-IF @@ROWCOUNT = 0 BEGIN DECLARE @now DATETIME2 = SYSUTCDATETIME(); INSERT INTO dbo.SellyReviews(StoreId, Stars, Body, ShowName, Anon, Via, CreatedAt, UpdatedAt) VALUES(@s, @st, @b, @n, @a, @v, @now, @now); END",
-                        "@s", s.Id, "@st", stars, "@b", text.Length == 0 ? (object)DBNull.Value : text, "@n", name.Length == 0 ? (object)DBNull.Value : name, "@a", anon, "@v", via))
-                        cmd.ExecuteNonQuery();
-                    Forget();
+                    Upsert(c, s.Id, stars, text, name, anon, via);
                     Web.Json(res, 200, Mine(c, s, via));
                 }
             }
             catch (BadRequestException ex) { Web.Error(res, 400, "bad_request", ex.Message); }
             catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627) { Web.Error(res, 409, "try_again", "حصلت مشكلة، جرّب تاني."); }
             catch (Exception ex) { Log.Error(ex); Web.Error(res, 500, "server_error", "حصلت مشكلة، جرّب تاني."); }
+        }
+
+        // the account's one review, new or replacing the old one: back to 'new' (waits for the admin), checked by the caller
+        // (rate.ashx save, and WhatsApp: WaRate.cs). via: login / link / app / wa
+        internal static void Upsert(SqlConnection c, int storeId, int stars, string text, string name, bool anon, string via)
+        {
+            text = text ?? ""; name = name ?? "";
+            using (var cmd = Db.Cmd(c, @"
+UPDATE dbo.SellyReviews SET Stars=@st, Body=@b, ShowName=@n, Anon=@a, Via=@v, Status='new', DecidedAt=NULL, UpdatedAt=SYSUTCDATETIME(),
+  Edited=CASE WHEN Edited=1 OR Status<>'new' OR Stars<>@st OR ISNULL(Body,'')<>ISNULL(@b,'') THEN 1 ELSE 0 END WHERE StoreId=@s;
+IF @@ROWCOUNT = 0 BEGIN DECLARE @now DATETIME2 = SYSUTCDATETIME(); INSERT INTO dbo.SellyReviews(StoreId, Stars, Body, ShowName, Anon, Via, CreatedAt, UpdatedAt) VALUES(@s, @st, @b, @n, @a, @v, @now, @now); END",
+                "@s", storeId, "@st", stars, "@b", text.Length == 0 ? (object)DBNull.Value : text, "@n", name.Length == 0 ? (object)DBNull.Value : name, "@a", anon, "@v", via))
+                cmd.ExecuteNonQuery();
+            Forget();
         }
 
         // ---------- the super admin (superadmin.ashx: reviews, review-set, review-delete) ----------

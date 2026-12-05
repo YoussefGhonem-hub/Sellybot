@@ -130,7 +130,7 @@ class _MerchantReviewsScreenState extends State<MerchantReviewsScreen> {
   Widget _card(BuildContext context, Json r) {
     final s = Sb.of(context);
     final st = r.s('status'), anon = r.b('anon'), store = r.m('store');
-    final via = switch (r.s('via')) { 'link' => 'من لينك الواتساب', 'app' => 'من التطبيق', _ => 'من لوحة التحكم' };
+    final via = switch (r.s('via')) { 'link' => 'من لينك الواتساب', 'app' => 'من التطبيق', 'wa' => 'من واتساب Sellybot', _ => 'من لوحة التحكم' };
     final (stLabel, stColor) = switch (st) {
       'approved' => ('✅ منشور', s.ok),
       'rejected' => ('مرفوض', s.err),

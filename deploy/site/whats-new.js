@@ -13,6 +13,13 @@
 // - After loading, the entries this browser hasn't seen yet open once in the "الجديد في Sellybot" window.
 window.SB_NEWS = [
   {
+    id: "2026-12-05-rate-wa", date: "2026-12-05", icon: "⭐",
+    title: "قيّم Sellybot من الواتساب",
+    text: "ابعت على واتساب Sellybot من رقمك المتسجل «عايز أقيّم Sellybot»، أو رد على رسالة التقييم برقم من 1 لـ 5، والمساعد يسألك النجوم ورأيك وتظهر باسمك ولا لأ ويحفظ تقييمك.",
+    items: ["بنراجع كل تقييم قبل ما يظهر في صفحة «آراء التجار»", "لو حابب ماتظهرش اسمك اختار «من غير اسم»", "تقدر تعدّله أو تمسحه بعدين من اللينك اللي هيوصلك"],
+    link: { href: "reviews.html#rate", label: "أو قيّم من هنا" }
+  },
+  {
     id: "2026-12-05-pdf-fast", date: "2026-12-05", icon: "⚡", feature: "files",
     title: "ملفات PDF بتتقري في ثواني ومن غير رصيد",
     text: "الـ PDF اللي متصدّر من Word أو Excel أو PowerPoint أو من المتصفح بقى بيتقري على طول، حتى لو 100 صفحة، ومن غير ما ياخد من رصيد باقتك.",

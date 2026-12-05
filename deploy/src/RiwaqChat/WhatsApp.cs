@@ -878,6 +878,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
             if (ConfirmAnswers.Intercept(c, s, key, m.Chat, text, row.Value)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "confirm", "رد على رسالة تأكيد أوردر"); return true; } // "1"/"2" answering an order confirmation: Shopify, EasyOrders or the store's own page (works with the bot off too)
             if (Shops.Ready && ShopRevs.Intercept(c, s, key, m.Chat, text)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "review", "رد على أسئلة التقييم بعد الاستلام"); return true; }   // «5 حلو جدًا» after «قيّمه من 1 لـ 5» (ShopRevs.cs)
             if (WaSignup.Intercept(c, s, key, m.Chat, text, line)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "signup", "رد على أسئلة إنشاء الحساب"); return true; }   // Sellybot's own number: a new account here (WaSignup.cs)
+            if (WaRate.Intercept(c, s, key, m.Chat, text, line)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "sb_rate", "رد على أسئلة تقييم Sellybot"); return true; }   // Sellybot's own number: a merchant rating Sellybot (WaRate.cs)
             if (WaOptOut.Intercept(c, s, key, m.Chat, text)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "optout", "الزبون طلب يوقف الرسايل"); return true; }                  // «وقف» after an abandoned-cart / back-in-stock message
             if (!s.WaEnabled) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "bot_off", "المساعد مقفول على الواتساب في المتجر ده"); return true; }   // the bot is switched off (the message is still kept as context)
             WaTrace.Add(c, s.Id, line, key, m.Type, shown, "in", image ? "صورة، المساعد هيشوفها" : null);
@@ -997,9 +998,10 @@ ELSE
                     if (custPhone != null && Handoff.On(c, s)) extra.Add(Handoff.Tool(s, "wa", chatKey, line));
                     if (s.Slug == SiteBot.Slug) extra.Add(WaSignup.Tool(s, chatKey, line));   // «اعملي حساب»: the questions come from WaSignup, not the assistant
                     if (s.Slug == SiteBot.Slug) extra.Add(OwnerFiles.Tool(s, chatKey, chat, line));   // «متجري»'s ready Excel, sent as a file
+                    if (s.Slug == SiteBot.Slug) extra.Add(WaRate.Tool(s, chatKey, line));   // «عايز أقيّم Sellybot»: the questions come from WaRate, saved for the admin to approve
                     pending = OrderConfirm.PendingNote(c, s.Id, chatKey) + EoConfirm.PendingNote(c, s.Id, chatKey) + WooConfirm.PendingNote(c, s.Id, chatKey) + ShopHooks.PendingNote(c, s.Id, chatKey) + Delivery.Note(c, s.Id, chatKey) + Carriers.Note(c, s.Id, chatKey)
                         + Carts.Note(c, s.Id, chatKey) + Handoff.Note(c, s.Id, chatKey)
-                        + (s.Slug == SiteBot.Slug ? WaSignup.Note(c, s.Id, chatKey) : "");   // a sign-up open here: answer what he said, then ask its question again
+                        + (s.Slug == SiteBot.Slug ? WaSignup.Note(c, s.Id, chatKey) + WaRate.Note(c, s.Id, chatKey) : "");   // a sign-up / a rating open here: answer what he said, then ask its question again
                 }
 
                 // "typing…" on the customer's phone while the assistant writes (our own server only)
@@ -1055,7 +1057,7 @@ ELSE
                     foreach (var part in Wapilot.Split(answer)) await Wapilot.Send(token, from, chat, part, "sb-" + rowId + "-" + (i++));
                 }
                 catch (WaException ex) { failed = "⚠️ " + ex.Message; }
-                if (failed == null && s.Slug == SiteBot.Slug) await WaSignup.AfterReply(token, from, chat, s.Id, chatKey, line);
+                if (failed == null && s.Slug == SiteBot.Slug) { await WaSignup.AfterReply(token, from, chat, s.Id, chatKey, line); await WaRate.AfterReply(token, from, chat, s.Id, chatKey, line); }
                 using (var c = Db.Open())
                 {
                     if (failed != null && mine.HasValue) using (var cmd = Db.Cmd(c, "DELETE FROM dbo.WaMessages WHERE Id=@id", "@id", mine.Value)) cmd.ExecuteNonQuery();
@@ -1129,7 +1131,7 @@ ELSE
             {
                 string support = Billing.WaNumber(Billing.WhatsApp(c));
                 bool here = support.Length > 0 && support == (s.WaNumber ?? "");
-                sb.Append("\n- انت هنا على رقم واتساب Sellybot نفسه. الحساب الجديد بيتعمل هنا بأداة " + WaSignup.ToolName + " (هي اللي بتسأل الأسئلة، مش انت). غير كده مافيش هنا فورمز، ومش بتشوف حساب حد، فابعت اللينك:\n")
+                sb.Append("\n- انت هنا على رقم واتساب Sellybot نفسه. الحساب الجديد بيتعمل هنا بأداة " + WaSignup.ToolName + "، وتقييم التاجر لـ Sellybot بأداة " + WaRate.ToolName + " (هما اللي بيسألوا الأسئلة، مش انت). غير كده مافيش هنا فورمز، ومش بتشوف حساب حد، فابعت اللينك:\n")
                   .Append("  • الأسعار والباقات: https://sellybot.online/pricing.html (والاشتراك من «باقتي» في لوحة التحكم بعد تسجيل الدخول)\n")
                   .Append(here || support.Length == 0
                       ? "  • مشكلة في حسابه أو دفع أو أي حاجة محتاجة حد من الفريق: قوله يكتبها هنا بالتفصيل (واسم متجره أو الإيميل اللي سجّل بيه)، وحد من فريق Sellybot هيرد عليه في نفس المحادثة. ماتبعتلوش رقم واتساب الدعم: هو الرقم ده."

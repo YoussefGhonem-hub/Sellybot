@@ -7,7 +7,7 @@
   "use strict";
   var H, root, show = "new", data = null;
   var SHOW = [["new", "⏳ مستنية موافقتك"], ["approved", "✅ منشورة"], ["rejected", "❌ مرفوضة"], ["all", "الكل"]];
-  var VIA = { link: "من لينكه على الواتساب", login: "من حسابه على الموقع", app: "من التطبيق" };
+  var VIA = { link: "من لينكه على الواتساب", login: "من حسابه على الموقع", app: "من التطبيق", wa: "من واتساب Sellybot (رد على سيلّي)" };
   var CSS = '' +
     '.rv-top{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;margin-bottom:14px}@media (max-width:760px){.rv-top{grid-template-columns:1fr}}' +
     '.rv-sum{display:flex;gap:18px;align-items:center;flex-wrap:wrap}' +
@@ -37,7 +37,7 @@
         '<div class="rv-acts"><a class="btn ghost sm" href="reviews.html" target="_blank" rel="noopener">🔗 صفحة التقييمات ↗</a><button class="btn sm" type="button" id="rvAsk">✉️ ابعت للتجار رسالة التقييم</button></div></div>' +
       '<div class="row"><div class="seg" id="rvSeg">' + SHOW.map(function (s) { return '<button type="button" data-s="' + s[0] + '"' + (s[0] === show ? ' class="on"' : "") + ">" + s[1] + " (" + H.fmt(c[s[0]] || 0) + ")</button>"; }).join("") + "</div></div>" +
       '<div class="rv-list" id="rvList">' + (d.reviews.length ? d.reviews.map(item).join("") : '<div class="card rv-empty" style="grid-column:1/-1"><b>⭐</b>' + (show === "new" ? "مفيش تقييمات مستنية موافقتك دلوقتي." : "مفيش تقييمات هنا.") + "</div>") + "</div>" +
-      '<p class="hint" style="margin-top:12px">التاجر بيقيّم من «⭐ قيّم Sellybot» في لوحته أو التطبيق، أو من لينكه في رسالة التقييم من غير ما يدخل حسابه. أي تعديل منه بيرجّع التقييم يستنى موافقتك. اللي اختار «من غير اسم» بيظهر للناس «تاجر على Sellybot»، وانت بس اللي شايف هو مين.</p>';
+      '<p class="hint" style="margin-top:12px">التاجر بيقيّم من «⭐ قيّم Sellybot» في لوحته أو التطبيق، أو من لينكه في رسالة التقييم من غير ما يدخل حسابه، أو على واتساب Sellybot من رقمه (سيلّي يسأله النجوم ورأيه والاسم ويحفظه). أي تعديل منه بيرجّع التقييم يستنى موافقتك. اللي اختار «من غير اسم» بيظهر للناس «تاجر على Sellybot»، وانت بس اللي شايف هو مين.</p>';
     root.querySelector("#rvSeg").onclick = function (ev) { var b = ev.target.closest("[data-s]"); if (!b) return; show = b.dataset.s; load(); };
     root.querySelector("#rvAsk").onclick = function () { H.ask(); };
     root.querySelectorAll("[data-act]").forEach(function (b) { b.onclick = function () { act(b, +b.dataset.id, b.dataset.act); }; });

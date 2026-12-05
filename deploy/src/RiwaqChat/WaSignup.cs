@@ -341,7 +341,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
         }
 
         // our message: kept in the chat (the assistant reads it next time), then sent from the number it came to, in the background
-        static void Send(int storeId, string chatKey, string chat, int line, string text, string idem)
+        internal static void Send(int storeId, string chatKey, string chat, int line, string text, string idem)
         {
             HostingEnvironment.QueueBackgroundWorkItem(async ct =>
             {
@@ -359,7 +359,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
             });
         }
 
-        static async Task Say(string token, string from, string chat, int storeId, string chatKey, int line, string text, string idem)
+        internal static async Task Say(string token, string from, string chat, int storeId, string chatKey, int line, string text, string idem)
         {
             if (token == null || string.IsNullOrEmpty(from)) { WaTrace.Add(storeId, line, chatKey, "no_line", "سؤال إنشاء الحساب ماتبعتش: الرقم مش جاهز"); return; }
             long? mine;

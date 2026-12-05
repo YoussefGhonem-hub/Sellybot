@@ -79,7 +79,7 @@ namespace RiwaqChat
         }
 
         // the store(s) whose owner's number this is: the newest first
-        static List<StoreInfo> StoresOf(SqlConnection c, int siteId, string phone)
+        internal static List<StoreInfo> StoresOf(SqlConnection c, int siteId, string phone)
         {
             var l = new List<StoreInfo>(); var norm = Offers.Norm(phone); if (string.IsNullOrEmpty(norm) || norm.Length < 9) return l;
             var ids = new List<int>();
