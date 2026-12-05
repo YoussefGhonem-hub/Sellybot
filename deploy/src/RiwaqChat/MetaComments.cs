@@ -276,6 +276,10 @@ namespace RiwaqChat
                         catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627) { }
                 return null;
             }
+            // a Page commented (as a Page): Facebook never lets a Page get a private reply (#10903). For the hello after a public
+            // answer that's nothing wrong with the link, so no warning on the admin's card (the user, 2026-12-05). When the
+            // private message was the answer itself (no right to comment), it still says why it didn't go.
+            catch (MetaException ex) when (ex.Code == 10903 && perPerson) { return null; }
             catch (MetaException ex) { return ex.Message; }
         }
 

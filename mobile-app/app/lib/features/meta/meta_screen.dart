@@ -28,6 +28,39 @@ const _filterEmpty = {'pending': 'مفيش طلبات مستنية الربط �
 /// a settled ask whose Page was unlinked since: «اتفك الربط» (not counted with the linked ones), like askSt on the web
 String _askSt(Json a) => a.s('status') == 'done' && a.m('fb').mOrNull('link') == null ? 'off' : a.s('status');
 
+/// a link's warning («⚠️ الربط تم، بس …: why», the web's askWarn): a box the width of its place, the part before the first «: »
+/// bold, the reason under it. A sentence or two never goes in a Pill (the user, 2026-12-05).
+class LinkWarn extends StatelessWidget {
+  final String text;
+  const LinkWarn(this.text, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    final t = text.replaceFirst(RegExp(r'^⚠️\s*'), '');
+    final i = t.indexOf(': ');
+    final head = i > 0 && i <= 80 ? t.substring(0, i) : '';
+    // Facebook's English inside it between Unicode isolates, so it reads left to right as one piece (askWarn does the same)
+    final body = (head.isEmpty ? t : t.substring(i + 2))
+        .replaceAllMapped(RegExp(r'[A-Za-z(#][^\u0600-\u06FF«»]*[A-Za-z0-9).]'), (m) => '\u2068${m[0]}\u2069');
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: s.warn.withValues(alpha: .10),
+          border: BorderDirectional(start: BorderSide(color: s.warn, width: 3)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (head.isNotEmpty) Text('⚠️ $head', style: TextStyle(fontWeight: FontWeight.w700, color: s.ink, fontSize: 13, height: 1.5)),
+          if (head.isNotEmpty) const SizedBox(height: 2),
+          Text(head.isEmpty ? '⚠️ $body' : body, style: TextStyle(color: s.ink, fontSize: 13, height: 1.6)),
+        ]),
+      ),
+    );
+  }
+}
+
 /// just what names the Page (askShort): facebook.com/my.store → my.store, …/people/My-Store/615… → My-Store, profile.php?id=… → id …36711
 String _short(String u) {
   final s = u.trim();
@@ -316,9 +349,9 @@ class _MetaScreenState extends State<MetaScreen> {
       kids.add(Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
         Text(ln, style: const TextStyle(fontWeight: FontWeight.w600)),
         Pill('مربوط ✅', color: s.ok),
-        if (l.s('status').isNotEmpty) Pill(l.s('status'), color: s.warn),
         BusyButton('🔌 فك الربط', ghost: true, danger: true, onPressed: () => _unlink(a, ch, ln)),
       ]));
+      if (l.s('status').isNotEmpty) kids.addAll([const SizedBox(height: 8), LinkWarn(l.s('status'))]);
     } else if (!x.b('allowed')) {
       kids.add(Text('باقته مافيهاش ${_chName[ch]}', style: TextStyle(color: s.muted, fontSize: 13)));
     } else if (x.ls('choices').isNotEmpty) {
@@ -451,15 +484,17 @@ class _MetaScreenState extends State<MetaScreen> {
     final kids = <Widget>[Text(ch == 'fb' ? '💬 صفحة فيسبوك (مسنجر)' : '📸 حساب الإنستجرام', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)), const SizedBox(height: 8)];
     if (l != null) {
       final on = l.b('enabled');
+      final warn = on && l.s('status').isNotEmpty;   // the warning in its own box under the name (as the web's renderSite)
       final st = !on
           ? const Pill('متوقف')
-          : l.s('status').isNotEmpty
-              ? Pill(l.s('status'), color: s.warn)
+          : warn
+              ? null
               : !l.b('subscribed')
                   ? Pill('مش مشترك في الرسايل', color: s.warn)
                   : Pill('شغال ✅', color: s.ok);
       kids.addAll([
-        Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [Text(l.s('name').isEmpty ? l.s('id') : l.s('name'), style: const TextStyle(fontWeight: FontWeight.w600)), st]),
+        Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [Text(l.s('name').isEmpty ? l.s('id') : l.s('name'), style: const TextStyle(fontWeight: FontWeight.w600)), ?st]),
+        if (warn) ...[const SizedBox(height: 8), LinkWarn(l.s('status'))],
         const SizedBox(height: 4),
         Text('محادثات آخر ٧ أيام: ${fmt(x.i('chats7d'))}', style: TextStyle(color: s.muted, fontSize: 13)),
         const SizedBox(height: 10),
@@ -526,12 +561,13 @@ class _MetaScreenState extends State<MetaScreen> {
                         ]),
                       ),
                       const SizedBox(width: 8),
-                      !l.b('enabled')
-                          ? const Pill('متوقف')
-                          : l.s('status').isNotEmpty
-                              ? Flexible(child: Pill(l.s('status'), color: s.warn))
-                              : Pill('شغال ✅', color: s.ok),
+                      if (!l.b('enabled'))
+                        const Pill('متوقف')
+                      else if (l.s('status').isEmpty)
+                        Pill('شغال ✅', color: s.ok),
                     ]),
+                    // the warning under the name, the card's whole width (it was a long pill beside it)
+                    if (l.b('enabled') && l.s('status').isNotEmpty) ...[const SizedBox(height: 8), LinkWarn(l.s('status'))],
                     const SizedBox(height: 6),
                     InfoRow('المتجر',
                         child: Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, alignment: WrapAlignment.end, children: [

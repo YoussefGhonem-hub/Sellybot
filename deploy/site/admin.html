@@ -236,6 +236,7 @@
   .mt-site .ch{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
   .mt-site .ch .row{flex-wrap:wrap;gap:6px}
   .mt-site a.btn{text-decoration:none}
+  .mt-st{min-width:240px}.mt-st .ask-warn{max-width:460px}
   @media (max-width:1000px){.mt-site{grid-template-columns:1fr}}
   .mt-agent-f{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:6px}
   .mt-agent-f>div{flex:1;min-width:200px}.mt-agent-f>div.wide{flex:2;min-width:240px}
@@ -1614,9 +1615,10 @@
     $("mtState").textContent = !d.appId || !d.hasSecret ? "ناقص App ID أو Secret" : !d.igConfig ? "المسنجر جاهز · الإنستجرام ناقصه Configuration ID" : "جاهز ✅";
     var rows = d.links || [];
     $("mtRows").innerHTML = rows.length ? rows.map(function (l) {
-      var st = !l.enabled ? '<span class="pill">متوقف</span>' : l.status ? '<span class="pill warn">' + esc(l.status) + '</span>' : '<span class="pill ok">شغال ✅</span>';
+      // a warning is a sentence or two: the wrapping box (askWarn), never a one-line pill (it ran off the table, the user 2026-12-05)
+      var st = !l.enabled ? '<span class="pill">متوقف</span>' : l.status ? askWarn(l.status) : '<span class="pill ok">شغال ✅</span>';
       return "<tr><td>" + (l.channel === "fb" ? "💬 مسنجر" : "📸 إنستجرام") + '</td><td><span dir="auto">' + esc(l.name || l.account) + '</span><div class="hint ltr">' + esc(l.account) + "</div></td><td>" + esc(l.store) +
-        ' <span class="hint ltr">' + esc(l.slug) + "</span>" + (l.ownApp ? ' <span class="pill" title="مربوط بتطبيق Meta بتاع المتجر نفسه">تطبيقه</span>' : "") + "</td><td>" + st + "</td><td>" + (l.lastAt ? esc(new Date(l.lastAt).toLocaleString("ar-EG")) : "—") + "</td></tr>";
+        ' <span class="hint ltr">' + esc(l.slug) + "</span>" + (l.ownApp ? ' <span class="pill" title="مربوط بتطبيق Meta بتاع المتجر نفسه">تطبيقه</span>' : "") + '</td><td class="mt-st">' + st + "</td><td>" + (l.lastAt ? esc(new Date(l.lastAt).toLocaleString("ar-EG")) : "—") + "</td></tr>";
     }).join("") : '<tr><td colspan="5" class="hint">لسه محدش ربط صفحة أو حساب.</td></tr>';
     renderSite(d); renderAsks(d);
   }
@@ -1696,9 +1698,12 @@
     return '<div class="ask-src"><a dir="ltr" target="_blank" rel="noopener noreferrer" href="' + esc(url) + '" title="' + esc(url) + '">' + ic + '<span class="u">' + esc(text) + '</span><span class="go">↗</span></a></div>';
   }
   // a link's warning («⚠️ الربط تم، بس …: why»): the part before the first «:» as its title, the reason under it
+  // Facebook's own English («(#200) Permissions error: …») inside it goes between Unicode isolates (FSI … PDI), so it reads left
+  // to right as one piece instead of its brackets and numbers jumping around the Arabic (the app's _Warn does the same)
   function askWarn(t) {
-    t = String(t).replace(/^⚠️s*/, "");
+    t = String(t).replace(/^⚠️\s*/, "");
     var i = t.indexOf(": "), head = i > 0 && i <= 80 ? t.slice(0, i) : "", body = head ? t.slice(i + 2) : t;
+    body = body.replace(/[A-Za-z(#][^\u0600-\u06FF«»]*[A-Za-z0-9).]/g, "\u2068$&\u2069");
     return '<div class="ask-warn" role="note">' + (head ? "<b>⚠️ " + esc(head) + "</b><span>" + esc(body) + "</span>" : "<span>⚠️ " + esc(body) + "</span>") + "</div>";
   }
   // one channel's cell: linked / not in the plan / the Pages to pick from / «اربط» (a plain link: Facebook's login as our account)
@@ -1754,8 +1759,10 @@
     box.innerHTML = ["fb", "ig"].map(function (ch) {
       var x = site[ch] || {}, l = x.link, h = '<div class="ch" data-ch="' + ch + '"><b>' + NAME[ch] + "</b>";
       if (l) {
-        var st = !l.enabled ? '<span class="pill">متوقف</span>' : l.status ? '<span class="pill warn">' + esc(l.status) + "</span>" : !l.subscribed ? '<span class="pill warn">مش مشترك في الرسايل</span>' : '<span class="pill ok">شغال ✅</span>';
-        h += '<div><span dir="auto">' + esc(l.name || l.id) + "</span> " + st + '</div><div class="hint">محادثات آخر 7 أيام: ' + (x.chats7d || 0) + "</div>";
+        // the warning in its own wrapping box under the name (as a pill it ran into the next card, the user 2026-12-05)
+        var warn = l.enabled && l.status;
+        var st = !l.enabled ? '<span class="pill">متوقف</span>' : warn ? "" : !l.subscribed ? '<span class="pill warn">مش مشترك في الرسايل</span>' : '<span class="pill ok">شغال ✅</span>';
+        h += '<div><span dir="auto">' + esc(l.name || l.id) + "</span> " + st + "</div>" + (warn ? askWarn(l.status) : "") + '<div class="hint">محادثات آخر 7 أيام: ' + (x.chats7d || 0) + "</div>";
         h += '<div class="row">' + (l.chatUrl ? '<a class="btn ghost sm" target="_blank" rel="noopener" href="' + esc(l.chatUrl) + '">افتح وجرّب</a>' : "")
           + '<button class="btn ghost sm" type="button" data-do="enable" data-on="' + (l.enabled ? "0" : "1") + '">' + (l.enabled ? "إيقاف" : "تشغيل") + "</button>"
           + (!l.subscribed ? '<button class="btn ghost sm" type="button" data-do="resubscribe">اشترك في الرسايل تاني</button>' : "")
