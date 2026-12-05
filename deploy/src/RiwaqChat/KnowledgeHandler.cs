@@ -219,7 +219,7 @@ namespace RiwaqChat
                         byte[] data;
                         using (var ms = new MemoryStream()) { file.InputStream.CopyTo(ms); data = ms.ToArray(); }
                         int replace; int.TryParse(req.Form["replace"], out replace);   // «🔄 بدّله بالجديد»: the old copy goes once the new one is in
-                        var add = await AddFile(c, s, data, fileName, req.Form["title"], replace);
+                        var add = await AddFile(c, s, data, fileName, req.Form["title"], replace, null, 60, req.Headers["X-Sb-App"] != null ? "app" : "site");
                         if (add.Error != null) { Web.Error(res, add.Status, add.Code, add.Error); return; }
                         // a long PDF still being read (PdfReads.cs): the dashboard shows it reading and hears when it's in
                         if (add.Pending) { Web.Json(res, 200, new Dictionary<string, object> { { "pending", true }, { "readId", add.ReadId }, { "title", add.Title }, { "id", 0 }, { "chars", 0 } }); return; }
@@ -307,7 +307,8 @@ namespace RiwaqChat
         //   (PdfReads tells the owner there when a long PDF ends after the wait). A PDF is read in the background (PdfReads.cs): the
         //   answer waits up to `wait`, then Pending (the read goes on, ReadId), else the end as for any file, Partial = what was missing.
         public class FileAdd { public int Id, Chars, Status = 200, ReadId, Replaced; public bool Pending; public string Title, Type, Code, Error, Partial; }
-        public static async Task<FileAdd> AddFile(SqlConnection c, StoreInfo s, byte[] data, string fileName, string title, int replaceId = 0, string replyTo = null, int waitSec = 60)
+        //   source: where it came from, for «📕 ملفات PDF» in the admin (PdfKept.cs): site | app | whatsapp (a file with replyTo)
+        public static async Task<FileAdd> AddFile(SqlConnection c, StoreInfo s, byte[] data, string fileName, string title, int replaceId = 0, string replyTo = null, int waitSec = 60, string source = null)
         {
             var a = new FileAdd { Type = Extract.TypeOf(fileName) };
             Func<int, string, string, FileAdd> no = (st, code, msg) => { a.Status = st; a.Code = code; a.Error = msg; return a; };
@@ -321,28 +322,33 @@ namespace RiwaqChat
 
             // a PDF is read by code first (PdfText.cs: its letters, tables and Arabic put right, in a few seconds, no tokens); one it
             // can't read well (a scan, a font whose letters don't map) is read by Claude: from the plan's balance,
-            // and a few a day; in passes, in the background (PdfReads.cs)
+            // and a few a day; in passes, in the background (PdfReads.cs). One that doesn't go in whole is kept for the admin (PdfKept.cs);
+            // one read in full never is.
             if (a.Type == "pdf")
             {
                 if (!Web.Allow("kn-pdfcode:" + s.Id, 60, TimeSpan.FromHours(1))) return no(429, "rate_limited", "رفعت ملفات PDF كتير في الساعة دي. استنى شوية وجرّب تاني.");
+                string src = source ?? (replyTo != null ? "whatsapp" : "site"), codeWhy = null;
                 PdfText.Result pt = null;
                 try { pt = await Task.Run(() => PdfText.Read(data)); }
-                catch (Exception ex) { Log.Error(ex); }
-                if (pt != null) Log.Note("pdftext.log", s.Id + "\t" + pt.Pages + "p\t" + pt.Chars + "c\t" + pt.Ms + "ms\t" + pt.Loose + "loose\t" + (pt.Ok ? "code" : "ai:" + pt.Why));
+                catch (Exception ex) { Log.Error(ex); codeWhy = PdfKept.Oops(ex); }
+                if (pt != null) { PdfLog(s.Id, src, pt); if (!pt.Ok) codeWhy = pt.Why; }
+                int pages = pt != null ? pt.Pages : 0;
+                Func<int, string, string, FileAdd> kept = (st, code, msg) => { PdfKept.Keep(c, s.Id, data, fileName, a.Title, src, replyTo, pages, codeWhy, code, msg, replaceId); return no(st, code, msg); };
                 if (pt != null && pt.Ok)
                 {
                     var perr = CheckSize(c, s.Id, replaceId, pt.Text);
-                    if (perr != null) return no(400, "too_much", perr);
+                    if (perr != null) return kept(400, "too_much", perr);
                     var proom = Storage.CheckRoom(c, pt.Text.Length);
-                    if (proom != null) return no(507, "storage_full", proom);
+                    if (proom != null) return kept(507, "storage_full", proom);
                     a.Id = Insert(c, s.Id, a.Title, "pdf", fileName, pt.Text); a.Chars = pt.Text.Length;
                     if (replaceId > 0) a.Replaced = DropItem(c, s.Id, replaceId);
                     else if (replyTo != null) a.Replaced = DropSameName(c, s.Id, a.Id, fileName);
+                    PdfKept.Solved(c, s.Id, fileName);
                     return a;
                 }
-                if (Billing.LimitReached(c, s)) return no(403, "limit", "رصيد باقتك خلص الشهر ده، فمش هنقدر نقرا ملفات PDF. ارفعه Word أو نص، أو زوّد الرصيد.");
-                if (!Web.Allow("kn-pdf:" + s.Id, 10, TimeSpan.FromDays(1))) return no(429, "rate_limited", "قريت ١٠ ملفات PDF النهارده. كمّل بكرة، أو ارفع الملف Word أو نص.");
-                int rid = PdfReads.Begin(c, s, data, fileName, a.Title, replaceId, replyTo);
+                if (Billing.LimitReached(c, s)) return kept(403, "limit", "رصيد باقتك خلص الشهر ده، فمش هنقدر نقرا ملفات PDF. ارفعه Word أو نص، أو زوّد الرصيد.");
+                if (!Web.Allow("kn-pdf:" + s.Id, 10, TimeSpan.FromDays(1))) return kept(429, "rate_limited", "قريت ١٠ ملفات PDF النهارده. كمّل بكرة، أو ارفع الملف Word أو نص.");
+                int rid = PdfReads.Begin(c, s, data, fileName, a.Title, replaceId, replyTo, src, codeWhy, pages);
                 var d = await PdfReads.WaitFor(rid, TimeSpan.FromSeconds(waitSec));
                 if (d == null) { a.Pending = true; a.ReadId = rid; return a; }
                 if (d.Status == "failed") return no(d.Code == "storage_full" ? 507 : 400, d.Code, d.Note);
@@ -373,7 +379,7 @@ namespace RiwaqChat
         }
 
         // the files and texts an owner added (never a store system's synced data)
-        static bool IsFileItem(SqlConnection c, int storeId, int id)
+        internal static bool IsFileItem(SqlConnection c, int storeId, int id)
         {
             using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.KnowledgeItems WHERE Id=@id AND StoreId=@s AND SourceType IN ('text','txt','docx','xlsx','pdf')", "@id", id, "@s", storeId))
                 return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
@@ -393,6 +399,20 @@ namespace RiwaqChat
                 n = cmd.ExecuteNonQuery();
             if (n > 0) Db.BumpVersion(c, storeId);
             return n;
+        }
+
+        // App_Data\pdftext.log: every PDF, how the code read it (the admin's «📕 ملفات PDF» counts the last 7 days)
+        //   <time> <store> <source> <pages>p <chars>c <ms>ms <loose>loose code|ai:<why>
+        internal static void PdfLog(int storeId, string source, PdfText.Result pt)
+        {
+            try   // past 4 MB it starts again (the one before kept as pdftext.old.log)
+            {
+                var path = System.Web.Hosting.HostingEnvironment.MapPath("~/App_Data/pdftext.log");
+                if (path != null && File.Exists(path) && new FileInfo(path).Length > 4 * 1024 * 1024)
+                    lock (typeof(Log)) { var old = Path.ChangeExtension(path, ".old.log"); if (File.Exists(old)) File.Delete(old); File.Move(path, old); }
+            }
+            catch (Exception ex) { Log.Error(ex); }
+            Log.Note("pdftext.log", storeId + "\t" + source + "\t" + pt.Pages + "p\t" + pt.Chars + "c\t" + pt.Ms + "ms\t" + pt.Loose + "loose\t" + (pt.Ok ? "code" : "ai:" + pt.Why));
         }
 
         internal static int Insert(SqlConnection c, int storeId, string title, string type, string fileName, string content)

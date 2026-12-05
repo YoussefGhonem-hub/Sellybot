@@ -667,6 +667,7 @@
           <button data-go="cro"><span class="ic">🎯</span>من الإعلان للاشتراك <span class="count" id="croCount" hidden>0</span></button>
           <button data-go="mrev"><span class="ic">⭐</span>آراء التجار <span class="count" id="mrCount" hidden>0</span></button>
           <button data-go="support"><span class="ic">🎧</span>الدعم الفني <span class="count" id="tkCount" hidden>0</span></button>
+          <button data-go="pdfs"><span class="ic">📕</span>ملفات PDF <span class="count" id="pdCount" hidden>0</span></button>
         </div></div>
       </div>
       <div class="ng" data-g="money">
@@ -851,6 +852,7 @@
       <!-- «🔔 إشعار للأبلكيشن»: a notification to the merchants' phones and bells (admin-notify.js, AppNotify.cs) -->
       <section data-page="mnote" hidden><div id="mnRoot"></div></section>
       <section data-page="mrev" hidden><div id="mrRoot"></div></section>
+      <section data-page="pdfs" hidden><div id="pdRoot"></div></section>
 
       <!-- plans -->
       <section data-page="plans" hidden>
@@ -1452,10 +1454,11 @@
     $("pwWarn").hidden = !defaultPw;
     $("meName").textContent = name; $("meAv").textContent = initial(name);
     var want = (location.hash || "#home").slice(1);
-    go(["home", "money", "stores", "mphones", "mact", "cro", "mnote", "plans", "reqs", "subs", "support", "wa", "meta", "tg", "sc", "council", "shops", "posts", "settings"].indexOf(want) >= 0 ? want : "home");
+    go(["home", "money", "stores", "mphones", "mact", "cro", "mnote", "plans", "reqs", "subs", "support", "wa", "meta", "tg", "sc", "council", "shops", "posts", "settings", "pdfs"].indexOf(want) >= 0 ? want : "home");
     api("requests", null, "&status=pending").then(function (d) { rqBadge(d.pending); }).catch(function () {});
     bellLoad();
     api("reviews", null, "&status=new").then(function (d) { mrBadge((d.counts || {})["new"]); }).catch(function () {});   // «⭐ آراء التجار» waiting
+    api("pdf-kept", null, "&brief=1").then(function (d) { pdBadge(d.waiting); }).catch(function () {});   // «📕 ملفات PDF» waiting
     metaApi().then(function (d) { mtBadge(d.asksWaiting); }).catch(function () {});
     api("funnel", null, "&days=7&brief=1").then(croBadge).catch(function () {});   // «🎯 من الإعلان للاشتراك»: a problem → the bar on top + the count
     cnApi(null, null, "?count=1").then(function (d) { cnBadge(d.waiting); }).catch(function () {});
@@ -1475,6 +1478,7 @@
                  mphones: ["رسايل للتجار", "رقم كل تاجر، ورسالة ليهم من واتساب Sellybot"], mact: ["نشاط التجار", "مين بيدخل، كل قد إيه، من فين، وعمل إيه"], mrev: ["آراء التجار", "تقييمات التجار لـ Sellybot: انت بتوافق قبل ما تظهر في صفحة التقييمات"], mnote: ["ابعت إشعار للتجار", "إشعار يوصل موبايلات التجار وجرس لوحة التحكم (من 🔔 فوق)"], posts: ["النشر على فيسبوك وإنستجرام", "بوستات وفيديوهات على صفحة Sellybot وحسابه، دلوقتي أو في ميعاد"],
                  subs: ["الاشتراكات والإيرادات", "كل اشتراك اتسجل وفلوسه"], support: ["الدعم الفني", "تذاكر أصحاب المتاجر"], wa: ["سيرفر الواتساب", "السيرفر بتاعنا، وكل رقم لأي متجر"],
                  meta: ["مسنجر وإنستجرام", "تطبيق Meta الواحد، والصفحات والحسابات المربوطة"], tg: ["تيليجرام", "بوت Sellybot اللي بيعمل بوتات التجار، والبوتات المربوطة"], sc: ["💬 محادثاتي (SellyChat)", "التاجر وفريقه بيردّوا على كل القنوات من مكان واحد"], council: ["فكّر معانا", "التاجر يعرض فكرته، وبيدفع بالتوكنز لوحدها"], shops: ["المتاجر المؤجرة", "SellyStore: متجر باسم التاجر ولينكه"], settings: ["الإعدادات", "سعر الدولار، واتساب، وباسورد الإدارة"] };
+  TITLES.pdfs = ["ملفات PDF", "كل PDF اتقرا بالكود ولا راح للمساعد وليه، واللي ماتضافش كله تقراه تاني على حسابنا"];
   TITLES.cro = ["من الإعلان للاشتراك", "كل خطوة من أول زيارة لحد الدفع، وإيه اللي واقف وليه (بيتحسب لوحده)"];
   function moveInd() {
     var on = document.querySelector("#nav button.on"); $("navInd").style.opacity = on ? "" : "0"; if (!on) return;
@@ -1490,7 +1494,7 @@
     moveInd(); closeSide();
     if (history.replaceState) history.replaceState(null, "", "#" + page);
     window.scrollTo(0, 0);
-    ({ home: loadHome, money: loadMoney, stores: loadStores, mphones: function () { growth("phones", "mpRoot"); }, mact: function () { growth("activity", "maRoot"); }, cro: function () { croPage(); }, mrev: loadReviews, mnote: function () { notifyPage(); }, posts: loadPosts, plans: loadPlans, reqs: loadReqs, subs: loadSubs, support: loadTickets, wa: loadWa, meta: loadMeta, tg: loadTg, sc: loadSc, council: loadCouncil, shops: loadShops, settings: loadSettings })[page]();
+    ({ home: loadHome, money: loadMoney, stores: loadStores, mphones: function () { growth("phones", "mpRoot"); }, mact: function () { growth("activity", "maRoot"); }, cro: function () { croPage(); }, mrev: loadReviews, pdfs: loadPdfs, mnote: function () { notifyPage(); }, posts: loadPosts, plans: loadPlans, reqs: loadReqs, subs: loadSubs, support: loadTickets, wa: loadWa, meta: loadMeta, tg: loadTg, sc: loadSc, council: loadCouncil, shops: loadShops, settings: loadSettings })[page]();
   }
 
   // ---------- «👥 التجار» + the welcome message, in their own file (admin-growth.js) ----------
@@ -1541,6 +1545,20 @@
       SbReviews.open($("mrRoot"), { api: api, toast: toast, esc: esc, fmt: fmt, date: date, ago: ago, badge: mrBadge, openStore: function (id) { openStore(id); },
         // «✉️ ابعت للتجار رسالة التقييم»: «أرقام التجار» with the ready message that carries each one's {لينك التقييم}
         ask: function () { growthFile().then(function () { SbGrowth.idea = "rate"; go("mphones"); }).catch(function (e) { toast(e.message, true); }); } });
+    }).catch(function (e) { toast(e.message, true); });
+  }
+
+  // ---------- «📕 ملفات PDF»: every PDF read by code or sent to the assistant and why; the ones that didn't go in whole, read again
+  // on Sellybot's own balance (admin-pdf.js, PdfKept.cs) ----------
+  function pdBadge(n) { $("pdCount").textContent = fmt(n || 0); $("pdCount").hidden = !n; ngSum(); }
+  var pdFile = null;
+  function loadPdfs() {
+    pdFile = pdFile || new Promise(function (ok, no) {
+      var s = document.createElement("script"); s.src = "admin-pdf.js?v=1"; s.onload = ok; s.onerror = function () { pdFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
+    });
+    pdFile.then(function () {
+      SbPdf.open($("pdRoot"), { api: api, toast: toast, esc: esc, fmt: fmt, date: date, ago: ago, badge: pdBadge, openStore: function (id) { openStore(id); },
+        fileUrl: function (id) { return API + "pdf-file&id=" + id; } });
     }).catch(function (e) { toast(e.message, true); });
   }
 

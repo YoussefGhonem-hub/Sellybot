@@ -1028,7 +1028,12 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                         case "selly-capi": if (post) SellyAds.Save(c, b, res); else Web.Json(res, 200, SellyAds.Status(c)); return;   // «📣 قياس تسجيلات Sellybot» (SellyAds.cs)
                         case "apns-test": if (!post) break; Apns.Test(c, adminId.Value, res); return;
                         case "overview": Web.Json(res, 200, Overview(c)); return;
-                        case "jobs": Web.Json(res, 200, Jobs.Stats(c)); return;   // «⏱️ الشغل التلقائي» (Jobs.cs)
+                        case "jobs": Web.Json(res, 200, Jobs.Stats(c)); return;
+                        // «📕 ملفات PDF» (PdfKept.cs): the PDFs that didn't go in whole, why, read again on our balance, the file, delete
+                        case "pdf-kept": Web.Json(res, 200, PdfKept.Admin(c, req.QueryString["brief"] == "1")); return;
+                        case "pdf-file": PdfKept.Serve(c, req, res); return;
+                        case "pdf-reread": if (!post) break; PdfKept.Reread(c, b, res); return;
+                        case "pdf-delete": if (!post) break; PdfKept.Delete(c, b, res); return;   // «⏱️ الشغل التلقائي» (Jobs.cs)
                         case "money": Web.Json(res, 200, Finance.Report(c)); return;   // «💰 المكسب والتكلفة» (Finance.cs)
                         case "money-settings": if (!post) break; Finance.Save(c, b, res); return;
                         case "plans": Web.Json(res, 200, new Dictionary<string, object> { { "plans", Billing.Plans(c, true).Select(p => Billing.PlanJson(c, p, true)).ToList() }, { "usdRate", Billing.UsdRate(c) } }); return;

@@ -8,7 +8,8 @@
 //   - It ends with the whole file in «🎓 علّم مساعدك», or with the part that was read when it stopped early (MaxPasses, the plan's
 //     balance, three failed passes in a row): then the owner is told plainly, and to send the Excel / Word instead.
 // Each pass is charged to the plan's balance like any PDF; the file is cached for the later passes (a tenth of the price).
-// The file itself is dropped when the read ends; the row stays 3 days for the dashboard's note.
+// The file itself is dropped from here when the read ends (one that ended short is kept on disk for the admin: PdfKept.cs); the
+// row stays 3 days for the dashboard's note.
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -31,7 +32,10 @@ BEGIN
     Fails INT NOT NULL DEFAULT 0, Status NVARCHAR(12) NOT NULL DEFAULT 'reading', Note NVARCHAR(600) NULL, ItemId INT NULL, Chars INT NULL,
     CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(), BeatAt DATETIME2 NULL, DoneAt DATETIME2 NULL);
   CREATE INDEX IX_PdfReads_Store ON dbo.PdfReads(StoreId, Id DESC);
-END";
+END
+-- 2026-12-05 «📕 ملفات PDF» (PdfKept.cs): where the file came from, why the code didn't read it, and a read again from the admin (Ours)
+IF COL_LENGTH('dbo.PdfReads', 'KeptId') IS NULL
+  ALTER TABLE dbo.PdfReads ADD Source NVARCHAR(12) NULL, CodeWhy NVARCHAR(300) NULL, Pages INT NULL, KeptId INT NULL, Ours BIT NOT NULL CONSTRAINT DF_PdfReads_Ours DEFAULT 0;";
         public static void Ensure(SqlConnection c) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); }
 
         public const int MaxPasses = 12;   // 12 passes of 32,000 words-pieces: far beyond any price list
@@ -43,13 +47,19 @@ END";
         static readonly ConcurrentDictionary<int, TaskCompletionSource<Done>> Waiting = new ConcurrentDictionary<int, TaskCompletionSource<Done>>();
 
         // ---------- the start (KnowledgeHandler.AddFile) ----------
-        public static int Begin(SqlConnection c, StoreInfo s, byte[] pdf, string fileName, string title, int replaceId, string replyTo)
+        //   source: site | app | whatsapp | admin; codeWhy, pages: what the code made of it (PdfKept keeps the file if the read ends short);
+        //   keptId: the admin's «🔁 اقراه تاني» (PdfKept.cs): on Sellybot's own balance, never the store's, and nobody waits for it
+        public static int Begin(SqlConnection c, StoreInfo s, byte[] pdf, string fileName, string title, int replaceId, string replyTo,
+                                string source = null, string codeWhy = null, int pages = 0, int keptId = 0)
         {
             int id;
-            using (var cmd = Db.Cmd(c, "INSERT INTO dbo.PdfReads(StoreId, FileName, Title, ReplaceId, ReplyTo, Pdf) OUTPUT INSERTED.Id VALUES (@s, @f, @t, @r, @to, @p)",
-                "@s", s.Id, "@f", Cut(fileName, 260), "@t", Cut(title, 200), "@r", replaceId > 0 ? (object)replaceId : DBNull.Value, "@to", (object)replyTo ?? DBNull.Value, "@p", pdf))
+            using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.PdfReads(StoreId, FileName, Title, ReplaceId, ReplyTo, Pdf, Source, CodeWhy, Pages, KeptId, Ours) OUTPUT INSERTED.Id
+                                         VALUES (@s, @f, @t, @r, @to, @p, @src, @w, @pg, @k, @o)",
+                "@s", s.Id, "@f", Cut(fileName, 260), "@t", Cut(title, 200), "@r", replaceId > 0 ? (object)replaceId : DBNull.Value, "@to", (object)replyTo ?? DBNull.Value, "@p", pdf,
+                "@src", (object)source ?? DBNull.Value, "@w", (object)Cut(codeWhy, 300) ?? DBNull.Value, "@pg", pages > 0 ? (object)pages : DBNull.Value,
+                "@k", keptId > 0 ? (object)keptId : DBNull.Value, "@o", keptId > 0))
                 id = Convert.ToInt32(cmd.ExecuteScalar());
-            Waiting[id] = new TaskCompletionSource<Done>(TaskCreationOptions.RunContinuationsAsynchronously);
+            if (keptId == 0) Waiting[id] = new TaskCompletionSource<Done>(TaskCreationOptions.RunContinuationsAsynchronously);
             Kick(id);
             return id;
         }
@@ -79,7 +89,10 @@ END";
                 using (var cmd = Db.Cmd(c, "SELECT TOP 5 Id FROM dbo.PdfReads WHERE Status='reading' AND (BeatAt IS NULL OR BeatAt < DATEADD(SECOND, -@st, SYSUTCDATETIME())) ORDER BY Id", "@st", (int)Stale.TotalSeconds))
                 using (var r = cmd.ExecuteReader()) while (r.Read()) ids.Add((int)r[0]);
                 if (new Random().Next(50) == 0)
+                {
                     using (var cmd = Db.Cmd(c, "DELETE FROM dbo.PdfReads WHERE Status<>'reading' AND DoneAt < DATEADD(DAY, -3, SYSUTCDATETIME())")) cmd.ExecuteNonQuery();
+                    PdfKept.Trim(c);   // the kept files' 30 days and 500 MB
+                }
             }
             foreach (var id in ids) { if (ct.IsCancellationRequested) return; await Work(id, ct); }
         }
@@ -89,18 +102,18 @@ END";
         {
             try
             {
-                int storeId, passes, fails; byte[] pdf; string text;
+                int storeId, passes, fails; byte[] pdf; string text; bool ours;
                 using (var c = Db.Open())
                 {
                     // claim it: one worker at a time (a beat older than Stale means its worker is gone)
                     using (var cmd = Db.Cmd(c, "UPDATE dbo.PdfReads SET BeatAt=SYSUTCDATETIME() WHERE Id=@i AND Status='reading' AND (BeatAt IS NULL OR BeatAt < DATEADD(SECOND, -@st, SYSUTCDATETIME()))",
                         "@i", id, "@st", (int)Stale.TotalSeconds))
                         if (cmd.ExecuteNonQuery() == 0) return;
-                    using (var cmd = Db.Cmd(c, "SELECT StoreId, Pdf, Body, Passes, Fails FROM dbo.PdfReads WHERE Id=@i", "@i", id))
+                    using (var cmd = Db.Cmd(c, "SELECT StoreId, Pdf, Body, Passes, Fails, Ours FROM dbo.PdfReads WHERE Id=@i", "@i", id))
                     using (var r = cmd.ExecuteReader())
                     {
                         if (!r.Read()) return;
-                        storeId = (int)r["StoreId"]; pdf = r["Pdf"] as byte[]; text = r["Body"] as string ?? ""; passes = (int)r["Passes"]; fails = (int)r["Fails"];
+                        storeId = (int)r["StoreId"]; pdf = r["Pdf"] as byte[]; text = r["Body"] as string ?? ""; passes = (int)r["Passes"]; fails = (int)r["Fails"]; ours = (bool)r["Ours"];
                     }
                 }
                 while (true)
@@ -112,7 +125,7 @@ END";
                         s = Db.StoreById(c, storeId);
                         if (s == null || pdf == null) { Finish(c, id, "failed", null, "unreadable"); return; }
                         if (passes >= MaxPasses) { Finish(c, id, "partial", "الملف طويل جدًا، فاتقرا منه أول " + N(text.Length) + " حرف بس.", null); return; }
-                        if (passes > 0 && Billing.LimitReached(c, s)) { Finish(c, id, "partial", "رصيد باقتك خلص وإحنا بنقرا الملف، فاتقرا منه أول " + N(text.Length) + " حرف بس.", null); return; }
+                        if (passes > 0 && !ours && Billing.LimitReached(c, s)) { Finish(c, id, "partial", "رصيد باقتك خلص وإحنا بنقرا الملف، فاتقرا منه أول " + N(text.Length) + " حرف بس.", null); return; }
                     }
                     Claude.ExtractResult r;
                     try { r = await Claude.PdfPass(pdf, Tail(text), ct); }
@@ -142,7 +155,9 @@ END";
                     passes++; fails = 0;
                     using (var c = Db.Open())
                     {
-                        Db.AddUsage(c, storeId, 0, r.In, r.CacheRead, r.CacheWrite, r.Out);
+                        // the admin's read again is Sellybot's own cost (its own store, «المكسب والتكلفة»), never the store's balance
+                        int payer = ours ? Payer(c) : storeId;
+                        if (payer > 0) Db.AddUsage(c, payer, 0, r.In, r.CacheRead, r.CacheWrite, r.Out);
                         using (var cmd = Db.Cmd(c, "UPDATE dbo.PdfReads SET Body=@b, Passes=@p, Fails=0, BeatAt=SYSUTCDATETIME() WHERE Id=@i", "@b", text, "@p", passes, "@i", id)) cmd.ExecuteNonQuery();
                         if (!r.Full) { Finish(c, id, "done", null, null); return; }
                         if (chunk.Length == 0) { Finish(c, id, "partial", "جزء من الملف ماتقراش، فاتقرا منه أول " + N(text.Length) + " حرف بس.", null); return; }   // no progress: stop, don't loop
@@ -151,6 +166,8 @@ END";
             }
             catch (Exception ex) { Log.Error(ex); }
         }
+
+        static int Payer(SqlConnection c) { var own = Db.StoreBySlug(c, SiteBot.Slug); return own != null ? own.Id : 0; }
 
         // the last lines written, for the next pass to go on after them
         static string Tail(string text)
@@ -176,13 +193,15 @@ END";
         // ---------- the end ----------
         static void Finish(SqlConnection c, int id, string status, string note, string code)
         {
-            int storeId, replaceId; string fileName, title, replyTo, text;
-            using (var cmd = Db.Cmd(c, "SELECT StoreId, FileName, Title, ReplaceId, ReplyTo, Body FROM dbo.PdfReads WHERE Id=@i", "@i", id))
+            int storeId, replaceId, keptId, pages; string fileName, title, replyTo, text, source, codeWhy; byte[] pdf;
+            using (var cmd = Db.Cmd(c, "SELECT StoreId, FileName, Title, ReplaceId, ReplyTo, Body, Pdf, Source, CodeWhy, Pages, KeptId FROM dbo.PdfReads WHERE Id=@i", "@i", id))
             using (var r = cmd.ExecuteReader())
             {
                 if (!r.Read()) return;
                 storeId = (int)r["StoreId"]; fileName = (string)r["FileName"]; title = (string)r["Title"];
                 replaceId = r["ReplaceId"] is int ? (int)r["ReplaceId"] : 0; replyTo = r["ReplyTo"] as string; text = (r["Body"] as string ?? "").Trim();
+                pdf = r["Pdf"] as byte[]; source = r["Source"] as string; codeWhy = r["CodeWhy"] as string;
+                pages = r["Pages"] is int ? (int)r["Pages"] : 0; keptId = r["KeptId"] is int ? (int)r["KeptId"] : 0;
             }
             var d = new Done { Status = status, Title = title };
             if (status != "failed" && text.Length == 0) { status = "failed"; code = "empty"; }
@@ -200,7 +219,7 @@ END";
                 {
                     d.ItemId = KnowledgeHandler.Insert(c, storeId, title, "pdf", fileName, text); d.Chars = text.Length;
                     if (replaceId > 0) d.Replaced = KnowledgeHandler.DropItem(c, storeId, replaceId);
-                    else if (replyTo != null) d.Replaced = KnowledgeHandler.DropSameName(c, storeId, d.ItemId, fileName);
+                    else if (replyTo != null || keptId > 0) d.Replaced = KnowledgeHandler.DropSameName(c, storeId, d.ItemId, fileName);
                     d.Note = status == "partial" ? note + " " + ExcelTip : null;
                 }
             }
@@ -209,13 +228,25 @@ END";
                 "@st", status, "@n", (object)Cut(d.Note, 600) ?? DBNull.Value, "@it", d.ItemId > 0 ? (object)d.ItemId : DBNull.Value, "@ch", d.Chars, "@i", id))
                 cmd.ExecuteNonQuery();
 
+            // «📕 ملفات PDF» (PdfKept.cs): a file read in full is never kept; one that ended short is, for the admin to see and read again
+            if (keptId > 0)
+            {
+                if (status == "done") PdfKept.Done(c, keptId, "ai", "اتقرا كله بالمساعد على حسابنا (" + N(d.Chars) + " حرف) واتضاف لداتا التاجر.");
+                else PdfKept.Short(c, keptId, "المساعد كمان " + (status == "partial" ? "قرا جزء بس: " : "ماقدرش: ") + d.Note, d.ItemId);
+                if (status != "done") return;   // the owner isn't bothered with our tries
+            }
+            else if (status == "done") PdfKept.Solved(c, storeId, fileName);
+            else PdfKept.Keep(c, storeId, pdf, fileName, title, source ?? (replyTo != null ? "whatsapp" : "site"), replyTo, pages, codeWhy,
+                              status == "partial" ? "partial" : d.Code, d.Note, d.ItemId > 0 ? d.ItemId : replaceId);
+
             TaskCompletionSource<Done> t;
             if (Waiting.TryRemove(id, out t)) { t.TrySetResult(d); return; }   // the upload is still waiting: it answers
-            Tell(storeId, id, replyTo, d);
+            Tell(storeId, id.ToString(CultureInfo.InvariantCulture), replyTo, d);
         }
 
         // nobody waited for the end: the owner hears it where the file came from
-        static void Tell(int storeId, int id, string replyTo, Done d)
+        //   id: the read's id (a read again from the admin: "k" + PdfKept's id)
+        internal static void Tell(int storeId, string id, string replyTo, Done d)
         {
             string head = d.Status == "done" ? "✅ «" + d.Title + "» اتقرا كله واتضاف لـ«🎓 علّم مساعدك» (" + N(d.Chars) + " حرف)."
                         : d.Status == "partial" ? "⚠️ «" + d.Title + "» اتضاف لـ«🎓 علّم مساعدك» بس ناقص: " + d.Note
@@ -234,7 +265,7 @@ END";
         {
             var list = new List<Dictionary<string, object>>();
             using (var cmd = Db.Cmd(c, @"SELECT TOP 10 Id, Title, Status, Note, Passes, LEN(Body) AS Got, CreatedAt FROM dbo.PdfReads WHERE StoreId=@s
-                                         AND (Status='reading' OR (Status IN ('partial','failed') AND DoneAt > DATEADD(DAY, -2, SYSUTCDATETIME()))) ORDER BY Id DESC", "@s", storeId))
+                                         AND Ours=0 AND (Status='reading' OR (Status IN ('partial','failed') AND DoneAt > DATEADD(DAY, -2, SYSUTCDATETIME()))) ORDER BY Id DESC", "@s", storeId))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
                     list.Add(new Dictionary<string, object> { { "id", r["Id"] }, { "title", r["Title"] }, { "status", r["Status"] }, { "note", r["Note"] as string ?? "" },
