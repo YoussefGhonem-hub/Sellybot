@@ -72,7 +72,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.AppSettings WHERE [Key] = 'FunnelSince')
         // ---- one store, as the funnel sees it ----
         class Row
         {
-            public int Id; public string Name, Slug, Src;
+            public int Id; public string Name, Slug, Src, Phone;
             public DateTime Created; public DateTime? TrialAt, DataAt, TrialEnds;
             public bool HasPlan, StoreLinked, Wa, WaTried, Fb, Ig, Tg, Answered, Asked, Paid; public decimal PaidEgp;
             public bool Data { get { return DataAt.HasValue || StoreLinked; } }
@@ -85,7 +85,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.AppSettings WHERE [Key] = 'FunnelSince')
         {
             var list = new List<Row>();
             string trialDays = Billing.TrialDaysSql(c, "s.CreatedAt");
-            using (var cmd = Db.Cmd(c, @"SELECT s.Id, s.Name, s.Slug, s.CreatedAt, s.TrialAt, s.PlanId, s.AdIp, CASE WHEN s.AdFbc IS NULL THEN 0 ELSE 1 END AS Fbc,
+            using (var cmd = Db.Cmd(c, @"SELECT s.Id, s.Name, s.Slug, s.OwnerPhone, s.CreatedAt, s.TrialAt, s.PlanId, s.AdIp, CASE WHEN s.AdFbc IS NULL THEN 0 ELSE 1 END AS Fbc,
   CASE WHEN ISNULL(s.WaNumber, '') <> '' THEN 1 ELSE 0 END AS Wa, CASE WHEN s.WaInstance IS NOT NULL THEN 1 ELSE 0 END AS WaTried,
   CASE WHEN ISNULL(s.ShopifyDomain, '') <> '' OR ISNULL(s.ShopifyShop, '') <> '' OR s.EoKey IS NOT NULL OR s.WooKey IS NOT NULL THEN 1 ELSE 0 END AS StoreLinked,
   (SELECT MIN(x.At) FROM (SELECT MIN(k.CreatedAt) AS At FROM dbo.KnowledgeItems k WHERE k.StoreId = s.Id
@@ -107,7 +107,7 @@ WHERE s.IsAdmin = 0 AND s.ParentId IS NULL AND s.CreatedAt >= @a
                 {
                     var w = new Row
                     {
-                        Id = (int)r["Id"], Name = r["Name"] as string ?? "", Slug = r["Slug"] as string ?? "",
+                        Id = (int)r["Id"], Name = r["Name"] as string ?? "", Slug = r["Slug"] as string ?? "", Phone = r["OwnerPhone"] as string ?? "",
                         Created = DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc),
                         TrialAt = r["TrialAt"] is DateTime ? (DateTime?)DateTime.SpecifyKind((DateTime)r["TrialAt"], DateTimeKind.Utc) : null,
                         DataAt = r["DataAt"] is DateTime ? (DateTime?)DateTime.SpecifyKind((DateTime)r["DataAt"], DateTimeKind.Utc) : null,
@@ -248,6 +248,33 @@ WHERE s.IsAdmin = 0 AND s.ParentId IS NULL AND s.CreatedAt >= @a
             d["ended"] = new Dictionary<string, object> { { "n", ended.Count }, { "asked", ended.Count(x => x.Asked || x.Paid) }, { "paid", ended.Count(x => x.Paid) }, { "noData", ended.Count(x => !x.Data) } };
             d["waits"] = new Dictionary<string, object> { { "plan", planWait }, { "planHours", Math.Round(planOldest) }, { "meta", metaWait }, { "metaHours", Math.Round(metaOldest) } };
             return d;
+        }
+
+        // «📅 اللي سجّلوا يوم بيوم» on the admin's home (the user, 2026-12-05: «في الصفحه الرئيسيه عند الادمن عايزك تعمل ارقام اللي سجلو يوميا»):
+        // the same people this page counts (no tests, no second stores), per Cairo day, with who they are and how far they got.
+        public static Dictionary<string, object> Signups(SqlConnection c, int days)
+        {
+            if (days < 7) days = 7; if (days > 31) days = 31;
+            var nowUtc = DateTime.UtcNow; var today = Cairo(nowUtc).Date; var fromDay = today.AddDays(1 - days);
+            var rows = Load(c, UtcOf(fromDay)).OrderByDescending(x => x.Created).ToList();
+            var list = new List<object>();
+            for (var day = fromDay; day <= today; day = day.AddDays(1))
+            {
+                DateTime a = UtcOf(day), b = UtcOf(day.AddDays(1));
+                var g = rows.Where(x => x.Created >= a && x.Created < b).ToList();
+                list.Add(new Dictionary<string, object> {
+                    { "day", Day(day) }, { "label", ArDay(day) }, { "n", g.Count },
+                    { "fb", g.Count(x => x.Src == "fb") }, { "web", g.Count(x => x.Src == "web") }, { "other", g.Count(x => x.Src == "other") },
+                    { "trial", g.Count(x => x.TrialAt.HasValue) }, { "paid", g.Count(x => x.Paid) },
+                    { "people", g.Select(x => new Dictionary<string, object> {
+                        { "id", x.Id }, { "name", x.Name }, { "slug", x.Slug }, { "phone", x.Phone }, { "at", Iso(x.Created) }, { "src", x.Src },
+                        { "trial", x.TrialAt.HasValue }, { "data", x.Data }, { "linked", x.Linked }, { "asked", x.Asked }, { "paid", x.Paid } }).ToList() } });
+            }
+            DateTime todayUtc = UtcOf(today), yestUtc = UtcOf(today.AddDays(-1)), weekUtc = UtcOf(today.AddDays(-6));
+            return new Dictionary<string, object> {
+                { "days", list }, { "today", rows.Count(x => x.Created >= todayUtc) }, { "yesterday", rows.Count(x => x.Created >= yestUtc && x.Created < todayUtc) },
+                { "week", rows.Count(x => x.Created >= weekUtc) }, { "total", rows.Count },
+            };
         }
 
         static Dictionary<string, object> Step(string key, string label, int n, int? of)

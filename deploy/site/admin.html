@@ -209,6 +209,21 @@
   .up{color:var(--ok)} .down{color:var(--err)}
   .grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-bottom:16px}
   .grid2b{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+  .su-card{margin-bottom:16px}
+  .su-bars{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;align-items:end;height:150px;margin-top:12px;direction:ltr}
+  .su-bar{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%;cursor:pointer;border-radius:10px;padding:4px 0}
+  .su-bar:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .su-bar b{font-size:13px;font-weight:700;color:var(--ink)}
+  .su-bar b.z{color:var(--muted);font-weight:400}
+  .su-bar i{display:block;width:70%;max-width:34px;min-height:3px;border-radius:7px 7px 3px 3px;background:color-mix(in srgb,var(--brand) 32%,var(--card));transition:height .5s ease}
+  .su-bar span{font-size:11px;color:var(--muted);white-space:nowrap;line-height:1.2}
+  .su-bar:hover i{background:color-mix(in srgb,var(--brand) 55%,var(--card))}
+  .su-bar.on i{background:linear-gradient(var(--brand2),var(--brand))}
+  .su-bar.on span{color:var(--brand);font-weight:700}
+  .su-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:20px 0 2px;font-weight:600}
+  .su-head .meta{font-weight:400;font-size:12px;color:var(--muted)}
+  .su-list-pills{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+  @media (max-width:560px){.su-bars{gap:3px;height:130px}.su-bar b{font-size:11px}.su-bar span{font-size:10px}.su-list-pills{max-width:42%}}
   /* «المكسب والتكلفة» */
   .fn-box{margin-bottom:16px}
   [data-page=money] .grid2b > *,[data-page=money] .card,.fn-calc > *{min-width:0}   /* a wide table scrolls inside its card instead of widening the page */
@@ -782,6 +797,14 @@
       <!-- home -->
       <section data-page="home">
         <div class="kpis" id="kpis"></div>
+        <!-- «📅 اللي سجّلوا يوم بيوم»: the last 14 Cairo days, tap a day to see who (Funnel.Signups, in the overview) -->
+        <div class="card anim su-card" style="animation-delay:.1s">
+          <div class="row"><h3>📅 اللي سجّلوا يوم بيوم</h3><span class="space"></span><button class="btn ghost sm" data-go="cro">من الإعلان للاشتراك</button></div>
+          <p class="sub" id="suSub">آخر 14 يوم</p>
+          <div class="su-bars" id="suBars" role="group" aria-label="عدد اللي سجّلوا كل يوم"></div>
+          <div class="su-head" id="suHead"></div>
+          <div class="list" id="suList"></div>
+        </div>
         <div class="grid2">
           <div class="card anim" style="animation-delay:.15s">
             <div class="row"><h3>الإيرادات مقابل تكلفة Claude</h3><span class="space"></span>
@@ -2892,6 +2915,7 @@
     }).join("");
     $("kpis").querySelectorAll(".k-val").forEach(function (el, i) { countUp(el, Number(el.dataset.v), K[i].f); });
     drawChart(o.series);
+    suDraw(o.signups);
     $("topStores").innerHTML = o.topStores.length ? o.topStores.map(function (s) {
       var p = usePct(s);
       return '<div class="li"><div class="mini-av">' + esc(initial(s.name)) + '</div><div class="grow"><div class="ttl">' + esc(s.name) + '</div>' +
@@ -2905,6 +2929,51 @@
       return '<div class="li click" style="cursor:pointer" data-ticket="' + t.id + '"><div class="mini-av" style="background:linear-gradient(135deg,#3b7dd8,#6ea8ff)">💬</div><div class="grow"><div class="ttl">' + esc(t.subject) + '</div><div class="meta">' + esc(t.store) + ' · ' + ago(t.updated) + '</div></div>' + tkPill(t.status) + '</div>';
     }).join("") : '<div class="empty"><span class="e-ic">🎉</span>مفيش تذاكر مستنية</div>';
     $("recentTickets").querySelectorAll("[data-ticket]").forEach(function (el) { el.onclick = function () { state.ticketId = +el.dataset.ticket; state.tkFilter = "all"; go("support"); }; });
+  }
+  // ---------- «📅 اللي سجّلوا يوم بيوم» (Funnel.Signups) ----------
+  var SU_SRC = { fb: "📣 إعلان فيسبوك", web: "🌐 من الموقع", other: "📱 الأبلكيشن أو الواتساب" };
+  function suDraw(su) {
+    state.su = su;
+    if (!su) { $("suSub").textContent = "مقدرناش نجيب التسجيلات دلوقتي. جرّب تفتح الصفحة تاني."; $("suBars").innerHTML = ""; $("suHead").innerHTML = ""; $("suList").innerHTML = ""; return; }
+    $("suSub").textContent = "النهارده " + fmt(su.today) + " · امبارح " + fmt(su.yesterday) + " · آخر " + fmt(7) + " أيام " + fmt(su.week) + " · آخر " + fmt(14) + " يوم " + fmt(su.total) + " (من غير الحسابات التجريبية والمتجر التاني)";
+    var days = su.days || [], max = 1;
+    days.forEach(function (d) { max = Math.max(max, d.n); });
+    if (!state.suDay || !days.some(function (d) { return d.day === state.suDay; })) state.suDay = days.length ? days[days.length - 1].day : null;
+    $("suBars").innerHTML = days.map(function (d, i) {
+      var today = i === days.length - 1, h = d.n ? Math.max(8, Math.round(100 * d.n / max)) : 0;
+      return '<button type="button" class="su-bar' + (d.day === state.suDay ? " on" : "") + '" data-day="' + d.day + '" aria-pressed="' + (d.day === state.suDay) + '" aria-label="' + esc(d.label + ": " + d.n) + '">' +
+        '<b class="' + (d.n ? "" : "z") + '">' + fmt(d.n) + '</b><i data-h="' + h + '" style="height:0"></i><span>' + (today ? "النهارده" : fmt(Number(d.day.slice(8)))) + '</span></button>';
+    }).join("");
+    var hBox = $("suBars").clientHeight - 52;
+    requestAnimationFrame(function () { setTimeout(function () { $("suBars").querySelectorAll("i[data-h]").forEach(function (i) { i.style.height = Math.max(3, Math.round(hBox * i.dataset.h / 100)) + "px"; }); }, 60); });
+    $("suBars").querySelectorAll(".su-bar").forEach(function (b) { b.onclick = function () {
+      state.suDay = b.dataset.day;
+      $("suBars").querySelectorAll(".su-bar").forEach(function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
+      suPeople();
+    }; });
+    suPeople();
+  }
+  function suPeople() {
+    var d = (state.su.days || []).filter(function (x) { return x.day === state.suDay; })[0];
+    if (!d) { $("suHead").innerHTML = ""; $("suList").innerHTML = ""; return; }
+    var wd = new Date(d.day + "T12:00:00Z").toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+    var parts = [];
+    if (d.fb) parts.push(SU_SRC.fb + " " + fmt(d.fb)); if (d.web) parts.push(SU_SRC.web + " " + fmt(d.web)); if (d.other) parts.push(SU_SRC.other + " " + fmt(d.other));
+    $("suHead").innerHTML = '<span>' + esc(wd) + ': ' + (d.n ? fmt(d.n) + (d.n === 1 ? " سجّل" : " سجّلوا") : "محدش سجّل") + '</span>' + (parts.length ? '<span class="meta">' + esc(parts.join(" · ")) + '</span>' : '');
+    $("suList").innerHTML = d.people.length ? d.people.map(function (x) {
+      var at = new Date(x.at).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo" });
+      var pills = [];
+      if (x.paid) pills.push('<span class="pill ok">💎 دفع</span>');
+      else if (x.asked) pills.push('<span class="pill warn">📥 طلب باقة</span>');
+      if (x.trial && !x.paid) pills.push('<span class="pill brand">🎁 بيجرّب</span>');
+      if (x.linked) pills.push('<span class="pill info">🔗 ربط قناة</span>');
+      else if (x.data) pills.push('<span class="pill">📚 ضاف داتا</span>');
+      if (!pills.length) pills.push('<span class="pill">لسه مابدأش</span>');
+      return '<div class="li"><div class="mini-av">' + esc(initial(x.name)) + '</div><div class="grow"><div class="ttl">' + esc(x.name) + '</div>' +
+        '<div class="meta">' + esc(at) + ' · ' + esc(SU_SRC[x.src] || "") +
+        (x.phone ? ' · <a class="ltr" dir="ltr" href="https://wa.me/' + esc(x.phone) + '" target="_blank" rel="noopener">+' + esc(x.phone) + '</a>' : '') + '</div></div>' +
+        '<div class="su-list-pills">' + pills.join("") + '</div></div>';
+    }).join("") : '<div class="empty"><span class="e-ic">🌱</span>' + (d.day === state.su.days[state.su.days.length - 1].day ? "محدش سجّل النهارده لسه" : "محدش سجّل اليوم ده") + '</div>';
   }
   function growBars(root) { requestAnimationFrame(function () { setTimeout(function () { root.querySelectorAll("[data-w]").forEach(function (i) { i.style.width = i.dataset.w + "%"; }); }, 60); }); }
   function badge(n) { $("tkCount").textContent = fmt(n); $("tkCount").hidden = !n; }

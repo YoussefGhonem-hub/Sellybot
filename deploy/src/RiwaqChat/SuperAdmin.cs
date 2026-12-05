@@ -1178,7 +1178,14 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                 { "profitMonth", Math.Round(revMonth - costUsd * rate, 2) },
                 { "series", series }, { "topStores", top }, { "recentSubs", subs }, { "recentTickets", Tickets(c, "active", 5)["tickets"] }, { "jobs", Jobs.Stats(c) }, { "waBridge", WaBridge.On(c) ? WaBridge.WatchJson(c) : null },
                 { "ai", AiWatch.Json(c) },   // Claude refusing every call: the red bar on top (AiWatch.cs)
+                { "signups", SignupsOrNull(c) },   // «📅 اللي سجّلوا يوم بيوم»: the last 14 Cairo days (Funnel.Signups)
             };
+        }
+
+        static object SignupsOrNull(SqlConnection c)
+        {
+            try { return Funnel.Signups(c, 14); }
+            catch (Exception ex) { Log.Error(ex); return null; }
         }
 
         // ---------- plans ----------
