@@ -19,7 +19,7 @@ const lnk = p => `href="${url("p", p.id)}" data-a="go:p:${p.id}"`;
 const HR = h => { h = +h; return _(h === 0 ? "12 بالليل" : h < 3 ? h + " بالليل" : h < 5 ? h + " الفجر" : h < 12 ? h + " الصبح" : h === 12 ? "12 الضهر" : h < 15 ? (h - 12) + " الضهر" : h < 18 ? (h - 12) + " العصر" : (h - 12) + " بالليل", (h % 12 || 12) + (h < 12 ? " am" : " pm")); };
 const DAY = [["الحد", "Sunday"], ["الاتنين", "Monday"], ["التلات", "Tuesday"], ["الأربع", "Wednesday"], ["الخميس", "Thursday"], ["الجمعة", "Friday"], ["السبت", "Saturday"]];
 const cairo = () => { try { const p = new Intl.DateTimeFormat("en-US", { timeZone: "Africa/Cairo", hour: "numeric", hourCycle: "h23", weekday: "short" }).formatToParts(new Date()), g = k => (p.find(x => x.type === k) || {}).value; return { h: (+g("hour") || 0) % 24, d: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(g("weekday")) }; } catch (e) { const d = new Date(); return { h: d.getHours(), d: d.getDay() }; } };
-const hours = () => { const o = O("open", null), c = O("close", null); return o == null || c == null ? null : { o: +o, c: +c, off: O("off", null) == null ? -1 : +O("off") }; };
+const hours = () => { if (O("h24", false) === true) return { o: 0, c: 0, off: O("off", null) == null ? -1 : +O("off") }; const o = O("open", null), c = O("close", null); return o == null || c == null ? null : { o: +o, c: +c, off: O("off", null) == null ? -1 : +O("off") }; };
 const openAt = (H, h, d) => { const day = !(H.o === H.c) && H.c < H.o && h < H.c ? (d + 6) % 7 : d, inH = H.o === H.c || (H.c < H.o ? h >= H.o || h < H.c : h >= H.o && h < H.c); return inH && day !== H.off; };
 /* {on, till} or {on: false, h, in: days from today}; null = no hours given */
 const state = () => {
