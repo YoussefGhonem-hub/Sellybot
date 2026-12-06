@@ -557,6 +557,9 @@ namespace RiwaqChat
                     var l = MetaApp.Link(c, t.Item1.StoreId, ch);
                     var one = new Dictionary<string, object> { { "allowed", PlanGate.Allows(c, Db.StoreById(c, t.Item1.StoreId), MetaApp.Feature(ch)) } };
                     if (l != null) one["link"] = new Dictionary<string, object> { { "id", l.AccountId }, { "name", l.Name ?? "" }, { "enabled", l.Enabled }, { "status", l.Status ?? "" } };
+                    // the comments on the Page's posts and ads (MetaComments.cs): the admin switches them for the owner, from this row
+                    if (l != null && ch == MetaApp.Fb)
+                        ((Dictionary<string, object>)one["link"])["comments"] = new Dictionary<string, object>(MetaComments.Counts(c, t.Item1.StoreId)) { { "mode", l.Comments } };
                     var choices = AdminChoices(c, t.Item1.StoreId, ch);
                     if (choices != null) one["choices"] = choices;
                     d[ch] = one;
@@ -1399,7 +1402,8 @@ ELSE
             set { if (HttpContext.Current != null) HttpContext.Current.Items["metaCheck"] = value; }
         }
 
-        internal static async Task<bool> Act(HttpResponse res, StoreInfo s, string action, Dictionary<string, object> b)
+        // admin: the admin acting for this store (meta-admin.ashx), who may switch comments on for a merchant's Page
+        internal static async Task<bool> Act(HttpResponse res, StoreInfo s, string action, Dictionary<string, object> b, bool admin = false)
         {
             string ch = (Web.Str(b, "channel", 4) ?? "").ToLowerInvariant();
             if (!MetaApp.Valid(ch)) { Web.Error(res, 400, "bad_request"); return false; }
@@ -1440,7 +1444,7 @@ ELSE
             else if (action == "comments" || action == "comments-check" || action == "comments-fix")
             {
                 // Facebook Page comments (MetaComments.cs): {channel: "fb", mode: 0|1|2} / the checklist / subscribe what's missing
-                if (ch != MetaApp.Fb || !MetaComments.Open(s)) { Web.Error(res, 400, "bad_request"); return false; }
+                if (ch != MetaApp.Fb || !(admin || MetaComments.Open(s))) { Web.Error(res, 400, "bad_request"); return false; }
                 string hookUrl = HttpContext.Current != null ? MetaApp.HookUrl(HttpContext.Current.Request) : null, verify;
                 MetaLink link; MetaCreds k;
                 using (var c = Db.Open()) { link = MetaApp.Link(c, s.Id, ch); k = MetaApp.ForLink(c, link); verify = MetaApp.VerifyToken(c, true); }
@@ -1662,6 +1666,8 @@ ELSE
                         }
                         else if (what == "done") MetaEasy.Set(c, storeId, MetaEasy.Done, null);
                         else if (what == "resub") { if (!await MetaHandler.Act(res, s, "resubscribe", b)) return; }   // after the owner fixed the Page's access
+                        // the comments on the owner's Page (the user, 2026-12-06): {channel: "fb", mode: 0|1|2} / the checklist / subscribe what's missing
+                        else if (what == "comments" || what == "comments-check" || what == "comments-fix") { if (!await MetaHandler.Act(res, s, what, b, true)) return; }
                         else if (what == "unlink")
                         {
                             // the same as the owner's «إلغاء الربط»: Meta stops sending us the Page's messages, its token and the messages we kept go.
@@ -1672,6 +1678,8 @@ ELSE
                         else { Web.Error(res, 400, "bad_request"); return; }
                         var state = State(c, req);
                         if (what == "problem") state["waWhy"] = waWhy ?? "";
+                        var askCheck = MetaHandler.LastCheck;
+                        if (askCheck != null) { state["check"] = askCheck.Select(x => new Dictionary<string, object> { { "ok", x.Ok }, { "text", x.Text }, { "fix", x.Fix ?? "" } }).ToList(); state["checkStore"] = storeId; }
                         Web.Json(res, 200, state);
                         return;
                     }

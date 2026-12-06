@@ -14,7 +14,8 @@
 // - pages_manage_engagement on the Page token to comment as the Page. Without it the answer goes as a private reply instead
 //   (pages_messaging, which Messenger has already), and the link's status says so.
 // Settings: dbo.MetaLinks.Comments (0 = off, 1 = answer in the comment, 2 = answer + a private message), kept across a relink of
-// the same Page. Only the platform's own stores for now (Open): merchants' Pages aren't offered it yet.
+// the same Page. The platform's own stores switch it themselves (Open); a merchant's Page gets it from the admin, on the
+// store's row in «ضيفنا على صفحتك» (admin.html, the user 2026-12-06), once the owner gave our account «نشاط المجتمع».
 // Public replies never use the order / store tools: a thread anybody can read is no place for a customer's order or number.
 using System;
 using System.Collections.Concurrent;
@@ -40,7 +41,8 @@ namespace RiwaqChat
         public const string Skip = "SKIP";
         static readonly TimeSpan Debounce = TimeSpan.FromSeconds(4);
 
-        // who may switch it on: Sellybot's own store and the admin's stores (merchants later, once it has been tried on real Pages)
+        // who may switch it on by themselves: Sellybot's own store and the admin's stores. A merchant's Page: only the admin, for them
+        // (MetaHandler.Act with admin = true); whatever mode is saved on the link is what Reply follows
         public static bool Open(StoreInfo s) { return s != null && (s.IsAdmin || s.Slug == SiteBot.Slug); }
 
         // the thread a comment belongs to: the top comment (a reply's parent_id), or the comment itself when it's on the post
@@ -170,7 +172,7 @@ namespace RiwaqChat
 
                     s = Db.StoreById(c, storeId);
                     link = MetaApp.Link(c, storeId, MetaApp.Fb);
-                    if (s == null || s.Status != "active" || link == null || !link.Enabled || link.Comments == Off || link.Token == null || !Open(s)) return;
+                    if (s == null || s.Status != "active" || link == null || !link.Enabled || link.Comments == Off || link.Token == null) return;
                     var k = MetaApp.ForLink(c, link);
                     if (k == null) return;
                     secret = k.Secret;
@@ -233,7 +235,9 @@ namespace RiwaqChat
                     else if (posted != null) MetaApp.SetStatus(c, s.Id, MetaApp.Fb, MetaApp.Cut("⚠️ الرد في الكومنت اتنشر، بس الرسالة الخاصة على الماسنجر مااتبعتتش: " + dmFailed, 400));
                     else if (posted == null && noRight)
                         MetaApp.SetStatus(c, s.Id, MetaApp.Fb, dmFailed == null
-                            ? "⚠️ فيسبوك مش مدّينا صلاحية الرد في الكومنتات (pages_manage_engagement)، فسيلّي بيرد على الكومنتات برسالة خاصة على الماسنجر. ضيف الصلاحية واربط الصفحة تاني."
+                            // a merchant's Page: the owner reads it too, and what they can fix is our account's «نشاط المجتمع» on their Page
+                            ? (Open(s) ? "⚠️ فيسبوك مش مدّينا صلاحية الرد في الكومنتات (pages_manage_engagement)، فسيلّي بيرد على الكومنتات برسالة خاصة على الماسنجر. ضيف الصلاحية واربط الصفحة تاني."
+                                : "⚠️ سيلّي مش قادر يرد في الكومنتات باسم الصفحة، فبيرد على أصحابها برسالة خاصة على الماسنجر. اتأكد إن حساب Sellybot على صفحتك عنده «نشاط المجتمع» (من «الوصول إلى الصفحة» ← النقط التلاتة جنب حسابنا ← «تعديل»)، والباقي علينا.")
                             : "⚠️ مقدرناش نرد على كومنت: فيسبوك مش مدّينا صلاحية الرد في الكومنتات، والرسالة الخاصة كمان مااتبعتتش: " + dmFailed);
                     else if (failed != null) MetaApp.SetStatus(c, s.Id, MetaApp.Fb, MetaApp.Cut("⚠️ آخر رد على كومنت مااتنشرش: " + failed, 400));
                 }
@@ -330,7 +334,7 @@ namespace RiwaqChat
                     foreach (var x in arr.EnumerateArray()) if (x.ValueKind == JsonValueKind.String) scopes.Add(x.GetString());
                 bool eng = scopes.Contains("pages_manage_engagement"), msg = scopes.Contains("pages_messaging");
                 steps.Add(new Step { Ok = eng, Text = eng ? "صلاحية الرد في الكومنتات (pages_manage_engagement) موجودة."
-                    : "ناقص صلاحية الرد في الكومنتات (pages_manage_engagement): من غيرها سيلّي بيرد برسالة خاصة على الماسنجر بدل الكومنت. ضيفها في تطبيق Meta وبعدين «جدّد الربط».", Fix = eng ? null : "perm" });
+                    : "ناقص صلاحية الرد في الكومنتات (pages_manage_engagement): من غيرها سيلّي بيرد برسالة خاصة على الماسنجر بدل الكومنت. ضيفها في تطبيق Meta، وبعدين اربط الصفحة تاني (الخطوات تحت).", Fix = eng ? null : "perm" });
                 steps.Add(new Step { Ok = msg, Text = msg ? "صلاحية الرسايل الخاصة (pages_messaging) موجودة." : "ناقص صلاحية الرسايل (pages_messaging)." });
             }
             catch (MetaException ex) { steps.Add(new Step { Ok = false, Text = "مقدرناش نقرا صلاحيات الصفحة: " + ex.Message }); }
