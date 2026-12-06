@@ -1,5 +1,5 @@
 // Phase 1: «الرئيسية», GET superadmin.ashx?action=overview, the same numbers as admin.html's home:
-// 8 KPIs, «الإيرادات مقابل تكلفة Claude» (6 months), «أكتر المتاجر استهلاكًا», «آخر الاشتراكات», «تذاكر محتاجة رد»,
+// 8 KPIs, «📅 اللي سجّلوا يوم بيوم» (signups_card.dart), «الإيرادات مقابل تكلفة Claude» (6 months), «أكتر المتاجر استهلاكًا», «آخر الاشتراكات», «تذاكر محتاجة رد»,
 // and the bars for the background jobs and the WhatsApp server when something is wrong; a red «🎯 من الإعلان للاشتراك» alert
 // (funnel&days=7&brief=1, like the web's #croWarn) puts its card on top.
 import 'dart:async';
@@ -13,6 +13,7 @@ import '../../core/signalr.dart';
 import '../../ui/charts.dart';
 import '../../ui/kit.dart';
 import '../merchants/funnel_screen.dart' show croAr;
+import 'signups_card.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -84,6 +85,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ?_croCard(context),
           ..._warnings(context, o),
           KpiGrid(_kpis(context, o)),
+          // «📅 اللي سجّلوا يوم بيوم» (an older server sends no signups: no card)
+          if (o.mOrNull('signups') case final su?) SignupsCard(su),
           CardBox(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('الإيرادات مقابل تكلفة Claude', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
