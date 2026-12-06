@@ -176,6 +176,7 @@ END";
                 cmd.Parameters.Add("@t", SqlDbType.DateTime2).Value = ToSecond(DateTime.UtcNow);   // to the second, like the cookie's own time
                 cmd.ExecuteNonQuery();
             }
+            try { AiConnect.End(c, s.Id); } catch (Exception ex) { Log.Error(ex); }   // «ربط Claude»: every AI sign-in ends too
         }
 
         // ---------- signed out ----------

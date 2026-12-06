@@ -12,7 +12,7 @@ import '../../ui/web_screen.dart';
 
 /// the dashboard's tab names in whats-new.js links, as the app's screens
 const _tabs = {
-  'home': '/m/home', 'data': '/m/data', 'look': '/m/chat-look', 'install': '/m/install', 'settings': '/m/assistant', 'wa': '/m/wa',
+  'home': '/m/home', 'data': '/m/data', 'look': '/m/chat-look', 'install': '/m/install', 'claude': '/m/claude', 'settings': '/m/assistant', 'wa': '/m/wa',
   'plan': '/m/plan', 'customers': '/m/crm', 'offers': '/m/offers', 'council': '/m/council', 'shop': '/m/shop-home', 'inbox': '/m/chats',
   'meta': '/m/meta', 'telegram': '/m/tg', 'tg': '/m/tg', 'growth': '/m/growth', 'support': '/m/support', 'shopify': '/m/shopify', 'easyorders': '/m/easyorders',
   'woocommerce': '/m/woocommerce',

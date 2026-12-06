@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>اربط Claude بـ Sellybot: Claude يجهّز متجرك ومساعدك لوحده · Sellybot</title>
+<meta name="description" content="اربط Claude بحسابك على Sellybot في دقيقة، وابعتله ملفاتك (Excel أو PDF أو صور المنيو)، وهو يعمل متجرك ومنتجاتك وصورك وأسعار التوصيل ويعلّم مساعدك لوحده.">
+<link rel="canonical" href="https://sellybot.online/claude.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:site_name" content="Sellybot">
+<meta property="og:url" content="https://sellybot.online/claude.html">
+<meta property="og:title" content="Claude يجهّز متجرك على Sellybot لوحده">
+<meta property="og:description" content="اربطه في دقيقة، وابعتله ملفاتك، وهو يجهّز متجرك ومساعدك.">
+<meta property="og:image" content="https://sellybot.online/og/sellybot-share.jpg">
+<link rel="preload" href="fonts/plex-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:400;font-display:swap;src:url(fonts/plex-arabic-400.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:400;font-display:swap;src:url(fonts/plex-latin-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:700;font-display:swap;src:url(fonts/plex-arabic-700.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:700;font-display:swap;src:url(fonts/plex-latin-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{--bg:#f7f3ee;--card:#fff;--fg:#1f1a17;--mut:#6b5f57;--line:#ece2d8;--ac:#e8774a;--ac2:#c75a2e;--ok:#1f8a5b;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#141210;--card:#1d1a17;--fg:#f3ece6;--mut:#b6aaa1;--line:#2e2924;--ac:#f08a5d;--ac2:#f6a47e;--ok:#5fd19b;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.85 "IBM Plex Sans Arabic",system-ui,sans-serif;padding:0 max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+a{color:var(--ac2)}
+header{max-width:860px;margin:0 auto;padding:22px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+header .b{font-weight:700;font-size:21px;text-decoration:none;color:var(--fg)}header .b span{color:var(--ac)}
+header .go{font-weight:700;text-decoration:none;background:var(--ac);color:#fff;padding:8px 16px;border-radius:999px;font-size:15px}
+main{max-width:860px;margin:0 auto}
+.hero{padding:26px 0 8px}.hero h1{font-size:clamp(30px,6vw,46px);line-height:1.25;margin:0 0 10px;text-wrap:balance}.hero p{font-size:18px;color:var(--mut);margin:0;max-width:60ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 22px 18px;margin:18px 0;box-shadow:0 10px 30px rgba(60,30,10,.06)}
+.card h2{font-size:22px;margin:0 0 8px}
+ol.st{counter-reset:s;list-style:none;margin:6px 0 0;padding:0}
+ol.st li{counter-increment:s;position:relative;padding:2px 46px 14px 0}
+ol.st li::before{content:counter(s);position:absolute;right:0;top:2px;width:32px;height:32px;border-radius:50%;background:var(--ac);color:#fff;font-weight:700;display:grid;place-items:center}
+ol.st b{display:block}
+.box{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0}
+.box code,.box textarea{flex:1;min-width:0;direction:ltr;text-align:left;font:15px/1.6 ui-monospace,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--fg)}
+.box textarea{direction:rtl;text-align:right;font:15px/1.8 "IBM Plex Sans Arabic",system-ui,sans-serif;min-height:230px;width:100%;resize:vertical}
+button.cp{font:inherit;font-weight:700;font-size:15px;border:0;border-radius:12px;background:var(--ac);color:#fff;padding:9px 16px;cursor:pointer}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:700px){.two{grid-template-columns:1fr}}
+ul.ck{list-style:none;padding:0;margin:4px 0 0}ul.ck li{padding:3px 26px 3px 0;position:relative}ul.ck li::before{content:"✓";position:absolute;right:0;color:var(--ok);font-weight:700}
+ul.no li::before{content:"✗";color:#c0392b}
+.small{color:var(--mut);font-size:14.5px}
+footer{max-width:860px;margin:26px auto 0;color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<header><a class="b" href="/">Selly<span>bot</span></a><a class="go" href="dashboard.html#claude">لوحة التحكم</a></header>
+<main>
+  <section class="hero">
+    <h1>Claude يجهّز متجرك ومساعدك لوحده</h1>
+    <p>اربط Claude بحسابك على Sellybot مرة واحدة، وابعتله ملفاتك (Excel أو PDF أو صور المنيو). هو يختار القالب المناسب لنشاطك، ويعمل الأقسام والمنتجات بأسعارها وصورها، ويظبط التوصيل والتواصل وصفحات المتجر، ويعلّم مساعدك كل حاجة. وإنت مش محتاج تفتح الموقع.</p>
+  </section>
+
+  <section class="card">
+    <h2>اربطه في دقيقة</h2>
+    <ol class="st">
+      <li><b>افتح Claude</b>من <a href="https://claude.ai" target="_blank" rel="noopener">claude.ai</a> أو الأبلكيشن أو البرنامج، وادخل على الإعدادات ← Connectors ← «إضافة connector مخصص» (Add custom connector).</li>
+      <li><b>حط لينك Sellybot</b>اكتب الاسم <b style="display:inline">Sellybot</b> والصق اللينك ده، ودوس Connect:
+        <div class="box"><code id="u">https://sellybot.online/mcp</code><button class="cp" type="button" data-cp="u">نسخ</button></div></li>
+      <li><b>ادخل بحسابك ووافق</b>هتفتحلك صفحة من Sellybot: اكتب إيميلك (أو معرّف متجرك) وباسورد Sellybot، ودوس «ادخل واسمح». الباسورد بتكتبه عندنا إحنا، مش جوه الشات.</li>
+      <li><b>ابعتله ملفاتك والبرومبت</b>ارمي ملفاتك في محادثة جديدة، والصق البرومبت اللي تحت وكمّل آخر سطر بنشاطك. Claude هيسألك لو ناقصه حاجة، وفي الآخر يبعتلك لينك معاينة لمتجرك.</li>
+    </ol>
+    <p class="small">Claude المجاني بيسمح بـ connector واحد. ChatGPT بيقدر يعدّل من خلال connector في باقات Business وEnterprise بس.</p>
+  </section>
+
+  <section class="card">
+    <h2>البرومبت الجاهز</h2>
+    <div class="box"><textarea id="p" readonly>عندي متجر على Sellybot ومربوط معاك. استخدم أدوات Sellybot وجهّزلي «متجري» و«علّم مساعدك» بالكامل من الملفات اللي باعتهالك:
+- شوف حسابي الأول، واختار القالب اللي يناسب نشاطي.
+- اعمل الأقسام والمنتجات بأسعارها ومقاساتها وصورها من ملفاتي بالظبط، ومتخترعش سعر أو معلومة مش موجودة.
+- ظبط التواصل وبيانات البايع والتوصيل وصفحات المتجر وشكله.
+- اكتب ترحيب المساعد وأسئلته المقترحة وتعليماته، وعلّمه كل حاجة عن متجري.
+- الصور اللي على جهازي ادّيني لينك أرفعها عليه.
+- لو ناقصك حاجة اسألني، وفي الآخر ابعتلي لينك المعاينة وقولي فاضل إيه.
+نشاطي: (اكتب هنا بتبيع إيه وفين)</textarea></div>
+    <div class="box"><button class="cp" type="button" data-cp="p">نسخ البرومبت</button></div>
+  </section>
+
+  <section class="two">
+    <div class="card" style="margin:0">
+      <h2>يقدر يعمل</h2>
+      <ul class="ck">
+        <li>يختار القالب ويكتب اسم المتجر ولينكه</li>
+        <li>يعمل الأقسام والمنتجات بالأسعار والمقاسات والعروض</li>
+        <li>ينزّل الصور من لينكاتها، أو يدّيك صفحة ترمي فيها صورك مرة واحدة</li>
+        <li>يظبط التوصيل والتواصل وبيانات البايع وصفحات المتجر وشكله</li>
+        <li>يكتب ترحيب المساعد وتعليماته ويعلّمه معلومات متجرك</li>
+        <li>يبعت المتجر للمراجعة لما توافق</li>
+      </ul>
+    </div>
+    <div class="card" style="margin:0">
+      <h2>مش هيقدر</h2>
+      <ul class="ck no">
+        <li>يمسح أي حاجة إنت عملتها</li>
+        <li>يشوف الأوردرات أو بيانات زباينك</li>
+        <li>يغيّر الباقة أو الدفع أو الباسورد</li>
+      </ul>
+      <p class="small">كل حاجة بيعملها بتتسجل في «Claude يجهّز متجرك» في لوحتك، وتقدر تلغي الربط من هناك في أي وقت. وتغيير الباسورد بيلغي كل الربط.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>للمبرمجين</h2>
+    <p class="small">نفس الأدوات متاحة كـ API عادية: <code dir="ltr">GET https://sellybot.online/api/ai</code> فيها كل أداة وبياناتها، و<code dir="ltr">POST /api/ai/&lt;tool&gt;</code> بتوكن OAuth 2.1 (Authorization Code + PKCE، <code dir="ltr">/.well-known/oauth-authorization-server</code>).</p>
+  </section>
+</main>
+<footer>Sellybot · <a href="about.html">من نحن</a> · <a href="privacy.html">الخصوصية</a></footer>
+<script>
+document.querySelectorAll("[data-cp]").forEach(function (b) {
+  b.onclick = function () {
+    var el = document.getElementById(b.dataset.cp), t = el.value != null && el.tagName === "TEXTAREA" ? el.value : el.textContent, back = b.textContent;
+    var done = function () { b.textContent = "✓ اتنسخ"; setTimeout(function () { b.textContent = back; }, 1800); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function () { el.focus(); if (el.select) el.select(); });
+    else { el.focus(); if (el.select) el.select(); }
+  };
+});
+</script>
+<script src="pixel.js" defer></script>
+</body>
+</html>

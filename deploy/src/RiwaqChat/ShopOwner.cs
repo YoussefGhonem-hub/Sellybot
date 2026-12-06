@@ -61,8 +61,23 @@ namespace RiwaqChat
         {
             var d = new Dictionary<string, object> { { "ok", true } };
             for (int i = 0; i + 1 < kv.Length; i += 2) d[(string)kv[i]] = kv[i + 1];
+            if (res == null) { captured = d; return; }   // Run: no page request, the answer is handed back
             Web.Json(res, 200, d);
         }
+
+        // «ربط Claude» (AiTools.cs): the owner's own actions without a page request, with the same checks and writes as the dashboard.
+        // Only the actions that answer through Ok (none of them writes to the response any other way, none works in the background).
+        [ThreadStatic] static Dictionary<string, object> captured;
+        static readonly HashSet<string> RunOk = new HashSet<string> { "info", "settings", "seen", "look", "template", "cat-save", "cat-sort", "prod-save", "prod-sort",
+            "stock", "image", "image-alt", "zones", "page-save", "submit", "preview", "offer-save", "coupon-save" };
+        internal static Dictionary<string, object> Run(SqlConnection c, StoreInfo s, Shop sh, Dictionary<string, object> b)
+        {
+            var a = Str(b, "a", 30); if (!RunOk.Contains(a)) throw new ShopException("not_allowed", "الحركة دي مش متاحة من هنا.");
+            captured = null;
+            try { Post(c, s, sh, b, null); return captured ?? new Dictionary<string, object> { { "ok", true } }; }
+            finally { captured = null; }
+        }
+        internal static Dictionary<string, object> ProductFor(SqlConnection c, Shop sh, int id) { return Product(c, sh, id); }
         static void Exec(SqlConnection c, SqlTransaction tx, string sql, params object[] args) { using (var cmd = Db.Cmd(c, sql, args)) { cmd.Transaction = tx; cmd.ExecuteNonQuery(); } }
         static int Scalar(SqlConnection c, string sql, params object[] args) { using (var cmd = Db.Cmd(c, sql, args)) return Convert.ToInt32(cmd.ExecuteScalar()); }
 

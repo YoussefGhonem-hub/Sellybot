@@ -15,7 +15,9 @@ import '../../ui/shell.dart' show TabBack;
 class _Item {
   final String icon, title, route;
   final String? sub, badge;
-  const _Item(this.icon, this.title, this.route, {this.sub, this.badge});
+  /// a Material line icon instead of the emoji [icon]
+  final IconData? mi;
+  const _Item(this.icon, this.title, this.route, {this.sub, this.badge, this.mi});
 }
 
 class MMoreScreen extends StatelessWidget {
@@ -49,6 +51,8 @@ class MMoreScreen extends StatelessWidget {
               if (me.can('shopify') || v.m('shopify').s('domain').isNotEmpty) const _Item('🛍️', 'Shopify', '/m/shopify', sub: 'الربط، والشات على متجرك، والطلبات'),
               if (me.can('easyorders') || v.m('easyorders').b('connected')) const _Item('🟢', 'EasyOrders', '/m/easyorders', sub: 'الربط، والشات على متجرك، والطلبات'),
               if (me.can('woocommerce') || v.m('woocommerce').b('connected')) const _Item('🟣', 'WooCommerce', '/m/woocommerce', sub: 'الربط، والشات على متجرك، والطلبات'),
+              // «ربط Claude» (ai-apps.ashx): the owner's own sign-in, so not for staff; «موقع تاني» stays last
+              if (!Session.I.isStaff) const _Item('✨', 'Claude يجهّز متجرك', '/m/claude', sub: 'يملى متجرك ومساعدك لوحده', mi: Icons.auto_awesome),
               const _Item('🌐', 'موقع تاني', '/m/install', sub: 'الشات على أي موقع، أو لينك الشات'),
             ]),
             ('الزباين', [
@@ -107,7 +111,7 @@ class MMoreScreen extends StatelessWidget {
                     for (var i = 0; i < g.$2.length; i++) ...[
                       if (i > 0) Divider(height: 1, indent: 56, color: s.line),
                       ListTile(
-                        leading: Text(g.$2[i].icon, style: const TextStyle(fontSize: 22)),
+                        leading: g.$2[i].mi != null ? Icon(g.$2[i].mi, size: 24, color: s.brand) : Text(g.$2[i].icon, style: const TextStyle(fontSize: 22)),
                         title: Text(g.$2[i].title),
                         subtitle: g.$2[i].sub == null ? null : Text(g.$2[i].sub!, style: TextStyle(color: s.muted, fontSize: 12.5)),
                         trailing: Row(mainAxisSize: MainAxisSize.min, children: [

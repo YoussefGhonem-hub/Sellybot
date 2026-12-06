@@ -2554,6 +2554,15 @@
     [data-panel="council"] > :is(#cnForm,#cnOut,#cnTalk,#cnTop){display:flow-root}
     [data-panel="council"] > :is(.cn-cols,.cn-credit){clear:both}
   }
+
+  /* «ربط Claude» */
+  .ai-card .steps{margin-top:6px}.ai-card .steps li>span{display:block}.ai-card .link-box{margin:8px 0 2px}
+  .ai-prompt{width:100%;min-height:190px;resize:vertical;font:inherit;font-size:14.5px;line-height:1.75;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg)}
+  .ai-card .row-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .ai-app{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.ai-app:first-child{border-top:0}
+  .ai-app>div{flex:1;min-width:0}.ai-app b{display:block}.ai-app small{color:var(--muted)}
+  .ai-hist{list-style:none;margin:0;padding:0}.ai-hist li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);font-size:14.5px}.ai-hist li:first-child{border-top:0}
+  .ai-hist .t{font-weight:700;flex:none}.ai-hist .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}.ai-hist .w{flex:none;font-size:12.5px;color:var(--muted)}.ai-hist .bad .t{color:var(--err,#c0392b)}
 </style>
 <!-- Meta Pixel: quiet here (no page views of the dashboard), only a new account is reported (see pixel.js) -->
 <script src="pixel.js" data-quiet></script>
@@ -2562,7 +2571,7 @@
 </head>
 <body>
 <!-- the line icons of the menu, its lists and the pages' tabs (the user, 2026-12-03: formal icons instead of emoji); <svg class="ni"><use href="#ni-…"/></svg> -->
-<svg id="niSprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ni-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5V15h4v5.5"/></symbol><symbol id="ni-plan" viewBox="0 0 24 24"><path d="M6.5 3.5h11l3.5 5.5-9 11.5L3 9z"/><path d="M3 9h18M10 3.5 8.5 9l3.5 11.5L15.5 9 14 3.5"/></symbol><symbol id="ni-link" viewBox="0 0 24 24"><path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l2.9-2.9a4.6 4.6 0 0 0-6.5-6.5l-1.6 1.6"/><path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-2.9 2.9a4.6 4.6 0 0 0 6.5 6.5l1.6-1.6"/></symbol><symbol id="ni-store" viewBox="0 0 24 24"><path d="M3.5 9 5 4h14l1.5 5"/><path d="M3.5 9a2.8 2.8 0 0 0 5.7 0 2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.7 0"/><path d="M5 11.5v9h14v-9"/><path d="M10 20.5V16h4v4.5"/></symbol><symbol id="ni-data" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol><symbol id="ni-chat" viewBox="0 0 24 24"><path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/></symbol><symbol id="ni-trend" viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="m4.5 15.5 5-5 3.5 3.5 6.5-6.5"/><path d="M15 7.5h4.5V12"/></symbol><symbol id="ni-more" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></symbol><symbol id="ni-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.8 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.7 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol><symbol id="ni-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></symbol><symbol id="ni-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.6-.7 1.6-1.5 0-.9-.7-1.2-.7-2 0-.9.8-1.5 1.6-1.5h1.8a3.8 3.8 0 0 0 3.8-3.8c0-4.6-3.8-8.2-8.1-8.2z"/><circle cx="7.6" cy="11.4" r=".9"/><circle cx="10" cy="7.6" r=".9"/><circle cx="14.8" cy="7.6" r=".9"/></symbol><symbol id="ni-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11.5" rx="3"/><path d="M12 8V4.5M2.5 13v3M21.5 13v3M9.5 12.5v1.5M14.5 12.5v1.5"/><circle cx="12" cy="3.8" r=".9"/></symbol><symbol id="ni-try" viewBox="0 0 24 24"><path d="M7.8 19.8A8.5 8.5 0 1 0 4.2 16.2L3 21z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></symbol><symbol id="ni-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2a5 5 0 0 1 3 4.6V20"/></symbol><symbol id="ni-inbox" viewBox="0 0 24 24"><path d="M21 12.5h-5.5l-1.8 2.8h-3.4l-1.8-2.8H3"/><path d="M5.8 5.2 3 12.5v5.5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5.5l-2.8-7.3A2 2 0 0 0 16.4 4H7.6a2 2 0 0 0-1.8 1.2z"/></symbol><symbol id="ni-offer" viewBox="0 0 24 24"><path d="M3.5 10.5v3a1 1 0 0 0 1 1h2.2l5.8 4.5v-14L6.7 9.5H4.5a1 1 0 0 0-1 1z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.8 6.2a8.5 8.5 0 0 1 0 11.6"/></symbol><symbol id="ni-idea" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1v.1h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></symbol><symbol id="ni-calc" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.2"/><path d="M8.5 6.5h7v3h-7z"/><path d="M8.5 13.5h.01M12 13.5h.01M15.5 13.5h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01"/></symbol><symbol id="ni-video" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3z"/></symbol><symbol id="ni-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></symbol><symbol id="ni-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol><symbol id="ni-desktop" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></symbol><symbol id="ni-orders" viewBox="0 0 24 24"><path d="M6 3h12v18l-2.5-1.7L13 21l-2.5-1.7L8 21l-2-1.4z"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/></symbol><symbol id="ni-stats" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="M8 16.5v-4M12.5 16.5V8M17 16.5v-6"/></symbol><symbol id="ni-ship" viewBox="0 0 24 24"><path d="M14 17.5V6a1.5 1.5 0 0 0-1.5-1.5h-8A1.5 1.5 0 0 0 3 6v10.5a1 1 0 0 0 1 1h1.5"/><path d="M14.5 17.5h-5"/><path d="M18.5 17.5h1.5a1 1 0 0 0 1-1v-3.4a1 1 0 0 0-.2-.6l-3.3-4.1a1 1 0 0 0-.8-.4H14"/><circle cx="16.5" cy="17.5" r="2"/><circle cx="7.5" cy="17.5" r="2"/></symbol></defs></svg>
+<svg id="niSprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ni-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5V15h4v5.5"/></symbol><symbol id="ni-plan" viewBox="0 0 24 24"><path d="M6.5 3.5h11l3.5 5.5-9 11.5L3 9z"/><path d="M3 9h18M10 3.5 8.5 9l3.5 11.5L15.5 9 14 3.5"/></symbol><symbol id="ni-link" viewBox="0 0 24 24"><path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l2.9-2.9a4.6 4.6 0 0 0-6.5-6.5l-1.6 1.6"/><path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-2.9 2.9a4.6 4.6 0 0 0 6.5 6.5l1.6-1.6"/></symbol><symbol id="ni-store" viewBox="0 0 24 24"><path d="M3.5 9 5 4h14l1.5 5"/><path d="M3.5 9a2.8 2.8 0 0 0 5.7 0 2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.7 0"/><path d="M5 11.5v9h14v-9"/><path d="M10 20.5V16h4v4.5"/></symbol><symbol id="ni-data" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol><symbol id="ni-chat" viewBox="0 0 24 24"><path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/></symbol><symbol id="ni-trend" viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="m4.5 15.5 5-5 3.5 3.5 6.5-6.5"/><path d="M15 7.5h4.5V12"/></symbol><symbol id="ni-more" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></symbol><symbol id="ni-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.8 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.7 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol><symbol id="ni-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></symbol><symbol id="ni-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.6-.7 1.6-1.5 0-.9-.7-1.2-.7-2 0-.9.8-1.5 1.6-1.5h1.8a3.8 3.8 0 0 0 3.8-3.8c0-4.6-3.8-8.2-8.1-8.2z"/><circle cx="7.6" cy="11.4" r=".9"/><circle cx="10" cy="7.6" r=".9"/><circle cx="14.8" cy="7.6" r=".9"/></symbol><symbol id="ni-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11.5" rx="3"/><path d="M12 8V4.5M2.5 13v3M21.5 13v3M9.5 12.5v1.5M14.5 12.5v1.5"/><circle cx="12" cy="3.8" r=".9"/></symbol><symbol id="ni-try" viewBox="0 0 24 24"><path d="M7.8 19.8A8.5 8.5 0 1 0 4.2 16.2L3 21z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></symbol><symbol id="ni-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2a5 5 0 0 1 3 4.6V20"/></symbol><symbol id="ni-inbox" viewBox="0 0 24 24"><path d="M21 12.5h-5.5l-1.8 2.8h-3.4l-1.8-2.8H3"/><path d="M5.8 5.2 3 12.5v5.5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5.5l-2.8-7.3A2 2 0 0 0 16.4 4H7.6a2 2 0 0 0-1.8 1.2z"/></symbol><symbol id="ni-offer" viewBox="0 0 24 24"><path d="M3.5 10.5v3a1 1 0 0 0 1 1h2.2l5.8 4.5v-14L6.7 9.5H4.5a1 1 0 0 0-1 1z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.8 6.2a8.5 8.5 0 0 1 0 11.6"/></symbol><symbol id="ni-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/><path d="M19 3v3M17.5 4.5h3"/></symbol><symbol id="ni-idea" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1v.1h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></symbol><symbol id="ni-calc" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.2"/><path d="M8.5 6.5h7v3h-7z"/><path d="M8.5 13.5h.01M12 13.5h.01M15.5 13.5h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01"/></symbol><symbol id="ni-video" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3z"/></symbol><symbol id="ni-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></symbol><symbol id="ni-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol><symbol id="ni-desktop" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></symbol><symbol id="ni-orders" viewBox="0 0 24 24"><path d="M6 3h12v18l-2.5-1.7L13 21l-2.5-1.7L8 21l-2-1.4z"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/></symbol><symbol id="ni-stats" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="M8 16.5v-4M12.5 16.5V8M17 16.5v-6"/></symbol><symbol id="ni-ship" viewBox="0 0 24 24"><path d="M14 17.5V6a1.5 1.5 0 0 0-1.5-1.5h-8A1.5 1.5 0 0 0 3 6v10.5a1 1 0 0 0 1 1h1.5"/><path d="M14.5 17.5h-5"/><path d="M18.5 17.5h1.5a1 1 0 0 0 1-1v-3.4a1 1 0 0 0-.2-.6l-3.3-4.1a1 1 0 0 0-.8-.4H14"/><circle cx="16.5" cy="17.5" r="2"/><circle cx="7.5" cy="17.5" r="2"/></symbol></defs></svg>
 <script src="sb-loader.js?v=1"></script><!-- Sellybot's loader: first in <body>, not deferred (sb-loader.js) -->
 <script src="sb-dialog.js?v=1" defer></script><!-- Sellybot's own confirm / prompt boxes (sb-dialog.js) -->
 
@@ -2598,6 +2607,8 @@
           <button data-tab="shopify" data-feat="shopify" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-shopify.svg" alt=""></span><span><b>Shopify <i class="src-dot" id="srcShopDot"></i></b><small id="srcShopInfo">المساعد يرد من منتجات متجرك</small></span></button>
           <button data-tab="easyorders" data-feat="easyorders" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-easyorders.png" alt=""></span><span><b>EasyOrders <i class="src-dot" id="srcEoDot"></i></b><small id="srcEoInfo">المساعد يرد من منتجات متجرك</small></span></button>
           <button data-tab="woocommerce" data-feat="woocommerce" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-woocommerce.svg" alt=""></span><span><b>WooCommerce <i class="src-dot" id="srcWooDot"></i></b><small id="srcWooInfo">المساعد يرد من منتجات متجرك</small></span></button>
+          <div class="dd-sec" aria-hidden="true">جهّزه بالذكاء الاصطناعي</div>
+          <button data-tab="claude" role="menuitem"><span class="dd-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-spark"/></svg></span><span><b>Claude يجهّز متجرك <i class="src-dot" id="aiDot"></i></b><small>يملى متجرك ومساعدك لوحده</small></span></button>
           <div class="dd-sec" aria-hidden="true">الشات على موقعك</div>
           <button data-tab="install" role="menuitem"><span class="dd-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-globe"/></svg></span><span><b>موقع تاني <i class="src-dot" id="srcSiteDot"></i></b><small id="srcSiteInfo">WordPress، سلة، زد… أو لينك الشات</small></span></button>
         </div>
@@ -4224,6 +4235,35 @@
   <section data-panel="stats" data-feat="stats" hidden><div id="stRoot"></div></section>
 
   <!-- «🧮 احسبها الأول» (calc.js, also calculator.html for anyone): one product's real earning, filled from the store's own orders -->
+  <!-- «ربط Claude» (AiConnect.cs, AiTools.cs): the merchant's own Claude sets up «متجري» and «علّم مساعدك» through the MCP connector -->
+  <section data-panel="claude" hidden>
+    <div class="page-title"><div><h2>✨ Claude يجهّز متجرك</h2><p>اربط Claude بحسابك، وابعتله ملفاتك (Excel أو PDF أو صور المنيو)، وهو يجهّز «متجري» و«علّم مساعدك» لوحده، من غير ما تفتح الموقع.</p></div></div>
+    <div class="card ai-card">
+      <h3>اربطه في دقيقة</h3>
+      <ol class="steps">
+        <li><b>افتح Claude</b><span>من الموقع claude.ai أو الأبلكيشن أو البرنامج، وادخل على <b style="display:inline">الإعدادات ← Connectors ← «إضافة connector مخصص»</b>.</span></li>
+        <li><b>حط اللينك ده</b><span>اكتب الاسم <span class="kbd">Sellybot</span> والصق اللينك، ودوس <b style="display:inline">Connect</b>. هتفتحلك صفحة من Sellybot تدخل فيها بإيميلك وباسوردك وتوافق.</span>
+          <span class="link-box"><input type="text" id="aiMcp" class="ltr" readonly aria-label="لينك الربط"><button type="button" class="btn sm" id="aiMcpCopy">نسخ اللينك</button></span></li>
+        <li><b>ابعتله ملفاتك والبرومبت</b><span>ارمي ملفاتك في الشات، والصق البرومبت اللي تحت وكمّل آخر سطر بنشاطك. Claude هيسألك لو ناقصه حاجة، وفي الآخر يبعتلك لينك معاينة لمتجرك.</span></li>
+      </ol>
+      <p class="hint">Claude المجاني بيسمح بـ connector واحد. وChatGPT بيقدر يعدّل من خلال connector في باقات Business بس، فالأسهل Claude.</p>
+    </div>
+    <div class="card ai-card">
+      <h3>البرومبت الجاهز</h3>
+      <textarea id="aiPrompt" class="ai-prompt" readonly rows="9" aria-label="البرومبت"></textarea>
+      <div class="row-btns"><button type="button" class="btn sm" id="aiPromptCopy">نسخ البرومبت</button><a class="btn ghost sm" id="aiGuide" href="claude.html" target="_blank" rel="noopener">اقرا الشرح كامل ↗</a></div>
+    </div>
+    <div class="card ai-card">
+      <h3>المتوصل بحسابك</h3>
+      <p class="hint">Claude يقدر يضيف ويعدّل المنتجات والأقسام والصور والتوصيل وصفحات المتجر وشكله ونصوص المساعد. مش هيقدر يمسح حاجة إنت عملتها، ولا يشوف الأوردرات، ولا يغيّر الباقة أو الدفع أو الباسورد.</p>
+      <div id="aiApps"></div>
+    </div>
+    <div class="card ai-card" id="aiHistCard" hidden>
+      <h3>آخر حاجات عملها</h3>
+      <ul class="ai-hist" id="aiHist"></ul>
+    </div>
+  </section>
+
   <section data-panel="calc" hidden>
     <div class="page-title"><div><h2>🧮 احسبها الأول</h2><p>قبل ما تسعّر منتج أو تصرف على إعلان: من كل ١٠٠ أوردر كام هيتسلّم، وكل جنيه في السعر بيروح فين.</p></div></div>
     <div id="calcRoot"></div>
@@ -5674,6 +5714,7 @@
     if (tab === "customers") loadCust();
     if (tab === "stats") loadStats();
     if (tab === "calc") loadCalc();
+    if (tab === "claude") loadClaude();
     if (tab === "shop") openShop();
     if (tab === "council") loadCouncil();
     if (tab === "telegram") loadTg(); else tgStopPoll();
@@ -5697,7 +5738,7 @@
   }
   // the pages this account can open (an old link or a step back to one it can't: the home)
   function tabOk(t) {
-    return ["home", "data", "look", "install", "wa", "offers", "settings", "plan", "support", "calc"].indexOf(t) >= 0 || (t === "admin" && me.isAdmin) || (t === "social" && !$("socialTabBtn").hidden) || (t === "telegram" && hasF("telegram")) || ((t === "shopify" || t === "easyorders" || t === "woocommerce") && hasF(t)) || (t === "customers" && hasF("crm")) || (t === "stats" && hasF("stats")) || (t === "council" && hasF("council")) || (t === "sellychat" && hasF("inbox")) || (t === "shop" && !!me.shop);
+    return ["home", "data", "look", "install", "wa", "offers", "settings", "plan", "support", "calc", "claude"].indexOf(t) >= 0 || (t === "admin" && me.isAdmin) || (t === "social" && !$("socialTabBtn").hidden) || (t === "telegram" && hasF("telegram")) || ((t === "shopify" || t === "easyorders" || t === "woocommerce") && hasF(t)) || (t === "customers" && hasF("crm")) || (t === "stats" && hasF("stats")) || (t === "council" && hasF("council")) || (t === "sellychat" && hasF("inbox")) || (t === "shop" && !!me.shop);
   }
   // «رجوع» / «قدّام»: the page in the address. A customer's file (#customers/2010…) has its own handler further down.
   addEventListener("popstate", function () {
@@ -5768,7 +5809,7 @@
     // Messenger + Instagram: hidden until it opens to everyone (MetaApp.Visible), and when the plan has neither (applyPlanView)
     render(); loadItems(); mountHelpChat(); adsTick();
     // a link from a message (the welcome, «رسالة للتجار»'s step-by-step ones) still opens its page after signing in
-    var want = fresh && !/^#(customers\/\d{8,15}|order\/\d{1,12}|shop(\/[a-z]+)?|calc|data|wa|social|telegram|(shopify|easyorders|woocommerce|install)(\/[a-z]+)?|look|settings|offers|plan)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15})$/.exec(want);   // #customers/2010… = that customer's file
+    var want = fresh && !/^#(customers\/\d{8,15}|order\/\d{1,12}|shop(\/[a-z]+)?|calc|claude|data|wa|social|telegram|(shopify|easyorders|woocommerce|install)(\/[a-z]+)?|look|settings|offers|plan)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15})$/.exec(want);   // #customers/2010… = that customer's file
     var ordH = /^order\/(\d{1,12})$/.exec(want);   // #order/12 = that «متجري» order (the order chips of «💬 محادثاتي»)
     if (ordH) want = "home";
     if (file) want = "customers";
@@ -9500,6 +9541,34 @@
 
   // ---------------- «🧮 احسبها الأول» (calc.js): «📥 املاها من أرقام متجري» reads the last 3 months from api/stats.ashx ----------------
   var calcScript = null, calcOn = false;
+  // ---------- «ربط Claude» (api/ai-apps.ashx) ----------
+  var AI_TOOLS = { set_store: "الاسم والقالب", set_contact: "التواصل وبيانات البايع", set_delivery: "أسعار التوصيل", set_look: "الشكل والنصوص", save_section: "قسم", save_product: "منتج",
+    add_image_from_url: "صورة", photo_upload_link: "لينك رفع صور", save_page: "صفحة", set_assistant: "المساعد", add_knowledge: "علّم مساعدك", preview_link: "لينك معاينة", submit_for_review: "اتبعت للمراجعة" };
+  function aiDraw(d) {
+    $("aiMcp").value = d.mcp || ""; $("aiPrompt").value = d.prompt || ""; if (d.guide) $("aiGuide").href = d.guide;
+    var apps = d.apps || [];
+    $("aiDot").classList.toggle("on", apps.length > 0);
+    $("aiApps").innerHTML = apps.length ? apps.map(function (a) {
+      return '<div class="ai-app"><div><b>' + esc(a.name || "Claude") + '</b><small>متوصل ' + esc(ago(a.since)) + (a.last ? ' · آخر استخدام ' + esc(ago(a.last)) : '') + '</small></div><button type="button" class="btn ghost sm" data-ai-off="' + a.id + '">الغي</button></div>';
+    }).join("") : '<p class="hint" style="margin:0">لسه مفيش Claude متوصل بحسابك.</p>';
+    var h = d.history || [];
+    $("aiHistCard").hidden = !h.length;
+    $("aiHist").innerHTML = h.map(function (x) {
+      return '<li' + (x.ok ? '' : ' class="bad"') + '><span class="t">' + esc(AI_TOOLS[x.tool] || x.tool) + (x.ok ? '' : ' (ماتمش)') + '</span><span class="n">' + esc(x.note || "") + '</span><span class="w">' + esc(ago(x.at)) + '</span></li>';
+    }).join("");
+  }
+  async function loadClaude() {
+    try { aiDraw(await api("api/ai-apps.ashx")); } catch (e) { $("aiApps").innerHTML = '<p class="hint">' + esc(e.message || "حصلت مشكلة، جرّب تاني.") + '</p>'; }
+  }
+  $("aiMcpCopy").onclick = function () { copyBtn(this, $("aiMcp").value, "نسخ اللينك"); };
+  $("aiPromptCopy").onclick = function () { copyBtn(this, $("aiPrompt").value, "نسخ البرومبت"); };
+  $("aiApps").addEventListener("click", async function (e) {
+    var b = e.target.closest("[data-ai-off]"); if (!b) return;
+    if (!(await sbConfirm("Claude مش هيقدر يغيّر في متجرك تاني لحد ما تربطه من جديد.", { title: "تلغي الربط ده؟", ok: "الغي الربط", no: "سيبه", danger: true }))) return;
+    b.disabled = true;
+    try { aiDraw(await api("api/ai-apps.ashx", { method: "POST", json: { revoke: +b.dataset.aiOff } })); toast("اتلغى الربط ✅"); } catch (er) { b.disabled = false; toast(er.message || "حصلت مشكلة، جرّب تاني."); }
+  });
+
   function loadCalc() {
     if (!calcScript) calcScript = new Promise(function (ok, no) {
       var s = document.createElement("script"); s.src = "calc.js?v=20261129a"; s.onload = ok; s.onerror = function () { calcScript = null; no(); }; document.head.appendChild(s);

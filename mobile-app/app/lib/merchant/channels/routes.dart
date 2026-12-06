@@ -12,6 +12,7 @@
 //   /m/assistant     المساعد (store.ashx, knowledge.ashx?action=suggest)
 //   /m/chat-look     شكل الشات (store.ashx, logo.ashx)
 //   /m/install       🌐 موقع تاني: the chat on any other site + the chat link (?tab=link); was «ضيفه لمتجرك»
+//   /m/claude        Claude يجهّز متجرك («ربط Claude», ai-apps.ashx): the connector link, the ready prompt, the signed-in apps + «الغي»
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,6 +20,7 @@ import '../../ui/kit.dart';
 import '../../ui/nav.dart';
 import '../../ui/shell.dart' show TabBack;
 import 'assistant_screen.dart';
+import 'claude_screen.dart';
 import 'data_screen.dart';
 import 'easyorders_screen.dart';
 import 'growth_screen.dart';
@@ -46,6 +48,7 @@ final channelsRoutes = <RouteBase>[
   mTop('/m/assistant', (s) => const MAssistantScreen()),
   mTop('/m/chat-look', (s) => const MChatLookScreen()),
   mTop('/m/install', (s) => MInstallScreen(tab: qp(s, 'tab'))),
+  mTop('/m/claude', (s) => const MClaudeScreen()),
 ];
 
 /// the bottom bar's tab «علّم مساعدك» (when «متجري» isn't open)
