@@ -1,0 +1,1202 @@
+{
+ "about": "«قعدة»'s sample store (demo-cafe.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"cafe\". Pictures: Openverse, CC0 or public domain only (each one's page in credits; the f* ones are «فحم وفرن»'s). Prices in EGP. x = the template's own fields (meta extras). stock 0 = sold out today.",
+ "name": [
+  "لمّة",
+  "Lamma"
+ ],
+ "template": "qaada",
+ "mode": "light",
+ "opts": {
+  "qaada.open": "8",
+  "qaada.close": "2",
+  "qaada.shut": false,
+  "qaada.eta": 35,
+  "qaada.note": true,
+  "qaada.best": true,
+  "qaada.first": "f",
+  "qaada.pair": true
+ },
+ "settings": {
+  "contact": {
+   "address": "القاهرة، مصر",
+   "hours": "كل يوم من 8 الصبح لـ 2 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 20,
+   "freeOver": 350,
+   "days": ""
+  },
+  "order": {
+   "min": 50
+  }
+ },
+ "about_text": [
+  "«لمّة» كافيه ومطعم تجريبي من Sellybot: أكل ومشروبات للتجربة عشان تشوف شكل قالب «قعدة» قبل ما تختاره. الطلب هنا مش بيتسجّل.",
+  "Lamma is a sample café-restaurant by Sellybot: try-out food and drinks so you can see the Qaada template before you choose it. Orders here aren't kept."
+ ],
+ "ann": [
+  "التوصيل في حوالي 35 دقيقة · الدفع عند الاستلام",
+  "Delivered in about 35 minutes · Cash on delivery"
+ ],
+ "slides": [
+  {
+   "im": "hcafe",
+   "t": [
+    "قهوتك وفطارك في قعدة واحدة",
+    "Your coffee and breakfast, at one table"
+   ],
+   "x": [
+    "أكل ومشروبات من الصبح لآخر الليل",
+    "Food and drinks from morning till late"
+   ],
+   "b": [
+    "شوف المنيو",
+    "See the menu"
+   ],
+   "l": "breakfast"
+  }
+ ],
+ "cats": [
+  {
+   "k": "breakfast",
+   "n": [
+    "فطار",
+    "Breakfast"
+   ],
+   "d": [
+    "لحد الساعة 1 الضهر.",
+    "Until 1 pm."
+   ],
+   "im": "cbreakfast"
+  },
+  {
+   "k": "plates",
+   "n": [
+    "سندوتشات وأطباق",
+    "Sandwiches & plates"
+   ],
+   "d": [
+    "غدا أو عشا.",
+    "For lunch or dinner."
+   ],
+   "im": "cclub"
+  },
+  {
+   "k": "sweets",
+   "n": [
+    "حلويات",
+    "Sweets"
+   ],
+   "d": [
+    "تختم بيها.",
+    "To finish with."
+   ],
+   "im": "cwaffle"
+  },
+  {
+   "k": "hot",
+   "n": [
+    "مشروبات سخنة",
+    "Hot drinks"
+   ],
+   "d": [
+    "قهوة وشاي وشوكولاتة.",
+    "Coffee, tea and chocolate."
+   ],
+   "im": "clatte"
+  },
+  {
+   "k": "cold",
+   "n": [
+    "مشروبات ساقعة",
+    "Cold drinks"
+   ],
+   "d": [
+    "على تلج.",
+    "Over ice."
+   ],
+   "im": "cicedlatte"
+  },
+  {
+   "k": "juice",
+   "n": [
+    "عصاير فريش",
+    "Fresh juices"
+   ],
+   "d": [
+    "بتتعصر قدامك.",
+    "Squeezed to order."
+   ],
+   "im": "corange"
+  }
+ ],
+ "products": [
+  {
+   "s": "ghost-offer",
+   "c": "plates",
+   "n": [
+    "عرض الشبح",
+    "The Ghost deal"
+   ],
+   "pr": 199,
+   "old": 245,
+   "im": [
+    "fchicken"
+   ],
+   "sd": 160,
+   "age": 30,
+   "feat": true,
+   "x": {
+    "deal": true,
+    "inc": [
+     {
+      "i": "نص فرخة مشوية",
+      "ie": "Half a grilled chicken"
+     },
+     {
+      "i": "رز بسمتي",
+      "ie": "Basmati rice"
+     },
+     {
+      "i": "سلطة خضرا",
+      "ie": "A green salad"
+     },
+     {
+      "i": "عيش بلدي",
+      "ie": "Baladi bread"
+     },
+     {
+      "i": "كانز ساقع",
+      "ie": "A cold can"
+     }
+    ]
+   }
+  },
+  {
+   "s": "friends-offer",
+   "c": "plates",
+   "n": [
+    "عرض الصحاب",
+    "The friends' deal"
+   ],
+   "pr": 399,
+   "old": 470,
+   "im": [
+    "cclub"
+   ],
+   "sd": 70,
+   "age": 20,
+   "x": {
+    "deal": true,
+    "inc": [
+     {
+      "i": "2 كلوب سندوتش",
+      "ie": "2 club sandwiches"
+     },
+     {
+      "i": "2 بطاطس كبيرة",
+      "ie": "2 large fries"
+     },
+     {
+      "i": "2 آيس لاتيه وسط",
+      "ie": "2 medium iced lattes"
+     }
+    ]
+   }
+  },
+  {
+   "s": "breakfast-for-two",
+   "c": "breakfast",
+   "n": [
+    "فطار لاتنين",
+    "Breakfast for two"
+   ],
+   "pr": 299,
+   "old": 360,
+   "im": [
+    "cbreakfast"
+   ],
+   "sd": 55,
+   "age": 20,
+   "x": {
+    "deal": true,
+    "inc": [
+     {
+      "i": "2 فطار لمّة",
+      "ie": "2 Lamma breakfasts"
+     },
+     {
+      "i": "2 كرواسون سادة",
+      "ie": "2 plain croissants"
+     },
+     {
+      "i": "2 قهوة تركي",
+      "ie": "2 Turkish coffees"
+     }
+    ],
+    "sh": [
+     "لحد الساعة 1 الضهر",
+     "Until 1 pm"
+    ]
+   }
+  },
+  {
+   "s": "lamma-breakfast",
+   "c": "breakfast",
+   "n": [
+    "فطار لمّة",
+    "The Lamma breakfast"
+   ],
+   "pr": 145,
+   "im": [
+    "cbreakfast"
+   ],
+   "sd": 120,
+   "age": 90,
+   "feat": true,
+   "x": {
+    "sh": [
+     "أومليت وجبنة وخضار وعيش محمص، ومعاه شاي",
+     "An omelette, cheese, vegetables and toast, with tea"
+    ],
+    "ppl": 1
+   },
+   "d": [
+    "فطار كامل لحد الساعة 1 الضهر.\n- أومليت بالجبنة\n- خضار وزيتون\n- عيش محمص\n- كوباية شاي",
+    "A full breakfast until 1 pm.\n- A cheese omelette\n- Vegetables and olives\n- Toast\n- A glass of tea"
+   ]
+  },
+  {
+   "s": "shakshuka",
+   "c": "breakfast",
+   "n": [
+    "شكشوكة",
+    "Shakshuka"
+   ],
+   "pr": 85,
+   "im": [
+    "cshakshuka"
+   ],
+   "sd": 90,
+   "age": 90,
+   "x": {
+    "sh": [
+     "بيض في صوص طماطم وفلفل، في الطاسة",
+     "Eggs in tomato and pepper sauce, in the pan"
+    ],
+    "hot": "1",
+    "veg": true
+   }
+  },
+  {
+   "s": "avocado-toast",
+   "c": "breakfast",
+   "n": [
+    "توست أفوكادو وبيض",
+    "Avocado and egg toast"
+   ],
+   "pr": 110,
+   "im": [
+    "cavocado"
+   ],
+   "sd": 55,
+   "age": 20,
+   "x": {
+    "sh": [
+     "عيش بلدي محمص وأفوكادو وبيض مسلوق",
+     "Toasted bread, avocado and boiled eggs"
+    ],
+    "veg": true,
+    "kcal": 430
+   }
+  },
+  {
+   "s": "croissant",
+   "c": "breakfast",
+   "n": [
+    "كرواسون",
+    "Croissant"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحشو",
+      "Filling"
+     ],
+     "v": [
+      [
+       "سادة",
+       "Plain"
+      ],
+      [
+       "جبنة",
+       "Cheese"
+      ],
+      [
+       "شوكولاتة",
+       "Chocolate"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    45,
+    60,
+    65
+   ],
+   "pr": 45,
+   "im": [
+    "ccroissant"
+   ],
+   "sd": 140,
+   "age": 90,
+   "x": {
+    "sh": [
+     "بالزبدة، طالع من الفرن",
+     "Butter croissant, fresh from the oven"
+    ]
+   }
+  },
+  {
+   "s": "club-sandwich",
+   "c": "plates",
+   "n": [
+    "كلوب سندوتش",
+    "Club sandwich"
+   ],
+   "pr": 125,
+   "im": [
+    "cclub"
+   ],
+   "sd": 100,
+   "age": 90,
+   "feat": true,
+   "x": {
+    "sh": [
+     "فراخ وبيض وجبنة وخس في توست، مع بطاطس",
+     "Chicken, egg, cheese and lettuce in toast, with fries"
+    ]
+   }
+  },
+  {
+   "s": "lamma-burger",
+   "c": "plates",
+   "n": [
+    "برجر لمّة",
+    "The Lamma burger"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "سنجل",
+       "Single"
+      ],
+      [
+       "دبل",
+       "Double"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    140,
+    190
+   ],
+   "pr": 140,
+   "im": [
+    "fburger"
+   ],
+   "sd": 130,
+   "age": 90,
+   "x": {
+    "sh": [
+     "لحمة 150 جم وجبنة شيدر وصوص البيت",
+     "150 g beef, cheddar and our sauce"
+    ]
+   }
+  },
+  {
+   "s": "fettuccine-alfredo",
+   "c": "plates",
+   "n": [
+    "فيتوتشيني ألفريدو بالفراخ",
+    "Chicken fettuccine Alfredo"
+   ],
+   "pr": 150,
+   "im": [
+    "calfredo"
+   ],
+   "sd": 70,
+   "age": 60,
+   "x": {
+    "sh": [
+     "صوص كريمة وجبنة بارميزان وفراخ مشوية",
+     "Cream sauce, parmesan and grilled chicken"
+    ],
+    "kcal": 820
+   }
+  },
+  {
+   "s": "chicken-caesar",
+   "c": "plates",
+   "n": [
+    "سلطة سيزر بالفراخ",
+    "Chicken Caesar salad"
+   ],
+   "pr": 120,
+   "im": [
+    "ccaesar"
+   ],
+   "sd": 60,
+   "age": 40,
+   "x": {
+    "sh": [
+     "خس وفراخ مشوية وخبز محمص وصوص سيزر",
+     "Lettuce, grilled chicken, croutons and Caesar dressing"
+    ],
+    "kcal": 480
+   }
+  },
+  {
+   "s": "mexican-chicken",
+   "c": "plates",
+   "n": [
+    "طبق فراخ مكسيكي",
+    "Mexican chicken plate"
+   ],
+   "pr": 165,
+   "old": 185,
+   "im": [
+    "cmexican"
+   ],
+   "sd": 45,
+   "age": 8,
+   "x": {
+    "sh": [
+     "فراخ متبلة وناتشوز وصوص سالسا وجبنة",
+     "Spiced chicken, nachos, salsa and cheese"
+    ],
+    "hot": "2"
+   }
+  },
+  {
+   "s": "fries",
+   "c": "plates",
+   "n": [
+    "بطاطس محمرة",
+    "Fries"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "صغيرة",
+       "Small"
+      ],
+      [
+       "كبيرة",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    40,
+    60
+   ],
+   "pr": 40,
+   "im": [
+    "ffries"
+   ],
+   "sd": 150,
+   "age": 90,
+   "x": {
+    "veg": true
+   }
+  },
+  {
+   "s": "berry-waffle",
+   "c": "sweets",
+   "n": [
+    "وافل بالتوت",
+    "Berry waffle"
+   ],
+   "pr": 95,
+   "im": [
+    "cwaffle"
+   ],
+   "sd": 80,
+   "age": 60,
+   "x": {
+    "sh": [
+     "وافل سخن وتوت وصوص كراميل",
+     "Warm waffle, berries and caramel sauce"
+    ]
+   }
+  },
+  {
+   "s": "chocolate-cake",
+   "c": "sweets",
+   "n": [
+    "كيكة شوكولاتة",
+    "Chocolate cake"
+   ],
+   "pr": 75,
+   "im": [
+    "ccake"
+   ],
+   "sd": 65,
+   "age": 90
+  },
+  {
+   "s": "cheesecake",
+   "c": "sweets",
+   "n": [
+    "تشيز كيك بالتوت",
+    "Berry cheesecake"
+   ],
+   "pr": 90,
+   "im": [
+    "fcheesecake"
+   ],
+   "sd": 50,
+   "age": 90,
+   "stock": 0
+  },
+  {
+   "s": "turkish-coffee",
+   "c": "hot",
+   "n": [
+    "قهوة تركي",
+    "Turkish coffee"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "سنجل",
+       "Single"
+      ],
+      [
+       "دبل",
+       "Double"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    35,
+    50
+   ],
+   "pr": 35,
+   "im": [
+    "cturkish"
+   ],
+   "sd": 200,
+   "age": 90,
+   "feat": true,
+   "x": {
+    "sh": [
+     "بن محوّج على الكنكة",
+     "Spiced coffee, made in the kanaka"
+    ],
+    "temp": "h",
+    "sug": true
+   }
+  },
+  {
+   "s": "espresso",
+   "c": "hot",
+   "n": [
+    "إسبريسو",
+    "Espresso"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "سنجل",
+       "Single"
+      ],
+      [
+       "دبل",
+       "Double"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    40,
+    55
+   ],
+   "pr": 40,
+   "im": [
+    "cespresso"
+   ],
+   "sd": 90,
+   "age": 90,
+   "x": {
+    "temp": "h"
+   }
+  },
+  {
+   "s": "latte",
+   "c": "hot",
+   "n": [
+    "لاتيه",
+    "Latte"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "صغير",
+       "Small"
+      ],
+      [
+       "وسط",
+       "Medium"
+      ],
+      [
+       "كبير",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    60,
+    70,
+    80
+   ],
+   "pr": 60,
+   "im": [
+    "clatte"
+   ],
+   "sd": 170,
+   "age": 90,
+   "feat": true,
+   "x": {
+    "sh": [
+     "إسبريسو ولبن على البخار",
+     "Espresso and steamed milk"
+    ],
+    "temp": "hc",
+    "sug": true
+   }
+  },
+  {
+   "s": "cappuccino",
+   "c": "hot",
+   "n": [
+    "كابتشينو",
+    "Cappuccino"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "صغير",
+       "Small"
+      ],
+      [
+       "وسط",
+       "Medium"
+      ],
+      [
+       "كبير",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    55,
+    65,
+    75
+   ],
+   "pr": 55,
+   "im": [
+    "ccappuccino"
+   ],
+   "sd": 140,
+   "age": 90,
+   "x": {
+    "sh": [
+     "إسبريسو ورغوة لبن كتير",
+     "Espresso and lots of milk foam"
+    ],
+    "temp": "h",
+    "sug": true
+   }
+  },
+  {
+   "s": "hot-chocolate",
+   "c": "hot",
+   "n": [
+    "هوت شوكليت",
+    "Hot chocolate"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "صغير",
+       "Small"
+      ],
+      [
+       "وسط",
+       "Medium"
+      ],
+      [
+       "كبير",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    55,
+    65,
+    75
+   ],
+   "pr": 55,
+   "im": [
+    "chotchoc"
+   ],
+   "sd": 75,
+   "age": 30,
+   "x": {
+    "sh": [
+     "شوكولاتة سايحة في لبن سخن وكريمة",
+     "Melted chocolate in hot milk, with cream"
+    ],
+    "temp": "h"
+   }
+  },
+  {
+   "s": "mint-tea",
+   "c": "hot",
+   "n": [
+    "شاي بالنعناع",
+    "Mint tea"
+   ],
+   "pr": 25,
+   "im": [
+    "ftea"
+   ],
+   "sd": 160,
+   "age": 90,
+   "x": {
+    "sh": [
+     "شاي فتلة ونعناع فريش",
+     "Tea with fresh mint"
+    ],
+    "temp": "h",
+    "sug": true
+   }
+  },
+  {
+   "s": "iced-latte",
+   "c": "cold",
+   "n": [
+    "آيس لاتيه",
+    "Iced latte"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "صغير",
+       "Small"
+      ],
+      [
+       "وسط",
+       "Medium"
+      ],
+      [
+       "كبير",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    65,
+    75,
+    85
+   ],
+   "pr": 65,
+   "im": [
+    "cicedlatte"
+   ],
+   "sd": 150,
+   "age": 90,
+   "feat": true,
+   "x": {
+    "sh": [
+     "إسبريسو ولبن ساقع على تلج",
+     "Espresso and cold milk over ice"
+    ],
+    "temp": "c",
+    "sug": true
+   }
+  },
+  {
+   "s": "iced-americano",
+   "c": "cold",
+   "n": [
+    "آيس أمريكانو",
+    "Iced Americano"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "صغير",
+       "Small"
+      ],
+      [
+       "وسط",
+       "Medium"
+      ],
+      [
+       "كبير",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    50,
+    60,
+    70
+   ],
+   "pr": 50,
+   "im": [
+    "camericano"
+   ],
+   "sd": 60,
+   "age": 50,
+   "x": {
+    "temp": "c"
+   }
+  },
+  {
+   "s": "chocolate-shake",
+   "c": "cold",
+   "n": [
+    "ميلك شيك شوكولاتة",
+    "Chocolate milkshake"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "وسط",
+       "Medium"
+      ],
+      [
+       "كبير",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    80,
+    95
+   ],
+   "pr": 80,
+   "im": [
+    "cshake"
+   ],
+   "sd": 85,
+   "age": 70,
+   "x": {
+    "sh": [
+     "آيس كريم شوكولاتة ولبن",
+     "Chocolate ice cream and milk"
+    ],
+    "temp": "c"
+   }
+  },
+  {
+   "s": "strawberry-smoothie",
+   "c": "cold",
+   "n": [
+    "سموذي فراولة",
+    "Strawberry smoothie"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "وسط",
+       "Medium"
+      ],
+      [
+       "كبير",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    70,
+    85
+   ],
+   "pr": 70,
+   "im": [
+    "csmoothie"
+   ],
+   "sd": 70,
+   "age": 6,
+   "x": {
+    "sh": [
+     "فراولة وزبادي وعسل",
+     "Strawberries, yoghurt and honey"
+    ],
+    "temp": "c",
+    "veg": true
+   }
+  },
+  {
+   "s": "classic-mojito",
+   "c": "cold",
+   "n": [
+    "موهيتو",
+    "Mojito"
+   ],
+   "pr": 60,
+   "im": [
+    "cmojito"
+   ],
+   "sd": 110,
+   "age": 90,
+   "x": {
+    "sh": [
+     "ليمون ونعناع وصودا (من غير كحول)",
+     "Lime, mint and soda (no alcohol)"
+    ],
+    "temp": "c"
+   }
+  },
+  {
+   "s": "berry-mojito",
+   "c": "cold",
+   "n": [
+    "موهيتو فراولة",
+    "Strawberry mojito"
+   ],
+   "pr": 65,
+   "old": 75,
+   "im": [
+    "cberrymojito"
+   ],
+   "sd": 40,
+   "age": 10,
+   "x": {
+    "sh": [
+     "فراولة ونعناع وصودا",
+     "Strawberry, mint and soda"
+    ],
+    "temp": "c"
+   }
+  },
+  {
+   "s": "iced-tea",
+   "c": "cold",
+   "n": [
+    "آيس تي ليمون",
+    "Lemon iced tea"
+   ],
+   "pr": 45,
+   "im": [
+    "cicetea"
+   ],
+   "sd": 35,
+   "age": 40,
+   "x": {
+    "temp": "c",
+    "sug": true
+   }
+  },
+  {
+   "s": "orange-juice",
+   "c": "juice",
+   "n": [
+    "برتقان فريش",
+    "Fresh orange juice"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "وسط",
+       "Medium"
+      ],
+      [
+       "كبير",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    45,
+    60
+   ],
+   "pr": 45,
+   "im": [
+    "corange"
+   ],
+   "sd": 95,
+   "age": 90,
+   "x": {
+    "veg": true
+   }
+  },
+  {
+   "s": "mango-juice",
+   "c": "juice",
+   "n": [
+    "مانجا",
+    "Mango"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "وسط",
+       "Medium"
+      ],
+      [
+       "كبير",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    55,
+    70
+   ],
+   "pr": 55,
+   "im": [
+    "fmango"
+   ],
+   "sd": 120,
+   "age": 90,
+   "x": {
+    "veg": true
+   }
+  },
+  {
+   "s": "lemon-mint",
+   "c": "juice",
+   "n": [
+    "ليمون نعناع",
+    "Lemon and mint"
+   ],
+   "pr": 40,
+   "im": [
+    "flemon"
+   ],
+   "sd": 130,
+   "age": 90,
+   "x": {
+    "veg": true,
+    "sug": true
+   }
+  }
+ ],
+ "credits": {
+  "cespresso": "pdm https://www.flickr.com/photos/33434850@N06/5598864934",
+  "cturkish": "cc0 https://www.rawpixel.com/image/6043177/photo-image-public-domain-coffee-free",
+  "clatte": "cc0 https://stocksnap.io/photo/coffee-cup-CQQMILRZPU",
+  "ccappuccino": "cc0 https://www.flickr.com/photos/132795455@N08/19265315782",
+  "chotchoc": "cc0 https://stocksnap.io/photo/hot-chocolate-NOXXUWUBGJ",
+  "cicedlatte": "cc0 https://stocksnap.io/photo/still-items-8TRDBDNVUQ",
+  "camericano": "cc0 https://www.rawpixel.com/image/5927781/photo-image-public-domain-gold-wooden",
+  "cshake": "cc0 https://wordpress.org/photos/photo/29067bf2d1/",
+  "csmoothie": "cc0 https://stocksnap.io/photo/strawberry-smoothies-4L8M6ANLZL",
+  "cmojito": "cc0 https://wordpress.org/photos/photo/463697a13b/",
+  "cberrymojito": "cc0 https://www.flickr.com/photos/157635012@N07/43108065435",
+  "corange": "cc0 https://stocksnap.io/photo/lemon-juice-HKVEPULXQZ",
+  "cicetea": "pdm https://www.flickr.com/photos/38521643@N08/29565815426",
+  "ccroissant": "cc0 https://stocksnap.io/photo/croissant-pastry-3020ACDE09",
+  "cwaffle": "cc0 https://stocksnap.io/photo/waffles-breakfast-P3NGIKBIFL",
+  "cshakshuka": "cc0 https://www.rawpixel.com/image/3282863/free-photo-image-food-bread-bowl",
+  "cclub": "cc0 https://www.flickr.com/photos/28764274@N03/28803796215",
+  "cbreakfast": "cc0 https://www.flickr.com/photos/32174721@N04/34841952596",
+  "ccaesar": "cc0 https://www.flickr.com/photos/37996646802@N01/55007362059",
+  "cmexican": "pdm https://www.flickr.com/photos/164188154@N05/55638467891",
+  "ccake": "cc0 https://www.rawpixel.com/image/5916247/image-public-domain-food-chocolate",
+  "cavocado": "cc0 https://www.rawpixel.com/image/3283029/free-photo-image-breakfast-egg-avocado-toast-food",
+  "calfredo": "cc0 https://www.flickr.com/photos/7633518@N08/55009089138",
+  "hcafe": "pdm https://www.flickr.com/photos/145635949@N02/30054752651",
+  "cinside": "cc0 https://www.rawpixel.com/image/3303613/free-photo-image-restaurant-coffee-pot-blossom",
+  "fburger": "cc0 https://www.flickr.com/photos/198895458@N04/53097399019",
+  "ffries": "cc0 https://www.flickr.com/photos/137346712@N07/25066497079",
+  "fcheesecake": "pdm https://www.flickr.com/photos/154153748@N08/33317651184",
+  "flemon": "cc0 https://wordpress.org/photos/photo/75864ff902/",
+  "fmango": "cc0 https://wordpress.org/photos/photo/7576a9e770/",
+  "ftea": "cc0 https://wordpress.org/photos/photo/7316225090/",
+  "fchicken": "cc0 https://www.flickr.com/photos/151415985@N06/36888489224"
+ }
+}
