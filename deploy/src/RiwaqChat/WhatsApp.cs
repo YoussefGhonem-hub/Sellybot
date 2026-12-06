@@ -870,7 +870,8 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
 
             // the answer to the WhatsApp sign-up's «اكتب باسورد» (WaSignup.cs) is kept as «🔒 …» only: chat, SellyChat, the bell, the assistant
             bool secret = text.Length > 0 && WaSignup.WantsPassword(c, s, key);
-            long? row = Save(c, s.Id, key, true, secret ? WaSignup.Hidden : text.Length > 0 ? text : WaImages.Placeholder, m.Id, image ? m.MediaUrl : null, line, !secret);
+            // a file waits for «1» / «2» here (OwnerFiles.cs): «1» again for the next file within the minute is an answer, not the same delivery twice
+            long? row = Save(c, s.Id, key, true, secret ? WaSignup.Hidden : text.Length > 0 ? text : WaImages.Placeholder, m.Id, image ? m.MediaUrl : null, line, !secret && !OwnerFiles.Waits(c, s, key));
             if (row == null) return true;                                                // duplicate delivery
             Carriers.Answered(c, s, key, m.Chat, text);                                  // the answer to «إنقاذ الأوردر»: the owner hears of it
             Offers.Seen(c, s.Id, key);                                                   // «ابعت عرض»: everyone who wrote to the store's number
@@ -878,7 +879,8 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
             if (ConfirmAnswers.Intercept(c, s, key, m.Chat, text, row.Value)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "confirm", "رد على رسالة تأكيد أوردر"); return true; } // "1"/"2" answering an order confirmation: Shopify, EasyOrders or the store's own page (works with the bot off too)
             if (Shops.Ready && ShopRevs.Intercept(c, s, key, m.Chat, text)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "review", "رد على أسئلة التقييم بعد الاستلام"); return true; }   // «5 حلو جدًا» after «قيّمه من 1 لـ 5» (ShopRevs.cs)
             if (WaSignup.Intercept(c, s, key, m.Chat, text, line)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "signup", "رد على أسئلة إنشاء الحساب"); return true; }   // Sellybot's own number: a new account here (WaSignup.cs)
-            if (WaRate.Intercept(c, s, key, m.Chat, text, line)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "sb_rate", "رد على أسئلة تقييم Sellybot"); return true; }   // Sellybot's own number: a merchant rating Sellybot (WaRate.cs)
+            if (WaRate.Intercept(c, s, key, m.Chat, text, line)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "sb_rate", "رد على أسئلة تقييم Sellybot"); return true; }
+            if (OwnerFiles.Choice(c, s, key, m.Chat, text, line, m.Id)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "owner_file", "رد على سؤال الملف: «متجري» ولا «علّم مساعدك» بس"); return true; }   // Sellybot's own number: «1» / «2» for the file he sent (OwnerFiles.cs)   // Sellybot's own number: a merchant rating Sellybot (WaRate.cs)
             if (WaOptOut.Intercept(c, s, key, m.Chat, text)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "optout", "الزبون طلب يوقف الرسايل"); return true; }                  // «وقف» after an abandoned-cart / back-in-stock message
             if (!s.WaEnabled) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "bot_off", "المساعد مقفول على الواتساب في المتجر ده"); return true; }   // the bot is switched off (the message is still kept as context)
             WaTrace.Add(c, s.Id, line, key, m.Type, shown, "in", image ? "صورة، المساعد هيشوفها" : null);
@@ -1002,7 +1004,7 @@ ELSE
                     if (s.Slug == SiteBot.Slug) extra.Add(WaTicket.Tool(s, chatKey, chat, line));   // a problem for the team: a support ticket with his number, the reply comes back here
                     pending = OrderConfirm.PendingNote(c, s.Id, chatKey) + EoConfirm.PendingNote(c, s.Id, chatKey) + WooConfirm.PendingNote(c, s.Id, chatKey) + ShopHooks.PendingNote(c, s.Id, chatKey) + Delivery.Note(c, s.Id, chatKey) + Carriers.Note(c, s.Id, chatKey)
                         + Carts.Note(c, s.Id, chatKey) + Handoff.Note(c, s.Id, chatKey)
-                        + (s.Slug == SiteBot.Slug ? WaSignup.Note(c, s.Id, chatKey) + WaRate.Note(c, s.Id, chatKey) + WaTicket.Note(c, s.Id, chatKey) : "");   // a sign-up / a rating open here: answer what he said, then ask its question again; his open ticket
+                        + (s.Slug == SiteBot.Slug ? WaSignup.Note(c, s.Id, chatKey) + WaRate.Note(c, s.Id, chatKey) + WaTicket.Note(c, s.Id, chatKey) + OwnerFiles.Note(c, s.Id, chatKey) : "");   // a sign-up / a rating open here: answer what he said, then ask its question again; his open ticket
                 }
 
                 // "typing…" on the customer's phone while the assistant writes (our own server only)

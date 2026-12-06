@@ -187,9 +187,12 @@ namespace RiwaqChat
 
         public class Imported { public int Added, Updated, Cats; public List<string> Errors = new List<string>(); }
         // the products of a sheet into the store (the dashboard's «ارفع ملف Excel», and the file the owner sends Sellybot's WhatsApp)
-        public static Imported ImportData(SqlConnection c, StoreInfo s, Shop sh, byte[] data, string ext)
+        public static Imported ImportData(SqlConnection c, StoreInfo s, Shop sh, byte[] data, string ext) { return ImportRows(c, s, sh, Rows(data, ext)); }
+        // the same from rows already read (ShopFileRead: a file of any shape, read by Claude into the ready Excel's columns).
+        //   loose: a new product with sizes or colours and no quantity is sold without counting (Claude never knows the quantity;
+        //   counted with none, every size would show as sold out)
+        public static Imported ImportRows(SqlConnection c, StoreInfo s, Shop sh, List<string[]> rows, bool loose = false)
         {
-            List<string[]> rows = Rows(data, ext);
             var col = new Dictionary<string, int>(); int head = HeadOf(rows, col);
             if (head < 0) throw new ShopException("head", "الملف محتاج عمود «الاسم» وعمود «السعر». نزّل الملف الجاهز واملاه.");
             Func<string[], string, string> cell = (r, k) => { int j; return col.TryGetValue(k, out j) && j < r.Length ? (r[j] ?? "").Trim() : ""; };
@@ -256,6 +259,7 @@ namespace RiwaqChat
                             v["price"] = x.Price != (decimal)b["price"] ? (object)x.Price : null; if (x.Price != (decimal)b["price"] && x.Old > x.Price) v["old"] = x.Old; if (x.Cost > 0) v["cost"] = x.Cost; if (x.Sku.Length > 0) v["sku"] = x.Sku; if (x.Qty.HasValue) { v["stock"] = x.Qty.Value; v.Remove("stock0"); }
                         }
                         b["options"] = opts.ToArray(); b["vars"] = vars.Values.Cast<object>().ToArray();
+                        if (loose && old == null && g.All(x => !x.Qty.HasValue)) b["track"] = false;
                     }
                     else
                     {

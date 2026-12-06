@@ -1,11 +1,20 @@
 // «ابعت ملفاتك هنا»: a merchant sends Sellybot's own WhatsApp number a file (products, prices, shipping, returns, anything) and it is
-// in their account at once (the user, 2026-12-04: «كل حاجة تترفع للتاجر في ساعتها»):
-//   • a products sheet of «متجري» (a «الاسم» and a «السعر» column: the ready Excel the assistant sends with send_products_excel, or
-//     any sheet like it) from a store that has «متجري» → products in that store (ShopExcel.ImportData), without pictures: they are
-//     uploaded from the site (the reply links the products with none), the store shows ours until then, and it can't go to review
-//     before (ShopOwner.Steps «pics»)
-//   • any other file → its words into «🎓 علّم مساعدك» (KnowledgeHandler.AddFile: the dashboard's own checks and reading). The same
-//     file name again takes the old copy's place (two copies with different prices: the assistant read both).
+// in their account as soon as they say where (the user, 2026-12-04: «كل حاجة تترفع للتاجر في ساعتها»; 2026-12-06: ask first, the
+// file may be meant for «متجري» too, not only for the assistant):
+//   • an account that can have «متجري» is asked «تحب أعمل بيه إيه؟ 1️⃣ المنتجات اللي فيه على «متجري» والمساعد يتعلّم منه برضه،
+//     2️⃣ «🎓 علّم مساعدك» بس». The file waits for the answer in OwnerFileAsks (AskHours at most). «1» / «2» (or «متجري» /
+//     «علّم مساعدك», «إلغاء») is taken here (Choice); anything else goes to the assistant, told what is waiting (Note), and the
+//     question stays. Files sent before the answer join the same question.
+//       1 → products in «متجري» (made when the account has none yet): a sheet in the ready Excel's shape (a «الاسم» and a «السعر»
+//           column: the file send_products_excel sends, or any sheet like it) exactly (ShopExcel.ImportData); any other file read by
+//           Claude (ShopFileRead.cs: new products only, hidden while the store is open). And the file into «🎓 علّم مساعدك» too, so
+//           the assistant knows it before the store opens (once it is open it sells from the store's own rows, ShopBot).
+//       2 → its words into «🎓 علّم مساعدك» only (KnowledgeHandler.AddFile: the dashboard's own checks and reading). The same file
+//           name again takes the old copy's place (two copies with different prices: the assistant read both).
+//     Products come without pictures: they are uploaded from the site (the reply links the products with none), the store shows
+//     ours until then, and it can't go to review before (ShopOwner.Steps «pics»).
+//   • an account with no «متجري» here, or a locked one: no question, as before it: a products sheet → «متجري» when the store can
+//     take it, anything else → «🎓 علّم مساعدك».
 // The merchant is the store whose owner's number (Stores.OwnerPhone) sent it; a hidden (@lid) number is asked of WhatsApp first.
 // Files that come together get one answer, a few seconds after the last; the file and the answer are in the chat («محادثاتي», and
 // the assistant reads them there). Pictures are not taken here: the assistant says where they go.
@@ -16,6 +25,8 @@ using System.Data.SqlClient;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
@@ -32,6 +43,7 @@ namespace RiwaqChat
         const string PicsLink = "https://sellybot.online/dashboard.html#shop/nopic";
         public const string ExampleLink = "https://sellybot.online/api/files.ashx?f=sellystore-example";
         static readonly TimeSpan Quiet = TimeSpan.FromSeconds(5);   // the answer waits this long after the last file of a batch
+        const int AskHours = 24;                                     // a file waits this long for «1» or «2», then it is dropped
         static readonly HashSet<string> DocTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
             "application/pdf", "text/csv", "text/comma-separated-values", "text/plain", "text/markdown", "application/vnd.ms-excel", "application/msword",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
@@ -40,7 +52,18 @@ namespace RiwaqChat
             { "application/vnd.ms-excel", ".xls" }, { "application/msword", ".doc" },
             { "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".docx" }, { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".xlsx" } };
 
-        class Batch { public int Pending; public readonly List<string> Lines = new List<string>(); public bool Data, Shop, ShopLive; public string Store; public int Stores; }
+        // Asked: a file of it waits for «1» or «2»; Hidden: products came in hidden (the store is open)
+        class Batch
+        {
+            public int Pending; public readonly List<string> Lines = new List<string>(); public bool Data, Shop, ShopLive, Hidden, Asked; public string Store; public int Stores, StoreId;
+            public Batch Take()
+            {
+                var t = new Batch { Data = Data, Shop = Shop, ShopLive = ShopLive, Hidden = Hidden, Asked = Asked, Store = Store, Stores = Stores, StoreId = StoreId };
+                t.Lines.AddRange(Lines); Lines.Clear(); Data = Shop = ShopLive = Hidden = Asked = false;
+                return t;
+            }
+        }
+        class Did { public string Say; public int ItemId; public bool Pending; }
         static readonly ConcurrentDictionary<string, Batch> Batches = new ConcurrentDictionary<string, Batch>();
         static readonly ConcurrentDictionary<string, SemaphoreSlim> Gates = new ConcurrentDictionary<string, SemaphoreSlim>();
         static string Cut(string s, int n) { s = (s ?? "").Trim(); return s.Length > n ? s.Substring(0, n) : s; }
@@ -101,26 +124,52 @@ namespace RiwaqChat
             lock (b) { if (say != null) b.Lines.Add(say); b.Pending--; }
             // one answer for the files that came together: the last one to finish writes it
             try { await Task.Delay(Quiet, ct); } catch (TaskCanceledException) { }
-            string text = null;
+            Batch done;
             lock (b)
             {
-                if (b.Pending > 0 || b.Lines.Count == 0) return;
-                text = Answer(b);
-                b.Lines.Clear(); b.Data = b.Shop = b.ShopLive = false;
+                if (b.Pending > 0 || (b.Lines.Count == 0 && !b.Asked)) return;
+                done = b.Take();
                 ((ICollection<KeyValuePair<string, Batch>>)Batches).Remove(new KeyValuePair<string, Batch>(siteId + "|" + key, b));   // only this one: a newer batch stays
             }
-            await Send(siteId, key, chat, line, text, "sb-files-" + rowId);
+            string text;
+            // the question lists every file still waiting in this chat (one sent before, not answered yet, too)
+            using (var c = Db.Open()) text = Answer(done, done.Asked ? Waiting(c, siteId, key) : null, done.Asked && done.StoreId > 0 && Shops.ByStore(c, done.StoreId) != null);
+            if (text.Length > 0) await Send(siteId, key, chat, line, text, "sb-files-" + rowId);
         }
 
-        static string Answer(Batch b)
+        //   ask: the files waiting for «1» or «2» (null = none); hasShop: the account has «متجري» already
+        static string Answer(Batch b, List<string> ask, bool hasShop)
         {
-            var t = new System.Text.StringBuilder();
+            var t = new StringBuilder();
+            bool asking = ask != null && ask.Count > 0;
             if (b.Stores > 1 && b.Store != null) t.Append("متجر «").Append(b.Store).Append("»:\n");
             t.Append(string.Join("\n", b.Lines));
-            if (b.Data) t.Append("\n\nالمساعد بيرد منها على زباينك من دلوقتي. عندك ملفات تانية (أسعار، شحن، استرجاع، أسئلة)؟ ابعتها هنا في أي وقت وهتتضاف على طول.\nتشوف اللي اتضاف أو تعدّله من «🎓 علّم مساعدك»: ").Append(DataLink);
-            if (b.Shop) t.Append("\n\n📸 فاضل صور المنتجات: ارفعها من الموقع من هنا ").Append(PicsLink)
-                .Append(b.ShopLive ? "\nلحد ما ترفعها، المنتج بيظهر في متجرك بصورة مؤقتة من عندنا." : "\nلحد ما ترفعها المنتج بيظهر بصورة مؤقتة من عندنا، ومش هينفع تبعت المتجر للمراجعة قبل ما كل منتج ظاهر يبقى ليه صورة.");
-            if (b.Stores > 1) t.Append("\n\n(الرقم ده عليه أكتر من متجر، فضفتها لـ«").Append(b.Store).Append("» لأنه أحدث واحد. لو تقصد متجر تاني ارفعها من لوحته.)");
+            if (b.Data && b.Shop) t.Append("\n\nالمساعد بيرد من الملف على زباينك من دلوقتي. تشوفه أو تعدّله من «🎓 علّم مساعدك»: ").Append(DataLink);
+            else if (b.Data) t.Append("\n\nالمساعد بيرد منها على زباينك من دلوقتي. عندك ملفات تانية (أسعار، شحن، استرجاع، أسئلة)؟ ابعتها هنا في أي وقت وهتتضاف على طول.\nتشوف اللي اتضاف أو تعدّله من «🎓 علّم مساعدك»: ").Append(DataLink);
+            if (b.Shop) Pics(t, b);
+            if (asking) t.Append(t.Length > 0 ? "\n\n" : "").Append(Question(ask, hasShop));
+            if (b.Stores > 1) t.Append("\n\n(الرقم ده عليه أكتر من متجر، ").Append(b.Data || b.Shop ? "فضفتها لـ«" : "والملفات هتروح لـ«").Append(b.Store).Append("» لأنه أحدث واحد. لو تقصد متجر تاني ارفعها من لوحته.)");
+            return t.ToString().Trim();
+        }
+        static void Pics(StringBuilder t, Batch b)
+        {
+            t.Append("\n\n📸 فاضل صور المنتجات: ارفعها من الموقع من هنا ").Append(PicsLink)
+             .Append(b.Hidden ? "\nالمنتجات الجديدة مخفية عشان متجرك مفتوح للزباين: راجع أسعارها وارفع صورها، وبعدها اظهرها من «متجري»."
+                   : b.ShopLive ? "\nلحد ما ترفعها، المنتج بيظهر في متجرك بصورة مؤقتة من عندنا."
+                   : "\nلحد ما ترفعها المنتج بيظهر بصورة مؤقتة من عندنا، ومش هينفع تبعت المتجر للمراجعة قبل ما كل منتج ظاهر يبقى ليه صورة.");
+        }
+
+        // «تحب أعمل بيه إيه؟»: the files by name, and the two answers
+        static string Question(List<string> names, bool hasShop)
+        {
+            bool many = names.Count > 1; string fi = many ? "فيهم" : "فيه", mi = many ? "منهم" : "منه";
+            var t = new StringBuilder("📎 وصلني ");
+            if (many) t.Append(names.Count == 2 ? "ملفين" : N(names.Count) + (names.Count <= 10 ? " ملفات" : " ملف")).Append(": ").Append(string.Join("، ", names.Select(x => "«" + x + "»")));
+            else t.Append("«").Append(names[0]).Append("»");
+            t.Append(" 👍\nتحب أعمل ").Append(many ? "بيهم" : "بيه").Append(" إيه؟\n")
+             .Append("1️⃣ ").Append(hasShop ? "أرفع المنتجات اللي " + fi + " على «متجري»" : "أجهّزلك «متجري» وأرفع عليه المنتجات اللي " + fi).Append("، والمساعد يتعلّم ").Append(mi).Append(" برضه\n")
+             .Append("2️⃣ ").Append(many ? "أضيفهم" : "أضيفه").Append(" لـ«🎓 علّم مساعدك» بس (المساعد يرد ").Append(mi).Append(" على زباينك)\n")
+             .Append("ابعت 1 أو 2.");
             return t.ToString();
         }
 
@@ -160,47 +209,306 @@ namespace RiwaqChat
             using (var c = Db.Open())
             {
                 st = Db.StoreById(c, st.Id); if (st == null) return null;
-                bool locked = Billing.Locked(c, st);
-                // a products sheet → «متجري»'s products, when the store has one
+                // «متجري» too, or «🎓 علّم مساعدك» only? the merchant says (Choice): the file waits for the answer
+                if (!Billing.Locked(c, st) && Shops.Visible(c, st))
+                {
+                    Keep(c, siteId, key, chat, line, st.Id, name, ext, caption, data);
+                    lock (b) { b.Asked = true; b.StoreId = st.Id; }
+                    return null;
+                }
+                // no «متجري» here, or a locked account: as before the question. A products sheet → «متجري»'s products, when the store has one
                 var sh = (ext == ".xlsx" || ext == ".csv") && Shops.Visible(c, st) ? Shops.ByStore(c, st.Id) : null;
                 if (sh != null && ShopExcel.IsProducts(data, ext))
                 {
-                    if (locked && !Shops.HasService(c, st, sh) && !Shops.InGrace(c, st, sh) && !Shops.InFree(sh)) return Locked(shown);
-                    if (!Web.Allow("shop-imp:" + st.Id, 12, TimeSpan.FromHours(1))) return "⚠️ «" + shown + "»: رفعت ملفات منتجات كتير في ساعة. استنى شوية وابعته تاني.";
-                    ShopExcel.Imported r;
-                    try { r = ShopExcel.ImportData(c, st, sh, data, ext); }
-                    catch (ShopException ex) { return "⚠️ «" + shown + "»: " + ex.Message; }
-                    var say = new System.Text.StringBuilder();
-                    if (r.Added + r.Updated == 0) say.Append("⚠️ «").Append(shown).Append("»: مفيش منتج اترفع.");
-                    else
-                    {
-                        say.Append("✅ رفعت ").Append(r.Added == 1 ? "منتج جديد" : N(r.Added) + " منتج جديد").Append(" على «متجري»");
-                        if (r.Updated > 0) say.Append("، وحدّثت ").Append(N(r.Updated)).Append(r.Updated == 1 ? " منتج كان موجود" : " كانوا موجودين");
-                        say.Append(" من «").Append(shown).Append("».");
-                        lock (b) { b.Shop = true; b.ShopLive = Shops.Open(c, st, sh); }
-                    }
-                    if (r.Errors.Count > 0) say.Append("\n⚠️ ").Append(r.Errors.Count == 1 ? "سطر واحد ماترفعش: " : N(r.Errors.Count) + " سطور ماترفعتش، أولها: ").Append(r.Errors[0]);
-                    return say.ToString();
+                    if (Billing.Locked(c, st) && !ShopUsable(c, st, sh)) return Locked(shown);
+                    bool ok; return Sheet(c, st, sh, data, ext, shown, b, out ok);
                 }
                 // anything else → the assistant's data
-                if (locked) return Locked(shown);
-                string type = Extract.TypeOf(name);
-                if (PlanGate.LockedFileTypes.Contains(type) && !PlanGate.Allows(c, st, "files"))
-                    return "⚠️ «" + shown + "»: باقتك بترفع ملفات TXT و CSV بس. احفظه CSV وابعته تاني، أو اكتب اللي فيه في «✍️ اكتب نص جديد» في «🎓 علّم مساعدك»: " + DataLink;
-                string title = Path.GetFileNameWithoutExtension(name);
-                if (Vague(title) && caption.Length >= 3 && caption.Length <= 60) title = caption;   // «IMG-2026…» / «document»: the words he sent with it
-                // a long PDF is read in the background (PdfReads.cs): its end comes here later, in this chat (Later)
-                var add = await KnowledgeHandler.AddFile(c, st, data, name, title, 0, siteId + "|" + line + "|" + key + "|" + chat, 45);
-                if (add.Error != null) return "⚠️ «" + shown + "»: " + add.Error;
-                if (add.Pending)
-                    return "⏳ بقرا «" + add.Title + "»… الملف كبير وبيتقري على أجزاء، وده بياخد كام دقيقة. هبعتلك هنا أول ما أخلص.\n💡 " + PdfReads.ExcelTip;
-                // the same file again: the new copy takes the old one's place (a PDF's read did it already)
-                int old = add.Type == "pdf" ? add.Replaced : KnowledgeHandler.DropSameName(c, st.Id, add.Id, name);
-                lock (b) b.Data = true;
-                return (old > 0 ? "✅ بدّلت «" + add.Title + "» بالنسخة الجديدة في «🎓 علّم مساعدك» (القديمة اتشالت عشان المساعد مايقراش نسختين)."
-                                : "✅ ضفت «" + add.Title + "» لـ«🎓 علّم مساعدك» (" + N(add.Chars) + " حرف).") +
-                       (add.Partial != null ? "\n⚠️ بس الملف اتضاف ناقص: " + add.Partial : "");
+                return (await ToData(c, st, data, name, caption, Reply(siteId, line, key, chat, false), b, false)).Say;
             }
+        }
+
+        static bool ShopUsable(SqlConnection c, StoreInfo st, Shop sh) { return Shops.HasService(c, st, sh) || Shops.InGrace(c, st, sh) || Shops.InFree(sh); }
+        // where a long PDF's end is told (PdfReads → Later): "site|line|key|chat", and "|shop" when its products go to «متجري» after
+        static string Reply(int siteId, int line, string key, string chat, bool shop) { return siteId + "|" + line + "|" + key + "|" + chat + (shop ? "|shop" : ""); }
+
+        // a sheet in the ready Excel's shape → «متجري»'s products, read exactly (no Claude). ok = products came in
+        static string Sheet(SqlConnection c, StoreInfo st, Shop sh, byte[] data, string ext, string shown, Batch b, out bool ok)
+        {
+            ok = false;
+            if (!Web.Allow("shop-imp:" + st.Id, 12, TimeSpan.FromHours(1))) return "⚠️ «" + shown + "»: رفعت ملفات منتجات كتير في ساعة. استنى شوية وابعته تاني.";
+            ShopExcel.Imported r;
+            try { r = ShopExcel.ImportData(c, st, sh, data, ext); }
+            catch (ShopException ex) { return "⚠️ «" + shown + "»: " + ex.Message; }
+            var say = new StringBuilder();
+            if (r.Added + r.Updated == 0) say.Append("⚠️ «").Append(shown).Append("»: مفيش منتج اترفع.");
+            else
+            {
+                say.Append("✅ رفعت ").Append(r.Added == 1 ? "منتج جديد" : N(r.Added) + " منتج جديد").Append(" على «متجري»");
+                if (r.Updated > 0) say.Append("، وحدّثت ").Append(N(r.Updated)).Append(r.Updated == 1 ? " منتج كان موجود" : " كانوا موجودين");
+                say.Append(" من «").Append(shown).Append("».");
+                lock (b) { b.Shop = true; b.ShopLive = Shops.Open(c, st, sh); }
+                ok = true;
+            }
+            if (r.Errors.Count > 0) say.Append("\n⚠️ ").Append(r.Errors.Count == 1 ? "سطر واحد ماترفعش: " : N(r.Errors.Count) + " سطور ماترفعتش، أولها: ").Append(r.Errors[0]);
+            return say.ToString();
+        }
+
+        // a file's words → «🎓 علّم مساعدك». shopLater: its products go to «متجري» once a long PDF is read (Later)
+        static async Task<Did> ToData(SqlConnection c, StoreInfo st, byte[] data, string name, string caption, string replyTo, Batch b, bool shopLater)
+        {
+            string shown = name.Length > 0 ? name : "الملف";
+            if (Billing.Locked(c, st)) return new Did { Say = Locked(shown) };
+            string type = Extract.TypeOf(name);
+            if (PlanGate.LockedFileTypes.Contains(type) && !PlanGate.Allows(c, st, "files"))
+                return new Did { Say = "⚠️ «" + shown + "»: باقتك بترفع ملفات TXT و CSV بس. احفظه CSV وابعته تاني، أو اكتب اللي فيه في «✍️ اكتب نص جديد» في «🎓 علّم مساعدك»: " + DataLink };
+            string title = Path.GetFileNameWithoutExtension(name);
+            if (Vague(title) && caption.Length >= 3 && caption.Length <= 60) title = caption;   // «IMG-2026…» / «document»: the words he sent with it
+            // a long PDF is read in the background (PdfReads.cs): its end comes here later, in this chat (Later)
+            var add = await KnowledgeHandler.AddFile(c, st, data, name, title, 0, replyTo, 45);
+            if (add.Error != null) return new Did { Say = "⚠️ «" + shown + "»: " + add.Error };
+            if (add.Pending)
+                return new Did { Pending = true, Say = "⏳ بقرا «" + add.Title + "»… الملف كبير وبيتقري على أجزاء، وده بياخد كام دقيقة. هبعتلك هنا أول ما أخلص" + (shopLater ? "، وساعتها أرفع المنتجات اللي فيه على «متجري»." : ".") + "\n💡 " + PdfReads.ExcelTip };
+            // the same file again: the new copy takes the old one's place (a PDF's read did it already)
+            int old = add.Type == "pdf" ? add.Replaced : KnowledgeHandler.DropSameName(c, st.Id, add.Id, name);
+            lock (b) b.Data = true;
+            return new Did
+            {
+                ItemId = add.Id,
+                Say = (old > 0 ? "✅ بدّلت «" + add.Title + "» بالنسخة الجديدة في «🎓 علّم مساعدك» (القديمة اتشالت عشان المساعد مايقراش نسختين)."
+                               : "✅ ضفت «" + add.Title + "» لـ«🎓 علّم مساعدك» (" + N(add.Chars) + " حرف).") +
+                      (add.Partial != null ? "\n⚠️ بس الملف اتضاف ناقص: " + add.Partial : ""),
+            };
+        }
+
+        // ---------- the file waits for «1» or «2» ----------
+        public static void Ensure(SqlConnection c)
+        {
+            using (var cmd = new SqlCommand(@"
+IF OBJECT_ID('dbo.OwnerFileAsks') IS NULL
+BEGIN
+  CREATE TABLE dbo.OwnerFileAsks(Id BIGINT IDENTITY(1,1) PRIMARY KEY, SiteId INT NOT NULL, ChatId NVARCHAR(100) NOT NULL, Chat NVARCHAR(200) NOT NULL,
+    Line INT NOT NULL DEFAULT 0, StoreId INT NOT NULL REFERENCES dbo.Stores(Id) ON DELETE CASCADE, FileName NVARCHAR(200) NOT NULL, Ext NVARCHAR(10) NOT NULL,
+    Caption NVARCHAR(200) NULL, Data VARBINARY(MAX) NULL, Status NVARCHAR(8) NOT NULL DEFAULT 'ask', At DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME());
+  CREATE INDEX IX_OwnerFileAsks_Chat ON dbo.OwnerFileAsks(SiteId, ChatId, Status);
+END", c)) cmd.ExecuteNonQuery();
+        }
+
+        // the same name again before the answer takes the old copy's place; anything older than two days goes (answered or not)
+        static void Keep(SqlConnection c, int siteId, string key, string chat, int line, int storeId, string name, string ext, string caption, byte[] data)
+        {
+            using (var cmd = Db.Cmd(c, @"DELETE FROM dbo.OwnerFileAsks WHERE At < DATEADD(DAY,-2,SYSUTCDATETIME());
+DELETE FROM dbo.OwnerFileAsks WHERE SiteId=@s AND ChatId=@k AND Status='ask' AND FileName=@n;
+INSERT INTO dbo.OwnerFileAsks(SiteId, ChatId, Chat, Line, StoreId, FileName, Ext, Caption, Data) VALUES(@s, @k, @ch, @l, @st, @n, @e, @cap, @d);",
+                "@s", siteId, "@k", key, "@ch", Cut(chat, 200), "@l", line, "@st", storeId, "@n", Cut(name, 200), "@e", Cut(ext, 10), "@cap", Cut(caption, 200), "@d", data))
+                cmd.ExecuteNonQuery();
+        }
+
+        // the names of the files waiting in this chat, oldest first (without the extension, as the replies name them)
+        static List<string> Waiting(SqlConnection c, int siteId, string key)
+        {
+            var l = new List<string>();
+            using (var cmd = Db.Cmd(c, "SELECT FileName FROM dbo.OwnerFileAsks WHERE SiteId=@s AND ChatId=@k AND Status='ask' AND At > DATEADD(HOUR,-@h,SYSUTCDATETIME()) ORDER BY Id", "@s", siteId, "@k", key, "@h", AskHours))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) { var n = Path.GetFileNameWithoutExtension(r.GetString(0)); l.Add(n.Length > 0 ? n : r.GetString(0)); }
+            return l;
+        }
+
+        // the assistant, while a file waits: what he wrote isn't «1» or «2»
+        public static string Note(SqlConnection c, int siteId, string chatKey)
+        {
+            List<string> w;
+            try { w = Waiting(c, siteId, chatKey); } catch (Exception ex) { Log.Error(ex); return ""; }
+            if (w.Count == 0) return "";
+            return "\n- التاجر بعت هنا " + (w.Count == 1 ? "ملف «" + w[0] + "»" : "ملفات (" + string.Join("، ", w.Select(x => "«" + x + "»")) + ")") +
+                   " والسيستم سأله يعمل بيه إيه: 1 يرفع المنتجات اللي فيه على «متجري» (والمساعد يتعلّم منه برضه)، أو 2 يضيفه لـ«🎓 علّم مساعدك» بس، ولسه ماردّش. " +
+                   "رسالته الأخيرة مش 1 ولا 2: رد عليها باختصار (لو بيتكلم عن أسعار أو منتجات «في الملف»، يقصد ملفه هو مش أسعار Sellybot)، وفي آخر ردك قوله يبعت 1 أو 2، أو «إلغاء» لو مش عايزه. " +
+                   "ماتقولش إن الملف اتضاف أو اترفع: السيستم هو اللي بيقول بعد ما يرد.";
+        }
+
+        // his answer: shop / data / gone (no file), null = not an answer (a question, or anything else: the assistant answers it)
+        static readonly Regex CancelRx = new Regex(@"^\s*(إلغاء|الغاء|الغي|إلغي|كانسل|cancel|مش عايزه|مش عايزها|مش عايزهم|ماتضيفوش|ماتضيفهوش|متضيفهوش|ماتضيفهمش|متضيفهمش|سيبك منه|سيبك منهم)\s*[.!…\p{Cs}️‍]*\s*$", RegexOptions.IgnoreCase);
+        static readonly Regex AskRx = new Regex(@"(ايه|إيه|اية|إية|ازاي|إزاي|فين|ليه|يعني|هل|امتى|إمتى|مين|كام|\?|؟)", RegexOptions.IgnoreCase);
+        static string Pick(string text)
+        {
+            if (CancelRx.IsMatch(text)) return "gone";
+            var t = Regex.Replace(text.Replace('١', '1').Replace('٢', '2'), @"[\p{Cs}⃣️‍.!…،,]", " ").Trim();
+            t = Regex.Replace(t, @"\s+", " ");
+            if (t == "1" || t == "الاول" || t == "الأول" || t == "اول" || t == "أول") return "shop";
+            if (t == "2" || t == "التاني" || t == "الثاني" || t == "تاني") return "data";
+            if (t.Length > 40 || AskRx.IsMatch(t)) return null;
+            var n = ShopFileRead.Norm(t);
+            if (n.Contains("متجر") || n.Contains("منتجات") || n.Contains("الاتنين") || n.Contains("الاثنين")) return "shop";
+            if (n.Contains("مساعد") || n.Contains("علم") || n.Contains("بوت") || n.Contains("داتا")) return "data";
+            return null;
+        }
+
+        // a file waits in this chat: WhatsAppBot.Save then takes «1» again within the minute (it drops the same text as a delivery twice)
+        public static bool Waits(SqlConnection c, StoreInfo s, string key)
+        {
+            if (s == null || s.Slug != SiteBot.Slug) return false;
+            try { return Waiting(c, s.Id, key).Count > 0; } catch (Exception ex) { Log.Error(ex); return false; }
+        }
+        // the same WhatsApp message delivered twice (its id): answered once
+        static readonly ConcurrentDictionary<string, DateTime> Answered = new ConcurrentDictionary<string, DateTime>();
+
+        // WhatsAppBot.Handle, a text to Sellybot's own number: true = it answered the file question (the assistant doesn't answer it)
+        public static bool Choice(SqlConnection c, StoreInfo s, string key, string chat, string text, int line, string msgId)
+        {
+            if (s == null || s.Slug != SiteBot.Slug || string.IsNullOrWhiteSpace(text)) return false;
+            if (!string.IsNullOrEmpty(msgId) && Answered.ContainsKey(s.Id + "|" + msgId)) return true;
+            List<string> names;
+            try { names = Waiting(c, s.Id, key); } catch (Exception ex) { Log.Error(ex); return false; }
+            if (names.Count == 0) return false;
+            if (WhatsAppBot.OwnerPaused(c, s.Id, key, line)) return false;   // the team is answering this chat by hand
+            string pick = Pick(text.Trim());
+            if (pick == null) return false;
+            if (!string.IsNullOrEmpty(msgId))
+            {
+                var now = DateTime.UtcNow;
+                if (!Answered.TryAdd(s.Id + "|" + msgId, now)) return true;
+                if (Answered.Count > 500) foreach (var kv in Answered) if (now - kv.Value > TimeSpan.FromHours(1)) { DateTime x; Answered.TryRemove(kv.Key, out x); }
+            }
+            int sid = s.Id;
+            if (pick == "gone")
+            {
+                using (var cmd = Db.Cmd(c, "DELETE FROM dbo.OwnerFileAsks WHERE SiteId=@s AND ChatId=@k AND Status='ask'", "@s", s.Id, "@k", key)) cmd.ExecuteNonQuery();
+                string say = names.Count == 1 ? "تمام، ماضفتش «" + names[0] + "» 👍 ولو احتجته ابعته تاني في أي وقت." : "تمام، ماضفتش الملفات 👍 ولو احتجتهم ابعتهم تاني في أي وقت.";
+                HostingEnvironment.QueueBackgroundWorkItem(ct => Send(sid, key, chat, line, say, "sb-files-no-" + sid + "-" + key + "-" + DateTime.UtcNow.Ticks));
+                return true;
+            }
+            var ids = new List<long>();
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.OwnerFileAsks SET Status=@p OUTPUT INSERTED.Id WHERE SiteId=@s AND ChatId=@k AND Status='ask' AND At > DATEADD(HOUR,-@h,SYSUTCDATETIME())",
+                "@p", pick, "@s", s.Id, "@k", key, "@h", AskHours))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) ids.Add(r.GetInt64(0));
+            if (ids.Count == 0) return true;   // the same answer delivered twice: the first took them
+            ids.Sort();
+            HostingEnvironment.QueueBackgroundWorkItem(ct => Do(sid, key, chat, line, ids, pick, ct));
+            return true;
+        }
+
+        // the answer, file by file, then one reply
+        static async Task Do(int siteId, string key, string chat, int line, List<long> ids, string pick, CancellationToken ct)
+        {
+            var gate = Gates.GetOrAdd(siteId + "|" + key, _ => new SemaphoreSlim(1, 1));
+            var b = new Batch();
+            await gate.WaitAsync(ct);
+            try
+            {
+                foreach (var id in ids)
+                {
+                    string say;
+                    try { say = await DoOne(siteId, key, chat, line, id, pick, b, ct); }
+                    catch (Exception ex) { Log.Error(ex); say = "⚠️ حصلت مشكلة وأنا بضيف ملف. جرّب تبعته تاني بعد شوية، أو ارفعه من «🎓 علّم مساعدك» في لوحتك: " + DataLink; }
+                    if (!string.IsNullOrEmpty(say)) b.Lines.Add(say);
+                }
+            }
+            finally { gate.Release(); }
+            if (b.Lines.Count > 0) await Send(siteId, key, chat, line, Answer(b, null, false), "sb-files-do-" + ids[0]);
+        }
+
+        static async Task<string> DoOne(int siteId, string key, string chat, int line, long id, string pick, Batch b, CancellationToken ct)
+        {
+            int storeId; string name, ext, caption; byte[] data;
+            using (var c = Db.Open())
+            using (var cmd = Db.Cmd(c, "DELETE FROM dbo.OwnerFileAsks OUTPUT DELETED.StoreId, DELETED.FileName, DELETED.Ext, DELETED.Caption, DELETED.Data WHERE Id=@i", "@i", id))
+            using (var r = cmd.ExecuteReader())
+            {
+                if (!r.Read()) return null;
+                storeId = r.GetInt32(0); name = r.GetString(1); ext = r.GetString(2); caption = r.IsDBNull(3) ? "" : r.GetString(3); data = r.IsDBNull(4) ? null : (byte[])r[4];
+            }
+            if (data == null) return null;
+            if (pick == "shop") return await ToShop(siteId, key, chat, line, storeId, name, ext, caption, data, b, ct);
+            using (var c = Db.Open())
+            {
+                var st = Db.StoreById(c, storeId); if (st == null) return null;
+                return (await ToData(c, st, data, name, caption, Reply(siteId, line, key, chat, false), b, false)).Say;
+            }
+        }
+
+        // «1»: the products into «متجري» (made when there's none yet), and the file into «🎓 علّم مساعدك» too
+        static async Task<string> ToShop(int siteId, string key, string chat, int line, int storeId, string name, string ext, string caption, byte[] data, Batch b, CancellationToken ct)
+        {
+            string shown = Path.GetFileNameWithoutExtension(name), prod = null; bool exact; Did did;
+            if (shown.Length == 0) shown = name;
+            using (var c = Db.Open())
+            {
+                var st = Db.StoreById(c, storeId); if (st == null) return null;
+                if (!Shops.Visible(c, st)) return "«متجري» مش متاح لحسابك دلوقتي.\n" + (await ToData(c, st, data, name, caption, Reply(siteId, line, key, chat, false), b, false)).Say;
+                var sh = Shops.Create(c, st, true);
+                if (sh == null) return "⚠️ «" + shown + "»: مقدرتش أجهّز «متجري» دلوقتي. ابعت الملف تاني كمان شوية.";
+                if (Billing.Locked(c, st) && !ShopUsable(c, st, sh)) return Locked(shown);
+                exact = (ext == ".xlsx" || ext == ".csv") && ShopExcel.IsProducts(data, ext);
+                if (exact)
+                {
+                    bool ok; prod = Sheet(c, st, sh, data, ext, shown, b, out ok);
+                    if (!ok) return prod;   // the example sheet as it is, or nothing readable: not the assistant's data either
+                }
+                did = await ToData(c, st, data, name, caption, Reply(siteId, line, key, chat, !exact), b, !exact);
+            }
+            if (!exact && !did.Pending) prod = await Read(storeId, did.ItemId, data, name, b, ct);
+            return string.Join("\n", new[] { prod, did.Say }.Where(x => !string.IsNullOrEmpty(x)));
+        }
+
+        // a file of any shape → «متجري»'s new products, read by Claude (ShopFileRead.cs). No connection is held while Claude reads.
+        //   itemId: the file's words already in «🎓 علّم مساعدك» (a PDF read there by Claude too); else read from the file here
+        static async Task<string> Read(int storeId, int itemId, byte[] data, string name, Batch b, CancellationToken ct)
+        {
+            string shown = Path.GetFileNameWithoutExtension(name), text = null; if (shown.Length == 0) shown = name;
+            var names = new HashSet<string>(); var codes = new HashSet<string>(); bool live;
+            using (var c = Db.Open())
+            {
+                var st = Db.StoreById(c, storeId); var sh = st == null ? null : Shops.ByStore(c, st.Id); if (sh == null) return null;
+                string why = ShopFileRead.Cant(c, st);
+                if (why.Length > 0) return "⚠️ «" + shown + "»: " + why + "، فمقدرتش أقرا المنتجات اللي فيه. ابعتلي «ابعتلي ملف المنتجات» وأبعتلك ملف Excel جاهز تكتبها فيه، وده بيترفع من غير رصيد.";
+                if (!Web.Allow("shop-read:" + st.Id, 12, TimeSpan.FromHours(1))) return "⚠️ «" + shown + "»: قريت منتجات من ملفات كتير في ساعة. استنى شوية وابعته تاني.";
+                if (itemId > 0) using (var cmd = Db.Cmd(c, "SELECT Content FROM dbo.KnowledgeItems WHERE Id=@i AND StoreId=@s", "@i", itemId, "@s", st.Id)) text = cmd.ExecuteScalar() as string;
+                ShopFileRead.Known(ShopCache.Get(c, sh), names, codes);
+                live = Shops.Open(c, st, sh);
+            }
+            if (string.IsNullOrWhiteSpace(text) && data != null) text = TextOf(data, name);
+            if (string.IsNullOrWhiteSpace(text)) return "⚠️ «" + shown + "»: مقدرتش أقرا الكلام اللي فيه عشان أطلّع منه منتجات. ابعته Excel أو Word، أو اطلب «ابعتلي ملف المنتجات».";
+            ShopFileRead.Read r;
+            try { r = await ShopFileRead.Products(storeId, text, names, codes, live, ct); }
+            catch (Exception ex) { Log.Error(ex); return "⚠️ «" + shown + "»: حصلت مشكلة وأنا بقرا المنتجات اللي فيه. ابعته تاني بعد شوية."; }
+            if (r.Found == 0)
+                return r.Known > 0 ? "«" + shown + "»: كل المنتجات اللي فيه موجودة في «متجري» أصلًا (" + N(r.Known) + ")، فسبتها زي ما هي. أسعارها بتتغيّر من «متجري» نفسه."
+                                   : "⚠️ «" + shown + "»: مالقيتش فيه منتجات بأسعار أرفعها على «متجري». لو فيه منتجات، اطلب «ابعتلي ملف المنتجات» وأبعتلك ملف Excel جاهز تكتبها فيه.";
+            ShopExcel.Imported im;
+            using (var c = Db.Open())
+            {
+                var st = Db.StoreById(c, storeId); var sh = st == null ? null : Shops.ByStore(c, st.Id); if (sh == null) return null;
+                try { im = ShopExcel.ImportRows(c, st, sh, r.Rows, true); }
+                catch (ShopException ex) { return "⚠️ «" + shown + "»: " + ex.Message; }
+            }
+            var say = new StringBuilder();
+            if (im.Added == 0) say.Append("⚠️ «").Append(shown).Append("»: مفيش منتج اترفع.");
+            else
+            {
+                say.Append("✅ رفعت ").Append(im.Added == 1 ? "منتج جديد" : N(im.Added) + " منتج جديد").Append(" على «متجري» من «").Append(shown).Append("»")
+                   .Append(live ? (im.Added == 1 ? " (مخفي لحد ما تراجعه)" : " (مخفيين لحد ما تراجعهم)") : "").Append(".");
+                lock (b) { b.Shop = true; b.ShopLive = live; b.Hidden = b.Hidden || live; }
+            }
+            if (r.Known > 0) say.Append("\n").Append(r.Known == 1 ? "منتج واحد كان موجود في متجرك سبته زي ما هو" : N(r.Known) + " منتجات كانوا موجودين في متجرك سبتهم زي ما هما").Append(" (أسعارها بتتغيّر من «متجري» نفسه).");
+            if (r.Cut) say.Append("\n⚠️ الملف طويل، فقريت أوله بس. ابعت الباقي في ملف لوحده.");
+            if (im.Errors.Count > 0) say.Append("\n⚠️ ").Append(im.Errors.Count == 1 ? "منتج واحد ماترفعش: " : N(im.Errors.Count) + " منتجات ماترفعتش، أولها: ").Append(im.Errors[0]);
+            return say.ToString();
+        }
+
+        // the words of a file, when they aren't in «🎓 علّم مساعدك» (it didn't take it): what the dashboard's reading gives
+        static string TextOf(byte[] data, string name)
+        {
+            try
+            {
+                switch (Extract.TypeOf(name))
+                {
+                    case "txt": return Extract.PlainText(data);
+                    case "docx": return Extract.Word(data);
+                    case "xlsx": return Extract.Excel(data);
+                    case "pdf": var p = PdfText.Read(data); return p != null && p.Ok ? p.Text : null;
+                }
+            }
+            catch (Exception ex) { Log.Error(ex); }
+            return null;
         }
 
         static string Locked(string shown)
@@ -214,12 +522,25 @@ namespace RiwaqChat
             return t.Length < 3 || t.StartsWith("img") || t.StartsWith("doc-") || t.StartsWith("whatsapp") || t == "document" || t == "file" || t == "untitled" || t == "new" || t == "book1" || t.All(ch => char.IsDigit(ch) || ch == '-' || ch == '_' || ch == ' ');
         }
 
-        // a long PDF's read ended after the answer went (PdfReads.Tell): its end, in the chat the file came from ("site|line|key|chat")
-        public static async Task Later(string replyTo, string text, string idem)
+        // a long PDF's read ended after the answer went (PdfReads.Tell): its end, in the chat the file came from ("site|line|key|chat"),
+        // and with "|shop" (the merchant answered «1») its products into «متجري» now that its words are there (itemId)
+        public static async Task Later(string replyTo, string text, string idem, int itemId = 0)
         {
             var p = (replyTo ?? "").Split('|');
             int siteId, line;
-            if (p.Length != 4 || !int.TryParse(p[0], out siteId) || !int.TryParse(p[1], out line)) return;
+            if (p.Length < 4 || p.Length > 5 || !int.TryParse(p[0], out siteId) || !int.TryParse(p[1], out line)) return;
+            if (p.Length == 5 && p[4] == "shop" && itemId > 0)
+            {
+                var b = new Batch(); string say = null, title = "الملف";
+                try
+                {
+                    int storeId = 0;
+                    using (var c = Db.Open()) using (var cmd = Db.Cmd(c, "SELECT StoreId, Title FROM dbo.KnowledgeItems WHERE Id=@i", "@i", itemId)) using (var r = cmd.ExecuteReader()) if (r.Read()) { storeId = r.GetInt32(0); title = r.GetString(1); }
+                    if (storeId > 0) say = await Read(storeId, itemId, null, title, b, CancellationToken.None);
+                }
+                catch (Exception ex) { Log.Error(ex); say = "⚠️ مقدرتش أرفع المنتجات اللي في «" + title + "» على «متجري». ابعته تاني بعد شوية."; }
+                if (!string.IsNullOrEmpty(say)) { var t = new StringBuilder(text).Append("\n\n").Append(say); if (b.Shop) Pics(t, b); text = t.ToString(); }
+            }
             await Send(siteId, p[2], p[3], line, text, idem);
         }
 
@@ -253,15 +574,15 @@ namespace RiwaqChat
                     InputSchema = new InputSchema { Properties = new Dictionary<string, System.Text.Json.JsonElement>(), Required = new List<string>() },
                 },
                 Run = tu => SendExample(s.Id, chatKey, chat, line),
-                Prompt = "\n- التاجر اللي عنده حساب يقدر يبعت هنا أي ملف (Excel أو PDF أو Word أو CSV أو نص) فيه منتجاته وأسعاره والشحن والاسترجاع والأسئلة: السيستم بيضيفه لوحده لـ«🎓 علّم مساعدك» في حسابه (اللي المساعد بتاعه بيرد منه) وبيرد عليه بالنتيجة، وملفات كتير أو على فترات عادي. ماتقولش أبدًا إنك مش بتستقبل ملفات أو إنك مش بتقدر تفتحها، ولو قال إنه هيبعت ملفات قوله «ابعتها هنا وهتتضاف على طول». ماتقولش إن ملف اتضاف: السيستم هو اللي بيقول." +
-                         "\n- لو تاجر عايز يضيف منتجاته على «متجري» أو يرفع منتجات كتير مرة واحدة: استخدم أداة " + ToolName + " تبعتله ملف الإكسيل الجاهز، يملاه ويبعته هنا والمنتجات بتترفع على متجره لوحدها. الصور مش بتتبعت هنا: بيرفعها بعدها من صفحة المنتجات في الموقع (" + PicsLink + ")، ولحد ما يرفعها المنتج بيظهر بصورة مؤقتة، والمتجر مش بيتبعت للمراجعة من غيرها." +
+                Prompt = "\n- التاجر اللي عنده حساب يقدر يبعت هنا أي ملف (Excel أو PDF أو Word أو CSV أو نص) فيه منتجاته وأسعاره والشحن والاسترجاع والأسئلة: السيستم بيستلمه وبيسأله الأول يعمل بيه إيه (1 يرفع المنتجات اللي فيه على «متجري» والمساعد يتعلّم منه برضه، أو 2 يضيفه لـ«🎓 علّم مساعدك» بس، اللي المساعد بتاعه بيرد منه)، وبعد ما يرد بيعمل ده وبيرد عليه بالنتيجة، وملفات كتير أو على فترات عادي. ماتقولش أبدًا إنك مش بتستقبل ملفات أو إنك مش بتقدر تفتحها، ولو قال إنه هيبعت ملفات قوله «ابعتها هنا». ماتقولش إن ملف اتضاف: السيستم هو اللي بيقول." +
+                         "\n- لو تاجر عايز يضيف منتجاته على «متجري» أو يرفع منتجات كتير مرة واحدة: لو عنده ملف بيها بأي شكل (Excel أو PDF أو Word، قايمة أسعار أو ملف من منصة تانية) يبعته هنا ويختار 1 لما السيستم يسأله، والمنتجات اللي ليها سعر مكتوب بتترفع على متجره. لو ماعندوش ملف، استخدم أداة " + ToolName + " تبعتله ملف الإكسيل الجاهز، يملاه ويبعته هنا ويختار 1. الصور مش بتتبعت هنا: بيرفعها بعدها من صفحة المنتجات في الموقع (" + PicsLink + ")، ولحد ما يرفعها المنتج بيظهر بصورة مؤقتة، والمتجر مش بيتبعت للمراجعة من غيرها." +
                          "\n- الصور مش بتتضاف لوحدها: لو تاجر بعت صورة قايمة أسعار أو منتجات عشان تضيفها، قوله يبعت الملف نفسه (Excel أو PDF أو Word) هنا، أو يكتبها في «✍️ اكتب نص جديد» في «🎓 علّم مساعدك» (" + DataLink + ")، وصور منتجات «متجري» بيرفعها من الموقع.",
             };
         }
 
         static async Task<string> SendExample(int siteId, string chatKey, string chat, int line)
         {
-            const string caption = "📊 ملف منتجات «متجري»: اكتب منتجاتك مكان سطور المثال (اسم المنتج والسعر لازم، والباقي اختياري، وشرح كل عمود في صفحة «اقرا الأول»)، وابعتهولي هنا تاني وهرفعها على متجرك على طول. الصور بترفعها بعدها من الموقع.";
+            const string caption = "📊 ملف منتجات «متجري»: اكتب منتجاتك مكان سطور المثال (اسم المنتج والسعر لازم، والباقي اختياري، وشرح كل عمود في صفحة «اقرا الأول»)، وابعتهولي هنا تاني واختار 1، وهرفعها على متجرك على طول. الصور بترفعها بعدها من الموقع.";
             try
             {
                 StoreInfo site; string token, from; bool works;
