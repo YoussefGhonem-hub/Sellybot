@@ -97,6 +97,7 @@
   /* ---------- nav ---------- */
   .nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid transparent;transition:border-color .3s}
   .nav.scrolled{border-bottom-color:var(--line)}
+  @media (max-width:760px){.nav{background:color-mix(in srgb,var(--bg) 95%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}}
   .nav-in{height:64px;display:flex;align-items:center;gap:10px}
   .logo{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink);flex:none}
   .logo svg{width:26px;height:31px;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
@@ -126,11 +127,13 @@
   /* ---------- hero ---------- */
   .hero{position:relative;overflow:hidden;padding:30px 0 40px}
   .hero-bg{position:absolute;inset:0;pointer-events:none;z-index:0}
-  .blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.85;animation:drift 18s ease-in-out infinite}
-  .b1{width:520px;height:520px;background:var(--blob1);top:-160px;left:-180px}
-  .b2{width:440px;height:440px;background:var(--blob2);top:120px;right:-200px;animation-delay:-6s;animation-duration:22s}
-  .b3{width:380px;height:380px;background:var(--blob3);bottom:-200px;left:30%;animation-delay:-11s;animation-duration:26s}
-  @keyframes drift{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(50px,-36px) scale(1.08)}66%{transform:translate(-40px,26px) scale(.94)}}
+  /* the soft colour spots, painted once as gradients: they were blur(70px) circles moving all the time, a phone's heaviest
+     work while the page opened (Lighthouse, 2026-12-06). The box grows 140px each side for the soft edge, same centre. */
+  .blob{position:absolute;box-sizing:content-box;margin:-140px;padding:140px;opacity:.85;
+    background:radial-gradient(closest-side,var(--c) 30%,color-mix(in srgb,var(--c) 50%,transparent) 65%,transparent)}
+  .b1{--c:var(--blob1);width:520px;height:520px;top:-160px;left:-180px}
+  .b2{--c:var(--blob2);width:440px;height:440px;top:120px;right:-200px}
+  .b3{--c:var(--blob3);width:380px;height:380px;bottom:-200px;left:30%}
   .dots{position:absolute;inset:0;background-image:radial-gradient(color-mix(in srgb,var(--ink) 9%,transparent) 1.3px,transparent 1.4px);background-size:28px 28px;
     -webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 40%,#000,transparent 75%);mask-image:radial-gradient(ellipse 70% 60% at 50% 40%,#000,transparent 75%)}
   .grain{position:absolute;inset:0;opacity:.07;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
@@ -143,13 +146,14 @@
 
   .eyebrow{display:inline-flex;align-items:center;gap:9px;padding:7px 14px 7px 16px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);font-size:14px;font-weight:600;color:var(--muted)}
   .eyebrow b{color:var(--ink)}
-  .live{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(46,157,91,.5);animation:live 1.8s ease-out infinite}
-  @keyframes live{0%{box-shadow:0 0 0 0 rgba(46,157,91,.55)}100%{box-shadow:0 0 0 10px rgba(46,157,91,0)}}
+  .live{position:relative;flex:none;width:9px;height:9px;border-radius:50%;background:var(--ok)}
+  .live:after{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(46,157,91,.55);animation:live 1.8s ease-out infinite}
+  @keyframes live{from{transform:none;opacity:1}to{transform:scale(3.2);opacity:0}}
   h1{margin:18px 0 0;font-size:clamp(40px,10.5vw,74px);line-height:1.12;letter-spacing:-.5px;font-weight:700}
-  h1 .w{display:inline-block;opacity:0;transform:translateY(.5em) rotate(-3deg);animation:wordIn .9s cubic-bezier(.2,.9,.25,1.15) forwards;animation-delay:calc(.15s + var(--i) * .11s)}
-  @keyframes wordIn{to{opacity:1;transform:none}}
-  h1 .g{padding:.06em 0 .24em;margin:-.06em 0 -.24em;background:linear-gradient(90deg,var(--brand3),var(--brand),var(--brand2),var(--brand),var(--brand3));background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:wordIn .9s cubic-bezier(.2,.9,.25,1.15) forwards,shift 6s linear infinite;animation-delay:calc(.15s + var(--i) * .11s),1.4s}
-  @keyframes shift{to{background-position:-220% 0}}
+  /* the first screen's words are there from the first paint (the title came in word by word and the lines under it faded in
+     up to .85s later, so a phone counted the page as shown only after the animation: Lighthouse LCP, 2026-12-06) */
+  h1 .w{display:inline-block}
+  h1 .g{padding:.06em 0 .24em;margin:-.06em 0 -.24em;background:linear-gradient(90deg,var(--brand3),var(--brand) 55%,var(--brand2));-webkit-background-clip:text;background-clip:text;color:transparent}
   .lead{margin:16px 0 0;font-size:clamp(17px,4.4vw,20px);color:var(--muted);max-width:560px}
   .lead.lead-2{margin-top:8px;font-size:clamp(15px,3.9vw,17px)}
   .lead b{color:var(--ink);font-weight:600}
@@ -159,19 +163,19 @@
   .trust{display:flex;flex-wrap:wrap;gap:8px 18px;margin:18px 0 0;padding:0;list-style:none;font-size:14.5px;color:var(--muted)}
   .trust li{display:flex;align-items:center;gap:6px}
   .trust li:before{content:"";width:18px;height:18px;border-radius:50%;flex:none;background:color-mix(in srgb,var(--ok) 16%,transparent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232e9d5b' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/12px no-repeat}
-  .hero-txt>*{animation:fadeUp .9s cubic-bezier(.2,.8,.2,1) both}
-  .hero-txt>.eyebrow{animation-delay:.05s}.hero-txt>.lead{animation-delay:.55s}.hero-txt>.cta-row{animation-delay:.7s}.hero-txt>.trust{animation-delay:.85s}
-  .hero-txt>h1{animation:none}
   @keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 
   /* ---------- the phone demo ---------- */
-  .vis{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;animation:phoneIn 1.1s cubic-bezier(.2,.9,.25,1.1) .35s both}
+  .vis{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px}
+  /* a wide screen sees the phone come in and the big S draw itself; a phone has them further down, already in place */
+  @media (min-width:980px){.vis{animation:phoneIn 1.1s cubic-bezier(.2,.9,.25,1.1) .35s both}
+    .big-s path{stroke-dasharray:110;stroke-dashoffset:110;animation:draw 1.8s cubic-bezier(.65,0,.35,1) forwards}.big-s .t{stroke-dasharray:12;stroke-dashoffset:12}}
   @keyframes phoneIn{from{opacity:0;transform:translateY(60px) rotate(4deg) scale(.94)}to{opacity:1;transform:none}}
   .big-s{position:absolute;top:50%;left:50%;width:min(640px,150vw);height:auto;transform:translate(-50%,-53%);z-index:0;opacity:.9;pointer-events:none}
-  .big-s path{fill:none;stroke-linecap:round;stroke-dasharray:110;stroke-dashoffset:110;animation:draw 1.8s cubic-bezier(.65,0,.35,1) forwards}
+  .big-s path{fill:none;stroke-linecap:round}
   .big-s .s1{stroke:color-mix(in srgb,var(--brand) 26%,transparent);stroke-width:9;animation-delay:.5s}
   .big-s .s2{stroke:color-mix(in srgb,var(--ink) 8%,transparent);stroke-width:9;animation-delay:1.1s}
-  .big-s .t{stroke-width:5;stroke-dasharray:12;stroke-dashoffset:12;animation-duration:.5s}
+  .big-s .t{stroke-width:5;animation-duration:.5s}
   .big-s .t1{stroke:color-mix(in srgb,var(--brand) 26%,transparent);animation-delay:1.9s}
   .big-s .t2{stroke:color-mix(in srgb,var(--ink) 10%,transparent);animation-delay:2.3s}
   @keyframes draw{to{stroke-dashoffset:0}}
@@ -252,7 +256,7 @@
   /* ---------- stats ---------- */
   .stats{position:relative;z-index:1;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:34px}
   @media (min-width:800px){.stats{grid-template-columns:repeat(4,1fr);gap:14px;margin-top:50px}}
-  .stat{background:color-mix(in srgb,var(--card) 82%,transparent);border:1px solid var(--line);border-radius:20px;padding:14px 16px;box-shadow:var(--shadow);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .stat{background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:20px;padding:14px 16px;box-shadow:var(--shadow)}
   .stat b{display:block;font-size:clamp(24px,6vw,32px);line-height:1.15;font-weight:700}
   .stat b .pl{color:var(--brand)}
   .stat b .u{font-size:.55em;color:var(--brand);margin-inline-start:4px}
@@ -510,7 +514,7 @@
     .hero-txt>.eyebrow{display:none}
     .hero-txt>h1{margin-top:4px}
     .cta-row .try{display:none}
-    .mini{display:block;width:100%;max-width:440px;margin:20px 0 0;padding:0;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--card);box-shadow:var(--lift);text-align:start;animation-delay:.95s}
+    .mini{display:block;width:100%;max-width:440px;margin:20px 0 0;padding:0;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--card);box-shadow:var(--lift);text-align:start}
   }
   .mini>span{display:flex}
   .mini-h{align-items:center;gap:10px;padding:9px 12px;color:#fff;background:linear-gradient(135deg,var(--brand2),var(--brand))}
@@ -521,10 +525,10 @@
   .mini-h small:before{content:"";width:7px;height:7px;border-radius:50%;background:#b9ffcf}
   .mini-b{flex-direction:column;gap:7px;padding:11px 12px 6px;background:var(--soft)}
   .mini-b .m{animation:msgIn .45s cubic-bezier(.34,1.56,.64,1) both}
-  .mini-b .mu{align-self:flex-start;background:color-mix(in srgb,var(--ink) 7%,var(--card));border-bottom-right-radius:6px;animation-delay:1.1s}
-  .mini-b .mb{position:relative;align-self:flex-end;background:var(--card);border:1px solid color-mix(in srgb,var(--brand) 22%,var(--line));border-bottom-left-radius:6px;animation-delay:1.6s}
-  .mini-b .mb .typing{position:absolute;inset:0;align-items:center;padding:0 13px;animation:miniOut .2s 2.7s forwards}
-  .mini-b .mb .t{opacity:0;animation:miniIn .3s 2.7s forwards}
+  .mini-b .mu{align-self:flex-start;background:color-mix(in srgb,var(--ink) 7%,var(--card));border-bottom-right-radius:6px;animation-delay:.5s}
+  .mini-b .mb{position:relative;align-self:flex-end;background:var(--card);border:1px solid color-mix(in srgb,var(--brand) 22%,var(--line));border-bottom-left-radius:6px;animation-delay:1s}
+  .mini-b .mb .typing{position:absolute;inset:0;align-items:center;padding:0 13px;animation:miniOut .2s 2.1s forwards}
+  .mini-b .mb .t{opacity:0;animation:miniIn .3s 2.1s forwards}
   @keyframes miniOut{to{opacity:0;visibility:hidden}}
   @keyframes miniIn{to{opacity:1}}
   .mini-in{align-items:center;gap:8px;margin:6px 10px 10px;padding:6px 7px 6px 13px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:13.5px;color:var(--muted)}
@@ -610,7 +614,7 @@
 </script>
 </head>
 <body>
-<script src="sb-loader.js?v=1"></script><!-- Sellybot's loader: first in <body>, not deferred (sb-loader.js) -->
+<script src="sb-loader.js?v=1" async></script><!-- Sellybot's loader (sb-loader.js): async here, the first screen doesn't wait for it; it ends at data-sbl-wait -->
 <noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=2169409460277527&ev=PageView&noscript=1"></noscript>
 
 <header class="nav" id="nav">
@@ -1134,8 +1138,8 @@
       var left = ms, last = performance.now();
       (function tick() {
         if (tok !== demo.token) return rej(0);
-        var now = performance.now(); if (demo.visible && !document.hidden) left -= now - last; last = now;
-        if (left <= 0) res(); else setTimeout(tick, 60);
+        var now = performance.now(), on = demo.visible && !document.hidden; if (on) left -= now - last; last = now;
+        if (left <= 0) res(); else setTimeout(tick, on ? 60 : 400);
       })();
     });
   }
@@ -1183,8 +1187,10 @@
       play((i + 1) % SCENES.length);
     } catch (e) { /* switched scene */ }
   }
-  navBtns.forEach(function (b, k) { b.onclick = function () { play(k); }; });
-  play(0);
+  navBtns.forEach(function (b, k) { b.onclick = function () { demoOn = true; play(k); }; });
+  // it starts once the phone is on screen (a phone has it further down), not while the page is still opening
+  var demoOn = false;
+  onScreen($("demo"), function (on) { if (on && !demoOn) { demoOn = true; play(0); } }, .15);
 
   // ---------- the 3 AM story: without / with ----------
   var sw = $("sw"), swBtns = sw.querySelectorAll("button"), panes = [$("p0"), $("p1")], swState = 0, swAuto = true, swTimer = null, storyOn = false;

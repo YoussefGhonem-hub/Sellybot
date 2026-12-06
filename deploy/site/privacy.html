@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-sbl-wait="main">
+<!-- data-sbl-wait: the loader goes as soon as the first screen is there (it's in the page, nothing to wait for), not after every request -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -50,6 +51,8 @@
   body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.85 "IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
   a{color:var(--brand)}
   .nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  /* a phone: no blur behind the bar (done again on every scrolled frame, a slow phone stutters) */
+  @media (max-width:760px){.nav{background:color-mix(in srgb,var(--bg) 95%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}}
   .nav-in{max-width:880px;margin:0 auto;padding:0 18px;height:62px;display:flex;align-items:center;gap:12px}
   .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
   .logo svg{width:26px;height:32px}
@@ -99,7 +102,7 @@
 </style>
 </head>
 <body>
-<script src="sb-loader.js?v=1"></script><!-- Sellybot's loader: first in <body>, not deferred (sb-loader.js) -->
+<script src="sb-loader.js?v=1" async></script><!-- Sellybot's loader (sb-loader.js): async here, the first screen doesn't wait for it; it ends at data-sbl-wait -->
 <header class="nav">
   <div class="nav-in">
     <a class="logo" href="about.html" aria-label="Sellybot">

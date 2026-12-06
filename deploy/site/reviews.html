@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-sbl-wait=".hero">
+<!-- data-sbl-wait: the loader goes as soon as the first screen is there (it's in the page, nothing to wait for), not after every request -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -70,13 +71,14 @@
   a{color:var(--brand)}
   [hidden]{display:none!important}
   .theme-anim,.theme-anim *{transition:background-color .35s,border-color .35s,color .35s,box-shadow .35s!important}
-  @keyframes drift{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(50px,-36px) scale(1.08)}66%{transform:translate(-40px,26px) scale(.94)}}
   @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.32) rotate(-8deg)}100%{transform:scale(1)}}
   @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
   @keyframes shine{0%{background-position:200% 0}100%{background-position:-200% 0}}
   @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
   .nav{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid transparent;transition:border-color .3s}
+  /* a phone: no blur behind the bar (done again on every scrolled frame, a slow phone stutters) */
+  @media (max-width:760px){.nav{background:color-mix(in srgb,var(--bg) 95%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}}
   .nav.scrolled{border-bottom-color:var(--line)}
   .nav-in{max-width:1160px;margin:0 auto;padding:0 18px;height:66px;display:flex;align-items:center;gap:12px}
   .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
@@ -103,9 +105,11 @@
 
   .wrap{max-width:1160px;margin:0 auto;padding:0 18px}
   .hero{position:relative;overflow-x:clip;padding:46px 0 10px}   /* clip sideways only: the glow fades into the page below, no hard edge */
-  .blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.38;animation:drift 18s ease-in-out infinite;z-index:-1;pointer-events:none}
-  .blob.a{width:420px;height:420px;background:#f5a25d;top:-170px;right:-130px}
-  .blob.b{width:340px;height:340px;background:#e8774a;bottom:-160px;left:-150px;animation-delay:-6s}
+  /* soft colour spots painted once as gradients (they were blur(70px) circles moving all the time: a phone's heaviest work while
+     the page opened, Lighthouse 2026-12-06). The box grows 140px each side for the soft edge, same centre. */
+  .blob{position:absolute;box-sizing:content-box;margin:-140px;padding:140px;opacity:.38;background:radial-gradient(closest-side,var(--c) 30%,color-mix(in srgb,var(--c) 50%,transparent) 65%,transparent);z-index:-1;pointer-events:none}
+  .blob.a{width:420px;height:420px;--c:#f5a25d;top:-170px;right:-130px}
+  .blob.b{width:340px;height:340px;--c:#e8774a;bottom:-160px;left:-150px}
   :root[data-theme=dark] .blob{opacity:.18}
   .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:28px;align-items:center}
   @media (max-width:880px){.hero-grid{grid-template-columns:1fr}}
@@ -122,6 +126,9 @@
   .avg b{font-size:54px;line-height:1;font-weight:700;letter-spacing:-1px}
   .avg small{color:var(--muted);font-size:14px}
   .bars{display:grid;gap:7px}
+  /* their place is kept while the numbers load (5 bars, a line of stars), so the first screen doesn't jump: Lighthouse CLS */
+  #bars:empty{min-height:167px}
+  #avgStars:empty{min-height:26px}
   .bar{display:grid;grid-template-columns:44px 1fr 34px;gap:10px;align-items:center;font-size:14px;color:var(--muted);border:0;background:none;padding:2px 4px;border-radius:9px;cursor:pointer;text-align:start}
   .bar:hover,.bar.on{background:var(--soft);color:var(--ink)}
   .bar i{display:block;height:9px;border-radius:999px;background:var(--star0);overflow:hidden;position:relative}
@@ -221,7 +228,7 @@
 <script>if (!window.SB_APP) ["pixel.js", "ref.js"].forEach(function (f) { var s = document.createElement("script"); s.src = f; document.head.appendChild(s); });</script>
 </head>
 <body>
-<script src="sb-loader.js?v=1"></script><!-- Sellybot's loader: first in <body>, not deferred (sb-loader.js) -->
+<script src="sb-loader.js?v=1" async></script><!-- Sellybot's loader (sb-loader.js): async here, the first screen doesn't wait for it; it ends at data-sbl-wait -->
 
 <header class="nav" id="nav">
   <div class="nav-in">

@@ -63,6 +63,8 @@
   .theme-anim,.theme-anim *{transition:background-color .35s,border-color .35s,color .35s,box-shadow .35s!important}
   @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.js .reveal{opacity:1;transform:none}}
   .nav{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid transparent;transition:border-color .3s}
+  /* a phone: no blur behind the bar (done again on every scrolled frame, a slow phone stutters) */
+  @media (max-width:760px){.nav{background:color-mix(in srgb,var(--bg) 95%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}}
   .nav.scrolled{border-bottom-color:var(--line)}
   .nav-in{max-width:1160px;margin:0 auto;padding:0 18px;height:66px;display:flex;align-items:center;gap:12px}
   .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
