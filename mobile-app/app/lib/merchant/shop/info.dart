@@ -152,9 +152,13 @@ class _InfoFormState extends State<_InfoForm> {
                       botOn = v;
                       dirty = true;
                     })),
-            // the bot can't answer now (ShopOwner botCan: no plan running, or its messages used up) and the bubble is still on
-            if (st['botCan'] == false && botOn)
-              Note('البوت مش بيرد على الزباين دلوقتي\nمفيش باقة شغالة للبوت، أو رسايلها خلصت. الزبون اللي يكتبله في المتجر هيلاقيه بيقول «مش متاح»، فاقفله لحد ما يرجع يرد.',
+            // hidden by itself while the account is locked (ShopOwner botLock: the trial ended, the plan wasn't renewed), back with the plan
+            if (botOn && st.s('botLock').isNotEmpty)
+              Note('المساعد مختفي من متجرك دلوقتي\n${const {'trial': 'الفترة المجانية خلصت', 'plan': 'معاد تجديد باقتك عدّى', 'none': 'مفيش باقة شغالة'}[st.s('botLock')] ?? 'حسابك مقفول'}، فالشات وأزرار «اسأل المساعد» اختفوا لوحدهم من صفحات المتجر عشان الزبون مايلاقيش شات مش بيرد. أول ما اشتراكك يتفعّل بيرجعوا لوحدهم.',
+                  color: s.warn, icon: '🙈')
+            // or the bot can't answer now (botCan: its messages used up) and the bubble is still on
+            else if (st['botCan'] == false && botOn)
+              Note('البوت مش بيرد على الزباين دلوقتي\nرسايل البوت خلصت. الزبون اللي يكتبله في المتجر هيلاقيه بيقول «مش متاح»، فاقفله لحد ما يرجع يرد.',
                   color: s.warn, icon: '⚠️'),
           ]),
           FormCard(title: 'الطلبات', children: [

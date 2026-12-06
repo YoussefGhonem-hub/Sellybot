@@ -439,7 +439,7 @@ namespace RiwaqChat
                 { "rw", ShopRew.Public(x.Row) }, { "card", ShopCard.FrontJson(c, x) },
                 { "capi", !x.Preview && ShopAds.On(c, x.Row) },
                 { "cat", ShopTemplates.CatalogJson(x.Look) },   // «معرض»: null, or { pr: the prices show } (core.js: no cart, no checkout)   // «القياس من السيرفر»: the page gives its pixel calls an event id
-                { "chat", new Dictionary<string, object> { { "on", x.Store.Status == "active" && ShopJson.Bool(ShopJson.At(ShopJson.Sub(set, "bot"), "on"), true) },   // off: no bubble and no «اسأل المساعد» in any template (the owner's «مساعد المتجر» switch)
+                { "chat", new Dictionary<string, object> { { "on", x.Store.Status == "active" && !Billing.Locked(c, x.Store) && ShopJson.Bool(ShopJson.At(ShopJson.Sub(set, "bot"), "on"), true) },   // off: no bubble and no «اسأل المساعد» in any template (the owner's «مساعد المتجر» switch, or by itself while the account is locked: the trial ended or the plan wasn't renewed; it comes back with the plan)
                      { "store", x.Store.Slug }, { "v", (Load("~/widget.js") ?? new FileCopy { Tag = "1" }).Tag }, { "bot", x.Store.BotName ?? "" } } }
             };
         }

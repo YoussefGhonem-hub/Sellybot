@@ -106,6 +106,8 @@ namespace RiwaqChat
             }
         }
 
+        // the account is locked (Billing.Locked): the store's chat bubble is hidden until a plan runs again, whatever the owner's switch
+        static string BotLock(SqlConnection c, StoreInfo s) { return !Billing.Locked(c, s) ? "" : !Billing.OnTrial(s) ? "plan" : s.TrialAt.HasValue ? "trial" : "none"; }
         public static Dictionary<string, object> State(SqlConnection c, StoreInfo s, Shop sh)
         {
             var d = ShopCache.Get(c, sh); var until = Shops.Until(c, s, sh);
@@ -123,6 +125,7 @@ namespace RiwaqChat
                 { "noEn", ShopTranslate.Missing(d) }, { "leads", Scalar(c, "SELECT COUNT(*) FROM dbo.ShopLeads WHERE StoreId=@s", "@s", sh.StoreId) },
                 { "limits", new Dictionary<string, object> { { "mb", Scalar(c, "SELECT ISNULL(SUM(CAST(Bytes AS BIGINT)),0)/1048576 FROM dbo.ShopImages WHERE StoreId=@s", "@s", sh.StoreId) }, { "maxMb", ShopImages.MaxStoreBytes / 1048576 }, { "products", Shops.MaxProducts }, { "images", Shops.MaxImages }, { "cats", Shops.MaxCategories }, { "variants", Shops.MaxVariants } } },
                 { "steps", Steps(c, s, sh, d) }, { "botCan", !Billing.Locked(c, s) && !Billing.LimitReached(c, s) },   // false: the store's chat answers «مش متاح» (no plan running, or its messages used up)
+                { "botLock", BotLock(c, s) },   // why the bubble is hidden by itself (ShopFront chat.on): "trial" ended, "plan" not renewed, "none" never started; "" = not locked
                  { "wa", new Dictionary<string, object> { { "linked", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) }, { "service", WaAccount.HasService(s) }, { "confirm", ShopHooks.ConfirmOn(c, s) } } }
             };
         }
