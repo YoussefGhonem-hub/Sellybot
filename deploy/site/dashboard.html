@@ -4237,7 +4237,7 @@
   <!-- «🧮 احسبها الأول» (calc.js, also calculator.html for anyone): one product's real earning, filled from the store's own orders -->
   <!-- «ربط Claude» (AiConnect.cs, AiTools.cs): the merchant's own Claude sets up «متجري» and «علّم مساعدك» through the MCP connector -->
   <section data-panel="claude" hidden>
-    <div class="page-title"><div><h2>✨ Claude يجهّز متجرك</h2><p>اربط Claude بحسابك، وابعتله ملفاتك (Excel أو PDF أو صور المنيو)، وهو يجهّز «متجري» و«علّم مساعدك» لوحده، من غير ما تفتح الموقع.</p></div></div>
+    <div class="page-title"><div><h2>✨ Claude يجهّز متجرك</h2><p>اربط Claude بحسابك، وابعتله ملفاتك (Excel أو PDF أو صور المنيو)، وهو يجهّز «متجري» و«علّم مساعدك» لوحده، ويربط حساباتك (Shopify وEasyOrders وWooCommerce والواتساب وتيليجرام وشركات الشحن)، من غير ما تفتح الموقع.</p></div></div>
     <div class="card ai-card">
       <h3>اربطه في دقيقة</h3>
       <ol class="steps">
@@ -4255,7 +4255,7 @@
     </div>
     <div class="card ai-card">
       <h3>المتوصل بحسابك</h3>
-      <p class="hint">Claude يقدر يضيف ويعدّل المنتجات والأقسام والصور والتوصيل وصفحات المتجر وشكله ونصوص المساعد. مش هيقدر يمسح حاجة إنت عملتها، ولا يشوف الأوردرات، ولا يغيّر الباقة أو الدفع أو الباسورد.</p>
+      <p class="hint">Claude يقدر يضيف ويعدّل المنتجات والأقسام والصور والتوصيل وصفحات المتجر وشكله ونصوص المساعد، ويربط حساباتك. المفاتيح السرية بتكتبها إنت في صفحة من Sellybot، مش في الشات. مش هيقدر يمسح حاجة إنت عملتها، ولا يشوف الأوردرات، ولا يغيّر الباقة أو الدفع أو الباسورد.</p>
       <div id="aiApps"></div>
     </div>
     <div class="card ai-card" id="aiHistCard" hidden>
@@ -9543,7 +9543,8 @@
   var calcScript = null, calcOn = false;
   // ---------- «ربط Claude» (api/ai-apps.ashx) ----------
   var AI_TOOLS = { set_store: "الاسم والقالب", set_contact: "التواصل وبيانات البايع", set_delivery: "أسعار التوصيل", set_look: "الشكل والنصوص", save_section: "قسم", save_product: "منتج",
-    add_image_from_url: "صورة", photo_upload_link: "لينك رفع صور", save_page: "صفحة", set_assistant: "المساعد", add_knowledge: "علّم مساعدك", preview_link: "لينك معاينة", submit_for_review: "اتبعت للمراجعة" };
+    add_image_from_url: "صورة", photo_upload_link: "لينك رفع صور", save_page: "صفحة", set_assistant: "المساعد", add_knowledge: "علّم مساعدك", preview_link: "لينك معاينة", submit_for_review: "اتبعت للمراجعة",
+    connect_store_platform: "ربط متجرك", connect_whatsapp: "ربط الواتساب", connect_telegram: "ربط تيليجرام", secure_key_page: "لينك مفاتيح", key_page: "اتربط بمفتاح", set_site_chat: "الشات على موقعك", set_ad_pixels: "البيكسل" };
   function aiDraw(d) {
     $("aiMcp").value = d.mcp || ""; $("aiPrompt").value = d.prompt || ""; if (d.guide) $("aiGuide").href = d.guide;
     var apps = d.apps || [];

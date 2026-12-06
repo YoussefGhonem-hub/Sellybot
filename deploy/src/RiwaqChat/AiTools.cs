@@ -17,7 +17,7 @@ namespace RiwaqChat
     // a tool's refusal, in words the AI can pass on to the merchant
     public class AiToolError : Exception { public AiToolError(string message) : base(message) { } }
 
-    public static class AiTools
+    public static partial class AiTools
     {
         public class Ctx { public SqlConnection C; public StoreInfo S; public int TokenId; public string Origin; }
         public class Tool
@@ -40,7 +40,9 @@ namespace RiwaqChat
 "7. set_look: the template's choices, the top bar, the cover's title/text/button, the footer's short about text. save_page: about, shipping, returns (cooked food or perishables: say they can't be returned unless faulty, with the phone), contact, faq.\n" +
 "8. The assistant: set_assistant (welcome, 4 suggested questions, instructions in the merchant's voice) and add_knowledge (everything a customer may ask: products and prices, delivery, hours, payment, policies).\n" +
 "9. get_store again until no must step is left, then preview_link (show it to the merchant) and submit_for_review when they agree.\n\n" +
-"Write every text the customers see in the merchant's language; for Egypt that is simple Egyptian Arabic. Tell the merchant briefly what you did and what is left for them (linking WhatsApp by QR, the plan or the store's rent, the admin's approval).";
+"Linking the merchant's accounts (when they ask, or when it helps): get_connections says what is linked, what the plan allows and how. Shopify: connect_store_platform with the store's address links it now (products); for orders and WhatsApp confirmation secure_key_page for=shopify. EasyOrders / WooCommerce: connect_store_platform gives an approve_link the merchant opens and approves. WhatsApp: connect_whatsapp with the store's number gives a code they type in WhatsApp, then connect_whatsapp again finishes it. Telegram: connect_telegram. Shipping companies: secure_key_page. The chat on their own website: set_site_chat. Ad pixels: set_ad_pixels. Messenger / Instagram are done in the dashboard only.\n" +
+"Secrets (API keys, tokens, Client secrets, passwords) are never typed in the chat: give secure_key_page and let the merchant type them there. If they paste one in the chat anyway, don't use it.\n\n" +
+"Write every text the customers see in the merchant's language; for Egypt that is simple Egyptian Arabic. Tell the merchant briefly what you did and what is left for them (the plan or the store's rent, the admin's approval, an approval link they still have to open).";
 
         // ---------- the schema helpers ----------
         static Dictionary<string, object> D(params object[] kv) { var d = new Dictionary<string, object>(); for (int i = 0; i + 1 < kv.Length; i += 2) d[(string)kv[i]] = kv[i + 1]; return d; }
@@ -181,6 +183,8 @@ namespace RiwaqChat
 
             Add("submit_for_review", "Send for review", "Sends the store to Sellybot's review. Every must step in get_store has to be done first. Do it when the merchant agrees.",
                 Obj(D()), true, true, false, (x, a) => Done(Submit(x)));
+
+            AddLinkTools();   // the merchant's accounts: AiLinks.cs
         }
 
         // ---------- get_store ----------

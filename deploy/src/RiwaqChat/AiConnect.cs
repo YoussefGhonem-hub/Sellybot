@@ -6,6 +6,7 @@
 //   - /mcp: an MCP server over Streamable HTTP, plain JSON answers, no sessions (initialize, ping, tools/list, tools/call).
 //   - /api/ai: the same tools as plain JSON (GET = the list with their schemas, POST /api/ai/<tool> = run one), the same Bearer tokens.
 //   - /oauth/photos?t=: the page a merchant drops photos on (photo_upload_link), no sign-in, 24 hours.
+//   - /oauth/keys?t=: the page a merchant types a secret key on (secure_key_page, AiLinks.cs), no sign-in, 24 hours, one link.
 // The tools themselves are AiTools.cs. A password change or «اخرج من الأجهزة التانية» ends every AI sign-in (StoreApp.EndSessions).
 using System;
 using System.Collections.Generic;
@@ -54,7 +55,10 @@ BEGIN
   CREATE TABLE dbo.AiPhotos(Id INT IDENTITY(1,1) PRIMARY KEY, StoreId INT NOT NULL REFERENCES dbo.Stores(Id) ON DELETE CASCADE, UploadId INT NOT NULL,
     FileName NVARCHAR(200) NULL, Path NVARCHAR(160) NOT NULL, At DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME());
   CREATE INDEX IX_AiPhotos_Store ON dbo.AiPhotos(StoreId, Id);
-END";
+END
+IF OBJECT_ID('dbo.AiKeyPages') IS NULL
+  CREATE TABLE dbo.AiKeyPages(Id INT IDENTITY(1,1) PRIMARY KEY, Hash CHAR(64) NOT NULL UNIQUE, StoreId INT NOT NULL REFERENCES dbo.Stores(Id) ON DELETE CASCADE,
+    Kind NVARCHAR(20) NOT NULL, TokenId INT NOT NULL, CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(), ExpiresAt DATETIME2 NOT NULL, UsedAt DATETIME2 NULL, Tries INT NOT NULL DEFAULT 0);";
         public static void Ensure(SqlConnection c) { using (var cmd = Db.Cmd(c, Schema)) cmd.ExecuteNonQuery(); Ready = true; }
 
         // what the merchant pastes into Claude with their files (the dashboard, the app and claude.html show the same words)
@@ -64,6 +68,7 @@ END";
             "- ظبط التواصل وبيانات البايع والتوصيل وصفحات المتجر وشكله.\n" +
             "- اكتب ترحيب المساعد وأسئلته المقترحة وتعليماته، وعلّمه كل حاجة عن متجري.\n" +
             "- الصور اللي على جهازي ادّيني لينك أرفعها عليه.\n" +
+            "- لو عندي Shopify أو EasyOrders أو WooCommerce أو واتساب أو تيليجرام أو شركة شحن اربطهم، والمفاتيح السرية ادّيني صفحة أكتبها فيها.\n" +
             "- لو ناقصك حاجة اسألني، وفي الآخر ابعتلي لينك المعاينة وقولي فاضل إيه.\n" +
             "نشاطي: (اكتب هنا بتبيع إيه وفين)";
 
@@ -87,6 +92,8 @@ END";
         {
             if (!Ready) return;
             using (var cmd = Db.Cmd(c, "UPDATE dbo.AiTokens SET RevokedAt=SYSUTCDATETIME() WHERE StoreId=@s AND RevokedAt IS NULL AND (@t=0 OR Id=@t)", "@s", storeId, "@t", tokenId)) cmd.ExecuteNonQuery();
+            // its key pages close with it (AiLinks.cs)
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.AiKeyPages SET ExpiresAt=SYSUTCDATETIME() WHERE StoreId=@s AND UsedAt IS NULL AND ExpiresAt > SYSUTCDATETIME() AND (@t=0 OR TokenId=@t)", "@s", storeId, "@t", tokenId)) cmd.ExecuteNonQuery();
         }
 
         // ---------- the merchant's AI sign-ins, for «ربط Claude» in the dashboard and the app ----------
@@ -178,6 +185,7 @@ END";
                 if (path == "/oauth/authorize") { await Authorize(ctx); return; }
                 if (path == "/oauth/token") { await TokenEndpoint(ctx); return; }
                 if (path == "/oauth/photos") { Photos(ctx); return; }
+                if (path == "/oauth/keys") { await AiKeys.Serve(ctx); return; }
                 if (path == "/mcp") { await Mcp(ctx); return; }
                 if (path == "/api/ai" || path.StartsWith("/api/ai/")) { await Rest(ctx, path.Length > 8 ? path.Substring(8) : ""); return; }
                 Web.Error(res, 404, "not_found");
@@ -188,7 +196,7 @@ END";
 
         static void Json(HttpResponse res, int status, object o) { res.StatusCode = status; res.ContentType = "application/json; charset=utf-8"; res.Write(ShopJson.Write(o)); }
         static Dictionary<string, object> D(params object[] kv) { var d = new Dictionary<string, object>(); for (int i = 0; i + 1 < kv.Length; i += 2) d[(string)kv[i]] = kv[i + 1]; return d; }
-        static string Enc(string s) { return HttpUtility.HtmlEncode(s ?? ""); }
+        internal static string Enc(string s) { return HttpUtility.HtmlEncode(s ?? ""); }
 
         // ---------- metadata ----------
         static object ResourceMeta(HttpRequest req)
@@ -324,7 +332,7 @@ END";
             return s;
         }
 
-        static void Page(HttpResponse res, int status, string title, string body)
+        internal static void Page(HttpResponse res, int status, string title, string body)
         {
             res.StatusCode = status; res.ContentType = "text/html; charset=utf-8";
             res.Write("<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>" + Enc(title) + " · Sellybot</title><style>" +

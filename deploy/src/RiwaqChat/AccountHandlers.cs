@@ -436,7 +436,7 @@ namespace RiwaqChat
         static string NullIfEmpty(string v) { return string.IsNullOrWhiteSpace(v) ? null : v; }
 
         // "mystore.com, https://shop.myshopify.com" -> "https://mystore.com,https://shop.myshopify.com"
-        static string NormalizeOrigins(string raw)
+        internal static string NormalizeOrigins(string raw)
         {
             if (string.IsNullOrWhiteSpace(raw)) return null;
             var list = raw.Split(new[] { ',', '\n', ' ' }, StringSplitOptions.RemoveEmptyEntries)

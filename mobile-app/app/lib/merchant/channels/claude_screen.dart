@@ -22,6 +22,13 @@ const _toolLabel = {
   'add_knowledge': 'علّم مساعدك',
   'preview_link': 'لينك معاينة',
   'submit_for_review': 'اتبعت للمراجعة',
+  'connect_store_platform': 'ربط متجرك',
+  'connect_whatsapp': 'ربط الواتساب',
+  'connect_telegram': 'ربط تيليجرام',
+  'secure_key_page': 'لينك مفاتيح',
+  'key_page': 'اتربط بمفتاح',
+  'set_site_chat': 'الشات على موقعك',
+  'set_ad_pixels': 'البيكسل',
 };
 
 class MClaudeScreen extends StatelessWidget {
@@ -41,7 +48,7 @@ class MClaudeScreen extends StatelessWidget {
     final mcp = d.s('mcp'), prompt = d.s('prompt'), guide = d.s('guide');
     final small = TextStyle(color: s.muted, fontSize: 13, height: 1.55);
     return Items([
-      Text('اربط Claude بحسابك، وابعتله ملفاتك (Excel أو PDF أو صور المنيو)، وهو يجهّز «متجري» و«علّم مساعدك» لوحده.', style: TextStyle(color: s.muted, height: 1.6)),
+      Text('اربط Claude بحسابك، وابعتله ملفاتك (Excel أو PDF أو صور المنيو)، وهو يجهّز «متجري» و«علّم مساعدك» لوحده، ويربط حساباتك (Shopify وEasyOrders وWooCommerce والواتساب وتيليجرام وشركات الشحن).', style: TextStyle(color: s.muted, height: 1.6)),
       Section(title: 'اربطه في دقيقة', children: [
         const Steps([
           ('افتح Claude ← الإعدادات ← Connectors ← «إضافة connector مخصص»', ''),

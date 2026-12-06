@@ -75,53 +75,7 @@ namespace RiwaqChat
                         return;
                     }
                     // Full connection: the owner's own Shopify app (Client ID + secret) -> Admin API.
-                    if (action == "shopify-admin-connect")
-                    {
-                        if (!Web.Allow("shopadm:" + s.Id, 10, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "جرّبت كتير، استنى شوية وجرّب تاني."); return; }
-                        var body = Web.Body(req, 4000);
-                        string shop = ShopifyAdmin.NormalizeShop(Web.Str(body, "shop", 300));
-                        string clientId = (Web.Str(body, "clientId", 200) ?? "").Trim();
-                        string secret = (Web.Str(body, "secret", 300) ?? "").Trim();
-                        if (shop == null) shop = await Shopify.MyshopifyOf(Web.Str(body, "shop", 300));   // www.mystore.com: its .myshopify.com name from the storefront
-                        if (shop == null) { Web.Error(res, 400, "bad_shop", "مالقيناش متجر Shopify بالدومين ده. اكتب دومين متجرك (زي www.mystore.com) أو اللي آخره .myshopify.com (تلاقيه في Shopify: Settings ← Domains)."); return; }
-                        if (!System.Text.RegularExpressions.Regex.IsMatch(clientId, "^[A-Za-z0-9_-]{8,100}$")) { Web.Error(res, 400, "bad_client", "الـ Client ID مش مظبوط. انسخه زي ما هو من إعدادات التطبيق."); return; }
-                        if (secret.Length < 10 || secret.Length > 300 || secret.Contains(" ")) { Web.Error(res, 400, "bad_secret", "الـ Client secret مش مظبوط. انسخه زي ما هو من إعدادات التطبيق."); return; }
-                        var early = Storage.CheckRoom(c, 0);
-                        if (early != null) { Web.Error(res, 507, "storage_full", early); return; }
-
-                        var creds = new ShopifyAdmin.Creds { StoreId = s.Id, Shop = shop, ClientId = clientId, Secret = secret, Slug = s.Slug };
-                        ShopifyAdmin.Forget(creds);
-                        ShopifyAdmin.TokenInfo tok;
-                        Shopify.SyncResult r;
-                        try
-                        {
-                            tok = await ShopifyAdmin.Token(creds, true);
-                            using (var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromMinutes(4))) r = await ShopifyAdmin.FetchCatalog(creds, cts.Token);
-                        }
-                        catch (ShopifyException ex) { Web.Error(res, 400, "shopify_failed", ex.Message); return; }
-                        catch (Exception ex) { Log.Error(ex); Web.Error(res, 502, "shopify_failed", "مقدرناش نوصل لـ Shopify دلوقتي. جرّب تاني كمان شوية."); return; }
-
-                        bool orders = ShopifyAdmin.Has(tok.Scopes, "read_orders") && PlanGate.Allows(c, s, "tracking");   // order tracking is on when the plan has it
-                        using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyShop=@sh, ShopifyClientId=@ci, ShopifySecret=@se, ShopifyScopes=@sc, ShopifyOrders=@o, ShopifyWebhooks=0 WHERE Id=@s",
-                            "@sh", shop, "@ci", clientId, "@se", Secrets.Protect(secret), "@sc", tok.Scopes, "@o", orders, "@s", s.Id)) cmd.ExecuteNonQuery();
-                        var saveErr = Shopify.Save(c, s.Id, r);
-                        if (saveErr != null) { Web.Error(res, 400, "too_much", saveErr); return; }
-                        MerchantHello.Fire(s.Id, "shopify");   // «مبروك الربط» from Sellybot's number, once (MerchantHello.cs)
-
-                        // instant updates: Shopify calls us when a product or its stock changes (needs our site to be reachable over https)
-                        string siteBase = "https://" + req.Url.Host + req.ApplicationPath;
-                        int hooks = await ShopifyAdmin.RegisterWebhooks(creds, siteBase, tok.Scopes);
-                        bool ocHooked = s.OcOn && ShopifyAdmin.Has(tok.Scopes, "read_orders") && await ShopifyAdmin.RegisterOrderWebhook(creds, siteBase);   // re-connecting keeps order confirmation going
-                        bool dnHooked = s.DnOn && ShopifyAdmin.Has(tok.Scopes, Delivery.Scope) && await ShopifyAdmin.RegisterDeliveryWebhook(creds, siteBase);   // ...and the delivery-day message
-                        using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyWebhooks=@w, OcHooked=@oh, DnHooked=@dh WHERE Id=@s", "@w", hooks, "@oh", ocHooked, "@dh", dnHooked, "@s", s.Id)) cmd.ExecuteNonQuery();
-
-                        var missing = new List<string>();
-                        foreach (var w in ShopifyAdmin.Wanted) if (!ShopifyAdmin.Has(tok.Scopes, w)) missing.Add(w);
-                        Web.Json(res, 200, new Dictionary<string, object> {
-                            { "shop", shop }, { "products", r.Products }, { "policies", r.Policies }, { "shopName", r.ShopName ?? "" },
-                            { "orders", orders }, { "webhooks", hooks }, { "missing", missing } });
-                        return;
-                    }
+                    if (action == "shopify-admin-connect") { await ShopifyFull(c, s, Web.Body(req, 4000), "https://" + req.Url.Host + req.ApplicationPath, res); return; }
                     if (action == "shopify-orders")
                     {
                         var body = Web.Body(req, 500);
@@ -282,6 +236,54 @@ namespace RiwaqChat
         }
 
         const string ShopifyItemMessage = "الجزء ده بيتحدث تلقائيًا من متجرك (Shopify أو EasyOrders)، فمش بيتعدّل من هنا. عدّل المنتج من هناك ودوس \"حدّث دلوقتي\"، ولو مش عايزه دوس \"إلغاء الربط\".";
+        // The Shopify full link: the owner's own Shopify app (Client ID + secret) -> Admin API, catalog, webhooks. The dashboard and the
+        // key page Claude gives the merchant (AiLinks.cs) both come here; the plan checks are the caller's. body: {shop, clientId, secret}.
+        internal static async Task ShopifyFull(SqlConnection c, StoreInfo s, Dictionary<string, object> body, string siteBase, HttpResponse res)
+        {
+            if (!Web.Allow("shopadm:" + s.Id, 10, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "جرّبت كتير، استنى شوية وجرّب تاني."); return; }
+            string shop = ShopifyAdmin.NormalizeShop(Web.Str(body, "shop", 300));
+            string clientId = (Web.Str(body, "clientId", 200) ?? "").Trim();
+            string secret = (Web.Str(body, "secret", 300) ?? "").Trim();
+            if (shop == null) shop = await Shopify.MyshopifyOf(Web.Str(body, "shop", 300));   // www.mystore.com: its .myshopify.com name from the storefront
+            if (shop == null) { Web.Error(res, 400, "bad_shop", "مالقيناش متجر Shopify بالدومين ده. اكتب دومين متجرك (زي www.mystore.com) أو اللي آخره .myshopify.com (تلاقيه في Shopify: Settings ← Domains)."); return; }
+            if (!System.Text.RegularExpressions.Regex.IsMatch(clientId, "^[A-Za-z0-9_-]{8,100}$")) { Web.Error(res, 400, "bad_client", "الـ Client ID مش مظبوط. انسخه زي ما هو من إعدادات التطبيق."); return; }
+            if (secret.Length < 10 || secret.Length > 300 || secret.Contains(" ")) { Web.Error(res, 400, "bad_secret", "الـ Client secret مش مظبوط. انسخه زي ما هو من إعدادات التطبيق."); return; }
+            var early = Storage.CheckRoom(c, 0);
+            if (early != null) { Web.Error(res, 507, "storage_full", early); return; }
+
+            var creds = new ShopifyAdmin.Creds { StoreId = s.Id, Shop = shop, ClientId = clientId, Secret = secret, Slug = s.Slug };
+            ShopifyAdmin.Forget(creds);
+            ShopifyAdmin.TokenInfo tok;
+            Shopify.SyncResult r;
+            try
+            {
+                tok = await ShopifyAdmin.Token(creds, true);
+                using (var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromMinutes(4))) r = await ShopifyAdmin.FetchCatalog(creds, cts.Token);
+            }
+            catch (ShopifyException ex) { Web.Error(res, 400, "shopify_failed", ex.Message); return; }
+            catch (Exception ex) { Log.Error(ex); Web.Error(res, 502, "shopify_failed", "مقدرناش نوصل لـ Shopify دلوقتي. جرّب تاني كمان شوية."); return; }
+
+            bool orders = ShopifyAdmin.Has(tok.Scopes, "read_orders") && PlanGate.Allows(c, s, "tracking");   // order tracking is on when the plan has it
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyShop=@sh, ShopifyClientId=@ci, ShopifySecret=@se, ShopifyScopes=@sc, ShopifyOrders=@o, ShopifyWebhooks=0 WHERE Id=@s",
+                "@sh", shop, "@ci", clientId, "@se", Secrets.Protect(secret), "@sc", tok.Scopes, "@o", orders, "@s", s.Id)) cmd.ExecuteNonQuery();
+            var saveErr = Shopify.Save(c, s.Id, r);
+            if (saveErr != null) { Web.Error(res, 400, "too_much", saveErr); return; }
+            MerchantHello.Fire(s.Id, "shopify");   // «مبروك الربط» from Sellybot's number, once (MerchantHello.cs)
+
+            // instant updates: Shopify calls us when a product or its stock changes (needs our site to be reachable over https)
+            int hooks = await ShopifyAdmin.RegisterWebhooks(creds, siteBase, tok.Scopes);
+            bool ocHooked = s.OcOn && ShopifyAdmin.Has(tok.Scopes, "read_orders") && await ShopifyAdmin.RegisterOrderWebhook(creds, siteBase);   // re-connecting keeps order confirmation going
+            bool dnHooked = s.DnOn && ShopifyAdmin.Has(tok.Scopes, Delivery.Scope) && await ShopifyAdmin.RegisterDeliveryWebhook(creds, siteBase);   // ...and the delivery-day message
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyWebhooks=@w, OcHooked=@oh, DnHooked=@dh WHERE Id=@s", "@w", hooks, "@oh", ocHooked, "@dh", dnHooked, "@s", s.Id)) cmd.ExecuteNonQuery();
+
+            var missing = new List<string>();
+            foreach (var w in ShopifyAdmin.Wanted) if (!ShopifyAdmin.Has(tok.Scopes, w)) missing.Add(w);
+            Web.Json(res, 200, new Dictionary<string, object> {
+                { "shop", shop }, { "products", r.Products }, { "policies", r.Policies }, { "shopName", r.ShopName ?? "" },
+                { "orders", orders }, { "webhooks", hooks }, { "missing", missing } });
+            return;
+        }
+
         static bool IsShopifyItem(SqlConnection c, int storeId, int id)
         {
             // synced parts (Shopify, EasyOrders) are rewritten by the next sync, so they aren't edited or deleted by hand
