@@ -894,7 +894,7 @@
       <section data-page="stores" hidden>
         <div class="toolbar">
           <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-            <input type="search" id="stQ" placeholder="دوّر بالاسم أو المعرّف أو الإيميل"></div>
+            <input type="search" id="stQ" placeholder="دوّر بالاسم أو المعرّف أو الإيميل أو الموبايل"></div>
           <div class="seg" id="stFilter">
             <button data-f="all" class="on">الكل</button><button data-f="active">مشترك</button><button data-f="expiring">هتخلص قريب</button>
             <button data-f="expired">خلص اشتراكه</button><button data-f="none">بدون باقة</button><button data-f="shoponly" title="متجري بإيجار شغال، ومن غير باقة شغالة">🏪 متجري من غير باقة</button><button data-f="suspended">موقوف</button>
@@ -2812,17 +2812,20 @@
   }
   // ---------- nav groups (by subject, 2026-12-04: التجار، الفلوس والباقات، الواتساب، السوشيال ميديا، خدمات Sellybot): open and close, remembered; a closed group adds up its pages' badges ----------
   var NG_KEY = "sb-admin-ng", ngRaf = 0;
+  // one group open at a time (the user, 2026-12-06: «عايز لما افتح دروب داون الباقي يتقفلوا»): opening one closes the others
   function ngSet(g, open) {
     if (g.classList.contains("open") === open) return;
+    var moved = [g];
+    if (open) document.querySelectorAll("#nav .ng.open").forEach(function (x) { if (x !== g) { x.classList.remove("open"); x.querySelector(".ngh").setAttribute("aria-expanded", "false"); moved.push(x); } });
     g.classList.toggle("open", open); g.querySelector(".ngh").setAttribute("aria-expanded", open ? "true" : "false");
     try { localStorage.setItem(NG_KEY, JSON.stringify([].map.call(document.querySelectorAll("#nav .ng.open"), function (x) { return x.dataset.g; }))); } catch (e) {}
-    ngSum(); ngFollow(g);
+    ngSum(); ngFollow(moved);
   }
   function ngOpenFor(page) { var b = document.querySelector('#nav [data-go="' + page + '"]'), g = b && b.closest(".ng"); if (g) ngSet(g, true); }
-  // the page you're on sits below the group that moves: the highlight stays on it, frame by frame, instead of chasing it
-  function ngFollow(g) {
+  // the page you're on sits below a group that moves: the highlight stays on it, frame by frame, instead of chasing it
+  function ngFollow(gs) {
     var on = document.querySelector("#nav button.on"), ind = $("navInd");
-    if (!on || g.contains(on) || !(g.compareDocumentPosition(on) & 4)) { moveInd(); return; }
+    if (!on || !gs.some(function (g) { return !g.contains(on) && (g.compareDocumentPosition(on) & 4); })) { moveInd(); return; }
     var end = performance.now() + 400; ind.style.transition = "none"; cancelAnimationFrame(ngRaf);
     (function step() { moveInd(); if (performance.now() < end) ngRaf = requestAnimationFrame(step); else ind.style.transition = ""; })();
   }
@@ -3210,9 +3213,20 @@
     $("stRows").innerHTML = '<tr><td colspan="9"><div class="skel"></div></td></tr>';
     try { var d = await api("stores"); state.stores = d.stores; state.plansList = d.plans; renderStores(); } catch (e) { toast(e.message, true); }
   }
+  // the search: name, slug, email, or the owner's phone however it's typed (the user, 2026-12-06: «عايز اعمل سيرش برقم التليفون بردو»):
+  // 010…, +20 10…, 0020…, with spaces or dashes, or in Arabic digits all find the 2010… kept on the store
+  function stDigits(v) { return String(v || "").replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }).replace(/[۰-۹]/g, function (d) { return d.charCodeAt(0) - 0x6F0; }).replace(/\D/g, ""); }
+  function stLocalNo(d) { d = d.replace(/^00/, ""); return d.indexOf("20") === 0 && d.length >= 11 ? "0" + d.slice(2) : d; }
+  function stHit(s, q) {
+    if (!q) return true;
+    if ((s.name + " " + s.slug + " " + s.email + " " + (s.phone || "")).toLowerCase().indexOf(q) >= 0) return true;
+    var d = stDigits(q); if (d.length < 4 || !s.phone || /[^\d\s+\-()٠-٩۰-۹]/.test(q)) return false;
+    var p = stLocalNo(stDigits(s.phone)), n = stLocalNo(d);
+    return p.indexOf(n) >= 0 || p.indexOf(n.replace(/^0/, "")) >= 0;
+  }
   function storeMatches(s) {
     var q = $("stQ").value.trim().toLowerCase();
-    if (q && (s.name + " " + s.slug + " " + s.email + " " + (s.phone || "")).toLowerCase().indexOf(q) < 0) return false;
+    if (!stHit(s, q)) return false;
     if (!planOf(s, state.stPlan)) return false;
     return stStatus(s, state.stFilter);
   }
@@ -3273,7 +3287,7 @@
   }
   function stPlanChips() {
     var q = $("stQ").value.trim().toLowerCase();
-    var base = state.stores.filter(function (s) { return (!q || (s.name + " " + s.slug + " " + s.email + " " + (s.phone || "")).toLowerCase().indexOf(q) >= 0) && stStatus(s, state.stFilter); });
+    var base = state.stores.filter(function (s) { return stHit(s, q) && stStatus(s, state.stFilter); });
     var n = function (p) { return base.filter(function (s) { return planOf(s, p); }).length; };
     var opts = [["all", "كل الباقات"], ["free", "🎁 المجانية"]].concat((state.plansList || []).filter(function (p) { return p.isActive || state.stores.some(function (s) { return String(s.planId) === String(p.id); }); })
       .map(function (p) { return [String(p.id), p.name]; }));
@@ -3292,7 +3306,7 @@
         '<td class="st-cktd"><input type="checkbox" class="st-ck" data-pk="' + s.id + '"' + (ok && stPick[s.id] ? ' checked' : '') + (ok ? '' : ' disabled title="' + esc(stWhyNot(s)) + '"') + ' aria-label="' + esc(s.name) + '"></td>' +
         '<td><div class="row" style="flex-wrap:nowrap"><div class="mini-av">' + esc(initial(s.name)) + '</div><div style="min-width:0"><b>' + esc(s.name) + '</b>' +
           (s.isAdmin ? ' <span class="pill brand">أدمن</span>' : '') + (s.openTickets ? ' <span class="pill info">🎧 ' + fmt(s.openTickets) + '</span>' : '') + grpPill(s) +
-          '<div class="hint ltr" style="text-align:right">' + esc(s.slug) + ' · ' + esc(s.parentId && grpOf(s) ? grpOf(s).email : s.email) + '</div></div></div></td>' +
+          '<div class="hint ltr" style="text-align:right">' + esc(s.slug) + ' · ' + esc(s.parentId && grpOf(s) ? grpOf(s).email : s.email) + (s.phone ? ' · ' + esc(waLocal(s.phone)) : '') + '</div></div></div></td>' +
         '<td>' + planPill(s) + '</td>' +
         '<td>' + shopPill(s) + '</td>' +
         '<td><div class="ubar' + (p >= 85 ? " hot" : "") + '"><i data-w="' + p + '"></i></div><div class="hint">' + p + '% من ' + fmt(s.limitUsd, 2) + '$</div></td>' +

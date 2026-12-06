@@ -28,6 +28,24 @@ bool _can(Json s) => s.s('phone').isNotEmpty && !s.b('isAdmin') && s.i('parentId
 String _whyNot(Json s) => s.b('isAdmin') ? 'حساب أدمن' : s.i('parentId') != 0 ? 'متجر تاني لنفس التاجر: الرسالة بتوصله على متجره الأساسي' : 'مفيش رقم واتساب';
 String _n(int k) => k == 1 ? 'متجر واحد' : k == 2 ? 'متجرين' : '${fmt(k)}${k >= 3 && k <= 10 ? ' متاجر' : ' متجر'}';
 
+// the search by the owner's phone however it's typed (admin.html stHit, the user 2026-12-06: «عايز اعمل سيرش برقم التليفون بردو»):
+// 010…, +20 10…, 0020…, spaces or dashes, Arabic digits all find the 2010… kept on the store
+String _digits(String v) => v
+    .replaceAllMapped(RegExp('[٠-٩]'), (m) => '${m[0]!.codeUnitAt(0) - 0x660}')
+    .replaceAllMapped(RegExp('[۰-۹]'), (m) => '${m[0]!.codeUnitAt(0) - 0x6F0}')
+    .replaceAll(RegExp(r'\D'), '');
+String _localNo(String d) {
+  d = d.replaceFirst(RegExp(r'^00'), '');
+  return d.startsWith('20') && d.length >= 11 ? '0${d.substring(2)}' : d;
+}
+
+bool _phoneHit(String phone, String q) {
+  final d = _digits(q);
+  if (d.length < 4 || phone.isEmpty || RegExp('[^0-9\\s+\\-()٠-٩۰-۹]').hasMatch(q.trim())) return false;
+  final p = _localNo(_digits(phone)), n = _localNo(d);
+  return p.contains(n) || p.contains(n.replaceFirst(RegExp(r'^0'), ''));
+}
+
 class _StoresScreenState extends State<StoresScreen> {
   final key = GlobalKey<LoadViewState<Json>>();
   String q = '', filter = 'all', planF = 'all';
@@ -70,7 +88,7 @@ class _StoresScreenState extends State<StoresScreen> {
   bool _search(Json s) {
     if (q.isEmpty) return true;
     final t = '${s.s('name')} ${s.s('slug')} ${s.s('email')} ${s.s('phone')}'.toLowerCase();
-    return t.contains(q.toLowerCase());
+    return t.contains(q.toLowerCase()) || _phoneHit(s.s('phone'), q);
   }
 
   // the plan row (the web's planOf): all / free (the trial running now) / a plan's id, its stores whether it runs or ended
@@ -343,7 +361,7 @@ class _StoreCard extends StatelessWidget {
               // a merchant's second store shows its main store's email (the owner signs in from there), like the web
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: Ltr('${s.s('slug')} · ${s.i('parentId') != 0 && parent != null ? parent.s('email') : s.s('email')}',
+                child: Ltr('${s.s('slug')} · ${s.i('parentId') != 0 && parent != null ? parent.s('email') : s.s('email')}${s.s('phone').isEmpty ? '' : ' · ${_localNo(s.s('phone'))}'}',
                     style: TextStyle(color: c.muted, fontSize: 12.5)),
               ),
             ]),
