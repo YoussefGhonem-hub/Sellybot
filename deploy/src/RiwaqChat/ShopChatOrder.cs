@@ -20,7 +20,10 @@ namespace RiwaqChat
     public static class ShopChatOrder
     {
         public const string ToolName = "store_make_order";
-        public static bool On(SqlConnection c, StoreInfo s, Shop sh) { return s != null && sh != null && ShopJson.Bool(ShopJson.At(ShopJson.Sub(sh.Settings, "order"), "chat"), true) && PlanGate.Allows(c, s, ChatOrders.Feature) && !Billing.Expired(s) && Shops.Open(c, s, sh) && ShopTemplates.Catalog(sh.Look(false)) == null; }   // «معرض»: no order in the chat either
+        // «متجري»'s order from the chat is in every plan, «الاقتصادية» too (the user, 2026-12-06: «لو عنده متجر عندنا مفيش مشكله يبقى الطلبات
+        // من ضمن الباقاه 550»): the trial or any running plan. The Shopify one (ChatOrders) stays behind the "chatorders" minimum.
+        public static bool PlanOk(SqlConnection c, StoreInfo s) { PlanInfo o; return PlanGate.Allows(c, s, ChatOrders.Feature) || PlanGate.Check(c, s, 0, out o); }
+        public static bool On(SqlConnection c, StoreInfo s, Shop sh) { return s != null && sh != null && ShopJson.Bool(ShopJson.At(ShopJson.Sub(sh.Settings, "order"), "chat"), true) && PlanOk(c, s) && !Billing.Expired(s) && Shops.Open(c, s, sh) && ShopTemplates.Catalog(sh.Look(false)) == null; }   // «معرض»: no order in the chat either
 
         static JsonElement J(object o) { return JsonSerializer.SerializeToElement(o); }
         // own: the customer's number when the channel proves it (WhatsApp). ip: who is asking, for the limits. sure: false in a preview.

@@ -277,7 +277,7 @@ namespace RiwaqChat
             new[] { "store", "easyorders", "🧡", "ربط EasyOrders وتأكيد طلباته", "" },
             new[] { "store", "woocommerce", "🟣", "ربط WooCommerce وتأكيد طلباته", "" },
             new[] { "store", "bothstores", "🔗", "أكتر من متجر مع بعض", "متجر واحد هو الطبيعي (Shopify أو EasyOrders أو WooCommerce)، وأكتر من واحد بياكل من الرصيد أكتر" },
-            new[] { "store", "chatorders", "🛒", "الطلب من الشات", "الزبون يطلب من جوه الشات (Shopify)" },
+            new[] { "store", "chatorders", "🛒", "الطلب من الشات على Shopify", "على «متجري» الطلب من الشات في كل الباقات" },
             new[] { "store", "tracking", "📦", "تتبع الأوردرات في الشات", "«طلبي فين؟» من Shopify و EasyOrders و WooCommerce" },
             new[] { "bot", "files", "📄", "رفع ملفات PDF و Word و Excel", "الكتابة وملفات txt و csv مفتوحة للكل" },
             new[] { "bot", "styles", "🎨", "أشكال الشات المميزة والألوان الخاصة واللوجو", "الأشكال العادية والدبدوب و١٢ لون مفتوحين للكل" },
