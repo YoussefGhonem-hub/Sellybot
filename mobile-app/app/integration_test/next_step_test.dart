@@ -64,10 +64,16 @@ void main() {
       await wait(t, 1500);
       expect(has('خطوة واحدة وتبدأ'), isTrue);
       expect(find.byKey(const Key('next-step-link')), findsNWidgets(2));   // the home's, and the sheet's on top of it
-      expect(find.byKey(const Key('guide-all-steps')), findsOneWidget);
       await binding.takeScreenshot('next-a-guide');
+      // the full list, folded, under the card (the sheet's list builds lazily: scroll to it)
+      final sheetList = find.descendant(of: find.byType(DraggableScrollableSheet), matching: find.byType(Scrollable)).first;
+      await t.scrollUntilVisible(find.byKey(const Key('guide-all-steps')), 300, scrollable: sheetList);
+      expect(find.byKey(const Key('guide-all-steps')), findsOneWidget);
+      final sheetWa = find.descendant(of: find.byType(DraggableScrollableSheet), matching: find.byKey(const Key('next-wa')));
+      await t.scrollUntilVisible(sheetWa, -300, scrollable: sheetList);
+      await wait(t, 500);
       // «اربط رقم الواتساب» in the sheet: the sheet closes and the WhatsApp page opens
-      await t.tap(find.byKey(const Key('next-wa')).last);
+      await t.tap(sheetWa);
       await wait(t, 3000);
       expect(find.byKey(const Key('guide-all-steps')), findsNothing);
       expect(has('الأجهزة المرتبطة') || has('اربط') && has('واتساب'), isTrue);
