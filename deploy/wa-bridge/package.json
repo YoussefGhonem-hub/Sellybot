@@ -10,6 +10,7 @@
   },
   "scripts": {
     "start": "node src/main.mjs",
+    "postinstall": "node scripts/patch-baileys.mjs",
     "test": "node --test \"test/*.test.mjs\""
   },
   "license": "UNLICENSED",

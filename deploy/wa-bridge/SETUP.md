@@ -221,9 +221,14 @@ steps aside". A failed post is tried again (2 s … 2 min).
 ## 12. Developing and testing (no WhatsApp needed)
 
 ```bash
-cd deploy/wa-bridge && npm ci && npm test      # 53 tests: the pure parts + the whole bridge on a pretend WhatsApp against a pretend Sellybot
+cd deploy/wa-bridge && npm ci && npm test      # 57 tests: the pure parts + the whole bridge on a pretend WhatsApp against a pretend Sellybot
 FAKE_WA=1 BRIDGE_SECRET=<32+ chars> DATA_DIR=./data node src/main.mjs   # a local bridge on a pretend WhatsApp (adds /_fake/* routes)
 ```
+
+**Baileys is patched on install** (`scripts/patch-baileys.mjs`, the `postinstall` of package.json): linking with a code sent its
+nonce as the text "0" instead of one zero byte, so the phone refused every code (0 of 22 until 2026-12-07). Upstream fix not
+released yet (WhiskeySockets/Baileys#2872). When Baileys is updated, `npm ci` fails if the code it patches moved: check whether the
+new version fixed it (then drop the patch) or adjust the patterns. The bridge logs a warning at start when the patch is missing.
 
 Sellybot's side is tested by the regression suite outside the repo (`D:\sellystore-work\reg`: `wa-unit.ps1` for the pure C#
 parts, `t12.mjs` for the local site against the real bridge code on a pretend WhatsApp).

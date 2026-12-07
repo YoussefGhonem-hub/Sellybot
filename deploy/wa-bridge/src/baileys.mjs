@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import makeWASocket, { useMultiFileAuthState, makeCacheableSignalKeyStore, fetchLatestWaWebVersion, downloadMediaMessage } from '@whiskeysockets/baileys';
 import pino from 'pino';
 import { linkedCreds } from './session.mjs';
+import { baileysPatched } from '../scripts/patch-baileys.mjs';
 
 let version = null, versionAt = 0;
 async function waVersion(log) {
@@ -18,6 +19,8 @@ async function waVersion(log) {
 
 export function baileysFactory({ level = 'error' } = {}) {
   const logger = pino({ level });
+  // linking with a code needs our fix inside the library (scripts/patch-baileys.mjs, run by npm ci)
+  if (!baileysPatched()) console.warn('Baileys is not patched: linking with a code will fail. Run: node scripts/patch-baileys.mjs');
   return async ({ dir, log, getMessage }) => {
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
     const { state, saveCreds } = await useMultiFileAuthState(dir);
