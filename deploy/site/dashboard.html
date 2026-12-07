@@ -1398,6 +1398,9 @@
   .gp-sub{margin:6px 0 12px;color:var(--muted);font-size:13.5px;line-height:1.7;max-width:70ch}
   .gp-q{padding:12px 0;border-top:1px solid var(--line)}
   .gp-q .q{font-weight:700;line-height:1.6}.gp-q .m{color:var(--muted);font-size:12.5px;margin:2px 0 8px}
+  .gp-who{font-size:13px;line-height:1.8;margin:-4px 0 8px;color:var(--muted)}.gp-who a,.gp-who span{color:var(--ink);font-weight:600}
+  .gp-who a{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.gp-who a:hover{color:var(--brand);text-decoration-color:currentColor}
+  .gp-who small{color:var(--muted);font-weight:400;font-size:11.5px}
   .gp-q textarea{width:100%;min-height:58px;resize:vertical;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:inherit;line-height:1.6}
   .gp-q textarea:focus{outline:2px solid var(--brand);outline-offset:1px}
   .gp-q .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
@@ -6097,6 +6100,15 @@
     renderGaps();
   }
   var GAP_CH = { wa: "واتساب", fb: "ماسنجر", ig: "إنستجرام", tg: "تيليجرام" };
+  // who asked (Gaps.cs KbGapAsks, the user 2026-12-07): each name opens its chat in «محادثاتي» when the store has it
+  function gapWho(g) {
+    var who = g.who || [], more = (g.whoN || 0) - who.length, inbox = hasF("inbox");
+    if (!who.length) return "";
+    return '<div class="gp-who">مين سأل: ' + who.map(function (w) {
+      var nm = esc(w.name) + ' <small>' + esc(GAP_CH[w.kind] || "") + '</small>';
+      return inbox ? '<a href="inbox.html#' + esc(w.chan) + '/' + encodeURIComponent(w.chat) + '" target="_blank" rel="noopener" title="افتح المحادثة في «محادثاتي»">' + nm + '</a>' : '<span>' + nm + '</span>';
+    }).join("، ") + (more > 0 ? ' و' + fmt(more) + ' كمان' : '') + '</div>';
+  }
   function renderGaps() {
     var list = gaps && gaps.open || [], card = $("gapsCard");
     gapsBadge(list.length);
@@ -6109,7 +6121,7 @@
     $("gapsList").innerHTML = shown.map(function (g) {
       var ch = (g.chan || "").split(",").map(function (x) { return GAP_CH[x]; }).filter(Boolean).join(" و");
       return '<div class="gp-q" data-gap="' + g.id + '"><div class="q">' + esc(g.q) + '</div>' +
-        '<div class="m">سأله ' + (g.asks === 1 ? "زبون واحد" : fmt(g.asks) + " زباين") + (ch ? " على " + ch : "") + " · آخر مرة " + dateAr(g.last) + '</div>' +
+        '<div class="m">سأله ' + (g.asks === 1 ? "زبون واحد" : fmt(g.asks) + " زباين") + (ch ? " على " + ch : "") + " · آخر مرة " + dateAr(g.last) + '</div>' + gapWho(g) +
         '<textarea maxlength="1500" aria-label="إجابة: ' + esc(g.q) + '" placeholder="اكتب الإجابة زي ما تحب المساعد يقولها للزبون…"></textarea>' +
         '<div class="row"><button type="button" class="btn sm" data-gp="answer">✓ ضيف الإجابة</button><button type="button" class="btn ghost sm" data-gp="skip">مش مهم</button></div></div>';
     }).join("");

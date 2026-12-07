@@ -382,6 +382,24 @@ class _GapsCardState extends State<GapsCard> {
     }
   }
 
+  // who asked (Gaps.cs KbGapAsks, the web's gapWho): the name and the channel; a tap opens the chat in «محادثاتي» when the store has it
+  Widget _who(BuildContext context, Json w) {
+    final s = Sb.of(context), inbox = Me.I.can('inbox');
+    final label = Text.rich(
+      TextSpan(children: [
+        TextSpan(text: w.s('name'), style: TextStyle(fontWeight: FontWeight.w600, color: s.ink, decoration: inbox ? TextDecoration.underline : null, decorationColor: s.line)),
+        TextSpan(text: ' ${_ch[w.s('kind')] ?? ''}', style: TextStyle(color: s.muted, fontSize: 11.5)),
+      ]),
+      style: const TextStyle(fontSize: 13),
+    );
+    if (!inbox) return label;
+    return InkWell(
+      borderRadius: BorderRadius.circular(6),
+      onTap: () => context.push(Uri(path: '/m/chat', queryParameters: {'chan': w.s('chan'), 'chat': w.s('chat')}).toString()),
+      child: Padding(padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 2), child: label),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Sb.of(context);
@@ -407,6 +425,15 @@ class _GapsCardState extends State<GapsCard> {
                     return ch.isEmpty ? '' : ' على $ch';
                   }()} · آخر مرة ${date(g.s('last'))}',
                   style: TextStyle(color: s.muted, fontSize: 12.5)),
+              if (g.ls('who').isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Text('مين سأل:', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                    for (final w in g.ls('who')) _who(context, w),
+                    if (g.i('whoN') > g.ls('who').length) Text('و${fmt(g.i('whoN') - g.ls('who').length)} كمان', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                  ]),
+                ),
               const SizedBox(height: 8),
               Field(_ctl(g.i('id')), 'الإجابة', hint: 'اكتب الإجابة زي ما تحب المساعد يقولها للزبون…', multiline: true, maxLength: 1500, enabled: !busy.contains(g.i('id'))),
               Wrap(spacing: 8, runSpacing: 8, children: [

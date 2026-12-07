@@ -781,7 +781,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
         static readonly TimeSpan Debounce = TimeSpan.FromSeconds(4);
         const string Fallback = "مقدرش أساعد في ده 🙏 بس اسألني عن أي حاجة تخص المتجر وأنا أساعدك.";
 
-        public class Incoming { public string Event, Instance, Chat, Text, Id, Type, MediaUrl, Mime, FileName; public bool FromMe, HasMedia; }
+        public class Incoming { public string Event, Instance, Chat, Text, Id, Type, MediaUrl, Mime, FileName, Name; public bool FromMe, HasMedia; }
 
         public static Incoming Parse(JsonElement root)
         {
@@ -791,6 +791,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
             if (inner.HasValue && WaJson.S(msg, "chat_id", "from", "chatId") == null) msg = inner.Value;
             x.FromMe = WaJson.B(msg, "from_me", "fromMe", "is_from_me") ?? WaJson.B(root, "from_me", "fromMe") ?? false;
             x.Chat = x.FromMe ? WaJson.S(msg, "chat_id", "chatId", "to", "remoteJid") : WaJson.S(msg, "chat_id", "chatId", "from", "remoteJid", "sender");
+            x.Name = x.FromMe ? null : WaJson.S(msg, "push_name", "pushName", "notify_name", "notifyName", "sender_name");   // the name their own WhatsApp shows
             x.Text = WaJson.S(msg, "text", "body", "caption", "content");
             x.Id = WaJson.S(msg, "id", "message_id", "messageId");
             string type = (WaJson.S(msg, "type", "message_type") ?? "").ToLowerInvariant();
@@ -842,7 +843,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
             // a voice note (Voice.cs): kept at once («محادثاتي» plays it), heard in the background, then answered like any message
             if (text.Length == 0 && m.HasMedia && Voice.IsAudio(m.Type, m.Mime) && !string.IsNullOrEmpty(m.MediaUrl) && WaImages.SafeUrl(m.MediaUrl))
             {
-                long? vrow = Save(c, s.Id, key, true, Voice.Placeholder, m.Id, Voice.Prefix + m.MediaUrl, line);
+                long? vrow = Save(c, s.Id, key, true, Voice.Placeholder, m.Id, Voice.Prefix + m.MediaUrl, line, who: m.Name);
                 if (vrow == null) return true;                                               // duplicate delivery
                 Offers.Seen(c, s.Id, key);
                 if (!s.WaEnabled || !WaAccount.HasService(s)) { WaTrace.Add(c, s.Id, line, key, m.Type, "[فويس]", "bot_off", !s.WaEnabled ? "المساعد مقفول على الواتساب في المتجر ده" : "خدمة الواتساب مش شغالة"); return true; }   // the bot is off: kept for the owner only
@@ -872,7 +873,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
                 if (!m.HasMedia) return true;   // reactions, receipts…
                 // a sticker, a video, a file, a picture we can't read: kept too (2026-11-30: they never reached «محادثاتي» before), then «اكتبلي سؤالك»
                 string label = WaImages.Label(m.Type, m.Mime);
-                if (Save(c, s.Id, key, true, label, m.Id, null, line) == null) return true;   // duplicate delivery
+                if (Save(c, s.Id, key, true, label, m.Id, null, line, who: m.Name) == null) return true;   // duplicate delivery
                 string why = WaImages.IsImage(m.Type, m.Mime)
                     ? (string.IsNullOrEmpty(m.MediaUrl) ? "وصلت من غير لينك الصورة، فالمساعد ماقدرش يشوفها" : !WaImages.SafeUrl(m.MediaUrl) ? "لينك الصورة مش آمن، فماتفتحش"
                        : !PlanGate.Allows(c, s, WaImages.Feature) ? "الباقة مافيهاش فهم الصور" : "المساعد مقفول أو الخدمة مش شغالة")
@@ -897,7 +898,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
             // the answer to the WhatsApp sign-up's «اكتب باسورد» (WaSignup.cs) is kept as «🔒 …» only: chat, SellyChat, the bell, the assistant
             bool secret = text.Length > 0 && WaSignup.WantsPassword(c, s, key);
             // a file waits for «1» / «2» here (OwnerFiles.cs): «1» again for the next file within the minute is an answer, not the same delivery twice
-            long? row = Save(c, s.Id, key, true, secret ? WaSignup.Hidden : text.Length > 0 ? text : WaImages.Placeholder, m.Id, image ? m.MediaUrl : null, line, !secret && !OwnerFiles.Waits(c, s, key));
+            long? row = Save(c, s.Id, key, true, secret ? WaSignup.Hidden : text.Length > 0 ? text : WaImages.Placeholder, m.Id, image ? m.MediaUrl : null, line, !secret && !OwnerFiles.Waits(c, s, key), m.Name);
             if (row == null) return true;                                                // duplicate delivery
             Carriers.Answered(c, s, key, m.Chat, text);                                  // the answer to «إنقاذ الأوردر»: the owner hears of it
             Offers.Seen(c, s.Id, key);                                                   // «ابعت عرض»: everyone who wrote to the store's number
@@ -919,7 +920,8 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
         // media = a picture's URL (WaImages): two pictures in a row aren't duplicates even though their text is the same
         // line = the store's number it came to / went out from (0 = the main one, WaLines.cs)
         // same = false: never «the same text again» (every hidden password is saved as the same «🔒 …», WaSignup.cs)
-        public static long? Save(SqlConnection c, int storeId, string chatKey, bool fromCustomer, string body, string msgId, string media = null, int line = 0, bool same = true)
+        // who = the name the customer's own WhatsApp shows (Incoming.Name): kept on the chat («محادثاتي», «❓ أسئلة المساعد ماعرفش يرد عليها»)
+        public static long? Save(SqlConnection c, int storeId, string chatKey, bool fromCustomer, string body, string msgId, string media = null, int line = 0, bool same = true, string who = null)
         {
             string sql = @"
 IF @fc = 1 AND @md IS NULL AND " + (same ? "1=1" : "1=0") + @" AND EXISTS (SELECT 1 FROM dbo.WaMessages WHERE StoreId=@s AND ChatId=@c AND FromCustomer=1 AND Body=@b AND Line=@l AND CreatedAt > DATEADD(SECOND,-60,SYSUTCDATETIME()))
@@ -934,7 +936,7 @@ ELSE
                 {
                     var v = cmd.ExecuteScalar();
                     if (v == null || v == DBNull.Value) return null;
-                    Inbox.Touch(c, storeId, Inbox.WaChan(line), chatKey, fromCustomer, body, msgId);   // SellyChat's list of chats
+                    Inbox.Touch(c, storeId, Inbox.WaChan(line), chatKey, fromCustomer, body, msgId, who);   // SellyChat's list of chats
                     return Convert.ToInt64(v);
                 }
             }

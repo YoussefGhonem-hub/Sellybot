@@ -84,21 +84,24 @@ namespace RiwaqChat
 
         // ---------- kept up to date as messages are saved (WhatsAppBot.Save, MetaBot.Save) ----------
         // kind: 1 the customer, 2 the assistant / an automatic message, 3 someone from the store (here, the phone, the Page)
-        public static void Touch(SqlConnection c, int storeId, string chan, string chat, bool fromCustomer, string body, string msgId)
+        // profile: the name the customer's own WhatsApp shows (the bridge's push_name), kept as it changes; null = not sent
+        public static void Touch(SqlConnection c, int storeId, string chan, string chat, bool fromCustomer, string body, string msgId, string profile = null)
         {
             try
             {
                 int kind = fromCustomer ? 1 : (msgId ?? "").StartsWith("owner:") ? 3 : 2;
+                profile = fromCustomer ? Cut((profile ?? "").Trim(), 100) : null;
                 using (var cmd = Db.Cmd(c, @"
 MERGE dbo.InboxChats WITH (HOLDLOCK) AS t USING (SELECT @s AS S, @ch AS Ch, @c AS C) AS x ON t.StoreId = x.S AND t.Chan = x.Ch AND t.ChatId = x.C
 WHEN MATCHED THEN UPDATE SET LastAt = SYSUTCDATETIME(), LastText = @t, LastFrom = @k,
   Unread = CASE @k WHEN 1 THEN t.Unread + 1 WHEN 3 THEN 0 ELSE t.Unread END,
   LastCustomerAt = CASE WHEN @k = 1 THEN SYSUTCDATETIME() ELSE t.LastCustomerAt END,
   Status = CASE WHEN @k = 1 THEN 'open' ELSE t.Status END,
-  NeedsHuman = CASE WHEN @k = 3 THEN 0 ELSE t.NeedsHuman END
-WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, LastText, LastFrom, LastCustomerAt, Unread)
-  VALUES (@s, @ch, @c, SYSUTCDATETIME(), @t, @k, CASE WHEN @k = 1 THEN SYSUTCDATETIME() END, CASE WHEN @k = 1 THEN 1 ELSE 0 END);",
-                    "@s", storeId, "@ch", chan, "@c", Cut(chat, 100), "@t", Preview(body), "@k", kind)) cmd.ExecuteNonQuery();
+  NeedsHuman = CASE WHEN @k = 3 THEN 0 ELSE t.NeedsHuman END,
+  ProfileName = ISNULL(@pn, t.ProfileName)
+WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, LastText, LastFrom, LastCustomerAt, Unread, ProfileName)
+  VALUES (@s, @ch, @c, SYSUTCDATETIME(), @t, @k, CASE WHEN @k = 1 THEN SYSUTCDATETIME() END, CASE WHEN @k = 1 THEN 1 ELSE 0 END, @pn);",
+                    "@s", storeId, "@ch", chan, "@c", Cut(chat, 100), "@t", Preview(body), "@k", kind, "@pn", string.IsNullOrEmpty(profile) ? (object)DBNull.Value : profile)) cmd.ExecuteNonQuery();
                 if (kind == 1) StoreEvents.CustomerWrote(c, storeId, chan, Cut(chat, 100), Preview(body));   // the owner's phone app (once per chat until it's read)
             }
             catch (Exception ex) { Log.Error(ex); }   // never in the way of the message itself
@@ -265,13 +268,13 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
         // ---------- the list ----------
         public class Chat
         {
-            public string Chan, ChatId, Name, LastText; public int LastFrom, Unread; public int? Assigned; public bool BotOff, Needs; public string Status;
+            public string Chan, ChatId, Name, Profile, LastText; public int LastFrom, Unread; public int? Assigned; public bool BotOff, Needs; public string Status;
             public DateTime LastAt; public DateTime? LastCustomerAt;
         }
 
         static Chat ReadChat(SqlDataReader r)
         {
-            return new Chat { Chan = (string)r["Chan"], ChatId = (string)r["ChatId"], Name = r["Name"] as string, LastText = r["LastText"] as string, LastFrom = Convert.ToInt32(r["LastFrom"]),
+            return new Chat { Chan = (string)r["Chan"], ChatId = (string)r["ChatId"], Name = r["Name"] as string, Profile = r["ProfileName"] as string, LastText = r["LastText"] as string, LastFrom = Convert.ToInt32(r["LastFrom"]),
                 Unread = (int)r["Unread"], Assigned = r["AssignedTo"] as int?, BotOff = (bool)r["BotOff"], Needs = (bool)r["NeedsHuman"], Status = (string)r["Status"],
                 LastAt = (DateTime)r["LastAt"], LastCustomerAt = r["LastCustomerAt"] as DateTime? };
         }
@@ -292,7 +295,7 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
             if (view == "mine") where.Append(" AND AssignedTo=@me");
             if (chan == "wa") where.Append(" AND Chan LIKE 'wa%'"); else if (Valid(chan)) where.Append(" AND Chan=@ch");
             string digits = Regex.Replace(ShopifyAdmin.ToLatinDigits(q ?? ""), @"\D", "");
-            if (!string.IsNullOrWhiteSpace(q)) where.Append(digits.Length >= 3 ? " AND (ChatId LIKE @dq OR Name LIKE @q)" : " AND Name LIKE @q");
+            if (!string.IsNullOrWhiteSpace(q)) where.Append(digits.Length >= 3 ? " AND (ChatId LIKE @dq OR Name LIKE @q OR ProfileName LIKE @q)" : " AND (Name LIKE @q OR ProfileName LIKE @q)");
             if (before.HasValue) where.Append(" AND LastAt < @b");
             var list = new List<Chat>();
             using (var cmd = Db.Cmd(c, "SELECT TOP (@n) * FROM dbo.InboxChats WHERE " + where + " ORDER BY LastAt DESC",
@@ -366,13 +369,35 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
             catch (Exception ex) { Log.Error(ex); return null; }
         }
 
+        // «❓ أسئلة المساعد ماعرفش يرد عليها» (Gaps.cs, in the background): the name of a chat that asked, looked for now so the
+        // owner sees who asked (Messenger / Instagram: Meta's profile, waited for here instead of on the next look at the list)
+        internal static async Task Learn(SqlConnection c, StoreInfo s, string chan, string chat)
+        {
+            string had;
+            using (var cmd = Db.Cmd(c, "SELECT Name FROM dbo.InboxChats WHERE StoreId=@s AND Chan=@ch AND ChatId=@c", "@s", s.Id, "@ch", chan, "@c", chat)) had = cmd.ExecuteScalar() as string;
+            if (!string.IsNullOrWhiteSpace(had)) return;
+            if (chan != MetaApp.Fb && chan != MetaApp.Ig) { Name(c, s, chan, chat); return; }
+            if (!Web.Allow("inbox-name:" + s.Id + ":" + chan + ":" + chat, 1, TimeSpan.FromHours(6))) return;
+            var got = await MetaName(s.Id, chan, chat);
+            if (got != null) using (var cmd = Db.Cmd(c, "UPDATE dbo.InboxChats SET Name=@n WHERE StoreId=@s AND Chan=@ch AND ChatId=@c AND Name IS NULL", "@n", got, "@s", s.Id, "@ch", chan, "@c", chat)) cmd.ExecuteNonQuery();
+        }
+
+        // What a customer is called: the name found for them, else what their own WhatsApp shows, else the number / a plain label
+        public static string Label(string chan, string chat, string name, string profile)
+        {
+            if (!string.IsNullOrWhiteSpace(name)) return name;
+            if (!string.IsNullOrWhiteSpace(profile)) return profile;
+            int line; string digits = IsWa(chan, out line) ? WaChat.Digits(chat) : null;
+            return digits != null ? WaLine.Local(digits) : chan == MetaApp.Fb ? "زبون على المسنجر" : chan == MetaApp.Ig ? "زبون على الإنستجرام" : chan == Tg.Ch ? "زبون على تيليجرام" : "زبون على الواتساب";
+        }
+
         // What the list and the thread's header show for a chat
         public static Dictionary<string, object> ChatJson(SqlConnection c, StoreInfo s, Chat x, Dictionary<int, string> names)
         {
             int line; bool wa = IsWa(x.Chan, out line);
             string digits = wa ? WaChat.Digits(x.ChatId) : null;
             string sub = digits != null ? WaLine.Local(digits) : x.Chan == Tg.Ch ? "تيليجرام" : x.Chan == MetaApp.Fb ? "مسنجر" : x.Chan == MetaApp.Ig ? "إنستجرام" : "واتساب";
-            string label = x.Name ?? (digits != null ? WaLine.Local(digits) : x.Chan == MetaApp.Fb ? "زبون على المسنجر" : x.Chan == MetaApp.Ig ? "زبون على الإنستجرام" : x.Chan == Tg.Ch ? "زبون على تيليجرام" : "زبون على الواتساب");
+            string label = Label(x.Chan, x.ChatId, x.Name, x.Profile);
             var d = new Dictionary<string, object> {
                 { "chan", x.Chan }, { "kind", wa ? "wa" : x.Chan }, { "chat", x.ChatId }, { "name", label }, { "sub", sub }, { "phone", digits },
                 { "last", x.LastText ?? "" }, { "lastFrom", x.LastFrom }, { "at", Iso(x.LastAt) }, { "unread", x.Unread }, { "status", x.Status },

@@ -7,6 +7,9 @@
 // still open, so the same one asked again counts one more instead of a new row. A question the owner answered or set aside
 // («مش مهم») never comes back by the same words.
 // The dashboard: a card at the top of «🎓 علّم مساعدك» and a number on its tab (me.gaps); api/gaps.ashx.
+// Who asked (the user, 2026-12-07: «لو الرساله دي جت من الواتس او الماسنجر نذكر اسم الشخص»): every chat is numbered for Claude, which
+// says which ones asked each question (dbo.KbGapAsks). The owner sees their names (InboxChats: the name found for them, else the one
+// their own WhatsApp shows), each opening the chat in «محادثاتي»; Messenger / Instagram names are asked of Meta right then.
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
@@ -24,7 +27,7 @@ namespace RiwaqChat
     public static class Gaps
     {
         public const string ItemTitle = "❓ أسئلة الزباين وإجاباتها";
-        const int ScanHours = 12, BackDays = 3, MaxOpen = 60, PerRun = 4;
+        const int ScanHours = 12, BackDays = 3, MaxOpen = 60, PerRun = 4, MaxAskers = 20, ShowAskers = 6;
 
         const string Schema = @"
 IF OBJECT_ID('dbo.KbGaps') IS NULL
@@ -38,6 +41,10 @@ BEGIN
     Status NVARCHAR(8) NOT NULL DEFAULT 'open', Answer NVARCHAR(2000) NULL, DoneAt DATETIME2 NULL);
   CREATE INDEX IX_KbGaps_Store ON dbo.KbGaps(StoreId, Status);
 END
+-- who asked it: «محادثاتي»'s chat (chan wa<line> / fb / ig / tg), its name read from InboxChats when shown (2026-12-07)
+IF OBJECT_ID('dbo.KbGapAsks') IS NULL
+  CREATE TABLE dbo.KbGapAsks(GapId INT NOT NULL REFERENCES dbo.KbGaps(Id) ON DELETE CASCADE, Chan NVARCHAR(10) NOT NULL, ChatId NVARCHAR(100) NOT NULL,
+    At DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(), PRIMARY KEY (GapId, Chan, ChatId));
 IF OBJECT_ID('dbo.KbGapScan') IS NULL
   CREATE TABLE dbo.KbGapScan(StoreId INT NOT NULL PRIMARY KEY REFERENCES dbo.Stores(Id) ON DELETE CASCADE, ScannedAt DATETIME2 NOT NULL, UpTo DATETIME2 NOT NULL);";
         public static void Ensure(SqlConnection c) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); }
@@ -76,23 +83,35 @@ IF OBJECT_ID('dbo.KbGapScan') IS NULL
             var s = Db.StoreById(c, storeId);
             if (s == null || Billing.Expired(s)) return;
 
-            // the chats since then, each one together: customer lines and the replies (the assistant's or the owner's)
+            // the chats since then, each one together: customer lines and the replies (the assistant's or the owner's).
+            // chan = «محادثاتي»'s: wa<line> (each WhatsApp number its own chats), fb, ig, tg
+            // @f / @u as DATETIME2: a plain DateTime parameter is the old DATETIME type (rounded to ~3 ms), so the newest messages were
+            // read again by the next scan and their questions counted twice (found 2026-12-07 with «مين سأل»)
             var rows = new List<Tuple<string, string, bool, string, DateTime>>();   // chan, chat, customer, body, at
             using (var cmd = Db.Cmd(c, @"SELECT TOP 600 * FROM (
-                    SELECT 'wa' AS Chan, ChatId, FromCustomer, Body, CreatedAt, Id FROM dbo.WaMessages WHERE StoreId=@s AND CreatedAt > @f
+                    SELECT 'wa' + CAST(Line AS NVARCHAR(6)) AS Chan, ChatId, FromCustomer, Body, CreatedAt, Id FROM dbo.WaMessages WHERE StoreId=@s AND CreatedAt > @f
                     UNION ALL SELECT Channel, ChatId, FromCustomer, Body, CreatedAt, Id FROM dbo.MetaMessages WHERE StoreId=@s AND Channel<>'fbc' AND CreatedAt > @f) x
                 ORDER BY CreatedAt DESC", "@s", storeId, "@f", since))
-            using (var r = cmd.ExecuteReader())
-                while (r.Read()) rows.Add(Tuple.Create((string)r[0], (string)r[1], (bool)r[2], (string)r[3], DateTime.SpecifyKind((DateTime)r[4], DateTimeKind.Utc)));
+            {
+                cmd.Parameters["@f"].SqlDbType = System.Data.SqlDbType.DateTime2;
+                using (var r = cmd.ExecuteReader())
+                    while (r.Read()) rows.Add(Tuple.Create((string)r[0], (string)r[1], (bool)r[2], (string)r[3], DateTime.SpecifyKind((DateTime)r[4], DateTimeKind.Utc)));
+            }
             if (rows.Count == 0) return;
             var upTo = rows.Max(x => x.Item5);
-            using (var cmd = Db.Cmd(c, "UPDATE dbo.KbGapScan SET UpTo=@u WHERE StoreId=@s", "@u", upTo, "@s", storeId)) cmd.ExecuteNonQuery();
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.KbGapScan SET UpTo=@u WHERE StoreId=@s", "@u", upTo, "@s", storeId))
+            {
+                cmd.Parameters["@u"].SqlDbType = System.Data.SqlDbType.DateTime2;
+                cmd.ExecuteNonQuery();
+            }
             if (rows.Count(x => x.Item3) < 2 || !rows.Any(x => !x.Item3)) return;   // nothing asked, or nothing answered: no gap to find
 
-            var lines = new List<string>(); var chans = new Dictionary<string, string>();
+            // each chat numbered, so Claude can say which ones asked (its number, never the customer's id, goes to Claude)
+            var lines = new List<string>(); var chats = new List<Tuple<string, string>>();   // chats[k - 1] = chat number k: chan, chat id
             foreach (var chat in rows.GroupBy(x => x.Item1 + ":" + x.Item2))
             {
-                lines.Add("--- محادثة " + Chan(chat.First().Item1));
+                chats.Add(Tuple.Create(chat.First().Item1, chat.First().Item2));
+                lines.Add("--- محادثة رقم " + chats.Count + " (" + Chan(chat.First().Item1) + ")");
                 foreach (var m in chat.OrderBy(x => x.Item5))
                 {
                     string body = (m.Item4 ?? "").Replace("\n", " ").Trim();
@@ -109,41 +128,69 @@ IF OBJECT_ID('dbo.KbGapScan') IS NULL
 
             var found = await Ask(c, s, text, open);
             if (found == null) return;
-            string chanList = string.Join(",", rows.Select(x => x.Item1).Distinct());
             foreach (var g in found)
             {
+                var asked = g.Chats.Where(k => k >= 1 && k <= chats.Count).Distinct().Select(k => chats[k - 1]).ToList();
+                // where it was asked: the chats that asked it, else (Claude didn't say) every channel read this time
+                string chanList = string.Join(",", (asked.Count > 0 ? asked.Select(x => x.Item1) : rows.Select(x => x.Item1)).Select(Kind).Distinct());
+                int gapId;
                 if (g.Same > 0 && open.Any(o => o.Item1 == g.Same))
                 {
                     using (var cmd = Db.Cmd(c, "UPDATE dbo.KbGaps SET Asks=Asks+@n, LastAt=SYSUTCDATETIME() WHERE Id=@id AND StoreId=@s AND Status='open'", "@n", g.N, "@id", g.Same, "@s", storeId)) cmd.ExecuteNonQuery();
-                    continue;
+                    gapId = g.Same;
                 }
-                string key = Key(g.Q);
-                if (key.Length < 4) continue;
-                int had;
-                using (var cmd = Db.Cmd(c, "UPDATE dbo.KbGaps SET Asks=Asks+@n, LastAt=SYSUTCDATETIME() WHERE StoreId=@s AND QKey=@k AND Status='open'; SELECT COUNT(*) FROM dbo.KbGaps WHERE StoreId=@s AND QKey=@k",
-                    "@n", g.N, "@s", storeId, "@k", key)) had = (int)cmd.ExecuteScalar();
-                if (had > 0) continue;   // the same words: counted above while open; answered or set aside: not again
-                if (OpenCount(c, storeId) >= MaxOpen) break;
-                using (var cmd = Db.Cmd(c, "INSERT INTO dbo.KbGaps(StoreId, Question, QKey, Asks, Chan) VALUES (@s, @q, @k, @n, @ch)",
-                    "@s", storeId, "@q", g.Q, "@k", key, "@n", g.N, "@ch", MetaApp.Cut(chanList, 20))) cmd.ExecuteNonQuery();
+                else
+                {
+                    string key = Key(g.Q);
+                    if (key.Length < 4) continue;
+                    object had;   // the open one with the same words (counted here), -1 = answered or set aside: not again
+                    using (var cmd = Db.Cmd(c, @"UPDATE dbo.KbGaps SET Asks=Asks+@n, LastAt=SYSUTCDATETIME() WHERE StoreId=@s AND QKey=@k AND Status='open';
+                        SELECT TOP 1 CASE WHEN Status='open' THEN Id ELSE -1 END FROM dbo.KbGaps WHERE StoreId=@s AND QKey=@k ORDER BY CASE WHEN Status='open' THEN 0 ELSE 1 END",
+                        "@n", g.N, "@s", storeId, "@k", key)) had = cmd.ExecuteScalar();
+                    if (had is int) { gapId = (int)had; if (gapId < 0) continue; }
+                    else
+                    {
+                        if (OpenCount(c, storeId) >= MaxOpen) break;
+                        using (var cmd = Db.Cmd(c, "INSERT INTO dbo.KbGaps(StoreId, Question, QKey, Asks, Chan) OUTPUT INSERTED.Id VALUES (@s, @q, @k, @n, @ch)",
+                            "@s", storeId, "@q", g.Q, "@k", key, "@n", g.N, "@ch", MetaApp.Cut(chanList, 20))) gapId = (int)cmd.ExecuteScalar();
+                    }
+                }
+                await Askers(c, s, gapId, asked);
             }
         }
 
-        static string Chan(string ch) { return ch == "wa" ? "واتساب" : ch == MetaApp.Fb ? "ماسنجر" : ch == MetaApp.Ig ? "إنستجرام" : ch == Tg.Ch ? "تيليجرام" : ch; }
+        // who asked it (the owner sees their names, each one opens its chat in «محادثاتي»), and their name looked for now
+        static async Task Askers(SqlConnection c, StoreInfo s, int gapId, List<Tuple<string, string>> asked)
+        {
+            foreach (var x in asked.Take(MaxAskers))
+            {
+                try
+                {
+                    using (var cmd = Db.Cmd(c, @"MERGE dbo.KbGapAsks AS t USING (SELECT @g AS G, @ch AS Ch, @c AS C) AS v ON t.GapId=v.G AND t.Chan=v.Ch AND t.ChatId=v.C
+                        WHEN MATCHED THEN UPDATE SET At=SYSUTCDATETIME() WHEN NOT MATCHED THEN INSERT (GapId, Chan, ChatId) VALUES (@g, @ch, @c);", "@g", gapId, "@ch", x.Item1, "@c", x.Item2)) cmd.ExecuteNonQuery();
+                    await Inbox.Learn(c, s, x.Item1, x.Item2);
+                }
+                catch (Exception ex) { Log.Error(ex); }
+            }
+        }
+
+        // wa<line> → wa: the dashboard's channel names (GAP_CH) know the kind, not the number
+        static string Kind(string ch) { return ch != null && ch.StartsWith("wa") ? "wa" : ch; }
+        static string Chan(string ch) { ch = Kind(ch); return ch == "wa" ? "واتساب" : ch == MetaApp.Fb ? "ماسنجر" : ch == MetaApp.Ig ? "إنستجرام" : ch == Tg.Ch ? "تيليجرام" : ch; }
         static string Key(string q) { var k = Crm.Fold(q ?? "").Trim(); return k.Length > 300 ? k.Substring(0, 300) : k; }
 
-        internal class Found { public string Q; public int Same, N; }
+        internal class Found { public string Q; public int Same, N; public List<int> Chats = new List<int>(); }
 
         static async Task<List<Found>> Ask(SqlConnection c, StoreInfo s, string text, List<Tuple<int, string>> open)
         {
             var sys = new StringBuilder()
-                .Append("إنت بتساعد صاحب متجر يكمّل داتا المساعد الآلي بتاعه. قدامك محادثات زباين مع المتجر على الواتساب والمسنجر والإنستجرام وتيليجرام (زبون: كلام الزبون، الرد: رد المساعد أو صاحب المتجر).\n")
+                .Append("إنت بتساعد صاحب متجر يكمّل داتا المساعد الآلي بتاعه. قدامك محادثات زباين مع المتجر على الواتساب والمسنجر والإنستجرام وتيليجرام، كل محادثة بتبدأ بـ«--- محادثة رقم» (زبون: كلام الزبون، الرد: رد المساعد أو صاحب المتجر).\n")
                 .Append("طلّع الأسئلة اللي الزبون سألها عن المتجر والرد ماكانش فيه إجابتها: قال إنه مش عارف، أو مفيش معلومة، أو هيسأل ويرد، أو حوّله للمتجر أو لرقم تاني، أو رد بكلام عام من غير الإجابة.\n")
                 .Append("بس الأسئلة اللي إجابتها واحدة لكل الزباين وصاحب المتجر يقدر يكتبها مرة: المنتجات والمقاسات والألوان والخامات والأسعار، الشحن ومدته وأماكنه، الدفع، الاستبدال والاسترجاع، المواعيد والعنوان والفروع.\n")
                 .Append("ماتطلّعش: حالة أوردر زبون معيّن، شكوى شخصية، سلامات وشكر، أسئلة المساعد جاوبها، أو أي حاجة فيها اسم أو رقم موبايل أو عنوان حد.\n")
                 .Append("اكتب كل سؤال بالعامية المصرية في جملة قصيرة واضحة لصاحب المتجر (مثلًا: «الجاكيت الجلد فيه مقاس XXL؟»)، والأسئلة اللي معناها واحد سؤال واحد.\n")
-                .Append("رجّع JSON بس من غير أي كلام قبله أو بعده: {\"gaps\":[{\"q\":\"السؤال\",\"same\":0,\"n\":1}]}\n")
-                .Append("- n: عدد الزباين اللي سألوه في المحادثات دي.\n- same: رقم السؤال من القايمة اللي تحت لو هو نفس السؤال بالمعنى، وإلا 0.\n- بحد أقصى 8. لو مفيش رجّع {\"gaps\":[]}.");
+                .Append("رجّع JSON بس من غير أي كلام قبله أو بعده: {\"gaps\":[{\"q\":\"السؤال\",\"same\":0,\"n\":1,\"chats\":[3]}]}\n")
+                .Append("- n: عدد الزباين اللي سألوه في المحادثات دي.\n- chats: أرقام المحادثات اللي الزبون سأل فيها السؤال ده ومالقاش إجابته.\n- same: رقم السؤال من القايمة اللي تحت لو هو نفس السؤال بالمعنى، وإلا 0.\n- بحد أقصى 8. لو مفيش رجّع {\"gaps\":[]}.");
             if (open.Count > 0) sys.Append("\n\nأسئلة مستنية إجابة من قبل كده:\n").Append(string.Concat(open.Select(o => o.Item1 + ". " + o.Item2 + "\n")));
             try
             {
@@ -180,7 +227,10 @@ IF OBJECT_ID('dbo.KbGapScan') IS NULL
                     int same = 0, n = 1; JsonElement v;
                     if (g.TryGetProperty("same", out v) && v.ValueKind == JsonValueKind.Number) v.TryGetInt32(out same);
                     if (g.TryGetProperty("n", out v) && v.ValueKind == JsonValueKind.Number) v.TryGetInt32(out n);
-                    list.Add(new Found { Q = q, Same = same, N = Math.Max(1, Math.Min(50, n)) });
+                    var f = new Found { Q = q, Same = same, N = Math.Max(1, Math.Min(50, n)) };
+                    if (g.TryGetProperty("chats", out v) && v.ValueKind == JsonValueKind.Array)
+                        foreach (var e in v.EnumerateArray().Take(MaxAskers)) { int k; if (e.ValueKind == JsonValueKind.Number && e.TryGetInt32(out k) && k > 0) f.Chats.Add(k); }
+                    list.Add(f);
                 }
             }
             return list;
@@ -195,6 +245,24 @@ IF OBJECT_ID('dbo.KbGapScan') IS NULL
                 while (r.Read())
                     list.Add(new Dictionary<string, object> { { "id", r["Id"] }, { "q", r["Question"] }, { "asks", r["Asks"] }, { "chan", r["Chan"] as string ?? "" },
                         { "first", Billing.Iso(r["FirstAt"]) }, { "last", Billing.Iso(r["LastAt"]) } });
+            // who asked (the latest first): their name in «محادثاتي», else what their WhatsApp shows, else the number / «زبون على المسنجر»
+            var who = new Dictionary<int, List<Dictionary<string, object>>>();
+            using (var cmd = Db.Cmd(c, @"SELECT a.GapId, a.Chan, a.ChatId, i.Name, i.ProfileName FROM dbo.KbGapAsks a JOIN dbo.KbGaps g ON g.Id=a.GapId
+                LEFT JOIN dbo.InboxChats i ON i.StoreId=g.StoreId AND i.Chan=a.Chan AND i.ChatId=a.ChatId
+                WHERE g.StoreId=@s AND g.Status='open' ORDER BY a.At DESC", "@s", storeId))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                {
+                    int id = (int)r["GapId"]; string ch = (string)r["Chan"], chat = (string)r["ChatId"];
+                    List<Dictionary<string, object>> l; if (!who.TryGetValue(id, out l)) who[id] = l = new List<Dictionary<string, object>>();
+                    l.Add(new Dictionary<string, object> { { "name", Inbox.Label(ch, chat, r["Name"] as string, r["ProfileName"] as string) }, { "kind", Kind(ch) }, { "chan", ch }, { "chat", chat } });
+                }
+            foreach (var g in list)
+            {
+                List<Dictionary<string, object>> l; who.TryGetValue(Convert.ToInt32(g["id"]), out l);
+                g["who"] = l == null ? new List<Dictionary<string, object>>() : l.Take(ShowAskers).ToList();
+                g["whoN"] = l == null ? 0 : l.Count;
+            }
             int done;
             using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.KbGaps WHERE StoreId=@s AND Status='done'", "@s", storeId)) done = (int)cmd.ExecuteScalar();
             return new Dictionary<string, object> { { "open", list }, { "done", done }, { "item", ItemTitle } };
