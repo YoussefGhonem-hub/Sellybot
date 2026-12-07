@@ -534,6 +534,8 @@ Future<void> metaNudge(BuildContext context) async {
   if (me.isEmpty || !Session.I.isMerchant || Session.I.isStaff || Me.I.lock != null || !me.b('meta')) return;
   final fbOn = Me.I.can('messenger'), igOn = Me.I.can('instagram'), ln = me.m('linked');
   if ((ln.b('fb') || !fbOn) && (ln.b('ig') || !igOn)) return;
+  // not before there's data to answer from, as the web's mpPop: till then the one step on «الرئيسية» is the only push
+  if (!_Steps(me).data) return;
   final p = await SharedPreferences.getInstance();
   final key = 'sb.meta.nudge.${Me.I.id}', now = DateTime.now(), today = '${now.year}-${now.month}-${now.day}';
   if (p.getString(key) == today) return;
