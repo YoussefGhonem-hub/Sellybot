@@ -101,7 +101,22 @@ void main() {
       final box = find.descendant(of: find.byType(SearchBox), matching: find.byType(TextField));
       await t.enterText(box, 'تجربة رقم 1');
       await wait(t, 2500);
-      final found = cards.evaluate().map((e) => nameOf(find.byWidget(e.widget))).toList();
+      // the list builds lazily: scroll to see every card the search kept, then back to the top (the search box)
+      final seen = <String>[];
+      for (var i = 0; i < 6; i++) {
+        for (final e in cards.evaluate()) {
+          final n = nameOf(find.byWidget(e.widget));
+          if (!seen.contains(n)) seen.add(n);
+        }
+        if (seen.length >= 4 || cards.evaluate().isEmpty) break;
+        await t.drag(find.ancestor(of: cards.first, matching: find.byType(Scrollable)).first, const Offset(0, -300));
+        await wait(t, 600);
+      }
+      if (cards.evaluate().isNotEmpty) {
+        await t.drag(find.ancestor(of: cards.first, matching: find.byType(Scrollable)).first, const Offset(0, 3000));
+        await wait(t, 800);
+      }
+      final found = seen;
       say('found: $found');
       expect(found.length, 4);
       expect(found.every((n) => n.startsWith('تجربة رقم 1')), isTrue);
