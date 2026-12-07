@@ -176,6 +176,57 @@ SELECT Id, K FROM (
             }
         }
 
+        // A paid plan's end on WhatsApp (the user, 2026-12-07: «نتاكد بردو ان فيه رساله بتتبعت للتاجر لما الباقه بتاعته تخلص»; until
+        // then only the bell said it, 3 days and a day before, StoreEvents.Ending). Like the trial's: 2 days before (WhatsApp only, the
+        // bell has its own) and the end (WhatsApp + the bell), from Sellybot's number, 10:00–21:00 Cairo. Not when a plan waits after it
+        // (NextPlanId) or a plan request waits for the admin (he renewed). Once per plan end: TrialNudges' Kind "p2d"/"pend" + its date.
+        public static void PlanNudges(SqlConnection c)
+        {
+            int every; if (!int.TryParse(Web.Setting("TrialNudgesEverySec"), out every) || every < 1) every = 600;   // the trial nudges' test settings
+            if (!Web.Allow("plan-nudges", 1, TimeSpan.FromSeconds(every))) return;
+            int h = Carriers.Cairo(DateTime.UtcNow).Hour;
+            if (Web.Setting("TrialNudgesAnyHour") != "1" && (h < 10 || h >= 21)) return;
+            EnsureNudges(c);
+            var now = DateTime.UtcNow; var rows = new List<Tuple<int, string>>();
+            using (var cmd = Db.Cmd(c, @"
+SELECT Id, K + CONVERT(char(6), PlanEndsAt, 12) FROM (
+  SELECT Id, PlanEndsAt, 'p2d' AS K FROM dbo.Stores WHERE PlanEndsAt > DATEADD(HOUR, 6, @now) AND PlanEndsAt <= DATEADD(DAY, 2, @now)
+  UNION ALL SELECT Id, PlanEndsAt, 'pend' FROM dbo.Stores WHERE PlanEndsAt <= @now AND PlanEndsAt > DATEADD(DAY, -1, @now)
+) x WHERE EXISTS (SELECT 1 FROM dbo.Stores s WHERE s.Id=x.Id AND s.Status='active' AND s.IsAdmin=0 AND s.PlanId IS NOT NULL AND s.NextPlanId IS NULL AND ISNULL(s.OwnerPhone, '') <> '')
+  AND NOT EXISTS (SELECT 1 FROM dbo.PlanRequests r WHERE r.StoreId=x.Id AND r.Status='pending' AND ISNULL(r.Kind,'plan') NOT IN ('wa','shop','topup'))
+  AND NOT EXISTS (SELECT 1 FROM dbo.TrialNudges n WHERE n.StoreId=x.Id AND n.Kind=x.K + CONVERT(char(6), x.PlanEndsAt, 12))", "@now", now))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) rows.Add(Tuple.Create((int)r[0], (string)r[1]));
+            foreach (var x in rows.Take(40))
+            {
+                try
+                {
+                    try { using (var cmd = Db.Cmd(c, "INSERT INTO dbo.TrialNudges (StoreId, Kind) VALUES (@s, @k)", "@s", x.Item1, "@k", x.Item2)) cmd.ExecuteNonQuery(); }
+                    catch (SqlException) { continue; }   // the claim: never twice
+                    var s = Db.StoreById(c, x.Item1); if (s == null || s.IsAdmin || s.Slug == SiteBot.Slug || !s.PlanEndsAt.HasValue) continue;
+                    bool end = x.Item2.StartsWith("pend");
+                    var m = PlanNudge(c, s, end);
+                    if (end) Send(c, s, m); else SendWaOnly(c, s, m);
+                }
+                catch (Exception ex) { Log.Error(ex); }
+            }
+        }
+
+        static Msg PlanNudge(SqlConnection c, StoreInfo s, bool end)
+        {
+            string store = (s.Name ?? "").Trim(), plan = (s.PlanName ?? "").Trim(), stamp = s.PlanEndsAt.Value.ToString("yyMMdd", CultureInfo.InvariantCulture);
+            var links = Links(new[] { new[] { "جدّد من «💎 باقتي»", Site + "dashboard.html#plan" }, new[] { "عندك سؤال؟ كلّمنا على الواتساب", Support(c) } });
+            if (!end)
+                return new Msg { Key = "sb-plan-2d-" + s.Id + "-" + stamp,
+                    Wa = "⏰ *باقتك «" + plan + "» بتخلص يوم " + Day(s.PlanEndsAt) + "* يا " + store + "\n" +
+                         "بعدها المساعد هيوقف يرد على زباينك (الواتساب والصفحة والموقع). جدّد من «باقتي» وحوّل، وبنفعّل التجديد خلال 3 ساعات من التحويل. " +
+                         "المدة الجديدة بتبدأ بعد آخر يوم في باقتك، فمش هتخسر ولا يوم." + links };
+            return new Msg { Key = "sb-plan-end-" + s.Id + "-" + stamp, Route = "/m/plan",
+                Title = "🔒 باقتك خلصت", Body = "المساعد وقف يرد. جدّد من «باقتي» ويرجع يرد أول ما التجديد يتفعّل.",
+                Wa = "🔒 *باقتك «" + plan + "» خلصت* يا " + store + "\n" +
+                     "المساعد وقف يرد على زباينك، بس كل داتاك ومحادثاتك محفوظة زي ما هي.\n" +
+                     "جدّد من «باقتي» وحوّل، وبنفعّل التجديد خلال 3 ساعات من التحويل، والمساعد بيرجع يرد على طول بعدها." + links };
+        }
+
         static bool nudgesReady;
         static void EnsureNudges(SqlConnection c)
         {
