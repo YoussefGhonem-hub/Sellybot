@@ -404,8 +404,9 @@ namespace RiwaqChat
         // ---------- the free WhatsApp days (the user, 2026-11-29: people sign up and never use it) ----------
         // Every store that never had WhatsApp may link a number for free; FreeDays (AppSettings "WaFreeDays", 2) start the moment the
         // first number is linked (StartFree), not at sign-up, so the owner has time to add the store's data first. Once per store, and
-        // once per number: a number that had them on another store links with no free days. A day before the end and at the end the
-        // owner hears of it on WhatsApp (FreeRun); then the assistant stops on WhatsApp like an ended service, until it's paid for.
+        // once per number: a number that had them on another store links with no free days. A day before the end the owner hears of it
+        // on WhatsApp (FreeRun); at the end the number is taken off (FreeEnd, since 2026-12-07) and he hears it from Sellybot's number,
+        // so linking again needs the service. With a request waiting for the admin it stays linked and the assistant just stops.
         // The admin can add days or end them («🎁 أيام الواتساب ببلاش» in the store's card, SuperAdmin "wa-free").
         // While they run, a store on the free trial whose trial days are over still gets replies on WhatsApp, up to the trial's messages.
         public static int FreeDays(SqlConnection c) { int d; return int.TryParse(Billing.Get(c, "WaFreeDays"), out d) && d >= 0 && d <= 30 ? d : 2; }
@@ -476,11 +477,16 @@ namespace RiwaqChat
                 {
                     using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaFreeSent=@k WHERE Id=@s AND WaFreeSent < @k", "@k", x.Item2, "@s", x.Item1)) if (cmd.ExecuteNonQuery() == 0) continue;
                     var s = Db.StoreById(c, x.Item1); if (s == null || HasPaid(s)) continue;
+                    // the end (the user, 2026-12-07: «لما باقة اليومين الواتس تخلص لازم نبعت للتاجر رسالة على الواتس انها خلصت وفك الربط»):
+                    // the number leaves the store and our server like the admin's «فك» (WaUnlinks: «📜 سجل الفك», the message from Sellybot's
+                    // own number since the store's is going, the app's bell). Not while a request waits for the admin: he paid, and the
+                    // assistant comes back on approval with no code to scan again; he hears below that it stopped until then.
+                    if (x.Item2 == 2 && !Waiting(c, s.Id) && await FreeEnd(c, s)) continue;
                     string price = ServicePrice(c).ToString("0.##");
                     if (!SoldAlone(c))
                     {
                         string text2 = x.Item2 == 1
-                            ? "⏰ *الواتساب ببلاش لمتجرك «" + s.Name + "» لحد " + ShopRent.When(s.WaFreeUntil.Value) + "*\nبعدها المساعد هيوقف يرد على زباينك على الواتساب. الواتساب جوه كل باقات Sellybot: اشترك في باقة من «💎 باقتي» عشان يفضل شغال من غير ما يقف.\nhttps://sellybot.online/dashboard.html#plan"
+                            ? "⏰ *الواتساب ببلاش لمتجرك «" + s.Name + "» لحد " + ShopRent.When(s.WaFreeUntil.Value) + "*\nبعدها هنفك رقم الواتساب من Sellybot، والمساعد هيوقف يرد على زباينك هناك. الواتساب جوه كل باقات Sellybot: اشترك في باقة من «💎 باقتي» عشان يفضل شغال من غير ما يقف.\nhttps://sellybot.online/dashboard.html#plan"
                             : "🔒 *الأيام المجانية للواتساب في متجرك «" + s.Name + "» خلصت*\nالمساعد وقف يرد على الواتساب، والرقم لسه مربوط وكل حاجة محفوظة. الواتساب جوه كل باقات Sellybot: اشترك في باقة من «💎 باقتي»، ويرجع يرد أول ما نتأكد من الدفع.\nhttps://sellybot.online/dashboard.html#plan";
                         string key2 = "sb-wafree-" + x.Item2 + "-" + s.Id + "-" + s.WaFreeUntil.Value.ToString("yyyyMMddHH");
                         StoreEvents.FromWa(c, s.Id, "plan", text2, "/m/plan", key2);
@@ -488,7 +494,7 @@ namespace RiwaqChat
                         continue;
                     }
                     string text = x.Item2 == 1
-                        ? "⏰ *الواتساب ببلاش لمتجرك «" + s.Name + "» لحد " + ShopRent.When(s.WaFreeUntil.Value) + "*\nبعدها المساعد هيوقف يرد على زباينك على الواتساب. فعّل " + ServiceName + " (" + price + " ج في الشهر) من «💎 باقتي» عشان يفضل شغال من غير ما يقف.\nhttps://sellybot.online/dashboard.html#plan"
+                        ? "⏰ *الواتساب ببلاش لمتجرك «" + s.Name + "» لحد " + ShopRent.When(s.WaFreeUntil.Value) + "*\nبعدها هنفك رقم الواتساب من Sellybot، والمساعد هيوقف يرد على زباينك هناك. فعّل " + ServiceName + " (" + price + " ج في الشهر) من «💎 باقتي» عشان يفضل شغال من غير ما يقف.\nhttps://sellybot.online/dashboard.html#plan"
                         : "🔒 *الأيام المجانية للواتساب في متجرك «" + s.Name + "» خلصت*\nالمساعد وقف يرد على الواتساب، والرقم لسه مربوط وكل حاجة محفوظة. فعّل " + ServiceName + " (" + price + " ج في الشهر) من «💎 باقتي»، ويرجع يرد على طول أول ما نتأكد من الدفع.\nhttps://sellybot.online/dashboard.html#plan";
                     string key = "sb-wafree-" + x.Item2 + "-" + s.Id + "-" + s.WaFreeUntil.Value.ToString("yyyyMMddHH");
                     StoreEvents.FromWa(c, s.Id, "plan", text, "/m/plan", key);
@@ -498,6 +504,26 @@ namespace RiwaqChat
             }
         }
         static bool HasPaid(StoreInfo s) { return (s.WaUntil.HasValue && s.WaUntil.Value > DateTime.UtcNow) || Billing.WaInPlan(s); }
+        // a plan (or WhatsApp) request the admin hasn't decided yet: the transfer is being checked (a top-up doesn't bring WhatsApp)
+        static bool Waiting(SqlConnection c, int storeId)
+        {
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.PlanRequests WHERE StoreId=@s AND Status='pending' AND Kind<>'topup'", "@s", storeId)) return (int)cmd.ExecuteScalar() > 0;
+        }
+        // The free days ended: the main number off the store and off our server, written in «📜 سجل الفك» (no admin = «تلقائي») with the
+        // owner's message from Sellybot's number. false = nothing taken off (no number, or the store's own Wapilot account: not ours).
+        static async Task<bool> FreeEnd(SqlConnection c, StoreInfo s)
+        {
+            string inst = s.WaInstance;
+            if (string.IsNullOrEmpty(inst)) return false;
+            var holders = WaUnlinks.Holders(c, inst).Where(h => h.Store.Id == s.Id && !h.Extra).ToList();   // read before the number leaves
+            if (holders.Count == 0) return false;
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaInstance=NULL, WaNumber=NULL, WaStatus=NULL, WaEnabled=0, WaLastAt=NULL WHERE Id=@s AND WaInstance=@i AND WaToken IS NULL",
+                "@s", s.Id, "@i", inst)) if (cmd.ExecuteNonQuery() == 0) return false;
+            bool deleted = false; var token = PlatformToken(c);
+            if (token != null) try { await Wapilot.Release(token, inst); deleted = true; } catch (WaException ex) { deleted = ex.Status == 404; if (!deleted) Log.Error(ex); }
+            WaUnlinks.Record(c, holders, inst, deleted, null, true);
+            return true;
+        }
 
         // The admin: days more (from the end, or from now when they ended or never started), or 0 = end them now. Returns the new end.
         public static DateTime FreeGrant(SqlConnection c, StoreInfo s, int days)
@@ -1007,6 +1033,9 @@ ELSE
                         + (s.Slug == SiteBot.Slug ? WaSignup.Note(c, s.Id, chatKey) + WaRate.Note(c, s.Id, chatKey) + WaTicket.Note(c, s.Id, chatKey) + OwnerFiles.Note(c, s.Id, chatKey) : "");   // a sign-up / a rating open here: answer what he said, then ask its question again; his open ticket
                 }
 
+                // Sellybot's own number: the merchant's account as it is now (MerchantState.cs), so «الربط مش شغال» gets its real reason first
+                if (s.Slug == SiteBot.Slug) pending += await MerchantState.Note(s.Id, chatKey, line);
+
                 // "typing…" on the customer's phone while the assistant writes (our own server only)
                 if (WaBridge.Is(token)) { var tk = token; var fr = from; var ch = chat; var _ = Task.Run(async () => { try { await Wapilot.Typing(tk, fr, ch); } catch (WaException) { } }); }
 
@@ -1133,7 +1162,7 @@ ELSE
             if (s != null && s.Slug == SiteBot.Slug)
             {
                 sb.Append("\n- انت هنا على رقم واتساب Sellybot نفسه، وده هو رقم الدعم. الحساب الجديد بيتعمل هنا بأداة " + WaSignup.ToolName + "، وتقييم التاجر لـ Sellybot بأداة " + WaRate.ToolName + " (هما اللي بيسألوا الأسئلة، مش انت)، " +
-                          "وأي مشكلة محتاجة فريق Sellybot بأداة " + WaTicket.ToolName + ". غير كده مافيش هنا فورمز، ومش بتشوف حساب حد، فابعت اللينك:\n")
+                          "وأي مشكلة محتاجة فريق Sellybot بأداة " + WaTicket.ToolName + ". غير كده مافيش هنا فورمز، ومش بتشوف حساب حد غير اللي مكتوب في «حالة حساب التاجر» لو موجودة، فابعت اللينك:\n")
                   .Append("  • الأسعار والباقات: https://sellybot.online/pricing.html (والاشتراك من «باقتي» في لوحة التحكم بعد تسجيل الدخول)\n")
                   .Append("  • مشكلة في حسابه أو دفع أو أي حاجة محتاجة حد من الفريق: افتحله تذكرة دعم بأداة " + WaTicket.ToolName + " (المشكلة بكلامه، واسم متجره أو الإيميل لو قالهم)، والفريق هيرد عليه هنا في نفس المحادثة. " +
                           "أي حاجة في المعلومات بتقول «كلّم الدعم على واتساب» أو «افتح تذكرة دعم» معناها هنا الأداة دي. ماتبعتلوش لينك أو رقم واتساب الدعم أبدًا: هو الرقم اللي بيكلّمنا عليه.");

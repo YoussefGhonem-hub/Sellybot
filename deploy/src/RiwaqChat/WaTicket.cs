@@ -70,7 +70,7 @@ END",
         }
 
         // the merchant's number: the chat's, or the one WhatsApp hides behind an @lid (null when it can't be known)
-        static async Task<string> PhoneOf(int siteId, string chatKey, int line)
+        internal static async Task<string> PhoneOf(int siteId, string chatKey, int line)
         {
             string phone = WaChat.Digits(chatKey);
             if (phone != null || !chatKey.EndsWith("@lid", StringComparison.OrdinalIgnoreCase)) return phone;

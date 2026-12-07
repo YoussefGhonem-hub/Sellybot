@@ -197,7 +197,7 @@ namespace RiwaqChat
             page = Math.Max(1, Math.Min(page, pages));
             var rows = new List<Dictionary<string, object>>();
             var a = new List<object>(args(null)) { "@o", (page - 1) * PerPage, "@n", PerPage };
-            using (var cmd = Db.Cmd(c, @"SELECT u.Id, u.StoreId, u.StoreName, u.Slug, u.Instance, u.Number, u.Extra, u.Kind, u.WaUntil, u.FreeUntil, u.ServiceUntil, u.Deleted,
+            using (var cmd = Db.Cmd(c, @"SELECT u.Id, u.StoreId, u.StoreName, u.Slug, u.Instance, u.Number, u.Extra, u.Kind, u.WaUntil, u.FreeUntil, u.ServiceUntil, u.Deleted, u.AdminId,
                     ad.Username, u.MsgTo, u.MsgState, u.MsgNote, u.MsgText, u.At, u.MsgAt, s.WaInstance, s.WaNumber, s.WaUntil AS NowUntil, s.Name AS NowName
                 FROM dbo.WaUnlinks u LEFT JOIN dbo.Admins ad ON ad.Id = u.AdminId LEFT JOIN dbo.Stores s ON s.Id = u.StoreId" + where +
                 " ORDER BY u.Id DESC OFFSET @o ROWS FETCH NEXT @n ROWS ONLY", a.ToArray()))
@@ -209,7 +209,7 @@ namespace RiwaqChat
                         { "id", (int)r["Id"] }, { "storeId", (int)r["StoreId"] }, { "store", (string)r["StoreName"] }, { "slug", r["Slug"] as string ?? "" },
                         { "nowName", r["NowName"] as string ?? "" }, { "instance", (string)r["Instance"] }, { "number", r["Number"] as string ?? "" }, { "extra", (bool)r["Extra"] },
                         { "kind", (string)r["Kind"] }, { "waUntil", Iso(r["WaUntil"]) }, { "freeUntil", Iso(r["FreeUntil"]) }, { "until", Iso(r["ServiceUntil"]) },
-                        { "deleted", (bool)r["Deleted"] }, { "by", r["Username"] as string ?? "" },
+                        { "deleted", (bool)r["Deleted"] }, { "by", r["Username"] as string ?? (r["AdminId"] is DBNull ? "تلقائي" : "") },   // no admin: the free days ended (WaAccount.FreeEnd)
                         { "msg", new Dictionary<string, object> { { "to", r["MsgTo"] as string ?? "" }, { "state", r["MsgState"] as string ?? "" }, { "note", r["MsgNote"] as string ?? "" },
                             { "text", r["MsgText"] as string ?? "" }, { "at", Iso(r["MsgAt"]) } } },
                         { "at", at.ToString("o") },
