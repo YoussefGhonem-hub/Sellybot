@@ -226,6 +226,7 @@ export class Session {
     while (!(this.state === 'qr' && this.sock) && Date.now() - t0 < PAIR_WAIT_MS) await new Promise(r => setTimeout(r, 100));
     const sock = this.sock;
     if (!(this.state === 'qr' && sock) || typeof sock.requestPairingCode !== 'function') throw new BridgeError(504, 'PAIR_NOT_READY', 'WhatsApp is not ready for a code yet, try again');
+    this.#tracePairing(sock);
     let code;
     try { code = await sock.requestPairingCode(d); }
     catch (e) { this.log.warn('pairing code failed', { instance: this.id, error: e.message }); throw new BridgeError(502, 'PAIR_FAILED', 'WhatsApp gave no code'); }
@@ -234,6 +235,25 @@ export class Session {
     this.pairCode = code; this.pairPhone = d; this.pairAt = this.now();
     this.log.info('pairing code', { instance: this.id });
     return this.#pairInfo();
+  }
+  // what WhatsApp answers while a code is out (2026-12-07: a code was refused by the phone with no error on our side): the shape of
+  // the link frames only (tags, stage, type, error code), never their keys or anyone's number. Stops with the connection or after the code's life.
+  #tracePairing(sock) {
+    const ws = sock && sock.ws;
+    if (!ws || typeof ws.on !== 'function' || sock.pairTraced) return;
+    sock.pairTraced = true;
+    const kids = n => Array.isArray(n && n.content) ? n.content.map(k => k && k.tag).filter(Boolean) : [];
+    const pick = n => { const o = {}; for (const k of ['type', 'stage', 'code', 'text', 'reason', 'xmlns']) if (n.attrs && n.attrs[k] != null) o[k] = String(n.attrs[k]).slice(0, 60); return o; };
+    const onFrame = f => {
+      if (!f || typeof f !== 'object' || !f.tag) return;
+      const k = kids(f);
+      const linky = k.some(t => /link_code|pair|error|device/.test(t)) || (f.attrs && f.attrs.type === 'link_code_companion_reg');
+      if (!(linky || ['stream:error', 'failure', 'success', 'ib'].includes(f.tag))) return;
+      const sub = Array.isArray(f.content) ? f.content.filter(x => x && x.tag).map(x => ({ tag: x.tag, ...pick(x), kids: kids(x) })) : [];
+      this.log.info('pairing frame', { instance: this.id, tag: f.tag, ...pick(f), sub });
+    };
+    ws.on('frame', onFrame);
+    const t = setTimeout(() => { try { ws.off('frame', onFrame); } catch { } }, PAIR_MS + 60000); t.unref?.();
   }
   #pairInfo() { return { code: this.pairCode, status: this.status, expires_in: Math.max(0, Math.round((PAIR_MS - (this.now() - this.pairAt)) / 1000)) }; }
 
