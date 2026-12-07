@@ -221,12 +221,14 @@ steps aside". A failed post is tried again (2 s … 2 min).
 ## 12. Developing and testing (no WhatsApp needed)
 
 ```bash
-cd deploy/wa-bridge && npm ci && npm test      # 57 tests: the pure parts + the whole bridge on a pretend WhatsApp against a pretend Sellybot
+cd deploy/wa-bridge && npm ci && npm test      # 58 tests: the pure parts + the whole bridge on a pretend WhatsApp against a pretend Sellybot
 FAKE_WA=1 BRIDGE_SECRET=<32+ chars> DATA_DIR=./data node src/main.mjs   # a local bridge on a pretend WhatsApp (adds /_fake/* routes)
 ```
 
-**Baileys is patched on install** (`scripts/patch-baileys.mjs`, the `postinstall` of package.json): linking with a code sent its
-nonce as the text "0" instead of one zero byte, so the phone refused every code (0 of 22 until 2026-12-07). Upstream fix not
+**Baileys is patched on install** (`scripts/patch-baileys.mjs`, the `postinstall` of package.json): linking with a code was refused
+by WhatsApp with 400 bad-request: the code request named the device "Chrome (Sellybot)", and WhatsApp accepts only "Browser (OS)"
+with a common OS (now "Chrome (Linux)"; a QR link still shows "Sellybot"). Also fixed: the nonce went as the text "0", not one
+zero byte. 0 of 22 codes linked until 2026-12-07. While a code is out the bridge logs WhatsApp's link frames ("pairing frame"). Upstream fix not
 released yet (WhiskeySockets/Baileys#2872). When Baileys is updated, `npm ci` fails if the code it patches moved: check whether the
 new version fixed it (then drop the patch) or adjust the patterns. The bridge logs a warning at start when the patch is missing.
 
