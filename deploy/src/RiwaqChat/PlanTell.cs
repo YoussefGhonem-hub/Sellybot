@@ -64,6 +64,7 @@ namespace RiwaqChat
         // المجانيه او اي باقه تانيه»): FreeTrial.Start («ابدأ المجانية» in «باقتي») and FreeTrial.StartQuiet (the phone app's first sign-in).
         // Not the sign-ups that start it themselves (the app, Sellybot's WhatsApp): their own welcome already says it began. The website's
         // sign-up never does (since 2026-12-03 not even «ابدأ مجانًا» on the landing page): its welcome says «اختار باقتك»; this one follows the pick.
+        // Since 2026-12-07 it ends with «تحب نظبطهولك سوا في 5 دقايق؟ رد هنا بكلمة «ظبطهولي»…» (TrialCalls.Line), as the other two do.
         public static string TrialStarted(SqlConnection c, int storeId)
         {
             try
@@ -89,6 +90,8 @@ namespace RiwaqChat
                 t.Append("\n" + Num(n) + " اربط الماسنجر والإنستجرام.");
                 links.Add(new[] { "اربط الماسنجر والإنستجرام", Site + "dashboard.html#social" });
                 links.Add(new[] { "فيديوهات قصيرة بتشرح كل حاجة", Site + "reels.html" });
+                // the ads person, 2026-12-07: new trials leave because nobody helps them set it up. «ظبطهولي» here → TrialCalls.cs
+                t.Append("\n\n" + TrialCalls.Line);
                 t.Append("\n\nولما التجربة تخلص، اشترك في باقة من «باقتي» والمساعد يفضل شغال من غير ما يقف.");
                 links.Add(new[] { "«باقتي»: أيامك ورصيد رسايلك", Site + "dashboard.html#plan" });
                 links.Add(new[] { "محتاج مساعدة؟ كلّمنا على الواتساب", Support(c) });
@@ -318,7 +321,8 @@ SELECT Id, K + CONVERT(char(6), PlanEndsAt, 12) FROM (
                         using (var c2 = Db.Open())
                         {
                             var x = Db.StoreById(c2, sid); if (x == null) return;
-                            if (await MerchantReach.ToMerchant(c2, x, text, idem) != null) await WaNotify.ToOwner(c2, x, text, idem);
+                            // from the store's own number «رد هنا بكلمة ظبطهولي» would reach his own assistant: the line stays out there
+                            if (await MerchantReach.ToMerchant(c2, x, text, idem) != null) await WaNotify.ToOwner(c2, x, text.Replace("\n\n" + TrialCalls.Line, ""), idem);
                         }
                     }
                     catch (Exception ex) { Log.Error(ex); }

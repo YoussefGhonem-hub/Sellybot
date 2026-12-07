@@ -724,6 +724,7 @@
           <button data-go="stores"><span class="ic">🏪</span>المتاجر والمستخدمين</button>
           <button data-go="mact"><span class="ic">📈</span>نشاط التجار</button>
           <button data-go="cro"><span class="ic">🎯</span>من الإعلان للاشتراك <span class="count" id="croCount" hidden>0</span></button>
+          <button data-go="calls"><span class="ic">📞</span>تجارب محتاجة مكالمة <span class="count" id="clCount" hidden>0</span></button>
           <button data-go="mrev"><span class="ic">⭐</span>آراء التجار <span class="count" id="mrCount" hidden>0</span></button>
           <button data-go="support"><span class="ic">🎧</span>الدعم الفني <span class="count" id="tkCount" hidden>0</span></button>
           <button data-go="pdfs"><span class="ic">📕</span>ملفات PDF <span class="count" id="pdCount" hidden>0</span></button>
@@ -794,6 +795,8 @@
       <!-- our WhatsApp server down, or numbers whose phone removed the link (WaBridge.Watch): loadHome -->
       <div class="warn-bar" id="wbWarn" hidden>📵 <span id="wbWarnT"></span> <button class="btn sm" data-go="wa">افتح سيرفر الواتساب</button></div>
       <div class="warn-bar" id="croWarn" hidden>🎯 <span id="croWarnT"></span> <button class="btn sm" data-go="cro">التفاصيل</button></div>
+      <!-- merchants who answered «ظبطهولي» on Sellybot's WhatsApp and wait for a call (TrialCalls.cs): clBadge -->
+      <div class="warn-bar" id="clWarn" hidden>📞 <span id="clWarnT"></span> <button class="btn sm" data-go="calls">افتح القايمة</button></div>
       <div class="warn-bar" id="jbWarn" hidden>⏱️ <span id="jbWarnT"></span> <button class="btn sm" data-go="settings">التفاصيل</button></div>
       <!-- home -->
       <section data-page="home">
@@ -919,6 +922,7 @@
       <!-- «🔔 إشعار للأبلكيشن»: a notification to the merchants' phones and bells (admin-notify.js, AppNotify.cs) -->
       <section data-page="mnote" hidden><div id="mnRoot"></div></section>
       <section data-page="mrev" hidden><div id="mrRoot"></div></section>
+      <section data-page="calls" hidden><div id="clRoot"></div></section>
       <section data-page="pdfs" hidden><div id="pdRoot"></div></section>
 
       <!-- plans -->
@@ -1543,13 +1547,14 @@
     $("pwWarn").hidden = !defaultPw;
     $("meName").textContent = name; $("meAv").textContent = initial(name);
     var want = (location.hash || "#home").slice(1);
-    go(["home", "money", "stores", "mphones", "mact", "cro", "mnote", "plans", "reqs", "subs", "support", "wa", "meta", "tg", "sc", "council", "shops", "posts", "settings", "pdfs"].indexOf(want) >= 0 ? want : "home");
+    go(["home", "money", "stores", "mphones", "mact", "cro", "calls", "mnote", "plans", "reqs", "subs", "support", "wa", "meta", "tg", "sc", "council", "shops", "posts", "settings", "pdfs"].indexOf(want) >= 0 ? want : "home");
     api("requests", null, "&status=pending").then(function (d) { rqBadge(d.pending); }).catch(function () {});
     bellLoad();
     api("reviews", null, "&status=new").then(function (d) { mrBadge((d.counts || {})["new"]); }).catch(function () {});   // «⭐ آراء التجار» waiting
     api("pdf-kept", null, "&brief=1").then(function (d) { pdBadge(d.waiting); }).catch(function () {});   // «📕 ملفات PDF» waiting
     metaApi().then(function (d) { mtBadge(d.asksWaiting); }).catch(function () {});
     api("funnel", null, "&days=7&brief=1").then(croBadge).catch(function () {});   // «🎯 من الإعلان للاشتراك»: a problem → the bar on top + the count
+    clCount();   // «📞 تجارب محتاجة مكالمة»: waiting → the count; «ظبطهولي» asks → the bar on top
     cnApi(null, null, "?count=1").then(function (d) { cnBadge(d.waiting); }).catch(function () {});
     fetch("api/shop-admin.ashx?count=1", { credentials: "same-origin", headers: { "X-Requested-With": "fetch" } }).then(function (r) { return r.json(); }).then(function (d) { spCounts({ review: d.review || 0, reports: d.reports != null ? d.reports : d.waiting }); }).catch(function () {});
   }
@@ -1569,6 +1574,7 @@
                  meta: ["مسنجر وإنستجرام", "تطبيق Meta الواحد، والصفحات والحسابات المربوطة"], tg: ["تيليجرام", "بوت Sellybot اللي بيعمل بوتات التجار، والبوتات المربوطة"], sc: ["💬 محادثاتي (SellyChat)", "التاجر وفريقه بيردّوا على كل القنوات من مكان واحد"], council: ["فكّر معانا", "التاجر يعرض فكرته، وبيدفع بالتوكنز لوحدها"], shops: ["المتاجر المؤجرة", "SellyStore: متجر باسم التاجر ولينكه"], settings: ["الإعدادات", "سعر الدولار، واتساب، وباسورد الإدارة"] };
   TITLES.pdfs = ["ملفات PDF", "كل PDF اتقرا بالكود ولا راح للمساعد وليه، واللي ماتضافش كله تقراه تاني على حسابنا"];
   TITLES.cro = ["من الإعلان للاشتراك", "كل خطوة من أول زيارة لحد الدفع، وإيه اللي واقف وليه (بيتحسب لوحده)"];
+  TITLES.calls = ["تجارب محتاجة مكالمة", "اللي طلبوا «ظبطهولي»، والتجارب الجديدة اللي لسه مربطتش أي قناة: كلّمهم وظبطلهم المساعد"];
   function moveInd() {
     var on = document.querySelector("#nav button.on"); $("navInd").style.opacity = on ? "" : "0"; if (!on) return;
     var g = on.closest(".ng"); if (g && !g.classList.contains("open")) on = g.querySelector(".ngh");
@@ -1583,7 +1589,7 @@
     moveInd(); closeSide();
     if (history.replaceState) history.replaceState(null, "", "#" + page);
     window.scrollTo(0, 0);
-    ({ home: loadHome, money: loadMoney, stores: loadStores, mphones: function () { growth("phones", "mpRoot"); }, mact: function () { growth("activity", "maRoot"); }, cro: function () { croPage(); }, mrev: loadReviews, pdfs: loadPdfs, mnote: function () { notifyPage(); }, posts: loadPosts, plans: loadPlans, reqs: loadReqs, subs: loadSubs, support: loadTickets, wa: loadWa, meta: loadMeta, tg: loadTg, sc: loadSc, council: loadCouncil, shops: loadShops, settings: loadSettings })[page]();
+    ({ home: loadHome, money: loadMoney, stores: loadStores, mphones: function () { growth("phones", "mpRoot"); }, mact: function () { growth("activity", "maRoot"); }, cro: function () { croPage(); }, calls: loadCalls, mrev: loadReviews, pdfs: loadPdfs, mnote: function () { notifyPage(); }, posts: loadPosts, plans: loadPlans, reqs: loadReqs, subs: loadSubs, support: loadTickets, wa: loadWa, meta: loadMeta, tg: loadTg, sc: loadSc, council: loadCouncil, shops: loadShops, settings: loadSettings })[page]();
   }
 
   // ---------- «👥 التجار» + the welcome message, in their own file (admin-growth.js) ----------
@@ -1621,6 +1627,23 @@
   // «رسالة للتجار» with these stores ticked (from «المتاجر»): the message is written and sent there, at the safe pace
   function msgMerchants(ids, idea) {   // idea: a ready message's key (admin-growth.js MP_IDEAS, e.g. "files"), put in the box
     growthFile().then(function () { SbGrowth.preset = ids; SbGrowth.idea = idea || null; go("mphones"); }).catch(function (e) { toast(e.message, true); });
+  }
+
+  // ---------- «📞 تجارب محتاجة مكالمة»: «ظبطهولي» on Sellybot's WhatsApp + new trials with no channel, to call (admin-calls.js, TrialCalls.cs) ----------
+  function clBadge(waiting, asked) {
+    $("clCount").textContent = fmt(waiting || 0); $("clCount").hidden = !waiting; ngSum();
+    $("clWarn").hidden = !asked;
+    $("clWarnT").innerHTML = asked ? "<b>" + (asked === 1 ? "تاجر طلب «ظبطهولي»" : asked === 2 ? "تاجرين طلبوا «ظبطهولي»" : fmt(asked) + " تجار طلبوا «ظبطهولي»") + "</b> ومستنيين حد من الفريق يكلّمهم يظبطلهم المساعد." : "";
+  }
+  function clCount() { api("trial-calls", null, "&brief=1").then(function (d) { clBadge(d.waiting, d.asked); }).catch(function () {}); }
+  var clFile = null;
+  function loadCalls() {
+    clFile = clFile || new Promise(function (ok, no) {
+      var s = document.createElement("script"); s.src = "admin-calls.js?v=1"; s.onload = ok; s.onerror = function () { clFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
+    });
+    clFile.then(function () {
+      SbCalls.open($("clRoot"), { api: api, toast: toast, esc: esc, fmt: fmt, date: date, ago: ago, pgHtml: pgHtml, badge: clBadge, openStore: function (id) { openStore(id); } });
+    }).catch(function (e) { toast(e.message, true); });
   }
 
   // ---------- «⭐ آراء التجار»: the merchants' reviews of Sellybot, approved here before reviews.html shows them (admin-reviews.js, SellyReviews.cs) ----------
@@ -2891,13 +2914,13 @@
     else if ((m = /^\/stores\/(\d+)/.exec(r))) { go("stores"); openStore(+m[1]); }
     else if (/^\/requests/.test(r)) go("reqs");
     else if (/^\/shops/.test(r)) go("shops");
-    else go({ "/council": "council", "/meta": "meta", "/merchants/reviews": "mrev", "/wa": "wa" }[r] || "home");
+    else go({ "/council": "council", "/meta": "meta", "/merchants/reviews": "mrev", "/merchants/calls": "calls", "/wa": "wa" }[r] || "home");
   }
   $("bellBtn").onclick = function () { bellOpen($("bellPop").hidden); };
   $("bellL").onclick = function (e) { var b = e.target.closest(".bell-i"); if (!b) return; var x = bell.list[+b.dataset.i]; bellOpen(false); if (x) bellGo(x.route || ""); };
   document.addEventListener("click", function (e) { if (!$("bellPop").hidden && !e.target.closest(".bell-w")) bellOpen(false); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("bellPop").hidden) { bellOpen(false); $("bellBtn").focus(); } });
-  setInterval(function () { if (!$("appView").hidden && document.visibilityState === "visible") bellLoad(); }, 120000);
+  setInterval(function () { if (!$("appView").hidden && document.visibilityState === "visible") { bellLoad(); clCount(); } }, 120000);
   document.addEventListener("click", function (e) { var b = e.target.closest("[data-go]"); if (b) { e.preventDefault(); if (b.closest(".bell-pop")) bellOpen(false); go(b.dataset.go); } });
   window.addEventListener("resize", moveInd);
   $("menuBtn").onclick = function () { $("side").classList.add("open"); $("scrim").hidden = false; };

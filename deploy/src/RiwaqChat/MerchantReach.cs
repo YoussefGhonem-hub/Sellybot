@@ -516,8 +516,11 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
             return list;
         }
 
-        // the whole message for this store ({الدعم} = Sellybot's support WhatsApp as a wa.me link); wait = it hasn't picked «المجانية» yet
-        public static string WelcomeBody(SqlConnection c, string storeName, bool wait = false)
+        // the whole message for this store ({الدعم} = Sellybot's support WhatsApp as a wa.me link); wait = it hasn't picked «المجانية» yet.
+        // A trial that already runs gets «ظبطهولي»'s line at the end (TrialCalls.cs, 2026-12-07), after the admin's own text and links,
+        // unless that text says «ظبطهولي» itself. The waiting one doesn't: its «ابدأ المجانية» sends the trial's message, which has it
+        // (setup = false: «المجانية» was picked in the 4 s before this went, and that message said it already).
+        public static string WelcomeBody(SqlConnection c, string storeName, bool wait = false, bool setup = true)
         {
             var name = (storeName ?? "").Trim();
             var text = (wait ? WaitText(c) : WelcomeText(c)).Replace("{المتجر}", name).Replace("{الاسم}", name);
@@ -531,6 +534,7 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
                 var url = l[1].Replace("{الدعم}", string.IsNullOrEmpty(support) ? "https://sellybot.online" : "https://wa.me/" + support);
                 sb.Append("\n• ").Append(l[0]).Append(":\n").Append(url);
             }
+            if (!wait && setup && !TrialCalls.Mentions(text)) sb.Append("\n\n").Append(TrialCalls.Line);
             return sb.ToString();
         }
 
@@ -645,7 +649,9 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
                     var phone = Offers.Norm(st.OwnerPhone);
                     string why = site == null ? "متجر Sellybot نفسه مش موجود" : phone == null ? "الرقم مش مظبوط" : null;
                     if (why == null && WaOptOut.Has(c, site.Id, phone)) why = "الرقم ده بعت «وقف» لرقم Sellybot";
-                    if (why == null) why = await WaNotify.ToCustomer(c, site, phone, WelcomeBody(c, st.Name, Waits(st)), "sb-welcome-" + storeId);
+                    bool told = false;   // «تجربتك المجانية بدأت» (PlanTell.TrialStarted) went already, with «ظبطهولي» in it
+                    using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.StoreEvents WHERE StoreId=@s AND [Key]=@k", "@s", storeId, "@k", "sb-trial-start-" + storeId)) told = Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+                    if (why == null) why = await WaNotify.ToCustomer(c, site, phone, WelcomeBody(c, st.Name, Waits(st), !told), "sb-welcome-" + storeId);
                     if (why != null)
                         using (var cmd = Db.Cmd(c, "UPDATE dbo.StoreSeen SET WelcomeNote=@n WHERE StoreId=@s", "@s", storeId, "@n", Cut(why, 300))) cmd.ExecuteNonQuery();
                 }

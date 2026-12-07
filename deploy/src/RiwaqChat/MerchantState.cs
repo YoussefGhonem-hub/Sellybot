@@ -68,6 +68,7 @@ namespace RiwaqChat
                     sb.Append("  - 🔒 الحساب مقفول: باقة «").Append(s.PlanName ?? "").Append("» خلصت يوم ").Append(ShopRent.When(s.PlanEndsAt.Value))
                       .Append(". ربط الواتساب ورد المساعد واقفين لحد ما يجددها من «💎 باقتي» والإدارة توافق على التحويل: ").Append(PlanLink).Append("\n");
                 Pending(c, s, sb);
+                sb.Append(TrialCalls.NoteFor(c, s));
                 return sb.ToString();
             }
 
@@ -120,6 +121,7 @@ namespace RiwaqChat
                 sb.Append("  - ⚠️ رصيد ").Append(Billing.OnTrial(s) ? "الفترة التجريبية" : "الشهر").Append(" خلص: المساعد مش بيرد على حد لحد ما ")
                   .Append(Billing.OnTrial(s) ? "يشترك في باقة" : "يزوّد الرصيد أو يبدأ الشهر الجاي").Append(" من «💎 باقتي»: ").Append(PlanLink).Append("\n");
             Pending(c, s, sb);
+            sb.Append(TrialCalls.NoteFor(c, s));   // «ظبطهولي» asked, nobody called yet
             return sb.ToString();
         }
 

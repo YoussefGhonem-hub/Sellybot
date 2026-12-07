@@ -1,7 +1,8 @@
 // Phase 1: «الرئيسية», GET superadmin.ashx?action=overview, the same numbers as admin.html's home:
 // 8 KPIs, «📅 اللي سجّلوا يوم بيوم» (signups_card.dart), «الإيرادات مقابل تكلفة Claude» (6 months), «أكتر المتاجر استهلاكًا», «آخر الاشتراكات», «تذاكر محتاجة رد»,
 // and the bars for the background jobs and the WhatsApp server when something is wrong; a red «🎯 من الإعلان للاشتراك» alert
-// (funnel&days=7&brief=1, like the web's #croWarn) puts its card on top.
+// (funnel&days=7&brief=1, like the web's #croWarn) puts its card on top, and merchants who answered «ظبطهولي» and weren't called yet
+// (Badges callsAsked, the web's #clWarn) put theirs under it.
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
@@ -27,12 +28,20 @@ class _HomeScreenState extends State<HomeScreen> {
   /// «🎯 من الإعلان للاشتراك» for the last 7 days (funnel&brief=1, like the web's croBadge): a red alert → the card on top
   Json? cro;
   DateTime? croAt;
+  /// merchants who answered «ظبطهولي» and weren't called yet (Badges callsAsked, live): > 0 → their card under the CRO one
+  int callsAsked = Badges.I.n('callsAsked');
 
   @override
   void initState() {
     super.initState();
     // a new request or ticket arrives live: the numbers here follow
     sub = Live.I.events.stream.listen((_) => key.currentState?.reload());
+    Badges.I.addListener(_onBadges);
+  }
+
+  void _onBadges() {
+    final n = Badges.I.n('callsAsked');
+    if (mounted && n != callsAsked) setState(() => callsAsked = n);
   }
 
   /// on its own, after the home's numbers: a failure (an older server, a slow query) only leaves the card out.
@@ -49,6 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     sub?.cancel();
+    Badges.I.removeListener(_onBadges);
     super.dispose();
   }
 
@@ -83,6 +93,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Note('انت داخل بالباسورد الافتراضي. غيّره دلوقتي علشان محدش تاني يقدر يدخل.', color: s.warn, icon: '⚠️',
                 action: TextButton(onPressed: () => context.push('/settings/password'), child: const Text('غيّر الباسورد'))),
           ?_croCard(context),
+          ?_callsCard(context),
           ..._warnings(context, o),
           KpiGrid(_kpis(context, o)),
           // «📅 اللي سجّلوا يوم بيوم» (an older server sends no signups: no card)
@@ -210,6 +221,24 @@ class _HomeScreenState extends State<HomeScreen> {
         borderRadius: BorderRadius.circular(14),
         onTap: open,
         child: Note(t, color: s.err, icon: '🎯', action: TextButton(onPressed: open, child: const Text('التفاصيل'))),
+      ),
+    );
+  }
+
+  /// the web's #clWarn: «📞 تاجرين طلبوا «ظبطهولي» ومستنيين حد من الفريق يكلّمهم» → «تجارب محتاجة مكالمة» (TrialCalls.cs)
+  Widget? _callsCard(BuildContext context) {
+    final n = callsAsked;
+    if (n <= 0) return null;
+    final s = Sb.of(context);
+    final who = n == 1 ? 'تاجر طلب «ظبطهولي»' : n == 2 ? 'تاجرين طلبوا «ظبطهولي»' : '${fmt(n)} تجار طلبوا «ظبطهولي»';
+    void open() => context.push('/merchants/calls');
+    return Material(
+      key: const ValueKey('callsWarn'),
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: open,
+        child: Note('$who ومستنيين حد من الفريق يكلّمهم يظبطلهم المساعد.', color: s.warn, icon: '📞', action: TextButton(onPressed: open, child: const Text('افتح القايمة'))),
       ),
     );
   }

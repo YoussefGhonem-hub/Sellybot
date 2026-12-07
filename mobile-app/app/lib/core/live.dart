@@ -30,7 +30,8 @@ class Badges extends ValueNotifier<Json> {
       };
   int get inbox => n('requests') + n('tickets');
   /// «المزيد»: + «⭐ آراء التجار» waiting for the admin (reviews, 2026-12-02; a store owner's «reviews» is «متجري»'s, counted in [shop])
-  int get more => n('shops') + n('meta') + n('council') + n('wa') + n('reviews');
+  /// + «📞 تجارب محتاجة مكالمة» (calls: new trials with no channel + «ظبطهولي» not called yet, TrialCalls.cs)
+  int get more => n('shops') + n('meta') + n('council') + n('wa') + n('reviews') + n('calls');
 
   // ---- a store owner's ----
   /// «المحادثات»: conversations waiting (or «زبايني» when the plan has no inbox: nothing to count)

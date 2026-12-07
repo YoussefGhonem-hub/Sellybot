@@ -1,5 +1,5 @@
 // The phone's notifications: what the server's events become (SignalR while open, the Android check every 15 minutes).
-// Tapping one opens its route (/requests/12, /tickets/5, /shops/7, /stores/40 for a new account, /council, /meta, /wa, /merchants/reviews). Which kinds show is the admin's
+// Tapping one opens its route (/requests/12, /tickets/5, /shops/7, /stores/40 for a new account, /council, /meta, /wa, /merchants/reviews, /merchants/calls). Which kinds show is the admin's
 // choice (الإعدادات > الإشعارات); the same choice goes to the server for the iPhone pushes Apple delivers (Apns.cs).
 import 'dart:async';
 import 'dart:io';
@@ -26,6 +26,7 @@ const notifyKinds = [
   NotifyKind('wa', '📵 سيرفر الواتساب', 'السيرفر وقع أو رجع، أو رقم اتفصل'),
   NotifyKind('signup', '🎉 حساب جديد', 'تاجر عمل حساب جديد على Sellybot'),
   NotifyKind('review', '⭐ آراء التجار', 'تاجر قيّم Sellybot ومستني موافقتك'),
+  NotifyKind('setup', '📞 «ظبطهولي»', 'تاجر طلب حد من الفريق يكلّمه ويظبطله الحساب'),
 ];
 
 /// a store owner's kinds (StoreEvents.Kinds on the server)

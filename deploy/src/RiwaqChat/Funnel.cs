@@ -27,6 +27,18 @@ namespace RiwaqChat
         const double PayRed = 10, PayAmber = 25;          // % of ended trials that asked for a plan or paid
         static readonly DateTime PlanFirst = new DateTime(2026, 12, 3);   // from this Cairo day a web sign-up picks «المجانية» itself (80282aa)
 
+        // ---- what the funnel counts, in SQL over dbo.Stores s (one place: the trials' call list, TrialCalls.cs, uses the same) ----
+        // test and demo accounts, left out
+        internal const string NotTestSql = "s.OwnerEmail NOT LIKE '%@sellybot.online' AND s.OwnerEmail NOT LIKE '%.test' AND s.OwnerEmail NOT LIKE '%.local' AND s.OwnerEmail NOT LIKE '%@example.com'" +
+            " AND s.Slug NOT IN ('test', 'sellybot') AND s.Slug NOT LIKE 'sellystore-demo%'";
+        // a store system linked: Shopify, EasyOrders or WooCommerce (their products are the assistant's data)
+        internal const string StoreLinkedSql = "(ISNULL(s.ShopifyDomain, '') <> '' OR ISNULL(s.ShopifyShop, '') <> '' OR s.EoKey IS NOT NULL OR s.WooKey IS NOT NULL)";
+        // «data»: a file or text in «علّم مساعدك», a «متجري» product, or a store system
+        internal const string DataSql = "(" + StoreLinkedSql + " OR EXISTS (SELECT 1 FROM dbo.KnowledgeItems k WHERE k.StoreId = s.Id) OR EXISTS (SELECT 1 FROM dbo.ShopProducts p WHERE p.StoreId = s.Id))";
+        // «a channel»: a WhatsApp number, a Messenger page or an Instagram account (@fb / @ig = MetaApp.Fb / MetaApp.Ig), a Telegram bot
+        internal const string ChannelSql = "(ISNULL(s.WaNumber, '') <> '' OR EXISTS (SELECT 1 FROM dbo.MetaLinks m WHERE m.StoreId = s.Id AND m.Enabled = 1 AND m.Channel IN (@fb, @ig))" +
+            " OR EXISTS (SELECT 1 FROM dbo.TgLinks g WHERE g.StoreId = s.Id AND g.Enabled = 1))";
+
         public static void Ensure(SqlConnection c)
         {
             using (var cmd = new SqlCommand(@"IF OBJECT_ID('dbo.FunnelHits') IS NULL
@@ -87,7 +99,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.AppSettings WHERE [Key] = 'FunnelSince')
             string trialDays = Billing.TrialDaysSql(c, "s.CreatedAt");
             using (var cmd = Db.Cmd(c, @"SELECT s.Id, s.Name, s.Slug, s.OwnerPhone, s.CreatedAt, s.TrialAt, s.PlanId, s.AdIp, CASE WHEN s.AdFbc IS NULL THEN 0 ELSE 1 END AS Fbc,
   CASE WHEN ISNULL(s.WaNumber, '') <> '' THEN 1 ELSE 0 END AS Wa, CASE WHEN s.WaInstance IS NOT NULL THEN 1 ELSE 0 END AS WaTried,
-  CASE WHEN ISNULL(s.ShopifyDomain, '') <> '' OR ISNULL(s.ShopifyShop, '') <> '' OR s.EoKey IS NOT NULL OR s.WooKey IS NOT NULL THEN 1 ELSE 0 END AS StoreLinked,
+  CASE WHEN " + StoreLinkedSql + @" THEN 1 ELSE 0 END AS StoreLinked,
   (SELECT MIN(x.At) FROM (SELECT MIN(k.CreatedAt) AS At FROM dbo.KnowledgeItems k WHERE k.StoreId = s.Id
                           UNION ALL SELECT MIN(p.CreatedAt) FROM dbo.ShopProducts p WHERE p.StoreId = s.Id) x) AS DataAt,
   (SELECT COUNT(*) FROM dbo.MetaLinks m WHERE m.StoreId = s.Id AND m.Enabled = 1 AND m.Channel = @fb) AS Fb,
@@ -100,8 +112,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.AppSettings WHERE [Key] = 'FunnelSince')
   CASE WHEN s.TrialAt IS NULL THEN NULL ELSE DATEADD(DAY, " + trialDays + @", s.TrialAt) END AS TrialEnds
 FROM dbo.Stores s
 WHERE s.IsAdmin = 0 AND s.ParentId IS NULL AND s.CreatedAt >= @a
-  AND s.OwnerEmail NOT LIKE '%@sellybot.online' AND s.OwnerEmail NOT LIKE '%.test' AND s.OwnerEmail NOT LIKE '%.local' AND s.OwnerEmail NOT LIKE '%@example.com'
-  AND s.Slug NOT IN ('test', 'sellybot') AND s.Slug NOT LIKE 'sellystore-demo%'", "@a", sinceUtc, "@fb", MetaApp.Fb, "@ig", MetaApp.Ig))
+  AND " + NotTestSql, "@a", sinceUtc, "@fb", MetaApp.Fb, "@ig", MetaApp.Ig))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
                 {

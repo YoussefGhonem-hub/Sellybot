@@ -16,6 +16,7 @@ class _Item {
 
 const _groups = <(String, List<_Item>)>[
   ('التجار', [
+    _Item('📞', 'تجارب محتاجة مكالمة', '/merchants/calls', sub: 'تجارب جديدة من غير قناة، واللي طلبوا «ظبطهولي»: كلّمهم وظبطلهم المساعد', badge: 'calls'),
     _Item('📈', 'نشاط التجار', '/merchants/activity', sub: 'مين بيدخل، كل قد إيه، من فين، وعمل إيه'),
     _Item('🎯', 'من الإعلان للاشتراك', '/merchants/cro', sub: 'كل خطوة من أول زيارة لحد الدفع، وإيه اللي واقف وليه'),
     _Item('⭐', 'آراء التجار', '/merchants/reviews', sub: 'تقييماتهم لـ Sellybot، وانت بتوافق قبل ما تظهر', badge: 'reviews'),

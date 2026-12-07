@@ -38,7 +38,7 @@ IF COL_LENGTH('dbo.Admins', 'SignedOutAt') IS NULL ALTER TABLE dbo.Admins ADD Si
         public static void Ensure(SqlConnection c) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); }
 
         public const int DeviceDays = 30;
-        public static readonly string[] Types = { "request", "ticket", "shop", "report", "council", "meta", "wa", "review" };
+        public static readonly string[] Types = { "request", "ticket", "shop", "report", "council", "meta", "wa", "review", "setup" };
 
         // the lowest app version the server still works with ("" = any); the app asks the admin to update below it
         public static string MinVersion(SqlConnection c) { return Billing.Get(c, "AdminAppMin") ?? ""; }
@@ -156,18 +156,21 @@ IF COL_LENGTH('dbo.Admins', 'SignedOutAt') IS NULL ALTER TABLE dbo.Admins ADD Si
         // and the newest account (Stores.Id). A version 1 cursor has no account: the accounts start from now (N = -1).
         // Version 3 (2026-12-02) adds V: the last time a merchant's review of Sellybot came or changed and waits (SellyReviews.cs, ticks);
         // an older cursor starts the reviews from now (V = -1).
+        // Version 4 (2026-12-07) adds K: the last «ظبطهولي» from a merchant on Sellybot's WhatsApp (TrialCalls.cs, ticks); an older
+        // cursor starts them from now (K = -1).
         public class Cursor
         {
-            public int R, M, P, C, G, W, L, N = -1; public long S, A, V = -1;
-            public override string ToString() { return string.Join(".", "3", R, M, P, C, G, S, A, W, L, N, V); }
+            public int R, M, P, C, G, W, L, N = -1; public long S, A, V = -1, K = -1;
+            public override string ToString() { return string.Join(".", "4", R, M, P, C, G, S, A, W, L, N, V, K); }
             public static Cursor Parse(string s)
             {
                 var p = (s ?? "").Split('.');
-                if (!(p.Length == 10 && p[0] == "1") && !(p.Length == 11 && p[0] == "2") && !(p.Length == 12 && p[0] == "3")) return null;
+                if (!(p.Length == 10 && p[0] == "1") && !(p.Length == 11 && p[0] == "2") && !(p.Length == 12 && p[0] == "3") && !(p.Length == 13 && p[0] == "4")) return null;
                 try
                 {
                     return new Cursor { R = int.Parse(p[1]), M = int.Parse(p[2]), P = int.Parse(p[3]), C = int.Parse(p[4]), G = int.Parse(p[5]),
-                        S = long.Parse(p[6]), A = long.Parse(p[7]), W = int.Parse(p[8]), L = int.Parse(p[9]), N = p.Length > 10 ? int.Parse(p[10]) : -1, V = p.Length > 11 ? long.Parse(p[11]) : -1 };
+                        S = long.Parse(p[6]), A = long.Parse(p[7]), W = int.Parse(p[8]), L = int.Parse(p[9]), N = p.Length > 10 ? int.Parse(p[10]) : -1, V = p.Length > 11 ? long.Parse(p[11]) : -1,
+                        K = p.Length > 12 ? long.Parse(p[12]) : -1 };
                 }
                 catch { return null; }
             }
@@ -213,7 +216,11 @@ IF COL_LENGTH('dbo.Admins', 'SignedOutAt') IS NULL ALTER TABLE dbo.Admins ADD Si
             x.W = string.IsNullOrEmpty(wa["downSince"] as string) ? 0 : 1; x.L = Convert.ToInt32(wa["lost"]);
             badges["wa"] = x.W + x.L;
             badges["waDown"] = wa["downSince"]; badges["waLost"] = x.L;
-            var bd = badges; bd["total"] = new[] { "requests", "tickets", "shops", "meta", "council", "wa", "reviews" }.Sum(k => (int)bd[k]);
+            // «📞 تجارب محتاجة مكالمة» (TrialCalls.cs): the rows waiting for a call, and of them the ones who asked «ظبطهولي»
+            int calls = 0, asked = 0; long lastAsk = -1;   // -1 when it can't be read: no events from it until it can (Since's was.K >= 0)
+            try { TrialCalls.Counts(c, out calls, out asked, out lastAsk); } catch (Exception ex) { Log.Error(ex); calls = asked = 0; lastAsk = -1; }
+            x.K = lastAsk; badges["calls"] = calls; badges["callsAsked"] = asked;
+            var bd = badges; bd["total"] = new[] { "requests", "tickets", "shops", "meta", "council", "wa", "reviews", "calls" }.Sum(k => (int)bd[k]);
             return x;
         }
 
@@ -231,6 +238,14 @@ IF COL_LENGTH('dbo.Admins', 'SignedOutAt') IS NULL ALTER TABLE dbo.Admins ADD Si
         static Dictionary<string, object> Ev(string key, string type, string title, string body, object at, string route)
         {
             return new Dictionary<string, object> { { "key", key }, { "type", type }, { "title", title }, { "body", body }, { "at", at is DateTime ? Billing.Iso(at) : DateTime.UtcNow.ToString("o") }, { "route", route } };
+        }
+
+        // a «ظبطهولي» (TrialCalls.AsksAfter's row: store id, name, owner's phone, asked at, how many times, called since)
+        static Dictionary<string, object> SetupEv(object[] k)
+        {
+            var at = (DateTime)k[3]; var phone = Offers.Norm(k[2] as string) ?? (k[2] as string ?? "");
+            return Ev("k" + k[0] + "-" + at.Ticks, "setup", "📞 «ظبطهولي» من " + Cut((string)k[1], 50),
+                "عايز حد من الفريق يكلّمه ويظبطله الحساب" + (phone.Length > 0 ? " · " + WaTicket.Ltr("+" + phone) : "") + ((int)k[4] > 1 ? " · للمرة " + Ar(k[4].ToString()) : ""), at, "/merchants/calls");
         }
 
         // what came since the cursor (nothing for a missing or old cursor: the app starts from now), at most 30, oldest first
@@ -305,6 +320,9 @@ IF COL_LENGTH('dbo.Admins', 'SignedOutAt') IS NULL ALTER TABLE dbo.Admins ADD Si
                     while (r.Read())
                         ev.Add(Ev("v" + r["Id"] + "-" + Ticks(r["UpdatedAt"]), "review", ((bool)r["Edited"] ? "⭐ تقييم اتعدّل من " : "⭐ تقييم جديد من ") + Cut((string)r["Name"], 50),
                             new string('★', Convert.ToInt32(r["Stars"])) + (r["Body"] is string ? " · " + Cut((string)r["Body"], 90) : ""), r["UpdatedAt"], "/merchants/reviews"));
+            // «📞 تجارب محتاجة مكالمة»: a merchant answered «ظبطهولي» on Sellybot's WhatsApp and waits for a call (TrialCalls.cs)
+            if (was.K >= 0 && now.K > was.K)
+                foreach (var k in TrialCalls.AsksAfter(c, was.K, 20)) ev.Add(SetupEv(k));
             if (now.W != was.W)
                 ev.Add(Ev("w" + now.W + "-" + DateTime.UtcNow.Ticks, "wa", now.W == 1 ? "📵 سيرفر الواتساب مش بيرد" : "✅ سيرفر الواتساب رجع يشتغل",
                     now.W == 1 ? "الرسايل مش بتتبعت ولا بتوصل لحد ما يرجع." : "الاتصال رجع.", null, "/wa"));
@@ -372,6 +390,8 @@ IF COL_LENGTH('dbo.Admins', 'SignedOutAt') IS NULL ALTER TABLE dbo.Admins ADD Si
                 while (r.Read())
                     add(Ev("v" + r["Id"] + "-" + Ticks(r["UpdatedAt"]), "review", ((bool)r["Edited"] ? "⭐ تقييم اتعدّل من " : "⭐ تقييم جديد من ") + Cut((string)r["Name"], 50),
                         new string('★', Convert.ToInt32(r["Stars"])) + (r["Body"] is string ? " · " + Cut((string)r["Body"], 90) : ""), r["UpdatedAt"], "/merchants/reviews"), (r["Status"] as string) != "new");
+            try { foreach (var k in TrialCalls.AsksAfter(c, 0, 15, DateTime.UtcNow.AddDays(-30))) add(SetupEv(k), (bool)k[5]); }   // done = the team called
+            catch (Exception ex) { Log.Error(ex); }
             // the WhatsApp server as it is now (its ups and downs aren't kept)
             var wa = WaBridge.WatchJson(c);
             var down = wa["downSince"] as string; int lost = Convert.ToInt32(wa["lost"]);
