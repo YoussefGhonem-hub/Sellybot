@@ -1771,11 +1771,11 @@ ELSE
             var token = WaAccount.PlatformToken(c);
             bool bridge = WaBridge.On(c);
             var d = new Dictionary<string, object> { { "tokenSet", token != null }, { "autoAssign", WaAccount.AutoAssign(c) }, { "provider", bridge ? "bridge" : "wapilot" },
-                { "price", WaAccount.ServicePrice(c) }, { "multiPrice", WaLines.MultiPrice(c) }, { "days", WaAccount.ServiceDays } };
+                { "price", WaAccount.ServicePrice(c) }, { "multiPrice", WaLines.MultiPrice(c) }, { "days", WaAccount.ServiceDays }, { "freeDays", WaAccount.FreeDays(c) } };
             // every store, for the "assign to" list, with what it uses now and until when its WhatsApp service runs
             var stores = new List<Dictionary<string, object>>();
             var byInstance = new Dictionary<string, Dictionary<string, object>>(StringComparer.OrdinalIgnoreCase);
-            using (var cmd = Db.Cmd(c, "SELECT Id, Slug, Name, WaInstance, CASE WHEN WaToken IS NULL THEN 0 ELSE 1 END AS Own, PlanId, PlanEndsAt, NextPlanId, ISNULL(NextDays,0) AS NextDays, WaUntil, WaFreeUntil, IsAdmin FROM dbo.Stores ORDER BY Name"))
+            using (var cmd = Db.Cmd(c, "SELECT Id, Slug, Name, WaInstance, WaNumber, CASE WHEN WaToken IS NULL THEN 0 ELSE 1 END AS Own, PlanId, PlanEndsAt, NextPlanId, ISNULL(NextDays,0) AS NextDays, WaUntil, WaFreeUntil, IsAdmin FROM dbo.Stores ORDER BY Name"))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
                 {
@@ -1790,13 +1790,18 @@ ELSE
                     // the free WhatsApp days count too (WaAccount.InFree): «خدمته خلصت» only once they're over as well (2026-12-04)
                     var freeEnds = r["WaFreeUntil"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["WaFreeUntil"], DateTimeKind.Utc);
                     bool inFree = freeEnds.HasValue && freeEnds.Value > DateTime.UtcNow && (!until.HasValue || freeEnds.Value > until.Value);
-                    if (inFree) until = freeEnds;
+                    bool inPlan = planEnds.HasValue && planEnds.Value > DateTime.UtcNow;
+                    // never had it in any way and no number linked yet: its free days are still to take, from the first number it links
+                    // (WaAccount.FreeAvail, the same as WaAccount.HasService). Not «خدمته خلصت» (the user, 2026-12-07: a store made that day showed it)
+                    bool freeAvail = !(bool)r["IsAdmin"] && !freeEnds.HasValue && r["WaUntil"] == DBNull.Value && !inPlan && string.IsNullOrEmpty(r["WaNumber"] as string);
+                    // the latest end, the free days' too once they're over (WaAccount.Until): «خلصت يوم ...» says when
+                    if (freeEnds.HasValue && (!until.HasValue || freeEnds.Value > until.Value)) until = freeEnds;
                     var st = new Dictionary<string, object> {
                         { "id", (int)r["Id"] }, { "slug", (string)r["Slug"] }, { "name", (string)r["Name"] },
                         { "instance", r["WaInstance"] as string ?? "" }, { "own", Convert.ToInt32(r["Own"]) == 1 && r["WaInstance"] != DBNull.Value },
                         { "paid", r["PlanId"] != DBNull.Value && r["PlanEndsAt"] != DBNull.Value && (DateTime)r["PlanEndsAt"] >= DateTime.UtcNow },
-                        { "service", (bool)r["IsAdmin"] || (until.HasValue && until.Value > DateTime.UtcNow) }, { "always", (bool)r["IsAdmin"] },
-                        { "waUntil", until.HasValue ? until.Value.ToString("o") : "" }, { "free", inFree } };
+                        { "service", (bool)r["IsAdmin"] || (until.HasValue && until.Value > DateTime.UtcNow) || freeAvail }, { "always", (bool)r["IsAdmin"] },
+                        { "waUntil", until.HasValue ? until.Value.ToString("o") : "" }, { "free", inFree }, { "freeAvail", freeAvail } };
                     stores.Add(st);
                     if (r["WaInstance"] != DBNull.Value && Convert.ToInt32(r["Own"]) == 0) byInstance[(string)r["WaInstance"]] = st;
                 }
@@ -1844,7 +1849,7 @@ ELSE
                         { "line", st != null && st.ContainsKey("line") ? st["line"] : null },   // one of the store's extra numbers (WaLines.cs)
                         // the store's WhatsApp service: a number whose store stopped paying can go back to the pool (or not be renewed on Wapilot)
                         { "service", st == null ? (object)null : st["service"] }, { "always", st != null && (bool)st["always"] }, { "waUntil", st == null ? "" : st["waUntil"] },
-                        { "free", st != null && (bool)st["free"] } };
+                        { "free", st != null && (bool)st["free"] }, { "freeAvail", st != null && (bool)st["freeAvail"] } };
                 }).ToList();
                 Page(d, all, req);
             }

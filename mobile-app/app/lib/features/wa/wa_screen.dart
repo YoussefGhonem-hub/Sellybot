@@ -488,7 +488,13 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
         const SizedBox(height: 6),
         InfoRow('الموبايل المربوط',
             child: Text(i.s('number').isEmpty ? '—' : '+${i.s('number')}', textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500))),
-        if (sid > 0 && i['service'] == false)
+        // never had WhatsApp, no number yet: its free days start with the first number it links (WaAccount.FreeAvail)
+        if (sid > 0 && i.b('freeAvail'))
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text('🎁 لسه ماربطش رقم، وأول ما يربطه بياخد ${_days(d.i('freeDays'))} واتساب ببلاش', style: TextStyle(color: s.muted, fontSize: 13, height: 1.5)),
+          )
+        else if (sid > 0 && i['service'] == false)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text('⏳ خدمة الواتساب خلصت${until.isNotEmpty ? ' يوم ${date(until)}' : ''}. لو مش هيجدد، فكّه واحذفه.', style: TextStyle(color: s.err, fontSize: 13, height: 1.5)),
@@ -585,3 +591,6 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
     if (mounted) toast(context, 'اتحذف الرقم من السيرفر.');
   }
 }
+
+/// 1 «يوم»، 2 «يومين»، 3-10 «٣ أيام»، more «١٥ يوم» (the web's waDaysAr)
+String _days(int n) => n == 1 ? 'يوم' : n == 2 ? 'يومين' : n >= 3 && n <= 10 ? '${fmt(n)} أيام' : '${fmt(n)} يوم';

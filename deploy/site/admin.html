@@ -2217,6 +2217,8 @@
     }).join("") + '</div><p class="hint">السيرفر كان مليان لما طلبوا. لما يبقى فيه مكان، صاحب المتجر يدوس «جرّب تاني» في لوحته وهياخد رقم على طول.</p></div>' : '';
     $("waWaiting").querySelectorAll("[data-tk]").forEach(function (x) { x.onclick = function () { state.tkFilter = "all"; go("support"); }; });
     var stores = d.stores || [];
+    // 1 «يوم»، 2 «يومين»، 3-10 «٣ أيام»، more «١٥ يوم»
+    var waDaysAr = function (n) { n = Number(n) || 0; return n === 1 ? "يوم" : n === 2 ? "يومين" : n >= 3 && n <= 10 ? fmt(n) + " أيام" : fmt(n) + " يوم"; };
     var opts = function (cur) {
       return '<option value="">— مش مع متجر —</option>' + stores.map(function (s) {
         return '<option value="' + s.id + '"' + (s.id === cur ? " selected" : "") + '>' + esc(s.name) + (s.instance && s.id !== cur ? " (معاه رقم)" : "") +
@@ -2233,7 +2235,9 @@
           '<td class="ltr" data-l="الموبايل المربوط">' + (i.number ? "+" + esc(i.number) : '<span class="hint">—</span>') + '</td>' +
           '<td data-l="الحالة">' + waStatusPill(i) + '</td>' +
           '<td class="full" data-l="المتجر"><select data-as="' + esc(i.id) + '" style="min-width:180px" aria-label="المتجر اللي معاه الرقم ده">' + opts(i.storeId) + '</select>' +
-            (i.storeId && i.service === false ? '<div class="hint" style="color:#b23324;margin-top:4px">⏳ خدمة الواتساب خلصت' + (i.waUntil ? " يوم " + date(i.waUntil) : "") + '. لو مش هيجدد، فكّه واحذفه.</div>'
+            // never had WhatsApp, no number yet: its free days start with the first number it links (WaAccount.FreeAvail)
+            (i.storeId && i.freeAvail ? '<div class="hint" style="margin-top:4px">🎁 لسه ماربطش رقم، وأول ما يربطه بياخد ' + waDaysAr(d.freeDays) + ' واتساب ببلاش</div>'
+              : i.storeId && i.service === false ? '<div class="hint" style="color:#b23324;margin-top:4px">⏳ خدمة الواتساب خلصت' + (i.waUntil ? " يوم " + date(i.waUntil) : "") + '. لو مش هيجدد، فكّه واحذفه.</div>'
               : i.storeId && i.waUntil && !i.always ? '<div class="hint" style="margin-top:4px">' + (i.free ? '🎁 الأيام المجانية لحد ' : 'الخدمة لحد ') + date(i.waUntil) + '</div>' : '') + '</td>' +
           '<td class="full"><div class="row" style="gap:6px;flex-wrap:nowrap">' +
             (i.storeId ? '<button class="btn ghost sm" data-un="' + esc(i.id) + '">فك</button>' : '<button class="btn ghost sm danger" data-del="' + esc(i.id) + '">احذفه</button>') +
