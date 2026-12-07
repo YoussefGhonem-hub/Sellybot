@@ -54,7 +54,7 @@ namespace RiwaqChat
             string wa = s == null ? "" : (s.WaNumber ?? "");
             return D("contact", D("phone", "", "wa", Regex.IsMatch(wa, @"^\+?\d{8,15}$") ? wa.TrimStart('+') : "", "email", "", "address", "", "hours", "", "waBtn", true),
                 "social", D("fb", "", "ig", "", "tt", "", "yt", ""),
-                "legal", D("seller", "", "address", "", "phone", "", "reg", "", "tax", ""),
+                "legal", D("seller", s == null ? "" : Txt(s.Name, 120), "address", "", "phone", s == null ? "" : ShopFill.Mobile(s.OwnerPhone), "reg", "", "tax", ""),   // from the account (the user, 2026-12-07)
                 "ship", D("mode", "flat", "fee", 60, "freeOver", 0, "days", "2-4", "note", P("", "")),
                 "order", D("min", 0, "phone2", true, "area", true, "waBtn", true, "maxQty", 20, "confirm", true),
                 "pixel", D("meta", ""), "stack", false, "returnsDays", 14, "vacation", D("on", false, "until", "", "msg", P("", "")), "alerts", D("wa", true), "social_proof", true);

@@ -43,6 +43,7 @@ namespace RiwaqChat
             if (empty(S(ct, "phone"))) add("contact.phone", "موبايل التواصل", phone, "acct");
             if (empty(S(ct, "wa"))) add("contact.wa", "واتساب التواصل", wa.Length > 0 ? wa : phone, "acct");
             if (empty(S(ct, "email")) && Regex.IsMatch(s.OwnerEmail ?? "", @"^[^@\s]+@[^@\s]+\.[^@\s]+$")) add("contact.email", "الإيميل", s.OwnerEmail, "acct");
+            if (empty(S(lg, "seller"))) add("legal.seller", "اسم البايع (بيانات البايع)", sh.Name, "acct");
             if (empty(S(lg, "phone"))) add("legal.phone", "موبايل البايع (بيانات البايع)", phone, "acct");
             string fb = null, ig = null;
             try
@@ -127,7 +128,7 @@ namespace RiwaqChat
         }
         static string Cut(string v, int n) { v = v ?? ""; return v.Length > n ? v.Substring(0, n) : v; }
         // an Egyptian mobile as the store keeps it (01xxxxxxxxx), or ""
-        static string Mobile(string v)
+        internal static string Mobile(string v)
         {
             var d = Regex.Replace(Digits(v), @"\D", ""); if (d.StartsWith("0020")) d = d.Substring(2); if (d.StartsWith("20") && d.Length == 12) d = "0" + d.Substring(2); if (d.Length == 10 && d.StartsWith("1")) d = "0" + d;
             return Regex.IsMatch(d, @"^01[0125]\d{8}$") ? d : "";

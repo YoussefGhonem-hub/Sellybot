@@ -148,8 +148,10 @@ namespace RiwaqChat
             if (noPic > 0) add("pics", (first == null ? "ارفع صور منتجاتك (" : "ارفع صور أول منتجاتك (") + (noPic == 1 ? "منتج واحد من غير صورة)" : noPic.ToString(System.Globalization.CultureInfo.InvariantCulture) + (noPic <= 10 ? " منتجات من غير صور)" : " منتج من غير صور)")), false, true, "nopic");
             if (!show) add("ship", "راجع سعر الشحن", ShopJson.Bool(ShopJson.At(set, "shipSeen")) || d.Zones.Count > 0, true, "ship");
             add("contact", "اكتب رقم موبايل أو واتساب للتواصل", ShopJson.Str(ShopJson.At(contact, "phone")).Length > 0 || ShopJson.Str(ShopJson.At(contact, "wa")).Length > 0, true, "info");
-            add("legal", "اكتب بيانات البايع (القانون بيطلبها)", ShopJson.Str(ShopJson.At(legal, "seller")).Length > 1 && ShopJson.Str(ShopJson.At(legal, "address")).Length > 4 && ShopJson.Str(ShopJson.At(legal, "phone")).Length > 4, true, "info");
-            add("social", "ضيف صفحتك على فيسبوك أو إنستجرام", ShopJson.Str(ShopJson.At(ShopJson.Sub(set, "social"), "fb")).Length > 0 || ShopJson.Str(ShopJson.At(ShopJson.Sub(set, "social"), "ig")).Length > 0, true, "info");
+            // the seller block and a Facebook / Instagram Page don't hold a store back from review (the user, 2026-12-07): a new store starts
+            // with the seller's name and mobile from its account (ShopLook.StartSettings), and the address is the owner's to add
+            add("legal", "كمّل بيانات البايع (العنوان)", ShopJson.Str(ShopJson.At(legal, "seller")).Length > 1 && ShopJson.Str(ShopJson.At(legal, "address")).Length > 4 && ShopJson.Str(ShopJson.At(legal, "phone")).Length > 4, false, "info");
+            add("social", "ضيف صفحتك على فيسبوك أو إنستجرام", ShopJson.Str(ShopJson.At(ShopJson.Sub(set, "social"), "fb")).Length > 0 || ShopJson.Str(ShopJson.At(ShopJson.Sub(set, "social"), "ig")).Length > 0, false, "info");
             if (!show) add("returns", "راجع صفحة الاستبدال والاسترجاع", ShopJson.Bool(ShopJson.At(set, "returnsSeen")), true, "pages");
             add("wa", show ? "اربط رقم واتساب المتجر (عليه بتوصلك الاستفسارات)" : "اربط رقم واتساب المتجر (تأكيد الطلبات)", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber), false, "wa");
             // the rent doesn't stop the first opening: it's free for Shops.FreeDays days, then the store closes to customers until it's paid
