@@ -37,10 +37,6 @@
 <style>
 @font-face{font-family:"IBM Plex Sans Arabic";font-weight:400;font-display:swap;src:url(fonts/plex-arabic-400.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
 @font-face{font-family:"IBM Plex Sans Arabic";font-weight:400;font-display:swap;src:url(fonts/plex-latin-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"IBM Plex Sans Arabic";font-weight:500;font-display:swap;src:url(fonts/plex-arabic-500.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
-@font-face{font-family:"IBM Plex Sans Arabic";font-weight:500;font-display:swap;src:url(fonts/plex-latin-500.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"IBM Plex Sans Arabic";font-weight:600;font-display:swap;src:url(fonts/plex-arabic-600.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
-@font-face{font-family:"IBM Plex Sans Arabic";font-weight:600;font-display:swap;src:url(fonts/plex-latin-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"IBM Plex Sans Arabic";font-weight:700;font-display:swap;src:url(fonts/plex-arabic-700.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
 @font-face{font-family:"IBM Plex Sans Arabic";font-weight:700;font-display:swap;src:url(fonts/plex-latin-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 </style>
@@ -1044,7 +1040,10 @@
     b.addEventListener("click", function () {
       var f = b.getAttribute("data-flow");
       if (window.storeChat && typeof window.storeChat.flow === "function") { window.storeChat.flow(f); return; }
-      location.href = "dashboard.html?signup=1";
+      function page() { location.href = "dashboard.html?signup=1"; }
+      // the chat comes a moment after the page (window.sbChat at the end): load it now and open the form in it
+      if (window.sbChat) { window.sbChat.then(function () { if (typeof window.storeChat.flow === "function") window.storeChat.flow(f); else page(); }, page); return; }
+      page();
     });
   });
 
@@ -1053,7 +1052,9 @@
     b.addEventListener("click", function () {
       var q = b.getAttribute("data-chat") || "";
       if (window.storeChat && typeof window.storeChat.open === "function") { window.storeChat.open(q || undefined); return; }
-      $("demo").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+      function demo() { $("demo").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); }
+      if (window.sbChat) { window.sbChat.then(function () { window.storeChat.open(q || undefined); }, demo); return; }
+      demo();
     });
   });
 
@@ -1386,7 +1387,23 @@
   }
 })();
 </script>
-<script src="widget.js?v=20261205b" data-store="sellybot" defer></script>
+<script>
+// سيلّي's chat (widget.js, ~34 KB with its first calls) comes after the page is up, so the first screen doesn't wait for it: 2.5 s
+// after load, or at once when a button needs it («جرّب المساعد», a sign-up inside the chat), which then opens the moment it's in.
+window.sbChat = (function () {
+  var st = 0, queue = [];   // 0 not asked, 1 loading, 2 in, 3 failed
+  function run() { var q = queue; queue = []; q.forEach(function (x) { (st === 2 ? x[0] : x[1])(); }); }
+  function load() {
+    if (st) return; st = 1;
+    var s = document.createElement("script"); s.src = "widget.js?v=20261205b"; s.async = true; s.setAttribute("data-store", "sellybot");
+    s.onload = function () { st = window.storeChat ? 2 : 3; run(); };
+    s.onerror = function () { st = 3; run(); };
+    document.body.appendChild(s);
+  }
+  return { load: load, then: function (ok, no) { if (st === 2 && window.storeChat) return ok(); if (st === 3) return no(); queue.push([ok, no]); load(); } };
+})();
+if (document.readyState === "complete") setTimeout(sbChat.load, 2500); else addEventListener("load", function () { setTimeout(sbChat.load, 2500); });
+</script>
 <script>
 // «🎯 من الإعلان للاشتراك» (Funnel.cs): one visit per tab session, from an ad or not (fbclid / utm / Meta's _fbc cookie); nothing about the visitor is kept
 (function () { try { if (sessionStorage.getItem("sb-hit-start")) return; sessionStorage.setItem("sb-hit-start", "1"); } catch (e) {}
