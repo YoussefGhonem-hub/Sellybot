@@ -32,7 +32,7 @@ namespace RiwaqChat
         public const int Hours = 72;          // a trial this new with no channel is on the list
         const int AskHours = 24;              // one alert per store a day
         const int PerPage = 10;
-        const int CallFrom = 10, CallTo = 21; // Cairo hours the team calls in: outside them «خلال ساعة» isn't promised
+        const int CallFrom = 10, CallTo = 24; // Cairo hours the team calls in (the user, 2026-12-07: 10 الصبح لـ 12 بالليل): outside them «خلال ساعة» isn't promised
         const string Site = "https://sellybot.online/";
 
         public static void Ensure(SqlConnection c)
