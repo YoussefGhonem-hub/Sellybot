@@ -1416,13 +1416,14 @@
           </div>
           <div class="card anim" id="caCard" style="animation-delay:.09s">
             <div class="row"><h3>📣 قياس تسجيلات Sellybot في إعلانات ميتا</h3><span class="space"></span><span class="pill" id="caPill">…</span></div>
-            <p class="sub">لما حد يعمل حساب جديد من الموقع، السيرفر بيبلّغ ميتا بالتسجيل ومعاه الإيميل ورقم الواتساب ورقم الحساب، متشفّرين قبل ما يطلعوا. ولما يختار «المجانية» بيتبعت «بدأ التجربة» ومعاه «اشتراك» بصفر جنيه (اسمه «المجانية»)، وأول ما يدفع أول باقة بيتبعت «اشتراك» تاني بالمبلغ اللي دفعه. كل واحد فيهم مرة واحدة بس للحساب. كده ميتا تعرف مين اللي سجّل وإعلاناتك تتعلم أحسن. محتاج توكن مرة واحدة: Events Manager ← البكسل <span class="ltr">2169409460277527</span> ← الإعدادات ← Conversions API ← اعمل توكن. التوكن بيتحفظ هنا ومابيرجعش لأي حد.</p>
+            <p class="sub">لما حد يعمل حساب جديد من الموقع، السيرفر بيبلّغ ميتا بالتسجيل ومعاه الإيميل ورقم الواتساب ورقم الحساب، متشفّرين قبل ما يطلعوا. ولما يختار «المجانية» بيتبعت «بدأ التجربة» ومعاه «اشتراك» بصفر جنيه (اسمه «المجانية»)، وأول ما يدفع أول باقة بيتبعت «اشتراك» تاني بالمبلغ اللي دفعه. ولما يبدأ يستخدم البوت فعلًا بيتبعت حدثين بتوعنا: <span class="ltr">LinkChannel</span> أول ما يربط واتساب أو صفحة أو إنستجرام أو تيليجرام، و<span class="ltr">FirstBotReply</span> أول ما المساعد يرد على زبون حقيقي (اعمل منهم Custom Conversion في Events Manager وخلّي الإعلانات تتعلم عليه). كل واحد فيهم مرة واحدة بس للحساب. كده ميتا تعرف مين اللي سجّل وإعلاناتك تتعلم أحسن. محتاج توكن مرة واحدة: Events Manager ← البكسل <span class="ltr">2169409460277527</span> ← الإعدادات ← Conversions API ← اعمل توكن. التوكن بيتحفظ هنا ومابيرجعش لأي حد.</p>
             <label for="caToken">التوكن</label><input type="password" id="caToken" class="ltr" autocomplete="off" placeholder="الصق التوكن هنا">
             <label for="caTest">كود التجربة (اختياري)</label><input type="text" id="caTest" class="ltr" maxlength="40" placeholder="TEST12345">
             <div class="hint">لو حطيته، كل اللي بيتبعت يروح لتبويب Test Events بس ومايتحسبش في الإعلانات. امسحه بعد ما تخلص تجربة.</div>
             <div class="hint" id="caLast"></div>
             <div class="hint" id="caTrial"></div>
             <div class="hint" id="caSub"></div>
+            <div class="hint" id="caAct"></div>
             <div class="msg" id="caMsg"></div>
             <div class="row" style="margin-top:12px"><button class="btn" type="button" id="caSave">احفظ</button><button class="btn ghost" type="button" id="caDel" hidden>شيل التوكن</button></div>
           </div>
@@ -4003,6 +4004,8 @@
     $("caTrial").textContent = a.configured && t[0] ? "آخر «بدأ التجربة» + «اشتراك» المجانية اتبعت " + ago(t[1]) + ": " + (t[0] === "ok" ? "ميتا استلمته ✓" : "ميتا رفضته (" + t[0].replace(/^error: ?/, "") + ")") : "";
     var u = (a.subLast || "").split("|");
     $("caSub").textContent = a.configured && u[0] ? "آخر «اشتراك» مدفوع اتبعت " + ago(u[1]) + ": " + (u[0] === "ok" ? "ميتا استلمته ✓" + (u[2] ? " (" + u[2] + ")" : "") : "ميتا رفضته (" + u[0].replace(/^error: ?/, "") + ")") : "";
+    var v = (a.actLast || "").split("|");   // ok|when|LinkChannel · fbtrace_id=…  or  error: why|when|FirstBotReply
+    $("caAct").textContent = a.configured && v[0] ? "آخر «بدأ يستخدم البوت» (" + (v[2] || "").replace(/ ·.*$/, "") + ") اتبعت " + ago(v[1]) + ": " + (v[0] === "ok" ? "ميتا استلمته ✓" : "ميتا رفضته (" + v[0].replace(/^error: ?/, "") + ")") : "";
     $("caPill").textContent += a.configured && a.test ? " · وضع التجربة" : "";
     var l = (a.last || "").split("|");
     $("caLast").textContent = a.configured ? (l[0] ? "آخر تسجيل اتبعت " + ago(l[1]) + ": " + (l[0] === "ok" ? "ميتا استلمته ✓" : "ميتا رفضته (" + l[0].replace(/^error: ?/, "") + ")") : "التوكن محفوظ. أول حساب جديد هيتبعت لميتا وهتشوف النتيجة هنا.") : "";

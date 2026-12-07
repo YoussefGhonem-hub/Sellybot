@@ -183,14 +183,16 @@ namespace RiwaqChat
                         Web.Json(res, 200, Me.Describe(c, s));
                         return;
                     }
-                    // Sellybot's own ads: the dashboard's copy of StartTrial and Subscribe (SellyAds.PageTrial/PageSub), and that it went out (&what=sub)
+                    // Sellybot's own ads: the dashboard's copy of StartTrial, Subscribe, LinkChannel and FirstBotReply (SellyAds.PageTrial/PageSub/PageAct), and
+                    // that it went out (&what=sub|link|reply)
                     if (action == "ads" || action == "ads-sent")
                     {
                         var s = Me.Require(ctx, c);
                         if (s == null) { Web.Error(res, 401, "not_logged_in"); return; }
-                        if (action == "ads") { var page = SellyAds.PageTrial(ctx, c, s); SellyAds.PageSub(ctx, c, s, page); Web.Json(res, 200, page); return; }
+                        if (action == "ads") { var page = SellyAds.PageTrial(ctx, c, s); SellyAds.PageSub(ctx, c, s, page); SellyAds.PageAct(ctx, c, s, page); Web.Json(res, 200, page); return; }
                         if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }
-                        if (req.QueryString["what"] == "sub") SellyAds.PageSubSent(c, s.Id); else SellyAds.PageTrialSent(c, s.Id);
+                        var what = req.QueryString["what"];
+                        if (what == "sub") SellyAds.PageSubSent(c, s.Id); else if (what == "link" || what == "reply") SellyAds.PageActSent(c, s.Id, what); else SellyAds.PageTrialSent(c, s.Id);
                         Web.Json(res, 200, new { ok = true }); return;
                     }
                     if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }

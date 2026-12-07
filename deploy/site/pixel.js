@@ -35,7 +35,8 @@
       var who = null;
       if (opt.em || opt.xid) { who = {}; if (opt.em) who.em = String(opt.em).trim().toLowerCase(); if (opt.xid) who.external_id = String(opt.xid); }
       if (!started) start(who); else if (who) window.fbq('init', ID, who);   // the page already counted a visit: init again with who it is
-      if (opt.eid) window.fbq('track', event, data || {}, { eventID: String(opt.eid) }); else window.fbq('track', event, data || {});
+      var how = opt.custom ? 'trackCustom' : 'track';   // our own events (LinkChannel, FirstBotReply) aren't Meta's standard ones
+      if (opt.eid) window.fbq(how, event, data || {}, { eventID: String(opt.eid) }); else window.fbq(how, event, data || {});
     } catch (e) { }
   };
 

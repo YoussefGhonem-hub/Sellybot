@@ -7359,7 +7359,16 @@
       if (window.sbTrack) window.sbTrack("Subscribe", d, { eid: s.eid, xid: a.xid, em: a.em });
       try { await api("api/auth.ashx?action=ads-sent&what=sub", { method: "POST", json: {} }); } catch (e) { }
     }
-    if (a.wait || a.subWait) adsT = setTimeout(adsTick, 120000);
+    // the account really started (2026-12-07, SellyAds.PageAct): the first channel linked, the assistant's first answer to a customer
+    var acts = [["link", "LinkChannel"], ["reply", "FirstBotReply"]];
+    for (var i = 0; i < acts.length; i++) {
+      var x = a[acts[i][0]];
+      if (!x || !x.eid) continue;
+      if (window.sbTrack) window.sbTrack(acts[i][1], { content_name: x.content_name || "" }, { eid: x.eid, xid: a.xid, em: a.em, custom: true });
+      try { await api("api/auth.ashx?action=ads-sent&what=" + acts[i][0], { method: "POST", json: {} }); } catch (e) { }
+    }
+    // while the account hasn't linked or answered yet, ask again in 2 minutes (the server sends its copy within 5)
+    if (a.wait || a.subWait || a.actWait) adsT = setTimeout(adsTick, 120000);
   }
   async function refreshMe() { try { me = await api("api/auth.ashx?action=me"); render(); } catch (e) {} }
   $("copyLink").onclick = function () { copy($("chatLink").value).then(function (ok) { if (ok) toast("اتنسخ اللينك ✅"); }); };

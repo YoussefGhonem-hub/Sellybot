@@ -19,6 +19,11 @@
 // (events_received) written on the admin card, and the browser's copy too, the same way as StartTrial's: the dashboard gets
 // {sub: {eid "sb-sub-<id>", value, currency, name}} from auth.ashx?action=ads once the payment is recorded (keeps asking every 2 minutes while
 // a plan request waits for the admin), sends it through pixel.js and says so (ads-sent&what=sub, Stores.AdSubPxAt).
+// LinkChannel and FirstBotReply (the ads person, 2026-12-07: «التتبع بيحسب اللي اختار الباقة المجانية بس، فالإعلانات بتتعلم تجيب ناس بتسجل
+// مش ناس بتستخدم البوت»): two custom events, once per account each, from the server (Activations, the same lane) and then from the page
+// (PageAct, the same ids sb-link-<id> / sb-reply-<id>): the first channel linked (WhatsApp, Messenger, Instagram, Telegram), and the first
+// time the assistant answered a real customer (WhatsApp, Messenger, Instagram, or the chat on the owner's own website). The ads person
+// makes a custom conversion from either one and optimises on it.
 // When the sign-up left no _fbp/_fbc (the pixel hadn't loaded yet), the owner's next visit to the dashboard fills them in (Cookies).
 // The browser's copy of StartTrial (the marketer, 2026-12-01: Test Events must show it from Browser AND Server): dashboard.html asks
 // auth.ashx?action=ads (PageTrial) on load and every 2 minutes; once the account has started it gets the server's event id (sb-trial-<id>),
@@ -46,7 +51,7 @@ namespace RiwaqChat
     public static class SellyAds
     {
         public const string Pixel = "2169409460277527";   // the same id as pixel.js
-        const string TokenKey = "SellyCapiToken", LastKey = "SellyCapiLast", Last4Key = "SellyCapiLast4", TestKey = "SellyCapiTest", TrialKey = "SellyCapiTrialLast", SubKey = "SellyCapiSubLast";
+        const string TokenKey = "SellyCapiToken", LastKey = "SellyCapiLast", Last4Key = "SellyCapiLast4", TestKey = "SellyCapiTest", TrialKey = "SellyCapiTrialLast", SubKey = "SellyCapiSubLast", ActKey = "SellyCapiActLast";
         static string MetaBase { get { return (Web.Setting("MetaGraphBase") ?? "https://graph.facebook.com").TrimEnd('/') + "/" + (Web.Setting("MetaCapiVersion") ?? "v27.0"); } }
         static readonly HttpClient Http = MakeHttp();
         static HttpClient MakeHttp() { ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; var h = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromSeconds(20) }; h.DefaultRequestHeaders.UserAgent.ParseAdd("Sellybot/1.0"); return h; }
@@ -57,7 +62,8 @@ IF COL_LENGTH('dbo.Stores', 'AdIp') IS NULL
 IF COL_LENGTH('dbo.Stores', 'AdBotAt') IS NULL ALTER TABLE dbo.Stores ADD AdBotAt DATETIME2 NULL;
 IF COL_LENGTH('dbo.Stores', 'AdSubAt') IS NULL ALTER TABLE dbo.Stores ADD AdSubAt DATETIME2 NULL;
 IF COL_LENGTH('dbo.Stores', 'AdTrialPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdTrialPxAt DATETIME2 NULL;
-IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSubPxAt DATETIME2 NULL;";
+IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSubPxAt DATETIME2 NULL;
+IF COL_LENGTH('dbo.Stores', 'AdLinkAt') IS NULL ALTER TABLE dbo.Stores ADD AdLinkAt DATETIME2 NULL, AdLinkPxAt DATETIME2 NULL, AdReplyAt DATETIME2 NULL, AdReplyPxAt DATETIME2 NULL;";
         const string PlanUrl = "https://sellybot.online/dashboard.html#plan";   // «💎 باقتي», where the owner asks for a plan and pays
         public static void Ensure(SqlConnection c) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); }
 
@@ -98,7 +104,7 @@ IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSu
         public static Dictionary<string, object> Status(SqlConnection c)
         {
             return new Dictionary<string, object> { { "configured", !string.IsNullOrEmpty(Billing.Get(c, TokenKey)) }, { "last4", Billing.Get(c, Last4Key) ?? "" },
-                { "last", Billing.Get(c, LastKey) ?? "" }, { "trialLast", Billing.Get(c, TrialKey) ?? "" }, { "subLast", Billing.Get(c, SubKey) ?? "" }, { "test", Billing.Get(c, TestKey) ?? "" }, { "pixel", Pixel } };
+                { "last", Billing.Get(c, LastKey) ?? "" }, { "trialLast", Billing.Get(c, TrialKey) ?? "" }, { "subLast", Billing.Get(c, SubKey) ?? "" }, { "actLast", Billing.Get(c, ActKey) ?? "" }, { "test", Billing.Get(c, TestKey) ?? "" }, { "pixel", Pixel } };
         }
         // POST selly-capi {token?, test?} or {clear: true}. An empty token keeps the saved one (to change the test code alone).
         public static void Save(SqlConnection c, Dictionary<string, object> b, HttpResponse res)
@@ -106,7 +112,7 @@ IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSu
             object cl;
             if (b.TryGetValue("clear", out cl) && cl is bool && (bool)cl)
             {
-                foreach (var k in new[] { TokenKey, Last4Key, LastKey, TrialKey, SubKey, TestKey }) Billing.Set(c, k, "");
+                foreach (var k in new[] { TokenKey, Last4Key, LastKey, TrialKey, SubKey, ActKey, TestKey }) Billing.Set(c, k, "");
                 Web.Json(res, 200, Status(c)); return;
             }
             string token = Regex.Replace(Web.Str(b, "token", 600) ?? "", @"\s", "");
@@ -116,7 +122,7 @@ IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSu
             if (token.Length > 0)
             {
                 if (!Regex.IsMatch(token, "^[A-Za-z0-9_-]{40,600}$")) { Web.Error(res, 400, "bad_token", "ده مش شكل توكن Conversions API. انسخه كله من Events Manager ← الإعدادات ← Conversions API ← اعمل توكن."); return; }
-                Billing.Set(c, TokenKey, Secrets.Protect(token)); Billing.Set(c, Last4Key, token.Substring(token.Length - 4)); Billing.Set(c, LastKey, ""); Billing.Set(c, TrialKey, ""); Billing.Set(c, SubKey, "");
+                Billing.Set(c, TokenKey, Secrets.Protect(token)); Billing.Set(c, Last4Key, token.Substring(token.Length - 4)); Billing.Set(c, LastKey, ""); Billing.Set(c, TrialKey, ""); Billing.Set(c, SubKey, ""); Billing.Set(c, ActKey, "");
             }
             Billing.Set(c, TestKey, test);
             Web.Json(res, 200, Status(c));
@@ -260,6 +266,7 @@ IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSu
             string token = Token(c); if (token == null) return;
             var last = Billing.Get(c, TrialKey) ?? ""; if (last.StartsWith("error: " + Refused)) return;   // wait for a new token
             try { await Subscribes(c, token, ct); } catch (Exception ex) { Log.Error(ex); }
+            try { await Activations(c, token, ct); } catch (Exception ex) { Log.Error(ex); }
             var due = new List<Due>();
             using (var cmd = Db.Cmd(c, "SELECT TOP 20 s.Id, s.OwnerEmail, s.OwnerPhone, s.AdIp, s.AdUa, s.AdFbp, s.AdFbc, s.AdUrl FROM dbo.Stores s WHERE s.AdIp IS NOT NULL AND s.AdTrialAt IS NULL"
                 + " AND ISNULL(s.TrialAt, s.CreatedAt) > DATEADD(DAY, -7, SYSUTCDATETIME()) AND " + Started + " ORDER BY s.Id"))
@@ -367,6 +374,82 @@ IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSu
         {
             using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdSubPxAt=SYSUTCDATETIME() WHERE Id=@s AND AdSubPxAt IS NULL", "@s", storeId)) cmd.ExecuteNonQuery();
         }
+        // ---------- LinkChannel + FirstBotReply: the account really started using the assistant (Activations, from Trials' lane) ----------
+        const string ActUrl = "https://sellybot.online/dashboard.html";
+        static readonly Dictionary<string, string> ActNames = new Dictionary<string, string> { { "wa", "واتساب" }, { "fb", "ماسنجر" }, { "ig", "إنستجرام" }, { "tg", "تيليجرام" }, { "web", "موقعه" } };
+        static string ActName(string k) { string n; return k != null && ActNames.TryGetValue(k, out n) ? n : (k ?? ""); }
+        // the first channel: the link-hellos (MerchantHellos, written when it was linked, even if it was unlinked later), the Page/Instagram
+        // and Telegram links with their own dates, else a WhatsApp number linked now (no date kept: now)
+        const string FirstLink = @"(SELECT TOP 1 x.K, x.At FROM (
+    SELECT h.Kind AS K, h.At FROM dbo.MerchantHellos h WHERE h.StoreId=s.Id AND h.Kind IN ('wa', 'fb', 'ig', 'tg')
+    UNION ALL SELECT m.Channel, m.CreatedAt FROM dbo.MetaLinks m WHERE m.StoreId=s.Id AND m.Enabled=1
+    UNION ALL SELECT 'tg', t.CreatedAt FROM dbo.TgLinks t WHERE t.StoreId=s.Id AND t.Enabled=1
+    UNION ALL SELECT 'wa', SYSUTCDATETIME() WHERE ISNULL(s.WaNumber, '') <> '') x ORDER BY x.At) a";
+        // the first answer to a customer: a message to them after one from them in the same chat (WhatsApp, Messenger/Instagram, not the
+        // owner's own by-hand answers there), or the chat on the owner's own website (AdBotAt)
+        const string FirstReply = @"(SELECT TOP 1 y.K, y.At FROM (
+    SELECT 'wa' AS K, MIN(w.CreatedAt) AS At FROM dbo.WaMessages w WHERE w.StoreId=s.Id AND w.FromCustomer=0
+      AND EXISTS (SELECT 1 FROM dbo.WaMessages q WHERE q.StoreId=s.Id AND q.ChatId=w.ChatId AND q.FromCustomer=1 AND q.Id < w.Id)
+    UNION ALL SELECT m.Channel, MIN(m.CreatedAt) FROM dbo.MetaMessages m WHERE m.StoreId=s.Id AND m.FromCustomer=0 AND m.MsgId IS NULL
+      AND EXISTS (SELECT 1 FROM dbo.MetaMessages q WHERE q.StoreId=s.Id AND q.Channel=m.Channel AND q.ChatId=m.ChatId AND q.FromCustomer=1 AND q.Id < m.Id) GROUP BY m.Channel
+    UNION ALL SELECT 'web', s.AdBotAt) y WHERE y.At IS NOT NULL ORDER BY y.At) a";
+        class Act : Due { public string Kind; public DateTime At; }
+        static Dictionary<string, object> ActEvent(string name, string eid, Act d)
+        {
+            var at = d.At > DateTime.UtcNow ? DateTime.UtcNow : d.At;
+            return new Dictionary<string, object> { { "event_name", name }, { "event_time", Unix(at) }, { "event_id", eid }, { "action_source", "website" }, { "event_source_url", ActUrl },
+                { "user_data", User(d.Id, d.Email, d.Phone, string.IsNullOrEmpty(d.Ip) ? null : d.Ip, d.Ua, d.Fbp, d.Fbc) },
+                { "custom_data", new Dictionary<string, object> { { "content_name", ActName(d.Kind) } } } };
+        }
+        // web sign-ups of the last 30 days whose moment came in the last 7 days (Meta takes events up to 7 days old), not sent yet
+        static List<Act> ActDue(SqlConnection c, string col, string apply)
+        {
+            var due = new List<Act>();
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 20 s.Id, s.OwnerEmail, s.OwnerPhone, s.AdIp, s.AdUa, s.AdFbp, s.AdFbc, s.AdUrl, a.K, a.At FROM dbo.Stores s CROSS APPLY " + apply + @"
+  WHERE s.AdIp IS NOT NULL AND s.IsAdmin=0 AND s." + col + @" IS NULL AND s.CreatedAt > DATEADD(DAY, -30, SYSUTCDATETIME()) AND a.At > DATEADD(DAY, -7, SYSUTCDATETIME()) ORDER BY s.Id"))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read()) due.Add(new Act { Id = (int)r[0], Email = r[1] as string, Phone = r[2] as string, Ip = r[3] as string, Ua = r[4] as string, Fbp = r[5] as string, Fbc = r[6] as string, Url = r[7] as string, Kind = r[8] as string, At = DateTime.SpecifyKind((DateTime)r[9], DateTimeKind.Utc) });
+            return due;
+        }
+        static async Task Activations(SqlConnection c, string token, CancellationToken ct)
+        {
+            if ((Billing.Get(c, ActKey) ?? "").StartsWith("error: " + Refused)) return;   // wait for a new token
+            foreach (var ev in new[] { new[] { "AdLinkAt", FirstLink, "LinkChannel", "sb-link-" }, new[] { "AdReplyAt", FirstReply, "FirstBotReply", "sb-reply-" } })
+                foreach (var d in ActDue(c, ev[0], ev[1]))
+                {
+                    if (ct.IsCancellationRequested) return;
+                    int n; using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET " + ev[0] + "=SYSUTCDATETIME() WHERE Id=@s AND " + ev[0] + " IS NULL", "@s", d.Id)) n = cmd.ExecuteNonQuery();
+                    if (n == 0) continue;   // another run took it
+                    var sent = await SendAsync(token, Body(c, ActEvent(ev[2], ev[3] + d.Id, d))); string err = sent.Item1;
+                    if (err == null && sent.Item2 != 1) err = "ميتا ردّت بس ماعدّتش الحدث (events_received=" + sent.Item2 + ")";
+                    Billing.Set(c, ActKey, (err == null ? "ok" : "error: " + err) + "|" + Now() + "|" + ev[2] + (err == null && sent.Item3.Length > 0 ? " · fbtrace_id=" + sent.Item3 : ""));
+                    if (err != null) { using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET " + ev[0] + "=NULL WHERE Id=@s", "@s", d.Id)) cmd.ExecuteNonQuery(); return; }   // the next run tries again
+                }
+        }
+        // the page's copies (added to PageTrial's answer, like PageSub): {link: {eid, content_name}} / {reply: {...}} once the server sent its
+        // own, not from an admin's browser, not later than 47 hours after the server's copy, once each (AdLinkPxAt / AdReplyPxAt)
+        public static void PageAct(HttpContext ctx, SqlConnection c, StoreInfo s, Dictionary<string, object> page)
+        {
+            if (s == null || AdminAuth.Current(ctx).HasValue) return;
+            using (var cmd = Db.Cmd(c, @"SELECT CASE WHEN s.AdLinkAt > DATEADD(HOUR, -47, SYSUTCDATETIME()) AND s.AdLinkPxAt IS NULL THEN (SELECT a.K FROM " + FirstLink + @") END,
+  CASE WHEN s.AdReplyAt > DATEADD(HOUR, -47, SYSUTCDATETIME()) AND s.AdReplyPxAt IS NULL THEN (SELECT a.K FROM " + FirstReply + @") END
+  , CASE WHEN s.CreatedAt > DATEADD(DAY, -7, SYSUTCDATETIME()) AND (s.AdLinkAt IS NULL OR s.AdReplyAt IS NULL) THEN 1 ELSE 0 END
+  FROM dbo.Stores s WHERE s.Id=@s AND s.AdIp IS NOT NULL AND s.IsAdmin=0", "@s", s.Id))
+            using (var r = cmd.ExecuteReader())
+            {
+                if (!r.Read()) return;
+                if (!(r[0] is DBNull)) page["link"] = new Dictionary<string, object> { { "eid", "sb-link-" + s.Id }, { "content_name", ActName(r[0] as string) } };
+                if (Convert.ToInt32(r[2]) == 1) page["actWait"] = true;   // a new account that hasn't linked or answered yet: the page asks again in 2 minutes
+                if (!(r[1] is DBNull)) page["reply"] = new Dictionary<string, object> { { "eid", "sb-reply-" + s.Id }, { "content_name", ActName(r[1] as string) } };
+            }
+            if (page.ContainsKey("link") || page.ContainsKey("reply")) { page["xid"] = s.Id.ToString(); page["em"] = s.OwnerEmail ?? ""; }
+        }
+        public static void PageActSent(SqlConnection c, int storeId, string what)
+        {
+            string col = what == "link" ? "AdLinkPxAt" : what == "reply" ? "AdReplyPxAt" : null; if (col == null) return;
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET " + col + "=SYSUTCDATETIME() WHERE Id=@s AND " + col + " IS NULL", "@s", storeId)) cmd.ExecuteNonQuery();
+        }
+
         // _fbp/_fbc from the owner's own browser when the sign-up had none (the pixel loads after the page; a later ad click brings _fbc)
         static void Cookies(HttpRequest req, SqlConnection c, int storeId, string hadFbp, string hadFbc)
         {
