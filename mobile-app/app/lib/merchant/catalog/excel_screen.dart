@@ -50,6 +50,8 @@ class _ExcelScreenState extends State<ExcelScreen> {
                 if (r.i('cats') > 0) ...[const TextSpan(text: '، '), TextSpan(text: fmt(r.i('cats')), style: const TextStyle(fontWeight: FontWeight.w700)), const TextSpan(text: ' قسم اتعمل')],
                 const TextSpan(text: '.'),
               ])),
+              // what a limit left out (1,000 products, 5,000 lines): ShopExcel.Imported.Note
+              if (r.s('note').isNotEmpty) Text(r.s('note'), style: TextStyle(color: s.err, fontWeight: FontWeight.w600)),
               if (r.i('errorCount') > 0) ...[
                 Text('${plural(r.i('errorCount'), 'سطر واحد فيه مشكلة', 'سطرين فيهم مشكلة', 'سطور فيها مشكلة', 'سطر فيه مشكلة')}، واتسابوا:', style: TextStyle(color: s.err, fontWeight: FontWeight.w600)),
                 for (final e in r.l('errors')) Text('• ${e is Map ? (e['message'] ?? e).toString() : e}', style: const TextStyle(fontSize: 13.5)),

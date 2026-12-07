@@ -98,11 +98,13 @@ namespace RiwaqChat
                     List<string> header = null;
                     foreach (var row in rows)
                     {
-                        var values = new SortedDictionary<int, string>();
+                        var values = new SortedDictionary<int, string>(); int pos = 0;
                         foreach (var cell in row.Elements<Cell>())
                         {
                             var v = CellText(cell, shared);
-                            if (!string.IsNullOrWhiteSpace(v)) values[ColIndex(cell.CellReference)] = v.Trim();
+                            // a cell with no reference (ShopExcel's own files, «متجري»'s example among them) is the one after the last
+                            int at = cell.CellReference == null || string.IsNullOrEmpty(cell.CellReference.Value) ? pos : ColIndex(cell.CellReference); pos = at + 1;
+                            if (!string.IsNullOrWhiteSpace(v)) values[at] = v.Trim();
                         }
                         if (values.Count == 0) continue;
                         if (header == null)

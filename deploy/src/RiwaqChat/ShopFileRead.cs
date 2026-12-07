@@ -88,6 +88,9 @@ namespace RiwaqChat
             return ShopJson.List(v).Select(z => Regex.Replace(ShopJson.Str(z, 40), @"\s+", " ").Trim().Replace("|", "/")).Where(z => z.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Take(15).ToList();
         }
 
+        // true = Claude reads the whole file (MaxPieces pieces at most); a longer one isn't read in part (OwnerFiles.TooLong)
+        public static bool Fits(string text) { bool cut; Pieces(text ?? "", out cut); return !cut; }
+
         // the file's words in pieces Claude reads whole (by lines; a very long line is cut)
         static List<string> Pieces(string text, out bool cut)
         {

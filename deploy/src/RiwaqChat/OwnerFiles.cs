@@ -246,12 +246,13 @@ namespace RiwaqChat
             if (r.Added + r.Updated == 0) say.Append("⚠️ «").Append(shown).Append("»: مفيش منتج اترفع.");
             else
             {
-                say.Append("✅ رفعت ").Append(r.Added == 1 ? "منتج جديد" : N(r.Added) + " منتج جديد").Append(" على «متجري»");
-                if (r.Updated > 0) say.Append("، وحدّثت ").Append(N(r.Updated)).Append(r.Updated == 1 ? " منتج كان موجود" : " كانوا موجودين");
+                if (r.Added > 0) say.Append("✅ رفعت ").Append(r.Added == 1 ? "منتج جديد" : N(r.Added) + " منتج جديد").Append(" على «متجري»");
+                if (r.Updated > 0) say.Append(r.Added > 0 ? "، وحدّثت " : "✅ حدّثت ").Append(N(r.Updated)).Append(r.Updated == 1 ? " منتج كان موجود" : " كانوا موجودين").Append(r.Added > 0 ? "" : " في «متجري»");
                 say.Append(" من «").Append(shown).Append("».");
                 lock (b) { b.Shop = true; b.ShopLive = Shops.Open(c, st, sh); }
                 ok = true;
             }
+            var note = r.Note(); if (note != null) say.Append("\n⚠️ ").Append(note);
             if (r.Errors.Count > 0) say.Append("\n⚠️ ").Append(r.Errors.Count == 1 ? "سطر واحد ماترفعش: " : N(r.Errors.Count) + " سطور ماترفعتش، أولها: ").Append(r.Errors[0]);
             return say.ToString();
         }
@@ -447,13 +448,15 @@ INSERT INTO dbo.OwnerFileAsks(SiteId, ChatId, Chat, Line, StoreId, FileName, Ext
                 }
                 did = await ToData(c, st, data, name, caption, Reply(siteId, line, key, chat, !exact), b, !exact);
             }
-            if (!exact && !did.Pending) prod = await Read(storeId, did.ItemId, data, name, b, ct);
+            if (!exact && !did.Pending) prod = await Read(storeId, did.ItemId, data, name, b, ct, () => SendForm(siteId, key, chat, line));
             return string.Join("\n", new[] { prod, did.Say }.Where(x => !string.IsNullOrEmpty(x)));
         }
 
         // a file of any shape → «متجري»'s new products, read by Claude (ShopFileRead.cs). No connection is held while Claude reads.
         //   itemId: the file's words already in «🎓 علّم مساعدك» (a PDF read there by Claude too); else read from the file here
-        static async Task<string> Read(int storeId, int itemId, byte[] data, string name, Batch b, CancellationToken ct)
+        //   form: sends «متجري»'s ready Excel in this chat (true = it went). A file longer than Claude reads whole gets it instead of
+        //   a part of its products: the owner moves the products into it and sends it once, and it goes up whole (2026-12-07)
+        static async Task<string> Read(int storeId, int itemId, byte[] data, string name, Batch b, CancellationToken ct, Func<Task<bool>> form)
         {
             string shown = Path.GetFileNameWithoutExtension(name), text = null; if (shown.Length == 0) shown = name;
             var names = new HashSet<string>(); var codes = new HashSet<string>(); bool live;
@@ -469,6 +472,7 @@ INSERT INTO dbo.OwnerFileAsks(SiteId, ChatId, Chat, Line, StoreId, FileName, Ext
             }
             if (string.IsNullOrWhiteSpace(text) && data != null) text = TextOf(data, name);
             if (string.IsNullOrWhiteSpace(text)) return "⚠️ «" + shown + "»: مقدرتش أقرا الكلام اللي فيه عشان أطلّع منه منتجات. ابعته Excel أو Word، أو اطلب «ابعتلي ملف المنتجات».";
+            if (!ShopFileRead.Fits(text)) return await TooLong(shown, data == null ? 0 : ShopExcel.DataRows(data, Path.GetExtension(name).ToLowerInvariant()), form);
             ShopFileRead.Read r;
             try { r = await ShopFileRead.Products(storeId, text, names, codes, live, ct); }
             catch (Exception ex) { Log.Error(ex); return "⚠️ «" + shown + "»: حصلت مشكلة وأنا بقرا المنتجات اللي فيه. ابعته تاني بعد شوية."; }
@@ -491,9 +495,23 @@ INSERT INTO dbo.OwnerFileAsks(SiteId, ChatId, Chat, Line, StoreId, FileName, Ext
                 lock (b) { b.Shop = true; b.ShopLive = live; b.Hidden = b.Hidden || live; }
             }
             if (r.Known > 0) say.Append("\n").Append(r.Known == 1 ? "منتج واحد كان موجود في متجرك سبته زي ما هو" : N(r.Known) + " منتجات كانوا موجودين في متجرك سبتهم زي ما هما").Append(" (أسعارها بتتغيّر من «متجري» نفسه).");
-            if (r.Cut) say.Append("\n⚠️ الملف طويل، فقريت أوله بس. ابعت الباقي في ملف لوحده.");
+            var note = im.Note(); if (note != null) say.Append("\n⚠️ ").Append(note);
             if (im.Errors.Count > 0) say.Append("\n⚠️ ").Append(im.Errors.Count == 1 ? "منتج واحد ماترفعش: " : N(im.Errors.Count) + " منتجات ماترفعتش، أولها: ").Append(im.Errors[0]);
             return say.ToString();
+        }
+
+        // a file too long to read whole (ShopFileRead.Fits): none of its products go up, «متجري»'s ready Excel comes instead (above
+        // this answer, or its link). rows: the lines of a sheet (0 = not a sheet)
+        static async Task<string> TooLong(string shown, int rows, Func<Task<bool>> form)
+        {
+            bool sent = false; try { sent = form != null && await form(); } catch (Exception ex) { Log.Error(ex); }
+            var t = new StringBuilder("📊 «").Append(shown).Append("» كبير").Append(rows > 0 ? " (" + N(rows) + " سطر)" : "")
+                .Append(" ومش على شكل ملف «متجري»، فمش هقدر أطلّع منتجاته كلها وأرفعها صح، ومارفعتش منه منتجات على المتجر.\n");
+            if (sent) t.Append("بعتلك ملف منتجات «متجري» 👆");
+            else t.Append("نزّل ملف منتجات «متجري» من هنا: ").Append(ExampleLink).Append("\n");
+            t.Append(sent ? ": " : "").Append("انقل منتجاتك فيه (الاسم والسعر لازم، والقسم والكمية والكود اختياري) وابعتهولي هنا واختار 1، وهرفعه كله مرة واحدة.");
+            if (rows > Shops.MaxProducts) t.Append("\n«متجري» بيشيل لحد ").Append(N(Shops.MaxProducts)).Append(" منتج، فلو منتجاتك أكتر حط فيه اللي عايز تبيعه أونلاين.");
+            return t.ToString();
         }
 
         // the words of a file, when they aren't in «🎓 علّم مساعدك» (it didn't take it): what the dashboard's reading gives
@@ -538,7 +556,7 @@ INSERT INTO dbo.OwnerFileAsks(SiteId, ChatId, Chat, Line, StoreId, FileName, Ext
                 {
                     int storeId = 0;
                     using (var c = Db.Open()) using (var cmd = Db.Cmd(c, "SELECT StoreId, Title FROM dbo.KnowledgeItems WHERE Id=@i", "@i", itemId)) using (var r = cmd.ExecuteReader()) if (r.Read()) { storeId = r.GetInt32(0); title = r.GetString(1); }
-                    if (storeId > 0) say = await Read(storeId, itemId, null, title, b, CancellationToken.None);
+                    if (storeId > 0) say = await Read(storeId, itemId, null, title, b, CancellationToken.None, () => SendForm(siteId, p[2], p[3], line));
                 }
                 catch (Exception ex) { Log.Error(ex); say = "⚠️ مقدرتش أرفع المنتجات اللي في «" + title + "» على «متجري». ابعته تاني بعد شوية."; }
                 if (!string.IsNullOrEmpty(say)) { var t = new StringBuilder(text).Append("\n\n").Append(say); if (b.Shop) Pics(t, b); text = t.ToString(); }
@@ -577,25 +595,43 @@ INSERT INTO dbo.OwnerFileAsks(SiteId, ChatId, Chat, Line, StoreId, FileName, Ext
                 },
                 Run = tu => SendExample(s.Id, chatKey, chat, line),
                 Prompt = "\n- التاجر اللي عنده حساب يقدر يبعت هنا أي ملف (Excel أو PDF أو Word أو CSV أو نص) فيه منتجاته وأسعاره والشحن والاسترجاع والأسئلة: السيستم بيستلمه وبيسأله الأول يعمل بيه إيه (1 يرفع المنتجات اللي فيه على «متجري» والمساعد يتعلّم منه برضه، أو 2 يضيفه لـ«🎓 علّم مساعدك» بس، اللي المساعد بتاعه بيرد منه)، وبعد ما يرد بيعمل ده وبيرد عليه بالنتيجة، وملفات كتير أو على فترات عادي. ماتقولش أبدًا إنك مش بتستقبل ملفات أو إنك مش بتقدر تفتحها، ولو قال إنه هيبعت ملفات قوله «ابعتها هنا». ماتقولش إن ملف اتضاف: السيستم هو اللي بيقول." +
-                         "\n- لو تاجر عايز يضيف منتجاته على «متجري» أو يرفع منتجات كتير مرة واحدة: لو عنده ملف بيها بأي شكل (Excel أو PDF أو Word، قايمة أسعار أو ملف من منصة تانية) يبعته هنا ويختار 1 لما السيستم يسأله، والمنتجات اللي ليها سعر مكتوب بتترفع على متجره. لو ماعندوش ملف، استخدم أداة " + ToolName + " تبعتله ملف الإكسيل الجاهز، يملاه ويبعته هنا ويختار 1. الصور مش بتتبعت هنا: بيرفعها بعدها من صفحة المنتجات في الموقع (" + PicsLink + ")، ولحد ما يرفعها المنتج بيظهر بصورة مؤقتة، والمتجر مش بيتبعت للمراجعة من غيرها." +
+                         "\n- لو تاجر عايز يضيف منتجاته على «متجري» أو يرفع منتجات كتير مرة واحدة: لو عنده ملف بيها بأي شكل (Excel أو PDF أو Word، قايمة أسعار أو ملف من منصة تانية) يبعته هنا ويختار 1 لما السيستم يسأله، والمنتجات اللي ليها سعر مكتوب بتترفع على متجره. الملف الكبير (أكتر من حوالي 400 منتج) اللي مش على شكل ملف «متجري» مابيترفعش منه حاجة: السيستم بيبعتله ملف «متجري» الجاهز ينقل فيه منتجاته ويبعته مرة واحدة، فلو قالك إن منتجاته كتير ابعتله الملف الجاهز من الأول. «متجري» بيشيل لحد " + Shops.MaxProducts.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " منتج. لو ماعندوش ملف، استخدم أداة " + ToolName + " تبعتله ملف الإكسيل الجاهز، يملاه ويبعته هنا ويختار 1. الصور مش بتتبعت هنا: بيرفعها بعدها من صفحة المنتجات في الموقع (" + PicsLink + ")، ولحد ما يرفعها المنتج بيظهر بصورة مؤقتة، والمتجر مش بيتبعت للمراجعة من غيرها." +
                          "\n- الصور مش بتتضاف لوحدها: لو تاجر بعت صورة قايمة أسعار أو منتجات عشان تضيفها، قوله يبعت الملف نفسه (Excel أو PDF أو Word) هنا، أو يكتبها في «✍️ اكتب نص جديد» في «🎓 علّم مساعدك» (" + DataLink + ")، وصور منتجات «متجري» بيرفعها من الموقع.",
             };
         }
 
         static async Task<string> SendExample(int siteId, string chatKey, string chat, int line)
         {
+            var why = await SendFile(siteId, chatKey, chat, line);
+            if (why == null) return "الملف اتبعتله ومعاه شرح قصير. ردك سطر واحد بس (زي «بعتلك الملف 👆 املاه وابعتهولي هنا»)، وماتبعتش الملف تاني.";
+            if (why == "now") return "ماقدرتش أبعت الملف نفسه دلوقتي. ابعتله اللينك ده ينزّل منه الملف: " + ExampleLink + " ، ويملاه ويبعته هنا.";
+            if (why == "nofiles") return "الرقم ده مش بيبعت ملفات. ابعتله اللينك ده ينزّل منه الملف: " + ExampleLink + " ، ويملاه ويبعته هنا.";
+            return "ماقدرتش أبعت الملف. ابعتله اللينك ده ينزّل منه الملف: " + ExampleLink;
+        }
+        // the same file, sent by the system itself (a products file too long to read whole, Read): true = it went
+        static async Task<bool> SendForm(int siteId, string chatKey, string chat, int line)
+        {
+            var why = await SendFile(siteId, chatKey, chat, line);
+            if (why != null) WaTrace.Add(siteId, line, chatKey, "send_failed", "ملف «منتجات-متجري.xlsx» ماتبعتش (" + why + ")، فالرد فيه اللينك بداله");
+            return why == null;
+        }
+
+        // «متجري»'s ready Excel into this chat with its short how-to. null = it went; else why not: "now" (no number, or 3 already
+        // this hour), "nofiles" (the number doesn't send files), "error"
+        static async Task<string> SendFile(int siteId, string chatKey, string chat, int line)
+        {
             const string caption = "📊 ملف منتجات «متجري»: اكتب منتجاتك مكان سطور المثال (اسم المنتج والسعر لازم، والباقي اختياري، وشرح كل عمود في صفحة «اقرا الأول»)، وابعتهولي هنا تاني واختار 1، وهرفعها على متجرك على طول. الصور بترفعها بعدها من الموقع.";
             try
             {
                 StoreInfo site; string token, from; bool works;
-                using (var c = Db.Open()) { site = Db.StoreById(c, siteId); if (site == null) return "ابعتله اللينك ده ينزّل منه الملف: " + ExampleLink; token = WaAccount.Token(c, site); from = WaLines.InstanceOf(c, site, line); works = WaLines.Works(c, site, line); }
-                if (token == null || from == null || !works || !Web.Allow("wa-xls:" + siteId + ":" + chatKey, 3, TimeSpan.FromHours(1))) return "ماقدرتش أبعت الملف نفسه دلوقتي. ابعتله اللينك ده ينزّل منه الملف: " + ExampleLink + " ، ويملاه ويبعته هنا.";
+                using (var c = Db.Open()) { site = Db.StoreById(c, siteId); if (site == null) return "now"; token = WaAccount.Token(c, site); from = WaLines.InstanceOf(c, site, line); works = WaLines.Works(c, site, line); }
+                if (token == null || from == null || !works || !Web.Allow("wa-xls:" + siteId + ":" + chatKey, 3, TimeSpan.FromHours(1))) return "now";
                 var id = await Wapilot.SendDocument(token, from, chat, ShopExcel.ExampleFile(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "منتجات-متجري.xlsx", caption, "sb-xls-" + siteId + "-" + chatKey + "-" + DateTime.UtcNow.Ticks);
-                if (id == null) return "الرقم ده مش بيبعت ملفات. ابعتله اللينك ده ينزّل منه الملف: " + ExampleLink + " ، ويملاه ويبعته هنا.";
+                if (id == null) return "nofiles";
                 using (var c = Db.Open()) WhatsAppBot.Save(c, siteId, chatKey, false, "📎 ملف: منتجات-متجري.xlsx\n" + caption, null, null, line);
-                return "الملف اتبعتله ومعاه شرح قصير. ردك سطر واحد بس (زي «بعتلك الملف 👆 املاه وابعتهولي هنا»)، وماتبعتش الملف تاني.";
+                return null;
             }
-            catch (Exception ex) { Log.Error(ex); return "ماقدرتش أبعت الملف. ابعتله اللينك ده ينزّل منه الملف: " + ExampleLink; }
+            catch (Exception ex) { Log.Error(ex); return "error"; }
         }
     }
 

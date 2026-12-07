@@ -157,7 +157,7 @@ namespace RiwaqChat
             byte[] data; using (var ms = new MemoryStream()) { f.InputStream.CopyTo(ms); data = ms.ToArray(); }
             if (req.Form["kind"] == "reviews") { ShopRevs.ImportFile(c, s, sh, data, ext, res); return; }   // «انقل التقييمات» from a file (ShopRevs.cs)
             var r = ImportData(c, s, sh, data, ext);
-            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "added", r.Added }, { "updated", r.Updated }, { "cats", r.Cats }, { "errors", r.Errors.Take(40).ToArray() }, { "errorCount", r.Errors.Count } });
+            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "added", r.Added }, { "updated", r.Updated }, { "cats", r.Cats }, { "errors", r.Errors.Take(40).ToArray() }, { "errorCount", r.Errors.Count }, { "note", r.Note() ?? "" } });
         }
 
         static List<string[]> Rows(byte[] data, string ext)
@@ -185,7 +185,26 @@ namespace RiwaqChat
         // the example file (rows to replace + «اقرا الأول»), sent on WhatsApp by Sellybot's assistant (OwnerFiles.Tool)
         public static byte[] ExampleFile() { return Sheets(new Sh { Name = "المنتجات", Note = ExampleNote, Head = Head, Widths = HeadW, Rows = Example }, ReadMe()); }
 
-        public class Imported { public int Added, Updated, Cats; public List<string> Errors = new List<string>(); }
+        // Left: new products the store had no room for (Shops.MaxProducts); RowsLeft: lines past MaxRows, not read
+        public class Imported
+        {
+            public int Added, Updated, Cats, Left, RowsLeft; public List<string> Errors = new List<string>();
+            // what didn't go up because of a limit, said in a line (null = nothing)
+            public string Note()
+            {
+                var l = new List<string>(); Func<int, string> n = v => v.ToString("N0", CultureInfo.InvariantCulture);
+                if (RowsLeft > 0) l.Add("الملف فيه أكتر من " + n(MaxRows) + " سطر، فاتقرا أول " + n(MaxRows) + " بس (" + n(RowsLeft) + " سطر ماتقروش).");
+                if (Left > 0) l.Add("«متجري» بيشيل لحد " + n(Shops.MaxProducts) + " منتج، فـ" + n(Left) + " منتج جديد" + " من الملف ماترفعش.");
+                return l.Count == 0 ? null : string.Join(" ", l);
+            }
+        }
+        public const int MaxRows = 5000;
+        // the filled lines of a sheet under its first line (OwnerFiles: how long a file is); 0 = not a sheet
+        public static int DataRows(byte[] data, string ext)
+        {
+            if (ext != ".xlsx" && ext != ".csv") return 0;
+            try { return Math.Max(0, Rows(data, ext).Count(r => r.Any(x => !string.IsNullOrWhiteSpace(x))) - 1); } catch (ShopException) { return 0; }
+        }
         // the products of a sheet into the store (the dashboard's «ارفع ملف Excel», and the file the owner sends Sellybot's WhatsApp)
         public static Imported ImportData(SqlConnection c, StoreInfo s, Shop sh, byte[] data, string ext) { return ImportRows(c, s, sh, Rows(data, ext)); }
         // the same from rows already read (ShopFileRead: a file of any shape, read by Claude into the ready Excel's columns).
@@ -197,11 +216,12 @@ namespace RiwaqChat
             if (head < 0) throw new ShopException("head", "الملف محتاج عمود «الاسم» وعمود «السعر». نزّل الملف الجاهز واملاه.");
             Func<string[], string, string> cell = (r, k) => { int j; return col.TryGetValue(k, out j) && j < r.Length ? (r[j] ?? "").Trim() : ""; };
 
-            var errors = new List<string>(); var list = new List<Row>(); string lastName = null; int line = head + 1;
+            var errors = new List<string>(); var list = new List<Row>(); string lastName = null; int line = head + 1, rowsLeft = 0, left = 0;
             foreach (var r in rows.Skip(head + 1))
             {
                 line++;
                 if (r.All(string.IsNullOrWhiteSpace)) continue;
+                if (list.Count >= MaxRows) { rowsLeft++; continue; }   // counted, so the owner hears how many
                 var x = new Row { Line = line, Name = cell(r, "name"), Cat = cell(r, "cat"), Color = cell(r, "color").Replace("|", "/"), Size = cell(r, "size").Replace("|", "/"), Sku = cell(r, "sku"), Descr = cell(r, "descr"), En = cell(r, "en"), Brand = cell(r, "brand"), Unit = cell(r, "unit"), Shown = cell(r, "shown"), Price = ShopJson.Dec(Num(cell(r, "price"))), Old = ShopJson.Dec(Num(cell(r, "old"))), Cost = ShopJson.Dec(Num(cell(r, "cost"))) };
                 int q; if (int.TryParse(Num(cell(r, "qty")), out q)) x.Qty = Math.Max(0, q);
                 // a row for another size of the product above may leave the name empty
@@ -209,7 +229,6 @@ namespace RiwaqChat
                 if (x.Name.Length < 2) { errors.Add("صف " + line + ": مفيش اسم"); continue; }
                 if (x.Price < 1) { var same = list.LastOrDefault(y => y.Name == x.Name); if (same != null) { x.Price = same.Price; x.Old = same.Old; } else { errors.Add("صف " + line + " (" + x.Name + "): السعر ناقص أو مش رقم"); continue; } }
                 lastName = x.Name; list.Add(x);
-                if (list.Count > 5000) break;
             }
             // the example file (its line above the column names says so): its own rows are examples, not the owner's products
             if (rows.Take(head).Any(r => r.Length > 0 && (r[0] ?? "").Trim().StartsWith("ده ملف مثال")))
@@ -226,7 +245,7 @@ namespace RiwaqChat
                 try
                 {
                     var first = g.First(); var old = d.Products.FirstOrDefault(p => string.Equals(p.Name.Trim(), first.Name, StringComparison.OrdinalIgnoreCase)) ?? (first.Sku.Length > 1 ? d.Products.FirstOrDefault(p => string.Equals(p.Sku, first.Sku, StringComparison.OrdinalIgnoreCase)) : null);
-                    if (old == null && d.Products.Count + added >= Shops.MaxProducts) { errors.Add("وصلت لأقصى عدد منتجات (" + Shops.MaxProducts + ")"); break; }
+                    if (old == null && d.Products.Count + added >= Shops.MaxProducts) { left++; continue; }   // no room: counted, and the ones already there still change
                     var b = new Dictionary<string, object> { { "name", first.Name }, { "price", g.Min(x => x.Price) }, { "track", true } };
                     if (old != null)
                     {
@@ -279,7 +298,7 @@ namespace RiwaqChat
             }
             Shops.Bump(c, s.Id);
             try { ShopPlaces.FromXls(c, sh, rows, head, cell); } catch (ShopException ex) { errors.Add(ex.Message); }   // a column per place
-            return new Imported { Added = added, Updated = updated, Cats = cats, Errors = errors };
+            return new Imported { Added = added, Updated = updated, Cats = cats, Errors = errors, Left = left, RowsLeft = rowsLeft };
         }
         static string Num(string v) { return ShopJson.Digits(v ?? "").Replace(",", "").Replace("ج.م", "").Replace("جنيه", "").Replace("EGP", "").Replace("LE", "").Trim(); }
 
