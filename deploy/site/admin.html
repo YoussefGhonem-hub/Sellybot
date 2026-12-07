@@ -1596,7 +1596,7 @@
   var grFile = null;
   function growthFile() {
     return grFile = grFile || new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "admin-growth.js?v=22"; s.onload = ok; s.onerror = function () { grFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
+      var s = document.createElement("script"); s.src = "admin-growth.js?v=23"; s.onload = ok; s.onerror = function () { grFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
     });
   }
   function growth(kind, rootId) {
@@ -1639,10 +1639,10 @@
   var clFile = null;
   function loadCalls() {
     clFile = clFile || new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "admin-calls.js?v=1"; s.onload = ok; s.onerror = function () { clFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
+      var s = document.createElement("script"); s.src = "admin-calls.js?v=2"; s.onload = ok; s.onerror = function () { clFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
     });
     clFile.then(function () {
-      SbCalls.open($("clRoot"), { api: api, toast: toast, esc: esc, fmt: fmt, date: date, ago: ago, pgHtml: pgHtml, badge: clBadge, openStore: function (id) { openStore(id); } });
+      SbCalls.open($("clRoot"), { api: api, toast: toast, esc: esc, fmt: fmt, date: date, ago: ago, pgHtml: pgHtml, badge: clBadge, openStore: function (id) { openStore(id); }, msg: msgMerchants });
     }).catch(function (e) { toast(e.message, true); });
   }
 

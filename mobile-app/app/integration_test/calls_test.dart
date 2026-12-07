@@ -15,7 +15,7 @@ import 'package:sellybot/core/theme.dart';
 import 'package:sellybot/features/merchants/calls_screen.dart';
 import 'package:sellybot/main.dart' as app;
 import 'package:sellybot/router.dart';
-import 'package:sellybot/ui/kit.dart' show SearchBox;
+import 'package:sellybot/ui/kit.dart' show Api, JsonRead, SearchBox;
 
 const pass = String.fromEnvironment('SB_PASS');
 
@@ -152,10 +152,53 @@ void main() {
       await binding.takeScreenshot('calls-done-light');
 
       step('«↩️ رجّعه للقايمة»');
-      await t.tap(find.descendant(of: cards.first, matching: find.widgetWithText(OutlinedButton, '↩️ رجّعه للقايمة')));
+      // the bar under the list («علّم على اللي عايز تبعتلهم») can sit over the card's last row: bring the button up first
+      final back = find.descendant(of: cards.first, matching: find.widgetWithText(OutlinedButton, '↩️ رجّعه للقايمة'));
+      await t.ensureVisible(back);
+      await wait(t, 500);
+      await t.tap(back);
       await wait(t, 2500);
       await Badges.I.refresh();
       expect(Badges.I.n('calls'), waiting, reason: 'back on the list');
+
+      // one WhatsApp message to many (2026-12-07): a tick, «علّم على الكل» (every page), the bar → «رسالة للتجار» with the
+      // ready message made for them in the box and «📞 مقترحة» first
+      step('a tick on a card, the bar');
+      await t.tap(withText('⏳ مستنيين مكالمة').first);
+      await wait(t, 2500);
+      await t.drag(find.ancestor(of: cards.first, matching: find.byType(Scrollable)).first, const Offset(0, 3000));
+      await wait(t, 600);
+      final tick = find.descendant(of: cards.first, matching: find.byType(Checkbox));
+      await t.ensureVisible(tick);
+      await wait(t, 400);
+      await t.tap(tick);
+      await wait(t, 600);
+      expect(withText('معلّم على تاجر واحد').evaluate().isNotEmpty, isTrue, reason: 'the bar counts one');
+      expect(withText('✉️ ابعتلهم (').evaluate().isNotEmpty, isTrue);
+
+      step('«علّم على الكل»');
+      final ids = (await Api.I.sa('trial-calls', q: {'ids': '1', 'f': 'wait'})).l('ids').length;
+      say('with a number in «مستنيين مكالمة»: $ids');
+      await t.drag(find.ancestor(of: cards.first, matching: find.byType(Scrollable)).first, const Offset(0, 3000));
+      await wait(t, 600);
+      await t.tap(find.byKey(const ValueKey('calls-all')));
+      await wait(t, 2500);
+      String digits(String s) => s.replaceAllMapped(RegExp('[٠-٩]'), (m) => '${'٠١٢٣٤٥٦٧٨٩'.indexOf(m[0]!)}').replaceAll(RegExp(r'\D'), '');
+      final bar = textOf(withText('معلّم على').evaluate().first.widget); // a Text and the RichText under it both match
+      say('bar: $bar');
+      expect(digits(bar), '$ids', reason: 'every page, not only this one');
+      await binding.takeScreenshot('calls-ticked');
+
+      step('«✉️ ابعتلهم» → «رسالة للتجار»');
+      await t.tap(find.byKey(const ValueKey('calls-send')));
+      await wait(t, 3500);
+      expect(await waitFor(withText('📞 مقترحة للي محتاجين مكالمة')), isTrue, reason: 'its three ready messages first');
+      final box2 = find.byWidgetPredicate((w) => w is TextField && (w.controller?.text ?? '').contains('رد هنا بكلمة «ظبطهولي»'));
+      expect(box2, findsOneWidget, reason: '«🤝 نظبطهولك سوا» in the box');
+      expect(withText('معلّم على').evaluate().map((e) => textOf(e.widget)).any((x) => digits(x) == '$ids'), isTrue, reason: 'they come ticked');
+      await binding.takeScreenshot('calls-to-phones');
+      router.go('/merchants/calls');
+      await wait(t, 2500);
 
       step('dark');
       await t.tap(withText('⏳ مستنيين مكالمة').first);

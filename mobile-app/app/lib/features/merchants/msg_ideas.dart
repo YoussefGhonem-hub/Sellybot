@@ -24,6 +24,9 @@ const _ideas = <(String, String, String)>[
   ("🎨", "شكل الشات والمساعد (خطوات)", "أهلًا يا {المتجر} 👋\nخلّي الشات شبه متجرك، والمساعد يتكلم بطريقتك 🎨\n\nالخطوات:\n1️⃣ «🤖 الشات» ← «🎨 شكل الشات»: اختار ألوان متجرك وارفع اللوجو\n2️⃣ «🤖 الشات» ← «⚙️ المساعد»: سمّيه واختار أسلوبه في الرد\n3️⃣ «💬 جرّب مساعدك» واسأله زي ما زبونك هيسأل، وعدّل لحد ما يعجبك\n\nابدأ من هنا:\nhttps://sellybot.online/dashboard.html#look\n\nلو عايز رأينا في الشكل ابعتلنا هنا 🙏"),
   ("💬", "رأيك يهمنا", "أهلًا يا {المتجر} 👋\nمعاك فريق Sellybot.\n\nحبينا نطمّن عليك: إيه رأيك في Sellybot لحد دلوقتي؟ 🙏\nفيه حاجة مش عاجباك، أو حاجة نفسك نضيفها؟\n\nردّك هنا بيوصلنا إحنا مباشرة، وبنقرا كل رسالة 🧡"),
   ("🙋", "محتاج مساعدة؟", "أهلًا يا {المتجر} 👋\nلو واقف في أي خطوة: ربط الواتساب، رفع منتجاتك، أو ربط Shopify و EasyOrders، ابعتلنا هنا كلمة «ساعدني» وهنكلّمك ونخلّصها معاك خطوة بخطوة، ببلاش 💪"),
+  callIdea,
+  missedIdea,
+  afterIdea,
   rateIdea,
   ("📊", "الجديد: التحليلات", "أهلًا يا {المتجر} 👋\nفي لوحتك دلوقتي تاب «📊 التحليلات» في صفحة متجرك على Shopify أو EasyOrders أو WooCommerce 🎉\n\n• متجرك كسبان ولا خسران\n• أكتر منتجاتك بيعًا، وأحسن زباينك\n• هدف الشهر، ومبيعاتك آخر 12 شهر جنب بعض\n\nكل متجر بأرقامه لوحده. ادخل لوحتك وجرّبها، وقولنا رأيك 👇\nhttps://sellybot.online/dashboard.html#stats"),
   ("🎤", "المساعد بيسمع الفويس", "أهلًا يا {المتجر} 👋\nخبر حلو: مساعد متجرك بقى بيسمع الفويس نوت اللي زباينك بيبعتوها على الواتساب والمسنجر والإنستجرام وتيليجرام، ويرد عليها زي الرسالة المكتوبة 🎤\nفي كل الباقات، ومن غير ما تعمل أي حاجة."),
@@ -44,5 +47,18 @@ const rateIdea = ("⭐", "قيّم Sellybot (رأيهم)", "أهلًا {المت
 /// «📎 ابعتلنا ملفاتك» (2026-12-04): files sent back on Sellybot's WhatsApp go into «🎓 علّم مساعدك» by themselves (OwnerFiles.cs)
 const filesIdea = ("📎", "ابعتلنا ملفاتك (بتتضاف لوحدها)", "أهلًا يا {المتجر} 👋\nعشان المساعد يرد على زباينك صح، لازم يعرف منتجاتك وأسعارك 📚\n\nأسهل طريقة: ابعت الملفات اللي عندك هنا على الشات ده، من نفس رقمك 📎\n• قايمة الأسعار أو الكتالوج (Excel أو PDF أو Word)\n• الشحن والاستبدال والأسئلة اللي بتتكرر\n\nكل ملف بيتضاف لمساعدك في ساعتها وهيوصلك رد بالنتيجة، وتقدر تبعت ملفات تانية في أي وقت. ابعت الملف نفسه مش صورة له.\n\n🏪 لو عندك «متجري»: اكتبلي «ابعتلي ملف المنتجات» وهبعتلك ملف Excel تملاه وتبعتهولي، ومنتجاتك تترفع على متجرك على طول.\n\nأو ضيفها من لوحتك:\nhttps://sellybot.online/dashboard.html#data");
 
-/// a ready message by its key, for a screen that opens «أرقام التجار» with it (/merchants/phones?idea=rate; the funnel's «files»)
-String? ideaText(String key) => switch (key) { 'rate' => rateIdea.$3 + appLinks, 'files' => filesIdea.$3 + appLinks, _ => null };
+/// «📞 تجارب محتاجة مكالمة» (calls_screen.dart, 2026-12-07): the ticked merchants come with ?idea=calls (or calls-done from «اتكلّموا»),
+/// these three are shown first («مقترحة») and the one that fits goes in the box; «ظبطهولي» = TrialCalls.Intercept. Same text as the web.
+const callIdea = ("🤝", "نظبطهولك سوا (مكالمة)", "أهلًا يا {المتجر} 👋\nمعاك فريق Sellybot. شفنا إنك بدأت تجربتك المجانية، والمساعد لسه مش مربوط بأي قناة عشان يرد على زباينك 🙏\n\nتحب نكلّمك 5 دقايق ونظبطه سوا وانت معانا؟\n✅ نضيف منتجاتك وأسعارك\n✅ نربط رقم واتساب متجرك أو صفحتك\n✅ ونجرّب المساعد قدامك لحد ما يرد صح\n\nرد هنا بكلمة «ظبطهولي» وقولنا الوقت اللي يناسبك، وهنكلّمك 📞");
+const missedIdea = ("☎️", "حاولنا نكلّمك", "أهلًا يا {المتجر} 👋\nمعاك فريق Sellybot، حاولنا نكلّمك عشان نظبطلك المساعد سوا، بس ماعرفناش نوصلك 📞\n\nقولنا هنا الوقت اللي يناسبك ونكلّمك فيه.\n\nولو تحب تبدأ لوحدك، دي أهم خطوتين:\n1️⃣ ابعتلنا ملف منتجاتك وأسعارك هنا على الشات ده (Excel أو PDF أو Word)، وبيتضاف لمساعدك 📎\n2️⃣ اربط رقم واتساب متجرك (دقيقة بالكود):\nhttps://sellybot.online/dashboard.html#wa\n\nمستنيين ردك 🙏");
+const afterIdea = ("🙌", "بعد المكالمة (اللينكات)", "أهلًا يا {المتجر} 👋\nشكرًا على وقتك في المكالمة 🙏 ودي اللينكات اللي اتكلمنا عليها:\n\n📚 بيانات متجرك (المنتجات والأسعار والشحن):\nhttps://sellybot.online/dashboard.html#data\n\n📲 ربط واتساب متجرك:\nhttps://sellybot.online/dashboard.html#wa\n\n💬 ربط الماسنجر والإنستجرام:\nhttps://sellybot.online/dashboard.html#social\n\n🤖 وبعدها جرّب مساعدك من «🤖 الشات» ← «💬 جرّب مساعدك» واسأله زي ما زبونك هيسأل.\n\nلو وقفت في أي حاجة ابعتلنا هنا وهنكمّلها معاك 💪");
+final callIdeas = [for (final x in [callIdea, missedIdea, afterIdea]) (x.$1, x.$2, x.$3 + appLinks)];
+
+/// a ready message by its key, for a screen that opens «أرقام التجار» with it (/merchants/phones?idea=rate; the funnel's «files»; calls)
+String? ideaText(String key) => switch (key) {
+      'rate' => rateIdea.$3 + appLinks,
+      'files' => filesIdea.$3 + appLinks,
+      'calls' => callIdea.$3 + appLinks,
+      'calls-done' => afterIdea.$3 + appLinks,
+      _ => null
+    };

@@ -134,8 +134,10 @@
   function canSend(m) { return !!m.phone && !m.optOut; }
 
   var ideaWant = "";   // a ready message to put in the box once the page is drawn («⭐ آراء التجار» → «ابعت للتجار رسالة التقييم»)
+  var sug = "";   // «calls» / «calls-done»: the merchants came from «📞 تجارب محتاجة مكالمة», its ready messages go first («مقترحة»)
+  var CALL_IDEAS = ["🤝", "☎️", "🙌"];
   function phones(root, h, preset, idea) {
-    H = h; css(); ideaWant = idea || "";
+    H = h; css(); ideaWant = idea || ""; sug = /^calls/.test(ideaWant) ? ideaWant : "";
     if (preset) { pick = {}; preset.forEach(function (id) { pick[id] = true; }); mpF = "all"; }
     root.innerHTML = '<div class="card"><div class="skel"></div></div>';
     load().then(function () { drawPhones(root); }).catch(function (x) { H.toast(x.message, true); });
@@ -159,6 +161,10 @@
     ["🎨", "شكل الشات والمساعد (خطوات)", "أهلًا يا {المتجر} 👋\nخلّي الشات شبه متجرك، والمساعد يتكلم بطريقتك 🎨\n\nالخطوات:\n1️⃣ «🤖 الشات» ← «🎨 شكل الشات»: اختار ألوان متجرك وارفع اللوجو\n2️⃣ «🤖 الشات» ← «⚙️ المساعد»: سمّيه واختار أسلوبه في الرد\n3️⃣ «💬 جرّب مساعدك» واسأله زي ما زبونك هيسأل، وعدّل لحد ما يعجبك\n\nابدأ من هنا:\nhttps://sellybot.online/dashboard.html#look\n\nلو عايز رأينا في الشكل ابعتلنا هنا 🙏"],
     ["💬", "رأيك يهمنا", "أهلًا يا {المتجر} 👋\nمعاك فريق Sellybot.\n\nحبينا نطمّن عليك: إيه رأيك في Sellybot لحد دلوقتي؟ 🙏\nفيه حاجة مش عاجباك، أو حاجة نفسك نضيفها؟\n\nردّك هنا بيوصلنا إحنا مباشرة، وبنقرا كل رسالة 🧡"],
     ["🙋", "محتاج مساعدة؟", "أهلًا يا {المتجر} 👋\nلو واقف في أي خطوة: ربط الواتساب، رفع منتجاتك، أو ربط Shopify و EasyOrders، ابعتلنا هنا كلمة «ساعدني» وهنكلّمك ونخلّصها معاك خطوة بخطوة، ببلاش 💪"],
+    // «📞 تجارب محتاجة مكالمة» (admin-calls.js, 2026-12-07): shown first («مقترحة») when the ticked merchants come from there; «ظبطهولي» = TrialCalls.Intercept
+    ["🤝", "نظبطهولك سوا (مكالمة)", "أهلًا يا {المتجر} 👋\nمعاك فريق Sellybot. شفنا إنك بدأت تجربتك المجانية، والمساعد لسه مش مربوط بأي قناة عشان يرد على زباينك 🙏\n\nتحب نكلّمك 5 دقايق ونظبطه سوا وانت معانا؟\n✅ نضيف منتجاتك وأسعارك\n✅ نربط رقم واتساب متجرك أو صفحتك\n✅ ونجرّب المساعد قدامك لحد ما يرد صح\n\nرد هنا بكلمة «ظبطهولي» وقولنا الوقت اللي يناسبك، وهنكلّمك 📞"],
+    ["☎️", "حاولنا نكلّمك", "أهلًا يا {المتجر} 👋\nمعاك فريق Sellybot، حاولنا نكلّمك عشان نظبطلك المساعد سوا، بس ماعرفناش نوصلك 📞\n\nقولنا هنا الوقت اللي يناسبك ونكلّمك فيه.\n\nولو تحب تبدأ لوحدك، دي أهم خطوتين:\n1️⃣ ابعتلنا ملف منتجاتك وأسعارك هنا على الشات ده (Excel أو PDF أو Word)، وبيتضاف لمساعدك 📎\n2️⃣ اربط رقم واتساب متجرك (دقيقة بالكود):\nhttps://sellybot.online/dashboard.html#wa\n\nمستنيين ردك 🙏"],
+    ["🙌", "بعد المكالمة (اللينكات)", "أهلًا يا {المتجر} 👋\nشكرًا على وقتك في المكالمة 🙏 ودي اللينكات اللي اتكلمنا عليها:\n\n📚 بيانات متجرك (المنتجات والأسعار والشحن):\nhttps://sellybot.online/dashboard.html#data\n\n📲 ربط واتساب متجرك:\nhttps://sellybot.online/dashboard.html#wa\n\n💬 ربط الماسنجر والإنستجرام:\nhttps://sellybot.online/dashboard.html#social\n\n🤖 وبعدها جرّب مساعدك من «🤖 الشات» ← «💬 جرّب مساعدك» واسأله زي ما زبونك هيسأل.\n\nلو وقفت في أي حاجة ابعتلنا هنا وهنكمّلها معاك 💪"],
     // «⭐ آراء التجار» (SellyReviews.cs): {لينك التقييم} = each merchant's own link to rate Sellybot on reviews.html, no sign-in
     ["⭐", "قيّم Sellybot (رأيهم)", "أهلًا {المتجر} 👋\nإحنا فريق Sellybot، ورأيك يهمنا جدًا ⭐\nقيّم تجربتك معانا في دقيقة: اختار من 1 لـ 5 نجوم واكتب كلمتين عن تجربتك، ولو حابب ماتظهرش اسمك عادي جدًا 🙈\n👈 قيّمنا من هنا:\n{لينك التقييم}\nأو رد على الرسالة دي هنا برقم من 1 لـ 5 ورأيك، وأنا أسجّله على طول ✍️\nرأيك بيساعدنا نحسّن Sellybot، وبيساعد تجار تانيين يعرفوا هو بيعمل إيه بجد. شكرًا ليك 🙏"],
     ["📊", "الجديد: التحليلات", "أهلًا يا {المتجر} 👋\nفي لوحتك دلوقتي تاب «📊 التحليلات» في صفحة متجرك على Shopify أو EasyOrders أو WooCommerce 🎉\n\n• متجرك كسبان ولا خسران\n• أكتر منتجاتك بيعًا، وأحسن زباينك\n• هدف الشهر، ومبيعاتك آخر 12 شهر جنب بعض\n\nكل متجر بأرقامه لوحده. ادخل لوحتك وجرّبها، وقولنا رأيك 👇\nhttps://sellybot.online/dashboard.html#stats"],
@@ -187,7 +193,8 @@
         '<div class="card anim"><h3>✉️ رسالة للتجار على الواتساب</h3>' +
           '<p class="sub">بتطلع من رقم واتساب Sellybot نفسه' + (s.number ? ' (<span class="ltr" dir="ltr">+' + e(s.number) + '</span>)' : '') + '. اكتب الرسالة، علّم على التجار تحت، ودوس «ابعت».</p>' +
           (s.cant ? '<div class="warn-bar" style="margin:10px 0">📵 رقم Sellybot مش جاهز: ' + e(s.cant) + ' <button class="btn sm" type="button" id="mpWa">افتح سيرفر الواتساب</button></div>' : '') +
-          '<div class="gr-ideas" role="group" aria-label="رسايل جاهزة"><b>💡 رسايل جاهزة:</b>' + MP_IDEAS.map(function (x, i) { return '<button type="button" class="gr-idea" data-idea="' + i + '">' + x[0] + ' ' + e(x[1]) + '</button>'; }).join("") + '</div>' +
+          (sug ? '<div class="gr-ideas gr-sug" role="group" aria-label="مقترحة للي محتاجين مكالمة"><b>📞 مقترحة للي محتاجين مكالمة:</b>' + CALL_IDEAS.map(function (k) { var i = MP_IDEAS.findIndex(function (x) { return x[0] === k; }); return '<button type="button" class="gr-idea" data-idea="' + i + '">' + MP_IDEAS[i][0] + ' ' + e(MP_IDEAS[i][1]) + '</button>'; }).join("") + '</div>' : '') +
+          '<div class="gr-ideas" role="group" aria-label="رسايل جاهزة"><b>' + (sug ? "💡 رسايل تانية:" : "💡 رسايل جاهزة:") + '</b>' + MP_IDEAS.map(function (x, i) { return '<button type="button" class="gr-idea" data-idea="' + i + '">' + x[0] + ' ' + e(x[1]) + '</button>'; }).join("") + '</div>' +
           '<label for="mpText">الرسالة</label><textarea id="mpText" class="gr-ta" maxlength="' + (L.maxText || 900) + '" placeholder="أهلًا {المتجر} 👋 …"></textarea>' +
           '<div class="hint">اكتب <b>{المتجر}</b> ويتحط مكانها اسم متجر كل تاجر، و<b>{لينك التقييم}</b> ويتحط مكانها لينك كل تاجر يقيّم Sellybot من غير ما يدخل حسابه. <span id="mpLen"></span></div>' +
           '<div class="gr-prev" id="mpPrev" hidden></div>' +
@@ -208,14 +215,15 @@
     try { ta.value = sessionStorage.getItem("gr-text") || ""; } catch (x) { }
     ta.oninput = function () { try { sessionStorage.setItem("gr-text", ta.value); } catch (x) { } preview(root); };
     var lastIdea = "";
-    root.querySelector(".gr-ideas").onclick = async function (ev) {
+    var pickIdea = async function (ev) {
       var b = ev.target.closest("[data-idea]"); if (!b) return;
       var x = MP_IDEAS[+b.dataset.idea], t = x[2];
       if (ta.value.trim() && ta.value !== lastIdea && !(await window.sbConfirm("الرسالة اللي كاتبها هتتشال وتتحط مكانها «" + x[1] + "».", { title: "تحط الرسالة الجاهزة؟", ok: "حطها", no: "لأ" }))) return;
       ta.value = lastIdea = t; ta.oninput(); ta.focus();
       var at = t.indexOf("["), to = t.indexOf("]"); if (at >= 0 && to > at) ta.setSelectionRange(at, to + 1); else ta.setSelectionRange(0, 0);
-      root.querySelectorAll(".gr-idea").forEach(function (y) { y.classList.toggle("on", y === b); });
+      root.querySelectorAll(".gr-idea").forEach(function (y) { y.classList.toggle("on", y.dataset.idea === b.dataset.idea); });
     };
+    root.querySelectorAll(".gr-ideas").forEach(function (g) { g.onclick = pickIdea; });
     preview(root);
     if (root.querySelector("#mpWa")) root.querySelector("#mpWa").onclick = function () { H.go("wa"); };
     root.querySelector("#mpQ").oninput = function () { mpPage = 1; rows(root); };
@@ -238,6 +246,7 @@
     };
     rows(root); now(root); hist(root);
     if (ideaWant === "rate") { ideaWant = ""; var ri = MP_IDEAS.findIndex(function (x) { return x[2].indexOf("{لينك التقييم}") >= 0; }), rb = root.querySelector('[data-idea="' + ri + '"]'); if (rb) rb.click(); }
+    if (/^calls/.test(ideaWant)) { var ck = ideaWant === "calls-done" ? "🙌" : "🤝"; ideaWant = ""; var cb = root.querySelector('[data-idea="' + MP_IDEAS.findIndex(function (x) { return x[0] === ck; }) + '"]'); if (cb) cb.click(); }   // «📞 تجارب محتاجة مكالمة»
     if (ideaWant === "files") { ideaWant = ""; var fi = MP_IDEAS.findIndex(function (x) { return x[0] === "📎"; }), fb = root.querySelector('[data-idea="' + fi + '"]'); if (fb) fb.click(); }   // the funnel's «📚 بس ضافوا داتا»
   }
 

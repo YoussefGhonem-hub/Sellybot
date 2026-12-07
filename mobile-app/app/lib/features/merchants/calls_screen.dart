@@ -6,6 +6,9 @@
 //   GET superadmin.ashx?action=trial-calls&f=wait|asked|done&q=&page=  (10 a page from the server, the counts follow the search)
 //   POST trial-call {id, do: done|undo|note, note, f, q, page}  (answers the page again)
 // A new «ظبطهولي» arrives live as an event of type "setup" (AdminApp.cs): the list loads again.
+// One WhatsApp message to many (the user, 2026-12-07, like the web): a tick on each card with a number, «علّم على الكل» (everyone in
+// this tab and search, on every page: trial-calls&ids=1) and a bar under the list → «رسالة للتجار» (/merchants/phones?ids=&idea=calls,
+// calls-done from «اتكلّموا») with them ticked and the ready messages made for them first (msg_ideas.dart callIdeas).
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
@@ -38,6 +41,8 @@ class _TrialCallsScreenState extends State<TrialCallsScreen> {
   int seq = 0;
   StreamSubscription<Json>? sub;
   final scroll = ScrollController();
+  final pick = <int>{};   // ticked stores, kept across pages and searches (not across tabs)
+  List<int>? allIds;   // this tab + search, every page (trial-calls&ids=1), fetched on the first «علّم على الكل»
 
   @override
   void initState() {
@@ -146,6 +151,7 @@ class _TrialCallsScreenState extends State<TrialCallsScreen> {
             onChanged: (v) {
               q = v;
               page = 1;
+              allIds = null;
               load(top: true);
             },
           ),
@@ -160,12 +166,56 @@ class _TrialCallsScreenState extends State<TrialCallsScreen> {
             if (v == f) return;
             f = v;
             page = 1;
+            pick.clear();
+            allIds = null;
             load(fresh: true);
           },
         ),
         SizedBox(height: 6, child: loading && data != null ? const Align(alignment: Alignment.bottomCenter, child: LinearProgressIndicator(minHeight: 2)) : null),
         Expanded(child: _body(context)),
+        if (data != null) _selBar(context),
       ]),
+    );
+  }
+
+  /// «علّم على الكل»: everyone in this tab and search who has a number, on every page
+  Future<void> _all(bool on) async {
+    try {
+      allIds ??= (await Api.I.sa('trial-calls', q: {'ids': '1', 'f': f, if (q.trim().isNotEmpty) 'q': q.trim()})).l('ids').whereType<num>().map((x) => x.toInt()).toList();
+      if (!mounted) return;
+      setState(() => on ? pick.addAll(allIds!) : pick.removeAll(allIds!));
+      if (on && allIds!.isEmpty) toast(context, 'محدش في القايمة دي عنده رقم موبايل.', error: true);
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
+  /// the bar under the list: how many are ticked (from every page), «شيل العلامات», «✉️ ابعتلهم» (→ «رسالة للتجار» with them ticked)
+  Widget _selBar(BuildContext context) {
+    final s = Sb.of(context);
+    final k = pick.length;
+    return Material(
+      color: s.card,
+      elevation: 8,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: Row(children: [
+            Expanded(
+              child: Text(k == 0 ? 'علّم على اللي عايز تبعتلهم رسالة واتساب واحدة، وهتلاقي رسايل جاهزة ليهم' : k == 1 ? 'معلّم على تاجر واحد' : k == 2 ? 'معلّم على تاجرين' : 'معلّم على ${fmt(k)} تجار',
+                  style: TextStyle(fontWeight: k == 0 ? FontWeight.w400 : FontWeight.w700, color: k == 0 ? s.muted : s.ink, fontSize: k == 0 ? 13 : 14)),
+            ),
+            if (k > 0) TextButton(onPressed: () => setState(pick.clear), child: const Text('شيل العلامات')),
+            const SizedBox(width: 4),
+            FilledButton(
+              key: const ValueKey('calls-send'),
+              onPressed: k == 0 ? null : () => context.push('/merchants/phones?ids=${pick.join(',')}&idea=${f == 'done' ? 'calls-done' : 'calls'}'),
+              child: Text(k == 0 ? '✉️ ابعت رسالة' : '✉️ ابعتلهم (${fmt(k)})'),
+            ),
+          ]),
+        ),
+      ),
     );
   }
 
@@ -179,6 +229,18 @@ class _TrialCallsScreenState extends State<TrialCallsScreen> {
     final kids = <Widget>[
       Note('اللي بدأوا «المجانية» في آخر ${fmt(d.i('hours', 72))} ساعة ولسه مربطوش أي قناة، واللي ردّوا «ظبطهولي» على واتساب Sellybot (فوق، بعلامة «🙋 طلب مساعدة»). '
           'كلّمهم وظبطلهم المساعد سوا، وبعدها دوس «✓ اتكلمت معاه».'),
+      if (l.isNotEmpty)
+        CheckboxListTile(
+          key: const ValueKey('calls-all'),
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          dense: true,
+          value: allIds != null && allIds!.isNotEmpty && allIds!.every(pick.contains),
+          onChanged: (v) => _all(v == true),
+          title: const Text('علّم على الكل', style: TextStyle(fontSize: 14)),
+          subtitle: Text('كل اللي في «${_fLabel[f]}»${q.trim().isNotEmpty ? ' المطابقين للبحث' : ''} وعندهم رقم${d.i('pages', 1) > 1 ? '، في كل الصفحات' : ''}',
+              style: TextStyle(color: Sb.of(context).muted, fontSize: 12)),
+        ),
       if (l.isEmpty)
         CardBox(
             child: q.trim().isNotEmpty
@@ -227,9 +289,21 @@ class _TrialCallsScreenState extends State<TrialCallsScreen> {
     final when = r.s('trialAt').isNotEmpty ? 'بدأ التجربة ${ago(r.s('trialAt'))}' : r.s('plan').isNotEmpty ? 'باقة «${r.s('plan')}»' : 'لسه مااختارش «المجانية»';
     return CardBox(
       key: ValueKey('cl-${r.i('id')}'),
-      border: asked ? s.warn.withValues(alpha: .6) : null,
+      border: pick.contains(r.i('id')) ? s.brand : asked ? s.warn.withValues(alpha: .6) : null,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          SizedBox(
+            width: 24,
+            height: 24,
+            child: Tooltip(
+              message: phone.isEmpty ? 'مالوش رقم موبايل' : 'علّم على «${r.s('name')}»',
+              child: Checkbox(
+                key: ValueKey('calls-pick-${r.i('id')}'),
+                value: phone.isNotEmpty && pick.contains(r.i('id')),
+                onChanged: phone.isEmpty ? null : (v) => setState(() => v == true ? pick.add(r.i('id')) : pick.remove(r.i('id'))),
+              ),
+            ),
+          ),
           InkWell(
             onTap: () => context.push('/stores/${r.i('id')}'),
             child: Text(r.s('name'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),

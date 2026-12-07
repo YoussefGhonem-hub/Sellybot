@@ -3,12 +3,16 @@
 // then the trials of the last 72 hours with no channel linked. Each row: the store, the owner's number, how long the trial has run,
 // what they did (data, channel, where they signed up), and «📞 اتصل» / «💬 واتساب» (from the admin's own phone, a ready text) /
 // «📱 ابعتله من رقم Sellybot» (store-wa) / «✓ اتكلمت معاه» (moves it to «اتكلّموا» with the admin's name and time, a note optional).
+// One WhatsApp message to many (the user, 2026-12-07): a tick on each card with a number, «علّم على الكل» (everyone in this tab and
+// search, on every page: trial-calls&ids=1) and a bar under the list → «أرقام التجار» with them ticked and a ready message made for
+// them («🤝 نظبطهولك سوا», or «🙌 بعد المكالمة» from «اتكلّموا»), sent from Sellybot's number at the safe pace like every message there.
 // GET trial-calls&f=wait|asked|done&q=&page= (10 a page from the server), POST trial-call {id, do: done|undo|note, note, f, q, page}.
-//   SbCalls.open(root, H)   H = admin.html's helpers: api, toast, esc, fmt, date, ago, pgHtml, openStore, badge(waiting, asked)
+//   SbCalls.open(root, H)   H = admin.html's helpers: api, toast, esc, fmt, date, ago, pgHtml, openStore, badge(waiting, asked), msg(ids, idea)
 // The phone app's twin: mobile-app/app/lib/features/merchants/calls_screen.dart
 (function () {
   "use strict";
   var H, root, f = "wait", q = "", page = 1, data = null, qT = null;
+  var pick = {}, allIds = null;   // the ticked stores (kept across pages and searches, not across tabs); this tab + search's ids from the server
   var KINDS = [["wait", "⏳ مستنيين مكالمة"], ["asked", "🙋 طلبوا «ظبطهولي»"], ["done", "✓ اتكلّموا"]];
   var SRC = { fb: "📣 إعلان فيسبوك/إنستجرام", web: "🌐 الموقع", wa: "💬 واتساب Sellybot", app: "📱 الأبلكيشن", old: "قبل ما نعرف المصدر" };
   var CSS = '' +
@@ -23,7 +27,8 @@
     '[data-theme=dark] .cl-c.ok{background:#173726;color:#8be0ad}[data-theme=dark] .cl-c.no{background:#3d1714;color:#f19a90}' +
     '.cl-note{font-size:13.5px;line-height:1.7;background:var(--soft);border-radius:10px;padding:7px 10px;white-space:pre-wrap;overflow-wrap:anywhere}' +
     '.cl-b{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}.cl-b a.btn{text-decoration:none}' +
-    '.cl-empty{text-align:center;color:var(--muted);padding:30px 10px}.cl-empty b{display:block;font-size:34px}';
+    '.cl-empty{text-align:center;color:var(--muted);padding:30px 10px}.cl-empty b{display:block;font-size:34px}' +
+    '.cl-all{display:flex;gap:9px;align-items:center;font-size:14px;cursor:pointer;width:max-content;max-width:100%}.cl-all small{color:var(--muted)}.cl-it.on{border-color:var(--brand);box-shadow:0 0 0 2px color-mix(in srgb,var(--brand) 22%,transparent)}';
 
   function e(s) { return H.esc(s); }
   function css() { if (document.getElementById("clCss")) return; var s = document.createElement("style"); s.id = "clCss"; s.textContent = CSS; document.head.appendChild(s); }
@@ -41,22 +46,48 @@
       }).join("") + '</div>' +
         '<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
         '<input type="search" id="clQ" placeholder="اسم المتجر، المعرّف، الإيميل، أو الموبايل" aria-label="دوّر في القايمة" value="' + e(q) + '"></div></div>' +
+      (d.total ? '<label class="cl-all"><input type="checkbox" class="st-ck" id="clAll"> <span>علّم على الكل <small>(كل اللي في «' + e(KINDS.filter(function (k) { return k[0] === f; })[0][1]) + '»' + (q ? " المطابقين للبحث" : "") + ' وعندهم رقم' + ((d.pages || 1) > 1 ? "، في كل الصفحات" : "") + ')</small></span></label>' : "") +
       '<div class="cl-list" id="clList">' + (d.rows.length ? d.rows.map(item).join("") : '<div class="card cl-empty" style="grid-column:1/-1"><b>' + (q ? "🔍" : f === "done" ? "📞" : "🎉") + "</b>" +
         (q ? "مفيش حد مطابق للبحث." : f === "done" ? "لسه محدش اتعلّم عليه «اتكلمت معاه»." : f === "asked" ? "محدش طالب «ظبطهولي» ومستني دلوقتي." : "مفيش تجارب جديدة مستنية مكالمة دلوقتي 👌") + "</div>") + "</div>" +
-      '<div class="st-pg" id="clPg">' + H.pgHtml(d.page || 1, d.pages || 1, d.total || 0, function (k) { return H.fmt(k) + " تاجر"; }) + "</div>";
-    root.querySelector("#clSeg").onclick = function (ev) { var b = ev.target.closest("[data-f]"); if (!b || b.dataset.f === f) return; f = b.dataset.f; page = 1; load(); };
+      '<div class="st-pg" id="clPg">' + H.pgHtml(d.page || 1, d.pages || 1, d.total || 0, function (k) { return H.fmt(k) + " تاجر"; }) + "</div>" +
+      '<div class="st-sel" id="clSel"><b id="clSelN"></b><span class="space"></span><button class="btn ghost sm" type="button" id="clClear" hidden>شيل العلامات</button><button class="btn" type="button" id="clSend" disabled>✉️ ابعتلهم رسالة واتساب</button></div>';
+    root.querySelector("#clSeg").onclick = function (ev) { var b = ev.target.closest("[data-f]"); if (!b || b.dataset.f === f) return; f = b.dataset.f; page = 1; pick = {}; allIds = null; load(); };
     var qi = root.querySelector("#clQ");
-    qi.oninput = function () { clearTimeout(qT); qT = setTimeout(function () { q = qi.value.trim(); page = 1; load(true); }, 350); };
+    qi.oninput = function () { clearTimeout(qT); qT = setTimeout(function () { q = qi.value.trim(); page = 1; allIds = null; load(true); }, 350); };
+    root.querySelectorAll("[data-pick]").forEach(function (c) { c.onchange = function () { if (c.checked) pick[c.dataset.pick] = true; else delete pick[c.dataset.pick]; selBar(); }; });
+    var all = root.querySelector("#clAll");
+    if (all) all.onchange = async function () {
+      var on = all.checked; all.disabled = true;
+      try {
+        if (!allIds) allIds = (await H.api("trial-calls", null, "&ids=1&f=" + f + (q ? "&q=" + encodeURIComponent(q) : ""))).ids || [];
+        allIds.forEach(function (id) { if (on) pick[id] = true; else delete pick[id]; });
+        if (on && !allIds.length) H.toast("محدش في القايمة دي عنده رقم موبايل.", true);
+      } catch (x) { H.toast(x.message, true); }
+      all.disabled = false; ticks(); selBar();
+    };
+    root.querySelector("#clClear").onclick = function () { pick = {}; ticks(); selBar(); };
+    root.querySelector("#clSend").onclick = function () { var ids = Object.keys(pick).map(Number); if (ids.length) H.msg(ids, f === "done" ? "calls-done" : "calls"); };
+    selBar();
     root.querySelector("#clPg").onclick = function (ev) { var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return; page = +b.dataset.pg; load(); root.scrollIntoView({ behavior: "smooth", block: "start" }); };
     root.querySelectorAll("[data-act]").forEach(function (b) { b.onclick = function () { act(b, b.dataset.act, find(+b.dataset.id)); }; });
     root.querySelectorAll("[data-store]").forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); H.openStore(+a.dataset.store); }; });
   }
   function find(id) { return data.rows.filter(function (r) { return r.id === id; })[0]; }
+  function ticks() { root.querySelectorAll("[data-pick]").forEach(function (c) { c.checked = !!pick[c.dataset.pick]; }); }
+  // the bar under the list: how many are ticked (from every page), «شيل العلامات», «✉️ ابعتلهم رسالة واتساب»
+  function selBar() {
+    var k = Object.keys(pick).length;
+    root.querySelector("#clSelN").innerHTML = k ? (k === 1 ? "معلّم على تاجر واحد" : k === 2 ? "معلّم على تاجرين" : "معلّم على " + H.fmt(k) + " تجار") : '<span style="font-weight:400;color:var(--muted)">علّم على اللي عايز تبعتلهم رسالة واتساب واحدة، وهتلاقي رسايل جاهزة ليهم</span>';
+    root.querySelector("#clClear").hidden = !k;
+    var s = root.querySelector("#clSend"); s.disabled = !k; s.textContent = k ? "✉️ ابعتلهم رسالة واتساب (" + H.fmt(k) + ")" : "✉️ ابعتلهم رسالة واتساب";
+    root.querySelectorAll(".cl-it[data-row]").forEach(function (a) { a.classList.toggle("on", !!pick[a.dataset.row]); });
+    var all = root.querySelector("#clAll"); if (all) all.checked = !!(allIds && allIds.length && allIds.every(function (id) { return pick[id]; }));
+  }
 
   function item(r) {
     var ch = [r.wa && "واتساب", r.fb && "مسنجر", r.ig && "إنستجرام", r.tg && "تيليجرام"].filter(Boolean);
     var done = !!r.doneAt && !r.asked;
-    var head = '<div class="cl-h"><a data-store="' + r.id + '" href="#"><b>' + e(r.name) + "</b></a>" +
+    var head = '<div class="cl-h"><input type="checkbox" class="st-ck" data-pick="' + r.id + '"' + (r.phone ? (pick[r.id] ? " checked" : "") + ' aria-label="علّم على «' + e(r.name) + '»"' : ' disabled title="مالوش رقم موبايل" aria-label="«' + e(r.name) + '» مالوش رقم موبايل"') + '><a data-store="' + r.id + '" href="#"><b>' + e(r.name) + "</b></a>" +
       (r.asked ? '<span class="pill warn" title="' + e(H.date(r.askedAt)) + '">🙋 طلب مساعدة · ' + e(H.ago(r.askedAt)) + (r.asks > 1 ? " · " + H.fmt(r.asks) + " مرات" : "") + "</span>" : "") +
       (done ? '<span class="pill ok">✓ اتكلمنا · ' + e(r.doneBy) + " · " + e(H.ago(r.doneAt)) + "</span>" : "") + "</div>";
     var meta = '<div class="cl-m">' + (r.phone ? '📱 <span class="ltr">' + e(local(r.phone)) + "</span> · " : "") +

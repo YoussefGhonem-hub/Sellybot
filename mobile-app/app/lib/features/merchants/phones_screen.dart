@@ -222,16 +222,28 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
 
   String lastIdea = '';
 
-  /// «💡 رسايل جاهزة» (msg_ideas.dart, the web's MP_IDEAS): a tap puts one in the box
+  /// «💡 رسايل جاهزة» (msg_ideas.dart, the web's MP_IDEAS): a tap puts one in the box. From «📞 تجارب محتاجة مكالمة» (?idea=calls or
+  /// calls-done) its three messages come first, as «مقترحة» (msg_ideas.dart callIdeas)
   Widget _ideas(BuildContext context) {
     final s = Sb.of(context);
+    final sug = widget.idea.startsWith('calls');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('💡 رسايل جاهزة', style: TextStyle(color: s.muted, fontSize: 13)),
+      if (sug) ...[
+        Text('📞 مقترحة للي محتاجين مكالمة', style: TextStyle(color: s.muted, fontSize: 13)),
+        const SizedBox(height: 6),
+        _ideaRow(context, callIdeas),
+        const SizedBox(height: 10),
+      ],
+      Text(sug ? '💡 رسايل تانية' : '💡 رسايل جاهزة', style: TextStyle(color: s.muted, fontSize: 13)),
       const SizedBox(height: 6),
-      SingleChildScrollView(
+      _ideaRow(context, msgIdeas),
+    ]);
+  }
+
+  Widget _ideaRow(BuildContext context, List<(String, String, String)> ideas) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(children: [
-          for (final x in msgIdeas)
+          for (final x in ideas)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 6),
               child: ChoiceChip(
@@ -251,9 +263,7 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
               ),
             ),
         ]),
-      ),
-    ]);
-  }
+      );
 
   Widget _preview(BuildContext context, Json? first) {
     final s = Sb.of(context);

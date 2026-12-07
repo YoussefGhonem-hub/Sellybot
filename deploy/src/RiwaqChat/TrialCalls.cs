@@ -208,8 +208,9 @@ SELECT @@ROWCOUNT;", "@s", st.Id, "@now", now, "@h", AskHours, "@p", (object)pho
             return l;
         }
 
-        // GET trial-calls&f=wait|asked|done&q=&page=  (brief=1: the counts only)
-        public static Dictionary<string, object> Page(SqlConnection c, string f, string q, int page, bool brief = false)
+        // GET trial-calls&f=wait|asked|done&q=&page=  (brief=1: the counts only; ids=1: every store in this filter and search that has the
+        // owner's number, on every page, for «علّم على الكل» → «أرقام التجار» with a ready message)
+        public static Dictionary<string, object> Page(SqlConnection c, string f, string q, int page, bool brief = false, bool allIds = false)
         {
             int waiting, asked; long last; Counts(c, out waiting, out asked, out last);
             if (brief) return new Dictionary<string, object> { { "waiting", waiting }, { "asked", asked } };
@@ -222,6 +223,14 @@ SELECT @@ROWCOUNT;", "@s", st.Id, "@now", now, "@h", AskHours, "@p", (object)pho
             string search = q.Length == 0 ? "1=1" : "(s.Name LIKE @q OR s.Slug LIKE @q OR s.OwnerEmail LIKE @q" + (digits.Length >= 4 ? " OR s.OwnerPhone LIKE @d" : "") + ")";
             var args = Args(now).Concat(new object[] { "@q", like, "@d", "%" + digits + "%" }).ToArray();
             string from = " FROM dbo.Stores s LEFT JOIN dbo.TrialCalls t ON t.StoreId = s.Id WHERE " + BaseSql + " AND " + search;
+            string which = f == "asked" ? AskedSql : f == "done" ? DoneSql : WaitSql;
+            if (allIds)
+            {
+                var ids = new List<int>();
+                using (var cmd = Db.Cmd(c, "SELECT TOP 3000 s.Id" + from + " AND " + which + " AND ISNULL(s.OwnerPhone, '') <> '' ORDER BY s.Id DESC", args))
+                using (var r = cmd.ExecuteReader()) while (r.Read()) ids.Add(r.GetInt32(0));
+                return new Dictionary<string, object> { { "ids", ids }, { "f", f }, { "q", q } };
+            }
 
             var counts = new Dictionary<string, object>();
             // (SUM can't take WaitSql's EXISTS directly: the flags first, then their sums)
@@ -230,7 +239,6 @@ SELECT @@ROWCOUNT;", "@s", st.Id, "@now", now, "@h", AskHours, "@p", (object)pho
             int total = (int)counts[f], pages = Math.Max(1, (total + PerPage - 1) / PerPage);
             page = Math.Max(1, Math.Min(page, pages));   // past the end: the last page
 
-            string which = f == "asked" ? AskedSql : f == "done" ? DoneSql : WaitSql;
             string order = f == "done" ? "t.DoneAt DESC" : "CASE WHEN " + AskedSql + " THEN 0 ELSE 1 END, CASE WHEN " + AskedSql + " THEN t.AskedAt END DESC, s.TrialAt DESC";
             var rows = new List<Dictionary<string, object>>();
             using (var cmd = Db.Cmd(c, @"SELECT s.Id, s.Name, s.Slug, s.OwnerEmail, s.OwnerPhone, s.CreatedAt, s.TrialAt, s.PlanName, s.AdIp, CASE WHEN s.AdFbc IS NULL THEN 0 ELSE 1 END AS Fbc,
