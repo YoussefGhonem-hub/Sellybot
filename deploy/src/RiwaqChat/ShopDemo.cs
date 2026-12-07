@@ -38,6 +38,8 @@ namespace RiwaqChat
             new Kit { Key = "agri", Slug = "demo-agri", StoreSlug = "sellystore-demo-agri", Email = "shopdemo-agri@sellybot.online", Dir = "shopdemo-agri", HashKey = "ShopDemoHashAgri" },
             // «لمّة»: a café-restaurant, food and drinks, for «قعدة» (CC0 / public-domain photos, D:/sellystore-work/qaada-demo)
             new Kit { Key = "cafe", Slug = "demo-cafe", StoreSlug = "sellystore-demo-cafe", Email = "shopdemo-cafe@sellybot.online", Dir = "shopdemo-cafe", HashKey = "ShopDemoHashCafe" },
+            // «دلّوع»: a pet shop (cats, dogs, birds, fish) for «ونيس» (CC0 / public-domain photos, D:/sellystore-work/pets-demo)
+            new Kit { Key = "pets", Slug = "demo-pets", StoreSlug = "sellystore-demo-pets", Email = "shopdemo-pets@sellybot.online", Dir = "shopdemo-pets", HashKey = "ShopDemoHashPets" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 

@@ -1,0 +1,1007 @@
+{
+ "about": "«ونيس»'s sample store (demo-pets.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"pets\". Pictures: Openverse, CC0 or public domain only (each one's page in credits). Prices in EGP. x = the template's own fields (meta extras).",
+ "name": [
+  "دلّوع",
+  "Dallou3"
+ ],
+ "template": "wanees",
+ "mode": "light",
+ "opts": {
+  "wanees.profile": true,
+  "wanees.starter": true,
+  "wanees.refill": true,
+  "wanees.vet": true,
+  "wanees.best": true,
+  "wanees.paws": true
+ },
+ "settings": {
+  "contact": {
+   "address": "القاهرة، مصر",
+   "hours": "كل يوم من 10 الصبح لـ 11 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 45,
+   "freeOver": 600,
+   "days": ""
+  }
+ },
+ "about_text": [
+  "«دلّوع» متجر تجريبي من Sellybot لمستلزمات الحيوانات: أكل ولعب وعناية للقطط والكلاب والطيور والأسماك، عشان تشوف شكل قالب «ونيس» قبل ما تختاره. الطلب هنا مش بيتسجّل.",
+  "Dallou3 is a sample pet shop by Sellybot: food, toys and care for cats, dogs, birds and fish, so you can see the Wanees template before you choose it. Orders here aren't kept."
+ ],
+ "ann": [
+  "الشحن مجاني من 600 ج.م · الدفع عند الاستلام",
+  "Free delivery over EGP 600 · Cash on delivery"
+ ],
+ "slides": [
+  {
+   "im": "hpets",
+   "t": [
+    "كل اللي أليفك محتاجه",
+    "Everything your pet needs"
+   ],
+   "x": [
+    "أكل ولعب وعناية للقطط والكلاب والطيور والأسماك، واللي يناسب أليفك بالظبط.",
+    "Food, toys and care for cats, dogs, birds and fish, and exactly what suits yours."
+   ],
+   "b": [
+    "تسوّق دلوقتي",
+    "Shop now"
+   ],
+   "l": "cats"
+  }
+ ],
+ "cats": [
+  {
+   "k": "cats",
+   "n": [
+    "للقطط",
+    "For cats"
+   ],
+   "d": [
+    "أكل ورمل ولعب وسراير.",
+    "Food, litter, toys and beds."
+   ],
+   "im": "pcatfood"
+  },
+  {
+   "k": "dogs",
+   "n": [
+    "للكلاب",
+    "For dogs"
+   ],
+   "d": [
+    "أكل وأطواق ولعب.",
+    "Food, collars and toys."
+   ],
+   "im": "pdogfood"
+  },
+  {
+   "k": "care",
+   "n": [
+    "عناية وأطباق",
+    "Care & bowls"
+   ],
+   "d": [
+    "للقطط والكلاب.",
+    "For cats and dogs."
+   ],
+   "im": "pbrush"
+  },
+  {
+   "k": "more",
+   "n": [
+    "طيور وأسماك وهامستر",
+    "Birds, fish & hamsters"
+   ],
+   "d": [
+    "أكلهم وبيوتهم.",
+    "Their food and homes."
+   ],
+   "im": "paquarium"
+  }
+ ],
+ "products": [
+  {
+   "s": "chicken-cat-food",
+   "c": "cats",
+   "n": [
+    "دراي فود قطط بالفراخ",
+    "Chicken dry cat food"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "400 جرام",
+       "400 g"
+      ],
+      [
+       "2 كيلو",
+       "2 kg"
+      ],
+      [
+       "7 كيلو",
+       "7 kg"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    95,
+    390,
+    1250
+   ],
+   "pr": 95,
+   "im": [
+    "pcatfood"
+   ],
+   "sd": 190,
+   "age": 90,
+   "feat": true,
+   "x": {
+    "pets": [
+     "cat"
+    ],
+    "kind": "food",
+    "stage": [
+     "adult"
+    ],
+    "flav": [
+     "chicken"
+    ],
+    "line": [
+     "للقطط اللي جوه البيت، وبيقلل كور الشعر",
+     "For indoor cats, fewer hairballs"
+    ],
+    "feed": [
+     {
+      "w": "2",
+      "g": "30"
+     },
+     {
+      "w": "4",
+      "g": "55"
+     },
+     {
+      "w": "6",
+      "g": "75"
+     },
+     {
+      "w": "8",
+      "g": "95"
+     }
+    ]
+   },
+   "d": [
+    "أكل جاف كامل للقطط البالغة بالفراخ.\n- بروتين عالي\n- ألياف بتقلل كور الشعر\n- مية نضيفة جنبه على طول",
+    "Complete dry food for adult cats, with chicken.\n- High protein\n- Fibre against hairballs\n- Keep fresh water beside it"
+   ]
+  },
+  {
+   "s": "salmon-kitten-food",
+   "c": "cats",
+   "n": [
+    "أكل كيتن بالسلمون",
+    "Salmon kitten food"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "400 جرام",
+       "400 g"
+      ],
+      [
+       "1.5 كيلو",
+       "1.5 kg"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    110,
+    360
+   ],
+   "pr": 110,
+   "im": [
+    "pkittenfood"
+   ],
+   "sd": 120,
+   "age": 40,
+   "x": {
+    "pets": [
+     "cat"
+    ],
+    "kind": "food",
+    "stage": [
+     "young"
+    ],
+    "flav": [
+     "salmon"
+    ],
+    "gf": true,
+    "line": [
+     "من غير حبوب، لحد سن سنة",
+     "Grain free, up to one year"
+    ],
+    "feed": [
+     {
+      "w": "1",
+      "g": "30"
+     },
+     {
+      "w": "2",
+      "g": "45"
+     },
+     {
+      "w": "3",
+      "g": "60"
+     },
+     {
+      "w": "4",
+      "g": "70"
+     }
+    ]
+   }
+  },
+  {
+   "s": "tuna-wet-food",
+   "c": "cats",
+   "n": [
+    "ويت فود قطط تونة (12 كيس)",
+    "Tuna wet cat food (12 pouches)"
+   ],
+   "pr": 240,
+   "old": 280,
+   "im": [],
+   "sd": 150,
+   "age": 60,
+   "x": {
+    "pets": [
+     "cat"
+    ],
+    "kind": "food",
+    "stage": [
+     "adult",
+     "senior"
+    ],
+    "flav": [
+     "tuna",
+     "fish"
+    ],
+    "days": 12,
+    "line": [
+     "12 كيس × 85 جرام، كيس في اليوم",
+     "12 × 85 g pouches, one a day"
+    ]
+   }
+  },
+  {
+   "s": "creamy-cat-treats",
+   "c": "cats",
+   "n": [
+    "سناكس قطط كريمي بالفراخ",
+    "Creamy chicken cat treats"
+   ],
+   "pr": 85,
+   "im": [
+    "pcattreat"
+   ],
+   "sd": 140,
+   "age": 30,
+   "x": {
+    "pets": [
+     "cat"
+    ],
+    "kind": "treat",
+    "flav": [
+     "chicken"
+    ],
+    "days": 20
+   }
+  },
+  {
+   "s": "lavender-cat-litter",
+   "c": "cats",
+   "n": [
+    "رمل قطط متكتل بريحة اللافندر 10 لتر",
+    "Clumping lavender cat litter 10 L"
+   ],
+   "pr": 270,
+   "im": [
+    "plitter"
+   ],
+   "sd": 170,
+   "age": 90,
+   "feat": true,
+   "x": {
+    "pets": [
+     "cat"
+    ],
+    "kind": "litter",
+    "days": 30,
+    "line": [
+     "بيتكتّل بسرعة وبيقفل على الريحة",
+     "Clumps fast, locks in smells"
+    ]
+   }
+  },
+  {
+   "s": "covered-litter-box",
+   "c": "cats",
+   "n": [
+    "ليتر بوكس بغطا",
+    "Covered litter box"
+   ],
+   "pr": 420,
+   "im": [
+    "plitterbox"
+   ],
+   "sd": 70,
+   "age": 90,
+   "x": {
+    "pets": [
+     "cat"
+    ],
+    "kind": "litter",
+    "line": [
+     "بباب وفلتر للريحة",
+     "With a flap and an odour filter"
+    ]
+   }
+  },
+  {
+   "s": "scratching-post",
+   "c": "cats",
+   "n": [
+    "عمود خربشة بسرير صغير",
+    "Scratching post with a perch"
+   ],
+   "pr": 650,
+   "old": 750,
+   "im": [
+    "pscratcher"
+   ],
+   "sd": 60,
+   "age": 20,
+   "x": {
+    "pets": [
+     "cat"
+    ],
+    "kind": "toy",
+    "line": [
+     "يبعد ضوافرها عن الكنب",
+     "Keeps claws off the sofa"
+    ]
+   }
+  },
+  {
+   "s": "feather-wand",
+   "c": "cats",
+   "n": [
+    "عصاية ريش للقطط",
+    "Feather wand"
+   ],
+   "pr": 75,
+   "im": [
+    "pcattoy"
+   ],
+   "sd": 110,
+   "age": 90,
+   "x": {
+    "pets": [
+     "cat"
+    ],
+    "kind": "toy"
+   }
+  },
+  {
+   "s": "donut-bed",
+   "c": "cats",
+   "n": [
+    "سرير دونات طري",
+    "Soft donut bed"
+   ],
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "صغير",
+       "Small"
+      ],
+      [
+       "وسط",
+       "Medium"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    380,
+    480
+   ],
+   "pr": 380,
+   "im": [
+    "pcatbed"
+   ],
+   "sd": 90,
+   "age": 50,
+   "x": {
+    "pets": [
+     "cat",
+     "dog"
+    ],
+    "kind": "home",
+    "size": [
+     "s",
+     "m"
+    ],
+    "line": [
+     "بيتغسل في الغسالة",
+     "Machine washable"
+    ]
+   }
+  },
+  {
+   "s": "pet-carrier",
+   "c": "cats",
+   "n": [
+    "شنطة نقل للقطط والكلاب الصغيرة",
+    "Carrier for cats and small dogs"
+   ],
+   "pr": 520,
+   "im": [
+    "pcarrier"
+   ],
+   "sd": 50,
+   "age": 70,
+   "x": {
+    "pets": [
+     "cat",
+     "dog",
+     "small"
+    ],
+    "kind": "travel",
+    "size": [
+     "s"
+    ],
+    "line": [
+     "لحد 7 كيلو، بشبابيك تهوية",
+     "Up to 7 kg, with air windows"
+    ]
+   }
+  },
+  {
+   "s": "beef-dog-food",
+   "c": "dogs",
+   "n": [
+    "دراي فود كلاب باللحمة",
+    "Beef dry dog food"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "3 كيلو",
+       "3 kg"
+      ],
+      [
+       "15 كيلو",
+       "15 kg"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    450,
+    1850
+   ],
+   "pr": 450,
+   "im": [
+    "pdogfood"
+   ],
+   "sd": 160,
+   "age": 90,
+   "feat": true,
+   "x": {
+    "pets": [
+     "dog"
+    ],
+    "kind": "food",
+    "stage": [
+     "adult"
+    ],
+    "size": [
+     "m",
+     "l"
+    ],
+    "flav": [
+     "beef"
+    ],
+    "line": [
+     "للكلاب المتوسطة والكبيرة",
+     "For medium and large dogs"
+    ],
+    "feed": [
+     {
+      "w": "5",
+      "g": "110"
+     },
+     {
+      "w": "10",
+      "g": "180"
+     },
+     {
+      "w": "20",
+      "g": "300"
+     },
+     {
+      "w": "30",
+      "g": "400"
+     },
+     {
+      "w": "40",
+      "g": "490"
+     }
+    ]
+   }
+  },
+  {
+   "s": "puppy-food",
+   "c": "dogs",
+   "n": [
+    "أكل جراوي بالفراخ والأرز",
+    "Chicken and rice puppy food"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "1 كيلو",
+       "1 kg"
+      ],
+      [
+       "3 كيلو",
+       "3 kg"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    190,
+    520
+   ],
+   "pr": 190,
+   "im": [],
+   "sd": 100,
+   "age": 40,
+   "x": {
+    "pets": [
+     "dog"
+    ],
+    "kind": "food",
+    "stage": [
+     "young"
+    ],
+    "flav": [
+     "chicken"
+    ],
+    "feed": [
+     {
+      "w": "2",
+      "g": "70"
+     },
+     {
+      "w": "5",
+      "g": "140"
+     },
+     {
+      "w": "10",
+      "g": "230"
+     },
+     {
+      "w": "20",
+      "g": "380"
+     }
+    ]
+   }
+  },
+  {
+   "s": "leather-chews",
+   "c": "dogs",
+   "n": [
+    "عضمة جلد طبيعي (5 قطع)",
+    "Natural hide chews (5)"
+   ],
+   "pr": 120,
+   "im": [
+    "pdogchew"
+   ],
+   "sd": 130,
+   "age": 60,
+   "x": {
+    "pets": [
+     "dog"
+    ],
+    "kind": "treat",
+    "flav": [
+     "beef"
+    ],
+    "days": 10
+   }
+  },
+  {
+   "s": "collar-and-lead",
+   "c": "dogs",
+   "n": [
+    "طوق ومقود نايلون",
+    "Nylon collar and lead"
+   ],
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    160,
+    190,
+    220
+   ],
+   "pr": 160,
+   "im": [
+    "pleash"
+   ],
+   "sd": 95,
+   "age": 90,
+   "x": {
+    "pets": [
+     "dog"
+    ],
+    "kind": "gear",
+    "line": [
+     "عاكس بالليل",
+     "Reflective at night"
+    ]
+   }
+  },
+  {
+   "s": "big-dog-bed",
+   "c": "dogs",
+   "n": [
+    "سرير كلاب كبير بمخدة",
+    "Big dog bed with a cushion"
+   ],
+   "pr": 890,
+   "im": [
+    "pdogbed"
+   ],
+   "sd": 40,
+   "age": 25,
+   "x": {
+    "pets": [
+     "dog"
+    ],
+    "kind": "home",
+    "size": [
+     "m",
+     "l"
+    ]
+   }
+  },
+  {
+   "s": "rubber-ball",
+   "c": "dogs",
+   "n": [
+    "كورة مطاط تستحمل العض",
+    "Chew-proof rubber ball"
+   ],
+   "pr": 95,
+   "im": [
+    "pdogtoy"
+   ],
+   "sd": 120,
+   "age": 90,
+   "x": {
+    "pets": [
+     "dog"
+    ],
+    "kind": "toy"
+   }
+  },
+  {
+   "s": "flea-drops",
+   "c": "dogs",
+   "n": [
+    "نقط ضد البراغيث والقراد للكلاب",
+    "Flea and tick drops for dogs"
+   ],
+   "pr": 230,
+   "im": [],
+   "sd": 85,
+   "age": 80,
+   "x": {
+    "pets": [
+     "dog"
+    ],
+    "kind": "health",
+    "no": [
+     "cat"
+    ],
+    "days": 30,
+    "line": [
+     "أمبول كل شهر بين الكتفين",
+     "One pipette a month, between the shoulders"
+    ]
+   },
+   "d": [
+    "للكلاب بس. ماتستخدمهاش على القطط أبدًا.",
+    "For dogs only. Never use it on cats."
+   ]
+  },
+  {
+   "s": "gentle-shampoo",
+   "c": "care",
+   "n": [
+    "شامبو لطيف للكلاب والقطط",
+    "Gentle dog and cat shampoo"
+   ],
+   "pr": 145,
+   "im": [
+    "pshampoo"
+   ],
+   "sd": 75,
+   "age": 90,
+   "x": {
+    "pets": [
+     "dog",
+     "cat"
+    ],
+    "kind": "groom",
+    "line": [
+     "بالشوفان، للجلد الحساس",
+     "With oats, for sensitive skin"
+    ]
+   }
+  },
+  {
+   "s": "steel-bowls",
+   "c": "care",
+   "n": [
+    "طبقين ستانلس بقاعدة",
+    "Two steel bowls on a stand"
+   ],
+   "pr": 175,
+   "im": [
+    "pbowl"
+   ],
+   "sd": 105,
+   "age": 90,
+   "x": {
+    "pets": [
+     "cat",
+     "dog"
+    ],
+    "kind": "bowl"
+   }
+  },
+  {
+   "s": "water-fountain",
+   "c": "care",
+   "n": [
+    "نافورة مية 2 لتر",
+    "2 L water fountain"
+   ],
+   "pr": 690,
+   "old": 790,
+   "im": [
+    "pfountain"
+   ],
+   "sd": 55,
+   "age": 10,
+   "x": {
+    "pets": [
+     "cat",
+     "dog"
+    ],
+    "kind": "bowl",
+    "line": [
+     "مية جارية بفلتر، بتشجعه يشرب",
+     "Running filtered water, so it drinks more"
+    ]
+   }
+  },
+  {
+   "s": "deshedding-brush",
+   "c": "care",
+   "n": [
+    "فرشة بتشيل الشعر الميت",
+    "Deshedding brush"
+   ],
+   "pr": 140,
+   "im": [
+    "pbrush"
+   ],
+   "sd": 80,
+   "age": 90,
+   "x": {
+    "pets": [
+     "cat",
+     "dog"
+    ],
+    "kind": "groom"
+   }
+  },
+  {
+   "s": "bird-seed-mix",
+   "c": "more",
+   "n": [
+    "خلطة حبوب للعصافير 1 كيلو",
+    "Bird seed mix 1 kg"
+   ],
+   "pr": 110,
+   "im": [
+    "pbirdseed"
+   ],
+   "sd": 70,
+   "age": 90,
+   "x": {
+    "pets": [
+     "bird"
+    ],
+    "kind": "food",
+    "days": 40
+   }
+  },
+  {
+   "s": "bird-cage",
+   "c": "more",
+   "n": [
+    "قفص عصافير بالمسقى والمعلفة",
+    "Bird cage with feeder and drinker"
+   ],
+   "pr": 850,
+   "im": [
+    "pcage"
+   ],
+   "sd": 30,
+   "age": 60,
+   "x": {
+    "pets": [
+     "bird"
+    ],
+    "kind": "home"
+   }
+  },
+  {
+   "s": "fish-flakes",
+   "c": "more",
+   "n": [
+    "أكل سمك فليكس 100 جرام",
+    "Fish flakes 100 g"
+   ],
+   "pr": 70,
+   "im": [
+    "pfishfood"
+   ],
+   "sd": 65,
+   "age": 90,
+   "x": {
+    "pets": [
+     "fish"
+    ],
+    "kind": "food",
+    "days": 60
+   }
+  },
+  {
+   "s": "aquarium-40",
+   "c": "more",
+   "n": [
+    "حوض سمك 40 لتر بالفلتر والإضاءة",
+    "40 L aquarium with filter and light"
+   ],
+   "pr": 1650,
+   "im": [
+    "paquarium"
+   ],
+   "sd": 20,
+   "age": 30,
+   "x": {
+    "pets": [
+     "fish"
+    ],
+    "kind": "aqua"
+   }
+  },
+  {
+   "s": "hamster-food",
+   "c": "more",
+   "n": [
+    "أكل أرانب وهامستر 1 كيلو",
+    "Rabbit and hamster food 1 kg"
+   ],
+   "pr": 130,
+   "im": [
+    "phamster"
+   ],
+   "sd": 45,
+   "age": 90,
+   "x": {
+    "pets": [
+     "small"
+    ],
+    "kind": "food",
+    "flav": [
+     "veg"
+    ],
+    "days": 30
+   }
+  }
+ ],
+ "credits": {
+  "hpets": "cc0 https://www.flickr.com/photos/36943025@N07/16589208599",
+  "pcatfood": "cc0 https://www.flickr.com/photos/29507259@N02/3566406366",
+  "pkittenfood": "cc0 https://www.flickr.com/photos/29507259@N02/3565592927",
+  "pcattreat": "cc0 https://www.flickr.com/photos/135396164@N05/29835853964",
+  "plitter": "cc0 https://wordpress.org/photos/photo/21761b9297/",
+  "plitterbox": "pdm https://www.flickr.com/photos/134294785@N06/21911087653",
+  "pscratcher": "cc0 https://www.flickr.com/photos/29507259@N02/3565606015",
+  "pcattoy": "cc0 https://www.flickr.com/photos/36943025@N07/20987283311",
+  "pcatbed": "cc0 https://www.flickr.com/photos/36943025@N07/15170176482",
+  "pcarrier": "cc0 https://wordpress.org/photos/photo/119665cf13/",
+  "pdogfood": "cc0 https://www.rawpixel.com/image/5958959/free-public-domain-cc0-photo",
+  "pdogchew": "cc0 https://www.flickr.com/photos/37996646802@N01/54437810066",
+  "pleash": "cc0 https://www.flickr.com/photos/135396164@N05/28760223513",
+  "pdogbed": "cc0 https://wordpress.org/photos/photo/7986ae9609/",
+  "pdogtoy": "cc0 https://www.flickr.com/photos/37996646802@N01/3008971388",
+  "pshampoo": "cc0 https://stocksnap.io/photo/animal-dog-ZO5GDP2QY1",
+  "pbowl": "cc0 https://www.rawpixel.com/image/5962183/free-public-domain-cc0-photo",
+  "pfountain": "cc0 https://www.rawpixel.com/image/5914833/free-cat-image-public-domain-animal-cc0-photo",
+  "pbrush": "pdm https://www.flickr.com/photos/23408922@N07/6396829607",
+  "pbirdseed": "cc0 https://www.flickr.com/photos/44510888@N05/46566150345",
+  "pcage": "cc0 https://www.rawpixel.com/image/6054093/free-public-domain-cc0-photo",
+  "pfishfood": "cc0 https://www.rawpixel.com/image/4021194/photo-image-background-nature-water",
+  "paquarium": "cc0 https://wordpress.org/photos/photo/726ac0957a/",
+  "phamster": "cc0 https://www.rawpixel.com/image/5963352/free-public-domain-cc0-photo",
+  "hmpets": "cc0 https://www.flickr.com/photos/36943025@N07/16589208599"
+ }
+}
