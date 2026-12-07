@@ -105,7 +105,8 @@ class _FunnelScreenState extends State<FunnelScreen> {
       ),
       for (final a in d.ls('alerts')) _alert(context, a),
       _TileGrid(key: const ValueKey('crKpis'), [
-        _Tile(icon: '👀', label: 'زيارات', value: fmt(v.i('total')), sub: 'منهم ${fmt(v.i('ad'))} من الإعلانات${_trend(v.i('total'), v.i('prev'))}'),
+        // «صفحة الإعلان» = go.html (/go), the ads' own landing page
+        _Tile(icon: '👀', label: 'زيارات', value: fmt(v.i('total')), sub: 'منهم ${fmt(v.i('ad'))} من الإعلانات · ${fmt(v.i('go'))} على صفحة الإعلان${_trend(v.i('total'), v.i('prev'))}'),
         _Tile(icon: '🙋', label: 'سجّلوا', value: fmt(t.i('signups')), sub: '${fmt(t.i('fb'))} من فيسبوك/إنستجرام${_trend(t.i('signups'), p.i('signups'))}', color: s.brand),
         _Tile(icon: '🎁', label: 'بدأوا المجانية', value: fmt(t.i('trial')), sub: '${_pctTxt(t.i('trial'), t.i('signups'))} من اللي سجّلوا'),
         _Tile(icon: '📚', label: 'ضافوا داتا', value: fmt(t.i('data')), sub: '${_pctTxt(t.i('data'), t.i('trial'))} من اللي بدأوا'),

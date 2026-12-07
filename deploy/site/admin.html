@@ -1613,7 +1613,7 @@
   var crFile = null;
   function croPage() {
     (crFile = crFile || new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "admin-funnel.js?v=2"; s.onload = ok; s.onerror = function () { crFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.head.appendChild(s);
+      var s = document.createElement("script"); s.src = "admin-funnel.js?v=3"; s.onload = ok; s.onerror = function () { crFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.head.appendChild(s);
     })).then(function () { SbFunnel.page($("croRoot"), { api: api, toast: toast, esc: esc, fmt: fmt, date: date, go: go, kpiCards: kpiCards, msg: msgMerchants }); }).catch(function (e) { toast(e.message, true); });
   }
   function croBadge(d) {

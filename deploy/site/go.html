@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<!-- The ads' own landing page (https://sellybot.online/go, CanonicalHost.cs). The ads person, 2026-12-07: 69 clicks gave 44 page views
+     (too slow on phones and in Facebook's own browser), the page didn't carry on the ad's words («السلة بتزغرط», «سيب الأوردرات علينا»),
+     and nobody saw the bot answer and take an order. So: one small file (CSS and JS inline, no framework, no picture), the ad's words
+     first, a live demo of a whole order in the first screen, and the sign-up right here (dashboard.html is 1.1 MB). Not for search engines. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<!-- Meta Pixel first (pixel.js: PageView, only on sellybot.online): async, so it starts at once and the page never waits for it -->
+<script src="/pixel.js" async></script>
+<title>خلّي السلة تزغرط وسيب الأوردرات علينا · Sellybot</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://sellybot.online/">
+<meta name="description" content="Sellybot بيرد على زباينك على واتساب وماسنجر وإنستجرام في ثانية، 24 ساعة، وياخد الأوردر كامل. جرّبه 7 أيام ببلاش.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:title" content="خلّي السلة تزغرط 🎉 وسيب الأوردرات علينا · Sellybot">
+<meta property="og:description" content="بيرد على زباينك على واتساب وماسنجر وإنستجرام في ثانية، وياخد الأوردر كامل. جرّبه 7 أيام ببلاش.">
+<meta property="og:image" content="https://sellybot.online/og/sellybot-share.jpg">
+<meta name="theme-color" content="#faf6f1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='12 2 60 72'%3E%3Cpath d='M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15' fill='none' stroke='%23E8774A' stroke-width='9' stroke-linecap='round'/%3E%3Cpath d='M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15' fill='none' stroke='%233a2a20' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>
+  // the theme the visitor picked on Sellybot's other pages (start.html), otherwise light
+  (function () { var t = null; try { t = localStorage.getItem("sb-theme"); } catch (e) { } document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light"); })();
+</script>
+<!-- the Arabic letters of IBM Plex Sans Arabic only (fonts/, kept a month): Latin letters and digits stay in the phone's own font, and
+     the text shows at once in that font too (swap), so nothing waits for a download -->
+<link rel="preload" href="/fonts/plex-arabic-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/plex-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:400;font-display:swap;src:url(/fonts/plex-arabic-400.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:700;font-display:swap;src:url(/fonts/plex-arabic-700.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+:root{color-scheme:light;--bg:#faf6f1;--card:#fff;--ink:#221a14;--muted:#73665a;--line:#ece4db;--soft:#fbf7f3;--brand:#e8774a;--brand2:#f5a25d;--brand3:#c4552a;--ok:#2e9d5b;--bad:#d9534f;--wa:#25d366;
+  --sh:0 1px 2px rgba(40,25,10,.05),0 12px 34px rgba(40,25,10,.08);--glow:#ffe0cb;--free:linear-gradient(135deg,#fff4eb,#ffe4d1)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#120d0a;--card:#1d1611;--ink:#f4ebe2;--muted:#b0a193;--line:#33281f;--soft:#261d17;--brand3:#f08a5d;--ok:#4cc27e;--bad:#ef6f6a;
+  --sh:0 1px 2px rgba(0,0,0,.3),0 12px 34px rgba(0,0,0,.4);--glow:#3a1c0e;--free:linear-gradient(135deg,#2a1c13,#33200f)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg) radial-gradient(70% 420px at 90% 0,var(--glow),transparent 70%) no-repeat;color:var(--ink);font:16px/1.65 "IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Roboto,Tahoma,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body.lock{overflow:hidden}
+a{color:var(--brand3)}
+[hidden]{display:none!important}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ltr{direction:ltr;unicode-bidi:isolate}
+/* the bar on top */
+.top{height:52px;display:flex;align-items:center}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;width:100%}
+.logo{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none}
+.logo svg{width:22px;height:27px}
+.logo b{font-size:19px;direction:ltr;letter-spacing:-.3px}.logo b span{color:var(--brand)}
+.login{color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:6px 13px;border-radius:11px;border:1px solid var(--line);background:var(--card)}
+/* the first screen */
+.hero{padding:2px 0 24px}
+h1{margin:0;font-size:clamp(28px,8.3vw,54px);line-height:1.25;font-weight:700;letter-spacing:-.3px}
+h1 .g{padding:.06em 0 .24em;margin:-.06em 0 -.24em;background:linear-gradient(90deg,var(--brand3),var(--brand) 60%,var(--brand2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{margin:8px 0 0;font-size:clamp(15px,4.2vw,19px);line-height:1.6;color:var(--muted)}
+.lead b{color:var(--ink)}
+.cta{display:flex;flex-direction:column;gap:5px;margin-top:14px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 24px;border:0;border-radius:16px;font:inherit;font-size:17px;font-weight:700;color:#fff;text-decoration:none;cursor:pointer;
+  background:linear-gradient(135deg,var(--brand2),var(--brand) 55%,#c95a2e);box-shadow:0 10px 26px rgba(232,119,74,.36);-webkit-tap-highlight-color:transparent;transition:transform .2s}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible,.x:focus-visible,summary:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+.note{margin:0;font-size:13.5px;color:var(--muted);text-align:center}
+.demo{margin-top:14px}
+.dl{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 7px;font-size:14px;font-weight:600;color:var(--muted)}
+.dl i{font-style:normal;font-size:11.5px;font-weight:700;color:#fff;background:var(--ok);padding:1px 9px;border-radius:999px}
+/* the phone: a customer's chat with the store, one skin per channel */
+.ph{--hd:#0a7cff;--hd2:#8b3dff;--out:#0a7cff;--out2:#5b4dff;--oink:#fff;--in:#efeff1;--iink:#111;--cbg:#fff;
+  position:relative;width:100%;max-width:390px;margin:0 auto;padding:6px;border-radius:30px;background:#1d1611;box-shadow:0 22px 50px rgba(60,35,15,.24);
+  height:400px;height:clamp(290px,calc(100vh - 352px),470px);height:clamp(290px,calc(100svh - 352px),470px)}
+.ph.wa{--hd:#008069;--hd2:#00a884;--out:#d9fdd3;--out2:#d9fdd3;--oink:#111b21;--in:#fff;--iink:#111b21;--cbg:#efeae2}
+.ph.ig{--hd:#d62976;--hd2:#962fbf;--out:#7c3aed;--out2:#c13584;--in:#efefef;--cbg:#fff}
+[data-theme=dark] .ph{--in:#303033;--iink:#eee;--cbg:#0f0f10;background:#3b2e25;box-shadow:0 0 0 1px rgba(255,255,255,.07),0 22px 50px rgba(0,0,0,.6)}
+[data-theme=dark] .cap{background:rgba(58,44,34,.92)}
+[data-theme=dark] .ph.wa{--out:#005c4b;--out2:#005c4b;--oink:#e9edef;--in:#202c33;--iink:#e9edef;--cbg:#0b141a}
+.scr{position:relative;height:100%;border-radius:24px;overflow:hidden;display:flex;flex-direction:column;background:var(--cbg)}
+.hd{display:flex;align-items:center;gap:9px;padding:9px 12px;color:#fff;background:linear-gradient(135deg,var(--hd),var(--hd2));flex:none}
+.av{width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:18px;flex:none}
+.hd b{display:block;font-size:14.5px;line-height:1.3}
+.hd small{display:block;font-size:11.5px;line-height:1.3;opacity:.92}
+.ch{margin-inline-start:auto;font-size:11.5px;font-weight:700;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.22)}
+.ms{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:7px;padding:10px 10px 50px;overflow:hidden;
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 26px);mask-image:linear-gradient(to bottom,transparent,#000 26px)}
+.ms.all{justify-content:flex-start;overflow-y:auto;-webkit-mask-image:none;mask-image:none}
+.dp{align-self:center;flex:none;font-size:11px;font-weight:600;color:#6b6b6b;background:rgba(0,0,0,.06);padding:2px 10px;border-radius:8px}
+[data-theme=dark] .dp{color:#aaa;background:rgba(255,255,255,.08)}
+.r{display:flex;flex:none;animation:pop .4s cubic-bezier(.34,1.56,.64,1) both}
+.r.u{justify-content:flex-start}.r.b{justify-content:flex-end}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.94)}}
+.m{max-width:84%;padding:8px 12px;border-radius:18px;font-size:13.5px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+.u .m{background:linear-gradient(135deg,var(--out),var(--out2));color:var(--oink);border-bottom-right-radius:6px}
+.b .m{background:var(--in);color:var(--iink);border-bottom-left-radius:6px}
+.pic{width:178px;padding:4px!important}
+.pic i{display:grid;place-items:center;height:104px;border-radius:14px;font-size:58px;font-style:normal;background:linear-gradient(135deg,#ffe4d2,#ffc5a3)}
+.pic span{display:block;padding:5px 8px 3px}
+.ty{display:inline-flex;gap:4px;padding:4px 1px}
+.ty i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.35;animation:dt 1.1s infinite}
+.ty i:nth-child(2){animation-delay:.15s}.ty i:nth-child(3){animation-delay:.3s}
+@keyframes dt{30%{opacity:1;transform:translateY(-4px)}}
+.oc{min-width:226px;white-space:normal!important}
+.oc b{display:block;margin-bottom:4px}
+.oc span{display:flex;justify-content:space-between;gap:10px}
+.oc .tt{margin-top:3px;padding-top:4px;border-top:1px dashed rgba(127,127,127,.45);font-weight:700}
+.oc small{display:block;margin-top:5px;font-size:12px;opacity:.85}
+.cap{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;padding:7px 12px;border-radius:12px;background:rgba(24,16,10,.8);color:#fff;font-size:12.5px;font-weight:600;line-height:1.5;text-align:center;transition:opacity .3s}
+.cap.off{opacity:0}
+/* the owner's side: the new order's notification, the زغروطة and the confetti */
+.nt{position:absolute;top:8px;left:8px;right:8px;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:var(--card);color:var(--ink);
+  box-shadow:0 14px 34px rgba(0,0,0,.28);transform:translateY(-130%);opacity:0;transition:transform .5s cubic-bezier(.34,1.56,.64,1),opacity .3s}
+.nt.on{transform:none;opacity:1}
+.na{width:38px;height:38px;border-radius:11px;background:#fff3ea;display:grid;place-items:center;flex:none}
+.na svg{width:20px;height:24px}
+.nt small{display:block;font-size:11px;color:var(--muted);line-height:1.4}
+.nt b{display:block;font-size:15px;line-height:1.4}
+.nt span{display:block;font-size:12px;color:var(--muted);line-height:1.4}
+.zg{position:absolute;left:0;right:0;top:44%;z-index:6;text-align:center;opacity:0;pointer-events:none}
+.zg span{display:inline-block;padding:6px 20px;border-radius:999px;font-size:30px;font-weight:700;color:var(--brand3);background:var(--card);box-shadow:0 12px 30px rgba(0,0,0,.22)}
+.ms{transition:opacity .4s}.party .ms{opacity:.3}
+.zg.on{animation:zg 3.2s ease-out both}
+@keyframes zg{0%{opacity:0;transform:scale(.3)}12%{opacity:1;transform:scale(1.12) rotate(-4deg)}20%{transform:scale(1) rotate(3deg)}28%{transform:rotate(-3deg)}36%{transform:rotate(2deg)}44%,82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
+.cf{position:absolute;top:0;left:0;right:0;bottom:0;z-index:4;pointer-events:none;overflow:hidden}
+.cf i{position:absolute;top:-14px;width:7px;height:12px;border-radius:2px;animation:fall var(--t) cubic-bezier(.25,.6,.45,1) var(--d) both}
+@keyframes fall{from{transform:translate(0,0) rotate(0)}to{transform:translate(var(--x),560px) rotate(var(--r))}}
+.ph.pz *{animation-play-state:paused!important}
+/* under the first screen */
+.sec{padding:30px 0}
+h2{margin:0 0 16px;font-size:clamp(23px,6.2vw,32px);line-height:1.35;text-align:center}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.steps li{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:var(--sh)}
+.steps .n{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--brand2),var(--brand))}
+.steps b{display:block;font-size:16.5px;line-height:1.5}
+.steps p,.free p{margin:3px 0 0;color:var(--muted);font-size:14.5px;line-height:1.65}
+.free{max-width:640px;margin:0 auto;text-align:center;background:var(--free);border:1.5px dashed rgba(232,119,74,.55);border-radius:22px;padding:22px 18px}
+.free h2{margin-bottom:6px}
+.free .btn{margin:16px auto 0;max-width:340px}
+.faq{max-width:720px;margin:0 auto}
+.faq details{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px}
+.faq summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:after{content:"+";flex:none;color:var(--brand);font-size:22px;line-height:1}
+.faq details[open] summary:after{content:"−"}
+.faq p{margin:0;padding:0 16px 14px;color:var(--muted);font-size:15px}
+.end{text-align:center}
+.end .btn{max-width:340px;margin:0 auto}
+.wa-l{display:inline-flex;align-items:center;gap:8px;margin-top:16px;font-weight:600;color:var(--ink);text-decoration:none}
+.wa-l svg{width:22px;height:22px;color:var(--wa)}
+footer{padding:16px 0 96px;text-align:center;color:var(--muted);font-size:13px}
+footer a{color:var(--muted);margin:0 6px}
+/* a phone: the button stays at hand after the first screen */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);transform:translateY(110%);transition:transform .3s}
+.bar.on{transform:none}
+/* the sign-up, in place */
+.sheet{position:fixed;top:0;left:0;right:0;bottom:0;z-index:60;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:rgba(18,13,10,.55);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sh{position:relative;width:100%;max-width:460px;margin-top:auto;background:var(--card);border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.2);animation:up .35s cubic-bezier(.2,.9,.3,1)}
+@keyframes up{from{transform:translateY(50px);opacity:0}}
+.sh h2{margin:0 0 4px;padding-inline-end:40px;font-size:21px;text-align:start}
+.sh .sub{margin:0 0 6px;color:var(--muted);font-size:13.5px;line-height:1.6}
+.x{position:absolute;top:12px;left:12px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:17px;cursor:pointer}
+label{display:block;margin:10px 0 5px;font-size:14px;font-weight:600}
+.in{width:100%;height:48px;padding:0 14px;border-radius:13px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:16px}
+.in:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 3px rgba(232,119,74,.2)}
+.in.ltr{text-align:left}
+.pw{position:relative}.pw .in{padding-right:48px}
+.eye{position:absolute;right:5px;top:5px;width:38px;height:38px;border:0;border-radius:10px;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.eye svg{width:20px;height:20px}
+.hint{margin:5px 0 0;font-size:12.5px;line-height:1.6;color:var(--muted)}
+.hint.ok{color:var(--ok)}
+.fix{display:block;margin:6px 0 0;padding:0;border:0;background:none;color:var(--brand3);font:inherit;font-size:13.5px;font-weight:600;text-decoration:underline;cursor:pointer}
+.msg{margin:12px 0 0;color:var(--bad);font-size:14px;font-weight:600;line-height:1.6}
+.msg:empty{display:none}
+.taken{margin:6px 0 0;display:flex;gap:16px;font-size:14px;font-weight:600}
+.sh .btn{width:100%;margin-top:14px}
+.btn.wait{opacity:.75;pointer-events:none}
+.trust{margin:10px 0 0;text-align:center;font-size:12.5px;color:var(--muted)}
+.shake{animation:shk .4s}
+@keyframes shk{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@media (min-width:600px){.sheet{justify-content:center;padding:20px}.sh{margin-top:0;border-radius:24px}}
+@media (min-width:900px){
+  .top{height:64px}.hero{padding:24px 0 48px}
+  .hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+  .cta{align-items:flex-start}.cta .btn{padding:0 34px}.note{text-align:start}
+  .demo{margin-top:0}.ph{height:590px;max-width:350px}
+  .steps{grid-template-columns:repeat(3,1fr)}.bar{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script src="/ref.js" defer></script><!-- «دعوة تاجر»: go?ref=<store> counts for that store too -->
+</head>
+<body>
+<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=2169409460277527&ev=PageView&noscript=1"></noscript>
+<header class="top"><div class="wrap">
+  <a class="logo" href="/" aria-label="Sellybot">
+    <svg viewBox="12 2 60 72" aria-hidden="true"><path d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15" fill="none" stroke="#E8774A" stroke-width="9" stroke-linecap="round"/><path d="M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/></svg>
+    <b>Selly<span>bot</span></b>
+  </a>
+  <a class="login" href="/dashboard.html">دخول</a>
+</div></header>
+
+<main>
+<section class="hero"><div class="wrap">
+  <div>
+    <h1>خلّي السلة <span class="g">تزغرط</span> 🎉<br>وسيب الأوردرات علينا</h1>
+    <p class="lead"><b>Sellybot</b> بيرد على زباينك على واتساب وماسنجر وإنستجرام في ثانية، 24 ساعة، وياخد الأوردر كامل: الاسم والعنوان والموبايل. <b>انت بس تشحن.</b></p>
+    <div class="cta">
+      <a class="btn" id="heroBtn" href="/dashboard.html?signup=1" data-su>جرّبه ببلاش 7 أيام <span aria-hidden="true">←</span></a>
+      <p class="note">من غير كارت · حسابك في أقل من دقيقة</p>
+    </div>
+  </div>
+  <div class="demo">
+    <p class="dl"><i>مثال</i>كده بالظبط بيرد على زباينك 👇</p>
+    <p class="sr">مثال لمحادثة: زبونة بتسأل على سعر فستان ومقاسه، والمساعد بيرد بالسعر والمقاسات، وياخد اسمها وعنوانها وموبايلها، ويأكّد الأوردر بالإجمالي وميعاد التوصيل، وصاحب المتجر يوصله «أوردر جديد بـ 850 ج.م».</p>
+    <div class="ph" id="ph" aria-hidden="true">
+      <div class="scr">
+        <div class="hd"><span class="av">👗</span><span><b>متجرك</b><small>بيرد في ثانية</small></span><span class="ch" id="ch">ماسنجر</span></div>
+        <div class="ms" id="ms"><div class="dp">النهارده 2:14 ص</div><div class="r u"><div class="m pic"><i>👗</i><span>بكام الفستان ده؟ ومتاح مقاس L؟</span></div></div></div>
+        <div class="cap" id="cap">زبونة بتسأل على ماسنجر الساعة 2 بالليل 🌙</div>
+        <div class="nt" id="nt"><span class="na"><svg viewBox="12 2 60 72"><path d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15" fill="none" stroke="#E8774A" stroke-width="9" stroke-linecap="round"/><path d="M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15" fill="none" stroke="#3a2a20" stroke-width="9" stroke-linecap="round"/></svg></span>
+          <div><small>Sellybot · دلوقتي</small><b>🔔 أوردر جديد · 850 ج.م</b><span>منى أحمد · فستان كحلي L · من <em id="ntCh">ماسنجر</em></span></div></div>
+        <div class="zg" id="zg"><span>لولولولي 🎉</span></div>
+        <div class="cf" id="cf"></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec"><div class="wrap">
+  <h2>إزاي بيشتغل؟</h2>
+  <ol class="steps">
+    <li><span class="n">1</span><div><b>اربط صفحتك أو رقمك</b><p>الواتساب بمسح QR من موبايلك، وماسنجر وإنستجرام من صفحتك على فيسبوك.</p></div></li>
+    <li><span class="n">2</span><div><b>عرّفه منتجاتك وأسعارك</b><p>ارفع ملف منتجاتك وأسعارك أو اكتبها، أو اربط متجرك على Shopify أو EasyOrders.</p></div></li>
+    <li><span class="n">3</span><div><b>هو يرد وياخد الأوردر، وانت تستلم</b><p>بيرد على كل زبون في ثانية ليل ونهار، والأوردر يوصلك جاهز تشحنه.</p></div></li>
+  </ol>
+</div></section>
+
+<section class="sec"><div class="wrap">
+  <div class="free">
+    <h2>🎁 7 أيام ببلاش، من غير كارت</h2>
+    <p>اعمل حسابك في أقل من دقيقة، واختار «المجانية»: لحد 500 رسالة تجرّب بيها المساعد على منتجاتك، منهم يومين واتساب من أول ما تربط رقمك.</p>
+    <a class="btn" href="/dashboard.html?signup=1" data-su>جرّبه ببلاش 7 أيام <span aria-hidden="true">←</span></a>
+  </div>
+</div></section>
+
+<section class="sec"><div class="wrap faq">
+  <h2>أسئلة سريعة</h2>
+  <details><summary>بيتكلم مصري؟</summary><p>أيوه، بيرد بالمصري وبلهجة الزبون، ولو الزبون كتب إنجليزي بيرد بالإنجليزي. وبيفهم الفويس نوت كمان.</p></details>
+  <details><summary>لو معرفش يرد؟</summary><p>مابيألّفش ولا بيقول سعر من عنده: بيرد من منتجاتك وأسعارك بس، ولو مش متأكد بيقول للزبون بأدب ويوجّهه يكلّمك. وتقدر ترد انت بنفسك في أي وقت، والمساعد يسكت في المحادثة دي ربع ساعة.</p></details>
+  <details><summary>محتاج أعرف برمجة؟</summary><p>لأ خالص. حسابك في أقل من دقيقة، وبعدها ترفع منتجاتك وتربط الواتساب أو صفحتك بخطوات قدامك، ولو وقفت في حاجة الدعم معاك على الواتساب.</p></details>
+  <details><summary>ينفع من غير موقع؟</summary><p>أيوه، بيرد على زباينك على الواتساب والماسنجر والإنستجرام من غير أي موقع. ولو عايز الأوردر ينزل عندك جاهز من الشات، فيه «متجري»: متجر أونلاين جاهز باسمك (اشتراك لوحده، وأول شهر منه ببلاش مع أي باقة مدفوعة)، أو اربط متجرك لو على Shopify.</p></details>
+</div></section>
+
+<section class="sec end" id="end"><div class="wrap">
+  <h2>جاهز تخلّي السلة تزغرط؟ 🎉</h2>
+  <a class="btn" id="endBtn" href="/dashboard.html?signup=1" data-su>جرّبه ببلاش 7 أيام <span aria-hidden="true">←</span></a>
+  <a class="wa-l" data-wa href="https://wa.me/201041775955?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%20%F0%9F%91%8B%20%D8%B9%D9%86%D8%AF%D9%8A%20%D8%B3%D8%A4%D8%A7%D9%84%20%D8%B9%D9%86%20Sellybot" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.3-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.4 9.8 10.1 5.2 16 5.2s10.6 4.6 10.6 10.4S21.9 26.1 16 26.1zm5.8-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.6.1-.2.1-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>عندك سؤال؟ كلّمنا واتساب</a>
+</div></section>
+</main>
+
+<footer><div class="wrap">© Sellybot <a href="/">عن Sellybot</a><a href="/privacy.html">الخصوصية</a></div></footer>
+
+<div class="bar" id="bar"><a class="btn" href="/dashboard.html?signup=1" data-su>جرّبه ببلاش 7 أيام <span aria-hidden="true">←</span></a></div>
+
+<!-- the sign-up: the same fields, rules, messages and request as dashboard.html's own form (api/auth.ashx?action=signup) -->
+<div class="sheet" id="su" role="dialog" aria-modal="true" aria-labelledby="suT" hidden>
+  <div class="sh" id="suCard">
+    <button class="x" type="button" id="suX" aria-label="اقفل">✕</button>
+    <h2 id="suT">اعمل حساب لمتجرك ببلاش 🚀</h2>
+    <p class="sub">في أقل من دقيقة ومن غير كارت. حسابك ← اختار «المجانية» (7 أيام ببلاش) ← ضيف داتا متجرك</p>
+    <form id="suF" novalidate>
+      <label for="sName">اسم المتجر</label>
+      <input class="in" id="sName" maxlength="100" autocomplete="organization" placeholder="مثلًا: رِواق">
+      <label for="sEmail">الإيميل</label>
+      <input class="in ltr" id="sEmail" type="email" maxlength="200" autocomplete="email" placeholder="you@store.com">
+      <button type="button" class="fix" id="sMailFix" hidden></button>
+      <label for="sPhone">رقمك على الواتساب</label>
+      <input class="in ltr" id="sPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="01001234567" aria-describedby="sPhoneHint">
+      <p class="hint" id="sPhoneHint">رقمك <b>الشخصي</b> (مش لازم يكون رقم المتجر): عليه بيوصلك التقرير والتنبيهات المهمة ونتواصل معاك منه لو احتجت مساعدة. مش بيظهر لزباينك.</p>
+      <label for="sPass">الباسورد (8 حروف على الأقل)</label>
+      <div class="pw"><input class="in ltr" id="sPass" type="password" autocomplete="new-password" placeholder="••••••••" aria-describedby="sPassHint">
+        <button type="button" class="eye" id="sEye" aria-label="اظهر الباسورد"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <p class="hint" id="sPassHint" aria-live="polite"></p>
+      <p class="msg" id="sMsg" role="alert"></p>
+      <p class="taken" id="sTaken" hidden><a href="/dashboard.html">ادخل بالإيميل ده</a><a href="/dashboard.html">نسيت الباسورد؟</a></p>
+      <button class="btn" id="sBtn" type="submit">إنشاء الحساب <span aria-hidden="true">←</span></button>
+    </form>
+    <p class="trust">🔒 اتصال آمن، والباسورد بيتخزن متشفّر</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  function $(id) { return document.getElementById(id); }
+  var reduce = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var AD = /[?&](fbclid=|utm_source=(fb|facebook|ig|instagram|meta))/i.test(location.search) || /(^|; )_fbc=/.test(document.cookie);
+
+  // ---------- «🎯 من الإعلان للاشتراك» (Funnel.cs): this page's visit and its form, once per tab session, and why a sign-up was refused ----------
+  function hit(page, src) {
+    if (page !== "err") { try { if (sessionStorage.getItem("sb-hit-" + page)) return; sessionStorage.setItem("sb-hit-" + page, "1"); } catch (e) { } }
+    src = String(src || "other").toLowerCase().replace(/[^a-z_]/g, "").slice(0, 24); if (src.length < 2) src = "other";
+    try { fetch("/api/plans.ashx?action=hit", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" }, body: JSON.stringify({ page: page, src: src }) }).catch(function () { }); } catch (e) { }
+  }
+  hit("go", AD ? "ad" : "other");
+
+  // ---------- the demo: one order from the first question to the owner's «أوردر جديد», ~26 s, then again on the next channel ----------
+  var ph = $("ph"), scr = ph.firstElementChild, ms = $("ms"), cap = $("cap"), nt = $("nt"), zg = $("zg"), cf = $("cf");
+  var CH = [["", "ماسنجر"], ["wa", "واتساب"], ["ig", "إنستجرام"]], loop = 0;
+  var CAPS = ["زبونة بتسأل على {ch} الساعة 2 بالليل 🌙", "Sellybot رد في ثانية بالسعر والمقاسات ⚡", "وطلب بياناتها كلها في رسالة واحدة", "وأكّد الأوردر بالإجمالي وميعاد التوصيل ✅", "وانت يوصلك الأوردر جاهز، تشحن وبس 🎉"];
+  var PIC = '<i>👗</i><span>بكام الفستان ده؟ ومتاح مقاس L؟</span>';
+  var ORDER = '<b>تم يا منى ✅ طلبك اتسجّل</b><span><span>👗 فستان كحلي ستان · L</span><span>790 ج.م</span></span><span><span>🚚 الشحن</span><span>60 ج.م</span></span>' +
+    '<span class="tt"><span>الإجمالي</span><span>850 ج.م</span></span><small>💵 كاش عند الاستلام · هيوصلك خلال 2-3 أيام</small>';
+  function row(who, cls, html, text) {
+    var r = document.createElement("div"), m = document.createElement("div");
+    r.className = "r " + who; m.className = "m" + (cls ? " " + cls : "");
+    if (html) m.innerHTML = html; else m.textContent = text;
+    r.appendChild(m); ms.appendChild(r);
+    while (ms.children.length > 9) ms.removeChild(ms.firstChild);
+    return r;
+  }
+  var dots = null;
+  function typing(on) { if (on) dots = row("b", "", '<span class="ty"><i></i><i></i><i></i></span>'); else if (dots) { dots.parentNode.removeChild(dots); dots = null; } }
+  function say(i) { cap.classList.remove("off"); cap.textContent = CAPS[i].replace("{ch}", CH[loop % 3][1]); }
+  function party(on) {
+    // with less motion only the notification shows: the conversation stays readable under it
+    nt.classList.toggle("on", on); scr.classList.toggle("party", on && !reduce); zg.classList.toggle("on", on && !reduce); cf.textContent = "";
+    if (!on || reduce) return;
+    var colors = ["#e8774a", "#f5a25d", "#2e9d5b", "#0a7cff", "#f2c94c", "#d62976"];
+    for (var i = 0; i < 34; i++) {
+      var c = document.createElement("i");
+      c.style.cssText = "left:" + (Math.random() * 100).toFixed(1) + "%;background:" + colors[i % colors.length] + ";--x:" + Math.round(Math.random() * 80 - 40) + "px;--r:" + Math.round(Math.random() * 720 - 360) + "deg;--t:" +
+        (1.8 + Math.random() * 1.4).toFixed(2) + "s;--d:" + (Math.random() * .6).toFixed(2) + "s";
+      cf.appendChild(c);
+    }
+  }
+  function skin() { var c = CH[loop % 3]; ph.className = "ph" + (c[0] ? " " + c[0] : ""); $("ch").textContent = c[1]; $("ntCh").textContent = c[1]; }
+  var B1 = "أهلاً بيكي 😍 ده الفستان الكحلي الستان، سعره 790 ج.م\nمقاس L متاح ✅ وموجود كمان أسود وبيج";
+  var B2 = "تمام 👌 ابعتيلي في رسالة واحدة:\nاسمك، والعنوان بالتفصيل، ورقم موبايلك 📦";
+  var U3 = "منى أحمد\n12 شارع مكرم عبيد، مدينة نصر\n01001234567";
+  // [what happens, how long until the next step (ms)]
+  var SEQ = [
+    [function () { skin(); typing(false); ms.innerHTML = '<div class="dp">النهارده 2:14 ص</div>'; party(false); say(0); }, 600],
+    [function () { row("u", "pic", PIC); }, 1800],
+    [function () { typing(true); }, 1300],
+    [function () { typing(false); row("b", "", "", B1); say(1); }, 3000],
+    [function () { row("u", "", "", "عايزه 😍"); }, 900],
+    [function () { typing(true); }, 1200],
+    [function () { typing(false); row("b", "", "", B2); say(2); }, 2800],
+    [function () { row("u", "", "", U3); }, 1100],
+    [function () { typing(true); }, 1700],
+    [function () { typing(false); row("b", "oc", ORDER); say(3); }, 4000],
+    [function () { row("u", "", "", "تسلم إيدك 🙏"); }, 900],
+    [function () { party(true); say(4); }, 5500],
+    [function () { nt.classList.remove("on"); scr.classList.remove("party"); cap.classList.add("off"); loop++; }, 700]
+  ];
+  if (reduce) {
+    // no movement: the whole conversation and the order's notification, still
+    ms.className = "ms all"; SEQ.slice(3, 11).forEach(function (s) { s[0](); }); typing(false); party(true); say(4); ms.scrollTop = ms.scrollHeight;
+  } else {
+    // the first question is already in the page (it shows before any script): carry on from the typing, a moment later.
+    // The clock only runs while the phone is on screen and the tab is in front.
+    var step = 2, left = 1200, last = Date.now(), seen = true;
+    var on = function () { return seen && !document.hidden; };
+    var tick = function () {
+      var now = Date.now(); if (on()) left -= now - last; last = now;
+      ph.classList.toggle("pz", !on());
+      while (left <= 0) { var s = SEQ[step]; step = (step + 1) % SEQ.length; s[0](); left += s[1]; }
+      setTimeout(tick, on() ? 80 : 400);
+    };
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (en) { seen = en[0].isIntersecting; }, { threshold: .2 }).observe(ph);
+    setTimeout(tick, 80);
+  }
+
+  // ---------- the sign-up, in place (the buttons fall back to dashboard.html?signup=1 without scripts) ----------
+  var su = $("su"), form = $("suF"), busy = false;
+  function openSu() {
+    if (!su.hidden) return;
+    su.hidden = false; document.body.classList.add("lock"); bar.classList.remove("on");
+    hit("form", AD ? "ad" : "other");   // the same key as dashboard.html's form: one per tab session for both
+    if (window.matchMedia && matchMedia("(hover:hover)").matches) $("sName").focus();
+  }
+  function closeSu() { if (busy) return; su.hidden = true; document.body.classList.remove("lock"); barCheck(); }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("[data-su]");
+    if (a) { e.preventDefault(); openSu(); return; }
+    // Sellybot's ads (pixel.js): a tap on the WhatsApp link is a «Contact», like start.html
+    var w = e.target.closest && e.target.closest("a[data-wa]");
+    if (w && window.sbTrack) window.sbTrack("Contact", { content_name: "whatsapp" });
+  });
+  $("suX").onclick = closeSu;
+  su.addEventListener("click", function (e) { if (e.target === su) closeSu(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !su.hidden) closeSu(); });
+
+  // the email's usual misspellings: one tap fixes it (dashboard.html's list)
+  var MAIL_FIX = { "gmial.com": "gmail.com", "gmal.com": "gmail.com", "gamil.com": "gmail.com", "gmaill.com": "gmail.com", "gmail.co": "gmail.com", "gmail.con": "gmail.com", "gmail.cm": "gmail.com", "gmai.com": "gmail.com", "gnail.com": "gmail.com",
+    "hotmial.com": "hotmail.com", "hotmai.com": "hotmail.com", "hotmail.con": "hotmail.com", "yahooo.com": "yahoo.com", "yaho.com": "yahoo.com", "yahoo.con": "yahoo.com", "outlok.com": "outlook.com", "outlook.con": "outlook.com", "icloud.con": "icloud.com" };
+  function mailFix() {
+    var v = $("sEmail").value.trim(), at = v.lastIndexOf("@"), dom = at > 0 ? v.slice(at + 1).toLowerCase() : "", to = MAIL_FIX[dom], b = $("sMailFix");
+    b.hidden = !to; if (to) { b.textContent = "قصدك " + v.slice(0, at + 1) + to + "؟ دوس هنا وصلّحه"; b.dataset.to = v.slice(0, at + 1) + to; }
+  }
+  $("sEmail").addEventListener("blur", mailFix); $("sEmail").addEventListener("input", function () { if (!$("sMailFix").hidden) mailFix(); });
+  $("sMailFix").onclick = function () { $("sEmail").value = this.dataset.to; this.hidden = true; $("sPhone").focus(); };
+  $("sPass").addEventListener("input", function () {
+    var n = this.value.length, h = $("sPassHint");
+    h.textContent = !n ? "" : n < 8 ? "فاضل " + (8 - n) + (8 - n === 1 ? " حرف" : 8 - n === 2 ? " حرفين" : " حروف") + " وتبقى الباسورد كفاية" : "✓ الباسورد تمام";
+    h.classList.toggle("ok", n >= 8);
+  });
+  $("sEye").onclick = function () {
+    var inp = $("sPass"), show = inp.type === "password";
+    inp.type = show ? "text" : "password"; this.setAttribute("aria-label", show ? "اخفي الباسورد" : "اظهر الباسورد"); this.style.color = show ? "var(--brand)" : ""; inp.focus();
+  };
+  // the owner's WhatsApp at sign-up (dashboard.html's check; the server checks the same): a local number must be an Egyptian mobile, otherwise a country code + 10-15 digits
+  function signupPhone(v) {
+    var d = String(v || "").replace(/[٠-٩]/g, function (x) { return String(x.charCodeAt(0) - 0x660); }).replace(/[۰-۹]/g, function (x) { return String(x.charCodeAt(0) - 0x6F0); }).replace(/\D/g, "");
+    if (d.indexOf("00") === 0) d = d.slice(2);
+    if (/^01[0125]\d{8}$/.test(d)) d = "2" + d; else if (/^1[0125]\d{8}$/.test(d)) d = "20" + d;
+    if (d.charAt(0) === "0" || d.length < 10 || d.length > 15) return null;
+    return d.indexOf("20") === 0 && !/^201[0125]\d{8}$/.test(d) ? null : d;
+  }
+  function note(t) { $("sMsg").textContent = t; }
+  function shake() { var c = $("suCard"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); }
+  // a field the browser would have refused in dashboard.html (required, type=email, minlength): said in Arabic here, with the server's own words
+  function refuse(code, text, id) { hit("err", code); note(text); $(id).focus(); shake(); }
+  form.onsubmit = function (e) {
+    e.preventDefault(); if (busy) return; note(""); $("sTaken").hidden = true;
+    var email = $("sEmail").value;
+    if ($("sName").value.trim().length < 2) return refuse("bad_name", "اكتب اسم المتجر.", "sName");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email.trim())) return refuse("bad_email", "الإيميل مش صحيح.", "sEmail");
+    if (!signupPhone($("sPhone").value)) return refuse("bad_phone", "اكتب رقمك على الواتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر).", "sPhone");
+    if ($("sPass").value.length < 8) return refuse("weak_password", "الباسورد لازم يكون 8 حروف على الأقل.", "sPass");
+    busy = true; $("sBtn").classList.add("wait"); $("sBtn").firstChild.nodeValue = "بنجهّز حسابك… ";
+    fetch("/api/auth.ashx?action=signup", { method: "POST", credentials: "same-origin", headers: { "X-Requested-With": "fetch", "Content-Type": "application/json" },
+      body: JSON.stringify({ name: $("sName").value, slug: "", email: email, phone: $("sPhone").value, password: $("sPass").value }) })
+      .then(function (r) {
+        return r.json().catch(function () { return null; }).then(function (d) {
+          if (!r.ok) { var er = new Error((d && d.message) || "حصلت مشكلة، جرّب تاني."); er.status = r.status; er.code = d && d.error; throw er; }
+          return d;
+        });
+      })
+      .then(function (me) {
+        // Sellybot's ads (pixel.js, SellyAds.cs): the new account, with the event id the server sent it with, so Meta counts it once
+        if (window.sbTrack) window.sbTrack("CompleteRegistration", {}, { eid: me && me.ads && me.ads.eid, xid: me && me.ads && me.ads.xid, em: email });
+        try { sessionStorage.setItem("sb-made", "1"); } catch (x) { }   // dashboard.html says «تم إنشاء متجرك» like after its own sign-up
+        // the session cookie came with this answer: the dashboard opens on «باقتي» to pick «المجانية». A moment first for the pixel's
+        // request to leave (Meta's script may still be loading on a slow phone), never more than ~2.5 s
+        var t0 = Date.now();
+        (function go() {
+          var f = window.fbq;
+          if (f && !f.callMethod && Date.now() - t0 < 2000) { setTimeout(go, 100); return; }
+          setTimeout(function () { location.href = "/dashboard.html"; }, f ? 500 : 150);
+        })();
+      })
+      .catch(function (err) {
+        busy = false; $("sBtn").classList.remove("wait"); $("sBtn").firstChild.nodeValue = "إنشاء الحساب ";
+        hit("err", err.code || (err.status ? "server" : "network"));
+        note(err.status ? err.message : "النت فصل وهو بيسجّل. اتأكد من النت وجرّب تاني.");
+        $("sTaken").hidden = err.code !== "email_taken"; shake();
+      });
+  };
+
+  // ---------- a phone: the button stays at hand once the first one is gone (not over the last one or the form) ----------
+  var bar = $("bar"), heroIn = true, endIn = false;
+  function barCheck() { bar.classList.toggle("on", !heroIn && !endIn && su.hidden); }
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (en) { heroIn = en[0].isIntersecting; barCheck(); }).observe($("heroBtn"));
+    new IntersectionObserver(function (en) { endIn = en[0].isIntersecting; barCheck(); }).observe($("endBtn"));
+  }
+})();
+</script>
+</body>
+</html>

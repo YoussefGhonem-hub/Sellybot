@@ -11885,7 +11885,9 @@
   });
 
   // ---------------- start ----------------
-  api("api/auth.ashx?action=me").then(function (d) { me = d; showApp(); }).catch(showAuth);
+  // an account just made on the ads' page (go.html signs up in place, then comes here): the same welcome as this page's own sign-up
+  var madeOnGo = false; try { madeOnGo = !!sessionStorage.getItem("sb-made"); sessionStorage.removeItem("sb-made"); } catch (e) { }
+  api("api/auth.ashx?action=me").then(function (d) { me = d; showApp(madeOnGo); if (madeOnGo) toast("تم إنشاء متجرك 🎉 اختار باقتك عشان تبدأ"); }).catch(showAuth);
 })();
 </script>
 </body>

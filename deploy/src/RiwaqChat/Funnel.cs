@@ -10,7 +10,7 @@ namespace RiwaqChat
 {
     // «🎯 من الإعلان للاشتراك» (the user, 2026-12-03: «صفحه بتوضح الاحصائيات دي بشكل مفصل وعايز حاجه اوتوماتيك تظهرلي لو فيه
     // مشكلة في الـ CRO تظهرلي الاسباب», web + app). Every owner who signed up in the chosen days, step by step: where they came from,
-    // «المجانية», data, a channel, the assistant answered, a plan asked, paid. Plus visits to start / pricing / the sign-up form and the
+    // «المجانية», data, a channel, the assistant answered, a plan asked, paid. Plus visits to start / pricing / go / the sign-up form and the
     // form's errors (dbo.FunnelHits, counted by the pages themselves: no cookie, no IP kept, one per tab session).
     // Alerts(): fixed rules over those numbers → what's wrong, why (the store's own numbers first, then the likely causes found in the
     // 2026-12-03 review, data/sellybot-website-problems.md), what to do, and the stores to message when it's about people.
@@ -63,8 +63,10 @@ IF NOT EXISTS (SELECT 1 FROM dbo.AppSettings WHERE [Key] = 'FunnelSince')
         static string ArDay(DateTime d) { return d.Day.ToString(CultureInfo.InvariantCulture) + " " + Months[d.Month - 1]; }   // «3 ديسمبر» (the pages turn the digits Arabic)
         static string Iso(DateTime utc) { return DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToString("o", CultureInfo.InvariantCulture); }
 
-        // ---- POST plans.ashx?action=hit {page: start|pricing|form|err, src: ad|other (err: the error's code)} ----
-        static readonly string[] Pages = { "start", "pricing", "form", "err" };
+        // ---- POST plans.ashx?action=hit {page: start|pricing|go|form|err, src: ad|other (err: the error's code)} ----
+        // go = the ads' landing page (go.html, /go): a landing visit like start and pricing; its sign-up form counts as "form" and "err"
+        static readonly string[] Pages = { "start", "pricing", "go", "form", "err" };
+        static readonly string[] Landings = { "start", "pricing", "go" };
         public static void Hit(HttpContext ctx, SqlConnection c, HttpResponse res)
         {
             var req = ctx.Request;
@@ -158,6 +160,12 @@ WHERE s.IsAdmin = 0 AND s.ParentId IS NULL AND s.CreatedAt >= @a
             return n;
         }
 
+        // the landing visits (start + pricing + go) of those days
+        static int Visits(Dictionary<DateTime, Dictionary<string, Dictionary<string, int>>> h, DateTime a, DateTime b, string src)
+        {
+            int n = 0; foreach (var p in Landings) n += Sum(h, a, b, p, src); return n;
+        }
+
         static double Pct(int part, int whole) { return whole <= 0 ? 0 : Math.Round(100.0 * part / whole, 1); }
         static string P(double v) { return v.ToString("0.#", CultureInfo.InvariantCulture) + "%"; }
 
@@ -187,10 +195,10 @@ WHERE s.IsAdmin = 0 AND s.ParentId IS NULL AND s.CreatedAt >= @a
             using (var cmd = Db.Cmd(c, "SELECT MIN(CreatedAt) FROM dbo.Stores WHERE AdIp IS NOT NULL AND IsAdmin = 0"))
             { var v = cmd.ExecuteScalar(); if (v is DateTime) srcSince = DateTime.SpecifyKind((DateTime)v, DateTimeKind.Utc); }
 
-            int visits = Sum(hits, fromDay, today, "start", null) + Sum(hits, fromDay, today, "pricing", null);
-            int adVisits = Sum(hits, fromDay, today, "start", "ad") + Sum(hits, fromDay, today, "pricing", "ad");
+            int visits = Visits(hits, fromDay, today, null);
+            int adVisits = Visits(hits, fromDay, today, "ad");
             int form = Sum(hits, fromDay, today, "form", null);
-            int prevVisits = Sum(hits, prevDay, fromDay.AddDays(-1), "start", null) + Sum(hits, prevDay, fromDay.AddDays(-1), "pricing", null);
+            int prevVisits = Visits(hits, prevDay, fromDay.AddDays(-1), null);
             var errs = new Dictionary<string, int>();
             foreach (var kv in hits) if (kv.Key >= fromDay && kv.Value.ContainsKey("err")) foreach (var s in kv.Value["err"]) errs[s.Key] = (errs.ContainsKey(s.Key) ? errs[s.Key] : 0) + s.Value;
 
@@ -212,7 +220,8 @@ WHERE s.IsAdmin = 0 AND s.ParentId IS NULL AND s.CreatedAt >= @a
                 { "problems", alerts.Count(a => (string)a["level"] == "red" || (string)a["level"] == "amber") }, { "alerts", alerts },
                 { "totals", Totals(cur) }, { "prev", Totals(prev) },
                 { "visits", new Dictionary<string, object> { { "total", visits }, { "ad", adVisits }, { "form", form }, { "prev", prevVisits },
-                    { "start", Sum(hits, fromDay, today, "start", null) }, { "pricing", Sum(hits, fromDay, today, "pricing", null) } } },
+                    { "start", Sum(hits, fromDay, today, "start", null) }, { "pricing", Sum(hits, fromDay, today, "pricing", null) },
+                    { "go", Sum(hits, fromDay, today, "go", null) }, { "goAd", Sum(hits, fromDay, today, "go", "ad") } } },
             };
             if (brief) return d;
 
@@ -221,7 +230,7 @@ WHERE s.IsAdmin = 0 AND s.ParentId IS NULL AND s.CreatedAt >= @a
             // the steps, each over the one before it
             var t = cur; int web = t.Count(x => x.Web);
             d["steps"] = new List<object> {
-                Step("visits", "👀 زيارات الصفحة الرئيسية والأسعار", visits, null),
+                Step("visits", "👀 زيارات الصفحة الرئيسية والأسعار وصفحة الإعلان", visits, null),
                 Step("form", "📝 فتحوا فورم التسجيل", form, visits),
                 Step("signups", "🙋 عملوا حساب (من الموقع)", web, form > 0 ? form : visits),
                 Step("trial", "🎁 بدأوا «المجانية»", t.Count(x => x.TrialAt.HasValue), t.Count),
@@ -243,7 +252,7 @@ WHERE s.IsAdmin = 0 AND s.ParentId IS NULL AND s.CreatedAt >= @a
                 DateTime a = UtcOf(day), b = UtcOf(day.AddDays(1));
                 var g = cur.Where(x => x.Created >= a && x.Created < b).ToList();
                 daily.Add(new Dictionary<string, object> { { "day", Day(day) },
-                    { "visits", Sum(hits, day, day, "start", null) + Sum(hits, day, day, "pricing", null) }, { "form", Sum(hits, day, day, "form", null) },
+                    { "visits", Visits(hits, day, day, null) }, { "go", Sum(hits, day, day, "go", null) }, { "form", Sum(hits, day, day, "form", null) },
                     { "signups", g.Count }, { "fb", g.Count(x => x.Src == "fb") }, { "web", g.Count(x => x.Src == "web") }, { "other", g.Count(x => x.Src == "other") },
                     { "trial", g.Count(x => x.TrialAt.HasValue) }, { "data", g.Count(x => x.Data) }, { "linked", g.Count(x => x.Linked) },
                     { "asked", g.Count(x => x.Asked) }, { "paid", g.Count(x => x.Paid) } });

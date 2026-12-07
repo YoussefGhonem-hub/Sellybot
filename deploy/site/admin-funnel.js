@@ -66,7 +66,8 @@
       '<div class="cr-grid2"><div class="card"><h3>📝 أخطاء فورم التسجيل</h3>' + errors(d.errors) + '</div>' +
         '<div class="card"><h3>⏱️ بسرعة ولا ببطء؟</h3>' + timing(d) + '</div></div>';
     H.kpiCards(root.querySelector("#crK"), [
-      { label: "زيارات", ic: "👀", val: v.total, sub: "منهم " + n(v.ad) + " من الإعلانات" + trend(v.total, v.prev), f: function (x) { return n(Math.round(x)); } },
+      // «صفحة الإعلان» = go.html (/go), the ads' own landing page
+      { label: "زيارات", ic: "👀", val: v.total, sub: "منهم " + n(v.ad) + " من الإعلانات · " + n(v.go || 0) + " على صفحة الإعلان" + trend(v.total, v.prev), f: function (x) { return n(Math.round(x)); } },
       { label: "سجّلوا", ic: "🙋", val: t.signups, sub: n(t.fb) + " من فيسبوك/إنستجرام" + trend(t.signups, p.signups), f: function (x) { return n(Math.round(x)); }, hl: true },
       { label: "بدأوا المجانية", ic: "🎁", val: t.trial, sub: pctTxt(t.trial, t.signups) + " من اللي سجّلوا", f: function (x) { return n(Math.round(x)); } },
       { label: "ضافوا داتا", ic: "📚", val: t.data, sub: pctTxt(t.data, t.trial) + " من اللي بدأوا", f: function (x) { return n(Math.round(x)); } },

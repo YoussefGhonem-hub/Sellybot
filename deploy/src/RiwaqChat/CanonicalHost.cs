@@ -13,6 +13,8 @@
 // store address changes in one place:
 //   /android -> Google Play · /iphone (or /ios) -> App Store
 //   /app     -> the store of the phone it's opened on; on a computer download.html#phone, which has both buttons
+// The ads' own landing page (the ads person, 2026-12-07: the ad's promise, a live demo, the sign-up in place): /go shows go.html
+// right there, with the ad's query (utm_*, fbclid) kept for the page and Meta's pixel. Sellybot's own address only (and the local copy).
 using System;
 using System.Web;
 
@@ -28,7 +30,7 @@ namespace RiwaqChat
 
         static void Handle(HttpContext ctx)
         {
-            if (!Redirected(ctx) && !AppLink(ctx)) Landing(ctx);
+            if (!Redirected(ctx) && !AppLink(ctx) && !AdPage(ctx)) Landing(ctx);
         }
 
         static bool AppLink(HttpContext ctx)
@@ -57,6 +59,18 @@ namespace RiwaqChat
             ctx.Response.AppendHeader("Vary", "User-Agent");
             ctx.Response.Redirect(target, false);
             ctx.ApplicationInstance.CompleteRequest();
+            return true;
+        }
+
+        static bool AdPage(HttpContext ctx)
+        {
+            var req = ctx.Request;
+            if (req.HttpMethod != "GET" && req.HttpMethod != "HEAD") return false;
+            string p = (req.Url.AbsolutePath ?? "").TrimEnd('/').ToLowerInvariant();   // go.html asks for its files from the root, so /go/ works too
+            if (p != "/go") return false;
+            string canonical = (Web.Setting("CanonicalHost") ?? "").Trim().ToLowerInvariant(), host = (req.Url.Host ?? "").ToLowerInvariant();
+            if (canonical.Length > 0 && host != canonical && host != "localhost") return false;
+            ctx.RewritePath("/go.html", "", req.Url.Query.TrimStart('?'), false);
             return true;
         }
 
