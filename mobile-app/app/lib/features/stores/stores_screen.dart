@@ -94,19 +94,19 @@ class _StoresScreenState extends State<StoresScreen> {
   // the plan row (the web's planOf): all / free (the trial running now) / a plan's id, its stores whether it runs or ended
   bool _plan(Json s, String p) => p == 'all' ? true : p == 'free' ? onFreeTrial(s) : s.i('planId').toString() == p;
 
-  // the web's storeMatches (a plan with no end date counts as "soon", as it does there)
+  // the web's stStatus: each status = what the card's planPill says (the user, 2026-12-07: «بدون باقة» showed stores on «🎁 المجانية»)
   bool _is(Json s, String f) {
-    final d = daysLeft(s.s('planEndsAt')) ?? 0;
+    final d = daysLeft(s.s('planEndsAt'));
     final plan = hasPlan(s), expired = s.b('planExpired');
     switch (f) {
       case 'active':
         return plan && !expired;
-      case 'expiring':
-        return plan && !expired && d <= 7;
+      case 'expiring':   // a plan with no end date isn't "soon"
+        return plan && !expired && d != null && d <= 7;
       case 'expired':
         return plan && expired;
-      case 'none':
-        return !plan;
+      case 'none':   // not the free trial running now, not an admin account
+        return !plan && !onFreeTrial(s) && !s.b('isAdmin');
       case 'shoponly':   // rents «متجري», no plan running (admin.html storeMatches)
         return s.mOrNull('shop')?.s('state') == 'on' && !(plan && !expired);
       case 'suspended':

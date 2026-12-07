@@ -16,13 +16,15 @@ bool onFreeTrial(Json s) {
   return e != null && e.isAfter(DateTime.now());
 }
 
-/// the web's planPill: «🎁 المجانية · ٥ يوم», «بدون باقة», «الباقة · خلص», «الباقة · ١٢ يوم» (orange from 7 days)
+/// the web's planPill: «🎁 المجانية · ٥ يوم», «بدون باقة» («حساب أدمن» on an admin account), «الباقة · خلص», «الباقة · ١٢ يوم» (orange from 7 days;
+/// no end date = the plan's name only). The «المتاجر» filters follow it (stores_screen _is).
 Widget planPill(BuildContext context, Json s) {
   final c = Sb.of(context);
   if (onFreeTrial(s)) return Pill('🎁 المجانية · ${fmt(daysLeft(s.s('trialEnds')) ?? 0)} يوم', color: c.ok);
-  if (!hasPlan(s)) return const Pill('بدون باقة');
+  if (!hasPlan(s)) return Pill(s.b('isAdmin') ? 'حساب أدمن' : 'بدون باقة');
   if (s.b('planExpired')) return Pill('${s.s('plan')} · خلص', color: c.err);
-  final d = daysLeft(s.s('planEndsAt')) ?? 0;
+  final d = daysLeft(s.s('planEndsAt'));
+  if (d == null) return Pill(s.s('plan'), color: c.ok);
   return Pill('${s.s('plan')} · ${fmt(d)} يوم', color: d <= 7 ? c.warn : c.ok);
 }
 

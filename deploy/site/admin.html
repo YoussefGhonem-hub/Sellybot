@@ -1521,9 +1521,10 @@
   function usePct(s) { return s.msgLimit > 0 ? pct(s.messages, s.msgLimit) : pct(s.used, s.limit); }
   function planPill(s) {
     if (onFree(s)) return '<span class="pill ok">🎁 المجانية · ' + fmt(daysLeft(s.trialEnds)) + ' يوم</span>';
-    if (!s.plan) return '<span class="pill">بدون باقة</span>';
+    if (!s.plan) return s.isAdmin ? '<span class="pill" style="opacity:.75">حساب أدمن</span>' : '<span class="pill">بدون باقة</span>';
     var d = daysLeft(s.planEndsAt);
     if (s.planExpired) return '<span class="pill err">' + esc(s.plan) + ' · خلص</span>';
+    if (d === null) return '<span class="pill ok">' + esc(s.plan) + '</span>';
     return '<span class="pill ' + (d <= 7 ? "warn" : "ok") + '">' + esc(s.plan) + ' · ' + fmt(d) + ' يوم</span>';
   }
 
@@ -3239,12 +3240,13 @@
   function onFree(s) { return !s.plan && !!s.trial && !!s.trialStarted && !!s.trialEnds && new Date(s.trialEnds) > new Date(); }
   // the plan row: all / free / a plan's id (its stores whether it runs or ended: the status row tells them apart)
   function planOf(s, p) { return p === "all" ? true : p === "free" ? onFree(s) : String(s.planId) === String(p); }
+  // each status = what the row's planPill says (the user, 2026-12-07: «بدون باقة» showed stores on «🎁 المجانية»)
   function stStatus(s, f) {
     var d = daysLeft(s.planEndsAt);
     if (f === "active") return s.plan && !s.planExpired;
-    if (f === "expiring") return s.plan && !s.planExpired && d <= 7;
+    if (f === "expiring") return s.plan && !s.planExpired && d !== null && d <= 7;
     if (f === "expired") return s.plan && s.planExpired;
-    if (f === "none") return !s.plan;
+    if (f === "none") return !s.plan && !onFree(s) && !s.isAdmin;   // not the free trial running now, not an admin account
     if (f === "shoponly") return !!s.shop && s.shop.state === "on" && !(s.plan && !s.planExpired);   // rents «متجري», no plan running
     if (f === "suspended") return s.status !== "active";
     return true;
