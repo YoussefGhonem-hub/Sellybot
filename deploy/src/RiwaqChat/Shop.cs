@@ -330,7 +330,7 @@ namespace RiwaqChat
 
         // Limits per store (the plan: limits with a warning before they're reached)
         public const int MaxLines = 100;   // different lines in one order (a grocery's list, a box built piece by piece); the page stops at the same number
-        public const int MaxProducts = 1000, MaxVariants = 100, MaxImages = 8, MaxCategories = 120, MaxOffers = 60, MaxCoupons = 200, MaxPages = 30;
+        public const int MaxProducts = 20000, MaxVariants = 100, MaxImages = 8, MaxCategories = 120, MaxOffers = 60, MaxCoupons = 200, MaxPages = 30;
 
         const string Schema = @"
 IF OBJECT_ID('dbo.Shops') IS NULL
@@ -517,6 +517,12 @@ IF COL_LENGTH('dbo.Shops', 'FreeUntil') IS NULL ALTER TABLE dbo.Shops ADD FreeUn
 UPDATE dbo.ShopPages SET Body = REPLACE(Body, N' ولو شايف مخالفة، دوس «بلّغ عن المتجر» تحت في أي صفحة.', N''),
   BodyEn = REPLACE(BodyEn, N' To report a violation, use ""Report this store"" at the bottom of any page.', N'')
   WHERE Kind = N'terms' AND (CHARINDEX(N'«بلّغ عن المتجر»', Body) > 0 OR CHARINDEX(N'Report this store', BodyEn) > 0);
+-- stores of 20,000 products (2026-12-07): the stock of a whole store, a product's sections, the store's picture space, and the
+-- pictures an order still shows (deleting a product asks for each of its pictures), without reading every row
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_ShopVariants_StoreStock') CREATE INDEX IX_ShopVariants_StoreStock ON dbo.ShopVariants(StoreId) INCLUDE(ProductId, Stock);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_ShopProductCategories_ProductId') CREATE INDEX IX_ShopProductCategories_ProductId ON dbo.ShopProductCategories(ProductId) INCLUDE(CategoryId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_ShopImages_StoreBytes') CREATE INDEX IX_ShopImages_StoreBytes ON dbo.ShopImages(StoreId) INCLUDE(Bytes);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_ShopOrderItems_StoreImage') CREATE INDEX IX_ShopOrderItems_StoreImage ON dbo.ShopOrderItems(StoreId, Image);
 ";
     }
 }

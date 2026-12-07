@@ -85,7 +85,7 @@ namespace RiwaqChat
                 r("ظاهر", "", "«أيوه» أو فاضي: الزباين بيشوفوه. «لأ»: بيتحفظ مخفي لحد ما تظهره.", "أيوه"),
                 r("", "", "", ""),
                 r("الصور", "", "بتتضاف من صفحة كل منتج بعد ما ترفع الملف.", ""),
-                r("الحجم", "", "الملف لحد 5 ميجا، ولحد 5000 سطر.", "") } };
+                r("الحجم", "", "الملف لحد 5 ميجا، ولحد " + MaxRows.ToString("N0", CultureInfo.InvariantCulture) + " سطر.", "") } };
         }
 
         public static void Export(SqlConnection c, Shop sh, HttpRequest req, HttpResponse res)
@@ -156,10 +156,15 @@ namespace RiwaqChat
             if (f.ContentLength > 5 * 1024 * 1024) throw new ShopException("big", "الملف كبير. أقصى حجم 5 ميجا.");
             byte[] data; using (var ms = new MemoryStream()) { f.InputStream.CopyTo(ms); data = ms.ToArray(); }
             if (req.Form["kind"] == "reviews") { ShopRevs.ImportFile(c, s, sh, data, ext, res); return; }   // «انقل التقييمات» from a file (ShopRevs.cs)
-            var r = ImportData(c, s, sh, data, ext);
+            var rows = Rows(data, ext); if (HeadOf(rows, new Dictionary<string, int>()) < 0) throw new ShopException("head", "الملف محتاج عمود «الاسم» وعمود «السعر». نزّل الملف الجاهز واملاه.");
+            if (ShopXls.Busy(c, s.Id)) throw new ShopException("busy", ShopXls.BusyText);
+            // a big sheet runs in the background, and the page follows it (cat-xls)
+            if (rows.Count - 1 > ShopXls.Inline) { int job = ShopXls.Start(c, s, f.FileName, rows, req.Form["app"] == "1" ? "app" : "web", null); Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "job", ShopXls.Status(c, sh, job) } }); return; }
+            var r = ImportRows(c, s, sh, rows);
             Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "added", r.Added }, { "updated", r.Updated }, { "cats", r.Cats }, { "errors", r.Errors.Take(40).ToArray() }, { "errorCount", r.Errors.Count }, { "note", r.Note() ?? "" } });
         }
 
+        public static List<string[]> SheetRows(byte[] data, string ext) { return Rows(data, ext); }
         static List<string[]> Rows(byte[] data, string ext)
         {
             try { return ext == ".xlsx" ? Crm.Sheet(data) : Crm.Csv(Extract.PlainText(data)); } catch (Exception) { throw new ShopException("bad", "الملف مش بيتقري. احفظه Excel (xlsx) وجرّب تاني."); }
@@ -188,17 +193,18 @@ namespace RiwaqChat
         // Left: new products the store had no room for (Shops.MaxProducts); RowsLeft: lines past MaxRows, not read
         public class Imported
         {
-            public int Added, Updated, Cats, Left, RowsLeft; public List<string> Errors = new List<string>();
+            public int Added, Updated, Cats, Left, RowsLeft; public bool More; public List<string> Errors = new List<string>();   // More: lines past what the reader reads (Crm.MaxImport), not counted
             // what didn't go up because of a limit, said in a line (null = nothing)
             public string Note()
             {
                 var l = new List<string>(); Func<int, string> n = v => v.ToString("N0", CultureInfo.InvariantCulture);
+                if (RowsLeft == 0 && More) l.Add("الملف فيه أكتر من " + n(MaxRows) + " سطر، فاتقرا أول " + n(MaxRows) + " بس.");
                 if (RowsLeft > 0) l.Add("الملف فيه أكتر من " + n(MaxRows) + " سطر، فاتقرا أول " + n(MaxRows) + " بس (" + n(RowsLeft) + " سطر ماتقروش).");
                 if (Left > 0) l.Add("«متجري» بيشيل لحد " + n(Shops.MaxProducts) + " منتج، فـ" + n(Left) + " منتج جديد" + " من الملف ماترفعش.");
                 return l.Count == 0 ? null : string.Join(" ", l);
             }
         }
-        public const int MaxRows = 5000;
+        public const int MaxRows = 20000;
         // the filled lines of a sheet under its first line (OwnerFiles: how long a file is); 0 = not a sheet
         public static int DataRows(byte[] data, string ext)
         {
@@ -210,7 +216,8 @@ namespace RiwaqChat
         // the same from rows already read (ShopFileRead: a file of any shape, read by Claude into the ready Excel's columns).
         //   loose: a new product with sizes or colours and no quantity is sold without counting (Claude never knows the quantity;
         //   counted with none, every size would show as sold out)
-        public static Imported ImportRows(SqlConnection c, StoreInfo s, Shop sh, List<string[]> rows, bool loose = false)
+        //   progress: (lines done, lines) now and then, for a background run (ShopXls); it may throw to stop
+        public static Imported ImportRows(SqlConnection c, StoreInfo s, Shop sh, List<string[]> rows, bool loose = false, Action<int, int> progress = null)
         {
             var col = new Dictionary<string, int>(); int head = HeadOf(rows, col);
             if (head < 0) throw new ShopException("head", "الملف محتاج عمود «الاسم» وعمود «السعر». نزّل الملف الجاهز واملاه.");
@@ -240,11 +247,20 @@ namespace RiwaqChat
             if (list.Count == 0) throw new ShopException("empty", "الملف مفيهوش منتجات نقدر نقراها." + (errors.Count > 0 ? " " + errors[0] : ""));
 
             ShopCache.Forget(s.Id); var d = ShopCache.Get(c, sh); ShopCache.Forget(s.Id); int added = 0, updated = 0, cats = 0, knownCats = 0; var made = new Dictionary<string, int>();
+            // the sections first, all of them, then the catalogue once (a new section used to reload 20,000 products for the next line)
+            foreach (var path in list.Select(x => x.Cat).Where(x => x.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList()) Category(c, sh, d, path, made, ref cats);
+            if (cats > 0) { d = ShopCache.Get(c, sh); ShopCache.Forget(s.Id); }
+            knownCats = made.Count;
+            // a product already there, by its name or its code (the first one, as before), without going through the list each time
+            var byName = new Dictionary<string, ShopProd>(StringComparer.OrdinalIgnoreCase); var bySku = new Dictionary<string, ShopProd>(StringComparer.OrdinalIgnoreCase);
+            foreach (var p in d.Products) { var nm = (p.Name ?? "").Trim(); if (!byName.ContainsKey(nm)) byName[nm] = p; if (!string.IsNullOrEmpty(p.Sku) && !bySku.ContainsKey(p.Sku)) bySku[p.Sku] = p; }
+            int linesDone = 0, beat = 0;
             foreach (var g in list.GroupBy(x => x.Name))
             {
+                linesDone += g.Count(); if (progress != null && ++beat % 25 == 0) progress(linesDone, list.Count);
                 try
                 {
-                    var first = g.First(); var old = d.Products.FirstOrDefault(p => string.Equals(p.Name.Trim(), first.Name, StringComparison.OrdinalIgnoreCase)) ?? (first.Sku.Length > 1 ? d.Products.FirstOrDefault(p => string.Equals(p.Sku, first.Sku, StringComparison.OrdinalIgnoreCase)) : null);
+                    var first = g.First(); ShopProd old; byName.TryGetValue(first.Name, out old); if (old == null && first.Sku.Length > 1) bySku.TryGetValue(first.Sku, out old);
                     if (old == null && d.Products.Count + added >= Shops.MaxProducts) { left++; continue; }   // no room: counted, and the ones already there still change
                     var b = new Dictionary<string, object> { { "name", first.Name }, { "price", g.Min(x => x.Price) }, { "track", true } };
                     if (old != null)
@@ -258,7 +274,7 @@ namespace RiwaqChat
                     txt("descr", x => x.Descr); txt("nameEn", x => x.En); txt("brand", x => x.Brand); txt("unit", x => x.Unit); txt("sku", x => x.Sku);
                     var sw = g.Select(x => x.Shown.ToLowerInvariant()).FirstOrDefault(x => x.Length > 0); if (sw != null) b["status"] = sw == "لأ" || sw == "لا" || sw == "no" || sw == "false" || sw == "draft" || sw == "archived" || sw == "0" ? "hidden" : "active";
                     var cat = g.Select(x => x.Cat).FirstOrDefault(x => x.Length > 0);
-                    if (cat != null) { int id = Category(c, sh, cat, made, ref cats); if (id > 0) { var cl = new List<int>(ShopJson.List(ShopJson.At(b, "cats")).Select(x => ShopJson.Int(x))); if (b.ContainsKey("cats") && b["cats"] is List<int>) cl = new List<int>((List<int>)b["cats"]); if (!cl.Contains(id)) cl.Add(id); b["cats"] = cl.Cast<object>().ToArray(); if (old == null) b["main"] = id; } }
+                    if (cat != null) { int id = Category(c, sh, d, cat, made, ref cats); if (id > 0) { var cl = new List<int>(ShopJson.List(ShopJson.At(b, "cats")).Select(x => ShopJson.Int(x))); if (b.ContainsKey("cats") && b["cats"] is List<int>) cl = new List<int>((List<int>)b["cats"]); if (!cl.Contains(id)) cl.Add(id); b["cats"] = cl.Cast<object>().ToArray(); if (old == null) b["main"] = id; } }
                     if (b.ContainsKey("cats") && b["cats"] is List<int>) b["cats"] = ((List<int>)b["cats"]).Cast<object>().ToArray();
 
                     var colors = g.Select(x => x.Color).Where(x => x.Length > 0).Distinct().ToList(); var sizes = g.Select(x => x.Size).Where(x => x.Length > 0).Distinct().ToList();
@@ -298,19 +314,20 @@ namespace RiwaqChat
             }
             Shops.Bump(c, s.Id);
             try { ShopPlaces.FromXls(c, sh, rows, head, cell); } catch (ShopException ex) { errors.Add(ex.Message); }   // a column per place
-            return new Imported { Added = added, Updated = updated, Cats = cats, Errors = errors, Left = left, RowsLeft = rowsLeft };
+            if (progress != null) progress(list.Count, list.Count);
+            return new Imported { Added = added, Updated = updated, Cats = cats, Errors = errors, Left = left, RowsLeft = rowsLeft, More = rows.Count > Crm.MaxImport };
         }
         static string Num(string v) { return ShopJson.Digits(v ?? "").Replace(",", "").Replace("ج.م", "").Replace("جنيه", "").Replace("EGP", "").Replace("LE", "").Trim(); }
 
         // "ملابس > عبايات": the category, made when it isn't there
-        static int Category(SqlConnection c, Shop sh, string path, Dictionary<string, int> made, ref int count)
+        static int Category(SqlConnection c, Shop sh, ShopData d, string path, Dictionary<string, int> made, ref int count)
         {
             var parts = path.Split(new[] { '>', '/', '›', '<' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Where(x => x.Length > 1).Take(2).ToArray(); int parent = 0, id = 0;
             foreach (var p in parts)
             {
                 string key = parent + "|" + p.ToLowerInvariant(); int had;
                 if (made.TryGetValue(key, out had)) { id = had; parent = id; continue; }
-                var d = ShopCache.Get(c, sh); var k = d.Cats.FirstOrDefault(x => string.Equals(x.Name, p, StringComparison.OrdinalIgnoreCase) && (x.ParentId ?? 0) == parent) ?? (parent == 0 && parts.Length == 1 ? d.Cats.FirstOrDefault(x => string.Equals(x.Name, p, StringComparison.OrdinalIgnoreCase)) : null);
+                var k = d.Cats.FirstOrDefault(x => string.Equals(x.Name, p, StringComparison.OrdinalIgnoreCase) && (x.ParentId ?? 0) == parent) ?? (parent == 0 && parts.Length == 1 ? d.Cats.FirstOrDefault(x => string.Equals(x.Name, p, StringComparison.OrdinalIgnoreCase)) : null);
                 if (k != null) id = k.Id; else { id = ShopOwner.SaveCatFrom(c, sh, new Dictionary<string, object> { { "name", p }, { "parent", parent } }); count++; }
                 made[key] = id; parent = id;
             }

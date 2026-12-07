@@ -123,7 +123,7 @@ namespace RiwaqChat
                 { "counts", new Dictionary<string, object> { { "products", d.Products.Count }, { "shown", d.Shown.Count() }, { "out", d.Products.Count(p => p.Status == "active" && !p.Available) }, { "orders", orders }, { "newOrders", newOrders }, { "offers", d.Offers.Count(o => o.Running(DateTime.UtcNow)) } } },
                 { "waiting", ShopDesk.Waiting(c, sh.StoreId) }, { "carriers", Carriers.StateJson(c, s) }, { "cat", ShopGoods.StateJson(c, s, sh) }, { "plans", new Dictionary<string, object> { { "carts", PlanGate.Allows(c, s, Carts.Feature) }, { "restock", PlanGate.Allows(c, s, Restock.Feature) } } },
                 { "noEn", ShopTranslate.Missing(d) }, { "leads", Scalar(c, "SELECT COUNT(*) FROM dbo.ShopLeads WHERE StoreId=@s", "@s", sh.StoreId) },
-                { "limits", new Dictionary<string, object> { { "mb", Scalar(c, "SELECT ISNULL(SUM(CAST(Bytes AS BIGINT)),0)/1048576 FROM dbo.ShopImages WHERE StoreId=@s", "@s", sh.StoreId) }, { "maxMb", ShopImages.MaxStoreBytes / 1048576 }, { "products", Shops.MaxProducts }, { "images", Shops.MaxImages }, { "cats", Shops.MaxCategories }, { "variants", Shops.MaxVariants } } },
+                { "limits", new Dictionary<string, object> { { "mb", Scalar(c, "SELECT ISNULL(SUM(CAST(Bytes AS BIGINT)),0)/1048576 FROM dbo.ShopImages WHERE StoreId=@s", "@s", sh.StoreId) }, { "maxMb", ShopImages.MaxFor(d.Products.Count) / 1048576 }, { "products", Shops.MaxProducts }, { "images", Shops.MaxImages }, { "cats", Shops.MaxCategories }, { "variants", Shops.MaxVariants } } },
                 { "steps", Steps(c, s, sh, d) }, { "botCan", !Billing.Locked(c, s) && !Billing.LimitReached(c, s) },   // false: the store's chat answers «مش متاح» (no plan running, or its messages used up)
                 { "botLock", BotLock(c, s) },   // why the bubble is hidden by itself (ShopFront chat.on): "trial" ended, "plan" not renewed, "none" never started; "" = not locked
                  { "wa", new Dictionary<string, object> { { "linked", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) }, { "service", WaAccount.HasService(s) }, { "confirm", ShopHooks.ConfirmOn(c, s) } } }
@@ -142,8 +142,10 @@ namespace RiwaqChat
             add("products", show ? "ضيف 3 قطع بصورهم ومقاساتهم" : "ضيف 3 منتجات بصورهم وأسعارهم", d.Products.Count(p => p.Status == "active" && p.Pics.Count > 0) >= (ShopJson.Str(ShopJson.At(look, "template")) == "hammal" ? 1 : 3), true, "products");
             // a product can be made without a picture (a sheet sent on WhatsApp, OwnerFiles.cs): the store shows ours until there is one,
             // and it can't go to review with any shown product still on ours (the user, 2026-12-04)
-            int noPic = d.Products.Count(p => p.Status == "active" && p.Pics.Count == 0);
-            if (noPic > 0) add("pics", "ارفع صور منتجاتك (" + (noPic == 1 ? "منتج واحد من غير صورة)" : noPic.ToString(System.Globalization.CultureInfo.InvariantCulture) + (noPic <= 10 ? " منتجات من غير صور)" : " منتج من غير صور)")), false, true, "nopic");
+            // a big store (over PicsAll shown products, the user 2026-12-07): only what a visitor sees first needs one (PicsFirst)
+            var first = PicsFirst(d);
+            int noPic = d.Products.Count(p => p.Status == "active" && p.Pics.Count == 0 && (first == null || first.Contains(p.Id)));
+            if (noPic > 0) add("pics", (first == null ? "ارفع صور منتجاتك (" : "ارفع صور أول منتجاتك (") + (noPic == 1 ? "منتج واحد من غير صورة)" : noPic.ToString(System.Globalization.CultureInfo.InvariantCulture) + (noPic <= 10 ? " منتجات من غير صور)" : " منتج من غير صور)")), false, true, "nopic");
             if (!show) add("ship", "راجع سعر الشحن", ShopJson.Bool(ShopJson.At(set, "shipSeen")) || d.Zones.Count > 0, true, "ship");
             add("contact", "اكتب رقم موبايل أو واتساب للتواصل", ShopJson.Str(ShopJson.At(contact, "phone")).Length > 0 || ShopJson.Str(ShopJson.At(contact, "wa")).Length > 0, true, "info");
             add("legal", "اكتب بيانات البايع (القانون بيطلبها)", ShopJson.Str(ShopJson.At(legal, "seller")).Length > 1 && ShopJson.Str(ShopJson.At(legal, "address")).Length > 4 && ShopJson.Str(ShopJson.At(legal, "phone")).Length > 4, true, "info");
@@ -166,6 +168,19 @@ namespace RiwaqChat
         }
         static Dictionary<string, object> PageJson(ShopPage p) { return new Dictionary<string, object> { { "id", p.Id }, { "slug", p.Slug }, { "kind", p.Kind }, { "title", p.Title }, { "titleEn", p.TitleEn ?? "" }, { "body", p.Body ?? "" }, { "bodyEn", p.BodyEn ?? "" }, { "hidden", p.Hidden }, { "inMenu", p.InMenu }, { "inFooter", p.InFooter } }; }
 
+        // Over PicsAll shown products a store can go to review with pictures on what a visitor sees first only: the featured ones, the
+        // newest FirstPics, and the first FirstPics of each section in the owner's order; the rest show ours (the user, 2026-12-07).
+        // null = a smaller store: every shown product needs its picture
+        public const int PicsAll = 1000, FirstPics = 12;
+        public static HashSet<int> PicsFirst(ShopData d)
+        {
+            var on = d.Products.Where(p => p.Status == "active").ToList(); if (on.Count <= PicsAll) return null;
+            var first = new HashSet<int>(on.Where(p => p.Feat).Select(p => p.Id));
+            foreach (var p in on.OrderByDescending(p => p.Id).Take(FirstPics)) first.Add(p.Id);
+            foreach (var kv in d.CatOrder) foreach (var id in kv.Value.Where(i => { ShopProd x; return d.ById.TryGetValue(i, out x) && x.Status == "active"; }).Take(FirstPics)) first.Add(id);
+            return first;
+        }
+
         static Dictionary<string, object> Products(SqlConnection c, Shop sh, HttpRequest req)
         {
             var d = ShopCache.Get(c, sh); var now = DateTime.UtcNow;
@@ -174,9 +189,9 @@ namespace RiwaqChat
             // the names and pictures of these products (an offer's, a section's)
             string ids = req.QueryString["ids"] ?? "";
             if (ids.Length > 0) { var want = new HashSet<int>(ids.Split(',').Take(500).Select(x => ShopJson.Int(x))); return new Dictionary<string, object> { { "list", l.Where(p => want.Contains(p.Id)).Select(p => ProdRow(d, p, now)).ToArray() } }; }
-            if (q.Length > 0) { var f = d.Find(q.Length > 80 ? q.Substring(0, 80) : q, 300, true); var sku = d.Products.Where(p => string.Equals(p.Sku, q, StringComparison.OrdinalIgnoreCase) || p.Vars.Any(v => string.Equals(v.Sku, q, StringComparison.OrdinalIgnoreCase))); l = sku.Concat(f).Distinct(); }
+            if (q.Length > 0) { var f = d.Find(q.Length > 80 ? q.Substring(0, 80) : q, 2000, true); var sku = d.Products.Where(p => string.Equals(p.Sku, q, StringComparison.OrdinalIgnoreCase) || p.Vars.Any(v => string.Equals(v.Sku, q, StringComparison.OrdinalIgnoreCase))); l = sku.Concat(f).Distinct(); }
             if (cat > 0) { var under = d.Under(cat); l = l.Where(p => p.Cats.Any(under.Contains)); } else if (cat == -1) l = l.Where(p => p.Cats.Count == 0);
-            if (st == "hidden") l = l.Where(p => p.Status != "active"); else if (st == "out") l = l.Where(p => p.Status == "active" && !p.Available); else if (st == "low") l = l.Where(p => p.Track && p.Available && p.Total <= 3); else if (st == "nopic") l = l.Where(p => p.Pics.Count == 0); else if (st == "active") l = l.Where(p => p.Status == "active");
+            if (st == "hidden") l = l.Where(p => p.Status != "active"); else if (st == "out") l = l.Where(p => p.Status == "active" && !p.Available); else if (st == "low") l = l.Where(p => p.Track && p.Available && p.Total <= 3); else if (st == "nopic") { l = l.Where(p => p.Pics.Count == 0); var first = PicsFirst(d); if (first != null && sort.Length == 0) l = l.OrderByDescending(p => first.Contains(p.Id) && p.Status == "active").ThenByDescending(p => p.Status == "active"); } else if (st == "active") l = l.Where(p => p.Status == "active");
             if (sort == "price") l = l.OrderBy(p => p.Price); else if (sort == "-price") l = l.OrderByDescending(p => p.Price); else if (sort == "sold") l = l.OrderByDescending(p => p.Sold); else if (sort == "stock") l = l.OrderBy(p => p.Total); else if (sort == "name") l = l.OrderBy(p => p.Name);
             var all = l.ToList();
             return new Dictionary<string, object> { { "total", all.Count }, { "page", page }, { "size", 50 }, { "list", all.Skip(page * 50).Take(50).Select(p => ProdRow(d, p, now)).ToArray() } };

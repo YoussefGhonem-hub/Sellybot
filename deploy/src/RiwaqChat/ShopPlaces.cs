@@ -319,12 +319,13 @@ namespace RiwaqChat
             for (int j = 0; j < h.Length; j++) { var t = (h[j] ?? "").Trim(); var p = l.FirstOrDefault(x => t == "كمية: " + x.Name || t == x.Name); if (p != null) cols[j] = p.Id; }
             if (cols.Count == 0) return 0;
             ShopCache.Forget(sh.StoreId); var d = ShopCache.Get(c, sh); int n = 0; string last = null;
+            var byName = new Dictionary<string, ShopProd>(StringComparer.OrdinalIgnoreCase); foreach (var x in d.Products) { var nm = (x.Name ?? "").Trim(); if (!byName.ContainsKey(nm)) byName[nm] = x; }
             var by = new Dictionary<int, Dictionary<string, object>>();
             foreach (var r in rows.Skip(head + 1))
             {
                 if (r.All(string.IsNullOrWhiteSpace)) continue;
                 string name = cell(r, "name"); if (name.Length == 0) name = last ?? ""; last = name; if (name.Length < 2) continue;
-                var p = d.Products.FirstOrDefault(x => string.Equals(x.Name.Trim(), name, StringComparison.OrdinalIgnoreCase)); if (p == null || !p.Track) continue;
+                ShopProd p; byName.TryGetValue(name, out p); if (p == null || !p.Track) continue;
                 var vals = new[] { cell(r, "color").Replace("|", "/"), cell(r, "size").Replace("|", "/") }.Where(x => x.Length > 0).ToList();
                 var v = p.Vars.FirstOrDefault(x => x.Vals.Length == vals.Count && vals.All(x.Vals.Contains)) ?? (p.Vars.Count == 1 ? p.Vars[0] : null); if (v == null) continue;
                 var at = new Dictionary<string, object>(); foreach (var kv in cols) { int q; if (kv.Key < r.Length && int.TryParse(ShopJson.Digits((r[kv.Key] ?? "").Trim()), out q)) at[kv.Value.ToString()] = Math.Max(0, q); }

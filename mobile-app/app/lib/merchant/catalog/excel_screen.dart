@@ -20,6 +20,56 @@ class ExcelScreen extends StatefulWidget {
 
 class _ExcelScreenState extends State<ExcelScreen> {
   Json? res;
+  // a big sheet running in the background (ShopXls.cs): GET cat-xls&id= every 1.5 s, like the web's excel()
+  Json? job;
+  Timer? t;
+  bool get going => job != null && const ['queued', 'run'].contains(job!.s('state'));
+
+  @override
+  void initState() {
+    super.initState();
+    () async {
+      try {
+        final r = await shopGet('cat-xls', {'id': '0'});
+        final j = r is Map ? asJson(r) : null;
+        if (j != null && const ['queued', 'run'].contains(j.s('state')) && mounted) setState(() => job = j);
+      } catch (_) {}
+      tick();
+    }();
+  }
+
+  @override
+  void dispose() {
+    t?.cancel();
+    super.dispose();
+  }
+
+  void tick() {
+    t?.cancel();
+    if (!going) return;
+    t = Timer(const Duration(milliseconds: 1500), () async {
+      try {
+        final r = await shopGet('cat-xls', {'id': '${job!.i('id')}'});
+        if (r is Map) job = asJson(r);
+      } catch (_) {}
+      if (!mounted) return;
+      if (!going) {
+        final j = job!;
+        job = null;
+        if (j.s('state') == 'failed') {
+          res = null;
+          toast(context, '⚠️ ${j.s('error').isEmpty ? 'الرفع وقف' : j.s('error')}. ارفعه تاني، والمنتجات اللي اترفعت مش هتتكرر.', error: true);
+        } else {
+          res = j;
+        }
+        try {
+          await ShopSt.load();
+        } catch (_) {}
+      }
+      if (mounted) setState(() {});
+      tick();
+    });
+  }
 
   Future<void> down(String what) => shareDownload(context, Api.I.bytes('shop.ashx', q: {'a': 'export', 'what': what}));
 
@@ -30,7 +80,16 @@ class _ExcelScreenState extends State<ExcelScreen> {
     try {
       await ShopSt.load();
     } catch (_) {}
-    if (mounted) setState(() => res = r);
+    if (!mounted) return;
+    if (r.has('job')) {
+      setState(() {
+        job = r.m('job');
+        res = null;
+      });
+      tick();
+      return;
+    }
+    setState(() => res = r);
   }
 
   @override
@@ -39,7 +98,17 @@ class _ExcelScreenState extends State<ExcelScreen> {
     return SbPage(
       title: 'المنتجات في Excel',
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 40), children: [
-        if (r != null) ...[
+        if (going) ...[
+          CardBox(
+            child: Gap([
+              Text('⏳ بنرفع «${job!.s('file')}»: ${fmt(job!.i('done'))} من ${fmt(job!.i('total'))} سطر', style: const TextStyle(fontWeight: FontWeight.w600)),
+              LinearProgressIndicator(value: job!.i('total') > 0 ? (job!.i('done') / job!.i('total')).clamp(0.03, 1.0) : null),
+              const Hint('الملف كبير فبيترفع في الخلفية. تقدر تقفل الصفحة وترجعلها، الرفع بيكمّل لوحده.'),
+            ], gap: 8),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (r != null && !going) ...[
           CardBox(
             child: Gap([
               Text.rich(TextSpan(children: [
@@ -50,7 +119,7 @@ class _ExcelScreenState extends State<ExcelScreen> {
                 if (r.i('cats') > 0) ...[const TextSpan(text: '، '), TextSpan(text: fmt(r.i('cats')), style: const TextStyle(fontWeight: FontWeight.w700)), const TextSpan(text: ' قسم اتعمل')],
                 const TextSpan(text: '.'),
               ])),
-              // what a limit left out (1,000 products, 5,000 lines): ShopExcel.Imported.Note
+              // what a limit left out (products past Shops.MaxProducts, lines past ShopExcel.MaxRows): ShopExcel.Imported.Note
               if (r.s('note').isNotEmpty) Text(r.s('note'), style: TextStyle(color: s.err, fontWeight: FontWeight.w600)),
               if (r.i('errorCount') > 0) ...[
                 Text('${plural(r.i('errorCount'), 'سطر واحد فيه مشكلة', 'سطرين فيهم مشكلة', 'سطور فيها مشكلة', 'سطر فيه مشكلة')}، واتسابوا:', style: TextStyle(color: s.err, fontWeight: FontWeight.w600)),

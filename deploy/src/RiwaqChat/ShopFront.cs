@@ -381,10 +381,24 @@ namespace RiwaqChat
         class PageInfo { public string T, Canonical, Token; public ShopCat Cat; public ShopProd Prod; public ShopPage Page; public ShopPost Post; public string PostBody, PostBodyEn, PostProducts; public bool NoIndex; }
 
         // the data files: immutable for their version
+        // a big store's catalogue (thousands of products, megabytes): written once per version and kept (CatalogVer changes with every
+        // product, stock and offer change), and with no length limit (Web.Js stops at 50M characters, and the store would never start)
+        static readonly ConcurrentDictionary<int, KeyValuePair<string, string>> CatJson = new ConcurrentDictionary<int, KeyValuePair<string, string>>();
+        static readonly System.Web.Script.Serialization.JavaScriptSerializer BigJs = new System.Web.Script.Serialization.JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+
         static void Data(ShopFrontHandler.Ctx x, string file, HttpResponse res)
         {
             object o = null; bool fixedFile = true; var m = Regex.Match(file, @"^p-(\d+)-[\w-]+\.json$");
-            if (Regex.IsMatch(file, @"^c-[\w-]+\.json$")) { o = ShopView.Catalog(x.Data, x.Now); fixedFile = file == "c-" + x.Data.CatalogVer(x.Now) + ".json"; }
+            if (Regex.IsMatch(file, @"^c-[\w-]+\.json$"))
+            {
+                string ver = x.Data.CatalogVer(x.Now); fixedFile = file == "c-" + ver + ".json"; KeyValuePair<string, string> hit;
+                string json = !x.Preview && CatJson.TryGetValue(x.Row.StoreId, out hit) && hit.Key == ver ? hit.Value : null;
+                if (json == null) { json = BigJs.Serialize(ShopView.Catalog(x.Data, x.Now)); if (!x.Preview && json.Length > 200000) CatJson[x.Row.StoreId] = new KeyValuePair<string, string>(ver, json); }
+                res.ContentType = "application/json; charset=utf-8";
+                if (x.Preview) res.Cache.SetCacheability(HttpCacheability.NoCache);
+                else { res.Cache.SetCacheability(HttpCacheability.Public); if (fixedFile) { res.Cache.SetMaxAge(TimeSpan.FromDays(30)); res.Cache.AppendCacheExtension("immutable"); } else res.Cache.SetMaxAge(TimeSpan.FromSeconds(30)); }
+                res.Write(json); return;
+            }
             else if (m.Success) { ShopProd p; int id = int.Parse(m.Groups[1].Value); if (x.Data.ById.TryGetValue(id, out p) && p.Status == "active") { o = ShopView.Detail(x.Data, p, x.Now); fixedFile = file == "p-" + id + "-" + x.Data.CatalogVer(x.Now) + ".json"; } }
             else if (file == "geo.json") o = ShopGeo.Json();
             else if ((m = Regex.Match(file, @"^rvs-(\d{1,9})-(\d{1,3})-([nhlp])-[\w-]+\.json$")).Success) { using (var c2 = Db.Open()) o = ShopRevs.Page(c2, x.Row.StoreId, int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), m.Groups[3].Value); fixedFile = false; }

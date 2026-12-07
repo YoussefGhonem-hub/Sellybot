@@ -55,11 +55,11 @@ namespace RiwaqChat
         // Asked: a file of it waits for «1» or «2»; Hidden: products came in hidden (the store is open)
         class Batch
         {
-            public int Pending; public readonly List<string> Lines = new List<string>(); public bool Data, Shop, ShopLive, Hidden, Asked; public string Store; public int Stores, StoreId;
+            public int Pending; public readonly List<string> Lines = new List<string>(); public bool Data, Shop, ShopLive, Hidden, Asked, Big; public string Store; public int Stores, StoreId;   // Big: the store is over ShopOwner.PicsAll products (the pictures line says so)
             public Batch Take()
             {
-                var t = new Batch { Data = Data, Shop = Shop, ShopLive = ShopLive, Hidden = Hidden, Asked = Asked, Store = Store, Stores = Stores, StoreId = StoreId };
-                t.Lines.AddRange(Lines); Lines.Clear(); Data = Shop = ShopLive = Hidden = Asked = false;
+                var t = new Batch { Data = Data, Shop = Shop, ShopLive = ShopLive, Hidden = Hidden, Asked = Asked, Big = Big, Store = Store, Stores = Stores, StoreId = StoreId };
+                t.Lines.AddRange(Lines); Lines.Clear(); Data = Shop = ShopLive = Hidden = Asked = Big = false;
                 return t;
             }
         }
@@ -151,11 +151,15 @@ namespace RiwaqChat
             if (b.Stores > 1) t.Append("\n\n(الرقم ده عليه أكتر من متجر، ").Append(b.Data || b.Shop ? "فضفتها لـ«" : "والملفات هتروح لـ«").Append(b.Store).Append("» لأنه أحدث واحد. لو تقصد متجر تاني ارفعها من لوحته.)");
             return t.ToString().Trim();
         }
+        // over ShopOwner.PicsAll shown products: the review needs the first ones only (ShopOwner.PicsFirst)
+        static bool Big(SqlConnection c, Shop sh) { return ShopOwner.PicsFirst(ShopCache.Get(c, sh)) != null; }
+
         static void Pics(StringBuilder t, Batch b)
         {
             t.Append("\n\n📸 فاضل صور المنتجات: ارفعها من الموقع من هنا ").Append(PicsLink)
              .Append(b.Hidden ? "\nالمنتجات الجديدة مخفية عشان متجرك مفتوح للزباين: راجع أسعارها وارفع صورها، وبعدها اظهرها من «متجري»."
                    : b.ShopLive ? "\nلحد ما ترفعها، المنتج بيظهر في متجرك بصورة مؤقتة من عندنا."
+                   : b.Big ? "\nلحد ما ترفعها المنتج بيظهر بصورة مؤقتة من عندنا. متجرك كبير، فقبل ما تبعته للمراجعة محتاج صور لأول منتجاتك بس: المميزة والأحدث وأول منتجات كل قسم."
                    : "\nلحد ما ترفعها المنتج بيظهر بصورة مؤقتة من عندنا، ومش هينفع تبعت المتجر للمراجعة قبل ما كل منتج ظاهر يبقى ليه صورة.");
         }
 
@@ -223,7 +227,7 @@ namespace RiwaqChat
                 if (sh != null && ShopExcel.IsProducts(data, ext))
                 {
                     if (Billing.Locked(c, st) && !ShopUsable(c, st, sh)) return Locked(shown);
-                    bool ok; return Sheet(c, st, sh, data, ext, shown, b, out ok);
+                    bool ok; return Sheet(c, st, sh, data, ext, shown, b, Reply(siteId, line, key, chat, false), out ok);
                 }
                 // anything else → the assistant's data
                 return (await ToData(c, st, data, name, caption, Reply(siteId, line, key, chat, false), b, false)).Say;
@@ -234,14 +238,32 @@ namespace RiwaqChat
         // where a long PDF's end is told (PdfReads → Later): "site|line|key|chat", and "|shop" when its products go to «متجري» after
         static string Reply(int siteId, int line, string key, string chat, bool shop) { return siteId + "|" + line + "|" + key + "|" + chat + (shop ? "|shop" : ""); }
 
-        // a sheet in the ready Excel's shape → «متجري»'s products, read exactly (no Claude). ok = products came in
-        static string Sheet(SqlConnection c, StoreInfo st, Shop sh, byte[] data, string ext, string shown, Batch b, out bool ok)
+        // a sheet in the ready Excel's shape → «متجري»'s products, read exactly (no Claude). ok = products came in (or are coming:
+        // a sheet longer than ShopXls.Inline runs in the background, and its result comes to this chat by itself, reply)
+        static string Sheet(SqlConnection c, StoreInfo st, Shop sh, byte[] data, string ext, string shown, Batch b, string reply, out bool ok)
         {
             ok = false;
             if (!Web.Allow("shop-imp:" + st.Id, 12, TimeSpan.FromHours(1))) return "⚠️ «" + shown + "»: رفعت ملفات منتجات كتير في ساعة. استنى شوية وابعته تاني.";
+            if (ShopXls.Busy(c, st.Id)) return "⚠️ «" + shown + "»: " + ShopXls.BusyText;
             ShopExcel.Imported r;
-            try { r = ShopExcel.ImportData(c, st, sh, data, ext); }
+            try
+            {
+                var rows = ShopExcel.SheetRows(data, ext); int lines = Math.Max(0, rows.Count(x => x.Any(y => !string.IsNullOrWhiteSpace(y))) - 1);
+                if (lines > ShopXls.Inline)
+                {
+                    ShopXls.Start(c, st, shown + ext, rows, "wa", reply); ok = true;
+                    return "⏳ «" + shown + "» فيه " + N(lines) + " سطر، فبرفعه على «متجري» في الخلفية، وده بياخد كام دقيقة. هبعتلك هنا أول ما أخلص بعدد المنتجات اللي اترفعت.";
+                }
+                r = ShopExcel.ImportRows(c, st, sh, rows);
+            }
             catch (ShopException ex) { return "⚠️ «" + shown + "»: " + ex.Message; }
+            lock (b) if (r.Added + r.Updated > 0) { b.Shop = true; b.ShopLive = Shops.Open(c, st, sh); b.Big = b.Big || Big(c, sh); ok = true; }
+            return SheetSay(shown, r);
+        }
+
+        // what a sheet did, said in the chat
+        static string SheetSay(string shown, ShopExcel.Imported r)
+        {
             var say = new StringBuilder();
             if (r.Added + r.Updated == 0) say.Append("⚠️ «").Append(shown).Append("»: مفيش منتج اترفع.");
             else
@@ -249,12 +271,29 @@ namespace RiwaqChat
                 if (r.Added > 0) say.Append("✅ رفعت ").Append(r.Added == 1 ? "منتج جديد" : N(r.Added) + " منتج جديد").Append(" على «متجري»");
                 if (r.Updated > 0) say.Append(r.Added > 0 ? "، وحدّثت " : "✅ حدّثت ").Append(N(r.Updated)).Append(r.Updated == 1 ? " منتج كان موجود" : " كانوا موجودين").Append(r.Added > 0 ? "" : " في «متجري»");
                 say.Append(" من «").Append(shown).Append("».");
-                lock (b) { b.Shop = true; b.ShopLive = Shops.Open(c, st, sh); }
-                ok = true;
             }
             var note = r.Note(); if (note != null) say.Append("\n⚠️ ").Append(note);
             if (r.Errors.Count > 0) say.Append("\n⚠️ ").Append(r.Errors.Count == 1 ? "سطر واحد ماترفعش: " : N(r.Errors.Count) + " سطور ماترفعتش، أولها: ").Append(r.Errors[0]);
             return say.ToString();
+        }
+
+        // a big sheet ended in the background (ShopXls.Run): its result, and the pictures' link, to the chat it came from
+        public static async Task SheetDone(string reply, int storeId, string file, ShopExcel.Imported r, string fail, string idem)
+        {
+            string shown = Path.GetFileNameWithoutExtension(file ?? ""); if (shown.Length == 0) shown = "الملف";
+            var t = new StringBuilder();
+            if (r == null) t.Append("⚠️ «").Append(shown).Append("»: مقدرتش أكمّل رفع المنتجات على «متجري»").Append(string.IsNullOrEmpty(fail) ? "" : " (" + fail + ")").Append(". ابعته تاني، والمنتجات اللي اترفعت منه مش هتتكرر.");
+            else
+            {
+                t.Append(SheetSay(shown, r));
+                if (r.Added > 0)
+                {
+                    var b = new Batch { Shop = true };
+                    using (var c = Db.Open()) { var st = Db.StoreById(c, storeId); var sh = st == null ? null : Shops.ByStore(c, storeId); b.Big = sh != null && Big(c, sh); b.ShopLive = st != null && sh != null && Shops.Open(c, st, sh); }
+                    Pics(t, b);
+                }
+            }
+            await Later(reply, t.ToString(), idem);
         }
 
         // a file's words → «🎓 علّم مساعدك». shopLater: its products go to «متجري» once a long PDF is read (Later)
@@ -443,7 +482,7 @@ INSERT INTO dbo.OwnerFileAsks(SiteId, ChatId, Chat, Line, StoreId, FileName, Ext
                 exact = (ext == ".xlsx" || ext == ".csv") && ShopExcel.IsProducts(data, ext);
                 if (exact)
                 {
-                    bool ok; prod = Sheet(c, st, sh, data, ext, shown, b, out ok);
+                    bool ok; prod = Sheet(c, st, sh, data, ext, shown, b, Reply(siteId, line, key, chat, false), out ok);
                     if (!ok) return prod;   // the example sheet as it is, or nothing readable: not the assistant's data either
                 }
                 did = await ToData(c, st, data, name, caption, Reply(siteId, line, key, chat, !exact), b, !exact);
@@ -493,6 +532,7 @@ INSERT INTO dbo.OwnerFileAsks(SiteId, ChatId, Chat, Line, StoreId, FileName, Ext
                 say.Append("✅ رفعت ").Append(im.Added == 1 ? "منتج جديد" : N(im.Added) + " منتج جديد").Append(" على «متجري» من «").Append(shown).Append("»")
                    .Append(live ? (im.Added == 1 ? " (مخفي لحد ما تراجعه)" : " (مخفيين لحد ما تراجعهم)") : "").Append(".");
                 lock (b) { b.Shop = true; b.ShopLive = live; b.Hidden = b.Hidden || live; }
+                using (var c2 = Db.Open()) { var sh2 = Shops.ByStore(c2, storeId); if (sh2 != null && Big(c2, sh2)) lock (b) b.Big = true; }
             }
             if (r.Known > 0) say.Append("\n").Append(r.Known == 1 ? "منتج واحد كان موجود في متجرك سبته زي ما هو" : N(r.Known) + " منتجات كانوا موجودين في متجرك سبتهم زي ما هما").Append(" (أسعارها بتتغيّر من «متجري» نفسه).");
             var note = im.Note(); if (note != null) say.Append("\n⚠️ ").Append(note);

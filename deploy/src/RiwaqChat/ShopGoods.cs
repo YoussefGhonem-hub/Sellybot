@@ -63,6 +63,7 @@ namespace RiwaqChat
                 case "cat-prod": Web.Json(res, 200, Prod(c, sh, id)); return true;
                 case "cat-pre": Web.Json(res, 200, ShopPre.List(c, sh)); return true;
                 case "cat-imp": Web.Json(res, 200, ShopMove.Status(c, sh, id)); return true;
+                case "cat-xls": Web.Json(res, 200, ShopXls.Status(c, sh, id)); return true;   // a big products sheet in the background (ShopXls.cs)
             }
             return false;
         }
@@ -197,6 +198,7 @@ namespace RiwaqChat
         {
             if (!Shops.Ready) return;
             try { ShopMove.Resume(); } catch (Exception ex) { Log.Error(ex); }
+            try { ShopXls.Resume(); } catch (Exception ex) { Log.Error(ex); }   // a big products sheet that stopped half way (ShopXls.cs)
             try { await ShopPre.SendDue(ct); } catch (Exception ex) { Log.Error(ex); }
             try { await ShopWaAdd.SendDue(ct); } catch (Exception ex) { Log.Error(ex); }
         }

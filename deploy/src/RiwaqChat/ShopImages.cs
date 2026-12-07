@@ -21,7 +21,10 @@ namespace RiwaqChat
     public static class ShopImages
     {
         public const int MaxBig = 1200 * 1024, MaxSmall = 260 * 1024;
-        public const long MaxStoreBytes = 250L * 1024 * 1024;
+        public const long MaxStoreBytes = 250L * 1024 * 1024;   // for every 1,000 products (the user, 2026-12-07): MaxFor
+        // the store's picture space: 250 MB for each 1,000 products it has (or part of), 250 MB at least
+        public static long MaxFor(int products) { return Math.Max(1, (products + 999) / 1000) * MaxStoreBytes; }
+        public static long MaxFor(SqlConnection c, int storeId) { using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.ShopProducts WHERE StoreId=@s", "@s", storeId)) return MaxFor((int)cmd.ExecuteScalar()); }
         static readonly Regex PathRx = new Regex(@"^\d+/[a-z0-9]{8,40}(-s)?\.(webp|jpg|png|mp4|webm)$");
         static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
 
@@ -62,7 +65,7 @@ namespace RiwaqChat
             long used; int n;
             using (var cmd = Db.Cmd(c, "SELECT ISNULL(SUM(CAST(Bytes AS BIGINT)),0), COUNT(*) FROM dbo.ShopImages WHERE StoreId=@s", "@s", storeId))
             using (var r = cmd.ExecuteReader()) { r.Read(); used = Convert.ToInt64(r[0]); n = (int)r[1]; }
-            if (used + b.Length + (s == null ? 0 : s.Length) > MaxStoreBytes) throw new ShopException("full", "مساحة صور متجرك خلصت. امسح صور مش محتاجها، أو كلّم الإدارة.");
+            if (used + b.Length + (s == null ? 0 : s.Length) > MaxFor(c, storeId)) throw new ShopException("full", "مساحة صور متجرك خلصت. امسح صور مش محتاجها، أو كلّم الإدارة.");
             if (productId.HasValue)
                 using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.ShopImages WHERE StoreId=@s AND ProductId=@p", "@s", storeId, "@p", productId.Value))
                     if ((int)cmd.ExecuteScalar() >= Shops.MaxImages) throw new ShopException("max_images", "أقصى عدد للمنتج " + Shops.MaxImages + " صور.");

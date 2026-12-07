@@ -31,7 +31,7 @@ namespace RiwaqChat
         // what each tick opens. GET "print" and "export" are checked with their kind: print:label, export:products...
         static readonly Dictionary<string, string[]> GetOk = new Dictionary<string, string[]> {
             { "orders", new[] { "orders", "order-ids", "order", "prep", "print:label", "print:invoice", "print:prep" } },
-            { "products", new[] { "products", "product", "cat", "stock", "print:tags", "export:products", "export:template" } },
+            { "products", new[] { "products", "product", "cat", "cat-xls", "stock", "print:tags", "export:products", "export:template" } },   // cat-xls: a big sheet they uploaded, followed
             { "returns", new[] { "returns", "reviews", "order" } },
             { "money", new[] { "home", "report", "report-xls", "orders", "order-ids", "order" } },
             { "ship", new[] { "orders", "order-ids", "order", "ship", "ship-list", "ship-areas", "print:label", "export:shipping" } } };

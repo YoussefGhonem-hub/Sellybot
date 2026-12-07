@@ -232,3 +232,5 @@ main>.rvk{max-width:1200px;margin-inline:auto;padding-left:max(16px,env(safe-are
 /* «معرض» (SH.cat): nothing to add to a bag anywhere, and the ways to ask about a piece (A.ask) */
 .st.cat .addk,.st.cat .bagb,.st.cat .qbuy{display:none!important}
 .askv .askw{display:grid;gap:10px;margin-top:14px}.askv .askw a,.askv .askw button{justify-content:center}
+/* «عرض المزيد» under a long list (W.cap) */
+.more-w{display:flex;justify-content:center;margin:16px 0 6px}.more-w .more{min-width:210px}
