@@ -33,7 +33,7 @@ namespace RiwaqChat
 
         public static void Missing(HttpResponse res)
         {
-            res.StatusCode = 404; res.ContentType = "text/html; charset=utf-8";
+            res.StatusCode = 404; res.TrySkipIisCustomErrors = true; res.ContentType = "text/html; charset=utf-8";   // IIS would put its own 404 page instead
             res.Write(Page("الفاتورة", "", "<p style=\"text-align:center;margin:40px 16px\">الفاتورة دي مش موجودة. اتأكد من اللينك، أو كلّم المتجر.</p>"));
         }
     }
