@@ -18,6 +18,8 @@ namespace RiwaqChat
         {
             var res = ctx.Response;
             res.Cache.SetCacheability(HttpCacheability.NoCache);
+            // ?av=1: is the virus check (Scan.cs) answering on this server? on / off only, the reason is in the log
+            if (ctx.Request.QueryString["av"] == "1") { res.ContentType = "text/plain"; res.Write(Scan.On ? "av on" : "av off"); return; }
             bool ok;
             if (Monitor.TryEnter(Lock))
             {

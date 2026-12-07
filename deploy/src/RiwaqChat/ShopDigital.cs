@@ -399,11 +399,20 @@ END
                 if (UsedBytes(c, sid) - (mine == null ? 0 : mine.FileBytes) + size > MaxStoreBytes) throw new ShopException("full", "مساحة ملفات متجرك (" + MaxStoreBytes / 1048576 + " ميجا) مش هتكفي الملف ده. امسح ملف مش محتاجه.");
             }
             long have = File.Exists(tmp) ? new FileInfo(tmp).Length : 0; if (have != (long)i * Chunk) throw new ShopException("up", "الرفع اتلخبط. ارفع الملف تاني.");
-            using (var fs = new FileStream(tmp, FileMode.Append, FileAccess.Write, FileShare.None)) fs.Write(data, 0, data.Length);
-            if (i < n - 1) return null;
-            if (new FileInfo(tmp).Length != size) { File.Delete(tmp); throw new ShopException("up", "الرفع اتلخبط. ارفع الملف تاني."); }
-            byte[] head = new byte[64]; using (var fs = File.OpenRead(tmp)) fs.Read(head, 0, head.Length);
-            var kind = Sniff(head); if (kind == null) { File.Delete(tmp); throw new ShopException("type", "نوع الملف ده مش مسموح. المسموح: PDF و ZIP و EPUB و MP3 و MP4 والصور (JPG و PNG و WEBP و GIF)."); }
+            byte[] whole;
+            try
+            {
+                using (var fs = new FileStream(tmp, FileMode.Append, FileAccess.Write, FileShare.None)) fs.Write(data, 0, data.Length);
+                if (i < n - 1) return null;
+                whole = File.ReadAllBytes(tmp);
+            }
+            catch (IOException ex) when (Scan.ByAntivirus(ex)) { try { File.Delete(tmp); } catch { } throw new ShopException("unsafe", "«" + name + "» ماتقبلش: برنامج الحماية بتاع السيرفر وقّفه. لو متأكد إنه سليم، كلّمنا على الدعم ونبص عليه."); }   // the server's own antivirus took the file
+            if (whole.Length != size) { File.Delete(tmp); throw new ShopException("up", "الرفع اتلخبط. ارفع الملف تاني."); }
+            var kind = Sniff(whole.Length > 64 ? whole.Take(64).ToArray() : whole); if (kind == null) { File.Delete(tmp); throw new ShopException("type", "نوع الملف ده مش مسموح. المسموح: PDF و ZIP و EPUB و MP3 و MP4 والصور (JPG و PNG و WEBP و GIF)."); }
+            // the store's customers download it from the store: a virus check first, and an archive holding a program, a locked one or a PDF that
+            // starts a program are refused (Scan.cs)
+            var unsafeWhy = Scan.Refuse(whole, name); whole = null;
+            if (unsafeWhy != null) { File.Delete(tmp); throw new ShopException("unsafe", unsafeWhy); }
             if (name.Length == 0) name = "file"; if (!name.EndsWith(kind[1], StringComparison.OrdinalIgnoreCase)) name = Path.GetFileNameWithoutExtension(name) + kind[1];
             string key = Shops.Token(16) + ".bin"; File.Move(tmp, PathOf(sid, key));
             var rows = Read(c, sid); DigiRow old; rows.TryGetValue(p.Id, out old);

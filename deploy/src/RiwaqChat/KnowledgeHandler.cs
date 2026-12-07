@@ -315,6 +315,8 @@ namespace RiwaqChat
             var a = new FileAdd { Type = Extract.TypeOf(fileName) };
             Func<int, string, string, FileAdd> no = (st, code, msg) => { a.Status = st; a.Code = code; a.Error = msg; return a; };
             if (a.Type == null) return no(400, "bad_type", BadTypeWhy(fileName));
+            var unsafeWhy = Scan.Refuse(data, fileName);   // a virus check, and the rules for archives and PDFs, before it's read or kept (Scan.cs)
+            if (unsafeWhy != null) return no(400, "unsafe", unsafeWhy);
             // stop early if the database is already full (before spending time or Claude tokens reading the file)
             var early = Storage.CheckRoom(c, 0);
             if (early != null) return no(507, "storage_full", early);

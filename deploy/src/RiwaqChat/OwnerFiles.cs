@@ -205,6 +205,8 @@ namespace RiwaqChat
             if (got.Bytes == null || got.Bytes.Length == 0)
                 return "⚠️ «" + shown + "» مقدرتش أفتحه 🙏 ابعته تاني، أو ارفعه من «🎓 علّم مساعدك» في لوحتك: " + DataLink;
             var data = got.Bytes;
+            var unsafeWhy = Scan.Refuse(data, name);   // a virus check before it waits here or goes anywhere (Scan.cs)
+            if (unsafeWhy != null) return "⚠️ " + unsafeWhy;
 
             using (var c = Db.Open())
             {
