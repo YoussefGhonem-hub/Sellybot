@@ -490,7 +490,10 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
             new[] { "ضيف بيانات متجرك", "https://sellybot.online/dashboard.html#data" },
             new[] { "اربط رقم الواتساب (يومين ببلاش)", "https://sellybot.online/dashboard.html#wa" },
             new[] { "اربط الماسنجر والإنستجرام", "https://sellybot.online/dashboard.html#social" },
-            new[] { "نزّل تطبيق Sellybot", "https://sellybot.online/download.html" },
+            // the phone apps by their short links (CanonicalHost.AppLink: /android → Google Play, /iphone → App Store; the user, 2026-12-07)
+            new[] { "أبلكيشن Sellybot للأندرويد", "https://sellybot.online/android" },
+            new[] { "أبلكيشن Sellybot للآيفون", "https://sellybot.online/iphone" },
+            new[] { "برنامج Sellybot للكمبيوتر", "https://sellybot.online/download.html" },
             new[] { "الدعم الفني على الواتساب", "{الدعم}" },
         };
 
