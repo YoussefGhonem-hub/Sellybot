@@ -25,15 +25,24 @@ namespace RiwaqChat
         const int MaxStores = 3;
         const string PlanLink = "https://sellybot.online/dashboard.html#plan";
 
-        // The note for سيلّي's prompt ("" when the number isn't known). No connection is held while WhatsApp is asked for a hidden number.
-        public static async Task<string> Note(int siteId, string chatKey, int line)
+        // The stores of the merchant writing (none: an empty list), or null when the number isn't known. No connection is held while
+        // WhatsApp is asked for a hidden number.
+        public static async Task<List<StoreInfo>> Stores(int siteId, string chatKey, int line)
         {
             try
             {
                 string phone = await WaTicket.PhoneOf(siteId, chatKey, line);
-                if (phone == null) return "";
-                using (var c = Db.Open()) return Note(c, OwnerFiles.StoresOf(c, siteId, phone));
+                if (phone == null) return null;
+                using (var c = Db.Open()) return OwnerFiles.StoresOf(c, siteId, phone);
             }
+            catch (Exception ex) { Log.Error(ex); return null; }
+        }
+
+        // The note for سيلّي's prompt ("" when the number isn't known)
+        public static string Note(List<StoreInfo> stores)
+        {
+            if (stores == null) return "";
+            try { using (var c = Db.Open()) return Note(c, stores); }
             catch (Exception ex) { Log.Error(ex); return ""; }
         }
 

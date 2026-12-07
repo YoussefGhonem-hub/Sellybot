@@ -37,6 +37,23 @@ namespace RiwaqChat
             get { long v; return long.TryParse(Web.Setting("SiteBotFullModeMaxChars", "240000"), out v) ? v : 240000; }
         }
 
+        // Sellybot's own WhatsApp number while سيلّي answers on it (digits, 20…), or "": «متجري»'s steps say «قولها لسيلّي على الواتساب»
+        // in the phone app (ShopByChat.cs). Read at most every 5 minutes.
+        static string waLine; static DateTime waLineAt;
+        public static string WaLine(SqlConnection c)
+        {
+            if (waLine != null && DateTime.UtcNow - waLineAt < TimeSpan.FromMinutes(5)) return waLine;
+            string v = "";
+            try
+            {
+                var s = Db.StoreBySlug(c, Slug);
+                if (s != null && s.WaEnabled && !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) && !WaBridge.NeedsQr(s.WaStatus) && WaAccount.HasService(s))
+                    v = new string(s.WaNumber.Where(char.IsDigit).ToArray());
+            }
+            catch (Exception ex) { Log.Error(ex); }
+            waLine = v; waLineAt = DateTime.UtcNow; return v;
+        }
+
         public static void Ensure(SqlConnection c)
         {
             try { Sync(c, HostingEnvironment.MapPath("~/App_Data/sitebot")); }

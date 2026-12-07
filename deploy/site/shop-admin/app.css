@@ -319,6 +319,7 @@ div.sm-ol{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1
 .sm-vh>.sm-i{flex:none;width:18px;height:18px;color:var(--brand)}
 /* «جهّزلي متجري من حسابي»: the card on the steps (a button that looks like .sm-vh) and its pane's lines */
 button.sm-fill{width:100%;font:inherit;text-align:start;cursor:pointer;border-style:solid}
+button.sm-selly{width:100%;font:inherit;text-align:start;cursor:pointer}
 .sm-frs{display:grid;gap:8px;margin-top:10px}
 .sm-fr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .sm-fr.off{opacity:.55}

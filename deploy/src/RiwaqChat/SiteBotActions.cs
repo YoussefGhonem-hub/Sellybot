@@ -79,6 +79,8 @@ namespace RiwaqChat
                     Run = tu => Task.FromResult(Account(myId.Value)),
                     Prompt = "",
                 });
+            // his «متجري» set up from the chat when he asks (ShopByChat.cs): only on a request from our own page
+            if (me != null && ShopByChat.OwnPage(ctx.Request)) t.Tools.AddRange(ShopByChat.ForWeb(me, AiConnect.Origin(ctx.Request)));
             return t;
         }
 

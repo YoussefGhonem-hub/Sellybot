@@ -178,7 +178,10 @@ namespace RiwaqChat
         {
             var s = ShopJson.Str(v, 200);
             if (s.Length == 0) return "";
-            if (!s.StartsWith("http", StringComparison.OrdinalIgnoreCase)) s = "https://" + (s.Contains(".") ? s : host + "/" + s.TrimStart('@'));
+            // a name, not a link: «@nour.shop» or «nour.shop» (Instagram and TikTok names have dots) was read as a site before 2026-12-07
+            bool name = s.StartsWith("@") || (!s.Contains("/") && !s.EndsWith(host, StringComparison.OrdinalIgnoreCase) && !s.EndsWith("fb.com", StringComparison.OrdinalIgnoreCase) && !s.EndsWith("youtu.be", StringComparison.OrdinalIgnoreCase));
+            // TikTok and YouTube names keep their «@» in the link (tiktok.com/@name), Facebook and Instagram drop it
+            if (!s.StartsWith("http", StringComparison.OrdinalIgnoreCase)) s = "https://" + (name ? host + "/" + (host == "tiktok.com" || host == "youtube.com" ? "@" : "") + s.TrimStart('@') : s);
             Uri u;
             return Uri.TryCreate(s, UriKind.Absolute, out u) && (u.Scheme == "https" || u.Scheme == "http") && (u.Host == host || u.Host.EndsWith("." + host) || (host == "facebook.com" && (u.Host == "fb.com" || u.Host == "www.fb.com" || u.Host == "fb.me"))) ? "https://" + u.Host + u.PathAndQuery : "";
         }

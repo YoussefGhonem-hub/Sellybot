@@ -321,6 +321,7 @@ namespace RiwaqChat
             var result = new LoopResult();
             var msgs = new List<MessageParam>(conversation);
             int maxRounds = octx != null || (extra != null && extra.Any(x => x.Def.Name == ShopBot.TProducts)) ? 5 : 4; // up to 3 tool rounds (4 while ordering) + the final answer
+            if (extra != null && extra.Any(x => x.Def.Name.StartsWith(ShopByChat.Prefix, StringComparison.Ordinal))) maxRounds = ShopByChat.Rounds;   // سيلّي setting up a merchant's store: a picture, then the product, then a look
             for (int round = 0; round < maxRounds; round++)
             {
                 bool last = round == maxRounds - 1;

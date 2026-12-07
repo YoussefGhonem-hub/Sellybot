@@ -599,6 +599,7 @@ class _Steps extends StatelessWidget {
     final done = steps.where((x) => x.b('done')).length;
     final must = steps.where((x) => x.b('must') && !x.b('done')).length;
     final fill = st.s('status') != 'live' && steps.any((x) => !x.b('done') && const ['logo', 'contact', 'social', 'ship', 'legal'].contains(x.s('k')));
+    final selly = st.s('status') != 'live' && st.s('selly').isNotEmpty && steps.any((x) => !x.b('done'));
     final s = Sb.of(context);
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -620,6 +621,26 @@ class _Steps extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('جهّزلي متجري من حسابي', style: TextStyle(fontWeight: FontWeight.w700)),
                   Hint('نملالك الموبايل والواتساب واللوجو والشحن من حسابك في Sellybot ومن معلومات البوت، وانت تراجع كل حاجة قبل ما تتحفظ.'),
+                ]),
+              ),
+              Icon(Icons.chevron_left_rounded),
+            ]),
+          ),
+        ],
+        // «💬 قولها لسيلّي» (ShopByChat.cs): سيلّي on Sellybot's WhatsApp fills the open steps from the owner's own words;
+        // st.selly = that number while سيلّي answers on it
+        if (selly) ...[
+          const SizedBox(height: 10),
+          CardBox(
+            color: s.soft,
+            onTap: () => openWhatsApp(context, st.s('selly'), 'عايز أكمّل متجري، فاضل إيه؟'),
+            child: const Row(children: [
+              Text('💬', style: TextStyle(fontSize: 22)),
+              SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('قولها لسيلّي على الواتساب', style: TextStyle(fontWeight: FontWeight.w700)),
+                  Hint('اكتبله مثلًا «الشحن 50 لكل المحافظات» أو ابعتله لينك صفحتك أو صورة اللوجو، وهو يحطها في متجرك على طول.'),
                 ]),
               ),
               Icon(Icons.chevron_left_rounded),

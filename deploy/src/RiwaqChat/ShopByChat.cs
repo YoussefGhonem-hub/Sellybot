@@ -1,0 +1,344 @@
+// «سيلّي بيظبطلك متجرك» (the user, 2026-12-07, with a picture of «خطوات تجهيز المتجر»): «محتاج البوت ياخد داتا من التاجر للحجات دي
+// لو التاجر طلبه منه، يعني مثلا يقول للبوت عايز اضيف سعر الشحن او اعدله او يبعت لينكات السوشيال ميديا علشان تتضاف، اي حاجه سهله ممكن
+// تتعمل البوت يوفرها». سيلّي (Sellybot's own chat) gets «ربط Claude»'s own tools (AiTools.cs: the dashboard's own checks and writes,
+// through ShopOwner.Run), under names of its own (my_store_*), when it knows which merchant is writing:
+//   - Sellybot's WhatsApp number: the stores whose owner's number is writing (MerchantState.Stores: the same stores a file sent there
+//     goes to, OwnerFiles.cs).
+//   - the site's chat (the dashboard's «سيلّي»): the account signed in on this browser, on a request from our own page only (the
+//     sign-in cookie is SameSite=Lax as well).
+// A picture the merchant sent on WhatsApp in the last 6 hours (our WhatsApp server's picture links last that long) can become the logo,
+// a product's picture or any other picture of the store. Nothing is deleted from here, nothing is paid, nothing is linked (WhatsApp,
+// a Facebook Page): سيلّي gives the dashboard's page for those. Every change is in «ربط Claude»'s list (AiLog, TokenId 0, «سيلّي …»).
+using System;
+using System.Collections.Generic;
+using System.Data.SqlClient;
+using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
+using System.Web;
+using Anthropic.Models.Messages;
+
+namespace RiwaqChat
+{
+    public static class ShopByChat
+    {
+        public const string Prefix = "my_store_";
+        public const int Rounds = 7;   // ChatHandler: 6 tool rounds (a picture, the product, a look, ...) + the answer
+        const int MaxResult = 12000, PhotoHours = 6;
+
+        // who is writing: his stores (one, or several on one number) and where
+        class Who { public List<StoreInfo> Stores; public bool Wa; public int SiteId, Line; public string ChatKey, Origin; }
+
+        // the address links are given at: the production host (tests: sellybot.online too, nothing opens them)
+        static string Site() { var h = (Web.Setting("CanonicalHost") ?? "").Trim(); return h.Length > 0 ? "https://" + h : "https://sellybot.online"; }
+
+        public static List<ChatHandler.ExtraTool> ForWhatsApp(List<StoreInfo> stores, int siteId, string chatKey, int line)
+        {
+            var mine = Own(stores); if (mine.Count == 0) return new List<ChatHandler.ExtraTool>();
+            return Tools(new Who { Stores = mine, Wa = true, SiteId = siteId, ChatKey = chatKey, Line = line, Origin = Site() });
+        }
+
+        public static List<ChatHandler.ExtraTool> ForWeb(StoreInfo me, string origin)
+        {
+            var mine = Own(new List<StoreInfo> { me }); if (mine.Count == 0) return new List<ChatHandler.ExtraTool>();
+            return Tools(new Who { Stores = mine, Wa = false, Origin = origin });
+        }
+
+        static List<StoreInfo> Own(List<StoreInfo> stores)
+        {
+            return (stores ?? new List<StoreInfo>()).Where(s => s != null && !s.IsAdmin && s.Slug != SiteBot.Slug).ToList();
+        }
+
+        // The site's chat: a request from our own page (the browser says so: Origin, or Sec-Fetch-Site). Another site's page can't make a
+        // signed-in merchant's browser change his store through سيلّي.
+        public static bool OwnPage(HttpRequest req)
+        {
+            if (req == null) return false;
+            var fs = req.Headers["Sec-Fetch-Site"];
+            if (!string.IsNullOrEmpty(fs) && fs != "same-origin") return false;
+            var o = req.Headers["Origin"]; Uri u;
+            if (string.IsNullOrEmpty(o)) return !string.IsNullOrEmpty(fs);   // no Origin on a POST: only a browser that says same-origin
+            return Uri.TryCreate(o, UriKind.Absolute, out u) && string.Equals(u.Authority, req.Url.Authority, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // ---------- the tools ----------
+        // سيلّي's name, «ربط Claude»'s tool (its schema and its work), what it's for (in سيلّي's words), changes things
+        static readonly string[][] Same =
+        {
+            new[] { "my_store_now", "get_store", "حالة حساب التاجر ومتجره دلوقتي: حالة المتجر ولينكه وقالبه، خطوات التجهيز (done = خلصت، must = لازمة قبل المراجعة)، الأقسام والصفحات وعدد المنتجات، التواصل والسوشيال وبيانات البايع والتوصيل، ونصوص مساعده. استخدمها قبل ما تقوله فاضل إيه، أو قبل ما تغيّر حاجة مش عارف قيمتها دلوقتي.", "" },
+            new[] { "my_store_basics", "set_store", "اسم المتجر زي ما الزباين بيشوفوه، واسمه بالإنجليزي، واسم اللينك (<name>.sellystore.online: حروف إنجليزي صغيرة وأرقام وشرطة)، ونوع النشاط، والقالب (id من my_store_templates). دي خطوة «اختار نشاط متجرك وقالبه».", "w" },
+            new[] { "my_store_contact", "set_contact", "التواصل اللي بيظهر في المتجر: الموبايل والواتساب والإيميل والعنوان والمواعيد، وبيانات البايع (اسمه وعنوانه وتليفونه)، ولينكات فيسبوك وإنستجرام وتيك توك ويوتيوب، وأقل قيمة للطلب. ابعت اللي هيتغيّر بس.", "w" },
+            new[] { "my_store_delivery", "set_delivery", "الشحن: سعر واحد لكل مكان (flat_fee)، أو سعر لكل محافظة (governorates بالاسم العربي)، ومدن بسعر مختلف (cities)، والشحن ببلاش فوق مبلغ (free_over)، ومدة التوصيل (days)، وملاحظة للزباين. من غير ولا حاجة = التاجر شاف السعر الحالي وموافق عليه (خطوة «راجع سعر الشحن»).", "w" },
+            new[] { "my_store_look", "set_look", "شكل المتجر ونصوصه: اللوجو (logo_image)، صورة الغلاف وعنوانه وكلامه وزرّاره، الشريط الرفيع اللي فوق (announcement)، كلام الفوتر، علامات الثقة، اللون، فاتح/غامق، واختيارات القالب. الصور = image path من my_store_chat_photo أو my_store_photos.", "w" },
+            new[] { "my_store_section", "save_section", "قسم منتجات: من غير id بيعمل قسم جديد، وبـ id (من my_store_now) بيغيّر اللي اتبعت بس. بيرجّع الـ id.", "w" },
+            new[] { "my_store_product", "save_product", "منتج: الاسم والسعر والسعر قبل الخصم (لو فيه خصم حقيقي) والوصف والأقسام (ids) والصور (images: image paths) والمقاسات والألوان (options). من غير id = منتج جديد؛ بـ id = بيغيّر اللي اتبعت بس (دوّر عليه الأول بـ my_store_find).", "w" },
+            new[] { "my_store_photo_link", "photo_upload_link", "لينك (24 ساعة) التاجر يفتحه من الموبايل أو الكمبيوتر ويرمي فيه صور كتير مرة واحدة من غير تسجيل دخول. بعدها my_store_photos.", "w" },
+            new[] { "my_store_photos", "list_uploaded_photos", "الصور اللي التاجر رماها في لينك الصور آخر يومين: image path واسم الملف، عشان تحط كل صورة مكانها (منتج بالاسم، اللوجو...).", "" },
+            new[] { "my_store_assistant", "set_assistant", "مساعد المتجر اللي بيرد على زباينه: اسمه، رسالة الترحيب، 4 أسئلة مقترحة، تعليماته (إزاي يتكلم وقواعد المتجر)، ولون الشات وعنوانه.", "w" },
+            new[] { "my_store_teach", "add_knowledge", "يضيف معلومة لـ«🎓 علّم مساعدك» (اللي مساعد المتجر بيرد منه على الزباين): أسعار، شحن، مواعيد، سياسات، أي حاجة الزباين بيسألوا عنها. بـ id يبدّل نص موجود.", "w" },
+            new[] { "my_store_preview", "preview_link", "لينك معاينة (24 ساعة) بيوري المتجر زي ما الزباين هيشوفوه، حتى قبل ما يفتح.", "w" },
+            new[] { "my_store_submit", "submit_for_review", "يبعت المتجر لمراجعة Sellybot. كل خطوات must لازم تكون خلصت. ماتستخدمهاش غير لما التاجر يوافق صراحة.", "w" },
+        };
+        static readonly HashSet<string> NotShop = new HashSet<string> { "my_store_now", "my_store_assistant", "my_store_teach" };   // work without «متجري»
+
+        // the connector's words that name its own tools, in سيلّي's names
+        static readonly string[][] Renames =
+        {
+            new[] { "(list_templates product_fields)", "(my_store_templates product_fields)" }, new[] { "list_templates", "my_store_templates" },
+            new[] { "(list_places)", "(Arabic name, e.g. الجيزة)" }, new[] { "City name as in list_places", "City name in Arabic" },
+            new[] { "list_uploaded_photos", "my_store_photos" }, new[] { "add_image_from_url", "my_store_chat_photo" },
+        };
+
+        static List<ChatHandler.ExtraTool> Tools(Who w)
+        {
+            bool shop; using (var c = Db.Open()) shop = w.Stores.Any(s => Shops.Visible(c, s));
+            var l = new List<ChatHandler.ExtraTool>();
+            foreach (var t in Same)
+            {
+                if (!shop && !NotShop.Contains(t[0])) continue;
+                var at = AiTools.Find(t[1]); if (at == null) continue;
+                string name = t[0], log = t[1]; bool write = t[3] == "w";
+                l.Add(Make(name, t[2], at.Schema, a => Exec(w, a, log, write, at.Run)));
+            }
+            if (shop)
+            {
+                l.Add(Make("my_store_templates", "قوالب «متجري» المتاحة للتاجر: id واسمه ولمين ولينك متجر تجريبي يتفرج عليه، واختيارات قالبه الحالي وحقول منتجاته.",
+                    Obj(), a => Exec(w, a, null, false, (x, b) => Task.FromResult(AiTools.ChatTemplates(x)))));
+                l.Add(Make("my_store_find", "يدوّر على منتجات المتجر بالاسم (لحد 20): id والاسم والسعر والأقسام وعدد الصور ومستخبي ولا لأ. من غير query = آخر المنتجات.",
+                    Obj("query", Str("كلمة أو اتنين من اسم المنتج")), a => Exec(w, a, null, false, (x, b) => Task.FromResult(AiTools.ChatFind(x, b)))));
+                l.Add(Make("my_store_page", "صفحات المتجر: about، shipping، returns (الاستبدال والاسترجاع)، contact، faq، terms، privacy، أو custom بـ id. من غير body بترجّع المكتوب فيها دلوقتي. keep_as_is = التاجر قرا صفحة الاسترجاع وموافق عليها زي ما هي (خطوة «راجع صفحة الاستبدال والاسترجاع»). body = النص الجديد كله (فقرات قصيرة بينها سطر فاضي، و'## ' للعناوين).",
+                    Obj("kind", new Dictionary<string, object> { { "type", "string" }, { "enum", new[] { "about", "shipping", "returns", "contact", "faq", "terms", "privacy", "custom" } } },
+                        "id", Num("custom: id الصفحة"), "title", Str("العنوان (لازم لـ custom الجديدة)"), "body", Str("النص الجديد كله"), "keep_as_is", Bool("صفحة الاسترجاع تمام زي ما هي"), "!kind"),
+                    a => Exec(w, a, "save_page", ShopJson.Str(ShopJson.At(a, "body"), 20).Trim().Length > 0 || ShopJson.Bool(ShopJson.At(a, "keep_as_is")), (x, b) => Task.FromResult(AiTools.ChatPage(x, b)))));
+                if (w.Wa)
+                    l.Add(Make("my_store_chat_photo", "صورة التاجر بعتها هنا في الشات (آخر " + PhotoHours + " ساعات) بتتحفظ في صور متجره. which: 1 = آخر صورة بعتها، 2 = اللي قبلها (لحد 10). use_as=logo = لوجو المتجر على طول، use_as=product مع product_id = تتضاف لصور المنتج ده، use_as=keep = بترجّع image path تستخدمه في my_store_product أو my_store_section أو my_store_look.",
+                        Obj("which", Num("1 = آخر صورة"), "use_as", new Dictionary<string, object> { { "type", "string" }, { "enum", new[] { "logo", "product", "keep" } } }, "product_id", Num("مع use_as=product"), "alt", Str("كلمتين عن الصورة"), "!use_as"),
+                        a => Photo(w, a)));
+            }
+            l[0].Prompt = Prompt(w, shop);
+            return l;
+        }
+
+        static ChatHandler.ExtraTool Make(string name, string desc, Dictionary<string, object> schema, Func<Dictionary<string, object>, Task<string>> run)
+        {
+            return new ChatHandler.ExtraTool
+            {
+                Def = new Tool { Name = name, Description = desc, InputSchema = Schema(schema) },
+                Run = tu => run(Args(tu)),
+                Prompt = "",
+            };
+        }
+
+        // the connector's schema as the chat's, with «store» (several stores on one number)
+        static InputSchema Schema(Dictionary<string, object> schema)
+        {
+            var json = JsonSerializer.Serialize(schema);
+            foreach (var r in Renames) json = json.Replace(r[0], r[1]);
+            var props = new Dictionary<string, JsonElement>(); var req = new List<string>();
+            using (var doc = JsonDocument.Parse(json))
+            {
+                JsonElement p;
+                if (doc.RootElement.TryGetProperty("properties", out p)) foreach (var x in p.EnumerateObject()) props[x.Name] = x.Value.Clone();
+                if (doc.RootElement.TryGetProperty("required", out p)) foreach (var x in p.EnumerateArray()) req.Add(x.GetString());
+            }
+            props["store"] = JsonSerializer.SerializeToElement(new { type = "string", description = "بس لو التاجر عنده أكتر من حساب: اسم المتجر اللي يقصده." });
+            return new InputSchema { Properties = props, Required = req };
+        }
+        // a small schema: name, schema, ... ; "!name" = required
+        static Dictionary<string, object> Obj(params object[] kv)
+        {
+            var props = new Dictionary<string, object>(); var req = new List<string>();
+            for (int i = 0; i < kv.Length; i++)
+            {
+                var k = kv[i] as string;
+                if (k != null && k.StartsWith("!")) { req.Add(k.Substring(1)); continue; }
+                props[k] = kv[++i];
+            }
+            var d = new Dictionary<string, object> { { "type", "object" }, { "properties", props } }; if (req.Count > 0) d["required"] = req.ToArray(); return d;
+        }
+        static Dictionary<string, object> Str(string d) { return new Dictionary<string, object> { { "type", "string" }, { "description", d } }; }
+        static Dictionary<string, object> Num(string d) { return new Dictionary<string, object> { { "type", "integer" }, { "description", d } }; }
+        static Dictionary<string, object> Bool(string d) { return new Dictionary<string, object> { { "type", "boolean" }, { "description", d } }; }
+
+        static Dictionary<string, object> Args(ToolUseBlock tu)
+        {
+            try { return tu.Input == null ? new Dictionary<string, object>() : (ShopJson.Obj(JsonSerializer.Serialize(tu.Input)) ?? new Dictionary<string, object>()); }
+            catch (Exception) { return new Dictionary<string, object>(); }
+        }
+
+        // ---------- running one ----------
+        static async Task<string> Exec(Who w, Dictionary<string, object> a, string log, bool write, Func<AiTools.Ctx, Dictionary<string, object>, Task<object>> run)
+        {
+            using (var c = Db.Open())
+            {
+                string why; var s = Pick(c, w, ShopJson.Str(ShopJson.At(a, "store"), 80), out why);
+                if (s == null) return why;
+                a.Remove("store");
+                if (write && !Web.Allow("chat-shop:" + s.Id, 200, TimeSpan.FromHours(1))) return "ماتعملش: تعديلات كتير في ساعة. قول للتاجر يستنى شوية ويكمّل.";
+                var x = new AiTools.Ctx { C = c, S = s, TokenId = 0, Origin = w.Origin };
+                try
+                {
+                    var r = await run(x, a);
+                    if (write && log != null) Note(c, s.Id, log, true, w, Summary(a));
+                    var j = ShopJson.Write(r);
+                    return j.Length > MaxResult ? j.Substring(0, MaxResult) + " …(الباقي اتقص)" : j;
+                }
+                catch (AiToolError ex)
+                {
+                    if (write && log != null) Note(c, s.Id, log, false, w, ex.Message);
+                    return "ماتعملش: " + ex.Message;
+                }
+            }
+        }
+
+        // his store: the only one, or the one he named among his
+        static StoreInfo Pick(SqlConnection c, Who w, string name, out string why)
+        {
+            why = null; StoreInfo one = null;
+            if (w.Stores.Count == 1) one = w.Stores[0];
+            else
+            {
+                var n = ShopFileRead.Norm(name);
+                if (n.Length > 0)
+                {
+                    var hits = w.Stores.Where(s => ShopFileRead.Norm(s.Name) == n || (s.Slug ?? "").ToLowerInvariant() == n).ToList();
+                    if (hits.Count == 0) hits = w.Stores.Where(s => ShopFileRead.Norm(s.Name).Contains(n)).ToList();
+                    if (hits.Count == 1) one = hits[0];
+                }
+                if (one == null)
+                {
+                    why = "ماتعملش: التاجر عنده أكتر من حساب (" + string.Join("، ", w.Stores.Select(s => "«" + s.Name + "»")) + "). اسأله يقصد أنهي متجر، وابعت اسمه في store.";
+                    return null;
+                }
+            }
+            var fresh = Db.StoreById(c, one.Id);
+            if (fresh == null) why = "ماتعملش: الحساب ده مش موجود دلوقتي.";
+            return fresh;
+        }
+
+        // «ربط Claude»'s list of what was done on the account (AiConnect.History): TokenId 0, the note says it was سيلّي
+        static void Note(SqlConnection c, int storeId, string tool, bool ok, Who w, string note)
+        {
+            if (!AiConnect.Ready) return;
+            var t = "سيلّي (" + (w.Wa ? "واتساب Sellybot" : "شات الموقع") + ")" + (string.IsNullOrEmpty(note) ? "" : ": " + note);
+            try { using (var cmd = Db.Cmd(c, "INSERT INTO dbo.AiLog(StoreId, TokenId, Tool, Ok, Note) VALUES(@s, 0, @n, @o, @x)", "@s", storeId, "@n", tool, "@o", ok, "@x", t.Length > 300 ? t.Substring(0, 300) : t)) cmd.ExecuteNonQuery(); }
+            catch (Exception ex) { Log.Error(ex); }
+        }
+        static string Summary(Dictionary<string, object> a)
+        {
+            foreach (var k in new[] { "name", "title", "kind", "template", "flat_fee", "facebook", "instagram", "phone", "whatsapp", "use_as" })
+            { var v = ShopJson.Str(ShopJson.At(a, k), 120); if (v.Length > 0) return v; }
+            return null;
+        }
+
+        // ---------- a picture the merchant sent here ----------
+        static async Task<string> Photo(Who w, Dictionary<string, object> a)
+        {
+            int which = Math.Max(1, Math.Min(10, ShopJson.Int(ShopJson.At(a, "which"), 1)));
+            string use = ShopJson.Str(ShopJson.At(a, "use_as"), 10); if (use != "logo" && use != "product") use = "keep";
+            var urls = new List<string>(); string token;
+            using (var c = Db.Open())   // a short read: none is held while the picture comes
+            {
+                var site = Db.StoreById(c, w.SiteId); if (site == null) return "ماتعملش: جرّب تاني.";
+                token = WaAccount.Token(c, site);
+                using (var cmd = Db.Cmd(c, @"SELECT TOP 10 Media FROM dbo.WaMessages WHERE StoreId=@s AND ChatId=@c AND Line=@l AND FromCustomer=1 AND Media IS NOT NULL
+                    AND CreatedAt > DATEADD(HOUR, -@h, SYSUTCDATETIME()) ORDER BY Id DESC", "@s", w.SiteId, "@c", w.ChatKey, "@l", w.Line, "@h", PhotoHours))
+                using (var r = cmd.ExecuteReader()) while (r.Read()) { var m = r[0] as string; if (!string.IsNullOrEmpty(m) && !Voice.Is(m)) urls.Add(m); }
+            }
+            if (urls.Count == 0) return "ماتعملش: التاجر مابعتش صورة هنا في آخر " + PhotoHours + " ساعات. اطلب منه يبعتها هنا في الشات (صورة، مش ملف).";
+            if (which > urls.Count) return "ماتعملش: التاجر بعت " + urls.Count + " صورة بس في آخر " + PhotoHours + " ساعات.";
+            var got = await ShopFetch.Get(urls[which - 1], token: token);
+            if (got.Bytes == null) return "ماتعملش: ماقدرتش أجيب الصورة (" + (got.Why ?? "") + "). اطلب منه يبعتها تاني.";
+            ShopFetch.Pic pic;
+            try { pic = ShopFetch.Make(got.Bytes); } catch (ShopException ex) { return "ماتعملش: " + ex.Message; }
+            if (pic == null) return "ماتعملش: دي مش صورة نقدر نستخدمها (JPG أو PNG أو WebP).";
+            int pid = ShopJson.Int(ShopJson.At(a, "product_id")); string alt = ShopJson.Str(ShopJson.At(a, "alt"), 160);
+            return await Exec(w, a, use == "logo" ? "set_look" : "add_image_from_url", true, (x, b) => Task.FromResult(AiTools.ChatPhoto(x, pic, use, pid, alt)));
+        }
+
+        // ---------- what سيلّي is told ----------
+        static string Prompt(Who w, bool shop)
+        {
+            string dash = w.Origin + "/dashboard.html";
+            var names = string.Join("، ", w.Stores.Select(s => "«" + s.Name + "»"));
+            var t = new System.Text.StringBuilder("\n- التاجر اللي بيكلمك عنده حساب على Sellybot (").Append(names).Append(")، ");
+            if (!shop)
+                return t.Append("وتقدر تظبطله مساعده بنفسك من هنا لما يطلب: رسالة الترحيب والأسئلة المقترحة والتعليمات (my_store_assistant)، ومعلومة جديدة يتعلّمها (my_store_teach). ")
+                        .Append("اعمل التغيير لما يطلبه أو يوافق عليه بس، وبكلامه هو بالظبط، وبعدها قوله في سطر إيه اللي اتحفظ.").ToString();
+            t.Append("وتقدر تظبطله «متجري» بنفسك من الشات ده لما يطلب، بأدوات my_store_ (نفس اللي بيعمله من لوحة التحكم، وبتتحفظ على طول):")
+             .Append("\n  • my_store_now: حالة متجره وخطوات التجهيز (done خلصت، must لازمة قبل المراجعة) وبياناته دلوقتي. استخدمها لما يسأل «فاضل إيه؟» أو «أكمّل متجري إزاي؟»، وقبل ما تغيّر حاجة مش عارف قيمتها.")
+             .Append("\n  • تقدر: سعر الشحن ومدته والشحن المجاني (my_store_delivery)، الموبايل والواتساب والعنوان والمواعيد وبيانات البايع ولينكات فيسبوك وإنستجرام وتيك توك ويوتيوب (my_store_contact)، صفحات المتجر زي الاستبدال والاسترجاع ومين إحنا والأسئلة (my_store_page)، الأقسام (my_store_section)، المنتجات (my_store_product، والموجود تدوّر عليه بـ my_store_find)، اسم المتجر ونشاطه وقالبه (my_store_basics، والقوالب في my_store_templates)، اللوجو والغلاف والشريط اللي فوق واللون (my_store_look)، ترحيب مساعده وأسئلته وتعليماته (my_store_assistant)، معلومة يتعلّمها مساعده (my_store_teach)، لينك معاينة (my_store_preview)، وإرسال المتجر للمراجعة (my_store_submit).")
+             .Append("\n  • اعمل التغيير لما التاجر يطلبه أو يوافق عليه بس، وبكلامه هو بالظبط: ماتخترعش سعر ولا رقم ولا عنوان ولا لينك ولا مدة. لو ناقصك حاجة اسأله سؤال واحد واضح (زي «الشحن 50 لكل المحافظات، ولا كل محافظة بسعر؟»).")
+             .Append("\n  • بعد ما الأداة ترد: قوله في سطر أو اتنين إيه اللي اتحفظ بالظبط، واقترح الخطوة الجاية لو فيه خطوة فاضلة. لو الرد فيه not_saved أو unknown_places أو بدأ بـ«ماتعملش»، قوله إيه اللي ماتحفظش وليه بكلام بسيط. ماتقولش إن حاجة اتحفظت قبل ما الأداة ترد.")
+             .Append("\n  • «راجع سعر الشحن»: لو قال إن السعر اللي موجود تمام، my_store_delivery من غير ولا حاجة. «راجع صفحة الاستبدال والاسترجاع»: اقراها بـ my_store_page (kind=returns من غير body) ولخّصهاله، ولو قال تمام ابعت keep_as_is، ولو عايز يغيّرها اكتبها كلها من كلامه بالعامية المصرية البسيطة وابعتها في body.")
+             .Append("\n  • my_store_submit: اسأله الأول «أبعته للمراجعة؟» واستنى موافقته.")
+             .Append("\n  • مابيتعملش من هنا (اديله اللينك): المسح (منتج أو قسم أو صفحة) من «🏪 متجري» في لوحة التحكم ").Append(dash).Append("#shop")
+             .Append("، الدفع (الباقة أو إيجار المتجر) من «💎 باقتي» ").Append(dash).Append("#plan")
+             .Append("، ربط رقم واتساب المتجر من «🔗 ربط بحساباتك» ← «واتساب» ").Append(dash).Append("#wa")
+             .Append("، وربط صفحة الفيسبوك عشان المساعد يرد على ماسنجر ").Append(dash).Append("#social (ده غير لينك صفحته اللي بيظهر في المتجر: ده بيتحط بـ my_store_contact).");
+            if (w.Wa)
+                t.Append("\n  • الصور: لو بعتلك صورة هنا وقال إنها اللوجو أو صورة منتج، استخدم my_store_chat_photo (which=1 آخر صورة بعتها، 2 اللي قبلها): use_as=logo للوجو، use_as=product مع product_id لصورة منتج (منتج جديد: اعمله الأول بـ my_store_product وبعدين حطله الصورة)، أو use_as=keep وخد الـ image path لقسم أو غلاف. ")
+                 .Append("لو بعت صورة من غير ما يقول هي لإيه، اسأله. صور كتير مرة واحدة: اديله my_store_photo_link يرمي فيه الصور كلها، وبعدين my_store_photos وحط كل صورة مع منتجها بالاسم.");
+            else
+                t.Append("\n  • الصور: الشات هنا مابياخدش صور. اديله لينك my_store_photo_link يرمي فيه الصور (اللوجو أو صور المنتجات)، ولما يقولك خلصت my_store_photos وحط كل صورة مكانها. أو يبعت الصورة لـ سيلّي على واتساب Sellybot.");
+            if (w.Stores.Count > 1) t.Append("\n  • عنده أكتر من حساب: لو مش واضح يقصد أنهي متجر اسأله، وابعت اسمه في store.");
+            return t.ToString();
+        }
+    }
+
+    // سيلّي's own tools on top of the connector's (ShopByChat.cs)
+    public static partial class AiTools
+    {
+        // the templates, short: the current one with its choices and product fields
+        internal static object ChatTemplates(Ctx x)
+        {
+            return ((List<object>)Templates(x)).OfType<Dictionary<string, object>>().Select(d =>
+            {
+                bool cur = ShopJson.Bool(ShopJson.At(d, "current"));
+                var r = D("id", d["id"], "name", d["name"], "for", d["for"], "no_orders", d["no_orders"], "current", cur, "sample_store", d["sample_store"]);
+                if (cur) { r["choices"] = d["choices"]; r["product_fields"] = d["product_fields"]; }
+                return (object)r;
+            }).ToList();
+        }
+
+        // products by name (a big store has thousands: 20 at most)
+        internal static object ChatFind(Ctx x, Dictionary<string, object> a)
+        {
+            var sh = ShopOf(x, false); var d = ShopCache.Get(x.C, sh);
+            var words = ShopFileRead.Norm(Str(a, "query", 80)).Split(' ').Where(z => z.Length > 0).ToArray();
+            var hits = words.Length == 0 ? d.Products.OrderByDescending(p => p.Id).ToList() : d.Products.Where(p => { var n = ShopFileRead.Norm(p.Name); return words.All(z => n.Contains(z)); }).ToList();
+            return D("store_products", d.Products.Count, "found", hits.Count,
+                "products", hits.Take(20).Select(p => (object)D("id", p.Id, "name", p.Name, "price", p.Price, "old_price", p.OldPrice, "sections", p.Cats, "hidden", p.Status != "active", "pictures", p.Pics.Count, "link", sh.Url + "/p/" + p.Slug)).ToList());
+        }
+
+        // a page: read it (no body), «it's fine as it is» (the returns step), or write it
+        internal static object ChatPage(Ctx x, Dictionary<string, object> a)
+        {
+            if (Str(a, "body", 20000).Trim().Length > 0) return SavePage(x, a);
+            var kind = Str(a, "kind", 12); int id = ShopJson.Int(ShopJson.At(a, "id"));
+            var sh = ShopOf(x, false); var pages = Rows(ShopOwner.State(x.C, x.S, sh)["pages"]);
+            if (ShopJson.Bool(ShopJson.At(a, "keep_as_is")))
+            {
+                if (kind != "returns") throw new AiToolError("keep_as_is لصفحة الاستبدال والاسترجاع بس.");
+                Act(x, ShopOf(x, true), "a", "seen", "k", "returnsSeen");
+                return D("ok", true, "returns_reviewed", true);
+            }
+            var p = kind == "custom" || id > 0 ? pages.FirstOrDefault(z => ShopJson.Int(z["id"]) == id) : pages.FirstOrDefault(z => ShopJson.Str(z["kind"]) == kind);
+            if (p == null) return D("found", false, "pages", pages.Select(z => (object)D("id", z["id"], "kind", z["kind"], "title", z["title"])).ToList());
+            return D("found", true, "id", p["id"], "kind", p["kind"], "title", p["title"], "body", p["body"], "hidden", p["hidden"]);
+        }
+
+        // a picture the merchant sent in the chat: the logo, a product's, or kept for a section / the cover
+        internal static object ChatPhoto(Ctx x, ShopFetch.Pic pic, string use, int pid, string alt)
+        {
+            var sh = ShopOf(x, true);
+            if (use == "product" && (pid <= 0 || ShopOwner.ProductFor(x.C, sh, pid) == null)) throw new AiToolError("المنتج ده مش موجود. دوّر عليه بـ my_store_find وابعت الـ id بتاعه، أو اعمله الأول بـ my_store_product.");
+            if (!Web.Allow("ai-img:" + x.S.Id, 300, TimeSpan.FromHours(1))) throw new AiToolError("صور كتير في ساعة. استنى شوية.");
+            Dictionary<string, object> r;
+            try { r = ShopFetch.Keep(x.C, x.S.Id, use == "product" ? (int?)pid : null, pic, alt); } catch (ShopException ex) { throw new AiToolError(ex.Message); }
+            if (use == "product") { Shops.Bump(x.C, x.S.Id); return D("ok", true, "image", r["path"], "added_to_product", pid); }
+            if (use == "logo") return D("ok", true, "image", r["path"], "logo", SetLook(x, D("logo_image", r["path"])));
+            return D("ok", true, "image", r["path"], "next", "Use this image path in my_store_product images, my_store_section image or my_store_look.");
+        }
+    }
+}

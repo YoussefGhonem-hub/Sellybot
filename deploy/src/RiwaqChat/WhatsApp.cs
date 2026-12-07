@@ -1057,7 +1057,13 @@ ELSE
                 }
 
                 // Sellybot's own number: the merchant's account as it is now (MerchantState.cs), so «الربط مش شغال» gets its real reason first
-                if (s.Slug == SiteBot.Slug) pending += await MerchantState.Note(s.Id, chatKey, line);
+                // and «متجري» set up from the chat when he asks (ShopByChat.cs): his shipping price, links, pages, logo...
+                if (s.Slug == SiteBot.Slug)
+                {
+                    var his = await MerchantState.Stores(s.Id, chatKey, line);
+                    pending += MerchantState.Note(his);
+                    extra.AddRange(ShopByChat.ForWhatsApp(his, s.Id, chatKey, line));
+                }
 
                 // "typing…" on the customer's phone while the assistant writes (our own server only)
                 if (WaBridge.Is(token)) { var tk = token; var fr = from; var ch = chat; var _ = Task.Run(async () => { try { await Wapilot.Typing(tk, fr, ch); } catch (WaException) { } }); }
