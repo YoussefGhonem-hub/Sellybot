@@ -170,14 +170,19 @@ namespace RiwaqChat
         }
 
         // ---------- the super admin (SuperAdminHandler "app-gift": GET = the card, POST = save) ----------
-        public static Dictionary<string, object> Admin(SqlConnection c)
+        // the codes made, used on an approved plan request, and held by a pending one (also «📈 نشاط التجار»'s «📱 الأبلكيشن» card)
+        public static int[] Counts(SqlConnection c)
         {
-            int made = 0, used = 0, waiting = 0;
             using (var cmd = Db.Cmd(c, @"SELECT COUNT(*), ISNULL(SUM(x.Ap), 0), ISNULL(SUM(x.Pe), 0) FROM (
                 SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.PlanRequests q WHERE q.CouponId=k.Id AND q.Status='approved') THEN 1 ELSE 0 END AS Ap,
                        CASE WHEN EXISTS (SELECT 1 FROM dbo.PlanRequests q WHERE q.CouponId=k.Id AND q.Status='pending') THEN 1 ELSE 0 END AS Pe
                 FROM dbo.PlanCoupons k WHERE k.Source=@src) x", "@src", Source))
-            using (var r = cmd.ExecuteReader()) if (r.Read()) { made = r.GetInt32(0); used = r.GetInt32(1); waiting = r.GetInt32(2); }
+            using (var r = cmd.ExecuteReader()) return r.Read() ? new[] { r.GetInt32(0), r.GetInt32(1), r.GetInt32(2) } : new[] { 0, 0, 0 };
+        }
+
+        public static Dictionary<string, object> Admin(SqlConnection c)
+        {
+            var n = Counts(c); int made = n[0], used = n[1], waiting = n[2];
             var list = new List<Dictionary<string, object>>();
             using (var cmd = Db.Cmd(c, @"SELECT TOP 30 k.Code, k.AmountEgp, k.SourceInfo, k.CreatedAt, k.Until, s.Name, s.Slug,
                 (SELECT TOP 1 q.Status FROM dbo.PlanRequests q WHERE q.CouponId=k.Id AND q.Status IN ('pending','approved') ORDER BY q.Id DESC) AS St

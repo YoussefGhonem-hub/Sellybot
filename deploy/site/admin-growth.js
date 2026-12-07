@@ -477,17 +477,32 @@
       case "wafb": return !!m.waNumber && !!m.fb;
       case "tg": return !!m.tg;
       case "none": return !m.waNumber && !m.fb && !m.ig && !m.tg;
+      case "appever": return !!m.appEver;
+      case "appand": return !!m.appAndroid;
+      case "appios": return !!m.appIos;
+      case "app7": return m.app7 > 0;
+      case "app30": return m.app30 > 0;
       default: return true;
     }
   }
+  // «📱 الأبلكيشن» (the user, 2026-12-07: «كام واحد نزل الابلكيشن»): who signed in from the phone app (MerchantReach.List AppEver),
+  // on which phone, who opened it lately; a tile filters the table like «📡 مين مستخدم إيه»'s
+  var MA_APP = [["appever", "📱", "دخلوا من الأبلكيشن"], ["appand", "🤖", "أندرويد"], ["appios", "🍎", "آيفون"], ["app7", "📅", "فتحوه آخر ٧ أيام"], ["app30", "🗓️", "فتحوه آخر ٣٠ يوم"]];
+  function isApp(k) { return MA_APP.some(function (x) { return x[0] === k; }); }
   function chTiles(root) {
     var M = data.merchants;
-    root.querySelector("#maCh").innerHTML = MA_CH.map(function (c) {
-      return '<button type="button" data-ch="' + c[0] + '"' + (c[0] === maCh ? ' class="on"' : '') + ' aria-pressed="' + (c[0] === maCh) + '"><b>' + n(M.filter(function (m) { return chOf(m, c[0]); }).length) + '</b><span>' + c[1] + ' ' + c[2] + '</span></button>';
-    }).join("");
+    function tiles(list) {
+      return list.map(function (c) {
+        return '<button type="button" data-ch="' + c[0] + '"' + (c[0] === maCh ? ' class="on"' : '') + ' aria-pressed="' + (c[0] === maCh) + '"><b>' + n(M.filter(function (m) { return chOf(m, c[0]); }).length) + '</b><span>' + c[1] + ' ' + c[2] + '</span></button>';
+      }).join("");
+    }
+    root.querySelector("#maCh").innerHTML = tiles(MA_CH);
+    root.querySelector("#maApp").innerHTML = tiles(MA_APP);
   }
   function chBar(root) {
-    var el = root.querySelector("#maChBar"), c = MA_CH.filter(function (x) { return x[0] === maCh; })[0];
+    // the line goes under the card whose tile is on; the other card's line is emptied
+    var app = isApp(maCh); root.querySelector(app ? "#maChBar" : "#maAppBar").innerHTML = "";
+    var el = root.querySelector(app ? "#maAppBar" : "#maChBar"), c = MA_CH.concat(MA_APP).filter(function (x) { return x[0] === maCh; })[0];
     var list = data.merchants.filter(function (m) { return chOf(m, maCh); }), ph = list.filter(function (m) { return m.phone; });
     el.innerHTML = '<span class="hint">' + c[1] + ' <b>' + e(c[2]) + '</b>: ' + tj(list.length) + (ph.length < list.length ? '، منهم ' + n(ph.length) + ' بأرقامهم' : '') + '. الجدول تحت بقى فيهم بس.</span>' +
       (list.filter(canSend).length ? '<button class="btn sm" type="button" id="maChMsg">✉️ ابعتلهم رسالة (' + n(list.filter(canSend).length) + ')</button>' : '') +
@@ -521,8 +536,12 @@
   }
 
   function drawAct(root) {
-    var M = data.merchants;
+    var M = data.merchants, g = data.appGift;
     root.innerHTML = '<div class="kpis" id="maK"></div>' +
+      '<div class="card" style="margin-bottom:16px"><h3>📱 الأبلكيشن</h3><p class="sub">كل تاجر دخل بحسابه من أبلكيشن الموبايل ولو مرة. اللي نزّله ومادخلش بحسابه مش بيبان هنا، وعدد التحميلات كله في Google Play Console و App Store Connect.</p>' +
+        '<div class="gr-sum" id="maApp" role="group" aria-label="فلتر الأبلكيشن"></div>' +
+        (g ? '<p class="hint" id="maGift" style="margin:10px 0 0">🎁 أكواد هدية الأبلكيشن: اتعمل ' + n(g.made) + ' كود، ' + (g.used ? 'واتستخدم منهم ' + n(g.used) + ' في باقة' : 'ولسه مااتستخدمش ولا واحد في باقة') + (g.waiting ? '، و' + n(g.waiting) + ' في طلب مستني' : '') + '.</p>' : '') +
+        '<div class="gr-acts" id="maAppBar" style="align-items:center"></div></div>' +
       '<div class="card" style="margin-bottom:16px"><h3>📡 مين مستخدم إيه</h3><p class="sub">دوس على أي رقم يفلتر الجدول تحت على التجار دول، وتشوف أرقامهم وتبعتلهم رسالة.</p>' +
         '<div class="gr-sum" id="maCh" role="group" aria-label="فلتر القنوات"></div><div class="gr-acts" id="maChBar" style="align-items:center"></div></div>' +
       (data.since ? '<p class="hint" style="margin:-4px 0 14px">📅 الأيام بتتحسب من ' + H.date(data.since + "T12:00:00Z") + '، أول يوم اتسجل فيه النشاط. قبلها بنعرف بس آخر مرة التطبيق اتفتح.</p>' : '') +
@@ -539,7 +558,7 @@
       { label: "مش داخلين من ٣ أيام+", ic: "😴", val: M.filter(function (m) { return idleDays(m) >= 3; }).length, sub: "محتاجين رسالة", f: function (v) { return n(Math.round(v)); } },
     ]);
     chTiles(root); chBar(root);
-    root.querySelector("#maCh").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; maCh = b.dataset.ch; chTiles(root); chBar(root); actRows(root); };
+    root.querySelector("#maCh").onclick = root.querySelector("#maApp").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; maCh = b.dataset.ch; chTiles(root); chBar(root); actRows(root); };
     root.querySelector("#maQ").oninput = function () { actRows(root); };
     root.querySelector("#maSort").onchange = function () { maSort = this.value; actRows(root); };
     root.querySelector("#maF").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; maF = b.dataset.f; this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); actRows(root); };

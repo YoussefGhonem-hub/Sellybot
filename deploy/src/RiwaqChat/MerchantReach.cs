@@ -171,6 +171,16 @@ SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.OwnerPhone, s.Status, s.PlanId, s.P
   (SELECT COUNT(*) FROM dbo.StoreDays d WHERE d.StoreId=s.Id AND d.Day >= @d30 AND d.Web=1) AS Web30,
   (SELECT COUNT(*) FROM dbo.StoreDays d WHERE d.StoreId=s.Id AND d.Day >= @d30 AND d.App=1) AS App30,
   (SELECT COUNT(*) FROM dbo.StoreDays d WHERE d.StoreId=s.Id AND d.Day >= @d30 AND d.Desk=1) AS Desk30,
+  (SELECT COUNT(*) FROM dbo.StoreDays d WHERE d.StoreId=s.Id AND d.Day >= @d7 AND d.App=1) AS App7,
+  -- «📱 الأبلكيشن» (the user, 2026-12-07: «كام واحد نزل الابلكيشن»): signed in from the phone app at least once, by any trace that
+  -- lasts: a day the app was used, a phone it signed in on (the desktop program's rows are windows / macos), the app's gift code
+  CAST(CASE WHEN v.Via='app' OR EXISTS(SELECT 1 FROM dbo.StoreDays d WHERE d.StoreId=s.Id AND d.App=1)
+    OR EXISTS(SELECT 1 FROM dbo.StoreDevices x WHERE x.StoreId=s.Id AND x.Platform IN ('android','ios'))
+    OR EXISTS(SELECT 1 FROM dbo.PlanCoupons k WHERE k.StoreId=s.Id AND k.Source='app') THEN 1 ELSE 0 END AS BIT) AS AppEver,
+  CAST(CASE WHEN (v.Via='app' AND v.Platform='android') OR EXISTS(SELECT 1 FROM dbo.StoreDevices x WHERE x.StoreId=s.Id AND x.Platform='android')
+    OR EXISTS(SELECT 1 FROM dbo.PlanCoupons k WHERE k.StoreId=s.Id AND k.Source='app' AND k.SourceInfo LIKE 'android%') THEN 1 ELSE 0 END AS BIT) AS AppAndroid,
+  CAST(CASE WHEN (v.Via='app' AND v.Platform='ios') OR EXISTS(SELECT 1 FROM dbo.StoreDevices x WHERE x.StoreId=s.Id AND x.Platform='ios')
+    OR EXISTS(SELECT 1 FROM dbo.PlanCoupons k WHERE k.StoreId=s.Id AND k.Source='app' AND k.SourceInfo LIKE 'ios%') THEN 1 ELSE 0 END AS BIT) AS AppIos,
   (SELECT TOP 1 x.Platform FROM dbo.StoreDevices x WHERE x.StoreId=s.Id AND x.RevokedAt IS NULL ORDER BY x.LastAt DESC) AS DevPlat,
   (SELECT MAX(x.LastAt) FROM dbo.StoreDevices x WHERE x.StoreId=s.Id) AS DevAt,
   (SELECT COUNT(*) FROM dbo.KnowledgeItems k WHERE k.StoreId=s.Id) AS Items,
@@ -211,6 +221,7 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
                         { "lastAt", Iso(last) }, { "via", via }, { "platform", plat }, { "appVer", r["AppVer"] as string ?? "" },
                         { "loginAt", Iso(r["LoginAt"]) }, { "loginVia", r["LoginVia"] as string ?? "" },
                         { "d7", r["D7"] }, { "d30", r["D30"] }, { "web30", r["Web30"] }, { "app30", r["App30"] }, { "desk30", r["Desk30"] },
+                        { "app7", r["App7"] }, { "appEver", r["AppEver"] }, { "appAndroid", r["AppAndroid"] }, { "appIos", r["AppIos"] },
                         { "items", r["Items"] }, { "chars", Convert.ToInt64(r["Chars"]) },
                         { "wa", !string.IsNullOrEmpty(r["WaNumber"] as string) }, { "waUntil", waUntil.HasValue ? waUntil.Value.ToString("o") : "" },
                         { "shop", r["Shop"] as string ?? "" }, { "orders", r["Orders"] }, { "messages", r["Msgs"] },
@@ -222,7 +233,9 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
                 }
             DateTime? since = null;
             using (var cmd = Db.Cmd(c, "SELECT MIN(Day) FROM dbo.StoreDays")) { var v = cmd.ExecuteScalar(); if (v is DateTime) since = (DateTime)v; }
-            return new Dictionary<string, object> { { "merchants", list }, { "today", today.ToString("yyyy-MM-dd") }, { "since", since.HasValue ? since.Value.ToString("yyyy-MM-dd") : "" }, { "send", SendState(c) } };
+            var gift = AppGift.Counts(c);
+            return new Dictionary<string, object> { { "merchants", list }, { "today", today.ToString("yyyy-MM-dd") }, { "since", since.HasValue ? since.Value.ToString("yyyy-MM-dd") : "" }, { "send", SendState(c) },
+                { "appGift", new Dictionary<string, object> { { "made", gift[0] }, { "used", gift[1] }, { "waiting", gift[2] } } } };
         }
 
         // «📡 مين مستخدم إيه» on «📈 نشاط التجار»: what each store linked, and whether it has the WhatsApp service
