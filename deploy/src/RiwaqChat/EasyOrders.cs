@@ -838,11 +838,11 @@ namespace RiwaqChat
                     var k = EasyOrders.For(s);
 
                     // the order as it is now: only a pending order gets confirmed, and only a pending/confirmed one gets canceled
-                    string current = null, err = null, eoStore = s.EoStoreId;
+                    string current = null, err = null, eoStore = s.EoStoreId; JsonElement? full = null;   // full: the order, for the invoice (ExtInvoices)
                     if (k == null) err = "EasyOrders مش مربوط";
                     else
                     {
-                        try { var o = await EasyOrders.GetOrder(k, orderId); current = EasyOrders.Str(o, "status"); eoStore = EasyOrders.Str(o, "store_id") ?? eoStore; }
+                        try { var o = await EasyOrders.GetOrder(k, orderId); full = o; current = EasyOrders.Str(o, "status"); eoStore = EasyOrders.Str(o, "store_id") ?? eoStore; }
                         catch (EoException ex) { err = ex.Message; }
                     }
 
@@ -856,6 +856,8 @@ namespace RiwaqChat
                         if (err != null) Mark(c, id, "failed", "الزبون أكد الطلب، بس الحالة في EasyOrders ماتغيّرتش: " + err + ". غيّرها لـ confirmed بإيدك.");
                         else await EasyOrders.AddNote(k, orderId, eoStore, "✅ الزبون أكد الطلب على واتساب (Sellybot)");
                         reply = "تمام ✅ طلبك " + name + " اتأكد، وهنبدأ نجهّزه على طول. شكرًا لثقتك في *" + s.Name + "* 🙏";
+                        // «ابعت الفاتورة بعد التأكيد» (Stores.ExtInvOn): the order as EasyOrders gave it just now
+                        if (s.ExtInvOn && full != null) { var inv = ExtInvoices.FromEo(c, s, orderId, name, full.Value); if (inv != null) reply += "\n🧾 فاتورتك: " + inv; }
                     }
                     else
                     {

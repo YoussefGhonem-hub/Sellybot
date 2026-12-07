@@ -387,6 +387,8 @@ ELSE SELECT 0;";
                             var x = FromShopify(o);
                             if (x != null) Take(c, s, x);
                             if (x != null && x.Tracks != null && x.Tracks.Count > 0) Carriers.FromShopify(c, s, x);   // «🚚 شركات الشحن»: its parcels are followed (CarrierOuter.cs)
+                            // «📦 اتشحن» for a store whose fulfilment webhook isn't there (linked before it): a shipped order with its number (once, fresh only)
+                            if (x != null && x.Status == "shipped" && x.Tracks != null && x.Tracks.Count > 0 && s.ExtShipOn) { var t1 = x; var s1 = s.Id; System.Web.Hosting.HostingEnvironment.QueueBackgroundWorkItem(async ct => { using (var c2 = Db.Open()) await ExtShip.Tell(c2, Db.StoreById(c2, s1), "shopify", t1.Id, t1.Name, t1.Phone, t1.Tracks[0][1], t1.Tracks[0][0], null); }); }
                             upTo = When(J(o, "updatedAt")) ?? upTo;
                         }
                         var info = O(orders, "pageInfo");

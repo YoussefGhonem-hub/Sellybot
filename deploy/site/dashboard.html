@@ -3297,6 +3297,13 @@
             <div class="oc-list" id="ocList"></div>
           </div>
         </div>
+        <!-- the invoice after «1» and «📦 اتشحن» with the tracking number: one setting for the store, here on each store system's page (ExtInvoices.cs) -->
+        <div class="oc-box ext-box">
+          <label class="toggle"><input type="checkbox" data-ext="invoice"><span class="tg" aria-hidden="true"></span>
+            <span><b>🧾 الفاتورة بعد التأكيد</b><small>لما الزبون يرد بـ 1، رد «اتأكد» بيبقى فيه لينك لفاتورته: يطبعها أو ينزّلها صورة أو PDF.</small></span></label>
+          <label class="toggle"><input type="checkbox" data-ext="ship"><span class="tg" aria-hidden="true"></span>
+            <span><b>📦 «اتشحن» برقم التتبع</b><small>أول ما رقم التتبع يبان (Shopify لما الأوردر يتنفّذ، أو «🚚 شركات الشحن» لما تبدأ تتابع الشحنة)، الزبون بيوصله «أوردرك اتشحن» برقم التتبع واسم الشركة، مرة واحدة لكل أوردر.</small></span></label>
+        </div>
         <div class="oc-box" data-feat="delivery">
           <label class="toggle"><input type="checkbox" id="dnToggle"><span class="tg" aria-hidden="true"></span>
             <span><b>🚚 رسالة يوم التوصيل <span class="new-tag">جديد</span></b><small>لما شركة الشحن تحدّث الشحنة في Shopify إنها «خرجت للتوصيل»، يوصل للزبون من رقم متجرك: المندوب جايلك النهارده، جهّز المبلغ، وخلّي موبايلك جنبك. بتقلّل الأوردرات اللي بترجع عشان الزبون مارَدّش على المندوب.</small></span></label>
@@ -3578,6 +3585,13 @@
           <div class="oc-list" id="eoOcList"></div>
         </div>
       </div>
+      <!-- the invoice after «1» and «📦 اتشحن» with the tracking number: one setting for the store, here on each store system's page (ExtInvoices.cs) -->
+      <div class="oc-box ext-box">
+        <label class="toggle"><input type="checkbox" data-ext="invoice"><span class="tg" aria-hidden="true"></span>
+          <span><b>🧾 الفاتورة بعد التأكيد</b><small>لما الزبون يرد بـ 1، رد «اتأكد» بيبقى فيه لينك لفاتورته: يطبعها أو ينزّلها صورة أو PDF.</small></span></label>
+        <label class="toggle"><input type="checkbox" data-ext="ship"><span class="tg" aria-hidden="true"></span>
+          <span><b>📦 «اتشحن» برقم التتبع</b><small>أول ما رقم التتبع يبان (Shopify لما الأوردر يتنفّذ، أو «🚚 شركات الشحن» لما تبدأ تتابع الشحنة)، الزبون بيوصله «أوردرك اتشحن» برقم التتبع واسم الشركة، مرة واحدة لكل أوردر.</small></span></label>
+      </div>
       <div class="oc-box" data-feat="delivery">
         <label class="toggle"><input type="checkbox" id="eoDnToggle"><span class="tg" aria-hidden="true"></span>
           <span><b>🚚 رسالة يوم التوصيل <span class="new-tag">جديد</span></b><small>لما حالة الأوردر في EasyOrders تبقى «In delivery»، يوصل للزبون من رقم متجرك إن طلبه خرج مع شركة الشحن، والمبلغ اللي يجهّزه، ويخلّي موبايله جنبه. بتقلّل الأوردرات اللي بترجع عشان الزبون مارَدّش على المندوب.</small></span></label>
@@ -3840,6 +3854,13 @@
           <div class="oc-warn" id="wooOcWarn" hidden></div>
           <div class="oc-list" id="wooOcList"></div>
         </div>
+      </div>
+      <!-- the invoice after «1» and «📦 اتشحن» with the tracking number: one setting for the store, here on each store system's page (ExtInvoices.cs) -->
+      <div class="oc-box ext-box">
+        <label class="toggle"><input type="checkbox" data-ext="invoice"><span class="tg" aria-hidden="true"></span>
+          <span><b>🧾 الفاتورة بعد التأكيد</b><small>لما الزبون يرد بـ 1، رد «اتأكد» بيبقى فيه لينك لفاتورته: يطبعها أو ينزّلها صورة أو PDF.</small></span></label>
+        <label class="toggle"><input type="checkbox" data-ext="ship"><span class="tg" aria-hidden="true"></span>
+          <span><b>📦 «اتشحن» برقم التتبع</b><small>أول ما رقم التتبع يبان (Shopify لما الأوردر يتنفّذ، أو «🚚 شركات الشحن» لما تبدأ تتابع الشحنة)، الزبون بيوصله «أوردرك اتشحن» برقم التتبع واسم الشركة، مرة واحدة لكل أوردر.</small></span></label>
       </div>
       <div class="oc-box" data-feat="delivery">
         <label class="toggle"><input type="checkbox" id="wooDnToggle"><span class="tg" aria-hidden="true"></span>
@@ -7804,6 +7825,7 @@
     return "من " + fmt(Math.round(h / 24)) + " يوم";
   }
   function renderShop() {
+    renderExt();
     var sh = (me && me.shopify) || {}, on = !!sh.domain;
     $("shopOff").hidden = on; $("shopOn").hidden = !on;
     pfState();
@@ -7919,6 +7941,20 @@
   }
   ["ocFollow", "eoOcFollow", "wooOcFollow"].forEach(function (id) {
     document.querySelectorAll("#" + id + " button").forEach(function (b) { b.onclick = function () { if (!b.classList.contains("on")) saveFollow(+b.dataset.v); }; });
+  });
+  // the invoice after «1» and «📦 اتشحن» (Shopify / EasyOrders / WooCommerce pages, ExtInvoices.cs): the same two switches on each page
+  function renderExt() {
+    var x = (me && me.orderExtras) || {};
+    document.querySelectorAll("input[data-ext]").forEach(function (i) { i.checked = x[i.dataset.ext] !== false; });
+  }
+  document.querySelectorAll("input[data-ext]").forEach(function (i) {
+    i.onchange = async function () {
+      var k = i.dataset.ext, want = i.checked, body = {}; body[k] = want; i.disabled = true;
+      try { await api("api/knowledge.ashx?action=order-extras", { method: "POST", json: body }); await refreshMe(); renderExt();
+        toast(k === "invoice" ? (want ? "الفاتورة هتتبعت بعد التأكيد ✅" : "الفاتورة مش هتتبعت") : (want ? "«اتشحن» برقم التتبع اتفعّل ✅" : "«اتشحن» اتقفل")); }
+      catch (err) { i.checked = !want; toast(err.message); }
+      i.disabled = false;
+    };
   });
   async function saveOc(enabled, scope, btn) {
     setMsg("shopMsgO", "");
@@ -8064,6 +8100,7 @@
     lane("eoLaneCust", uses.length > 0, uses.length ? "✅ شغال: " + uses.join(" و") : "⏸️ التتبع والتأكيد مقفولين، شغّلهم من «📲 الطلبات والواتساب»");
   }
   function renderEo() {
+    renderExt();
     var eo = eoState(), on = !!eo.connected;
     $("eoOff").hidden = on; $("eoOn").hidden = !on;
     pfState();
@@ -8273,6 +8310,7 @@
     lane("wooLaneCust", uses.length > 0, uses.length ? "✅ شغال: " + uses.join(" و") : "⏸️ التتبع والتأكيد مقفولين، شغّلهم من «📲 الطلبات والواتساب»");
   }
   function renderWoo() {
+    renderExt();
     if (!me) return;
     var wc = wooState(), on = !!wc.connected;
     $("wooOff").hidden = on; $("wooOn").hidden = !on;
@@ -10121,7 +10159,7 @@
   // They download all together and run in this order (async=false): one after the other took ~0.7 s each on the live site.
   // Browsers and Cloudflare keep shop-admin/ a week (web.template.config), so a change needs a new SHOP_V. The deploy
   // (ci-deploy.ps1) also adds the files' own fingerprint to SHOP_V, so a forgotten bump can't leave anyone on old files.
-  var shopFiles = null, SHOP_V = "20261207b", shopCss = false, shopGot = 0, shopDone = [];
+  var shopFiles = null, SHOP_V = "20261207c", shopCss = false, shopGot = 0, shopDone = [];
   var SHOP_JS = ["app", "qr", "catalog", "sell", "desk", "look", "ship", "deliver", "team", "rew", "ship2", "card", "cat", "seasons", "abtest", "domain", "api"];
   function shopUrl(f) { return "shop-admin/" + f + "?v=" + SHOP_V; }
   function shopLoad() {

@@ -956,11 +956,11 @@ namespace RiwaqChat
                     using (var cmd = Db.Cmd(c, "SELECT OrderId, OrderName FROM dbo.WooConfirms WHERE Id=@id", "@id", id))
                     using (var r = cmd.ExecuteReader()) { if (!r.Read()) return; orderId = (string)r["OrderId"]; name = r["OrderName"] as string ?? ""; }
                     var k = WooCommerce.For(s);
-                    string current = null, err = null;
+                    string current = null, err = null; JsonElement? full = null;   // full: the order, for the invoice (ExtInvoices)
                     if (k == null) err = "WooCommerce مش مربوط";
                     else
                     {
-                        try { current = WooCommerce.Str(await WooCommerce.GetOrder(k, orderId), "status"); }
+                        try { var o = await WooCommerce.GetOrder(k, orderId); full = o; current = WooCommerce.Str(o, "status"); }
                         catch (WooException ex) { err = ex.Message; }
                     }
 
@@ -970,6 +970,8 @@ namespace RiwaqChat
                         if (err == null) await WooCommerce.AddNote(k, orderId, "✅ الزبون أكد الطلب على واتساب (Sellybot)");
                         else Mark(c, id, "failed", "الزبون أكد الطلب، بس مقدرناش نكتب ده على الأوردر في WooCommerce: " + err);
                         reply = "تمام ✅ طلبك " + name + " اتأكد، وهنبدأ نجهّزه على طول. شكرًا لثقتك في *" + s.Name + "* 🙏";
+                        // «ابعت الفاتورة بعد التأكيد» (Stores.ExtInvOn): the order as WooCommerce gave it just now
+                        if (s.ExtInvOn && full != null) { var inv = ExtInvoices.FromWoo(c, s, orderId, name, full.Value); if (inv != null) reply += "\n🧾 فاتورتك: " + inv; }
                     }
                     else
                     {

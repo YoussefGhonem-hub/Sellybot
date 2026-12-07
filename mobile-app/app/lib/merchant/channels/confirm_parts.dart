@@ -2,9 +2,11 @@
 //   - OcPart «📲 تأكيد الطلبات على واتساب»: on/off, all orders or cash on delivery, «لو الزبون مردّش» (FollowPart), the warnings,
 //     the orders since it was switched on
 //   - DnPart «🚚 رسالة يوم التوصيل»: on/off, how it works, the warnings, the orders that went out
+//   - ExtPart «🧾 الفاتورة بعد التأكيد» and «📦 اتشحن برقم التتبع»: one setting for the store (me.orderExtras, knowledge.ashx order-extras, ExtInvoices.cs)
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
+import '../../core/me.dart';
 import 'common.dart';
 import 'growth_screen.dart' show FollowPart, saveFollow;
 
@@ -91,6 +93,39 @@ class DnPart extends StatelessWidget {
             ),
           ),
         ],
+      ]),
+    );
+  }
+}
+
+/// the web's .ext-box: the invoice's link in the «اتأكد» reply, and «📦 أوردرك اتشحن» with the tracking number
+class ExtPart extends StatefulWidget {
+  const ExtPart({super.key});
+  @override
+  State<ExtPart> createState() => _ExtPartState();
+}
+
+class _ExtPartState extends State<ExtPart> {
+  bool busy = false;
+  Future<void> save(String k, bool v) async {
+    setState(() => busy = true);
+    try {
+      await Api.I.post('knowledge.ashx', {k: v}, q: {'action': 'order-extras'});
+      await Me.I.reload();
+      if (mounted) toast(context, k == 'invoice' ? (v ? 'الفاتورة هتتبعت بعد التأكيد ✅' : 'الفاتورة مش هتتبعت') : (v ? '«اتشحن» برقم التتبع اتفعّل ✅' : '«اتشحن» اتقفل'));
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final x = Me.I.value.m('orderExtras');
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SwitchRow(title: '🧾 الفاتورة بعد التأكيد', sub: 'لما الزبون يرد بـ 1، رد «اتأكد» بيبقى فيه لينك لفاتورته: يطبعها أو ينزّلها صورة أو PDF.', value: x['invoice'] != false, onChanged: busy ? null : (v) => save('invoice', v)),
+        SwitchRow(title: '📦 «اتشحن» برقم التتبع', sub: 'أول ما رقم التتبع يبان (Shopify لما الأوردر يتنفّذ، أو «🚚 شركات الشحن» لما تبدأ تتابع الشحنة)، الزبون بيوصله «أوردرك اتشحن» برقم التتبع واسم الشركة، مرة واحدة لكل أوردر.', value: x['ship'] != false, onChanged: busy ? null : (v) => save('ship', v)),
       ]),
     );
   }

@@ -36,7 +36,7 @@ class _InfoFormState extends State<_InfoForm> {
   late final min = TextEditingController(text: numText(set.m('order').n('min'), blankZero: true));
   late final maxQty = TextEditingController(text: numText(set.m('order').i('maxQty', 20) == 0 ? 20 : set.m('order').i('maxQty', 20)));
   late final returnsDays = TextEditingController(text: numText(set.i('returnsDays', 14) == 0 ? 14 : set.i('returnsDays', 14)));
-  late final order = {for (final k in ['phone2', 'area', 'waBtn', 'confirm']) k: set.m('order')[k] != false};
+  late final order = {for (final k in ['phone2', 'area', 'waBtn', 'confirm', 'invoice']) k: set.m('order')[k] != false};
   late bool alertWa = set.m('alerts')['wa'] != false;
   // «مساعد المتجر يظهر في المتجر»: on unless turned off
   late bool botOn = set.m('bot')['on'] != false;
@@ -169,6 +169,7 @@ class _InfoFormState extends State<_InfoForm> {
               _sw('area', 'اسأل عن المنطقة أو الشارع الرئيسي', 'العلامة المميزة بتتسأل دايمًا، ومش إجبارية'),
               _sw('waBtn', 'زرار «كمّل على واتساب»', 'للزبون اللي بيحب يطلب على واتساب'),
               _sw('confirm', 'رسالة تأكيد على واتساب', linked ? 'الزبون بيرد 1 يأكد أو 2 يلغي، والأوردر بيتغيّر لوحده' : 'محتاجة رقم واتساب مربوط من «ربط بحساباتك»'),
+              _sw('invoice', 'ابعت للزبون فاتورته بعد ما يأكد', 'لينك لصفحة الفاتورة في رد «اتأكد»: يطبعها أو ينزّلها صورة أو PDF'),
               SwitchRow(title: 'ابعتلي رسالة واتساب مع كل أوردر', value: alertWa, onChanged: (v) => setState(() {
                     alertWa = v;
                     dirty = true;

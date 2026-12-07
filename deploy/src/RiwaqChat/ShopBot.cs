@@ -579,6 +579,8 @@ namespace RiwaqChat
                     {
                         if (o.Status == "new" || o.Status == "noreply") ShopOrders.SetStatus(c, storeId, orderId, "confirmed", "customer");
                         reply = En("تمام ✅ طلبك " + o.NoText + " اتأكد، وهنبدأ نجهّزه على طول. شكرًا لثقتك في *" + sh.Name + "* 🙏", "Done ✅ Order " + o.NoText + " is confirmed and we are preparing it. Thank you for choosing *" + sh.Name + "* 🙏", o);
+                        // «ابعت الفاتورة بعد التأكيد» (order.invoice, on unless turned off): the invoice's own page (Invoices.cs)
+                        if (ShopJson.Bool(ShopJson.At(ShopJson.Sub(sh.Settings, "order"), "invoice"), true)) reply += En("\n🧾 فاتورتك: ", "\n🧾 Your invoice: ", o) + Invoices.ShopLink(o);
                     }
                     else if (o.Status == "new" || o.Status == "noreply" || o.Status == "confirmed")
                     {

@@ -174,6 +174,8 @@ namespace RiwaqChat
                     {
                         if (creds != null) await ShopifyAdmin.AddTags(creds, gid, TagConfirmed);
                         reply = "تمام ✅ طلبك " + name + " اتأكد، وهنبدأ نجهّزه على طول. شكرًا لثقتك في *" + s.Name + "* 🙏";
+                        // «ابعت الفاتورة بعد التأكيد» (Stores.ExtInvOn): the order asked from Shopify once, now
+                        if (s.ExtInvOn) { var inv = await ExtInvoices.FromShopify(c, s, orderId, name); if (inv != null) reply += "\n🧾 فاتورتك: " + inv; }
                     }
                     else
                     {

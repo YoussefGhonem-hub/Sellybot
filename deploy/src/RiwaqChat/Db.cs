@@ -42,6 +42,7 @@ namespace RiwaqChat
         public string WooUrl, WooKey, WooSecret, WooMode, WooRest, WooStatus, WooOcScope, WooDnStatus, WooHookKey, WooHookIds, WooCurrency;
         public DateTime? WooSyncedAt, WooHookAt;
         public bool WooOrders, WooOcOn, WooDnOn;
+        public bool ExtInvOn = true, ExtShipOn = true;   // Shopify / EasyOrders / WooCommerce: the invoice after «1», «📦 اتشحن» (ExtInvoices.cs)
         // WhatsApp growth features: the owner's own number (report + handoff alerts), abandoned carts (Carts.cs),
         // «بلّغني لما يرجع» (Restock.cs), the weekly report (WeeklyReport.cs), handoff to the owner (Handoff.cs)
         public string OwnerPhone, CartCoupon;
@@ -304,6 +305,7 @@ namespace RiwaqChat
                 WooDnStatus = r["WooDnStatus"] as string, WooHookKey = r["WooHookKey"] as string, WooHookIds = r["WooHookIds"] as string, WooCurrency = r["WooCurrency"] as string,
                 WooSyncedAt = r["WooSyncedAt"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["WooSyncedAt"], DateTimeKind.Utc),
                 WooHookAt = r["WooHookAt"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["WooHookAt"], DateTimeKind.Utc),
+                ExtInvOn = !(r["ExtInvOn"] is bool) || (bool)r["ExtInvOn"], ExtShipOn = !(r["ExtShipOn"] is bool) || (bool)r["ExtShipOn"],
                 WooOrders = r["WooOrders"] is bool && (bool)r["WooOrders"], WooOcOn = r["WooOcOn"] is bool && (bool)r["WooOcOn"], WooDnOn = r["WooDnOn"] is bool && (bool)r["WooDnOn"],
                 Suggestions = r["Suggestions"] as string,
                 MonthlyTokenLimit = (int)r["MonthlyTokenLimit"],
@@ -1288,6 +1290,8 @@ IF COL_LENGTH('dbo.Stores', 'WooKey') IS NULL ALTER TABLE dbo.Stores ADD WooUrl 
   WooOrders BIT NOT NULL CONSTRAINT DF_Stores_WooOrders DEFAULT 0, WooOcOn BIT NOT NULL CONSTRAINT DF_Stores_WooOcOn DEFAULT 0,
   WooOcScope NVARCHAR(10) NOT NULL CONSTRAINT DF_Stores_WooOcScope DEFAULT 'all', WooDnOn BIT NOT NULL CONSTRAINT DF_Stores_WooDnOn DEFAULT 0,
   WooDnStatus NVARCHAR(60) NULL, WooHookKey NVARCHAR(64) NULL, WooHookAt DATETIME2 NULL, WooHookIds NVARCHAR(200) NULL, WooCurrency NVARCHAR(10) NULL;
+-- Shopify / EasyOrders / WooCommerce orders (2026-12-07, the user): the invoice's link after «1» (ExtInvoices.cs) and «📦 اتشحن» with the tracking number
+IF COL_LENGTH('dbo.Stores', 'ExtInvOn') IS NULL ALTER TABLE dbo.Stores ADD ExtInvOn BIT NOT NULL CONSTRAINT DF_Stores_ExtInvOn DEFAULT 1, ExtShipOn BIT NOT NULL CONSTRAINT DF_Stores_ExtShipOn DEFAULT 1;
 IF OBJECT_ID('dbo.WooConfirms') IS NULL
 BEGIN
   CREATE TABLE dbo.WooConfirms(

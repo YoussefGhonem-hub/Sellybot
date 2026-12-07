@@ -317,6 +317,7 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
           if (ok != null && mounted) toast(this.context, on == oc.b('on') ? 'اتحفظ ✓' : on ? 'تأكيد الطلبات على واتساب اتفعّل ✅' : 'تأكيد الطلبات اتقفل');
         },
       ),
+      const ExtPart(),
       if (Me.I.can('delivery'))
         DnPart(
           dn: dn,

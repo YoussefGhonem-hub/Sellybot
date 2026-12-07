@@ -323,6 +323,7 @@ class _MWooCommerceScreenState extends State<MWooCommerceScreen> {
           if (ok != null && mounted) toast(this.context, on == oc.b('on') ? 'اتحفظ ✓' : on ? 'تأكيد الطلبات على واتساب اتفعّل ✅' : 'تأكيد الطلبات اتقفل');
         },
       ),
+      const ExtPart(),
       if (Me.I.can('delivery'))
         DnPart(
           dn: dn,

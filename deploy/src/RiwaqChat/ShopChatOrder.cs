@@ -131,7 +131,10 @@ namespace RiwaqChat
                     bool proved = own != null && ShopOrders.Mobile(own) == phone;
                     if (placed.Again) return "الطلب ده نفسه متسجّل قبل كده النهارده برقم " + placed.Order.NoText + "، وماتسجّلش مرة تانية. قول للزبون كده. لو عايز كمية زيادة عدّل الكمية واعرض ملخص جديد. لينك المتابعة: " + sh.Url + "/thanks/" + placed.Order.Token;
                     if (!placed.Again) { if (proved && placed.Order.Status == "new" && placed.Order.Deposit <= 0) ShopOrders.SetStatus(c, storeId, placed.Order.Id, "confirmed", "bot", "أكّده في شات الواتساب"); ShopHooks.OnPlaced(s, placed.Order.Id, proved); }
-                    return "الطلب اتسجّل: رقمه " + placed.Order.NoText + "، وإجماليه " + ShopOrders.Money(placed.Order.Total) + ". لينك المتابعة: " + sh.Url + "/thanks/" + placed.Order.Token + (placed.Order.Deposit > 0 ? "\nبيانات التحويل وإرسال صورته: " + sh.Url + "/pay/" + placed.Order.Token : "") + "\nقول للزبون الرقم واللينك، واشكره.";
+                    return "الطلب اتسجّل: رقمه " + placed.Order.NoText + "، وإجماليه " + ShopOrders.Money(placed.Order.Total) + ". لينك المتابعة: " + sh.Url + "/thanks/" + placed.Order.Token + (placed.Order.Deposit > 0 ? "\nبيانات التحويل وإرسال صورته: " + sh.Url + "/pay/" + placed.Order.Token : "")
+                        // confirmed right here on WhatsApp: its invoice too («ابعت الفاتورة بعد التأكيد», Invoices.cs)
+                        + (proved && ShopJson.Bool(ShopJson.At(ShopJson.Sub(sh.Settings, "order"), "invoice"), true) ? "\nلينك الفاتورة: " + Invoices.ShopLink(placed.Order) : "")
+                        + "\nقول للزبون الرقم واللينك" + (proved ? "ات" : "") + "، واشكره.";
                 }
             }
             catch (ShopException ex) { return ex.Message + " قول للزبون كده بأسلوبك، ولو ينفع يتصلّح كمّل معاه."; }

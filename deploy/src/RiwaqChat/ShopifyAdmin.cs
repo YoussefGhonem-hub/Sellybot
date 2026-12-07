@@ -514,6 +514,8 @@ namespace RiwaqChat
 
         // Shipping updates (out for delivery) -> the delivery-day message on WhatsApp. Needs read_fulfillments.
         public static Task<bool> RegisterDeliveryWebhook(Creds c, string siteBase) { return Subscribe(c, siteBase, "FULFILLMENT_EVENTS_CREATE"); }
+        // «📦 اتشحن» with the tracking number (ExtShip): the order fulfilled, all or part of it (read_orders is enough)
+        public static async Task<bool> RegisterShipWebhooks(Creds c, string siteBase) { return await Subscribe(c, siteBase, "ORDERS_FULFILLED") & await Subscribe(c, siteBase, "ORDERS_PARTIALLY_FULFILLED"); }
 
         // Checkouts (abandoned-cart reminder, Carts.cs) + new orders (to know a checkout became an order). Needs read_orders.
         public static async Task<bool> RegisterCartWebhooks(Creds c, string siteBase)
@@ -655,6 +657,7 @@ namespace RiwaqChat
                     if (topic == "orders/create") { ShopifyAdmin.OrderEvent(c, s, body); OrderConfirm.OnOrder(c, s, body); Carts.OnShopifyOrder(c, s, body); Crm.OnShopifyOrder(c, s, body); }
                     else if (topic == "checkouts/create" || topic == "checkouts/update") Carts.OnShopifyCheckout(c, s, body);
                     else if (topic == "fulfillment_events/create") Delivery.OnShopifyEvent(s, body);
+                    else if (topic == "orders/fulfilled" || topic == "orders/partially_fulfilled") ExtShip.OnShopify(s, body);   // «📦 اتشحن» (ExtInvoices.cs)
                     else { ShopifyAdmin.QueueResync(s.Id); if (topic == "inventory_levels/update" || topic == "products/update") Restock.StockChanged(c, s); }
                     res.StatusCode = 200;
                 }

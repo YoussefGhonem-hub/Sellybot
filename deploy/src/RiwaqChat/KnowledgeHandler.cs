@@ -88,6 +88,18 @@ namespace RiwaqChat
                         return;
                     }
                     // Order confirmation on WhatsApp: on/off and which orders (all, or cash on delivery only)
+                    // Shopify / EasyOrders / WooCommerce orders: «ابعت الفاتورة بعد التأكيد» and «📦 اتشحن برقم التتبع» (ExtInvoices.cs)
+                    if (action == "order-extras")
+                    {
+                        var body = Web.Body(req, 300); object v; bool inv = s.ExtInvOn, ship = s.ExtShipOn;
+                        if (body.TryGetValue("invoice", out v) && v is bool) inv = (bool)v;
+                        if (body.TryGetValue("ship", out v) && v is bool) ship = (bool)v;
+                        using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ExtInvOn=@i, ExtShipOn=@sh WHERE Id=@s", "@i", inv, "@sh", ship, "@s", s.Id)) cmd.ExecuteNonQuery();
+                        var cr = ShopifyAdmin.For(s);
+                        if (ship && !s.ExtShipOn && cr != null && ShopifyAdmin.Has(s.ShopifyScopes, "read_orders")) try { await ShopifyAdmin.RegisterShipWebhooks(cr, "https://" + req.Url.Host + req.ApplicationPath); } catch (Exception ex) { Log.Error(ex); }
+                        Web.Json(res, 200, new { ok = true, invoice = inv, ship });
+                        return;
+                    }
                     if (action == "order-confirm")
                     {
                         var body = Web.Body(req, 500);
@@ -108,6 +120,8 @@ namespace RiwaqChat
                                 if (!hooked) { Web.Error(res, 502, "hook_failed", "Shopify مارضيتش تبعتلنا الأوردرات الجديدة. اتأكد إن التطبيق فيه صلاحية read_orders واربط تاني، ولو فضلت كلّم الدعم."); return; }
                             }
                         }
+                        // «📦 اتشحن» with the tracking number (ExtShip): Shopify tells us when the order is fulfilled
+                        if (on && s.ExtShipOn && creds != null) try { await ShopifyAdmin.RegisterShipWebhooks(creds, "https://" + req.Url.Host + req.ApplicationPath); } catch (Exception ex) { Log.Error(ex); }
                         using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET OcOn=@o, OcScope=@sc, OcHooked=@h WHERE Id=@s", "@o", on, "@sc", scope, "@h", hooked, "@s", s.Id)) cmd.ExecuteNonQuery();
                         Web.Json(res, 200, new { ok = true, enabled = on, scope, canCancel = ShopifyAdmin.Has(s.ShopifyScopes, OrderConfirm.Scope) });
                         return;
@@ -274,6 +288,7 @@ namespace RiwaqChat
             int hooks = await ShopifyAdmin.RegisterWebhooks(creds, siteBase, tok.Scopes);
             bool ocHooked = s.OcOn && ShopifyAdmin.Has(tok.Scopes, "read_orders") && await ShopifyAdmin.RegisterOrderWebhook(creds, siteBase);   // re-connecting keeps order confirmation going
             bool dnHooked = s.DnOn && ShopifyAdmin.Has(tok.Scopes, Delivery.Scope) && await ShopifyAdmin.RegisterDeliveryWebhook(creds, siteBase);   // ...and the delivery-day message
+            if (s.ExtShipOn && ShopifyAdmin.Has(tok.Scopes, "read_orders")) try { await ShopifyAdmin.RegisterShipWebhooks(creds, siteBase); } catch (Exception ex) { Log.Error(ex); }   // ...and «📦 اتشحن» (ExtShip)
             using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyWebhooks=@w, OcHooked=@oh, DnHooked=@dh WHERE Id=@s", "@w", hooks, "@oh", ocHooked, "@dh", dnHooked, "@s", s.Id)) cmd.ExecuteNonQuery();
 
             var missing = new List<string>();

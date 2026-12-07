@@ -47,6 +47,8 @@ namespace RiwaqChat
                     { "full", !string.IsNullOrEmpty(s.ShopifyClientId) }, { "shop", s.ShopifyShop ?? "" }, { "scopes", s.ShopifyScopes ?? "" },
                     { "orders", s.ShopifyOrders }, { "ordersAvailable", ShopifyAdmin.Has(s.ShopifyScopes, "read_orders") }, { "webhooks", s.ShopifyWebhooks },
                     { "missing", ShopifyAdmin.Wanted.Where(w => !ShopifyAdmin.Has(s.ShopifyScopes, w)).ToArray() } } },
+                // Shopify / EasyOrders / WooCommerce orders: the invoice after «1» and «📦 اتشحن» (ExtInvoices.cs; saved by knowledge.ashx order-extras)
+                { "orderExtras", new Dictionary<string, object> { { "invoice", s.ExtInvOn }, { "ship", s.ExtShipOn } } },
                 { "orderConfirm", new Dictionary<string, object> {
                     { "on", s.OcOn }, { "scope", s.OcScope }, { "canCancel", ShopifyAdmin.Has(s.ShopifyScopes, OrderConfirm.Scope) },
                     { "whatsapp", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) },

@@ -105,6 +105,9 @@ namespace RiwaqChat
             catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627) { return "الأوردر ده بيتابَع دلوقتي."; }
             long sid = id;
             try { HostingEnvironment.QueueBackgroundWorkItem(ct => AskOne(storeId, sid)); } catch (Exception ex) { Log.Error(ex); }   // its state now, not in an hour
+            // «📦 اتشحن» with this number, once per order (ExtShip, Stores.ExtShipOn)
+            string src1 = src, oid1 = orderId, name1 = string.IsNullOrWhiteSpace(orderName) ? orderId : orderName.Trim(), phone1 = phone, tr1 = tracking, coName = co.Name;
+            try { HostingEnvironment.QueueBackgroundWorkItem(async ct => { using (var c2 = Db.Open()) await ExtShip.Tell(c2, Db.StoreById(c2, storeId), src1, oid1, name1, phone1, tr1, coName, null); }); } catch (Exception ex) { Log.Error(ex); }
             return null;
         }
         static async Task AskOne(int storeId, long id)
