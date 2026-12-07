@@ -52,6 +52,7 @@ const crSorts = {'recent': 'الأحدث', 'spent': 'الأعلى شراءً', '
 const bcStatuses = {'sending': '📤 بيتبعت', 'paused': '⏸️ متوقف', 'done': '✅ خلص', 'stopped': '⛔ اتلغى الباقي'};
 const bcAudNames = {
   'wa': 'كل اللي كلّموك على الواتساب', 'wa30': 'الواتساب آخر 30 يوم', 'orders': 'اللي عملوا أوردرات', 'restock': '«بلّغني لما يرجع»', 'list': 'قايمتك', 'tg': 'التيليجرام',
+  'fb': 'الماسنجر (آخر 24 ساعة)', 'sel': 'اللي حددتهم في «زبايني»',
   'c-lost': 'اشتروا واختفوا', 'c-cart': 'سابوا السلة', 'c-ask': 'سألوا وماشتروش', 'c-fresh': 'أول أوردر ليهم', 'c-vip': 'أحسن زباينك', 'c-wait': 'مستنيين منتج',
 };
 const bcSources = {'manual': '✍️ كتبته', 'excel': '📄 من Excel', 'messenger': '💬 المسنجر', 'instagram': '📸 الإنستجرام'};
@@ -79,6 +80,16 @@ String crWhen(String iso) {
   final d = parseIso(iso);
   if (d == null) return '';
   return DateTime.now().difference(d).inDays > 60 ? date(iso) : ago(iso);
+}
+
+/// a time today or another day: «النهارده 9:30 م» / «بكرة 1:05 ص» (the web's crTime)
+String crTime(String iso) {
+  final d = parseIso(iso)?.toLocal();
+  if (d == null) return '';
+  final now = DateTime.now(), h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+  final t = arDigits('$h:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'ص' : 'م'}');
+  bool same(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+  return same(d, now) ? 'النهارده $t' : same(d, now.add(const Duration(days: 1))) ? 'بكرة $t' : '${date(iso)} $t';
 }
 
 /// 2010… -> 010…

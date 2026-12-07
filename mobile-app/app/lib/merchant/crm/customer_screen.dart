@@ -205,6 +205,10 @@ class _CustomerScreenState extends State<CustomerScreen> {
         CrBadge('🛒 ${f.m('cart').s('items')}${f.m('cart').s('total').isNotEmpty ? ' · ${crAr(f.m('cart').s('total'))}' : ''}'),
     ];
     final stopped = f.b('stopped'), byOwner = f.b('stopByOwner');
+    // a Messenger customer (no number): who, and until when an offer reaches him; the number's parts are left out
+    final fb = f.b('fb');
+    final fbLine = '📘 زبون كلّمك على الماسنجر${f.s('fbAt').isNotEmpty ? '، آخر رسالة منه ${crWhen(f.s('fbAt'))}' : ''}. '
+        '${stopped ? 'بعت «وقف»، فمش هيوصله عروض.' : f.s('fbUntil').isNotEmpty ? 'تقدر تبعتله عرض لحد ${crTime(f.s('fbUntil'))} (فيسبوك بيسمح بس خلال 24 ساعة من آخر رسالة منه).' : 'عدّى 24 ساعة على آخر رسالة منه، فمش هيوصله عرض لحد ما يكتبلك تاني (ده شرط فيسبوك).'}';
     final kids = <Widget>[
       // who
       Row(children: [
@@ -213,7 +217,7 @@ class _CustomerScreenState extends State<CustomerScreen> {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             InkWell(
-              onTap: _name,
+              onTap: fb ? null : _name,
               borderRadius: BorderRadius.circular(8),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
@@ -222,12 +226,12 @@ class _CustomerScreenState extends State<CustomerScreen> {
                     child: Text(name.isEmpty ? 'اكتب اسمه' : name,
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: name.isEmpty ? s.muted : s.ink), overflow: TextOverflow.ellipsis),
                   ),
-                  const SizedBox(width: 6),
-                  const Text('✏️', style: TextStyle(fontSize: 14)),
+                  if (!fb) ...[const SizedBox(width: 6), const Text('✏️', style: TextStyle(fontSize: 14))],
                 ]),
               ),
             ),
-            Text.rich(
+            if (fb) Text('📘 ماسنجر', style: TextStyle(color: s.muted, fontSize: 13))
+            else Text.rich(
               TextSpan(children: [
                 WidgetSpan(alignment: PlaceholderAlignment.baseline, baseline: TextBaseline.alphabetic, child: Ltr(localPhone(f.s('phone')), style: TextStyle(color: s.muted, fontSize: 13))),
                 if (f.s('city').isNotEmpty) TextSpan(text: ' · ${f.s('city')}'),
@@ -239,7 +243,8 @@ class _CustomerScreenState extends State<CustomerScreen> {
           ]),
         ),
       ]),
-      Wrap(spacing: 8, runSpacing: 8, children: [
+      if (fb) Note(crAr(fbLine), color: const Color(0xFF1877F2)),
+      if (!fb) Wrap(spacing: 8, runSpacing: 8, children: [
         TalkButton(f.s('phone')),   // «💬 كلّمه في محادثاتي» (the store's own number), when the inbox is open and WhatsApp linked
         FilledButton(onPressed: () => openWhatsApp(context, f.s('phone')), child: const Text('💬 واتساب')),
         OutlinedButton(onPressed: () => openUrl(context, 'tel:+${f.s('phone')}'), child: const Text('📞 اتصل')),
@@ -254,7 +259,7 @@ class _CustomerScreenState extends State<CustomerScreen> {
       ]),
       if (tags.isNotEmpty) Wrap(spacing: 6, runSpacing: 6, children: tags),
       // the marks
-      Wrap(spacing: 8, runSpacing: 4, children: [
+      if (!fb) Wrap(spacing: 8, runSpacing: 4, children: [
         for (final k in crMarks.keys)
           FilterChip(
             showCheckmark: false,
@@ -264,7 +269,7 @@ class _CustomerScreenState extends State<CustomerScreen> {
           ),
       ]),
       // the note
-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (!fb) Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('📝 ملاحظتك${noteSaved && note.text == savedNote ? ' · اتحفظت ✓' : ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
         TextField(
@@ -293,7 +298,7 @@ class _CustomerScreenState extends State<CustomerScreen> {
       if (tab == 0) ...[
         if (orders.isEmpty) _none(context, 'لسه مفيش أوردرات ليه.'),
         for (final o in orders) _order(context, o),
-        Expand(
+        if (!fb) Expand(
           key: ValueKey('log$logGen'),
           title: '➕ سجّل أوردر بإيدك',
           child: _logForm(context),
@@ -317,12 +322,12 @@ class _CustomerScreenState extends State<CustomerScreen> {
           ),
       ],
       if (tab == 2) ...[
-        if (chat.isEmpty) _none(context, 'مفيش رسايل واتساب معاه آخر 60 يوم.'),
+        if (chat.isEmpty) _none(context, fb ? 'مفيش رسايل ماسنجر معاه آخر 60 يوم.' : 'مفيش رسايل واتساب معاه آخر 60 يوم.'),
         for (final m in chat) _bubble(context, m),
-        if (chat.isNotEmpty) Text('آخر رسايل الواتساب (بتتحفظ 60 يوم).', style: TextStyle(color: s.muted, fontSize: 12.5)),
+        if (chat.isNotEmpty) Text(fb ? 'آخر رسايل الماسنجر (بتتحفظ 60 يوم).' : 'آخر رسايل الواتساب (بتتحفظ 60 يوم).', style: TextStyle(color: s.muted, fontSize: 12.5)),
       ],
-      Divider(color: s.line),
-      SwitchRow(
+      if (!fb) Divider(color: s.line),
+      if (!fb) SwitchRow(
         title: 'ماتبعتلوش عروض ولا تذكيرات',
         sub: stopped
             ? (byOwner ? 'إنت وقّفت رسايله. المساعد لسه بيرد عليه لو كلّمك.' : 'هو اللي بعت «وقف»، فمينفعش نرجّعها غير لو هو طلب.')
@@ -330,7 +335,7 @@ class _CustomerScreenState extends State<CustomerScreen> {
         value: stopped,
         onChanged: stopBusy || (stopped && !byOwner) ? null : _stop,
       ),
-      Align(alignment: AlignmentDirectional.centerStart, child: BusyButton('🗑️ امسح بياناته', danger: true, ghost: true, onPressed: _erase)),
+      if (!fb) Align(alignment: AlignmentDirectional.centerStart, child: BusyButton('🗑️ امسح بياناته', danger: true, ghost: true, onPressed: _erase)),
     ];
     return Items(kids);
   }

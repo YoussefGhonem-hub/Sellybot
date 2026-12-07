@@ -542,7 +542,7 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
 
         // ---------- pictures ----------
         // what the team sends: kept 30 days, readable by its random key (Meta fetches it by that address)
-        static string PutFile(SqlConnection c, int storeId, byte[] data, string mime)
+        internal static string PutFile(SqlConnection c, int storeId, byte[] data, string mime)
         {
             string key = WhatsAppBot.NewKey().Substring(0, 32);
             using (var cmd = Db.Cmd(c, "INSERT INTO dbo.InboxFiles(K, StoreId, Mime, Data) VALUES(@k, @s, @m, @d)", "@k", key, "@s", storeId, "@m", mime, "@d", data)) cmd.ExecuteNonQuery();

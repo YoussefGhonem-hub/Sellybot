@@ -2192,6 +2192,20 @@
   .cr-count{min-height:22px;margin:0 4px 6px;color:var(--muted);font-size:13px}
   /* the list */
   .cr-list{display:grid;gap:8px}
+  /* «زبايني»: ticking customers for «📣 ابعتلهم رسالة» (WhatsApp or Messenger, each on their own) */
+  .cr-row.pick{grid-template-columns:40px minmax(0,1fr) 46px}
+  .cr-pick{display:grid;place-items:center;border-inline-end:1px solid var(--line);cursor:pointer}
+  .cr-pick input{width:19px;height:19px;accent-color:var(--brand);cursor:pointer}
+  .cr-row.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 5%,var(--card))}
+  .cr-go.msg{background:color-mix(in srgb,#1877f2 8%,var(--card));cursor:default}
+  .cr-selall{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 8px;font-size:13.5px;color:var(--muted)}
+  .cr-selall label{display:inline-flex;gap:6px;align-items:center;cursor:pointer;color:var(--ink)}
+  .cr-selall input{width:17px;height:17px;accent-color:var(--brand)}
+  .cr-selall button{border:0;background:none;color:var(--brand);font:inherit;font-weight:600;cursor:pointer;padding:0;text-decoration:underline}
+  .cr-selbar{position:sticky;bottom:10px;z-index:6;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-top:10px;padding:10px 14px;border:1px solid var(--brand);border-radius:14px;background:var(--card);box-shadow:var(--shadow)}
+  .cr-selbar b{font-size:14.5px}.cr-selbar small{display:block;color:var(--muted);font-size:12.5px}
+  .cr-sheet.fbonly .wa-only,.cr-sheet.fbonly .cr-f-name i{display:none!important}
+  .cr-fbline{margin:0 0 10px;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,#1877f2 7%,var(--card));font-size:13.5px;line-height:1.7}
   .cr-row{display:grid;grid-template-columns:minmax(0,1fr) 46px;align-items:stretch;border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden;transition:border-color .15s,box-shadow .15s}
   .cr-row:hover{border-color:var(--brand);box-shadow:var(--shadow)}
   .cr-row.risk{border-inline-start:4px solid #e8394a}
@@ -4375,13 +4389,18 @@
     <div class="cr-bar">
       <label class="cr-search"><span aria-hidden="true">🔍</span><input type="search" id="crQ" autocomplete="off" placeholder="اسم أو رقم موبايل أو رقم أوردر" aria-label="دوّر في زباينك"></label>
       <select id="crMark" aria-label="العلامة"></select>
+      <select id="crCh" aria-label="القناة" hidden><option value="">كل الزباين</option><option value="wa">اللي ليهم رقم</option><option value="fb">📘 زباين الماسنجر</option></select>
       <select id="crSort" aria-label="الترتيب"><option value="recent">الأحدث</option><option value="spent">الأعلى شراءً</option><option value="orders">الأكتر أوردرات</option><option value="returns" data-feat="returns">الأكتر مرتجع</option><option value="old">الأقدم</option></select>
     </div>
     <div class="cr-count" id="crCount" aria-live="polite"></div>
+    <!-- «تحديد الكل»: this page, or everyone the filters show (every page) -->
+    <div class="cr-selall" id="crSelAll" hidden><label><input type="checkbox" id="crSelPage"><span>حدد الصفحة دي</span></label><button type="button" id="crSelEvery"></button></div>
     <div class="cr-card" id="crCard">
       <div class="cr-list" id="crList"></div>
       <nav class="cr-pager" id="crPager" aria-label="صفحات الزباين" hidden></nav>
     </div>
+    <div class="cr-selbar" id="crSelBar" hidden><div><b id="crSelN"></b><small id="crSelHint"></small></div>
+      <div class="row"><button class="btn sm" type="button" id="crSelSend">📣 ابعتلهم رسالة</button><button class="btn ghost sm" type="button" id="crSelClear">إلغاء التحديد</button></div></div>
     <div class="msg" id="crMsg" role="alert"></div>
 
     <!-- the returns alert -->
@@ -4396,7 +4415,8 @@
         <li><b>الأوردرات:</b> من Shopify (آخر 60 يوم، وبعدها كل جديد) ومن EasyOrders (من يوم الربط)، ومن أي ملف ترفعه أو أوردر تسجّله بإيدك.</li>
         <li><b>اتسلم ولا رجع:</b> زي ما متجرك أو شركة الشحن بتبلّغ. ولو مابلّغوش، غيّر الحالة إنت من ملف الزبون، وهتفضل زي ما كتبتها.</li>
         <li><b>باقي الملف:</b> كلامه على الواتساب (آخر 60 يوم)، والسلات اللي سابها، و«بلّغني لما يرجع»، والعروض اللي بعتهاله.</li>
-        <li><b>اللي كلّمك على المسنجر أو الإنستجرام أو تيليجرام أو شات موقعك</b> بيظهر هنا لما يسيب رقمه.</li>
+        <li><b>المسنجر:</b> أول ما تربط صفحتك، كل اللي كلّموها قبل كده بيظهروا هنا بعلامة 📘، وكل جديد بيكلّمها. وتقدر تبعتلهم عرض لو كتبولك في آخر 24 ساعة (شرط فيسبوك).</li>
+        <li><b>اللي كلّمك على الإنستجرام أو تيليجرام أو شات موقعك</b> بيظهر هنا لما يسيب رقمه.</li>
         <li><b>زباينك ليك إنت بس:</b> محدش من التجار التانيين بيشوفهم، وتقدر تمسح بيانات أي زبون من ملفه.</li>
       </ul>
     </details>
@@ -4447,6 +4467,10 @@
         <label><input type="checkbox" value="list"><span><b>قايمتك</b><small id="bcN-list"></small></span></label>
         <!-- Telegram (Offers.cs «tg»): from the store's bot to everyone who wrote to it or pressed Start -->
         <label><input type="checkbox" value="tg"><span><b>✈️ اللي كلّموا بوت التيليجرام بتاعك</b><small id="bcN-tg"></small></span></label>
+        <!-- Messenger (Offers.cs «fb»): from the store's Page, only to who wrote in the last 24 hours (Facebook's rule) -->
+        <label><input type="checkbox" value="fb"><span><b>📘 اللي كلّموك على الماسنجر آخر 24 ساعة</b><small id="bcN-fb"></small></span></label>
+        <!-- «زبايني»: the customers ticked there (Offers.cs «sel»), each on their own channel -->
+        <label id="bcSelBox" hidden><input type="checkbox" value="sel"><span><b>☑️ اللي حددتهم في «زبايني»</b><small id="bcN-sel"></small></span></label>
         <!-- the groups of «زبايني» (Crm.cs) -->
         <div class="bc-grp" data-feat="crmgroups"><b>🎯 مجموعات من «زبايني»</b>
           <label><input type="checkbox" value="c-lost"><span><b>😴 اشتروا واختفوا</b><small id="bcN-c-lost"></small></span></label>
@@ -5249,18 +5273,19 @@
       <button class="cr-x" type="button" id="crfX" aria-label="اقفل الملف">✕</button>
     </header>
     <div class="cr-f-body" id="crfBody">
-      <div class="cr-acts"><a class="btn sm" id="crfInbox" target="_blank" rel="noopener" hidden>💬 كلّمه في محادثاتي</a><a class="btn sm cr-wa" id="crfWa" target="_blank" rel="noopener">💬 واتساب</a><a class="btn ghost sm" id="crfTel">📞 اتصل</a><button class="btn ghost sm" type="button" id="crfCopy">📋 انسخ الرقم</button></div>
+      <p class="cr-fbline" id="crfFb" hidden></p>
+      <div class="cr-acts wa-only"><a class="btn sm" id="crfInbox" target="_blank" rel="noopener" hidden>💬 كلّمه في محادثاتي</a><a class="btn sm cr-wa" id="crfWa" target="_blank" rel="noopener">💬 واتساب</a><a class="btn ghost sm" id="crfTel">📞 اتصل</a><button class="btn ghost sm" type="button" id="crfCopy">📋 انسخ الرقم</button></div>
       <div class="cr-risk" id="crfRisk" hidden></div>
       <div class="cr-nums" id="crfNums"></div>
       <div class="cr-tags" id="crfTags"></div>
-      <div class="cr-marks" id="crfMarks" role="group" aria-label="علامة على الزبون"></div>
-      <label class="cr-note">📝 ملاحظتك <span id="crfSaved" aria-live="polite"></span><textarea id="crfNote" maxlength="1000" placeholder="أي حاجة تفتكرها عنه: مقاسه، ميعاد مناسب للتوصيل…"></textarea></label>
+      <div class="cr-marks wa-only" id="crfMarks" role="group" aria-label="علامة على الزبون"></div>
+      <label class="cr-note wa-only">📝 ملاحظتك <span id="crfSaved" aria-live="polite"></span><textarea id="crfNote" maxlength="1000" placeholder="أي حاجة تفتكرها عنه: مقاسه، ميعاد مناسب للتوصيل…"></textarea></label>
       <div class="ptabs cr-tabs" role="tablist" aria-label="ملف الزبون">
         <button type="button" role="tab" id="crfT0" aria-controls="crfP0"></button><button type="button" role="tab" id="crfT1" aria-controls="crfP1"></button><button type="button" role="tab" id="crfT2" aria-controls="crfP2"></button>
       </div>
       <div role="tabpanel" id="crfP0" aria-labelledby="crfT0">
         <div id="crfOrders"></div>
-        <details class="cr-log" id="crfLog">
+        <details class="cr-log wa-only" id="crfLog">
           <summary>➕ سجّل أوردر بإيدك</summary>
           <form id="crfLogF" class="cr-form">
             <label>المبلغ<input type="text" inputmode="decimal" id="crfLT" class="ltr" maxlength="12" placeholder="450"></label>
@@ -5274,7 +5299,7 @@
       <div role="tabpanel" id="crfP1" aria-labelledby="crfT1" hidden></div>
       <div role="tabpanel" id="crfP2" aria-labelledby="crfT2" hidden></div>
       <div class="msg" id="crfMsg" role="alert"></div>
-      <div class="cr-foot">
+      <div class="cr-foot wa-only">
         <label class="toggle"><input type="checkbox" id="crfStop"><span class="tg" aria-hidden="true"></span><span><b>ماتبعتلوش عروض ولا تذكيرات</b><small id="crfStopT"></small></span></label>
         <button class="btn danger sm" type="button" id="crfErase">🗑️ امسح بياناته</button>
       </div>
@@ -8682,9 +8707,18 @@
     if (L.lastAt) st.push("آخر رد: " + ago(L.lastAt));
     st.push(d.chats7d ? fmt(d.chats7d) + " زبون كلّموك آخر 7 أيام" : "لسه محدش كلّمك من ساعة الربط");
     body.appendChild(mtEl("div", "mt-stats", st.join(" · ")));
+    // everyone who wrote to the Page before linking: in «زبايني» and «ابعت عرض» (MetaPull.cs)
+    var P = L.pull;
+    if (ch === "fb" && P) {
+      var pl = mtEl("div", "mt-stats", (P.count ? "👥 " + fmt(P.count) + " زبون كلّموا صفحتك على الماسنجر" + (P.pulling ? " لحد دلوقتي، وبنكمّل سحب الباقي…" : "، في «زبايني» وتقدر تبعتلهم عرض") +
+        (P.now ? " (" + fmt(P.now) + " منهم كتبولك آخر 24 ساعة: العرض يوصلهم دلوقتي)" : "") : P.pulling ? "🔄 بنسحب الزباين اللي كلّموا صفحتك قبل كده…" : "👥 لسه مفيش زباين من الماسنجر.") + (P.note ? " · ⚠️ " + P.note : ""));
+      body.appendChild(pl);
+    }
     var row = mtEl("div", "mt-row");
     if (L.chatUrl) { var a = mtEl("a", "btn ghost sm", F.try_); a.href = L.chatUrl; a.target = "_blank"; a.rel = "noopener"; row.appendChild(a); }
     if (!L.subscribed) { var rs = mtEl("button", "btn ghost sm", "🔄 جدّد الربط"); rs.type = "button"; rs.onclick = function () { mtPost(ch, "resubscribe", {}, "✅ اتجدد"); }; row.appendChild(rs); }
+    if (ch === "fb" && P && !P.pulling) { var pb = mtEl("button", "btn ghost sm", "🔄 اسحب زباين الصفحة تاني"); pb.type = "button"; pb.onclick = function () { mtPost(ch, "pull", {}, "بنسحبهم دلوقتي، وهيظهروا في «زبايني» ✅"); }; row.appendChild(pb); }
+    if (ch === "fb" && P && P.count) { var cb = mtEl("button", "btn ghost sm", "👥 شوفهم في «زبايني»"); cb.type = "button"; cb.onclick = function () { crF.ch = "fb"; go("customers"); }; row.appendChild(cb); }
     row.appendChild(mtEl("span", "space"));
     var un = mtEl("button", "btn danger sm", "إلغاء الربط"); un.type = "button";
     un.onclick = function () { sbConfirm("المساعد هيبطّل يرد على " + F.name + ". تقدر تربط تاني في أي وقت.", { title: "تلغي الربط؟", ok: "الغي الربط", no: "سيبه", danger: true }).then(function (y) { if (y) mtPost(ch, "unlink", {}, "الربط اتلغى"); }); };
@@ -8908,7 +8942,8 @@
   // ---------------- «📣 ابعت عرض»: an offer from the store's WhatsApp number to its customers (api/offers.ashx) ----------------
   var bc = null, bcImage = null, bcPollT = null, bcCountT = null, bcLastCount = null;
   var BC_ST = { sending: "📤 بيتبعت", paused: "⏸️ متوقف", done: "✅ خلص", stopped: "⛔ اتلغى الباقي" };
-  var BC_AUD = { wa: "كل اللي كلّموك على الواتساب", wa30: "الواتساب آخر 30 يوم", orders: "اللي عملوا أوردرات", restock: "«بلّغني لما يرجع»", list: "قايمتك", tg: "التيليجرام",
+  var bcKeys = [];   // «📣 ابعتلهم رسالة» from «زبايني»: the ticked customers (numbers, "fb:<id>")
+  var BC_AUD = { wa: "كل اللي كلّموك على الواتساب", wa30: "الواتساب آخر 30 يوم", orders: "اللي عملوا أوردرات", restock: "«بلّغني لما يرجع»", list: "قايمتك", tg: "التيليجرام", fb: "الماسنجر (آخر 24 ساعة)", sel: "اللي حددتهم في «زبايني»",
     "c-lost": "اشتروا واختفوا", "c-cart": "سابوا السلة", "c-ask": "سألوا وماشتروش", "c-fresh": "أول أوردر ليهم", "c-vip": "أحسن زباينك", "c-wait": "مستنيين منتج" };
   var bcPreset = null, bcPresetText = "";   // «ابعتلهم عرض» from a group of «زبايني»: {aud, text}
   var bcLastSplit = null;   // {wa, tg}: where the ticked audiences go
@@ -8968,7 +9003,7 @@
   function bcNeed() {
     if (!bc) return null;
     if (!bc.plan) return ["🔒 «ابعت عرض» مش في باقتك.", "plan", "💎 شوف الباقات"];
-    if (bc.telegram && !bcWaOk()) return null;   // the bot alone can send: the WhatsApp choices are switched off instead
+    if ((bc.telegram || bc.messenger || bcKeys.length) && !bcWaOk()) return null;   // the bot or the Page alone can send: the WhatsApp choices are switched off instead
     if (!bc.service) return ["⚠️ العروض بتتبعت من رقم واتساب متجرك. فعّل خدمة الواتساب الأول.", "plan", "💎 فعّلها من «باقتي»"];
     if (!bc.whatsapp) return ["⚠️ اربط واتساب المتجر الأول، عشان العروض تتبعت من رقمك.", "wa", "💬 اربط الواتساب"];
     return null;
@@ -8981,19 +9016,22 @@
     // counts per audience
     var au = bc.audiences || {};
     Object.keys(BC_AUD).forEach(function (k) { var el = $("bcN-" + k); if (el) el.textContent = k === "tg" ? (au.tg ? bcPeople(au.tg) : "لسه محدش كلّم البوت") : au[k] ? bcNums(au[k]) : "لسه مفيش أرقام"; });
+    $("bcN-fb").textContent = !bc.messenger ? "اربط صفحة الفيسبوك الأول من «مسنجر وإنستجرام»" : au.fb ? bcPeople(au.fb) + (bc.fbAll > au.fb ? " من " + fmt(bc.fbAll) + " كلّموك على الماسنجر" : "")
+      : bc.fbAll ? "محدش كتبلك آخر 24 ساعة (عندك " + fmt(bc.fbAll) + " على الماسنجر، العرض يوصلهم لما يكتبولك تاني)" : "لسه محدش كلّمك على الماسنجر";
+    $("bcSelBox").hidden = !bcKeys.length; $("bcN-sel").textContent = bcKeys.length ? bcPlural(bcKeys.length, "زبون واحد", "زبونين", "زباين", "زبون") : "";
     // what can't be sent to right now is switched off: WhatsApp without its number/service, Telegram without a bot
     var waOk = bcWaOk(), wa = document.querySelector('#bcAud input[value="wa"]'), wa30 = document.querySelector('#bcAud input[value="wa30"]');
     document.querySelectorAll("#bcAud input").forEach(function (x) {
-      var off = x.value === "tg" ? !bc.telegram : !waOk;
+      var off = x.value === "tg" ? !bc.telegram : x.value === "fb" ? !bc.messenger : x.value === "sel" ? !bcKeys.length : !waOk;
       if (off) x.checked = false;
       x.disabled = off; x.closest("label").classList.toggle("off", off);
     });
     if (waOk) { wa30.disabled = wa.checked; if (wa.checked) wa30.checked = false; wa30.closest("label").classList.toggle("off", wa.checked); }
     if (!bc.telegram) $("bcN-tg").textContent = "اربط بوت التيليجرام الأول من صفحة «تيليجرام»";
-    $("bcSendNeed").hidden = waOk || !!bc.telegram;   // nowhere to send yet: say it by the button
-    var ah = $("bcAudHint");
-    ah.hidden = waOk || !bc.telegram;
-    ah.textContent = "ℹ️ واتساب المتجر مش مربوط" + (bc.service ? "" : " أو خدمته مش مفعّلة") + "، فالعرض هيروح على التيليجرام بس دلوقتي.";
+    $("bcSendNeed").hidden = waOk || !!bc.telegram || !!bc.messenger || !!bcKeys.length;   // nowhere to send yet: say it by the button
+    var ah = $("bcAudHint"), only = [bc.telegram ? "التيليجرام" : "", bc.messenger ? "الماسنجر" : ""].filter(Boolean);
+    ah.hidden = waOk || !only.length;
+    ah.textContent = "ℹ️ واتساب المتجر مش مربوط" + (bc.service ? "" : " أو خدمته مش مفعّلة") + "، فالعرض هيروح على " + only.join(" و") + " بس دلوقتي.";
     $("bcTestBox").hidden = !waOk;   // the test goes to a WhatsApp number
     if (!$("bcTestPhone").value && bc.ownerPhone) $("bcTestPhone").value = localPhone(bc.ownerPhone);
     var L = bc.limits || {};
@@ -9003,6 +9041,7 @@
       "• كل رسالة في آخرها «ابعت <b>وقف</b>»، واللي يبعتها مايوصلهوش أي عرض تاني منك" + (bc.optouts ? " (لحد دلوقتي " + bcNums(bc.optouts) + ")" : "") + ".<br>" +
       "• ابعت لزباين عارفينك بس. الرسايل لناس ماتعرفكش هي أكتر حاجة بتخلي واتساب يقفل الرقم، لأنهم بيعملوا بلاغ (Report).<br>" +
       "• لما الزبون يرد على العرض، المساعد بيرد عليه وهو عارف العرض، زي أي محادثة." +
+      (bc.messenger ? "<br>• على <b>الماسنجر</b> العرض بيتبعت من صفحتك، وبس للي كتبولك في آخر 24 ساعة: ده شرط فيسبوك، واللي عدّى عليه أكتر مبيوصلوش لحد ما يكتبلك تاني." : "") +
       (bc.telegram ? "<br>• على <b>التيليجرام</b> العرض بيتبعت من بوت متجرك مش من رقمك، فبيوصل أسرع (رسالة كل ثانية تقريبًا) ومن غير حد يومي، ولكل اللي كلّموا البوت أو داسوا Start. وبرضه فيه «وقف»." : "");
     // the offer going out now
     var cur = bc.current;
@@ -9078,7 +9117,7 @@
     fl.textContent = "";
     fails.forEach(function (f) {
       var row = document.createElement("div"); row.className = "oc-row";
-      var b = document.createElement("b"); b.className = "ltr"; b.textContent = f.channel === "tg" ? "✈️ تيليجرام" : localPhone(f.phone);
+      var b = document.createElement("b"); b.className = "ltr"; b.textContent = f.channel === "tg" ? "✈️ تيليجرام" : f.channel === "fb" ? "📘 ماسنجر" : localPhone(f.phone);
       var n = document.createElement("span"); n.textContent = f.name || "";
       var st = document.createElement("small"); st.textContent = f.note || "";
       row.appendChild(b); row.appendChild(n); row.appendChild(document.createElement("span")); row.appendChild(st); fl.appendChild(row);
@@ -9091,16 +9130,22 @@
     if (!aud.length) { $("bcTotal").hidden = true; bcLastCount = 0; return; }
     bcCountT = setTimeout(async function () {
       try {
-        var r = await api("api/offers.ashx?action=count", { method: "POST", json: { audiences: aud } });
-        bcLastCount = r.count; bcLastSplit = { wa: r.wa || 0, tg: r.tg || 0 };
+        var r = await api("api/offers.ashx?action=count", { method: "POST", json: { audiences: aud, keys: aud.indexOf("sel") >= 0 ? bcKeys : [] } });
+        bcLastCount = r.count; bcLastSplit = { wa: r.wa || 0, tg: r.tg || 0, fb: r.fb || 0 };
         $("bcTotal").hidden = false;
         // WhatsApp at its slow, safe pace; Telegram in a minute or two
         var parts = [];
         if (r.wa) parts.push("<b>" + bcNums(r.wa) + "</b> على الواتساب، " + esc(bcEta(r.wa)));
         if (r.tg) parts.push("<b>" + bcPeople(r.tg) + "</b> على التيليجرام، " + (r.tg > 120 ? "في دقايق" : "في دقيقة أو اتنين"));
+        if (r.fb) parts.push("<b>" + bcPeople(r.fb) + "</b> على الماسنجر، " + (r.fb > 120 ? "في دقايق" : "في دقيقة أو اتنين"));
+        // the ticked ones from «زبايني»: who it can't reach, and why
+        var outs = [];
+        if (r.fbOut) outs.push(bcPeople(r.fbOut) + " على الماسنجر عدّى 24 ساعة على آخر رسالة منهم (فيسبوك مش بيسمح)");
+        if (r.waOut) outs.push(bcNums(r.waOut) + " بعتوا «وقف» أو رقمهم مش صح");
         $("bcTotal").innerHTML = r.count ? "📊 العرض هيروح لـ " + parts.join("، و") + "."
           + (r.count > ((bc && bc.limits && bc.limits.maxOffer) || 20000) ? "<br>⚠️ ده أكتر من الحد للعرض الواحد، اختار مجموعة أصغر." : "")
           : "مفيش حد في اللي اخترته لسه.";
+        if (outs.length) $("bcTotal").innerHTML += "<br>ℹ️ مش هيوصل لـ " + outs.map(esc).join("، ولـ ") + ".";
       } catch (e) { $("bcTotal").hidden = true; }
     }, 250);
   }
@@ -9154,10 +9199,12 @@
     var sp = bcLastSplit || { wa: bcLastCount || 0, tg: 0 }, say = [];
     if (sp.wa) say.push("على الواتساب من رقم متجرك لـ " + bcNums(sp.wa) + "، " + bcEta(sp.wa));
     if (sp.tg) say.push("على التيليجرام من بوت متجرك لـ " + bcPeople(sp.tg));
+    if (sp.fb) say.push("على الماسنجر من صفحتك لـ " + bcPeople(sp.fb));
     if (!(await sbConfirm("هيتبعت " + (say.length ? say.join("\nو") : "") + ".\nرسالة رسالة، ومش بالليل، وتقدر توقّفه في أي وقت.", { title: "تبعت العرض؟", ok: "ابعته", no: "لسه", icon: "ask" }))) return;
     b.disabled = true;
-    if (await bcPost("create", { text: text, image: bcImage, audiences: aud }, "العرض بدأ يتبعت ✅", null, "bcMsg")) {
+    if (await bcPost("create", { text: text, image: bcImage, audiences: aud, keys: aud.indexOf("sel") >= 0 ? bcKeys : [] }, "العرض بدأ يتبعت ✅", null, "bcMsg")) {
       $("bcText").value = ""; bcImage = null; $("bcThumb").hidden = true; bcPreview();
+      if (aud.indexOf("sel") >= 0) { bcKeys = []; if (typeof crSel !== "undefined") crSel.clear(); }
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
     renderOffers();
@@ -9637,10 +9684,15 @@
   // what the server wrote in 0-9 (totals, "رجّع 2 من 3") in the page's own digits
   function crAr(t) { return String(t || "").replace(/[0-9]/g, function (d) { return fmt(+d); }); }
   function crWhen(iso) { if (!iso) return ""; return Date.now() - new Date(iso).getTime() > 60 * 864e5 ? dateAr(iso) : ago(iso); }
+  // a time today or another day, Cairo: «النهارده 9:30 م» / «بكرة 1:05 ص»
+  function crTime(iso) {
+    var d = new Date(iso), now = new Date(), t = d.toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" });
+    return (d.toDateString() === now.toDateString() ? "النهارده " : d.toDateString() === new Date(now.getTime() + 864e5).toDateString() ? "بكرة " : dateAr(iso) + " ") + t;
+  }
   function crTel(p) { return '<bdi class="ltr" dir="ltr">' + esc(localPhone(p)) + "</bdi>"; }
   function crHue(p) { var h = 0; for (var i = 0; i < p.length; i++) h = (h * 31 + p.charCodeAt(i)) % 360; return h; }
   function crFirst(r) { var t = (r.name || "").trim(); return t ? t.charAt(0) : "؟"; }
-  function crQS(extra) { var p = new URLSearchParams(); ["g", "m", "q"].forEach(function (k) { if (crF[k]) p.set(k, crF[k]); }); if (crF.sort !== "recent") p.set("sort", crF.sort); Object.keys(extra || {}).forEach(function (k) { p.set(k, extra[k]); }); return p.toString(); }
+  function crQS(extra) { var p = new URLSearchParams(); ["g", "m", "q", "ch"].forEach(function (k) { if (crF[k]) p.set(k, crF[k]); }); if (crF.sort !== "recent") p.set("sort", crF.sort); Object.keys(extra || {}).forEach(function (k) { p.set(k, extra[k]); }); return p.toString(); }
 
   async function loadCust() {
     if (!hasF("crm")) return;
@@ -9756,8 +9808,26 @@
     if (r.stopped) out.push('<span class="cr-bd">🚫 وقف</span>');
     return out;
   }
+  // the ticked customers: their keys (the number, or "fb:<id>" for Messenger), kept across pages until sent or cleared
+  var crSel = new Set();
+  function crSelDraw() {
+    var n = crSel.size, fb = 0; crSel.forEach(function (k) { if (k.indexOf("fb:") === 0) fb++; });
+    // the help chat's bubble would cover the bar: hidden while customers are ticked (back when cleared), unless the file is open
+    if ($("crSelBar").hidden !== !n && $("crFile").hidden) showLiveChat(!n);
+    $("crSelBar").hidden = !n;
+    $("crSelN").textContent = "☑️ " + crCustN(n) + " محددين";
+    $("crSelHint").textContent = !n ? "" : fb && fb < n ? fmt(n - fb) + " على الواتساب و" + fmt(fb) + " على الماسنجر (الماسنجر يوصل بس للي كتبولك آخر 24 ساعة)"
+      : fb ? "على الماسنجر: يوصل بس للي كتبولك آخر 24 ساعة" : "على الواتساب من رقم متجرك";
+    var boxes = [].slice.call(document.querySelectorAll("#crList [data-k]"));
+    $("crSelPage").checked = boxes.length > 0 && boxes.every(function (x) { return x.disabled || x.checked; });
+    var total = cr && cr.total || 0;
+    $("crSelAll").hidden = !crRows.length;
+    $("crSelEvery").hidden = total <= crRows.length;
+    $("crSelEvery").textContent = "حدد الكل (" + crCustN(total) + ")";
+  }
   function crListDraw() {
-    var el = $("crList"), f = crF.g || crF.m || crF.q;
+    var el = $("crList"), f = crF.g || crF.m || crF.q || crF.ch;
+    $("crCh").hidden = !(cr.fbAll || crF.ch); $("crCh").value = crF.ch || "";
     $("crCount").textContent = !cr.all ? "" : (f ? (cr.total ? crCustN(cr.total) : "") : crCustN(cr.total)) + (cr.pulling ? " · 🔄 بنسحب أوردراتك من Shopify…" : "");
     var ms = $("crMark"), any = Object.keys(CR_M).some(function (k) { return (cr.marks || {})[k]; });
     ms.hidden = !any && !crF.m;
@@ -9779,15 +9849,21 @@
       $("crClear").onclick = function () { crF = { g: "", m: "", q: "", sort: crF.sort }; $("crQ").value = ""; crLoad(); };
     } else {
       el.innerHTML = crRows.map(function (r) {
-        var b = crBadges(r), ch = (r.ch || []).map(function (k) { return CR_CH[k] || ""; }).join("");
-        return '<div class="cr-row' + (r.risk ? " risk" : "") + '"><button type="button" class="cr-open" data-p="' + esc(r.phone) + '" aria-label="افتح ملف ' + esc(r.name || localPhone(r.phone)) + '"><span class="cr-av" style="--h:' + crHue(r.phone) + '" aria-hidden="true">' + esc(crFirst(r)) + '</span>' +
-          '<span class="cr-who"><b>' + (esc(r.name) || crTel(r.phone)) + "</b><small>" + (r.name ? crTel(r.phone) : "من غير اسم") + (r.city ? " · " + esc(r.city) : "") + (ch ? " · " + ch : "") + (r.note ? " · 📝" : "") + "</small></span>" +
+        var b = crBadges(r), ch = (r.ch || []).map(function (k) { return CR_CH[k] || ""; }).join(""), on = crSel.has(r.phone), who = r.name || (r.fb ? "زبون من الماسنجر" : localPhone(r.phone));
+        var sub = r.fb ? "📘 ماسنجر · " + (r.stopped ? "بعت «وقف»" : r.fbUntil ? "يوصله عرض لحد " + crTime(r.fbUntil) : "عدّى 24 ساعة على آخر رسالة منه")
+          : (r.name ? crTel(r.phone) : "من غير اسم") + (r.city ? " · " + esc(r.city) : "") + (ch ? " · " + ch : "") + (r.note ? " · 📝" : "");
+        return '<div class="cr-row pick' + (r.risk ? " risk" : "") + (on ? " on" : "") + '"><label class="cr-pick" title="' + (r.stopped ? "بعت «وقف»: مش هيوصله رسايل" : "حدده عشان تبعتله رسالة") + '"><input type="checkbox" data-k="' + esc(r.phone) + '"' + (on ? " checked" : "") + (r.stopped ? " disabled" : "") + ' aria-label="حدد ' + esc(who) + '"></label>' +
+          '<button type="button" class="cr-open" data-p="' + esc(r.phone) + '" aria-label="افتح ملف ' + esc(who) + '"><span class="cr-av" style="--h:' + crHue(r.phone) + '" aria-hidden="true">' + esc(crFirst(r)) + '</span>' +
+          '<span class="cr-who"><b>' + (esc(r.name) || (r.fb ? "زبون من الماسنجر" : crTel(r.phone))) + "</b><small>" + sub + "</small></span>" +
           '<span class="cr-bg">' + b.slice(0, 3).join("") + (b.length > 3 ? '<span class="cr-bd">+' + fmt(b.length - 3) + "</span>" : "") + "</span>" +
           '<span class="cr-sum"><b>' + (r.kept ? crMoney(r.spent, r.currency) : crOrdN(r.orders)) + "</b><small>" + (r.kept ? crOrdN(r.orders) + " · " : "") + crWhen(r.lastAt) + "</small></span></button>" +
-          '<a class="cr-go" href="https://wa.me/' + esc(r.phone) + '" target="_blank" rel="noopener" aria-label="كلّم ' + esc(r.name || localPhone(r.phone)) + ' على الواتساب" title="كلّمه على الواتساب">💬</a></div>';
+          (r.fb ? '<span class="cr-go msg" title="زبون من الماسنجر" aria-hidden="true">📘</span></div>'
+            : '<a class="cr-go" href="https://wa.me/' + esc(r.phone) + '" target="_blank" rel="noopener" aria-label="كلّم ' + esc(who) + ' على الواتساب" title="كلّمه على الواتساب">💬</a></div>');
       }).join("");
       el.querySelectorAll("[data-p]").forEach(function (b) { b.onclick = function () { crOpen(b.dataset.p); }; });
+      el.querySelectorAll("[data-k]").forEach(function (x) { x.onchange = function () { if (x.checked) crSel.add(x.dataset.k); else crSel.delete(x.dataset.k); x.closest(".cr-row").classList.toggle("on", x.checked); crSelDraw(); }; });
     }
+    crSelDraw();
     if (warn) { var d = document.createElement("div"); d.className = "oc-warn"; d.style.marginBottom = "8px"; d.textContent = warn; el.insertBefore(d, el.firstChild); }
   }
   function crAlertDraw() {
@@ -9861,6 +9937,21 @@
   };
 
   // ---- one customer's file ----
+  $("crCh").onchange = function () { crF.ch = this.value; crLoad(0); };
+  $("crSelPage").onchange = function () {
+    var want = this.checked;
+    document.querySelectorAll("#crList [data-k]").forEach(function (x) { if (x.disabled) return; x.checked = want; if (want) crSel.add(x.dataset.k); else crSel.delete(x.dataset.k); x.closest(".cr-row").classList.toggle("on", want); });
+    crSelDraw();
+  };
+  $("crSelEvery").onclick = async function () {
+    var b = this; b.disabled = true;
+    try { var r = await api("api/customers.ashx?" + crQS({ keys: 1 })); (r.keys || []).forEach(function (k) { crSel.add(k); }); crListDraw(); toast("اتحدد " + crCustN((r.keys || []).length) + " ✓"); }
+    catch (e) { toast(e.message); }
+    b.disabled = false;
+  };
+  $("crSelClear").onclick = function () { crSel.clear(); crListDraw(); };
+  // the ticked ones go to «ابعت عرض» as «اللي حددتهم في «زبايني»»: the same message page, each on their own channel
+  $("crSelSend").onclick = function () { if (!crSel.size) return; bcKeys = Array.from(crSel); bcPreset = { aud: "sel", text: "" }; go("offers"); };
   async function crOpen(phone, noPush) {
     try { crShow(await api("api/customers.ashx?phone=" + encodeURIComponent(phone)), noPush); }
     catch (e) { toast(e.message); if (noPush && history.replaceState) history.replaceState(null, "", "#customers"); }
@@ -9899,9 +9990,13 @@
   });
   function crFileDraw() {
     var d = crCur, act = document.activeElement;
+    // a Messenger customer (no number): who, and until when an offer reaches him; the number's parts (.wa-only) are hidden
+    $("crSheet").classList.toggle("fbonly", !!d.fb); $("crfName").readOnly = !!d.fb; $("crfFb").hidden = !d.fb;
+    if (d.fb) $("crfFb").textContent = "📘 زبون كلّمك على الماسنجر" + (d.fbAt ? "، آخر رسالة منه " + crWhen(d.fbAt) : "") + ". " +
+      (d.stopped ? "بعت «وقف»، فمش هيوصله عروض." : d.fbUntil ? "تقدر تبعتله عرض لحد " + crTime(d.fbUntil) + " (فيسبوك بيسمح بس خلال 24 ساعة من آخر رسالة منه)." : "عدّى 24 ساعة على آخر رسالة منه، فمش هيوصله عرض لحد ما يكتبلك تاني (ده شرط فيسبوك).");
     $("crfAv").textContent = crFirst(d); $("crfAv").style.setProperty("--h", crHue(d.phone));
     if (act !== $("crfName")) $("crfName").value = d.name || "";
-    $("crfSub").innerHTML = crTel(d.phone) + (d.city ? " · " + esc(d.city) : "") + (d.firstOrder ? " · زبونك من " + dateAr(d.firstOrder) : "") + ((d.ch || []).length ? " · " + d.ch.map(function (k) { return CR_CH[k] || ""; }).join("") : "");
+    $("crfSub").innerHTML = (d.fb ? "📘 ماسنجر" : crTel(d.phone)) + (d.city ? " · " + esc(d.city) : "") + (d.firstOrder ? " · زبونك من " + dateAr(d.firstOrder) : "") + (!d.fb && (d.ch || []).length ? " · " + d.ch.map(function (k) { return CR_CH[k] || ""; }).join("") : "");
     $("crfWa").href = "https://wa.me/" + d.phone; $("crfTel").href = "tel:+" + d.phone;
     // «💬 محادثاتي» from the store's own WhatsApp number (InboxStart.cs: the chat starts there if there's none)
     var wsv = me.waService || {}; $("crfInbox").hidden = !(hasF("inbox") && wsv.on && wsv.lines > 0); $("crfInbox").href = "inbox.html#new/" + d.phone;

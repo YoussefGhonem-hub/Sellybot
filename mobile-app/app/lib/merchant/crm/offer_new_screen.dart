@@ -18,7 +18,8 @@ import 'offers_common.dart';
 
 class OfferNewScreen extends StatefulWidget {
   final String group;
-  const OfferNewScreen({super.key, this.group = ''});
+  final List<String> keys;   // «📣 ابعتلهم رسالة» from «زبايني»: the ticked customers
+  const OfferNewScreen({super.key, this.group = '', this.keys = const []});
   @override
   State<OfferNewScreen> createState() => _OfferNewScreenState();
 }
@@ -30,6 +31,7 @@ const _main = [
   ('restock', 'اللي طلبوا «بلّغني لما يرجع»'),
   ('list', 'قايمتك'),
   ('tg', '✈️ اللي كلّموا بوت التيليجرام بتاعك'),
+  ('fb', '📘 اللي كلّموك على الماسنجر آخر 24 ساعة'),
 ];
 const _groups = [
   ('c-lost', '😴 اشتروا واختفوا'),
@@ -47,7 +49,7 @@ class _OfferNewScreenState extends State<OfferNewScreen> {
   final focus = FocusNode();
   PickedImage? img;
   final aud = <String>{};
-  ({int count, int wa, int tg})? counted;
+  ({int count, int wa, int tg, int fb, int fbOut, int waOut})? counted;
   Timer? countT;
   int countSeq = 0;
   String msg = '';
@@ -94,6 +96,15 @@ class _OfferNewScreenState extends State<OfferNewScreen> {
   // «ابعتلهم عرض» from a group: that group ticked, its first lines in the box, the [ ] part selected
   void _preset(Json r) {
     if (testPhone.text.isEmpty && r.s('ownerPhone').isNotEmpty) testPhone.text = localPhone(r.s('ownerPhone'));
+    if (widget.keys.isNotEmpty) {
+      aud
+        ..clear()
+        ..add('sel');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) focus.requestFocus();
+      });
+      return;
+    }
     final g = crGroups[widget.group];
     if (g == null || widget.group == 'back' || !Me.I.can('crmgroups')) return;
     aud
@@ -107,7 +118,8 @@ class _OfferNewScreenState extends State<OfferNewScreen> {
     });
   }
 
-  bool _off(String k) => k == 'tg' ? !bc!.b('telegram') : !bcWaOk(bc!);
+  bool _off(String k) => k == 'tg' ? !bc!.b('telegram') : k == 'fb' ? !bc!.b('messenger') : k == 'sel' ? widget.keys.isEmpty : !bcWaOk(bc!);
+  List<String> get _keys => aud.contains('sel') ? widget.keys : const [];
 
   /// what can't be sent to is switched off; «كل اللي كلّموك» already has the last 30 days
   void _fit() {
@@ -134,9 +146,9 @@ class _OfferNewScreenState extends State<OfferNewScreen> {
     final list = aud.toList();
     countT = Timer(const Duration(milliseconds: 250), () async {
       try {
-        final r = asJson(await Api.I.post('offers.ashx', {'audiences': list}, q: {'action': 'count'}));
+        final r = asJson(await Api.I.post('offers.ashx', {'audiences': list, 'keys': _keys}, q: {'action': 'count'}));
         if (!mounted || my != countSeq) return;
-        setState(() => counted = (count: r.i('count'), wa: r.i('wa'), tg: r.i('tg')));
+        setState(() => counted = (count: r.i('count'), wa: r.i('wa'), tg: r.i('tg'), fb: r.i('fb'), fbOut: r.i('fbOut'), waOut: r.i('waOut')));
       } catch (_) {
         if (mounted && my == countSeq) setState(() => counted = null);
       }
@@ -209,10 +221,11 @@ class _OfferNewScreenState extends State<OfferNewScreen> {
       _say('اختار العرض يروح لمين.', false);
       return;
     }
-    final sp = counted ?? (count: 0, wa: 0, tg: 0);
+    final sp = counted ?? (count: 0, wa: 0, tg: 0, fb: 0, fbOut: 0, waOut: 0);
     final say = [
       if (sp.wa > 0) 'على الواتساب من رقم متجرك لـ ${numsN(sp.wa)}، ${bcEta(bc!, sp.wa)}',
       if (sp.tg > 0) 'على التيليجرام من بوت متجرك لـ ${peopleN(sp.tg)}',
+      if (sp.fb > 0) 'على الماسنجر من صفحتك لـ ${peopleN(sp.fb)}',
     ];
     final ok = await confirm(context, title: 'تبعت العرض؟', body: 'هيتبعت ${say.join('\nو')}.\nرسالة رسالة، ومش بالليل، وتقدر توقّفه في أي وقت.', ok: 'ابعته', cancel: 'لسه');
     if (!ok || !mounted) return;
@@ -221,7 +234,8 @@ class _OfferNewScreenState extends State<OfferNewScreen> {
       msg = '';
     });
     try {
-      final r = asJson(await Api.I.post('offers.ashx', {'text': t, 'image': img?.dataUrl, 'audiences': aud.toList()}, q: {'action': 'create'}));
+      final r = asJson(await Api.I.post('offers.ashx', {'text': t, 'image': img?.dataUrl, 'audiences': aud.toList(), 'keys': _keys}, q: {'action': 'create'}));
+      if (_keys.isNotEmpty) bcSelSent = true;
       if (!mounted) return;
       toast(context, 'العرض بدأ يتبعت ✅');
       final id = r.m('current').i('id');
@@ -265,6 +279,13 @@ class _OfferNewScreenState extends State<OfferNewScreen> {
     final l = bc.m('limits');
     String sub(String k) {
       if (k == 'tg') return !bc.b('telegram') ? 'اربط بوت التيليجرام الأول من صفحة «تيليجرام»' : au.i('tg') > 0 ? peopleN(au.i('tg')) : 'لسه محدش كلّم البوت';
+      if (k == 'fb') {
+        final all = bc.i('fbAll'), n = au.i('fb');
+        return !bc.b('messenger') ? 'اربط صفحة الفيسبوك الأول من «مسنجر وإنستجرام»'
+            : n > 0 ? '${peopleN(n)}${all > n ? ' من ${fmt(all)} كلّموك على الماسنجر' : ''}'
+            : all > 0 ? 'محدش كتبلك آخر 24 ساعة (عندك ${fmt(all)} على الماسنجر، العرض يوصلهم لما يكتبولك تاني)' : 'لسه محدش كلّمك على الماسنجر';
+      }
+      if (k == 'sel') return custN(widget.keys.length);
       return au.i(k) > 0 ? numsN(au.i(k)) : 'لسه مفيش أرقام';
     }
 
@@ -280,10 +301,17 @@ class _OfferNewScreenState extends State<OfferNewScreen> {
       final parts = [
         if (c.wa > 0) '${numsN(c.wa)} على الواتساب، ${bcEta(bc, c.wa)}',
         if (c.tg > 0) '${peopleN(c.tg)} على التيليجرام، ${c.tg > 120 ? 'في دقايق' : 'في دقيقة أو اتنين'}',
+        if (c.fb > 0) '${peopleN(c.fb)} على الماسنجر، ${c.fb > 120 ? 'في دقايق' : 'في دقيقة أو اتنين'}',
+      ];
+      // the ticked ones from «زبايني»: who it can't reach, and why
+      final outs = [
+        if (c.fbOut > 0) '${peopleN(c.fbOut)} على الماسنجر عدّى 24 ساعة على آخر رسالة منهم (فيسبوك مش بيسمح)',
+        if (c.waOut > 0) '${numsN(c.waOut)} بعتوا «وقف» أو رقمهم مش صح',
       ];
       total = c.count > 0
           ? '📊 العرض هيروح لـ ${parts.join('، و')}.${c.count > l.i('maxOffer', 20000) ? '\n⚠️ ده أكتر من الحد للعرض الواحد، اختار مجموعة أصغر.' : ''}'
           : 'مفيش حد في اللي اخترته لسه.';
+      if (outs.isNotEmpty) total += '\nℹ️ مش هيوصل لـ ${outs.join('، ولـ ')}.';
     }
     final optouts = bc.i('optouts');
     final safe = [
@@ -292,6 +320,8 @@ class _OfferNewScreenState extends State<OfferNewScreen> {
       '• كل رسالة في آخرها «ابعت وقف»، واللي يبعتها مايوصلهوش أي عرض تاني منك${optouts > 0 ? ' (لحد دلوقتي ${numsN(optouts)})' : ''}.',
       '• ابعت لزباين عارفينك بس. الرسايل لناس ماتعرفكش هي أكتر حاجة بتخلي واتساب يقفل الرقم، لأنهم بيعملوا بلاغ (Report).',
       '• لما الزبون يرد على العرض، المساعد بيرد عليه وهو عارف العرض، زي أي محادثة.',
+      if (bc.b('messenger'))
+        '• على الماسنجر العرض بيتبعت من صفحتك، وبس للي كتبولك في آخر 24 ساعة: ده شرط فيسبوك، واللي عدّى عليه أكتر مبيوصلوش لحد ما يكتبلك تاني.',
       if (bc.b('telegram'))
         '• على التيليجرام العرض بيتبعت من بوت متجرك مش من رقمك، فبيوصل أسرع (رسالة كل ثانية تقريبًا) ومن غير حد يومي، ولكل اللي كلّموا البوت أو داسوا Start. وبرضه فيه «وقف».',
     ];
@@ -352,14 +382,15 @@ class _OfferNewScreenState extends State<OfferNewScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Text('👥 العرض يروح لمين؟', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
           const SizedBox(height: 4),
+          if (widget.keys.isNotEmpty) box('sel', '☑️ اللي حددتهم في «زبايني»'),
           for (final a in _main) box(a.$1, a.$2),
           if (Me.I.can('crmgroups')) ...[
             Padding(padding: const EdgeInsets.only(top: 8, bottom: 2), child: Text('🎯 مجموعات من «زبايني»', style: TextStyle(fontWeight: FontWeight.w700, color: s.brand))),
             for (final a in _groups) box(a.$1, a.$2),
           ],
-          if (!waOk && bc.b('telegram')) ...[
+          if (!waOk && (bc.b('telegram') || bc.b('messenger'))) ...[
             const SizedBox(height: 6),
-            Note('ℹ️ واتساب المتجر مش مربوط${bc.b('service') ? '' : ' أو خدمته مش مفعّلة'}، فالعرض هيروح على التيليجرام بس دلوقتي.', color: s.info),
+            Note('ℹ️ واتساب المتجر مش مربوط${bc.b('service') ? '' : ' أو خدمته مش مفعّلة'}، فالعرض هيروح على ${[if (bc.b('telegram')) 'التيليجرام', if (bc.b('messenger')) 'الماسنجر'].join(' و')} بس دلوقتي.', color: s.info),
           ],
           if (total != null) ...[const SizedBox(height: 8), Note(crAr(total), color: s.brand)],
         ]),

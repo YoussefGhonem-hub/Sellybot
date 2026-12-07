@@ -154,8 +154,8 @@ class _OfferScreenState extends State<OfferScreen> with WidgetsBindingObserver, 
           ),
           const SizedBox(height: 6),
           Text('${fmt(p.done)} من ${fmt(total)}${p.left > 0 ? ' · فاضل ${fmt(p.left)} ${st == 'sending' ? bcEta(bc, p.left) : ''}' : ''}', style: TextStyle(color: s.muted, fontSize: 13)),
-          if (ch.i('wa') > 0 && ch.i('tg') > 0)
-            Text('💬 الواتساب ${fmt(ch.i('wa'))} · ✈️ التيليجرام ${fmt(ch.i('tg'))}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+          if ([ch.i('wa'), ch.i('tg'), ch.i('fb')].where((n) => n > 0).length > 1)
+            Text([if (ch.i('wa') > 0) '💬 الواتساب ${fmt(ch.i('wa'))}', if (ch.i('tg') > 0) '✈️ التيليجرام ${fmt(ch.i('tg'))}', if (ch.i('fb') > 0) '📘 الماسنجر ${fmt(ch.i('fb'))}'].join(' · '), style: TextStyle(color: s.muted, fontSize: 12.5)),
           const SizedBox(height: 12),
           StatRow([
             (p.sent, 'اتبعتت', false),
@@ -212,7 +212,8 @@ class _OfferScreenState extends State<OfferScreen> with WidgetsBindingObserver, 
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  f.s('channel') == 'tg' ? const Text('✈️ تيليجرام', style: TextStyle(fontWeight: FontWeight.w700)) : Ltr(localPhone(f.s('phone')), style: const TextStyle(fontWeight: FontWeight.w700)),
+                  f.s('channel') == 'tg' ? const Text('✈️ تيليجرام', style: TextStyle(fontWeight: FontWeight.w700))
+                  : f.s('channel') == 'fb' ? const Text('📘 ماسنجر', style: TextStyle(fontWeight: FontWeight.w700)) : Ltr(localPhone(f.s('phone')), style: const TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

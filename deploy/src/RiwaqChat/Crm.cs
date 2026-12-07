@@ -47,6 +47,8 @@ namespace RiwaqChat
         public class Person
         {
             public string Phone, Name, Note, Mark, City, Currency, LastItems, CartItems, CartTotal, WaitFor, HandReason;
+            // a Messenger customer with no number (MetaPull.cs): Phone = "fb:<psid>" is only the key; FbAt = his own last message there
+            public string Psid; public DateTime? FbAt;
             public bool Stopped;
             public int Orders, Open, Delivered, Returned, Cancelled, Waits;
             public decimal Spent;
@@ -55,7 +57,7 @@ namespace RiwaqChat
             public int Kept { get { return Orders - Returned - Cancelled; } }
             public DateTime? LastAt
             {
-                get { DateTime? m = null; foreach (var d in new[] { LastOrder, WaAt, CartAt, WaitAt, HandAt, AddedAt }) if (d.HasValue && (m == null || d.Value > m.Value)) m = d; return m; }
+                get { DateTime? m = null; foreach (var d in new[] { LastOrder, WaAt, CartAt, WaitAt, HandAt, AddedAt, FbAt }) if (d.HasValue && (m == null || d.Value > m.Value)) m = d; return m; }
             }
             public bool Risky { get { return Mark == "block" || IsRisky(Returned, Delivered); } }
         }
@@ -187,6 +189,16 @@ namespace RiwaqChat
             each("SELECT Phone FROM dbo.WaOptOuts WHERE StoreId=@s", r => { Person p; var ph = Norm(r[0] as string); if (ph != null && map.TryGetValue(ph, out p)) p.Stopped = true; });
 
             var list = map.Values.ToList();
+            // everyone who wrote to the store's Facebook Page (pulled after linking, and every message since): a customer of their own, by
+            // their Messenger id (no number to meet the others by); their name from the pull, or the one «محادثاتي» asked Facebook for
+            each(@"SELECT m.Psid, COALESCE(m.Name, i.Name) AS Name, m.LastAt, m.SeenAt, m.AddedAt, m.StoppedAt FROM dbo.MetaContacts m
+                   LEFT JOIN dbo.InboxChats i ON i.StoreId=m.StoreId AND i.Chan='fb' AND i.ChatId=m.Psid WHERE m.StoreId=@s AND m.Channel='fb'", r =>
+            {
+                var id = (string)r["Psid"];
+                var p = new Person { Phone = "fb:" + id, Psid = id, Name = (r["Name"] as string ?? "").Trim(), FbAt = Utc(r["LastAt"]), AddedAt = Utc(r["SeenAt"]) ?? Utc(r["AddedAt"]), Stopped = r["StoppedAt"] != DBNull.Value };
+                if (p.Name.Length == 0) p.Name = null;
+                p.Ch.Add("fb"); list.Add(p);
+            });
             if (Cache.Count > 300) Cache.Clear();
             Cache[s.Id] = Tuple.Create(DateTime.UtcNow, list);
             return list;
@@ -210,7 +222,7 @@ namespace RiwaqChat
             var s = Db.StoreById(c, storeId);
             if (s == null || group == "back" || !Groups.Contains(group)) return new List<Offers.Who>();
             var now = DateTime.UtcNow;
-            return Load(c, s).Where(p => In(p, group, now) && !p.Risky).Select(p => new Offers.Who { Phone = p.Phone, Name = p.Name }).ToList();
+            return Load(c, s).Where(p => p.Psid == null && In(p, group, now) && !p.Risky).Select(p => new Offers.Who { Phone = p.Phone, Name = p.Name }).ToList();
         }
 
         // ---------- orders in ----------
@@ -756,7 +768,9 @@ ELSE SELECT 0;";
                 { "orders", p.Orders }, { "kept", p.Kept }, { "open", p.Open }, { "delivered", p.Delivered }, { "returned", p.Returned }, { "cancelled", p.Cancelled },
                 { "spent", p.Spent }, { "currency", p.Currency ?? "" }, { "lastOrder", Iso(p.LastOrder) }, { "lastAt", Iso(p.LastAt) }, { "waAt", Iso(p.WaAt) }, { "ch", p.Ch.ToArray() },
                 { "groups", groups ? Groups.Where(g => g != "back" && In(p, g, now)).ToArray() : new string[0] },
-                { "risk", returns && p.Risky ? Why(new History { Delivered = p.Delivered, Returned = p.Returned, Mark = p.Mark }) : "" }, { "stopped", p.Stopped } };
+                { "risk", returns && p.Risky ? Why(new History { Delivered = p.Delivered, Returned = p.Returned, Mark = p.Mark }) : "" }, { "stopped", p.Stopped },
+                // Messenger: an offer reaches him until 24 hours after his own last message ("" = not now)
+                { "fb", p.Psid != null }, { "fbUntil", p.Psid != null && p.FbAt.HasValue && p.FbAt.Value.AddHours(Offers.FbHours) > now ? Iso(p.FbAt.Value.AddHours(Offers.FbHours)) : "" } };
         }
 
         // Arabic letters people write in different ways become one; digits become 0-9
@@ -767,10 +781,12 @@ ELSE SELECT 0;";
             return Regex.Replace(t, @"\s+", " ").Trim();
         }
 
-        public static IEnumerable<Person> Filter(SqlConnection c, StoreInfo s, List<Person> all, string group, string mark, string q, string sort)
+        // ch: "fb" = the Messenger customers only, "wa" = the ones with a number
+        public static IEnumerable<Person> Filter(SqlConnection c, StoreInfo s, List<Person> all, string group, string mark, string q, string sort, string ch = "")
         {
             var now = DateTime.UtcNow;
             IEnumerable<Person> list = all;
+            if (ch == "fb") list = list.Where(p => p.Psid != null); else if (ch == "wa") list = list.Where(p => p.Psid == null);
             if (!string.IsNullOrEmpty(group)) list = list.Where(p => In(p, group, now));
             if (!string.IsNullOrEmpty(mark)) list = list.Where(p => p.Mark == mark);
             var f = Fold(q);
@@ -783,7 +799,7 @@ ELSE SELECT 0;";
                 if (digits.Length > 0 && digits.Length <= 12)
                     using (var cmd = Db.Cmd(c, "SELECT DISTINCT TOP 200 Phone FROM dbo.CrmOrders WHERE StoreId=@s AND Phone IS NOT NULL AND REPLACE(OrderName,'#','') = @o", "@s", s.Id, "@o", digits))
                     using (var r = cmd.ExecuteReader()) while (r.Read()) { var p = Norm(r[0] as string); if (p != null) byOrder.Add(p); }
-                list = list.Where(p => Fold(p.Name).Contains(f) || (ph.Length >= 3 && p.Phone.Contains(ph)) || byOrder.Contains(p.Phone) || (p.Note != null && Fold(p.Note).Contains(f)) || (p.City != null && Fold(p.City) == f));
+                list = list.Where(p => Fold(p.Name).Contains(f) || (ph.Length >= 3 && p.Psid == null && p.Phone.Contains(ph)) || byOrder.Contains(p.Phone) || (p.Note != null && Fold(p.Note).Contains(f)) || (p.City != null && Fold(p.City) == f));
             }
             switch (sort)
             {
@@ -827,13 +843,13 @@ ELSE SELECT 0;";
             return list;
         }
 
-        public static Dictionary<string, object> State(SqlConnection c, StoreInfo s, string group, string mark, string q, string sort, int page, int size = PageSize)
+        public static Dictionary<string, object> State(SqlConnection c, StoreInfo s, string group, string mark, string q, string sort, int page, int size = PageSize, string ch = "")
         {
             bool groups = Shown(c, s, GroupsFeature), returns = Shown(c, s, ReturnsFeature);
             if (!groups && group != "back") group = ""; if (!returns && group == "back") group = "";
             var all = Load(c, s);
             var now = DateTime.UtcNow;
-            var list = Filter(c, s, all, group, mark, q, sort).ToList();
+            var list = Filter(c, s, all, group, mark, q, sort, ch).ToList();
             page = Math.Max(0, Math.Min(page, 5000)); size = size < 1 || size > 100 ? PageSize : size;   // «زبايني» on the web asks for 10 a page (2026-11-30)
             bool shop = ShopifyAdmin.For(s) != null, eo = EasyOrders.Connected(s), wc = WooCommerce.Connected(s), scope = ShopifyAdmin.Has(s.ShopifyScopes, "read_orders");
             DateTime? shopAt, oldest; int orders, noPhone, del60, ret60, full, fromShop; decimal avg; string cur;
@@ -852,7 +868,9 @@ ELSE SELECT 0;";
             return new Dictionary<string, object> {
                 { "total", list.Count }, { "page", page }, { "size", size }, { "pages", (list.Count + size - 1) / size }, { "more", list.Count > (page + 1) * size },
                 { "rows", list.Skip(page * size).Take(size).Select(p => RowJson(p, now, groups, returns)).ToList() },
-                { "all", all.Count }, { "group", group ?? "" },
+                { "all", all.Count }, { "group", group ?? "" }, { "ch", ch ?? "" },
+                // Messenger customers: all of them, and the ones an offer reaches now (their 24 hours)
+                { "fbAll", all.Count(p => p.Psid != null) }, { "fbNow", all.Count(p => p.Psid != null && !p.Stopped && p.FbAt > now.AddHours(-Offers.FbHours)) },
                 { "groups", groups || returns ? GroupJson(all) : new Dictionary<string, object>() }, { "canGroups", groups }, { "canReturns", returns },
                 { "marks", Marks.ToDictionary(m => m, m => (object)all.Count(p => p.Mark == m)) },
                 { "watch", returns ? (object)Watch(c, s, all) : new object[0] },
@@ -873,6 +891,7 @@ ELSE SELECT 0;";
             var now = DateTime.UtcNow;
             var p = Load(c, s).FirstOrDefault(x => x.Phone == phone);
             if (p == null) return null;
+            if (p.Psid != null) return FbFile(c, s, p, now, groups, returns);
             var d = RowJson(p, now, groups, returns);
             d["noteText"] = p.Note ?? ""; d["firstOrder"] = Iso(p.FirstOrder);
             d["cart"] = p.CartAt.HasValue ? new Dictionary<string, object> { { "items", p.CartItems ?? "" }, { "total", p.CartTotal ?? "" }, { "at", Iso(p.CartAt) } } : null;
@@ -912,6 +931,29 @@ ELSE SELECT 0;";
             // the last of the WhatsApp chat (kept 60 days)
             var chat = new List<Dictionary<string, object>>();
             using (var cmd = Db.Cmd(c, "SELECT TOP 14 FromCustomer, Body, MsgId, CreatedAt FROM dbo.WaMessages WHERE StoreId=@s AND ChatId=@p ORDER BY Id DESC", "@s", s.Id, "@p", phone))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                    chat.Add(new Dictionary<string, object> { { "me", !(bool)r["FromCustomer"] }, { "hand", (r["MsgId"] as string ?? "").StartsWith("owner:") }, { "text", Cut((string)r["Body"], 500) }, { "at", Iso(Utc(r["CreatedAt"])) } });
+            chat.Reverse();
+            d["chat"] = chat;
+            return d;
+        }
+
+        // a Messenger customer: who, his 24 hours, the offers he got there and the last of the chat (no orders: no number to meet them by)
+        static Dictionary<string, object> FbFile(SqlConnection c, StoreInfo s, Person p, DateTime now, bool groups, bool returns)
+        {
+            var d = RowJson(p, now, groups, returns);
+            d["noteText"] = ""; d["firstOrder"] = ""; d["cart"] = null; d["wait"] = ""; d["stopByOwner"] = false; d["orderList"] = new object[0]; d["fbAt"] = Iso(p.FbAt);
+            var ev = new List<Dictionary<string, object>>();
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 20 b.Text, x.SentAt, x.StoppedAt FROM dbo.BcSends x JOIN dbo.Broadcasts b ON b.Id=x.BroadcastId
+                WHERE x.StoreId=@s AND x.Channel='fb' AND x.Phone=@p AND x.SentAt IS NOT NULL ORDER BY x.Id DESC", "@s", s.Id, "@p", p.Psid))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                    ev.Add(new Dictionary<string, object> { { "at", Iso(Utc(r["SentAt"])) }, { "kind", "offer" }, { "title", "اتبعتله عرض على الماسنجر" + (r["StoppedAt"] != DBNull.Value ? "، وبعت «وقف»" : "") },
+                        { "text", Cut(((string)r["Text"]).Split('\n')[0], 90) } });
+            d["events"] = ev;
+            var chat = new List<Dictionary<string, object>>();
+            using (var cmd = Db.Cmd(c, "SELECT TOP 14 FromCustomer, Body, MsgId, CreatedAt FROM dbo.MetaMessages WHERE StoreId=@s AND Channel='fb' AND ChatId=@p ORDER BY Id DESC", "@s", s.Id, "@p", p.Psid))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
                     chat.Add(new Dictionary<string, object> { { "me", !(bool)r["FromCustomer"] }, { "hand", (r["MsgId"] as string ?? "").StartsWith("owner:") }, { "text", Cut((string)r["Body"], 500) }, { "at", Iso(Utc(r["CreatedAt"])) } });
@@ -976,7 +1018,7 @@ UPDATE dbo.ChatOrders SET Phone=NULL, Name=NULL, Address=NULL WHERE StoreId=@s A
                     foreach (var p in people)
                     {
                         string m; marks.TryGetValue(p.Mark ?? "", out m);
-                        data.Append(new X.Row(text(p.Name), text(Local(p.Phone)), text(p.City), num(p.Orders), num(p.Delivered), num(p.Returned), num(p.Cancelled), num(p.Spent),
+                        data.Append(new X.Row(text(p.Name), text(p.Psid != null ? "ماسنجر" : Local(p.Phone)), text(p.City), num(p.Orders), num(p.Delivered), num(p.Returned), num(p.Cancelled), num(p.Spent),
                             text(Day(p.LastOrder)), text(Day(p.LastAt)), text(m), text(p.Note), text(p.Stopped ? "أيوه" : "")));
                     }
                     wb.Workbook.Save();
@@ -1257,9 +1299,11 @@ UPDATE dbo.ChatOrders SET Phone=NULL, Name=NULL, Address=NULL WHERE StoreId=@s A
             if (!Web.Allow("crm:" + s.Id, 2000, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "طلبات كتير، استنى شوية وجرّب تاني."); return; }
             string g = Pick(req.QueryString["g"], Crm.Groups), m = Pick(req.QueryString["m"], Crm.Marks), q = (req.QueryString["q"] ?? "").Trim(), sort = req.QueryString["sort"] ?? "";
             if (q.Length > 80) q = q.Substring(0, 80);
+            string ch = req.QueryString["ch"] == "fb" || req.QueryString["ch"] == "wa" ? req.QueryString["ch"] : "";
             if (!string.IsNullOrEmpty(req.QueryString["phone"]))
             {
-                var f = Crm.File(c, s, Crm.Norm(req.QueryString["phone"]) ?? "");
+                var key = req.QueryString["phone"].Trim();
+                var f = Crm.File(c, s, key.StartsWith("fb:") ? key : Crm.Norm(key) ?? "");
                 if (f == null) Web.Error(res, 404, "not_found", "مفيش زبون بالرقم ده عندك."); else Web.Json(res, 200, f);
                 return;
             }
@@ -1274,11 +1318,19 @@ UPDATE dbo.ChatOrders SET Phone=NULL, Name=NULL, Address=NULL WHERE StoreId=@s A
             {
                 if (!Web.Allow("crm-xls:" + s.Id, 30, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "نزّلت ملفات كتير، استنى شوية."); return; }
                 if (g != "back" && !Crm.Shown(c, s, Crm.GroupsFeature)) g = ""; if (g == "back" && !Crm.Shown(c, s, Crm.ReturnsFeature)) g = "";
-                var file = Crm.Export(Crm.Filter(c, s, Crm.Load(c, s), g, m, q, sort));
+                var file = Crm.Export(Crm.Filter(c, s, Crm.Load(c, s), g, m, q, sort, ch));
                 res.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
                 res.AddHeader("Content-Disposition", "attachment; filename=\"sellybot-customers" + (g.Length > 0 ? "-" + g : "") + ".xlsx\"");
                 res.AddHeader("X-Content-Type-Options", "nosniff");
                 res.BinaryWrite(file);
+                return;
+            }
+            if (req.QueryString["keys"] == "1")
+            {
+                // «تحديد الكل»: everyone the list shows with these filters, every page (for «📣 ابعت للمحددين»)
+                if (g != "back" && !Crm.Shown(c, s, Crm.GroupsFeature)) g = ""; if (g == "back" && !Crm.Shown(c, s, Crm.ReturnsFeature)) g = "";
+                var keys = Crm.Filter(c, s, Crm.Load(c, s), g, m, q, sort, ch).Where(p => !p.Stopped).Select(p => p.Phone).Take(Offers.MaxPerOffer).ToList();
+                Web.Json(res, 200, new Dictionary<string, object> { { "keys", keys } });
                 return;
             }
             int page; int.TryParse(req.QueryString["page"] ?? "0", out page);
@@ -1292,7 +1344,7 @@ UPDATE dbo.ChatOrders SET Phone=NULL, Name=NULL, Address=NULL WHERE StoreId=@s A
                 if ((at == null || old || at < DateTime.UtcNow.AddHours(-1)) && (tried == null || tried < DateTime.UtcNow.AddMinutes(-2))) Pull(s.Id);
             }
             int size; if (!int.TryParse(req.QueryString["size"], out size)) size = Crm.PageSize;
-            Web.Json(res, 200, Crm.State(c, s, g, m, q, sort, page, size));
+            Web.Json(res, 200, Crm.State(c, s, g, m, q, sort, page, size, ch));
         }
 
         static void Pull(int storeId) { HostingEnvironment.QueueBackgroundWorkItem(ct => Crm.PullShopify(storeId, 25, ct)); }

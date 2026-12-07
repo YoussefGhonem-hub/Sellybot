@@ -50,7 +50,12 @@ namespace RiwaqChat
         public const int MaxImage = 1500 * 1024;   // the dashboard shrinks the picture to 1600px first
         public const int MaxPerOffer = 20000, MaxList = 50000, MaxImportRows = 20000;
         // c-…: a group from «زبايني» (Crm.Groups, plan gate "crmgroups")
-        public static readonly string[] Audiences = { "wa", "wa30", "restock", "orders", "list", "tg", "c-fresh", "c-vip", "c-lost", "c-cart", "c-ask", "c-wait" };
+        public static readonly string[] Audiences = { "wa", "wa30", "restock", "orders", "list", "tg", "fb", "c-fresh", "c-vip", "c-lost", "c-cart", "c-ask", "c-wait" };
+        // «📘 ماسنجر» (MetaPull.cs): who wrote to the Page in the last FbHours; «sel»: the customers ticked in «زبايني» (keys: their
+        // numbers, and "fb:<psid>" for Messenger), each on their own channel. Meta lets a Page send within 24 hours of the person's own
+        // last message only (Messenger Platform policy): FbHours leaves an hour for the offer to go out, and the send checks again.
+        public const string FbCh = "fb", Selected = "sel";
+        public const int FbHours = 23;
         public static bool IsGroup(string a) { return a != null && a.StartsWith("c-"); }
         public const string Footer = "لو مش عايز توصلك رسايلنا، ابعت «وقف».";
 
@@ -192,7 +197,7 @@ UNION ALL SELECT Phone, Customer FROM dbo.CrmOrders WHERE StoreId=@s AND Status 
 
         // The numbers an offer to these audiences goes to: normalised, once each (with a name when any source has one), without
         // the ones who said «وقف» and the store's own number
-        public static List<Who> Pick(SqlConnection c, StoreInfo s, IEnumerable<string> audiences)
+        public static List<Who> Pick(SqlConnection c, StoreInfo s, IEnumerable<string> audiences, ICollection<string> keys = null)
         {
             var stop = OptOuts(c, s.Id);
             var map = new Dictionary<string, Who>();
@@ -204,7 +209,21 @@ UNION ALL SELECT Phone, Customer FROM dbo.CrmOrders WHERE StoreId=@s AND Status 
                     foreach (var w in TgAudience(c, s.Id)) if (!map.ContainsKey("tg:" + w.Phone)) map["tg:" + w.Phone] = w;
                     continue;
                 }
-                foreach (var w in Audience(c, s.Id, a))
+                IEnumerable<Who> from;
+                if (a == FbCh || a == Selected)
+                {
+                    // Messenger: in the 24 hours, not «وقف»; «sel»: only the ones ticked
+                    var only = a == Selected ? new HashSet<string>((keys ?? new string[0]).Where(k => k.StartsWith("fb:")).Select(k => k.Substring(3))) : null;
+                    if (only == null || only.Count > 0)
+                        foreach (var w in FbAudience(c, s.Id, only)) if (!map.ContainsKey("fb:" + w.Phone)) map["fb:" + w.Phone] = w;
+                    if (a == FbCh) continue;
+                    // their numbers, with the names «زبايني» knows
+                    var names = new Dictionary<string, string>();
+                    foreach (var p in Crm.Load(c, s)) if (p.Psid == null && !string.IsNullOrWhiteSpace(p.Name)) names[p.Phone] = p.Name;
+                    from = (keys ?? new string[0]).Where(k => !k.StartsWith("fb:")).Select(k => { var n = Norm(k); string nm; return new Who { Phone = k, Name = n != null && names.TryGetValue(n, out nm) ? nm : null }; });
+                }
+                else from = Audience(c, s.Id, a);
+                foreach (var w in from)
                 {
                     var p = Norm(w.Phone);
                     if (p == null || stop.Contains(p) || p == s.WaNumber) continue;
@@ -213,8 +232,8 @@ UNION ALL SELECT Phone, Customer FROM dbo.CrmOrders WHERE StoreId=@s AND Status 
                     else if (have.Name == null) have.Name = Cut(w.Name, 100);
                 }
             }
-            // Telegram first: it goes out in a minute or two, while WhatsApp takes its slow, safe pace after it
-            return map.Values.OrderBy(w => w.Ch == Tg.Ch ? 0 : 1).ToList();
+            // Telegram first: it goes out in a minute or two; then Messenger, before its 24 hours run out; WhatsApp's slow, safe pace after
+            return map.Values.OrderBy(w => w.Ch == Tg.Ch ? 0 : w.Ch == FbCh ? 1 : 2).ToList();
         }
 
         // Everyone who wrote to the store's bot or pressed Start, minus «وقف» and blocks; nobody while no bot is linked
@@ -224,6 +243,72 @@ UNION ALL SELECT Phone, Customer FROM dbo.CrmOrders WHERE StoreId=@s AND Status 
                 AND EXISTS (SELECT 1 FROM dbo.TgLinks WHERE StoreId=@s)", storeId);
             foreach (var w in list) { w.Ch = Tg.Ch; w.Name = Cut(w.Name, 100); }
             return list;
+        }
+
+        // Who wrote to the store's Page in the last FbHours (their own message), minus «وقف»; nobody while the Page isn't linked and on
+        static List<Who> FbAudience(SqlConnection c, int storeId, ICollection<string> only)
+        {
+            var list = new List<Who>();
+            using (var cmd = Db.Cmd(c, @"SELECT m.Psid, COALESCE(m.Name, (SELECT TOP 1 i.Name FROM dbo.InboxChats i WHERE i.StoreId=m.StoreId AND i.Chan='fb' AND i.ChatId=m.Psid))
+                FROM dbo.MetaContacts m WHERE m.StoreId=@s AND m.Channel='fb' AND m.StoppedAt IS NULL AND m.LastAt > DATEADD(HOUR,-" + FbHours + @",SYSUTCDATETIME())
+                  AND EXISTS (SELECT 1 FROM dbo.MetaLinks l WHERE l.StoreId=@s AND l.Channel='fb' AND l.Enabled=1)", "@s", storeId))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                {
+                    var id = r.GetString(0);
+                    if (only == null || only.Contains(id)) list.Add(new Who { Phone = id, Name = Cut(r[1] as string, 100), Ch = FbCh });
+                }
+            return list;
+        }
+
+        static bool FbOn(SqlConnection c, int storeId) { var l = MetaApp.Link(c, storeId, MetaApp.Fb); return l != null && l.Token != null && l.Enabled; }
+        static int FbAll(SqlConnection c, int storeId)
+        {
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.MetaContacts WHERE StoreId=@s AND Channel='fb' AND StoppedAt IS NULL", "@s", storeId)) return (int)cmd.ExecuteScalar();
+        }
+
+        // ---------- Messenger: everyone who writes to the Page (MetaPull.cs pulls the ones before), and «وقف» there ----------
+        // Every message the customer sends: his 24 hours start again; writing again after «مش متاح» undoes it (not «وقف»)
+        public static void FbSeen(SqlConnection c, int storeId, string psid)
+        {
+            if (string.IsNullOrEmpty(psid) || psid.Length > 20) return;
+            try
+            {
+                using (var cmd = Db.Cmd(c, @"UPDATE dbo.MetaContacts SET LastAt=SYSUTCDATETIME(), SeenAt=SYSUTCDATETIME(),
+                        StoppedAt = CASE WHEN StopWhy='gone' THEN NULL ELSE StoppedAt END, StopWhy = CASE WHEN StopWhy='gone' THEN NULL ELSE StopWhy END
+                    WHERE StoreId=@s AND Channel='fb' AND Psid=@p;
+                    IF @@ROWCOUNT = 0 INSERT INTO dbo.MetaContacts(StoreId, Channel, Psid, LastAt, SeenAt) VALUES(@s, 'fb', @p, SYSUTCDATETIME(), SYSUTCDATETIME());", "@s", storeId, "@p", psid))
+                    cmd.ExecuteNonQuery();
+            }
+            catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627) { }   // two messages at once: the other one saved it
+            catch (Exception ex) { Log.Error(ex); }   // never lose a customer's message over this
+        }
+
+        // «وقف» within 14 days of an offer on Messenger (otherwise it's a message for the assistant): no more offers there. True = handled.
+        public static bool FbStop(SqlConnection c, StoreInfo s, MetaLink link, string psid, string text)
+        {
+            var t = (text ?? "").Trim().Trim('.', '!', '«', '»', '"').ToLowerInvariant();
+            if (!StopWords.Contains(t)) return false;
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.BcSends WHERE StoreId=@s AND Channel='fb' AND Phone=@c AND SentAt > DATEADD(DAY,-14,SYSUTCDATETIME())", "@s", s.Id, "@c", psid))
+                if ((int)cmd.ExecuteScalar() == 0) return false;
+            using (var cmd = Db.Cmd(c, @"UPDATE dbo.MetaContacts SET StoppedAt=SYSUTCDATETIME(), StopWhy='stop' WHERE StoreId=@s AND Channel='fb' AND Psid=@c;
+                UPDATE dbo.BcSends SET StoppedAt=SYSUTCDATETIME() WHERE Id = (SELECT TOP 1 Id FROM dbo.BcSends WHERE StoreId=@s AND Channel='fb' AND Phone=@c AND SentAt IS NOT NULL ORDER BY SentAt DESC);
+                UPDATE dbo.BcSends SET Status='skipped', Note=N'بعت «وقف»' WHERE StoreId=@s AND Channel='fb' AND Phone=@c AND Status='waiting';", "@s", s.Id, "@c", psid))
+                cmd.ExecuteNonQuery();
+            MetaBot.Save(c, s.Id, MetaApp.Fb, psid, true, text, null);
+            MetaCreds k = MetaApp.ForLink(c, link);
+            if (link != null && link.Token != null && k != null)
+            {
+                MetaBot.Save(c, s.Id, MetaApp.Fb, psid, false, TgStopped, null);
+                HostingEnvironment.QueueBackgroundWorkItem(async ct =>
+                {
+                    try { await MetaBot.Send(link, psid, TgStopped, k.Secret); }
+                    catch (MetaException) { }
+                    catch (Exception ex) { Log.Error(ex); }
+                });
+            }
+            Crm.Forget(s.Id);
+            return true;
         }
 
         // ---------- Telegram: who the store's bot may send offers to, and «وقف» there ----------
@@ -459,6 +544,7 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
             public int StoreId, Bid; public long RowId; public long? Mine;
             public string Token, Instance, Phone, Body, Type; public byte[] Image;
             public string Ch = "wa", TgPhoto;   // Telegram: Token = the bot's, Phone = the chat id, TgPhoto = the picture's file_id once known
+            public string FbPic, FbSecret;      // Messenger: Token = the Page's, Instance = the Page, Phone = the PSID, FbPic = the picture's address here
         }
 
         static readonly Dictionary<int, Tuple<byte[], string>> Pictures = new Dictionary<int, Tuple<byte[], string>>();
@@ -487,6 +573,12 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
                 {
                     var tr = await TgSendOne(st);
                     using (var c = Db.Open()) DoneTg(c, st, tr, rnd);
+                    continue;
+                }
+                if (st.Ch == FbCh)
+                {
+                    var fr = await FbSendOne(st);
+                    using (var c = Db.Open()) DoneFb(c, st, fr, rnd);
                     continue;
                 }
                 string msgId = null; WaException fail = null;
@@ -531,16 +623,22 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
                     else Set(c, bid, "NextAt=DATEADD(MINUTE,1,SYSUTCDATETIME())");
                 return new Step();
             }
-            bool tg = ch == Tg.Ch;
+            bool tg = ch == Tg.Ch, fb = ch == FbCh;
             var s = Db.StoreById(c, storeId);
-            TgLink bot = null;
+            TgLink bot = null; MetaLink page = null; MetaCreds pageApp = null;
             string why = s == null ? "المتجر مش موجود" : null;
             if (why == null && tg)
             {
                 bot = Tg.Link(c, storeId);
                 if (bot == null || bot.Token == null) why = "بوت التيليجرام مش مربوط. اربطه من صفحة «تيليجرام»";
             }
-            if (why == null && !tg) why = WaNotify.CantSend(c, s);
+            if (why == null && fb)
+            {
+                page = MetaApp.Link(c, storeId, MetaApp.Fb); pageApp = page == null ? null : MetaApp.ForLink(c, page);
+                if (page == null || page.Token == null || pageApp == null) why = "صفحة الفيسبوك مش مربوطة. اربطها من «مسنجر وإنستجرام»";
+                else if (!page.Enabled) why = "المساعد مقفول على المسنجر. شغّله من «مسنجر وإنستجرام»";
+            }
+            if (why == null && !tg && !fb) why = WaNotify.CantSend(c, s);
             if (why == null && !PlanGate.Allows(c, s, Feature)) why = "باقتك مش فيها «ابعت عرض»";
             if (why != null)
             {
@@ -555,9 +653,9 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
                 Set(c, bid, "NextAt=@t, Note=@n", "@t", quiet.Value.AddMinutes(new Random().Next(0, 15)), "@n", "🌙 مش بنبعت بالليل، هنكمّل الصبح.");
                 return new Step();
             }
-            if (!tg)
+            if (!tg && !fb)
             {
-                // the daily cap keeps the store's WhatsApp number safe; Telegram goes from the bot and doesn't count
+                // the daily cap keeps the store's WhatsApp number safe; Telegram goes from the bot and doesn't count, nor Messenger
                 int cap = DailyCap(c), sent; DateTime? oldest;
                 using (var cmd = Db.Cmd(c, "SELECT COUNT(*), MIN(SentAt) FROM dbo.BcSends WHERE StoreId=@s AND Channel='wa' AND SentAt > DATEADD(HOUR,-24,SYSUTCDATETIME())", "@s", storeId))
                 using (var r = cmd.ExecuteReader()) { r.Read(); sent = r.GetInt32(0); oldest = r.IsDBNull(1) ? (DateTime?)null : DateTime.SpecifyKind(r.GetDateTime(1), DateTimeKind.Utc); }
@@ -581,6 +679,20 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
             if (tg)
                 using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.TgContacts WHERE StoreId=@s AND ChatId=@c AND StoppedAt IS NOT NULL", "@s", storeId, "@c", phone))
                     stopped = (int)cmd.ExecuteScalar() > 0;
+            else if (fb)
+            {
+                // Messenger: still in his 24 hours right now (a couple of minutes' margin), else Facebook won't take it
+                DateTime? last; string stopWhy;
+                using (var cmd = Db.Cmd(c, "SELECT LastAt, StopWhy FROM dbo.MetaContacts WHERE StoreId=@s AND Channel='fb' AND Psid=@c", "@s", storeId, "@c", phone))
+                using (var r = cmd.ExecuteReader()) { if (r.Read()) { last = r.IsDBNull(0) ? (DateTime?)null : DateTime.SpecifyKind(r.GetDateTime(0), DateTimeKind.Utc); stopWhy = r.IsDBNull(1) ? null : r.GetString(1); } else { last = null; stopWhy = null; } }
+                stopped = stopWhy == "stop";
+                if (!stopped && (last == null || last.Value < DateTime.UtcNow.AddHours(-24).AddMinutes(3)))
+                {
+                    using (var cmd = Db.Cmd(c, "UPDATE dbo.BcSends SET Status='skipped', Note=@n WHERE Id=@id", "@id", rowId, "@n", OutOfWindow)) cmd.ExecuteNonQuery();
+                    Set(c, bid, "NextAt=SYSUTCDATETIME()");
+                    return new Step();
+                }
+            }
             else stopped = WaOptOut.Has(c, storeId, phone);
             if (stopped)
             {
@@ -607,6 +719,21 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
             // to Sellybot's number in the same message (Kind "c") get it like any offer: their first name and the «وقف» line
             var body = audience == MerchantReach.Audience && kind != "c" ? MerchantReach.Compose(c, text, name, phone)
                      : Compose(audience == MerchantReach.Audience ? text.Replace("{المتجر}", "").Replace(SellyReviews.LinkTag, SellyReviews.PageUrl) : text, name);
+            if (fb)
+            {
+                // the picture by its address here (Facebook fetches it), put away once per offer; kept in the chat like Telegram's
+                string pic = null;
+                if (image != null)
+                {
+                    string key;
+                    using (var cmd = Db.Cmd(c, "SELECT FbPic FROM dbo.Broadcasts WHERE Id=@b", "@b", bid)) key = cmd.ExecuteScalar() as string;
+                    if (key == null) { key = Inbox.PutFile(c, storeId, image, type ?? "image/jpeg"); Set(c, bid, "FbPic=@k", "@k", key); }
+                    pic = SiteUrl + "/api/inbox-file.ashx?k=" + key;
+                }
+                long? keptFb = MetaBot.Save(c, storeId, MetaApp.Fb, phone, false, Kept(body, image != null), null);
+                return new Step { Go = true, Ch = FbCh, StoreId = storeId, Bid = bid, RowId = rowId, Mine = keptFb, Token = page.Token, Instance = MetaApp.PageOf(page) ?? page.AccountId,
+                    Phone = phone, Body = MetaBot.Plain(body), FbPic = pic, FbSecret = pageApp.Secret };
+            }
             if (tg)
             {
                 // kept in the customer's Telegram chat too, so the assistant knows the offer when they answer it
@@ -681,6 +808,55 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
             int wait = fail.Code == 429 ? Math.Max(5, fail.RetryAfter) : fail.TokenDead ? 15 * 60 : 5 * 60;
             using (var cmd = Db.Cmd(c, "UPDATE dbo.BcSends SET Status='waiting', ClaimedAt=NULL WHERE Id=@id", "@id", st.RowId)) cmd.ExecuteNonQuery();
             Set(c, st.Bid, "NextAt=DATEADD(SECOND,@w,SYSUTCDATETIME()), Note=@n", "@w", wait, "@n", "⏸️ الإرسال مستني: " + Cut(fail.Message, 250));
+        }
+
+        // ---------- sending on Messenger ----------
+        public const string OutOfWindow = "عدّى 24 ساعة على آخر رسالة منه، وفيسبوك مش بيسمح نبعتله غير لما يكتبلك تاني";
+        static string SiteUrl { get { return Web.Setting("SiteUrl", "https://sellybot.online").TrimEnd('/'); } }
+
+        // From the store's Page: the picture first, then the words (UPDATE: not an answer to something he just asked, inside his 24 hours)
+        static async Task<MetaException> FbSendOne(Step st)
+        {
+            try
+            {
+                string path = Uri.EscapeDataString(st.Instance) + "/messages";
+                if (st.FbPic != null)
+                    await MetaApp.Call(System.Net.Http.HttpMethod.Post, path, st.Token, st.FbSecret, new { recipient = new { id = st.Phone }, messaging_type = "UPDATE",
+                        message = new { attachment = new { type = "image", payload = new { url = st.FbPic, is_reusable = true } } } });
+                foreach (var part in MetaBot.Split(st.Body, MetaApp.Fb))
+                    await MetaApp.Call(System.Net.Http.HttpMethod.Post, path, st.Token, st.FbSecret, new { recipient = new { id = st.Phone }, messaging_type = "UPDATE", message = new { text = part } });
+                return null;
+            }
+            catch (MetaException ex) { return ex; }
+            catch (Exception ex) { Log.Error(ex); return new MetaException("حصلت مشكلة في الإرسال."); }
+        }
+
+        static void DoneFb(SqlConnection c, Step st, MetaException fail, Random rnd)
+        {
+            int gap = rnd.Next(1000, 2001);   // ms: calm, and still well inside the 24 hours
+            if (fail == null)
+            {
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.BcSends SET Status='delivered', SentAt=SYSUTCDATETIME() WHERE Id=@id", "@id", st.RowId)) cmd.ExecuteNonQuery();
+                Set(c, st.Bid, "NextAt=DATEADD(MILLISECOND,@g,SYSUTCDATETIME()), Note=NULL", "@g", gap);
+                return;
+            }
+            if (st.Mine.HasValue) using (var cmd = Db.Cmd(c, "DELETE FROM dbo.MetaMessages WHERE Id=@id", "@id", st.Mine.Value)) cmd.ExecuteNonQuery();
+            bool busy = fail.Code == 4 || fail.Code == 17 || fail.Code == 32 || fail.Code == 613 || fail.Code == 80006 || fail.Status == 429 || fail.Status == 0 || fail.Status >= 500;
+            bool store = fail.TokenDead || fail.Message == MetaApp.NoPermission;
+            if (busy || store)
+            {
+                // Facebook busy, the connection, the Page's token or permission: not this customer's fault. Back in line; the offer waits a while.
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.BcSends SET Status='waiting', ClaimedAt=NULL WHERE Id=@id", "@id", st.RowId)) cmd.ExecuteNonQuery();
+                Set(c, st.Bid, "NextAt=DATEADD(MINUTE,@m,SYSUTCDATETIME()), Note=@n", "@m", busy ? 5 : 15, "@n", "⏸️ الإرسال مستني: " + Cut(fail.Message, 250));
+                return;
+            }
+            // this person: out of his 24 hours, not available to messages, ... (the next ones go on)
+            string note = fail.Code == 10 && fail.Subcode == 2018278 ? OutOfWindow : fail.Message;
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.BcSends SET Status='failed', Note=@n WHERE Id=@id", "@id", st.RowId, "@n", Cut(note, 300))) cmd.ExecuteNonQuery();
+            if (fail.Code == 551 || fail.Subcode == 1545041)
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.MetaContacts SET StoppedAt=SYSUTCDATETIME(), StopWhy='gone' WHERE StoreId=@s AND Channel='fb' AND Psid=@p AND StoppedAt IS NULL",
+                    "@s", st.StoreId, "@p", st.Phone)) cmd.ExecuteNonQuery();
+            Set(c, st.Bid, "NextAt=DATEADD(MILLISECOND,@g,SYSUTCDATETIME())", "@g", gap);
         }
 
         static void Done(SqlConnection c, Step st, string msgId, WaException fail, Random rnd)
@@ -782,7 +958,7 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
                 using (var r = cmd.ExecuteReader())
                     while (r.Read()) bad.Add(new Dictionary<string, object> { { "phone", r["Phone"] }, { "name", r["Name"] as string ?? "" }, { "note", r["Note"] as string ?? "" }, { "channel", r["Channel"] } });
                 // how many went where (an offer can go to WhatsApp and Telegram together)
-                var byCh = new Dictionary<string, object> { { "wa", 0 }, { "tg", 0 } };
+                var byCh = new Dictionary<string, object> { { "wa", 0 }, { "tg", 0 }, { "fb", 0 } };
                 using (var cmd = Db.Cmd(c, "SELECT Channel, COUNT(*) FROM dbo.BcSends WHERE BroadcastId=@b GROUP BY Channel", "@b", id))
                 using (var r = cmd.ExecuteReader()) while (r.Read()) byCh[r.GetString(0)] = r.GetInt32(1);
                 d["channels"] = byCh;
@@ -822,6 +998,8 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
                 { "plan", PlanGate.Allows(c, s, Feature) }, { "service", WaAccount.HasService(s) },
                 // the store's Telegram bot: offers go out from it too («tg» audience)
                 { "telegram", bot != null && bot.Token != null }, { "telegramBot", bot != null ? bot.Username ?? "" : "" },
+                // the store's Facebook Page: offers on Messenger («fb») to who wrote in the last 24 hours; fbAll = everyone pulled from it
+                { "messenger", FbOn(c, s.Id) }, { "fbAll", FbAll(c, s.Id) },
                 { "whatsapp", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) }, { "cant", WaNotify.CantSend(c, s) ?? "" },
                 { "storeNumber", s.WaNumber ?? "" }, { "ownerPhone", s.OwnerPhone ?? "" },
                 { "limits", new Dictionary<string, object>(Pace(c)) { { "maxText", MaxText }, { "maxList", MaxList }, { "maxOffer", MaxPerOffer } } },
@@ -976,10 +1154,19 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
 
                     if (action == "count")
                     {
-                        var aud = Audiences(b);
-                        var to = aud.Count == 0 ? new List<Offers.Who>() : Offers.Pick(c, s, aud);
-                        int tgN = to.Count(w => w.Ch == Tg.Ch);
-                        Web.Json(res, 200, new Dictionary<string, object> { { "count", to.Count }, { "wa", to.Count - tgN }, { "tg", tgN } });
+                        var aud = Audiences(b); var keys = Keys(b);
+                        var to = aud.Count == 0 ? new List<Offers.Who>() : Offers.Pick(c, s, aud, keys);
+                        int tgN = to.Count(w => w.Ch == Tg.Ch), fbN = to.Count(w => w.Ch == Offers.FbCh);
+                        var d = new Dictionary<string, object> { { "count", to.Count }, { "wa", to.Count - tgN - fbN }, { "tg", tgN }, { "fb", fbN } };
+                        if (aud.Contains(Offers.Selected))
+                        {
+                            // of the ticked ones: who it reaches on each channel, and who it can't (Messenger out of its 24 hours, «وقف», no number)
+                            var sel = Offers.Pick(c, s, new[] { Offers.Selected }, keys);
+                            int selFb = sel.Count(w => w.Ch == Offers.FbCh), fbKeys = keys.Count(k => k.StartsWith("fb:"));
+                            d["picked"] = keys.Count; d["selWa"] = sel.Count - selFb; d["selFb"] = selFb;
+                            d["fbOut"] = fbKeys - selFb; d["waOut"] = keys.Count - fbKeys - (sel.Count - selFb);
+                        }
+                        Web.Json(res, 200, d);
                         return;
                     }
                     if (action == "test")
@@ -998,15 +1185,16 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
                     }
                     if (action == "create")
                     {
-                        var aud = Audiences(b);
+                        var aud = Audiences(b); var keys = Keys(b);
                         if (aud.Count == 0) { Web.Error(res, 400, "no_audience", "اختار العرض يروح لمين."); return; }
-                        var stop = Needs(c, s, aud);
+                        var stop = Needs(c, s, aud, keys);
                         if (stop != null) { Deny(res, c, s, stop); return; }
                         if (Offers.Active(c, s.Id).HasValue) { Web.Error(res, 409, "busy", "فيه عرض لسه بيتبعت. استنى لما يخلص، أو ألغي الباقي منه الأول."); return; }
                         string text; byte[] image; string type;
                         if (!Message(res, b, out text, out image, out type)) return;
-                        var to = Offers.Pick(c, s, aud);
-                        if (to.Count == 0) { Web.Error(res, 400, "nobody", "مفيش حد في اللي اخترته. اختار مجموعة تانية، أو ضيف أرقام لقايمتك."); return; }
+                        var to = Offers.Pick(c, s, aud, keys);
+                        if (to.Count == 0) { Web.Error(res, 400, "nobody", aud.Contains(Offers.Selected) || aud.Contains(Offers.FbCh)
+                            ? "مفيش حد العرض يقدر يوصله من اللي اخترتهم. زباين الماسنجر بيوصلهم بس لو كتبولك في آخر 24 ساعة." : "مفيش حد في اللي اخترته. اختار مجموعة تانية، أو ضيف أرقام لقايمتك."); return; }
                         if (to.Count > Offers.MaxPerOffer) { Web.Error(res, 400, "too_many", "العرض الواحد يروح لـ " + Offers.MaxPerOffer.ToString("N0") + " رقم بالكتير. اختار مجموعة أصغر."); return; }
                         if (!Web.Allow("offers-create:" + s.Id, 10, TimeSpan.FromDays(1))) { Web.Error(res, 429, "rate_limited", "بعت عروض كتير النهارده، كمّل بكرة."); return; }
                         Offers.Create(c, s, text, image, type, aud, to);
@@ -1081,6 +1269,22 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
             if (b.TryGetValue("audiences", out v) && v is System.Collections.IEnumerable && !(v is string))
                 foreach (var x in (System.Collections.IEnumerable)v) { var a = Convert.ToString(x); if (Offers.Audiences.Contains(a) && !list.Contains(a)) list.Add(a); }
             if (list.Contains("wa")) list.Remove("wa30");   // everyone on WhatsApp already has the last 30 days
+            if (Keys(b).Count > 0) list.Add(Offers.Selected);   // the customers ticked in «زبايني»
+            return list;
+        }
+
+        // «زبايني»: the ticked customers, their numbers and "fb:<psid>" for Messenger ones
+        static List<string> Keys(Dictionary<string, object> b)
+        {
+            object v; var list = new List<string>(); var seen = new HashSet<string>();
+            if (b.TryGetValue("keys", out v) && v is System.Collections.IEnumerable && !(v is string))
+                foreach (var x in (System.Collections.IEnumerable)v)
+                {
+                    var k = (Convert.ToString(x) ?? "").Trim();
+                    bool ok = k.StartsWith("fb:") ? k.Length > 3 && k.Length <= 23 && k.Substring(3).All(char.IsDigit) : k.Length >= 8 && k.Length <= 20 && Offers.Norm(k) != null;
+                    if (ok && seen.Add(k)) list.Add(k);
+                    if (list.Count >= Offers.MaxPerOffer) break;
+                }
             return list;
         }
 
@@ -1164,12 +1368,15 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
         // What stands in the way of sending: "plan", "telegram", "service", "whatsapp", or null (like GrowthHandler.Needs).
         // aud = who the offer goes to: WhatsApp's needs only when it goes to WhatsApp numbers, the bot only for «tg»; none = the
         // WhatsApp test message.
-        static string Needs(SqlConnection c, StoreInfo s, List<string> aud = null)
+        static string Needs(SqlConnection c, StoreInfo s, List<string> aud = null, List<string> keys = null)
         {
             if (!PlanGate.Allows(c, s, Offers.Feature)) return "plan";
             if (aud != null && aud.Any(Offers.IsGroup) && !PlanGate.Allows(c, s, Crm.GroupsFeature)) return "groups";
-            bool tg = aud != null && aud.Contains(Tg.Ch), wa = aud == null || aud.Any(a => a != Tg.Ch);
+            keys = keys ?? new List<string>();
+            bool tg = aud != null && aud.Contains(Tg.Ch), fb = aud != null && (aud.Contains(Offers.FbCh) || keys.Any(k => k.StartsWith("fb:"))),
+                 wa = aud == null || aud.Any(a => a != Tg.Ch && a != Offers.FbCh && a != Offers.Selected) || keys.Any(k => !k.StartsWith("fb:"));
             if (tg) { var bot = Tg.Link(c, s.Id); if (bot == null || bot.Token == null) return "telegram"; }
+            if (fb) { var page = MetaApp.Link(c, s.Id, MetaApp.Fb); if (page == null || page.Token == null || !page.Enabled) return "messenger"; }
             if (wa && !WaAccount.HasService(s)) return "service";
             if (wa && (string.IsNullOrEmpty(s.WaInstance) || string.IsNullOrEmpty(s.WaNumber))) return "whatsapp";
             return null;
@@ -1180,6 +1387,7 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
             if (stop == "plan") { PlanGate.Deny(res, c, s, Offers.Feature); return; }
             if (stop == "groups") { PlanGate.Deny(res, c, s, Crm.GroupsFeature); return; }
             if (stop == "telegram") { Web.Error(res, 400, "no_telegram", "اربط بوت التيليجرام بتاع متجرك الأول من صفحة «تيليجرام»، أو شيل «تيليجرام» من اللي العرض رايح لهم."); return; }
+            if (stop == "messenger") { Web.Error(res, 400, "no_messenger", "اربط صفحة الفيسبوك وشغّل المساعد عليها من «مسنجر وإنستجرام» الأول، أو شيل زباين الماسنجر من اللي العرض رايحلهم."); return; }
             if (stop == "service") { Web.Error(res, 400, "no_service", "العروض بتتبعت من رقم واتساب متجرك. فعّل خدمة الواتساب أو جدّدها من «باقتي» الأول."); return; }
             Web.Error(res, 400, "no_whatsapp", "اربط واتساب المتجر الأول من صفحة «واتساب»، عشان العروض تتبعت من رقمك.");
         }

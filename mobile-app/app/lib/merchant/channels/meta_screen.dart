@@ -263,7 +263,20 @@ class _MMetaScreenState extends State<MMetaScreen> {
           onChanged: (v) => _post('enable', {'enabled': v}, v ? 'المساعد رجع يرد على ${f.name} ✅' : 'المساعد وقف على ${f.name}', ch: ch),
         ),
         Text(stats.join(' · '), style: TextStyle(color: s.muted, fontSize: 13)),
+        // everyone who wrote to the Page before linking: in «زبايني» and «ابعت عرض» (MetaPull.cs; the web's L.pull line)
+        if (ch == 'fb' && l.mOrNull('pull') != null) Builder(builder: (context) {
+          final p = l.m('pull');
+          final t = p.i('count') > 0
+              ? '👥 ${fmt(p.i('count'))} زبون كلّموا صفحتك على الماسنجر${p.b('pulling') ? ' لحد دلوقتي، وبنكمّل سحب الباقي…' : '، في «زبايني» وتقدر تبعتلهم عرض'}'
+                  '${p.i('now') > 0 ? ' (${fmt(p.i('now'))} منهم كتبولك آخر 24 ساعة: العرض يوصلهم دلوقتي)' : ''}'
+              : p.b('pulling') ? '🔄 بنسحب الزباين اللي كلّموا صفحتك قبل كده…' : '👥 لسه مفيش زباين من الماسنجر.';
+          return Text('$t${p.s('note').isNotEmpty ? ' · ⚠️ ${p.s('note')}' : ''}', style: TextStyle(color: s.muted, fontSize: 13, height: 1.5));
+        }),
         Wrap(spacing: 8, runSpacing: 8, children: [
+          if (ch == 'fb' && l.mOrNull('pull') != null && !l.m('pull').b('pulling'))
+            BusyButton('🔄 اسحب زباين الصفحة تاني', ghost: true, onPressed: () => _post('pull', {}, 'بنسحبهم دلوقتي، وهيظهروا في «زبايني» ✅', ch: ch)),
+          if (ch == 'fb' && l.mOrNull('pull') != null && l.m('pull').i('count') > 0)
+            OutlinedButton(onPressed: () => goTo(context, '/m/crm'), child: const Text('👥 شوفهم في «زبايني»')),
           if (l.s('chatUrl').isNotEmpty) OutlinedButton(onPressed: () => openUrl(context, l.s('chatUrl')), child: Text(f.tryIt)),
           if (!l.b('subscribed')) BusyButton('🔄 جدّد الربط', ghost: true, onPressed: () => _post('resubscribe', {}, '✅ اتجدد', ch: ch)),
           BusyButton('إلغاء الربط', ghost: true, danger: true, onPressed: () async {

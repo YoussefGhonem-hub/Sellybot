@@ -372,6 +372,7 @@ namespace RiwaqChat
                     cmd.ExecuteNonQuery();
             }
             if (why == null) MerchantHello.Fire(storeId, ch == Fb ? "fb" : "ig");   // «مبروك الربط», once (MerchantHello.cs)
+            if (ch == Fb) MetaPull.Queue(storeId);   // everyone who wrote to the Page before: into «زبايني» and «ابعت عرض» (MetaPull.cs)
             return null;
         }
 
@@ -641,6 +642,13 @@ namespace RiwaqChat
                 if (text.Length == 0 && m.HasMedia && Inbox.SentPicture(c, s.Id, ch, chat)) return;   // a picture sent from SellyChat
                 Save(c, s.Id, ch, chat, false, text.Length > 0 ? text : "[ملف/صورة من المتجر]", "owner:" + (m.Mid ?? Guid.NewGuid().ToString("N")));
                 return;
+            }
+
+            // Messenger: kept for «زبايني» and the «📘 ماسنجر» audience (his own message opens the 24 hours), and «وقف» after an offer
+            if (ch == MetaApp.Fb)
+            {
+                Offers.FbSeen(c, s.Id, chat);
+                if (text.Length > 0 && Offers.FbStop(c, s, link, chat, text)) return;
             }
 
             // «ابعت عرض»: the answer to «تحب يوصلك جديدنا وعروضنا على الواتساب؟» (their number, or «لأ، شكرًا»)
@@ -1480,8 +1488,17 @@ ELSE
                 using (var c = Db.Open())
                 // the token and every message we kept from this account go (privacy.html#meta-delete)
                 using (var cmd = Db.Cmd(c, @"DELETE FROM dbo.MetaLinks WHERE StoreId=@s AND Channel=@ch; DELETE FROM dbo.MetaConnects WHERE StoreId=@s AND Channel=@ch;
-                    DELETE FROM dbo.MetaMessages WHERE StoreId=@s AND Channel IN (@ch, @cc);", "@s", s.Id, "@ch", ch, "@cc", ch == MetaApp.Fb ? MetaComments.Ch : ch))
+                    DELETE FROM dbo.MetaMessages WHERE StoreId=@s AND Channel IN (@ch, @cc); DELETE FROM dbo.MetaContacts WHERE StoreId=@s AND Channel=@ch;", "@s", s.Id, "@ch", ch, "@cc", ch == MetaApp.Fb ? MetaComments.Ch : ch))
                     cmd.ExecuteNonQuery();
+                Crm.Forget(s.Id);   // «زبايني» without its Messenger customers at once
+            }
+            else if (action == "pull")
+            {
+                // «🔄 اسحبهم تاني»: the Page's chats again, from the start
+                if (ch != MetaApp.Fb) { Web.Error(res, 400, "bad_request"); return false; }
+                using (var c = Db.Open()) if (MetaApp.Link(c, s.Id, ch) == null) { Web.Error(res, 400, "not_linked", "اربط صفحتك الأول."); return false; }
+                if (!Web.Allow("meta-pull:" + s.Id, 6, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "سحبت كتير في الساعة دي، استنى شوية."); return false; }
+                MetaPull.Queue(s.Id);
             }
             else if (action == "resubscribe")
             {
@@ -1532,6 +1549,7 @@ ELSE
                     one["link"] = new Dictionary<string, object> {
                         { "id", l.AccountId }, { "name", l.Name ?? "" }, { "enabled", l.Enabled }, { "subscribed", l.Subscribed }, { "status", l.Status ?? "" },
                         { "lastAt", l.LastAt.HasValue ? l.LastAt.Value.ToString("o") : null }, { "chatUrl", MetaApp.ChatUrl(l) }, { "tokenOk", l.Token != null } };
+                if (l != null && ch == MetaApp.Fb) ((Dictionary<string, object>)one["link"])["pull"] = MetaPull.State(c, s.Id);   // the Page's customers pulled so far
                 if (l != null && ch == MetaApp.Fb && MetaComments.Open(s))
                     ((Dictionary<string, object>)one["link"])["comments"] = new Dictionary<string, object>(MetaComments.Counts(c, s.Id)) { { "mode", l.Comments } };
                 using (var cmd = Db.Cmd(c, "SELECT Choices FROM dbo.MetaConnects WHERE StoreId=@s AND Channel=@ch AND ExpiresAt > SYSUTCDATETIME()", "@s", s.Id, "@ch", ch))

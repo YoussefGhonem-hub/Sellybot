@@ -21,7 +21,8 @@ final crmRoutes = <RouteBase>[
   mTop('/m/crm/:id', (s) => CustomerScreen(key: ValueKey(s.pathParameters['id']), phone: s.pathParameters['id'] ?? '')),
   mTop('/m/customer', (s) => CustomerScreen(key: ValueKey('p${qp(s, 'phone')}'), phone: qp(s, 'phone'))),
   mTop('/m/offers', (s) => const OffersScreen()),
-  mTop('/m/offers/new', (s) => OfferNewScreen(group: qp(s, 'group'))),
+  // extra: the customers ticked in «زبايني» (their numbers, "fb:<id>" for Messenger)
+  mTop('/m/offers/new', (s) => OfferNewScreen(group: qp(s, 'group'), keys: s.extra is List ? (s.extra as List).map((e) => '$e').toList() : const [])),
   mTop('/m/offers/:id', (s) => OfferScreen(id: idOf(s))),
 ];
 

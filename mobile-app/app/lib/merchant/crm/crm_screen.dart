@@ -15,6 +15,7 @@ import '../../core/me.dart';
 import '../../ui/kit.dart';
 import '../../ui/shell.dart' show TabBack;
 import 'common.dart';
+import 'offers_common.dart';
 import 'crm_tools.dart';
 
 class CrmScreen extends StatefulWidget {
@@ -29,7 +30,9 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
   Json? cr;
   List<Json> rows = [];
   int page = 0, seq = 0, polls = 0, searchGen = 0;
-  late String g = widget.group, m = '', q = '', sort = 'recent';
+  late String g = widget.group, m = '', q = '', sort = 'recent', ch = '';
+  /// the ticked customers (the web's crSel): numbers, and `fb:<id>` for Messenger; kept across pages until sent or cleared
+  final sel = <String>{};
   Object? error;
   bool moreBusy = false, guideOpen = false, alertBusy = false, away = false;
   Timer? pollT, qT;
@@ -78,6 +81,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
         if (m.isNotEmpty) 'm': m,
         if (q.isNotEmpty) 'q': q,
         if (sort != 'recent') 'sort': sort,
+        if (ch.isNotEmpty) 'ch': ch,
         ...extra,
       };
 
@@ -140,6 +144,27 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
       q = '';
     });
     _load();
+  }
+
+  /// «حدد الكل»: everyone the filters show, every page
+  Future<void> _selectAll() async {
+    try {
+      final r = asJson(await Api.I.get('customers.ashx', q: _qs({'keys': '1'})));
+      if (!mounted) return;
+      final k = r.ss('keys');
+      setState(() => sel.addAll(k));
+      toast(context, 'اتحدد ${custN(k.length)} ✓');
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
+  /// «📣 ابعتلهم رسالة»: «ابعت عرض» with the ticked ones, each on their own channel (WhatsApp, or Messenger in its 24 hours)
+  Future<void> _sendSel() async {
+    if (sel.isEmpty) return;
+    bcSelSent = false;
+    await context.push('/m/offers/new', extra: sel.toList());
+    if (bcSelSent && mounted) setState(sel.clear);
   }
 
   Future<void> _open(String phone) async {
@@ -221,6 +246,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
     return SbPage(
       leading: leading,
       title: '👥 زبايني',
+      fab: sel.isEmpty || !Me.I.can('broadcast') ? null : FloatingActionButton.extended(onPressed: _sendSel, icon: const Text('📣', style: TextStyle(fontSize: 18)), label: Text('ابعت لـ ${custN(sel.length)}')),
       actions: [
         IconButton(tooltip: 'ضيف زبون', onPressed: _add, icon: const Icon(Icons.person_add_alt_1_rounded)),
         IconButton(tooltip: 'المزيد', onPressed: _menu, icon: const Icon(Icons.more_horiz_rounded)),
@@ -290,7 +316,8 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
           _How('الأوردرات:', 'من Shopify (آخر 60 يوم، وبعدها كل جديد) ومن EasyOrders (من يوم الربط)، ومن أي ملف ترفعه أو أوردر تسجّله بإيدك.'),
           _How('اتسلم ولا رجع:', 'زي ما متجرك أو شركة الشحن بتبلّغ. ولو مابلّغوش، غيّر الحالة إنت من ملف الزبون، وهتفضل زي ما كتبتها.'),
           _How('باقي الملف:', 'كلامه على الواتساب (آخر 60 يوم)، والسلات اللي سابها، و«بلّغني لما يرجع»، والعروض اللي بعتهاله.'),
-          _How('اللي كلّمك على المسنجر أو الإنستجرام أو تيليجرام أو شات موقعك', 'بيظهر هنا لما يسيب رقمه.'),
+          _How('المسنجر:', 'أول ما تربط صفحتك، كل اللي كلّموها قبل كده بيظهروا هنا بعلامة 📘، وكل جديد بيكلّمها. وتقدر تبعتلهم عرض لو كتبولك في آخر 24 ساعة (شرط فيسبوك).'),
+          _How('اللي كلّمك على الإنستجرام أو تيليجرام أو شات موقعك', 'بيظهر هنا لما يسيب رقمه.'),
           _How('زباينك ليك إنت بس:', 'محدش من التجار التانيين بيشوفهم، وتقدر تمسح بيانات أي زبون من ملفه.'),
         ]),
       ),
@@ -476,8 +503,22 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
           ),
         ),
       ]),
+      // the channel: everyone, the ones with a number, the Messenger ones (MetaPull.cs pulls them from the Page)
+      if (c.i('fbAll') > 0 || ch.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        _Pick(
+          label: ch == 'fb' ? '📘 زباين الماسنجر (${fmt(c.i('fbAll'))})' : ch == 'wa' ? 'اللي ليهم رقم' : 'كل الزباين',
+          onTap: () async {
+            final v = await pickFrom<String>(context, title: 'القناة', items: ['', 'wa', 'fb'], selected: ch,
+                label: (k) => k == 'fb' ? '📘 زباين الماسنجر (${fmt(c.i('fbAll'))})' : k == 'wa' ? 'اللي ليهم رقم' : 'كل الزباين');
+            if (v == null || v == ch) return;
+            setState(() => ch = v);
+            _load();
+          },
+        ),
+      ],
       Builder(builder: (context) {
-        final f = g.isNotEmpty || m.isNotEmpty || q.isNotEmpty;
+        final f = g.isNotEmpty || m.isNotEmpty || q.isNotEmpty || ch.isNotEmpty;
         final t = (f ? (c.i('total') > 0 ? custN(c.i('total')) : '') : custN(c.i('total'))) + (c.b('pulling') ? ' · 🔄 بنسحب أوردراتك من Shopify…' : '');
         return t.isEmpty ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(top: 10), child: Text(t, style: TextStyle(color: s.muted, fontSize: 13)));
       }),
@@ -519,8 +560,21 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
         actions: [OutlinedButton(onPressed: _clear, child: const Text('اعرض كل زباينك'))],
       ));
     } else {
+      // «تحديد الكل»: this page, or everyone the filters show
+      if (Me.I.can('broadcast')) {
+        final open = rows.where((r) => !r.b('stopped')).map((r) => r.s('phone')).toList();
+        final all = open.isNotEmpty && open.every(sel.contains);
+        out.add(Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, children: [
+          Checkbox(value: all, onChanged: open.isEmpty ? null : (v) => setState(() => v == true ? sel.addAll(open) : sel.removeAll(open))),
+          Text('حدد اللي ظاهرين', style: TextStyle(color: Sb.of(context).muted)),
+          if (c.i('total') > rows.length) TextButton(onPressed: _selectAll, child: Text('حدد الكل (${custN(c.i('total'))})')),
+          if (sel.isNotEmpty) TextButton(onPressed: () => setState(sel.clear), child: Text('إلغاء التحديد (${fmt(sel.length)})')),
+        ]));
+      }
       for (final r in rows) {
-        out.add(_Row(r: r, group: g, onTap: () => _open(r.s('phone'))));
+        final k = r.s('phone');
+        out.add(_Row(r: r, group: g, onTap: () => _open(k), picked: Me.I.can('broadcast') ? sel.contains(k) : null,
+            onPick: (v) => setState(() => v ? sel.add(k) : sel.remove(k))));
       }
     }
     return out;
@@ -617,7 +671,9 @@ class _Row extends StatelessWidget {
   final Json r;
   final String group;
   final VoidCallback onTap;
-  const _Row({required this.r, required this.group, required this.onTap});
+  final bool? picked;   // null: no ticking (no «ابعت عرض» in the plan)
+  final ValueChanged<bool>? onPick;
+  const _Row({required this.r, required this.group, required this.onTap, this.picked, this.onPick});
 
   List<Widget> _badges() {
     final out = <Widget>[];
@@ -639,20 +695,25 @@ class _Row extends StatelessWidget {
     final ch = r.ss('ch').map((k) => crChannels[k] ?? '').join();
     final b = _badges();
     final kept = r.i('kept') > 0;
+    final fb = r.b('fb');   // a Messenger customer: no number, an offer reaches him until fbUntil
+    final fbLine = r.b('stopped') ? 'بعت «وقف»' : r.s('fbUntil').isNotEmpty ? 'يوصله عرض لحد ${crTime(r.s('fbUntil'))}' : 'عدّى 24 ساعة على آخر رسالة منه';
     return CardBox(
       onTap: onTap,
-      border: r.s('risk').isNotEmpty ? s.err.withValues(alpha: .45) : null,
-      padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 4, 12),
+      border: picked == true ? s.brand : r.s('risk').isNotEmpty ? s.err.withValues(alpha: .45) : null,
+      padding: EdgeInsetsDirectional.fromSTEB(picked == null ? 12 : 2, 12, 4, 12),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (picked != null)
+          Checkbox(value: picked, onChanged: r.b('stopped') ? null : (v) => onPick?.call(v == true)),
         CrAvatar(name, phone, size: 40),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            name.isNotEmpty
-                ? Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))
+            name.isNotEmpty || fb
+                ? Text(name.isNotEmpty ? name : 'زبون من الماسنجر', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))
                 : Ltr(localPhone(phone), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
             const SizedBox(height: 2),
-            Text.rich(
+            if (fb) Text('📘 ماسنجر · $fbLine', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: s.muted, fontSize: 12.5))
+            else Text.rich(
               TextSpan(children: [
                 name.isNotEmpty ? WidgetSpan(alignment: PlaceholderAlignment.baseline, baseline: TextBaseline.alphabetic, child: Ltr(localPhone(phone), style: TextStyle(color: s.muted, fontSize: 12.5))) : const TextSpan(text: 'من غير اسم'),
                 if (r.s('city').isNotEmpty) TextSpan(text: ' · ${r.s('city')}'),
@@ -677,11 +738,14 @@ class _Row extends StatelessWidget {
             ],
           ]),
         ),
-        IconButton(
-          tooltip: 'كلّمه على الواتساب',
-          onPressed: () => openWhatsApp(context, phone),
-          icon: const Text('💬', style: TextStyle(fontSize: 20)),
-        ),
+        if (fb)
+          const Padding(padding: EdgeInsets.all(12), child: Text('📘', style: TextStyle(fontSize: 20)))
+        else
+          IconButton(
+            tooltip: 'كلّمه على الواتساب',
+            onPressed: () => openWhatsApp(context, phone),
+            icon: const Text('💬', style: TextStyle(fontSize: 20)),
+          ),
       ]),
     );
   }
