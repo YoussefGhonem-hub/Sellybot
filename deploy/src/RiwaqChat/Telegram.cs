@@ -431,7 +431,7 @@ namespace RiwaqChat
             {
                 await Task.Delay(Debounce, ct);
                 // the database in short steps, never while waiting on the network (see WhatsAppBot.Reply)
-                List<MetaBot.Row> rows; StoreInfo s; TgLink link; List<ChatHandler.ExtraTool> extra;
+                List<MetaBot.Row> rows; StoreInfo s; TgLink link; List<ChatHandler.ExtraTool> extra; string nd = null;
                 using (var c = Db.Open())
                 {
                     rows = MetaBot.Recent(c, storeId, Tg.Ch, chat);
@@ -450,6 +450,20 @@ namespace RiwaqChat
                     try { EasyOrders.RefreshIfOld(s); WooCommerce.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
                     extra = new List<ChatHandler.ExtraTool>();
                     if (Handoff.On(c, s)) extra.Add(Handoff.Tool(s, Tg.Ch, chat));   // the customer's number isn't known here: the assistant asks for it
+                    // nothing to answer from yet (NoData.cs): one polite line instead of the assistant, once a day per chat, and the owner told
+                    if (NoData.Empty(c, s))
+                    {
+                        nd = NoData.Text(s);
+                        if (rows.Any(x => !x.Customer && x.Body == nd && x.At > DateTime.UtcNow.AddHours(-20))) { return; }
+                        NoData.Tell(c, s, Tg.Ch, chat, "تيليجرام", rows[0].Body);
+                    }
+                }
+                if (nd != null)
+                {
+                    long? said; using (var c = Db.Open()) said = MetaBot.Save(c, s.Id, Tg.Ch, chat, false, nd, null);
+                    try { await Send(link.Token, chat, nd); }
+                    catch (TgException) { if (said.HasValue) using (var c = Db.Open()) using (var cmd = Db.Cmd(c, "DELETE FROM dbo.MetaMessages WHERE Id=@id", "@id", said.Value)) cmd.ExecuteNonQuery(); }
+                    return;
                 }
                 try { await Tg.Call(link.Token, "sendChatAction", new { chat_id = chat, action = "typing" }); } catch (TgException) { }
 
@@ -495,6 +509,7 @@ namespace RiwaqChat
                 {
                     if (failed != null && mine.HasValue) using (var cmd = Db.Cmd(c, "DELETE FROM dbo.MetaMessages WHERE Id=@id", "@id", mine.Value)) cmd.ExecuteNonQuery();
                     if (!blocked) Tg.SetStatus(c, s.Id, failed);   // a customer who blocked the bot isn't the owner's problem
+                    if (failed == null) SellyAds.Answered(s.Id, Tg.Ch);   // FirstBotReply
                     if (new Random().Next(200) == 0) using (var cmd = Db.Cmd(c, "DELETE TOP (5000) FROM dbo.MetaMessages WHERE CreatedAt < DATEADD(DAY,-60,SYSUTCDATETIME())")) cmd.ExecuteNonQuery();
                 }
             }

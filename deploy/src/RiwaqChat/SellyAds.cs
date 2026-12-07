@@ -22,7 +22,7 @@
 // LinkChannel and FirstBotReply (the ads person, 2026-12-07: «التتبع بيحسب اللي اختار الباقة المجانية بس، فالإعلانات بتتعلم تجيب ناس بتسجل
 // مش ناس بتستخدم البوت»): two custom events, once per account each, from the server (Activations, the same lane) and then from the page
 // (PageAct, the same ids sb-link-<id> / sb-reply-<id>): the first channel linked (WhatsApp, Messenger, Instagram, Telegram), and the first
-// time the assistant answered a real customer (WhatsApp, Messenger, Instagram, or the chat on the owner's own website). The ads person
+// time the assistant answered a real customer (WhatsApp, Messenger, Instagram, Telegram, or the chat on the owner's own website). The ads person
 // makes a custom conversion from either one and optimises on it.
 // When the sign-up left no _fbp/_fbc (the pixel hadn't loaded yet), the owner's next visit to the dashboard fills them in (Cookies).
 // The browser's copy of StartTrial (the marketer, 2026-12-01: Test Events must show it from Browser AND Server): dashboard.html asks
@@ -63,7 +63,8 @@ IF COL_LENGTH('dbo.Stores', 'AdBotAt') IS NULL ALTER TABLE dbo.Stores ADD AdBotA
 IF COL_LENGTH('dbo.Stores', 'AdSubAt') IS NULL ALTER TABLE dbo.Stores ADD AdSubAt DATETIME2 NULL;
 IF COL_LENGTH('dbo.Stores', 'AdTrialPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdTrialPxAt DATETIME2 NULL;
 IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSubPxAt DATETIME2 NULL;
-IF COL_LENGTH('dbo.Stores', 'AdLinkAt') IS NULL ALTER TABLE dbo.Stores ADD AdLinkAt DATETIME2 NULL, AdLinkPxAt DATETIME2 NULL, AdReplyAt DATETIME2 NULL, AdReplyPxAt DATETIME2 NULL;";
+IF COL_LENGTH('dbo.Stores', 'AdLinkAt') IS NULL ALTER TABLE dbo.Stores ADD AdLinkAt DATETIME2 NULL, AdLinkPxAt DATETIME2 NULL, AdReplyAt DATETIME2 NULL, AdReplyPxAt DATETIME2 NULL;
+IF COL_LENGTH('dbo.Stores', 'AdAnsAt') IS NULL ALTER TABLE dbo.Stores ADD AdAnsAt DATETIME2 NULL, AdAnsKind NVARCHAR(4) NULL;";
         const string PlanUrl = "https://sellybot.online/dashboard.html#plan";   // «💎 باقتي», where the owner asks for a plan and pays
         public static void Ensure(SqlConnection c) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); }
 
@@ -260,6 +261,15 @@ IF COL_LENGTH('dbo.Stores', 'AdLinkAt') IS NULL ALTER TABLE dbo.Stores ADD AdLin
             try { using (var c = Db.Open()) using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdBotAt=SYSUTCDATETIME() WHERE Id=@s AND AdBotAt IS NULL", "@s", storeId)) cmd.ExecuteNonQuery(); }
             catch (Exception ex) { BotSeen.TryRemove(storeId, out _); Log.Error(ex); }
         }
+        // the assistant's answer went out on a channel (WhatsApp.cs, Meta.cs, Telegram.cs): the first one is kept, once per store
+        // (kind wa / fb / ig / tg), for FirstBotReply; every store, a cheap write once (the ads only read web sign-ups' stores)
+        static readonly System.Collections.Concurrent.ConcurrentDictionary<int, bool> AnsSeen = new System.Collections.Concurrent.ConcurrentDictionary<int, bool>();
+        public static void Answered(int storeId, string kind)
+        {
+            if (!AnsSeen.TryAdd(storeId, true)) return;
+            try { using (var c = Db.Open()) using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdAnsAt=SYSUTCDATETIME(), AdAnsKind=@k WHERE Id=@s AND AdAnsAt IS NULL", "@s", storeId, "@k", kind)) cmd.ExecuteNonQuery(); }
+            catch (Exception ex) { AnsSeen.TryRemove(storeId, out _); Log.Error(ex); }
+        }
         class Due { public int Id; public string Email, Phone, Ip, Ua, Fbp, Fbc, Url; }
         public static async Task Trials(SqlConnection c, CancellationToken ct)
         {
@@ -385,14 +395,10 @@ IF COL_LENGTH('dbo.Stores', 'AdLinkAt') IS NULL ALTER TABLE dbo.Stores ADD AdLin
     UNION ALL SELECT m.Channel, m.CreatedAt FROM dbo.MetaLinks m WHERE m.StoreId=s.Id AND m.Enabled=1
     UNION ALL SELECT 'tg', t.CreatedAt FROM dbo.TgLinks t WHERE t.StoreId=s.Id AND t.Enabled=1
     UNION ALL SELECT 'wa', SYSUTCDATETIME() WHERE ISNULL(s.WaNumber, '') <> '') x ORDER BY x.At) a";
-        // the first answer to a customer: a message to them after one from them in the same chat (WhatsApp, Messenger/Instagram, not the
-        // owner's own by-hand answers there), or the chat on the owner's own website (AdBotAt)
-        const string FirstReply = @"(SELECT TOP 1 y.K, y.At FROM (
-    SELECT 'wa' AS K, MIN(w.CreatedAt) AS At FROM dbo.WaMessages w WHERE w.StoreId=s.Id AND w.FromCustomer=0
-      AND EXISTS (SELECT 1 FROM dbo.WaMessages q WHERE q.StoreId=s.Id AND q.ChatId=w.ChatId AND q.FromCustomer=1 AND q.Id < w.Id)
-    UNION ALL SELECT m.Channel, MIN(m.CreatedAt) FROM dbo.MetaMessages m WHERE m.StoreId=s.Id AND m.FromCustomer=0 AND m.MsgId IS NULL
-      AND EXISTS (SELECT 1 FROM dbo.MetaMessages q WHERE q.StoreId=s.Id AND q.Channel=m.Channel AND q.ChatId=m.ChatId AND q.FromCustomer=1 AND q.Id < m.Id) GROUP BY m.Channel
-    UNION ALL SELECT 'web', s.AdBotAt) y WHERE y.At IS NOT NULL ORDER BY y.At) a";
+        // the first answer to a customer: the assistant's own answer sent on WhatsApp, Messenger, Instagram or Telegram (AdAnsAt, stamped
+        // where it was sent: Answered), or the chat on the owner's own website (AdBotAt). Order confirmations, offers, the owner's own
+        // answers and NoData's «هنرد عليك بنفسنا» aren't answers and leave no stamp.
+        const string FirstReply = @"(SELECT TOP 1 y.K, y.At FROM (SELECT s.AdAnsKind AS K, s.AdAnsAt AS At UNION ALL SELECT 'web', s.AdBotAt) y WHERE y.At IS NOT NULL ORDER BY y.At) a";
         class Act : Due { public string Kind; public DateTime At; }
         static Dictionary<string, object> ActEvent(string name, string eid, Act d)
         {

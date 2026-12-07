@@ -2467,6 +2467,28 @@
   .gd-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:12px 18px 18px;border-top:1px solid var(--line)}
   .gd-foot a{font-weight:700;text-decoration:none}
   @media (max-width:560px){.gd-head{padding:16px}.gd-head b{font-size:17px}.gd-body{padding:12px 12px 4px}.gd-step{padding:12px;gap:10px}.gd-foot{padding:10px 12px 14px}}
+  /* «خطوة واحدة» (the ads report, 2026-12-07: «مفيش خطوة واضحة بعد التسجيل»; the user picked link first): one next step at a time,
+     in the «ابدأ هنا» window and at the top of the home page (nextOne / oneHtml) */
+  .gd-one{border:1.5px solid color-mix(in srgb,var(--brand) 45%,var(--line));border-radius:18px;padding:16px;background:color-mix(in srgb,var(--brand) 5%,var(--card));animation:newsIt .45s both;margin-bottom:10px}
+  .gd-one .gd-k{display:inline-block;font-size:12.5px;font-weight:800;color:var(--brand);margin-bottom:4px}
+  .gd-one h3{margin:0 0 6px;font-size:19px;line-height:1.45}
+  .gd-one>p{margin:0 0 12px;color:var(--muted);font-size:14px;line-height:1.75}
+  .gd-row{display:flex;gap:14px;align-items:flex-start}
+  .gd-vid{flex:none;width:150px;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:#111;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+  .gd-vid video{width:100%;height:100%;object-fit:cover;display:block}
+  .gd-ways{flex:1;display:grid;gap:8px;min-width:0;align-content:start}
+  .gd-way{display:flex;align-items:center;gap:10px;text-align:start;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;text-decoration:none;box-sizing:border-box}
+  .gd-way:hover{border-color:var(--brand)}
+  .gd-way.main{background:var(--brand);border-color:var(--brand);color:#fff}
+  .gd-way i{font-style:normal;font-size:20px;flex:none;line-height:1}
+  .gd-way b{display:block;font-size:14.5px;line-height:1.4}.gd-way small{display:block;font-size:12.5px;opacity:.85;line-height:1.5}
+  .gd-safe{margin:12px 0 0;font-size:13px;line-height:1.7;padding:9px 11px;border-radius:12px;background:color-mix(in srgb,#1f9d55 9%,var(--card));color:var(--ink)}
+  .gd-then{margin-top:10px;font-size:13px;color:var(--muted);line-height:1.7}.gd-then a{color:var(--brand);font-weight:700}
+  .gd-help{display:inline-block;margin-top:8px;font-size:13px;color:var(--brand);font-weight:700;text-decoration:none}
+  .hm-next .gd-one{margin:0;padding:18px 20px}
+  .hm-next .gd-ways{max-width:520px}.hm-next .gd-one>p{max-width:760px}
+  @media (max-width:560px){.hm-next{order:-3}}   /* phones reorder the home (.hm-hero -3, .hm-stats -2): the step right after the greeting */
+  @media (max-width:560px){.gd-row{flex-direction:column}.gd-ways{order:-1;width:100%}.gd-vid{width:170px;margin:0 auto}.gd-one{padding:14px}}
 
   /* Messenger + Instagram not linked yet: once a day (mpPop), with the store's data first */
   .mp-card{width:100%;max-width:480px;border-radius:24px;background:var(--card);border:1px solid var(--line);box-shadow:0 30px 80px rgba(30,15,5,.35);overflow:hidden;animation:newsIn .5s cubic-bezier(.2,.9,.3,1.15)}
@@ -2875,6 +2897,9 @@
         <div class="hm-ph-body" id="hmChat"></div>
       </div>
     </div>
+
+    <!-- «خطوة واحدة»: the next step (link first, then the products), the same as the «ابدأ هنا» window (nextOne / oneHtml) -->
+    <div class="hm-next hm-rv in" id="hmNext" hidden></div>
 
     <div class="hm-stats">
       <div class="hm-stat hm-rv" style="--d:0s"><div class="ic">💬</div><b id="hmMsgs">٠</b><small>رسالة رد عليها المساعد الشهر ده</small></div>
@@ -5945,16 +5970,18 @@
     var where = [waL && "واتساب", lkd.fb && "ماسنجر", lkd.ig && "إنستجرام", lkd.tg && "تيليجرام", siteL && "موقعك"].filter(Boolean);
     var half = !why && (!dataL || !where.length);
     $("hmLive").classList.toggle("off", !!why); $("hmLive").classList.toggle("half", half);
+    // link first, then the products (2026-12-07, the user's pick): until it knows the store it greets the customer and tells the owner (NoData.cs)
     $("hmLiveT").innerHTML = why ? "المساعد واقف: " + esc(why) + (me.status === "active" ? ' · <a data-home-tab="plan">جدّده من «باقتي» ←</a>' : "")
-      : !dataL ? 'المساعد لسه مايعرفش حاجة عن متجرك · <a data-home-tab="data">ضيف داتا متجرك ←</a>'
-      : !where.length ? 'المساعد عارف متجرك، ولسه مش مربوط بأي قناة · <a data-home-tab="wa">اربطه بالواتساب ←</a>'
+      : !where.length ? 'المساعد لسه مش مربوط بأي قناة · <a data-home-tab="' + (navOn("wa") ? "wa" : "social") + '">اربطه ←</a>'
+      : !dataL ? "المساعد مربوط على " + where.join(" و") + '، ولسه مايعرفش منتجاتك (بيرحّب بالزباين ويبلّغك) · <a data-home-tab="data">ابعتله منتجاتك ←</a>'
       : "المساعد شغال وبيرد على زباينك على " + where.join(" و");
     $("hmLiveT").querySelectorAll("[data-home-tab]").forEach(function (a) { a.onclick = function () { go(a.dataset.homeTab); }; });
     // the main button follows the state (the CRO review: always «جرّب شاتك», even with nothing to answer from): no data → «علّم مساعدك»
     // (+ files on Sellybot's WhatsApp), data but no channel → try it + «اربط الواتساب», else try it
-    var noData = !why && !dataL, noCh = !why && dataL && !where.length;
-    $("hmDataGo").className = "btn" + (noData ? "" : " ghost"); $("hmOpenChat").className = "btn" + (noData ? " ghost" : "");
+    var noCh = !why && !where.length, noData = !why && !noCh && !dataL;
+    $("hmDataGo").className = "btn" + (noData ? "" : " ghost"); $("hmOpenChat").className = "btn" + (noData || noCh ? " ghost" : "");
     $("hmDataGo").style.order = noData ? -2 : 0;
+    $("hmWaGo").className = "btn" + (noCh ? "" : " ghost"); $("hmWaGo").style.order = noCh ? -3 : 0;
     $("hmFilesWa").hidden = !(noData && me.filesWa); $("hmFilesWa").style.order = -1;
     if (me.filesWa) $("hmFilesWa").href = "https://wa.me/" + me.filesWa + "?text=" + encodeURIComponent("عايز أبعت ملفات لمساعد متجري «" + (me.name || "") + "»");
     $("hmWaGo").hidden = !noCh || !navOn("wa");
@@ -6003,11 +6030,15 @@
     if ($("hmChip-telegram")) chip("telegram", lk.tg ? "ok" : "", lk.tg ? "✓ البوت شغال" : "اعمل بوت متجرك");
     if ($("hmChip-customers") && !$("hmChip-customers").textContent) chip("customers", "", "👥 شوف زباينك");
     chip("plan", pl.name && !pl.expired ? "ok" : "", pl.name ? (pl.expired ? "⛔ جدّدها" : "✓ " + pl.name) : "تجربة مجانية");
-    var next = !hasData ? "data" : !origins ? "chat-home" : null;
+    var next = !(wa || lk.fb || lk.ig || lk.tg || origins) ? (navOn("wa") ? "wa" : "social") : !hasData ? "data" : null;
     document.querySelectorAll("#hmTiles .hm-tile").forEach(function (t) { t.classList.toggle("next", t.dataset.homeTab === next); });
     // the desktop app box
     $("hmInApp").hidden = !IN_APP; $("hmAppGet").hidden = IN_APP || !homeWin(); $("hmNotWin").hidden = IN_APP || homeWin();
     if (current === "home") $("hmLeftBar").style.width = $("hmLeftBar").dataset.w + "%";
+    // «خطوة واحدة»: the next step under the greeting (drawn again only when it changes, so the video doesn't restart)
+    var one = nextOne(), nx = $("hmNext");
+    if (nx.dataset.k !== (one || "")) { nx.dataset.k = one || ""; nx.innerHTML = one ? oneHtml(one) : ""; if (one) oneWire(nx); }
+    nx.hidden = !one;
   }
 
   function homeShow() {
@@ -11440,6 +11471,46 @@
       shop: !!(sh && sh.status === "live"), shopStatus: sh ? sh.status || "" : "" };
   }
   function gdDone(g) { return g.data && g.link && (g.shop || !navOn("shop")); }
+  // ---- «خطوة واحدة» (the ads report, 2026-12-07; the user picked link first): no channel yet → «اربط صفحتك أو رقمك» with a 15-second
+  // video; linked but the assistant knows nothing → «ابعتله منتجاتك»; both → nothing (the full list stays in «ابدأ هنا»)
+  function nextOne() {
+    if (!me || me.isAdmin || me.lock) return null;
+    var g = gdState(), site = (me.allowedOrigins || "").split(",").filter(Boolean).length > 0;
+    if (!g.link && !site) return navOn("wa") || navOn("social") || navOn("telegram") ? "link" : null;
+    return g.data ? null : "data";
+  }
+  function oneHtml(kind) {
+    function way(main, ic, title, sub, attr) { return '<button type="button" class="gd-way' + (main ? " main" : "") + '" ' + attr + '><i aria-hidden="true">' + ic + '</i><span><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : "") + '</span></button>'; }
+    // Sellybot's own number with «ظبطهولي» alone: TrialCalls.cs answers it and puts the store on the team's call list
+    var helpTo = me.filesWa ? "https://wa.me/" + me.filesWa + "?text=" + encodeURIComponent("ظبطهولي") : waLink("ظبطهولي 🙋 عايز حد يظبطلي متجر «" + (me.name || "") + "» معايا");
+    var help = '<a class="gd-help" target="_blank" rel="noopener" href="' + esc(helpTo) + '">📞 عايز حد يظبطهولك معاك في 5 دقايق؟ كلّمنا</a>';
+    if (kind === "link") {
+      var wa = navOn("wa"), soc = navOn("social");
+      var ways = (wa ? way(true, "📱", "اربط رقم الواتساب", "تمسح كود من موبايلك، وخلاص", 'data-one-tab="wa"') : "") +
+        (soc ? way(!wa, "💬", "اربط صفحة فيسبوك أو إنستجرام", "المساعد يرد على رسايل صفحتك", 'data-one-tab="social"') : "") +
+        (navOn("telegram") ? way(!wa && !soc, "✈️", "تيليجرام", "بوت باسم متجرك", 'data-one-tab="telegram"') : "");
+      return '<div class="gd-one" data-one="link"><span class="gd-k">الخطوة الجاية</span><h3>🔗 اربط صفحتك أو رقمك</h3>' +
+        '<p>عشان المساعد يبدأ يرد على زباينك لوحده، ليل ونهار. الربط بياخد دقيقتين.</p>' +
+        '<div class="gd-row">' + (wa ? '<div class="gd-vid"><video src="reels/link-wa.mp4" poster="reels/link-wa.jpg" muted loop playsinline preload="none" controls aria-label="فيديو: ربط الواتساب في 15 ثانية"></video></div>' : "") +
+        '<div class="gd-ways">' + ways + '</div></div>' +
+        '<p class="gd-safe">🛡️ لسه مابعتّش منتجاتك؟ عادي. لحد ما تبعتها، المساعد مش هيألّف أسعار: هيرحّب بالزبون ويقوله إنكم هتردوا عليه، ويبلّغك على طول.</p>' +
+        '<div class="gd-then">وبعدها: <b>📦 ابعتله منتجاتك</b>، ملف Excel أو PDF، أو على الواتساب.</div>' + help + '</div>';
+    }
+    var sys = [["shopify", "Shopify"], ["easyorders", "EasyOrders"], ["woocommerce", "WooCommerce"]].filter(function (x) { return navOn(x[0]); });
+    var ways2 = way(true, "📄", "ارفع ملف منتجاتك وأسعارك", "Excel أو PDF أو Word، والمساعد يتعلّم منه في دقيقة", 'data-one-tab="data"') +
+      (me.filesWa ? '<a class="gd-way" target="_blank" rel="noopener" href="https://wa.me/' + me.filesWa + "?text=" + encodeURIComponent("عايز أبعت ملفات لمساعد متجري «" + (me.name || "") + "»") +
+        '"><i aria-hidden="true">📲</i><span><b>ابعت الملف على الواتساب</b><small>من موبايلك لرقم Sellybot، ويتضاف على طول</small></span></a>' : "") +
+      way(false, "✍️", "اكتبهم بإيدك", "اسم المنتج وسعره، والشحن ومواعيدك", 'data-one-tab="data"');
+    return '<div class="gd-one" data-one="data"><span class="gd-k">✓ اتربطت · فاضل خطوة</span><h3>📦 ابعتله منتجاتك وأسعارك</h3>' +
+      '<p>عشان المساعد يرد هو على زباينك بالأسعار والمقاسات والشحن. دلوقتي بيرحّب بيهم ويقولهم إنكم هتردوا عليهم، ويبلّغك.</p>' +
+      '<div class="gd-ways">' + ways2 + '</div>' +
+      (sys.length ? '<div class="gd-then">عندك متجر على ' + sys.map(function (x) { return '<a href="#" data-one-tab="' + x[0] + '">' + x[1] + '</a>'; }).join(" أو ") + '؟ اربطه ومنتجاتك تيجي لوحدها.</div>' : "") + help + '</div>';
+  }
+  function oneWire(root, after) {
+    root.querySelectorAll("[data-one-tab]").forEach(function (b) { b.onclick = function (e) { e.preventDefault(); if (after) after(); go(b.dataset.oneTab); }; });
+    var v = root.querySelector(".gd-vid video");
+    if (v && !reduce) { try { var p = v.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { } }   // muted: it starts by itself where it may
+  }
   function gdOpen() {
     if (!me) return;
     var g = gdState(), shopOn = navOn("shop"), gift = me.rentGift;
@@ -11454,20 +11525,23 @@
     if (g.tg) pills.push("تيليجرام ✓");
     var giftLine = !gift || !shopOn ? "" : gift.state === "waiting" ? '<div class="gd-gift">🎁 اشتراكك في «' + esc(gift.plan) + '» معاه أول شهر من «متجري» ببلاش، وبيبدأ من يوم ما متجرك يتفتح.</div>'
       : gift.state === "offer" ? '<div class="gd-gift">🎁 ' + (gift.plan ? 'اشترك في باقة «' + esc(gift.plan) + '»' : 'اشترك في أي باقة') + ' وخد أول شهر من «متجري» ببلاش.</div>' : "";
-    var html =
-      step(1, g.data, "🎓 علّم مساعدك منتجاتك وأسعارك", g.data ? (g.items ? "✓ عندك " + fmt(g.items) + " حاجة في «علّم مساعدك»" : "✓ منتجاتك جاية من متجرك") : g.thin ? "فيه حاجة قليلة: ضيف منتجاتك وأسعارك" : "أول خطوة",
+    var one = nextOne();
+    var sData =
+      step(2, g.data, "🎓 علّم مساعدك منتجاتك وأسعارك", g.data ? (g.items ? "✓ عندك " + fmt(g.items) + " حاجة في «علّم مساعدك»" : "✓ منتجاتك جاية من متجرك") : g.thin ? "فيه حاجة قليلة: ضيف منتجاتك وأسعارك" : "أول خطوة",
         "منتجاتك وأسعارك والشحن والاسترجاع ومواعيدك: ارفعها ملف أو اكتبها في «🎓 علّم مساعدك»، ولو متجرك على Shopify أو EasyOrders اربطه من «🔗 ربط بحساباتك». المساعد بيرد على زباينك من الداتا دي بس.",
         btn("🎓 افتح «علّم مساعدك»", 'data-gd-tab="data"') +
         (me.filesWa && !g.data ? '<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/' + me.filesWa + "?text=" + encodeURIComponent("عايز أبعت ملفات لمساعد متجري «" + (me.name || "") + "»") + '">📲 ابعت ملفاتك على الواتساب</a>' : "") +
-        btn("🎬 شوف الشرح", 'data-gd-href="reels.html#files"', true) + (g.data ? btn("💬 جرّب مساعدك بنفسك", 'data-gd-try="1"') : "")) +
-      step(2, g.link, "🔗 اربط البوت بالواتساب والمسنجر والإنستجرام", pills.join(" · "),
-        "المساعد بيرد لوحده على رسايل رقمك وصفحتك وحسابك، في ثانية و24 ساعة. ضيف الداتا الأول عشان يعرف يرد صح.",
+        btn("🎬 شوف الشرح", 'data-gd-href="reels.html#files"', true) + (g.data ? btn("💬 جرّب مساعدك بنفسك", 'data-gd-try="1"') : ""));
+    var html = (one ? oneHtml(one) + '<details class="gd-more"><summary class="gd-sec">كل الخطوات</summary>' : "") +
+      step(1, g.link, "🔗 اربط البوت بالواتساب والمسنجر والإنستجرام", pills.join(" · "),
+        "المساعد بيرد لوحده على رسايل رقمك وصفحتك وحسابك، في ثانية و24 ساعة. ولحد ما تبعتله منتجاتك، بيرحّب بالزبون ويقوله إنكم هتردوا عليه، ويبلّغك.",
         btn("📱 اربط الواتساب", 'data-gd-tab="wa"') + (navOn("social") ? btn("💬 اربط المسنجر والإنستجرام", 'data-gd-tab="social"') : "") +
         (navOn("telegram") ? btn("✈️ تيليجرام", 'data-gd-tab="telegram"', true) : "") + btn("🎬 شوف الشرح", 'data-gd-href="reels.html#messenger"', true)) +
+      sData +
       step(3, g.shop, "🏪 ابني متجرك بنفسك", g.shop ? "✓ متجرك شغال" : g.shopStatus === "review" ? "مستني مراجعتنا" : g.shopStatus ? "لسه ماتنشرش" : "",
         "متجر أونلاين باسمك ولينكه في دقايق، من غير مبرمج: منتجاتك بصورها، والأوردرات والدفع والشحن، والمساعد بيرد فيه على زباينك.",
         shopOn ? btn(g.shopStatus ? "🏪 افتح «متجري»" : "🏪 ابدأ متجرك", 'data-gd-tab="shop"') + btn("🎬 شوف الشرح", 'data-gd-href="reels.html?list=matjari"', true)
-          : btn("💬 عايز متجر؟ كلّمنا", 'data-gd-tab="support"', true), giftLine) +
+          : btn("💬 عايز متجر؟ كلّمنا", 'data-gd-tab="support"', true), giftLine) + (one ? "</details>" : "") +
       // every page, folded (the CRO review: 17 links under the 3 steps)
       '<details class="gd-more"><summary class="gd-sec">كل صفحات Sellybot</summary><div class="gd-links">' +
       GD_LINKS.filter(function (l) { return navOn(l[0]); }).map(function (l) { return '<button type="button" data-gd-tab="' + l[0] + '">' + l[1] + " " + l[2] + "</button>"; }).join("") +
@@ -11475,11 +11549,12 @@
     $("gdBody").innerHTML = html;
     // how far: «خلّصت ١ من ٣»
     var all = shopOn ? 3 : 2, did = (g.data ? 1 : 0) + (g.link ? 1 : 0) + (shopOn && g.shop ? 1 : 0);
-    $("gdTitle").textContent = shopOn ? "ابدأ متجرك في 3 خطوات" : "ابدأ في خطوتين";
+    $("gdTitle").textContent = one ? "خطوة واحدة وتبدأ" : shopOn ? "ابدأ متجرك في 3 خطوات" : "ابدأ في خطوتين";
     $("gdTitle").nextElementSibling.textContent = (did ? "✓ خلّصت " + fmt(did) + " من " + fmt(all) + " · " : "") + "كل خطوة بدوسة، وتقدر ترجع هنا في أي وقت من زرار «ابدأ هنا»";
     $("gdBody").querySelectorAll("[data-gd-tab]").forEach(function (b) { b.onclick = function () { gdClose(); go(b.dataset.gdTab); }; });
     $("gdBody").querySelectorAll("[data-gd-href]").forEach(function (b) { b.onclick = function () { location.href = b.dataset.gdHref; }; });
     $("gdBody").querySelectorAll("[data-gd-try]").forEach(function (b) { b.onclick = function () { gdClose(); $("ddTryBot").click(); }; });
+    oneWire($("gdBody"), gdClose);
     $("gdBox").hidden = false; $("gdBtn").setAttribute("aria-expanded", "true"); showLiveChat(false);   // سيلّي's bubble would sit on the window
     setTimeout(function () { var x = $("gdClose"); if (x) x.focus(); }, 50);
   }

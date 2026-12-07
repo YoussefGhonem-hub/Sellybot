@@ -979,7 +979,7 @@ ELSE
                 // The database is used in short steps, never while waiting on the network: read -> pictures -> the reply's data ->
                 // (Claude writes) -> save -> (Wapilot sends) -> status. A reply takes seconds, and holding one connection for all of
                 // it let many chats at once empty the connection pool and stop the whole site.
-                List<Row> rows; StoreInfo s; string token, pending, from; List<ChatHandler.ExtraTool> extra; bool ownStore;
+                List<Row> rows; StoreInfo s; string token, pending, from; List<ChatHandler.ExtraTool> extra; bool ownStore; string nd = null;
                 using (var c = Db.Open())
                 {
                     rows = new List<Row>();
@@ -1018,6 +1018,13 @@ ELSE
                     if (!Web.Allow("wa-chat:" + s.Id + ":" + chatKey, 30, TimeSpan.FromHours(1))) { why("rate_limited", "الزبون ده بعت أكتر من 30 رسالة في ساعة"); return; }   // one customer can't burn the quota
                     try { Shopify.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
                     try { EasyOrders.RefreshIfOld(s); WooCommerce.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
+                    // nothing to answer from yet (NoData.cs): one polite line instead of the assistant, once a day per chat, and the owner told
+                    if (NoData.Empty(c, s))
+                    {
+                        nd = NoData.Text(s);
+                        if (rows.Any(x => !x.Customer && x.Body == nd && x.At > DateTime.UtcNow.AddHours(-20))) { why("no_data", "المساعد لسه مايعرفش حاجة عن المتجر، وقال للزبون النهارده إن المتجر هيرد عليه بنفسه"); return; }
+                        NoData.Tell(c, s, Inbox.WaChan(line), chatKey, "الواتساب", rows[0].Body);
+                    }
 
                     // tools the growth features add to this chat («بلّغني لما يرجع», handoff to the owner)
                     extra = new List<ChatHandler.ExtraTool>();
@@ -1033,6 +1040,19 @@ ELSE
                     pending = OrderConfirm.PendingNote(c, s.Id, chatKey) + EoConfirm.PendingNote(c, s.Id, chatKey) + WooConfirm.PendingNote(c, s.Id, chatKey) + ShopHooks.PendingNote(c, s.Id, chatKey) + Delivery.Note(c, s.Id, chatKey) + Carriers.Note(c, s.Id, chatKey)
                         + Carts.Note(c, s.Id, chatKey) + Handoff.Note(c, s.Id, chatKey)
                         + (s.Slug == SiteBot.Slug ? WaSignup.Note(c, s.Id, chatKey) + WaRate.Note(c, s.Id, chatKey) + WaTicket.Note(c, s.Id, chatKey) + OwnerFiles.Note(c, s.Id, chatKey) : "");   // a sign-up / a rating open here: answer what he said, then ask its question again; his open ticket
+                }
+                if (nd != null)
+                {
+                    long? said; using (var c = Db.Open()) said = Save(c, s.Id, chatKey, false, nd, null, null, line);
+                    string bad = null;
+                    try { await Wapilot.Send(token, from, chat, nd, "sb-nd-" + rowId); }
+                    catch (WaException ex) { bad = "⚠️ " + ex.Message; }
+                    using (var c = Db.Open())
+                    {
+                        if (bad != null && said.HasValue) using (var cmd = Db.Cmd(c, "DELETE FROM dbo.WaMessages WHERE Id=@id", "@id", said.Value)) cmd.ExecuteNonQuery();
+                        WaTrace.Add(c, s.Id, line, chatKey, null, nd, bad == null ? "no_data" : "send_failed", bad ?? "المساعد لسه مايعرفش حاجة عن المتجر، فقال للزبون إن المتجر هيرد عليه بنفسه، وصاحب المتجر اتبلّغ");
+                    }
+                    return;
                 }
 
                 // Sellybot's own number: the merchant's account as it is now (MerchantState.cs), so «الربط مش شغال» gets its real reason first
@@ -1091,6 +1111,7 @@ ELSE
                     foreach (var part in Wapilot.Split(answer)) await Wapilot.Send(token, from, chat, part, "sb-" + rowId + "-" + (i++));
                 }
                 catch (WaException ex) { failed = "⚠️ " + ex.Message; }
+                if (failed == null) SellyAds.Answered(s.Id, "wa");   // FirstBotReply
                 if (failed == null && s.Slug == SiteBot.Slug) { await WaSignup.AfterReply(token, from, chat, s.Id, chatKey, line); await WaRate.AfterReply(token, from, chat, s.Id, chatKey, line); }
                 using (var c = Db.Open())
                 {

@@ -16,7 +16,7 @@ import '../../core/config.dart';
 import '../../core/live.dart';
 import '../../core/me.dart';
 import '../../core/sales.dart';
-import '../../ui/guide.dart' show metaNudge;
+import '../../ui/guide.dart' show metaNudge, nextStep, NextStepCard;
 import '../../ui/kit.dart';
 import '../../ui/web_screen.dart';
 import '../channels/chat_kit.dart' show chatHome;
@@ -167,10 +167,10 @@ class _MHomeScreenState extends State<MHomeScreen> {
                 child: Text(
                     why.isNotEmpty
                         ? 'المساعد واقف: $why'
-                        : !dataL
-                            ? 'المساعد لسه مايعرفش حاجة عن متجرك'
-                            : where.isEmpty
-                                ? 'المساعد عارف متجرك، ولسه مش مربوط بأي قناة'
+                        : where.isEmpty
+                            ? 'المساعد لسه مش مربوط بأي قناة'
+                            : !dataL
+                                ? 'المساعد مربوط على ${where.join(' و')}، ولسه مايعرفش منتجاتك (بيرحّب بالزباين ويبلّغك)'
                                 : 'المساعد شغال وبيرد على زباينك على ${where.join(' و')}',
                     style: TextStyle(fontWeight: FontWeight.w600, color: why.isEmpty ? null : s.err))),
           ]),
@@ -179,11 +179,12 @@ class _MHomeScreenState extends State<MHomeScreen> {
           else if (half)
             Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: TextButton(onPressed: () => context.push(!dataL ? '/m/data' : '/m/wa'), child: Text(!dataL ? 'ضيف داتا متجرك ←' : 'اربطه بالواتساب ←'))),
+                child: TextButton(onPressed: () => context.push(where.isEmpty ? '/m/wa' : '/m/data'), child: Text(where.isEmpty ? 'اربطه ←' : 'ابعتله منتجاتك ←'))),
           const SizedBox(height: 8),
           // the main button follows the state (the web's .hm-cta; the CRO review): no data → «علّم مساعدك» (+ files on Sellybot's WhatsApp)
           Wrap(spacing: 8, runSpacing: 8, children: [
-            if (why.isEmpty && !dataL) ...[
+            if (why.isEmpty && where.isEmpty) FilledButton.icon(onPressed: () => context.push('/m/wa'), icon: const Text('📱'), label: const Text('اربط الواتساب')),
+            if (why.isEmpty && where.isNotEmpty && !dataL) ...[
               FilledButton.icon(onPressed: () => context.push('/m/data'), icon: const Text('🎓'), label: const Text('علّم مساعدك')),
               if (me.s('filesWa').isNotEmpty)
                 OutlinedButton.icon(
@@ -194,6 +195,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
           ]),
         ]),
       ),
+      if (nextStep(me) case final one?) ...[const SizedBox(height: 12), NextStepCard(one)],
       const SizedBox(height: 12),
       KpiGrid([
         Kpi(label: 'رسايل الشهر', value: fmt(u.i('messages')), icon: '💬'),

@@ -180,6 +180,7 @@ namespace RiwaqChat
                     // a busy post can't burn the month: per thread, per person, per Page
                     if (!Web.Allow("fbc-thread:" + s.Id + ":" + thread, 8, TimeSpan.FromHours(1)) || !Web.Allow("fbc-user:" + s.Id + ":" + fromId, 15, TimeSpan.FromHours(1))
                         || !Web.Allow("fbc-page:" + s.Id, 200, TimeSpan.FromHours(1))) return;
+                    if (NoData.Empty(c, s)) return;   // nothing to answer from yet (NoData.cs): no public answer made up from nothing
                     PlanGate.Apply(c, s);
                 }
 

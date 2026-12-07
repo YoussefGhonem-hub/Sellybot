@@ -11,6 +11,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/config.dart';
 import '../core/me.dart';
 import '../core/sales.dart';
 import '../core/session.dart';
@@ -110,6 +111,149 @@ class _Steps {
 }
 
 bool get _metaOn => Me.I.value.b('meta') && (Me.I.can('messenger') || Me.I.can('instagram'));
+
+// ---------------- «خطوة واحدة» (the web's nextOne / oneHtml in dashboard.html; the ads report, 2026-12-07: «مفيش خطوة واضحة بعد
+// التسجيل»; the user picked link first): no channel yet → «اربط صفحتك أو رقمك» (with the 15-second video); linked but the assistant
+// knows nothing → «ابعتله منتجاتك»; both → nothing. On «الرئيسية» under the greeting and on top of «ابدأ هنا». Until the products come
+// the assistant greets the customer and tells the owner (NoData.cs on the server), so linking first is safe.
+
+/// 'link', 'data', or null
+String? nextStep(Json me) {
+  if (me.isEmpty || !Session.I.isMerchant || Session.I.isStaff || Me.I.lock != null) return null;
+  final g = _Steps(me), site = me.s('allowedOrigins').split(',').any((o) => o.trim().isNotEmpty);
+  if (!g.link && !site) return 'link';
+  return g.data ? null : 'data';
+}
+
+class NextStepCard extends StatelessWidget {
+  final String kind;
+  final VoidCallback? before;   // the «ابدأ هنا» sheet closes first
+  const NextStepCard(this.kind, {super.key, this.before});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context), me = Me.I.value, link = kind == 'link';
+    void go(String r) {
+      before?.call();
+      openRoute(r);
+    }
+
+    Widget way(bool main, Widget lead, String title, String sub, VoidCallback onTap, String key) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Material(
+            color: main ? s.brand : s.card,
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              key: Key(key),
+              borderRadius: BorderRadius.circular(14),
+              onTap: onTap,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: main ? s.brand : s.line)),
+                child: Row(children: [
+                  lead,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, height: 1.4, color: main ? Colors.white : null)),
+                      Text(sub, style: TextStyle(fontSize: 12.5, height: 1.5, color: main ? Colors.white.withValues(alpha: .9) : s.muted)),
+                    ]),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        );
+    Widget ic(String e) => Text(e, style: const TextStyle(fontSize: 20));
+    final systems = [
+      if (Me.I.can('shopify')) ('Shopify', '/m/shopify'),
+      if (Me.I.can('easyorders')) ('EasyOrders', '/m/easyorders'),
+      if (Me.I.can('woocommerce')) ('WooCommerce', '/m/woocommerce'),
+    ];
+    return Container(
+      key: Key('next-step-$kind'),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: s.brand.withValues(alpha: .05),
+        border: Border.all(color: s.brand.withValues(alpha: .45), width: 1.5),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(link ? 'الخطوة الجاية' : '✓ اتربطت · فاضل خطوة', style: TextStyle(color: s.brand, fontWeight: FontWeight.w800, fontSize: 12.5)),
+        const SizedBox(height: 4),
+        Text(link ? '🔗 اربط صفحتك أو رقمك' : '📦 ابعتله منتجاتك وأسعارك', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, height: 1.45)),
+        const SizedBox(height: 6),
+        Text(
+            link
+                ? 'عشان المساعد يبدأ يرد على زباينك لوحده، ليل ونهار. الربط بياخد دقيقتين.'
+                : 'عشان المساعد يرد هو على زباينك بالأسعار والمقاسات والشحن. دلوقتي بيرحّب بيهم ويقولهم إنكم هتردوا عليهم، ويبلّغك.',
+            style: TextStyle(color: s.muted, fontSize: 14, height: 1.75)),
+        const SizedBox(height: 12),
+        if (link) ...[
+          way(true, ic('📱'), 'اربط رقم الواتساب', 'تمسح كود من موبايلك، وخلاص', () => go('/m/wa'), 'next-wa'),
+          if (_metaOn) way(false, ic('💬'), 'اربط صفحة فيسبوك أو إنستجرام', 'المساعد يرد على رسايل صفحتك', () => go('/m/meta'), 'next-meta'),
+          if (Me.I.can('telegram')) way(false, ic('✈️'), 'تيليجرام', 'بوت باسم متجرك', () => go('/m/tg'), 'next-tg'),
+          // the dashboard's 15-second video (deploy/site/reels/link-wa.mp4): its picture here, a tap plays it
+          way(
+            false,
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Stack(alignment: Alignment.center, children: [
+                Image.network('${Config.base}/reels/link-wa.jpg', width: 40, height: 70, fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Container(width: 40, height: 70, color: Colors.black12)),
+                const Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 24),
+              ]),
+            ),
+            '🎬 شوف إزاي في 15 ثانية',
+            'ربط الواتساب خطوة بخطوة',
+            () {
+              before?.call();
+              openWeb(context, 'reels/link-wa.mp4', 'ربط الواتساب في 15 ثانية');
+            },
+            'next-video',
+          ),
+          Container(
+            margin: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: s.ok.withValues(alpha: .09), borderRadius: BorderRadius.circular(12)),
+            child: const Text('🛡️ لسه مابعتّش منتجاتك؟ عادي. لحد ما تبعتها، المساعد مش هيألّف أسعار: هيرحّب بالزبون ويقوله إنكم هتردوا عليه، ويبلّغك على طول.',
+                style: TextStyle(fontSize: 13, height: 1.7)),
+          ),
+          const SizedBox(height: 8),
+          Text('وبعدها: 📦 ابعتله منتجاتك، ملف Excel أو PDF، أو على الواتساب.', style: TextStyle(color: s.muted, fontSize: 13, height: 1.7)),
+        ] else ...[
+          way(true, ic('📄'), 'ارفع ملف منتجاتك وأسعارك', 'Excel أو PDF أو Word، والمساعد يتعلّم منه في دقيقة', () => go('/m/data'), 'next-file'),
+          if (me.s('filesWa').isNotEmpty)
+            way(false, ic('📲'), 'ابعت الملف على الواتساب', 'من موبايلك لرقم Sellybot، ويتضاف على طول',
+                () => openWhatsApp(context, me.s('filesWa'), 'عايز أبعت ملفات لمساعد متجري «${me.s('name')}»'), 'next-files-wa'),
+          way(false, ic('✍️'), 'اكتبهم بإيدك', 'اسم المنتج وسعره، والشحن ومواعيدك', () => go('/m/data'), 'next-type'),
+          if (systems.isNotEmpty)
+            Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+              Text('عندك متجر على ', style: TextStyle(color: s.muted, fontSize: 13)),
+              for (var i = 0; i < systems.length; i++) ...[
+                if (i > 0) Text(' أو ', style: TextStyle(color: s.muted, fontSize: 13)),
+                InkWell(onTap: () => go(systems[i].$2), child: Text(systems[i].$1, style: TextStyle(color: s.brand, fontWeight: FontWeight.w700, fontSize: 13))),
+              ],
+              Text('؟ اربطه ومنتجاتك تيجي لوحدها.', style: TextStyle(color: s.muted, fontSize: 13)),
+            ]),
+        ],
+        // Sellybot's own number with «ظبطهولي» alone: TrialCalls.cs answers it and puts the store on the team's call list
+        if (me.s('filesWa').isNotEmpty || me.s('whatsapp').isNotEmpty)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              key: const Key('next-help'),
+              onPressed: () => me.s('filesWa').isNotEmpty
+                  ? openWhatsApp(context, me.s('filesWa'), 'ظبطهولي')
+                  : openWhatsApp(context, me.s('whatsapp'), 'ظبطهولي 🙋 عايز حد يظبطلي متجر «${me.s('name')}» معايا'),
+              child: const Text('📞 عايز حد يظبطهولك معاك في 5 دقايق؟ كلّمنا'),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
 
 class GuideButton extends StatefulWidget {
   const GuideButton({super.key});
@@ -214,6 +358,7 @@ class _Guide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final one = nextStep(Me.I.value);
     final s = Sb.of(context), me = Me.I.value, g = _Steps(me), shopOn = Me.I.hasShop, did = (g.data ? 1 : 0) + (g.link ? 1 : 0) + (Me.I.hasShop && g.shop ? 1 : 0), gift = me['rentGift'] is Map ? me.m('rentGift') : null;
     void go(String route) {
       Navigator.of(context).pop();
@@ -250,27 +395,29 @@ class _Guide extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(shopOn ? 'ابدأ متجرك في 3 خطوات' : 'ابدأ في خطوتين', style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+              Text(one != null ? 'خطوة واحدة وتبدأ' : shopOn ? 'ابدأ متجرك في 3 خطوات' : 'ابدأ في خطوتين', style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
               Text('${did > 0 ? '✓ خلّصت ${fmt(did)} من ${fmt(shopOn ? 3 : 2)} · ' : ''}كل خطوة بدوسة، وترجع هنا في أي وقت من 🧭', style: const TextStyle(color: Colors.white, fontSize: 12.5)),
             ]),
           ),
         ]),
       ),
       const SizedBox(height: 12),
-      _Step(1, g.data, '🎓 علّم مساعدك منتجاتك وأسعارك', g.data ? (g.items > 0 ? '✓ عندك ${fmt(g.items)} حاجة في «علّم مساعدك»' : '✓ منتجاتك جاية من متجرك') : g.thin ? 'فيه حاجة قليلة: ضيف منتجاتك وأسعارك' : 'أول خطوة',
+      if (one != null) ...[NextStepCard(one, before: () => Navigator.of(context).pop()), const SizedBox(height: 6)],
+      _folded(one != null, [
+      _Step(1, g.link, '🔗 اربط البوت بالواتساب والمسنجر والإنستجرام', pills.join(' · '),
+          'المساعد بيرد لوحده على رسايل رقمك وصفحتك وحسابك، في ثانية و24 ساعة. ولحد ما تبعتله منتجاتك، بيرحّب بالزبون ويقوله إنكم هتردوا عليه، ويبلّغك.', [
+        FilledButton(onPressed: () => go('/m/wa'), child: const Text('📱 اربط الواتساب')),
+        if (_metaOn) FilledButton(onPressed: () => go('/m/meta'), child: const Text('💬 اربط المسنجر والإنستجرام')),
+        if (Me.I.can('telegram')) OutlinedButton(onPressed: () => go('/m/tg'), child: const Text('✈️ تيليجرام')),
+        OutlinedButton(onPressed: () => reel('reels.html?app=1#messenger'), child: const Text('🎬 شوف الشرح')),
+      ]),
+      _Step(2, g.data, '🎓 علّم مساعدك منتجاتك وأسعارك', g.data ? (g.items > 0 ? '✓ عندك ${fmt(g.items)} حاجة في «علّم مساعدك»' : '✓ منتجاتك جاية من متجرك') : g.thin ? 'فيه حاجة قليلة: ضيف منتجاتك وأسعارك' : 'أول خطوة',
           'منتجاتك وأسعارك والشحن والاسترجاع ومواعيدك: ارفعها ملف أو اكتبها في «علّم مساعدك»، ولو متجرك على Shopify أو EasyOrders اربطه من «ربط بحساباتك». المساعد بيرد على زباينك من الداتا دي بس.', [
         FilledButton(onPressed: () => go('/m/data'), child: const Text('🎓 افتح «علّم مساعدك»')),
         if (!g.data && Me.I.value.s('filesWa').isNotEmpty)
           OutlinedButton(
               onPressed: () => openWhatsApp(context, Me.I.value.s('filesWa'), 'عايز أبعت ملفات لمساعد متجري «${Me.I.value.s('name')}»'), child: const Text('📲 ابعت ملفاتك على الواتساب')),
         OutlinedButton(onPressed: () => reel('reels.html?app=1#files'), child: const Text('🎬 شوف الشرح')),
-      ]),
-      _Step(2, g.link, '🔗 اربط البوت بالواتساب والمسنجر والإنستجرام', pills.join(' · '),
-          'المساعد بيرد لوحده على رسايل رقمك وصفحتك وحسابك، في ثانية و24 ساعة. ضيف الداتا الأول عشان يعرف يرد صح.', [
-        FilledButton(onPressed: () => go('/m/wa'), child: const Text('📱 اربط الواتساب')),
-        if (_metaOn) FilledButton(onPressed: () => go('/m/meta'), child: const Text('💬 اربط المسنجر والإنستجرام')),
-        if (Me.I.can('telegram')) OutlinedButton(onPressed: () => go('/m/tg'), child: const Text('✈️ تيليجرام')),
-        OutlinedButton(onPressed: () => reel('reels.html?app=1#messenger'), child: const Text('🎬 شوف الشرح')),
       ]),
       _Step(3, g.shop, '🏪 ابني متجرك بنفسك', g.shop ? '✓ متجرك شغال' : g.shopStatus == 'review' ? 'مستني مراجعتنا' : g.shopStatus.isNotEmpty ? 'لسه ماتنشرش' : '',
           'متجر أونلاين باسمك ولينكه في دقايق، من غير مبرمج: منتجاتك بصورها، والأوردرات والدفع والشحن، والمساعد بيرد فيه على زباينك.', [
@@ -280,6 +427,7 @@ class _Guide extends StatelessWidget {
         ] else
           OutlinedButton(onPressed: () => go('/m/support'), child: const Text('💬 عايز متجر؟ كلّمنا')),
       ], extra: giftLine),
+      ]),
       const SizedBox(height: 6),
       // every page, folded (the web's .gd-more; the CRO review: the long list under the steps)
       ExpansionTile(
@@ -313,6 +461,16 @@ class _Guide extends StatelessWidget {
     ]);
   }
 }
+
+/// the three steps as they are, or folded under «كل الخطوات» when one step is on top
+Widget _folded(bool fold, List<Widget> steps) => !fold
+    ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: steps)
+    : ExpansionTile(
+        key: const Key('guide-all-steps'),
+        tilePadding: EdgeInsets.zero,
+        title: const Text('كل الخطوات', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+        children: steps,
+      );
 
 class _Step extends StatelessWidget {
   final int n;

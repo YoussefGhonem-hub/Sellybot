@@ -757,7 +757,7 @@ ELSE
             {
                 await Task.Delay(Debounce, ct);
                 // the database in short steps, never while waiting on the network (see WhatsAppBot.Reply)
-                List<Row> rows; StoreInfo s; MetaLink link; string secret; List<ChatHandler.ExtraTool> extra;
+                List<Row> rows; StoreInfo s; MetaLink link; string secret; List<ChatHandler.ExtraTool> extra; string nd = null;
                 using (var c = Db.Open())
                 {
                     rows = new List<Row>();
@@ -786,8 +786,24 @@ ELSE
                     try { EasyOrders.RefreshIfOld(s); WooCommerce.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
                     extra = new List<ChatHandler.ExtraTool>();
                     if (Handoff.On(c, s)) extra.Add(Handoff.Tool(s, ch, chat));   // the customer's number isn't known here: the assistant asks for it
+                    // nothing to answer from yet (NoData.cs): one polite line instead of the assistant, once a day per chat, and the owner told
+                    if (NoData.Empty(c, s))
+                    {
+                        nd = NoData.Text(s);
+                        if (rows.Any(x => !x.Customer && x.Body == nd && x.At > DateTime.UtcNow.AddHours(-20))) { return; }
+                        NoData.Tell(c, s, ch, chat, where, rows[0].Body);
+                    }
                 }
 
+                if (nd != null)
+                {
+                    long? said; using (var c = Db.Open()) said = Save(c, s.Id, ch, chat, false, nd, null);
+                    string bad = null;
+                    try { await Send(link, chat, nd, secret); }
+                    catch (MetaException ex) { bad = "⚠️ " + ex.Message; }
+                    if (bad != null) using (var c = Db.Open()) { if (said.HasValue) using (var cmd = Db.Cmd(c, "DELETE FROM dbo.MetaMessages WHERE Id=@id", "@id", said.Value)) cmd.ExecuteNonQuery(); MetaApp.SetStatus(c, s.Id, ch, bad); }
+                    return;
+                }
                 var imgs = new Dictionary<long, ImageBlockParam>();
                 foreach (var x in rows.TakeWhile(x => x.Customer).Where(x => x.Media != null && !Voice.Is(x.Media)).Take(WaImages.MaxPerTurn))
                 {
@@ -832,6 +848,7 @@ ELSE
                     MetaApp.SetStatus(c, s.Id, ch, failed);
                     if (new Random().Next(200) == 0) using (var cmd = Db.Cmd(c, "DELETE TOP (5000) FROM dbo.MetaMessages WHERE CreatedAt < DATEADD(DAY,-60,SYSUTCDATETIME())")) cmd.ExecuteNonQuery();
                 }
+                if (failed == null) SellyAds.Answered(s.Id, ch);   // FirstBotReply
                 // «ابعت عرض»: once per customer, ask for their WhatsApp number for the store's offers (when the owner switched it on)
                 if (failed == null) try { await Offers.MaybeAsk(s, link, chat, secret, rows.Count(x => x.Customer), answer); } catch (Exception ex) { Log.Error(ex); }
             }
