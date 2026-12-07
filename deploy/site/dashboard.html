@@ -6416,7 +6416,11 @@
     var p = ((plansData && plansData.plans) || []).map(function (x) { return { n: x.name, v: x.finalPrice != null ? x.finalPrice : x.priceEgp }; })
       .filter(function (x) { return x.v > amt; }).sort(function (a, b) { return a.v - b.v; })[0];
     var ex = p ? " مثلًا «" + esc(p.n) + "» تبقى بـ " + fmt(p.v - amt) + " ج.م بدل " + fmt(p.v) + "." : "";
-    el.innerHTML = g
+    var pl = me.plan || {}, onPlan = !!(pl.name && pl.endsAt && !pl.expired);   // already on a paid plan: the code is for the new month (a renewal), the user 2026-12-07
+    el.innerHTML = g && onPlan
+      ? '<span class="ag-ic" aria-hidden="true">🎁</span><div class="ag-t"><b>عندك كود هدية الأبلكيشن: خصم <em>' + fmt(amt) + ' ج.م</em> على الشهر الجديد</b>' +
+        '<small>باقتك شغالة لحد ' + esc(dateAr(pl.endsAt)) + '، فالكود على التجديد: دوس «جدّد قبل ميعادها» تحت والكود بيتكتب ويتطبق لوحده، والشهر الجديد بيبدأ بعد آخر يوم في باقتك فمش هتخسر ولا يوم. مرة واحدة على أي باقة' + (g.until ? '، ولحد ' + esc(dateAr(g.until)) : '') + '.</small></div>'
+      : g
       ? '<span class="ag-ic" aria-hidden="true">🎁</span><div class="ag-t"><b>عندك كود هدية الأبلكيشن: خصم <em>' + fmt(amt) + ' ج.م</em> على باقتك</b>' +
         '<small>اختار الباقة، والكود بيتكتب ويتطبق لوحده في الطلب. مرة واحدة على أي باقة' + (g.until ? '، ولحد ' + esc(dateAr(g.until)) : '') + '.' + ex + '</small></div>'
       : '<span class="ag-ic" aria-hidden="true">📱</span><div class="ag-t"><b>ادخل حسابك من أبلكيشن Sellybot وخد خصم <em>' + fmt(amt) + ' ج.م</em> على باقتك</b>' +
@@ -7203,7 +7207,8 @@
   function renderGift() {
     var g = me && me.appGift, bar = $("giftBar");
     bar.hidden = !g; if (!g) return;
-    $("giftText").innerHTML = '<span class="gb-long">هدية الأبلكيشن: </span>خصم <b>' + fmt(g.amount) + ' ج.م</b><span class="gb-long"> على باقتك</span>' +
+    var pl = me.plan || {}, onPlan = !!(pl.name && pl.endsAt && !pl.expired);   // already on a paid plan: the code is for the new month (AppGift.cs)
+    $("giftText").innerHTML = '<span class="gb-long">هدية الأبلكيشن: </span>خصم <b>' + fmt(g.amount) + ' ج.م</b><span class="gb-long">' + (onPlan ? " على الشهر الجديد" : " على باقتك") + '</span>' +
       '<small> · ' + (g.until ? "لحد " + esc(dateAr(g.until)) + " · " : "") + '<a href="#plan" id="giftGo">استخدمه في «باقتي»</a></small>';
     $("giftCode").textContent = g.code;
     $("giftGo").onclick = function (e) { e.preventDefault(); e.stopPropagation(); go("plan"); };

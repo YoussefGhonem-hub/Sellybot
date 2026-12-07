@@ -5,7 +5,8 @@
 // and no other coupon (SuperAdmin.cs plan request; the user, 2026-12-05).
 //
 // Where the owner sees it: a WhatsApp message from Sellybot's own number when it's made, and a one-line bar at the top of the
-// dashboard on the website (me.appGift) until a request uses it. NEVER inside the phone app: a code for paying outside the app
+// dashboard on the website (me.appGift) until a request uses it. An owner already on a paid plan is told the code is for the new
+// month: a renewal, which they can ask for today and which starts after the current end (the user, 2026-12-07; the dashboard too). NEVER inside the phone app: a code for paying outside the app
 // is what Apple 3.1.1 and Google Play's Payments policy forbid there (../../../../mobile-app/app/lib/core/sales.dart); talking to
 // owners outside the app (WhatsApp, the website) is allowed. So no StoreEvents either (the app's 🔔 reads them).
 //
@@ -101,9 +102,25 @@ namespace RiwaqChat
             var t = new StringBuilder();
             t.Append("🎁 *هدية الأبلكيشن يا ").Append(s.Name).Append("!*\n");
             t.Append("شكرًا إنك بتستخدم أبلكيشن Sellybot على موبايلك 🙏\n\n");
-            t.Append("ده كود خصم *").Append(Crm.Money(amount, "ج.م")).Append("* ليك انت بس، على اشتراكك في باقة:\n");
-            t.Append("*").Append(code).Append("*\n\n");
-            t.Append("اكتبه في «باقتي» على الموقع وانت بتطلب الباقة، والخصم بينزل من المبلغ على طول.\n");
+            if (Billing.Running(s))
+            {
+                // already on a paid plan (the user, 2026-12-07): the code is for the next period, a renewal that starts after the
+                // current end (Billing.ChangeFor "renew"), which the owner can ask for today («🔁 جدّد قبل ميعادها»)
+                var cur = Billing.Plan(c, s.PlanId.Value);
+                string next = cur != null && cur.DurationDays > 31 ? "المدة الجديدة" : "الشهر الجديد";
+                t.Append("ده كود خصم *").Append(Crm.Money(amount, "ج.م")).Append("* ليك انت بس:\n");
+                t.Append("*").Append(code).Append("*\n\n");
+                t.Append("انت مشترك دلوقتي في باقة «").Append(s.PlanName).Append("» لحد يوم ").Append(PlanTell.Day(s.PlanEndsAt))
+                 .Append("، فالكود ده هيبقى على ").Append(next).Append(" وتقدر تستخدمه:\n");
+                t.Append("جدّد باقتك من «باقتي» على الموقع واكتبه في الطلب، والخصم بينزل من مبلغ التجديد على طول.\n");
+                t.Append("• تقدر تجدّد من دلوقتي، و").Append(next).Append(cur != null && cur.DurationDays > 31 ? " بتبدأ" : " بيبدأ").Append(" بعد آخر يوم في باقتك، فمش هتخسر ولا يوم.\n");
+            }
+            else
+            {
+                t.Append("ده كود خصم *").Append(Crm.Money(amount, "ج.م")).Append("* ليك انت بس، على اشتراكك في باقة:\n");
+                t.Append("*").Append(code).Append("*\n\n");
+                t.Append("اكتبه في «باقتي» على الموقع وانت بتطلب الباقة، والخصم بينزل من المبلغ على طول.\n");
+            }
             t.Append("• بيتستخدم مرة واحدة بس.\n");
             t.Append(until.HasValue ? "• شغال لحد يوم " + PlanTell.Day(until) + ".\n" : "• مالوش ميعاد انتهاء.\n");
             // every plan takes it, the fixed-price ones too (the user, 2026-12-05)
