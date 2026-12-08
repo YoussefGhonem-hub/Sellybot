@@ -5887,7 +5887,7 @@
     // Messenger + Instagram: hidden until it opens to everyone (MetaApp.Visible), and when the plan has neither (applyPlanView)
     render(); loadItems(); mountHelpChat(); adsTick();
     // a link from a message (the welcome, «رسالة للتجار»'s step-by-step ones) still opens its page after signing in
-    var want = fresh && !/^#(customers\/\d{8,15}|order\/\d{1,12}|shop(\/[a-z]+)?|calc|claude|data|wa|social|telegram|(shopify|easyorders|woocommerce|install)(\/[a-z]+)?|look|settings|offers|plan)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15})$/.exec(want);   // #customers/2010… = that customer's file
+    var want = fresh && !/^#(customers\/(?:\d{8,15}|fb:\d{5,25})|order\/\d{1,12}|shop(\/[a-z]+)?|calc|claude|data|wa|social|telegram|(shopify|easyorders|woocommerce|install)(\/[a-z]+)?|look|settings|offers|plan)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15}|fb:\d{5,25})$/.exec(want);   // #customers/2010… (or fb:<psid>, Messenger) = that customer's file
     var ordH = /^order\/(\d{1,12})$/.exec(want);   // #order/12 = that «متجري» order (the order chips of «💬 محادثاتي»)
     if (ordH) want = "home";
     if (file) want = "customers";
@@ -10054,7 +10054,7 @@
     if (current === "customers") crLoad(crPage);
   }
   addEventListener("popstate", function () {
-    var m = /^#customers\/(\d+)$/.exec(location.hash);
+    var m = /^#customers\/((?:fb:)?\d+)$/.exec(location.hash);   // a Messenger customer's file is #customers/fb:<psid>
     if (m && me && hasF("crm")) crOpen(m[1], true); else crClose(true);
   });
   $("crfX").onclick = function () { crClose(); };
@@ -10081,6 +10081,8 @@
     $("crfWa").href = "https://wa.me/" + d.phone; $("crfTel").href = "tel:+" + d.phone;
     // «💬 محادثاتي» from the store's own WhatsApp number (InboxStart.cs: the chat starts there if there's none)
     var wsv = me.waService || {}; $("crfInbox").hidden = !(hasF("inbox") && wsv.on && wsv.lines > 0); $("crfInbox").href = "inbox.html#new/" + d.phone;
+    // a Messenger customer: his chat in «💬 محادثاتي» (inbox.html#fb/<psid>)
+    if (d.fb && hasF("inbox")) { var fo = document.createElement("a"); fo.className = "btn sm"; fo.style.marginTop = "8px"; fo.style.display = "inline-flex"; fo.target = "_blank"; fo.rel = "noopener"; fo.href = "inbox.html#fb/" + encodeURIComponent(String(d.phone).replace(/^fb:/, "")); fo.textContent = "💬 افتح محادثته في محادثاتي"; $("crfFb").appendChild(document.createElement("br")); $("crfFb").appendChild(fo); }
     $("crfRisk").hidden = !d.risk; $("crfRisk").innerHTML = d.risk ? "⚠️ " + esc(crAr(d.risk)) + "<small>أكّد معاه بمكالمة قبل ما تشحن، أو اطلب مصاريف الشحن مقدم.</small>" : "";
     $("crfNums").innerHTML = [["", fmt(d.orders), d.orders === 1 ? "أوردر" : "أوردرات"], ["", money2(Math.round(d.spent)), "اشترى بـ (" + esc(d.currency || "ج.م") + ")"], [d.delivered ? "ok" : "", fmt(d.delivered), "اتسلم"], [d.returned ? "bad" : "", fmt(d.returned), "رجع"]]
       .map(function (x) { return '<div class="' + x[0] + '"><b>' + x[1] + "</b><small>" + x[2] + "</small></div>"; }).join("");

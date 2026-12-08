@@ -341,8 +341,9 @@ class _ChatState extends State<_Chat> with InboxPolling {
         ]),
         actions: [
           // «👤 ملف الزبون»: the customer in «زبايني» by their number (WhatsApp chats; the crm folder opens it)
-          if (c.s('phone').isNotEmpty && Me.I.can('crm'))
-            IconButton(tooltip: '👤 ملف الزبون', onPressed: () => context.push('/m/customer?phone=${c.s('phone')}'), icon: const Icon(Icons.account_circle_outlined)),
+          // a Messenger customer has no number: his file is «fb:<psid>» (the web's #customers/fb:<psid>)
+          if ((c.s('phone').isNotEmpty || _fbKey(c) != null) && Me.I.can('crm'))
+            IconButton(tooltip: '👤 ملف الزبون', onPressed: () => context.push('/m/customer?phone=${Uri.encodeQueryComponent(c.s('phone').isNotEmpty ? c.s('phone') : _fbKey(c)!)}'), icon: const Icon(Icons.account_circle_outlined)),
           IconButton(tooltip: '⚡ الردود الجاهزة', onPressed: () => openSnippets(context), icon: const Icon(Icons.bolt_rounded)),
           const SizedBox(width: 4),
         ],
@@ -377,21 +378,49 @@ class _ChatState extends State<_Chat> with InboxPolling {
     );
   }
 
+  /// a Messenger chat's key in «زبايني» (`fb:` and his id), or null
+  String? _fbKey(Json c) => c.s('chan') == 'fb' && RegExp(r'^\d{5,25}$').hasMatch(c.s('chat')) ? 'fb:${c.s('chat')}' : null;
+
   /// inbox.html ords(): «🧾 ٣ أوردرات · استلم ٢ · رجّع ١», then each order, newest first (6 at most)
   Widget? _ords(BuildContext context) {
     final o = orders;
     final all = o?.i('all') ?? 0;
-    if (o == null || all <= 0) return null;
+    // «زبايني» beside the chat (inbox.html ords()): the owner's mark and note, and the returns warning
+    final mark = o?.s('mark') ?? '', note = o?.s('note') ?? '', risk = o?.s('risk') ?? '';
+    if (o == null || (all <= 0 && mark.isEmpty && note.isEmpty && risk.isEmpty)) return null;
     final s = Sb.of(context);
     final got = o.i('got'), back = o.i('back');
     final sum = '🧾 ${all == 1 ? 'أوردر واحد' : all == 2 ? 'أوردرين' : '${fmt(all)}${all <= 10 ? ' أوردرات' : ' أوردر'}'}'
         '${got > 0 ? ' · استلم ${fmt(got)}' : ''}${back > 0 ? ' · رجّع ${fmt(back)}' : ''}';
     final phone = info?.s('phone') ?? '';
+    const marks = {'star': '⭐ مهم', 'follow': '📌 محتاج متابعة', 'whole': '📦 جملة', 'block': '⛔ ماتشحنلوش'};
+    Widget tag(String t, Color? tone) => Padding(
+          padding: const EdgeInsetsDirectional.only(end: 6),
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(color: (tone ?? s.muted).withValues(alpha: .14), borderRadius: BorderRadius.circular(999)),
+              child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: tone ?? s.ink)),
+            ),
+          ),
+        );
     return Container(
       height: 46,
       decoration: BoxDecoration(color: s.card, border: Border(bottom: BorderSide(color: s.line))),
       child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), children: [
-        Center(child: Text(sum, style: TextStyle(color: s.muted, fontSize: 13))),
+        if (marks.containsKey(mark)) tag(marks[mark]!, mark == 'block' ? s.err : mark == 'star' ? s.warn : mark == 'whole' ? s.info : null),
+        if (risk.isNotEmpty && mark != 'block') tag('⚠️ $risk', s.err),
+        if (note.isNotEmpty)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: Center(
+              child: InkWell(
+                onTap: () => showDialog<void>(context: context, builder: (dc) => AlertDialog(title: const Text('📝 ملاحظتك على الزبون'), content: Text(note), actions: [TextButton(onPressed: () => Navigator.pop(dc), child: const Text('تمام'))])),
+                child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 220), child: Text('📝 $note', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: s.muted, fontSize: 13))),
+              ),
+            ),
+          ),
+        if (all > 0) Center(child: Text(sum, style: TextStyle(color: s.muted, fontSize: 13))),
         for (final x in o.ls('list'))
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 6),

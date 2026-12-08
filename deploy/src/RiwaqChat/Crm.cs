@@ -681,6 +681,66 @@ ELSE SELECT 0;";
             catch (Exception ex) { Log.Error(ex); return ""; }
         }
 
+        // ---------- «المساعد يعرف الزبون» (the user, 2026-12-08) ----------
+        // A short block about the customer the assistant is talking to, from «زبايني»: the name, past orders (what, when, how many
+        // arrived or came back), the owner's mark and note. Added after the cached system prompt (ChatHandler.Prepare), so the cache
+        // keeps working. WhatsApp only: the chat is the customer's number, which is what «زبايني» is keyed by (Messenger, Instagram,
+        // Telegram and the site chat have no number). "" = nothing known, the plan hasn't «زبايني», or Sellybot's own store.
+        // The assistant uses it to serve better and never tells the customer what's in it (the returns, the mark, the note).
+        public static string BotNote(SqlConnection c, StoreInfo s, string key)
+        {
+            try
+            {
+                if (s == null || s.Slug == SiteBot.Slug || key == null || !key.StartsWith("wa:")) return "";
+                var phone = Norm(WaChat.Digits(key.Substring(3)));
+                if (phone == null || !PlanGate.Allows(c, s, Feature)) return "";
+                string name = null, note = null, mark = null, lastItems = null, cur = null; int all = 0, got = 0, back = 0, open = 0, cancelled = 0; decimal spent = 0; DateTime? last = null;
+                using (var cmd = Db.Cmd(c, @"SELECT Name, Note, Mark FROM dbo.CrmNotes WHERE StoreId=@s AND Phone=@p;
+                    SELECT COUNT(*), ISNULL(SUM(CASE WHEN Status='delivered' THEN 1 ELSE 0 END),0), ISNULL(SUM(CASE WHEN Status='returned' THEN 1 ELSE 0 END),0),
+                           ISNULL(SUM(CASE WHEN Status IN ('open','shipped') THEN 1 ELSE 0 END),0), ISNULL(SUM(CASE WHEN Status='cancelled' THEN 1 ELSE 0 END),0),
+                           ISNULL(SUM(CASE WHEN Status='delivered' THEN Total ELSE 0 END),0), MAX(OrderedAt)
+                      FROM dbo.CrmOrders WHERE StoreId=@s AND Phone=@p AND Gone=0;
+                    SELECT TOP 1 Customer, Items, Currency FROM dbo.CrmOrders WHERE StoreId=@s AND Phone=@p AND Gone=0 ORDER BY OrderedAt DESC, Id DESC", "@s", s.Id, "@p", phone))
+                using (var r = cmd.ExecuteReader())
+                {
+                    if (r.Read()) { name = r["Name"] as string; note = r["Note"] as string; mark = r["Mark"] as string; }
+                    r.NextResult();
+                    if (r.Read()) { all = Convert.ToInt32(r[0]); got = Convert.ToInt32(r[1]); back = Convert.ToInt32(r[2]); open = Convert.ToInt32(r[3]); cancelled = Convert.ToInt32(r[4]); spent = Convert.ToDecimal(r[5]); last = Utc(r[6]); }
+                    r.NextResult();
+                    if (r.Read()) { if (string.IsNullOrWhiteSpace(name)) name = r["Customer"] as string; lastItems = r["Items"] as string; cur = r["Currency"] as string; }
+                }
+                name = string.IsNullOrWhiteSpace(name) ? null : Cut(name.Trim(), 60);
+                note = string.IsNullOrWhiteSpace(note) ? null : Cut(note.Trim(), 400);
+                if (name == null && note == null && mark == null && all == 0) return "";
+                var t = new StringBuilder("## الزبون اللي بتكلّمه دلوقتي (من «زبايني» عند التاجر، للمعلومية بس)\n");
+                if (name != null) t.Append("- اسمه: ").Append(name).Append('\n');
+                if (all == 0) t.Append("- لسه ماطلبش من المتجر قبل كده.\n");
+                else
+                {
+                    t.Append("- طلب من المتجر قبل كده ").Append(all).Append(all == 1 ? " مرة" : " مرات");
+                    var parts = new List<string>();
+                    if (got > 0) parts.Add("استلم " + got);
+                    if (open > 0) parts.Add(open + " لسه في السكة");
+                    if (back > 0) parts.Add("رجّع " + back);
+                    if (cancelled > 0) parts.Add("اتلغى " + cancelled);
+                    if (parts.Count > 0) t.Append(" (").Append(string.Join("، ", parts)).Append(')');
+                    t.Append(".\n");
+                    if (last.HasValue) t.Append("- آخر طلب يوم ").Append(ShopPromo.Local(last).Substring(0, 10)).Append(string.IsNullOrWhiteSpace(lastItems) ? "" : ": " + Cut(lastItems.Trim(), 200)).Append(".\n");
+                    if (spent > 0) t.Append("- اشترى بـ ").Append(Money(spent, string.Equals(cur, "EGP", StringComparison.OrdinalIgnoreCase) ? null : cur)).Append(" في الطلبات اللي استلمها.\n");
+                }
+                if (mark == "star") t.Append("- التاجر معلّم عليه «مهم»: اهتم بيه زيادة.\n");
+                else if (mark == "whole") t.Append("- التاجر معلّم عليه «جملة»: لو في معلوماتك أسعار أو شروط للجملة، دي اللي تهمّه.\n");
+                else if (mark == "follow") t.Append("- التاجر معلّم عليه «محتاج متابعة».\n");
+                else if (mark == "block") t.Append("- التاجر معلّم عليه «ماتشحنلوش».\n");
+                if (note != null) t.Append("- ملاحظة التاجر عليه: ").Append(note.Replace('\n', ' ')).Append('\n');
+                t.Append("استخدم ده عشان تخدمه أحسن: ناديه باسمه لو مناسب، ولو سأل عن حاجة اشتراها قبل كده أو عايز نفس طلبه اللي فات ساعده على طول من غير ما تسأله تاني عن اللي انت عارفه. ");
+                t.Append("ماتقولّوش إن عندك ملف عنه، وماتذكرش أبدًا مرتجعاته ولا علامة التاجر ولا ملاحظته ولا مبلغ مشترياته. ");
+                t.Append("ماترفضش طلب منه بسبب الكلام ده ولا تغيّر طريقة الدفع لوحدك: التاجر بيتنبّه قبل الشحن لو محتاج.");
+                return t.ToString();
+            }
+            catch (Exception ex) { Log.Error(ex); return ""; }
+        }
+
         static async Task SendAlerts(int? onlyStore, CancellationToken ct)
         {
             try

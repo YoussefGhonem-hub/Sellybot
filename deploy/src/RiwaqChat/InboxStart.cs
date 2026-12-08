@@ -86,7 +86,21 @@ namespace RiwaqChat
                 }
                 r.NextResult(); r.Read(); all = (int)r[0]; got = (int)r[1]; back = (int)r[2]; paid = (decimal)r[3];
             }
-            return new Dictionary<string, object> { { "list", list }, { "all", all }, { "got", got }, { "back", back }, { "paid", paid }, { "file", w.Owner && !w.Admin && all > 0 ? "dashboard.html#customers/" + d : null } };
+            // «زبايني» beside the chat (the user, 2026-12-08): the owner's mark and note on this customer, and why to look before shipping
+            // (the returns, when the plan has them). The team sees them too: they're the ones answering him.
+            string mark = null, note = null, risk = "";
+            if (!w.Admin && PlanGate.Allows(c, s, Crm.Feature))
+            {
+                var key = Crm.Norm(d) ?? d;
+                using (var cmd = Db.Cmd(c, "SELECT Mark, Note FROM dbo.CrmNotes WHERE StoreId=@s AND Phone=@p", "@s", s.Id, "@p", key))
+                using (var r = cmd.ExecuteReader()) if (r.Read()) { mark = r["Mark"] as string; note = r["Note"] as string; }
+                if (string.IsNullOrWhiteSpace(note)) note = null;
+                risk = Crm.RiskLine(c, s, d);
+            }
+            bool known = all > 0 || mark != null || note != null;
+            return new Dictionary<string, object> { { "list", list }, { "all", all }, { "got", got }, { "back", back }, { "paid", paid },
+                { "mark", mark }, { "note", note }, { "risk", risk },
+                { "file", w.Owner && !w.Admin && known ? "dashboard.html#customers/" + d : null } };
         }
     }
 }

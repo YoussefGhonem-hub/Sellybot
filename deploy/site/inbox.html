@@ -128,6 +128,11 @@
   .ord i.ok{background:#e6f6ec;color:#1f7a45}.ord i.bad{background:#fde8e8;color:#a32020}.ord i.y{background:#fff1d6;color:#8a5200}
   :root[data-theme=dark] .ord i.ok{background:#173322;color:#8be0aa}:root[data-theme=dark] .ord i.bad{background:#3a1c18;color:#ffb3a8}:root[data-theme=dark] .ord i.y{background:#3a2c12;color:#f3c977}
   .ords .all{flex:none;color:var(--brand);text-decoration:none;white-space:nowrap;font-weight:600}
+  /* «زبايني» beside the chat: the owner's mark and note, and the returns warning */
+  .ords .cm{flex:none;white-space:nowrap;font-weight:600;border-radius:999px;padding:3px 10px;background:var(--soft);color:var(--ink)}
+  .ords .cm.block,.ords .cm.risk{background:#fde8e8;color:#a32020}.ords .cm.star{background:#fff1d6;color:#8a5200}.ords .cm.whole{background:#e7efff;color:#1d4ed8}
+  :root[data-theme=dark] .ords .cm.block,:root[data-theme=dark] .ords .cm.risk{background:#3a1c18;color:#ffb3a8}:root[data-theme=dark] .ords .cm.star{background:#3a2c12;color:#f3c977}:root[data-theme=dark] .ords .cm.whole{background:#16233f;color:#9db8ff}
+  .ords .cn{flex:none;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
 
   .thread{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0;background:var(--bg)}
   .empty{flex:1;display:grid;place-items:center;text-align:center;color:var(--muted);padding:20px}
@@ -466,9 +471,14 @@
   var ST = { "new": ["جديد", "y"], noreply: ["مردّش", "y"], confirmed: ["متأكد", ""], shipped: ["اتشحن", ""], out: ["مع المندوب", ""], delivered: ["اتسلّم", "ok"], returned: ["رجع", "bad"], cancelled: ["اتلغى", "bad"], open: ["مفتوح", ""] };
   function ords(o) {
     var box = $("ords"); box.textContent = "";
-    if (!o || !o.all) { box.hidden = true; return; }
+    if (!o || !(o.all || o.mark || o.note || o.risk)) { box.hidden = true; return; }
     box.hidden = false;
-    box.appendChild(el("span", "sum", "🧾 " + (o.all === 1 ? "أوردر واحد" : o.all === 2 ? "أوردرين" : nf(o.all) + (o.all <= 10 ? " أوردرات" : " أوردر")) + (o.got ? " · استلم " + nf(o.got) : "") + (o.back ? " · رجّع " + nf(o.back) : "")));
+    // «زبايني»: the owner's mark, the returns warning and the note, first (the team answers him knowing them)
+    var MK = { star: "⭐ مهم", follow: "📌 محتاج متابعة", whole: "📦 جملة", block: "⛔ ماتشحنلوش" };
+    if (o.mark && MK[o.mark]) box.appendChild(el("span", "cm " + o.mark, MK[o.mark]));
+    if (o.risk && o.mark !== "block") { var rk = el("span", "cm risk", "⚠️ " + o.risk); box.appendChild(rk); }
+    if (o.note) { var nt = el("span", "cn", "📝 " + o.note); nt.title = o.note; box.appendChild(nt); }
+    if (o.all) box.appendChild(el("span", "sum", "🧾 " + (o.all === 1 ? "أوردر واحد" : o.all === 2 ? "أوردرين" : nf(o.all) + (o.all <= 10 ? " أوردرات" : " أوردر")) + (o.got ? " · استلم " + nf(o.got) : "") + (o.back ? " · رجّع " + nf(o.back) : "")));
     o.list.forEach(function (x) {
       var a = el(x.link ? "a" : "span", "ord"); if (x.link) { a.href = x.link; a.target = "_blank"; a.rel = "noopener"; }
       a.appendChild(el("b", "", x.name));
@@ -530,7 +540,9 @@
     $("botBtn").textContent = c.botOff ? "🤖 المساعد ساكت هنا" : "🤖 المساعد بيرد"; $("botBtn").className = "pill" + (c.botOff ? " off" : "");
     $("botBtn").title = c.botOff ? "دوس عشان المساعد يرجع يرد في المحادثة دي" : "دوس عشان المساعد يسكت في المحادثة دي لحد ما ترجّعه";
     $("doneBtn").textContent = c.status === "done" ? "↩️ افتحها تاني" : "✓ خلصت"; $("doneBtn").className = "pill" + (c.status === "done" ? "" : " done");
-    $("crmLink").hidden = !(me.owner && !me.admin && c.phone); if (c.phone) $("crmLink").href = "dashboard.html#customers/" + c.phone;
+    // the customer's file in «زبايني»: by number, or a Messenger customer by his id (#customers/fb:<psid>)
+    var fbKey = c.chan === "fb" && /^\d{5,25}$/.test(String(c.chat || "")) ? "fb:" + c.chat : null;
+    $("crmLink").hidden = !(me.owner && !me.admin && (c.phone || fbKey)); if (c.phone || fbKey) $("crmLink").href = "dashboard.html#customers/" + (c.phone || fbKey);
     var w = $("winWarn"); w.hidden = true;
     if (c.window !== undefined) {
       var left = c.window ? (new Date(c.window) - Date.now()) / 3600000 : -1;

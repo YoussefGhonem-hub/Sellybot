@@ -265,6 +265,9 @@ namespace RiwaqChat
             var sys = new List<TextBlockParam> { new TextBlockParam { Text = system, CacheControl = new CacheControlEphemeral() } };
             if (extra != null && extra.Count > 0) channelNote = (channelNote ?? "") + string.Concat(extra.Select(x => x.Prompt ?? ""));
             if (!string.IsNullOrEmpty(channelNote)) sys.Add(new TextBlockParam { Text = channelNote });
+            // «المساعد يعرف الزبون»: who this customer is in «زبايني» (WhatsApp; "" otherwise), after the cached part
+            var who = Crm.BotNote(conn, store, ip);
+            if (who.Length > 0) sys.Add(new TextBlockParam { Text = who });
             // WhatsApp ("wa:<chat>"): the chat is the customer's own number, so ordering (Shopify) needs no extra code
             var octx = shop == null && ip != null && ip.StartsWith("wa:") ? ChatOrders.ForChannel(conn, store, ip, ip) : null;
             if (octx != null) sys.Add(new TextBlockParam { Text = ChatOrders.PromptPart(store) + "\n\n" + ChatOrders.StateNote(octx) });

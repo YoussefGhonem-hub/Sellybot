@@ -244,6 +244,15 @@ class _CustomerScreenState extends State<CustomerScreen> {
         ),
       ]),
       if (fb) Note(crAr(fbLine), color: const Color(0xFF1877F2)),
+      // his chat in «💬 محادثاتي» (the web's «افتح محادثته في محادثاتي»)
+      if (fb && Me.I.can('inbox'))
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FilledButton(
+            onPressed: () => context.push('/m/chat?chan=fb&chat=${Uri.encodeQueryComponent(f.s('phone').replaceFirst('fb:', ''))}'),
+            child: const Text('💬 افتح محادثته في محادثاتي'),
+          ),
+        ),
       if (!fb) Wrap(spacing: 8, runSpacing: 8, children: [
         TalkButton(f.s('phone')),   // «💬 كلّمه في محادثاتي» (the store's own number), when the inbox is open and WhatsApp linked
         FilledButton(onPressed: () => openWhatsApp(context, f.s('phone')), child: const Text('💬 واتساب')),
