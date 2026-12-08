@@ -1323,6 +1323,34 @@ FROM dbo.Shops h JOIN dbo.Stores s ON s.Id = h.StoreId"))
             catch (Exception ex) { Log.Error(ex); }
         }
 
+        // The channels each store has linked, for the admin's stores list (the user, 2026-12-08: «عمود خاص ب ايه القنوات المربوطه»):
+        // ch = { wa = WhatsApp numbers (the main one + linked WaLines), fb = Messenger, ig = Instagram, tg = Telegram, web = the chat on its own site }.
+        // The same tests as the funnel's «a channel» (Funnel.ChannelSql), plus the site. A query of its own: a database without a table still lists.
+        static void AddChannels(SqlConnection c, List<Dictionary<string, object>> list)
+        {
+            if (list.Count == 0) return;
+            try
+            {
+                var byId = list.ToDictionary(x => Convert.ToInt32(x["id"]));
+                using (var cmd = Db.Cmd(c, @"SELECT s.Id,
+  (CASE WHEN ISNULL(s.WaNumber, '') <> '' THEN 1 ELSE 0 END) +
+    (CASE WHEN OBJECT_ID('dbo.WaLines') IS NULL THEN 0 ELSE (SELECT COUNT(*) FROM dbo.WaLines l WHERE l.StoreId = s.Id AND ISNULL(l.Number, '') <> '') END) AS Wa,
+  CASE WHEN EXISTS (SELECT 1 FROM dbo.MetaLinks m WHERE m.StoreId = s.Id AND m.Enabled = 1 AND m.Channel = @fb) THEN 1 ELSE 0 END AS Fb,
+  CASE WHEN EXISTS (SELECT 1 FROM dbo.MetaLinks m WHERE m.StoreId = s.Id AND m.Enabled = 1 AND m.Channel = @ig) THEN 1 ELSE 0 END AS Ig,
+  CASE WHEN EXISTS (SELECT 1 FROM dbo.TgLinks g WHERE g.StoreId = s.Id AND g.Enabled = 1) THEN 1 ELSE 0 END AS Tg,
+  CASE WHEN LEN(LTRIM(RTRIM(ISNULL(s.AllowedOrigins, '')))) > 0 THEN 1 ELSE 0 END AS Web
+FROM dbo.Stores s", "@fb", MetaApp.Fb, "@ig", MetaApp.Ig))
+                using (var r = cmd.ExecuteReader())
+                    while (r.Read())
+                    {
+                        Dictionary<string, object> row; if (!byId.TryGetValue(Convert.ToInt32(r["Id"]), out row)) continue;
+                        row["ch"] = new Dictionary<string, object> { { "wa", Convert.ToInt32(r["Wa"]) }, { "fb", Convert.ToInt32(r["Fb"]) == 1 }, { "ig", Convert.ToInt32(r["Ig"]) == 1 },
+                            { "tg", Convert.ToInt32(r["Tg"]) == 1 }, { "web", Convert.ToInt32(r["Web"]) == 1 } };
+                    }
+            }
+            catch (Exception ex) { Log.Error(ex); }
+        }
+
         const string StoreSelect = @"SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.Status, s.IsAdmin, s.MonthlyTokenLimit, s.PlanId, s.PlanName, s.PlanEndsAt, s.CreatedAt,
   s.ShopifyDomain, s.ShopifyShop, s.AllowedOrigins, s.BubbleStyle, s.BrandColor, s.OwnerPhone, s.ParentId, s.TrialAt, (SELECT p.Name FROM dbo.Stores p WHERE p.Id = s.ParentId) AS ParentName,
   ISNULL(u.Messages,0) AS Messages, ISNULL(u.InputTokens,0) AS I, ISNULL(u.CacheReadTokens,0) AS CR, ISNULL(u.CacheWriteTokens,0) AS CW, ISNULL(u.OutputTokens,0) AS O,
@@ -1337,6 +1365,7 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             using (var cmd = Db.Cmd(c, StoreSelect + "ORDER BY s.CreatedAt DESC", "@m", Db.Month))
             using (var r = cmd.ExecuteReader()) while (r.Read()) list.Add(StoreRow(r, rate, free, freeDays));
             AddShops(c, list);
+            AddChannels(c, list);
             return new Dictionary<string, object> { { "stores", list }, { "plans", Billing.Plans(c, true).Select(p => new Dictionary<string, object> { { "id", p.Id }, { "name", p.Name }, { "finalPrice", Billing.FinalPrice(p) }, { "priceEgp", p.PriceEgp }, { "durationDays", p.DurationDays }, { "isActive", p.IsActive } }).ToList() } };
         }
 

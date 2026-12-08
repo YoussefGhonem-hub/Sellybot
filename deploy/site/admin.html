@@ -418,6 +418,7 @@
   tbody tr{transition:background .15s;animation:fadeUp .4s both}
   tbody tr.click{cursor:pointer}
   tbody tr.click:hover{background:var(--soft)}
+  .chs{display:flex;flex-wrap:wrap;gap:4px;max-width:190px}.chs .pill{padding:2px 8px;font-size:11.5px}.chs .pill i{width:7px;height:7px;border-radius:50%;flex:none}
   .pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
   .pill.ok{background:#e6f6ec;color:#1f7a45;border-color:transparent}
   .pill.warn{background:#fff1d6;color:#8a5200;border-color:transparent}
@@ -914,7 +915,7 @@
         <!-- the plan: every plan, and «المجانية» (the free trial running now); works together with the row above -->
         <div class="toolbar st-plans"><div class="seg" id="stPlanF" aria-label="الباقة"></div></div>
         <div class="tbl-wrap"><table>
-          <thead><tr><th style="width:34px"><input type="checkbox" class="st-ck" id="stAll" aria-label="علّم على الكل" title="بيعلّم على كل اللي في الفلتر ده وعندهم رقم، في كل الصفحات"></th><th>المتجر</th><th>الباقة</th><th>متجري</th><th>الاستهلاك الشهر ده</th><th>رسائل</th><th>تكلفة Claude</th><th>الحالة</th><th>اتسجل</th></tr></thead>
+          <thead><tr><th style="width:34px"><input type="checkbox" class="st-ck" id="stAll" aria-label="علّم على الكل" title="بيعلّم على كل اللي في الفلتر ده وعندهم رقم، في كل الصفحات"></th><th>المتجر</th><th>الباقة</th><th>متجري</th><th>القنوات</th><th>الاستهلاك الشهر ده</th><th>رسائل</th><th>تكلفة Claude</th><th>الحالة</th><th>اتسجل</th></tr></thead>
           <tbody id="stRows"></tbody>
         </table></div>
         <nav class="st-pg" id="stPg" aria-label="صفحات المتاجر"></nav>
@@ -3318,6 +3319,17 @@
     if (h.state === "ended") return '<span class="pill err">🏪 خلص' + u + '</span>';
     return '<span class="pill">🏪 مش مشترك' + (h.status === "review" ? " · مستني مراجعتك" : "") + '</span>';
   }
+  // the channels the store linked (SuperAdmin.AddChannels): WhatsApp (how many numbers), Messenger, Instagram, Telegram, the chat on its site
+  function chPills(s) {
+    var c = s.ch; if (!c) return '<span class="hint">–</span>';
+    var p = function (col, t) { return '<span class="pill"><i style="background:' + col + '"></i>' + t + '</span>'; }, h = "";
+    if (c.wa) h += p("#25d366", "واتساب" + (c.wa > 1 ? " ×" + fmt(c.wa) : ""));
+    if (c.fb) h += p("#0866ff", "ماسنجر");
+    if (c.ig) h += p("#e1306c", "إنستجرام");
+    if (c.tg) h += p("#229ed9", "تيليجرام");
+    if (c.web) h += p("#e8774a", "الموقع");
+    return h ? '<div class="chs">' + h + '</div>' : '<span class="pill warn">ولا قناة</span>';
+  }
   // 10 a page, and a tick on each store to send them a WhatsApp message from Sellybot's number (the user, 2026-12-02). Only the
   // merchants «رسالة للتجار» can send to: a number, not an admin account, not a merchant's second store (it goes to the main one)
   var ST_PER = 10, stPage = 1, stPick = {};
@@ -3366,11 +3378,12 @@
           '<div class="hint ltr" style="text-align:right">' + esc(s.slug) + ' · ' + esc(s.parentId && grpOf(s) ? grpOf(s).email : s.email) + (s.phone ? ' · ' + esc(waLocal(s.phone)) : '') + '</div></div></div></td>' +
         '<td>' + planPill(s) + '</td>' +
         '<td>' + shopPill(s) + '</td>' +
+        '<td>' + chPills(s) + '</td>' +
         '<td><div class="ubar' + (p >= 85 ? " hot" : "") + '"><i data-w="' + p + '"></i></div><div class="hint">' + p + '% من ' + fmt(s.limitUsd, 2) + '$</div></td>' +
         '<td>' + fmt(s.messages) + '</td><td>' + fmt(s.costEgp, 2) + ' ج.م</td>' +
         '<td>' + (s.status === "active" ? '<span class="pill ok">شغال</span>' : '<span class="pill err">موقوف</span>') + '</td>' +
         '<td class="hint">' + date(s.created) + '</td></tr>';
-    }).join("") : '<tr><td colspan="9"><div class="empty"><span class="e-ic">🔍</span>مفيش متاجر مطابقة</div></td></tr>';
+    }).join("") : '<tr><td colspan="10"><div class="empty"><span class="e-ic">🔍</span>مفيش متاجر مطابقة</div></td></tr>';
     growBars($("stRows"));
     // a click on the row opens the store; on its tick (or the cell around it) it only ticks
     $("stRows").querySelectorAll("tr[data-id]").forEach(function (tr) { tr.onclick = function (ev) { if (ev.target.closest(".st-cktd")) return; openStore(+tr.dataset.id); }; });

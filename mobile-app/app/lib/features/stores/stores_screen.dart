@@ -317,6 +317,25 @@ Widget _shopPill(BuildContext context, Json s) {
   return Pill('🏪 مش مشترك${h.s('status') == 'review' ? ' · مستني مراجعتك' : ''}', color: c.muted);
 }
 
+// the channels the store linked (SuperAdmin.AddChannels, admin.html chPills): WhatsApp (how many numbers), Messenger, Instagram,
+// Telegram, the chat on its own site; none → «ولا قناة»
+Widget _channels(BuildContext context, Json s) {
+  final c = Sb.of(context), h = s.mOrNull('ch');
+  if (h == null) return const SizedBox.shrink();
+  final wa = h.i('wa');
+  final l = <Widget>[
+    if (wa > 0) Pill('واتساب${wa > 1 ? ' ×${fmt(wa)}' : ''}', color: const Color(0xFF1DA851)),
+    if (h.b('fb')) Pill('ماسنجر', color: const Color(0xFF0866FF)),
+    if (h.b('ig')) Pill('إنستجرام', color: const Color(0xFFD62976)),
+    if (h.b('tg')) Pill('تيليجرام', color: const Color(0xFF229ED9)),
+    if (h.b('web')) Pill('الموقع', color: c.brand),
+  ];
+  return Wrap(key: const Key('store-channels'), spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+    Text('القنوات:', style: TextStyle(color: c.muted, fontSize: 12.5)),
+    if (l.isEmpty) Pill('ولا قناة', color: c.warn) else ...l,
+  ]);
+}
+
 class _StoreCard extends StatelessWidget {
   final Json s;
   final List<Json> all;
@@ -370,6 +389,8 @@ class _StoreCard extends StatelessWidget {
         ]),
         const SizedBox(height: 10),
         Wrap(spacing: 6, runSpacing: 6, children: [planPill(context, s), _shopPill(context, s), statusPill(context, s)]),
+        const SizedBox(height: 8),
+        _channels(context, s),
         const SizedBox(height: 10),
         Text('الاستهلاك الشهر ده', style: TextStyle(color: c.muted, fontSize: 12.5)),
         const SizedBox(height: 4),
