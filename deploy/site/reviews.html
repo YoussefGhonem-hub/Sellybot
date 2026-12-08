@@ -329,7 +329,7 @@
     return '<span class="av" style="background:' + AV[c] + '" aria-hidden="true">' + esc(ch) + "</span>";
   }
   function card(r, extra) {
-    return '<article class="rv' + (extra || "") + '"><div class="rv-top">' + stars(r.stars) + (r.sample ? '<span class="rv-ex" title="رأي مثال لعرض شكل الصفحة">مثال</span>' : "") + '<span class="rv-when">' + esc(month(r.at)) + "</span></div>" +
+    return '<article class="rv' + (extra || "") + '"><div class="rv-top">' + stars(r.stars) + (r.sample ? '<span class="rv-ex" title="رأي  لعرض شكل الصفحة">مثال</span>' : "") + '<span class="rv-when">' + esc(month(r.at)) + "</span></div>" +
       (r.text ? "<p>" + esc(r.text) + "</p>" : '<p class="none">قيّم من غير ما يكتب كلام.</p>') +
       '<div class="who">' + avatar(r.name, r.anon) + "<span>" + esc(r.name) + "<small>" + (r.sample ? "مثال للعرض" : r.anon ? "اسمه مخفي بطلبه" : "تاجر على Sellybot") + "</small></span></div></article>";
   }
