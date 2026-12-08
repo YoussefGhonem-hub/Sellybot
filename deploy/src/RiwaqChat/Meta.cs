@@ -358,8 +358,13 @@ namespace RiwaqChat
                     return ch == Fb ? "الصفحة دي مربوطة بمتجر تاني على Sellybot. لو ده متجرك القديم، شيل الربط منه الأول." : "حساب الإنستجرام ده مربوط بمتجر تاني على Sellybot. لو ده متجرك القديم، شيل الربط منه الأول.";
                 // linking the same Page again (a new token, e.g. after adding a permission) keeps its comments setting
                 if (other != null) comments = other.Comments;
+                // a Page linked for the first time answers its comments too, under the comment and in one private message (the user,
+                // 2026-12-08: «عايز يبقى شغال في الكومنتات و الرسايل لو عطيني صلاحيه»), when the Page gave the comments' task (MODERATE)
+                else if (ch == Fb && !MessagesOnly(tasks)) comments = MetaComments.WithMessage;
             }
             var why = await Subscribe(ch, accountId, token, k.Secret, comments > 0, ch == Ig ? PageOf(businessId) : null, storeId);
+            // Facebook refused the Page's posts (feed) but may take its messages: the messages linked, the comments stay off
+            if (why != null && ch == Fb && comments > 0 && await Subscribe(ch, accountId, token, k.Secret, false) == null) { why = null; comments = MetaComments.Off; }
             if (why != null && (ch == Fb || PageOf(businessId) != null) && MessagesOnly(tasks)) why = NeedsModerate;   // what to change, not «اربط تاني»
             using (var c = Db.Open())
             {
