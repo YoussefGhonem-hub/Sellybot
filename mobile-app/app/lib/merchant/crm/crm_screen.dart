@@ -30,7 +30,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
   Json? cr;
   List<Json> rows = [];
   int page = 0, seq = 0, polls = 0, searchGen = 0;
-  late String g = widget.group, m = '', q = '', sort = 'recent', ch = '';
+  late String g = widget.group, m = '', q = '', sort = 'recent', ch = '', st = '';   // st: a stage, or "task" (CrmPlus.cs)
   /// the ticked customers (the web's crSel): numbers, and `fb:<id>` for Messenger; kept across pages until sent or cleared
   final sel = <String>{};
   Object? error;
@@ -82,6 +82,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
         if (q.isNotEmpty) 'q': q,
         if (sort != 'recent') 'sort': sort,
         if (ch.isNotEmpty) 'ch': ch,
+        if (st.isNotEmpty) 'st': st,
         ...extra,
       };
 
@@ -142,6 +143,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
       g = '';
       m = '';
       q = '';
+      st = '';
     });
     _load();
   }
@@ -279,6 +281,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
         style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.5),
       ),
       if (canR && c.ls('watch').isNotEmpty) _watch(context, c.ls('watch')),
+      if (c.ls('today').isNotEmpty) _today(context, c.ls('today')),
       _Guide(c: c, canG: canG, canR: canR, open: guideOpen, onGroup: (k) {
         setState(() {
           g = k;
@@ -294,6 +297,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
       _OldOrders(c: c, canG: canG, canR: canR, onUp: _import),
       if (all > 0) _groups(context, c, canG, canR),
       if (crGroups.containsKey(g)) _do(context, c),
+      if (all > 0) _stages(context, c),
       if (all > 0) _bar(context, c, canR),
       ..._rows(context, c),
       if (c.b('more'))
@@ -329,6 +333,78 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
       itemCount: kids.length,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (_, i) => kids[i],
+    );
+  }
+
+  // ---- «⏰ متابعات النهارده»: what's due by tonight, and the late ones ----
+  Widget _today(BuildContext context, List<Json> l) {
+    final s = Sb.of(context);
+    return CardBox(
+      color: s.warn.withValues(alpha: .08),
+      border: s.warn.withValues(alpha: .5),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('⏰ متابعات النهارده (${fmt(l.length)})', style: const TextStyle(fontWeight: FontWeight.w700)),
+        for (final t in l)
+          Row(children: [
+            IconButton(
+              tooltip: 'خلصت',
+              icon: Icon(Icons.check_circle_outline_rounded, color: s.ok),
+              onPressed: () async {
+                try {
+                  await Api.I.post('customers.ashx', {'id': t.i('id'), 'done': true}, q: {'action': 'task-done'});
+                  if (!context.mounted) return;
+                  toast(context, 'برافو ✓');
+                  _load();
+                } catch (e) {
+                  if (context.mounted) toast(context, errText(e), error: true);
+                }
+              },
+            ),
+            Expanded(
+              child: InkWell(
+                onTap: () async {
+                  await context.push('/m/customer?phone=${Uri.encodeQueryComponent(t.s('key'))}');
+                  if (mounted) _load();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${t.s('name')} · ${t.s('text')}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text('${t.b('late') ? '⏰ فات ميعادها: ' : '⏰ '}${crTime(t.s('due'))}${t.s('staffName').isNotEmpty ? ' · 👤 ${t.s('staffName')}' : ''}',
+                        style: TextStyle(fontSize: 12.5, color: t.b('late') ? s.err : s.muted)),
+                  ]),
+                ),
+              ),
+            ),
+          ]),
+      ]),
+    );
+  }
+
+  // ---- «المراحل»: a chip per stage (a filter) and «⏰ عليهم متابعة» ----
+  Widget _stages(BuildContext context, Json c) {
+    final n = c.m('stages');
+    Widget chip(String k, String label, Color col) => Padding(
+          padding: const EdgeInsetsDirectional.only(end: 6),
+          child: ChoiceChip(
+            showCheckmark: false,
+            selected: st == k,
+            selectedColor: col.withValues(alpha: .18),
+            side: BorderSide(color: st == k ? col : Sb.of(context).line),
+            avatar: CircleAvatar(radius: 5, backgroundColor: col),
+            label: Text(label),
+            onSelected: (_) {
+              setState(() => st = st == k ? '' : k);
+              _load();
+            },
+          ),
+        );
+    return SizedBox(
+      height: 42,
+      child: ListView(scrollDirection: Axis.horizontal, children: [
+        for (final k in crStages.keys) chip(k, '${crStages[k]} ${fmt(n.i(k))}', crStageColors[k]!),
+        chip('task', '⏰ عليهم متابعة ${fmt(c.i('withTasks'))}', const Color(0xFFE8A33A)),
+      ]),
     );
   }
 
@@ -685,6 +761,10 @@ class _Row extends StatelessWidget {
       if (gr != null && x != group) out.add(CrBadge('${gr.i} ${gr.n}'));
     }
     if (r.b('stopped')) out.add(const CrBadge('🚫 وقف'));
+    // «زبايني» phase 2: the soonest follow-up first, then the stage (not «مهتم», where everyone starts)
+    if (r.s('due').isNotEmpty) out.insert(0, CrBadge('⏰ ${crTime(r.s('due'))}'));
+    final stg = r.s('stage');
+    if (crStages.containsKey(stg) && stg != 'lead') out.add(CrBadge(crStages[stg]!));
     return out;
   }
 

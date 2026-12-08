@@ -22,6 +22,7 @@ import '../../core/live.dart';
 import '../../core/me.dart';
 import '../../ui/files.dart';
 import '../../ui/kit.dart';
+import '../crm/common.dart' show crTime;
 import 'common.dart';
 import 'snippets.dart';
 
@@ -46,6 +47,8 @@ class _ChatState extends State<_Chat> with InboxPolling {
   Json? info;
   // the customer's orders (the first load only)
   Json? orders;
+  Json? crm;   // «زبايني» (CrmPlus.ChatBox): the customer's stage and open follow-ups
+  bool crmBusy = false;
   Object? fail;
   bool loading = true, hasMore = false, loadingOlder = false;
   final _items = <String, Json>{};
@@ -95,6 +98,7 @@ class _ChatState extends State<_Chat> with InboxPolling {
       setState(() {
         info = d.m('chat');
         orders = d.mOrNull('orders');
+        crm = d.mOrNull('crm');
         _add(d.ls('messages'), d.ls('notes'), first: true, more: d.b('more'));
         loading = false;
       });
@@ -353,6 +357,7 @@ class _ChatState extends State<_Chat> with InboxPolling {
         top: false,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           ?_ords(context),
+          ?_crm(context),
           Expanded(child: _thread(context)),
           _composer(context, c),
         ]),
@@ -380,6 +385,74 @@ class _ChatState extends State<_Chat> with InboxPolling {
 
   /// a Messenger chat's key in «زبايني» (`fb:` and his id), or null
   String? _fbKey(Json c) => c.s('chan') == 'fb' && RegExp(r'^\d{5,25}$').hasMatch(c.s('chat')) ? 'fb:${c.s('chat')}' : null;
+
+  /// inbox.html crmBox(): «📍 المرحلة» (anyone answering can move it) and the open follow-ups, ✓ on the ones that are theirs
+  Future<void> _crmDo(String action, Json body, String ok) async {
+    if (crmBusy) return;
+    setState(() => crmBusy = true);
+    try {
+      final r = await inboxPost(action, {..._id, ...body});
+      if (!mounted) return;
+      setState(() => crm = r.mOrNull('crm'));
+      toast(context, ok);
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+    if (mounted) setState(() => crmBusy = false);
+  }
+
+  Future<void> _crmStage() async {
+    final b = crm;
+    if (b == null) return;
+    final ids = b.ls('stages').map((x) => x.s('id')).toList();
+    final names = {for (final x in b.ls('stages')) x.s('id'): x.s('name')};
+    final v = await pickFrom<String>(context, title: '📍 مرحلة الزبون', items: ids, selected: b.s('stage'), label: (k) => names[k] ?? k);
+    if (v == null || v == b.s('stage')) return;
+    await _crmDo('crm-stage', {'stage': v}, 'اتنقل لـ «${names[v]}» ✓');
+  }
+
+  Widget? _crm(BuildContext context) {
+    final b = crm;
+    if (b == null) return null;
+    final s = Sb.of(context);
+    return Container(
+      height: 44,
+      decoration: BoxDecoration(color: s.soft, border: Border(bottom: BorderSide(color: s.line))),
+      child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), children: [
+        _ActPill('📍 ${b.s('stageName')}', busy: crmBusy, onTap: _crmStage, trailing: Icons.keyboard_arrow_down_rounded),
+        for (final t in b.ls('tasks'))
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 6),
+            child: InputChip(
+              visualDensity: VisualDensity.compact,
+              side: BorderSide(color: t.b('late') ? s.err : s.line),
+              label: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 240),
+                child: Text('⏰ ${t.s('text')} · ${t.b('late') ? 'فات: ' : ''}${crTime(t.s('due'))}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12.5, color: t.b('late') ? s.err : s.ink)),
+              ),
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (dc) => AlertDialog(
+                  title: const Text('⏰ متابعة'),
+                  content: Text('${t.s('text')}\n\n${crTime(t.s('due'))}${t.s('staffName').isNotEmpty ? ' · 👤 ${t.s('staffName')}' : ''}'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(dc), child: const Text('رجوع')),
+                    if (t.b('mine'))
+                      FilledButton(
+                          onPressed: () {
+                            Navigator.pop(dc);
+                            _crmDo('crm-done', {'id': t.i('id')}, 'برافو ✓');
+                          },
+                          child: const Text('✓ خلصت')),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
 
   /// inbox.html ords(): «🧾 ٣ أوردرات · استلم ٢ · رجّع ١», then each order, newest first (6 at most)
   Widget? _ords(BuildContext context) {

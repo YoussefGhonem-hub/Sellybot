@@ -133,6 +133,14 @@
   .ords .cm.block,.ords .cm.risk{background:#fde8e8;color:#a32020}.ords .cm.star{background:#fff1d6;color:#8a5200}.ords .cm.whole{background:#e7efff;color:#1d4ed8}
   :root[data-theme=dark] .ords .cm.block,:root[data-theme=dark] .ords .cm.risk{background:#3a1c18;color:#ffb3a8}:root[data-theme=dark] .ords .cm.star{background:#3a2c12;color:#f3c977}:root[data-theme=dark] .ords .cm.whole{background:#16233f;color:#9db8ff}
   .ords .cn{flex:none;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+  /* «زبايني»: the customer's stage and his open follow-ups (CrmPlus.ChatBox) */
+  .crmb{flex:none;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 14px;background:var(--soft);border-bottom:1px solid var(--line);font-size:13px}
+  .crmb select{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;background:var(--card);color:var(--ink)}
+  .crmb .tk{display:inline-flex;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 10px;max-width:100%}
+  .crmb .tk span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+  .crmb .tk.late{border-color:#e8394a}.crmb .tk small{color:var(--muted)}.crmb .tk.late small{color:#c0392b}
+  .crmb .tk button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;cursor:pointer;font:inherit;font-size:12px;padding:1px 8px}
+  .crmb .tk button:hover{border-color:#1f9d55;color:#1f9d55}
 
   .thread{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0;background:var(--bg)}
   .empty{flex:1;display:grid;place-items:center;text-align:center;color:var(--muted);padding:20px}
@@ -274,6 +282,7 @@
           </div>
         </div>
         <div class="ords" id="ords" hidden></div>
+        <div class="crmb" id="crmBox" hidden></div>
         <div class="msgs" id="msgs" aria-live="polite"></div>
         <div class="composer" id="composer">
           <div class="cmp-tabs"><button type="button" id="modeReply" class="on">💬 رد للزبون</button><button type="button" id="modeNote">📝 ملاحظة للفريق</button></div>
@@ -491,6 +500,37 @@
     if (o.file) { var f = el("a", "all", "ملف الزبون ←"); f.href = o.file; f.target = "_blank"; f.rel = "noopener"; box.appendChild(f); }
   }
 
+  // «زبايني» over the chat: where this customer stands (anyone answering can move it) and what's to do with him
+  function crmBox(b) {
+    var box = $("crmBox"); box.textContent = "";
+    if (!b) { box.hidden = true; return; }
+    box.hidden = false;
+    var lab = el("label", ""); lab.appendChild(document.createTextNode("📍 المرحلة: "));
+    var sel = el("select"); sel.setAttribute("aria-label", "مرحلة الزبون");
+    b.stages.forEach(function (s) { var o = el("option", "", s.name); o.value = s.id; if (s.id === b.stage) o.selected = true; sel.appendChild(o); });
+    sel.onchange = async function () {
+      if (!cur) return; var c0 = cur; sel.disabled = true;
+      try { var r = await api(API + "crm-stage", { json: { chan: c0.chan, chat: c0.chat, stage: sel.value } }); if (cur === c0) crmBox(r.crm); toast("اتنقل لـ «" + sel.options[sel.selectedIndex].text + "» ✓"); }
+      catch (e) { toast(e.message, true); sel.disabled = false; }
+    };
+    lab.appendChild(sel); box.appendChild(lab);
+    b.tasks.forEach(function (t) {
+      var w = el("span", "tk" + (t.late ? " late" : "")); w.title = t.text;
+      w.appendChild(el("span", "", "⏰ " + t.text));
+      var d = new Date(t.due); w.appendChild(el("small", "", (t.late ? "فات: " : "") + d.toLocaleString("ar-EG", { weekday: "short", hour: "numeric", minute: "2-digit" }) + (t.staffName ? " · " + t.staffName : "")));
+      if (t.mine) {
+        var k = el("button", "", "✓ خلصت"); k.type = "button";
+        k.onclick = async function () {
+          if (!cur) return; var c0 = cur; k.disabled = true;
+          try { var r = await api(API + "crm-done", { json: { chan: c0.chan, chat: c0.chat, id: t.id } }); if (cur === c0) crmBox(r.crm); toast("برافو ✓"); }
+          catch (e) { toast(e.message, true); k.disabled = false; }
+        };
+        w.appendChild(k);
+      }
+      box.appendChild(w);
+    });
+  }
+
   // a new message from a customer while the page is open: a sound, and a notification when the page isn't in front
   function notifyNew(list) {
     var fresh = [];
@@ -528,7 +568,7 @@
     try { d = await api(API + "chat&chan=" + encodeURIComponent(chan) + "&chat=" + encodeURIComponent(chat) + "&seen=1"); }
     catch (e) { toast(e.message, true); return; }
     if (!cur || cur.chan !== chan || cur.chat !== chat) return;
-    head(d.chat); ords(d.orders); add(d.messages, d.notes, false, d.more); bottom();
+    head(d.chat); ords(d.orders); crmBox(d.crm); add(d.messages, d.notes, false, d.more); bottom();
     var c = chats.find(function (x) { return x.chan === chan && x.chat === chat; }); if (c) { c.unread = 0; renderList(); }
     if (!matchMedia("(pointer:coarse)").matches) $("text").focus();
   }

@@ -92,16 +92,16 @@ namespace RiwaqChat
                 int kind = fromCustomer ? 1 : (msgId ?? "").StartsWith("owner:") ? 3 : 2;
                 profile = fromCustomer ? Cut((profile ?? "").Trim(), 100) : null;
                 using (var cmd = Db.Cmd(c, @"
-MERGE dbo.InboxChats WITH (HOLDLOCK) AS t USING (SELECT @s AS S, @ch AS Ch, @c AS C) AS x ON t.StoreId = x.S AND t.Chan = x.Ch AND t.ChatId = x.C
+MERGE dbo.InboxChats WITH (HOLDLOCK) AS t USING (SELECT @s AS S, @ch AS Ch, @c AS C, (SELECT TOP 1 p.StaffId FROM dbo.CrmPeople p WHERE p.StoreId = @s AND p.Pkey = @pk) AS A) AS x ON t.StoreId = x.S AND t.Chan = x.Ch AND t.ChatId = x.C
 WHEN MATCHED THEN UPDATE SET LastAt = SYSUTCDATETIME(), LastText = @t, LastFrom = @k,
   Unread = CASE @k WHEN 1 THEN t.Unread + 1 WHEN 3 THEN 0 ELSE t.Unread END,
   LastCustomerAt = CASE WHEN @k = 1 THEN SYSUTCDATETIME() ELSE t.LastCustomerAt END,
   Status = CASE WHEN @k = 1 THEN 'open' ELSE t.Status END,
   NeedsHuman = CASE WHEN @k = 3 THEN 0 ELSE t.NeedsHuman END,
   ProfileName = ISNULL(@pn, t.ProfileName)
-WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, LastText, LastFrom, LastCustomerAt, Unread, ProfileName)
-  VALUES (@s, @ch, @c, SYSUTCDATETIME(), @t, @k, CASE WHEN @k = 1 THEN SYSUTCDATETIME() END, CASE WHEN @k = 1 THEN 1 ELSE 0 END, @pn);",
-                    "@s", storeId, "@ch", chan, "@c", Cut(chat, 100), "@t", Preview(body), "@k", kind, "@pn", string.IsNullOrEmpty(profile) ? (object)DBNull.Value : profile)) cmd.ExecuteNonQuery();
+WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, LastText, LastFrom, LastCustomerAt, Unread, ProfileName, AssignedTo)
+  VALUES (@s, @ch, @c, SYSUTCDATETIME(), @t, @k, CASE WHEN @k = 1 THEN SYSUTCDATETIME() END, CASE WHEN @k = 1 THEN 1 ELSE 0 END, @pn, x.A);",
+                    "@s", storeId, "@ch", chan, "@c", Cut(chat, 100), "@t", Preview(body), "@k", kind, "@pn", string.IsNullOrEmpty(profile) ? (object)DBNull.Value : profile, "@pk", CrmPlus.ChatKey(chan, Cut(chat, 100)) ?? "")) cmd.ExecuteNonQuery();   // a new chat goes to the customer`s «مسؤول عنه» in «زبايني»
                 if (kind == 1) StoreEvents.CustomerWrote(c, storeId, chan, Cut(chat, 100), Preview(body));   // the owner's phone app (once per chat until it's read)
             }
             catch (Exception ex) { Log.Error(ex); }   // never in the way of the message itself
@@ -762,7 +762,9 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
                     var d = Inbox.ChatJson(c, w.Store, x, names);
                     // the customer's orders beside the chat, when it opens (not on every poll)
                     var orders = after == 0 && before == 0 ? InboxStart.Orders(c, w, chan, chat) : null;
-                    Web.Json(res, 200, new Dictionary<string, object> { { "chat", d }, { "messages", msgs }, { "notes", before > 0 ? new List<Dictionary<string, object>>() : Inbox.Notes(c, w.Store.Id, chan, chat, note, names) }, { "more", more }, { "orders", orders } });
+                    Dictionary<string, object> crm = null;
+                    if (after == 0 && before == 0) try { crm = CrmPlus.ChatBox(c, w, chan, chat); } catch (Exception ex) { Log.Error(ex); }
+                    Web.Json(res, 200, new Dictionary<string, object> { { "chat", d }, { "messages", msgs }, { "notes", before > 0 ? new List<Dictionary<string, object>>() : Inbox.Notes(c, w.Store.Id, chan, chat, note, names) }, { "more", more }, { "orders", orders }, { "crm", crm } });
                     return;
                 }
                 if (action == "snippets")
@@ -847,6 +849,25 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
                         using (var cmd = Db.Cmd(c, "UPDATE dbo.InboxChats SET " + sql + " WHERE StoreId=@s AND Chan=@ch AND ChatId=@c", "@v", v ?? DBNull.Value, "@s", s.Id, "@ch", chan, "@c", chat)) cmd.ExecuteNonQuery();
                     var names = Inbox.Names(c, s.Id);
                     Web.Json(res, 200, new { chat = Inbox.ChatJson(c, s, Inbox.One(c, s.Id, chan, chat), names) });
+                    return;
+                }
+                // «زبايني» from the chat: move the customer`s stage, mark a follow-up done (a team member: theirs or nobody`s)
+                if (action == "crm-stage" || action == "crm-done")
+                {
+                    if (w.Admin || !PlanGate.Allows(c, s, Crm.Feature)) { Web.Error(res, 403, "locked", "«زبايني» مش في باقتك."); return; }
+                    string chan = Chan(req, body), chat = ChatId(req, body);
+                    if (Inbox.One(c, s.Id, chan, chat) == null || CrmPlus.ChatKey(chan, chat) == null) { Web.Error(res, 404, "not_found", "المحادثة دي مش موجودة."); return; }
+                    try
+                    {
+                        if (action == "crm-stage") CrmPlus.SetStage(c, s.Id, CrmPlus.ChatKey(chan, chat), Web.Str(body, "stage", 10) ?? "");
+                        else
+                        {
+                            long id; long.TryParse(Convert.ToString(body.ContainsKey("id") ? body["id"] : "0"), out id);
+                            if (!CrmPlus.SetDone(c, s.Id, id, true, w.Owner ? "صاحب المتجر" : w.Staff.Name, w.Owner ? (int?)null : w.Id)) { Web.Error(res, 404, "not_found", "المتابعة دي مش موجودة أو مش بتاعتك."); return; }
+                        }
+                    }
+                    catch (BadRequestException ex) { Web.Error(res, 400, "bad_request", ex.Message); return; }
+                    Web.Json(res, 200, new Dictionary<string, object> { { "crm", CrmPlus.ChatBox(c, w, chan, chat) } });
                     return;
                 }
                 if (action == "snippet-save")

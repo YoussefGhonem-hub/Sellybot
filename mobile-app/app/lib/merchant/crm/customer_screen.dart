@@ -4,6 +4,8 @@
 //   ?action=order {phone, id, status}   an order's status (it stays as the owner set it)
 //   ?action=log {phone, total, items, date, status}   «➕ سجّل أوردر بإيدك»; ?action=unlog {phone, id} deletes one (hand / Excel only)
 //   ?action=stop {phone, on}   «ماتبعتلوش عروض ولا تذكيرات»; ?action=erase {phone}   «🗑️ امسح بياناته»
+//   ?action=stage {phone, stage} | assign {phone, staff} | task-add {phone, text, due (Cairo), staff} | task-done {phone, id, done} | task-del {phone, id}
+//   (CrmPlus.cs: «المرحلة», «مسؤول عنه», «⏰ المتابعات»)
 // Each change answers with the file after it. Three tabs: the orders, what happened, the last 14 WhatsApp messages.
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -150,6 +152,120 @@ class _CustomerScreenState extends State<CustomerScreen> {
     }
   }
 
+  // ---- «⏰ المتابعات» ----
+  Future<void> _addTask() async {
+    final text = await prompt(context, title: '⏰ متابعة جديدة', label: 'هتعمل إيه معاه؟', hint: 'مثلًا: كلّمه عن المقاس الجديد', ok: 'التالي', maxLength: 300);
+    if (text == null || text.trim().isEmpty || !mounted) return;
+    final now = DateTime.now();
+    final picks = <String, String>{'tm': 'بكرة 10 الصبح', '1h': 'بعد ساعة', '3h': 'بعد 3 ساعات', 'd3': 'بعد 3 أيام', 'w1': 'بعد أسبوع', 'at': 'ميعاد تاني…'};
+    final w = await pickFrom<String>(context, title: 'إمتى؟', items: picks.keys.toList(), label: (k) => picks[k]!);
+    if (w == null || !mounted) return;
+    DateTime? due;
+    DateTime at10(int days) { final d = now.add(Duration(days: days)); return DateTime(d.year, d.month, d.day, 10); }
+    switch (w) {
+      case '1h': due = now.add(const Duration(hours: 1));
+      case '3h': due = now.add(const Duration(hours: 3));
+      case 'tm': due = at10(1);
+      case 'd3': due = at10(3);
+      case 'w1': due = at10(7);
+      default:
+        final day = await showDatePicker(context: context, initialDate: now.add(const Duration(days: 1)), firstDate: now, lastDate: now.add(const Duration(days: 365)));
+        if (day == null || !mounted) return;
+        final tm = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 10, minute: 0));
+        if (tm == null || !mounted) return;
+        due = DateTime(day.year, day.month, day.day, tm.hour, tm.minute);
+    }
+    var staff = d!.i('staff');
+    final team = d!.ls('staffList');
+    if (team.isNotEmpty) {
+      final ids = [0, ...team.map((m) => m.i('id'))];
+      final who = await pickFrom<int>(context, title: 'مين يعملها؟', items: ids, selected: staff, label: (id) => id == 0 ? 'إنت' : team.firstWhere((m) => m.i('id') == id).s('name'));
+      if (who == null || !mounted) return;
+      staff = who;
+    }
+    await _save('task-add', {'text': text.trim(), 'due': crCairo(due), 'staff': staff}, 'المتابعة اتضافت ✓ وهنفكّرك في ميعادها');
+  }
+
+  Future<void> _assign() async {
+    final team = d!.ls('staffList');
+    final ids = [0, ...team.map((m) => m.i('id'))];
+    final who = await pickFrom<int>(context, title: '👤 مسؤول عنه', items: ids, selected: d!.i('staff'), label: (id) => id == 0 ? 'إنت (صاحب المتجر)' : team.firstWhere((m) => m.i('id') == id).s('name'),
+        sub: (id) => id == 0 ? '' : 'محادثاته في «محادثاتي» هتروحله، والجديدة كمان');
+    if (who == null || who == d!.i('staff')) return;
+    await _save('assign', {'staff': who}, who == 0 ? 'رجع ليك ✓' : 'محادثاته هتروح لـ ${team.firstWhere((m) => m.i('id') == who).s('name')} ✓');
+  }
+
+  Widget _plus(BuildContext context, Json f) {
+    final s = Sb.of(context);
+    final tasks = f.ls('taskList'), open = tasks.where((t) => !t.b('done')).toList(), done = tasks.where((t) => t.b('done')).toList();
+    final team = f.ls('staffList');
+    final staffName = f.i('staff') == 0 ? 'إنت' : (team.where((m) => m.i('id') == f.i('staff')).map((m) => m.s('name')).firstOrNull ?? 'حد من الفريق');
+    Widget task(Json t) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            IconButton(
+              tooltip: t.b('done') ? 'رجّعها مفتوحة' : 'خلصت',
+              onPressed: () => _save('task-done', {'id': t.i('id'), 'done': !t.b('done')}, t.b('done') ? 'رجعت مفتوحة' : 'برافو ✓'),
+              icon: Icon(t.b('done') ? Icons.undo_rounded : Icons.check_circle_outline_rounded, color: t.b('done') ? s.muted : s.ok),
+            ),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(t.s('text'), style: TextStyle(fontWeight: FontWeight.w600, decoration: t.b('done') ? TextDecoration.lineThrough : null, color: t.b('done') ? s.muted : s.ink)),
+                Text(
+                  t.b('done')
+                      ? 'خلصت ${crWhen(t.s('doneAt'))}${t.s('doneBy').isNotEmpty ? ' · ${t.s('doneBy')}' : ''}'
+                      : '${t.b('late') ? '⏰ فات ميعادها: ' : '⏰ '}${crTime(t.s('due'))}${t.s('staffName').isNotEmpty ? ' · 👤 ${t.s('staffName')}' : ''}',
+                  style: TextStyle(fontSize: 12.5, color: t.b('late') && !t.b('done') ? s.err : s.muted),
+                ),
+              ]),
+            ),
+            if (!t.b('done'))
+              TextButton(
+                onPressed: () async {
+                  if (await confirm(context, title: 'تمسح المتابعة دي؟', ok: 'امسحها', cancel: 'سيبها', danger: true)) _save('task-del', {'id': t.i('id')}, 'اتمسحت');
+                },
+                child: const Text('امسحها'),
+              ),
+          ]),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Text('📍 المرحلة', style: TextStyle(fontWeight: FontWeight.w600)),
+      const SizedBox(height: 6),
+      Wrap(spacing: 8, runSpacing: 4, children: [
+        for (final k in crStages.keys)
+          ChoiceChip(
+            showCheckmark: false,
+            selected: f.s('stage') == k,
+            selectedColor: crStageColors[k]!.withValues(alpha: .18),
+            side: BorderSide(color: f.s('stage') == k ? crStageColors[k]! : s.line),
+            label: Text(crStages[k]!),
+            onSelected: (_) => f.s('stage') == k ? null : _save('stage', {'stage': k}, 'اتنقل لـ «${crStages[k]}» ✓'),
+          ),
+      ]),
+      if (team.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Align(alignment: AlignmentDirectional.centerStart, child: OutlinedButton.icon(onPressed: _assign, icon: const Icon(Icons.person_outline_rounded), label: Text('مسؤول عنه: $staffName'))),
+      ],
+      const SizedBox(height: 12),
+      Container(
+        padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
+        decoration: BoxDecoration(border: Border.all(color: s.line), borderRadius: BorderRadius.circular(14)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: Text('⏰ المتابعات${open.isNotEmpty ? ' (${fmt(open.length)})' : ''}', style: const TextStyle(fontWeight: FontWeight.w700))),
+          if (open.isEmpty) Padding(padding: const EdgeInsetsDirectional.fromSTEB(8, 6, 0, 4), child: Text('مفيش متابعة. اكتب هتعمل إيه معاه وإمتى، وهنفكّرك في ميعادها على الواتساب.', style: TextStyle(color: s.muted, fontSize: 13))),
+          for (final t in open) task(t),
+          if (done.isNotEmpty)
+            ExpansionTile(
+              tilePadding: const EdgeInsetsDirectional.only(start: 8),
+              title: Text('اللي خلص (${fmt(done.length)})', style: TextStyle(fontSize: 13, color: s.muted)),
+              children: [for (final t in done) task(t)],
+            ),
+          Align(alignment: AlignmentDirectional.centerStart, child: Padding(padding: const EdgeInsetsDirectional.only(start: 8, top: 4), child: FilledButton(onPressed: _addTask, child: const Text('➕ ضيف متابعة')))),
+        ]),
+      ),
+    ]);
+  }
+
   Future<void> _addHim() async {
     final p = await addCustomer(context, phone: localPhone(phone.replaceAll(RegExp(r'\D'), '')));
     if (p == null || !mounted) return;
@@ -291,6 +407,7 @@ class _CustomerScreenState extends State<CustomerScreen> {
         ),
         if (note.text.trim() != savedNote.trim()) Align(alignment: AlignmentDirectional.centerStart, child: BusyButton('احفظ الملاحظة', onPressed: _note)),
       ]),
+      _plus(context, f),
       // the three tabs
       Wrap(spacing: 8, runSpacing: 6, children: [
         for (final i in const [0, 1, 2])

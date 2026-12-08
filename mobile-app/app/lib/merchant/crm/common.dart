@@ -33,6 +33,18 @@ const crGroups = <String, CrGroup>{
 /// the marks the owner puts on a customer
 const crMarks = {'star': '⭐ مهم', 'follow': '🔁 محتاج متابعة', 'whole': '📦 جملة', 'block': '⛔ ماتشحنلوش'};
 
+/// «المراحل» (CrmPlus.cs): where each customer stands; an order makes him «اشترى» by itself
+const crStages = {'lead': 'مهتم', 'talk': 'بنتكلم', 'wait': 'مستني رده', 'won': 'اشترى', 'lost': 'مااشتراش'};
+const crStageColors = {'lead': Color(0xFF5B6BD6), 'talk': Color(0xFF1F9D55), 'wait': Color(0xFFE8A33A), 'won': Color(0xFF2E8B57), 'lost': Color(0xFF8A8F98)};
+
+/// a moment as Cairo's clock shows it ("2026-12-09T10:00"): what the server reads for a follow-up (Egypt is UTC+2, +3 in summer;
+/// the server reads it with Cairo's own rules, and the phone's own clock is Cairo's for nearly every owner)
+String crCairo(DateTime t) {
+  final l = t.toLocal();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${l.year}-${two(l.month)}-${two(l.day)}T${two(l.hour)}:${two(l.minute)}';
+}
+
 /// an order's status in the file
 const crStatuses = {'open': '⏳ لسه', 'shipped': '🚚 اتشحن', 'delivered': '✅ اتسلم', 'returned': '↩️ رجع', 'cancelled': '❌ اتلغى'};
 

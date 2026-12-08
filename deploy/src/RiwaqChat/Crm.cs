@@ -50,6 +50,8 @@ namespace RiwaqChat
             // a Messenger customer with no number (MetaPull.cs): Phone = "fb:<psid>" is only the key; FbAt = his own last message there
             public string Psid; public DateTime? FbAt;
             public bool Stopped;
+            // CrmPlus.cs: the owner's stage move and when, who in the team looks after him, his open follow-ups and the soonest one
+            public string Stage; public DateTime? StageAt, TaskDue; public int? StaffId; public int TasksOpen;
             public int Orders, Open, Delivered, Returned, Cancelled, Waits;
             public decimal Spent;
             public DateTime? FirstOrder, LastOrder, WaAt, CartAt, WaitAt, HandAt, AddedAt;
@@ -199,6 +201,7 @@ namespace RiwaqChat
                 if (p.Name.Length == 0) p.Name = null;
                 p.Ch.Add("fb"); list.Add(p);
             });
+            try { CrmPlus.Fill(c, s.Id, list); } catch (Exception ex) { Log.Error(ex); }   // stages, the person in charge, follow-ups
             if (Cache.Count > 300) Cache.Clear();
             Cache[s.Id] = Tuple.Create(DateTime.UtcNow, list);
             return list;
@@ -832,7 +835,10 @@ ELSE SELECT 0;";
                 { "groups", groups ? Groups.Where(g => g != "back" && In(p, g, now)).ToArray() : new string[0] },
                 { "risk", returns && p.Risky ? Why(new History { Delivered = p.Delivered, Returned = p.Returned, Mark = p.Mark }) : "" }, { "stopped", p.Stopped },
                 // Messenger: an offer reaches him until 24 hours after his own last message ("" = not now)
-                { "fb", p.Psid != null }, { "fbUntil", p.Psid != null && p.FbAt.HasValue && p.FbAt.Value.AddHours(Offers.FbHours) > now ? Iso(p.FbAt.Value.AddHours(Offers.FbHours)) : "" } };
+                { "fb", p.Psid != null }, { "fbUntil", p.Psid != null && p.FbAt.HasValue && p.FbAt.Value.AddHours(Offers.FbHours) > now ? Iso(p.FbAt.Value.AddHours(Offers.FbHours)) : "" },
+                // CrmPlus.cs: the stage (and whether the owner set it), who looks after him, his open follow-ups and the soonest
+                { "stage", CrmPlus.StageOf(p) }, { "stageOwn", !string.IsNullOrEmpty(p.Stage) && CrmPlus.StageOf(p) == p.Stage }, { "staff", p.StaffId ?? 0 },
+                { "tasks", p.TasksOpen }, { "due", Iso(p.TaskDue) } };
         }
 
         // Arabic letters people write in different ways become one; digits become 0-9
@@ -844,11 +850,14 @@ ELSE SELECT 0;";
         }
 
         // ch: "fb" = the Messenger customers only, "wa" = the ones with a number
-        public static IEnumerable<Person> Filter(SqlConnection c, StoreInfo s, List<Person> all, string group, string mark, string q, string sort, string ch = "")
+        // stage: one of CrmPlus.Stages; "task" = the ones with an open follow-up
+        public static IEnumerable<Person> Filter(SqlConnection c, StoreInfo s, List<Person> all, string group, string mark, string q, string sort, string ch = "", string stage = "")
         {
             var now = DateTime.UtcNow;
             IEnumerable<Person> list = all;
             if (ch == "fb") list = list.Where(p => p.Psid != null); else if (ch == "wa") list = list.Where(p => p.Psid == null);
+            if (stage == "task") list = list.Where(p => p.TasksOpen > 0);
+            else if (!string.IsNullOrEmpty(stage)) list = list.Where(p => CrmPlus.StageOf(p) == stage);
             if (!string.IsNullOrEmpty(group)) list = list.Where(p => In(p, group, now));
             if (!string.IsNullOrEmpty(mark)) list = list.Where(p => p.Mark == mark);
             var f = Fold(q);
@@ -863,6 +872,7 @@ ELSE SELECT 0;";
                     using (var r = cmd.ExecuteReader()) while (r.Read()) { var p = Norm(r[0] as string); if (p != null) byOrder.Add(p); }
                 list = list.Where(p => Fold(p.Name).Contains(f) || (ph.Length >= 3 && p.Psid == null && p.Phone.Contains(ph)) || byOrder.Contains(p.Phone) || (p.Note != null && Fold(p.Note).Contains(f)) || (p.City != null && Fold(p.City) == f));
             }
+            if (stage == "task") return list.OrderBy(p => p.TaskDue ?? DateTime.MaxValue);   // the soonest follow-up first
             switch (sort)
             {
                 case "spent": return list.OrderByDescending(p => p.Spent).ThenByDescending(p => p.LastAt);
@@ -905,13 +915,13 @@ ELSE SELECT 0;";
             return list;
         }
 
-        public static Dictionary<string, object> State(SqlConnection c, StoreInfo s, string group, string mark, string q, string sort, int page, int size = PageSize, string ch = "")
+        public static Dictionary<string, object> State(SqlConnection c, StoreInfo s, string group, string mark, string q, string sort, int page, int size = PageSize, string ch = "", string stage = "")
         {
             bool groups = Shown(c, s, GroupsFeature), returns = Shown(c, s, ReturnsFeature);
             if (!groups && group != "back") group = ""; if (!returns && group == "back") group = "";
             var all = Load(c, s);
             var now = DateTime.UtcNow;
-            var list = Filter(c, s, all, group, mark, q, sort, ch).ToList();
+            var list = Filter(c, s, all, group, mark, q, sort, ch, stage).ToList();
             page = Math.Max(0, Math.Min(page, 5000)); size = size < 1 || size > 100 ? PageSize : size;   // «زبايني» on the web asks for 10 a page (2026-11-30)
             bool shop = ShopifyAdmin.For(s) != null, eo = EasyOrders.Connected(s), wc = WooCommerce.Connected(s), scope = ShopifyAdmin.Has(s.ShopifyScopes, "read_orders");
             DateTime? shopAt, oldest; int orders, noPhone, del60, ret60, full, fromShop; decimal avg; string cur;
@@ -935,6 +945,9 @@ ELSE SELECT 0;";
                 { "fbAll", all.Count(p => p.Psid != null) }, { "fbNow", all.Count(p => p.Psid != null && !p.Stopped && p.FbAt > now.AddHours(-Offers.FbHours)) },
                 { "groups", groups || returns ? GroupJson(all) : new Dictionary<string, object>() }, { "canGroups", groups }, { "canReturns", returns },
                 { "marks", Marks.ToDictionary(m => m, m => (object)all.Count(p => p.Mark == m)) },
+                // CrmPlus.cs: how many in each stage, the follow-ups for today (and late), the team to hand customers to
+                { "stage", stage ?? "" }, { "stages", CrmPlus.Stages.ToDictionary(x => x, x => (object)all.Count(p => CrmPlus.StageOf(p) == x)) },
+                { "withTasks", all.Count(p => p.TasksOpen > 0) }, { "today", CrmPlus.Today(c, s, all) }, { "staffList", CrmPlus.StaffList(c, s.Id) },
                 { "watch", returns ? (object)Watch(c, s, all) : new object[0] },
                 { "returns", new Dictionary<string, object> { { "delivered", del60 }, { "returned", ret60 } } },
                 { "orders", orders }, { "noPhone", noPhone }, { "avgOrder", Math.Round(avg) }, { "avgCurrency", cur ?? "" },   // the guide's example
@@ -955,6 +968,7 @@ ELSE SELECT 0;";
             if (p == null) return null;
             if (p.Psid != null) return FbFile(c, s, p, now, groups, returns);
             var d = RowJson(p, now, groups, returns);
+            d["taskList"] = CrmPlus.TasksOf(c, s.Id, p.Phone); d["staffList"] = CrmPlus.StaffList(c, s.Id);   // CrmPlus.cs: follow-ups, the team
             d["noteText"] = p.Note ?? ""; d["firstOrder"] = Iso(p.FirstOrder);
             d["cart"] = p.CartAt.HasValue ? new Dictionary<string, object> { { "items", p.CartItems ?? "" }, { "total", p.CartTotal ?? "" }, { "at", Iso(p.CartAt) } } : null;
             d["wait"] = p.Waits > 0 ? p.WaitFor : "";
@@ -1005,6 +1019,7 @@ ELSE SELECT 0;";
         static Dictionary<string, object> FbFile(SqlConnection c, StoreInfo s, Person p, DateTime now, bool groups, bool returns)
         {
             var d = RowJson(p, now, groups, returns);
+            d["taskList"] = CrmPlus.TasksOf(c, s.Id, p.Phone); d["staffList"] = CrmPlus.StaffList(c, s.Id);   // CrmPlus.cs: follow-ups, the team
             d["noteText"] = ""; d["firstOrder"] = ""; d["cart"] = null; d["wait"] = ""; d["stopByOwner"] = false; d["orderList"] = new object[0]; d["fbAt"] = Iso(p.FbAt);
             var ev = new List<Dictionary<string, object>>();
             using (var cmd = Db.Cmd(c, @"SELECT TOP 20 b.Text, x.SentAt, x.StoppedAt FROM dbo.BcSends x JOIN dbo.Broadcasts b ON b.Id=x.BroadcastId
@@ -1041,6 +1056,8 @@ ELSE SELECT 0;";
         {
             using (var cmd = Db.Cmd(c, @"
 DELETE FROM dbo.CrmNotes WHERE StoreId=@s AND Phone=@p;
+DELETE FROM dbo.CrmPeople WHERE StoreId=@s AND Pkey=@p;
+DELETE FROM dbo.CrmTasks WHERE StoreId=@s AND Pkey=@p;
 UPDATE dbo.CrmOrders SET Phone=NULL, Customer=NULL, City=NULL, Items=NULL, Gone=1, Alert=NULL, AlertNote=NULL WHERE StoreId=@s AND Phone=@p;
 DELETE FROM dbo.BcContacts WHERE StoreId=@s AND RIGHT(Phone,9)=@t;
 DELETE FROM dbo.WaMessages WHERE StoreId=@s AND ChatId=@p;
@@ -1362,6 +1379,20 @@ UPDATE dbo.ChatOrders SET Phone=NULL, Name=NULL, Address=NULL WHERE StoreId=@s A
             string g = Pick(req.QueryString["g"], Crm.Groups), m = Pick(req.QueryString["m"], Crm.Marks), q = (req.QueryString["q"] ?? "").Trim(), sort = req.QueryString["sort"] ?? "";
             if (q.Length > 80) q = q.Substring(0, 80);
             string ch = req.QueryString["ch"] == "fb" || req.QueryString["ch"] == "wa" ? req.QueryString["ch"] : "";
+            string st = req.QueryString["st"] == "task" ? "task" : Pick(req.QueryString["st"], CrmPlus.Stages);   // CrmPlus.cs: a stage, or the ones with follow-ups
+            if (req.QueryString["board"] == "1")
+            {
+                // «المراحل»: each stage with how many and its newest 30 (the search and the channel apply)
+                var all = Crm.Load(c, s); var now = DateTime.UtcNow; bool gr = Crm.Shown(c, s, Crm.GroupsFeature), rt = Crm.Shown(c, s, Crm.ReturnsFeature);
+                var cols = new List<Dictionary<string, object>>();
+                foreach (var x in CrmPlus.Stages)
+                {
+                    var inX = Crm.Filter(c, s, all, "", m, q, sort, ch, x).ToList();
+                    cols.Add(new Dictionary<string, object> { { "stage", x }, { "name", CrmPlus.StageNames[x] }, { "n", inX.Count }, { "rows", inX.Take(30).Select(p => Crm.RowJson(p, now, gr, rt)).ToList() } });
+                }
+                Web.Json(res, 200, new Dictionary<string, object> { { "cols", cols }, { "staffList", CrmPlus.StaffList(c, s.Id) } });
+                return;
+            }
             if (!string.IsNullOrEmpty(req.QueryString["phone"]))
             {
                 var key = req.QueryString["phone"].Trim();
@@ -1406,7 +1437,7 @@ UPDATE dbo.ChatOrders SET Phone=NULL, Name=NULL, Address=NULL WHERE StoreId=@s A
                 if ((at == null || old || at < DateTime.UtcNow.AddHours(-1)) && (tried == null || tried < DateTime.UtcNow.AddMinutes(-2))) Pull(s.Id);
             }
             int size; if (!int.TryParse(req.QueryString["size"], out size)) size = Crm.PageSize;
-            Web.Json(res, 200, Crm.State(c, s, g, m, q, sort, page, size, ch));
+            Web.Json(res, 200, Crm.State(c, s, g, m, q, sort, page, size, ch, st));
         }
 
         static void Pull(int storeId) { HostingEnvironment.QueueBackgroundWorkItem(ct => Crm.PullShopify(storeId, 25, ct)); }
@@ -1419,8 +1450,37 @@ UPDATE dbo.ChatOrders SET Phone=NULL, Name=NULL, Address=NULL WHERE StoreId=@s A
             var b = Web.Body(req, 8000);
             string phone = Crm.Norm(Web.Str(b, "phone", 30));
             if (phone != null && Crm.IsOwn(c, s, phone)) { Web.Error(res, 400, "own_number", "ده رقم متجرك نفسه، مش زبون."); return; }
+            // CrmPlus.cs: the stage, the person in charge and the follow-ups take a Messenger customer too (fb:<psid>)
+            string key = CrmPlus.Key(Web.Str(b, "phone", 40));
             switch (action)
             {
+                case "stage":
+                case "assign":
+                case "task-add":
+                {
+                    if (key == null) { Web.Error(res, 400, "bad_phone", "الزبون ده مش موجود."); return; }
+                    if (action == "stage") CrmPlus.SetStage(c, s.Id, key, (Web.Str(b, "stage", 10) ?? "").Trim());
+                    else if (action == "assign") CrmPlus.Assign(c, s.Id, key, Web.Int(b, "staff") ?? 0);
+                    else
+                    {
+                        // the time as the owner's clock shows it: "2026-12-09T10:00" (Cairo)
+                        var due = ShopPromo.Time(Web.Str(b, "due", 20));
+                        if (!due.HasValue) { Web.Error(res, 400, "bad_due", "اختار يوم وساعة المتابعة."); return; }
+                        CrmPlus.AddTask(c, s.Id, key, Web.Str(b, "text", 400), due.Value, Web.Int(b, "staff") ?? 0);
+                    }
+                    Answer(c, s, res, key);
+                    return;
+                }
+                case "task-done":
+                case "task-del":
+                {
+                    long id; if (!long.TryParse(Convert.ToString(b.ContainsKey("id") ? b["id"] : "", CultureInfo.InvariantCulture), out id)) { Web.Error(res, 400, "bad_request"); return; }
+                    object dv; bool done = !b.TryGetValue("done", out dv) || !(dv is bool) || (bool)dv;
+                    bool ok = action == "task-del" ? CrmPlus.Delete(c, s.Id, id) : CrmPlus.SetDone(c, s.Id, id, done, "انت");
+                    if (!ok) { Web.Error(res, 404, "not_found", "المتابعة دي مش موجودة."); return; }
+                    if (key != null) Answer(c, s, res, key); else Web.Json(res, 200, new Dictionary<string, object> { { "ok", true } });
+                    return;
+                }
                 case "note":
                 case "add":
                 {

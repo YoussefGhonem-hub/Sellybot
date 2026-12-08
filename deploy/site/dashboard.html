@@ -2306,6 +2306,48 @@
   .cr-nums b{display:block;font-size:18px;line-height:1.35;font-variant-numeric:tabular-nums}.cr-nums small{color:var(--muted);font-size:12px}
   .cr-nums .bad b{color:var(--err)}.cr-nums .ok b{color:var(--ok)}
   .cr-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}.cr-tags:empty{display:none}
+  .cr-pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+  .cr-pipe button{--sc:var(--brand);border:1.5px solid var(--line);border-radius:999px;background:var(--card);padding:6px 12px;font-size:13.5px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+  .cr-pipe button i{width:9px;height:9px;border-radius:50%;background:var(--sc)}
+  .cr-pipe button em{font-style:normal;font-weight:700}
+  .cr-pipe button[aria-pressed=true]{border-color:var(--sc);background:color-mix(in srgb,var(--sc) 14%,var(--card));font-weight:600}
+  .cr-pipe .cr-view{margin-inline-start:auto;display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+  .cr-pipe .cr-view button{border:0;border-radius:0;padding:6px 12px}
+  .cr-pipe .cr-view button[aria-pressed=true]{background:var(--brand);color:#fff}
+  .cr-today{border:1.5px solid #e8a33a;background:color-mix(in srgb,#e8a33a 9%,var(--card));border-radius:16px;padding:12px 14px;margin:0 0 12px}
+  .cr-today>b{display:block;margin-bottom:6px}
+  .cr-tk{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
+  .cr-tk:first-of-type{border-top:0}
+  .cr-tk>div{flex:1;min-width:0}
+  .cr-tk small{display:block;color:var(--muted)}
+  .cr-tk .late{color:#c0392b;font-weight:600}
+  .cr-tk.done b{text-decoration:line-through;opacity:.6}
+  .cr-tk .ck{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);cursor:pointer;flex:none}
+  .cr-tk .ck:hover{border-color:#1f9d55;color:#1f9d55}
+  .cr-board{display:grid;grid-template-columns:repeat(5,minmax(200px,1fr));gap:10px;overflow-x:auto;padding-bottom:6px}
+  .cr-col{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px;min-width:0}
+  .cr-col h4{margin:0 0 8px;font-size:14px;display:flex;gap:6px;align-items:center}
+  .cr-col h4 i{width:9px;height:9px;border-radius:50%;background:var(--sc)}
+  .cr-col h4 em{font-style:normal;margin-inline-start:auto;color:var(--muted)}
+  .cr-card2{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin-bottom:7px}
+  .cr-card2 button.o{all:unset;cursor:pointer;display:block;font-weight:600}
+  .cr-card2 small{display:block;color:var(--muted);font-size:12px}
+  .cr-card2 select{width:100%;margin-top:6px;font-size:12.5px}
+  .cr-col .more{font-size:12px;color:var(--muted);text-align:center}
+  .cr-bd.stg{border-color:var(--sc);background:color-mix(in srgb,var(--sc) 12%,var(--card))}
+  .cr-stage{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;align-items:center}
+  .cr-stage>span{font-size:13px;color:var(--muted);margin-inline-end:2px}
+  .cr-stage button{--sc:var(--brand);border:1.5px solid var(--line);border-radius:999px;background:var(--card);padding:5px 12px;font-size:13px;cursor:pointer}
+  .cr-stage button[aria-pressed=true]{border-color:var(--sc);background:color-mix(in srgb,var(--sc) 16%,var(--card));font-weight:600}
+  .cr-staff{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13.5px}
+  .cr-tasks{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+  .cr-tasks>b{display:block;margin-bottom:4px}
+  .cr-tasks form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:8px}
+  .cr-tasks form input[type=text]{grid-column:1/-1}
+  .cr-tasks form .row{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}
+  .cr-tasks form select,.cr-tasks form input[type=datetime-local]{font-size:13px}
+  .cr-tk .x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:12px}
+  @media (max-width:640px){.cr-board{grid-template-columns:repeat(5,78vw)}}
   .cr-marks{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
   .cr-marks button{border:1.5px solid var(--line);border-radius:999px;background:var(--card);padding:6px 13px;font-size:13.5px;cursor:pointer}
   .cr-marks button:hover{border-color:var(--brand)}
@@ -4432,6 +4474,7 @@
     </div>
 
     <!-- the groups: each is a filter, and (but the last) an offer one tap away -->
+    <div class="cr-today" id="crToday" hidden></div>
     <div class="cr-groups" id="crGroups" role="group" aria-label="مجموعات زباينك"></div>
     <div class="cr-do" id="crDo" hidden></div>
 
@@ -4441,6 +4484,7 @@
       <select id="crCh" aria-label="القناة" hidden><option value="">كل الزباين</option><option value="wa">اللي ليهم رقم</option><option value="fb">📘 زباين الماسنجر</option></select>
       <select id="crSort" aria-label="الترتيب"><option value="recent">الأحدث</option><option value="spent">الأعلى شراءً</option><option value="orders">الأكتر أوردرات</option><option value="returns" data-feat="returns">الأكتر مرتجع</option><option value="old">الأقدم</option></select>
     </div>
+    <div class="cr-pipe" id="crPipe" role="group" aria-label="مراحل زباينك" hidden></div>
     <div class="cr-count" id="crCount" aria-live="polite"></div>
     <!-- «تحديد الكل»: this page, or everyone the filters show (every page) -->
     <div class="cr-selall" id="crSelAll" hidden><label><input type="checkbox" id="crSelPage"><span>حدد الصفحة دي</span></label><button type="button" id="crSelEvery"></button></div>
@@ -4448,6 +4492,7 @@
       <div class="cr-list" id="crList"></div>
       <nav class="cr-pager" id="crPager" aria-label="صفحات الزباين" hidden></nav>
     </div>
+    <div class="cr-board" id="crBoard" hidden></div>
     <div class="cr-selbar" id="crSelBar" hidden><div><b id="crSelN"></b><small id="crSelHint"></small></div>
       <div class="row"><button class="btn sm" type="button" id="crSelSend">📣 ابعتلهم رسالة</button><button class="btn ghost sm" type="button" id="crSelClear">إلغاء التحديد</button></div></div>
     <div class="msg" id="crMsg" role="alert"></div>
@@ -5328,6 +5373,9 @@
       <div class="cr-nums" id="crfNums"></div>
       <div class="cr-tags" id="crfTags"></div>
       <div class="cr-marks wa-only" id="crfMarks" role="group" aria-label="علامة على الزبون"></div>
+      <div class="cr-stage" id="crfStage" role="group" aria-label="مرحلة الزبون"></div>
+      <label class="cr-staff" id="crfStaffL" hidden>👤 مسؤول عنه <select id="crfStaff"></select></label>
+      <div class="cr-tasks" id="crfTasks"></div>
       <label class="cr-note wa-only">📝 ملاحظتك <span id="crfSaved" aria-live="polite"></span><textarea id="crfNote" maxlength="1000" placeholder="أي حاجة تفتكرها عنه: مقاسه، ميعاد مناسب للتوصيل…"></textarea></label>
       <div class="ptabs cr-tabs" role="tablist" aria-label="ملف الزبون">
         <button type="button" role="tab" id="crfT0" aria-controls="crfP0"></button><button type="button" role="tab" id="crfT1" aria-controls="crfP1"></button><button type="button" role="tab" id="crfT2" aria-controls="crfP2"></button>
@@ -9759,6 +9807,27 @@
   var CR_SRC = { shop: "«متجري»", shopify: "Shopify", eo: "EasyOrders", wc: "WooCommerce", excel: "من ملف", hand: "سجّلته بإيدك" };
   var CR_CH = { wa: "💬", fb: "📘", ig: "📸", tg: "✈️", web: "🌐" };
   var CR_EV = { cart: "🛒", wait: "🔔", hand: "🙋", offer: "📣", confirm: "📲", stop: "🚫" };
+  // «المراحل» (CrmPlus.cs): where each customer stands, the owner moves him; an order makes him «اشترى» by itself
+  var CR_ST = { lead: { n: "مهتم", c: "#5b6bd6" }, talk: { n: "بنتكلم", c: "#1f9d55" }, wait: { n: "مستني رده", c: "#e8a33a" }, won: { n: "اشترى", c: "#2e8b57" }, lost: { n: "مااشتراش", c: "#8a8f98" } };
+  var CR_STK = ["lead", "talk", "wait", "won", "lost"], crView = "list";
+  // a time as Cairo's clock shows it ("2026-12-09T10:00"): what the server reads for a follow-up
+  function crCairo(ms) {
+    var o = {}; new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)).forEach(function (x) { o[x.type] = x.value; });
+    return o.year + "-" + o.month + "-" + o.day + "T" + o.hour + ":" + o.minute;
+  }
+  function crDueAt(pick) {
+    var now = Date.now();
+    if (pick === "1h") return crCairo(now + 36e5);
+    if (pick === "3h") return crCairo(now + 3 * 36e5);
+    var days = { tm: 1, d3: 3, w1: 7 }[pick]; if (!days) return "";
+    return crCairo(now + days * 864e5).slice(0, 10) + "T10:00";
+  }
+  function crTaskRow(t, withName) {
+    return '<div class="cr-tk' + (t.done ? " done" : "") + '"><button type="button" class="ck" data-tdone="' + t.id + '" data-v="' + (!t.done) + '" aria-label="' + (t.done ? "رجّعها مفتوحة" : "خلصت") + '" title="' + (t.done ? "رجّعها مفتوحة" : "خلصت") + '">' + (t.done ? "↺" : "✓") + "</button><div>" +
+      (withName ? '<button type="button" class="cr-link" data-topen="' + esc(t.key) + '">' + esc(t.name) + "</button> · " : "") + "<b>" + esc(t.text) + "</b><small>" +
+      (t.done ? "خلصت " + crWhen(t.doneAt) + (t.doneBy ? " · " + esc(t.doneBy) : "") : '<span class="' + (t.late ? "late" : "") + '">' + (t.late ? "⏰ فات ميعادها: " : "⏰ ") + crTime(t.due) + "</span>") + (t.staffName ? " · 👤 " + esc(t.staffName) : "") + "</small></div>" +
+      (withName || t.done ? "" : '<button type="button" class="x" data-tdel="' + t.id + '">امسحها</button>') + "</div>";
+  }
   function crCustN(n) { return bcPlural(n, "زبون واحد", "زبونين", "زباين", "زبون"); }
   function crOrdN(n) { return n ? bcPlural(n, "أوردر واحد", "أوردرين", "أوردرات", "أوردر") : "من غير أوردرات"; }
   function crMoney(n, cur) { return money2(Math.round(n)) + " " + (cur || "ج.م"); }
@@ -9773,7 +9842,7 @@
   function crTel(p) { return '<bdi class="ltr" dir="ltr">' + esc(localPhone(p)) + "</bdi>"; }
   function crHue(p) { var h = 0; for (var i = 0; i < p.length; i++) h = (h * 31 + p.charCodeAt(i)) % 360; return h; }
   function crFirst(r) { var t = (r.name || "").trim(); return t ? t.charAt(0) : "؟"; }
-  function crQS(extra) { var p = new URLSearchParams(); ["g", "m", "q", "ch"].forEach(function (k) { if (crF[k]) p.set(k, crF[k]); }); if (crF.sort !== "recent") p.set("sort", crF.sort); Object.keys(extra || {}).forEach(function (k) { p.set(k, extra[k]); }); return p.toString(); }
+  function crQS(extra) { var p = new URLSearchParams(); ["g", "m", "q", "ch", "st"].forEach(function (k) { if (crF[k]) p.set(k, crF[k]); }); if (crF.sort !== "recent") p.set("sort", crF.sort); Object.keys(extra || {}).forEach(function (k) { p.set(k, extra[k]); }); return p.toString(); }
 
   async function loadCust() {
     if (!hasF("crm")) return;
@@ -9795,13 +9864,47 @@
     } catch (e) { if (seq === crSeq) { setMsg("crMsg", e.message); if (!cr) $("crList").innerHTML = ""; } }
   }
   function crDraw() {
-    crGroupsDraw(); crDoDraw(); crWatchDraw(); crListDraw(); crAlertDraw(); crGuideDraw(); crOldDraw();
+    crGroupsDraw(); crDoDraw(); crWatchDraw(); crListDraw(); crAlertDraw(); crGuideDraw(); crOldDraw(); crPipeDraw(); crTodayDraw();
     $("crXls").href = "api/customers.ashx?" + crQS({ export: 1 });
     $("crXls").hidden = !cr.all; $("crUp").hidden = false;
     // Shopify's first pull: its orders come in while the page is open
     clearTimeout(crPollT);
     if (cr.pulling && current === "customers" && crPolls < 60) { crPolls++; crPollT = setTimeout(function () { if (current === "customers" && $("crFile").hidden && !document.hidden) crLoad(crPage); }, 6000); }
     if (!cr.pulling) crPolls = 0;
+  }
+  // ---- «المراحل»: a chip per stage (a filter), «⏰ عليهم متابعة», and the list or the board ----
+  function crPipeDraw() {
+    var el = $("crPipe"), s = cr.stages || {}; el.hidden = !cr.all; if (!cr.all) return;
+    el.innerHTML = CR_STK.map(function (k) { return '<button type="button" data-st="' + k + '" aria-pressed="' + (crF.st === k) + '" style="--sc:' + CR_ST[k].c + '"><i aria-hidden="true"></i>' + CR_ST[k].n + " <em>" + fmt(s[k] || 0) + "</em></button>"; }).join("") +
+      '<button type="button" data-st="task" aria-pressed="' + (crF.st === "task") + '" style="--sc:#e8a33a">⏰ عليهم متابعة <em>' + fmt(cr.withTasks || 0) + "</em></button>" +
+      '<span class="cr-view" role="group" aria-label="طريقة العرض"><button type="button" data-v="list" aria-pressed="' + (crView === "list") + '">☰ قايمة</button><button type="button" data-v="board" aria-pressed="' + (crView === "board") + '">▦ لوحة المراحل</button></span>';
+    el.querySelectorAll("[data-st]").forEach(function (b) { b.onclick = function () { crF.st = crF.st === b.dataset.st ? "" : b.dataset.st; if (crView === "board" && crF.st) crView = "list"; crLoad(); }; });
+    el.querySelectorAll("[data-v]").forEach(function (b) { b.onclick = function () { crView = b.dataset.v; if (crView === "board") crF.st = ""; crLoad(); }; });
+    var board = crView === "board"; $("crCard").hidden = board; $("crBoard").hidden = !board; $("crSelAll").hidden = board || !crRows.length;
+    if (board) crBoardLoad();
+  }
+  async function crBoardLoad() {
+    var el = $("crBoard");
+    try {
+      var r = await api("api/customers.ashx?" + crQS({ board: 1 }));
+      el.innerHTML = r.cols.map(function (col) {
+        return '<section class="cr-col" style="--sc:' + CR_ST[col.stage].c + '"><h4><i aria-hidden="true"></i>' + esc(col.name) + "<em>" + fmt(col.n) + "</em></h4>" +
+          (col.rows.length ? col.rows.map(function (x) {
+            var who = x.name || (x.fb ? "زبون من الماسنجر" : localPhone(x.phone));
+            return '<div class="cr-card2"><button type="button" class="o" data-p="' + esc(x.phone) + '">' + esc(who) + "</button><small>" + crOrdN(x.orders) + " · " + crWhen(x.lastAt) + (x.tasks ? " · ⏰ " + fmt(x.tasks) : "") + "</small>" +
+              '<select data-mv="' + esc(x.phone) + '" aria-label="انقل ' + esc(who) + ' لمرحلة تانية">' + CR_STK.map(function (k) { return '<option value="' + k + '"' + (k === col.stage ? " selected" : "") + ">" + CR_ST[k].n + "</option>"; }).join("") + "</select></div>";
+          }).join("") + (col.n > col.rows.length ? '<div class="more">و' + fmt(col.n - col.rows.length) + " كمان: دوس على المرحلة فوق تشوفهم كلهم</div>" : "") : '<div class="more">مفيش حد هنا</div>') + "</section>";
+      }).join("");
+      el.querySelectorAll("[data-p]").forEach(function (b) { b.onclick = function () { crOpen(b.dataset.p); }; });
+      el.querySelectorAll("[data-mv]").forEach(function (s) { s.onchange = async function () { s.disabled = true; try { await api("api/customers.ashx?action=stage", { method: "POST", json: { phone: s.dataset.mv, stage: s.value } }); toast("اتنقل لـ «" + CR_ST[s.value].n + "» ✓"); crLoad(); } catch (e) { s.disabled = false; toast(e.message); } }; });
+    } catch (e) { el.innerHTML = '<div class="cr-none">' + esc(e.message) + "</div>"; }
+  }
+  // ---- «⏰ متابعات النهارده»: what's due by tonight, and the late ones ----
+  function crTodayDraw() {
+    var l = cr.today || [], el = $("crToday"); el.hidden = !l.length; if (!l.length) return;
+    el.innerHTML = "<b>⏰ متابعات النهارده (" + fmt(l.length) + ")</b>" + l.map(function (t) { return crTaskRow(t, true); }).join("");
+    el.querySelectorAll("[data-topen]").forEach(function (b) { b.onclick = function () { crOpen(b.dataset.topen); }; });
+    el.querySelectorAll("[data-tdone]").forEach(function (b) { b.onclick = async function () { b.disabled = true; try { await api("api/customers.ashx?action=task-done", { method: "POST", json: { id: +b.dataset.tdone, done: true } }); toast("برافو ✓"); crLoad(crPage); } catch (e) { b.disabled = false; toast(e.message); } }; });
   }
   function crGroupsDraw() {
     var box = $("crGroups"), keys = ["fresh", "vip", "lost", "cart", "ask", "wait"].filter(function () { return cr.canGroups; }); if (cr.canReturns) keys.push("back");
@@ -9883,6 +9986,8 @@
   });
   function crBadges(r) {
     var out = [];
+    if (r.due) out.push('<span class="cr-bd">⏰ ' + crTime(r.due) + "</span>");
+    if (r.stage && CR_ST[r.stage] && r.stage !== "lead" && crF.st !== r.stage) out.push('<span class="cr-bd stg" style="--sc:' + CR_ST[r.stage].c + '">' + CR_ST[r.stage].n + "</span>");
     if (r.risk) out.push('<span class="cr-bd bad">↩️ ' + esc(crAr(r.risk)) + "</span>");
     if (r.mark && !(r.mark === "block" && r.risk)) out.push('<span class="cr-bd mark">' + CR_M[r.mark] + "</span>");
     (r.groups || []).forEach(function (g) { if (g !== crF.g) out.push('<span class="cr-bd">' + CR_G[g].i + " " + CR_G[g].n + "</span>"); });
@@ -9907,7 +10012,7 @@
     $("crSelEvery").textContent = "حدد الكل (" + crCustN(total) + ")";
   }
   function crListDraw() {
-    var el = $("crList"), f = crF.g || crF.m || crF.q || crF.ch;
+    var el = $("crList"), f = crF.g || crF.m || crF.q || crF.ch || crF.st;
     $("crCh").hidden = !(cr.fbAll || crF.ch); $("crCh").value = crF.ch || "";
     $("crCount").textContent = !cr.all ? "" : (f ? (cr.total ? crCustN(cr.total) : "") : crCustN(cr.total)) + (cr.pulling ? " · 🔄 بنسحب أوردراتك من Shopify…" : "");
     var ms = $("crMark"), any = Object.keys(CR_M).some(function (k) { return (cr.marks || {})[k]; });
@@ -9927,7 +10032,7 @@
       el.querySelectorAll("[data-do]").forEach(function (b) { b.onclick = function () { $(b.dataset.do).click(); }; });
     } else if (!crRows.length) {
       el.innerHTML = '<div class="cr-empty"><div class="e">🔍</div><b>' + (crF.q ? "مفيش زبون بالبحث ده" : "مفيش حد هنا دلوقتي") + "</b><p>" + (crF.q ? "جرّب جزء من الاسم، أو آخر كام رقم من الموبايل." : "أول ما حد يبقى مناسب للمجموعة دي هيظهر لوحده.") + '</p><div class="row"><button class="btn ghost" type="button" id="crClear">اعرض كل زباينك</button></div></div>';
-      $("crClear").onclick = function () { crF = { g: "", m: "", q: "", sort: crF.sort }; $("crQ").value = ""; crLoad(); };
+      $("crClear").onclick = function () { crF = { g: "", m: "", q: "", st: "", sort: crF.sort }; $("crQ").value = ""; crLoad(); };
     } else {
       el.innerHTML = crRows.map(function (r) {
         var b = crBadges(r), ch = (r.ch || []).map(function (k) { return CR_CH[k] || ""; }).join(""), on = crSel.has(r.phone), who = r.name || (r.fb ? "زبون من الماسنجر" : localPhone(r.phone));
@@ -10091,6 +10196,7 @@
     $("crfMarks").innerHTML = Object.keys(CR_M).map(function (k) { return '<button type="button" data-m="' + k + '" aria-pressed="' + (d.mark === k) + '">' + CR_M[k] + "</button>"; }).join("");
     $("crfMarks").querySelectorAll("button").forEach(function (b) { b.onclick = function () { crSave("note", { mark: crCur.mark === b.dataset.m ? "" : b.dataset.m }, null, '#crfMarks [data-m="' + b.dataset.m + '"]'); }; });
     if (act !== $("crfNote")) $("crfNote").value = d.noteText || "";
+    crFilePlusDraw(d);
     var tabs = [["🧾 الأوردرات", (d.orderList || []).length], ["🕓 اللي حصل", (d.events || []).length], ["💬 كلامه", (d.chat || []).length]];
     tabs.forEach(function (t, i) {
       var b = $("crfT" + i), on = i === crTab; b.innerHTML = t[0] + (t[1] ? " <small>" + fmt(t[1]) + "</small>" : ""); b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; $("crfP" + i).hidden = !on;
@@ -10108,6 +10214,36 @@
     $("crfStop").checked = !!d.stopped; $("crfStop").disabled = !!d.stopped && !d.stopByOwner;
     $("crfStopT").textContent = d.stopped ? (d.stopByOwner ? "إنت وقّفت رسايله. المساعد لسه بيرد عليه لو كلّمك." : "هو اللي بعت «وقف»، فمينفعش نرجّعها غير لو هو طلب.") : "العروض وتذكير السلة مش هيوصلوله. المساعد لسه بيرد عليه.";
   }
+  // «المرحلة» + «مسؤول عنه» + «⏰ المتابعات» in the file (CrmPlus.cs)
+  function crFilePlusDraw(d) {
+    $("crfStage").innerHTML = "<span>المرحلة:</span>" + CR_STK.map(function (k) { return '<button type="button" data-sg="' + k + '" aria-pressed="' + (d.stage === k) + '" style="--sc:' + CR_ST[k].c + '">' + CR_ST[k].n + "</button>"; }).join("");
+    $("crfStage").querySelectorAll("[data-sg]").forEach(function (b) { b.onclick = function () { if (crCur.stage === b.dataset.sg) return; crSave("stage", { stage: b.dataset.sg }, "اتنقل لـ «" + CR_ST[b.dataset.sg].n + "» ✓", '#crfStage [data-sg="' + b.dataset.sg + '"]'); }; });
+    var team = d.staffList || [];
+    $("crfStaffL").hidden = !team.length;
+    $("crfStaff").innerHTML = '<option value="0">إنت (صاحب المتجر)</option>' + team.map(function (m) { return '<option value="' + m.id + '"' + (d.staff === m.id ? " selected" : "") + ">" + esc(m.name) + "</option>"; }).join("");
+    var open = (d.taskList || []).filter(function (t) { return !t.done; }), done = (d.taskList || []).filter(function (t) { return t.done; });
+    var el = $("crfTasks"), keepText = el.querySelector("#crfTkT") ? el.querySelector("#crfTkT").value : "";
+    el.innerHTML = "<b>⏰ المتابعات" + (open.length ? " (" + fmt(open.length) + ")" : "") + "</b>" +
+      (open.length ? open.map(function (t) { return crTaskRow(t, false); }).join("") : '<div class="cr-none" style="padding:6px 0">مفيش متابعة. اكتب هتعمل إيه معاه وإمتى، وهنفكّرك في ميعادها على الواتساب.</div>') +
+      (done.length ? '<details><summary class="hint">اللي خلص (' + fmt(done.length) + ")</summary>" + done.map(function (t) { return crTaskRow(t, false); }).join("") + "</details>" : "") +
+      '<form id="crfTkF"><input type="text" id="crfTkT" maxlength="300" placeholder="مثلًا: كلّمه عن المقاس الجديد" aria-label="المتابعة"><div class="row">' +
+      '<select id="crfTkW" aria-label="إمتى"><option value="tm">بكرة 10 الصبح</option><option value="1h">بعد ساعة</option><option value="3h">بعد 3 ساعات</option><option value="d3">بعد 3 أيام</option><option value="w1">بعد أسبوع</option><option value="at">ميعاد تاني…</option></select>' +
+      '<input type="datetime-local" id="crfTkD" aria-label="الميعاد" hidden>' +
+      (team.length ? '<select id="crfTkS" aria-label="مين يعملها"><option value="0">إنت</option>' + team.map(function (m) { return '<option value="' + m.id + '"' + (d.staff === m.id ? " selected" : "") + ">" + esc(m.name) + "</option>"; }).join("") + "</select>" : "") +
+      '</div><button class="btn sm" type="submit">➕ ضيف متابعة</button></form>';
+    $("crfTkT").value = keepText;
+    $("crfTkW").onchange = function () { $("crfTkD").hidden = this.value !== "at"; if (this.value === "at") { $("crfTkD").value = crDueAt("tm"); $("crfTkD").focus(); } };
+    $("crfTkF").onsubmit = async function (e) {
+      e.preventDefault(); var text = $("crfTkT").value.trim(), w = $("crfTkW").value, due = w === "at" ? $("crfTkD").value : crDueAt(w);
+      if (!text) { setMsg("crfMsg", "اكتب هتعمل إيه الأول."); $("crfTkT").focus(); return; }
+      if (!due) { setMsg("crfMsg", "اختار الميعاد."); return; }
+      $("crfTkT").value = "";
+      if (!(await crSave("task-add", { text: text, due: due, staff: $("crfTkS") ? +$("crfTkS").value : 0 }, "المتابعة اتضافت ✓"))) $("crfTkT").value = text;
+    };
+    el.querySelectorAll("[data-tdone]").forEach(function (b) { b.onclick = function () { crSave("task-done", { id: +b.dataset.tdone, done: b.dataset.v === "true" }, b.dataset.v === "true" ? "برافو ✓" : "رجعت مفتوحة"); }; });
+    el.querySelectorAll("[data-tdel]").forEach(function (b) { b.onclick = function () { sbConfirm("", { title: "تمسح المتابعة دي؟", ok: "امسحها", no: "سيبها", danger: true }).then(function (y) { if (y) crSave("task-del", { id: +b.dataset.tdel }, "اتمسحت"); }); }; });
+  }
+  $("crfStaff").onchange = function () { crSave("assign", { staff: +this.value }, +this.value ? "محادثاته هتروح لـ " + this.options[this.selectedIndex].text + " ✓" : "رجع ليك ✓"); };
   // a change in the file: the answer is the file after it. keep = what to focus once it's redrawn
   async function crSave(action, body, okText, keep) {
     setMsg("crfMsg", ""); var p = crCur.phone;
