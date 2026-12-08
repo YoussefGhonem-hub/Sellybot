@@ -154,6 +154,19 @@ namespace RiwaqChat
             catch (Exception ex) { Log.Error(ex); return null; }
         }
 
+        // ---------- the WhatsApp footer's line (AppPromo): what the code is worth while this owner never had one, else 0. No request needed. ----------
+        public static decimal Offer(SqlConnection c, StoreInfo s)
+        {
+            try
+            {
+                if (s == null || s.IsAdmin || s.Slug == SiteBot.Slug || !On(c)) return 0;
+                int root = s.ParentId ?? s.Id;
+                if (Done.ContainsKey(root)) return 0;
+                return Mine(c, root) == null ? Amount(c) : 0;
+            }
+            catch (Exception ex) { Log.Error(ex); return 0; }
+        }
+
         // ---------- «باقتي»'s invitation (me.appGiftAsk): what the code is worth while this owner never had one; 0 = off, had it, or the phone app itself ----------
         public static decimal Ask(SqlConnection c, StoreInfo s)
         {

@@ -402,6 +402,7 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
             if (contacts) foreach (var w in Contacts(c, s)) if (seen.Add(w.Phone)) to.Add(w);
             if (to.Count == 0) { Web.Error(res, 400, "nobody", skipped > 0 ? "كل اللي اخترتهم بعتوا «وقف»، فمش هنبعتلهم." : "مفيش أرقام في اللي اخترته."); return; }
             if (to.Count > Offers.MaxPerOffer) { Web.Error(res, 400, "too_many", "الرسالة الواحدة تروح لـ " + Offers.MaxPerOffer.ToString("N0") + " رقم بالكتير."); return; }
+            text = AppPromo.Add(c, null, text, true);   // the app's links + «لو لسه» discount line (AppPromo.cs)
             Offers.Create(c, s, text, null, null, new List<string> { Audience }, to);
             Jobs.Kick();   // the first message goes out now, not at the next timer
             var d = SendState(c); d["queued"] = to.Count; d["skipped"] = skipped; d["merchantsQueued"] = merchants; d["contactsQueued"] = to.Count - merchants;
