@@ -88,7 +88,10 @@ IF NOT EXISTS (SELECT 1 FROM dbo.AppSettings WHERE [Key] = 'FunnelSince')
         {
             public int Id; public string Name, Slug, Src, Phone;
             public DateTime Created; public DateTime? TrialAt, DataAt, TrialEnds;
-            public bool HasPlan, StoreLinked, Wa, WaTried, Fb, Ig, Tg, Answered, Asked, Paid; public decimal PaidEgp;
+            public bool HasPlan, StoreLinked, Wa, WaTried, Fb, Ig, Tg, Sfy, Eo, Woo, Answered, Asked, Paid; public decimal PaidEgp; public string ShopSt;
+            // what this merchant linked, for the icons on «📅 اللي سجّلوا» (the user, 2026-12-08: «اعمل ايكونز للحجات اللي ربطها التاجر واتس ماسنجر او متجر»)
+            public List<string> Links { get { var l = new List<string>(); if (Wa) l.Add("wa"); if (Fb) l.Add("fb"); if (Ig) l.Add("ig"); if (Tg) l.Add("tg");
+                    if (Sfy) l.Add("shopify"); if (Eo) l.Add("eo"); if (Woo) l.Add("woo"); if (ShopSt == "live") l.Add("shop"); else if (ShopSt == "review") l.Add("shop-review"); return l; } }
             public bool Data { get { return DataAt.HasValue || StoreLinked; } }
             public bool Data24 { get { return StoreLinked || (DataAt.HasValue && DataAt.Value <= Created.AddHours(24)); } }
             public bool Linked { get { return Wa || Fb || Ig || Tg; } }
@@ -102,6 +105,9 @@ IF NOT EXISTS (SELECT 1 FROM dbo.AppSettings WHERE [Key] = 'FunnelSince')
             using (var cmd = Db.Cmd(c, @"SELECT s.Id, s.Name, s.Slug, s.OwnerPhone, s.CreatedAt, s.TrialAt, s.PlanId, s.AdIp, CASE WHEN s.AdFbc IS NULL THEN 0 ELSE 1 END AS Fbc,
   CASE WHEN ISNULL(s.WaNumber, '') <> '' THEN 1 ELSE 0 END AS Wa, CASE WHEN s.WaInstance IS NOT NULL THEN 1 ELSE 0 END AS WaTried,
   CASE WHEN " + StoreLinkedSql + @" THEN 1 ELSE 0 END AS StoreLinked,
+  CASE WHEN ISNULL(s.ShopifyDomain, '') <> '' OR ISNULL(s.ShopifyShop, '') <> '' THEN 1 ELSE 0 END AS Sfy,
+  CASE WHEN s.EoKey IS NOT NULL THEN 1 ELSE 0 END AS Eo, CASE WHEN s.WooKey IS NOT NULL THEN 1 ELSE 0 END AS Woo,
+  (SELECT TOP 1 sh.Status FROM dbo.Shops sh WHERE sh.StoreId = s.Id) AS ShopSt,
   (SELECT MIN(x.At) FROM (SELECT MIN(k.CreatedAt) AS At FROM dbo.KnowledgeItems k WHERE k.StoreId = s.Id
                           UNION ALL SELECT MIN(p.CreatedAt) FROM dbo.ShopProducts p WHERE p.StoreId = s.Id) x) AS DataAt,
   (SELECT COUNT(*) FROM dbo.MetaLinks m WHERE m.StoreId = s.Id AND m.Enabled = 1 AND m.Channel = @fb) AS Fb,
@@ -129,6 +135,7 @@ WHERE s.IsAdmin = 0 AND s.ParentId IS NULL AND s.CreatedAt >= @a
                         Src = r["AdIp"] is DBNull ? "other" : Convert.ToInt32(r["Fbc"]) == 1 ? "fb" : "web",
                         Wa = Convert.ToInt32(r["Wa"]) == 1, WaTried = Convert.ToInt32(r["WaTried"]) == 1, StoreLinked = Convert.ToInt32(r["StoreLinked"]) == 1,
                         Fb = Convert.ToInt32(r["Fb"]) > 0, Ig = Convert.ToInt32(r["Ig"]) > 0, Tg = Convert.ToInt32(r["Tg"]) > 0,
+                        Sfy = Convert.ToInt32(r["Sfy"]) == 1, Eo = Convert.ToInt32(r["Eo"]) == 1, Woo = Convert.ToInt32(r["Woo"]) == 1, ShopSt = r["ShopSt"] as string ?? "",
                         Answered = Convert.ToInt32(r["Msgs"]) > 0, Asked = Convert.ToInt32(r["Asked"]) > 0,
                         Paid = Convert.ToInt32(r["PaidN"]) > 0, PaidEgp = Convert.ToDecimal(r["PaidEgp"]),
                     };
@@ -288,7 +295,7 @@ WHERE s.IsAdmin = 0 AND s.ParentId IS NULL AND s.CreatedAt >= @a
                     { "trial", g.Count(x => x.TrialAt.HasValue) }, { "paid", g.Count(x => x.Paid) },
                     { "people", g.Select(x => new Dictionary<string, object> {
                         { "id", x.Id }, { "name", x.Name }, { "slug", x.Slug }, { "phone", x.Phone }, { "at", Iso(x.Created) }, { "src", x.Src },
-                        { "trial", x.TrialAt.HasValue }, { "data", x.Data }, { "linked", x.Linked }, { "asked", x.Asked }, { "paid", x.Paid } }).ToList() } });
+                        { "trial", x.TrialAt.HasValue }, { "data", x.Data }, { "linked", x.Linked }, { "links", x.Links }, { "asked", x.Asked }, { "paid", x.Paid } }).ToList() } });
             }
             DateTime todayUtc = UtcOf(today), yestUtc = UtcOf(today.AddDays(-1)), weekUtc = UtcOf(today.AddDays(-6));
             return new Dictionary<string, object> {

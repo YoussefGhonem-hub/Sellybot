@@ -53,6 +53,9 @@ const _app = [
 class _MerchantsActivityScreenState extends State<MerchantsActivityScreen> {
   final key = GlobalKey<LoadViewState<Json>>();
   String f = 'all', sort = 'last', q = '', ch = 'all';
+  /// 10 a page (the web's #maPg; the user, 2026-12-08: «عايز يبقى فيه paggination 10 items»); back to 1 when the filter, search, tile or sort changes
+  int page = 1;
+  String _pgKey = '';
   /// the ticked stores (the 2026-12-01 ask: «تحديد الكل وابعت رساله واتس»): «ابعتلهم رسالة واتساب» opens «رسالة للتجار» with them ticked
   final pick = <int>{};
 
@@ -111,6 +114,14 @@ class _MerchantsActivityScreenState extends State<MerchantsActivityScreen> {
 
   Widget _list(BuildContext context, Json d, List<Json> all, List<Json> list, List<Json> sendable, bool allOn) {
     final s = Sb.of(context);
+    final pk = '$f|$q|$ch|$sort';
+    if (pk != _pgKey) {
+      _pgKey = pk;
+      page = 1;
+    }
+    final pages = list.isEmpty ? 1 : (list.length + 9) ~/ 10;
+    if (page > pages) page = pages;
+    final shown = list.skip((page - 1) * 10).take(10).toList();
     return ListView(padding: const EdgeInsets.only(top: 12, bottom: 32), children: [
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -152,7 +163,19 @@ class _MerchantsActivityScreenState extends State<MerchantsActivityScreen> {
         ),
       ),
       if (list.isEmpty) const EmptyState('مفيش تجار مطابقين', icon: '🔍'),
-      for (final m in list) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: _card(context, m)),
+      for (final m in shown) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: _card(context, m)),
+      if (pages > 1)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: Row(children: [
+            OutlinedButton(key: const ValueKey('ma-prev'), onPressed: page > 1 ? () => setState(() => page--) : null, child: const Text('› السابق')),
+            Expanded(
+              child: Text('${fmt((page - 1) * 10 + 1)}–${fmt(page * 10 > list.length ? list.length : page * 10)} من ${tj(list.length)}',
+                  textAlign: TextAlign.center, style: TextStyle(color: s.muted, fontSize: 12.5)),
+            ),
+            OutlinedButton(key: const ValueKey('ma-next'), onPressed: page < pages ? () => setState(() => page++) : null, child: const Text('التالي ‹')),
+          ]),
+        ),
     ]);
   }
 

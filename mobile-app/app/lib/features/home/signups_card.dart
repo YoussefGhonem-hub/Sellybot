@@ -134,9 +134,14 @@ class _SignupsCardState extends State<SignupsCard> {
       else if (x.b('asked'))
         Pill('📥 طلب باقة', color: s.warn),
       if (x.b('trial') && !x.b('paid')) Pill('🎁 بيجرّب', color: s.brand),
-      if (x.b('linked'))
-        Pill('🔗 ربط قناة', color: s.info)
-      else if (x.b('data'))
+      // what the merchant linked, a round logo each (Funnel.Row.Links; the web's LINK_IC)
+      if (x['links'] is List)
+        for (final k in (x['links'] as List).whereType<String>())
+          if (_linkIc[k] != null) _LinkDot(k)
+      else if (x.b('linked'))
+        Pill('🔗 ربط قناة', color: s.info),
+      // «📚 ضاف داتا» only when no logo already says it (a store system or «متجري» is data too)
+      if (x.b('data') && !x.b('linked') && !(x['links'] is List && (x['links'] as List).whereType<String>().any((k) => !const {'wa', 'fb', 'ig', 'tg'}.contains(k))))
         const Pill('📚 ضاف داتا'),
     ];
     return Container(
@@ -169,6 +174,50 @@ class _SignupsCardState extends State<SignupsCard> {
           ]),
         ),
       ]),
+    );
+  }
+}
+
+/// «📅 اللي سجّلوا»: one round logo per thing the merchant linked, the same colours as the web
+const _linkIc = <String, (String, IconData, List<Color>)>{
+  'wa': ('واتساب', Icons.chat_rounded, [Color(0xFF25D366)]),
+  'fb': ('ماسنجر', Icons.messenger, [Color(0xFF0A7CFF)]),
+  'ig': ('إنستجرام', Icons.camera_alt_outlined, [Color(0xFFF58529), Color(0xFFDD2A7B), Color(0xFF8134AF)]),
+  'tg': ('تيليجرام', Icons.telegram, [Color(0xFF229ED9)]),
+  'shopify': ('شوبيفاي', Icons.shopping_bag_outlined, [Color(0xFF5E8E3E)]),
+  'eo': ('إيزي أوردرز', Icons.inventory_2_outlined, [Color(0xFF3B3F9C)]),
+  'woo': ('ووكومرس', Icons.shopping_cart_outlined, [Color(0xFF7F54B3)]),
+  'shop': ('«متجري» شغّال', Icons.storefront_outlined, []),
+  'shop-review': ('«متجري» في المراجعة', Icons.storefront_outlined, []),
+};
+
+class _LinkDot extends StatelessWidget {
+  const _LinkDot(this.k);
+  final String k;
+
+  @override
+  Widget build(BuildContext context) {
+    final (name, icon, colors) = _linkIc[k]!;
+    final c = colors.isEmpty ? [Sb.of(context).brand] : colors;
+    return Tooltip(
+      message: 'ربط $name',
+      child: Semantics(
+        label: name,
+        child: Opacity(
+          opacity: k == 'shop-review' ? .45 : 1,
+          child: Container(
+            key: ValueKey('link-$k'),
+            width: 24,
+            height: 24,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: c.length == 1 ? c.first : null,
+              gradient: c.length > 1 ? LinearGradient(colors: c, begin: Alignment.bottomLeft, end: Alignment.topRight) : null,
+            ),
+            child: Icon(icon, size: 14, color: Colors.white),
+          ),
+        ),
+      ),
     );
   }
 }

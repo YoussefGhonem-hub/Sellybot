@@ -222,7 +222,13 @@
   .su-bar.on span{color:var(--brand);font-weight:700}
   .su-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:20px 0 2px;font-weight:600}
   .su-head .meta{font-weight:400;font-size:12px;color:var(--muted)}
-  .su-list-pills{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+  .su-list-pills{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+  /* what the merchant linked, one round logo each (LINK_IC) */
+  .su-links{display:inline-flex;gap:3px;align-items:center}
+  .lk{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;color:#fff;flex:none;cursor:default}
+  .lk svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .lk svg .f{fill:currentColor;stroke:none}
+  .lk.dim{opacity:.45}
   @media (max-width:560px){.su-bars{gap:3px;height:130px}.su-bar b{font-size:11px}.su-bar span{font-size:10px}.su-list-pills{max-width:42%}}
   /* «المكسب والتكلفة» */
   .fn-box{margin-bottom:16px}
@@ -1596,7 +1602,7 @@
   var grFile = null;
   function growthFile() {
     return grFile = grFile || new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "admin-growth.js?v=23"; s.onload = ok; s.onerror = function () { grFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
+      var s = document.createElement("script"); s.src = "admin-growth.js?v=24"; s.onload = ok; s.onerror = function () { grFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
     });
   }
   function growth(kind, rootId) {
@@ -3007,6 +3013,25 @@
     }; });
     suPeople();
   }
+  // the round logos on «📅 اللي سجّلوا»: what the merchant linked (Funnel.Row.Links)
+  var LINK_IC = {
+    wa: ["واتساب", "#25D366", '<path d="M20 11.5a8.5 8.5 0 0 1-12.4 7.6L3 20.5l1.4-4.4A8.5 8.5 0 1 1 20 11.5z"/><path class="f" d="M9 8.6c.4 2.3 2.2 4.2 4.5 4.8l1-.9 1.4.7-.3 1.3c-3 .2-6.4-2.7-6.8-5.8l1.2-.4z"/>'],
+    fb: ["ماسنجر", "#0A7CFF", '<path class="f" d="M12 2.8c-5 0-9 3.7-9 8.4 0 2.6 1.2 4.9 3.2 6.4v3.2l2.9-1.6c.9.3 1.9.4 2.9.4 5 0 9-3.7 9-8.4S17 2.8 12 2.8z"/><path d="m7 13.8 3.4-3.6 2.2 2 3.4-3.6" stroke="#0A7CFF" stroke-width="1.8"/>'],
+    ig: ["إنستجرام", "linear-gradient(45deg,#F58529,#DD2A7B 55%,#8134AF)", '<rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle class="f" cx="16.6" cy="7.4" r="1.1"/>'],
+    tg: ["تيليجرام", "#229ED9", '<path class="f" d="M20.6 4.2 3.3 10.9c-1 .4-1 1.2 0 1.5l4.3 1.3 1.6 5c.2.6.5.7.9.7.3 0 .6-.2.9-.4l2.2-2.1 4.4 3.2c.8.5 1.4.2 1.6-.8l2.8-13.6c.3-1.3-.5-1.9-1.4-1.5z"/><path d="m8 13.6 9-6" stroke="#229ED9" stroke-width="1.6"/>'],
+    shopify: ["شوبيفاي", "#5E8E3E", '<path d="M5.5 8h13l-1 12.5h-11z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/>'],
+    eo: ["إيزي أوردرز", "#3B3F9C", '<path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="m3.5 7.5 8.5 4 8.5-4M12 11.5v9"/>'],
+    woo: ["ووكومرس", "#7F54B3", '<path d="M3 4.5h2.2l2.3 10h10l2-7.5H6.3"/><circle class="f" cx="9" cy="19" r="1.4"/><circle class="f" cx="16.5" cy="19" r="1.4"/>'],
+    shop: ["«متجري» شغّال", "var(--brand)", '<path d="M4.5 10v10h15V10"/><path d="M3.5 9.5 5.5 4h13l2 5.5a2.8 2.8 0 0 1-5.6 0 2.8 2.8 0 0 1-5.8 0 2.8 2.8 0 0 1-5.6 0z"/><path d="M10 20v-4.5h4V20"/>'],
+  };
+  LINK_IC["shop-review"] = ["«متجري» في المراجعة", LINK_IC.shop[1], LINK_IC.shop[2]];
+  function linkIcons(keys) {
+    var h = (keys || []).filter(function (k) { return LINK_IC[k]; }).map(function (k) {
+      var c = LINK_IC[k];
+      return '<span class="lk' + (k === "shop-review" ? " dim" : "") + '" role="img" title="' + esc("ربط " + c[0]) + '" aria-label="' + esc(c[0]) + '" style="background:' + c[1] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + c[2] + '</svg></span>';
+    }).join("");
+    return h ? '<span class="su-links">' + h + '</span>' : "";
+  }
   function suPeople() {
     var d = (state.su.days || []).filter(function (x) { return x.day === state.suDay; })[0];
     if (!d) { $("suHead").innerHTML = ""; $("suList").innerHTML = ""; return; }
@@ -3020,8 +3045,10 @@
       if (x.paid) pills.push('<span class="pill ok">💎 دفع</span>');
       else if (x.asked) pills.push('<span class="pill warn">📥 طلب باقة</span>');
       if (x.trial && !x.paid) pills.push('<span class="pill brand">🎁 بيجرّب</span>');
-      if (x.linked) pills.push('<span class="pill info">🔗 ربط قناة</span>');
-      else if (x.data) pills.push('<span class="pill">📚 ضاف داتا</span>');
+      var icons = x.links ? linkIcons(x.links) : (x.linked ? '<span class="pill info">🔗 ربط قناة</span>' : '');
+      // «📚 ضاف داتا» only when no logo already says it (a store system or «متجري» is data too)
+      if (x.data && !x.linked && !(x.links || []).some(function (k) { return k !== 'wa' && k !== 'fb' && k !== 'ig' && k !== 'tg'; })) pills.push('<span class="pill">📚 ضاف داتا</span>');
+      if (icons) pills.unshift(icons);
       if (!pills.length) pills.push('<span class="pill">لسه مابدأش</span>');
       return '<div class="li"><div class="mini-av">' + esc(initial(x.name)) + '</div><div class="grow"><div class="ttl">' + esc(x.name) + '</div>' +
         '<div class="meta">' + esc(at) + ' · ' + esc(SU_SRC[x.src] || "") +

@@ -8,7 +8,7 @@
 // H = admin.html's helpers: api, toast, esc, fmt, date, ago, daysLeft, go, kpiCards
 (function () {
   "use strict";
-  var H, data = null, pick = {}, withC = false, mpF = "all", mpPage = 1, MP_PER = 10, maF = "all", maCh = "all", maSort = "last", maPick = {}, maList = [], poll = null, openResults = null;
+  var H, data = null, pick = {}, withC = false, mpF = "all", mpPage = 1, MP_PER = 10, maF = "all", maCh = "all", maSort = "last", maPage = 1, maPick = {}, maList = [], poll = null, openResults = null;
 
   var CSS = '' +
     '.gr-top{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;margin-bottom:16px}@media (max-width:1000px){.gr-top{grid-template-columns:1fr}}' +
@@ -262,8 +262,10 @@
   function visible(root) { var q = root.querySelector("#mpQ").value.trim().toLowerCase(); return data.merchants.filter(function (m) { return mpMatch(m, q); }); }
 
   // the page numbers: 1 … around the current one … the last
-  function pager(root, total) {
-    var pages = Math.max(1, Math.ceil(total / MP_PER)), el = root.querySelector("#mpPg");
+  function pager(root, total) { pagerIn(root.querySelector("#mpPg"), total, mpPage); }
+  // the same numbers on «📈 نشاط التجار» (#maPg, maPage)
+  function pagerIn(el, total, mpPage) {
+    var pages = Math.max(1, Math.ceil(total / MP_PER));
     if (total <= MP_PER) { el.innerHTML = total ? '<span class="hint">' + tj(total) + '</span>' : ""; return; }
     var nums = [], btn = function (p, t, dis) { return '<button type="button" data-pg="' + p + '"' + (p === mpPage && !t ? ' class="on" aria-current="page"' : '') + (dis ? ' disabled' : '') + '>' + (t || n(p)) + '</button>'; };
     for (var p = 1; p <= pages; p++) if (p === 1 || p === pages || Math.abs(p - mpPage) <= 1) nums.push(p); else if (nums[nums.length - 1] !== 0) nums.push(0);
@@ -558,6 +560,8 @@
         '<label class="hint" for="maSort">رتّب بـ</label><select id="maSort" class="gr-sort">' + MA_S.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === maSort ? ' selected' : '') + '>' + s[1] + '</option>'; }).join("") + '</select></div>' +
       '<div class="seg" id="maF" style="margin-bottom:12px">' + MA_F.map(function (f) { return '<button type="button" data-f="' + f[0] + '"' + (f[0] === maF ? ' class="on"' : '') + '>' + f[1] + ' <b></b></button>'; }).join("") + '</div>' +
       '<div class="tbl-wrap"><table style="min-width:1074px"><thead><tr><th style="width:34px"><input type="checkbox" class="gr-ck" id="maAll" aria-label="علّم على الكل" title="بيعلّم على كل اللي في الفلتر ده"></th><th>المتجر</th><th>آخر ظهور</th><th>أيام النشاط</th><th>آخر تسجيل دخول</th><th>عمل إيه</th><th>الباقة / التجربة</th><th>تواصل</th></tr></thead><tbody id="maRows"></tbody></table></div>' +
+      // 10 a page (the user, 2026-12-08: «عايز يبقى فيه paggination 10 items»); the counts, tiles and «علّم على الكل» still cover the whole filter
+      '<nav class="gr-pg" id="maPg" aria-label="صفحات التجار"></nav>' +
       // tick some or all (the 2026-12-01 ask: «تحديد الكل وابعت رساله واتس») → «رسالة للتجار» with them ticked, to write the message and send it
       '<div class="gr-sel" id="maSel"><b id="maSelN"></b><span class="space"></span><button class="btn ghost sm" type="button" id="maClear" hidden>شيل العلامات</button><button class="btn ghost" type="button" id="maNote" disabled>🔔 ابعتلهم إشعار</button><button class="btn" type="button" id="maSend" disabled>✉️ ابعتلهم رسالة واتساب</button></div>';
     H.kpiCards(root.querySelector("#maK"), [
@@ -567,10 +571,15 @@
       { label: "مش داخلين من ٣ أيام+", ic: "😴", val: M.filter(function (m) { return idleDays(m) >= 3; }).length, sub: "محتاجين رسالة", f: function (v) { return n(Math.round(v)); } },
     ]);
     chTiles(root); chBar(root);
-    root.querySelector("#maCh").onclick = root.querySelector("#maApp").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; maCh = b.dataset.ch; chTiles(root); chBar(root); actRows(root); };
-    root.querySelector("#maQ").oninput = function () { actRows(root); };
-    root.querySelector("#maSort").onchange = function () { maSort = this.value; actRows(root); };
-    root.querySelector("#maF").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; maF = b.dataset.f; this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); actRows(root); };
+    root.querySelector("#maCh").onclick = root.querySelector("#maApp").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; maCh = b.dataset.ch; maPage = 1; chTiles(root); chBar(root); actRows(root); };
+    root.querySelector("#maQ").oninput = function () { maPage = 1; actRows(root); };
+    root.querySelector("#maSort").onchange = function () { maSort = this.value; maPage = 1; actRows(root); };
+    root.querySelector("#maF").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; maF = b.dataset.f; maPage = 1; this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); actRows(root); };
+    root.querySelector("#maPg").onclick = function (ev) {
+      var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+      maPage = +b.dataset.pg; actRows(root);
+      var t = root.querySelector(".tbl-wrap"); if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
     maWire(root);
     actRows(root);
   }
@@ -595,7 +604,9 @@
       if (maSort === "left") return left(a).d - left(b).d;
       return ms(b.lastAt) - ms(a.lastAt);
     });
-    root.querySelector("#maRows").innerHTML = list.length ? list.map(function (m) {
+    var pages = Math.max(1, Math.ceil(list.length / MP_PER)); if (maPage > pages) maPage = pages; if (maPage < 1) maPage = 1;
+    pagerIn(root.querySelector("#maPg"), list.length, maPage);
+    root.querySelector("#maRows").innerHTML = list.length ? list.slice((maPage - 1) * MP_PER, maPage * MP_PER).map(function (m) {
       var idle = idleDays(m);
       var ok = canSend(m);
       return '<tr><td><input type="checkbox" class="gr-ck" data-pk="' + m.id + '"' + (maPick[m.id] && ok ? ' checked' : '') + (ok ? '' : ' disabled title="' + (m.optOut ? 'بعت «وقف»' : 'مفيش رقم') + '"') + ' aria-label="' + e(m.name) + '"></td>' +
