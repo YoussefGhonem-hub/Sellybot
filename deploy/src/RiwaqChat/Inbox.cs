@@ -302,7 +302,8 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
                 "@n", n, "@s", w.Store.Id, "@me", w.Id, "@ch", chan ?? "", "@q", "%" + (q ?? "").Trim() + "%", "@dq", "%" + (digits.StartsWith("0") ? digits.Substring(1) : digits) + "%",
                 "@b", (object)before ?? DBNull.Value))
             using (var r = cmd.ExecuteReader()) while (r.Read()) list.Add(ReadChat(r));
-            foreach (var x in list.Where(x => x.Name == null)) x.Name = Name(c, w.Store, x.Chan, x.ChatId);
+            // a Messenger / Instagram chat whose profile name is known (MetaPull, Meta) needs no more looking
+            foreach (var x in list.Where(x => x.Name == null && !(x.Profile != null && (x.Chan == MetaApp.Fb || x.Chan == MetaApp.Ig)))) x.Name = Name(c, w.Store, x.Chan, x.ChatId);
             return list;
         }
 
@@ -339,6 +340,13 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
                 using (var cmd = Db.Cmd(c, "SELECT Name FROM dbo.TgContacts WHERE StoreId=@s AND ChatId=@c", "@s", s.Id, "@c", chat)) name = cmd.ExecuteScalar() as string;
             else if (chan == MetaApp.Fb || chan == MetaApp.Ig)
             {
+                // the name the Page's conversations gave (MetaPull keeps it in «زبايني»): shown at once (2026-12-08: «ويظهر اسم الزبون»)
+                if (chan == MetaApp.Fb && chat.Length <= 20)
+                {
+                    string kept;
+                    using (var cmd = Db.Cmd(c, "SELECT Name FROM dbo.MetaContacts WHERE StoreId=@s AND Channel='fb' AND Psid=@p", "@s", s.Id, "@p", chat)) kept = cmd.ExecuteScalar() as string;
+                    if (!string.IsNullOrWhiteSpace(kept)) { Profile(c, s.Id, chan, chat, kept); return Cut(kept.Trim(), 100); }
+                }
                 int sid = s.Id;
                 if (Web.Allow("inbox-name:" + sid + ":" + chan + ":" + chat, 1, TimeSpan.FromHours(6)))
                     HostingEnvironment.QueueBackgroundWorkItem(async ct =>
@@ -365,8 +373,73 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
                 string n = ch == MetaApp.Fb ? ((WaJson.S(p, "first_name") ?? "") + " " + (WaJson.S(p, "last_name") ?? "")).Trim() : (WaJson.S(p, "name") ?? WaJson.S(p, "username"));
                 return string.IsNullOrWhiteSpace(n) ? null : Cut(n.Trim(), 100);
             }
+            catch (MetaException) { return ch == MetaApp.Fb ? await ConversationName(storeId, chat) : null; }
+            catch (Exception ex) { Log.Error(ex); return null; }
+        }
+
+        // Messenger: the profile read above needs a permission Meta often hasn't given (live 2026-12-08: no chat had a name), while the
+        // Page's own conversation with the person names them (MetaPull reads every name this way)
+        static async Task<string> ConversationName(int storeId, string psid)
+        {
+            try
+            {
+                MetaLink link; MetaCreds k;
+                using (var c = Db.Open()) { link = MetaApp.Link(c, storeId, MetaApp.Fb); k = link == null ? null : MetaApp.ForLink(c, link); }
+                if (link == null || k == null || link.Token == null) return null;
+                string page = MetaApp.PageOf(link) ?? link.AccountId;
+                var root = await MetaApp.Call(HttpMethod.Get, Uri.EscapeDataString(page) + "/conversations?platform=messenger&user_id=" + Uri.EscapeDataString(psid) + "&fields=participants", link.Token, k.Secret);
+                var who = MetaPull.Read(root, page).FirstOrDefault(x => x.Psid == psid);
+                if (who == null || string.IsNullOrWhiteSpace(who.Name)) return null;
+                using (var c = Db.Open())
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.MetaContacts SET Name=@n WHERE StoreId=@s AND Channel='fb' AND Psid=@p AND Name IS NULL", "@n", who.Name, "@s", storeId, "@p", psid)) cmd.ExecuteNonQuery();
+                return who.Name;
+            }
             catch (MetaException) { return null; }
             catch (Exception ex) { Log.Error(ex); return null; }
+        }
+
+        // the name a Messenger / Instagram customer's own profile shows (kept like WhatsApp's push_name): the list and «مين سأل» show it
+        public static void Profile(SqlConnection c, int storeId, string chan, string chat, string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return;
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.InboxChats SET ProfileName=@n WHERE StoreId=@s AND Chan=@ch AND ChatId=@c AND (ProfileName IS NULL OR ProfileName<>@n)",
+                "@n", Cut(name.Trim(), 100), "@s", storeId, "@ch", chan, "@c", chat)) cmd.ExecuteNonQuery();
+        }
+
+        // A Messenger chat pulled from the Page after linking (MetaPull): in «محادثاتي» with its last messages, like one that wrote today.
+        // Only a chat «محادثاتي» doesn't have yet gets the messages (a known one already keeps them as they came); never unread,
+        // and open only while it can still be answered (the customer wrote last, within Meta's 24 hours), else under «خلصت»/«كلها».
+        public class PulledMsg { public string Mid, Text; public bool FromCustomer; public DateTime At; }
+        public static void Pulled(SqlConnection c, int storeId, string psid, string name, DateTime? lastCustomerAt, DateTime? updated, List<PulledMsg> msgs)
+        {
+            try
+            {
+                const string chan = "fb";
+                bool known;
+                using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.InboxChats WHERE StoreId=@s AND Chan=@ch AND ChatId=@c", "@s", storeId, "@ch", chan, "@c", psid)) known = (int)cmd.ExecuteScalar() > 0;
+                if (known) { Profile(c, storeId, chan, psid, name); return; }
+                var ordered = (msgs ?? new List<PulledMsg>()).Where(m => !string.IsNullOrEmpty(m.Mid)).OrderBy(m => m.At).ToList();
+                if (ordered.Count == 0 && !updated.HasValue) return;
+                foreach (var m in ordered)
+                    try
+                    {
+                        string body = string.IsNullOrWhiteSpace(m.Text) ? (m.FromCustomer ? "[ملف/صورة]" : "[ملف/صورة من المتجر]") : (m.Text.Length > 2000 ? m.Text.Substring(0, 2000) : m.Text);
+                        using (var cmd = Db.Cmd(c, @"IF NOT EXISTS (SELECT 1 FROM dbo.MetaMessages WHERE StoreId=@s AND MsgId=@m)
+                            INSERT INTO dbo.MetaMessages(StoreId, Channel, ChatId, FromCustomer, Body, MsgId, CreatedAt) VALUES(@s, @ch, @c, @f, @b, @m, @t)",
+                            "@s", storeId, "@ch", chan, "@c", psid, "@f", m.FromCustomer, "@b", body, "@m", m.FromCustomer ? Cut(m.Mid, 150) : Cut("owner:" + m.Mid, 150), "@t", m.At)) cmd.ExecuteNonQuery();
+                    }
+                    catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627) { }   // the webhook saved it that moment
+                var last = ordered.LastOrDefault();
+                DateTime at = last != null ? last.At : updated.Value;
+                int from = last == null || last.FromCustomer ? 1 : 3;
+                bool open = from == 1 && lastCustomerAt.HasValue && lastCustomerAt.Value > DateTime.UtcNow.AddHours(-24);
+                using (var cmd = Db.Cmd(c, @"IF NOT EXISTS (SELECT 1 FROM dbo.InboxChats WHERE StoreId=@s AND Chan=@ch AND ChatId=@c)
+                    INSERT INTO dbo.InboxChats(StoreId, Chan, ChatId, LastAt, LastText, LastFrom, LastCustomerAt, Unread, Status, ProfileName) VALUES(@s, @ch, @c, @a, @t, @k, @lc, 0, @st, @pn)",
+                    "@s", storeId, "@ch", chan, "@c", psid, "@a", at, "@t", last == null ? (object)DBNull.Value : Preview(string.IsNullOrWhiteSpace(last.Text) ? "📎 ملف" : last.Text), "@k", from,
+                    "@lc", (object)lastCustomerAt ?? DBNull.Value, "@st", open ? "open" : "done", "@pn", string.IsNullOrWhiteSpace(name) ? (object)DBNull.Value : Cut(name.Trim(), 100))) cmd.ExecuteNonQuery();
+            }
+            catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627) { }   // a message from them made the chat that moment
+            catch (Exception ex) { Log.Error(ex); }
         }
 
         // «❓ أسئلة المساعد ماعرفش يرد عليها» (Gaps.cs, in the background): the name of a chat that asked, looked for now so the

@@ -23,6 +23,7 @@ namespace RiwaqChat
     public static class MetaPull
     {
         const int PerPage = 50, PagesPerRun = 40;   // 2,000 chats a run; the rest in the next one
+        const int Msgs = 20;                        // each chat's last messages, for «محادثاتي»
         static readonly ConcurrentDictionary<int, byte> Running = new ConcurrentDictionary<int, byte>();
 
         public static void Ensure(SqlConnection c)
@@ -44,6 +45,15 @@ BEGIN
     SELECT StoreId, 'fb', ChatId, LEFT(Name, 100), LastCustomerAt, LastAt FROM dbo.InboxChats WHERE Chan = 'fb' AND LEN(ChatId) <= 20 AND LastCustomerAt IS NOT NULL;
   UPDATE dbo.MetaLinks SET PullAfter = '' WHERE Channel = 'fb';
   INSERT INTO dbo.Migrations(Name) VALUES ('fb-contacts');
+END")) cmd.ExecuteNonQuery();
+            // once (2026-12-08, «اول ما يتم ربط الماسنجر كل اللي على الماسنجر يظهروا» in «محادثاتي», «ويظهر اسم الزبون»): the names
+            // already pulled on the chats there are, and every linked Page pulled again so its chats come in with their messages
+            using (var cmd = Db.Cmd(c, @"IF NOT EXISTS (SELECT 1 FROM dbo.Migrations WHERE Name = 'fb-inbox')
+BEGIN
+  UPDATE i SET ProfileName = m.Name FROM dbo.InboxChats i JOIN dbo.MetaContacts m ON m.StoreId = i.StoreId AND m.Channel = 'fb' AND m.Psid = i.ChatId
+    WHERE i.Chan = 'fb' AND i.ProfileName IS NULL AND m.Name IS NOT NULL;
+  UPDATE dbo.MetaLinks SET PullAfter = '', PullAt = NULL WHERE Channel = 'fb';
+  INSERT INTO dbo.Migrations(Name) VALUES ('fb-inbox');
 END")) cmd.ExecuteNonQuery();
         }
 
@@ -91,7 +101,7 @@ END")) cmd.ExecuteNonQuery();
                     try
                     {
                         root = await MetaApp.Call(HttpMethod.Get, Uri.EscapeDataString(page) + "/conversations?platform=messenger&limit=" + PerPage +
-                            "&fields=" + Uri.EscapeDataString("participants,updated_time,messages.limit(5){from,created_time}") +
+                            "&fields=" + Uri.EscapeDataString("participants,updated_time,messages.limit(" + Msgs + "){id,message,from,created_time}") +
                             (after.Length > 0 ? "&after=" + Uri.EscapeDataString(after) : ""), link.Token, k.Secret);
                     }
                     catch (MetaException ex)
@@ -110,7 +120,7 @@ END")) cmd.ExecuteNonQuery();
                         && paging.TryGetProperty("cursors", out cursors) && cursors.ValueKind == JsonValueKind.Object) next = WaJson.S(cursors, "after");
                     using (var c = Db.Open())
                     {
-                        foreach (var p in people) Keep(c, storeId, p);
+                        foreach (var p in people) { Keep(c, storeId, p); Inbox.Pulled(c, storeId, p.Psid, p.Name, p.LastAt, p.SeenAt, p.Msgs); }
                         using (var cmd = Db.Cmd(c, @"UPDATE dbo.MetaLinks SET PullAfter=@a, PullAt=SYSUTCDATETIME(), PullNote=NULL,
                                 PullCount=(SELECT COUNT(*) FROM dbo.MetaContacts WHERE StoreId=@s AND Channel='fb') WHERE StoreId=@s AND Channel='fb'",
                             "@s", storeId, "@a", (object)next ?? DBNull.Value)) cmd.ExecuteNonQuery();
@@ -124,7 +134,7 @@ END")) cmd.ExecuteNonQuery();
             finally { byte b; Running.TryRemove(storeId, out b); }
         }
 
-        public class Person { public string Psid, Name; public DateTime? LastAt, SeenAt; }
+        public class Person { public string Psid, Name; public DateTime? LastAt, SeenAt; public List<Inbox.PulledMsg> Msgs = new List<Inbox.PulledMsg>(); }
 
         // a page of conversations: the person in each (not the Page), their name, the chat's last activity and their own last message
         public static List<Person> Read(JsonElement root, string page)
@@ -140,10 +150,13 @@ END")) cmd.ExecuteNonQuery();
                 var p = new Person { Psid = who.Id, Name = MetaApp.Cut((who.Name ?? "").Trim(), 100), SeenAt = Time(WaJson.S(conv, "updated_time")) };
                 if (string.IsNullOrEmpty(p.Name)) p.Name = null;
                 if (conv.TryGetProperty("messages", out msgs) && msgs.TryGetProperty("data", out md) && md.ValueKind == JsonValueKind.Array)
-                    foreach (var m in md.EnumerateArray())   // newest first: the first one he wrote
+                    foreach (var m in md.EnumerateArray())   // newest first: the first one he wrote is his last
                     {
                         JsonElement from;
-                        if (m.TryGetProperty("from", out from) && WaJson.S(from, "id") == p.Psid) { p.LastAt = Time(WaJson.S(m, "created_time")); break; }
+                        bool his = m.TryGetProperty("from", out from) && from.ValueKind == JsonValueKind.Object && WaJson.S(from, "id") == p.Psid;
+                        var at = Time(WaJson.S(m, "created_time"));
+                        if (his && !p.LastAt.HasValue) p.LastAt = at;
+                        if (at.HasValue) p.Msgs.Add(new Inbox.PulledMsg { Mid = WaJson.S(m, "id"), Text = WaJson.S(m, "message"), FromCustomer = his, At = at.Value });
                     }
                 list.Add(p);
             }
