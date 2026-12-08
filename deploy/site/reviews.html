@@ -196,6 +196,7 @@
   .rv.mine{border-color:color-mix(in srgb,var(--brand) 45%,var(--line))}
   .rv-top{display:flex;align-items:center;gap:10px;justify-content:space-between}
   .rv-when{font-size:13px;color:var(--muted)}
+  .rv-ex{font-size:12px;font-weight:600;color:var(--muted);border:1px dashed var(--line);border-radius:999px;padding:2px 9px;margin-inline-start:auto}
   .rv p{margin:10px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15.5px;line-height:1.8}
   .rv p.none{color:var(--muted);font-size:14px}
   .who{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:600}
@@ -254,7 +255,7 @@
     <div class="blob a"></div><div class="blob b"></div>
     <div class="wrap hero-grid">
       <div>
-        <span class="eyebrow">⭐ من تجار بيستخدموا Sellybot فعلًا</span>
+        <span class="eyebrow" id="rvEyebrow">⭐ من تجار بيستخدموا Sellybot فعلًا</span>
         <h1>آراء التجار في <em>Sellybot</em></h1>
         <p class="lead">كل تقييم هنا كتبه تاجر عنده حساب على Sellybot، وفريقنا بيراجعه قبل ما يتنشر. فيه تجار بيكتبوا بأسمائهم، وفيه اللي حب يفضل اسمه مخفي.</p>
         <div class="hero-acts">
@@ -298,6 +299,7 @@
 </footer>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="reviews-samples.js?v=1"></script>
 <script>
 (function () {
   "use strict";
@@ -327,9 +329,9 @@
     return '<span class="av" style="background:' + AV[c] + '" aria-hidden="true">' + esc(ch) + "</span>";
   }
   function card(r, extra) {
-    return '<article class="rv' + (extra || "") + '"><div class="rv-top">' + stars(r.stars) + '<span class="rv-when">' + esc(month(r.at)) + "</span></div>" +
+    return '<article class="rv' + (extra || "") + '"><div class="rv-top">' + stars(r.stars) + (r.sample ? '<span class="rv-ex" title="رأي مثال لعرض شكل الصفحة">مثال</span>' : "") + '<span class="rv-when">' + esc(month(r.at)) + "</span></div>" +
       (r.text ? "<p>" + esc(r.text) + "</p>" : '<p class="none">قيّم من غير ما يكتب كلام.</p>') +
-      '<div class="who">' + avatar(r.name, r.anon) + "<span>" + esc(r.name) + "<small>" + (r.anon ? "اسمه مخفي بطلبه" : "تاجر على Sellybot") + "</small></span></div></article>";
+      '<div class="who">' + avatar(r.name, r.anon) + "<span>" + esc(r.name) + "<small>" + (r.sample ? "مثال للعرض" : r.anon ? "اسمه مخفي بطلبه" : "تاجر على Sellybot") + "</small></span></div></article>";
   }
 
   // ---------- the public list ----------
@@ -337,6 +339,7 @@
     $("avgN").textContent = d.count ? num(d.avg, 1) : "–";
     $("avgStars").innerHTML = stars(d.count ? d.avg : 0, true);
     $("avgC").textContent = d.count ? "من " + num(d.count) + (d.count === 1 ? " تقييم" : d.count <= 10 ? " تقييمات" : " تقييم") : "لسه مفيش تقييمات منشورة";
+    if (d.samples) $("avgC").textContent += " (فيهم " + num(d.samples) + " أمثلة للعرض)";
     var max = Math.max.apply(null, d.dist.concat([1])), h = "";
     for (var s = 5; s >= 1; s--) h += '<button type="button" class="bar' + (fStar === s ? " on" : "") + '" data-s="' + s + '" aria-label="اعرض تقييمات ' + num(s) + ' نجوم"><span>' + num(s) + ' ★</span><i><span data-w="' + (d.dist[s - 1] / max * 100) + '"></span></i><em>' + num(d.dist[s - 1]) + "</em></button>";
     $("bars").innerHTML = h;
@@ -360,6 +363,14 @@
   var pub = { count: 0, avg: 0, dist: [0, 0, 0, 0, 0], reviews: [] };
   function loadList() {
     return fetch(API + "?action=list", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) {
+      // the sample reviews (reviews-samples.js), each marked «مثال», added to the real ones and to the sums
+      var ex = (window.SB_REVIEW_SAMPLES || []).map(function (r, i) { return { id: "ex" + i, sample: true, stars: r.stars, at: r.at, name: r.anon ? "من غير اسم" : r.name, anon: !!r.anon, text: r.text }; });
+      if (ex.length) {
+        var dist = (d.dist || [0, 0, 0, 0, 0]).slice(), sum = (d.avg || 0) * (d.count || 0);
+        ex.forEach(function (r) { dist[r.stars - 1]++; sum += r.stars; });
+        $("rvEyebrow").textContent = "⭐ آراء التجار، ومعاها أمثلة لعرض شكل الصفحة";
+        d = { count: (d.count || 0) + ex.length, avg: sum / ((d.count || 0) + ex.length), dist: dist, reviews: (d.reviews || []).concat(ex), samples: ex.length };
+      }
       pub = d; all = d.reviews || []; drawSum(d); drawList();
     }).catch(function () { $("grid").innerHTML = '<div class="empty">التقييمات ماحمّلتش. جرّب تحدّث الصفحة.</div>'; });
   }
