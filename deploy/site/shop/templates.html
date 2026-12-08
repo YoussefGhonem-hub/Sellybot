@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>قوالب SellyStore: اختار شكل متجرك</title>
+<meta name="description" content="كل قوالب متاجر SellyStore في مكان واحد. دوس على أي قالب تشوفه شغال بمنتجات تجريبية.">
+<link rel="canonical" href="https://sellystore.online/templates">
+<meta property="og:title" content="قوالب SellyStore: اختار شكل متجرك"><meta property="og:description" content="دوس على أي قالب تشوفه شغال بمنتجات تجريبية."><meta property="og:url" content="https://sellystore.online/templates"><meta property="og:type" content="website"><meta property="og:image" content="https://sellystore.online/_s/t/alwan.webp">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23123c33'/%3E%3Cpath d='M7 9h10l1 9H6l1-9Z' fill='none' stroke='%23f6c667' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M9.500 9a2.500 2.500 0 0 1 5 0' fill='none' stroke='%23f6c667' stroke-width='1.8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Alexandria:wght@500;700;800&display=swap">
+<style>
+:root{--bg:#f4f1ea;--fg:#16231f;--mut:#57645f;--card:#fffdf8;--line:#e0dacd;--ac:#123c33;--on:#fff;--gold:#b7791f;--soft:#e9e4d8;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1614;--fg:#eef3ef;--mut:#a3b1ab;--card:#16211d;--line:#2a3833;--ac:#f6c667;--on:#1a1405;--gold:#f6c667;--soft:#1c2925;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.75 "IBM Plex Sans Arabic",Tahoma,sans-serif}
+a{color:inherit}img{max-width:100%;display:block}h1,h2{font-family:Alexandria,"IBM Plex Sans Arabic",sans-serif;line-height:1.3;margin:0}
+.w{max-width:1180px;margin:0 auto;padding:0 20px}
+header{padding:18px 0}header .w{display:flex;align-items:center;gap:16px}.lg{font:800 22px Alexandria,sans-serif;text-decoration:none;direction:ltr}.lg i{font-style:normal;color:var(--gold)}
+header a.in{margin-inline-start:auto;font-size:15px;color:var(--mut);text-decoration:none}header a.in:hover{color:var(--fg)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.top{padding:22px 0 30px}.top h1{font-size:clamp(30px,5.4vw,52px);font-weight:800;letter-spacing:-.4px}.top p{color:var(--mut);margin:10px 0 0;max-width:36em;font-size:clamp(16px,2vw,19px)}
+.top .n{font:700 15px Alexandria,sans-serif;color:var(--gold);margin-bottom:6px;display:block}
+.g{display:grid;gap:22px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));padding:0 0 60px;margin:0;list-style:none}
+.c{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.c:hover{border-color:var(--mut)}.c:focus-within{border-color:var(--ac)}
+.im{aspect-ratio:4/5;overflow:hidden;background:var(--soft);border-bottom:1px solid var(--line)}.im img{width:100%;height:100%;object-fit:cover;object-position:top}
+.pal{display:flex;height:8px}.pal i{flex:1}
+.bd{padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
+.bd h2{font-size:21px;font-weight:700}
+.bd h2 a{text-decoration:none}.bd h2 a::after{content:"";position:absolute;inset:0;z-index:1}
+.for{color:var(--fg);font-weight:600;font-size:15px}
+.ab{color:var(--mut);font-size:14.5px;line-height:1.65;margin:2px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ft{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:12px}
+.go{font-weight:700;font-size:15px;color:var(--ac)}
+.cp{position:relative;z-index:2;margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:none;color:var(--fg);font:600 14px "IBM Plex Sans Arabic",sans-serif;cursor:pointer}
+.cp:hover{border-color:var(--mut)}.cp svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tag{position:absolute;top:12px;inset-inline-start:12px;z-index:2;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:2px 12px;font-size:13px;font-weight:600;pointer-events:none}
+.end{text-align:center;padding:10px 0 70px}.end p{color:var(--mut);margin:0 0 16px}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border-radius:14px;background:var(--ac);color:var(--on);font-weight:600;text-decoration:none;font-size:17px}.b:hover{filter:brightness(1.1)}
+footer{border-top:1px solid var(--line);padding:26px 0 40px;font-size:15px;color:var(--mut)}footer .w{display:flex;gap:10px 22px;flex-wrap:wrap}footer a{text-decoration:none}footer a:hover{text-decoration:underline}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 20px;border-radius:12px;font-weight:600;font-size:15px;z-index:9;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media (max-width:520px){.im{aspect-ratio:1/1}}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="lg" href="/">Selly<i>Store</i></a><a class="in" href="https://sellybot.online/dashboard.html">دخول التجار</a></div></header>
+<main>
+<section class="top"><div class="w">
+  <span class="n" id="cnt"></span>
+  <h1>اختار شكل متجرك</h1>
+  <p>دوس على أي قالب تشوفه شغال بمنتجات تجريبية. بعد ما تختار، منتجاتك وصورك وأسعارك بتتحط فيه بنفس الشكل، وتقدر تغيّره بعدين من غير ما حاجة تضيع.</p>
+</div></section>
+<div class="w"><ul class="g" id="g"></ul></div>
+<section class="end"><div class="w">
+  <p>عجبك قالب؟ جهّز متجرك عليه ببلاش، وادفع لما تبقى جاهز تفتحه.</p>
+  <a class="b" href="https://sellybot.online/dashboard.html?signup=1">عايز متجر</a>
+</div></section>
+</main>
+<footer><div class="w"><span>SellyStore من <a href="https://sellybot.online/">Sellybot</a></span><a href="/">عن SellyStore</a><a href="https://sellybot.online/privacy.html">الخصوصية</a></div></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+var T=/*TPL*/[],DM=/*DEMO*/"";
+var ar=function(n){return String(n).replace(/\d/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[d]})};
+var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+var url=function(t){return DM+"/?t="+t.id};
+document.getElementById("cnt").textContent=T.length>2?ar(T.length)+(T.length<=10?" قوالب":" قالب"):"";
+var ic='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>';
+document.getElementById("g").innerHTML=T.map(function(t){
+  var pal=(t.look||[]).map(function(c){return '<i style="background:'+esc(c)+'"></i>'}).join("");
+  return '<li class="c">'+(t.cat?'<span class="tag">للعرض والاستفسار</span>':'')+
+    '<div class="im"><img src="/_s/t/'+esc(t.id)+'.webp" alt="" loading="lazy" width="390" height="488"></div>'+(pal?'<div class="pal" aria-hidden="true">'+pal+'</div>':'')+
+    '<div class="bd"><h2><a href="'+esc(url(t))+'" target="_blank" rel="noopener">'+esc(t.n)+'</a></h2>'+(t["for"]?'<span class="for">'+esc(t["for"])+'</span>':'')+(t.about?'<p class="ab">'+esc(t.about)+'</p>':'')+
+    '<div class="ft"><span class="go" aria-hidden="true">شوفه شغال</span><button type="button" class="cp" data-u="'+esc(url(t))+'" data-n="'+esc(t.n)+'" aria-label="انسخ لينك قالب '+esc(t.n)+'">'+ic+'انسخ اللينك</button></div></div></li>';
+}).join("");
+var toast=document.getElementById("toast"),tt;
+function say(m){toast.textContent=m;toast.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){toast.classList.remove("on")},2200)}
+document.querySelectorAll(".cp").forEach(function(b){b.onclick=function(){
+  var u=b.dataset.u,done=function(){say("اتنسخ لينك «"+b.dataset.n+"»")};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(u).then(done,function(){old(u)&&done()});else if(old(u))done();
+}});
+function old(u){var a=document.createElement("textarea");a.value=u;a.setAttribute("readonly","");a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();var ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();if(!ok)say(u);return ok}
+})();
+</script>
+</body>
+</html>

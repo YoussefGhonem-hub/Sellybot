@@ -654,6 +654,7 @@ namespace RiwaqChat
         public static void Root(string path, HttpResponse res)
         {
             if (path == "/robots.txt") { res.ContentType = "text/plain"; res.Write("User-agent: *\nAllow: /\n"); return; }
+            if (path == "/templates" || path == "/templates/") { Templates(res); return; }
             if (path != "/") { res.StatusCode = 404; Message(res, "الصفحة دي مش موجودة", "ارجع لـ sellystore.online"); return; }
             // the page about the stores shows once they are open to every merchant
             string on = null; try { using (var c = Db.Open()) on = Billing.Get(c, "ShopOn"); } catch (Exception ex) { Log.Error(ex); }
@@ -662,6 +663,24 @@ namespace RiwaqChat
             string tpls, demo; using (var c = Db.Open()) { var open = new HashSet<string>(ShopTemplates.List(c)); tpls = Web.Js.Serialize(ShopTemplates.Cards().Where(x => open.Contains(x.Id)).Select(x => new[] { x.Id, x.Name[0], x.For }).ToArray()); demo = Web.Js.Serialize(ShopDemo.Url(c) ?? ""); }
             res.ContentType = "text/html; charset=utf-8"; Keep(res, 60);
             res.Write(Encoding.UTF8.GetString(f.Data).TrimStart('\uFEFF').Replace("/*TPL*/[]", Safe(tpls)).Replace("/*DEMO*/\"\"", Safe(demo)));
+        }
+
+        // sellystore.online/templates (the user, 2026-12-08: \u00AB\u0644\u064A\u0646\u0643 \u0645\u062C\u0645\u0639 \u0641\u064A\u0647 \u0643\u0627\u0631\u062F\u0627\u062A \u062E\u0627\u0635 \u0628\u0627\u0644\u0642\u0648\u0627\u0644\u0628 \u0648\u0644\u0645\u0627 \u0627\u062F\u0648\u0633 \u0639\u0644\u0649 \u0627\u064A \u0643\u0627\u0631\u062F \u064A\u0639\u0645\u0644 preview \u0644\u0644\u0642\u0627\u0644\u0628\u00BB,
+        // a public link he sends while talking to a merchant): every template open to merchants, a card each, opening the sample store in it
+        static void Templates(HttpResponse res)
+        {
+            var f = Load("~/shop/templates.html");
+            string tpls, demo;
+            using (var c = Db.Open())
+            {
+                var open = new HashSet<string>(ShopTemplates.List(c));
+                tpls = Web.Js.Serialize(ShopTemplates.Cards().Where(x => open.Contains(x.Id)).Select(x => new Dictionary<string, object> {
+                    { "id", x.Id }, { "n", x.Name[0] }, { "for", x.For ?? "" }, { "about", x.About ?? "" }, { "look", x.Look ?? new string[0] }, { "cat", x.Catalog } }).ToArray());
+                demo = ShopDemo.Url(c) ?? "";
+            }
+            if (f == null || demo.Length == 0) { Message(res, "\u0642\u0648\u0627\u0644\u0628 SellyStore", "\u0627\u0644\u0642\u0648\u0627\u0644\u0628 \u0647\u062A\u0638\u0647\u0631 \u0647\u0646\u0627 \u0642\u0631\u064A\u0628."); return; }
+            res.ContentType = "text/html; charset=utf-8"; Keep(res, 60);
+            res.Write(Encoding.UTF8.GetString(f.Data).TrimStart('\uFEFF').Replace("/*TPL*/[]", Safe(tpls)).Replace("/*DEMO*/\"\"", Safe(Web.Js.Serialize(demo))));
         }
     }
 }
