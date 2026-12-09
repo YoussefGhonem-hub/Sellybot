@@ -17,6 +17,13 @@ BEGIN
   CREATE TABLE dbo.WaTrace(Id BIGINT IDENTITY(1,1) PRIMARY KEY, StoreId INT NULL, Line INT NOT NULL DEFAULT 0, ChatId NVARCHAR(100) NULL,
     At DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(), Kind NVARCHAR(20) NULL, Preview NVARCHAR(120) NULL, Outcome NVARCHAR(24) NOT NULL, Detail NVARCHAR(400) NULL);
   CREATE INDEX IX_WaTrace_Store ON dbo.WaTrace(StoreId, Id DESC);
+END
+-- once (2026-12-09): another bot no longer switches the assistant off in a chat (BotLoop.cs), so the chats it switched off come back on
+IF OBJECT_ID('dbo.Migrations') IS NOT NULL AND OBJECT_ID('dbo.InboxChats') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.Migrations WHERE Name = 'botloop-on')
+BEGIN
+  UPDATE i SET BotOff = 0 FROM dbo.InboxChats i
+    WHERE i.BotOff = 1 AND EXISTS (SELECT 1 FROM dbo.WaTrace t WHERE t.StoreId = i.StoreId AND t.ChatId = i.ChatId AND i.Chan = 'wa' + CAST(t.Line AS NVARCHAR(10)) AND t.Outcome = 'bot_loop');
+  INSERT INTO dbo.Migrations(Name) VALUES ('botloop-on');
 END";
         public static void Ensure(SqlConnection c) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); }
 

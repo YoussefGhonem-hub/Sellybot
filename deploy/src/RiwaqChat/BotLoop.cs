@@ -1,7 +1,8 @@
 // Two bots talking (2026-11-29, the user): a merchant's number that has its own auto-reply bot answered Sellybot's message, and the
 // two bots went on answering each other, every turn paid for. WhatsAppBot.Reply asks Seen before writing: when the other side is a
-// bot, the assistant stops in that chat (SellyChat's «وقّف المساعد هنا», BotOff) and the chat shows as needing someone, until a
-// person switches it back on from SellyChat.
+// bot, that message gets no answer and the chat shows as needing someone. The assistant is NOT switched off there (2026-12-09, the
+// user: «لما يكتشف انه بوت مايردش عليه بس مايقفلش الرد»: the merchant may come back later with a question): with no answer the other
+// bot goes quiet, and once its messages are older than the 30 minutes below the next message is read afresh and answered.
 //
 // A bot gives itself away in two ways, read from the last 30 minutes of the chat:
 //   - too fast to type: a long message (40+ letters) right after our reply, faster than 8 letters a second; twice;

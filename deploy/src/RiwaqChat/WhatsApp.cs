@@ -1006,7 +1006,7 @@ ELSE
                     if (Inbox.Quiet(c, storeId, Inbox.WaChan(line), chatKey)) { why("bot_quiet", "«🤖 المساعد ساكت هنا» متشغّلة في «محادثاتي» للمحادثة دي"); return; }   // «وقّف المساعد هنا» in SellyChat
                     // another bot on the other side (BotLoop.cs): stop here before two bots spend the month's balance on each other
                     var loop = BotLoop.Seen(rows.Select(x => new BotLoop.Msg { Customer = x.Customer, Owner = x.Owner, Body = x.Body, At = x.At }).ToList(), DateTime.UtcNow);
-                    if (loop != null) { Inbox.StopBot(c, storeId, Inbox.WaChan(line), chatKey); why("bot_loop", "اللي بيكلّمنا شكله بوت (" + loop + ")، فالمساعد وقف في المحادثة دي"); return; }
+                    if (loop != null) { Inbox.Flag(c, storeId, Inbox.WaChan(line), chatKey); why("bot_loop", "اللي بيكلّمنا شكله بوت (" + loop + ")، فالمساعد ماردّش على الرسالة دي، وهيرد عادي لو كتب تاني بعد نص ساعة"); return; }
 
                     s = Db.StoreById(c, storeId);
                     if (s == null || s.Status != "active" || !s.WaEnabled || string.IsNullOrEmpty(s.WaInstance)) { why("store_off", s == null ? "المتجر مش موجود" : s.Status != "active" ? "المتجر متوقف" : !s.WaEnabled ? "المساعد مقفول على الواتساب" : "مفيش رقم واتساب مربوط"); return; }
