@@ -84,7 +84,7 @@ class _RequestScreenState extends State<RequestScreen> {
       plan = widget.plan;
       ch = c.changeOf(plan!.i('id'));
       kind = ch?.s('kind') == 'upgrade' ? 'upgrade' : 'plan';
-      final openQs = plan!.ls('periods').where((q) => !q.b('soon')).toList();
+      final openQs = _openPeriods(plan!);
       final want = widget.months > 0 ? widget.months : 1;
       months = openQs.any((q) => q.i('months') == want) ? want : (openQs.isNotEmpty ? openQs.first.i('months') : 1);
     } else if (kind == 'topup') {
@@ -160,6 +160,16 @@ class _RequestScreenState extends State<RequestScreen> {
   }
 
   ({int n, double unit, int days, int total, bool add, double amount}) get _qq => kind == 'wa' ? c.waQuote(waCount, waAdd) : c.waQuote(1, false);
+
+  /// the periods that can be picked; a once-only plan («عرض الشهرين») is one period, never more (the server sends months = 1)
+  static List<Json> _openPeriods(Json p) => p.ls('periods').where((q) => !q.b('soon') && (!p.b('once') || q.i('months') == 1)).toList();
+
+  /// a period's name: «شهر» / «٣ شهور» for a 30-day plan, the plan's own length otherwise («شهرين», «٤٥ يوم»)
+  static String _perName(Json p, int m) {
+    final d = p.i('durationDays');
+    if (d <= 0 || d == 30) return monthsAr(m);
+    return m == 1 ? planDur(d) : '${fmt(m)} × ${planDur(d)}';
+  }
 
   // ---------- the amount, as the web works it out ----------
   Json? get _period => plan?.ls('periods').where((q) => q.i('months') == months).firstOrNull;
@@ -296,6 +306,9 @@ class _RequestScreenState extends State<RequestScreen> {
                 : OutlinedButton(onPressed: _cpRemove, child: const Text('شيله')),
           ]),
           if (cpMsg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(cpMsg, style: TextStyle(color: cpOk ? s.ok : s.err, fontSize: 13, height: 1.5))),
+          // the plan refuses the «🎁 هدية الأبلكيشن» code (Plans.NoAppGift): the server says no to it too
+          if (plan != null && plan!.b('noAppGift'))
+            Padding(padding: const EdgeInsets.only(top: 6), child: Text('📲 كود هدية الأبلكيشن مابيتطبقش على الباقة دي.', style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5))),
         ]),
       ),
     );
@@ -456,6 +469,7 @@ class _RequestScreenState extends State<RequestScreen> {
           final used = months < o.left ? months : o.left;
           return '🔒 بسعرك القديم: ${nf(o.price)} ج.م بدل ${nf(o.regular)}. فاضلك بعد الطلب ده ${monthsAr((o.left - used) < 0 ? 0 : o.left - used)} بالسعر ده.';
         }
+        if (plan!.b('once')) return '🔁 عرض لمرة واحدة: ${_perName(plan!, 1)} ومابيتجددش، وبعدها تكمّل على أي باقة تانية';
         if (offer != null && !plan!.b('noDiscounts') && !(lk != null && lk.i('planId') == plan!.i('id') && lk.i('left') <= 0)) {
           return '🔒 هتجدد ${off > 0 ? 'بسعر الباقة ده (${nf((tot + off) / months)} ج.م في الشهر)' : 'بنفس السعر ده'} أول ${monthsAr(offer.i('months'))} في الباقة، حتى بعد ما العرض يخلص.';
         }
@@ -544,13 +558,13 @@ class _RequestScreenState extends State<RequestScreen> {
     return [
       const SmallHead('المدة'),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final q in p.ls('periods'))
+        for (final q in p.ls('periods').where((q) => !p.b('once') || q.i('months') == 1))
           if (q.b('soon'))
             _Choice(
               on: false,
               locked: true,
               badge: 'قريبًا',
-              title: monthsAr(q.i('months')),
+              title: _perName(p, q.i('months')),
               value: '🔒',
               sub: q.n('pct') > 0 ? 'بخصم ${nf(q.n('pct'))}%' : '',
             )
@@ -558,9 +572,13 @@ class _RequestScreenState extends State<RequestScreen> {
             _Choice(
               on: q.i('months') == months,
               badge: q.n('pct') > 0 ? 'وفّر ${nf(q.n('pct'))}%' : '',
-              title: monthsAr(q.i('months')),
+              title: _perName(p, q.i('months')),
               value: egp(c.storeTotal(q, p.i('id')) - c.refOff(c.storeTotal(q, p.i('id')), q.i('months'), p)),
-              sub: q.i('months') > 1 ? '≈ ${nf(q.n('perMonth'))} ج.م في الشهر' : 'بتتجدد كل شهر',
+              sub: p.b('once')
+                  ? '🔁 مرة واحدة، مابتتجددش'
+                  : q.i('months') > 1
+                      ? '≈ ${nf(q.n('perMonth'))} ج.م ${perDur(p.i('durationDays'))}'
+                      : 'بتتجدد ${perDur(p.i('durationDays')) == 'في الشهر' ? 'كل شهر' : perDur(p.i('durationDays'))}',
               onTap: () => _change(() => months = q.i('months')),
             ),
       ]),
@@ -621,7 +639,7 @@ class _RequestScreenState extends State<RequestScreen> {
       IconLine('📅', richText(context, 'ميعاد تجديدك بيفضل زي ما هو: يوم **${dateAr(ends)}**.')),
       const IconLine('💰', Text('مش بتدفع سعر الباقة كامل. بتدفع فرق السعر بين الباقتين عن الأيام اللي فاضلة في باقتك بس.')),
       _ex(context),
-      _calc(context, 'فاضلك **${fmt(x.i('days'))} يوم** في باقة $cur (${nf(x.n('curPrice'))} ج.م في الشهر)، وباقة $name بـ ${nf(x.n('newPrice'))} ج.م في الشهر.'),
+      _calc(context, 'فاضلك **${fmt(x.i('days'))} يوم** في باقة $cur (${nf(x.n('curPrice'))} ج.م ${perDur(x.i('curDuration'))})، وباقة $name بـ ${nf(x.n('newPrice'))} ج.م ${perDur(x.i('newDuration'))}.'),
       if (same)
         _calc(context, '(${nf(x.n('newPrice'))} − ${nf(x.n('curPrice'))}) × ${fmt(x.i('days'))} يوم ÷ ${fmt(x.i('newDuration'))} يوم = **${nf(x.n('amount'))} ج.م**')
       else ...[
@@ -650,7 +668,7 @@ class _RequestScreenState extends State<RequestScreen> {
         IconLine('📅', richText(context, 'باقة **$name** مستنية تبدأ يوم ${dateAr(next.s('startsAt'))}. المدة دي بتتضاف بعدها على طول.'))
       else ...[
         IconLine('✅', richText(context, 'هتفضل على باقة **$cur** بكل مميزاتها لحد آخر يوم فيها، فمش هتخسر ولا يوم دفعت تمنه.')),
-        IconLine('📅', richText(context, 'باقة **$name** بتبدأ لوحدها يوم **${dateAr(start)}**، لمدة ${monthsAr(months)}.')),
+        IconLine('📅', richText(context, 'باقة **$name** بتبدأ لوحدها يوم **${dateAr(start)}**، لمدة ${_perName(plan!, months)}.')),
       ],
       IconLine('💰', Text('بتدفع سعر باقة $name (${nf(total)} ج.م) دلوقتي، والإدارة بتسجّلها تبدأ في ميعادها.')),
       _ex(context),

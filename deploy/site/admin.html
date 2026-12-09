@@ -3837,10 +3837,11 @@
       return '<div class="card plan anim' + (p.isFeatured ? " feat" : "") + (p.isActive ? "" : " off") + '" style="animation-delay:' + (i * 0.07) + 's">' +
         (p.discount ? '<div class="ribbon">' + esc(discountText(p)) + '</div>' : '') +
         '<div class="feat-tag">' + (p.isFeatured ? '<span class="pill brand">⭐ الأكثر طلبًا</span>' : '') + (p.isActive ? '' : ' <span class="pill err">مخفية</span>') + '</div>' +
-        (p.includesWa || p.noDiscounts ? '<div class="row" style="gap:6px;margin:0 0 6px">' + (p.includesWa ? '<span class="pill ok">📱 الواتساب جوه الباقة</span>' : '') +
-          (p.noDiscounts ? '<span class="pill">💰 سعر ثابت: من غير كوبونات ولا خصومات تانية، غير كود هدية الأبلكيشن</span>' : '') + '</div>' : '') +
+        (p.includesWa || p.noDiscounts || p.once || p.noAppGift ? '<div class="row" style="gap:6px;margin:0 0 6px">' + (p.includesWa ? '<span class="pill ok">📱 الواتساب جوه الباقة</span>' : '') +
+          (p.noDiscounts ? '<span class="pill">💰 سعر ثابت: من غير كوبونات ولا خصومات تانية' + (p.noAppGift ? '' : '، غير كود هدية الأبلكيشن') + '</span>' : '') +
+          (p.once ? '<span class="pill warn">🔁 مرة واحدة لكل تاجر</span>' : '') + (p.noAppGift ? '<span class="pill">📲 من غير كود الأبلكيشن</span>' : '') + '</div>' : '') +
         '<div class="p-name" style="margin-top:' + (p.isFeatured || !p.isActive ? "26px" : "0") + '">' + esc(p.name) + '</div><div class="p-desc">' + esc(p.description) + '</div>' +
-        '<div class="p-price">' + fmt(p.finalPrice) + ' <small>ج.م / ' + (p.durationDays === 30 ? "شهر" : fmt(p.durationDays) + " يوم") + '</small>' + (p.discount ? '<span class="p-old">' + fmt(p.priceEgp) + '</span>' : '') + '</div>' +
+        '<div class="p-price">' + fmt(p.finalPrice) + ' <small>ج.م / ' + (p.durationDays === 30 ? "شهر" : p.durationDays === 60 ? "شهرين" : fmt(p.durationDays) + " يوم") + '</small>' + (p.discount ? '<span class="p-old">' + fmt(p.priceEgp) + '</span>' : '') + '</div>' +
         (p.discount && p.discount.endsAt ? '<div class="hint">⏰ الخصم لحد ' + date(p.discount.endsAt) + '</div>' : '') +
         '<div class="p-stats"><div class="p-stat"><b>' + fmt(p.usdBudget, 2) + '$</b><span>رصيد Claude</span></div><div class="p-stat"><b class="' + (p.minProfitEgp >= 0 ? "up" : "down") + '">' + money(p.minProfitEgp) + '</b><span>أقل ربح لو استهلك كله</span></div>' +
           '<div class="p-stat"><b>~' + fmt(p.messages.small) + '</b><span>رسالة · داتا صغيرة</span></div><div class="p-stat"><b>~' + fmt(p.messages.large) + '</b><span>رسالة · داتا كبيرة</span></div></div>' +
@@ -3873,7 +3874,9 @@
       '<label class="switch"><input type="checkbox" id="plFeatd"' + (p && p.isFeatured ? " checked" : "") + '><span class="tg"></span>⭐ الأكثر طلبًا</label>' +
       '<div style="width:110px"><label style="margin-top:0">الترتيب</label><input type="number" id="plSort" class="ltr" value="' + (p ? p.sortOrder : state.plans.length + 1) + '"></div></div>' +
       '<div class="row" style="gap:20px;margin-top:10px"><label class="switch"><input type="checkbox" id="plWa"' + (p && p.includesWa ? " checked" : "") + '><span class="tg"></span>📱 الواتساب جوه الباقة (من غير اشتراك لوحده)</label>' +
-      '<label class="switch"><input type="checkbox" id="plNoDisc"' + (p && p.noDiscounts ? " checked" : "") + '><span class="tg"></span>💰 سعر ثابت: من غير عروض ولا خصم مدة ولا سعر قديم ولا «دعوة تاجر» ولا كوبونات (غير كود هدية الأبلكيشن)</label></div>' +
+      '<label class="switch"><input type="checkbox" id="plNoDisc"' + (p && p.noDiscounts ? " checked" : "") + '><span class="tg"></span>💰 سعر ثابت: من غير خصم مدة ولا سعر قديم ولا «دعوة تاجر» ولا كوبونات (عرض الباقة نفسها اللي تحت بيتطبق)</label></div>' +
+      '<div class="row" style="gap:20px;margin-top:10px"><label class="switch"><input type="checkbox" id="plOnce"' + (p && p.once ? " checked" : "") + '><span class="tg"></span>🔁 مرة واحدة لكل تاجر (مدة واحدة، مابتتجددش)</label>' +
+      '<label class="switch"><input type="checkbox" id="plNoGift"' + (p && p.noAppGift ? " checked" : "") + '><span class="tg"></span>📲 من غير كود هدية الأبلكيشن</label></div>' +
       '<div id="plDiscPart"><h3 style="margin-top:18px" id="discHead">🏷️ الخصم</h3>' +
       '<div class="seg" id="plDType"><button type="button" data-v="">بدون خصم</button><button type="button" data-v="percent">نسبة %</button><button type="button" data-v="amount">مبلغ ثابت</button></div>' +
       '<div id="plDBox"><div class="cols3"><div><label>قيمة الخصم</label><input type="number" id="plDVal" class="ltr" min="0" step="1" value="' + esc(d.value) + '"></div>' +
@@ -3887,8 +3890,7 @@
     function calc() {
       var price = +m.querySelector("#plPrice").value || 0, usd = +m.querySelector("#plUsd").value || 0, dv = +m.querySelector("#plDVal").value || 0;
       var fixed = m.querySelector("#plNoDisc").checked, waIn = m.querySelector("#plWa").checked;
-      m.querySelector("#plDiscPart").hidden = fixed;
-      var final = fixed ? price : dtype === "percent" ? price * (1 - Math.min(100, dv) / 100) : dtype === "amount" ? price - dv : price; final = Math.max(0, Math.round(final));
+      var final = dtype === "percent" ? price * (1 - Math.min(100, dv) / 100) : dtype === "amount" ? price - dv : price; final = Math.max(0, Math.round(final));
       // a plan that includes WhatsApp also pays for the store's number (the provider's monthly cost, typed in «💰 المكسب والتكلفة»)
       var waNum = waIn ? ((state.plans[0] || {}).waNumberEgp || 0) : 0;
       var units = usd * 10000000, cost = usd * state.usdRate + waNum, profit = final - cost;
@@ -3911,8 +3913,9 @@
         id: p ? p.id : null, name: m.querySelector("#plName").value, description: m.querySelector("#plDesc").value, priceEgp: m.querySelector("#plPrice").value,
         usdBudget: m.querySelector("#plUsd").value, durationDays: +m.querySelector("#plDays").value || 30, features: m.querySelector("#plFeat").value,
         isActive: m.querySelector("#plActive").checked, isFeatured: m.querySelector("#plFeatd").checked, sortOrder: +m.querySelector("#plSort").value || 0,
-        discountType: m.querySelector("#plNoDisc").checked ? "" : dtype, discountValue: m.querySelector("#plDVal").value, discountEndsAt: m.querySelector("#plDEnd").value, discountLabel: m.querySelector("#plDLabel").value,
-        includesWa: m.querySelector("#plWa").checked, noDiscounts: m.querySelector("#plNoDisc").checked
+        discountType: dtype, discountValue: m.querySelector("#plDVal").value, discountEndsAt: m.querySelector("#plDEnd").value, discountLabel: m.querySelector("#plDLabel").value,
+        includesWa: m.querySelector("#plWa").checked, noDiscounts: m.querySelector("#plNoDisc").checked,
+        once: m.querySelector("#plOnce").checked, noAppGift: m.querySelector("#plNoGift").checked
       };
       try { var r = await api("plan-save", body); state.plans = r.plans; renderPlans(); closeModal(); toast(p ? "اتحفظت الباقة ✓" : "اتعملت الباقة 🎉"); }
       catch (err) { setMsg(m.querySelector("#plMsg"), err.message); busy(btn, false); }

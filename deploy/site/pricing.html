@@ -642,11 +642,14 @@
     $("plans").innerHTML = plans.map(function (p, i) {
       var d = p.discount, label = d ? (d.label || (d.type === "percent" ? "خصم " + fmt(d.value) + "%" : "وفّر " + fmt(d.value) + " ج.م")) : "";
       var q = qOf(p), per = period === 1 ? "شهريًا" : "لـ " + (period === 12 ? "سنة" : fmt(period) + " شهور");
+      // «عرض الشهرين» (p.once): one period of its own length, whatever period is picked above
+      if (p.once || p.durationDays !== 30) { if (p.once) q = { total: p.finalPrice, price: p.priceEgp, save: Math.max(0, p.priceEgp - p.finalPrice), perMonth: p.finalPrice }; per = "لـ " + (p.durationDays === 60 ? "شهرين" : fmt(p.durationDays) + " يوم"); }
       return '<div class="plan' + (p.isFeatured ? " feat" : "") + '" data-i="' + i + '" style="animation:fadeUp .7s ' + (0.1 + i * 0.12) + 's cubic-bezier(.2,.8,.2,1) both">' +
         '<div class="tags">' + (p.isFeatured ? '<span class="tag">⭐ الأكثر طلبًا</span>' : '') + (d ? '<span class="dtag">🔥 ' + esc(label) + '</span>' : '') + '</div>' +
         '<h3>' + esc(p.name) + '</h3><div class="desc">' + esc(p.description) + '</div>' +
         '<div class="price"><b>' + fmt(q.total) + '</b><small>ج.م ' + per + '</small>' + (q.save > 0 ? '<s>' + fmt(q.price) + '</s>' : '') + '</div>' +
-        (period > 1 ? '<div class="per-save">≈ ' + fmt(q.perMonth) + ' ج.م في الشهر' + (q.save > 0 ? ' · <b>وفّرت ' + fmt(q.save) + ' ج.م</b>' : '') + '</div>' : '') +
+        (p.once ? '<div class="per-save">🔁 عرض لمرة واحدة لكل تاجر، وبعده تكمّل على أي باقة' + (p.noAppGift ? '، ومن غير كود هدية الأبلكيشن' : '') + '</div>' : '') +
+        (period > 1 && !p.once ? '<div class="per-save">≈ ' + fmt(q.perMonth) + ' ج.م في الشهر' + (q.save > 0 ? ' · <b>وفّرت ' + fmt(q.save) + ' ج.م</b>' : '') + '</div>' : '') +
         '<div class="ends" data-ends="' + (d && d.endsAt ? d.endsAt : "") + '"></div>' + (p.noDiscounts ? "" : oldOfferLine(data.oldOffer)) + waLine(p) +
         '<div class="msgs-box"><span class="em">💬</span><div><span class="n" data-v="0">0</span> <span class="l">رسالة في الشهر تقريبًا</span></div></div>' +
         '<div class="per-day"></div>' +
@@ -782,7 +785,7 @@
     var amt = +(d && d.appGift) || 0, box = $("appGift"); if (!box) return;
     box.hidden = !(amt > 0); if (box.hidden) return;
     $("agAmt").textContent = fmt(amt) + " ج.م";
-    var p = (d.plans || []).map(function (x) { return { n: x.name, v: x.finalPrice != null ? x.finalPrice : x.priceEgp }; })
+    var p = (d.plans || []).filter(function (x) { return !x.noAppGift; }).map(function (x) { return { n: x.name, v: x.finalPrice != null ? x.finalPrice : x.priceEgp }; })
       .filter(function (x) { return x.v > amt; }).sort(function (a, b) { return a.v - b.v; })[0];
     $("agEx").textContent = p ? "مثلًا «" + p.n + "» تبقى بـ " + fmt(p.v - amt) + " ج.م بدل " + fmt(p.v) + "." : "";
   }

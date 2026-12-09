@@ -24,6 +24,9 @@ namespace RiwaqChat
         // «الاقتصادية» (2026-11-23): the WhatsApp service is in the plan's price (no separate monthly service while it runs),
         // and the plan never gets a discount of any kind: its own offer, a longer period, «السعر القديم», «دعوة تاجر».
         public bool IncludesWa, NoDiscounts;
+        // «عرض الشهرين» (2026-12-09): OncePerStore = each merchant buys it once (one period, no renewal; Billing.UsedOnce);
+        // NoAppGift = the «🎁 هدية الأبلكيشن» code doesn't apply to it
+        public bool OncePerStore, NoAppGift;
     }
 
     public static class Billing
@@ -160,7 +163,7 @@ namespace RiwaqChat
                 DiscountType = r["DiscountType"] as string, DiscountValue = r["DiscountValue"] == DBNull.Value ? (decimal?)null : (decimal)r["DiscountValue"],
                 DiscountEndsAt = r["DiscountEndsAt"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["DiscountEndsAt"], DateTimeKind.Utc),
                 DiscountLabel = r["DiscountLabel"] as string,
-                IncludesWa = (bool)r["IncludesWa"], NoDiscounts = (bool)r["NoDiscounts"],
+                IncludesWa = (bool)r["IncludesWa"], NoDiscounts = (bool)r["NoDiscounts"], OncePerStore = (bool)r["OncePerStore"], NoAppGift = (bool)r["NoAppGift"],
             };
         }
 
@@ -226,7 +229,7 @@ namespace RiwaqChat
                     { "endsAt", p.DiscountEndsAt.HasValue ? p.DiscountEndsAt.Value.ToString("o") : "" } } : null },
                 { "messages", new Dictionary<string, object> { { "small", p.TokenLimit / small }, { "medium", p.TokenLimit / medium }, { "large", p.TokenLimit / large } } },
                 { "periods", QuotesJson(c, p) },
-                { "includesWa", p.IncludesWa }, { "noDiscounts", p.NoDiscounts },
+                { "includesWa", p.IncludesWa }, { "noDiscounts", p.NoDiscounts }, { "once", p.OncePerStore }, { "noAppGift", p.NoAppGift },
                 // the channels the assistant answers on in this plan, besides the store's own chat (the cards' one line)
                 { "channels", ((Func<List<PlanInfo>, string[]>)(all => new[] { "messenger", "instagram", "telegram" }.Where(f => PlanGate.PlanHas(c, p.Id, f, all)).ToArray()))(Billing.Plans(c, true)) },
             };
@@ -277,7 +280,8 @@ namespace RiwaqChat
 
         public static List<Dictionary<string, object>> QuotesJson(SqlConnection c, PlanInfo p)
         {
-            return Periods.Where(m => OpenPeriods.Contains(m)).Select(m => { var q = QuoteFor(c, p, m); return new Dictionary<string, object> {
+            // «عرض الشهرين» (OncePerStore): one period only
+            return Periods.Where(m => OpenPeriods.Contains(m) && (m == 1 || !p.OncePerStore)).Select(m => { var q = QuoteFor(c, p, m); return new Dictionary<string, object> {
                 { "months", m }, { "total", q.Total }, { "perMonth", Math.Round(q.Total / m, 0) }, { "pct", q.Pct }, { "price", q.Price }, { "save", q.Discount },
                 { "soon", !OpenPeriods.Contains(m) } }; }).ToList();
         }
@@ -489,6 +493,23 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
         //   downgrade  a cheaper plan: starts when the current one ends (Stores.Next*, Db.RollOverPlans)
         // Blocked: a lower plan is already waiting and this pick would clash with it (the super admin can cancel the waiting one).
         public class Change { public string Kind, Blocked, CurName; public int Days, CurDuration, NewDuration; public decimal Amount, CurPrice, NewPrice, Regular; public DateTime StartsAt; public PriceLock Old; }
+
+        // «عرض الشهرين» (Plans.OncePerStore): did this merchant (any store with the same owner e-mail) already send or get plan planId?
+        // A rejected or cancelled request doesn't count.
+        public static bool UsedOnce(SqlConnection c, StoreInfo s, int planId) { return OnceUsed(c, s).Contains(planId); }
+        public static HashSet<int> OnceUsed(SqlConnection c, StoreInfo s)
+        {
+            var set = new HashSet<int>();
+            if (s == null) return set;
+            using (var cmd = Db.Cmd(c, @"SELECT DISTINCT x.PlanId FROM (
+                    SELECT r.PlanId, r.StoreId FROM dbo.PlanRequests r WHERE r.Status IN ('pending', 'approved')
+                    UNION ALL SELECT u.PlanId, u.StoreId FROM dbo.Subscriptions u WHERE u.PlanId IS NOT NULL) x
+                  JOIN dbo.Plans p ON p.Id = x.PlanId AND p.OncePerStore = 1
+                  JOIN dbo.Stores st ON st.Id = x.StoreId
+                  WHERE x.StoreId = @s OR (@e <> '' AND st.OwnerEmail = @e)", "@s", s.Id, "@e", s.OwnerEmail ?? ""))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) set.Add((int)r[0]);
+            return set;
+        }
 
         public static bool Running(StoreInfo s) { return s.PlanId.HasValue && s.PlanEndsAt.HasValue && s.PlanEndsAt.Value > DateTime.UtcNow; }
 
@@ -1229,20 +1250,21 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                 "@n", name.Trim(), "@d", desc, "@f", features.Length == 0 ? null : features, "@p", price.Value, "@u", usd.Value, "@l", (int)limit, "@days", days,
                 "@a", BoolOf(b, "isActive"), "@feat", BoolOf(b, "isFeatured"), "@sort", sort, "@dt", dType, "@dv", dVal, "@de", dEnds, "@dl", dLabel,
                 // WhatsApp in the plan's price / no discounts of any kind: left as they are when the form doesn't send them
-                "@iw", b.ContainsKey("includesWa") ? (object)BoolOf(b, "includesWa") : DBNull.Value, "@nd", b.ContainsKey("noDiscounts") ? (object)BoolOf(b, "noDiscounts") : DBNull.Value };
+                "@iw", b.ContainsKey("includesWa") ? (object)BoolOf(b, "includesWa") : DBNull.Value, "@nd", b.ContainsKey("noDiscounts") ? (object)BoolOf(b, "noDiscounts") : DBNull.Value,
+                "@op", b.ContainsKey("once") ? (object)BoolOf(b, "once") : DBNull.Value, "@ng", b.ContainsKey("noAppGift") ? (object)BoolOf(b, "noAppGift") : DBNull.Value };
             if (id.HasValue)
             {
                 var all = ps.ToList(); all.Add("@id"); all.Add(id.Value);
                 using (var cmd = Db.Cmd(c, @"UPDATE dbo.Plans SET Name=@n, Description=@d, Features=@f, PriceEgp=@p, UsdBudget=@u, TokenLimit=@l, DurationDays=@days, IsActive=@a,
                                              IsFeatured=@feat, SortOrder=@sort, DiscountType=@dt, DiscountValue=@dv, DiscountEndsAt=@de, DiscountLabel=@dl,
-                                             IncludesWa=ISNULL(@iw, IncludesWa), NoDiscounts=ISNULL(@nd, NoDiscounts) WHERE Id=@id AND IsDeleted=0", all.ToArray()))
+                                             IncludesWa=ISNULL(@iw, IncludesWa), NoDiscounts=ISNULL(@nd, NoDiscounts), OncePerStore=ISNULL(@op, OncePerStore), NoAppGift=ISNULL(@ng, NoAppGift) WHERE Id=@id AND IsDeleted=0", all.ToArray()))
                     if (cmd.ExecuteNonQuery() == 0) { Web.Error(res, 404, "not_found", "الباقة مش موجودة."); return; }
                 // stores on this plan get the new allowance right away
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET MonthlyTokenLimit=@l, PlanName=@n WHERE PlanId=@id", "@l", (int)limit, "@n", name.Trim(), "@id", id.Value)) cmd.ExecuteNonQuery();
             }
             else
-                using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.Plans(Name, Description, Features, PriceEgp, UsdBudget, TokenLimit, DurationDays, IsActive, IsFeatured, SortOrder, DiscountType, DiscountValue, DiscountEndsAt, DiscountLabel, IncludesWa, NoDiscounts)
-                                             VALUES (@n, @d, @f, @p, @u, @l, @days, @a, @feat, @sort, @dt, @dv, @de, @dl, ISNULL(@iw, 0), ISNULL(@nd, 0))", ps)) cmd.ExecuteNonQuery();
+                using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.Plans(Name, Description, Features, PriceEgp, UsdBudget, TokenLimit, DurationDays, IsActive, IsFeatured, SortOrder, DiscountType, DiscountValue, DiscountEndsAt, DiscountLabel, IncludesWa, NoDiscounts, OncePerStore, NoAppGift)
+                                             VALUES (@n, @d, @f, @p, @u, @l, @days, @a, @feat, @sort, @dt, @dv, @de, @dl, ISNULL(@iw, 0), ISNULL(@nd, 0), ISNULL(@op, 0), ISNULL(@ng, 0))", ps)) cmd.ExecuteNonQuery();
             Billing.ForgetWaPlans();   // WhatsApp in a plan may have changed: WaAccount.HasService reads it fresh
             SiteBot.Ensure(c);         // «الأسعار دلوقتي» in what سيلّي knows
             Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "plans", Billing.Plans(c, true).Select(p => Billing.PlanJson(c, p, true)).ToList() } });
@@ -2258,6 +2280,12 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
                 if (p == null || !p.IsActive) { Web.Error(res, 404, "no_plan", "الباقة دي مش متاحة دلوقتي."); return; }
                 var ch = Billing.ChangeFor(c, s, p);
                 if (ch.Blocked != null) { Web.Error(res, 409, "next_waiting", ch.Blocked); return; }
+                // «عرض الشهرين»: once per merchant (any of their stores, sent or approved), one period, never renewed
+                if (p.OncePerStore)
+                {
+                    if (Billing.UsedOnce(c, s, p.Id)) { Web.Error(res, 409, "once_used", "عرض «" + p.Name + "» بيتاخد مرة واحدة بس لكل تاجر، وانت طلبته قبل كده. اختار باقة تانية من «باقتي»."); return; }
+                    months = 1;
+                }
                 if (ch.Kind == "upgrade")
                 {
                     // a higher plan from now on: same end date, the price difference for the days left
@@ -2293,6 +2321,8 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
                 if (cp == null) { Web.Error(res, 400, "bad_coupon", cpWhy); return; }
                 if (p.NoDiscounts && cp.Source != AppGift.Source)
                 { Web.Error(res, 400, "coupon_plan", "باقة «" + p.Name + "» سعرها ثابت ومن غير خصومات، فالكوبون ده مش بيتطبق عليها."); return; }
+                if (p.NoAppGift && cp.Source == AppGift.Source)
+                { Web.Error(res, 400, "coupon_plan", "كود هدية الأبلكيشن مش بيتطبق على «" + p.Name + "». تقدر تستخدمه على أي باقة تانية."); return; }
                 cpEgp = Math.Min(cp.Amount, Math.Max(0, q.Total));
                 q.Discount += cpEgp; q.Total -= cpEgp;
             }

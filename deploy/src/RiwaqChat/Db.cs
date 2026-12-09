@@ -865,6 +865,10 @@ IF OBJECT_ID('dbo.MetaRequests') IS NULL
 -- «الأساسية» gets the Shopify / EasyOrders link (it was from «المتقدمة»); every other plan stays as it was, WhatsApp still its own service.
 IF COL_LENGTH('dbo.Plans', 'IncludesWa') IS NULL ALTER TABLE dbo.Plans ADD IncludesWa BIT NOT NULL CONSTRAINT DF_Plans_IncludesWa DEFAULT 0,
   NoDiscounts BIT NOT NULL CONSTRAINT DF_Plans_NoDiscounts DEFAULT 0;
+-- «عرض الشهرين» (2026-12-09, the user): a plan each merchant buys once, one period, never renewed (Plans.OncePerStore), and a plan
+-- the «🎁 هدية الأبلكيشن» code doesn't take (Plans.NoAppGift)
+IF COL_LENGTH('dbo.Plans', 'OncePerStore') IS NULL ALTER TABLE dbo.Plans ADD OncePerStore BIT NOT NULL CONSTRAINT DF_Plans_OncePerStore DEFAULT 0,
+  NoAppGift BIT NOT NULL CONSTRAINT DF_Plans_NoAppGift DEFAULT 0;
 IF NOT EXISTS (SELECT 1 FROM dbo.Migrations WHERE Name = 'plan-economy')
 BEGIN
   -- through sp_executesql: the two columns are added in this same batch

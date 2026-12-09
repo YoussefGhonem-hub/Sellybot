@@ -26,6 +26,7 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
   final daysC = TextEditingController(text: '30'), featC = TextEditingController(), sortC = TextEditingController();
   final dValC = TextEditingController(), dLabelC = TextEditingController();
   bool active = true, featured = false, waIn = false, fixedPrice = false;
+  bool once = false, noAppGift = false;   // «عرض الشهرين»: bought once per merchant, never renewed / the app gift code doesn't apply
   String dType = '';   // '' / percent / amount
   String dEnd = '';    // yyyy-MM-dd, '' = no end
 
@@ -63,6 +64,8 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
         featured = p.b('isFeatured');
         waIn = p.b('includesWa');
         fixedPrice = p.b('noDiscounts');
+        once = p.b('once');
+        noAppGift = p.b('noAppGift');
         dType = d.s('type');
         final v = d['value'];
         dValC.text = v is num ? plainNum(v) : d.s('value');
@@ -118,7 +121,7 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
       ]),
       const SizedBox(height: 12),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: Field(daysC, 'المدة (يوم)', keyboard: TextInputType.number, dir: TextDirection.ltr)),
+        Expanded(child: Field(daysC, 'المدة (يوم)', keyboard: TextInputType.number, dir: TextDirection.ltr, onChanged: redo, helper: '= ${planDur((readNumber(daysC.text) ?? 30).round())}')),
         const SizedBox(width: 10),
         Expanded(child: Field(sortC, 'الترتيب', keyboard: TextInputType.number, dir: TextDirection.ltr)),
       ]),
@@ -129,25 +132,30 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
       SwitchRow(title: 'ظاهرة للعملاء', value: active, onChanged: (v) => setState(() => active = v)),
       SwitchRow(title: '⭐ الأكثر طلبًا', value: featured, onChanged: (v) => setState(() => featured = v)),
       SwitchRow(title: '📱 الواتساب جوه الباقة', sub: 'من غير اشتراك لوحده', value: waIn, onChanged: (v) => setState(() => waIn = v)),
-      SwitchRow(title: '💰 سعر ثابت', sub: 'من غير عروض ولا خصم مدة ولا سعر قديم ولا «دعوة تاجر» ولا كوبونات (غير كود هدية الأبلكيشن)', value: fixedPrice, onChanged: (v) => setState(() => fixedPrice = v)),
-      if (!fixedPrice) ...[
-        const SizedBox(height: 10),
-        const Text('🏷️ الخصم', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
-        SegChips<String>(
-          values: const ['', 'percent', 'amount'],
-          selected: dType,
-          label: (v) => v == 'percent' ? 'نسبة %' : v == 'amount' ? 'مبلغ ثابت' : 'بدون خصم',
-          onSelect: (v) => setState(() => dType = v),
-        ),
-        if (dType.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Field(dValC, 'قيمة الخصم', keyboard: TextInputType.number, dir: TextDirection.ltr, onChanged: redo, suffix: dType == 'percent' ? '%' : 'ج.م'),
-          const SizedBox(height: 12),
-          _endPicker(context),
-          const SizedBox(height: 12),
-          Field(dLabelC, 'نص الشارة (اختياري)', hint: 'عرض رمضان', maxLength: 60),
-        ],
+      SwitchRow(
+          title: '💰 سعر ثابت',
+          sub: 'من غير خصم مدة ولا سعر قديم ولا «دعوة تاجر» ولا كوبونات${noAppGift ? '' : ' (غير كود هدية الأبلكيشن)'}. خصم الباقة نفسها اللي تحت بيفضل شغال',
+          value: fixedPrice,
+          onChanged: (v) => setState(() => fixedPrice = v)),
+      SwitchRow(title: '🔁 مرة واحدة لكل تاجر (مدة واحدة، مابتتجددش)', value: once, onChanged: (v) => setState(() => once = v)),
+      SwitchRow(title: '📲 من غير كود هدية الأبلكيشن', value: noAppGift, onChanged: (v) => setState(() => noAppGift = v)),
+      // the plan's own offer stays with «سعر ثابت» too: only coupons, period discounts, the old price and invites are refused
+      const SizedBox(height: 10),
+      const Text('🏷️ الخصم', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 8),
+      SegChips<String>(
+        values: const ['', 'percent', 'amount'],
+        selected: dType,
+        label: (v) => v == 'percent' ? 'نسبة %' : v == 'amount' ? 'مبلغ ثابت' : 'بدون خصم',
+        onSelect: (v) => setState(() => dType = v),
+      ),
+      if (dType.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        Field(dValC, 'قيمة الخصم', keyboard: TextInputType.number, dir: TextDirection.ltr, onChanged: redo, suffix: dType == 'percent' ? '%' : 'ج.م'),
+        const SizedBox(height: 12),
+        _endPicker(context),
+        const SizedBox(height: 12),
+        Field(dLabelC, 'نص الشارة (اختياري)', hint: 'عرض رمضان', maxLength: 60),
       ],
       const SizedBox(height: 12),
       _calc(context),
@@ -194,9 +202,7 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
   Widget _calc(BuildContext context) {
     final s = Sb.of(context);
     final price = _n(priceC), usdV = _n(usdC), dv = _n(dValC);
-    var fin = fixedPrice
-        ? price
-        : dType == 'percent'
+    var fin = dType == 'percent'
             ? price * (1 - (dv > 100 ? 100 : dv) / 100)
             : dType == 'amount'
                 ? price - dv
@@ -239,12 +245,14 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
       'isActive': active,
       'isFeatured': featured,
       'sortOrder': (readNumber(sortC.text) ?? 0).round(),
-      'discountType': fixedPrice ? '' : dType,
+      'discountType': dType,   // kept with «سعر ثابت» too (the plan's own offer)
       'discountValue': _out(dValC),
       'discountEndsAt': dEnd,
       'discountLabel': dLabelC.text,
       'includesWa': waIn,
       'noDiscounts': fixedPrice,
+      'once': once,
+      'noAppGift': noAppGift,
     });
     if (!mounted) return;
     toast(context, p != null ? 'اتحفظت الباقة ✓' : 'اتعملت الباقة 🎉');

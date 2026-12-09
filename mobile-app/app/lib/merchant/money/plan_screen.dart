@@ -116,7 +116,7 @@ class _PlanScreenState extends State<PlanScreen> {
         _openRent(c);
       case 'renew':
         final p = c.plan;
-        if (p.i('id') > 0 && c.planById(p.i('id')) != null) {
+        if (p.i('id') > 0 && c.planById(p.i('id')) != null && !c.curOnce) {   // a once-only plan is never renewed: the plans instead
           _openRequest(c, p.i('id'));
         } else {
           _showPlans();
@@ -154,6 +154,11 @@ class _PlanScreenState extends State<PlanScreen> {
     if (_hasPending(c)) return;
     final p = c.planById(planId);
     if (p == null) return;
+    if (c.onceTaken(p)) {
+      toast(context, 'عرض «${p.s('name')}» بيتاخد مرة واحدة بس لكل تاجر، وانت خدته قبل كده. اختار باقة تانية.');
+      _showPlans();
+      return;
+    }
     final ch = c.changeOf(planId);
     if (ch != null && ch['blocked'] != null) {
       toast(context, ch.s('blocked'));
@@ -405,7 +410,12 @@ class _PlanScreenState extends State<PlanScreen> {
             ? red
             : Pill('شغالة · فاضل ${plural(p.i('daysLeft'), 'يوم واحد', 'يومين', 'أيام', 'يوم')}', color: s.ok);
     final line = p.s('name').isNotEmpty
-        ? (p.b('expired') ? 'خلصت يوم ${dateAr(p.s('endsAt'))}. المساعد متوقف لحد ما تجدد.' : 'بتخلص يوم ${dateAr(p.s('endsAt'))}، وبعدها المساعد بيتوقف لحد ما تجدد.')
+        ? (c.curOnce
+            // «عرض الشهرين»: one period, never renewed
+            ? (p.b('expired')
+                ? 'خلصت يوم ${dateAr(p.s('endsAt'))}. العرض ده مرة واحدة ومابيتجددش، والمساعد متوقف${noSales ? '.' : ' لحد ما تشترك في باقة تانية.'}'
+                : 'بتخلص يوم ${dateAr(p.s('endsAt'))}. العرض ده مرة واحدة ومابيتجددش، فبعدها المساعد بيتوقف${noSales ? '.' : ' لحد ما تشترك في باقة تانية.'}')
+            : p.b('expired') ? 'خلصت يوم ${dateAr(p.s('endsAt'))}. المساعد متوقف لحد ما تجدد.' : 'بتخلص يوم ${dateAr(p.s('endsAt'))}، وبعدها المساعد بيتوقف لحد ما تجدد.')
         : tu.b('trialEnded')
             ? 'التجربة المجانية خلصت يوم ${dateAr(tu.s('trialEnds'))}، والمساعد واقف ومش بيرد على زباينك.${noSales ? '' : ' اختار باقة من تحت ويرجع يشتغل على طول.'}'
             : 'تجربة مجانية لمدة ${plural(tu.i('trialDays') > 0 ? tu.i('trialDays') : 7, 'يوم واحد', 'يومين', 'أيام', 'يوم')}، مرة واحدة بس: ${fmt(tu.i('msgLimit'))} رسالة لحد يوم ${dateAr(tu.s('trialEnds'))} عشان تختبر المساعد على داتا متجرك.${noSales ? '' : ' بعدها المساعد بيقف لحد ما تشترك في باقة.'}';
@@ -575,9 +585,18 @@ class _PlanScreenState extends State<PlanScreen> {
       act('plans', '💎', tu.b('trialEnded') ? 'اختار باقتك' : 'اشترك في باقة',
           tu.b('trialEnded') ? 'التجربة خلصت والمساعد واقف. اختار باقة ويرجع يرد على زباينك أول ما الإدارة توافق.' : 'قبل ما التجربة تخلص، عشان المساعد مايقفش عن زباينك. شوف الباقات واختار اللي على أدّك.', true);
     } else {
-      act('renew', '🔁', p.b('expired') ? 'جدّد باقتك' : 'جدّد قبل ميعادها',
-          p.b('expired') ? 'المساعد واقف من يوم ${dateAr(p.s('endsAt'))}. جدّد ويرجع يشتغل أول ما الإدارة توافق.' : 'المدة الجديدة بتبدأ بعد يوم ${dateAr(p.s('endsAt'))}، فمش هتخسر ولا يوم.',
-          p.b('expired') || p.i('daysLeft') <= 5);
+      if (c.curOnce) {
+        // «عرض الشهرين» is never renewed: the next plan instead
+        act('plans', '💎', p.b('expired') ? 'اختار باقتك' : 'اختار الباقة اللي هتكمّل بيها',
+            p.b('expired')
+                ? 'عرض «${p.s('name')}» خلص يوم ${dateAr(p.s('endsAt'))}، وهو مرة واحدة ومابيتجددش. اختار باقة والمساعد يرجع يرد أول ما الإدارة توافق.'
+                : 'عرض «${p.s('name')}» مرة واحدة ومابيتجددش، وبيخلص يوم ${dateAr(p.s('endsAt'))}. اختار باقتك الجاية قبلها عشان المساعد مايقفش.',
+            p.b('expired') || p.i('daysLeft') <= 5);
+      } else {
+        act('renew', '🔁', p.b('expired') ? 'جدّد باقتك' : 'جدّد قبل ميعادها',
+            p.b('expired') ? 'المساعد واقف من يوم ${dateAr(p.s('endsAt'))}. جدّد ويرجع يشتغل أول ما الإدارة توافق.' : 'المدة الجديدة بتبدأ بعد يوم ${dateAr(p.s('endsAt'))}، فمش هتخسر ولا يوم.',
+            p.b('expired') || p.i('daysLeft') <= 5);
+      }
       if (ups.isNotEmpty && !p.b('expired')) act('upgrade', '⬆️', 'رقّي باقتك', 'رسايل ومميزات أكتر من النهارده، وبتدفع فرق السعر عن الأيام الباقية بس.');
       if (nd != null) {
         final sug = nd.ls('options').where((o) => o.b('suggest')).firstOrNull;
@@ -590,7 +609,7 @@ class _PlanScreenState extends State<PlanScreen> {
                 : 'رصيدك غالبًا هيكفيك لآخر الشهر، ولو حابب تحتاط زوّد شوية بنفس سعر الرسالة في باقتك.',
             nd.i('need') > 0 && tu.n('pct') >= 80);
       }
-      if (p.b('expired')) act('plans', '🔀', 'غيّر لباقة تانية', 'شوف كل الباقات واختار اللي على أد استهلاكك.');
+      if (p.b('expired') && !c.curOnce) act('plans', '🔀', 'غيّر لباقة تانية', 'شوف كل الباقات واختار اللي على أد استهلاكك.');
     }
     if (sv.n('price') > 0 && !sv.b('always') && !sv.b('inPlan') && sv.s('coming').isEmpty) {
       act(
@@ -659,7 +678,7 @@ class _PlanScreenState extends State<PlanScreen> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('باقتك دلوقتي', style: TextStyle(color: s.muted, fontSize: 12)),
                         Text(cur.s('name'), style: const TextStyle(fontWeight: FontWeight.w700)),
-                        Text('${fmt(cm)} رسالة في الشهر · ${egp(cur.n('finalPrice'))} في الشهر', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                        Text('${fmt(cm)} رسالة في الشهر · ${egp(cur.n('finalPrice'))} ${perDur(cur.i('durationDays'))}', style: TextStyle(color: s.muted, fontSize: 12.5)),
                       ]),
                     ),
                     Pill('باقتك', color: s.ok),
@@ -904,8 +923,24 @@ class _PlanScreenState extends State<PlanScreen> {
     var k = ch?.s('kind') ?? 'new';
     final waiting = next != null && next.i('id') == p.i('id');
     if (cur && k == 'new') k = 'renew';   // their own plan that ended: renewing it
-    final btn = k == 'renew' ? '🔁 جدّد الباقة' : k == 'upgrade' ? '⬆️ رقّي للباقة دي' : k == 'downgrade' ? (waiting ? '🔁 زوّد مدة الباقة الجاية' : '⬇️ انزل للباقة دي') : '📨 اطلب الباقة';
-    final note = k == 'upgrade' ? 'بتدفع فرق السعر بس: ${egp(ch?.n('amount'))}' : k == 'downgrade' && !waiting ? 'بتبدأ بعد ما باقتك الحالية تخلص' : '';
+    // «عرض الشهرين»: once per merchant, one period, never renewed; already had = shown off with «اتاخد قبل كده»
+    final once = p.b('once'), taken = c.onceTaken(p) || (once && cur);
+    final btn = taken
+        ? 'اتاخد قبل كده'
+        : k == 'renew'
+            ? '🔁 جدّد الباقة'
+            : k == 'upgrade'
+                ? '⬆️ رقّي للباقة دي'
+                : k == 'downgrade'
+                    ? (waiting ? '🔁 زوّد مدة الباقة الجاية' : '⬇️ انزل للباقة دي')
+                    : '📨 اطلب الباقة';
+    final note = taken
+        ? 'العرض ده بيتاخد مرة واحدة بس لكل تاجر'
+        : k == 'upgrade'
+            ? 'بتدفع فرق السعر بس: ${egp(ch?.n('amount'))}'
+            : k == 'downgrade' && !waiting
+                ? 'بتبدأ بعد ما باقتك الحالية تخلص'
+                : '';
     final msgs = c.planMsgs(p);
     final label = d == null ? '' : (d.s('label').isNotEmpty ? d.s('label') : d.s('type') == 'percent' ? 'خصم ${nf(d.n('value'))}%' : 'وفّر ${nf(d.n('value'))} ج.م');
     var maxPct = 0.0;
@@ -919,10 +954,12 @@ class _PlanScreenState extends State<PlanScreen> {
             ? Pill('جاية يوم ${dateAr(next.s('startsAt'))}', color: s.warn)
             : d != null
                 ? Pill('🔥 $label', color: s.err)
-                : p.b('isFeatured')
+                : p.b('once')
+                    ? Pill('🔁 عرض لمرة واحدة', color: s.info)
+                    : p.b('isFeatured')
                     ? Pill('⭐ الأكثر طلبًا', color: s.brand)
                     : null;
-    final dur = p.i('durationDays') == 30 ? 'شهر' : '${fmt(p.i('durationDays'))} يوم';
+    final dur = planDur(p.i('durationDays'));
     final strike = mine1 != null ? nf(mine1.regular) : d != null ? nf(p.n('priceEgp')) : '';
     return CardBox(
       border: cur ? s.ok.withValues(alpha: .6) : p.b('isFeatured') ? s.brand.withValues(alpha: .6) : null,
@@ -948,8 +985,9 @@ class _PlanScreenState extends State<PlanScreen> {
         ]),
         if (mine1 != null)
           _planNote(context, '🔒 سعرك القديم: فاضلك ${monthsAr(mine1.left)} بـ ${nf(mine1.price)} ج.م، وبعدها ${nf(mine1.regular)} ج.م', s.ok)
-        else if (offer != null && !p.b('noDiscounts'))
+        else if (offer != null && !p.b('noDiscounts') && !once)
           _planNote(context, '🔒 اشترك لحد ${dayMonth(offer.s('day'))}، وجدّد بنفس السعر أول ${monthsAr(offer.i('months'))} في الباقة', s.ok),
+        if (once) _planNote(context, '🔁 عرض لمرة واحدة: ${dur == 'شهر' ? 'شهر واحد' : dur} ومابيتجددش، وبعدها تكمّل على أي باقة تانية', s.info),
         if (p.b('includesWa'))
           _planNote(context, '📱 الواتساب جوه الباقة، من غير اشتراك زيادة', const Color(0xFF1FAE55))
         else if (wa != null && wa.n('price') > 0)
@@ -979,7 +1017,7 @@ class _PlanScreenState extends State<PlanScreen> {
               Expanded(child: Text(f, style: const TextStyle(fontSize: 14, height: 1.45))),
             ]),
           ),
-        if (maxPct > 0)
+        if (maxPct > 0 && !once)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Row(children: [
@@ -988,7 +1026,11 @@ class _PlanScreenState extends State<PlanScreen> {
             ]),
           ),
         const SizedBox(height: 10),
-        cur || waiting ? OutlinedButton(onPressed: () => _openRequest(c, p.i('id')), child: Text(btn)) : FilledButton(onPressed: () => _openRequest(c, p.i('id')), child: Text(btn)),
+        taken
+            ? OutlinedButton(onPressed: null, child: Text(btn))
+            : cur || waiting
+                ? OutlinedButton(onPressed: () => _openRequest(c, p.i('id')), child: Text(btn))
+                : FilledButton(onPressed: () => _openRequest(c, p.i('id')), child: Text(btn)),
         if (note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(note, textAlign: TextAlign.center, style: TextStyle(color: s.muted, fontSize: 12.5))),
       ]),
     );

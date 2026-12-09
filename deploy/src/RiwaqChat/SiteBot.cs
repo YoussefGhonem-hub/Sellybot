@@ -240,6 +240,8 @@ namespace RiwaqChat
                         if (!string.IsNullOrWhiteSpace(p.DiscountLabel)) t.Append(" (").Append(p.DiscountLabel.Trim()).Append(')');
                     }
                     if (p.IncludesWa) t.Append("، والواتساب جوه الباقة");
+                    if (p.OncePerStore) t.Append("، عرض بيتاخد مرة واحدة بس لكل تاجر (مدة واحدة ومابيتجددش؛ بعدها يكمّل على أي باقة تانية)");
+                    if (p.NoAppGift) t.Append("، وكود هدية الأبلكيشن مش بيتطبق عليها");
                     t.Append('\n');
                 }
                 t.Append('\n');

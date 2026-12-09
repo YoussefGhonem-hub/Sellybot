@@ -733,7 +733,12 @@ class _SubscribeFormState extends State<_SubscribeForm> {
           const SizedBox(height: 12),
           Text('المدة', style: _muted(context)),
           const SizedBox(height: 6),
-          _choices<int>(const [1, 2, 3, 6, 12], months, (n) => n == 1 ? 'شهر' : '${fmt(n)} شهور', (n) => setState(() {
+          // the plan's own length times n («شهرين» for a 60-day plan, never «شهر»)
+          _choices<int>(const [1, 2, 3, 6, 12], months, (n) {
+            final d = plan.i('durationDays');
+            if (d <= 0 || d == 30) return n == 1 ? 'شهر' : '${fmt(n)} شهور';
+            return n == 1 ? planDur(d) : '${fmt(n)} × ${planDur(d)}';
+          }, (n) => setState(() {
                 months = n;
                 _suggest();
               })),

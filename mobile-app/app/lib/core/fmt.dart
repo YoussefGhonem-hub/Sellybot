@@ -77,6 +77,12 @@ int? daysLeft(String? iso) {
 /// 1 -> "شهر", 12 -> "سنة", 3 -> "٣ شهور"
 String monthsAr(int m) => m == 1 ? 'شهر' : m == 12 ? 'سنة' : '${fmt(m)} شهور';
 
+/// a plan's length (durationDays): 30 -> "شهر", 60 -> "شهرين", otherwise "٤٥ يوم" (0 = a month)
+String planDur(int days) => days <= 0 || days == 30 ? 'شهر' : days == 60 ? 'شهرين' : '${fmt(days)} يوم';
+
+/// a plan's price per its length: "في الشهر" / "كل شهرين" / "كل ٤٥ يوم"
+String perDur(int days) => days <= 0 || days == 30 ? 'في الشهر' : 'كل ${planDur(days)}';
+
 /// "س" for "سارة"
 String initial(String? s) {
   final t = (s ?? '').trim();

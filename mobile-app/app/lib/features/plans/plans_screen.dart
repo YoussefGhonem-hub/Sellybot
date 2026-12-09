@@ -107,7 +107,7 @@ class _PlansScreenState extends State<PlansScreen> {
       onTap: () => _open(p.i('id')),
       border: p.b('isFeatured') ? s.brand : null,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (disc != null || p.b('isFeatured') || !p.b('isActive') || p.b('includesWa') || p.b('noDiscounts'))
+        if (disc != null || p.b('isFeatured') || !p.b('isActive') || p.b('includesWa') || p.b('noDiscounts') || p.b('once') || p.b('noAppGift'))
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Wrap(spacing: 6, runSpacing: 6, children: [
@@ -115,7 +115,9 @@ class _PlansScreenState extends State<PlansScreen> {
               if (p.b('isFeatured')) Pill('⭐ الأكثر طلبًا', color: s.brand),
               if (!p.b('isActive')) Pill('مخفية', color: s.err),
               if (p.b('includesWa')) Pill('📱 الواتساب جوه الباقة', color: s.ok),
-              if (p.b('noDiscounts')) const Pill('💰 سعر ثابت: الخصم الوحيد هدية الأبلكيشن'),
+              if (p.b('noDiscounts')) Pill(p.b('noAppGift') ? '💰 سعر ثابت: من غير كوبونات ولا خصومات' : '💰 سعر ثابت: الكوبون الوحيد هدية الأبلكيشن'),
+              if (p.b('once')) Pill('🔁 مرة واحدة لكل تاجر', color: s.info),
+              if (p.b('noAppGift')) const Pill('📲 من غير كود الأبلكيشن'),
             ]),
           ),
         Row(children: [
@@ -128,7 +130,7 @@ class _PlansScreenState extends State<PlansScreen> {
           Text(fmt(p.n('finalPrice')), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: s.ink, height: 1.1)),
           Padding(
             padding: const EdgeInsets.only(bottom: 3),
-            child: Text('ج.م / ${days == 30 ? 'شهر' : '${fmt(days)} يوم'}', style: TextStyle(color: s.muted, fontSize: 13)),
+            child: Text('ج.م / ${planDur(days)}', style: TextStyle(color: s.muted, fontSize: 13)),
           ),
           if (disc != null)
             Padding(

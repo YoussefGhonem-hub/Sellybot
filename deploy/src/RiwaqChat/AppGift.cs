@@ -98,7 +98,7 @@ namespace RiwaqChat
         // the WhatsApp message from Sellybot's own number (MerchantReach.ToMerchant: not after «وقف», not without a number)
         static void Tell(SqlConnection c, StoreInfo s, string code, decimal amount, DateTime? until)
         {
-            var fixedPlans = Billing.Plans(c, false).Where(p => p.NoDiscounts).Select(p => "«" + p.Name + "»").ToList();
+            var fixedPlans = Billing.Plans(c, false).Where(p => p.NoDiscounts && !p.NoAppGift).Select(p => "«" + p.Name + "»").ToList();
             var t = new StringBuilder();
             t.Append("🎁 *هدية الأبلكيشن يا ").Append(s.Name).Append("!*\n");
             t.Append("شكرًا إنك بتستخدم أبلكيشن Sellybot على موبايلك 🙏\n\n");
@@ -112,8 +112,15 @@ namespace RiwaqChat
                 t.Append("*").Append(code).Append("*\n\n");
                 t.Append("انت مشترك دلوقتي في باقة «").Append(s.PlanName).Append("» لحد يوم ").Append(PlanTell.Day(s.PlanEndsAt))
                  .Append("، فالكود ده هيبقى على ").Append(next).Append(" وتقدر تستخدمه:\n");
-                t.Append("جدّد باقتك من «باقتي» على الموقع واكتبه في الطلب، والخصم بينزل من مبلغ التجديد على طول.\n");
-                t.Append("• تقدر تجدّد من دلوقتي، و").Append(next).Append(cur != null && cur.DurationDays > 31 ? " بتبدأ" : " بيبدأ").Append(" بعد آخر يوم في باقتك، فمش هتخسر ولا يوم.\n");
+                if (cur != null && cur.OncePerStore)
+                    // «عرض الشهرين» is never renewed: the code waits for the plan they pick after it
+                    t.Append("العرض ده مابيتجددش، فاختار الباقة اللي بعده من «باقتي» على الموقع واكتب الكود في الطلب، والخصم بينزل من المبلغ على طول.\n")
+                     .Append("• تقدر تطلبها من دلوقتي، وبتبدأ بعد آخر يوم في العرض، فمش هتخسر ولا يوم.\n");
+                else
+                {
+                    t.Append("جدّد باقتك من «باقتي» على الموقع واكتبه في الطلب، والخصم بينزل من مبلغ التجديد على طول.\n");
+                    t.Append("• تقدر تجدّد من دلوقتي، و").Append(next).Append(cur != null && cur.DurationDays > 31 ? " بتبدأ" : " بيبدأ").Append(" بعد آخر يوم في باقتك، فمش هتخسر ولا يوم.\n");
+                }
             }
             else
             {

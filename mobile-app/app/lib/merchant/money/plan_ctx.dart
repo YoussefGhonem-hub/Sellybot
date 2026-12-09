@@ -28,6 +28,18 @@ class PlanCtx {
   /// «متجري»'s rent (ShopRent.Json); null when «متجري» isn't open to this store
   Json? get shopSvc => shop?.mOrNull('service');
 
+  /// «عرض الشهرين»: the once-only plans this merchant already asked for or got (me.onceUsed)
+  Set<int> get onceUsed => {for (final v in (me['onceUsed'] is List ? me['onceUsed'] as List : const [])) if (v is num) v.toInt()};
+
+  /// plan [p] is once-only and this merchant already had it: it can't be asked for again (nor renewed)
+  bool onceTaken(Json p) => p.b('once') && onceUsed.contains(p.i('id'));
+
+  /// the store's running plan is once-only: never offer to renew it
+  bool get curOnce {
+    final p = planById(plan.i('id'));
+    return p != null ? p.b('once') : onceUsed.contains(plan.i('id'));
+  }
+
   Json? planById(int id) {
     for (final p in plans) {
       if (p.i('id') == id) return p;
@@ -83,7 +95,7 @@ class PlanCtx {
   /// the plans above this store's (each with what it costs now)
   List<Json> upgrades() => plans.where((x) {
         final ch = changeOf(x.i('id'));
-        return ch != null && ch.s('kind') == 'upgrade' && ch['blocked'] == null;
+        return ch != null && ch.s('kind') == 'upgrade' && ch['blocked'] == null && !onceTaken(x);
       }).toList();
 
   Json? pendingReq() {

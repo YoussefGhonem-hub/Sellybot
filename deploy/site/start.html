@@ -1268,7 +1268,8 @@
     return '<div class="pc' + (p.isFeatured ? " feat" : "") + ' rv">' +
       (p.isFeatured ? '<span class="badge">⭐ الأكثر طلبًا</span>' : "") + (old ? '<span class="badge d">🔥 وفّر ' + fmt(old - price) + " ج.م</span>" : "") +
       "<h3>" + esc(p.name) + '</h3><div class="ds">' + esc(p.description || "") + "</div>" +
-      '<div class="pr"><b>' + fmt(price) + "</b><small>ج.م / شهريًا</small>" + (old ? "<s>" + fmt(old) + "</s>" : "") + "</div>" + offerEnd(d) +
+      '<div class="pr"><b>' + fmt(price) + "</b><small>ج.م / " + (p.durationDays && p.durationDays !== 30 ? (p.durationDays === 60 ? "شهرين" : fmt(p.durationDays) + " يوم") : "شهريًا") + "</small>" + (old ? "<s>" + fmt(old) + "</s>" : "") + "</div>" + offerEnd(d) +
+      (p.once ? '<div class="until">🔁 عرض لمرة واحدة لكل تاجر</div>' : "") +
       (p.noDiscounts ? "" : oldOfferLine(oldOffer)) +
       (mid ? '<div class="mq"><span>💬</span><div><b>حوالي ' + fmt(mid) + " رسالة</b> في الشهر<small>لمتجر متوسط الحجم</small></div></div>" : "") +
       chips(p) +
@@ -1326,7 +1327,7 @@
     var amt = +(d && d.appGift) || 0, box = $("appGift"); if (!box) return;
     box.hidden = !(amt > 0); if (box.hidden) return;
     $("agAmt").textContent = fmt(amt) + " ج.م";
-    var p = (d.plans || []).map(function (x) { return { n: x.name, v: x.finalPrice != null ? x.finalPrice : x.priceEgp }; })
+    var p = (d.plans || []).filter(function (x) { return !x.noAppGift; }).map(function (x) { return { n: x.name, v: x.finalPrice != null ? x.finalPrice : x.priceEgp }; })
       .filter(function (x) { return x.v > amt; }).sort(function (a, b) { return a.v - b.v; })[0];
     $("agEx").textContent = p ? "مثلًا «" + p.n + "» تبقى بـ " + fmt(p.v - amt) + " ج.م بدل " + fmt(p.v) + "." : "";
   }

@@ -292,7 +292,8 @@
     var pub = (await h.api("api/plans.ashx")).data || {}, mineR = await h.api("api/plans.ashx?mine=1"), mine = mineR.data || {};
     if (!mineR.ok) { await h.say("⚠️ " + msgOf(mineR, "مقدرناش نجيب بيانات حسابك دلوقتي.")); return { done: false }; }
     if (await pendingStop(h, mine)) return { done: true };
-    var plans = (pub.plans || []), changes = {};
+    // «عرض الشهرين» (p.once): once per merchant; one they already asked for (me.onceUsed) isn't offered again
+    var used = me.onceUsed || [], plans = (pub.plans || []).filter(function (p) { return !p.once || used.indexOf(p.id) < 0; }), changes = {};
     (mine.changes || []).forEach(function (c) { changes[c.planId] = c; });
     if (!plans.length) { await h.say("مفيش باقات متاحة دلوقتي 🙏 كلّمنا: " + SUPPORT); return { done: false }; }
     function price(p) { return p.finalPrice != null ? p.finalPrice : p.priceEgp; }
@@ -302,7 +303,8 @@
       if (c.kind === "upgrade") return "ترقية · تدفع " + fmt(c.amount) + " ج.م بس" + wa;
       if (c.kind === "renew") return "تجديد · " + fmt(mineP) + " ج.م" + wa;
       if (c.kind === "downgrade") return "تبدأ بعد باقتك · " + fmt(mineP) + " ج.م" + wa;
-      return fmt(mineP) + " ج.م في الشهر" + wa;
+      var len = p.durationDays && p.durationDays !== 30 ? " لـ " + (p.durationDays === 60 ? "شهرين" : fmt(p.durationDays) + " يوم") : " في الشهر";
+      return fmt(mineP) + " ج.م" + len + (p.once ? " · عرض لمرة واحدة" : "") + wa;
     }
     // «المجانية»: first, while this store can still take it
     var canFree = !!(me.usage && me.usage.trialCan) && !(me.plan && me.plan.name);
@@ -346,7 +348,7 @@
     // only the owner's «🎁 هدية الأبلكيشن» code (me.appGift, 2026-12-05): used by itself, nothing asked
     if (!(ch.kind === "upgrade" && !(ch.amount > 0))) {
       var cpWant = String((a && a.coupon) || "").trim();
-      if (!cpWant && chosen.noDiscounts) {
+      if (!cpWant && chosen.noDiscounts && !chosen.noAppGift) {
         var meG = await whoAmI(h), gift = meG && meG.appGift;
         if (gift && gift.code) { cpWant = gift.code; await h.say("🎁 عندك **كود هدية الأبلكيشن**، وده الخصم الوحيد اللي بيتطبق على باقة " + chosen.name + ". هنطبّقه:"); }
       }

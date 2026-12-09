@@ -134,9 +134,9 @@ namespace RiwaqChat
             int myRank = s.PlanId.HasValue ? all.FindIndex(p => p.Id == s.PlanId.Value) : -1;
             bool paid = s.PlanId.HasValue && !Billing.Expired(s);
             if (paid && (minRank < 0 || myRank >= minRank)) return true;
-            if (!paid && myRank >= 0 && myRank >= minRank && all[myRank].IsActive) { offer = all[myRank]; return false; }
+            if (!paid && myRank >= 0 && myRank >= minRank && all[myRank].IsActive && !all[myRank].OncePerStore) { offer = all[myRank]; return false; }   // «عرض الشهرين» is never renewed
             for (int i = Math.Max(0, Math.Max(minRank, paid ? myRank + 1 : 0)); i < all.Count; i++)
-                if (all[i].IsActive) { offer = all[i]; break; }
+                if (all[i].IsActive && !all[i].OncePerStore) { offer = all[i]; break; }
             return false;
         }
 

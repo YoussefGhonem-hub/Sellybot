@@ -431,7 +431,7 @@
   .pa small{color:var(--muted);font-size:12.5px;line-height:1.65}
   .pa .pa-go{margin-top:auto;padding-top:4px;font-size:13px;font-weight:700;color:var(--c)}
   .pa.wait .pa-go{color:var(--muted);font-weight:500}
-  .pa[data-act=renew]{--c:#3b82f6}.pa[data-act=upgrade]{--c:#7c5cff}.pa[data-act=topup]{--c:#0ea5a4}.pa[data-act=wa]{--c:#1fae55}.pa[data-act=plans]{--c:var(--brand)}
+  .pa[data-act=renew]{--c:#3b82f6}.pa[data-act=upgrade]{--c:#7c5cff}.pa[data-act=topup]{--c:#0ea5a4}.pa[data-act=wa]{--c:#1fae55}.pa[data-act=plans]{--c:var(--brand)}.pa[data-act=next]{--c:var(--brand)}
   /* higher plans, side by side with the current one */
   .up-panel{margin-top:14px;border:2px solid #7c5cff;animation:fadeUp .35s both}
   /* «دعوة تاجر»: the invite link and how many months at the discount are waiting */
@@ -6394,6 +6394,9 @@
     function act(k, ic, title, sub, main) { A.push({ k: k, ic: ic, t: title, s: sub, main: !!main }); }
     if (!p.name) act("plans", "💎", tu.trialEnded ? "اختار باقتك" : "اشترك في باقة",
       tu.trialEnded ? "التجربة خلصت والمساعد واقف. اختار باقة ويرجع يرد على زباينك أول ما الإدارة توافق." : "قبل ما التجربة تخلص، عشان المساعد مايقفش عن زباينك. شوف الباقات واختار اللي على أدّك.", true);
+    else if (onceNow()) act("next", "🔀", p.expired ? "اختار باقتك" : "اختار باقتك بعد العرض",
+      (p.expired ? "عرض «" + p.name + "» خلص يوم " + dateAr(p.endsAt) + " ومابيتجددش. اختار باقة ويرجع المساعد يشتغل أول ما الإدارة توافق."
+        : "عرض «" + p.name + "» بيخلص يوم " + dateAr(p.endsAt) + " ومابيتجددش. اختار الباقة اللي بعده من دلوقتي، وبتبدأ بعد آخر يوم فيه."), true);
     else {
       act("renew", "🔁", p.expired ? "جدّد باقتك" : "جدّد قبل ميعادها",
         p.expired ? "المساعد واقف من يوم " + dateAr(p.endsAt) + ". جدّد ويرجع يشتغل أول ما الإدارة توافق." : "المدة الجديدة بتبدأ بعد يوم " + dateAr(p.endsAt) + "، فمش هتخسر ولا يوم.", p.expired || p.daysLeft <= 5);
@@ -6421,14 +6424,16 @@
     }).join("");
     el.querySelectorAll(".pa").forEach(function (b) { b.onclick = function () { doAct(b.dataset.act); }; });
   }
+  // the store's plan is a once-only offer («عرض الشهرين», p.once): it's never renewed, the owner picks the next plan
+  function onceNow() { var p = me.plan || {}; return !!(p.id && plansData && plansData.plans.some(function (x) { return x.id === p.id && x.once; })); }
   function doAct(a) {
     // every plan, as its own view (with «→ رجوع لتفاصيل باقتي»); «رقّي» goes there too, where each card shows what it costs now
-    if (a === "plans" || a === "upgrade") { planShow("all"); document.querySelector('[data-panel="plan"] .page-title').scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if (a === "plans" || a === "upgrade" || a === "next") { planShow("all"); document.querySelector('[data-panel="plan"] .page-title').scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if (a === "topup") { openTopup(); return; }
     if (a === "wa") { openWaService(); return; }
     if (a === "renew") {
       var p = me.plan || {}, same = p.id && plansData && plansData.plans.some(function (x) { return x.id === p.id; });
-      if (same) openRequest(p.id); else doAct("plans");
+      if (same && !onceNow()) openRequest(p.id); else doAct("plans");
     }
   }
   // the plans above this store's (each with what it costs now: the price difference for the days left)
@@ -6514,12 +6519,16 @@
     $("plPerNote").hidden = !soonMs.length;
     if (soonMs.length) $("plPerNote").textContent = "🔒 الاشتراك لـ " + soonMs.map(function (m) { return monthsAr(m); }).join(" و ") + (soonPct ? " بخصم لحد " + fmt(soonPct) + "%" : "") + " هيكون متاح قريب";
   }
+  // a plan's length in words: 30 = «شهر», 60 = «شهرين», else N days
+  function durAr(d) { return d === 30 ? "شهر" : d === 60 ? "شهرين" : fmt(d) + " يوم"; }
   function renderPlanCards() {
     var per = unitsPerMsg(plansData.units), next = me.plan && me.plan.next, M = plMonths;
     var waP = plansData.waAddon && plansData.waAddon.price;
     function row(ic, c, label, val, sub) { return '<div class="pl-row" style="--c:' + c + '"><span class="ri" aria-hidden="true">' + ic + '</span><span class="l">' + label + '</span><b>' + val + (sub ? '<small>' + sub + '</small>' : '') + '</b></div>'; }
-    $("plGrid").innerHTML = plansData.plans.length ? plansData.plans.map(function (p, i) {
-      var cur = me.plan && me.plan.id === p.id, d = p.discount;
+    // «عرض الشهرين» (p.once): once per merchant; after they asked for it (me.onceUsed) it only stays as their current plan, never renewed
+    var used = me.onceUsed || [], cards = plansData.plans.filter(function (p) { return !p.once || used.indexOf(p.id) < 0 || (me.plan && me.plan.id === p.id); });
+    $("plGrid").innerHTML = cards.length ? cards.map(function (p, i) {
+      var cur = me.plan && me.plan.id === p.id, d = p.discount, gone = p.once && used.indexOf(p.id) >= 0;
       var ch = changeOf(p.id), k = ch ? ch.kind : "new", waiting = next && next.id === p.id;
       if (cur && k === "new") k = "renew";   // their own plan that ended: renewing it
       var btn = k === "renew" ? "🔁 جدّد الباقة" : k === "upgrade" ? "⬆️ رقّي للباقة دي" : k === "downgrade" ? (waiting ? "🔁 زوّد مدة الباقة الجاية" : "⬇️ انزل للباقة دي") : "اشترك في الباقة";
@@ -6527,9 +6536,9 @@
       var msgs = Math.floor(p.messages.small * plansData.units.small / per);
       var label = d ? (d.label || (d.type === "percent" ? "خصم " + fmt(d.value) + "%" : "وفّر " + fmt(d.value) + " ج.م")) : "";
       var mine1 = oldPriceOf(p.id), offer = plansData.oldOffer;   // «السعر القديم»: this store's, or the offer for everyone
-      var mon = p.durationDays === 30 ? "شهر" : fmt(p.durationDays) + " يوم";
+      var mon = durAr(p.durationDays);
       // the price: a month (with its old price or discount crossed out), or the chosen period's price a month and its total
-      var q = M > 1 && k !== "upgrade" ? (p.periods || []).filter(function (x) { return x.months === M && !x.soon; })[0] : null;
+      var q = M > 1 && k !== "upgrade" && !p.once ? (p.periods || []).filter(function (x) { return x.months === M && !x.soon; })[0] : null;
       var tot = q ? storeTotal(q, p.id) : 0, pm = q ? Math.round(tot / M) : 0;
       var price = q ? '<div class="pr"><b>' + fmt(pm) + '</b><small>ج.م / شهر</small>' + (pm < p.finalPrice ? '<s>' + fmt(p.finalPrice) + '</s>' : '') + '</div>' +
           '<div class="pl-tot">بتدفع ' + fmt(tot) + ' ج.م مرة واحدة لـ ' + monthsAr(M) + (q.pct ? ' · <b>وفّر ' + fmt(q.pct) + '%</b>' : '') + '</div>'
@@ -6541,6 +6550,7 @@
       return '<div class="card pl' + (cur ? " cur" : "") + (p.isFeatured ? " feat" : "") + '" style="animation-delay:' + (i * 0.07) + 's">' + badge +
         '<h3 class="pl-name">' + esc(p.name) + '</h3>' + (p.description ? '<p class="pl-desc">' + esc(p.description) + '</p>' : '') + price +
         (mine1 && !q ? '<div class="old-note">🔒 سعرك القديم: فاضلك ' + monthsAr(mine1.left) + ' بـ ' + fmt(mine1.price) + ' ج.م، وبعدها ' + fmt(mine1.regular) + ' ج.م</div>'
+          : p.once ? '<div class="old-note">🔁 عرض لمرة واحدة بس: ' + mon + '، وبعدها تكمّل على أي باقة تانية' + (p.noAppGift ? '. كود هدية الأبلكيشن مش بيتطبق عليه' : '') + '</div>'
           : offer && !p.noDiscounts && !mine1 ? '<div class="old-note">🔒 اشترك لحد ' + new Date(offer.day).toLocaleDateString("ar-EG", { day: "numeric", month: "long" }) + '، وجدّد بنفس السعر أول ' + monthsAr(offer.months) + ' في الباقة</div>' : '') +
         '<div class="pl-rows">' +
           row("💬", "#3b82f6", "الرسايل في الشهر", "≈ " + fmt(msgs), "على أد داتا متجرك") +
@@ -6548,12 +6558,13 @@
         '</div>' +
         '<ul class="pl-feats">' + F.map(function (f, j) { return '<li' + (j >= SHOW ? ' class="more"' : '') + '><span class="ck" aria-hidden="true">✓</span><span>' + esc(f) + '</span></li>'; }).join("") + '</ul>' +
         (F.length > SHOW ? '<button type="button" class="pl-all" data-all>+ ' + fmt(F.length - SHOW) + ' مميزات تانية</button>' : '') +
-        '<button type="button" class="btn pl-go' + (cur || waiting ? " ghost" : "") + '" data-req="' + p.id + '">' + btn + '</button>' +
+        (gone ? '<div class="chg-note">العرض ده بيتاخد مرة واحدة ومابيتجددش</div>'
+          : '<button type="button" class="btn pl-go' + (cur || waiting ? " ghost" : "") + '" data-req="' + p.id + '">' + btn + '</button>') +
         (note ? '<div class="chg-note">' + note + '</div>' : '') + '</div>';
     }).join("") : '<div class="card hint">مفيش باقات متاحة دلوقتي. كلّمنا على واتساب.</div>';
     $("plGrid").insertAdjacentHTML("afterbegin", freeCard(row));
     $("plGrid").querySelectorAll("[data-free]").forEach(function (b) { b.onclick = startFree; });
-    $("plGrid").querySelectorAll("[data-req]").forEach(function (b) { b.onclick = function () { rq.months = M; openRequest(+b.dataset.req); }; });
+    $("plGrid").querySelectorAll("[data-req]").forEach(function (b) { b.onclick = function () { var pp = cards.filter(function (x) { return x.id === +b.dataset.req; })[0]; rq.months = pp && pp.once ? 1 : M; openRequest(+b.dataset.req); }; });
     $("plGrid").querySelectorAll("[data-all]").forEach(function (b) { b.onclick = function () { b.closest(".pl").classList.add("all"); }; });
     renderPlanGift();
   }
@@ -6653,7 +6664,7 @@
     if (!r || !r.pct || nothingYet()) { el.hidden = true; return; }   // «دعوة تاجر» once the owner has started (a plan or «المجانية»)
     var pct = fmt(r.pct) + "%";
     // a plan with no discounts («الاقتصادية», a fixed price) doesn't take the invite months
-    var ndp = plansData && plansData.plans ? plansData.plans.filter(function (x) { return x.noDiscounts; })[0] : null, noDiscName = ndp ? ndp.name : "";
+    var ndp = plansData && plansData.plans ? plansData.plans.filter(function (x) { return x.noDiscounts; }) : [], noDiscName = ndp.map(function (x) { return x.name; }).join("» و«");
     var wa = "https://wa.me/?text=" + encodeURIComponent("جرّب Sellybot: مساعد ذكي بيرد على زباين متجرك 24 ساعة على موقعك والواتساب والمسنجر والإنستجرام. جرّبه 7 أيام ببلاش ومن غير كارت:\n" + r.link);
     var ST = { joined: ["⏳", "سجّل، ولسه ماشتركش"], ready: ["🎁", "اشترك · شهر بخصم " + pct + " مستنيك"], held: ["📨", "اشترك · خصمه في طلبك اللي بيتراجع"], used: ["✅", "اشترك · خصمه اتخصم من تجديدك"] };
     el.innerHTML = '<div class="ref-head"><span class="ref-ic" aria-hidden="true">🎁</span><div class="grow"><h3>دعوة تاجر <span class="new-tag">جديد</span></h3>' +
@@ -6850,11 +6861,12 @@
     $("rqRef").value = ""; $("rqRefNo").value = ""; $("rqNote").value = ""; setMsg("rqMsg", "");
     rq.cp = null; $("rqCoupon").value = ""; cpSay(""); $("rqCpBox").classList.remove("on");
     // a fixed-price plan («الاقتصادية») takes no coupon but the owner's own «🎁 هدية الأبلكيشن» code (2026-12-05): the box shows there only with it
-    var cpFixed = !!(rq.plan && rq.plan.noDiscounts);
-    $("rqCpBox").hidden = !((rq.kind === "plan" || rq.kind === "upgrade") && rq.plan && (!cpFixed || me.appGift));
+    // a plan with p.noAppGift («عرض الشهرين», 2026-12-09) doesn't take that code either
+    var cpFixed = !!(rq.plan && rq.plan.noDiscounts), noGift = !!(rq.plan && rq.plan.noAppGift);
+    $("rqCpBox").hidden = !((rq.kind === "plan" || rq.kind === "upgrade") && rq.plan && (!cpFixed || (me.appGift && !noGift)));
     $("rqCpLbl").textContent = cpFixed ? "🎁 كود هدية الأبلكيشن (الخصم الوحيد على الباقة دي)" : "🎟️ عندك كوبون خصم؟";
     // «🎁 هدية الأبلكيشن» (me.appGift): the owner's own code is typed in and checked for them
-    if (me.appGift && !$("rqCpBox").hidden) { $("rqCoupon").value = me.appGift.code; $("rqCpApply").click(); }
+    if (me.appGift && !noGift && !$("rqCpBox").hidden) { $("rqCoupon").value = me.appGift.code; $("rqCpApply").click(); }
     waAddSetup();
   }
   // ---- «كوبون خصم» (PlanCoupons.cs): its value is checked by the server, then taken off the plan's amount here the same way ----
@@ -7186,8 +7198,8 @@
       if (q.soon) return '<button type="button" class="per locked" disabled aria-disabled="true" title="هيكون متاح قريب"><span class="soon">قريبًا</span>' +
         '<b>' + monthsAr(q.months) + '</b><div class="pp">🔒</div><small>' + (q.pct ? "بخصم " + fmt(q.pct) + "%" : "") + '</small></button>';
       return '<button type="button" class="per" role="radio" data-m="' + q.months + '">' + (q.pct ? '<span class="off">وفّر ' + fmt(q.pct) + '%</span>' : '') +
-        '<b>' + monthsAr(q.months) + '</b><div class="pp">' + fmt(storeTotal(q, rq.plan.id) - refOff(storeTotal(q, rq.plan.id), q.months)) + ' <small style="display:inline">ج.م</small></div>' +
-        '<small>' + (q.months > 1 ? "≈ " + fmt(q.perMonth) + " ج.م في الشهر" : "بتتجدد كل شهر") + '</small></button>';
+        '<b>' + (q.months === 1 ? durAr(rq.plan.durationDays) : monthsAr(q.months)) + '</b><div class="pp">' + fmt(storeTotal(q, rq.plan.id) - refOff(storeTotal(q, rq.plan.id), q.months)) + ' <small style="display:inline">ج.م</small></div>' +
+        '<small>' + (q.months > 1 ? "≈ " + fmt(q.perMonth) + " ج.م في الشهر" : rq.plan.once ? "مرة واحدة ومابتتجددش" : "بتتجدد كل " + durAr(rq.plan.durationDays)) + '</small></button>';
     }).join("");
     $("rqPeriods").querySelectorAll(".per:not(.locked)").forEach(function (b) { b.onclick = function () { pickPeriod(+b.dataset.m); }; });
     var openQs = rq.plan.periods.filter(function (q) { return !q.soon; });
