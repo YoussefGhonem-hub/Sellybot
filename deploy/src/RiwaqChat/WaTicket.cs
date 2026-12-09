@@ -153,17 +153,23 @@ END",
             return l;
         }
 
-        // for the assistant (WhatsAppBot.Reply): his ticket from this chat and where it stands
+        // for the assistant (WhatsAppBot.Reply): his ticket from this chat and where it stands. A closed one is said too
+        // (2026-12-09, the user: the team closed #7 and the assistant, seeing only its own «اتضاف لتذكرتك #7» in the chat, told the
+        // merchant it was still with the team).
         public static string Note(SqlConnection c, int siteId, string chatKey)
         {
             try
             {
                 int id; string subject, status; string last = null;
-                using (var cmd = Db.Cmd(c, "SELECT TOP 1 Id, Subject, Status FROM dbo.Tickets WHERE WaChat=@c AND Via=@v AND Status<>'closed' AND UpdatedAt > DATEADD(DAY,-@d,SYSUTCDATETIME()) ORDER BY Id DESC",
+                using (var cmd = Db.Cmd(c, "SELECT TOP 1 Id, Subject, Status FROM dbo.Tickets WHERE WaChat=@c AND Via=@v AND UpdatedAt > DATEADD(DAY,-@d,SYSUTCDATETIME()) ORDER BY Id DESC",
                     "@c", chatKey, "@v", Via, "@d", OpenDays))
                 using (var r = cmd.ExecuteReader()) { if (!r.Read()) return ""; id = (int)r[0]; subject = r[1] as string ?? ""; status = r[2] as string ?? ""; }
-                if (status == "answered")
+                if (status == "answered" || status == "closed")
                     using (var cmd = Db.Cmd(c, "SELECT TOP 1 Body FROM dbo.TicketMessages WHERE TicketId=@t AND FromAdmin=1 ORDER BY Id DESC", "@t", id)) last = cmd.ExecuteScalar() as string;
+                if (status == "closed")
+                    return "\n- تذكرة الدعم بتاعة التاجر ده رقم #" + id + " («" + Cut(subject, 80) + "») فريق Sellybot قفلها، يعني اتحلّت" +
+                           (last != null ? "، وآخر رد من الفريق كان: «" + Cut(last, 300) + "»" : "") + ". ده أحدث من أي كلام عنها فوق في المحادثة. " +
+                           "لو سأل عنها قوله إن الفريق قفلها على إنها اتحلّت، واسأله لو المشكلة لسه موجودة عنده. لو قال إنها لسه موجودة أو عنده مشكلة جديدة استخدم " + ToolName + " (هتفتح تذكرة جديدة). ماتبعتلوش لينك ولا رقم دعم.";
                 return "\n- التاجر ده عنده تذكرة دعم مفتوحة رقم #" + id + " («" + Cut(subject, 80) + "»)، " +
                        (last != null ? "والفريق رد عليها ووصله الرد هنا: «" + Cut(last, 300) + "». " : "ولسه مستنية رد فريق Sellybot. ") +
                        "لو سأل عنها قوله حالتها، وإن الرد بيوصله هنا. لو ضاف معلومة أو مشكلة جديدة استخدم " + ToolName + " وهي هتتضاف لنفس التذكرة. ماتبعتلوش لينك ولا رقم دعم.";
