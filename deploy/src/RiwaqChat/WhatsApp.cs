@@ -1161,8 +1161,9 @@ ELSE
             foreach (var r in Enumerable.Reverse(newestFirst))
             {
                 Turn t;
-                if (turns.Count > 0 && turns[turns.Count - 1].Customer == r.Customer) { t = turns[turns.Count - 1]; t.Text += "\n" + r.Body; }
-                else turns.Add(t = new Turn { Customer = r.Customer, Text = r.Body });
+                var rb = r.Customer ? r.Body : WaUnlinks.Mark(r.Body);   // a system notice is labelled even inside a run of the store's messages
+                if (turns.Count > 0 && turns[turns.Count - 1].Customer == r.Customer) { t = turns[turns.Count - 1]; t.Text += "\n" + rb; }
+                else turns.Add(t = new Turn { Customer = r.Customer, Text = rb });
                 ImageBlockParam img;
                 if (r.Customer && imgs != null && imgs.TryGetValue(r.Id, out img)) t.Images.Add(img);
             }
@@ -1200,6 +1201,7 @@ ELSE
             // team (WaTicket.cs): the support link was this very chat, and a merchant got it twice (2026-12-05).
             if (s != null && s.Slug == SiteBot.Slug)
             {
+                sb.Append("\n- لو في المحادثة رسالة عليها «[إشعار آلي من النظام …]»: دي مش من كلامك ولا من الدعم. النظام بعتها لوحده عن رقم الواتساب بتاع **متجر التاجر** (مش رقمنا ده): الفترة المجانية أو الاشتراك خلص فالمساعد وقف يرد هناك. رقم Sellybot ده شغال ومابيقفش. لو التاجر علّق عليها (استغرب إنها خلصت، سأل ليه، قال «اتقفل»)، اشرحله ده بالبساطة دي وقوله يجدد من «باقتي»، وماتربطهاش بتذكرة ولا بشغل كنت بتعمله معاه.");
                 sb.Append("\n- انت هنا على رقم واتساب Sellybot نفسه، وده هو رقم الدعم. الحساب الجديد بيتعمل هنا بأداة " + WaSignup.ToolName + "، وتقييم التاجر لـ Sellybot بأداة " + WaRate.ToolName + " (هما اللي بيسألوا الأسئلة، مش انت)، " +
                           "وأي مشكلة محتاجة فريق Sellybot بأداة " + WaTicket.ToolName + ". غير كده مافيش هنا فورمز، ومش بتشوف حساب حد غير اللي مكتوب في «حالة حساب التاجر» لو موجودة، فابعت اللينك:\n")
                   .Append("  • الأسعار والباقات: https://sellybot.online/pricing.html (والاشتراك من «باقتي» في لوحة التحكم بعد تسجيل الدخول)\n")

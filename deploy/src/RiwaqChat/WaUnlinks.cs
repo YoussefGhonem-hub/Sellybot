@@ -57,6 +57,13 @@ namespace RiwaqChat
             return digits.Length == 12 && digits.StartsWith("201") ? "0" + digits.Substring(2) : "+" + digits;
         }
 
+        // the assistant's history shows these system messages as what they are, so it doesn't take them for its own words
+        public static string Mark(string body)
+        {
+            if (body != null && body.Contains("فكّينا رقم الواتساب") && body.Contains(Dash)) return "[إشعار آلي من النظام عن رقم واتساب متجر التاجر]\n" + body;
+            return body;
+        }
+
         public static string Text(SqlConnection c, StoreInfo s, string number, string kind)
         {
             string num = string.IsNullOrEmpty(number) ? "" : " " + Local(number);
