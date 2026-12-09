@@ -16,7 +16,7 @@ const at = p => { const ci = colorOpt(p), s = sel(p), l = shots(p); if (ci < 0 |
 /* the product's pictures: one stage you swipe. Arrows and a counter with thumbnails on a wide screen, dots on a phone; the colour the customer picks slides to its own picture */
 const ckey = p => { const ci = colorOpt(p); return ci < 0 ? "" : String(sel(p)[ci] || ""); };
 const gset = p => {
-  const L = p.im.filter(Boolean).slice(0, 12), l = shots(p), x = l[0] && l[0].v ? l[at(p)].im : null, g = S.ui.ag; let i = 0;
+  const L = p.im.filter(Boolean).slice(0, 12), l = shots(p), x = l[0] && l[0].v ? l[at(p)].im : colorOpt(p) >= 0 && sel(p)[colorOpt(p)] ? imOf(p, sel(p)) : null, g = S.ui.ag; let i = 0;
   if (x && x.p) { i = L.findIndex(y => y.p === x.p); if (i < 0) { L.unshift(x); i = 0; } }
   return { L, i: g && g[0] === p.id && g[2] === ckey(p) ? Math.min(g[1], Math.max(0, L.length - 1)) : i };
 };
