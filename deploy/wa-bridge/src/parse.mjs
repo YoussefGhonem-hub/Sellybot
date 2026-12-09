@@ -88,6 +88,16 @@ export function productText(x) {
   return lines.join('\n');
 }
 
+// A first message from a click-to-WhatsApp ad carries the ad in contextInfo.externalAdReply, and its text is only WhatsApp's
+// ready line («هل يمكنني الحصول على مزيد من المعلومات حول هذا؟»). The ad goes into the words so the assistant knows what «هذا» is
+// and the owner sees it in «محادثاتي» (the same way as a catalog cart).
+export function adText(x) {
+  const ad = x && x.contextInfo && x.contextInfo.externalAdReply;
+  if (!ad || typeof ad !== 'object') return '';
+  const title = clip(ad.title, 120), body = clip(ad.body, 240);
+  return '\n\n📣 جاي من إعلان' + (title ? ': «' + title + '»' : '') + (body ? '\n' + body : '');
+}
+
 // Baileys' CIPHERTEXT stub: a message this linked device can't read yet (often a new contact's first message, or a chat from an
 // ad). The id comes with no content; the real message follows later with the same id, once the phone resends it.
 const CIPHERTEXT = 2;
@@ -114,7 +124,7 @@ export function toEvent(m, { type = 'notify', now = Math.floor(Date.now() / 1000
   const media = ['imageMessage', 'videoMessage', 'ptvMessage', 'audioMessage', 'documentMessage', 'stickerMessage'].includes(kind) ? c[kind] : null;
   if (kind === 'audioMessage') t = media.ptt ? 'ptt' : 'audio';
   const payload = {
-    id: key.id, chat_id: toChatId(jid), from_me: !!key.fromMe, type: t, text: String(textOf(c, kind) || '').slice(0, 4000),
+    id: key.id, chat_id: toChatId(jid), from_me: !!key.fromMe, type: t, text: (String(textOf(c, kind) || '') + adText(c[kind])).trim().slice(0, 4000),
     timestamp: ts, push_name: m.pushName || '', has_media: !!media,
   };
   if (media) payload.media = { mimetype: media.mimetype || '' };

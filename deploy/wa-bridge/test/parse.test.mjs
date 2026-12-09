@@ -121,3 +121,13 @@ test('a cart or a product from the WhatsApp catalog becomes words the assistant 
   const prod = ev(msg({ message: { productMessage: { product: { title: 'تيشيرت أسود', priceAmount1000: 250000, currencyCode: 'EGP', description: 'قطن' }, body: 'متاح L؟' } } }));
   assert.equal(prod.payload.text, '🛍️ منتج من كتالوج الواتساب: تيشيرت أسود — 250 EGP\nقطن\nكلام الزبون: متاح L؟');
 });
+
+test('a first message from a click-to-WhatsApp ad says which ad (the text alone is WhatsApp\'s ready «هذا» line)', () => {
+  const ready = 'مرحبًا! هل يمكنني الحصول على مزيد من المعلومات حول هذا؟';
+  const ad = ev(msg({ message: { extendedTextMessage: { text: ready, contextInfo: { externalAdReply: { title: 'ردود آلية على الواتساب', body: 'جرّب Sellybot 7 أيام ببلاش', sourceType: 'ad', sourceUrl: 'https://fb.me/x', thumbnail: new Uint8Array(3) } } } } }));
+  assert.equal(ad.payload.text, ready + '\n\n📣 جاي من إعلان: «ردود آلية على الواتساب»\nجرّب Sellybot 7 أيام ببلاش');
+  const bare = ev(msg({ message: { extendedTextMessage: { text: ready, contextInfo: { externalAdReply: {} } } } }));
+  assert.equal(bare.payload.text, ready + '\n\n📣 جاي من إعلان');
+  const plain = ev(msg({ message: { extendedTextMessage: { text: 'تمام', contextInfo: { quotedMessage: { conversation: 'x' } } } } }));
+  assert.equal(plain.payload.text, 'تمام');
+});
