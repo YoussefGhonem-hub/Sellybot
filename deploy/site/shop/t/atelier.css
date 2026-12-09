@@ -66,9 +66,9 @@
 .t-atelier .sb2 i{flex:1;height:2px;background:rgba(0,0,0,.25)}.t-atelier .sb2 i.on{background:#111}
 @media(hover:hover){.t-atelier .pc:hover .sb2{opacity:1}}
 .t-atelier .pc{position:relative;min-width:0}
-.t-atelier .ph{display:block;width:100%;aspect-ratio:4/5;overflow:hidden;position:relative;background:var(--card)}
-.t-atelier .ph img{transition:opacity .35s,scale .9s;position:absolute;inset:0}
-.t-atelier .ph img{opacity:0}.t-atelier .ph img.on{opacity:1}
+.t-atelier .pc .ph{display:block;width:100%;aspect-ratio:4/5;overflow:hidden;position:relative;background:var(--card)}
+.t-atelier .pc .ph img{transition:opacity .35s,scale .9s;position:absolute;inset:0}
+.t-atelier .pc .ph img{opacity:0}.t-atelier .pc .ph img.on{opacity:1}
 @media(hover:hover){.t-atelier .pc:hover .ph img:only-child{scale:1.05}.t-atelier .pc:hover .qz{transform:none;opacity:1;pointer-events:auto}.t-atelier .pc:hover .qp{opacity:0}}
 .t-atelier .pc .in{padding:10px 8px 0;display:grid;gap:1px}
 .t-atelier .pc h3{font:400 15.5px/1.5 var(--ft)}
