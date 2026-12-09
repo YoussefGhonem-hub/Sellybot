@@ -142,7 +142,7 @@ class _OrderScreenState extends State<OrderScreen> {
             ),
         ]),
       ),
-      Hint('اتعمل ${dateTime(o.s('at'))}\n${o.s('channel') == 'owner' ? 'أوردر يدوي: إنت ضفته' : srcOf(o.s('channel'))}${o.s('src').isNotEmpty ? '\nالمصدر: ${o.s('src')}' : ''}'),
+      Hint('اتعمل ${dateTime(o.s('at'))}\n${o.s('channel') == 'owner' ? 'أوردر يدوي: إنت ضفته' : srcOf(o.s('channel'))}${o.s('src').isNotEmpty && !botChannel(o.s('channel')) ? '\nالمصدر: ${o.s('src')}' : ''}'),
     ]);
   }
 

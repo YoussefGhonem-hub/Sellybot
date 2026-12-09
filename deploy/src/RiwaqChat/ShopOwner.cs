@@ -240,6 +240,11 @@ namespace RiwaqChat
             string st = tab ?? qs("st"), q = qs("q").Trim(), from = qs("from"), to = qs("to"); if (q.Length > 80) q = q.Substring(0, 80);
             string where = "StoreId=@s"; args.Add("@s"); args.Add(sh.StoreId);
             if (ShopOrders.Statuses.Contains(st)) { where += " AND Status=@st"; args.Add("@st"); args.Add(st); } else if (st == "todo") where += " AND Status IN ('new','noreply')"; else if (st == "ship") where += " AND Status='confirmed'"; else if (st == "pay") where += " AND PayState='sent' AND Status NOT IN ('cancelled','returned')";
+            // ?via= (2026-12-09): where the order came from. bot = the assistant took it (the site's chat, WhatsApp, Messenger, Instagram, Telegram), nobot = everything else; or one channel (web = the store's own page, owner = written by hand)
+            var via = qs("via");
+            if (via == "bot") where += " AND Channel IN ('" + string.Join("','", ShopOrders.BotChannels) + "')";
+            else if (via == "nobot") where += " AND Channel NOT IN ('" + string.Join("','", ShopOrders.BotChannels) + "')";
+            else if (via.Length > 0 && ShopOrders.KnownChannel(via)) { where += " AND Channel=@via"; args.Add("@via"); args.Add(via); }
             DateTime dt;
             if (DateTime.TryParseExact(from, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dt)) { where += " AND CreatedAt>=@f"; args.Add("@f"); args.Add(dt.AddHours(-2)); }
             if (DateTime.TryParseExact(to, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dt)) { where += " AND CreatedAt<@t"; args.Add("@t"); args.Add(dt.AddDays(1).AddHours(-2)); }

@@ -54,8 +54,11 @@ const doLabel = <String, String>{
 String statusName(String s) => orderStatus[s]?.$1 ?? s;
 
 /// SRC: where the order came from (every Channel of ShopOrders)
-const _src = {'web': 'من المتجر', 'chat': 'من البوت', 'wa': 'من واتساب', 'msgr': 'من مسنجر', 'ig': 'من إنستجرام', 'tg': 'من تيليجرام', 'owner': 'أوردر يدوي', 'gift': 'كارت هدية'};
+const _src = {'web': 'من المتجر', 'chat': '🤖 البوت · شات الموقع', 'wa': '🤖 البوت · واتساب', 'msgr': '🤖 البوت · مسنجر', 'ig': '🤖 البوت · إنستجرام', 'tg': '🤖 البوت · تيليجرام', 'owner': 'أوردر يدوي', 'gift': 'كارت هدية'};
 String srcOf(String c) => _src[c] ?? 'من مكان تاني';
+
+/// an order the assistant took (ShopOrders.BotChannels): the site's chat, WhatsApp, Messenger, Instagram, Telegram
+bool botChannel(String c) => const ['chat', 'wa', 'msgr', 'ig', 'tg'].contains(c);
 
 /// who did a line of the order's history
 const logWho = {'owner': 'إنت', 'customer': 'الزبون', 'bot': 'البوت', 'system': 'النظام', 'carrier': 'شركة الشحن'};

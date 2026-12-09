@@ -28,7 +28,7 @@ class OrdersScreen extends StatefulWidget {
 
 class _OrdersScreenState extends State<OrdersScreen> {
   late String st = widget.st, q = widget.q;
-  String from = '', to = '', day = '', car = '';
+  String from = '', to = '', day = '', car = '', via = '';
   int page = 0, seq = 0;
   Json? L;
   Object? err;
@@ -61,7 +61,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
     try {
       if (state) await ShopState.I.refresh();
-      final r = asJson(await Api.I.get('shop.ashx', q: {'a': 'orders', 'st': st, 'q': q, 'from': from, 'to': to, 'day': day, 'car': car, 'page': '$page'}));
+      final r = asJson(await Api.I.get('shop.ashx', q: {'a': 'orders', 'st': st, 'q': q, 'from': from, 'to': to, 'day': day, 'car': car, 'via': via, 'page': '$page'}));
       if (n != seq || !mounted) return;
       setState(() {
         L = r;
@@ -109,7 +109,18 @@ class _OrdersScreenState extends State<OrdersScreen> {
     _load();
   }
 
-  Future<void> _export(String what) => shareDownload(context, Api.I.bytes('shop.ashx', q: {'a': 'export', 'what': what, 'st': st, 'from': from, 'to': to, 'q': q, 'day': day, 'car': car}));
+  Future<void> _export(String what) => shareDownload(context, Api.I.bytes('shop.ashx', q: {'a': 'export', 'what': what, 'st': st, 'from': from, 'to': to, 'q': q, 'day': day, 'car': car, 'via': via}));
+
+  // ---------- «جه منين» (?via=, 2026-12-09): the assistant's orders, or one channel ----------
+  static const _via = {'': '📍 كل المصادر', 'bot': '🤖 أوردرات البوت', 'nobot': '🛍️ من غير البوت', 'wa': '🤖 واتساب', 'msgr': '🤖 مسنجر', 'ig': '🤖 إنستجرام', 'tg': '🤖 تيليجرام', 'chat': '🤖 شات الموقع', 'web': '🛍️ صفحة المتجر', 'owner': '✍️ أوردر يدوي'};
+  Future<void> _viaPick() async {
+    final v = await pickFrom<String>(context, title: 'مصدر الأوردر', items: _via.keys.toList(), label: (k) => _via[k] ?? k, selected: via);
+    if (v == null || v == via) return;
+    setState(() => via = v);
+    page = 0;
+    picked.clear();
+    _load();
+  }
 
   // ---------- the company (?car=, 2026-12-03): the one an order went to, else the one its customer chose ----------
   static const _carEm = {'bosta': '🔴', 'shipblu': '🔵', 'jt': '🟥', 'aramex': '🟧'};
@@ -131,7 +142,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       return;
     }
     try {
-      final r = asJson(await Api.I.get('shop.ashx', q: {'a': 'order-ids', 'st': st, 'q': q, 'from': from, 'to': to, 'day': day, 'car': car}));
+      final r = asJson(await Api.I.get('shop.ashx', q: {'a': 'order-ids', 'st': st, 'q': q, 'from': from, 'to': to, 'day': day, 'car': car, 'via': via}));
       if (!mounted) return;
       setState(() => picked
         ..clear()
@@ -334,6 +345,21 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       },
               ),
             ],
+            const SizedBox(width: 8),
+            InputChip(
+              label: Text(_via[via] ?? '📍 كل المصادر'),
+              selected: via.isNotEmpty,
+              showCheckmark: false,
+              onPressed: _viaPick,
+              onDeleted: via.isEmpty
+                  ? null
+                  : () {
+                      setState(() => via = '');
+                      page = 0;
+                      picked.clear();
+                      _load();
+                    },
+            ),
           ]),
         ),
         const SizedBox(height: 10),

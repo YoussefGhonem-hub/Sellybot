@@ -410,6 +410,14 @@ namespace RiwaqChat
             return sb.ToString();
         }
         public static string Money(decimal v) { return v.ToString(v == Math.Floor(v) ? "#,0" : "#,0.##", CultureInfo.InvariantCulture) + " ج.م"; }
+        // where an order came from (Channel): the assistant took it on the site's chat, WhatsApp, Messenger, Instagram or Telegram; the store's own page; the owner wrote it; a gift card
+        public static readonly string[] BotChannels = { "chat", "wa", "msgr", "ig", "tg" };
+        public static bool ByBot(string channel) { return Array.IndexOf(BotChannels, channel) >= 0; }
+        public static bool KnownChannel(string channel) { return ByBot(channel) || channel == "web" || channel == "owner" || channel == "gift"; }
+        public static string ChannelName(string channel)
+        {
+            switch (channel) { case "web": return "المتجر"; case "chat": return "شات الموقع"; case "wa": return "واتساب"; case "msgr": return "مسنجر"; case "ig": return "إنستجرام"; case "tg": return "تيليجرام"; case "owner": return "أوردر يدوي"; case "gift": return "كارت هدية"; default: return "غير معروف"; }
+        }
         public static string AddressText(ShopOrder o) { return string.Join("، ", new[] { ShopGeo.Name(o.Gov), o.City, o.Area, o.Address, string.IsNullOrEmpty(o.Landmark) ? null : "علامة مميزة: " + o.Landmark }.Where(x => !string.IsNullOrWhiteSpace(x))); }
 
         public static void FailAt(string slug, string what, string detail)

@@ -132,10 +132,10 @@ namespace RiwaqChat
             {
                 var o = ShopOrders.ById(c, sh.StoreId, id); string items = string.Join(" + ", o.Items.Select(i => i.Name + (string.IsNullOrEmpty(i.Opts) ? "" : " (" + i.Opts + ")") + (i.Qty > 1 ? " × " + i.Qty : "")));
                 rows.Add(ship ? new object[] { o.NoText, o.Name, ShopOrders.Local(o.Phone), ShopOrders.Local(o.Phone2) ?? "", ShopGeo.Name(o.Gov), o.City ?? "", string.Join("، ", new[] { o.Area, o.Address, o.Landmark }.Where(x => !string.IsNullOrEmpty(x))), o.Due, items, o.Items.Sum(i => i.Qty), o.Note ?? "" }
-                    : new object[] { o.NoText, ShopPromo.Local(o.CreatedAt).Replace("T", " "), ShopOrders.StatusText(o.Status), o.Name, ShopOrders.Local(o.Phone), ShopOrders.Local(o.Phone2) ?? "", ShopGeo.Name(o.Gov), o.City ?? "", string.Join("، ", new[] { o.Area, o.Address, o.Landmark }.Where(x => !string.IsNullOrEmpty(x))), items, o.Items.Sum(i => i.Qty), o.Subtotal, o.Discount, o.Ship, o.Total, o.Coupon ?? "", o.Note ?? "", o.Tracking ?? "" });
+                    : new object[] { o.NoText, ShopPromo.Local(o.CreatedAt).Replace("T", " "), ShopOrders.StatusText(o.Status), o.Name, ShopOrders.Local(o.Phone), ShopOrders.Local(o.Phone2) ?? "", ShopGeo.Name(o.Gov), o.City ?? "", string.Join("، ", new[] { o.Area, o.Address, o.Landmark }.Where(x => !string.IsNullOrEmpty(x))), items, o.Items.Sum(i => i.Qty), o.Subtotal, o.Discount, o.Ship, o.Total, o.Coupon ?? "", o.Note ?? "", o.Tracking ?? "", ShopOrders.ChannelName(o.Channel), ShopOrders.ByBot(o.Channel) ? "أيوه" : "لأ", o.Channel == "web" ? ShopDesk.Source(o.Src) : "" });
             }
             return ship ? Book("للشحن", new[] { "رقم الطلب", "الاسم", "الموبايل", "موبايل تاني", "المحافظة", "المدينة", "العنوان", "المطلوب تحصيله", "المحتوى", "عدد القطع", "ملاحظات" }, rows)
-                : Book("الأوردرات", new[] { "رقم الطلب", "التاريخ", "الحالة", "الاسم", "الموبايل", "موبايل تاني", "المحافظة", "المدينة", "العنوان", "المنتجات", "عدد القطع", "المنتجات بكام", "الخصم", "الشحن", "الإجمالي", "كود الخصم", "ملاحظة الزبون", "رقم التتبع" }, rows);
+                : Book("الأوردرات", new[] { "رقم الطلب", "التاريخ", "الحالة", "الاسم", "الموبايل", "موبايل تاني", "المحافظة", "المدينة", "العنوان", "المنتجات", "عدد القطع", "المنتجات بكام", "الخصم", "الشحن", "الإجمالي", "كود الخصم", "ملاحظة الزبون", "رقم التتبع", "اتعمل من", "من البوت؟", "جه من (لو من المتجر)" }, rows);
         }
 
         // ---------- products in ----------
