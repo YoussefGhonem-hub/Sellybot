@@ -3430,11 +3430,13 @@
         '<div class="hint ltr" style="text-align:right">' + esc(s.slug) + ' · ' + esc(s.email) + '</div>' +
         grpLine(s) + (s.phone ? '<div class="hint">📱 واتساب صاحب المتجر: <a class="ltr" dir="ltr" href="https://wa.me/' + esc(s.phone) + '" target="_blank" rel="noopener">+' + esc(s.phone) + '</a></div>' : '') +
         '</div><button class="x" data-close aria-label="إغلاق">×</button></div>' +
-      '<div class="row" style="margin-top:6px">' + planPill(s) + (s.status === "active" ? '<span class="pill ok">شغال</span>' : '<span class="pill err">موقوف</span>') +
+      '<div class="row" style="margin-top:6px">' + planPill(s) + (s.status === "active" ? '<span class="pill ok">شغال</span>' : '<span class="pill err">' + (s.paused ? "⏸️ واقف مؤقتًا" : "موقوف") + '</span>') +
         (s.shopify ? '<span class="pill info">🛍️ Shopify</span>' : '') + '<span class="space"></span>' +
         '<a class="btn ghost sm" href="index.html?store=' + encodeURIComponent(s.slug) + '" target="_blank" rel="noopener">💬 افتح الشات ↗</a>' +
         (s.phone ? '<button class="btn ghost sm" type="button" id="waOne">📱 ابعتله واتساب</button>' : '') +
+        (s.isAdmin ? '' : s.status === "active" ? '<button class="btn ghost sm" type="button" id="pauseBtn">⏸️ إيقاف مؤقت</button>' : '<button class="btn sm" type="button" id="pauseBtn">▶️ رجّعه يشتغل</button>') +
         '<button class="btn ghost sm" id="asStore">🔑 ادخل كصاحب المتجر</button><button class="btn ghost sm del-open" type="button" data-del>🗑️ حذف المتجر</button></div>' +
+      (s.status !== "active" && s.paused ? '<div id="pausedNote" style="margin-top:10px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--warn) 16%,var(--card));border:1px solid color-mix(in srgb,var(--warn) 45%,var(--card));font-size:14px;line-height:1.7">⏸️ الحساب واقف مؤقتًا ' + (s.paused.by === "owner" ? "بطلب من صاحبه" : "من الإدارة") + (s.paused.at ? " " + ago(s.paused.at) : "") + (s.paused.why ? " · السبب: " + esc(s.paused.why) : "") + '. البوت مابيردش على أي قناة، ومتجره على «متجري» مقفول، وكل الرسايل التلقائية واقفة. مفيش حاجة اتمسحت، وأيام باقته ماشية.</div>' : '') +
       '<div class="tabs" id="sdTabs"><button data-t="sub" class="on">💎 الاشتراك</button><button data-t="usage">📊 الاستهلاك</button><button data-t="hist">🧾 السجل (' + fmt(d.subscriptions.length + ((d.store.requests || []).length)) + ')</button><button data-t="edit">✏️ البيانات</button><button data-t="tk">🎧 التذاكر (' + fmt(d.tickets.length) + ')</button></div>' +
       // subscription
       '<div class="tabpane" data-p="sub">' +
@@ -3501,6 +3503,18 @@
 
     m.querySelector("#asStore").onclick = async function () {
       try { await api("store-login", { id: s.id }); window.open("dashboard.html", "_blank", "noopener"); toast("اتفتحت لوحة المتجر في تاب جديد"); } catch (e) { toast(e.message, true); }
+    };
+    // «⏸️ إيقاف مؤقت» / «▶️ رجّعه يشتغل» (Pause.cs): the account, its other stores, the bot, the «متجري» site and every automatic message together
+    var pauseBtn = m.querySelector("#pauseBtn");
+    if (pauseBtn) pauseBtn.onclick = async function () {
+      var on = s.status === "active", why = "";
+      if (on) {
+        why = await sbPrompt("البوت مش هيرد على زباينه على أي قناة (واتساب وماسنجر وإنستجرام وتليجرام وشات الموقع)، ومتجره على «متجري» هيتقفل، وكل الرسايل اللي بتتبعت لوحدها هتقف (عروض، تأكيد أوردرات، سلة متروكة، شحن، تقارير). مفيش حاجة بتتمسح، وأيام باقته ماشية. هو مايقدرش يرجّعه بنفسه، إنت بس.", "", { title: "توقّف حساب «" + s.name + "» مؤقتًا؟", ok: "وقّفه", no: "سيبه", placeholder: "السبب (اختياري، بيظهر لك بس)" });
+        if (why === null || why === undefined || why === false) return;
+      } else if (!(await sbConfirm("البوت والمتجر والرسايل التلقائية هيرجعوا يشتغلوا على طول.", { title: "ترجّع حساب «" + s.name + "»؟", ok: "رجّعه", no: "لأ" }))) return;
+      busy(pauseBtn, true);
+      try { await api("store-pause", { id: s.id, on: on, why: String(why || "") }); toast(on ? "الحساب وقف مؤقتًا ⏸️" : "الحساب رجع يشتغل ✅"); await loadStores(); openStore(s.id); }
+      catch (e) { sbAlert(e.message, { title: "ماتغيّرش", danger: true }); busy(pauseBtn, false); }
     };
     // «📱 ابعتله واتساب»: one message to the owner from Sellybot's own number, sent now (MerchantReach.ToOne); his answer comes to Sellybot's chats
     var waOne = m.querySelector("#waOne");

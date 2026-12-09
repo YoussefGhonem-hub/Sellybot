@@ -649,6 +649,9 @@ namespace RiwaqChat
                 return;
             }
 
+            // «⏸️ إيقاف مؤقت» (Pause.cs): kept for «محادثاتي», no answer of any kind
+            if (s.Status != "active") { if (text.Length > 0) Save(c, s.Id, ch, chat, true, text, m.Mid); return; }
+
             // Messenger: kept for «زبايني» and the «📘 ماسنجر» audience (his own message opens the 24 hours), and «وقف» after an offer
             if (ch == MetaApp.Fb)
             {

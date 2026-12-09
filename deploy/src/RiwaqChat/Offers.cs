@@ -639,6 +639,7 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
                 else if (!page.Enabled) why = "المساعد مقفول على المسنجر. شغّله من «مسنجر وإنستجرام»";
             }
             if (why == null && !tg && !fb) why = WaNotify.CantSend(c, s);
+            if (why == null && s.Status != "active") why = "الحساب واقف مؤقتًا";   // Telegram and Messenger offers wait too (Pause.cs)
             if (why == null && !PlanGate.Allows(c, s, Feature)) why = "باقتك مش فيها «ابعت عرض»";
             if (why != null)
             {

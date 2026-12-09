@@ -64,6 +64,11 @@ namespace RiwaqChat
             var sb = new StringBuilder("• متجر «").Append(s.Name).Append("»:\n");
             if (s.IsAdmin) return sb.Append("  - حساب الإدارة.\n").ToString();
             var now = DateTime.UtcNow;
+            if (Pause.On(s))   // «⏸️ إيقاف مؤقت» (Pause.cs): his own, or the admin's
+                return sb.Append(s.PausedBy == "owner" ? "  - ⏸️ الحساب واقف مؤقتًا بطلب منه" : "  - ⏸️ الحساب واقف مؤقتًا من إدارة Sellybot")
+                    .Append(s.PausedAt.HasValue ? " من يوم " + ShopRent.When(s.PausedAt.Value) : "")
+                    .Append(": المساعد مابيردش والمتجر مقفول وكل الرسايل التلقائية واقفة. ")
+                    .Append(s.PausedBy == "owner" ? "لو طلب يرجّعه استخدم my_account_pause بـ on=false." : "هو مايقدرش يرجّعه بنفسه: قوله إن الإدارة هي اللي بترجّعه، وإنه يكلّمهم على الدعم أو واتساب 01041775955.").Append("\n").ToString();
             string sub = WaAccount.SoldAlone(c) ? "يفعّل «" + WaAccount.ServiceName + "» (" + WaAccount.ServicePrice(c).ToString("0.##") + " ج في الشهر) من «💎 باقتي»"
                                                 : "يشترك في باقة من «💎 باقتي» (الواتساب جوه كل الباقات)";
             if (Billing.Locked(c, s))

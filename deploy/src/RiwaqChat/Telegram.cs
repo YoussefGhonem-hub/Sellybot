@@ -306,6 +306,9 @@ namespace RiwaqChat
             if (text.Length > 2000) text = text.Substring(0, 2000);
             int storeId = s.Id; var l = link;
 
+            // «⏸️ إيقاف مؤقت» (Pause.cs): kept for «محادثاتي», no answer of any kind
+            if (s.Status != "active") { if (text.Length > 0) MetaBot.Save(c, s.Id, Tg.Ch, chat, true, text, mid); return; }
+
             // «ابعت عرض»: everyone who wrote or pressed Start can get the store's offers here; «وقف» / /stop after one ends them
             Offers.TgSeen(c, s.Id, chat, from.HasValue ? WaJson.S(from.Value, "first_name") : null);
             if (Offers.TgStop(c, s, link, chat, text)) return;

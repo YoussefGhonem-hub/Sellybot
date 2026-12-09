@@ -819,6 +819,14 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
             if (WaLines.IsOwn(c, s, key)) return true;     // our own numbers: a team alert from one of them to another, never a customer
             string text = (m.Text ?? "").Trim();
             if (text.Length > 2000) text = text.Substring(0, 2000);
+            // «⏸️ إيقاف مؤقت» (Pause.cs): a stopped account answers nothing (no voice «معلش»، no «اكتبلي سؤالك»، no order-confirm answer, no opt-out reply);
+            // the customer's words are kept for «محادثاتي» and nothing is queued
+            if (!m.FromMe && s.Status != "active")
+            {
+                if (text.Length > 0 && !(!string.IsNullOrEmpty(s.OwnerPhone) && key == s.OwnerPhone)) Save(c, s.Id, key, true, text, m.Id, null, line, who: m.Name);
+                WaTrace.Add(c, s.Id, line, key, m.Type, text, "store_off", "الحساب واقف مؤقتًا، فالمساعد مابيردش");
+                return true;
+            }
             if (ShopWaAdd.Intercept(c, s, key, m, text)) { WaTrace.Add(c, s.Id, line, key, m.Type, text, "shop_add"); return true; }   // SellyStore: the owner adding a product, never a customer
 
             if (m.FromMe)
@@ -1024,7 +1032,8 @@ ELSE
                     {
                         nd = NoData.Text(s);
                         if (rows.Any(x => !x.Customer && x.Body == nd && x.At > DateTime.UtcNow.AddHours(-20))) { why("no_data", "المساعد لسه مايعرفش حاجة عن المتجر، وقال للزبون النهارده إن المتجر هيرد عليه بنفسه"); return; }
-                        NoData.Tell(c, s, Inbox.WaChan(line), chatKey, "الواتساب", rows[0].Body);
+                        if (NoData.Ours(c, s, chatKey)) why("no_data_ours", "المساعد لسه مايعرفش حاجة عن المتجر، والرقم ده رقمنا أو رقم صاحب المتجر، فماتبعتش لصاحب المتجر «زبون كتب لمتجرك»");
+                        else NoData.Tell(c, s, Inbox.WaChan(line), chatKey, "الواتساب", rows[0].Body);
                     }
 
                     // tools the growth features add to this chat («بلّغني لما يرجع», handoff to the owner)

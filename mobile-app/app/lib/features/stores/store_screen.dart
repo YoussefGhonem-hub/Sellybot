@@ -127,6 +127,27 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
     }
   }
 
+  /// «⏸️ إيقاف مؤقت» / «▶️ رجّعه يشتغل» (admin.html #pauseBtn, Pause.cs): the account, its other stores, the bot on every channel, the
+  /// «متجري» site and every automatic message stop together; nothing is deleted. The owner lifts only a stop he made himself.
+  Future<void> _pause(Json s) async {
+    final on = s.s('status') == 'active';
+    var why = '';
+    if (on) {
+      final t = await prompt(context,
+          title: 'توقّف حساب «${s.s('name')}» مؤقتًا؟',
+          body: 'البوت مش هيرد على زباينه على أي قناة، ومتجره على «متجري» هيتقفل، وكل الرسايل اللي بتتبعت لوحدها هتقف (عروض، تأكيد أوردرات، سلة متروكة، شحن، تقارير). مفيش حاجة بتتمسح، وأيام باقته ماشية. هو مايقدرش يرجّعه بنفسه، إنت بس.',
+          hint: 'السبب (اختياري، بيظهر لك بس)',
+          multiline: true,
+          maxLength: 300,
+          ok: 'وقّفه');
+      if (t == null || !mounted) return;
+      why = t;
+    } else if (!await confirm(context, title: 'ترجّع حساب «${s.s('name')}»؟', body: 'البوت والمتجر والرسايل التلقائية هيرجعوا يشتغلوا على طول.', ok: 'رجّعه')) {
+      return;
+    }
+    await _run(() => Api.I.sa('store-pause', body: {'id': s.i('id'), 'on': on, 'why': why}), on ? 'الحساب وقف مؤقتًا ⏸️' : 'الحساب رجع يشتغل ✅');
+  }
+
   Future<void> _delete(Json s) async {
     final r = await showModalBottomSheet<Json>(context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => _DeleteSheet(store: s));
     if (r == null || !mounted) return;
@@ -244,9 +265,18 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
           SmallAction('💬 افتح الشات ↗', onPressed: () => openUrl(context, '${Config.base}/index.html?store=${Uri.encodeComponent(s.s('slug'))}')),
           if (phone.isNotEmpty) SmallBusy('📱 ابعتله من رقم Sellybot', onPressed: () => _waOne(s)),
           if (phone.isNotEmpty) SmallAction('💬 كلّمه من موبايلك', onPressed: () => openWhatsApp(context, phone)),
+          if (!s.b('isAdmin')) SmallBusy(s.s('status') == 'active' ? '⏸️ إيقاف مؤقت' : '▶️ رجّعه يشتغل', key: const ValueKey('store-pause'), onPressed: () => _pause(s)),
           SmallBusy('🔑 ادخل كصاحب المتجر', onPressed: () => _loginAs(s)),
           SmallAction('🗑️ حذف المتجر', danger: true, onPressed: () => _delete(s)),
         ]),
+        if (s.s('status') != 'active' && s.m('paused').isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Note(
+                'الحساب واقف مؤقتًا ${s.m('paused').s('by') == 'owner' ? 'بطلب من صاحبه' : 'من الإدارة'}${s.m('paused').s('at').isEmpty ? '' : ' ${ago(s.m('paused').s('at'))}'}${s.m('paused').s('why').isEmpty ? '' : ' · السبب: ${s.m('paused').s('why')}'}. البوت مابيردش على أي قناة، ومتجره على «متجري» مقفول، وكل الرسايل التلقائية واقفة. مفيش حاجة اتمسحت، وأيام باقته ماشية.',
+                color: c.warn,
+                icon: '⏸️'),
+          ),
       ]),
     );
   }

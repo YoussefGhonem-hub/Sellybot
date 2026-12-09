@@ -2756,6 +2756,7 @@
         <a id="menuWa" target="_blank" rel="noopener">🟢 كلّمنا على واتساب ↗</a>
         <button type="button" id="menuDesktop" hidden>🖥️ نزّل البرنامج على الكمبيوتر</button>
         <button type="button" id="menuPass">🔑 غيّر الباسورد</button>
+        <button type="button" id="menuPause">⏸️ وقّف حسابي مؤقتًا</button><!-- Pause.cs: the bot, the «متجري» site and every automatic message stop; nothing is deleted -->
         <div id="sbBrands"></div><!-- the merchant's other stores and «متجر جديد» (shop-admin/brands.js) -->
         <div class="sep"></div>
         <button id="logoutBtn">↩️ تسجيل خروج</button>
@@ -5688,6 +5689,17 @@
     if (on) { $("acctMenu").hidden = true; $("pwOld").value = ""; $("pwNew").value = ""; setTimeout(function () { $("pwOld").focus(); }, 30); }
   }
   $("menuPass").onclick = function () { pwOpen(true); };
+  // «⏸️ وقّف حسابي مؤقتًا» / «▶️ رجّع حسابي» (api/app.ashx?action=pause, Pause.cs). An admin's stop is lifted by the admin only.
+  $("menuPause").onclick = async function () {
+    var on = me.status === "active", why = "";
+    if (!on && me.paused && me.paused.by !== "owner") { sbAlert("الإيقاف ده من إدارة Sellybot، فالرجوع بيبقى منهم. كلّمهم من «الدعم الفني» أو واتساب 01041775955.", { title: "الحساب واقف من الإدارة", icon: "info" }); return; }
+    if (on) {
+      why = await sbPrompt("المساعد مش هيرد على زباينك على أي قناة، ومتجرك على «متجري» هيتقفل، وكل الرسايل اللي بتتبعت لوحدها هتقف (العروض وتأكيد الأوردرات والسلة المتروكة والشحن والتقارير). مفيش حاجة بتتمسح، وأيام باقتك ماشية. وترجّعه في أي وقت من نفس المكان.", "", { title: "توقّف حسابك مؤقتًا؟", ok: "وقّفه", no: "سيبه", icon: "warn", placeholder: "ليه بتوقفه؟ (اختياري)" });
+      if (why === null || why === undefined || why === false) return;
+    } else if (!(await sbConfirm("المساعد والمتجر والرسايل التلقائية هيرجعوا يشتغلوا على طول.", { title: "ترجّع حسابك؟", ok: "رجّعه", no: "لأ" }))) return;
+    try { var r = await api("api/app.ashx?action=pause", { method: "POST", json: { on: on, why: String(why || "") } }); await refreshMe(); sbAlert(r.message || "تمام ✅", { title: on ? "الحساب وقف مؤقتًا" : "الحساب رجع يشتغل", icon: on ? "info" : "ok" }); }
+    catch (err) { sbAlert(err.message, { title: "ماتغيّرش", danger: true }); }
+  };
   $("pwCancel").onclick = function () { pwOpen(false); };
   $("pwBox").addEventListener("click", function (e) { if (e.target === $("pwBox")) pwOpen(false); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("pwBox").hidden) pwOpen(false); });
@@ -6031,7 +6043,7 @@
     $("hmOpenChat").href = BASE + "?store=" + me.slug;
     $("hmWa").href = waLink("أهلاً 👋 أنا صاحب متجر " + me.name + " (" + me.slug + ") على Sellybot");
     // is the assistant answering right now?
-    var why = me.status !== "active" ? "الحساب موقوف" : pl.name && pl.expired ? "الباقة خلصت" : u.pct >= 100 ? "رصيد الشهر خلص" : "";
+    var why = me.status !== "active" ? (me.paused ? "الحساب واقف مؤقتًا" : "الحساب موقوف") : pl.name && pl.expired ? "الباقة خلصت" : u.pct >= 100 ? "رصيد الشهر خلص" : "";
     // not stopped: says what's true (the CRO review: «شغال وبيرد على زباينك» with no data and no channel). No data yet → add it; data but
     // nowhere to answer but the chat link → link a channel; else where it answers
     var lkd = me.linked || {}, shL = shopLinked(), eoL = !!eoState().connected, waL = !!(me.orderConfirm || {}).whatsapp;
@@ -6040,11 +6052,12 @@
     var half = !why && (!dataL || !where.length);
     $("hmLive").classList.toggle("off", !!why); $("hmLive").classList.toggle("half", half);
     // link first, then the products (2026-12-07, the user's pick): until it knows the store it greets the customer and tells the owner (NoData.cs)
-    $("hmLiveT").innerHTML = why ? "المساعد واقف: " + esc(why) + (me.status === "active" ? ' · <a data-home-tab="plan">جدّده من «باقتي» ←</a>' : "")
+    $("hmLiveT").innerHTML = why ? "المساعد واقف: " + esc(why) + (me.status === "active" ? ' · <a data-home-tab="plan">جدّده من «باقتي» ←</a>' : me.paused && me.paused.by === "owner" ? ' · <a data-pause-back>رجّعه ←</a>' : me.paused ? " · من إدارة Sellybot، كلّمهم على الدعم" : "")
       : !where.length ? 'المساعد لسه مش مربوط بأي قناة · <a data-home-tab="' + (navOn("wa") ? "wa" : "social") + '">اربطه ←</a>'
       : !dataL ? "المساعد مربوط على " + where.join(" و") + '، ولسه مايعرفش منتجاتك (بيرحّب بالزباين ويبلّغك) · <a data-home-tab="data">ابعتله منتجاتك ←</a>'
       : "المساعد شغال وبيرد على زباينك على " + where.join(" و");
     $("hmLiveT").querySelectorAll("[data-home-tab]").forEach(function (a) { a.onclick = function () { go(a.dataset.homeTab); }; });
+    $("hmLiveT").querySelectorAll("[data-pause-back]").forEach(function (a) { a.onclick = function () { $("menuPause").onclick(); }; });
     // the main button follows the state (the CRO review: always «جرّب شاتك», even with nothing to answer from): no data → «علّم مساعدك»
     // (+ files on Sellybot's WhatsApp), data but no channel → try it + «اربط الواتساب», else try it
     var noCh = !why && !where.length, noData = !why && !noCh && !dataL;
@@ -7360,7 +7373,8 @@
     var link = BASE + "?store=" + me.slug;
     syncLiveChat(); renderShop(); renderEo(); renderWoo(); applyLocks(); applyPlanView(); renderGift(); renderPlanGift();
     $("acctName").textContent = me.name; $("acctAvatar").textContent = (me.name || "م").trim().charAt(0);
-    $("acctStatus").textContent = me.status === "active" ? "شغال" : "موقوف";
+    $("acctStatus").textContent = me.status === "active" ? "شغال" : me.paused ? "واقف مؤقتًا" : "موقوف";
+    $("menuPause").textContent = me.status === "active" ? "⏸️ وقّف حسابي مؤقتًا" : "▶️ رجّع حسابي"; $("menuPause").hidden = me.status !== "active" && !(me.paused && me.paused.by === "owner");
     $("acctDot").className = "sdot" + (me.status === "active" ? "" : " off");
     $("menuChat").href = link;
     // the Windows app (desktop/ in the repo): its download lives on the home page; the account menu jumps there (Windows only, not inside the app)

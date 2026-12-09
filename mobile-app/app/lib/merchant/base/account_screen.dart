@@ -29,6 +29,32 @@ class _AccountScreenState extends State<AccountScreen> {
     });
   }
 
+  /// «⏸️ وقّف حسابي مؤقتًا» / «▶️ رجّع حسابي» (app.ashx pause, Pause.cs)
+  Future<void> _pause(Json me) async {
+    final on = me.s('status') == 'active';
+    var why = '';
+    if (on) {
+      final t = await prompt(context,
+          title: 'توقّف حسابك مؤقتًا؟',
+          body: 'المساعد مش هيرد على زباينك على أي قناة، ومتجرك على «متجري» هيتقفل، وكل الرسايل اللي بتتبعت لوحدها هتقف (العروض وتأكيد الأوردرات والسلة المتروكة والشحن والتقارير). مفيش حاجة بتتمسح، وأيام باقتك ماشية. وترجّعه في أي وقت من نفس المكان.',
+          hint: 'ليه بتوقفه؟ (اختياري)',
+          multiline: true,
+          maxLength: 300,
+          ok: 'وقّفه');
+      if (t == null || !mounted) return;
+      why = t;
+    } else if (!await confirm(context, title: 'ترجّع حسابك؟', body: 'المساعد والمتجر والرسايل التلقائية هيرجعوا يشتغلوا على طول.', ok: 'رجّعه')) {
+      return;
+    }
+    try {
+      final r = await Api.I.app('pause', body: {'on': on, 'why': why});
+      await Me.I.reload();
+      if (mounted) toast(context, r.s('message', on ? 'حسابك وقف مؤقتًا ⏸️' : 'حسابك رجع يشتغل ✅'));
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Sb.of(context);
@@ -59,7 +85,7 @@ class _AccountScreenState extends State<AccountScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(Me.I.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                   Text(Me.I.email, textDirection: TextDirection.ltr, style: TextStyle(color: s.muted, fontSize: 13)),
-                  Text('المعرّف: ${Me.I.slug} · ${me.s('status') == 'active' ? 'شغال' : 'موقوف'}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                  Text('المعرّف: ${Me.I.slug} · ${me.s('status') == 'active' ? 'شغال' : me.m('paused').isNotEmpty ? 'واقف مؤقتًا' : 'موقوف'}', style: TextStyle(color: s.muted, fontSize: 12.5)),
                 ]),
               ),
             ]),
@@ -116,6 +142,25 @@ class _AccountScreenState extends State<AccountScreen> {
                 ]),
               ),
             ),
+          // «⏸️ وقّف حسابي مؤقتًا» (Pause.cs): the bot, the «متجري» site and every automatic message stop; he lifts it from here. An admin's stop is the admin's to lift.
+          if (me.s('status') == 'active' || me.m('paused').s('by') == 'owner' || me.m('paused').isEmpty)
+            CardBox(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                key: const ValueKey('acct-pause'),
+                leading: Text(me.s('status') == 'active' ? '⏸️' : '▶️', style: const TextStyle(fontSize: 22)),
+                title: Text(me.s('status') == 'active' ? 'وقّف حسابي مؤقتًا' : 'رجّع حسابي يشتغل'),
+                subtitle: Text(
+                    me.s('status') == 'active'
+                        ? 'سفر أو إجازة؟ البوت والمتجر والرسايل التلقائية بيقفوا ومفيش حاجة بتتمسح.'
+                        : 'واقف بطلبك${me.m('paused').s('at').isEmpty ? '' : ' من ${date(me.m('paused').s('at'))}'}. دوس يرجع يشتغل على طول.',
+                    style: TextStyle(color: s.muted, fontSize: 12.5)),
+                trailing: Icon(Icons.chevron_left_rounded, color: s.muted),
+                onTap: () => _pause(me),
+              ),
+            )
+          else
+            Note('الحساب واقف مؤقتًا من إدارة Sellybot، فالرجوع بيبقى منهم. كلّمهم من «الدعم الفني» أو واتساب 01041775955.', color: s.warn, icon: '⏸️'),
           group([link('🗑️', 'امسح حسابي', '/m/delete', color: s.err)]),
           BusyButton('اخرج', ghost: true, danger: true, expand: true, icon: Icons.logout_rounded, onPressed: () async {
             if (!await confirm(context, title: 'تخرج من التطبيق؟', body: 'هتحتاج تدخل تاني بالإيميل والباسورد، والإشعارات هتوقف على الموبايل ده.', ok: 'اخرج', danger: true)) return;

@@ -29,6 +29,21 @@ namespace RiwaqChat
                 return Convert.ToInt32(cmd.ExecuteScalar()) == 1;
         }
 
+        // Our own numbers aren't customers (the user, 2026-12-09, after writing to a merchant from Sellybot's number: «استبعد رقمي»):
+        // Sellybot's contact WhatsApp, the transfers number, سيلّي's linked number, and the owner himself trying his own bot.
+        // They still get the polite line; only the owner's «زبون كتب لمتجرك» / «🙋 زبون مستني ردك» is skipped.
+        public static bool Ours(SqlConnection c, StoreInfo s, string chatKey)
+        {
+            var d = WaChat.Digits(chatKey); if (d == null) return false;
+            Func<string, bool> same = x => { var p = WaChat.Phone(x); return p != null && p == d; };
+            try
+            {
+                if (same(s.OwnerPhone) || same(Billing.Get(c, "WhatsApp")) || same(Billing.Get(c, "PayNumber"))) return true;
+                var me = Db.StoreBySlug(c, SiteBot.Slug); return me != null && same(me.WaNumber);
+            }
+            catch (Exception ex) { Log.Error(ex); return false; }
+        }
+
         // what the customer is told (the same words every time: a chat that has it today gets nothing more)
         public static string Text(StoreInfo s)
         {

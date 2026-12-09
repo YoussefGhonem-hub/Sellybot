@@ -384,7 +384,7 @@ namespace RiwaqChat
             foreach (var kv in l)
             {
                 if (ct.IsCancellationRequested || WaNotify.QuietUntil().HasValue) return;
-                try { using (var c = Db.Open()) { var b = BackOf(c, kv.Value); if (b.MadeAt == null) await Finish(c, kv.Key, kv.Value); else await Tell(c, kv.Key, kv.Value); } } catch (Exception ex) { Log.Error(ex); }
+                try { using (var c = Db.Open()) { var st = Db.StoreById(c, kv.Key); if (st != null && st.Status != "active") continue; var b = BackOf(c, kv.Value); if (b.MadeAt == null) await Finish(c, kv.Key, kv.Value); else await Tell(c, kv.Key, kv.Value); } } catch (Exception ex) { Log.Error(ex); }
             }
         }
     }

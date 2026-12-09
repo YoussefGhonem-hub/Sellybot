@@ -30,7 +30,8 @@ Widget planPill(BuildContext context, Json s) {
 
 Widget statusPill(BuildContext context, Json s) {
   final c = Sb.of(context);
-  return s.s('status') == 'active' ? Pill('شغال', color: c.ok) : Pill('موقوف', color: c.err);
+  if (s.s('status') == 'active') return Pill('شغال', color: c.ok);
+  return s.m('paused').isNotEmpty ? Pill('⏸️ واقف مؤقتًا', color: c.warn) : Pill('موقوف', color: c.err);   // «⏸️ إيقاف مؤقت» (Pause.cs)
 }
 
 /// a merchant's stores that belong together (ShopBrands.cs): «تبع» the main one, or how many it has

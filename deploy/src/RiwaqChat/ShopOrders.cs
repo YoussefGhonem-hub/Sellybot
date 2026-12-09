@@ -58,6 +58,7 @@ namespace RiwaqChat
 
         public static Placed Place(SqlConnection c, StoreInfo s, Shop row, ShopOrderIn o)
         {
+            if (s.Status != "active" && !o.Test && !o.ByOwner) throw new ShopException("closed", "المتجر مقفول دلوقتي.");   // a stopped account (Pause.cs); the sample store and previews are Test
             string key = string.IsNullOrEmpty(o.ClientKey) ? null : Regex.Replace(o.ClientKey, "[^A-Za-z0-9-]", "");
             if (key != null && key.Length > 40) key = key.Substring(0, 40);
             if (key != null && key.Length < 8) key = null;

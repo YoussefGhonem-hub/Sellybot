@@ -72,6 +72,11 @@ END";
         public static string MinVersion(SqlConnection c) { return Billing.Get(c, "AppMin") ?? ""; }
 
         // Db.ReadStore: a time column the schema adds at the first connection (a database without it yet reads as empty)
+        public static string Str(IDataRecord r, string column)
+        {
+            try { return r[column] as string; } catch (IndexOutOfRangeException) { return null; }
+        }
+
         public static DateTime? When(IDataRecord r, string column)
         {
             try { var v = r[column]; return v is DateTime ? DateTime.SpecifyKind((DateTime)v, DateTimeKind.Utc) : (DateTime?)null; }
@@ -574,6 +579,7 @@ SELECT TOP 1 Id, Kind, Status, DecidedAt FROM dbo.PlanRequests WHERE StoreId=@s 
                         case "devices-out": if (!post) break; StoreApp.OthersOut(ctx, c, s, b, res); return;
                         case "device-push": if (!post) break; StoreApp.SetPush(c, s, b, res); return;
                         case "password": if (!post) break; StoreApp.Password(ctx, c, s, b, res); return;
+                        case "pause": if (!post) break; Pause.Owner(c, s, b, res); return;   // «⏸️ وقّف حسابي مؤقتًا» / «▶️ رجّعه»
                         case "delete-account": if (!post) break; StoreApp.DeleteAccount(ctx, c, s, b, res); return;
                     }
                     Web.Error(res, 404, "unknown_action");

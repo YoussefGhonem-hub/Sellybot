@@ -115,9 +115,31 @@ namespace RiwaqChat
                         Obj("which", Num("1 = آخر صورة"), "use_as", new Dictionary<string, object> { { "type", "string" }, { "enum", new[] { "logo", "product", "keep" } } }, "product_id", Num("مع use_as=product"), "alt", Str("كلمتين عن الصورة"), "!use_as"),
                         a => Photo(w, a)));
             }
-            l[0].Prompt = Prompt(w, shop);
+            l.Add(Make("my_account_pause", "إيقاف حساب التاجر مؤقتًا (on=true) أو رجوعه يشتغل (on=false). " + Pause.Effects + " ماتستخدمهاش غير لما التاجر يطلب الإيقاف أو الرجوع بنفسه بوضوح، وبعد ما تقوله إيه اللي هيحصل وتاخد موافقته.",
+                Obj("on", Bool("true = وقّف، false = رجّع الحساب يشتغل"), "why", Str("ليه وقّف (لو قال، بكلامه)"), "!on"), a => PauseTool(w, a)));
+            l[0].Prompt = Prompt(w, shop) + PauseNote;
             return l;
         }
+
+        // «⏸️ إيقاف مؤقت» by the owner's word (Pause.cs)
+        static Task<string> PauseTool(Who w, Dictionary<string, object> a)
+        {
+            using (var c = Db.Open())
+            {
+                string why; var s = Pick(c, w, ShopJson.Str(ShopJson.At(a, "store"), 80), out why);
+                if (s == null) return Task.FromResult(why);
+                if (!Web.Allow("chat-pause:" + s.Id, 10, TimeSpan.FromHours(1))) return Task.FromResult("ماتعملش: محاولات كتير في ساعة. قول للتاجر يستنى شوية.");
+                bool on = ShopJson.Bool(ShopJson.At(a, "on"));
+                try
+                {
+                    var m = Pause.Set(c, s, on, "owner", ShopJson.Str(ShopJson.At(a, "why"), 300));
+                    return Task.FromResult(ShopJson.Write(new Dictionary<string, object> { { "ok", true }, { "paused", Pause.On(m) },
+                        { "next", on ? "قوله إن الحساب وقف مؤقتًا، وإنه يرجّعه في أي وقت بكلمة منه هنا أو من «⚙️ إعدادات الحساب» في لوحة التحكم." : "قوله إن الحساب رجع يشتغل: المساعد بيرد ومتجره مفتوح." } }));
+                }
+                catch (Pause.Refused ex) { return Task.FromResult("ماتعملش: " + ex.Message); }
+            }
+        }
+        const string PauseNote = "\n  • إيقاف الحساب مؤقتًا: لو التاجر قال «وقّف حسابي» أو «عايز أوقف الخدمة شوية» (سفر، إجازة، مش هيبيع دلوقتي): اشرحله في سطرين إيه اللي هيحصل (المساعد مابيردش، المتجر بيتقفل، الرسايل التلقائية بتقف، ومفيش حاجة بتتمسح، وأيام الباقة ماشية)، واسأله «أوقفه؟» واستنى موافقته، وبعدين my_account_pause بـ on=true. لو رجع وقال «شغّل حسابي» استخدمها بـ on=false. ده غير مسح الحساب (ده من «⚙️ إعدادات الحساب»).";
 
         static ChatHandler.ExtraTool Make(string name, string desc, Dictionary<string, object> schema, Func<Dictionary<string, object>, Task<string>> run)
         {

@@ -1047,6 +1047,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                         case "store": StoreDetail(c, req, res); return;
                         case "store-create": if (!post) break; StoreCreate(c, b, res); return;
                         case "store-update": if (!post) break; StoreUpdate(c, b, res); return;
+                        case "store-pause": if (!post) break; Pause.Admin(c, b, res); return;   // «⏸️ إيقاف مؤقت» in the store's box
                         case "store-password": if (!post) break; StorePassword(c, b, res); return;
                         case "store-delete": if (!post) break; StoreDelete(c, b, res); return;
                         case "store-wipe": { var ws = Web.Int(b, "id") is int wi ? Db.StoreById(c, wi) : null; if (ws == null) { Web.Error(res, 404, "not_found", "المتجر مش موجود."); return; } Web.Json(res, 200, StoreWipe.Info(c, ws)); return; }   // what «حذف المتجر» takes with it
@@ -1265,7 +1266,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
             bool hasPlan = r["PlanId"] != DBNull.Value, trial = !hasPlan && !(bool)r["IsAdmin"];
             return new Dictionary<string, object>
             {
-                { "id", r["Id"] }, { "slug", r["Slug"] }, { "name", r["Name"] }, { "email", r["OwnerEmail"] }, { "phone", r["OwnerPhone"] as string ?? "" }, { "status", r["Status"] }, { "isAdmin", r["IsAdmin"] },
+                { "id", r["Id"] }, { "slug", r["Slug"] }, { "name", r["Name"] }, { "email", r["OwnerEmail"] }, { "phone", r["OwnerPhone"] as string ?? "" }, { "status", r["Status"] }, { "paused", Pause.Json(r) }, { "isAdmin", r["IsAdmin"] },
                 { "limit", r["MonthlyTokenLimit"] }, { "limitUsd", Billing.UsdForUnits(Convert.ToInt64(r["MonthlyTokenLimit"])) },
                 { "plan", hasPlan ? r["PlanName"] as string : null }, { "planId", hasPlan ? r["PlanId"] : null }, { "planEndsAt", ends.HasValue ? ends.Value.ToString("o") : "" },
                 { "planExpired", hasPlan && ends.HasValue && ends.Value < DateTime.UtcNow },
@@ -1352,7 +1353,7 @@ FROM dbo.Stores s", "@fb", MetaApp.Fb, "@ig", MetaApp.Ig))
         }
 
         const string StoreSelect = @"SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.Status, s.IsAdmin, s.MonthlyTokenLimit, s.PlanId, s.PlanName, s.PlanEndsAt, s.CreatedAt,
-  s.ShopifyDomain, s.ShopifyShop, s.AllowedOrigins, s.BubbleStyle, s.BrandColor, s.OwnerPhone, s.ParentId, s.TrialAt, (SELECT p.Name FROM dbo.Stores p WHERE p.Id = s.ParentId) AS ParentName,
+  s.ShopifyDomain, s.ShopifyShop, s.AllowedOrigins, s.BubbleStyle, s.BrandColor, s.OwnerPhone, s.PausedAt, s.PausedBy, s.PauseWhy, s.ParentId, s.TrialAt, (SELECT p.Name FROM dbo.Stores p WHERE p.Id = s.ParentId) AS ParentName,
   ISNULL(u.Messages,0) AS Messages, ISNULL(u.InputTokens,0) AS I, ISNULL(u.CacheReadTokens,0) AS CR, ISNULL(u.CacheWriteTokens,0) AS CW, ISNULL(u.OutputTokens,0) AS O,
   (SELECT ISNULL(SUM(CAST(LEN(k.Content) AS BIGINT)),0) FROM dbo.KnowledgeItems k WHERE k.StoreId = s.Id) AS Chars,
   (SELECT COUNT(*) FROM dbo.Tickets t WHERE t.StoreId = s.Id AND t.Status = 'open') AS OpenTickets
@@ -1451,7 +1452,7 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
                 if (other != null && other.Id != id.Value) { Web.Error(res, 409, "email_taken", "الإيميل ده عليه حساب تاني."); return; }
                 sets.Add("OwnerEmail=@email"); ps.Add("@email"); ps.Add(v);
             }
-            if (b.ContainsKey("status")) { var v = Web.Str(b, "status", 20); if (v != "active" && v != "suspended") { Web.Error(res, 400, "bad_status"); return; } sets.Add("Status=@st"); ps.Add("@st"); ps.Add(v); }
+            if (b.ContainsKey("status")) { var v = Web.Str(b, "status", 20); if (v != "active" && v != "suspended") { Web.Error(res, 400, "bad_status"); return; } sets.Add("Status=@st"); ps.Add("@st"); ps.Add(v); sets.Add(v == "active" ? "PausedAt=NULL, PausedBy=NULL, PauseWhy=NULL" : "PausedAt=ISNULL(PausedAt, SYSUTCDATETIME()), PausedBy=ISNULL(PausedBy, 'admin')"); }
             if (b.ContainsKey("limitUsd"))
             {
                 var v = DecOf(b, "limitUsd");
@@ -1468,6 +1469,7 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             {
                 ps.Add("@id"); ps.Add(id.Value);
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET " + string.Join(", ", sets) + " WHERE Id=@id", ps.ToArray())) cmd.ExecuteNonQuery();
+                if (b.ContainsKey("status")) { var st = Db.StoreById(c, id.Value); if (st != null) ChatLook.Forget(st.Slug); }
             }
             Web.Json(res, 200, new { ok = true });
         }
