@@ -967,9 +967,38 @@ ELSE
         // steps aside (the assistant, the WhatsApp sign-up's questions, «اكتبلي سؤالك» for a sticker)
         internal static bool OwnerPaused(SqlConnection c, int storeId, string chatKey, int line)
         {
-            using (var cmd = Db.Cmd(c, @"SELECT COUNT(*) FROM dbo.WaMessages WHERE StoreId=@s AND ChatId=@c AND Line=@l AND FromCustomer=0 AND MsgId LIKE 'owner:%'
-                AND CreatedAt > DATEADD(MINUTE,-@m,SYSUTCDATETIME())", "@s", storeId, "@c", chatKey, "@l", line, "@m", PauseMinutes))
+            // a hidden-number chat ("…@lid"): the owner's own messages from the phone may come under the real number (2026-12-09,
+            // the user: «لما برد على التاجر الاقي البوت يبعت تاني»: the customer came as 2586…@lid, the owner's replies as 2015…)
+            string alt = KnownPhone(storeId, line, chatKey) ?? chatKey;
+            using (var cmd = Db.Cmd(c, @"SELECT COUNT(*) FROM dbo.WaMessages WHERE StoreId=@s AND ChatId IN (@c, @p) AND Line=@l AND FromCustomer=0 AND MsgId LIKE 'owner:%'
+                AND CreatedAt > DATEADD(MINUTE,-@m,SYSUTCDATETIME())", "@s", storeId, "@c", chatKey, "@p", alt, "@l", line, "@m", PauseMinutes))
                 return (int)cmd.ExecuteScalar() > 0;
+        }
+
+        // the real number behind a hidden "…@lid" chat, asked of WhatsApp once (Reply asks before it reads the chat; a number found is
+        // kept 12 hours, none found 10 minutes) and read from here by OwnerPaused
+        static readonly ConcurrentDictionary<string, KeyValuePair<string, DateTime>> lidPhones = new ConcurrentDictionary<string, KeyValuePair<string, DateTime>>();
+        static bool IsLid(string chatKey) { return chatKey != null && chatKey.EndsWith("@lid", StringComparison.OrdinalIgnoreCase); }
+        internal static string KnownPhone(int storeId, int line, string chatKey)
+        {
+            KeyValuePair<string, DateTime> v;
+            return IsLid(chatKey) && lidPhones.TryGetValue(storeId + "|" + line + "|" + chatKey, out v) ? v.Key : null;
+        }
+        internal static async Task LearnPhone(int storeId, int line, string chatKey)
+        {
+            if (!IsLid(chatKey)) return;
+            string k = storeId + "|" + line + "|" + chatKey; KeyValuePair<string, DateTime> v;
+            if (lidPhones.TryGetValue(k, out v) && v.Value > DateTime.UtcNow) return;
+            string phone = null;
+            try
+            {
+                string token, inst;
+                using (var c = Db.Open()) { var s = Db.StoreById(c, storeId); if (s == null) return; token = WaAccount.Token(c, s); inst = WaLines.InstanceOf(c, s, line); }
+                if (token != null && !string.IsNullOrEmpty(inst)) phone = await Wapilot.LidPhone(token, inst, chatKey.Substring(0, chatKey.Length - 4));
+            }
+            catch (Exception ex) { Log.Error(ex); }
+            if (lidPhones.Count > 20000) lidPhones.Clear();
+            lidPhones[k] = new KeyValuePair<string, DateTime>(phone, DateTime.UtcNow.Add(phone != null ? TimeSpan.FromHours(12) : TimeSpan.FromMinutes(10)));
         }
         const string PausedWhy = "صاحب الرقم رد بنفسه في آخر 15 دقيقة، فالمساعد سايبله المحادثة";
 
@@ -989,6 +1018,7 @@ ELSE
                 // (Claude writes) -> save -> (Wapilot sends) -> status. A reply takes seconds, and holding one connection for all of
                 // it let many chats at once empty the connection pool and stop the whole site.
                 List<Row> rows; StoreInfo s; string token, pending, from; List<ChatHandler.ExtraTool> extra; bool ownStore; string nd = null;
+                await LearnPhone(storeId, line, chatKey);   // a hidden-number chat: the owner may be answering it under the real number
                 using (var c = Db.Open())
                 {
                     rows = new List<Row>();
@@ -1002,7 +1032,7 @@ ELSE
                     // the owner (or whoever holds this number) is talking to this customer themselves
                     // «🩺 مشاكل الواتساب» (WaTrace.cs): why there's no answer
                     Action<string, string> why = (o, d) => WaTrace.Add(c, storeId, line, chatKey, null, null, o, d);
-                    if (rows.Any(x => x.Owner && x.At > DateTime.UtcNow.AddMinutes(-PauseMinutes))) { why("owner_paused", "صاحب الرقم رد بنفسه في آخر " + PauseMinutes + " دقيقة، فالمساعد سايبله المحادثة"); return; }
+                    if (rows.Any(x => x.Owner && x.At > DateTime.UtcNow.AddMinutes(-PauseMinutes)) || KnownPhone(storeId, line, chatKey) != null && OwnerPaused(c, storeId, chatKey, line)) { why("owner_paused", "صاحب الرقم رد بنفسه في آخر " + PauseMinutes + " دقيقة، فالمساعد سايبله المحادثة"); return; }
                     if (Inbox.Quiet(c, storeId, Inbox.WaChan(line), chatKey)) { why("bot_quiet", "«🤖 المساعد ساكت هنا» متشغّلة في «محادثاتي» للمحادثة دي"); return; }   // «وقّف المساعد هنا» in SellyChat
                     // another bot on the other side (BotLoop.cs): stop here before two bots spend the month's balance on each other
                     var loop = BotLoop.Seen(rows.Select(x => new BotLoop.Msg { Customer = x.Customer, Owner = x.Owner, Body = x.Body, At = x.At }).ToList(), DateTime.UtcNow);
