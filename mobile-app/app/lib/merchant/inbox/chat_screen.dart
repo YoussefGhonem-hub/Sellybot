@@ -225,6 +225,9 @@ class _ChatState extends State<_Chat> with InboxPolling {
     return _act('bot', {'off': off}, off ? '🤖 المساعد مش هيرد في المحادثة دي لحد ما ترجّعه' : '🤖 المساعد رجع يرد هنا');
   }
 
+  /// «خلّي المساعد يرد دلوقتي»: the pause after an answer by hand ends now, and the assistant answers what the customer wrote last
+  Future<void> _resume() => _act('resume', {}, '🤖 تمام، المساعد هيرد على الزبون ده خلال ثواني');
+
   Future<void> _status() {
     final done = info?.s('status') != 'done';
     return _act('status', {'status': done ? 'done' : 'open'}, done ? '✓ اتنقلت لـ «خلصت»' : 'رجعت مفتوحة');
@@ -358,6 +361,7 @@ class _ChatState extends State<_Chat> with InboxPolling {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           ?_ords(context),
           ?_crm(context),
+          ?_pause(context, c),
           Expanded(child: _thread(context)),
           _composer(context, c),
         ]),
@@ -379,6 +383,25 @@ class _ChatState extends State<_Chat> with InboxPolling {
         _ActPill(off ? '🤖 المساعد ساكت هنا' : '🤖 المساعد بيرد', busy: acting == 'bot', tone: off ? s.warn : null, onTap: _bot,
             tip: off ? 'دوس عشان المساعد يرجع يرد في المحادثة دي' : 'دوس عشان المساعد يسكت في المحادثة دي لحد ما ترجّعه'),
         _ActPill(done ? '↩️ افتحها تاني' : '✓ خلصت', busy: acting == 'status', tone: done ? null : s.ok, onTap: _status),
+      ]),
+    );
+  }
+
+  /// the customer wrote last and the owner answered by hand a moment ago: the assistant is staying out until then (inbox.html pauseBar)
+  Widget? _pause(BuildContext context, Json c) {
+    if (c.b('botOff') || c.s('pausedUntil').isEmpty) return null;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? const Color(0xFFF3C977) : const Color(0xFF8A5200);
+    return Container(
+      color: dark ? const Color(0xFF3A2C12) : const Color(0xFFFFF1D6),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('🤫 المساعد ساكت في المحادثة دي لحد ${clock(c.s('pausedUntil'))} لأنك (أو حد من الفريق) رديت على الزبون بنفسك، وهو كاتب ومستنّي.', style: TextStyle(fontSize: 13, height: 1.5, color: ink)),
+        const SizedBox(height: 6),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FilledButton.tonal(onPressed: acting == 'resume' ? null : _resume, child: const Text('🤖 خلّي المساعد يرد دلوقتي')),
+        ),
       ]),
     );
   }

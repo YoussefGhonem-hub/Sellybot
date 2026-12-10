@@ -122,6 +122,49 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
             { var v = cmd.ExecuteScalar(); return v is bool && (bool)v; }
         }
 
+        // «🤫 المساعد ساكت لحد…» (2026-12-10: a merchant testing his own assistant answered the tester by hand, and the assistant stayed out for
+        // WhatsAppBot.PauseMinutes with nothing on screen saying so). The owner's messages older than this moment don't keep it quiet:
+        // the later of "PauseMinutes ago" and the chat's «خلّي المساعد يرد دلوقتي» (InboxChats.ResumedAt). Every Reply asks it.
+        public static DateTime PauseFrom(SqlConnection c, int storeId, string chan, string chat)
+        {
+            var from = DateTime.UtcNow.AddMinutes(-WhatsAppBot.PauseMinutes);
+            using (var cmd = Db.Cmd(c, "SELECT ResumedAt FROM dbo.InboxChats WHERE StoreId=@s AND Chan=@ch AND ChatId=@c", "@s", storeId, "@ch", chan, "@c", chat))
+            {
+                var v = cmd.ExecuteScalar() as DateTime?;
+                if (v.HasValue) { var r = DateTime.SpecifyKind(v.Value, DateTimeKind.Utc); if (r > from) from = r; }
+            }
+            return from;
+        }
+
+        // when the assistant may answer this chat again, if the owner / the team answered it by hand a moment ago; null = not paused
+        public static DateTime? PausedUntil(SqlConnection c, int storeId, string chan, string chat)
+        {
+            int line; bool wa = IsWa(chan, out line);
+            string alt = wa ? WhatsAppBot.KnownPhone(storeId, line, chat) ?? chat : chat;   // a hidden-number chat: the owner may answer under the real number
+            using (var cmd = Db.Cmd(c, "SELECT MAX(CreatedAt) FROM dbo." + (wa ? "WaMessages" : "MetaMessages") + " WHERE StoreId=@s AND ChatId IN (@c, @p) AND " + (wa ? "Line=@l" : "Channel=@ch") +
+                " AND FromCustomer=0 AND MsgId LIKE 'owner:%' AND CreatedAt > @f", "@s", storeId, "@c", chat, "@p", alt, "@l", line, "@ch", chan, "@f", PauseFrom(c, storeId, chan, chat)))
+            {
+                var v = cmd.ExecuteScalar() as DateTime?;
+                if (!v.HasValue) return null;
+                var until = DateTime.SpecifyKind(v.Value, DateTimeKind.Utc).AddMinutes(WhatsAppBot.PauseMinutes);
+                return until > DateTime.UtcNow ? until : (DateTime?)null;
+            }
+        }
+
+        // «خلّي المساعد يرد دلوقتي»: the pause is over (ResumedAt), and the assistant answers what the customer wrote last, if nobody has since
+        public static void AnswerNow(SqlConnection c, StoreInfo s, string chan, string chat)
+        {
+            int line; bool wa = IsWa(chan, out line); long id = 0; bool customer = false;
+            using (var cmd = Db.Cmd(c, "SELECT TOP 1 Id, FromCustomer FROM dbo." + (wa ? "WaMessages" : "MetaMessages") + " WHERE StoreId=@s AND ChatId=@c AND " + (wa ? "Line=@l" : "Channel=@ch") + " ORDER BY Id DESC",
+                "@s", s.Id, "@c", chat, "@l", line, "@ch", chan))
+            using (var r = cmd.ExecuteReader()) if (r.Read()) { id = (long)r["Id"]; customer = (bool)r["FromCustomer"]; }
+            if (id == 0 || !customer) return;
+            int sid = s.Id;
+            if (wa) { string jid = WaChat.Digits(chat) != null ? WaChat.Digits(chat) + "@c.us" : chat; HostingEnvironment.QueueBackgroundWorkItem(ct => WhatsAppBot.Reply(sid, chat, jid, id, line, ct)); }
+            else if (chan == Tg.Ch) HostingEnvironment.QueueBackgroundWorkItem(ct => TgBot.Reply(sid, chat, id, ct));
+            else HostingEnvironment.QueueBackgroundWorkItem(ct => MetaBot.Reply(sid, chan, chat, id, ct));
+        }
+
         // The channel's echo of a picture sent from here comes back without words: ours if one went to this chat in the last 2 minutes
         public static bool SentPicture(SqlConnection c, int storeId, string chan, string chat)
         {
@@ -263,14 +306,14 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
         public class Chat
         {
             public string Chan, ChatId, Name, Profile, LastText; public int LastFrom, Unread; public int? Assigned; public bool BotOff, Needs; public string Status;
-            public DateTime LastAt; public DateTime? LastCustomerAt;
+            public DateTime LastAt; public DateTime? LastCustomerAt, ResumedAt;
         }
 
         static Chat ReadChat(SqlDataReader r)
         {
             return new Chat { Chan = (string)r["Chan"], ChatId = (string)r["ChatId"], Name = r["Name"] as string, Profile = r["ProfileName"] as string, LastText = r["LastText"] as string, LastFrom = Convert.ToInt32(r["LastFrom"]),
                 Unread = (int)r["Unread"], Assigned = r["AssignedTo"] as int?, BotOff = (bool)r["BotOff"], Needs = (bool)r["NeedsHuman"], Status = (string)r["Status"],
-                LastAt = (DateTime)r["LastAt"], LastCustomerAt = r["LastCustomerAt"] as DateTime? };
+                LastAt = (DateTime)r["LastAt"], LastCustomerAt = r["LastCustomerAt"] as DateTime?, ResumedAt = r["ResumedAt"] as DateTime? };
         }
 
         public static Chat One(SqlConnection c, int storeId, string chan, string chat)
@@ -470,6 +513,8 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
                 { "last", x.LastText ?? "" }, { "lastFrom", x.LastFrom }, { "at", Iso(x.LastAt) }, { "unread", x.Unread }, { "status", x.Status },
                 { "assigned", x.Assigned }, { "assignedName", x.Assigned.HasValue && names.ContainsKey(x.Assigned.Value) ? names[x.Assigned.Value] : null },
                 { "botOff", x.BotOff }, { "needs", x.Needs } };
+            // the customer wrote last and the owner answered by hand a moment ago: the assistant is staying out until then (2026-12-10)
+            if (x.LastFrom == 1 && !x.BotOff) { var until = PausedUntil(c, s.Id, x.Chan, x.ChatId); d["pausedUntil"] = until.HasValue ? Iso(until.Value) : null; }
             // Messenger and Instagram take answers for 24 hours after the customer's last message
             if (x.Chan == MetaApp.Fb || x.Chan == MetaApp.Ig) d["window"] = x.LastCustomerAt.HasValue ? (object)Iso(x.LastCustomerAt.Value.AddHours(24)) : null;
             return d;
@@ -892,7 +937,7 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
                     Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "chan", chan }, { "chat", chat } });
                     return;
                 }
-                if (action == "note" || action == "assign" || action == "status" || action == "bot" || action == "read")
+                if (action == "note" || action == "assign" || action == "status" || action == "bot" || action == "read" || action == "resume")
                 {
                     string chan = Chan(req, body), chat = ChatId(req, body);
                     if (Inbox.One(c, s.Id, chan, chat) == null) { Web.Error(res, 404, "not_found", "المحادثة دي مش موجودة."); return; }
@@ -911,9 +956,11 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
                     }
                     else if (action == "status") { sql = "Status=@v, NeedsHuman=CASE WHEN @v='done' THEN 0 ELSE NeedsHuman END, Unread=CASE WHEN @v='done' THEN 0 ELSE Unread END"; v = Web.Str(body, "status", 10) == "done" ? "done" : "open"; }
                     else if (action == "bot") { object off; sql = "BotOff=@v"; v = body.TryGetValue("off", out off) && off is bool && (bool)off; }
+                    else if (action == "resume") { sql = "ResumedAt=SYSUTCDATETIME()"; }   // «خلّي المساعد يرد دلوقتي»
                     else { sql = "Unread=0"; }
                     if (sql != null)
                         using (var cmd = Db.Cmd(c, "UPDATE dbo.InboxChats SET " + sql + " WHERE StoreId=@s AND Chan=@ch AND ChatId=@c", "@v", v ?? DBNull.Value, "@s", s.Id, "@ch", chan, "@c", chat)) cmd.ExecuteNonQuery();
+                    if (action == "resume") Inbox.AnswerNow(c, s, chan, chat);
                     var names = Inbox.Names(c, s.Id);
                     Web.Json(res, 200, new { chat = Inbox.ChatJson(c, s, Inbox.One(c, s.Id, chan, chat), names) });
                     return;

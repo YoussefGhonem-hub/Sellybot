@@ -1253,6 +1253,8 @@ BEGIN
 END
 -- the name the customer's own WhatsApp shows (push_name from the bridge): «محادثاتي» and «❓ أسئلة المساعد ماعرفش يرد عليها» (2026-12-07)
 IF COL_LENGTH('dbo.InboxChats', 'ProfileName') IS NULL ALTER TABLE dbo.InboxChats ADD ProfileName NVARCHAR(100) NULL;
+-- «خلّي المساعد يرد دلوقتي» (2026-12-10): the owner's messages before this moment no longer keep the assistant quiet in that chat
+IF COL_LENGTH('dbo.InboxChats', 'ResumedAt') IS NULL ALTER TABLE dbo.InboxChats ADD ResumedAt DATETIME2 NULL;
 IF OBJECT_ID('dbo.InboxStaff') IS NULL
 BEGIN
   CREATE TABLE dbo.InboxStaff(Id INT IDENTITY(1,1) PRIMARY KEY, StoreId INT NOT NULL REFERENCES dbo.Stores(Id) ON DELETE CASCADE,

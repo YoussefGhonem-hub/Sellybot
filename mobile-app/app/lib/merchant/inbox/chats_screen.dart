@@ -496,7 +496,7 @@ class _ChatCard extends StatelessWidget {
     final assigned = c['assigned'];
     final tags = <Widget>[
       if (c.b('needs')) Pill('🙋 محتاج حد', color: s.warn),
-      if (c.b('botOff')) const Pill('🤖 ساكت'),
+      if (c.b('botOff')) const Pill('🤖 ساكت') else if (c.s('pausedUntil').isNotEmpty) Pill('🤫 المساعد ساكت لحد ${clock(c.s('pausedUntil'))}', color: s.warn),
       if (c.s('assignedName').isNotEmpty) Pill('👤 ${assigned is num && assigned.toInt() == InboxWho.id ? 'معاك' : c.s('assignedName')}'),
     ];
     return InkWell(

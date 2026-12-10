@@ -186,6 +186,9 @@
   .send svg{width:20px;height:20px;transform:scaleX(-1)}
   .warnbar{font-size:13px;border-radius:10px;padding:8px 12px;margin-bottom:8px;background:#fff1d6;color:#8a5200}
   :root[data-theme=dark] .warnbar{background:#3a2c12;color:#f3c977}
+  .pausebar{flex:none;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 14px;background:#fff1d6;border-bottom:1px solid #f0d29a;color:#8a5200;font-size:13px}
+  .pausebar span{flex:1 1 240px;min-width:0;line-height:1.6}
+  :root[data-theme=dark] .pausebar{background:#3a2c12;border-color:#6d5320;color:#f3c977}
   .imgprev{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:13px;color:var(--muted)}
   .imgprev img{height:56px;border-radius:8px}
   .snips{max-height:220px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--card)}
@@ -283,6 +286,7 @@
         </div>
         <div class="ords" id="ords" hidden></div>
         <div class="crmb" id="crmBox" hidden></div>
+        <div class="pausebar" id="pauseBar" hidden><span id="pauseTx"></span><button class="btn sm" id="resumeBtn" type="button">🤖 خلّي المساعد يرد دلوقتي</button></div>
         <div class="msgs" id="msgs" aria-live="polite"></div>
         <div class="composer" id="composer">
           <div class="cmp-tabs"><button type="button" id="modeReply" class="on">💬 رد للزبون</button><button type="button" id="modeNote">📝 ملاحظة للفريق</button></div>
@@ -441,6 +445,7 @@
       var tags = el("div", "tags");
       if (c.needs) tags.appendChild(el("span", "tag warn", "🙋 محتاج حد"));
       if (c.botOff) tags.appendChild(el("span", "tag", "🤖 ساكت"));
+      else if (c.pausedUntil) tags.appendChild(el("span", "tag warn", "🤫 المساعد ساكت لحد " + hhmm(c.pausedUntil)));   // someone answered by hand: the assistant stays out for a while
       if (c.assignedName) tags.appendChild(el("span", "tag", "👤 " + (c.assigned === me.id ? "معاك" : c.assignedName)));
       if (tags.childNodes.length) b.appendChild(tags);
       it.appendChild(b);
@@ -583,6 +588,9 @@
     // the customer's file in «زبايني»: by number, or a Messenger customer by his id (#customers/fb:<psid>)
     var fbKey = c.chan === "fb" && /^\d{5,25}$/.test(String(c.chat || "")) ? "fb:" + c.chat : null;
     $("crmLink").hidden = !(me.owner && !me.admin && (c.phone || fbKey)); if (c.phone || fbKey) $("crmLink").href = "dashboard.html#customers/" + (c.phone || fbKey);
+    // the customer wrote last and the owner answered by hand a moment ago: the assistant is staying out, and why (2026-12-10)
+    $("pauseBar").hidden = !c.pausedUntil;
+    if (c.pausedUntil) $("pauseTx").textContent = "🤫 المساعد ساكت في المحادثة دي لحد " + hhmm(c.pausedUntil) + " لأنك (أو حد من الفريق) رديت على الزبون بنفسك، وهو كاتب ومستنّي. دوس الزرار لو عايز المساعد يرد عليه دلوقتي.";
     var w = $("winWarn"); w.hidden = true;
     if (c.window !== undefined) {
       var left = c.window ? (new Date(c.window) - Date.now()) / 3600000 : -1;
@@ -656,6 +664,7 @@
   }
   $("assignSel").onchange = function () { var v = +this.value; act("assign", { to: v }, v < 0 ? "المحادثة مش مع حد" : "اتنقلت ✓"); };
   $("botBtn").onclick = function () { var off = !cur.info.botOff; act("bot", { off: off }, off ? "🤖 المساعد مش هيرد في المحادثة دي لحد ما ترجّعه" : "🤖 المساعد رجع يرد هنا"); };
+  $("resumeBtn").onclick = function () { act("resume", {}, "🤖 تمام، المساعد هيرد على الزبون ده خلال ثواني"); };
   $("doneBtn").onclick = function () { var done = cur.info.status !== "done"; act("status", { status: done ? "done" : "open" }, done ? "✓ اتنقلت لـ «خلصت»" : "رجعت مفتوحة"); };
 
   // ---------- writing ----------

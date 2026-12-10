@@ -971,7 +971,7 @@ ELSE
             // the user: «لما برد على التاجر الاقي البوت يبعت تاني»: the customer came as 2586…@lid, the owner's replies as 2015…)
             string alt = KnownPhone(storeId, line, chatKey) ?? chatKey;
             using (var cmd = Db.Cmd(c, @"SELECT COUNT(*) FROM dbo.WaMessages WHERE StoreId=@s AND ChatId IN (@c, @p) AND Line=@l AND FromCustomer=0 AND MsgId LIKE 'owner:%'
-                AND CreatedAt > DATEADD(MINUTE,-@m,SYSUTCDATETIME())", "@s", storeId, "@c", chatKey, "@p", alt, "@l", line, "@m", PauseMinutes))
+                AND CreatedAt > @f", "@s", storeId, "@c", chatKey, "@p", alt, "@l", line, "@f", Inbox.PauseFrom(c, storeId, Inbox.WaChan(line), chatKey)))
                 return (int)cmd.ExecuteScalar() > 0;
         }
 
@@ -1032,7 +1032,8 @@ ELSE
                     // the owner (or whoever holds this number) is talking to this customer themselves
                     // «🩺 مشاكل الواتساب» (WaTrace.cs): why there's no answer
                     Action<string, string> why = (o, d) => WaTrace.Add(c, storeId, line, chatKey, null, null, o, d);
-                    if (rows.Any(x => x.Owner && x.At > DateTime.UtcNow.AddMinutes(-PauseMinutes)) || KnownPhone(storeId, line, chatKey) != null && OwnerPaused(c, storeId, chatKey, line)) { why("owner_paused", "صاحب الرقم رد بنفسه في آخر " + PauseMinutes + " دقيقة، فالمساعد سايبله المحادثة"); return; }
+                    var pauseFrom = Inbox.PauseFrom(c, storeId, Inbox.WaChan(line), chatKey);   // «خلّي المساعد يرد دلوقتي» ends the pause early
+                    if (rows.Any(x => x.Owner && x.At > pauseFrom) || KnownPhone(storeId, line, chatKey) != null && OwnerPaused(c, storeId, chatKey, line)) { why("owner_paused", "صاحب الرقم رد بنفسه في آخر " + PauseMinutes + " دقيقة، فالمساعد سايبله المحادثة"); return; }
                     if (Inbox.Quiet(c, storeId, Inbox.WaChan(line), chatKey)) { why("bot_quiet", "«🤖 المساعد ساكت هنا» متشغّلة في «محادثاتي» للمحادثة دي"); return; }   // «وقّف المساعد هنا» in SellyChat
                     // another bot on the other side (BotLoop.cs): stop here before two bots spend the month's balance on each other
                     var loop = BotLoop.Seen(rows.Select(x => new BotLoop.Msg { Customer = x.Customer, Owner = x.Owner, Body = x.Body, At = x.At }).ToList(), DateTime.UtcNow);
