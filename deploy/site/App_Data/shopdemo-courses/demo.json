@@ -1,0 +1,2246 @@
+{
+ "about": "«حصّة»'s sample store (demo-courses.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"courses\". Pictures: Wikimedia Commons, CC0 only (each one's page in credits); p<key> is the photo in the template's ink duotone with the level written on it, p<key>-2 the photo itself. Prices in EGP. o = options (attendance, schedule), x = the template's own fields (meta extras: level, attendance, duration, lessons, start + repeat, seats, instalments, what you learn, the plan, who it's for, the teacher, questions).",
+ "name": [
+  "أكاديمية لسان",
+  "Lisan Academy"
+ ],
+ "biz": "courses",
+ "template": "hessa",
+ "mode": "light",
+ "opts": {
+  "hessa.quiz": true,
+  "hessa.trial": true,
+  "hessa.nums": true,
+  "hessa.steps": true,
+  "hessa.teachers": true,
+  "hessa.faq": true,
+  "hessa.students": 4800,
+  "hessa.quizT": [
+   "اعرف مستواك في الإنجليزي",
+   "Find your English level"
+  ]
+ },
+ "settings": {
+  "contact": {
+   "address": "مدينة نصر، القاهرة",
+   "hours": "كل يوم من 10 الصبح لـ 10 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 0,
+   "freeOver": 0,
+   "days": ""
+  }
+ },
+ "about_text": [
+  "«أكاديمية لسان» أكاديمية تجريبية من Sellybot لكورسات اللغات والمهارات، عشان تشوف شكل قالب «حصّة» قبل ما تختاره. الحجز هنا مش بيتسجّل.",
+  "Lisan Academy is a sample academy by Sellybot (languages and skills), so you can see the Hessa template before you choose it. Bookings here aren't kept."
+ ],
+ "ann": [
+  "دفعات يناير بدأت تتحجز · أول حصة تجريبية ببلاش",
+  "January groups are open · The first trial lesson is free"
+ ],
+ "slides": [
+  {
+   "im": "hhessa",
+   "t": [
+    "اتكلّم إنجليزي بثقة في 8 أسابيع",
+    "Speak English with confidence in 8 weeks"
+   ],
+   "x": [
+    "كورسات لغات أونلاين وفي المركز",
+    "Language courses online and in the centre"
+   ],
+   "b": [
+    "شوف الكورسات",
+    "See the courses"
+   ],
+   "l": "all"
+  },
+  {
+   "im": "hslide2",
+   "t": [
+    "ألماني وفرنساوي وإسباني من الصفر",
+    "German, French and Spanish from zero"
+   ],
+   "x": [
+    "لغة تانية = فرص أكتر",
+    "Another language, more chances"
+   ],
+   "b": [
+    "اللغات الأوروبية",
+    "European languages"
+   ],
+   "l": "eu"
+  }
+ ],
+ "cats": [
+  {
+   "k": "en",
+   "n": [
+    "الإنجليزي",
+    "English"
+   ],
+   "d": [
+    "من أول الحروف لحد C1 والامتحانات الدولية.",
+    "From the first words to C1 and international exams."
+   ],
+   "im": "cen"
+  },
+  {
+   "k": "eu",
+   "n": [
+    "لغات أوروبية",
+    "European languages"
+   ],
+   "d": [
+    "ألماني وفرنساوي وإسباني من الصفر.",
+    "German, French and Spanish from zero."
+   ],
+   "im": "ceu"
+  },
+  {
+   "k": "kids",
+   "n": [
+    "للأطفال",
+    "For kids"
+   ],
+   "d": [
+    "إنجليزي للأطفال بالقصص واللعب.",
+    "English for children through stories and play."
+   ],
+   "im": "ckids"
+  },
+  {
+   "k": "skills",
+   "n": [
+    "مهارات الشغل",
+    "Work skills"
+   ],
+   "d": [
+    "إكسل وتصميم جرافيك عملي.",
+    "Practical spreadsheets and graphic design."
+   ],
+   "im": "cskills"
+  }
+ ],
+ "products": [
+  {
+   "s": "english-a1",
+   "c": "en",
+   "n": [
+    "إنجليزي A1 · من الصفر",
+    "English A1 · Starter"
+   ],
+   "pr": 1800,
+   "old": 2200,
+   "o": [
+    {
+     "n": [
+      "الحضور",
+      "Attendance"
+     ],
+     "v": [
+      [
+       "أونلاين",
+       "Online"
+      ],
+      [
+       "في المركز",
+       "In the centre"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الميعاد",
+      "Schedule"
+     ],
+     "v": [
+      [
+       "سبت وتلات 7م",
+       "Sat & Tue 7pm"
+      ],
+      [
+       "حد وأربع 8م",
+       "Sun & Wed 8pm"
+      ],
+      [
+       "جمعة 11ص (مكثّف)",
+       "Fri 11am (intensive)"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pen-a1",
+    "pen-a1-2"
+   ],
+   "sd": 230,
+   "age": 60,
+   "feat": true,
+   "x": {
+    "teach": [
+     "أ. منى رشدي",
+     "Ms. Mona Roshdy"
+    ],
+    "bio": [
+     "مدرّسة إنجليزي من 12 سنة، معاها CELTA وبتحب تخلّي الطالب يتكلم من أول حصة.",
+     "An English teacher for 12 years with CELTA, who gets students speaking from the first lesson."
+    ],
+    "lvl": "a1",
+    "mode": "both",
+    "dur": [
+     "8 أسابيع",
+     "8 weeks"
+    ],
+    "les": 16,
+    "hrs": 24,
+    "start": "2026-12-19",
+    "every": "m",
+    "seats": 5,
+    "inst": 3,
+    "cert": true,
+    "sub": [
+     "من الصفر لحد ما تعرّف بنفسك وتسأل وتجاوب في مواقف كل يوم.",
+     "From zero to introducing yourself and handling everyday situations."
+    ],
+    "learn": [
+     {
+      "t": "تعرّف بنفسك وبشغلك وعيلتك",
+      "te": "Introduce yourself, your work and family"
+     },
+     {
+      "t": "تسأل عن الطريق والأسعار والمواعيد",
+      "te": "Ask for directions, prices and times"
+     },
+     {
+      "t": "300 كلمة من أكتر الكلمات استخدامًا",
+      "te": "The 300 most used words"
+     },
+     {
+      "t": "المضارع البسيط والفعل to be",
+      "te": "The present simple and to be"
+     },
+     {
+      "t": "تقرا رسالة قصيرة وتكتب رد",
+      "te": "Read a short message and reply"
+     },
+     {
+      "t": "تنطق الحروف والأصوات صح",
+      "te": "Pronounce the sounds right"
+     }
+    ],
+    "plan": [
+     {
+      "w": "الأسبوع 1",
+      "t": "الحروف والأصوات والتحيات",
+      "d": "نطق الحروف، أرقام من 1 لـ 100، إزاي تسلّم وتعرّف بنفسك.",
+      "te": "Sounds, letters and greetings",
+      "de": "Letters, numbers to 100, greetings and introductions."
+     },
+     {
+      "w": "الأسبوع 2",
+      "t": "أنا وعيلتي",
+      "d": "to be، الضمائر، أفراد العيلة والوظايف.",
+      "te": "Me and my family",
+      "de": "To be, pronouns, family and jobs."
+     },
+     {
+      "w": "الأسبوع 3",
+      "t": "يومي",
+      "d": "المضارع البسيط، الساعة، الروتين اليومي.",
+      "te": "My day",
+      "de": "Present simple, telling the time, daily routine."
+     },
+     {
+      "w": "الأسبوع 4",
+      "t": "في السوق",
+      "d": "الأسعار، some و any، الأكل والشرب.",
+      "te": "At the market",
+      "de": "Prices, some/any, food and drink."
+     },
+     {
+      "w": "الأسبوع 5",
+      "t": "في المدينة",
+      "d": "الأماكن، there is / there are، الطريق.",
+      "te": "In the city",
+      "de": "Places, there is/are, directions."
+     },
+     {
+      "w": "الأسبوع 6",
+      "t": "بحب وبكره",
+      "d": "like + ing، الهوايات، الأسئلة.",
+      "te": "Likes and dislikes",
+      "de": "Like + ing, hobbies, questions."
+     },
+     {
+      "w": "الأسبوع 7",
+      "t": "اللي حصل امبارح",
+      "d": "مقدمة للماضي البسيط.",
+      "te": "Yesterday",
+      "de": "An introduction to the past simple."
+     },
+     {
+      "w": "الأسبوع 8",
+      "t": "مراجعة ومحادثة",
+      "d": "مواقف كاملة وامتحان آخر المستوى.",
+      "te": "Review and speaking",
+      "de": "Full role plays and the end-of-level test."
+     }
+    ],
+    "who": [
+     {
+      "t": "اللي بيبدأ الإنجليزي من الأول خالص",
+      "te": "Complete beginners"
+     },
+     {
+      "t": "اللي درس زمان ونسي كل حاجة",
+      "te": "People who studied long ago and forgot it all"
+     },
+     {
+      "t": "الكبار اللي محتاجين أساس للشغل أو السفر",
+      "te": "Adults who need a base for work or travel"
+     }
+    ],
+    "faq": [
+     {
+      "q": "لو فاتتني حصة؟",
+      "a": "كل الحصص بتتسجّل للأونلاين، وفي المركز تقدر تحضر الحصة مع مجموعة تانية نفس الأسبوع.",
+      "qe": "What if I miss a lesson?",
+      "ae": "Online lessons are recorded; in the centre you can join another group the same week."
+     },
+     {
+      "q": "فيه كتاب؟",
+      "a": "الكتاب والملفات بتوصلك PDF من غير فلوس زيادة.",
+      "qe": "Is there a book?",
+      "ae": "The book and handouts come as PDF at no extra cost."
+     },
+     {
+      "q": "أعرف منين إن ده مستوايا؟",
+      "a": "اعمل اختبار «اعرف مستواك»، أو احجز حصة تجريبية والمدرّس يحدد.",
+      "qe": "How do I know it's my level?",
+      "ae": "Take the «Find your level» quiz, or book a trial lesson and the teacher will place you."
+     }
+    ]
+   },
+   "d": [
+    "كورس هادي ومنظم للي بيبدأ من الأول. مجموعات صغيرة (8 طلبة بالكتير)، وكل حصة فيها كلام مش بس قواعد.\n- كتاب PDF مجاني\n- واجب قصير بعد كل حصة\n- امتحان وشهادة في الآخر",
+    "A calm, organised course for complete beginners. Small groups (8 at most), and every lesson has speaking, not just grammar.\n- Free PDF book\n- A short task after each lesson\n- A test and a certificate at the end"
+   ]
+  },
+  {
+   "s": "english-a2",
+   "c": "en",
+   "n": [
+    "إنجليزي A2 · أساسيات",
+    "English A2 · Elementary"
+   ],
+   "pr": 1900,
+   "o": [
+    {
+     "n": [
+      "الحضور",
+      "Attendance"
+     ],
+     "v": [
+      [
+       "أونلاين",
+       "Online"
+      ],
+      [
+       "في المركز",
+       "In the centre"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الميعاد",
+      "Schedule"
+     ],
+     "v": [
+      [
+       "سبت وتلات 7م",
+       "Sat & Tue 7pm"
+      ],
+      [
+       "حد وأربع 8م",
+       "Sun & Wed 8pm"
+      ],
+      [
+       "جمعة 11ص (مكثّف)",
+       "Fri 11am (intensive)"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pen-a2",
+    "pen-a2-2"
+   ],
+   "sd": 180,
+   "age": 50,
+   "x": {
+    "teach": [
+     "أ. منى رشدي",
+     "Ms. Mona Roshdy"
+    ],
+    "bio": [
+     "مدرّسة إنجليزي من 12 سنة، معاها CELTA وبتحب تخلّي الطالب يتكلم من أول حصة.",
+     "An English teacher for 12 years with CELTA, who gets students speaking from the first lesson."
+    ],
+    "lvl": "a2",
+    "mode": "both",
+    "dur": [
+     "8 أسابيع",
+     "8 weeks"
+    ],
+    "les": 16,
+    "hrs": 24,
+    "start": "2026-12-26",
+    "every": "m",
+    "inst": 3,
+    "cert": true,
+    "sub": [
+     "تحكي عن اللي حصل وخططك الجاية وتتكلم في التليفون.",
+     "Talk about the past, your plans and on the phone."
+    ],
+    "learn": [
+     {
+      "t": "الماضي البسيط والمستقبل بـ going to",
+      "te": "The past simple and going to"
+     },
+     {
+      "t": "تحكي قصة قصيرة",
+      "te": "Tell a short story"
+     },
+     {
+      "t": "تكتب إيميل بسيط",
+      "te": "Write a simple email"
+     },
+     {
+      "t": "600 كلمة جديدة",
+      "te": "600 new words"
+     }
+    ],
+    "plan": [
+     {
+      "w": "الأسبوع 1",
+      "t": "اللي عملته الإجازة",
+      "d": "الماضي البسيط، الأفعال الشاذة.",
+      "te": "My holiday",
+      "de": "Past simple and irregular verbs."
+     },
+     {
+      "w": "الأسبوع 2",
+      "t": "خطط الأسبوع",
+      "d": "going to والمواعيد.",
+      "te": "Weekly plans",
+      "de": "Going to and appointments."
+     },
+     {
+      "w": "الأسبوع 3",
+      "t": "مقارنات",
+      "d": "المقارنة والتفضيل.",
+      "te": "Comparing",
+      "de": "Comparatives and superlatives."
+     },
+     {
+      "w": "الأسبوع 4",
+      "t": "في التليفون",
+      "d": "مكالمات وطلبات بأدب.",
+      "te": "On the phone",
+      "de": "Calls and polite requests."
+     }
+    ],
+    "who": [
+     {
+      "t": "اللي خلّص A1 أو اختبار المستوى قاله A2",
+      "te": "Those who finished A1 or tested A2"
+     }
+    ],
+    "faq": [
+     {
+      "q": "لو فاتتني حصة؟",
+      "a": "كل الحصص بتتسجّل للأونلاين، وفي المركز تقدر تحضر الحصة مع مجموعة تانية نفس الأسبوع.",
+      "qe": "What if I miss a lesson?",
+      "ae": "Online lessons are recorded; in the centre you can join another group the same week."
+     },
+     {
+      "q": "فيه كتاب؟",
+      "a": "الكتاب والملفات بتوصلك PDF من غير فلوس زيادة.",
+      "qe": "Is there a book?",
+      "ae": "The book and handouts come as PDF at no extra cost."
+     },
+     {
+      "q": "أعرف منين إن ده مستوايا؟",
+      "a": "اعمل اختبار «اعرف مستواك»، أو احجز حصة تجريبية والمدرّس يحدد.",
+      "qe": "How do I know it's my level?",
+      "ae": "Take the «Find your level» quiz, or book a trial lesson and the teacher will place you."
+     }
+    ]
+   },
+   "d": [
+    "تكملة A1: بنبني على الأساس ونبدأ نتكلم بجمل أطول عن الماضي والمستقبل.",
+    "The next step after A1: longer sentences about the past and the future."
+   ]
+  },
+  {
+   "s": "english-b1",
+   "c": "en",
+   "n": [
+    "إنجليزي B1 · متوسط",
+    "English B1 · Intermediate"
+   ],
+   "pr": 2100,
+   "old": 2450,
+   "o": [
+    {
+     "n": [
+      "الحضور",
+      "Attendance"
+     ],
+     "v": [
+      [
+       "أونلاين",
+       "Online"
+      ],
+      [
+       "في المركز",
+       "In the centre"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الميعاد",
+      "Schedule"
+     ],
+     "v": [
+      [
+       "سبت وتلات 7م",
+       "Sat & Tue 7pm"
+      ],
+      [
+       "حد وأربع 8م",
+       "Sun & Wed 8pm"
+      ],
+      [
+       "جمعة 11ص (مكثّف)",
+       "Fri 11am (intensive)"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pen-b1",
+    "pen-b1-2"
+   ],
+   "sd": 260,
+   "age": 45,
+   "feat": true,
+   "x": {
+    "teach": [
+     "أ. كريم عادل",
+     "Mr. Karim Adel"
+    ],
+    "bio": [
+     "بيدرّس الإنجليزي للمستويات المتقدمة والامتحانات الدولية، وعاش 6 سنين في لندن.",
+     "Teaches advanced English and international exams; lived six years in London."
+    ],
+    "lvl": "b1",
+    "mode": "both",
+    "dur": [
+     "10 أسابيع",
+     "10 weeks"
+    ],
+    "les": 20,
+    "hrs": 30,
+    "start": "2027-01-09",
+    "every": "m",
+    "seats": 3,
+    "inst": 3,
+    "cert": true,
+    "sub": [
+     "تتكلم براحة في الشغل والسفر وتفهم أغلب اللي بتسمعه.",
+     "Speak comfortably at work and abroad, and understand most of what you hear."
+    ],
+    "learn": [
+     {
+      "t": "تشارك في نقاش وتقول رأيك",
+      "te": "Join a discussion and give your view"
+     },
+     {
+      "t": "المضارع التام والجمل الشرطية",
+      "te": "Present perfect and conditionals"
+     },
+     {
+      "t": "تكتب تقرير أو إيميل شغل",
+      "te": "Write a report or a work email"
+     },
+     {
+      "t": "تفهم فيديو أو بودكاست عادي",
+      "te": "Follow an ordinary video or podcast"
+     },
+     {
+      "t": "تقدّم نفسك في مقابلة شغل",
+      "te": "Present yourself at a job interview"
+     }
+    ],
+    "plan": [
+     {
+      "w": "الوحدة 1",
+      "t": "حياة وتجارب",
+      "d": "المضارع التام وever/never.",
+      "te": "Life experiences",
+      "de": "Present perfect, ever and never."
+     },
+     {
+      "w": "الوحدة 2",
+      "t": "الشغل",
+      "d": "إيميلات الشغل والاجتماعات.",
+      "te": "Work",
+      "de": "Work emails and meetings."
+     },
+     {
+      "w": "الوحدة 3",
+      "t": "لو…",
+      "d": "الجمل الشرطية الأولى والتانية.",
+      "te": "If…",
+      "de": "First and second conditionals."
+     },
+     {
+      "w": "الوحدة 4",
+      "t": "الأخبار",
+      "d": "المبني للمجهول وإعادة الكلام.",
+      "te": "The news",
+      "de": "Passive and reported speech."
+     },
+     {
+      "w": "الوحدة 5",
+      "t": "مقابلة شغل",
+      "d": "تمثيل مقابلة كاملة وامتحان المستوى.",
+      "te": "Job interview",
+      "de": "A full mock interview and the level test."
+     }
+    ],
+    "who": [
+     {
+      "t": "اللي بيفهم بس مش بيعرف يتكلم",
+      "te": "People who understand but can't speak yet"
+     },
+     {
+      "t": "الموظفين اللي شغلهم محتاج إنجليزي",
+      "te": "Employees whose work needs English"
+     }
+    ],
+    "faq": [
+     {
+      "q": "لو فاتتني حصة؟",
+      "a": "كل الحصص بتتسجّل للأونلاين، وفي المركز تقدر تحضر الحصة مع مجموعة تانية نفس الأسبوع.",
+      "qe": "What if I miss a lesson?",
+      "ae": "Online lessons are recorded; in the centre you can join another group the same week."
+     },
+     {
+      "q": "فيه كتاب؟",
+      "a": "الكتاب والملفات بتوصلك PDF من غير فلوس زيادة.",
+      "qe": "Is there a book?",
+      "ae": "The book and handouts come as PDF at no extra cost."
+     },
+     {
+      "q": "أعرف منين إن ده مستوايا؟",
+      "a": "اعمل اختبار «اعرف مستواك»، أو احجز حصة تجريبية والمدرّس يحدد.",
+      "qe": "How do I know it's my level?",
+      "ae": "Take the «Find your level» quiz, or book a trial lesson and the teacher will place you."
+     }
+    ]
+   },
+   "d": [
+    "أكتر مستوى بيتحجز عندنا: هنا الإنجليزي بيتحوّل من قواعد لكلام. نقاشات وتمثيل مواقف ومشروع صغير كل أسبوعين.",
+    "Our most booked level: where English turns from rules into speaking. Discussions, role plays and a small project every two weeks."
+   ]
+  },
+  {
+   "s": "english-b2",
+   "c": "en",
+   "n": [
+    "إنجليزي B2 · فوق المتوسط",
+    "English B2 · Upper intermediate"
+   ],
+   "pr": 2300,
+   "o": [
+    {
+     "n": [
+      "الحضور",
+      "Attendance"
+     ],
+     "v": [
+      [
+       "أونلاين",
+       "Online"
+      ],
+      [
+       "في المركز",
+       "In the centre"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الميعاد",
+      "Schedule"
+     ],
+     "v": [
+      [
+       "سبت وتلات 7م",
+       "Sat & Tue 7pm"
+      ],
+      [
+       "حد وأربع 8م",
+       "Sun & Wed 8pm"
+      ],
+      [
+       "جمعة 11ص (مكثّف)",
+       "Fri 11am (intensive)"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pen-b2",
+    "pen-b2-2"
+   ],
+   "sd": 150,
+   "age": 30,
+   "x": {
+    "teach": [
+     "أ. كريم عادل",
+     "Mr. Karim Adel"
+    ],
+    "bio": [
+     "بيدرّس الإنجليزي للمستويات المتقدمة والامتحانات الدولية، وعاش 6 سنين في لندن.",
+     "Teaches advanced English and international exams; lived six years in London."
+    ],
+    "lvl": "b2",
+    "mode": "both",
+    "dur": [
+     "10 أسابيع",
+     "10 weeks"
+    ],
+    "les": 20,
+    "hrs": 30,
+    "start": "2027-01-16",
+    "every": "m",
+    "inst": 3,
+    "cert": true,
+    "sub": [
+     "طلاقة في النقاش والكتابة الرسمية.",
+     "Fluent discussion and formal writing."
+    ],
+    "learn": [
+     {
+      "t": "تدافع عن رأيك بأمثلة",
+      "te": "Argue a point with examples"
+     },
+     {
+      "t": "تكتب مقال من 250 كلمة",
+      "te": "Write a 250-word essay"
+     },
+     {
+      "t": "تعبيرات وأفعال مركبة",
+      "te": "Idioms and phrasal verbs"
+     }
+    ],
+    "plan": [
+     {
+      "w": "الوحدة 1",
+      "t": "التكنولوجيا",
+      "d": "نقاش ومقال رأي.",
+      "te": "Technology",
+      "de": "Debate and an opinion essay."
+     },
+     {
+      "w": "الوحدة 2",
+      "t": "الفلوس",
+      "d": "الشرطية التالتة والندم.",
+      "te": "Money",
+      "de": "Third conditional and regrets."
+     },
+     {
+      "w": "الوحدة 3",
+      "t": "الإعلام",
+      "d": "تحليل خبر وعرض تقديمي.",
+      "te": "Media",
+      "de": "Analysing news and a presentation."
+     }
+    ],
+    "who": [
+     {
+      "t": "اللي خلّص B1",
+      "te": "Those who finished B1"
+     },
+     {
+      "t": "اللي بيجهّز لـ IELTS بعدين",
+      "te": "Future IELTS candidates"
+     }
+    ],
+    "faq": [
+     {
+      "q": "لو فاتتني حصة؟",
+      "a": "كل الحصص بتتسجّل للأونلاين، وفي المركز تقدر تحضر الحصة مع مجموعة تانية نفس الأسبوع.",
+      "qe": "What if I miss a lesson?",
+      "ae": "Online lessons are recorded; in the centre you can join another group the same week."
+     },
+     {
+      "q": "فيه كتاب؟",
+      "a": "الكتاب والملفات بتوصلك PDF من غير فلوس زيادة.",
+      "qe": "Is there a book?",
+      "ae": "The book and handouts come as PDF at no extra cost."
+     },
+     {
+      "q": "أعرف منين إن ده مستوايا؟",
+      "a": "اعمل اختبار «اعرف مستواك»، أو احجز حصة تجريبية والمدرّس يحدد.",
+      "qe": "How do I know it's my level?",
+      "ae": "Take the «Find your level» quiz, or book a trial lesson and the teacher will place you."
+     }
+    ]
+   },
+   "d": [
+    "مستوى بيفرق في الشغل: نقاشات أعمق وكتابة رسمية وعرض تقديمي في آخر كل وحدة.",
+    "A level that shows at work: deeper discussion, formal writing and a presentation after each unit."
+   ]
+  },
+  {
+   "s": "english-c1",
+   "c": "en",
+   "n": [
+    "إنجليزي C1 · متقدم",
+    "English C1 · Advanced"
+   ],
+   "pr": 2600,
+   "o": [
+    {
+     "n": [
+      "الحضور",
+      "Attendance"
+     ],
+     "v": [
+      [
+       "أونلاين",
+       "Online"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الميعاد",
+      "Schedule"
+     ],
+     "v": [
+      [
+       "سبت واتنين 11ص",
+       "Sat & Mon 11am"
+      ],
+      [
+       "حد وأربع 6م",
+       "Sun & Wed 6pm"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pen-c1",
+    "pen-c1-2"
+   ],
+   "sd": 70,
+   "age": 25,
+   "x": {
+    "teach": [
+     "أ. كريم عادل",
+     "Mr. Karim Adel"
+    ],
+    "bio": [
+     "بيدرّس الإنجليزي للمستويات المتقدمة والامتحانات الدولية، وعاش 6 سنين في لندن.",
+     "Teaches advanced English and international exams; lived six years in London."
+    ],
+    "lvl": "c1",
+    "mode": "on",
+    "dur": [
+     "12 أسبوع",
+     "12 weeks"
+    ],
+    "les": 24,
+    "hrs": 36,
+    "start": "2027-01-23",
+    "every": "m",
+    "seats": 6,
+    "inst": 4,
+    "cert": true,
+    "sub": [
+     "لغة دقيقة وغنية للشغل والدراسة بره.",
+     "Precise, rich English for work and study abroad."
+    ],
+    "learn": [
+     {
+      "t": "تفهم محاضرات ومقالات أكاديمية",
+      "te": "Follow lectures and academic articles"
+     },
+     {
+      "t": "تكتب بأسلوب رسمي ومقنع",
+      "te": "Write formally and persuasively"
+     },
+     {
+      "t": "تتكلم من غير تحضير في أي موضوع",
+      "te": "Speak on any topic unprepared"
+     }
+    ],
+    "plan": [
+     {
+      "w": "الوحدة 1",
+      "t": "الإقناع",
+      "d": "",
+      "te": "Persuasion",
+      "de": ""
+     },
+     {
+      "w": "الوحدة 2",
+      "t": "الكتابة الأكاديمية",
+      "d": "",
+      "te": "Academic writing",
+      "de": ""
+     },
+     {
+      "w": "الوحدة 3",
+      "t": "العرض والنقاش",
+      "d": "",
+      "te": "Presenting and debating",
+      "de": ""
+     }
+    ],
+    "faq": [
+     {
+      "q": "لو فاتتني حصة؟",
+      "a": "كل الحصص بتتسجّل للأونلاين، وفي المركز تقدر تحضر الحصة مع مجموعة تانية نفس الأسبوع.",
+      "qe": "What if I miss a lesson?",
+      "ae": "Online lessons are recorded; in the centre you can join another group the same week."
+     },
+     {
+      "q": "فيه كتاب؟",
+      "a": "الكتاب والملفات بتوصلك PDF من غير فلوس زيادة.",
+      "qe": "Is there a book?",
+      "ae": "The book and handouts come as PDF at no extra cost."
+     },
+     {
+      "q": "أعرف منين إن ده مستوايا؟",
+      "a": "اعمل اختبار «اعرف مستواك»، أو احجز حصة تجريبية والمدرّس يحدد.",
+      "qe": "How do I know it's my level?",
+      "ae": "Take the «Find your level» quiz, or book a trial lesson and the teacher will place you."
+     }
+    ]
+   },
+   "d": [
+    "للي وصل B2 وعايز يتكلم ويكتب زي أهل اللغة في الشغل والجامعة.",
+    "For B2 learners who want to work and study like native speakers."
+   ]
+  },
+  {
+   "s": "ielts-prep",
+   "c": "en",
+   "n": [
+    "تحضير IELTS · Band 7",
+    "IELTS preparation · Band 7"
+   ],
+   "pr": 3200,
+   "old": 3800,
+   "o": [
+    {
+     "n": [
+      "الحضور",
+      "Attendance"
+     ],
+     "v": [
+      [
+       "أونلاين",
+       "Online"
+      ],
+      [
+       "في المركز",
+       "In the centre"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الميعاد",
+      "Schedule"
+     ],
+     "v": [
+      [
+       "سبت وتلات 5م",
+       "Sat & Tue 5pm"
+      ],
+      [
+       "جمعة 1ظ (مكثّف)",
+       "Fri 1pm (intensive)"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pielts",
+    "pielts-2"
+   ],
+   "sd": 190,
+   "age": 35,
+   "feat": true,
+   "x": {
+    "teach": [
+     "أ. كريم عادل",
+     "Mr. Karim Adel"
+    ],
+    "bio": [
+     "بيدرّس الإنجليزي للمستويات المتقدمة والامتحانات الدولية، وعاش 6 سنين في لندن.",
+     "Teaches advanced English and international exams; lived six years in London."
+    ],
+    "lvl": "b2",
+    "mode": "both",
+    "dur": [
+     "6 أسابيع",
+     "6 weeks"
+    ],
+    "les": 18,
+    "hrs": 36,
+    "start": "2026-12-20",
+    "every": "w2",
+    "seats": 4,
+    "inst": 3,
+    "cert": false,
+    "sub": [
+     "خطة لـ Band 7: الأربع أجزاء وامتحانين تجريبيين متصحّحين.",
+     "A plan for Band 7: all four parts and two marked mock exams."
+    ],
+    "learn": [
+     {
+      "t": "استراتيجية لكل نوع سؤال في Reading و Listening",
+      "te": "A strategy for every Reading and Listening question type"
+     },
+     {
+      "t": "Writing Task 1 و Task 2 بنماذج متصحّحة",
+      "te": "Writing Tasks 1 and 2 with marked models"
+     },
+     {
+      "t": "Speaking بأسئلة الامتحان الحقيقي",
+      "te": "Speaking with real exam questions"
+     },
+     {
+      "t": "امتحانين كاملين تحت ظروف الامتحان",
+      "te": "Two full mocks under exam conditions"
+     }
+    ],
+    "plan": [
+     {
+      "w": "الأسبوع 1",
+      "t": "شكل الامتحان والـ Listening",
+      "d": "",
+      "te": "The exam and Listening",
+      "de": ""
+     },
+     {
+      "w": "الأسبوع 2",
+      "t": "Reading",
+      "d": "",
+      "te": "Reading",
+      "de": ""
+     },
+     {
+      "w": "الأسبوع 3",
+      "t": "Writing Task 1",
+      "d": "",
+      "te": "Writing Task 1",
+      "de": ""
+     },
+     {
+      "w": "الأسبوع 4",
+      "t": "Writing Task 2",
+      "d": "",
+      "te": "Writing Task 2",
+      "de": ""
+     },
+     {
+      "w": "الأسبوع 5",
+      "t": "Speaking",
+      "d": "",
+      "te": "Speaking",
+      "de": ""
+     },
+     {
+      "w": "الأسبوع 6",
+      "t": "امتحانين تجريبيين",
+      "d": "تصحيح فردي لكل طالب.",
+      "te": "Two mocks",
+      "de": "Individual marking for each student."
+     }
+    ],
+    "who": [
+     {
+      "t": "اللي محتاج IELTS للسفر أو الجامعة",
+      "te": "Anyone who needs IELTS for travel or university"
+     },
+     {
+      "t": "مستوى B1 عالي أو أكتر",
+      "te": "B1+ and above"
+     }
+    ],
+    "faq": [
+     {
+      "q": "محتاج مستوى قد إيه؟",
+      "a": "B1 عالي على الأقل. لو مش متأكد اعمل اختبار المستوى.",
+      "qe": "What level do I need?",
+      "ae": "At least a strong B1. Not sure? Take the level quiz."
+     },
+     {
+      "q": "الكورس ده بيدّيني الشهادة؟",
+      "a": "لأ، الشهادة من جهة الامتحان. إحنا بنجهّزك ليه.",
+      "qe": "Does it give me the certificate?",
+      "ae": "No, the certificate comes from the exam body. We prepare you for it."
+     }
+    ]
+   },
+   "d": [
+    "تحضير مركّز للامتحان مع مدرّس عاش واتعلّم بره. كل أسبوع واجب كتابة بيتصحّح بالتفصيل.",
+    "Focused exam preparation with a teacher who studied abroad. A writing task marked in detail every week."
+   ]
+  },
+  {
+   "s": "speaking-club",
+   "c": "en",
+   "n": [
+    "نادي المحادثة",
+    "Speaking club"
+   ],
+   "pr": 950,
+   "o": [
+    {
+     "n": [
+      "الحضور",
+      "Attendance"
+     ],
+     "v": [
+      [
+       "أونلاين",
+       "Online"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الميعاد",
+      "Schedule"
+     ],
+     "v": [
+      [
+       "خميس 8م",
+       "Thu 8pm"
+      ],
+      [
+       "سبت 9م",
+       "Sat 9pm"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "ptalk",
+    "ptalk-2"
+   ],
+   "sd": 300,
+   "age": 20,
+   "x": {
+    "teach": [
+     "أ. منى رشدي",
+     "Ms. Mona Roshdy"
+    ],
+    "bio": [
+     "مدرّسة إنجليزي من 12 سنة، معاها CELTA وبتحب تخلّي الطالب يتكلم من أول حصة.",
+     "An English teacher for 12 years with CELTA, who gets students speaking from the first lesson."
+    ],
+    "lvl": "b1",
+    "mode": "on",
+    "dur": [
+     "4 أسابيع",
+     "4 weeks"
+    ],
+    "les": 8,
+    "hrs": 12,
+    "start": "2026-12-17",
+    "every": "w",
+    "sub": [
+     "تتكلم وبس: موضوع جديد كل حصة في مجموعة صغيرة.",
+     "Just speaking: a new topic each time, in a small group."
+    ],
+    "learn": [
+     {
+      "t": "تكسر الخوف من الكلام",
+      "te": "Lose the fear of speaking"
+     },
+     {
+      "t": "تعبيرات يومية حقيقية",
+      "te": "Real everyday phrases"
+     }
+    ],
+    "who": [
+     {
+      "t": "B1 وأكتر",
+      "te": "B1 and up"
+     }
+    ]
+   },
+   "d": [
+    "مفيش قواعد ولا كتاب: موضوع، أسئلة، ونقاش مع 6 طلبة ومدرّس بيصحّح بهدوء.",
+    "No grammar, no book: a topic, questions and a discussion with six students and a teacher who corrects gently."
+   ]
+  },
+  {
+   "s": "business-english",
+   "c": "en",
+   "n": [
+    "إنجليزي للشغل",
+    "Business English"
+   ],
+   "pr": 2400,
+   "o": [
+    {
+     "n": [
+      "الحضور",
+      "Attendance"
+     ],
+     "v": [
+      [
+       "أونلاين",
+       "Online"
+      ],
+      [
+       "في المركز",
+       "In the centre"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الميعاد",
+      "Schedule"
+     ],
+     "v": [
+      [
+       "سبت واتنين 11ص",
+       "Sat & Mon 11am"
+      ],
+      [
+       "حد وأربع 6م",
+       "Sun & Wed 6pm"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pbusiness",
+    "pbusiness-2"
+   ],
+   "sd": 90,
+   "age": 15,
+   "x": {
+    "teach": [
+     "أ. كريم عادل",
+     "Mr. Karim Adel"
+    ],
+    "bio": [
+     "بيدرّس الإنجليزي للمستويات المتقدمة والامتحانات الدولية، وعاش 6 سنين في لندن.",
+     "Teaches advanced English and international exams; lived six years in London."
+    ],
+    "lvl": "b2",
+    "mode": "both",
+    "dur": [
+     "6 أسابيع",
+     "6 weeks"
+    ],
+    "les": 12,
+    "hrs": 18,
+    "start": "2027-01-12",
+    "every": "m",
+    "inst": 2,
+    "cert": true,
+    "sub": [
+     "إيميلات واجتماعات وعروض ومفاوضات.",
+     "Emails, meetings, presentations and negotiation."
+    ],
+    "learn": [
+     {
+      "t": "تكتب إيميل شغل واضح ومحترم",
+      "te": "Write clear, polite work emails"
+     },
+     {
+      "t": "تدير اجتماع أونلاين",
+      "te": "Run an online meeting"
+     },
+     {
+      "t": "تعمل عرض تقديمي",
+      "te": "Give a presentation"
+     }
+    ],
+    "plan": [
+     {
+      "w": "الأسبوع 1",
+      "t": "الإيميلات",
+      "d": "",
+      "te": "Emails",
+      "de": ""
+     },
+     {
+      "w": "الأسبوع 2",
+      "t": "الاجتماعات",
+      "d": "",
+      "te": "Meetings",
+      "de": ""
+     },
+     {
+      "w": "الأسبوع 3",
+      "t": "العروض",
+      "d": "",
+      "te": "Presentations",
+      "de": ""
+     },
+     {
+      "w": "الأسبوع 4",
+      "t": "التفاوض",
+      "d": "",
+      "te": "Negotiation",
+      "de": ""
+     }
+    ]
+   },
+   "d": [
+    "للموظفين: كل حصة بموقف من الشغل الحقيقي.",
+    "For employees: each lesson is a real work situation."
+   ]
+  },
+  {
+   "s": "kids-english",
+   "c": "kids",
+   "n": [
+    "إنجليزي للأطفال (7–10 سنين)",
+    "Kids' English (7–10)"
+   ],
+   "pr": 1500,
+   "o": [
+    {
+     "n": [
+      "الحضور",
+      "Attendance"
+     ],
+     "v": [
+      [
+       "أونلاين",
+       "Online"
+      ],
+      [
+       "في المركز",
+       "In the centre"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الميعاد",
+      "Schedule"
+     ],
+     "v": [
+      [
+       "جمعة وسبت 10ص",
+       "Fri & Sat 10am"
+      ],
+      [
+       "تلات وخميس 5م",
+       "Tue & Thu 5pm"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pkids",
+    "pkids-2"
+   ],
+   "sd": 210,
+   "age": 40,
+   "feat": true,
+   "x": {
+    "teach": [
+     "أ. سارة الشريف",
+     "Ms. Sara El-Sherif"
+    ],
+    "bio": [
+     "متخصصة في تعليم الأطفال بالألعاب والقصص والأغاني.",
+     "Teaches children through games, stories and songs."
+    ],
+    "lvl": "beg",
+    "mode": "both",
+    "dur": [
+     "12 أسبوع",
+     "12 weeks"
+    ],
+    "les": 24,
+    "hrs": 24,
+    "start": "2026-12-18",
+    "every": "m",
+    "seats": 2,
+    "inst": 3,
+    "cert": true,
+    "sub": [
+     "بالقصص والأغاني والألعاب، ومجموعات 6 أطفال بس.",
+     "Stories, songs and games in groups of six."
+    ],
+    "learn": [
+     {
+      "t": "يقرا جمل قصيرة لوحده",
+      "te": "Reads short sentences alone"
+     },
+     {
+      "t": "يتكلم عن نفسه وعيلته وألوانه المفضلة",
+      "te": "Talks about himself, family and favourite colours"
+     },
+     {
+      "t": "يحب الإنجليزي بدل ما يخاف منه",
+      "te": "Enjoys English instead of fearing it"
+     }
+    ],
+    "plan": [
+     {
+      "w": "الشهر 1",
+      "t": "أنا ومدرستي",
+      "d": "",
+      "te": "Me and my school",
+      "de": ""
+     },
+     {
+      "w": "الشهر 2",
+      "t": "الحيوانات والألوان",
+      "d": "",
+      "te": "Animals and colours",
+      "de": ""
+     },
+     {
+      "w": "الشهر 3",
+      "t": "قصتي الأولى",
+      "d": "الطفل بيقرا قصة قصيرة قدام أهله في آخر حصة.",
+      "te": "My first story",
+      "de": "Each child reads a short story to the parents in the last lesson."
+     }
+    ],
+    "who": [
+     {
+      "t": "أطفال من 7 لـ 10 سنين",
+      "te": "Children aged 7 to 10"
+     }
+    ],
+    "faq": [
+     {
+      "q": "أقدر أحضر مع ابني؟",
+      "a": "في أول حصة وآخر حصة أكيد، وبنبعتلك تقرير كل شهر.",
+      "qe": "Can I attend with my child?",
+      "ae": "The first and last lessons, yes, and we send a monthly report."
+     }
+    ]
+   },
+   "d": [
+    "كورس مصمم للأطفال: حصص قصيرة ومليانة حركة، وتقرير شهري لولي الأمر.",
+    "Designed for children: short, lively lessons and a monthly report for parents."
+   ]
+  },
+  {
+   "s": "phonics",
+   "c": "kids",
+   "n": [
+    "فونكس وحروف (4–6 سنين)",
+    "Phonics (4–6)"
+   ],
+   "pr": 1200,
+   "o": [
+    {
+     "n": [
+      "الحضور",
+      "Attendance"
+     ],
+     "v": [
+      [
+       "في المركز",
+       "In the centre"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الميعاد",
+      "Schedule"
+     ],
+     "v": [
+      [
+       "جمعة وسبت 10ص",
+       "Fri & Sat 10am"
+      ],
+      [
+       "تلات وخميس 5م",
+       "Tue & Thu 5pm"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pphonics",
+    "pphonics-2"
+   ],
+   "sd": 120,
+   "age": 10,
+   "x": {
+    "teach": [
+     "أ. سارة الشريف",
+     "Ms. Sara El-Sherif"
+    ],
+    "bio": [
+     "متخصصة في تعليم الأطفال بالألعاب والقصص والأغاني.",
+     "Teaches children through games, stories and songs."
+    ],
+    "lvl": "beg",
+    "mode": "ctr",
+    "dur": [
+     "10 أسابيع",
+     "10 weeks"
+    ],
+    "les": 20,
+    "hrs": 15,
+    "start": "2027-01-08",
+    "every": "m",
+    "inst": 2,
+    "sub": [
+     "الطفل يعرف صوت كل حرف ويقرا أول كلماته.",
+     "Your child learns each letter's sound and reads first words."
+    ],
+    "learn": [
+     {
+      "t": "أصوات الحروف الـ 26",
+      "te": "All 26 letter sounds"
+     },
+     {
+      "t": "يقرا كلمات من 3 حروف",
+      "te": "Reads three-letter words"
+     }
+    ]
+   },
+   "d": [
+    "طريقة الفونكس المعروفة بالأغاني والكروت الملونة.",
+    "The phonics method with songs and colour cards."
+   ]
+  },
+  {
+   "s": "german-a1",
+   "c": "eu",
+   "n": [
+    "ألماني A1",
+    "German A1"
+   ],
+   "pr": 2400,
+   "old": 2800,
+   "o": [
+    {
+     "n": [
+      "الحضور",
+      "Attendance"
+     ],
+     "v": [
+      [
+       "أونلاين",
+       "Online"
+      ],
+      [
+       "في المركز",
+       "In the centre"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الميعاد",
+      "Schedule"
+     ],
+     "v": [
+      [
+       "سبت وتلات 7م",
+       "Sat & Tue 7pm"
+      ],
+      [
+       "حد وأربع 8م",
+       "Sun & Wed 8pm"
+      ],
+      [
+       "جمعة 11ص (مكثّف)",
+       "Fri 11am (intensive)"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pde-a1",
+    "pde-a1-2"
+   ],
+   "sd": 160,
+   "age": 30,
+   "feat": true,
+   "x": {
+    "teach": [
+     "أ. هبة نبيل",
+     "Ms. Heba Nabil"
+    ],
+    "bio": [
+     "خريجة ألسن ألماني ومعاها شهادة تدريس من معهد ألماني.",
+     "A German graduate of Al-Alsun with a German teaching certificate."
+    ],
+    "lvl": "a1",
+    "mode": "both",
+    "dur": [
+     "10 أسابيع",
+     "10 weeks"
+    ],
+    "les": 20,
+    "hrs": 40,
+    "start": "2027-01-10",
+    "every": "m",
+    "seats": 7,
+    "inst": 3,
+    "cert": true,
+    "sub": [
+     "أول خطوة لامتحان Start Deutsch 1 وللسفر والشغل.",
+     "The first step to Start Deutsch 1, travel and work."
+    ],
+    "learn": [
+     {
+      "t": "تعرّف بنفسك بالألماني",
+      "te": "Introduce yourself in German"
+     },
+     {
+      "t": "أدوات التعريف der, die, das",
+      "te": "Articles der, die, das"
+     },
+     {
+      "t": "الأرقام والمواعيد والتسوّق",
+      "te": "Numbers, times and shopping"
+     },
+     {
+      "t": "تملا استمارة بسيطة",
+      "te": "Fill in a simple form"
+     }
+    ],
+    "plan": [
+     {
+      "w": "الأسبوع 1",
+      "t": "Hallo!",
+      "d": "التحيات والحروف.",
+      "te": "Hallo!",
+      "de": "Greetings and letters."
+     },
+     {
+      "w": "الأسبوع 2",
+      "t": "العيلة والشغل",
+      "d": "",
+      "te": "Family and work",
+      "de": ""
+     },
+     {
+      "w": "الأسبوع 3",
+      "t": "في البيت",
+      "d": "",
+      "te": "At home",
+      "de": ""
+     },
+     {
+      "w": "الأسبوع 4",
+      "t": "الأكل",
+      "d": "",
+      "te": "Food",
+      "de": ""
+     },
+     {
+      "w": "الأسبوع 5",
+      "t": "المواعيد",
+      "d": "",
+      "te": "Appointments",
+      "de": ""
+     }
+    ],
+    "faq": [
+     {
+      "q": "الكورس بيجهّز لامتحان جوته؟",
+      "a": "أيوه، منهج A1 كامل وامتحان تجريبي في الآخر.",
+      "qe": "Does it prepare for the Goethe exam?",
+      "ae": "Yes: the full A1 syllabus and a mock at the end."
+     }
+    ]
+   },
+   "d": [
+    "ألماني من الصفر بمنهج A1 كامل، ومجموعات صغيرة.",
+    "German from zero with the full A1 syllabus, in small groups."
+   ]
+  },
+  {
+   "s": "german-a2",
+   "c": "eu",
+   "n": [
+    "ألماني A2",
+    "German A2"
+   ],
+   "pr": 2600,
+   "o": [
+    {
+     "n": [
+      "الحضور",
+      "Attendance"
+     ],
+     "v": [
+      [
+       "أونلاين",
+       "Online"
+      ],
+      [
+       "في المركز",
+       "In the centre"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الميعاد",
+      "Schedule"
+     ],
+     "v": [
+      [
+       "سبت وتلات 7م",
+       "Sat & Tue 7pm"
+      ],
+      [
+       "حد وأربع 8م",
+       "Sun & Wed 8pm"
+      ],
+      [
+       "جمعة 11ص (مكثّف)",
+       "Fri 11am (intensive)"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pde-a2",
+    "pde-a2-2"
+   ],
+   "sd": 80,
+   "age": 20,
+   "x": {
+    "teach": [
+     "أ. هبة نبيل",
+     "Ms. Heba Nabil"
+    ],
+    "bio": [
+     "خريجة ألسن ألماني ومعاها شهادة تدريس من معهد ألماني.",
+     "A German graduate of Al-Alsun with a German teaching certificate."
+    ],
+    "lvl": "a2",
+    "mode": "both",
+    "dur": [
+     "10 أسابيع",
+     "10 weeks"
+    ],
+    "les": 20,
+    "hrs": 40,
+    "start": "2027-01-24",
+    "every": "m",
+    "inst": 3,
+    "cert": true,
+    "sub": [
+     "الماضي والجمل الأطول والمراسلات.",
+     "The past, longer sentences and letters."
+    ],
+    "learn": [
+     {
+      "t": "Perfekt",
+      "te": "Perfekt"
+     },
+     {
+      "t": "الجمل الفرعية",
+      "te": "Subordinate clauses"
+     }
+    ]
+   },
+   "d": [
+    "تكملة A1 بنفس المدرّسة.",
+    "The next step after A1, with the same teacher."
+   ]
+  },
+  {
+   "s": "french-a1",
+   "c": "eu",
+   "n": [
+    "فرنساوي A1",
+    "French A1"
+   ],
+   "pr": 2200,
+   "o": [
+    {
+     "n": [
+      "الحضور",
+      "Attendance"
+     ],
+     "v": [
+      [
+       "أونلاين",
+       "Online"
+      ],
+      [
+       "في المركز",
+       "In the centre"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الميعاد",
+      "Schedule"
+     ],
+     "v": [
+      [
+       "سبت واتنين 11ص",
+       "Sat & Mon 11am"
+      ],
+      [
+       "حد وأربع 6م",
+       "Sun & Wed 6pm"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pfr-a1",
+    "pfr-a1-2"
+   ],
+   "sd": 95,
+   "age": 25,
+   "x": {
+    "teach": [
+     "أ. ياسمين فؤاد",
+     "Ms. Yasmin Fouad"
+    ],
+    "bio": [
+     "بتدرّس فرنساوي وإسباني، وعاشت سنتين في مدريد.",
+     "Teaches French and Spanish; lived two years in Madrid."
+    ],
+    "lvl": "a1",
+    "mode": "both",
+    "dur": [
+     "10 أسابيع",
+     "10 weeks"
+    ],
+    "les": 20,
+    "hrs": 30,
+    "start": "2027-01-11",
+    "every": "m",
+    "inst": 3,
+    "cert": true,
+    "sub": [
+     "نطق صح من أول يوم ومحادثات بسيطة.",
+     "The right pronunciation from day one and simple conversations."
+    ],
+    "learn": [
+     {
+      "t": "النطق والحروف الصامتة",
+      "te": "Pronunciation and silent letters"
+     },
+     {
+      "t": "المذكر والمؤنث",
+      "te": "Masculine and feminine"
+     },
+     {
+      "t": "تطلب في مطعم وتسأل عن الطريق",
+      "te": "Order in a café and ask the way"
+     }
+    ]
+   },
+   "d": [
+    "فرنساوي من الصفر بطريقة ممتعة وفيها أغاني وأفلام قصيرة.",
+    "French from zero with songs and short films."
+   ]
+  },
+  {
+   "s": "spanish-a1",
+   "c": "eu",
+   "n": [
+    "إسباني A1",
+    "Spanish A1"
+   ],
+   "pr": 2100,
+   "o": [
+    {
+     "n": [
+      "الحضور",
+      "Attendance"
+     ],
+     "v": [
+      [
+       "أونلاين",
+       "Online"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الميعاد",
+      "Schedule"
+     ],
+     "v": [
+      [
+       "سبت وتلات 7م",
+       "Sat & Tue 7pm"
+      ],
+      [
+       "حد وأربع 8م",
+       "Sun & Wed 8pm"
+      ],
+      [
+       "جمعة 11ص (مكثّف)",
+       "Fri 11am (intensive)"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pes-a1",
+    "pes-a1-2"
+   ],
+   "sd": 60,
+   "age": 8,
+   "x": {
+    "teach": [
+     "أ. ياسمين فؤاد",
+     "Ms. Yasmin Fouad"
+    ],
+    "bio": [
+     "بتدرّس فرنساوي وإسباني، وعاشت سنتين في مدريد.",
+     "Teaches French and Spanish; lived two years in Madrid."
+    ],
+    "lvl": "a1",
+    "mode": "on",
+    "dur": [
+     "8 أسابيع",
+     "8 weeks"
+    ],
+    "les": 16,
+    "hrs": 24,
+    "start": "2027-01-05",
+    "every": "m",
+    "inst": 2,
+    "sub": [
+     "أسهل لغة أوروبية تبدأ بيها.",
+     "The easiest European language to start with."
+    ],
+    "learn": [
+     {
+      "t": "ser و estar",
+      "te": "Ser and estar"
+     },
+     {
+      "t": "تعرّف بنفسك وتحكي يومك",
+      "te": "Introduce yourself and describe your day"
+     }
+    ]
+   },
+   "d": [
+    "إسباني أونلاين من الصفر.",
+    "Spanish online from zero."
+   ]
+  },
+  {
+   "s": "excel-pro",
+   "c": "skills",
+   "n": [
+    "إكسل للشغل",
+    "Excel for work"
+   ],
+   "pr": 1600,
+   "old": 1900,
+   "o": [
+    {
+     "n": [
+      "الحضور",
+      "Attendance"
+     ],
+     "v": [
+      [
+       "أونلاين",
+       "Online"
+      ],
+      [
+       "في المركز",
+       "In the centre"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الميعاد",
+      "Schedule"
+     ],
+     "v": [
+      [
+       "سبت واتنين 11ص",
+       "Sat & Mon 11am"
+      ],
+      [
+       "حد وأربع 6م",
+       "Sun & Wed 6pm"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pexcel",
+    "pexcel-2"
+   ],
+   "sd": 240,
+   "age": 35,
+   "feat": true,
+   "x": {
+    "teach": [
+     "م. عمرو حسني",
+     "Eng. Amr Hosny"
+    ],
+    "bio": [
+     "محاسب ومحلل بيانات، بيدرّس الإكسل للشغل الحقيقي مش للامتحان.",
+     "An accountant and data analyst who teaches spreadsheets for real work."
+    ],
+    "lvl": "mid",
+    "mode": "both",
+    "dur": [
+     "5 أسابيع",
+     "5 weeks"
+    ],
+    "les": 10,
+    "hrs": 20,
+    "start": "2026-12-21",
+    "every": "w2",
+    "seats": 8,
+    "inst": 2,
+    "cert": true,
+    "sub": [
+     "من الجداول للـ Pivot والـ Dashboard في 5 أسابيع.",
+     "From tables to pivots and dashboards in five weeks."
+    ],
+    "learn": [
+     {
+      "t": "المعادلات المهمة: SUMIFS و XLOOKUP و IF",
+      "te": "The key formulas: SUMIFS, XLOOKUP and IF"
+     },
+     {
+      "t": "Pivot Tables والتقارير",
+      "te": "Pivot tables and reports"
+     },
+     {
+      "t": "Dashboard بالرسوم البيانية",
+      "te": "A dashboard with charts"
+     },
+     {
+      "t": "تنضيف داتا ملخبطة",
+      "te": "Cleaning messy data"
+     }
+    ],
+    "plan": [
+     {
+      "w": "الأسبوع 1",
+      "t": "الأساس الصح",
+      "d": "تنسيق وجداول.",
+      "te": "The right basics",
+      "de": "Formatting and tables."
+     },
+     {
+      "w": "الأسبوع 2",
+      "t": "المعادلات",
+      "d": "",
+      "te": "Formulas",
+      "de": ""
+     },
+     {
+      "w": "الأسبوع 3",
+      "t": "Pivot",
+      "d": "",
+      "te": "Pivot tables",
+      "de": ""
+     },
+     {
+      "w": "الأسبوع 4",
+      "t": "الرسوم البيانية",
+      "d": "",
+      "te": "Charts",
+      "de": ""
+     },
+     {
+      "w": "الأسبوع 5",
+      "t": "مشروع Dashboard",
+      "d": "تقرير مبيعات حقيقي.",
+      "te": "Dashboard project",
+      "de": "A real sales report."
+     }
+    ],
+    "who": [
+     {
+      "t": "المحاسبين والإداريين",
+      "te": "Accountants and administrators"
+     },
+     {
+      "t": "اللي بيدوّر على شغل",
+      "te": "Job seekers"
+     }
+    ]
+   },
+   "d": [
+    "كل حصة على ملف حقيقي من الشغل، وتاخد الملفات معاك.",
+    "Every lesson uses a real work file, and you keep the files."
+   ]
+  },
+  {
+   "s": "graphic-design",
+   "c": "skills",
+   "n": [
+    "تصميم جرافيك من الصفر",
+    "Graphic design from zero"
+   ],
+   "pr": 2800,
+   "o": [
+    {
+     "n": [
+      "الحضور",
+      "Attendance"
+     ],
+     "v": [
+      [
+       "في المركز",
+       "In the centre"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الميعاد",
+      "Schedule"
+     ],
+     "v": [
+      [
+       "سبت واتنين 11ص",
+       "Sat & Mon 11am"
+      ],
+      [
+       "حد وأربع 6م",
+       "Sun & Wed 6pm"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pdesign",
+    "pdesign-2"
+   ],
+   "sd": 110,
+   "age": 12,
+   "x": {
+    "teach": [
+     "أ. نور حمدي",
+     "Ms. Nour Hamdy"
+    ],
+    "bio": [
+     "مصممة جرافيك من 9 سنين، اشتغلت مع شركات إعلان كبيرة.",
+     "A graphic designer for nine years, worked with large ad agencies."
+    ],
+    "lvl": "beg",
+    "mode": "ctr",
+    "dur": [
+     "8 أسابيع",
+     "8 weeks"
+    ],
+    "les": 16,
+    "hrs": 40,
+    "start": "2027-01-07",
+    "every": "m",
+    "seats": 0,
+    "inst": 4,
+    "cert": true,
+    "sub": [
+     "الألوان والخطوط والتكوين، وبورتفوليو من 5 تصميمات.",
+     "Colour, type and layout, and a portfolio of five designs."
+    ],
+    "learn": [
+     {
+      "t": "أساسيات التصميم",
+      "te": "Design basics"
+     },
+     {
+      "t": "تصميم بوست ولوجو وبانر",
+      "te": "A post, a logo and a banner"
+     },
+     {
+      "t": "بورتفوليو تقدّم بيه على شغل",
+      "te": "A portfolio to apply with"
+     }
+    ]
+   },
+   "d": [
+    "للي عايز يبدأ في التصميم: نظرية قليلة وتطبيق كتير.",
+    "For new designers: a little theory and a lot of practice."
+   ]
+  }
+ ],
+ "credits": {
+  "hmhessa": "cc0 https://commons.wikimedia.org/wiki/File:Sias_Library_-_Students_Studying_2017.jpg",
+  "hhessa": "cc0 https://commons.wikimedia.org/wiki/File:Sias_Library_-_Students_Studying_2017.jpg",
+  "hmslide2": "cc0 https://commons.wikimedia.org/wiki/File:Medical_Historical_Library_Reading_Room.jpg",
+  "hslide2": "cc0 https://commons.wikimedia.org/wiki/File:Medical_Historical_Library_Reading_Room.jpg",
+  "cen": "cc0 https://commons.wikimedia.org/wiki/File:Leather_bound_books_(Unsplash).jpg",
+  "ceu": "cc0 https://commons.wikimedia.org/wiki/File:Library_of_the_Hungarian_Parliament,_Reading_Room.jpg",
+  "ckids": "cc0 https://commons.wikimedia.org/wiki/File:Room-education-classroom-children-library-students-1237486.jpg",
+  "cskills": "cc0 https://commons.wikimedia.org/wiki/File:Laptop_and_coffee_on_a_desk.jpg",
+  "pen-a1": "cc0 https://commons.wikimedia.org/wiki/File:Woman_writing_on_a_notebook_with_a_pen.jpg",
+  "pen-a1-2": "cc0 https://commons.wikimedia.org/wiki/File:Woman_writing_on_a_notebook_with_a_pen.jpg",
+  "pen-a2": "cc0 https://commons.wikimedia.org/wiki/File:Stack_of_multicolored_books_on_a_table.jpg",
+  "pen-a2-2": "cc0 https://commons.wikimedia.org/wiki/File:Stack_of_multicolored_books_on_a_table.jpg",
+  "pen-b1": "cc0 https://commons.wikimedia.org/wiki/File:Students_and_Readers_in_the_Library.jpg",
+  "pen-b1-2": "cc0 https://commons.wikimedia.org/wiki/File:Students_and_Readers_in_the_Library.jpg",
+  "pen-b2": "cc0 https://commons.wikimedia.org/wiki/File:Laptop_and_books_(Unsplash).jpg",
+  "pen-b2-2": "cc0 https://commons.wikimedia.org/wiki/File:Laptop_and_books_(Unsplash).jpg",
+  "pen-c1": "cc0 https://commons.wikimedia.org/wiki/File:UT_Austin_Main_Building,_Library_Reading_Room,_2025.jpg",
+  "pen-c1-2": "cc0 https://commons.wikimedia.org/wiki/File:UT_Austin_Main_Building,_Library_Reading_Room,_2025.jpg",
+  "pielts": "cc0 https://commons.wikimedia.org/wiki/File:Writing_with_a_fountain_pen_(Unsplash).jpg",
+  "pielts-2": "cc0 https://commons.wikimedia.org/wiki/File:Writing_with_a_fountain_pen_(Unsplash).jpg",
+  "ptalk": "cc0 https://commons.wikimedia.org/wiki/File:A_teacher_showing_some_students_something_on_a_phone.jpg",
+  "ptalk-2": "cc0 https://commons.wikimedia.org/wiki/File:A_teacher_showing_some_students_something_on_a_phone.jpg",
+  "pbusiness": "cc0 https://commons.wikimedia.org/wiki/File:Laptop_on_a_neat_desk_(Unsplash).jpg",
+  "pbusiness-2": "cc0 https://commons.wikimedia.org/wiki/File:Laptop_on_a_neat_desk_(Unsplash).jpg",
+  "pkids": "cc0 https://commons.wikimedia.org/wiki/File:Students_reading_in_a_classroom.jpg",
+  "pkids-2": "cc0 https://commons.wikimedia.org/wiki/File:Students_reading_in_a_classroom.jpg",
+  "pphonics": "cc0 https://commons.wikimedia.org/wiki/File:Students_reading_in_a_classroom_02.jpg",
+  "pphonics-2": "cc0 https://commons.wikimedia.org/wiki/File:Students_reading_in_a_classroom_02.jpg",
+  "pde-a1": "cc0 https://commons.wikimedia.org/wiki/File:The_John_Rylands_Library_Reading_Room_(50048784892).jpg",
+  "pde-a1-2": "cc0 https://commons.wikimedia.org/wiki/File:The_John_Rylands_Library_Reading_Room_(50048784892).jpg",
+  "pde-a2": "cc0 https://commons.wikimedia.org/wiki/File:Formulas_on_an_old_blackboard_(Unsplash).jpg",
+  "pde-a2-2": "cc0 https://commons.wikimedia.org/wiki/File:Formulas_on_an_old_blackboard_(Unsplash).jpg",
+  "pfr-a1": "cc0 https://commons.wikimedia.org/wiki/File:Liverpool_Central_Library_Picton_Reading_Room_(106558081).jpeg",
+  "pfr-a1-2": "cc0 https://commons.wikimedia.org/wiki/File:Liverpool_Central_Library_Picton_Reading_Room_(106558081).jpeg",
+  "pes-a1": "cc0 https://commons.wikimedia.org/wiki/File:Chalk_laying_on_paper_(Unsplash).jpg",
+  "pes-a1-2": "cc0 https://commons.wikimedia.org/wiki/File:Chalk_laying_on_paper_(Unsplash).jpg",
+  "pexcel": "cc0 https://commons.wikimedia.org/wiki/File:Laptop_with_many_charts_on_screen_on_cluttered_desk.jpg",
+  "pexcel-2": "cc0 https://commons.wikimedia.org/wiki/File:Laptop_with_many_charts_on_screen_on_cluttered_desk.jpg",
+  "pdesign": "cc0 https://commons.wikimedia.org/wiki/File:Rainbow_color_chalks.jpg",
+  "pdesign-2": "cc0 https://commons.wikimedia.org/wiki/File:Rainbow_color_chalks.jpg"
+ }
+}
