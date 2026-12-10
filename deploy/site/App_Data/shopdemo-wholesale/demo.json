@@ -1,0 +1,1326 @@
+{
+ "about": "«مخزن»'s sample store (demo-wholesale.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"wholesale\". Pictures: Wikimedia Commons, CC0 or public domain only (each one's page in credits; printed marks on bags, boxes and gloves are blurred). Prices in EGP, each for the product's unit (x.u: carton, sack, kilo, dozen…; x.pcs pieces inside). o = options (a colour's picture by ci, a size's price by vp), mn = the least quantity, x = the template's own fields (meta extras), tg = tags. tiers = «كل ما تزوّد الكمية» (qty) offers by section: t = [pieces, % off]; the server charges them. settings.order = the least order and the most of one item.",
+ "name": [
+  "مخازن الوادي",
+  "Wadi Stores"
+ ],
+ "biz": "other",
+ "template": "makhzan",
+ "mode": "light",
+ "opts": {
+  "makhzan.tiers": true,
+  "makhzan.table": true,
+  "makhzan.again": true,
+  "makhzan.terms": true,
+  "makhzan.bulk": true,
+  "makhzan.types": true,
+  "makhzan.marquee": true
+ },
+ "settings": {
+  "contact": {
+   "address": "العبور، القليوبية",
+   "hours": "من السبت للخميس، 8 الصبح لـ 6 المغرب"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 120,
+   "freeOver": 7500,
+   "days": "1-3"
+  },
+  "order": {
+   "min": 1500,
+   "maxQty": 500
+  }
+ },
+ "about_text": [
+  "«مخازن الوادي» متجر جملة تجريبي من Sellybot (تغليف ومستلزمات كافيهات وبقالة بالشوال ومكسرات وأدوات نضافة)، عشان تشوف شكل قالب «مخزن» قبل ما تختاره. الطلب هنا مش بيتسجّل.",
+  "Wadi Stores is a sample wholesale shop by Sellybot (packaging, café supplies, dry goods by the sack, nuts and cleaning supplies), so you can see the Makhzan template before you choose it. Orders here aren't kept."
+ ],
+ "ann": [
+  "أقل طلب 1500 ج.م | شحن مجاني من 7500 ج.م | من 10 كراتين خصم 5% ويوصل لـ 12%",
+  "Least order EGP 1,500 | Free delivery over EGP 7,500 | 5% off from 10 cartons, up to 12%"
+ ],
+ "slides": [
+  {
+   "im": "hhero",
+   "t": [
+    "بالجملة لمحلك ومطبخك",
+    "Wholesale for your shop and kitchen"
+   ],
+   "x": [
+    "تغليف ومستلزمات كافيهات وبقالة ومكسرات",
+    "Packaging, café supplies, groceries and nuts"
+   ],
+   "b": [
+    "اتسوّق دلوقتي",
+    "Shop now"
+   ],
+   "l": ""
+  },
+  {
+   "im": "hhero2",
+   "t": [
+    "بقالة بالشوال",
+    "Groceries by the sack"
+   ],
+   "x": [
+    "رز وعدس وبقوليات، وكل ما تزوّد السعر يقل",
+    "Rice, lentils and beans: the more you take, the less you pay"
+   ],
+   "b": [
+    "البقالة",
+    "Groceries"
+   ],
+   "l": "dry"
+  }
+ ],
+ "cats": [
+  {
+   "k": "pack",
+   "n": [
+    "تغليف وأكياس",
+    "Packaging & bags"
+   ],
+   "d": [
+    "شنط كرافت وعلب ألومنيوم وعلب تيك أواي وأكياس زبالة بالكرتونة.",
+    "Kraft bags, foil trays, takeaway boxes and bin bags by the carton."
+   ],
+   "im": "cpack"
+  },
+  {
+   "k": "cafe",
+   "n": [
+    "مستلزمات الكافيهات",
+    "Café supplies"
+   ],
+   "d": [
+    "أكواب وأطباق ومناديل وشفاطات ومعالق خشب وجوانتي للمطاعم والكافيهات.",
+    "Cups, plates, napkins, straws, wooden cutlery and gloves for cafés and restaurants."
+   ],
+   "im": "ccafe"
+  },
+  {
+   "k": "dry",
+   "n": [
+    "بقالة بالشوال",
+    "Dry goods by the sack"
+   ],
+   "d": [
+    "رز وعدس وبقوليات وسكر وشاي ومكرونة.",
+    "Rice, lentils, beans, sugar, tea and pasta."
+   ],
+   "im": "cdry"
+  },
+  {
+   "k": "nuts",
+   "n": [
+    "مكسرات وزبيب",
+    "Nuts & raisins"
+   ],
+   "d": [
+    "كاجو ولوز وسوداني وزبيب بالكيلو والشوال.",
+    "Cashews, almonds, peanuts and raisins by the kilo or sack."
+   ],
+   "im": "cnuts"
+  },
+  {
+   "k": "clean",
+   "n": [
+    "أدوات النضافة",
+    "Cleaning supplies"
+   ],
+   "d": [
+    "سفنج وجوانتي مطاط وطشوت ومقشات بالدستة والكرتونة.",
+    "Sponges, rubber gloves, basins and brooms by the dozen or carton."
+   ],
+   "im": "cclean"
+  }
+ ],
+ "products": [
+  {
+   "s": "kraft-bags",
+   "c": "pack",
+   "n": [
+    "شنط ورق كرافت وسط",
+    "Medium kraft paper bags"
+   ],
+   "pr": 520,
+   "im": [
+    "pkraft"
+   ],
+   "sd": 160,
+   "age": 40,
+   "tg": "شنط, كرافت, تيك أواي",
+   "x": {
+    "u": "carton",
+    "pcs": 250,
+    "pcsN": [
+     "شنطة",
+     "bags"
+    ],
+    "wt": [
+     "9 كيلو",
+     "9 kg"
+    ],
+    "dim": [
+     "الشنطة 32 × 26 × 12 سم",
+     "Bag 32 × 26 × 12 cm"
+    ],
+    "mat": [
+     "ورق كرافت 90 جرام",
+     "90 gsm kraft paper"
+    ],
+    "origin": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "شنط ورق كرافت بني بقاعدة عريضة، تشيل لحد 5 كيلو. للمخابز والمطاعم ومحلات العطارة.\n- الكرتونة 250 شنطة\n- ممكن نطبعلك اسمك على كمية من 20 كرتونة (اسألنا على واتساب)",
+    "Brown kraft bags with a wide base, holding up to 5 kg. For bakeries, restaurants and spice shops.\n- 250 bags a carton\n- Your name printed from 20 cartons (ask us on WhatsApp)"
+   ]
+  },
+  {
+   "s": "foil-trays",
+   "c": "pack",
+   "n": [
+    "علب ألومنيوم دايرة بالغطا",
+    "Round foil trays with lids"
+   ],
+   "pr": 690,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "450 مل",
+       "450 ml"
+      ],
+      [
+       "750 مل",
+       "750 ml"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    690,
+    820
+   ],
+   "im": [
+    "pfoil"
+   ],
+   "sd": 210,
+   "age": 25,
+   "feat": true,
+   "tg": "ألومنيوم, تيك أواي",
+   "x": {
+    "u": "carton",
+    "pcs": 500,
+    "pcsN": [
+     "علبة",
+     "trays"
+    ],
+    "mat": [
+     "ألومنيوم بالغطا الكرتون",
+     "Aluminium with board lids"
+    ],
+    "origin": [
+     "مصر",
+     "Egypt"
+    ],
+    "keep": [
+     "مكان ناشف",
+     "A dry place"
+    ]
+   },
+   "d": [
+    "علب ألومنيوم للأكل السخن والفرن، بغطا كرتون مبطّن تقدر تكتب عليه.",
+    "Foil trays for hot food and the oven, with a lined board lid you can write on."
+   ]
+  },
+  {
+   "s": "takeaway-boxes",
+   "c": "pack",
+   "n": [
+    "علب بلاستيك تيك أواي بالغطا",
+    "Plastic takeaway boxes with lids"
+   ],
+   "pr": 610,
+   "im": [
+    "pcontain"
+   ],
+   "sd": 130,
+   "age": 8,
+   "tg": "علب, تيك أواي",
+   "x": {
+    "u": "carton",
+    "pcs": 300,
+    "pcsN": [
+     "علبة",
+     "boxes"
+    ],
+    "dim": [
+     "العلبة 750 مل",
+     "750 ml a box"
+    ],
+    "mat": [
+     "بلاستيك PP يستحمل الميكروويف",
+     "Microwave-safe PP"
+    ],
+    "origin": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "علب شفافة بغطا بيقفل كويس، تنفع للسخن والساقع والميكروويف.",
+    "Clear boxes with a tight lid, for hot, cold and the microwave."
+   ]
+  },
+  {
+   "s": "bin-bags",
+   "c": "pack",
+   "n": [
+    "أكياس زبالة رول كبير",
+    "Large bin bag rolls"
+   ],
+   "pr": 300,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أسود",
+       "Black",
+       "#1c1c1c"
+      ],
+      [
+       "أزرق",
+       "Blue",
+       "#1e88d8"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1
+   ],
+   "im": [
+    "pbagblack",
+    "pbagblue"
+   ],
+   "sd": 120,
+   "age": 30,
+   "tg": "أكياس, نضافة",
+   "x": {
+    "u": "carton",
+    "pcs": 20,
+    "pcsN": [
+     "رول",
+     "rolls"
+    ],
+    "dim": [
+     "الكيس 90 × 110 سم",
+     "Bag 90 × 110 cm"
+    ],
+    "mat": [
+     "بلاستيك تقيل",
+     "Heavy plastic"
+    ],
+    "origin": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "رول 25 كيس تقيل للمطاعم والعمارات والمكاتب.",
+    "Rolls of 25 heavy bags for restaurants, buildings and offices."
+   ]
+  },
+  {
+   "s": "paper-cups",
+   "c": "cafe",
+   "n": [
+    "أكواب ورق للمشروبات السخنة",
+    "Paper cups for hot drinks"
+   ],
+   "pr": 850,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "8 أوز",
+       "8 oz"
+      ],
+      [
+       "12 أوز",
+       "12 oz"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    850,
+    1050
+   ],
+   "im": [
+    "pcups"
+   ],
+   "sd": 300,
+   "age": 50,
+   "feat": true,
+   "stock": 300,
+   "tg": "أكواب, قهوة, كافيه",
+   "x": {
+    "u": "carton",
+    "pcs": 1000,
+    "pcsN": [
+     "كوباية",
+     "cups"
+    ],
+    "mat": [
+     "ورق مبطّن بطبقة تمنع التسريب",
+     "Lined paper"
+    ],
+    "origin": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "أكواب بيضا سادة للشاي والقهوة، بتستحمل السخونية ومابتسرّبش.",
+    "Plain white cups for tea and coffee: heat-proof, no leaks."
+   ]
+  },
+  {
+   "s": "paper-plates",
+   "c": "cafe",
+   "n": [
+    "أطباق ورق 23 سم",
+    "23 cm paper plates"
+   ],
+   "pr": 450,
+   "im": [
+    "pplates"
+   ],
+   "sd": 140,
+   "age": 20,
+   "tg": "أطباق, حفلات",
+   "x": {
+    "u": "carton",
+    "pcs": 500,
+    "pcsN": [
+     "طبق",
+     "plates"
+    ],
+    "dim": [
+     "قطر الطبق 23 سم",
+     "23 cm across"
+    ],
+    "origin": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "أطباق ورق مقوّاة، بتشيل الأكل التقيل من غير ما تطبّق.",
+    "Stiff paper plates that carry a full meal without folding."
+   ]
+  },
+  {
+   "s": "table-napkins",
+   "c": "cafe",
+   "n": [
+    "مناديل سفرة بيضا",
+    "White table napkins"
+   ],
+   "pr": 380,
+   "old": 420,
+   "im": [
+    "pnapkins"
+   ],
+   "sd": 180,
+   "age": 6,
+   "tg": "مناديل",
+   "x": {
+    "u": "carton",
+    "pcs": 24,
+    "pcsN": [
+     "باكو",
+     "packs"
+    ],
+    "dim": [
+     "المنديل 30 × 30 سم",
+     "30 × 30 cm"
+    ],
+    "origin": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "مناديل ناعمة طبقتين، الباكو 100 منديل.",
+    "Soft two-ply napkins, 100 to a pack."
+   ]
+  },
+  {
+   "s": "straws",
+   "c": "cafe",
+   "n": [
+    "شفاطات للعصير",
+    "Juice straws"
+   ],
+   "pr": 95,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "ألوان",
+       "Mixed colours",
+       "#e84a8a"
+      ],
+      [
+       "ورق مقلّم",
+       "Striped paper",
+       "#7b6cc9"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1
+   ],
+   "vp": [
+    95,
+    140
+   ],
+   "im": [
+    "pstraws",
+    "pstraws2"
+   ],
+   "sd": 110,
+   "age": 4,
+   "tg": "شفاطات, عصير",
+   "x": {
+    "u": "box",
+    "pcs": 500,
+    "pcsN": [
+     "شفاط",
+     "straws"
+    ],
+    "dim": [
+     "طول 21 سم",
+     "21 cm long"
+    ],
+    "origin": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "علبة 500 شفاط، بلاستيك ألوان أو ورق مقلّم بيتحلّل.",
+    "500 straws a box, coloured plastic or striped paper that breaks down."
+   ]
+  },
+  {
+   "s": "wooden-cutlery",
+   "c": "cafe",
+   "n": [
+    "معالق وشوك خشب",
+    "Wooden spoons and forks"
+   ],
+   "pr": 480,
+   "mn": 2,
+   "o": [
+    {
+     "n": [
+      "النوع",
+      "Kind"
+     ],
+     "v": [
+      [
+       "معالق",
+       "Spoons"
+      ],
+      [
+       "شوك",
+       "Forks"
+      ],
+      [
+       "سكاكين",
+       "Knives"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pcutlery"
+   ],
+   "sd": 90,
+   "age": 12,
+   "stock": 40,
+   "tg": "معالق, شوك, خشب",
+   "x": {
+    "u": "carton",
+    "pcs": 1000,
+    "pcsN": [
+     "قطعة",
+     "pieces"
+    ],
+    "dim": [
+     "الطول 16 سم",
+     "16 cm long"
+    ],
+    "mat": [
+     "خشب بتولا",
+     "Birch wood"
+    ],
+    "origin": [
+     "الصين",
+     "China"
+    ]
+   },
+   "d": [
+    "معالق وشوك وسكاكين خشب للاستعمال مرة واحدة، بديل البلاستيك للكافيهات والتيك أواي.",
+    "Single-use wooden spoons, forks and knives: a plastic-free choice for cafés and takeaway."
+   ]
+  },
+  {
+   "s": "clear-gloves",
+   "c": "cafe",
+   "n": [
+    "جوانتي بلاستيك شفاف",
+    "Clear plastic gloves"
+   ],
+   "pr": 35,
+   "mn": 10,
+   "im": [
+    "pgloves"
+   ],
+   "sd": 260,
+   "age": 15,
+   "stock": 7,
+   "tg": "جوانتي, مطبخ",
+   "x": {
+    "u": "box",
+    "pcs": 100,
+    "pcsN": [
+     "جوانتي",
+     "gloves"
+    ],
+    "mat": [
+     "بلاستيك PE",
+     "PE plastic"
+    ],
+    "origin": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "جوانتي شفاف للاستعمال مرة واحدة في المطبخ وتحضير الأكل.",
+    "Single-use clear gloves for the kitchen and food prep."
+   ]
+  },
+  {
+   "s": "egyptian-rice",
+   "c": "dry",
+   "n": [
+    "رز مصري حبة عريضة",
+    "Egyptian round-grain rice"
+   ],
+   "pr": 875,
+   "im": [
+    "price"
+   ],
+   "sd": 260,
+   "age": 45,
+   "feat": true,
+   "tg": "رز, بقالة",
+   "x": {
+    "u": "sack",
+    "pcs": 25,
+    "pcsN": [
+     "كيلو",
+     "kg"
+    ],
+    "wt": [
+     "25 كيلو صافي",
+     "25 kg net"
+    ],
+    "origin": [
+     "مصر",
+     "Egypt"
+    ],
+    "life": [
+     "سنة من التعبئة",
+     "A year from packing"
+    ],
+    "keep": [
+     "مكان ناشف بعيد عن الشمس",
+     "Dry, out of the sun"
+    ]
+   },
+   "d": [
+    "رز مصري نضيف ومنقّى، بيستوي كويس ومابيعجّنش. للمطاعم والمحلات والجمعيات.",
+    "Clean, sorted Egyptian rice that cooks well and stays separate. For restaurants, shops and co-ops."
+   ]
+  },
+  {
+   "s": "brown-lentils",
+   "c": "dry",
+   "n": [
+    "عدس بجبة",
+    "Brown lentils"
+   ],
+   "pr": 1150,
+   "im": [
+    "plentils"
+   ],
+   "sd": 120,
+   "age": 35,
+   "tg": "عدس, بقوليات",
+   "x": {
+    "u": "sack",
+    "pcs": 25,
+    "pcsN": [
+     "كيلو",
+     "kg"
+    ],
+    "wt": [
+     "25 كيلو صافي",
+     "25 kg net"
+    ],
+    "origin": [
+     "كندا",
+     "Canada"
+    ],
+    "life": [
+     "سنة ونص",
+     "18 months"
+    ]
+   },
+   "d": [
+    "عدس بجبة حجم كبير ونضيف من الطوب.",
+    "Large brown lentils, cleaned of stones."
+   ]
+  },
+  {
+   "s": "mixed-beans",
+   "c": "dry",
+   "n": [
+    "فاصوليا ولوبيا مشكّلة",
+    "Mixed dried beans"
+   ],
+   "pr": 1300,
+   "im": [
+    "pbeans"
+   ],
+   "sd": 70,
+   "age": 10,
+   "tg": "فاصوليا, بقوليات",
+   "x": {
+    "u": "sack",
+    "pcs": 25,
+    "pcsN": [
+     "كيلو",
+     "kg"
+    ],
+    "wt": [
+     "25 كيلو صافي",
+     "25 kg net"
+    ],
+    "origin": [
+     "مصر",
+     "Egypt"
+    ],
+    "life": [
+     "سنة",
+     "A year"
+    ]
+   },
+   "d": [
+    "خلطة فاصوليا حمرا وبيضا ولوبيا، للشوربة والطواجن.",
+    "Red and white beans with black-eyed peas, for soups and stews."
+   ]
+  },
+  {
+   "s": "white-sugar",
+   "c": "dry",
+   "n": [
+    "سكر أبيض ناعم",
+    "Fine white sugar"
+   ],
+   "pr": 1650,
+   "old": 1750,
+   "im": [
+    "psugar"
+   ],
+   "sd": 230,
+   "age": 60,
+   "tg": "سكر, بقالة",
+   "x": {
+    "u": "sack",
+    "pcs": 50,
+    "pcsN": [
+     "كيلو",
+     "kg"
+    ],
+    "wt": [
+     "50 كيلو صافي",
+     "50 kg net"
+    ],
+    "origin": [
+     "مصر",
+     "Egypt"
+    ],
+    "keep": [
+     "مكان ناشف",
+     "A dry place"
+    ]
+   },
+   "d": [
+    "سكر أبيض ناعم للكافيهات والحلواني والمحلات.",
+    "Fine white sugar for cafés, bakers and shops."
+   ]
+  },
+  {
+   "s": "black-tea",
+   "c": "dry",
+   "n": [
+    "شاي أسود ناعم",
+    "Fine black tea"
+   ],
+   "pr": 1450,
+   "im": [
+    "ptea"
+   ],
+   "sd": 150,
+   "age": 22,
+   "tg": "شاي, كافيه",
+   "x": {
+    "u": "carton",
+    "pcs": 20,
+    "pcsN": [
+     "كيس ربع كيلو",
+     "250 g bags"
+    ],
+    "wt": [
+     "5 كيلو",
+     "5 kg"
+    ],
+    "origin": [
+     "كينيا",
+     "Kenya"
+    ],
+    "life": [
+     "سنتين",
+     "Two years"
+    ]
+   },
+   "d": [
+    "شاي كيني ناعم لونه تقيل، الكرتونة 20 كيس ربع كيلو.",
+    "Strong Kenyan dust tea, 20 bags of 250 g a carton."
+   ]
+  },
+  {
+   "s": "elbow-pasta",
+   "c": "dry",
+   "n": [
+    "مكرونة كوع",
+    "Elbow pasta"
+   ],
+   "pr": 260,
+   "mn": 5,
+   "im": [
+    "ppasta"
+   ],
+   "sd": 190,
+   "age": 2,
+   "tg": "مكرونة, بقالة",
+   "x": {
+    "u": "carton",
+    "pcs": 20,
+    "pcsN": [
+     "كيس 400 جرام",
+     "400 g bags"
+    ],
+    "wt": [
+     "8 كيلو",
+     "8 kg"
+    ],
+    "origin": [
+     "مصر",
+     "Egypt"
+    ],
+    "life": [
+     "سنة ونص",
+     "18 months"
+    ]
+   },
+   "d": [
+    "مكرونة من سميد القمح الصلب، الكرتونة 20 كيس.",
+    "Durum semolina pasta, 20 bags a carton."
+   ]
+  },
+  {
+   "s": "cashews",
+   "c": "nuts",
+   "n": [
+    "كاجو نيّ",
+    "Raw cashews"
+   ],
+   "pr": 620,
+   "mn": 2,
+   "im": [
+    "pcashew"
+   ],
+   "sd": 95,
+   "age": 18,
+   "tg": "كاجو, مكسرات",
+   "x": {
+    "u": "kg",
+    "pcsN": [
+     "كيلو",
+     "kg"
+    ],
+    "origin": [
+     "فيتنام",
+     "Vietnam"
+    ],
+    "life": [
+     "6 شهور",
+     "6 months"
+    ],
+    "keep": [
+     "في التلاجة أو مكان بارد",
+     "In the fridge or a cool place"
+    ]
+   },
+   "d": [
+    "كاجو حبة كاملة W320، نيّ تحمّصه زي ما تحب.",
+    "Whole W320 cashews, raw for you to roast."
+   ]
+  },
+  {
+   "s": "almonds",
+   "c": "nuts",
+   "n": [
+    "لوز مقشّر",
+    "Shelled almonds"
+   ],
+   "pr": 540,
+   "mn": 2,
+   "im": [
+    "palmonds"
+   ],
+   "sd": 85,
+   "age": 28,
+   "tg": "لوز, مكسرات",
+   "x": {
+    "u": "kg",
+    "pcsN": [
+     "كيلو",
+     "kg"
+    ],
+    "origin": [
+     "أمريكا",
+     "USA"
+    ],
+    "life": [
+     "6 شهور",
+     "6 months"
+    ]
+   },
+   "d": [
+    "لوز حبة كبيرة بقشرته البني، للحلويات والتحميص.",
+    "Large almonds in their brown skin, for sweets and roasting."
+   ]
+  },
+  {
+   "s": "peanuts",
+   "c": "nuts",
+   "n": [
+    "فول سوداني بقشره",
+    "Peanuts in the shell"
+   ],
+   "pr": 850,
+   "im": [
+    "ppeanuts"
+   ],
+   "sd": 140,
+   "age": 33,
+   "tg": "سوداني, مكسرات",
+   "x": {
+    "u": "sack",
+    "pcs": 10,
+    "pcsN": [
+     "كيلو",
+     "kg"
+    ],
+    "wt": [
+     "10 كيلو",
+     "10 kg"
+    ],
+    "origin": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "سوداني إسماعيلاوي بقشره، جاهز للتحميص.",
+    "Ismailia peanuts in the shell, ready to roast."
+   ]
+  },
+  {
+   "s": "raisins",
+   "c": "nuts",
+   "n": [
+    "زبيب أسود",
+    "Black raisins"
+   ],
+   "pr": 220,
+   "mn": 3,
+   "im": [
+    "praisins"
+   ],
+   "sd": 60,
+   "age": 5,
+   "tg": "زبيب",
+   "x": {
+    "u": "kg",
+    "pcsN": [
+     "كيلو",
+     "kg"
+    ],
+    "origin": [
+     "إيران",
+     "Iran"
+    ],
+    "life": [
+     "سنة",
+     "A year"
+    ]
+   },
+   "d": [
+    "زبيب أسود نضيف من غير بذر، للحلويات والمخابز.",
+    "Clean seedless black raisins for sweets and bakeries."
+   ]
+  },
+  {
+   "s": "scrub-sponges",
+   "c": "clean",
+   "n": [
+    "سفنج مواعين بالسلك",
+    "Scrub sponges"
+   ],
+   "pr": 430,
+   "im": [
+    "psponge"
+   ],
+   "sd": 170,
+   "age": 14,
+   "tg": "سفنج, مواعين",
+   "x": {
+    "u": "carton",
+    "pcs": 144,
+    "pcsN": [
+     "سفنجة",
+     "sponges"
+    ],
+    "dim": [
+     "10 × 7 سم",
+     "10 × 7 cm"
+    ],
+    "origin": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "سفنجة بوش أخضر خشن ووش أصفر ناعم، للمطابخ والمطاعم.",
+    "Rough green side and soft yellow side, for kitchens and restaurants."
+   ]
+  },
+  {
+   "s": "rubber-gloves",
+   "c": "clean",
+   "n": [
+    "جوانتي مطاط للتنضيف",
+    "Rubber cleaning gloves"
+   ],
+   "pr": 240,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "prgloves"
+   ],
+   "sd": 75,
+   "age": 40,
+   "tg": "جوانتي, نضافة",
+   "x": {
+    "u": "dozen",
+    "pcs": 12,
+    "pcsN": [
+     "جوز",
+     "pairs"
+    ],
+    "mat": [
+     "مطاط مبطّن قطن",
+     "Cotton-lined rubber"
+    ],
+    "origin": [
+     "ماليزيا",
+     "Malaysia"
+    ]
+   },
+   "d": [
+    "جوانتي مطاط تقيل بيحمي الإيد من المنظفات، الدستة 12 جوز.",
+    "Heavy rubber gloves that keep cleaners off your hands, 12 pairs a dozen."
+   ]
+  },
+  {
+   "s": "plastic-basins",
+   "c": "clean",
+   "n": [
+    "طشوت بلاستيك ألوان",
+    "Coloured plastic basins"
+   ],
+   "pr": 540,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "صغير 30 سم",
+       "Small 30 cm"
+      ],
+      [
+       "وسط 40 سم",
+       "Medium 40 cm"
+      ],
+      [
+       "كبير 50 سم",
+       "Large 50 cm"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    540,
+    720,
+    960
+   ],
+   "im": [
+    "pbasins"
+   ],
+   "sd": 65,
+   "age": 9,
+   "tg": "طشوت, أدوات منزلية",
+   "x": {
+    "u": "dozen",
+    "pcs": 12,
+    "pcsN": [
+     "طشت",
+     "basins"
+    ],
+    "mat": [
+     "بلاستيك PP",
+     "PP plastic"
+    ],
+    "origin": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "طشوت ألوان مشكّلة في الدستة، للمحلات والمطاعم والبيوت.",
+    "Mixed colours in each dozen, for shops, restaurants and homes."
+   ]
+  },
+  {
+   "s": "brooms",
+   "c": "clean",
+   "n": [
+    "مقشة بعصاية خشب",
+    "Brooms with wooden handles"
+   ],
+   "pr": 660,
+   "im": [
+    "pbroom"
+   ],
+   "sd": 55,
+   "age": 26,
+   "tg": "مقشات, نضافة",
+   "x": {
+    "u": "dozen",
+    "pcs": 12,
+    "pcsN": [
+     "مقشة",
+     "brooms"
+    ],
+    "dim": [
+     "العصاية 120 سم",
+     "120 cm handle"
+    ],
+    "origin": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "مقشة شعر صناعي تقيل بعصاية خشب، الدستة 12 مقشة.",
+    "Stiff synthetic bristles on a wooden handle, 12 to a dozen."
+   ]
+  }
+ ],
+ "tiers": [
+  {
+   "n": [
+    "كل ما تزوّد الكراتين",
+    "More cartons, less each"
+   ],
+   "cats": [
+    "pack",
+    "cafe"
+   ],
+   "t": [
+    [
+     10,
+     5
+    ],
+    [
+     25,
+     8
+    ],
+    [
+     50,
+     12
+    ]
+   ]
+  },
+  {
+   "n": [
+    "خصم الشكاير",
+    "Sack discount"
+   ],
+   "cats": [
+    "dry"
+   ],
+   "t": [
+    [
+     5,
+     4
+    ],
+    [
+     10,
+     7
+    ],
+    [
+     20,
+     10
+    ]
+   ]
+  },
+  {
+   "n": [
+    "المكسرات بالكمية",
+    "Nuts by quantity"
+   ],
+   "cats": [
+    "nuts"
+   ],
+   "t": [
+    [
+     5,
+     5
+    ],
+    [
+     10,
+     9
+    ],
+    [
+     25,
+     12
+    ]
+   ]
+  }
+ ],
+ "credits": {
+  "hhero": "cc0 https://commons.wikimedia.org/wiki/File:Beans_and_Spices_(Unsplash).jpg",
+  "hmhero": "cc0 https://commons.wikimedia.org/wiki/File:Beans_and_Spices_(Unsplash).jpg",
+  "hhero2": "cc0 https://commons.wikimedia.org/wiki/File:Lentil_vendor_in_Kathmandu.jpg",
+  "hmhero2": "cc0 https://commons.wikimedia.org/wiki/File:Lentil_vendor_in_Kathmandu.jpg",
+  "cpack": "cc0 https://commons.wikimedia.org/wiki/File:Several_brown_paper_yard_waste_bags_sit_standing_up,_mostly_full_on_a_patch_of_dried_grass_alongside_a_cement_curb_and_black_asphalt_road.jpg",
+  "ccafe": "cc0 https://commons.wikimedia.org/wiki/File:Napkins_in_a_yellow_basket.JPG",
+  "cdry": "cc0 https://commons.wikimedia.org/wiki/File:Mixture_of_beans_(small_red,_cannellini,_pinto,_roman,_red_kidney,_black),_peas_(blackeye,_yellow_split),_and_pardina_lentils_22.jpg",
+  "cnuts": "cc0 https://commons.wikimedia.org/wiki/File:GD_%E5%BB%A3%E6%9D%B1_Guangdong_DG_%E6%9D%B1%E8%8E%9E_DongGuan_%E8%90%AC%E6%B1%9F%E8%8F%AF%E5%8D%97%E5%95%86%E5%A0%B4_WanJiang_South_China_Mall_shop_%E5%98%89%E6%A6%AE_%E6%96%AF%E5%B7%B4%E8%B6%85%E5%B8%82_SPAR_HyperMarket_nuts_December_2024_R12S_02.jpg",
+  "cclean": "cc0 https://commons.wikimedia.org/wiki/File:Lefeelo_la_motshikiri.jpg",
+  "pkraft": "cc0 https://commons.wikimedia.org/wiki/File:Several_brown_paper_yard_waste_bags_sit_standing_up,_mostly_full_on_a_patch_of_dried_grass_alongside_a_cement_curb_and_black_asphalt_road.jpg",
+  "pfoil": "cc0 https://commons.wikimedia.org/wiki/File:Egg_tart_aluminum_foil_tray_fragments.jpg",
+  "pcontain": "cc0 https://commons.wikimedia.org/wiki/File:2531Foods_cuisine_and_products_of_Bulacan_41.jpg",
+  "pbagblack": "pdm https://commons.wikimedia.org/wiki/File:Black_garbage_bag.jpg",
+  "pbagblue": "pdm https://commons.wikimedia.org/wiki/File:Blue_garbage_bag.jpg",
+  "pcups": "cc0 https://commons.wikimedia.org/wiki/File:GD_%E5%BB%A3%E6%9D%B1_Guangdong_%E4%BD%9B%E5%B1%B1_Foshan_%E9%A0%86%E5%BE%B7_Shunde_%E8%8F%AF%E8%93%8B%E8%B7%AF_Huagai_Road_shop_%E6%B0%91%E4%BF%A1%E8%80%81%E5%BA%97_Minxin_Lao_Dian_paper_cups_January_2024_R12S_01.jpg",
+  "pplates": "cc0 https://commons.wikimedia.org/wiki/File:Paper_plates_-_isolated.png",
+  "pnapkins": "cc0 https://commons.wikimedia.org/wiki/File:Napkins_-_isolated.png",
+  "pstraws": "cc0 https://commons.wikimedia.org/wiki/File:Straws-8001.jpg",
+  "pstraws2": "cc0 https://commons.wikimedia.org/wiki/File:Paper_Straws.jpg",
+  "pgloves": "cc0 https://commons.wikimedia.org/wiki/File:GD_%E5%BB%A3%E6%9D%B1_Guangdong_%E6%9D%B1%E8%8E%9E_Dongguan_%E6%B0%91%E7%9B%88_%E5%9C%8B%E8%B2%BF%E5%9F%8E_DG_Mall_shop_%E8%82%AF%E5%BE%97%E5%9F%BA%E9%A4%90%E5%BB%B3_KFC_Restaurant_Kentucky_Fried_Chicken_brown_food_plastic_tray_December_2024_R12S_03.jpg",
+  "price": "cc0 https://commons.wikimedia.org/wiki/File:Mushqbudji_rice_grains_close-up.jpg",
+  "plentils": "cc0 https://commons.wikimedia.org/wiki/File:Pardina_lentils,_2024-11-27.jpg",
+  "pbeans": "cc0 https://commons.wikimedia.org/wiki/File:Mixture_of_beans_(small_red,_cannellini,_pinto,_roman,_red_kidney,_black),_peas_(blackeye,_yellow_split),_and_pardina_lentils_3.jpg",
+  "psugar": "cc0 https://commons.wikimedia.org/wiki/File:Sugar-485057.jpg",
+  "ptea": "cc0 https://commons.wikimedia.org/wiki/File:Blackened_tea_leaves_(Unsplash).jpg",
+  "ppasta": "cc0 https://commons.wikimedia.org/wiki/File:Gomiti_bulk.jpg",
+  "pcashew": "cc0 https://commons.wikimedia.org/wiki/File:Raw_cashew.jpg",
+  "palmonds": "cc0 https://commons.wikimedia.org/wiki/File:KASHMIRI_MAMRA_ALMONDS.jpg",
+  "ppeanuts": "cc0 https://commons.wikimedia.org/wiki/File:Food-peanuts_(23958638589).jpg",
+  "praisins": "cc0 https://commons.wikimedia.org/wiki/File:Sunmaid-Raisin-Pile.jpg",
+  "psponge": "cc0 https://commons.wikimedia.org/wiki/File:Cleaning_sponge.jpg",
+  "prgloves": "cc0 https://commons.wikimedia.org/wiki/File:Gloves_Of_The_Beekeeper_(Unsplash).jpg",
+  "pbasins": "cc0 https://commons.wikimedia.org/wiki/File:Bassines_de_toutes_les_couleurs_march%C3%A9_%C3%A0_Hanoi.JPG",
+  "pbroom": "cc0 https://commons.wikimedia.org/wiki/File:Broom_in_hand.jpg",
+  "pcutlery": "cc0 https://commons.wikimedia.org/wiki/File:Wooden-cutlery-9306_-_Hans_Braxmeier.jpg"
+ }
+}

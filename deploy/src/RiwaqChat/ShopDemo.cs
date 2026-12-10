@@ -48,6 +48,8 @@ namespace RiwaqChat
             new Kit { Key = "handmade", Slug = "demo-handmade", StoreSlug = "sellystore-demo-handmade", Email = "shopdemo-handmade@sellybot.online", Dir = "shopdemo-handmade", HashKey = "ShopDemoHashHandmade" },
             // «ركن الأناقة»: sunglasses, watches, belts, bags and wallets for «لمسة» (CC0 photos from Wikimedia Commons, D:/sellystore-work/lamsa-demo)
             new Kit { Key = "accessories", Slug = "demo-accessories", StoreSlug = "sellystore-demo-accessories", Email = "shopdemo-accessories@sellybot.online", Dir = "shopdemo-accessories", HashKey = "ShopDemoHashAccessories" },
+            // «مخازن الوادي»: wholesale packaging, disposables, dry goods, nuts and cleaning for «مخزن» (CC0 photos from Wikimedia Commons, D:/sellystore-work/makhzan-demo)
+            new Kit { Key = "wholesale", Slug = "demo-wholesale", StoreSlug = "sellystore-demo-wholesale", Email = "shopdemo-wholesale@sellybot.online", Dir = "shopdemo-wholesale", HashKey = "ShopDemoHashWholesale" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 
@@ -248,6 +250,8 @@ namespace RiwaqChat
                 };
                 if (ShopJson.Sub(p, "sg").Count > 0) b["guide"] = ShopJson.Sub(p, "sg");   // a size guide («دليل المقاسات»)
                 if (ShopJson.List(ShopJson.At(p, "ask")).Count > 0) b["ask"] = ShopJson.At(p, "ask");   // questions to the customer (a letter or name on the piece); none = as before
+                if (ShopJson.At(p, "mn") != null) b["min"] = ShopJson.Int(ShopJson.At(p, "mn"));   // the least a customer orders of it (wholesale); none = 1 as before
+                if (ShopJson.At(p, "mx") != null) b["max"] = ShopJson.Int(ShopJson.At(p, "mx"));
                 int pid = ShopOwner.SaveProductFrom(c, sh, b, null);
                 bySlug[ShopJson.Str(ShopJson.At(p, "s"), 80)] = pid;
                 // how it looks after a while of selling: when it came in (the «جديد» ones are the recent) and how many went
@@ -256,10 +260,25 @@ namespace RiwaqChat
 
             // its bundles: a kit with "packs" (each { n: [ar, en], p: [product "s"…], price }) gets them as «بكدج» offers, saved the way the
             // owner saves one (ShopPromo.Save checks the price is under the pieces' sum); a kit without "packs" is left as it was
-            if (ShopJson.At(j, "packs") != null)
+            if (ShopJson.At(j, "packs") != null || ShopJson.At(j, "tiers") != null)
             {
                 using (var cmd = Db.Cmd(c, "DELETE FROM dbo.ShopOffers WHERE StoreId=@s", "@s", id)) cmd.ExecuteNonQuery();
                 Shops.Bump(c, id);
+                // quantity prices: "tiers" (each { n: [ar, en], cats: [section k…] or p: [product s…] or all: true, t: [[pieces, % off]…] }) become
+                // «كل ما تزوّد الكمية» (qty) offers, the way the owner saves one; the server charges a tier when the cart has that many of one product
+                foreach (var tq in ShopJson.List(ShopJson.At(j, "tiers")).OfType<Dictionary<string, object>>())
+                {
+                    var n = ShopJson.List(ShopJson.At(tq, "n")); int pi, ki;
+                    var pids = ShopJson.List(ShopJson.At(tq, "p")).Select(x => bySlug.TryGetValue(ShopJson.Str(x, 80), out pi) ? pi : 0).Where(x => x > 0).Distinct().Cast<object>().ToArray();
+                    var kids = ShopJson.List(ShopJson.At(tq, "cats")).Select(x => cats.TryGetValue(ShopJson.Str(x, 20), out ki) ? ki : 0).Where(x => x > 0).Distinct().Cast<object>().ToArray();
+                    var steps = ShopJson.List(ShopJson.At(tq, "t")).Select(x => ShopJson.List(x)).Where(x => x.Count == 2).Select(x => (object)new Dictionary<string, object> { { "q", ShopJson.Int(x[0]) }, { "pct", ShopJson.Dec(x[1]) } }).ToArray();
+                    try
+                    {
+                        ShopPromo.Save(c, Shops.ByStore(c, id), new Dictionary<string, object> { { "type", "qty" }, { "name", Pick(n, 0) }, { "nameEn", Pick(n, 1) }, { "active", true },
+                            { "rule", new Dictionary<string, object> { { "tiers", steps }, { "scope", new Dictionary<string, object> { { "all", ShopJson.Bool(ShopJson.At(tq, "all")) }, { "cats", kids }, { "prods", pids } } } } } });
+                    }
+                    catch (ShopException ex) { Log.Error(new InvalidOperationException("shopdemo " + kit.Key + ": a quantity offer was refused: " + ex.Message)); }
+                }
                 foreach (var pk in ShopJson.List(ShopJson.At(j, "packs")).OfType<Dictionary<string, object>>())
                 {
                     var n = ShopJson.List(ShopJson.At(pk, "n")); int pi;
