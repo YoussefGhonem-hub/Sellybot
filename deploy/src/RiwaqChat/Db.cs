@@ -1206,6 +1206,20 @@ BEGIN
     WHERE Name = N'الاقتصادية' AND IsDeleted = 0 AND PriceEgp > 550;
   INSERT INTO dbo.Migrations(Name) VALUES ('economy-550');
 END
+-- «عرض الشهرين» (the user, 2026-12-10): the plan itself. The code for it (once per merchant, no app-gift code) went live on 2026-12-09, but the plan
+-- was never created, so nobody saw it. It copies «الاقتصادية» (features, allowance, WhatsApp in the price), 60 days for 700 EGP (1100 with a 400 offer
+-- that shows struck through). Through sp_executesql: the OncePerStore / NoAppGift columns are added earlier in this same batch. The admin can edit or hide it in «الباقات».
+IF NOT EXISTS (SELECT 1 FROM dbo.Migrations WHERE Name = 'two-months-plan')
+BEGIN
+  EXEC sp_executesql N'
+    IF NOT EXISTS (SELECT 1 FROM dbo.Plans WHERE Name = N''عرض الشهرين'' AND IsDeleted = 0)
+      INSERT INTO dbo.Plans(Name, Description, Features, PriceEgp, UsdBudget, TokenLimit, DurationDays, IsActive, IsFeatured, SortOrder,
+                            DiscountType, DiscountValue, DiscountLabel, DiscountEndsAt, IncludesWa, NoDiscounts, OncePerStore, NoAppGift)
+      SELECT TOP 1 N''عرض الشهرين'', N''شهرين بـ 700 ج.م، مرة واحدة لكل تاجر'', Features, 1100, UsdBudget, TokenLimit, 60, 1, 0, SortOrder,
+             ''amount'', 400, N''عرض الشهرين'', NULL, 1, 1, 1, 1
+        FROM dbo.Plans WHERE Name = N''الاقتصادية'' AND IsDeleted = 0 ORDER BY Id;';
+  INSERT INTO dbo.Migrations(Name) VALUES ('two-months-plan');
+END
 -- WhatsApp inside every plan (the user, 2026-12-01: «مش هيبقى فيه اضافه ٣٠٠ج للواتس واسعار الباقات هتبقى جواها الواتس اب»):
 -- every plan takes IncludesWa, and its card gets the WhatsApp line under its first one. The prices stay (the admin changes them in
 -- «الباقات»). Stores that paid the separate service keep the time they paid for (Stores.WaUntil); extra numbers stay paid (WaLines.cs).
