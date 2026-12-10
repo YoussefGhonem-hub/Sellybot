@@ -140,7 +140,7 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
                   Text('بتطلع من رقم واتساب Sellybot نفسه${send.s('number').isEmpty ? '' : ' (+${send.s('number')})'}. اكتب الرسالة، علّم على التجار تحت، ودوس «ابعت».',
                       style: TextStyle(color: s.muted, fontSize: 13)),
                   const SizedBox(height: 10),
-                  _ideas(context),
+                  _ideas(context, d),
                   const SizedBox(height: 10),
                   Field(text, 'الرسالة', multiline: true, maxLength: lim.i('maxText', 900), hint: 'أهلًا {المتجر} 👋 …', helper: 'اكتب {المتجر} ويتحط مكانها اسم متجر كل تاجر، و{لينك التقييم} ويتحط مكانها لينك التقييم الخاص بيه (يقيّم Sellybot من غير ما يدخل).', onChanged: (_) => setState(() {})),
                   if (text.text.trim().isNotEmpty) ...[
@@ -224,10 +224,18 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
 
   /// «💡 رسايل جاهزة» (msg_ideas.dart, the web's MP_IDEAS): a tap puts one in the box. From «📞 تجارب محتاجة مكالمة» (?idea=calls or
   /// calls-done) its three messages come first, as «مقترحة» (msg_ideas.dart callIdeas)
-  Widget _ideas(BuildContext context) {
+  Widget _ideas(BuildContext context, Json d) {
     final s = Sb.of(context);
     final sug = widget.idea.startsWith('calls');
+    // «💳 الباقات والعروض» (the user, 2026-12-11): the server builds them from the live plans, offers and coupons (PlanIdeas.cs)
+    final plans = [for (final x in d.ls('planIdeas')) (x.s('icon'), x.s('name'), x.s('text') + appLinks)];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (plans.isNotEmpty) ...[
+        Text('💳 الباقات والعروض', style: TextStyle(color: s.muted, fontSize: 13)),
+        const SizedBox(height: 6),
+        _ideaRow(context, plans),
+        const SizedBox(height: 10),
+      ],
       if (sug) ...[
         Text('📞 مقترحة للي محتاجين مكالمة', style: TextStyle(color: s.muted, fontSize: 13)),
         const SizedBox(height: 6),

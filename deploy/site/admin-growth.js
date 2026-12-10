@@ -183,6 +183,8 @@
   // App Store (CanonicalHost.cs). Same text in the app (msg_ideas.dart appLinks).
   var MP_APP = "\n\n📱 حمّل أبلكيشن Sellybot على موبايلك:\nأندرويد: https://sellybot.online/android\nآيفون: https://sellybot.online/iphone";
   MP_IDEAS.forEach(function (x) { x[2] += MP_APP; });
+  // «💳 الباقات والعروض» (the user, 2026-12-11): built by the server from the live plans, offers and coupons (PlanIdeas.cs), app links added on pick
+  function planIdeas() { return (data && data.planIdeas) || []; }
 
   var curRoot = null;
   function drawPhones(root) {
@@ -194,6 +196,7 @@
           '<p class="sub">بتطلع من رقم واتساب Sellybot نفسه' + (s.number ? ' (<span class="ltr" dir="ltr">+' + e(s.number) + '</span>)' : '') + '. اكتب الرسالة، علّم على التجار تحت، ودوس «ابعت».</p>' +
           (s.cant ? '<div class="warn-bar" style="margin:10px 0">📵 رقم Sellybot مش جاهز: ' + e(s.cant) + ' <button class="btn sm" type="button" id="mpWa">افتح سيرفر الواتساب</button></div>' : '') +
           (sug ? '<div class="gr-ideas gr-sug" role="group" aria-label="مقترحة للي محتاجين مكالمة"><b>📞 مقترحة للي محتاجين مكالمة:</b>' + CALL_IDEAS.map(function (k) { var i = MP_IDEAS.findIndex(function (x) { return x[0] === k; }); return '<button type="button" class="gr-idea" data-idea="' + i + '">' + MP_IDEAS[i][0] + ' ' + e(MP_IDEAS[i][1]) + '</button>'; }).join("") + '</div>' : '') +
+          (planIdeas().length ? '<div class="gr-ideas gr-plans" role="group" aria-label="الباقات والعروض"><b title="بتتعمل لوحدها من «الباقات» وأكواد الخصم: أي باقة أو عرض جديد بيظهر هنا، واللي خلص بيختفي">💳 الباقات والعروض:</b>' + planIdeas().map(function (x, i) { return '<button type="button" class="gr-idea" data-pidea="' + i + '">' + e(x.icon) + ' ' + e(x.name) + '</button>'; }).join("") + '</div>' : '') +
           '<div class="gr-ideas" role="group" aria-label="رسايل جاهزة"><b>' + (sug ? "💡 رسايل تانية:" : "💡 رسايل جاهزة:") + '</b>' + MP_IDEAS.map(function (x, i) { return '<button type="button" class="gr-idea" data-idea="' + i + '">' + x[0] + ' ' + e(x[1]) + '</button>'; }).join("") + '</div>' +
           '<label for="mpText">الرسالة</label><textarea id="mpText" class="gr-ta" maxlength="' + (L.maxText || 900) + '" placeholder="أهلًا {المتجر} 👋 …"></textarea>' +
           '<div class="hint">اكتب <b>{المتجر}</b> ويتحط مكانها اسم متجر كل تاجر، و<b>{لينك التقييم}</b> ويتحط مكانها لينك كل تاجر يقيّم Sellybot من غير ما يدخل حسابه. <span id="mpLen"></span></div>' +
@@ -216,12 +219,13 @@
     ta.oninput = function () { try { sessionStorage.setItem("gr-text", ta.value); } catch (x) { } preview(root); };
     var lastIdea = "";
     var pickIdea = async function (ev) {
-      var b = ev.target.closest("[data-idea]"); if (!b) return;
-      var x = MP_IDEAS[+b.dataset.idea], t = x[2];
+      var b = ev.target.closest("[data-idea],[data-pidea]"); if (!b) return;
+      var pi = b.dataset.pidea != null ? planIdeas()[+b.dataset.pidea] : null;
+      var x = pi ? [pi.icon, pi.name, pi.text + MP_APP] : MP_IDEAS[+b.dataset.idea], t = x[2];
       if (ta.value.trim() && ta.value !== lastIdea && !(await window.sbConfirm("الرسالة اللي كاتبها هتتشال وتتحط مكانها «" + x[1] + "».", { title: "تحط الرسالة الجاهزة؟", ok: "حطها", no: "لأ" }))) return;
       ta.value = lastIdea = t; ta.oninput(); ta.focus();
       var at = t.indexOf("["), to = t.indexOf("]"); if (at >= 0 && to > at) ta.setSelectionRange(at, to + 1); else ta.setSelectionRange(0, 0);
-      root.querySelectorAll(".gr-idea").forEach(function (y) { y.classList.toggle("on", y.dataset.idea === b.dataset.idea); });
+      root.querySelectorAll(".gr-idea").forEach(function (y) { y.classList.toggle("on", y === b || (b.dataset.idea != null && y.dataset.idea === b.dataset.idea)); });
     };
     root.querySelectorAll(".gr-ideas").forEach(function (g) { g.onclick = pickIdea; });
     preview(root);

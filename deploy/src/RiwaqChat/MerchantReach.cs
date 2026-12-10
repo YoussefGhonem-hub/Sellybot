@@ -234,7 +234,9 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
             DateTime? since = null;
             using (var cmd = Db.Cmd(c, "SELECT MIN(Day) FROM dbo.StoreDays")) { var v = cmd.ExecuteScalar(); if (v is DateTime) since = (DateTime)v; }
             var gift = AppGift.Counts(c);
-            return new Dictionary<string, object> { { "merchants", list }, { "today", today.ToString("yyyy-MM-dd") }, { "since", since.HasValue ? since.Value.ToString("yyyy-MM-dd") : "" }, { "send", SendState(c) },
+            List<Dictionary<string, object>> planIdeas;   // «💳 الباقات والعروض» ready messages, from what is live now (PlanIdeas.cs)
+            try { planIdeas = PlanIdeas.Build(c); } catch (Exception ex) { Log.Error(ex); planIdeas = new List<Dictionary<string, object>>(); }
+            return new Dictionary<string, object> { { "merchants", list }, { "today", today.ToString("yyyy-MM-dd") }, { "since", since.HasValue ? since.Value.ToString("yyyy-MM-dd") : "" }, { "send", SendState(c) }, { "planIdeas", planIdeas },
                 { "appGift", new Dictionary<string, object> { { "made", gift[0] }, { "used", gift[1] }, { "waiting", gift[2] } } } };
         }
 
