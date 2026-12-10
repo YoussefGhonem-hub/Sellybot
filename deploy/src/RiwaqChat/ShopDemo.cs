@@ -177,6 +177,10 @@ namespace RiwaqChat
         {
             if (!Shops.Ready || string.IsNullOrEmpty(dir) || !File.Exists(Path.Combine(dir, "demo.json"))) return true;
             string raw = Roll(File.ReadAllText(Path.Combine(dir, "demo.json"), Encoding.UTF8).TrimStart('﻿'), DateTime.UtcNow);
+            // a kit whose template's files aren't on the site yet (a deploy can start the new program before the new pages are copied):
+            // wait and try again on the next round, never build it in another template
+            var tw = ShopJson.Str(ShopJson.At(ShopJson.Obj(raw), "template"), 16);
+            if (!string.IsNullOrEmpty(tw) && !ShopLook.Templates.Contains(tw)) return false;
             var pics = Directory.Exists(Path.Combine(dir, "img")) ? Directory.GetFiles(Path.Combine(dir, "img"), "*.jpg").OrderBy(x => x, StringComparer.Ordinal).ToList() : new List<string>();
             string hash;
             using (var sha = SHA256.Create())
