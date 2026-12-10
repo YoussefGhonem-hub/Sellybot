@@ -824,7 +824,7 @@ ELSE
                 {
                     ChatHandler.Prepared prep;
                     using (var c = Db.Open())
-                        prep = ChatHandler.Prepare(c, s, History(rows, imgs), ch + ":" + chat, ChannelNote(ch, s) + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : ""), extra);
+                        prep = ChatHandler.Prepare(c, s, History(rows, imgs, s.Id + ":" + ch + ":" + chat), ch + ":" + chat, ChannelNote(ch, s) + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : ""), extra);
                     res = await ChatHandler.Run(prep);
                 }
                 catch (Exception ex)
@@ -919,20 +919,22 @@ ELSE
             return t.Trim();
         }
 
-        class Turn { public bool Customer; public string Text; public List<ImageBlockParam> Images = new List<ImageBlockParam>(); }
+        class Turn { public bool Customer; public string Text; public long FirstId; public List<ImageBlockParam> Images = new List<ImageBlockParam>(); }
 
-        internal static List<MessageParam> History(List<Row> newestFirst, Dictionary<long, ImageBlockParam> imgs)
+        internal static List<MessageParam> History(List<Row> newestFirst, Dictionary<long, ImageBlockParam> imgs, string key = null)
         {
             var turns = new List<Turn>();
             foreach (var r in Enumerable.Reverse(newestFirst))
             {
                 Turn t;
                 if (turns.Count > 0 && turns[turns.Count - 1].Customer == r.Customer) { t = turns[turns.Count - 1]; t.Text += "\n" + r.Body; }
-                else turns.Add(t = new Turn { Customer = r.Customer, Text = r.Body });
+                else turns.Add(t = new Turn { Customer = r.Customer, FirstId = r.Id, Text = r.Body });
                 ImageBlockParam img;
                 if (r.Customer && imgs.TryGetValue(r.Id, out img)) t.Images.Add(img);
             }
-            if (turns.Count > 12) turns = turns.Skip(turns.Count - 12).ToList();
+            // a window that stays still for a few turns, so the history is read from the prompt cache (HistoryWindow.cs)
+            int from = HistoryWindow.Start(key, turns.Select(x => x.FirstId).ToList(), turns.Select(x => x.Customer).ToList());
+            if (from > 0) turns = turns.Skip(from).ToList();
             while (turns.Count > 0 && !turns[0].Customer) turns.RemoveAt(0);
             var list = new List<MessageParam>();
             foreach (var t in turns)

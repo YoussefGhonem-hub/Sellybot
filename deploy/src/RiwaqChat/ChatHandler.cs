@@ -107,7 +107,7 @@ namespace RiwaqChat
                 catch { Web.Error(res, 400, "bad_request"); return; }
 
                 var messages = new List<MessageParam>();
-                int start = Math.Max(0, incoming.Count - MaxHistory);
+                int start = HistoryWindow.Start(incoming.Count);   // still for a few turns: the history is read from the prompt cache
                 string lastRole = "", lastUser = null;
                 for (int i = start; i < incoming.Count; i++)
                 {
@@ -152,10 +152,12 @@ namespace RiwaqChat
                 var siteBot = SiteBotActions.For(conn, ctx, store);
                 if (siteBot != null) { if (extra == null) extra = new List<ExtraTool>(); extra.AddRange(siteBot.Tools); }
                 if (extra != null) sysBlocks.Add(new TextBlockParam { Text = "المحادثة دي على موقع المتجر." + string.Concat(extra.Select(x => x.Prompt)) });
+                Cache(sysBlocks);
                 var parameters = new MessageCreateParams
                 {
                     Model = Claude.Model,
                     MaxTokens = maxTokens,
+                    CacheControl = new CacheControlEphemeral(),
                     System = sysBlocks,
                     Messages = messages,
                 };
@@ -279,7 +281,8 @@ namespace RiwaqChat
                 extra.AddRange(ShopBot.Tools(store.Id, own, ip, shopPreview));
             }
             else if (octx == null) sys.Add(new TextBlockParam { Text = ChatOrders.NoOrderNote(store) });   // where the order is really made
-            var parameters = new MessageCreateParams { Model = Claude.Model, MaxTokens = maxTokens, System = sys, Messages = messages };
+            Cache(sys);
+            var parameters = new MessageCreateParams { Model = Claude.Model, MaxTokens = maxTokens, CacheControl = new CacheControlEphemeral(), System = sys, Messages = messages };
             bool orderTool = shop == null && OrderTracking.On(store);   // Shopify or EasyOrders (never next to the store's own)
             return new Prepared { Params = parameters, Messages = messages, Idx = idx, OrderStore = orderTool ? store : null, Ip = ip, Octx = octx, Extra = extra };
         }
@@ -332,6 +335,7 @@ namespace RiwaqChat
                 {
                     Model = first.Model,
                     MaxTokens = first.MaxTokens,
+                    CacheControl = first.CacheControl,   // each round reads the round before it from the cache
                     System = first.System,
                     Messages = msgs,
                     Tools = tools,
@@ -376,6 +380,15 @@ namespace RiwaqChat
                 msgs.Add(new UserMessageParam { Content = toolResults });
             }
             return result;
+        }
+
+        // Prompt cache (the user, 2026-12-10: replies cost 2.5x what the plans assumed). Three read points: the store's prompt (system[0],
+        // the same for every chat), the end of the system part (this channel's notes, «متجري», the customer: the same for this chat from
+        // one message to the next), and the conversation itself (the request's top-level automatic marker). Anything after a change is
+        // written again; nothing before it is.
+        static void Cache(List<TextBlockParam> sys)
+        {
+            if (sys.Count > 1 && sys[sys.Count - 1].CacheControl == null) sys[sys.Count - 1] = new TextBlockParam { Text = sys[sys.Count - 1].Text, CacheControl = new CacheControlEphemeral() };
         }
 
         internal static string Arg(ToolUseBlock tu, string name)

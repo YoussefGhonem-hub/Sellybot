@@ -191,7 +191,7 @@ namespace RiwaqChat
                     ChatHandler.Prepared prep;
                     using (var c = Db.Open())
                     {
-                        prep = ChatHandler.Prepare(c, s, MetaBot.History(rows, new Dictionary<long, ImageBlockParam>()), Ch + ":" + thread, Note(c, s, link, post));
+                        prep = ChatHandler.Prepare(c, s, MetaBot.History(rows, new Dictionary<long, ImageBlockParam>(), s.Id + ":" + Ch + ":" + thread), Ch + ":" + thread, Note(c, s, link, post));
                         prep.OrderStore = null; prep.Extra = null;   // no order lookup or ordering in public
                     }
                     res = await ChatHandler.Run(prep);

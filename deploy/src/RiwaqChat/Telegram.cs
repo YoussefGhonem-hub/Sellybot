@@ -482,7 +482,7 @@ namespace RiwaqChat
                 {
                     ChatHandler.Prepared prep;
                     using (var c = Db.Open())
-                        prep = ChatHandler.Prepare(c, s, MetaBot.History(rows, imgs), Tg.Ch + ":" + chat, ChannelNote + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : ""), extra);
+                        prep = ChatHandler.Prepare(c, s, MetaBot.History(rows, imgs, s.Id + ":" + Tg.Ch + ":" + chat), Tg.Ch + ":" + chat, ChannelNote + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : ""), extra);
                     res = await ChatHandler.Run(prep);
                 }
                 catch (Exception ex)
