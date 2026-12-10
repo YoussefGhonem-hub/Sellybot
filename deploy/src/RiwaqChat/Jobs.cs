@@ -138,6 +138,7 @@ namespace RiwaqChat
                     try { await SellyAds.Trials(c, ct); } catch (Exception ex) { Log.Error(ex); }                // Sellybot's own ads: StartTrial to Meta
                     try { await Gaps.Run(c, ct); } catch (Exception ex) { Log.Error(ex); }                       // «❓ أسئلة المساعد ماعرفش يرد عليها»
                     try { await WeeklyReport.SendDailyDue(c, ct); } catch (Exception ex) { Log.Error(ex); }   // the morning summary
+                    try { await CostWatch.Run(c, ct); } catch (Exception ex) { Log.Error(ex); }               // a plan store whose Claude cost passed its plan's budget: the admin hears it
                     try { await Followup.SendDue(c, ct); } catch (Exception ex) { Log.Error(ex); }
                     try { await CrmPlus.SendDue(c, ct); } catch (Exception ex) { Log.Error(ex); }            // «زبايني» follow-ups at their time            // unanswered confirmations
                     try { await ShopReviews.Asks(c, ct); } catch (Exception ex) { Log.Error(ex); } try { if (!WaNotify.QuietUntil().HasValue) await ShopRevs.Remind(c, ct); } catch (Exception ex) { Log.Error(ex); }   // «ولو نسي، بيفكّره مرة»           // SellyStore: «إيه رأيك في أوردرك؟»
