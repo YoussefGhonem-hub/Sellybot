@@ -630,13 +630,37 @@
   .t-item .t-sub{font-weight:600;font-size:14px}
   .t-item .t-last{font-size:12.5px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .conv{display:flex;flex-direction:column;min-height:560px}
-  .msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:8px 2px;max-height:56vh}
-  .bub{max-width:80%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word;animation:popIn .3s both;font-size:14px}
-  .bub.them{background:var(--soft);border:1px solid var(--line);align-self:flex-start;border-bottom-right-radius:5px}
-  .bub.us{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;align-self:flex-end;border-bottom-left-radius:5px}
-  .bub small{display:block;font-size:11px;opacity:.75;margin-top:4px}
-  .reply{display:flex;gap:8px;margin-top:10px;align-items:flex-end}
-  .reply textarea{min-height:52px;max-height:200px}
+  .t-list.still .t-item{animation:none}
+  .tk-h{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .tk-h h3{margin:0 0 3px;font-size:17px}
+  .tk-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-inline-start:auto}
+  .msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:3px;padding:14px 12px;margin:12px -4px 0;max-height:58vh;min-height:260px;border-radius:16px;
+    background:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--line) 85%,transparent) 1px,transparent 0) 0 0/18px 18px,var(--soft);border:1px solid var(--line)}
+  .tk-day{display:flex;justify-content:center;margin:10px 0 6px}
+  .tk-day span{font-size:11.5px;font-weight:600;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px 12px}
+  .tk-m{display:flex;flex-direction:column;max-width:78%}
+  .tk-m.them{align-self:flex-start;align-items:flex-start}
+  .tk-m.us{align-self:flex-end;align-items:flex-end}
+  .tk-m.first{margin-top:8px}
+  .tk-m.fresh .bub{animation:popIn .3s both}
+  .tk-who{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted);margin:0 4px 4px}
+  .tk-av{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;color:#fff;background:linear-gradient(135deg,#8a7565,#b59a86)}
+  .bub{padding:9px 13px 6px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word;font-size:14px;line-height:1.75;box-shadow:0 1px 1px rgba(40,25,10,.05)}
+  .bub.them{background:var(--card);border:1px solid var(--line)}
+  .tk-m.them.first .bub{border-start-start-radius:5px}
+  .bub.us{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+  .tk-m.us.first .bub{border-start-end-radius:5px}
+  .bub time{display:block;font-size:10.5px;opacity:.65;margin-top:2px;text-align:end}
+  .reply{margin-top:12px}
+  .tk-box{display:flex;align-items:flex-end;gap:8px;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:6px 6px 6px 8px;transition:border-color .2s,box-shadow .2s}
+  .tk-box:focus-within{border-color:var(--brand);box-shadow:0 0 0 4px rgba(232,119,74,.12)}
+  .tk-box textarea{flex:1;border:0;background:transparent;box-shadow:none;resize:none;min-height:40px;max-height:200px;padding:8px 6px;outline:none;font-size:14.5px;line-height:1.7}
+  .tk-box textarea:focus{box-shadow:none;border:0}
+  .tk-send{flex:none;width:42px;height:42px;border:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;transition:transform .15s,opacity .2s}
+  .tk-send:hover{transform:scale(1.06)}
+  .tk-send:disabled{opacity:.6;cursor:default;transform:none}
+  .tk-send svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform:scaleX(-1)}
+  .tk-tip{font-size:11.5px;color:var(--muted);margin:5px 8px 0}
 
   .warn-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;padding:12px 16px;border-radius:14px;font-size:14px;background:#fdecea;color:#9b2c20;border:1px solid #f1a7a0;animation:fadeUp .4s both}
   [data-theme=dark] .warn-bar{background:#3a1d1b;color:#ffb4ab;border-color:#6b2a24}
@@ -3931,20 +3955,21 @@
   // 10 a page from the server (SuperAdmin.TicketsPage): the kind, the search (#tkQ) and the page go with each call; the counts on
   // the kinds follow the search, the badge is every open one
   var tkPage = 1, tkData = null;
-  async function loadTickets() {
+  async function loadTickets(soft) {
     var q = ($("tkQ").value || "").trim();
-    try { tkData = await api("tickets", null, "&status=" + state.tkFilter + "&page=" + tkPage + (q ? "&q=" + encodeURIComponent(q) : "")); } catch (e) { toast(e.message, true); return; }
+    try { tkData = await api("tickets", null, "&status=" + state.tkFilter + "&page=" + tkPage + (q ? "&q=" + encodeURIComponent(q) : "")); } catch (e) { if (!soft) toast(e.message, true); return; }
     state.tickets = tkData.tickets; state.tkFilter = tkData.status || state.tkFilter; tkPage = tkData.page || 1;
     var n = tkData.counts || {};
     document.querySelectorAll("#tkFilter button").forEach(function (b) { b.classList.toggle("on", b.dataset.f === state.tkFilter); b.querySelector("b").textContent = n[b.dataset.f] ? fmt(n[b.dataset.f]) : ""; });
-    renderTickets();
-    if (state.ticketId) openTicket(state.ticketId);
+    renderTickets(soft);
+    if (state.ticketId) openTicket(state.ticketId, true);
     badge(tkData.open || 0);
   }
   // a ticket سيلّي opened on Sellybot's WhatsApp (WaTicket.cs): the mark, and its number when no account has it
   function tkWa(t) { return t.via === "wa" ? '<span class="tk-wa" title="سيلّي فتحها من واتساب Sellybot">📱 واتساب</span>' : ""; }
-  function renderTickets() {
+  function renderTickets(soft) {
     var q = ($("tkQ").value || "").trim();
+    $("tkList").classList.toggle("still", !!soft);   // a quiet check: no entrance animation
     $("tkList").innerHTML = state.tickets.length ? state.tickets.map(function (t, i) {
       return '<div class="t-item' + (t.id === state.ticketId ? " on" : "") + '" data-id="' + t.id + '" style="animation-delay:' + Math.min(i * 0.04, 0.4) + 's"><div class="row"><span class="t-sub">' + esc(t.subject) + '</span><span class="space"></span>' + tkPill(t.status) + '</div>' +
         '<div class="hint">' + tkWa(t) + esc(t.store) + ' · ' + esc(CAT[t.category] || t.category) + ' · ' + ago(t.updated) + '</div><div class="t-last">' + esc(t.last) + '</div></div>';
@@ -3952,7 +3977,7 @@
     $("tkList").querySelectorAll(".t-item").forEach(function (el) { el.onclick = function () { openTicket(+el.dataset.id); }; });
     $("tkPg").innerHTML = tkData ? pgHtml(tkPage, tkData.pages || 1, tkData.total || 0, function (k) { return fmt(k) + " تذكرة"; }) : "";
   }
-  $("tkFilter").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; state.tkFilter = b.dataset.f; state.ticketId = null; tkPage = 1; loadTickets(); };
+  $("tkFilter").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; state.tkFilter = b.dataset.f; state.ticketId = null; tk.id = 0; tkPage = 1; loadTickets(); };
   $("tkPg").onclick = function (ev) {
     var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
     tkPage = +b.dataset.pg; loadTickets(); $("tkList").scrollTop = 0;
@@ -3960,39 +3985,91 @@
   };
   var tkQT = null;
   $("tkQ").oninput = function () { clearTimeout(tkQT); tkQT = setTimeout(function () { tkPage = 1; loadTickets(); }, 350); };
-  async function openTicket(id) {
+  // the conversation (the user, 2026-12-10: the messages kept redrawing): drawn whole only when another ticket opens; after that a
+  // check adds the new messages only, and changes the status and buttons in place. The reply being typed, the focus and the scroll stay.
+  var tk = { id: 0, n: 0, status: "", t: null };
+  function tkDay(iso) {
+    var d = new Date(iso), t = new Date(), y = new Date(); y.setDate(t.getDate() - 1);
+    var same = function (a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); };
+    return same(d, t) ? "النهارده" : same(d, y) ? "امبارح" : d.toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" });
+  }
+  function tkTime(iso) { return new Date(iso).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }); }
+  // messages from index «from» on: a day line when the day changes, the sender's name over the first of a run
+  function tkBubs(t, from, fresh) {
+    var h = "", m = t.messages;
+    for (var i = from; i < m.length; i++) {
+      var x = m[i], p = m[i - 1], day = tkDay(x.at), side = x.fromAdmin ? "us" : "them";
+      if (!p || tkDay(p.at) !== day) h += '<div class="tk-day"><span>' + esc(day) + '</span></div>';
+      var first = !p || !!p.fromAdmin !== !!x.fromAdmin || tkDay(p.at) !== day;
+      h += '<div class="tk-m ' + side + (first ? " first" : "") + (fresh ? " fresh" : "") + '">' +
+        (first ? '<div class="tk-who">' + (x.fromAdmin ? "الدعم الفني" : '<span class="tk-av">' + esc(initial(t.store || "؟")) + '</span>' + esc(t.store || "التاجر")) + '</div>' : "") +
+        '<div class="bub ' + side + '">' + esc(x.body) + '<time title="' + esc(new Date(x.at).toLocaleString("ar-EG")) + '">' + esc(tkTime(x.at)) + '</time></div></div>';
+    }
+    return h;
+  }
+  function tkHead(t) {
+    return '<div class="tk-h"><div style="min-width:0"><h3>' + esc(t.subject) + '</h3><div class="hint">' + tkWa(t) + esc(t.store) + (t.email ? ' · <span class="ltr">' + esc(t.email) + '</span>' : "") + ' · ' + esc(CAT[t.category] || t.category) + (t.plan ? " · " + esc(t.plan) : "") + '</div></div>' +
+      '<div class="tk-acts">' + tkPill(t.status) + (t.storeId ? '<button class="btn ghost sm" id="tkStore">المتجر</button>' : "") +
+      (t.status === "closed" ? '<button class="btn ghost sm" id="tkReopen">إعادة فتح</button>' : '<button class="btn ghost sm" id="tkClose">قفل التذكرة</button>') + '</div></div>';
+  }
+  function tkHeadWire(t) {
+    var id = t.id || tk.id;
+    if ($("tkStore")) $("tkStore").onclick = function () { openStore(t.storeId, "tk"); };
+    var cl = $("tkClose"), ro = $("tkReopen");
+    if (cl) cl.onclick = async function () { busy(cl, true); try { await api("ticket-status", { id: id, status: "closed" }); toast("اتقفلت التذكرة"); loadTickets(); } catch (e) { toast(e.message, true); busy(cl, false); } };
+    if (ro) ro.onclick = async function () { busy(ro, true); try { await api("ticket-status", { id: id, status: "open" }); toast("اتفتحت تاني"); loadTickets(); } catch (e) { toast(e.message, true); busy(ro, false); } };
+  }
+  async function openTicket(id, soft) {
+    var again = soft && tk.id === id && $("tkMsgs");
     state.ticketId = id;
     $("tkList").querySelectorAll(".t-item").forEach(function (el) { el.classList.toggle("on", +el.dataset.id === id); });
-    var t;
-    try { t = await api("ticket", null, "&id=" + id); } catch (e) { toast(e.message, true); return; }
-    var c = $("tkConv");
+    var t, get = function () { return api("ticket", null, "&id=" + id); };
+    try { t = await (again && window.SbLoader ? SbLoader.quiet(get) : get()); } catch (e) { if (!again) toast(e.message, true); return; }
+    if (state.ticketId !== id) return;   // another ticket was opened meanwhile
+    t.id = id;
+    if (again) {
+      if (t.status !== tk.status) { var hd = $("tkConv").querySelector(".tk-h"); if (hd) { hd.outerHTML = tkHead(t); tkHeadWire(t); } }
+      if (t.messages.length > tk.n) {
+        var box = $("tkMsgs"), low = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+        box.insertAdjacentHTML("beforeend", tkBubs(t, tk.n, true));
+        if (low) box.scrollTo({ top: box.scrollHeight, behavior: "smooth" });
+      }
+      tk.n = t.messages.length; tk.status = t.status; tk.t = t;
+      return;
+    }
     var wa = t.via === "wa";
-    c.innerHTML = '<div class="row"><div style="min-width:0"><h3>' + esc(t.subject) + '</h3><div class="hint">' + tkWa(t) + esc(t.store) + (t.email ? ' · <span class="ltr">' + esc(t.email) + '</span>' : "") + ' · ' + esc(CAT[t.category] || t.category) + (t.plan ? " · " + esc(t.plan) : "") + '</div></div>' +
-      '<span class="space"></span>' + tkPill(t.status) + (t.storeId ? '<button class="btn ghost sm" id="tkStore">المتجر</button>' : "") +
-      (t.status === "closed" ? '<button class="btn ghost sm" id="tkReopen">إعادة فتح</button>' : '<button class="btn ghost sm" id="tkClose">قفل التذكرة</button>') + '</div>' +
+    $("tkConv").innerHTML = tkHead(t) +
       (wa ? '<div class="tk-num">📱 ' + (t.phone ? 'واتساب التاجر: <span class="ltr">+' + esc(t.phone) + '</span><button type="button" class="btn ghost sm" id="tkCopy">انسخ الرقم</button>' : "رقمه مخفي على واتساب") +
         '<span class="hint" style="margin:0">' + (t.storeId ? "" : "مفيش حساب على الرقم ده · ") + 'ردك هنا بيوصله على واتساب من رقم Sellybot</span></div>' : "") +
-      '<div class="msgs" id="tkMsgs">' + t.messages.map(function (x, i) {
-        return '<div class="bub ' + (x.fromAdmin ? "us" : "them") + '" style="animation-delay:' + Math.min(i * 0.05, 0.5) + 's">' + esc(x.body) + '<small>' + (x.fromAdmin ? "الدعم الفني" : esc(t.store)) + ' · ' + ago(x.at) + '</small></div>'; }).join("") + '</div>' +
-      '<form class="reply" id="tkReply"><textarea id="tkBody" placeholder="' + (wa ? "اكتب ردك هنا… هيوصله على الواتساب (Ctrl+Enter للإرسال)" : "اكتب ردك هنا… (Ctrl+Enter للإرسال)") + '" maxlength="4000" required></textarea><button class="btn" id="tkSend">إرسال ➤</button></form>';
+      '<div class="msgs" id="tkMsgs">' + tkBubs(t, 0, false) + '</div>' +
+      '<form class="reply" id="tkReply"><div class="tk-box"><textarea id="tkBody" rows="1" placeholder="اكتب ردك هنا…" maxlength="4000" required></textarea>' +
+        '<button class="tk-send" id="tkSend" aria-label="إرسال" title="إرسال (Ctrl+Enter)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.2c-.8.3-.8 1.4 0 1.7l6.3 2.3 2.3 6.3c.3.8 1.4.8 1.7 0L20.5 3.5Z"/><path d="m10.1 14.2 4.3-4.3"/></svg></button></div>' +
+        '<div class="tk-tip">' + (wa ? "ردك هيوصله على الواتساب من رقم Sellybot · " : "") + 'Ctrl+Enter للإرسال</div></form>';
+    tk = { id: id, n: t.messages.length, status: t.status, t: t };
     var box = $("tkMsgs"); box.scrollTop = box.scrollHeight;
-    if ($("tkStore")) $("tkStore").onclick = function () { openStore(t.storeId, "tk"); };
+    tkHeadWire(t);
     if ($("tkCopy")) $("tkCopy").onclick = function () { var p = "+" + t.phone; (navigator.clipboard ? navigator.clipboard.writeText(p) : Promise.reject()).then(function () { toast("اتنسخ " + p + " ✓"); }, function () { sbCopy(p, { title: "انسخ الرقم", text: " " }); }); };
-    var cl = $("tkClose"), ro = $("tkReopen");
-    if (cl) cl.onclick = async function () { busy(cl, true); try { await api("ticket-status", { id: id, status: "closed" }); toast("اتقفلت التذكرة"); loadTickets(); } catch (e) { toast(e.message, true); } finally { busy(cl, false); } };
-    if (ro) ro.onclick = async function () { busy(ro, true); try { await api("ticket-status", { id: id, status: "open" }); toast("اتفتحت تاني"); loadTickets(); } catch (e) { toast(e.message, true); } finally { busy(ro, false); } };
-    $("tkBody").onkeydown = function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("tkReply").requestSubmit(); };
+    var body = $("tkBody"), grow = function () { body.style.height = "auto"; body.style.height = Math.min(body.scrollHeight, 200) + "px"; };
+    body.oninput = grow;
+    body.onkeydown = function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("tkReply").requestSubmit(); };
     $("tkReply").onsubmit = async function (e) {
-      e.preventDefault(); var btn = $("tkSend"); busy(btn, true);
+      e.preventDefault(); var btn = $("tkSend"); if (!body.value.trim()) return; busy(btn, true);
       try {
-        var rr = await api("ticket-reply", { id: id, body: $("tkBody").value });
+        var rr = await api("ticket-reply", { id: id, body: body.value });
         if (rr && rr.wa === "failed") toast(rr.waWhy, true); else toast(rr && rr.wa === "sent" ? "اتبعت الرد ✓ ووصله على الواتساب" : "اتبعت الرد ✓");
-        await loadTickets();
+        body.value = ""; grow();
+        var bx = $("tkMsgs"); bx.scrollTop = bx.scrollHeight;
+        await loadTickets(true);
       }
-      catch (err) { toast(err.message, true); busy(btn, false); }
+      catch (err) { toast(err.message, true); }
+      finally { busy(btn, false); }
     };
   }
-
+  // while a ticket is open and the page is on screen: its new messages, and the list, every 15 s, without redrawing either
+  setInterval(function () {
+    if (state.page !== "support" || document.visibilityState !== "visible" || $("appView").hidden) return;
+    if (window.SbLoader) SbLoader.quiet(function () { loadTickets(true); }); else loadTickets(true);
+  }, 15000);
   // ---------- «⏱️ الشغل التلقائي» (Jobs.cs) ----------
   function jbMin(m) {
     m = Math.round(m); if (m < 1) return "أقل من دقيقة";
