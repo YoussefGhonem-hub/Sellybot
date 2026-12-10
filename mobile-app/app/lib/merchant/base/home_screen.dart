@@ -202,7 +202,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
         Kpi(
           label: 'فاضل',
           value: fmt(left),
-          sub: u.b('trial') ? 'رسالة فاضلة من ${fmt(u.i('msgLimit'))} في التجربة' : 'رسالة فاضلة تقريبًا في رصيدك',
+          sub: u.b('trial') ? 'رسالة فاضلة من ${fmt(u.i('msgLimit'))} في التجربة' : 'رسالة فاضلة من ${fmt(u.i('msgLimit'))} الشهر ده',
           icon: '🔋',
           color: u.n('pct') >= 80 ? s.err : null,
           onTap: () => context.push('/m/plan'),

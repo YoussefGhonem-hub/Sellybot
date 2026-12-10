@@ -449,11 +449,10 @@ class _PlanScreenState extends State<PlanScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(trial ? 'فاضلك في التجربة' : 'فاضلك الشهر ده', style: TextStyle(color: s.muted, fontSize: 13)),
                 Text.rich(TextSpan(children: [
-                  if (!trial) TextSpan(text: 'حوالي ', style: TextStyle(color: s.muted, fontSize: 14, fontWeight: FontWeight.w600)),
                   TextSpan(text: fmt(tu.i('msgLeft')), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
                   TextSpan(text: ' رسالة', style: TextStyle(color: s.muted, fontSize: 14, fontWeight: FontWeight.w600)),
                 ])),
-                richText(context, 'استخدمت **${fmt(trial ? tu.i('trialUsed') : tu.i('messages'))}**${trial ? ' من ${fmt(tu.i('msgLimit'))} رسالة' : ' رسالة الشهر ده'}', style: TextStyle(color: s.muted, fontSize: 13)),
+                richText(context, 'استخدمت **${fmt(trial ? tu.i('trialUsed') : tu.i('messages'))}** من ${fmt(tu.i('msgLimit'))} رسالة${trial ? '' : ' الشهر ده'}', style: TextStyle(color: s.muted, fontSize: 13)),
                 if (tu.n('extra') > 0) Text('➕ فيه رصيد إضافي الشهر ده', style: TextStyle(color: s.muted, fontSize: 13)),
               ]),
             ),

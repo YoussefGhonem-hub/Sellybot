@@ -127,6 +127,17 @@ namespace RiwaqChat
         }
         public static decimal UsdRate(SqlConnection c) { return Dec(Get(c, "UsdRate"), 50); }
         public static int Units(SqlConnection c, string key) { int v; return int.TryParse(Get(c, key), out v) && v > 0 ? v : int.Parse(Defaults[key]); }
+        // A plan is counted in replies (the user, 2026-12-10: «13 الف رساله دي يعني 13 الف فعليا»): the plan card's number for the store's
+        // data size = its units ÷ UnitsSmall / UnitsMedium / UnitsLarge. Every reply counts one, whatever it cost; the cost side is the
+        // admin's («💰 المكسب والتكلفة» still compares Claude's real spend with the plan).
+        public static int UnitsPerMsg(SqlConnection c, long chars) { return Units(c, chars <= 40000 ? "UnitsSmall" : chars <= 150000 ? "UnitsMedium" : "UnitsLarge"); }
+        public static long DataChars(SqlConnection c, int storeId)
+        {
+            using (var cmd = Db.Cmd(c, "SELECT ISNULL(SUM(CAST(LEN(Content) AS BIGINT)),0) FROM dbo.KnowledgeItems WHERE StoreId=@s", "@s", storeId)) return Convert.ToInt64(cmd.ExecuteScalar());
+        }
+        public static int MsgLimit(SqlConnection c, long units, long chars) { return (int)Math.Min(int.MaxValue, units / Math.Max(1, UnitsPerMsg(c, chars))); }
+        // this month's replies allowed on the plan (its card's number + top-ups), and the replies used since it started
+        public static int PlanMsgLimit(SqlConnection c, StoreInfo s) { return MsgLimit(c, TotalLimit(c, s), DataChars(c, s.Id)); }
         public static string WhatsApp(SqlConnection c) { return Get(c, "WhatsApp"); }
 
         // 01041775955 -> 201041775955 (wa.me needs the country code)
@@ -687,7 +698,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
             if (since.HasValue && since.Value > monthStart) monthStart = since.Value;
             long chars;
             using (var cmd = Db.Cmd(c, "SELECT ISNULL(SUM(CAST(LEN(Content) AS BIGINT)),0) FROM dbo.KnowledgeItems WHERE StoreId=@s", "@s", s.Id)) chars = Convert.ToInt64(cmd.ExecuteScalar());
-            long per = Math.Max(1, u.Messages >= 10 && u.Weighted > 0 ? u.Weighted / u.Messages : Units(c, chars <= 40000 ? "UnitsSmall" : chars <= 150000 ? "UnitsMedium" : "UnitsLarge"));
+            long per = Math.Max(1, UnitsPerMsg(c, chars));   // a reply counts as the plan card counts it (MsgLimit)
             double passed = Math.Max(1, (now - monthStart).TotalDays), rate = u.Messages / passed;
             bool last = false;
             if (passed < 5)
@@ -698,7 +709,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                 if (prevRate > rate) { rate = prevRate; last = true; }
             }
             double daysLeft = Math.Max(0, (until - now).TotalDays);
-            int left = (int)Math.Max(0, (TotalLimit(c, s) - u.Weighted) / per);
+            int left = Math.Max(0, MsgLimit(c, TotalLimit(c, s), chars) - u.Messages);
             int need = (int)Math.Ceiling(rate * daysLeft * 1.1) - left;
             int suggest = RoundMsgs(Math.Max(need, TopupMinMsgs));
             decimal ppm = PriceFor(c, s, p) * per / Math.Max(1, p.TokenLimit);   // the store's own monthly price (its old price while it holds)
@@ -787,7 +798,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
         public static bool LimitReached(SqlConnection c, StoreInfo s)
         {
             if (OnTrial(s)) return TrialEnded(c, s) || TrialUsed(c, s) >= FreeMessages(c);
-            return Db.PlanUsage(c, s.Id).Weighted >= TotalLimit(c, s);
+            return Db.PlanUsage(c, s.Id).Messages >= PlanMsgLimit(c, s);
         }
 
         // This month for the dashboard, in messages. On a plan the units left are turned into messages at this store's
@@ -814,11 +825,10 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
             }
             else
             {
-                double per = u.Messages >= 10 && u.Weighted > 0 ? (double)u.Weighted / u.Messages
-                    : Units(c, chars <= 40000 ? "UnitsSmall" : chars <= 150000 ? "UnitsMedium" : "UnitsLarge");
-                left = (int)Math.Floor(Math.Max(0, limit - u.Weighted) / per);
-                msgLimit = u.Messages + left;
-                pct = limit > 0 ? u.Weighted * 100.0 / limit : 100;
+                // replies, as the plan card counts them (MsgLimit): «استخدمت 38 من 13,513»
+                msgLimit = MsgLimit(c, limit, chars);
+                left = Math.Max(0, msgLimit - u.Messages);
+                pct = msgLimit > 0 ? u.Messages * 100.0 / msgLimit : 100;
             }
             var d = new Dictionary<string, object> {
                 { "month", Db.Month }, { "messages", u.Messages }, { "used", u.Weighted }, { "limit", limit }, { "extra", TopupUnits(c, s.Id) },
@@ -1293,7 +1303,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
         }
 
         // ---------- stores ----------
-        static Dictionary<string, object> StoreRow(SqlDataReader r, decimal rate, int freeMessages, Func<DateTime, int> trialDays)
+        static Dictionary<string, object> StoreRow(SqlDataReader r, decimal rate, int freeMessages, Func<DateTime, int> trialDays, Func<long, int> perMsg)
         {
             var u = new UsageInfo { Messages = Math.Max(0, Convert.ToInt32(r["Messages"])), InputTokens = Math.Max(0, Convert.ToInt64(r["I"])), CacheReadTokens = Math.Max(0, Convert.ToInt64(r["CR"])), CacheWriteTokens = Math.Max(0, Convert.ToInt64(r["CW"])), OutputTokens = Math.Max(0, Convert.ToInt64(r["O"])) };
             var ends = r["PlanEndsAt"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["PlanEndsAt"], DateTimeKind.Utc);
@@ -1305,7 +1315,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                 { "plan", hasPlan ? r["PlanName"] as string : null }, { "planId", hasPlan ? r["PlanId"] : null }, { "planEndsAt", ends.HasValue ? ends.Value.ToString("o") : "" },
                 { "planExpired", hasPlan && ends.HasValue && ends.Value < DateTime.UtcNow },
                 // free trial: its allowance is a number of messages, not units
-                { "trial", trial }, { "msgLimit", trial ? freeMessages : 0 },
+                { "trial", trial }, { "msgLimit", trial ? freeMessages : hasPlan ? (int)Math.Min(int.MaxValue, Convert.ToInt64(r["MonthlyTokenLimit"]) / Math.Max(1, perMsg(Convert.ToInt64(r["Chars"])))) : 0 },
                 { "trialEnds", trial ? (r["TrialAt"] is DateTime ? DateTime.SpecifyKind((DateTime)r["TrialAt"], DateTimeKind.Utc) : DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc)).AddDays(r["ParentId"] is int || !(r["TrialAt"] is DateTime) ? 0 : trialDays(DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc))).ToString("o") : "" },
                 { "trialStarted", trial && r["TrialAt"] is DateTime },
                 { "parentId", r["ParentId"] is int ? r["ParentId"] : null }, { "parentName", r["ParentName"] as string ?? "" },   // a merchant's second store and its main one (ShopBrands.cs)
@@ -1398,9 +1408,10 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
         static Dictionary<string, object> Stores(SqlConnection c)
         {
             var rate = Billing.UsdRate(c); int free = Billing.FreeMessages(c); var freeDays = Billing.TrialRule(c);
+            int us = Billing.Units(c, "UnitsSmall"), um = Billing.Units(c, "UnitsMedium"), ul = Billing.Units(c, "UnitsLarge"); Func<long, int> per = ch => ch <= 40000 ? us : ch <= 150000 ? um : ul;
             var list = new List<Dictionary<string, object>>();
             using (var cmd = Db.Cmd(c, StoreSelect + "ORDER BY s.CreatedAt DESC", "@m", Db.Month))
-            using (var r = cmd.ExecuteReader()) while (r.Read()) list.Add(StoreRow(r, rate, free, freeDays));
+            using (var r = cmd.ExecuteReader()) while (r.Read()) list.Add(StoreRow(r, rate, free, freeDays, per));
             AddShops(c, list);
             AddChannels(c, list);
             return new Dictionary<string, object> { { "stores", list }, { "plans", Billing.Plans(c, true).Select(p => new Dictionary<string, object> { { "id", p.Id }, { "name", p.Name }, { "finalPrice", Billing.FinalPrice(p) }, { "priceEgp", p.PriceEgp }, { "durationDays", p.DurationDays }, { "isActive", p.IsActive } }).ToList() } };
@@ -1410,10 +1421,11 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
         {
             int id; if (!int.TryParse(req.QueryString["id"], out id)) { Web.Error(res, 400, "bad_request"); return; }
             var rate = Billing.UsdRate(c); int free = Billing.FreeMessages(c); var freeDays = Billing.TrialRule(c);
+            int us = Billing.Units(c, "UnitsSmall"), um = Billing.Units(c, "UnitsMedium"), ul = Billing.Units(c, "UnitsLarge"); Func<long, int> per = ch => ch <= 40000 ? us : ch <= 150000 ? um : ul;
             Dictionary<string, object> store = null; string origins = null, style = null, color = null;
             using (var cmd = Db.Cmd(c, StoreSelect + "WHERE s.Id = @id", "@m", Db.Month, "@id", id))
             using (var r = cmd.ExecuteReader())
-                if (r.Read()) { store = StoreRow(r, rate, free, freeDays); origins = r["AllowedOrigins"] as string; style = r["BubbleStyle"] as string; color = r["BrandColor"] as string; }
+                if (r.Read()) { store = StoreRow(r, rate, free, freeDays, per); origins = r["AllowedOrigins"] as string; style = r["BubbleStyle"] as string; color = r["BrandColor"] as string; }
             if (store == null) { Web.Error(res, 404, "not_found", "المتجر مش موجود."); return; }
             store["origins"] = origins ?? ""; store["bubbleStyle"] = style ?? ""; store["brandColor"] = color ?? "";
             // the WhatsApp service: its own monthly renewal date (the admin's own store always has it)
@@ -1688,8 +1700,8 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
         // Where a store stands right now: its plan, the WhatsApp service, and this month's use (for the request cards)
         static Dictionary<string, object> StoreNow(SqlConnection c, StoreInfo st)
         {
-            var u = Db.PlanUsage(c, st.Id); long lim = Billing.TotalLimit(c, st);
-            double pct = Billing.OnTrial(st) ? (Billing.TrialEnded(c, st) ? 100 : Billing.TrialUsed(c, st) * 100.0 / Math.Max(1, Billing.FreeMessages(c))) : lim > 0 ? u.Weighted * 100.0 / lim : 100;
+            var u = Db.PlanUsage(c, st.Id); int lim = Billing.OnTrial(st) ? 0 : Billing.PlanMsgLimit(c, st);
+            double pct = Billing.OnTrial(st) ? (Billing.TrialEnded(c, st) ? 100 : Billing.TrialUsed(c, st) * 100.0 / Math.Max(1, Billing.FreeMessages(c))) : lim > 0 ? u.Messages * 100.0 / lim : 100;
             return new Dictionary<string, object> {
                 { "plan", st.PlanName ?? "" }, { "planEnds", st.PlanEndsAt.HasValue ? st.PlanEndsAt.Value.ToString("o") : "" }, { "planExpired", Billing.Expired(st) },
                 { "trial", Billing.OnTrial(st) }, { "waOn", WaAccount.HasService(st) }, { "waInPlan", Billing.WaInPlan(st) },

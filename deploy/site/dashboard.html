@@ -6071,7 +6071,7 @@
     var left = Math.max(0, Math.round(u.msgLeft || 0));
     $("hmMsgs").dataset.n = u.messages || 0; $("hmMsgs").textContent = fmt(u.messages);
     $("hmLeft").dataset.n = left; $("hmLeft").textContent = fmt(left);
-    $("hmLeftS").textContent = u.trial ? "رسالة فاضلة من " + fmt(u.msgLimit) + " في التجربة" : "رسالة فاضلة تقريبًا في رصيدك";
+    $("hmLeftS").textContent = u.trial ? "رسالة فاضلة من " + fmt(u.msgLimit) + " في التجربة" : "رسالة فاضلة من " + fmt(u.msgLimit) + " الشهر ده";
     $("hmLeftBar").dataset.w = Math.max(0, Math.min(100, 100 - (u.pct || 0)));
     $("hmLeftBar").parentNode.classList.toggle("hot", (u.pct || 0) >= 80);
     // in words like «علّم مساعدك» (the CRO review: «٠ بايت» meant nothing)
@@ -6295,8 +6295,8 @@
       // the messages: the ring and its numbers in their own panel
       '<div class="mp-b"><div class="mp-ring" id="mpRing" style="--p:0"><b>' + pct + '%<small>' + (tu.trial ? "من رسايل التجربة" : "من رصيد الشهر") + '</small></b></div>' +
       // what's left is the big number (what matters, and a lone «٠» is only a dot); what was used under it
-      '<div class="mp-st"><div class="mp-k">' + (tu.trial ? "فاضلك في التجربة" : "فاضلك الشهر ده") + '</div><div class="mp-used">' + (tu.trial ? "" : '<small class="pre">حوالي</small>') + fmt(left) + '<small>رسالة</small></div>' +
-      '<div class="mp-left">استخدمت <b>' + fmt(tu.trial ? tu.trialUsed : me.usage.messages) + '</b>' + (tu.trial ? " من " + fmt(me.usage.msgLimit) + " رسالة" : " رسالة الشهر ده") + '</div>' +
+      '<div class="mp-st"><div class="mp-k">' + (tu.trial ? "فاضلك في التجربة" : "فاضلك الشهر ده") + '</div><div class="mp-used">' + fmt(left) + '<small>رسالة</small></div>' +
+      '<div class="mp-left">استخدمت <b>' + fmt(tu.trial ? tu.trialUsed : me.usage.messages) + '</b>' + " من " + fmt(me.usage.msgLimit) + " رسالة" + (tu.trial ? "" : " الشهر ده") + '</div>' +
       (me.usage.extra > 0 ? '<div class="mp-left">➕ فيه رصيد إضافي الشهر ده</div>' : '') + '</div></div>' +
       mpDatesHtml() + '</div>';
     requestAnimationFrame(function () { setTimeout(function () { var r = $("mpRing"); if (r) r.style.setProperty("--p", pct); }, 60); });
@@ -7466,7 +7466,7 @@
     $("usageHint").className = "hint" + (low ? " warn" : "");
     $("usageHint").textContent = (low && !(me.plan && me.plan.expired) ? "⚠️ " : "") + (mu.trial ? (muWait ? "التجربة المجانية مستنياك: " + fmt(mu.msgLimit) + " رسالة، ابدأها من «باقتي»" : mu.trialEnded ? "التجربة المجانية خلصت، اشترك في باقة عشان المساعد يرجع يرد"
         : "فاضل " + fmt(mu.msgLeft) + " رسالة من " + fmt(mu.msgLimit) + " في التجربة المجانية")
-      : (me.plan && me.plan.expired) ? "الباقة خلصت، جدّدها عشان المساعد يرجع يرد" : "فاضل حوالي " + fmt(mu.msgLeft) + " رسالة في باقتك");
+      : (me.plan && me.plan.expired) ? "الباقة خلصت، جدّدها عشان المساعد يرجع يرد" : "فاضل " + fmt(mu.msgLeft) + " رسالة من " + fmt(mu.msgLimit) + " في باقتك");
     // until when: the plan's end date, or the trial's (one month from signing up, once)
     var upl = me.plan || {};
     $("usageEnds").textContent = !upl.name ? (muWait ? "📅 التجربة المجانية " + daysAr(mu.trialDays || 7) + " من يوم ما تبدأها" : mu.trialEnded ? "📅 التجربة المجانية خلصت يوم " + dateAr(mu.trialEnds)
