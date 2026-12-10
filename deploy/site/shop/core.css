@@ -135,6 +135,7 @@ svg.i{width:1.35em;height:1.35em;flex:none;fill:none;stroke:currentColor;stroke-
 .st .cdk h3{font-size:15.5px;line-height:1.5;font-weight:600;font-family:var(--ft)}
 .cdk .addk{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--line2,var(--line));border-radius:var(--rb,var(--r));min-height:42px;font-weight:600;margin-top:auto;padding:0 12px}
 .cdk .addk:hover{border-color:var(--fg)}
+.rph{display:contents;visibility:hidden}
 .cdk .tx>:has(+.addk){margin-bottom:6px}
 .bdg{position:absolute;top:9px;inset-inline-start:9px;font-style:normal;font-size:12.5px;font-weight:700;background:var(--fg);color:var(--bg);padding:2px 9px;border-radius:calc(var(--r)*.5 + 3px);z-index:1}
 .bdg.sale{background:#c8202f;color:#fff}.bdg.low{background:#b25c00;color:#fff}.bdg.out{background:#5d6169;color:#fff}

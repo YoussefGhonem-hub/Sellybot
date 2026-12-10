@@ -146,7 +146,9 @@ const moreJs = W.moreJs = () => moreP || (moreP = new Promise((ok, no) => { cons
 const ext = (v, a) => W.EXT && W.EXT[v] ? (typeof cur()[v] === "function" ? cur()[v](a) : W.EXT[v](a)) : (moreJs().then(() => { if (S.view === v) R(true); }).catch(() => { }), `<div class="okp"><p class="mutp">${_("لحظة...", "One moment...")}</p></div>`);
 A.watch = (...a) => { moreJs().then(() => A.watch(...a)).catch(() => { }); };
 W.stars = r => `<span class="sts" role="img" aria-label="${r} ${_("من 5", "of 5")}">${[1, 2, 3, 4, 5].map(i => `<i class="${r >= i - .25 ? "f" : r >= i - .75 ? "h" : ""}">${ico("star")}</i>`).join("")}</span>`;
-W.rate = p => p.rv ? `<span class="rtl">${ico("star")}<b>${p.rt}</b><i>(${p.rv})</i></span>` : "";
+let rAny = null; W.rAny0 = () => { rAny = null; };   // «ghost» rating: when any product has reviews, a card without one keeps the row (invisible) so the prices of a row line up
+W.gh = (p, f) => p.rv > 0 ? f(p) : ((rAny === null ? (rAny = Object.values(byId).some(x => x.rv > 0)) : rAny) ? `<span class="rph" aria-hidden="true">${f({ ...p, rv: 1, rt: 5 })}</span>` : "");
+W.rate = p => W.gh(p, q => `<span class="rtl">${ico("star")}<b>${q.rt}</b><i>(${q.rv})</i></span>`);
 const RVON = () => { const v = SH.srv || {}; return v.any || v.on; };
 W.revBox = p => { if (!p || (!p.rv && !(SH.srv && SH.srv.any))) return ""; moreJs().then(() => { if ((S.view === "p" && S.arg === p.id) || S.view === "home") R(true); }).catch(() => { }); return `<section class="rvk" id="rvk"></section>`; };
 W.revHome = s => { const v = SH.srv || {}; if (!v.rv && !v.on && !(SH.revs || []).length) return ""; moreJs().then(() => { if (S.view === "home") R(true); }).catch(() => { }); return `<section class="sk rvk rvh0"></section>`; };

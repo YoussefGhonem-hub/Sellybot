@@ -61,7 +61,7 @@ const ART = {
 const favN = () => Object.keys(S.fav || {}).filter(P).length;
 const isNew = p => (p.b || []).includes("new");
 const pim = (p, sz, k) => { const x = k != null ? p.im[k] : p.im[0]; return x ? im(x, "", "", sz) : `<span class="dno" aria-hidden="true">${ic("bag")}<small>${esc(_(SH.name))}</small></span>`; };
-const rateL = p => p.rv ? `<span class="drv">${stars(p.rt)}<small>(${num(p.rv)})</small></span>` : "";
+const rateL = p => window.gh(p, p => `<span class="drv">${stars(p.rt)}<small>(${num(p.rv)})</small></span>`);
 const heart = (p, c) => `<button class="${c || "ic dfv"}" data-a="fav:${p.id}" aria-pressed="${!!S.fav[p.id]}" aria-label="${_("المفضلة", "Wish list")}: ${esc(pnt(p))}">${ico("heart")}</button>`;
 const cmpB = (p, c) => `<button class="${c || "ic"}" data-a="cmp:${p.id}" aria-pressed="${(S.cmp || []).includes(p.id)}" aria-label="${_("قارن", "Compare")}: ${esc(pnt(p))}">${ic("cmp")}</button>`;
 const hov = () => O("hover", true) !== false;

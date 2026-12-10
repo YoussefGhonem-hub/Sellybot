@@ -27,7 +27,7 @@ const vimg=(p,v)=>{const i=ci0(p),x=i>=0&&p.vs.find(y=>y.vals[i]===v&&y.im);retu
 const two=(p,v)=>{const a=v!=null?vimg(p,v):p.im[0],k=a&&(a.p||a),b=p.im.find(x=>x&&(x.p||x)!==k);return[a,b];};
 /* ---- a product ---- */
 const stars=r=>`<span class="r-stars" role="img" aria-label="${r} ${_("من 5","of 5")}" style="--r:${round(r/5*100)}%"><i aria-hidden="true">★★★★★</i></span>`;
-const rate=p=>p.rv>0?`<span class="r-rt"><b aria-hidden="true">★</b><span>${(+p.rt).toFixed(1)}</span><small>(${num(p.rv)})</small></span>`:"";
+const rate=p=>window.gh(p,p=>`<span class="r-rt"><b aria-hidden="true">★</b><span>${(+p.rt).toFixed(1)}</span><small>(${num(p.rv)})</small></span>`);
 const price=(p,s)=>{const v=s&&varOf(p,s),x=v||p,o=x.old>x.pr;return`<span class="r-prc${o?" sale":""}">${m(x.pr)}${o?`<s aria-label="${_("بدل","was")} ${num(x.old)}">${num(x.old)}</s>`:""}${p.un?`<small>/ ${esc(p.un)}</small>`:""}</span>`;};
 const bdg=p=>{const B=[],o=OFFERS.find(x=>x.i===p.of),ol=o&&o.lk&&_(o.lk.badge||["",""]);if(!p.av)B.push(`<i class="b so">${_(X[0])}</i>`);else{if(ol)B.push(`<i class="b off">${esc(ol)}</i>`);else if(off(p))B.push(`<i class="b off"><bdi dir="ltr">-${off(p)}%</bdi></i>`);if(p.b.includes("new"))B.push(`<i class="b nw">${_("جديد","New")}</i>`);else if(p.b.includes("best")&&!off(p))B.push(`<i class="b tp">${ico("fire")}${_("الأكتر طلبًا","Best seller")}</i>`);else if(p.b.includes("low")&&/low/.test(stockLine(p,simple(p)?p.vs[0]:null)))B.push(`<i class="b lw">${_("آخر قطع","Last pieces")}</i>`);}return B.length?`<span class="r-bdg">${B.join("")}</span>`:"";};
 /* small facts under the price: only what the data says (stock through stockLine, free delivery through the store's own rule) */
