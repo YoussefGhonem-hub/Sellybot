@@ -50,6 +50,8 @@ namespace RiwaqChat
             new Kit { Key = "accessories", Slug = "demo-accessories", StoreSlug = "sellystore-demo-accessories", Email = "shopdemo-accessories@sellybot.online", Dir = "shopdemo-accessories", HashKey = "ShopDemoHashAccessories" },
             // «مخازن الوادي»: wholesale packaging, disposables, dry goods, nuts and cleaning for «مخزن» (CC0 photos from Wikimedia Commons, D:/sellystore-work/makhzan-demo)
             new Kit { Key = "wholesale", Slug = "demo-wholesale", StoreSlug = "sellystore-demo-wholesale", Email = "shopdemo-wholesale@sellybot.online", Dir = "shopdemo-wholesale", HashKey = "ShopDemoHashWholesale" },
+            // «نقطة حبر»: print on demand (tees, mugs, cards and invitations, photo gifts, totes) for «طبعة» (CC0 photos from Wikimedia Commons, D:/sellystore-work/tabaa-demo)
+            new Kit { Key = "print", Slug = "demo-print", StoreSlug = "sellystore-demo-print", Email = "shopdemo-print@sellybot.online", Dir = "shopdemo-print", HashKey = "ShopDemoHashPrint" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 

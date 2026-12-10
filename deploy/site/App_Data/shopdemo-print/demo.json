@@ -1,0 +1,1656 @@
+{
+ "about": "«طبعة»'s sample store (demo-print.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"print\". Pictures: Wikimedia Commons, CC0 or public domain only (each one's page in credits; a maker's tag on the tote is painted over; colours of the tees, long sleeves, mugs and bottles are the same photo recoloured). Prices in EGP. o = options (a colour's picture by ci, a size's price by vp), ask = the customer's questions (a name, words, a photo), mn = the least quantity, x = the template's own fields (meta extras: kind, pz the print spot on the picture as x,y,width[,angle] in %, days, how, area, occ…), tg = tags. tiers = «كل ما تزوّد الكمية» (qty) offers by section: t = [pieces, % off]; the server charges them.",
+ "name": [
+  "نقطة حبر",
+  "Ink Dot"
+ ],
+ "biz": "other",
+ "template": "tabaa",
+ "mode": "light",
+ "opts": {
+  "tabaa.live": true,
+  "tabaa.fonts": true,
+  "tabaa.inks": true,
+  "tabaa.try": true,
+  "tabaa.tiers": true,
+  "tabaa.steps": true,
+  "tabaa.own": true,
+  "tabaa.occ": true,
+  "tabaa.types": true,
+  "tabaa.marquee": true
+ },
+ "settings": {
+  "contact": {
+   "address": "مدينة نصر، القاهرة",
+   "hours": "من السبت للخميس، 10 الصبح لـ 9 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 65,
+   "freeOver": 1500,
+   "days": "2-4"
+  },
+  "order": {
+   "maxQty": 100
+  }
+ },
+ "about_text": [
+  "«نقطة حبر» متجر طباعة تجريبي من Sellybot (تيشيرتات ومجات وكروت ودعوات وهدايا بالاسم أو بالصورة)، عشان تشوف شكل قالب «طبعة» قبل ما تختاره. الطلب هنا مش بيتسجّل.",
+  "Ink Dot is a sample print-on-demand shop by Sellybot (tees, mugs, cards, invitations and gifts with a name or a photo), so you can see the Tabaa template before you choose it. Orders here aren't kept."
+ ],
+ "ann": [
+  "شحن مجاني من 1500 ج.م | من 10 تيشيرتات خصم 10% ويوصل لـ 20% | بنبعتلك صورة التصميم قبل الطباعة",
+  "Free delivery over EGP 1,500 | 10% off from 10 tees, up to 20% | We send you the design before printing"
+ ],
+ "slides": [
+  {
+   "im": "hhero",
+   "t": [
+    "اسمك على أي حاجة",
+    "Your name on anything"
+   ],
+   "x": [
+    "طباعة حسب الطلب",
+    "Printed to order"
+   ],
+   "b": [
+    "صمّم طبعتك",
+    "Design yours"
+   ],
+   "l": ""
+  },
+  {
+   "im": "hhero2",
+   "t": [
+    "اطبع لفريقك ووفّر",
+    "Print for your team and save"
+   ],
+   "x": [
+    "من 10 تيشيرتات خصم 10%",
+    "10% off from 10 tees"
+   ],
+   "b": [
+    "تيشيرتات وهوديز",
+    "Tees & hoodies"
+   ],
+   "l": "wear"
+  }
+ ],
+ "cats": [
+  {
+   "k": "wear",
+   "n": [
+    "تيشيرتات وهوديز",
+    "Tees & hoodies"
+   ],
+   "d": [
+    "تيشيرتات قطن وهوديز بالاسم أو بصورتك أو بلوجو فريقك.",
+    "Cotton tees and hoodies with a name, your photo or your team's logo."
+   ],
+   "im": "cwear"
+  },
+  {
+   "k": "mugs",
+   "n": [
+    "مجات وزمزميات",
+    "Mugs & bottles"
+   ],
+   "d": [
+    "مجات بيضا وملوّنة وسودا، وزمزميات ستانلس وكوبايات سفر بالاسم.",
+    "White, coloured and black mugs, steel bottles and travel cups with a name."
+   ],
+   "im": "cmugs"
+  },
+  {
+   "k": "paper",
+   "n": [
+    "كروت ونوت ودعوات",
+    "Cards, notebooks & invitations"
+   ],
+   "d": [
+    "دعوات أفراح، كروت معايدة، نوت وعلب هدايا بالاسم.",
+    "Wedding invitations, greeting cards, notebooks and gift boxes with a name."
+   ],
+   "im": "cpaper"
+  },
+  {
+   "k": "gifts",
+   "n": [
+    "هدايا بالصورة",
+    "Photo gifts"
+   ],
+   "d": [
+    "برواز وبازل ومخدة وميدالية بصورتك أو بالاسم.",
+    "Frames, puzzles, cushions and keyrings with your photo or a name."
+   ],
+   "im": "cgifts"
+  },
+  {
+   "k": "bags",
+   "n": [
+    "شنط ومرايل",
+    "Bags & aprons"
+   ],
+   "d": [
+    "شنط قماش ومرايل مطبخ بالاسم.",
+    "Canvas totes and kitchen aprons with a name."
+   ],
+   "im": "cbags"
+  }
+ ],
+ "products": [
+  {
+   "s": "name-tee",
+   "c": "wear",
+   "n": [
+    "تيشيرت قطن بالاسم",
+    "Cotton tee with a name"
+   ],
+   "pr": 320,
+   "sd": 260,
+   "age": 40,
+   "feat": true,
+   "tg": "تيشيرت, اسم, هدية",
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أبيض",
+       "White",
+       "#f3f2ee"
+      ],
+      [
+       "رمادي",
+       "Grey",
+       "#6b6b6b"
+      ],
+      [
+       "أسود",
+       "Black",
+       "#1f1f22"
+      ],
+      [
+       "كحلي",
+       "Navy",
+       "#1f2b4f"
+      ],
+      [
+       "نبيتي",
+       "Burgundy",
+       "#8a1f2e"
+      ],
+      [
+       "مسطردة",
+       "Mustard",
+       "#e6bf3c"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ],
+      [
+       "XXL",
+       "XXL"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "im": [
+    "ptee-w",
+    "ptee",
+    "ptee-k",
+    "ptee-n",
+    "ptee-r",
+    "ptee-y"
+   ],
+   "ask": [
+    {
+     "k": "text",
+     "n": [
+      "الاسم أو الكلام اللي يتطبع",
+      "The name or words to print"
+     ],
+     "req": true,
+     "max": 18
+    }
+   ],
+   "x": {
+    "kind": "tee",
+    "pz": "50,37,34",
+    "days": 2,
+    "how": "dtf",
+    "area": [
+     "لحد 28 × 35 سم على الصدر",
+     "Up to 28 × 35 cm on the chest"
+    ],
+    "mat": [
+     "قطن 100% 180 جرام",
+     "100% cotton, 180 gsm"
+    ],
+    "care": [
+     "يتغسل مقلوب على 30 درجة ومايتكويش على الطبعة",
+     "Wash inside out at 30°, don't iron the print"
+    ],
+    "occ": [
+     "bday",
+     "grad",
+     "love",
+     "work"
+    ],
+    "hint0": [
+     "اسمك هنا",
+     "Your name"
+    ]
+   },
+   "d": [
+    "تيشيرت قطن ناعم بقصة عادية، بنطبعلك عليه الاسم أو الجملة اللي تحبها بطباعة DTF بتعيش وماتتقشرش.\n- اكتب الاسم واختار شكل الكتابة ولونها وشوفهم على التيشيرت\n- 6 ألوان ومقاسات من S لـ XXL\n- بنبعتلك صورة التصميم على واتساب قبل الطباعة",
+    "A soft cotton tee in a regular cut, printed with the name or line you like in long-lasting DTF that won't peel.\n- Type the name, pick the lettering and ink and see them on the tee\n- 6 colours, sizes S to XXL\n- We send you the design on WhatsApp before printing"
+   ]
+  },
+  {
+   "s": "long-sleeve",
+   "c": "wear",
+   "n": [
+    "تيشيرت كم طويل بالاسم",
+    "Long-sleeve tee with a name"
+   ],
+   "pr": 380,
+   "sd": 120,
+   "age": 12,
+   "tg": "كم طويل, تيشيرت",
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أبيض",
+       "White",
+       "#ececea"
+      ],
+      [
+       "رمادي",
+       "Grey",
+       "#8e8d8a"
+      ],
+      [
+       "أسود",
+       "Black",
+       "#232326"
+      ],
+      [
+       "كحلي",
+       "Navy",
+       "#22305a"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "im": [
+    "plongsl",
+    "plongsl-g",
+    "plongsl-k",
+    "plongsl-n"
+   ],
+   "ask": [
+    {
+     "k": "text",
+     "n": [
+      "الاسم أو الكلام اللي يتطبع",
+      "The name or words to print"
+     ],
+     "req": true,
+     "max": 16
+    }
+   ],
+   "x": {
+    "kind": "tee",
+    "pz": "50,33,28",
+    "days": 2,
+    "how": "dtf",
+    "area": [
+     "لحد 25 × 30 سم",
+     "Up to 25 × 30 cm"
+    ],
+    "mat": [
+     "قطن 100% 200 جرام",
+     "100% cotton, 200 gsm"
+    ],
+    "occ": [
+     "grad",
+     "work"
+    ]
+   },
+   "d": [
+    "كم طويل للشتا بقطن تقيل شوية، بالاسم أو كلمة على الصدر.",
+    "A long-sleeve tee in heavier cotton for winter, with a name or a word on the chest."
+   ]
+  },
+  {
+   "s": "photo-tee",
+   "c": "wear",
+   "n": [
+    "تيشيرت بصورتك",
+    "Tee with your photo"
+   ],
+   "pr": 360,
+   "sd": 150,
+   "age": 20,
+   "tg": "صورة, تيشيرت, هدية",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ],
+      [
+       "XXL",
+       "XXL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pteeph"
+   ],
+   "ask": [
+    {
+     "k": "pic",
+     "n": [
+      "صورتك اللي تتطبع",
+      "The photo to print"
+     ],
+     "req": true
+    },
+    {
+     "k": "text",
+     "n": [
+      "كلمة تحت الصورة",
+      "A line under the photo"
+     ],
+     "max": 20
+    }
+   ],
+   "x": {
+    "kind": "tee",
+    "pz": "50,44,40",
+    "days": 3,
+    "how": "dtf",
+    "area": [
+     "لحد 28 × 35 سم",
+     "Up to 28 × 35 cm"
+    ],
+    "mat": [
+     "قطن 100% أبيض",
+     "100% white cotton"
+    ],
+    "occ": [
+     "bday",
+     "love",
+     "grad"
+    ]
+   },
+   "d": [
+    "ارفع صورتك من الموبايل وشوفها على التيشيرت قبل ما تطلب، وممكن تكتب كلمة تحتها. بنظبط الصورة ونبعتلك التصميم قبل الطباعة.",
+    "Upload a photo from your phone and see it on the tee before you order, with a line under it if you like. We tidy the photo and send you the design before printing."
+   ]
+  },
+  {
+   "s": "team-tees",
+   "c": "wear",
+   "n": [
+    "تيشيرتات فريق بلوجو",
+    "Team tees with a logo"
+   ],
+   "pr": 290,
+   "mn": 10,
+   "sd": 90,
+   "age": 9,
+   "tg": "فريق, شركة, لوجو, جملة",
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أبيض",
+       "White",
+       "#f3f2ee"
+      ],
+      [
+       "أسود",
+       "Black",
+       "#1f1f22"
+      ],
+      [
+       "كحلي",
+       "Navy",
+       "#1f2b4f"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ],
+      [
+       "XXL",
+       "XXL"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "pteam-w",
+    "pteam-k",
+    "pteam-n"
+   ],
+   "ask": [
+    {
+     "k": "pic",
+     "n": [
+      "لوجو الفريق أو الشركة",
+      "Your team's or company's logo"
+     ],
+     "req": true
+    },
+    {
+     "k": "text",
+     "n": [
+      "اسم الفريق تحت اللوجو",
+      "Team name under the logo"
+     ],
+     "max": 20
+    }
+   ],
+   "x": {
+    "kind": "tee",
+    "pz": "50,36,26",
+    "days": 4,
+    "how": "screen",
+    "area": [
+     "لوجو لحد 25 سم",
+     "A logo up to 25 cm"
+    ],
+    "mat": [
+     "قطن 100% 180 جرام",
+     "100% cotton, 180 gsm"
+    ],
+    "occ": [
+     "work"
+    ]
+   },
+   "d": [
+    "للشركات والفرق والفعاليات: نفس اللوجو على كل التيشيرتات، وتقدر تمزج المقاسات والألوان في نفس الطلب. أقل طلب 10 قطع، وكل ما تزوّد سعر القطعة يقل.",
+    "For companies, teams and events: the same logo on every tee, mixing sizes and colours in one order. 10 pieces at least, and the more you take the less each costs."
+   ]
+  },
+  {
+   "s": "hoodie",
+   "c": "wear",
+   "n": [
+    "هودي فسفوري بالاسم",
+    "Neon hoodie with a name"
+   ],
+   "pr": 690,
+   "old": 790,
+   "sd": 70,
+   "age": 30,
+   "tg": "هودي, شتا",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "phoodie"
+   ],
+   "ask": [
+    {
+     "k": "text",
+     "n": [
+      "الاسم أو الكلام اللي يتطبع",
+      "The name or words to print"
+     ],
+     "req": true,
+     "max": 14
+    }
+   ],
+   "x": {
+    "kind": "hoodie",
+    "pz": "50,52,32",
+    "days": 3,
+    "how": "dtf",
+    "mat": [
+     "قطن مبطّن 320 جرام",
+     "Brushed cotton, 320 gsm"
+    ],
+    "care": [
+     "يتغسل مقلوب على 30 درجة",
+     "Wash inside out at 30°"
+    ],
+    "occ": [
+     "bday",
+     "kids"
+    ]
+   },
+   "d": [
+    "هودي فسفوري مبطّن، نطبع عليه الاسم أو الكلمة اللي تحبها على الصدر.",
+    "A brushed neon hoodie with the name or word you like printed on the chest."
+   ]
+  },
+  {
+   "s": "white-mug",
+   "c": "mugs",
+   "n": [
+    "مج أبيض بالاسم",
+    "White mug with a name"
+   ],
+   "pr": 120,
+   "old": 150,
+   "sd": 320,
+   "age": 35,
+   "feat": true,
+   "tg": "مج, كوباية, هدية",
+   "im": [
+    "pmugw"
+   ],
+   "ask": [
+    {
+     "k": "text",
+     "n": [
+      "الاسم أو الكلام اللي يتطبع",
+      "The name or words to print"
+     ],
+     "req": true,
+     "max": 14
+    }
+   ],
+   "x": {
+    "kind": "mug",
+    "pz": "37,54,28",
+    "days": 1,
+    "how": "sub",
+    "area": [
+     "لفة المج كلها",
+     "All around the mug"
+    ],
+    "mat": [
+     "سيراميك أبيض 11 أونص",
+     "White ceramic, 11 oz"
+    ],
+    "care": [
+     "يستحمل غسالة الأطباق",
+     "Dishwasher safe"
+    ],
+    "occ": [
+     "bday",
+     "eid",
+     "love",
+     "work"
+    ]
+   },
+   "d": [
+    "مج سيراميك أبيض بطباعة سبلميشن بتعيش مع الغسيل. اكتب الاسم أو الجملة وشوفها على المج.",
+    "A white ceramic mug with sublimation print that lasts through washing. Type the name or line and see it on the mug."
+   ]
+  },
+  {
+   "s": "color-mug",
+   "c": "mugs",
+   "n": [
+    "مج ملوّن بالاسم",
+    "Coloured mug with a name"
+   ],
+   "pr": 140,
+   "sd": 180,
+   "age": 18,
+   "tg": "مج, ألوان",
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أحمر",
+       "Red",
+       "#c8232c"
+      ],
+      [
+       "أزرق",
+       "Blue",
+       "#2f6fc4"
+      ],
+      [
+       "أخضر",
+       "Green",
+       "#2f9c5f"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "pmugc",
+    "pmugc-b",
+    "pmugc-g"
+   ],
+   "ask": [
+    {
+     "k": "text",
+     "n": [
+      "الاسم أو الكلام اللي يتطبع",
+      "The name or words to print"
+     ],
+     "req": true,
+     "max": 14
+    }
+   ],
+   "x": {
+    "kind": "mug",
+    "pz": "60,57,32",
+    "days": 1,
+    "how": "sub",
+    "mat": [
+     "سيراميك 11 أونص",
+     "Ceramic, 11 oz"
+    ],
+    "occ": [
+     "bday",
+     "love",
+     "kids"
+    ]
+   },
+   "d": [
+    "مج بلون لامع من بره وأبيض من جوه، بالاسم بالأبيض أو الدهبي.",
+    "A mug glossy-coloured outside and white inside, with a name in white or gold."
+   ]
+  },
+  {
+   "s": "black-mug",
+   "c": "mugs",
+   "n": [
+    "مج أسود محفور بالاسم",
+    "Black mug engraved with a name"
+   ],
+   "pr": 150,
+   "sd": 95,
+   "age": 6,
+   "tg": "مج, أسود, حفر",
+   "im": [
+    "pmugb"
+   ],
+   "ask": [
+    {
+     "k": "text",
+     "n": [
+      "الاسم أو الكلام اللي يتطبع",
+      "The name or words to print"
+     ],
+     "req": true,
+     "max": 12
+    }
+   ],
+   "x": {
+    "kind": "mug",
+    "pz": "36,52,36",
+    "days": 2,
+    "how": "laser",
+    "mat": [
+     "سيراميك أسود مطفي",
+     "Matte black ceramic"
+    ],
+    "occ": [
+     "work",
+     "love"
+    ]
+   },
+   "d": [
+    "مج أسود مطفي، الاسم بيتحفر بالليزر فبيبان فاتح ومابيروحش.",
+    "A matte black mug; the name is laser-engraved so it shows light and never fades."
+   ]
+  },
+  {
+   "s": "steel-bottle",
+   "c": "mugs",
+   "n": [
+    "زمزمية ستانلس بالاسم",
+    "Steel bottle with a name"
+   ],
+   "pr": 280,
+   "sd": 140,
+   "age": 14,
+   "tg": "زمزمية, مدرسة, جيم",
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "بمبي",
+       "Pink",
+       "#e6a9b5"
+      ],
+      [
+       "لبني",
+       "Sky blue",
+       "#8fc1e3"
+      ],
+      [
+       "نعناعي",
+       "Mint",
+       "#7fd1b7"
+      ],
+      [
+       "موف",
+       "Lilac",
+       "#a98ad6"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "im": [
+    "pbottle",
+    "pbottle-b",
+    "pbottle-m",
+    "pbottle-v"
+   ],
+   "ask": [
+    {
+     "k": "text",
+     "n": [
+      "الاسم أو الكلام اللي يتطبع",
+      "The name or words to print"
+     ],
+     "req": true,
+     "max": 10
+    }
+   ],
+   "x": {
+    "kind": "bottle",
+    "pz": "50,52,15",
+    "days": 2,
+    "how": "laser",
+    "mat": [
+     "ستانلس ستيل 500 مل، بيحافظ على السخونية والساقع",
+     "Stainless steel 500 ml, keeps hot and cold"
+    ],
+    "occ": [
+     "kids",
+     "bday",
+     "work"
+    ]
+   },
+   "d": [
+    "زمزمية ستانلس بغطا بيقفل كويس، الاسم بيتحفر عليها بالليزر. للمدرسة والجيم والشغل.",
+    "A steel bottle with a tight lid, the name laser-engraved on it. For school, the gym and work."
+   ]
+  },
+  {
+   "s": "travel-cup",
+   "c": "mugs",
+   "n": [
+    "كوباية سفر بيد واسم",
+    "Travel cup with a handle and a name"
+   ],
+   "pr": 260,
+   "sd": 60,
+   "age": 4,
+   "tg": "كوباية, ترمس",
+   "im": [
+    "ptumbler"
+   ],
+   "ask": [
+    {
+     "k": "text",
+     "n": [
+      "الاسم أو الكلام اللي يتطبع",
+      "The name or words to print"
+     ],
+     "req": true,
+     "max": 12
+    }
+   ],
+   "x": {
+    "kind": "bottle",
+    "pz": "42,62,30",
+    "days": 2,
+    "how": "laser",
+    "mat": [
+     "ستانلس 1 لتر",
+     "Steel, 1 litre"
+    ],
+    "occ": [
+     "work",
+     "love"
+    ]
+   },
+   "d": [
+    "كوباية سفر كبيرة بيد وشفاط، لونها تركواز متدرّج، والاسم محفور.",
+    "A big travel cup with a handle and straw in a turquoise fade, the name engraved."
+   ]
+  },
+  {
+   "s": "wedding-invites",
+   "c": "paper",
+   "n": [
+    "دعوات فرح بالأسامي",
+    "Wedding invitations with your names"
+   ],
+   "pr": 750,
+   "sd": 85,
+   "age": 22,
+   "feat": true,
+   "tg": "دعوة, فرح, خطوبة",
+   "o": [
+    {
+     "n": [
+      "العدد",
+      "Quantity"
+     ],
+     "v": [
+      [
+       "50 دعوة",
+       "50 cards"
+      ],
+      [
+       "100 دعوة",
+       "100 cards"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    750,
+    1350
+   ],
+   "im": [
+    "pinvite"
+   ],
+   "ask": [
+    {
+     "k": "text",
+     "n": [
+      "أسامي العروسين",
+      "The couple's names"
+     ],
+     "req": true,
+     "max": 26
+    },
+    {
+     "k": "long",
+     "n": [
+      "التاريخ والمكان",
+      "Date and place"
+     ],
+     "req": true,
+     "max": 120
+    }
+   ],
+   "x": {
+    "kind": "card",
+    "pz": "74,26,32,35",
+    "days": 4,
+    "how": "digital",
+    "area": [
+     "كارت 15 × 21 سم في ظرف بشريطة",
+     "A 15 × 21 cm card in an envelope with a ribbon"
+    ],
+    "mat": [
+     "كرتون 300 جرام مطفي",
+     "Matte 300 gsm card"
+    ],
+    "occ": [
+     "wed"
+    ],
+    "hint0": [
+     "أحمد ♡ مريم",
+     "Ahmed ♡ Mariam"
+    ]
+   },
+   "d": [
+    "دعوات أفراح وخطوبة بالأسامي والتاريخ والمكان، في ظرف أبيض بشريطة. بنبعتلك البروفة على واتساب قبل الطباعة.",
+    "Wedding and engagement invitations with names, date and place, in a white envelope with a ribbon. We send you the proof on WhatsApp before printing."
+   ]
+  },
+  {
+   "s": "greeting-card",
+   "c": "paper",
+   "n": [
+    "كارت معايدة بكلامك",
+    "Greeting card with your words"
+   ],
+   "pr": 45,
+   "sd": 110,
+   "age": 10,
+   "tg": "كارت, معايدة, عيد",
+   "im": [
+    "pgreet"
+   ],
+   "ask": [
+    {
+     "k": "text",
+     "n": [
+      "الكلام على وش الكارت",
+      "The words on the front"
+     ],
+     "req": true,
+     "max": 30
+    },
+    {
+     "k": "long",
+     "n": [
+      "الرسالة جوه الكارت",
+      "The message inside"
+     ],
+     "max": 200
+    }
+   ],
+   "x": {
+    "kind": "card",
+    "pz": "50,90,34",
+    "days": 1,
+    "how": "digital",
+    "mat": [
+     "كرتون مطفي بورد قديم",
+     "Matte card with a vintage rose print"
+    ],
+    "occ": [
+     "eid",
+     "bday",
+     "love"
+    ],
+    "hint0": [
+     "كل سنة وانت طيب",
+     "Many happy returns"
+    ]
+   },
+   "d": [
+    "كارت بورود قديمة، نكتب على وشه الكلمة اللي تختارها وجوّه رسالتك.",
+    "A card with a vintage rose print: your words on the front and your message inside."
+   ]
+  },
+  {
+   "s": "spiral-notebook",
+   "c": "paper",
+   "n": [
+    "نوتة سلك بالاسم",
+    "Spiral notebook with a name"
+   ],
+   "pr": 95,
+   "sd": 200,
+   "age": 16,
+   "tg": "نوتة, مدرسة, جامعة",
+   "im": [
+    "pnote"
+   ],
+   "ask": [
+    {
+     "k": "text",
+     "n": [
+      "الاسم أو الكلام اللي يتطبع",
+      "The name or words to print"
+     ],
+     "req": true,
+     "max": 20
+    }
+   ],
+   "x": {
+    "kind": "paper",
+    "pz": "48,40,46",
+    "days": 2,
+    "how": "digital",
+    "dim": [
+     "A5، 100 ورقة سادة",
+     "A5, 100 plain pages"
+    ],
+    "occ": [
+     "kids",
+     "grad",
+     "work"
+    ]
+   },
+   "d": [
+    "نوتة سلك A5 بغلاف أبيض مطفي، الاسم بيتطبع على الغلاف.",
+    "An A5 spiral notebook with a matte white cover, the name printed on the cover."
+   ]
+  },
+  {
+   "s": "gift-box",
+   "c": "paper",
+   "n": [
+    "علبة هدية بالاسم",
+    "Gift box with a name"
+   ],
+   "pr": 85,
+   "sd": 75,
+   "age": 8,
+   "tg": "علبة, هدية, تغليف",
+   "im": [
+    "pbox"
+   ],
+   "ask": [
+    {
+     "k": "text",
+     "n": [
+      "الاسم أو الكلام اللي يتطبع",
+      "The name or words to print"
+     ],
+     "req": true,
+     "max": 16
+    }
+   ],
+   "x": {
+    "kind": "card",
+    "pz": "30,30,40,-8",
+    "days": 1,
+    "how": "digital",
+    "dim": [
+     "20 × 20 × 8 سم",
+     "20 × 20 × 8 cm"
+    ],
+    "occ": [
+     "bday",
+     "wed",
+     "eid",
+     "love"
+    ]
+   },
+   "d": [
+    "علبة كرتون بيضا تتقفل من غير لزق، بالاسم على الغطا. مع ورق حرير بمبي.",
+    "A white board box that closes without glue, with the name on the lid and pink tissue paper."
+   ]
+  },
+  {
+   "s": "photo-frame",
+   "c": "gifts",
+   "n": [
+    "برواز بصورتك",
+    "Frame with your photo"
+   ],
+   "pr": 220,
+   "sd": 170,
+   "age": 26,
+   "feat": true,
+   "tg": "برواز, صورة, هدية",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "13 × 18 سم",
+       "13 × 18 cm"
+      ],
+      [
+       "20 × 25 سم",
+       "20 × 25 cm"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    220,
+    320
+   ],
+   "im": [
+    "pframe"
+   ],
+   "ask": [
+    {
+     "k": "pic",
+     "n": [
+      "الصورة اللي في البرواز",
+      "The photo for the frame"
+     ],
+     "req": true
+    },
+    {
+     "k": "text",
+     "n": [
+      "كلمة تحت الصورة",
+      "A line under the photo"
+     ],
+     "max": 24
+    }
+   ],
+   "x": {
+    "kind": "frame",
+    "pz": "32,50,38",
+    "days": 2,
+    "how": "digital",
+    "mat": [
+     "برواز معدن فضي وإزاز",
+     "Silver metal frame with glass"
+    ],
+    "occ": [
+     "wed",
+     "love",
+     "grad",
+     "bday"
+    ]
+   },
+   "d": [
+    "برواز فضي بصورتك مطبوعة على ورق فوتو لامع، وتقدر تكتب كلمة تحتها.",
+    "A silver frame with your photo on glossy photo paper, and a line under it if you like."
+   ]
+  },
+  {
+   "s": "photo-puzzle",
+   "c": "gifts",
+   "n": [
+    "بازل بصورتك 120 قطعة",
+    "120-piece puzzle of your photo"
+   ],
+   "pr": 260,
+   "sd": 80,
+   "age": 11,
+   "tg": "بازل, أطفال, صورة",
+   "im": [
+    "ppuzzle"
+   ],
+   "ask": [
+    {
+     "k": "pic",
+     "n": [
+      "الصورة اللي تبقى بازل",
+      "The photo for the puzzle"
+     ],
+     "req": true
+    }
+   ],
+   "x": {
+    "kind": "puzzle",
+    "pz": "28,30,44",
+    "days": 3,
+    "how": "sub",
+    "dim": [
+     "30 × 20 سم، 120 قطعة",
+     "30 × 20 cm, 120 pieces"
+    ],
+    "occ": [
+     "kids",
+     "love",
+     "bday"
+    ]
+   },
+   "d": [
+    "بازل كرتون مقوّى من صورتك، في علبة. لعبة حلوة للعيلة وهدية للحبايب.",
+    "A sturdy board puzzle made from your photo, in a box. A family game and a lovely gift."
+   ]
+  },
+  {
+   "s": "name-cushion",
+   "c": "gifts",
+   "n": [
+    "مخدة بالاسم",
+    "Cushion with a name"
+   ],
+   "pr": 240,
+   "sd": 65,
+   "age": 5,
+   "tg": "مخدة, أوضة",
+   "im": [
+    "ppillow"
+   ],
+   "ask": [
+    {
+     "k": "text",
+     "n": [
+      "الاسم أو الكلام اللي يتطبع",
+      "The name or words to print"
+     ],
+     "req": true,
+     "max": 16
+    },
+    {
+     "k": "pic",
+     "n": [
+      "صورة جنب الاسم (اختياري)",
+      "A photo next to the name (optional)"
+     ],
+     "req": false
+    }
+   ],
+   "x": {
+    "kind": "pillow",
+    "pz": "50,50,40",
+    "days": 2,
+    "how": "sub",
+    "dim": [
+     "40 × 30 سم بالحشو",
+     "40 × 30 cm, filled"
+    ],
+    "occ": [
+     "love",
+     "kids",
+     "bday"
+    ]
+   },
+   "d": [
+    "مخدة بيج ناعمة بالاسم، وممكن تضيف صورة صغيرة جنبه.",
+    "A soft beige cushion with a name, and a small photo next to it if you like."
+   ]
+  },
+  {
+   "s": "name-keyring",
+   "c": "gifts",
+   "n": [
+    "ميدالية بالاسم",
+    "Keyring with a name"
+   ],
+   "pr": 45,
+   "sd": 230,
+   "age": 7,
+   "tg": "ميدالية, مفاتيح",
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أحمر",
+       "Red",
+       "#d9443a"
+      ],
+      [
+       "أسود",
+       "Black",
+       "#1d2430"
+      ],
+      [
+       "أصفر",
+       "Yellow",
+       "#e9b54a"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "pkeyr",
+    "pkeyb",
+    "pkeyy"
+   ],
+   "ask": [
+    {
+     "k": "text",
+     "n": [
+      "الاسم أو الكلام اللي يتطبع",
+      "The name or words to print"
+     ],
+     "req": true,
+     "max": 10
+    }
+   ],
+   "x": {
+    "kind": "key",
+    "ink0": "k",
+    "pz": "50,37,26",
+    "days": 1,
+    "how": "digital",
+    "mat": [
+     "بلاستيك تقيل وحلقة معدن",
+     "Heavy plastic with a metal ring"
+    ],
+    "occ": [
+     "kids",
+     "work"
+    ]
+   },
+   "d": [
+    "ميدالية مفاتيح بكارت الاسم، تنفع للبيت والشغل والشنطة.",
+    "A key tag with a name card, for home, work or a school bag."
+   ]
+  },
+  {
+   "s": "canvas-tote",
+   "c": "bags",
+   "n": [
+    "شنطة قماش بالاسم",
+    "Canvas tote with a name"
+   ],
+   "pr": 190,
+   "sd": 130,
+   "age": 19,
+   "tg": "شنطة, قماش",
+   "im": [
+    "ptote"
+   ],
+   "ask": [
+    {
+     "k": "text",
+     "n": [
+      "الاسم أو الكلام اللي يتطبع",
+      "The name or words to print"
+     ],
+     "req": true,
+     "max": 16
+    }
+   ],
+   "x": {
+    "kind": "bag",
+    "pz": "52,32,30",
+    "days": 2,
+    "how": "screen",
+    "dim": [
+     "45 × 32 × 12 سم",
+     "45 × 32 × 12 cm"
+    ],
+    "mat": [
+     "قماش كانفاس طبيعي",
+     "Natural canvas"
+    ],
+    "occ": [
+     "work",
+     "kids",
+     "love"
+    ]
+   },
+   "d": [
+    "شنطة كانفاس متينة بقاعدة عريضة، الاسم مطبوع على الوش.",
+    "A sturdy canvas tote with a wide base, the name printed on the front."
+   ]
+  },
+  {
+   "s": "kitchen-apron",
+   "c": "bags",
+   "n": [
+    "مريلة مطبخ بالاسم",
+    "Kitchen apron with a name"
+   ],
+   "pr": 210,
+   "sd": 55,
+   "age": 3,
+   "tg": "مريلة, مطبخ",
+   "im": [
+    "papron"
+   ],
+   "ask": [
+    {
+     "k": "text",
+     "n": [
+      "الاسم أو الكلام اللي يتطبع",
+      "The name or words to print"
+     ],
+     "req": true,
+     "max": 14
+    }
+   ],
+   "x": {
+    "kind": "other",
+    "pz": "50,36,30",
+    "days": 2,
+    "how": "emb",
+    "mat": [
+     "قطن بحرف مطرّز",
+     "Cotton with an embroidered trim"
+    ],
+    "occ": [
+     "love",
+     "eid"
+    ]
+   },
+   "d": [
+    "مريلة قطن بحرف مطرّز أحمر، الاسم بيتطرّز عليها.",
+    "A cotton apron with a red embroidered trim; the name is embroidered on it."
+   ]
+  }
+ ],
+ "tiers": [
+  {
+   "n": [
+    "اطبع أكتر للفرق",
+    "Team quantities"
+   ],
+   "cats": [
+    "wear"
+   ],
+   "t": [
+    [
+     10,
+     10
+    ],
+    [
+     25,
+     15
+    ],
+    [
+     50,
+     20
+    ]
+   ]
+  },
+  {
+   "n": [
+    "مجات بالكمية",
+    "Mugs by quantity"
+   ],
+   "cats": [
+    "mugs"
+   ],
+   "t": [
+    [
+     6,
+     8
+    ],
+    [
+     12,
+     12
+    ],
+    [
+     24,
+     18
+    ]
+   ]
+  },
+  {
+   "n": [
+    "كروت ونوت بالكمية",
+    "Paper by quantity"
+   ],
+   "cats": [
+    "paper"
+   ],
+   "t": [
+    [
+     5,
+     5
+    ],
+    [
+     10,
+     10
+    ]
+   ]
+  }
+ ],
+ "credits": {
+  "hhero": "cc0 https://commons.wikimedia.org/wiki/File:Screen_printing_demonstration_at_TEDxUTM.jpg",
+  "hmhero": "cc0 https://commons.wikimedia.org/wiki/File:Screen_printing_demonstration_at_TEDxUTM.jpg",
+  "hhero2": "cc0 https://commons.wikimedia.org/wiki/File:Tetkomat_to_measure_mesh_tension.jpg",
+  "hmhero2": "cc0 https://commons.wikimedia.org/wiki/File:Tetkomat_to_measure_mesh_tension.jpg",
+  "cwear": "cc0 https://commons.wikimedia.org/wiki/File:T-shirt_mocup_white.jpg",
+  "cmugs": "cc0 https://commons.wikimedia.org/wiki/File:Coffee_-_Massachusetts.jpg",
+  "cpaper": "cc0 https://commons.wikimedia.org/wiki/File:A_notebook_with_paint_brushes.jpg",
+  "cgifts": "cc0 https://commons.wikimedia.org/wiki/File:A_mock-up_Picture_frame.png",
+  "cbags": "cc0 https://commons.wikimedia.org/wiki/File:Baghashtag-Kanvas-Bez-Canta.jpg",
+  "ptee": "cc0 https://commons.wikimedia.org/wiki/File:T-shirt_mocup_gray.jpg",
+  "ptee-w": "cc0 https://commons.wikimedia.org/wiki/File:T-shirt_mocup_gray.jpg",
+  "ptee-k": "cc0 https://commons.wikimedia.org/wiki/File:T-shirt_mocup_gray.jpg",
+  "ptee-n": "cc0 https://commons.wikimedia.org/wiki/File:T-shirt_mocup_gray.jpg",
+  "ptee-r": "cc0 https://commons.wikimedia.org/wiki/File:T-shirt_mocup_gray.jpg",
+  "ptee-y": "cc0 https://commons.wikimedia.org/wiki/File:T-shirt_mocup_gray.jpg",
+  "plongsl": "cc0 https://commons.wikimedia.org/wiki/File:T-shirt_mocup_white.jpg",
+  "plongsl-k": "cc0 https://commons.wikimedia.org/wiki/File:T-shirt_mocup_white.jpg",
+  "plongsl-n": "cc0 https://commons.wikimedia.org/wiki/File:T-shirt_mocup_white.jpg",
+  "plongsl-g": "cc0 https://commons.wikimedia.org/wiki/File:T-shirt_mocup_white.jpg",
+  "pteeph": "cc0 https://commons.wikimedia.org/wiki/File:Young_North_Indian_man_with_beard_in_white_t-shirt.jpg",
+  "phoodie": "cc0 https://commons.wikimedia.org/wiki/File:WPWP_Campaign_hoodie_01.jpg",
+  "pmugw": "cc0 https://commons.wikimedia.org/wiki/File:Coffee_mug_and_biscuit_(Unsplash).jpg",
+  "pmugb": "cc0 https://commons.wikimedia.org/wiki/File:Mug_vs_cup.jpg",
+  "pmugc": "cc0 https://commons.wikimedia.org/wiki/File:Coffee_-_Massachusetts.jpg",
+  "pmugc-b": "cc0 https://commons.wikimedia.org/wiki/File:Coffee_-_Massachusetts.jpg",
+  "pmugc-g": "cc0 https://commons.wikimedia.org/wiki/File:Coffee_-_Massachusetts.jpg",
+  "pbottle": "cc0 https://commons.wikimedia.org/wiki/File:Owala_Water_Bottle.jpg",
+  "pbottle-b": "cc0 https://commons.wikimedia.org/wiki/File:Owala_Water_Bottle.jpg",
+  "pbottle-m": "cc0 https://commons.wikimedia.org/wiki/File:Owala_Water_Bottle.jpg",
+  "pbottle-v": "cc0 https://commons.wikimedia.org/wiki/File:Owala_Water_Bottle.jpg",
+  "ptumbler": "cc0 https://commons.wikimedia.org/wiki/File:Blue_Water_Bottle.jpg",
+  "pnote": "cc0 https://commons.wikimedia.org/wiki/File:A_notebook_with_paint_brushes.jpg",
+  "pgreet": "cc0 https://commons.wikimedia.org/wiki/File:Valentine_Met_DP886060.jpg",
+  "pinvite": "cc0 https://commons.wikimedia.org/wiki/File:Envelopes_(Unsplash).jpg",
+  "pbox": "cc0 https://commons.wikimedia.org/wiki/File:Papier_toilette_en_feuilles.jpg",
+  "pframe": "cc0 https://commons.wikimedia.org/wiki/File:A_mock-up_Picture_frame.png",
+  "ppuzzle": "cc0 https://commons.wikimedia.org/wiki/File:Complete_The_Puzzle.jpg",
+  "ppillow": "cc0 https://commons.wikimedia.org/wiki/File:Pillow_MET_DP275204.jpg",
+  "pkeyr": "cc0 https://commons.wikimedia.org/wiki/File:Plastic_key_fobs_with_labels_-_red-black-yellow.jpg",
+  "pkeyb": "cc0 https://commons.wikimedia.org/wiki/File:Plastic_key_fobs_with_labels_-_red-black-yellow.jpg",
+  "pkeyy": "cc0 https://commons.wikimedia.org/wiki/File:Plastic_key_fobs_with_labels_-_red-black-yellow.jpg",
+  "ptote": "cc0 https://commons.wikimedia.org/wiki/File:Baghashtag-Kanvas-Bez-Canta.jpg",
+  "papron": "cc0 https://commons.wikimedia.org/wiki/File:Traditional_Mari_apron_Q7086.jpg",
+  "pteam-w": "cc0 https://commons.wikimedia.org/wiki/File:T-shirt_mocup_gray.jpg",
+  "pteam-k": "cc0 https://commons.wikimedia.org/wiki/File:T-shirt_mocup_gray.jpg",
+  "pteam-n": "cc0 https://commons.wikimedia.org/wiki/File:T-shirt_mocup_gray.jpg"
+ }
+}
