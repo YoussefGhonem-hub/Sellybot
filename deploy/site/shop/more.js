@@ -103,6 +103,7 @@ X.rate = t => {
 };
 /* reviews: a product's (its id) or the store's own (0). Anyone may write one from here («اكتب تقييم»); nothing shows before the store approves it */
 const RP = {}, RSO = {}, RV = SH.srv || { rt: 0, rv: 0, rs: [0, 0, 0, 0, 0], on: false, any: false };
+const RA = { rt: RV.at || 0, rv: RV.av || 0, rs: RV.as || [0, 0, 0, 0, 0] }; // the store's reviews and the products' together (the home page lists both)
 const rvC = (id, so) => { const k = id + ":" + so; return RP[k] || (RP[k] = { id, so, l: [], n: 0, more: false, w: false }); };
 const rvLoad = c => { if (c.w) return; c.w = true; fetch(au(`/_d/rvs-${c.id}-${c.n + 1}-${c.so}-${W.BOOT.ver}.json`)).then(r => r.json()).then(j => { c.l.push(...(j.l || [])); c.more = !!j.more; c.n++; }).catch(() => { c.n++; c.more = false; }).then(() => { c.w = false; if ((S.view === "p" && S.arg === c.id) || S.view === "home" || (c.id === 0 && S.view === "review")) R(true); }); };
 const rvName = r => r.anon || !r.n ? _("زبون", "A customer") : esc(r.n);
@@ -117,8 +118,8 @@ W.revBox = p => {
 // the home page: the store's own reviews (its dealing and delivery), then the latest good words about its products
 W.revHome = s => {
   const pr = (SH.revs || []).filter(r => r && r.r && P(r.p)).slice(0, 6);
-  if (!RV.rv && !(RV.on && RV.any) && !pr.length) return "";
-  return `<section class="sk rvk rvhome"><div class="sech"><h2>${s && s.title && _(s.title) ? E(s.title) : _("آراء الزباين", "What customers say")}</h2></div>${RV.rv || (RV.on && RV.any) ? `<div class="rvtop">${rvSum(RV.rt, RV.rv, RV.rs)}${RV.on && RV.any ? rvBtn(0, _("قيّم المتجر", "Review the store")) : ""}</div>` : ""}${rvList(0, RV.rv)}${pr.length ? `<div class="rvl rvpr">${pr.map(r => { const q = P(r.p); return `<article class="rvx"><a class="rvpp" href="${url("p", q.id)}" data-a="go:p:${q.id}">${q.im && q.im[0] ? im(q.im[0], "") : ""}<span>${esc(pn(q))}</span></a><div class="rvh"><b>${r.n ? esc(r.n) : _("زبون", "A customer")}</b><small>${when(r.at)}</small></div>${W.stars(r.r)}<p dir="auto">${esc(r.t)}</p></article>`; }).join("")}</div>` : ""}</section>`;
+  if (!RA.rv && !RV.rv && !(RV.on && RV.any) && !pr.length) return "";
+  return `<section class="sk rvk rvhome"><div class="sech"><h2>${s && s.title && _(s.title) ? E(s.title) : _("آراء الزباين", "What customers say")}</h2></div>${RA.rv || RV.rv || (RV.on && RV.any) ? `<div class="rvtop">${RA.rv ? rvSum(RA.rt, RA.rv, RA.rs) : rvSum(RV.rt, RV.rv, RV.rs)}${RV.on && RV.any ? rvBtn(0, _("قيّم المتجر", "Review the store")) : ""}</div>` : ""}${rvList(0, RV.rv)}${pr.length ? `<div class="rvl rvpr">${pr.map(r => { const q = P(r.p); return `<article class="rvx"><a class="rvpp" href="${url("p", q.id)}" data-a="go:p:${q.id}">${q.im && q.im[0] ? im(q.im[0], "") : ""}<span>${esc(pn(q))}</span></a><div class="rvh"><b>${r.n ? esc(r.n) : _("زبون", "A customer")}</b><small>${when(r.at)}</small></div>${W.stars(r.r)}<p dir="auto">${esc(r.t)}</p></article>`; }).join("")}</div>` : ""}</section>`;
 };
 CH.rvso = (v, id) => { RSO[+id] = ["n", "h", "l", "p"].includes(v) ? v : "n"; R(true); };
 A.rvm = id => rvLoad(rvC(+id, RSO[+id] || "n"));

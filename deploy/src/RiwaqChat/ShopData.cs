@@ -92,7 +92,7 @@ namespace RiwaqChat
         public List<ShopProd> Products = new List<ShopProd>(); public Dictionary<int, ShopProd> ById = new Dictionary<int, ShopProd>(); public Dictionary<string, ShopProd> BySlug = new Dictionary<string, ShopProd>();
         public Dictionary<int, ShopVar> Vars = new Dictionary<int, ShopVar>();
         public List<ShopCat> Cats = new List<ShopCat>(); public Dictionary<int, ShopCat> CatById = new Dictionary<int, ShopCat>(); public Dictionary<string, ShopCat> CatBySlug = new Dictionary<string, ShopCat>();
-        public Dictionary<int, ShopZone> Zones = new Dictionary<int, ShopZone>(); public List<ShopOffer> Offers = new List<ShopOffer>(); public List<ShopPage> Pages = new List<ShopPage>(); public List<ShopPost> Posts = new List<ShopPost>(); public List<object> Revs = new List<object>(), Ugc = new List<object>(); public int[] StoreStars;
+        public Dictionary<int, ShopZone> Zones = new Dictionary<int, ShopZone>(); public List<ShopOffer> Offers = new List<ShopOffer>(); public List<ShopPage> Pages = new List<ShopPage>(); public List<ShopPost> Posts = new List<ShopPost>(); public List<object> Revs = new List<object>(), Ugc = new List<object>(); public int[] StoreStars, AllStars;
         public Dictionary<string, int> Redirects = new Dictionary<string, int>();   // "p:old-slug" -> product id
         public Dictionary<int, List<int>> CatOrder = new Dictionary<int, List<int>>(); // category -> its products in the owner's order (pinned first)
         public Dictionary<string, int> Df; public double AvgLen = 1;

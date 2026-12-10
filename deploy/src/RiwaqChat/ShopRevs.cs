@@ -105,11 +105,17 @@ IF COL_LENGTH('dbo.ShopRevAsks', 'RemindedAt') IS NULL ALTER TABLE dbo.ShopRevAs
             using (var cmd = Db.Cmd(c, "SELECT Stars, COUNT(*) FROM dbo.ShopReviews WHERE StoreId=@s AND ProductId=0 AND Status='shown' GROUP BY Stars", "@s", d.Row.StoreId)) using (var r = cmd.ExecuteReader())
                 while (r.Read()) { int k = (int)r[0]; if (k >= 1 && k <= 5) { s[k - 1] = (int)r[1]; any = true; } }
             d.StoreStars = any ? s : null;
+            // every shown review (the store's and the products'): the home page lists both, so its numbers count both
+            var a = new int[5]; bool anyA = false;
+            using (var cmd = Db.Cmd(c, "SELECT Stars, COUNT(*) FROM dbo.ShopReviews WHERE StoreId=@s AND Status='shown' GROUP BY Stars", "@s", d.Row.StoreId)) using (var r = cmd.ExecuteReader())
+                while (r.Read()) { int k = (int)r[0]; if (k >= 1 && k <= 5) { a[k - 1] = (int)r[1]; anyA = true; } }
+            d.AllStars = anyA ? a : null;
         }
         public static Dictionary<string, object> StoreJson(ShopData d)
         {
             var s = d.StoreStars; int n = s == null ? 0 : s.Sum(); double avg = n == 0 ? 0 : Math.Round(s.Select((v, i) => (double)v * (i + 1)).Sum() / n, 1);
-            return D("rt", avg, "rv", n, "rs", s ?? new int[5], "on", ShopAccount.ReviewsOn(d.Row) && StoreOn(d.Row), "any", ShopAccount.ReviewsOn(d.Row) && AnyoneOn(d.Row));
+            var al = d.AllStars; int an = al == null ? 0 : al.Sum(); double aavg = an == 0 ? 0 : Math.Round(al.Select((v, i) => (double)v * (i + 1)).Sum() / an, 1);
+            return D("rt", avg, "rv", n, "rs", s ?? new int[5], "at", aavg, "av", an, "as", al ?? new int[5], "on", ShopAccount.ReviewsOn(d.Row) && StoreOn(d.Row), "any", ShopAccount.ReviewsOn(d.Row) && AnyoneOn(d.Row));
         }
         // /_d/rvs-<product (0 = the store)>-<page>-<sort n|h|l|p>-<version>.json: ten at a time
         public static Dictionary<string, object> Page(SqlConnection c, int storeId, int productId, int page, string sort)

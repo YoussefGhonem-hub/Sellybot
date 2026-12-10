@@ -131,10 +131,11 @@ svg.i{width:1.35em;height:1.35em;flex:none;fill:none;stroke:currentColor;stroke-
 .cdk .ph{display:block;position:relative;aspect-ratio:4/5;overflow:hidden;border-radius:var(--r);background:var(--card)}
 .cdk .ph img{transition:transform .5s,opacity .3s}.cdk .ph .hv{position:absolute;inset:0;opacity:0;transition:opacity .3s}
 @media(hover:hover){.cdk:hover .ph .hv{opacity:1}.cdk:hover .ph>img{transform:scale(1.04)}}
-.cdk .tx{padding-top:9px;display:grid;gap:3px;align-content:start}
+.cdk .tx{padding-top:9px;display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
 .st .cdk h3{font-size:15.5px;line-height:1.5;font-weight:600;font-family:var(--ft)}
-.cdk .addk{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--line2,var(--line));border-radius:var(--rb,var(--r));min-height:42px;font-weight:600;margin-top:6px;padding:0 12px}
+.cdk .addk{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--line2,var(--line));border-radius:var(--rb,var(--r));min-height:42px;font-weight:600;margin-top:auto;padding:0 12px}
 .cdk .addk:hover{border-color:var(--fg)}
+.cdk .tx>:has(+.addk){margin-bottom:6px}
 .bdg{position:absolute;top:9px;inset-inline-start:9px;font-style:normal;font-size:12.5px;font-weight:700;background:var(--fg);color:var(--bg);padding:2px 9px;border-radius:calc(var(--r)*.5 + 3px);z-index:1}
 .bdg.sale{background:#c8202f;color:#fff}.bdg.low{background:#b25c00;color:#fff}.bdg.out{background:#5d6169;color:#fff}
 @container st (min-width:700px){.gdk{grid-template-columns:repeat(4,minmax(0,1fr));gap:30px 20px}}
