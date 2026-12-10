@@ -143,6 +143,20 @@ namespace RiwaqChat
                 return (int)cmd.ExecuteScalar() > 0;
         }
 
+        // the published page is in the kit's own template. A build that ran before the site knew the template (a deploy's first start
+        // can come a moment before the new template's files: live «صالون ياسمينة» 2026-12-10 came out in «سيللي 1» with «ميعاد»'s
+        // choices) is made again on a start that knows it. A template the site still doesn't know: nothing to do yet.
+        static bool InTemplate(SqlConnection c, Kit k, string raw)
+        {
+            var want = ShopJson.Str(ShopJson.At(ShopJson.Obj(raw), "template"), 16);
+            if (want.Length == 0 || !ShopLook.Templates.Contains(want)) return true;
+            using (var cmd = Db.Cmd(c, "SELECT TOP 1 Live FROM dbo.Shops WHERE StoreId=@s", "@s", IdOf(c, k)))
+            {
+                var live = cmd.ExecuteScalar() as string;
+                return !string.IsNullOrEmpty(live) && ShopJson.Str(ShopJson.At(ShopJson.Obj(live), "template"), 16) == want;
+            }
+        }
+
         // true = the store is as the files say (or can't be made: logged); false = another copy is building it now, try again later
         static bool Sync(SqlConnection c, Kit k, string dir)
         {
@@ -156,7 +170,7 @@ namespace RiwaqChat
                 foreach (var f in pics) all.Append('\0').Append(Path.GetFileName(f)).Append('\0').Append(new FileInfo(f).Length);
                 hash = BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(all.ToString()))).Replace("-", "").ToLowerInvariant();
             }
-            if (Billing.Get(c, k.HashKey) == hash && IdOf(c, k) > 0 && Finished(c, k)) return true;   // nothing changed
+            if (Billing.Get(c, k.HashKey) == hash && IdOf(c, k) > 0 && Finished(c, k) && InTemplate(c, k, raw)) return true;   // nothing changed
 
             // one copy at a time (the two copies of the site overlap for a moment after a deploy); the other one just leaves it
             string lk = "shopdemo" + k.Key;
@@ -164,7 +178,7 @@ namespace RiwaqChat
             try
             {
                 k.Known = -1;
-                if (Billing.Get(c, k.HashKey) == hash && IdOf(c, k) > 0 && Finished(c, k)) return true;
+                if (Billing.Get(c, k.HashKey) == hash && IdOf(c, k) > 0 && Finished(c, k) && InTemplate(c, k, raw)) return true;
                 Build(c, k, ShopJson.Obj(raw), Path.Combine(dir, "img"));
                 Billing.Set(c, k.HashKey, hash);
                 return true;
