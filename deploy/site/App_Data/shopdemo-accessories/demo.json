@@ -1,0 +1,1381 @@
+{
+ "about": "«لمسة»'s sample store (demo-accessories.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"accessories\". Pictures: Wikimedia Commons, CC0 only (each one's page in credits; p<key>-2/-3 are the same photo in another colour, made with a colour filter; a maker's name on a dial or a bag is blurred). Prices in EGP. o = options (the colour first), ci = each colour's picture in im, x = the template's own fields (meta extras: occasion, for whom, material, face shapes, belt, measurements, care, warranty, in the box), tg = tags. packs = «بكدج» offers («كمّل الإطلالة»): the products by s and the set's price.",
+ "name": [
+  "شياكة",
+  "Sheyaka"
+ ],
+ "biz": "other",
+ "template": "lamsa",
+ "mode": "light",
+ "opts": {
+  "lamsa.types": true,
+  "lamsa.occ": true,
+  "lamsa.looks": true,
+  "lamsa.face": true,
+  "lamsa.marquee": true
+ },
+ "settings": {
+  "contact": {
+   "address": "القاهرة، مصر",
+   "hours": "كل يوم من 11 الصبح لـ 11 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 60,
+   "freeOver": 1500,
+   "days": "2-4"
+  }
+ },
+ "about_text": [
+  "«شياكة» متجر تجريبي من Sellybot للإكسسوارات (نضارات وساعات وأحزمة وشنط ومحافظ)، عشان تشوف شكل قالب «لمسة» قبل ما تختاره. الطلب هنا مش بيتسجّل.",
+  "Sheyaka is a sample accessories shop by Sellybot (eyewear, watches, belts, bags and wallets), so you can see the Lamsa template before you choose it. Orders here aren't kept."
+ ],
+ "ann": [
+  "شحن مجاني من 1500 ج.م | كمّل الإطلالة: الطقم بسعر أقل | استبدال خلال 14 يوم",
+  "Free delivery over EGP 1,500 | Complete the look: sets cost less | 14-day exchange"
+ ],
+ "slides": [
+  {
+   "im": "hhero",
+   "t": [
+    "كمّل الإطلالة",
+    "Complete the look"
+   ],
+   "x": [
+    "شنط وساعات وأحزمة بتتلبس مع بعض",
+    "Bags, watches and belts that go together"
+   ],
+   "b": [
+    "اتسوّق دلوقتي",
+    "Shop now"
+   ],
+   "l": ""
+  },
+  {
+   "im": "hhero2",
+   "t": [
+    "نضارة على مقاس وشّك",
+    "Frames that suit your face"
+   ],
+   "x": [
+    "اختار شكل وشّك ونقولك يليق عليك إيه",
+    "Pick your face shape, we show what suits it"
+   ],
+   "b": [
+    "النضارات",
+    "Eyewear"
+   ],
+   "l": "sun"
+  }
+ ],
+ "cats": [
+  {
+   "k": "sun",
+   "n": [
+    "نضارات",
+    "Eyewear"
+   ],
+   "d": [
+    "نضارات شمس وإطارات نظر بتليق على كل وش.",
+    "Sunglasses and optical frames for every face."
+   ],
+   "im": "csun"
+  },
+  {
+   "k": "watch",
+   "n": [
+    "ساعات",
+    "Watches"
+   ],
+   "d": [
+    "ساعات كلاسيك وذكية، رجالي وحريمي.",
+    "Classic and smart watches for him and her."
+   ],
+   "im": "cwatch"
+  },
+  {
+   "k": "belt",
+   "n": [
+    "أحزمة",
+    "Belts"
+   ],
+   "d": [
+    "أحزمة جلد بمقاسات من 75 لـ 115 سم.",
+    "Leather belts from 75 to 115 cm."
+   ],
+   "im": "cbelt"
+  },
+  {
+   "k": "bag",
+   "n": [
+    "شنط",
+    "Bags"
+   ],
+   "d": [
+    "شنط يد وكروس وضهر وسفر.",
+    "Handbags, crossbodies, backpacks and travel bags."
+   ],
+   "im": "cbag"
+  },
+  {
+   "k": "wallet",
+   "n": [
+    "محافظ",
+    "Wallets"
+   ],
+   "d": [
+    "محافظ جلد طويلة وجيب وبسوستة.",
+    "Long, pocket and zip wallets in leather."
+   ],
+   "im": "cwallet"
+  }
+ ],
+ "products": [
+  {
+   "s": "classic-black-sunglasses",
+   "c": "sun",
+   "n": [
+    "نضارة شمس كلاسيك",
+    "Classic sunglasses"
+   ],
+   "pr": 450,
+   "old": 550,
+   "im": [
+    "pclassic"
+   ],
+   "sd": 210,
+   "age": 40,
+   "feat": true,
+   "tg": "شمس, صيف",
+   "x": {
+    "occ": [
+     "casual",
+     "travel"
+    ],
+    "who": [
+     "all"
+    ],
+    "mat": "acetate",
+    "face": [
+     "oval",
+     "square",
+     "heart"
+    ],
+    "dim": [
+     "عرض العدسة 50 مم",
+     "50 mm lens width"
+    ],
+    "box": [
+     "جراب وقماشة تنضيف",
+     "A case and a cleaning cloth"
+    ],
+    "care": [
+     "امسحها بقماشة ناعمة ومن غير كحول",
+     "Wipe with a soft cloth, no alcohol"
+    ]
+   },
+   "d": [
+    "نضارة شمس بإطار أسيتات أسود وعدسات بتحمي من الأشعة فوق البنفسجية 100%.\n- خفيفة على الوش\n- تنفع للبنات والرجالة",
+    "Black acetate sunglasses with 100% UV protection.\n- Light on the face\n- For him and her"
+   ]
+  },
+  {
+   "s": "mirror-sunglasses",
+   "c": "sun",
+   "n": [
+    "نضارة مرايا ملوّنة",
+    "Mirrored sunglasses"
+   ],
+   "pr": 520,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أزرق",
+       "Blue",
+       "#2f5fd0"
+      ],
+      [
+       "أحمر",
+       "Red",
+       "#c43a3a"
+      ],
+      [
+       "بنفسجي",
+       "Purple",
+       "#8a4fc8"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "pmirror",
+    "pmirror-2",
+    "pmirror-3"
+   ],
+   "sd": 140,
+   "age": 20,
+   "tg": "شمس, بحر",
+   "x": {
+    "occ": [
+     "casual",
+     "travel",
+     "sport"
+    ],
+    "who": [
+     "all"
+    ],
+    "mat": "acetate",
+    "face": [
+     "oval",
+     "square",
+     "round"
+    ],
+    "dim": [
+     "عرض العدسة 52 مم",
+     "52 mm lens width"
+    ],
+    "box": [
+     "جراب وقماشة تنضيف",
+     "A case and a cleaning cloth"
+    ],
+    "care": [
+     "امسحها بقماشة ناعمة ومن غير كحول",
+     "Wipe with a soft cloth, no alcohol"
+    ]
+   },
+   "d": [
+    "عدسات مرايا بتعكس الشمس، بإطار أسود مطفي. اختار لون العدسة.",
+    "Mirrored lenses in a matt black frame. Pick your lens colour."
+   ]
+  },
+  {
+   "s": "sport-sunglasses",
+   "c": "sun",
+   "n": [
+    "نضارة ألوان سبورت",
+    "Colour sport sunglasses"
+   ],
+   "pr": 320,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أخضر فسفوري",
+       "Neon green",
+       "#7ed321"
+      ],
+      [
+       "برتقاني",
+       "Orange",
+       "#f08a24"
+      ],
+      [
+       "بمبي",
+       "Pink",
+       "#e05ac8"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "psport",
+    "psport-2",
+    "psport-3"
+   ],
+   "sd": 95,
+   "age": 3,
+   "tg": "شمس, رياضة",
+   "x": {
+    "occ": [
+     "sport",
+     "casual"
+    ],
+    "who": [
+     "all"
+    ],
+    "mat": "other",
+    "face": [
+     "oval",
+     "round",
+     "square"
+    ]
+   },
+   "d": [
+    "إطار ملوّن خفيف للجيم والبحر والعجلة.",
+    "A light colourful frame for the gym, the beach and the bike."
+   ]
+  },
+  {
+   "s": "heart-sunglasses",
+   "c": "sun",
+   "n": [
+    "نضارة قلب روز",
+    "Rose heart sunglasses"
+   ],
+   "pr": 380,
+   "old": 450,
+   "im": [
+    "pheart"
+   ],
+   "sd": 70,
+   "age": 12,
+   "tg": "شمس, هدايا",
+   "x": {
+    "occ": [
+     "eve",
+     "casual",
+     "gift"
+    ],
+    "who": [
+     "her"
+    ],
+    "mat": "metal",
+    "face": [
+     "oval",
+     "square",
+     "long"
+    ],
+    "box": [
+     "جراب وقماشة تنضيف",
+     "A case and a cleaning cloth"
+    ],
+    "care": [
+     "امسحها بقماشة ناعمة ومن غير كحول",
+     "Wipe with a soft cloth, no alcohol"
+    ]
+   },
+   "d": [
+    "عدسات على شكل قلب بلون روز من غير إطار.",
+    "Rimless rose heart-shaped lenses."
+   ]
+  },
+  {
+   "s": "round-reading-frame",
+   "c": "sun",
+   "n": [
+    "نضارة نظر مدوّرة بالجراب",
+    "Round optical frame with case"
+   ],
+   "pr": 650,
+   "im": [
+    "pround"
+   ],
+   "sd": 60,
+   "age": 30,
+   "tg": "نظر",
+   "x": {
+    "occ": [
+     "work"
+    ],
+    "who": [
+     "all"
+    ],
+    "mat": "metal",
+    "face": [
+     "square",
+     "long",
+     "oval"
+    ],
+    "dim": [
+     "عرض العدسة 47 مم",
+     "47 mm lens width"
+    ],
+    "box": [
+     "جراب جلد بني",
+     "A brown leather case"
+    ]
+   },
+   "d": [
+    "إطار معدن مدوّر رفيع تركّب عليه عدساتك، وجراب جلد هدية.",
+    "A thin round metal frame for your lenses, with a leather case."
+   ]
+  },
+  {
+   "s": "acetate-frame",
+   "c": "sun",
+   "n": [
+    "إطار نظر أسيتات أسود",
+    "Black acetate optical frame"
+   ],
+   "pr": 480,
+   "im": [
+    "pacetate"
+   ],
+   "sd": 110,
+   "age": 5,
+   "tg": "نظر",
+   "x": {
+    "occ": [
+     "work",
+     "casual"
+    ],
+    "who": [
+     "all"
+    ],
+    "mat": "acetate",
+    "face": [
+     "round",
+     "oval",
+     "heart"
+    ],
+    "dim": [
+     "عرض العدسة 53 مم",
+     "53 mm lens width"
+    ],
+    "box": [
+     "جراب وقماشة تنضيف",
+     "A case and a cleaning cloth"
+    ],
+    "care": [
+     "امسحها بقماشة ناعمة ومن غير كحول",
+     "Wipe with a soft cloth, no alcohol"
+    ]
+   },
+   "d": [
+    "إطار نظر أسود مستطيل بيدّي ملامح للوش المدوّر.",
+    "A black rectangular frame that gives a round face some angles."
+   ]
+  },
+  {
+   "s": "leather-chrono-watch",
+   "c": "watch",
+   "n": [
+    "ساعة كرونو جلد بني",
+    "Brown leather chronograph"
+   ],
+   "pr": 1450,
+   "old": 1750,
+   "im": [
+    "pbrownw"
+   ],
+   "sd": 180,
+   "age": 35,
+   "feat": true,
+   "tg": "ساعة رجالي, هدايا",
+   "x": {
+    "occ": [
+     "work",
+     "casual",
+     "gift"
+    ],
+    "who": [
+     "him"
+    ],
+    "mat": "leather",
+    "dim": [
+     "قطر 44 مم",
+     "44 mm case"
+    ],
+    "warr": [
+     "ضمان سنة على الماكينة",
+     "One-year warranty on the movement"
+    ],
+    "box": [
+     "علبة هدية",
+     "A gift box"
+    ]
+   },
+   "d": [
+    "ساعة بوش أسود وتلات عدّادات صغيرة وأستيك جلد بني.\n- مقاومة للميّه 30 متر\n- ماكينة كوارتز",
+    "A black dial with three small counters on a brown leather strap.\n- 30 m water resistant\n- Quartz movement"
+   ]
+  },
+  {
+   "s": "rose-gold-watch",
+   "c": "watch",
+   "n": [
+    "ساعة روز جولد حريمي",
+    "Rose gold watch"
+   ],
+   "pr": 1250,
+   "im": [
+    "prosew"
+   ],
+   "sd": 130,
+   "age": 25,
+   "feat": true,
+   "tg": "ساعة حريمي, هدايا",
+   "x": {
+    "occ": [
+     "eve",
+     "gift",
+     "work"
+    ],
+    "who": [
+     "her"
+    ],
+    "mat": "steel",
+    "dim": [
+     "قطر 36 مم",
+     "36 mm case"
+    ],
+    "warr": [
+     "ضمان سنة على الماكينة",
+     "One-year warranty on the movement"
+    ],
+    "box": [
+     "علبة هدية",
+     "A gift box"
+    ]
+   },
+   "d": [
+    "ساعة ستانلس روز جولد بوش ورد بأربع ألوان.",
+    "A rose-gold steel watch with a four-petal dial."
+   ]
+  },
+  {
+   "s": "gold-mesh-watch",
+   "c": "watch",
+   "n": [
+    "ساعة دهبي بشبك",
+    "Gold mesh watch"
+   ],
+   "pr": 1890,
+   "im": [
+    "pgoldw"
+   ],
+   "sd": 75,
+   "age": 2,
+   "tg": "ساعة حريمي, سهرة",
+   "x": {
+    "occ": [
+     "eve",
+     "gift"
+    ],
+    "who": [
+     "her"
+    ],
+    "mat": "steel",
+    "dim": [
+     "قطر 34 مم",
+     "34 mm case"
+    ],
+    "warr": [
+     "ضمان سنة على الماكينة",
+     "One-year warranty on the movement"
+    ],
+    "box": [
+     "علبة هدية",
+     "A gift box"
+    ]
+   },
+   "d": [
+    "ساعة دهبي بأستيك شبك وفصوص على الوش.",
+    "A gold watch on a mesh strap with crystals on the dial."
+   ]
+  },
+  {
+   "s": "fitness-band",
+   "c": "watch",
+   "n": [
+    "سوار رياضي ذكي",
+    "Smart fitness band"
+   ],
+   "pr": 690,
+   "im": [
+    "pband"
+   ],
+   "sd": 160,
+   "age": 15,
+   "tg": "رياضة, ذكية",
+   "x": {
+    "occ": [
+     "sport",
+     "travel"
+    ],
+    "who": [
+     "all"
+    ],
+    "mat": "other",
+    "dim": [
+     "شاشة 1.1 بوصة",
+     "1.1 inch screen"
+    ],
+    "warr": [
+     "ضمان 6 شهور",
+     "Six-month warranty"
+    ]
+   },
+   "d": [
+    "بيعد خطواتك ونبضك ونومك، والبطارية بتقعد أسبوعين.",
+    "Counts your steps, heart rate and sleep; the battery lasts two weeks."
+   ]
+  },
+  {
+   "s": "classic-lady-watch",
+   "c": "watch",
+   "n": [
+    "ساعة كلاسيك جلد حريمي",
+    "Classic leather lady's watch"
+   ],
+   "pr": 850,
+   "im": [
+    "pladyw"
+   ],
+   "sd": 50,
+   "age": 45,
+   "stock": 3,
+   "tg": "ساعة حريمي",
+   "x": {
+    "occ": [
+     "work",
+     "casual"
+    ],
+    "who": [
+     "her"
+    ],
+    "mat": "leather",
+    "dim": [
+     "قطر 26 مم",
+     "26 mm case"
+    ],
+    "warr": [
+     "ضمان سنة على الماكينة",
+     "One-year warranty on the movement"
+    ],
+    "box": [
+     "علبة هدية",
+     "A gift box"
+    ]
+   },
+   "d": [
+    "وش أبيض صغير بأرقام رومانية وأستيك جلد عنابي.",
+    "A small white dial with Roman numerals on a burgundy leather strap."
+   ]
+  },
+  {
+   "s": "black-leather-belt",
+   "c": "belt",
+   "n": [
+    "حزام جلد أسود كلاسيك",
+    "Classic black leather belt"
+   ],
+   "pr": 420,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "90 سم",
+       "90 cm"
+      ],
+      [
+       "95 سم",
+       "95 cm"
+      ],
+      [
+       "100 سم",
+       "100 cm"
+      ],
+      [
+       "105 سم",
+       "105 cm"
+      ],
+      [
+       "110 سم",
+       "110 cm"
+      ],
+      [
+       "115 سم",
+       "115 cm"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pblackb"
+   ],
+   "sd": 230,
+   "age": 50,
+   "feat": true,
+   "tg": "حزام رجالي",
+   "x": {
+    "belt": true,
+    "occ": [
+     "work",
+     "eve"
+    ],
+    "who": [
+     "him"
+    ],
+    "mat": "leather",
+    "dim": [
+     "عرض 3.5 سم",
+     "3.5 cm wide"
+    ],
+    "care": [
+     "بعيد عن الميّه، وامسحه بقماشة ناشفة",
+     "Keep it dry; wipe with a dry cloth"
+    ]
+   },
+   "d": [
+    "حزام جلد طبيعي أسود بإبزيم فضي، للبدلة والجينز.",
+    "Genuine black leather with a silver buckle, for suits and jeans."
+   ]
+  },
+  {
+   "s": "double-buckle-belt",
+   "c": "belt",
+   "n": [
+    "حزام جلد طبيعي بإبزيمين",
+    "Double-buckle leather belt"
+   ],
+   "pr": 550,
+   "old": 650,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "85 سم",
+       "85 cm"
+      ],
+      [
+       "90 سم",
+       "90 cm"
+      ],
+      [
+       "95 سم",
+       "95 cm"
+      ],
+      [
+       "100 سم",
+       "100 cm"
+      ],
+      [
+       "105 سم",
+       "105 cm"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "ptanb"
+   ],
+   "sd": 55,
+   "age": 18,
+   "tg": "حزام",
+   "x": {
+    "belt": true,
+    "occ": [
+     "casual"
+    ],
+    "who": [
+     "all"
+    ],
+    "mat": "leather",
+    "dim": [
+     "عرض 6 سم",
+     "6 cm wide"
+    ],
+    "care": [
+     "بعيد عن الميّه، وامسحه بقماشة ناشفة",
+     "Keep it dry; wipe with a dry cloth"
+    ]
+   },
+   "d": [
+    "حزام عريض بلون الجلد الطبيعي وإبزيمين.",
+    "A wide natural-leather belt with two buckles."
+   ]
+  },
+  {
+   "s": "thin-belt",
+   "c": "belt",
+   "n": [
+    "حزام حريمي رفيع",
+    "Slim women's belt"
+   ],
+   "pr": 280,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "75 سم",
+       "75 cm"
+      ],
+      [
+       "80 سم",
+       "80 cm"
+      ],
+      [
+       "85 سم",
+       "85 cm"
+      ],
+      [
+       "90 سم",
+       "90 cm"
+      ],
+      [
+       "95 سم",
+       "95 cm"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pthinb"
+   ],
+   "sd": 90,
+   "age": 8,
+   "tg": "حزام حريمي",
+   "x": {
+    "belt": true,
+    "occ": [
+     "casual",
+     "work"
+    ],
+    "who": [
+     "her"
+    ],
+    "mat": "faux",
+    "dim": [
+     "عرض 2.5 سم",
+     "2.5 cm wide"
+    ]
+   },
+   "d": [
+    "حزام أسود رفيع للجينز والفستان.",
+    "A slim black belt for jeans and dresses."
+   ]
+  },
+  {
+   "s": "leather-tote",
+   "c": "bag",
+   "n": [
+    "شنطة يد جلد",
+    "Leather handbag"
+   ],
+   "pr": 1650,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "كونياك",
+       "Cognac",
+       "#b0612b"
+      ],
+      [
+       "بني غامق",
+       "Dark brown",
+       "#5a3a26"
+      ],
+      [
+       "أسود",
+       "Black",
+       "#222222"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "ptote",
+    "ptote-2",
+    "ptote-3"
+   ],
+   "sd": 120,
+   "age": 28,
+   "feat": true,
+   "tg": "شنطة حريمي",
+   "x": {
+    "occ": [
+     "work",
+     "eve"
+    ],
+    "who": [
+     "her"
+    ],
+    "mat": "leather",
+    "dim": [
+     "32 × 26 سم",
+     "32 × 26 cm"
+    ],
+    "care": [
+     "بعيد عن الميّه، وامسحه بقماشة ناشفة",
+     "Keep it dry; wipe with a dry cloth"
+    ]
+   },
+   "d": [
+    "شنطة يد جلد بإيدين رفيعين، تشيل اللابتوب الصغير.",
+    "A leather handbag with slim handles; fits a small laptop."
+   ]
+  },
+  {
+   "s": "leather-duffel",
+   "c": "bag",
+   "n": [
+    "شنطة سفر جلد",
+    "Leather duffel bag"
+   ],
+   "pr": 2200,
+   "old": 2600,
+   "im": [
+    "pduffel"
+   ],
+   "sd": 45,
+   "age": 60,
+   "tg": "سفر",
+   "x": {
+    "occ": [
+     "travel"
+    ],
+    "who": [
+     "all"
+    ],
+    "mat": "leather",
+    "dim": [
+     "55 × 28 سم، 40 لتر",
+     "55 × 28 cm, 40 L"
+    ],
+    "care": [
+     "بعيد عن الميّه، وامسحه بقماشة ناشفة",
+     "Keep it dry; wipe with a dry cloth"
+    ]
+   },
+   "d": [
+    "شنطة سفر جلد بجيوب برّه وحزام كتف بيتشال.",
+    "A leather travel bag with outer pockets and a removable strap."
+   ]
+  },
+  {
+   "s": "weekend-bag",
+   "c": "bag",
+   "n": [
+    "شنطة ويك إند قماش",
+    "Canvas weekend bag"
+   ],
+   "pr": 950,
+   "im": [
+    "pweekend"
+   ],
+   "sd": 70,
+   "age": 4,
+   "tg": "سفر, جيم",
+   "x": {
+    "occ": [
+     "travel",
+     "sport"
+    ],
+    "who": [
+     "all"
+    ],
+    "mat": "fabric",
+    "dim": [
+     "50 × 25 سم",
+     "50 × 25 cm"
+    ]
+   },
+   "d": [
+    "شنطة قماش تقيل للجيم والسفرية القصيرة.",
+    "Heavy canvas for the gym and short trips."
+   ]
+  },
+  {
+   "s": "leather-backpack",
+   "c": "bag",
+   "n": [
+    "شنطة ضهر جلد",
+    "Leather backpack"
+   ],
+   "pr": 1350,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أسود",
+       "Black",
+       "#1d1d22"
+      ],
+      [
+       "نبيتي",
+       "Wine",
+       "#6b2a35"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1
+   ],
+   "im": [
+    "pbpblack",
+    "pbpwine"
+   ],
+   "sd": 100,
+   "age": 22,
+   "tg": "شنطة ضهر",
+   "x": {
+    "occ": [
+     "work",
+     "travel"
+    ],
+    "who": [
+     "all"
+    ],
+    "mat": "faux",
+    "dim": [
+     "40 × 30 سم، جيب لابتوب 15 بوصة",
+     "40 × 30 cm, 15 inch laptop pocket"
+    ]
+   },
+   "d": [
+    "شنطة ضهر جلد ناعم بجيب للابتوب.",
+    "A soft leather backpack with a laptop pocket."
+   ]
+  },
+  {
+   "s": "canvas-backpack",
+   "c": "bag",
+   "n": [
+    "شنطة ضهر مسطردة",
+    "Mustard canvas backpack"
+   ],
+   "pr": 780,
+   "im": [
+    "pbpyellow"
+   ],
+   "sd": 65,
+   "age": 10,
+   "tg": "شنطة ضهر",
+   "x": {
+    "occ": [
+     "casual",
+     "travel"
+    ],
+    "who": [
+     "her",
+     "all"
+    ],
+    "mat": "fabric",
+    "dim": [
+     "38 × 28 سم",
+     "38 × 28 cm"
+    ]
+   },
+   "d": [
+    "شنطة ضهر قماش لونها مسطردة، للجامعة والخروج.",
+    "A mustard canvas backpack for uni and days out."
+   ]
+  },
+  {
+   "s": "quilted-crossbody",
+   "c": "bag",
+   "n": [
+    "شنطة كروس كاروهات",
+    "Quilted crossbody bag"
+   ],
+   "pr": 890,
+   "im": [
+    "pcross"
+   ],
+   "sd": 150,
+   "age": 14,
+   "feat": true,
+   "tg": "شنطة حريمي, سهرة",
+   "x": {
+    "occ": [
+     "eve",
+     "casual"
+    ],
+    "who": [
+     "her"
+    ],
+    "mat": "faux",
+    "dim": [
+     "24 × 16 سم",
+     "24 × 16 cm"
+    ]
+   },
+   "d": [
+    "شنطة كروس سودا كاروهات بحزام رفيع.",
+    "A black quilted crossbody on a thin strap."
+   ]
+  },
+  {
+   "s": "long-black-wallet",
+   "c": "wallet",
+   "n": [
+    "محفظة طويلة سودا",
+    "Long black wallet"
+   ],
+   "pr": 450,
+   "im": [
+    "plongw"
+   ],
+   "sd": 140,
+   "age": 33,
+   "tg": "محفظة, هدايا",
+   "x": {
+    "occ": [
+     "work",
+     "gift"
+    ],
+    "who": [
+     "him",
+     "all"
+    ],
+    "mat": "leather",
+    "dim": [
+     "19 × 9 سم، 12 كارت",
+     "19 × 9 cm, 12 cards"
+    ],
+    "care": [
+     "بعيد عن الميّه، وامسحه بقماشة ناشفة",
+     "Keep it dry; wipe with a dry cloth"
+    ]
+   },
+   "d": [
+    "محفظة جلد طويلة بمكان للموبايل و12 كارت.",
+    "A long leather wallet with room for a phone and 12 cards."
+   ]
+  },
+  {
+   "s": "tan-wallet",
+   "c": "wallet",
+   "n": [
+    "محفظة جلد كونياك",
+    "Cognac leather wallet"
+   ],
+   "pr": 380,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "كونياك",
+       "Cognac",
+       "#b5642c"
+      ],
+      [
+       "بني غامق",
+       "Dark brown",
+       "#4e3322"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1
+   ],
+   "im": [
+    "ptanw",
+    "ptanw-2"
+   ],
+   "sd": 85,
+   "age": 26,
+   "tg": "محفظة رجالي",
+   "x": {
+    "occ": [
+     "gift",
+     "work"
+    ],
+    "who": [
+     "him"
+    ],
+    "mat": "leather",
+    "care": [
+     "بعيد عن الميّه، وامسحه بقماشة ناشفة",
+     "Keep it dry; wipe with a dry cloth"
+    ]
+   },
+   "d": [
+    "محفظة جلد طبيعي بقفلة، بتعتّق ولونها بيحلو مع الوقت.",
+    "Genuine leather with a strap; it ages beautifully."
+   ]
+  },
+  {
+   "s": "pocket-wallet",
+   "c": "wallet",
+   "n": [
+    "محفظة جيب سودا",
+    "Black pocket wallet"
+   ],
+   "pr": 260,
+   "im": [
+    "ppocketw"
+   ],
+   "sd": 60,
+   "age": 6,
+   "tg": "محفظة رجالي",
+   "x": {
+    "occ": [
+     "casual"
+    ],
+    "who": [
+     "him"
+    ],
+    "mat": "leather",
+    "dim": [
+     "11 × 9 سم",
+     "11 × 9 cm"
+    ]
+   },
+   "d": [
+    "محفظة صغيرة لجيب البنطلون، 6 كروت ومكان للفلوس.",
+    "A slim pocket wallet: six cards and notes."
+   ]
+  },
+  {
+   "s": "zip-pouch",
+   "c": "wallet",
+   "n": [
+    "محفظة بسوستة",
+    "Zip-around wallet"
+   ],
+   "pr": 220,
+   "old": 280,
+   "im": [
+    "pzipw"
+   ],
+   "sd": 40,
+   "age": 9,
+   "tg": "محفظة حريمي",
+   "x": {
+    "occ": [
+     "travel",
+     "casual"
+    ],
+    "who": [
+     "her",
+     "all"
+    ],
+    "mat": "faux",
+    "dim": [
+     "12 × 10 سم",
+     "12 × 10 cm"
+    ]
+   },
+   "d": [
+    "محفظة بسوستة من كل ناحية، جوّاها جيوب للكروت والفكة.",
+    "Zips all round, with pockets for cards and coins."
+   ]
+  }
+ ],
+ "packs": [
+  {
+   "n": [
+    "طقم الشغل",
+    "The work set"
+   ],
+   "p": [
+    "long-black-wallet",
+    "black-leather-belt",
+    "leather-chrono-watch"
+   ],
+   "price": 1990
+  },
+  {
+   "n": [
+    "طقم السفر",
+    "The travel set"
+   ],
+   "p": [
+    "leather-duffel",
+    "classic-black-sunglasses",
+    "tan-wallet"
+   ],
+   "price": 2590
+  },
+  {
+   "n": [
+    "طقم السهرة",
+    "The evening set"
+   ],
+   "p": [
+    "quilted-crossbody",
+    "rose-gold-watch",
+    "heart-sunglasses"
+   ],
+   "price": 2150
+  }
+ ],
+ "credits": {
+  "hhero": "cc0 https://commons.wikimedia.org/wiki/File:Leather_duffel_bag_on_the_ground.jpg",
+  "hmhero": "cc0 https://commons.wikimedia.org/wiki/File:Leather_duffel_bag_on_the_ground.jpg",
+  "hhero2": "cc0 https://commons.wikimedia.org/wiki/File:Close_portrait_of_a_young_woman_wearing_black_sunglasses_in_Maracaibo,_Venezuela.jpg",
+  "hmhero2": "cc0 https://commons.wikimedia.org/wiki/File:Close_portrait_of_a_young_woman_wearing_black_sunglasses_in_Maracaibo,_Venezuela.jpg",
+  "csun": "cc0 https://commons.wikimedia.org/wiki/File:Sunglases.jpg",
+  "cwatch": "cc0 https://commons.wikimedia.org/wiki/File:Watch_in_the_mountains_(Unsplash).jpg",
+  "cbelt": "cc0 https://commons.wikimedia.org/wiki/File:Woman_wearing_high-waisted_jeans_with_exposed_button_fly.jpg",
+  "cbag": "cc0 https://commons.wikimedia.org/wiki/File:STIL_2017-04-20_(Unsplash).jpg",
+  "cwallet": "cc0 https://commons.wikimedia.org/wiki/File:Wallet_MET_49.223.4_CP2.jpg",
+  "pclassic": "cc0 https://commons.wikimedia.org/wiki/File:Sunglases.jpg",
+  "pmirror": "cc0 https://commons.wikimedia.org/wiki/File:Sonnenbrille_blau.jpg",
+  "pmirror-2": "cc0 https://commons.wikimedia.org/wiki/File:Sonnenbrille_blau.jpg",
+  "pmirror-3": "cc0 https://commons.wikimedia.org/wiki/File:Sonnenbrille_blau.jpg",
+  "psport": "cc0 https://commons.wikimedia.org/wiki/File:Sonnenbrille_gruen.jpg",
+  "psport-2": "cc0 https://commons.wikimedia.org/wiki/File:Sonnenbrille_gruen.jpg",
+  "psport-3": "cc0 https://commons.wikimedia.org/wiki/File:Sonnenbrille_gruen.jpg",
+  "pheart": "cc0 https://commons.wikimedia.org/wiki/File:Heart_sunglasses,_front_view.jpg",
+  "pround": "cc0 https://commons.wikimedia.org/wiki/File:Eyeglasses_of_Tomitaro_Makino_2023-05-25.jpg",
+  "pacetate": "cc0 https://commons.wikimedia.org/wiki/File:Spectacles_3.jpg",
+  "pbrownw": "cc0 https://commons.wikimedia.org/wiki/File:Eric_Didier_2017_(Unsplash).jpg",
+  "prosew": "cc0 https://commons.wikimedia.org/wiki/File:Watch_Titan.jpg",
+  "pgoldw": "cc0 https://commons.wikimedia.org/wiki/File:Marek_Prygiel_2015-12-28_(Unsplash_kKgEpUTfH5Y).jpg",
+  "pband": "cc0 https://commons.wikimedia.org/wiki/File:Huawei_Smartwatch_(Band_4).jpg",
+  "pladyw": "cc0 https://commons.wikimedia.org/wiki/File:Qol_soat.jpg",
+  "pblackb": "cc0 https://commons.wikimedia.org/wiki/File:Black_bison_leather_belt.jpg",
+  "ptanb": "cc0 https://commons.wikimedia.org/wiki/File:Przeworsk_style_belt,_17th%E2%80%9318th_century.jpg",
+  "pthinb": "cc0 https://commons.wikimedia.org/wiki/File:Woman_wearing_high-waisted_jeans_with_exposed_button_fly.jpg",
+  "ptote": "cc0 https://commons.wikimedia.org/wiki/File:1935-45_Prada_handbag,_tooled_and_gilded_leather_02.jpg",
+  "ptote-2": "cc0 https://commons.wikimedia.org/wiki/File:1935-45_Prada_handbag,_tooled_and_gilded_leather_02.jpg",
+  "ptote-3": "cc0 https://commons.wikimedia.org/wiki/File:1935-45_Prada_handbag,_tooled_and_gilded_leather_02.jpg",
+  "pduffel": "cc0 https://commons.wikimedia.org/wiki/File:Leather_duffel_bag_on_the_ground.jpg",
+  "pweekend": "cc0 https://commons.wikimedia.org/wiki/File:Duffel_bag_on_the_floor_next_to_a_chair_(9XiN0r2NWSM).jpg",
+  "pbpblack": "cc0 https://commons.wikimedia.org/wiki/File:Backpacks.png",
+  "pbpwine": "cc0 https://commons.wikimedia.org/wiki/File:Backpacks.png",
+  "pbpyellow": "cc0 https://commons.wikimedia.org/wiki/File:Weston-super-Mare_backpack_(Unsplash).jpg",
+  "pcross": "cc0 https://commons.wikimedia.org/wiki/File:STIL_2017-04-20_(Unsplash).jpg",
+  "plongw": "cc0 https://commons.wikimedia.org/wiki/File:Bison_leather_checkbook_cover.jpg",
+  "ptanw": "cc0 https://commons.wikimedia.org/wiki/File:Wallet_MET_51.130.2_CP2.jpg",
+  "ptanw-2": "cc0 https://commons.wikimedia.org/wiki/File:Wallet_MET_51.130.2_CP2.jpg",
+  "ppocketw": "cc0 https://commons.wikimedia.org/wiki/File:Ko%C5%BEen%C3%A1_pe%C5%88a%C5%BEenka.jpg",
+  "pzipw": "cc0 https://commons.wikimedia.org/wiki/File:Bolsa_de_almacenamiento_con_cremallera_para_parafernalia_de_peleas_de_gallos_03.jpg"
+ }
+}

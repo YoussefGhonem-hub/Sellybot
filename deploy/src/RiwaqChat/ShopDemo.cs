@@ -46,6 +46,8 @@ namespace RiwaqChat
             new Kit { Key = "courses", Slug = "demo-courses", StoreSlug = "sellystore-demo-courses", Email = "shopdemo-courses@sellybot.online", Dir = "shopdemo-courses", HashKey = "ShopDemoHashCourses" },
             // «إيد وخيط»: crochet, candles, resin, embroidery and sewing for «غُرزة» (CC0 photos from Wikimedia Commons, D:/sellystore-work/ghorza-demo)
             new Kit { Key = "handmade", Slug = "demo-handmade", StoreSlug = "sellystore-demo-handmade", Email = "shopdemo-handmade@sellybot.online", Dir = "shopdemo-handmade", HashKey = "ShopDemoHashHandmade" },
+            // «ركن الأناقة»: sunglasses, watches, belts, bags and wallets for «لمسة» (CC0 photos from Wikimedia Commons, D:/sellystore-work/lamsa-demo)
+            new Kit { Key = "accessories", Slug = "demo-accessories", StoreSlug = "sellystore-demo-accessories", Email = "shopdemo-accessories@sellybot.online", Dir = "shopdemo-accessories", HashKey = "ShopDemoHashAccessories" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 
@@ -212,6 +214,7 @@ namespace RiwaqChat
             }
 
             sh = Shops.ByStore(c, id); var now = DateTime.UtcNow;
+            var bySlug = new Dictionary<string, int>();   // the products by their "s", for the kit's bundles («packs»)
             foreach (var p in ShopJson.List(ShopJson.At(j, "products")).OfType<Dictionary<string, object>>())
             {
                 var n = ShopJson.List(ShopJson.At(p, "n")); var d = ShopJson.List(ShopJson.At(p, "d")); int cat; cats.TryGetValue(ShopJson.Str(ShopJson.At(p, "c"), 20), out cat);
@@ -246,10 +249,29 @@ namespace RiwaqChat
                 if (ShopJson.Sub(p, "sg").Count > 0) b["guide"] = ShopJson.Sub(p, "sg");   // a size guide («دليل المقاسات»)
                 if (ShopJson.List(ShopJson.At(p, "ask")).Count > 0) b["ask"] = ShopJson.At(p, "ask");   // questions to the customer (a letter or name on the piece); none = as before
                 int pid = ShopOwner.SaveProductFrom(c, sh, b, null);
+                bySlug[ShopJson.Str(ShopJson.At(p, "s"), 80)] = pid;
                 // how it looks after a while of selling: when it came in (the «جديد» ones are the recent) and how many went
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.ShopProducts SET Sold=@n, CreatedAt=@t, UpdatedAt=@t WHERE StoreId=@s AND Id=@i", "@n", Math.Max(0, ShopJson.Int(ShopJson.At(p, "sd"))), "@t", now.AddDays(-Math.Max(0, ShopJson.Int(ShopJson.At(p, "age")))).AddMinutes(-pid % 600), "@s", id, "@i", pid)) cmd.ExecuteNonQuery();
             }
 
+            // its bundles: a kit with "packs" (each { n: [ar, en], p: [product "s"…], price }) gets them as «بكدج» offers, saved the way the
+            // owner saves one (ShopPromo.Save checks the price is under the pieces' sum); a kit without "packs" is left as it was
+            if (ShopJson.At(j, "packs") != null)
+            {
+                using (var cmd = Db.Cmd(c, "DELETE FROM dbo.ShopOffers WHERE StoreId=@s", "@s", id)) cmd.ExecuteNonQuery();
+                Shops.Bump(c, id);
+                foreach (var pk in ShopJson.List(ShopJson.At(j, "packs")).OfType<Dictionary<string, object>>())
+                {
+                    var n = ShopJson.List(ShopJson.At(pk, "n")); int pi;
+                    var ids = ShopJson.List(ShopJson.At(pk, "p")).Select(x => bySlug.TryGetValue(ShopJson.Str(x, 80), out pi) ? pi : 0).Where(x => x > 0).Distinct().Cast<object>().ToArray();
+                    try
+                    {
+                        ShopPromo.Save(c, Shops.ByStore(c, id), new Dictionary<string, object> { { "type", "pack" }, { "name", Pick(n, 0) }, { "nameEn", Pick(n, 1) }, { "active", true },
+                            { "rule", new Dictionary<string, object> { { "price", ShopJson.Dec(ShopJson.At(pk, "price")) }, { "scope", new Dictionary<string, object> { { "prods", ids } } } } } });
+                    }
+                    catch (ShopException ex) { Log.Error(new InvalidOperationException("shopdemo " + kit.Key + ": a pack was refused: " + ex.Message)); }
+                }
+            }
             // its settings: delivery with a free line, a place and opening hours, no phone or WhatsApp (they'd be someone's)
             // (demo.json "settings" may give its own hours and address, "ship" and "order": a restaurant's is minutes away, not days)
             sh = Shops.ByStore(c, id);
