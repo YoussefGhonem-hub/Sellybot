@@ -1,0 +1,1330 @@
+{
+ "about": "«شفاء»'s sample store (demo-pharmacy.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"pharmacy\". A made-up neighbourhood pharmacy: only things sold without a prescription, no makers or brands, no cures or doses in the words; prices are only for trying it out. Pictures: Wikimedia Commons CC0 photos (makers' marks blurred) and our own drawings of plain unlabelled containers (each one's source in credits). o = options (vpo: the option whose values set the price by vp), x = the template's fields (shefa.meta.json extras), tg = tags, stock 0 = sold out (shows «بديل متاح»). packs = «بكدج» offers (the ready kits), tiers = «كل ما تزوّد الكمية» (qty) offers: t = [pieces, % off]; the server charges both.",
+ "name": [
+  "صيدلية الجيران",
+  "Al Jeeran Pharmacy"
+ ],
+ "biz": "beauty",
+ "template": "shefa",
+ "mode": "light",
+ "opts": {
+  "shefa.rx": true,
+  "shefa.ask": true,
+  "shefa.h24": true,
+  "shefa.eta": [
+   "توصيل خلال ساعة جوه مصر الجديدة",
+   "Delivery within an hour in Heliopolis"
+  ],
+  "shefa.needs": true,
+  "shefa.alt": true,
+  "shefa.unitp": true,
+  "shefa.note": true,
+  "shefa.leaflet": true,
+  "shefa.stacks": true,
+  "shefa.tiers": true,
+  "shefa.types": true,
+  "shefa.marquee": true
+ },
+ "settings": {
+  "contact": {
+   "address": "مصر الجديدة، القاهرة",
+   "hours": "مفتوحين 24 ساعة"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 25,
+   "freeOver": 500,
+   "days": "1"
+  },
+  "order": {
+   "maxQty": 20
+  }
+ },
+ "about_text": [
+  "«صيدلية الجيران» متجر تجريبي من Sellybot لصيدلية في الحي، عشان تشوف شكل قالب «شفاء» قبل ما تختاره. الطلب هنا مش بيتسجّل، والأسعار للتجربة بس.",
+  "Al Jeeran Pharmacy is a sample neighbourhood pharmacy by Sellybot, so you can see the Shefa template before you choose it. Orders here aren't kept and prices are for trying it out."
+ ],
+ "ann": [
+  "توصيل خلال ساعة جوه الحي | عندك روشتة؟ ابعتها واتساب والصيدلي يرد بالسعر | توصيل مجاني من 500 ج.م",
+  "Delivery within an hour nearby | Prescription? Send it on WhatsApp for a price | Free delivery over EGP 500"
+ ],
+ "slides": [
+  {
+   "im": "hhero",
+   "t": [
+    "صيدليتك جنب البيت",
+    "Your pharmacy next door"
+   ],
+   "x": [
+    "فيتامينات وعناية وإسعافات وأجهزة قياس",
+    "Vitamins, care, first aid and home monitors"
+   ],
+   "b": [
+    "اتسوّق دلوقتي",
+    "Shop now"
+   ],
+   "l": ""
+  },
+  {
+   "im": "hhero2",
+   "t": [
+    "جهّز ركن الإسعافات في البيت",
+    "Set up a first-aid corner at home"
+   ],
+   "x": [
+    "شنط جاهزة بسعر أقل",
+    "Ready kits for less"
+   ],
+   "b": [
+    "الإسعافات الأولية",
+    "First aid"
+   ],
+   "l": "first"
+  }
+ ],
+ "cats": [
+  {
+   "k": "vit",
+   "n": [
+    "فيتامينات ومكملات",
+    "Vitamins & supplements"
+   ],
+   "d": [
+    "فيتامين سي ود3 وأوميجا 3 وملتي فيتامين.",
+    "Vitamin C and D3, omega-3 and multivitamins."
+   ],
+   "im": "cvit"
+  },
+  {
+   "k": "skin",
+   "n": [
+    "العناية بالبشرة",
+    "Skin care"
+   ],
+   "d": [
+    "مرطبات وواقي شمس وغسول وجه.",
+    "Moisturisers, sunscreen and face wash."
+   ],
+   "im": "cskin"
+  },
+  {
+   "k": "baby",
+   "n": [
+    "الأم والطفل",
+    "Mother & baby"
+   ],
+   "d": [
+    "كريم الحفاض والمناديل المبللة والرضّاعات.",
+    "Nappy cream, wet wipes and feeding bottles."
+   ],
+   "im": "cbaby"
+  },
+  {
+   "k": "first",
+   "n": [
+    "الإسعافات الأولية",
+    "First aid"
+   ],
+   "d": [
+    "شنطة إسعافات وبلاستر وشاش ورباط ومطهر.",
+    "A first-aid kit, plasters, gauze, bandages and antiseptic."
+   ],
+   "im": "cfirst"
+  },
+  {
+   "k": "dev",
+   "n": [
+    "الأجهزة الطبية",
+    "Medical devices"
+   ],
+   "d": [
+    "أجهزة قياس الضغط والسكر والحرارة والأكسجين للبيت.",
+    "Home monitors for pressure, sugar, temperature and oxygen."
+   ],
+   "im": "cdev"
+  },
+  {
+   "k": "care",
+   "n": [
+    "العناية الشخصية والحماية",
+    "Personal care & protection"
+   ],
+   "d": [
+    "كمامات وجوانتيات ومعقم إيدين وفرش أسنان.",
+    "Masks, gloves, hand gel and toothbrushes."
+   ],
+   "im": "ccare"
+  }
+ ],
+ "products": [
+  {
+   "s": "vitamin-c-effervescent",
+   "c": "vit",
+   "n": [
+    "فيتامين سي 1000 مجم فوّار",
+    "Vitamin C 1000 mg effervescent"
+   ],
+   "pr": 95,
+   "sd": 260,
+   "age": 40,
+   "feat": true,
+   "stock": 60,
+   "tg": "فيتامين سي, فوار, vitamin c",
+   "o": [
+    {
+     "n": [
+      "النكهة",
+      "Flavour"
+     ],
+     "v": [
+      [
+       "برتقال",
+       "Orange"
+      ],
+      [
+       "ليمون",
+       "Lemon"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pvitc"
+   ],
+   "x": {
+    "kind": "vit",
+    "act": [
+     "فيتامين سي 1000 مجم",
+     "Vitamin C 1000 mg"
+    ],
+    "form": "eff",
+    "age": [
+     "adult"
+    ],
+    "pk": 20,
+    "unit": "tab",
+    "note": [
+     "الأنبوبة تتقفل كويس بعد كل مرة عشان الأقراص ماتاخدش رطوبة.",
+     "Close the tube well each time so the tablets stay dry."
+    ],
+    "use": [
+     "حسب النشرة اللي جوه العلبة.",
+     "As in the leaflet inside the pack."
+    ],
+    "warn": [
+     "مكمل غذائي ومش بديل عن الأكل المتنوع. الحوامل والمرضعات واللي عندهم حالة صحية أو بياخدوا أدوية: اسألوا الصيدلي أو الدكتور الأول. بعيد عن متناول الأطفال.",
+     "A food supplement, not a substitute for a varied diet. Pregnant or nursing, or with a health condition or on medicines: ask the pharmacist or doctor first. Keep out of children's reach."
+    ],
+    "store": [
+     "في درجة حرارة الغرفة، بعيد عن الشمس والرطوبة.",
+     "At room temperature, away from sun and moisture."
+    ],
+    "made": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "أقراص فوّارة بتدوب في كوباية مية، في أنبوبة 20 قرص.\n- نكهة برتقال أو ليمون\n- أنبوبة محكمة القفل",
+    "Effervescent tablets that dissolve in a glass of water, in a tube of 20.\n- Orange or lemon\n- A tightly closing tube"
+   ]
+  },
+  {
+   "s": "vitamin-d3-30",
+   "c": "vit",
+   "n": [
+    "فيتامين د3 1000 وحدة – 30 كبسولة",
+    "Vitamin D3 1000 IU – 30 softgels"
+   ],
+   "pr": 120,
+   "sd": 150,
+   "age": 70,
+   "stock": 0,
+   "tg": "فيتامين د, د3, vitamin d",
+   "im": [
+    "pvitd"
+   ],
+   "x": {
+    "kind": "vit",
+    "act": [
+     "فيتامين د3 1000 وحدة",
+     "Vitamin D3 1000 IU"
+    ],
+    "form": "cap",
+    "age": [
+     "adult"
+    ],
+    "pk": 30,
+    "unit": "cap",
+    "use": [
+     "حسب النشرة اللي جوه العلبة.",
+     "As in the leaflet inside the pack."
+    ],
+    "warn": [
+     "مكمل غذائي ومش بديل عن الأكل المتنوع. الحوامل والمرضعات واللي عندهم حالة صحية أو بياخدوا أدوية: اسألوا الصيدلي أو الدكتور الأول. بعيد عن متناول الأطفال.",
+     "A food supplement, not a substitute for a varied diet. Pregnant or nursing, or with a health condition or on medicines: ask the pharmacist or doctor first. Keep out of children's reach."
+    ],
+    "store": [
+     "في درجة حرارة الغرفة، بعيد عن الشمس والرطوبة.",
+     "At room temperature, away from sun and moisture."
+    ]
+   },
+   "d": [
+    "كبسولات جيلاتين طرية، علبة 30 كبسولة.",
+    "Soft gel capsules, a pack of 30."
+   ]
+  },
+  {
+   "s": "vitamin-d3-90",
+   "c": "vit",
+   "n": [
+    "فيتامين د3 1000 وحدة – 90 كبسولة",
+    "Vitamin D3 1000 IU – 90 softgels"
+   ],
+   "pr": 290,
+   "old": 330,
+   "sd": 95,
+   "age": 20,
+   "stock": 25,
+   "tg": "فيتامين د, د3, vitamin d",
+   "im": [
+    "pvitd"
+   ],
+   "x": {
+    "kind": "vit",
+    "act": [
+     "فيتامين د3 1000 وحدة",
+     "Vitamin D3 1000 IU"
+    ],
+    "form": "cap",
+    "age": [
+     "adult"
+    ],
+    "pk": 90,
+    "unit": "cap",
+    "note": [
+     "نفس المادة اللي في علبة الـ30، بس العبوة الكبيرة سعر الكبسولة فيها أقل.",
+     "The same as the 30-pack; the big pack costs less a capsule."
+    ],
+    "use": [
+     "حسب النشرة اللي جوه العلبة.",
+     "As in the leaflet inside the pack."
+    ],
+    "warn": [
+     "مكمل غذائي ومش بديل عن الأكل المتنوع. الحوامل والمرضعات واللي عندهم حالة صحية أو بياخدوا أدوية: اسألوا الصيدلي أو الدكتور الأول. بعيد عن متناول الأطفال.",
+     "A food supplement, not a substitute for a varied diet. Pregnant or nursing, or with a health condition or on medicines: ask the pharmacist or doctor first. Keep out of children's reach."
+    ],
+    "store": [
+     "في درجة حرارة الغرفة، بعيد عن الشمس والرطوبة.",
+     "At room temperature, away from sun and moisture."
+    ]
+   },
+   "d": [
+    "كبسولات جيلاتين طرية، عبوة توفير 90 كبسولة.",
+    "Soft gel capsules, a saver pack of 90."
+   ]
+  },
+  {
+   "s": "omega-3",
+   "c": "vit",
+   "n": [
+    "أوميجا 3 زيت سمك 1000 مجم",
+    "Omega-3 fish oil 1000 mg"
+   ],
+   "pr": 180,
+   "sd": 140,
+   "age": 55,
+   "stock": 40,
+   "tg": "اوميجا, زيت سمك, omega",
+   "o": [
+    {
+     "n": [
+      "العبوة",
+      "Pack"
+     ],
+     "v": [
+      [
+       "30 كبسولة",
+       "30 softgels"
+      ],
+      [
+       "60 كبسولة",
+       "60 softgels"
+      ]
+     ]
+    }
+   ],
+   "vpo": 0,
+   "vp": [
+    180,
+    330
+   ],
+   "im": [
+    "pomega"
+   ],
+   "x": {
+    "kind": "vit",
+    "act": [
+     "زيت سمك (أوميجا 3) 1000 مجم",
+     "Fish oil (omega-3) 1000 mg"
+    ],
+    "form": "cap",
+    "age": [
+     "adult"
+    ],
+    "unit": "cap",
+    "use": [
+     "حسب النشرة اللي جوه العلبة.",
+     "As in the leaflet inside the pack."
+    ],
+    "warn": [
+     "مكمل غذائي ومش بديل عن الأكل المتنوع. الحوامل والمرضعات واللي عندهم حالة صحية أو بياخدوا أدوية: اسألوا الصيدلي أو الدكتور الأول. بعيد عن متناول الأطفال.",
+     "A food supplement, not a substitute for a varied diet. Pregnant or nursing, or with a health condition or on medicines: ask the pharmacist or doctor first. Keep out of children's reach."
+    ],
+    "store": [
+     "في درجة حرارة الغرفة، بعيد عن الشمس والرطوبة.",
+     "At room temperature, away from sun and moisture."
+    ]
+   },
+   "d": [
+    "كبسولات زيت سمك طرية، علبة 30 أو 60 كبسولة.",
+    "Fish oil softgels, a pack of 30 or 60."
+   ]
+  },
+  {
+   "s": "multivitamin",
+   "c": "vit",
+   "n": [
+    "ملتي فيتامين ومعادن للكبار",
+    "Adult multivitamin & minerals"
+   ],
+   "pr": 210,
+   "sd": 120,
+   "age": 90,
+   "stock": 30,
+   "tg": "ملتي فيتامين, multivitamin",
+   "im": [
+    "pmulti"
+   ],
+   "x": {
+    "kind": "vit",
+    "act": [
+     "فيتامينات ومعادن متعددة",
+     "Multivitamins and minerals"
+    ],
+    "form": "tab",
+    "age": [
+     "adult"
+    ],
+    "pk": 30,
+    "unit": "tab",
+    "use": [
+     "حسب النشرة اللي جوه العلبة.",
+     "As in the leaflet inside the pack."
+    ],
+    "warn": [
+     "مكمل غذائي ومش بديل عن الأكل المتنوع. الحوامل والمرضعات واللي عندهم حالة صحية أو بياخدوا أدوية: اسألوا الصيدلي أو الدكتور الأول. بعيد عن متناول الأطفال.",
+     "A food supplement, not a substitute for a varied diet. Pregnant or nursing, or with a health condition or on medicines: ask the pharmacist or doctor first. Keep out of children's reach."
+    ],
+    "store": [
+     "في درجة حرارة الغرفة، بعيد عن الشمس والرطوبة.",
+     "At room temperature, away from sun and moisture."
+    ]
+   },
+   "d": [
+    "أقراص فيتامينات ومعادن، علبة 30 قرص.",
+    "Vitamin and mineral tablets, a pack of 30."
+   ]
+  },
+  {
+   "s": "moisturising-cream",
+   "c": "skin",
+   "n": [
+    "كريم مرطب للبشرة الجافة",
+    "Moisturising cream for dry skin"
+   ],
+   "pr": 120,
+   "sd": 210,
+   "age": 30,
+   "feat": true,
+   "stock": 50,
+   "tg": "مرطب, كريم, moisturiser",
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "100 مل",
+       "100 ml"
+      ],
+      [
+       "200 مل",
+       "200 ml"
+      ]
+     ]
+    }
+   ],
+   "vpo": 0,
+   "vp": [
+    120,
+    199
+   ],
+   "im": [
+    "pmoist"
+   ],
+   "x": {
+    "kind": "skin",
+    "act": [
+     "جلسرين وزبدة شيا",
+     "Glycerin and shea butter"
+    ],
+    "form": "cream",
+    "age": [
+     "all"
+    ],
+    "note": [
+     "بيتحط على البشرة وهي لسه رطبة بعد الشاور.",
+     "Goes on best while the skin is still damp after a shower."
+    ],
+    "ing": [
+     "مية، جلسرين، زبدة شيا، زيت لوز، فيتامين هـ.",
+     "Water, glycerin, shea butter, almond oil, vitamin E."
+    ],
+    "warn": [
+     "للاستعمال الخارجي فقط. لو حصل احمرار أو تهيّج وقّف الاستخدام واسأل الصيدلي. بعيد عن متناول الأطفال.",
+     "For external use only. If redness or irritation appears, stop and ask the pharmacist. Keep out of children's reach."
+    ],
+    "store": [
+     "في درجة حرارة الغرفة، بعيد عن الشمس والرطوبة.",
+     "At room temperature, away from sun and moisture."
+    ],
+    "made": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "كريم خفيف للوش والجسم من غير عطر.\n- 100 أو 200 مل",
+    "A light, fragrance-free cream for face and body.\n- 100 or 200 ml"
+   ]
+  },
+  {
+   "s": "sunscreen-spf50",
+   "c": "skin",
+   "n": [
+    "واقي شمس SPF 50 للوش",
+    "SPF 50 face sunscreen"
+   ],
+   "pr": 265,
+   "old": 295,
+   "sd": 175,
+   "age": 25,
+   "stock": 35,
+   "tg": "واقي شمس, صن بلوك, sunscreen, spf",
+   "im": [
+    "pspf"
+   ],
+   "x": {
+    "kind": "skin",
+    "act": [
+     "عامل حماية SPF 50",
+     "SPF 50"
+    ],
+    "form": "cream",
+    "age": [
+     "adult"
+    ],
+    "note": [
+     "بيتحط قبل الخروج بربع ساعة ويتجدد لو اتمسح أو بعد العرق.",
+     "Put it on a quarter of an hour before going out; again after sweating or wiping."
+    ],
+    "warn": [
+     "للاستعمال الخارجي فقط. لو حصل احمرار أو تهيّج وقّف الاستخدام واسأل الصيدلي. بعيد عن متناول الأطفال.",
+     "For external use only. If redness or irritation appears, stop and ask the pharmacist. Keep out of children's reach."
+    ],
+    "store": [
+     "في درجة حرارة الغرفة، بعيد عن الشمس والرطوبة.",
+     "At room temperature, away from sun and moisture."
+    ]
+   },
+   "d": [
+    "واقي شمس خفيف مش بيلمّع، أنبوبة 50 مل.",
+    "A light, non-shiny sunscreen, a 50 ml tube."
+   ]
+  },
+  {
+   "s": "gentle-face-wash",
+   "c": "skin",
+   "n": [
+    "غسول وش لطيف للبشرة الحساسة",
+    "Gentle face wash for sensitive skin"
+   ],
+   "pr": 175,
+   "sd": 90,
+   "age": 12,
+   "stock": 30,
+   "tg": "غسول, منظف, face wash",
+   "im": [
+    "pwash"
+   ],
+   "x": {
+    "kind": "skin",
+    "act": [
+     "منظف خفيف من غير صابون",
+     "Soap-free mild cleanser"
+    ],
+    "form": "liq",
+    "age": [
+     "adult"
+    ],
+    "warn": [
+     "للاستعمال الخارجي فقط. لو حصل احمرار أو تهيّج وقّف الاستخدام واسأل الصيدلي. بعيد عن متناول الأطفال.",
+     "For external use only. If redness or irritation appears, stop and ask the pharmacist. Keep out of children's reach."
+    ],
+    "store": [
+     "في درجة حرارة الغرفة، بعيد عن الشمس والرطوبة.",
+     "At room temperature, away from sun and moisture."
+    ]
+   },
+   "d": [
+    "غسول من غير صابون ولا عطر، ببمب 150 مل.",
+    "A soap-free, fragrance-free wash, 150 ml pump."
+   ]
+  },
+  {
+   "s": "nappy-cream",
+   "c": "baby",
+   "n": [
+    "كريم منطقة الحفاض بأكسيد الزنك",
+    "Zinc oxide nappy cream"
+   ],
+   "pr": 85,
+   "sd": 230,
+   "age": 45,
+   "feat": true,
+   "stock": 45,
+   "tg": "كريم حفاض, اطفال, zinc",
+   "im": [
+    "pdiaper"
+   ],
+   "x": {
+    "kind": "baby",
+    "act": [
+     "أكسيد الزنك",
+     "Zinc oxide"
+    ],
+    "form": "cream",
+    "age": [
+     "baby"
+    ],
+    "note": [
+     "طبقة رقيقة على جلد نضيف وناشف عند كل تغيير.",
+     "A thin layer on clean, dry skin at each change."
+    ],
+    "warn": [
+     "للاستعمال الخارجي فقط. لو حصل احمرار أو تهيّج وقّف الاستخدام واسأل الصيدلي. بعيد عن متناول الأطفال.",
+     "For external use only. If redness or irritation appears, stop and ask the pharmacist. Keep out of children's reach."
+    ],
+    "store": [
+     "في درجة حرارة الغرفة، بعيد عن الشمس والرطوبة.",
+     "At room temperature, away from sun and moisture."
+    ]
+   },
+   "d": [
+    "كريم عازل لمنطقة الحفاض، أنبوبة 100 جم.",
+    "A barrier cream for the nappy area, 100 g tube."
+   ]
+  },
+  {
+   "s": "baby-wipes",
+   "c": "baby",
+   "n": [
+    "مناديل مبللة للأطفال من غير عطر",
+    "Fragrance-free baby wipes"
+   ],
+   "pr": 45,
+   "sd": 320,
+   "age": 60,
+   "stock": 120,
+   "tg": "مناديل, مبللة, wipes",
+   "im": [
+    "pwipes"
+   ],
+   "x": {
+    "kind": "baby",
+    "act": [
+     "مية وألوفيرا",
+     "Water and aloe vera"
+    ],
+    "form": "sup",
+    "age": [
+     "baby"
+    ],
+    "pk": 72,
+    "unit": "wipe",
+    "store": [
+     "في درجة حرارة الغرفة، بعيد عن الشمس والرطوبة.",
+     "At room temperature, away from sun and moisture."
+    ]
+   },
+   "d": [
+    "عبوة 72 منديل بغطا بيتقفل.",
+    "A pack of 72 with a resealable lid."
+   ]
+  },
+  {
+   "s": "baby-bottle",
+   "c": "baby",
+   "n": [
+    "رضّاعة بحلمة سيليكون",
+    "Feeding bottle with a silicone teat"
+   ],
+   "pr": 140,
+   "sd": 85,
+   "age": 15,
+   "stock": 30,
+   "tg": "رضاعة, ببرونة, bottle",
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "150 مل",
+       "150 ml"
+      ],
+      [
+       "250 مل",
+       "250 ml"
+      ]
+     ]
+    }
+   ],
+   "vpo": 0,
+   "vp": [
+    140,
+    160
+   ],
+   "im": [
+    "pbottle"
+   ],
+   "x": {
+    "kind": "baby",
+    "form": "sup",
+    "age": [
+     "baby"
+    ],
+    "note": [
+     "تتغسل وتتعقم قبل أول استخدام.",
+     "Wash and sterilise before first use."
+    ]
+   },
+   "d": [
+    "رضّاعة بلاستيك من غير BPA بعلامات قياس واضحة وحلمة سيليكون.\n- 150 أو 250 مل",
+    "A bottle with clear markings and a silicone teat.\n- 150 or 250 ml"
+   ]
+  },
+  {
+   "s": "first-aid-kit",
+   "c": "first",
+   "n": [
+    "شنطة إسعافات أولية للبيت",
+    "Home first-aid kit"
+   ],
+   "pr": 350,
+   "sd": 140,
+   "age": 35,
+   "feat": true,
+   "stock": 20,
+   "tg": "اسعافات, شنطة, first aid",
+   "im": [
+    "pkit"
+   ],
+   "x": {
+    "kind": "first",
+    "form": "sup",
+    "age": [
+     "all"
+    ],
+    "note": [
+     "راجع اللي جواها كل كام شهر وكمّل اللي خلص.",
+     "Check what's inside every few months and refill what's used."
+    ]
+   },
+   "d": [
+    "شنطة فيها 35 قطعة: بلاستر وشاش ورباط وشريط لاصق ومقص وجوانتي.",
+    "A kit of 35 pieces: plasters, gauze, bandages, tape, scissors and gloves."
+   ]
+  },
+  {
+   "s": "plasters",
+   "c": "first",
+   "n": [
+    "بلاستر جروح مقاسات مختلفة",
+    "Assorted plasters"
+   ],
+   "pr": 35,
+   "sd": 280,
+   "age": 80,
+   "stock": 90,
+   "tg": "بلاستر, لزق, plaster",
+   "im": [
+    "pplaster"
+   ],
+   "x": {
+    "kind": "first",
+    "form": "sup",
+    "age": [
+     "all"
+    ],
+    "pk": 40,
+    "unit": "pc"
+   },
+   "d": [
+    "علبة 40 بلاستر بمقاسات مختلفة.",
+    "A box of 40 plasters in assorted sizes."
+   ]
+  },
+  {
+   "s": "sterile-gauze",
+   "c": "first",
+   "n": [
+    "شاش طبي معقم 10×10 سم",
+    "Sterile gauze pads 10×10 cm"
+   ],
+   "pr": 30,
+   "sd": 160,
+   "age": 75,
+   "stock": 80,
+   "tg": "شاش, gauze",
+   "im": [
+    "pgauze"
+   ],
+   "x": {
+    "kind": "first",
+    "form": "sup",
+    "age": [
+     "all"
+    ],
+    "pk": 10,
+    "unit": "pc"
+   },
+   "d": [
+    "10 قطع شاش معقم، كل قطعة في كيس لوحدها.",
+    "10 sterile pads, each in its own wrap."
+   ]
+  },
+  {
+   "s": "elastic-bandage",
+   "c": "first",
+   "n": [
+    "رباط ضاغط مطاطي",
+    "Elastic bandage"
+   ],
+   "pr": 28,
+   "sd": 70,
+   "age": 65,
+   "stock": 60,
+   "tg": "رباط, ضاغط, bandage",
+   "o": [
+    {
+     "n": [
+      "العرض",
+      "Width"
+     ],
+     "v": [
+      [
+       "7.5 سم",
+       "7.5 cm"
+      ],
+      [
+       "10 سم",
+       "10 cm"
+      ],
+      [
+       "15 سم",
+       "15 cm"
+      ]
+     ]
+    }
+   ],
+   "vpo": 0,
+   "vp": [
+    28,
+    35,
+    45
+   ],
+   "im": [
+    "pcrepe"
+   ],
+   "x": {
+    "kind": "first",
+    "form": "sup",
+    "age": [
+     "all"
+    ],
+    "note": [
+     "مايتربطش جامد قوي. لو فيه ورم أو وجع جامد اكشف.",
+     "Don't wrap it too tight. With swelling or strong pain, see a doctor."
+    ]
+   },
+   "d": [
+    "رباط مطاطي بيرجع لطوله، 4.5 متر مفرود.",
+    "A stretch bandage that keeps its shape, 4.5 m stretched."
+   ]
+  },
+  {
+   "s": "antiseptic-solution",
+   "c": "first",
+   "n": [
+    "محلول مطهر للجروح 120 مل",
+    "Antiseptic solution 120 ml"
+   ],
+   "pr": 40,
+   "sd": 190,
+   "age": 50,
+   "stock": 70,
+   "tg": "مطهر, بوفيدون, antiseptic",
+   "im": [
+    "pantis"
+   ],
+   "x": {
+    "kind": "first",
+    "act": [
+     "بوفيدون يود 10%",
+     "Povidone-iodine 10%"
+    ],
+    "form": "liq",
+    "age": [
+     "adult"
+    ],
+    "warn": [
+     "للاستعمال الخارجي فقط. لو حصل احمرار أو تهيّج وقّف الاستخدام واسأل الصيدلي. بعيد عن متناول الأطفال.",
+     "For external use only. If redness or irritation appears, stop and ask the pharmacist. Keep out of children's reach."
+    ],
+    "store": [
+     "في درجة حرارة الغرفة، بعيد عن الشمس والرطوبة.",
+     "At room temperature, away from sun and moisture."
+    ]
+   },
+   "d": [
+    "محلول مطهر للجلد، زجاجة 120 مل.",
+    "A skin antiseptic, 120 ml bottle."
+   ]
+  },
+  {
+   "s": "bp-monitor",
+   "c": "dev",
+   "n": [
+    "جهاز قياس ضغط ديجيتال للدراع",
+    "Digital upper-arm blood pressure monitor"
+   ],
+   "pr": 1450,
+   "old": 1600,
+   "sd": 110,
+   "age": 30,
+   "feat": true,
+   "stock": 12,
+   "tg": "جهاز ضغط, ضغط, blood pressure",
+   "im": [
+    "pbp"
+   ],
+   "x": {
+    "kind": "dev",
+    "form": "dev",
+    "age": [
+     "adult"
+    ],
+    "note": [
+     "القياس وانت قاعد ومرتاح، والدراع على مستوى القلب. لو عندك سؤال عن القراية اسأل دكتورك.",
+     "Measure seated and rested, the arm at heart level. Ask your doctor about the readings."
+    ],
+    "use": [
+     "حسب الكتالوج اللي مع الجهاز.",
+     "As in the manual that comes with it."
+    ],
+    "warn": [
+     "الجهاز للمتابعة في البيت ومش بديل عن الكشف.",
+     "For keeping track at home; not a substitute for a check-up."
+    ]
+   },
+   "d": [
+    "جهاز ضغط أوتوماتيك بكُم للدراع وشاشة كبيرة وذاكرة للقراءات.\n- بيشتغل ببطاريات أو بمحوّل",
+    "An automatic monitor with an arm cuff, a large screen and a memory.\n- Batteries or an adapter"
+   ]
+  },
+  {
+   "s": "glucose-meter",
+   "c": "dev",
+   "n": [
+    "جهاز قياس السكر",
+    "Blood glucose meter"
+   ],
+   "pr": 650,
+   "sd": 95,
+   "age": 40,
+   "stock": 15,
+   "tg": "جهاز سكر, سكر, glucose",
+   "im": [
+    "pgluco"
+   ],
+   "x": {
+    "kind": "dev",
+    "form": "dev",
+    "age": [
+     "adult"
+    ],
+    "note": [
+     "الشرايط لازم تكون من نفس نوع الجهاز.",
+     "Strips must be the type made for this meter."
+    ],
+    "use": [
+     "حسب الكتالوج اللي مع الجهاز.",
+     "As in the manual that comes with it."
+    ],
+    "warn": [
+     "الجهاز للمتابعة في البيت ومش بديل عن الكشف.",
+     "For keeping track at home; not a substitute for a check-up."
+    ]
+   },
+   "d": [
+    "جهاز سكر صغير ومعاه قلم وخز و10 شرايط للبداية.",
+    "A small meter with a lancing pen and 10 strips to start."
+   ]
+  },
+  {
+   "s": "glucose-strips",
+   "c": "dev",
+   "n": [
+    "شرايط قياس سكر – 50 شريط",
+    "Glucose test strips – 50"
+   ],
+   "pr": 420,
+   "sd": 130,
+   "age": 40,
+   "stock": 40,
+   "tg": "شرايط سكر, strips",
+   "im": [
+    "pgluco"
+   ],
+   "x": {
+    "kind": "dev",
+    "form": "sup",
+    "age": [
+     "adult"
+    ],
+    "pk": 50,
+    "unit": "strip",
+    "store": [
+     "في درجة حرارة الغرفة، بعيد عن الشمس والرطوبة.",
+     "At room temperature, away from sun and moisture."
+    ]
+   },
+   "d": [
+    "علبة 50 شريط لجهاز السكر اللي عندنا.",
+    "A box of 50 strips for our glucose meter."
+   ]
+  },
+  {
+   "s": "digital-thermometer",
+   "c": "dev",
+   "n": [
+    "ترمومتر ديجيتال",
+    "Digital thermometer"
+   ],
+   "pr": 95,
+   "sd": 240,
+   "age": 85,
+   "stock": 50,
+   "tg": "ترمومتر, حرارة, thermometer",
+   "im": [
+    "pthermo"
+   ],
+   "x": {
+    "kind": "dev",
+    "form": "dev",
+    "age": [
+     "all"
+    ],
+    "note": [
+     "بيتنضف بقطنة وكحول بعد كل استخدام.",
+     "Wipe with cotton and alcohol after each use."
+    ]
+   },
+   "d": [
+    "ترمومتر سريع بشاشة ديجيتال وصوت لما القياس يخلص.",
+    "A quick thermometer with a digital screen and a beep when done."
+   ]
+  },
+  {
+   "s": "pulse-oximeter",
+   "c": "dev",
+   "n": [
+    "جهاز قياس الأكسجين (أوكسيميتر)",
+    "Fingertip pulse oximeter"
+   ],
+   "pr": 480,
+   "sd": 80,
+   "age": 60,
+   "stock": 18,
+   "tg": "اكسجين, اوكسيميتر, oximeter",
+   "im": [
+    "poxi"
+   ],
+   "x": {
+    "kind": "dev",
+    "form": "dev",
+    "age": [
+     "adult",
+     "kid"
+    ],
+    "use": [
+     "حسب الكتالوج اللي مع الجهاز.",
+     "As in the manual that comes with it."
+    ],
+    "warn": [
+     "الجهاز للمتابعة في البيت ومش بديل عن الكشف.",
+     "For keeping track at home; not a substitute for a check-up."
+    ]
+   },
+   "d": [
+    "جهاز صغير بيتركب على الصباع ويقيس نسبة الأكسجين والنبض.",
+    "A small device on the fingertip that shows oxygen level and pulse."
+   ]
+  },
+  {
+   "s": "medical-masks",
+   "c": "care",
+   "n": [
+    "كمامات طبية 3 طبقات",
+    "3-ply medical masks"
+   ],
+   "pr": 60,
+   "sd": 300,
+   "age": 70,
+   "stock": 150,
+   "tg": "كمامات, ماسك, masks",
+   "im": [
+    "pmask"
+   ],
+   "x": {
+    "kind": "masks",
+    "form": "sup",
+    "age": [
+     "adult"
+    ],
+    "pk": 50,
+    "unit": "pc"
+   },
+   "d": [
+    "علبة 50 كمامة بأستك للودان وسلك للمناخير.",
+    "A box of 50 with ear loops and a nose wire."
+   ]
+  },
+  {
+   "s": "nitrile-gloves",
+   "c": "care",
+   "n": [
+    "جوانتي نيتريل من غير بودرة",
+    "Powder-free nitrile gloves"
+   ],
+   "pr": 220,
+   "sd": 110,
+   "age": 50,
+   "stock": 60,
+   "tg": "جوانتي, gloves",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pgloves"
+   ],
+   "x": {
+    "kind": "masks",
+    "form": "sup",
+    "age": [
+     "adult"
+    ],
+    "pk": 100,
+    "unit": "pc"
+   },
+   "d": [
+    "علبة 100 جوانتي نيتريل أزرق.",
+    "A box of 100 blue nitrile gloves."
+   ]
+  },
+  {
+   "s": "hand-gel",
+   "c": "care",
+   "n": [
+    "جل معقم للإيدين 500 مل",
+    "Hand sanitiser gel 500 ml"
+   ],
+   "pr": 85,
+   "sd": 200,
+   "age": 35,
+   "stock": 80,
+   "tg": "معقم, جل, sanitiser",
+   "im": [
+    "psanit"
+   ],
+   "x": {
+    "kind": "care",
+    "act": [
+     "كحول 70%",
+     "Alcohol 70%"
+    ],
+    "form": "liq",
+    "age": [
+     "adult"
+    ],
+    "warn": [
+     "قابل للاشتعال. بعيد عن النار ومتناول الأطفال.",
+     "Flammable. Keep away from flames and children."
+    ]
+   },
+   "d": [
+    "جل معقم ببمب 500 مل.",
+    "Hand gel in a 500 ml pump."
+   ]
+  },
+  {
+   "s": "soft-toothbrush",
+   "c": "care",
+   "n": [
+    "فرشة أسنان ناعمة (2 قطعة)",
+    "Soft toothbrush (2 pack)"
+   ],
+   "pr": 60,
+   "sd": 150,
+   "age": 10,
+   "stock": 70,
+   "tg": "فرشة, اسنان, toothbrush",
+   "im": [
+    "pbrush"
+   ],
+   "x": {
+    "kind": "oral",
+    "form": "sup",
+    "age": [
+     "adult"
+    ],
+    "pk": 2,
+    "unit": "pc"
+   },
+   "d": [
+    "فرشتين بشعر ناعم ومقبض مريح.",
+    "Two brushes with soft bristles and a comfortable handle."
+   ]
+  }
+ ],
+ "tiers": [
+  {
+   "n": [
+    "كمامات وجوانتي ومناديل بالكمية",
+    "Masks, gloves and wipes by quantity"
+   ],
+   "p": [
+    "medical-masks",
+    "nitrile-gloves",
+    "baby-wipes"
+   ],
+   "t": [
+    [
+     3,
+     5
+    ],
+    [
+     6,
+     10
+    ]
+   ]
+  }
+ ],
+ "packs": [
+  {
+   "n": [
+    "شنطة ركن الإسعافات",
+    "First-aid corner kit"
+   ],
+   "p": [
+    "digital-thermometer",
+    "plasters",
+    "sterile-gauze",
+    "antiseptic-solution"
+   ],
+   "price": 175
+  },
+  {
+   "n": [
+    "شنطة المولود",
+    "Newborn kit"
+   ],
+   "p": [
+    "nappy-cream",
+    "baby-wipes",
+    "baby-bottle"
+   ],
+   "price": 239
+  }
+ ],
+ "credits": {
+  "cbaby": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed",
+  "ccare": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed",
+  "cdev": "cc0 https://commons.wikimedia.org/wiki/File:Tool_for_checking_blood_pressure.jpg",
+  "cfirst": "cc0 https://commons.wikimedia.org/wiki/File:First_aid_bag.jpg",
+  "cskin": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed",
+  "cvit": "cc0 https://commons.wikimedia.org/wiki/File:Fish_Oil_Capsules.jpg",
+  "hhero": "cc0 https://commons.wikimedia.org/wiki/File:Skin_care_cosmetics.jpg",
+  "hhero2": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed",
+  "hmhero": "cc0 https://commons.wikimedia.org/wiki/File:Skin_care_cosmetics.jpg",
+  "hmhero2": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed",
+  "pantis": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed",
+  "pbottle": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed",
+  "pbp": "cc0 https://commons.wikimedia.org/wiki/File:Omron_X2_Basic.jpg",
+  "pbrush": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed",
+  "pcrepe": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed",
+  "pdiaper": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed",
+  "pgauze": "cc0 https://commons.wikimedia.org/wiki/File:Gauze_05.JPG",
+  "pgloves": "cc0 https://commons.wikimedia.org/wiki/File:A_single_forlorn_discarded_latex_glove.jpg",
+  "pgluco": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed",
+  "pkit": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed",
+  "pmask": "cc0 https://commons.wikimedia.org/wiki/File:A_surgical_mask_(2017).jpg",
+  "pmoist": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed",
+  "pmulti": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed",
+  "pomega": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed",
+  "poxi": "cc0 https://commons.wikimedia.org/wiki/File:Pulox_Pulse_Oximeter.JPG",
+  "pplaster": "cc0 https://commons.wikimedia.org/wiki/File:Band_aid_animation,_tan.png",
+  "psanit": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed",
+  "pspf": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed",
+  "pthermo": "cc0 https://commons.wikimedia.org/wiki/File:Thermometer_(Fever)_(50838273611).jpg",
+  "pvitc": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed",
+  "pvitd": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed",
+  "pwash": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed",
+  "pwipes": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/shefa-demo/render.mjs), no licence needed"
+ }
+}

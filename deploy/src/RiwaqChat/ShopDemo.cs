@@ -61,6 +61,9 @@ namespace RiwaqChat
             // «على السكة»: a trips agency (Red Sea, the Nile, the desert, an Umrah package, a concert, Istanbul) for «رحلة»: each departure date
             // × room is a variant with its own price and seats left; the dates move with time ({d+N}, Roll) (CC0/PD photos, C:/sellystore-work/rehla-demo)
             new Kit { Key = "trips", Slug = "demo-trips", StoreSlug = "sellystore-demo-trips", Email = "shopdemo-trips@sellybot.online", Dir = "shopdemo-trips", HashKey = "ShopDemoHashTrips" },
+            // «صيدلية الجيران»: a neighbourhood pharmacy for «شفاء»: OTC only (vitamins, skin, baby, first aid, devices, masks and gloves), no
+            // prescription medicine; one item sold out with a same-ingredient alternative (CC0 photos + our own drawings, C:/sellystore-work/shefa-demo)
+            new Kit { Key = "pharmacy", Slug = "demo-pharmacy", StoreSlug = "sellystore-demo-pharmacy", Email = "shopdemo-pharmacy@sellybot.online", Dir = "shopdemo-pharmacy", HashKey = "ShopDemoHashPharmacy" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 
