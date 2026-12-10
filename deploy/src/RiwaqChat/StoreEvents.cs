@@ -485,7 +485,7 @@ IF OBJECT_ID('dbo.StockMarks') IS NULL
                     else
                     {
                         long limit = Billing.TotalLimit(c, s); if (limit <= 0) continue;
-                        pct = Db.Usage(c, s.Id, Db.Month).Weighted * 100.0 / limit; key = "bal-" + Db.Month;
+                        pct = Db.PlanUsage(c, s.Id).Weighted * 100.0 / limit; key = "bal-" + Db.Month;
                     }
                     if (pct >= 100)
                         Add(c, s.Id, "plan", Billing.OnTrial(s) ? "⛔ رسايل التجربة المجانية خلصت" : "⛔ رسايل الشهر خلصت",

@@ -572,6 +572,17 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                                     WaUntil=CASE WHEN @kw=1 AND (WaUntil IS NULL OR WaUntil < @wk) THEN @wk ELSE WaUntil END WHERE Id=@s",
                         "@p", p.Id, "@n", p.Name, "@end", end, "@l", p.TokenLimit, "@kw", keepWa, "@wk", waKeep, "@s", s.Id))
                 { cmd.Transaction = tx; cmd.ExecuteNonQuery(); }
+                // a plan from nothing (the trial, or after a plan ended): its month starts now, what was used before doesn't count on it
+                if (ch.Kind == "new")
+                    using (var cmd = Db.Cmd(c, @"MERGE dbo.PlanUsageBase AS b
+USING (SELECT @s AS StoreId, @m AS Month, ISNULL(u.Messages,0) AS Messages, ISNULL(u.InputTokens,0) AS InputTokens, ISNULL(u.CacheReadTokens,0) AS CacheReadTokens,
+         ISNULL(u.CacheWriteTokens,0) AS CacheWriteTokens, ISNULL(u.OutputTokens,0) AS OutputTokens
+       FROM (SELECT 1 AS One) z LEFT JOIN dbo.UsageMonthly u ON u.StoreId = @s AND u.Month = @m) AS x ON b.StoreId = x.StoreId AND b.Month = x.Month
+WHEN MATCHED THEN UPDATE SET Messages=x.Messages, InputTokens=x.InputTokens, CacheReadTokens=x.CacheReadTokens,
+     CacheWriteTokens=x.CacheWriteTokens, OutputTokens=x.OutputTokens, At=SYSUTCDATETIME()
+WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTokens, CacheWriteTokens, OutputTokens)
+     VALUES (x.StoreId, x.Month, x.Messages, x.InputTokens, x.CacheReadTokens, x.CacheWriteTokens, x.OutputTokens);", "@s", s.Id, "@m", Db.Month))
+                    { cmd.Transaction = tx; cmd.ExecuteNonQuery(); }
                 // the note the assistant left on the WhatsApp card when it stopped answering goes with the payment: "the plan ended"
                 // (a plan that starts now), "the WhatsApp service ended" (a plan with WhatsApp inside, now or waiting: WaInPlan)
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaStatus=NULL WHERE Id=@s AND ((@now=1 AND WaStatus LIKE @planEnded) OR (@iw=1 AND WaStatus LIKE @waEnded))",
@@ -672,7 +683,8 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
             var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
             var monthEnd = monthStart.AddMonths(1);
             var until = s.PlanEndsAt.HasValue && s.PlanEndsAt.Value < monthEnd ? s.PlanEndsAt.Value : monthEnd;
-            var u = Db.Usage(c, s.Id, Db.Month);
+            DateTime? since; var u = Db.PlanUsage(c, s.Id, out since);   // from the plan's start when it started this month
+            if (since.HasValue && since.Value > monthStart) monthStart = since.Value;
             long chars;
             using (var cmd = Db.Cmd(c, "SELECT ISNULL(SUM(CAST(LEN(Content) AS BIGINT)),0) FROM dbo.KnowledgeItems WHERE StoreId=@s", "@s", s.Id)) chars = Convert.ToInt64(cmd.ExecuteScalar());
             long per = Math.Max(1, u.Messages >= 10 && u.Weighted > 0 ? u.Weighted / u.Messages : Units(c, chars <= 40000 ? "UnitsSmall" : chars <= 150000 ? "UnitsMedium" : "UnitsLarge"));
@@ -775,7 +787,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
         public static bool LimitReached(SqlConnection c, StoreInfo s)
         {
             if (OnTrial(s)) return TrialEnded(c, s) || TrialUsed(c, s) >= FreeMessages(c);
-            return Db.Usage(c, s.Id, Db.Month).Weighted >= TotalLimit(c, s);
+            return Db.PlanUsage(c, s.Id).Weighted >= TotalLimit(c, s);
         }
 
         // This month for the dashboard, in messages. On a plan the units left are turned into messages at this store's
@@ -1283,7 +1295,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
         // ---------- stores ----------
         static Dictionary<string, object> StoreRow(SqlDataReader r, decimal rate, int freeMessages, Func<DateTime, int> trialDays)
         {
-            var u = new UsageInfo { Messages = Convert.ToInt32(r["Messages"]), InputTokens = Convert.ToInt64(r["I"]), CacheReadTokens = Convert.ToInt64(r["CR"]), CacheWriteTokens = Convert.ToInt64(r["CW"]), OutputTokens = Convert.ToInt64(r["O"]) };
+            var u = new UsageInfo { Messages = Math.Max(0, Convert.ToInt32(r["Messages"])), InputTokens = Math.Max(0, Convert.ToInt64(r["I"])), CacheReadTokens = Math.Max(0, Convert.ToInt64(r["CR"])), CacheWriteTokens = Math.Max(0, Convert.ToInt64(r["CW"])), OutputTokens = Math.Max(0, Convert.ToInt64(r["O"])) };
             var ends = r["PlanEndsAt"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["PlanEndsAt"], DateTimeKind.Utc);
             bool hasPlan = r["PlanId"] != DBNull.Value, trial = !hasPlan && !(bool)r["IsAdmin"];
             return new Dictionary<string, object>
@@ -1376,10 +1388,12 @@ FROM dbo.Stores s", "@fb", MetaApp.Fb, "@ig", MetaApp.Ig))
 
         const string StoreSelect = @"SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.Status, s.IsAdmin, s.MonthlyTokenLimit, s.PlanId, s.PlanName, s.PlanEndsAt, s.CreatedAt,
   s.ShopifyDomain, s.ShopifyShop, s.AllowedOrigins, s.BubbleStyle, s.BrandColor, s.OwnerPhone, s.PausedAt, s.PausedBy, s.PauseWhy, s.ParentId, s.TrialAt, (SELECT p.Name FROM dbo.Stores p WHERE p.Id = s.ParentId) AS ParentName,
-  ISNULL(u.Messages,0) AS Messages, ISNULL(u.InputTokens,0) AS I, ISNULL(u.CacheReadTokens,0) AS CR, ISNULL(u.CacheWriteTokens,0) AS CW, ISNULL(u.OutputTokens,0) AS O,
+  -- the plan's part of the month: what the trial used before the plan started this month is left out (PlanUsageBase)
+  ISNULL(u.Messages,0) - ISNULL(b.Messages,0) AS Messages, ISNULL(u.InputTokens,0) - ISNULL(b.InputTokens,0) AS I, ISNULL(u.CacheReadTokens,0) - ISNULL(b.CacheReadTokens,0) AS CR,
+  ISNULL(u.CacheWriteTokens,0) - ISNULL(b.CacheWriteTokens,0) AS CW, ISNULL(u.OutputTokens,0) - ISNULL(b.OutputTokens,0) AS O,
   (SELECT ISNULL(SUM(CAST(LEN(k.Content) AS BIGINT)),0) FROM dbo.KnowledgeItems k WHERE k.StoreId = s.Id) AS Chars,
   (SELECT COUNT(*) FROM dbo.Tickets t WHERE t.StoreId = s.Id AND t.Status = 'open') AS OpenTickets
-FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month = @m ";
+FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month = @m LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = s.Id AND b.Month = @m ";
 
         static Dictionary<string, object> Stores(SqlConnection c)
         {
@@ -1420,14 +1434,37 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             using (var cmd = Db.Cmd(c, "SELECT * FROM dbo.Subscriptions WHERE StoreId = @s ORDER BY CreatedAt DESC", "@s", id))
             using (var r = cmd.ExecuteReader()) while (r.Read()) subs.Add(SubRow(r));
             var months = new List<Dictionary<string, object>>();
-            using (var cmd = Db.Cmd(c, "SELECT TOP 6 * FROM dbo.UsageMonthly WHERE StoreId = @s ORDER BY Month DESC", "@s", id))
+            // the user, 2026-12-10: the merchant sees his plan's month only; the admin sees what the trial used and every month, each split
+            // into the trial's part and the plan's part. A month before the first plan is the trial's; the month a plan started from nothing
+            // is split at PlanUsageBase.
+            object firstPlan; using (var cmd = Db.Cmd(c, "SELECT MIN(StartsAt) FROM dbo.Subscriptions WHERE StoreId=@s AND Kind='plan' AND StartsAt <= SYSUTCDATETIME()", "@s", id)) firstPlan = cmd.ExecuteScalar();
+            string firstMonth = firstPlan is DateTime ? ((DateTime)firstPlan).ToString("yyyy-MM", CultureInfo.InvariantCulture) : null;
+            // a plan with no payment rows (set by hand): when its trial ended is unknown, so nothing is called the trial's
+            bool hadTrial = fs != null && fs.TrialAt.HasValue && !fs.IsAdmin && (firstMonth != null || Billing.OnTrial(fs));
+            var trialSum = new UsageInfo(); int trialMonths = 0;
+            Func<UsageInfo, decimal> egp = x => Math.Round(Billing.UsdForUnits(x.Weighted) * rate, 2);
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 12 u.*, b.Messages AS BM, b.InputTokens AS BI, b.CacheReadTokens AS BCR, b.CacheWriteTokens AS BCW, b.OutputTokens AS BO, b.At AS BAt
+FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId AND b.Month = u.Month WHERE u.StoreId = @s ORDER BY u.Month DESC", "@s", id))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
                 {
                     var u = new UsageInfo { Messages = (int)r["Messages"], InputTokens = (long)r["InputTokens"], CacheReadTokens = (long)r["CacheReadTokens"], CacheWriteTokens = (long)r["CacheWriteTokens"], OutputTokens = (long)r["OutputTokens"] };
-                    months.Add(new Dictionary<string, object> { { "month", r["Month"] }, { "messages", u.Messages }, { "used", u.Weighted }, { "costEgp", Math.Round(Billing.UsdForUnits(u.Weighted) * rate, 2) } });
+                    string month = (string)r["Month"];
+                    var tr = new UsageInfo();
+                    if (r["BM"] != DBNull.Value) tr = new UsageInfo { Messages = Math.Min(u.Messages, (int)r["BM"]), InputTokens = Math.Min(u.InputTokens, (long)r["BI"]), CacheReadTokens = Math.Min(u.CacheReadTokens, (long)r["BCR"]), CacheWriteTokens = Math.Min(u.CacheWriteTokens, (long)r["BCW"]), OutputTokens = Math.Min(u.OutputTokens, (long)r["BO"]) };
+                    else if (hadTrial && (firstMonth == null || string.CompareOrdinal(month, firstMonth) < 0)) tr = u;
+                    var pl = new UsageInfo { Messages = u.Messages - tr.Messages, InputTokens = u.InputTokens - tr.InputTokens, CacheReadTokens = u.CacheReadTokens - tr.CacheReadTokens, CacheWriteTokens = u.CacheWriteTokens - tr.CacheWriteTokens, OutputTokens = u.OutputTokens - tr.OutputTokens };
+                    if (tr.Messages > 0 || tr.Weighted > 0) { trialSum.Messages += tr.Messages; trialSum.InputTokens += tr.InputTokens; trialSum.CacheReadTokens += tr.CacheReadTokens; trialSum.CacheWriteTokens += tr.CacheWriteTokens; trialSum.OutputTokens += tr.OutputTokens; trialMonths++; }
+                    months.Add(new Dictionary<string, object> { { "month", month }, { "messages", u.Messages }, { "used", u.Weighted }, { "costEgp", egp(u) },
+                        { "trialMessages", tr.Messages }, { "trialUsed", tr.Weighted }, { "trialCostEgp", egp(tr) },
+                        { "planMessages", pl.Messages }, { "planUsed", pl.Weighted }, { "planCostEgp", egp(pl) }, { "planFrom", Billing.Iso(r["BAt"]) } });
                 }
             months.Reverse();
+            // the whole free trial in one line (when it started; it ended at the first plan, or at its own end)
+            object trialJson = null;
+            if (hadTrial)
+                trialJson = new Dictionary<string, object> { { "messages", trialSum.Messages }, { "used", trialSum.Weighted }, { "costEgp", egp(trialSum) },
+                    { "from", Billing.Iso(fs.TrialAt.Value) }, { "to", firstPlan is DateTime ? Billing.Iso(firstPlan) : Billing.Iso(Billing.TrialEnds(c, fs)) }, { "toPlan", firstPlan is DateTime } };
             var tickets = new List<Dictionary<string, object>>();
             using (var cmd = Db.Cmd(c, "SELECT Id, Subject, Status, UpdatedAt FROM dbo.Tickets WHERE StoreId = @s ORDER BY UpdatedAt DESC", "@s", id))
             using (var r = cmd.ExecuteReader()) while (r.Read()) tickets.Add(new Dictionary<string, object> { { "id", r["Id"] }, { "subject", r["Subject"] }, { "status", r["Status"] }, { "updated", Billing.Iso(r["UpdatedAt"]) } });
@@ -1438,7 +1475,7 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             object nextPlan = null; if (si != null) Billing.StorePlan(si).TryGetValue("next", out nextPlan);
             store["next"] = nextPlan;
             var lk = si == null ? null : Billing.LockOf(c, si.Id);
-            Web.Json(res, 200, new Dictionary<string, object> { { "store", store }, { "subscriptions", subs }, { "usage", months }, { "tickets", tickets }, { "changes", changes },
+            Web.Json(res, 200, new Dictionary<string, object> { { "store", store }, { "subscriptions", subs }, { "usage", months }, { "trialUsage", trialJson }, { "tickets", tickets }, { "changes", changes },
                 { "priceLock", lk == null ? null : Billing.LockJson(c, lk, Billing.Plan(c, lk.PlanId)) }, { "referral", Referral.AdminJson(c, id) } });
         }
 
@@ -1651,7 +1688,7 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
         // Where a store stands right now: its plan, the WhatsApp service, and this month's use (for the request cards)
         static Dictionary<string, object> StoreNow(SqlConnection c, StoreInfo st)
         {
-            var u = Db.Usage(c, st.Id, Db.Month); long lim = Billing.TotalLimit(c, st);
+            var u = Db.PlanUsage(c, st.Id); long lim = Billing.TotalLimit(c, st);
             double pct = Billing.OnTrial(st) ? (Billing.TrialEnded(c, st) ? 100 : Billing.TrialUsed(c, st) * 100.0 / Math.Max(1, Billing.FreeMessages(c))) : lim > 0 ? u.Weighted * 100.0 / lim : 100;
             return new Dictionary<string, object> {
                 { "plan", st.PlanName ?? "" }, { "planEnds", st.PlanEndsAt.HasValue ? st.PlanEndsAt.Value.ToString("o") : "" }, { "planExpired", Billing.Expired(st) },

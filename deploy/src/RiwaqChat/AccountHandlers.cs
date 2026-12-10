@@ -11,7 +11,7 @@ namespace RiwaqChat
     {
         public static Dictionary<string, object> Describe(SqlConnection c, StoreInfo s)
         {
-            var u = Db.Usage(c, s.Id, Db.Month);
+            var u = Db.PlanUsage(c, s.Id);   // the plan's month: the trial's messages before it don't count
             int pct = Storage.Percent(c);
             var storage = new Dictionary<string, object> { { "percent", pct }, { "nearlyFull", pct >= 90 }, { "full", pct >= 98 } };
             if (s.IsAdmin) { storage["usedMB"] = Math.Round(Storage.UsedMB(c), 1); storage["capacityMB"] = Storage.CapacityMB; }

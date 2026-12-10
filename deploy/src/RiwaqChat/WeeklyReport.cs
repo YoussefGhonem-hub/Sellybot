@@ -177,7 +177,7 @@ namespace RiwaqChat
             }
 
             // the month and the plan (the morning summary only when something needs doing soon)
-            var u = Db.Usage(c, s.Id, Db.Month);
+            var u = Db.PlanUsage(c, s.Id);
             long chars = Scalar(c, "SELECT ISNULL(SUM(CAST(LEN(Content) AS BIGINT)),0) FROM dbo.KnowledgeItems WHERE StoreId=@s", s.Id, from);
             var uj = Billing.UsageJson(c, s, u, chars);
             double pct = Convert.ToDouble(uj["pct"]);

@@ -131,6 +131,14 @@ namespace RiwaqChat
                 sb.Append("  - ").Append(soon ? "⏳ " : "").Append("باقة «").Append(s.PlanName ?? "").Append("» ").Append(soon ? "هتخلص" : "شغالة لحد").Append(soon ? " يوم " : " ")
                   .Append(ShopRent.When(s.PlanEndsAt.Value)).Append(soon ? ": بلّغه يجددها من «💎 باقتي» قبلها عشان المساعد مايقفش: " + PlanLink : "").Append(".\n");
             }
+            if (!Billing.OnTrial(s) && Billing.Running(s))
+            {
+                // the plan's month in numbers, so سيلّي never guesses where a number comes from
+                DateTime? since; var pu = Db.PlanUsage(c, s.Id, out since); long lim = Billing.TotalLimit(c, s);
+                sb.Append("  - 📊 ردود المساعد على الباقة الشهر ده: ").Append(pu.Messages).Append(" رسالة")
+                  .Append(lim > 0 ? " (" + Math.Min(999, (int)Math.Round(pu.Weighted * 100.0 / lim)) + "% من رصيد الشهر)" : "")
+                  .Append(since.HasValue ? "، محسوبة من تفعيل الباقة " + ShopRent.When(since.Value) + "؛ رسايل التجربة المجانية قبلها مش محسوبة عليها" : "").Append(".\n");
+            }
             if (Billing.LimitReached(c, s))
                 sb.Append("  - ⚠️ رصيد ").Append(Billing.OnTrial(s) ? "الفترة التجريبية" : "الشهر").Append(" خلص: المساعد مش بيرد على حد لحد ما ")
                   .Append(Billing.OnTrial(s) ? "يشترك في باقة" : "يزوّد الرصيد أو يبدأ الشهر الجاي").Append(" من «💎 باقتي»: ").Append(PlanLink).Append("\n");

@@ -3495,12 +3495,19 @@
       // usage
       '<div class="tabpane" data-p="usage" hidden>' +
         '<div class="kpis" style="grid-template-columns:repeat(3,1fr)">' +
-          '<div class="card kpi"><span class="k-label">الاستهلاك الشهر ده</span><div class="k-val">' + p + '%</div><div class="ubar' + (p >= 85 ? " hot" : "") + '"><i data-w="' + p + '"></i></div></div>' +
-          '<div class="card kpi"><span class="k-label">رسائل الشهر ده</span><div class="k-val">' + fmt(s.messages) + '</div><div class="k-sub">' + (s.messages ? "≈ " + fmt(s.used / s.messages) + " وحدة للرسالة" : "") + '</div></div>' +
+          '<div class="card kpi"><span class="k-label">' + (s.plan ? "استهلاك الباقة الشهر ده" : "الاستهلاك الشهر ده") + '</span><div class="k-val">' + p + '%</div><div class="ubar' + (p >= 85 ? " hot" : "") + '"><i data-w="' + p + '"></i></div></div>' +
+          '<div class="card kpi"><span class="k-label">' + (s.plan ? "رسايل الباقة الشهر ده" : "رسائل الشهر ده") + '</span><div class="k-val">' + fmt(s.messages) + '</div><div class="k-sub">' + (s.messages ? "≈ " + fmt(s.used / s.messages) + " وحدة للرسالة" : "") + '</div></div>' +
           '<div class="card kpi"><span class="k-label">تكلفة Claude</span><div class="k-val">' + fmt(s.costEgp, 2) + '</div><div class="k-sub">جنيه الشهر ده</div></div></div>' +
         '<div class="calc"><div class="r"><span>حجم داتا المتجر</span><b>' + fmt(s.chars) + ' حرف</b></div><div class="r"><span>المواقع المسموحة</span><b class="ltr">' + esc(s.origins || "—") + '</b></div></div>' +
+        // the free trial in one line, then every month split into the trial's part and the plan's (the merchant only sees his plan's)
+        (d.trialUsage ? '<h3 style="margin-top:16px">🎁 التجربة المجانية</h3><div class="calc"><div class="r"><span>من ' + date(d.trialUsage.from) + (d.trialUsage.toPlan ? ' لحد تفعيل الباقة ' : ' لحد ') + date(d.trialUsage.to) + '</span><b>' +
+          fmt(d.trialUsage.messages) + ' رسالة · ' + fmt(d.trialUsage.costEgp, 2) + ' ج.م</b></div></div>' : '') +
         '<h3 style="margin-top:16px">آخر الشهور</h3><div class="list">' + (d.usage.length ? d.usage.map(function (u) {
-          return '<div class="li"><div class="grow"><div class="ttl">' + esc(u.month) + '</div><div class="meta">' + fmt(u.messages) + ' رسالة · ' + fmt(u.used) + ' وحدة</div></div><b>' + fmt(u.costEgp, 2) + ' ج.م</b></div>'; }).join("") : '<div class="empty">لسه مفيش استهلاك</div>') + '</div>' +
+          var both = u.trialMessages > 0 && u.planMessages > 0;
+          var part = u.trialMessages > 0 && !u.planMessages ? '🎁 تجربة: ' : !u.trialMessages && s.plan ? '💎 باقة: ' : '';
+          return '<div class="li"><div class="grow"><div class="ttl">' + esc(u.month) + '</div><div class="meta">' + (both
+            ? '🎁 تجربة: ' + fmt(u.trialMessages) + ' رسالة · ' + fmt(u.trialCostEgp, 2) + ' ج.م<br>💎 باقة' + (u.planFrom ? ' من ' + date(u.planFrom) : '') + ': ' + fmt(u.planMessages) + ' رسالة · ' + fmt(u.planCostEgp, 2) + ' ج.م'
+            : part + fmt(u.messages) + ' رسالة · ' + fmt(u.used) + ' وحدة') + '</div></div><b>' + fmt(u.costEgp, 2) + ' ج.م</b></div>'; }).join("") : '<div class="empty">لسه مفيش استهلاك</div>') + '</div>' +
       '</div>' +
       // history
       '<div class="tabpane" data-p="hist" hidden>' + storeHistory(d) + '</div>' +

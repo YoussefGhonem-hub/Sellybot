@@ -342,6 +342,28 @@ namespace RiwaqChat
             }
         }
 
+        // This month on the store's plan: the month's usage less what was used before the plan started this month (PlanUsageBase:
+        // the trial's messages don't count on the plan). Whatever counts against a plan's limit reads this; cost reports read Usage.
+        public static UsageInfo PlanUsage(SqlConnection c, int storeId) { DateTime? at; return PlanUsage(c, storeId, out at); }
+        public static UsageInfo PlanUsage(SqlConnection c, int storeId, out DateTime? since)
+        {
+            var u = Usage(c, storeId, Month); since = null;
+            using (var cmd = Cmd(c, "SELECT * FROM dbo.PlanUsageBase WHERE StoreId=@s AND Month=@m", "@s", storeId, "@m", Month))
+            using (var r = cmd.ExecuteReader())
+            {
+                if (!r.Read()) return u;
+                since = DateTime.SpecifyKind((DateTime)r["At"], DateTimeKind.Utc);
+                return new UsageInfo
+                {
+                    Messages = Math.Max(0, u.Messages - (int)r["Messages"]),
+                    InputTokens = Math.Max(0, u.InputTokens - (long)r["InputTokens"]),
+                    CacheReadTokens = Math.Max(0, u.CacheReadTokens - (long)r["CacheReadTokens"]),
+                    CacheWriteTokens = Math.Max(0, u.CacheWriteTokens - (long)r["CacheWriteTokens"]),
+                    OutputTokens = Math.Max(0, u.OutputTokens - (long)r["OutputTokens"]),
+                };
+            }
+        }
+
         public static void AddUsage(SqlConnection c, int storeId, int messages, long input, long cacheRead, long cacheWrite, long output)
         {
             const string sql = @"
@@ -757,6 +779,12 @@ IF OBJECT_ID('dbo.UsageDaily') IS NULL
     PRIMARY KEY (StoreId, Day));
 -- the day's cost-weighted units too (2026-11-21, «المكسب والتكلفة»: the Claude spend per day). Days before it show 0 and are estimated.
 IF COL_LENGTH('dbo.UsageDaily', 'Units') IS NULL ALTER TABLE dbo.UsageDaily ADD Units BIGINT NOT NULL CONSTRAINT DF_UsageDaily_Units DEFAULT 0;
+-- what the store had used this month when a plan started from nothing (the trial or an ended plan): the plan's month counts from
+-- there (Db.PlanUsage; the user, 2026-12-10: «لافين فاشون» saw the trial's 490 messages on his new plan)
+IF OBJECT_ID('dbo.PlanUsageBase') IS NULL
+  CREATE TABLE dbo.PlanUsageBase(StoreId INT NOT NULL REFERENCES dbo.Stores(Id) ON DELETE CASCADE, Month CHAR(7) NOT NULL,
+    Messages INT NOT NULL DEFAULT 0, InputTokens BIGINT NOT NULL DEFAULT 0, CacheReadTokens BIGINT NOT NULL DEFAULT 0, CacheWriteTokens BIGINT NOT NULL DEFAULT 0,
+    OutputTokens BIGINT NOT NULL DEFAULT 0, At DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(), PRIMARY KEY (StoreId, Month));
 -- a picture the customer sent on WhatsApp (its URL at Wapilot), for the assistant to look at (WaImages)
 IF COL_LENGTH('dbo.WaMessages', 'Media') IS NULL ALTER TABLE dbo.WaMessages ADD Media NVARCHAR(800) NULL;
 -- customers who sent «وقف» after one of Sellybot's own messages (abandoned cart, back in stock): no more of those from this store

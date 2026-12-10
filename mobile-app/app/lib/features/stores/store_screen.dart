@@ -337,25 +337,35 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
     final s = x.s, p = usePct(s);
     final usage = x.d.ls('usage');
     final origins = s.s('origins');
+    final plan = s.s('plan').isNotEmpty;
+    final trial = x.d.mOrNull('trialUsage');
     return [
       KpiGrid([
         CardBox(
           padding: const EdgeInsets.all(12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text('الاستهلاك الشهر ده', style: _muted(context, 12.5)),
+            Text(plan ? 'استهلاك الباقة الشهر ده' : 'الاستهلاك الشهر ده', style: _muted(context, 12.5)),
             const SizedBox(height: 6),
             Text(pct(p), style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: p >= 85 ? c.err : c.ink)),
             const SizedBox(height: 8),
             UsageBar(p.toDouble()),
           ]),
         ),
-        Kpi(label: 'رسائل الشهر ده', value: fmt(s.i('messages')), sub: s.i('messages') > 0 ? '≈ ${fmt(s.n('used') / s.n('messages'))} وحدة للرسالة' : null),
+        Kpi(label: plan ? 'رسايل الباقة الشهر ده' : 'رسائل الشهر ده', value: fmt(s.i('messages')), sub: s.i('messages') > 0 ? '≈ ${fmt(s.n('used') / s.n('messages'))} وحدة للرسالة' : null),
         Kpi(label: 'تكلفة Claude', value: fmt(s.n('costEgp'), 2), sub: 'جنيه الشهر ده'),
       ]),
       CalcBox([
         InfoRow('حجم داتا المتجر', value: '${fmt(s.i('chars'))} حرف', bold: true),
         InfoRow('المواقع المسموحة', child: Ltr(origins.isEmpty ? '—' : origins, align: TextAlign.end, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
       ]),
+      // the free trial in one line, then every month split into the trial's part and the plan's (the merchant only sees his plan's)
+      if (trial != null)
+        Section(title: '🎁 التجربة المجانية', children: [
+          CalcBox([
+            InfoRow('من ${date(trial.s('from'))} ${trial.b('toPlan') ? 'لحد تفعيل الباقة' : 'لحد'} ${date(trial.s('to'))}',
+                value: '${fmt(trial.i('messages'))} رسالة · ${fmt(trial.n('costEgp'), 2)} ج.م', bold: true),
+          ]),
+        ]),
       Section(
         title: 'آخر الشهور',
         children: usage.isEmpty
@@ -367,7 +377,11 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(ymName(u.s('month')), style: const TextStyle(fontWeight: FontWeight.w600)),
-                          Text('${fmt(u.i('messages'))} رسالة · ${fmt(u.n('used'))} وحدة', style: _muted(context)),
+                          if (u.i('trialMessages') > 0 && u.i('planMessages') > 0) ...[
+                            Text('🎁 تجربة: ${fmt(u.i('trialMessages'))} رسالة · ${fmt(u.n('trialCostEgp'), 2)} ج.م', style: _muted(context)),
+                            Text('💎 باقة${u.s('planFrom').isNotEmpty ? ' من ${date(u.s('planFrom'))}' : ''}: ${fmt(u.i('planMessages'))} رسالة · ${fmt(u.n('planCostEgp'), 2)} ج.م', style: _muted(context)),
+                          ] else
+                            Text('${u.i('trialMessages') > 0 ? '🎁 تجربة: ' : plan ? '💎 باقة: ' : ''}${fmt(u.i('messages'))} رسالة · ${fmt(u.n('used'))} وحدة', style: _muted(context)),
                         ]),
                       ),
                       Text('${fmt(u.n('costEgp'), 2)} ج.م', style: const TextStyle(fontWeight: FontWeight.w700)),
