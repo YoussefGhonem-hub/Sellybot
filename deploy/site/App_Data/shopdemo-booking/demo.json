@@ -1,0 +1,862 @@
+{
+ "about": "«ميعاد»'s sample store (demo-booking.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"booking\". A made-up women's salon and spa; prices are only for trying it out. Pictures: Wikimedia Commons CC0 photos (each one's page in credits; makers' marks on scissors and signs in the salon blurred). o = options (a length or a hair length with its own price), x = the template's fields (meaad.meta.json extras: dur minutes, staff names, kind, who, dd days offered, inc what's included, prep before you come), tg = tags, ask = a question the customer answers.",
+ "name": [
+  "صالون ياسمينة",
+  "Yasmina Salon"
+ ],
+ "biz": "beauty",
+ "template": "meaad",
+ "mode": "light",
+ "opts": {
+  "meaad.open": "11",
+  "meaad.close": "22",
+  "meaad.slot": "30",
+  "meaad.off": "5",
+  "meaad.ahead": 14,
+  "meaad.lead": 60,
+  "meaad.bf": "15",
+  "meaad.bt": "16"
+ },
+ "settings": {
+  "contact": {
+   "address": "القاهرة، مصر",
+   "hours": "من السبت للخميس، 11 الصبح لـ 10 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 0,
+   "freeOver": 0,
+   "days": ""
+  }
+ },
+ "about_text": [
+  "صالون وسبا للستات: شعر وضوافر وبشرة ومكياج ومساج. احجزي ميعادك وإحنا نأكده معاكي. (متجر تجريبي: الأسعار والأسماء للتجربة بس)",
+  "A women's salon and spa: hair, nails, skin, makeup and massage. Book a time and we confirm it with you. (A sample store: prices and names are only for trying it out)"
+ ],
+ "ann": [
+  "احجزي ميعادك أونلاين في دقيقة | هنأكدلك الميعاد على الواتساب | الدفع في الميعاد",
+  "Book online in a minute | We confirm on WhatsApp | Pay at your appointment"
+ ],
+ "slides": [
+  {
+   "im": "hhero",
+   "t": [
+    "وقتك ليكي، واحجزيه في دقيقة",
+    "Your time, booked in a minute"
+   ],
+   "x": [
+    "صالون ياسمينة",
+    "Yasmina Salon"
+   ],
+   "b": [
+    "احجزي ميعادك",
+    "Book your time"
+   ],
+   "l": "all"
+  },
+  {
+   "im": "hhero2",
+   "t": [
+    "ساعة هدوء في السبا",
+    "An hour of calm at the spa"
+   ],
+   "x": [
+    "مساج وحمام مغربي",
+    "Massage and a Moroccan bath"
+   ],
+   "b": [
+    "السبا",
+    "The spa"
+   ],
+   "l": "spa"
+  }
+ ],
+ "cats": [
+  {
+   "k": "hair",
+   "n": [
+    "الشعر",
+    "Hair"
+   ],
+   "d": [
+    "قص وسشوار وصبغة وعلاج للشعر.",
+    "Cuts, blow-dries, colour and hair care."
+   ],
+   "im": "cchr"
+  },
+  {
+   "k": "nails",
+   "n": [
+    "الأظافر",
+    "Nails"
+   ],
+   "d": [
+    "مانيكير وباديكير وجل.",
+    "Manicure, pedicure and gel."
+   ],
+   "im": "ccnl"
+  },
+  {
+   "k": "skin",
+   "n": [
+    "البشرة",
+    "Skin care"
+   ],
+   "d": [
+    "تنظيف بشرة وماسكات ترطيب.",
+    "Facials and hydrating masks."
+   ],
+   "im": "ccsk"
+  },
+  {
+   "k": "mkup",
+   "n": [
+    "المكياج",
+    "Makeup"
+   ],
+   "d": [
+    "مكياج سهرة ومكياج عروسة.",
+    "Evening and bridal makeup."
+   ],
+   "im": "ccmk"
+  },
+  {
+   "k": "brow",
+   "n": [
+    "الحواجب والرموش",
+    "Brows & lashes"
+   ],
+   "d": [
+    "رسم الحواجب ورفع الرموش.",
+    "Brow shaping and lash lifts."
+   ],
+   "im": "ccbr"
+  },
+  {
+   "k": "spa",
+   "n": [
+    "السبا والمساج",
+    "Spa & massage"
+   ],
+   "d": [
+    "مساج استرخاء وحمام مغربي ويوم سبا.",
+    "Relaxing massage, a hammam and a spa day."
+   ],
+   "im": "ccsp"
+  }
+ ],
+ "products": [
+  {
+   "s": "cut",
+   "c": "hair",
+   "n": [
+    "قص شعر وسشوار",
+    "Haircut & blow-dry"
+   ],
+   "pr": 350,
+   "sd": 160,
+   "age": 50,
+   "feat": true,
+   "im": [
+    "pcut"
+   ],
+   "tg": "قص, شعر, سشوار, haircut",
+   "x": {
+    "dur": 60,
+    "staff": [
+     "منى",
+     "Mona"
+    ],
+    "kind": "hair",
+    "who": "w",
+    "inc": [
+     "غسيل، قص حسب شكل وشك، سشوار",
+     "Wash, a cut that suits your face, blow-dry"
+    ],
+    "prep": [
+     "لو معاكي صورة للقصة اللي عايزاها ابعتيها أو وريهالنا.",
+     "If you have a picture of the cut you'd like, bring it or send it."
+    ]
+   },
+   "d": [
+    "قصة شعر بتتعمل على مقاس وشك وطبيعة شعرك، ومعاها غسيل وسشوار.",
+    "A haircut made for your face and your hair, with a wash and a blow-dry."
+   ]
+  },
+  {
+   "s": "blow",
+   "c": "hair",
+   "n": [
+    "سشوار ويفي",
+    "Wavy blow-dry"
+   ],
+   "pr": 250,
+   "sd": 120,
+   "age": 44,
+   "im": [
+    "pblow"
+   ],
+   "tg": "سشوار, ويفي, blow dry",
+   "x": {
+    "dur": 45,
+    "staff": [
+     "منى، ياسمين",
+     "Mona, Yasmin"
+    ],
+    "kind": "hair",
+    "who": "w",
+    "inc": [
+     "غسيل، سيروم حماية من الحرارة، سشوار ويفي",
+     "Wash, heat-protect serum, wavy blow-dry"
+    ]
+   },
+   "d": [
+    "سشوار ويفي ناعم بيعيش معاكي لحد آخر اليوم.",
+    "A soft wavy blow-dry that lasts the day."
+   ]
+  },
+  {
+   "s": "dye",
+   "c": "hair",
+   "n": [
+    "صبغة شعر كاملة",
+    "Full hair colour"
+   ],
+   "pr": 900,
+   "sd": 90,
+   "age": 38,
+   "im": [
+    "pdye"
+   ],
+   "tg": "صبغة, لون, hair colour",
+   "o": [
+    {
+     "n": [
+      "طول الشعر",
+      "Hair length"
+     ],
+     "v": [
+      [
+       "قصير",
+       "Short"
+      ],
+      [
+       "متوسط",
+       "Medium"
+      ],
+      [
+       "طويل",
+       "Long"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    900,
+    1100,
+    1350
+   ],
+   "x": {
+    "dur": 120,
+    "staff": [
+     "منى",
+     "Mona"
+    ],
+    "kind": "hair",
+    "who": "w",
+    "inc": [
+     "استشارة اللون، صبغة من الجدور للأطراف، غسيل وسشوار",
+     "Colour advice, roots to ends, wash and blow-dry"
+    ],
+    "prep": [
+     "بلاش تغسلي شعرك يوم الميعاد.",
+     "Please don't wash your hair on the day."
+    ]
+   },
+   "d": [
+    "صبغة كاملة باللون اللي تختاريه مع منى، والسعر على حسب طول الشعر.",
+    "A full colour you choose with Mona; the price depends on the hair's length."
+   ]
+  },
+  {
+   "s": "hilite",
+   "c": "hair",
+   "n": [
+    "هايلايت",
+    "Highlights"
+   ],
+   "pr": 1400,
+   "old": 1600,
+   "sd": 60,
+   "age": 6,
+   "im": [
+    "philite"
+   ],
+   "tg": "هايلايت, ميش, highlights",
+   "x": {
+    "dur": 150,
+    "staff": [
+     "منى",
+     "Mona"
+    ],
+    "kind": "hair",
+    "who": "w",
+    "inc": [
+     "خصل فاتحة، تونر، غسيل وسشوار",
+     "Light strands, toner, wash and blow-dry"
+    ]
+   },
+   "d": [
+    "خصل فاتحة بتنوّر الشعر من غير ما تغيّر لونه كله.",
+    "Light strands that brighten the hair without changing all of it."
+   ]
+  },
+  {
+   "s": "hcare",
+   "c": "hair",
+   "n": [
+    "حمام كريم وعلاج للشعر",
+    "Hair mask treatment"
+   ],
+   "pr": 450,
+   "sd": 75,
+   "age": 30,
+   "im": [
+    "phcare"
+   ],
+   "tg": "حمام كريم, علاج, ماسك شعر",
+   "x": {
+    "dur": 60,
+    "staff": [
+     "منى، هبة",
+     "Mona, Heba"
+    ],
+    "kind": "hair",
+    "who": "w",
+    "inc": [
+     "غسيل، ماسك مغذّي ببخار، سشوار خفيف",
+     "Wash, a nourishing mask with steam, a light blow-dry"
+    ]
+   },
+   "d": [
+    "ماسك مغذّي بالبخار للشعر الجاف والمتقصف.",
+    "A nourishing steam mask for dry, split hair."
+   ]
+  },
+  {
+   "s": "mani",
+   "c": "nails",
+   "n": [
+    "مانيكير",
+    "Manicure"
+   ],
+   "pr": 200,
+   "sd": 140,
+   "age": 40,
+   "im": [
+    "pmani"
+   ],
+   "tg": "مانيكير, ضوافر, manicure",
+   "x": {
+    "dur": 45,
+    "staff": [
+     "سارة",
+     "Sara"
+    ],
+    "kind": "nails",
+    "who": "w",
+    "inc": [
+     "تنضيف وبرد، جلد، ترطيب، طلاء عادي",
+     "Clean and shape, cuticles, moisturise, regular polish"
+    ]
+   },
+   "d": [
+    "مانيكير كامل بالطلاء اللي تختاريه.",
+    "A full manicure with the polish you pick."
+   ]
+  },
+  {
+   "s": "pedi",
+   "c": "nails",
+   "n": [
+    "باديكير",
+    "Pedicure"
+   ],
+   "pr": 250,
+   "sd": 110,
+   "age": 40,
+   "im": [
+    "ppedi"
+   ],
+   "tg": "باديكير, رجلين, pedicure",
+   "x": {
+    "dur": 60,
+    "staff": [
+     "سارة",
+     "Sara"
+    ],
+    "kind": "nails",
+    "who": "w",
+    "inc": [
+     "حمام رجلين دافي، تقشير، برد وجلد، طلاء",
+     "Warm foot bath, scrub, shape and cuticles, polish"
+    ]
+   },
+   "d": [
+    "باديكير مريح بحمام دافي وتقشير وطلاء.",
+    "A relaxing pedicure with a warm bath, a scrub and polish."
+   ]
+  },
+  {
+   "s": "gel",
+   "c": "nails",
+   "n": [
+    "جل أظافر",
+    "Gel nails"
+   ],
+   "pr": 350,
+   "sd": 95,
+   "age": 4,
+   "im": [
+    "pgel"
+   ],
+   "tg": "جل, ضوافر, gel",
+   "x": {
+    "dur": 75,
+    "staff": [
+     "سارة",
+     "Sara"
+    ],
+    "kind": "nails",
+    "who": "w",
+    "inc": [
+     "تحضير، جل بلون واحد، تلميع",
+     "Prep, one-colour gel, top coat"
+    ]
+   },
+   "d": [
+    "جل بيعيش أسابيع من غير ما يتقشّر.",
+    "Gel that lasts for weeks without chipping."
+   ]
+  },
+  {
+   "s": "manipedi",
+   "c": "nails",
+   "n": [
+    "مانيكير وباديكير",
+    "Manicure & pedicure"
+   ],
+   "pr": 400,
+   "old": 450,
+   "sd": 130,
+   "age": 20,
+   "feat": true,
+   "im": [
+    "pmanipedi"
+   ],
+   "tg": "مانيكير, باديكير",
+   "x": {
+    "dur": 100,
+    "staff": [
+     "سارة",
+     "Sara"
+    ],
+    "kind": "nails",
+    "who": "w",
+    "inc": [
+     "مانيكير كامل، باديكير كامل، طلاء",
+     "Full manicure, full pedicure, polish"
+    ]
+   },
+   "d": [
+    "الاتنين مع بعض بسعر أقل.",
+    "Both together for less."
+   ]
+  },
+  {
+   "s": "facial",
+   "c": "skin",
+   "n": [
+    "تنظيف بشرة عميق",
+    "Deep facial"
+   ],
+   "pr": 600,
+   "sd": 100,
+   "age": 35,
+   "feat": true,
+   "im": [
+    "pfacial"
+   ],
+   "tg": "تنظيف بشرة, فيشال, facial",
+   "x": {
+    "dur": 75,
+    "staff": [
+     "سارة، هبة",
+     "Sara, Heba"
+    ],
+    "kind": "skin",
+    "who": "w",
+    "inc": [
+     "تنضيف، بخار، تقشير لطيف، ماسك، كريم ترطيب",
+     "Cleanse, steam, gentle scrub, mask, moisturiser"
+    ],
+    "prep": [
+     "تعالي من غير مكياج لو تقدري.",
+     "Come without makeup if you can."
+    ]
+   },
+   "d": [
+    "تنظيف بشرة هادي بيسيب الوش منتعش وناعم.",
+    "A calm facial that leaves the face fresh and soft."
+   ]
+  },
+  {
+   "s": "mask",
+   "c": "skin",
+   "n": [
+    "ماسك ترطيب",
+    "Hydrating mask"
+   ],
+   "pr": 300,
+   "sd": 70,
+   "age": 28,
+   "im": [
+    "pmask"
+   ],
+   "tg": "ماسك, ترطيب, mask",
+   "x": {
+    "dur": 40,
+    "staff": [
+     "هبة",
+     "Heba"
+    ],
+    "kind": "skin",
+    "who": "w",
+    "inc": [
+     "تنضيف خفيف، ماسك ترطيب، ماسك للعين",
+     "Light cleanse, hydrating mask, eye pads"
+    ]
+   },
+   "d": [
+    "ماسك سريع للترطيب قبل مناسبة أو بعد يوم طويل.",
+    "A quick hydrating mask before an occasion or after a long day."
+   ]
+  },
+  {
+   "s": "mkup",
+   "c": "mkup",
+   "n": [
+    "مكياج سهرة",
+    "Evening makeup"
+   ],
+   "pr": 700,
+   "sd": 85,
+   "age": 25,
+   "im": [
+    "pmkup"
+   ],
+   "tg": "مكياج, سهرة, makeup",
+   "x": {
+    "dur": 60,
+    "staff": [
+     "ياسمين",
+     "Yasmin"
+    ],
+    "kind": "makeup",
+    "who": "w",
+    "inc": [
+     "تحضير البشرة، مكياج كامل، رموش",
+     "Skin prep, full makeup, lashes"
+    ],
+    "prep": [
+     "قوليلنا لون فستانك والمناسبة.",
+     "Tell us your dress colour and the occasion."
+    ]
+   },
+   "d": [
+    "مكياج سهرة على ذوقك ولون فستانك.",
+    "Evening makeup to your taste and your dress."
+   ]
+  },
+  {
+   "s": "bride",
+   "c": "mkup",
+   "n": [
+    "مكياج عروسة",
+    "Bridal makeup"
+   ],
+   "pr": 3500,
+   "sd": 30,
+   "age": 22,
+   "feat": true,
+   "im": [
+    "pbride"
+   ],
+   "tg": "عروسة, فرح, bridal",
+   "ask": [
+    {
+     "k": "text",
+     "n": [
+      "ميعاد الفرح أو المناسبة",
+      "The wedding or event date"
+     ],
+     "req": true,
+     "max": 40
+    }
+   ],
+   "x": {
+    "dur": 150,
+    "staff": [
+     "ياسمين",
+     "Yasmin"
+    ],
+    "kind": "makeup",
+    "who": "w",
+    "inc": [
+     "تجربة قبلها بأسبوع، مكياج العروسة، رموش، تثبيت",
+     "A trial a week before, bridal makeup, lashes, setting"
+    ],
+    "prep": [
+     "الميعاد ده لتجربة المكياج. يوم الفرح بنتفق عليه على الواتساب.",
+     "This time is for the trial. The wedding day we arrange on WhatsApp."
+    ]
+   },
+   "d": [
+    "مكياج العروسة مع ياسمين، والميعاد اللي بتختاريه هنا لتجربة المكياج.",
+    "Bridal makeup with Yasmin; the time you pick here is for the trial."
+   ]
+  },
+  {
+   "s": "brow",
+   "c": "brow",
+   "n": [
+    "رسم حواجب بالخيط",
+    "Brow shaping"
+   ],
+   "pr": 80,
+   "sd": 150,
+   "age": 48,
+   "im": [
+    "pbrow"
+   ],
+   "tg": "حواجب, فتلة, brows",
+   "x": {
+    "dur": 20,
+    "staff": [
+     "ياسمين، سارة",
+     "Yasmin, Sara"
+    ],
+    "kind": "brows",
+    "who": "w",
+    "inc": [
+     "رسم الحواجب بالخيط، جل تهدئة",
+     "Threading, a soothing gel"
+    ]
+   },
+   "d": [
+    "رسم حواجب بالخيط على شكل وشك.",
+    "Brow threading shaped to your face."
+   ]
+  },
+  {
+   "s": "lash",
+   "c": "brow",
+   "n": [
+    "رفع الرموش",
+    "Lash lift"
+   ],
+   "pr": 450,
+   "sd": 55,
+   "age": 3,
+   "im": [
+    "plash"
+   ],
+   "tg": "رموش, ليفت, lash lift",
+   "x": {
+    "dur": 60,
+    "staff": [
+     "ياسمين",
+     "Yasmin"
+    ],
+    "kind": "brows",
+    "who": "w",
+    "inc": [
+     "رفع الرموش، صبغة خفيفة، سيروم",
+     "Lift, a light tint, serum"
+    ],
+    "prep": [
+     "تعالي من غير ماسكرا.",
+     "Come without mascara."
+    ]
+   },
+   "d": [
+    "رموشك الطبيعية مرفوعة لأسابيع من غير رموش صناعي.",
+    "Your own lashes lifted for weeks, no extensions."
+   ]
+  },
+  {
+   "s": "massage",
+   "c": "spa",
+   "n": [
+    "مساج استرخاء",
+    "Relaxing massage"
+   ],
+   "pr": 350,
+   "sd": 120,
+   "age": 36,
+   "feat": true,
+   "im": [
+    "pmassage"
+   ],
+   "tg": "مساج, استرخاء, massage",
+   "o": [
+    {
+     "n": [
+      "المدة",
+      "Length"
+     ],
+     "v": [
+      [
+       "30 دقيقة",
+       "30 min"
+      ],
+      [
+       "ساعة",
+       "1 hour"
+      ],
+      [
+       "ساعة ونص",
+       "90 min"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    350,
+    600,
+    850
+   ],
+   "x": {
+    "staff": [
+     "هبة",
+     "Heba"
+    ],
+    "kind": "spa",
+    "who": "w",
+    "inc": [
+     "زيوت دافية، موسيقى هادية، شاي بعدها",
+     "Warm oils, calm music, tea after"
+    ]
+   },
+   "d": [
+    "مساج هادي للضهر والكتاف بزيوت دافية. اختاري المدة اللي تناسبك.",
+    "A calm back and shoulder massage with warm oils. Pick the length."
+   ]
+  },
+  {
+   "s": "hammam",
+   "c": "spa",
+   "n": [
+    "حمام مغربي",
+    "Moroccan bath"
+   ],
+   "pr": 650,
+   "sd": 80,
+   "age": 33,
+   "im": [
+    "phammam"
+   ],
+   "tg": "حمام مغربي, سبا, hammam",
+   "x": {
+    "dur": 90,
+    "staff": [
+     "هبة",
+     "Heba"
+    ],
+    "kind": "spa",
+    "who": "w",
+    "inc": [
+     "بخار، صابون مغربي، تقشير بالكيس، ماسك طين، ترطيب",
+     "Steam, black soap, a scrub, a clay mask, moisturiser"
+    ],
+    "prep": [
+     "هاتي هدوم مريحة. الفوط والروب عندنا.",
+     "Bring comfy clothes. Towels and robes are here."
+    ]
+   },
+   "d": [
+    "حمام مغربي كامل بالبخار والتقشير.",
+    "A full Moroccan bath with steam and a scrub."
+   ]
+  },
+  {
+   "s": "spa",
+   "c": "spa",
+   "n": [
+    "يوم سبا",
+    "Spa day"
+   ],
+   "pr": 1900,
+   "old": 2200,
+   "sd": 40,
+   "age": 12,
+   "im": [
+    "pspa"
+   ],
+   "tg": "سبا, يوم راحة, spa day",
+   "x": {
+    "dur": 240,
+    "staff": [
+     "هبة، سارة",
+     "Heba, Sara"
+    ],
+    "kind": "spa",
+    "who": "w",
+    "dd": [
+     "0",
+     "1",
+     "2",
+     "3"
+    ],
+    "inc": [
+     "حمام مغربي، مساج ساعة، تنظيف بشرة، مانيكير، غدا خفيف",
+     "Moroccan bath, a 1-hour massage, a facial, a manicure, a light lunch"
+    ]
+   },
+   "d": [
+    "يوم كامل ليكي: حمام ومساج وبشرة وضوافر. متاح من الحد للأربع.",
+    "A whole day for you: bath, massage, skin and nails. Sunday to Wednesday."
+   ]
+  }
+ ],
+ "credits": {
+  "pcut": "cc0 https://commons.wikimedia.org/wiki/File:Various_professional_haircutting_scissors_from_different_companies,_some_hand-forged_like_a_Samurai_sword_and_costing_up_to_about_2.000_USD.jpg",
+  "pblow": "cc0 https://commons.wikimedia.org/wiki/File:Fashion_stylists_-_Jorj_Barber_-_Mashhad_City_-_Iran_Country_14.jpg",
+  "pdye": "cc0 https://commons.wikimedia.org/wiki/File:Hair_coloring,_Barbershop_In_Iran,_Mashhad,_Jorj_Barber_shop,_Canon_Phot,_Mostafa_Meraji_06.jpg",
+  "philite": "cc0 https://commons.wikimedia.org/wiki/File:Hair_coloring,_Barbershop_From_Iran_10.jpg",
+  "phcare": "cc0 https://commons.wikimedia.org/wiki/File:Woman_red_hair_looking_at_sky_(Unsplash).jpg",
+  "pmani": "cc0 https://commons.wikimedia.org/wiki/File:Nail-art-in-progress-by-diamond-nails.jpg",
+  "ppedi": "cc0 https://commons.wikimedia.org/wiki/File:Toes_feet_1.jpg",
+  "pgel": "cc0 https://commons.wikimedia.org/wiki/File:Palette_de_vernis_%C3%A0_ongles.jpg",
+  "pmanipedi": "cc0 https://commons.wikimedia.org/wiki/File:Crossed_hands_(Unsplash).jpg",
+  "pfacial": "cc0 https://commons.wikimedia.org/wiki/File:MASAJE_FACIAL.jpg",
+  "pmask": "cc0 https://commons.wikimedia.org/wiki/File:SPA_SKIN_CARE.jpg",
+  "pmkup": "cc0 https://commons.wikimedia.org/wiki/File:Makeup_brushes_and_eyeshadows_(Unsplash).jpg",
+  "pbride": "cc0 https://commons.wikimedia.org/wiki/File:06_(Unsplash).jpg",
+  "pbrow": "cc0 https://commons.wikimedia.org/wiki/File:%D9%85%DB%8C%DA%A9%D8%B1%D9%88%D8%A8%D9%84%DB%8C%D8%AF%DB%8C%D9%86%DA%AF_%D8%A7%D8%A8%D8%B1%D9%88_%D8%B4%D8%B1%DB%8C%D9%81%DB%8C.jpg",
+  "plash": "cc0 https://commons.wikimedia.org/wiki/File:Human_eye_1.jpg",
+  "pmassage": "cc0 https://commons.wikimedia.org/wiki/File:Shiatsu.jpg",
+  "phammam": "cc0 https://commons.wikimedia.org/wiki/File:Vakil_Bathhouse_in_Shiraz_Fars_Province_Iran_Mustafa_Meraji_2009_13.jpg",
+  "pspa": "cc0 https://commons.wikimedia.org/wiki/File:Pexels-pixabay-206299.jpg",
+  "cchr": "cc0 https://commons.wikimedia.org/wiki/File:Hair_salon_-_Arlington,_MA.jpg",
+  "ccnl": "cc0 https://commons.wikimedia.org/wiki/File:Flowers_on_Fingers_(Unsplash).jpg",
+  "ccsk": "cc0 https://commons.wikimedia.org/wiki/File:MASAJE_FACIAL.jpg",
+  "ccmk": "cc0 https://commons.wikimedia.org/wiki/File:Makeup_brushes_(35675834556).jpg",
+  "ccbr": "cc0 https://commons.wikimedia.org/wiki/File:A_woman_wearing_Eye_Shadow.jpg",
+  "ccsp": "cc0 https://commons.wikimedia.org/wiki/File:Shiatsu.jpg",
+  "hhero": "cc0 https://commons.wikimedia.org/wiki/File:Hair_salon_-_Arlington,_MA.jpg",
+  "hmhero": "cc0 https://commons.wikimedia.org/wiki/File:Hair_salon_-_Arlington,_MA.jpg",
+  "hhero2": "cc0 https://commons.wikimedia.org/wiki/File:Cooking_pebbles_for_heat_dissipation.jpg",
+  "hmhero2": "cc0 https://commons.wikimedia.org/wiki/File:Cooking_pebbles_for_heat_dissipation.jpg"
+ }
+}

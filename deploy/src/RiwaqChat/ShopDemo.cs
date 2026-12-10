@@ -56,6 +56,8 @@ namespace RiwaqChat
             new Kit { Key = "fitness", Slug = "demo-fitness", StoreSlug = "sellystore-demo-fitness", Email = "shopdemo-fitness@sellybot.online", Dir = "shopdemo-fitness", HashKey = "ShopDemoHashFitness" },
             // «دهب ستّي»: gold and silver by the gram (rings, chains, bangles, earrings) and a few accessories for «عيار»; "gold" = the gram prices that price it (CC0/PD photos from Wikimedia Commons, C:/sellystore-work/eyar-demo)
             new Kit { Key = "gold", Slug = "demo-gold", StoreSlug = "sellystore-demo-gold", Email = "shopdemo-gold@sellybot.online", Dir = "shopdemo-gold", HashKey = "ShopDemoHashGold" },
+            // «صالون ياسمينة»: a women's salon and spa (hair, nails, skin, makeup, brows, massage) for «ميعاد»: services booked by day and time (CC0 photos from Wikimedia Commons, C:/sellystore-work/meaad-demo)
+            new Kit { Key = "booking", Slug = "demo-booking", StoreSlug = "sellystore-demo-booking", Email = "shopdemo-booking@sellybot.online", Dir = "shopdemo-booking", HashKey = "ShopDemoHashBooking" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 
