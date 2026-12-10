@@ -1,0 +1,2037 @@
+{
+ "about": "«لياقة»'s sample store (demo-fitness.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"fitness\". Pictures: the tubs, jars, the pouch, shakers and mats are our own drawings with no maker or words; the rest are Wikimedia Commons CC0 photos (each one's page in credits; printed marks blurred). Prices in EGP. o = options (cio: the option whose values have their own picture by ci, vpo: the option whose values set the price by vp), x = the template's fields (leyaqa.meta.json extras: kind, g1/goal, sz/serv, unit, kcal/prot/carb/sug/fat, nf, ing, use, warn, wt, mat, dim, made), tg = tags. packs = «بكدج» offers (the stacks), tiers = «كل ما تزوّد الكمية» (qty) offers: t = [pieces, % off]; the server charges both.",
+ "name": [
+  "فورمة",
+  "Forma"
+ ],
+ "biz": "other",
+ "template": "leyaqa",
+ "mode": "light",
+ "opts": {
+  "leyaqa.goal": true,
+  "leyaqa.serving": true,
+  "leyaqa.days": true,
+  "leyaqa.nf": true,
+  "leyaqa.stacks": true,
+  "leyaqa.tiers": true,
+  "leyaqa.flav": true,
+  "leyaqa.types": true,
+  "leyaqa.marquee": true
+ },
+ "settings": {
+  "contact": {
+   "address": "المهندسين، الجيزة",
+   "hours": "كل يوم من 11 الصبح لـ 11 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 60,
+   "freeOver": 2000,
+   "days": "1-3"
+  },
+  "order": {
+   "maxQty": 50
+  }
+ },
+ "about_text": [
+  "«فورمة» متجر تجريبي من Sellybot للمكملات وأدوات الجيم، عشان تشوف شكل قالب «لياقة» قبل ما تختاره. الطلب هنا مش بيتسجّل.",
+  "Forma is a sample supplements and gym-gear store by Sellybot, so you can see the Leyaqa template before you choose it. Orders here aren't kept."
+ ],
+ "ann": [
+  "شحن مجاني من 2000 ج.م | ستاكات بسعر أقل من القطع لوحدها | الدفع عند الاستلام",
+  "Free delivery over EGP 2,000 | Stacks for less than the pieces alone | Cash on delivery"
+ ],
+ "slides": [
+  {
+   "im": "hhero",
+   "t": [
+    "جهّز نفسك للتمرينة الجاية",
+    "Ready for your next session"
+   ],
+   "x": [
+    "مكملات وأدوات جيم",
+    "Supplements & gym gear"
+   ],
+   "b": [
+    "اتسوّق دلوقتي",
+    "Shop now"
+   ],
+   "l": ""
+  },
+  {
+   "im": "hhero2",
+   "t": [
+    "من 2 لـ 20 كيلو",
+    "From 2 to 20 kg"
+   ],
+   "x": [
+    "دمبلز وكيتل بيل",
+    "Dumbbells & kettlebells"
+   ],
+   "b": [
+    "أدوات الجيم",
+    "Gym gear"
+   ],
+   "l": "gear"
+  }
+ ],
+ "cats": [
+  {
+   "k": "prot",
+   "n": [
+    "بروتين",
+    "Protein"
+   ],
+   "d": [
+    "واي أيزوليت وكونسنتريت وكازين وبروتين نباتي، بنكهات وأحجام.",
+    "Whey isolate and concentrate, casein and plant protein, in flavours and sizes."
+   ],
+   "im": "cprot"
+  },
+  {
+   "k": "food",
+   "n": [
+    "ماس وأكل صحي",
+    "Mass & healthy food"
+   ],
+   "d": [
+    "ماس جينر، شوفان، زبدة فول سوداني وبارات.",
+    "Mass gainer, oats, peanut butter and bars."
+   ],
+   "im": "cfood"
+  },
+  {
+   "k": "perf",
+   "n": [
+    "كرياتين وأداء",
+    "Creatine & performance"
+   ],
+   "d": [
+    "كرياتين، بري ورك آوت، أمينو وإلكتروليت.",
+    "Creatine, pre-workout, aminos and electrolytes."
+   ],
+   "im": "cperf"
+  },
+  {
+   "k": "vit",
+   "n": [
+    "فيتامينات ومعادن",
+    "Vitamins & minerals"
+   ],
+   "d": [
+    "ملتي فيتامين، أوميجا 3، فيتامين د3 وماغنسيوم.",
+    "Multivitamin, omega-3, vitamin D3 and magnesium."
+   ],
+   "im": "cvit"
+  },
+  {
+   "k": "gear",
+   "n": [
+    "أدوات الجيم",
+    "Gym gear"
+   ],
+   "d": [
+    "دمبلز وكيتل بيل ومات وحبل نط وشيكر وشنطة.",
+    "Dumbbells, kettlebells, mats, ropes, shakers and a bag."
+   ],
+   "im": "cgear"
+  }
+ ],
+ "products": [
+  {
+   "s": "whey-isolate",
+   "c": "prot",
+   "n": [
+    "واي بروتين أيزوليت",
+    "Whey protein isolate"
+   ],
+   "pr": 2450,
+   "sd": 310,
+   "age": 30,
+   "feat": true,
+   "stock": 40,
+   "tg": "واي, بروتين, ايزوليت, whey",
+   "o": [
+    {
+     "n": [
+      "النكهة",
+      "Flavour"
+     ],
+     "v": [
+      [
+       "فانيليا",
+       "Vanilla"
+      ],
+      [
+       "شوكولاتة",
+       "Chocolate"
+      ],
+      [
+       "فراولة",
+       "Strawberry"
+      ],
+      [
+       "كوكيز آند كريم",
+       "Cookies & cream"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "1 كجم",
+       "1 kg"
+      ],
+      [
+       "2 كجم",
+       "2 kg"
+      ]
+     ]
+    }
+   ],
+   "cio": 0,
+   "ci": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "vpo": 1,
+   "vp": [
+    2450,
+    4600
+   ],
+   "im": [
+    "piso-van",
+    "piso-choc",
+    "piso-straw",
+    "piso-cook"
+   ],
+   "x": {
+    "kind": "protein",
+    "g1": "cut",
+    "goal": [
+     "bulk",
+     "fit"
+    ],
+    "sz": 30,
+    "unit": "scoop",
+    "kcal": 110,
+    "prot": 25,
+    "carb": 2,
+    "sug": 1,
+    "fat": 0.5,
+    "nf": [
+     "أحماض أمينية متفرعة (BCAA): 5.5 جم\nصوديوم: 60 مجم",
+     "BCAA: 5.5 g\nSodium: 60 mg"
+    ],
+    "ing": [
+     "واي بروتين معزول، نكهة، كاكاو (في الشوكولاتة)، محلي سكرالوز، ليسيثين الصويا.",
+     "Whey protein isolate, flavouring, cocoa (chocolate), sucralose, soy lecithin."
+    ],
+    "use": [
+     "سكوب واحد (30 جم) على 250 مل مية أو لبن، بعد التمرين أو بين الوجبات.",
+     "One scoop (30 g) in 250 ml of water or milk, after training or between meals."
+    ],
+    "warn": [
+     "مكمل غذائي، مش بديل عن الأكل المتنوع. الحوامل والمرضعات واللي عندهم أي مشكلة صحية: اسألوا الدكتور الأول. بعيد عن متناول الأطفال.",
+     "A food supplement, not a substitute for a varied diet. Pregnant or nursing, or with any health condition: ask your doctor first. Keep out of children's reach."
+    ],
+    "made": [
+     "الولايات المتحدة",
+     "USA"
+    ]
+   },
+   "d": [
+    "واي بروتين معزول بنسبة دهون وسكر قليلة جدًا، بيدوب بسرعة في المية من غير كتل.\n- 25 جم بروتين في السكوب\n- 4 نكهات، 1 أو 2 كيلو\n- اختيار الناس في التنشيف",
+    "A whey protein isolate with very little fat or sugar that mixes fast in water without lumps.\n- 25 g of protein a scoop\n- 4 flavours, 1 or 2 kg\n- A favourite while cutting"
+   ]
+  },
+  {
+   "s": "whey-protein",
+   "c": "prot",
+   "n": [
+    "واي بروتين",
+    "Whey protein"
+   ],
+   "pr": 1750,
+   "old": 1950,
+   "sd": 420,
+   "age": 60,
+   "feat": true,
+   "stock": 60,
+   "tg": "واي, بروتين, whey",
+   "o": [
+    {
+     "n": [
+      "النكهة",
+      "Flavour"
+     ],
+     "v": [
+      [
+       "شوكولاتة",
+       "Chocolate"
+      ],
+      [
+       "فانيليا",
+       "Vanilla"
+      ],
+      [
+       "كراميل",
+       "Caramel"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "908 جم",
+       "908 g"
+      ],
+      [
+       "2.27 كجم",
+       "2.27 kg"
+      ]
+     ]
+    }
+   ],
+   "cio": 0,
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "vpo": 1,
+   "vp": [
+    1750,
+    3900
+   ],
+   "im": [
+    "pwhey-choc",
+    "pwhey-van",
+    "pwhey-caram"
+   ],
+   "x": {
+    "kind": "protein",
+    "g1": "bulk",
+    "goal": [
+     "fit",
+     "cut"
+    ],
+    "sz": 32,
+    "unit": "scoop",
+    "kcal": 130,
+    "prot": 24,
+    "carb": 3,
+    "sug": 2,
+    "fat": 2,
+    "ing": [
+     "واي بروتين مركّز، واي بروتين معزول، كاكاو، نكهة، محلي سكرالوز، ليسيثين الصويا.",
+     "Whey protein concentrate, whey isolate, cocoa, flavouring, sucralose, soy lecithin."
+    ],
+    "use": [
+     "سكوب واحد (32 جم) على 250 مل لبن أو مية.",
+     "One scoop (32 g) in 250 ml of milk or water."
+    ],
+    "warn": [
+     "مكمل غذائي، مش بديل عن الأكل المتنوع. الحوامل والمرضعات واللي عندهم أي مشكلة صحية: اسألوا الدكتور الأول. بعيد عن متناول الأطفال.",
+     "A food supplement, not a substitute for a varied diet. Pregnant or nursing, or with any health condition: ask your doctor first. Keep out of children's reach."
+    ],
+    "made": [
+     "الولايات المتحدة",
+     "USA"
+    ]
+   },
+   "d": [
+    "واي بروتين للاستخدام اليومي بطعم حلو وقوام كريمي في اللبن.\n- 24 جم بروتين في السكوب\n- 3 نكهات، 908 جم أو 2.27 كيلو",
+    "An everyday whey with a sweet taste and a creamy feel in milk.\n- 24 g of protein a scoop\n- 3 flavours, 908 g or 2.27 kg"
+   ]
+  },
+  {
+   "s": "casein",
+   "c": "prot",
+   "n": [
+    "كازين بروتين",
+    "Casein protein"
+   ],
+   "pr": 2300,
+   "sd": 95,
+   "age": 25,
+   "stock": 18,
+   "tg": "كازين, بروتين",
+   "o": [
+    {
+     "n": [
+      "النكهة",
+      "Flavour"
+     ],
+     "v": [
+      [
+       "شوكولاتة",
+       "Chocolate"
+      ],
+      [
+       "فانيليا",
+       "Vanilla"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1
+   ],
+   "cio": 0,
+   "im": [
+    "pcasein-choc",
+    "pcasein-van"
+   ],
+   "x": {
+    "kind": "protein",
+    "g1": "bulk",
+    "goal": [
+     "health"
+    ],
+    "sz": 34,
+    "serv": 29,
+    "unit": "scoop",
+    "kcal": 120,
+    "prot": 24,
+    "carb": 4,
+    "sug": 1,
+    "fat": 1,
+    "ing": [
+     "كازين ميسيلار، كاكاو، نكهة، محلي سكرالوز.",
+     "Micellar casein, cocoa, flavouring, sucralose."
+    ],
+    "use": [
+     "سكوب على 300 مل لبن، قبل النوم أو بين الوجبات. قوامه أتقل من الواي.",
+     "A scoop in 300 ml of milk, before bed or between meals. It's thicker than whey."
+    ],
+    "warn": [
+     "مكمل غذائي، مش بديل عن الأكل المتنوع. الحوامل والمرضعات واللي عندهم أي مشكلة صحية: اسألوا الدكتور الأول. بعيد عن متناول الأطفال.",
+     "A food supplement, not a substitute for a varied diet. Pregnant or nursing, or with any health condition: ask your doctor first. Keep out of children's reach."
+    ],
+    "made": [
+     "ألمانيا",
+     "Germany"
+    ]
+   },
+   "d": [
+    "كازين ميسيلار قوامه تقيل زي الميلك شيك، بيتشرب قبل النوم أو بين الوجبات. عبوة 1 كيلو.",
+    "Micellar casein, thick like a milkshake, for before bed or between meals. A 1 kg tub."
+   ]
+  },
+  {
+   "s": "plant-protein",
+   "c": "prot",
+   "n": [
+    "بروتين نباتي (بسلة ورز)",
+    "Plant protein (pea & rice)"
+   ],
+   "pr": 1600,
+   "sd": 60,
+   "age": 8,
+   "stock": 15,
+   "tg": "نباتي, فيجان, vegan",
+   "o": [
+    {
+     "n": [
+      "النكهة",
+      "Flavour"
+     ],
+     "v": [
+      [
+       "من غير نكهة",
+       "Unflavoured"
+      ],
+      [
+       "شوكولاتة",
+       "Chocolate"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1
+   ],
+   "cio": 0,
+   "im": [
+    "pvegan-plain",
+    "pvegan-choc"
+   ],
+   "x": {
+    "kind": "protein",
+    "g1": "health",
+    "goal": [
+     "fit"
+    ],
+    "sz": 30,
+    "serv": 33,
+    "unit": "scoop",
+    "kcal": 115,
+    "prot": 21,
+    "carb": 3,
+    "sug": 0.5,
+    "fat": 2,
+    "ing": [
+     "بروتين بسلة معزول، بروتين رز بني، كاكاو (في الشوكولاتة)، ملح، ستيفيا.",
+     "Pea protein isolate, brown rice protein, cocoa (chocolate), salt, stevia."
+    ],
+    "use": [
+     "سكوب على 300 مل مية أو لبن نباتي، أو في السموذي.",
+     "A scoop in 300 ml of water or plant milk, or in a smoothie."
+    ],
+    "warn": [
+     "مكمل غذائي، مش بديل عن الأكل المتنوع. الحوامل والمرضعات واللي عندهم أي مشكلة صحية: اسألوا الدكتور الأول. بعيد عن متناول الأطفال.",
+     "A food supplement, not a substitute for a varied diet. Pregnant or nursing, or with any health condition: ask your doctor first. Keep out of children's reach."
+    ],
+    "made": [
+     "كندا",
+     "Canada"
+    ]
+   },
+   "d": [
+    "بروتين من البسلة والرز من غير ألبان، للي مابيكلش ألبان أو عايز بروتين نباتي. عبوة 1 كيلو.",
+    "Pea and rice protein with no dairy, for anyone who skips dairy or wants plant protein. A 1 kg tub."
+   ]
+  },
+  {
+   "s": "mass-gainer",
+   "c": "food",
+   "n": [
+    "ماس جينر",
+    "Mass gainer"
+   ],
+   "pr": 1900,
+   "sd": 180,
+   "age": 40,
+   "feat": true,
+   "stock": 25,
+   "tg": "ماس, جينر, تضخيم, gainer",
+   "o": [
+    {
+     "n": [
+      "النكهة",
+      "Flavour"
+     ],
+     "v": [
+      [
+       "شوكولاتة",
+       "Chocolate"
+      ],
+      [
+       "موز",
+       "Banana"
+      ],
+      [
+       "فانيليا",
+       "Vanilla"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "3 كجم",
+       "3 kg"
+      ],
+      [
+       "5 كجم",
+       "5 kg"
+      ]
+     ]
+    }
+   ],
+   "cio": 0,
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "vpo": 1,
+   "vp": [
+    1900,
+    2900
+   ],
+   "im": [
+    "pgain-choc",
+    "pgain-banana",
+    "pgain-van"
+   ],
+   "x": {
+    "kind": "mass",
+    "g1": "bulk",
+    "sz": 150,
+    "unit": "serv",
+    "kcal": 600,
+    "prot": 30,
+    "carb": 108,
+    "sug": 12,
+    "fat": 5,
+    "ing": [
+     "مالتوديكسترين، بروتين واي مركّز، شوفان مطحون، كاكاو، نكهة.",
+     "Maltodextrin, whey protein concentrate, ground oats, cocoa, flavouring."
+    ],
+    "use": [
+     "حصة (150 جم = 3 سكوب) على 500 مل لبن. ممكن تقسمها على مرتين في اليوم.",
+     "One serving (150 g = 3 scoops) in 500 ml of milk. You can split it over the day."
+    ],
+    "warn": [
+     "مكمل غذائي، مش بديل عن الأكل المتنوع. الحوامل والمرضعات واللي عندهم أي مشكلة صحية: اسألوا الدكتور الأول. بعيد عن متناول الأطفال.",
+     "A food supplement, not a substitute for a varied diet. Pregnant or nursing, or with any health condition: ask your doctor first. Keep out of children's reach."
+    ],
+    "made": [
+     "إنجلترا",
+     "UK"
+    ]
+   },
+   "d": [
+    "ماس جينر بنسبة كربوهيدرات عالية وبروتين، للي عايز يزوّد سعراته في اليوم بسهولة.\n- 600 سعر و30 جم بروتين في الحصة\n- 3 نكهات، 3 أو 5 كيلو",
+    "A gainer high in carbs with protein, for an easy way to add calories to your day.\n- 600 kcal and 30 g of protein a serving\n- 3 flavours, 3 or 5 kg"
+   ]
+  },
+  {
+   "s": "oats-1kg",
+   "c": "food",
+   "n": [
+    "شوفان مطحون بالنكهة",
+    "Flavoured ground oats"
+   ],
+   "pr": 190,
+   "sd": 260,
+   "age": 35,
+   "stock": 80,
+   "tg": "شوفان, oats",
+   "o": [
+    {
+     "n": [
+      "النكهة",
+      "Flavour"
+     ],
+     "v": [
+      [
+       "من غير نكهة",
+       "Unflavoured"
+      ],
+      [
+       "شوكولاتة",
+       "Chocolate"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "poats"
+   ],
+   "x": {
+    "kind": "food",
+    "g1": "bulk",
+    "goal": [
+     "health",
+     "fit"
+    ],
+    "sz": 50,
+    "serv": 20,
+    "unit": "serv",
+    "kcal": 190,
+    "prot": 7,
+    "carb": 32,
+    "sug": 1,
+    "fat": 3.5,
+    "ing": [
+     "شوفان كامل مطحون، كاكاو (في الشوكولاتة).",
+     "Whole ground oats, cocoa (chocolate)."
+    ],
+    "use": [
+     "50 جم مع اللبن أو في الشيك أو الفطار.",
+     "50 g with milk, in a shake or for breakfast."
+    ],
+    "made": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "شوفان كامل مطحون ناعم بيدوب في الشيك، كيس 1 كيلو.",
+    "Whole oats ground fine to mix into a shake. A 1 kg bag."
+   ]
+  },
+  {
+   "s": "peanut-butter",
+   "c": "food",
+   "n": [
+    "زبدة فول سوداني طبيعية",
+    "Natural peanut butter"
+   ],
+   "pr": 160,
+   "sd": 300,
+   "age": 50,
+   "stock": 70,
+   "tg": "زبدة فول سوداني, peanut",
+   "o": [
+    {
+     "n": [
+      "القوام",
+      "Texture"
+     ],
+     "v": [
+      [
+       "ناعمة",
+       "Smooth"
+      ],
+      [
+       "بالقطع",
+       "Crunchy"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "500 جم",
+       "500 g"
+      ],
+      [
+       "1 كجم",
+       "1 kg"
+      ]
+     ]
+    }
+   ],
+   "vpo": 1,
+   "vp": [
+    160,
+    290
+   ],
+   "im": [
+    "ppbutter"
+   ],
+   "x": {
+    "kind": "food",
+    "g1": "bulk",
+    "goal": [
+     "health"
+    ],
+    "sz": 32,
+    "unit": "serv",
+    "kcal": 190,
+    "prot": 8,
+    "carb": 6,
+    "sug": 2,
+    "fat": 16,
+    "ing": [
+     "فول سوداني محمّص 100%.",
+     "100% roasted peanuts."
+    ],
+    "use": [
+     "معلقتين (32 جم) على العيش أو في الشيك.",
+     "Two spoons (32 g) on bread or in a shake."
+    ],
+    "made": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "فول سوداني محمّص ومطحون وبس، من غير سكر ولا زيت زيادة.",
+    "Roasted ground peanuts and nothing else, no added sugar or oil."
+   ]
+  },
+  {
+   "s": "protein-bars",
+   "c": "food",
+   "n": [
+    "بار بروتين بالشوفان (علبة 12)",
+    "Oat protein bars (box of 12)"
+   ],
+   "pr": 540,
+   "sd": 230,
+   "age": 12,
+   "stock": 50,
+   "tg": "بار, سناك, bar",
+   "o": [
+    {
+     "n": [
+      "النكهة",
+      "Flavour"
+     ],
+     "v": [
+      [
+       "شوكولاتة",
+       "Chocolate"
+      ],
+      [
+       "زبدة فول سوداني",
+       "Peanut butter"
+      ],
+      [
+       "جوز هند",
+       "Coconut"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "ppbar"
+   ],
+   "x": {
+    "kind": "food",
+    "g1": "fit",
+    "goal": [
+     "cut",
+     "health"
+    ],
+    "serv": 12,
+    "unit": "bar",
+    "kcal": 210,
+    "prot": 15,
+    "carb": 22,
+    "sug": 6,
+    "fat": 7,
+    "ing": [
+     "شوفان، بروتين حليب، شوكولاتة داكنة، عسل، زيت جوز هند.",
+     "Oats, milk protein, dark chocolate, honey, coconut oil."
+    ],
+    "use": [
+     "بار بين الوجبات أو قبل التمرين بساعة.",
+     "One bar between meals or an hour before training."
+    ],
+    "made": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "بار شوفان طري بقطع شوكولاتة، 15 جم بروتين في البار. العلبة فيها 12.",
+    "A soft oat bar with chocolate chunks, 15 g of protein a bar. 12 in the box."
+   ]
+  },
+  {
+   "s": "creatine",
+   "c": "perf",
+   "n": [
+    "كرياتين مونوهيدرات",
+    "Creatine monohydrate"
+   ],
+   "pr": 950,
+   "sd": 380,
+   "age": 45,
+   "feat": true,
+   "stock": 45,
+   "tg": "كرياتين, creatine",
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "300 جم",
+       "300 g"
+      ],
+      [
+       "500 جم",
+       "500 g"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    950,
+    1450
+   ],
+   "im": [
+    "pcrea"
+   ],
+   "x": {
+    "kind": "creatine",
+    "g1": "bulk",
+    "goal": [
+     "fit"
+    ],
+    "sz": 5,
+    "unit": "scoop",
+    "kcal": 0,
+    "prot": 0,
+    "carb": 0,
+    "fat": 0,
+    "nf": [
+     "كرياتين مونوهيدرات: 5 جم",
+     "Creatine monohydrate: 5 g"
+    ],
+    "ing": [
+     "كرياتين مونوهيدرات مايكرونايزد 100%.",
+     "100% micronised creatine monohydrate."
+    ],
+    "use": [
+     "سكوب صغير (5 جم) في اليوم على مية أو عصير، كل يوم في نفس الميعاد.",
+     "One small scoop (5 g) a day in water or juice, at the same time each day."
+    ],
+    "warn": [
+     "مكمل غذائي، مش بديل عن الأكل المتنوع. الحوامل والمرضعات واللي عندهم أي مشكلة صحية: اسألوا الدكتور الأول. بعيد عن متناول الأطفال.",
+     "A food supplement, not a substitute for a varied diet. Pregnant or nursing, or with any health condition: ask your doctor first. Keep out of children's reach."
+    ],
+    "made": [
+     "ألمانيا",
+     "Germany"
+    ]
+   },
+   "d": [
+    "كرياتين مونوهيدرات ناعم من غير طعم، بيدوب في أي مشروب.",
+    "Fine, unflavoured creatine monohydrate that mixes into any drink."
+   ]
+  },
+  {
+   "s": "pre-workout",
+   "c": "perf",
+   "n": [
+    "بري ورك آوت",
+    "Pre-workout"
+   ],
+   "pr": 1150,
+   "sd": 140,
+   "age": 20,
+   "stock": 20,
+   "tg": "بري ورك اوت, pre",
+   "o": [
+    {
+     "n": [
+      "النكهة",
+      "Flavour"
+     ],
+     "v": [
+      [
+       "فروت بانش",
+       "Fruit punch"
+      ],
+      [
+       "توت أزرق",
+       "Blue raspberry"
+      ],
+      [
+       "ليمون",
+       "Lemon"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "cio": 0,
+   "im": [
+    "ppre-punch",
+    "ppre-blue",
+    "ppre-lemon"
+   ],
+   "x": {
+    "kind": "pre",
+    "g1": "fit",
+    "goal": [
+     "cut"
+    ],
+    "sz": 10,
+    "serv": 30,
+    "unit": "scoop",
+    "kcal": 5,
+    "prot": 0,
+    "carb": 1,
+    "fat": 0,
+    "nf": [
+     "سيترولين مالات: 6 جم\nبيتا ألانين: 3.2 جم\nكافيين: 200 مجم",
+     "Citrulline malate: 6 g\nBeta-alanine: 3.2 g\nCaffeine: 200 mg"
+    ],
+    "ing": [
+     "سيترولين مالات، بيتا ألانين، كافيين، نكهة، لون طبيعي.",
+     "Citrulline malate, beta-alanine, caffeine, flavouring, natural colour."
+    ],
+    "use": [
+     "سكوب على 300 مل مية قبل التمرين بـ 20 دقيقة. فيه كافيين: ماتشربوش بالليل ولا مع قهوة كتير.",
+     "One scoop in 300 ml of water 20 minutes before training. It has caffeine: not at night or with a lot of coffee."
+    ],
+    "warn": [
+     "فيه كافيين (200 مجم في السكوب). مش للأطفال ولا الحوامل ولا اللي عندهم حساسية من الكافيين. ماتزودش عن سكوب في اليوم.",
+     "Contains caffeine (200 mg a scoop). Not for children, pregnant women or anyone sensitive to caffeine. No more than one scoop a day."
+    ],
+    "made": [
+     "الولايات المتحدة",
+     "USA"
+    ]
+   },
+   "d": [
+    "بري ورك آوت بطعم فاكهة منعش، فيه سيترولين وبيتا ألانين وكافيين. 30 سكوب.",
+    "A fruity pre-workout with citrulline, beta-alanine and caffeine. 30 scoops."
+   ]
+  },
+  {
+   "s": "eaa",
+   "c": "perf",
+   "n": [
+    "أمينو EAA",
+    "EAA aminos"
+   ],
+   "pr": 1050,
+   "sd": 110,
+   "age": 15,
+   "stock": 22,
+   "tg": "امينو, eaa, bcaa",
+   "o": [
+    {
+     "n": [
+      "النكهة",
+      "Flavour"
+     ],
+     "v": [
+      [
+       "بطيخ",
+       "Watermelon"
+      ],
+      [
+       "ليمون",
+       "Lemon"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1
+   ],
+   "cio": 0,
+   "im": [
+    "peaa-melon",
+    "peaa-lemon"
+   ],
+   "x": {
+    "kind": "amino",
+    "g1": "cut",
+    "goal": [
+     "fit"
+    ],
+    "sz": 12,
+    "serv": 30,
+    "unit": "scoop",
+    "kcal": 40,
+    "prot": 10,
+    "carb": 0,
+    "fat": 0,
+    "nf": [
+     "أحماض أمينية أساسية: 10 جم\nمنها BCAA: 5 جم",
+     "Essential amino acids: 10 g\nof which BCAA: 5 g"
+    ],
+    "ing": [
+     "أحماض أمينية أساسية، إلكتروليت، نكهة، محلي سكرالوز.",
+     "Essential amino acids, electrolytes, flavouring, sucralose."
+    ],
+    "use": [
+     "سكوب على 500 مل مية واشربه وانت بتتمرن.",
+     "One scoop in 500 ml of water, sipped while you train."
+    ],
+    "warn": [
+     "مكمل غذائي، مش بديل عن الأكل المتنوع. الحوامل والمرضعات واللي عندهم أي مشكلة صحية: اسألوا الدكتور الأول. بعيد عن متناول الأطفال.",
+     "A food supplement, not a substitute for a varied diet. Pregnant or nursing, or with any health condition: ask your doctor first. Keep out of children's reach."
+    ],
+    "made": [
+     "إيطاليا",
+     "Italy"
+    ]
+   },
+   "d": [
+    "أحماض أمينية أساسية بطعم عصير خفيف تتشرب وانت بتتمرن. 30 سكوب.",
+    "Essential aminos that taste like a light juice, for sipping while you train. 30 scoops."
+   ]
+  },
+  {
+   "s": "electrolytes",
+   "c": "perf",
+   "n": [
+    "إلكتروليت بودرة",
+    "Electrolyte powder"
+   ],
+   "pr": 420,
+   "sd": 90,
+   "age": 4,
+   "stock": 30,
+   "tg": "الكتروليت, املاح",
+   "o": [
+    {
+     "n": [
+      "النكهة",
+      "Flavour"
+     ],
+     "v": [
+      [
+       "برتقال",
+       "Orange"
+      ],
+      [
+       "توت مشكّل",
+       "Mixed berry"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1
+   ],
+   "cio": 0,
+   "im": [
+    "pelec-orange",
+    "pelec-berry"
+   ],
+   "x": {
+    "kind": "amino",
+    "g1": "fit",
+    "goal": [
+     "health"
+    ],
+    "sz": 8,
+    "serv": 25,
+    "unit": "scoop",
+    "kcal": 20,
+    "prot": 0,
+    "carb": 5,
+    "sug": 4,
+    "fat": 0,
+    "nf": [
+     "صوديوم: 500 مجم\nبوتاسيوم: 200 مجم\nماغنسيوم: 50 مجم",
+     "Sodium: 500 mg\nPotassium: 200 mg\nMagnesium: 50 mg"
+    ],
+    "ing": [
+     "سترات صوديوم، كلوريد بوتاسيوم، سترات ماغنسيوم، دكستروز، نكهة.",
+     "Sodium citrate, potassium chloride, magnesium citrate, dextrose, flavouring."
+    ],
+    "use": [
+     "سكوب على 500 مل مية في الحر أو في التمرين الطويل.",
+     "One scoop in 500 ml of water in the heat or on a long session."
+    ],
+    "made": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "أملاح بطعم برتقال أو توت تتحط في الزمزمية. 25 سكوب.",
+    "Orange or berry salts for your bottle. 25 scoops."
+   ]
+  },
+  {
+   "s": "multivitamin",
+   "c": "vit",
+   "n": [
+    "ملتي فيتامين يومي",
+    "Daily multivitamin"
+   ],
+   "pr": 480,
+   "sd": 210,
+   "age": 55,
+   "stock": 60,
+   "tg": "فيتامين, ملتي",
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "60 قرص",
+       "60 tablets"
+      ],
+      [
+       "120 قرص",
+       "120 tablets"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    480,
+    850
+   ],
+   "im": [
+    "pmulti"
+   ],
+   "x": {
+    "kind": "vit",
+    "g1": "health",
+    "goal": [
+     "fit"
+    ],
+    "unit": "tab",
+    "nf": [
+     "فيتامين C: 80 مجم\nفيتامين D3: 25 ميكروجرام\nزنك: 10 مجم\nفيتامينات B: 100% من الاحتياج اليومي",
+     "Vitamin C: 80 mg\nVitamin D3: 25 µg\nZinc: 10 mg\nB vitamins: 100% of daily value"
+    ],
+    "ing": [
+     "فيتامينات ومعادن، سليلوز، ستيرات الماغنسيوم.",
+     "Vitamins and minerals, cellulose, magnesium stearate."
+    ],
+    "use": [
+     "قرص في اليوم مع الأكل.",
+     "One tablet a day with food."
+    ],
+    "warn": [
+     "مكمل غذائي، مش بديل عن الأكل المتنوع. الحوامل والمرضعات واللي عندهم أي مشكلة صحية: اسألوا الدكتور الأول. بعيد عن متناول الأطفال.",
+     "A food supplement, not a substitute for a varied diet. Pregnant or nursing, or with any health condition: ask your doctor first. Keep out of children's reach."
+    ],
+    "made": [
+     "الولايات المتحدة",
+     "USA"
+    ]
+   },
+   "d": [
+    "قرص واحد في اليوم فيه فيتامينات ومعادن، مع الفطار.",
+    "One tablet a day with vitamins and minerals, with breakfast."
+   ]
+  },
+  {
+   "s": "omega-3",
+   "c": "vit",
+   "n": [
+    "أوميجا 3 زيت سمك",
+    "Omega-3 fish oil"
+   ],
+   "pr": 520,
+   "sd": 150,
+   "age": 33,
+   "stock": 40,
+   "tg": "اوميجا, زيت سمك, omega",
+   "im": [
+    "pomega"
+   ],
+   "x": {
+    "kind": "omega",
+    "g1": "health",
+    "goal": [
+     "fit"
+    ],
+    "serv": 90,
+    "unit": "cap",
+    "nf": [
+     "زيت سمك: 1000 مجم\nEPA: 330 مجم\nDHA: 220 مجم",
+     "Fish oil: 1000 mg\nEPA: 330 mg\nDHA: 220 mg"
+    ],
+    "ing": [
+     "زيت سمك مركّز، جيلاتين، جليسرين، فيتامين E.",
+     "Concentrated fish oil, gelatin, glycerin, vitamin E."
+    ],
+    "use": [
+     "كبسولة مرة أو مرتين في اليوم مع الأكل.",
+     "One capsule once or twice a day with food."
+    ],
+    "warn": [
+     "مكمل غذائي، مش بديل عن الأكل المتنوع. الحوامل والمرضعات واللي عندهم أي مشكلة صحية: اسألوا الدكتور الأول. بعيد عن متناول الأطفال.",
+     "A food supplement, not a substitute for a varied diet. Pregnant or nursing, or with any health condition: ask your doctor first. Keep out of children's reach."
+    ],
+    "made": [
+     "النرويج",
+     "Norway"
+    ]
+   },
+   "d": [
+    "كبسولات زيت سمك بتركيز عالي، العلبة فيها 90 كبسولة.",
+    "High-strength fish oil capsules, 90 in a bottle."
+   ]
+  },
+  {
+   "s": "vitamin-d3",
+   "c": "vit",
+   "n": [
+    "فيتامين د3 2000 وحدة",
+    "Vitamin D3 2000 IU"
+   ],
+   "pr": 290,
+   "sd": 120,
+   "age": 6,
+   "stock": 35,
+   "tg": "فيتامين د, d3",
+   "im": [
+    "pvitd"
+   ],
+   "x": {
+    "kind": "vit",
+    "g1": "health",
+    "serv": 60,
+    "unit": "cap",
+    "nf": [
+     "فيتامين D3: 50 ميكروجرام (2000 وحدة)",
+     "Vitamin D3: 50 µg (2000 IU)"
+    ],
+    "ing": [
+     "فيتامين D3، زيت زيتون، جيلاتين.",
+     "Vitamin D3, olive oil, gelatin."
+    ],
+    "use": [
+     "كبسولة في اليوم مع وجبة فيها دهون.",
+     "One capsule a day with a meal that has some fat."
+    ],
+    "warn": [
+     "مكمل غذائي، مش بديل عن الأكل المتنوع. الحوامل والمرضعات واللي عندهم أي مشكلة صحية: اسألوا الدكتور الأول. بعيد عن متناول الأطفال.",
+     "A food supplement, not a substitute for a varied diet. Pregnant or nursing, or with any health condition: ask your doctor first. Keep out of children's reach."
+    ],
+    "made": [
+     "ألمانيا",
+     "Germany"
+    ]
+   },
+   "d": [
+    "كبسولات صغيرة سهلة البلع، 60 كبسولة.",
+    "Small, easy capsules, 60 in a bottle."
+   ]
+  },
+  {
+   "s": "magnesium-zinc",
+   "c": "vit",
+   "n": [
+    "ماغنسيوم وزنك",
+    "Magnesium & zinc"
+   ],
+   "pr": 330,
+   "sd": 70,
+   "age": 18,
+   "stock": 25,
+   "tg": "ماغنسيوم, زنك, zma",
+   "im": [
+    "pmagz"
+   ],
+   "x": {
+    "kind": "vit",
+    "g1": "health",
+    "goal": [
+     "fit"
+    ],
+    "serv": 30,
+    "unit": "serv",
+    "nf": [
+     "ماغنسيوم: 300 مجم\nزنك: 15 مجم\nفيتامين B6: 10 مجم",
+     "Magnesium: 300 mg\nZinc: 15 mg\nVitamin B6: 10 mg"
+    ],
+    "ing": [
+     "سترات ماغنسيوم، جلوكونات زنك، فيتامين B6.",
+     "Magnesium citrate, zinc gluconate, vitamin B6."
+    ],
+    "use": [
+     "حصة = قرصين بالليل مع مية.",
+     "A serving = two tablets in the evening with water."
+    ],
+    "warn": [
+     "مكمل غذائي، مش بديل عن الأكل المتنوع. الحوامل والمرضعات واللي عندهم أي مشكلة صحية: اسألوا الدكتور الأول. بعيد عن متناول الأطفال.",
+     "A food supplement, not a substitute for a varied diet. Pregnant or nursing, or with any health condition: ask your doctor first. Keep out of children's reach."
+    ],
+    "made": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "أقراص ماغنسيوم وزنك وفيتامين B6، 60 قرص (30 حصة).",
+    "Magnesium, zinc and vitamin B6 tablets, 60 in a bottle (30 servings)."
+   ]
+  },
+  {
+   "s": "hex-dumbbells",
+   "c": "gear",
+   "n": [
+    "دمبل هيكس كاوتش (جوز)",
+    "Rubber hex dumbbells (pair)"
+   ],
+   "pr": 600,
+   "sd": 170,
+   "age": 70,
+   "feat": true,
+   "stock": 12,
+   "tg": "دمبل, دمبلز, dumbbell",
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "2 × 2 كجم",
+       "2 × 2 kg"
+      ],
+      [
+       "2 × 5 كجم",
+       "2 × 5 kg"
+      ],
+      [
+       "2 × 10 كجم",
+       "2 × 10 kg"
+      ],
+      [
+       "2 × 15 كجم",
+       "2 × 15 kg"
+      ],
+      [
+       "2 × 20 كجم",
+       "2 × 20 kg"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    600,
+    1400,
+    2700,
+    3900,
+    5100
+   ],
+   "im": [
+    "pdhex"
+   ],
+   "x": {
+    "kind": "weights",
+    "g1": "bulk",
+    "goal": [
+     "fit"
+    ],
+    "wt": [
+     "جوز، من 2 لـ 20 كجم الواحدة",
+     "A pair, 2 to 20 kg each"
+    ],
+    "mat": [
+     "حديد مكسي كاوتش، يد كروم مضلّعة",
+     "Rubber-coated iron, ridged chrome handle"
+    ],
+    "made": [
+     "الصين",
+     "China"
+    ]
+   },
+   "d": [
+    "دمبل سداسي مايتدحرجش، كاوتش بيحمي الأرض ويد كروم مضلّعة. السعر للجوز.",
+    "Six-sided dumbbells that don't roll, rubber that protects the floor and a ridged chrome handle. Price for the pair."
+   ]
+  },
+  {
+   "s": "neo-dumbbells",
+   "c": "gear",
+   "n": [
+    "دمبل نيوبرين ملوّن (جوز)",
+    "Neoprene dumbbells (pair)"
+   ],
+   "pr": 380,
+   "sd": 140,
+   "age": 22,
+   "stock": 20,
+   "tg": "دمبل, نيوبرين",
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "بينك",
+       "Pink",
+       "#e58a9b"
+      ],
+      [
+       "بنفسجي",
+       "Purple",
+       "#6a4fc0"
+      ],
+      [
+       "تركواز",
+       "Teal",
+       "#1f9c88"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "2 × 1 كجم",
+       "2 × 1 kg"
+      ],
+      [
+       "2 × 2 كجم",
+       "2 × 2 kg"
+      ],
+      [
+       "2 × 3 كجم",
+       "2 × 3 kg"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "vpo": 1,
+   "vp": [
+    380,
+    620,
+    850
+   ],
+   "im": [
+    "pdneop",
+    "pdneov",
+    "pdneot"
+   ],
+   "x": {
+    "kind": "weights",
+    "g1": "fit",
+    "goal": [
+     "cut",
+     "health"
+    ],
+    "wt": [
+     "جوز، 1 أو 2 أو 3 كجم الواحدة",
+     "A pair, 1, 2 or 3 kg each"
+    ],
+    "mat": [
+     "حديد مكسي نيوبرين، مايزحلقش",
+     "Neoprene-coated iron, non-slip"
+    ]
+   },
+   "d": [
+    "دمبل خفيف للبيت والكارديو، مكسي نيوبرين ناعم مايزحلقش من الإيد. السعر للجوز.",
+    "Light dumbbells for home and cardio, soft non-slip neoprene. Price for the pair."
+   ]
+  },
+  {
+   "s": "kettlebell",
+   "c": "gear",
+   "n": [
+    "كيتل بيل حديد",
+    "Cast-iron kettlebell"
+   ],
+   "pr": 1150,
+   "sd": 85,
+   "age": 28,
+   "stock": 10,
+   "tg": "كيتل بيل, kettlebell",
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "8 كجم",
+       "8 kg"
+      ],
+      [
+       "12 كجم",
+       "12 kg"
+      ],
+      [
+       "16 كجم",
+       "16 kg"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    1150,
+    1650,
+    2150
+   ],
+   "im": [
+    "pkettle"
+   ],
+   "x": {
+    "kind": "weights",
+    "g1": "fit",
+    "goal": [
+     "cut"
+    ],
+    "wt": [
+     "8 أو 12 أو 16 كجم",
+     "8, 12 or 16 kg"
+    ],
+    "mat": [
+     "حديد زهر بطلاء مطفي",
+     "Cast iron with a matt coat"
+    ]
+   },
+   "d": [
+    "كيتل بيل حديد زهر بيد عريضة، لتمارين السوينج والسكوات.",
+    "A cast-iron kettlebell with a wide handle, for swings and squats."
+   ]
+  },
+  {
+   "s": "yoga-mat",
+   "c": "gear",
+   "n": [
+    "مات يوجا وتمارين 6 مم",
+    "Yoga & exercise mat 6 mm"
+   ],
+   "pr": 550,
+   "sd": 200,
+   "age": 16,
+   "stock": 30,
+   "tg": "مات, يوجا, mat",
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "بنفسجي",
+       "Purple",
+       "#7b4fa2"
+      ],
+      [
+       "أخضر بحري",
+       "Teal",
+       "#1f8f80"
+      ],
+      [
+       "أسود",
+       "Black",
+       "#2a2d33"
+      ],
+      [
+       "أحمر",
+       "Red",
+       "#c8133b"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "im": [
+    "pmat-p",
+    "pmat-t",
+    "pmat-k",
+    "pmat-r"
+   ],
+   "x": {
+    "kind": "mat",
+    "g1": "health",
+    "goal": [
+     "fit",
+     "cut"
+    ],
+    "dim": [
+     "183 × 61 سم، تخانة 6 مم",
+     "183 × 61 cm, 6 mm thick"
+    ],
+    "mat": [
+     "TPE مايزحلقش، بحزامين",
+     "Non-slip TPE, with two straps"
+    ]
+   },
+   "d": [
+    "مات تمارين مايزحلقش، مريح على الركبة، بيتلف بحزامين.",
+    "A non-slip exercise mat, kind to the knees, rolls up with two straps."
+   ]
+  },
+  {
+   "s": "jump-rope",
+   "c": "gear",
+   "n": [
+    "حبل نط بيد خشب",
+    "Jump rope, wooden handles"
+   ],
+   "pr": 220,
+   "sd": 160,
+   "age": 9,
+   "stock": 40,
+   "tg": "حبل, نط, rope",
+   "im": [
+    "prope"
+   ],
+   "x": {
+    "kind": "cardio",
+    "g1": "cut",
+    "goal": [
+     "fit"
+    ],
+    "dim": [
+     "3 متر، بيتقصّر",
+     "3 m, adjustable"
+    ],
+    "mat": [
+     "حبل PVC ويد خشب زان",
+     "PVC rope, beech handles"
+    ]
+   },
+   "d": [
+    "حبل نط خفيف بيد خشب، طوله بيتظبط على طولك.",
+    "A light rope with wooden handles; the length adjusts to your height."
+   ]
+  },
+  {
+   "s": "ankle-weights",
+   "c": "gear",
+   "n": [
+    "أثقال رجل (جوز)",
+    "Ankle weights (pair)"
+   ],
+   "pr": 450,
+   "sd": 75,
+   "age": 2,
+   "stock": 18,
+   "tg": "اثقال, رجل",
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "2 × 1 كجم",
+       "2 × 1 kg"
+      ],
+      [
+       "2 × 2 كجم",
+       "2 × 2 kg"
+      ],
+      [
+       "2 × 3 كجم",
+       "2 × 3 kg"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    450,
+    650,
+    820
+   ],
+   "im": [
+    "pankle"
+   ],
+   "x": {
+    "kind": "acc",
+    "g1": "cut",
+    "goal": [
+     "fit"
+    ],
+    "wt": [
+     "جوز",
+     "A pair"
+    ],
+    "mat": [
+     "قماش متين بحزام لزق",
+     "Tough fabric with a hook-and-loop strap"
+    ]
+   },
+   "d": [
+    "أثقال رجل أو إيد بحزام لزق، للمشي والتمارين في البيت.",
+    "Ankle or wrist weights with a strap, for walking and home workouts."
+   ]
+  },
+  {
+   "s": "medicine-ball",
+   "c": "gear",
+   "n": [
+    "كورة طبية",
+    "Medicine ball"
+   ],
+   "pr": 850,
+   "sd": 40,
+   "age": 14,
+   "stock": 8,
+   "tg": "كورة طبية, ميديسن",
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "5 كجم",
+       "5 kg"
+      ],
+      [
+       "7 كجم",
+       "7 kg"
+      ],
+      [
+       "9 كجم",
+       "9 kg"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    850,
+    1050,
+    1300
+   ],
+   "im": [
+    "pmball"
+   ],
+   "x": {
+    "kind": "weights",
+    "g1": "fit",
+    "wt": [
+     "5 أو 7 أو 9 كجم",
+     "5, 7 or 9 kg"
+    ],
+    "mat": [
+     "كاوتش بسطح مايزحلقش",
+     "Rubber with a grippy surface"
+    ]
+   },
+   "d": [
+    "كورة طبية كاوتش بتنط، لتمارين الرمي والبطن.",
+    "A bouncing rubber medicine ball for throws and core work."
+   ]
+  },
+  {
+   "s": "shaker",
+   "c": "gear",
+   "n": [
+    "شيكر 700 مل",
+    "Shaker 700 ml"
+   ],
+   "pr": 180,
+   "sd": 340,
+   "age": 26,
+   "stock": 90,
+   "tg": "شيكر, shaker",
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أسود وأحمر",
+       "Black & red",
+       "#2b2e34"
+      ],
+      [
+       "أبيض",
+       "White",
+       "#e9ecef"
+      ],
+      [
+       "تركواز",
+       "Teal",
+       "#1f9c88"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "pshaker-k",
+    "pshaker-w",
+    "pshaker-t"
+   ],
+   "x": {
+    "kind": "acc",
+    "g1": "fit",
+    "goal": [
+     "bulk",
+     "cut",
+     "health"
+    ],
+    "dim": [
+     "700 مل، مدرّج",
+     "700 ml, with markings"
+    ],
+    "mat": [
+     "بلاستيك من غير BPA وكورة سلك للخلط",
+     "BPA-free plastic with a wire mixing ball"
+    ]
+   },
+   "d": [
+    "شيكر بغطا محكم ومقبض، بيخلط البروتين من غير كتل.",
+    "A shaker with a tight lid and a loop, mixes protein without lumps."
+   ]
+  },
+  {
+   "s": "gym-bag",
+   "c": "gear",
+   "n": [
+    "شنطة جيم قماش",
+    "Canvas gym bag"
+   ],
+   "pr": 650,
+   "sd": 55,
+   "age": 11,
+   "stock": 15,
+   "tg": "شنطة, جيم",
+   "im": [
+    "pgbag"
+   ],
+   "x": {
+    "kind": "acc",
+    "g1": "fit",
+    "dim": [
+     "50 × 28 × 26 سم",
+     "50 × 28 × 26 cm"
+    ],
+    "mat": [
+     "كانفاس تقيل",
+     "Heavy canvas"
+    ]
+   },
+   "d": [
+    "شنطة كانفاس واسعة بإيدين وحزام كتف، تشيل الهدوم والجزمة والشيكر.",
+    "A roomy canvas bag with handles and a shoulder strap: clothes, shoes and a shaker fit."
+   ]
+  }
+ ],
+ "tiers": [
+  {
+   "n": [
+    "سناكس بالكمية",
+    "Snacks by quantity"
+   ],
+   "p": [
+    "protein-bars",
+    "oats-1kg",
+    "peanut-butter"
+   ],
+   "t": [
+    [
+     3,
+     5
+    ],
+    [
+     6,
+     10
+    ]
+   ]
+  }
+ ],
+ "packs": [
+  {
+   "n": [
+    "ستاك التضخيم",
+    "Bulking stack"
+   ],
+   "p": [
+    "mass-gainer",
+    "creatine",
+    "shaker"
+   ],
+   "price": 2750
+  },
+  {
+   "n": [
+    "ستاك التنشيف",
+    "Cutting stack"
+   ],
+   "p": [
+    "whey-isolate",
+    "eaa",
+    "shaker"
+   ],
+   "price": 3350
+  },
+  {
+   "n": [
+    "ستاك الصحة اليومي",
+    "Daily wellbeing stack"
+   ],
+   "p": [
+    "multivitamin",
+    "omega-3",
+    "vitamin-d3"
+   ],
+   "price": 1150
+  }
+ ],
+ "credits": {
+  "hhero": "cc0 https://commons.wikimedia.org/wiki/File:Weight_training_gear_(23673556034).jpg",
+  "hmhero": "cc0 https://commons.wikimedia.org/wiki/File:Weight_training_gear_(23673556034).jpg",
+  "hhero2": "cc0 https://commons.wikimedia.org/wiki/File:Les_alt%C3%A8res.jpg",
+  "hmhero2": "cc0 https://commons.wikimedia.org/wiki/File:Les_alt%C3%A8res.jpg",
+  "cgear": "cc0 https://commons.wikimedia.org/wiki/File:Les_alt%C3%A8res.jpg",
+  "cvit": "cc0 https://commons.wikimedia.org/wiki/File:Vitamin_C_supplements_2.jpg",
+  "cfood": "cc0 https://commons.wikimedia.org/wiki/File:Oats,_Raisins_and_Cinnamon.jpg",
+  "pdhex": "cc0 https://commons.wikimedia.org/wiki/File:Les_alt%C3%A8res.jpg",
+  "pkettle": "cc0 https://commons.wikimedia.org/wiki/File:3_kettlebells.jpg",
+  "pankle": "cc0 https://commons.wikimedia.org/wiki/File:Gewichtsmanschetten_2_x_3_kg.jpg",
+  "pmball": "cc0 https://commons.wikimedia.org/wiki/File:Medicine_balls-1038438.jpg",
+  "prope": "cc0 https://commons.wikimedia.org/wiki/File:Salto%C5%9Dnuro_sur_tablon.jpg",
+  "pomega": "cc0 https://commons.wikimedia.org/wiki/File:Fish_Oil_Capsules.jpg",
+  "pmulti": "cc0 https://commons.wikimedia.org/wiki/File:Vitamin_C_supplements_1.jpg",
+  "pmagz": "cc0 https://commons.wikimedia.org/wiki/File:Vitamin_D_pills.jpg",
+  "pvitd": "cc0 https://commons.wikimedia.org/wiki/File:Vitamin_C.jpg",
+  "ppbutter": "cc0 https://commons.wikimedia.org/wiki/File:Peanut_butter_on_cinnamon_raisin_toast_-_Massachusetts.jpg",
+  "poats": "cc0 https://commons.wikimedia.org/wiki/File:Oats_(Alabama_Extension).jpg",
+  "ppbar": "cc0 https://commons.wikimedia.org/wiki/File:Kashi_Chocolate_Almond_Sea_Salt_bar,_Jan_2020.jpg",
+  "pgbag": "cc0 https://commons.wikimedia.org/wiki/File:Duffel_bag_on_the_floor_next_to_a_chair_(9XiN0r2NWSM).jpg",
+  "pdneop": "cc0 https://commons.wikimedia.org/wiki/File:Colorful_barbells_on_a_shelf.jpg",
+  "pdneov": "cc0 https://commons.wikimedia.org/wiki/File:Colorful_barbells_on_a_shelf.jpg",
+  "pdneot": "cc0 https://commons.wikimedia.org/wiki/File:Colorful_barbells_on_a_shelf.jpg",
+  "piso-van": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "piso-choc": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "piso-straw": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "piso-cook": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "pwhey-choc": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "pwhey-van": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "pwhey-caram": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "pcasein-choc": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "pcasein-van": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "pvegan-plain": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "pvegan-choc": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "pgain-choc": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "pgain-banana": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "pgain-van": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "pcrea": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "ppre-punch": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "ppre-blue": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "ppre-lemon": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "peaa-melon": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "peaa-lemon": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "pelec-orange": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "pelec-berry": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "pmat-p": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "pmat-t": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "pmat-k": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "pmat-r": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "pshaker-k": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "pshaker-w": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "pshaker-t": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "cprot": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed",
+  "cperf": "own drawing: a plain unlabelled packshot made for this sample store (D:/sellystore-work/leyaqa-demo/render.mjs), no licence needed"
+ }
+}

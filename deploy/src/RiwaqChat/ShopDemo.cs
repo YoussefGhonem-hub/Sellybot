@@ -52,6 +52,8 @@ namespace RiwaqChat
             new Kit { Key = "wholesale", Slug = "demo-wholesale", StoreSlug = "sellystore-demo-wholesale", Email = "shopdemo-wholesale@sellybot.online", Dir = "shopdemo-wholesale", HashKey = "ShopDemoHashWholesale" },
             // «نقطة حبر»: print on demand (tees, mugs, cards and invitations, photo gifts, totes) for «طبعة» (CC0 photos from Wikimedia Commons, D:/sellystore-work/tabaa-demo)
             new Kit { Key = "print", Slug = "demo-print", StoreSlug = "sellystore-demo-print", Email = "shopdemo-print@sellybot.online", Dir = "shopdemo-print", HashKey = "ShopDemoHashPrint" },
+            // «فورمة»: supplements (powders, bars, vitamins) and gym gear (dumbbells, kettlebells, bands, mats) for «لياقة» (CC0 photos from Wikimedia Commons, D:/sellystore-work/leyaqa-demo)
+            new Kit { Key = "fitness", Slug = "demo-fitness", StoreSlug = "sellystore-demo-fitness", Email = "shopdemo-fitness@sellybot.online", Dir = "shopdemo-fitness", HashKey = "ShopDemoHashFitness" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 
@@ -227,13 +229,16 @@ namespace RiwaqChat
                 var images = ShopJson.List(ShopJson.At(p, "im")).Select(k => pic(ShopJson.Str(k, 40))).Where(x => x.Length > 0).ToList();
                 // a colour's own picture (ci: for each value of the colour option, in order, the index of its picture in im), as «صور الألوان» sets it
                 var ci = ShopJson.List(ShopJson.At(p, "ci")); int colorAt = opts.FindIndex(o => Regex.IsMatch(string.Join(" ", ShopJson.List(ShopJson.At(o, "n")).Select(x => ShopJson.Str(x, 30))), "لون|ألوان|colou?r", RegexOptions.IgnoreCase));
+                // "cio": another option whose values each have their own picture (a flavour), "vpo": the option whose values set the price (a pack size) when there are several; none = as before
+                if (ShopJson.At(p, "cio") != null) { int k = ShopJson.Int(ShopJson.At(p, "cio")); colorAt = k >= 0 && k < opts.Count ? k : -1; }
+                int vpo = ShopJson.At(p, "vpo") != null ? ShopJson.Int(ShopJson.At(p, "vpo")) : opts.Count == 1 ? 0 : -1; if (vpo >= opts.Count) vpo = -1;
                 var colors = colorAt < 0 ? new List<string>() : ShopJson.List(ShopJson.At(opts[colorAt], "v")).Select(v => ShopJson.Str(ShopJson.List(v).FirstOrDefault(), 40)).ToList();
                 // every mix of the options, each first value at the price (a second weight or size may cost more: vp)
                 var combos = new List<List<string>> { new List<string>() };
                 foreach (var o in opts) combos = combos.SelectMany(cmb => ShopJson.List(ShopJson.At(o, "v")).Select(v => cmb.Concat(new[] { ShopJson.Str(ShopJson.List(v).FirstOrDefault(), 40) }).ToList())).ToList();
                 var vars = opts.Count == 0 ? new List<object>() : combos.Select(cmb =>
                 {
-                    int at = opts.Count == 1 ? ShopJson.List(ShopJson.At(opts[0], "v")).Select(v => ShopJson.Str(ShopJson.List(v).FirstOrDefault(), 40)).ToList().IndexOf(cmb[0]) : -1;
+                    int at = vpo >= 0 ? ShopJson.List(ShopJson.At(opts[vpo], "v")).Select(v => ShopJson.Str(ShopJson.List(v).FirstOrDefault(), 40)).ToList().IndexOf(cmb[vpo]) : -1;
                     var v2 = new Dictionary<string, object> { { "o", cmb.ToArray() }, { "stock", track ? stock : 0 }, { "active", true } };
                     if (at >= 0 && at < vp.Count) v2["price"] = ShopJson.Dec(vp[at]);
                     int c0 = colorAt < 0 ? -1 : colors.IndexOf(cmb[colorAt]), pi = c0 >= 0 && c0 < ci.Count ? ShopJson.Int(ci[c0]) : -1;
