@@ -39,6 +39,13 @@ header a.in{margin-inline-start:auto;font-size:15px;color:var(--mut);text-decora
 .end{text-align:center;padding:10px 0 70px}.end p{color:var(--mut);margin:0 0 16px}
 .b{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border-radius:14px;background:var(--ac);color:var(--on);font-weight:600;text-decoration:none;font-size:17px}.b:hover{filter:brightness(1.1)}
 footer{border-top:1px solid var(--line);padding:26px 0 40px;font-size:15px;color:var(--mut)}footer .w{display:flex;gap:10px 22px;flex-wrap:wrap}footer a{text-decoration:none}footer a:hover{text-decoration:underline}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 14px;margin-bottom:6px}
+.tl{display:flex;flex-wrap:wrap;gap:8px;padding:2px}
+@media (max-width:720px){.tabs{padding-bottom:10px}.tl{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:2px 20px}}.tl::-webkit-scrollbar{display:none}
+.tb{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--fg);font:600 15px "IBM Plex Sans Arabic",sans-serif;cursor:pointer;white-space:nowrap}
+.tb:hover{border-color:var(--mut)}.tb small{font-size:13px;color:var(--mut);font-weight:500}
+.tb[aria-selected=true]{background:var(--ac);border-color:var(--ac);color:var(--on)}.tb[aria-selected=true] small{color:inherit;opacity:.8}
+.c[hidden]{display:none}
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 20px;border-radius:12px;font-weight:600;font-size:15px;z-index:9;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1}
 @media (max-width:520px){.im{aspect-ratio:1/1}}
@@ -53,7 +60,8 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;font-size:15px;color
   <h1>اختار شكل متجرك</h1>
   <p>دوس على أي قالب تشوفه شغال بمنتجات تجريبية. بعد ما تختار، منتجاتك وصورك وأسعارك بتتحط فيه بنفس الشكل، وتقدر تغيّره بعدين من غير ما حاجة تضيع.</p>
 </div></section>
-<div class="w"><ul class="g" id="g"></ul></div>
+<div class="tabs" id="tabs" hidden><div class="w"><div class="tl" role="tablist" aria-label="نوع المتجر" id="tl"></div></div></div>
+<div class="w"><ul class="g" id="g" role="tabpanel"></ul></div>
 <section class="end"><div class="w">
   <p>عجبك قالب؟ جهّز متجرك عليه ببلاش، وادفع لما تبقى جاهز تفتحه.</p>
   <a class="b" href="https://sellybot.online/dashboard.html?signup=1">عايز متجر</a>
@@ -71,11 +79,42 @@ document.getElementById("cnt").textContent=T.length>2?ar(T.length)+(T.length<=10
 var ic='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>';
 document.getElementById("g").innerHTML=T.map(function(t){
   var pal=(t.look||[]).map(function(c){return '<i style="background:'+esc(c)+'"></i>'}).join("");
-  return '<li class="c">'+(t.cat?'<span class="tag">للعرض والاستفسار</span>':'')+
+  return '<li class="c" data-c="'+esc((t.cats||[]).join(" "))+'">'+(t.cat?'<span class="tag">للعرض والاستفسار</span>':'')+
     '<div class="im"><img src="/_s/t/'+esc(t.id)+'.webp" alt="" loading="lazy" width="390" height="488"></div>'+(pal?'<div class="pal" aria-hidden="true">'+pal+'</div>':'')+
     '<div class="bd"><h2><a href="'+esc(url(t))+'" target="_blank" rel="noopener">'+esc(t.n)+'</a></h2>'+(t["for"]?'<span class="for">'+esc(t["for"])+'</span>':'')+(t.about?'<p class="ab">'+esc(t.about)+'</p>':'')+
     '<div class="ft"><span class="go" aria-hidden="true">شوفه شغال</span><button type="button" class="cp" data-u="'+esc(url(t))+'" data-n="'+esc(t.n)+'" aria-label="انسخ لينك قالب '+esc(t.n)+'">'+ic+'انسخ اللينك</button></div></div></li>';
 }).join("");
+/* Tabs by kind of shop: the keys are each template's meta.json "cats" (ShopTemplates.Card.Cats); a tab shows only when an open template is in it.
+   ?c=food opens on that tab, so a link for one kind of shop can be sent. */
+var CATS=[["any","لأي متجر"],["fashion","لبس وإكسسوارات"],["food","أكل ومشروبات"],["home","بيت وديكور"],["beauty","جمال وعناية"],["tech","إلكترونيات"],["kids","أطفال وحيوانات أليفة"],["gifts","هدايا وشغل يدوي"],["agri","زراعة ونباتات"],["learn","كورسات"],["b2b","جملة"]];
+var has=function(t,k){return (t.cats||[]).indexOf(k)>=0};
+var tabs=[["","الكل",T.length]].concat(CATS.map(function(c){return [c[0],c[1],T.filter(function(t){return has(t,c[0])}).length]}).filter(function(c){return c[2]>0}));
+var tl=document.getElementById("tl"),items=document.querySelectorAll("#g .c");
+if(tabs.length>2){
+  tl.innerHTML=tabs.map(function(c){return '<button type="button" class="tb" role="tab" id="tb-'+(c[0]||"all")+'" data-k="'+c[0]+'" aria-controls="g" aria-selected="false" tabindex="-1">'+esc(c[1])+' <small>'+ar(c[2])+'</small></button>'}).join("");
+  document.getElementById("tabs").hidden=false;
+  var bs=tl.querySelectorAll(".tb");
+  var pick=function(k){
+    var b=tl.querySelector('[data-k="'+k+'"]')||bs[0];k=b.dataset.k;
+    bs.forEach(function(x){var on=x===b;x.setAttribute("aria-selected",on?"true":"false");x.tabIndex=on?0:-1});
+    items.forEach(function(li){li.hidden=!!k&&(" "+li.dataset.c+" ").indexOf(" "+k+" ")<0});
+    document.getElementById("g").setAttribute("aria-labelledby",b.id);
+    if(b.scrollIntoView)b.scrollIntoView({block:"nearest",inline:"nearest"});
+    return k;
+  };
+  bs.forEach(function(b){b.onclick=function(){
+    var k=pick(b.dataset.k);
+    try{var u=new URL(location.href);if(k)u.searchParams.set("c",k);else u.searchParams.delete("c");history.replaceState(null,"",u)}catch(e){}
+    var top=document.getElementById("tabs").getBoundingClientRect().top;if(top<0)window.scrollTo(0,window.scrollY+top);
+  }});
+  tl.onkeydown=function(e){
+    var i=[].indexOf.call(bs,document.activeElement),n=bs.length;if(i<0)return;
+    var j=e.key==="ArrowLeft"?i+1:e.key==="ArrowRight"?i-1:e.key==="Home"?0:e.key==="End"?n-1:null;   /* right-to-left: left = next */
+    if(j===null)return;e.preventDefault();j=(j+n)%n;bs[j].click();bs[j].focus();
+  };
+  var q="";try{q=new URLSearchParams(location.search).get("c")||""}catch(e){}
+  pick(q);
+}
 var toast=document.getElementById("toast"),tt;
 function say(m){toast.textContent=m;toast.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){toast.classList.remove("on")},2200)}
 document.querySelectorAll(".cp").forEach(function(b){b.onclick=function(){

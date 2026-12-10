@@ -675,7 +675,7 @@ namespace RiwaqChat
             {
                 var open = new HashSet<string>(ShopTemplates.List(c));
                 tpls = Web.Js.Serialize(ShopTemplates.Cards().Where(x => open.Contains(x.Id)).Select(x => new Dictionary<string, object> {
-                    { "id", x.Id }, { "n", x.Name[0] }, { "for", x.For ?? "" }, { "about", x.About ?? "" }, { "look", x.Look ?? new string[0] }, { "cat", x.Catalog } }).ToArray());
+                    { "id", x.Id }, { "n", x.Name[0] }, { "for", x.For ?? "" }, { "about", x.About ?? "" }, { "look", x.Look ?? new string[0] }, { "cat", x.Catalog }, { "cats", x.Cats ?? new string[0] } }).ToArray());
                 demo = ShopDemo.Url(c) ?? "";
             }
             if (f == null || demo.Length == 0) { Message(res, "\u0642\u0648\u0627\u0644\u0628 SellyStore", "\u0627\u0644\u0642\u0648\u0627\u0644\u0628 \u0647\u062A\u0638\u0647\u0631 \u0647\u0646\u0627 \u0642\u0631\u064A\u0628."); return; }
