@@ -199,8 +199,8 @@
 }
 
 /* soft arrivals */
-.t-ghorza .gzr.gzh0:not(.in){opacity:0;transform:translateY(22px)}
-.t-ghorza .gzr.gzh0{transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.t-ghorza .gzr.gzrvh:not(.in){opacity:0;transform:translateY(22px)}
+.t-ghorza .gzr.gzrvh{transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
 
 /* «اطلب تصميم مخصوص» */
 .t-ghorza .gzcb{margin-block:50px}
