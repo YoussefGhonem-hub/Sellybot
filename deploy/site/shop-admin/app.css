@@ -228,7 +228,7 @@ button.sm-rc{cursor:pointer}button.sm-rc:hover{border-color:var(--brand)}
 .sm-vadd{min-width:130px;flex:1;max-width:240px;min-height:40px;border:1px dashed var(--line);border-radius:99px;padding:6px 14px;background:var(--bg)}
 .sm-oadd{margin-top:4px}.sm-vf{margin-top:10px;font-size:13px;color:var(--muted)}.sm-vf .sm-n{width:84px}.sm-vf b{color:var(--ink)}
 .sm-vi{width:40px;height:40px;border:1px solid var(--line);border-radius:9px;background:var(--bg);overflow:hidden;cursor:pointer;display:grid;place-items:center;color:var(--muted);padding:0}.sm-vi img{width:100%;height:100%;object-fit:cover}
-.sm-pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-bottom:10px}.sm-pk button{border:2px solid transparent;border-radius:12px;padding:0;overflow:hidden;cursor:pointer;aspect-ratio:1;background:var(--soft)}.sm-pk button.on{border-color:var(--brand)}.sm-pk img{width:100%;height:100%;object-fit:cover}
+.sm-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-bottom:10px}.sm-pick button{border:2px solid transparent;border-radius:12px;padding:0;overflow:hidden;cursor:pointer;aspect-ratio:1;background:var(--soft)}.sm-pick button.on{border-color:var(--brand)}.sm-pick img{width:100%;height:100%;object-fit:cover}
 .sm-pl{margin-top:10px;max-height:56vh;overflow:auto}
 /* an order */
 .sm-nx{display:flex;gap:8px;flex-wrap:wrap}.sm-risk{background:color-mix(in srgb,var(--err) 8%,var(--card));border-radius:10px;padding:9px 12px;font-size:13.5px;margin:12px 0 0}
