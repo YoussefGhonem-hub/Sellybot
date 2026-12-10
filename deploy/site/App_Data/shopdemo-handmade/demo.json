@@ -1,0 +1,1566 @@
+{
+ "about": "«غُرزة»'s sample store (demo-handmade.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"handmade\". Pictures: Wikimedia Commons, CC0 only (each one's page in credits; p<key>-2/-3 are the same photo in another colour, made with a colour filter). Prices in EGP. o = options (the colour first), ci = each colour's picture in im, vp = a price per value of a single option, x = the template's own fields (meta extras: maker, days to make, personalising, material, size, care, steps), ask = questions to the customer, tg = tags.",
+ "name": [
+  "إيد وخيط",
+  "Hand & Thread"
+ ],
+ "biz": "other",
+ "template": "ghorza",
+ "mode": "light",
+ "opts": {
+  "ghorza.maker": true,
+  "ghorza.makers": true,
+  "ghorza.custom": true,
+  "ghorza.story": true,
+  "ghorza.marquee": true
+ },
+ "settings": {
+  "contact": {
+   "address": "القاهرة، مصر",
+   "hours": "كل يوم من 12 الضهر لـ 10 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 55,
+   "freeOver": 1200,
+   "days": "2-4"
+  }
+ },
+ "about_text": [
+  "«إيد وخيط» متجر تجريبي من Sellybot للشغل اليدوي (كروشيه وشموع وريزن وتطريز وخياطة)، عشان تشوف شكل قالب «غُرزة» قبل ما تختاره. الطلب هنا مش بيتسجّل.",
+  "Hand & Thread is a sample handmade shop by Sellybot (crochet, candles, resin, embroidery and sewing), so you can see the Ghorza template before you choose it. Orders here aren't kept."
+ ],
+ "ann": [
+  "كل قطعة معمولة بالإيد | شحن مجاني من 1200 ج.م | اطلب تصميمك المخصوص",
+  "Every piece made by hand | Free delivery over EGP 1,200 | Ask for your own design"
+ ],
+ "slides": [
+  {
+   "im": "hhero",
+   "t": [
+    "حاجات معمولة بحب",
+    "Made by hand, with love"
+   ],
+   "x": [
+    "كروشيه وشموع وريزن وتطريز",
+    "Crochet, candles, resin and embroidery"
+   ],
+   "b": [
+    "اتفرّج على الشغل",
+    "See the work"
+   ],
+   "l": ""
+  },
+  {
+   "im": "hhero2",
+   "t": [
+    "اطلبها باسمك",
+    "Make it yours"
+   ],
+   "x": [
+    "اسم أو لون على القطعة اللي تحبها",
+    "A name or colour on the piece you love"
+   ],
+   "b": [
+    "القطع بالاسم",
+    "Pieces with a name"
+   ],
+   "l": "embroid"
+  }
+ ],
+ "cats": [
+  {
+   "k": "knit",
+   "n": [
+    "كروشيه وتريكو",
+    "Crochet & knit"
+   ],
+   "d": [
+    "عرايس وبطاطين وكوفيات وشغل كروشيه بالطلب.",
+    "Dolls, blankets, scarves and crochet made to order."
+   ],
+   "im": "cknit"
+  },
+  {
+   "k": "candle",
+   "n": [
+    "شموع",
+    "Candles"
+   ],
+   "d": [
+    "شمع صويا مصبوب بالإيد بريحة هادية.",
+    "Hand-poured soy candles with calm scents."
+   ],
+   "im": "ccandle"
+  },
+  {
+   "k": "resin",
+   "n": [
+    "ريزن",
+    "Resin"
+   ],
+   "d": [
+    "ميداليات بالحرف ولوحات بحر وألواح خشب.",
+    "Initial keychains, sea pieces and wood boards."
+   ],
+   "im": "cresin"
+  },
+  {
+   "k": "embroid",
+   "n": [
+    "تطريز",
+    "Embroidery"
+   ],
+   "d": [
+    "طارات ومفارش ومخدات متطرزة بالإيد.",
+    "Hand-embroidered hoops, runners and cushions."
+   ],
+   "im": "cembroid"
+  },
+  {
+   "k": "sewn",
+   "n": [
+    "خياطة ومنسوجات",
+    "Sewing & textiles"
+   ],
+   "d": [
+    "لحفة باتشورك وشنط وماكراميه.",
+    "Patchwork quilts, bags and macramé."
+   ],
+   "im": "csewn"
+  }
+ ],
+ "products": [
+  {
+   "s": "crochet-panda",
+   "c": "knit",
+   "n": [
+    "باندا كروشيه",
+    "Crochet panda"
+   ],
+   "pr": 450,
+   "im": [
+    "ppanda",
+    "pkproc"
+   ],
+   "sd": 160,
+   "age": 30,
+   "feat": true,
+   "tg": "هدايا, أطفال, عرايس",
+   "x": {
+    "mk": [
+     "سارة",
+     "Sara"
+    ],
+    "mkd": [
+     "بتشتغل كروشيه من 12 سنة من بيتها في المنصورة",
+     "Has crocheted for 12 years from her home in Mansoura"
+    ],
+    "days": 5,
+    "pers": true,
+    "persT": [
+     "اسم الطفل على الكارت",
+     "The child's name for the card"
+    ],
+    "mat": [
+     "خيط قطن ناعم وحشو فايبر",
+     "Soft cotton yarn, fibre filling"
+    ],
+    "dim": [
+     "طولها 30 سم",
+     "30 cm tall"
+    ],
+    "care": [
+     "تتغسل بالإيد في ميّه فاترة",
+     "Hand wash in lukewarm water"
+    ],
+    "steps": [
+     {
+      "t": "بنختار الخيط واللون",
+      "te": "Choosing the yarn and colour"
+     },
+     {
+      "t": "بنشتغل الغرز صف ورا صف",
+      "te": "Working the stitches row by row"
+     },
+     {
+      "t": "بنجمّع القطع ونقفلها",
+      "te": "Joining and finishing"
+     },
+     {
+      "t": "بنغسلها ونغلّفها",
+      "te": "Washing and wrapping"
+     }
+    ]
+   },
+   "d": [
+    "باندا كروشيه بتتعمل غرزة غرزة، طرية وآمنة للأطفال من غير زراير تتشال.\n- عيون متطرزة مش متركبة\n- هدية حلوة للمواليد",
+    "A crochet panda made stitch by stitch, soft and child-safe with no buttons to pull off.\n- Embroidered eyes\n- A lovely newborn gift"
+   ]
+  },
+  {
+   "s": "granny-square-blanket",
+   "c": "knit",
+   "n": [
+    "بطانية جراني سكوير",
+    "Granny-square blanket"
+   ],
+   "pr": 1650,
+   "old": 1900,
+   "im": [
+    "pgranny",
+    "pyball"
+   ],
+   "sd": 70,
+   "age": 60,
+   "feat": true,
+   "tg": "بيت, شتوي",
+   "x": {
+    "mk": [
+     "ورشة أم يوسف",
+     "Umm Youssef's workshop"
+    ],
+    "mkd": [
+     "خمس ستات بيخيطوا ويشتغلوا بطاطين ولحفة في الفيوم",
+     "Five women sewing quilts and blankets in Fayoum"
+    ],
+    "days": 14,
+    "mat": [
+     "خيط أكريليك ناعم",
+     "Soft acrylic yarn"
+    ],
+    "dim": [
+     "120 × 150 سم",
+     "120 × 150 cm"
+    ],
+    "care": [
+     "غسيل على 30 من غير عصر",
+     "Wash at 30°, don't wring"
+    ],
+    "steps": [
+     {
+      "t": "بنختار الخيط واللون",
+      "te": "Choosing the yarn and colour"
+     },
+     {
+      "t": "بنشتغل الغرز صف ورا صف",
+      "te": "Working the stitches row by row"
+     },
+     {
+      "t": "بنجمّع القطع ونقفلها",
+      "te": "Joining and finishing"
+     },
+     {
+      "t": "بنغسلها ونغلّفها",
+      "te": "Washing and wrapping"
+     }
+    ]
+   },
+   "d": [
+    "بطانية من مربعات كروشيه بالورد البارز وألوان الباستيل، بتتجمّع مربع مربع.",
+    "A blanket of crochet squares with raised flowers in pastel colours, joined square by square."
+   ]
+  },
+  {
+   "s": "crochet-throw",
+   "c": "knit",
+   "n": [
+    "بطانية كروشيه سادة",
+    "Plain crochet throw"
+   ],
+   "pr": 980,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "وردي ورمادي",
+       "Pink & grey",
+       "#d98aa6"
+      ],
+      [
+       "أخضر نعناعي",
+       "Mint",
+       "#7cc4a4"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1
+   ],
+   "im": [
+    "pblanket",
+    "pblanket-2"
+   ],
+   "sd": 40,
+   "age": 12,
+   "tg": "بيت",
+   "x": {
+    "mk": [
+     "سارة",
+     "Sara"
+    ],
+    "mkd": [
+     "بتشتغل كروشيه من 12 سنة من بيتها في المنصورة",
+     "Has crocheted for 12 years from her home in Mansoura"
+    ],
+    "days": 10,
+    "mat": [
+     "خيط قطن",
+     "Cotton yarn"
+    ],
+    "dim": [
+     "100 × 130 سم",
+     "100 × 130 cm"
+    ],
+    "steps": [
+     {
+      "t": "بنختار الخيط واللون",
+      "te": "Choosing the yarn and colour"
+     },
+     {
+      "t": "بنشتغل الغرز صف ورا صف",
+      "te": "Working the stitches row by row"
+     },
+     {
+      "t": "بنجمّع القطع ونقفلها",
+      "te": "Joining and finishing"
+     },
+     {
+      "t": "بنغسلها ونغلّفها",
+      "te": "Washing and wrapping"
+     }
+    ]
+   },
+   "d": [
+    "بطانية كروشيه بغرزة V على لونين، خفيفة للكنبة أو لسرير الأطفال.",
+    "A two-tone V-stitch crochet throw, light for the sofa or a child's bed."
+   ]
+  },
+  {
+   "s": "fringe-scarf",
+   "c": "knit",
+   "n": [
+    "كوفية كروشيه بالشراشيب",
+    "Fringed crochet scarf"
+   ],
+   "pr": 380,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أزرق",
+       "Blue",
+       "#4f86c6"
+      ],
+      [
+       "أخضر",
+       "Green",
+       "#4caf6a"
+      ],
+      [
+       "طوبي",
+       "Terracotta",
+       "#c46a52"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "pscarf",
+    "pscarf-2",
+    "pscarf-3"
+   ],
+   "sd": 120,
+   "age": 8,
+   "tg": "شتوي, هدايا",
+   "x": {
+    "mk": [
+     "سارة",
+     "Sara"
+    ],
+    "mkd": [
+     "بتشتغل كروشيه من 12 سنة من بيتها في المنصورة",
+     "Has crocheted for 12 years from her home in Mansoura"
+    ],
+    "mat": [
+     "خيط صوف مخلوط",
+     "Wool-blend yarn"
+    ],
+    "dim": [
+     "طولها 160 سم",
+     "160 cm long"
+    ],
+    "care": [
+     "تتغسل بالإيد",
+     "Hand wash"
+    ]
+   },
+   "d": [
+    "كوفية بلونين من نفس العيلة وشراشيب في الطرفين، دافية وخفيفة.",
+    "A two-shade scarf with fringes at both ends, warm and light."
+   ]
+  },
+  {
+   "s": "baby-booties",
+   "c": "knit",
+   "n": [
+    "لكلوك بيبي كروشيه",
+    "Crochet baby booties"
+   ],
+   "pr": 220,
+   "o": [
+    {
+     "n": [
+      "السن",
+      "Age"
+     ],
+     "v": [
+      [
+       "0-3 شهور",
+       "0-3 months"
+      ],
+      [
+       "3-6 شهور",
+       "3-6 months"
+      ],
+      [
+       "6-12 شهر",
+       "6-12 months"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pbooties"
+   ],
+   "sd": 90,
+   "age": 4,
+   "tg": "أطفال, هدايا",
+   "x": {
+    "mk": [
+     "سارة",
+     "Sara"
+    ],
+    "mkd": [
+     "بتشتغل كروشيه من 12 سنة من بيتها في المنصورة",
+     "Has crocheted for 12 years from her home in Mansoura"
+    ],
+    "days": 3,
+    "mat": [
+     "قطن ناعم للبيبي",
+     "Soft baby cotton"
+    ]
+   },
+   "d": [
+    "لكلوك كروشيه طري بيدفّي رجل البيبي، بيتعمل على حسب السن.",
+    "Soft crochet booties to keep tiny feet warm, made to the baby's age."
+   ]
+  },
+  {
+   "s": "crochet-roses",
+   "c": "knit",
+   "n": [
+    "بوكيه ورد كروشيه",
+    "Crochet rose bouquet"
+   ],
+   "pr": 650,
+   "im": [
+    "proses"
+   ],
+   "sd": 200,
+   "age": 50,
+   "feat": true,
+   "tg": "هدايا, ديكور",
+   "x": {
+    "mk": [
+     "سارة",
+     "Sara"
+    ],
+    "mkd": [
+     "بتشتغل كروشيه من 12 سنة من بيتها في المنصورة",
+     "Has crocheted for 12 years from her home in Mansoura"
+    ],
+    "days": 7,
+    "pers": true,
+    "persT": [
+     "لون الورد اللي تحبه",
+     "The rose colour you'd like"
+    ],
+    "mat": [
+     "خيط قطن وسلك",
+     "Cotton yarn and wire"
+    ],
+    "dim": [
+     "12 وردة",
+     "12 roses"
+    ]
+   },
+   "d": [
+    "ورد كروشيه مبيدبلش، في أصيص صغير. تختار اللون ونعمله مخصوص.",
+    "Crochet roses that never wilt, in a small pot. Pick the colour and we make it for you."
+   ]
+  },
+  {
+   "s": "sunflower-bouquet",
+   "c": "knit",
+   "n": [
+    "بوكيه عباد الشمس",
+    "Sunflower bouquet"
+   ],
+   "pr": 380,
+   "im": [
+    "psunflower"
+   ],
+   "sd": 60,
+   "age": 2,
+   "tg": "هدايا, ديكور",
+   "x": {
+    "mk": [
+     "سارة",
+     "Sara"
+    ],
+    "mkd": [
+     "بتشتغل كروشيه من 12 سنة من بيتها في المنصورة",
+     "Has crocheted for 12 years from her home in Mansoura"
+    ],
+    "days": 4,
+    "mat": [
+     "خيط قطن",
+     "Cotton yarn"
+    ]
+   },
+   "d": [
+    "وردة عباد شمس وزهور برتقالي متلفوفين في ورق تغليف.",
+    "A crochet sunflower with orange blooms, wrapped and ready to give."
+   ]
+  },
+  {
+   "s": "bobble-cushion",
+   "c": "knit",
+   "n": [
+    "مخدة كروشيه بوبل",
+    "Bobble crochet cushion"
+   ],
+   "pr": 480,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "وردي",
+       "Pink",
+       "#e68fb0"
+      ],
+      [
+       "تركواز",
+       "Turquoise",
+       "#3fb5c4"
+      ],
+      [
+       "رمادي",
+       "Grey",
+       "#9a9a9a"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "ppillow",
+    "ppillow-2",
+    "ppillow-3"
+   ],
+   "sd": 55,
+   "age": 20,
+   "tg": "بيت, ديكور",
+   "x": {
+    "mk": [
+     "ورشة أم يوسف",
+     "Umm Youssef's workshop"
+    ],
+    "mkd": [
+     "خمس ستات بيخيطوا ويشتغلوا بطاطين ولحفة في الفيوم",
+     "Five women sewing quilts and blankets in Fayoum"
+    ],
+    "dim": [
+     "40 × 40 سم",
+     "40 × 40 cm"
+    ],
+    "care": [
+     "الكيس بيتشال ويتغسل",
+     "The cover comes off to wash"
+    ]
+   },
+   "d": [
+    "مخدة كروشيه بقلوب بارزة، أربع مربعات بلون واحد هادي.",
+    "A crochet cushion with raised hearts in four calm squares."
+   ]
+  },
+  {
+   "s": "soy-pillar-candle",
+   "c": "candle",
+   "n": [
+    "شمعة عمود صويا",
+    "Soy pillar candle"
+   ],
+   "pr": 180,
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "صغيرة 10 سم",
+       "Small 10 cm"
+      ],
+      [
+       "كبيرة 15 سم",
+       "Large 15 cm"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    180,
+    260
+   ],
+   "im": [
+    "ppillar",
+    "pwick"
+   ],
+   "sd": 240,
+   "age": 40,
+   "tg": "ريحة, بيت",
+   "x": {
+    "mk": [
+     "منى",
+     "Mona"
+    ],
+    "mkd": [
+     "بتصب الشمع بإيدها بشمع صويا وزيوت عطرية",
+     "Pours every candle by hand with soy wax and essential oils"
+    ],
+    "mat": [
+     "شمع صويا 100%",
+     "100% soy wax"
+    ],
+    "care": [
+     "ولّعها ساعتين بالكتير أول مرة",
+     "Burn no more than 2 hours the first time"
+    ],
+    "steps": [
+     {
+      "t": "بندوّب شمع الصويا",
+      "te": "Melting the soy wax"
+     },
+     {
+      "t": "بنضيف الزيت العطري",
+      "te": "Adding the scent oil"
+     },
+     {
+      "t": "بنصب الشمعة ونثبّت الفتيلة",
+      "te": "Pouring and setting the wick"
+     },
+     {
+      "t": "بتستريح 48 ساعة قبل ما تتغلّف",
+      "te": "Resting 48 hours before wrapping"
+     }
+    ]
+   },
+   "d": [
+    "شمعة عمود بيضا بريحة فانيليا خفيفة، بتولّع لحد 40 ساعة.",
+    "A white pillar candle with a light vanilla scent, up to 40 hours."
+   ]
+  },
+  {
+   "s": "jar-candle",
+   "c": "candle",
+   "n": [
+    "شمعة في برطمان",
+    "Candle in a jar"
+   ],
+   "pr": 220,
+   "o": [
+    {
+     "n": [
+      "الريحة",
+      "Scent"
+     ],
+     "v": [
+      [
+       "لافندر",
+       "Lavender"
+      ],
+      [
+       "فانيليا",
+       "Vanilla"
+      ],
+      [
+       "عود",
+       "Oud"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pjar",
+    "pflame"
+   ],
+   "sd": 130,
+   "age": 9,
+   "tg": "ريحة, هدايا",
+   "x": {
+    "mk": [
+     "منى",
+     "Mona"
+    ],
+    "mkd": [
+     "بتصب الشمع بإيدها بشمع صويا وزيوت عطرية",
+     "Pours every candle by hand with soy wax and essential oils"
+    ],
+    "days": 2,
+    "dim": [
+     "200 جرام",
+     "200 g"
+    ],
+    "steps": [
+     {
+      "t": "بندوّب شمع الصويا",
+      "te": "Melting the soy wax"
+     },
+     {
+      "t": "بنضيف الزيت العطري",
+      "te": "Adding the scent oil"
+     },
+     {
+      "t": "بنصب الشمعة ونثبّت الفتيلة",
+      "te": "Pouring and setting the wick"
+     },
+     {
+      "t": "بتستريح 48 ساعة قبل ما تتغلّف",
+      "te": "Resting 48 hours before wrapping"
+     }
+    ]
+   },
+   "d": [
+    "شمعة في برطمان إزاز تتقفل، بتنوّر الأوضة بريحة هادية.",
+    "A candle in a lidded glass jar that fills the room with a calm scent."
+   ]
+  },
+  {
+   "s": "purple-candle-set",
+   "c": "candle",
+   "n": [
+    "طقم شموع موف",
+    "Purple candle set"
+   ],
+   "pr": 350,
+   "old": 420,
+   "im": [
+    "ppurple"
+   ],
+   "sd": 45,
+   "age": 15,
+   "tg": "هدايا, ديكور",
+   "x": {
+    "mk": [
+     "منى",
+     "Mona"
+    ],
+    "mkd": [
+     "بتصب الشمع بإيدها بشمع صويا وزيوت عطرية",
+     "Pours every candle by hand with soy wax and essential oils"
+    ],
+    "dim": [
+     "4 شمعات × 20 سم",
+     "4 candles × 20 cm"
+    ]
+   },
+   "d": [
+    "أربع شموع عمود بدرجات الموف في علبة، للسفرة أو للهدية.",
+    "Four tall candles in shades of purple, boxed for the table or as a gift."
+   ]
+  },
+  {
+   "s": "candle-gift-box",
+   "c": "candle",
+   "n": [
+    "صندوق هدية بشمعة وورد مجفف",
+    "Candle gift box with dried flowers"
+   ],
+   "pr": 420,
+   "im": [
+    "pgiftbox",
+    "pflame"
+   ],
+   "sd": 80,
+   "age": 3,
+   "feat": true,
+   "tg": "هدايا",
+   "x": {
+    "mk": [
+     "منى",
+     "Mona"
+    ],
+    "mkd": [
+     "بتصب الشمع بإيدها بشمع صويا وزيوت عطرية",
+     "Pours every candle by hand with soy wax and essential oils"
+    ],
+    "days": 2,
+    "pers": true,
+    "persT": [
+     "الكلام اللي يتكتب على الكارت",
+     "The words for the card"
+    ],
+    "steps": [
+     {
+      "t": "بندوّب شمع الصويا",
+      "te": "Melting the soy wax"
+     },
+     {
+      "t": "بنضيف الزيت العطري",
+      "te": "Adding the scent oil"
+     },
+     {
+      "t": "بنصب الشمعة ونثبّت الفتيلة",
+      "te": "Pouring and setting the wick"
+     },
+     {
+      "t": "بتستريح 48 ساعة قبل ما تتغلّف",
+      "te": "Resting 48 hours before wrapping"
+     }
+    ]
+   },
+   "d": [
+    "صندوق أسود فيه شمعة وورد مجفف وكارت بالكلام اللي تكتبه.",
+    "A black box with a candle, dried flowers and a card with your words."
+   ]
+  },
+  {
+   "s": "resin-initial-keychain",
+   "c": "resin",
+   "n": [
+    "ميدالية ريزن بالحرف",
+    "Resin initial keychain"
+   ],
+   "pr": 120,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أزرق بلمعة",
+       "Blue glitter",
+       "#2f4fb8"
+      ],
+      [
+       "تركواز شفاف",
+       "Clear turquoise",
+       "#33b8a5"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1
+   ],
+   "im": [
+    "pinitial",
+    "pinitialg",
+    "prproc"
+   ],
+   "sd": 310,
+   "age": 25,
+   "tg": "هدايا, أسامي",
+   "ask": [
+    {
+     "n": [
+      "الحرف أو الاسم",
+      "The letter or name"
+     ],
+     "k": "text",
+     "req": true,
+     "max": 12
+    }
+   ],
+   "x": {
+    "mk": [
+     "كريم",
+     "Karim"
+    ],
+    "mkd": [
+     "فنان ريزن وخشب، كل قطعة عنده ليها لونها",
+     "A resin and wood artist: no two pieces alike"
+    ],
+    "days": 3,
+    "mat": [
+     "ريزن إيبوكسي وجليتر",
+     "Epoxy resin and glitter"
+    ],
+    "dim": [
+     "5 سم",
+     "5 cm"
+    ],
+    "steps": [
+     {
+      "t": "بنخلط الريزن واللون",
+      "te": "Mixing the resin and colour"
+     },
+     {
+      "t": "بنصب في القالب ونطلّع الفقاعات",
+      "te": "Pouring and clearing the bubbles"
+     },
+     {
+      "t": "بيجمد 24 ساعة",
+      "te": "Curing for 24 hours"
+     },
+     {
+      "t": "بنصنفر ونلمّع",
+      "te": "Sanding and polishing"
+     }
+    ]
+   },
+   "d": [
+    "ميدالية ريزن بالحرف اللي تختاره، بلمعة أو شفافة بورد مجفف.",
+    "A resin keychain with the letter you choose, glittery or clear with dried flowers."
+   ]
+  },
+  {
+   "s": "resin-heart-keychain",
+   "c": "resin",
+   "n": [
+    "ميدالية قلب ريزن",
+    "Resin heart keychain"
+   ],
+   "pr": 110,
+   "im": [
+    "pheart",
+    "pheart2"
+   ],
+   "sd": 150,
+   "age": 18,
+   "tg": "هدايا",
+   "x": {
+    "mk": [
+     "كريم",
+     "Karim"
+    ],
+    "mkd": [
+     "فنان ريزن وخشب، كل قطعة عنده ليها لونها",
+     "A resin and wood artist: no two pieces alike"
+    ],
+    "days": 3,
+    "pers": true,
+    "persT": [
+     "عايز حروف جوه القلب؟",
+     "Letters inside the heart?"
+    ],
+    "steps": [
+     {
+      "t": "بنخلط الريزن واللون",
+      "te": "Mixing the resin and colour"
+     },
+     {
+      "t": "بنصب في القالب ونطلّع الفقاعات",
+      "te": "Pouring and clearing the bubbles"
+     },
+     {
+      "t": "بيجمد 24 ساعة",
+      "te": "Curing for 24 hours"
+     },
+     {
+      "t": "بنصنفر ونلمّع",
+      "te": "Sanding and polishing"
+     }
+    ]
+   },
+   "d": [
+    "قلب ريزن برتقالي بجليتر، ينفع ميدالية أو نصّين لاتنين.",
+    "An orange glitter resin heart, as a keychain or in two halves for two."
+   ]
+  },
+  {
+   "s": "ocean-resin-art",
+   "c": "resin",
+   "n": [
+    "لوحة بحر ريزن",
+    "Ocean resin art"
+   ],
+   "pr": 950,
+   "im": [
+    "pwave",
+    "prproc"
+   ],
+   "sd": 35,
+   "age": 6,
+   "feat": true,
+   "stock": 2,
+   "tg": "ديكور, بيت",
+   "x": {
+    "mk": [
+     "كريم",
+     "Karim"
+    ],
+    "mkd": [
+     "فنان ريزن وخشب، كل قطعة عنده ليها لونها",
+     "A resin and wood artist: no two pieces alike"
+    ],
+    "days": 10,
+    "dim": [
+     "قطرها 30 سم",
+     "30 cm across"
+    ],
+    "care": [
+     "تتمسح بقماشة ناشفة",
+     "Wipe with a dry cloth"
+    ],
+    "steps": [
+     {
+      "t": "بنخلط الريزن واللون",
+      "te": "Mixing the resin and colour"
+     },
+     {
+      "t": "بنصب في القالب ونطلّع الفقاعات",
+      "te": "Pouring and clearing the bubbles"
+     },
+     {
+      "t": "بيجمد 24 ساعة",
+      "te": "Curing for 24 hours"
+     },
+     {
+      "t": "بنصنفر ونلمّع",
+      "te": "Sanding and polishing"
+     }
+    ]
+   },
+   "d": [
+    "لوحة دايرة بموج البحر بطبقات ريزن، كل واحدة بتطلع غير التانية.",
+    "A round sea-wave piece in layers of resin; no two come out the same."
+   ]
+  },
+  {
+   "s": "olive-resin-board",
+   "c": "resin",
+   "n": [
+    "لوح تقديم خشب زيتون وريزن",
+    "Olive wood and resin board"
+   ],
+   "pr": 780,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "وسط 30 سم",
+       "Medium 30 cm"
+      ],
+      [
+       "كبير 45 سم",
+       "Large 45 cm"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    780,
+    1050
+   ],
+   "im": [
+    "pboard"
+   ],
+   "sd": 50,
+   "age": 35,
+   "tg": "مطبخ, هدايا",
+   "x": {
+    "mk": [
+     "كريم",
+     "Karim"
+    ],
+    "mkd": [
+     "فنان ريزن وخشب، كل قطعة عنده ليها لونها",
+     "A resin and wood artist: no two pieces alike"
+    ],
+    "days": 7,
+    "mat": [
+     "خشب زيتون وريزن آمن للأكل",
+     "Olive wood, food-safe resin"
+    ],
+    "care": [
+     "يتغسل بالإيد ويتدهن زيت كل شهر",
+     "Hand wash; oil it monthly"
+    ]
+   },
+   "d": [
+    "لوح تقديم من خشب الزيتون بنهر ريزن أزرق، للجبن والفطار.",
+    "An olive wood serving board with a blue resin river, for cheese and breakfast."
+   ]
+  },
+  {
+   "s": "embroidered-hoop",
+   "c": "embroid",
+   "n": [
+    "طارة تطريز بالاسم",
+    "Embroidered name hoop"
+   ],
+   "pr": 350,
+   "im": [
+    "phoop",
+    "pfloss"
+   ],
+   "sd": 110,
+   "age": 10,
+   "feat": true,
+   "tg": "هدايا, أسامي, أطفال",
+   "x": {
+    "mk": [
+     "هدى",
+     "Hoda"
+    ],
+    "mkd": [
+     "تطريز يدوي بالغرزة الفلاحي والكروس ستيتش",
+     "Hand embroidery in country stitch and cross-stitch"
+    ],
+    "days": 6,
+    "pers": true,
+    "persT": [
+     "الاسم اللي يتطرز تحت الرسمة",
+     "The name to stitch under the drawing"
+    ],
+    "dim": [
+     "طارة 20 سم",
+     "20 cm hoop"
+    ],
+    "steps": [
+     {
+      "t": "بنرسم التصميم على القماش",
+      "te": "Drawing the design on the fabric"
+     },
+     {
+      "t": "بنطرّز غرزة غرزة",
+      "te": "Stitching it by hand"
+     },
+     {
+      "t": "بنكوي ونشطّب",
+      "te": "Pressing and finishing"
+     }
+    ]
+   },
+   "d": [
+    "طارة خشب فيها رسمة بنت متطرزة بالإيد، ونطرّز تحتها الاسم اللي تكتبه.",
+    "A wooden hoop with a hand-stitched girl, and the name you write stitched underneath."
+   ]
+  },
+  {
+   "s": "rose-table-runner",
+   "c": "embroid",
+   "n": [
+    "مفرش مطرز بالورد الأحمر",
+    "Red-rose embroidered runner"
+   ],
+   "pr": 600,
+   "im": [
+    "prunner",
+    "pedetail"
+   ],
+   "sd": 40,
+   "age": 22,
+   "tg": "بيت, سفرة",
+   "x": {
+    "mk": [
+     "هدى",
+     "Hoda"
+    ],
+    "mkd": [
+     "تطريز يدوي بالغرزة الفلاحي والكروس ستيتش",
+     "Hand embroidery in country stitch and cross-stitch"
+    ],
+    "days": 8,
+    "mat": [
+     "قماش كتان وخيط مولين",
+     "Linen and stranded cotton"
+    ],
+    "dim": [
+     "40 × 120 سم",
+     "40 × 120 cm"
+    ],
+    "care": [
+     "غسيل بالإيد وكي على الوش التاني",
+     "Hand wash; iron on the reverse"
+    ],
+    "steps": [
+     {
+      "t": "بنرسم التصميم على القماش",
+      "te": "Drawing the design on the fabric"
+     },
+     {
+      "t": "بنطرّز غرزة غرزة",
+      "te": "Stitching it by hand"
+     },
+     {
+      "t": "بنكوي ونشطّب",
+      "te": "Pressing and finishing"
+     }
+    ]
+   },
+   "d": [
+    "مفرش سفرة متطرز بورد أحمر وأوراق خضرا بغرزة الحشو.",
+    "A table runner stitched with red roses and green leaves in satin stitch."
+   ]
+  },
+  {
+   "s": "cross-stitch-cushion",
+   "c": "embroid",
+   "n": [
+    "مخدة كروس ستيتش",
+    "Cross-stitch cushion"
+   ],
+   "pr": 520,
+   "im": [
+    "pxcushion"
+   ],
+   "sd": 30,
+   "age": 14,
+   "tg": "بيت, ديكور",
+   "x": {
+    "mk": [
+     "هدى",
+     "Hoda"
+    ],
+    "mkd": [
+     "تطريز يدوي بالغرزة الفلاحي والكروس ستيتش",
+     "Hand embroidery in country stitch and cross-stitch"
+    ],
+    "days": 9,
+    "dim": [
+     "45 × 45 سم",
+     "45 × 45 cm"
+    ]
+   },
+   "d": [
+    "مخدة بإطار يوناني وبوكيه ورد في النص، كروس ستيتش على قماش الإيتامين.",
+    "A cushion with a Greek-key frame and a posy in the middle, cross-stitched on Aida."
+   ]
+  },
+  {
+   "s": "embroidered-shirt",
+   "c": "embroid",
+   "n": [
+    "قميص مطرز بالورد",
+    "Flower-embroidered shirt"
+   ],
+   "pr": 750,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pshirt"
+   ],
+   "sd": 20,
+   "age": 5,
+   "tg": "لبس",
+   "x": {
+    "mk": [
+     "هدى",
+     "Hoda"
+    ],
+    "mkd": [
+     "تطريز يدوي بالغرزة الفلاحي والكروس ستيتش",
+     "Hand embroidery in country stitch and cross-stitch"
+    ],
+    "days": 5,
+    "pers": true,
+    "persT": [
+     "لون الورد اللي تحبه",
+     "The flower colour you'd like"
+    ],
+    "mat": [
+     "قطن",
+     "Cotton"
+    ]
+   },
+   "d": [
+    "قميص رمادي بورد صغير متطرز على الصدر، بنطرّزه بعد ما تطلب.",
+    "A grey shirt with small flowers stitched on the front, embroidered once you order."
+   ]
+  },
+  {
+   "s": "patchwork-quilt",
+   "c": "sewn",
+   "n": [
+    "لحاف باتشورك",
+    "Patchwork quilt"
+   ],
+   "pr": 2400,
+   "im": [
+    "pquilt",
+    "psew"
+   ],
+   "sd": 15,
+   "age": 45,
+   "tg": "بيت, شتوي",
+   "x": {
+    "mk": [
+     "ورشة أم يوسف",
+     "Umm Youssef's workshop"
+    ],
+    "mkd": [
+     "خمس ستات بيخيطوا ويشتغلوا بطاطين ولحفة في الفيوم",
+     "Five women sewing quilts and blankets in Fayoum"
+    ],
+    "days": 20,
+    "mat": [
+     "قطن 100% وحشو",
+     "100% cotton, batting"
+    ],
+    "dim": [
+     "160 × 200 سم",
+     "160 × 200 cm"
+    ],
+    "care": [
+     "غسيل على 30",
+     "Wash at 30°"
+    ],
+    "steps": [
+     {
+      "t": "بنقص القماش",
+      "te": "Cutting the fabric"
+     },
+     {
+      "t": "بنخيط القطع على المكنة",
+      "te": "Sewing the pieces"
+     },
+     {
+      "t": "بنشطّب بالإيد",
+      "te": "Finishing by hand"
+     }
+    ]
+   },
+   "d": [
+    "لحاف من مثلثات قماش بألوان هادية، متخيط ومتبطّن بالإيد.",
+    "A quilt of fabric triangles in quiet colours, sewn and quilted by hand."
+   ]
+  },
+  {
+   "s": "pompom-cloth-bag",
+   "c": "sewn",
+   "n": [
+    "شنطة قماش مطرزة بالبومبوم",
+    "Embroidered bag with pompoms"
+   ],
+   "pr": 380,
+   "im": [
+    "ptote",
+    "phands"
+   ],
+   "sd": 65,
+   "age": 7,
+   "tg": "شنط, هدايا",
+   "x": {
+    "mk": [
+     "هدى",
+     "Hoda"
+    ],
+    "mkd": [
+     "تطريز يدوي بالغرزة الفلاحي والكروس ستيتش",
+     "Hand embroidery in country stitch and cross-stitch"
+    ],
+    "mat": [
+     "قماش قطن وخيط ملوّن",
+     "Cotton and coloured thread"
+    ],
+    "steps": [
+     {
+      "t": "بنقص القماش",
+      "te": "Cutting the fabric"
+     },
+     {
+      "t": "بنخيط القطع على المكنة",
+      "te": "Sewing the pieces"
+     },
+     {
+      "t": "بنشطّب بالإيد",
+      "te": "Finishing by hand"
+     }
+    ]
+   },
+   "d": [
+    "شنطة قماش بتطريز ورد وأطراف بومبوم ملوّنة.",
+    "A cloth bag with embroidered flowers and colourful pompom edges."
+   ]
+  },
+  {
+   "s": "macrame-wall-hanging",
+   "c": "sewn",
+   "n": [
+    "ماكراميه للحيطة",
+    "Macramé wall hanging"
+   ],
+   "pr": 450,
+   "im": [
+    "pwall"
+   ],
+   "sd": 75,
+   "age": 11,
+   "tg": "ديكور, بيت",
+   "x": {
+    "mk": [
+     "ورشة أم يوسف",
+     "Umm Youssef's workshop"
+    ],
+    "mkd": [
+     "خمس ستات بيخيطوا ويشتغلوا بطاطين ولحفة في الفيوم",
+     "Five women sewing quilts and blankets in Fayoum"
+    ],
+    "days": 4,
+    "dim": [
+     "40 × 70 سم",
+     "40 × 70 cm"
+    ]
+   },
+   "d": [
+    "ماكراميه بعقد بيضا على عصاية خشب وقلب أحمر صغير.",
+    "White macramé knots on a wooden rod with a small red heart."
+   ]
+  },
+  {
+   "s": "macrame-bag",
+   "c": "sewn",
+   "n": [
+    "شنطة ماكراميه",
+    "Macramé bag"
+   ],
+   "pr": 520,
+   "old": 600,
+   "im": [
+    "pmbag"
+   ],
+   "sd": 35,
+   "age": 26,
+   "tg": "شنط",
+   "x": {
+    "mk": [
+     "ورشة أم يوسف",
+     "Umm Youssef's workshop"
+    ],
+    "mkd": [
+     "خمس ستات بيخيطوا ويشتغلوا بطاطين ولحفة في الفيوم",
+     "Five women sewing quilts and blankets in Fayoum"
+    ],
+    "days": 6,
+    "mat": [
+     "حبل قطن وبطانة ساتان",
+     "Cotton cord, satin lining"
+    ]
+   },
+   "d": [
+    "شنطة ماكراميه كريمي ببطانة ساتان وإيد مبرومة.",
+    "A cream macramé bag with a satin lining and a twisted handle."
+   ]
+  }
+ ],
+ "credits": {
+  "hhero": "cc0 https://commons.wikimedia.org/wiki/File:Bobines_fil_Rouffignac.jpg",
+  "hmhero": "cc0 https://commons.wikimedia.org/wiki/File:Bobines_fil_Rouffignac.jpg",
+  "hhero2": "cc0 https://commons.wikimedia.org/wiki/File:Giulia_Bertelli_2016-06-22_(Unsplash).jpg",
+  "hmhero2": "cc0 https://commons.wikimedia.org/wiki/File:Giulia_Bertelli_2016-06-22_(Unsplash).jpg",
+  "cknit": "cc0 https://commons.wikimedia.org/wiki/File:%D8%AF%D9%88%D8%B1%D9%87_%D8%B9%D8%B1%D9%88%D8%B3%DA%A9_%D8%A8%D8%A7%D9%81%DB%8C_%DA%A9%D9%84%D8%A8%D9%87_%D8%AD%DB%8C%D9%88%D8%A7%D9%86%D8%A7%D8%AA_-_%D8%A2%DA%A9%D8%A7%D8%AF%D9%85%DB%8C%D9%86%D8%A7_-_%D8%A2%D9%85%DB%8C%DA%AF%D9%88%D8%B1%D9%88%D9%85%DB%8C.jpg",
+  "ccandle": "cc0 https://commons.wikimedia.org/wiki/File:Candle-Vela.jpg",
+  "cresin": "cc0 https://commons.wikimedia.org/wiki/File:Orla_Doyle_Every_Breaking_Wave_Surfer_Art_Ireland.jpg",
+  "cembroid": "pdm https://commons.wikimedia.org/wiki/File:Bordado11.jpg",
+  "csewn": "cc0 https://commons.wikimedia.org/wiki/File:Elizabeth_Valentine,_Patchwork_Quilt,_c._1936,_NGA_12642.jpg",
+  "ppanda": "cc0 https://commons.wikimedia.org/wiki/File:Crochet_amigurumi.jpg",
+  "pgranny": "cc0 https://commons.wikimedia.org/wiki/File:Blue,_pink,_white,_purple_crochet_blanket_2.jpg",
+  "pblanket": "cc0 https://commons.wikimedia.org/wiki/File:Brown,_pink,_purple_crochet_blanket.jpg",
+  "pblanket-2": "cc0 https://commons.wikimedia.org/wiki/File:Brown,_pink,_purple_crochet_blanket.jpg",
+  "pscarf": "cc0 https://commons.wikimedia.org/wiki/File:Crochet_scarf_in_two_shades_of_blue.jpg",
+  "pscarf-2": "cc0 https://commons.wikimedia.org/wiki/File:Crochet_scarf_in_two_shades_of_blue.jpg",
+  "pscarf-3": "cc0 https://commons.wikimedia.org/wiki/File:Crochet_scarf_in_two_shades_of_blue.jpg",
+  "pbooties": "cc0 https://commons.wikimedia.org/wiki/File:Un_par_de_las_6402_botas_que_ha_ido_tejiendo_Doris.jpg",
+  "proses": "cc0 https://commons.wikimedia.org/wiki/File:AmaliySan%27at.jpg",
+  "psunflower": "cc0 https://commons.wikimedia.org/wiki/File:Crochet_bouquet.jpg",
+  "ppillow": "cc0 https://commons.wikimedia.org/wiki/File:Crochet_pillow.jpg",
+  "ppillow-2": "cc0 https://commons.wikimedia.org/wiki/File:Crochet_pillow.jpg",
+  "ppillow-3": "cc0 https://commons.wikimedia.org/wiki/File:Crochet_pillow.jpg",
+  "ppillar": "cc0 https://commons.wikimedia.org/wiki/File:Candle-.jpg",
+  "pjar": "cc0 https://commons.wikimedia.org/wiki/File:Jovi_Waqa_2016_(Unsplash).jpg",
+  "ppurple": "cc0 https://commons.wikimedia.org/wiki/File:Candles_Advent_wreath_03.jpg",
+  "pgiftbox": "cc0 https://commons.wikimedia.org/wiki/File:Decorative_candle_and_flowers.jpg",
+  "pinitial": "cc0 https://commons.wikimedia.org/wiki/File:Resin_initial.jpg",
+  "pinitialg": "cc0 https://commons.wikimedia.org/wiki/File:Resin_initial_key_chain.jpg",
+  "pheart": "cc0 https://commons.wikimedia.org/wiki/File:Resin_art_heart.jpg",
+  "pheart2": "cc0 https://commons.wikimedia.org/wiki/File:Resin_heart_broken_key_chain.jpg",
+  "pwave": "cc0 https://commons.wikimedia.org/wiki/File:Orla_Doyle_Every_Breaking_Wave_Ocean_Wall_Art_Ireland_Surf_Art_Ireland.jpg",
+  "pboard": "cc0 https://commons.wikimedia.org/wiki/File:Typical_wooden_plates_made_of_genuine_olive_wood_and_epoxy_resin,_demonstrated_in_the_open_market_at_Lucca_city_in_Tuscany.jpg",
+  "phoop": "cc0 https://commons.wikimedia.org/wiki/File:%E0%AE%95%E0%AF%88_%E0%AE%8E%E0%AE%AE%E0%AF%8D%E0%AE%AA%E0%AF%8D%E0%AE%B0%E0%AE%BE%E0%AE%AF%E0%AF%8D%E0%AE%9F%E0%AE%B0%E0%AE%BF.jpg",
+  "prunner": "cc0 https://commons.wikimedia.org/wiki/File:Embroidery_01.jpg",
+  "pxcushion": "cc0 https://commons.wikimedia.org/wiki/File:George_Beyer,_Piece_of_Cross-Stitch,_c._1937,_NGA_12334.jpg",
+  "pshirt": "cc0 https://commons.wikimedia.org/wiki/File:Womens_Orvis_Shirt.jpg",
+  "pquilt": "cc0 https://commons.wikimedia.org/wiki/File:Mae_A._Clarke,_Patchwork_Quilt,_1935-1942,_NGA_29299.jpg",
+  "ptote": "cc0 https://commons.wikimedia.org/wiki/File:Embroidered_cloth_bag_with_pompoms,_C%27est_notre_histoire,_Mus%C3%A9e_de_la_civilisation.jpg",
+  "pwall": "cc0 https://commons.wikimedia.org/wiki/File:Su%C4%8Dany,_viano%C4%8Dn%C3%A9_trhy_2023_na_n%C3%A1m._SNP_(3).jpg",
+  "pmbag": "cc0 https://commons.wikimedia.org/wiki/File:Tas_in_een_plat,_rechthoekig_model,_van_cr%C3%A8mekleurig_katoen_macram%C3%A9_met_een_cr%C3%A8mekleurige_satijnen_voering,_BK-1977-239-A.jpg",
+  "pkproc": "cc0 https://commons.wikimedia.org/wiki/File:Knitting_process_6.jpg",
+  "pyball": "cc0 https://commons.wikimedia.org/wiki/File:A_ball_of_yarn.jpg",
+  "pflame": "cc0 https://commons.wikimedia.org/wiki/File:Burning-candle.jpg",
+  "pwick": "cc0 https://commons.wikimedia.org/wiki/File:Brennender_Teelicht-Docht.jpg",
+  "prproc": "cc0 https://commons.wikimedia.org/wiki/File:Resin_initial_s.jpg",
+  "pfloss": "cc0 https://commons.wikimedia.org/wiki/File:Embroidery_floss_in_box.jpg",
+  "pedetail": "cc0 https://commons.wikimedia.org/wiki/File:Embroidery_01_(detail_of_a_larger_work).jpg",
+  "psew": "cc0 https://commons.wikimedia.org/wiki/File:A_sewing_machine_needle_on_pink_%26_white_fabric.jpg",
+  "phands": "cc0 https://commons.wikimedia.org/wiki/File:Motifs_textiles.jpg"
+ }
+}

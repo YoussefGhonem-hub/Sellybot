@@ -44,6 +44,8 @@ namespace RiwaqChat
             new Kit { Key = "fashion", Slug = "demo-fashion", StoreSlug = "sellystore-demo-fashion", Email = "shopdemo-fashion@sellybot.online", Dir = "shopdemo-fashion", HashKey = "ShopDemoHashFashion" },
             // «أكاديمية لسان»: language courses (and Excel, design) for «حصّة» (CC0 photos from Wikimedia Commons, D:/sellystore-work/hessa-demo)
             new Kit { Key = "courses", Slug = "demo-courses", StoreSlug = "sellystore-demo-courses", Email = "shopdemo-courses@sellybot.online", Dir = "shopdemo-courses", HashKey = "ShopDemoHashCourses" },
+            // «إيد وخيط»: crochet, candles, resin, embroidery and sewing for «غُرزة» (CC0 photos from Wikimedia Commons, D:/sellystore-work/ghorza-demo)
+            new Kit { Key = "handmade", Slug = "demo-handmade", StoreSlug = "sellystore-demo-handmade", Email = "shopdemo-handmade@sellybot.online", Dir = "shopdemo-handmade", HashKey = "ShopDemoHashHandmade" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 
@@ -242,6 +244,7 @@ namespace RiwaqChat
                     { "images", images.Cast<object>().ToArray() }
                 };
                 if (ShopJson.Sub(p, "sg").Count > 0) b["guide"] = ShopJson.Sub(p, "sg");   // a size guide («دليل المقاسات»)
+                if (ShopJson.List(ShopJson.At(p, "ask")).Count > 0) b["ask"] = ShopJson.At(p, "ask");   // questions to the customer (a letter or name on the piece); none = as before
                 int pid = ShopOwner.SaveProductFrom(c, sh, b, null);
                 // how it looks after a while of selling: when it came in (the «جديد» ones are the recent) and how many went
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.ShopProducts SET Sold=@n, CreatedAt=@t, UpdatedAt=@t WHERE StoreId=@s AND Id=@i", "@n", Math.Max(0, ShopJson.Int(ShopJson.At(p, "sd"))), "@t", now.AddDays(-Math.Max(0, ShopJson.Int(ShopJson.At(p, "age")))).AddMinutes(-pid % 600), "@s", id, "@i", pid)) cmd.ExecuteNonQuery();
