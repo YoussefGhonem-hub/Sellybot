@@ -3,6 +3,8 @@
 //   - a card per product (the web's row): picture, name, its categories / sizes / sold / offer, the price, the quantity, «مخفي»
 //   - picking several: prod-bulk {ids, what: show|hide|cat|price|stock} and prod-del {ids} (red, the web's question)
 //   - the toolbar: Excel, «نقل من متجر قديم» (when state.cat is there), «ترجمهم» (an English store with products missing it), «الأقسام»
+//   - «عيار»: «سعر الجرام النهاردة» (settings.gold) on top and its window, shop.ashx a=gold {p: {karat: price}}: the server prices every
+//     gold piece again (weight × gram price + workmanship), the web's goldCard / goldEdit in catalog.js
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +12,7 @@ import '../../ui/kit.dart';
 import 'common.dart';
 
 const _filters = [('', 'الكل'), ('active', 'ظاهر'), ('hidden', 'مخفي'), ('low', 'قرّب يخلص'), ('out', 'خلص'), ('nopic', 'من غير صورة')];
+const _karats = [('21', 'عيار 21'), ('18', 'عيار 18'), ('24', 'عيار 24'), ('925', 'فضة 925')];
 const _sorts = [('', 'الأحدث'), ('sold', 'الأكتر مبيعًا'), ('name', 'الاسم'), ('price', 'السعر: من الأقل'), ('-price', 'السعر: من الأعلى'), ('stock', 'الكمية: من الأقل')];
 
 class ProductsScreen extends StatefulWidget {
@@ -128,6 +131,60 @@ class _ProductsScreenState extends State<ProductsScreen> {
     disposeLater(v);
   }
 
+  // ---------- «عيار»: today's gram price ----------
+  Json get _gold => ShopSt.st.m('settings').m('gold').m('p');
+  bool get _goldOn => ShopSt.template == 'eyar' || _gold.isNotEmpty;
+  String get _goldAt {
+    final a = DateTime.tryParse(ShopSt.st.m('settings').m('gold').s('at'));
+    if (a == null) return '';
+    final l = a.toLocal();
+    return '${fmt(l.day)}/${fmt(l.month)} ${fmt(l.hour)}:${l.minute.toString().padLeft(2, '0')}';
+  }
+
+  Widget _goldCard() {
+    final g = _gold, any = _karats.any((k) => g.n(k.$1) > 0);
+    return CardBox(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        const Expanded(child: Text('سعر الجرام النهاردة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+        SmallBtn(any ? 'حدّث' : 'اكتبه', goldEdit),
+      ]),
+      const SizedBox(height: 4),
+      Text(any ? 'آخر تحديث: $_goldAt. القطع اللي ليها عيار ووزن سعرها بيتحسب منه لوحده.' : 'اكتب سعر الجرام لكل عيار بتبيعه، وكل قطعة ليها عيار ووزن هيتحسب سعرها لوحده (الوزن × سعر الجرام + المصنعية).',
+          style: TextStyle(color: Sb.of(context).muted, fontSize: 13)),
+      if (any) ...[
+        const SizedBox(height: 8),
+        Wrap(spacing: 6, runSpacing: 6, children: [for (final k in _karats) if (g.n(k.$1) > 0) Pill('${k.$2}: ${fmt(g.n(k.$1))} ج')]),
+      ],
+    ]));
+  }
+
+  Future<void> goldEdit() async {
+    final g = _gold, c0 = {for (final k in _karats) k.$1: TextEditingController(text: g.n(k.$1) > 0 ? fmt(g.n(k.$1)).replaceAll(',', '') : '')};
+    await sheet<void>(context,
+        title: 'سعر الجرام النهاردة',
+        builder: (c, set) => Gap([
+              for (final k in _karats) Fld('g${k.$1}', '${k.$2} (سعر الجرام بالجنيه)', '', (_) {}, controller: c0[k.$1], decimal: true),
+              const Hint('سيب العيار اللي مابتبيعوش فاضي. لما تحفظ، كل قطعة ليها «العيار» و«الوزن بالجرام» هيتحسب سعرها من جديد هي ومقاساتها، والزبون اللي سلته مفتوحة هيشوف السعر الجديد قبل ما يأكد الطلب.'),
+              BusyButton('احفظ وحدّث الأسعار', expand: true, onPressed: () async {
+                final p = <String, double>{};
+                for (final k in _karats) {
+                  final v = numOf(c0[k.$1]!.text);
+                  if (v > 0) p[k.$1] = v.toDouble();
+                }
+                if (p.isEmpty) fail('اكتب سعر جرام عيار واحد على الأقل.');
+                final r = asJson(await shopPost('gold', {'p': p}));
+                if (c.mounted) Navigator.pop(c);
+                final n = r.i('n');
+                if (mounted) toast(context, n > 0 ? 'اتحدّث سعر ${plural(n, 'قطعة واحدة', 'قطعتين', 'قطع', 'قطعة')} ✅' : 'سعر الجرام اتحفظ ✅');
+                await reloadAll();
+              }),
+            ]));
+    for (final x in c0.values) {
+      disposeLater(x);
+    }
+  }
+
   Future<void> bulkPrice() async {
     var dir = 1, kind = 'pct';
     final v = TextEditingController();
@@ -230,6 +287,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
     return RefreshIndicator(
       onRefresh: reloadAll,
       child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.fromLTRB(16, 4, 16, 96), children: [
+        if (_goldOn) Padding(padding: const EdgeInsets.only(bottom: 10), child: _goldCard()),
         if (list.isEmpty && any) const EmptyState('مفيش منتجات بالفلتر ده.'),
         if (list.isEmpty && !any)
           EmptyState('ابدأ بأول منتج\nصورة واسم وسعر، والباقي براحتك. وعندك 50 منتج في ملف Excel؟ ارفعه مرة واحدة.',

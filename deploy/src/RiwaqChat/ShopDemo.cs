@@ -54,6 +54,8 @@ namespace RiwaqChat
             new Kit { Key = "print", Slug = "demo-print", StoreSlug = "sellystore-demo-print", Email = "shopdemo-print@sellybot.online", Dir = "shopdemo-print", HashKey = "ShopDemoHashPrint" },
             // «فورمة»: supplements (powders, bars, vitamins) and gym gear (dumbbells, kettlebells, bands, mats) for «لياقة» (CC0 photos from Wikimedia Commons, D:/sellystore-work/leyaqa-demo)
             new Kit { Key = "fitness", Slug = "demo-fitness", StoreSlug = "sellystore-demo-fitness", Email = "shopdemo-fitness@sellybot.online", Dir = "shopdemo-fitness", HashKey = "ShopDemoHashFitness" },
+            // «دهب ستّي»: gold and silver by the gram (rings, chains, bangles, earrings) and a few accessories for «عيار»; "gold" = the gram prices that price it (CC0/PD photos from Wikimedia Commons, C:/sellystore-work/eyar-demo)
+            new Kit { Key = "gold", Slug = "demo-gold", StoreSlug = "sellystore-demo-gold", Email = "shopdemo-gold@sellybot.online", Dir = "shopdemo-gold", HashKey = "ShopDemoHashGold" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 
@@ -313,6 +315,9 @@ namespace RiwaqChat
             var set = ShopLook.CleanSettings(input, sh.Settings);
             set["shipSeen"] = true; set["returnsSeen"] = true;
             Shops.SaveSettings(c, sh, set);
+            // «عيار»'s sample store: "gold" = today's gram price per karat; its gold pieces are priced from it the way the owner's
+            // «حدّث سعر الجرام» does (the shop is read again: its settings were just written)
+            if (ShopJson.Sub(j, "gold").Count > 0) ShopGold.Save(c, Shops.ByStore(c, id), new Dictionary<string, object> { { "p", ShopJson.Sub(j, "gold") } });
 
             // its look: the slides on top (the first is the hero, the engine puts the hero first: W.slides), then the products
             var slides = ShopJson.List(ShopJson.At(j, "slides")).OfType<Dictionary<string, object>>().Select(x => (object)new Dictionary<string, object>

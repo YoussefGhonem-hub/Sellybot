@@ -354,6 +354,7 @@ namespace RiwaqChat
             {
                 case "info": SaveInfo(c, s, sh, b); Ok(res, "state", State(c, s, Shops.ByStore(c, s.Id))); return null;
                 case "settings": SaveSettings(c, sh, b); Ok(res, "state", State(c, s, Shops.ByStore(c, s.Id))); return null;
+                case "gold": { int n = ShopGold.Save(c, sh, b); Ok(res, "n", n, "state", State(c, s, Shops.ByStore(c, s.Id))); return null; }   // «عيار»: today's gram price, every gold piece priced again
                 case "seen": { var set = sh.Settings; var k = Str(b, "k", 20); if (k == "shipSeen" || k == "returnsSeen") { set[k] = true; Shops.SaveSettings(c, sh, set); } Ok(res, "state", State(c, s, Shops.ByStore(c, s.Id))); return null; }
                 case "look": SaveLook(c, s, sh, b); Ok(res, "dirty", true); return null;
                 case "look-reset": Exec(c, null, "UPDATE dbo.Shops SET Draft=ISNULL(Live, Draft), DraftAt=NULL WHERE StoreId=@s", "@s", s.Id); Ok(res, "state", State(c, s, Shops.ByStore(c, s.Id))); return null;
@@ -719,6 +720,7 @@ namespace RiwaqChat
                 // pictures uploaded while the product was new
                 int n = 0; foreach (var x in ShopJson.List(ShopJson.At(b, "images")).Take(Shops.MaxImages)) Exec(c, tx, "UPDATE dbo.ShopImages SET ProductId=@p, Sort=@n, Used=1 WHERE StoreId=@s AND Path=@path AND (ProductId IS NULL OR ProductId=@p)", "@p", id, "@n", n++, "@s", s, "@path", ShopJson.Str(x, 160));
                 Exec(c, tx, "DELETE FROM dbo.ShopRedirects WHERE StoreId=@s AND Kind='p' AND OldSlug=@o", "@s", s, "@o", slug);
+                ShopGold.InSave(c, tx, sh, id);   // «عيار»: a gold piece's price comes from today's gram price
                 if (given == null) Exec(c, tx, "UPDATE dbo.Shops SET Ver=Ver+1 WHERE StoreId=@s", "@s", s);
                 tx.Commit();
             }

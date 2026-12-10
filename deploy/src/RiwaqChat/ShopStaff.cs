@@ -37,7 +37,7 @@ namespace RiwaqChat
             { "ship", new[] { "orders", "order-ids", "order", "ship", "ship-list", "ship-areas", "print:label", "export:shipping" } } };
         static readonly Dictionary<string, string[]> PostOk = new Dictionary<string, string[]> {
             { "orders", new[] { "order-status", "order-note", "order-prep" } },
-            { "products", new[] { "cat-save", "cat-del", "cat-sort", "cat-products", "prod-save", "prod-del", "prod-dup", "prod-bulk", "prod-sort", "stock", "image", "image-del", "image-sort", "image-alt", "file" } },
+            { "products", new[] { "cat-save", "cat-del", "cat-sort", "cat-products", "prod-save", "prod-del", "prod-dup", "prod-bulk", "prod-sort", "stock", "image", "image-del", "image-sort", "image-alt", "file", "gold" } },   // gold: «عيار»'s gram price, like a bulk price change
             { "returns", new[] { "return-do", "review-do" } },
             { "money", new[] { "pay-review" } },
             { "ship", new[] { "ship-check", "ship-send", "ship-labels", "ship-pickup", "ship-cancel", "ship-ask", "ship-drop", "ship-got", "order-ship", "ship-fix", "self-pick" } } };

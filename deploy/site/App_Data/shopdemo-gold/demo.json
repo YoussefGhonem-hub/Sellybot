@@ -1,0 +1,1175 @@
+{
+ "about": "«عيار»'s sample store (demo-gold.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"gold\". Pictures: Wikimedia Commons CC0 / public-domain photos (each one's page in credits; museum ink numbers and a maker's crest painted out, some museum pieces recoloured). gold = today's gram price per karat (sample numbers, EGP): after the build the server prices every gold piece from it (ShopGold.Save), so pr here is only a start. o = options (ci: a colour's own picture), x = the template's fields (eyar.meta.json extras: kr karat, gw grams, wk workmanship, wkt \"p\" per piece, wk0 before a discount, vw a size's own weight, kind, col, stone, dim, stamp, care), tg = tags, ask = a question the customer answers.",
+ "name": [
+  "دهب ستّي",
+  "Dahab Setti"
+ ],
+ "biz": "fashion",
+ "template": "eyar",
+ "mode": "light",
+ "opts": {},
+ "gold": {
+  "18": 4710,
+  "21": 5495,
+  "24": 6280,
+  "925": 82
+ },
+ "settings": {
+  "contact": {
+   "address": "القاهرة، مصر",
+   "hours": "كل يوم من 11 الصبح لـ 10 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 120,
+   "freeOver": 15000,
+   "days": "2-4"
+  }
+ },
+ "about_text": [
+  "دهب وفضة بالجرام بسعر النهاردة: الوزن والعيار والمصنعية مكتوبين على كل قطعة. (متجر تجريبي: الأسعار للتجربة بس)",
+  "Gold and silver by the gram at today's price: every piece shows its weight, karat and workmanship. (A sample store: the prices are only for trying it out)"
+ ],
+ "ann": [
+  "سعر الجرام بيتحدّث كل يوم | توصيل مؤمّن لكل المحافظات | استبدل دهبك القديم على الواتساب",
+  "The gram price is updated every day | Insured delivery all over Egypt | Exchange your old gold on WhatsApp"
+ ],
+ "slides": [
+  {
+   "im": "hhero",
+   "t": [
+    "دهب بسعر جرام النهاردة",
+    "Gold at today's gram price"
+   ],
+   "x": [
+    "عيار 21 و18 وفضة 925",
+    "21K, 18K and silver 925"
+   ],
+   "b": [
+    "اتفرّج على القطع",
+    "See the pieces"
+   ],
+   "l": "all"
+  },
+  {
+   "im": "hhero2",
+   "t": [
+    "فضة ولولي للبس كل يوم",
+    "Silver and pearls for every day"
+   ],
+   "x": [
+    "قطع خفيفة بأسعار هادية",
+    "Light pieces, gentle prices"
+   ],
+   "b": [
+    "الفضة",
+    "Silver"
+   ],
+   "l": "slv"
+  }
+ ],
+ "cats": [
+  {
+   "k": "rng",
+   "n": [
+    "خواتم ودبل",
+    "Rings & bands"
+   ],
+   "d": [
+    "دبل سادة وخواتم بفصوص، عيار 21 و18.",
+    "Plain bands and stone rings, 21K and 18K."
+   ],
+   "im": "crng"
+  },
+  {
+   "k": "chn",
+   "n": [
+    "سلاسل ودلايات",
+    "Chains & pendants"
+   ],
+   "d": [
+    "سلاسل رفيعة ودلايات صغيرة للبس كل يوم.",
+    "Fine chains and small pendants for every day."
+   ],
+   "im": "cchn"
+  },
+  {
+   "k": "brc",
+   "n": [
+    "غوايش وإنسيالات",
+    "Bangles & bracelets"
+   ],
+   "d": [
+    "غوايش سادة ومشغولة وإنسيالات حبات.",
+    "Plain and patterned bangles, bead bracelets."
+   ],
+   "im": "cbrc"
+  },
+  {
+   "k": "ear",
+   "n": [
+    "حلقان",
+    "Earrings"
+   ],
+   "d": [
+    "دوائر ونقط وحلقان صغيرة للأطفال.",
+    "Hoops, drops and tiny ones for children."
+   ],
+   "im": "cear"
+  },
+  {
+   "k": "slv",
+   "n": [
+    "فضة 925",
+    "Silver 925"
+   ],
+   "d": [
+    "خواتم وسلاسل وإنسيالات وحلقان فضة 925.",
+    "Silver 925 rings, chains, bracelets and earrings."
+   ],
+   "im": "cslv"
+  },
+  {
+   "k": "acc",
+   "n": [
+    "إكسسوارات",
+    "Accessories"
+   ],
+   "d": [
+    "علب المجوهرات وقماشة التلميع ومشابك الشعر.",
+    "Jewellery boxes, a polishing cloth and hair clips."
+   ],
+   "im": "cacc"
+  }
+ ],
+ "products": [
+  {
+   "s": "band-21",
+   "c": "rng",
+   "n": [
+    "دبلة سادة عيار 21",
+    "Plain 21K band"
+   ],
+   "sd": 140,
+   "age": 40,
+   "feat": true,
+   "stock": 12,
+   "tg": "دبلة, خاتم, عيار 21, ring",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "15",
+       "15"
+      ],
+      [
+       "16",
+       "16"
+      ],
+      [
+       "17",
+       "17"
+      ],
+      [
+       "18",
+       "18"
+      ],
+      [
+       "19",
+       "19"
+      ],
+      [
+       "20",
+       "20"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pband"
+   ],
+   "x": {
+    "kind": "ring",
+    "kr": "21",
+    "gw": 4.2,
+    "wk": 150,
+    "col": [
+     "أصفر",
+     "Yellow"
+    ],
+    "dim": [
+     "عرض 3 مم",
+     "3 mm wide"
+    ],
+    "stamp": [
+     "مدموغة",
+     "Hallmarked"
+    ],
+    "care": [
+     "بعيد عن البرفانات والكلور ومية البحر، واقلعها وانتي بتنضفي. امسحيها بقماشة ناعمة وشيليها في علبتها.",
+     "Keep it away from perfume, chlorine and sea water, and take it off for cleaning. Wipe it with a soft cloth and keep it in its box."
+    ]
+   },
+   "d": [
+    "دبلة كلاسيك عيار 21 سطحها لامع وناعم من جوه عشان تتلبس طول اليوم.\n- الوزن 4.2 جرام لكل المقاسات\n- المصنعية 150 جنيه للجرام",
+    "A classic 21K band, polished outside and smooth inside for all-day wear.\n- 4.2 g in every size\n- Workmanship EGP 150 a gram"
+   ],
+   "pr": 23709
+  },
+  {
+   "s": "stone-ring-18",
+   "c": "rng",
+   "n": [
+    "خاتم بفص عقيق عيار 18",
+    "18K ring with a carnelian"
+   ],
+   "sd": 90,
+   "age": 12,
+   "feat": true,
+   "stock": 6,
+   "tg": "خاتم, فص, عقيق, عيار 18, ring",
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أصفر",
+       "Yellow",
+       "#d4a73c"
+      ],
+      [
+       "أبيض",
+       "White",
+       "#d9dcdf"
+      ],
+      [
+       "روز",
+       "Rose",
+       "#d79a86"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "16",
+       "16"
+      ],
+      [
+       "17",
+       "17"
+      ],
+      [
+       "18",
+       "18"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "psol-y",
+    "psol-w",
+    "psol-r"
+   ],
+   "x": {
+    "kind": "ring",
+    "kr": "18",
+    "gw": 3.1,
+    "wk": 900,
+    "wkt": "p",
+    "wk0": 1200,
+    "stone": [
+     "عقيق أحمر بيضاوي",
+     "An oval red carnelian"
+    ],
+    "stamp": [
+     "مدموغة",
+     "Hallmarked"
+    ],
+    "care": [
+     "بعيد عن البرفانات والكلور ومية البحر، واقلعها وانتي بتنضفي. امسحيها بقماشة ناعمة وشيليها في علبتها.",
+     "Keep it away from perfume, chlorine and sea water, and take it off for cleaning. Wipe it with a soft cloth and keep it in its box."
+    ]
+   },
+   "d": [
+    "خاتم رفيع عيار 18 بفص عقيق أحمر بيضاوي، بثلاث ألوان دهب.\n- الوزن 3.1 جرام\n- المصنعية 900 جنيه للقطعة (كانت 1,200)",
+    "A slim 18K ring with an oval red carnelian, in three golds.\n- 3.1 g\n- Workmanship EGP 900 a piece (was 1,200)"
+   ],
+   "pr": 15501
+  },
+  {
+   "s": "men-band-21",
+   "c": "rng",
+   "n": [
+    "دبلة رجالي عريضة عيار 21",
+    "Wide men's 21K band"
+   ],
+   "sd": 60,
+   "age": 25,
+   "stock": 8,
+   "tg": "دبلة, رجالي, عيار 21",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "18",
+       "18"
+      ],
+      [
+       "20",
+       "20"
+      ],
+      [
+       "22",
+       "22"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pmband"
+   ],
+   "x": {
+    "kind": "ring",
+    "kr": "21",
+    "gw": 6.6,
+    "wk": 130,
+    "vw": [
+     {
+      "v": "18",
+      "g": "6.2"
+     },
+     {
+      "v": "20",
+      "g": "6.6"
+     },
+     {
+      "v": "22",
+      "g": "7.1"
+     }
+    ],
+    "col": [
+     "أصفر مطفي",
+     "Matte yellow"
+    ],
+    "dim": [
+     "عرض 7 مم",
+     "7 mm wide"
+    ],
+    "stamp": [
+     "مدموغة",
+     "Hallmarked"
+    ],
+    "care": [
+     "بعيد عن البرفانات والكلور ومية البحر، واقلعها وانتي بتنضفي. امسحيها بقماشة ناعمة وشيليها في علبتها.",
+     "Keep it away from perfume, chlorine and sea water, and take it off for cleaning. Wipe it with a soft cloth and keep it in its box."
+    ]
+   },
+   "d": [
+    "دبلة رجالي تقيلة بسطح مطروق، كل مقاس بوزنه وسعره.",
+    "A heavy men's band with a hammered surface; each size has its own weight and price."
+   ],
+   "pr": 37125
+  },
+  {
+   "s": "twist-ring-18",
+   "c": "rng",
+   "n": [
+    "خاتم مضفّر عيار 18",
+    "Twisted 18K ring"
+   ],
+   "sd": 35,
+   "age": 8,
+   "stock": 5,
+   "tg": "خاتم, مضفر, عيار 18",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "16",
+       "16"
+      ],
+      [
+       "17",
+       "17"
+      ],
+      [
+       "18",
+       "18"
+      ],
+      [
+       "19",
+       "19"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "ptwist"
+   ],
+   "x": {
+    "kind": "ring",
+    "kr": "18",
+    "gw": 2.9,
+    "wk": 220,
+    "stamp": [
+     "مدموغة",
+     "Hallmarked"
+    ],
+    "care": [
+     "بعيد عن البرفانات والكلور ومية البحر، واقلعها وانتي بتنضفي. امسحيها بقماشة ناعمة وشيليها في علبتها.",
+     "Keep it away from perfume, chlorine and sea water, and take it off for cleaning. Wipe it with a soft cloth and keep it in its box."
+    ]
+   },
+   "d": [
+    "خاتم مضفّر خفيف ينفع لوحده أو مع دبلة.",
+    "A light twisted ring, alone or with a band."
+   ],
+   "pr": 14297
+  },
+  {
+   "s": "chain-21",
+   "c": "chn",
+   "n": [
+    "سلسلة رفيعة عيار 21",
+    "Fine 21K chain"
+   ],
+   "sd": 120,
+   "age": 30,
+   "feat": true,
+   "stock": 10,
+   "tg": "سلسلة, عيار 21, chain",
+   "o": [
+    {
+     "n": [
+      "الطول",
+      "Length"
+     ],
+     "v": [
+      [
+       "45 سم",
+       "45 cm"
+      ],
+      [
+       "50 سم",
+       "50 cm"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pchain"
+   ],
+   "x": {
+    "kind": "chain",
+    "kr": "21",
+    "gw": 5.1,
+    "wk": 110,
+    "vw": [
+     {
+      "v": "45 سم",
+      "g": "5.1"
+     },
+     {
+      "v": "50 سم",
+      "g": "5.7"
+     }
+    ],
+    "dim": [
+     "طول 45 أو 50 سم",
+     "45 or 50 cm"
+    ],
+    "stamp": [
+     "مدموغة",
+     "Hallmarked"
+    ],
+    "care": [
+     "بعيد عن البرفانات والكلور ومية البحر، واقلعها وانتي بتنضفي. امسحيها بقماشة ناعمة وشيليها في علبتها.",
+     "Keep it away from perfume, chlorine and sea water, and take it off for cleaning. Wipe it with a soft cloth and keep it in its box."
+    ]
+   },
+   "d": [
+    "سلسلة رفيعة بقفل محكم، تنفع لوحدها أو مع دلاية. كل طول بوزنه.",
+    "A fine chain with a secure clasp, alone or with a pendant. Each length has its own weight."
+   ],
+   "pr": 28585
+  },
+  {
+   "s": "heart-18",
+   "c": "chn",
+   "n": [
+    "دلاية قلب عيار 18",
+    "18K heart pendant"
+   ],
+   "sd": 75,
+   "age": 15,
+   "stock": 7,
+   "tg": "دلاية, قلب, عيار 18",
+   "im": [
+    "pheart"
+   ],
+   "x": {
+    "kind": "pendant",
+    "kr": "18",
+    "gw": 1.9,
+    "wk": 240,
+    "stamp": [
+     "مدموغة",
+     "Hallmarked"
+    ],
+    "care": [
+     "بعيد عن البرفانات والكلور ومية البحر، واقلعها وانتي بتنضفي. امسحيها بقماشة ناعمة وشيليها في علبتها.",
+     "Keep it away from perfume, chlorine and sea water, and take it off for cleaning. Wipe it with a soft cloth and keep it in its box."
+    ]
+   },
+   "d": [
+    "دلاية قلب صغيرة بإطار دهب. السلسلة مش معاها.",
+    "A small heart pendant in a gold frame. The chain isn't included."
+   ],
+   "pr": 9405
+  },
+  {
+   "s": "name-set-18",
+   "c": "chn",
+   "n": [
+    "طقم سلسلتين روز بدلاية صغيرة",
+    "Two rose-gold chains with small charms"
+   ],
+   "sd": 50,
+   "age": 6,
+   "stock": 9,
+   "tg": "سلسلة, روز, اسم, عيار 18",
+   "ask": [
+    {
+     "k": "text",
+     "n": [
+      "الحرف أو الاسم على الدلاية (اختياري)",
+      "Letter or name on the charm (optional)"
+     ],
+     "req": false,
+     "max": 12
+    }
+   ],
+   "im": [
+    "pname"
+   ],
+   "x": {
+    "kind": "set",
+    "kr": "18",
+    "gw": 3.4,
+    "wk": 650,
+    "wkt": "p",
+    "col": [
+     "روز",
+     "Rose"
+    ],
+    "dim": [
+     "40 و45 سم",
+     "40 and 45 cm"
+    ],
+    "stamp": [
+     "مدموغة",
+     "Hallmarked"
+    ],
+    "care": [
+     "بعيد عن البرفانات والكلور ومية البحر، واقلعها وانتي بتنضفي. امسحيها بقماشة ناعمة وشيليها في علبتها.",
+     "Keep it away from perfume, chlorine and sea water, and take it off for cleaning. Wipe it with a soft cloth and keep it in its box."
+    ]
+   },
+   "d": [
+    "سلسلتين رفاع روز بدلاية مستطيلة ودلاية مدوّرة، تتلبسوا مع بعض. نحفر الحرف أو الاسم اللي تكتبه من غير زيادة في السعر.",
+    "Two fine rose-gold chains with a bar and a disc charm, worn together. We engrave the letter or name you write at no extra cost."
+   ],
+   "pr": 16664
+  },
+  {
+   "s": "flower-18",
+   "c": "chn",
+   "n": [
+    "دلاية وردة بفص أمثيست",
+    "Flower pendant with amethyst"
+   ],
+   "sd": 20,
+   "age": 3,
+   "stock": 3,
+   "tg": "دلاية, وردة, أمثيست",
+   "im": [
+    "pbutterfly"
+   ],
+   "x": {
+    "kind": "pendant",
+    "kr": "18",
+    "gw": 2.6,
+    "wk": 1400,
+    "wkt": "p",
+    "stone": [
+     "أمثيست ولولية صغيرة",
+     "Amethyst and a seed pearl"
+    ],
+    "care": [
+     "بعيد عن البرفانات والكلور ومية البحر، واقلعها وانتي بتنضفي. امسحيها بقماشة ناعمة وشيليها في علبتها.",
+     "Keep it away from perfume, chlorine and sea water, and take it off for cleaning. Wipe it with a soft cloth and keep it in its box."
+    ]
+   },
+   "d": [
+    "دلاية وردة من فص أمثيست منحوت في نصها لولية صغيرة، بحلقة دهب عيار 18.",
+    "A flower carved from amethyst with a seed pearl at its heart, on an 18K gold loop."
+   ],
+   "pr": 13646
+  },
+  {
+   "s": "bangle-21",
+   "c": "brc",
+   "n": [
+    "غويشة سادة عيار 21",
+    "Plain 21K bangle"
+   ],
+   "sd": 110,
+   "age": 50,
+   "feat": true,
+   "stock": 6,
+   "tg": "غويشة, سادة, عيار 21, bangle",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "6 سم",
+       "6 سم"
+      ],
+      [
+       "6.5 سم",
+       "6.5 سم"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pbangle"
+   ],
+   "x": {
+    "kind": "bangle",
+    "kr": "21",
+    "gw": 10.5,
+    "wk": 95,
+    "dim": [
+     "قطر 6 أو 6.5 سم",
+     "6 or 6.5 cm across"
+    ],
+    "stamp": [
+     "مدموغة",
+     "Hallmarked"
+    ],
+    "care": [
+     "بعيد عن البرفانات والكلور ومية البحر، واقلعها وانتي بتنضفي. امسحيها بقماشة ناعمة وشيليها في علبتها.",
+     "Keep it away from perfume, chlorine and sea water, and take it off for cleaning. Wipe it with a soft cloth and keep it in its box."
+    ]
+   },
+   "d": [
+    "غويشة سادة لامعة بتتقفل على بعض، وزنها 10.5 جرام.",
+    "A polished plain bangle that closes on itself, 10.5 g."
+   ],
+   "pr": 58695
+  },
+  {
+   "s": "bangle-cut-21",
+   "c": "brc",
+   "n": [
+    "طقم غوايش مشغولة عيار 21",
+    "Set of patterned 21K bangles"
+   ],
+   "sd": 45,
+   "age": 20,
+   "stock": 3,
+   "tg": "غوايش, مشغولة, عيار 21",
+   "im": [
+    "pbangle2"
+   ],
+   "x": {
+    "kind": "bangle",
+    "kr": "21",
+    "gw": 24.8,
+    "wk": 85,
+    "dim": [
+     "4 غوايش، قطر 6.5 سم",
+     "4 bangles, 6.5 cm across"
+    ],
+    "stamp": [
+     "مدموغة",
+     "Hallmarked"
+    ],
+    "care": [
+     "بعيد عن البرفانات والكلور ومية البحر، واقلعها وانتي بتنضفي. امسحيها بقماشة ناعمة وشيليها في علبتها.",
+     "Keep it away from perfume, chlorine and sea water, and take it off for cleaning. Wipe it with a soft cloth and keep it in its box."
+    ]
+   },
+   "d": [
+    "أربع غوايش رفيعة بنقشة مخرّمة، بتتلبس مع بعض.",
+    "Four slim bangles with an openwork pattern, worn together."
+   ],
+   "pr": 138384
+  },
+  {
+   "s": "beads-18",
+   "c": "brc",
+   "n": [
+    "إنسيال حبات عيار 18",
+    "18K bead bracelet"
+   ],
+   "sd": 55,
+   "age": 10,
+   "stock": 4,
+   "tg": "انسيال, حبات, عيار 18",
+   "im": [
+    "pbeads"
+   ],
+   "x": {
+    "kind": "bracelet",
+    "kr": "18",
+    "gw": 6.3,
+    "wk": 200,
+    "dim": [
+     "طول 17 سم",
+     "17 cm"
+    ],
+    "care": [
+     "بعيد عن البرفانات والكلور ومية البحر، واقلعها وانتي بتنضفي. امسحيها بقماشة ناعمة وشيليها في علبتها.",
+     "Keep it away from perfume, chlorine and sea water, and take it off for cleaning. Wipe it with a soft cloth and keep it in its box."
+    ]
+   },
+   "d": [
+    "إنسيال حبات دهب مدوّرة على خيط متين.",
+    "Round gold beads on a strong cord."
+   ],
+   "pr": 30933
+  },
+  {
+   "s": "hoops-18",
+   "c": "ear",
+   "n": [
+    "حلق دوائر عيار 18",
+    "18K hoop earrings"
+   ],
+   "sd": 95,
+   "age": 18,
+   "feat": true,
+   "stock": 8,
+   "tg": "حلق, دوائر, عيار 18",
+   "im": [
+    "phoops"
+   ],
+   "x": {
+    "kind": "earring",
+    "kr": "18",
+    "gw": 3.2,
+    "wk": 210,
+    "dim": [
+     "قطر 2 سم",
+     "2 cm across"
+    ],
+    "care": [
+     "بعيد عن البرفانات والكلور ومية البحر، واقلعها وانتي بتنضفي. امسحيها بقماشة ناعمة وشيليها في علبتها.",
+     "Keep it away from perfume, chlorine and sea water, and take it off for cleaning. Wipe it with a soft cloth and keep it in its box."
+    ]
+   },
+   "d": [
+    "دوائر بسيطة للبس كل يوم.",
+    "Simple hoops for every day."
+   ],
+   "pr": 15744
+  },
+  {
+   "s": "kids-studs-18",
+   "c": "ear",
+   "n": [
+    "حلق صغير بفص زركون عيار 18",
+    "Small 18K earrings with zircon"
+   ],
+   "sd": 70,
+   "age": 9,
+   "stock": 10,
+   "tg": "حلق, اطفال, زركون",
+   "im": [
+    "pkids"
+   ],
+   "x": {
+    "kind": "earring",
+    "kr": "18",
+    "gw": 1.4,
+    "wk": 550,
+    "wkt": "p",
+    "stone": [
+     "زركون أبيض",
+     "White zircon"
+    ],
+    "care": [
+     "بعيد عن البرفانات والكلور ومية البحر، واقلعها وانتي بتنضفي. امسحيها بقماشة ناعمة وشيليها في علبتها.",
+     "Keep it away from perfume, chlorine and sea water, and take it off for cleaning. Wipe it with a soft cloth and keep it in its box."
+    ]
+   },
+   "d": [
+    "حلق صغير خفيف بفص زركون، مناسب للبنات الصغيرين.",
+    "Small light earrings with a zircon, good for little girls."
+   ],
+   "pr": 7144
+  },
+  {
+   "s": "drops-21",
+   "c": "ear",
+   "n": [
+    "حلق نقطة عيار 21",
+    "21K drop earrings"
+   ],
+   "sd": 40,
+   "age": 4,
+   "stock": 4,
+   "tg": "حلق, نقطة, عيار 21",
+   "im": [
+    "pdrops"
+   ],
+   "x": {
+    "kind": "earring",
+    "kr": "21",
+    "gw": 4.6,
+    "wk": 160,
+    "care": [
+     "بعيد عن البرفانات والكلور ومية البحر، واقلعها وانتي بتنضفي. امسحيها بقماشة ناعمة وشيليها في علبتها.",
+     "Keep it away from perfume, chlorine and sea water, and take it off for cleaning. Wipe it with a soft cloth and keep it in its box."
+    ]
+   },
+   "d": [
+    "حلق دوائر صغيرة بنقطة مدلّاة.",
+    "Small hoops with a hanging drop."
+   ],
+   "pr": 26013
+  },
+  {
+   "s": "silver-ring",
+   "c": "slv",
+   "n": [
+    "خاتم فضة 925 بفص لازورد",
+    "Silver 925 ring with lapis"
+   ],
+   "sd": 85,
+   "age": 14,
+   "stock": 9,
+   "tg": "فضة, خاتم, لازورد, 925",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "17",
+       "17"
+      ],
+      [
+       "18",
+       "18"
+      ],
+      [
+       "19",
+       "19"
+      ],
+      [
+       "20",
+       "20"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "psring"
+   ],
+   "x": {
+    "kind": "ring",
+    "kr": "925",
+    "gw": 7.5,
+    "wk": 180,
+    "wkt": "p",
+    "stone": [
+     "لازورد أزرق",
+     "Blue lapis lazuli"
+    ],
+    "care": [
+     "بعيد عن البرفانات والكلور ومية البحر، واقلعها وانتي بتنضفي. امسحيها بقماشة ناعمة وشيليها في علبتها.",
+     "Keep it away from perfume, chlorine and sea water, and take it off for cleaning. Wipe it with a soft cloth and keep it in its box."
+    ]
+   },
+   "d": [
+    "خاتم فضة عريض بفص لازورد بيضاوي.",
+    "A wide silver ring with an oval lapis lazuli."
+   ],
+   "pr": 795
+  },
+  {
+   "s": "silver-chain",
+   "c": "slv",
+   "n": [
+    "سلسلة فضة 925",
+    "Silver 925 chain"
+   ],
+   "sd": 65,
+   "age": 22,
+   "stock": 15,
+   "tg": "فضة, سلسلة, 925",
+   "o": [
+    {
+     "n": [
+      "الطول",
+      "Length"
+     ],
+     "v": [
+      [
+       "45 سم",
+       "45 cm"
+      ],
+      [
+       "50 سم",
+       "50 cm"
+      ],
+      [
+       "55 سم",
+       "55 cm"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pschain"
+   ],
+   "x": {
+    "kind": "chain",
+    "kr": "925",
+    "gw": 6,
+    "wk": 15,
+    "vw": [
+     {
+      "v": "45 سم",
+      "g": "6"
+     },
+     {
+      "v": "50 سم",
+      "g": "6.7"
+     },
+     {
+      "v": "55 سم",
+      "g": "7.3"
+     }
+    ],
+    "care": [
+     "بعيد عن البرفانات والكلور ومية البحر، واقلعها وانتي بتنضفي. امسحيها بقماشة ناعمة وشيليها في علبتها.",
+     "Keep it away from perfume, chlorine and sea water, and take it off for cleaning. Wipe it with a soft cloth and keep it in its box."
+    ]
+   },
+   "d": [
+    "سلسلة فضة لامعة بحلقات صغيرة.",
+    "A bright silver chain with small links."
+   ],
+   "pr": 582
+  },
+  {
+   "s": "silver-bracelet",
+   "c": "slv",
+   "n": [
+    "إنسيال فضة 925 مجدول",
+    "Woven silver 925 bracelet"
+   ],
+   "sd": 30,
+   "age": 7,
+   "stock": 6,
+   "tg": "فضة, انسيال, 925",
+   "im": [
+    "psbrc"
+   ],
+   "x": {
+    "kind": "bracelet",
+    "kr": "925",
+    "gw": 18,
+    "wk": 12,
+    "care": [
+     "بعيد عن البرفانات والكلور ومية البحر، واقلعها وانتي بتنضفي. امسحيها بقماشة ناعمة وشيليها في علبتها.",
+     "Keep it away from perfume, chlorine and sea water, and take it off for cleaning. Wipe it with a soft cloth and keep it in its box."
+    ]
+   },
+   "d": [
+    "إنسيال فضة تقيل بحلقات مجدولة وقفل حلقة.",
+    "A heavy woven silver bracelet with a ring clasp."
+   ],
+   "pr": 1692
+  },
+  {
+   "s": "silver-pearls",
+   "c": "slv",
+   "n": [
+    "حلق فضة 925 بلولي",
+    "Silver 925 earrings with pearls"
+   ],
+   "sd": 25,
+   "age": 5,
+   "stock": 5,
+   "tg": "فضة, حلق, لولي",
+   "im": [
+    "pspearl"
+   ],
+   "x": {
+    "kind": "earring",
+    "kr": "925",
+    "gw": 4.4,
+    "wk": 260,
+    "wkt": "p",
+    "stone": [
+     "لولي صغير",
+     "Seed pearls"
+    ],
+    "care": [
+     "بعيد عن البرفانات والكلور ومية البحر، واقلعها وانتي بتنضفي. امسحيها بقماشة ناعمة وشيليها في علبتها.",
+     "Keep it away from perfume, chlorine and sea water, and take it off for cleaning. Wipe it with a soft cloth and keep it in its box."
+    ]
+   },
+   "d": [
+    "حلق طويل بخيوط لولي صغيرة.",
+    "Long earrings with strands of seed pearls."
+   ],
+   "pr": 621
+  },
+  {
+   "s": "velvet-box",
+   "c": "acc",
+   "pr": 380,
+   "sd": 40,
+   "age": 35,
+   "stock": 20,
+   "n": [
+    "علبة مجوهرات جلد",
+    "Leather jewellery box"
+   ],
+   "tg": "علبة, هدية",
+   "im": [
+    "pbox"
+   ],
+   "x": {
+    "kind": "acc"
+   },
+   "d": [
+    "علبة جلد بقفل مغناطيس وبطانة قطيفة، تنفع هدية.",
+    "A leather box with a magnetic lid and a velvet lining, ready as a gift."
+   ]
+  },
+  {
+   "s": "polish-cloth",
+   "c": "acc",
+   "pr": 90,
+   "sd": 60,
+   "age": 28,
+   "stock": 40,
+   "n": [
+    "قماشة تلميع الدهب والفضة",
+    "Gold & silver polishing cloth"
+   ],
+   "tg": "تلميع, قماشة",
+   "im": [
+    "pcloth"
+   ],
+   "x": {
+    "kind": "acc"
+   },
+   "d": [
+    "قماشة ناعمة بترجّع لمعة القطع من غير خدوش.",
+    "A soft cloth that brings back the shine without scratches."
+   ]
+  },
+  {
+   "s": "hair-clip",
+   "c": "acc",
+   "pr": 240,
+   "old": 290,
+   "sd": 22,
+   "age": 2,
+   "stock": 12,
+   "n": [
+    "مشبك شعر فراشة بفصوص",
+    "Butterfly hair clip with stones"
+   ],
+   "tg": "مشبك, شعر, اكسسوار",
+   "im": [
+    "pclip"
+   ],
+   "x": {
+    "kind": "acc",
+    "col": [
+     "روز",
+     "Rose"
+    ]
+   },
+   "d": [
+    "مشبك شعر مطلي روز بفصوص لامعة.",
+    "A rose-plated hair clip with shiny stones."
+   ]
+  }
+ ],
+ "credits": {
+  "pband": "cc0 https://commons.wikimedia.org/wiki/File:Gold_ring_MET_sf74514135.jpg",
+  "psol-w": "cc0 https://commons.wikimedia.org/wiki/File:Gold_ring_with_carnelian_ring_stone_MET_DP135918.jpg",
+  "psol-y": "cc0 https://commons.wikimedia.org/wiki/File:Gold_ring_with_carnelian_ring_stone_MET_DP135918.jpg",
+  "psol-r": "cc0 https://commons.wikimedia.org/wiki/File:Gold_ring_with_carnelian_ring_stone_MET_DP135918.jpg",
+  "pmband": "cc0 https://commons.wikimedia.org/wiki/File:Gold_Signet_Ring_of_Michael_Zorianos_MET_LC_18_145_42_s4.jpg",
+  "ptwist": "cc0 https://commons.wikimedia.org/wiki/File:Bar-twisted_gold_penannular_ring.jpg",
+  "pchain": "cc0 https://commons.wikimedia.org/wiki/File:Chain_MET_sf17-190-1718s1.jpg",
+  "pheart": "cc0 https://commons.wikimedia.org/wiki/File:Locket_MET_DP167072.jpg",
+  "pname": "cc0 https://commons.wikimedia.org/wiki/File:Custom_Necklaces.png",
+  "pbutterfly": "pdm https://commons.wikimedia.org/wiki/File:Brooch_(possibly_France),_19th_century_(CH_18800993).jpg",
+  "pbangle": "cc0 https://commons.wikimedia.org/wiki/File:Gold_bracelet_MET_DT333008edited3.jpg",
+  "pbangle2": "cc0 https://commons.wikimedia.org/wiki/File:916_Bangles.jpg",
+  "pbeads": "pdm https://commons.wikimedia.org/wiki/File:Gold_beads_GNM_Gyeongju_1603.jpg",
+  "phoops": "cc0 https://commons.wikimedia.org/wiki/File:Pair_of_gold_earrings_MET_DP136019.jpg",
+  "pkids": "cc0 https://commons.wikimedia.org/wiki/File:Pair_of_Earrings_with_Snap-on_Covers_MET_DT4969.jpg",
+  "pdrops": "cc0 https://commons.wikimedia.org/wiki/File:Silla_Kingdom_Gold_Earrings_05.jpg",
+  "psring": "cc0 https://commons.wikimedia.org/wiki/File:Lapis_lazuli_oval_set_in_silver_ring.jpg",
+  "pschain": "cc0 https://commons.wikimedia.org/wiki/File:Sterling-silver-cardano-chain-2-1-mm-sideview.webp",
+  "psbrc": "pdm https://commons.wikimedia.org/wiki/File:Byzantine_weave_bracelet_31Oct2010_arp.jpg",
+  "pspearl": "cc0 https://commons.wikimedia.org/wiki/File:Earrings_of_princess_Euphrosyne_-_14c_-_Ryazan_Kremlin_Museum.jpg",
+  "pbox": "cc0 https://commons.wikimedia.org/wiki/File:Juwelendoos_en_originele_cornalijn_van_collier_met_zwaan,_BK-1977-246-1.jpg",
+  "pcloth": "cc0 https://commons.wikimedia.org/wiki/File:Servet_van_wit_linnendamast,_BK-1984-187-B.jpg",
+  "pclip": "cc0 https://commons.wikimedia.org/wiki/File:%D0%97%D0%B0%D0%BA%D0%BE%D0%BB%D0%BA%D0%B0_2.jpg",
+  "crng": "cc0 https://commons.wikimedia.org/wiki/File:Wedding-171843.jpg",
+  "cchn": "cc0 https://commons.wikimedia.org/wiki/File:Victoria_and_Albert_Museum_Jewellery_11042019_Necklace_Enamelled_gold_Lovers_knots_Cheapside_Hoard_3037.jpg",
+  "cbrc": "cc0 https://commons.wikimedia.org/wiki/File:Golden_bangles.jpg",
+  "cear": "cc0 https://commons.wikimedia.org/wiki/File:Pair_of_Earrings_with_Snap-on_Covers_MET_DP167074.jpg",
+  "cslv": "cc0 https://commons.wikimedia.org/wiki/File:Bola_de_grossesse_3.jpg",
+  "cacc": "cc0 https://commons.wikimedia.org/wiki/File:Paar_oorbellen_in_juwelendoos,_BK-16584.jpg",
+  "hhero": "cc0 https://commons.wikimedia.org/wiki/File:Bangles_in_black_background.jpg",
+  "hmhero": "cc0 https://commons.wikimedia.org/wiki/File:Bangles_in_black_background.jpg",
+  "hhero2": "cc0 https://commons.wikimedia.org/wiki/File:Pearl-2407275_1920.jpg",
+  "hmhero2": "cc0 https://commons.wikimedia.org/wiki/File:Pearl-2407275_1920.jpg"
+ }
+}
