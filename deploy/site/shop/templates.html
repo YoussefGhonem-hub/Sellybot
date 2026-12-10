@@ -86,7 +86,7 @@ document.getElementById("g").innerHTML=T.map(function(t){
 }).join("");
 /* Tabs by kind of shop: the keys are each template's meta.json "cats" (ShopTemplates.Card.Cats); a tab shows only when an open template is in it.
    ?c=food opens on that tab, so a link for one kind of shop can be sent. */
-var CATS=[["any","لأي متجر"],["fashion","لبس وإكسسوارات"],["food","أكل ومشروبات"],["home","بيت وديكور"],["beauty","جمال وعناية"],["tech","إلكترونيات"],["kids","أطفال وحيوانات أليفة"],["gifts","هدايا وشغل يدوي"],["agri","زراعة ونباتات"],["learn","كورسات"],["b2b","جملة"]];
+var CATS=[["any","لأي متجر"],["fashion","لبس وإكسسوارات"],["food","أكل ومشروبات"],["home","بيت وديكور"],["beauty","جمال وعناية"],["tech","إلكترونيات"],["kids","أطفال وحيوانات أليفة"],["gifts","هدايا وشغل يدوي"],["agri","زراعة ونباتات"],["learn","كورسات"],["b2b","جملة"],["travel","رحلات وإيفنتات"]];
 var has=function(t,k){return (t.cats||[]).indexOf(k)>=0};
 var tabs=[["","الكل",T.length]].concat(CATS.map(function(c){return [c[0],c[1],T.filter(function(t){return has(t,c[0])}).length]}).filter(function(c){return c[2]>0}));
 var tl=document.getElementById("tl"),items=document.querySelectorAll("#g .c");

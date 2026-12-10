@@ -1,0 +1,3366 @@
+{
+ "about": "«رحلة»'s sample store (demo-trips.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"trips\". A made-up Egyptian travel agency; prices, names and dates are only for trying it out. Pictures: Wikimedia Commons CC0/PD photos (each one's page in credits; company names on boats blurred). o = options («ميعاد السفر» dates as {d+N}/{e+N}, which ShopDemo.Roll turns into dates N days from a 14-day step, and a room / ticket / who option), vx = [value index of each option, price, seats left] for each variant, stock = tracking on, x = the template's fields (rehla.meta.json extras), tg = tags, ask = the travellers' names.",
+ "name": [
+  "على السكة للرحلات",
+  "Ala El Sekka Trips"
+ ],
+ "biz": "travel",
+ "template": "rehla",
+ "mode": "light",
+ "opts": {
+  "rehla.close": 1,
+  "rehla.low": 15
+ },
+ "settings": {
+  "contact": {
+   "address": "القاهرة، مصر",
+   "hours": "كل يوم من 10 الصبح لـ 10 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 0,
+   "freeOver": 0,
+   "days": ""
+  }
+ },
+ "about_text": [
+  "شركة رحلات مصرية: مصايف، النيل والآثار، سفاري، عمرة، وحفلات. (متجر تجريبي: الأسعار والأسماء والمواعيد للتجربة بس)",
+  "An Egyptian travel agency: beaches, the Nile, desert safaris, Umrah and evenings out. (A sample store: prices, names and dates are only for trying it out)"
+ ],
+ "ann": [
+  "احجز رحلتك أونلاين ونأكدلك على الواتساب | البرنامج والأسعار واضحة قبل ما تدفع | رحلات خاصة وجروبات",
+  "Book online, we confirm on WhatsApp | The programme and prices up front | Private and group trips"
+ ],
+ "slides": [
+  {
+   "im": "hhero",
+   "t": [
+    "رحلتك الجاية تبدأ من هنا",
+    "Your next trip starts here"
+   ],
+   "x": [
+    "مصايف، نيل، صحرا وعمرة",
+    "Beaches, the Nile, the desert and Umrah"
+   ],
+   "b": [
+    "شوف المواعيد",
+    "See the dates"
+   ],
+   "l": "all"
+  },
+  {
+   "im": "hhero2",
+   "t": [
+    "ليلة تحت النجوم",
+    "A night under the stars"
+   ],
+   "x": [
+    "سيوة والصحرا البيضا",
+    "Siwa and the White Desert"
+   ],
+   "b": [
+    "السفاري",
+    "Safaris"
+   ],
+   "l": "desert"
+  }
+ ],
+ "cats": [
+  {
+   "k": "beach",
+   "n": [
+    "مصايف وبحر",
+    "Beach & sea"
+   ],
+   "d": [
+    "دهب والغردقة وشرم ومرسى علم.",
+    "Dahab, Hurghada, Sharm and Marsa Alam."
+   ],
+   "im": "cbeach"
+  },
+  {
+   "k": "nile",
+   "n": [
+    "النيل والآثار",
+    "Nile & monuments"
+   ],
+   "d": [
+    "الأقصر وأسوان والنيل والمراكب.",
+    "Luxor, Aswan, the Nile and its boats."
+   ],
+   "im": "cnile"
+  },
+  {
+   "k": "desert",
+   "n": [
+    "سفاري وصحرا",
+    "Desert & safari"
+   ],
+   "d": [
+    "سيوة والصحرا البيضا والفيوم وسانت كاترين.",
+    "Siwa, the White Desert, Fayoum and St Catherine."
+   ],
+   "im": "cdesert"
+  },
+  {
+   "k": "umrah",
+   "n": [
+    "عمرة",
+    "Umrah"
+   ],
+   "d": [
+    "برامج عمرة بالطيران والفنادق.",
+    "Umrah programmes with flights and hotels."
+   ],
+   "im": "cumrah"
+  },
+  {
+   "k": "events",
+   "n": [
+    "حفلات وإيفنتات",
+    "Concerts & events"
+   ],
+   "d": [
+    "سهرات وحفلات في الهوا.",
+    "Evenings out and open-air concerts."
+   ],
+   "im": "cevent"
+  },
+  {
+   "k": "out",
+   "n": [
+    "برّه مصر",
+    "Abroad"
+   ],
+   "d": [
+    "رحلات قصيرة برّه مصر بالطيران.",
+    "Short trips abroad by plane."
+   ],
+   "im": "cout"
+  }
+ ],
+ "products": [
+  {
+   "s": "dahab",
+   "c": "beach",
+   "n": [
+    "دهب 4 أيام",
+    "Dahab, 4 days"
+   ],
+   "pr": 4200,
+   "sd": 160,
+   "age": 50,
+   "feat": true,
+   "im": [
+    "pdahab",
+    "pdahab2"
+   ],
+   "tg": "دهب, سينا, بحر, سنوركل, dahab",
+   "x": {
+    "kind": "beach",
+    "days": 4,
+    "nights": 3,
+    "to": [
+     "دهب، جنوب سينا",
+     "Dahab, South Sinai"
+    ],
+    "from": [
+     "قدام محطة مترو الدقي، أو محطة مترو الإسعاف",
+     "Outside Dokki metro station, or Al-Is'af metro station"
+    ],
+    "meet": [
+     "11 بالليل",
+     "11 pm"
+    ],
+    "back": [
+     "حوالي 8 بالليل في آخر يوم",
+     "About 8 pm on the last day"
+    ],
+    "trans": "bus",
+    "hotel": [
+     "كامب على البحر، أوض بحمام، فطار",
+     "A beach camp, rooms with their own bathroom, breakfast"
+    ],
+    "prog": [
+     {
+      "d": "اليوم الأول",
+      "t": "الوصول والبحر",
+      "x": "نوصل الصبح بدري، ندخل الأوض ونرتاح، وبعد الضهر على البحر في اللاجونا.",
+      "te": "Arrival and the sea",
+      "xe": "We arrive early, check in and rest, then the lagoon in the afternoon."
+     },
+     {
+      "d": "اليوم التاني",
+      "t": "سنوركل في الكانيون",
+      "x": "رحلة سنوركل بمدرب للمبتدئين، والعدة معانا. بالليل سهرة على الممشى.",
+      "te": "Snorkelling at the Canyon",
+      "xe": "A snorkelling trip with a coach for beginners, gear included. The promenade at night."
+     },
+     {
+      "d": "اليوم التالت",
+      "t": "يوم حر أو رأس أبو جالوم",
+      "x": "اللي عايز يروح محمية رأس أبو جالوم بالعربيات، واللي عايز يقعد على البحر.",
+      "te": "A free day or Ras Abu Galum",
+      "xe": "Join the drive to Ras Abu Galum reserve, or stay by the sea."
+     },
+     {
+      "d": "اليوم الرابع",
+      "t": "الرجوع",
+      "x": "فطار وخروج من الأوض الضهر، ونتحرك على القاهرة العصر.",
+      "te": "Back home",
+      "xe": "Breakfast, check out at noon, and we head back to Cairo in the afternoon."
+     }
+    ],
+    "inc": [
+     "الأتوبيس رايح جاي، 3 ليالي إقامة، الفطار، رحلة السنوركل بالعدة، مشرف من الشركة",
+     "The coach both ways, 3 nights, breakfast, the snorkelling trip with gear, our trip leader"
+    ],
+    "exc": [
+     "الغدا والعشا، رحلة رأس أبو جالوم، الأنشطة الاختيارية",
+     "Lunch and dinner, the Ras Abu Galum trip, optional activities"
+    ],
+    "age": [
+     "الطفل من 4 لـ 11 سنة في نفس الأوضة. أقل من 4 مجانًا من غير كرسي",
+     "A child is 4 to 11 sharing the room. Under 4 free without a seat"
+    ],
+    "docs": [
+     "صورة البطاقة لكل مسافر، وشهادة الميلاد للأطفال",
+     "An ID copy for each traveller, a birth certificate for children"
+    ]
+   },
+   "d": [
+    "4 أيام في دهب بين البحر والجبل: سنوركل، لاجونا، وسهرة على الممشى.",
+    "Four days in Dahab between the sea and the mountains: snorkelling, the lagoon and evenings on the promenade."
+   ],
+   "o": [
+    {
+     "n": [
+      "ميعاد السفر",
+      "Departure"
+     ],
+     "v": [
+      [
+       "{d+24}",
+       "{e+24}"
+      ],
+      [
+       "{d+38}",
+       "{e+38}"
+      ],
+      [
+       "{d+52}",
+       "{e+52}"
+      ],
+      [
+       "{d+80}",
+       "{e+80}"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الغرفة",
+      "Room"
+     ],
+     "v": [
+      [
+       "فرد في غرفة ثنائي",
+       "Per person, double room"
+      ],
+      [
+       "فرد في غرفة ثلاثي",
+       "Per person, triple room"
+      ],
+      [
+       "غرفة فردي",
+       "Single room"
+      ],
+      [
+       "طفل",
+       "Child"
+      ]
+     ]
+    }
+   ],
+   "vx": [
+    [
+     0,
+     0,
+     4200,
+     18
+    ],
+    [
+     0,
+     1,
+     3800,
+     9
+    ],
+    [
+     0,
+     2,
+     5600,
+     4
+    ],
+    [
+     0,
+     3,
+     2400,
+     6
+    ],
+    [
+     1,
+     0,
+     4200,
+     18
+    ],
+    [
+     1,
+     1,
+     3800,
+     9
+    ],
+    [
+     1,
+     2,
+     5600,
+     4
+    ],
+    [
+     1,
+     3,
+     2400,
+     6
+    ],
+    [
+     2,
+     0,
+     4500,
+     18
+    ],
+    [
+     2,
+     1,
+     4100,
+     9
+    ],
+    [
+     2,
+     2,
+     5900,
+     4
+    ],
+    [
+     2,
+     3,
+     2700,
+     6
+    ],
+    [
+     3,
+     0,
+     4700,
+     9
+    ],
+    [
+     3,
+     1,
+     4300,
+     5
+    ],
+    [
+     3,
+     2,
+     6100,
+     2
+    ],
+    [
+     3,
+     3,
+     2900,
+     3
+    ]
+   ],
+   "stock": 0,
+   "ask": [
+    {
+     "k": "long",
+     "n": [
+      "أسماء المسافرين زي البطاقة أو الباسبور",
+      "Travellers' names as on their ID or passport"
+     ],
+     "req": true,
+     "max": 400
+    }
+   ]
+  },
+  {
+   "s": "hurg",
+   "c": "beach",
+   "n": [
+    "الغردقة 5 أيام كله شامل",
+    "Hurghada, 5 days all-inclusive"
+   ],
+   "pr": 7900,
+   "old": 8600,
+   "sd": 120,
+   "age": 30,
+   "im": [
+    "phurg"
+   ],
+   "tg": "الغردقة, بحر, كله شامل, hurghada",
+   "x": {
+    "kind": "beach",
+    "days": 5,
+    "nights": 4,
+    "to": [
+     "الغردقة، البحر الأحمر",
+     "Hurghada, Red Sea"
+    ],
+    "from": [
+     "قدام محطة مترو الدقي",
+     "Outside Dokki metro station"
+    ],
+    "meet": [
+     "10 بالليل",
+     "10 pm"
+    ],
+    "trans": "bus",
+    "hotel": [
+     "فندق 4 نجوم على البحر، كله شامل (أكل وشرب طول اليوم)",
+     "A 4-star beach hotel, all-inclusive"
+    ],
+    "prog": [
+     {
+      "d": "اليوم الأول",
+      "t": "الوصول",
+      "x": "نوصل الصبح، فطار ودخول الأوض.",
+      "te": "Arrival",
+      "xe": "Morning arrival, breakfast and check-in."
+     },
+     {
+      "d": "اليوم التاني",
+      "t": "جزيرة الجفتون",
+      "x": "رحلة مركب لجزيرة الجفتون بغدا على المركب وسنوركل.",
+      "te": "Giftun island",
+      "xe": "A boat trip to Giftun island with lunch on board and snorkelling."
+     },
+     {
+      "d": "اليوم التالت",
+      "t": "يوم في الفندق",
+      "x": "حمامات السباحة والبحر والأنشطة في الفندق.",
+      "te": "A hotel day",
+      "xe": "Pools, the beach and the hotel's activities."
+     },
+     {
+      "d": "اليوم الرابع",
+      "t": "المارينا",
+      "x": "مشوار بالليل للمارينا والممشى.",
+      "te": "The marina",
+      "xe": "An evening walk on the marina."
+     },
+     {
+      "d": "اليوم الخامس",
+      "t": "الرجوع",
+      "x": "خروج الضهر والرجوع للقاهرة.",
+      "te": "Back home",
+      "xe": "Check-out at noon and back to Cairo."
+     }
+    ],
+    "inc": [
+     "الأتوبيس، 4 ليالي كله شامل، رحلة الجفتون بالغدا، مشرف",
+     "The coach, 4 nights all-inclusive, the Giftun trip with lunch, a trip leader"
+    ],
+    "exc": [
+     "الغطس بالأنابيب، المشروبات المستوردة",
+     "Scuba diving, imported drinks"
+    ],
+    "age": [
+     "الطفل من 6 لـ 11 سنة مع اتنين كبار",
+     "A child is 6 to 11 with two adults"
+    ],
+    "docs": [
+     "صورة البطاقة لكل مسافر",
+     "An ID copy for each traveller"
+    ]
+   },
+   "d": [
+    "5 أيام كله شامل في فندق على البحر، ومعاها رحلة جزيرة الجفتون.",
+    "Five all-inclusive days at a beach hotel, with a Giftun island trip."
+   ],
+   "o": [
+    {
+     "n": [
+      "ميعاد السفر",
+      "Departure"
+     ],
+     "v": [
+      [
+       "{d+30}",
+       "{e+30}"
+      ],
+      [
+       "{d+44}",
+       "{e+44}"
+      ],
+      [
+       "{d+72}",
+       "{e+72}"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الغرفة",
+      "Room"
+     ],
+     "v": [
+      [
+       "فرد في غرفة ثنائي",
+       "Per person, double room"
+      ],
+      [
+       "فرد في غرفة ثلاثي",
+       "Per person, triple room"
+      ],
+      [
+       "غرفة فردي",
+       "Single room"
+      ],
+      [
+       "طفل",
+       "Child"
+      ]
+     ]
+    }
+   ],
+   "vx": [
+    [
+     0,
+     0,
+     7900,
+     20
+    ],
+    [
+     0,
+     1,
+     7300,
+     12
+    ],
+    [
+     0,
+     2,
+     10400,
+     4
+    ],
+    [
+     0,
+     3,
+     3900,
+     8
+    ],
+    [
+     1,
+     0,
+     7900,
+     20
+    ],
+    [
+     1,
+     1,
+     7300,
+     12
+    ],
+    [
+     1,
+     2,
+     10400,
+     4
+    ],
+    [
+     1,
+     3,
+     3900,
+     8
+    ],
+    [
+     2,
+     0,
+     8500,
+     20
+    ],
+    [
+     2,
+     1,
+     7900,
+     12
+    ],
+    [
+     2,
+     2,
+     11000,
+     4
+    ],
+    [
+     2,
+     3,
+     4500,
+     8
+    ]
+   ],
+   "stock": 0,
+   "ask": [
+    {
+     "k": "long",
+     "n": [
+      "أسماء المسافرين زي البطاقة أو الباسبور",
+      "Travellers' names as on their ID or passport"
+     ],
+     "req": true,
+     "max": 400
+    }
+   ]
+  },
+  {
+   "s": "sharm",
+   "c": "beach",
+   "n": [
+    "شرم الشيخ 4 أيام",
+    "Sharm El-Sheikh, 4 days"
+   ],
+   "pr": 6400,
+   "sd": 90,
+   "age": 22,
+   "im": [
+    "psharm"
+   ],
+   "tg": "شرم, سينا, بحر, sharm",
+   "x": {
+    "kind": "beach",
+    "days": 4,
+    "nights": 3,
+    "to": [
+     "شرم الشيخ، جنوب سينا",
+     "Sharm El-Sheikh, South Sinai"
+    ],
+    "from": [
+     "قدام محطة مترو الدقي",
+     "Outside Dokki metro station"
+    ],
+    "meet": [
+     "11 بالليل",
+     "11 pm"
+    ],
+    "trans": "bus",
+    "hotel": [
+     "فندق 4 نجوم في خليج نعمة، فطار وعشا",
+     "A 4-star hotel in Naama Bay, breakfast and dinner"
+    ],
+    "prog": [
+     {
+      "d": "اليوم الأول",
+      "t": "الوصول وخليج نعمة",
+      "x": "دخول الأوض وسهرة في خليج نعمة.",
+      "te": "Arrival and Naama Bay",
+      "xe": "Check-in and an evening in Naama Bay."
+     },
+     {
+      "d": "اليوم التاني",
+      "t": "رأس محمد",
+      "x": "رحلة مركب لمحمية رأس محمد وسنوركل.",
+      "te": "Ras Mohammed",
+      "xe": "A boat to Ras Mohammed reserve and snorkelling."
+     },
+     {
+      "d": "اليوم التالت",
+      "t": "السوق القديم",
+      "x": "يوم حر وبالليل السوق القديم.",
+      "te": "The Old Market",
+      "xe": "A free day and the Old Market at night."
+     },
+     {
+      "d": "اليوم الرابع",
+      "t": "الرجوع",
+      "x": "فطار والرجوع.",
+      "te": "Back home",
+      "xe": "Breakfast and the trip back."
+     }
+    ],
+    "inc": [
+     "الأتوبيس، 3 ليالي فطار وعشا، رحلة رأس محمد، مشرف",
+     "The coach, 3 nights with breakfast and dinner, the Ras Mohammed trip, a trip leader"
+    ],
+    "exc": [
+     "رسوم دخول المحمية، الغدا",
+     "The reserve's entry fee, lunch"
+    ],
+    "docs": [
+     "صورة البطاقة لكل مسافر",
+     "An ID copy for each traveller"
+    ]
+   },
+   "d": [
+    "شرم في 4 أيام: رأس محمد، خليج نعمة والسوق القديم.",
+    "Sharm in four days: Ras Mohammed, Naama Bay and the Old Market."
+   ],
+   "o": [
+    {
+     "n": [
+      "ميعاد السفر",
+      "Departure"
+     ],
+     "v": [
+      [
+       "{d+26}",
+       "{e+26}"
+      ],
+      [
+       "{d+54}",
+       "{e+54}"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الغرفة",
+      "Room"
+     ],
+     "v": [
+      [
+       "فرد في غرفة ثنائي",
+       "Per person, double room"
+      ],
+      [
+       "فرد في غرفة ثلاثي",
+       "Per person, triple room"
+      ],
+      [
+       "غرفة فردي",
+       "Single room"
+      ],
+      [
+       "طفل",
+       "Child"
+      ]
+     ]
+    }
+   ],
+   "vx": [
+    [
+     0,
+     0,
+     6400,
+     16
+    ],
+    [
+     0,
+     1,
+     5900,
+     9
+    ],
+    [
+     0,
+     2,
+     8600,
+     3
+    ],
+    [
+     0,
+     3,
+     3200,
+     6
+    ],
+    [
+     1,
+     0,
+     6800,
+     16
+    ],
+    [
+     1,
+     1,
+     6300,
+     9
+    ],
+    [
+     1,
+     2,
+     9000,
+     3
+    ],
+    [
+     1,
+     3,
+     3600,
+     6
+    ]
+   ],
+   "stock": 0,
+   "ask": [
+    {
+     "k": "long",
+     "n": [
+      "أسماء المسافرين زي البطاقة أو الباسبور",
+      "Travellers' names as on their ID or passport"
+     ],
+     "req": true,
+     "max": 400
+    }
+   ]
+  },
+  {
+   "s": "marsa",
+   "c": "beach",
+   "n": [
+    "مرسى علم والدلافين",
+    "Marsa Alam & the dolphins"
+   ],
+   "pr": 8800,
+   "sd": 50,
+   "age": 8,
+   "im": [
+    "pmarsa"
+   ],
+   "tg": "مرسى علم, دلافين, marsa alam",
+   "x": {
+    "kind": "beach",
+    "days": 5,
+    "nights": 4,
+    "to": [
+     "مرسى علم، البحر الأحمر",
+     "Marsa Alam, Red Sea"
+    ],
+    "from": [
+     "قدام محطة مترو الدقي",
+     "Outside Dokki metro station"
+    ],
+    "meet": [
+     "9 بالليل",
+     "9 pm"
+    ],
+    "trans": "bus",
+    "hotel": [
+     "منتجع على البحر، نص إقامة",
+     "A beach resort, half board"
+    ],
+    "prog": [
+     {
+      "d": "اليوم الأول",
+      "t": "الوصول",
+      "x": "الوصول والراحة.",
+      "te": "Arrival",
+      "xe": "Arrival and rest."
+     },
+     {
+      "d": "اليوم التاني",
+      "t": "سطايح",
+      "x": "رحلة مركب لشعاب سطايح، وممكن نشوف الدلافين من فوق المركب.",
+      "te": "Satayeh reef",
+      "xe": "A boat to Satayeh reef, where dolphins are often seen from the boat."
+     },
+     {
+      "d": "اليوم التالت",
+      "t": "أبو دباب",
+      "x": "خليج أبو دباب ومنطقة السلاحف.",
+      "te": "Abu Dabbab",
+      "xe": "Abu Dabbab bay and its turtles."
+     },
+     {
+      "d": "اليوم الرابع",
+      "t": "يوم حر",
+      "x": "البحر والمنتجع.",
+      "te": "Free day",
+      "xe": "The sea and the resort."
+     },
+     {
+      "d": "اليوم الخامس",
+      "t": "الرجوع",
+      "x": "الرجوع للقاهرة.",
+      "te": "Back home",
+      "xe": "Back to Cairo."
+     }
+    ],
+    "inc": [
+     "الأتوبيس، 4 ليالي نص إقامة، رحلة سطايح، مشرف",
+     "The coach, 4 nights half board, the Satayeh trip, a trip leader"
+    ],
+    "exc": [
+     "الغطس، المشروبات",
+     "Diving, drinks"
+    ],
+    "docs": [
+     "صورة البطاقة لكل مسافر",
+     "An ID copy for each traveller"
+    ]
+   },
+   "d": [
+    "أهدى بحر في مصر، ورحلة مركب لشعاب سطايح.",
+    "Egypt's calmest sea, with a boat trip to Satayeh reef."
+   ],
+   "o": [
+    {
+     "n": [
+      "ميعاد السفر",
+      "Departure"
+     ],
+     "v": [
+      [
+       "{d+40}",
+       "{e+40}"
+      ],
+      [
+       "{d+68}",
+       "{e+68}"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الغرفة",
+      "Room"
+     ],
+     "v": [
+      [
+       "فرد في غرفة ثنائي",
+       "Per person, double room"
+      ],
+      [
+       "فرد في غرفة ثلاثي",
+       "Per person, triple room"
+      ],
+      [
+       "غرفة فردي",
+       "Single room"
+      ],
+      [
+       "طفل",
+       "Child"
+      ]
+     ]
+    }
+   ],
+   "vx": [
+    [
+     0,
+     0,
+     8800,
+     14
+    ],
+    [
+     0,
+     1,
+     8200,
+     9
+    ],
+    [
+     0,
+     2,
+     11500,
+     2
+    ],
+    [
+     0,
+     3,
+     4400,
+     4
+    ],
+    [
+     1,
+     0,
+     8800,
+     14
+    ],
+    [
+     1,
+     1,
+     8200,
+     9
+    ],
+    [
+     1,
+     2,
+     11500,
+     2
+    ],
+    [
+     1,
+     3,
+     4400,
+     4
+    ]
+   ],
+   "stock": 0,
+   "ask": [
+    {
+     "k": "long",
+     "n": [
+      "أسماء المسافرين زي البطاقة أو الباسبور",
+      "Travellers' names as on their ID or passport"
+     ],
+     "req": true,
+     "max": 400
+    }
+   ]
+  },
+  {
+   "s": "alex",
+   "c": "beach",
+   "n": [
+    "يوم في إسكندرية",
+    "A day in Alexandria"
+   ],
+   "pr": 650,
+   "sd": 140,
+   "age": 42,
+   "im": [
+    "palex"
+   ],
+   "tg": "إسكندرية, يوم واحد, قلعة قايتباي, alexandria",
+   "x": {
+    "kind": "day",
+    "days": 1,
+    "to": [
+     "الإسكندرية",
+     "Alexandria"
+    ],
+    "from": [
+     "قدام محطة مترو الدقي",
+     "Outside Dokki metro station"
+    ],
+    "meet": [
+     "6 الصبح",
+     "6 am"
+    ],
+    "back": [
+     "حوالي 11 بالليل",
+     "About 11 pm"
+    ],
+    "trans": "bus",
+    "prog": [
+     {
+      "d": "الصبح",
+      "t": "قلعة قايتباي",
+      "x": "نوصل 9 ونبدأ بالقلعة والكورنيش.",
+      "te": "Qaitbay citadel",
+      "xe": "We arrive at 9 and start with the citadel and the corniche."
+     },
+     {
+      "d": "الضهر",
+      "t": "المكتبة والمنشية",
+      "x": "مكتبة الإسكندرية من برّه ومشوار في المنشية.",
+      "te": "The library and Mansheya",
+      "xe": "The Library of Alexandria and a walk in Mansheya."
+     },
+     {
+      "d": "بالليل",
+      "t": "ستانلي والرجوع",
+      "x": "كوبري ستانلي والرجوع الساعة 8.",
+      "te": "Stanley and back",
+      "xe": "Stanley bridge, leaving at 8."
+     }
+    ],
+    "inc": [
+     "الأتوبيس رايح جاي، مشرف",
+     "The coach both ways, a trip leader"
+    ],
+    "exc": [
+     "الأكل، تذاكر الدخول",
+     "Food, entry tickets"
+    ],
+    "age": [
+     "الطفل من 4 لـ 10 سنين بكرسي",
+     "A child is 4 to 10 with a seat"
+    ],
+    "docs": [
+     "مش محتاج أوراق",
+     "No papers needed"
+    ]
+   },
+   "d": [
+    "يوم كامل في إسكندرية: القلعة، الكورنيش، المكتبة وستانلي.",
+    "A full day in Alexandria: the citadel, the corniche, the library and Stanley."
+   ],
+   "o": [
+    {
+     "n": [
+      "ميعاد السفر",
+      "Departure"
+     ],
+     "v": [
+      [
+       "{d+21}",
+       "{e+21}"
+      ],
+      [
+       "{d+28}",
+       "{e+28}"
+      ],
+      [
+       "{d+35}",
+       "{e+35}"
+      ],
+      [
+       "{d+49}",
+       "{e+49}"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الفرد",
+      "Who"
+     ],
+     "v": [
+      [
+       "كبير",
+       "Adult"
+      ],
+      [
+       "طفل",
+       "Child"
+      ]
+     ]
+    }
+   ],
+   "vx": [
+    [
+     0,
+     0,
+     650,
+     40
+    ],
+    [
+     0,
+     1,
+     450,
+     10
+    ],
+    [
+     1,
+     0,
+     650,
+     40
+    ],
+    [
+     1,
+     1,
+     450,
+     10
+    ],
+    [
+     2,
+     0,
+     650,
+     40
+    ],
+    [
+     2,
+     1,
+     450,
+     10
+    ],
+    [
+     3,
+     0,
+     650,
+     40
+    ],
+    [
+     3,
+     1,
+     450,
+     10
+    ]
+   ],
+   "stock": 0,
+   "ask": [
+    {
+     "k": "long",
+     "n": [
+      "أسماء المسافرين زي البطاقة أو الباسبور",
+      "Travellers' names as on their ID or passport"
+     ],
+     "req": true,
+     "max": 400
+    }
+   ]
+  },
+  {
+   "s": "luxor",
+   "c": "nile",
+   "n": [
+    "الأقصر وأسوان بالقطر",
+    "Luxor & Aswan by train"
+   ],
+   "pr": 6900,
+   "sd": 110,
+   "age": 28,
+   "feat": true,
+   "im": [
+    "pluxor",
+    "pluxor2"
+   ],
+   "tg": "الأقصر, أسوان, آثار, قطر, luxor",
+   "x": {
+    "kind": "nile",
+    "days": 5,
+    "nights": 4,
+    "to": [
+     "الأقصر وأسوان",
+     "Luxor and Aswan"
+    ],
+    "from": [
+     "محطة مصر، رمسيس",
+     "Ramses railway station"
+    ],
+    "meet": [
+     "7 بالليل",
+     "7 pm"
+    ],
+    "trans": "train",
+    "hotel": [
+     "فنادق 3 نجوم على النيل، فطار",
+     "3-star Nile hotels, breakfast"
+    ],
+    "prog": [
+     {
+      "d": "اليوم الأول",
+      "t": "قطر النوم",
+      "x": "نتحرك من رمسيس بقطر النوم ونوصل الأقصر الصبح.",
+      "te": "The sleeper train",
+      "xe": "We leave Ramses on the sleeper and wake up in Luxor."
+     },
+     {
+      "d": "اليوم التاني",
+      "t": "البر الغربي",
+      "x": "وادي الملوك ومعبد حتشبسوت وتمثالين ممنون.",
+      "te": "The West Bank",
+      "xe": "The Valley of the Kings, Hatshepsut's temple and the Colossi of Memnon."
+     },
+     {
+      "d": "اليوم التالت",
+      "t": "الكرنك ومعبد الأقصر",
+      "x": "معبد الكرنك الصبح ومعبد الأقصر بالليل بالنور.",
+      "te": "Karnak and Luxor temple",
+      "xe": "Karnak in the morning, Luxor temple lit up at night."
+     },
+     {
+      "d": "اليوم الرابع",
+      "t": "أسوان",
+      "x": "على أسوان: السد العالي ومعبد فيلة وفلوكة في النيل.",
+      "te": "Aswan",
+      "xe": "To Aswan: the High Dam, Philae temple and a felucca on the Nile."
+     },
+     {
+      "d": "اليوم الخامس",
+      "t": "الرجوع",
+      "x": "القرية النوبية والرجوع بالقطر.",
+      "te": "Back home",
+      "xe": "A Nubian village and the train back."
+     }
+    ],
+    "inc": [
+     "قطر النوم رايح جاي، 3 ليالي فندق، الفطار، المواصلات هناك، مرشد",
+     "The sleeper train both ways, 3 hotel nights, breakfast, transport there, a guide"
+    ],
+    "exc": [
+     "تذاكر المعابد والمزارات، الغدا والعشا، البقشيش",
+     "Temple tickets, lunch and dinner, tips"
+    ],
+    "age": [
+     "الطفل من 6 لـ 11 سنة",
+     "A child is 6 to 11"
+    ],
+    "docs": [
+     "صورة البطاقة لكل مسافر",
+     "An ID copy for each traveller"
+    ]
+   },
+   "d": [
+    "الأقصر وأسوان في 5 أيام مع مرشد: البر الغربي، الكرنك، فيلة وفلوكة في النيل.",
+    "Luxor and Aswan in five days with a guide: the West Bank, Karnak, Philae and a felucca."
+   ],
+   "o": [
+    {
+     "n": [
+      "ميعاد السفر",
+      "Departure"
+     ],
+     "v": [
+      [
+       "{d+23}",
+       "{e+23}"
+      ],
+      [
+       "{d+37}",
+       "{e+37}"
+      ],
+      [
+       "{d+65}",
+       "{e+65}"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الغرفة",
+      "Room"
+     ],
+     "v": [
+      [
+       "فرد في غرفة ثنائي",
+       "Per person, double room"
+      ],
+      [
+       "فرد في غرفة ثلاثي",
+       "Per person, triple room"
+      ],
+      [
+       "غرفة فردي",
+       "Single room"
+      ],
+      [
+       "طفل",
+       "Child"
+      ]
+     ]
+    }
+   ],
+   "vx": [
+    [
+     0,
+     0,
+     6900,
+     16
+    ],
+    [
+     0,
+     1,
+     6400,
+     9
+    ],
+    [
+     0,
+     2,
+     8900,
+     3
+    ],
+    [
+     0,
+     3,
+     3600,
+     6
+    ],
+    [
+     1,
+     0,
+     6900,
+     16
+    ],
+    [
+     1,
+     1,
+     6400,
+     9
+    ],
+    [
+     1,
+     2,
+     8900,
+     3
+    ],
+    [
+     1,
+     3,
+     3600,
+     6
+    ],
+    [
+     2,
+     0,
+     7400,
+     16
+    ],
+    [
+     2,
+     1,
+     6900,
+     9
+    ],
+    [
+     2,
+     2,
+     9400,
+     3
+    ],
+    [
+     2,
+     3,
+     4100,
+     6
+    ]
+   ],
+   "stock": 0,
+   "ask": [
+    {
+     "k": "long",
+     "n": [
+      "أسماء المسافرين زي البطاقة أو الباسبور",
+      "Travellers' names as on their ID or passport"
+     ],
+     "req": true,
+     "max": 400
+    }
+   ]
+  },
+  {
+   "s": "cruise",
+   "c": "nile",
+   "n": [
+    "كروز نيلي 5 أيام",
+    "A 5-day Nile cruise"
+   ],
+   "pr": 12500,
+   "old": 13900,
+   "sd": 70,
+   "age": 14,
+   "im": [
+    "pcruise",
+    "pcruise2"
+   ],
+   "tg": "كروز, باخرة, النيل, cruise",
+   "x": {
+    "kind": "nile",
+    "days": 5,
+    "nights": 4,
+    "to": [
+     "من الأقصر لأسوان",
+     "Luxor to Aswan"
+    ],
+    "from": [
+     "مطار القاهرة، صالة 3",
+     "Cairo airport, terminal 3"
+    ],
+    "meet": [
+     "5 الصبح",
+     "5 am"
+    ],
+    "trans": "plane",
+    "hotel": [
+     "باخرة 5 نجوم، كله شامل",
+     "A 5-star ship, full board"
+    ],
+    "prog": [
+     {
+      "d": "اليوم الأول",
+      "t": "الطيران والباخرة",
+      "x": "طيران للأقصر وطلوع الباخرة.",
+      "te": "Flight and boarding",
+      "xe": "Flight to Luxor and boarding."
+     },
+     {
+      "d": "اليوم التاني",
+      "t": "الأقصر",
+      "x": "البر الغربي والكرنك.",
+      "te": "Luxor",
+      "xe": "The West Bank and Karnak."
+     },
+     {
+      "d": "اليوم التالت",
+      "t": "إسنا وإدفو",
+      "x": "الباخرة بتعدي هويس إسنا ومعبد إدفو.",
+      "te": "Esna and Edfu",
+      "xe": "Through the Esna lock to Edfu temple."
+     },
+     {
+      "d": "اليوم الرابع",
+      "t": "كوم أمبو وأسوان",
+      "x": "معبد كوم أمبو والوصول لأسوان.",
+      "te": "Kom Ombo and Aswan",
+      "xe": "Kom Ombo temple and on to Aswan."
+     },
+     {
+      "d": "اليوم الخامس",
+      "t": "الرجوع",
+      "x": "طيران للقاهرة.",
+      "te": "Back home",
+      "xe": "Flight to Cairo."
+     }
+    ],
+    "inc": [
+     "طيران داخلي رايح جاي، 4 ليالي على الباخرة كله شامل، مرشد",
+     "Domestic flights both ways, 4 nights full board on the ship, a guide"
+    ],
+    "exc": [
+     "تذاكر المعابد، المشروبات",
+     "Temple tickets, drinks"
+    ],
+    "docs": [
+     "صورة البطاقة لكل مسافر",
+     "An ID copy for each traveller"
+    ]
+   },
+   "d": [
+    "4 ليالي على باخرة بين الأقصر وأسوان، بالطيران.",
+    "Four nights on a ship between Luxor and Aswan, with flights."
+   ],
+   "o": [
+    {
+     "n": [
+      "ميعاد السفر",
+      "Departure"
+     ],
+     "v": [
+      [
+       "{d+33}",
+       "{e+33}"
+      ],
+      [
+       "{d+61}",
+       "{e+61}"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الغرفة",
+      "Room"
+     ],
+     "v": [
+      [
+       "فرد في كابينة ثنائي",
+       "Per person, double cabin"
+      ],
+      [
+       "كابينة فردي",
+       "Single cabin"
+      ],
+      [
+       "طفل",
+       "Child"
+      ]
+     ]
+    }
+   ],
+   "vx": [
+    [
+     0,
+     0,
+     12500,
+     16
+    ],
+    [
+     0,
+     1,
+     16800,
+     3
+    ],
+    [
+     0,
+     2,
+     6200,
+     5
+    ],
+    [
+     1,
+     0,
+     12500,
+     16
+    ],
+    [
+     1,
+     1,
+     16800,
+     3
+    ],
+    [
+     1,
+     2,
+     6200,
+     5
+    ]
+   ],
+   "stock": 0,
+   "ask": [
+    {
+     "k": "long",
+     "n": [
+      "أسماء المسافرين زي البطاقة أو الباسبور",
+      "Travellers' names as on their ID or passport"
+     ],
+     "req": true,
+     "max": 400
+    }
+   ]
+  },
+  {
+   "s": "felucca",
+   "c": "nile",
+   "n": [
+    "سهرة فلوكة في النيل",
+    "A felucca evening on the Nile"
+   ],
+   "pr": 300,
+   "sd": 100,
+   "age": 18,
+   "im": [
+    "pfelucca"
+   ],
+   "tg": "فلوكة, النيل, سهرة, felucca",
+   "x": {
+    "kind": "day",
+    "days": 1,
+    "to": [
+     "النيل، القاهرة",
+     "The Nile, Cairo"
+    ],
+    "from": [
+     "مرسى فلوكات كورنيش جاردن سيتي",
+     "The felucca dock, Garden City corniche"
+    ],
+    "meet": [
+     "7 بالليل",
+     "7 pm"
+    ],
+    "back": [
+     "10 بالليل",
+     "10 pm"
+    ],
+    "trans": "boat",
+    "inc": [
+     "ساعتين فلوكة، مشروب سخن، موسيقى خفيفة",
+     "Two hours on a felucca, a hot drink, soft music"
+    ],
+    "exc": [
+     "المواصلات للمرسى",
+     "Getting to the dock"
+    ],
+    "docs": [
+     "مش محتاج أوراق",
+     "No papers needed"
+    ]
+   },
+   "d": [
+    "ساعتين في فلوكة على النيل وقت الغروب.",
+    "Two hours on a felucca at sunset."
+   ],
+   "o": [
+    {
+     "n": [
+      "ميعاد السفر",
+      "Departure"
+     ],
+     "v": [
+      [
+       "{d+20}",
+       "{e+20}"
+      ],
+      [
+       "{d+27}",
+       "{e+27}"
+      ],
+      [
+       "{d+34}",
+       "{e+34}"
+      ]
+     ]
+    }
+   ],
+   "vx": [
+    [
+     0,
+     300,
+     24
+    ],
+    [
+     1,
+     300,
+     24
+    ],
+    [
+     2,
+     300,
+     24
+    ]
+   ],
+   "stock": 0,
+   "ask": [
+    {
+     "k": "long",
+     "n": [
+      "أسماء المسافرين زي البطاقة أو الباسبور",
+      "Travellers' names as on their ID or passport"
+     ],
+     "req": true,
+     "max": 400
+    }
+   ]
+  },
+  {
+   "s": "abusimbel",
+   "c": "nile",
+   "n": [
+    "أبو سمبل يوم واحد من أسوان",
+    "Abu Simbel day trip from Aswan"
+   ],
+   "pr": 1800,
+   "sd": 40,
+   "age": 24,
+   "im": [
+    "pabusimbel"
+   ],
+   "tg": "أبو سمبل, أسوان, abu simbel",
+   "x": {
+    "kind": "day",
+    "days": 1,
+    "to": [
+     "أبو سمبل",
+     "Abu Simbel"
+    ],
+    "from": [
+     "فندقك في أسوان",
+     "Your hotel in Aswan"
+    ],
+    "meet": [
+     "4 الصبح",
+     "4 am"
+    ],
+    "back": [
+     "2 الضهر",
+     "2 pm"
+    ],
+    "trans": "van",
+    "inc": [
+     "ميكروباص مكيف رايح جاي، مرشد",
+     "An air-conditioned minibus both ways, a guide"
+    ],
+    "exc": [
+     "تذكرة المعبد، الأكل",
+     "The temple ticket, food"
+    ],
+    "docs": [
+     "صورة البطاقة",
+     "An ID copy"
+    ]
+   },
+   "d": [
+    "معبدين أبو سمبل في يوم من أسوان.",
+    "The Abu Simbel temples in a day from Aswan."
+   ],
+   "o": [
+    {
+     "n": [
+      "ميعاد السفر",
+      "Departure"
+     ],
+     "v": [
+      [
+       "{d+29}",
+       "{e+29}"
+      ],
+      [
+       "{d+43}",
+       "{e+43}"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الفرد",
+      "Who"
+     ],
+     "v": [
+      [
+       "كبير",
+       "Adult"
+      ],
+      [
+       "طفل",
+       "Child"
+      ]
+     ]
+    }
+   ],
+   "vx": [
+    [
+     0,
+     0,
+     1800,
+     20
+    ],
+    [
+     0,
+     1,
+     1100,
+     6
+    ],
+    [
+     1,
+     0,
+     1800,
+     20
+    ],
+    [
+     1,
+     1,
+     1100,
+     6
+    ]
+   ],
+   "stock": 0,
+   "ask": [
+    {
+     "k": "long",
+     "n": [
+      "أسماء المسافرين زي البطاقة أو الباسبور",
+      "Travellers' names as on their ID or passport"
+     ],
+     "req": true,
+     "max": 400
+    }
+   ]
+  },
+  {
+   "s": "siwa",
+   "c": "desert",
+   "n": [
+    "سيوة 4 أيام",
+    "Siwa, 4 days"
+   ],
+   "pr": 5200,
+   "sd": 130,
+   "age": 26,
+   "feat": true,
+   "im": [
+    "psiwa",
+    "psiwa2"
+   ],
+   "tg": "سيوة, واحة, صحرا, siwa",
+   "x": {
+    "kind": "desert",
+    "days": 4,
+    "nights": 3,
+    "to": [
+     "واحة سيوة، مطروح",
+     "Siwa oasis, Matrouh"
+    ],
+    "from": [
+     "قدام محطة مترو الدقي",
+     "Outside Dokki metro station"
+    ],
+    "meet": [
+     "10 بالليل",
+     "10 pm"
+    ],
+    "trans": "bus",
+    "hotel": [
+     "إيكولودج من الطوب والملح، فطار وعشا",
+     "A salt-brick eco-lodge, breakfast and dinner"
+    ],
+    "prog": [
+     {
+      "d": "اليوم الأول",
+      "t": "الوصول وشالي",
+      "x": "نوصل الضهر، وبالعصر قلعة شالي.",
+      "te": "Arrival and Shali",
+      "xe": "Arrival at noon, Shali fortress in the afternoon."
+     },
+     {
+      "d": "اليوم التاني",
+      "t": "البحر الأعظم",
+      "x": "سفاري بالعربيات في بحر الرمال وغروب على الكثبان.",
+      "te": "The Great Sand Sea",
+      "xe": "A 4x4 safari in the dunes and sunset on top."
+     },
+     {
+      "d": "اليوم التالت",
+      "t": "عين كليوباترا وبحيرات الملح",
+      "x": "العيون والبحيرات وجبل الموتى.",
+      "te": "Cleopatra's spring and the salt lakes",
+      "xe": "The springs, the salt lakes and the Mountain of the Dead."
+     },
+     {
+      "d": "اليوم الرابع",
+      "t": "الرجوع",
+      "x": "الرجوع للقاهرة.",
+      "te": "Back home",
+      "xe": "Back to Cairo."
+     }
+    ],
+    "inc": [
+     "الأتوبيس، 3 ليالي فطار وعشا، السفاري بالعربيات، مشرف",
+     "The coach, 3 nights with breakfast and dinner, the 4x4 safari, a trip leader"
+    ],
+    "exc": [
+     "الغدا، التذاكر",
+     "Lunch, tickets"
+    ],
+    "age": [
+     "الطفل من 4 لـ 11 سنة",
+     "A child is 4 to 11"
+    ],
+    "docs": [
+     "صورة البطاقة لكل مسافر (فيه كمين على الطريق)",
+     "An ID copy for each traveller (there is a checkpoint on the way)"
+    ]
+   },
+   "d": [
+    "واحة سيوة: بحيرات الملح، العيون، والسفاري في بحر الرمال.",
+    "Siwa oasis: the salt lakes, the springs and a safari in the sand sea."
+   ],
+   "o": [
+    {
+     "n": [
+      "ميعاد السفر",
+      "Departure"
+     ],
+     "v": [
+      [
+       "{d+25}",
+       "{e+25}"
+      ],
+      [
+       "{d+53}",
+       "{e+53}"
+      ],
+      [
+       "{d+81}",
+       "{e+81}"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الغرفة",
+      "Room"
+     ],
+     "v": [
+      [
+       "فرد في غرفة ثنائي",
+       "Per person, double room"
+      ],
+      [
+       "فرد في غرفة ثلاثي",
+       "Per person, triple room"
+      ],
+      [
+       "غرفة فردي",
+       "Single room"
+      ],
+      [
+       "طفل",
+       "Child"
+      ]
+     ]
+    }
+   ],
+   "vx": [
+    [
+     0,
+     0,
+     5200,
+     16
+    ],
+    [
+     0,
+     1,
+     4800,
+     9
+    ],
+    [
+     0,
+     2,
+     6800,
+     3
+    ],
+    [
+     0,
+     3,
+     2900,
+     5
+    ],
+    [
+     1,
+     0,
+     5200,
+     16
+    ],
+    [
+     1,
+     1,
+     4800,
+     9
+    ],
+    [
+     1,
+     2,
+     6800,
+     3
+    ],
+    [
+     1,
+     3,
+     2900,
+     5
+    ],
+    [
+     2,
+     0,
+     5500,
+     16
+    ],
+    [
+     2,
+     1,
+     5100,
+     9
+    ],
+    [
+     2,
+     2,
+     7100,
+     3
+    ],
+    [
+     2,
+     3,
+     3200,
+     5
+    ]
+   ],
+   "stock": 0,
+   "ask": [
+    {
+     "k": "long",
+     "n": [
+      "أسماء المسافرين زي البطاقة أو الباسبور",
+      "Travellers' names as on their ID or passport"
+     ],
+     "req": true,
+     "max": 400
+    }
+   ]
+  },
+  {
+   "s": "white",
+   "c": "desert",
+   "n": [
+    "الصحرا البيضا والسودا ليلتين",
+    "The White & Black Desert, 2 nights"
+   ],
+   "pr": 3600,
+   "sd": 90,
+   "age": 4,
+   "im": [
+    "pwhite"
+   ],
+   "tg": "الصحرا البيضا, البحرية, تخييم, white desert",
+   "x": {
+    "kind": "desert",
+    "days": 3,
+    "nights": 2,
+    "to": [
+     "الواحات البحرية والفرافرة",
+     "Bahariya and Farafra"
+    ],
+    "from": [
+     "قدام محطة مترو الدقي",
+     "Outside Dokki metro station"
+    ],
+    "meet": [
+     "6 الصبح",
+     "6 am"
+    ],
+    "trans": "van",
+    "hotel": [
+     "ليلة في كامب الواحة وليلة تخييم في الصحرا البيضا",
+     "A night at an oasis camp and a night camping in the White Desert"
+    ],
+    "prog": [
+     {
+      "d": "اليوم الأول",
+      "t": "البحرية",
+      "x": "الوصول والجبل الإنجليزي والعيون السخنة.",
+      "te": "Bahariya",
+      "xe": "Arrival, the English Mountain and the hot springs."
+     },
+     {
+      "d": "اليوم التاني",
+      "t": "الصحرا السودا والبيضا",
+      "x": "الجبال السودا، الكريستال، والتخييم بين الصخور البيضا.",
+      "te": "Black and White Deserts",
+      "xe": "The black hills, Crystal Mountain and camping among the white rocks."
+     },
+     {
+      "d": "اليوم التالت",
+      "t": "الرجوع",
+      "x": "شروق في الصحرا والرجوع.",
+      "te": "Back home",
+      "xe": "Sunrise in the desert and back."
+     }
+    ],
+    "inc": [
+     "العربيات، الأكل كله، الخيم والمراتب، مرشد بدوي",
+     "The cars, all meals, tents and mattresses, a Bedouin guide"
+    ],
+    "exc": [
+     "رسوم المحمية، أكياس النوم",
+     "Reserve fees, sleeping bags"
+    ],
+    "docs": [
+     "صورة البطاقة لكل مسافر",
+     "An ID copy for each traveller"
+    ]
+   },
+   "d": [
+    "ليلتين بين الصحرا السودا والبيضا، وليلة تحت النجوم.",
+    "Two nights across the Black and White Deserts, one under the stars."
+   ],
+   "o": [
+    {
+     "n": [
+      "ميعاد السفر",
+      "Departure"
+     ],
+     "v": [
+      [
+       "{d+22}",
+       "{e+22}"
+      ],
+      [
+       "{d+36}",
+       "{e+36}"
+      ],
+      [
+       "{d+50}",
+       "{e+50}"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الفرد",
+      "Who"
+     ],
+     "v": [
+      [
+       "كبير",
+       "Adult"
+      ],
+      [
+       "طفل",
+       "Child"
+      ]
+     ]
+    }
+   ],
+   "vx": [
+    [
+     0,
+     0,
+     3600,
+     22
+    ],
+    [
+     0,
+     1,
+     2400,
+     6
+    ],
+    [
+     1,
+     0,
+     3600,
+     22
+    ],
+    [
+     1,
+     1,
+     2400,
+     6
+    ],
+    [
+     2,
+     0,
+     3600,
+     22
+    ],
+    [
+     2,
+     1,
+     2400,
+     6
+    ]
+   ],
+   "stock": 0,
+   "ask": [
+    {
+     "k": "long",
+     "n": [
+      "أسماء المسافرين زي البطاقة أو الباسبور",
+      "Travellers' names as on their ID or passport"
+     ],
+     "req": true,
+     "max": 400
+    }
+   ]
+  },
+  {
+   "s": "fayoum",
+   "c": "desert",
+   "n": [
+    "يوم في الفيوم ووادي الريان",
+    "A day in Fayoum & Wadi El Rayan"
+   ],
+   "pr": 550,
+   "sd": 120,
+   "age": 36,
+   "im": [
+    "pfayoum"
+   ],
+   "tg": "الفيوم, وادي الريان, تونس, fayoum",
+   "x": {
+    "kind": "day",
+    "days": 1,
+    "to": [
+     "الفيوم",
+     "Fayoum"
+    ],
+    "from": [
+     "قدام محطة مترو الدقي",
+     "Outside Dokki metro station"
+    ],
+    "meet": [
+     "7 الصبح",
+     "7 am"
+    ],
+    "back": [
+     "9 بالليل",
+     "9 pm"
+    ],
+    "trans": "bus",
+    "prog": [
+     {
+      "d": "الصبح",
+      "t": "وادي الريان",
+      "x": "الشلالات والبحيرات.",
+      "te": "Wadi El Rayan",
+      "xe": "The waterfalls and lakes."
+     },
+     {
+      "d": "الضهر",
+      "t": "قرية تونس",
+      "x": "الفخار وغدا ريفي.",
+      "te": "Tunis village",
+      "xe": "Pottery and a country lunch."
+     },
+     {
+      "d": "العصر",
+      "t": "بحيرة قارون",
+      "x": "الغروب على البحيرة والرجوع.",
+      "te": "Lake Qarun",
+      "xe": "Sunset on the lake and back."
+     }
+    ],
+    "inc": [
+     "الأتوبيس، الغدا، مشرف",
+     "The coach, lunch, a trip leader"
+    ],
+    "exc": [
+     "تذاكر المحمية",
+     "Reserve tickets"
+    ],
+    "docs": [
+     "مش محتاج أوراق",
+     "No papers needed"
+    ]
+   },
+   "d": [
+    "يوم بين شلالات وادي الريان وقرية تونس وبحيرة قارون.",
+    "A day across Wadi El Rayan's falls, Tunis village and Lake Qarun."
+   ],
+   "o": [
+    {
+     "n": [
+      "ميعاد السفر",
+      "Departure"
+     ],
+     "v": [
+      [
+       "{d+20}",
+       "{e+20}"
+      ],
+      [
+       "{d+27}",
+       "{e+27}"
+      ],
+      [
+       "{d+41}",
+       "{e+41}"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الفرد",
+      "Who"
+     ],
+     "v": [
+      [
+       "كبير",
+       "Adult"
+      ],
+      [
+       "طفل",
+       "Child"
+      ]
+     ]
+    }
+   ],
+   "vx": [
+    [
+     0,
+     0,
+     550,
+     40
+    ],
+    [
+     0,
+     1,
+     380,
+     12
+    ],
+    [
+     1,
+     0,
+     550,
+     40
+    ],
+    [
+     1,
+     1,
+     380,
+     12
+    ],
+    [
+     2,
+     0,
+     550,
+     40
+    ],
+    [
+     2,
+     1,
+     380,
+     12
+    ]
+   ],
+   "stock": 0,
+   "ask": [
+    {
+     "k": "long",
+     "n": [
+      "أسماء المسافرين زي البطاقة أو الباسبور",
+      "Travellers' names as on their ID or passport"
+     ],
+     "req": true,
+     "max": 400
+    }
+   ]
+  },
+  {
+   "s": "sinai",
+   "c": "desert",
+   "n": [
+    "طلوع جبل موسى وسانت كاترين",
+    "Mount Moses & St Catherine"
+   ],
+   "pr": 2400,
+   "sd": 60,
+   "age": 16,
+   "im": [
+    "psinai"
+   ],
+   "tg": "سانت كاترين, جبل موسى, شروق, sinai",
+   "x": {
+    "kind": "desert",
+    "days": 2,
+    "nights": 1,
+    "to": [
+     "سانت كاترين، جنوب سينا",
+     "St Catherine, South Sinai"
+    ],
+    "from": [
+     "قدام محطة مترو الدقي",
+     "Outside Dokki metro station"
+    ],
+    "meet": [
+     "8 الصبح",
+     "8 am"
+    ],
+    "trans": "bus",
+    "hotel": [
+     "ليلة في نُزل جبلي",
+     "A night at a mountain lodge"
+    ],
+    "prog": [
+     {
+      "d": "اليوم الأول",
+      "t": "الوصول والطلوع",
+      "x": "نوصل بالليل ونطلع الجبل مع دليل بدوي الساعة 1.",
+      "te": "Arrival and the climb",
+      "xe": "Arrival at night, climbing with a Bedouin guide at 1 am."
+     },
+     {
+      "d": "اليوم التاني",
+      "t": "الشروق والرجوع",
+      "x": "الشروق من فوق الجبل، الدير من برّه، والرجوع.",
+      "te": "Sunrise and back",
+      "xe": "Sunrise from the top, the monastery from outside, and back."
+     }
+    ],
+    "inc": [
+     "الأتوبيس، ليلة النُزل، الدليل البدوي",
+     "The coach, the lodge night, the Bedouin guide"
+    ],
+    "exc": [
+     "الأكل، الجمل لو حبيت",
+     "Food, a camel if you'd like one"
+    ],
+    "docs": [
+     "صورة البطاقة لكل مسافر",
+     "An ID copy for each traveller"
+    ]
+   },
+   "d": [
+    "طلوع بالليل وشروق من فوق جبل موسى. محتاج لياقة متوسطة.",
+    "A night climb and sunrise on Mount Moses. Needs average fitness."
+   ],
+   "o": [
+    {
+     "n": [
+      "ميعاد السفر",
+      "Departure"
+     ],
+     "v": [
+      [
+       "{d+31}",
+       "{e+31}"
+      ],
+      [
+       "{d+45}",
+       "{e+45}"
+      ]
+     ]
+    }
+   ],
+   "vx": [
+    [
+     0,
+     2400,
+     26
+    ],
+    [
+     1,
+     2400,
+     26
+    ]
+   ],
+   "stock": 0,
+   "ask": [
+    {
+     "k": "long",
+     "n": [
+      "أسماء المسافرين زي البطاقة أو الباسبور",
+      "Travellers' names as on their ID or passport"
+     ],
+     "req": true,
+     "max": 400
+    }
+   ]
+  },
+  {
+   "s": "umrah15",
+   "c": "umrah",
+   "n": [
+    "عمرة 15 يوم",
+    "Umrah, 15 days"
+   ],
+   "pr": 52000,
+   "sd": 45,
+   "age": 20,
+   "feat": true,
+   "im": [
+    "pumrah15"
+   ],
+   "tg": "عمرة, مكة, المدينة, umrah",
+   "x": {
+    "kind": "umrah",
+    "days": 15,
+    "nights": 14,
+    "to": [
+     "مكة والمدينة",
+     "Makkah and Madinah"
+    ],
+    "from": [
+     "مطار القاهرة، صالة 2",
+     "Cairo airport, terminal 2"
+    ],
+    "meet": [
+     "4 الصبح",
+     "4 am"
+    ],
+    "trans": "plane",
+    "hotel": [
+     "7 ليالي في مكة و7 في المدينة، فنادق على مسافة مشي من الحرم، فطار",
+     "7 nights in Makkah and 7 in Madinah, hotels within walking distance, breakfast"
+    ],
+    "prog": [
+     {
+      "d": "اليوم الأول",
+      "t": "السفر والوصول",
+      "x": "طيران مباشر لجدة والانتقال لمكة بالأتوبيس.",
+      "te": "Flight and arrival",
+      "xe": "A direct flight to Jeddah and the coach to Makkah."
+     },
+     {
+      "d": "الأيام 2 لـ 7",
+      "t": "مكة",
+      "x": "أداء العمرة مع مشرف، والأيام الباقية حرة، ومزارات مكة بالأتوبيس.",
+      "te": "Makkah",
+      "xe": "Umrah with a supervisor, free days, and a coach tour of Makkah's sites."
+     },
+     {
+      "d": "الأيام 8 لـ 14",
+      "t": "المدينة",
+      "x": "الانتقال للمدينة ومزاراتها بالأتوبيس.",
+      "te": "Madinah",
+      "xe": "To Madinah and a coach tour of its sites."
+     },
+     {
+      "d": "اليوم 15",
+      "t": "الرجوع",
+      "x": "طيران من المدينة للقاهرة.",
+      "te": "Back home",
+      "xe": "Flight from Madinah to Cairo."
+     }
+    ],
+    "inc": [
+     "التأشيرة، طيران مباشر رايح جاي، الفنادق، الانتقالات بالأتوبيس، المزارات، مشرف من الشركة",
+     "The visa, direct flights both ways, hotels, coach transfers, site visits, our supervisor"
+    ],
+    "exc": [
+     "الغدا والعشا، الهدي، المصاريف الشخصية",
+     "Lunch and dinner, personal expenses"
+    ],
+    "age": [
+     "الطفل من 2 لـ 11 سنة",
+     "A child is 2 to 11"
+    ],
+    "docs": [
+     "باسبور ساري 6 شهور على الأقل، صورة شخصية بخلفية بيضا، شهادة التطعيمات المطلوبة",
+     "A passport valid for at least 6 months, a photo on white, the required vaccination certificates"
+    ],
+    "cancel": [
+     "المبلغ بيرجع كله لو الإلغاء قبل السفر بـ 10 أيام. بعد كده بيتخصم تمن تذكرة الطيران.",
+     "Full refund up to 10 days before departure. After that the flight ticket is kept."
+    ]
+   },
+   "d": [
+    "برنامج عمرة 15 يوم بالطيران المباشر، 7 ليالي في مكة و7 في المدينة، مع مشرف طول الرحلة. الأسعار تجريبية.",
+    "A 15-day Umrah programme with direct flights, 7 nights in Makkah and 7 in Madinah, with a supervisor throughout. Sample prices."
+   ],
+   "o": [
+    {
+     "n": [
+      "ميعاد السفر",
+      "Departure"
+     ],
+     "v": [
+      [
+       "{d+46}",
+       "{e+46}"
+      ],
+      [
+       "{d+74}",
+       "{e+74}"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الغرفة",
+      "Room"
+     ],
+     "v": [
+      [
+       "فرد في غرفة رباعي",
+       "Per person, quad room"
+      ],
+      [
+       "فرد في غرفة ثلاثي",
+       "Per person, triple room"
+      ],
+      [
+       "فرد في غرفة ثنائي",
+       "Per person, double room"
+      ],
+      [
+       "طفل",
+       "Child"
+      ]
+     ]
+    }
+   ],
+   "vx": [
+    [
+     0,
+     0,
+     52000,
+     12
+    ],
+    [
+     0,
+     1,
+     56000,
+     9
+    ],
+    [
+     0,
+     2,
+     62000,
+     6
+    ],
+    [
+     0,
+     3,
+     38000,
+     4
+    ],
+    [
+     1,
+     0,
+     55000,
+     12
+    ],
+    [
+     1,
+     1,
+     59000,
+     9
+    ],
+    [
+     1,
+     2,
+     65000,
+     6
+    ],
+    [
+     1,
+     3,
+     41000,
+     4
+    ]
+   ],
+   "stock": 0,
+   "ask": [
+    {
+     "k": "long",
+     "n": [
+      "أسماء المسافرين زي البطاقة أو الباسبور",
+      "Travellers' names as on their ID or passport"
+     ],
+     "req": true,
+     "max": 400
+    }
+   ]
+  },
+  {
+   "s": "umrah10",
+   "c": "umrah",
+   "n": [
+    "عمرة 10 أيام اقتصادي",
+    "Umrah, 10 days economy"
+   ],
+   "pr": 41000,
+   "sd": 60,
+   "age": 10,
+   "im": [
+    "pumrah10"
+   ],
+   "tg": "عمرة, اقتصادي, umrah",
+   "x": {
+    "kind": "umrah",
+    "days": 10,
+    "nights": 9,
+    "to": [
+     "مكة والمدينة",
+     "Makkah and Madinah"
+    ],
+    "from": [
+     "مطار القاهرة، صالة 2",
+     "Cairo airport, terminal 2"
+    ],
+    "meet": [
+     "2 الضهر",
+     "2 pm"
+    ],
+    "trans": "plane",
+    "hotel": [
+     "5 ليالي في مكة و4 في المدينة، فنادق بأتوبيس للحرم، فطار",
+     "5 nights in Makkah and 4 in Madinah, hotels with a shuttle, breakfast"
+    ],
+    "prog": [
+     {
+      "d": "اليوم الأول",
+      "t": "السفر",
+      "x": "طيران لجدة والانتقال لمكة.",
+      "te": "Flight",
+      "xe": "Flight to Jeddah and on to Makkah."
+     },
+     {
+      "d": "الأيام 2 لـ 6",
+      "t": "مكة",
+      "x": "أداء العمرة مع مشرف وأيام حرة.",
+      "te": "Makkah",
+      "xe": "Umrah with a supervisor and free days."
+     },
+     {
+      "d": "الأيام 7 لـ 10",
+      "t": "المدينة والرجوع",
+      "x": "المدينة ثم الطيران للقاهرة.",
+      "te": "Madinah and back",
+      "xe": "Madinah, then the flight to Cairo."
+     }
+    ],
+    "inc": [
+     "التأشيرة، الطيران، الفنادق، الانتقالات، مشرف",
+     "The visa, flights, hotels, transfers, a supervisor"
+    ],
+    "exc": [
+     "الأكل غير الفطار، المصاريف الشخصية",
+     "Meals other than breakfast, personal expenses"
+    ],
+    "age": [
+     "الطفل من 2 لـ 11 سنة",
+     "A child is 2 to 11"
+    ],
+    "docs": [
+     "باسبور ساري 6 شهور على الأقل، صورة شخصية بخلفية بيضا",
+     "A passport valid for at least 6 months, a photo on white"
+    ],
+    "cancel": [
+     "المبلغ بيرجع كله لو الإلغاء قبل السفر بـ 10 أيام. بعد كده بيتخصم تمن تذكرة الطيران.",
+     "Full refund up to 10 days before departure. After that the flight ticket is kept."
+    ]
+   },
+   "d": [
+    "برنامج عمرة 10 أيام بسعر أقل، فنادق بأتوبيس للحرم. الأسعار تجريبية.",
+    "A 10-day Umrah programme for less, hotels with a shuttle. Sample prices."
+   ],
+   "o": [
+    {
+     "n": [
+      "ميعاد السفر",
+      "Departure"
+     ],
+     "v": [
+      [
+       "{d+39}",
+       "{e+39}"
+      ],
+      [
+       "{d+67}",
+       "{e+67}"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الغرفة",
+      "Room"
+     ],
+     "v": [
+      [
+       "فرد في غرفة رباعي",
+       "Per person, quad room"
+      ],
+      [
+       "فرد في غرفة ثلاثي",
+       "Per person, triple room"
+      ],
+      [
+       "طفل",
+       "Child"
+      ]
+     ]
+    }
+   ],
+   "vx": [
+    [
+     0,
+     0,
+     41000,
+     14
+    ],
+    [
+     0,
+     1,
+     44500,
+     6
+    ],
+    [
+     0,
+     2,
+     30000,
+     4
+    ],
+    [
+     1,
+     0,
+     43000,
+     14
+    ],
+    [
+     1,
+     1,
+     46500,
+     6
+    ],
+    [
+     1,
+     2,
+     32000,
+     4
+    ]
+   ],
+   "stock": 0,
+   "ask": [
+    {
+     "k": "long",
+     "n": [
+      "أسماء المسافرين زي البطاقة أو الباسبور",
+      "Travellers' names as on their ID or passport"
+     ],
+     "req": true,
+     "max": 400
+    }
+   ]
+  },
+  {
+   "s": "concert",
+   "c": "events",
+   "n": [
+    "حفلة عود وغنا في الهوا",
+    "An open-air oud & song night"
+   ],
+   "pr": 450,
+   "sd": 150,
+   "age": 12,
+   "feat": true,
+   "im": [
+    "pconcert"
+   ],
+   "tg": "حفلة, موسيقى, سهرة, concert",
+   "x": {
+    "kind": "event",
+    "days": 1,
+    "to": [
+     "مسرح في الهوا، القاهرة",
+     "An open-air stage, Cairo"
+    ],
+    "from": [
+     "بوابة المسرح",
+     "The venue's gate"
+    ],
+    "meet": [
+     "8 بالليل",
+     "8 pm"
+    ],
+    "back": [
+     "11:30 بالليل",
+     "11:30 pm"
+    ],
+    "trans": "own",
+    "prog": [
+     {
+      "d": "8:00",
+      "t": "فتح الأبواب",
+      "x": "الدخول بالتذكرة على الموبايل.",
+      "te": "Doors open",
+      "xe": "Entry with the ticket on your phone."
+     },
+     {
+      "d": "9:00",
+      "t": "الحفلة",
+      "x": "ساعتين عود وغنا قديم وجديد.",
+      "te": "The concert",
+      "xe": "Two hours of oud and songs, old and new."
+     }
+    ],
+    "inc": [
+     "التذكرة، مكان القعدة حسب نوعها",
+     "The ticket, the seat for its type"
+    ],
+    "exc": [
+     "المواصلات، الأكل والمشروبات",
+     "Getting there, food and drinks"
+    ],
+    "docs": [
+     "التذكرة بتوصلك على الواتساب",
+     "Your ticket comes on WhatsApp"
+    ],
+    "cancel": [
+     "التذاكر مابتترجعش، بس تقدر تنقلها لحد تاني قبل الحفلة بيوم.",
+     "Tickets aren't refunded, but you can pass yours on up to a day before."
+    ]
+   },
+   "d": [
+    "سهرة عود وغنا في الهوا مع فرقة شبابية. الأسماء تجريبية.",
+    "An open-air oud and song night with a young band. Sample names."
+   ],
+   "o": [
+    {
+     "n": [
+      "ميعاد الحفلة",
+      "Date"
+     ],
+     "v": [
+      [
+       "{d+23}",
+       "{e+23}"
+      ],
+      [
+       "{d+37}",
+       "{e+37}"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "التذكرة",
+      "Ticket"
+     ],
+     "v": [
+      [
+       "عادي",
+       "Standard"
+      ],
+      [
+       "قدّام المسرح",
+       "Front rows"
+      ]
+     ]
+    }
+   ],
+   "vx": [
+    [
+     0,
+     0,
+     450,
+     120
+    ],
+    [
+     0,
+     1,
+     850,
+     30
+    ],
+    [
+     1,
+     0,
+     450,
+     120
+    ],
+    [
+     1,
+     1,
+     850,
+     30
+    ]
+   ],
+   "stock": 0,
+   "ask": [
+    {
+     "k": "text",
+     "n": [
+      "الاسم على التذاكر",
+      "Name on the tickets"
+     ],
+     "req": true,
+     "max": 60
+    }
+   ]
+  },
+  {
+   "s": "tanoura",
+   "c": "events",
+   "n": [
+    "سهرة تنورة وموسيقى شعبي",
+    "Tanoura & folk music night"
+   ],
+   "pr": 250,
+   "sd": 80,
+   "age": 32,
+   "im": [
+    "ptanoura"
+   ],
+   "tg": "تنورة, شعبي, سهرة, tanoura",
+   "x": {
+    "kind": "event",
+    "days": 1,
+    "to": [
+     "بيت أثري في القاهرة القديمة",
+     "A historic house in old Cairo"
+    ],
+    "from": [
+     "بوابة البيت",
+     "The house's gate"
+    ],
+    "meet": [
+     "7:30 بالليل",
+     "7:30 pm"
+    ],
+    "back": [
+     "9:30 بالليل",
+     "9:30 pm"
+    ],
+    "trans": "own",
+    "inc": [
+     "التذكرة، مشروب سخن",
+     "The ticket, a hot drink"
+    ],
+    "exc": [
+     "المواصلات",
+     "Getting there"
+    ],
+    "age": [
+     "الطفل من 5 لـ 12 سنة",
+     "A child is 5 to 12"
+    ],
+    "docs": [
+     "التذكرة بتوصلك على الواتساب",
+     "Your ticket comes on WhatsApp"
+    ]
+   },
+   "d": [
+    "ساعتين تنورة وموسيقى شعبي في بيت قديم.",
+    "Two hours of tanoura and folk music in an old house."
+   ],
+   "o": [
+    {
+     "n": [
+      "ميعاد الحفلة",
+      "Date"
+     ],
+     "v": [
+      [
+       "{d+21}",
+       "{e+21}"
+      ],
+      [
+       "{d+28}",
+       "{e+28}"
+      ],
+      [
+       "{d+42}",
+       "{e+42}"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "التذكرة",
+      "Ticket"
+     ],
+     "v": [
+      [
+       "كبير",
+       "Adult"
+      ],
+      [
+       "طفل",
+       "Child"
+      ]
+     ]
+    }
+   ],
+   "vx": [
+    [
+     0,
+     0,
+     250,
+     60
+    ],
+    [
+     0,
+     1,
+     150,
+     20
+    ],
+    [
+     1,
+     0,
+     250,
+     60
+    ],
+    [
+     1,
+     1,
+     150,
+     20
+    ],
+    [
+     2,
+     0,
+     250,
+     60
+    ],
+    [
+     2,
+     1,
+     150,
+     20
+    ]
+   ],
+   "stock": 0,
+   "ask": [
+    {
+     "k": "text",
+     "n": [
+      "الاسم على التذاكر",
+      "Name on the tickets"
+     ],
+     "req": true,
+     "max": 60
+    }
+   ]
+  },
+  {
+   "s": "istanbul",
+   "c": "out",
+   "n": [
+    "إسطنبول 6 أيام",
+    "Istanbul, 6 days"
+   ],
+   "pr": 28500,
+   "sd": 55,
+   "age": 18,
+   "im": [
+    "pistanbul"
+   ],
+   "tg": "إسطنبول, تركيا, برّه, istanbul",
+   "x": {
+    "kind": "out",
+    "days": 6,
+    "nights": 5,
+    "to": [
+     "إسطنبول، تركيا",
+     "Istanbul, Türkiye"
+    ],
+    "from": [
+     "مطار القاهرة، صالة 2",
+     "Cairo airport, terminal 2"
+    ],
+    "meet": [
+     "6 الصبح",
+     "6 am"
+    ],
+    "trans": "plane",
+    "hotel": [
+     "فندق 4 نجوم في تقسيم، فطار",
+     "A 4-star hotel in Taksim, breakfast"
+    ],
+    "prog": [
+     {
+      "d": "اليوم الأول",
+      "t": "الوصول",
+      "x": "طيران وانتقال للفندق.",
+      "te": "Arrival",
+      "xe": "Flight and transfer."
+     },
+     {
+      "d": "اليوم التاني",
+      "t": "المدينة القديمة",
+      "x": "آيا صوفيا والجامع الأزرق والسوق المسقوف.",
+      "te": "The old city",
+      "xe": "Hagia Sophia, the Blue Mosque and the Grand Bazaar."
+     },
+     {
+      "d": "اليوم التالت",
+      "t": "البوسفور",
+      "x": "رحلة مركب في البوسفور.",
+      "te": "The Bosphorus",
+      "xe": "A Bosphorus boat trip."
+     },
+     {
+      "d": "اليوم الرابع",
+      "t": "يوم حر",
+      "x": "تسوّق أو مشي.",
+      "te": "Free day",
+      "xe": "Shopping or walking."
+     },
+     {
+      "d": "اليوم الخامس",
+      "t": "جزر الأميرات",
+      "x": "رحلة اختيارية.",
+      "te": "Princes' Islands",
+      "xe": "An optional trip."
+     },
+     {
+      "d": "اليوم السادس",
+      "t": "الرجوع",
+      "x": "طيران للقاهرة.",
+      "te": "Back home",
+      "xe": "Flight to Cairo."
+     }
+    ],
+    "inc": [
+     "الطيران، التأشيرة، 5 ليالي بالفطار، الانتقالات، رحلة البوسفور، مشرف",
+     "Flights, the visa, 5 nights with breakfast, transfers, the Bosphorus trip, a trip leader"
+    ],
+    "exc": [
+     "الغدا والعشا، الرحلات الاختيارية، تذاكر المتاحف",
+     "Lunch and dinner, optional trips, museum tickets"
+    ],
+    "age": [
+     "الطفل من 2 لـ 11 سنة",
+     "A child is 2 to 11"
+    ],
+    "docs": [
+     "باسبور ساري 6 شهور، صورتين بخلفية بيضا، كشف حساب بنك",
+     "A passport valid 6 months, two photos on white, a bank statement"
+    ],
+    "cancel": [
+     "المبلغ بيرجع كله لو الإلغاء قبل السفر بـ 10 أيام. بعد كده بيتخصم تمن تذكرة الطيران.",
+     "Full refund up to 10 days before departure. After that the flight ticket is kept."
+    ]
+   },
+   "d": [
+    "6 أيام في إسطنبول بالطيران والتأشيرة: المدينة القديمة والبوسفور.",
+    "Six days in Istanbul with flights and the visa: the old city and the Bosphorus."
+   ],
+   "o": [
+    {
+     "n": [
+      "ميعاد السفر",
+      "Departure"
+     ],
+     "v": [
+      [
+       "{d+48}",
+       "{e+48}"
+      ],
+      [
+       "{d+76}",
+       "{e+76}"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "الغرفة",
+      "Room"
+     ],
+     "v": [
+      [
+       "فرد في غرفة ثنائي",
+       "Per person, double room"
+      ],
+      [
+       "غرفة فردي",
+       "Single room"
+      ],
+      [
+       "طفل",
+       "Child"
+      ]
+     ]
+    }
+   ],
+   "vx": [
+    [
+     0,
+     0,
+     28500,
+     14
+    ],
+    [
+     0,
+     1,
+     35000,
+     3
+    ],
+    [
+     0,
+     2,
+     19000,
+     4
+    ],
+    [
+     1,
+     0,
+     30000,
+     14
+    ],
+    [
+     1,
+     1,
+     36500,
+     3
+    ],
+    [
+     1,
+     2,
+     20500,
+     4
+    ]
+   ],
+   "stock": 0,
+   "ask": [
+    {
+     "k": "long",
+     "n": [
+      "أسماء المسافرين زي البطاقة أو الباسبور",
+      "Travellers' names as on their ID or passport"
+     ],
+     "req": true,
+     "max": 400
+    }
+   ]
+  }
+ ],
+ "credits": {
+  "pdahab": "cc0 https://commons.wikimedia.org/wiki/File:Inbound7710353198225461877.jpg",
+  "pdahab2": "pd https://commons.wikimedia.org/wiki/File:Coral_Reef_in_the_Red_Sea.JPG",
+  "phurg": "cc0 https://commons.wikimedia.org/wiki/File:Red_sea_coast,_Makadi_bay.jpg",
+  "psharm": "cc0 https://commons.wikimedia.org/wiki/File:%D0%91%D1%83%D1%85%D1%82%D0%B0_%D0%A8%D0%B0%D1%80%D0%BC-%D1%8D%D0%BB%D1%8C-%D0%9C%D0%B0%D0%B9%D1%8F.jpg",
+  "pmarsa": "cc0 https://commons.wikimedia.org/wiki/File:Dugong_dugon_in_Egypt_168378319.jpg",
+  "palex": "pd https://commons.wikimedia.org/wiki/File:EWUG_visit_to_the_Citadel_of_Qaitbay_-_by_Sohila_18.jpg",
+  "pluxor": "cc0 https://commons.wikimedia.org/wiki/File:Luxor_Temple,_Luxor,_LG,_EGY_(48009443818).jpg",
+  "pluxor2": "cc0 https://commons.wikimedia.org/wiki/File:Temple_of_Philae_as_seen_from_a_boat.jpg",
+  "pcruise": "cc0 https://commons.wikimedia.org/wiki/File:Cruise_Ships_Along_the_Corniche,_Edfu,_AG,_EGY_(48022360688).jpg",
+  "pcruise2": "cc0 https://commons.wikimedia.org/wiki/File:Temple_of_Sobek,_Kom_Ombo_(9797668714).jpg",
+  "pfelucca": "cc0 https://commons.wikimedia.org/wiki/File:Felucca_on_the_Nile.jpg",
+  "pabusimbel": "pd https://commons.wikimedia.org/wiki/File:Gro%C3%9Fer_Tempel_(Abu_Simbel)_31.jpg",
+  "psiwa": "pd https://commons.wikimedia.org/wiki/File:Shali_fortress_(42240).jpg",
+  "psiwa2": "pd https://commons.wikimedia.org/wiki/File:Siwa_Salt_pools07.jpg",
+  "pwhite": "pd https://commons.wikimedia.org/wiki/File:Egypt_White_Desert_The_Mushroom.jpg",
+  "pfayoum": "cc0 https://commons.wikimedia.org/wiki/File:Wadi_Al_Rayan_Protected_Area.jpg",
+  "psinai": "cc0 https://commons.wikimedia.org/wiki/File:Hiking_in_the_Canyon_(Unsplash).jpg",
+  "pumrah15": "cc0 https://commons.wikimedia.org/wiki/File:Holy_Kaaba.jpg",
+  "pumrah10": "cc0 https://commons.wikimedia.org/wiki/File:Kaaba_Al-Musharrafah.jpg",
+  "pconcert": "cc0 https://commons.wikimedia.org/wiki/File:Smoke_and_light_beams_(Unsplash).jpg",
+  "ptanoura": "cc0 https://commons.wikimedia.org/wiki/File:Tanoura_magic.jpg",
+  "pistanbul": "cc0 https://commons.wikimedia.org/wiki/File:Sultan_Ahmed_Mosque_Front_Fa%C3%A7ade_and_Southern_Minaret,_2024.jpg",
+  "cbeach": "cc0 https://commons.wikimedia.org/wiki/File:%D0%A1%D0%B5%D0%B2%D0%B5%D1%80%D0%BD%D0%B0%D1%8F_%D1%87%D0%B0%D1%81%D1%82%D1%8C_%D0%B1%D1%83%D1%85%D1%82%D1%8B_%D0%9A%D0%BE%D1%80%D0%B0%D0%BB_%D0%91%D0%B5%D0%B9.jpg",
+  "cnile": "pd https://commons.wikimedia.org/wiki/File:Aswan_Nile_3.jpg",
+  "cdesert": "pd https://commons.wikimedia.org/wiki/File:Desert_blanc.jpg",
+  "cumrah": "cc0 https://commons.wikimedia.org/wiki/File:MasjidNabawi.jpg",
+  "cevent": "cc0 https://commons.wikimedia.org/wiki/File:Concert_TUYA_(Unsplash).jpg",
+  "cout": "cc0 https://commons.wikimedia.org/wiki/File:Hagia_Sophia_from_Northwest,_2024.jpg",
+  "hhero": "cc0 https://commons.wikimedia.org/wiki/File:Hot_air_balloons_over_the_Valley_of_the_Kings_-_Flickr_-_Mustang_Joe.jpg",
+  "hmhero": "cc0 https://commons.wikimedia.org/wiki/File:Hot_air_balloons_over_the_Valley_of_the_Kings_-_Flickr_-_Mustang_Joe.jpg",
+  "hhero2": "cc0 https://commons.wikimedia.org/wiki/File:Felucca_on_the_river_Nile_(53227842849).jpg",
+  "hmhero2": "cc0 https://commons.wikimedia.org/wiki/File:Felucca_on_the_river_Nile_(53227842849).jpg"
+ }
+}

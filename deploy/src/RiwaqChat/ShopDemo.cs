@@ -58,6 +58,9 @@ namespace RiwaqChat
             new Kit { Key = "gold", Slug = "demo-gold", StoreSlug = "sellystore-demo-gold", Email = "shopdemo-gold@sellybot.online", Dir = "shopdemo-gold", HashKey = "ShopDemoHashGold" },
             // «صالون ياسمينة»: a women's salon and spa (hair, nails, skin, makeup, brows, massage) for «ميعاد»: services booked by day and time (CC0 photos from Wikimedia Commons, C:/sellystore-work/meaad-demo)
             new Kit { Key = "booking", Slug = "demo-booking", StoreSlug = "sellystore-demo-booking", Email = "shopdemo-booking@sellybot.online", Dir = "shopdemo-booking", HashKey = "ShopDemoHashBooking" },
+            // «على السكة»: a trips agency (Red Sea, the Nile, the desert, an Umrah package, a concert, Istanbul) for «رحلة»: each departure date
+            // × room is a variant with its own price and seats left; the dates move with time ({d+N}, Roll) (CC0/PD photos, C:/sellystore-work/rehla-demo)
+            new Kit { Key = "trips", Slug = "demo-trips", StoreSlug = "sellystore-demo-trips", Email = "shopdemo-trips@sellybot.online", Dir = "shopdemo-trips", HashKey = "ShopDemoHashTrips" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 
@@ -157,11 +160,23 @@ namespace RiwaqChat
             }
         }
 
+        // dates that move with time («رحلة»'s departures): {d+N} = N days after the start of this fortnight in Arabic («15 يناير 2027»),
+        // {e+N} the same in English («15 Jan 2027»). The fortnight is counted from 2026-01-01, so the dates (and the file's hash) stay the
+        // same for 14 days and then move on: the next start of the site builds the kit again with dates still ahead. A file without them
+        // is returned as it was (its hash doesn't change).
+        static readonly string[] MonAr = { "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر" };
+        public static string Roll(string raw, DateTime now)
+        {
+            if (raw.IndexOf("{d+", StringComparison.Ordinal) < 0 && raw.IndexOf("{e+", StringComparison.Ordinal) < 0) return raw;
+            var y0 = new DateTime(2026, 1, 1); var at = y0.AddDays(Math.Floor((now.Date - y0).TotalDays / 14) * 14);
+            return Regex.Replace(raw, @"\{([de])\+(\d{1,3})\}", m => { var d = at.AddDays(int.Parse(m.Groups[2].Value)); return m.Groups[1].Value == "d" ? d.Day + " " + MonAr[d.Month - 1] + " " + d.Year : d.ToString("d MMM yyyy", CultureInfo.InvariantCulture); });
+        }
+
         // true = the store is as the files say (or can't be made: logged); false = another copy is building it now, try again later
         static bool Sync(SqlConnection c, Kit k, string dir)
         {
             if (!Shops.Ready || string.IsNullOrEmpty(dir) || !File.Exists(Path.Combine(dir, "demo.json"))) return true;
-            string raw = File.ReadAllText(Path.Combine(dir, "demo.json"), Encoding.UTF8).TrimStart('﻿');
+            string raw = Roll(File.ReadAllText(Path.Combine(dir, "demo.json"), Encoding.UTF8).TrimStart('﻿'), DateTime.UtcNow);
             var pics = Directory.Exists(Path.Combine(dir, "img")) ? Directory.GetFiles(Path.Combine(dir, "img"), "*.jpg").OrderBy(x => x, StringComparer.Ordinal).ToList() : new List<string>();
             string hash;
             using (var sha = SHA256.Create())
@@ -243,6 +258,9 @@ namespace RiwaqChat
             {
                 var n = ShopJson.List(ShopJson.At(p, "n")); var d = ShopJson.List(ShopJson.At(p, "d")); int cat; cats.TryGetValue(ShopJson.Str(ShopJson.At(p, "c"), 20), out cat);
                 decimal price = ShopJson.Dec(ShopJson.At(p, "pr")); object stockV = ShopJson.At(p, "stock"); bool track = stockV != null; int stock = ShopJson.Int(stockV);
+                // "vx": rows [value index of each option…, price, stock] for a variant of its own (a departure date × a room with its price
+                // and its seats left); a kit without "vx" is built as before
+                var vx = ShopJson.List(ShopJson.At(p, "vx")).Select(r => ShopJson.List(r)).ToList();
                 var opts = ShopJson.List(ShopJson.At(p, "o")).OfType<Dictionary<string, object>>().ToList(); var vp = ShopJson.List(ShopJson.At(p, "vp"));
                 var images = ShopJson.List(ShopJson.At(p, "im")).Select(k => pic(ShopJson.Str(k, 40))).Where(x => x.Length > 0).ToList();
                 // a colour's own picture (ci: for each value of the colour option, in order, the index of its picture in im), as «صور الألوان» sets it
@@ -261,6 +279,13 @@ namespace RiwaqChat
                     if (at >= 0 && at < vp.Count) v2["price"] = ShopJson.Dec(vp[at]);
                     int c0 = colorAt < 0 ? -1 : colors.IndexOf(cmb[colorAt]), pi = c0 >= 0 && c0 < ci.Count ? ShopJson.Int(ci[c0]) : -1;
                     if (pi >= 0 && pi < images.Count) v2["image"] = images[pi];
+                    if (vx.Count > 0)
+                    {
+                        var idx = cmb.Select((x, oi) => ShopJson.List(ShopJson.At(opts[oi], "v")).Select(v => ShopJson.Str(ShopJson.List(v).FirstOrDefault(), 40)).ToList().IndexOf(x)).ToList();
+                        var row = vx.FirstOrDefault(r => r.Count == idx.Count + 2 && idx.Select((x, oi) => ShopJson.Int(r[oi]) == x).All(b0 => b0));
+                        if (row != null) { v2["price"] = ShopJson.Dec(row[idx.Count]); v2["stock"] = ShopJson.Int(row[idx.Count + 1]); }
+                        else v2["active"] = false;   // a date × room the kit doesn't list isn't offered
+                    }
                     return (object)v2;
                 }).ToList();
                 var b = new Dictionary<string, object>
