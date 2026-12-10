@@ -40,6 +40,8 @@ namespace RiwaqChat
             new Kit { Key = "cafe", Slug = "demo-cafe", StoreSlug = "sellystore-demo-cafe", Email = "shopdemo-cafe@sellybot.online", Dir = "shopdemo-cafe", HashKey = "ShopDemoHashCafe" },
             // «دلّوع»: a pet shop (cats, dogs, birds, fish) for «ونيس» (CC0 / public-domain photos, D:/sellystore-work/pets-demo)
             new Kit { Key = "pets", Slug = "demo-pets", StoreSlug = "sellystore-demo-pets", Email = "shopdemo-pets@sellybot.online", Dir = "shopdemo-pets", HashKey = "ShopDemoHashPets" },
+            // «خزانة نور»: clothes, shoes, bags and accessories for «دولاب» (CC0 photos from Wikimedia Commons, D:/sellystore-work/dolab-demo)
+            new Kit { Key = "fashion", Slug = "demo-fashion", StoreSlug = "sellystore-demo-fashion", Email = "shopdemo-fashion@sellybot.online", Dir = "shopdemo-fashion", HashKey = "ShopDemoHashFashion" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 
@@ -211,6 +213,10 @@ namespace RiwaqChat
                 var n = ShopJson.List(ShopJson.At(p, "n")); var d = ShopJson.List(ShopJson.At(p, "d")); int cat; cats.TryGetValue(ShopJson.Str(ShopJson.At(p, "c"), 20), out cat);
                 decimal price = ShopJson.Dec(ShopJson.At(p, "pr")); object stockV = ShopJson.At(p, "stock"); bool track = stockV != null; int stock = ShopJson.Int(stockV);
                 var opts = ShopJson.List(ShopJson.At(p, "o")).OfType<Dictionary<string, object>>().ToList(); var vp = ShopJson.List(ShopJson.At(p, "vp"));
+                var images = ShopJson.List(ShopJson.At(p, "im")).Select(k => pic(ShopJson.Str(k, 40))).Where(x => x.Length > 0).ToList();
+                // a colour's own picture (ci: for each value of the colour option, in order, the index of its picture in im), as «صور الألوان» sets it
+                var ci = ShopJson.List(ShopJson.At(p, "ci")); int colorAt = opts.FindIndex(o => Regex.IsMatch(string.Join(" ", ShopJson.List(ShopJson.At(o, "n")).Select(x => ShopJson.Str(x, 30))), "لون|ألوان|colou?r", RegexOptions.IgnoreCase));
+                var colors = colorAt < 0 ? new List<string>() : ShopJson.List(ShopJson.At(opts[colorAt], "v")).Select(v => ShopJson.Str(ShopJson.List(v).FirstOrDefault(), 40)).ToList();
                 // every mix of the options, each first value at the price (a second weight or size may cost more: vp)
                 var combos = new List<List<string>> { new List<string>() };
                 foreach (var o in opts) combos = combos.SelectMany(cmb => ShopJson.List(ShopJson.At(o, "v")).Select(v => cmb.Concat(new[] { ShopJson.Str(ShopJson.List(v).FirstOrDefault(), 40) }).ToList())).ToList();
@@ -219,6 +225,8 @@ namespace RiwaqChat
                     int at = opts.Count == 1 ? ShopJson.List(ShopJson.At(opts[0], "v")).Select(v => ShopJson.Str(ShopJson.List(v).FirstOrDefault(), 40)).ToList().IndexOf(cmb[0]) : -1;
                     var v2 = new Dictionary<string, object> { { "o", cmb.ToArray() }, { "stock", track ? stock : 0 }, { "active", true } };
                     if (at >= 0 && at < vp.Count) v2["price"] = ShopJson.Dec(vp[at]);
+                    int c0 = colorAt < 0 ? -1 : colors.IndexOf(cmb[colorAt]), pi = c0 >= 0 && c0 < ci.Count ? ShopJson.Int(ci[c0]) : -1;
+                    if (pi >= 0 && pi < images.Count) v2["image"] = images[pi];
                     return (object)v2;
                 }).ToList();
                 var b = new Dictionary<string, object>
@@ -228,8 +236,10 @@ namespace RiwaqChat
                     { "track", track }, { "stock", stock }, { "out", "show" }, { "cats", cat > 0 ? new object[] { cat } : new object[0] }, { "main", cat },
                     { "options", opts.Select(o => (object)new Dictionary<string, object> { { "n", ShopJson.At(o, "n") }, { "v", ShopJson.At(o, "v") } }).ToArray() }, { "vars", vars.ToArray() },
                     { "specs", ShopJson.At(p, "sp") ?? new object[0] }, { "extra", ShopJson.Sub(p, "x") },   // the template's own fields (meta extras: «سُفرة»'s short line, spicy, for how many)
-                    { "images", ShopJson.List(ShopJson.At(p, "im")).Select(k => (object)pic(ShopJson.Str(k, 40))).Where(x => ((string)x).Length > 0).ToArray() }
+                    { "brand", ShopJson.Str(ShopJson.At(p, "br"), 60) }, { "tags", ShopJson.Str(ShopJson.At(p, "tg"), 300) },
+                    { "images", images.Cast<object>().ToArray() }
                 };
+                if (ShopJson.Sub(p, "sg").Count > 0) b["guide"] = ShopJson.Sub(p, "sg");   // a size guide («دليل المقاسات»)
                 int pid = ShopOwner.SaveProductFrom(c, sh, b, null);
                 // how it looks after a while of selling: when it came in (the «جديد» ones are the recent) and how many went
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.ShopProducts SET Sold=@n, CreatedAt=@t, UpdatedAt=@t WHERE StoreId=@s AND Id=@i", "@n", Math.Max(0, ShopJson.Int(ShopJson.At(p, "sd"))), "@t", now.AddDays(-Math.Max(0, ShopJson.Int(ShopJson.At(p, "age")))).AddMinutes(-pid % 600), "@s", id, "@i", pid)) cmd.ExecuteNonQuery();
@@ -256,7 +266,7 @@ namespace RiwaqChat
             {
                 { "img", pic(ShopJson.Str(ShopJson.At(x, "im"), 40)) }, { "imgM", pic("hm" + ShopJson.Str(ShopJson.At(x, "im"), 40).Substring(1)) },
                 { "title", ShopJson.At(x, "t") }, { "text", ShopJson.At(x, "x") }, { "btn", ShopJson.At(x, "b") },
-                { "link", cats.ContainsKey(ShopJson.Str(ShopJson.At(x, "l"), 20)) ? "/c/" + ShopJson.Str(ShopJson.At(x, "l"), 20) : "/c/all" }, { "x", 50 }, { "y", 50 }
+                { "link", cats.ContainsKey(ShopJson.Str(ShopJson.At(x, "l"), 20)) ? "/c/" + ShopJson.Str(ShopJson.At(x, "l"), 20) : ShopJson.Str(ShopJson.At(x, "l"), 20) == "offers" ? "/offers" : "/c/all" }, { "x", 50 }, { "y", 50 }
             }).ToArray();
             var look = ShopLook.Start(s);
             look["langs"] = "both"; look["first"] = "ar";

@@ -1,0 +1,2025 @@
+{
+ "about": "«دولاب»'s sample store (demo-fashion.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"fashion\". Pictures: Wikimedia Commons, CC0 only (each one's page in credits; p<key>-2/-3 are the same photo in another colour, made with a colour filter). Prices in EGP. o = options (the colour first), ci = each colour's picture in im, x = the template's own fields (meta extras), br = the line, tg = tags, sg = a size guide.",
+ "name": [
+  "خزانة نور",
+  "Nour's Closet"
+ ],
+ "biz": "clothes",
+ "template": "dolab",
+ "mode": "light",
+ "opts": {
+  "dolab.svc": true,
+  "dolab.side": true,
+  "dolab.brands": true,
+  "dolab.hover": true
+ },
+ "settings": {
+  "contact": {
+   "address": "القاهرة، مصر",
+   "hours": "كل يوم من 11 الصبح لـ 11 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 50,
+   "freeOver": 1500,
+   "days": "2-4"
+  }
+ },
+ "about_text": [
+  "«خزانة نور» متجر تجريبي من Sellybot للبس والأحذية والشنط والإكسسوارات، عشان تشوف شكل قالب «دولاب» قبل ما تختاره. الطلب هنا مش بيتسجّل.",
+  "Nour's Closet is a sample fashion shop by Sellybot (clothes, shoes, bags and accessories), so you can see the Dolab template before you choose it. Orders here aren't kept."
+ ],
+ "ann": [
+  "الشحن مجاني من 1500 ج.م · الاستبدال خلال 14 يوم",
+  "Free delivery over EGP 1,500 · Exchange within 14 days"
+ ],
+ "slides": [
+  {
+   "im": "hdolab",
+   "t": [
+    "خصم لحد 25%",
+    "Up to 25% off"
+   ],
+   "x": [
+    "تخفيضات الشتا",
+    "Winter sale"
+   ],
+   "b": [
+    "تسوّق العروض",
+    "Shop the offers"
+   ],
+   "l": "offers"
+  }
+ ],
+ "cats": [
+  {
+   "k": "men",
+   "n": [
+    "رجالي",
+    "Men"
+   ],
+   "d": [
+    "بليزرات وقمصان وتيشيرتات وجينز.",
+    "Blazers, shirts, T-shirts and jeans."
+   ],
+   "im": "cmen"
+  },
+  {
+   "k": "women",
+   "n": [
+    "حريمي",
+    "Women"
+   ],
+   "d": [
+    "فساتين وبلوزات وجيب وبالطوهات.",
+    "Dresses, blouses, skirts and coats."
+   ],
+   "im": "cwomen"
+  },
+  {
+   "k": "shoes",
+   "n": [
+    "أحذية",
+    "Shoes"
+   ],
+   "d": [
+    "كوتشيات وكعب ولوفرات وبوتات.",
+    "Sneakers, heels, loafers and boots."
+   ],
+   "im": "cshoes"
+  },
+  {
+   "k": "bags",
+   "n": [
+    "شنط",
+    "Bags"
+   ],
+   "d": [
+    "شنط يد وضهر وتوت.",
+    "Handbags, backpacks and totes."
+   ],
+   "im": "cbags"
+  },
+  {
+   "k": "acc",
+   "n": [
+    "إكسسوارات",
+    "Accessories"
+   ],
+   "d": [
+    "نضارات وسكارفات وبرانيط وأحزمة.",
+    "Sunglasses, scarves, hats and belts."
+   ],
+   "im": "cacc"
+  }
+ ],
+ "products": [
+  {
+   "s": "navy-double-blazer",
+   "c": "men",
+   "n": [
+    "بليزر دبل صدر كحلي",
+    "Navy double-breasted blazer"
+   ],
+   "pr": 1450,
+   "old": 1790,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pblazer"
+   ],
+   "sd": 140,
+   "age": 40,
+   "feat": true,
+   "br": "NOUR CLASSIC",
+   "tg": "رسمي, مناسبات, شتوي",
+   "sg": {
+    "head": [
+     "المقاس",
+     "الصدر (سم)",
+     "الطول (سم)"
+    ],
+    "rows": [
+     [
+      "S",
+      "92-96",
+      "70"
+     ],
+     [
+      "M",
+      "96-102",
+      "72"
+     ],
+     [
+      "L",
+      "102-108",
+      "74"
+     ],
+     [
+      "XL",
+      "108-114",
+      "76"
+     ]
+    ],
+    "note": "قيس صدرك من أعرض حتة، ولو بين مقاسين خد الأكبر."
+   },
+   "x": {
+    "mat": [
+     "صوف مخلوط بالبوليستر",
+     "Wool blend"
+    ],
+    "fit": "slim",
+    "model": [
+     "الموديل طوله 183 سم ولابس L",
+     "The model is 183 cm and wears L"
+    ],
+    "care": [
+     "دراي كلين بس",
+     "Dry clean only"
+    ]
+   },
+   "d": [
+    "بليزر بصفين زراير وقصة ضيقة شوية، ينفع للشغل وللمناسبات.\n- بطانة كاملة\n- جيبين جوه\n- زراير دهبي مطفي",
+    "A double-breasted blazer with a slightly slim cut, for work and occasions.\n- Fully lined\n- Two inside pockets\n- Matte gold buttons"
+   ]
+  },
+  {
+   "s": "honey-suede-jacket",
+   "c": "men",
+   "n": [
+    "جاكيت شامواه عسلي",
+    "Honey suede jacket"
+   ],
+   "pr": 1250,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "psuede"
+   ],
+   "sd": 30,
+   "age": 5,
+   "br": "NOUR CLASSIC",
+   "tg": "كاجوال, شتوي",
+   "sg": {
+    "head": [
+     "المقاس",
+     "الصدر (سم)",
+     "الطول (سم)"
+    ],
+    "rows": [
+     [
+      "S",
+      "92-96",
+      "70"
+     ],
+     [
+      "M",
+      "96-102",
+      "72"
+     ],
+     [
+      "L",
+      "102-108",
+      "74"
+     ],
+     [
+      "XL",
+      "108-114",
+      "76"
+     ]
+    ],
+    "note": "قيس صدرك من أعرض حتة، ولو بين مقاسين خد الأكبر."
+   },
+   "x": {
+    "mat": [
+     "شامواه صناعي",
+     "Faux suede"
+    ],
+    "fit": "reg",
+    "model": [
+     "الموديل طوله 180 سم ولابس M",
+     "The model is 180 cm and wears M"
+    ]
+   },
+   "d": [
+    "جاكيت شامواه بسوستة وجيبين، يتلبس على تيشيرت وجينز.",
+    "A zip-up suede jacket with two pockets, over a T-shirt and jeans."
+   ]
+  },
+  {
+   "s": "navy-polo",
+   "c": "men",
+   "n": [
+    "تيشيرت بولو كحلي",
+    "Navy polo shirt"
+   ],
+   "pr": 380,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "ppolo"
+   ],
+   "sd": 210,
+   "age": 70,
+   "br": "NOUR BASICS",
+   "tg": "كاجوال, صيفي, قطن",
+   "sg": {
+    "head": [
+     "المقاس",
+     "الصدر (سم)",
+     "الطول (سم)"
+    ],
+    "rows": [
+     [
+      "S",
+      "92-96",
+      "70"
+     ],
+     [
+      "M",
+      "96-102",
+      "72"
+     ],
+     [
+      "L",
+      "102-108",
+      "74"
+     ],
+     [
+      "XL",
+      "108-114",
+      "76"
+     ]
+    ],
+    "note": "قيس صدرك من أعرض حتة، ولو بين مقاسين خد الأكبر."
+   },
+   "x": {
+    "mat": [
+     "قطن بيكيه 100%",
+     "100% cotton piqué"
+    ],
+    "fit": "reg",
+    "care": [
+     "غسيل على 30",
+     "Wash at 30°"
+    ]
+   },
+   "d": [
+    "بولو قطن بياقة وزرارين، خفيف ومريح للصيف.",
+    "A cotton polo with a collar and two buttons, light for summer."
+   ]
+  },
+  {
+   "s": "sky-oxford-shirt",
+   "c": "men",
+   "n": [
+    "قميص أكسفورد سماوي",
+    "Sky-blue Oxford shirt"
+   ],
+   "pr": 450,
+   "old": 520,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "poxford"
+   ],
+   "sd": 160,
+   "age": 60,
+   "br": "NOUR CLASSIC",
+   "tg": "قطن, شغل",
+   "sg": {
+    "head": [
+     "المقاس",
+     "الصدر (سم)",
+     "الطول (سم)"
+    ],
+    "rows": [
+     [
+      "S",
+      "92-96",
+      "70"
+     ],
+     [
+      "M",
+      "96-102",
+      "72"
+     ],
+     [
+      "L",
+      "102-108",
+      "74"
+     ],
+     [
+      "XL",
+      "108-114",
+      "76"
+     ]
+    ],
+    "note": "قيس صدرك من أعرض حتة، ولو بين مقاسين خد الأكبر."
+   },
+   "x": {
+    "mat": [
+     "قطن أكسفورد",
+     "Oxford cotton"
+    ],
+    "fit": "reg"
+   },
+   "d": [
+    "قميص أكسفورد بياقة بزراير، ينفع مع البدلة ومع الجينز.",
+    "A button-down Oxford shirt, with a suit or with jeans."
+   ]
+  },
+  {
+   "s": "plain-cotton-tee",
+   "c": "men",
+   "n": [
+    "تيشيرت قطن سادة",
+    "Plain cotton T-shirt"
+   ],
+   "pr": 220,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "رمادي",
+       "Grey",
+       "#8a8d91"
+      ],
+      [
+       "فحمي",
+       "Charcoal",
+       "#2b2b2d"
+      ],
+      [
+       "زيتي",
+       "Olive",
+       "#5b6b3a"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "ptee",
+    "ptee-2",
+    "ptee-3"
+   ],
+   "sd": 320,
+   "age": 80,
+   "feat": true,
+   "br": "NOUR BASICS",
+   "tg": "قطن, أساسي, صيفي",
+   "sg": {
+    "head": [
+     "المقاس",
+     "الصدر (سم)",
+     "الطول (سم)"
+    ],
+    "rows": [
+     [
+      "S",
+      "92-96",
+      "70"
+     ],
+     [
+      "M",
+      "96-102",
+      "72"
+     ],
+     [
+      "L",
+      "102-108",
+      "74"
+     ],
+     [
+      "XL",
+      "108-114",
+      "76"
+     ]
+    ],
+    "note": "قيس صدرك من أعرض حتة، ولو بين مقاسين خد الأكبر."
+   },
+   "x": {
+    "mat": [
+     "قطن مصري 100%",
+     "100% Egyptian cotton"
+    ],
+    "fit": "reg",
+    "care": [
+     "غسيل على 30، ومايتنشرش في الشمس",
+     "Wash at 30°, dry in the shade"
+    ]
+   },
+   "d": [
+    "تيشيرت قطن تقيل شوية بياقة مدورة، أساسي في أي دولاب.",
+    "A slightly heavy cotton crew-neck T-shirt, a basic for any wardrobe."
+   ]
+  },
+  {
+   "s": "dark-slim-jeans",
+   "c": "men",
+   "n": [
+    "جينز سليم أزرق غامق",
+    "Dark blue slim jeans"
+   ],
+   "pr": 690,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "30",
+       "30"
+      ],
+      [
+       "32",
+       "32"
+      ],
+      [
+       "34",
+       "34"
+      ],
+      [
+       "36",
+       "36"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pjeans"
+   ],
+   "sd": 190,
+   "age": 50,
+   "br": "NOUR BASICS",
+   "tg": "جينز, كاجوال",
+   "x": {
+    "mat": [
+     "قطن 98% وليكرا 2%",
+     "98% cotton, 2% stretch"
+    ],
+    "fit": "slim",
+    "care": [
+     "اغسله مقلوب",
+     "Wash inside out"
+    ]
+   },
+   "d": [
+    "جينز سليم بستريتش خفيف، مريح طول اليوم.",
+    "Slim jeans with a little stretch, comfortable all day."
+   ]
+  },
+  {
+   "s": "black-wool-coat",
+   "c": "women",
+   "n": [
+    "بالطو صوف أسود",
+    "Black wool coat"
+   ],
+   "pr": 1650,
+   "old": 1990,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pcoat"
+   ],
+   "sd": 80,
+   "age": 30,
+   "feat": true,
+   "br": "NOUR CLASSIC",
+   "tg": "شتوي, صوف",
+   "sg": {
+    "head": [
+     "المقاس",
+     "الصدر (سم)",
+     "الوسط (سم)"
+    ],
+    "rows": [
+     [
+      "S",
+      "84-88",
+      "66-70"
+     ],
+     [
+      "M",
+      "88-94",
+      "70-76"
+     ],
+     [
+      "L",
+      "94-100",
+      "76-82"
+     ],
+     [
+      "XL",
+      "100-106",
+      "82-88"
+     ]
+    ],
+    "note": ""
+   },
+   "x": {
+    "mat": [
+     "صوف 60%",
+     "60% wool"
+    ],
+    "fit": "loose",
+    "care": [
+     "دراي كلين بس",
+     "Dry clean only"
+    ]
+   },
+   "d": [
+    "بالطو صوف واسع بياقة كبيرة، يدفّي من غير ما يتقل.",
+    "A roomy wool coat with a big collar, warm without the weight."
+   ]
+  },
+  {
+   "s": "full-midi-skirt",
+   "c": "women",
+   "n": [
+    "جيبة ميدي واسعة",
+    "Full midi skirt"
+   ],
+   "pr": 520,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أحمر",
+       "Red",
+       "#b3202a"
+      ],
+      [
+       "كحلي",
+       "Navy",
+       "#1e2b55"
+      ],
+      [
+       "زيتوني",
+       "Olive",
+       "#4f4a1e"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "pskirt",
+    "pskirt-2",
+    "pskirt-3"
+   ],
+   "sd": 110,
+   "age": 45,
+   "br": "NOUR STUDIO",
+   "tg": "سهرة, شتوي",
+   "sg": {
+    "head": [
+     "المقاس",
+     "الصدر (سم)",
+     "الوسط (سم)"
+    ],
+    "rows": [
+     [
+      "S",
+      "84-88",
+      "66-70"
+     ],
+     [
+      "M",
+      "88-94",
+      "70-76"
+     ],
+     [
+      "L",
+      "94-100",
+      "76-82"
+     ],
+     [
+      "XL",
+      "100-106",
+      "82-88"
+     ]
+    ],
+    "note": ""
+   },
+   "x": {
+    "mat": [
+     "صوف خفيف مبطّن",
+     "Lined light wool"
+    ],
+    "fit": "reg"
+   },
+   "d": [
+    "جيبة ميدي بكسرات واسعة ووسط عالي، بتتلبس مع بلوزة أو جاكيت.",
+    "A high-waisted midi skirt with full pleats, with a blouse or a jacket."
+   ]
+  },
+  {
+   "s": "summer-floral-dress",
+   "c": "women",
+   "n": [
+    "فستان ورد صيفي",
+    "Summer floral dress"
+   ],
+   "pr": 780,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pflowers"
+   ],
+   "sd": 25,
+   "age": 3,
+   "feat": true,
+   "br": "NOUR STUDIO",
+   "tg": "صيفي, قطن, فساتين",
+   "sg": {
+    "head": [
+     "المقاس",
+     "الصدر (سم)",
+     "الوسط (سم)"
+    ],
+    "rows": [
+     [
+      "S",
+      "84-88",
+      "66-70"
+     ],
+     [
+      "M",
+      "88-94",
+      "70-76"
+     ],
+     [
+      "L",
+      "94-100",
+      "76-82"
+     ],
+     [
+      "XL",
+      "100-106",
+      "82-88"
+     ]
+    ],
+    "note": ""
+   },
+   "x": {
+    "mat": [
+     "قطن",
+     "Cotton"
+    ],
+    "fit": "reg"
+   },
+   "d": [
+    "فستان قطن بورد صغير وحمالات عريضة، خفيف للصيف.",
+    "A cotton dress with small flowers and wide straps, light for summer."
+   ]
+  },
+  {
+   "s": "sleeveless-crepe-dress",
+   "c": "women",
+   "n": [
+    "فستان كريب بدون كم",
+    "Sleeveless crepe dress"
+   ],
+   "pr": 690,
+   "old": 850,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أحمر",
+       "Red",
+       "#c62d1f"
+      ],
+      [
+       "أزرق ملكي",
+       "Royal blue",
+       "#1f3fbf"
+      ],
+      [
+       "أخضر زمردي",
+       "Emerald",
+       "#1f7a3a"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "pcollar",
+    "pcollar-2",
+    "pcollar-3"
+   ],
+   "sd": 90,
+   "age": 35,
+   "br": "NOUR STUDIO",
+   "tg": "سهرة, فساتين",
+   "sg": {
+    "head": [
+     "المقاس",
+     "الصدر (سم)",
+     "الوسط (سم)"
+    ],
+    "rows": [
+     [
+      "S",
+      "84-88",
+      "66-70"
+     ],
+     [
+      "M",
+      "88-94",
+      "70-76"
+     ],
+     [
+      "L",
+      "94-100",
+      "76-82"
+     ],
+     [
+      "XL",
+      "100-106",
+      "82-88"
+     ]
+    ],
+    "note": ""
+   },
+   "x": {
+    "mat": [
+     "كريب",
+     "Crepe"
+    ],
+    "fit": "slim"
+   },
+   "d": [
+    "فستان كريب بدون كم بقصة مظبوطة، يتلبس لوحده أو تحت جاكيت.",
+    "A fitted sleeveless crepe dress, on its own or under a jacket."
+   ]
+  },
+  {
+   "s": "cream-ruffle-blouse",
+   "c": "women",
+   "n": [
+    "بلوزة كريمي بكشكش",
+    "Cream ruffle blouse"
+   ],
+   "pr": 390,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pblouse"
+   ],
+   "sd": 130,
+   "age": 55,
+   "br": "NOUR STUDIO",
+   "tg": "شغل, صيفي",
+   "sg": {
+    "head": [
+     "المقاس",
+     "الصدر (سم)",
+     "الوسط (سم)"
+    ],
+    "rows": [
+     [
+      "S",
+      "84-88",
+      "66-70"
+     ],
+     [
+      "M",
+      "88-94",
+      "70-76"
+     ],
+     [
+      "L",
+      "94-100",
+      "76-82"
+     ],
+     [
+      "XL",
+      "100-106",
+      "82-88"
+     ]
+    ],
+    "note": ""
+   },
+   "x": {
+    "mat": [
+     "شيفون",
+     "Chiffon"
+    ],
+    "fit": "reg"
+   },
+   "d": [
+    "بلوزة شيفون بكشكش على الصدر وكم طويل.",
+    "A long-sleeved chiffon blouse with a ruffled front."
+   ]
+  },
+  {
+   "s": "retro-sneakers",
+   "c": "shoes",
+   "n": [
+    "كوتشي ريترو ألوان",
+    "Retro colour-block sneakers"
+   ],
+   "pr": 890,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "برتقالي وأزرق",
+       "Orange & blue",
+       "#e5682a"
+      ],
+      [
+       "أخضر وبنفسجي",
+       "Green & purple",
+       "#3aa04a"
+      ],
+      [
+       "بنفسجي وزيتي",
+       "Purple & olive",
+       "#6b4fd8"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "40",
+       "40"
+      ],
+      [
+       "41",
+       "41"
+      ],
+      [
+       "42",
+       "42"
+      ],
+      [
+       "43",
+       "43"
+      ],
+      [
+       "44",
+       "44"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "psneaker",
+    "psneaker-2",
+    "psneaker-3"
+   ],
+   "sd": 60,
+   "age": 6,
+   "br": "KHATWA",
+   "tg": "كاجوال, رياضي",
+   "sg": {
+    "head": [
+     "المقاس",
+     "طول القدم (سم)"
+    ],
+    "rows": [
+     [
+      "40",
+      "25.5"
+     ],
+     [
+      "41",
+      "26"
+     ],
+     [
+      "42",
+      "27"
+     ],
+     [
+      "43",
+      "27.5"
+     ],
+     [
+      "44",
+      "28.5"
+     ],
+     [
+      "45",
+      "29"
+     ]
+    ],
+    "note": "قيس رجلك من الكعب لأطول صباع وانت واقف."
+   },
+   "x": {
+    "mat": [
+     "جلد صناعي ونعل كاوتش",
+     "Faux leather, rubber sole"
+    ]
+   },
+   "d": [
+    "كوتشي بألوان قوية ونعل كاوتش مريح.",
+    "Bold colour-block sneakers with a comfy rubber sole."
+   ]
+  },
+  {
+   "s": "patent-high-heels",
+   "c": "shoes",
+   "n": [
+    "جزمة كعب عالي لامعة",
+    "Patent high heels"
+   ],
+   "pr": 750,
+   "old": 920,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "36",
+       "36"
+      ],
+      [
+       "37",
+       "37"
+      ],
+      [
+       "38",
+       "38"
+      ],
+      [
+       "39",
+       "39"
+      ],
+      [
+       "40",
+       "40"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "ppumps"
+   ],
+   "sd": 70,
+   "age": 50,
+   "stock": 3,
+   "br": "KHATWA",
+   "tg": "سهرة",
+   "x": {
+    "mat": [
+     "جلد لامع",
+     "Patent leather"
+    ]
+   },
+   "d": [
+    "جزمة كعب 10 سم لامعة، للسهرات والمناسبات.",
+    "Glossy 10 cm heels for evenings and occasions."
+   ]
+  },
+  {
+   "s": "lace-up-leather-boots",
+   "c": "shoes",
+   "n": [
+    "بوت جلد برباط",
+    "Lace-up leather boots"
+   ],
+   "pr": 1150,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "40",
+       "40"
+      ],
+      [
+       "41",
+       "41"
+      ],
+      [
+       "42",
+       "42"
+      ],
+      [
+       "43",
+       "43"
+      ],
+      [
+       "44",
+       "44"
+      ],
+      [
+       "45",
+       "45"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pderby"
+   ],
+   "sd": 50,
+   "age": 65,
+   "br": "KHATWA",
+   "tg": "جلد, شتوي",
+   "sg": {
+    "head": [
+     "المقاس",
+     "طول القدم (سم)"
+    ],
+    "rows": [
+     [
+      "40",
+      "25.5"
+     ],
+     [
+      "41",
+      "26"
+     ],
+     [
+      "42",
+      "27"
+     ],
+     [
+      "43",
+      "27.5"
+     ],
+     [
+      "44",
+      "28.5"
+     ],
+     [
+      "45",
+      "29"
+     ]
+    ],
+    "note": "قيس رجلك من الكعب لأطول صباع وانت واقف."
+   },
+   "x": {
+    "mat": [
+     "جلد طبيعي",
+     "Real leather"
+    ]
+   },
+   "d": [
+    "بوت جلد طبيعي برباط ونعل متين، للشتا.",
+    "Real-leather lace-up boots with a sturdy sole, for winter."
+   ]
+  },
+  {
+   "s": "leather-penny-loafers",
+   "c": "shoes",
+   "n": [
+    "لوفر جلد طبيعي",
+    "Leather penny loafers"
+   ],
+   "pr": 980,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "عسلي",
+       "Tan",
+       "#a0522d"
+      ],
+      [
+       "بني غامق",
+       "Dark brown",
+       "#4a2a18"
+      ],
+      [
+       "أسود",
+       "Black",
+       "#151515"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "40",
+       "40"
+      ],
+      [
+       "41",
+       "41"
+      ],
+      [
+       "42",
+       "42"
+      ],
+      [
+       "43",
+       "43"
+      ],
+      [
+       "44",
+       "44"
+      ],
+      [
+       "45",
+       "45"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "ploafer",
+    "ploafer-2",
+    "ploafer-3"
+   ],
+   "sd": 95,
+   "age": 75,
+   "feat": true,
+   "br": "KHATWA",
+   "tg": "جلد, رسمي",
+   "sg": {
+    "head": [
+     "المقاس",
+     "طول القدم (سم)"
+    ],
+    "rows": [
+     [
+      "40",
+      "25.5"
+     ],
+     [
+      "41",
+      "26"
+     ],
+     [
+      "42",
+      "27"
+     ],
+     [
+      "43",
+      "27.5"
+     ],
+     [
+      "44",
+      "28.5"
+     ],
+     [
+      "45",
+      "29"
+     ]
+    ],
+    "note": "قيس رجلك من الكعب لأطول صباع وانت واقف."
+   },
+   "x": {
+    "mat": [
+     "جلد طبيعي",
+     "Real leather"
+    ],
+    "care": [
+     "امسحه بفوطة ناشفة وورنيش",
+     "Wipe dry and polish"
+    ]
+   },
+   "d": [
+    "لوفر جلد طبيعي من غير رباط، ينفع للشغل والخروج.",
+    "Real-leather slip-on loafers, for work and going out."
+   ]
+  },
+  {
+   "s": "croc-effect-boots",
+   "c": "shoes",
+   "n": [
+    "بوت كروكو حريمي",
+    "Women's croc-effect boots"
+   ],
+   "pr": 1350,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "36",
+       "36"
+      ],
+      [
+       "37",
+       "37"
+      ],
+      [
+       "38",
+       "38"
+      ],
+      [
+       "39",
+       "39"
+      ],
+      [
+       "40",
+       "40"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pcroc"
+   ],
+   "sd": 35,
+   "age": 20,
+   "br": "KHATWA",
+   "tg": "شتوي, جلد",
+   "x": {
+    "mat": [
+     "جلد مطبوع كروكو",
+     "Croc-embossed leather"
+    ]
+   },
+   "d": [
+    "بوت حريمي لحد الركبة بجلد مطبوع كروكو.",
+    "Knee-high women's boots in croc-embossed leather."
+   ]
+  },
+  {
+   "s": "leather-handbag",
+   "c": "bags",
+   "n": [
+    "شنطة يد جلد",
+    "Leather handbag"
+   ],
+   "pr": 1100,
+   "old": 1350,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "عسلي",
+       "Tan",
+       "#b5642a"
+      ],
+      [
+       "بني غامق",
+       "Dark brown",
+       "#5a2f15"
+      ],
+      [
+       "زيتي",
+       "Olive",
+       "#6b6b2a"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "phandbag",
+    "phandbag-2",
+    "phandbag-3"
+   ],
+   "sd": 120,
+   "age": 45,
+   "feat": true,
+   "br": "HAQIBA",
+   "tg": "جلد, شغل",
+   "x": {
+    "mat": [
+     "جلد طبيعي",
+     "Real leather"
+    ]
+   },
+   "d": [
+    "شنطة يد جلد بإيدين وجيب جوه بسوستة، تشيل لابتوب 13 بوصة.",
+    "A two-handle leather handbag with a zipped inside pocket; fits a 13-inch laptop."
+   ]
+  },
+  {
+   "s": "canvas-backpack",
+   "c": "bags",
+   "n": [
+    "شنطة ضهر قماش",
+    "Canvas backpack"
+   ],
+   "pr": 650,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أحمر",
+       "Red",
+       "#b3202a"
+      ],
+      [
+       "كحلي",
+       "Navy",
+       "#1e2b55"
+      ],
+      [
+       "زيتي",
+       "Olive",
+       "#4f5a2a"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "pbackpack",
+    "pbackpack-2",
+    "pbackpack-3"
+   ],
+   "sd": 150,
+   "age": 60,
+   "br": "HAQIBA",
+   "tg": "سفر, جامعة",
+   "x": {
+    "mat": [
+     "كانفاس ضد المية",
+     "Water-resistant canvas"
+    ]
+   },
+   "d": [
+    "شنطة ضهر بجيب للابتوب وجيب قدام، للجامعة والسفر.",
+    "A backpack with a laptop sleeve and a front pocket, for uni and travel."
+   ]
+  },
+  {
+   "s": "canvas-tote-bag",
+   "c": "bags",
+   "n": [
+    "شنطة توت كانفاس",
+    "Canvas tote bag"
+   ],
+   "pr": 180,
+   "o": [],
+   "im": [
+    "ptote"
+   ],
+   "sd": 40,
+   "age": 2,
+   "br": "HAQIBA",
+   "tg": "صيفي, بحر",
+   "x": {
+    "mat": [
+     "كانفاس قطن",
+     "Cotton canvas"
+    ]
+   },
+   "d": [
+    "شنطة توت واسعة للبحر والمشاوير.",
+    "A roomy tote for the beach and errands."
+   ]
+  },
+  {
+   "s": "classic-sunglasses",
+   "c": "acc",
+   "n": [
+    "نضارة شمس كلاسيك",
+    "Classic sunglasses"
+   ],
+   "pr": 350,
+   "o": [],
+   "im": [
+    "pshades"
+   ],
+   "sd": 170,
+   "age": 85,
+   "br": "LAMSA",
+   "tg": "صيفي, بحر",
+   "x": {
+    "mat": [
+     "إطار أسيتات وعدسات UV400",
+     "Acetate frame, UV400 lenses"
+    ]
+   },
+   "d": [
+    "نضارة شمس بإطار أسود وعدسات بتحمي من الأشعة.",
+    "Black-framed sunglasses with UV-blocking lenses."
+   ]
+  },
+  {
+   "s": "bright-beach-sunglasses",
+   "c": "acc",
+   "n": [
+    "نضارة ملوّنة للبحر",
+    "Bright beach sunglasses"
+   ],
+   "pr": 190,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أخضر فسفوري",
+       "Neon green",
+       "#7be02a"
+      ],
+      [
+       "بينك",
+       "Pink",
+       "#e83fae"
+      ],
+      [
+       "برتقالي",
+       "Orange",
+       "#f08a1c"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "pneon",
+    "pneon-2",
+    "pneon-3"
+   ],
+   "sd": 45,
+   "age": 4,
+   "br": "LAMSA",
+   "tg": "صيفي, بحر",
+   "x": {
+    "mat": [
+     "بلاستيك خفيف",
+     "Light plastic"
+    ]
+   },
+   "d": [
+    "نضارة بألوان فسفوري للبحر والصيف.",
+    "Neon sunglasses for the beach and summer."
+   ]
+  },
+  {
+   "s": "crochet-scarf",
+   "c": "acc",
+   "n": [
+    "سكارف كروشيه",
+    "Crochet scarf"
+   ],
+   "pr": 240,
+   "old": 290,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أزرق",
+       "Blue",
+       "#2f6fd6"
+      ],
+      [
+       "موف",
+       "Mauve",
+       "#a33fc8"
+      ],
+      [
+       "أخضر",
+       "Green",
+       "#2fae4a"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "pscarf",
+    "pscarf-2",
+    "pscarf-3"
+   ],
+   "sd": 75,
+   "age": 40,
+   "br": "LAMSA",
+   "tg": "شتوي, هدايا",
+   "x": {
+    "mat": [
+     "صوف أكريليك",
+     "Acrylic wool"
+    ]
+   },
+   "d": [
+    "سكارف كروشيه شغل إيد بشراشيب.",
+    "A hand-made crochet scarf with tassels."
+   ]
+  },
+  {
+   "s": "felt-fedora-hat",
+   "c": "acc",
+   "n": [
+    "برنيطة فيدورا جوخ",
+    "Felt fedora hat"
+   ],
+   "pr": 420,
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "نبيتي",
+       "Burgundy",
+       "#7a1f2b"
+      ],
+      [
+       "كحلي",
+       "Navy",
+       "#1f2f6b"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1
+   ],
+   "im": [
+    "pfedora",
+    "pfedora-2"
+   ],
+   "sd": 40,
+   "age": 25,
+   "br": "LAMSA",
+   "tg": "شتوي, هدايا",
+   "x": {
+    "mat": [
+     "جوخ",
+     "Felt"
+    ]
+   },
+   "d": [
+    "برنيطة فيدورا جوخ بشريط عريض.",
+    "A felt fedora with a wide band."
+   ]
+  },
+  {
+   "s": "leather-belt",
+   "c": "acc",
+   "n": [
+    "حزام جلد طبيعي",
+    "Leather belt"
+   ],
+   "pr": 320,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "90 سم",
+       "90 cm"
+      ],
+      [
+       "100 سم",
+       "100 cm"
+      ],
+      [
+       "110 سم",
+       "110 cm"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pbelt"
+   ],
+   "sd": 140,
+   "age": 70,
+   "br": "LAMSA",
+   "tg": "جلد, هدايا, رسمي",
+   "x": {
+    "mat": [
+     "جلد طبيعي",
+     "Real leather"
+    ]
+   },
+   "d": [
+    "حزام جلد طبيعي بتوكة معدن، عرض 3.5 سم.",
+    "A real-leather belt with a metal buckle, 3.5 cm wide."
+   ]
+  }
+ ],
+ "credits": {
+  "hdolab": "cc0 https://commons.wikimedia.org/wiki/File:Iranian_woman_in_leather_boots,_Iranian_model_in_Tehran,_Shahran,_Blvd_Kouhsar_2.jpg",
+  "hmdolab": "cc0 https://commons.wikimedia.org/wiki/File:Iranian_woman_in_leather_boots,_Iranian_model_in_Tehran,_Shahran,_Blvd_Kouhsar_2.jpg",
+  "cmen": "cc0 https://commons.wikimedia.org/wiki/File:%DB%8C%DA%A9_%D9%85%D8%B1%D8%AF_%D8%AC%D9%88%D8%A7%D9%86_%D8%A7%DB%8C%D8%B1%D8%A7%D9%86%DB%8C_%D8%A8%D8%A7_%DA%A9%D9%84%D8%A7%D9%87_%D8%B4%D8%A7%D9%BE%D9%88_%D8%B3%D9%81%DB%8C%D8%AF_%D9%88_%D8%B9%DB%8C%D9%86%DA%A9_%D8%AF%D9%88%D8%AF%DB%8C_%D9%88_%DA%A9%D8%AA_%D9%88_%D8%B4%D9%84%D9%88%D8%A7%D8%B1_%D9%80_%D8%B9%DA%A9%D8%A7%D8%B3_%D9%85%D8%B5%D8%B7%D9%81%DB%8C_%D9%85%D8%B9%D8%B1%D8%A7%D8%AC%DB%8C_05.jpg",
+  "cwomen": "cc0 https://commons.wikimedia.org/wiki/File:An_Iranian_woman_Mashhad,_Iran_2018.jpg",
+  "cshoes": "cc0 https://commons.wikimedia.org/wiki/File:Brown_leather_boots_on_a_wood_floor_(Unsplash).jpg",
+  "cbags": "cc0 https://commons.wikimedia.org/wiki/File:Woman_shopping_car_(Unsplash).jpg",
+  "cacc": "cc0 https://commons.wikimedia.org/wiki/File:Fashion-hat-straw-hat_(23959098129).jpg",
+  "pblazer": "cc0 https://commons.wikimedia.org/wiki/File:A_young_Iranian_man_with_Fedora_hat_Iran_Mashhad_City_Photo_By_Mostafa_Meraji_07.jpg",
+  "psuede": "cc0 https://commons.wikimedia.org/wiki/File:Fashion_Time,_Modeling_Photography_in_Tbilisi_-_Iranian_Model_-_Jorj_Barber_27.jpg",
+  "ppolo": "cc0 https://commons.wikimedia.org/wiki/File:Man_Reading.jpg",
+  "poxford": "cc0 https://commons.wikimedia.org/wiki/File:Man_in_shirt_posing_(Unsplash).jpg",
+  "ptee": "cc0 https://commons.wikimedia.org/wiki/File:T-shirt_mocup_gray.jpg",
+  "ptee-2": "cc0 https://commons.wikimedia.org/wiki/File:T-shirt_mocup_gray.jpg",
+  "ptee-3": "cc0 https://commons.wikimedia.org/wiki/File:T-shirt_mocup_gray.jpg",
+  "pjeans": "cc0 https://commons.wikimedia.org/wiki/File:Thrift_Store_American_Eagle_Jeans.jpg",
+  "pcoat": "cc0 https://commons.wikimedia.org/wiki/File:Traditional_Mari_woman%27s_coat_ERM_B88_46.jpg",
+  "pskirt": "cc0 https://commons.wikimedia.org/wiki/File:Washer_Woman_skirt_and_jacket_by_Sybil_Connolly.jpg",
+  "pskirt-2": "cc0 https://commons.wikimedia.org/wiki/File:Washer_Woman_skirt_and_jacket_by_Sybil_Connolly.jpg",
+  "pskirt-3": "cc0 https://commons.wikimedia.org/wiki/File:Washer_Woman_skirt_and_jacket_by_Sybil_Connolly.jpg",
+  "pflowers": "cc0 https://commons.wikimedia.org/wiki/File:1955_Simonetta_cocktail_dress_1.jpg",
+  "pcollar": "cc0 https://commons.wikimedia.org/wiki/File:1965_Marimekko_dress_designed_by_Annika_Rimala_01.jpg",
+  "pcollar-2": "cc0 https://commons.wikimedia.org/wiki/File:1965_Marimekko_dress_designed_by_Annika_Rimala_01.jpg",
+  "pcollar-3": "cc0 https://commons.wikimedia.org/wiki/File:1965_Marimekko_dress_designed_by_Annika_Rimala_01.jpg",
+  "pblouse": "cc0 https://commons.wikimedia.org/wiki/File:Woman_wearing_high-waisted_jeans_with_exposed_button_fly.jpg",
+  "psneaker": "cc0 https://commons.wikimedia.org/wiki/File:Panam_Bota_Meztli.jpg",
+  "psneaker-2": "cc0 https://commons.wikimedia.org/wiki/File:Panam_Bota_Meztli.jpg",
+  "psneaker-3": "cc0 https://commons.wikimedia.org/wiki/File:Panam_Bota_Meztli.jpg",
+  "ppumps": "cc0 https://commons.wikimedia.org/wiki/File:Paris_Gay_Pride_2013_039.jpg",
+  "pderby": "pdm https://commons.wikimedia.org/wiki/File:Enkellaars_in_bruin_leer,_merk_Le_Renard,_schoenfabriek_Ameye,_Izegem,_1945,_collectie_Eperon_d_Or,_S-02469.jpg",
+  "ploafer": "cc0 https://commons.wikimedia.org/wiki/File:A_Penny_Loafer.jpg",
+  "ploafer-2": "cc0 https://commons.wikimedia.org/wiki/File:A_Penny_Loafer.jpg",
+  "ploafer-3": "cc0 https://commons.wikimedia.org/wiki/File:A_Penny_Loafer.jpg",
+  "pcroc": "cc0 https://commons.wikimedia.org/wiki/File:Women%27s_leather_boots.jpg",
+  "phandbag": "cc0 https://commons.wikimedia.org/wiki/File:1935-45_Prada_handbag,_tooled_and_gilded_leather_02.jpg",
+  "phandbag-2": "cc0 https://commons.wikimedia.org/wiki/File:1935-45_Prada_handbag,_tooled_and_gilded_leather_02.jpg",
+  "phandbag-3": "cc0 https://commons.wikimedia.org/wiki/File:1935-45_Prada_handbag,_tooled_and_gilded_leather_02.jpg",
+  "pbackpack": "cc0 https://commons.wikimedia.org/wiki/File:Wenger_backpack.jpg",
+  "pbackpack-2": "cc0 https://commons.wikimedia.org/wiki/File:Wenger_backpack.jpg",
+  "pbackpack-3": "cc0 https://commons.wikimedia.org/wiki/File:Wenger_backpack.jpg",
+  "ptote": "cc0 https://commons.wikimedia.org/wiki/File:Baghashtag-Kanvas-Bez-Canta.jpg",
+  "pshades": "cc0 https://commons.wikimedia.org/wiki/File:Sunglases.jpg",
+  "pneon": "cc0 https://commons.wikimedia.org/wiki/File:Sonnenbrille_gruen.jpg",
+  "pneon-2": "cc0 https://commons.wikimedia.org/wiki/File:Sonnenbrille_gruen.jpg",
+  "pneon-3": "cc0 https://commons.wikimedia.org/wiki/File:Sonnenbrille_gruen.jpg",
+  "pscarf": "cc0 https://commons.wikimedia.org/wiki/File:Crochet_scarf_in_two_shades_of_blue.jpg",
+  "pscarf-2": "cc0 https://commons.wikimedia.org/wiki/File:Crochet_scarf_in_two_shades_of_blue.jpg",
+  "pscarf-3": "cc0 https://commons.wikimedia.org/wiki/File:Crochet_scarf_in_two_shades_of_blue.jpg",
+  "pfedora": "cc0 https://commons.wikimedia.org/wiki/File:Wine_felt_hat_retailed_by_P.U.G._Habig,_1970.jpg",
+  "pfedora-2": "cc0 https://commons.wikimedia.org/wiki/File:Wine_felt_hat_retailed_by_P.U.G._Habig,_1970.jpg",
+  "pbelt": "cc0 https://commons.wikimedia.org/wiki/File:Black_bison_leather_belt.jpg"
+ }
+}
