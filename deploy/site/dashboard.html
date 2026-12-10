@@ -5519,6 +5519,7 @@
   </form>
 </div>
 <script src="whats-new.js"></script>
+<script src="offer.js"></script><!-- «عرض الشهرين»: the popup and the card (offer.js) -->
 <script src="feat-icons.js"></script>
 <script src="widget.js?v=20261205b" data-art-only="1"></script>
 <script>
@@ -5964,6 +5965,7 @@
     ntStart();                    // 🔔 the notifications
     gdStart();                    // 🧭 «ابدأ هنا»
     setTimeout(mpPop, 3500);      // Messenger + Instagram not linked yet: once a day
+    setTimeout(offerPop, 6500);   // «عرض الشهرين»: an account that hasn't paid yet, once a day
   }
 
   // ---------------- home (الرئيسية) ----------------
@@ -6310,7 +6312,7 @@
   // ---- the page's two views (2026-12-02, the user: «لو لسه ماشتركش في اي باقه هتظهر فقط الباقات ويبدأ يشترك، لما يشترك في باقه
   // تبدأ تظهرله باقي التفاصيل بس ماتظهرش الباقات، هيبقى فيه زرار زي upgrade يروح لصفحة الباقات كلها») ----
   // subscribed = a plan (running or ended), «المجانية» picked, or a request / payment on record
-  var planView = "mine";
+  var planView = "mine", offerGo = false;   // offerGo: «عرض الشهرين»'s popup sent them here, to the plans themselves
   function subscribedYet() { return !nothingYet() || (mineReady && ((mine.requests || []).length > 0 || (mine.subscriptions || []).length > 0)); }
   function planShow(v) {
     planView = v;   // the view asked for; before any plan the plans show whatever was asked (the requests may not be in yet)
@@ -6489,6 +6491,7 @@
     // the trial is over, no plan and no request waiting: straight to the plans, not the summary of the trial that ended («اختار باقتك»
     // on the lock card was 3 taps away from the form: the CRO review, 2026-12-03)
     if (me.lock && !(me.plan && me.plan.name) && !me.pendingRequest) planView = "all";
+    if (offerGo) { planView = "all"; offerGo = false; }
     planTabs();
     renderMyPlan();
     var mineP = loadMine();   // in parallel with the plans; what each plan would mean for this store (upgrade / lower plan later / renew), for the cards below
@@ -6527,6 +6530,7 @@
     function row(ic, c, label, val, sub) { return '<div class="pl-row" style="--c:' + c + '"><span class="ri" aria-hidden="true">' + ic + '</span><span class="l">' + label + '</span><b>' + val + (sub ? '<small>' + sub + '</small>' : '') + '</b></div>'; }
     // «عرض الشهرين» (p.once): once per merchant; after they asked for it (me.onceUsed) it only stays as their current plan, never renewed
     var used = me.onceUsed || [], cards = plansData.plans.filter(function (p) { return !p.once || used.indexOf(p.id) < 0 || (me.plan && me.plan.id === p.id); });
+    if (window.SBOffer) cards = SBOffer.first(cards);   // «عرض الشهرين» is the first card (offer.js)
     $("plGrid").innerHTML = cards.length ? cards.map(function (p, i) {
       var cur = me.plan && me.plan.id === p.id, d = p.discount, gone = p.once && used.indexOf(p.id) >= 0;
       var ch = changeOf(p.id), k = ch ? ch.kind : "new", waiting = next && next.id === p.id;
@@ -6547,7 +6551,8 @@
       var badge = cur ? '<span class="pl-badge">✓ باقتك</span>' : waiting ? '<span class="pl-badge wait">جاية يوم ' + dateAr(next.startsAt) + '</span>'
         : (p.isFeatured || d) ? '<div class="pl-badges">' + (p.isFeatured ? '<span class="pl-badge star">⭐ الأكثر طلبًا</span>' : '') + (d ? '<span class="pl-badge hot">🔥 ' + esc(label) + '</span>' : '') + '</div>' : '';   // both: a discount used to hide «الأكثر طلبًا» (the CRO review)
       var F = p.features, SHOW = 5;
-      return '<div class="card pl' + (cur ? " cur" : "") + (p.isFeatured ? " feat" : "") + '" style="animation-delay:' + (i * 0.07) + 's">' + badge +
+      var hot = p.once && !cur && !gone && window.SBOffer;   // the offer nobody took yet: a ring and a ribbon
+      return '<div class="card pl' + (cur ? " cur" : "") + (p.isFeatured ? " feat" : "") + (hot ? " sbo-hot" : "") + '" style="animation-delay:' + (i * 0.07) + 's">' + (hot ? SBOffer.rib(p) : "") + badge +
         '<h3 class="pl-name">' + esc(p.name) + '</h3>' + (p.description ? '<p class="pl-desc">' + esc(p.description) + '</p>' : '') + price +
         (mine1 && !q ? '<div class="old-note">🔒 سعرك القديم: فاضلك ' + monthsAr(mine1.left) + ' بـ ' + fmt(mine1.price) + ' ج.م، وبعدها ' + fmt(mine1.regular) + ' ج.م</div>'
           : p.once ? '<div class="old-note">🔁 عرض لمرة واحدة بس: ' + mon + '، وبعدها تكمّل على أي باقة تانية' + (p.noAppGift ? '. كود هدية الأبلكيشن مش بيتطبق عليه' : '') + '</div>'
@@ -6562,7 +6567,9 @@
           : '<button type="button" class="btn pl-go' + (cur || waiting ? " ghost" : "") + '" data-req="' + p.id + '">' + btn + '</button>') +
         (note ? '<div class="chg-note">' + note + '</div>' : '') + '</div>';
     }).join("") : '<div class="card hint">مفيش باقات متاحة دلوقتي. كلّمنا على واتساب.</div>';
-    $("plGrid").insertAdjacentHTML("afterbegin", freeCard(row));
+    // «المجانية» comes after the offer's card when there is one
+    var g0 = $("plGrid").firstElementChild;
+    if (g0 && g0.classList.contains("sbo-hot")) g0.insertAdjacentHTML("afterend", freeCard(row)); else $("plGrid").insertAdjacentHTML("afterbegin", freeCard(row));
     $("plGrid").querySelectorAll("[data-free]").forEach(function (b) { b.onclick = startFree; });
     $("plGrid").querySelectorAll("[data-req]").forEach(function (b) { b.onclick = function () { var pp = cards.filter(function (x) { return x.id === +b.dataset.req; })[0]; rq.months = pp && pp.once ? 1 : M; openRequest(+b.dataset.req); }; });
     $("plGrid").querySelectorAll("[data-all]").forEach(function (b) { b.onclick = function () { b.closest(".pl").classList.add("all"); }; });
@@ -11774,6 +11781,24 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("gdBox").hidden) gdClose(); });
 
   // ---------------- Messenger + Instagram not linked: once a day, with the store's data first ----------------
+  // «عرض الشهرين» (offer.js): the popup for an account that isn't paying yet (the trial, no plan, a closed account) and never took it.
+  // Once a day, never over another window (it waits for them), and gone the moment the admin hides the plan.
+  function offerPop(tries) {
+    tries = +tries || 0;
+    if (!me || me.isAdmin || me.status !== "active" || !window.SBOffer || $("appView").hidden) return;
+    var pl = me.plan || {}; if (pl.name && pl.endsAt && !pl.expired) return;   // already paying
+    api("api/plans.ashx").then(function (d) {
+      var o = SBOffer.pick((d && d.plans) || [], me.onceUsed || []); if (!o) return;
+      SBOffer.popup(o, {
+        key: "sb-offer-pop-" + me.id, every: 24, label: "شوف العرض في «باقتي»",
+        when: function () {
+          if (!$("newsBox").hidden || !$("gdBox").hidden || !$("pwBox").hidden || !$("editor").hidden || document.querySelector(".lk-modal:not([hidden])")) { if (tries < 8) setTimeout(function () { offerPop(tries + 1); }, 3000); return false; }   // another window is open: wait for it
+          return true;
+        },
+        onGo: function () { offerGo = true; go("plan"); if (current === "plan") { offerGo = false; planShow("all"); } }
+      });
+    }).catch(function () { });
+  }
   function mpPop() {
     if (!me || me.isAdmin || me.lock || !navOn("social") || $("appView").hidden) return;
     var ln = me.linked || {}, fbOn = hasF("messenger"), igOn = hasF("instagram");

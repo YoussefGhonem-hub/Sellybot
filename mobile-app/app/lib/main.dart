@@ -14,6 +14,7 @@ import 'core/push.dart';
 import 'core/session.dart';
 import 'core/theme.dart';
 import 'merchant/base/rate_ask.dart';
+import 'merchant/money/offer_ask.dart';
 import 'router.dart';
 import 'ui/update.dart';
 
@@ -32,6 +33,7 @@ Future<void> main() async {
   await Push.init();
   runApp(const SellybotApp());
   RateAsk.I.start();   // «⭐ قيّم Sellybot» as a window for an owner with no review yet (merchant/base/rate_ask.dart); before the session starts
+  OfferAsk.I.start();   // «عرض الشهرين» as a window for an owner who isn't paying (merchant/money/offer_ask.dart); waits for the rate window
   unawaited(Session.I.start());
   AppUpdate.I.start();   // «فيه نسخة جديدة»: on every launch, not forced (ui/update.dart)
   listenToTaps();

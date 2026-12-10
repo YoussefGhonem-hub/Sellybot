@@ -908,11 +908,15 @@ class _PlanScreenState extends State<PlanScreen> {
         const SizedBox(height: 10),
       ],
       if (c.plans.isEmpty) const EmptyState('مفيش باقات متاحة دلوقتي. كلّمنا على واتساب.', icon: '💎'),
-      for (final p in c.plans) ...[_planCard(context, c, p), const SizedBox(height: 12)],
+      // «عرض الشهرين» not taken yet comes first, the others keep their order
+      for (final p in [...c.plans.where((x) => _hotOffer(c, x)), ...c.plans.where((x) => !_hotOffer(c, x))]) ...[_planCard(context, c, p), const SizedBox(height: 12)],
       Note('عدد الرسايل تقديري: بيعتمد على حجم داتا متجرك واستهلاكك الحقيقي، وهتشوف استهلاكك أول بأول في الصفحة دي.',
           icon: '💡', action: TextButton(onPressed: () => openUrl(context, '${Config.base}/pricing.html'), child: const Text('تفاصيل الأسعار ↗'))),
     ];
   }
+
+  /// the once-only offer this merchant didn't take and isn't on: the first card, with the ring (the website's .sbo-hot)
+  bool _hotOffer(PlanCtx c, Json p) => p.b('once') && !c.onceTaken(p) && !(c.plan.s('name').isNotEmpty && c.plan.i('id') == p.i('id'));
 
   Widget _planCard(BuildContext context, PlanCtx c, Json p) {
     final s = Sb.of(context), me = c.plan, next = me.mOrNull('next');
@@ -960,9 +964,25 @@ class _PlanScreenState extends State<PlanScreen> {
                     : null;
     final dur = planDur(p.i('durationDays'));
     final strike = mine1 != null ? nf(mine1.regular) : d != null ? nf(p.n('priceEgp')) : '';
-    return CardBox(
-      border: cur ? s.ok.withValues(alpha: .6) : p.b('isFeatured') ? s.brand.withValues(alpha: .6) : null,
+    final hot = _hotOffer(c, p), saving = p.n('priceEgp') - p.n('finalPrice');
+    final card = CardBox(
+      border: hot ? Colors.transparent : cur ? s.ok.withValues(alpha: .6) : p.b('isFeatured') ? s.brand.withValues(alpha: .6) : null,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (hot) ...[
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFF2561D), Color(0xFFFF8A3D), Color(0xFFEC4A6A)]), borderRadius: BorderRadius.circular(99), boxShadow: const [BoxShadow(color: Color(0x80F0561E), blurRadius: 14, offset: Offset(0, 5))]),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.bolt_rounded, size: 16, color: Colors.white),
+                const SizedBox(width: 5),
+                Text('عرض ${planDur(p.i('durationDays'))}${saving > 0 ? ' · وفّر ${nf(saving)} ج.م' : ''}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -974,7 +994,7 @@ class _PlanScreenState extends State<PlanScreen> {
         ]),
         const SizedBox(height: 8),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(nf(mine1 != null ? mine1.price : p.n('finalPrice')), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: s.brand)),
+          Text(nf(mine1 != null ? mine1.price : p.n('finalPrice')), style: TextStyle(fontSize: hot ? 38 : 26, fontWeight: FontWeight.w800, color: hot ? const Color(0xFFF2561D) : s.brand)),
           const SizedBox(width: 4),
           Padding(padding: const EdgeInsets.only(bottom: 5), child: Text('ج.م / $dur', style: TextStyle(color: s.muted, fontSize: 13))),
           if (strike.isNotEmpty) ...[
@@ -1032,6 +1052,17 @@ class _PlanScreenState extends State<PlanScreen> {
                 : FilledButton(onPressed: () => _openRequest(c, p.i('id')), child: Text(btn)),
         if (note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(note, textAlign: TextAlign.center, style: TextStyle(color: s.muted, fontSize: 12.5))),
       ]),
+    );
+    if (!hot) return card;
+    // «عرض الشهرين»: the ring (orange, amber, pink) and the glow of the website's .sbo-hot
+    return Container(
+      padding: const EdgeInsets.all(2.5),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [Color(0xFFFF7A3D), Color(0xFFFFC15E), Color(0xFFEC4A6A)], begin: Alignment.topRight, end: Alignment.bottomLeft),
+        borderRadius: BorderRadius.circular(18.5),
+        boxShadow: const [BoxShadow(color: Color(0x73FF6E32), blurRadius: 30, offset: Offset(0, 12), spreadRadius: -6)],
+      ),
+      child: ClipRRect(borderRadius: BorderRadius.circular(16), child: card),
     );
   }
 

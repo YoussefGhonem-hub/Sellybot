@@ -430,7 +430,15 @@
   .pc{position:relative;display:flex;flex-direction:column;background:var(--card);border:1.5px solid var(--line);border-radius:26px;padding:24px 20px 20px;box-shadow:var(--shadow);transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .35s}
   @media (hover:hover){.pc:hover{transform:translateY(-6px);box-shadow:var(--lift)}}
   .pc.feat{border-color:var(--brand);box-shadow:0 24px 60px rgba(232,119,74,.22);background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 7%,var(--card)),var(--card) 40%)}
-  @media (max-width:899px){.pc.feat{order:-1}.pc.free{order:-2}}
+  @media (max-width:899px){.pc.feat{order:-1}.pc.free{order:-2}.pc.offer{order:-3}}
+  /* «عرض الشهرين» (offer.js): the first card, across the whole row on a computer */
+  .pc.offer{grid-column:1/-1;margin-top:10px;padding-top:30px}
+  .pc.offer .fr{display:grid;gap:18px;align-items:center}
+  .pc.offer .ds{margin-bottom:2px}
+  .pc.offer .pr small{font-size:15px}
+  .pc.offer .sbo-save{margin:10px 0 0}
+  .pc.offer .until{margin-top:8px}
+  @media (min-width:900px){.pc.offer .fr{grid-template-columns:minmax(260px,1fr) 1.4fr;gap:34px}.pc.offer ul{margin-top:0}.pc.offer .pr b{font-size:56px}}
   .pc .badge{position:absolute;top:-13px;right:20px;background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff;font-size:12.5px;font-weight:700;padding:4px 12px;border-radius:999px;box-shadow:0 8px 18px rgba(232,119,74,.35)}
   .pc .badge.d{right:auto;left:20px;background:var(--ok);box-shadow:none}
   .pc h3{margin:0;font-size:21px}
@@ -571,7 +579,7 @@
     .pc .mq{margin:8px 0 2px;padding:8px 11px}
     .pc ul{margin:10px 0 14px;gap:6px}
     .pc ul li:nth-child(n+4){display:none}
-    .pc.feat{order:0}.pc.free{order:0}
+    .pc.feat{order:0}.pc.free{order:0}.pc.offer{order:0;margin-top:14px}.pc.offer .fr{display:block}
     .pc.free .fr{display:block}
     .pdots{display:flex;justify-content:center;gap:6px;margin-top:8px}
     .pdots button{width:8px;height:8px;padding:0;border:0;border-radius:4px;background:var(--line);transition:width .3s,background-color .3s}
@@ -613,6 +621,7 @@
 <script src="sb-loader.js?v=1" async></script><!-- Sellybot's loader (sb-loader.js): async here, the first screen doesn't wait for it; it ends at data-sbl-wait -->
 <noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=2169409460277527&ev=PageView&noscript=1"></noscript>
 
+<a id="offerStrip" hidden></a><!-- «عرض الشهرين»: offer.js fills it once the plan comes in; it stays hidden when the admin hides the plan -->
 <header class="nav" id="nav">
   <div class="wrap nav-in">
     <a class="logo" href="#top" aria-label="Sellybot">
@@ -1006,6 +1015,7 @@
   </div>
 </footer>
 
+<script src="offer.js"></script><!-- «عرض الشهرين»: the popup, the strip and the card (offer.js) -->
 <script>
 (function () {
   "use strict";
@@ -1265,6 +1275,15 @@
       if (/^🎁/.test(t)) { gift = gift || t; return; }
       if (!SAME.test(t) && lines.length < 4) lines.push(t);
     });
+    if (p.once && window.SBOffer) {   // «عرض الشهرين»: a wide card with a ring, a ribbon and the saving
+      var sv = price < p.priceEgp ? p.priceEgp - price : 0;
+      return '<div class="pc offer sbo-hot rv">' + SBOffer.rib(p) + '<div class="fr"><div><h3>' + esc(p.name) + '</h3><div class="ds">' + esc(p.description || "") + '</div>' +
+        '<div class="pr"><b>' + fmt(price) + '</b><small>ج.م / ' + SBOffer.dur(p) + '</small>' + (old ? '<s>' + fmt(old) + '</s>' : '') + '</div>' +
+        (sv ? '<div class="sbo-save">وفّرت ' + fmt(sv) + ' ج.م</div>' : '') + '<div class="until">🔁 عرض لمرة واحدة لكل تاجر' + (p.noAppGift ? '، ومن غير كود هدية الأبلكيشن' : '') + '</div></div><div>' +
+        (mid ? '<div class="mq"><span>💬</span><div><b>حوالي ' + fmt(mid) + ' رسالة</b> في الشهر<small>لمتجر متوسط الحجم</small></div></div>' : '') +
+        '<ul>' + lines.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' +
+        '<a class="btn primary" href="dashboard.html?signup=1">خد العرض دلوقتي</a></div></div></div>';
+    }
     return '<div class="pc' + (p.isFeatured ? " feat" : "") + ' rv">' +
       (p.isFeatured ? '<span class="badge">⭐ الأكثر طلبًا</span>' : "") + (old ? '<span class="badge d">🔥 وفّر ' + fmt(old - price) + " ج.م</span>" : "") +
       "<h3>" + esc(p.name) + '</h3><div class="ds">' + esc(p.description || "") + "</div>" +
@@ -1337,7 +1356,13 @@
   fetch("api/plans.ashx", { credentials: "same-origin" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
     var plans = (d && d.plans) || []; oldOffer = d && d.oldOffer;
     if (!plans.length) { plansFailed(); return; }
-    $("plans").innerHTML = freeCard(plans, d.trial) + plans.map(planCard).join("");
+    // «عرض الشهرين» first, then «المجانية», then the rest; `plans` keeps its own order (gateTags ranks the plans by it)
+    var ofr = window.SBOffer && SBOffer.pick(plans), rest = plans.filter(function (x) { return !ofr || x.id !== ofr.id; });
+    $("plans").innerHTML = (ofr ? planCard(ofr) : "") + freeCard(plans, d.trial) + rest.map(planCard).join("");
+    if (ofr) {
+      SBOffer.strip($("offerStrip"), ofr, "#pricing");
+      setTimeout(function () { SBOffer.popup(ofr, { href: "dashboard.html?signup=1", every: 12 }); }, 9000);
+    }
     appGift(d);
     gateTags(plans, d.gates, d.trial);
     planDots();

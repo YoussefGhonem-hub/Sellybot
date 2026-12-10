@@ -396,6 +396,7 @@
 <script src="sb-loader.js?v=1" async></script><!-- Sellybot's loader (sb-loader.js): async here, the first screen doesn't wait for it; it ends at data-sbl-wait -->
 <noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=2169409460277527&ev=PageView&noscript=1"></noscript>
 
+<a id="offerStrip" hidden></a><!-- «عرض الشهرين» (offer.js) -->
 <header class="nav" id="nav">
   <div class="nav-in">
     <a class="logo" href="pricing.html" aria-label="Sellybot">
@@ -527,6 +528,7 @@
 </a>
 
 <script src="feat-icons.js"></script>
+<script src="offer.js"></script><!-- «عرض الشهرين»: the popup, the strip and the card (offer.js) -->
 <script>
 (function () {
   "use strict";
@@ -636,10 +638,22 @@
       '<ul>' + F.map(function (f) { return sbFeatItem(f, esc); }).join("") + '</ul>' +
       '<a class="btn" href="dashboard.html?signup=1">🎁 ابدأ مجانًا</a></div>';
   }
+  // «عرض الشهرين» (offer.js): a wide card across the whole row, before «المجانية»; no data-i (it has no messages box to update)
+  function offerWide(p) {
+    var s = Math.max(0, p.priceEgp - p.finalPrice);
+    return '<div class="plan sbo-hot sbo-wide" style="animation:fadeUp .7s .05s cubic-bezier(.2,.8,.2,1) both">' + SBOffer.rib(p) +
+      '<div class="sbo-w1"><h3>' + esc(p.name) + '</h3><div class="desc">' + esc(p.description || "") + '</div>' +
+      '<div class="price"><b>' + fmt(p.finalPrice) + '</b><small>ج.م لـ ' + SBOffer.dur(p) + '</small>' + (s > 0 ? '<s>' + fmt(p.priceEgp) + '</s>' : '') + '</div>' +
+      (s > 0 ? '<div class="sbo-save">وفّرت ' + fmt(s) + ' ج.م</div>' : '') +
+      '<div class="per-save">🔁 عرض لمرة واحدة لكل تاجر، وبعده تكمّل على أي باقة' + (p.noAppGift ? '، ومن غير كود هدية الأبلكيشن' : '') + '</div>' + waLine(p) + '</div>' +
+      '<div class="sbo-w2"><ul>' + p.features.map(function (f) { return sbFeatItem(f, esc); }).join("") + '</ul>' +
+      '<a class="btn" href="dashboard.html?signup=1">خد العرض دلوقتي</a></div></div>';
+  }
   function render() {
     var plans = data.plans;
     if (!plans.length) { $("plans").innerHTML = ""; $("plansNote").textContent = "الباقات هتنزل قريب. كلّمنا على واتساب نعرّفك الأسعار."; return; }
-    $("plans").innerHTML = plans.map(function (p, i) {
+    var cardsHtml = plans.map(function (p, i) {
+      if (p.once && window.SBOffer) return offerWide(p);
       var d = p.discount, label = d ? (d.label || (d.type === "percent" ? "خصم " + fmt(d.value) + "%" : "وفّر " + fmt(d.value) + " ج.م")) : "";
       var q = qOf(p), per = period === 1 ? "شهريًا" : "لـ " + (period === 12 ? "سنة" : fmt(period) + " شهور");
       // «عرض الشهرين» (p.once): one period of its own length, whatever period is picked above
@@ -655,8 +669,16 @@
         '<div class="per-day"></div>' +
         '<ul>' + p.features.map(function (f) { return sbFeatItem(f, esc); }).join("") + '</ul>' +
         '<a class="btn' + (p.isFeatured ? "" : " ghost") + '" href="dashboard.html?signup=1">ابدأ واشترك من لوحتك</a></div>';
-    }).join("");
-    $("plans").insertAdjacentHTML("afterbegin", freeCard());
+    });
+    // «عرض الشهرين» (offer.js) is the first card, then «المجانية»; data-i keeps each card's own place in `plans`
+    var oi = -1; plans.forEach(function (p, i) { if (oi < 0 && p.once && window.SBOffer) oi = i; });
+    if (oi > 0) cardsHtml.unshift(cardsHtml.splice(oi, 1)[0]);
+    $("plans").innerHTML = cardsHtml.join("");
+    if (oi >= 0) $("plans").firstElementChild.insertAdjacentHTML("afterend", freeCard()); else $("plans").insertAdjacentHTML("afterbegin", freeCard());
+    if (oi >= 0) {
+      SBOffer.strip($("offerStrip"), plans[oi], "#plans");
+      setTimeout(function () { SBOffer.popup(plans[oi], { href: "dashboard.html?signup=1", every: 12 }); }, 9000);
+    }
     $("plansNote").textContent = "الأسعار بالجنيه المصري. اعمل حساب لمتجرك وابدأ بـ «المجانية»، أو اطلب باقة من تاب \"باقتي\" بعد ما تحوّل (InstaPay أو أورانج كاش، وبنفعّلها خلال 3 ساعات)، ومن غير أي عقود.";
     // longer periods are coming soon: tell visitors how much they'll save
     var maxPct = 0;
@@ -738,7 +760,7 @@
     dots.querySelectorAll("button").forEach(function (b, i) { b.onclick = function () { cards[i].scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); }; });
     row.onscroll = function () { cancelAnimationFrame(sync.f); sync.f = requestAnimationFrame(sync); };
     // start on the featured plan
-    var f = row.querySelector(".plan.feat");
+    var f = row.querySelector(".plan.sbo-hot") || row.querySelector(".plan.feat");
     if (f && matchMedia("(max-width:700px)").matches) row.scrollLeft += f.getBoundingClientRect().left + f.offsetWidth / 2 - (row.getBoundingClientRect().left + row.clientWidth / 2);
     sync();
   }
