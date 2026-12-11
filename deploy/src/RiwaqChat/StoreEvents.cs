@@ -257,14 +257,14 @@ IF OBJECT_ID('dbo.StockMarks') IS NULL
         }
 
         // «زبون محتاجك» (Handoff.Alert): channel wa / fb / ig / tg / web
-        public static void Handoff(SqlConnection c, StoreInfo s, long handoffId, string channel, string chatKey, int line, string reason, string summary, string phone)
+        public static void Handoff(SqlConnection c, StoreInfo s, long handoffId, string channel, string chatKey, int line, string reason, string summary, string phone, string title = null)
         {
             try
             {
                 string where = channel == "wa" ? "على الواتساب" : channel == "fb" ? "على المسنجر" : channel == "ig" ? "على الإنستجرام" : channel == "tg" ? "على تيليجرام" : "من شات موقعك";
                 string chan = channel == "wa" ? Inbox.WaChan(line) : channel;
                 string route = channel == "web" || !Inbox.On(c, s) ? "/m/home" : ChatRoute(chan, chatKey);
-                Add(c, s.Id, "handoff", "🙋 زبون محتاجك (" + where + ")",
+                Add(c, s.Id, "handoff", (title ?? "🙋 زبون محتاجك") + " (" + where + ")",
                     (string.IsNullOrEmpty(reason) ? "" : reason + ": ") + summary + (channel != "wa" && !string.IsNullOrEmpty(phone) ? "\n📱 " + ShopOrders.Local(phone) : ""),
                     route, "hand-" + handoffId);
             }
