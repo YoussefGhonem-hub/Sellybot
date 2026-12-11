@@ -583,7 +583,7 @@ namespace RiwaqChat
     public static class MetaBot
     {
         static readonly TimeSpan Debounce = TimeSpan.FromSeconds(4);
-        const string Fallback = "مقدرش أساعد في ده 🙏 بس اسألني عن أي حاجة تخص المتجر وأنا أساعدك.";
+        const string Fallback = "معلش، رسالتك ماوصلتنيش كويس 🙏 ممكن تكتبهالي تاني؟";   // an answer with no words (never «مقدرش أساعد»: it came in the middle of orders, 2026-12-11)
 
         // QuickReply: the payload of a quick-reply button the customer pressed (the phone-number button carries their number)
         public class Incoming { public string Customer, Text, Mid, AppId, ImageUrl, AudioUrl, MediaType, QuickReply; public bool Echo, Deleted, HasMedia; }
@@ -825,7 +825,7 @@ ELSE
                 {
                     ChatHandler.Prepared prep;
                     using (var c = Db.Open())
-                        prep = ChatHandler.Prepare(c, s, History(rows, imgs, s.Id + ":" + ch + ":" + chat), ch + ":" + chat, ChannelNote(ch, s) + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : ""), extra);
+                        prep = ChatHandler.Prepare(c, s, History(rows, imgs, s.Id + ":" + ch + ":" + chat), ch + ":" + chat, ChannelNote(ch, s) + ChatHandler.CareNote(s, extra) + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : ""), extra);
                     res = await ChatHandler.Run(prep);
                 }
                 catch (Exception ex)
@@ -928,8 +928,9 @@ ELSE
             foreach (var r in Enumerable.Reverse(newestFirst))
             {
                 Turn t;
-                if (turns.Count > 0 && turns[turns.Count - 1].Customer == r.Customer) { t = turns[turns.Count - 1]; t.Text += "\n" + r.Body; }
-                else turns.Add(t = new Turn { Customer = r.Customer, FirstId = r.Id, Text = r.Body });
+                var rb = !r.Customer && r.Owner ? ChatHandler.OwnerSaid(r.Body) : r.Body;   // the owner by hand: marked (ChatHandler.OwnerMark)
+                if (turns.Count > 0 && turns[turns.Count - 1].Customer == r.Customer) { t = turns[turns.Count - 1]; t.Text += "\n" + rb; }
+                else turns.Add(t = new Turn { Customer = r.Customer, FirstId = r.Id, Text = rb });
                 ImageBlockParam img;
                 if (r.Customer && imgs.TryGetValue(r.Id, out img)) t.Images.Add(img);
             }
@@ -961,7 +962,7 @@ ELSE
                 .Append("- اكتب كلام عادي من غير أي تنسيق: من غير نجوم ولا # ولا جداول. للقوائم استخدم • أو أرقام.\n")
                 .Append("- اكتب اللينكات كاملة (https://...) مش [نص](لينك).\n")
                 .Append("- مش معاك رقم الزبون. لو احتجته (تتبع أوردر، أو صاحب المتجر يكلّمه) اطلبه منه.\n")
-                .Append("- لو فيه رسايل في المحادثة من المتجر نفسه (صاحب المتجر رد بنفسه)، كمّل على كلامه وماتناقضهوش.");
+                .Append(ChatHandler.OwnerNote);
             // Sellybot's own Page: its instructions talk about forms inside the site chat (sign up, plans, tickets) and the visitor's
             // own account, and neither exists here. Links instead.
             if (s != null && s.Slug == SiteBot.Slug)

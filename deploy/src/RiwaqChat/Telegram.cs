@@ -289,7 +289,7 @@ namespace RiwaqChat
     public static class TgBot
     {
         static readonly TimeSpan Debounce = TimeSpan.FromSeconds(4);
-        const string Fallback = "مقدرش أساعد في ده 🙏 بس اسألني عن أي حاجة تخص المتجر وأنا أساعدك.";
+        const string Fallback = "معلش، رسالتك ماوصلتنيش كويس 🙏 ممكن تكتبهالي تاني؟";   // an answer with no words (never «مقدرش أساعد»: it came in the middle of orders, 2026-12-11)
         const int MaxImage = 5 * 1024 * 1024;
 
         // One update's message (private chats only: a bot added to a group stays quiet there)
@@ -483,7 +483,7 @@ namespace RiwaqChat
                 {
                     ChatHandler.Prepared prep;
                     using (var c = Db.Open())
-                        prep = ChatHandler.Prepare(c, s, MetaBot.History(rows, imgs, s.Id + ":" + Tg.Ch + ":" + chat), Tg.Ch + ":" + chat, ChannelNote + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : ""), extra);
+                        prep = ChatHandler.Prepare(c, s, MetaBot.History(rows, imgs, s.Id + ":" + Tg.Ch + ":" + chat), Tg.Ch + ":" + chat, ChannelNote + ChatHandler.CareNote(s, extra) + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : ""), extra);
                     res = await ChatHandler.Run(prep);
                 }
                 catch (Exception ex)
@@ -533,7 +533,7 @@ namespace RiwaqChat
             "- خلي ردودك قصيرة زي رسايل الشات العادية.\n" +
             "- اكتب كلام عادي من غير أي تنسيق: من غير نجوم ولا # ولا جداول. للقوائم استخدم • أو أرقام.\n" +
             "- اكتب اللينكات كاملة (https://...) مش [نص](لينك).\n" +
-            "- مش معاك رقم الزبون. لو احتجته (تتبع أوردر، أو صاحب المتجر يكلّمه) اطلبه منه.";
+            "- مش معاك رقم الزبون. لو احتجته (تتبع أوردر، أو صاحب المتجر يكلّمه) اطلبه منه." + ChatHandler.OwnerNote;
     }
 
     // ---------- Sellybot's manager bot: makes a bot for an owner ----------

@@ -78,7 +78,7 @@ namespace RiwaqChat
               .Append("- لو الزبون اختار منتج والأداة رجّعت «بيكمّله»، اعرض عليه منتج واحد منها مرة واحدة بس، من غير إلحاح.\n")
               .Append("- لو سأل على مقاسه: اقرا دليل المقاسات من الأداة برقم المنتج، واسأله عن المقاسات المكتوبة فيه (زي الطول والوزن)، ورشّح من الدليل بس. لو مفيش دليل قول إنك مش متأكد.\n")
               .Append("- لو المقاس أو اللون خلص قول إنه خلص واعرض المتاح. لو المنتج مش موجود قول إنه مش عندنا واعرض الأقرب من الأداة، وماتألّفش منتج أو سعر أو عرض.\n")
-              .Append("- لو مالقيتش الإجابة قول إنك مش متأكد وانصحه يكلّم المتجر. الأدوات حاجة داخلية، ماتتكلمش عنها.");
+              .Append("- لو مالقيتش الإجابة قول إنك مش متأكد، ووصّله للمتجر زي ما مكتوب في «خدمة الزباين». الأدوات حاجة داخلية، ماتتكلمش عنها.");
             return sb.ToString();
         }
 
@@ -103,7 +103,7 @@ namespace RiwaqChat
         static JsonElement J(object o) { return JsonSerializer.SerializeToElement(o); }
 
         // phone: the customer's own number when the channel proves it (WhatsApp), otherwise null
-        public static List<ChatHandler.ExtraTool> Tools(int storeId, string phone, string ip, bool preview = false)
+        public static List<ChatHandler.ExtraTool> Tools(int storeId, string phone, string ip, bool preview = false, string sid = null)
         {
             Func<Func<SqlConnection, StoreInfo, Shop, ShopData, string>, string> with = f =>
             {
@@ -161,7 +161,7 @@ namespace RiwaqChat
                 Run = tu => Task.FromResult(with((c, s, sh, d) => OrderOf(c, sh, Arg(tu, "order_number"), phone, Arg(tu, "phone"), ip))),
                 Prompt = null
             });
-            using (var c = Db.Open()) { var s = Db.StoreById(c, storeId); var sh = For(c, s, preview); if (sh != null && (preview || ShopChatOrder.On(c, s, sh))) list.Add(ShopChatOrder.Tool(storeId, phone, ip, preview)); }
+            using (var c = Db.Open()) { var s = Db.StoreById(c, storeId); var sh = For(c, s, preview); if (sh != null && (preview || ShopChatOrder.On(c, s, sh))) list.Add(ShopChatOrder.Tool(storeId, phone, ip, preview, sid)); }
             ShopRew.BotTool(list, storeId, ip, preview);   // a gift card's balance, with its code
             return list;
         }
@@ -300,7 +300,7 @@ namespace RiwaqChat
             {
                 var ids = Ids(c, sh.StoreId, mine, no, 3);
                 if (ids.Count > 0) return string.Join("\n\n", ids.Select(i => Text(ShopOrders.ById(c, sh.StoreId, i), sh)));
-                if (no == 0) return "دوّرت فعلًا: مفيش طلبات متسجّلة برقم الواتساب ده في المتجر. لو طلب برقم موبايل تاني اسأله عنه، أو عن رقم الطلب.";
+                if (no == 0) return "دوّرت فعلًا: مفيش طلبات متسجّلة على الموقع برقم الواتساب ده. ده مش معناه إن مالوش طلب (ممكن صاحب المتجر سجّله بإيده أو برقم تاني): ماتقولش إن مالوش طلب. اسأله مرة واحدة لو طلب برقم موبايل تاني أو معاه رقم الطلب، ولو برضه مش ظاهر اعمل زي ما مكتوب في «خدمة الزباين».";
             }
             if (!Web.Allow("shop-bot-track:" + sh.StoreId + ":" + (ip ?? ""), 8, TimeSpan.FromMinutes(30))) return "الزبون حاول كتير. اعتذر وقوله يستخدم صفحة «طلبي فين؟»: " + sh.Url + "/track";
             if (no == 0)
@@ -309,7 +309,7 @@ namespace RiwaqChat
                 // can type someone's number: no products, totals, names, addresses or secret links until the order number is given too.
                 if (phone == null) return "محتاج رقم الموبايل اللي الزبون طلب بيه (أو رقم الطلب). اسأله عن واحد منهم بس.";
                 var ids = Ids(c, sh.StoreId, phone, 0, 5);
-                if (ids.Count == 0) return "دوّرت فعلًا: مفيش طلبات متسجّلة بالرقم " + ShopOrders.Local(phone) + " في المتجر ده. قول للزبون كده، واسأله لو طلب برقم موبايل تاني أو معاه رقم الطلب.";
+                if (ids.Count == 0) return "دوّرت فعلًا: مفيش طلبات متسجّلة بالرقم " + ShopOrders.Local(phone) + " على الموقع. ماتقولش إن مالوش طلب (ممكن صاحب المتجر سجّله بإيده): قوله إنه مش ظاهر بالرقم ده، واسأله لو طلب برقم موبايل تاني أو معاه رقم الطلب. لو برضه مش ظاهر اعمل زي ما مكتوب في «خدمة الزباين».";
                 var sb = new StringBuilder("لقيت ").Append(ids.Count).Append(ids.Count == 1 ? " طلب" : " طلبات").Append(" بالرقم ده (الأحدث الأول):");
                 foreach (var i in ids)
                 {

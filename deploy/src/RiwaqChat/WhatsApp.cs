@@ -779,7 +779,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
     {
         public const int PauseMinutes = 15;          // after the owner answers a customer themselves (was 2 hours; the user, 2026-11-30: 15 minutes at most)
         static readonly TimeSpan Debounce = TimeSpan.FromSeconds(4);
-        const string Fallback = "مقدرش أساعد في ده 🙏 بس اسألني عن أي حاجة تخص المتجر وأنا أساعدك.";
+        const string Fallback = "معلش، رسالتك ماوصلتنيش كويس 🙏 ممكن تكتبهالي تاني؟";   // an answer with no words (never «مقدرش أساعد»: it came in the middle of orders, 2026-12-11)
 
         public class Incoming { public string Event, Instance, Chat, Text, Id, Type, MediaUrl, Mime, FileName, Name; public bool FromMe, HasMedia; }
 
@@ -817,6 +817,8 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
             { if (!m.FromMe) WaTrace.Add(c, s.Id, line, m.Chat, m.Type, m.Text, "other_number", "وصلت على رقم مش مربوط بالمتجر ده دلوقتي: " + m.Instance); return true; }
             string key = WaChat.Key(m.Chat);
             if (WaLines.IsOwn(c, s, key)) return true;     // our own numbers: a team alert from one of them to another, never a customer
+            if (s.Slug != SiteBot.Slug && SiteBot.IsOurs(c, key))     // Sellybot itself writing to the store (plan, alerts): never a customer
+            { if (!m.FromMe) WaTrace.Add(c, s.Id, line, key, m.Type, m.Text, "sellybot", "رسالة من رقم Sellybot نفسه: المساعد مابيردش عليها"); return true; }
             string text = (m.Text ?? "").Trim();
             if (text.Length > 2000) text = text.Substring(0, 2000);
             // «⏸️ إيقاف مؤقت» (Pause.cs): a stopped account answers nothing (no voice «معلش»، no «اكتبلي سؤالك»، no order-confirm answer, no opt-out reply);
@@ -1181,7 +1183,7 @@ ELSE
         {
             ChatHandler.Prepared prep;
             using (var c = Db.Open())
-                prep = ChatHandler.Prepare(c, s, History(rows, imgs, s.Id + ":wa:" + chatKey), "wa:" + chatKey, ChannelNote(c, s, chatKey, ownStore) + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : "") + pending, extra);
+                prep = ChatHandler.Prepare(c, s, History(rows, imgs, s.Id + ":wa:" + chatKey), "wa:" + chatKey, ChannelNote(c, s, chatKey, ownStore) + ChatHandler.CareNote(s, extra) + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : "") + pending, extra);
             return await ChatHandler.Run(prep);
         }
 
@@ -1195,7 +1197,7 @@ ELSE
             foreach (var r in Enumerable.Reverse(newestFirst))
             {
                 Turn t;
-                var rb = r.Customer ? r.Body : WaUnlinks.Mark(r.Body);   // a system notice is labelled even inside a run of the store's messages
+                var rb = r.Customer ? r.Body : r.Owner ? ChatHandler.OwnerSaid(r.Body) : WaUnlinks.Mark(r.Body);   // the owner by hand: marked (ChatHandler.OwnerMark)   // a system notice is labelled even inside a run of the store's messages
                 if (turns.Count > 0 && turns[turns.Count - 1].Customer == r.Customer) { t = turns[turns.Count - 1]; t.Text += "\n" + rb; }
                 else turns.Add(t = new Turn { Customer = r.Customer, FirstId = r.Id, Text = rb });
                 ImageBlockParam img;
@@ -1228,7 +1230,7 @@ ELSE
                 .Append("- خلي ردودك قصيرة زي رسايل الواتساب العادية.\n")
                 .Append("- ماتستخدمش جداول ولا عناوين. للخط العريض استخدم نجمة واحدة *كده*، وللقوائم • أو أرقام.\n")
                 .Append("- اكتب اللينكات كاملة (https://...) مش [نص](لينك).\n")
-                .Append("- لو فيه رسايل في المحادثة من المتجر نفسه (صاحب المتجر رد بنفسه)، كمّل على كلامه وماتناقضهوش.");
+                .Append(ChatHandler.OwnerNote);
             var phone = WaChat.Digits(chatKey);
             if (phone != null && !ownStore && OrderTracking.On(s))   // the Shopify / EasyOrders order tool (the store's own tells ShopBot.Prompt)
                 sb.Append("\n- رقم واتساب الزبون: +").Append(phone).Append(". لو سأل عن أوردر وقال إنه طلب بنفس الرقم ده، استخدمه كرقم الموبايل في أداة الأوردرات من غير ما تطلبه منه تاني.");

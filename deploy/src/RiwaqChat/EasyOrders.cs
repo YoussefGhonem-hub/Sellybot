@@ -475,7 +475,7 @@ namespace RiwaqChat
         // ---------- order tracking ("where is my order?") ----------
         public static async Task<string> LookupOrder(StoreInfo s, string ip, string orderNumber, string contact, bool countAttempt = true)
         {
-            const string NoMatch = "البيانات دي مش مطابقة لأي أوردر. ماتقولش أي تفاصيل عن أي أوردر. اطلب من الزبون بلطف يتأكد من رقم الأوردر ورقم الموبايل اللي طلب بيه، ولو المشكلة فضلت يكلّم المتجر.";
+            const string NoMatch = "البيانات دي مش مطابقة لأي أوردر. ماتقولش أي تفاصيل عن أي أوردر. اطلب من الزبون بلطف يتأكد من رقم الأوردر ورقم الموبايل اللي طلب بيه. لو المشكلة فضلت، ماتقولش إن مالوش أوردر (ممكن يكون اتسجّل بإيد صاحب المتجر)، واعمل زي ما مكتوب في «خدمة الزباين».";
             var k = For(s);
             if (k == null || !s.EoOrders) return "تتبع الأوردرات مش متاح في المتجر ده. انصح الزبون يكلّم المتجر مباشرة.";
             var blocked = countAttempt ? ShopifyAdmin.LookupBlocked(s.Id, ip) : null;   // false: Shopify's lookup already counted this question
@@ -753,7 +753,7 @@ namespace RiwaqChat
             string local = d.Length == 12 && d.StartsWith("20") ? "0" + d.Substring(2) : d;
             if (found.Count == 0)
                 return failed ? "مقدرناش نوصل لبيانات الأوردرات دلوقتي. اعتذر للزبون واطلب منه رقم الأوردر، أو يجرّب كمان شوية."
-                    : "دوّرت فعلًا: مالقيتش أوردرات بالرقم " + local + " في المتجر ده. قول للزبون كده، واسأله لو طلب برقم موبايل تاني، أو يبعت رقم الأوردر.";
+                    : "دوّرت فعلًا: مالقيتش أوردرات بالرقم " + local + " في المتجر ده. قوله إنه مش ظاهر بالرقم ده (من غير ما تقول إن مالوش أوردر: ممكن يكون اتسجّل بإيد صاحب المتجر)، واسأله لو طلب برقم موبايل تاني أو معاه رقم الأوردر. لو برضه مش ظاهر اعمل زي ما مكتوب في «خدمة الزباين».";
             if (mine)
             {
                 var parts = new List<string>();

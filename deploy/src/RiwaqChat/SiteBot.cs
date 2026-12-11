@@ -54,6 +54,17 @@ namespace RiwaqChat
             waLine = v; waLineAt = DateTime.UtcNow; return v;
         }
 
+        // Sellybot's own numbers (the one سيلّي answers on, and the support number in the admin settings): a merchant's assistant
+        // never answers them. A plan message from Sellybot to a store's number got four rounds of answers and a «زبون محتاجك» alert (Lavin, 2026-12-10).
+        public static bool IsOurs(SqlConnection c, string key)
+        {
+            if (string.IsNullOrEmpty(key) || !key.All(char.IsDigit)) return false;
+            var line = WaLine(c);
+            if (line.Length > 0 && line == key) return true;
+            var sup = Billing.WaNumber(Billing.WhatsApp(c));
+            return sup.Length > 0 && sup == key;
+        }
+
         public static void Ensure(SqlConnection c)
         {
             try { Sync(c, HostingEnvironment.MapPath("~/App_Data/sitebot")); }

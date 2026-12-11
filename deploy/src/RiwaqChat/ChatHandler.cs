@@ -21,8 +21,38 @@ namespace RiwaqChat
     {
         const int MaxUserChars = 600;
         const int MaxHistory = 12;
-        const string Fallback = "مقدرش أساعد في ده 🙏 بس اسألني عن أي منتج في المتجر وأنا أساعدك.";
+        const string Fallback = "معلش، رسالتك ماوصلتنيش كويس 🙏 ممكن تكتبهالي تاني؟";   // an answer with no words (never «مقدرش أساعد»: it came in the middle of orders, 2026-12-11)
         const string Oops = "حصلت مشكلة صغيرة 😕 جرّب تاني بعد شوية.";
+
+        // The owner's (or the team's) own messages in a channel's history (WhatsApp, Messenger, Instagram, Telegram) go in as the store's
+        // turn, next to the assistant's, so they are marked: without it the assistant took them for its own words, «corrected» them and
+        // apologised for them, and asked again what the owner had settled (2026-12-11, «لافين فاشون»: «تم الحجز» called «غلط»).
+        public const string OwnerMark = "[صاحب المتجر كتب بنفسه]";
+        public static string OwnerSaid(string body) { return OwnerMark + " " + body; }
+        public const string OwnerNote = "\n- الرسايل اللي أولها " + OwnerMark + " مش من كلامك: ده صاحب المتجر (أو فريقه) رد بنفسه. كلامه هو الصح: كمّل عليه، وماتصحّحوش ولا تعتذر عنه ولا تناقضه، وماتسألش تاني عن حاجة هو جاوبها. " +
+            "لو قال إن الطلب اتسجّل أو اتحجز أو اتشحن، يبقى ده اللي حصل: ماتسجّلوش تاني ولا تطلب من الزبون يأكّد تاني. لو بعت صور، الصور وصلت للزبون. وماتكتبش العلامة دي في ردك.";
+
+        // Customer care, the same rules on every channel. In Lavin's 377 chats (2026-12-11) the assistant told customers on the store's own
+        // WhatsApp to «كلّم خدمة العملاء» or sent them that very number, said «مالكش طلب» about orders the owner had made by hand, asked again
+        // and again for an order number nobody has, called a courier's message fake and refused cancellations. web = the site chat.
+        public static string CareNote(StoreInfo s, List<ExtraTool> extra, bool web = false)
+        {
+            if (s == null || s.Slug == SiteBot.Slug) return "";
+            bool ho = extra != null && extra.Any(x => x.Def.Name == Handoff.ToolName);
+            bool late = extra != null && extra.Any(x => x.Def.Name == OrderDelay.ToolName);
+            string tell = ho ? "بلّغ فريق المتجر بأداة " + Handoff.ToolName + (web ? " (بعد ما تاخد رقم موبايله)" : "") + " وقول للزبون إنهم هيتابعوا معاه" + (web ? "" : " هنا")
+                             : web ? "وجّهه لطريقة التواصل مع المتجر المكتوبة" : "قول للزبون إن فريق المتجر هيشوف رسالته ويرد عليه هنا";
+            var sb = new StringBuilder("\n\nخدمة الزباين (مهم):");
+            if (!web) sb.Append("\n- المحادثة دي هي نفسها خدمة عملاء المتجر: ماتقولش للزبون «كلّم المتجر» ولا «تواصل مع خدمة العملاء» ولا تبعتله رقم واتساب أو تليفون يكلّم عليه. أي حاجة في المعلومات أو في رد أداة بتقول كده معناها هنا: ").Append(tell).Append(".");
+            sb.Append("\n- لو سأل عن طلبه: دوّر عليه بالأداة لو عندك. لو مالقيتهوش ماتقولش «مالكش طلب» ولا «الطلب ده مش موجود» ولا تشكّك فيه: ممكن صاحب المتجر سجّله بإيده أو برقم تاني. ")
+              .Append("ماتطلبش «رقم الأوردر» أكتر من مرة (أغلب الزباين مايعرفوهوش): اسأله مرة واحدة عن الاسم أو الرقم اللي طلب بيه وطلب امتى تقريبًا، وبعدين ").Append(tell).Append(".");
+            if (late) sb.Append("\n- لو بيشتكي إن طلبه اتأخر: اعتذر بجملة واحدة، وقوله مدة التوصيل العادية لو مكتوبة، واستخدم أداة ").Append(OrderDelay.ToolName).Append(".");
+            sb.Append("\n- لو بعت رسالة أو صورة من شركة شحن أو مندوب (رقم بوليصة، كود تتبع، ميعاد توصيل): دي حقيقية. ماتقولش إنها مزيفة أو مش من المتجر.")
+              .Append("\n- إلغاء أو تعديل طلب (العنوان، المقاس، اللون، الميعاد) أو استرجاع أو استبدال: ماترفضش وماتقولش «مينفعش». خد التفاصيل، وبعدين ").Append(tell)
+              .Append(". ماتقولش إن الطلب اتلغى أو اتعدّل إلا لو أداة أو صاحب المتجر قال كده.")
+              .Append("\n- شكوى (منتج غلط أو فيه عيب، مقاس مش مظبوط، تعامل مش كويس): اعتذر بجملة واحدة، اسأل عن اللي ناقص (صورة لو فيه عيب)، وبعدين ").Append(tell).Append(". ماتدافعش عن المتجر وماتلومش الزبون ولا شركة الشحن.");
+            return sb.ToString();
+        }
 
         public override bool IsReusable { get { return true; } }
 
@@ -148,11 +178,11 @@ namespace RiwaqChat
                 List<ExtraTool> extra = null;
                 if (store != null && Handoff.On(conn, store)) extra = new List<ExtraTool> { Handoff.Tool(store, "web", chatSid ?? "ip:" + Web.Ip(req)) };
                 if (store != null && store.Slug != SiteBot.Slug) { if (extra == null) extra = new List<ExtraTool>(); extra.Add(OrderDelay.Tool(store, "web", chatSid ?? "ip:" + Web.Ip(req))); }   // «الأوردر اتأخر ليه؟»: the store is told at once
-                if (shop != null) { if (extra == null) extra = new List<ExtraTool>(); extra.AddRange(ShopBot.Tools(store.Id, null, Web.Ip(req), shopCtx != null && shopCtx.Preview)); }
+                if (shop != null) { if (extra == null) extra = new List<ExtraTool>(); extra.AddRange(ShopBot.Tools(store.Id, null, Web.Ip(req), shopCtx != null && shopCtx.Preview, chatSid)); }
                 // Sellybot's own chat: forms the visitor fills inside the chat (sign up, log in, subscribe...) and their own account
                 var siteBot = SiteBotActions.For(conn, ctx, store);
                 if (siteBot != null) { if (extra == null) extra = new List<ExtraTool>(); extra.AddRange(siteBot.Tools); }
-                if (extra != null) sysBlocks.Add(new TextBlockParam { Text = "المحادثة دي على موقع المتجر." + string.Concat(extra.Select(x => x.Prompt)) });
+                if (extra != null) sysBlocks.Add(new TextBlockParam { Text = "المحادثة دي على موقع المتجر." + string.Concat(extra.Select(x => x.Prompt)) + CareNote(store, extra, true) });
                 Cache(sysBlocks);
                 var parameters = new MessageCreateParams
                 {
@@ -332,6 +362,9 @@ namespace RiwaqChat
             var msgs = new List<MessageParam>(conversation);
             int maxRounds = octx != null || (extra != null && extra.Any(x => x.Def.Name == ShopBot.TProducts)) ? 5 : 4; // up to 3 tool rounds (4 while ordering) + the final answer
             if (extra != null && extra.Any(x => x.Def.Name.StartsWith(ShopByChat.Prefix, StringComparison.Ordinal))) maxRounds = ShopByChat.Rounds;   // سيلّي setting up a merchant's store: a picture, then the product, then a look
+            // a reply that comes back with no words after the tools ran (2026-12-11, «لافين فاشون»: a customer's «أيوه» to an order got
+            // «مقدرش أساعد في ده»): the same request once more, then the words it wrote next to an earlier tool call
+            bool retried = false; string said = "";
             for (int round = 0; round < maxRounds; round++)
             {
                 bool last = round == maxRounds - 1;
@@ -379,7 +412,13 @@ namespace RiwaqChat
                         toolResults.Add(new ToolResultBlockParam { ToolUseID = tu.ID, Content = found });
                     }
                 }
-                if (toolResults.Count == 0) { result.Text = text.ToString().Trim(); return result; }
+                if (toolResults.Count == 0)
+                {
+                    var final = text.ToString().Trim();
+                    if (final.Length == 0 && round > 0 && !retried) { retried = true; round--; continue; }
+                    result.Text = (final.Length > 0 ? final : said).Replace(OwnerMark, "").Trim(); return result;
+                }
+                if (text.ToString().Trim().Length > 0) said = text.ToString().Trim();
                 msgs.Add(new AssistantMessageParam { Content = assistant });
                 msgs.Add(new UserMessageParam { Content = toolResults });
             }

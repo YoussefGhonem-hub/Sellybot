@@ -357,7 +357,7 @@ namespace RiwaqChat
         // The order's own status page (statusPageUrl) goes with it as the follow-up link. countAttempt false: the question was counted already.
         public static async Task<string> LookupOrder(StoreInfo s, string ip, string orderNumber, string contact, bool countAttempt = true)
         {
-            const string NoMatch = "البيانات دي مش مطابقة لأي أوردر. ماتقولش أي تفاصيل عن أي أوردر. اطلب من الزبون بلطف يتأكد من رقم الأوردر والإيميل أو الموبايل اللي طلب بيه، ولو المشكلة فضلت يكلّم المتجر.";
+            const string NoMatch = "البيانات دي مش مطابقة لأي أوردر. ماتقولش أي تفاصيل عن أي أوردر. اطلب من الزبون بلطف يتأكد من رقم الأوردر والإيميل أو الموبايل اللي طلب بيه. لو المشكلة فضلت، ماتقولش إن مالوش أوردر (ممكن يكون اتسجّل بإيد صاحب المتجر)، واعمل زي ما مكتوب في «خدمة الزباين».";
             var c = For(s);
             if (c == null || !s.ShopifyOrders) return "تتبع الأوردرات مش متاح في المتجر ده. انصح الزبون يكلّم المتجر مباشرة.";
             var blocked = countAttempt ? LookupBlocked(s.Id, ip) : null;
