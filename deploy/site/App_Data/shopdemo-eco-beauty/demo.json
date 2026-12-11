@@ -1,0 +1,1670 @@
+{
+ "about": "«نقاء»'s sample store (demo-beauty.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"eco-beauty\". A made-up cosmetics, care and eco-home shop: no makers or brands, no cures or promises in the words; prices are only for trying it out. Pictures: our own drawings of plain unlabelled things (C:/sellystore-work/naqaa-demo/draw.mjs). o = options (vpo: the option whose values set the price by vp; cio + ci: a picture per value, a shade or a refill), x = the template's fields (naqaa.meta.json extras), tg = tags, stock 0 = sold out (shows «فيه زيه متاح»). packs = «بكدج» offers (the routines), tiers = «كل ما تزوّد الكمية» (qty) offers: t = [pieces, % off]; the server charges both.",
+ "name": [
+  "ورد وريحان",
+  "Ward & Rayhan"
+ ],
+ "biz": "beauty",
+ "template": "naqaa",
+ "mode": "light",
+ "opts": {
+  "naqaa.worlds": true,
+  "naqaa.skinq": true,
+  "naqaa.kinds": true,
+  "naqaa.free": true,
+  "naqaa.eco": true,
+  "naqaa.ecoband": true,
+  "naqaa.plast": true,
+  "naqaa.unitp": true,
+  "naqaa.shade": true,
+  "naqaa.ask": true,
+  "naqaa.note": true,
+  "naqaa.patch": true,
+  "naqaa.alt": true,
+  "naqaa.stacks": true,
+  "naqaa.tiers": true,
+  "naqaa.types": true,
+  "naqaa.marquee": true
+ },
+ "settings": {
+  "contact": {
+   "address": "المعادي، القاهرة",
+   "hours": "كل يوم من 11 الصبح لـ 11 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 40,
+   "freeOver": 600,
+   "days": "2-3 أيام"
+  },
+  "order": {
+   "maxQty": 20
+  }
+ },
+ "about_text": [
+  "«ورد وريحان» متجر تجريبي من Sellybot لمحل كوزمتكس وعناية ومنتجات بيت صديقة للبيئة، عشان تشوف شكل قالب «نقاء» قبل ما تختاره. الطلب هنا مش بيتسجّل، والأسعار للتجربة بس.",
+  "Ward & Rayhan is a sample cosmetics, care and eco-home store by Sellybot, so you can see the Naqaa template before you choose it. Orders here aren't kept and prices are for trying it out."
+ ],
+ "ann": [
+  "ريفيل أوفر لكل منظفاتنا | توصيل مجاني من 600 ج.م | محتار في الدرجة؟ اسألنا واتساب",
+  "Thriftier refills for all our cleaners | Free delivery over EGP 600 | Not sure of a shade? Ask us on WhatsApp"
+ ],
+ "slides": [
+  {
+   "im": "hhero",
+   "t": [
+    "جمالك، بمكونات بسيطة",
+    "Your care, with simple ingredients"
+   ],
+   "x": [
+    "عناية بالبشرة ومكياج بدرجات",
+    "Skin care and make-up in shades"
+   ],
+   "b": [
+    "اتسوّق جمالك",
+    "Shop beauty"
+   ],
+   "l": "skin"
+  },
+  {
+   "im": "hhero2",
+   "t": [
+    "بيتك أنضف، وبلاستيك أقل",
+    "A cleaner home, less plastic"
+   ],
+   "x": [
+    "ريفيل وأدوات بتعيش معاك",
+    "Refills and tools that last"
+   ],
+   "b": [
+    "بيتك نضيف وأخضر",
+    "Clean, green home"
+   ],
+   "l": "clean"
+  }
+ ],
+ "cats": [
+  {
+   "k": "skin",
+   "n": [
+    "العناية بالبشرة",
+    "Skin care"
+   ],
+   "d": [
+    "غسول وتونر ومرطبات وسيروم وواقي شمس.",
+    "Cleansers, toners, moisturisers, serum and sunscreen."
+   ],
+   "im": "cskin"
+  },
+  {
+   "k": "makeup",
+   "n": [
+    "المكياج",
+    "Make-up"
+   ],
+   "d": [
+    "روج وبلاشر وزبدة شفايف بدرجات، وفرش بامبو.",
+    "Lipstick, blush and tinted balm in shades, and bamboo brushes."
+   ],
+   "im": "cmakeup"
+  },
+  {
+   "k": "body",
+   "n": [
+    "الشعر والجسم",
+    "Hair & body"
+   ],
+   "d": [
+    "شامبو صلب وصابون طبيعي وليفة ومشط خشب وزيوت.",
+    "Shampoo bars, natural soap, loofah, a wooden comb and oils."
+   ],
+   "im": "cbody"
+  },
+  {
+   "k": "clean",
+   "n": [
+    "منظفات طبيعية وريفيل",
+    "Natural cleaners & refills"
+   ],
+   "d": [
+    "منظفات للبيت بريفيل أوفر، وبندق الصابون للغسيل.",
+    "Home cleaners with thriftier refills, and soap nuts for laundry."
+   ],
+   "im": "cclean"
+  },
+  {
+   "k": "tools",
+   "n": [
+    "أدوات البيت والمطبخ",
+    "Home & kitchen tools"
+   ],
+   "d": [
+    "فرش خشب وفوط بتتغسل ولفائف شمع العسل بدل البلاستيك.",
+    "Wooden brushes, washable cloths and beeswax wraps instead of plastic."
+   ],
+   "im": "ctools"
+  }
+ ],
+ "products": [
+  {
+   "s": "gentle-cleanser",
+   "c": "skin",
+   "n": [
+    "غسول وش لطيف بالألوفيرا",
+    "Gentle aloe face wash"
+   ],
+   "pr": 165,
+   "sd": 290,
+   "age": 40,
+   "feat": true,
+   "stock": 60,
+   "tg": "غسول, منظف وش, cleanser",
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "200 مل",
+       "200 ml"
+      ],
+      [
+       "ريفيل 500 مل",
+       "Refill 500 ml"
+      ]
+     ]
+    }
+   ],
+   "vpo": 0,
+   "vp": [
+    165,
+    290
+   ],
+   "cio": 0,
+   "ci": [
+    0,
+    1
+   ],
+   "im": [
+    "pcleanser",
+    "pcleanser-2"
+   ],
+   "x": {
+    "world": "b",
+    "kind": "skin",
+    "skin": [
+     "all"
+    ],
+    "free": [
+     "parab",
+     "sulf",
+     "frag",
+     "cf"
+    ],
+    "eco": [
+     "refill",
+     "recy",
+     "vegan"
+    ],
+    "plast": 1,
+    "ing": [
+     "مية، جل ألوفيرا، جلسرين، منظف لطيف من جوز الهند.",
+     "Water, aloe gel, glycerin, a mild coconut-based cleanser."
+    ],
+    "use": [
+     "بلّ وشّك بمية فاترة.\nدلّك كمية صغيرة بإيدك دقيقة.\nاشطف ونشّف بالراحة.",
+     "Wet your face with lukewarm water.\nMassage a little in for a minute.\nRinse and pat dry."
+    ],
+    "note": [
+     "الريفيل بيتصب في نفس العبوة، فالبمب بيفضل معاك.",
+     "The refill pours into the same bottle, so you keep the pump."
+    ],
+    "pao": [
+     "12 شهر",
+     "12 months"
+    ],
+    "warn": [
+     "للاستعمال الخارجي. بعيد عن العين ومتناول الأطفال.",
+     "For external use. Keep away from the eyes and out of children's reach."
+    ],
+    "made": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "غسول خفيف من غير صابون ولا عطر صناعي، للوش كل يوم الصبح وبالليل.\n- 200 مل ببمب، أو ريفيل 500 مل أوفر",
+    "A light, soap-free wash with no synthetic fragrance, morning and night.\n- 200 ml pump, or a thriftier 500 ml refill"
+   ]
+  },
+  {
+   "s": "rose-toner",
+   "c": "skin",
+   "n": [
+    "تونر ماء الورد",
+    "Rose water toner"
+   ],
+   "pr": 120,
+   "sd": 210,
+   "age": 25,
+   "stock": 45,
+   "tg": "تونر, ماء ورد, toner",
+   "im": [
+    "ptoner"
+   ],
+   "x": {
+    "world": "b",
+    "kind": "skin",
+    "skin": [
+     "dry",
+     "normal",
+     "sens"
+    ],
+    "concern": [
+     "dry"
+    ],
+    "free": [
+     "alc",
+     "frag"
+    ],
+    "eco": [
+     "recy",
+     "nat"
+    ],
+    "vol": [
+     "200 مل",
+     "200 ml"
+    ],
+    "ing": [
+     "ماء ورد مقطّر، جلسرين.",
+     "Distilled rose water, glycerin."
+    ],
+    "use": [
+     "رشّه على الوش بعد الغسول.\nسيبه ينشف أو ربّت عليه بإيدك.",
+     "Mist it on after cleansing.\nLet it dry or pat it in."
+    ],
+    "pao": [
+     "6 شهور",
+     "6 months"
+    ],
+    "warn": [
+     "للاستعمال الخارجي. بعيد عن العين ومتناول الأطفال.",
+     "For external use. Keep away from the eyes and out of children's reach."
+    ],
+    "made": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "ماء ورد مقطّر في زجاجة إزاز ببخاخة رذاذ.",
+    "Distilled rose water in a glass mist bottle."
+   ]
+  },
+  {
+   "s": "gel-moisturiser",
+   "c": "skin",
+   "n": [
+    "مرطب جل خفيف",
+    "Light gel moisturiser"
+   ],
+   "pr": 210,
+   "sd": 170,
+   "age": 30,
+   "stock": 35,
+   "tg": "مرطب, جل, moisturiser",
+   "im": [
+    "pgel"
+   ],
+   "x": {
+    "world": "b",
+    "kind": "skin",
+    "skin": [
+     "oily",
+     "combo"
+    ],
+    "concern": [
+     "acne",
+     "pores"
+    ],
+    "free": [
+     "parab",
+     "sil",
+     "frag"
+    ],
+    "eco": [
+     "recy"
+    ],
+    "vol": [
+     "50 مل",
+     "50 ml"
+    ],
+    "ing": [
+     "مية، ألوفيرا، نياسيناميد، حمض الهيالورونيك.",
+     "Water, aloe, niacinamide, hyaluronic acid."
+    ],
+    "use": [
+     "طبقة رقيقة على وش نضيف الصبح وبالليل.",
+     "A thin layer on a clean face, morning and night."
+    ],
+    "note": [
+     "خفيف ومش بيلمّع، فبيمشي تحت المكياج.",
+     "Light and not shiny, so it sits well under make-up."
+    ],
+    "pao": [
+     "12 شهر",
+     "12 months"
+    ],
+    "warn": [
+     "للاستعمال الخارجي. بعيد عن العين ومتناول الأطفال.",
+     "For external use. Keep away from the eyes and out of children's reach."
+    ]
+   },
+   "d": [
+    "مرطب جل بيتشرب بسرعة، في برطمان إزاز 50 مل.",
+    "A fast-absorbing gel moisturiser in a 50 ml glass jar."
+   ]
+  },
+  {
+   "s": "rich-cream",
+   "c": "skin",
+   "n": [
+    "كريم مرطب غني بزبدة الشيا",
+    "Rich shea butter cream"
+   ],
+   "pr": 230,
+   "sd": 140,
+   "age": 60,
+   "stock": 0,
+   "tg": "كريم, شيا, cream",
+   "im": [
+    "prich"
+   ],
+   "x": {
+    "world": "b",
+    "kind": "skin",
+    "skin": [
+     "dry",
+     "sens"
+    ],
+    "concern": [
+     "dry"
+    ],
+    "free": [
+     "parab",
+     "frag"
+    ],
+    "eco": [
+     "recy",
+     "nat"
+    ],
+    "vol": [
+     "50 مل",
+     "50 ml"
+    ],
+    "ing": [
+     "زبدة شيا، زيت لوز، جلسرين، فيتامين هـ.",
+     "Shea butter, almond oil, glycerin, vitamin E."
+    ],
+    "warn": [
+     "للاستعمال الخارجي. بعيد عن العين ومتناول الأطفال.",
+     "For external use. Keep away from the eyes and out of children's reach."
+    ],
+    "made": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "كريم غني للبشرة الجافة في برطمان إزاز 50 مل.",
+    "A rich cream for dry skin in a 50 ml glass jar."
+   ]
+  },
+  {
+   "s": "vitamin-c-serum",
+   "c": "skin",
+   "n": [
+    "سيروم فيتامين سي",
+    "Vitamin C serum"
+   ],
+   "pr": 320,
+   "old": 360,
+   "sd": 230,
+   "age": 20,
+   "feat": true,
+   "stock": 30,
+   "tg": "سيروم, فيتامين سي, serum",
+   "im": [
+    "pserum"
+   ],
+   "x": {
+    "world": "b",
+    "kind": "skin",
+    "skin": [
+     "all"
+    ],
+    "concern": [
+     "dull",
+     "spots"
+    ],
+    "free": [
+     "parab",
+     "alc",
+     "cf"
+    ],
+    "eco": [
+     "recy"
+    ],
+    "vol": [
+     "30 مل",
+     "30 ml"
+    ],
+    "ing": [
+     "فيتامين سي، فيتامين هـ، حمض الفيروليك، مية.",
+     "Vitamin C, vitamin E, ferulic acid, water."
+    ],
+    "use": [
+     "3 أو 4 نقط الصبح بعد التونر.\nبعده المرطب وواقي الشمس.",
+     "3 or 4 drops in the morning after toner.\nThen moisturiser and sunscreen."
+    ],
+    "note": [
+     "الزجاجة الغامقة بتحميه من النور، فاقفلها كويس بعد كل مرة.",
+     "The dark glass keeps the light out; close it well each time."
+    ],
+    "pao": [
+     "6 شهور",
+     "6 months"
+    ],
+    "warn": [
+     "للاستعمال الخارجي. بعيد عن العين ومتناول الأطفال.",
+     "For external use. Keep away from the eyes and out of children's reach."
+    ]
+   },
+   "d": [
+    "سيروم خفيف في زجاجة إزاز غامقة بقطّارة، 30 مل.",
+    "A light serum in a dark glass dropper bottle, 30 ml."
+   ]
+  },
+  {
+   "s": "mineral-sunscreen",
+   "c": "skin",
+   "n": [
+    "واقي شمس معدني SPF 50",
+    "Mineral sunscreen SPF 50"
+   ],
+   "pr": 280,
+   "sd": 260,
+   "age": 35,
+   "stock": 40,
+   "tg": "واقي شمس, صن بلوك, sunscreen, spf",
+   "im": [
+    "pspf"
+   ],
+   "x": {
+    "world": "b",
+    "kind": "skin",
+    "skin": [
+     "all"
+    ],
+    "concern": [
+     "sun"
+    ],
+    "free": [
+     "parab",
+     "frag"
+    ],
+    "eco": [
+     "recy"
+    ],
+    "vol": [
+     "50 مل",
+     "50 ml"
+    ],
+    "ing": [
+     "أكسيد الزنك، زيت جوجوبا، فيتامين هـ.",
+     "Zinc oxide, jojoba oil, vitamin E."
+    ],
+    "use": [
+     "حطّه آخر خطوة الصبح قبل الخروج بربع ساعة.\nجدّده لو اتمسح أو بعد العرق.",
+     "Put it on last, a quarter of an hour before going out.\nAgain after wiping or sweating."
+    ],
+    "warn": [
+     "للاستعمال الخارجي. بعيد عن العين ومتناول الأطفال.",
+     "For external use. Keep away from the eyes and out of children's reach."
+    ]
+   },
+   "d": [
+    "واقي شمس معدني خفيف من غير لمعة، أنبوبة 50 مل.",
+    "A light mineral sunscreen with no shine, 50 ml tube."
+   ]
+  },
+  {
+   "s": "green-clay-mask",
+   "c": "skin",
+   "n": [
+    "ماسك الطين الأخضر",
+    "Green clay mask"
+   ],
+   "pr": 150,
+   "sd": 120,
+   "age": 50,
+   "stock": 30,
+   "tg": "ماسك, طين, clay mask",
+   "im": [
+    "pclay"
+   ],
+   "x": {
+    "world": "b",
+    "kind": "skin",
+    "skin": [
+     "oily",
+     "combo"
+    ],
+    "concern": [
+     "acne",
+     "pores"
+    ],
+    "free": [
+     "parab",
+     "frag",
+     "cf"
+    ],
+    "eco": [
+     "recy",
+     "nat",
+     "vegan"
+    ],
+    "vol": [
+     "100 جم",
+     "100 g"
+    ],
+    "ing": [
+     "طين أخضر، ألوفيرا، زيت شجرة الشاي.",
+     "Green clay, aloe, tea tree oil."
+    ],
+    "use": [
+     "طبقة على وش نضيف، بعيد عن العين.\nسيبه 10 دقايق.\nاشطفه بمية فاترة.",
+     "A layer on a clean face, away from the eyes.\nLeave it 10 minutes.\nRinse with lukewarm water."
+    ],
+    "note": [
+     "مرة أو مرتين في الأسبوع كفاية.",
+     "Once or twice a week is enough."
+    ],
+    "warn": [
+     "للاستعمال الخارجي. بعيد عن العين ومتناول الأطفال.",
+     "For external use. Keep away from the eyes and out of children's reach."
+    ],
+    "made": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "ماسك طين في برطمان إزاز 100 جم.",
+    "A clay mask in a 100 g glass jar."
+   ]
+  },
+  {
+   "s": "matte-lipstick",
+   "c": "makeup",
+   "n": [
+    "روج مات",
+    "Matte lipstick"
+   ],
+   "pr": 185,
+   "sd": 250,
+   "age": 15,
+   "feat": true,
+   "stock": 40,
+   "tg": "روج, احمر شفايف, lipstick",
+   "o": [
+    {
+     "n": [
+      "درجة اللون",
+      "Shade"
+     ],
+     "v": [
+      [
+       "وردي",
+       "Rose",
+       "#b5525e"
+      ],
+      [
+       "طوبي",
+       "Brick",
+       "#a0473a"
+      ],
+      [
+       "نود",
+       "Nude",
+       "#c48a74"
+      ],
+      [
+       "توتي",
+       "Berry",
+       "#7c2e4a"
+      ]
+     ]
+    }
+   ],
+   "cio": 0,
+   "ci": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "im": [
+    "plipstick",
+    "plipstick-2",
+    "plipstick-3",
+    "plipstick-4"
+   ],
+   "x": {
+    "world": "b",
+    "kind": "makeup",
+    "free": [
+     "parab",
+     "cf"
+    ],
+    "eco": [
+     "vegan"
+    ],
+    "ing": [
+     "زبدة شيا، شمع نباتي، زيت جوجوبا، ألوان معدنية.",
+     "Shea butter, plant wax, jojoba oil, mineral colours."
+    ],
+    "pao": [
+     "18 شهر",
+     "18 months"
+    ],
+    "made": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "روج مات ناعم في عبوة معدن، 4 درجات.",
+    "A soft matte lipstick in a metal case, 4 shades."
+   ]
+  },
+  {
+   "s": "cream-blush",
+   "c": "makeup",
+   "n": [
+    "بلاشر كريمي",
+    "Cream blush"
+   ],
+   "pr": 160,
+   "sd": 130,
+   "age": 22,
+   "stock": 30,
+   "tg": "بلاشر, blush",
+   "o": [
+    {
+     "n": [
+      "درجة اللون",
+      "Shade"
+     ],
+     "v": [
+      [
+       "خوخي",
+       "Peach",
+       "#e39a86"
+      ],
+      [
+       "وردي",
+       "Pink",
+       "#d9788a"
+      ],
+      [
+       "برونزي",
+       "Bronze",
+       "#b9785a"
+      ]
+     ]
+    }
+   ],
+   "cio": 0,
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "pblush",
+    "pblush-2",
+    "pblush-3"
+   ],
+   "x": {
+    "world": "b",
+    "kind": "makeup",
+    "free": [
+     "parab",
+     "sil",
+     "cf"
+    ],
+    "ing": [
+     "زيت جوجوبا، شمع نباتي، ألوان معدنية.",
+     "Jojoba oil, plant wax, mineral colours."
+    ],
+    "use": [
+     "خده بطرف صباعك وفرده على الخد بحركات صغيرة.",
+     "Pick it up with a fingertip and blend it on the cheek in small circles."
+    ]
+   },
+   "d": [
+    "بلاشر كريمي بيتفرد بالصباع، علبة بمراية.",
+    "A cream blush you blend with a fingertip, in a mirrored compact."
+   ]
+  },
+  {
+   "s": "tinted-lip-balm",
+   "c": "makeup",
+   "n": [
+    "زبدة شفايف ملوّنة في علبة معدن",
+    "Tinted lip balm in a tin"
+   ],
+   "pr": 95,
+   "sd": 180,
+   "age": 45,
+   "stock": 60,
+   "tg": "زبدة شفايف, بلسم, lip balm",
+   "o": [
+    {
+     "n": [
+      "درجة اللون",
+      "Shade"
+     ],
+     "v": [
+      [
+       "ورد",
+       "Rose",
+       "#d98c8c"
+      ],
+      [
+       "كرز",
+       "Cherry",
+       "#c46a5e"
+      ],
+      [
+       "مشمش",
+       "Apricot",
+       "#e0a98f"
+      ]
+     ]
+    }
+   ],
+   "cio": 0,
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "pbalm",
+    "pbalm-2",
+    "pbalm-3"
+   ],
+   "x": {
+    "world": "b",
+    "kind": "makeup",
+    "skin": [
+     "all"
+    ],
+    "concern": [
+     "dry"
+    ],
+    "free": [
+     "parab",
+     "frag"
+    ],
+    "eco": [
+     "plast",
+     "recy",
+     "nat"
+    ],
+    "plast": 1,
+    "ing": [
+     "شمع عسل، زبدة شيا، زيت جوز هند.",
+     "Beeswax, shea butter, coconut oil."
+    ],
+    "made": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "زبدة شفايف بلون خفيف في علبة معدن بدل الأنبوبة البلاستيك.",
+    "A lightly tinted balm in a metal tin instead of a plastic tube."
+   ]
+  },
+  {
+   "s": "bamboo-brush-set",
+   "c": "makeup",
+   "n": [
+    "طقم فرش مكياج بامبو (5 قطع)",
+    "Bamboo make-up brush set (5)"
+   ],
+   "pr": 340,
+   "sd": 90,
+   "age": 10,
+   "stock": 20,
+   "tg": "فرش مكياج, بامبو, brushes",
+   "im": [
+    "pbrushes"
+   ],
+   "x": {
+    "world": "b",
+    "kind": "btools",
+    "eco": [
+     "plast",
+     "reuse",
+     "vegan"
+    ],
+    "free": [
+     "cf"
+    ],
+    "plast": 5,
+    "use": [
+     "اغسل الفرش بصابون خفيف مرة في الأسبوع.\nنشّفها نايمة على جنبها.",
+     "Wash the brushes with mild soap once a week.\nDry them lying on their side."
+    ],
+    "note": [
+     "شعر صناعي ناعم، فمفيش شعر حيوانات.",
+     "Soft synthetic hair, so no animal hair."
+    ]
+   },
+   "d": [
+    "5 فرش بمقابض بامبو في جراب قطن.",
+    "Five bamboo-handled brushes in a cotton pouch."
+   ]
+  },
+  {
+   "s": "shampoo-bar",
+   "c": "body",
+   "n": [
+    "شامبو صلب باللافندر",
+    "Lavender shampoo bar"
+   ],
+   "pr": 130,
+   "sd": 160,
+   "age": 28,
+   "stock": 40,
+   "tg": "شامبو صلب, شامبو بار, shampoo bar",
+   "im": [
+    "pshampoo"
+   ],
+   "x": {
+    "world": "b",
+    "kind": "hair",
+    "concern": [
+     "frizz"
+    ],
+    "free": [
+     "sulf",
+     "sil",
+     "parab",
+     "cf"
+    ],
+    "eco": [
+     "plast",
+     "bio",
+     "vegan"
+    ],
+    "plast": 2,
+    "vol": [
+     "80 جم",
+     "80 g"
+    ],
+    "ing": [
+     "منظف لطيف من جوز الهند، زيت لافندر، زبدة كاكاو.",
+     "A mild coconut-based cleanser, lavender oil, cocoa butter."
+    ],
+    "use": [
+     "بلّ الشعر والقالب.\nادعكه على فروة الراس لحد ما يرغّي.\nاشطف كويس.",
+     "Wet your hair and the bar.\nRub it on the scalp until it lathers.\nRinse well."
+    ],
+    "note": [
+     "سيبه ينشف على طبق خشب بين كل مرة عشان يعيش أكتر.",
+     "Let it dry on a wooden dish between uses so it lasts longer."
+    ],
+    "made": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "شامبو صلب بيعمل زي حوالي عبوتين شامبو، من غير عبوة بلاستيك.",
+    "A shampoo bar that lasts about as long as two bottles, with no plastic bottle."
+   ]
+  },
+  {
+   "s": "olive-oil-soap",
+   "c": "body",
+   "n": [
+    "صابون زيت زيتون طبيعي",
+    "Natural olive oil soap"
+   ],
+   "pr": 60,
+   "sd": 340,
+   "age": 70,
+   "stock": 120,
+   "tg": "صابون, زيت زيتون, soap",
+   "o": [
+    {
+     "n": [
+      "الريحة",
+      "Scent"
+     ],
+     "v": [
+      [
+       "سادة",
+       "Plain"
+      ],
+      [
+       "لافندر",
+       "Lavender"
+      ],
+      [
+       "نعناع",
+       "Mint"
+      ]
+     ]
+    }
+   ],
+   "cio": 0,
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "psoap",
+    "psoap-2",
+    "psoap-3"
+   ],
+   "x": {
+    "world": "b",
+    "kind": "body",
+    "skin": [
+     "all"
+    ],
+    "free": [
+     "parab",
+     "sulf",
+     "cf"
+    ],
+    "eco": [
+     "plast",
+     "nat",
+     "vegan",
+     "bio"
+    ],
+    "plast": 1,
+    "vol": [
+     "120 جم",
+     "120 g"
+    ],
+    "ing": [
+     "زيت زيتون، زيت جوز هند، مية، زيوت عطرية طبيعية.",
+     "Olive oil, coconut oil, water, natural essential oils."
+    ],
+    "made": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "صابون معمول على البارد بزيت الزيتون، ملفوف في ورق.",
+    "Cold-process olive oil soap, wrapped in paper."
+   ]
+  },
+  {
+   "s": "natural-loofah",
+   "c": "body",
+   "n": [
+    "ليفة طبيعية",
+    "Natural loofah"
+   ],
+   "pr": 55,
+   "sd": 150,
+   "age": 55,
+   "stock": 70,
+   "tg": "ليفة, لوفة, loofah",
+   "im": [
+    "ploofah"
+   ],
+   "x": {
+    "world": "b",
+    "kind": "body",
+    "eco": [
+     "plast",
+     "bio",
+     "nat"
+    ],
+    "plast": 1,
+    "note": [
+     "علّقها تنشف بعد كل مرة، وغيّرها كل شهرين تلاتة.",
+     "Hang it to dry after each use and change it every two or three months."
+    ]
+   },
+   "d": [
+    "ليفة من نبات اللوف، بدل الليفة البلاستيك.",
+    "A loofah from the luffa plant, instead of a plastic sponge."
+   ]
+  },
+  {
+   "s": "wooden-comb",
+   "c": "body",
+   "n": [
+    "مشط خشب",
+    "Wooden comb"
+   ],
+   "pr": 90,
+   "sd": 70,
+   "age": 65,
+   "stock": 25,
+   "tg": "مشط, خشب, comb",
+   "im": [
+    "pcomb"
+   ],
+   "x": {
+    "world": "b",
+    "kind": "btools",
+    "concern": [
+     "frizz"
+    ],
+    "eco": [
+     "plast",
+     "bio",
+     "reuse"
+    ],
+    "plast": 1
+   },
+   "d": [
+    "مشط خشب بسنان واسعة، بيعيش سنين.",
+    "A wide-tooth wooden comb that lasts for years."
+   ]
+  },
+  {
+   "s": "sweet-almond-oil",
+   "c": "body",
+   "n": [
+    "زيت لوز حلو للجسم والشعر",
+    "Sweet almond oil for body and hair"
+   ],
+   "pr": 175,
+   "sd": 110,
+   "age": 38,
+   "stock": 35,
+   "tg": "زيت لوز, زيت, almond oil",
+   "im": [
+    "poil"
+   ],
+   "x": {
+    "world": "b",
+    "kind": "body",
+    "skin": [
+     "dry",
+     "normal"
+    ],
+    "concern": [
+     "dry",
+     "frizz"
+    ],
+    "free": [
+     "parab",
+     "frag",
+     "alc"
+    ],
+    "eco": [
+     "recy",
+     "nat",
+     "vegan"
+    ],
+    "vol": [
+     "100 مل",
+     "100 ml"
+    ],
+    "ing": [
+     "زيت لوز حلو معصور على البارد.",
+     "Cold-pressed sweet almond oil."
+    ],
+    "use": [
+     "نقط قليلة على الجلد وهو لسه رطب بعد الشاور، أو على أطراف الشعر.",
+     "A few drops on damp skin after a shower, or on the ends of your hair."
+    ],
+    "warn": [
+     "للاستعمال الخارجي. بعيد عن العين ومتناول الأطفال.",
+     "For external use. Keep away from the eyes and out of children's reach."
+    ],
+    "made": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "زيت لوز في زجاجة إزاز بقطّارة، 100 مل.",
+    "Almond oil in a glass dropper bottle, 100 ml."
+   ]
+  },
+  {
+   "s": "bamboo-toothbrush",
+   "c": "body",
+   "n": [
+    "فرشة أسنان بامبو (4 قطع)",
+    "Bamboo toothbrush (4 pack)"
+   ],
+   "pr": 120,
+   "sd": 270,
+   "age": 18,
+   "stock": 90,
+   "tg": "فرشة اسنان, بامبو, toothbrush",
+   "im": [
+    "ptoothbrush"
+   ],
+   "x": {
+    "world": "b",
+    "kind": "btools",
+    "eco": [
+     "plast",
+     "bio"
+    ],
+    "plast": 4,
+    "note": [
+     "كل فرشة بلون شعر مختلف، فكل واحد في البيت ياخد لونه.",
+     "Each brush has its own bristle colour, so everyone at home has theirs."
+    ]
+   },
+   "d": [
+    "4 فرش بمقبض بامبو وشعر ناعم.",
+    "Four soft brushes with bamboo handles."
+   ]
+  },
+  {
+   "s": "all-purpose-cleaner",
+   "c": "clean",
+   "n": [
+    "منظف متعدد الأسطح بالليمون",
+    "Lemon all-purpose cleaner"
+   ],
+   "pr": 120,
+   "sd": 230,
+   "age": 33,
+   "feat": true,
+   "stock": 70,
+   "tg": "منظف, اسطح, cleaner",
+   "o": [
+    {
+     "n": [
+      "العبوة",
+      "Pack"
+     ],
+     "v": [
+      [
+       "بخاخة 500 مل",
+       "500 ml spray"
+      ],
+      [
+       "ريفيل 1 لتر",
+       "1 l refill"
+      ]
+     ]
+    }
+   ],
+   "vpo": 0,
+   "vp": [
+    120,
+    170
+   ],
+   "cio": 0,
+   "ci": [
+    0,
+    1
+   ],
+   "im": [
+    "pcleaner",
+    "pcleaner-2"
+   ],
+   "x": {
+    "world": "h",
+    "kind": "clean",
+    "eco": [
+     "refill",
+     "bio",
+     "recy",
+     "vegan"
+    ],
+    "free": [
+     "frag",
+     "cf"
+    ],
+    "plast": 1,
+    "ing": [
+     "مية، خل أبيض، منظف من أصل نباتي، زيت ليمون.",
+     "Water, white vinegar, a plant-based cleanser, lemon oil."
+    ],
+    "use": [
+     "رشّ على السطح.\nامسح بفوطة مبلولة.\nمش للرخام الطبيعي.",
+     "Spray on the surface.\nWipe with a damp cloth.\nNot for natural marble."
+    ],
+    "warn": [
+     "بعيد عن متناول الأطفال.",
+     "Keep out of children's reach."
+    ],
+    "made": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "للمطبخ والحمام والترابيزات. البخاخة بتتملي من الريفيل.",
+    "For the kitchen, bathroom and tables. Refill the spray from the pouch."
+   ]
+  },
+  {
+   "s": "dish-liquid",
+   "c": "clean",
+   "n": [
+    "سائل أطباق نباتي",
+    "Plant-based dish liquid"
+   ],
+   "pr": 95,
+   "sd": 260,
+   "age": 42,
+   "stock": 80,
+   "tg": "سائل اطباق, مواعين, dish soap",
+   "o": [
+    {
+     "n": [
+      "العبوة",
+      "Pack"
+     ],
+     "v": [
+      [
+       "500 مل",
+       "500 ml"
+      ],
+      [
+       "ريفيل 2 لتر",
+       "2 l refill"
+      ]
+     ]
+    }
+   ],
+   "vpo": 0,
+   "vp": [
+    95,
+    260
+   ],
+   "cio": 0,
+   "ci": [
+    0,
+    1
+   ],
+   "im": [
+    "pdish",
+    "pdish-2"
+   ],
+   "x": {
+    "world": "h",
+    "kind": "clean",
+    "eco": [
+     "refill",
+     "bio",
+     "vegan"
+    ],
+    "free": [
+     "frag",
+     "cf"
+    ],
+    "plast": 1,
+    "ing": [
+     "منظف من أصل نباتي، ألوفيرا، زيت جريب فروت.",
+     "A plant-based cleanser, aloe, grapefruit oil."
+    ],
+    "warn": [
+     "بعيد عن متناول الأطفال.",
+     "Keep out of children's reach."
+    ],
+    "made": [
+     "مصر",
+     "Egypt"
+    ]
+   },
+   "d": [
+    "سائل أطباق لطيف على الإيد، ببمب 500 مل أو ريفيل 2 لتر.",
+    "A dish liquid gentle on hands, 500 ml pump or 2 l refill."
+   ]
+  },
+  {
+   "s": "soap-nuts",
+   "c": "clean",
+   "n": [
+    "بندق الصابون للغسيل (500 جم)",
+    "Soap nuts for laundry (500 g)"
+   ],
+   "pr": 210,
+   "sd": 90,
+   "age": 48,
+   "stock": 25,
+   "tg": "بندق الصابون, غسيل, soap nuts",
+   "im": [
+    "pnuts"
+   ],
+   "x": {
+    "world": "h",
+    "kind": "clean",
+    "eco": [
+     "plast",
+     "bio",
+     "nat",
+     "vegan"
+    ],
+    "plast": 3,
+    "vol": [
+     "500 جم",
+     "500 g"
+    ],
+    "use": [
+     "حط 5 أو 6 حبات في الكيس القماش مع الهدوم.\nالحبات بتتستعمل 3 أو 4 غسلات.\nبعدها تترمي في الزرع.",
+     "Put 5 or 6 shells in the cotton bag with the clothes.\nThey last 3 or 4 washes.\nThen they go into the plants' soil."
+    ],
+    "note": [
+     "لو الهدوم بيضا وفيها بقع، حط معاها شوية بيكنج صودا.",
+     "For whites with stains, add a little baking soda."
+    ]
+   },
+   "d": [
+    "قشر بندق الصابون في كيس قماش، للغسالة أو الغسيل بالإيد.",
+    "Soap nut shells in a cotton bag, for the machine or hand washing."
+   ]
+  },
+  {
+   "s": "glass-spray-bottle",
+   "c": "clean",
+   "n": [
+    "بخاخة إزاز للريفيل",
+    "Glass spray bottle for refills"
+   ],
+   "pr": 110,
+   "sd": 80,
+   "age": 26,
+   "stock": 30,
+   "tg": "بخاخة, ازاز, spray bottle",
+   "im": [
+    "pglassspray"
+   ],
+   "x": {
+    "world": "h",
+    "kind": "ctools",
+    "eco": [
+     "reuse",
+     "recy",
+     "plast"
+    ],
+    "plast": 5,
+    "vol": [
+     "500 مل",
+     "500 ml"
+    ],
+    "note": [
+     "املاها من أي ريفيل عندنا واكتب عليها اللي جواها.",
+     "Fill it from any of our refills and label what's inside."
+    ]
+   },
+   "d": [
+    "زجاجة إزاز غامقة ببخاخة، بتعيش معاك وتملاها من الريفيل.",
+    "A dark glass bottle with a trigger, to keep and refill."
+   ]
+  },
+  {
+   "s": "wooden-dish-brush",
+   "c": "tools",
+   "n": [
+    "فرشة أطباق خشب بشعر طبيعي",
+    "Wooden dish brush, natural bristles"
+   ],
+   "pr": 85,
+   "sd": 150,
+   "age": 58,
+   "stock": 45,
+   "tg": "فرشة اطباق, خشب, dish brush",
+   "im": [
+    "pdishbrush"
+   ],
+   "x": {
+    "world": "h",
+    "kind": "kitchen",
+    "eco": [
+     "plast",
+     "bio",
+     "reuse"
+    ],
+    "plast": 1,
+    "note": [
+     "لما الشعر يبوظ غيّر الراس بس، والإيد تفضل معاك.",
+     "When the bristles wear out change only the head; keep the handle."
+    ]
+   },
+   "d": [
+    "فرشة بإيد خشب وشعر نباتي، والراس بتتغير.",
+    "A wooden-handled brush with plant bristles and a replaceable head."
+   ]
+  },
+  {
+   "s": "beeswax-wraps",
+   "c": "tools",
+   "n": [
+    "لفائف شمع العسل (3 مقاسات)",
+    "Beeswax wraps (3 sizes)"
+   ],
+   "pr": 195,
+   "sd": 120,
+   "age": 36,
+   "stock": 30,
+   "tg": "لفائف, شمع عسل, wraps",
+   "im": [
+    "pwraps"
+   ],
+   "x": {
+    "world": "h",
+    "kind": "kitchen",
+    "eco": [
+     "plast",
+     "reuse",
+     "bio",
+     "nat"
+    ],
+    "plast": 10,
+    "use": [
+     "لفّ بيها الأكل أو غطّي بيها الطبق، ودفّيها بإيدك عشان تلزق.\nاغسلها بمية باردة وصابون خفيف.\nبعيد عن السخونية والفرن.",
+     "Wrap food or cover a bowl, warming it with your hands so it holds.\nWash in cold water with mild soap.\nKeep away from heat and the oven."
+    ],
+    "note": [
+     "بتعيش حوالي سنة مع الاستعمال.",
+     "Lasts about a year of use."
+    ]
+   },
+   "d": [
+    "قماش قطن متغطي بشمع عسل، بدل البلاستيك اللي بيلف الأكل.",
+    "Cotton coated with beeswax, instead of plastic food wrap."
+   ]
+  },
+  {
+   "s": "sponge-cloths",
+   "c": "tools",
+   "n": [
+    "فوط إسفنج بتتغسل (5 قطع)",
+    "Washable sponge cloths (5)"
+   ],
+   "pr": 150,
+   "sd": 140,
+   "age": 44,
+   "stock": 40,
+   "tg": "فوط, اسفنج, cloths",
+   "im": [
+    "pcloths"
+   ],
+   "x": {
+    "world": "h",
+    "kind": "ctools",
+    "eco": [
+     "reuse",
+     "bio",
+     "plast"
+    ],
+    "plast": 5,
+    "use": [
+     "بلّها وامسح بيها.\nبتتغسل في الغسالة على 60 درجة.",
+     "Wet it and wipe.\nMachine-washable at 60 degrees."
+    ]
+   },
+   "d": [
+    "فوط من السليلوز والقطن بتشرب المية وبتتغسل كتير.",
+    "Cellulose and cotton cloths that soak up water and wash many times."
+   ]
+  },
+  {
+   "s": "coconut-scrubbers",
+   "c": "tools",
+   "n": [
+    "ليفة جوز الهند للمواعين (3 قطع)",
+    "Coconut fibre scrubbers (3)"
+   ],
+   "pr": 75,
+   "sd": 100,
+   "age": 52,
+   "stock": 50,
+   "tg": "ليفة مواعين, جوز هند, scrubber",
+   "im": [
+    "pcoco"
+   ],
+   "x": {
+    "world": "h",
+    "kind": "kitchen",
+    "eco": [
+     "plast",
+     "bio",
+     "nat"
+    ],
+    "plast": 3
+   },
+   "d": [
+    "ليف من قشر جوز الهند للحلل والمواعين، بدل السلك والإسفنج البلاستيك.",
+    "Coconut husk fibre for pots and dishes, instead of plastic sponges."
+   ]
+  }
+ ],
+ "tiers": [
+  {
+   "n": [
+    "صابون وفرش أسنان بالكمية",
+    "Soap and toothbrushes by quantity"
+   ],
+   "p": [
+    "olive-oil-soap",
+    "bamboo-toothbrush"
+   ],
+   "t": [
+    [
+     3,
+     10
+    ],
+    [
+     6,
+     15
+    ]
+   ]
+  }
+ ],
+ "packs": [
+  {
+   "n": [
+    "روتين الصبح",
+    "Morning routine"
+   ],
+   "p": [
+    "gentle-cleanser",
+    "vitamin-c-serum",
+    "mineral-sunscreen"
+   ],
+   "price": 649
+  },
+  {
+   "n": [
+    "روتين البشرة الدهنية",
+    "Oily skin routine"
+   ],
+   "p": [
+    "gentle-cleanser",
+    "green-clay-mask",
+    "gel-moisturiser"
+   ],
+   "price": 449
+  },
+  {
+   "n": [
+    "مطبخ من غير بلاستيك",
+    "Plastic-free kitchen"
+   ],
+   "p": [
+    "wooden-dish-brush",
+    "beeswax-wraps",
+    "sponge-cloths"
+   ],
+   "price": 359
+  }
+ ],
+ "credits": {
+  "pcleanser": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pcleanser-2": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "ptoner": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pgel": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "prich": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pserum": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pspf": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pclay": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "plipstick": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "plipstick-2": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "plipstick-3": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "plipstick-4": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pblush": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pblush-2": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pblush-3": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pbalm": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pbalm-2": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pbalm-3": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pbrushes": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pshampoo": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "psoap": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "psoap-2": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "psoap-3": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "ploofah": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pcomb": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "poil": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pcleaner": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pcleaner-2": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pdish": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pdish-2": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pnuts": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pglassspray": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "ptoothbrush": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pdishbrush": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pwraps": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pcloths": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "pcoco": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "cskin": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "cmakeup": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "cbody": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "cclean": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "ctools": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "hhero": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "hmhero": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "hhero2": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed",
+  "hmhero2": "own drawing: a plain unlabelled packshot made for this sample store (C:/sellystore-work/naqaa-demo/draw.mjs), no licence needed"
+ }
+}

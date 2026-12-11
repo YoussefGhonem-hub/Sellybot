@@ -64,6 +64,9 @@ namespace RiwaqChat
             // «صيدلية الجيران»: a neighbourhood pharmacy for «شفاء»: OTC only (vitamins, skin, baby, first aid, devices, masks and gloves), no
             // prescription medicine; one item sold out with a same-ingredient alternative (CC0 photos + our own drawings, C:/sellystore-work/shefa-demo)
             new Kit { Key = "pharmacy", Slug = "demo-pharmacy", StoreSlug = "sellystore-demo-pharmacy", Email = "shopdemo-pharmacy@sellybot.online", Dir = "shopdemo-pharmacy", HashKey = "ShopDemoHashPharmacy" },
+            // «ورد وريحان»: a cosmetics, care and eco-home shop for «نقاء»: skin care, make-up in shades (a picture per shade), hair and body, natural
+            // cleaners with refills, plastic-free kitchen tools; one item sold out (our own drawings of plain unlabelled things, C:/sellystore-work/naqaa-demo)
+            new Kit { Key = "eco-beauty", Slug = "demo-beauty", StoreSlug = "sellystore-demo-beauty", Email = "shopdemo-beauty@sellybot.online", Dir = "shopdemo-eco-beauty", HashKey = "ShopDemoHashEcoBeauty" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 
