@@ -106,9 +106,10 @@ namespace RiwaqChat
         {
             var l = new List<StoreInfo>(); var norm = Offers.Norm(phone); if (string.IsNullOrEmpty(norm) || norm.Length < 9) return l;
             var ids = new List<int>();
-            using (var cmd = Db.Cmd(c, "SELECT Id, OwnerPhone FROM dbo.Stores WHERE IsAdmin=0 AND ParentId IS NULL AND Id<>@site AND OwnerPhone LIKE @tail ORDER BY CreatedAt DESC",
-                "@site", siteId, "@tail", "%" + norm.Substring(norm.Length - 9)))
-            using (var r = cmd.ExecuteReader()) while (r.Read()) if (Offers.Norm(r["OwnerPhone"] as string) == norm) ids.Add((int)r["Id"]);
+            var added = WaVerify.StoreIdsOf(c, norm);   // a number added to an account by a code (WaVerify.cs) counts as the owner's
+            using (var cmd = Db.Cmd(c, "SELECT Id, OwnerPhone FROM dbo.Stores WHERE IsAdmin=0 AND ParentId IS NULL AND Id<>@site AND (OwnerPhone LIKE @tail OR Id IN (SELECT StoreId FROM dbo.OwnerPhones WHERE Phone=@norm)) ORDER BY CreatedAt DESC",
+                "@site", siteId, "@tail", "%" + norm.Substring(norm.Length - 9), "@norm", norm))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) if (Offers.Norm(r["OwnerPhone"] as string) == norm || added.Contains((int)r["Id"])) ids.Add((int)r["Id"]);
             foreach (var id in ids) { var st = Db.StoreById(c, id); if (st != null) l.Add(st); }
             return l;
         }
@@ -192,8 +193,18 @@ namespace RiwaqChat
             List<StoreInfo> stores;
             using (var c = Db.Open()) stores = phone == null ? new List<StoreInfo>() : StoresOf(c, siteId, phone);
             if (stores.Count == 0)
+            {
+                // a number with no account: if his account is on another number, a code to that number adds this one (WaVerify.cs)
+                var norm = Offers.Norm(phone);
+                if (norm != null)
+                {
+                    using (var c = Db.Open()) WaVerify.Start(c, siteId, key, line, norm);
+                    return "الرقم ده مش متسجل عليه حساب في Sellybot، فمعرفتش أضيف «" + shown + "» لمتجر مين 🙏\nلو حسابك مسجّل برقم تاني: ابعتلي هنا *الرقم المسجّل* (أو *إيميل الحساب*)، وهبعت كود تأكيد عليه وأضيف رقمك ده على نفس الحساب، وبعدها ابعت الملف تاني." +
+                           "\nولو لسه ماعندكش حساب، ابعت «اعملي حساب» وأعملهولك هنا.";
+                }
                 return "الرقم ده مش متسجل عليه حساب في Sellybot، فمعرفتش أضيف «" + shown + "» لمتجر مين 🙏\nابعته من رقم الواتساب اللي سجّلت بيه، أو ارفعه من «🎓 علّم مساعدك» في لوحتك: " + DataLink +
                        "\nولو لسه ماعندكش حساب، ابعت «اعملي حساب» وأعملهولك هنا.";
+            }
             var st = stores[0];
             lock (b) { b.Store = st.Name; b.Stores = stores.Count; }
 
@@ -631,11 +642,18 @@ INSERT INTO dbo.OwnerFileAsks(SiteId, ChatId, Chat, Line, StoreId, FileName, Ext
                 Def = new Tool
                 {
                     Name = ToolName,
-                    Description = "يبعت للتاجر هنا على الواتساب ملف Excel جاهز لمنتجات «متجري» (فيه سطور مثال وصفحة بشرح كل عمود). التاجر يكتب منتجاته مكان سطور المثال ويبعت الملف هنا، والمنتجات بتترفع على متجره لوحدها من غير صور.",
+                    Description = "يبعت للتاجر هنا على الواتساب ملف Excel جاهز لمنتجات «متجري» (فيه سطور مثال وصفحة بشرح كل عمود). ماتستخدمهاش لو التاجر بيتكلم عن «مساعد متجري» أو «المساعد» أو ملفات للمساعد: ده «🎓 علّم مساعدك» مش «متجري». التاجر يكتب منتجاته مكان سطور المثال ويبعت الملف هنا، والمنتجات بتترفع على متجره لوحدها من غير صور.",
                     InputSchema = new InputSchema { Properties = new Dictionary<string, System.Text.Json.JsonElement>(), Required = new List<string>() },
                 },
-                Run = tu => SendExample(s.Id, chatKey, chat, line),
-                Prompt = "\n- التاجر اللي عنده حساب يقدر يبعت هنا أي ملف (Excel أو PDF أو Word أو CSV أو نص) فيه منتجاته وأسعاره والشحن والاسترجاع والأسئلة: السيستم بيستلمه وبيسأله الأول يعمل بيه إيه (1 يرفع المنتجات اللي فيه على «متجري» والمساعد يتعلّم منه برضه، أو 2 يضيفه لـ«🎓 علّم مساعدك» بس، اللي المساعد بتاعه بيرد منه)، وبعد ما يرد بيعمل ده وبيرد عليه بالنتيجة، وملفات كتير أو على فترات عادي. ماتقولش أبدًا إنك مش بتستقبل ملفات أو إنك مش بتقدر تفتحها، ولو قال إنه هيبعت ملفات قوله «ابعتها هنا». ماتقولش إن ملف اتضاف: السيستم هو اللي بيقول." +
+                Run = async tu =>
+                {
+                    // a number with no account has no «متجري» to fill: its way in is the code to the registered number (WaVerify.cs)
+                    var who = await MerchantState.Stores(s.Id, chatKey, line);
+                    if (who != null && who.Count == 0) return "الرقم ده مش متسجّل عليه حساب، فمفيش «متجري» يتملى. لو حسابه على رقم تاني استخدم أداة " + WaVerify.ToolName + "، ولو معندوش حساب استخدم start_signup.";
+                    return await SendExample(s.Id, chatKey, chat, line);
+                },
+                Prompt = "\n- انتبه للفرق: «مساعد متجري» أو «مساعد المتجر» أو «ملفات للمساعد» أو «داتا للمساعد» (حتى لو ذكر اسم متجره) معناه «🎓 علّم مساعدك»: المساعد اللي بيرد على زباينه، مش «متجري» (متجرنا اللي بنأجّره للتاجر). ماتبعتلوش ملف منتجات «متجري» ولا تردّ بكلام «متجري» غير لما يطلب صراحة إنه يرفع منتجات على متجره في Sellybot أو يعمل متجر. لو طلب يبعت ملفات للمساعد قوله يبعتها هنا ويختار 2 لما السيستم يسأله." +
+                         "\n- التاجر اللي عنده حساب يقدر يبعت هنا أي ملف (Excel أو PDF أو Word أو CSV أو نص) فيه منتجاته وأسعاره والشحن والاسترجاع والأسئلة: السيستم بيستلمه وبيسأله الأول يعمل بيه إيه (1 يرفع المنتجات اللي فيه على «متجري» والمساعد يتعلّم منه برضه، أو 2 يضيفه لـ«🎓 علّم مساعدك» بس، اللي المساعد بتاعه بيرد منه)، وبعد ما يرد بيعمل ده وبيرد عليه بالنتيجة، وملفات كتير أو على فترات عادي. ماتقولش أبدًا إنك مش بتستقبل ملفات أو إنك مش بتقدر تفتحها، ولو قال إنه هيبعت ملفات قوله «ابعتها هنا». ماتقولش إن ملف اتضاف: السيستم هو اللي بيقول." +
                          "\n- لو تاجر عايز يضيف منتجاته على «متجري» أو يرفع منتجات كتير مرة واحدة: لو عنده ملف بيها بأي شكل (Excel أو PDF أو Word، قايمة أسعار أو ملف من منصة تانية) يبعته هنا ويختار 1 لما السيستم يسأله، والمنتجات اللي ليها سعر مكتوب بتترفع على متجره. الملف الكبير (أكتر من حوالي 400 منتج) اللي مش على شكل ملف «متجري» مابيترفعش منه حاجة: السيستم بيبعتله ملف «متجري» الجاهز ينقل فيه منتجاته ويبعته مرة واحدة، فلو قالك إن منتجاته كتير ابعتله الملف الجاهز من الأول. «متجري» بيشيل لحد " + Shops.MaxProducts.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " منتج. لو ماعندوش ملف، استخدم أداة " + ToolName + " تبعتله ملف الإكسيل الجاهز، يملاه ويبعته هنا ويختار 1. الصور مش بتيجي من الملف: بعدها يبعت هنا صورة كل منتج ومعاها اسمه وانت تحطها بـ my_store_chat_photo (لو الأداة معاك)، أو يرفعها من صفحة المنتجات في الموقع (" + PicsLink + ")، ولحد ما يرفعها المنتج بيظهر بصورة مؤقتة، والمتجر مش بيتبعت للمراجعة من غيرها." +
                          "\n- صورة قايمة أسعار أو منيو فيها منتجات كتير مابتتحوّلش لمنتجات لوحدها: قوله يبعت الملف نفسه (Excel أو PDF أو Word) هنا، أو يكتبها في «✍️ اكتب نص جديد» في «🎓 علّم مساعدك» (" + DataLink + "). أما منتج واحد بصورته واسمه وسعره فتقدر تضيفه بأدوات my_store_ لو معاك.",
             };
