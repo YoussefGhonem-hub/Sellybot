@@ -2829,13 +2829,14 @@
         <button class="btn big" id="lBtn">دخول <span class="arr">←</span></button>
       </form>
 
-      <!-- «نسيت الباسورد؟»: the email -> a 6-digit code on the owner's WhatsApp -> a new password (api/app.ashx forgot / reset, StoreApp.cs) -->
+      <!-- «نسيت الباسورد؟»: the email or the owner's WhatsApp number -> a 6-digit code on that WhatsApp -> a new password
+           (api/app.ashx forgot / reset, StoreApp.cs: it says where the code went, «آخره 372», or why it didn't) -->
       <form id="forgotForm" hidden>
-        <p class="forgot-note" id="fNote">اكتب إيميل حسابك، وهنبعتلك كود على رقم الواتساب اللي سجّلت بيه.</p>
-        <label for="fEmail">الإيميل</label>
+        <p class="forgot-note" id="fNote">اكتب إيميل حسابك أو رقم الواتساب اللي سجّلت بيه، وهنبعتلك كود على الواتساب.</p>
+        <label for="fEmail">الإيميل أو رقم الواتساب</label>
         <div class="field">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
-          <input type="email" id="fEmail" class="ltr" required autocomplete="email" placeholder="you@store.com">
+          <input type="text" id="fEmail" class="ltr" required autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@store.com أو 01001234567">
         </div>
         <div id="fStep2" hidden>
           <label for="fCode">الكود اللي وصلك على الواتساب</label>
@@ -5659,8 +5660,8 @@
   $("sTakenIn").onclick = function () { takenToLogin(); $("lPass").focus(); };
   $("sTakenPw").onclick = function () { takenToLogin(); showForgot(true); };
 
-  // «نسيت الباسورد؟»: step 1 the email (a code goes to the owner's WhatsApp), step 2 the code + a new password -> signed in.
-  // The server answers step 1 the same whether the email has an account or not (StoreApp.Forgot).
+  // «نسيت الباسورد؟»: step 1 the email or the WhatsApp number (a code goes to the owner's WhatsApp), step 2 the code + a new password
+  // -> signed in. Step 1 says what happened (StoreApp.Forgot): no account with it (an error, step 1 stays), or «آخره 372».
   var fSent = false;
   function forgotStep(two) {
     fSent = two; $("fStep2").hidden = !two; $("fAgain").hidden = !two;
@@ -5672,11 +5673,11 @@
     $("authTitle").textContent = on ? "نسيت الباسورد؟ 🔑" : AUTH_TEXT.login[0];
     $("authSub").textContent = on ? "هنبعتلك كود على الواتساب وتعمل باسورد جديد" : AUTH_TEXT.login[1];
     setMsg("fMsg", ""); forgotStep(false);
-    if (on) { var v = $("lEmail").value.trim(); $("fEmail").value = v.indexOf("@") > 0 ? v : ""; $("fNote").textContent = "اكتب إيميل حسابك، وهنبعتلك كود على رقم الواتساب اللي سجّلت بيه."; $("fEmail").focus(); }
+    if (on) { var v = $("lEmail").value.trim(); $("fEmail").value = v.indexOf("@") > 0 ? v : ""; $("fNote").textContent = "اكتب إيميل حسابك أو رقم الواتساب اللي سجّلت بيه، وهنبعتلك كود على الواتساب."; $("fEmail").focus(); }
   }
   async function forgotSend() {
     var r = await api("api/app.ashx?action=forgot", { method: "POST", json: { email: $("fEmail").value } });
-    $("fNote").textContent = r.message || "لو الإيميل ده عليه حساب، هيوصلك كود على الواتساب."; forgotStep(true); $("fCode").focus();
+    $("fNote").textContent = r.message || "بعتنالك كود على الواتساب."; forgotStep(true); $("fCode").focus();
   }
   $("forgotBtn").onclick = function () { showForgot(true); };
   $("fBack").onclick = function () { showForgot(false); };

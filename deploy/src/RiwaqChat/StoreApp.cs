@@ -22,6 +22,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using System.Web;
 using System.Web.Hosting;
 using Newtonsoft.Json;
@@ -185,21 +186,57 @@ END";
         }
 
         // ---------- signed out ----------
-        // «نسيت الباسورد؟»: {email} -> a code on the owner's WhatsApp. The answer is the same whether the email has an account or not.
+        // «نسيت الباسورد؟»: {email} = the account's email OR the owner's WhatsApp number -> a 6-digit code on that WhatsApp.
+        // It says plainly what happened (2026-12-11: a new merchant asked twice, got no code, and the same «لو الإيميل ده عليه حساب...»
+        // in every case left him and us guessing): no account with it, an account that can't take a code, the code went to the number
+        // ending in 372, or it couldn't go. Whether an email has an account is no secret here: the sign-up already says «الإيميل ده عنده حساب».
+        // The number: the email may have been mistyped at sign-up, the number is where the code goes anyway (the newest account on it).
         public static void Forgot(HttpContext ctx, SqlConnection c, Dictionary<string, object> b, HttpResponse res)
         {
-            string ip = Web.Ip(ctx.Request), email = (Web.Str(b, "email", 200) ?? "").ToLowerInvariant();
-            if (!Web.ValidEmail(email)) { Web.Error(res, 400, "bad_email", "اكتب الإيميل اللي عملت بيه الحساب."); return; }
-            if (!Web.Allow("st-forgot-i:" + ip, 6, Hour) || !Web.Allow("st-forgot-e:" + email, 3, Hour)) { Web.Error(res, 429, "rate_limited", "طلبت أكواد كتير. استنى ساعة وجرّب تاني."); return; }
-            var s = Resettable(Db.StoreByEmail(c, email));
-            if (s != null) SendCode(c, s, ip);
-            var sellybot = SellybotSender(c);
-            string support = Billing.WhatsApp(c) ?? "", wa = Billing.WaNumber(support);
-            string msg = sellybot != null
-                ? "لو الإيميل ده عليه حساب، هيوصلك كود من 6 أرقام على رقم الواتساب اللي سجّلت بيه، من رقم Sellybot، خلال دقيقة. الكود صالح " + CodeMinutes + " دقيقة."
-                : "مش هنقدر نبعت الكود من رقم Sellybot دلوقتي. لو الإيميل ده عليه حساب ورقم واتساب متجرك مربوط عندنا، هيوصلك الكود منه على رقمك خلال دقيقة.";
-            if (support.Length > 0) msg += sellybot != null ? " لو ماوصلكش، كلّمنا على واتساب " + support + " ونساعدك." : " لو ماوصلكش، كلّمنا على واتساب " + support + " ونغيّرهولك.";
-            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "message", msg }, { "minutes", CodeMinutes }, { "support", wa } });
+            string ip = Web.Ip(ctx.Request), who = Who(b), support = Billing.WhatsApp(c) ?? "", wa = Billing.WaNumber(support);
+            string help = support.Length > 0 ? " كلّمنا على واتساب " + support + " ونغيّرهولك." : "";
+            if (who == null) { Web.Error(res, 400, "bad_who", "اكتب إيميل حسابك، أو رقم الواتساب اللي سجّلت بيه (مثلًا 01001234567)."); return; }
+            if (!Web.Allow("st-forgot-i:" + ip, 6, Hour) || !Web.Allow("st-forgot-e:" + who, 3, Hour)) { Web.Error(res, 429, "rate_limited", "طلبت أكواد كتير. استنى ساعة وجرّب تاني."); return; }
+            var found = Account(c, who);
+            if (found == null)
+            {
+                Web.Error(res, 404, "no_account", who.IndexOf('@') < 0
+                    ? "مفيش حساب على Sellybot بالرقم ده. اكتب إيميل حسابك بدله."
+                    : "مفيش حساب على Sellybot بالإيميل ده. راجعه حرف حرف، أو اكتب رقم الواتساب اللي سجّلت بيه بدله.");
+                return;
+            }
+            var s = Resettable(found);
+            if (s == null) { Web.Error(res, 409, "no_code", (string.IsNullOrEmpty(found.OwnerPhone) ? "الحساب ده مفيهوش رقم واتساب نبعتله عليه الكود." : "الحساب ده مابيتغيّرش باسورده بكود.") + help); return; }
+            bool ours; string end = Ending(s.OwnerPhone), why = SendCode(c, s, ip, out ours);
+            if (why != null) { Web.Error(res, 503, "not_sent", "ماقدرناش نبعت الكود على الواتساب اللي آخره " + end + " دلوقتي." + (help.Length > 0 ? help : " جرّب كمان شوية.")); return; }
+            string msg = "بعتنالك كود من 6 أرقام على الواتساب اللي آخره " + end + "، من " + (ours ? "رقم Sellybot" : "رقم واتساب متجرك") + "، وصالح " + CodeMinutes + " دقيقة."
+                + (support.Length > 0 ? " لو ده مش آخر رقمك، أو الكود ماوصلش خلال دقيقة، كلّمنا على واتساب " + support + " ونغيّرهولك." : "");
+            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "message", msg }, { "minutes", CodeMinutes }, { "support", wa }, { "ending", end } });
+        }
+
+        // {email} (or {phone}): a valid email in lower case, or a WhatsApp number as 20…, or null
+        static string Who(Dictionary<string, object> b)
+        {
+            var raw = (Web.Str(b, "email", 200) ?? Web.Str(b, "phone", 40) ?? "").Trim();
+            if (raw.IndexOf('@') >= 0) { raw = raw.ToLowerInvariant(); return Web.ValidEmail(raw) ? raw : null; }
+            return raw.Length == 0 ? null : Offers.Norm(raw);
+        }
+
+        // the account of an email, or the newest main account whose owner's WhatsApp is the number (one with a real password first)
+        static StoreInfo Account(SqlConnection c, string who)
+        {
+            if (who.IndexOf('@') >= 0) return Db.StoreByEmail(c, who);
+            string local = who.StartsWith("20", StringComparison.Ordinal) ? "0" + who.Substring(2) : who;   // a number kept as 010…
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 1 Id FROM dbo.Stores WHERE OwnerPhone IN (@a, @b) AND IsAdmin=0 AND ParentId IS NULL AND Slug<>@site
+                                         ORDER BY CASE WHEN PasswordHash LIKE 'pbkdf2$%' THEN 0 ELSE 1 END, CreatedAt DESC", "@a", who, "@b", local, "@site", SiteBot.Slug))
+                return cmd.ExecuteScalar() is int id ? Db.StoreById(c, id) : null;
+        }
+
+        // the number's last 3 digits: enough for the owner to know it, nothing for anyone else
+        static string Ending(string phone)
+        {
+            var d = new string((phone ?? "").Where(char.IsDigit).ToArray());
+            return d.Length > 3 ? d.Substring(d.Length - 3) : d;
         }
 
         // who can reset by code: a main store with a real password and the owner's WhatsApp; not Sellybot's own stores
@@ -226,7 +263,10 @@ END";
                 return BitConverter.ToString(h.ComputeHash(Encoding.UTF8.GetBytes(storeId + "|" + code))).Replace("-", "").ToLowerInvariant();
         }
 
-        static void SendCode(SqlConnection c, StoreInfo s, string ip)
+        // The code, and its WhatsApp at once (asked for by the owner: also at night). Waits for Wapilot's answer, up to 15 s, so the page
+        // can say whether it went: null = sent (or still going after 15 s), otherwise why not (kept in StoreCodes.Fail too).
+        // ours: from Sellybot's number (otherwise the store's own).
+        static string SendCode(SqlConnection c, StoreInfo s, string ip, out bool ours)
         {
             var rnd = new byte[4]; using (var g = RandomNumberGenerator.Create()) g.GetBytes(rnd);
             string code = (BitConverter.ToUInt32(rnd, 0) % 1000000).ToString("000000", CultureInfo.InvariantCulture); int id;
@@ -234,23 +274,24 @@ END";
                                          DELETE FROM dbo.StoreCodes WHERE StoreId=@s AND At < DATEADD(DAY, -7, SYSUTCDATETIME());
                                          INSERT INTO dbo.StoreCodes(StoreId, Hash, ExpiresAt, Ip) OUTPUT INSERTED.Id VALUES(@s, @h, DATEADD(MINUTE, @m, SYSUTCDATETIME()), @ip)",
                 "@s", s.Id, "@h", CodeHash(s.Id, code), "@m", CodeMinutes, "@ip", ip.Length > 64 ? ip.Substring(0, 64) : ip)) id = (int)cmd.ExecuteScalar();
-            int sid = s.Id; string to = s.OwnerPhone;
+            string to = s.OwnerPhone + "@c.us";
             string text = "كود تغيير باسورد حسابك على Sellybot (" + s.Name + "): *" + code + "*\nصالح " + CodeMinutes + " دقيقة. ماتديهوش لحد، وفريق Sellybot عمره ما هيطلبه منك.\nلو مش انت اللي طلبته، تجاهل الرسالة وباسوردك زي ما هو.";
-            // asked for by the owner themselves: it goes at once, also at night
-            HostingEnvironment.QueueBackgroundWorkItem(async ct =>
+            var sellybot = SellybotSender(c); var from = sellybot ?? CodeSender(c, s); ours = sellybot != null;
+            if (from == null) { Exec(c, "UPDATE dbo.StoreCodes SET Fail=@f WHERE Id=@i", "@f", WaNotify.NotLinked, "@i", id); return WaNotify.NotLinked; }
+            string token = WaAccount.Token(c, from), instance = from.WaInstance;
+            var send = Task.Run(async () =>
             {
-                try
-                {
-                    using (var c2 = Db.Open())
-                    {
-                        var from = CodeSender(c2, Db.StoreById(c2, sid)); string why = null;
-                        if (from == null) why = WaNotify.NotLinked;
-                        else try { await Wapilot.Send(WaAccount.Token(c2, from), from.WaInstance, to + "@c.us", text, "sb-owner-code-" + id); } catch (WaException ex) { why = ex.Message; }
-                        if (why != null) Exec(c2, "UPDATE dbo.StoreCodes SET Fail=@f WHERE Id=@i", "@f", why.Length > 200 ? why.Substring(0, 200) : why, "@i", id);
-                    }
-                }
-                catch (Exception ex) { Log.Error(ex); }
+                string why;
+                try { await Wapilot.Send(token, instance, to, text, "sb-owner-code-" + id); why = null; }
+                catch (WaException ex) { why = ex.Message; }
+                catch (Exception ex) { Log.Error(ex); why = ex.GetBaseException().Message; }
+                if (why != null)
+                    try { using (var c2 = Db.Open()) Exec(c2, "UPDATE dbo.StoreCodes SET Fail=@f WHERE Id=@i", "@f", why.Length > 200 ? why.Substring(0, 200) : why, "@i", id); }
+                    catch (Exception ex) { Log.Error(ex); }
+                return why;
             });
+            try { return send.Wait(TimeSpan.FromSeconds(15)) ? send.Result : null; }
+            catch (Exception ex) { Log.Error(ex); return "error"; }
         }
 
         static bool CheckCode(SqlConnection c, int storeId, string code)
@@ -265,14 +306,14 @@ END";
             return Exec(c, "UPDATE dbo.StoreCodes SET UsedAt=SYSUTCDATETIME() WHERE Id=@i AND UsedAt IS NULL", "@i", id) == 1;
         }
 
-        // {email, code, password[, device, platform, version]}: the new password, every old sign-in ends, and this one is signed in
-        // (the same answer as login, with ok and message)
+        // {email (or the WhatsApp number, as in forgot), code, password[, device, platform, version]}: the new password, every old sign-in
+        // ends, and this one is signed in (the same answer as login, with ok and message)
         public static void Reset(HttpContext ctx, SqlConnection c, Dictionary<string, object> b, HttpResponse res)
         {
-            string ip = Web.Ip(ctx.Request), email = (Web.Str(b, "email", 200) ?? "").ToLowerInvariant(), password = Web.Str(b, "password", 200) ?? "";
-            if (!Web.Allow("st-reset-i:" + ip, 15, TimeSpan.FromMinutes(15)) || !Web.Allow("st-reset-e:" + email, 10, Hour)) { Web.Error(res, 429, "rate_limited", "محاولات كتير. استنى شوية وجرّب تاني."); return; }
+            string ip = Web.Ip(ctx.Request), who = Who(b), password = Web.Str(b, "password", 200) ?? "";
+            if (!Web.Allow("st-reset-i:" + ip, 15, TimeSpan.FromMinutes(15)) || !Web.Allow("st-reset-e:" + (who ?? ""), 10, Hour)) { Web.Error(res, 429, "rate_limited", "محاولات كتير. استنى شوية وجرّب تاني."); return; }
             if (password.Length < 8) { Web.Error(res, 400, "weak_password", "الباسورد لازم يكون 8 حروف على الأقل."); return; }
-            var s = Web.ValidEmail(email) ? Resettable(Db.StoreByEmail(c, email)) : null;
+            var s = who != null ? Resettable(Account(c, who)) : null;
             if (s == null || !CheckCode(c, s.Id, Web.Str(b, "code", 20))) { Web.Error(res, 400, "bad_code", BadCode); return; }
             Exec(c, "UPDATE dbo.Stores SET PasswordHash=@h WHERE Id=@id", "@h", Web.HashPassword(password), "@id", s.Id);
             EndSessions(c, s, null);
