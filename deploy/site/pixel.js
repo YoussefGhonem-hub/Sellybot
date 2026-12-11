@@ -13,7 +13,9 @@
   if (!/^(www\.)?sellybot\.online$/.test(location.hostname)) { window.sbTrack = function () { }; return; }
   var me = document.currentScript;
   var quiet = !!(me && me.hasAttribute("data-quiet"));
-  var started = false;
+  // start.html starts the pixel itself in the first bytes of the page (the same loader, init and PageView, inline, window.__sbPV): this file
+  // then only gives it sbTrack, and does not count the visit again. Keep the ID and the host check above in step with that copy.
+  var started = !!window.__sbPV;
 
   function start(who) {
     if (started) return;
@@ -40,5 +42,5 @@
     } catch (e) { }
   };
 
-  if (!quiet) window.sbTrack("PageView");
+  if (!quiet && !window.__sbPV) window.sbTrack("PageView");
 })();

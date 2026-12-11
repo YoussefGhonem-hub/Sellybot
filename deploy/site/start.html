@@ -12,6 +12,23 @@
 <meta property="og:url" content="https://sellybot.online/">
 <link rel="canonical" href="https://sellybot.online/">
 <link rel="preconnect" href="https://connect.facebook.net"><!-- Meta's pixel (pixel.js): its connection is opened while the page is still arriving -->
+<!-- Meta Pixel for the ads, started HERE in the first bytes of the page (the same code as pixel.js, which sets window.__sbPV so it doesn't count the
+     visit a second time and only adds sbTrack for the later events). The visit used to be counted only after the whole page was parsed, and the parser
+     waited for offer.js: on a slow phone (Slow 4G, 4x CPU, the live site) the pixel started at 4.9 s and the first PageView left at 6.6 s, while the
+     ads counted about a third of their clicks with no page view (Facebook 35%, Instagram 28%). Keep the ID and the host check in step with pixel.js. -->
+<script>
+(function () {
+  if (!/^(www\.)?sellybot\.online$/.test(location.hostname)) return;   // only the real site: a copy on a computer or a test site adds nothing to the real pixel
+  window.__sbPV = 1;
+  !function (f, b, e, v, n, t, s) {
+    if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
+    if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = [];
+    t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s);
+  }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init', '2169409460277527'); fbq('track', 'PageView');
+})();
+</script>
+<link rel="preload" href="offer.js?v=1" as="script"><!-- offer.js is asked for at the end of the page; from here it is fetched while the page is still arriving -->
 <meta property="og:title" content="Sellybot · موظف المبيعات اللي مابينامش">
 <meta property="og:description" content="Sellybot بيرد على زباين متجرك في ثانية، 24 ساعة، على واتساب وماسنجر وإنستجرام وموقعك، من منتجاتك وأسعارك. بيشتغل مع Shopify و EasyOrders. جرّبه 7 أيام مجانًا.">
 <meta property="og:image" content="https://sellybot.online/og/sellybot-share.jpg">
@@ -262,6 +279,11 @@
   /* ---------- sections ---------- */
   .sec{padding:64px 0;position:relative}
   @media (min-width:900px){.sec{padding:96px 0}}
+  /* The sections under the first screen are laid out and painted only when they come near the screen. On a slow phone (4x CPU) the page's layout
+     took the main thread for seconds while it loaded, and Meta's pixel had to wait behind it: with this, the PageView leaves 0.6 to 1.2 s sooner and the
+     page is ready about a second and a half sooner (measured on a copy, same server delays). 900px is only a first guess at a section's height
+     until it has been shown once ("auto" then keeps its real height). */
+  .sec,footer{content-visibility:auto;contain-intrinsic-size:auto 900px}
   .head{text-align:center;max-width:680px;margin:0 auto 34px}
   .kicker{display:inline-block;font-size:13.5px;font-weight:700;color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,transparent);padding:5px 13px;border-radius:999px}
   h2{margin:12px 0 0;font-size:clamp(28px,7vw,44px);line-height:1.25;letter-spacing:-.3px;text-wrap:balance}
@@ -604,8 +626,8 @@
   :root[data-theme=dark] .ag-store{background:#000;border-color:#444}
   @media (max-width:720px){.app-gift{flex-wrap:wrap;gap:12px;margin:16px 14px 0;padding:13px}.app-gift .ag-t{flex-basis:calc(100% - 60px)}.app-gift .ag-btns{width:100%}.ag-store{flex:1;justify-content:center}}
 </style>
-<!-- Meta Pixel (Sellybot ads): see pixel.js -->
-<script src="pixel.js" defer></script><!-- deferred: it only counts the visit, so the page doesn't wait for it -->
+<!-- Meta Pixel (Sellybot ads): the visit is counted at the top of this page; pixel.js only adds sbTrack for the events after it (a WhatsApp tap, a new account) -->
+<script src="pixel.js" async></script>
 <script src="ref.js" defer></script>
 <!-- Who Sellybot is, for search engines and AI answers (schema.org). Prices aren't here: pricing.html adds them from api/plans.ashx. -->
 <script type="application/ld+json">
@@ -1016,7 +1038,7 @@
   </div>
 </footer>
 
-<script src="offer.js"></script><!-- «عرض الشهرين»: the popup, the strip and the card (offer.js) -->
+<script src="offer.js?v=1"></script><!-- «عرض الشهرين»: the popup, the strip and the card (offer.js); ci-deploy.ps1 stamps its ?v= -->
 <script>
 (function () {
   "use strict";

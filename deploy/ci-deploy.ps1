@@ -70,6 +70,16 @@ foreach ($f in Get-ChildItem $out -Recurse -Filter *.html) {
 }
 if ($ln -lt 5) { Remove-Item -Recurse -Force $out; Fail "Only $ln pages load sb-loader.js?v=... (every Sellybot page should)." }
 Say "OK  sb-loader.js stamped in $ln pages ($lfp)" Green
+# The offer's script (offer.js, kept a week too: it stops the landing page from going on, so it must come from Cloudflare): the same stamp, and no page
+# may load it without one (it would keep an old copy for a week).
+$ofp = (Get-FileHash -Algorithm SHA256 (Join-Path $out "offer.js")).Hash.Substring(0, 8).ToLower(); $on = 0
+foreach ($f in Get-ChildItem $out -Recurse -Filter *.html) {
+  $html = [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::UTF8); $new = [regex]::Replace($html, 'offer\.js\?v=[\w-]+', "offer.js?v=$ofp")
+  if ($new -ne $html) { [IO.File]::WriteAllText($f.FullName, $new, (New-Object Text.UTF8Encoding $false)); $on++ }
+  if ([regex]::IsMatch($new, 'src=["'']/?offer\.js["'']')) { Remove-Item -Recurse -Force $out; Fail "$($f.Name) loads offer.js without ?v=... (it is kept a week: write it as offer.js?v=1 and the deploy stamps it)." }
+}
+if ($on -lt 3) { Remove-Item -Recurse -Force $out; Fail "Only $on pages load offer.js?v=... (start, pricing and dashboard should)." }
+Say "OK  offer.js stamped in $on pages ($ofp)" Green
 # Sellybot's own confirm / prompt boxes (sb-dialog.js): the same, in the pages that ask something.
 $dfp = (Get-FileHash -Algorithm SHA256 (Join-Path $out "sb-dialog.js")).Hash.Substring(0, 8).ToLower(); $dn = 0
 foreach ($f in Get-ChildItem $out -Recurse -Filter *.html) {
