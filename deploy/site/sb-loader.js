@@ -42,6 +42,7 @@
     "@keyframes sbl-t{0%,25%{opacity:0;transform:scale(.3)}45%,62%{opacity:1;transform:none}88%,100%{opacity:0;transform:scale(.3)}}" +
     "@keyframes sbl-p{0%,100%{transform:scale(.82);opacity:.55}50%{transform:scale(1.06);opacity:1}}" +
     "@keyframes sbl-b{0%,100%{transform:none}50%{transform:translateY(-2px) rotate(-5deg)}}" +
+    "#sbl:not(.on) *{animation-play-state:paused!important}" +   // hidden, it must not keep drawing itself on every page
     "@media (prefers-reduced-motion:reduce){#sbl svg,#sbl .a,#sbl .b,#sbl .ta,#sbl .tb{animation:none;stroke-dashoffset:0;opacity:1}#sbl .sbl-g{animation-duration:2.6s}}";
   var MARK = '<svg viewBox="12 2 60 72" aria-hidden="true">' +
     '<path class="a" pathLength="1" d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15"/>' +
