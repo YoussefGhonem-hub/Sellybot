@@ -49,14 +49,18 @@
   })();
 </script>
 <!-- IBM Plex Sans Arabic from our own server (fonts/, kept a month; licence fonts/OFL.txt), not Google Fonts: the page no longer
-     waits on Google's servers before it shows (the SEO review, Lighthouse). The same block is on every public page. -->
+     waits on Google's servers before it shows (the SEO review, Lighthouse). The same block is on every public page.
+     Here, the ads' page, it is font-display:optional, not swap: with swap the first screen showed in the phone's own font and then
+     jumped when Plex came in (PageSpeed, 11 Dec: the text and «جرّب المساعد» under it moved, 0.30 of the page's 0.39 layout shift).
+     Now a first visit whose font isn't in by the first paint keeps the phone's font for that visit (nothing moves), and the next
+     visit has it from the cache. -->
 <link rel="preload" href="fonts/plex-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/plex-arabic-700.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:"IBM Plex Sans Arabic";font-weight:400;font-display:swap;src:url(fonts/plex-arabic-400.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
-@font-face{font-family:"IBM Plex Sans Arabic";font-weight:400;font-display:swap;src:url(fonts/plex-latin-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"IBM Plex Sans Arabic";font-weight:700;font-display:swap;src:url(fonts/plex-arabic-700.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
-@font-face{font-family:"IBM Plex Sans Arabic";font-weight:700;font-display:swap;src:url(fonts/plex-latin-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:400;font-display:optional;src:url(fonts/plex-arabic-400.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:400;font-display:optional;src:url(fonts/plex-latin-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:700;font-display:optional;src:url(fonts/plex-arabic-700.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:700;font-display:optional;src:url(fonts/plex-latin-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 </style>
 <style>
   :root{
@@ -542,6 +546,19 @@
   @keyframes waNudge{0%,84%,100%{transform:none}87%{transform:rotate(-16deg) scale(1.12)}90%{transform:rotate(14deg) scale(1.12)}93%{transform:rotate(-8deg)}96%{transform:rotate(4deg)}}
   @media (max-width:480px){.wa-fab{right:calc(max(20px,env(safe-area-inset-right)) + 70px);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 5px);width:50px;height:50px}.wa-fab svg{width:28px;height:28px}}
   @media (prefers-reduced-motion:reduce){.wa-fab,.wa-fab::before,.wa-fab svg{animation:none}}
+  /* «عرض الشهرين» strip (offer.js): its place is kept from the first paint, and the filled strip has exactly that height, so nothing
+     under it moves (PageSpeed, 11 Dec: it came 0.6–1.8 s after the paint and pushed the whole page 76px down, 0.085 of layout shift).
+     A phone: the offer on one line and «خد العرض» under it (76px); wider: one row (44px). */
+  #offerStrip.ofs-wait,#offerStrip.sbo-strip{display:block;box-sizing:border-box;height:44px;background:linear-gradient(100deg,#c93a0c,#f2561d 35%,#ff8a3d 65%,#ec4a6a)}
+  #offerStrip.sbo-strip{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;padding:0 16px;line-height:22px;white-space:nowrap;background-size:200% 100%}
+  #offerStrip.sbo-strip>span:not(.go){min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #offerStrip.sbo-strip .go{line-height:20px;flex:none}
+  @media (max-width:600px){
+    #offerStrip.ofs-wait,#offerStrip.sbo-strip{height:76px}
+    #offerStrip.sbo-strip{display:grid;grid-template-columns:16px minmax(0,max-content);grid-template-rows:22px 26px;gap:10px 8px;justify-content:center;align-content:center;padding:0 12px}
+    #offerStrip.sbo-strip .go{grid-column:1/-1;justify-self:center}
+  }
+  @media (max-width:359px){#offerStrip.sbo-strip{font-size:13px}}
   /* Sellybot's social accounts (footer) */
   .social{display:inline-flex;gap:8px;align-items:center}
   .social a{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);color:var(--muted);text-decoration:none;transition:color .15s,border-color .15s}
@@ -658,7 +675,9 @@
 <script src="sb-loader.js?v=1" async></script><!-- Sellybot's loader (sb-loader.js): async here, the first screen doesn't wait for it; it ends at data-sbl-wait -->
 <noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=2169409460277527&ev=PageView&noscript=1"></noscript>
 
-<a id="offerStrip" hidden></a><!-- «عرض الشهرين»: offer.js fills it once the plan comes in; it stays hidden when the admin hides the plan -->
+<a id="offerStrip" class="ofs-wait"></a><!-- «عرض الشهرين»: offer.js fills it once the plan comes in. Its place is kept from the first paint (.ofs-wait,
+     the strip's own height), so the page doesn't move down when it comes; it closes when the admin hides the plan (sb-ofs remembers that) -->
+<script>try { if (localStorage.getItem("sb-ofs") === "0") document.getElementById("offerStrip").className = ""; } catch (e) {}</script>
 <header class="nav" id="nav">
   <div class="wrap nav-in">
     <a class="logo" href="#top" aria-label="Sellybot">
@@ -926,7 +945,7 @@
         <div><h3>علّمه متجرك</h3><p>ارفع ملفاتك (PDF أو Word أو Excel) أو اكتب نص، أو اربط متجرك على Shopify أو EasyOrders والمنتجات تتسحب وتتحدث لوحدها.</p></div>
         <div class="sv" aria-hidden="true">
           <span class="chipf" style="--k:0">📄 الكتالوج PDF</span><span class="chipf" style="--k:1">📊 الأسعار Excel</span>
-          <span class="chipf" style="--k:2"><img src="logo-shopify.svg" alt="">Shopify</span><span class="chipf" style="--k:3"><img src="logo-easyorders.png" alt="">EasyOrders</span>
+          <span class="chipf" style="--k:2"><img src="logo-shopify.svg" alt="" width="16" height="16">Shopify</span><span class="chipf" style="--k:3"><img src="logo-easyorders.png" alt="" width="16" height="16">EasyOrders</span>
         </div>
       </div>
       <div class="step rv">
@@ -1390,7 +1409,13 @@
       .filter(function (x) { return x.v > amt; }).sort(function (a, b) { return a.v - b.v; })[0];
     $("agEx").textContent = p ? "مثلًا «" + p.n + "» تبقى بـ " + fmt(p.v - amt) + " ج.م بدل " + fmt(p.v) + "." : "";
   }
+  // the strip's kept place (.ofs-wait) closes when there is no offer; a strip already filled stays (a later error doesn't take it away)
+  function ofsClose(noOffer) {
+    var s = $("offerStrip"); if (s.className === "ofs-wait") { s.className = ""; s.hidden = true; }
+    if (noOffer) try { localStorage.setItem("sb-ofs", "0"); } catch (e) {}
+  }
   function plansFailed() {
+    ofsClose();
     $("plans").innerHTML = '<div class="pc" style="grid-column:1/-1;text-align:center;align-items:center;gap:12px"><b style="font-size:18px">الأسعار بتبدأ من باقة شهرية من غير عقود</b><a class="btn primary" href="pricing.html" style="width:auto">شوف الأسعار</a></div>';
   }
   fetch("api/plans.ashx", { credentials: "same-origin" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
@@ -1401,8 +1426,9 @@
     $("plans").innerHTML = (ofr ? planCard(ofr) : "") + freeCard(plans, d.trial) + rest.map(planCard).join("");
     if (ofr) {
       SBOffer.strip($("offerStrip"), ofr, "#pricing");
+      try { localStorage.removeItem("sb-ofs"); } catch (e) {}
       setTimeout(function () { SBOffer.popup(ofr, { href: "dashboard.html?signup=1", every: 12 }); }, 9000);
-    }
+    } else ofsClose(true);
     appGift(d);
     gateTags(plans, d.gates, d.trial);
     planDots();
