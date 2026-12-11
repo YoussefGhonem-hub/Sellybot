@@ -2954,6 +2954,10 @@
   setInterval(function () { if (!$("appView").hidden && document.visibilityState === "visible") { bellLoad(); clCount(); } }, 120000);
   document.addEventListener("click", function (e) { var b = e.target.closest("[data-go]"); if (b) { e.preventDefault(); if (b.closest(".bell-pop")) bellOpen(false); go(b.dataset.go); } });
   window.addEventListener("resize", moveInd);
+  // the highlight follows the menu's layout, not only clicks: a badge arrives on an item above (a count, a label that wraps to two lines) and
+  // everything under it moves down, so the highlight is measured again whenever the menu's size changes and when the fonts are in
+  if (window.ResizeObserver) { var niRaf = 0; new ResizeObserver(function () { cancelAnimationFrame(niRaf); niRaf = requestAnimationFrame(moveInd); }).observe($("nav")); }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveInd);
   $("menuBtn").onclick = function () { $("side").classList.add("open"); $("scrim").hidden = false; };
   function closeSide() { $("side").classList.remove("open"); $("scrim").hidden = true; }
   $("scrim").onclick = closeSide;
