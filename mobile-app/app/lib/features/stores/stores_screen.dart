@@ -396,7 +396,7 @@ class _StoreCard extends StatelessWidget {
         const SizedBox(height: 4),
         UsageBar(p.toDouble()),
         const SizedBox(height: 4),
-        Text('${pct(p)} من ${fmt(s.n('limitUsd'), 2)}\$', style: TextStyle(color: c.muted, fontSize: 12.5)),
+        Text(s.b('unlimited') ? 'بلا حد' : '${pct(p)} من ${fmt(s.n('limitUsd'), 2)}\$', style: TextStyle(color: c.muted, fontSize: 12.5)),
         const SizedBox(height: 8),
         Row(children: [
           Expanded(child: Text('${fmt(s.i('messages'))} رسالة · ${fmt(s.n('costEgp'), 2)} ج.م', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500))),

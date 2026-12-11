@@ -131,7 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 6),
                               UsageBar(_use(t).toDouble()),
                               const SizedBox(height: 4),
-                              Text('${fmt(t.i('messages'))} رسالة · ${fmt(t.n('costEgp'), 2)} ج.م · ${pct(_use(t))}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                              Text('${fmt(t.i('messages'))} رسالة · ${fmt(t.n('costEgp'), 2)} ج.م · ${t.b('unlimited') ? 'بلا حد' : pct(_use(t))}', style: TextStyle(color: s.muted, fontSize: 12.5)),
                             ]),
                           ),
                         ]),
@@ -188,7 +188,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  int _use(Json t) => t.i('msgLimit') > 0 ? pctOf(t.n('messages'), t.n('msgLimit')) : pctOf(t.n('used'), t.n('limit'));
+  int _use(Json t) => t.b('unlimited') ? 0 : t.i('msgLimit') > 0 ? pctOf(t.n('messages'), t.n('msgLimit')) : pctOf(t.n('used'), t.n('limit'));
 
   List<Widget> _kpis(BuildContext context, Json o) {
     final s = Sb.of(context);

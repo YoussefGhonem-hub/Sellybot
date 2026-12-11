@@ -1553,7 +1553,7 @@
   }
   function pct(used, limit) { return limit > 0 ? Math.min(100, Math.round(used * 100 / limit)) : (used > 0 ? 100 : 0); }
   // a store's share of this month: the free trial counts messages (msgLimit), a plan counts units
-  function usePct(s) { return s.msgLimit > 0 ? pct(s.messages, s.msgLimit) : pct(s.used, s.limit); }
+  function usePct(s) { return s.unlimited ? 0 : s.msgLimit > 0 ? pct(s.messages, s.msgLimit) : pct(s.used, s.limit); }
   function planPill(s) {
     if (onFree(s)) return '<span class="pill ok">🎁 المجانية · ' + fmt(daysLeft(s.trialEnds)) + ' يوم</span>';
     if (!s.plan) return s.isAdmin ? '<span class="pill" style="opacity:.75">حساب أدمن</span>' : '<span class="pill">بدون باقة</span>';
@@ -3008,7 +3008,7 @@
     $("topStores").innerHTML = o.topStores.length ? o.topStores.map(function (s) {
       var p = usePct(s);
       return '<div class="li"><div class="mini-av">' + esc(initial(s.name)) + '</div><div class="grow"><div class="ttl">' + esc(s.name) + '</div>' +
-        '<div class="ubar' + (p >= 85 ? " hot" : "") + '"><i data-w="' + p + '"></i></div><div class="meta">' + fmt(s.messages) + ' رسالة · ' + fmt(s.costEgp, 2) + ' ج.م · ' + p + '%</div></div></div>';
+        '<div class="ubar' + (p >= 85 ? " hot" : "") + '"><i data-w="' + p + '"></i></div><div class="meta">' + fmt(s.messages) + ' رسالة · ' + fmt(s.costEgp, 2) + ' ج.م · ' + (s.unlimited ? 'بلا حد' : p + '%') + '</div></div></div>';
     }).join("") : '<div class="empty"><span class="e-ic">🌱</span>لسه مفيش استهلاك الشهر ده</div>';
     growBars($("topStores"));
     $("recentSubs").innerHTML = o.recentSubs.length ? o.recentSubs.map(function (s) {
@@ -3407,7 +3407,7 @@
         '<td>' + planPill(s) + '</td>' +
         '<td>' + shopPill(s) + '</td>' +
         '<td>' + chPills(s) + '</td>' +
-        '<td><div class="ubar' + (p >= 85 ? " hot" : "") + '"><i data-w="' + p + '"></i></div><div class="hint">' + p + '% من ' + fmt(s.limitUsd, 2) + '$</div></td>' +
+        '<td><div class="ubar' + (p >= 85 ? " hot" : "") + '"><i data-w="' + p + '"></i></div><div class="hint">' + (s.unlimited ? 'بلا حد' : p + '% من ' + fmt(s.limitUsd, 2) + '$') + '</div></td>' +
         '<td>' + fmt(s.messages) + '</td><td>' + fmt(s.costEgp, 2) + ' ج.م</td>' +
         '<td>' + (s.status === "active" ? '<span class="pill ok">شغال</span>' : '<span class="pill err">موقوف</span>') + '</td>' +
         '<td class="hint">' + date(s.created) + '</td></tr>';
@@ -3469,7 +3469,7 @@
       // subscription
       '<div class="tabpane" data-p="sub">' +
         (s.plan ? '<div class="calc" style="margin:0 0 14px"><div class="r"><span>الباقة الحالية</span><b>' + esc(s.plan) + '</b></div><div class="r"><span>' + (s.planExpired ? "خلصت يوم" : "بتخلص يوم") + '</span><b>' + date(s.planEndsAt) + (s.planExpired ? "" : " (فاضل " + fmt(dl) + " يوم)") + '</b></div>' +
-          '<div class="r"><span>حد الاستهلاك الشهري</span><b>' + fmt(s.limitUsd, 2) + '$ في Claude</b></div>' +
+          '<div class="r"><span>حد الاستهلاك الشهري</span><b>' + (s.unlimited ? 'بلا حد (مساعد Sellybot نفسه)' : fmt(s.limitUsd, 2) + '$ في Claude') + '</b></div>' +
           // a lower plan waiting for the current one to end
           (s.next ? '<div class="r"><span>الباقة الجاية</span><b>⬇️ ' + esc(s.next.name) + ' · من ' + date(s.next.startsAt) + ' لحد ' + date(s.next.endsAt) +
             ' <button type="button" class="btn ghost sm" id="sbNextCancel">إلغاء التغيير</button></b></div>' : '') + '</div>'

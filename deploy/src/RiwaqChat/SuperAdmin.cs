@@ -795,8 +795,13 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
         }
 
         // Nothing left? Trial: its days are over or its FreeMessages are used. Plan: this month's units + top-ups (0 once it ended).
+        // Sellybot's own assistant (سيلّي, store «sellybot») has no monthly limit (the user, 2026-12-11: «الاكونت بتاعي ملهوش ليميت»);
+        // the sample stores are admin stores too but keep their 0 limit, so their chat stays off
+        public static bool Unlimited(string slug) { return string.Equals(slug, SiteBot.Slug, StringComparison.OrdinalIgnoreCase); }
+
         public static bool LimitReached(SqlConnection c, StoreInfo s)
         {
+            if (Unlimited(s.Slug)) return false;
             if (OnTrial(s)) return TrialEnded(c, s) || TrialUsed(c, s) >= FreeMessages(c);
             return Db.PlanUsage(c, s.Id).Messages >= PlanMsgLimit(c, s);
         }
@@ -1209,7 +1214,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                     top.Add(new Dictionary<string, object> {
                         { "id", r["Id"] }, { "name", r["Name"] }, { "slug", r["Slug"] }, { "plan", r["PlanName"] as string ?? "" }, { "messages", r["Messages"] },
                         { "used", Convert.ToInt64(r["W"]) }, { "limit", r["MonthlyTokenLimit"] }, { "costEgp", Math.Round(Billing.UsdForUnits(Convert.ToInt64(r["W"])) * rate, 2) },
-                        { "msgLimit", (bool)r["Trial"] ? free : 0 } });
+                        { "msgLimit", (bool)r["Trial"] ? free : 0 }, { "unlimited", Billing.Unlimited(r["Slug"] as string) } });
 
             var subs = new List<Dictionary<string, object>>();
             using (var cmd = Db.Cmd(c, "SELECT TOP 6 x.Id, x.PlanName, x.PaidEgp, x.CreatedAt, s.Name FROM dbo.Subscriptions x JOIN dbo.Stores s ON s.Id = x.StoreId ORDER BY x.CreatedAt DESC"))
@@ -1311,7 +1316,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
             return new Dictionary<string, object>
             {
                 { "id", r["Id"] }, { "slug", r["Slug"] }, { "name", r["Name"] }, { "email", r["OwnerEmail"] }, { "phone", r["OwnerPhone"] as string ?? "" }, { "status", r["Status"] }, { "paused", Pause.Json(r) }, { "isAdmin", r["IsAdmin"] },
-                { "limit", r["MonthlyTokenLimit"] }, { "limitUsd", Billing.UsdForUnits(Convert.ToInt64(r["MonthlyTokenLimit"])) },
+                { "limit", r["MonthlyTokenLimit"] }, { "limitUsd", Billing.UsdForUnits(Convert.ToInt64(r["MonthlyTokenLimit"])) }, { "unlimited", Billing.Unlimited(r["Slug"] as string) },
                 { "plan", hasPlan ? r["PlanName"] as string : null }, { "planId", hasPlan ? r["PlanId"] : null }, { "planEndsAt", ends.HasValue ? ends.Value.ToString("o") : "" },
                 { "planExpired", hasPlan && ends.HasValue && ends.Value < DateTime.UtcNow },
                 // free trial: its allowance is a number of messages, not units

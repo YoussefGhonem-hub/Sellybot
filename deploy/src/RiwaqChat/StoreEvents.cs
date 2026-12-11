@@ -484,6 +484,7 @@ IF OBJECT_ID('dbo.StockMarks') IS NULL
                     }
                     else
                     {
+                        if (Billing.Unlimited(s.Slug)) continue;   // سيلّي: no limit, no «رصيدك قرب يخلص»
                         int limit = Billing.PlanMsgLimit(c, s); if (limit <= 0) continue;
                         pct = Db.PlanUsage(c, s.Id).Messages * 100.0 / limit; key = "bal-" + Db.Month;
                     }

@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../ui/kit.dart';
 
 /// a store's share of this month: the free trial counts messages (msgLimit), a plan counts units (the web's usePct)
-int usePct(Json s) => s.i('msgLimit') > 0 ? pctOf(s.n('messages'), s.n('msgLimit')) : pctOf(s.n('used'), s.n('limit'));
+int usePct(Json s) => s.b('unlimited') ? 0 : s.i('msgLimit') > 0 ? pctOf(s.n('messages'), s.n('msgLimit')) : pctOf(s.n('used'), s.n('limit'));
 
 bool hasPlan(Json s) => s.s('plan').isNotEmpty;
 
