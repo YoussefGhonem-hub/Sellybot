@@ -310,19 +310,22 @@ namespace RiwaqChat
             if (octx != null) foreach (var t in ChatOrders.Tools(octx)) tools.Add(t);
             if (extra != null) foreach (var x in extra) tools.Add(x.Def);
             if (idx != null) tools.Add(SearchTool());
+            string own = ip != null && ip.StartsWith("wa:") ? WaChat.Digits(ip.Substring(3)) : null;   // WhatsApp: the customer's own number
             if (orderStore != null) tools.Add(new Tool
             {
                 Name = ShopifyAdmin.OrderToolName,
-                Description = "يجيب حالة أوردر الزبون من المتجر: اتشحن ولا لأ، حالة الدفع، شركة الشحن ولينك التتبع، ومعاد التوصيل المتوقع. " +
-                              "محتاج رقم الأوردر والإيميل أو رقم الموبايل اللي الطلب اتعمل بيه، وبيرجّع التفاصيل بس لو الاتنين مطابقين لنفس الأوردر.",
+                Description = "يجيب حالة أوردر الزبون من المتجر: اتشحن ولا لأ، حالة الدفع، شركة الشحن ولينك التتبع، ومعاد التوصيل المتوقع، ولينك متابعة الأوردر لو موجود. " +
+                              "برقم الأوردر والإيميل أو الموبايل اللي الطلب اتعمل بيه: التفاصيل واللينك بس لو الاتنين مطابقين لنفس الأوردر. " +
+                              "برقم الموبايل لوحده (من غير رقم أوردر): أرقام الأوردرات اللي اتعملت بيه وحالاتها بس." +
+                              (own != null ? " رقم واتساب الزبون معروف: من غير أي حاجة بيرجّع أوردراته هو بتفاصيلها ولينكاتها." : ""),
                 InputSchema = new InputSchema
                 {
                     Properties = new Dictionary<string, JsonElement>
                     {
-                        ["order_number"] = JsonSerializer.SerializeToElement(new { type = "string", description = "رقم الأوردر زي ما الزبون كتبه، مثلًا 1052 أو #1052." }),
+                        ["order_number"] = JsonSerializer.SerializeToElement(new { type = "string", description = "رقم الأوردر زي ما الزبون كتبه، مثلًا 1052 أو #1052، لو قاله." }),
                         ["contact"] = JsonSerializer.SerializeToElement(new { type = "string", description = "الإيميل أو رقم الموبايل اللي الزبون قال إنه طلب بيه، زي ما كتبه." }),
                     },
-                    Required = new List<string> { "order_number", "contact" },
+                    Required = new List<string>(),
                 },
             });
             var result = new LoopResult();
@@ -369,7 +372,7 @@ namespace RiwaqChat
                         }
                         else if (tu.Name == ShopifyAdmin.OrderToolName && orderStore != null)
                         {
-                            try { found = await OrderTracking.Lookup(orderStore, ip, Arg(tu, "order_number"), Arg(tu, "contact")); }
+                            try { found = await OrderTracking.Lookup(orderStore, ip, Arg(tu, "order_number"), Arg(tu, "contact"), own); }
                             catch (Exception ex) { Log.Error(ex); found = "مقدرناش نوصل لبيانات الأوردرات دلوقتي. اعتذر للزبون وانصحه يكلّم المتجر."; }
                         }
                         else found = "أداة غير معروفة.";

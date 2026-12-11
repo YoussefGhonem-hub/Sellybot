@@ -3,7 +3,8 @@
 //    itself), or the owner makes a Public API key (EasyOrders: Settings > Public API), pastes it here, and adds our webhook URL there.
 //  * Data: products, prices, options (variants) and stock become one data part (SourceType "easyorders"). It refreshes every few
 //    hours while the chat is used, and a little after every new order (the stock changed).
-//  * Order tracking in the chat (the lookup_order tool): the order number is EasyOrders' short id; details only when the phone matches.
+//  * Order tracking in the chat (the lookup_order tool): the order number is EasyOrders' short id; details only when the phone matches,
+//    with the order's invoice page and the parcel's tracking link when Sellybot has them. The phone alone: «زبايني»'s copy (OrdersByPhone).
 //  * Order confirmation on WhatsApp (EoConfirm below): a new order -> a message from the store's number; 1 sets the order to
 //    "confirmed", 2 to "canceled" (only while it is still pending or confirmed).
 // EasyOrders has no API to create orders, so there is no ordering from the chat here.
@@ -502,8 +503,29 @@ namespace RiwaqChat
             if (items.Count > 0) sb.Append("\n- المنتجات: ").Append(string.Join("، ", items));
             var total = Num(o, "total_cost");
             if (total != null) sb.Append("\n- الإجمالي: ").Append(Money(total, null)).Append(Num(o, "shipping_cost") > 0 ? " (منه " + Money(Num(o, "shipping_cost"), null) + " شحن)" : "");
-            sb.Append("\nقول للزبون الحالة دي بكلام بسيط. ماتذكرش العنوان ولا أي حاجة مش مكتوبة هنا.");
+            sb.Append(OrderTracking.Links(s.Id, "eo", Str(o, "id")));
+            sb.Append("\nقول للزبون الحالة دي بكلام بسيط، ولو فيه لينك ابعته زي ما هو. ماتذكرش العنوان ولا أي حاجة مش مكتوبة هنا.");
             return sb.ToString();
+        }
+
+        // the phone alone: EasyOrders has no list of orders, so the ones «زبايني» got from its webhooks, each read again for its status
+        public static async Task<List<OrderTracking.Found>> OrdersByPhone(StoreInfo s, string phone)
+        {
+            var k = For(s); var list = new List<OrderTracking.Found>(); string p = Offers.Norm(phone);
+            if (k == null || string.IsNullOrEmpty(p)) return list;
+            var rows = new List<Tuple<string, string, string, DateTime>>();
+            using (var c = Db.Open())
+            using (var cmd = Db.Cmd(c, "SELECT TOP 5 OrderId, OrderName, Status, OrderedAt FROM dbo.CrmOrders WHERE StoreId=@s AND Source='eo' AND Gone=0 AND Phone=@p ORDER BY OrderedAt DESC", "@s", s.Id, "@p", p))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) rows.Add(Tuple.Create((string)r[0], r[1] as string ?? "", (string)r[2], DateTime.SpecifyKind((DateTime)r[3], DateTimeKind.Utc)));
+            foreach (var x in rows)
+            {
+                string st = OrderTracking.CrmStatus(x.Item3), no = x.Item2;
+                try { var o = await GetOrder(k, x.Item1); if (o.ValueKind == JsonValueKind.Object && !string.IsNullOrEmpty(Str(o, "status"))) { st = StatusText(Str(o, "status")); if (!string.IsNullOrEmpty(Str(o, "short_id"))) no = "#" + Str(o, "short_id"); } }
+                catch (EoException ex) { if (ex.NotFound) continue; }   // gone from EasyOrders: not said; any other failure: «زبايني»'s status
+                if (no.Length == 0) continue;
+                list.Add(new OrderTracking.Found { Sys = "eo", No = no, Status = st, At = x.Item4 });
+            }
+            return list;
         }
 
         public static string StatusText(string v)
@@ -681,23 +703,107 @@ namespace RiwaqChat
         public static bool On(StoreInfo s) { return ShopifyOn(s) || EasyOrders.TrackingOn(s) || WooCommerce.TrackingOn(s); }
         // More than one linked (the "bothstores" plan): each in turn while the last said "no such order". Only the first look
         // counts against the customer's attempts, so one question is one attempt.
-        public static async Task<string> Lookup(StoreInfo s, string ip, string orderNumber, string contact)
+        // own: the customer's own number when the channel knows it (WhatsApp), else null. No order number (the user, 2026-12-11):
+        // the orders made with the phone (ByPhone).
+        public static async Task<string> Lookup(StoreInfo s, string ip, string orderNumber, string contact, string own = null)
         {
+            string want = (contact ?? "").Trim();
+            if (want.Length == 0 && own != null) want = own;   // WhatsApp: the chat is the customer's own number
+            if (Regex.Replace(ShopifyAdmin.ToLatinDigits(orderNumber ?? ""), @"[^\p{L}\p{N}]", "").Length == 0) return await ByPhone(s, ip, want, own);
             string r = null; bool counted = false;
             if (ShopifyOn(s))
             {
-                r = await ShopifyAdmin.LookupOrder(s, ip, orderNumber, contact); counted = true;
+                r = await ShopifyAdmin.LookupOrder(s, ip, orderNumber, want); counted = true;
                 if (r == null || !r.StartsWith(NoMatchStart, StringComparison.Ordinal)) return r;
             }
             if (EasyOrders.TrackingOn(s))
             {
-                r = await EasyOrders.LookupOrder(s, ip, orderNumber, contact, !counted); counted = true;
+                r = await EasyOrders.LookupOrder(s, ip, orderNumber, want, !counted); counted = true;
                 if (r == null || !r.StartsWith(NoMatchStart, StringComparison.Ordinal)) return r;
             }
-            if (WooCommerce.TrackingOn(s)) return await WooCommerce.LookupOrder(s, ip, orderNumber, contact, !counted);
-            return r ?? await EasyOrders.LookupOrder(s, ip, orderNumber, contact);   // none on: its "not available here" answer
+            if (WooCommerce.TrackingOn(s)) return await WooCommerce.LookupOrder(s, ip, orderNumber, want, !counted);
+            return r ?? await EasyOrders.LookupOrder(s, ip, orderNumber, want);   // none on: its "not available here" answer
         }
         const string NoMatchStart = "البيانات دي مش مطابقة";   // how both lookups begin their "no such order" answer
+        // «زبايني»'s status of an order, in the customer's words
+        public static string CrmStatus(string v) { return v == "shipped" ? "اتشحن" : v == "delivered" ? "اتسلّم" : v == "returned" ? "رجع" : v == "cancelled" ? "اتلغى" : "لسه ماتشحنش"; }
+
+        // one order found by its phone: only what may be said to anyone who knows that number
+        public class Found { public string Sys, No, Status, Carrier; public DateTime? At; }
+
+        // The phone alone. On the customer's own WhatsApp number: their last 3 orders in full, with their links. Any other number: the
+        // order numbers, dates and statuses only (no products, totals, names, addresses or links: anyone can type a phone number);
+        // the details come with the order number. Shopify: the last 100 orders read and matched here (its orders search has no phone
+        // filter, and the customers one needs read_customers, which the owners' apps don't ask for). WooCommerce: its orders search
+        // (billing / shipping phone), then the last 50. EasyOrders: its API has no list of orders, so «زبايني»'s copy (dbo.CrmOrders,
+        // every order its webhooks brought since the store was linked), each read again for its status.
+        static async Task<string> ByPhone(StoreInfo s, string ip, string phone, string own)
+        {
+            string d = Regex.Replace(ShopifyAdmin.ToLatinDigits(phone ?? ""), @"\D", "");
+            if ((phone ?? "").Contains("@") || d.Length < 8 || d.Length > 15) return "محتاج رقم الموبايل اللي الزبون طلب بيه، أو رقم الأوردر. اسأله عن واحد منهم بس.";
+            var blocked = ShopifyAdmin.LookupBlocked(s.Id, ip);
+            if (blocked != null) return blocked;
+            bool mine = own != null && ShopifyAdmin.ContactMatches(d, null, new[] { own });
+            var found = new List<Found>(); bool failed = false;
+            Func<Func<Task<List<Found>>>, Task> one = async f => { try { found.AddRange(await f() ?? new List<Found>()); } catch (Exception ex) { Log.Error(ex); failed = true; } };
+            if (ShopifyOn(s)) await one(() => ShopifyAdmin.OrdersByPhone(s, d));
+            if (EasyOrders.TrackingOn(s)) await one(() => EasyOrders.OrdersByPhone(s, d));
+            if (WooCommerce.TrackingOn(s)) await one(() => WooCommerce.OrdersByPhone(s, d));
+            found = found.OrderByDescending(f => f.At ?? DateTime.MinValue).Take(5).ToList();
+            string local = d.Length == 12 && d.StartsWith("20") ? "0" + d.Substring(2) : d;
+            if (found.Count == 0)
+                return failed ? "مقدرناش نوصل لبيانات الأوردرات دلوقتي. اعتذر للزبون واطلب منه رقم الأوردر، أو يجرّب كمان شوية."
+                    : "دوّرت فعلًا: مالقيتش أوردرات بالرقم " + local + " في المتجر ده. قول للزبون كده، واسأله لو طلب برقم موبايل تاني، أو يبعت رقم الأوردر.";
+            if (mine)
+            {
+                var parts = new List<string>();
+                foreach (var f in found.Take(3))
+                {
+                    string t = f.Sys == "shopify" ? await ShopifyAdmin.LookupOrder(s, ip, f.No, d, false) : f.Sys == "eo" ? await EasyOrders.LookupOrder(s, ip, f.No, d, false) : await WooCommerce.LookupOrder(s, ip, f.No, d, false);
+                    if (t != null && t.StartsWith("البيانات مطابقة", StringComparison.Ordinal)) parts.Add(t);
+                }
+                if (parts.Count > 0) return "دي أوردرات الزبون (رقم الواتساب بتاعه):\n\n" + string.Join("\n\n", parts);
+            }
+            var sb = new StringBuilder("لقيت ").Append(found.Count).Append(found.Count == 1 ? " أوردر" : " أوردرات").Append(" بالرقم ده (الأحدث الأول):");
+            foreach (var f in found)
+            {
+                sb.Append("\n- أوردر ").Append(f.No).Append(": ").Append(f.Status);
+                if (!string.IsNullOrEmpty(f.Carrier)) sb.Append(" مع ").Append(f.Carrier);
+                if (f.At.HasValue) sb.Append("، اتعمل يوم ").Append(f.At.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            }
+            return sb.Append("\nده كل اللي ينفع يتقال من رقم الموبايل لوحده: قول للزبون أرقام الأوردرات وحالاتها دي بس، من غير منتجات ولا مبالغ ولا عناوين. لو عايز تفاصيل أوردر أو لينك متابعته يقولك رقم الأوردر، وتنادي الأداة برقم الأوردر ومعاه نفس الموبايل.").ToString();
+        }
+
+        // EasyOrders / WooCommerce: the links Sellybot has for a verified order: its invoice page (ExtInvoices, made at the «اتأكد»
+        // reply) and the shipping company's tracking page («🚚 شركات الشحن», dbo.Shipments). Nothing is made up: no row, no line.
+        internal static string Links(int storeId, string src, string orderId)
+        {
+            if (string.IsNullOrEmpty(orderId)) return "";
+            var sb = new StringBuilder();
+            try
+            {
+                using (var c = Db.Open())
+                {
+                    ExtInvoices.Ensure(c);
+                    using (var cmd = Db.Cmd(c, "SELECT Token FROM dbo.ExtInvoices WHERE StoreId=@s AND Src=@x AND OrderId=@o", "@s", storeId, "@x", src, "@o", orderId))
+                    { var t = cmd.ExecuteScalar() as string; if (t != null) sb.Append("\n- لينك المتابعة (صفحة الأوردر وفاتورته): ").Append(Invoices.Base).Append("?x=").Append(t.Trim()); }
+                    try
+                    {
+                        using (var cmd = Db.Cmd(c, "SELECT TOP 1 Company, Tracking FROM dbo.Shipments WHERE StoreId=@s AND Source=@x AND OrderId=@o AND Tracking IS NOT NULL AND Tracking<>'' ORDER BY Id DESC", "@s", storeId, "@x", src, "@o", orderId))
+                        using (var r = cmd.ExecuteReader())
+                            if (r.Read())
+                            {
+                                string co = (string)r[0], tr = (string)r[1]; var k = Carriers.Of(co); string url = ShopShipBack.TrackUrl(co, tr);
+                                sb.Append("\n- شركة الشحن: ").Append(k == null ? co : k.Name).Append("، رقم التتبع: ").Append(tr);
+                                if (url != null) sb.Append("، لينك تتبع الشحنة: ").Append(url);
+                            }
+                    }
+                    catch (SqlException) { }   // «شركات الشحن» never set up on this server
+                }
+            }
+            catch (Exception ex) { Log.Error(ex); }
+            return sb.ToString();
+        }
     }
 
     // ---------- order confirmation on WhatsApp (EasyOrders) ----------

@@ -4,7 +4,9 @@
 //    webhooks ourselves. Or the owner makes a key by hand (WooCommerce > Settings > Advanced > REST API) and pastes both halves.
 //  * Data: products, prices, options (variations), stock and the shipping zones' prices become one data part (SourceType
 //    "woocommerce"). It refreshes on every product webhook, a little after every new order, and every few hours while the chat is used.
-//  * Order tracking in the chat (lookup_order): the order number WooCommerce shows; details only when the phone / email matches.
+//  * Order tracking in the chat (lookup_order): the order number WooCommerce shows; details only when the phone / email matches, with the
+//    invoice page and the parcel's tracking link when Sellybot has them (WooCommerce's own «view order» page needs the customer's login,
+//    so it is never sent). The phone alone: OrdersByPhone (numbers and statuses only).
 //  * Order confirmation on WhatsApp (WooConfirm below): 1 = a note on the order; 2 = the order is cancelled (WooCommerce puts the
 //    stock back itself).
 //  * The delivery-day message: WooCommerce has no "out for delivery" of its own, so the owner picks which of the store's statuses
@@ -706,8 +708,27 @@ namespace RiwaqChat
             string cur = CurText(Str(o, "currency"));
             var total = Num(o, "total");
             if (total != null) sb.Append("\n- الإجمالي: ").Append(Money(total, cur)).Append(Num(o, "shipping_total") > 0 ? " (منه " + Money(Num(o, "shipping_total"), cur) + " شحن)" : "");
-            sb.Append("\nقول للزبون الحالة دي بكلام بسيط. ماتذكرش العنوان ولا أي حاجة مش مكتوبة هنا.");
+            sb.Append(OrderTracking.Links(s.Id, Src, Str(o, "id")));
+            sb.Append("\nقول للزبون الحالة دي بكلام بسيط، ولو فيه لينك ابعته زي ما هو. ماتذكرش العنوان ولا أي حاجة مش مكتوبة هنا.");
             return sb.ToString();
+        }
+
+        // the phone alone: WooCommerce's order search (it reads the billing / shipping address, phone included), checked here digit by
+        // digit; nothing there (a phone typed with spaces), the last 50 orders
+        public static async Task<List<OrderTracking.Found>> OrdersByPhone(StoreInfo s, string phone)
+        {
+            var k = For(s); var list = new List<OrderTracking.Found>();
+            if (k == null) return list;
+            string d = Regex.Replace(phone ?? "", @"\D", ""); string tail = d.Length > 9 ? d.Substring(d.Length - 9) : d;
+            Func<JsonElement, bool> his = o => { JsonElement b, sh; o.TryGetProperty("billing", out b); o.TryGetProperty("shipping", out sh); return Str(o, "status") != "checkout-draft" && ShopifyAdmin.ContactMatches(d, null, new[] { Str(b, "phone"), Str(sh, "phone") }); };
+            var hits = Items((await Call(k, HttpMethod.Get, "/orders?per_page=20&orderby=date&order=desc&search=" + Uri.EscapeDataString(tail))).Root).Where(his).ToList();
+            if (hits.Count == 0) hits = Items((await Call(k, HttpMethod.Get, "/orders?per_page=50&orderby=date&order=desc")).Root).Where(his).ToList();
+            foreach (var o in hits.Take(5))
+            {
+                DateTime at; bool has = DateTime.TryParse(Str(o, "date_created_gmt") ?? Str(o, "date_created") ?? "", CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out at);
+                list.Add(new OrderTracking.Found { Sys = Src, No = "#" + (Str(o, "number") ?? Str(o, "id")), Status = StatusText(Str(o, "status")), At = has ? at : (DateTime?)null });
+            }
+            return list;
         }
 
         // the number the customer saw: usually the order's id; with an order-number plugin it isn't, so search

@@ -48,7 +48,7 @@ namespace RiwaqChat
         static int UnsureWait { get { int v; return int.TryParse(Web.Setting("CarrierUnsureSec"), out v) && v >= 0 ? v : 60; } }
         static readonly Dictionary<string, string> Track = new Dictionary<string, string> { { "bosta", "https://bosta.co/ar-eg/tracking-shipments?shipment-number={0}" }, { "shipblu", "https://go.shipblu.com/en/{0}" } };
         // the company's own tracking page (their sites read the number from these links; web.config BostaTrackUrl / ShipBluTrackUrl may change them)
-        static string TrackUrl(string co, string t) { string f; if (!Track.TryGetValue(co, out f)) return null; f = Web.Setting(co == "bosta" ? "BostaTrackUrl" : "ShipBluTrackUrl", f); return string.Format(CultureInfo.InvariantCulture, f, Uri.EscapeDataString(t ?? "")); }
+        internal static string TrackUrl(string co, string t) { string f; if (!Track.TryGetValue(co, out f)) return null; f = Web.Setting(co == "bosta" ? "BostaTrackUrl" : "ShipBluTrackUrl", f); return string.Format(CultureInfo.InvariantCulture, f, Uri.EscapeDataString(t ?? "")); }
         static string Kinds(string k) { return k == "exchange" ? "الاستبدال" : "المرتجع"; }
 
         // ---------- in the returns list (ShopReturns.List): each request's pickup, and what can be done ----------

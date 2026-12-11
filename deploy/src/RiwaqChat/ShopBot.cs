@@ -71,7 +71,9 @@ namespace RiwaqChat
             sb.Append("إزاي تستخدمه:\n")
               .Append("- السعر والمقاسات والألوان والكمية والعروض من أداة ").Append(TProducts).Append(" بس. استخدمها قبل ما ترد على أي سؤال عن منتج، حتى لو رديت عليه قبل كده، لأن السعر والكمية بيتغيّروا.\n")
               .Append("- سعر الشحن ومدة التوصيل والعروض والأكواد والسياسات والتواصل من أداة ").Append(TInfo).Append(".\n")
-              .Append("- حالة الطلب من أداة ").Append(TOrder).Append(phone != null ? "، ورقم الزبون معروف من الواتساب." : "، ومحتاجة رقم الطلب ورقم الموبايل اللي طلب بيه.").Append(" ماتخمّنش حالة طلب أبدًا، وماتقولش بيانات حد تاني.\n")
+              .Append("- حالة الطلب من أداة ").Append(TOrder).Append(phone != null ? "، ورقم الزبون معروف من الواتساب: نادي الأداة على طول من غير ما تسأله، وهي بترجّع طلباته وتفاصيلها ولينك متابعة كل طلب. لو قال إنه طلب برقم موبايل تاني ابعته في phone."
+                : "، ومحتاجة رقم الموبايل اللي طلب بيه أو رقم الطلب: اسأله عن واحد بس (الأسهل رقم الموبايل)، مش الاتنين مع بعض. برقم الموبايل لوحده بترجّع أرقام طلباته وحالاتها بس، وبرقم الطلب مع الموبايل بترجّع التفاصيل ولينك المتابعة.")
+              .Append(" لما الأداة ترجّع «لينك المتابعة» ابعته للزبون زي ما هو. ماتقولش إن الرقم مالوش طلبات غير لما الأداة نفسها تقول كده. ماتخمّنش حالة طلب أبدًا، وماتقولش بيانات حد تاني.\n")
               .Append("- لما ترشّح منتج ابعت لينكه زي ما الأداة رجّعته.").Append(show != null ? " عشان الزبون يشوفه ويستفسر عنه.\n" : ShopChatOrder.On(c, s, sh) ? "\n" + ShopChatOrder.Prompt(phone) : " والزبون يدوس عليه ويطلب. الطلب بيتعمل من صفحة المنتج في المتجر، مش من الشات: ماتاخدش اسم أو عنوان كأنك بتسجّل طلب.\n")
               .Append("- لو الزبون اختار منتج والأداة رجّعت «بيكمّله»، اعرض عليه منتج واحد منها مرة واحدة بس، من غير إلحاح.\n")
               .Append("- لو سأل على مقاسه: اقرا دليل المقاسات من الأداة برقم المنتج، واسأله عن المقاسات المكتوبة فيه (زي الطول والوزن)، ورشّح من الدليل بس. لو مفيش دليل قول إنك مش متأكد.\n")
@@ -152,8 +154,9 @@ namespace RiwaqChat
                 Def = new Tool
                 {
                     Name = TOrder,
-                    Description = "حالة طلب الزبون من المتجر." + (phone != null ? " من غير رقم طلب بيرجّع آخر طلبات الزبون ده." : " محتاج رقم الطلب ورقم الموبايل اللي الطلب اتعمل بيه، وبيرجّع التفاصيل لو الاتنين مطابقين بس."),
-                    InputSchema = new InputSchema { Properties = new Dictionary<string, JsonElement> { ["order_number"] = J(new { type = "string", description = "رقم الطلب زي 1042." }), ["phone"] = J(new { type = "string", description = "رقم الموبايل اللي الزبون قال إنه طلب بيه." }) }, Required = phone != null ? new List<string>() : new List<string> { "order_number", "phone" } }
+                    Description = "حالة طلب الزبون من المتجر ولينك متابعته." + (phone != null ? " من غير أي حاجة بيرجّع آخر طلبات الزبون ده (رقمه معروف) بتفاصيلها ولينكاتها." : "")
+                        + " برقم الموبايل لوحده (من غير رقم طلب) بيرجّع أرقام الطلبات اللي اتعملت بيه وحالاتها بس. برقم الطلب مع الموبايل اللي الطلب اتعمل بيه بيرجّع التفاصيل ولينك المتابعة لو الاتنين مطابقين.",
+                    InputSchema = new InputSchema { Properties = new Dictionary<string, JsonElement> { ["order_number"] = J(new { type = "string", description = "رقم الطلب زي 1042، لو الزبون قاله." }), ["phone"] = J(new { type = "string", description = "رقم الموبايل اللي الزبون قال إنه طلب بيه." }) }, Required = new List<string>() }
                 },
                 Run = tu => Task.FromResult(with((c, s, sh, d) => OrderOf(c, sh, Arg(tu, "order_number"), phone, Arg(tu, "phone"), ip))),
                 Prompt = null
@@ -291,17 +294,45 @@ namespace RiwaqChat
         static string OrderOf(SqlConnection c, Shop sh, string number, string own, string said, string ip)
         {
             int no; int.TryParse(Regex.Replace(ShopJson.Digits(number ?? ""), @"\D", ""), out no);
-            if (own != null)
+            var phone = ShopOrders.Mobile(said); string mine = own == null ? null : Offers.Norm(own) ?? own;
+            // the customer's own number (WhatsApp): their orders in full, each with its follow-up link
+            if (mine != null && (phone == null || phone == mine))
             {
-                var ids = new List<long>(); using (var cmd = Db.Cmd(c, "SELECT TOP 3 Id FROM dbo.ShopOrders WHERE StoreId=@s AND (Phone=@p OR Phone2=@p) AND (@n=0 OR No=@n) ORDER BY Id DESC", "@s", sh.StoreId, "@p", Offers.Norm(own) ?? own, "@n", no)) using (var r = cmd.ExecuteReader()) while (r.Read()) ids.Add(Convert.ToInt64(r[0]));
+                var ids = Ids(c, sh.StoreId, mine, no, 3);
                 if (ids.Count > 0) return string.Join("\n\n", ids.Select(i => Text(ShopOrders.ById(c, sh.StoreId, i), sh)));
-                if (no == 0) return "الزبون ده ماعندوش طلبات بالرقم ده. لو طلب برقم تاني، اسأله عن رقم الطلب والرقم اللي طلب بيه.";
+                if (no == 0) return "دوّرت فعلًا: مفيش طلبات متسجّلة برقم الواتساب ده في المتجر. لو طلب برقم موبايل تاني اسأله عنه، أو عن رقم الطلب.";
             }
             if (!Web.Allow("shop-bot-track:" + sh.StoreId + ":" + (ip ?? ""), 8, TimeSpan.FromMinutes(30))) return "الزبون حاول كتير. اعتذر وقوله يستخدم صفحة «طلبي فين؟»: " + sh.Url + "/track";
-            var phone = ShopOrders.Mobile(said); var o = no > 0 && phone != null ? ShopOrders.ByNo(c, sh.StoreId, no) : null;
-            if (o == null || (o.Phone != phone && o.Phone2 != phone)) return "البيانات دي مش مطابقة لأي طلب. ماتقولش أي تفاصيل، واطلب منه يتأكد من رقم الطلب ورقم الموبايل اللي طلب بيه.";
-            return Text(o, sh);
+            if (no == 0)
+            {
+                // the phone alone (the user, 2026-12-11): which orders were made with it, and how far each got. Nothing more, since anyone
+                // can type someone's number: no products, totals, names, addresses or secret links until the order number is given too.
+                if (phone == null) return "محتاج رقم الموبايل اللي الزبون طلب بيه (أو رقم الطلب). اسأله عن واحد منهم بس.";
+                var ids = Ids(c, sh.StoreId, phone, 0, 5);
+                if (ids.Count == 0) return "دوّرت فعلًا: مفيش طلبات متسجّلة بالرقم " + ShopOrders.Local(phone) + " في المتجر ده. قول للزبون كده، واسأله لو طلب برقم موبايل تاني أو معاه رقم الطلب.";
+                var sb = new StringBuilder("لقيت ").Append(ids.Count).Append(ids.Count == 1 ? " طلب" : " طلبات").Append(" بالرقم ده (الأحدث الأول):");
+                foreach (var i in ids)
+                {
+                    var o = ShopOrders.ById(c, sh.StoreId, i); if (o == null) continue;
+                    sb.Append("\n- طلب ").Append(o.NoText).Append(": «").Append(ShopOrders.StatusText(o.Status)).Append("»");
+                    if ((o.Status == "shipped" || o.Status == "out") && !string.IsNullOrEmpty(o.Carrier)) sb.Append(" مع ").Append(o.Carrier);
+                    sb.Append("، اتعمل يوم ").Append(ShopPromo.Local(o.CreatedAt).Split('T')[0]);
+                }
+                return sb.Append("\nده كل اللي ينفع يتقال من رقم الموبايل لوحده: قول للزبون أرقام الطلبات وحالاتها دي بس، من غير منتجات ولا مبالغ ولا عناوين. لو عايز تفاصيل طلب أو لينك متابعته يقولك رقم الطلب، وتنادي الأداة برقم الطلب ومعاه نفس الموبايل. أو يفتح صفحة «طلبي فين؟»: ").Append(sh.Url).Append("/track").ToString();
+            }
+            if (phone == null) return "محتاج كمان رقم الموبايل اللي الطلب ده اتعمل بيه عشان أتأكد إنه بتاعه. اسأله عنه.";
+            var one = ShopOrders.ByNo(c, sh.StoreId, no);
+            if (one == null || (one.Phone != phone && one.Phone2 != phone)) return "البيانات دي مش مطابقة لأي طلب. ماتقولش أي تفاصيل، واطلب منه يتأكد من رقم الطلب ورقم الموبايل اللي طلب بيه.";
+            return Text(one, sh);
         }
+        static List<long> Ids(SqlConnection c, int storeId, string phone, int no, int max)
+        {
+            var ids = new List<long>();
+            using (var cmd = Db.Cmd(c, "SELECT TOP (@m) Id FROM dbo.ShopOrders WHERE StoreId=@s AND (Phone=@p OR Phone2=@p) AND (@n=0 OR No=@n) ORDER BY Id DESC", "@m", max, "@s", storeId, "@p", phone, "@n", no))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) ids.Add(Convert.ToInt64(r[0]));
+            return ids;
+        }
+        // a verified order (its number and phone matched, or the customer's own WhatsApp): everything, and the order's own page
         static string Text(ShopOrder o, Shop sh)
         {
             var sb = new StringBuilder("طلب ").Append(o.NoText).Append(": حالته «").Append(ShopOrders.StatusText(o.Status)).Append("»، من ").Append(ShopPromo.Local(o.CreatedAt).Replace("T", " ")).Append("، الإجمالي ").Append(ShopOrders.Money(o.Total)).Append("\n").Append(ShopOrders.ItemsText(o, 8));
@@ -309,6 +340,7 @@ namespace RiwaqChat
             sb.Append(ShopSelf.BotLine(o)).Append(ShopTrack.BotLine(o));
             if (o.Status == "new" || o.Status == "noreply") sb.Append("مستني تأكيد الزبون: يرد 1 على رسالة الواتساب عشان يتأكد.\n");
             if (o.Status == "cancelled") sb.Append("الطلب ملغي.\n");
+            if (!string.IsNullOrEmpty(o.Token)) sb.Append("لينك المتابعة (صفحة الطلب، ابعته للزبون): ").Append(sh.Url).Append("/thanks/").Append(o.Token).Append("\n");
             return sb.ToString().Trim();
         }
 

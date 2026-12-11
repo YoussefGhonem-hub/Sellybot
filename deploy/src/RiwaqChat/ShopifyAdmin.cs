@@ -354,12 +354,13 @@ namespace RiwaqChat
         }
 
         // Returns text for Claude. Order details are only given when the order number AND the email/phone match.
-        public static async Task<string> LookupOrder(StoreInfo s, string ip, string orderNumber, string contact)
+        // The order's own status page (statusPageUrl) goes with it as the follow-up link. countAttempt false: the question was counted already.
+        public static async Task<string> LookupOrder(StoreInfo s, string ip, string orderNumber, string contact, bool countAttempt = true)
         {
             const string NoMatch = "البيانات دي مش مطابقة لأي أوردر. ماتقولش أي تفاصيل عن أي أوردر. اطلب من الزبون بلطف يتأكد من رقم الأوردر والإيميل أو الموبايل اللي طلب بيه، ولو المشكلة فضلت يكلّم المتجر.";
             var c = For(s);
             if (c == null || !s.ShopifyOrders) return "تتبع الأوردرات مش متاح في المتجر ده. انصح الزبون يكلّم المتجر مباشرة.";
-            var blocked = LookupBlocked(s.Id, ip);
+            var blocked = countAttempt ? LookupBlocked(s.Id, ip) : null;
             if (blocked != null) return blocked;
 
             string num = Regex.Replace(orderNumber ?? "", @"[^\p{L}\p{N}\-]", "");
@@ -367,7 +368,7 @@ namespace RiwaqChat
             string want = (contact ?? "").Trim();
             if (num.Length == 0 || num.Length > 30 || want.Length < 5) return "محتاج رقم الأوردر والإيميل أو الموبايل اللي الطلب اتعمل بيه. اطلبهم من الزبون.";
 
-            const string q = "query($q:String!){ orders(first:5, query:$q, sortKey:CREATED_AT, reverse:true) { nodes { name createdAt cancelledAt displayFinancialStatus displayFulfillmentStatus email phone " +
+            const string q = "query($q:String!){ orders(first:5, query:$q, sortKey:CREATED_AT, reverse:true) { nodes { name createdAt cancelledAt displayFinancialStatus displayFulfillmentStatus email phone statusPageUrl " +
                              "shippingAddress { phone city } billingAddress { phone } lineItems(first:15) { nodes { name quantity } } " +
                              "fulfillments(first:5) { displayStatus estimatedDeliveryAt deliveredAt inTransitAt trackingInfo(first:3) { company number url } } } } }";
             Gql g;
@@ -453,8 +454,38 @@ namespace RiwaqChat
                             if (!string.IsNullOrEmpty(Str(t, "url"))) sb.Append("، لينك التتبع: ").Append(Str(t, "url"));
                         }
                 }
-            sb.Append("\nقول للزبون الحالة دي بكلام بسيط. ماتذكرش أي عنوان أو بيانات دفع أو أي حاجة مش مكتوبة هنا.");
+            string page = Str(o, "statusPageUrl");
+            if (!string.IsNullOrEmpty(page) && page.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) sb.Append("\n- لينك المتابعة (صفحة الأوردر): ").Append(page);
+            sb.Append("\nقول للزبون الحالة دي بكلام بسيط، ولو فيه لينك ابعته زي ما هو. ماتذكرش أي عنوان أو بيانات دفع أو أي حاجة مش مكتوبة هنا.");
             return sb.ToString();
+        }
+
+        // the phone alone: Shopify's orders search has no phone filter (and its customers search needs read_customers, which the owners'
+        // apps don't ask for), so the last 100 orders are read and their phones matched here (the last 9 digits, ContactMatches)
+        public static async Task<List<OrderTracking.Found>> OrdersByPhone(StoreInfo s, string phone)
+        {
+            var c = For(s); var list = new List<OrderTracking.Found>();
+            if (c == null || !s.ShopifyOrders) return list;
+            const string q = "{ orders(first:100, sortKey:CREATED_AT, reverse:true) { nodes { name createdAt cancelledAt displayFulfillmentStatus phone " +
+                             "shippingAddress { phone } billingAddress { phone } fulfillments(first:3) { trackingInfo(first:1) { company } } } } }";
+            var g = await Query(c, q, new { }, CancellationToken.None); int seen = 0, withPhone = 0;
+            foreach (var o in g.Data.GetProperty("orders").GetProperty("nodes").EnumerateArray())
+            {
+                var phones = new List<string> { Str(o, "phone") }; JsonElement a;
+                if (o.TryGetProperty("shippingAddress", out a) && a.ValueKind == JsonValueKind.Object) phones.Add(Str(a, "phone"));
+                if (o.TryGetProperty("billingAddress", out a) && a.ValueKind == JsonValueKind.Object) phones.Add(Str(a, "phone"));
+                seen++; if (phones.Any(x => !string.IsNullOrEmpty(x))) withPhone++;
+                if (!ContactMatches(phone, null, phones)) continue;
+                string co = null; JsonElement fs, ti;
+                if (o.TryGetProperty("fulfillments", out fs) && fs.ValueKind == JsonValueKind.Array)
+                    foreach (var f in fs.EnumerateArray()) if (f.TryGetProperty("trackingInfo", out ti) && ti.ValueKind == JsonValueKind.Array) foreach (var t in ti.EnumerateArray()) co = co ?? Str(t, "company");
+                DateTime at; bool has = DateTime.TryParse(Str(o, "createdAt") ?? "", CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out at);
+                list.Add(new OrderTracking.Found { Sys = "shopify", No = Str(o, "name") ?? "", Status = !string.IsNullOrEmpty(Str(o, "cancelledAt")) ? "اتلغى" : Fulfillment(Str(o, "displayFulfillmentStatus")), Carrier = co, At = has ? at : (DateTime?)null });
+                if (list.Count == 5) break;
+            }
+            // orders but never a phone: the app may not read customers' data (protected customer data), so «no orders» would be a lie
+            if (seen > 0 && withPhone == 0) throw new ShopifyException("Shopify phone lookup: no phone on any order (protected customer data access?) for store " + s.Id);
+            return list;
         }
 
         static string Financial(string v)
