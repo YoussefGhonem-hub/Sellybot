@@ -146,7 +146,7 @@ namespace RiwaqChat
             var first = PicsFirst(d);
             int noPic = d.Products.Count(p => p.Status == "active" && p.Pics.Count == 0 && (first == null || first.Contains(p.Id)));
             if (noPic > 0) add("pics", (first == null ? "ارفع صور منتجاتك (" : "ارفع صور أول منتجاتك (") + (noPic == 1 ? "منتج واحد من غير صورة)" : noPic.ToString(System.Globalization.CultureInfo.InvariantCulture) + (noPic <= 10 ? " منتجات من غير صور)" : " منتج من غير صور)")), false, true, "nopic");
-            if (!show) add("ship", "راجع سعر الشحن", ShopJson.Bool(ShopJson.At(set, "shipSeen")) || d.Zones.Count > 0, true, "ship");
+            if (!show) add("ship", "راجع سعر الشحن", ShopJson.Bool(ShopJson.At(set, "shipSeen")) || d.Zones.Count > 0 || ShopPrice.Ask(sh), true, "ship");   // «بيتحدد مع التأكيد» counts as done (2026-12-12)
             add("contact", "اكتب رقم موبايل أو واتساب للتواصل", ShopJson.Str(ShopJson.At(contact, "phone")).Length > 0 || ShopJson.Str(ShopJson.At(contact, "wa")).Length > 0, true, "info");
             // the seller block and a Facebook / Instagram Page don't hold a store back from review (the user, 2026-12-07): a new store starts
             // with the seller's name and mobile from its account (ShopLook.StartSettings), and the address is the owner's to add

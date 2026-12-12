@@ -31,7 +31,7 @@ class _InfoFormState extends State<_InfoForm> {
   late final slug = TextEditingController(text: st.s('pendSlug').isNotEmpty ? st.s('pendSlug') : st.s('slug'));
   late String biz = st.s('biz');
   late final c = {for (final k in ['phone', 'wa', 'email', 'hours', 'address']) k: TextEditingController(text: set.m('contact').s(k))};
-  late final so = {for (final k in ['fb', 'ig', 'tt', 'yt']) k: TextEditingController(text: set.m('social').s(k))};
+  late final so = {for (final k in ['fb', 'ig', 'tt', 'yt', 'th']) k: TextEditingController(text: set.m('social').s(k))};
   late final lg = {for (final k in ['seller', 'phone', 'address', 'reg', 'tax']) k: TextEditingController(text: set.m('legal').s(k))};
   late final min = TextEditingController(text: numText(set.m('order').n('min'), blankZero: true));
   late final maxQty = TextEditingController(text: numText(set.m('order').i('maxQty', 20) == 0 ? 20 : set.m('order').i('maxQty', 20)));
@@ -135,6 +135,7 @@ class _InfoFormState extends State<_InfoForm> {
             f(so['ig']!, 'إنستجرام', hint: '@...', ltr: true),
             f(so['tt']!, 'تيك توك', hint: '@...', ltr: true),
             f(so['yt']!, 'يوتيوب', ltr: true),
+            f(so['th']!, 'ثريدز', hint: '@...', ltr: true),
           ]),
           FormCard(title: 'بيانات البايع', sub: 'القانون بيطلب إن الزبون يعرف بيشتري من مين. بتظهر في آخر صفحة المتجر.', children: [
             f(lg['seller']!, 'اسم البايع أو الشركة (مطلوب)', max: 120),

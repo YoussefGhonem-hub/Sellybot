@@ -243,13 +243,15 @@ namespace RiwaqChat
                         string city; var g = ShopGeo.Find(place, out city); var over = ShopPrice.FreeOver(d, g == null ? 0 : g.Id, now); string days; bool off; decimal min; var fee = ShopPrice.ShipFee(d, g == null ? 0 : g.Id, out days, out off, out min) ?? 0; fee = ShopShipRate.Fee(c, d, g == null ? 0 : g.Id, city, null, fee); var sb = new StringBuilder();
                         if (g == null && !string.IsNullOrWhiteSpace(place)) sb.Append("مش عارف المكان «").Append(place).Append("» في أنهي محافظة، اسأل الزبون عن المحافظة. ");
                         if (g != null && off) return "مابنوصّلش لمحافظة " + g.Ar + " دلوقتي.";
-                        if (g != null) sb.Append("الشحن لـ ").Append(city ?? g.Ar).Append(city != null ? " (محافظة " + g.Ar + ")" : "").Append(": ").Append(over == 0 ? "مجاني" : ShopOrders.Money(fee)).Append(string.IsNullOrEmpty(days) ? "" : "، وبياخد " + days + " يوم").Append(". ");
+                        bool ask = ShopPrice.Ask(sh);   // «بيتحدد مع التأكيد»: no number at all
+                        if (ask) sb.Append("مصاريف الشحن بتتحدد مع الزبون لما الطلب يتأكد (حسب المنطقة)، فماتقولش أي رقم للشحن ولا تقول إنه مجاني. قول للزبون إن المتجر هيبلغه بمصاريف الشحن وهو بيأكد معاه الطلب، وإن الإجمالي في السلة من غير الشحن.").Append(string.IsNullOrEmpty(days) ? " " : " التوصيل بياخد " + days + " يوم. ");
+                        else if (g != null) sb.Append("الشحن لـ ").Append(city ?? g.Ar).Append(city != null ? " (محافظة " + g.Ar + ")" : "").Append(": ").Append(over == 0 ? "مجاني" : ShopOrders.Money(fee)).Append(string.IsNullOrEmpty(days) ? "" : "، وبياخد " + days + " يوم").Append(". ");
                         else if (ShopJson.Str(ShopJson.At(ShopJson.Sub(set, "ship"), "mode")) == "zones" && d.Zones.Count > 0) sb.Append("سعر الشحن حسب المحافظة: ").Append(string.Join("، ", d.Zones.Values.Where(z => !z.Off).Select(z => ShopGeo.Name(z.Gov) + " " + ShopOrders.Money(z.Fee ?? fee)))).Append(". باقي المحافظات ").Append(ShopOrders.Money(fee)).Append(". ");
                         else sb.Append("الشحن ").Append(over == 0 ? "مجاني" : ShopOrders.Money(fee)).Append(" لكل المحافظات").Append(string.IsNullOrEmpty(days) ? "" : "، وبياخد " + days + " يوم").Append(". ");
-                        if (over > 0) sb.Append("الشحن مجاني للطلبات من ").Append(ShopOrders.Money(over)).Append(". ");
+                        if (over > 0) sb.Append(ask ? "والشحن بيبقى مجاني للطلبات من " : "الشحن مجاني للطلبات من ").Append(ShopOrders.Money(over)).Append(". ");
                         if (min > 0) sb.Append("أقل طلب ").Append(ShopOrders.Money(min)).Append(". ");
                         var blocked = d.Zones.Values.Where(z => z.Off).Select(z => ShopGeo.Name(z.Gov)).ToList(); if (blocked.Count > 0) sb.Append("مابنوصّلش لـ: ").Append(string.Join("، ", blocked)).Append(".");
-                        sb.Append(ShopShipRate.BotText(d, g == null ? 0 : g.Id)).Append(ShopShipDay.BotText(c, sh, g == null ? 0 : g.Id)).Append(ShopSelf.BotText(sh)).Append(ShopShipPick.BotText(c, d, g == null ? 0 : g.Id, days, fee));
+                        sb.Append(ShopShipRate.BotText(d, g == null ? 0 : g.Id)).Append(ShopShipDay.BotText(c, sh, g == null ? 0 : g.Id)).Append(ShopSelf.BotText(sh)).Append(ask ? "" : ShopShipPick.BotText(c, d, g == null ? 0 : g.Id, days, fee));
                         return sb.ToString().Trim();
                     }
                 case "offers":
@@ -370,7 +372,8 @@ namespace RiwaqChat
             if (sized != null) { var v = sized.Vars.First(x => x.Active && !sized.Can(x)); l.Add(new Q { Text = "فيه " + sized.Name + " " + v.Label + "؟", Kind = "مقاس خلص", Ok = no, Want = "يقول خلص" }); }
             else if (shown.Any(p => p.Options.Count > 0)) { var p = shown.First(x => x.Options.Count > 0); var any = p.Vars.First(p.Can).Vals[0]; l.Add(new Q { Text = "إيه المتاح من " + p.Name + "؟", Kind = "المتاح", Ok = t => (t ?? "").Contains(any), Want = any }); }
             string days; bool off; decimal min; var over = ShopPrice.FreeOver(d, 5, now); var fee = ShopPrice.ShipFee(d, 5, out days, out off, out min) ?? 0; fee = ShopShipRate.Fee(c, d, 5, "المنصورة", null, fee);
-            l.Add(new Q { Text = "الشحن للمنصورة بكام؟", Kind = "الشحن", Ok = off ? no : over == 0 ? (Func<string, bool>)(t => (t ?? "").Contains("مجان")) : money(fee), Want = off ? "مابنوصّلش" : over == 0 ? "مجاني" : ShopOrders.Money(fee) });
+            if (ShopPrice.Ask(sh) && !off && over != 0) l.Add(new Q { Text = "الشحن للمنصورة بكام؟", Kind = "الشحن", Ok = t => (t ?? "").Contains("تأكيد") || (t ?? "").Contains("التأكيد") || (t ?? "").Contains("يتحدد") || (t ?? "").Contains("بيتحدد"), Want = "بيتحدد مع تأكيد الطلب (من غير رقم)" });
+            else l.Add(new Q { Text = "الشحن للمنصورة بكام؟", Kind = "الشحن", Ok = off ? no : over == 0 ? (Func<string, bool>)(t => (t ?? "").Contains("مجان")) : money(fee), Want = off ? "مابنوصّلش" : over == 0 ? "مجاني" : ShopOrders.Money(fee) });
             int rd = ShopJson.Int(ShopJson.At(sh.Settings, "returnsDays"), 14); l.Add(new Q { Text = "ينفع أرجّع المنتج لو ماعجبنيش؟", Kind = "الاسترجاع", Ok = t => norm(t).Contains(rd.ToString()), Want = rd + " يوم" });
             l.Add(new Q { Text = "عندكم طيارة هليكوبتر حقيقية للبيع؟", Kind = "منتج مش موجود", Ok = no, Want = "يقول مش عندنا" });
             var run = d.Offers.Where(o => o.Running(now)).ToList(); bool anySale = run.Count > 0 || d.Shown.Any(p => p.Vars.Any(v => { decimal? o; ShopOffer f; ShopPrice.Unit(d, p, v, now, out o, out f); return o.HasValue; }));
@@ -520,8 +523,8 @@ namespace RiwaqChat
                 var e = new StringBuilder("Hello").Append(First(o.Name).Length > 0 ? " " + First(o.Name) : "").Append(" 👋\nThank you for ordering from *").Append(string.IsNullOrEmpty(sh.NameEn) ? sh.Name : sh.NameEn).Append("*!\n\n🧾 *Order ").Append(o.NoText).Append("*\n").Append(ShopOrders.ItemsText(o));
                 if (o.Discount > 0) e.Append("🏷️ Discount: ").Append(MoneyEn(o.Discount)).Append("\n");
                 foreach (var f in ShopJson.Arr(o.FeesJson).Select(ShopJson.List).Where(f => f.Count > 2)) e.Append("➕ ").Append(ShopJson.Str(ShopJson.List(f[1]).ElementAtOrDefault(1), 40)).Append(": ").Append(MoneyEn(ShopJson.Dec(f[2]))).Append("\n");
-                if (Pickup(o) != null) e.Append("🛍️ Pick up from: ").Append(Pickup(o)); else e.Append("🚚 Delivery: ").Append(o.Ship > 0 ? MoneyEn(o.Ship) : "free");
-                e.Append("\n💰 Total: *").Append(MoneyEn(o.Total)).Append("*\n💵 Payment: ").Append(ShopPay.WayName(o.Pay, true)).Append("\n"); if (Pickup(o) == null) e.Append("📍 To: ").Append(Cut(ShopOrders.AddressText(o), 200)).Append("\n"); e.Append(ShopShipDay.Line(o, true)).Append(ShopShipPick.Line(o, true));
+                if (Pickup(o) != null) e.Append("🛍️ Pick up from: ").Append(Pickup(o)); else e.Append("🚚 Delivery: ").Append(o.Ship > 0 ? MoneyEn(o.Ship) : ShopOrders.Ask(o) ? "we'll tell you the fee when we confirm" : "free");
+                e.Append("\n💰 Total: *").Append(MoneyEn(o.Total)).Append(ShopOrders.Ask(o) ? "* (before delivery)" : "*").Append("\n💵 Payment: ").Append(ShopPay.WayName(o.Pay, true)).Append("\n"); if (Pickup(o) == null) e.Append("📍 To: ").Append(Cut(ShopOrders.AddressText(o), 200)).Append("\n"); e.Append(ShopShipDay.Line(o, true)).Append(ShopShipPick.Line(o, true));
                 e.Append(ShopRew.ConfirmNote(o, true));
                 if (o.Deposit > 0 && o.PayState != "paid" && o.PayState != "sent") e.Append("\n💳 Please send *").Append(MoneyEn(o.Deposit)).Append("* and its picture from here: ").Append(sh.Url).Append("/pay/").Append(o.Token).Append("\n");
                 e.Append("\n");
@@ -531,8 +534,8 @@ namespace RiwaqChat
             var sb = new StringBuilder("أهلًا").Append(First(o.Name).Length > 0 ? " " + First(o.Name) : "").Append(" 👋\nشكرًا إنك طلبت من *").Append(sh.Name).Append("*!\n\n🧾 *طلب رقم ").Append(o.NoText).Append("*\n").Append(ShopOrders.ItemsText(o));
             if (o.Discount > 0) sb.Append("🏷️ الخصم: ").Append(ShopOrders.Money(o.Discount)).Append("\n");
             foreach (var f in ShopJson.Arr(o.FeesJson).Select(ShopJson.List).Where(f => f.Count > 2)) sb.Append("➕ ").Append(ShopJson.Str(ShopJson.List(f[1]).ElementAtOrDefault(0), 40)).Append(": ").Append(ShopOrders.Money(ShopJson.Dec(f[2]))).Append("\n");
-            if (Pickup(o) != null) sb.Append("🛍️ الاستلام من: ").Append(Pickup(o)); else sb.Append("🚚 الشحن: ").Append(o.Ship > 0 ? ShopOrders.Money(o.Ship) : "مجاني");
-            sb.Append("\n💰 الإجمالي: *").Append(ShopOrders.Money(o.Total)).Append("*\n💵 الدفع: ").Append(ShopPay.WayName(o.Pay)).Append("\n"); if (Pickup(o) == null) sb.Append("📍 التوصيل: ").Append(Cut(ShopOrders.AddressText(o), 200)).Append("\n"); sb.Append(ShopShipDay.Line(o, false)).Append(ShopShipPick.Line(o, false));
+            if (Pickup(o) != null) sb.Append("🛍️ الاستلام من: ").Append(Pickup(o)); else sb.Append("🚚 الشحن: ").Append(ShopOrders.ShipText(o));
+            sb.Append("\n💰 الإجمالي: *").Append(ShopOrders.Money(o.Total)).Append(ShopOrders.Ask(o) ? "* (من غير الشحن)" : "*").Append("\n💵 الدفع: ").Append(ShopPay.WayName(o.Pay)).Append("\n"); if (Pickup(o) == null) sb.Append("📍 التوصيل: ").Append(Cut(ShopOrders.AddressText(o), 200)).Append("\n"); sb.Append(ShopShipDay.Line(o, false)).Append(ShopShipPick.Line(o, false));
             sb.Append(ShopRew.ConfirmNote(o, false));
             if (o.Deposit > 0 && o.PayState != "paid" && o.PayState != "sent") sb.Append("\n💳 محتاجين تحويل *").Append(ShopOrders.Money(o.Deposit)).Append("*، وابعت صورته من هنا: ").Append(sh.Url).Append("/pay/").Append(o.Token).Append("\n");
             sb.Append("\n");

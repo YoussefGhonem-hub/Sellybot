@@ -274,11 +274,14 @@ class _ShipScreenState extends State<ShipScreen> {
         title: 'سعر الشحن',
         sub: 'الزبون بيشوف السعر والمدة لمحافظته قبل ما يأكد، والبوت بيقولهم كمان.',
         children: [
-          Seg<String>(items: const [('flat', 'سعر واحد لكل مصر'), ('zones', 'سعر لكل محافظة')], value: mode, onChanged: (v) => setState(() {
+          Seg<String>(items: const [('flat', 'سعر واحد لكل مصر'), ('zones', 'سعر لكل محافظة'), ('ask', 'بيتحدد مع التأكيد')], value: mode, onChanged: (v) => setState(() {
                 mode = v;
                 dirty = true;
               })),
-          NumField(fee, mode == 'flat' ? 'سعر الشحن' : 'السعر العادي', suffix: 'ج', decimal: true, helper: mode == 'zones' ? 'للمحافظات اللي تسيبها فاضية تحت' : null, onChanged: (_) => mark()),
+          // «بيتحدد مع التأكيد» (ship.mode "ask", app.js V.ship): no fee in the store, the owner says it when confirming
+          if (mode == 'ask')
+            const Note('مفيش سعر شحن في المتجر: السلة والمساعد بيقولوا للزبون «مصاريف الشحن بتتحدد معاك لما نأكد الطلب»، والإجمالي بيبان من غير الشحن. وانت بتأكد الأوردر، اكتب سعر الشحن من «عدّل الأوردر».'),
+          if (mode != 'ask') NumField(fee, mode == 'flat' ? 'سعر الشحن' : 'السعر العادي', suffix: 'ج', decimal: true, helper: mode == 'zones' ? 'للمحافظات اللي تسيبها فاضية تحت' : null, onChanged: (_) => mark()),
           NumField(freeOver, 'شحن مجاني فوق', suffix: 'ج', decimal: true, helper: 'فاضي = مفيش', onChanged: (_) => mark()),
           Field(days, 'مدة التوصيل', hint: '2-4', suffix: 'يوم', maxLength: 30, onChanged: (_) => mark()),
           Two(note, 'ملاحظة عن التوصيل', hint: 'مثلًا: بنوصّل من السبت للخميس', maxLength: 200, onChanged: (_) => mark()),

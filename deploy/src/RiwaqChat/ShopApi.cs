@@ -407,7 +407,7 @@ IF OBJECT_ID('dbo.ShopApiSeen') IS NULL
                 "shipping_address", D("governorate_id", o.Gov, "governorate", ShopGeo.Name(o.Gov), "governorate_en", ShopGeo.Name(o.Gov, true), "city", o.City ?? "", "area", o.Area ?? "", "address", o.Address, "landmark", o.Landmark ?? ""),
                 "recipient", rc.Count == 0 ? null : D("name", ShopJson.Str(ShopJson.At(rc, "n")), "phone", ShopOrders.Local(ShopJson.Str(ShopJson.At(rc, "p")))), "pickup_branch", br.Count == 0 ? null : D("name", ShopJson.Str(ShopJson.At(br, "n")), "address", ShopJson.Str(ShopJson.At(br, "ad"))),
                 "items", o.Items.Select(i => D("id", i.Id, "product_id", i.ProductId, "variant_id", i.VariantId, "sku", i.Sku ?? "", "name", i.Name, "options", i.Opts ?? "", "note", i.Extra ?? "", "quantity", i.Qty, "returned", i.Returned, "unit_price", i.Price, "full_price", i.Full, "discount", i.Discount, "total", i.Sum, "cost", i.Cost)).ToArray(),
-                "currency", "EGP", "subtotal", o.Subtotal, "discount", o.Discount, "shipping", o.Ship, "fees", o.Fees, "total", o.Total, "paid", o.Paid, "due", o.Due, "refund", o.Refund,
+                "currency", "EGP", "subtotal", o.Subtotal, "discount", o.Discount, "shipping", o.Ship, "shipping_on_confirm", ShopOrders.Ask(o), "fees", o.Fees, "total", o.Total, "paid", o.Paid, "due", o.Due, "refund", o.Refund,
                 "payment", D("method", o.Pay, "state", o.PayState ?? "", "deposit", o.Deposit), "coupon", o.Coupon ?? "", "note", o.Note ?? "", "staff_note", o.StaffNote ?? "", "cancel_reason", o.CancelReason ?? "",
                 "carrier", o.Carrier ?? "", "tracking", o.Tracking ?? "", "restocked", o.Restocked, "possible_duplicate", o.Dup);
         }

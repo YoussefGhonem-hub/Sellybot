@@ -115,15 +115,16 @@ namespace RiwaqChat
             Add("set_contact", "Contact, seller and social links", "Phone, WhatsApp, email, address, opening hours (as words), the seller's legal name + address + phone (required), Facebook / Instagram / TikTok / YouTube links (Facebook or Instagram is required) and the smallest order.",
                 Obj(D("phone", S("Mobile, e.g. 01012345678"), "whatsapp", S("WhatsApp number"), "email", S("Email"), "address", S("Address or area"), "hours", S("Opening hours in words"),
                     "seller_name", S("The seller's legal name"), "seller_address", S("The seller's address"), "seller_phone", S("The seller's phone"),
-                    "facebook", S("Facebook page link"), "instagram", S("Instagram link or @name"), "tiktok", S("TikTok link"), "youtube", S("YouTube link"),
+                    "facebook", S("Facebook page link"), "instagram", S("Instagram link or @name"), "tiktok", S("TikTok link"), "youtube", S("YouTube link"), "threads", S("Threads link or @name"),
                     "whatsapp_button", B("Show a WhatsApp button in the store (default true)"), "min_order", N("Smallest order total, 0 = none"))),
                 true, true, false, (x, a) => Done(SetContact(x, a)));
 
-            Add("set_delivery", "Delivery prices", "Delivery: one price for everywhere (flat_fee), or a base price plus a price per governorate (governorates), plus cities that cost something else (cities: e.g. the store's own city cheaper). Optional: free over a total, delivery days text, a note customers see.",
+            Add("set_delivery", "Delivery prices", "Delivery: one price for everywhere (flat_fee), or a base price plus a price per governorate (governorates), plus cities that cost something else (cities: e.g. the store's own city cheaper). Optional: free over a total, delivery days text, a note customers see. No price at all (the owner tells each customer when confirming): fee_on_confirm true.",
                 Obj(D("flat_fee", N("One delivery price for every place"), "base_fee", N("With governorates: the price shown on the store's cover and for unlisted places"),
                     "governorates", A(Obj(D("governorate", S("Id or name (list_places)"), "fee", N("Price"), "closed", B("No delivery there"), "min_order", N("Smallest order there"), "days", S("Days text, e.g. 2-4")), "governorate"), "A price per governorate"),
                     "cities", A(Obj(D("governorate", S("Id or name"), "city", S("City name as in list_places"), "fee", N("Price")), "governorate", "city", "fee"), "Cities with their own price"),
-                    "free_over", N("Free delivery over this total, 0 = never"), "days", S("Delivery time text, e.g. 2-4 (leave empty for restaurants that show minutes)"), "note", S("A short note customers see"))),
+                    "free_over", N("Free delivery over this total, 0 = never"), "days", S("Delivery time text, e.g. 2-4 (leave empty for restaurants that show minutes)"), "note", S("A short note customers see"),
+                    "fee_on_confirm", B("true = no delivery price in the store: the store tells each customer the fee when confirming the order («بيتحدد مع التأكيد»). false = back to a price"))),
                 true, true, false, (x, a) => Done(SetDelivery(x, a)));
 
             Add("set_look", "Design and texts", "The template's choices and the store's texts and pictures: top bar, cover title/text/button, footer about, trust badges, colour, light/dark, logo and cover pictures (image paths from add_image_from_url / list_uploaded_photos).",
@@ -259,7 +260,7 @@ namespace RiwaqChat
             var ct = D(); var so = D(); var lg = D(); var or = D();
             if (Has(a, "phone")) ct["phone"] = Str(a, "phone", 30); if (Has(a, "whatsapp")) ct["wa"] = Str(a, "whatsapp", 30); if (Has(a, "email")) ct["email"] = Str(a, "email", 100);
             if (Has(a, "address")) ct["address"] = Str(a, "address", 200); if (Has(a, "hours")) ct["hours"] = Str(a, "hours", 100); if (Has(a, "whatsapp_button")) ct["waBtn"] = ShopJson.Bool(a["whatsapp_button"], true);
-            if (Has(a, "facebook")) so["fb"] = Str(a, "facebook", 200); if (Has(a, "instagram")) so["ig"] = Str(a, "instagram", 200); if (Has(a, "tiktok")) so["tt"] = Str(a, "tiktok", 200); if (Has(a, "youtube")) so["yt"] = Str(a, "youtube", 200);
+            if (Has(a, "facebook")) so["fb"] = Str(a, "facebook", 200); if (Has(a, "instagram")) so["ig"] = Str(a, "instagram", 200); if (Has(a, "tiktok")) so["tt"] = Str(a, "tiktok", 200); if (Has(a, "youtube")) so["yt"] = Str(a, "youtube", 200); if (Has(a, "threads")) so["th"] = Str(a, "threads", 200);
             if (Has(a, "seller_name")) lg["seller"] = Str(a, "seller_name", 120); if (Has(a, "seller_address")) lg["address"] = Str(a, "seller_address", 200); if (Has(a, "seller_phone")) lg["phone"] = Str(a, "seller_phone", 30);
             if (Has(a, "min_order")) or["min"] = ShopJson.Dec(a["min_order"]);
             var set = D(); if (ct.Count > 0) set["contact"] = ct; if (so.Count > 0) set["social"] = so; if (lg.Count > 0) set["legal"] = lg; if (or.Count > 0) set["order"] = or;
@@ -287,9 +288,10 @@ namespace RiwaqChat
                     zones.Add(D("g", g, "f", Has(z, "fee") ? (object)ShopJson.Dec(z["fee"]) : null, "d", ShopJson.Str(ShopJson.At(z, "days"), 30), "m", Has(z, "min_order") ? (object)ShopJson.Dec(z["min_order"]) : null, "off", ShopJson.Bool(ShopJson.At(z, "closed")))); }
                 Act(x, sh, "a", "zones", "zones", zones, "ship", ship);
             }
-            else if (Has(a, "flat_fee") || Has(a, "free_over") || Has(a, "days") || Has(a, "note"))
+            else if (Has(a, "flat_fee") || Has(a, "free_over") || Has(a, "days") || Has(a, "note") || Has(a, "fee_on_confirm"))
             {
                 if (Has(a, "flat_fee")) { ship["mode"] = "flat"; ship["fee"] = ShopJson.Dec(a["flat_fee"]); }
+                if (Has(a, "fee_on_confirm")) { if (ShopJson.Bool(a["fee_on_confirm"])) ship["mode"] = "ask"; else if (ShopJson.Str(ShopJson.At(ship, "mode")) == "ask") ship["mode"] = "flat"; }
                 Act(x, sh, "a", "settings", "settings", D("ship", ship));
             }
             var cities = ShopJson.List(ShopJson.At(a, "cities")).OfType<Dictionary<string, object>>().ToList();

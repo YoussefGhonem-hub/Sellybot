@@ -163,7 +163,7 @@ namespace RiwaqChat
                         long id; string token = Shops.Token(16); string proof = o.ByOwner || o.Proof == null ? null : ShopAccount.PicIn(c, tx, row.StoreId, o.Proof);
                         var exd = new Dictionary<string, object>(); if (q.Fees.Any(f => f.Kind == "gift") && cut(o.GiftMsg, 200).Length > 0) exd["gift"] = cut(o.GiftMsg, 200); if (recv.Length > 0) exd["recv"] = new Dictionary<string, object> { { "n", recv }, { "p", recvPhone } };
                         if (q.Branch != null) { var br = ShopPrice.Branch(row, q.Branch); exd["branch"] = new Dictionary<string, object> { { "id", q.Branch }, { "n", ShopJson.Str(ShopJson.At(br, "n"), 60) }, { "ad", ShopJson.Str(ShopJson.At(br, "ad"), 200) } }; }
-                        ShopShipDay.Extra(o, exd); ShopShipPick.Extra(q, exd);
+                        ShopShipDay.Extra(o, exd); ShopShipPick.Extra(q, exd); if (q.Ask && q.Branch == null) exd["ask"] = true;   // «بيتحدد مع التأكيد»: the shipping isn't in the total yet
                         string extras = exd.Count == 0 ? null : ShopJson.Write(exd);
                         using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.ShopOrders(StoreId, No, Token, ClientKey, Channel, Lang, Name, Phone, Phone2, Gov, City, Area, Address, Landmark, Note, Subtotal, Discount, Ship, Total, Coupon, Offers, Dup, Ip, Device, Src, Pay, Fees, FeesJson, Extras, PayState, Deposit, Proof)
                             OUTPUT INSERTED.Id VALUES(@s, @no, @t, @k, @ch, @lang, @n, @p, @p2, @g, @city, @area, @a, @lm, @note, @sub, @disc, @ship, @total, @cp, @of, @dup, @ip, @dev, @src, @pay, @fees, @fj, @ex, @ps, @dep, @proof)",
@@ -257,7 +257,7 @@ namespace RiwaqChat
         {
             var d = new Dictionary<string, object>
             {
-                { "no", o.No }, { "status", o.Status }, { "at", ShopView.Unix(o.CreatedAt) }, { "statusAt", ShopView.Unix(o.StatusAt) }, { "total", o.Total }, { "sub", o.Subtotal }, { "off", o.Discount }, { "ship", o.Ship }, { "tracking", o.Tracking ?? "" }, { "carrier", o.Carrier ?? "" },
+                { "no", o.No }, { "status", o.Status }, { "at", ShopView.Unix(o.CreatedAt) }, { "statusAt", ShopView.Unix(o.StatusAt) }, { "total", o.Total }, { "sub", o.Subtotal }, { "off", o.Discount }, { "ship", o.Ship }, { "ask", Ask(o) }, { "tracking", o.Tracking ?? "" }, { "carrier", o.Carrier ?? "" },
                 { "fees", ShopJson.Arr(o.FeesJson) }, { "pay", o.Pay }, { "dep", o.Deposit }, { "paid", o.Paid }, { "ps", o.PayState ?? "" }, { "ex", full ? o.Extras : o.Extras.Where(k => k.Key == "branch" || (k.Key == "by" && (o.Status == "shipped" || o.Status == "out"))).ToDictionary(k => k.Key, k => k.Value) }, { "refund", o.Refund },
                 { "gov", o.Gov }, { "city", o.City ?? "" }, { "name", o.Name.Split(' ')[0] },
                 { "items", o.Items.Select(i => new Dictionary<string, object> { { "p", i.ProductId }, { "n", i.Name }, { "o", i.Opts ?? "" }, { "q", i.Qty }, { "t", i.Sum }, { "im", i.Image ?? "" }, { "x", i.Extra ?? "" } }).ToArray() }
@@ -385,6 +385,7 @@ namespace RiwaqChat
                     }
                     if (extraOff >= 0) { if (Math.Abs(extraOff - disc) >= 1) changes.Add("الخصم"); disc = Math.Min(sub, extraOff); }
                     if (Math.Abs(ship - o.Ship) >= 1) changes.Add("الشحن");
+                    if (ship > 0 && Ask(o)) { var ex2 = new Dictionary<string, object>(o.Extras); ex2.Remove("ask"); using (var cmd = Db.Cmd(c, "UPDATE dbo.ShopOrders SET Extras=@ex WHERE Id=@i AND StoreId=@s", "@ex", ex2.Count == 0 ? null : ShopJson.Write(ex2), "@i", id, "@s", row.StoreId)) { cmd.Transaction = tx; cmd.ExecuteNonQuery(); } }   // the owner wrote the real fee
                     decimal total = sub - disc + ship + o.Fees;
                     using (var cmd = Db.Cmd(c, "UPDATE dbo.ShopOrders SET Name=@n, Phone=@p, Phone2=@p2, Gov=@g, City=@city, Area=@area, Address=@a, Landmark=@lm, Note=@note, Subtotal=@sub, Discount=@disc, Ship=@ship, Total=@total, Seen=1 WHERE Id=@i AND StoreId=@s",
                         "@n", name, "@p", phone, "@p2", phone2, "@g", gov, "@city", Nz(city), "@area", Nz(area), "@a", address, "@lm", Nz(lm), "@note", Nz(note), "@sub", sub, "@disc", disc, "@ship", ship, "@total", total, "@i", id, "@s", row.StoreId)) { cmd.Transaction = tx; cmd.ExecuteNonQuery(); }
@@ -409,6 +410,9 @@ namespace RiwaqChat
             }
             return sb.ToString();
         }
+        // «بيتحدد مع التأكيد» (ship.mode "ask"): the order was made with no shipping in its total and the owner hasn't written one yet
+        public static bool Ask(ShopOrder o) { return o != null && o.Ship == 0 && ShopJson.Bool(ShopJson.At(o.Extras, "ask")); }
+        public static string ShipText(ShopOrder o, bool en = false) { return o.Ship > 0 ? (en ? o.Ship.ToString("#,0.##", CultureInfo.InvariantCulture) + " EGP" : Money(o.Ship)) : Ask(o) ? (en ? "confirmed with you when we confirm the order" : "بيتحدد معاك مع تأكيد الطلب") : (en ? "free" : "مجاني"); }
         public static string Money(decimal v) { return v.ToString(v == Math.Floor(v) ? "#,0" : "#,0.##", CultureInfo.InvariantCulture) + " ج.م"; }
         // where an order came from (Channel): the assistant took it on the site's chat, WhatsApp, Messenger, Instagram or Telegram; the store's own page; the owner wrote it; a gift card
         public static readonly string[] BotChannels = { "chat", "wa", "msgr", "ig", "tg" };

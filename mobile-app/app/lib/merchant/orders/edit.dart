@@ -140,6 +140,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 const SizedBox(width: 10),
                 Expanded(child: Field(ship, 'الشحن', keyboard: const TextInputType.numberWithOptions(decimal: true), suffix: 'ج', onChanged: touched)),
               ]),
+              if (o.m('ex').b('ask') && o.n('ship') == 0) const Hint('الزبون طلب والشحن «بيتحدد مع التأكيد»: اكتب في «الشحن» السعر اللي قلته له.'),
               const Hint('المنتج اللي كان في الأوردر بيفضل بسعره. الجديد بسعر النهارده.'),
             ],
           ),

@@ -293,7 +293,10 @@ class _OrderScreenState extends State<OrderScreen> {
       const Divider(),
       row('المنتجات', egp(o.n('sub'))),
       if (o.n('off') > 0) row('الخصم${o.s('coupon').isNotEmpty ? ' (كود ${o.s('coupon')})' : offers.isNotEmpty ? ' (${offers.join('، ')})' : ''}', '−${egp(o.n('off'))}'),
-      row('الشحن', ex.has('branch') ? 'استلام من المحل' : o.n('ship') > 0 ? egp(o.n('ship')) : 'مجاني'),
+      // «بيتحدد مع التأكيد» (ship.mode "ask", sell.js): the customer ordered with no shipping in the total
+      row('الشحن', ex.has('branch') ? 'استلام من المحل' : o.n('ship') > 0 ? egp(o.n('ship')) : ex.b('ask') ? 'بيتحدد مع التأكيد' : 'مجاني'),
+      if (!ex.has('branch') && o.n('ship') == 0 && ex.b('ask'))
+        Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('الزبون طلب والشحن مش محسوب. قوله السعر وانت بتأكد، واكتبه من «عدّل الأوردر» عشان يدخل في الإجمالي.', style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5))),
       for (final f in o.l('fees').whereType<List>())
         row(f.length > 1 && f[1] is List && (f[1] as List).isNotEmpty ? '${(f[1] as List).first}' : '', f.length > 2 && (f[2] is num) && (f[2] as num) > 0 ? egp(f[2] as num) : 'مجاني'),
       row(o.n('paid') > 0 ? 'الإجمالي' : 'المطلوب من الزبون', egp(o.n('total')), big: true),

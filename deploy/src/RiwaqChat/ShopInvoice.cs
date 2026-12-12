@@ -88,7 +88,7 @@ namespace RiwaqChat
                 h.Append("<tr><td>").Append(B(name.Length > 0 ? name : T("عرض", "Offer"))).Append("</td><td>−").Append(H(M(a))).Append("</td></tr>");
             }
             decimal rest = o.Discount - offers; if (rest > 0) h.Append("<tr><td>").Append(o.Coupon != null ? T("كود الخصم ", "Coupon ") + "<span class=\"num\">" + H(o.Coupon) + "</span>" : T("خصم", "Discount")).Append("</td><td>−").Append(H(M(rest))).Append("</td></tr>");
-            h.Append("<tr><td>").Append(br.Count > 0 ? T("الاستلام من الفرع", "Pickup") : T("الشحن", "Delivery")).Append("</td><td>").Append(o.Ship > 0 ? H(M(o.Ship)) : T("مجاني", "Free")).Append("</td></tr>");
+            h.Append("<tr><td>").Append(br.Count > 0 ? T("الاستلام من الفرع", "Pickup") : T("الشحن", "Delivery")).Append("</td><td>").Append(o.Ship > 0 ? H(M(o.Ship)) : ShopOrders.Ask(o) ? T("بيتحدد مع تأكيد الطلب", "Confirmed with you") : T("مجاني", "Free")).Append("</td></tr>");
             foreach (var f in ShopJson.Arr(o.FeesJson).Select(ShopJson.List).Where(f => f.Count > 2)) { var nm = ShopJson.List(f[1]); h.Append("<tr><td>").Append(H(ShopJson.Str(en && nm.Count > 1 ? nm[1] : nm.FirstOrDefault(), 60))).Append("</td><td>").Append(H(M(ShopJson.Dec(f[2])))).Append("</td></tr>"); }
             h.Append("<tr class=\"b\"><td>").Append(T("الإجمالي", "Total")).Append("</td><td>").Append(H(M(o.Total))).Append("</td></tr>");
             decimal pct = ShopJson.Bool(ShopJson.At(tax, "on")) ? ShopJson.Dec(ShopJson.At(tax, "pct")) : 0, taxAmt = pct > 0 ? Math.Round((o.Total - o.Ship) * pct / (100 + pct), 2) : 0;

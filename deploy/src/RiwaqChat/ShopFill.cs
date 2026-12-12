@@ -68,7 +68,7 @@ namespace RiwaqChat
             // ---- the bot's own knowledge: read by the assistant (counted from the plan's balance) ----
             var know = Knowledge(c, s);
             string why = know.Length < 40 ? "none" : Claude.ApiKey == null ? "off" : Billing.Expired(s) || Billing.TrialEnded(c, s) ? "plan" : Billing.LimitReached(c, s) ? "limit" : "";
-            bool shipDefault = S(ship, "mode") != "zones" && ShopJson.Dec(ShopJson.At(ship, "fee")) == 60 && ShopJson.Dec(ShopJson.At(ship, "freeOver")) == 0 && !ShopJson.Bool(ShopJson.At(set, "shipSeen"));
+            bool shipDefault = S(ship, "mode") != "zones" && S(ship, "mode") != "ask" && ShopJson.Dec(ShopJson.At(ship, "fee")) == 60 && ShopJson.Dec(ShopJson.At(ship, "freeOver")) == 0 && !ShopJson.Bool(ShopJson.At(set, "shipSeen"));
             var want = new Dictionary<string, bool> {
                 { "ship", shipDefault }, { "returns", ShopJson.Int(ShopJson.At(set, "returnsDays"), 14) == 14 }, { "hours", empty(S(ct, "hours")) }, { "address", empty(S(ct, "address")) },
                 { "laddress", empty(S(lg, "address")) }, { "phone", empty(S(ct, "phone")) && phone.Length == 0 }, { "wa", empty(S(ct, "wa")) && wa.Length == 0 && phone.Length == 0 },

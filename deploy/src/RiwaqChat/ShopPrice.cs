@@ -36,7 +36,7 @@ namespace RiwaqChat
 
     public class ShopQuote
     {
-        public List<ShopLine> Lines = new List<ShopLine>(); public decimal Items, Sub, Discount, CouponOff, Ship, ShipFull, Total, FreeLeft, FreeOver, Min; public bool FreeShip, Deliver = true, CouponUsed;
+        public List<ShopLine> Lines = new List<ShopLine>(); public decimal Items, Sub, Discount, CouponOff, Ship, ShipFull, Total, FreeLeft, FreeOver, Min; public bool FreeShip, Deliver = true, CouponUsed, Ask;   // Ask: «بيتحدد مع التأكيد», the shipping is not in the total (ShopPrice.Ask)
         public List<ShopFee> Fees = new List<ShopFee>(); public decimal Deposit; public string Pay = "cod", Branch;
         public decimal FeesSum { get { return Fees.Sum(f => f.Amount); } }
         public string Coupon, CouponErr, Days, Stop; public int CouponId; public List<ShopApplied> Offers = new List<ShopApplied>(); public bool Bad { get { return Lines.Any(l => l.Err != null) || Stop != null; } }
@@ -72,10 +72,12 @@ namespace RiwaqChat
         }
 
         // ---------- shipping ----------
+        // «بيتحدد مع التأكيد» (ship.mode "ask", 2026-12-12): the store shows no fee; the owner tells the customer when confirming and may write it into the order
+        public static bool Ask(Shop sh) { return sh != null && ShopJson.Str(ShopJson.At(ShopJson.Sub(sh.Settings, "ship"), "mode")) == "ask"; }
         public static decimal? ShipFee(ShopData d, int gov, out string days, out bool off, out decimal min)
         {
             var sh = ShopJson.Sub(d.Row.Settings, "ship"); days = ShopJson.Str(ShopJson.At(sh, "days"), 30); off = false; min = ShopJson.Dec(ShopJson.At(ShopJson.Sub(d.Row.Settings, "order"), "min"));
-            var fee = ShopJson.Dec(ShopJson.At(sh, "fee"));
+            var fee = Ask(d.Row) ? 0 : ShopJson.Dec(ShopJson.At(sh, "fee"));
             ShopZone z;
             if (gov > 0 && d.Zones.TryGetValue(gov, out z))
             {
@@ -180,9 +182,10 @@ namespace RiwaqChat
             q.FreeShip = (over >= 0 && after >= over && ok.Count > 0) || (cp != null && cp.Type == "ship" && q.CouponUsed);
             q.FreeLeft = over > 0 && !q.FreeShip ? over - after : 0;
             q.Ship = gov > 0 && !q.FreeShip ? fee : 0;
-            ShopShipPick.Quote(c, d, q, how, gov, city, fee, days, over, after, ok.Count > 0, cp != null && cp.Type == "ship" && q.CouponUsed);   // the customer picks the company: its fee and days (off: as it was)
+            bool ask = Ask(d.Row) && !q.FreeShip; q.Ask = ask; if (ask) { q.Ship = 0; q.ShipFull = 0; }
+            if (!ask) ShopShipPick.Quote(c, d, q, how, gov, city, fee, days, over, after, ok.Count > 0, cp != null && cp.Type == "ship" && q.CouponUsed);   // the customer picks the company: its fee and days (off: as it was)
             // taken from the shop: no delivery, wherever the customer lives
-            if (how != null && !string.IsNullOrEmpty(how.Branch) && Branch(d.Row, how.Branch) != null) { q.Branch = how.Branch; q.Ship = 0; q.ShipFull = 0; q.FreeLeft = 0; off = false; q.Deliver = true; q.Days = ""; }
+            if (how != null && !string.IsNullOrEmpty(how.Branch) && Branch(d.Row, how.Branch) != null) { q.Branch = how.Branch; q.Ship = 0; q.ShipFull = 0; q.FreeLeft = 0; off = false; q.Deliver = true; q.Days = ""; q.Ask = false; }
             if (how != null && ok.Count > 0)
             {
                 var order = ShopJson.Sub(d.Row.Settings, "order"); q.Pay = PayWay(d.Row, how.Pay);
@@ -402,7 +405,7 @@ namespace RiwaqChat
             {
                 { "l", q.Lines.Select(l => new Dictionary<string, object> { { "v", l.VariantId }, { "g", l.Gift }, { "x", l.Extra ?? "" }, { "q", l.Qty }, { "u", l.Unit }, { "old", l.Old ?? 0 }, { "d", l.Disc }, { "t", l.Net }, { "e", l.Err ?? "" }, { "mx", l.Max },
                     { "p", l.P == null ? 0 : l.P.Id }, { "o", l.V == null ? "" : l.V.Label }, { "st", l.V == null ? 0 : Math.Max(0, l.V.Stock) } }).ToArray() },
-                { "n", q.Items }, { "sub", q.Sub }, { "off", q.Discount }, { "coff", q.CouponOff }, { "ship", q.Ship }, { "shipFull", q.ShipFull }, { "free", q.FreeShip }, { "left", q.FreeLeft }, { "over", q.FreeOver }, { "total", q.Total }, { "days", q.Days ?? "" },
+                { "n", q.Items }, { "sub", q.Sub }, { "off", q.Discount }, { "coff", q.CouponOff }, { "ship", q.Ship }, { "shipFull", q.ShipFull }, { "free", q.FreeShip }, { "left", q.FreeLeft }, { "over", q.FreeOver }, { "ask", q.Ask }, { "total", q.Total }, { "days", q.Days ?? "" },
                 { "fees", q.Fees.Select(f => new object[] { f.Kind, ShopView.Pair(f.Name, f.NameEn), f.Amount }).ToArray() }, { "dep", q.Deposit }, { "pay", q.Pay }, { "branch", q.Branch ?? "" },
                 { "min", q.Min }, { "stop", q.Stop ?? "" }, { "deliver", q.Deliver }, { "cpn", q.Coupon ?? "" }, { "cpnErr", q.CouponErr ?? "" }, { "cat", q.Cat },
                 { "rw", ShopRew.Json(q) },

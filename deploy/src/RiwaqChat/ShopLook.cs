@@ -53,7 +53,7 @@ namespace RiwaqChat
         {
             string wa = s == null ? "" : (s.WaNumber ?? "");
             return D("contact", D("phone", "", "wa", Regex.IsMatch(wa, @"^\+?\d{8,15}$") ? wa.TrimStart('+') : "", "email", "", "address", "", "hours", "", "waBtn", true),
-                "social", D("fb", "", "ig", "", "tt", "", "yt", ""),
+                "social", D("fb", "", "ig", "", "tt", "", "yt", "", "th", ""),
                 "legal", D("seller", s == null ? "" : Txt(s.Name, 120), "address", "", "phone", s == null ? "" : ShopFill.Mobile(s.OwnerPhone), "reg", "", "tax", ""),   // from the account (the user, 2026-12-07)
                 "ship", D("mode", "flat", "fee", 60, "freeOver", 0, "days", "2-4", "note", P("", "")),
                 "order", D("min", 0, "phone2", true, "area", true, "waBtn", true, "maxQty", 20, "confirm", true),
@@ -179,11 +179,11 @@ namespace RiwaqChat
             var s = ShopJson.Str(v, 200);
             if (s.Length == 0) return "";
             // a name, not a link: «@nour.shop» or «nour.shop» (Instagram and TikTok names have dots) was read as a site before 2026-12-07
-            bool name = s.StartsWith("@") || (!s.Contains("/") && !s.EndsWith(host, StringComparison.OrdinalIgnoreCase) && !s.EndsWith("fb.com", StringComparison.OrdinalIgnoreCase) && !s.EndsWith("youtu.be", StringComparison.OrdinalIgnoreCase));
-            // TikTok and YouTube names keep their «@» in the link (tiktok.com/@name), Facebook and Instagram drop it
-            if (!s.StartsWith("http", StringComparison.OrdinalIgnoreCase)) s = "https://" + (name ? host + "/" + (host == "tiktok.com" || host == "youtube.com" ? "@" : "") + s.TrimStart('@') : s);
+            bool name = s.StartsWith("@") || (!s.Contains("/") && !s.EndsWith(host, StringComparison.OrdinalIgnoreCase) && !s.EndsWith("fb.com", StringComparison.OrdinalIgnoreCase) && !s.EndsWith("youtu.be", StringComparison.OrdinalIgnoreCase) && !s.EndsWith("threads.net", StringComparison.OrdinalIgnoreCase));
+            // TikTok, YouTube and Threads names keep their «@» in the link (tiktok.com/@name), Facebook and Instagram drop it
+            if (!s.StartsWith("http", StringComparison.OrdinalIgnoreCase)) s = "https://" + (name ? host + "/" + (host == "tiktok.com" || host == "youtube.com" || host == "threads.com" ? "@" : "") + s.TrimStart('@') : s);
             Uri u;
-            return Uri.TryCreate(s, UriKind.Absolute, out u) && (u.Scheme == "https" || u.Scheme == "http") && (u.Host == host || u.Host.EndsWith("." + host) || (host == "facebook.com" && (u.Host == "fb.com" || u.Host == "www.fb.com" || u.Host == "fb.me"))) ? "https://" + u.Host + u.PathAndQuery : "";
+            return Uri.TryCreate(s, UriKind.Absolute, out u) && (u.Scheme == "https" || u.Scheme == "http") && (u.Host == host || u.Host.EndsWith("." + host) || (host == "facebook.com" && (u.Host == "fb.com" || u.Host == "www.fb.com" || u.Host == "fb.me")) || (host == "threads.com" && (u.Host == "threads.net" || u.Host == "www.threads.net"))) ? "https://" + u.Host + u.PathAndQuery : "";
         }
 
         // «عربون أو تحويل»: where the owner receives the money
@@ -216,11 +216,12 @@ namespace RiwaqChat
             Func<string, Dictionary<string, object>> sub = k => { var had = ShopJson.Sub(old, k); var now = ShopJson.At(x, k) as Dictionary<string, object>; if (now == null) return had; var all = new Dictionary<string, object>(had); foreach (var kv in now) all[kv.Key] = kv.Value; return all; };
             var ct = sub("contact"); var so = sub("social"); var lg = sub("legal"); var sh = sub("ship"); var or = sub("order"); var px = sub("pixel"); var va = sub("vacation"); var al = sub("alerts");
             Func<string, object> top = k => x.ContainsKey(k) ? x[k] : ShopJson.At(old, k);
+            // ship.mode "ask" = «بيتحدد مع التأكيد»: no fee in the store, the owner says it when confirming (ShopPrice.Ask); social.th = Threads (2026-12-12)
             return D(
                 "contact", D("phone", Phone(ShopJson.At(ct, "phone")), "wa", Wa(ShopJson.At(ct, "wa")), "email", Txt(ShopJson.At(ct, "email"), 100), "address", Txt(ShopJson.At(ct, "address"), 200), "hours", Txt(ShopJson.At(ct, "hours"), 100), "waBtn", ShopJson.Bool(ShopJson.At(ct, "waBtn"), true)),
-                "social", D("fb", Page(ShopJson.At(so, "fb"), "facebook.com"), "ig", Page(ShopJson.At(so, "ig"), "instagram.com"), "tt", Page(ShopJson.At(so, "tt"), "tiktok.com"), "yt", Page(ShopJson.At(so, "yt"), "youtube.com")),
+                "social", D("fb", Page(ShopJson.At(so, "fb"), "facebook.com"), "ig", Page(ShopJson.At(so, "ig"), "instagram.com"), "tt", Page(ShopJson.At(so, "tt"), "tiktok.com"), "yt", Page(ShopJson.At(so, "yt"), "youtube.com"), "th", Page(ShopJson.At(so, "th"), "threads.com")),
                 "legal", D("seller", Txt(ShopJson.At(lg, "seller"), 120), "address", Txt(ShopJson.At(lg, "address"), 200), "phone", Phone(ShopJson.At(lg, "phone")), "reg", Txt(ShopJson.At(lg, "reg"), 40), "tax", Txt(ShopJson.At(lg, "tax"), 40)),
-                "ship", D("mode", One(ShopJson.At(sh, "mode"), "flat", "flat", "zones"), "fee", Money(ShopJson.At(sh, "fee"), 5000), "freeOver", Money(ShopJson.At(sh, "freeOver"), 1000000), "days", Txt(ShopJson.At(sh, "days"), 30), "note", Pair(ShopJson.At(sh, "note"), 200)),
+                "ship", D("mode", One(ShopJson.At(sh, "mode"), "flat", "flat", "zones", "ask"), "fee", Money(ShopJson.At(sh, "fee"), 5000), "freeOver", Money(ShopJson.At(sh, "freeOver"), 1000000), "days", Txt(ShopJson.At(sh, "days"), 30), "note", Pair(ShopJson.At(sh, "note"), 200)),
                 "order", D("min", Money(ShopJson.At(or, "min"), 100000), "phone2", ShopJson.Bool(ShopJson.At(or, "phone2"), true), "area", ShopJson.Bool(ShopJson.At(or, "area"), true), "waBtn", ShopJson.Bool(ShopJson.At(or, "waBtn"), true), "maxQty", Math.Max(1, Math.Min(500, ShopJson.Int(ShopJson.At(or, "maxQty"), 20))), "confirm", ShopJson.Bool(ShopJson.At(or, "confirm"), true),
                     "invoice", ShopJson.Bool(ShopJson.At(or, "invoice"), true),   // «ابعت الفاتورة بعد التأكيد»: the invoice's link in the «اتأكد» reply (Invoices.cs)
                     "chat", ShopJson.Bool(ShopJson.At(or, "chat"), true), "otp", ShopJson.Bool(ShopJson.At(or, "otp")), "selfCancel", ShopJson.Bool(ShopJson.At(or, "selfCancel"), true), "block", ShopJson.Bool(ShopJson.At(or, "block"), true), "recv", ShopJson.Bool(ShopJson.At(or, "recv")), "codFee", Money(ShopJson.At(or, "codFee"), 1000),
