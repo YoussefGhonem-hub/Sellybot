@@ -614,9 +614,18 @@ namespace RiwaqChat
             {
                 if (req.HttpMethod != "POST") { Web.Error(res, 405, "method", "POST only"); return; }
                 if (!Web.Allow("shapp-auto-ip:" + Web.Ip(req), 120, TimeSpan.FromHours(1)) || !Web.Allow("shapp-auto", 600, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "too many calls, wait a little"); return; }
-                var want = ShopifyApp.AutoKey(); var got = req.Headers["X-Sellybot-Key"] ?? "";
-                if (want == null || got.Length == 0 || !Secrets.Same(Encoding.UTF8.GetBytes(want), Encoding.UTF8.GetBytes(got))) { Web.Error(res, 401, "bad_key", "unauthorized"); return; }
                 if (!Db.Configured) { res.StatusCode = 503; return; }
+                var want = ShopifyApp.AutoKey(); var got = req.Headers["X-Sellybot-Key"] ?? "";
+                bool keyOk = got.Length >= 32 && got.Length <= 128 && want != null && Secrets.Same(Encoding.UTF8.GetBytes(want), Encoding.UTF8.GetBytes(got));
+                if (!keyOk && got.Length >= 32 && got.Length <= 128)
+                {
+                    // or the tool's own key: AppSettings ShopifyAppsKeyHash = SHA-256 hex of it (the tool's machine doesn't have the live AuthSecret)
+                    string hash; using (var c0 = Db.Open()) hash = (Billing.Get(c0, "ShopifyAppsKeyHash") ?? "").Trim().ToLowerInvariant();
+                    if (hash.Length == 64)
+                        using (var sha = SHA256.Create())
+                            keyOk = Secrets.Same(Encoding.ASCII.GetBytes(string.Concat(sha.ComputeHash(Encoding.UTF8.GetBytes(got)).Select(x => x.ToString("x2")))), Encoding.ASCII.GetBytes(hash));
+                }
+                if (!keyOk) { Web.Error(res, 401, "bad_key", "unauthorized"); return; }
                 var b = Web.Body(req, 4000);
                 string action = (Web.Str(b, "action", 20) ?? "").ToLowerInvariant();
                 using (var c = Db.Open())
