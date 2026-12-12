@@ -74,6 +74,20 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
             try { var o = Find(c, s.Id, chatKey); return o != null && o.Step == 4; } catch (Exception ex) { Log.Error(ex); return false; }
         }
 
+        // Sellybot's number, a chat whose number already owns a store (MerchantState.Stores): start_signup isn't offered, and this says why
+        public const string KnownNote = "\n- الرقم ده عليه حساب عندنا بالفعل (مكتوب فوق). ماتعملّوش حساب جديد، وماتطلبش منه إيميل ولا باسورد عشان يسجّل. " +
+            "لو قال «عايز أجرب المجاني» أو «أعمل حساب» أو «إيه الخطوات»: قوله إن حسابه موجود، وحالته زي ما مكتوبة فوق (التجربة شغالة لحد يوم كذا، أو خلصت وإزاي يكمّل)، " +
+            "وإنه بيدخل عليه بإيميله وباسورده من " + Login + " (ولو مش فاكر الباسورد يدوس «نسيت الباسورد؟» في صفحة الدخول)، وبعدين كمّل معاه في الخطوة الجاية: " +
+            "يعلّم مساعده (يبعت ملفاته أو منتجاته هنا)، أو يجهّز «متجري»، أو يربط الواتساب. " +
+            "بس لو قال صريح إنه عايز حساب تاني منفصل لمتجر تاني، ابعتله لينك التسجيل: " + Login + "?signup=1";
+
+        // a sign-up open in this chat (its questions still coming)
+        public static bool IsOpen(int storeId, string chatKey)
+        {
+            try { using (var c = Db.Open()) return Find(c, storeId, chatKey) != null; }
+            catch (Exception ex) { Log.Error(ex); return false; }
+        }
+
         // ---------- the assistant starts it ----------
         // the first question goes right after the assistant's own short line (AfterReply)
         static readonly ConcurrentDictionary<string, bool> starting = new ConcurrentDictionary<string, bool>();
