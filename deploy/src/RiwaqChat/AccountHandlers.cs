@@ -29,6 +29,7 @@ namespace RiwaqChat
                 { "meta", MetaApp.Visible(c, s) },   // show the «مسنجر وإنستجرام» tab (Meta.cs)
                 { "linked", Linked(c, s.Id) },   // Messenger / Instagram / Telegram linked and on: the home's «إزاي بيشتغل» and its cards
                 { "gaps", Gaps.OpenCount(c, s.Id) },   // «❓ أسئلة المساعد ماعرفش يرد عليها» waiting for the owner (Gaps.cs): the number on «🎓 علّم مساعدك»
+                { "conflicts", Conflicts.OpenCount(c, s.Id) },   // «⚠️ حاجات مكتوبة بطريقتين» waiting (DataConflicts.cs): the banner on every page
                 { "hide", Inbox.Hide(c, s, Council.Hide(c, s, PlanGate.Hidden(c, s))) },   // the features this store's plan doesn't include: the dashboard doesn't draw them
                 { "lock", LockJson(c, s) },
                 { "created", s.CreatedAt.ToString("yyyy-MM-dd") },   // the account's first day: «الجديد في Sellybot» shows only what came after it

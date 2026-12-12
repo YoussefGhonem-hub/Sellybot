@@ -125,6 +125,10 @@ namespace RiwaqChat
                   .Append("- لو الأداة قالت إن البيانات مش مطابقة، اطلب منه بلطف يتأكد منها، ولو اتكررت انصحه يكلّم المتجر.");
             if (!string.IsNullOrWhiteSpace(s.Instructions))
                 sb.Append("\n\nتعليمات صاحب المتجر:\n").Append(s.Instructions.Trim());
+            // «⚠️ حاجات مكتوبة بطريقتين» (DataConflicts.cs): his answers beat anything else written; the ones he hasn't answered, no side is picked
+            if (idx.Contents.Exists(x => x.Contains(Conflicts.ItemTitle)))
+                sb.Append("\n\nجزء «").Append(Conflicts.ItemTitle).Append("» في بيانات المتجر هو كلام صاحب المتجر نفسه عن حاجات كانت مكتوبة بطريقتين: هو الصح، حتى لو مكتوب غيره في أي جزء تاني أو رجّعته أداة.");
+            sb.Append(Conflicts.PromptNote(c, s.Id));
 
             if (!UseSearch(idx))
             {

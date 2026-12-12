@@ -181,6 +181,7 @@ class _DataBodyState extends State<DataBody> {
         Note('📲 أسهل من الموبايل: ابعت ملفاتك (Excel أو PDF أو Word أو نص) على واتساب Sellybot من رقمك اللي سجّلت بيه، وهيسألك تتضاف هنا بس ولا منتجاتها تترفع على «متجري» كمان، ويوصلك رد بالنتيجة.',
             action: TextButton(onPressed: () => openWhatsApp(context, me.s('filesWa'), 'عايز أبعت ملفات لمساعد متجري «${me.s('name')}»'), child: const Text('ابعتها على الواتساب'))),
       ?shopNote(context),
+      ConflictsCard(onAnswered: () => key.currentState?.reload()),
       GapsCard(hasData: items.isNotEmpty || me.m('shop').s('status') == 'live', onAnswered: () => key.currentState?.reload()),
       _add(context, me),
       ?_linked(context, me, shop, eoItems, wcItems),
@@ -443,6 +444,148 @@ class _GapsCardState extends State<GapsCard> {
             ]),
           ),
         if (!all && list.length > 5) OutlinedButton(onPressed: () => setState(() => all = true), child: Text('شوف الباقي (${fmt(list.length - 5)})')),
+      ],
+    );
+  }
+}
+
+/// «⚠️ حاجات مكتوبة بطريقتين في داتا متجرك» (api/conflicts.ashx, DataConflicts.cs), the web's cfCard: the same thing written with two
+/// values in his texts, «متجري» or his instructions. «✓ دي الصح» writes his answer into «✅ تصحيحات صاحب المتجر» (the assistant takes it
+/// over the rest); «صلّحتها بنفسي» closes it (the next read opens it again if it's still there); «مش متناقضة» asks first. Each value
+/// says where it's written, and a tap opens that place. Shown only while some are open; the strip on the other screens is ui/kit.dart's.
+class ConflictsCard extends StatefulWidget {
+  final VoidCallback onAnswered;
+  const ConflictsCard({super.key, required this.onAnswered});
+  @override
+  State<ConflictsCard> createState() => _ConflictsCardState();
+}
+
+class _ConflictsCardState extends State<ConflictsCard> {
+  List<Json>? open;
+  final busy = <int>{};
+  final answers = <int, TextEditingController>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    for (final c in answers.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final d = asJson(await Api.I.get('conflicts.ashx'));
+      if (mounted) setState(() => open = d.ls('open'));
+    } catch (_) {}
+  }
+
+  TextEditingController _ctl(int id) => answers.putIfAbsent(id, TextEditingController.new);
+
+  Future<void> _do(Json o, String act) async {
+    final id = o.i('id'), text = _ctl(id).text.trim();
+    if (act == 'answer' && text.isEmpty) {
+      toast(context, 'اكتب الصح الأول');
+      return;
+    }
+    if (act == 'skip' && !await confirm(context, title: 'مش متناقضة؟', body: 'المساعد هيرد من الداتا زي ما هي مكتوبة.', ok: 'أيوه، مش متناقضة', cancel: 'رجوع')) return;
+    if (!mounted) return;
+    setState(() => busy.add(id));
+    try {
+      final r = asJson(await Api.I.post('conflicts.ashx', act == 'answer' ? {'id': id, 'answer': text} : {'id': id}, q: {'action': act}));
+      if (!mounted) return;
+      setState(() {
+        open = r.ls('open');
+        busy.remove(id);
+        answers.remove(id)?.dispose();
+      });
+      toast(
+          context,
+          act == 'answer'
+              ? 'اتسجّلت في «${r.s('item').isEmpty ? 'تصحيحات صاحب المتجر' : r.s('item')}»، والمساعد هيرد بيها من دلوقتي${r.s('shopNote').isEmpty ? '' : '. ${r.s('shopNote')}'}'
+              : act == 'fixed'
+                  ? 'تمام، اتقفلت'
+                  : 'تمام، مش هتظهر تاني');
+      Me.I.reload().ignore();   // the strip on the other screens
+      if (act == 'answer') widget.onAnswered();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => busy.remove(id));
+      toast(context, errText(e), error: true);
+    }
+  }
+
+  // where a value is written: his text (/m/data/:id), «متجري»'s shipping / payment / data, or his instructions to the assistant
+  String? _where(Json x) {
+    if ((x.s('kind') == 'item' || x.s('kind') == 'fix') && x.i('item') > 0) return '/m/data/${x.i('item')}';
+    final l = x.s('link');
+    if (l.endsWith('#shop/ship')) return '/m/ship';
+    if (l.endsWith('#shop/pay')) return '/m/pay-settings';
+    if (l.endsWith('#shop/info')) return '/m/shop-info';
+    if (l.endsWith('#settings')) return '/m/assistant';
+    return null;
+  }
+
+  Widget _side(BuildContext context, Json x) {
+    final s = Sb.of(context), to = _where(x);
+    final line = Text.rich(
+      TextSpan(children: [
+        TextSpan(text: '«${x.s('said')}»', style: const TextStyle(fontWeight: FontWeight.w700)),
+        const TextSpan(text: ' في '),
+        TextSpan(text: x.s('title'), style: TextStyle(color: to == null ? s.ink : s.brand, decoration: to == null ? null : TextDecoration.underline, decorationColor: s.brand.withValues(alpha: .4))),
+      ]),
+      style: TextStyle(color: s.ink, fontSize: 13.5, height: 1.6),
+    );
+    return Material(
+      color: s.card,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: to == null
+            ? null
+            : () async {
+                await context.push(to);
+                _load();   // he may have fixed it there
+              },
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7), child: line),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    final list = open;
+    if (list == null || list.isEmpty) return const SizedBox.shrink();
+    return Panel(
+      title: '⚠️ حاجات مكتوبة بطريقتين في داتا متجرك (${fmt(list.length)})',
+      sub: 'نفس المعلومة مكتوبة بقيمتين مختلفتين، فالمساعد ممكن يقول للزبون حاجة غلط. ولحد ما تقول الصح، بيقول للزبون إنه هيتأكدله منك. '
+          'اكتب الصح مرة واحدة، أو افتح المكان الغلط وصلّحه بنفسك.',
+      children: [
+        for (final o in list)
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: s.warn.withValues(alpha: .07), borderRadius: BorderRadius.circular(14), border: Border.all(color: s.warn.withValues(alpha: .35))),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(o.s('q'), style: const TextStyle(fontWeight: FontWeight.w700, height: 1.5)),
+              const SizedBox(height: 6),
+              for (final x in o.ls('sides')) Padding(padding: const EdgeInsets.only(bottom: 4), child: _side(context, x)),
+              const SizedBox(height: 4),
+              Field(_ctl(o.i('id')), 'الصح',
+                  hint: o.ls('sides').isEmpty ? 'اكتب الصح' : 'اكتب الصح، مثلًا: ${o.ls('sides').first.s('said')}', multiline: true, maxLength: 600, enabled: !busy.contains(o.i('id'))),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                FilledButton(onPressed: busy.contains(o.i('id')) ? null : () => _do(o, 'answer'), child: const Text('✓ دي الصح')),
+                OutlinedButton(onPressed: busy.contains(o.i('id')) ? null : () => _do(o, 'fixed'), child: const Text('صلّحتها بنفسي')),
+                TextButton(onPressed: busy.contains(o.i('id')) ? null : () => _do(o, 'skip'), child: Text('مش متناقضة', style: TextStyle(color: s.muted))),
+              ]),
+            ]),
+          ),
       ],
     );
   }

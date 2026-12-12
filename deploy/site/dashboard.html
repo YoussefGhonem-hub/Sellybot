@@ -1416,6 +1416,11 @@
   .gp-q textarea:focus{outline:2px solid var(--brand);outline-offset:1px}
   .gp-q .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
   .gp-q.gone{opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s}
+  /* «⚠️ حاجات مكتوبة بطريقتين» (DataConflicts.cs): the gaps card's look, in the warning colour */
+  .cf{border-inline-start-color:#e8a33d;scroll-margin-top:84px}.cf .gp-n{background:#c97a12}
+  .cf-sides{list-style:none;margin:4px 0 10px;padding:0;display:grid;gap:4px;font-size:13.5px;line-height:1.7}
+  .cf-sides li{padding:6px 10px;border-radius:10px;background:var(--soft);border:1px solid var(--line)}
+  .cf-sides a{color:var(--brand);font-weight:600;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.cf-sides a:hover{text-decoration-color:currentColor}
   @media (prefers-reduced-motion:reduce){.gp-q.gone{transition:none}}
   .wa-pick{margin-top:10px}
   .wa-pick select{width:100%}
@@ -2924,6 +2929,8 @@
   <div class="banner" id="planBanner" hidden></div>
   <div class="banner wa" id="waBanner" hidden></div>
   <div class="banner" id="replyBanner" hidden></div>
+  <!-- «⚠️ حاجات مكتوبة بطريقتين» (DataConflicts.cs, me.conflicts): on every page until the owner says what's right (renderCfBanner) -->
+  <div class="banner" id="cfBanner" role="status" hidden></div>
 
   <!-- home: the first page after login. What Sellybot does for this store, where each part lives, and the desktop app -->
   <section data-panel="home" class="hm">
@@ -3054,6 +3061,12 @@
     <div class="dn-wa" id="dnWa" hidden><span aria-hidden="true">📲</span><div><b>أسهل من الموبايل: ابعت ملفاتك على واتساب Sellybot</b>
       <small>Excel أو PDF أو Word أو نص، ملف أو أكتر وفي أي وقت، من رقمك اللي سجّلت بيه. بيسألك تتضاف هنا بس ولا منتجاتها تترفع على «متجري» كمان، وبيوصلك رد بالنتيجة.</small></div>
       <a class="btn ghost sm" id="dnWaGo" target="_blank" rel="noopener">ابعتها على الواتساب</a></div>
+    <!-- «⚠️ حاجات مكتوبة بطريقتين» (DataConflicts.cs, api/conflicts.ashx): shown only while some wait for the owner -->
+    <div class="card gp cf" id="cfCard" hidden>
+      <div class="gp-h"><b>⚠️ حاجات مكتوبة بطريقتين في داتا متجرك</b><span class="gp-n" id="cfCount"></span></div>
+      <p class="gp-sub">نفس المعلومة مكتوبة بقيمتين مختلفتين، فالمساعد ممكن يقول للزبون حاجة غلط. ولحد ما تقول الصح، بيقول للزبون إنه هيتأكدله منك. اكتب الصح مرة واحدة، أو افتح المكان الغلط وصلّحه بنفسك.</p>
+      <div id="cfList"></div>
+    </div>
     <!-- «❓ أسئلة المساعد ماعرفش يرد عليها» (Gaps.cs, api/gaps.ashx): shown only while some wait for an answer -->
     <div class="card gp" id="gapsCard" hidden>
       <div class="gp-h"><b>❓ أسئلة المساعد ماعرفش يرد عليها</b><span class="gp-n" id="gapsCount"></span></div>
@@ -5890,7 +5903,7 @@
     if (tab === "data" || tab === "look" || tab === "install" || tab === "shopify" || tab === "easyorders" || tab === "woocommerce") loadLocks();
     if (PF_TABS[tab]) { kitTo(tab); pfShow(tab, sub || pfCur[tab]); }   // the page's tabs; the chat's code + steps + domains come with it
     if (tab === "shopify" || tab === "easyorders" || tab === "woocommerce") loadShip(tab === "shopify" ? "shopify" : tab === "woocommerce" ? "wc" : "eo");   // «🚚 شركات الشحن» (ship-out.js)   // which features this store's plan doesn't include
-    if (tab === "data") loadGaps();
+    if (tab === "data") { loadGaps(); loadCfs(); }
     if (tab !== "wa") stopUpsell();
     showLiveChat(true);
     // «شكل الشات» shows the owner's own bubble: سيلّي's next to it was taken for it (the CRO review). A class, so it holds for a bubble
@@ -5979,8 +5992,10 @@
     // Messenger + Instagram: hidden until it opens to everyone (MetaApp.Visible), and when the plan has neither (applyPlanView)
     render(); loadItems(); mountHelpChat(); adsTick();
     // a link from a message (the welcome, «رسالة للتجار»'s step-by-step ones) still opens its page after signing in
-    var want = fresh && !/^#(customers\/(?:\d{8,15}|fb:\d{5,25})|order\/\d{1,12}|shop(\/[a-z]+)?|calc|claude|data|wa|social|telegram|(shopify|easyorders|woocommerce|install)(\/[a-z]+)?|look|settings|offers|plan)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15}|fb:\d{5,25})$/.exec(want);   // #customers/2010… (or fb:<psid>, Messenger) = that customer's file
+    var want = fresh && !/^#(customers\/(?:\d{8,15}|fb:\d{5,25})|order\/\d{1,12}|shop(\/[a-z]+)?|calc|claude|data(\/item\/\d{1,9})?|wa|social|telegram|(shopify|easyorders|woocommerce|install)(\/[a-z]+)?|look|settings|offers|plan)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15}|fb:\d{5,25})$/.exec(want);   // #customers/2010… (or fb:<psid>, Messenger) = that customer's file
     var ordH = /^order\/(\d{1,12})$/.exec(want);   // #order/12 = that «متجري» order (the order chips of «💬 محادثاتي»)
+    var itemH = /^data\/item\/(\d{1,9})$/.exec(want);   // #data/item/12 = that text of «علّم مساعدك» open (DataConflicts.cs's WhatsApp links)
+    if (itemH) want = "data";
     if (ordH) want = "home";
     if (file) want = "customers";
     var shopV = /^shop\/([a-z]+)$/.exec(want);   // #shop/orders = that tab of «متجري» (the «متجري» reels' buttons)
@@ -5992,6 +6007,7 @@
     if (file && current === "customers") crOpen(file[1]);
     if (pfW && current === pfW[1]) pfShow(current, pfW[2]);
     if (ordH) ntGo("/m/orders/" + ordH[1]);
+    if (itemH && current === "data") openEditor(+itemH[1]);
     setTimeout(showNews, 1200);   // what's new since this browser last looked
     ntStart();                    // 🔔 the notifications
     gdStart();                    // 🧭 «ابدأ هنا»
@@ -6286,6 +6302,62 @@
       setTimeout(function () { gaps = r; renderGaps(); }, 260);
       toast(answer ? "اتضافت لـ«" + (r.item || "علّم مساعدك") + "»، والمساعد هيرد بيها من دلوقتي" : "تمام، مش هيظهر تاني");
       if (answer) try { loadItems(); } catch (x) { }
+    } catch (err) { row.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); toast(err.message); }
+  });
+
+  // ---------- «⚠️ حاجات مكتوبة بطريقتين» (DataConflicts.cs, api/conflicts.ashx; the user 2026-12-12) ----------
+  // The banner on every page (me.conflicts), the card at the top of «🎓 علّم مساعدك»: each one with where it's written (a link that opens
+  // it: the text in the editor, «متجري»'s page, «المساعد»), and «✓ دي الصح» (into «✅ تصحيحات صاحب المتجر») / «صلّحتها بنفسي» / «مش متناقضة».
+  var cfs = null;
+  function cfMany(n) { return n === 1 ? "حاجة متناقضة" : n === 2 ? "حاجتين متناقضين" : n <= 10 ? fmt(n) + " حاجات متناقضة" : fmt(n) + " حاجة متناقضة"; }
+  function renderCfBanner() {
+    var n = me && me.conflicts || 0, el = $("cfBanner"); if (!el) return;
+    if (!n) { el.hidden = true; return; }
+    el.innerHTML = '<span class="bn-ic">⚠️</span><span class="bn-t"><b>داتا متجرك فيها ' + cfMany(n) + '، والمساعد ممكن يرد غلط على زباينك</b>' +
+      '<small>نفس المعلومة مكتوبة بطريقتين. لحد ما تقول الصح، المساعد بيقول للزبون إنه هيتأكدله منك.</small></span><a href="#data" class="bn-cta">صلّحها دلوقتي</a>';
+    el.hidden = false;
+    el.querySelector(".bn-cta").onclick = function (e) { e.preventDefault(); cfGo(); };
+  }
+  function cfGo() {
+    if (current !== "data") go("data");
+    setTimeout(function () { var c = $("cfCard"); if (c && !c.hidden) c.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); }, 400);
+  }
+  async function loadCfs() { try { cfs = await api("api/conflicts.ashx"); } catch (e) { return; } renderCfs(); }
+  function cfSrc(x) {
+    var t = esc(x.title || "");
+    if ((x.kind === "item" || x.kind === "fix") && x.item) return '<a href="#data/item/' + (x.item | 0) + '" data-cf-item="' + (x.item | 0) + '">' + t + '</a>';
+    var m = /#(shop\/[a-z]+|settings)$/.exec(x.link || "");
+    return m ? '<a href="#' + m[1] + '" data-cf-go="' + m[1] + '">' + t + '</a>' : '<span>' + t + '</span>';
+  }
+  function renderCfs() {
+    var list = cfs && cfs.open || [], card = $("cfCard");
+    if (me && me.conflicts !== list.length) { me.conflicts = list.length; renderCfBanner(); }
+    card.hidden = !list.length;
+    if (!list.length) { $("cfList").innerHTML = ""; $("cfCount").textContent = ""; return; }
+    $("cfCount").textContent = fmt(list.length);
+    $("cfList").innerHTML = list.map(function (o) {
+      var first = ((o.sides || [])[0] || {}).said || "";
+      return '<div class="gp-q" data-cf="' + o.id + '"><div class="q">' + esc(o.q) + '</div>' +
+        '<ul class="cf-sides">' + (o.sides || []).map(function (x) { return '<li><b>«' + esc(x.said) + '»</b> في ' + cfSrc(x) + '</li>'; }).join("") + '</ul>' +
+        '<textarea maxlength="600" aria-label="الصح: ' + esc(o.q) + '" placeholder="اكتب الصح' + (first ? "، مثلًا: " + esc(first) : "") + '"></textarea>' +
+        '<div class="row"><button type="button" class="btn sm" data-cfa="answer">✓ دي الصح</button><button type="button" class="btn ghost sm" data-cfa="fixed">صلّحتها بنفسي</button>' +
+        '<button type="button" class="btn ghost sm" data-cfa="skip">مش متناقضة</button></div></div>';
+    }).join("");
+  }
+  $("cfList").addEventListener("click", async function (e) {
+    var it = e.target.closest("[data-cf-item]"); if (it) { e.preventDefault(); openEditor(+it.dataset.cfItem); return; }
+    var gl = e.target.closest("[data-cf-go]"); if (gl) { e.preventDefault(); if (gl.dataset.cfGo === "settings") go("settings"); else ntShop(gl.dataset.cfGo.split("/")[1]); return; }
+    var b = e.target.closest("[data-cfa]"); if (!b) return;
+    var row = b.closest(".gp-q"), id = +row.dataset.cf, ta = row.querySelector("textarea"), act = b.dataset.cfa;
+    if (act === "answer" && !ta.value.trim()) { ta.focus(); toast("اكتب الصح الأول"); return; }
+    if (act === "skip" && !(await sbConfirm("المساعد هيرد من الداتا زي ما هي مكتوبة.", { title: "مش متناقضة؟", ok: "أيوه، مش متناقضة", no: "رجوع", icon: "ask" }))) return;
+    row.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+    try {
+      var r = await api("api/conflicts.ashx?action=" + act, { method: "POST", json: act === "answer" ? { id: id, answer: ta.value.trim() } : { id: id } });
+      row.classList.add("gone");
+      setTimeout(function () { cfs = r; renderCfs(); }, 260);
+      toast(act === "answer" ? "اتسجّلت في «" + (r.item || "تصحيحات صاحب المتجر") + "»، والمساعد هيرد بيها من دلوقتي" + (r.shopNote ? ". " + r.shopNote : "") : act === "fixed" ? "تمام، اتقفلت" : "تمام، مش هتظهر تاني");
+      if (act === "answer") try { loadItems(); } catch (x) { }
     } catch (err) { row.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); toast(err.message); }
   });
   function agoAr(iso) {
@@ -7486,6 +7558,7 @@
     pb.querySelectorAll("[data-goto]").forEach(function (a) { a.onclick = function (e) { e.preventDefault(); if (renewId) upgradeTo(renewId); else if (topupCta) openTopupAnywhere(); else go("plan"); }; });
     renderWaBanner();
     renderReplyBanner();   // the admin approved / rejected a request
+    renderCfBanner();   // «⚠️ حاجات مكتوبة بطريقتين» in the store's data
     applyLock(); gdMark();   // the account closed (me.lock) · «ابدأ هنا»'s three steps
     // storage
     var st = me.storage || {}, bn = $("storageBanner");

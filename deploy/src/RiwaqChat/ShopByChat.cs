@@ -117,8 +117,52 @@ namespace RiwaqChat
             }
             l.Add(Make("my_account_pause", "إيقاف حساب التاجر مؤقتًا (on=true) أو رجوعه يشتغل (on=false). " + Pause.Effects + " ماتستخدمهاش غير لما التاجر يطلب الإيقاف أو الرجوع بنفسه بوضوح، وبعد ما تقوله إيه اللي هيحصل وتاخد موافقته.",
                 Obj("on", Bool("true = وقّف، false = رجّع الحساب يشتغل"), "why", Str("ليه وقّف (لو قال، بكلامه)"), "!on"), a => PauseTool(w, a)));
-            l[0].Prompt = Prompt(w, shop) + PauseNote;
+            // «⚠️ حاجات مكتوبة بطريقتين» (DataConflicts.cs): his answer to the WhatsApp message, written from here
+            l.Add(Make("my_data_conflicts", "الحاجات المكتوبة بطريقتين في داتا مساعد التاجر ومستنية رده (n = رقمها في رسالة «⚠️ داتا متجرك فيها … متناقضة»): id والسؤال وكل قيمة وفين مكتوبة ولينك تعديلها.",
+                Obj(), a => ConflictList(w, a)));
+            l.Add(Make("my_data_fix", "يسجّل رد التاجر على حاجة منهم بالـ id: answer = الصح بكلامه هو (بيتحفظ في «" + Conflicts.ItemTitle + "» والمساعد بيرد بيه من دلوقتي)، أو fixed=true لو قال إنه صلّحها بنفسه في الداتا، أو skip=true لو قال إنها مش متناقضة. ماتخمّنش: الإجابة لازم تكون من كلامه.",
+                Obj("id", Num("id من my_data_conflicts"), "answer", Str("الصح زي ما التاجر قاله"), "fixed", Bool("قال إنه صلّحها بنفسه"), "skip", Bool("قال إنها مش متناقضة"), "!id"), a => ConflictFix(w, a)));
+            l[0].Prompt = Prompt(w, shop) + PauseNote + ConflictNote;
             return l;
+        }
+
+        const string ConflictNote = "\n  • داتا مكتوبة بطريقتين: لو التاجر بيرد على رسالة «⚠️ داتا متجرك فيها … متناقضة» (مثلًا «1 الشحن 75») أو قال الصح في حاجة منها، هات القايمة بـ my_data_conflicts وسجّل كل إجابة بـ my_data_fix بالـ id بتاعها (رقم السؤال = n)، وبعدين قوله اتسجّلت وفاضل كام. لو مش واضح يقصد أنهي سؤال أو الصح إيه، اسأله. لو النتيجة قالت إن الحاجة مكتوبة كمان في إعدادات «متجري»، اعرض عليه تعدّلها هناك كمان (my_store_delivery للشحن، my_store_contact للتواصل).";
+
+        static Task<string> ConflictList(Who w, Dictionary<string, object> a)
+        {
+            using (var c = Db.Open())
+            {
+                string why; var s = Pick(c, w, ShopJson.Str(ShopJson.At(a, "store"), 80), out why);
+                if (s == null) return Task.FromResult(why);
+                var open = Conflicts.Rows(c, s.Id, "open");
+                if (open.Count == 0) return Task.FromResult("مفيش حاجات مكتوبة بطريقتين مستنية رده دلوقتي ✓");
+                return Task.FromResult(ShopJson.Write(new Dictionary<string, object> {
+                    { "open", open.Select((o, i) => { var d = Conflicts.Dict(o); d["n"] = i + 1; return (object)d; }).ToList() },
+                    { "next", "رقم السؤال اللي التاجر بيقوله هو n. سجّل كل إجابة بـ my_data_fix بالـ id." } }));
+            }
+        }
+
+        static Task<string> ConflictFix(Who w, Dictionary<string, object> a)
+        {
+            using (var c = Db.Open())
+            {
+                string why; var s = Pick(c, w, ShopJson.Str(ShopJson.At(a, "store"), 80), out why);
+                if (s == null) return Task.FromResult(why);
+                if (!Web.Allow("chat-shop:" + s.Id, 200, TimeSpan.FromHours(1))) return Task.FromResult("ماتعملش: تعديلات كتير في ساعة. قول للتاجر يستنى شوية ويكمّل.");
+                int id = ShopJson.Int(ShopJson.At(a, "id"));
+                bool fixedIt = ShopJson.Bool(ShopJson.At(a, "fixed")), skip = ShopJson.Bool(ShopJson.At(a, "skip"));
+                string answer = ShopJson.Str(ShopJson.At(a, "answer"), 700), shopNote = Conflicts.ShopNote(c, s.Id, id);
+                if (fixedIt || skip) { if (!Conflicts.Close(c, s.Id, id, skip)) return Task.FromResult("ماتعملش: الحاجة دي مش مستنية رد (اتقفلت، أو الـ id غلط: هات القايمة تاني بـ my_data_conflicts)."); }
+                else
+                {
+                    var err = Conflicts.Answer(c, s, id, answer);
+                    if (err != null) { Note(c, s.Id, "data_fix", false, w, err); return Task.FromResult("ماتعملش: " + err); }
+                }
+                Note(c, s.Id, "data_fix", true, w, "#" + id + (skip ? " مش متناقضة" : fixedIt ? " صلّحها بنفسه" : ": " + answer));
+                var left = Conflicts.OpenCount(c, s.Id);
+                return Task.FromResult(ShopJson.Write(new Dictionary<string, object> { { "ok", true }, { "left", left },
+                    { "next", (skip || fixedIt ? "قوله اتقفلت." : "قوله اتسجّلت، والمساعد هيرد بيها من دلوقتي.") + (shopNote != null && !skip ? " " + shopNote : "") + (left > 0 ? " فاضل " + left + "." : "") } }));
+            }
         }
 
         // «⏸️ إيقاف مؤقت» by the owner's word (Pause.cs)

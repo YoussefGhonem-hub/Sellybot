@@ -297,9 +297,52 @@ class SbPage extends StatelessWidget {
             if (top) ...[const GuideButton(), const NotifBell()],   // 🧭 «ابدأ هنا» next to the 🔔
           ], bottom: shut ? null : bottom),
           floatingActionButton: shut ? null : fab,
-          body: SafeArea(top: false, child: shut ? const LockBody() : body),
+          body: SafeArea(top: false, child: shut ? const LockBody() : _withConflicts(route, body)),
         );
       },
+    );
+  }
+
+  // «⚠️ حاجات مكتوبة بطريقتين» (DataConflicts.cs, me.conflicts): the web's cfBanner on every merchant screen but «علّم مساعدك» itself,
+  // where its card is (merchant/channels/data_screen.dart ConflictsCard)
+  static Widget _withConflicts(String? route, Widget body) {
+    final n = Me.I.value.i('conflicts');
+    if (n <= 0 || route == null || !route.startsWith('/m/') || route.startsWith('/m/data')) return body;
+    return Column(children: [ConflictStrip(n), Expanded(child: body)]);
+  }
+}
+
+/// 1 حاجة متناقضة, 2 حاجتين متناقضين, 3–10 «N حاجات متناقضة», 11+ «N حاجة متناقضة» (the web's cfMany, DataConflicts.cs Many)
+String conflictsMany(int n) => n == 1 ? 'حاجة متناقضة' : n == 2 ? 'حاجتين متناقضين' : n <= 10 ? '${fmt(n)} حاجات متناقضة' : '${fmt(n)} حاجة متناقضة';
+
+/// the strip on top of a merchant screen while the store's data says something two ways; a tap opens «علّم مساعدك»
+class ConflictStrip extends StatelessWidget {
+  final int n;
+  const ConflictStrip(this.n, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = Sb.of(context);
+    return Material(
+      color: s.warn.withValues(alpha: .12),
+      child: InkWell(
+        onTap: () => context.push('/m/data'),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: s.warn.withValues(alpha: .35)))),
+          child: Row(children: [
+            const Text('⚠️', style: TextStyle(fontSize: 18)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('داتا متجرك فيها ${conflictsMany(n)}، والمساعد ممكن يرد غلط على زباينك', style: TextStyle(color: s.ink, fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.45)),
+                Text('لحد ما تقول الصح، المساعد بيقول للزبون إنه هيتأكدله منك.', style: TextStyle(color: s.muted, fontSize: 12, height: 1.4)),
+              ]),
+            ),
+            const SizedBox(width: 8),
+            Text('صلّحها', style: TextStyle(color: s.brand, fontWeight: FontWeight.w700, fontSize: 13)),
+          ]),
+        ),
+      ),
     );
   }
 }
