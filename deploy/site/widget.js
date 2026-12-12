@@ -911,6 +911,10 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
   // ---------------------------------------------------------------- DOM
   var host = document.createElement("div");
   host.id = "store-chat-" + STORE;
+  // With only the shadow root inside, the box is an empty div to the website's CSS, and Shopify's Dawn themes hide every
+  // div:empty (display:none): the bubble was there but never showed. One child that isn't drawn (no slot) keeps it non-empty,
+  // and our own pages can still hide the bubble with [id^="store-chat-"]{display:none}.
+  host.appendChild(document.createElement("span"));
   var root = host.attachShadow ? host.attachShadow({ mode: "open" }) : host;
   var styleEl = document.createElement("style"); styleEl.textContent = CSS; root.appendChild(styleEl);
   var w = document.createElement("div");
