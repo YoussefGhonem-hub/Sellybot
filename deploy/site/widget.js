@@ -773,7 +773,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 
 /* ----- chat window ----- */
 .chat{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));z-index:2147483001;
-  width:min(400px,calc(100vw - 40px));height:min(660px,calc(100vh - 40px));height:min(660px,calc(100dvh - 40px));
+  width:min(370px,calc(100vw - 32px));height:min(560px,calc(100vh - 120px));height:min(560px,calc(100dvh - 120px));   /* the store's page still shows above it (a laptop screen was all chat) */
   background:var(--card);border-radius:24px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;transform-origin:bottom right;
   transition:transform .5s cubic-bezier(.34,1.56,.64,1),opacity .25s ease}
 .chat.closed{transform:scale(.15) translateY(60px);opacity:0;pointer-events:none}
