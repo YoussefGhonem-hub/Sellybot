@@ -404,8 +404,21 @@ namespace RiwaqChat
             System.Web.Hosting.HostingEnvironment.QueueBackgroundWorkItem(async ct => { try { await ToAdmin(text, idem); } catch (Exception ex) { Log.Error(ex); } });
         }
 
+        // AppSettings «AdminPhone» («رقم واتساب التنبيهات (الأدمن)» in the admin's settings): where the team's alerts go, international
+        // digits (01xxxxxxxxx is taken too); null = not set. On live no admin store had an OwnerPhone (2026-12-12), so every alert below
+        // was silently lost; Sellybot's own store keeps no OwnerPhone on purpose (its owner notifications would go to the admin).
+        public static string AdminPhone(SqlConnection c) { return WaChat.Phone(Billing.Get(c, "AdminPhone")); }
+
+        // The team's alerts (CostWatch, AiWatch, the bridge, ShopBot, Shopify app requests...): with AdminPhone set, from Sellybot's own
+        // number straight to it, as written (no app-links footer, no «المساعد (البوت)»); without it (or when Sellybot's number can't send),
+        // the old way: the admin stores' own numbers (Stores.IsAdmin with OwnerPhone). true = sent.
         public static async Task<bool> ToAdmin(string text, string idem)
         {
+            using (var c = Db.Open())
+            {
+                var phone = AdminPhone(c);
+                if (phone != null && await SiteToPhone(c, phone, text, idem) == null) return true;   // Sellybot's number can't send right now: the old way below, if any
+            }
             var ids = new List<int>();
             using (var c = Db.Open())
             {
@@ -413,6 +426,32 @@ namespace RiwaqChat
                 foreach (var id in ids) { var a = Db.StoreById(c, id); if (a != null && await WaNotify.ToOwner(c, a, text, idem) == null) return true; }
             }
             return false;
+        }
+
+        // From Sellybot's own number (store «sellybot», its main line, as WaNotify.ToCustomer sends for it) to one number, the text as it
+        // is. Kept in that chat like every message we send (its echo is ours; «محادثاتي» shows it). null = sent, otherwise why not.
+        internal static async Task<string> SiteToPhone(SqlConnection c, string phone, string text, string idem)
+        {
+            var site = Db.StoreBySlug(c, SiteBot.Slug);
+            var why = WaNotify.CantSend(c, site);
+            if (why != null) return "رقم واتساب Sellybot: " + why;
+            if (string.IsNullOrEmpty(phone) || phone == site.WaNumber) return "الرقم ده رقم Sellybot نفسه";
+            var token = WaAccount.Token(c, site);
+            var mine = new List<long>();
+            try
+            {
+                foreach (var part in Wapilot.Split(text))
+                {
+                    var row = WhatsAppBot.Save(c, site.Id, phone, false, part, null, same: false); if (row.HasValue) mine.Add(row.Value);
+                    await Wapilot.Send(token, site.WaInstance, phone + "@c.us", part, idem); idem += "+";
+                }
+                return null;
+            }
+            catch (WaException ex)
+            {
+                foreach (var id in mine.Skip(mine.Count - 1)) using (var cmd = Db.Cmd(c, "DELETE FROM dbo.WaMessages WHERE Id=@id", "@id", id)) cmd.ExecuteNonQuery();   // the part that didn't go
+                return ex.Message;
+            }
         }
 
         // what Watch last saw of the bridge (AppSettings, each value short: the column holds 400 characters)

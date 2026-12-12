@@ -1355,6 +1355,8 @@ IF COL_LENGTH('dbo.Stores', 'ShopifyOAuth') IS NULL ALTER TABLE dbo.Stores ADD S
   ShopifyAccess NVARCHAR(2000) NULL, ShopifyAccessExp DATETIME2 NULL, ShopifyRefresh NVARCHAR(2000) NULL, ShopifyRefreshExp DATETIME2 NULL,
   ShopifyAppShop NVARCHAR(200) NULL, ShopifyAppClientId NVARCHAR(100) NULL, ShopifyAppSecret NVARCHAR(1000) NULL, ShopifyInstallLink NVARCHAR(500) NULL,
   ShopifyAppState NVARCHAR(20) NULL, ShopifyAppAt DATETIME2 NULL;
+-- the app (Client ID) the admin was told about on WhatsApp with its Dev Dashboard page and the 3 steps left (ShopifyApp.ReadyToAdmin): once per app
+IF COL_LENGTH('dbo.Stores', 'ShopifyAppTold') IS NULL ALTER TABLE dbo.Stores ADD ShopifyAppTold NVARCHAR(100) NULL;
 IF OBJECT_ID('dbo.WooConfirms') IS NULL
 BEGIN
   CREATE TABLE dbo.WooConfirms(

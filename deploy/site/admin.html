@@ -1370,6 +1370,10 @@
               <div><label for="sRate">سعر الدولار بالجنيه</label><input type="number" id="sRate" step="0.01" min="1" class="ltr"><div class="hint">السعر اللي بتدفع بيه لـ Anthropic (ضيف رسوم الكارت).</div></div>
               <div><label for="sWa">رقم واتساب للتواصل</label><input type="text" id="sWa" class="ltr" placeholder="01xxxxxxxxx"><div class="hint">بيظهر لأصحاب المتاجر في صفحة الأسعار والدعم.</div></div>
             </div>
+            <div class="cols">
+              <div><label for="sAdminPh">رقم واتساب التنبيهات (الأدمن)</label><input type="text" id="sAdminPh" class="ltr" inputmode="tel" maxlength="40" placeholder="01xxxxxxxxx"><div class="hint">تنبيهات الفريق (التكلفة، السيرفر، طلبات شوبي فاي…) بتوصله من رقم Sellybot. فاضي = على أرقام متاجر الإدارة زي الأول.</div></div>
+              <div></div>
+            </div>
             <h3 style="margin-top:18px">استهلاك الرسالة الواحدة (تقديري)</h3>
             <p class="sub">عدد الوحدات اللي الرسالة بتاخدها حسب حجم داتا المتجر. بيتستخدم في حساب "تقريبًا كام رسالة" لكل باقة.</p>
             <div class="cols3">
@@ -4235,7 +4239,7 @@
     loadJobs(); loadAppVer(); loadApns(); loadCapi(); growth("welcome", "wcRoot"); growth("hellos", "hlRoot");
     try {
       var s = await api("settings");
-      $("sRate").value = s.usdRate; $("sWa").value = s.whatsapp; $("sUs").value = s.unitsSmall; $("sUm").value = s.unitsMedium; $("sUl").value = s.unitsLarge;
+      $("sRate").value = s.usdRate; $("sWa").value = s.whatsapp; $("sAdminPh").value = s.adminPhone || ""; $("sUs").value = s.unitsSmall; $("sUm").value = s.unitsMedium; $("sUl").value = s.unitsLarge;
       $("sPay").value = s.paymentInfo || ""; var pd = s.periodDiscounts || {}; $("sD4").value = pd["4"] || 0; $("sD6").value = pd["6"] || 0; $("sD12").value = pd["12"] || 0; $("sOldDay").value = s.oldPriceUntil || ""; $("sOldMonths").value = s.oldPriceMonths != null ? s.oldPriceMonths : 6; $("sRefPct").value = s.referralPct != null ? s.referralPct : 50;
       $("sFree").textContent = fmt(s.freeMessages) + " رسالة لأول " + fmt(s.freeDays) + " يوم من التسجيل (مرة واحدة)";
       $("sPayNum").value = s.payNumber || ""; showPayQr(s.payQr);
@@ -4264,7 +4268,7 @@
   $("setForm").onsubmit = async function (e) {
     e.preventDefault(); busy($("sBtn"), true);
     try {
-      await api("settings", { usdRate: $("sRate").value, whatsapp: $("sWa").value, unitsSmall: $("sUs").value, unitsMedium: $("sUm").value, unitsLarge: $("sUl").value,
+      await api("settings", { usdRate: $("sRate").value, whatsapp: $("sWa").value, adminPhone: $("sAdminPh").value, unitsSmall: $("sUs").value, unitsMedium: $("sUm").value, unitsLarge: $("sUl").value,
         paymentInfo: $("sPay").value, payNumber: $("sPayNum").value, periodDiscounts: { "4": $("sD4").value || 0, "6": $("sD6").value || 0, "12": $("sD12").value || 0 },
         oldPriceUntil: $("sOldDay").value || "", oldPriceMonths: $("sOldMonths").value === "" ? 0 : +$("sOldMonths").value, referralPct: $("sRefPct").value === "" ? 0 : +$("sRefPct").value });
       setMsg($("sMsg"), "اتحفظت الإعدادات ✓", true); toast("اتحفظت الإعدادات");

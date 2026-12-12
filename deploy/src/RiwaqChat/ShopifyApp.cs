@@ -246,6 +246,149 @@ namespace RiwaqChat
             return list;
         }
 
+        // ---------- the local tool made the app: the admin hears what's left in Dev Dashboard (save {appPage}) ----------
+        static readonly Regex AppPageRx = new Regex(@"^https://dev\.shopify\.com/dashboard/\d{1,20}/apps/\d{1,20}$", RegexOptions.Compiled);
+        internal static bool AppPageOk(string page) { return page != null && AppPageRx.IsMatch(page); }
+
+        // Once per app (Stores.ShopifyAppTold = its Client ID): its Dev Dashboard page and the three steps only a person can do there, then
+        // «ابعت لينك التسطيب هنا»: the link sent back to Sellybot's number goes to the owner (AdminLinks). true = queued now.
+        internal static bool ReadyToAdmin(SqlConnection c, int storeId, string appPage)
+        {
+            var s = Db.StoreById(c, storeId);
+            if (s == null || string.IsNullOrEmpty(s.ShopifyAppClientId) || !AppPageOk(appPage)) return false;
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyAppTold=@ci WHERE Id=@s AND ISNULL(ShopifyAppTold,'')<>@ci", "@ci", s.ShopifyAppClientId, "@s", s.Id))
+                if (cmd.ExecuteNonQuery() == 0) return false;
+            string shop = s.ShopifyAppShop ?? "", text = "🛍️ *أبلكيشن Sellybot جاهز لمتجر " + (s.Name ?? "").Trim() + " (" + shop + ")*\n" + appPage
+                + "\n\nفاضل 3 خطوات في الصفحة دي:"
+                + "\n1️⃣ Distribution ← Custom distribution ← اكتب " + shop + " ← Generate link"
+                + "\n2️⃣ Settings ← Access requests ← Protected customer data ← Level 1 + الأربعة (Name و Email و Phone و Address) ← Save"
+                + "\n3️⃣ Settings ← App icon ← اللوجو"
+                + "\n\nوبعدين ابعت لينك التسطيب هنا في الشات ده، وأنا أبعته للتاجر.", idem = "sb-shapp-ready-" + s.Id + "-" + Short(s.ShopifyAppClientId);
+            int sid = s.Id; string ci = s.ShopifyAppClientId;
+            Action unmark = () => { try { using (var c2 = Db.Open()) using (var cmd = Db.Cmd(c2, "UPDATE dbo.Stores SET ShopifyAppTold=NULL WHERE Id=@s AND ShopifyAppTold=@ci", "@s", sid, "@ci", ci)) cmd.ExecuteNonQuery(); } catch (Exception ex) { Log.Error(ex); } };
+            try
+            {
+                System.Web.Hosting.HostingEnvironment.QueueBackgroundWorkItem(async ct =>
+                {
+                    bool went = false;
+                    try { went = await WaBridge.ToAdmin(text, idem); } catch (Exception ex) { Log.Error(ex); }
+                    if (!went) unmark();   // it didn't reach the admin: the tool's next save tells again
+                });
+                return true;
+            }
+            catch (Exception ex) { Log.Error(ex); unmark(); return false; }
+        }
+
+        // ---------- the tool's own news to the admin (notify {text, key}): one WhatsApp per key per 6 hours ----------
+        static readonly ConcurrentDictionary<string, DateTime> Notes = new ConcurrentDictionary<string, DateTime>();
+        static readonly Regex NoteKeyRx = new Regex(@"^[\w.:\-]{1,80}$", RegexOptions.Compiled);
+        internal static async Task Notify(Dictionary<string, object> b, HttpResponse res)
+        {
+            string text = (Web.Str(b, "text", 2000) ?? "").Trim(), key = (Web.Str(b, "key", 200) ?? "").Trim();
+            if (text.Length == 0 || text.Length > 600) { Web.Error(res, 400, "bad_text", "text: 1 to 600 characters"); return; }
+            if (!NoteKeyRx.IsMatch(key)) { Web.Error(res, 400, "bad_key_name", "key: 1 to 80 letters, digits, . : _ -"); return; }
+            var now = DateTime.UtcNow; DateTime at;
+            if (Notes.TryGetValue(key, out at) && now - at < TimeSpan.FromHours(6)) { Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "sent", false }, { "why", "sent within 6 hours" } }); return; }
+            if (Notes.Count > 1000) foreach (var kv in Notes) if (now - kv.Value >= TimeSpan.FromHours(6)) Notes.TryRemove(kv.Key, out at);
+            Notes[key] = now;   // held while it sends: a second call for the same key now isn't a second message
+            bool sent = false;
+            try { sent = await WaBridge.ToAdmin("🛍️ أداة شوبي فاي: " + text, "sb-shapp-note-" + Short(key) + "-" + now.Ticks); }
+            catch (Exception ex) { Log.Error(ex); }
+            if (!sent) Notes.TryRemove(key, out at);   // didn't go: the tool's next run tries again
+            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "sent", sent }, { "why", sent ? "" : "the admin's WhatsApp couldn't be reached" } });
+        }
+
+        // ---------- the install link sent to Sellybot's own WhatsApp by the admin (WhatsAppBot.Handle) ----------
+        // Before سيلّي answers: from AdminPhone, a message with one or more install links (…/oauth/install_custom_app?client_id=…) → each
+        // saved on the store whose app it is, like the tool's «link» (so the owner gets it on WhatsApp), and one answer to the admin here;
+        // سيلّي doesn't answer that message. A hidden sender ("…@lid") is asked for its number first (WaTicket.PhoneOf); not the admin =
+        // the usual answer. true = taken here.
+        static readonly Regex InstallRx = new Regex(@"https://admin\.shopify\.com/[^\s<>""']*install_custom_app\?[^\s<>""']+", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        internal static List<string> InstallLinks(string text)
+        {
+            var list = new List<string>();
+            foreach (Match m in InstallRx.Matches(text ?? ""))
+            {
+                var l = m.Value.TrimEnd('.', ',', ')', ']', '!', '؟', '،', '?', '*', '_');
+                if (!list.Contains(l)) list.Add(l);
+            }
+            return list;
+        }
+
+        public static bool AdminLinks(SqlConnection c, StoreInfo s, string key, string chat, string text, int line, long rowId)
+        {
+            if (s.Slug != SiteBot.Slug || string.IsNullOrEmpty(text) || text.IndexOf("install_custom_app", StringComparison.OrdinalIgnoreCase) < 0) return false;
+            string admin = WaBridge.AdminPhone(c);
+            if (admin == null) return false;
+            var links = InstallLinks(text);
+            if (links.Count == 0) return false;
+            bool hidden = key.EndsWith("@lid", StringComparison.OrdinalIgnoreCase);
+            if (!hidden && key != admin) return false;
+            int sid = s.Id; bool botOn = s.WaEnabled;
+            WaTrace.Add(c, sid, line, key, "text", text, "shapp_link", hidden ? "لينك تسطيب شوبي فاي من رقم مخفي: بنتأكد إنه الأدمن" : "لينك تسطيب شوبي فاي من الأدمن: بيتبعت للتاجر");
+            System.Web.Hosting.HostingEnvironment.QueueBackgroundWorkItem(async ct =>
+            {
+                try
+                {
+                    if (hidden && await WaTicket.PhoneOf(sid, key, line) != admin)
+                    {
+                        // not the admin: the usual answer, as if this never looked at it
+                        if (botOn) await WhatsAppBot.Reply(sid, key, chat, rowId, line, ct); else WaTrace.Add(sid, line, key, "bot_off", "المساعد مقفول على الواتساب في المتجر ده");
+                        return;
+                    }
+                    string answer;
+                    using (var c2 = Db.Open()) answer = LinksAnswer(c2, links);
+                    await SayHere(sid, key, chat, line, answer, "sb-shapp-links-" + rowId);
+                }
+                catch (Exception ex) { Log.Error(ex); }
+            });
+            return true;
+        }
+
+        // one line per link: sent to the owner / already sent / linked / no such app / couldn't reach the owner
+        internal static string LinksAnswer(SqlConnection c, List<string> links)
+        {
+            var lines = new List<string>();
+            foreach (var link in links.Take(10))
+            {
+                string ci = null;
+                try { ci = HttpUtility.ParseQueryString(new Uri(link).Query)["client_id"]; } catch (Exception) { }
+                StoreInfo s = null;
+                if (!string.IsNullOrEmpty(ci) && ClientRx.IsMatch(ci))
+                    using (var cmd = Db.Cmd(c, "SELECT TOP 1 Id FROM dbo.Stores WHERE ShopifyAppClientId=@ci ORDER BY Id DESC", "@ci", ci))
+                    { var o = cmd.ExecuteScalar(); if (o != null) s = Db.StoreById(c, (int)o); }
+                if (s == null) { lines.Add("الأبلكيشن ده مش متجهز لأي متجر" + (ci != null ? " (" + ci + ")" : "")); continue; }
+                string name = (s.Name ?? s.Slug ?? "").Trim();
+                if (State(s) == "linked") { lines.Add(name + ": متربط خلاص ✓"); continue; }
+                if (link == (s.ShopifyInstallLink ?? "")) { lines.Add("اللينك ده اتبعت لـ " + name + " قبل كده ✓"); continue; }
+                Told told;
+                var no = SaveLink(c, s, link, out told);
+                if (no != null) lines.Add(name + ": " + no.Message);
+                else if (told.Sent) lines.Add("✅ اتبعت لـ " + name + " على الواتساب");
+                else lines.Add("مقدرتش أوصل لـ " + name + " (" + (string.IsNullOrEmpty(told.Wa) ? "مفيش رقم واتساب" : told.Wa) + "): ابعتهوله بإيدك");
+            }
+            return string.Join("\n", lines);
+        }
+
+        // our answer in this chat: kept with it (its echo is ours), then sent from the number it came to
+        static async Task SayHere(int siteId, string key, string chat, int line, string text, string idem)
+        {
+            string token, from; long? mine;
+            using (var c = Db.Open())
+            {
+                var site = Db.StoreById(c, siteId); if (site == null) return;
+                token = WaAccount.Token(c, site); from = WaLines.InstanceOf(c, site, line);
+                if (token == null || string.IsNullOrEmpty(from)) { WaTrace.Add(siteId, line, key, "no_line", "رد لينك شوبي فاي ماتبعتش: الرقم مش جاهز"); return; }
+                mine = WhatsAppBot.Save(c, siteId, key, false, text, null, null, line, same: false);
+            }
+            try { await Wapilot.Send(token, from, chat, text, idem); }
+            catch (WaException ex)
+            {
+                using (var c = Db.Open()) if (mine.HasValue) using (var cmd = Db.Cmd(c, "DELETE FROM dbo.WaMessages WHERE Id=@id", "@id", mine.Value)) cmd.ExecuteNonQuery();
+                WaTrace.Add(siteId, line, key, "send_failed", ex.Message);
+            }
+        }
+
         // the key the local tool sends (X-Sellybot-Key): from AuthSecret, the way Jobs.CronKey is, so there's no new secret to keep
         public static string AutoKey()
         {
@@ -261,7 +404,7 @@ namespace RiwaqChat
             if (s == null) { Web.Error(res, 404, "not_found", "المتجر مش موجود."); return; }
             if (s.ShopifyOAuth && s.ShopifyClientId == s.ShopifyAppClientId && !string.IsNullOrEmpty(s.ShopifyAppClientId))
             { Web.Error(res, 409, "linked", "المتجر متربط بالأبلكيشن ده دلوقتي. افصل الربط من لوحته الأول («🔑 ادخل كصاحب المتجر» ← Shopify ← إلغاء الربط)."); return; }
-            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyAppShop=NULL, ShopifyAppClientId=NULL, ShopifyAppSecret=NULL, ShopifyInstallLink=NULL, ShopifyAppState=NULL, ShopifyAppAt=NULL WHERE Id=@s", "@s", s.Id)) cmd.ExecuteNonQuery();
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyAppShop=NULL, ShopifyAppClientId=NULL, ShopifyAppSecret=NULL, ShopifyInstallLink=NULL, ShopifyAppState=NULL, ShopifyAppAt=NULL, ShopifyAppTold=NULL WHERE Id=@s", "@s", s.Id)) cmd.ExecuteNonQuery();
             Web.Json(res, 200, AdminJson(Db.StoreById(c, s.Id), origin));
         }
 
@@ -602,11 +745,13 @@ namespace RiwaqChat
     //   {"action":"pending"}                                         -> {"stores":[{id, slug, name, shop, state, clientId, requestedAt}]}
     //   {"action":"save", "store":<id|slug>, "shop", "clientId", "secret", "link"?}  -> the admin box's JSON + {id, slug, sent, wa}
     //   {"action":"link", "store":<id|slug>, "link"}                 -> the same
+    //   save may carry "appPage" (https://dev.shopify.com/dashboard/<n>/apps/<n>): the admin hears once per app what's left there (+ "adminTold")
+    //   {"action":"notify", "text"(<=600), "key"(<=80)}              -> {ok, sent, why}: one WhatsApp to the admin per key per 6 hours
     // Refusals: {"error":code, "message"} with 401 (key), 400, 404 (store), 409, 429. Same checks and writes as the admin's box (ShopifyApp.Save).
-    public class ShopifyAppAutoHandler : IHttpHandler
+    public class ShopifyAppAutoHandler : HttpTaskAsyncHandler
     {
-        public bool IsReusable { get { return true; } }
-        public void ProcessRequest(HttpContext ctx)
+        public override bool IsReusable { get { return true; } }
+        public override async Task ProcessRequestAsync(HttpContext ctx)
         {
             var req = ctx.Request; var res = ctx.Response;
             res.Cache.SetCacheability(HttpCacheability.NoCache);
@@ -628,18 +773,23 @@ namespace RiwaqChat
                 if (!keyOk) { Web.Error(res, 401, "bad_key", "unauthorized"); return; }
                 var b = Web.Body(req, 4000);
                 string action = (Web.Str(b, "action", 20) ?? "").ToLowerInvariant();
+                if (action == "notify") { await ShopifyApp.Notify(b, res); return; }
                 using (var c = Db.Open())
                 {
                     if (action == "pending") { Web.Json(res, 200, new Dictionary<string, object> { { "stores", ShopifyApp.Pending(c) } }); return; }
-                    if (action != "save" && action != "link") { Web.Error(res, 400, "bad_action", "action: pending, save or link"); return; }
+                    if (action != "save" && action != "link") { Web.Error(res, 400, "bad_action", "action: pending, save, link or notify"); return; }
                     var s = Find(c, b);
                     if (s == null) { Web.Error(res, 404, "not_found", "no such store"); return; }
+                    string page = action == "save" ? Web.Str(b, "appPage", 300) : null;
+                    if (!string.IsNullOrEmpty(page) && !ShopifyApp.AppPageOk(page)) { Web.Error(res, 400, "bad_app_page", "appPage: https://dev.shopify.com/dashboard/<n>/apps/<n>"); return; }
                     ShopifyApp.Told told;
                     var no = action == "save"
                         ? ShopifyApp.Save(c, s, Web.Str(b, "shop", 300), Web.Str(b, "clientId", 200), Web.Str(b, "secret", 300), Web.Str(b, "link", 600), out told)
                         : ShopifyApp.SaveLink(c, s, Web.Str(b, "link", 600), out told);
                     if (no != null) { Web.Error(res, no.Status, no.Code, no.Message); return; }
-                    Web.Json(res, 200, ShopifyApp.SavedJson(c, s.Id, WaAccount.Origin(req), told));
+                    var j = ShopifyApp.SavedJson(c, s.Id, WaAccount.Origin(req), told);
+                    if (action == "save") j["adminTold"] = !string.IsNullOrEmpty(page) && ShopifyApp.ReadyToAdmin(c, s.Id, page);
+                    Web.Json(res, 200, j);
                 }
             }
             catch (BadRequestException ex) { Web.Error(res, 400, "bad_request", ex.Message); }

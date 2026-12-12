@@ -29,6 +29,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final rate = TextEditingController(), wa = TextEditingController();
   final us = TextEditingController(), um = TextEditingController(), ul = TextEditingController();
   final pay = TextEditingController(), payNum = TextEditingController();
+  final adminPh = TextEditingController();   // «رقم واتساب التنبيهات (الأدمن)» (AppSettings AdminPhone, WaBridge.ToAdmin)
   final d4 = TextEditingController(), d6 = TextEditingController(), d12 = TextEditingController();
   final oldMonths = TextEditingController(), refPct = TextEditingController();
   String oldDay = '';
@@ -42,7 +43,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Json? jobs;
   bool canLock = false;
 
-  List<TextEditingController> get _all => [rate, wa, us, um, ul, pay, payNum, d4, d6, d12, oldMonths, refPct];
+  List<TextEditingController> get _all => [rate, wa, adminPh, us, um, ul, pay, payNum, d4, d6, d12, oldMonths, refPct];
 
   @override
   void initState() {
@@ -79,6 +80,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     d = s;
     rate.text = s.s('usdRate');
     wa.text = s.s('whatsapp');
+    adminPh.text = s.s('adminPhone');
     us.text = s.s('unitsSmall');
     um.text = s.s('unitsMedium');
     ul.text = s.s('unitsLarge');
@@ -101,6 +103,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final r = await Api.I.sa('settings', body: {
       'usdRate': _numText(rate.text),
       'whatsapp': _west(wa.text),
+      'adminPhone': _west(adminPh.text),
       'unitsSmall': _numText(us.text),
       'unitsMedium': _numText(um.text),
       'unitsLarge': _numText(ul.text),
@@ -223,6 +226,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Field(rate, 'سعر الدولار بالجنيه', keyboard: dec, dir: TextDirection.ltr, helper: 'السعر اللي بتدفع بيه لـ Anthropic (ضيف رسوم الكارت).'),
           gap(),
           Field(wa, 'رقم واتساب للتواصل', hint: '01xxxxxxxxx', keyboard: TextInputType.phone, dir: TextDirection.ltr, helper: 'بيظهر لأصحاب المتاجر في صفحة الأسعار والدعم.'),
+          gap(),
+          Field(adminPh, 'رقم واتساب التنبيهات (الأدمن)', hint: '01xxxxxxxxx', keyboard: TextInputType.phone, dir: TextDirection.ltr,
+              helper: 'تنبيهات الفريق (التكلفة، السيرفر، طلبات شوبي فاي…) بتوصله من رقم Sellybot. فاضي = على أرقام متاجر الإدارة زي الأول.'),
         ]),
       ),
       Expand(

@@ -640,6 +640,7 @@ namespace RiwaqChat
         // ---------- the admin ----------
         static async Task ToAdmin(SqlConnection c, string text, string idem)
         {
+            if (WaBridge.AdminPhone(c) != null) { await WaBridge.ToAdmin(text, idem); return; }   // «رقم واتساب التنبيهات (الأدمن)»: from Sellybot's own number
             var ids = new List<int>(); using (var cmd = Db.Cmd(c, "SELECT Id FROM dbo.Stores WHERE IsAdmin=1 AND OwnerPhone IS NOT NULL")) using (var r = cmd.ExecuteReader()) while (r.Read()) ids.Add((int)r[0]);
             foreach (var id in ids) { var s = Db.StoreById(c, id); if (s != null && await WaNotify.ToOwner(c, s, text, idem) == null) return; }
         }

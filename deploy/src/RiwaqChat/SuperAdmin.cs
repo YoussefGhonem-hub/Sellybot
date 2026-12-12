@@ -2027,6 +2027,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             return new Dictionary<string, object>
             {
                 { "usdRate", Billing.UsdRate(c) }, { "whatsapp", Billing.WhatsApp(c) },
+                { "adminPhone", Billing.Get(c, "AdminPhone") ?? "" },   // «رقم واتساب التنبيهات (الأدمن)» (WaBridge.ToAdmin)
                 { "unitsSmall", Billing.Units(c, "UnitsSmall") }, { "unitsMedium", Billing.Units(c, "UnitsMedium") }, { "unitsLarge", Billing.Units(c, "UnitsLarge") },
                 { "freeLimitUsd", Billing.UsdForUnits(FreeLimit()) }, { "freeMessages", Billing.FreeMessages(c) }, { "freeDays", Billing.FreeDays(c) },
                 { "paymentInfo", Billing.Get(c, "PaymentInfo") ?? "" },
@@ -2116,6 +2117,13 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                 var pi = (Web.Str(b, "paymentInfo", 400) ?? "").Trim();
                 if (pi.Length < 5) { Web.Error(res, 400, "bad_payment_info", "اكتب طريقة الدفع اللي هتظهر لأصحاب المتاجر."); return; }
                 save.Add(() => Billing.Set(c, "PaymentInfo", pi));
+            }
+            if (b.ContainsKey("adminPhone"))   // «رقم واتساب التنبيهات (الأدمن)»: empty = off (the old way: the admin stores' own numbers)
+            {
+                var raw = (Web.Str(b, "adminPhone", 40) ?? "").Trim();
+                var ap = raw.Length == 0 ? "" : WaChat.Phone(raw);
+                if (ap == null) { Web.Error(res, 400, "bad_admin_phone", "اكتب رقم واتساب التنبيهات صح، مثلًا 01001234567 أو 201001234567."); return; }
+                save.Add(() => Billing.Set(c, "AdminPhone", ap));
             }
             if (b.ContainsKey("payNumber"))
             {

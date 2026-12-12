@@ -922,6 +922,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
             if (TrialCalls.Intercept(c, s, key, m.Chat, text, line, row.Value)) return true;   // Sellybot's own number: a merchant's «ظبطهولي» → «حد من فريقنا هيكلمك» + the admin's list (TrialCalls.cs)
             if (TrialCalls.Choice(c, s, key, m.Chat, text, line)) return true;   // Sellybot's own number: «1» / «2» to «عايزنا نظبطلك إيه؟» → what to put in the file + a ready prompt (TrialCalls.cs)
             if (WaOptOut.Intercept(c, s, key, m.Chat, text)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "optout", "الزبون طلب يوقف الرسايل"); return true; }                  // «وقف» after an abandoned-cart / back-in-stock message
+            if (ShopifyApp.AdminLinks(c, s, key, m.Chat, text, line, row.Value)) return true;   // Sellybot's own number: the admin sent Shopify install links → each to its store's owner, one answer, سيلّي quiet (ShopifyApp.cs)
             if (!s.WaEnabled) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "bot_off", "المساعد مقفول على الواتساب في المتجر ده"); return true; }   // the bot is switched off (the message is still kept as context)
             WaTrace.Add(c, s.Id, line, key, m.Type, shown, "in", image ? "صورة، المساعد هيشوفها" : null);
             long rowId = row.Value; int storeId = s.Id; string chat = m.Chat;
