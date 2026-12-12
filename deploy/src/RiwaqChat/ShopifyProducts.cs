@@ -3,11 +3,11 @@
 // kept here but a 10-minute light list for sorting), each with what it sold from dbo.CrmLines / dbo.CrmOrders (Source "shopify"), and
 // the owner's edits sent straight to Shopify. The store needs the full link; editing needs write_products, the stock write_inventory +
 // read_locations (ShopifyAdmin.EditScopes: Sellybot's own app asks for them; an owner's own app usually has the six read ones only).
-//   GET  ?p=30d|90d|all &status=all|active|draft|archived &q= &sort=new|top|low|out &after=<cursor>
-//        -> {canEdit, canStock, missing[], own, reauth, locations[], cur, shopCur, products[], next, total?, partial?}
-//        sort=new without q: Shopify's own paging (products(first:20, after, query:"status:x", sortKey:CREATED_AT, reverse:true)).
-//        q, or sort top/low/out: a light list of the whole catalog (up to IndexCap, kept 10 minutes) searched and sorted here (the
-//        Arabic folded the assistant's way, Stats.Key), the page's 20 read with nodes(ids:); next = "o:<offset>"
+//   GET  ?p=30d|90d|all &status=all|active|draft|archived &q= &sort=new|top|low|out &page=1..
+//        -> {canEdit, canStock, missing[], own, reauth, locations[], cur, shopCur, products[], total, page, pages, per, partial?}
+//        10 a page with page numbers (the user, 2026-12-12: «اعمل pagination 10 items واعملها شكل كاردز جنب بعض»): a light list of the
+//        whole catalog (up to IndexCap, kept 10 minutes, dropped on a products/* webhook or an edit) filtered, searched (the Arabic
+//        folded the assistant's way, Stats.Key) and sorted here; the page's 10 read fresh with nodes(ids:)
 //   GET  ?id=gid://shopify/Product/N [&loc=gid://shopify/Location/N] -> {product, canEdit, canStock, locations, loc}: the edit panel
 //   POST {action:"edit", id, title?, description? (plain text -> paragraphs), status? (ACTIVE|DRAFT|ARCHIVED),
 //         variants:[{id, price?, compareAtPrice? (null clears it), qty?, from (the quantity the owner saw), loc?}]} -> {ok, product, detail, saved}
@@ -32,12 +32,11 @@ namespace RiwaqChat
 {
     public static class ShopifyProducts
     {
-        public const int PageSize = 20, IndexCap = 1200, MaxVariants = 100;
+        public const int PageSize = 10, IndexCap = 1200, MaxVariants = 100;
         static readonly TimeSpan IndexLife = TimeSpan.FromMinutes(10), SalesLife = TimeSpan.FromMinutes(3), PlacesLife = TimeSpan.FromMinutes(10);
         internal static readonly Regex ProductRx = new Regex(@"^gid://shopify/Product/\d{1,20}$", RegexOptions.Compiled),
             VariantRx = new Regex(@"^gid://shopify/ProductVariant/\d{1,20}$", RegexOptions.Compiled),
-            LocationRx = new Regex(@"^gid://shopify/Location/\d{1,20}$", RegexOptions.Compiled),
-            CursorRx = new Regex(@"^[A-Za-z0-9+/=_-]{1,400}$", RegexOptions.Compiled);
+            LocationRx = new Regex(@"^gid://shopify/Location/\d{1,20}$", RegexOptions.Compiled);
 
         // a refusal: the HTTP status, the code and what the owner reads
         public class Refused : Exception { public int Status; public string Code; public Refused(int status, string code, string m) : base(m) { Status = status; Code = code; } }
@@ -121,10 +120,8 @@ namespace RiwaqChat
 
         // ---------- GraphQL ----------
         const string Fields = "id title status handle onlineStoreUrl totalInventory tracksInventory createdAt variantsCount { count } "
-            + "featuredMedia { preview { image { url(transform: { maxWidth: 160, maxHeight: 160 }) } } } variants(first: 10) { nodes { price compareAtPrice sku } }";
-        const string ListQ = "query SbProducts($after: String, $query: String) { shop { currencyCode } products(first: 20, after: $after, query: $query, sortKey: CREATED_AT, reverse: true) "
-            + "{ pageInfo { hasNextPage endCursor } nodes { " + Fields + " } } }";
-        const string NodesQ = "query SbProductNodes($ids: [ID!]!) { shop { currencyCode } nodes(ids: $ids) { ... on Product { " + Fields + " } } }";
+            + "featuredMedia { preview { image { url(transform: { maxWidth: 480, maxHeight: 480 }) } } } variants(first: 10) { nodes { price compareAtPrice sku } }";
+                const string NodesQ = "query SbProductNodes($ids: [ID!]!) { shop { currencyCode } nodes(ids: $ids) { ... on Product { " + Fields + " } } }";
         const string IndexQ = "query SbProductIndex($after: String) { products(first: 60, after: $after, sortKey: CREATED_AT, reverse: true) "
             + "{ pageInfo { hasNextPage endCursor } nodes { id title status createdAt totalInventory tracksInventory variants(first: 10) { nodes { sku } } } } }";
         const string VariantFields = "id title price compareAtPrice sku inventoryQuantity inventoryItem { id tracked";
@@ -187,27 +184,17 @@ namespace RiwaqChat
         // ---------- the list ----------
         public static async Task<Dictionary<string, object>> List(StoreInfo s, ShopifyAdmin.Creds cr, Sales sales, NameValueCollection q, CancellationToken ct)
         {
-            string p = Period(q["p"]), sort = q["sort"], status = (q["status"] ?? "all").ToLowerInvariant(), text = (q["q"] ?? "").Trim(), after = q["after"];
+            string p = Period(q["p"]), sort = q["sort"], status = (q["status"] ?? "all").ToLowerInvariant(), text = (q["q"] ?? "").Trim();
             if (sort != "top" && sort != "low" && sort != "out") sort = "new";
             if (status != "active" && status != "draft" && status != "archived") status = "all";
             if (text.Length > 80) text = text.Substring(0, 80);
+            int page; if (!int.TryParse(q["page"], NumberStyles.None, CultureInfo.InvariantCulture, out page) || page < 1) page = 1;
             var can = await Rights(cr);
             bool own = ShopifyApp.State(s) == "linked";
             var j = D("canEdit", can.Edit, "canStock", can.Stock, "missing", can.Missing, "own", own, "reauth", own && can.Missing.Length > 0,
                       "cur", sales.Cur, "p", p, "sort", sort, "status", status, "q", text);
             j["locations"] = can.Stock ? await Places(cr, ct) : new List<Dictionary<string, object>>();
-            List<Dictionary<string, object>> rows; string next = null, shopCur = null;
-            if (sort == "new" && text.Length == 0)
-            {
-                string cursor = !string.IsNullOrEmpty(after) && CursorRx.IsMatch(after) && !after.StartsWith("o:") ? after : null;
-                var g = await ShopifyAdmin.Query(cr, ListQ, new { after = cursor, query = status == "all" ? null : "status:" + status }, ct);
-                var conn = Conn(g, "products");
-                shopCur = S(Obj(g.Data, "shop"), "currencyCode");
-                rows = Nodes(conn).Select(n => Row(n, sales, cr.Shop)).ToList();
-                var pi = Obj(conn, "pageInfo");
-                next = Bo(pi, "hasNextPage") ? S(pi, "endCursor") : null;
-            }
-            else
+            List<Dictionary<string, object>> rows; string shopCur = null;
             {
                 var ix = await GetIndex(cr, ct);
                 IEnumerable<Item> all = ix.Items;
@@ -227,10 +214,10 @@ namespace RiwaqChat
                 }
                 else if (sort == "out")   // what ran out first, then the least left; products that don't count their stock last
                     list = list.OrderBy(x => x.Tracks ? 0 : 1).ThenBy(x => x.Tracks ? x.Inv : 0).ThenByDescending(x => x.At).ToList();
-                int off = 0;
-                if (after != null && after.StartsWith("o:")) int.TryParse(after.Substring(2), out off);
-                if (off < 0 || off > list.Count) off = 0;
-                var ids = list.Skip(off).Take(PageSize).Select(x => x.Id).ToArray();
+                else list = list.OrderByDescending(x => x.At).ToList();   // الأحدث (stable: Shopify's own order for the same time)
+                int pages = Math.Max(1, (list.Count + PageSize - 1) / PageSize);
+                if (page > pages) page = pages;   // a page past the end (a filter made the list shorter): the last one
+                var ids = list.Skip((page - 1) * PageSize).Take(PageSize).Select(x => x.Id).ToArray();
                 rows = new List<Dictionary<string, object>>();
                 if (ids.Length > 0)
                 {
@@ -242,12 +229,11 @@ namespace RiwaqChat
                         foreach (var n in arr.EnumerateArray()) { var id = S(n, "id"); if (id != null) byId[id] = n; }
                     foreach (var id in ids) { JsonElement n; if (byId.TryGetValue(id, out n)) rows.Add(Row(n, sales, cr.Shop)); }   // a product deleted since: left out
                 }
-                next = off + PageSize < list.Count ? "o:" + (off + PageSize) : null;
-                j["total"] = list.Count;
+                j["total"] = list.Count; j["page"] = page; j["pages"] = pages; j["per"] = PageSize;
                 if (ix.Partial) j["partial"] = true;
             }
             j["shopCur"] = shopCur ?? "";
-            j["products"] = rows; j["next"] = next;
+            j["products"] = rows;
             return j;
         }
 

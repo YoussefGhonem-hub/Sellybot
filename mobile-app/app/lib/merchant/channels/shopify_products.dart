@@ -1,11 +1,12 @@
 // «المنتجات» on /m/shopify?tab=products — the web's data-pfp="products" (dashboard.html spOpen / spLoad / spForm / spSave;
 // api/shopify-products.ashx in ShopifyProducts.cs; the user, 2026-12-12): the store's live Shopify products with what each sold in
-// the period (30 / 90 days / all), search by name or SKU, status, sort (الأحدث · الأكثر مبيعًا · الأقل · خلصان الأول), «تحميل المزيد».
-// A tap opens the edit sheet: name, description (plain text), status, each variant's price / old price / stock (the location when the
+// the period (30 / 90 days / all), search by name or SKU, status, sort (الأحدث · الأكثر مبيعًا · الأقل · خلصان الأول); cards side by side, 10 a page
+// with page numbers (PageNav; the user, 2026-12-12: «اعمل pagination 10 items واعملها شكل كاردز جنب بعض»). A tap opens the edit sheet: name, description (plain text), status, each variant's price / old price / stock (the location when the
 // shop has several). Read-only links say why; Sellybot's own app without the edit scopes gets «حدّث الصلاحيات» (POST reauth -> url).
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/me.dart';
+import '../../features/wa/widgets.dart' show PageNav;
 import '../../ui/kit.dart';
 import '../catalog/common.dart' show ProdPic, Sel;
 import 'chat_kit.dart';
@@ -31,11 +32,11 @@ class ShopifyProducts extends StatefulWidget {
 
 class _ShopifyProductsState extends State<ShopifyProducts> {
   String p = '30d', q = '', status = 'all', sort = 'new', err = '';
-  String? next;
   Json? info;
   final rows = <Json>[];
-  bool loading = false, more = false, notLinked = false;
-  int seq = 0;
+  bool loading = false, notLinked = false;
+  int seq = 0, page = 1;
+  final _top = GlobalKey();
 
   bool get full => Me.I.value.m('shopify').b('full');
 
@@ -45,43 +46,34 @@ class _ShopifyProductsState extends State<ShopifyProducts> {
     if (full) _load();
   }
 
-  Future<void> _load({bool append = false}) async {
-    final my = ++seq;
+  /// one page of 10 (the server filters and sorts the whole catalog); a new search / filter / sort starts at page 1
+  Future<void> _load({int to = 1}) async {
+    final my = ++seq, turn = rows.isNotEmpty && to != page;
     setState(() {
-      if (append) {
-        more = true;
-      } else {
-        loading = true;
-        err = '';
-      }
+      loading = true;
+      err = '';
     });
     try {
-      final r = asJson(await Api.I.get(_api, q: {'p': p, 'status': status, 'sort': sort, if (q.isNotEmpty) 'q': q, if (append && next != null) 'after': next!}));
+      final r = asJson(await Api.I.get(_api, q: {'p': p, 'status': status, 'sort': sort, 'page': '$to', if (q.isNotEmpty) 'q': q}));
       if (!mounted || my != seq) return;
       setState(() {
         info = r;
         notLinked = false;
-        next = r.s('next').isEmpty ? null : r.s('next');
-        if (!append) rows.clear();
-        rows.addAll(r.ls('products'));
+        page = r.i('page', 1);
+        rows
+          ..clear()
+          ..addAll(r.ls('products'));
       });
+      final top = _top.currentContext;
+      if (turn && top != null && top.mounted) Scrollable.ensureVisible(top, duration: const Duration(milliseconds: 250));   // a new page: back to the top of the list
     } catch (e) {
       if (!mounted || my != seq) return;
       setState(() {
         notLinked = e is ApiError && e.code == 'not_linked';
-        if (append) {
-          toast(context, errText(e), error: true);
-        } else {
-          err = errText(e);
-        }
+        err = errText(e);
       });
     } finally {
-      if (mounted && my == seq) {
-        setState(() {
-          loading = false;
-          more = false;
-        });
-      }
+      if (mounted && my == seq) setState(() => loading = false);
     }
   }
 
@@ -106,6 +98,7 @@ class _ShopifyProductsState extends State<ShopifyProducts> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (r != null && (!r.b('canEdit') || !r.b('canStock'))) ...[_rights(r), const SizedBox(height: 12)],
       SearchBox(
+          key: _top,
           hint: 'دوّر باسم المنتج أو الـ SKU',
           delay: const Duration(milliseconds: 450),
           initial: q,
@@ -138,14 +131,13 @@ class _ShopifyProductsState extends State<ShopifyProducts> {
               onSelected: (_) {
                 if (p == e.key) return;
                 setState(() => p = e.key);
-                _load();
+                _load(to: page);   // the same page, the numbers for the new period
               }),
       ]),
-      if (r != null && (r.b('partial') || r.has('total')))
+      if (r != null && r.b('partial'))
         Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(r.b('partial') ? 'متجرك فيه منتجات كتير: البحث والترتيب على أول ${fmt(r.i('total'))} منتج بس.' : '${fmt(r.i('total'))} منتج',
-                style: TextStyle(color: s.muted, fontSize: 12.5))),
+            child: Text('متجرك فيه منتجات كتير: البحث والترتيب على أول ${fmt(r.i('total'))} منتج بس.', style: TextStyle(color: s.muted, fontSize: 12.5))),
       const SizedBox(height: 10),
       if (loading)
         const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
@@ -154,11 +146,8 @@ class _ShopifyProductsState extends State<ShopifyProducts> {
       else if (rows.isEmpty)
         EmptyState(q.isNotEmpty || status != 'all' ? 'مافيش منتجات بالبحث ده.' : 'مافيش منتجات في متجرك على Shopify لسه.', icon: '📦')
       else ...[
-        for (final x in rows) Padding(padding: const EdgeInsets.only(bottom: 8), child: _row(context, x, r!)),
-        if (next != null)
-          OutlinedButton(
-              onPressed: more ? null : () => _load(append: true),
-              child: more ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('تحميل المزيد')),
+        _grid(r!),
+        PageNav(page: page, pages: r.i('pages', 1), total: r.i('total'), per: r.i('per', 10), say: (n) => '${fmt(n)} منتج', onGo: (pg) => _load(to: pg)),
       ],
     ]);
   }
@@ -174,42 +163,95 @@ class _ShopifyProductsState extends State<ShopifyProducts> {
     ]);
   }
 
-  Widget _row(BuildContext context, Json x, Json r) {
+  /// cards side by side: two on a phone, more on a tablet; the cards of a line share its height
+  Widget _grid(Json r) => LayoutBuilder(builder: (context, box) {
+        final cols = (box.maxWidth / 210).floor().clamp(2, 5);
+        return Column(children: [
+          for (var i = 0; i < rows.length; i += cols)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  for (var k = 0; k < cols; k++) ...[
+                    if (k > 0) const SizedBox(width: 8),
+                    Expanded(child: i + k < rows.length ? _card(context, rows[i + k], r) : const SizedBox.shrink()),
+                  ],
+                ]),
+              ),
+            ),
+        ]);
+      });
+
+  /// a card: the picture with its state, the name, price · stock · variants, what it sold in the period, «تعديل»
+  Widget _card(BuildContext context, Json x, Json r) {
     final s = Sb.of(context);
-    final n = x.m('n'), cur = r.s('shopCur');
+    final n = x.m('n'), cur = r.s('shopCur'), edit = r.b('canEdit');
     final price = !x.has('min') ? '' : x.n('min') == x.n('max') ? _money(x['min'], cur) : 'من ${_money(x['min'], cur)} لـ ${_money(x['max'], cur)}';
     final out = x.b('tracks') && x.i('inv') <= 0;
-    final sub = [price, if (x.b('tracks') && !out) 'المخزون ${fmt(x.i('inv'))}', if (x.i('variants') > 1) '${fmt(x.i('variants'))} أنواع'].where((t) => t.isNotEmpty).join(' · ');
+    final sub = [if (x.b('tracks') && !out) 'المخزون ${fmt(x.i('inv'))}', if (x.i('variants') > 1) '${fmt(x.i('variants'))} أنواع'].join(' · ');
     final sold = n.i('orders') > 0 || n.i('returned') > 0;
-    final nums = sold
-        ? '${fmt(n.i('orders'))} أوردر · ${fmt(n.i('qty'))} قطعة · ${_money(n['sales'], r.s('cur'))}${n.i('returned') > 0 ? ' · رجع ${fmt(n.i('returned'))}' : ''}'
-        : 'مااتباعش في المدة دي';
+    Widget chip(String t, Color c, {bool soft = false}) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(color: soft ? s.soft : c.withValues(alpha: .12), borderRadius: BorderRadius.circular(99)),
+        child: Text(t, style: TextStyle(color: c, fontSize: 12, fontWeight: soft ? FontWeight.w400 : FontWeight.w600)));
+    final none = Center(child: Icon(Icons.inventory_2_outlined, color: s.muted, size: 36));
     return CardBox(
       onTap: () => _edit(x),
-      padding: const EdgeInsets.all(10),
-      child: Row(children: [
-        ProdPic(x.s('image'), size: 56),
-        const SizedBox(width: 12),
-        Expanded(
+      padding: EdgeInsets.zero,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Stack(children: [
+          Container(
+            height: 120,
+            decoration: BoxDecoration(color: x.s('image').isEmpty ? s.soft : Colors.white, border: Border(bottom: BorderSide(color: s.line))),
+            child: x.s('image').isEmpty
+                ? none
+                : Image.network(x.s('image'), fit: BoxFit.contain, cacheWidth: 480, errorBuilder: (_, _, _) => none, loadingBuilder: (c, child, p) => p == null ? child : Container(color: s.soft)),
+          ),
+          PositionedDirectional(
+              top: 6,
+              start: 6,
+              child: DecoratedBox(
+                  decoration: BoxDecoration(color: s.card, borderRadius: BorderRadius.circular(99)),
+                  child: Pill(_st[x.s('status')] ?? x.s('status'), color: x.s('status') == 'active' ? s.ok : null))),
+        ]),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              Text(x.s('title'), style: const TextStyle(fontWeight: FontWeight.w600)),
-              Pill(_st[x.s('status')] ?? x.s('status'), color: x.s('status') == 'active' ? s.ok : null),
-            ]),
+            Text(x.s('title'), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, height: 1.35)),
+            if (price.isNotEmpty) ...[const SizedBox(height: 3), Text(price, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14))],
             if (sub.isNotEmpty || out)
-              Text.rich(TextSpan(children: [
-                TextSpan(text: sub),
-                if (out) TextSpan(text: '${sub.isEmpty ? '' : ' · '}خلصان', style: TextStyle(color: s.err, fontWeight: FontWeight.w600)),
-              ]), style: TextStyle(color: s.muted, fontSize: 12.5)),
-            Text.rich(
-                TextSpan(children: [
-                  TextSpan(text: nums),
-                  if (n.s('last').isNotEmpty) TextSpan(text: ' · آخر بيع ${n.s('last')}', style: TextStyle(color: s.muted, fontWeight: FontWeight.w400)),
-                ]),
-                style: TextStyle(color: sold ? s.ok : s.muted, fontWeight: sold ? FontWeight.w600 : FontWeight.w400, fontSize: 13)),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(text: sub),
+                      if (out) TextSpan(text: '${sub.isEmpty ? '' : ' · '}خلصان', style: TextStyle(color: s.err, fontWeight: FontWeight.w600)),
+                    ]),
+                    style: TextStyle(color: s.muted, fontSize: 12.5)),
+              ),
+            const SizedBox(height: 6),
+            Wrap(spacing: 4, runSpacing: 4, children: [
+              if (sold) ...[
+                chip('${fmt(n.i('orders'))} أوردر', s.ok),
+                chip('${fmt(n.i('qty'))} قطعة', s.ok),
+                chip(_money(n['sales'], r.s('cur')), s.ok),
+                if (n.i('returned') > 0) chip('رجع ${fmt(n.i('returned'))}', s.err),
+              ] else
+                chip('مااتباعش في المدة دي', s.muted, soft: true),
+            ]),
+            if (n.s('last').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('آخر بيع ${n.s('last')}', style: TextStyle(color: s.muted, fontSize: 11.5))),
           ]),
         ),
-        Icon(r.b('canEdit') ? Icons.edit_outlined : Icons.chevron_left_rounded, color: s.muted, size: 20),
+        const Spacer(),
+        Padding(
+          padding: const EdgeInsets.all(10),
+          child: OutlinedButton.icon(
+            onPressed: () => _edit(x),
+            icon: Icon(edit ? Icons.edit_outlined : Icons.visibility_outlined, size: 16),
+            label: Text(edit ? 'تعديل' : 'التفاصيل'),
+            style: OutlinedButton.styleFrom(foregroundColor: s.brand, side: BorderSide(color: s.line), visualDensity: VisualDensity.compact),
+          ),
+        ),
       ]),
     );
   }

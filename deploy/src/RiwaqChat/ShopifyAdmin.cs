@@ -706,7 +706,7 @@ namespace RiwaqChat
                     else if (topic == "checkouts/create" || topic == "checkouts/update") Carts.OnShopifyCheckout(c, s, body);
                     else if (topic == "fulfillment_events/create") Delivery.OnShopifyEvent(s, body);
                     else if (topic == "orders/fulfilled" || topic == "orders/partially_fulfilled") ExtShip.OnShopify(s, body);   // «📦 اتشحن» (ExtInvoices.cs)
-                    else { ShopifyAdmin.QueueResync(s.Id); if (topic == "inventory_levels/update" || topic == "products/update") Restock.StockChanged(c, s); }
+                    else { ShopifyAdmin.QueueResync(s.Id); ShopifyProducts.Forget(s.Id); if (topic == "inventory_levels/update" || topic == "products/update") Restock.StockChanged(c, s); }   // Forget: the «المنتجات» tab's list
                     res.StatusCode = 200;
                 }
             }
