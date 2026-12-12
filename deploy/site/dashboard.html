@@ -3236,6 +3236,7 @@
       <div id="shopOn" hidden>
         <div class="shop-status"><span class="ok-pill" id="shopPill">✅ مربوط</span><span class="hint" id="shopInfo" style="margin:0"></span></div>
         <div class="feat-list" id="shopFeats" hidden></div>
+        <div id="shopEmbedGo" hidden style="margin:6px 0"><a href="#" data-pf-go="chat">💬 فقاعة الشات: شغّلها بضغطة ←</a></div>
         <div class="row" style="margin-top:10px">
           <button class="btn sm" id="shopSync" type="button">🔄 حدّث دلوقتي</button>
           <a class="btn ghost sm" id="shopOpen" target="_blank" rel="noopener">افتح المتجر ↗</a>
@@ -3334,6 +3335,11 @@
     </div>
     <div data-pfp="chat" role="tabpanel" hidden>
       <p class="pf-lead">💬 <b>فقاعة شات على متجرك:</b> الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. 3 خطوات: انسخ الكود، حطه في Shopify، وضيف دومين متجرك.</p>
+      <!-- linked through Sellybot's own app (ShopifyApp.EmbedUrl, 2026-12-12): the bubble in one click — the theme editor opens with
+           the app's chat block switched on, the owner presses Save; the store's domains were added when it linked -->
+      <div class="tip" id="shopEmbed" hidden style="margin:0 0 12px"><strong>💬 شغّل فقاعة الشات على متجرك بضغطة</strong>
+        <div style="margin-top:4px">هيفتحلك محرر الثيم في شوبي فاي والفقاعة متفعّلة: دوس Save فوق، وخلاص. دومين متجرك اتضاف لوحده.</div>
+        <a class="btn" id="shopEmbedBtn" target="_blank" rel="noopener" style="margin-top:10px;display:inline-flex">شغّل الفقاعة على شوبي فاي</a></div>
       <!-- the code, the steps and the domains: one set for the three pages, moved here when this page opens (kitTo) -->
       <div id="shopKit"></div>
     </div>
@@ -8031,6 +8037,10 @@
     $("shopReq").hidden = on || !!(app && !asked);
     $("shopReqAsk").hidden = asked; $("shopReqDone").hidden = !asked;
     $("shopReqDom").textContent = asked && app.shop ? "(" + app.shop + ")" : "";
+    // «شغّل الفقاعة على شوبي فاي»: linked through Sellybot's own app, whose chat block opens switched on in the theme editor
+    var embed = app && app.state === "linked" && app.embedUrl ? app.embedUrl : "";
+    $("shopEmbed").hidden = !embed; $("shopEmbedGo").hidden = !embed || !on;
+    if (embed) $("shopEmbedBtn").href = embed;
     pfState();
     // summary on the "Shopify" source button
     var bad = on && /^⚠️/.test(sh.status || "");

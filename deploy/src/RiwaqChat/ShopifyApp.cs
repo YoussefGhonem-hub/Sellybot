@@ -65,7 +65,62 @@ namespace RiwaqChat
         public static Dictionary<string, object> OwnerJson(StoreInfo s)
         {
             var st = State(s);
-            return st == "" ? null : new Dictionary<string, object> { { "state", st }, { "link", s.ShopifyInstallLink ?? "" }, { "shop", s.ShopifyAppShop ?? "" } };
+            if (st == "") return null;
+            var j = new Dictionary<string, object> { { "state", st }, { "link", s.ShopifyInstallLink ?? "" }, { "shop", s.ShopifyAppShop ?? "" } };
+            var embed = st == "linked" ? EmbedUrl(s) : null;
+            if (embed != null) j["embedUrl"] = embed;   // «شغّل الفقاعة على شوبي فاي»
+            return j;
+        }
+
+        // The chat bubble in one click (the user, 2026-12-12): the app the tool made carries a theme app extension whose app embed block
+        // (Stores.ShopifyAppEmbed, e.g. "chat") loads widget.js for this store; Shopify's documented deep link opens the theme editor with
+        // it switched on, and the owner presses Save. Only once linked through that app; null otherwise.
+        static readonly Regex EmbedRx = new Regex("^[a-z0-9-]{1,50}$", RegexOptions.Compiled);
+        internal static bool EmbedOk(string handle) { return handle != null && EmbedRx.IsMatch(handle); }
+        public static string EmbedUrl(StoreInfo s)
+        {
+            if (s == null || !EmbedOk(s.ShopifyAppEmbed) || string.IsNullOrEmpty(s.ShopifyAppClientId) || ShopifyAdmin.NormalizeShop(s.ShopifyAppShop) == null) return null;
+            return "https://" + s.ShopifyAppShop + "/admin/themes/current/editor?context=apps&activateAppId=" + Uri.EscapeDataString(s.ShopifyAppClientId) + "/" + s.ShopifyAppEmbed;
+        }
+
+        // After the store links through its own app: its Shopify storefront may open the chat (ChatHandler.Embed wants the exact Origin in
+        // AllowedOrigins): https://<x>.myshopify.com and the shop's primary domain with its www / non-www twin, added to what's there.
+        // Never fails the link (logged only).
+        internal static async Task AddOrigins(SqlConnection c, int storeId, ShopifyAdmin.Creds creds)
+        {
+            try
+            {
+                string mys = creds.Shop, host = null;
+                try
+                {
+                    using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
+                    {
+                        var g = await ShopifyAdmin.Query(creds, "{ shop { myshopifyDomain primaryDomain { url host } } }", null, cts.Token);
+                        JsonElement shop, pd, v;
+                        if (g.Data.ValueKind == JsonValueKind.Object && g.Data.TryGetProperty("shop", out shop) && shop.ValueKind == JsonValueKind.Object)
+                        {
+                            if (shop.TryGetProperty("myshopifyDomain", out v) && v.ValueKind == JsonValueKind.String) mys = v.GetString();
+                            if (shop.TryGetProperty("primaryDomain", out pd) && pd.ValueKind == JsonValueKind.Object && pd.TryGetProperty("host", out v) && v.ValueKind == JsonValueKind.String) host = v.GetString();
+                        }
+                    }
+                }
+                catch (Exception ex) { if (!(ex is ShopifyException)) Log.Error(ex); }   // the myshopify domain still goes in
+                var add = new List<string>();
+                if (!string.IsNullOrWhiteSpace(mys)) add.Add("https://" + mys.Trim().ToLowerInvariant());
+                if (!string.IsNullOrWhiteSpace(host))
+                {
+                    host = host.Trim().ToLowerInvariant();
+                    add.Add("https://" + host);
+                    if (!host.EndsWith(".myshopify.com")) add.Add("https://" + (host.StartsWith("www.") ? host.Substring(4) : "www." + host));
+                }
+                if (add.Count == 0) return;
+                var s = Db.StoreById(c, storeId); if (s == null) return;
+                var o = StoreHandler.NormalizeOrigins(string.Join(",", (s.AllowedOrigins ?? "").Split(',').Concat(add).Where(x => x.Trim().Length > 0)));
+                if (o == null || o == (s.AllowedOrigins ?? "")) return;
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AllowedOrigins=@o, DataVersion=DataVersion+1 WHERE Id=@s", "@o", o, "@s", storeId)) cmd.ExecuteNonQuery();
+                ChatLook.Forget(s.Slug);
+            }
+            catch (Exception ex) { Log.Error(ex); }
         }
 
         // ---------- admin: shopify-app-save / shopify-app-clear ----------
@@ -117,6 +172,7 @@ namespace RiwaqChat
             string box = secret.Length > 0 ? Secrets.Protect(secret) : null;
             using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyAppShop=@sh, ShopifyAppClientId=@ci, ShopifyAppSecret=ISNULL(@se, ShopifyAppSecret), ShopifyInstallLink=@l,"
                 + " ShopifyAppState=CASE WHEN @live=1 THEN ISNULL(NULLIF(ShopifyAppState,'waiting'),'linked') ELSE 'waiting' END, ShopifyAppAt=SYSUTCDATETIME(),"
+                + " ShopifyAppEmbed=CASE WHEN ShopifyAppClientId=@ci THEN ShopifyAppEmbed ELSE NULL END,"
                 + " ShopifySecret=CASE WHEN @live=1 AND @se IS NOT NULL THEN @se ELSE ShopifySecret END WHERE Id=@s",
                 "@sh", shop, "@ci", clientId, "@se", (object)box ?? DBNull.Value, "@l", link.Length > 0 ? (object)link : DBNull.Value, "@live", live, "@s", s.Id)) cmd.ExecuteNonQuery();
             if (live && box != null) ShopifyAdmin.Forget(ShopifyAdmin.For(s));
@@ -314,7 +370,7 @@ namespace RiwaqChat
             if (st != "")
             {
                 string shop = s.ShopifyAppShop ?? "", ci = s.ShopifyAppClientId ?? "";
-                using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyAppShop=NULL, ShopifyAppClientId=NULL, ShopifyAppSecret=NULL, ShopifyInstallLink=NULL, ShopifyAppState=NULL, ShopifyAppAt=NULL, ShopifyAppTold=NULL"
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyAppShop=NULL, ShopifyAppClientId=NULL, ShopifyAppSecret=NULL, ShopifyInstallLink=NULL, ShopifyAppState=NULL, ShopifyAppAt=NULL, ShopifyAppTold=NULL, ShopifyAppEmbed=NULL"
                     + " WHERE Id=@s AND (ShopifyClientId IS NULL OR ShopifyAppClientId IS NULL OR ShopifyClientId<>ShopifyAppClientId)", "@s", s.Id)) cmd.ExecuteNonQuery();
                 string text = "🛍️ *التاجر لغى طلب أبلكيشن Sellybot على Shopify*\nالمتجر: " + (s.Name ?? "").Trim() + " (" + s.Slug + ")" + (shop != "" ? "\nالدومين: " + shop : "")
                     + (ci != "" ? "\n\nالأبلكيشن اللي اتعمله (Client ID بيبدأ بـ " + (ci.Length > 6 ? ci.Substring(0, 6) : ci) + ") مبقاش له لازمة: تقدر تمسحه من Dev Dashboard، أو تسيبه ولو طلب تاني بنفس الدومين بيرجعله هو." : "");
@@ -518,7 +574,7 @@ namespace RiwaqChat
             if (s == null) { Web.Error(res, 404, "not_found", "المتجر مش موجود."); return; }
             if (s.ShopifyOAuth && s.ShopifyClientId == s.ShopifyAppClientId && !string.IsNullOrEmpty(s.ShopifyAppClientId))
             { Web.Error(res, 409, "linked", "المتجر متربط بالأبلكيشن ده دلوقتي. افصل الربط من لوحته الأول («🔑 ادخل كصاحب المتجر» ← Shopify ← إلغاء الربط)."); return; }
-            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyAppShop=NULL, ShopifyAppClientId=NULL, ShopifyAppSecret=NULL, ShopifyInstallLink=NULL, ShopifyAppState=NULL, ShopifyAppAt=NULL, ShopifyAppTold=NULL WHERE Id=@s", "@s", s.Id)) cmd.ExecuteNonQuery();
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyAppShop=NULL, ShopifyAppClientId=NULL, ShopifyAppSecret=NULL, ShopifyInstallLink=NULL, ShopifyAppState=NULL, ShopifyAppAt=NULL, ShopifyAppTold=NULL, ShopifyAppEmbed=NULL WHERE Id=@s", "@s", s.Id)) cmd.ExecuteNonQuery();
             Web.Json(res, 200, AdminJson(Db.StoreById(c, s.Id), origin));
         }
 
@@ -770,6 +826,7 @@ namespace RiwaqChat
             }
             catch (ShopifyException ex) { why = ex.Message; Shopify.SetStatus(c, s.Id, s.ShopifyAppShop, true, "⚠️ " + ex.Message); }
             catch (Exception ex) { Log.Error(ex); why = "اتربط، بس مقدرناش نسحب المنتجات دلوقتي. دوس «🔄 حدّث دلوقتي» كمان شوية."; Shopify.SetStatus(c, s.Id, s.ShopifyAppShop, true, "⚠️ " + why); }
+            await AddOrigins(c, s.Id, creds);   // the chat may open on its storefront (the bubble in one click: EmbedUrl)
             try { await KnowledgeHandler.ShopifyLinked(c, Db.StoreById(c, s.Id), creds, scopes, origin); } catch (Exception ex) { Log.Error(ex); }
             return why;
         }
@@ -861,6 +918,7 @@ namespace RiwaqChat
     //   {"action":"link", "store":<id|slug>, "link"}                 -> the same
     //   save may carry "appPage" (https://dev.shopify.com/dashboard/<n>/apps/<n>): the admin hears once per app what's left there (+ "adminTold");
     //   "requestedOnly": true = 409 not_requested unless the owner still asks for it (the tool's «auto»)
+    //   "embed": the app's chat bubble block handle (its theme app extension, e.g. "chat") = Stores.ShopifyAppEmbed (ShopifyApp.EmbedUrl)
     //   {"action":"notify", "text"(<=600), "key"(<=80)}              -> {ok, sent, why}: one WhatsApp to the admin per key per 6 hours
     // Refusals: {"error":code, "message"} with 401 (key), 400, 404 (store), 409, 429. Same checks and writes as the admin's box (ShopifyApp.Save).
     public class ShopifyAppAutoHandler : HttpTaskAsyncHandler
@@ -897,6 +955,8 @@ namespace RiwaqChat
                     if (s == null) { Web.Error(res, 404, "not_found", "no such store"); return; }
                     string page = action == "save" ? Web.Str(b, "appPage", 300) : null;
                     if (!string.IsNullOrEmpty(page) && !ShopifyApp.AppPageOk(page)) { Web.Error(res, 400, "bad_app_page", "appPage: https://dev.shopify.com/dashboard/<n>/apps/<n>"); return; }
+                    string embed = action == "save" ? Web.Str(b, "embed", 60) : null;   // the app's chat bubble block (EmbedUrl)
+                    if (embed != null && !ShopifyApp.EmbedOk(embed)) { Web.Error(res, 400, "bad_embed", "embed: 1 to 50 of a-z 0-9 -"); return; }
                     object ro;   // the tool's «auto»: only while the owner still asks for it (they may have pressed «إلغاء الطلب» while the app was being made)
                     if (action == "save" && b.TryGetValue("requestedOnly", out ro) && ro is bool && (bool)ro && ShopifyApp.State(s) != "requested")
                     { Web.Error(res, 409, "not_requested", "the owner isn't asking for the app any more (cancelled, or it was saved already)"); return; }
@@ -905,6 +965,7 @@ namespace RiwaqChat
                         ? ShopifyApp.Save(c, s, Web.Str(b, "shop", 300), Web.Str(b, "clientId", 200), Web.Str(b, "secret", 300), Web.Str(b, "link", 600), out told)
                         : ShopifyApp.SaveLink(c, s, Web.Str(b, "link", 600), out told);
                     if (no != null) { Web.Error(res, no.Status, no.Code, no.Message); return; }
+                    if (embed != null) using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyAppEmbed=@e WHERE Id=@s", "@e", embed, "@s", s.Id)) cmd.ExecuteNonQuery();
                     var j = ShopifyApp.SavedJson(c, s.Id, WaAccount.Origin(req), told);
                     if (action == "save") j["adminTold"] = !string.IsNullOrEmpty(page) && ShopifyApp.ReadyToAdmin(c, s.Id, page);
                     Web.Json(res, 200, j);

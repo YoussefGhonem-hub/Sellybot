@@ -18,7 +18,7 @@ namespace RiwaqChat
         public int ShopifyWebhooks;
         // Sellybot's own Shopify app for this store (ShopifyApp.cs): the one the admin prepared, and whether the live link goes through it
         public bool ShopifyOAuth;
-        public string ShopifyAppShop, ShopifyAppClientId, ShopifyAppSecret, ShopifyInstallLink, ShopifyAppState;
+        public string ShopifyAppShop, ShopifyAppClientId, ShopifyAppSecret, ShopifyInstallLink, ShopifyAppState, ShopifyAppEmbed;
         // WhatsApp through Wapilot: instance = Wapilot's instance_uniquename, token is encrypted (Secrets.Protect),
         // hook key = the secret part of the webhook URL the owner pastes into Wapilot
         public string WaInstance, WaToken, WaHookKey, WaNumber, WaStatus;
@@ -259,7 +259,7 @@ namespace RiwaqChat
                 ShopifyWebhooks = r["ShopifyWebhooks"] is int ? (int)r["ShopifyWebhooks"] : 0,
                 ShopifyOAuth = r["ShopifyOAuth"] is bool && (bool)r["ShopifyOAuth"],
                 ShopifyAppShop = r["ShopifyAppShop"] as string, ShopifyAppClientId = r["ShopifyAppClientId"] as string, ShopifyAppSecret = r["ShopifyAppSecret"] as string,
-                ShopifyInstallLink = r["ShopifyInstallLink"] as string, ShopifyAppState = r["ShopifyAppState"] as string,
+                ShopifyInstallLink = r["ShopifyInstallLink"] as string, ShopifyAppState = r["ShopifyAppState"] as string, ShopifyAppEmbed = r["ShopifyAppEmbed"] as string,
                 WaInstance = r["WaInstance"] as string,
                 WaToken = r["WaToken"] as string,
                 WaHookKey = r["WaHookKey"] as string,
@@ -1357,6 +1357,9 @@ IF COL_LENGTH('dbo.Stores', 'ShopifyOAuth') IS NULL ALTER TABLE dbo.Stores ADD S
   ShopifyAppState NVARCHAR(20) NULL, ShopifyAppAt DATETIME2 NULL;
 -- the app (Client ID) the admin was told about on WhatsApp with its Dev Dashboard page and the 3 steps left (ShopifyApp.ReadyToAdmin): once per app
 IF COL_LENGTH('dbo.Stores', 'ShopifyAppTold') IS NULL ALTER TABLE dbo.Stores ADD ShopifyAppTold NVARCHAR(100) NULL;
+-- the app's chat bubble block (its theme app extension's app embed handle, e.g. chat), set by the tool that made the app: the owner's
+-- «شغّل الفقاعة على شوبي فاي» deep link once the store is linked through it (ShopifyApp.EmbedUrl)
+IF COL_LENGTH('dbo.Stores', 'ShopifyAppEmbed') IS NULL ALTER TABLE dbo.Stores ADD ShopifyAppEmbed NVARCHAR(60) NULL;
 IF OBJECT_ID('dbo.WooConfirms') IS NULL
 BEGIN
   CREATE TABLE dbo.WooConfirms(

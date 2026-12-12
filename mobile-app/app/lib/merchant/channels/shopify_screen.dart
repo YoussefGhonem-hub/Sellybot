@@ -108,9 +108,10 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
                 actions: [IconButton(tooltip: 'حدّث', icon: const Icon(Icons.refresh_rounded), onPressed: _refresh)],
                 tabs: [
                   ('link', 'الربط${linked ? ' ✓' : ''}', _link),
-                  ('chat', 'الشات${chatOn('shopify') ? ' ✓' : ''}', (c) => const [
-                        PfLead('💬 فقاعة شات على متجرك: الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. 3 خطوات: انسخ الكود، حطه في Shopify، وضيف دومين متجرك.'),
-                        ChatKit(plat: 'shopify'),
+                  ('chat', 'الشات${chatOn('shopify') ? ' ✓' : ''}', (c) => [
+                        const PfLead('💬 فقاعة شات على متجرك: الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. 3 خطوات: انسخ الكود، حطه في Shopify، وضيف دومين متجرك.'),
+                        ?_embed(c),
+                        const ChatKit(plat: 'shopify'),
                       ]),
                   ('orders', 'الطلبات', _orders),
                   if (Me.I.can('stats')) ('stats', 'التحليلات', (c) => [StatsLink(src: 'shopify', name: 'Shopify', linked: linked)]),
@@ -193,6 +194,31 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
         const SizedBox(height: 10),
         FilledButton(onPressed: () => openUrl(context, app.s('link')), child: Text(again ? 'سطّبه تاني على شوبي فاي' : 'سطّب أبلكيشن Sellybot على شوبي فاي')),
         if (st != 'expired') ...[const SizedBox(height: 6), _cancelBtn()],   // expired = linked through it: that one is «إلغاء الربط»
+      ]),
+    );
+  }
+
+  /// the app's chat bubble deep link (the web's #shopEmbed, ShopifyApp.EmbedUrl): linked through Sellybot's own app only
+  String get _embedUrl {
+    final app = sh.mOrNull('app');
+    return app != null && app.s('state') == 'linked' ? app.s('embedUrl') : '';
+  }
+
+  /// «💬 شغّل فقاعة الشات على متجرك بضغطة»: the theme editor opens with the app's chat block switched on, the owner presses Save
+  Widget? _embed(BuildContext context) {
+    final url = _embedUrl;
+    if (url.isEmpty) return null;
+    final s = Sb.of(context);
+    return CardBox(
+      key: const ValueKey('shopify-embed'),
+      color: s.brand.withValues(alpha: .06),
+      border: s.brand.withValues(alpha: .35),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('💬 شغّل فقاعة الشات على متجرك بضغطة', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+        const SizedBox(height: 4),
+        Text('هيفتحلك محرر الثيم في شوبي فاي والفقاعة متفعّلة: دوس Save فوق، وخلاص. دومين متجرك اتضاف لوحده.', style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.55)),
+        const SizedBox(height: 10),
+        FilledButton(onPressed: () => openUrl(context, url), child: const Text('شغّل الفقاعة على شوبي فاي')),
       ]),
     );
   }
@@ -339,6 +365,11 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
         ])
       else   // what the full link adds is said on «📲 الطلبات والواتساب»
         fromComputer(context, '«🔐 الربط الكامل» (الأفضل): الكمية بالظبط، وتأكيد الطلبات على واتساب. محتاج تطبيق على dev.shopify.com ومفاتيحه (الـ Client ID والـ secret).'),
+      if (_embedUrl.isNotEmpty)   // the web's #shopEmbedGo: to the «الشات» tab (the second)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(onPressed: () => DefaultTabController.maybeOf(context)?.animateTo(1), child: const Text('💬 فقاعة الشات: شغّلها بضغطة ←')),
+        ),
       Wrap(spacing: 8, runSpacing: 8, children: [
         BusyButton('🔄 حدّث دلوقتي', onPressed: () async {
           _say('⏳ بنحدّث…', true);
