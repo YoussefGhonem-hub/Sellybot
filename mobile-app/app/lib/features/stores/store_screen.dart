@@ -157,6 +157,33 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
     context.go('/stores');
   }
 
+  /// «⏳ زوّد التجربة» (admin.html data-trialx, SuperAdmin.TrialExtend, 2026-12-12): more free-trial days at once; one that ended runs
+  /// again from now. The owner hears it on WhatsApp from Sellybot's number while «ابعتله على الواتساب» is ticked.
+  bool _trialTell = true;
+
+  Future<void> _trialMore(Json s, int n) async {
+    final d = n == 1 ? 'يوم' : n == 2 ? 'يومين' : '${fmt(n)} أيام';
+    final tell = _trialTell;
+    final ok = await confirm(context,
+        title: 'تزوّد تجربة «${s.s('name')}» $d؟',
+        body: tell ? 'وهيوصله رسالة على الواتساب من رقم Sellybot إن التجربة اتزوّدت ولحد إمتى.' : 'من غير رسالة على الواتساب.',
+        ok: 'زوّد $d');
+    if (!ok || !mounted) return;
+    try {
+      final r = await Api.I.sa('trial-extend', body: {'storeId': s.i('id'), 'days': n, 'tell': tell});
+      if (!mounted) return;
+      final msg = 'التجربة اتزوّدت $d، لحد ${date(r.s('ends'))}';
+      if (tell && !r.b('told')) {
+        toast(context, '$msg، بس رسالة الواتساب ماتبعتتش: ${r.s('waWhy')}', error: true);
+      } else {
+        toast(context, '$msg${r.b('told') ? ' ✓ واتبعتله على الواتساب' : ''}');
+      }
+      await reload();
+    } catch (e) {
+      if (mounted) toast(context, 'التجربة ماتزوّدتش: ${errText(e)}', error: true);
+    }
+  }
+
   Future<void> _nextCancel(Json s, Json next) async {
     final ok = await confirm(context,
         title: 'إلغاء النزول لباقة ${next.s('name')}؟',
@@ -297,13 +324,18 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
             : waUntil.isAfter(now)
                 ? 'لحد ${date(s.s('waUntil'))} (فاضل ${fmt(daysLeft(s.s('waUntil')))} يوم)'
                 : 'خلصت يوم ${date(s.s('waUntil'))}';
+    // a web sign-up that hasn't picked «المجانية» yet (FreeTrial.cs): its trial hasn't started
+    final notStarted = s.has('trialStarted') && !s.b('trialStarted');
     String trial() {
       if (!s.b('trial')) return 'المتجر ده مالوش باقة. حده الحالي ${fmt(s.n('limitUsd'), 2)}\$ في الشهر.';
       final te = parseIso(s.s('trialEnds'));
       final over = te != null && !te.isAfter(now);
       return 'المتجر ده مالوش باقة، فهو على التجربة المجانية: ${fmt(s.i('msgLimit'))} رسالة مرة واحدة، '
-          '${over ? 'خلصت يوم ${date(s.s('trialEnds'))} والمساعد واقف لحد ما يشترك.' : 'لحد يوم ${date(s.s('trialEnds'))}.'} (استخدم الشهر ده ${fmt(s.i('messages'))})';
+          '${notStarted ? 'لسه مابدأهاش: بتبدأ لما يختار «المجانية» من «باقتي».' : over ? 'خلصت يوم ${date(s.s('trialEnds'))} والمساعد واقف لحد ما يشترك.' : 'لحد يوم ${date(s.s('trialEnds'))}.'} (استخدم الشهر ده ${fmt(s.i('messages'))})';
     }
+
+    // «⏳ زوّد التجربة»: a trial that started, on a merchant's main store (a second store has no trial of its own)
+    final canMore = s.b('trial') && !notStarted && s.i('parentId') == 0;
 
     return [
       if (hasPlan(s))
@@ -322,7 +354,25 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
                 ])),
         ])
       else
-        CalcBox([Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(trial(), style: const TextStyle(height: 1.6)))]),
+        CalcBox([
+          Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(trial(), style: const TextStyle(height: 1.6))),
+          if (canMore) ...[
+            const SizedBox(height: 6),
+            Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              const Text('⏳ زوّد التجربة:', style: TextStyle(fontWeight: FontWeight.w600)),
+              SmallBusy('+ يوم', key: const ValueKey('trial-1'), onPressed: () => _trialMore(s, 1)),
+              SmallBusy('+ يومين', key: const ValueKey('trial-2'), onPressed: () => _trialMore(s, 2)),
+              SmallBusy('+ أسبوع', key: const ValueKey('trial-7'), onPressed: () => _trialMore(s, 7)),
+            ]),
+            InkWell(
+              onTap: () => setState(() => _trialTell = !_trialTell),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Checkbox(value: _trialTell, onChanged: (v) => setState(() => _trialTell = v ?? true)),
+                const Flexible(child: Text('ابعتله على الواتساب إن التجربة اتزوّدت')),
+              ]),
+            ),
+          ],
+        ]),
       // the WhatsApp service renews on its own monthly date (requests from «الطلبات»)
       CalcBox([InfoRow('📱 خدمة الواتساب', value: wa, bold: true)]),
       if (active.isEmpty)
