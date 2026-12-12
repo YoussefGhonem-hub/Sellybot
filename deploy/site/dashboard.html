@@ -3183,7 +3183,6 @@
             <input type="text" id="shopReqShop" class="ltr" maxlength="200" placeholder="my-shop.myshopify.com" aria-label="دومين متجرك على Shopify">
             <button class="btn" id="shopReqBtn" type="button">اطلب الأبلكيشن</button>
           </div>
-          <div class="hint" style="margin-top:6px">أو اربطه بنفسك من تحت.</div>
         </div>
         <div id="shopReqDone" hidden style="margin-top:4px">✅ طلبك وصل، هيوصلك لينك التسطيب على الواتساب في أقرب وقت. <span class="ltr" id="shopReqDom"></span>
           <div style="margin-top:8px"><button class="btn ghost sm" id="shopReqCancel" type="button">إلغاء الطلب</button></div></div>
@@ -8014,7 +8013,9 @@
   function renderShop() {
     renderExt();
     var sh = (me && me.shopify) || {}, on = !!sh.domain;
-    $("shopOff").hidden = on; $("shopOn").hidden = !on;
+    // the old ways to link (the quick link, the owner's own app keys) are hidden: merchants only ask for Sellybot's own app (the user,
+    // 2026-12-12: «اخفي الربط دا»); ?shopold=1 shows them for support. A store linked the old way keeps working (#shopOn).
+    $("shopOff").hidden = on || !/[?&]shopold=1\b/.test(location.search); $("shopOn").hidden = !on;
     // Sellybot's own app the admin made for this store (ShopifyApp.cs): the install button until it's linked through it
     var app = sh.app, again = app && (app.state === "removed" || app.state === "expired");
     $("shopApp").hidden = !(app && app.link && app.state !== "linked");

@@ -109,7 +109,7 @@ namespace RiwaqChat
             if (secret.Length == 0 && !sameApp) return new No(400, "bad_secret", "حط الـ Client secret بتاع الأبلكيشن ده.");
             if (secret.Length > 0 && (secret.Length < 10 || secret.Length > 300 || secret.Contains(" "))) return new No(400, "bad_secret", "الـ Client secret مش مظبوط. انسخه زي ما هو من Settings بتاع الأبلكيشن.");
             string link = linkIn == null ? (clientId == s.ShopifyAppClientId ? s.ShopifyInstallLink ?? "" : "") : linkIn.Trim();
-            var bad = BadLink(link, false); if (bad != null) return bad;
+            var bad = BadLink(link, false, clientId, shop, link == (s.ShopifyInstallLink ?? "")); if (bad != null) return bad;
             var other = TakenBy(c, shop, s.Id);
             if (other != null) return new No(409, "shop_taken", "الدومين ده متجهزله أبلكيشن أو متربط على متجر تاني (" + other + ").");
             // the live link through this same app keeps going; a new secret (rotated in Dev Dashboard) reaches it too
@@ -130,20 +130,68 @@ namespace RiwaqChat
             told = new Told();
             if (string.IsNullOrEmpty(s.ShopifyAppClientId)) return new No(409, "no_app", "مفيش أبلكيشن متحفظ للمتجر ده لسه: احفظ الـ Client ID والـ secret الأول (save).");
             string link = (linkIn ?? "").Trim();
-            var bad = BadLink(link, true); if (bad != null) return bad;
+            var bad = BadLink(link, true, s.ShopifyAppClientId, s.ShopifyAppShop, false); if (bad != null) return bad;
             using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyInstallLink=@l WHERE Id=@s", "@l", link, "@s", s.Id)) cmd.ExecuteNonQuery();
             told = Tell(c, s.Id, s.ShopifyInstallLink, link);
             return null;
         }
 
-        // https on Shopify's own hosts only (Generate link gives https://admin.shopify.com/...), at most 500 characters
-        static No BadLink(string link, bool required)
+        // The install link Generate link gives: https://admin.shopify.com/oauth/install_custom_app?client_id=<the app>&signature=<…>, at most
+        // 500 characters, for this app (clientId) and this shop. Its signature says what it's for (Facts): another shop or an expired link
+        // is refused with what to do (the user, 2026-12-12: «لازم يحصل فاليديشن على اللينك انه صح»). kept = the link already saved (no expiry check).
+        const string LinkStart = "https://admin.shopify.com/oauth/install_custom_app";
+        static No BadLink(string link, bool required, string clientId, string shop, bool kept)
         {
             if (link.Length == 0) return required ? new No(400, "bad_link", "حط لينك التسطيب اللي طلع من Generate link.") : null;
             Uri u;
-            if (link.Length > 500 || !Uri.TryCreate(link, UriKind.Absolute, out u) || u.Scheme != "https" || !(u.Host == "shopify.com" || u.Host.EndsWith(".shopify.com") || u.Host.EndsWith(".myshopify.com")))
-                return new No(400, "bad_link", "لينك التسطيب لازم يكون لينك Shopify (https://admin.shopify.com/...) زي ما طلع من Generate link.");
+            if (link.Length > 500 || !Uri.TryCreate(link, UriKind.Absolute, out u) || u.Scheme != "https")
+                return new No(400, "bad_link", "ده مش لينك تسطيب. لينك التسطيب بيطلع من Distribution ← Generate link، وبيبدأ بـ " + LinkStart);
+            if (u.Host == "dev.shopify.com" || u.Host == "partners.shopify.com")
+                return new No(400, "bad_link", "ده لينك صفحة الأبلكيشن في Dev Dashboard، مش لينك التسطيب. افتحه وادخل Distribution ← Generate link، وانسخ اللينك اللي بيبدأ بـ " + LinkStart);
+            if (!(u.Host == "admin.shopify.com" || u.Host.EndsWith(".myshopify.com")) || u.AbsolutePath.IndexOf("install_custom_app", StringComparison.OrdinalIgnoreCase) < 0)
+                return new No(400, "bad_link", "ده مش لينك تسطيب. لينك التسطيب بيطلع من Distribution ← Generate link، وبيبدأ بـ " + LinkStart);
+            var q = HttpUtility.ParseQueryString(u.Query);
+            string ci = q["client_id"] ?? "", sig = (q["signature"] ?? "").Replace(' ', '+');
+            if (ci.Length == 0 || sig.Length == 0) return new No(400, "bad_link", "اللينك ناقص: انسخه كله تاني من Generate link (لحد آخر حرف).");
+            if (!string.IsNullOrEmpty(clientId) && ci != clientId)
+                return new No(400, "bad_link", "اللينك ده لأبلكيشن تاني (Client ID بيبدأ بـ " + Head(ci) + ")، مش أبلكيشن المتجر ده (بيبدأ بـ " + Head(clientId) + "). اعمل Generate link من صفحة الأبلكيشن الصح.");
+            var f = Facts(sig);
+            if (f == null) return null;   // Shopify changed what it signs: the checks above are enough
+            if (!string.IsNullOrEmpty(f.ClientId) && f.ClientId != ci) return new No(400, "bad_link", "اللينك ده متلخبط (الـ Client ID اللي جواه غير اللي في أوله): انسخه تاني من Generate link.");
+            if (!string.IsNullOrEmpty(shop) && !string.IsNullOrEmpty(f.Shop) && !string.Equals(f.Shop, shop, StringComparison.OrdinalIgnoreCase))
+                return new No(400, "bad_link", "اللينك ده متعمل لمتجر " + f.Shop + "، والمتجر ده دومينه " + shop + ". في Distribution اعمل Generate link تاني بالدومين " + shop + ".");
+            if (!kept && f.Expires.HasValue && f.Expires.Value <= DateTime.UtcNow)
+                return new No(400, "bad_link", "اللينك ده خلص (كان شغال لحد " + Day(f.Expires.Value) + "). اعمل Generate link تاني من Distribution.");
             return null;
+        }
+
+        static string Head(string ci) { ci = ci ?? ""; return ci.Length > 6 ? ci.Substring(0, 6) : ci; }
+        static readonly string[] MonthsAr = { "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر" };
+        internal static string Day(DateTime utc) { var d = utc.AddHours(2); return d.Day + " " + MonthsAr[d.Month - 1]; }   // Egypt's day
+
+        // What the install link's signature says about itself: base64(JSON) + "--" + a hex digest, the JSON (2026-12-12)
+        // {"expires_at":<unix>,"permanent_domain":"x.myshopify.com","client_id":"…","purpose":"custom_app","merchant_organization_id":…}.
+        // null = not readable (then nothing is checked from it).
+        internal class LinkFacts { public string Shop, ClientId; public DateTime? Expires; }
+        internal static LinkFacts Facts(string sig)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(sig)) return null;
+                int i = sig.LastIndexOf("--", StringComparison.Ordinal);
+                string b = (i > 0 ? sig.Substring(0, i) : sig).Replace('-', '+').Replace('_', '/').TrimEnd('=');
+                b = b.PadRight(b.Length + (4 - b.Length % 4) % 4, '=');
+                using (var doc = JsonDocument.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(b))))
+                {
+                    var r = doc.RootElement; if (r.ValueKind != JsonValueKind.Object) return null;
+                    JsonElement e; var f = new LinkFacts();
+                    if (r.TryGetProperty("permanent_domain", out e) && e.ValueKind == JsonValueKind.String) f.Shop = e.GetString();
+                    if (r.TryGetProperty("client_id", out e) && e.ValueKind == JsonValueKind.String) f.ClientId = e.GetString();
+                    long x; if (r.TryGetProperty("expires_at", out e) && e.ValueKind == JsonValueKind.Number && e.TryGetInt64(out x) && x > 0) f.Expires = DateTimeOffset.FromUnixTimeSeconds(x).UtcDateTime;
+                    return f.Shop == null && f.ClientId == null && f.Expires == null ? null : f;
+                }
+            }
+            catch (Exception) { return null; }
         }
 
         // another store with this shop: asked for, prepared, or linked to it already (its slug), or null
@@ -365,11 +413,13 @@ namespace RiwaqChat
 
         public static bool AdminLinks(SqlConnection c, StoreInfo s, string key, string chat, string text, int line, long rowId)
         {
-            if (s.Slug != SiteBot.Slug || string.IsNullOrEmpty(text) || text.IndexOf("install_custom_app", StringComparison.OrdinalIgnoreCase) < 0) return false;
+            if (s.Slug != SiteBot.Slug || string.IsNullOrEmpty(text)) return false;
+            // an install link, or another Shopify admin / Dev Dashboard link (the app's own page sent by mistake: what to send instead)
+            bool install = text.IndexOf("install_custom_app", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (!install && !OtherShopifyRx.IsMatch(text)) return false;
             string admin = WaBridge.AdminPhone(c);
             if (admin == null) return false;
             var links = InstallLinks(text);
-            if (links.Count == 0) return false;
             bool hidden = key.EndsWith("@lid", StringComparison.OrdinalIgnoreCase);
             if (!hidden && key != admin) return false;
             int sid = s.Id; bool botOn = s.WaEnabled;
@@ -385,12 +435,28 @@ namespace RiwaqChat
                         return;
                     }
                     string answer;
-                    using (var c2 = Db.Open()) answer = LinksAnswer(c2, links);
+                    if (links.Count == 0) answer = NotInstallAnswer(text);
+                    else using (var c2 = Db.Open()) answer = LinksAnswer(c2, links);
                     await SayHere(sid, key, chat, line, answer, "sb-shapp-links-" + rowId);
                 }
                 catch (Exception ex) { Log.Error(ex); }
             });
             return true;
+        }
+
+        // « (اللينك شغال لحد 19 ديسمبر)» from the link's signature, or nothing
+        static string Until(string link)
+        {
+            try { var f = Facts((HttpUtility.ParseQueryString(new Uri(link).Query)["signature"] ?? "").Replace(' ', '+')); return f != null && f.Expires.HasValue ? " (اللينك شغال لحد " + Day(f.Expires.Value) + ")" : ""; }
+            catch (Exception) { return ""; }
+        }
+
+        static readonly Regex OtherShopifyRx = new Regex(@"https?://(dev|admin|partners)\.shopify\.com/", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        static string NotInstallAnswer(string text)
+        {
+            return text.IndexOf("dev.shopify.com", StringComparison.OrdinalIgnoreCase) >= 0 || text.IndexOf("partners.shopify.com", StringComparison.OrdinalIgnoreCase) >= 0
+                ? "ده لينك صفحة الأبلكيشن في Dev Dashboard، مش لينك التسطيب. افتحه وادخل Distribution ← Generate link، وابعتلي هنا اللينك اللي بيبدأ بـ " + LinkStart
+                : "ده مش لينك تسطيب. لينك التسطيب بيطلع من Distribution ← Generate link في صفحة الأبلكيشن، وبيبدأ بـ " + LinkStart;
         }
 
         // one line per link: sent to the owner / already sent / linked / no such app / couldn't reach the owner
@@ -412,7 +478,7 @@ namespace RiwaqChat
                 Told told;
                 var no = SaveLink(c, s, link, out told);
                 if (no != null) lines.Add(name + ": " + no.Message);
-                else if (told.Sent) lines.Add("✅ اتبعت لـ " + name + " على الواتساب");
+                else if (told.Sent) lines.Add("✅ اتبعت لـ " + name + " على الواتساب" + Until(link));
                 else lines.Add("مقدرتش أوصل لـ " + name + " (" + (string.IsNullOrEmpty(told.Wa) ? "مفيش رقم واتساب" : told.Wa) + "): ابعتهوله بإيدك");
             }
             return string.Join("\n", lines);

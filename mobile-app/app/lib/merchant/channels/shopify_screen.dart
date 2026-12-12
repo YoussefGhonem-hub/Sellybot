@@ -143,6 +143,10 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
         if (!linked) const PfNeed('بعد الربط، شحنات أوردرات Shopify بتظهر هنا مع شركة الشحن.') else const ShipOutPart(src: 'shopify'),
       ];
 
+  /// The old ways to link (the quick link, the owner's own app keys) are hidden: merchants only ask for Sellybot's own app (the user,
+  /// 2026-12-12: «اخفي الربط دا»). A store linked the old way keeps working and still shows here.
+  static const _oldWays = false;
+
   List<Widget> _link(BuildContext context) {
     final blocked = linked ? const <Widget>[] : bothBlocked(context, 'shopify');   // one store system per plan
     return [
@@ -157,7 +161,7 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
           if (blocked.isNotEmpty)
             ...blocked
           else if (!linked)
-            ..._off(context)
+            ...(_oldWays ? _off(context) : const <Widget>[])   // only «سطّب Sellybot على Shopify بضغطة واحدة» now (the web's #shopOff)
           else
             ..._on(context),
           if (msg.isNotEmpty) Msg(msg, ok: msgOk),
@@ -247,8 +251,6 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
             _say(r.s('message').isNotEmpty ? r.s('message') : 'طلبك وصل، هيوصلك لينك التسطيب على الواتساب في أقرب وقت', true);
             toast(this.context, 'طلبك وصل ✓');
           }),
-          const SizedBox(height: 4),
-          Text('أو اربطه بنفسك من تحت.', style: TextStyle(color: s.muted, fontSize: 12.5)),
         ],
       ]),
     );
