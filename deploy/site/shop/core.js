@@ -48,7 +48,8 @@ const lum = h => { const a = rgb(h).map(v => { v /= 255; return v <= .03928 ? v 
 const con = W.con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 const toward = (h, dark, f) => hex(rgb(h).map(v => dark ? v + (255 - v) * f : v * (1 - f)));
 const fit = (h, bg, want) => { let c = h, i = 0; const dk = lum(bg) < .2; while (con(c, bg) < want && i++ < 40) c = toward(c, dk, .06); return c; };
-const theme = W.theme = () => S.thm === "auto" ? (S.th || (W.matchMedia && matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light")) : S.thm;
+// "auto" (the default) = light, whatever the visitor's phone is set to; the visitor can still switch with the store's button
+const theme = W.theme = () => S.thm === "auto" ? (S.th || "light") : S.thm;
 const FONTS = { a: ["Cairo", "family=Cairo:wght@400;600;700;800"], b: ["Tajawal", "family=Tajawal:wght@400;500;700;800"], c: ["Almarai", "family=Almarai:wght@400;700;800"] };
 const fontsFor = () => { const t = cur(), font = FONTS[LK.font] ? FONTS[LK.font][1] : t.f, u = "https://fonts.googleapis.com/css2?" + font + "&display=swap"; if (!font || D.querySelector(`link[href="${u}"]`)) return; const g = D.createElement("link"); g.rel = "stylesheet"; g.href = u; D.head.appendChild(g); };
 /* a season look over the template (season.js, the engine's): loaded once the look has one that can show; it draws nothing before */
@@ -559,7 +560,6 @@ D.addEventListener("submit", async e => {
 D.addEventListener("keydown", e => { if (e.key === "Escape" && $("ovl")) closeS(); if (e.key === "Tab" && $("ovl")) { const f = [...$("ovl").querySelectorAll("button,input,select,textarea,a[href],[tabindex='0']")].filter(x => x.offsetParent); if (!f.length) return; if (e.shiftKey && D.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && D.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } } });
 D.addEventListener("scroll", e => { if (e.target.id === "sc") { const v = e.target.scrollTop > 60 ? "0" : "1"; if ($("st").dataset.top !== v) $("st").dataset.top = v; lift(); if (cur() && cur().onS) cur().onS(e.target.scrollTop); } }, true);
 W.addEventListener("storage", e => { if (e.key === "ss-cart") { cart = (ls.get("ss-cart", []) || []).filter(l => l && l.v && l.q > 0); requote(); after(); } });
-if (W.matchMedia) matchMedia("(prefers-color-scheme:dark)").addEventListener("change", () => { if (S.t && S.thm === "auto" && !S.th) R(true); });
 /* ---- start ---- */
 W.start = async () => {
   const t = cur(); if (!t) return;

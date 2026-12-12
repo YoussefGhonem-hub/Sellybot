@@ -424,7 +424,7 @@ class _LookScreenState extends State<LookScreen> with WidgetsBindingObserver {
       const SizedBox(height: 12),
       Pick<String>(label: 'الحركة', value: lk.s('motion', 'mid'), items: const [('none', 'من غير'), ('calm', 'هادية'), ('mid', 'متوسطة'), ('strong', 'واضحة')], onChanged: (v) => setState(() => set('motion', v))),
       const SizedBox(height: 12),
-      Pick<String>(label: 'الوضع', value: lk.s('mode', 'auto'), items: const [('auto', 'حسب موبايل الزبون'), ('light', 'فاتح دايمًا'), ('dark', 'غامق دايمًا')], onChanged: (v) => setState(() => set('mode', v))),
+      Pick<String>(label: 'الوضع', value: lk.s('mode', 'auto'), items: const [('auto', 'فاتح، والزبون يقدر يخليه غامق'), ('light', 'فاتح دايمًا'), ('dark', 'غامق دايمًا')], onChanged: (v) => setState(() => set('mode', v))),
       if (lk.s('mode', 'auto') == 'auto') SwitchRow(title: 'زرار الوضع الغامق في المتجر', value: lk['modeBtn'] == null ? true : lk.b('modeBtn'), onChanged: (v) => setState(() => set('modeBtn', v))),
     ]);
   }
