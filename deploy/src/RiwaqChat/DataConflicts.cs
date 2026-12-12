@@ -116,12 +116,13 @@ IF OBJECT_ID('dbo.KbConflictScan') IS NULL
         static string Key(string topic) { var k = Crm.Fold(topic ?? "").Trim(); return k.Length > 150 ? k.Substring(0, 150) : k; }
 
         // ---------- the background read ----------
+        // due: never read, or changed since, or its last read never finished (Claude failed, or the account was locked then: read once it opens)
         public static async Task Run(SqlConnection c, CancellationToken ct)
         {
             var due = new List<int>();
             using (var cmd = Db.Cmd(c, @"SELECT TOP (@n) s.Id FROM dbo.Stores s LEFT JOIN dbo.KbConflictScan k ON k.StoreId=s.Id
                 WHERE s.Status='active' AND s.IsAdmin=0
-                  AND (k.StoreId IS NULL OR (k.Ver <> s.DataVersion AND k.ScannedAt < DATEADD(MINUTE,
+                  AND (k.StoreId IS NULL OR ((k.Ver <> s.DataVersion OR k.Hash IS NULL) AND k.ScannedAt < DATEADD(MINUTE,
                         -CASE WHEN EXISTS (SELECT 1 FROM dbo.KbConflicts x WHERE x.StoreId=s.Id AND x.Status='open') THEN @r ELSE @h * 60 END, SYSUTCDATETIME())))
                   AND (ISNULL(s.Instructions, '') <> '' OR EXISTS (SELECT 1 FROM dbo.KnowledgeItems i WHERE i.StoreId=s.Id AND i.SourceType IN (" + OwnerTypes + @"))
                     OR EXISTS (SELECT 1 FROM dbo.Shops p WHERE p.StoreId=s.Id))
@@ -155,7 +156,11 @@ IF OBJECT_ID('dbo.KbConflictScan') IS NULL
             else
             {
                 found = await Ask(c, s, text, open);
-                if (found == null) return;   // Claude failed: the hash stays, the next change tries again
+                if (found == null)
+                {   // Claude failed or its answer couldn't be read: again after the wait (RecheckMin / ScanHours), not only after his next change
+                    using (var cmd = Db.Cmd(c, "UPDATE dbo.KbConflictScan SET Ver=-1 WHERE StoreId=@s", "@s", storeId)) cmd.ExecuteNonQuery();
+                    return;
+                }
             }
             using (var cmd = Db.Cmd(c, "UPDATE dbo.KbConflictScan SET Hash=@h WHERE StoreId=@s", "@h", hash, "@s", storeId)) cmd.ExecuteNonQuery();
             if (Save(c, storeId, found, parts, open)) Changed(c, storeId);
@@ -264,7 +269,7 @@ IF OBJECT_ID('dbo.KbConflictScan') IS NULL
             {
                 var p = new MessageCreateParams
                 {
-                    Model = Claude.Model, MaxTokens = 1500,
+                    Model = Claude.Model, MaxTokens = 4000,
                     System = new List<TextBlockParam> { new TextBlockParam { Text = sys.ToString() } },
                     Messages = new List<MessageParam> { new UserMessageParam { Content = text } },
                 };
@@ -272,7 +277,11 @@ IF OBJECT_ID('dbo.KbConflictScan') IS NULL
                 Db.AddUsage(c, s.Id, 0, resp.Usage.InputTokens, resp.Usage.CacheReadInputTokens ?? 0, resp.Usage.CacheCreationInputTokens ?? 0, resp.Usage.OutputTokens);
                 var sb = new StringBuilder();
                 foreach (ContentBlock block in resp.Content) if (block.TryPickText(out TextBlock t)) sb.Append(t.Text);
-                return Parse(sb.ToString());
+                var list = Parse(sb.ToString());
+                string stop = resp.StopReason == null ? "" : resp.StopReason.Raw();
+                if (list == null || stop == "max_tokens")
+                    Log.Error(new Exception("Conflicts: store " + s.Id + (list == null ? " unreadable answer" : " answer cut, kept " + list.Count) + " (" + stop + "): " + MetaApp.Cut(sb.ToString(), 300)));
+                return list;
             }
             catch (Exception ex) { Log.Error(ex); return null; }
         }
@@ -281,10 +290,18 @@ IF OBJECT_ID('dbo.KbConflictScan') IS NULL
         {
             int a = (raw ?? "").IndexOf('{'), b = (raw ?? "").LastIndexOf('}');
             if (a < 0 || b <= a) return null;
+            string json = raw.Substring(a, b - a + 1);
+            try { using (JsonDocument.Parse(json)) { } }
+            catch (JsonException)
+            {   // cut in the middle (max_tokens): up to the last whole conflict («…]}» closes its sides and itself), then close the list
+                int end = raw.LastIndexOf("]}", StringComparison.Ordinal);
+                if (end <= a) return null;
+                json = raw.Substring(a, end - a + 2) + "]}";
+            }
             var list = new List<Found1>();
             try
             {
-                using (var doc = JsonDocument.Parse(raw.Substring(a, b - a + 1)))
+                using (var doc = JsonDocument.Parse(json))
                 {
                     JsonElement arr;
                     if (!doc.RootElement.TryGetProperty("conflicts", out arr) || arr.ValueKind != JsonValueKind.Array) return list;
