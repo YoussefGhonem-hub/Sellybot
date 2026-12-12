@@ -35,6 +35,17 @@
 6. من Settings بتاع التطبيق انسخ Client ID و Client secret، وحطهم في لوحة Sellybot مع دومين متجرك اللي آخره .myshopify.com، ودوس «احفظ واختبر الربط».
 - شكل شاشات Shopify ممكن يختلف شوية. لو وقفت، كلّمنا ونساعدك.
 
+## لو التاجر بعت لينك من لوحة Shopify
+ماتقولش «مش هقدر أفتح اللينك» ولا تسأله «انت في أنهي خطوة؟»: اللينك نفسه بيقول متجره إيه وهو واقف فين.
+- دومين متجره: في لينك زي admin.shopify.com/store/XXXX/… الدومين هو XXXX.myshopify.com. وفي لينك زي XXXX.myshopify.com/admin/… الدومين هو XXXX.myshopify.com. قوله الدومين ده على طول، هو اللي بيتكتب في لوحة Sellybot في الربط الكامل (خطوة 6) وفي الربط السريع. مثال: admin.shopify.com/store/10n1kb-xh/settings/apps يعني الدومين 10n1kb-xh.myshopify.com.
+- هو فين من آخر اللينك:
+  - settings/apps أو apps أو settings/apps/development: صفحة التطبيقات جوه متجره. تطبيق الربط مابيتعملش من هنا، بيتعمل من Dev Dashboard: قوله يفتح dev.shopify.com/dashboard بنفس الحساب ويبدأ من خطوة 2 (Create app).
+  - dev.shopify.com/dashboard/…: هو في المكان الصح. كمّل معاه من الخطوة اللي بعد كده (Create app، بعدين Scopes، بعدين Protected customer data، بعدين Release و Install، وفي الآخر Settings عشان Client ID و Client secret).
+  - themes أو online_store أو themes/…/editor: الثيمات. دي بتاعة تركيب الشات أو قفل Shopify Inbox (App embeds)، مش بتاعة الربط.
+  - products أو orders أو customers أو أي صفحة تانية: مالهاش دعوة بالربط. قوله يفتح dev.shopify.com/dashboard.
+- اللينكات دي بتفتح لصاحب الحساب بس بعد ما يسجّل دخول، فماتطلبهاش منه. لو وقف في شاشة، اطلب سكرين شوت.
+- متجر Shopify جديد لسه في فترة التجربة بيبقى مقفول بباسورد، فالربط السريع بالدومين مش هيلاقي منتجات. الربط الكامل بالخطوات اللي فوق بيشتغل عادي.
+
 ## حاجات مهمة
 - لو Shopify Inbox (شات Shopify) شغال هيظهر شاتين في متجرك: اقفله من Online Store ← Themes ← Customize ← App embeds.
 - تقدر تحدّث الداتا بإيدك («🔄 حدّث دلوقتي») أو تلغي الربط في أي وقت.
