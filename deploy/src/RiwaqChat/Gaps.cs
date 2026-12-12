@@ -10,6 +10,8 @@
 // Who asked (the user, 2026-12-07: «لو الرساله دي جت من الواتس او الماسنجر نذكر اسم الشخص»): every chat is numbered for Claude, which
 // says which ones asked each question (dbo.KbGapAsks). The owner sees their names (InboxChats: the name found for them, else the one
 // their own WhatsApp shows), each opening the chat in «محادثاتي»; Messenger / Instagram names are asked of Meta right then.
+// The owner hears of them (the user, 2026-12-12: «عايز اي تاجر يتعدى 2 اسئله تبعتله رساله واتس تنبهه ان فيه اسئله البوت ماردش عليها
+// وتبعتله اللينك»): Tell, below.
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
@@ -46,7 +48,11 @@ IF OBJECT_ID('dbo.KbGapAsks') IS NULL
   CREATE TABLE dbo.KbGapAsks(GapId INT NOT NULL REFERENCES dbo.KbGaps(Id) ON DELETE CASCADE, Chan NVARCHAR(10) NOT NULL, ChatId NVARCHAR(100) NOT NULL,
     At DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(), PRIMARY KEY (GapId, Chan, ChatId));
 IF OBJECT_ID('dbo.KbGapScan') IS NULL
-  CREATE TABLE dbo.KbGapScan(StoreId INT NOT NULL PRIMARY KEY REFERENCES dbo.Stores(Id) ON DELETE CASCADE, ScannedAt DATETIME2 NOT NULL, UpTo DATETIME2 NOT NULL);";
+  CREATE TABLE dbo.KbGapScan(StoreId INT NOT NULL PRIMARY KEY REFERENCES dbo.Stores(Id) ON DELETE CASCADE, ScannedAt DATETIME2 NOT NULL, UpTo DATETIME2 NOT NULL);
+-- the owner told on WhatsApp (Tell): when, the newest question then, how many waited, why it didn't go (2026-12-12)
+IF OBJECT_ID('dbo.KbGapTells') IS NULL
+  CREATE TABLE dbo.KbGapTells(StoreId INT NOT NULL PRIMARY KEY REFERENCES dbo.Stores(Id) ON DELETE CASCADE, At DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    MaxId INT NOT NULL, N INT NOT NULL, Note NVARCHAR(300) NULL);";
         public static void Ensure(SqlConnection c) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); }
 
         public static int OpenCount(SqlConnection c, int storeId)
@@ -235,6 +241,83 @@ IF OBJECT_ID('dbo.KbGapScan') IS NULL
             }
             return list;
         }
+
+        // ---------- the owner hears of them on WhatsApp ----------
+        // TellMin (3: «more than 2») or more waiting: a WhatsApp message to the owner from Sellybot's number (else from the store's own,
+        // as PlanTell's go), with the questions asked most and the link to «🎓 علّم مساعدك»; the bell and the phone app too (kind "store",
+        // /m/data). Again only once a question came after the last message (KbGapTells.MaxId) and TellDays passed. 10:00–21:00 Cairo.
+        const int TellMin = 3, TellDays = 3, TellShow = 5, TellPerRun = 20;
+        public const string TellLink = "https://sellybot.online/dashboard.html#data";
+
+        public static async Task Tell(SqlConnection c, CancellationToken ct)
+        {
+            int every; if (!int.TryParse(Web.Setting("GapTellEverySec"), out every) || every < 1) every = 600;   // the setting: tests only
+            if (!Web.Allow("gap-tell", 1, TimeSpan.FromSeconds(every))) return;
+            int h = Carriers.Cairo(DateTime.UtcNow).Hour;
+            if (Web.Setting("GapTellAnyHour") != "1" && (h < 10 || h >= 21)) return;   // the setting: tests only
+            var due = new List<Tuple<int, int, int>>();   // store, questions waiting, the newest one's id
+            using (var cmd = Db.Cmd(c, @"SELECT TOP (@n) g.StoreId, COUNT(*), MAX(g.Id) FROM dbo.KbGaps g JOIN dbo.Stores s ON s.Id=g.StoreId
+                LEFT JOIN dbo.KbGapTells t ON t.StoreId=g.StoreId
+                WHERE g.Status='open' AND s.Status='active' AND s.IsAdmin=0 AND (t.StoreId IS NULL OR t.At < DATEADD(DAY, -@d, SYSUTCDATETIME()))
+                GROUP BY g.StoreId, t.MaxId HAVING COUNT(*) >= @min AND MAX(g.Id) > ISNULL(t.MaxId, 0)
+                ORDER BY COUNT(*) DESC", "@n", TellPerRun, "@d", TellDays, "@min", TellMin))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) due.Add(Tuple.Create((int)r[0], (int)r[1], (int)r[2]));
+            foreach (var x in due)
+            {
+                if (ct.IsCancellationRequested) return;
+                try { await TellOne(c, x.Item1, x.Item2, x.Item3); }
+                catch (Exception ex) { Log.Error(ex); }
+            }
+        }
+
+        static async Task TellOne(SqlConnection c, int storeId, int open, int newest)
+        {
+            if (!ClaimTell(c, storeId, newest, open)) return;   // the claim first: never twice, and a store that can't be told waits for a new question
+            var s = Db.StoreById(c, storeId);
+            string why = s == null || s.IsAdmin || s.Slug == SiteBot.Slug ? "متجر الإدارة" : Billing.Locked(c, s) ? "الحساب مقفول" : null;   // locked: he can't answer them
+            if (why == null)
+            {
+                var top = new List<Tuple<string, int>>();
+                using (var cmd = Db.Cmd(c, "SELECT TOP (@n) Question, Asks FROM dbo.KbGaps WHERE StoreId=@s AND Status='open' ORDER BY Asks DESC, LastAt DESC", "@n", TellShow, "@s", storeId))
+                using (var r = cmd.ExecuteReader()) while (r.Read()) top.Add(Tuple.Create((string)r[0], (int)r[1]));
+                string key = "sb-gaps-" + storeId + "-" + newest, text = TellText(s.Name, open, top);
+                StoreEvents.Fire(c, storeId, "store", "❓ " + Many(open) + " المساعد ماعرفش يرد عليها",
+                    "زباينك سألوها ومالقوش إجابة. اكتب إجابة كل سؤال مرة واحدة، والمساعد هيرد بيها بعد كده.", "/m/data", key);
+                why = await MerchantReach.ToMerchant(c, s, text, key);
+                // Sellybot's number couldn't: the store's own, but never after «وقف» to Sellybot (that's his no to these messages)
+                var site = Db.StoreBySlug(c, SiteBot.Slug); var phone = Offers.Norm(s.OwnerPhone);
+                if (why != null && !(site != null && phone != null && WaOptOut.Has(c, site.Id, phone))) { var own = await WaNotify.ToOwner(c, s, text, key); why = own == null ? null : why + " · " + own; }
+            }
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.KbGapTells SET Note=@w WHERE StoreId=@s", "@w", (object)MetaApp.Cut(why, 300) ?? DBNull.Value, "@s", storeId)) cmd.ExecuteNonQuery();
+        }
+
+        static bool ClaimTell(SqlConnection c, int storeId, int newest, int open)
+        {
+            try
+            {
+                using (var cmd = Db.Cmd(c, @"DECLARE @k INT;
+                    UPDATE dbo.KbGapTells SET At=SYSUTCDATETIME(), MaxId=@m, N=@n, Note=NULL WHERE StoreId=@s AND MaxId < @m AND At < DATEADD(DAY, -@d, SYSUTCDATETIME());
+                    SET @k = @@ROWCOUNT;
+                    IF @k = 0 AND NOT EXISTS (SELECT 1 FROM dbo.KbGapTells WHERE StoreId=@s) BEGIN INSERT INTO dbo.KbGapTells(StoreId, MaxId, N) VALUES (@s, @m, @n); SET @k = 1; END
+                    SELECT @k;", "@s", storeId, "@m", newest, "@n", open, "@d", TellDays)) return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+            }
+            catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627) { return false; }   // the same store at the same moment
+        }
+
+        // the message: how many, the ones asked most (and how often), what to do, the link
+        internal static string TellText(string store, int open, List<Tuple<string, int>> top)
+        {
+            var sb = new StringBuilder("❓ *زباينك سألوا " + Many(open) + " والمساعد (البوت) ماعرفش يرد عليها*");
+            store = (store ?? "").Trim();
+            if (store.Length > 0) sb.Append(" يا ").Append(store);
+            sb.Append('\n');
+            foreach (var q in top) sb.Append("\n• ").Append(q.Item1).Append(q.Item2 == 2 ? " (اتسأل مرتين)" : q.Item2 >= 3 && q.Item2 <= 10 ? " (اتسأل " + q.Item2 + " مرات)" : q.Item2 > 10 ? " (اتسأل " + q.Item2 + " مرة)" : "");
+            int more = open - top.Count;
+            if (more > 0) sb.Append("\nو").Append(more == 1 ? "سؤال تاني" : Many(more) + " كمان").Append(" في لوحتك.");
+            sb.Append("\n\nاكتب إجابة كل سؤال مرة واحدة، والمساعد هيرد بيها على أي زبون يسأله بعد كده.\n\n• جاوب عليها من «🎓 علّم مساعدك»:\n").Append(TellLink);
+            return sb.ToString();
+        }
+        static string Many(int n) { return n == 1 ? "سؤال" : n == 2 ? "سؤالين" : n <= 10 ? n + " أسئلة" : n + " سؤال"; }
 
         // ---------- the owner ----------
         public static Dictionary<string, object> Json(SqlConnection c, int storeId)

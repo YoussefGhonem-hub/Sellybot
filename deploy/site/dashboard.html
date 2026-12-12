@@ -12139,7 +12139,7 @@
     if (path === "/m/shopify" || path === "/m/easyorders" || path === "/m/woocommerce") return go((path === "/m/shopify" ? "shopify" : path === "/m/woocommerce" ? "woocommerce" : "easyorders") + (/^[a-z]+$/.test(q.get("tab") || "") ? "/" + q.get("tab") : ""));   // ?tab=ship = that tab
     if (/^\/m\/support/.test(path)) return go("support");
     if (/^\/m\/offers/.test(path)) return go(hasF("broadcast") ? "offers" : "home");
-    var tab = { "/m/plan": "plan", "/m/wa": "wa", "/m/wa-lines": "wa", "/m/council": "council", "/m/meta": "social", "/m/tg": "telegram", "/m/crm": "customers", "/m/chats": "sellychat" }[path];
+    var tab = { "/m/data": "data", "/m/plan": "plan", "/m/wa": "wa", "/m/wa-lines": "wa", "/m/council": "council", "/m/meta": "social", "/m/tg": "telegram", "/m/crm": "customers", "/m/chats": "sellychat" }[path];
     go(tab && (tab !== "council" || hasF("council")) && (tab !== "customers" || hasF("crm")) && (tab !== "sellychat" || hasF("inbox")) ? tab : "home");
   }
   // «متجري» on that tab, then (once it's open) the order / product

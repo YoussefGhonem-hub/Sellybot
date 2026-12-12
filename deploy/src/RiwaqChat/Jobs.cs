@@ -137,6 +137,7 @@ namespace RiwaqChat
                     try { await WeeklyReport.SendDue(c, ct); } catch (Exception ex) { Log.Error(ex); }
                     try { await SellyAds.Trials(c, ct); } catch (Exception ex) { Log.Error(ex); }                // Sellybot's own ads: StartTrial to Meta
                     try { await Gaps.Run(c, ct); } catch (Exception ex) { Log.Error(ex); }                       // «❓ أسئلة المساعد ماعرفش يرد عليها»
+                    try { await Gaps.Tell(c, ct); } catch (Exception ex) { Log.Error(ex); }                      // more than 2 of them waiting: the owner hears it on WhatsApp
                     try { await WeeklyReport.SendDailyDue(c, ct); } catch (Exception ex) { Log.Error(ex); }   // the morning summary
                     try { await CostWatch.Run(c, ct); } catch (Exception ex) { Log.Error(ex); }               // a plan store whose Claude cost passed its plan's budget: the admin hears it
                     try { await Followup.SendDue(c, ct); } catch (Exception ex) { Log.Error(ex); }
