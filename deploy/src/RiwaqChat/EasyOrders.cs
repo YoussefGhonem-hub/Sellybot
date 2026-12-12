@@ -1059,6 +1059,7 @@ namespace RiwaqChat
             if (!Db.Configured) { Web.Error(res, 503, "not_configured"); return; }
             string action = (req.QueryString["action"] ?? "").ToLowerInvariant();
             string origin = EasyOrders.Origin(req);
+            if (action == "callback" && !CallbackCors(req, res)) return;   // the browser's preflight: answered before the database
             try
             {
                 using (var c = Db.Open())
@@ -1149,6 +1150,36 @@ namespace RiwaqChat
             }
             catch (BadRequestException ex) { Web.Error(res, 400, "bad_request", ex.Message); }
             catch (Exception ex) { Log.Error(ex); if (!res.HeadersWritten) Web.Error(res, 500, "server_error", "حصلت مشكلة، جرّب تاني."); }
+        }
+
+        // EasyOrders' install page (app.easy-orders.net) posts the callback from the owner's browser, not from its server
+        // (seen 2026-12-13: «blocked by CORS policy: Response to preflight request doesn't pass»). So EasyOrders' own pages
+        // may call it: the preflight (OPTIONS) gets 204, the POST its Allow-Origin. Nothing else is opened up: the key in the
+        // URL still proves the store, the answer is only {ok}, and no other origin gets the header.
+        // false = answered here (a preflight), nothing more to do.
+        static bool CallbackCors(HttpRequest req, HttpResponse res)
+        {
+            string from = req.Headers["Origin"];
+            Uri o;
+            bool eo = !string.IsNullOrEmpty(from) && Uri.TryCreate(from, UriKind.Absolute, out o) && o.Scheme == "https" && o.IsDefaultPort
+                && (o.Host == "easy-orders.net" || o.Host.EndsWith(".easy-orders.net", StringComparison.OrdinalIgnoreCase));
+            if (eo)
+            {
+                res.AddHeader("Access-Control-Allow-Origin", from.TrimEnd('/'));
+                res.AddHeader("Access-Control-Allow-Credentials", "true");   // harmless here: the answer holds nothing and cookies prove nothing
+                res.AddHeader("Vary", "Origin");
+            }
+            if (req.HttpMethod != "OPTIONS") return true;
+            if (eo)
+            {
+                res.AddHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+                // the headers its page asks for (axios: content-type, maybe authorization / x-requested-with), as plain header names only
+                string asked = req.Headers["Access-Control-Request-Headers"] ?? "";
+                res.AddHeader("Access-Control-Allow-Headers", Regex.IsMatch(asked, @"^[A-Za-z0-9\-, ]{1,300}$") ? asked : "Content-Type");
+                res.AddHeader("Access-Control-Max-Age", "600");
+            }
+            res.StatusCode = eo ? 204 : 403;
+            return false;
         }
 
         // EasyOrders posts {api_key, store_id} after the owner approves the app; the catalog is pulled in the background.
