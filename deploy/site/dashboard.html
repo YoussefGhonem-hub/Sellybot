@@ -3171,7 +3171,8 @@
       <!-- Sellybot's own Shopify app, made by the admin for this store (ShopifyApp.cs, 2026-12-12): one Install in Shopify links everything -->
       <div class="tip" id="shopApp" hidden style="margin:0 0 12px"><strong id="shopAppT">أبلكيشن Sellybot جاهز لمتجرك على Shopify</strong>
         <div id="shopAppS"></div>
-        <a class="btn" id="shopAppBtn" target="_blank" rel="noopener" style="margin-top:10px;display:inline-flex">سطّب أبلكيشن Sellybot على شوبي فاي</a></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn" id="shopAppBtn" target="_blank" rel="noopener" style="display:inline-flex">سطّب أبلكيشن Sellybot على شوبي فاي</a>
+          <button class="btn ghost sm" id="shopAppCancel" type="button">إلغاء الطلب</button></div></div>
 
       <!-- step 1 by the owner (ShopifyApp.Request, 2026-12-12): the shop's domain, and we make Sellybot's app for it; the install link
            comes on WhatsApp. Shown while there's no prepared app and Shopify isn't linked; the owner's own app keys stay below («🔐 ربط كامل») -->
@@ -3184,7 +3185,8 @@
           </div>
           <div class="hint" style="margin-top:6px">أو اربطه بنفسك من تحت.</div>
         </div>
-        <div id="shopReqDone" hidden style="margin-top:4px">✅ طلبك وصل، هيوصلك لينك التسطيب على الواتساب في أقرب وقت. <span class="ltr" id="shopReqDom"></span></div>
+        <div id="shopReqDone" hidden style="margin-top:4px">✅ طلبك وصل، هيوصلك لينك التسطيب على الواتساب في أقرب وقت. <span class="ltr" id="shopReqDom"></span>
+          <div style="margin-top:8px"><button class="btn ghost sm" id="shopReqCancel" type="button">إلغاء الطلب</button></div></div>
       </div>
 
       <div id="shopOff">
@@ -8021,6 +8023,7 @@
       $("shopAppT").textContent = app.state === "removed" ? "أبلكيشن Sellybot اتشال من متجرك على Shopify" : app.state === "expired" ? "الربط مع Shopify وقف" : "أبلكيشن Sellybot جاهز لمتجرك على Shopify";
       $("shopAppS").textContent = again ? "دوس الزرار وسطّبه تاني في Shopify، والربط يرجع لوحده." : "جهّزناه مخصوص لمتجرك" + (app.shop ? " (" + app.shop + ")" : "") + ". دوس الزرار، وفي Shopify دوس Install، وخلاص: من غير مفاتيح ولا خطوات. بيدّيك الكمية بالظبط، و«الأوردر بتاعي فين؟»، وتأكيد الطلبات على واتساب.";
       $("shopAppBtn").textContent = again ? "سطّبه تاني على شوبي فاي" : "سطّب أبلكيشن Sellybot على شوبي فاي";
+      $("shopAppCancel").hidden = app.state === "expired";   // linked through it, tokens stopped: that one is «إلغاء الربط»
     }
     // «سطّب Sellybot على Shopify بضغطة واحدة»: no prepared app yet and not linked (asked already = «طلبك وصل»)
     var asked = !!(app && (app.state === "requested" || (app.state === "waiting" && !app.link)));   // made, its link not out yet: still «طلبك وصل»
@@ -8288,6 +8291,13 @@
     var r = await shopCall("shopify-app-request", { shop: d }, this, "⏳ بنبعت طلبك…");
     if (r) { setMsg("shopMsg", r.message || "طلبك وصل، هيوصلك لينك التسطيب على الواتساب في أقرب وقت", true); toast("طلبك وصل ✓"); }
   };
+  // «إلغاء الطلب» (ShopifyApp.Cancel): asked, made or uninstalled, not linked through it
+  async function shopAppCancel() {
+    if (!(await sbConfirm("مش هنكمّل تجهيز أبلكيشن Sellybot لمتجرك، ولينك التسطيب اللي وصلك مش هيشتغل. تقدر تطلبه تاني في أي وقت.", { title: "تلغي طلب الأبلكيشن؟", ok: "الغيه", no: "سيبه", danger: true }))) return;
+    var r = await shopCall("shopify-app-cancel", {}, this, "⏳ بنلغي…");
+    if (r) { setMsg("shopMsg", r.message || "اتلغى الطلب.", true); toast("اتلغى الطلب"); }
+  }
+  $("shopAppCancel").onclick = shopAppCancel; $("shopReqCancel").onclick = shopAppCancel;
   $("shopConnect").onclick = async function () {
     var d = $("shopDomain").value.trim();
     if (!d) { setMsg("shopMsg", "اكتب دومين متجرك الأول."); $("shopDomain").focus(); return; }

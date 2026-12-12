@@ -188,9 +188,26 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
             style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.55)),
         const SizedBox(height: 10),
         FilledButton(onPressed: () => openUrl(context, app.s('link')), child: Text(again ? 'سطّبه تاني على شوبي فاي' : 'سطّب أبلكيشن Sellybot على شوبي فاي')),
+        if (st != 'expired') ...[const SizedBox(height: 6), _cancelBtn()],   // expired = linked through it: that one is «إلغاء الربط»
       ]),
     );
   }
+
+  /// «إلغاء الطلب» (the web's #shopAppCancel / #shopReqCancel, ShopifyApp.Cancel): asked, made or uninstalled, not linked through it
+  Widget _cancelBtn() => BusyButton('إلغاء الطلب', ghost: true, onPressed: () async {
+        if (!await confirm(context,
+            title: 'تلغي طلب الأبلكيشن؟',
+            body: 'مش هنكمّل تجهيز أبلكيشن Sellybot لمتجرك، ولينك التسطيب اللي وصلك مش هيشتغل. تقدر تطلبه تاني في أي وقت.',
+            ok: 'الغيه',
+            cancel: 'سيبه',
+            danger: true)) {
+          return;
+        }
+        final r = await _call('shopify-app-cancel');
+        if (r == null || !mounted) return;
+        _say(r.s('message').isNotEmpty ? r.s('message') : 'اتلغى الطلب.', true);
+        toast(context, 'اتلغى الطلب');
+      });
 
   /// «سطّب Sellybot على Shopify بضغطة واحدة» (the web's #shopReq, ShopifyApp.Request): no prepared app yet and not linked; the owner
   /// writes the shop's domain, we make Sellybot's app for it and the install link comes on WhatsApp. Asked already (or made, its link
@@ -208,10 +225,12 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Text('سطّب Sellybot على Shopify بضغطة واحدة', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
         const SizedBox(height: 4),
-        if (asked)
+        if (asked) ...[
           Text('✅ طلبك وصل، هيوصلك لينك التسطيب على الواتساب في أقرب وقت.${app!.s('shop').isNotEmpty ? ' (${app.s('shop')})' : ''}',
-              style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.55))
-        else ...[
+              style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.55)),
+          const SizedBox(height: 8),
+          _cancelBtn(),
+        ] else ...[
           Text('اكتب دومين متجرك، وإحنا نجهّزلك أبلكيشن Sellybot مخصوص لمتجرك ويوصلك لينك التسطيب على الواتساب. من غير مفاتيح ولا خطوات: بيدّيك الكمية بالظبط، و«الأوردر بتاعي فين؟»، وتأكيد الطلبات على واتساب.',
               style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.55)),
           const SizedBox(height: 6),

@@ -141,6 +141,7 @@ namespace RiwaqChat
                     try { await Conflicts.Run(c, ct); } catch (Exception ex) { Log.Error(ex); }                  // «⚠️ حاجات مكتوبة بطريقتين» in the store's data (DataConflicts.cs)
                     try { await Conflicts.Tell(c, ct); } catch (Exception ex) { Log.Error(ex); }                 // ... and the owner hears it on WhatsApp
                     try { await WeeklyReport.SendDailyDue(c, ct); } catch (Exception ex) { Log.Error(ex); }   // the morning summary
+                    try { await ShopifyApp.Late(c, ct); } catch (Exception ex) { Log.Error(ex); }             // a Shopify app request nobody made in 30 minutes: the admin hears it
                     try { await CostWatch.Run(c, ct); } catch (Exception ex) { Log.Error(ex); }               // a plan store whose Claude cost passed its plan's budget: the admin hears it
                     try { await Followup.SendDue(c, ct); } catch (Exception ex) { Log.Error(ex); }
                     try { await CrmPlus.SendDue(c, ct); } catch (Exception ex) { Log.Error(ex); }            // «زبايني» follow-ups at their time            // unanswered confirmations

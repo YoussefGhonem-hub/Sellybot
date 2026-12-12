@@ -216,7 +216,7 @@ namespace RiwaqChat
             if (shop == null) { Web.Error(res, 400, "bad_shop", "مالقيناش متجر Shopify بالدومين ده. اكتب دومين متجرك (زي www.mystore.com) أو اللي آخره .myshopify.com (تلاقيه في Shopify: Settings ← Domains)."); return; }
             if (TakenBy(c, shop, s.Id) != null) { Web.Error(res, 409, "shop_taken", "متجر Shopify ده متربط بحساب تاني على Sellybot. لو ده متجرك، كلّمنا وإحنا نظبطها."); return; }
             bool fresh = st != "requested" || s.ShopifyAppShop != shop;
-            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyAppShop=@sh, ShopifyAppState='requested', ShopifyAppAt=CASE WHEN @f=1 OR ShopifyAppAt IS NULL THEN SYSUTCDATETIME() ELSE ShopifyAppAt END"
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyAppShop=@sh, ShopifyAppState='requested', ShopifyAppAt=CASE WHEN @f=1 OR ShopifyAppAt IS NULL THEN SYSUTCDATETIME() ELSE ShopifyAppAt END, ShopifyAppTold=CASE WHEN @f=1 THEN NULL ELSE ShopifyAppTold END"
                 + " WHERE Id=@s AND ShopifyAppClientId IS NULL", "@sh", shop, "@f", fresh, "@s", s.Id)) cmd.ExecuteNonQuery();
             if (fresh)
             {
@@ -227,6 +227,54 @@ namespace RiwaqChat
             }
             Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "app", OwnerJson(Db.StoreById(c, s.Id)) },
                 { "message", "طلبك وصل، هيوصلك لينك التسطيب على الواتساب في أقرب وقت" } });
+        }
+
+        // ---------- nobody made the app (Jobs): asked more than 30 minutes ago, still no app → the admin hears once ----------
+        // The WhatsApp VM's tool runs every 10 minutes and tells its own failures (notify); this catches the rest: the VM or its cron down,
+        // the tool unable to reach us. Already told by the tool for that store (or a lost Shopify login) in 6 hours = marked, no second
+        // message. Stores.ShopifyAppTold = "late" marks it; the app saved (its Client ID), «إلغاء الطلب», the admin's clear or a new domain replace it.
+        internal static async Task Late(SqlConnection c, CancellationToken ct)
+        {
+            var list = new List<Tuple<int, string, string, string>>();
+            using (var cmd = Db.Cmd(c, "SELECT TOP 20 Id, Slug, Name, ShopifyAppShop FROM dbo.Stores WHERE ShopifyAppState='requested' AND ShopifyAppClientId IS NULL AND ShopifyAppShop IS NOT NULL"
+                + " AND ShopifyClientId IS NULL AND ShopifyAppTold IS NULL AND ShopifyAppAt < DATEADD(MINUTE,-30,SYSUTCDATETIME()) ORDER BY ShopifyAppAt"))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read()) list.Add(Tuple.Create((int)r["Id"], r["Slug"] as string ?? "", r["Name"] as string ?? "", r["ShopifyAppShop"] as string ?? ""));
+            var now = DateTime.UtcNow;
+            foreach (var x in list)
+            {
+                if (ct.IsCancellationRequested) return;
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyAppTold='late' WHERE Id=@s AND ShopifyAppTold IS NULL AND ShopifyAppClientId IS NULL", "@s", x.Item1))
+                    if (cmd.ExecuteNonQuery() == 0) continue;
+                if (Notes.Any(kv => now - kv.Value < TimeSpan.FromHours(6) && (kv.Key.StartsWith("fail-" + x.Item2 + "-") || kv.Key.StartsWith("login-")))) continue;   // the tool said why already
+                string text = "⚠️ *أبلكيشن شوبي فاي ما اتعملش*\nالمتجر: " + x.Item3.Trim() + " (" + x.Item2 + ")\nالدومين: " + x.Item4
+                    + "\n\nالطلب مستني من أكتر من نص ساعة والسيرفر ما عملوش: غالبًا سيرفر الواتساب واقف أو مش بيوصلنا. قول لـ Claude: «الأبلكيشن ما اتعملش لـ " + x.Item2 + "».";
+                bool went = false;
+                try { went = await WaBridge.ToAdmin(text, "sb-shapp-late-" + x.Item1 + "-" + Short(x.Item4)); } catch (Exception ex) { Log.Error(ex); }
+                if (!went) using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyAppTold=NULL WHERE Id=@s AND ShopifyAppTold='late'", "@s", x.Item1)) cmd.ExecuteNonQuery();   // the next run tries again
+            }
+        }
+
+        // ---------- the owner changes their mind: «إلغاء الطلب» (knowledge.ashx shopify-app-cancel) ----------
+        // Asked, made or uninstalled, but not linked through it (that's «إلغاء الربط»): the store forgets the app (as the admin's clear) and
+        // the admin hears once — an app made for it is left in Sellybot's Dev Dashboard with nobody to install it. No plan check: anyone can cancel.
+        public static void Cancel(SqlConnection c, StoreInfo s, HttpResponse res)
+        {
+            if (!Web.Allow("shapp-cancel:" + s.Id, 10, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "جرّبت كتير، استنى شوية وجرّب تاني."); return; }
+            var st = State(s);
+            if (st == "linked" || st == "expired") { Web.Error(res, 409, "linked", "متجرك متربط بأبلكيشن Sellybot. لو عايز توقفه، دوس «إلغاء الربط» تحت."); return; }
+            if (st != "")
+            {
+                string shop = s.ShopifyAppShop ?? "", ci = s.ShopifyAppClientId ?? "";
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyAppShop=NULL, ShopifyAppClientId=NULL, ShopifyAppSecret=NULL, ShopifyInstallLink=NULL, ShopifyAppState=NULL, ShopifyAppAt=NULL, ShopifyAppTold=NULL"
+                    + " WHERE Id=@s AND (ShopifyClientId IS NULL OR ShopifyAppClientId IS NULL OR ShopifyClientId<>ShopifyAppClientId)", "@s", s.Id)) cmd.ExecuteNonQuery();
+                string text = "🛍️ *التاجر لغى طلب أبلكيشن Sellybot على Shopify*\nالمتجر: " + (s.Name ?? "").Trim() + " (" + s.Slug + ")" + (shop != "" ? "\nالدومين: " + shop : "")
+                    + (ci != "" ? "\n\nالأبلكيشن اللي اتعمله (Client ID بيبدأ بـ " + (ci.Length > 6 ? ci.Substring(0, 6) : ci) + ") مبقاش له لازمة: تقدر تمسحه من Dev Dashboard، أو تسيبه ولو طلب تاني بنفس الدومين بيرجعله هو." : "");
+                string idem = "sb-shapp-cancel-" + s.Id + "-" + Short(shop + "|" + ci) + "-" + DateTime.UtcNow.ToString("yyyyMMdd");
+                try { System.Web.Hosting.HostingEnvironment.QueueBackgroundWorkItem(async ct => { try { await WaBridge.ToAdmin(text, idem); } catch (Exception ex) { Log.Error(ex); } }); }
+                catch (Exception ex) { Log.Error(ex); }
+            }
+            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "app", OwnerJson(Db.StoreById(c, s.Id)) }, { "message", "اتلغى الطلب. تقدر تطلبه تاني في أي وقت." } });
         }
 
         // ---------- the local tool (api/shopify-app-auto.ashx «pending») ----------
@@ -745,7 +793,8 @@ namespace RiwaqChat
     //   {"action":"pending"}                                         -> {"stores":[{id, slug, name, shop, state, clientId, requestedAt}]}
     //   {"action":"save", "store":<id|slug>, "shop", "clientId", "secret", "link"?}  -> the admin box's JSON + {id, slug, sent, wa}
     //   {"action":"link", "store":<id|slug>, "link"}                 -> the same
-    //   save may carry "appPage" (https://dev.shopify.com/dashboard/<n>/apps/<n>): the admin hears once per app what's left there (+ "adminTold")
+    //   save may carry "appPage" (https://dev.shopify.com/dashboard/<n>/apps/<n>): the admin hears once per app what's left there (+ "adminTold");
+    //   "requestedOnly": true = 409 not_requested unless the owner still asks for it (the tool's «auto»)
     //   {"action":"notify", "text"(<=600), "key"(<=80)}              -> {ok, sent, why}: one WhatsApp to the admin per key per 6 hours
     // Refusals: {"error":code, "message"} with 401 (key), 400, 404 (store), 409, 429. Same checks and writes as the admin's box (ShopifyApp.Save).
     public class ShopifyAppAutoHandler : HttpTaskAsyncHandler
@@ -782,6 +831,9 @@ namespace RiwaqChat
                     if (s == null) { Web.Error(res, 404, "not_found", "no such store"); return; }
                     string page = action == "save" ? Web.Str(b, "appPage", 300) : null;
                     if (!string.IsNullOrEmpty(page) && !ShopifyApp.AppPageOk(page)) { Web.Error(res, 400, "bad_app_page", "appPage: https://dev.shopify.com/dashboard/<n>/apps/<n>"); return; }
+                    object ro;   // the tool's «auto»: only while the owner still asks for it (they may have pressed «إلغاء الطلب» while the app was being made)
+                    if (action == "save" && b.TryGetValue("requestedOnly", out ro) && ro is bool && (bool)ro && ShopifyApp.State(s) != "requested")
+                    { Web.Error(res, 409, "not_requested", "the owner isn't asking for the app any more (cancelled, or it was saved already)"); return; }
                     ShopifyApp.Told told;
                     var no = action == "save"
                         ? ShopifyApp.Save(c, s, Web.Str(b, "shop", 300), Web.Str(b, "clientId", 200), Web.Str(b, "secret", 300), Web.Str(b, "link", 600), out told)

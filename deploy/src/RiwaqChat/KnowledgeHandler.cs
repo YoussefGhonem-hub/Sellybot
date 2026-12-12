@@ -47,6 +47,7 @@ namespace RiwaqChat
                     if ((action == "shopify-connect" || action == "shopify-admin-connect" || action == "shopify-app-request") && PlanGate.BothBlocked(c, s, "shopify")) { PlanGate.DenyBoth(res, c, s, "shopify"); return; }   // EasyOrders already linked
                     // «سطّب Sellybot على Shopify بضغطة واحدة»: the owner asks for Sellybot's own app with the shop's domain (ShopifyApp.Request)
                     if (action == "shopify-app-request") { await ShopifyApp.Request(c, s, Web.Body(req, 1000), res); return; }
+                    if (action == "shopify-app-cancel") { ShopifyApp.Cancel(c, s, res); return; }   // «إلغاء الطلب»: asked / made / uninstalled, not linked through it
 
                     // ---- Shopify: connect (and sync now), sync again, disconnect ----
                     if (action == "shopify-connect" || action == "shopify-sync")
