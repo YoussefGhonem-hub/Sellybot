@@ -437,6 +437,20 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
             Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "phone", phone }, { "text", body } });
         }
 
+        // A message to one owner from Sellybot's number, sent now (as ToOne): null = sent, otherwise why not
+        public static string ToOwner(SqlConnection c, StoreInfo st, string text, string idem)
+        {
+            var s = Db.StoreBySlug(c, SiteBot.Slug);
+            var why = s == null ? "متجر Sellybot نفسه لسه ماتعملش." : WaNotify.CantSend(c, s);
+            if (why != null) return "رقم واتساب Sellybot مش جاهز: " + why;
+            var phone = Offers.Norm(st.OwnerPhone);
+            if (phone == null) return "صاحب المتجر ده مالوش رقم واتساب مظبوط في بياناته.";
+            if (phone == s.WaNumber) return "ده رقم واتساب Sellybot نفسه.";
+            if (WaOptOut.Has(c, s.Id, phone)) return "الرقم ده بعت «وقف» لرقم Sellybot، فمش هنبعتله.";
+            try { return Task.Run(() => WaNotify.ToCustomer(c, s, phone, Compose(text, st.Name), idem)).GetAwaiter().GetResult(); }
+            catch (Exception ex) { Log.Error(ex); return "حصلت مشكلة وإحنا بنبعت"; }
+        }
+
         // GET ?id=: one message's numbers and what became of each
         public static void Results(SqlConnection c, HttpRequest req, HttpResponse res)
         {

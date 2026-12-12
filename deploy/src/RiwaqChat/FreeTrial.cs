@@ -18,7 +18,9 @@ namespace RiwaqChat
         public static void Ensure(SqlConnection c)
         {
             using (var cmd = new SqlCommand(@"IF COL_LENGTH('dbo.Stores', 'TrialAt') IS NULL
-  ALTER TABLE dbo.Stores ADD TrialAt DATETIME2 NULL CONSTRAINT DF_Stores_TrialAt DEFAULT SYSUTCDATETIME();", c)) cmd.ExecuteNonQuery();
+  ALTER TABLE dbo.Stores ADD TrialAt DATETIME2 NULL CONSTRAINT DF_Stores_TrialAt DEFAULT SYSUTCDATETIME();
+-- «⏳ زوّد أيام التجربة» (the admin, 2026-12-12): when the trial ends instead of TrialAt + its days (Billing.TrialEnds); null = as usual
+IF COL_LENGTH('dbo.Stores', 'TrialEndsAt') IS NULL ALTER TABLE dbo.Stores ADD TrialEndsAt DATETIME2 NULL;", c)) cmd.ExecuteNonQuery();
             // a batch of its own: the column above is new in this run
             using (var cmd = new SqlCommand(@"IF NOT EXISTS (SELECT 1 FROM dbo.Migrations WHERE Name = 'trial-on-free-plan')
 BEGIN

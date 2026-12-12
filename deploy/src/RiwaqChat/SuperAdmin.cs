@@ -776,8 +776,14 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
         {
             var made = DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc);
             if (!s.TrialAt.HasValue || s.ParentId.HasValue) return made;
+            if (s.TrialEndsAt.HasValue) return DateTime.SpecifyKind(s.TrialEndsAt.Value, DateTimeKind.Utc);   // the admin gave it more days
             return DateTime.SpecifyKind(s.TrialAt.Value, DateTimeKind.Utc).AddDays(TrialDays(c, made));
         }   // a merchant's second store has no trial (ShopBrands.cs)
+        // the same in SQL over many stores (p = the table's alias with its dot, or ""): its moved end, or TrialAt + its days
+        public static string TrialEndsSql(SqlConnection c, string p)
+        {
+            return "ISNULL(" + p + "TrialEndsAt, DATEADD(DAY, " + TrialDaysSql(c, p + "CreatedAt") + ", " + p + "TrialAt))";
+        }
         public static bool TrialEnded(SqlConnection c, StoreInfo s) { return OnTrial(s) && DateTime.UtcNow >= TrialEnds(c, s); }
         // «محدش يستخدم أي ميزة من غير اشتراك» (the user, 2026-12-01): the trial ended with no plan, or the plan ended. Everything is closed
         // then but «باقتي», support and the account (PlanLock.cs); «متجري» stays open while its own rent runs.
@@ -824,7 +830,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                 pct = ended ? 100 : used * 100.0 / msgLimit;
                 trialInfo = new Dictionary<string, object> {
                     { "trialUsed", used }, { "trialEnds", ends.ToString("o") }, { "trialEnded", ended }, { "trialDays", s.ParentId.HasValue ? 0 : TrialDays(c, DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc)) },
-                    { "trialDaysLeft", ended ? 0 : Math.Min(TrialDays(c, DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc)), (int)Math.Ceiling((ends - DateTime.UtcNow).TotalDays)) },   // never more than the trial (it starts 2 s after a «ابدأ مجانًا» sign-up)
+                    { "trialDaysLeft", ended ? 0 : s.TrialEndsAt.HasValue ? (int)Math.Ceiling((ends - DateTime.UtcNow).TotalDays) : Math.Min(TrialDays(c, DateTime.SpecifyKind(s.CreatedAt, DateTimeKind.Utc)), (int)Math.Ceiling((ends - DateTime.UtcNow).TotalDays)) },   // never more than the trial (it starts 2 s after a «ابدأ مجانًا» sign-up)
                     // «المجانية» (FreeTrial.cs): started, or still to pick (a web sign-up; once per store)
                     { "trialStarted", s.TrialAt.HasValue }, { "trialCan", FreeTrial.Cant(s) == null } };
             }
@@ -1106,6 +1112,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                         case "subscription-cancel": if (!post) break; SubscriptionCancel(c, b, res); return;
                         case "next-cancel": if (!post) break; NextCancel(c, b, res); return;
                         case "wa-free": if (!post) break; WaFree(c, b, res); return;   // «🎁 أيام الواتساب ببلاش»: more days, or end them
+                        case "trial-extend": if (!post) break; TrialExtend(c, b, res); return;   // «⏳ زوّد أيام التجربة» in the store's box
                         case "wa-trace":   // «🩺 مشاكل الواتساب» (WaTrace.cs): ?store=<slug> (default Sellybot's own) &problems=1 &q=<number>
                         {
                             var ts = Db.StoreBySlug(c, (req.QueryString["store"] ?? "").Trim().ToLowerInvariant() is string tsl && tsl.Length > 0 ? tsl : SiteBot.Slug);
@@ -1323,7 +1330,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                 { "planExpired", hasPlan && ends.HasValue && ends.Value < DateTime.UtcNow },
                 // free trial: its allowance is a number of messages, not units
                 { "trial", trial }, { "msgLimit", trial ? freeMessages : hasPlan ? (int)Math.Min(int.MaxValue, Convert.ToInt64(r["MonthlyTokenLimit"]) / Math.Max(1, perMsg(Convert.ToInt64(r["Chars"])))) : 0 },
-                { "trialEnds", trial ? (r["TrialAt"] is DateTime ? DateTime.SpecifyKind((DateTime)r["TrialAt"], DateTimeKind.Utc) : DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc)).AddDays(r["ParentId"] is int || !(r["TrialAt"] is DateTime) ? 0 : trialDays(DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc))).ToString("o") : "" },
+                { "trialEnds", trial && r["TrialAt"] is DateTime && r["TrialEndsAt"] is DateTime && !(r["ParentId"] is int) ? DateTime.SpecifyKind((DateTime)r["TrialEndsAt"], DateTimeKind.Utc).ToString("o") : trial ? (r["TrialAt"] is DateTime ? DateTime.SpecifyKind((DateTime)r["TrialAt"], DateTimeKind.Utc) : DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc)).AddDays(r["ParentId"] is int || !(r["TrialAt"] is DateTime) ? 0 : trialDays(DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc))).ToString("o") : "" },
                 { "trialStarted", trial && r["TrialAt"] is DateTime },
                 { "parentId", r["ParentId"] is int ? r["ParentId"] : null }, { "parentName", r["ParentName"] as string ?? "" },   // a merchant's second store and its main one (ShopBrands.cs)
                 { "messages", u.Messages }, { "used", u.Weighted }, { "costEgp", Math.Round(Billing.UsdForUnits(u.Weighted) * rate, 2) },
@@ -1404,7 +1411,7 @@ FROM dbo.Stores s", "@fb", MetaApp.Fb, "@ig", MetaApp.Ig))
         }
 
         const string StoreSelect = @"SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.Status, s.IsAdmin, s.MonthlyTokenLimit, s.PlanId, s.PlanName, s.PlanEndsAt, s.CreatedAt,
-  s.ShopifyDomain, s.ShopifyShop, s.AllowedOrigins, s.BubbleStyle, s.BrandColor, s.OwnerPhone, s.PausedAt, s.PausedBy, s.PauseWhy, s.ParentId, s.TrialAt, (SELECT p.Name FROM dbo.Stores p WHERE p.Id = s.ParentId) AS ParentName,
+  s.ShopifyDomain, s.ShopifyShop, s.AllowedOrigins, s.BubbleStyle, s.BrandColor, s.OwnerPhone, s.PausedAt, s.PausedBy, s.PauseWhy, s.ParentId, s.TrialAt, s.TrialEndsAt, (SELECT p.Name FROM dbo.Stores p WHERE p.Id = s.ParentId) AS ParentName,
   -- the plan's part of the month: what the trial used before the plan started this month is left out (PlanUsageBase)
   ISNULL(u.Messages,0) - ISNULL(b.Messages,0) AS Messages, ISNULL(u.InputTokens,0) - ISNULL(b.InputTokens,0) AS I, ISNULL(u.CacheReadTokens,0) - ISNULL(b.CacheReadTokens,0) AS CR,
   ISNULL(u.CacheWriteTokens,0) - ISNULL(b.CacheWriteTokens,0) AS CW, ISNULL(u.OutputTokens,0) - ISNULL(b.OutputTokens,0) AS O,
@@ -1628,6 +1635,32 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             Referral.Paid(c, s.Id, paid);
             Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "kind", ch.Kind }, { "startsAt", start.ToString("o") }, { "endsAt", end.ToString("o") },
                 { "waWhy", PlanTell.Recorded(c, s.Id, subId, ch.Kind) ?? "" } });   // the owner's welcome to the plan (PlanTell)
+        }
+
+        // «⏳ زوّد أيام التجربة» (the user, 2026-12-12: «Zara men» asked for two more days): {storeId, days 1..30[, tell]}.
+        // The free trial ends days later (Stores.TrialEndsAt, Billing.TrialEnds); one that already ended runs again from now, so a
+        // closed account opens at once. tell: the owner hears it on WhatsApp from Sellybot's number, with the new end.
+        static void TrialExtend(SqlConnection c, Dictionary<string, object> b, HttpResponse res)
+        {
+            var id = Web.Int(b, "storeId");
+            var s = id.HasValue ? Db.StoreById(c, id.Value) : null;
+            if (s == null) { Web.Error(res, 404, "not_found", "المتجر مش موجود."); return; }
+            string why = s.IsAdmin ? "متجر الإدارة مالوش تجربة." : s.PlanId.HasValue ? "المتجر ده عنده باقة، فمش على التجربة المجانية."
+                : s.ParentId.HasValue ? "المتجر التاني مالوش تجربة مجانية." : !s.TrialAt.HasValue ? "لسه مابدأش التجربة: بتبدأ لما يختار «المجانية» من «باقتي»." : null;
+            if (why != null) { Web.Error(res, 409, "not_trial", why); return; }
+            int days = Web.Int(b, "days") ?? 0;
+            if (days < 1 || days > 30) { Web.Error(res, 400, "bad_days", "اكتب عدد أيام من 1 لـ 30."); return; }
+            DateTime now = DateTime.UtcNow, was = Billing.TrialEnds(c, s), end = (was > now ? was : now).AddDays(days);
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET TrialEndsAt=@e WHERE Id=@s", "@e", end, "@s", s.Id)) cmd.ExecuteNonQuery();
+            object tell; string waWhy = null;
+            if (b.TryGetValue("tell", out tell) && tell is bool && (bool)tell)
+            {
+                string d = days == 1 ? "يوم" : days == 2 ? "يومين" : days <= 10 ? days + " أيام" : days + " يوم";
+                waWhy = MerchantReach.ToOwner(c, s, "أهلاً 👋 زوّدنالك الفترة المجانية بتاعة «{المتجر}» على Sellybot " + d + "، فبقت لحد " + ShopRent.When(end)
+                    + ". لو محتاج مساعدة في أي حاجة، ابعتلنا هنا.", "sb-trial-more-" + s.Id + "-" + end.Ticks);
+            }
+            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "was", was.ToString("o") }, { "ends", end.ToString("o") },
+                { "told", tell is bool && (bool)tell && waWhy == null }, { "waWhy", waWhy ?? "" } });
         }
 
         // the free WhatsApp days of one store: {storeId, days}: days more (1..60), or 0 = end them now

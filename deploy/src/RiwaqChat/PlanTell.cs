@@ -148,7 +148,7 @@ namespace RiwaqChat
             if (!anyHour && (h < 10 || h >= 21)) return;
             EnsureNudges(c);
             var now = DateTime.UtcNow; var rows = new List<Tuple<int, string>>();
-            string ends = "DATEADD(DAY, " + Billing.TrialDaysSql(c, "CreatedAt") + ", TrialAt)";
+            string ends = Billing.TrialEndsSql(c, "");
             using (var cmd = Db.Cmd(c, @"
 SELECT Id, K FROM (
   SELECT Id, 'nodata' AS K FROM dbo.Stores s WHERE TrialAt <= DATEADD(HOUR, -3, @now) AND TrialAt > DATEADD(HOUR, -72, @now) AND " + ends + @" > @now

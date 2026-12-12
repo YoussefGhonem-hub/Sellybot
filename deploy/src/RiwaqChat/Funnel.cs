@@ -117,7 +117,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.AppSettings WHERE [Key] = 'FunnelSince')
   (SELECT COUNT(*) FROM dbo.PlanRequests r WHERE r.StoreId = s.Id AND r.Kind = 'plan') AS Asked,
   (SELECT COUNT(*) FROM dbo.Subscriptions x WHERE x.StoreId = s.Id AND x.Kind = 'plan' AND x.PaidEgp > 0) AS PaidN,
   (SELECT ISNULL(SUM(x.PaidEgp), 0) FROM dbo.Subscriptions x WHERE x.StoreId = s.Id AND x.Kind = 'plan' AND x.PaidEgp > 0) AS PaidEgp,
-  CASE WHEN s.TrialAt IS NULL THEN NULL ELSE DATEADD(DAY, " + trialDays + @", s.TrialAt) END AS TrialEnds
+  CASE WHEN s.TrialAt IS NULL THEN NULL ELSE ISNULL(s.TrialEndsAt, DATEADD(DAY, " + trialDays + @", s.TrialAt)) END AS TrialEnds
 FROM dbo.Stores s
 WHERE s.IsAdmin = 0 AND s.ParentId IS NULL AND s.CreatedAt >= @a
   AND " + NotTestSql, "@a", sinceUtc, "@fb", MetaApp.Fb, "@ig", MetaApp.Ig))

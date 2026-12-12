@@ -3478,7 +3478,11 @@
           (s.next ? '<div class="r"><span>الباقة الجاية</span><b>⬇️ ' + esc(s.next.name) + ' · من ' + date(s.next.startsAt) + ' لحد ' + date(s.next.endsAt) +
             ' <button type="button" class="btn ghost sm" id="sbNextCancel">إلغاء التغيير</button></b></div>' : '') + '</div>'
           : '<div class="calc" style="margin:0 0 14px">' + (s.trial ? 'المتجر ده مالوش باقة، فهو على التجربة المجانية: ' + fmt(s.msgLimit) + ' رسالة مرة واحدة، ' +
-            (s.trialStarted === false ? '<b>لسه مابدأهاش</b>: بتبدأ لما يختار «المجانية» من «باقتي».' : s.trialEnds && new Date(s.trialEnds) <= new Date() ? '<b>خلصت يوم ' + date(s.trialEnds) + '</b> والمساعد واقف لحد ما يشترك.' : 'لحد يوم ' + date(s.trialEnds) + '.') + ' (استخدم الشهر ده ' + fmt(s.messages) + ')'
+            (s.trialStarted === false ? '<b>لسه مابدأهاش</b>: بتبدأ لما يختار «المجانية» من «باقتي».' : s.trialEnds && new Date(s.trialEnds) <= new Date() ? '<b>خلصت يوم ' + date(s.trialEnds) + '</b> والمساعد واقف لحد ما يشترك.' : 'لحد يوم ' + date(s.trialEnds) + '.') + ' (استخدم الشهر ده ' + fmt(s.messages) + ')' +
+            // «⏳ زوّد أيام التجربة» (SuperAdmin.TrialExtend): more days; one that ended runs again from now. The owner hears it on WhatsApp if ticked.
+            (s.trialStarted !== false && !s.parentId ? '<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center"><span>⏳ زوّد التجربة:</span>' +
+              '<button type="button" class="btn ghost sm" data-trialx="1">+ يوم</button><button type="button" class="btn ghost sm" data-trialx="2">+ يومين</button><button type="button" class="btn ghost sm" data-trialx="7">+ أسبوع</button>' +
+              '<label style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="trialTell" checked> ابعتله على الواتساب</label></div>' : '')
           : 'المتجر ده مالوش باقة. حده الحالي ' + fmt(s.limitUsd, 2) + '$ في الشهر.') + '</div>') +
         // the WhatsApp service renews on its own monthly date (requests from «الطلبات»)
         '<div class="calc" style="margin:0 0 14px"><div class="r"><span>📱 خدمة الواتساب</span><b>' + (s.waAlways ? "شغالة دايمًا (متجر الإدارة)"
@@ -3623,6 +3627,20 @@
         }
         if (n) return run();
         confirmBox("توقف الواتساب ببلاش؟", "المساعد هيوقف يرد على واتساب المتجر ده من دلوقتي، لحد ما يشترك في خدمة الواتساب أو تزوّده أيام تاني.", "وقّفها", run);
+      };
+    });
+    // «⏳ زوّد التجربة»: more trial days at once (SuperAdmin.TrialExtend), and the owner told on WhatsApp if ticked
+    m.querySelectorAll("[data-trialx]").forEach(function (b) {
+      b.onclick = async function () {
+        var n = +b.dataset.trialx, tellBox = m.querySelector("#trialTell"), tell = !!(tellBox && tellBox.checked);
+        b.disabled = true;
+        try {
+          var r = await api("trial-extend", { storeId: s.id, days: n, tell: tell });
+          var msg = "التجربة اتزوّدت " + (n === 1 ? "يوم" : n === 2 ? "يومين" : fmt(n) + " أيام") + "، لحد " + date(r.ends);
+          if (tell && !r.told) sbAlert(msg + "، بس رسالة الواتساب ماتبعتتش: " + r.waWhy, { title: "اتزوّدت، والرسالة لأ", danger: true });
+          else toast(msg + (r.told ? " ✓ واتبعتله على الواتساب" : ""));
+          await loadStores(); openStore(s.id);
+        } catch (e) { b.disabled = false; sbAlert(e.message, { title: "التجربة ماتزوّدتش", danger: true }); }
       };
     });
     // a lower plan waiting for the current one to end: the admin can drop it

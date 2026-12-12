@@ -26,6 +26,7 @@ namespace RiwaqChat
         public DateTime? WaLastAt;
         public DateTime? WaUntil;          // the WhatsApp service (an add-on on any plan) runs until then (WaAccount.HasService)
         public DateTime? TrialAt;          // when the free trial started (FreeTrial.cs: null = a web sign-up that hasn't picked «المجانية» yet)
+        public DateTime? TrialEndsAt;      // the admin moved its end («⏳ زوّد أيام التجربة», SuperAdmin.TrialExtend); null = TrialAt + its days
         public DateTime? WaFreeUntil;      // the free WhatsApp days (WaAccount.InFree): set once, when the first number is linked
         public string WaFreeNumber;        // the number that took them: one free try per number, on any store
         public bool CoOn;                  // ordering from the chat (Shopify draft orders)
@@ -325,7 +326,7 @@ namespace RiwaqChat
                 NextPlanName = r["NextPlanName"] as string,
                 NextDays = r["NextDays"] is int ? (int)r["NextDays"] : 0,
                 ParentId = ShopBrands.Parent(r),
-                TrialAt = StoreApp.When(r, "TrialAt"),
+                TrialAt = StoreApp.When(r, "TrialAt"), TrialEndsAt = StoreApp.When(r, "TrialEndsAt"),
                 SignedOutAt = StoreApp.When(r, "SignedOutAt"), DeleteAskedAt = StoreApp.When(r, "DeleteAskedAt"),
                 PausedAt = StoreApp.When(r, "PausedAt"), PausedBy = StoreApp.Str(r, "PausedBy"), PauseWhy = StoreApp.Str(r, "PauseWhy"),
             };
