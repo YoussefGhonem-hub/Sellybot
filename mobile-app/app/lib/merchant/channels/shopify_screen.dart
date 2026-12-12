@@ -8,6 +8,7 @@
 //   - «💬 الشات في متجرك»: the embed line, Shopify's steps and the domains (ChatKit)
 //   - «📲 الطلبات والواتساب» (the full link): «تتبع الأوردرات في الشات» (shopify-orders), «🛒 الطلب من الشات» (api/chatorders.ashx
 //     {enabled, pay}), «📲 تأكيد الطلبات على واتساب» (order-confirm {enabled, scope}, follow), «🚚 رسالة يوم التوصيل» (delivery-msg {enabled})
+//   - «📦 المنتجات» (right after «الربط»): the live Shopify products, what each sold, and the edit sheet (shopify_products.dart)
 //   - «📊 التحليلات» (stats): opens /m/stats?src=shopify, the store's Shopify numbers only (StatsLink)
 //   - «🚚 شركات الشحن» (me.shipOutCan): the parcels of these orders (ShipOutPart, once linked)
 // The state is "me" (me.shopify, me.orderConfirm, me.delivery): every action ends with Me.I.reload().
@@ -22,6 +23,7 @@ import 'confirm_parts.dart';
 import 'data_screen.dart' show SyncedParts;
 import 'pf_info.dart';
 import 'ship_out.dart';
+import 'shopify_products.dart';
 
 const _coStatus = {'placed': '✅ اتعمل في Shopify', 'awaiting_payment': '💳 مستني الدفع', 'failed': '⚠️ محتاج تبص عليه'};
 
@@ -108,6 +110,10 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
                 actions: [IconButton(tooltip: 'حدّث', icon: const Icon(Icons.refresh_rounded), onPressed: _refresh)],
                 tabs: [
                   ('link', 'الربط${linked ? ' ✓' : ''}', _link),
+                  ('products', 'المنتجات', (c) => [
+                        const PfLead('📦 منتجاتك على Shopify: كل منتج وكام أوردر اتعمل عليه وكام قطعة اتباعت منه. ودوس على أي منتج تعدّل اسمه وسعره وكميته، ويتحفظ في Shopify على طول.'),
+                        const ShopifyProducts(),
+                      ]),
                   ('chat', 'الشات${chatOn('shopify') ? ' ✓' : ''}', (c) => [
                         const PfLead('💬 فقاعة شات على متجرك: الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. 3 خطوات: انسخ الكود، حطه في Shopify، وضيف دومين متجرك.'),
                         ?_embed(c),

@@ -68,6 +68,7 @@ class _PfTabLabel extends StatelessWidget {
   const _PfTabLabel({super.key, required this.tabKey, required this.label});
   static const _icons = {
     'link': Icons.link_rounded,
+    'products': Icons.inventory_2_outlined,
     'info': Icons.info_outline_rounded,
     'chat': Icons.chat_bubble_outline_rounded,
     'orders': Icons.receipt_long_outlined,

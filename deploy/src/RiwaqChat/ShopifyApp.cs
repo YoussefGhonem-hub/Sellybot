@@ -617,6 +617,36 @@ namespace RiwaqChat
             string payload = storeId + "." + nonce + "." + DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             return payload + "." + Sign(payload);
         }
+        // «حدّث الصلاحيات» (the products tab, ShopifyProducts.cs): a linked store asks Shopify again, for the edit scopes. The owner's
+        // dashboard (web or app) gets a link to the App URL with ?reauth=storeId.time.signature (15 minutes), opened in any browser:
+        // ShopifyInstallHandler sets the state's cookie there and sends it to Shopify's authorize page; the callback links as usual.
+        public static string ReauthUrl(StoreInfo s, string origin)
+        {
+            string payload = "reauth." + s.Id + "." + DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            return origin + InstallPath + "?reauth=" + Uri.EscapeDataString(payload.Substring(7) + "." + Sign(payload));
+        }
+        internal static bool ReadReauth(string token, out int storeId)
+        {
+            storeId = 0;
+            var p = (token ?? "").Split('.');
+            if (p.Length != 3) return false;
+            string payload = "reauth." + p[0] + "." + p[1];
+            if (!Secrets.Same(Encoding.ASCII.GetBytes(Sign(payload)), Encoding.ASCII.GetBytes(p[2]))) return false;
+            long at; if (!int.TryParse(p[0], out storeId) || !long.TryParse(p[1], out at)) return false;
+            var age = DateTimeOffset.UtcNow - DateTimeOffset.FromUnixTimeSeconds(at);
+            return age <= StateLife && age >= TimeSpan.FromMinutes(-2);
+        }
+        // to Shopify's authorize page for this store's app, with the state and its cookie
+        internal static void Authorize(HttpContext ctx, StoreInfo s)
+        {
+            string nonce, state = MakeState(s.Id, out nonce);
+            SetCookie(ctx, nonce);
+            var creds = new ShopifyAdmin.Creds { Shop = s.ShopifyAppShop };
+            ctx.Response.Redirect(ShopifyAdmin.Base(creds) + "/admin/oauth/authorize?client_id=" + Uri.EscapeDataString(s.ShopifyAppClientId)
+                + "&scope=" + Uri.EscapeDataString(ShopifyAdmin.OwnAppScopes) + "&redirect_uri=" + Uri.EscapeDataString(RedirectUrl(WaAccount.Origin(ctx.Request)))
+                + "&state=" + Uri.EscapeDataString(state), false);
+        }
+
         internal static bool ReadState(string state, out int storeId, out string nonce)
         {
             storeId = 0; nonce = null;
@@ -852,6 +882,23 @@ namespace RiwaqChat
             if (!Db.Configured) { res.StatusCode = 503; return Task.CompletedTask; }
             try
             {
+                // «حدّث الصلاحيات» from the owner's products tab: a signed link instead of Shopify's hmac (ShopifyApp.ReauthUrl)
+                string re = req.QueryString["reauth"];
+                if (!string.IsNullOrEmpty(re))
+                {
+                    int sid;
+                    if (!ShopifyApp.ReadReauth(re, out sid)) { ShopifyApp.Page(res, 403, "اللينك ده قديم. ارجع لصفحة المنتجات في Sellybot ودوس «حدّث الصلاحيات» تاني."); return Task.CompletedTask; }
+                    using (var c = Db.Open())
+                    {
+                        var s = Db.StoreById(c, sid);
+                        if (s == null || ShopifyApp.State(s) != "linked") { ShopifyApp.Back(res, "error", "متجرك مش مربوط بأبلكيشن Sellybot دلوقتي. اربطه الأول من تاب «الربط»."); return Task.CompletedTask; }
+                        var no = ShopifyApp.Blocked(c, s);
+                        if (no != null) { ShopifyApp.Back(res, no); return Task.CompletedTask; }
+                        if (!Web.Allow("shapp-install:" + s.Id, 30, TimeSpan.FromHours(1))) { ShopifyApp.Page(res, 429, "جرّبت كتير، استنى شوية وجرّب تاني."); return Task.CompletedTask; }
+                        ShopifyApp.Authorize(ctx, s);
+                    }
+                    return Task.CompletedTask;
+                }
                 string raw = (req.QueryString["shop"] ?? "").Trim().ToLowerInvariant();
                 string shop = ShopifyAdmin.NormalizeShop(raw);
                 if (shop == null || shop != raw || string.IsNullOrEmpty(req.QueryString["hmac"]))
@@ -860,16 +907,12 @@ namespace RiwaqChat
                 {
                     var s = ShopifyApp.ByShop(c, shop, req.QueryString);
                     if (s == null) { ShopifyApp.Page(res, 403, "مالقيناش الأبلكيشن ده متجهز لمتجرك. كلّم دعم Sellybot."); return Task.CompletedTask; }
-                    if (ShopifyApp.State(s) == "linked") { ShopifyApp.Back(res, "ok"); return Task.CompletedTask; }   // opened from Settings ← Apps: already linked
+                    // opened from Settings ← Apps: already linked (a store without the edit scopes asks again with «حدّث الصلاحيات»: ?reauth above)
+                    if (ShopifyApp.State(s) == "linked") { ShopifyApp.Back(res, "ok"); return Task.CompletedTask; }
                     var no = ShopifyApp.Blocked(c, s);
                     if (no != null) { ShopifyApp.Back(res, no); return Task.CompletedTask; }
                     if (!Web.Allow("shapp-install:" + s.Id, 30, TimeSpan.FromHours(1))) { ShopifyApp.Page(res, 429, "جرّبت كتير، استنى شوية وجرّب تاني."); return Task.CompletedTask; }
-                    string nonce, state = ShopifyApp.MakeState(s.Id, out nonce);
-                    ShopifyApp.SetCookie(ctx, nonce);
-                    var creds = new ShopifyAdmin.Creds { Shop = shop };
-                    res.Redirect(ShopifyAdmin.Base(creds) + "/admin/oauth/authorize?client_id=" + Uri.EscapeDataString(s.ShopifyAppClientId)
-                        + "&scope=" + Uri.EscapeDataString(ShopifyAdmin.OwnAppScopes) + "&redirect_uri=" + Uri.EscapeDataString(ShopifyApp.RedirectUrl(WaAccount.Origin(req)))
-                        + "&state=" + Uri.EscapeDataString(state), false);
+                    ShopifyApp.Authorize(ctx, s);
                 }
             }
             catch (Exception ex) { Log.Error(ex); ShopifyApp.Page(res, 500, "حصلت مشكلة. جرّب تاني بعد شوية."); }
