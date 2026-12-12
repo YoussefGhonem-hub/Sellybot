@@ -1118,6 +1118,11 @@
   .sp-pill.sp-active{color:var(--ok);border-color:currentColor}
   .sp-pager{margin-top:12px;border:1px solid var(--line);border-radius:14px}
   body.sp-lock{overflow:hidden}
+  /* «شغّل الفقاعة على شوبي فاي»: the Save reminder; linked through our app = no code to paste (the code + its steps hide) */
+  .sp-save-note{margin-top:8px;padding:8px 10px;border-radius:10px;border:1px solid color-mix(in srgb,var(--err) 35%,transparent);background:color-mix(in srgb,var(--err) 7%,transparent);font-size:13px;line-height:1.7}
+  .sp-save-note b{color:var(--err)}
+  #shopKit.kit-embed #instCode,#shopKit.kit-embed [data-plat-steps="shopify"],#shopKit.kit-embed .kit-n{display:none}
+  #shopKit.kit-embed .two{grid-template-columns:1fr}
   .modal .card.sp-dlg{max-width:620px;padding:0}
   .sp-dlg-h{position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--card);z-index:1;border-start-start-radius:inherit;border-start-end-radius:inherit}
   .sp-dlg-h b{flex:1;min-width:0;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3420,11 +3425,12 @@
       </div>
     </div>
     <div data-pfp="chat" role="tabpanel" hidden>
-      <p class="pf-lead">💬 <b>فقاعة شات على متجرك:</b> الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. 3 خطوات: انسخ الكود، حطه في Shopify، وضيف دومين متجرك.</p>
+      <p class="pf-lead">💬 <b>فقاعة شات على متجرك:</b> الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. <span id="shopChatSteps">3 خطوات: انسخ الكود، حطه في Shopify، وضيف دومين متجرك.</span></p>
       <!-- linked through Sellybot's own app (ShopifyApp.EmbedUrl, 2026-12-12): the bubble in one click — the theme editor opens with
            the app's chat block switched on, the owner presses Save; the store's domains were added when it linked -->
       <div class="tip" id="shopEmbed" hidden style="margin:0 0 12px"><strong>💬 شغّل فقاعة الشات على متجرك بضغطة</strong>
         <div style="margin-top:4px">هيفتحلك محرر الثيم في شوبي فاي والفقاعة متفعّلة: دوس Save فوق، وخلاص. دومين متجرك اتضاف لوحده.</div>
+        <div class="sp-save-note" role="note"><b>⚠️ مهم: لازم تدوس Save</b> فوق على اليمين في شوبي فاي. من غيرها مفيش حاجة بتتحفظ والفقاعة مش هتظهر على متجرك. زرار Save بيفضل غامق لحد ما تحفظ.</div>
         <a class="btn" id="shopEmbedBtn" target="_blank" rel="noopener" style="margin-top:10px;display:inline-flex">شغّل الفقاعة على شوبي فاي</a></div>
       <!-- the code, the steps and the domains: one set for the three pages, moved here when this page opens (kitTo) -->
       <div id="shopKit"></div>
@@ -4223,7 +4229,7 @@
         <div class="tip" style="margin:14px 0 0"><strong>📄 الداتا من ملفاتك</strong><div>ارفع كتالوج المنتجات والأسعار والشحن (PDF أو Excel أو Word) من <a href="#data" data-goto="data">«🎓 علّم مساعدك»</a>، والمساعد يرد منه.</div></div>
       </div>
       <div class="card" id="instDomains">
-        <h3>3. دومينات متجرك</h3>
+        <h3><span class="kit-n">3. </span>دومينات متجرك</h3>
         <p class="sub">الشات مش هيشتغل غير على المواقع اللي هنا (عشان محدش ياخد الكود ويستخدمه على حسابك).</p>
         <div id="originsState" style="margin-bottom:8px"></div>
         <textarea id="stOrigins" class="ltr" style="min-height:90px" placeholder="my-shop.myshopify.com, www.mystore.com"></textarea>
@@ -8359,6 +8365,9 @@
     var embed = app && app.state === "linked" && app.embedUrl ? app.embedUrl : "";
     $("shopEmbed").hidden = !embed; $("shopEmbedGo").hidden = !embed || !on;
     if (embed) $("shopEmbedBtn").href = embed;
+    // the user's word (2026-12-13): with the one-click bubble, «1. الكود بتاعك» and «2. حطه في Shopify» are of no use
+    $("shopKit").classList.toggle("kit-embed", !!embed);
+    $("shopChatSteps").textContent = embed ? "خطوة واحدة: دوس الزرار تحت، وفي شوبي فاي دوس Save." : "3 خطوات: انسخ الكود، حطه في Shopify، وضيف دومين متجرك.";
     pfState();
     // summary on the "Shopify" source button
     var bad = on && /^⚠️/.test(sh.status || "");

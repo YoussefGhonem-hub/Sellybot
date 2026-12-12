@@ -237,7 +237,9 @@ bool chatOn(String plat) {
 /// the chat on the store's site: 1. the line to paste, 2. where to paste it on [plat] (shopify | easyorders | woocommerce | site), 3. the domains
 class ChatKit extends StatefulWidget {
   final String plat;
-  const ChatKit({super.key, required this.plat});
+  /// linked through Sellybot's own Shopify app (the one-click bubble): no code to paste, only the domains (the web's #shopKit.kit-embed)
+  final bool domainsOnly;
+  const ChatKit({super.key, required this.plat, this.domainsOnly = false});
   static String host(String u) {
     final h = u.trim().toLowerCase().replaceFirst(RegExp(r'^https?://'), '').split(RegExp(r'[/?#:]')).first;
     return RegExp(r'^[a-z0-9.-]+\.[a-z]{2,}$').hasMatch(h) ? h : '';
@@ -296,6 +298,7 @@ class _ChatKitState extends State<ChatKit> {
   @override
   Widget build(BuildContext context) {
     final s = Sb.of(context);
+    if (widget.domainsOnly) return _domains(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Panel(title: '1. الكود بتاعك', sub: 'ده كود متجرك بالظبط، انسخه زي ما هو.', children: [
         CopyBox(embed, share: true),
@@ -389,7 +392,7 @@ class _ChatKitState extends State<ChatKit> {
             : p == 'woocommerce'
                 ? 'حط دومين متجرك، ولو بيفتح بـ www ومن غيرها حط الاتنين. افصل بينهم بفاصلة.'
                 : 'حط دومين Shopify بتاعك (اللي آخره .myshopify.com) وكمان دومينك الخاص لو عندك. افصل بينهم بفاصلة.';
-    return Panel(title: '3. دومينات متجرك', sub: 'الشات مش هيشتغل غير على المواقع اللي هنا (عشان محدش ياخد الكود ويستخدمه على حسابك).', children: [
+    return Panel(title: widget.domainsOnly ? 'دومينات متجرك' : '3. دومينات متجرك', sub: 'الشات مش هيشتغل غير على المواقع اللي هنا (عشان محدش ياخد الكود ويستخدمه على حسابك).', children: [
       Align(
         alignment: AlignmentDirectional.centerStart,
         child: n > 0 ? Pill('✅ مضاف ${fmt(n)} دومين', color: s.ok) : Pill('⚠️ لسه مفيش دومين، الفقاعة مش هترد على موقعك لحد ما تضيفه', color: s.warn),

@@ -115,9 +115,9 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
                         const ShopifyProducts(),
                       ]),
                   ('chat', 'الشات${chatOn('shopify') ? ' ✓' : ''}', (c) => [
-                        const PfLead('💬 فقاعة شات على متجرك: الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. 3 خطوات: انسخ الكود، حطه في Shopify، وضيف دومين متجرك.'),
+                        PfLead('💬 فقاعة شات على متجرك: الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. ${_embedUrl.isNotEmpty ? 'خطوة واحدة: دوس الزرار تحت، وفي شوبي فاي دوس Save.' : '3 خطوات: انسخ الكود، حطه في Shopify، وضيف دومين متجرك.'}'),
                         ?_embed(c),
-                        const ChatKit(plat: 'shopify'),
+                        ChatKit(plat: 'shopify', domainsOnly: _embedUrl.isNotEmpty),   // one-click bubble: the code + its steps are of no use (the user, 2026-12-13)
                       ]),
                   ('orders', 'الطلبات', _orders),
                   if (Me.I.can('stats')) ('stats', 'التحليلات', (c) => [StatsLink(src: 'shopify', name: 'Shopify', linked: linked)]),
@@ -223,6 +223,16 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
         const Text('💬 شغّل فقاعة الشات على متجرك بضغطة', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
         const SizedBox(height: 4),
         Text('هيفتحلك محرر الثيم في شوبي فاي والفقاعة متفعّلة: دوس Save فوق، وخلاص. دومين متجرك اتضاف لوحده.', style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.55)),
+        const SizedBox(height: 8),
+        // the web's .sp-save-note: without Save in Shopify nothing is kept and the bubble never shows
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(color: s.err.withValues(alpha: .07), border: Border.all(color: s.err.withValues(alpha: .35)), borderRadius: BorderRadius.circular(10)),
+          child: Text.rich(TextSpan(style: TextStyle(fontSize: 13, height: 1.6, color: s.ink), children: [
+            TextSpan(text: '⚠️ مهم: لازم تدوس Save', style: TextStyle(fontWeight: FontWeight.w700, color: s.err)),
+            const TextSpan(text: ' فوق على اليمين في شوبي فاي. من غيرها مفيش حاجة بتتحفظ والفقاعة مش هتظهر على متجرك. زرار Save بيفضل غامق لحد ما تحفظ.'),
+          ])),
+        ),
         const SizedBox(height: 10),
         FilledButton(onPressed: () => openUrl(context, url), child: const Text('شغّل الفقاعة على شوبي فاي')),
       ]),
