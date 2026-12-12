@@ -221,7 +221,7 @@ namespace RiwaqChat
             if (fresh)
             {
                 string text = "🛍️ *تاجر طالب أبلكيشن Sellybot على Shopify*\nالمتجر: " + (s.Name ?? "").Trim() + " (" + s.Slug + ")\nالدومين: " + shop
-                    + "\n\nقول لـ Claude: جهّز شوبي فاي لـ " + s.Slug, idem = "sb-shapp-req-" + s.Id + "-" + Short(shop);
+                    + "\n\nالسيرفر بيعمل الأبلكيشن لوحده خلال 10 دقايق، وبعدها يجيلك هنا لينك صفحته والخطوات اللي فاضلة.", idem = "sb-shapp-req-" + s.Id + "-" + Short(shop);
                 try { System.Web.Hosting.HostingEnvironment.QueueBackgroundWorkItem(async ct => { try { await WaBridge.ToAdmin(text, idem); } catch (Exception ex) { Log.Error(ex); } }); }
                 catch (Exception ex) { Log.Error(ex); }
             }
