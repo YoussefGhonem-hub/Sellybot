@@ -3522,7 +3522,7 @@
         (s.plan ? '<div><label>نهاية الاشتراك</label><input type="date" id="edEnds" value="' + (s.planEndsAt || "").slice(0, 10) + '"></div>' : '<div></div>') + '</div>' +
         '<label class="switch"><input type="checkbox" id="edActive"' + (s.status === "active" ? " checked" : "") + '><span class="tg"></span>المتجر شغال (لو اتقفل، الشات بيختفي من موقعه)</label>' +
         '<div class="msg" id="edMsg"></div><div class="row" style="margin-top:14px"><button class="btn" id="edBtn">حفظ</button></div></form>' +
-        shopAppBox(s.shopifyApp) +
+        shopAppBox(s.shopifyApp, s.slug) +
         '<form id="pwF" style="margin-top:18px"><h3>باسورد جديد لصاحب المتجر</h3><div class="row"><input type="text" id="edPass" class="ltr" minlength="8" placeholder="8 حروف على الأقل" style="flex:1;min-width:200px" required><button class="btn ghost" id="edPassBtn">تغيير</button></div><div class="msg" id="pwMsg"></div></form>' +
         '<div class="danger-zone"><h4>حذف المتجر نهائيًا</h4><p class="hint">المتجر وكل داتاته، ومتجره المؤجر بصوره ودومينه، وربط الواتساب والماسنجر والتليجرام. هتشوف كل اللي هيتمسح قبل ما تأكد.</p>' +
           '<button class="btn danger" type="button" data-del>🗑️ حذف المتجر…</button></div>' +
@@ -3659,17 +3659,18 @@
 
   // «🛍️ أبلكيشن شوبي فاي من حسابنا» (ShopifyApp.cs, 2026-12-12): an app named Sellybot made for this store in Sellybot's Dev Dashboard
   // (custom distribution). Its URLs and scopes to type there, then its domain, Client ID, secret (never shown back) and install link here.
-  var SHAPP_ST = { waiting: ["⏳ مستني التاجر يسطّب", ""], linked: ["✅ متربط", "ok"], expired: ["⚠️ الربط وقف: التاجر يفتحه تاني من Shopify", "err"], removed: ["✕ اتشال من Shopify", "err"] };
-  function shopAppBox(a) {
+  var SHAPP_ST = { requested: ["🙋 التاجر طالبه", ""], waiting: ["⏳ مستني التاجر يسطّب", ""], linked: ["✅ متربط", "ok"], expired: ["⚠️ الربط وقف: التاجر يفتحه تاني من Shopify", "err"], removed: ["✕ اتشال من Shopify", "err"] };
+  function shopAppBox(a, slug) {
     if (!a) return "";
     var st = SHAPP_ST[a.state], row = function (label, v, id) { return '<div class="r"><span>' + label + '</span><b class="ltr" style="word-break:break-all">' + esc(v) + ' <button type="button" class="btn ghost sm" data-shcopy="' + id + '">نسخ</button></b></div>'; };
     return '<form id="shF" style="margin-top:18px"><h3>🛍️ أبلكيشن شوبي فاي من حسابنا ' + (st ? '<span class="pill ' + st[1] + '">' + st[0] + '</span>' : '<span class="pill">مش متجهز</span>') + '</h3>' +
-      '<p class="hint">اعمل أبلكيشن اسمه Sellybot للمتجر ده في Dev Dashboard بتاعنا (Custom distribution)، وحط في الـ Version الأرقام دي، وبعدين حط بياناته هنا وابعت لينك التسطيب للتاجر.</p>' +
+      (a.state === "requested" ? '<div class="tip" style="margin:0 0 10px">التاجر طلب الأبلكيشن لمتجره <b class="ltr">' + esc(a.shop) + '</b>. قول لـ Claude: «جهّز شوبي فاي لـ ' + esc(slug || "") + '»، أو اعمله بإيدك وحط بياناته تحت.</div>' : "") +
+      '<p class="hint">اعمل أبلكيشن اسمه Sellybot للمتجر ده في Dev Dashboard بتاعنا (Custom distribution)، وحط في الـ Version الأرقام دي، وبعدين حط بياناته هنا. لينك التسطيب الجديد بيتبعت للتاجر على الواتساب لوحده.</p>' +
       '<div class="calc" style="margin:0 0 10px">' + row("App URL", a.appUrl, "u") + row("Redirect URL", a.redirectUrl, "r") + row("Scopes", a.scopes, "s") + '</div>' +
       '<div class="cols"><div><label>دومين متجره على Shopify</label><input type="text" id="shShop" class="ltr" maxlength="200" placeholder="my-shop.myshopify.com" value="' + esc(a.shop) + '"></div>' +
       '<div><label>Client ID</label><input type="text" id="shClient" class="ltr" maxlength="200" autocomplete="off" spellcheck="false" value="' + esc(a.clientId) + '"></div></div>' +
       '<div class="cols"><div><label>Client secret</label><input type="password" id="shSecret" class="ltr" maxlength="300" autocomplete="new-password" spellcheck="false" placeholder="' + (a.hasSecret ? "متحفظ، سيبه فاضي لو مش هتغيّره" : "") + '"></div>' +
-      '<div><label>لينك التسطيب (Generate link)</label><input type="url" id="shLink" class="ltr" maxlength="500" placeholder="https://admin.shopify.com/..." value="' + esc(a.link) + '"></div></div>' +
+      '<div><label>لينك التسطيب (Generate link)</label><input type="text" inputmode="url" id="shLink" class="ltr" maxlength="500" placeholder="https://admin.shopify.com/..." value="' + esc(a.link) + '"></div></div>' +
       '<div class="msg" id="shMsg"></div><div class="row" style="margin-top:12px"><button class="btn" id="shBtn">حفظ</button>' +
       (a.link ? '<button type="button" class="btn ghost" data-shcopy="l">📋 انسخ لينك التسطيب</button>' : "") + '<span class="space"></span>' +
       (a.state && a.state !== "linked" ? '<button type="button" class="btn danger sm" id="shClear">امسح الأبلكيشن</button>' : "") + '</div></form>';
@@ -3682,8 +3683,9 @@
     f.onsubmit = async function (e) {
       e.preventDefault(); var btn = m.querySelector("#shBtn"); busy(btn, true);
       try {
-        await api("shopify-app-save", { id: s.id, shop: m.querySelector("#shShop").value.trim(), clientId: m.querySelector("#shClient").value.trim(), secret: m.querySelector("#shSecret").value.trim(), link: m.querySelector("#shLink").value.trim() });
-        toast("اتحفظ أبلكيشن شوبي فاي ✓"); openStore(s.id, "edit");
+        var r = await api("shopify-app-save", { id: s.id, shop: m.querySelector("#shShop").value.trim(), clientId: m.querySelector("#shClient").value.trim(), secret: m.querySelector("#shSecret").value.trim(), link: m.querySelector("#shLink").value.trim() });
+        // a new install link goes to the owner on WhatsApp by itself (ShopifyApp.Tell): say if it did, or why not
+        toast(r && r.sent ? "اتحفظ ✓ ولينك التسطيب اتبعت للتاجر على الواتساب" : r && r.wa ? "اتحفظ ✓ بس اللينك مااتبعتش على الواتساب: " + r.wa : "اتحفظ أبلكيشن شوبي فاي ✓"); openStore(s.id, "edit");
       } catch (err) { setMsg(m.querySelector("#shMsg"), err.message); busy(btn, false); }
     };
     var clr = m.querySelector("#shClear");

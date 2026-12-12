@@ -39,10 +39,12 @@ namespace RiwaqChat
         public const string Gone = "الربط مع Shopify وقف. افتح Sellybot من Settings ← Apps في Shopify (أو لينك التسطيب اللي وصلك) عشان يرجع يشتغل.";
 
         // ---------- the state of the prepared app ----------
-        // "" none · waiting (not installed yet) · linked · expired (its tokens stopped working) · removed (uninstalled in Shopify)
+        // "" none · requested (the owner asked for it with the shop's domain; no app yet) · waiting (made, not installed yet) · linked ·
+        // expired (its tokens stopped working) · removed (uninstalled in Shopify)
         public static string State(StoreInfo s)
         {
-            if (s == null || string.IsNullOrEmpty(s.ShopifyAppClientId)) return "";
+            if (s == null) return "";
+            if (string.IsNullOrEmpty(s.ShopifyAppClientId)) return s.ShopifyAppState == "requested" && !string.IsNullOrEmpty(s.ShopifyAppShop) ? "requested" : "";
             if (s.ShopifyOAuth && s.ShopifyClientId == s.ShopifyAppClientId) return s.ShopifyAppState == "expired" ? "expired" : "linked";
             return s.ShopifyAppState == "removed" ? "removed" : s.ShopifyAppState == "expired" ? "expired" : "waiting";
         }
@@ -50,13 +52,13 @@ namespace RiwaqChat
         public static string AppUrl(string origin) { return origin + InstallPath; }
         public static string RedirectUrl(string origin) { return origin + CallbackPath; }
 
-        // the admin's box: never the secret itself; the two URLs and the scopes to type in Sellybot's Dev Dashboard
+        // the admin's box: never the secret itself; the two URLs and the version's scopes to type in Sellybot's Dev Dashboard (VersionScopes)
         public static Dictionary<string, object> AdminJson(StoreInfo s, string origin)
         {
             return new Dictionary<string, object> {
                 { "state", State(s) }, { "shop", s.ShopifyAppShop ?? "" }, { "clientId", s.ShopifyAppClientId ?? "" },
                 { "hasSecret", !string.IsNullOrEmpty(s.ShopifyAppSecret) }, { "link", s.ShopifyInstallLink ?? "" },
-                { "appUrl", AppUrl(origin) }, { "redirectUrl", RedirectUrl(origin) }, { "scopes", ShopifyAdmin.AppScopes } };
+                { "appUrl", AppUrl(origin) }, { "redirectUrl", RedirectUrl(origin) }, { "scopes", ShopifyAdmin.VersionScopes } };
         }
 
         // the owner's dashboard (me.shopify.app): the install button while the app isn't linked
@@ -69,28 +71,47 @@ namespace RiwaqChat
         // ---------- admin: shopify-app-save / shopify-app-clear ----------
         static readonly Regex ClientRx = new Regex("^[A-Za-z0-9_-]{8,100}$", RegexOptions.Compiled);
 
+        // why a save was refused: the HTTP status, the error code and what to read
+        public class No { public int Status; public string Code, Message; public No(int status, string code, string message) { Status = status; Code = code; Message = message; } }
+        // after a save: whether the install link went to the owner on WhatsApp (Sent), or why it can't (Wa); both empty = nothing to send
+        public class Told { public bool Sent; public string Wa = ""; }
+
+        // the admin's box (admin.html / the admin app): {id, shop, clientId, secret?, link} — an empty link field = no link
         public static void AdminSave(SqlConnection c, Dictionary<string, object> b, HttpResponse res, string origin)
         {
             var s = Web.Int(b, "id") is int id ? Db.StoreById(c, id) : null;
             if (s == null) { Web.Error(res, 404, "not_found", "المتجر مش موجود."); return; }
-            string shop = ShopifyAdmin.NormalizeShop(Web.Str(b, "shop", 300));
-            string clientId = (Web.Str(b, "clientId", 200) ?? "").Trim(), secret = (Web.Str(b, "secret", 300) ?? "").Trim(), link = (Web.Str(b, "link", 600) ?? "").Trim();
-            if (shop == null) { Web.Error(res, 400, "bad_shop", "اكتب دومين متجره اللي آخره .myshopify.com (زي my-shop.myshopify.com)."); return; }
-            if (!ClientRx.IsMatch(clientId)) { Web.Error(res, 400, "bad_client", "الـ Client ID مش مظبوط. انسخه زي ما هو من Settings بتاع الأبلكيشن في Dev Dashboard."); return; }
+            Told told;
+            var no = Save(c, s, Web.Str(b, "shop", 300), Web.Str(b, "clientId", 200), Web.Str(b, "secret", 300), Web.Str(b, "link", 600) ?? "", out told);
+            if (no != null) { Web.Error(res, no.Status, no.Code, no.Message); return; }
+            Web.Json(res, 200, SavedJson(c, s.Id, origin, told));
+        }
+
+        internal static Dictionary<string, object> SavedJson(SqlConnection c, int storeId, string origin, Told told)
+        {
+            var s = Db.StoreById(c, storeId);
+            var j = AdminJson(s, origin);
+            j["id"] = s.Id; j["slug"] = s.Slug; j["sent"] = told != null && told.Sent; j["wa"] = told == null ? "" : told.Wa ?? "";
+            return j;
+        }
+
+        // The prepared app's details, from the admin's box or the local tool (api/shopify-app-auto.ashx «save»): one set of checks and
+        // one write for both. link: null = keep the saved one (when it's the same app), "" = none. A new or changed install link on an
+        // app that isn't linked goes to the owner on WhatsApp (TellLink). Returns why it was refused, or null.
+        internal static No Save(SqlConnection c, StoreInfo s, string shopIn, string clientIdIn, string secretIn, string linkIn, out Told told)
+        {
+            told = new Told();
+            string shop = ShopifyAdmin.NormalizeShop(shopIn);
+            string clientId = (clientIdIn ?? "").Trim(), secret = (secretIn ?? "").Trim();
+            if (shop == null) return new No(400, "bad_shop", "اكتب دومين متجره اللي آخره .myshopify.com (زي my-shop.myshopify.com).");
+            if (!ClientRx.IsMatch(clientId)) return new No(400, "bad_client", "الـ Client ID مش مظبوط. انسخه زي ما هو من Settings بتاع الأبلكيشن في Dev Dashboard.");
             bool sameApp = clientId == s.ShopifyAppClientId && !string.IsNullOrEmpty(s.ShopifyAppSecret);
-            if (secret.Length == 0 && !sameApp) { Web.Error(res, 400, "bad_secret", "حط الـ Client secret بتاع الأبلكيشن ده."); return; }
-            if (secret.Length > 0 && (secret.Length < 10 || secret.Length > 300 || secret.Contains(" "))) { Web.Error(res, 400, "bad_secret", "الـ Client secret مش مظبوط. انسخه زي ما هو من Settings بتاع الأبلكيشن."); return; }
-            if (link.Length > 0)
-            {
-                Uri u;
-                if (link.Length > 500 || !Uri.TryCreate(link, UriKind.Absolute, out u) || u.Scheme != "https" || !(u.Host == "shopify.com" || u.Host.EndsWith(".shopify.com") || u.Host.EndsWith(".myshopify.com")))
-                { Web.Error(res, 400, "bad_link", "لينك التسطيب لازم يكون لينك Shopify (https://admin.shopify.com/...) زي ما طلع من Generate link."); return; }
-            }
-            using (var cmd = Db.Cmd(c, "SELECT TOP 1 Slug FROM dbo.Stores WHERE ShopifyAppShop=@sh AND Id<>@s", "@sh", shop, "@s", s.Id))
-            {
-                var other = cmd.ExecuteScalar() as string;
-                if (other != null) { Web.Error(res, 409, "shop_taken", "الدومين ده متجهزله أبلكيشن على متجر تاني (" + other + ")."); return; }
-            }
+            if (secret.Length == 0 && !sameApp) return new No(400, "bad_secret", "حط الـ Client secret بتاع الأبلكيشن ده.");
+            if (secret.Length > 0 && (secret.Length < 10 || secret.Length > 300 || secret.Contains(" "))) return new No(400, "bad_secret", "الـ Client secret مش مظبوط. انسخه زي ما هو من Settings بتاع الأبلكيشن.");
+            string link = linkIn == null ? (clientId == s.ShopifyAppClientId ? s.ShopifyInstallLink ?? "" : "") : linkIn.Trim();
+            var bad = BadLink(link, false); if (bad != null) return bad;
+            var other = TakenBy(c, shop, s.Id);
+            if (other != null) return new No(409, "shop_taken", "الدومين ده متجهزله أبلكيشن أو متربط على متجر تاني (" + other + ").");
             // the live link through this same app keeps going; a new secret (rotated in Dev Dashboard) reaches it too
             bool live = s.ShopifyOAuth && s.ShopifyClientId == clientId;
             string box = secret.Length > 0 ? Secrets.Protect(secret) : null;
@@ -99,7 +120,139 @@ namespace RiwaqChat
                 + " ShopifySecret=CASE WHEN @live=1 AND @se IS NOT NULL THEN @se ELSE ShopifySecret END WHERE Id=@s",
                 "@sh", shop, "@ci", clientId, "@se", (object)box ?? DBNull.Value, "@l", link.Length > 0 ? (object)link : DBNull.Value, "@live", live, "@s", s.Id)) cmd.ExecuteNonQuery();
             if (live && box != null) ShopifyAdmin.Forget(ShopifyAdmin.For(s));
-            Web.Json(res, 200, AdminJson(Db.StoreById(c, s.Id), origin));
+            told = Tell(c, s.Id, s.ShopifyInstallLink, link);
+            return null;
+        }
+
+        // just the install link (the local tool's «link», after Shopify's Generate link): the app must be saved already
+        internal static No SaveLink(SqlConnection c, StoreInfo s, string linkIn, out Told told)
+        {
+            told = new Told();
+            if (string.IsNullOrEmpty(s.ShopifyAppClientId)) return new No(409, "no_app", "مفيش أبلكيشن متحفظ للمتجر ده لسه: احفظ الـ Client ID والـ secret الأول (save).");
+            string link = (linkIn ?? "").Trim();
+            var bad = BadLink(link, true); if (bad != null) return bad;
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyInstallLink=@l WHERE Id=@s", "@l", link, "@s", s.Id)) cmd.ExecuteNonQuery();
+            told = Tell(c, s.Id, s.ShopifyInstallLink, link);
+            return null;
+        }
+
+        // https on Shopify's own hosts only (Generate link gives https://admin.shopify.com/...), at most 500 characters
+        static No BadLink(string link, bool required)
+        {
+            if (link.Length == 0) return required ? new No(400, "bad_link", "حط لينك التسطيب اللي طلع من Generate link.") : null;
+            Uri u;
+            if (link.Length > 500 || !Uri.TryCreate(link, UriKind.Absolute, out u) || u.Scheme != "https" || !(u.Host == "shopify.com" || u.Host.EndsWith(".shopify.com") || u.Host.EndsWith(".myshopify.com")))
+                return new No(400, "bad_link", "لينك التسطيب لازم يكون لينك Shopify (https://admin.shopify.com/...) زي ما طلع من Generate link.");
+            return null;
+        }
+
+        // another store with this shop: asked for, prepared, or linked to it already (its slug), or null
+        static string TakenBy(SqlConnection c, string shop, int storeId)
+        {
+            using (var cmd = Db.Cmd(c, "SELECT TOP 1 Slug FROM dbo.Stores WHERE (ShopifyAppShop=@sh OR ShopifyShop=@sh) AND Id<>@s", "@sh", shop, "@s", storeId))
+                return cmd.ExecuteScalar() as string;
+        }
+
+        // ---------- the install link to the owner on WhatsApp (step 6, by itself) ----------
+        // A new or changed link on an app that isn't linked: from Sellybot's own number (MerchantReach.ToMerchant, the «متجري» approval's
+        // way: the app links footer comes with it from WaNotify), else from the store's own number; and the phone app («store», the
+        // kind «متجري» and other things use). Once per link: the same link saved again sends nothing.
+        static Told Tell(SqlConnection c, int storeId, string before, string link)
+        {
+            var t = new Told();
+            if (string.IsNullOrEmpty(link) || link == (before ?? "")) return t;
+            var s = Db.StoreById(c, storeId);
+            if (s == null || State(s) == "linked" || s.IsAdmin || s.Slug == SiteBot.Slug) return t;
+            string why = MerchantReach.CantReach(c, s);
+            if (why != null && WaNotify.CantSend(c, s) == null && !string.IsNullOrEmpty(s.OwnerPhone)) why = null;   // the store's own number will
+            if (why != null) { t.Wa = why; return t; }
+            string text = LinkText(s, link), idem = "sb-shapp-link-" + s.Id + "-" + Short(link);
+            int sid = s.Id;
+            try
+            {
+                System.Web.Hosting.HostingEnvironment.QueueBackgroundWorkItem(async ct =>
+                {
+                    try
+                    {
+                        using (var c2 = Db.Open())
+                        {
+                            StoreEvents.FromWa(c2, sid, "store", text, "/m/shopify", idem);
+                            var x = Db.StoreById(c2, sid); if (x == null) return;
+                            if (await MerchantReach.ToMerchant(c2, x, text, idem) != null) await WaNotify.ToOwner(c2, x, text, idem);
+                        }
+                    }
+                    catch (Exception ex) { Log.Error(ex); }
+                });
+                t.Sent = true;
+            }
+            catch (Exception ex) { Log.Error(ex); t.Wa = "مقدرناش نبعت دلوقتي"; }   // outside a hosted request
+            return t;
+        }
+
+        internal static string LinkText(StoreInfo s, string link)
+        {
+            string name = (s.Name ?? "").Trim();
+            return "🛍️ *أبلكيشن Sellybot على Shopify جاهز لمتجرك" + (name.Length > 0 ? " يا " + name : "") + "!*\n"
+                + "افتح اللينك ده وإنت داخل على حسابك في Shopify، ودوس *Install*، وهترجع على Sellybot ومتجرك متربط ربط كامل:\n" + link;
+        }
+
+        static string Short(string v)
+        {
+            using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(Encoding.UTF8.GetBytes(v ?? ""))).Replace("-", "").Substring(0, 12).ToLowerInvariant();
+        }
+
+        // ---------- step 1 by the owner: «سطّب Sellybot على Shopify بضغطة واحدة» (knowledge.ashx shopify-app-request {shop}) ----------
+        // The shop's domain and «requested»; the admin hears once by WhatsApp (per domain) and the local tool lists it («pending»).
+        // The plan checks are the caller's (knowledge.ashx, the same as Blocked()).
+        public static async Task Request(SqlConnection c, StoreInfo s, Dictionary<string, object> b, HttpResponse res)
+        {
+            if (!Web.Allow("shapp-req:" + s.Id, 10, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "جرّبت كتير، استنى شوية وجرّب تاني."); return; }
+            if (!string.IsNullOrEmpty(s.ShopifyClientId)) { Web.Error(res, 409, "linked", "متجرك متربط بـ Shopify ربط كامل خلاص."); return; }
+            var st = State(s);
+            if (st != "" && st != "requested") { Web.Error(res, 409, "prepared", "أبلكيشن Sellybot متجهز لمتجرك خلاص: دوس «سطّب أبلكيشن Sellybot على شوبي فاي»."); return; }
+            string raw = Web.Str(b, "shop", 300);
+            string shop = ShopifyAdmin.NormalizeShop(raw);
+            if (shop == null && !string.IsNullOrWhiteSpace(raw)) shop = await Shopify.MyshopifyOf(raw);   // www.mystore.com: its .myshopify.com name from the storefront
+            if (shop == null) { Web.Error(res, 400, "bad_shop", "مالقيناش متجر Shopify بالدومين ده. اكتب دومين متجرك (زي www.mystore.com) أو اللي آخره .myshopify.com (تلاقيه في Shopify: Settings ← Domains)."); return; }
+            if (TakenBy(c, shop, s.Id) != null) { Web.Error(res, 409, "shop_taken", "متجر Shopify ده متربط بحساب تاني على Sellybot. لو ده متجرك، كلّمنا وإحنا نظبطها."); return; }
+            bool fresh = st != "requested" || s.ShopifyAppShop != shop;
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyAppShop=@sh, ShopifyAppState='requested', ShopifyAppAt=CASE WHEN @f=1 OR ShopifyAppAt IS NULL THEN SYSUTCDATETIME() ELSE ShopifyAppAt END"
+                + " WHERE Id=@s AND ShopifyAppClientId IS NULL", "@sh", shop, "@f", fresh, "@s", s.Id)) cmd.ExecuteNonQuery();
+            if (fresh)
+            {
+                string text = "🛍️ *تاجر طالب أبلكيشن Sellybot على Shopify*\nالمتجر: " + (s.Name ?? "").Trim() + " (" + s.Slug + ")\nالدومين: " + shop
+                    + "\n\nقول لـ Claude: جهّز شوبي فاي لـ " + s.Slug, idem = "sb-shapp-req-" + s.Id + "-" + Short(shop);
+                try { System.Web.Hosting.HostingEnvironment.QueueBackgroundWorkItem(async ct => { try { await WaBridge.ToAdmin(text, idem); } catch (Exception ex) { Log.Error(ex); } }); }
+                catch (Exception ex) { Log.Error(ex); }
+            }
+            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "app", OwnerJson(Db.StoreById(c, s.Id)) },
+                { "message", "طلبك وصل، هيوصلك لينك التسطيب على الواتساب في أقرب وقت" } });
+        }
+
+        // ---------- the local tool (api/shopify-app-auto.ashx «pending») ----------
+        // asked for by the owner, or made with no install link yet; not the stores linked to Shopify already
+        internal static List<Dictionary<string, object>> Pending(SqlConnection c)
+        {
+            var list = new List<Dictionary<string, object>>();
+            using (var cmd = Db.Cmd(c, "SELECT TOP 200 Id, Slug, Name, ShopifyAppShop, ShopifyAppState, ShopifyAppAt, ShopifyAppClientId FROM dbo.Stores"
+                + " WHERE ShopifyClientId IS NULL AND ShopifyAppShop IS NOT NULL AND (ShopifyAppState='requested' OR (ShopifyAppState='waiting' AND ShopifyAppClientId IS NOT NULL AND ShopifyInstallLink IS NULL))"
+                + " ORDER BY ShopifyAppAt, Id"))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                    list.Add(new Dictionary<string, object> {
+                        { "id", (int)r["Id"] }, { "slug", r["Slug"] as string ?? "" }, { "name", r["Name"] as string ?? "" }, { "shop", r["ShopifyAppShop"] as string ?? "" },
+                        { "state", r["ShopifyAppClientId"] == DBNull.Value ? "requested" : "waiting" }, { "clientId", r["ShopifyAppClientId"] as string ?? "" },
+                        { "requestedAt", r["ShopifyAppAt"] == DBNull.Value ? "" : DateTime.SpecifyKind((DateTime)r["ShopifyAppAt"], DateTimeKind.Utc).ToString("yyyy-MM-ddTHH:mm:ssZ") } });
+            return list;
+        }
+
+        // the key the local tool sends (X-Sellybot-Key): from AuthSecret, the way Jobs.CronKey is, so there's no new secret to keep
+        public static string AutoKey()
+        {
+            var master = Web.Setting("AuthSecret");
+            if (string.IsNullOrEmpty(master) || master.Length < 32) return null;
+            using (var h = new HMACSHA256(Encoding.UTF8.GetBytes(master)))
+                return string.Concat(h.ComputeHash(Encoding.UTF8.GetBytes("sellybot-shopify-apps")).Select(x => x.ToString("x2"))).Substring(0, 32);
         }
 
         public static void AdminClear(SqlConnection c, Dictionary<string, object> b, HttpResponse res, string origin)
@@ -441,6 +594,56 @@ namespace RiwaqChat
                 }
             }
             catch (Exception ex) { Log.Error(ex); ShopifyApp.Back(res, "error", "حصلت مشكلة وإحنا بنربط. جرّب تاني."); }
+        }
+    }
+
+    // api/shopify-app-auto.ashx — the admin's local tool that makes the per-store apps with the Shopify CLI (outside the repo).
+    // POST, header X-Sellybot-Key = ShopifyApp.AutoKey() (never in the URL), JSON {action, ...}:
+    //   {"action":"pending"}                                         -> {"stores":[{id, slug, name, shop, state, clientId, requestedAt}]}
+    //   {"action":"save", "store":<id|slug>, "shop", "clientId", "secret", "link"?}  -> the admin box's JSON + {id, slug, sent, wa}
+    //   {"action":"link", "store":<id|slug>, "link"}                 -> the same
+    // Refusals: {"error":code, "message"} with 401 (key), 400, 404 (store), 409, 429. Same checks and writes as the admin's box (ShopifyApp.Save).
+    public class ShopifyAppAutoHandler : IHttpHandler
+    {
+        public bool IsReusable { get { return true; } }
+        public void ProcessRequest(HttpContext ctx)
+        {
+            var req = ctx.Request; var res = ctx.Response;
+            res.Cache.SetCacheability(HttpCacheability.NoCache);
+            try
+            {
+                if (req.HttpMethod != "POST") { Web.Error(res, 405, "method", "POST only"); return; }
+                if (!Web.Allow("shapp-auto-ip:" + Web.Ip(req), 120, TimeSpan.FromHours(1)) || !Web.Allow("shapp-auto", 600, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "too many calls, wait a little"); return; }
+                var want = ShopifyApp.AutoKey(); var got = req.Headers["X-Sellybot-Key"] ?? "";
+                if (want == null || got.Length == 0 || !Secrets.Same(Encoding.UTF8.GetBytes(want), Encoding.UTF8.GetBytes(got))) { Web.Error(res, 401, "bad_key", "unauthorized"); return; }
+                if (!Db.Configured) { res.StatusCode = 503; return; }
+                var b = Web.Body(req, 4000);
+                string action = (Web.Str(b, "action", 20) ?? "").ToLowerInvariant();
+                using (var c = Db.Open())
+                {
+                    if (action == "pending") { Web.Json(res, 200, new Dictionary<string, object> { { "stores", ShopifyApp.Pending(c) } }); return; }
+                    if (action != "save" && action != "link") { Web.Error(res, 400, "bad_action", "action: pending, save or link"); return; }
+                    var s = Find(c, b);
+                    if (s == null) { Web.Error(res, 404, "not_found", "no such store"); return; }
+                    ShopifyApp.Told told;
+                    var no = action == "save"
+                        ? ShopifyApp.Save(c, s, Web.Str(b, "shop", 300), Web.Str(b, "clientId", 200), Web.Str(b, "secret", 300), Web.Str(b, "link", 600), out told)
+                        : ShopifyApp.SaveLink(c, s, Web.Str(b, "link", 600), out told);
+                    if (no != null) { Web.Error(res, no.Status, no.Code, no.Message); return; }
+                    Web.Json(res, 200, ShopifyApp.SavedJson(c, s.Id, WaAccount.Origin(req), told));
+                }
+            }
+            catch (BadRequestException ex) { Web.Error(res, 400, "bad_request", ex.Message); }
+            catch (Exception ex) { Log.Error(ex); Web.Error(res, 500, "error", "something went wrong"); }
+        }
+
+        // "store": a number (or digits) = the id, else the slug
+        static StoreInfo Find(SqlConnection c, Dictionary<string, object> b)
+        {
+            var id = Web.Int(b, "store");
+            if (id.HasValue) return Db.StoreById(c, id.Value);
+            var slug = (Web.Str(b, "store", 100) ?? "").ToLowerInvariant();
+            return slug.Length == 0 ? null : Db.StoreBySlug(c, slug);
         }
     }
 }

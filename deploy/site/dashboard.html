@@ -3160,6 +3160,20 @@
         <div id="shopAppS"></div>
         <a class="btn" id="shopAppBtn" target="_blank" rel="noopener" style="margin-top:10px;display:inline-flex">سطّب أبلكيشن Sellybot على شوبي فاي</a></div>
 
+      <!-- step 1 by the owner (ShopifyApp.Request, 2026-12-12): the shop's domain, and we make Sellybot's app for it; the install link
+           comes on WhatsApp. Shown while there's no prepared app and Shopify isn't linked; the owner's own app keys stay below («🔐 ربط كامل») -->
+      <div class="tip" id="shopReq" hidden style="margin:0 0 12px"><strong>سطّب Sellybot على Shopify بضغطة واحدة</strong>
+        <div id="shopReqAsk">
+          <div style="margin:4px 0 8px">اكتب دومين متجرك، وإحنا نجهّزلك أبلكيشن Sellybot مخصوص لمتجرك ويوصلك لينك التسطيب على الواتساب. من غير مفاتيح ولا خطوات: بيدّيك الكمية بالظبط، و«الأوردر بتاعي فين؟»، وتأكيد الطلبات على واتساب.</div>
+          <div class="shop-form">
+            <input type="text" id="shopReqShop" class="ltr" maxlength="200" placeholder="my-shop.myshopify.com" aria-label="دومين متجرك على Shopify">
+            <button class="btn" id="shopReqBtn" type="button">اطلب الأبلكيشن</button>
+          </div>
+          <div class="hint" style="margin-top:6px">أو اربطه بنفسك من تحت.</div>
+        </div>
+        <div id="shopReqDone" hidden style="margin-top:4px">✅ طلبك وصل، هيوصلك لينك التسطيب على الواتساب في أقرب وقت. <span class="ltr" id="shopReqDom"></span></div>
+      </div>
+
       <div id="shopOff">
         <div class="seg shop-seg" id="shopModes" role="tablist">
           <!-- the quick link first: a minute, one field; the full one after it, for a computer (the CRO review, 2026-12-03) -->
@@ -7935,6 +7949,11 @@
       $("shopAppS").textContent = again ? "دوس الزرار وسطّبه تاني في Shopify، والربط يرجع لوحده." : "جهّزناه مخصوص لمتجرك" + (app.shop ? " (" + app.shop + ")" : "") + ". دوس الزرار، وفي Shopify دوس Install، وخلاص: من غير مفاتيح ولا خطوات. بيدّيك الكمية بالظبط، و«الأوردر بتاعي فين؟»، وتأكيد الطلبات على واتساب.";
       $("shopAppBtn").textContent = again ? "سطّبه تاني على شوبي فاي" : "سطّب أبلكيشن Sellybot على شوبي فاي";
     }
+    // «سطّب Sellybot على Shopify بضغطة واحدة»: no prepared app yet and not linked (asked already = «طلبك وصل»)
+    var asked = !!(app && (app.state === "requested" || (app.state === "waiting" && !app.link)));   // made, its link not out yet: still «طلبك وصل»
+    $("shopReq").hidden = on || !!(app && !asked);
+    $("shopReqAsk").hidden = asked; $("shopReqDone").hidden = !asked;
+    $("shopReqDom").textContent = asked && app.shop ? "(" + app.shop + ")" : "";
     pfState();
     // summary on the "Shopify" source button
     var bad = on && /^⚠️/.test(sh.status || "");
@@ -7970,6 +7989,7 @@
       var guess = (me.allowedOrigins || "").split(",").map(function (o) { return o.replace(/^https?:\/\//, "").trim(); }).filter(function (o) { return /myshopify\.com$/.test(o); })[0];
       if (guess && !$("shopDomain").value) $("shopDomain").value = guess;
       if (guess && !$("admShop").value) $("admShop").value = guess;
+      if (guess && !$("shopReqShop").value) $("shopReqShop").value = guess;
     }
   }
   function shopMode(mode) {
@@ -8189,6 +8209,12 @@
     } catch (err) { setMsg("shopMsg", err.message); if (err.status === 507) refreshMe(); return null; }
     finally { btn.classList.remove("loading-txt"); btn.innerHTML = old; }
   }
+  $("shopReqBtn").onclick = async function () {
+    var d = $("shopReqShop").value.trim();
+    if (!d) { setMsg("shopMsg", "اكتب دومين متجرك على Shopify الأول."); $("shopReqShop").focus(); return; }
+    var r = await shopCall("shopify-app-request", { shop: d }, this, "⏳ بنبعت طلبك…");
+    if (r) { setMsg("shopMsg", r.message || "طلبك وصل، هيوصلك لينك التسطيب على الواتساب في أقرب وقت", true); toast("طلبك وصل ✓"); }
+  };
   $("shopConnect").onclick = async function () {
     var d = $("shopDomain").value.trim();
     if (!d) { setMsg("shopMsg", "اكتب دومين متجرك الأول."); $("shopDomain").focus(); return; }

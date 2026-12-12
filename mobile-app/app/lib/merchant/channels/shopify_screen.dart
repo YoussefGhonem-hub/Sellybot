@@ -37,6 +37,7 @@ class MShopifyScreen extends StatefulWidget {
 
 class _MShopifyScreenState extends State<MShopifyScreen> {
   final domain = TextEditingController();
+  final reqShop = TextEditingController();   // «اطلب الأبلكيشن»: the shop's domain (_ask)
   String msg = '';
   bool msgOk = false;
   Json? co;
@@ -45,13 +46,14 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
   void initState() {
     super.initState();
     final guess = Me.I.value.s('allowedOrigins').split(',').map((o) => o.replaceFirst(RegExp(r'^https?://'), '').trim()).where((o) => o.endsWith('myshopify.com')).firstOrNull;
-    if (guess != null) domain.text = guess;
+    if (guess != null) domain.text = reqShop.text = guess;
     _refresh();
   }
 
   @override
   void dispose() {
     domain.dispose();
+    reqShop.dispose();
     super.dispose();
   }
 
@@ -151,6 +153,7 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
         children: [
           const PfMore(),
           ?_app(context),
+          if (!linked && blocked.isEmpty) ?_ask(context),
           if (blocked.isNotEmpty)
             ...blocked
           else if (!linked)
@@ -185,6 +188,49 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
             style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.55)),
         const SizedBox(height: 10),
         FilledButton(onPressed: () => openUrl(context, app.s('link')), child: Text(again ? 'سطّبه تاني على شوبي فاي' : 'سطّب أبلكيشن Sellybot على شوبي فاي')),
+      ]),
+    );
+  }
+
+  /// «سطّب Sellybot على Shopify بضغطة واحدة» (the web's #shopReq, ShopifyApp.Request): no prepared app yet and not linked; the owner
+  /// writes the shop's domain, we make Sellybot's app for it and the install link comes on WhatsApp. Asked already (or made, its link
+  /// not out yet): «طلبك وصل». The quick link and the owner's own app stay under it.
+  Widget? _ask(BuildContext context) {
+    final app = sh.mOrNull('app');
+    final st = app?.s('state') ?? '';
+    final asked = st == 'requested' || (st == 'waiting' && app!.s('link').isEmpty);
+    if (app != null && !asked) return null;
+    final s = Sb.of(context);
+    return CardBox(
+      key: const ValueKey('shopify-ask'),
+      color: s.brand.withValues(alpha: .06),
+      border: s.brand.withValues(alpha: .35),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('سطّب Sellybot على Shopify بضغطة واحدة', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+        const SizedBox(height: 4),
+        if (asked)
+          Text('✅ طلبك وصل، هيوصلك لينك التسطيب على الواتساب في أقرب وقت.${app!.s('shop').isNotEmpty ? ' (${app.s('shop')})' : ''}',
+              style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.55))
+        else ...[
+          Text('اكتب دومين متجرك، وإحنا نجهّزلك أبلكيشن Sellybot مخصوص لمتجرك ويوصلك لينك التسطيب على الواتساب. من غير مفاتيح ولا خطوات: بيدّيك الكمية بالظبط، و«الأوردر بتاعي فين؟»، وتأكيد الطلبات على واتساب.',
+              style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.55)),
+          const SizedBox(height: 6),
+          Field(reqShop, 'دومين متجرك على Shopify', hint: 'my-shop.myshopify.com', keyboard: TextInputType.url, dir: TextDirection.ltr),
+          const SizedBox(height: 8),
+          BusyButton('اطلب الأبلكيشن', expand: true, onPressed: () async {
+            final d = reqShop.text.trim();
+            if (d.isEmpty) {
+              _say('اكتب دومين متجرك على Shopify الأول.');
+              return;
+            }
+            final r = await _call('shopify-app-request', {'shop': d});
+            if (r == null || !mounted) return;
+            _say(r.s('message').isNotEmpty ? r.s('message') : 'طلبك وصل، هيوصلك لينك التسطيب على الواتساب في أقرب وقت', true);
+            toast(this.context, 'طلبك وصل ✓');
+          }),
+          const SizedBox(height: 4),
+          Text('أو اربطه بنفسك من تحت.', style: TextStyle(color: s.muted, fontSize: 12.5)),
+        ],
       ]),
     );
   }

@@ -904,7 +904,7 @@ class _EditFormState extends State<_EditForm> {
 // ---------- «🛍️ أبلكيشن شوبي فاي من حسابنا» (admin.html shopAppBox, ShopifyApp.cs, 2026-12-12): an app named Sellybot made for this store in
 // Sellybot's Dev Dashboard (custom distribution). Its URLs and scopes to type there; its domain, Client ID, secret (never shown back) and
 // install link here (shopify-app-save); shopify-app-clear while it isn't the live link ----------
-const _shAppState = {'waiting': '⏳ مستني التاجر يسطّب', 'linked': '✅ متربط', 'expired': '⚠️ الربط وقف: التاجر يفتحه تاني من Shopify', 'removed': '✕ اتشال من Shopify'};
+const _shAppState = {'requested': '🙋 التاجر طالبه', 'waiting': '⏳ مستني التاجر يسطّب', 'linked': '✅ متربط', 'expired': '⚠️ الربط وقف: التاجر يفتحه تاني من Shopify', 'removed': '✕ اتشال من Shopify'};
 
 class _ShopAppBox extends StatefulWidget {
   final Json store;
@@ -930,7 +930,7 @@ class _ShopAppBoxState extends State<_ShopAppBox> {
   }
 
   Future<void> _save() async {
-    await Api.I.sa('shopify-app-save', body: {
+    final r = await Api.I.sa('shopify-app-save', body: {
       'id': widget.store.i('id'),
       'shop': shop.text.trim(),
       'clientId': client.text.trim(),
@@ -938,7 +938,8 @@ class _ShopAppBoxState extends State<_ShopAppBox> {
       'link': link.text.trim(),
     });
     if (!mounted) return;
-    toast(context, 'اتحفظ أبلكيشن شوبي فاي ✓');
+    // a new install link goes to the owner on WhatsApp by itself (ShopifyApp.Tell): say if it did, or why not
+    toast(context, r.b('sent') ? 'اتحفظ ✓ ولينك التسطيب اتبعت للتاجر على الواتساب' : r.s('wa').isNotEmpty ? 'اتحفظ ✓ بس اللينك مااتبعتش على الواتساب: ${r.s('wa')}' : 'اتحفظ أبلكيشن شوبي فاي ✓');
     widget.onSaved();
   }
 
@@ -976,7 +977,11 @@ class _ShopAppBoxState extends State<_ShopAppBox> {
           Pill(_shAppState[st] ?? 'مش متجهز', color: st == 'linked' ? c.ok : st == 'expired' || st == 'removed' ? c.err : c.muted),
         ]),
         const SizedBox(height: 6),
-        Text('اعمل أبلكيشن اسمه Sellybot للمتجر ده في Dev Dashboard بتاعنا (Custom distribution)، وحط في الـ Version الأرقام دي، وبعدين حط بياناته هنا وابعت لينك التسطيب للتاجر.',
+        if (st == 'requested') ...[
+          Note('التاجر طلب الأبلكيشن لمتجره ${ltr(a.s('shop'))}. قول لـ Claude: «جهّز شوبي فاي لـ ${widget.store.s('slug')}»، أو اعمله بإيدك وحط بياناته تحت.', color: c.info),
+          const SizedBox(height: 6),
+        ],
+        Text('اعمل أبلكيشن اسمه Sellybot للمتجر ده في Dev Dashboard بتاعنا (Custom distribution)، وحط في الـ Version الأرقام دي، وبعدين حط بياناته هنا. لينك التسطيب الجديد بيتبعت للتاجر على الواتساب لوحده.',
             style: _muted(context, 13)),
         const SizedBox(height: 6),
         _copyRow('App URL', a.s('appUrl')),

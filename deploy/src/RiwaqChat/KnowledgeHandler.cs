@@ -43,8 +43,10 @@ namespace RiwaqChat
                     if (!Web.Allow("kn:" + s.Id, 60, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "تعديلات كتير، استنى شوية."); return; }
 
                     string action = (req.QueryString["action"] ?? "").ToLowerInvariant();
-                    if ((action == "shopify-connect" || action == "shopify-sync" || action == "shopify-admin-connect") && !PlanGate.Allows(c, s, "shopify")) { PlanGate.Deny(res, c, s, "shopify"); return; }
-                    if ((action == "shopify-connect" || action == "shopify-admin-connect") && PlanGate.BothBlocked(c, s, "shopify")) { PlanGate.DenyBoth(res, c, s, "shopify"); return; }   // EasyOrders already linked
+                    if ((action == "shopify-connect" || action == "shopify-sync" || action == "shopify-admin-connect" || action == "shopify-app-request") && !PlanGate.Allows(c, s, "shopify")) { PlanGate.Deny(res, c, s, "shopify"); return; }
+                    if ((action == "shopify-connect" || action == "shopify-admin-connect" || action == "shopify-app-request") && PlanGate.BothBlocked(c, s, "shopify")) { PlanGate.DenyBoth(res, c, s, "shopify"); return; }   // EasyOrders already linked
+                    // «سطّب Sellybot على Shopify بضغطة واحدة»: the owner asks for Sellybot's own app with the shop's domain (ShopifyApp.Request)
+                    if (action == "shopify-app-request") { await ShopifyApp.Request(c, s, Web.Body(req, 1000), res); return; }
 
                     // ---- Shopify: connect (and sync now), sync again, disconnect ----
                     if (action == "shopify-connect" || action == "shopify-sync")
