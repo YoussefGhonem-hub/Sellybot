@@ -805,7 +805,7 @@ namespace RiwaqChat
             var probe = new ShopifyAdmin.Creds { StoreId = s.Id, Shop = s.ShopifyAppShop, ClientId = s.ShopifyAppClientId, Secret = secret, Slug = s.Slug, OAuth = true };
             var t = await TokenCall(ShopifyAdmin.Base(probe), new Dictionary<string, string> {
                 { "client_id", s.ShopifyAppClientId }, { "client_secret", secret }, { "code", code }, { "expiring", "1" } }, false, probe);
-            string scopes = t.Scopes ?? ShopifyAdmin.AppScopes;
+            string scopes = t.Scopes ?? ShopifyAdmin.OwnAppScopes;
             bool orders = ShopifyAdmin.Has(scopes, "read_orders") && PlanGate.Allows(c, s, "tracking");   // order tracking is on when the plan has it
             ShopifyAdmin.Forget(ShopifyAdmin.For(s));   // whatever token the store had before (the owner's own app, or an older one)
             using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyShop=@sh, ShopifyClientId=@ci, ShopifySecret=ShopifyAppSecret, ShopifyScopes=@sc, ShopifyOrders=@o, ShopifyWebhooks=0,"
@@ -868,7 +868,7 @@ namespace RiwaqChat
                     ShopifyApp.SetCookie(ctx, nonce);
                     var creds = new ShopifyAdmin.Creds { Shop = shop };
                     res.Redirect(ShopifyAdmin.Base(creds) + "/admin/oauth/authorize?client_id=" + Uri.EscapeDataString(s.ShopifyAppClientId)
-                        + "&scope=" + Uri.EscapeDataString(ShopifyAdmin.AppScopes) + "&redirect_uri=" + Uri.EscapeDataString(ShopifyApp.RedirectUrl(WaAccount.Origin(req)))
+                        + "&scope=" + Uri.EscapeDataString(ShopifyAdmin.OwnAppScopes) + "&redirect_uri=" + Uri.EscapeDataString(ShopifyApp.RedirectUrl(WaAccount.Origin(req)))
                         + "&state=" + Uri.EscapeDataString(state), false);
                 }
             }

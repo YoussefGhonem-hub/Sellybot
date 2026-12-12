@@ -87,9 +87,13 @@ namespace RiwaqChat
         // (dashboard.html #scopeText without read_all_orders): products, stock, orders; cancel a refused order (OrderConfirm), order from the
         // chat (ChatOrder), out for delivery (Delivery). Shopify may grant more (read_shipping, read_discounts...): that's fine.
         public const string AppScopes = "read_products,read_inventory,read_orders,write_orders,write_draft_orders,read_fulfillments";
-        // What the app's version in Sellybot's Dev Dashboard grants (the admin's box shows it; the local tool's toml has the same): the six
-        // plus shipping rates and discounts for the assistant's answers. The authorize page asks for AppScopes, a part of these.
-        public const string VersionScopes = AppScopes + ",read_shipping,read_discounts";
+        // Sellybot's own app also lets the owner edit products, prices and stock from Sellybot (2026-12-12): asked for on top of the six
+        // (the owner's own app keeps the six). The app's version must have them first (the WhatsApp VM's tool, new-app.mjs SCOPES).
+        public const string EditScopes = "write_products,write_inventory,read_locations";
+        public const string OwnAppScopes = AppScopes + "," + EditScopes;
+        // What the app's version in Sellybot's Dev Dashboard grants (the admin's box shows it; the local tool's toml has the same): the above
+        // plus shipping rates and discounts for the assistant's answers. The authorize page asks for OwnAppScopes, a part of these.
+        public const string VersionScopes = AppScopes + ",read_shipping,read_discounts," + EditScopes;
 
         static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         static ShopifyAdmin() { Http.DefaultRequestHeaders.UserAgent.ParseAdd("Sellybot/1.0"); }
