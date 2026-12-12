@@ -268,6 +268,7 @@ namespace RiwaqChat
                         if (phone == null) { Web.Error(res, 400, "bad_phone", "اكتب رقمك على الواتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر)."); return; }
                         if (Db.StoreBySlug(c, slug) != null) { Web.Error(res, 409, "slug_taken", "المعرّف ده مستخدم، اختار غيره."); return; }
                         if (Db.StoreByEmail(c, email) != null) { Web.Error(res, 409, "email_taken", "الإيميل ده عنده حساب بالفعل. ادخل بيه، ولو نسيت الباسورد هنبعتلك كود على الواتساب."); return; }
+                        if (PhoneTaken(c, phone) != null) { Web.Error(res, 409, "phone_taken", PhoneTakenText(c)); return; }   // one WhatsApp number, one account
                         if (!Web.Allow("signup:" + Web.Ip(req), 5, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "اتعملت حسابات كتير من نفس النت في الساعة دي. جرّب بعد ساعة، أو كلّمنا على الواتساب " + Billing.WhatsApp(c) + "."); return; }
 
                         int id = Create(c, name, slug, email, password, phone);
@@ -340,6 +341,37 @@ namespace RiwaqChat
             if (p == null || p.StartsWith("0") || p.Length < 10) return null;
             if (p.StartsWith("20") && !System.Text.RegularExpressions.Regex.IsMatch(p, "^201[0125][0-9]{8}$")) return null;
             return p;
+        }
+
+        // One WhatsApp number = one account (the user, 2026-12-12: «رقم تسجيل مستخدم جديد ماينفعش يتكرر ولازم نوضح انه يبقى رقم واتس اب»).
+        // A new account on the website, in سيلّي's chat, in the app or on Sellybot's WhatsApp (WaSignup) is refused when its number is
+        // already the owner's WhatsApp of a main store, or a number added to one by a code (WaVerify): OwnerFiles.StoresOf, the same
+        // match سيلّي uses to know who is writing. The accounts made before keep their numbers. The numbers in setting
+        // SignupRepeatPhones may repeat: the user's own 01229391155 («دا رقمي وبحب اعمل بيه اكتر من اكونت علشان اجرب»).
+        internal static bool RepeatOk(string phone)
+        {
+            var n = Offers.Norm(phone);
+            if (string.IsNullOrEmpty(n)) return false;
+            foreach (var x in Web.Setting("SignupRepeatPhones", "201229391155").Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+                if (Offers.Norm(x) == n) return true;
+            return false;
+        }
+
+        // the account already on this WhatsApp number (the newest), or null: none, or a number that may repeat
+        internal static StoreInfo PhoneTaken(SqlConnection c, string phone)
+        {
+            if (string.IsNullOrEmpty(phone) || RepeatOk(phone)) return null;
+            var l = OwnerFiles.StoresOf(c, 0, phone);
+            return l.Count > 0 ? l[0] : null;
+        }
+
+        // what the sign-up forms say then (the website, go.html, سيلّي's chat, the app); «نسيت الباسورد؟» takes the number too (StoreApp.Forgot)
+        internal static string PhoneTakenText(SqlConnection c)
+        {
+            string help = Billing.WhatsApp(c) ?? "";
+            return "رقم الواتساب ده عليه حساب على Sellybot بالفعل، وكل رقم ليه حساب واحد بس. ادخل على حسابك بإيميلك وباسوردك، " +
+                   "ولو مش فاكرهم دوس «نسيت الباسورد؟» واكتب الرقم ده، وهيوصلك كود عليه." +
+                   (help.Length > 0 ? " ولو الرقم ده مش بتاعك كلّمنا على واتساب " + help + "." : "");
         }
 
         // When the original store (riwaq) gets its account, bring over the data it was using from App_Data/products.txt.

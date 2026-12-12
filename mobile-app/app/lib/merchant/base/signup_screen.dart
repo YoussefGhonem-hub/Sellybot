@@ -3,6 +3,8 @@
 // 2026-12-02 (the CRO review, 2026-12-05: a must-fill English field scares a phone owner off): the server makes it from the name
 // (AccountHandlers FreeSlug). The server's errors come as they are (email_taken, bad_phone, weak_password; 5 accounts an hour
 // from one address). Signed in right after: the router opens the merchant's home and the free trial starts.
+// 2026-12-12: one WhatsApp number, one account (AuthHandler.PhoneTaken): phone_taken shows «نسيت الباسورد؟» with the number and
+// «ادخل على حسابك», like the website's form.
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,7 +21,7 @@ class SignupScreen extends StatefulWidget {
 
 class _SignupScreenState extends State<SignupScreen> {
   final name = TextEditingController(), email = TextEditingController(), phone = TextEditingController(), pass = TextEditingController();
-  bool show = false;
+  bool show = false, phoneTaken = false;
   String? msg;
 
   @override
@@ -44,7 +46,10 @@ class _SignupScreenState extends State<SignupScreen> {
   }
 
   Future<void> go() async {
-    setState(() => msg = null);
+    setState(() {
+      msg = null;
+      phoneTaken = false;
+    });
     if (name.text.trim().length < 2) return setState(() => msg = 'اكتب اسم المتجر.');
     if (_phone(phone.text) == null) return setState(() => msg = 'اكتب رقمك على الواتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر).');
     if (pass.text.length < 8) return setState(() => msg = 'الباسورد لازم يكون 8 حروف على الأقل.');
@@ -52,7 +57,12 @@ class _SignupScreenState extends State<SignupScreen> {
     try {
       await Session.I.signup(name: name.text, email: email.text, phone: phone.text, password: pass.text, ref: widget.ref);
     } catch (e) {
-      if (mounted) setState(() => msg = errText(e));
+      if (mounted) {
+        setState(() {
+          msg = errText(e);
+          phoneTaken = e is ApiError && e.code == 'phone_taken';
+        });
+      }
     }
   }
 
@@ -91,10 +101,10 @@ class _SignupScreenState extends State<SignupScreen> {
                     keyboardType: TextInputType.phone,
                     autofillHints: const [AutofillHints.telephoneNumber],
                     decoration: const InputDecoration(
-                      labelText: 'رقمك على الواتساب',
+                      labelText: 'رقم الواتساب بتاعك',
                       hintText: '01001234567',
-                      helperText: 'رقمك الشخصي (مش لازم يكون رقم المتجر): عليه بيوصلك التقرير الأسبوعي والتنبيهات المهمة، ونتواصل معاك منه لو احتجت مساعدة. مش بيظهر لزباينك.',
-                      helperMaxLines: 4,
+                      helperText: 'لازم يكون رقم عليه واتساب، وكل رقم ليه حساب واحد بس. عليه بيوصلك كود «نسيت الباسورد؟» والتقرير والتنبيهات المهمة، ونتواصل معاك منه لو احتجت مساعدة. ممكن يكون رقمك الشخصي (مش لازم رقم المتجر)، ومش بيظهر لزباينك.',
+                      helperMaxLines: 5,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -113,6 +123,13 @@ class _SignupScreenState extends State<SignupScreen> {
                     ),
                   ),
                   if (msg != null) ...[const SizedBox(height: 12), Note(msg!, color: s.err, icon: '⚠️')],
+                  if (phoneTaken)
+                    Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+                      TextButton(
+                          onPressed: () => context.go(Uri(path: '/forgot', queryParameters: {'email': phone.text.trim()}).toString()),
+                          child: const Text('نسيت الباسورد؟')),
+                      TextButton(onPressed: () => context.go('/login'), child: const Text('ادخل على حسابك')),
+                    ]),
                   const SizedBox(height: 18),
                   BusyButton('إنشاء الحساب ←', expand: true, onPressed: go),
                   const SizedBox(height: 10),

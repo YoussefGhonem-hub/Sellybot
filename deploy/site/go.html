@@ -275,15 +275,15 @@ label{display:block;margin:10px 0 5px;font-size:14px;font-weight:600}
       <label for="sEmail">الإيميل</label>
       <input class="in ltr" id="sEmail" type="email" maxlength="200" autocomplete="email" placeholder="you@store.com">
       <button type="button" class="fix" id="sMailFix" hidden></button>
-      <label for="sPhone">رقمك على الواتساب</label>
+      <label for="sPhone">رقم الواتساب بتاعك</label>
       <input class="in ltr" id="sPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="01001234567" aria-describedby="sPhoneHint">
-      <p class="hint" id="sPhoneHint">رقمك <b>الشخصي</b> (مش لازم يكون رقم المتجر): عليه بيوصلك التقرير والتنبيهات المهمة ونتواصل معاك منه لو احتجت مساعدة. مش بيظهر لزباينك.</p>
+      <p class="hint" id="sPhoneHint">لازم يكون رقم <b>عليه واتساب</b>، وكل رقم ليه حساب واحد بس. عليه بيوصلك كود «نسيت الباسورد؟» والتقرير والتنبيهات المهمة، ونتواصل معاك منه لو احتجت مساعدة. ممكن يكون رقمك الشخصي (مش لازم رقم المتجر)، ومش بيظهر لزباينك.</p>
       <label for="sPass">الباسورد (8 حروف على الأقل)</label>
       <div class="pw"><input class="in ltr" id="sPass" type="password" autocomplete="new-password" placeholder="••••••••" aria-describedby="sPassHint">
         <button type="button" class="eye" id="sEye" aria-label="اظهر الباسورد"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <p class="hint" id="sPassHint" aria-live="polite"></p>
       <p class="msg" id="sMsg" role="alert"></p>
-      <p class="taken" id="sTaken" hidden><a href="/dashboard.html">ادخل بالإيميل ده</a><a href="/dashboard.html">نسيت الباسورد؟</a></p>
+      <p class="taken" id="sTaken" hidden><a href="/dashboard.html" id="sTakenIn">ادخل بالإيميل ده</a><a href="/dashboard.html">نسيت الباسورد؟</a></p>
       <button class="btn" id="sBtn" type="submit">إنشاء الحساب <span aria-hidden="true">←</span></button>
     </form>
     <p class="trust">🔒 اتصال آمن، والباسورد بيتخزن متشفّر</p>
@@ -456,7 +456,9 @@ label{display:block;margin:10px 0 5px;font-size:14px;font-weight:600}
         busy = false; $("sBtn").classList.remove("wait"); $("sBtn").firstChild.nodeValue = "إنشاء الحساب ";
         hit("err", err.code || (err.status ? "server" : "network"));
         note(err.status ? err.message : "النت فصل وهو بيسجّل. اتأكد من النت وجرّب تاني.");
-        $("sTaken").hidden = err.code !== "email_taken"; shake();
+        // the email, or the WhatsApp number (one number, one account), already has an account: links to sign in
+        $("sTaken").hidden = err.code !== "email_taken" && err.code !== "phone_taken";
+        $("sTakenIn").textContent = err.code === "phone_taken" ? "ادخل على حسابك" : "ادخل بالإيميل ده"; shake();
       });
   };
 

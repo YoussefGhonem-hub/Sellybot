@@ -13,6 +13,8 @@
 // from the name right after it (AuthHandler.FreeSlug, as on the website, in سيلّي's chat and in the app), so 3 questions (4 with
 // the hidden number's); one taken in the meantime is swapped for a new one at the password. The step-3 code stays only for a
 // sign-up begun before this.
+// 2026-12-12: one WhatsApp number, one account (AuthHandler.PhoneTaken; the user's own number may repeat). The number writing is
+// checked when the assistant starts it, a typed one at its question (he can type another), and both again just before the account.
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -79,7 +81,11 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
             "لو قال «عايز أجرب المجاني» أو «أعمل حساب» أو «إيه الخطوات»: قوله إن حسابه موجود، وحالته زي ما مكتوبة فوق (التجربة شغالة لحد يوم كذا، أو خلصت وإزاي يكمّل)، " +
             "وإنه بيدخل عليه بإيميله وباسورده من " + Login + " (ولو مش فاكر الباسورد يدوس «نسيت الباسورد؟» في صفحة الدخول)، وبعدين كمّل معاه في الخطوة الجاية: " +
             "يعلّم مساعده (يبعت ملفاته أو منتجاته هنا)، أو يجهّز «متجري»، أو يربط الواتساب. " +
-            "بس لو قال صريح إنه عايز حساب تاني منفصل لمتجر تاني، ابعتله لينك التسجيل: " + Login + "?signup=1";
+            "وكل رقم واتساب ليه حساب واحد بس: لو قال صريح إنه عايز حساب تاني منفصل لمتجر تاني، قوله إن الحساب التاني لازم يتسجّل برقم واتساب تاني " +
+            "(رقم عليه واتساب، عليه بتوصله تنبيهات المتجر ده وكود «نسيت الباسورد؟»)، من " + Login + "?signup=1";
+
+        // the same, for a number that may have more than one account (AuthHandler.RepeatOk: the user's own, for his tests)
+        public const string RepeatNote = "\n- الرقم ده من أرقام فريق Sellybot اللي مسموحلها بأكتر من حساب (للتجربة): لو طلب حساب جديد اعمله بأداة " + ToolName + " عادي.";
 
         // a sign-up open in this chat (its questions still coming)
         public static bool IsOpen(int storeId, string chatKey)
@@ -115,6 +121,11 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
             {
                 using (var c = Db.Open())
                 {
+                    // the number writing already has an account (one WhatsApp number, one account): nothing to open
+                    var mine = ChatPhone(chatKey);
+                    if (mine != null && AuthHandler.PhoneTaken(c, mine) != null)
+                        return "مافيش حساب جديد اتفتح: الرقم اللي بيكتب منه عليه حساب عندنا بالفعل، وكل رقم واتساب ليه حساب واحد بس. قوله ده بلطف، وإنه يدخل على حسابه من " + Login +
+                               " (ولو مش فاكر الإيميل أو الباسورد يدوس «نسيت الباسورد؟» ويكتب رقمه ده، وهيوصله كود عليه)، ولو عايز حساب تاني لمتجر تاني يسجّله برقم واتساب تاني. ماتستخدمش الأداة دي تاني.";
                     using (var cmd = Db.Cmd(c, @"UPDATE dbo.WaSignups SET DoneAt=SYSUTCDATETIME() WHERE StoreId=@s AND ChatId=@c AND DoneAt IS NULL;
                         INSERT INTO dbo.WaSignups(StoreId, ChatId, Line) VALUES(@s, @c, @l);", "@s", storeId, "@c", chatKey, "@l", line)) cmd.ExecuteNonQuery();
                 }
@@ -268,6 +279,14 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
             {
                 string phone = AuthHandler.SignupPhone(text);
                 if (phone == null) say = "اكتب رقمك على الواتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر):";
+                else if (AuthHandler.PhoneTaken(c, phone) != null)
+                {
+                    // one WhatsApp number, one account: his own → he signs in; a slip → he types the right one (the question stays open)
+                    Touch(c, o.Id);
+                    say = "الرقم ده عليه حساب على Sellybot بالفعل 👌 وكل رقم واتساب ليه حساب واحد بس.\n" +
+                          "لو ده رقمك ادخل على حسابك من هنا: " + Login + "\nولو مش فاكر الإيميل أو الباسورد دوس «نسيت الباسورد؟» واكتب الرقم ده، وهيوصلك كود عليه.\n\n" +
+                          "ولو كتبته غلط، ابعت رقم الواتساب الصح بتاعك، أو «إلغاء».";
+                }
                 else
                 {
                     if (!Step(c, o, 4, "Phone", phone, null)) return true;
@@ -298,6 +317,13 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
                     {
                         // the email got an account between the questions
                         Done(c, o.Id, null); say = "الإيميل ده اتعمل بيه حساب لسه حالًا 🤔 ادخل من هنا: " + Login;
+                    }
+                    else if (AuthHandler.PhoneTaken(c, phone) != null)
+                    {
+                        // the number got an account between the questions (one WhatsApp number, one account)
+                        Done(c, o.Id, null);
+                        say = "رقم الواتساب ده اتعمل عليه حساب على Sellybot 🤔 وكل رقم ليه حساب واحد بس. ادخل من هنا: " + Login +
+                              "\nولو مش فاكر الإيميل أو الباسورد دوس «نسيت الباسورد؟» واكتب الرقم ده.";
                     }
                     else
                     {

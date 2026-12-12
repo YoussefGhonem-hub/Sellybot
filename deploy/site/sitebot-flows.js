@@ -109,7 +109,7 @@
         }
         f.email = em;
         if (!f.phone) {
-          await h.say("تمام ✅ **رقمك على الواتساب** إيه؟\nرقمك الشخصي (مش لازم يكون رقم المتجر): عليه بيوصلك التقرير الأسبوعي والتنبيهات المهمة، ونتواصل معاك منه لو احتجت مساعدة. مش بيظهر لزباينك.");
+          await h.say("تمام ✅ **رقم الواتساب بتاعك** إيه؟\nلازم يكون رقم **عليه واتساب**، وكل رقم ليه حساب واحد بس. عليه بيوصلك كود «نسيت الباسورد؟» والتقرير الأسبوعي والتنبيهات المهمة. ممكن يكون رقمك الشخصي (مش لازم رقم المتجر)، ومش بيظهر لزباينك.");
           step = "phone"; continue;
         }
         step = f.sent ? "passagain" : "passask"; continue;
@@ -118,6 +118,17 @@
         var ph = ownerPhone(await h.ask({ type: "tel", placeholder: "مثلًا: 01001234567", max: 20, autocomplete: "tel",
           check: function (v) { return ownerPhone(v) ? null : "اكتب رقم واتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر)."; } }));
         if (stop()) break;
+        // one WhatsApp number, one account (2026-12-12): said here, before the password. The server checks it again at the end
+        var pc = await h.api("api/sitebot.ashx?action=check&phone=" + encodeURIComponent(ph));
+        if (pc.ok && pc.data && !pc.data.ok) {
+          await h.say(pc.data.message);
+          if (pc.data.taken) {
+            var pp = await h.choose([{ label: "ده حسابي، سجّلني دخول", v: "login" }, { label: "هكتب رقم تاني", v: "again" }]);
+            if (pp.v === "login") return login(h, stop, { cont: a && a.cont });
+            await h.say("تمام، اكتب رقم الواتساب التاني:");
+          }
+          continue;
+        }
         f.phone = ph;
         step = f.sent ? "passagain" : "passask"; continue;   // after the server refused the number: only the password again
       }
@@ -148,7 +159,7 @@
         // the id the server picked was taken in the same second (it picks a free one): it picks again with the password typed again
         if (code === "slug_taken" || code === "reserved_slug" || code === "bad_slug") { step = "passagain"; continue; }
         if (code === "email_taken" || code === "bad_email") { step = "email"; await h.say("اكتب إيميل تاني:"); continue; }
-        if (code === "bad_phone") { step = "phone"; await h.say("اكتب رقمك على الواتساب تاني:"); continue; }
+        if (code === "bad_phone" || code === "phone_taken") { step = "phone"; await h.say("اكتب رقم الواتساب بتاعك تاني:"); continue; }
         if (code === "weak_password") { step = "password"; continue; }
         if (code === "bad_name") { step = "name"; continue; }
         return { done: false };
@@ -183,7 +194,7 @@
       await h.say("⚠️ " + msgOf(r, "الإيميل أو الباسورد مش مظبوطين."));
       var p = await h.choose([{ label: "جرّب تاني", v: "again" }, { label: "نسيت الباسورد", v: "forgot" }]);
       if (p.v === "forgot") {
-        await h.say("ولا يهمك 🙏 كلّمنا على واتساب الدعم وهنساعدك ترجع حسابك: " + SUPPORT + "\nابعتلنا الإيميل أو معرّف المتجر.");
+        await h.say("ولا يهمك 🙏 افتح صفحة الدخول " + h.base + "dashboard.html ودوس «نسيت الباسورد؟» واكتب إيميلك أو رقم الواتساب اللي سجّلت بيه: هيوصلك كود على الواتساب وتعمل باسورد جديد.\nولو الكود ماوصلش كلّمنا على واتساب الدعم: " + SUPPORT);
         return { done: true };
       }
     }

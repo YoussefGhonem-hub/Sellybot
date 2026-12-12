@@ -2882,12 +2882,12 @@
           <input type="email" id="sEmail" class="ltr" required autocomplete="email" placeholder="you@store.com" pattern="[^@ ]+@[^@ ]+[.][^@ ]{2,}">
         </div>
         <button type="button" class="auth-link mail-fix" id="sMailFix" hidden></button>
-        <label for="sPhone">رقمك على الواتساب</label>
+        <label for="sPhone">رقم الواتساب بتاعك</label>
         <div class="field">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
           <input type="tel" id="sPhone" class="ltr" required maxlength="20" autocomplete="tel" inputmode="tel" placeholder="01001234567" aria-describedby="sPhoneHint">
         </div>
-        <div class="hint" id="sPhoneHint">رقمك <b>الشخصي</b> (مش لازم يكون رقم المتجر): عليه بيوصلك التقرير الأسبوعي والتنبيهات المهمة، ونتواصل معاك منه لو احتجت مساعدة. مش بيظهر لزباينك.</div>
+        <div class="hint" id="sPhoneHint">لازم يكون رقم <b>عليه واتساب</b>، وكل رقم ليه حساب واحد بس. عليه بيوصلك كود «نسيت الباسورد؟» والتقرير والتنبيهات المهمة، ونتواصل معاك منه لو احتجت مساعدة. ممكن يكون رقمك الشخصي (مش لازم رقم المتجر)، ومش بيظهر لزباينك.</div>
         <label for="sPass">الباسورد (8 حروف على الأقل)</label>
         <div class="field pw">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
@@ -5691,13 +5691,19 @@
       me = await api("api/auth.ashx?action=signup", { method: "POST", json: { name: $("sName").value, slug: $("sSlug").value, email: $("sEmail").value, phone: $("sPhone").value, password: $("sPass").value } });
       if (window.sbTrack) window.sbTrack("CompleteRegistration", {}, { eid: me && me.ads && me.ads.eid, xid: me && me.ads && me.ads.xid, em: $("sEmail").value });   // Sellybot's ads (pixel.js, SellyAds.cs): a new account
       showApp(true); toast("تم إنشاء متجرك 🎉 اختار باقتك عشان تبدأ");   // a web account starts with no plan and no trial: «باقتي» comes next (applyLock)
-    } catch (err) { sbHit("err", err.code || (err.status ? "server" : "network")); setMsg("sMsg", err.message); $("sTaken").hidden = err.code !== "email_taken"; shake(); }
+    } catch (err) { sbHit("err", err.code || (err.status ? "server" : "network")); setMsg("sMsg", err.message); taken(err.code); shake(); }
     finally { $("sBtn").classList.remove("loading"); }
   };
-  // «الإيميل ده عنده حساب بالفعل»: straight to signing in with it, or to a new password (the CRO review: the message had no button)
-  function takenToLogin() { var em = $("sEmail").value.trim(); document.querySelector('[data-auth="login"]').click(); $("lEmail").value = em; }
-  $("sTakenIn").onclick = function () { takenToLogin(); $("lPass").focus(); };
-  $("sTakenPw").onclick = function () { takenToLogin(); showForgot(true); };
+  // «الإيميل ده عنده حساب بالفعل»: straight to signing in with it, or to a new password (the CRO review: the message had no button).
+  // «رقم الواتساب ده عليه حساب» (one number, one account, 2026-12-12): sign in (the email isn't known here), or «نسيت الباسورد؟» with the number
+  function taken(code) {
+    var by = code === "phone_taken" ? "phone" : code === "email_taken" ? "email" : "";
+    $("sTaken").hidden = !by; $("sTaken").dataset.by = by;
+    $("sTakenIn").textContent = by === "phone" ? "ادخل على حسابك" : "ادخل بالإيميل ده";
+  }
+  function takenToLogin() { var byPhone = $("sTaken").dataset.by === "phone"; document.querySelector('[data-auth="login"]').click(); $("lEmail").value = byPhone ? "" : $("sEmail").value.trim(); return byPhone; }
+  $("sTakenIn").onclick = function () { $(takenToLogin() ? "lEmail" : "lPass").focus(); };
+  $("sTakenPw").onclick = function () { var byPhone = takenToLogin(); showForgot(true); if (byPhone) $("fEmail").value = $("sPhone").value.trim(); };
 
   // «نسيت الباسورد؟»: step 1 the email or the WhatsApp number (a code goes to the owner's WhatsApp), step 2 the code + a new password
   // -> signed in. Step 1 says what happened (StoreApp.Forgot): no account with it (an error, step 1 stays), or «آخره 372».

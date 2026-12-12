@@ -1111,10 +1111,15 @@ ELSE
                     pending += MerchantState.Note(his);
                     // a number that already has an account: no sign-up here (2026-12-12: an owner on her trial wrote «علشان اجرب المجاني الاول»
                     // and got «1/3 اكتب إيميلك»); a sign-up already open in this chat goes on by itself
+                    // (the user's own number may have more than one account, AuthHandler.RepeatOk: it keeps the sign-up)
                     if (his != null && his.Count > 0 && !WaSignup.IsOpen(s.Id, chatKey))
                     {
-                        extra.RemoveAll(x => x.Def.Name == WaSignup.ToolName);
-                        pending += WaSignup.KnownNote;
+                        if (his.Any(x => AuthHandler.RepeatOk(x.OwnerPhone)) && AuthHandler.RepeatOk(await WaTicket.PhoneOf(s.Id, chatKey, line))) pending += WaSignup.RepeatNote;
+                        else
+                        {
+                            extra.RemoveAll(x => x.Def.Name == WaSignup.ToolName);
+                            pending += WaSignup.KnownNote;
+                        }
                     }
                     extra.AddRange(ShopByChat.ForWhatsApp(his, s.Id, chatKey, line));
                 }

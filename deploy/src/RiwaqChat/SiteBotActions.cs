@@ -132,7 +132,7 @@ namespace RiwaqChat
         }
     }
 
-    // api/sitebot.ashx?action=check&slug=... | &email=...  -> { ok, message?, taken?, suggest? }
+    // api/sitebot.ashx?action=check&slug=... | &email=... | &phone=...  -> { ok, message?, taken?, suggest? }
     // The chat's sign-up form checks each answer before the next question (the same rules as the sign-up itself).
     public class SiteBotHandler : IHttpHandler
     {
@@ -149,7 +149,16 @@ namespace RiwaqChat
             {
                 using (var c = Db.Open())
                 {
-                    string slug = req.QueryString["slug"], email = req.QueryString["email"];
+                    string slug = req.QueryString["slug"], email = req.QueryString["email"], phone = req.QueryString["phone"];
+                    if (phone != null)
+                    {
+                        // one WhatsApp number, one account (AuthHandler.PhoneTaken): said at the number's question, before the password
+                        var p = AuthHandler.SignupPhone(phone);
+                        if (p == null) { Web.Json(res, 200, new Dictionary<string, object> { { "ok", false }, { "message", "اكتب رقم واتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر)." } }); return; }
+                        if (AuthHandler.PhoneTaken(c, p) != null) { Web.Json(res, 200, new Dictionary<string, object> { { "ok", false }, { "taken", true }, { "message", AuthHandler.PhoneTakenText(c) } }); return; }
+                        Web.Json(res, 200, new Dictionary<string, object> { { "ok", true } });
+                        return;
+                    }
                     if (slug != null)
                     {
                         slug = slug.Trim().ToLowerInvariant();
