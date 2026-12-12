@@ -13,6 +13,15 @@
 //     Funnel.ChannelSql). «✓ اتكلمت معاه» moves a row to «اتكلّموا» with the admin's name and time, with an optional note.
 //     10 a page from the server, ?page=&f=&q=. Test and demo accounts are left out as in the funnel (Funnel.NotTestSql).
 // dbo.TrialCalls cascades from dbo.Stores: a deleted store takes its row with it (StoreWipe needs nothing).
+// The file the team prepares from (the user, 2026-12-12: «يجهزله ملف pdf فيه كل المنتجات… او علشان علّم المساعد… ونقوله انت ممكن
+// تستعين بـ Claude او ChatGPT»): a new «ظبطهولي» is asked «عايزنا نظبطلك إيه؟ 1️⃣ «متجري» 2️⃣ المساعد (البوت) بس» (Question;
+// dbo.TrialCalls.Want = 'ask', AskChat = the chat it came from). Step() only when the account is locked; an account «متجري» isn't
+// open to (Shops.Visible) skips the question and gets the assistant's guide at once (Want = 'bot'). The answer (Choice, right after
+// Intercept, within AskHours, from that chat; OwnerFiles' own 1 / 2 for a file waiting goes first): «1» / «متجري» → Want 'shop',
+// «2» / «المساعد» / «البوت» → 'bot', then two messages: what the file must hold (ShopGuide / BotGuide, ShopOwner.Steps' «لازم»
+// marked) and a ready prompt to paste into Claude / ChatGPT (ShopPrompt / BotPrompt). Anything else goes to سيلّي, told the question
+// is open (NoteFor). A file on Sellybot's WhatsApp within WantDays of the choice goes where he chose without OwnerFiles' 1 / 2 (WantOf).
+// The admin's card shows the choice («عايز: 🛍️ متجري» / «🤖 المساعد (البوت)»).
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
@@ -44,7 +53,9 @@ IF OBJECT_ID('dbo.TrialCalls') IS NULL
     DoneAt DATETIME2 NULL, DoneBy NVARCHAR(50) NULL, Note NVARCHAR(500) NULL,
     UpdatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME());
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_TrialCalls_Asked')
-  CREATE INDEX IX_TrialCalls_Asked ON dbo.TrialCalls(AskedAt);", c)) cmd.ExecuteNonQuery();
+  CREATE INDEX IX_TrialCalls_Asked ON dbo.TrialCalls(AskedAt);
+IF COL_LENGTH('dbo.TrialCalls', 'Want') IS NULL ALTER TABLE dbo.TrialCalls ADD Want NVARCHAR(10) NULL, WantAt DATETIME2 NULL;
+IF COL_LENGTH('dbo.TrialCalls', 'AskChat') IS NULL ALTER TABLE dbo.TrialCalls ADD AskChat NVARCHAR(100) NULL;", c)) cmd.ExecuteNonQuery();
         }
 
         // the trial's message carries the line already (an admin who wrote «ظبطهولي» into the welcome himself)
@@ -114,24 +125,173 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_TrialCalls_Asked')
             var st = stores[0];   // the newest account on the number (StoresOf: newest first)
             var now = DateTime.UtcNow;
             // a new ask: the first, a day after the last one, or after the team marked the last one handled
-            int fresh;
+            int fresh; string want;
+            // a new ask starts a new «عايزنا نظبطلك إيه؟» (Want back to NULL until it is really sent, below)
             using (var cmd = Db.Cmd(c, @"
 MERGE dbo.TrialCalls WITH (HOLDLOCK) AS t USING (SELECT @s AS StoreId) AS x ON t.StoreId = x.StoreId
 WHEN MATCHED AND (t.AskedAt IS NULL OR t.AskedAt <= DATEADD(HOUR, -@h, @now) OR (t.DoneAt IS NOT NULL AND t.DoneAt >= t.AskedAt)) THEN
-  UPDATE SET AskedAt = @now, Asks = t.Asks + 1, AskPhone = @p, DoneAt = NULL, DoneBy = NULL, UpdatedAt = @now
-WHEN NOT MATCHED THEN INSERT (StoreId, AskedAt, Asks, AskPhone, UpdatedAt) VALUES (@s, @now, 1, @p, @now);
-SELECT @@ROWCOUNT;", "@s", st.Id, "@now", now, "@h", AskHours, "@p", (object)phone ?? DBNull.Value)) fresh = Convert.ToInt32(cmd.ExecuteScalar());
+  UPDATE SET AskedAt = @now, Asks = t.Asks + 1, AskPhone = @p, AskChat = @k, DoneAt = NULL, DoneBy = NULL, Want = NULL, WantAt = NULL, UpdatedAt = @now
+WHEN NOT MATCHED THEN INSERT (StoreId, AskedAt, Asks, AskPhone, AskChat, UpdatedAt) VALUES (@s, @now, 1, @p, @k, @now);
+DECLARE @n INT = @@ROWCOUNT;
+SELECT @n, (SELECT Want FROM dbo.TrialCalls WHERE StoreId = @s);", "@s", st.Id, "@now", now, "@h", AskHours, "@p", (object)phone ?? DBNull.Value, "@k", Cut(chatKey, 100)))
+            using (var r = cmd.ExecuteReader()) { r.Read(); fresh = Convert.ToInt32(r[0]); want = r[1] as string; }
             WaTrace.Add(c, site.Id, line, chatKey, "text", text, "sb_setup", fresh > 0 ? "طلب «ظبطهولي» لحساب " + st.Slug + ": الإدارة اتبلّغت" : "«ظبطهولي» تاني في نفس اليوم لحساب " + st.Slug + ": من غير تنبيه جديد");
             // the team is answering this chat by hand (SellyChat): the request is marked and the admin told, the reply is theirs
             if (WhatsAppBot.OwnerPaused(c, site.Id, chatKey, line)) return;
-            string say;
+            string say, prompt = null;
             if (fresh > 0)
+            {
+                // «متجري» open to this account: which of the two he wants; otherwise the assistant's file at once
+                bool shop = Shops.Visible(c, st);
                 say = "تمام 🙌 حد من فريقنا هيكلمك على الرقم ده " + When() + (stores.Count > 1 ? " (لحساب «" + (st.Name ?? "").Trim() + "»)" : "") +
-                      "، ولو حابب تبدأ لوحدك: " + Step(c, st);
+                      (Billing.Locked(c, st) ? "، ولو حابب تبدأ لوحدك: " + Step(c, st) : ".") + "\n\n" + (shop ? Question : BotGuide(false));
+                if (!shop) prompt = BotPrompt;
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.TrialCalls SET Want = @w, WantAt = @wa WHERE StoreId = @s", "@s", st.Id, "@w", shop ? "ask" : "bot", "@wa", shop ? (object)DBNull.Value : now))
+                    cmd.ExecuteNonQuery();
+            }
             else if (Web.Allow("wa-setup-again:" + st.Id, 1, TimeSpan.FromMinutes(30)))
-                say = "طلبك وصلنا ✅ حد من فريقنا هيكلمك على الرقم ده " + When() + "، مش محتاج تبعته تاني 🙏";
+                say = "طلبك وصلنا ✅ حد من فريقنا هيكلمك على الرقم ده " + When() + "، مش محتاج تبعته تاني 🙏" +
+                      (want == "ask" ? "\nولسه مستني ردك: اكتب 1 لـ«متجري» أو 2 للمساعد (البوت) بس." : "");
             else return;
-            WaSignup.Send(site.Id, chatKey, chat, line, say, "sb-setup-" + st.Id + "-" + now.Ticks);
+            Send(site.Id, chatKey, chat, line, say, prompt, "sb-setup-" + st.Id + "-" + now.Ticks);
+        }
+
+        static string Cut(string s, int n) { s = s ?? ""; return s.Length > n ? s.Substring(0, n) : s; }
+
+        // the message, then (when there is one) the ready prompt right after it, in that order
+        static void Send(int siteId, string chatKey, string chat, int line, string text, string then, string idem)
+        {
+            if (then == null) { WaSignup.Send(siteId, chatKey, chat, line, text, idem); return; }
+            HostingEnvironment.QueueBackgroundWorkItem(async ct =>
+            {
+                try
+                {
+                    string token, from;
+                    using (var c = Db.Open())
+                    {
+                        var s = Db.StoreById(c, siteId); if (s == null) return;
+                        token = WaAccount.Token(c, s); from = WaLines.InstanceOf(c, s, line);
+                    }
+                    await WaSignup.Say(token, from, chat, siteId, chatKey, line, text, idem);
+                    await Task.Delay(TimeSpan.FromSeconds(1.5), ct);   // the prompt never comes before the guide
+                    await WaSignup.Say(token, from, chat, siteId, chatKey, line, then, idem + "-prompt");
+                }
+                catch (OperationCanceledException) { }
+                catch (Exception ex) { Log.Error(ex); }
+            });
+        }
+
+        // ---------- «عايزنا نظبطلك إيه؟» and the file the team prepares from ----------
+        public const int WantDays = 7;   // a file sent this long after the choice goes where he chose (OwnerFiles)
+        const string Question = "وعشان نجهّزلك كل حاجة قبل المكالمة، عايزنا نظبطلك إيه؟\n" +
+            "1️⃣ «متجري»: متجر أونلاين باسمك بمنتجاتك وأسعارك\n" +
+            "2️⃣ المساعد (البوت) بس، يرد على زباينك على الواتساب والصفحة\n" +
+            "اكتب 1 أو 2";
+        const string Ai = "\n\n💡 ممكن تستعين بـ Claude أو ChatGPT يعملك الملف ده: ابعتله صور منتجاتك أو أسعارك وانسخله الرسالة اللي جاية";
+
+        // «1»: what «متجري» needs (ShopOwner.Steps' must = «لازم») and what a customer asks about each product
+        public const string ShopGuide = "تمام 👌 هنجهّزلك «متجري» 🛍️\n" +
+            "جهّز ملف PDF (أو Excel أو Word) وابعته هنا، وحد من فريق Sellybot هيجهّزلك متجرك منه.\n\n" +
+            "*المنتجات (كل اللي بتبيعه):*\n" +
+            "• اسم المنتج وسعره وصورته (لازم، و3 منتجات على الأقل)\n" +
+            "• السعر القديم لو عليه خصم\n" +
+            "• المقاسات والألوان أو الاختيارات\n" +
+            "• وصف قصير، والكمية المتاحة، والقسم بتاعه\n" +
+            "📸 الصور جوه الملف، أو ابعتها هنا صور\n\n" +
+            "*عن متجرك:*\n" +
+            "• اسم متجرك ونوع نشاطك (لازم)\n" +
+            "• سعر الشحن لكل محافظة وأيام التوصيل (لازم)\n" +
+            "• الاسترجاع والاستبدال: كام يوم وشروطه (لازم)\n" +
+            "• رقم موبايل أو واتساب للتواصل (لازم)\n" +
+            "• طرق الدفع اللي بتقبلها\n\n" +
+            "*اختياري:* اللوجو، صفحة الفيسبوك أو الإنستجرام، عنوانك\n\n" +
+            "والمساعد (البوت) هيتعلّم من نفس الملف ويرد على زباينك." + Ai;
+
+        // «2»: one file with everything the assistant answers from. intro = the answer to «2»; else it follows «حد من فريقنا هيكلمك»
+        static string BotGuide(bool intro)
+        {
+            return (intro ? "تمام 👌 هنجهّزلك المساعد (البوت) 🤖\n" : "وعشان نجهّزلك المساعد (البوت) 🤖 قبل المكالمة:\n") +
+                "جهّز ملف واحد (PDF أو Word أو Excel) فيه كل اللي المساعد محتاج يعرفه، وابعته هنا، وحد من فريق Sellybot هيجهّزلك المساعد منه.\n\n" +
+                "*حط فيه:*\n" +
+                "• منتجاتك أو خدماتك بأسعارها، والمقاسات والألوان، والمتاح منها\n" +
+                "• مصاريف الشحن لكل محافظة ووقت التوصيل\n" +
+                "• طرق الدفع\n" +
+                "• الاسترجاع والاستبدال\n" +
+                "• مواعيد الشغل، والفروع أو العنوان، وأرقام التواصل\n" +
+                "• العروض اللي شغالة دلوقتي\n" +
+                "• الزبون يطلب إزاي\n" +
+                "• أكتر الأسئلة اللي زباينك بيسألوها، ورد كل سؤال" + Ai;
+        }
+
+        // the second message: only the prompt, so a long press copies it whole
+        public const string ShopPrompt = "عايزك تساعدني أعمل ملف لمتجري الأونلاين على Sellybot. هبعتلك صور منتجاتي وأسعاري ومعلومات عن شغلي.\n" +
+            "اعمل منهم ملف PDF أو Word بالعربي، بعناوين واضحة، فيه:\n" +
+            "1. المنتجات: لكل منتج الاسم، السعر، السعر القديم لو عليه خصم، المقاسات والألوان أو الاختيارات، وصف قصير، الكمية المتاحة، والقسم. ولو تقدر حط صورة كل منتج جنبه من صوري أنا بس.\n" +
+            "2. اسم المتجر ونوع النشاط.\n" +
+            "3. سعر الشحن لكل محافظة وعدد أيام التوصيل.\n" +
+            "4. طرق الدفع.\n" +
+            "5. سياسة الاسترجاع والاستبدال (كام يوم وشروطها).\n" +
+            "6. رقم الموبايل أو الواتساب للتواصل.\n" +
+            "7. لو موجودين: اللوجو، صفحة الفيسبوك أو الإنستجرام، والعنوان.\n" +
+            "ماتخترعش أي سعر أو معلومة: أي حاجة ناقصة اسألني عليها الأول، وبعد ما أرد اعمل الملف.";
+        public const string BotPrompt = "عايزك تساعدني أعمل ملف واحد فيه كل المعلومات اللي المساعد (البوت) بتاع متجري على Sellybot محتاج يعرفها عشان يرد على زباين متجري. هبعتلك أسعاري وصور منتجاتي ومعلومات عن شغلي.\n" +
+            "اعمل منهم ملف PDF أو Word بالعربي، بعناوين واضحة، فيه:\n" +
+            "1. المنتجات أو الخدمات بأسعارها، والمقاسات والألوان، والمتاح منها.\n" +
+            "2. مصاريف الشحن لكل محافظة ووقت التوصيل.\n" +
+            "3. طرق الدفع.\n" +
+            "4. الاسترجاع والاستبدال.\n" +
+            "5. مواعيد الشغل، والفروع أو العنوان، وأرقام التواصل.\n" +
+            "6. العروض اللي شغالة دلوقتي.\n" +
+            "7. الزبون يطلب إزاي، خطوة بخطوة.\n" +
+            "8. أكتر الأسئلة اللي الزباين بتسألها، وتحت كل سؤال الرد عليه.\n" +
+            "ماتخترعش أي سعر أو معلومة: أي حاجة ناقصة اسألني عليها الأول، وبعد ما أرد اعمل الملف.";
+
+        // his answer: "shop" / "bot", null = not an answer (a question, anything else: سيلّي answers it)
+        static readonly HashSet<string> Filler = new HashSet<string>(("عايز عاوز عايزه عاوزه عايزين عاوزين اه ايوه ايوا تمام ماشي اوك ok okay yes يس اكيد طيب طب " +
+            "يا ياريت ريت لو سمحت من فضلك please pls plz شكرا انا رقم الرقم اختار اخترت هختار الخيار خيار بس ده دا هو").Split(' '));
+        static readonly HashSet<string> ShopWords = new HashSet<string>(("1|متجر|متجري|المتجر|متجر اونلاين|1 متجري|1 متجر|الاول|اول|الاتنين|الاثنين|الاتنين مع بعض").Split('|'));
+        static readonly HashSet<string> BotWords = new HashSet<string>(("2|المساعد|مساعد|البوت|بوت|المساعد البوت|علم مساعدك|علم المساعد|2 المساعد|2 البوت|2 المساعد البوت|التاني|الثاني|تاني").Split('|'));
+        static readonly Regex QuestionRx = new Regex(@"(ايه|إيه|اية|إية|ازاي|إزاي|فين|ليه|يعني|هل|امتى|إمتى|مين|كام|\?|؟)", RegexOptions.IgnoreCase);
+        internal static string Pick(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text) || text.Length > 60 || QuestionRx.IsMatch(text)) return null;
+            var words = Norm(text.Replace('١', '1').Replace('٢', '2')).Split(' ').Where(w => w.Length > 0 && !Filler.Contains(w)).ToList();
+            if (words.Count == 0 || words.Count > 4) return null;
+            var t = string.Join(" ", words);
+            return ShopWords.Contains(t) ? "shop" : BotWords.Contains(t) ? "bot" : null;
+        }
+
+        // WhatsAppBot.Handle, right after Intercept: «1» / «2» to «عايزنا نظبطلك إيه؟», from the chat it was asked in. true = answered here
+        public static bool Choice(SqlConnection c, StoreInfo s, string chatKey, string chat, string text, int line)
+        {
+            if (s == null || s.Slug != SiteBot.Slug) return false;
+            var want = Pick(text);
+            if (want == null) return false;
+            int storeId;
+            using (var cmd = Db.Cmd(c, "SELECT TOP 1 StoreId FROM dbo.TrialCalls WHERE AskChat = @k AND Want = 'ask' AND AskedAt > DATEADD(HOUR, -@h, SYSUTCDATETIME()) ORDER BY AskedAt DESC",
+                "@k", Cut(chatKey, 100), "@h", AskHours))
+            {
+                var v = cmd.ExecuteScalar(); if (!(v is int)) return false; storeId = (int)v;
+            }
+            if (WhatsAppBot.OwnerPaused(c, s.Id, chatKey, line)) return false;   // the team is answering this chat by hand
+            var now = DateTime.UtcNow; int n;
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.TrialCalls SET Want = @w, WantAt = @now, UpdatedAt = @now WHERE StoreId = @s AND Want = 'ask'", "@w", want, "@now", now, "@s", storeId))
+                n = cmd.ExecuteNonQuery();
+            if (n == 0) return true;   // the same answer delivered twice: the first took it
+            WaTrace.Add(c, s.Id, line, chatKey, "text", text, "sb_setup", "رد على «عايزنا نظبطلك إيه؟»: " + (want == "shop" ? "«متجري»" : "المساعد (البوت) بس") + "، فاتبعتله إزاي يجهّز الملف");
+            Send(s.Id, chatKey, chat, line, want == "shop" ? ShopGuide : BotGuide(true), want == "shop" ? ShopPrompt : BotPrompt, "sb-setup-want-" + storeId + "-" + now.Ticks);
+            return true;
+        }
+
+        // OwnerFiles: his answer in the last WantDays ("shop" | "bot"), so his file goes there without its own 1 / 2; null = none
+        public static string WantOf(SqlConnection c, int storeId)
+        {
+            try
+            {
+                using (var cmd = Db.Cmd(c, "SELECT Want FROM dbo.TrialCalls WHERE StoreId = @s AND Want IN ('shop', 'bot') AND WantAt > DATEADD(DAY, -@d, SYSUTCDATETIME())", "@s", storeId, "@d", WantDays))
+                    return cmd.ExecuteScalar() as string;
+            }
+            catch (Exception ex) { Log.Error(ex); return null; }
         }
 
         // «خلال ساعة» in the hours the team calls; at night, when they start
@@ -162,13 +322,31 @@ SELECT @@ROWCOUNT;", "@s", st.Id, "@now", now, "@h", AskHours, "@p", (object)pho
         {
             try
             {
-                using (var cmd = Db.Cmd(c, "SELECT AskedAt FROM dbo.TrialCalls WHERE StoreId=@s AND AskedAt IS NOT NULL AND (DoneAt IS NULL OR DoneAt < AskedAt)", "@s", s.Id))
+                DateTime? asked = null, wantAt = null; bool open = false; string want = null;
+                using (var cmd = Db.Cmd(c, "SELECT AskedAt, CASE WHEN AskedAt IS NOT NULL AND (DoneAt IS NULL OR DoneAt < AskedAt) THEN 1 ELSE 0 END, Want, WantAt FROM dbo.TrialCalls WHERE StoreId=@s", "@s", s.Id))
+                using (var r = cmd.ExecuteReader())
                 {
-                    var v = cmd.ExecuteScalar();
-                    if (!(v is DateTime)) return "";
-                    return "  - 📞 طلب «ظبطهولي» (حد من الفريق يكلّمه ويظبطله الحساب) " + ShopRent.When(DateTime.SpecifyKind((DateTime)v, DateTimeKind.Utc)) +
-                           " ولسه محدش كلّمه. لو سأل امتى: الفريق هيكلّمه على رقمه في أقرب وقت في مواعيد الشغل. وساعده في اللي يقدر يعمله لوحده لحد ما يكلّموه.\n";
+                    if (!r.Read()) return "";
+                    if (!r.IsDBNull(0)) asked = DateTime.SpecifyKind(r.GetDateTime(0), DateTimeKind.Utc);
+                    open = Convert.ToInt32(r[1]) == 1; want = r[2] as string;
+                    if (!r.IsDBNull(3)) wantAt = DateTime.SpecifyKind(r.GetDateTime(3), DateTimeKind.Utc);
                 }
+                var t = new System.Text.StringBuilder();
+                if (open)
+                    t.Append("  - 📞 طلب «ظبطهولي» (حد من الفريق يكلّمه ويظبطله الحساب) ").Append(ShopRent.When(asked.Value))
+                     .Append(" ولسه محدش كلّمه. لو سأل امتى: الفريق هيكلّمه على رقمه في أقرب وقت في مواعيد الشغل. وساعده في اللي يقدر يعمله لوحده لحد ما يكلّموه.\n");
+                if (want == "ask" && asked.HasValue && asked.Value > DateTime.UtcNow.AddHours(-AskHours))
+                    t.Append("  - ❓ بعد «ظبطهولي» السيستم سأله «عايزنا نظبطلك إيه؟»: 1 «متجري» (متجر أونلاين باسمه بمنتجاته وأسعاره، والمساعد (البوت) بيتعلّم منه برضه) ")
+                     .Append("ولا 2 المساعد (البوت) بس (يرد على زباينه على الواتساب والصفحة)، ولسه ماردّش. لو رسالته مش 1 ولا 2: رد عليها باختصار، وفي آخر ردك قوله يكتب 1 أو 2. ")
+                     .Append("ماتكتبش شرح الملف بنفسك: السيستم بيبعتله اللي يحطه في الملف أول ما يختار.\n");
+                else if ((want == "shop" || want == "bot") && wantAt.HasValue && wantAt.Value > DateTime.UtcNow.AddDays(-WantDays))
+                    t.Append("  - 📄 في «ظبطهولي» اختار ").Append(want == "shop" ? "«متجري»" : "المساعد (البوت) بس").Append(" ").Append(ShopRent.When(wantAt.Value))
+                     .Append("، واتبعتله يجهّز ملف واحد (PDF أو Excel أو Word) ")
+                     .Append(want == "shop" ? "فيه كل منتجاته بأسعارها وصورها وتفاصيلها (المقاسات والألوان والكمية والقسم)، واسم متجره ونوع نشاطه، والشحن لكل محافظة وأيامه، والاسترجاع، ورقم التواصل، وطرق الدفع"
+                                           : "فيه منتجاته أو خدماته بأسعارها، والشحن لكل محافظة، والدفع، والاسترجاع، والمواعيد والعنوان وأرقام التواصل، والعروض، وإزاي الزبون يطلب، وأكتر الأسئلة وردودها")
+                     .Append("، ويبعته هنا عشان حد من فريق Sellybot يجهّزله ").Append(want == "shop" ? "متجره" : "المساعد").Append(" منه، وإنه ممكن يستعين بـ Claude أو ChatGPT يعمله الملف (اتبعتله رسالة جاهزة ينسخها). ")
+                     .Append("لو سأل عنه فكّره بده باختصار. ولما يبعت الملف هنا السيستم بيضيفه على اختياره ده على طول من غير ما يسأله 1 ولا 2.\n");
+                return t.ToString();
             }
             catch (Exception ex) { Log.Error(ex); return ""; }
         }
@@ -248,7 +426,7 @@ SELECT @@ROWCOUNT;", "@s", st.Id, "@now", now, "@h", AskHours, "@p", (object)pho
   CASE WHEN EXISTS (SELECT 1 FROM dbo.MetaLinks m WHERE m.StoreId = s.Id AND m.Enabled = 1 AND m.Channel = @ig) THEN 1 ELSE 0 END AS Ig,
   CASE WHEN EXISTS (SELECT 1 FROM dbo.TgLinks g WHERE g.StoreId = s.Id AND g.Enabled = 1) THEN 1 ELSE 0 END AS Tg,
   CASE WHEN EXISTS (SELECT 1 FROM dbo.WaSignups w WHERE w.NewStoreId = s.Id) THEN 1 ELSE 0 END AS ViaWa,
-  CASE WHEN " + AskedSql + @" THEN 1 ELSE 0 END AS Asked, t.AskedAt, ISNULL(t.Asks, 0) AS Asks, t.DoneAt, t.DoneBy, t.Note" + from + " AND " + which +
+  CASE WHEN " + AskedSql + @" THEN 1 ELSE 0 END AS Asked, t.AskedAt, ISNULL(t.Asks, 0) AS Asks, t.DoneAt, t.DoneBy, t.Note, t.Want, t.WantAt" + from + " AND " + which +
                 " ORDER BY " + order + ", s.Id DESC OFFSET @o ROWS FETCH NEXT @n ROWS ONLY", args.Concat(new object[] { "@o", (page - 1) * PerPage, "@n", PerPage }).ToArray()))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
@@ -263,12 +441,16 @@ SELECT @@ROWCOUNT;", "@s", st.Id, "@now", now, "@h", AskHours, "@p", (object)pho
                         { "data", data }, { "wa", Convert.ToInt32(r["Wa"]) == 1 }, { "fb", Convert.ToInt32(r["Fb"]) == 1 }, { "ig", Convert.ToInt32(r["Ig"]) == 1 }, { "tg", Convert.ToInt32(r["Tg"]) == 1 },
                         { "asked", isAsked }, { "askedAt", Billing.Iso(r["AskedAt"]) }, { "asks", r["Asks"] },
                         { "doneAt", Billing.Iso(r["DoneAt"]) }, { "doneBy", r["DoneBy"] as string ?? "" }, { "note", r["Note"] as string ?? "" },
+                        { "want", Wanted(r["Want"] as string) }, { "wantAt", Billing.Iso(r["WantAt"]) },
                         { "waText", Ready(name, isAsked, data) } });
                 }
             return new Dictionary<string, object> {
                 { "rows", rows }, { "f", f }, { "q", q }, { "page", page }, { "pages", pages }, { "total", total }, { "perPage", PerPage },
                 { "counts", counts }, { "waiting", waiting }, { "asked", asked }, { "hours", Hours } };
         }
+
+        // the card's «عايز: …»: what he answered to «عايزنا نظبطلك إيه؟» ("ask" = not answered yet: nothing shown)
+        static string Wanted(string w) { return w == "shop" || w == "bot" ? w : ""; }
 
         // where the account was made: the funnel's rule (AdIp + AdFbc = a Facebook / Instagram visitor, AdIp alone = the website),
         // then Sellybot's WhatsApp (WaSignups), then the phone app (no AdIp since 30 Nov 2026), or older than the source

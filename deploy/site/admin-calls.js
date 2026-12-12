@@ -8,6 +8,8 @@
 // them («🤝 نظبطهولك سوا», or «🙌 بعد المكالمة» from «اتكلّموا»), sent from Sellybot's number at the safe pace like every message there.
 // GET trial-calls&f=wait|asked|done&q=&page= (10 a page from the server), POST trial-call {id, do: done|undo|note, note, f, q, page}.
 //   SbCalls.open(root, H)   H = admin.html's helpers: api, toast, esc, fmt, date, ago, pgHtml, openStore, badge(waiting, asked), msg(ids, idea)
+// «عايز: 🛍️ متجري» / «عايز: 🤖 المساعد (البوت)» (2026-12-12): his answer to «ظبطهولي»'s «عايزنا نظبطلك إيه؟» (row.want), so the call
+// starts from the file he was asked to send.
 // The phone app's twin: mobile-app/app/lib/features/merchants/calls_screen.dart
 (function () {
   "use strict";
@@ -23,7 +25,7 @@
     '.cl-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cl-h b{font-size:15.5px}.cl-h a{color:inherit;text-decoration:none;cursor:pointer}.cl-h a:hover{text-decoration:underline}' +
     '.cl-m{font-size:13px;color:var(--muted);line-height:1.7}.cl-m .ltr{direction:ltr;unicode-bidi:isolate;color:var(--ink);font-weight:600}' +
     '.cl-chips{display:flex;gap:6px;flex-wrap:wrap}.cl-c{font-size:12px;padding:2px 9px;border-radius:999px;background:var(--soft);color:var(--muted)}' +
-    '.cl-c.ok{background:#e6f6ec;color:#1f7a45}.cl-c.no{background:#fdecea;color:#a3271b}' +
+    '.cl-c.ok{background:#e6f6ec;color:#1f7a45}.cl-c.no{background:#fdecea;color:#a3271b}.cl-c.want{background:color-mix(in srgb,var(--brand) 14%,var(--card));color:var(--ink);font-weight:700}' +
     '[data-theme=dark] .cl-c.ok{background:#173726;color:#8be0ad}[data-theme=dark] .cl-c.no{background:#3d1714;color:#f19a90}' +
     '.cl-note{font-size:13.5px;line-height:1.7;background:var(--soft);border-radius:10px;padding:7px 10px;white-space:pre-wrap;overflow-wrap:anywhere}' +
     '.cl-b{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}.cl-b a.btn{text-decoration:none}' +
@@ -93,7 +95,8 @@
     var meta = '<div class="cl-m">' + (r.phone ? '📱 <span class="ltr">' + e(local(r.phone)) + "</span> · " : "") +
       (r.trialAt ? "بدأ التجربة " + e(H.ago(r.trialAt)) : r.plan ? "باقة «" + e(r.plan) + "»" : "لسه مااختارش «المجانية»") +
       ' · <span dir="ltr">' + e(r.slug) + "</span></div>";
-    var chips = '<div class="cl-chips">' + (r.data ? '<span class="cl-c ok">📚 ضاف داتا</span>' : '<span class="cl-c no">📚 مفيش داتا</span>') +
+    var want = r.want === "shop" ? "عايز: 🛍️ متجري" : r.want === "bot" ? "عايز: 🤖 المساعد (البوت)" : "";
+    var chips = '<div class="cl-chips">' + (want ? '<span class="cl-c want" data-want="' + e(r.want) + '">' + e(want) + '</span>' : '') + (r.data ? '<span class="cl-c ok">📚 ضاف داتا</span>' : '<span class="cl-c no">📚 مفيش داتا</span>') +
       (ch.length ? '<span class="cl-c ok">🔗 ربط ' + e(ch.join(" و")) + "</span>" : '<span class="cl-c no">🔗 مربطش قناة</span>') +
       '<span class="cl-c">' + e(SRC[r.src] || r.src) + "</span></div>";
     var note = r.note ? '<div class="cl-note">📝 ' + e(r.note) + "</div>" : "";

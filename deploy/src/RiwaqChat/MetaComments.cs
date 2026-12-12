@@ -206,6 +206,7 @@ namespace RiwaqChat
                 string answer = MetaBot.Plain(res.Text ?? "").Trim();
                 if (answer.Length == 0 || answer.StartsWith(Skip, StringComparison.OrdinalIgnoreCase)) return;   // nothing to say to this one
                 if (answer.Length > 1500) answer = answer.Substring(0, 1500);
+                answer = BotWord.ForStore(s, answer);   // Sellybot's own Page: «المساعد (البوت)» (BotWord.cs)
 
                 long? mine;
                 using (var c = Db.Open()) mine = Save(c, s.Id, thread, false, answer, null);   // before posting: the webhook may bring it back first

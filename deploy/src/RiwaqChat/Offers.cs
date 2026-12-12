@@ -720,6 +720,7 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
             // to Sellybot's number in the same message (Kind "c") get it like any offer: their first name and the «وقف» line
             var body = audience == MerchantReach.Audience && kind != "c" ? MerchantReach.Compose(c, text, name, phone)
                      : Compose(audience == MerchantReach.Audience ? text.Replace("{المتجر}", "").Replace(SellyReviews.LinkTag, SellyReviews.PageUrl) : text, name);
+            if (audience == MerchantReach.Audience) body = BotWord.Mark(body);   // from Sellybot's own number: «المساعد (البوت)» (BotWord.cs)
             if (fb)
             {
                 // the picture by its address here (Facebook fetches it), put away once per offer; kept in the chat like Telegram's

@@ -32,6 +32,7 @@ namespace RiwaqChat
             if (string.IsNullOrEmpty(phone)) return "مفيش رقم موبايل";
             if (phone == s.WaNumber) return "ده رقم المتجر نفسه";
             if (s.Slug == SiteBot.Slug) text = AppPromo.Add(c, AppPromo.OwnerOf(c, s, phone), text, true);   // to a merchant: the app's links (AppPromo.cs)
+            text = BotWord.ForStore(s, text);   // Sellybot's own number: «المساعد (البوت)» (BotWord.cs)
             long? mine = WhatsAppBot.Save(c, s.Id, phone, false, text, null);
             try { await Wapilot.Send(WaAccount.Token(c, s), s.WaInstance, phone + "@c.us", text, idem); return null; }
             catch (WaException ex)
@@ -48,6 +49,7 @@ namespace RiwaqChat
             if (why != null) return why;
             if (string.IsNullOrEmpty(s.OwnerPhone)) return "مفيش رقم واتساب ليك في الإعدادات";
             text = AppPromo.Add(c, s, text, s.OwnerPhone != s.WaNumber);   // the app's links, and its discount unless it's the store's own chat (AppPromo.cs)
+            text = BotWord.ForStore(s, text);   // Sellybot's own store: «المساعد (البوت)» (BotWord.cs)
             try
             {
                 var from = WaLines.ReportSender(c, s).Instance;

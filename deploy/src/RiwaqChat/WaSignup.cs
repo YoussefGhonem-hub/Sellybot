@@ -363,7 +363,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
         {
             if (token == null || string.IsNullOrEmpty(from)) { WaTrace.Add(storeId, line, chatKey, "no_line", "سؤال إنشاء الحساب ماتبعتش: الرقم مش جاهز"); return; }
             long? mine;
-            using (var c = Db.Open()) mine = WhatsAppBot.Save(c, storeId, chatKey, false, text, null, null, line);
+            using (var c = Db.Open()) { text = BotWord.ForStore(c, storeId, text); mine = WhatsAppBot.Save(c, storeId, chatKey, false, text, null, null, line); }   // Sellybot's own: «المساعد (البوت)» (BotWord.cs)
             try { await Wapilot.Send(token, from, chat, text, idem); }
             catch (WaException ex)
             {

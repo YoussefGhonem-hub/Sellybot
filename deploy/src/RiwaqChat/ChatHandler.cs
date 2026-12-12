@@ -214,7 +214,7 @@ namespace RiwaqChat
                     {
                         var u = await ToolLoop(parameters, messages, Claude.UseSearch(idx) ? idx : null, orderTool ? store : null, Web.Ip(req), octx, extra);
                         inTok = u.In; cacheRead = u.CacheRead; cacheWrite = u.CacheWrite; outTok = u.Out;
-                        string answer = string.IsNullOrWhiteSpace(u.Text) ? Fallback : u.Text;
+                        string answer = BotWord.ForStore(store, string.IsNullOrWhiteSpace(u.Text) ? Fallback : u.Text);   // سيلّي on the site: «المساعد (البوت)» (BotWord.cs)
                         for (int i = 0; i < answer.Length; i += 60) Send(res, answer.Substring(i, Math.Min(60, answer.Length - i)));
                         if (siteBot != null && siteBot.Action != null) SendEvent(res, "action", siteBot.Action);   // the widget opens that form
                     }

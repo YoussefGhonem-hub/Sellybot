@@ -9,6 +9,7 @@
 // One WhatsApp message to many (the user, 2026-12-07, like the web): a tick on each card with a number, «علّم على الكل» (everyone in
 // this tab and search, on every page: trial-calls&ids=1) and a bar under the list → «رسالة للتجار» (/merchants/phones?ids=&idea=calls,
 // calls-done from «اتكلّموا») with them ticked and the ready messages made for them first (msg_ideas.dart callIdeas).
+// «عايز: 🛍️ متجري» / «عايز: 🤖 المساعد (البوت)» (2026-12-12, row want, like the web): his answer to «ظبطهولي»'s «عايزنا نظبطلك إيه؟».
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
@@ -20,6 +21,7 @@ import '../stores/widgets.dart' show SmallAction, SmallBusy, ltr;
 import '../wa/widgets.dart' show PageNav;
 
 const _filters = ['wait', 'asked', 'done'];
+const _want = {'shop': 'عايز: 🛍️ متجري', 'bot': 'عايز: 🤖 المساعد (البوت)'};
 const _fLabel = {'wait': '⏳ مستنيين مكالمة', 'asked': '🙋 طلبوا «ظبطهولي»', 'done': '✓ اتكلّموا'};
 const _src = {'fb': '📣 إعلان فيسبوك/إنستجرام', 'web': '🌐 الموقع', 'wa': '💬 واتساب Sellybot', 'app': '📱 الأبلكيشن', 'old': 'قبل ما نعرف المصدر'};
 
@@ -315,6 +317,7 @@ class _TrialCallsScreenState extends State<TrialCallsScreen> {
         Text([if (phone.isNotEmpty) '📱 ${ltr(_local(phone))}', when, ltr(r.s('slug'))].join(' · '), style: TextStyle(color: s.muted, fontSize: 13, height: 1.6)),
         const SizedBox(height: 8),
         Wrap(spacing: 6, runSpacing: 6, children: [
+          if (_want[r.s('want')] != null) Pill(_want[r.s('want')]!, key: ValueKey('calls-want-${r.i('id')}'), color: s.brand),
           _chip(context, r.b('data') ? '📚 ضاف داتا' : '📚 مفيش داتا', r.b('data')),
           _chip(context, ch.isNotEmpty ? '🔗 ربط ${ch.join(' و')}' : '🔗 مربطش قناة', ch.isNotEmpty),
           _chip(context, _src[r.s('src')] ?? r.s('src'), null),

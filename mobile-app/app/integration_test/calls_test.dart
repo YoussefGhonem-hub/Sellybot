@@ -5,6 +5,7 @@
 //   flutter drive --driver=test_driver/integration_test.dart --target=integration_test/calls_test.dart --no-enable-impeller \
 //     --dart-define=SB_BASE=http://localhost:6530 --dart-define=SB_PASS=<admin password> -d emulator-5556
 // The site needs the data D:/sellystore-work/follow/follow.mjs leaves (asks + «تجربة رقم 1..12»). One sign-in per run.
+// (2026-12-12) «عايز: 🛍️ متجري» / «عايز: 🤖 المساعد (البوت)» on «مطبخ ياسمين» / «ورشة النجار»: C:/sellystore-work/follow-zabat/follow.mjs (section D) leaves them.
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -97,8 +98,20 @@ void main() {
       expect(withText('⏳ مستنيين مكالمة').evaluate().isNotEmpty, isTrue);
       await binding.takeScreenshot('calls-list-light');
 
-      step('search «تجربة رقم 1»');
+      step('«عايز: …» on the cards: the answer to «عايزنا نظبطلك إيه؟» (2026-12-12)');
       final box = find.descendant(of: find.byType(SearchBox), matching: find.byType(TextField));
+      await t.enterText(box, 'مطبخ ياسمين');
+      await wait(t, 2500);
+      expect(await waitFor(withText('عايز: 🛍️ متجري')), isTrue, reason: 'he answered 1 («متجري»)');
+      await t.enterText(box, 'ورشة النجار');
+      await wait(t, 2500);
+      expect(await waitFor(withText('عايز: 🤖 المساعد (البوت)')), isTrue, reason: 'he answered 2 (the assistant only)');
+      expect(withText('عايز: 🛍️ متجري').evaluate().isEmpty, isTrue);
+      await binding.takeScreenshot('calls-want');
+      await t.enterText(box, '');
+      await wait(t, 2500);
+
+      step('search «تجربة رقم 1»');
       await t.enterText(box, 'تجربة رقم 1');
       await wait(t, 2500);
       // the list builds lazily: scroll to see every card the search kept, then back to the top (the search box)

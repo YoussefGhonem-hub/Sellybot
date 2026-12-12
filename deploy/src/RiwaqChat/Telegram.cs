@@ -493,7 +493,7 @@ namespace RiwaqChat
                     return;
                 }
 
-                string answer = MetaBot.Plain(string.IsNullOrWhiteSpace(res.Text) ? Fallback : res.Text);
+                string answer = BotWord.ForStore(s, MetaBot.Plain(string.IsNullOrWhiteSpace(res.Text) ? Fallback : res.Text));   // Sellybot's own bot: «المساعد (البوت)» (BotWord.cs)
                 // the customer wrote again while this was being written: that message's run answers all of it (Turns.cs)
                 if (Turns.Stale(turn, rowId))
                 {

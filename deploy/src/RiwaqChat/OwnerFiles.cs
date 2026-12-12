@@ -15,6 +15,8 @@
 //     ours until then, and it can't go to review before (ShopOwner.Steps «pics»).
 //   • an account with no «متجري» here, or a locked one: no question, as before it: a products sheet → «متجري» when the store can
 //     take it, anything else → «🎓 علّم مساعدك».
+//   • a merchant who answered «ظبطهولي»'s «عايزنا نظبطلك إيه؟» in the last TrialCalls.WantDays (TrialCalls.WantOf, 2026-12-12):
+//     no question either: «متجري» → what «1» does (ToShop), the assistant → what «2» does, and the answer starts by saying so.
 // The merchant is the store whose owner's number (Stores.OwnerPhone) sent it; a hidden (@lid) number is asked of WhatsApp first.
 // Files that come together get one answer, a few seconds after the last; the file and the answer are in the chat («محادثاتي», and
 // the assistant reads them there). Pictures are not taken here: the assistant says where they go.
@@ -55,11 +57,11 @@ namespace RiwaqChat
         // Asked: a file of it waits for «1» or «2»; Hidden: products came in hidden (the store is open)
         class Batch
         {
-            public int Pending; public readonly List<string> Lines = new List<string>(); public bool Data, Shop, ShopLive, Hidden, Asked, Big; public string Store; public int Stores, StoreId;   // Big: the store is over ShopOwner.PicsAll products (the pictures line says so)
+            public int Pending; public readonly List<string> Lines = new List<string>(); public bool Data, Shop, ShopLive, Hidden, Asked, Big; public string Store, Followed; public int Stores, StoreId;   // Big: the store is over ShopOwner.PicsAll products (the pictures line says so); Followed: «shop» / «bot» from «ظبطهولي» (no question asked)
             public Batch Take()
             {
-                var t = new Batch { Data = Data, Shop = Shop, ShopLive = ShopLive, Hidden = Hidden, Asked = Asked, Big = Big, Store = Store, Stores = Stores, StoreId = StoreId };
-                t.Lines.AddRange(Lines); Lines.Clear(); Data = Shop = ShopLive = Hidden = Asked = Big = false;
+                var t = new Batch { Data = Data, Shop = Shop, ShopLive = ShopLive, Hidden = Hidden, Asked = Asked, Big = Big, Store = Store, Stores = Stores, StoreId = StoreId, Followed = Followed };
+                t.Lines.AddRange(Lines); Lines.Clear(); Data = Shop = ShopLive = Hidden = Asked = Big = false; Followed = null;
                 return t;
             }
         }
@@ -143,6 +145,7 @@ namespace RiwaqChat
         {
             var t = new StringBuilder();
             bool asking = ask != null && ask.Count > 0;
+            if (b.Followed != null && b.Lines.Count > 0) t.Append("📌 على اختيارك في «ظبطهولي»: ").Append(b.Followed == "shop" ? "1️⃣ «متجري»" : "2️⃣ المساعد (البوت) بس").Append("\n");
             if (b.Stores > 1 && b.Store != null) t.Append("متجر «").Append(b.Store).Append("»:\n");
             t.Append(string.Join("\n", b.Lines));
             if (b.Data && b.Shop) t.Append("\n\nالمساعد بيرد من الملف على زباينك من دلوقتي. تشوفه أو تعدّله من «🎓 علّم مساعدك»: ").Append(DataLink);
@@ -230,20 +233,32 @@ namespace RiwaqChat
                 // «متجري» too, or «🎓 علّم مساعدك» only? the merchant says (Choice): the file waits for the answer
                 if (!Billing.Locked(c, st) && Shops.Visible(c, st))
                 {
-                    Keep(c, siteId, key, chat, line, st.Id, name, ext, caption, data);
-                    lock (b) { b.Asked = true; b.StoreId = st.Id; }
-                    return null;
+                    // ...unless he said it already, to «ظبطهولي»'s «عايزنا نظبطلك إيه؟» in the last days (TrialCalls.WantOf): his «1» / «2» then
+                    var want = TrialCalls.WantOf(c, st.Id);
+                    if (want == null)
+                    {
+                        Keep(c, siteId, key, chat, line, st.Id, name, ext, caption, data);
+                        lock (b) { b.Asked = true; b.StoreId = st.Id; }
+                        return null;
+                    }
+                    lock (b) b.Followed = want;
+                    if (want == "bot") return (await ToData(c, st, data, name, caption, Reply(siteId, line, key, chat, false), b, false)).Say;
                 }
-                // no «متجري» here, or a locked account: as before the question. A products sheet → «متجري»'s products, when the store has one
-                var sh = (ext == ".xlsx" || ext == ".csv") && Shops.Visible(c, st) ? Shops.ByStore(c, st.Id) : null;
-                if (sh != null && ShopExcel.IsProducts(data, ext))
+                else
                 {
-                    if (Billing.Locked(c, st) && !ShopUsable(c, st, sh)) return Locked(shown);
-                    bool ok; return Sheet(c, st, sh, data, ext, shown, b, Reply(siteId, line, key, chat, false), out ok);
+                    // no «متجري» here, or a locked account: as before the question. A products sheet → «متجري»'s products, when the store has one
+                    var sh = (ext == ".xlsx" || ext == ".csv") && Shops.Visible(c, st) ? Shops.ByStore(c, st.Id) : null;
+                    if (sh != null && ShopExcel.IsProducts(data, ext))
+                    {
+                        if (Billing.Locked(c, st) && !ShopUsable(c, st, sh)) return Locked(shown);
+                        bool ok; return Sheet(c, st, sh, data, ext, shown, b, Reply(siteId, line, key, chat, false), out ok);
+                    }
+                    // anything else → the assistant's data
+                    return (await ToData(c, st, data, name, caption, Reply(siteId, line, key, chat, false), b, false)).Say;
                 }
-                // anything else → the assistant's data
-                return (await ToData(c, st, data, name, caption, Reply(siteId, line, key, chat, false), b, false)).Say;
             }
+            // «ظبطهولي»'s «1»: what the answer «1» does (ToShop; no connection held while Claude reads the products)
+            return await ToShop(siteId, key, chat, line, st.Id, name, ext, caption, data, b, ct);
         }
 
         static bool ShopUsable(SqlConnection c, StoreInfo st, Shop sh) { return Shops.HasService(c, st, sh) || Shops.InGrace(c, st, sh) || Shops.InFree(sh); }
@@ -624,6 +639,7 @@ INSERT INTO dbo.OwnerFileAsks(SiteId, ChatId, Chat, Line, StoreId, FileName, Ext
                 site = Db.StoreById(c, siteId); if (site == null) return;
                 token = WaAccount.Token(c, site); from = WaLines.InstanceOf(c, site, line); works = WaLines.Works(c, site, line);
                 if (token == null || from == null || !works) { WaTrace.Add(c, siteId, line, key, "document", "[ملف]", "no_line", "رد الملفات ماتبعتش: الرقم مش جاهز يبعت"); return; }
+                text = BotWord.ForStore(site, text);   // «المساعد (البوت)» (BotWord.cs)
                 mine = WhatsAppBot.Save(c, siteId, key, false, text, null, null, line);
             }
             try { await Wapilot.Send(token, from, chat, text, idem); }
