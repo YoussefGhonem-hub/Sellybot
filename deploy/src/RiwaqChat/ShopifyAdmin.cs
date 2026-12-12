@@ -83,14 +83,18 @@ namespace RiwaqChat
         public static string ApiVersion { get { return Web.Setting("ShopifyApiVersion", "2026-10"); } }
         // Shown to the store owner; read-only on purpose.
         public static readonly string[] Wanted = { "read_products", "read_inventory", "read_orders" };
+        // What Sellybot's own app for a store (ShopifyApp.cs) asks for on Shopify's authorize page: the same six the owner's own app is told to add
+        // (dashboard.html #scopeText without read_all_orders): products, stock, orders; cancel a refused order (OrderConfirm), order from the
+        // chat (ChatOrder), out for delivery (Delivery). Shopify may grant more (read_shipping, read_discounts...): that's fine.
+        public const string AppScopes = "read_products,read_inventory,read_orders,write_orders,write_draft_orders,read_fulfillments";
 
         static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         static ShopifyAdmin() { Http.DefaultRequestHeaders.UserAgent.ParseAdd("Sellybot/1.0"); }
 
-        public class Creds { public int StoreId; public string Shop, ClientId, Secret, Slug; }
+        public class Creds { public int StoreId; public string Shop, ClientId, Secret, Slug; public bool OAuth; }   // OAuth: Sellybot's own app for this store (ShopifyApp.cs)
 
         // https://<shop>; the "ShopifyTestBase" setting points every shop at a local fake Shopify (local tests only)
-        static string Base(Creds c) { var t = Web.Setting("ShopifyTestBase"); return string.IsNullOrEmpty(t) ? "https://" + c.Shop : t.TrimEnd('/'); }
+        internal static string Base(Creds c) { var t = Web.Setting("ShopifyTestBase"); return string.IsNullOrEmpty(t) ? "https://" + c.Shop : t.TrimEnd('/'); }
 
         // "riwaq", "riwaq.myshopify.com", "https://admin.shopify.com/store/riwaq/..." -> "riwaq.myshopify.com"
         static readonly Regex ShopRx = new Regex(@"^[a-z0-9][a-z0-9-]{0,60}\.myshopify\.com$", RegexOptions.Compiled);
@@ -111,7 +115,7 @@ namespace RiwaqChat
             if (s == null || string.IsNullOrEmpty(s.ShopifyClientId) || string.IsNullOrEmpty(s.ShopifyShop)) return null;
             var secret = Secrets.Unprotect(s.ShopifySecret);
             if (string.IsNullOrEmpty(secret)) return null;
-            return new Creds { StoreId = s.Id, Shop = s.ShopifyShop, ClientId = s.ShopifyClientId, Secret = secret, Slug = s.Slug };
+            return new Creds { StoreId = s.Id, Shop = s.ShopifyShop, ClientId = s.ShopifyClientId, Secret = secret, Slug = s.Slug, OAuth = s.ShopifyOAuth };
         }
 
         public static bool Has(string scopes, string scope)
@@ -125,11 +129,14 @@ namespace RiwaqChat
 
         public static void Forget(Creds c) { TokenInfo x; if (c != null) Tokens.TryRemove(c.Shop + "|" + c.ClientId, out x); }
 
-        public static async Task<TokenInfo> Token(Creds c, bool fresh = false)
+        // rejected: the token Shopify just refused (401); with Sellybot's own app it is refreshed, unless another request did it already
+        public static async Task<TokenInfo> Token(Creds c, bool fresh = false, string rejected = null)
         {
             string key = c.Shop + "|" + c.ClientId;
             TokenInfo t;
-            if (!fresh && Tokens.TryGetValue(key, out t) && t.Expires > DateTime.UtcNow.AddMinutes(5)) return t;
+            if (!fresh && rejected == null && Tokens.TryGetValue(key, out t) && t.Expires > DateTime.UtcNow.AddMinutes(5)) return t;
+            // Sellybot's own app: the token the owner's Install gave (1 hour), refreshed with its refresh token (ShopifyApp.Access)
+            if (c.OAuth) { t = await ShopifyApp.Access(c, rejected ?? (fresh ? "*" : null)); Tokens[key] = t; SaveScopes(c, t.Scopes); return t; }
 
             var form = new FormUrlEncodedContent(new Dictionary<string, string> {
                 { "grant_type", "client_credentials" }, { "client_id", c.ClientId }, { "client_secret", c.Secret } });
@@ -190,16 +197,17 @@ namespace RiwaqChat
 
         public static async Task<Gql> Query(Creds c, string query, object variables, CancellationToken ct)
         {
+            string refused = null;
             for (int attempt = 0; attempt < 4; attempt++)
             {
-                var tok = await Token(c);   // after a 401 the cached token is dropped, so this fetches a new one
+                var tok = await Token(c, false, refused);   // after a 401 the cached token is dropped, so this fetches a new one (Sellybot's own app: refreshes it)
                 var payload = JsonSerializer.Serialize(new { query, variables });
                 var req = new HttpRequestMessage(HttpMethod.Post, Base(c) + "/admin/api/" + ApiVersion + "/graphql.json")
                 { Content = new StringContent(payload, Encoding.UTF8, "application/json") };
                 req.Headers.Add("X-Shopify-Access-Token", tok.Token);
                 using (var resp = await Http.SendAsync(req, ct))
                 {
-                    if ((int)resp.StatusCode == 401) { Forget(c); if (attempt < 1) continue; throw new ShopifyException("Shopify رفضت المفتاح. اربط تاني من الداشبورد."); }
+                    if ((int)resp.StatusCode == 401) { Forget(c); if (c.OAuth) refused = tok.Token; if (attempt < 1) continue; throw new ShopifyException("Shopify رفضت المفتاح. اربط تاني من الداشبورد."); }
                     if ((int)resp.StatusCode == 429 || (int)resp.StatusCode >= 500) { await Task.Delay(1500 * (attempt + 1), ct); continue; }
                     string body = await resp.Content.ReadAsStringAsync();
                     if (!resp.IsSuccessStatusCode) throw new ShopifyException("Shopify رجّعت خطأ (" + (int)resp.StatusCode + ").");
@@ -537,6 +545,7 @@ namespace RiwaqChat
                 if (topic.StartsWith("INVENTORY") && !Has(scopes, "read_inventory")) continue;
                 if (await Subscribe(c, siteBase, topic)) ok++;
             }
+            if (c.OAuth) await Subscribe(c, siteBase, "APP_UNINSTALLED");   // Sellybot's own app removed in Shopify -> the link ends (ShopifyApp.Uninstalled)
             return ok;
         }
 
@@ -685,6 +694,7 @@ namespace RiwaqChat
                     byte[] got; try { got = Convert.FromBase64String(header); } catch { got = null; }
                     if (!Secrets.Same(expect, got)) { res.StatusCode = 401; return; }
                     string topic = (req.Headers["X-Shopify-Topic"] ?? "").ToLowerInvariant();
+                    if (topic == "app/uninstalled") { ShopifyApp.Uninstalled(c, s); res.StatusCode = 200; return; }   // Sellybot's own app removed in Shopify
                     if (topic == "orders/create") { ShopifyAdmin.OrderEvent(c, s, body); OrderConfirm.OnOrder(c, s, body); Carts.OnShopifyOrder(c, s, body); Crm.OnShopifyOrder(c, s, body); }
                     else if (topic == "checkouts/create" || topic == "checkouts/update") Carts.OnShopifyCheckout(c, s, body);
                     else if (topic == "fulfillment_events/create") Delivery.OnShopifyEvent(s, body);

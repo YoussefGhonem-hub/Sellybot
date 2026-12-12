@@ -3155,6 +3155,11 @@
           <p class="sub" style="margin:0"><a href="#" class="pf-more" data-pf-go="info">ℹ️ الربط بيعمل إيه؟ ←</a></p></div>
       </div>
 
+      <!-- Sellybot's own Shopify app, made by the admin for this store (ShopifyApp.cs, 2026-12-12): one Install in Shopify links everything -->
+      <div class="tip" id="shopApp" hidden style="margin:0 0 12px"><strong id="shopAppT">أبلكيشن Sellybot جاهز لمتجرك على Shopify</strong>
+        <div id="shopAppS"></div>
+        <a class="btn" id="shopAppBtn" target="_blank" rel="noopener" style="margin-top:10px;display:inline-flex">سطّب أبلكيشن Sellybot على شوبي فاي</a></div>
+
       <div id="shopOff">
         <div class="seg shop-seg" id="shopModes" role="tablist">
           <!-- the quick link first: a minute, one field; the full one after it, for a computer (the CRO review, 2026-12-03) -->
@@ -7921,6 +7926,15 @@
     renderExt();
     var sh = (me && me.shopify) || {}, on = !!sh.domain;
     $("shopOff").hidden = on; $("shopOn").hidden = !on;
+    // Sellybot's own app the admin made for this store (ShopifyApp.cs): the install button until it's linked through it
+    var app = sh.app, again = app && (app.state === "removed" || app.state === "expired");
+    $("shopApp").hidden = !(app && app.link && app.state !== "linked");
+    if (!$("shopApp").hidden) {
+      $("shopAppBtn").href = app.link;
+      $("shopAppT").textContent = app.state === "removed" ? "أبلكيشن Sellybot اتشال من متجرك على Shopify" : app.state === "expired" ? "الربط مع Shopify وقف" : "أبلكيشن Sellybot جاهز لمتجرك على Shopify";
+      $("shopAppS").textContent = again ? "دوس الزرار وسطّبه تاني في Shopify، والربط يرجع لوحده." : "جهّزناه مخصوص لمتجرك" + (app.shop ? " (" + app.shop + ")" : "") + ". دوس الزرار، وفي Shopify دوس Install، وخلاص: من غير مفاتيح ولا خطوات. بيدّيك الكمية بالظبط، و«الأوردر بتاعي فين؟»، وتأكيد الطلبات على واتساب.";
+      $("shopAppBtn").textContent = again ? "سطّبه تاني على شوبي فاي" : "سطّب أبلكيشن Sellybot على شوبي فاي";
+    }
     pfState();
     // summary on the "Shopify" source button
     var bad = on && /^⚠️/.test(sh.status || "");
@@ -7976,6 +7990,18 @@
       toast("اتربط متجرك على Shopify 🎉");
     }
   };
+  // back from Shopify: api/shopify-install.ashx / shopify-callback.ashx send the owner here with ?shopify=<result>[&shopifyMsg=<why>]#shopify
+  (function () {
+    var q = new URLSearchParams(location.search), k = q.get("shopify"); if (!k) return;
+    var text = k === "ok" ? "✅ متجرك على Shopify اتربط ربط كامل! المساعد بقى يعرف منتجاتك والكمية بالظبط."
+      : k === "warn" ? "✅ اتربط، بس: " + (q.get("shopifyMsg") || "")
+      : k === "locked" ? "ربط Shopify مش في باقتك. رقّي باقتك من «باقتي»."
+      : k === "both" ? "باقتك بتربط نظام متجر واحد بس، وفيه نظام تاني مربوط. ألغي ربطه الأول أو رقّي باقتك."
+      : q.get("shopifyMsg") || "حصلت مشكلة وإحنا بنربط. جرّب تاني.";
+    setMsg("shopMsg", text, k === "ok" || k === "warn");
+    if (k === "ok") toast("اتربط متجرك على Shopify 🎉");
+    if (history.replaceState) history.replaceState(null, "", location.pathname + "#shopify");
+  })();
   $("ordersToggle").onchange = async function () {
     var t = this, want = t.checked;
     if (want && locks.tracking) { t.checked = false; openLock("tracking"); return; }   // order tracking isn't in this plan

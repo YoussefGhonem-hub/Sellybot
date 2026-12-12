@@ -47,7 +47,8 @@ namespace RiwaqChat
                     // full connection (never the secret itself)
                     { "full", !string.IsNullOrEmpty(s.ShopifyClientId) }, { "shop", s.ShopifyShop ?? "" }, { "scopes", s.ShopifyScopes ?? "" },
                     { "orders", s.ShopifyOrders }, { "ordersAvailable", ShopifyAdmin.Has(s.ShopifyScopes, "read_orders") }, { "webhooks", s.ShopifyWebhooks },
-                    { "missing", ShopifyAdmin.Wanted.Where(w => !ShopifyAdmin.Has(s.ShopifyScopes, w)).ToArray() } } },
+                    { "missing", ShopifyAdmin.Wanted.Where(w => !ShopifyAdmin.Has(s.ShopifyScopes, w)).ToArray() },
+                    { "app", ShopifyApp.OwnerJson(s) } } },   // Sellybot's own app the admin prepared for this store: the install button (ShopifyApp.cs)
                 // Shopify / EasyOrders / WooCommerce orders: the invoice after «1» and «📦 اتشحن» (ExtInvoices.cs; saved by knowledge.ashx order-extras)
                 { "orderExtras", new Dictionary<string, object> { { "invoice", s.ExtInvOn }, { "ship", s.ExtShipOn } } },
                 { "orderConfirm", new Dictionary<string, object> {

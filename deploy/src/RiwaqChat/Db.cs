@@ -16,6 +16,9 @@ namespace RiwaqChat
         public string ShopifyShop, ShopifyClientId, ShopifySecret, ShopifyScopes;
         public bool ShopifyOrders;
         public int ShopifyWebhooks;
+        // Sellybot's own Shopify app for this store (ShopifyApp.cs): the one the admin prepared, and whether the live link goes through it
+        public bool ShopifyOAuth;
+        public string ShopifyAppShop, ShopifyAppClientId, ShopifyAppSecret, ShopifyInstallLink, ShopifyAppState;
         // WhatsApp through Wapilot: instance = Wapilot's instance_uniquename, token is encrypted (Secrets.Protect),
         // hook key = the secret part of the webhook URL the owner pastes into Wapilot
         public string WaInstance, WaToken, WaHookKey, WaNumber, WaStatus;
@@ -254,6 +257,9 @@ namespace RiwaqChat
                 ShopifyScopes = r["ShopifyScopes"] as string,
                 ShopifyOrders = r["ShopifyOrders"] is bool && (bool)r["ShopifyOrders"],
                 ShopifyWebhooks = r["ShopifyWebhooks"] is int ? (int)r["ShopifyWebhooks"] : 0,
+                ShopifyOAuth = r["ShopifyOAuth"] is bool && (bool)r["ShopifyOAuth"],
+                ShopifyAppShop = r["ShopifyAppShop"] as string, ShopifyAppClientId = r["ShopifyAppClientId"] as string, ShopifyAppSecret = r["ShopifyAppSecret"] as string,
+                ShopifyInstallLink = r["ShopifyInstallLink"] as string, ShopifyAppState = r["ShopifyAppState"] as string,
                 WaInstance = r["WaInstance"] as string,
                 WaToken = r["WaToken"] as string,
                 WaHookKey = r["WaHookKey"] as string,
@@ -1342,6 +1348,13 @@ IF COL_LENGTH('dbo.Stores', 'WooKey') IS NULL ALTER TABLE dbo.Stores ADD WooUrl 
   WooDnStatus NVARCHAR(60) NULL, WooHookKey NVARCHAR(64) NULL, WooHookAt DATETIME2 NULL, WooHookIds NVARCHAR(200) NULL, WooCurrency NVARCHAR(10) NULL;
 -- Shopify / EasyOrders / WooCommerce orders (2026-12-07, the user): the invoice's link after «1» (ExtInvoices.cs) and «📦 اتشحن» with the tracking number
 IF COL_LENGTH('dbo.Stores', 'ExtInvOn') IS NULL ALTER TABLE dbo.Stores ADD ExtInvOn BIT NOT NULL CONSTRAINT DF_Stores_ExtInvOn DEFAULT 1, ExtShipOn BIT NOT NULL CONSTRAINT DF_Stores_ExtShipOn DEFAULT 1;
+-- Sellybot's own Shopify app for one merchant (ShopifyApp.cs, 2026-12-12, the user): ShopifyApp* = the app the admin made in Sellybot's
+-- Dev Dashboard for this store (custom distribution), waiting for the owner's Install; ShopifyOAuth = the live link (ShopifyShop/ClientId/
+-- Secret) is through it, with an expiring offline token (ShopifyAccess, 1 hour) and its refresh token (90 days, rotates), both encrypted
+IF COL_LENGTH('dbo.Stores', 'ShopifyOAuth') IS NULL ALTER TABLE dbo.Stores ADD ShopifyOAuth BIT NOT NULL CONSTRAINT DF_Stores_ShopifyOAuth DEFAULT 0,
+  ShopifyAccess NVARCHAR(2000) NULL, ShopifyAccessExp DATETIME2 NULL, ShopifyRefresh NVARCHAR(2000) NULL, ShopifyRefreshExp DATETIME2 NULL,
+  ShopifyAppShop NVARCHAR(200) NULL, ShopifyAppClientId NVARCHAR(100) NULL, ShopifyAppSecret NVARCHAR(1000) NULL, ShopifyInstallLink NVARCHAR(500) NULL,
+  ShopifyAppState NVARCHAR(20) NULL, ShopifyAppAt DATETIME2 NULL;
 IF OBJECT_ID('dbo.WooConfirms') IS NULL
 BEGIN
   CREATE TABLE dbo.WooConfirms(

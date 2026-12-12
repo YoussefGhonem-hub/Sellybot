@@ -226,7 +226,8 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
         _Pane(name: 'usage', top: barH, onRefresh: reload, children: _usageTab(context, x)),
         _Pane(name: 'history', top: barH, onRefresh: reload, children: _historyTab(context, x)),
         _Pane(name: 'data', top: barH, onRefresh: reload, children: [
-          _EditForm(key: ObjectKey(d), store: s, usdRate: x.usdRate, onSaved: reload, onDelete: () => _delete(s)),
+          _EditForm(key: ObjectKey(d), store: s, usdRate: x.usdRate, onSaved: reload, onDelete: () => _delete(s),
+              extra: s.mOrNull('shopifyApp') == null ? null : _ShopAppBox(key: ObjectKey(s.m('shopifyApp')), store: s, onSaved: reload)),
         ]),
         _Pane(name: 'tickets', top: barH, onRefresh: reload, children: _ticketsTab(context, x)),
       ]),
@@ -786,7 +787,8 @@ class _EditForm extends StatefulWidget {
   final double usdRate;
   final Future<void> Function() onSaved;
   final VoidCallback onDelete;
-  const _EditForm({super.key, required this.store, required this.usdRate, required this.onSaved, required this.onDelete});
+  final Widget? extra;   // «🛍️ أبلكيشن شوبي فاي من حسابنا» (_ShopAppBox), between the data and the password
+  const _EditForm({super.key, required this.store, required this.usdRate, required this.onSaved, required this.onDelete, this.extra});
   @override
   State<_EditForm> createState() => _EditFormState();
 }
@@ -872,6 +874,7 @@ class _EditFormState extends State<_EditForm> {
           BusyButton('حفظ', expand: true, onPressed: _save),
         ]),
       ),
+      if (widget.extra != null) ...[const SizedBox(height: 12), widget.extra!],
       const SizedBox(height: 12),
       CardBox(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -895,6 +898,109 @@ class _EditFormState extends State<_EditForm> {
         ]),
       ),
     ]);
+  }
+}
+
+// ---------- «🛍️ أبلكيشن شوبي فاي من حسابنا» (admin.html shopAppBox, ShopifyApp.cs, 2026-12-12): an app named Sellybot made for this store in
+// Sellybot's Dev Dashboard (custom distribution). Its URLs and scopes to type there; its domain, Client ID, secret (never shown back) and
+// install link here (shopify-app-save); shopify-app-clear while it isn't the live link ----------
+const _shAppState = {'waiting': '⏳ مستني التاجر يسطّب', 'linked': '✅ متربط', 'expired': '⚠️ الربط وقف: التاجر يفتحه تاني من Shopify', 'removed': '✕ اتشال من Shopify'};
+
+class _ShopAppBox extends StatefulWidget {
+  final Json store;
+  final Future<void> Function() onSaved;
+  const _ShopAppBox({super.key, required this.store, required this.onSaved});
+  @override
+  State<_ShopAppBox> createState() => _ShopAppBoxState();
+}
+
+class _ShopAppBoxState extends State<_ShopAppBox> {
+  Json get a => widget.store.m('shopifyApp');
+  late final shop = TextEditingController(text: a.s('shop'));
+  late final client = TextEditingController(text: a.s('clientId'));
+  late final link = TextEditingController(text: a.s('link'));
+  final secret = TextEditingController();
+
+  @override
+  void dispose() {
+    for (final c in [shop, client, link, secret]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    await Api.I.sa('shopify-app-save', body: {
+      'id': widget.store.i('id'),
+      'shop': shop.text.trim(),
+      'clientId': client.text.trim(),
+      'secret': secret.text.trim(),
+      'link': link.text.trim(),
+    });
+    if (!mounted) return;
+    toast(context, 'اتحفظ أبلكيشن شوبي فاي ✓');
+    widget.onSaved();
+  }
+
+  Future<void> _clear() async {
+    final ok = await confirm(context,
+        title: 'تمسح أبلكيشن شوبي فاي بتاع «${widget.store.s('name')}»؟',
+        body: 'بياناته هتتمسح من هنا، ولينك التسطيب اللي مع التاجر مش هيربط تاني. الأبلكيشن نفسه امسحه من Dev Dashboard.',
+        ok: 'امسحه',
+        danger: true);
+    if (!ok || !mounted) return;
+    try {
+      await Api.I.sa('shopify-app-clear', body: {'id': widget.store.i('id')});
+      if (!mounted) return;
+      toast(context, 'اتمسح ✓');
+      widget.onSaved();
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
+  Widget _copyRow(String label, String v) => InfoRow(label,
+      child: InkWell(
+        onTap: () => copyText(context, v),
+        child: Text('${ltr(v)}  نسخ', textAlign: TextAlign.end, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+      ));
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Sb.of(context);
+    final st = a.s('state');
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Expanded(child: Text('🛍️ أبلكيشن شوبي فاي من حسابنا', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+          Pill(_shAppState[st] ?? 'مش متجهز', color: st == 'linked' ? c.ok : st == 'expired' || st == 'removed' ? c.err : c.muted),
+        ]),
+        const SizedBox(height: 6),
+        Text('اعمل أبلكيشن اسمه Sellybot للمتجر ده في Dev Dashboard بتاعنا (Custom distribution)، وحط في الـ Version الأرقام دي، وبعدين حط بياناته هنا وابعت لينك التسطيب للتاجر.',
+            style: _muted(context, 13)),
+        const SizedBox(height: 6),
+        _copyRow('App URL', a.s('appUrl')),
+        _copyRow('Redirect URL', a.s('redirectUrl')),
+        _copyRow('Scopes', a.s('scopes')),
+        const SizedBox(height: 8),
+        Field(shop, 'دومين متجره على Shopify', hint: 'my-shop.myshopify.com', keyboard: TextInputType.url, dir: TextDirection.ltr),
+        const SizedBox(height: 4),
+        Field(client, 'Client ID', dir: TextDirection.ltr),
+        const SizedBox(height: 4),
+        Field(secret, 'Client secret', hint: a.b('hasSecret') ? 'متحفظ، سيبه فاضي لو مش هتغيّره' : null, obscure: true, dir: TextDirection.ltr),
+        const SizedBox(height: 4),
+        Field(link, 'لينك التسطيب (Generate link)', hint: 'https://admin.shopify.com/...', keyboard: TextInputType.url, dir: TextDirection.ltr),
+        const SizedBox(height: 10),
+        BusyButton('حفظ', expand: true, onPressed: _save),
+        if (a.s('link').isNotEmpty || (st.isNotEmpty && st != 'linked')) ...[
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            if (a.s('link').isNotEmpty) SmallAction('📋 انسخ لينك التسطيب', onPressed: () => copyText(context, a.s('link'))),
+            if (st.isNotEmpty && st != 'linked') SmallAction('امسح الأبلكيشن', danger: true, onPressed: _clear),
+          ]),
+        ],
+      ]),
+    );
   }
 }
 

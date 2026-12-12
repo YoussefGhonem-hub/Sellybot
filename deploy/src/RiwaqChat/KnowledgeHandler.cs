@@ -278,18 +278,12 @@ namespace RiwaqChat
             catch (Exception ex) { Log.Error(ex); Web.Error(res, 502, "shopify_failed", "مقدرناش نوصل لـ Shopify دلوقتي. جرّب تاني كمان شوية."); return; }
 
             bool orders = ShopifyAdmin.Has(tok.Scopes, "read_orders") && PlanGate.Allows(c, s, "tracking");   // order tracking is on when the plan has it
-            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyShop=@sh, ShopifyClientId=@ci, ShopifySecret=@se, ShopifyScopes=@sc, ShopifyOrders=@o, ShopifyWebhooks=0 WHERE Id=@s",
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyShop=@sh, ShopifyClientId=@ci, ShopifySecret=@se, ShopifyScopes=@sc, ShopifyOrders=@o, ShopifyWebhooks=0,"
+                + " ShopifyOAuth=0, ShopifyAccess=NULL, ShopifyAccessExp=NULL, ShopifyRefresh=NULL, ShopifyRefreshExp=NULL, ShopifyAppState=CASE WHEN ShopifyAppState='linked' THEN 'waiting' ELSE ShopifyAppState END WHERE Id=@s",   // the owner's own app now, not Sellybot's (ShopifyApp.cs)
                 "@sh", shop, "@ci", clientId, "@se", Secrets.Protect(secret), "@sc", tok.Scopes, "@o", orders, "@s", s.Id)) cmd.ExecuteNonQuery();
             var saveErr = Shopify.Save(c, s.Id, r);
             if (saveErr != null) { Web.Error(res, 400, "too_much", saveErr); return; }
-            MerchantHello.Fire(s.Id, "shopify");   // «مبروك الربط» from Sellybot's number, once (MerchantHello.cs)
-
-            // instant updates: Shopify calls us when a product or its stock changes (needs our site to be reachable over https)
-            int hooks = await ShopifyAdmin.RegisterWebhooks(creds, siteBase, tok.Scopes);
-            bool ocHooked = s.OcOn && ShopifyAdmin.Has(tok.Scopes, "read_orders") && await ShopifyAdmin.RegisterOrderWebhook(creds, siteBase);   // re-connecting keeps order confirmation going
-            bool dnHooked = s.DnOn && ShopifyAdmin.Has(tok.Scopes, Delivery.Scope) && await ShopifyAdmin.RegisterDeliveryWebhook(creds, siteBase);   // ...and the delivery-day message
-            if (s.ExtShipOn && ShopifyAdmin.Has(tok.Scopes, "read_orders")) try { await ShopifyAdmin.RegisterShipWebhooks(creds, siteBase); } catch (Exception ex) { Log.Error(ex); }   // ...and «📦 اتشحن» (ExtShip)
-            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyWebhooks=@w, OcHooked=@oh, DnHooked=@dh WHERE Id=@s", "@w", hooks, "@oh", ocHooked, "@dh", dnHooked, "@s", s.Id)) cmd.ExecuteNonQuery();
+            int hooks = await ShopifyLinked(c, s, creds, tok.Scopes, siteBase);
 
             var missing = new List<string>();
             foreach (var w in ShopifyAdmin.Wanted) if (!ShopifyAdmin.Has(tok.Scopes, w)) missing.Add(w);
@@ -297,6 +291,21 @@ namespace RiwaqChat
                 { "shop", shop }, { "products", r.Products }, { "policies", r.Policies }, { "shopName", r.ShopName ?? "" },
                 { "orders", orders }, { "webhooks", hooks }, { "missing", missing } });
             return;
+        }
+
+        // After a full link (the owner's own app, or Sellybot's own app through ShopifyApp.cs): «مبروك الربط» once, and the webhooks.
+        // Returns how many product/stock topics are subscribed.
+        internal static async Task<int> ShopifyLinked(SqlConnection c, StoreInfo s, ShopifyAdmin.Creds creds, string scopes, string siteBase)
+        {
+            MerchantHello.Fire(s.Id, "shopify");   // «مبروك الربط» from Sellybot's number, once (MerchantHello.cs)
+
+            // instant updates: Shopify calls us when a product or its stock changes (needs our site to be reachable over https)
+            int hooks = await ShopifyAdmin.RegisterWebhooks(creds, siteBase, scopes);
+            bool ocHooked = s.OcOn && ShopifyAdmin.Has(scopes, "read_orders") && await ShopifyAdmin.RegisterOrderWebhook(creds, siteBase);   // re-connecting keeps order confirmation going
+            bool dnHooked = s.DnOn && ShopifyAdmin.Has(scopes, Delivery.Scope) && await ShopifyAdmin.RegisterDeliveryWebhook(creds, siteBase);   // ...and the delivery-day message
+            if (s.ExtShipOn && ShopifyAdmin.Has(scopes, "read_orders")) try { await ShopifyAdmin.RegisterShipWebhooks(creds, siteBase); } catch (Exception ex) { Log.Error(ex); }   // ...and «📦 اتشحن» (ExtShip)
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyWebhooks=@w, OcHooked=@oh, DnHooked=@dh WHERE Id=@s", "@w", hooks, "@oh", ocHooked, "@dh", dnHooked, "@s", s.Id)) cmd.ExecuteNonQuery();
+            return hooks;
         }
 
         static bool IsShopifyItem(SqlConnection c, int storeId, int id)

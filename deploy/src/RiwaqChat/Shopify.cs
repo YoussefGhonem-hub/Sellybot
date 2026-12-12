@@ -409,7 +409,9 @@ namespace RiwaqChat
         public static void Disconnect(SqlConnection c, int storeId)
         {
             using (var cmd = Db.Cmd(c, "DELETE FROM dbo.KnowledgeItems WHERE StoreId=@s AND SourceType=@t", "@s", storeId, "@t", SourceType)) cmd.ExecuteNonQuery();
-            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyDomain=NULL, ShopifySyncedAt=NULL, ShopifyStatus=NULL, ShopifyShop=NULL, ShopifyClientId=NULL, ShopifySecret=NULL, ShopifyScopes=NULL, ShopifyOrders=0, ShopifyWebhooks=0, OcOn=0, OcHooked=0, DnOn=0, DnHooked=0, CrmHooked=0, CrmShopAt=NULL, CrmTryAt=NULL WHERE Id=@s", "@s", storeId)) cmd.ExecuteNonQuery();
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET ShopifyDomain=NULL, ShopifySyncedAt=NULL, ShopifyStatus=NULL, ShopifyShop=NULL, ShopifyClientId=NULL, ShopifySecret=NULL, ShopifyScopes=NULL, ShopifyOrders=0, ShopifyWebhooks=0, OcOn=0, OcHooked=0, DnOn=0, DnHooked=0, CrmHooked=0, CrmShopAt=NULL, CrmTryAt=NULL,"
+                + " ShopifyOAuth=0, ShopifyAccess=NULL, ShopifyAccessExp=NULL, ShopifyRefresh=NULL, ShopifyRefreshExp=NULL,"
+                + " ShopifyAppState=CASE WHEN ShopifyAppClientId IS NOT NULL AND ShopifyAppState='linked' THEN 'waiting' ELSE ShopifyAppState END WHERE Id=@s", "@s", storeId)) cmd.ExecuteNonQuery();   // Sellybot's own app (ShopifyApp.cs): its tokens go, the prepared app stays for the next Install
             Db.BumpVersion(c, storeId);
         }
 

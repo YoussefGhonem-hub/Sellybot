@@ -1093,6 +1093,8 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                         case "app-gift": if (post) AppGift.Save(c, b, res); else Web.Json(res, 200, AppGift.Admin(c)); return;   // «🎁 كود هدية الأبلكيشن» (AppGift.cs)
                         case "stores": Web.Json(res, 200, Stores(c)); return;
                         case "store": StoreDetail(c, req, res); return;
+                        case "shopify-app-save": if (!post) break; ShopifyApp.AdminSave(c, b, res, WaAccount.Origin(req)); return;   // «أبلكيشن شوبي فاي من حسابنا» (ShopifyApp.cs)
+                        case "shopify-app-clear": if (!post) break; ShopifyApp.AdminClear(c, b, res, WaAccount.Origin(req)); return;
                         case "store-create": if (!post) break; StoreCreate(c, b, res); return;
                         case "store-update": if (!post) break; StoreUpdate(c, b, res); return;
                         case "store-pause": if (!post) break; Pause.Admin(c, b, res); return;   // «⏸️ إيقاف مؤقت» in the store's box
@@ -1491,6 +1493,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             // a store with no plan (on trial) has no "next" in StorePlan: indexing it threw and the admin's store page answered 500
             object nextPlan = null; if (si != null) Billing.StorePlan(si).TryGetValue("next", out nextPlan);
             store["next"] = nextPlan;
+            if (si != null) store["shopifyApp"] = ShopifyApp.AdminJson(si, WaAccount.Origin(req));   // «أبلكيشن شوبي فاي من حسابنا» (ShopifyApp.cs)
             var lk = si == null ? null : Billing.LockOf(c, si.Id);
             Web.Json(res, 200, new Dictionary<string, object> { { "store", store }, { "subscriptions", subs }, { "usage", months }, { "trialUsage", trialJson }, { "tickets", tickets }, { "changes", changes },
                 { "priceLock", lk == null ? null : Billing.LockJson(c, lk, Billing.Plan(c, lk.PlanId)) }, { "referral", Referral.AdminJson(c, id) } });

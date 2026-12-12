@@ -150,6 +150,7 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
         title: 'اربط متجرك على Shopify',
         children: [
           const PfMore(),
+          ?_app(context),
           if (blocked.isNotEmpty)
             ...blocked
           else if (!linked)
@@ -160,6 +161,32 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
         ],
       ),
     ];
+  }
+
+  /// Sellybot's own Shopify app the admin made for this store (ShopifyApp.cs, the web's #shopApp): one Install in Shopify links
+  /// everything, from the phone too; shown until the store is linked through it
+  Widget? _app(BuildContext context) {
+    final app = sh.mOrNull('app');
+    if (app == null || app.s('link').isEmpty || app.s('state') == 'linked') return null;
+    final s = Sb.of(context);
+    final st = app.s('state'), again = st == 'removed' || st == 'expired';
+    return CardBox(
+      key: const ValueKey('shopify-app'),
+      color: s.brand.withValues(alpha: .06),
+      border: s.brand.withValues(alpha: .35),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(st == 'removed' ? 'أبلكيشن Sellybot اتشال من متجرك على Shopify' : st == 'expired' ? 'الربط مع Shopify وقف' : 'أبلكيشن Sellybot جاهز لمتجرك على Shopify',
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+        const SizedBox(height: 4),
+        Text(
+            again
+                ? 'دوس الزرار وسطّبه تاني في Shopify، والربط يرجع لوحده.'
+                : 'جهّزناه مخصوص لمتجرك${app.s('shop').isNotEmpty ? ' (${app.s('shop')})' : ''}. دوس الزرار، وفي Shopify دوس Install، وخلاص: من غير مفاتيح ولا خطوات. بيدّيك الكمية بالظبط، و«الأوردر بتاعي فين؟»، وتأكيد الطلبات على واتساب.',
+            style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.55)),
+        const SizedBox(height: 10),
+        FilledButton(onPressed: () => openUrl(context, app.s('link')), child: Text(again ? 'سطّبه تاني على شوبي فاي' : 'سطّب أبلكيشن Sellybot على شوبي فاي')),
+      ]),
+    );
   }
 
   /// «ℹ️ معلومات»: what the link does, why the full link, the messages / shipping / tracking, the data pulled; every card an
