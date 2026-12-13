@@ -204,6 +204,15 @@
   .dlg h3{margin:0}
   .sn-row{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
   .sn-row div{flex:1;min-width:0}.sn-row small{display:block;color:var(--muted);font-size:12.5px;white-space:pre-wrap}
+  /* «⚡ الردود الجاهزة»: 10 a page (the dashboard's ‹ السابق 1 2 … التالي ›) */
+  .sn-pg{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+  .sn-pg[hidden]{display:none}
+  .sn-pg span{color:var(--muted);font-size:12.5px}.sn-pg div{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+  .sn-pg button{min-width:34px;height:34px;padding:0 9px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer}
+  .sn-pg button.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+  .sn-pg button:disabled{opacity:.4;cursor:default}
+  .sn-pg i{font-style:normal;color:var(--muted);padding:0 2px}
+  @media (max-width:560px){.sn-pg{justify-content:center}.sn-pg span{width:100%;text-align:center}}
   .closed{max-width:440px;margin:60px auto;padding:24px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:18px}
 
   @media (max-width:760px){
@@ -310,6 +319,7 @@
     <h3>⚡ الردود الجاهزة</h3>
     <p style="margin:0;color:var(--muted);font-size:13.5px">ردود بتكتبها مرة، وتبعتها بسرعة: اكتب / في خانة الرد واختار.</p>
     <div id="snList" style="display:grid;gap:8px;max-height:40vh;overflow-y:auto"></div>
+    <nav class="sn-pg" id="snPg" aria-label="صفحات الردود" hidden></nav>
     <input type="hidden" id="snId">
     <input type="text" id="snTitle" maxlength="40" placeholder="اسم الرد (مثلًا: الشحن)">
     <textarea id="snBody" rows="3" maxlength="1000" placeholder="الكلام اللي هيتبعت"></textarea>
@@ -733,22 +743,58 @@
     bs.forEach(function (b, i) { b.classList.toggle("on", i === snipAt); }); if (bs[snipAt]) bs[snipAt].scrollIntoView({ block: "nearest" });
   }
   async function openSnips() {
-    $("menu").hidden = true; snippets = null; await snips(); renderSnips(); edit(null); $("snipDlg").showModal();
+    $("menu").hidden = true; snippets = null; snPage = 1; await snips(); renderSnips(); edit(null); $("snipDlg").showModal();
   }
+  // 10 a page (the user, 2026-12-13): ‹ السابق 1 2 … التالي › under the list; a page past the end (after «امسح») moves back to the last one
+  var snPage = 1, SN_PER = 10;
   function renderSnips() {
-    var l = $("snList"); l.textContent = "";
+    var l = $("snList"), pages = Math.max(1, Math.ceil(snippets.length / SN_PER)); l.textContent = "";
+    snPage = Math.max(1, Math.min(snPage, pages));
     if (!snippets.length) l.appendChild(el("p", "", "لسه مفيش ردود. اكتب واحد تحت."));
-    snippets.forEach(function (s) {
+    snPager(pages);
+    snippets.slice((snPage - 1) * SN_PER, snPage * SN_PER).forEach(function (s) {
       var r = el("div", "sn-row"), d = el("div"); d.appendChild(el("b", "", s.title)); d.appendChild(el("small", "", s.body)); r.appendChild(d);
       var e1 = el("button", "btn ghost sm", "تعديل"); e1.type = "button"; e1.onclick = function () { edit(s); };
       var e2 = el("button", "btn ghost sm", "امسح"); e2.type = "button";
-      e2.onclick = async function () { if (!(await sbConfirm("", { title: "نمسح «" + s.title + "»؟", ok: "امسحه", no: "سيبه", danger: true }))) return; await api(API + "snippet-delete", { json: { id: s.id } }); snippets = null; await snips(); renderSnips(); };
+      e2.onclick = async function () {
+        var ask = sbConfirm("", { title: "نمسح «" + s.title + "»؟", ok: "امسحه", no: "سيبه", danger: true }), box = document.body.lastElementChild;
+        if (box && box.classList.contains("sbd")) $("snipDlg").appendChild(box);   // inside the open dialog, or the question sits under it and can't be pressed
+        if (!(await ask)) return; await api(API + "snippet-delete", { json: { id: s.id } }); snippets = null; await snips(); renderSnips(); };
       r.appendChild(e1); r.appendChild(e2); l.appendChild(r);
     });
   }
+  // the first page, the last, and one on each side of this one
+  function snPager(pages) {
+    var nav = $("snPg"), n = snippets.length, p = snPage;
+    nav.hidden = n <= SN_PER; nav.textContent = "";
+    if (nav.hidden) return;
+    var from = (p - 1) * SN_PER + 1, to = Math.min(n, p * SN_PER), btns = el("div"), last = 0;
+    function btn(text, to, on, label) {
+      var b = el("button", on ? "on" : "", text); b.type = "button"; b.disabled = to < 1 || to > pages; if (label) b.setAttribute("aria-label", label);
+      if (on) b.setAttribute("aria-current", "page");
+      b.onclick = function () { if (to === snPage || b.disabled) return; snPage = to; renderSnips(); $("snList").scrollTop = 0; };
+      btns.appendChild(b);
+    }
+    btn("› السابق", p - 1, false, "الصفحة اللي قبلها");
+    for (var i = 1; i <= pages; i++) {
+      if (i !== 1 && i !== pages && Math.abs(i - p) > 1) continue;
+      if (last && i - last > 1) btns.appendChild(el("i", "", "…"));
+      btn(nf(i), i, i === p, "صفحة " + nf(i)); last = i;
+    }
+    btn("التالي ‹", p + 1, false, "الصفحة اللي بعدها");
+    nav.appendChild(el("span", "", nf(from) + "–" + nf(to) + " من " + nf(n) + " رد"));
+    nav.appendChild(btns);
+  }
   function edit(s) { $("snId").value = s ? s.id : ""; $("snTitle").value = s ? s.title : ""; $("snBody").value = s ? s.body : ""; }
   $("snSave").onclick = async function () {
-    try { await api(API + "snippet-save", { json: { id: +$("snId").value || 0, title: $("snTitle").value, body: $("snBody").value } }); snippets = null; await snips(); renderSnips(); edit(null); toast("اتحفظ ✓"); }
+    var id = +$("snId").value || 0, title = $("snTitle").value.trim();
+    try {
+      await api(API + "snippet-save", { json: { id: id, title: $("snTitle").value, body: $("snBody").value } }); snippets = null; await snips();
+      // the list goes by name: open the page the saved reply landed on
+      var at = snippets.findIndex(function (x) { return id ? x.id === id : x.title === title; });
+      if (at >= 0) snPage = Math.floor(at / SN_PER) + 1;
+      renderSnips(); edit(null); toast("اتحفظ ✓");
+    }
     catch (e) { toast(e.message, true); }
   };
   $("snClose").onclick = function () { $("snipDlg").close(); };
