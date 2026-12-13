@@ -16,7 +16,7 @@ namespace RiwaqChat
 {
     public static class ShopPlaces
     {
-        public const int Max = 20;
+        public const int Max = 20, TablePer = 10;
         public class Place { public int Id, Sort; public string Kind, Ref, Name; public bool Gone; }
 
         static List<T> Rows<T>(SqlConnection c, SqlTransaction tx, Func<SqlDataReader, T> f, string sql, params object[] a) { var l = new List<T>(); using (var cmd = Db.Cmd(c, sql, a)) { cmd.Transaction = tx; using (var r = cmd.ExecuteReader()) while (r.Read()) l.Add(f(r)); } return l; }
@@ -251,15 +251,15 @@ namespace RiwaqChat
             var l = All(c, sh.StoreId); return new Dictionary<string, object> { { "places", PlacesJson(l) }, { "vars", VarsJson(p, AtOf(c, sh.StoreId, p.Vars.Select(v => v.Id))) } };
         }
 
-        // the table: 40 products a page, each size with what every place has
+        // the table: 10 products a page (the user, 2026-12-13), each size with what every place has; a page past the end moves back to the last
         public static object Table(SqlConnection c, Shop sh, HttpRequest req)
         {
             Sync(c, sh, true);
             var d = ShopCache.Get(c, sh); string q = (req.QueryString["q"] ?? "").Trim(); int page; int.TryParse(req.QueryString["page"], out page); page = Math.Max(0, page);
             IEnumerable<ShopProd> l = d.Products.Where(p => p.Track);
             if (q.Length > 0) { var f = new HashSet<int>(d.Find(q.Length > 80 ? q.Substring(0, 80) : q, 300, true).Select(p => p.Id)); l = l.Where(p => f.Contains(p.Id) || string.Equals(p.Sku, q, StringComparison.OrdinalIgnoreCase) || p.Vars.Any(v => string.Equals(v.Sku, q, StringComparison.OrdinalIgnoreCase))); }
-            var all = l.ToList(); var pageL = all.Skip(page * 40).Take(40).ToList(); var at = AtOf(c, sh.StoreId, pageL.SelectMany(p => p.Vars.Select(v => v.Id)));
-            return new Dictionary<string, object> { { "places", PlacesJson(All(c, sh.StoreId)) }, { "total", all.Count }, { "page", page }, { "size", 40 }, { "list", pageL.Select(p => new Dictionary<string, object> { { "id", p.Id }, { "name", p.Name }, { "img", p.Pics.Count > 0 ? ShopImages.Url(p.Pics[0].Path, true) : "" }, { "vars", VarsJson(p, at) } }).ToArray() } };
+            var all = l.ToList(); if (page > 0 && page * TablePer >= all.Count) page = Math.Max(0, (all.Count - 1) / TablePer); var pageL = all.Skip(page * TablePer).Take(TablePer).ToList(); var at = AtOf(c, sh.StoreId, pageL.SelectMany(p => p.Vars.Select(v => v.Id)));
+            return new Dictionary<string, object> { { "places", PlacesJson(All(c, sh.StoreId)) }, { "total", all.Count }, { "page", page }, { "size", TablePer }, { "list", pageL.Select(p => new Dictionary<string, object> { { "id", p.Id }, { "name", p.Name }, { "img", p.Pics.Count > 0 ? ShopImages.Url(p.Pics[0].Path, true) : "" }, { "vars", VarsJson(p, at) } }).ToArray() } };
         }
 
         // the cart's sum: a branch the customer picks up from has to hold what the order takes from the shelf
