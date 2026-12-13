@@ -1651,7 +1651,7 @@
     $("pwWarn").hidden = !defaultPw;
     $("meName").textContent = name; $("meAv").textContent = initial(name);
     var want = (location.hash || "#home").slice(1);
-    go(["home", "money", "stores", "mphones", "mact", "cro", "calls", "mnote", "plans", "reqs", "subs", "support", "wa", "meta", "tg", "sc", "council", "shops", "posts", "settings", "pdfs"].indexOf(want) >= 0 ? want : "home");
+    go(["home", "money", "stores", "mphones", "mact", "cro", "calls", "mrev", "mnote", "plans", "reqs", "subs", "support", "wa", "meta", "tg", "sc", "council", "shops", "posts", "settings", "pdfs"].indexOf(want) >= 0 ? want : "home");
     api("requests", null, "&status=pending").then(function (d) { rqBadge(d.pending); }).catch(function () {});
     bellLoad();
     api("reviews", null, "&status=new").then(function (d) { mrBadge((d.counts || {})["new"]); }).catch(function () {});   // «⭐ آراء التجار» waiting
