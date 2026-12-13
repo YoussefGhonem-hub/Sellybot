@@ -176,6 +176,7 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
     return [
       PfInfo([
         pfBenefits('easyorders'),
+        _compare(context),
         PfAcc(
           key: const ValueKey('pf-what'),
           icon: '🔗',
@@ -232,7 +233,6 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
           ],
         ),
         ...pfInfoMore(context, 'easyorders'),   // the messages, the shipping companies, «طلبي فين؟»
-        _compare(context),
         if (on) const SyncedParts(type: 'easyorders', title: '🟢 الداتا اللي اتسحبت من EasyOrders'),
       ]),
     ];
@@ -396,23 +396,10 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
         name: 'EasyOrders',
         color: Sb.of(context).brand,
         sub: 'بصراحة: EasyOrders بتدّينا بيانات أقل من Shopify، فشوية حاجات مش هتبقى متاحة. اعرفهم من الأول.',
-        rows: const [
-          ('📦', 'المنتجات والأسعار والخصومات', true, '', '', ''),
-          ('🎨', 'المقاسات والألوان والمخزون', true, '', '', ''),
-          ('🔄', 'التحديث لوحده', true, 'بعد كل طلب، وكل 6 ساعات', '', ''),
-          ('🚚', '«طلبي فين؟» وحالة الأوردر', true, '', '', 'tracking'),
-          ('📲', 'تأكيد الطلبات على واتساب', true, 'والحالة بتتغيّر في EasyOrders لوحدها', '', ''),
-          ('🏷️', 'اسم شركة الشحن ورقم ولينك التتبع', false, 'المساعد بيقول الحالة بس، زي «خرج مع شركة الشحن»', '', 'tracking'),
-          ('📅', 'ميعاد التوصيل المتوقع', false, 'اكتب مدة التوصيل في معلومات الشحن', 'لو شركة الشحن بتدّيه', ''),
-          ('📜', 'سياسة الشحن والاسترجاع', false, 'اكتبها في معلومات الشحن', 'بتتسحب من متجرك', ''),
-          ('🛒', 'الطلب من جوه الشات', false, 'المساعد بيبعت لينك المنتج والزبون يطلب من متجرك', '', 'chatorders'),
-          ('🧾', 'الفاتورة للزبون بعد ما يأكد', true, '', '', ''),
-          ('📦', 'رسالة «اتشحن» برقم التتبع', true, 'لما تربط شركة الشحن', 'لما الأوردر يتعمله Fulfilled', ''),
-          ('✏️', 'تعديل المنتجات من Sellybot', false, 'بتعدّل من لوحة EasyOrders، وهنا بتتفرج', '', ''),
-          ('🧺', 'استرجاع السلة المتروكة', false, 'EasyOrders مابتدّيناش السلات', '', 'carts'),
-        ],
+        rows: shEoCmpRows,
         why: '💡 ليه EasyOrders أقل؟ الفرق مش من عندنا. EasyOrders بتدّي البرامج اللي بتتربط بيها، زي Sellybot، بيانات أقل من Shopify: مفيهاش اسم شركة الشحن، ولا رقم التتبع، ولا ميعاد التوصيل، ولا سياسات المتجر، ومفيهاش طريقة نعمل بيها أوردر جديد من الشات، ولا السلات المتروكة. ولو EasyOrders ضافت أي حاجة منهم، هنضيفها عندك على طول.',
         more: [
+          const Text(shEoCmpFoot, style: TextStyle(fontSize: 13, height: 1.55)),
           const Text('✍️ كمّل الناقص في دقيقة: اكتب أسعار الشحن لكل محافظة، ومدة التوصيل، وشركة الشحن، وسياسة الاسترجاع، والمساعد هيرد بيهم على طول. جهزنالك قالب تملاه.', style: TextStyle(fontSize: 13.5, height: 1.55)),
           Align(alignment: AlignmentDirectional.centerStart, child: OutlinedButton(onPressed: () => goTo(context, '/m/data/0?tpl=ship'), child: const Text('✍️ اكتب معلومات الشحن'))),
         ],

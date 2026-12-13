@@ -802,12 +802,37 @@ class PfNeedBox extends StatelessWidget {
 /// one row of the comparison: [icon, feature, the store system has it, its note, Shopify's note, the plan feature it needs ('' = none)]
 typedef PfCmpRow = (String icon, String feature, bool has, String note, String shNote, String feat);
 
+/// the full Shopify / EasyOrders table (the web's EO_CMP): a group = icon 'g'; feat = a plan feature, or 'ship' (the carriers)
+const shEoCmpRows = <PfCmpRow>[
+  ('g', 'المساعد ومتجرك', true, '', '', ''),
+  ('📦', 'رد بالمنتجات والأسعار والمقاسات والمخزون', true, '', '', ''),
+  ('📜', 'قراءة سياسات الشحن والاسترجاع', false, 'اكتبها في «علّم مساعدك»', 'بتتقرا من متجرك', ''),
+  ('🔄', 'تحديث الداتا', true, 'بعد كل أوردر وكل 6 ساعات', 'في ثواني', ''),
+  ('💬', 'تركيب الشات على المتجر', true, 'كود بتلزقه', 'بضغطة', ''),
+  ('g', 'الأوردرات والرسايل', true, '', '', ''),
+  ('📍', '«أوردري فين؟»', true, 'الحالة بس', 'الحالة وشركة الشحن ولينك التتبع', 'tracking'),
+  ('📲', 'تأكيد الطلب على واتساب ومتابعة اللي ماردّش', true, '', '', ''),
+  ('🧾', 'فاتورة للزبون بعد ما يأكد', true, '', '', ''),
+  ('📦', 'رسالة «اتشحن» برقم التتبع', true, 'لما تربط شركة شحن', 'لما الأوردر يتعمله Fulfilled', ''),
+  ('📅', 'رسالة يوم التوصيل', true, '', '', 'delivery'),
+  ('🚚', 'متابعة الشحن: فشل التسليم والمرتجع وحجم الشحنة', true, '', '', 'ship'),
+  ('🛒', 'الطلب من جوه الشات', false, 'المساعد بيبعت لينك المنتج', '', 'chatorders'),
+  ('g', 'الزباين والأرقام', true, '', '', ''),
+  ('🔔', '«بلّغني لما يرجع»', true, '', '', 'restock'),
+  ('🧺', 'استرجاع السلة المتروكة', false, 'EasyOrders مابتدّيناش السلات', '', 'carts'),
+  ('👥', '«زبايني» بيتملي لوحده', true, 'من يوم الربط', 'آخر 60 يوم وكل جديد', ''),
+  ('✏️', 'تاب «المنتجات»', true, 'عرض بس', 'عرض وتعديل', ''),
+  ('📊', 'تاب «التحليلات»', true, '', '', 'stats'),
+];
+
+const shEoCmpFoot = '📌 رسايل الزبون محتاجة رقم واتساب متجرك يكون مربوط، ومميزات Shopify محتاجة أبلكيشن Sellybot متسطّب على متجرك. والجدول بيعرض اللي في باقتك.';
+
 /// «هتاخد إيه من [name]، وإيه اللي في Shopify بس؟»: the score bars, the rows the plan has, why some are missing, and [more] under it
 Widget pfCompare(BuildContext context,
-    {required String name, required String sub, required Color color, required List<PfCmpRow> rows, required String why, List<Widget> more = const []}) {
+    {required String name, required String sub, required Color color, required List<PfCmpRow> rows, required String why, List<Widget> more = const [], String? title, bool shFirst = false}) {
   final s = Sb.of(context);
-  final shown = rows.where((r) => r.$6.isEmpty || Me.I.can(r.$6)).toList();
-  final has = shown.where((r) => r.$3).length, all = shown.length;
+  final shown = rows.where((r) => r.$1 == 'g' || r.$6.isEmpty || (r.$6 == 'ship' ? shipTab() : Me.I.can(r.$6))).toList();
+  final has = shown.where((r) => r.$1 != 'g' && r.$3).length, all = shown.where((r) => r.$1 != 'g').length;
   Widget bar(String label, int n, Color c) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5))),
@@ -824,22 +849,34 @@ Widget pfCompare(BuildContext context,
   return PfAcc(
     key: const ValueKey('pf-cmp'),
     icon: '⚖️',
-    title: 'هتاخد إيه من $name، وإيه اللي في Shopify بس؟',
+    title: title ?? 'هتاخد إيه من $name، وإيه اللي في Shopify بس؟',
     sub: sub,
     children: [
+      if (shFirst) bar('Shopify', all, s.ok),
       bar(name, has, color),
-      bar('Shopify', all, s.ok),
+      if (!shFirst) bar('Shopify', all, s.ok),
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final r in shown)
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(border: Border(top: BorderSide(color: s.line))),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${r.$1} ${r.$2}', style: const TextStyle(fontWeight: FontWeight.w600)),
-              Text('$name: ${r.$3 ? '✓ متاح' : '✕ مش متاح'}${r.$4.isNotEmpty ? ' · ${r.$4}' : ''}', style: TextStyle(color: r.$3 ? s.ok : s.err, fontSize: 13, height: 1.45)),
-              Text('Shopify: ✓ متاح${r.$5.isNotEmpty ? ' · ${r.$5}' : ''}', style: TextStyle(color: s.ok, fontSize: 13, height: 1.45)),
-            ]),
-          ),
+          if (r.$1 == 'g')
+            Container(
+              margin: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(10)),
+              child: Text(r.$2, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: s.brand)),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: s.line))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${r.$1} ${r.$2}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                for (final line in [
+                  Text('$name: ${r.$3 ? '✓ متاح' : '✕ مش متاح'}${r.$4.isNotEmpty ? ' · ${r.$4}' : ''}', style: TextStyle(color: r.$3 ? s.ok : s.err, fontSize: 13, height: 1.45)),
+                  Text('Shopify: ✓ متاح${r.$5.isNotEmpty ? ' · ${r.$5}' : ''}', style: TextStyle(color: s.ok, fontSize: 13, height: 1.45)),
+                ].asMap().entries.toList()..sort((a, b) => shFirst ? b.key - a.key : a.key - b.key))
+                  line.value,
+              ]),
+            ),
       ]),
       Text(why, style: TextStyle(color: s.muted, fontSize: 13, height: 1.55)),
       ...more,
