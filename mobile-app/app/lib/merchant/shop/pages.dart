@@ -2,9 +2,11 @@
 // The setup step «راجع صفحة الاستبدال والاسترجاع» is done once the returns page is saved (ShopOwner.SavePage sets returnsSeen).
 //   state.pages: [{id, slug, kind, title, titleEn, body, bodyEn, hidden, inMenu, inFooter}]
 //   POST {a: page-save {id, title, titleEn, body, bodyEn, hidden, inMenu, inFooter} | page-del {id}} → {state}
+//   10 a page (PagedList, the web's pager; the user, 2026-12-13); a saved page keeps the page it's on
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
+import '../catalog/paged_list.dart';
 import 'common.dart';
 
 class PagesScreen extends StatelessWidget {
@@ -20,8 +22,12 @@ class PagesScreen extends StatelessWidget {
             final seen = st.m('settings').b('returnsSeen');
             return Items([
               const Hint('القانون بيطلب صفحات الاستبدال والخصوصية والشروط، فجهّزناهالك. راجعها وعدّلها على شغلك.'),
-              for (final p in st.ls('pages'))
-                CardBox(
+              PagedList(
+                items: st.ls('pages'),
+                gap: 12,
+                newFirst: false,
+                say: (n) => '${fmt(n)} صفحة',
+                row: (context, p) => CardBox(
                   onTap: () => openPage(context, _PageEdit(page: p)),
                   child: Opacity(
                     opacity: p.b('hidden') ? .55 : 1,
@@ -38,6 +44,7 @@ class PagesScreen extends StatelessWidget {
                     ]),
                   ),
                 ),
+              ),
             ]);
           },
         ),
