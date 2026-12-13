@@ -332,12 +332,23 @@ IF OBJECT_ID('dbo.ShopDomainDrops') IS NULL
 
         // ---------- the super admin (api/shop-domains-admin.ashx) ----------
         static string Last4(string v) { return string.IsNullOrEmpty(v) ? "" : v.Length <= 4 ? v : v.Substring(v.Length - 4); }
-        public static Dictionary<string, object> AdminJson(SqlConnection c)
+        // (2026-12-13, the user: every list 10 a page) the merchants' domains grow with the stores: ?page=&q= on every call (POSTs too), 10 a
+        // page; q = the domain, the store's name or link. «all» = every domain (the search aside), «total» = the ones found.
+        public const int AdminPerPage = 10;
+        public static Dictionary<string, object> AdminJson(SqlConnection c, string q = "", int page = 1)
         {
             var tok = Open_(c, "ShopCfToken"); var zone = Open_(c, "ShopCfZone"); var list = new List<object>();
-            if (Shops.Ready) using (var cmd = Db.Cmd(c, "SELECT d.Host, d.Apex, d.Main, d.Status, d.CheckedAt, d.Info, s.Slug, s.Name FROM dbo.ShopDomains d JOIN dbo.Shops s ON s.StoreId=d.StoreId ORDER BY d.CreatedAt DESC")) using (var r = cmd.ExecuteReader())
+            q = (q ?? "").Trim(); if (q.Length > 80) q = q.Substring(0, 80);
+            string like = "%" + q.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]") + "%";
+            string search = q.Length == 0 ? "1=1" : "(d.Host LIKE @q OR d.Main LIKE @q OR s.Slug LIKE @q OR s.Name LIKE @q)";
+            int all = 0, total = 0;
+            if (Shops.Ready) using (var cmd = Db.Cmd(c, "SELECT COUNT(*), ISNULL(SUM(CASE WHEN " + search + " THEN 1 ELSE 0 END), 0) FROM dbo.ShopDomains d JOIN dbo.Shops s ON s.StoreId=d.StoreId", "@q", like)) using (var r = cmd.ExecuteReader()) { r.Read(); all = r.GetInt32(0); total = r.GetInt32(1); }
+            int pages = Math.Max(1, (total + AdminPerPage - 1) / AdminPerPage); page = Math.Max(1, Math.Min(page, pages));
+            if (Shops.Ready) using (var cmd = Db.Cmd(c, "SELECT d.Host, d.Apex, d.Main, d.Status, d.CheckedAt, d.Info, s.Slug, s.Name FROM dbo.ShopDomains d JOIN dbo.Shops s ON s.StoreId=d.StoreId WHERE " + search + " ORDER BY d.CreatedAt DESC, d.StoreId DESC OFFSET @o ROWS FETCH NEXT @n ROWS ONLY",
+                "@q", like, "@o", (page - 1) * AdminPerPage, "@n", AdminPerPage)) using (var r = cmd.ExecuteReader())
                 while (r.Read()) list.Add(new Dictionary<string, object> { { "host", r[0] }, { "apex", r[1] }, { "main", r[2] as string ?? "" }, { "status", r[3] }, { "checked", r[4] is DateTime ? DateTime.SpecifyKind((DateTime)r[4], DateTimeKind.Utc).ToString("o") : "" }, { "err", ShopJson.List(ShopJson.At(ShopJson.Obj(r[5] as string), "h")).OfType<Dictionary<string, object>>().SelectMany(h => ShopJson.List(ShopJson.At(h, "err"))).Select(e => ShopJson.Str(e)).FirstOrDefault() ?? "" }, { "slug", r[6] }, { "name", r[7] } });
-            return new Dictionary<string, object> { { "set", tok != null && zone != null && !string.IsNullOrEmpty(Billing.Get(c, "ShopCfTarget")) }, { "token", Last4(tok) }, { "zone", Last4(zone) }, { "target", Billing.Get(c, "ShopCfTarget") ?? "" }, { "suggest", "stores." + Root }, { "list", list } };
+            return new Dictionary<string, object> { { "set", tok != null && zone != null && !string.IsNullOrEmpty(Billing.Get(c, "ShopCfTarget")) }, { "token", Last4(tok) }, { "zone", Last4(zone) }, { "target", Billing.Get(c, "ShopCfTarget") ?? "" }, { "suggest", "stores." + Root }, { "list", list },
+                { "page", page }, { "pages", pages }, { "total", total }, { "all", all }, { "q", q }, { "perPage", AdminPerPage } };
         }
         public static async Task<Dictionary<string, object>> AdminPost(SqlConnection c, Dictionary<string, object> b)
         {
@@ -380,7 +391,8 @@ IF OBJECT_ID('dbo.ShopDomainDrops') IS NULL
                     if (!MetaAdminHandler.SignedIn(ctx, c)) { Web.Error(res, 401, "not_logged_in"); return; }
                     if (!Shops.Ready) { Web.Error(res, 503, "not_ready"); return; }
                     if (req.HttpMethod == "POST") { if (!Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; } extra = await ShopDomains.AdminPost(c, Web.Body(req, 5000)); }
-                    var d = ShopDomains.AdminJson(c); if (extra != null) d["result"] = extra; Web.Json(res, 200, d);
+                    int pg; if (!int.TryParse(req.QueryString["page"], out pg)) pg = 1;
+                    var d = ShopDomains.AdminJson(c, req.QueryString["q"], pg); if (extra != null) d["result"] = extra; Web.Json(res, 200, d);
                 }
             }
             catch (BadRequestException ex) { Web.Error(res, 400, "bad_request", ex.Message); }

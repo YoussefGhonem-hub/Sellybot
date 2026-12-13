@@ -151,7 +151,11 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Stores_Parent') EXEC s
             ok = adminId.HasValue;
             if (!ok) { Web.Error(res, 401, "not_logged_in"); return; }
             if (b != null) Billing.Set(c, "BrandsOn", ShopJson.Bool(ShopJson.At(b, "on")) ? "1" : "0");
-            var groups = new Dictionary<int, List<Dictionary<string, object>>>();
+            // (2026-12-13, the user: every list 10 a page) the groups grow with the stores: ?page=&q= on every call (the POST too), 10 groups a
+            // page; q = a name, link or e-mail of any store in the group. «all» = every group, «total» = the ones found.
+            var req = ctx.Request; int page; if (!int.TryParse(req.QueryString["page"], out page)) page = 1;
+            string qs = (req.QueryString["q"] ?? "").Trim(); if (qs.Length > 80) qs = qs.Substring(0, 80); string q = qs.ToLowerInvariant();
+            var groups = new Dictionary<int, List<Dictionary<string, object>>>(); var mails = new Dictionary<int, string>();
             using (var cmd = Db.Cmd(c, @"SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.ParentId, s.PlanName, s.PlanId FROM dbo.Stores s
                 WHERE s.ParentId IS NOT NULL OR EXISTS (SELECT 1 FROM dbo.Stores k WHERE k.ParentId = s.Id) ORDER BY s.Id"))
             using (var r = cmd.ExecuteReader())
@@ -159,11 +163,16 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Stores_Parent') EXEC s
                 {
                     int key = r["ParentId"] is int ? (int)r["ParentId"] : (int)r["Id"];
                     if (!groups.ContainsKey(key)) groups[key] = new List<Dictionary<string, object>>();
+                    mails[(int)r["Id"]] = r["OwnerEmail"] as string ?? "";
                     groups[key].Add(new Dictionary<string, object> { { "id", (int)r["Id"] }, { "slug", (string)r["Slug"] }, { "name", (string)r["Name"] }, { "main", !(r["ParentId"] is int) },
                         { "email", r["ParentId"] is int ? "" : (string)r["OwnerEmail"] }, { "plan", r["PlanId"] is int ? r["PlanName"] as string ?? "" : "" } });
                 }
+            Func<List<Dictionary<string, object>>, bool> hit = g => q.Length == 0 || g.Any(x => string.Join(" ", x["name"], x["slug"], mails[(int)x["id"]]).ToLowerInvariant().Contains(q));
+            var found = groups.OrderByDescending(kv => kv.Key).Where(kv => hit(kv.Value)).ToList();
+            int pages = Math.Max(1, (found.Count + 9) / 10); page = Math.Max(1, Math.Min(page, pages));
             Web.Json(res, 200, new Dictionary<string, object> { { "on", ShopBrands.On(c) }, { "max", ShopBrands.Max },
-                { "groups", groups.Select(kv => new Dictionary<string, object> { { "main", kv.Key }, { "stores", kv.Value.OrderBy(x => (bool)x["main"] ? 0 : 1).ToList() } }).ToList() } });
+                { "groups", found.Skip((page - 1) * 10).Take(10).Select(kv => new Dictionary<string, object> { { "main", kv.Key }, { "stores", kv.Value.OrderBy(x => (bool)x["main"] ? 0 : 1).ToList() } }).ToList() },
+                { "page", page }, { "pages", pages }, { "total", found.Count }, { "all", groups.Count }, { "q", qs }, { "perPage", 10 } });
         }
     }
 }

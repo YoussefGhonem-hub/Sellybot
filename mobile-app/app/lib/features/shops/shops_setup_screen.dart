@@ -3,10 +3,14 @@
 //   - «🚚 شركات الشحن» (ship-admin.js): api/carriers-admin.ashx {a: off | testers | jt | jt-clear}
 //   - «🌐 دومين التاجر» (domain-admin.js): api/shop-domains-admin.ashx {a: save | test | clear}
 //   - «🏪 أكتر من متجر للتاجر» (brands-admin.js): api/brands.ashx?admin=1 {on}
+// The merchants' domains and the groups of stores are 10 a page from the server, with a search (the paging sweep, 2026-12-13):
+// every call carries ?page=&q=, the POSTs too, and the answer is the page on screen (total = matching the search, all = every one).
 // What is done on Cloudflare / R2 is shown to read and copy only.
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
+import '../wa/widgets.dart' show PageNav;
+import 'page_top.dart';
 import 'widgets.dart';
 
 class ShopsSetupScreen extends StatelessWidget {
@@ -390,6 +394,13 @@ class _DomainTabState extends State<_DomainTab> {
   final key = GlobalKey<LoadViewState<Json>>();
   final token = TextEditingController(), zone = TextEditingController(), target = TextEditingController();
   Json? over, test;
+  // the domains' page and search: every call carries them
+  int page = 1, seq = 0;
+  String q = '';
+  bool paging = false;
+  final top = GlobalKey();
+
+  Map<String, String> get _q => {'page': '$page', if (q.trim().isNotEmpty) 'q': q.trim()};
 
   @override
   void dispose() {
@@ -400,14 +411,36 @@ class _DomainTabState extends State<_DomainTab> {
   }
 
   Future<Json> load() async {
-    final d = asJson(await Api.I.get('shop-domains-admin.ashx'));
+    final d = asJson(await Api.I.get('shop-domains-admin.ashx', q: _q));
     over = null;
+    page = d.i('page', 1);
     target.text = d.s('target').isNotEmpty ? d.s('target') : d.s('suggest');
     return d;
   }
 
+  /// another page or another search: only the list changes (what's typed in the boxes stays); the old page stays while it loads
+  Future<void> list({bool turn = false}) async {
+    final my = ++seq;
+    setState(() => paging = true);
+    try {
+      final r = asJson(await Api.I.get('shop-domains-admin.ashx', q: _q));
+      if (!mounted || my != seq) return;
+      setState(() {
+        over = r;
+        page = r.i('page', 1);
+        paging = false;
+      });
+      if (turn) pageTop(top);
+    } catch (e) {
+      if (!mounted || my != seq) return;
+      setState(() => paging = false);
+      toast(context, errText(e), error: true);
+    }
+  }
+
   Future<Json> post(Json body) async {
-    final r = asJson(await Api.I.post('shop-domains-admin.ashx', body));
+    final r = asJson(await Api.I.post('shop-domains-admin.ashx', body, q: _q));
+    ++seq;
     if (mounted) setState(() => over = r);
     return r;
   }
@@ -485,10 +518,32 @@ class _DomainTabState extends State<_DomainTab> {
         ].join('\n')),
       ),
 
-      // the merchants' domains
-      if (d.ls('list').isNotEmpty)
-        Section(title: 'الدومينات', children: [
-          for (final x in d.ls('list')) _DomainCard(x),
+      // the merchants' domains, 10 a page; the search goes to the server and starts at page 1
+      if (d.i('all') > 0 || d.ls('list').isNotEmpty)
+        Section(key: top, title: 'الدومينات', children: [
+          SearchBox(
+            hint: 'الدومين أو اسم المتجر أو اللينك',
+            initial: q,
+            delay: const Duration(milliseconds: 350),
+            onChanged: (v) {
+              q = v;
+              page = 1;
+              list();
+            },
+          ),
+          if (paging) const LinearProgressIndicator(minHeight: 2),
+          if (d.ls('list').isEmpty) const CardBox(child: EmptyState('مفيش دومين بالاسم ده', icon: '🔍')),
+          for (final x in d.ls('list')) _DomainCard(x, key: ValueKey('dm-${x.s('host')}')),
+          PageNav(
+            page: d.i('page', 1),
+            pages: d.i('pages', 1),
+            total: d.has('total') ? d.i('total') : d.ls('list').length,
+            say: (k) => '${fmt(k)} دومين',
+            onGo: (p) {
+              page = p;
+              list(turn: true);
+            },
+          ),
         ]),
     ];
   }
@@ -496,7 +551,7 @@ class _DomainTabState extends State<_DomainTab> {
 
 class _DomainCard extends StatelessWidget {
   final Json x;
-  const _DomainCard(this.x);
+  const _DomainCard(this.x, {super.key});
   @override
   Widget build(BuildContext context) {
     final s = Sb.of(context);
@@ -534,19 +589,47 @@ class _BrandsTab extends StatefulWidget {
 class _BrandsTabState extends State<_BrandsTab> {
   final key = GlobalKey<LoadViewState<Json>>();
   Json? over;
-  bool busy = false;
+  bool busy = false, paging = false;
+  // the groups' page and search: every call carries them
+  int page = 1, seq = 0;
+  String q = '';
+  final top = GlobalKey();
+
+  Map<String, String> get _q => {'admin': '1', 'page': '$page', if (q.trim().isNotEmpty) 'q': q.trim()};
 
   Future<Json> load() async {
-    final d = asJson(await Api.I.get('brands.ashx', q: {'admin': '1'}));
+    final d = asJson(await Api.I.get('brands.ashx', q: _q));
     over = null;
+    page = d.i('page', 1);
     return d;
+  }
+
+  /// another page or another search; the old page stays while it loads
+  Future<void> list({bool turn = false}) async {
+    final my = ++seq;
+    setState(() => paging = true);
+    try {
+      final r = asJson(await Api.I.get('brands.ashx', q: _q));
+      if (!mounted || my != seq) return;
+      setState(() {
+        over = r;
+        page = r.i('page', 1);
+        paging = false;
+      });
+      if (turn) pageTop(top);
+    } catch (e) {
+      if (!mounted || my != seq) return;
+      setState(() => paging = false);
+      toast(context, errText(e), error: true);
+    }
   }
 
   Future<void> turn(bool on) async {
     setState(() => busy = true);
     try {
-      final r = asJson(await Api.I.post('brands.ashx', {'on': on}, q: {'admin': '1'}));
+      final r = asJson(await Api.I.post('brands.ashx', {'on': on}, q: _q));
       if (!mounted) return;
+      ++seq;
       setState(() => over = r);
       toast(context, on ? 'اتفتح للتجار ✅' : 'اتقفل');
     } catch (e) {
@@ -577,17 +660,42 @@ class _BrandsTabState extends State<_BrandsTab> {
           ),
         ],
       ),
-      if (groups.isEmpty)
+      if (groups.isEmpty && d.i('all') == 0 && q.trim().isEmpty)
         const CardBox(child: EmptyState('لسه مفيش تاجر عنده أكتر من متجر.', icon: '🏪'))
       else
-        for (final g in groups) _GroupCard(g),
+        // every group, 10 a page; the search goes to the server and starts at page 1
+        Column(key: top, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SearchBox(
+            hint: 'اسم المتجر أو اللينك أو الإيميل',
+            initial: q,
+            delay: const Duration(milliseconds: 350),
+            onChanged: (v) {
+              q = v;
+              page = 1;
+              list();
+            },
+          ),
+          SizedBox(height: 12, child: paging ? const Align(alignment: Alignment.center, child: LinearProgressIndicator(minHeight: 2)) : null),
+          if (groups.isEmpty) const CardBox(child: EmptyState('مفيش تاجر بالاسم ده.', icon: '🔍')),
+          for (final (i, g) in groups.indexed) ...[if (i > 0) const SizedBox(height: 12), _GroupCard(g, key: ValueKey('bg-${g.i('main')}'))],
+          PageNav(
+            page: d.i('page', 1),
+            pages: d.i('pages', 1),
+            total: d.has('total') ? d.i('total') : groups.length,
+            say: (k) => '${fmt(k)} تاجر',
+            onGo: (p) {
+              page = p;
+              list(turn: true);
+            },
+          ),
+        ]),
     ];
   }
 }
 
 class _GroupCard extends StatelessWidget {
   final Json g;
-  const _GroupCard(this.g);
+  const _GroupCard(this.g, {super.key});
   @override
   Widget build(BuildContext context) {
     final s = Sb.of(context);
