@@ -23,7 +23,7 @@
 - «معلومات» (هيستفيد إيه من الربط): https://sellybot.online/dashboard.html#shopify/info
 
 ### EasyOrders
-- «الربط» (أول تاب، فيه «🔗 اربط بضغطة» و«🔑 اربط بـ API Key» و«لينك متجرك» و«🔄 حدّث دلوقتي»): https://sellybot.online/dashboard.html#easyorders
+- «الربط» (أول تاب، فيه «⚡ ربط بضغطة (الأسهل)» وزرارها «اربط بـ EasyOrders»، و«🔑 ربط بـ API Key»، و«🔄 حدّث دلوقتي»): https://sellybot.online/dashboard.html#easyorders
 - «المنتجات»: https://sellybot.online/dashboard.html#easyorders/products
 - «الشات في متجرك» (كود الفقاعة اللي بيتحط في «اضافة كود للهيد»): https://sellybot.online/dashboard.html#easyorders/chat
 - «الطلبات والواتساب»: https://sellybot.online/dashboard.html#easyorders/orders
@@ -32,7 +32,7 @@
 - «معلومات»: https://sellybot.online/dashboard.html#easyorders/info
 
 ### WooCommerce (ووردبريس)
-- «الربط» (أول تاب، فيه «🔗 اربط بضغطة» وربط بالـ Keys): https://sellybot.online/dashboard.html#woocommerce
+- «الربط» (أول تاب، فيه «⚡ ربط بضغطة (الأسهل)» وزرارها «اربط بـ WooCommerce»، و«🔑 ربط بمفتاح REST API»): https://sellybot.online/dashboard.html#woocommerce
 - «الشات في متجرك» (الفقاعة على متجره بإضافة WPCode): https://sellybot.online/dashboard.html#woocommerce/chat
 - «الطلبات والواتساب»: https://sellybot.online/dashboard.html#woocommerce/orders
 - «التحليلات»: https://sellybot.online/dashboard.html#woocommerce/stats
