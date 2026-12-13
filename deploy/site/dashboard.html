@@ -2575,6 +2575,7 @@
   .nt-ask{margin:10px 14px 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:13px;color:var(--ink);display:flex;gap:10px;align-items:center}
   .nt-ask span{flex:1;line-height:1.6}
   .nt-list{overflow-y:auto;padding:6px 6px 10px;flex:1}
+  .nt .rows-pg{margin:0 8px 8px;padding:8px 10px;justify-content:center}.nt .rows-pg .pg-info{width:100%;text-align:center}.nt-list[hidden]+.rows-pg{display:none}
   .nt-it{display:flex;gap:10px;width:100%;text-align:start;border:0;background:none;color:var(--ink);padding:10px 10px;border-radius:12px;cursor:pointer;font:inherit}
   .nt-it:hover{background:var(--soft)}
   .nt-it .nt-e{flex:none;width:36px;height:36px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:17px}
@@ -10629,9 +10630,11 @@
     }).join("") : '<p class="hint" style="margin:0">لسه مفيش Claude متوصل بحسابك.</p>';
     var h = d.history || [];
     $("aiHistCard").hidden = !h.length;
-    $("aiHist").innerHTML = h.map(function (x) {
-      return '<li' + (x.ok ? '' : ' class="bad"') + '><span class="t">' + esc(AI_TOOLS[x.tool] || x.tool) + (x.ok ? '' : ' (ماتمش)') + '</span><span class="n">' + esc(x.note || "") + '</span><span class="w">' + esc(ago(x.at)) + '</span></li>';
-    }).join("");
+    (function fill() {   // 10 a page
+      $("aiHist").innerHTML = rowsPage($("aiHist"), "ai", h, fill, "حاجة").map(function (x) {
+        return '<li' + (x.ok ? '' : ' class="bad"') + '><span class="t">' + esc(AI_TOOLS[x.tool] || x.tool) + (x.ok ? '' : ' (ماتمش)') + '</span><span class="n">' + esc(x.note || "") + '</span><span class="w">' + esc(ago(x.at)) + '</span></li>';
+      }).join("");
+    })();
   }
   async function loadClaude() {
     try { aiDraw(await api("api/ai-apps.ashx")); } catch (e) { $("aiApps").innerHTML = '<p class="hint">' + esc(e.message || "حصلت مشكلة، جرّب تاني.") + '</p>'; }
@@ -12854,11 +12857,12 @@
     $("ntAsk").hidden = !ntCanAsk();
     var l = NT.list.slice().reverse(), box = $("ntList");
     if (NT.filter === "new") l = l.filter(function (x) { return ntId(x) > NT.openSeen; });
+    var pg = rowsPage(box, "nt", l, ntDraw, "إشعار");   // 10 a page
     if (!l.length) {
       box.innerHTML = '<div class="nt-empty">' + (NT.filter === "new" ? "مفيش حاجة جديدة ✨" : "لسه مفيش إشعارات.<br>هنا هيوصلك كل أوردر جديد، ولما منتج يخلص أو يقرّب يخلص، ولما زبون يحتاجك.") + "</div>";
       return;
     }
-    box.innerHTML = l.map(function (x) {
+    box.innerHTML = pg.map(function (x) {
       var s = ntSplit(x);
       return '<button type="button" class="nt-it' + (ntId(x) > NT.openSeen ? " new" : "") + '" data-nt-go="' + esc(x.route || "") + '"><span class="nt-e" aria-hidden="true">' + esc(s.e) + '</span><span class="nt-t"><b>' + esc(s.t) + "</b>" +
         (x.body ? "<small>" + esc(x.body) + "</small>" : "") + '<time datetime="' + esc(x.at) + '">' + esc(ago(x.at)) + "</time></span></button>";
@@ -12867,7 +12871,7 @@
   function ntOpen() {
     var b = $("ntBox");
     if (!b.hidden) { ntClose(); return; }
-    NT.openSeen = NT.seen; NT.filter = "all";
+    NT.openSeen = NT.seen; NT.filter = "all"; rowsPage.at.nt = 1;
     document.querySelectorAll("[data-nt-f]").forEach(function (x) { x.classList.toggle("on", x.dataset.ntF === "all"); });
     $("ntSet").hidden = true; $("ntMain").hidden = false; $("ntList").hidden = false; $("ntSetBtn").classList.remove("on");
     b.hidden = false; $("ntBtn").setAttribute("aria-expanded", "true");
@@ -12883,7 +12887,7 @@
   document.addEventListener("click", function (e) { if (!$("ntBox").hidden && !e.target.closest("#ntBox") && !e.target.closest("#ntBtn")) ntClose(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("ntBox").hidden) { ntClose(); $("ntBtn").focus(); } });
   document.querySelectorAll("[data-nt-f]").forEach(function (b) {
-    b.onclick = function () { NT.filter = b.dataset.ntF; document.querySelectorAll("[data-nt-f]").forEach(function (x) { x.classList.toggle("on", x === b); }); ntDraw(); };
+    b.onclick = function () { NT.filter = b.dataset.ntF; rowsPage.at.nt = 1; document.querySelectorAll("[data-nt-f]").forEach(function (x) { x.classList.toggle("on", x === b); }); ntDraw(); };
   });
   $("ntList").addEventListener("click", function (e) { var it = e.target.closest("[data-nt-go]"); if (!it) return; ntClose(); ntGo(it.dataset.ntGo); });
   $("ntAllow").onclick = ntAsk;

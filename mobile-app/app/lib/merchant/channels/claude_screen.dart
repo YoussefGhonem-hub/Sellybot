@@ -5,6 +5,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
+import '../base/paged_rows.dart';
 import 'common.dart';
 
 /// what each tool did, in the owner's words (AiTools.cs names); anything else shows its own name
@@ -72,16 +73,17 @@ class MClaudeScreen extends StatelessWidget {
         Section(title: 'آخر حاجات عملها', children: [
           CardBox(
             padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              for (final h in history)
-                RecentRow(
-                  head: _toolLabel[h.s('tool')] ?? h.s('tool'),
-                  line: h.s('note'),
-                  status: h.b('ok') ? '' : 'ماتمش',
-                  tone: s.err,
-                  small: dateTime(h.s('at')),
-                ),
-            ]),
+            child: PagedRows<Json>(   // 10 a page
+              items: history,
+              say: (n) => '${fmt(n)} حاجة',
+              row: (_, h, _) => RecentRow(
+                head: _toolLabel[h.s('tool')] ?? h.s('tool'),
+                line: h.s('note'),
+                status: h.b('ok') ? '' : 'ماتمش',
+                tone: s.err,
+                small: dateTime(h.s('at')),
+              ),
+            ),
           ),
         ]),
       if (guide.isNotEmpty)

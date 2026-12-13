@@ -1,10 +1,12 @@
 // The 🔔 in the header of the main screens (the admin's and a store owner's tabs) and the list it opens: every notification lately
-// (lib/core/feed.dart), newest first, by day; a tap opens its page, the same as tapping the phone's notification (router.dart openRoute).
+// (lib/core/feed.dart), newest first, by day, 10 a page (the web's 🔔); a tap opens its page, the same as tapping the phone's
+// notification (router.dart openRoute).
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/feed.dart';
 import '../core/session.dart';
+import '../merchant/base/paged_rows.dart';
 import '../router.dart' show openRoute;
 import 'kit.dart';
 
@@ -98,19 +100,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           if (f.items.any(f.isNew)) WidgetsBinding.instance.addPostFrameCallback((_) => _mark());
           if (!f.loaded && f.error == null) return const Center(child: CircularProgressIndicator());
           if (!f.loaded) return ErrorState(message: errText(f.error!), onRetry: f.load);
-          final children = <Widget>[];
-          var day = '';
-          for (final e in f.items) {
+          // 10 a page; every page starts with its day
+          Widget one(BuildContext context, Json e, int i) {
             final d = _day(e.s('at'));
-            if (d != day) {
-              day = d;
-              children.add(Padding(
-                padding: const EdgeInsetsDirectional.only(top: 6, start: 4),
-                child: Text(d, style: TextStyle(color: s.muted, fontWeight: FontWeight.w700, fontSize: 13)),
-              ));
-            }
-            children.add(_Row(e: e, fresh: fresh.contains(e.s('key'))));
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (i % 10 == 0 || _day(f.items[i - 1].s('at')) != d)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(top: 6, start: 4, bottom: 12),
+                  child: Text(d, style: TextStyle(color: s.muted, fontWeight: FontWeight.w700, fontSize: 13)),
+                ),
+              _Row(e: e, fresh: fresh.contains(e.s('key'))),
+            ]);
           }
+
           return RefreshIndicator(
             onRefresh: f.load,
             child: f.items.isEmpty
@@ -118,7 +120,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     const SizedBox(height: 40),
                     EmptyState(merchant ? 'لسه مفيش إشعارات. أول أوردر أو رسالة مستنية رد هتلاقيها هنا.' : 'مفيش إشعارات في آخر ٣٠ يوم.', icon: '🔔'),
                   ])
-                : Items(children),
+                : Items([PagedRows<Json>(items: f.items, gap: 12, say: (n) => '${fmt(n)} إشعار', row: one)]),
           );
         },
       ),

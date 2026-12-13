@@ -9,6 +9,7 @@ import '../../core/me.dart';
 import '../../core/sales.dart';
 import '../../ui/kit.dart';
 import '../../ui/web_screen.dart';
+import 'paged_rows.dart';
 
 /// the dashboard's tab names in whats-new.js links, as the app's screens
 const _tabs = {
@@ -105,12 +106,15 @@ class _NewsScreenState extends State<NewsScreen> {
         load: _load,
         builder: (context, list, reload) {
           if (list.isEmpty) return const EmptyState('لسه مفيش جديد.', icon: '✨');
-          var newOnes = true;
+          // new = above the last one seen (all of them when it isn't in the list); 10 a page
+          final seenAt = list.indexWhere((n) => n.s('id') == seen);
           return Items([
-            for (final n in list) ...[
-              () {
-                if (n.s('id') == seen) newOnes = false;
-                final fresh = newOnes && seen.isNotEmpty;
+            PagedRows<Json>(
+              items: list,
+              gap: 12,
+              say: (k) => '${fmt(k)} حاجة',
+              row: (context, n, i) {
+                final fresh = seen.isNotEmpty && (seenAt < 0 || i < seenAt);
                 final link = n.m('link');
                 return CardBox(
                   border: fresh ? s.brand.withValues(alpha: .5) : null,
@@ -135,8 +139,8 @@ class _NewsScreenState extends State<NewsScreen> {
                     ],
                   ]),
                 );
-              }(),
-            ],
+              },
+            ),
           ]);
         },
       ),
