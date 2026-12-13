@@ -5,7 +5,8 @@
 // and the parts are rewritten. Parts added by hand (the super admin can sign in as the store) are left alone, and
 // settings changed by hand last until the files change again.
 // The prices the admin sets (AppSettings, Plans) are filled in at sync time, never typed in the files: {{shop_price}},
-// {{wa_multi}}, {{trial_days}}, {{trial_messages}} (also {{wa_multi*2}} or {{wa_multi*12/30}} for a worked example), and
+// {{wa_multi}}, {{trial_days}}, {{trial_messages}} (also {{wa_multi*2}} or {{wa_multi*12/30}} for a worked example), each active
+// plan by its id ({{plan1}} = what it costs now, {{plan1_list}} = before a running offer; {{plan_up}} = plan2 − plan1), and
 // a part of its own, «الأسعار دلوقتي», with every price as it is now. The hash covers them, so a changed price syncs again:
 // right away from the admin's save, and from the background jobs for the rest (a plan's offer that ends by its date).
 // (2026-12-02: the files said «متجري» 200 a month while the admin had set 230.)
@@ -45,7 +46,7 @@ namespace RiwaqChat
         {
             var plans = Billing.Plans(c, false);
             if (plans.Count == 0) return "";
-            var t = new StringBuilder("الأسعار والعروض بتتغيّر. لو في ردودك اللي فاتت في المحادثة دي سعر باقة أو عرض أو حاجة جوه الباقة (زي الواتساب) مختلفة عن الأسعار دي، يبقى اتغيّرت من ساعتها: ماتكررش القديم، وقول اللي هنا. ولو الزبون بيسأل عن حاجة اتقالتله قبل كده بسعر تاني، قوله بوضوح إن السعر اتغيّر وبقى كام.\nالباقات دلوقتي:\n");
+            var t = new StringBuilder("الأسعار والعروض بتتغيّر مع الوقت. لو في ردودك اللي فاتت في المحادثة دي سعر باقة أو عرض أو حاجة جوه الباقة (زي الواتساب) مختلفة عن اللي تحت، فالرد ده اتقال قبل ما الأسعار تتغيّر: ماتكررش القديم، وقول اللي تحت. ماتقولش إنك غلطت، وماتراجعش ردودك القديمة واحد واحد: رد على سؤال الزبون بالأسعار دي، ولو السعر مختلف عن اللي اتقاله قبل كده زوّد جملة قصيرة إن الأسعار اتغيّرت من ساعتها.\nالباقات دلوقتي:\n");
             foreach (var p in plans) t.Append("- ").Append(PlanLine(p)).Append('\n');
             return t.ToString().TrimEnd();
         }
@@ -232,7 +233,7 @@ namespace RiwaqChat
         // ---------- the prices as the admin set them ----------
         static Dictionary<string, decimal> LiveValues(SqlConnection c)
         {
-            return new Dictionary<string, decimal>(StringComparer.Ordinal)
+            var d = new Dictionary<string, decimal>(StringComparer.Ordinal)
             {
                 { "shop_price", ShopRent.Price(c) },          // «متجري» a month (AppSettings ShopPrice)
                 { "wa_multi", WaLines.UnitPrice(c, 2) },      // each WhatsApp number past the first (WaMultiPrice)
@@ -240,9 +241,14 @@ namespace RiwaqChat
                 { "trial_messages", Billing.FreeMessages(c) },
                 { "app_gift", AppGift.On(c) ? AppGift.Amount(c) : 0 },   // «🎁 هدية الأبلكيشن» (AppGift.cs); 0 = off
             };
+            // the plans by id, for worked examples (2026-12-13: the files still said 1000 / 1300 / 1600 after the 10-Dec offer ended)
+            foreach (var p in Billing.Plans(c, false)) { d["plan" + p.Id] = Billing.FinalPrice(p); d["plan" + p.Id + "_list"] = p.PriceEgp; }
+            decimal a, b;
+            if (d.TryGetValue("plan1", out a) && d.TryGetValue("plan2", out b)) d["plan_up"] = b - a;   // الأساسية → المتقدمة, a month
+            return d;
         }
 
-        static readonly System.Text.RegularExpressions.Regex Slot = new System.Text.RegularExpressions.Regex(@"\{\{\s*([a-z_]+)\s*(?:\*\s*(\d+)\s*)?(?:/\s*(\d+)\s*)?\}\}");
+        static readonly System.Text.RegularExpressions.Regex Slot = new System.Text.RegularExpressions.Regex(@"\{\{\s*([a-z][a-z0-9_]*)\s*(?:\*\s*(\d+)\s*)?(?:/\s*(\d+)\s*)?\}\}");
 
         // {{name}}, {{name*N}}, {{name*N/M}} -> the number, rounded; an unknown name stays as it is (the tests look for "{{")
         public static string Fill(string text, Dictionary<string, decimal> live)
@@ -266,7 +272,7 @@ namespace RiwaqChat
         {
             const string title = "الأسعار دلوقتي (من إعدادات Sellybot)";
             var t = new StringBuilder("# " + title + "\n");
-            t.Append("الأرقام دي متاخدة من إعدادات Sellybot نفسها، وبتتغيّر لوحدها أول ما الإدارة تغيّر سعر. هي الأصح: لو رقم في أي جزء تاني مختلف عنها، قول اللي هنا.\n\n");
+            t.Append("الأرقام دي متاخدة من إعدادات Sellybot نفسها، وبتتغيّر لوحدها أول ما الإدارة تغيّر سعر. هي الأصح: لو رقم في أي جزء تاني أو في رد قديم في المحادثة مختلف عنها، قول اللي هنا.\n\n");
             var plans = Billing.Plans(c, false);
             if (plans.Count > 0)
             {
