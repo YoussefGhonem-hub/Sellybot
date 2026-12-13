@@ -347,7 +347,9 @@ IF OBJECT_ID('dbo.ShipFinds') IS NULL
         static Dictionary<string, object> List(SqlConnection c, StoreInfo s, string f, int page)
         {
             string where = "StoreId=@s AND State<>'failed'" + (f == "look" ? " AND " + NeedsLook : f == "open" ? " AND State IN ('making','unsure','live')" : "");
-            return D("total", Num(c, "SELECT COUNT(*) FROM dbo.Shipments WHERE " + where, "@s", s.Id), "page", page, "size", 30, "list", SizeRows(c, s.Id, Ships(c, 0, where + " ORDER BY Id DESC OFFSET " + Math.Max(0, page) * 30 + " ROWS FETCH NEXT 30 ROWS ONLY", "@s", s.Id).Select(x => ShipJson(c, x, false)).ToList()));
+            // «الشحنات» in «متجري», 10 a page (the user, 2026-12-13); a page past the end is the last page
+            int total = Num(c, "SELECT COUNT(*) FROM dbo.Shipments WHERE " + where, "@s", s.Id); page = Math.Max(0, Math.Min(page, (total - 1) / 10));
+            return D("total", total, "page", page, "size", 10, "list", SizeRows(c, s.Id, Ships(c, 0, where + " ORDER BY Id DESC OFFSET " + page * 10 + " ROWS FETCH NEXT 10 ROWS ONLY", "@s", s.Id).Select(x => ShipJson(c, x, false)).ToList()));
         }
         static Dictionary<string, object> ShipJson(SqlConnection c, CarrierShip x, bool events)
         {

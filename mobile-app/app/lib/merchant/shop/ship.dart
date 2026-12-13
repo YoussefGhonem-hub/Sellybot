@@ -1,13 +1,15 @@
 // /m/ship: «الشحن» (app.js V.ship + ship.js SB.shipTab + deliver.js SB.selfCard + ship2.js SB.ship2Tab):
 //   «هتوصّل الأوردرات إزاي؟»: «بوصّل بنفسي» and a card per shipping company (Bosta, ShipBlu, J&T, Aramex; only when state.carriers is
 //   sent and the plan doesn't hide «carriers»), «سعر الشحن» (one price or one per governorate: POST {a:"zones", zones, ship}),
-//   «الشحنات» (GET ?a=ship-list {f, page}), and «مواعيد التوصيل وحساب الشحن» (the extras in settings.ship2).
+//   «الشحنات» (GET ?a=ship-list {f, page}: 10 a page with the pages' numbers; a page past the end comes back as the last one), and «مواعيد التوصيل وحساب الشحن» (the extras in settings.ship2).
 // Sending orders to a company, the labels, cancelling and «وصلتني» are in the orders (the orders folder).
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/wa/widgets.dart' show PageNav;
 import '../../ui/kit.dart';
 import 'common.dart';
+import 'paged_rows.dart' show showTop;
 import 'ship_carriers.dart';
 import 'ship_more.dart';
 import 'ship_size.dart';
@@ -41,6 +43,7 @@ class _ShipScreenState extends State<ShipScreen> {
   int lp = 0;
   Json? ll;
   bool listBusy = false;
+  final _shipTop = GlobalKey();   // «الشحنات»' card: a page turned brings it into view
 
   @override
   void initState() {
@@ -84,7 +87,12 @@ class _ShipScreenState extends State<ShipScreen> {
     final f = lf, p = lp;
     try {
       final r = await shopGet('ship-list', {'f': f, 'page': '$p'});
-      if (mounted && f == lf && p == lp) setState(() => ll = r);
+      if (mounted && f == lf && p == lp) {
+        setState(() {
+          ll = r;
+          lp = r.i('page');
+        });
+      }
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
     } finally {
@@ -358,8 +366,9 @@ class _ShipScreenState extends State<ShipScreen> {
   }
 
   // ---------- «الشحنات» ----------
-  void _page(int d) {
-    setState(() => lp = (lp + d).clamp(0, 9999));
+  void _page(int p) {
+    setState(() => lp = p);
+    showTop(_shipTop);
     _list();
   }
 
@@ -367,7 +376,7 @@ class _ShipScreenState extends State<ShipScreen> {
     final s = Sb.of(context);
     final l = ll?.ls('list') ?? const <Json>[];
     final pages = ll == null || ll!.i('size') == 0 ? 1 : (ll!.i('total') / ll!.i('size')).ceil();
-    return FormCard(title: 'الشحنات', children: [
+    return FormCard(key: _shipTop, title: 'الشحنات', children: [
       Seg<String>(
         items: [('look', 'محتاجة تبص عليها${tab!.i('look') > 0 ? ' ${fmt(tab!.i('look'))}' : ''}'), ('open', 'في الطريق'), ('', 'الكل')],
         value: lf,
@@ -417,12 +426,10 @@ class _ShipScreenState extends State<ShipScreen> {
               ]),
             ),
           ),
-        if (pages > 1)
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            TextButton(onPressed: lp > 0 && !listBusy ? () => _page(-1) : null, child: const Text('السابق')),
-            Text('${fmt(lp + 1)} من ${fmt(pages)}'),
-            TextButton(onPressed: lp < pages - 1 && !listBusy ? () => _page(1) : null, child: const Text('التالي')),
-          ]),
+        const SizedBox(height: 6),
+        PageNav(page: lp + 1, pages: pages < 1 ? 1 : pages, total: ll!.i('total'), per: ll!.i('size') > 0 ? ll!.i('size') : 10, say: parcels, onGo: (p) {
+          if (!listBusy) _page(p - 1);
+        }),
       ],
     ]);
   }

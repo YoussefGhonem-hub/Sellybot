@@ -1,18 +1,23 @@
 // Sending orders to the linked shipping companies and what follows on an order (ship.js):
 //   ShipSendScreen   «ابعت للشحن»: ship-check -> the orders whose area isn't clear pick it (ship-areas) -> ship-send, 3 at a time with progress,
 //                    then the company's labels (ship-labels) and each company's courier; «كل أوردر لشركته» (ship-check c=auto) sends
-//                    each order to the company its customer chose, the rest to the main one
+//                    each order to the company its customer chose, the rest to the main one. 10 orders a page with the pages' numbers
+//                    (the user, 2026-12-13); «ابعت» still sends every picked order on every page
 //   PickupScreen     «اطلب مندوب»: ship-pickup (GET ship gives the companies, their pickup places and what waits)
 //   ShipCard         the carrier card on an order: the shipment's state and moves, refresh (ship-ask), cancel (ship-cancel, the companies
 //                    that allow it: canCancel), «وصلتني» (ship-got), a number found by hand (ship-fix), «اتأكدت إنها مش عندهم» (ship-drop);
 //                    or «ابعت لـ ...», and the company and tracking typed by hand (order-ship)
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/live.dart';
+import '../../features/wa/widgets.dart' show PageNav;
 import '../../ui/kit.dart';
 import 'common.dart';
 import 'print.dart';
+import '../shop/paged_rows.dart' show showTop;
 import '../shop/ship_size.dart' show shipSizeLine;
 
 const _em = {'bosta': '🔴', 'shipblu': '🔵', 'jt': '🟥', 'aramex': '🟧'};
@@ -56,6 +61,8 @@ class _ShipSendScreenState extends State<ShipSendScreen> {
   int done = 0, total = 0;
   final sent = <int>[];
   final by = <String, int>{};
+  int pg = 1;   // the page of the orders below (10 a page); another company starts on page 1
+  final _top = GlobalKey();
 
   String nameOf(String id) => ks.where((k) => k.s('id') == id).firstOrNull?.s('name') ?? id;
   String get name => nameOf(c);
@@ -153,6 +160,7 @@ class _ShipSendScreenState extends State<ShipSendScreen> {
       c = v;
       _keep(c);
     }
+    pg = 1;
     _load();
   }
 
@@ -160,6 +168,7 @@ class _ShipSendScreenState extends State<ShipSendScreen> {
     if (busy || v == def) return;
     def = v;
     _keep(v);
+    pg = 1;
     _load();
   }
 
@@ -243,6 +252,11 @@ class _ShipSendScreenState extends State<ShipSendScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Sb.of(context);
+    // the rows in the order they show (each company's under its name in «كل أوردر لشركته»), then this page's 10
+    final ids = [...ks.map((k) => k.s('id')), ''];
+    final flat = mode == 'auto' ? [for (final id in ids) ...list.where((o) => o.s('c') == id)] : list;
+    final pages = math.max(1, (flat.length / 10).ceil()), p = pg.clamp(1, pages);
+    final shown = flat.sublist((p - 1) * 10, math.min(flat.length, p * 10));
     final rest = mode == 'auto' && list.any((o) => o.s('err').isEmpty && o.s('pick') != 'self' && !ks.any((k) => k.s('id') == o.s('pick')));
     Widget chips(List<(String, String)> items, String on, void Function(String) tap) => SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -284,14 +298,27 @@ class _ShipSendScreenState extends State<ShipSendScreen> {
                   const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()))
                 else if (L == null)
                   ErrorState(message: err!, onRetry: _load)
-                else if (mode == 'auto')
-                  // each company's orders under its name, then the ones that go to none
-                  for (final id in [...ks.map((k) => k.s('id')), '']) ..._group(s, id)
-                else ...[
-                  if (L!.s('need').isNotEmpty) ...[Risk(L!.s('need')), const SizedBox(height: 10)],
-                  if (L!.b('empty')) ...[Note('لسه بنجيب مناطق $name. استنى شوية وهتظهر لوحدها.', color: s.warn), const SizedBox(height: 10)],
-                  for (final o in list) Padding(padding: const EdgeInsets.only(bottom: 10), child: _row(s, o)),
-                ],
+                else
+                  Column(key: _top, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if (mode == 'auto')
+                      // each company's orders under its name, then the ones that go to none
+                      for (final id in ids) ..._group(s, id, shown)
+                    else ...[
+                      if (L!.s('need').isNotEmpty) ...[Risk(L!.s('need')), const SizedBox(height: 10)],
+                      if (L!.b('empty')) ...[Note('لسه بنجيب مناطق $name. استنى شوية وهتظهر لوحدها.', color: s.warn), const SizedBox(height: 10)],
+                      for (final o in shown) Padding(padding: const EdgeInsets.only(bottom: 10), child: _row(s, o)),
+                    ],
+                    if (pages > 1)
+                      PageNav(
+                        page: p,
+                        pages: pages,
+                        total: flat.length,
+                        say: ordersN,
+                        onGo: (x) {
+                          setState(() => pg = x);
+                          showTop(_top);
+                        }),
+                  ]),
               ]),
             ),
             if (L != null) _foot(s),
@@ -301,16 +328,18 @@ class _ShipSendScreenState extends State<ShipSendScreen> {
     );
   }
 
-  List<Widget> _group(Sb s, String id) {
-    final l = list.where((o) => o.s('c') == id).toList();
+  /// a company's orders on this page, under its name and its whole count
+  List<Widget> _group(Sb s, String id, List<Json> shown) {
+    final l = shown.where((o) => o.s('c') == id).toList();
     if (l.isEmpty) return const [];
+    final all = list.where((o) => o.s('c') == id).length;
     final x = id.isEmpty ? <String, dynamic>{} : coOf(id);
     return [
       Padding(
         padding: const EdgeInsets.only(top: 6, bottom: 8),
         child: Text.rich(TextSpan(children: [
           TextSpan(text: id.isEmpty ? 'مش هيتبعتوا لشركة' : '${_em[id] ?? '🚚'} ${nameOf(id)}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-          TextSpan(text: '  ${ordersN(l.length)}', style: TextStyle(color: s.muted, fontSize: 13)),
+          TextSpan(text: '  ${ordersN(all)}', style: TextStyle(color: s.muted, fontSize: 13)),
         ])),
       ),
       if (x.s('need').isNotEmpty) ...[Risk(x.s('need')), const SizedBox(height: 10)],
