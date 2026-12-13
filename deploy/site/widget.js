@@ -723,7 +723,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 @keyframes lgTalk{to{transform:scale(1.06)}}
 
 /* ----- launcher (bubble mode) ----- */
-.launcher{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(max(20px,env(safe-area-inset-bottom)) + var(--sb-lift,0px));z-index:2147483000;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .25s}
+.launcher{position:fixed;right:calc(var(--sb-chat-shift,0px) + max(20px,env(safe-area-inset-right)));bottom:calc(max(20px,env(safe-area-inset-bottom)) + var(--sb-lift,0px));z-index:2147483000;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .25s}
 .launcher.hide{transform:scale(0) rotate(-20deg);opacity:0;pointer-events:none}
 /* the page asked it to step aside for a moment (storeChat.away: Sellybot's plans on a phone, where it covered the prices) */
 .launcher.away{transform:scale(0);opacity:0;pointer-events:none}
@@ -772,7 +772,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 @keyframes helloSwap{0%{transform:scale(.85)}100%{transform:none}}
 
 /* ----- chat window ----- */
-.chat{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));z-index:2147483001;
+.chat{position:fixed;right:calc(var(--sb-chat-shift,0px) + max(20px,env(safe-area-inset-right)));bottom:max(20px,env(safe-area-inset-bottom));z-index:2147483001;
   width:min(370px,calc(100vw - 32px));height:min(560px,calc(100vh - 120px));height:min(560px,calc(100dvh - 120px));   /* the store's page still shows above it (a laptop screen was all chat) */
   background:var(--card);border-radius:24px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;transform-origin:bottom right;
   transition:transform .5s cubic-bezier(.34,1.56,.64,1),opacity .25s ease}
@@ -1367,12 +1367,13 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
     var L = $(".launcher"), btn = $(".lb"), M = 14, KEY = "sb-pos", pos = null, drag = null;
     function vw() { return document.documentElement.clientWidth || window.innerWidth; }
     function vh() { return window.innerHeight; }
-    function clampX(x) { return Math.max(0, Math.min(vw() - L.offsetWidth, x)); }
+    function shift() { return parseFloat(getComputedStyle(host).getPropertyValue("--sb-chat-shift")) || 0; }
+    function clampX(x) { return Math.max(0, Math.min(vw() - shift() - L.offsetWidth, x)); }
     function clampY(y) { return Math.max(M, Math.min(vh() - L.offsetHeight - M, y)); }
     function place(side, y) {
       y = clampY(y);
       L.style.right = L.style.bottom = "auto";
-      L.style.left = (side === "l" ? M : vw() - L.offsetWidth - M) + "px"; L.style.top = y + "px";
+      L.style.left = (side === "l" ? M : vw() - shift() - L.offsetWidth - M) + "px"; L.style.top = y + "px";
       L.classList.toggle("lside", side === "l"); w.classList.toggle("lside", side === "l");
       L.classList.toggle("high", y < 150);   // near the top: the "hello" note goes under the bubble
       pos = { s: side, b: Math.round(vh() - y - L.offsetHeight) };

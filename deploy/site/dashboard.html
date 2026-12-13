@@ -66,13 +66,6 @@
   .links button.on:after{content:"";position:absolute;inset:auto 10px 0 10px;height:3px;border-radius:3px 3px 0 0;background:var(--brand)}
   .theme-btn{flex:none;margin-inline-start:auto;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;overflow:hidden;transition:border-color .2s,transform .2s}
   .theme-btn:hover{border-color:var(--brand);transform:rotate(-12deg)}
-  @media (min-width:1440px){.nav-in{gap:24px}.links{gap:6px}.links button{padding:0 14px;font-size:14.5px}}
-  @media (min-width:761px) and (max-width:1320px){.links button{padding:0 9px}}
-  @media (min-width:761px) and (max-width:1100px){.links button{padding:0 6px;font-size:13.5px}.logo small{display:none}.nav-in{gap:10px}}
-  @media (min-width:761px) and (max-width:1060px){.acct .acct-txt{display:none}.acct .acct-btn{padding:4px 8px 4px 4px}}   /* just the picture, so every tab fits */
-  @media (min-width:761px) and (max-width:840px){.logo > span{display:none}}   /* and just the logo's mark */
-  @media (min-width:761px) and (max-width:900px){.links .dd-car{display:none}}
-  @media (min-width:761px) and (max-width:900px){.links{gap:0}.links button{padding:0 5px;font-size:13px}.nav-in{gap:8px;padding:0 12px}.theme-btn{width:34px;height:34px}}
   /* dropdowns in the navbar (الشات · المزيد): the menu hangs from the header (.nav), so the tabs' scroll box doesn't cut it off; JS lines it up under its button */
   .dd{display:flex;height:100%;flex:none}
   .links .dd-btn{display:flex;align-items:center;gap:4px}
@@ -129,7 +122,7 @@
   .menu-btn,.nav-back,.side-head{display:none}
   .menu-btn{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);place-items:center;cursor:pointer}
   .menu-btn svg{width:20px;height:20px}
-  @media (max-width:760px){
+  @media (max-width:1023px){
     .nav{backdrop-filter:none;background:var(--card)}   /* a backdrop-filter would trap the fixed sidebar inside the header */
     .nav-in{height:58px;gap:10px;padding:0 12px}
     .logo small{display:none}
@@ -140,10 +133,10 @@
       background:var(--card);border-left:1px solid var(--line);box-shadow:-12px 0 40px rgba(0,0,0,.18);z-index:60;overflow-y:auto;
       transform:translateX(105%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
     body.nav-open .links{transform:none;visibility:visible;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
-    .links button{height:auto;flex:none;padding:12px 14px;border-radius:12px;text-align:right;font-size:15px;color:var(--ink)}
+    .links button{height:auto;flex:none;padding:9px 12px;border-radius:8px;text-align:right;font-size:14px;color:var(--ink)}
     .links button:hover{background:var(--soft)}
-    .links button.on{background:color-mix(in srgb,var(--brand) 12%,var(--card))}
-    .links button.on:after{inset:10px 0 10px auto;width:3px;height:auto;border-radius:3px 0 0 3px}
+    .links button.on,.links .dd-menu button.on{background:var(--soft);font-weight:600}
+    .links button.on:after{display:none}
     /* in the sidebar a dropdown is a group that opens with a tap (the one with the open page opens with the sidebar) */
     .dd{display:block;height:auto;margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
     /* a plain item right after a group starts below a line too, so it doesn't read as part of that group */
@@ -151,7 +144,7 @@
     .links .dd + button[hidden] + button{margin-top:6px;position:relative}
     .links .dd + button[hidden] + button:before{content:"";position:absolute;top:-4px;left:0;right:0;border-top:1px solid var(--line)}
     .links .dd + button:before{content:"";position:absolute;top:-4px;left:0;right:0;border-top:1px solid var(--line)}
-    .links .dd-btn{width:100%;padding:12px 14px;font-size:15px;color:var(--ink);cursor:pointer;justify-content:flex-start}
+    .links .dd-btn{width:100%;padding:9px 12px;font-size:14px;color:var(--ink);cursor:pointer;justify-content:flex-start}
     .links .dd-btn .dd-car{display:block;margin-inline-start:auto;width:16px;height:16px}
     .links .dd-btn.on{background:none;color:var(--brand);font-weight:600}
     .dd.open > .dd-btn{font-weight:600}
@@ -159,8 +152,7 @@
     .links .dd-btn:after{display:none}
     .dd-menu{position:static;display:none;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;animation:none}
     .dd.open .dd-menu{display:flex;padding-inline-start:12px;animation:ddIn .16s ease-out}
-    .links .dd-menu button{gap:0;padding:12px 14px;border-radius:12px;font-size:15px}
-    .links .dd-menu button.on:after{display:block}
+    .links .dd-menu button{gap:0;padding:9px 12px;border-radius:8px;font-size:13.5px}
     .dd-ic,.links .dd-menu button.on .dd-ic{width:auto;height:auto;background:none;font-size:inherit;margin-inline-end:5px}
     .dd-ic.br,.links .dd-menu button.on .dd-ic.br{width:20px;height:20px;margin-inline-end:8px}
     .dd-ic.br svg{width:20px;height:20px}
@@ -177,6 +169,50 @@
     .nav-back{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .25s;z-index:55}
     body.nav-open .nav-back{opacity:1;pointer-events:auto}
     body.nav-open{overflow:hidden}
+  }
+
+  /* a computer (1024px up): the menu is a sidebar on the right, under the header. Small plain rows; the open page is a soft grey row
+     with its icon in the brand's colour (the user, 2026-12-13: a sidebar, simple, no big filled pill) */
+  .shop-side{display:none}
+  @media (min-width:1024px){
+    :root{--side:218px}
+    body:has(#navLinks:not([hidden])){padding-inline-start:var(--side);--sb-chat-shift:var(--side)}
+    body:has(#navLinks:not([hidden])) .nav{margin-inline-start:calc(-1 * var(--side))}
+    .nav{backdrop-filter:none;background:var(--card)}   /* a backdrop-filter would trap the fixed sidebar inside the header */
+    .links{position:fixed;top:65px;bottom:0;right:0;width:var(--side);height:auto;flex:none;flex-direction:column;gap:1px;padding:10px 8px 40px;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;background:var(--card);border-left:1px solid var(--line)}
+    .links .side-head{display:none}
+    .links button,.links .dd-btn{height:auto;flex:none;width:100%;justify-content:flex-start;gap:9px;padding:7px 10px;border-radius:8px;font-size:13.5px;line-height:1.5;text-align:start;white-space:normal}
+    .links button:hover{background:var(--soft)}
+    .links button.on,.links .dd-menu button.on{background:var(--soft);color:var(--ink);font-weight:600}
+    .links button.on:after{display:none}
+    .links > button > .ni,.links .dd-btn > .ni,.links .cn-nw > .ni{width:17px;height:17px}
+    .dd{display:block;height:auto}
+    .links .dd-btn.on{background:none;color:var(--ink);font-weight:600}
+    .links .dd-btn .dd-car{margin-inline-start:auto}
+    .dd-menu{position:static;min-width:0;padding:1px 0 4px;padding-inline-start:18px;border:0;border-radius:0;background:none;box-shadow:none;animation:none}
+    .dd.open .dd-menu{animation:none}
+    .links .dd-menu button{gap:8px;padding:5px 10px;font-size:13px;color:var(--muted)}
+    .links .dd-menu button.on{color:var(--ink)}
+    .dd-menu b{font-weight:inherit}
+    .dd-menu small,.dd-sec{display:none}
+    .dd-ic,.links .dd-menu button.on .dd-ic{width:18px;height:18px;background:none;font-size:13px}
+    .dd-ic .ni{width:16px;height:16px}
+    .dd-ic.br svg,.dd-ic.lg img{width:18px;height:18px}
+    .dd-ic.br2,.links .dd-menu button.on .dd-ic.br2{width:26px}
+    .dd-ic.br2 svg{width:15px;height:15px}
+    .dd-ic.br2 svg:first-child{top:-1px;inset-inline-start:0}
+    .dd-ic.br2 svg:last-child,.links .dd-menu button.on .dd-ic.br2 svg:last-child{bottom:-1px;inset-inline-end:0;box-shadow:0 0 0 2px var(--card)}
+    /* «متجري»'s own pages, under it (shop-admin/app.js sideDraw); the row above the page isn't needed then */
+    .shop-side:not([hidden]){display:flex;flex-direction:column;gap:1px;padding:1px 0 6px;padding-inline-start:18px}
+    .links .shop-side button{display:flex;align-items:center;gap:6px;padding:5px 10px;font-size:13px;color:var(--muted)}
+    .links .shop-side button.on{color:var(--ink)}
+    .shop-side .ss-sub{display:flex;flex-direction:column;gap:1px;padding-inline-start:12px}
+    .shop-side .nb{margin-inline-start:auto}
+    .shop-side .ss-chv{width:14px;height:14px;margin-inline-start:auto;opacity:.6;transition:transform .2s}
+    .shop-side .nb + .ss-chv{margin-inline-start:0}
+    .shop-side .open > .ss-chv,.shop-side .ss-g.open .ss-chv{transform:rotate(180deg)}
+    .links:has(.shop-side:not([hidden]) button) #shopTabBtn.on{background:none}
+    body:has(.shop-side:not([hidden]) button) .sm-nav{display:none}
   }
 
   /* ---------- layout ---------- */
@@ -2660,22 +2696,6 @@
 
   /* ================= the whole screen (2026-12-03): no centred box; big screens put cards side by side ================= */
   @media (min-width:761px){.wrap{max-width:none;padding-inline:clamp(16px,2.4vw,40px)}}   /* the same side margins as the top bar */
-  /* Shopify / EasyOrders / «🌐 موقع تاني»: from 1000px the tabs are a side menu on the right (a small card, the open item filled orange) */
-  @media (min-width:1000px){
-    :is([data-panel="shopify"],[data-panel="easyorders"],[data-panel="woocommerce"],[data-panel="install"]):not([hidden]){display:grid;grid-template-columns:232px minmax(0,1fr);column-gap:22px;align-items:start}
-    :is([data-panel="shopify"],[data-panel="easyorders"],[data-panel="woocommerce"],[data-panel="install"]) > *{grid-column:1 / -1}
-    :is([data-panel="shopify"],[data-panel="easyorders"],[data-panel="woocommerce"],[data-panel="install"]) > :is(#srcShop,#srcEo,#srcWoo,[data-pfp]){grid-column:2;min-width:0}
-    .pf-tabs{grid-column:1 !important;position:sticky;top:84px;align-self:start;flex-direction:column;align-items:stretch;gap:4px;margin:4px 0 0;padding:14px 10px 12px;border-radius:20px;overflow:visible;
-      background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--brand) 4%,var(--card)));box-shadow:0 1px 2px rgba(40,25,10,.05),0 14px 34px -12px rgba(60,35,15,.16)}
-    .pf-tabs::before{content:attr(aria-label);display:block;margin:0 10px 8px;font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.2px}
-    .pf-tabs button{flex:none;justify-content:flex-start;gap:10px;padding:9px 10px;border-radius:13px;font-size:14px;font-weight:600;color:var(--muted);white-space:normal;text-align:start;line-height:1.35}
-    .pf-tabs button:hover{background:var(--soft);color:var(--ink)}
-    .pf-tabs .pf-ic{width:30px;height:30px;border-radius:10px;font-size:15px;background:var(--soft)}
-    .pf-tabs button.on{color:#fff;background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 78%,#7a2e10));border-color:transparent;box-shadow:0 10px 22px -10px color-mix(in srgb,var(--brand) 85%,transparent)}
-    .pf-tabs button.on .pf-ic{background:rgba(255,255,255,.2);box-shadow:none;color:#fff}
-    .pf-tabs .src-dot{margin-inline-start:auto}
-    .pf-tabs button.on .src-dot{box-shadow:0 0 0 2px rgba(255,255,255,.85)}
-  }
   /* a tab with its own explanation: the cards in the wide column, the explanation in a narrow card beside them (it stays in view) */
   @media (min-width:1280px){
     :is(#srcShop,#srcEo,#srcWoo,[data-panel="install"]) [data-pfp]:not([hidden]):has(> :is(.pf-side,.pf-lead)){display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,30%);column-gap:20px;align-items:start}
@@ -2786,6 +2806,7 @@
       </div>
       <!-- «متجري» (SellyStore): its files are shop-admin/*.js, loaded when it opens; hidden until the admin opens it to this store (me.shop) -->
       <button data-tab="shop" id="shopTabBtn" hidden><svg class="ni" aria-hidden="true"><use href="#ni-store"/></svg>متجري <span class="nb" id="shopNb" hidden></span></button>
+      <div class="shop-side" id="shopSide" hidden></div><!-- a computer: «متجري»'s pages (shop-admin/app.js) -->
       <button data-tab="data"><svg class="ni" aria-hidden="true"><use href="#ni-data"/></svg>علّم مساعدك <span class="nb" id="gapsNb" hidden title="أسئلة المساعد ماعرفش يرد عليها"></span></button>
       <div class="dd">
         <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddChat"><svg class="ni" aria-hidden="true"><use href="#ni-chat"/></svg>الشات <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -5704,7 +5725,7 @@
 <script src="whats-new.js"></script>
 <script src="offer.js?v=1"></script><!-- «عرض الشهرين»: the popup and the card (offer.js); ci-deploy.ps1 stamps its ?v= -->
 <script src="feat-icons.js"></script>
-<script src="widget.js?v=20261205b" data-art-only="1"></script>
+<script src="widget.js?v=20261213a" data-art-only="1"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -6002,8 +6023,15 @@
   }
   $("menuBtn").onclick = function () { sideNav(!document.body.classList.contains("nav-open")); };
   $("navBack").onclick = $("navClose").onclick = function () { sideNav(false); };
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { sideNav(false); ddClose(); } });
-  matchMedia("(min-width:761px)").addEventListener("change", function (m) { if (m.matches) sideNav(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { sideNav(false); if (!isSide()) ddClose(); } });
+  // a computer: the menu is a sidebar that stays, with the open page's group open in it
+  function isSide() { return matchMedia("(min-width:1024px)").matches; }
+  function sideSync() {
+    if (!isSide()) return;
+    var it = document.querySelector('#navLinks .dd-menu [data-tab="' + current + '"]'), d = it && it.closest(".dd");
+    ddClose(d); if (d) { d.classList.add("open"); d.querySelector(".dd-btn").setAttribute("aria-expanded", "true"); }
+  }
+  matchMedia("(min-width:1024px)").addEventListener("change", function (m) { if (m.matches) { sideNav(false); sideSync(); } else ddClose(); });
 
   // ---------------- navigation ----------------
   var current = "home", goReady = false;   // goReady: the first page of a visit rewrites the address, the next ones are steps back
@@ -6028,7 +6056,8 @@
     document.querySelectorAll("[data-tab]").forEach(function (x) { x.classList.toggle("on", x.dataset.tab === tab); });
     document.querySelectorAll(".dd").forEach(function (d) { d.querySelector(".dd-btn").classList.toggle("on", !!d.querySelector('.dd-menu [data-tab="' + tab + '"]')); });
     document.querySelectorAll("[data-panel]").forEach(function (p) { p.hidden = p.dataset.panel !== (shut ? "locked" : tab); });
-    $("acctMenu").hidden = true; sideNav(false); ddClose();
+    $("acctMenu").hidden = true; sideNav(false); ddClose(); sideSync();
+    $("shopSide").hidden = tab !== "shop" || shut;
     if (shut) { lockDraw(); tgStopPoll(); stopUpsell(); showLiveChat(true); if (history.replaceState) history.replaceState(null, "", "#" + tab); window.scrollTo(0, 0); return; }
     if (tab === "admin") loadAdmin();
     if (tab === "look") initLook();
@@ -6089,8 +6118,7 @@
   document.querySelectorAll("[data-href]").forEach(function (b) { b.onclick = function () { location.href = b.dataset.href; }; });   // nav items that are their own page (من نحن)
   // «المزيد» → the phone apps: the store's page in a new tab, through the short links (/android, /iphone: CanonicalHost.cs)
   document.querySelectorAll("[data-out]").forEach(function (b) { b.onclick = function () { ddClose(); window.open(b.dataset.out, "_blank", "noopener"); }; });
-  // dropdowns in the navbar (الشات · المزيد): click to open, arrows to move, Esc / a click outside to close.
-  // In the mobile sidebar they're always open (CSS), so nothing to place.
+  // the menu's groups (الشات · المزيد): a tap opens one and closes the others. In the computer's sidebar the open one stays open.
   function ddClose(keep) {
     document.querySelectorAll(".dd.open").forEach(function (d) {
       if (d === keep) return;
@@ -6099,13 +6127,8 @@
   }
   function ddOpen(d) {
     ddClose(d); $("acctMenu").hidden = true;
-    var btn = d.querySelector(".dd-btn"), menu = d.querySelector(".dd-menu");
+    var btn = d.querySelector(".dd-btn");
     d.classList.add("open"); btn.setAttribute("aria-expanded", "true");
-    if (matchMedia("(max-width:760px)").matches) return;
-    var nav = document.querySelector(".nav").getBoundingClientRect(), b = btn.getBoundingClientRect(), w = menu.offsetWidth;
-    var right = nav.right - b.right;                           // the menu's right edge under its button's (RTL)
-    if (nav.right - right - w < 8) right = nav.right - w - 8;  // but never past the left edge of the screen
-    menu.style.right = Math.max(8, right) + "px";
   }
   document.querySelectorAll(".dd").forEach(function (d) {
     var btn = d.querySelector(".dd-btn");
@@ -6117,9 +6140,7 @@
       else if (e.key === "Escape" && d.classList.contains("open")) { e.stopPropagation(); ddClose(); btn.focus(); }
     });
   });
-  document.addEventListener("click", function (e) { if (!e.target.closest(".dd")) ddClose(); });
-  $("navLinks").addEventListener("scroll", function () { if (!matchMedia("(max-width:760px)").matches) ddClose(); });   // the sidebar scrolls with its groups open
-  addEventListener("resize", function () { ddClose(); });
+  document.addEventListener("click", function (e) { if (!isSide() && !e.target.closest(".dd")) ddClose(); });
   $("acctBtn").onclick = function (e) { e.stopPropagation(); ddClose(); $("acctMenu").hidden = !$("acctMenu").hidden; };
   document.addEventListener("click", function (e) { if (!e.target.closest("#acct")) $("acctMenu").hidden = true; });
 
@@ -10965,7 +10986,7 @@
   // They download all together and run in this order (async=false): one after the other took ~0.7 s each on the live site.
   // Browsers and Cloudflare keep shop-admin/ a week (web.template.config), so a change needs a new SHOP_V. The deploy
   // (ci-deploy.ps1) also adds the files' own fingerprint to SHOP_V, so a forgotten bump can't leave anyone on old files.
-  var shopFiles = null, SHOP_V = "20261213a", shopCss = false, shopGot = 0, shopDone = [];
+  var shopFiles = null, SHOP_V = "20261213b", shopCss = false, shopGot = 0, shopDone = [];
   var SHOP_JS = ["app", "qr", "catalog", "sell", "desk", "look", "ship", "deliver", "team", "rew", "ship2", "card", "cat", "seasons", "abtest", "domain", "api"];
   function shopUrl(f) { return "shop-admin/" + f + "?v=" + SHOP_V; }
   function shopLoad() {
@@ -12444,7 +12465,7 @@
     // open menu, and «بعدين» twice = it stops coming back
     var kd = me.knowledge || {};
     if (!(kd.items > 0 || shopLinked() || eoState().connected)) return;
-    if (current === "shop" || current === "wa" || current === "social" || current === "telegram" || document.querySelector("#navLinks .dd.open") || document.body.classList.contains("nav-open")) return;
+    if (current === "shop" || current === "wa" || current === "social" || current === "telegram" || (!isSide() && document.querySelector("#navLinks .dd.open")) || document.body.classList.contains("nav-open")) return;
     if (+(lsGet("sb-mt-later-" + me.id) || 0) >= 2) return;
     // another window is open (what's new, the guide...): wait for it
     if (!$("newsBox").hidden || !$("gdBox").hidden || !$("pwBox").hidden || !$("editor").hidden || document.querySelector(".lk-modal:not([hidden])")) { setTimeout(mpPop, 2500); return; }

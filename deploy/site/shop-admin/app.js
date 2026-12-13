@@ -126,17 +126,36 @@ const PILL = { draft: ["لسه ماتنشرش", "g"], review: ["الإدارة �
 const NG = [["home"], ["report"], ["orders", "الطلبات", ["orders", "returns"]], ["products", "المنتجات", ["products", "cats", "reviews"]], ["custs"], ["front", "تصميم المتجر", ["look", "pages", "blog"]], ["ads"], ["sell", "أدوات التسويق", ["offers", "rew"]], ["set", "الإعدادات", ["ship", "pay", "info", "feat", "api", "bot", "team"]]];
 const NI = { home: '<path d="M4 10.5 5.5 5h13l1.5 5.5"/><path d="M4 10.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5.5 13v6.5h13V13M10 19.5v-4h4v4"/>', orders: '<path d="M6 3.5h12v17l-2.5-1.5-2 1.5-1.5-1.5-1.5 1.5-2-1.5L6 20.5z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>', products: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>', custs: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.5 3.5 5.2"/>', sell: '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.2 6.2a1.4 1.4 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.5"/>', offers: '<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>', reviews: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>', returns: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>', rew: '<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8.5h14V12M12 8v12.5M12 8c-1-2.8-3-4.5-4.6-3.6S7 7.6 12 8c5-.4 6.2-2.7 4.6-3.6S13 5.2 12 8z"/>', front: '<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M9 9v11"/>', look: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.6-1-2.6 0-.9.7-1.6 1.6-1.6h2.3a3.8 3.8 0 0 0 3.8-3.8c0-4-3.8-7.3-8.5-7.3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.3" r="1"/><circle cx="14.5" cy="7.3" r="1"/>', cats: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>', pages: '<path d="M14 3.5H6.5v17h11V7z"/><path d="M14 3.5V7h3.5M9 12h6M9 15.5h6"/>', blog: '<path d="M4 20h4L19.3 8.7a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="m14.5 7.5 3 3"/>', report: '<path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/>', set: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/><circle cx="12" cy="12" r="6.3"/>', ship: '<path d="M3 6.5h11V16H3zM14 9.5h3.8l3.2 3.3V16h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>', pay: '<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/>', info: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>', feat: '<path d="m12 3.5 1.8 5.5 5.7 1.8-5.7 1.8-1.8 5.7-1.8-5.7-5.7-1.8L10.2 9z"/><path d="m18.5 15.5.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>', ads: '<path d="M4 4v16h16"/><path d="m7.5 14.5 3.5-3.5 3 3 5-5.5"/><path d="M15.5 8.5H19V12"/>', api: '<path d="M9 3.5V8M15 3.5V8M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v3.5"/>', bot: '<rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 5v3M9.5 13h.01M14.5 13h.01M9.5 16h5"/><circle cx="12" cy="4" r="1"/>', team: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20.5c.7-4 3.6-6 7-6s6.3 2 7 6"/>', globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5s1.1-6.1 3.5-8.5z"/>', qr: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 20h1M20 14v1"/>', chev: '<path d="m6 9 6 6 6-6"/>', open: '<path d="M14 4.5h5.5V10M19.5 4.5 11 13M18 14v4.5a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1H10"/>' };
 const nIco = (k, emo) => NI[k] ? `<svg class="sm-i" viewBox="0 0 24 24" aria-hidden="true">${NI[k]}</svg>` : `<span class="sm-ne" aria-hidden="true">${emo || "•"}</span>`;
-const navH = () => {
+/* the menu as it stands for this user: each entry one page, or a group of them */
+const navGroups = () => {
   const have = new Map(TABS.map(t => [t[0], t]));
   if (V.rew && !have.has("rew")) have.set("rew", ["rew", "🎁", "الهدايا والنقط"]);   /* rew.js adds it after the frame is drawn; drawn here in its group */
   const named = new Set(); NG.forEach(g => (g[2] || [g[0]]).forEach(v => named.add(v)));
   const extra = [...have.keys()].filter(v => !named.has(v));
+  return NG.map(g => ({ id: g[0], label: g[1], tabs: (g[2] ? [...g[2], ...(g[0] === "set" ? extra : [])] : [g[0]]).map(v => have.get(v)).filter(Boolean) })).filter(g => g.tabs.length);
+};
+/* a computer: the same pages sit in the dashboard's sidebar under «متجري» (#shopSide), and the row above the page is hidden there */
+let ssOpen = null, ssSeen = "";
+function sideDraw() {
+  const box = D.getElementById("shopSide"); if (!box || !st) return;
+  const all = navGroups(), cnt = v => WN[v] ? WN[v](st) || 0 : 0, num = n => n ? `<em class="nb">${fmt(n)}</em>` : "";
+  if (ssSeen !== view) { ssSeen = view; const g = all.find(g => g.tabs.some(t => t[0] === view)); if (g && g.tabs.length > 1) ssOpen = g.id; }
+  const it = t => `<button type="button" class="${t[0] === view ? "on" : ""}" data-ss="${t[0]}"${t[0] === view ? ' aria-current="page"' : ""}>${esc(t[2])}${num(cnt(t[0]))}</button>`;
+  box.innerHTML = all.map(g => {
+    if (g.tabs.length < 2) return it(g.tabs[0]);
+    const open = ssOpen === g.id;
+    return `<button type="button" class="ss-g${open ? " open" : ""}" data-ssg="${g.id}" aria-expanded="${open}">${g.label}${open ? "" : num(g.tabs.reduce((a, t) => a + cnt(t[0]), 0))}<svg class="sm-i ss-chv" viewBox="0 0 24 24" aria-hidden="true">${NI.chev}</svg></button>${open ? `<div class="ss-sub">${g.tabs.map(it).join("")}</div>` : ""}`;
+  }).join("");
+  box.onclick = e => {
+    const g = e.target.closest("[data-ssg]"), v = e.target.closest("[data-ss]");
+    if (g) { ssOpen = ssOpen === g.dataset.ssg ? null : g.dataset.ssg; sideDraw(); } else if (v) { SB.show(v.dataset.ss); scrollTo(0, 0); }
+  };
+}
+const navH = () => {
   const one = (t, cls) => `<button type="button" class="${cls}" data-v="${t[0]}" data-do="tab:${t[0]}">${nIco(t[0], t[1])}<span class="sm-nl">${esc(t[2])}</span>${WN[t[0]] ? '<span class="nb" hidden></span>' : ""}</button>`;
-  return `<div class="sm-nr">${NG.map(g => {
-    if (!g[2]) { const t = have.get(g[0]); return t ? one(t, "sm-nt") : ""; }
-    const kids = [...g[2], ...(g[0] === "set" ? extra : [])].map(v => have.get(v)).filter(Boolean);
-    if (kids.length < 2) return kids.length ? one(kids[0], "sm-nt") : "";
-    return `<div class="sm-ng" data-g="${g[0]}"><button type="button" class="sm-nt sm-ngb" data-do="ngT:${g[0]}" aria-expanded="false" aria-controls="smNg-${g[0]}">${nIco(g[0])}<span class="sm-nl">${g[1]}</span><em class="sm-nc"></em><span class="nb" hidden></span><svg class="sm-i sm-chv" viewBox="0 0 24 24" aria-hidden="true">${NI.chev}</svg></button><div class="sm-nm" id="smNg-${g[0]}" hidden><b class="sm-nmh">${g[1]}</b>${kids.map(t => one(t, "sm-mi")).join("")}</div></div>`;
+  return `<div class="sm-nr">${navGroups().map(({ id, label, tabs: kids }) => {
+    if (kids.length < 2) return one(kids[0], "sm-nt");
+    return `<div class="sm-ng" data-g="${id}"><button type="button" class="sm-nt sm-ngb" data-do="ngT:${id}" aria-expanded="false" aria-controls="smNg-${id}">${nIco(id)}<span class="sm-nl">${label}</span><em class="sm-nc"></em><span class="nb" hidden></span><svg class="sm-i sm-chv" viewBox="0 0 24 24" aria-hidden="true">${NI.chev}</svg></button><div class="sm-nm" id="smNg-${id}" hidden><b class="sm-nmh">${label}</b>${kids.map(t => one(t, "sm-mi")).join("")}</div></div>`;
   }).join("")}<i class="sm-nind" aria-hidden="true"></i></div>`;
 };
 /* the menus: one open at a time, under its button (fixed, so a row that scrolls on phones doesn't cut it) */
@@ -163,6 +182,7 @@ addEventListener("resize", () => { ngPlace(); navSync(); }); addEventListener("s
 /* which tab is on, the groups' counts and labels, and the pill that slides under the tab that's on */
 function navSync() {
   if (!root) return; const nav = root.querySelector(".sm-nav"); if (!nav) return;
+  sideDraw();
   const tn = D.querySelector(".nav"); root.style.setProperty("--sm-top", (tn && /sticky|fixed/.test(getComputedStyle(tn).position) ? tn.offsetHeight : 0) + "px");   /* the tabs stick under the dashboard's own bar */
   nav.querySelectorAll(".sm-ng").forEach(g => {
     const kids = [...g.querySelectorAll(".sm-mi")], on = kids.find(b => b.dataset.v === view), n = kids.reduce((a, b) => a + (WN[b.dataset.v] && st ? WN[b.dataset.v](st) || 0 : 0), 0), gb = g.querySelector(".sm-ngb");
