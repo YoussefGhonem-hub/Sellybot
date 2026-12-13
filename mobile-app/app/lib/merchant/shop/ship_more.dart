@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
 import 'common.dart';
+import 'paged_rows.dart';
 
 Future<void> saveShip2(String k, Json v) async {
   await shopPost('settings', {
@@ -494,6 +495,8 @@ class _RateScreenState extends State<RateScreen> {
 }
 
 // ---------------------------------------------------------------- «أوزان المنتجات» (?a=srate-w)
+// 10 products a page and a search box past 10 (ship2.js A.s2W); the boxes live in p / v by id, so a weight typed on one page is kept
+// on the others, and «احفظ» sends every product's and every size's weight.
 
 class WeightsScreen extends StatefulWidget {
   const WeightsScreen({super.key});
@@ -504,6 +507,7 @@ class WeightsScreen extends StatefulWidget {
 class _WeightsScreenState extends State<WeightsScreen> {
   final p = <int, TextEditingController>{}, v = <int, TextEditingController>{};
   bool dirty = false;
+  String q = '';   // «دوّر على منتج»: the product's name or a size's
 
   Future<Json> load() async {
     final r = await shopGet('srate-w');
@@ -539,16 +543,25 @@ class _WeightsScreenState extends State<WeightsScreen> {
           body: LoadView<Json>(
             load: load,
             builder: (context, r, reload) {
-              final l = r.ls('list');
+              final all = r.ls('list'), k = q.toLowerCase();
+              final l = k.isEmpty ? all : all.where((x) => x.s('n').toLowerCase().contains(k) || x.ls('vars').any((y) => y.s('l').toLowerCase().contains(k))).toList();
               void mark(String _) {
                 if (!dirty) setState(() => dirty = true);
               }
 
               return Items([
                 const Hint('بالكيلو، للقطعة الواحدة. المقاس أو اللون اللي وزنه مختلف اكتبله وزنه، والفاضي بياخد وزن المنتج.'),
-                if (l.isEmpty) const EmptyState('لسه مفيش منتجات.', icon: '📦'),
-                for (final x in l)
-                  CardBox(
+                if (all.length > 10) SearchBox(initial: q, hint: 'دوّر على منتج', onChanged: (s) => setState(() => q = s.trim())),
+                if (all.isEmpty)
+                  const EmptyState('لسه مفيش منتجات.', icon: '📦')
+                else if (l.isEmpty)
+                  const EmptyState('مفيش منتج بالاسم ده.', icon: '🔎'),
+                if (l.isNotEmpty)
+                  PagedRows<Json>(
+                    key: ValueKey('w-$q'),
+                    items: l,
+                    say: (n) => plural(n, 'منتج واحد', 'منتجين', 'منتجات', 'منتج'),
+                    row: (context, x) => CardBox(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Row(children: [
                         Expanded(child: Text(x.s('n'), style: const TextStyle(fontWeight: FontWeight.w600))),
@@ -563,6 +576,7 @@ class _WeightsScreenState extends State<WeightsScreen> {
                           ]),
                         ),
                     ]),
+                    ),
                   ),
               ]);
             },

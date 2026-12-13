@@ -60,7 +60,9 @@ namespace RiwaqChat
             var pick = all.Where(x => company.Length == 0 || x.Company == company).Where(x => f == "owed" ? !x.Paid.HasValue || x.Paid.Value < x.Due : f == "late" ? State(x, days) == "late" : f == "diff" ? Diff(x) : f == "paid" ? x.Paid.HasValue : true).ToList();
             var files = new List<object>(); using (var cmd = Db.Cmd(c, "SELECT TOP 10 Company, Name, Lines, Hit, Amount, At FROM dbo.ShipCashFiles WHERE StoreId=@s ORDER BY Id DESC", "@s", sh.StoreId)) using (var r = cmd.ExecuteReader())
                 while (r.Read()) files.Add(ShopShip2.D("c", (string)r[0], "name", r[1] as string ?? "", "lines", (int)r[2], "hit", (int)r[3], "amount", (decimal)r[4], "at", ShopShip2.Iso(DateTime.SpecifyKind((DateTime)r[5], DateTimeKind.Utc))));
-            return ShopShip2.D("ok", true, "days", days, "sums", sums, "total", pick.Count, "page", page, "size", 40, "list", pick.Skip(Math.Max(0, page) * 40).Take(40).Select(x => RowJson(x, days)).ToArray(), "files", files);
+            // 10 a page (the user, 2026-12-13); a page past the end (its last ones were marked paid) is the last page
+            page = Math.Max(0, Math.Min(page, (pick.Count - 1) / 10));
+            return ShopShip2.D("ok", true, "days", days, "sums", sums, "total", pick.Count, "page", page, "size", 10, "list", pick.Skip(page * 10).Take(10).Select(x => RowJson(x, days)).ToArray(), "files", files);
         }
 
         public static bool Get(SqlConnection c, StoreInfo s, Shop sh, string a, HttpRequest req, HttpResponse res)
@@ -84,8 +86,8 @@ namespace RiwaqChat
             if (!On(c, s, sh)) return false;
             switch (a)
             {
-                case "scash-pay": Pay(c, sh, b); Web.Json(res, 200, Page(c, sh, ShopShip2.Str(b, "c", 10), ShopShip2.Str(b, "f", 8), 0)); return true;
-                case "scash-unpay": Exec(c, "UPDATE dbo.ShipCash SET Paid=NULL, PaidOn=NULL, PaidSrc=NULL, FileId=NULL WHERE ShipmentId=@i AND StoreId=@s", "@i", ShopShip2.Int(b, "id"), "@s", sh.StoreId); Web.Json(res, 200, Page(c, sh, ShopShip2.Str(b, "c", 10), ShopShip2.Str(b, "f", 8), 0)); return true;
+                case "scash-pay": Pay(c, sh, b); Web.Json(res, 200, Page(c, sh, ShopShip2.Str(b, "c", 10), ShopShip2.Str(b, "f", 8), ShopShip2.Int(b, "page"))); return true;
+                case "scash-unpay": Exec(c, "UPDATE dbo.ShipCash SET Paid=NULL, PaidOn=NULL, PaidSrc=NULL, FileId=NULL WHERE ShipmentId=@i AND StoreId=@s", "@i", ShopShip2.Int(b, "id"), "@s", sh.StoreId); Web.Json(res, 200, Page(c, sh, ShopShip2.Str(b, "c", 10), ShopShip2.Str(b, "f", 8), ShopShip2.Int(b, "page"))); return true;
                 case "scash-file": File(c, sh, b, res); return true;
             }
             return false;
