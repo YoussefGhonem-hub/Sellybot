@@ -2,7 +2,7 @@
 // page, the review link, or moved from EasyOrders / Shopify / a file. Every new one waits for the owner's OK before customers see it.
 // The owner shows, hides, replies, and deletes the ones that aren't from a buyer (a buyer's can only be hidden); never writes or changes one.
 //   GET  reviews {st: ''|new|shown|hidden, k: ''|p|s, src, r: 0|1..5, q, pg}
-//        -> {list, found, page, pages, n, avg, all, waiting, hidden, hist[5], bySrc, link, eo, shopify}
+//        -> {list, found, page, pages, size (10 a page; a page past the end comes back as the last one), n, avg, all, waiting, hidden, hist[5], bySrc, link, eo, shopify}
 //   POST review-do {id | ids, st: shown|hidden|del, reply?, f: the filters}   -> the same answer
 //   POST review-import {from: eo|shopify}   -> {added, had, noProduct, missing, read}   (a CSV / Excel file: on the site only)
 //   POST settings {settings: {reviews: {on|ask|anyone|store}}}   (the owner only; the server merges the keys it gets)
@@ -10,9 +10,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/live.dart';
+import '../../features/wa/widgets.dart' show PageNav;
 import '../../ui/files.dart' show shareText;
 import '../../ui/kit.dart';
 import 'common.dart';
+import '../shop/paged_rows.dart' show showTop;
 import 'returns.dart' show Pics;
 
 /// where a review came from (ShopRevs.Srcs)
@@ -43,6 +45,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
   String st = '', k = '', src = '', q = '';
   int r = 0, pg = 1;
   int searchKey = 0;   // a new search box after «امسح الفلاتر»
+  final _top = GlobalKey();   // the cards' top: a page turned brings it into view
   Json? L;
   Object? err;
   int seq = 0;
@@ -68,7 +71,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       final res = asJson(await Api.I.get('shop.ashx', q: {'a': 'reviews', ..._f}));
       if (n != seq || !mounted) return;
       setState(() {
-        L = res;
+        _got(res);
         err = null;
         sel.removeWhere((id) => !res.ls('list').any((x) => x.i('id') == id));
       });
@@ -77,6 +80,12 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       setState(() => err = e);
       if (L != null) toast(context, errText(e), error: true);
     }
+  }
+
+  /// the server's answer, 10 a page: a page past the end (the last one emptied) comes back as the last page
+  void _got(Json res) {
+    L = res;
+    if (res.i('page') > 0) pg = res.i('page');
   }
 
   void _stopPicking() => setState(() {
@@ -100,6 +109,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       pg = to;
       sel.clear();
     });
+    showTop(_top);
     _load();
   }
 
@@ -107,7 +117,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     try {
       final res = asJson(await Api.I.post('shop.ashx', {'a': 'review-do', 'f': _f, ...body}));
       if (!mounted) return false;
-      setState(() => L = res);
+      setState(() => _got(res));
       ShopState.I.refresh();
       Badges.I.refresh();
       if (done != null) toast(context, done);
@@ -405,12 +415,14 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
         _filtered
             ? const EmptyState('مفيش تقييمات بالفلاتر دي.', icon: '🔎')
             : const EmptyState('لسه مفيش تقييمات. بعد يومين من كل استلام بنبعت للزبون يقيّم، وتقدر تبعت «لينك التقييم» لزباينك من القايمة فوق.', icon: '⭐'),
-      for (final x in list) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: _card(x)),
-      if (l.i('pages') > 1)
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          IconButton(tooltip: 'اللي قبلها', onPressed: pg > 1 ? () => _page(pg - 1) : null, icon: const Icon(Icons.chevron_right_rounded)),
-          Text('صفحة ${fmt(l.i('page'))} من ${fmt(l.i('pages'))}'),
-          IconButton(tooltip: 'اللي بعدها', onPressed: pg < l.i('pages') ? () => _page(pg + 1) : null, icon: const Icon(Icons.chevron_left_rounded)),
+      if (list.isNotEmpty)
+        Column(key: _top, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final x in list) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: _card(x)),
+          // 10 a page with the pages' numbers (the user, 2026-12-13)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: PageNav(page: l.i('page') < 1 ? 1 : l.i('page'), pages: l.i('pages') < 1 ? 1 : l.i('pages'), total: l.i('found'), per: l.i('size') > 0 ? l.i('size') : 10, say: _reviewsN, onGo: _page),
+          ),
         ]),
     ]);
   }

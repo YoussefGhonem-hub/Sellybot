@@ -2,6 +2,7 @@
 // link, approved / refused / received (the quantity and the money back) / done; why things come back (the last 90 days); when a
 // shipping company is linked, «المندوب يجيب المرتجع»; and «📦 رجعت من الشحن» (desk.js backRow, ShopVisits.Back): the orders the
 // customer didn't take, the last 90 days, and the ones on their way back. /m/returns?st=back opens on it (the home's card).
+// Both lists 10 a page (PagedRows; the user, 2026-12-13); another tab starts on page 1, an answer keeps the page.
 //   GET  returns {st}                               -> {list, waiting, reasons: {by, prod}, back: {list, n, got30, back30, lost30}}
 //        (st="" while «رجعت من الشحن» is on, like the web)
 //   POST return-do {id, st, f, note?, tell?, restock?, refund?}   -> the list again
@@ -11,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/live.dart';
 import '../../ui/kit.dart';
+import '../shop/paged_rows.dart';
 import 'actions.dart' show fmtPlain;
 import 'common.dart';
 import 'print.dart';
@@ -120,10 +122,18 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
       if (isB) ...[
         ?_rate(bk),
         if (back.isEmpty) const EmptyState('مفيش أوردرات رجعت من الشحن في آخر 90 يوم 👌', icon: '📦'),
-        for (final x in back) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: _backRow(s, x)),
+        if (back.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: PagedRows<Json>(key: const ValueKey('rt-back'), items: back, gap: 10, say: ordersN, row: (context, x) => _backRow(s, x)),
+          ),
       ] else ...[
         if (list.isEmpty) EmptyState(f == 'new' ? 'مفيش طلبات مستنية ردك.' : 'مفيش حاجة هنا.', icon: '↩️'),
-        for (final r in list) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: _card(s, r)),
+        if (list.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: PagedRows<Json>(key: ValueKey('rt-$f'), items: list, gap: 10, say: (n) => plural(n, 'طلب واحد', 'طلبين', 'طلبات', 'طلب'), row: (context, r) => _card(s, r)),
+          ),
       ],
       if (reasons.l('by').isNotEmpty)
         Padding(

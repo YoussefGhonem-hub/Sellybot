@@ -231,15 +231,18 @@ namespace RiwaqChat
         }
 
         // ---------- customers ----------
+        // 10 a page with the pages' numbers (the user, 2026-12-13): found = the customers the search finds; a page past the end is the last page
         static Dictionary<string, object> Customers(SqlConnection c, Shop sh, HttpRequest req)
         {
             string q = (req.QueryString["q"] ?? "").Trim(), ph = Regex.Replace(ShopJson.Digits(q), @"\D", "").TrimStart('0'); int page = Math.Max(1, ShopJson.Int(req.QueryString["page"], 1));
+            const string match = "o.StoreId=@s AND o.Phone<>'' AND (@q='' OR (@p<>'' AND o.Phone LIKE '%'+@p+'%') OR o.Name LIKE '%'+@l+'%')";
+            string pp = ph.Length >= 3 ? ph : "", lk = q.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]");
+            int found = Num(c, "SELECT COUNT(DISTINCT o.Phone) FROM dbo.ShopOrders o WHERE " + match, "@s", sh.StoreId, "@q", q, "@p", pp, "@l", lk), pages = Math.Max(1, (found + 9) / 10); page = Math.Min(page, pages);
             var l = Rows(c, r => D("phone", ShopOrders.Local((string)r["Phone"]), "name", r["Name"] as string ?? "", "n", (int)r["N"], "got", (int)r["Got"], "back", (int)r["Back"], "total", r["Total"] is decimal ? (decimal)r["Total"] : 0, "last", Unix(r["LastAt"]), "acct", r["Proved"] is DateTime, "wipe", r["Wipe"] is DateTime),
                 @"SELECT o.Phone, MAX(o.Name) AS Name, COUNT(*) AS N, SUM(CASE WHEN o.Status='delivered' THEN 1 ELSE 0 END) AS Got, SUM(CASE WHEN o.Status='returned' THEN 1 ELSE 0 END) AS Back, SUM(CASE WHEN o.Status='delivered' THEN o.Total-o.Refund ELSE 0 END) AS Total, MAX(o.CreatedAt) AS LastAt, MAX(k.ProvedAt) AS Proved, MAX(k.WipeAskedAt) AS Wipe
-                  FROM dbo.ShopOrders o LEFT JOIN dbo.ShopCustomers k ON k.StoreId=o.StoreId AND k.Phone=o.Phone WHERE o.StoreId=@s AND o.Phone<>'' AND (@q='' OR (@p<>'' AND o.Phone LIKE '%'+@p+'%') OR o.Name LIKE '%'+@l+'%') GROUP BY o.Phone ORDER BY MAX(CASE WHEN k.WipeAskedAt IS NULL THEN 0 ELSE 1 END) DESC, MAX(o.CreatedAt) DESC OFFSET @o ROWS FETCH NEXT 51 ROWS ONLY",
-                "@s", sh.StoreId, "@q", q, "@p", ph.Length >= 3 ? ph : "", "@l", q.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]"), "@o", (page - 1) * 50);
-            bool more = l.Count > 50; if (more) l.RemoveAt(50);
-            return D("list", l, "more", more, "all", Num(c, "SELECT COUNT(DISTINCT Phone) FROM dbo.ShopOrders WHERE StoreId=@s AND Phone<>''", "@s", sh.StoreId), "accts", Num(c, "SELECT COUNT(*) FROM dbo.ShopCustomers WHERE StoreId=@s AND ProvedAt IS NOT NULL", "@s", sh.StoreId));
+                  FROM dbo.ShopOrders o LEFT JOIN dbo.ShopCustomers k ON k.StoreId=o.StoreId AND k.Phone=o.Phone WHERE " + match + " GROUP BY o.Phone ORDER BY MAX(CASE WHEN k.WipeAskedAt IS NULL THEN 0 ELSE 1 END) DESC, MAX(o.CreatedAt) DESC OFFSET @o ROWS FETCH NEXT 10 ROWS ONLY",
+                "@s", sh.StoreId, "@q", q, "@p", pp, "@l", lk, "@o", (page - 1) * 10);
+            return D("list", l, "more", page < pages, "found", found, "page", page, "pages", pages, "all", Num(c, "SELECT COUNT(DISTINCT Phone) FROM dbo.ShopOrders WHERE StoreId=@s AND Phone<>''", "@s", sh.StoreId), "accts", Num(c, "SELECT COUNT(*) FROM dbo.ShopCustomers WHERE StoreId=@s AND ProvedAt IS NOT NULL", "@s", sh.StoreId));
         }
         static void CustomersXls(SqlConnection c, Shop sh, HttpResponse res)
         {

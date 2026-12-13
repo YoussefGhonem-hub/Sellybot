@@ -16,6 +16,7 @@ import '../../ui/kit.dart';
 import '../stats/charts.dart' show Sx, TrendPanels, StateBar, HourBars, HBars, legend;
 import '../stats/stats_view.dart' show dayName;
 import 'common.dart';
+import 'paged_rows.dart';
 
 const _parts = [
   ('sum', '📋', 'الملخص'),
@@ -398,21 +399,32 @@ class _ReportsScreenState extends State<ReportsScreen> {
     ]);
   }
 
-  /// a part's full list as cards (name, then its numbers), with its Excel
+  /// a part's full list as cards (name, then its numbers), with its Excel (every row); 10 cards a page (desk.js tbl, the user 2026-12-13)
   List<Widget> _table(BuildContext context, String title, String k, String? note, List<(String, List<String>)> rows) => [
         Row(children: [
           Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
           if (k.isNotEmpty) _xlsBtn(k),
         ]),
         if (note != null) Hint(note),
-        if (rows.isEmpty) const EmptyState('مفيش أرقام في الفترة دي.', icon: '📊'),
-        for (final r in rows)
-          CardBox(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(r.$1, style: const TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 4),
-              Wrap(spacing: 12, runSpacing: 2, children: [for (final x in r.$2) Text(x, style: TextStyle(color: Sb.of(context).muted, fontSize: 13))]),
-            ]),
+        if (rows.isEmpty)
+          const EmptyState('مفيش أرقام في الفترة دي.', icon: '📊')
+        else
+          PagedRows<(String, List<String>)>(
+            key: ValueKey('rt-$k-${rk == 'x' ? '$from-$to' : rk}'),   // another period starts on page 1
+            items: rows,
+            say: (n) => switch (k) {
+              'cats' => plural(n, 'قسم واحد', 'قسمين', 'أقسام', 'قسم'),
+              'govs' => plural(n, 'محافظة واحدة', 'محافظتين', 'محافظات', 'محافظة'),
+              'srcs' => plural(n, 'مصدر واحد', 'مصدرين', 'مصادر', 'مصدر'),
+              _ => plural(n, 'منتج واحد', 'منتجين', 'منتجات', 'منتج'),
+            },
+            row: (context, r) => CardBox(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(r.$1, style: const TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Wrap(spacing: 12, runSpacing: 2, children: [for (final x in r.$2) Text(x, style: TextStyle(color: Sb.of(context).muted, fontSize: 13))]),
+              ]),
+            ),
           ),
       ];
 

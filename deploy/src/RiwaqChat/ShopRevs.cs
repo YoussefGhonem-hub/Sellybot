@@ -135,21 +135,24 @@ IF COL_LENGTH('dbo.ShopRevAsks', 'RemindedAt') IS NULL ALTER TABLE dbo.ShopRevAs
         }
 
         // ---------- the owner: «التقييمات» ----------
+        const int Per = 10;
         public static object List(SqlConnection c, Shop sh, Func<string, string> q)
         {
             string st = q("st") ?? "", k = q("k") ?? "", src = q("src") ?? "", text = (q("q") ?? "").Trim(); int stars = 0, page = 1;
-            int.TryParse(q("r") ?? "", out stars); int.TryParse(q("pg") ?? "", out page); page = Math.Max(1, Math.Min(page, 200));
+            int.TryParse(q("r") ?? "", out stars); int.TryParse(q("pg") ?? "", out page); page = Math.Max(1, page);
             if (st != "new" && st != "shown" && st != "hidden") st = ""; if (k != "p" && k != "s") k = ""; if (!Srcs.Contains(src)) src = ""; if (stars < 1 || stars > 5) stars = 0; if (text.Length > 60) text = text.Substring(0, 60);
             var d = ShopCache.Get(c, sh);
             // a search by a product's name: its ids
             var pids = text.Length >= 2 ? d.Products.Where(p => (p.Name ?? "").IndexOf(text, StringComparison.OrdinalIgnoreCase) >= 0).Select(p => p.Id).Take(200).ToList() : new List<int>();
             string where = "r.StoreId=@s AND (@st='' OR r.Status=@st) AND (@k='' OR (@k='s' AND r.ProductId=0) OR (@k='p' AND r.ProductId>0)) AND (@src='' OR r.Src=@src) AND (@r=0 OR r.Stars=@r)" +
                 (text.Length > 0 ? " AND (r.Name LIKE @q OR r.Text LIKE @q OR r.Title LIKE @q OR r.Phone LIKE @q" + (pids.Count > 0 ? " OR r.ProductId IN (" + string.Join(",", pids) + ")" : "") + ")" : "");
-            var args = new object[] { "@s", sh.StoreId, "@st", st, "@k", k, "@src", src, "@r", stars, "@q", "%" + text.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]") + "%", "@o", (page - 1) * 50 };
+            var args = new object[] { "@s", sh.StoreId, "@st", st, "@k", k, "@src", src, "@r", stars, "@q", "%" + text.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]") + "%", "@o", 0 };
             var l = new List<object>(); int found = 0;
             using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.ShopReviews r WHERE " + where, args)) found = (int)cmd.ExecuteScalar();
+            // 10 a page (the user, 2026-12-13); a page past the end (the last ones were hidden or deleted) is the last page
+            int pages = Math.Max(1, (found + Per - 1) / Per); page = Math.Min(page, pages); args[args.Length - 1] = (page - 1) * Per;
             using (var cmd = Db.Cmd(c, "SELECT r.*, o.No AS No FROM dbo.ShopReviews r LEFT JOIN dbo.ShopOrders o ON o.Id=r.OrderId WHERE " + where +
-                " ORDER BY CASE WHEN r.Status='new' THEN 0 ELSE 1 END, r.Id DESC OFFSET @o ROWS FETCH NEXT 50 ROWS ONLY", args)) using (var r = cmd.ExecuteReader())
+                " ORDER BY CASE WHEN r.Status='new' THEN 0 ELSE 1 END, r.Id DESC OFFSET @o ROWS FETCH NEXT " + Per + " ROWS ONLY", args)) using (var r = cmd.ExecuteReader())
                 while (r.Read())
                 {
                     int pid = (int)r["ProductId"]; ShopProd p = null; if (pid > 0) d.ById.TryGetValue(pid, out p);
@@ -169,7 +172,7 @@ IF COL_LENGTH('dbo.ShopRevAsks', 'RemindedAt') IS NULL ALTER TABLE dbo.ShopRevAs
             using (var cmd = Db.Cmd(c, "SELECT Src, COUNT(*) FROM dbo.ShopReviews WHERE StoreId=@s GROUP BY Src", "@s", sh.StoreId)) using (var r = cmd.ExecuteReader())
                 while (r.Read()) bySrc[(string)r[0]] = (int)r[1];
             var s0 = Db.StoreById(c, sh.StoreId);
-            return D("list", l, "found", found, "page", page, "pages", Math.Max(1, (found + 49) / 50), "n", shown, "avg", Math.Round(avg, 1), "all", all, "waiting", waiting, "hidden", hidden, "hist", hist, "bySrc", bySrc,
+            return D("list", l, "found", found, "page", page, "pages", pages, "size", Per, "n", shown, "avg", Math.Round(avg, 1), "all", all, "waiting", waiting, "hidden", hidden, "hist", hist, "bySrc", bySrc,
                 "link", sh.Url + "/review", "eo", s0 != null && EasyOrders.Connected(s0), "shopify", s0 != null && ShopifyAdmin.For(s0) != null);
         }
         // one or many: shown / hidden, a reply, or deleted (never a buyer's: the owner hides it instead)

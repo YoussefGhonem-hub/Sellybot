@@ -1,12 +1,14 @@
 // /m/shop-blog: «المدونة» (desk.js V.blog): simple articles that bring customers from Google; the first one shows «المدونة» in the store.
 //   GET ?a=posts → {list: [{id, slug, title, im, at (unix seconds), hidden}]} · ?a=post&id= → {id, title, titleEn, body, bodyEn, im, ps, hidden}
 //   POST {a: post-save {...post, ps} | post-del {id}} → {list}
+// 10 articles a page (PagedRows; the user, 2026-12-13): an edit stays on its page, a new article (it comes first) goes back to page 1.
 // Picking the products under an article (SB.prods) is kept as it is here and changed from the computer.
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/files.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
+import 'paged_rows.dart';
 
 class BlogScreen extends StatefulWidget {
   const BlogScreen({super.key});
@@ -48,9 +50,13 @@ class _BlogScreenState extends State<BlogScreen> {
             final url = ShopState.I.value.s('url');
             return Items([
               const Hint('مقالات بسيطة تجيب زباين من جوجل: إزاي تختاري المقاس، أفكار هدايا، طريقة الاستخدام. أول مقال ينشر «المدونة» في متجرك.'),
-              if (l.isEmpty) const EmptyState('لسه مفيش مقالات.', icon: '✍️'),
-              for (final x in l)
-                CardBox(
+              if (l.isEmpty)
+                const EmptyState('لسه مفيش مقالات.', icon: '✍️')
+              else
+                PagedRows<Json>(
+                  items: l,
+                  say: (n) => plural(n, 'مقال واحد', 'مقالين', 'مقالات', 'مقال'),
+                  row: (context, x) => CardBox(
                   onTap: () => edit(x.i('id')),
                   child: Opacity(
                     opacity: x.b('hidden') ? .55 : 1,
@@ -72,6 +78,7 @@ class _BlogScreenState extends State<BlogScreen> {
                       if (x.b('hidden')) Pill('مخفي', color: s.muted),
                       IconButton(tooltip: 'افتحه', icon: const Icon(Icons.open_in_new_rounded, size: 20), onPressed: () => openUrl(context, '$url/blog/${x.s('slug')}')),
                     ]),
+                  ),
                   ),
                 ),
             ]);
