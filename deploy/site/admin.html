@@ -292,6 +292,8 @@
   .ask-bar h4{margin:0;font-size:15px}
   .ask-bar .seg b{font-weight:700;margin-inline-start:4px;color:var(--brand)}
   .ask-bar input[type=search]{width:auto;flex:0 1 240px;min-width:170px;margin:0}
+  /* a list's own search in its toolbar (10 a page from the server) */
+  .toolbar input.tb-q{width:auto;flex:0 1 240px;min-width:170px;margin:0}
   .ask-wrap{box-shadow:none}
   /* fixed column widths (colgroup), everything in the middle of the row, everything starting on the right like its header;
      each channel's cell = what the owner sent for it (their Page / their Instagram) on top, what we do with it under it */
@@ -869,6 +871,7 @@
           <div class="su-bars" id="suBars" role="group" aria-label="عدد اللي سجّلوا كل يوم"></div>
           <div class="su-head" id="suHead"></div>
           <div class="list" id="suList"></div>
+          <nav class="st-pg" id="suPg" aria-label="صفحات اللي سجّلوا"></nav>
         </div>
         <div class="grid2">
           <div class="card anim" style="animation-delay:.15s">
@@ -928,10 +931,11 @@
         </div>
         <div class="card anim fn-box">
           <div class="row" style="flex-wrap:wrap;gap:8px"><h3>🏪 المتاجر: مين بيكسّبك ومين بيكلّفك</h3><span class="space"></span>
+            <input type="search" class="tb-q" id="fnQ" placeholder="اسم المتجر أو لينكه" aria-label="دوّر على متجر" style="width:auto;flex:0 1 220px;min-width:160px;margin:0">
             <div class="seg" id="fnSort"><button type="button" data-s="cost" class="on">الأكتر تكلفة</button><button type="button" data-s="margin">الأقل مكسب</button><button type="button" data-s="use">قرب يخلّص رصيده</button></div></div>
           <p class="sub">الشهر ده. «آخر الشهر» = لو كمّل بنفس الاستهلاك. «بيدفع» = اشتراكه في الشهر + الواتساب.</p>
           <div class="tbl-wrap"><table><thead><tr><th>المتجر</th><th>الباقة</th><th>ردود</th><th>تكلفة Claude</th><th>آخر الشهر</th><th>بيدفع في الشهر</th><th>المكسب منه</th><th>من رصيده</th></tr></thead><tbody id="fnStores"></tbody></table></div>
-          <div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost sm" type="button" id="fnMore" hidden>اعرض الكل</button></div>
+          <nav class="st-pg" id="fnPg" aria-label="صفحات المتاجر"></nav>
         </div>
         <div class="grid2b">
           <div class="card anim">
@@ -1011,6 +1015,7 @@
           </form>
           <div class="msg" id="cpMsg"></div>
           <div class="cp-list" id="cpRows"><div class="skel" style="height:60px"></div></div>
+          <nav class="st-pg" id="cpPg" aria-label="صفحات الكوبونات"></nav>
         </div>
         <!-- «🎁 كود هدية الأبلكيشن» (AppGift.cs): every owner who signs in from the phone app gets their own code, used once -->
         <div class="card" style="margin-top:16px" id="agCard">
@@ -1025,7 +1030,9 @@
           <div class="hint" style="margin-top:8px">القيمة والمدة الجديدة بتتطبق على الأكواد اللي هتتعمل بعد الحفظ. الكود اللي اتبعت لتاجر قبل كده بيفضل بالقيمة اللي اتقالتله.</div>
           <div class="msg" id="agMsg"></div>
           <div class="ag-stats" id="agStats"></div>
+          <div class="toolbar" style="margin:12px 0 0"><span class="space"></span><input type="search" class="tb-q" id="agQ" placeholder="الكود أو اسم المتجر" aria-label="دوّر على كود"></div>
           <div class="cp-list" id="agRows"></div>
+          <nav class="st-pg" id="agPg" aria-label="صفحات الأكواد"></nav>
         </div>
       </section>
 
@@ -1036,13 +1043,14 @@
             <button data-f="pending" class="on">محتاجة مراجعة</button><button data-f="approved">اتوافق عليها</button><button data-f="rejected">اترفضت</button><button data-f="all">الكل</button>
           </div>
           <!-- search every request by the payment's reference number (الرقم المرجعي) -->
-          <input type="search" id="rqQ" autocomplete="off" spellcheck="false" placeholder="🔎 دوّر بالرقم المرجعي" aria-label="دوّر بالرقم المرجعي" style="flex:1;min-width:200px;max-width:340px">
+          <input type="search" id="rqQ" autocomplete="off" spellcheck="false" placeholder="🔎 دوّر بالرقم المرجعي أو اسم المتجر" aria-label="دوّر بالرقم المرجعي أو اسم المتجر" style="flex:1;min-width:200px;max-width:340px">
         </div>
         <!-- the rented stores waiting for review before customers see them, and name/link/logo changes (shop-admin/super.js, P.review) -->
         <div id="rqShops"></div>
         <!-- each request as a card: what the store asks for, the bill, the payment, and what approving does on the calendar -->
         <div class="rq-types" id="rqTypes" role="tablist" aria-label="نوع الطلب"></div>
         <div class="rq-list" id="rqRows"></div>
+        <nav class="st-pg" id="rqPg" aria-label="صفحات الطلبات"></nav>
       </section>
 
       <!-- subscriptions -->
@@ -1057,6 +1065,7 @@
           <thead><tr><th>المتجر</th><th>الباقة</th><th>المدة</th><th>السعر</th><th>الخصم</th><th>المدفوع</th><th>طريقة الدفع</th><th>من → لحد</th><th></th></tr></thead>
           <tbody id="subRows"></tbody>
         </table></div>
+        <nav class="st-pg" id="subPg" aria-label="صفحات الاشتراكات"></nav>
       </section>
 
       <!-- support -->
@@ -1269,11 +1278,13 @@
           <p class="sub">سيلّي، المساعد اللي على الموقع، يرد كمان على رسايل صفحة Sellybot على فيسبوك وحسابها على الإنستجرام، بنفس داتا الموقع. اربطهم من هنا: ادخل بحساب فيسبوك اللي أدمن على الصفحة.</p>
           <div class="mt-site" id="mtSiteRows"></div>
         </div>
-        <div class="toolbar" style="margin-top:16px"><h3 style="margin:0">الصفحات والحسابات المربوطة</h3><span class="space"></span><button class="btn ghost sm" id="mtReload" type="button">تحديث</button></div>
+        <div class="toolbar" style="margin-top:16px"><h3 style="margin:0">الصفحات والحسابات المربوطة</h3><span class="space"></span>
+          <input type="search" class="tb-q" id="mtLq" placeholder="اسم المتجر أو الصفحة" aria-label="دوّر على صفحة أو حساب مربوط"><button class="btn ghost sm" id="mtReload" type="button">تحديث</button></div>
         <div class="tbl-wrap"><table>
           <thead><tr><th>القناة</th><th>الصفحة / الحساب</th><th>المتجر</th><th>الحالة</th><th>آخر رد</th></tr></thead>
           <tbody id="mtRows"></tbody>
         </table></div>
+        <nav class="st-pg" id="mtPg" aria-label="صفحات الصفحات المربوطة"></nav>
       </section>
 
       <!-- Telegram: Sellybot's manager bot, which makes each owner's bot (Telegram's managed bots), and every linked bot (api/tg-admin.ashx, Telegram.cs) -->
@@ -1302,11 +1313,13 @@
             <div class="hint" id="tgHint" style="margin-top:10px"></div>
           </div>
         </div>
-        <div class="toolbar" style="margin-top:16px"><h3 style="margin:0">بوتات المتاجر</h3><span class="space"></span><button class="btn ghost sm" id="tgReload" type="button">تحديث</button></div>
+        <div class="toolbar" style="margin-top:16px"><h3 style="margin:0">بوتات المتاجر</h3><span class="space"></span>
+          <input type="search" class="tb-q" id="tgQ" placeholder="اسم المتجر أو البوت" aria-label="دوّر على بوت متجر"><button class="btn ghost sm" id="tgReload" type="button">تحديث</button></div>
         <div class="tbl-wrap"><table>
           <thead><tr><th>البوت</th><th>المتجر</th><th>اتعمل</th><th>الحالة</th><th>آخر رد</th></tr></thead>
           <tbody id="tgRows"></tbody>
         </table></div>
+        <nav class="st-pg" id="tgPg" aria-label="صفحات بوتات المتاجر"></nav>
       </section>
 
       <!-- «💬 محادثاتي» (SellyChat, Inbox.cs): who has it before it's open to a plan, employees per store, and which stores use it -->
@@ -1339,11 +1352,13 @@
             <div class="hint" id="scHint" style="margin-top:10px"></div>
           </div>
         </div>
-        <div class="toolbar" style="margin-top:16px"><h3 style="margin:0">المتاجر اللي بتستخدمها</h3><span class="space"></span><button class="btn ghost sm" id="scReload" type="button">تحديث</button></div>
+        <div class="toolbar" style="margin-top:16px"><h3 style="margin:0">المتاجر اللي بتستخدمها</h3><span class="space"></span>
+          <input type="search" class="tb-q" id="scQ" placeholder="اسم المتجر أو لينكه" aria-label="دوّر على متجر"><button class="btn ghost sm" id="scReload" type="button">تحديث</button></div>
         <div class="tbl-wrap"><table>
           <thead><tr><th>المتجر</th><th>المحادثات</th><th>مستنية رد</th><th>الموظفين</th><th>آخر رسالة</th></tr></thead>
           <tbody id="scRows"></tbody>
         </table></div>
+        <nav class="st-pg" id="scPg" aria-label="صفحات المتاجر"></nav>
       </section>
 
       <!-- «فكّر معانا» (Council.cs): its own prepaid tokens, off until it's turned on here -->
@@ -1378,16 +1393,20 @@
             <button class="btn ghost" type="button" id="cnGb" style="margin-top:10px">زوّدهم</button>
           </div>
         </div>
-        <div class="toolbar" style="margin-top:16px"><h3 style="margin:0">طلبات الشحن</h3><span class="space"></span><button class="btn ghost sm" id="cnReload" type="button">تحديث</button></div>
+        <div class="toolbar" style="margin-top:16px"><h3 style="margin:0">طلبات الشحن</h3><span class="space"></span>
+          <input type="search" class="tb-q" id="cnTq" placeholder="المتجر أو الرقم المرجعي" aria-label="دوّر على طلب شحن"><button class="btn ghost sm" id="cnReload" type="button">تحديث</button></div>
         <div class="tbl-wrap"><table class="cn-tbl">
           <thead><tr><th>المتجر</th><th>المبلغ</th><th>التوكنز</th><th>التحويل</th><th>الحالة</th><th></th></tr></thead>
           <tbody id="cnTops"></tbody>
         </table></div>
-        <div class="toolbar" style="margin-top:18px"><h3 style="margin:0">أرصدة المتاجر</h3></div>
+        <nav class="st-pg" id="cnTpg" aria-label="صفحات طلبات الشحن"></nav>
+        <div class="toolbar" style="margin-top:18px"><h3 style="margin:0">أرصدة المتاجر</h3><span class="space"></span>
+          <input type="search" class="tb-q" id="cnSq" placeholder="اسم المتجر أو لينكه" aria-label="دوّر على رصيد متجر"></div>
         <div class="tbl-wrap"><table class="cn-tbl">
           <thead><tr><th>المتجر</th><th>الرصيد</th><th>أفكار</th><th>استهلك</th><th>دفع</th><th>آخر مرة</th></tr></thead>
           <tbody id="cnStores"></tbody>
         </table></div>
+        <nav class="st-pg" id="cnSpg" aria-label="صفحات أرصدة المتاجر"></nav>
       </section>
 
       <!-- SellyStore: the rented stores (shop-admin/super.js) -->
@@ -1781,7 +1800,7 @@
     document.querySelectorAll("[data-spp]").forEach(function (p) { p.hidden = p.dataset.spp !== t; });
   }
   document.querySelectorAll("#spTabs [data-sp]").forEach(function (b) { b.onclick = function () { spTab(b.dataset.sp); }; });
-  var spCtx = { toast: toast, counts: spCounts, tab: spTab, go: function (p) { if (p === "reqs") { state.rqFilter = "pending"; $("rqQ").value = ""; } go(p); } };
+  var spCtx = { toast: toast, counts: spCounts, tab: spTab, go: function (p) { if (p === "reqs") { state.rqFilter = "pending"; state.rqPage = 1; $("rqQ").value = ""; } go(p); } };
   var spFile = null;
   function spLoad() {
     return spFile = spFile || new Promise(function (ok, no) {
@@ -1831,15 +1850,30 @@
     $("mtHook").value = d.hookUrl || ""; $("mtVerify").value = d.verifyToken || ""; $("mtRedirect").value = d.redirectUri || ""; $("mtVer").textContent = d.version || "";
     $("mtPrivacy").value = location.origin + "/privacy.html"; $("mtDelete").value = location.origin + "/privacy.html#meta-delete";
     $("mtState").textContent = !d.appId || !d.hasSecret ? "ناقص App ID أو Secret" : !d.igConfig ? "المسنجر جاهز · الإنستجرام ناقصه Configuration ID" : "جاهز ✅";
-    var rows = d.links || [];
+    drawLinks(d); renderSite(d); renderAsks(d);
+  }
+  // «الصفحات والحسابات المربوطة»: 10 a page from the server (its own ?lpage=&lq= in mtQs, on every meta-admin call)
+  var mtLPage = 1, mtLqT = null;
+  function drawLinks(d) {
+    var rows = d.links || [], q = ($("mtLq").value || "").trim();
+    mtLPage = d.linksPage || 1;
+    $("mtPg").innerHTML = pgHtml(mtLPage, d.linksPages || 1, d.linksTotal || 0, function (k) { return fmt(k) + " صفحة وحساب"; });
     $("mtRows").innerHTML = rows.length ? rows.map(function (l) {
       // a warning is a sentence or two: the wrapping box (askWarn), never a one-line pill (it ran off the table, the user 2026-12-05)
       var st = !l.enabled ? '<span class="pill">متوقف</span>' : l.status ? askWarn(l.status) : '<span class="pill ok">شغال ✅</span>';
       return "<tr><td>" + (l.channel === "fb" ? "💬 مسنجر" : "📸 إنستجرام") + '</td><td><span dir="auto">' + esc(l.name || l.account) + '</span><div class="hint ltr">' + esc(l.account) + "</div></td><td>" + esc(l.store) +
         ' <span class="hint ltr">' + esc(l.slug) + "</span>" + (l.ownApp ? ' <span class="pill" title="مربوط بتطبيق Meta بتاع المتجر نفسه">تطبيقه</span>' : "") + '</td><td class="mt-st">' + st + "</td><td>" + (l.lastAt ? esc(new Date(l.lastAt).toLocaleString("ar-EG")) : "—") + "</td></tr>";
-    }).join("") : '<tr><td colspan="5" class="hint">لسه محدش ربط صفحة أو حساب.</td></tr>';
-    renderSite(d); renderAsks(d);
+    }).join("") : '<tr><td colspan="5" class="hint">' + (q && d.linksAll ? "مفيش صفحة أو حساب مطابق للبحث." : "لسه محدش ربط صفحة أو حساب.") + '</td></tr>';
   }
+  async function mtLinkList() {
+    try { drawLinks(await metaApi()); } catch (e) { toast(e.message, true); }
+  }
+  $("mtPg").onclick = function (ev) {
+    var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+    mtLPage = +b.dataset.pg; mtLinkList();
+    var w = $("mtRows").closest(".tbl-wrap"); if (w && w.getBoundingClientRect().top < 0) w.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  $("mtLq").oninput = function () { clearTimeout(mtLqT); mtLqT = setTimeout(function () { mtLPage = 1; mtLinkList(); }, 350); };
   // «ضيفنا على صفحتك» (api/meta-admin.ashx?action=agent|ask): the account owners add, and their asks
   function mtBadge(n) { $("mtCount").textContent = fmt(n || 0); $("mtCount").hidden = !n; }
   function renderAsks(d) {
@@ -1854,7 +1888,8 @@
   var mtAskF = null, mtAskPage = 1;   // null = the first look: the server picks (the waiting ones, or everything when none is)
   function mtQs() {
     var q = ($("mtAskQ").value || "").trim();
-    return "&page=" + mtAskPage + (mtAskF ? "&f=" + mtAskF : "") + (q ? "&q=" + encodeURIComponent(q) : "");
+    var lq = ($("mtLq").value || "").trim();
+    return "&page=" + mtAskPage + (mtAskF ? "&f=" + mtAskF : "") + (q ? "&q=" + encodeURIComponent(q) : "") + "&lpage=" + mtLPage + (lq ? "&lq=" + encodeURIComponent(lq) : "");
   }
   // a settled ask whose Page was unlinked since: «اتفك الربط» (not counted with the linked ones)
   function askSt(a) { return a.status === "done" && !(a.fb && a.fb.link) ? "off" : a.status; }
@@ -2085,7 +2120,8 @@
   async function tgApi(action, body) {
     var init = { method: body ? "POST" : "GET", credentials: "same-origin", headers: { "X-Requested-With": "fetch" } };
     if (body) { init.headers["Content-Type"] = "application/json"; init.body = JSON.stringify(body); }
-    var r = await fetch("api/tg-admin.ashx" + (action ? "?action=" + action : ""), init), data = null;
+    var q = ($("tgQ").value || "").trim();   // «بوتات المتاجر»: its page and search ride on every call (10 a page from the server)
+    var r = await fetch("api/tg-admin.ashx?action=" + (action || "") + "&page=" + tgPage + (q ? "&q=" + encodeURIComponent(q) : ""), init), data = null;
     try { data = await r.json(); } catch (e) {}
     if (r.status === 401) { showLogin(); throw new Error("سجّل دخول تاني."); }
     if (!r.ok) throw new Error((data && data.message) || "حصلت مشكلة، جرّب تاني.");
@@ -2099,14 +2135,27 @@
     $("tgHook").textContent = !m ? "—" : h.set ? (h.error ? "⚠️ " + h.error : "شغال ✅") : "⚠️ مش متظبط" + (h.error ? ": " + h.error : "");
     $("tgHint").textContent = !m ? "من غير البوت ده، زرار «اعمل بوت متجرك» مش بيظهر للتجار، وبيربطوا بالتوكن بس."
       : m.manage ? "التجار بيشوفوا «اعمل بوت متجرك» في لوحتهم ← تيليجرام." : "شغّل Bot Management Mode من @BotFather (الخطوة 3)، وبعدين «حفظ والتأكد منه». لحد كده التجار بيربطوا بالتوكن بس.";
+    drawTgLinks(d);
+  }
+  var tgPage = 1, tgQT = null;
+  function drawTgLinks(d) {
     var rows = d.links || [];
+    tgPage = d.page || 1;
+    $("tgPg").innerHTML = pgHtml(tgPage, d.pages || 1, d.total || 0, function (k) { return fmt(k) + " بوت"; });
     $("tgRows").innerHTML = rows.length ? rows.map(function (l) {
       var st = !l.enabled ? '<span class="pill">متوقف</span>' : l.status ? '<span class="pill warn">' + esc(l.status) + '</span>' : '<span class="pill ok">شغال ✅</span>';
       return '<tr><td><a class="ltr" href="https://t.me/' + esc(l.username) + '" target="_blank" rel="noopener">@' + esc(l.username) + '</a><div class="hint" dir="auto">' + esc(l.name) + "</div></td><td>" + esc(l.store) +
         ' <span class="hint ltr">' + esc(l.slug) + "</span></td><td>" + (l.managed ? "بضغطة من Sellybot" : "بالتوكن") + "</td><td>" + st + "</td><td>" + (l.lastAt ? esc(new Date(l.lastAt).toLocaleString("ar-EG")) : "—") + "</td></tr>";
-    }).join("") : '<tr><td colspan="5" class="hint">لسه محدش ربط بوت.</td></tr>';
+    }).join("") : '<tr><td colspan="5" class="hint">' + (($("tgQ").value || "").trim() && d.all ? "مفيش بوت مطابق للبحث." : "لسه محدش ربط بوت.") + '</td></tr>';
   }
   async function loadTg() { try { renderTgAdmin(await tgApi()); } catch (e) { toast(e.message, true); } }
+  async function tgList() { try { drawTgLinks(await tgApi()); } catch (e) { toast(e.message, true); } }
+  $("tgPg").onclick = function (ev) {
+    var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+    tgPage = +b.dataset.pg; tgList();
+    var w = $("tgRows").closest(".tbl-wrap"); if (w && w.getBoundingClientRect().top < 0) w.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  $("tgQ").oninput = function () { clearTimeout(tgQT); tgQT = setTimeout(function () { tgPage = 1; tgList(); }, 350); };
   $("tgReload").onclick = loadTg;
   $("tgForm").onsubmit = async function (e) {
     e.preventDefault(); var b = $("tgSave"); $("tgMsg").textContent = ""; $("tgMsg").className = "msg";
@@ -2123,7 +2172,8 @@
   async function scApi(action, body) {
     var init = { method: body ? "POST" : "GET", credentials: "same-origin", headers: { "X-Requested-With": "fetch" } };
     if (body) { init.headers["Content-Type"] = "application/json"; init.body = JSON.stringify(body); }
-    var r = await fetch("api/inbox-admin.ashx" + (action ? "?action=" + action : ""), init), data = null;
+    var q = ($("scQ").value || "").trim();   // «المتاجر اللي بتستخدمها»: its page and search ride on every call (10 a page from the server)
+    var r = await fetch("api/inbox-admin.ashx?action=" + (action || "") + "&page=" + scPage + (q ? "&q=" + encodeURIComponent(q) : ""), init), data = null;
     try { data = await r.json(); } catch (e) {}
     if (r.status === 401) { showLogin(); throw new Error("سجّل دخول تاني."); }
     if (!r.ok) throw new Error((data && data.message) || "حصلت مشكلة، جرّب تاني.");
@@ -2134,12 +2184,25 @@
     var testers = (d.testers || "").split(/[,\s،]+/).filter(Boolean).length;
     $("scWho").textContent = d.all ? "كل المتاجر" : d.minPlan ? "الباقات من اللي اخترتها وأعلى" + (testers ? " + " + fmt(testers) + " متجر تجربة" : "") : testers ? fmt(testers) + " متجر تجربة + متجر Sellybot" : "متجر Sellybot بس";
     $("scHint").textContent = d.all ? "كل تاجر باقته شغالة أو في التجربة بيشوفها في لوحته. اللي باقته خلصت بيشوف التاب، ولما يفتحها بيطلع له إنه يجدّد." : d.minPlan ? "التجار اللي باقتهم فيها «محادثاتي» بيشوفوها في لوحتهم." : "مقفولة على التجار. عشان تفتحها لكل المتاجر شغّل «مفتوحة لكل المتاجر» فوق، أو من «الباقات والخصومات» ← المميزات ← «💬 محادثاتي» اختار أقل باقة فيها.";
+    drawScStores(d);
+  }
+  var scPage = 1, scQT = null;
+  function drawScStores(d) {
     var rows = d.stores || [];
+    scPage = d.page || 1;
+    $("scPg").innerHTML = pgHtml(scPage, d.pages || 1, d.total || 0, function (k) { return fmt(k) + " متجر"; });
     $("scRows").innerHTML = rows.length ? rows.map(function (x) {
       return "<tr><td><b dir=\"auto\">" + esc(x.store) + '</b> <span class="hint ltr">' + esc(x.slug) + "</span></td><td>" + fmt(x.chats) + "</td><td>" + fmt(x.waiting) + "</td><td>" + fmt(x.staff) + "</td><td>" + (x.lastAt ? esc(ago(x.lastAt)) : "—") + "</td></tr>";
-    }).join("") : '<tr><td colspan="5" class="hint">لسه محدش بيستخدمها.</td></tr>';
+    }).join("") : '<tr><td colspan="5" class="hint">' + (($("scQ").value || "").trim() && d.storesAll ? "مفيش متجر مطابق للبحث." : "لسه محدش بيستخدمها.") + '</td></tr>';
   }
   async function loadSc() { try { renderScAdmin(await scApi()); } catch (e) { toast(e.message, true); } }
+  async function scList() { try { drawScStores(await scApi()); } catch (e) { toast(e.message, true); } }
+  $("scPg").onclick = function (ev) {
+    var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+    scPage = +b.dataset.pg; scList();
+    var w = $("scRows").closest(".tbl-wrap"); if (w && w.getBoundingClientRect().top < 0) w.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  $("scQ").oninput = function () { clearTimeout(scQT); scQT = setTimeout(function () { scPage = 1; scList(); }, 350); };
   $("scReload").onclick = loadSc;
   $("scForm").onsubmit = async function (e) {
     e.preventDefault(); var b = $("scSave"); $("scMsg").textContent = ""; $("scMsg").className = "msg";
@@ -2152,7 +2215,9 @@
   async function cnApi(action, body, qs) {
     var init = { method: body ? "POST" : "GET", credentials: "same-origin", headers: { "X-Requested-With": "fetch" } };
     if (body) { init.headers["Content-Type"] = "application/json"; init.body = JSON.stringify(body); }
-    var r = await fetch("api/council-admin.ashx" + (action ? "?action=" + action : qs || ""), init), data = null;
+    // the two lists' pages and searches ride on every call (10 a page each from the server, Council.AdminState)
+    var tq = ($("cnTq").value || "").trim(), sq = ($("cnSq").value || "").trim();
+    var r = await fetch("api/council-admin.ashx" + (qs || "?action=" + (action || "") + "&tpage=" + cnTPage + "&tq=" + encodeURIComponent(tq) + "&spage=" + cnSPage + "&sq=" + encodeURIComponent(sq)), init), data = null;
     try { data = await r.json(); } catch (e) {}
     if (r.status === 401) { showLogin(); throw new Error("سجّل دخول تاني."); }
     if (!r.ok) throw new Error((data && data.message) || "حصلت مشكلة، جرّب تاني.");
@@ -2167,23 +2232,46 @@
       { ic: "💰", label: "شحن الشهر ده", val: st.paidMonth, f: money, hl: true, sub: "من الأول: " + money(st.paid) },
       { ic: "🤖", label: "تكلفة Claude الشهر ده", val: st.costMonth, f: egp2, sub: "من الأول: " + egp2(st.cost) + " (فيها الهدايا)" },
       { ic: "🧠", label: "أفكار اتعرضت", val: st.sessions, f: fmt, sub: "💬 رسايل في نفس الفكرة: " + fmt(st.asks) + " · " + fmt(st.tokens) + " توكن اتخصموا" },
-      { ic: "🏪", label: "متاجر جرّبت", val: st.stores, f: fmt, sub: fmt(d.stores.length) + " متجر فتح الصفحة" }
+      { ic: "🏪", label: "متاجر جرّبت", val: st.stores, f: fmt, sub: fmt(d.storesAll || 0) + " متجر فتح الصفحة" }
     ]);
     $("cnOn").checked = s.on; $("cnOnT").textContent = s.on ? "«فكّر معانا» ظاهرة للتجار" : "«فكّر معانا» مقفولة";
     $("cnOnH").textContent = s.on ? "كل تاجر شايف «فكّر معانا» في لوحته، وSellybot بيرد على أسئلته عنها." : "مش ظاهرة غير لحسابات الإدارة، عشان تجرّبها. أول ما تشغّلها بتظهر لكل التجار.";
     $("cnPer").value = s.per1k; $("cnFree").value = s.free; $("cnMin").value = s.minEgp; $("cnPk").value = s.packs; $("cnAvg").textContent = fmt(d.avg); $("cnAvgQ").textContent = fmt(d.avgAsk);
     cnPreview();
+    drawCnTops(d); drawCnStores(d);
+  }
+  // «طلبات الشحن» and «أرصدة المتاجر»: 10 a page each from the server, each with its own search
+  var cnTPage = 1, cnSPage = 1, cnTqT = null, cnSqT = null;
+  function drawCnTops(d) {
+    cnA.topups = d.topups; cnTPage = d.topupsPage || 1;
+    $("cnTpg").innerHTML = pgHtml(cnTPage, d.topupsPages || 1, d.topupsTotal || 0, function (k) { return fmt(k) + " طلب"; });
     var ST = { pending: '<span class="pill warn">⏳ مستني مراجعة</span>', approved: '<span class="pill ok">✅ اتضاف</span>', rejected: '<span class="pill err">❌ اترفض</span>', cancelled: '<span class="pill">التاجر لغاه</span>' };
     $("cnTops").innerHTML = d.topups.length ? d.topups.map(function (t) {
       return "<tr data-id=\"" + t.id + "\"><td><b dir=\"auto\">" + esc(t.store) + '</b><div class="hint"><span dir="ltr">' + esc(t.slug) + "</span></div></td><td><b>" + money(t.amount) + "</b></td><td>" + cnNum(t.tokens) + "</td>" +
         "<td>" + esc(t.method) + '<div class="hint">🔖 <bdi dir="ltr">' + esc(t.refNo) + "</bdi></div>" + (t.ref ? '<div class="hint">من: <bdi dir="ltr">' + esc(t.ref) + "</bdi></div>" : "") + (t.note ? '<div class="hint" dir="auto">📝 ' + esc(t.note) + "</div>" : "") + "</td>" +
         "<td>" + (ST[t.status] || esc(t.status)) + '<div class="hint">' + esc(ago(t.status === "pending" ? t.at : t.decidedAt || t.at)) + "</div>" + (t.adminNote ? '<div class="hint" dir="auto">' + esc(t.adminNote) + "</div>" : "") + "</td>" +
         "<td>" + (t.status === "pending" ? '<div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn ok sm" type="button" data-cn="yes">✓ وافق</button><button class="btn ghost sm" type="button" data-cn="no">ارفض</button></div>' : "") + "</td></tr>";
-    }).join("") : '<tr><td colspan="6" class="hint">لسه محدش طلب شحن.</td></tr>';
+    }).join("") : '<tr><td colspan="6" class="hint">' + (($("cnTq").value || "").trim() ? "مفيش طلب شحن مطابق للبحث." : "لسه محدش طلب شحن.") + '</td></tr>';
+  }
+  function drawCnStores(d) {
+    cnSPage = d.storesPage || 1;
+    $("cnSpg").innerHTML = pgHtml(cnSPage, d.storesPages || 1, d.storesTotal || 0, function (k) { return fmt(k) + " متجر"; });
     $("cnStores").innerHTML = d.stores.length ? d.stores.map(function (x) {
       return "<tr><td><b dir=\"auto\">" + esc(x.store) + '</b> <span class="hint ltr">' + esc(x.slug) + "</span></td><td><b>" + cnNum(x.balance) + "</b>" + (x.free ? '<div class="hint">بدأ بهدية ' + cnNum(x.free) + "</div>" : "") + "</td><td>" + fmt(x.sessions) + (x.asks ? '<div class="hint">💬 ' + fmt(x.asks) + "</div>" : "") + "</td><td>" + cnNum(x.used) + "</td><td>" + money(x.paid) + "</td><td>" + (x.lastAt ? esc(ago(x.lastAt)) : "—") + "</td></tr>";
-    }).join("") : '<tr><td colspan="6" class="hint">لسه محدش فتح صفحة «فكّر معانا».</td></tr>';
+    }).join("") : '<tr><td colspan="6" class="hint">' + (($("cnSq").value || "").trim() && d.storesAll ? "مفيش متجر مطابق للبحث." : "لسه محدش فتح صفحة «فكّر معانا».") + '</td></tr>';
   }
+  async function cnList(which) { try { var d = await cnApi(); if (which === "t") drawCnTops(d); else drawCnStores(d); } catch (e) { toast(e.message, true); } }
+  function cnPgGo(el, which) {
+    el.onclick = function (ev) {
+      var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+      if (which === "t") cnTPage = +b.dataset.pg; else cnSPage = +b.dataset.pg;
+      cnList(which);
+      var w = $(which === "t" ? "cnTops" : "cnStores").closest(".tbl-wrap"); if (w && w.getBoundingClientRect().top < 0) w.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+  }
+  cnPgGo($("cnTpg"), "t"); cnPgGo($("cnSpg"), "s");
+  $("cnTq").oninput = function () { clearTimeout(cnTqT); cnTqT = setTimeout(function () { cnTPage = 1; cnList("t"); }, 350); };
+  $("cnSq").oninput = function () { clearTimeout(cnSqT); cnSqT = setTimeout(function () { cnSPage = 1; cnList("s"); }, 350); };
   function cnIdeas(n) { return n === 1 ? "فكرة واحدة" : n === 2 ? "فكرتين" : n >= 3 && n <= 10 ? fmt(n) + " أفكار" : fmt(n) + " فكرة"; }
   // what owners see at the numbers typed (before saving too)
   function cnPreview() {
@@ -2244,7 +2332,9 @@
   // ---------- «سيرفر الواتساب»: our own WhatsApp server (WaBridge.cs) and every number on it ----------
   // the numbers' page, kind and search ride on every call, so whatever the server answers is the page on screen (qs: its own instead)
   var waPage = 1, waF = "all";
-  function waQs() { return "&page=" + waPage + "&f=" + waF + "&q=" + encodeURIComponent(($("waQ") && $("waQ").value || "").trim()); }
+  // «متاجر مستنية رقم» has its own page (?wpage=, 10 a page from the server)
+  var waWPage = 1;
+  function waQs() { return "&page=" + waPage + "&f=" + waF + "&q=" + encodeURIComponent(($("waQ") && $("waQ").value || "").trim()) + "&wpage=" + waWPage; }
   async function waApi(action, body, qs) {
     var init = { method: body ? "POST" : "GET", credentials: "same-origin", headers: { "X-Requested-With": "fetch" } };
     if (body) { init.headers["Content-Type"] = "application/json"; init.body = JSON.stringify(body); }
@@ -2335,11 +2425,18 @@
     if (document.activeElement !== $("waMulti")) $("waMulti").value = d.multiPrice || "";
     // stores still waiting for a number (the server was full when they asked): their ticket
     var waiting = d.waiting || [];
+    waWPage = d.waitingPage || 1;
     $("waWaiting").innerHTML = (d.warn ? '<div class="card anim" style="margin-bottom:14px"><b>⚠️ ' + esc(d.warn) + '</b><div class="hint">أرقام السيرفر ده مش ظاهرة في الجدول لحد ما يرد.</div></div>' : '') + (waiting.length ? '<div class="card anim" style="margin-bottom:14px"><h3>متاجر مستنية رقم</h3><div class="list">' + waiting.map(function (x) {
       return '<div class="row" style="gap:8px"><b>' + esc(x.store) + '</b>' + (x.extra ? '<span class="pill brand">رقم إضافي</span>' : '') + '<span class="hint">' + ago(x.at) + '</span><span class="space"></span>' +
         '<button class="btn ghost sm" data-tk="' + x.ticketId + '">التذكرة</button></div>';
-    }).join("") + '</div><p class="hint">السيرفر كان مليان لما طلبوا. لما يبقى فيه مكان، صاحب المتجر يدوس «جرّب تاني» في لوحته وهياخد رقم على طول.</p></div>' : '');
+    }).join("") + '</div><nav class="st-pg" id="waWPg" aria-label="صفحات المتاجر المستنية">' + pgHtml(waWPage, d.waitingPages || 1, d.waitingTotal || 0, function (k) { return fmt(k) + " متجر"; }) + '</nav>' +
+      '<p class="hint">السيرفر كان مليان لما طلبوا. لما يبقى فيه مكان، صاحب المتجر يدوس «جرّب تاني» في لوحته وهياخد رقم على طول.</p></div>' : '');
     $("waWaiting").querySelectorAll("[data-tk]").forEach(function (x) { x.onclick = function () { state.tkFilter = "all"; go("support"); }; });
+    var wpg = $("waWPg");
+    if (wpg) wpg.onclick = function (ev) {
+      var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+      waWPage = +b.dataset.pg; loadWaOnly();
+    };
     var stores = d.stores || [];
     // 1 «يوم»، 2 «يومين»، 3-10 «٣ أيام»، more «١٥ يوم»
     var waDaysAr = function (n) { n = Number(n) || 0; return n === 1 ? "يوم" : n === 2 ? "يومين" : n >= 3 && n <= 10 ? fmt(n) + " أيام" : fmt(n) + " يوم"; };
@@ -2536,12 +2633,24 @@
       (d.store.on ? "" : " · <b style=\"color:var(--err)\">المساعد مقفول</b>") + (d.store.status ? " · " + esc(d.store.status) : "") +
       (d.unrouted24h ? " · <b style=\"color:var(--err)\">" + fmt(d.unrouted24h) + " رسالة آخر 24 ساعة وصلت على رقم مش متربط بأي متجر</b>" : "");
     if (!d.rows.length) { body.innerHTML = '<div class="empty"><span class="e-ic">🩺</span>' + ($("wtOnly").checked ? "مفيش مشاكل في آخر 14 يوم" : "مفيش رسايل وصلت في آخر 14 يوم") + '</div>'; return; }
-    body.innerHTML = '<div class="list">' + d.rows.map(function (r) {
+    wtRows = d.rows; wtPage = 1; wtDraw();
+  }
+  // one store's last 14 days (at most 300 events): 10 a page here
+  var wtRows = [], wtPage = 1;
+  function wtDraw() {
+    var body = $("wtBody"), pages = Math.max(1, Math.ceil(wtRows.length / 10));
+    wtPage = Math.max(1, Math.min(wtPage, pages));
+    body.innerHTML = '<div class="list">' + wtRows.slice((wtPage - 1) * 10, wtPage * 10).map(function (r) {
       var o = WT[r.outcome] || ["•", r.outcome, ""];
       return '<div class="li"><div class="grow"><div class="ttl">' + o[0] + ' <span class="pill ' + (o[2] || "") + '">' + esc(o[1]) + '</span> ' + (r.chat.indexOf("web:") === 0 ? "🌐 شات الموقع" : '<span class="ltr">' + esc(r.chat.replace(/@c\.us$/, "")) + '</span>') + (r.line ? " · رقم " + fmt(r.line + 1) : "") + '</div>' +
         (r.text ? '<div class="meta">«' + esc(r.text) + '»' + (r.kind && r.kind !== "chat" && r.kind !== "text" ? " · " + esc(r.kind) : "") + '</div>' : "") +
         (r.detail ? '<div class="meta">' + esc(r.detail) + '</div>' : "") + '</div><span class="meta" title="' + esc(new Date(r.at).toLocaleString("ar-EG")) + '">' + ago(r.at) + '</span></div>';
-    }).join("") + '</div>';
+    }).join("") + '</div><nav class="st-pg" id="wtPg" aria-label="صفحات الرسايل">' + pgHtml(wtPage, pages, wtRows.length, function (k) { return fmt(k) + " رسالة"; }) + '</nav>';
+    $("wtPg").onclick = function (ev) {
+      var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+      wtPage = +b.dataset.pg; wtDraw();
+      var w = $("wtBody"); if (w.getBoundingClientRect().top < 0) w.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
   }
   $("wtGo").onclick = loadWt; $("wtOnly").onchange = loadWt;
   $("wtQ").onkeydown = $("wtStore").onkeydown = function (e) { if (e.key === "Enter") loadWt(); };
@@ -2840,8 +2949,9 @@
       '<div class="rq-act">' + (pend ? '<button class="btn" data-ok="' + r.id + '">✓ وافق</button><button class="btn ghost" data-no="' + r.id + '">رفض</button>' : '') +
         '<button class="btn ghost sm" data-store="' + r.storeId + '">📜 سجل المتجر</button></div></article>';
   }
-  // a store's history on one line of time: every request it sent (and what happened to it) and every payment recorded, newest first
-  function storeHistory(d) {
+  // a store's history on one line of time: every request it sent (and what happened to it) and every payment recorded, newest first;
+  // one store's events, so 10 a page here (page: which one, 1 = the newest)
+  function storeHistory(d, page) {
     var reqs = (d.store && d.store.requests) || [], subs = d.subscriptions || [], items = [];
     reqs.forEach(function (r) { items.push({ at: r.at, req: r }); });
     subs.forEach(function (x) { items.push({ at: x.at || x.startsAt, sub: x }); });
@@ -2857,8 +2967,9 @@
       (d.referral && d.referral.joined ? '<span class="pill brand">🎁 دعا ' + fmt(d.referral.joined) + ' · اشترك ' + fmt(d.referral.paid) + ' · ليه ' + fmt(d.referral.available) + ' شهر بخصم ' + fmt(d.referral.pct) + '%' +
         (d.referral.used ? ' · اتخصم ' + fmt(d.referral.used) : '') + '</span>' : '') +
       (d.referral && d.referral.by ? '<span class="pill">🤝 اتدعى من ' + esc(d.referral.by.name) + ' <span class="ltr">' + esc(d.referral.by.slug) + '</span>' + (d.referral.by.paidAt ? ' · ادّاله شهر خصم' : '') + '</span>' : '') + '</div>';
-    var mon = "", h = "";
-    items.forEach(function (it) {
+    var mon = "", h = "", pages = Math.max(1, Math.ceil(items.length / 10));
+    page = Math.max(1, Math.min(page || 1, pages));
+    items.slice((page - 1) * 10, page * 10).forEach(function (it) {
       var m = new Date(it.at).toLocaleDateString("ar-EG", { month: "long", year: "numeric" });
       if (m !== mon) { h += '<div class="mon">' + m + '</div>'; mon = m; }
       if (it.req) {
@@ -2876,36 +2987,45 @@
           '<button class="btn danger sm" data-delsub="' + x.id + '" title="امسح السجل ده">✕</button></div></div>';
       }
     });
-    return head + '<div class="tline">' + h + '</div>';
+    return head + '<div class="tline">' + h + '</div>' + (pages > 1 ? '<nav class="st-pg" data-hpg aria-label="صفحات السجل">' + pgHtml(page, pages, items.length, function (k) { return fmt(k) + " حركة"; }) + '</nav>' : "");
   }
+  // 10 a page from the server (SuperAdmin.Requests, the user's rule for admin lists): the status, the type (f), the search and the
+  // page go with every call; the counts on the types follow the status and the search
   function renderReqs() {
-    var all = state.reqs || [], g = RG.filter(function (x) { return x.k === state.rqType; })[0] || RG[0];
+    var d = state.rqData || {}, c = d.counts || {}, g = RG.filter(function (x) { return x.k === state.rqType; })[0] || RG[0];
     $("rqTypes").innerHTML = RG.map(function (x) {
-      var n = all.filter(x.f).length;
+      var n = c[x.k] || 0;
       return '<button type="button" role="tab" data-t="' + x.k + '" class="' + (x.k === g.k ? "on" : "") + '" style="--tc:' + x.c + '" aria-selected="' + (x.k === g.k) + '">' + x.ic + ' ' + x.t + ' <span class="n' + (n ? "" : " z") + '">' + fmt(n) + '</span></button>';
     }).join("");
-    $("rqTypes").querySelectorAll("[data-t]").forEach(function (b) { b.onclick = function () { state.rqType = b.dataset.t; renderReqs(); }; });
-    var list = all.filter(g.f), q = $("rqQ").value.trim();
+    $("rqTypes").querySelectorAll("[data-t]").forEach(function (b) { b.onclick = function () { if (state.rqType === b.dataset.t) return; state.rqType = b.dataset.t; state.rqPage = 1; loadReqs(); }; });
+    var list = state.reqs || [], q = $("rqQ").value.trim();
+    $("rqPg").innerHTML = pgHtml(state.rqPage, d.pages || 1, d.total || 0, function (k) { return fmt(k) + " طلب"; });
     $("rqRows").innerHTML = list.length ? list.map(rqCard).join("")
-      : '<div class="card"><div class="empty"><span class="e-ic">' + (q ? "🔎" : "📥") + '</span>' + (q ? "مفيش طلب بالرقم ده" : state.rqFilter === "pending" ? "مفيش طلبات اشتراك مستنية مراجعة 🎉" : "مفيش طلبات") + '</div></div>';
+      : '<div class="card"><div class="empty"><span class="e-ic">' + (q ? "🔎" : "📥") + '</span>' + (q ? "مفيش طلب بالرقم أو الاسم ده" : g.k !== "all" ? "مفيش طلبات من النوع ده هنا" : state.rqFilter === "pending" ? "مفيش طلبات اشتراك مستنية مراجعة 🎉" : "مفيش طلبات") + '</div></div>';
     $("rqRows").querySelectorAll("[data-ok]").forEach(function (b) { b.onclick = function () { approveReq(+b.dataset.ok); }; });
     $("rqRows").querySelectorAll("[data-no]").forEach(function (b) { b.onclick = function () { rejectReq(+b.dataset.no); }; });
     $("rqRows").querySelectorAll("[data-store]").forEach(function (b) { b.onclick = function () { openStore(+b.dataset.store, "hist"); }; });
   }
   var RQ = { pending: '<span class="pill warn">محتاج مراجعة</span>', approved: '<span class="pill ok">اتوافق</span>', rejected: '<span class="pill err">اترفض</span>', cancelled: '<span class="pill">اتلغى</span>' };
+  state.rqPage = 1;
   async function loadReqs() {
     loadShopReview();
     var q = $("rqQ").value.trim();   // a search looks in every request, whatever the filter
     document.querySelectorAll("#rqFilter button").forEach(function (b) { b.classList.toggle("on", !q && b.dataset.f === state.rqFilter); });
-    $("rqRows").innerHTML = '<div class="card"><div class="skel"></div><div class="skel" style="margin-top:10px;width:70%"></div></div>';
-    var d;
-    try { d = await api("requests", null, "&status=" + state.rqFilter + (q ? "&q=" + encodeURIComponent(q) : "")); } catch (e) { toast(e.message, true); return; }
-    if (q !== $("rqQ").value.trim()) return;   // typed more while this was loading
-    state.reqs = d.requests; rqBadge(d.pending);
+    if (!state.rqData) $("rqRows").innerHTML = '<div class="card"><div class="skel"></div><div class="skel" style="margin-top:10px;width:70%"></div></div>';
+    var d, my = loadReqs.n = (loadReqs.n || 0) + 1;
+    try { d = await api("requests", null, "&status=" + state.rqFilter + "&f=" + state.rqType + "&page=" + state.rqPage + (q ? "&q=" + encodeURIComponent(q) : "")); } catch (e) { toast(e.message, true); return; }
+    if (my !== loadReqs.n || q !== $("rqQ").value.trim()) return;   // typed more, or asked for another page, while this was loading
+    state.rqData = d; state.reqs = d.requests; state.rqPage = d.page || 1; rqBadge(d.pending);
     renderReqs();
   }
-  document.querySelectorAll("#rqFilter button").forEach(function (b) { b.onclick = function () { state.rqFilter = b.dataset.f; $("rqQ").value = ""; loadReqs(); }; });
-  $("rqQ").oninput = function () { clearTimeout(loadReqs.t); loadReqs.t = setTimeout(loadReqs, 300); };
+  document.querySelectorAll("#rqFilter button").forEach(function (b) { b.onclick = function () { state.rqFilter = b.dataset.f; state.rqPage = 1; $("rqQ").value = ""; loadReqs(); }; });
+  $("rqQ").oninput = function () { clearTimeout(loadReqs.t); loadReqs.t = setTimeout(function () { state.rqPage = 1; loadReqs(); }, 300); };
+  $("rqPg").onclick = function (ev) {
+    var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+    state.rqPage = +b.dataset.pg; loadReqs();
+    var w = $("rqTypes"); if (w.getBoundingClientRect().top < 0) w.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   function approveReq(id) {
     var r = state.reqs.filter(function (x) { return x.id === id; })[0]; if (!r) return;
     var topup = r.kind === "topup", up = r.kind === "upgrade";
@@ -3149,7 +3269,7 @@
     var hBox = $("suBars").clientHeight - 52;
     requestAnimationFrame(function () { setTimeout(function () { $("suBars").querySelectorAll("i[data-h]").forEach(function (i) { i.style.height = Math.max(3, Math.round(hBox * i.dataset.h / 100)) + "px"; }); }, 60); });
     $("suBars").querySelectorAll(".su-bar").forEach(function (b) { b.onclick = function () {
-      state.suDay = b.dataset.day;
+      state.suDay = b.dataset.day; state.suPage = 1;
       $("suBars").querySelectorAll(".su-bar").forEach(function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
       suPeople();
     }; });
@@ -3174,14 +3294,18 @@
     }).join("");
     return h ? '<span class="su-links">' + h + '</span>' : "";
   }
+  // one day's people (a fixed 14 days, so no server paging): 10 a page here; another day goes back to page 1
   function suPeople() {
     var d = (state.su.days || []).filter(function (x) { return x.day === state.suDay; })[0];
-    if (!d) { $("suHead").innerHTML = ""; $("suList").innerHTML = ""; return; }
+    if (!d) { $("suHead").innerHTML = ""; $("suList").innerHTML = ""; $("suPg").innerHTML = ""; return; }
+    var pages = Math.max(1, Math.ceil(d.people.length / 10));
+    state.suPage = Math.max(1, Math.min(state.suPage || 1, pages));
+    $("suPg").innerHTML = pages > 1 ? pgHtml(state.suPage, pages, d.people.length, function (k) { return fmt(k) + " تاجر"; }) : "";   // the head already says how many
     var wd = new Date(d.day + "T12:00:00Z").toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
     var parts = [];
     if (d.fb) parts.push(SU_SRC.fb + " " + fmt(d.fb)); if (d.web) parts.push(SU_SRC.web + " " + fmt(d.web)); if (d.other) parts.push(SU_SRC.other + " " + fmt(d.other));
     $("suHead").innerHTML = '<span>' + esc(wd) + ': ' + (d.n ? fmt(d.n) + (d.n === 1 ? " سجّل" : " سجّلوا") : "محدش سجّل") + '</span>' + (parts.length ? '<span class="meta">' + esc(parts.join(" · ")) + '</span>' : '');
-    $("suList").innerHTML = d.people.length ? d.people.map(function (x) {
+    $("suList").innerHTML = d.people.length ? d.people.slice((state.suPage - 1) * 10, state.suPage * 10).map(function (x) {
       var at = new Date(x.at).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo" });
       var pills = [];
       if (x.paid) pills.push('<span class="pill ok">💎 دفع</span>');
@@ -3198,6 +3322,11 @@
         '<div class="su-list-pills">' + pills.join("") + '</div></div>';
     }).join("") : '<div class="empty"><span class="e-ic">🌱</span>' + (d.day === state.su.days[state.su.days.length - 1].day ? "محدش سجّل النهارده لسه" : "محدش سجّل اليوم ده") + '</div>';
   }
+  $("suPg").onclick = function (ev) {
+    var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+    state.suPage = +b.dataset.pg; suPeople();
+    var w = $("suHead"); if (w.getBoundingClientRect().top < 0) w.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   function growBars(root) { requestAnimationFrame(function () { setTimeout(function () { root.querySelectorAll("[data-w]").forEach(function (i) { i.style.width = i.dataset.w + "%"; }); }, 60); }); }
   function badge(n) { $("tkCount").textContent = fmt(n); $("tkCount").hidden = !n; }
 
@@ -3221,7 +3350,9 @@
   }
 
   // ---------- «💰 المكسب والتكلفة»: what Sellybot earns and spends, the Claude credit, plans, stores, a calculator (Finance.cs) ----------
-  var fn = { d: null, sort: "cost", all: false };
+  // the stores' table: 10 a page from the server (Finance.Report: ?page=&f=<sort>&q=), the tips above it look at every store (d.hot, d.lose)
+  var fn = { d: null, sort: "cost", page: 1 };
+  function fnQs() { return "&page=" + fn.page + "&f=" + fn.sort + "&q=" + encodeURIComponent(($("fnQ").value || "").trim()); }
   function usd(n, d) { return fmt(n, d == null ? 2 : d) + "$"; }
   function egp2(n) { return fmt(n, 2) + " ج.م"; }
   function signed(n) { return '<b class="' + (n >= 0 ? "up" : "down") + '">' + money(n) + '</b>'; }
@@ -3232,11 +3363,11 @@
     }).join("");
     el.querySelectorAll(".k-val").forEach(function (v, i) { countUp(v, Number(v.dataset.v), K[i].f); });
   }
-  function names(list) { var n = list.slice(0, 3).map(function (s) { return s.name; }).join("، "); return list.length > 3 ? n + " و" + fmt(list.length - 3) + " تاني" : n; }
+  function names(h) { var n = (h.names || []).join("، "); return h.n > 3 ? n + " و" + fmt(h.n - 3) + " تاني" : n; }
   function modelName(id) { var m = /^claude-(haiku|sonnet|opus|fable)-(\d+)-(\d+)$/.exec(id || ""); return m ? "Claude " + m[1].charAt(0).toUpperCase() + m[1].slice(1) + " " + m[2] + "." + m[3] : id; }
   async function loadMoney() {
     $("fnKpis").innerHTML = new Array(9).join('<div class="card kpi"><div class="skel" style="width:50%"></div><div class="skel" style="width:70%;height:26px;margin-top:14px"></div></div>');
-    try { fn.d = await api("money"); } catch (e) { toast(e.message, true); return; }
+    try { fn.d = await api("money", null, fnQs()); } catch (e) { toast(e.message, true); return; }
     renderMoney(true);
   }
   function renderMoney(fresh) {
@@ -3274,10 +3405,10 @@
     var tips = [];
     if (cl.remaining == null) tips.push(["🔋", "اكتب رصيد Claude الحالي", "عشان نقولك هيكفيك كام يوم بالظبط وتشحن بكام."]);
     else if (cl.runway != null && cl.runway < 7) tips.unshift(["🚨", "رصيد Claude هيخلص خلال " + fmt(cl.runway) + " يوم", "اشحن بـ " + usd(cl.suggest, 0) + " دلوقتي عشان المساعد مايقفش عند التجار."]);
-    var hot = d.stores.filter(function (s) { return s.plan && s.usePct >= 80; });
-    if (hot.length) tips.push(["🔥", fmt(hot.length) + " متجر قربوا يخلّصوا رصيدهم", "اعرض عليهم رسايل إضافية: " + names(hot) + "."]);
-    var lose = d.stores.filter(function (s) { return s.margin != null && s.margin < 0 && (s.plan || s.wa); });
-    if (lose.length) tips.push(["⚠️", fmt(lose.length) + " متجر بيكلّفوك أكتر من اللي بيدفعوه", names(lose) + ". شوف باقتهم أو اعرض عليهم ترقية."]);
+    var hot = d.hot || { n: 0 };
+    if (hot.n) tips.push(["🔥", fmt(hot.n) + " متجر قربوا يخلّصوا رصيدهم", "اعرض عليهم رسايل إضافية: " + names(hot) + "."]);
+    var lose = d.lose || { n: 0 };
+    if (lose.n) tips.push(["⚠️", fmt(lose.n) + " متجر بيكلّفوك أكتر من اللي بيدفعوه", names(lose) + ". شوف باقتهم أو اعرض عليهم ترقية."]);
     var t = d.trial;
     if (t.live || t.cost > 0) tips.push(["🧪", fmt(t.live) + " متجر بيجرّبوا دلوقتي", "التجربة كلّفت " + money(t.cost) + " الشهر ده" + (t.avgMsgs ? " (حوالي " + fmt(t.avgMsgs) + " رد للمتجر)" : "") + "." +
       (t.signups90 ? " من اللي سجّلوا آخر 90 يوم، " + fmt(Math.round(t.converted90 * 100 / t.signups90)) + "% اشتركوا (" + fmt(t.converted90) + " من " + fmt(t.signups90) + ")." : "")]);
@@ -3315,12 +3446,9 @@
     if (fresh) fnPreset("now"); else fnCalc();
   }
   function renderFnStores() {
-    var d = fn.d, list = d.stores.slice(), big = 1e15;
-    list.sort(fn.sort === "margin" ? function (a, b) { return (a.margin == null ? big : a.margin) - (b.margin == null ? big : b.margin); }
-      : fn.sort === "use" ? function (a, b) { return (b.usePct == null ? -1 : b.usePct) - (a.usePct == null ? -1 : a.usePct); }
-      : function (a, b) { return b.cost - a.cost; });
-    $("fnMore").hidden = fn.all || list.length <= 25;
-    if (!fn.all) list = list.slice(0, 25);
+    var d = fn.d, list = d.stores || [];
+    fn.page = d.storesPage || 1;
+    $("fnPg").innerHTML = pgHtml(fn.page, d.storesPages || 1, d.storesTotal || 0, function (k) { return fmt(k) + " متجر"; });
     $("fnStores").innerHTML = list.length ? list.map(function (s) {
       var tag = s.own ? '<span class="fn-tag">Sellybot</span>' : s.trial ? '<span class="fn-tag">تجربة</span>' : "";
       if (s.wa) tag += '<span class="fn-tag">واتساب</span>';
@@ -3328,12 +3456,26 @@
       return '<tr><td><b>' + esc(s.name) + '</b>' + tag + '<div class="meta ltr" style="text-align:right">' + esc(s.slug) + '</div></td><td>' + (s.plan ? esc(s.plan) : '<span class="meta">—</span>') + '</td><td>' + fmt(s.msgs) + '</td>' +
         '<td>' + egp2(s.cost) + '</td><td>' + money(s.proj) + '</td><td>' + (s.pays ? money(s.pays) : '<span class="meta">—</span>') + '</td><td>' + (s.margin == null ? '<span class="meta">—</span>' : signed(s.margin)) + '</td>' +
         '<td>' + (p == null ? '<span class="meta">—</span>' : '<div class="fn-bar' + (p >= 80 ? " hot" : "") + '"><i style="width:' + p + '%"></i></div><span class="meta">' + fmt(s.usePct) + '%</span>') + '</td></tr>';
-    }).join("") : '<tr><td colspan="8"><div class="empty"><span class="e-ic">🌱</span>لسه مفيش متاجر بتستهلك أو بتدفع الشهر ده</div></td></tr>';
+    }).join("") : '<tr><td colspan="8"><div class="empty"><span class="e-ic">' + (($("fnQ").value || "").trim() && d.storesAll ? "🔍</span>مفيش متجر مطابق للبحث" : "🌱</span>لسه مفيش متاجر بتستهلك أو بتدفع الشهر ده") + '</div></td></tr>';
+  }
+  // another page, sort or search: only the stores' part of the answer changes on screen
+  async function fnStoresLoad() {
+    var my = fnStoresLoad.n = (fnStoresLoad.n || 0) + 1, d;
+    try { d = await api("money", null, fnQs()); } catch (e) { toast(e.message, true); return; }
+    if (my !== fnStoresLoad.n || !fn.d) return;
+    ["stores", "storesPage", "storesPages", "storesTotal", "storesAll"].forEach(function (k) { fn.d[k] = d[k]; });
+    renderFnStores();
   }
   $("fnSort").querySelectorAll("button").forEach(function (b) {
-    b.onclick = function () { fn.sort = b.dataset.s; $("fnSort").querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); renderFnStores(); };
+    b.onclick = function () { fn.sort = b.dataset.s; fn.page = 1; $("fnSort").querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); fnStoresLoad(); };
   });
-  $("fnMore").onclick = function () { fn.all = true; renderFnStores(); };
+  $("fnPg").onclick = function (ev) {
+    var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+    fn.page = +b.dataset.pg; fnStoresLoad();
+    var w = $("fnStores").closest(".tbl-wrap"); if (w && w.getBoundingClientRect().top < 0) w.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  var fnQT = null;
+  $("fnQ").oninput = function () { clearTimeout(fnQT); fnQT = setTimeout(function () { fn.page = 1; fnStoresLoad(); }, 350); };
 
   // the calculator: stores per plan → revenue, Claude, WhatsApp, fixed costs, profit, and what to charge Claude with a month
   function fnPreset(which) {
@@ -3394,13 +3536,13 @@
     var b = this, v = $("fnBal").value.trim().replace(/[٠-٩]/g, function (x) { return "٠١٢٣٤٥٦٧٨٩".indexOf(x); }).replace("٫", ".").replace(",", ".");
     if (v && !(+v >= 0)) { toast("اكتب الرصيد بالدولار، أرقام بس.", true); return; }
     busy(b, true);
-    try { fn.d = await api("money-settings", { balanceUsd: v }); renderMoney(true); toast(v ? "✅ اتحفظ الرصيد" : "اتمسح الرصيد"); } catch (e) { toast(e.message, true); }
+    try { fn.d = await api("money-settings", { balanceUsd: v }, fnQs()); renderMoney(true); toast(v ? "✅ اتحفظ الرصيد" : "اتمسح الرصيد"); } catch (e) { toast(e.message, true); }
     busy(b, false);
   };
   $("fnSet").onsubmit = async function (e) {
     e.preventDefault(); setMsg($("fnSetMsg"), ""); busy($("fnSetSave"), true);
     try {
-      fn.d = await api("money-settings", { waCostEgp: $("fnWaCost").value.trim(), fixedEgp: $("fnFixed").value.trim(), bufferPct: $("fnBuf").value.trim() });
+      fn.d = await api("money-settings", { waCostEgp: $("fnWaCost").value.trim(), fixedEgp: $("fnFixed").value.trim(), bufferPct: $("fnBuf").value.trim() }, fnQs());
       renderMoney(false); setMsg($("fnSetMsg"), "اتحفظ ✓", true);
     } catch (err) { setMsg($("fnSetMsg"), err.message); }
     busy($("fnSetSave"), false);
@@ -3563,7 +3705,18 @@
     };
   };
 
+  // the store's tickets, 10 a page (sdPg.tk)
+  function sdTickets(list) {
+    if (!list.length) return '<div class="list"><div class="empty"><span class="e-ic">🎧</span>مفيش تذاكر</div></div>';
+    var pages = Math.max(1, Math.ceil(list.length / 10)); sdPg.tk = Math.max(1, Math.min(sdPg.tk, pages));
+    return '<div class="list">' + list.slice((sdPg.tk - 1) * 10, sdPg.tk * 10).map(function (t) {
+      return '<div class="li" style="cursor:pointer" data-ticket="' + t.id + '"><div class="grow"><div class="ttl">' + esc(t.subject) + '</div><div class="meta">' + ago(t.updated) + '</div></div>' + tkPill(t.status) + '</div>'; }).join("") + '</div>' +
+      (pages > 1 ? '<nav class="st-pg" aria-label="صفحات التذاكر">' + pgHtml(sdPg.tk, pages, list.length, function (k) { return fmt(k) + " تذكرة"; }) + '</nav>' : "");
+  }
+  // the store's box: its «السجل» and «التذاكر» tabs are 10 a page; the page stays when the box opens again after an edit (sdPg)
+  var sdPg = { id: 0, hist: 1, tk: 1 };
   async function openStore(id, tab) {
+    if (sdPg.id !== id) sdPg = { id: id, hist: 1, tk: 1 };
     var d;
     try { d = await api("store", null, "&id=" + id); } catch (e) { toast(e.message, true); return; }
     if (!state.plansList.length) { try { state.plansList = (await api("stores")).plans; } catch (e) {} }
@@ -3634,7 +3787,7 @@
             : part + fmt(u.messages) + ' رسالة · ' + fmt(u.used) + ' وحدة') + '</div></div><b>' + fmt(u.costEgp, 2) + ' ج.م</b></div>'; }).join("") : '<div class="empty">لسه مفيش استهلاك</div>') + '</div>' +
       '</div>' +
       // history
-      '<div class="tabpane" data-p="hist" hidden>' + storeHistory(d) + '</div>' +
+      '<div class="tabpane" data-p="hist" hidden>' + storeHistory(d, sdPg.hist) + '</div>' +
       // edit
       '<div class="tabpane" data-p="edit" hidden><form id="edF">' +
         '<div class="cols"><div><label>اسم المتجر</label><input type="text" id="edName" maxlength="100" value="' + esc(s.name) + '"></div><div><label>إيميل صاحب المتجر</label><input type="email" id="edEmail" class="ltr" value="' + esc(s.email) + '"></div></div>' +
@@ -3648,14 +3801,34 @@
           '<button class="btn danger" type="button" data-del>🗑️ حذف المتجر…</button></div>' +
       '</div>' +
       // tickets
-      '<div class="tabpane" data-p="tk" hidden><div class="list">' + (d.tickets.length ? d.tickets.map(function (t) {
-        return '<div class="li" style="cursor:pointer" data-ticket="' + t.id + '"><div class="grow"><div class="ttl">' + esc(t.subject) + '</div><div class="meta">' + ago(t.updated) + '</div></div>' + tkPill(t.status) + '</div>'; }).join("") : '<div class="empty"><span class="e-ic">🎧</span>مفيش تذاكر</div>') + '</div></div>', true);
+      '<div class="tabpane" data-p="tk" hidden>' + sdTickets(d.tickets) + '</div>', true);
 
+    // «السجل» / «التذاكر»: another page draws only that tab again
+    function sdPager(p, draw) {
+      var pane = m.querySelector('[data-p="' + p + '"]');
+      pane.onclick = function (ev) {
+        var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+        sdPg[p] = +b.dataset.pg; pane.innerHTML = draw(); bindPane(p);
+        if (pane.getBoundingClientRect().top < 0) pane.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+    }
+    function bindPane(p) {
+      if (p === "tk") m.querySelectorAll("[data-ticket]").forEach(function (el) { el.onclick = function () { closeModal(); state.ticketId = +el.dataset.ticket; state.tkFilter = "all"; go("support"); }; });
+      if (p === "hist") m.querySelectorAll("[data-delsub]").forEach(function (b) {
+        b.onclick = function () {
+          confirmBox("مسح سجل الاشتراك؟", "هيتشال من الإيرادات بس. مش بيغيّر باقة المتجر ولا تاريخ نهايتها.", "امسح السجل", async function () {
+            await api("subscription-delete", { id: +b.dataset.delsub }); toast("اتمسح السجل"); openStore(s.id, "hist");
+          });
+        };
+      });
+    }
+    sdPager("hist", function () { return storeHistory(d, sdPg.hist); });
+    sdPager("tk", function () { return sdTickets(d.tickets); });
     var tabs = m.querySelector("#sdTabs");
     function showTab(t) { tabs.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === t); }); m.querySelectorAll("[data-p]").forEach(function (p) { p.hidden = p.dataset.p !== t; }); growBars(m); }
     tabs.onclick = function (e) { var b = e.target.closest("button"); if (b) showTab(b.dataset.t); };
     if (tab) showTab(tab);
-    m.querySelectorAll("[data-ticket]").forEach(function (el) { el.onclick = function () { closeModal(); state.ticketId = +el.dataset.ticket; state.tkFilter = "all"; go("support"); }; });
+    bindPane("tk");
 
     m.querySelector("#asStore").onclick = async function () {
       try { await api("store-login", { id: s.id }); window.open("dashboard.html", "_blank", "noopener"); toast("اتفتحت لوحة المتجر في تاب جديد"); } catch (e) { toast(e.message, true); }
@@ -3762,13 +3935,7 @@
         await api("next-cancel", { storeId: s.id }); toast("اتلغى التغيير"); await loadStores(); openStore(s.id);
       });
     };
-    m.querySelectorAll("[data-delsub]").forEach(function (b) {
-      b.onclick = function () {
-        confirmBox("مسح سجل الاشتراك؟", "هيتشال من الإيرادات بس. مش بيغيّر باقة المتجر ولا تاريخ نهايتها.", "امسح السجل", async function () {
-          await api("subscription-delete", { id: +b.dataset.delsub }); toast("اتمسح السجل"); openStore(s.id, "hist");
-        });
-      };
-    });
+    bindPane("hist");
     // edit
     var lim = m.querySelector("#edLimit");
     function limHint() { var u = (+lim.value || 0) * 10000000; m.querySelector("#edLimitHint").textContent = "≈ " + fmt(u) + " وحدة · تكلفة بالكتير " + money((+lim.value || 0) * state.usdRate); }
@@ -3885,9 +4052,14 @@
     loadGates(); loadCoupons(); loadAppGift();
   }
   // ---------- «🏷️ كوبونات الخصم» (PlanCoupons.cs) ----------
+  // the admin's own coupons don't grow with the stores: all of them come, 10 a page here (cpPage stays after an edit, a new one goes to page 1)
+  var cpPage = 1, cpAll = [];
   async function loadCoupons() { try { renderCoupons(await api("coupons")); } catch (e) { $("cpRows").innerHTML = '<div class="hint">' + esc(e.message) + "</div>"; } }
   function renderCoupons(d) {
-    var l = d.coupons || [];
+    if (d) cpAll = d.coupons || [];
+    var pages = Math.max(1, Math.ceil(cpAll.length / 10)); cpPage = Math.max(1, Math.min(cpPage, pages));
+    var l = cpAll.slice((cpPage - 1) * 10, cpPage * 10);
+    $("cpPg").innerHTML = pgHtml(cpPage, pages, cpAll.length, function (k) { return fmt(k) + " كوبون"; });
     $("cpRows").innerHTML = l.length ? l.map(function (k) {
       var full = k.maxUses && k.used >= k.maxUses, dead = !k.active || k.expired || full;
       var st = !k.active ? '<span class="pill err">متوقف</span>' : k.expired ? '<span class="pill warn">انتهى</span>' : full ? '<span class="pill warn">خلص</span>' : '<span class="pill ok">شغال</span>';
@@ -3902,10 +4074,15 @@
     e.preventDefault(); setMsg($("cpMsg"), ""); var b = $("cpMake"); busy(b, true);
     try {
       var d = await api("coupon-make", { amount: $("cpAmount").value, maxUses: +$("cpMax").value || 0, days: +$("cpDays").value || 0, oncePerStore: $("cpOnce").checked, note: $("cpNote").value.trim() });
-      renderCoupons(d); setMsg($("cpMsg"), "اتعمل الكوبون " + d.made + " ✓ ابعته للي عايزه يستخدمه.", true);
+      cpPage = 1; renderCoupons(d); setMsg($("cpMsg"), "اتعمل الكوبون " + d.made + " ✓ ابعته للي عايزه يستخدمه.", true);
       $("cpAmount").value = $("cpMax").value = $("cpDays").value = $("cpNote").value = "";
     } catch (err) { setMsg($("cpMsg"), err.message); }
     busy(b, false);
+  };
+  $("cpPg").onclick = function (ev) {
+    var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+    cpPage = +b.dataset.pg; renderCoupons();
+    var w = $("cpRows"); if (w.getBoundingClientRect().top < 0) w.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   $("cpRows").onclick = async function (e) {
     var c = e.target.closest("[data-cp-copy]"), o = e.target.closest("[data-cp-on]");
@@ -3921,20 +4098,31 @@
     var p = String(info || "").split(" "), os = p[0] === "ios" ? "آيفون" : p[0] === "android" ? "أندرويد" : "الموبايل";
     return os + (p[1] ? " · نسخة " + p[1] : "");
   }
-  async function loadAppGift() { try { renderAppGift(await api("app-gift")); } catch (e) { $("agRows").innerHTML = '<div class="hint">' + esc(e.message) + "</div>"; } }
+  // the codes: 10 a page from the server (AppGift.Admin), the page and the search ride on every call (the save too)
+  var agPage = 1, agQT = null;
+  function agQs() { return "&page=" + agPage + "&q=" + encodeURIComponent(($("agQ").value || "").trim()); }
+  async function loadAppGift() { try { renderAppGift(await api("app-gift", null, agQs())); } catch (e) { $("agRows").innerHTML = '<div class="hint">' + esc(e.message) + "</div>"; } }
   function renderAppGift(d) {
     $("agAmount").value = d.amount; $("agDays").value = d.days > 0 ? d.days : ""; $("agOn").checked = !!d.on;
     $("agStats").innerHTML = '<span>' + (d.on ? "✅ شغّالة" : "⏸️ متوقفة") + '</span><span>اتعمل <b>' + fmt(d.made) + '</b> كود</span><span>اتستخدم <b>' + fmt(d.used) + '</b></span>' +
       (d.waiting ? '<span>في طلب مستني مراجعتك <b>' + fmt(d.waiting) + '</b></span>' : "");
     var ST = { used: '<span class="pill ok">اتستخدم ✓</span>', waiting: '<span class="pill info">في طلب مستني</span>', open: '<span class="pill">لسه</span>', expired: '<span class="pill warn">انتهى</span>' };
+    agPage = d.page || 1;
+    $("agPg").innerHTML = pgHtml(agPage, d.pages || 1, d.total || 0, function (k) { return fmt(k) + " كود"; });
     $("agRows").innerHTML = (d.list || []).length ? d.list.map(function (k) {
       return '<div class="cp ag"><span class="cp-code">' + esc(k.code) + '</span><span class="cp-amt">−' + money(k.amount) + "</span>" + (ST[k.state] || "") +
         '<div class="cp-meta"><b>' + esc(k.store || "—") + '</b> <span class="slug ltr">' + esc(k.slug) + "</span> · " + appPhone(k.info) + " · اتعمل " + date(k.at) + (k.until ? " · لحد " + date(k.until) : "") + "</div></div>";
-    }).join("") : '<div class="hint">لسه محدش دخل من الأبلكيشن وأخد كود.</div>';
+    }).join("") : '<div class="hint">' + (($("agQ").value || "").trim() && d.made ? "مفيش كود مطابق للبحث." : "لسه محدش دخل من الأبلكيشن وأخد كود.") + '</div>';
   }
+  $("agPg").onclick = function (ev) {
+    var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+    agPage = +b.dataset.pg; loadAppGift();
+    var w = $("agRows"); if (w.getBoundingClientRect().top < 0) w.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  $("agQ").oninput = function () { clearTimeout(agQT); agQT = setTimeout(function () { agPage = 1; loadAppGift(); }, 350); };
   $("agForm").onsubmit = async function (e) {
     e.preventDefault(); setMsg($("agMsg"), ""); var b = $("agSave"); busy(b, true);
-    try { renderAppGift(await api("app-gift", { amount: $("agAmount").value, days: +$("agDays").value || 0, on: $("agOn").checked })); setMsg($("agMsg"), "اتحفظ ✓", true); }
+    try { renderAppGift(await api("app-gift", { amount: $("agAmount").value, days: +$("agDays").value || 0, on: $("agOn").checked }, agQs())); setMsg($("agMsg"), "اتحفظ ✓", true); }
     catch (err) { setMsg($("agMsg"), err.message); }
     busy(b, false);
   };
@@ -4112,21 +4300,25 @@
   var unitsP = fetch("api/plans.ashx", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) { return d.units; }).catch(function () { return { small: 3700, medium: 7000, large: 26000 }; });
 
   // ---------- subscriptions ----------
+  // 10 a page from the server (SuperAdmin.Subscriptions, the user's rule for admin lists): the search, the month (f) and the page go
+  // with every call; the KPIs count everything the search and month find, not one page
+  var subPage = 1, subQT = null;
   async function loadSubs() {
-    $("subRows").innerHTML = '<tr><td colspan="9"><div class="skel"></div></td></tr>';
-    try { state.subs = (await api("subscriptions")).subscriptions; } catch (e) { toast(e.message, true); return; }
-    var months = {}; state.subs.forEach(function (s) { months[s.at.slice(0, 7)] = 1; });
-    var cur = $("subMonth").value;
-    $("subMonth").innerHTML = '<option value="">كل الشهور</option>' + Object.keys(months).sort().reverse().map(function (mo) {
+    if (!state.subData) $("subRows").innerHTML = '<tr><td colspan="9"><div class="skel"></div></td></tr>';
+    var d, my = loadSubs.n = (loadSubs.n || 0) + 1;
+    try { d = await api("subscriptions", null, "&page=" + subPage + "&f=" + encodeURIComponent($("subMonth").value || "") + "&q=" + encodeURIComponent($("subQ").value.trim())); } catch (e) { toast(e.message, true); return; }
+    if (my !== loadSubs.n) return;   // another page / search asked for while this was loading
+    state.subData = d; state.subs = d.subscriptions; subPage = d.page || 1;
+    var cur = d.f || "";
+    $("subMonth").innerHTML = '<option value="">كل الشهور</option>' + (d.months || []).map(function (mo) {
       return '<option value="' + mo + '">' + new Date(mo + "-01T00:00:00Z").toLocaleDateString("ar-EG", { month: "long", year: "numeric" }) + '</option>'; }).join("");
-    $("subMonth").value = cur && months[cur] ? cur : "";
+    $("subMonth").value = cur && (d.months || []).indexOf(cur) >= 0 ? cur : "";
     renderSubs();
   }
   function renderSubs() {
-    var q = $("subQ").value.trim().toLowerCase(), mo = $("subMonth").value;
-    var list = state.subs.filter(function (s) { return (!mo || s.at.slice(0, 7) === mo) && (!q || (s.store + " " + s.slug + " " + s.plan).toLowerCase().indexOf(q) >= 0); });
-    var total = 0, disc = 0; list.forEach(function (s) { total += s.paid; disc += s.discount; });
-    var K = [{ ic: "💰", label: "إجمالي المدفوع", v: total, f: money, hl: true }, { ic: "🧾", label: "عدد الاشتراكات", v: list.length, f: fmt }, { ic: "🏷️", label: "إجمالي الخصومات", v: disc, f: money }];
+    var d = state.subData, list = state.subs, sum = d.sum || {};
+    $("subPg").innerHTML = pgHtml(subPage, d.pages || 1, d.total || 0, function (k) { return fmt(k) + " اشتراك"; });
+    var K = [{ ic: "💰", label: "إجمالي المدفوع", v: sum.paid || 0, f: money, hl: true }, { ic: "🧾", label: "عدد الاشتراكات", v: sum.count || 0, f: fmt }, { ic: "🏷️", label: "إجمالي الخصومات", v: sum.discount || 0, f: money }];
     $("subKpis").innerHTML = K.map(function (k, i) { return '<div class="card kpi anim' + (k.hl ? " hl" : "") + '" style="animation-delay:' + i * 0.05 + 's"><div class="k-top"><span class="k-label">' + k.label + '</span><span class="k-ic">' + k.ic + '</span></div><div class="k-val">0</div></div>'; }).join("");
     $("subKpis").querySelectorAll(".k-val").forEach(function (el, i) { countUp(el, K[i].v, K[i].f); });
     $("subRows").innerHTML = list.length ? list.map(function (s, i) {
@@ -4134,10 +4326,16 @@
         '<td>' + subLen(s) + '</td><td>' + money(s.price) + '</td><td>' + (s.discount ? '<span class="pill brand">' + money(s.discount) + '</span>' : "—") + '</td>' +
         '<td><b>' + money(s.paid) + '</b></td><td>' + esc(s.method || "—") + (s.notes ? '<div class="hint">' + esc(s.notes) + '</div>' : '') + '</td>' +
         '<td class="hint">' + date(s.startsAt) + ' ← ' + date(s.endsAt) + '</td><td><button class="btn ghost sm" data-store="' + s.storeId + '">المتجر</button></td></tr>';
-    }).join("") : '<tr><td colspan="9"><div class="empty"><span class="e-ic">🧾</span>مفيش اشتراكات</div></td></tr>';
+    }).join("") : '<tr><td colspan="9"><div class="empty"><span class="e-ic">🧾</span>' + ($("subQ").value.trim() || $("subMonth").value ? "مفيش اشتراكات مطابقة" : "مفيش اشتراكات") + '</div></td></tr>';
     $("subRows").querySelectorAll("[data-store]").forEach(function (b) { b.onclick = function () { openStore(+b.dataset.store, "hist"); }; });
   }
-  $("subQ").oninput = renderSubs; $("subMonth").onchange = renderSubs;
+  $("subQ").oninput = function () { clearTimeout(subQT); subQT = setTimeout(function () { subPage = 1; loadSubs(); }, 350); };
+  $("subMonth").onchange = function () { subPage = 1; loadSubs(); };
+  $("subPg").onclick = function (ev) {
+    var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+    subPage = +b.dataset.pg; loadSubs();
+    var w = $("subRows").closest(".tbl-wrap"); if (w && w.getBoundingClientRect().top < 0) w.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   // ---------- support ----------
   var CAT = { technical: "مشكلة تقنية", billing: "اشتراك ودفع", data: "علّم مساعدك", suggestion: "اقتراح", other: "حاجة تانية" };
