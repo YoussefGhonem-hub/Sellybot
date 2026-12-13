@@ -9,6 +9,7 @@
 //     refused («no_service») and the assistant is quiet on WhatsApp until he subscribes. Or it runs, until when.
 //   - the month's balance used up (the assistant is quiet everywhere), a plan ending within PlanWarnDays with nothing after it,
 //     a request waiting for the admin, a number whose phone removed the link.
+//   - his store system (Links): Shopify / EasyOrders / WooCommerce linked or not, how, the store's link and the chat's domains.
 // سيلّي is told to start with that reason when he complains about linking, WhatsApp or the assistant, before any steps.
 using System;
 using System.Collections.Generic;
@@ -24,6 +25,7 @@ namespace RiwaqChat
         const int PlanWarnDays = 5;   // the dashboard's banner: «تجديد باقتك قرّب»
         const int MaxStores = 3;
         const string PlanLink = "https://sellybot.online/dashboard.html#plan";
+        const string Dash = "https://sellybot.online/dashboard.html#";   // + the page (30-page-links.md has them all: سيلّي sends the full link, never the bare dashboard)
 
         // The stores of the merchant writing (none: an empty list), or null when the number isn't known. No connection is held while
         // WhatsApp is asked for a hidden number.
@@ -55,7 +57,10 @@ namespace RiwaqChat
             if (stores.Count > MaxStores) sb.Append("• وعنده ").Append(stores.Count - MaxStores).Append(" متاجر تانية.\n");
             sb.Append("لو بيشتكي إن ربط الواتساب مش شغال أو فشل، أو إن المساعد مش بيرد، أو حاجة في حسابه واقفة: ابدأ بالسبب اللي فوق (🔒 أو ⛔ أو ⚠️) ")
               .Append("وقوله بوضوح إيه اللي خلص ويوم إيه، وإزاي يحلّه باللينك، قبل أي خطوات ربط. ماتطلبش منه يجرّب الخطوات تاني والسبب إن اشتراكه خلص. ")
-              .Append("ولو باقته قرّبت تخلص (⏳) بلّغه. ولو كل حاجة شغالة (✅) كمّل بخطوات الحل العادية. ماتقولش أي حاجة عن حسابه مش مكتوبة هنا.\n");
+              .Append("ولو باقته قرّبت تخلص (⏳) بلّغه. ولو كل حاجة شغالة (✅) كمّل بخطوات الحل العادية. ماتقولش أي حاجة عن حسابه مش مكتوبة هنا.\n")
+              .Append("لو سأل عن ربط متجره (Shopify أو EasyOrders أو WooCommerce) أو الفقاعة على متجره أو المنتجات أو الأوردرات: ابدأ من سطر 🛍️ اللي فوق. ")
+              .Append("لو متربط، ماتديهوش خطوات الربط من الأول: قوله إنه متربط وإيه اللي اتسحب، ووجّهه للي فاضل بس (الكود في متجره، تاب «المنتجات»، تتبع الأوردرات وتأكيدها على واتساب) بلينك التاب ده بالظبط من اللي فوق، مش https://sellybot.online/dashboard.html لوحده. ")
+              .Append("وماتطلبش منه لينك متجره لو مكتوب فوق، أو لو هيتعرف لوحده.\n");
             return sb.ToString();
         }
 
@@ -114,9 +119,9 @@ namespace RiwaqChat
 
             // the linked number
             if (!string.IsNullOrEmpty(s.WaInstance) && WaBridge.NeedsQr(s.WaStatus))
-                sb.Append("  - ⚠️ الرقم اتفصل من الموبايل (اتشال من «الأجهزة المرتبطة»): يفتح «🔗 ربط بحساباتك» ← «واتساب» ويمسح الكود تاني.\n");
+                sb.Append("  - ⚠️ الرقم اتفصل من الموبايل (اتشال من «الأجهزة المرتبطة»): يفتح صفحة «واتساب» ").Append(Dash).Append("wa ويمسح الكود تاني.\n");
             else if (!string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber)) sb.Append("  - رقم واتساب متجره مربوط.\n");
-            else sb.Append("  - لسه مفيش رقم واتساب مربوط.\n");
+            else sb.Append("  - لسه مفيش رقم واتساب مربوط (يربطه بالـ QR من صفحة «واتساب»: ").Append(Dash).Append("wa).\n");
 
             // the plan
             if (Billing.OnTrial(s))
@@ -141,9 +146,71 @@ namespace RiwaqChat
             if (Billing.LimitReached(c, s))
                 sb.Append("  - ⚠️ رصيد ").Append(Billing.OnTrial(s) ? "الفترة التجريبية" : "الشهر").Append(" خلص: المساعد مش بيرد على حد لحد ما ")
                   .Append(Billing.OnTrial(s) ? "يشترك في باقة" : "يزوّد الرصيد أو يبدأ الشهر الجاي").Append(" من «💎 باقتي»: ").Append(PlanLink).Append("\n");
+            Links(c, s, sb);
             Pending(c, s, sb);
             sb.Append(TrialCalls.NoteFor(c, s));   // «ظبطهولي» asked, nobody called yet
             return sb.ToString();
+        }
+
+        // His store system (Shopify / EasyOrders / WooCommerce), as the dashboard shows it: linked or not and how, what was pulled, his
+        // store's link and whether the chat may open there (AllowedOrigins), whether orders reach us. The user, 2026-12-13: سيلّي gave a
+        // merchant the EasyOrders steps from the start and asked for her store's link, when the one-click link learns it by itself.
+        static void Links(SqlConnection c, StoreInfo s, StringBuilder sb)
+        {
+            var origins = new HashSet<string>((s.AllowedOrigins ?? "").Split(',').Select(x => x.Trim().TrimEnd('/').ToLowerInvariant()).Where(x => x.Length > 0));
+            Func<string, string> host = url => { Uri u; return !string.IsNullOrEmpty(url) && Uri.TryCreate(url, UriKind.Absolute, out u) ? u.Host.ToLowerInvariant() : null; };
+            // not there yet: the next pull adds it (every 6 hours, or «🔄 حدّث دلوقتي»), and an EasyOrders page also when the bubble first opens there
+            Func<string, string> chat = url => { var h = host(url); return h == null ? "" : origins.Contains("https://" + h) ? " (في دومينات الشات ✅، الفقاعة تقدر تشتغل عليه)"
+                : " (لسه مش في دومينات الشات: بيتضاف لوحده مع التحديث الجاي، أو على طول لو داس «🔄 حدّث دلوقتي» في تاب «الربط»" + (h.EndsWith(".myeasyorders.com") ? "، أو أول ما الفقاعة تفتح عليه" : "") + ")"; };
+            Func<string, string> st = x => string.IsNullOrWhiteSpace(x) ? "" : "، الحالة: «" + EasyOrders.Cut(x.Trim(), 160) + "»";
+            int n = 0;
+
+            if (!string.IsNullOrEmpty(s.ShopifyDomain) || !string.IsNullOrEmpty(s.ShopifyShop))
+            {
+                n++;
+                string dom = s.ShopifyDomain ?? s.ShopifyShop;
+                sb.Append("  - 🛍️ Shopify متربط: ").Append(dom).Append(st(s.ShopifyStatus))
+                  .Append(s.ShopifyOrders ? "، تتبع الأوردرات في الشات شغال" : "، تتبع الأوردرات في الشات مقفول")
+                  .Append(". ").Append(Tabs("shopify", true)).Append("\n");
+            }
+            if (EasyOrders.Connected(s))
+            {
+                n++;
+                sb.Append("  - 🛍️ EasyOrders متربط ").Append(s.EoMode == "app" ? "بضغطة واحدة" : "بـ API Key").Append(st(s.EoStatus));
+                if (!string.IsNullOrEmpty(s.EoUrl)) sb.Append("، لينك متجره ").Append(host(s.EoUrl) ?? s.EoUrl).Append(chat(s.EoUrl));
+                else sb.Append("، لينك متجره لسه مش معروف عندنا (مش محتاج يبعته: بيتعرف لوحده أول ما الفقاعة تفتح على لينك متجره اللي آخره .myeasyorders.com بعد ما يحط الكود في «اضافة كود للهيد»؛ ولو متجره على دومين خاص يكتبه في «لينك متجرك» في تاب «الربط»)");
+                sb.Append(s.EoHookAt.HasValue ? "، آخر أوردر وصلنا من EasyOrders يوم " + ShopRent.When(s.EoHookAt.Value)
+                          : s.EoMode == "app" ? "، لسه مفيش أوردر وصلنا من EasyOrders (أول طلب جديد هيوصل لوحده)" : "، لسه مفيش أوردر وصلنا (مع الـ API Key لازم يعمل الـ Webhook في EasyOrders)")
+                  .Append(s.EoOrders ? "، تتبع الأوردرات شغال" : "، تتبع الأوردرات مقفول").Append(s.EoOcOn ? "، وتأكيد الطلبات على واتساب شغال" : "")
+                  .Append(". ").Append(Tabs("easyorders", true)).Append("\n");
+            }
+            if (WooCommerce.Connected(s))
+            {
+                n++;
+                sb.Append("  - 🛍️ WooCommerce متربط ").Append(s.WooMode == "app" ? "بضغطة واحدة" : "بمفتاح REST").Append(st(s.WooStatus))
+                  .Append("، لينك متجره ").Append(host(s.WooUrl) ?? s.WooUrl).Append(chat(s.WooUrl))
+                  .Append(string.IsNullOrEmpty(s.WooHookIds) ? "، ⚠️ الـ Webhooks مش معمولة (يدوس «🔄 حدّث دلوقتي» في تاب «الربط»)" : "")
+                  .Append(s.WooHookAt.HasValue ? "، آخر حاجة وصلتنا من WooCommerce يوم " + ShopRent.When(s.WooHookAt.Value) : "")
+                  .Append(s.WooOrders ? "، تتبع الأوردرات شغال" : "، تتبع الأوردرات مقفول").Append(s.WooOcOn ? "، وتأكيد الطلبات على واتساب شغال" : "")
+                  .Append(". ").Append(Tabs("woocommerce", false)).Append("\n");
+            }
+            else if (!string.IsNullOrEmpty(s.WooUrl))
+                sb.Append("  - WooCommerce مش متربط: بدأ الربط بلينك ").Append(host(s.WooUrl) ?? s.WooUrl)
+                  .Append(" بس الموافقة ماوصلتناش (ماداسش «موافقة» (Approve) في صفحة WooCommerce، أو الموقع رفض). يدوس «اربط بـ WooCommerce» تاني ويوافق، أو يربط بمفتاح، من «الربط»: ").Append(Dash).Append("woocommerce\n");
+            if (n == 0)
+                sb.Append("  - مش رابط متجر Shopify ولا EasyOrders ولا WooCommerce")
+                  .Append(PlanGate.Allows(c, s, "easyorders") || PlanGate.Allows(c, s, WooCommerce.Feature) ? " (باقته فيها ربط متجر)" : " (باقته مافيهاش ربط متجر: ده من «الأساسية» وطالع)")
+                  .Append(". يربط من: Shopify ").Append(Dash).Append("shopify، EasyOrders ").Append(Dash).Append("easyorders، WooCommerce ").Append(Dash)
+                  .Append("woocommerce، أي موقع تاني ").Append(Dash).Append("install.\n");
+            if (origins.Count > 0)
+                sb.Append("  - دومينات الشات عنده: ").Append(string.Join("، ", origins.Take(6).Select(x => x.Replace("https://", "")))).Append(origins.Count > 6 ? "، و" + (origins.Count - 6) + " كمان" : "").Append(".\n");
+        }
+
+        // a linked store's page and its tabs, each with its full link (the dashboard opens #easyorders/chat on that tab, after sign-in too)
+        static string Tabs(string page, bool products)
+        {
+            return "لينكات صفحته: «الربط» " + Dash + page + (products ? "، «المنتجات» " + Dash + page + "/products" : "") + "، «الشات في متجرك» (كود الفقاعة) " + Dash + page + "/chat"
+                 + "، «الطلبات والواتساب» " + Dash + page + "/orders، «معلومات» " + Dash + page + "/info";
         }
 
         // a request the admin hasn't decided yet: the transfer is being checked

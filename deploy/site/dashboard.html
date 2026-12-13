@@ -6329,7 +6329,7 @@
     // Messenger + Instagram: hidden until it opens to everyone (MetaApp.Visible), and when the plan has neither (applyPlanView)
     render(); loadItems(); mountHelpChat(); adsTick();
     // a link from a message (the welcome, «رسالة للتجار»'s step-by-step ones) still opens its page after signing in
-    var want = fresh && !/^#(customers\/(?:\d{8,15}|fb:\d{5,25})|order\/\d{1,12}|shop(\/[a-z]+)?|ads|calc|claude|data(\/item\/\d{1,9})?|wa|social|telegram|(shopify|easyorders|woocommerce|install)(\/[a-z]+)?|look|settings|offers|plan)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15}|fb:\d{5,25})$/.exec(want);   // #customers/2010… (or fb:<psid>, Messenger) = that customer's file
+    var want = fresh && !/^#(customers\/(?:\d{8,15}|fb:\d{5,25})|order\/\d{1,12}|shop(\/[a-z]+)?|ads|calc|claude|data(\/item\/\d{1,9})?|wa|social|telegram|sellychat|customers|council|support|(shopify|easyorders|woocommerce|install)(\/[a-z]+)?|look|settings|offers|plan)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15}|fb:\d{5,25})$/.exec(want);   // #customers/2010… (or fb:<psid>, Messenger) = that customer's file
     var ordH = /^order\/(\d{1,12})$/.exec(want);   // #order/12 = that «متجري» order (the order chips of «💬 محادثاتي»)
     var itemH = /^data\/item\/(\d{1,9})$/.exec(want);   // #data/item/12 = that text of «علّم مساعدك» open (DataConflicts.cs's WhatsApp links)
     if (itemH) want = "data";
