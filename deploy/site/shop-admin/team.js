@@ -13,7 +13,7 @@ const P = { orders: ["🧾", "الأوردرات بس", "يشوف الأوردر
 const ROLES = [["الأوردرات بس", ["orders"]], ["المخزن", ["products"]], ["خدمة العملا", ["orders", "returns"]], ["الشحن", ["orders", "ship"]], ["المحاسب", ["money"]]];
 const ACT = { "order-status": "غيّر حالة أوردر", "order-note": "كتب ملاحظة على أوردر", "order-ship": "سجّل رقم بوليصة", "prod-save": "حفظ منتج", "prod-del": "مسح منتجات", "prod-dup": "كرّر منتج", "prod-bulk": "عدّل منتجات مرة واحدة", "prod-sort": "رتّب المنتجات", stock: "عدّل الكمية", image: "رفع صورة", "image-del": "مسح صورة", "image-sort": "رتّب الصور", "image-alt": "عدّل وصف صورة", "cat-save": "حفظ قسم", "cat-del": "مسح قسم", "cat-sort": "رتّب الأقسام", "cat-products": "حط منتجات في قسم", "return-do": "رد على مرتجع", "review-do": "رد على تقييم", "pay-review": "راجع صورة تحويل", "ship-send": "بعت لشركة الشحن", "ship-check": "راجع قبل الشحن", "ship-labels": "طبع بوليصات الشركة", "ship-pickup": "طلب المندوب", "ship-cancel": "لغى شحنة", "ship-ask": "سأل الشركة عن شحنة", "ship-drop": "شال شحنة من القايمة", "ship-got": "المرتجع وصل", import: "رفع شيت منتجات", video: "رفع فيديو منتج" };
 const ST = { "new": "جديد", noreply: "مردّش", confirmed: "متأكد", shipped: "اتشحن", out: "خرج للتوصيل", delivered: "اتسلم", cancelled: "ملغي", returned: "مرتجع" };
-let T = null;
+let T = null, lp = 0;   // lp: «مين عمل إيه»'s page, 10 a page (the user, 2026-12-13); the team itself is never more than 10 (ShopStaff.Max)
 const css = D.createElement("style"); css.textContent = ".sm-row.tm{flex-wrap:wrap;cursor:default}.sm-row.tm:hover{background:none}.sm-row.tm .grow{min-width:180px}.sm-row.tm .grow small{display:block;color:var(--muted);font-size:12.5px}.sm-row.tm .sm-av{width:40px;height:40px;font-size:17px}.tm-h{margin:14px 0 2px;font-size:14px}.tm-p .toggle{margin-top:10px}.tm-link{flex-wrap:nowrap}.tm-link input{flex:1;min-width:0;width:auto}"; D.head.appendChild(css);
 const ago = t => t ? SB.ago(t) : "";
 const refText = r => esc(String(r || "").split(" · ").map(x => ST[x] ? "← " + ST[x] : /^[\d,]+$/.test(x) ? "#" + x.split(",").join("، #") : x).join(" · "));
@@ -27,7 +27,11 @@ function draw() {
     <section class="card"><div class="row"><h3>الموظفين</h3><span class="space"></span><small class="sm-hint">${fmt(T.list.length)} من ${fmt(T.max)}</small><button type="button" class="btn sm" data-do="tAdd" ${full ? "disabled" : ""}>${ico("plus")} ضيف موظف</button></div>
       ${T.list.length ? `<div class="sm-list">${T.list.map(m => `<div class="sm-row tm ${m.active ? "" : "dim"}"><span class="sm-av" aria-hidden="true">${esc(m.name.trim().charAt(0))}</span><div class="grow"><b>${esc(m.name)} ${m.active ? "" : '<span class="sm-pill g">موقوف</span>'}</b><small><bdi dir="ltr">${esc(m.phone)}</bdi> · ${m.perms.map(p => P[p][1]).join("، ")}</small><small>${m.lastIn ? "آخر دخول " + ago(m.lastIn) + (m.lastAt && m.lastAt !== m.lastIn ? " · آخر حركة " + ago(m.lastAt) : "") : "لسه مادخلش"}</small></div>
           <span class="row"><button type="button" class="btn ghost sm" data-do="tEdit:${m.id}">${ico("pen")} عدّل</button>${m.active ? `<button type="button" class="btn ghost sm" data-do="tStop:${m.id}">وقّفه</button>` : `<button type="button" class="btn ghost sm" data-do="tStart:${m.id}">رجّعه</button>`}<button type="button" class="sm-ic" data-do="tDel:${m.id}" aria-label="امسح ${esc(m.name)}">${ico("bin")}</button></span></div>`).join("")}</div>` : `<div class="sm-empty"><span aria-hidden="true">🧑‍💼</span><p>لسه مفيش حد في الفريق.</p></div>`}</section>
-    <section class="card"><h3>مين عمل إيه</h3>${T.log.length ? `<ol class="sm-log">${T.log.map(x => `<li><b>${esc(x.name)}: ${esc(ACT[x.act] || x.act)}</b><small>${x.ref ? refText(x.ref) + " · " : ""}${SB.when(x.at)}</small></li>`).join("")}</ol>` : `<p class="sm-hint">كل حاجة الفريق يعملها هتظهر هنا، وفي سجل كل أوردر باسم اللي عملها.</p>`}</section>`;
+    <section class="card"><h3>مين عمل إيه</h3><div class="tm-log">${logHtml()}</div></section>`;
+}
+function logHtml() {
+  const l = T.log, n = Math.ceil(l.length / 10); lp = Math.min(Math.max(0, n - 1), lp);
+  return l.length ? `<ol class="sm-log">${l.slice(lp * 10, lp * 10 + 10).map(x => `<li><b>${esc(x.name)}: ${esc(ACT[x.act] || x.act)}</b><small>${x.ref ? refText(x.ref) + " · " : ""}${SB.when(x.at)}</small></li>`).join("")}</ol>${n > 1 ? `<div class="sm-pg">${SB.pgNav(lp, n, "tLg", SB.pgFrom(lp, 10, l.length) + " حركة")}</div>` : ""}` : `<p class="sm-hint">كل حاجة الفريق يعملها هتظهر هنا، وفي سجل كل أوردر باسم اللي عملها.</p>`;
 }
 
 function edit(m) {
@@ -47,6 +51,7 @@ V.team = {
   ch: { tOn: (on, el) => run(null, async () => { if (!on && T.list.some(m => m.active) && !await SB.sure("تقفل الفريق؟ اللي داخل هيخرج على طول، ومحدش هيقدر يدخل لحد ما تفتحه تاني.", "اقفله")) { el.checked = true; return; } T = await call({ a: "on", on }); draw(); say(on ? "الفريق اتفتح ✅" : "الفريق اتقفل"); }) },
   acts: {
     tAdd: () => edit(), tEdit: id => edit({ ...T.list.find(m => m.id === +id) }),
+    tLg: d => { lp = Math.max(0, lp + +d); const e = SB.body().querySelector(".tm-log"); if (!e) return; e.innerHTML = logHtml(); if (e.getBoundingClientRect().top < 0) e.scrollIntoView({ behavior: "smooth", block: "start" }); },
     tStop: async (id, b) => { const m = T.list.find(x => x.id === +id); if (await sure(`توقّف ${esc(m.name)}؟ هيخرج على طول ومش هيقدر يدخل لحد ما ترجّعه.`, "وقّفه")) run(b, async () => { T = await call({ a: "stop", id: +id }); draw(); say("اتوقف"); }); },
     tStart: (id, b) => run(b, async () => { T = await call({ a: "start", id: +id }); draw(); say("رجع ✅"); }),
     tDel: async (id, b) => { const m = T.list.find(x => x.id === +id); if (await sure(`تمسح ${esc(m.name)} من الفريق؟ اللي عمله هيفضل في السجل باسمه.`, "امسحه")) run(b, async () => { T = await call({ a: "del", id: +id }); draw(); say("اتمسح"); }); }

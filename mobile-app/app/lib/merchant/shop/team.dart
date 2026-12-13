@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../ui/files.dart';
 import '../../ui/kit.dart';
+import '../catalog/paged_list.dart';
 import 'common.dart';
 
 const _perms = {
@@ -116,11 +117,16 @@ class _TeamScreenState extends State<TeamScreen> {
       ),
       FormCard(title: 'مين عمل إيه', children: [
         if (t.ls('log').isEmpty) const Hint('كل حاجة الفريق يعملها هتظهر هنا، وفي سجل كل أوردر باسم اللي عملها.'),
-        for (final x in t.ls('log'))
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${x.s('name')}: ${_act[x.s('act')] ?? x.s('act')}', style: const TextStyle(fontWeight: FontWeight.w600)),
-            Text('${x.s('ref').isNotEmpty ? '${_ref(x.s('ref'))} · ' : ''}${dateTime(x.s('at'))}', style: TextStyle(color: s.muted, fontSize: 12.5)),
-          ]),
+        // 10 a page (the web's «مين عمل إيه» pager); the team itself is never more than 10 (ShopStaff.Max)
+        if (t.ls('log').isNotEmpty)
+          PagedList(
+              items: t.ls('log'),
+              gap: 12,
+              say: (n) => '${fmt(n)} حركة',
+              row: (_, x) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${x.s('name')}: ${_act[x.s('act')] ?? x.s('act')}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text('${x.s('ref').isNotEmpty ? '${_ref(x.s('ref'))} · ' : ''}${dateTime(x.s('at'))}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                  ])),
       ]),
     ];
   }
