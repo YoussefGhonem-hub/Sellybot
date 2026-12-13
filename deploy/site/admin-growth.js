@@ -267,15 +267,15 @@
 
   // the page numbers: 1 … around the current one … the last
   function pager(root, total) { pagerIn(root.querySelector("#mpPg"), total, mpPage); }
-  // the same numbers on «📈 نشاط التجار» (#maPg, maPage)
-  function pagerIn(el, total, mpPage) {
-    var pages = Math.max(1, Math.ceil(total / MP_PER));
-    if (total <= MP_PER) { el.innerHTML = total ? '<span class="hint">' + tj(total) + '</span>' : ""; return; }
+  // the same numbers on «📈 نشاط التجار» (#maPg, maPage) and in «مين وصله ومين لأ» (#grResPg, resPage; say: «١٢ رقم»)
+  function pagerIn(el, total, mpPage, say) {
+    var pages = Math.max(1, Math.ceil(total / MP_PER)); say = say || tj;
+    if (total <= MP_PER) { el.innerHTML = total ? '<span class="hint">' + say(total) + '</span>' : ""; return; }
     var nums = [], btn = function (p, t, dis) { return '<button type="button" data-pg="' + p + '"' + (p === mpPage && !t ? ' class="on" aria-current="page"' : '') + (dis ? ' disabled' : '') + '>' + (t || n(p)) + '</button>'; };
     for (var p = 1; p <= pages; p++) if (p === 1 || p === pages || Math.abs(p - mpPage) <= 1) nums.push(p); else if (nums[nums.length - 1] !== 0) nums.push(0);
     var from = (mpPage - 1) * MP_PER + 1, to = Math.min(total, mpPage * MP_PER);
     el.innerHTML = btn(mpPage - 1, "› السابق", mpPage === 1) + nums.map(function (p) { return p ? btn(p) : '<span class="gap">…</span>'; }).join("") + btn(mpPage + 1, "التالي ‹", mpPage === pages) +
-      '<span class="hint">' + n(from) + '–' + n(to) + ' من ' + tj(total) + '</span>';
+      '<span class="hint">' + n(from) + '–' + n(to) + ' من ' + say(total) + '</span>';
   }
 
   function rows(root) {
@@ -417,8 +417,9 @@
     el.querySelectorAll("[data-res]").forEach(function (b) { b.onclick = function () { results(+b.dataset.res); }; });
   }
 
-  // every number of one message and what became of it, in a box (it refreshes itself while the message is going out)
-  var resBox = null, resF = "all", resData = null;
+  // every number of one message and what became of it, in a box (it refreshes itself while the message is going out); 10 a page
+  // (2026-12-13): the rows of one message are all here (the counts, «انسخ أرقام اللي فشلوا» and «ابعت تاني» need them), so the box pages them
+  var resBox = null, resF = "all", resData = null, resPage = 1;
   var RES_F = [["all", "الكل", ""], ["ok", "✓✓ وصل", "t-ok"], ["read", "👁 قرأها", "t-ok"], ["out", "✓ لسه ماوصلش", "t-out"], ["bad", "✗ فشل", "t-bad"], ["wait", "⏳ في الدور", ""], ["skip", "اتشال", ""]];
   function resIn(r, f) {
     return f === "all" || (f === "ok" && r.status === "delivered") || (f === "read" && !!r.readAt) || (f === "out" && r.status === "sent") ||
@@ -426,7 +427,9 @@
   }
   function resBody(d) {
     var k = counts(d), num = { all: d.rows.length, ok: k.ok, read: k.read, out: k.out, bad: k.bad, wait: k.wait, skip: k.skip };
-    var list = d.rows.filter(function (r) { return resIn(r, resF); });
+    var all = d.rows.filter(function (r) { return resIn(r, resF); }), pages = Math.max(1, Math.ceil(all.length / MP_PER));
+    resPage = Math.max(1, Math.min(resPage, pages));
+    var list = all.slice((resPage - 1) * MP_PER, resPage * MP_PER);
     return '<p class="sub" style="white-space:pre-wrap;max-height:110px;overflow:auto">' + e(d.text) + '</p>' + bar(d) +
       '<div class="gr-sum" role="group" aria-label="فرز النتيجة">' + RES_F.filter(function (f) { return f[0] === "all" || num[f[0]]; }).map(function (f) {
         return '<button type="button" class="' + f[2] + (f[0] === resF ? ' on' : '') + '" data-rf="' + f[0] + '"><b>' + n(num[f[0]] || 0) + '</b><span>' + f[1] + '</span></button>';
@@ -438,11 +441,21 @@
         return '<tr><td>' + (r.contact ? '📞 ' + (e(r.name) || '<span class="hint">كلّمنا</span>') : e(r.name)) + '</td><td class="ltr" dir="ltr">' + e(phoneTxt(r.phone)) + '</td><td><span class="pill ' + st[1] + '">' + st[0] + '</span>' +
           (r.readAt ? ' <span class="pill ok">👁 قراها</span>' : '') + (r.stopped ? ' <span class="pill err">ردّ «وقف»</span>' : '') + '</td><td class="hint">' + when + '</td></tr>';
       }).join("") : '<tr><td colspan="4" class="hint" style="text-align:center;padding:18px">مفيش أرقام هنا.</td></tr>') + '</tbody></table></div>' +
+      '<nav class="gr-pg" id="grResPg" aria-label="صفحات الأرقام" data-n="' + all.length + '"></nav>' +
       '<div class="gr-acts">' + (k.bad ? '<button class="btn sm" type="button" data-ra="again">🔁 ابعت تاني للي فشلوا (' + n(k.bad) + ')</button><button class="btn ghost sm" type="button" data-ra="copy">📋 انسخ أرقام اللي فشلوا</button>' : '') +
         (k.out ? '<span class="hint" style="align-self:center">«لسه ماوصلش» غالبًا موبايل التاجر مقفول أو مافيهوش نت، وبتوصله أول ما يفتح.</span>' : '') + '</div>';
   }
   function resWire(box) {
-    box.querySelectorAll("[data-rf]").forEach(function (b) { b.onclick = function () { resF = b.dataset.rf; box.querySelector(".gr-body").innerHTML = resBody(resData); resWire(box); }; });
+    box.querySelectorAll("[data-rf]").forEach(function (b) { b.onclick = function () { resF = b.dataset.rf; resPage = 1; box.querySelector(".gr-body").innerHTML = resBody(resData); resWire(box); }; });
+    var pg = box.querySelector("#grResPg");
+    if (pg) {
+      pagerIn(pg, +pg.dataset.n, resPage, function (k) { return n(k) + " رقم"; });
+      pg.onclick = function (ev) {
+        var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+        resPage = +b.dataset.pg; box.querySelector(".gr-body").innerHTML = resBody(resData); resWire(box);
+        var t = box.querySelector(".gr-res"); if (t) t.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      };
+    }
     box.querySelectorAll("[data-ra]").forEach(function (b) { b.onclick = function () { (b.dataset.ra === "again" ? resendFailed : copyFailed)(resData); }; });
   }
   function failedRows(d) { return d.rows.filter(function (r) { return r.status === "failed"; }); }
@@ -471,7 +484,7 @@
     try { d = await H.api("merchants-results", null, "&id=" + id); } catch (x) { if (!again) H.toast(x.message, true); return; }
     resData = d;
     if (again) { if (resBox && resBox.isConnected) { resBox.querySelector(".gr-body").innerHTML = resBody(d); resWire(resBox); } else openResults = null; return; }
-    openResults = id; resF = "all";
+    openResults = id; resF = "all"; resPage = 1;
     resBox = H.modal('<div class="d-head"><h2>📋 مين وصلته الرسالة ومين لأ</h2><button class="x" data-close aria-label="إغلاق">×</button></div><div class="gr-body">' + resBody(d) + '</div>', true);
     resWire(resBox);
   }

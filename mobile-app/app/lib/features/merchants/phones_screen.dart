@@ -1,7 +1,7 @@
 // «📱 أرقام التجار والرسايل» (admin-growth.js phones): every owner's WhatsApp number; filter, tick, write one message, and it goes
 // out from Sellybot's own number at the offers' safe pace (batches: 5, a rest, 5…). «📞 وكمان كل اللي كلّمونا» adds everyone else
 // who wrote to Sellybot's WhatsApp (send.contacts). GET merchants, POST merchants-send {ids, contacts, text},
-// GET merchants-results&id=, POST merchants-control {id, do: pause|resume|stop}.
+// GET merchants-results&id= (every number of one message: 10 a page in the sheet), POST merchants-control {id, do: pause|resume|stop}.
 // (2026-12-01, like the web) 10 merchants a page, and the plan with the services each one uses as icons (common.dart ServiceIcons).
 import 'dart:async';
 
@@ -9,6 +9,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
+import '../shops/page_top.dart';
+import '../wa/widgets.dart' show PageNav;
 import 'common.dart';
 import 'msg_ideas.dart';
 
@@ -549,9 +551,12 @@ String _when(Json r) => r.s('status') == 'failed'
                 ? 'اتبعتت ${ago(r.s('sentAt'))}'
                 : r.s('note');
 
-/// every number of one message and what became of it (the web's «📋 مين وصله ومين لأ»), filtered by what became of it
+/// every number of one message and what became of it (the web's «📋 مين وصله ومين لأ»), filtered by what became of it, 10 a page
+/// (the paging sweep, 2026-12-13: the answer has every number, so the pages are cut here; another filter starts at page 1)
 Future<void> showResults(BuildContext context, int id) {
   var f = 'all';
+  var pg = 1;
+  final top = GlobalKey();
   return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -565,6 +570,8 @@ Future<void> showResults(BuildContext context, int id) {
           builder: (context, d, reload) => StatefulBuilder(builder: (context, setSheet) {
             final s = Sb.of(context);
             final rows = d.ls('rows');
+            final shown = rows.where((r) => _in(r, f)).toList();
+            final p = pg.clamp(1, pagesOf(shown.length));
             return ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
               const Text('📋 مين وصله ومين لأ', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
               const SizedBox(height: 6),
@@ -578,12 +585,15 @@ Future<void> showResults(BuildContext context, int id) {
                     ChoiceChip(
                       label: Text('${x.$2} (${fmt(rows.where((r) => _in(r, x.$1)).length)})'),
                       selected: f == x.$1,
-                      onSelected: (_) => setSheet(() => f = x.$1),
+                      onSelected: (_) => setSheet(() {
+                        f = x.$1;
+                        pg = 1;
+                      }),
                     ),
               ]),
               const SizedBox(height: 6),
-              Text('✓ خرجت من رقم Sellybot · ✓✓ وصلت موبايل التاجر · 👁 قراها', style: TextStyle(color: s.muted, fontSize: 12)),
-              for (final r in rows.where((r) => _in(r, f)))
+              Text('✓ خرجت من رقم Sellybot · ✓✓ وصلت موبايل التاجر · 👁 قراها', key: top, style: TextStyle(color: s.muted, fontSize: 12)),
+              for (final r in pageOf(shown, p))
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(r.b('contact') ? '📞 ${r.s('name').isEmpty ? 'كلّمنا' : r.s('name')}' : r.s('name')),
@@ -593,6 +603,17 @@ Future<void> showResults(BuildContext context, int id) {
                     if (r.s('readAt').isNotEmpty) Pill('👁', color: s.ok),
                     if (r.b('stopped')) Pill('ردّ «وقف»', color: s.err),
                   ]),
+                ),
+              if (shown.length > 10)
+                PageNav(
+                  page: p,
+                  pages: pagesOf(shown.length),
+                  total: shown.length,
+                  say: (k) => '${fmt(k)} رقم',
+                  onGo: (k) {
+                    setSheet(() => pg = k);
+                    pageTop(top, fallback: scroll);
+                  },
                 ),
             ]);
           }),
