@@ -19,8 +19,8 @@ class StoresScreen extends StatefulWidget {
   State<StoresScreen> createState() => _StoresScreenState();
 }
 
-const _filters = ['all', 'active', 'expiring', 'expired', 'none', 'shoponly', 'suspended'];
-const _filterNames = {'all': 'الكل', 'active': 'مشترك', 'expiring': 'هتخلص قريب', 'expired': 'خلص اشتراكه', 'none': 'بدون باقة', 'shoponly': '🏪 متجري من غير باقة', 'suspended': 'موقوف'};
+const _filters = ['all', 'active', 'expiring', 'expired', 'none', 'shoponly', 'shopprod', 'suspended'];
+const _filterNames = {'all': 'الكل', 'active': 'مشترك', 'expiring': 'هتخلص قريب', 'expired': 'خلص اشتراكه', 'none': 'بدون باقة', 'shoponly': '🏪 متجري من غير باقة', 'shopprod': '🛍️ متجر فيه منتجات', 'suspended': 'موقوف'};
 const _per = 10;
 
 /// the merchants «رسالة للتجار» can send to: a number, not an admin account, not a merchant's second store (it goes to the main one)
@@ -109,6 +109,8 @@ class _StoresScreenState extends State<StoresScreen> {
         return !plan && !onFreeTrial(s) && !s.b('isAdmin');
       case 'shoponly':   // rents «متجري», no plan running (admin.html storeMatches)
         return s.mOrNull('shop')?.s('state') == 'on' && !(plan && !expired);
+      case 'shopprod':   // made «متجري» and put products on it, not an admin account (admin.html stStatus)
+        return (s.mOrNull('shop')?.i('products') ?? 0) > 0 && !s.b('isAdmin');
       case 'suspended':
         return s.s('status') != 'active';
     }
@@ -297,24 +299,24 @@ class _StoresScreenState extends State<StoresScreen> {
 Widget _shopPill(BuildContext context, Json s) {
   final c = Sb.of(context), h = s.mOrNull('shop');
   if (h == null) return Pill('🏪 مالوش متجر', color: c.muted);
-  final u = h.s('until').isNotEmpty ? ' · لحد ${date(h.s('until'))}' : '';
+  final n = h.i('products'), k = n > 0 ? ' · $n منتج' : '', u = h.s('until').isNotEmpty ? ' · لحد ${date(h.s('until'))}' : '';
   switch (h.s('state')) {
     case 'own':
-      return Pill('🏪 متجر Sellybot', color: c.brand);
+      return Pill('🏪 متجر Sellybot$k', color: c.brand);
     case 'on':
-      return Pill('🏪 مشترك$u', color: c.ok);
+      return Pill('🏪 مشترك$u$k', color: c.ok);
     case 'gift':
-      return Pill('🎁 هدية الباقة$u', color: c.ok);
+      return Pill('🎁 هدية الباقة$u$k', color: c.ok);
     case 'plan':
-      return Pill('🏪 جوه الباقة', color: c.ok);
+      return Pill('🏪 جوه الباقة$k', color: c.ok);
     case 'free':
-      return Pill('🏪 أيام ببلاش$u', color: c.warn);
+      return Pill('🏪 أيام ببلاش$u$k', color: c.warn);
     case 'grace':
-      return Pill('🏪 خلص · مهلة', color: c.err);
+      return Pill('🏪 خلص · مهلة$k', color: c.err);
     case 'ended':
-      return Pill('🏪 خلص$u', color: c.err);
+      return Pill('🏪 خلص$u$k', color: c.err);
   }
-  return Pill('🏪 مش مشترك${h.s('status') == 'review' ? ' · مستني مراجعتك' : ''}', color: c.muted);
+  return Pill('🏪 مش مشترك${h.s('status') == 'review' ? ' · مستني مراجعتك' : ''}$k', color: c.muted);
 }
 
 // the channels the store linked (SuperAdmin.AddChannels, admin.html chPills): WhatsApp (how many numbers), Messenger, Instagram,

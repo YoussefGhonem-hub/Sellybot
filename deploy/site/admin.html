@@ -961,7 +961,7 @@
             <input type="search" id="stQ" placeholder="دوّر بالاسم أو المعرّف أو الإيميل أو الموبايل"></div>
           <div class="seg" id="stFilter">
             <button data-f="all" class="on">الكل</button><button data-f="active">مشترك</button><button data-f="expiring">هتخلص قريب</button>
-            <button data-f="expired">خلص اشتراكه</button><button data-f="none">بدون باقة</button><button data-f="shoponly" title="متجري بإيجار شغال، ومن غير باقة شغالة">🏪 متجري من غير باقة</button><button data-f="suspended">موقوف</button>
+            <button data-f="expired">خلص اشتراكه</button><button data-f="none">بدون باقة</button><button data-f="shoponly" title="متجري بإيجار شغال، ومن غير باقة شغالة">🏪 متجري من غير باقة</button><button data-f="shopprod" title="عمل «متجري» وضاف عليه منتج واحد على الأقل (من غير حسابات الأدمن)">🛍️ متجر فيه منتجات</button><button data-f="suspended">موقوف</button>
           </div>
           <span class="space"></span>
           <button class="btn" id="addStoreBtn">＋ متجر جديد</button>
@@ -3387,6 +3387,7 @@
     if (f === "expired") return s.plan && s.planExpired;
     if (f === "none") return !s.plan && !onFree(s) && !s.isAdmin;   // not the free trial running now, not an admin account
     if (f === "shoponly") return !!s.shop && s.shop.state === "on" && !(s.plan && !s.planExpired);   // rents «متجري», no plan running
+    if (f === "shopprod") return !!s.shop && s.shop.products > 0 && !s.isAdmin;   // made «متجري» and put products on it (the user, 2026-12-13)
     if (f === "suspended") return s.status !== "active";
     return true;
   }
@@ -3395,7 +3396,9 @@
   function grpPill(s) { var k = state.stores.filter(function (x) { return x.parentId === s.id; }).length; return s.parentId ? ' <span class="pill info">🔗 تبع ' + esc(s.parentName || (grpOf(s) || {}).name || "") + '</span>' : k ? ' <span class="pill info">🔗 معاه ' + fmt(k) + (k === 1 ? ' متجر تاني' : ' متاجر تانية') + '</span>' : ''; }
   function grpLine(s) { var kids = state.stores.filter(function (x) { return x.parentId === s.id; }), m = s.parentId ? grpOf(s) : null; return s.parentId ? '<div class="hint">🔗 متجر تاني لصاحب «' + esc(s.parentName) + '»' + (m ? ' (' + esc(m.email) + ')' : '') + '. مالوش تجربة مجانية، وصاحبه بيدخله من حساب متجره الأساسي.</div>' : kids.length ? '<div class="hint">🔗 متاجره التانية: ' + kids.map(function (x) { return esc(x.name) + ' (' + esc(x.slug) + ')'; }).join('، ') + '</div>' : ''; }
   // «متجري» on a store (SuperAdmin.AddShops): rented or not, until when
-  function shopPill(s) {
+  // with how many products it has, when it has any
+  function shopPill(s) { var p = shopPill0(s), n = s.shop && s.shop.products; return n ? p.replace(/<\/span>$/, " · " + n + " منتج</span>") : p; }
+  function shopPill0(s) {
     var h = s.shop, u = h && h.until ? " · لحد " + date(h.until) : "";
     if (!h) return '<span class="pill" style="opacity:.75">🏪 مالوش متجر</span>';
     if (h.state === "own") return '<span class="pill brand">🏪 متجر Sellybot</span>';

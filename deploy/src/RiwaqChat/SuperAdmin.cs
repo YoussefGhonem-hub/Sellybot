@@ -1354,7 +1354,8 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                 var now = DateTime.UtcNow;
                 using (var cmd = Db.Cmd(c, @"SELECT h.StoreId, h.Status, h.RentUntil, h.FreeUntil, s.IsAdmin, s.PlanId, s.PlanEndsAt,
   CASE WHEN EXISTS (SELECT 1 FROM dbo.Subscriptions x WHERE x.StoreId = h.StoreId AND x.Kind = 'shop' AND x.PaidEgp > 0) THEN 1 ELSE 0 END AS Paid,
-  " + (gifts ? "CASE WHEN EXISTS (SELECT 1 FROM dbo.RentGifts g WHERE g.StoreId = h.StoreId) THEN 1 ELSE 0 END" : "0") + @" AS Gift
+  " + (gifts ? "CASE WHEN EXISTS (SELECT 1 FROM dbo.RentGifts g WHERE g.StoreId = h.StoreId) THEN 1 ELSE 0 END" : "0") + @" AS Gift,
+  (SELECT COUNT(*) FROM dbo.ShopProducts p WHERE p.StoreId = h.StoreId) AS Products
 FROM dbo.Shops h JOIN dbo.Stores s ON s.Id = h.StoreId"))
                 // read them all first: Shops.PlanIncludes may ask the database itself, and the connection can't while a reader is open
                 using (var t = new System.Data.DataTable()) { using (var rd = cmd.ExecuteReader()) t.Load(rd);
@@ -1375,7 +1376,7 @@ FROM dbo.Shops h JOIN dbo.Stores s ON s.Id = h.StoreId"))
                         else if (until.HasValue && until.Value.AddDays(Shops.GraceDays) > now) state = "grace";
                         else if (until.HasValue || freeTo.HasValue) { state = "ended"; at = until ?? freeTo; }
                         else state = "none";
-                        row["shop"] = new Dictionary<string, object> { { "state", state }, { "until", at.HasValue ? at.Value.ToString("o") : "" }, { "status", r["Status"] as string ?? "" }, { "paid", paid } };
+                        row["shop"] = new Dictionary<string, object> { { "state", state }, { "until", at.HasValue ? at.Value.ToString("o") : "" }, { "status", r["Status"] as string ?? "" }, { "paid", paid }, { "products", Convert.ToInt32(r["Products"]) } };   // «متجري»'s products, shown or hidden (the filter «🛍️ متجر فيه منتجات», the user 2026-12-13)
                     }
                 }
             }
