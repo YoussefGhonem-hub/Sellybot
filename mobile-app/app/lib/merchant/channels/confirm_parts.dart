@@ -84,6 +84,7 @@ class DnPart extends StatelessWidget {
           RecentRows(
             rows: dn.ls('recent'),
             empty: 'لسه مفيش أوردرات خرجت للتوصيل من ساعة ما فعّلتها. أول واحد هيظهر هنا.',
+            unit: 'أوردر',
             row: (r) => RecentRow(
               head: r.s('order'),
               line: [r.s('customer'), if (r.s('total').isNotEmpty) '💵 ${r.s('total')}'].where((x) => x.isNotEmpty).join(' · '),

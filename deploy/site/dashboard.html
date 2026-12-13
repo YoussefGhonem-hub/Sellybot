@@ -8901,9 +8901,9 @@
     $("ocWarn").hidden = !warn.length; $("ocWarn").textContent = warn.join("\n"); $("ocWarn").style.whiteSpace = "pre-line";
     ocFollowPaint(oc.follow, "ocFollow", "ocFollowT", "ocRate");
     var list = $("ocList"); list.textContent = "";
-    var rows = oc.recent || [];
+    var rows = oc.recent || [], pg = rowsPage(list, "oc", rows, renderOc, "طلب");
     if (!rows.length) { var e = document.createElement("div"); e.className = "oc-empty"; e.textContent = "لسه مفيش طلبات جديدة من ساعة ما فعّلته. أول طلب هيظهر هنا."; list.appendChild(e); return; }
-    rows.forEach(function (r) {
+    pg.forEach(function (r) {
       var row = document.createElement("div"); row.className = "oc-row";
       var b = document.createElement("b"); b.className = "ltr"; b.textContent = r.order;
       var who = document.createElement("span"); who.textContent = [r.customer, r.total].filter(Boolean).join(" · ");
@@ -8977,8 +8977,9 @@
   var DN_STATUS = { sent: "✅ اتبعتت", failed: "⚠️ محتاج تبص عليه", skipped: "— ماتبعتتش" };
   function dnList(list, rows) {
     list.textContent = "";
+    var pg = rowsPage(list, list.id, rows, function () { dnList(list, rows); }, "أوردر");
     if (!rows.length) { var e = document.createElement("div"); e.className = "oc-empty"; e.textContent = "لسه مفيش أوردرات خرجت للتوصيل من ساعة ما فعّلتها. أول واحد هيظهر هنا."; list.appendChild(e); return; }
-    rows.forEach(function (r) {
+    pg.forEach(function (r) {
       var row = document.createElement("div"); row.className = "oc-row";
       var b = document.createElement("b"); b.className = "ltr"; b.textContent = r.order;
       var who = document.createElement("span"); who.textContent = [r.customer, r.total ? "💵 " + r.total : ""].filter(Boolean).join(" · ");
@@ -9036,9 +9037,9 @@
     if (co.enabled && !co.whatsapp) warn.push("⚠️ واتساب المتجر مش مربوط، فمش هنقدر نبعت للزبون كود تأكيد. الطلبات هتنزل عندك بعلامة «رقم غير مؤكد». اربط الواتساب من صفحته.");
     $("coWarn").hidden = !warn.length; $("coWarn").textContent = warn.join("\n"); $("coWarn").style.whiteSpace = "pre-line";
     var list = $("coList"); list.textContent = "";
-    var rows = co.recent || [];
+    var rows = co.recent || [], pg = rowsPage(list, "co", rows, renderCo, "طلب");
     if (!rows.length) { var e = document.createElement("div"); e.className = "oc-empty"; e.textContent = "لسه مفيش طلبات من الشات. أول طلب هيظهر هنا وفي Shopify."; list.appendChild(e); return; }
-    rows.forEach(function (r) {
+    pg.forEach(function (r) {
       var row = document.createElement("div"); row.className = "oc-row";
       var b = document.createElement("b"); b.className = "ltr"; b.textContent = r.order || "—";
       var who = document.createElement("span"); who.textContent = [r.customer, r.total, r.channel === "whatsapp" ? "واتساب" : "الموقع"].filter(Boolean).join(" · ");
@@ -9164,9 +9165,9 @@
     $("eoOcWarn").hidden = !warn.length; $("eoOcWarn").textContent = warn.join("\n"); $("eoOcWarn").style.whiteSpace = "pre-line";
     ocFollowPaint(oc.follow, "eoOcFollow", "eoOcFollowT", "eoOcRate");
     var list = $("eoOcList"); list.textContent = "";
-    var rows = oc.recent || [];
+    var rows = oc.recent || [], pg = rowsPage(list, "eoOc", rows, function () { renderEoOc(oc); }, "طلب");
     if (!rows.length) { var e = document.createElement("div"); e.className = "oc-empty"; e.textContent = "لسه مفيش طلبات جديدة من ساعة ما فعّلته. أول طلب هيظهر هنا."; list.appendChild(e); return; }
-    rows.forEach(function (r) {
+    pg.forEach(function (r) {
       var row = document.createElement("div"); row.className = "oc-row";
       var b = document.createElement("b"); b.className = "ltr"; b.textContent = r.order;
       var who = document.createElement("span"); who.textContent = [r.customer, r.total].filter(Boolean).join(" · ");
@@ -9379,9 +9380,9 @@
     $("wooOcWarn").hidden = !warn.length; $("wooOcWarn").textContent = warn.join("\n"); $("wooOcWarn").style.whiteSpace = "pre-line";
     ocFollowPaint(oc.follow, "wooOcFollow", "wooOcFollowT", "wooOcRate");
     var list = $("wooOcList"); list.textContent = "";
-    var rows = oc.recent || [];
+    var rows = oc.recent || [], pg = rowsPage(list, "wooOc", rows, function () { renderWooOc(oc); }, "طلب");
     if (!rows.length) { var e = document.createElement("div"); e.className = "oc-empty"; e.textContent = "لسه مفيش طلبات جديدة من ساعة ما فعّلته. أول طلب هيظهر هنا."; list.appendChild(e); return; }
-    rows.forEach(function (r) {
+    pg.forEach(function (r) {
       var row = document.createElement("div"); row.className = "oc-row";
       var b = document.createElement("b"); b.className = "ltr"; b.textContent = r.order;
       var who = document.createElement("span"); who.textContent = [r.customer, r.total].filter(Boolean).join(" · ");
@@ -10279,10 +10280,11 @@
   var gr = null;
   async function loadGrowth() { try { gr = await api("api/growth.ashx"); } catch (e) { return; } renderGrowth(); }
   function localPhone(p) { return /^20\d{10}$/.test(p || "") ? "0" + p.slice(2) : (p || ""); }   // 2010… -> 010…
-  function grList(list, rows, empty, labels, line) {
+  function grList(list, rows, empty, labels, line, unit) {
     list.textContent = "";
+    var pg = rowsPage(list, list.id, rows, function () { grList(list, rows, empty, labels, line, unit); }, unit);
     if (!rows.length) { var e = document.createElement("div"); e.className = "oc-empty"; e.textContent = empty; list.appendChild(e); return; }
-    rows.forEach(function (r) {
+    pg.forEach(function (r) {
       var row = document.createElement("div"); row.className = "oc-row";
       var b = document.createElement("b"); b.textContent = line(r)[0];
       var who = document.createElement("span"); who.textContent = line(r)[1];
@@ -10316,7 +10318,7 @@
     if (ct.on && st.nophone >= 5 && !st.sent) warn.push("ℹ️ " + fmt(st.nophone) + " سلة متروكة من غير رقم موبايل. لو ده بيحصل مع كل الزباين، غالبًا Shopify مخبّي الأرقام عن التطبيق: فعّل الوصول لـ Protected customer data (الاسم ورقم الموبايل) من إعدادات التطبيق.");
     dnWarn($("cartWarn"), warn);
     grList($("cartList"), ct.recent || [], "لسه مفيش سلات متروكة من ساعة ما فعّلتها. أول واحدة هتظهر هنا.", CART_ST,
-      function (r) { return [r.customer || "زبون", [r.items, r.total].filter(Boolean).join(" · ")]; });
+      function (r) { return [r.customer || "زبون", [r.items, r.total].filter(Boolean).join(" · ")]; }, "سلة");
     // pictures: on with the WhatsApp service (its plan may not include it)
     var im = $("imgState"), imOn = gr.images && gr.images.on;
     im.className = "st-pill " + (imOn ? "answered" : locks.waimages ? "lock" : "");
@@ -10334,7 +10336,7 @@
     if (rs.on && !rs.canWatch) rw.push("⚠️ عشان نعرف إن المنتج رجع، لازم متجرك يكون مربوط بـ Shopify (ربط كامل) أو EasyOrders.");
     dnWarn($("rsWarn"), rw);
     grList($("rsList"), rs.recent || [], "لسه محدش اتبلّغ. أول ما منتج يرجع للي مستنيينه هيظهر هنا.", RS_ST,
-      function (r) { return [r.product, r.variant || ""]; });
+      function (r) { return [r.product, r.variant || ""]; }, "زبون");
     grReport(); grHandoff();
   }
   var RS_ST = { sent: "📤 اتبلّغ إنه رجع", expired: "— انتهى", failed: "⚠️ محتاج تبص عليه" };
@@ -10347,8 +10349,9 @@
     if (ho.on && !gr.ownerPhone) w.push("⚠️ اكتب رقمك انت على الواتساب فوق، عشان التنبيه يوصلك. لحد كده الزباين بيتسجّلوا هنا بس.");
     dnWarn($("hoWarn"), w);
     var list = $("hoList"), rows = ho.recent || []; list.textContent = "";
+    var pg = rowsPage(list, "ho", rows, grHandoff, "زبون");
     if (!rows.length) { var e = document.createElement("div"); e.className = "oc-empty"; e.textContent = "لسه محدش طلب يكلّمك. أول زبون هيظهر هنا."; list.appendChild(e); return; }
-    rows.forEach(function (r) {
+    pg.forEach(function (r) {
       var row = document.createElement("div"); row.className = "oc-row";
       var b = document.createElement("b"); b.textContent = ({ web: "🌐 الموقع", fb: "💬 المسنجر", ig: "📸 الإنستجرام", tg: "✈️ تيليجرام" })[r.channel] || "📱 واتساب";
       var who = document.createElement("span"); who.textContent = r.reason;

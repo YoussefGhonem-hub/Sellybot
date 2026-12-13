@@ -231,6 +231,7 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
           RecentRows(
             rows: ct.ls('recent'),
             empty: 'لسه مفيش سلات متروكة من ساعة ما فعّلتها. أول واحدة هتظهر هنا.',
+            unit: 'سلة',
             row: (r) => RecentRow(
               head: r.s('customer', 'زبون'),
               line: [r.s('items'), r.s('total')].where((x) => x.isNotEmpty).join(' · '),
@@ -302,6 +303,7 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
           RecentRows(
             rows: rs.ls('recent'),
             empty: 'لسه محدش اتبلّغ. أول ما منتج يرجع للي مستنيينه هيظهر هنا.',
+            unit: 'زبون',
             row: (r) => RecentRow(
               head: r.s('product'),
               line: r.s('variant'),
@@ -415,6 +417,7 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
           RecentRows(
             rows: ho.ls('recent'),
             empty: 'لسه محدش طلب يكلّمك. أول زبون هيظهر هنا.',
+            unit: 'زبون',
             row: (r) {
               final st = r.s('status');
               final to = r.s('to');

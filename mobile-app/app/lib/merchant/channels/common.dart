@@ -1,7 +1,7 @@
 // Pieces the channel and data screens share (phases 8 + 9, MERCHANT-PHASES.md):
 //   - Poll: a timer that asks the server again every few seconds while the screen is open, and waits while the app is in the background
 //   - fromComputer(): the «الأسهل من الكمبيوتر» note that sends the dashboard link to the owner
-//   - Seg: the web's .seg row of choices; Warns: the web's .oc-warn lines; RecentRows: the web's .oc-list rows
+//   - Seg: the web's .seg row of choices; Warns: the web's .oc-warn lines; RecentRows: the web's .oc-list rows, 10 a page
 //   - shopNote(): the line that says «متجري» is the source while it's open (the server ignores Shopify / EasyOrders data then)
 //   - isUnknownAction(): a server that doesn't know an action yet (an older site): the screens fall back quietly
 //   - localPhone(), digits(): phone numbers the way the web shows and sends them
@@ -14,6 +14,7 @@ import '../../core/config.dart';
 import '../../core/me.dart';
 import '../../ui/files.dart' show shareText;
 import '../../ui/kit.dart';
+import '../base/paged_rows.dart';
 
 /// the site's address the web calls BASE (".../dashboard.html" without the page): the chat link and widget.js live there
 String get siteBase => '${Config.base}/';
@@ -206,16 +207,16 @@ Color stTone(Sb s, String st) => switch (st) {
       _ => s.muted,
     };
 
-/// a list of the web's .oc-list rows, or its empty line
+/// a list of the web's .oc-list rows, 10 a page (the web's rowsPage), or its empty line; unit names what they are («١٥ طلب»)
 class RecentRows extends StatelessWidget {
   final List<Json> rows;
-  final String empty;
+  final String empty, unit;
   final Widget Function(Json) row;
-  const RecentRows({super.key, required this.rows, required this.empty, required this.row});
+  const RecentRows({super.key, required this.rows, required this.empty, required this.row, this.unit = 'طلب'});
   @override
   Widget build(BuildContext context) {
     if (rows.isEmpty) return Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(empty, style: TextStyle(color: Sb.of(context).muted, fontSize: 13.5)));
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final r in rows) row(r)]);
+    return PagedRows<Json>(items: rows, row: (_, r, _) => row(r), say: (n) => '${fmt(n)} $unit');
   }
 }
 
