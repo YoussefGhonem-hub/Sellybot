@@ -7169,13 +7169,18 @@
       '<a class="mt-reel" href="reels.html#invite" target="_blank" rel="noopener"><span class="mt-reel-ic" aria-hidden="true">▶</span><span><b>اتفرج على الشرح خطوة بخطوة</b><small>فيديو الحلقة 9 في الريلز: إزاي تبعت لينكك والخصم بيتخصم إزاي</small></span></a>' +
       '<div class="ref-stats"><div><b>' + fmt(r.joined) + '</b><small>سجّلوا من لينكك</small></div><div><b>' + fmt(r.paid) + '</b><small>اشتركوا</small></div>' +
         '<div class="hot"><b>' + fmt(r.available) + '</b><small>' + (r.available === 1 ? "شهر" : "شهور") + ' بخصم ' + pct + ' مستنياك</small></div><div><b>' + fmt(r.used) + '</b><small>اتخصموا من تجديداتك</small></div></div>' +
-      (r.list && r.list.length ? '<ul class="ref-list">' + r.list.slice(0, 30).map(function (x) {
-        var t = ST[x.state] || ST.joined;
-        return '<li><span aria-hidden="true">' + t[0] + '</span><b>' + esc(x.name) + '</b><small>' + t[1] + ' · ' + dateAr(x.paidAt || x.joinedAt) + '</small></li>';
-      }).join("") + '</ul>' : '') +
+      (r.list && r.list.length ? '<ul class="ref-list" id="refList"></ul>' : '') +
       '<p class="hint" style="margin:12px 0 0">الخصم بيتخصم لوحده لما تبعت طلب اشتراك أو تجديد: شهر بخصم في كل شهر بتدفعه، لحد ما شهورك تخلص. ' +
         'بيتحسب لما التاجر يدفع أول باقة (مش بالتسجيل بس)، وعلى الباقة بس: مش على الواتساب ولا الرسايل الإضافية' +
         (noDiscName ? '، ومش على باقة «' + esc(noDiscName) + '» لأن سعرها ثابت: شهورك بتستناك لحد ما تشترك في باقة أعلى' : '') + '.</p>';
+    // who signed up from the link, 10 a page
+    if (r.list && r.list.length) (function fill() {
+      var ul = $("refList"); if (!ul) return;
+      ul.innerHTML = rowsPage(ul, "ref", r.list, fill, "تاجر").map(function (x) {
+        var t = ST[x.state] || ST.joined;
+        return '<li><span aria-hidden="true">' + t[0] + '</span><b>' + esc(x.name) + '</b><small>' + t[1] + ' · ' + dateAr(x.paidAt || x.joinedAt) + '</small></li>';
+      }).join("");
+    })();
     $("refLink").value = r.link; $("refWa").href = wa;
     $("refCopy").onclick = function () { copy(r.link).then(function (ok) { if (ok) toast("✅ اتنسخ لينك الدعوة"); }); };
     el.hidden = false;
@@ -7282,9 +7287,10 @@
     var rs = mine.requests || [], el = $("reqList"), month = "";
     $("pTabReqN").textContent = rs.length ? "(" + fmt(rs.length) + ")" : "";
     el.classList.toggle("none", !rs.length);
+    var pg = rowsPage(el, "req", rs, renderReqList, "طلب");
     if (!rs.length) { el.innerHTML = '<div class="card empty">لسه مابعتش طلبات. اختار باقة من «الباقات» وابعت أول طلب.</div>'; return; }
     var again = rs[0].status === "rejected" ? rs[0].id : 0;   // only the newest one, if it was rejected, can be sent again
-    el.innerHTML = rs.map(function (r, i) {
+    el.innerHTML = pg.map(function (r, i) {
       var t = rqType(r), st = REQ_ST[r.status] || ["", r.status];
       var m = new Date(r.at).toLocaleDateString("ar-EG", { month: "long", year: "numeric" }), sep = m !== month ? '<div class="ti-month">' + m + '</div>' : "";
       month = m;
@@ -7311,8 +7317,9 @@
       return '<div class="ss"><span class="ss-ic" aria-hidden="true">' + x[0] + '</span><div><small>' + x[1] + '</small><b>' + x[2] + '</b></div></div>';
     }).join("") : "";
     el.classList.toggle("none", !ss.length);
+    var pg = rowsPage(el, "sub", ss, renderSubs, "اشتراك");
     if (!ss.length) { el.innerHTML = '<div class="card empty">مفيش اشتراكات لسه. أول ما الإدارة تفعّل طلبك هيظهر هنا.</div>'; return; }
-    el.innerHTML = ss.map(function (s, i) {
+    el.innerHTML = pg.map(function (s, i) {
       var live = new Date(s.endsAt) > now && new Date(s.startsAt) <= now, later = new Date(s.startsAt) > now;
       var cnl = s.kind === "council", t = cnl ? ["🧠", "#b0762a", "فكّر معانا"] : RQT[s.topup ? "topup" : s.kind === "upgrade" ? "upgrade" : s.kind === "wa" ? "wa-new" : s.kind === "shop" ? "shop-new" : "new"];
       var title = s.topup || cnl ? esc(s.plan) : s.kind === "upgrade" ? "ترقية لباقة " + esc(s.plan) : s.kind === "wa" ? "خدمة الواتساب · " + monthsAr(s.months) : s.kind === "shop" ? "إيجار المتجر · " + monthsAr(s.months) : esc(s.plan) + " · " + monthsAr(s.months);
@@ -7823,12 +7830,18 @@
     $("supWa").href = waLink("أهلاً 👋 محتاج مساعدة في متجر " + me.name + " (" + me.slug + ")");
     var d;
     try { d = await api("api/support.ashx"); } catch (e) { $("tkMine").innerHTML = '<div class="card hint">' + esc(e.message) + '</div>'; return; }
-    $("tkMine").innerHTML = '<h3 class="sec-title">تذاكري</h3>' + (d.tickets.length ? d.tickets.map(function (t, i) {
+    $("tkMine").innerHTML = '<h3 class="sec-title">تذاكري</h3>' + (d.tickets.length ? '<div id="tkList"></div>' : '<div class="card empty">لسه مفيش تذاكر. لو عندك أي مشكلة، ابعتها من الفورم. 👋</div>');
+    if (d.tickets.length) tkDraw(d.tickets);
+    if (openTk) openTicket(openTk);
+  }
+  // «تذاكري», 10 a page (the newest reply first)
+  function tkDraw(list) {
+    var box = $("tkList"); if (!box) return;
+    box.innerHTML = rowsPage(box, "tk", list, function () { tkDraw(list); }, "تذكرة").map(function (t, i) {
       return '<div class="tk" data-id="' + t.id + '" style="animation-delay:' + Math.min(i * 0.05, 0.4) + 's"><span style="font-size:22px">' + (t.status === "answered" ? "📬" : t.status === "open" ? "⏳" : "📁") + '</span>' +
         '<div class="grow"><b>' + esc(t.subject) + '</b><div class="hint">' + esc(CATS[t.category] || "") + ' · ' + agoAr(t.updated) + ' · ' + fmt(t.messages) + ' رسالة</div></div>' + stPill(t.status) + '</div>';
-    }).join("") : '<div class="card empty">لسه مفيش تذاكر. لو عندك أي مشكلة، ابعتها من الفورم. 👋</div>');
-    $("tkMine").querySelectorAll(".tk").forEach(function (el) { el.onclick = function () { openTicket(+el.dataset.id); }; });
-    if (openTk) openTicket(openTk);
+    }).join("");
+    box.querySelectorAll(".tk").forEach(function (el) { el.onclick = function () { openTicket(+el.dataset.id); }; });
   }
   async function openTicket(id) {
     openTk = id;
@@ -8851,6 +8864,31 @@
     try { await api("api/knowledge.ashx?action=shopify-orders", { method: "POST", json: { enabled: want } }); await refreshMe(); toast(want ? "تتبع الأوردرات اتفعّل ✅" : "تتبع الأوردرات اتقفل"); }
     catch (err) { t.checked = !want; setMsg("shopMsgO", err.message); }
   };
+  // ---------- rows a list already has, 10 a page (the user, 2026-12-13): rows as they are, not cards (cardsPaged draws cards) ----------
+  // el: the list; key: keeps the page open across redraws; items: all of them, newest first; redraw(): draws el again on the page
+  // turned to. Returns this page's rows, and draws ‹ السابق 1 2 … التالي › right after el (nothing at 10 or fewer). A longer list
+  // than the last time (something new on top) opens page 1; rowsPage.at[key] = 1 before a filter change does the same.
+  function rowsPage(el, key, items, redraw, unit) {
+    var per = 10, n = items.length, pages = Math.max(1, Math.ceil(n / per));
+    if (rowsPage.n[key] != null && n > rowsPage.n[key]) rowsPage.at[key] = 1;
+    rowsPage.n[key] = n;
+    var p = Math.max(1, Math.min(rowsPage.at[key] || 1, pages)), nav = el.nextElementSibling;
+    rowsPage.at[key] = p;
+    if (!nav || !nav.classList.contains("rows-pg")) {
+      nav = document.createElement("nav"); nav.className = "cr-pager sp-pager rows-pg"; nav.setAttribute("aria-label", "الصفحات"); nav.hidden = true;
+      nav.addEventListener("click", function (e) { e.stopPropagation(); });   // its buttons are drawn again on a click: no «clicked outside» (🔔)
+      el.parentNode.insertBefore(nav, el.nextSibling);
+    }
+    var rows = items.slice((p - 1) * per, p * per);
+    if (n <= per) { nav.hidden = true; nav.innerHTML = ""; return rows; }
+    pgDraw(nav, { page: p, pages: pages, total: n, per: per }, rows.length, p, function () { return false; }, function (k) {
+      rowsPage.at[key] = k; redraw();
+      if (el.scrollHeight > el.clientHeight + 4 && getComputedStyle(el).overflowY !== "visible") el.scrollTop = 0;   // a list that scrolls by itself
+      else if (el.getBoundingClientRect().top < 60) el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    }, unit);
+    return rows;
+  }
+  rowsPage.at = {}; rowsPage.n = {};
   // ---------- order confirmation on WhatsApp ----------
   var OC_STATUS = { pending: "⏳ مستني رد الزبون", confirmed: "✅ اتأكد", cancelled: "❌ الزبون لغاه", failed: "⚠️ محتاج تبص عليه", skipped: "— ماتبعتلوش" };
   function renderOc() {

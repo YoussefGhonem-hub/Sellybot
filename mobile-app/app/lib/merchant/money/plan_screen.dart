@@ -18,6 +18,7 @@ import '../../core/me.dart';
 import '../../core/sales.dart';
 import '../../ui/files.dart';
 import '../../ui/kit.dart';
+import '../base/paged_rows.dart';
 import 'common.dart';
 import 'plan_ctx.dart';
 import 'request_form.dart';
@@ -812,7 +813,7 @@ class _PlanScreenState extends State<PlanScreen> {
             ]),
           ),
         );
-    final list = r.ls('list').take(30).toList();
+    final list = r.ls('list');
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -866,8 +867,10 @@ class _PlanScreenState extends State<PlanScreen> {
         ]),
         if (list.isNotEmpty) ...[
           const SizedBox(height: 10),
-          for (final x in list)
-            Padding(
+          PagedRows<Json>(   // who signed up from the link, 10 a page
+            items: list,
+            say: (n) => '${fmt(n)} تاجر',
+            row: (context, x, _) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Builder(builder: (_) {
                 final t = x.s('state') == 'ready' ? ('🎁', 'اشترك · شهر بخصم $pct مستنيك') : (st[x.s('state')] ?? st['joined']!);
@@ -883,6 +886,7 @@ class _PlanScreenState extends State<PlanScreen> {
                 ]);
               }),
             ),
+          ),
         ],
         const SizedBox(height: 10),
         Text(
@@ -1073,14 +1077,10 @@ class _PlanScreenState extends State<PlanScreen> {
     final s = Sb.of(context), rs = c.requests;
     if (rs.isEmpty) return const [EmptyState('لسه مابعتش طلبات. اختار باقة من «الباقات» وابعت أول طلب.', icon: '📨')];
     final again = rs.first.s('status') == 'rejected' ? rs.first.i('id') : 0;   // only the newest one, if it was rejected, can be sent again
-    final out = <Widget>[Text('كل طلب بعته، وحالته، ورد الإدارة عليه. الإدارة بتراجع التحويل وبتفعّل أو بترد عليك بالسبب.', style: TextStyle(color: s.muted, fontSize: 13, height: 1.55))];
-    var month = '';
-    for (final r in rs) {
+    // 10 a page (the web's rowsPage); every page starts with its month
+    Widget one(BuildContext context, Json r, int i) {
       final m = monthYear(r.s('at'));
-      if (m != month) {
-        month = m;
-        out.add(Padding(padding: const EdgeInsets.only(top: 14, bottom: 6), child: Text(m, style: TextStyle(color: s.muted, fontWeight: FontWeight.w700))));
-      }
+      final head = i % 10 == 0 || monthYear(rs[i - 1].s('at')) != m;
       final t = rqType(r), cancelled = r.s('status') == 'cancelled';
       final meta = [
         dateAr(r.s('at')),
@@ -1093,40 +1093,47 @@ class _PlanScreenState extends State<PlanScreen> {
         if (r.s('kind') == 'wa' && r.i('waCount') > 1) '${fmt(r.i('waCount'))} رقم واتساب',
         if (r.s('calc').isNotEmpty && r.s('what') == 'wa-add') r.s('calc'),
       ].join(' · ');
-      out.add(Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Opacity(
-          opacity: cancelled ? .6 : 1,
-          child: CardBox(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                _icon(t, size: 34),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(t.name, style: TextStyle(color: s.muted, fontSize: 12)),
-                    Text(reqTitle(r), style: const TextStyle(fontWeight: FontWeight.w700)),
-                  ]),
-                ),
-                reqPill(context, r),
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (head) Padding(padding: const EdgeInsets.only(top: 14, bottom: 6), child: Text(m, style: TextStyle(color: s.muted, fontWeight: FontWeight.w700))),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Opacity(
+            opacity: cancelled ? .6 : 1,
+            child: CardBox(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  _icon(t, size: 34),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(t.name, style: TextStyle(color: s.muted, fontSize: 12)),
+                      Text(reqTitle(r), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ]),
+                  ),
+                  reqPill(context, r),
+                ]),
+                const SizedBox(height: 6),
+                Text(meta, style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
+                if (r.s('note').isNotEmpty) Text('📝 ملاحظتك: ${r.s('note')}', style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
+                if (r.s('status') == 'pending') Text('⏳ الإدارة بتراجع التحويل، والرد هيظهرلك هنا.', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                if (r.s('status') == 'approved') Padding(padding: const EdgeInsets.only(top: 4), child: Text(resultLine(c, r), style: TextStyle(color: s.ok, fontSize: 13, height: 1.5))),
+                if (r.s('status') == 'rejected' || (r.s('adminNote').isNotEmpty && !cancelled)) ...[const SizedBox(height: 8), _Reply(r)],
+                if (r.i('id') == again)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(onPressed: () => _resend(c, rs.first), child: const Text('✏️ عدّل وابعته تاني'))),
+                  ),
               ]),
-              const SizedBox(height: 6),
-              Text(meta, style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
-              if (r.s('note').isNotEmpty) Text('📝 ملاحظتك: ${r.s('note')}', style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
-              if (r.s('status') == 'pending') Text('⏳ الإدارة بتراجع التحويل، والرد هيظهرلك هنا.', style: TextStyle(color: s.muted, fontSize: 12.5)),
-              if (r.s('status') == 'approved') Padding(padding: const EdgeInsets.only(top: 4), child: Text(resultLine(c, r), style: TextStyle(color: s.ok, fontSize: 13, height: 1.5))),
-              if (r.s('status') == 'rejected' || (r.s('adminNote').isNotEmpty && !cancelled)) ...[const SizedBox(height: 8), _Reply(r)],
-              if (r.i('id') == again)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(onPressed: () => _resend(c, rs.first), child: const Text('✏️ عدّل وابعته تاني'))),
-                ),
-            ]),
+            ),
           ),
         ),
-      ));
+      ]);
     }
-    return out;
+
+    return [
+      Text('كل طلب بعته، وحالته، ورد الإدارة عليه. الإدارة بتراجع التحويل وبتفعّل أو بترد عليك بالسبب.', style: TextStyle(color: s.muted, fontSize: 13, height: 1.55)),
+      PagedRows<Json>(key: const ValueKey('reqs'), items: rs, say: (n) => '${fmt(n)} طلب', row: one),
+    ];
   }
 
   // ---------- «🧾 سجل اشتراكاتي» (renderSubs) ----------
@@ -1147,7 +1154,8 @@ class _PlanScreenState extends State<PlanScreen> {
       ]),
       const SizedBox(height: 12),
     ];
-    for (final x in ss) {
+    // 10 a page (the web's rowsPage)
+    Widget one(BuildContext context, Json x, int _) {
       final st = parseIso(x.s('startsAt')), en = parseIso(x.s('endsAt'));
       final live = en != null && st != null && en.isAfter(now) && !st.isAfter(now), later = st != null && st.isAfter(now);
       final cnl = x.s('kind') == 'council', top = x.b('topup');
@@ -1177,7 +1185,7 @@ class _PlanScreenState extends State<PlanScreen> {
                   : const Pill('خلصت');
       final span = en != null && st != null ? en.difference(st).inMilliseconds : 0;
       final leftPct = live && span > 0 ? en.difference(now).inMilliseconds * 100 / span : 0.0;
-      out.add(Padding(
+      return Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Opacity(
           opacity: !live && !later && !top && !cnl ? .6 : 1,
@@ -1206,9 +1214,10 @@ class _PlanScreenState extends State<PlanScreen> {
             ]),
           ),
         ),
-      ));
+      );
     }
-    return out;
+
+    return [...out, PagedRows<Json>(key: const ValueKey('subs'), items: ss, say: (n) => '${fmt(n)} اشتراك', row: one)];
   }
 }
 

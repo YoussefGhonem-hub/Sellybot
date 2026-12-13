@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/live.dart';
 import '../../core/me.dart';
 import '../../ui/kit.dart';
+import '../base/paged_rows.dart';
 import 'common.dart';
 
 /// the web's CATS (the list) and the form's longer names
@@ -112,24 +113,30 @@ class _SupportScreenState extends State<SupportScreen> {
             ),
             const Text('تذاكري', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
             if (list.isEmpty) const EmptyState('لسه مفيش تذاكر. لو عندك أي مشكلة، ابعتها من الفورم. 👋', icon: '🎧'),
-            for (final t in list)
-              CardBox(
-                onTap: () async {
-                  await context.push('/m/support/${t.i('id')}');
-                  key.currentState?.reload();
-                },
-                child: Row(children: [
-                  Text(t.s('status') == 'answered' ? '📬' : t.s('status') == 'open' ? '⏳' : '📁', style: const TextStyle(fontSize: 22)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(t.s('subject'), style: const TextStyle(fontWeight: FontWeight.w700)),
-                      Text('${supportCats[t.s('category')] ?? ''} · ${ago(t.s('updated'))} · ${fmt(t.i('messages'))} رسالة', style: TextStyle(color: s.muted, fontSize: 12.5)),
-                    ]),
-                  ),
-                  const SizedBox(width: 6),
-                  ticketPill(context, t.s('status')),
-                ]),
+            // 10 a page; back from a ticket, the list reloads on the same page
+            if (list.isNotEmpty)
+              PagedRows<Json>(
+                items: list,
+                gap: 12,
+                say: (n) => '${fmt(n)} تذكرة',
+                row: (context, t, _) => CardBox(
+                  onTap: () async {
+                    await context.push('/m/support/${t.i('id')}');
+                    key.currentState?.reload();
+                  },
+                  child: Row(children: [
+                    Text(t.s('status') == 'answered' ? '📬' : t.s('status') == 'open' ? '⏳' : '📁', style: const TextStyle(fontSize: 22)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(t.s('subject'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                        Text('${supportCats[t.s('category')] ?? ''} · ${ago(t.s('updated'))} · ${fmt(t.i('messages'))} رسالة', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                      ]),
+                    ),
+                    const SizedBox(width: 6),
+                    ticketPill(context, t.s('status')),
+                  ]),
+                ),
               ),
           ]);
         },
