@@ -85,7 +85,10 @@ namespace RiwaqChat
             string url, secret; TgLink tg = null;
             using (var c = Db.Open())
             {
-                url = WaBridge.Url(c); secret = WaBridge.Secret(c);
+                // the second server when there is one (WaBridge.cs: the bigger machine, Whisper is faster there); a voice note kept on the
+                // first one is downloaded below and sent over
+                if (WaBridge.Url2(c) != null && !string.IsNullOrEmpty(WaBridge.Secret2(c))) { url = WaBridge.Url2(c); secret = WaBridge.Secret2(c); }
+                else { url = WaBridge.Url(c); secret = WaBridge.Secret(c); }
                 if (where.StartsWith("tg:")) tg = Tg.Link(c, storeId);
             }
             if (string.IsNullOrEmpty(secret)) { Off(); return null; }

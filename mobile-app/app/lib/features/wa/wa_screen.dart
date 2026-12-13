@@ -8,7 +8,9 @@
 //                      and may take it off without it («شيله من غير رسالة» = tell:false)
 //   «📜 سجل الفك»      unlinks.dart (WaUnlinks.cs): every number taken off a store, what it had, the message, and now
 //   «⚙️ السيرفر»       (the prices too; short so the three tabs fit a phone) the address and the secret (POST bridge {url, secret}; an empty secret keeps the saved one), «🔌 جرّب الاتصال»
-//                      (bridge-test), «حالة السيرفر» (WaBridge.WatchJson, every 3 minutes), the prices (settings {price} / {multiPrice})
+//                      (bridge-test), «حالة السيرفر» (WaBridge.WatchJson, every 3 minutes), the prices (settings {price} / {multiPrice});
+//                      «السيرفر التاني» (2026-12-13): POST bridge2 {url, secret} (an empty url takes it out, after asking; a secret only
+//                      when it isn't the first one's), bridge2-test, and its state (watch.second). A number on it shows «السيرفر التاني».
 // Every POST answers with the whole state, shown as it is (like renderWa). The QR is never shown here: the owner scans it.
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,6 +59,11 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
   String msg = '';
   bool msgOk = false;
 
+  /// the second server's «جرّب الاتصال» and the line under its form (the web's #wb2Result / #wb2Msg)
+  Json? test2;
+  String msg2 = '';
+  bool msg2Ok = false;
+
   /// the numbers' page, kind and search (the web's waPage / waF / #waQ), sent with every call
   int page = 1;
   String f = 'all', q = '';
@@ -69,13 +76,14 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
 
   final scroll = ScrollController();
   final url = TextEditingController(), secret = TextEditingController(), price = TextEditingController(), multi = TextEditingController();
+  final url2 = TextEditingController(), secret2 = TextEditingController();
   final _was = <TextEditingController, String>{};
 
   @override
   void dispose() {
     tabs.dispose();
     scroll.dispose();
-    for (final c in [url, secret, price, multi]) {
+    for (final c in [url, secret, price, multi, url2, secret2]) {
       c.dispose();
     }
     super.dispose();
@@ -91,6 +99,7 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
 
   void _fill(Json d, {TextEditingController? saved}) {
     _set(url, d.m('bridge').s('url'), force: saved == url);
+    _set(url2, d.m('bridge').s('url2'), force: saved == url2);
     _set(price, d.i('price') > 0 ? '${d.i('price')}' : '', force: saved == price);
     _set(multi, d.i('multiPrice') > 0 ? '${d.i('multiPrice')}' : '', force: saved == multi);
   }
@@ -123,6 +132,7 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
         fresh = d;
         _took(d);
         if (d.has('test')) test = d.m('test');
+        if (d.has('test2')) test2 = d.m('test2');
       });
       _fill(d, saved: saved);
     }
@@ -175,6 +185,48 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
     }
   }
 
+  void _say2(String text, [bool ok = false]) => setState(() {
+        msg2 = text;
+        msg2Ok = ok;
+      });
+
+  /// the second server: save (an empty address takes it out, after asking)
+  Future<void> _saveBridge2(Json d) async {
+    _say2('');
+    final u = url2.text.trim(), had = d.m('bridge').s('url2').isNotEmpty;
+    if (u.isEmpty && !had) {
+      _say2('اكتب عنوان السيرفر التاني.');
+      return;
+    }
+    if (u.isEmpty) {
+      final go = await confirm(context, title: 'تشيل السيرفر التاني؟', body: 'الأرقام الجديدة هتروح كلها للسيرفر الأول تاني.', ok: 'شيله', cancel: 'سيبه', danger: true);
+      if (!go) return;
+    }
+    try {
+      final r = await _post('bridge2', {'url': u, 'secret': secret2.text.trim()}, saved: url2);
+      secret2.clear();
+      final ok = r.m('test2').b('ok');
+      if (mounted) {
+        if (u.isEmpty) setState(() => test2 = null);
+        _say2(u.isEmpty ? '✓ اتشال السيرفر التاني.' : ok ? '✓ اتحفظ، والاتصال شغال.' : 'اتحفظ. بس الاتصال فيه مشكلة، شوف التفاصيل تحت.', u.isEmpty || ok);
+      }
+    } catch (e) {
+      if (mounted) _say2(errText(e));
+    }
+  }
+
+  Future<void> _test2() async {
+    setState(() {
+      msg2 = '';
+      test2 = null;
+    });
+    try {
+      await _post('bridge2-test', {});
+    } catch (e) {
+      if (mounted) _say2(errText(e));
+    }
+  }
+
   // (2026-12-05, like the web's .vtabs and the store pages' tabs) a line icon, the name, its count; keyed wa-tab-<part>
   Widget _tab(String k, IconData icon, String t, [int? n]) => Tab(
         key: ValueKey('wa-tab-$k'),
@@ -221,6 +273,7 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
                 ?_warn(context, d),
                 _server(context, d),
                 _health(context, d),
+                _server2(context, d),
                 _prices(context, d),
               ]),
             ),
@@ -234,7 +287,14 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
   Widget? _warn(BuildContext context, Json d) {
     final s = Sb.of(context);
     final w = d.m('bridge').m('watch');
-    if (w.s('downSince').isNotEmpty) return Note('سيرفر الواتساب مش بيرد ${ago(w.s('downSince'))}. رسايل الواتساب مش بتوصل ومش بتطلع لحد ما يرجع.', color: s.err, icon: '📵');
+    final two = w.m('second');
+    final hasTwo = d.m('bridge').s('url2').isNotEmpty;
+    if (w.s('downSince').isNotEmpty) {
+      return Note('سيرفر الواتساب${hasTwo ? ' الأول' : ''} مش بيرد ${ago(w.s('downSince'))}. رسايل الواتساب${hasTwo ? ' على الأرقام اللي عليه' : ''} مش بتوصل ومش بتطلع لحد ما يرجع.', color: s.err, icon: '📵');
+    }
+    if (hasTwo && two.s('downSince').isNotEmpty) {
+      return Note('سيرفر الواتساب التاني مش بيرد ${ago(two.s('downSince'))}. رسايل الواتساب على الأرقام اللي عليه مش بتوصل ومش بتطلع لحد ما يرجع.', color: s.err, icon: '📵');
+    }
     if (w.i('lost') > 0) return Note('${fmt(w.i('lost'))} رقم واتساب اتفصل من الموبايل. أصحاب المتاجر شايفين تنبيه يربطوه تاني بالـ QR.', color: s.warn, icon: '📵');
     return null;
   }
@@ -266,6 +326,8 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 96),
             children: [
               if (_warn(context, d) case final w?) ...[w, const SizedBox(height: 12)],
+              // two servers, one didn't answer: its numbers aren't in the list (d.warn)
+              if (d.s('warn').isNotEmpty) ...[Note('${d.s('warn')}. أرقام السيرفر ده مش ظاهرة لحد ما يرد.', color: Sb.of(context).warn, icon: '⚠️'), const SizedBox(height: 12)],
               if (waiting.isNotEmpty) ...[_waiting(context, waiting), const SizedBox(height: 12)],
               ..._numbers(context, d),
               if (ready) PageNav(page: d.i('page', 1), pages: d.i('pages', 1), total: d.i('total'), say: (n) => '${fmt(n)} رقم', onGo: (p) => _list(toPage: p)),
@@ -373,9 +435,61 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
           InfoRow('آخر كشف', value: _ago(w.s('at'))),
           if (w.s('okAt').isNotEmpty && down.isNotEmpty) InfoRow('آخر مرة كان شغال', value: _ago(w.s('okAt'))),
           InfoRow('الأرقام',
-              child: v('${fmt(w.i('numbers'))} (مربوط منهم ${fmt(w.i('linked'))})${w.i('lost') > 0 ? '، ${fmt(w.i('lost'))} اتفصل' : ''}', w.i('lost') > 0 ? s.err : null)),
+              child: v('${fmt(w.i('numbers'))}${w.i('max') > 0 ? ' من ${fmt(w.i('max'))}' : ''} (مربوط منهم ${fmt(w.i('linked'))})${w.i('lost') > 0 ? '، ${fmt(w.i('lost'))} اتفصل' : ''}', w.i('lost') > 0 ? s.err : null)),
           if (w.i('rss') > 0) InfoRow('الرام', value: '${fmt(w.i('rss'))} ميجا'),
           if (w.s('version').isNotEmpty) InfoRow('النسخة', value: w.s('version')),
+        ],
+      ]),
+    );
+  }
+
+  // ---------- «السيرفر التاني» (WaBridge.cs Url2): the address, its own secret if any, «جرّب الاتصال», its state ----------
+  Widget _server2(BuildContext context, Json d) {
+    final s = Sb.of(context);
+    final b = d.m('bridge');
+    final has = b.s('url2').isNotEmpty;
+    final w = b.m('watch').m('second');
+    final down = w.s('downSince');
+    Widget v(String t, [Color? c]) => Text(t, textAlign: TextAlign.end, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: c));
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('السيرفر التاني', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        Text('سيرفر واتساب تاني شغال جنب الأول. كل رقم جديد بيروح للسيرفر اللي فيه مكان أكتر، وكل رقم بيفضل على السيرفر اللي اتعمل عليه.',
+            style: TextStyle(color: s.muted, fontSize: 13, height: 1.5)),
+        const SizedBox(height: 12),
+        Field(url2, 'عنوان السيرفر التاني', hint: 'https://wa2.sellybot.online', keyboard: TextInputType.url, dir: TextDirection.ltr),
+        const SizedBox(height: 12),
+        Field(secret2, 'مفتاحه، لو مختلف عن مفتاح السيرفر الأول',
+            hint: 'سيبه فاضي لو نفس المفتاح',
+            obscure: true,
+            dir: TextDirection.ltr,
+            helper: 'عشان تشيل السيرفر التاني: امسح العنوان ودوس «حفظ». مينفعش طول ما فيه أرقام متاجر عليه.'),
+        if (msg2.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(msg2, style: TextStyle(color: msg2Ok ? s.ok : s.err, fontWeight: FontWeight.w600, height: 1.5)),
+        ],
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          BusyButton('حفظ', onPressed: () => _saveBridge2(d)),
+          has && b.b('secretSet') ? BusyButton('🔌 جرّب الاتصال', ghost: true, onPressed: _test2) : const OutlinedButton(onPressed: null, child: Text('🔌 جرّب الاتصال')),
+        ]),
+        if (test2 != null) ...[const SizedBox(height: 12), _testBox(context, test2!)],
+        const SizedBox(height: 14),
+        const Text('حالة السيرفر التاني', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+        if (!has)
+          const InfoRow('الحالة', value: 'مفيش سيرفر تاني')
+        else if (w.s('at').isEmpty)
+          const InfoRow('الحالة', value: 'لسه ماتكشفش عليه (خلال ٣ دقايق)')
+        else ...[
+          InfoRow('الحالة', child: down.isNotEmpty ? v('مش بيرد ${ago(down)}${w.s('error').isNotEmpty ? ' (${w.s('error')})' : ''}', s.err) : v('شغال ✓', s.ok)),
+          InfoRow('آخر كشف', value: _ago(w.s('at'))),
+          if (w.s('okAt').isNotEmpty && down.isNotEmpty) InfoRow('آخر مرة كان شغال', value: _ago(w.s('okAt'))),
+          InfoRow('الأرقام', value: '${fmt(w.i('numbers'))}${w.i('max') > 0 ? ' من ${fmt(w.i('max'))}' : ''} (مربوط منهم ${fmt(w.i('linked'))})'),
+          if (w.i('rss') > 0) InfoRow('الرام', value: '${fmt(w.i('rss'))} ميجا'),
+          if (w.s('version').isNotEmpty) InfoRow('النسخة', value: w.s('version')),
+          InfoRow('المفتاح', value: w.b('ownSecret') ? 'مفتاح خاص بيه (متشفّر)' : 'نفس مفتاح السيرفر الأول'),
         ],
       ]),
     );
@@ -480,6 +594,7 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(i.s('store').isEmpty ? 'رقم فاضي' : i.s('store'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: sid > 0 ? s.ink : s.muted)),
               Text(i.s('id'), textDirection: TextDirection.ltr, style: TextStyle(color: s.muted, fontSize: 12)),
+              if (i.i('server') == 2) Padding(padding: const EdgeInsets.only(top: 4), child: Pill('السيرفر التاني', color: s.brand)),
             ]),
           ),
           const SizedBox(width: 8),

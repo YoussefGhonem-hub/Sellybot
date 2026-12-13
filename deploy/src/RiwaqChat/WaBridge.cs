@@ -14,6 +14,11 @@
 // - Watch (a lane of Jobs, every 3 minutes): the bridge's /health and every number's state. A number whose phone removed the
 //   linked device gets a warning on the owner's dashboard (with one button to scan again) and a WhatsApp alert to the admin;
 //   the bridge down shows on top of every admin page. The bridge also posts "session.status" the moment a number changes.
+// - A second server (2026-12-13, the user: «عايز استخدم الاتنين مش انقل»: wa2.sellybot.online, a bigger Oracle VM, next to the
+//   first): AppSettings WaBridgeUrl2 (empty = none) and WaBridgeSecret2 (empty = the first server's secret). The token then
+//   carries both ("bridge|url|secret|url2|secret2"). A new number goes to the server with the most room (Create); a number made
+//   on the second server has an id that starts with "w2", so every call for a number goes to the server that holds it (For).
+//   Watch looks at both (WaBridgeSeen / WaBridgeSeen2); the webhook takes either secret; voice notes go to the second (Voice.cs).
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
@@ -39,19 +44,44 @@ namespace RiwaqChat
         public static bool On(SqlConnection c) { return !string.Equals((Billing.Get(c, "WaProvider") ?? "bridge").Trim(), "wapilot", StringComparison.OrdinalIgnoreCase); }
         public static string Url(SqlConnection c) { var u = (Billing.Get(c, "WaBridgeUrl") ?? "").Trim(); return (u.Length == 0 ? DefaultUrl : u).TrimEnd('/'); }
         public static string Secret(SqlConnection c) { var box = Billing.Get(c, "WaBridgeSecret"); return string.IsNullOrEmpty(box) ? null : Secrets.Unprotect(box); }
-        // the provider token for this mode, or null while no secret is saved
-        public static string Token(SqlConnection c) { var s = Secret(c); return string.IsNullOrEmpty(s) ? null : Pack(Url(c), s); }
+        // the second server (see the top): its address (null = none), whether it has its own secret, and that secret
+        public static string Url2(SqlConnection c) { var u = (Billing.Get(c, "WaBridgeUrl2") ?? "").Trim().TrimEnd('/'); return u.Length == 0 ? null : u; }
+        public static bool OwnSecret2(SqlConnection c) { return !string.IsNullOrEmpty(Billing.Get(c, "WaBridgeSecret2")); }
+        public static string Secret2(SqlConnection c) { var box = Billing.Get(c, "WaBridgeSecret2"); return string.IsNullOrEmpty(box) ? Secret(c) : Secrets.Unprotect(box); }
+        public const string SecondPrefix = "w2";   // the first server makes "wa" + 10 hex itself (manager.mjs), never this
+        public static bool OnSecond(string instance) { return instance != null && instance.StartsWith(SecondPrefix, StringComparison.Ordinal); }
+        // the provider token for this mode, or null while no secret is saved; with a second server both are in it
+        public static string Token(SqlConnection c)
+        {
+            var s = Secret(c); if (string.IsNullOrEmpty(s)) return null;
+            string u2 = Url2(c), s2 = u2 == null ? null : Secret2(c);
+            return Pack(Url(c), s) + (u2 != null && !string.IsNullOrEmpty(s2) ? "|" + u2 + "|" + s2 : "");
+        }
 
         public static string Pack(string url, string secret) { return Prefix + (url ?? "").TrimEnd('/') + "|" + secret; }
         public static bool Is(string token) { return token != null && token.StartsWith(Prefix, StringComparison.Ordinal); }
+        // the first server's address and secret
         public static bool Unpack(string token, out string url, out string secret)
         {
             url = secret = null;
-            if (!Is(token)) return false;
-            var rest = token.Substring(Prefix.Length); int i = rest.LastIndexOf('|');
-            if (i <= 0) return false;
-            url = rest.Substring(0, i); secret = rest.Substring(i + 1);
-            return url.Length > 0 && secret.Length > 0;
+            var all = Servers(token);
+            if (all.Count == 0) return false;
+            url = all[0].Url; secret = all[0].Secret;
+            return true;
+        }
+        // every server in the token: [0] the first, [1] the second when there is one (an address never holds "|": CleanUrl)
+        public class Server { public int N; public string Url, Secret; public string Name { get { return N == 1 ? "السيرفر الأول" : "السيرفر التاني"; } } }
+        public static List<Server> Servers(string token)
+        {
+            var list = new List<Server>();
+            if (!Is(token)) return list;
+            var p = token.Substring(Prefix.Length).Split('|');
+            for (int i = 0; i + 1 < p.Length && list.Count < 2; i += 2)
+            {
+                if (p[i].Length > 0 && p[i + 1].Length > 0) list.Add(new Server { N = list.Count + 1, Url = p[i], Secret = p[i + 1] });
+                else if (list.Count == 0) return list;
+            }
+            return list;
         }
 
         // an address the admin may save: https, or a local one for tests (http://127.0.0.1 / localhost)
@@ -95,11 +125,19 @@ namespace RiwaqChat
             return new WaException(text, status, code.Length > 0 ? code : null);
         }
 
-        static Task<JsonElement> Call(string token, HttpMethod method, string path, object body = null, string idem = null)
+        // the server that holds this number: the second one for an id made there ("w2..."), else the first
+        static Server For(string token, string instance)
         {
-            string url, secret;
-            if (!Unpack(token, out url, out secret)) throw Friendly(401, "UNAUTHORIZED");
-            return Call(url, secret, method, path, body, idem);
+            var all = Servers(token);
+            if (all.Count == 0) throw Friendly(401, "UNAUTHORIZED");
+            if (!OnSecond(instance)) return all[0];
+            if (all.Count < 2) throw Friendly(0, "BRIDGE_DOWN");   // the second server taken out of the settings while numbers are still on it
+            return all[1];
+        }
+        static Task<JsonElement> CallFor(string token, string instance, HttpMethod method, string path, object body = null, string idem = null)
+        {
+            var s = For(token, instance);
+            return Call(s.Url, s.Secret, method, path, body, idem);
         }
 
         static async Task<JsonElement> Call(string baseUrl, string secret, HttpMethod method, string path, object body, string idem, int timeoutSec = 20)
@@ -142,34 +180,93 @@ namespace RiwaqChat
                 Number = WaChat.Digits(WaJson.S(e, "me_id")), IsApi = true };
         }
 
+        // every number on every server (one that doesn't answer fails the whole call, as with one server)
         public static async Task<List<Wapilot.Instance>> Instances(string token)
         {
-            var root = await Call(token, HttpMethod.Get, "instances");
+            var all = Servers(token);
+            if (all.Count == 0) throw Friendly(401, "UNAUTHORIZED");
+            var list = new List<Wapilot.Instance>();
+            foreach (var s in all) list.AddRange(await InstancesOn(s));
+            return list;
+        }
+        public static async Task<List<Wapilot.Instance>> InstancesOn(Server s)
+        {
+            var root = await Call(s.Url, s.Secret, HttpMethod.Get, "instances", null, null);
             var list = new List<Wapilot.Instance>(); JsonElement arr;
             if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("instances", out arr) && arr.ValueKind == JsonValueKind.Array)
                 foreach (var e in arr.EnumerateArray()) { var i = ToInstance(e); if (!string.IsNullOrEmpty(i.Id)) list.Add(i); }
             return list;
         }
+        // the admin's list: a server that doesn't answer is left out and named in Error (the other's numbers still show); none = throws
+        public class Listing { public List<Wapilot.Instance> Numbers = new List<Wapilot.Instance>(); public string Error; }
+        public static async Task<Listing> InstancesSoft(string token)
+        {
+            var all = Servers(token);
+            if (all.Count == 0) throw Friendly(401, "UNAUTHORIZED");
+            var r = new Listing(); WaException last = null; int failed = 0;
+            foreach (var s in all)
+                try { r.Numbers.AddRange(await InstancesOn(s)); }
+                catch (WaException ex) { last = ex; failed++; r.Error = (all.Count > 1 ? s.Name + " (" + s.Url + "): " : "") + ex.Message; }
+            if (failed == all.Count) throw last;
+            return r;
+        }
 
-        // a new number on the bridge (no phone yet: its QR comes when asked). name: for the admin's list
+        // a new number (no phone yet: its QR comes when asked). name: for the admin's list. With two servers: on the one with the most
+        // room (its MAX_INSTANCES minus its numbers, from /health); one that is full or doesn't answer is tried last; all full = BRIDGE_FULL
         public static async Task<Wapilot.Instance> Create(string token, string name)
         {
-            var r = await Call(token, HttpMethod.Post, "instances", new Dictionary<string, object> { { "name", name ?? "" } });
-            var i = ToInstance(WaJson.O(r, "instance") ?? r);
-            if (string.IsNullOrEmpty(i.Id)) throw Friendly(502, "BAD_ANSWER");
-            return i;
+            var all = Servers(token);
+            if (all.Count == 0) throw Friendly(401, "UNAUTHORIZED");
+            var order = all.Count == 1 ? all : await ByRoom(all);
+            WaException last = null;
+            foreach (var s in order)
+            {
+                var body = new Dictionary<string, object> { { "name", name ?? "" } };
+                if (s.N > 1) body["id"] = SecondPrefix + RandomHex(10);
+                try
+                {
+                    var r = await Call(s.Url, s.Secret, HttpMethod.Post, "instances", body, null);
+                    var i = ToInstance(WaJson.O(r, "instance") ?? r);
+                    if (string.IsNullOrEmpty(i.Id)) throw Friendly(502, "BAD_ANSWER");
+                    return i;
+                }
+                catch (WaException ex) when (all.Count > 1 && (ex.Code == "BRIDGE_FULL" || ex.Status == 0)) { last = ex; }
+            }
+            throw last ?? Friendly(507, "BRIDGE_FULL");
+        }
+        // the servers, the one with the most free places first (a tie: the first server); unknown room or no answer: last
+        static async Task<List<Server>> ByRoom(List<Server> all)
+        {
+            var room = await Task.WhenAll(all.Select(async s =>
+            {
+                try
+                {
+                    var h = await Call(s.Url, s.Secret, HttpMethod.Get, "health", null, null, 8);
+                    var inst = WaJson.O(h, "instances"); int max, total;
+                    if (!inst.HasValue || !int.TryParse(WaJson.S(h, "maxInstances") ?? "", out max) || !int.TryParse(WaJson.S(inst.Value, "total") ?? "", out total)) return -1;
+                    return Math.Max(0, max - total);
+                }
+                catch (WaException) { return -2; }
+            }));
+            return all.Select((s, k) => new { s, r = room[k] }).OrderByDescending(x => x.r).ThenBy(x => x.s.N).Select(x => x.s).ToList();
+        }
+        static string RandomHex(int n)
+        {
+            var b = new byte[(n + 1) / 2];
+            using (var g = RandomNumberGenerator.Create()) g.GetBytes(b);
+            return string.Concat(b.Select(x => x.ToString("x2"))).Substring(0, n);
         }
 
         public static async Task<Wapilot.Instance> Status(string token, string instance)
         {
-            var r = await Call(token, HttpMethod.Get, "instances/" + Id(instance) + "/status");
+            var r = await CallFor(token, instance, HttpMethod.Get, "instances/" + Id(instance) + "/status");
             return new Wapilot.Instance { Id = instance, Status = WaJson.S(r, "status") ?? "", Number = WaChat.Digits(WaJson.S(r, "me_id")) };
         }
 
         // the QR as "data:image/png;base64,...", or null (linked already, or still starting: asked again in a few seconds)
         public static async Task<string> Qr(string token, string instance)
         {
-            var r = await Call(token, HttpMethod.Get, "instances/" + Id(instance) + "/qr-code");
+            var r = await CallFor(token, instance, HttpMethod.Get, "instances/" + Id(instance) + "/qr-code");
             var qr = WaJson.S(r, "qr");
             return string.IsNullOrEmpty(qr) || !qr.StartsWith("data:image/", StringComparison.Ordinal) ? null : qr;
         }
@@ -177,7 +274,7 @@ namespace RiwaqChat
         // the QR and whether a linking code asked for on this connection can still be typed (the bridge's "pairing")
         public static async Task<Tuple<string, bool>> QrInfo(string token, string instance)
         {
-            var r = await Call(token, HttpMethod.Get, "instances/" + Id(instance) + "/qr-code");
+            var r = await CallFor(token, instance, HttpMethod.Get, "instances/" + Id(instance) + "/qr-code");
             var qr = WaJson.S(r, "qr");
             return Tuple.Create(string.IsNullOrEmpty(qr) || !qr.StartsWith("data:image/", StringComparison.Ordinal) ? null : qr, WaJson.B(r, "pairing") == true);
         }
@@ -188,7 +285,7 @@ namespace RiwaqChat
         public class PairResult { public string Code; public bool Linked; public int ExpiresIn; }
         public static async Task<PairResult> Pair(string token, string instance, string phone)
         {
-            var r = await Call(token, HttpMethod.Post, "instances/" + Id(instance) + "/pair", new Dictionary<string, object> { { "phone", phone ?? "" } });
+            var r = await CallFor(token, instance, HttpMethod.Post, "instances/" + Id(instance) + "/pair", new Dictionary<string, object> { { "phone", phone ?? "" } });
             if (WaJson.B(r, "linked") == true) return new PairResult { Linked = true };
             var code = (WaJson.S(r, "code") ?? "").ToUpperInvariant();
             if (!System.Text.RegularExpressions.Regex.IsMatch(code, "^[A-Z0-9]{8}$")) throw Friendly(502, "PAIR_FAILED");
@@ -196,18 +293,18 @@ namespace RiwaqChat
             return new PairResult { Code = code, ExpiresIn = exp };
         }
 
-        public static Task Start(string token, string instance) { return Call(token, HttpMethod.Post, "instances/" + Id(instance) + "/start", new Dictionary<string, object>()); }
-        public static Task Logout(string token, string instance) { return Call(token, HttpMethod.Post, "instances/" + Id(instance) + "/logout", new Dictionary<string, object>()); }
+        public static Task Start(string token, string instance) { return CallFor(token, instance, HttpMethod.Post, "instances/" + Id(instance) + "/start", new Dictionary<string, object>()); }
+        public static Task Logout(string token, string instance) { return CallFor(token, instance, HttpMethod.Post, "instances/" + Id(instance) + "/logout", new Dictionary<string, object>()); }
         public static async Task Delete(string token, string instance)
         {
-            try { await Call(token, HttpMethod.Delete, "instances/" + Id(instance)); }
+            try { await CallFor(token, instance, HttpMethod.Delete, "instances/" + Id(instance)); }
             catch (WaException ex) when (ex.Code == "INSTANCE_NOT_FOUND") { }   // gone already
         }
 
         // queued on the bridge, which sends it in its turn (paced): its message id, for MessageStatus
         public static async Task<string> Send(string token, string instance, string chatId, string text, string idem)
         {
-            var r = await Call(token, HttpMethod.Post, "instances/" + Id(instance) + "/send-message", new Dictionary<string, object> { { "chat_id", chatId }, { "text", text } }, idem);
+            var r = await CallFor(token, instance, HttpMethod.Post, "instances/" + Id(instance) + "/send-message", new Dictionary<string, object> { { "chat_id", chatId }, { "text", text } }, idem);
             return WaJson.S(r, "message_id");
         }
 
@@ -215,7 +312,7 @@ namespace RiwaqChat
         {
             var body = new Dictionary<string, object> { { "chat_id", chatId }, { "base64", Convert.ToBase64String(image ?? new byte[0]) }, { "mimetype", contentType ?? "image/jpeg" } };
             if (!string.IsNullOrEmpty(caption)) body["caption"] = caption;
-            var r = await Call(token, HttpMethod.Post, "instances/" + Id(instance) + "/send-image", body, idem);
+            var r = await CallFor(token, instance, HttpMethod.Post, "instances/" + Id(instance) + "/send-image", body, idem);
             return WaJson.S(r, "message_id");
         }
 
@@ -223,20 +320,20 @@ namespace RiwaqChat
         {
             var body = new Dictionary<string, object> { { "chat_id", chatId }, { "base64", Convert.ToBase64String(file ?? new byte[0]) }, { "mimetype", contentType ?? "application/octet-stream" }, { "file_name", fileName ?? "file" } };
             if (!string.IsNullOrEmpty(caption)) body["caption"] = caption;
-            var r = await Call(token, HttpMethod.Post, "instances/" + Id(instance) + "/send-document", body, idem);
+            var r = await CallFor(token, instance, HttpMethod.Post, "instances/" + Id(instance) + "/send-document", body, idem);
             return WaJson.S(r, "message_id");
         }
 
         // "typing…" in the customer's chat while the assistant writes (WhatsApp clears it by itself after a few seconds)
         public static Task Typing(string token, string instance, string chatId)
         {
-            return Call(token, HttpMethod.Post, "instances/" + Id(instance) + "/send-typing", new Dictionary<string, object> { { "chat_id", chatId } });
+            return CallFor(token, instance, HttpMethod.Post, "instances/" + Id(instance) + "/send-typing", new Dictionary<string, object> { { "chat_id", chatId } });
         }
 
         public static async Task<Wapilot.Sent> MessageStatus(string token, string instance, string messageId)
         {
             JsonElement r;
-            try { r = await Call(token, HttpMethod.Get, "instances/" + Id(instance) + "/messages/" + Uri.EscapeDataString(messageId ?? "")); }
+            try { r = await CallFor(token, instance, HttpMethod.Get, "instances/" + Id(instance) + "/messages/" + Uri.EscapeDataString(messageId ?? "")); }
             catch (WaException ex) when (ex.Status == 404) { return null; }
             return ToSent(r);
         }
@@ -254,7 +351,7 @@ namespace RiwaqChat
         {
             var digits = new string((lid ?? "").TakeWhile(char.IsDigit).ToArray());
             if (digits.Length < 6) return null;
-            try { return WaChat.Digits(WaJson.S(await Call(token, HttpMethod.Get, "instances/" + Id(instance) + "/lids/" + digits), "phone")); }
+            try { return WaChat.Digits(WaJson.S(await CallFor(token, instance, HttpMethod.Get, "instances/" + Id(instance) + "/lids/" + digits), "phone")); }
             catch (WaException) { return null; }
         }
 
@@ -297,7 +394,9 @@ namespace RiwaqChat
                 while ((n = req.InputStream.Read(buf, 0, buf.Length)) > 0) { ms.Write(buf, 0, n); if (ms.Length > 512 * 1024) { res.StatusCode = 413; return; } }
                 body = ms.ToArray();
             }
-            var why = Verify(Secret(c), req.Headers["X-Bridge-Signature"], body, Unix(DateTime.UtcNow));
+            string sig = req.Headers["X-Bridge-Signature"]; long now = Unix(DateTime.UtcNow);
+            var why = Verify(Secret(c), sig, body, now);
+            if (why == "bad_signature" && OwnSecret2(c) && Verify(Secret2(c), sig, body, now) == null) why = null;   // the second server, with its own secret
             if (why != null)
             {
                 if (DateTime.UtcNow - lastBadSig > TimeSpan.FromMinutes(10)) { lastBadSig = DateTime.UtcNow; Log.Error(new Exception("WhatsApp bridge webhook refused: " + why)); }
@@ -454,78 +553,66 @@ namespace RiwaqChat
             }
         }
 
-        // what Watch last saw of the bridge (AppSettings, each value short: the column holds 400 characters)
-        public class Seen { public string At, OkAt, DownSince, Error, Version; public int Rss, Numbers, Linked, Lost; public bool Alerted; }
-        public static Seen LastSeen(SqlConnection c)
+        // what Watch last saw of each server (AppSettings WaBridgeSeen, WaBridgeSeen2; each value short: the column holds 400 characters)
+        public class Seen { public string At, OkAt, DownSince, Error, Version; public int Rss, Numbers, Linked, Lost, Max; public bool Alerted; }
+        static string SeenKey(int n) { return n <= 1 ? "WaBridgeSeen" : "WaBridgeSeen" + n; }
+        public static Seen LastSeen(SqlConnection c, int n = 1)
         {
-            var v = Billing.Get(c, "WaBridgeSeen");
+            var v = Billing.Get(c, SeenKey(n));
             if (string.IsNullOrEmpty(v)) return new Seen();
             try { return JsonSerializer.Deserialize<Seen>(v, new JsonSerializerOptions { IncludeFields = true }) ?? new Seen(); } catch { return new Seen(); }
         }
-        static void Keep(SqlConnection c, Seen s)
+        static void Keep(SqlConnection c, Seen s, int n = 1)
         {
             if (s.Error != null && s.Error.Length > 80) s.Error = s.Error.Substring(0, 80);
-            Billing.Set(c, "WaBridgeSeen", JsonSerializer.Serialize(s, new JsonSerializerOptions { IncludeFields = true }));
+            Billing.Set(c, SeenKey(n), JsonSerializer.Serialize(s, new JsonSerializerOptions { IncludeFields = true }));
+        }
+        static Dictionary<string, object> SeenJson(Seen s)
+        {
+            return new Dictionary<string, object> { { "at", s.At ?? "" }, { "okAt", s.OkAt ?? "" }, { "downSince", s.DownSince ?? "" }, { "error", s.Error ?? "" },
+                { "version", s.Version ?? "" }, { "rss", s.Rss }, { "numbers", s.Numbers }, { "linked", s.Linked }, { "max", s.Max } };
         }
 
-        // For the admin page: the bridge's state from the last check, and how many numbers need the owner
+        // For the admin page: the first server's state from the last check (as before), how many numbers need the owner (on either
+        // server), and "second" (the same for the second server, with its address) when there is one
         public static Dictionary<string, object> WatchJson(SqlConnection c)
         {
-            var s = LastSeen(c);
+            var d = SeenJson(LastSeen(c, 1));
             int lost;
             using (var cmd = Db.Cmd(c, "SELECT (SELECT COUNT(*) FROM dbo.Stores WHERE WaStatus=@t) + (SELECT COUNT(*) FROM dbo.WaLines WHERE Status=@t)", "@t", LostText)) lost = (int)cmd.ExecuteScalar();
-            return new Dictionary<string, object> { { "at", s.At ?? "" }, { "okAt", s.OkAt ?? "" }, { "downSince", s.DownSince ?? "" }, { "error", s.Error ?? "" },
-                { "version", s.Version ?? "" }, { "rss", s.Rss }, { "numbers", s.Numbers }, { "linked", s.Linked }, { "lost", lost } };
+            d["lost"] = lost;
+            var u2 = Url2(c);
+            if (u2 != null)
+            {
+                var two = SeenJson(LastSeen(c, 2)); two["url"] = u2; two["ownSecret"] = OwnSecret2(c);
+                using (var cmd = Db.Cmd(c, "SELECT (SELECT COUNT(*) FROM dbo.Stores WHERE WaInstance LIKE @p) + (SELECT COUNT(*) FROM dbo.WaLines WHERE Instance LIKE @p)", "@p", SecondPrefix + "%"))
+                    two["stores"] = (int)cmd.ExecuteScalar();
+                d["second"] = two;
+            }
+            return d;
         }
 
-        // a lane of Jobs: every 3 minutes, the bridge's health and each number's state
+        // a lane of Jobs: every 3 minutes, each server's health and each number's state (a server that doesn't answer: its numbers
+        // are left as they are, the other's are still looked at)
         public static async Task Watch(CancellationToken ct)
         {
-            string token, url, secret;
+            string token;
             using (var c = Db.Open())
             {
                 if (!On(c)) return;
                 token = Token(c);
             }
-            if (token == null || !Unpack(token, out url, out secret)) return;
+            var servers = Servers(token);
+            if (servers.Count == 0) return;
             int every; if (!int.TryParse(Web.Setting("WaWatchEverySec"), out every) || every < 1) every = 170;   // the setting: tests only
             if (!Web.Allow("wa-bridge-watch", 1, TimeSpan.FromSeconds(every))) return;
-            JsonElement health = default(JsonElement); List<Wapilot.Instance> list = null; string err = null;
+            var list = new List<Wapilot.Instance>(); bool any = false;
+            foreach (var sv in servers) { var got = await Look(sv); if (got != null) { list.AddRange(got); any = true; } }
+            if (!any) return;
             var idle = new List<KeyValuePair<int, string>>();
-            try
-            {
-                health = await Call(url, secret, HttpMethod.Get, "health", null, null, 10);
-                if (WaJson.S(health, "version") == null) err = "السيرفر رد، بس المفتاح مش هو نفس المفتاح اللي عليه";
-                else list = await Instances(token);
-            }
-            catch (WaException ex) { err = ex.Status == 0 ? "مش بيرد" : "رد بخطأ " + ex.Status; }
             using (var c = Db.Open())
             {
-                var seen = LastSeen(c); var now = DateTime.UtcNow;
-                seen.At = now.ToString("o");
-                if (list == null)
-                {
-                    seen.Error = err;
-                    if (string.IsNullOrEmpty(seen.DownSince)) seen.DownSince = now.ToString("o");
-                    Keep(c, seen);
-                    return;
-                }
-                // back after being down: the admin hears for how long (the alert itself goes out on WhatsApp, through the bridge)
-                if (!string.IsNullOrEmpty(seen.DownSince))
-                {
-                    DateTime since;
-                    if (DateTime.TryParse(seen.DownSince, null, DateTimeStyles.RoundtripKind, out since) && now - since > TimeSpan.FromMinutes(5))
-                    {
-                        var mins = (int)Math.Round((now - since).TotalMinutes);
-                        System.Web.Hosting.HostingEnvironment.QueueBackgroundWorkItem(async t2 => { try { await ToAdmin("✅ *سيرفر الواتساب رجع يشتغل* بعد ما كان واقف حوالي " + mins + " دقيقة. الرسايل اللي وصلت وهو واقف وصلت متأخر أو ماوصلتش.", "sb-wa-back-" + now.Ticks); } catch (Exception ex) { Log.Error(ex); } });
-                    }
-                    seen.DownSince = null;
-                }
-                seen.OkAt = now.ToString("o"); seen.Error = null; seen.Version = WaJson.S(health, "version");
-                var mem = WaJson.O(health, "memoryMb"); int rss; if (mem.HasValue && int.TryParse(WaJson.S(mem.Value, "rss") ?? "", out rss)) seen.Rss = rss;
-                seen.Numbers = list.Count; seen.Linked = list.Count(i => WaAccount.Linked((i.Status ?? "").ToUpperInvariant()));
                 foreach (var i in list) try { Apply(c, i.Id, i.Status, i.Number); } catch (Exception ex) { Log.Error(ex); }
-                Keep(c, seen);
                 // A number a store took for its QR that no phone linked in 45 minutes goes back: the server holds few, and pressing «اربط»
                 // makes a new one. Sellybot's own store keeps its own.
                 var open = new HashSet<string>(list.Where(i => !WaAccount.Linked((i.Status ?? "").ToUpperInvariant())).Select(i => i.Id));
@@ -544,6 +631,49 @@ namespace RiwaqChat
                 }
                 catch (Exception ex) { Log.Error(ex); }
             }
+        }
+
+        // one server: its health and numbers, kept for the admin page (WaBridgeSeen / WaBridgeSeen2). null = it didn't answer
+        static async Task<List<Wapilot.Instance>> Look(Server sv)
+        {
+            JsonElement health = default(JsonElement); List<Wapilot.Instance> list = null; string err = null;
+            try
+            {
+                health = await Call(sv.Url, sv.Secret, HttpMethod.Get, "health", null, null, 10);
+                if (WaJson.S(health, "version") == null) err = "السيرفر رد، بس المفتاح مش هو نفس المفتاح اللي عليه";
+                else list = await InstancesOn(sv);
+            }
+            catch (WaException ex) { err = ex.Status == 0 ? "مش بيرد" : "رد بخطأ " + ex.Status; }
+            using (var c = Db.Open())
+            {
+                var seen = LastSeen(c, sv.N); var now = DateTime.UtcNow;
+                seen.At = now.ToString("o");
+                if (list == null)
+                {
+                    seen.Error = err;
+                    if (string.IsNullOrEmpty(seen.DownSince)) seen.DownSince = now.ToString("o");
+                    Keep(c, seen, sv.N);
+                    return null;
+                }
+                // back after being down: the admin hears for how long (the alert itself goes out on WhatsApp, through the bridge)
+                if (!string.IsNullOrEmpty(seen.DownSince))
+                {
+                    DateTime since;
+                    if (DateTime.TryParse(seen.DownSince, null, DateTimeStyles.RoundtripKind, out since) && now - since > TimeSpan.FromMinutes(5))
+                    {
+                        var mins = (int)Math.Round((now - since).TotalMinutes);
+                        var who = sv.N == 1 ? "سيرفر الواتساب" : "سيرفر الواتساب التاني (" + sv.Url.Replace("https://", "") + ")";
+                        System.Web.Hosting.HostingEnvironment.QueueBackgroundWorkItem(async t2 => { try { await ToAdmin("✅ *" + who + " رجع يشتغل* بعد ما كان واقف حوالي " + mins + " دقيقة. الرسايل اللي وصلت وهو واقف وصلت متأخر أو ماوصلتش.", "sb-wa-back-" + sv.N + "-" + now.Ticks); } catch (Exception ex) { Log.Error(ex); } });
+                    }
+                    seen.DownSince = null;
+                }
+                seen.OkAt = now.ToString("o"); seen.Error = null; seen.Version = WaJson.S(health, "version");
+                var mem = WaJson.O(health, "memoryMb"); int rss; if (mem.HasValue && int.TryParse(WaJson.S(mem.Value, "rss") ?? "", out rss)) seen.Rss = rss;
+                int max; if (int.TryParse(WaJson.S(health, "maxInstances") ?? "", out max)) seen.Max = max;
+                seen.Numbers = list.Count; seen.Linked = list.Count(i => WaAccount.Linked((i.Status ?? "").ToUpperInvariant()));
+                Keep(c, seen, sv.N);
+            }
+            return list;
         }
 
         // ---------- «جرّب الاتصال» (admin): three steps, each said plainly ----------

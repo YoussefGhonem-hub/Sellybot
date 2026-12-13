@@ -87,7 +87,8 @@ To read the secret on the server (to paste it once): `sudo grep ^BRIDGE_SECRET= 
 | `PUBLIC_URL` | `https://wa.sellybot.online` (the signed links to pictures customers send) |
 | `DATA_DIR` | `/var/lib/wa-bridge` |
 | `HOST` / `PORT` | `127.0.0.1` / `3100` (never open the Node port to the internet; Caddy is in front) |
-| `MAX_INSTANCES` | how many numbers this server takes (15 on the 1 GB machine, see §7) |
+| `MAX_INSTANCES` | how many numbers this server takes (15 on the 1 GB machine, see §7; 60 on wa2, §14) |
+| `HEAP_MB` / `RSS_RESTART_MB` | the Node heap and the size pm2 restarts it at (`ecosystem.config.cjs`; default 512 / 700 for the 1 GB machine; wa2: 3072 / 4096). A changed value needs `sudo -u wabridge -H pm2 delete wa-bridge` then `sudo wa-bridge-update` |
 | optional | `SEND_PER_MINUTE` (20), `SEND_PER_HOUR` (400), `SEND_GAP_MIN_MS` (1200), `SEND_GAP_MAX_MS` (3500), `SEND_MAX_QUEUE` (300), `BAILEYS_LOG` (error), `LOG_LEVEL` (info) |
 | voice notes (§13) | `STT_CLI` (`/opt/whisper/whisper-cli`), `STT_MODEL` (`/opt/whisper/models/ggml-small-q5_1.bin`), `STT_FAST_MODEL` (`/opt/whisper/models/ggml-base-q5_1.bin`); optional `STT_FAST_AFTER` (12 s), `STT_TRIM` (1), `STT_THREADS` (2), `STT_BEAM` (1), `STT_MAX_SECONDS` (120), `STT_MAX_QUEUE` (4), `STT_TIMEOUT_MS` (180000), `STT_LANG` (ar), `STT_VAD_MODEL`, `STT_FFMPEG` (ffmpeg). Empty `STT_CLI` = off |
 
@@ -281,3 +282,27 @@ sudo -u wabridge -H pm2 reload wa-bridge
 
 Turn it off: empty `STT_CLI` in `.env`, `pm2 reload wa-bridge`. `/health` (with the secret) shows `stt: { on, queue, done,
 failed, busy, lastMs, speed }` (speed = seconds of work per second of voice).
+
+## 14. The second server: wa2.sellybot.online (since 2026-12-13)
+
+The user chose to run two servers side by side instead of moving («عايز استخدم الاتنين مش انقل»). The first one (above) keeps
+its numbers; Sellybot (`WaBridge.cs`) knows both:
+
+| | first | second |
+|---|---|---|
+| Machine | `wa-bridge`, E2.1.Micro, 1 GB, x86 | `wa-bridge-arm`, `VM.Standard.A1.Flex` 2 OCPU / 12 GB, Arm (the whole Always Free A1 share: 1,500 OCPU h + 9,000 GB h a month) |
+| Address | `wa.sellybot.online` → 84.235.245.88 | `wa2.sellybot.online` → 193.123.67.222 (ephemeral, §9), Cloudflare **DNS only** |
+| `.env` | as §4 | the same secret (copied, never printed), `PUBLIC_URL=https://wa2.sellybot.online`, `MAX_INSTANCES=60`, `HEAP_MB=3072`, `RSS_RESTART_MB=4096`, `STT_*` |
+| Number ids | `wa` + 10 hex (made by the bridge) | `w2` + 10 hex (made by Sellybot, `Create`) |
+
+- **Admin «سيرفر الواتساب» → «السيرفر والأسعار» → «السيرفر التاني»**: the address, and a secret only if it differs from the first
+  one's (AppSettings `WaBridgeUrl2`, `WaBridgeSecret2`). An empty address takes it out, refused while a store holds a `w2` number.
+- **A new number** goes to the server with the most free places (`MAX_INSTANCES` minus its numbers, from `/health`); one that is
+  full or doesn't answer is tried last. Every call about a number goes to the server that holds it (by its id).
+- **Watch** looks at both every 3 minutes (`WaBridgeSeen`, `WaBridgeSeen2`); the admin bar names the one that doesn't answer; the
+  other keeps working. The webhook takes either secret.
+- **Voice notes** go to the second server (2 Arm cores; Whisper is much faster there). A voice note kept on the first one is
+  downloaded by Sellybot and sent over.
+- Set up like §2 (`DOMAIN=<ip> server-setup.sh` first, so Caddy asked for no certificate before the DNS name existed; then the
+  Caddyfile's site became `wa2.sellybot.online` and Caddy got its own certificate) + Whisper as §13, built for arm64.
+- Tests: `D:\sellystore-work\reg2\t12b.mjs` (two bridges on a pretend WhatsApp, 42 checks) next to `t12.mjs` (one, 61).

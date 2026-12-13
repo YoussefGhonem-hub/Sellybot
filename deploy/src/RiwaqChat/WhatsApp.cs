@@ -1702,6 +1702,42 @@ ELSE
                         Web.Json(res, 200, d);
                         return;
                     }
+                    // the second server (WaBridge.cs, 2026-12-13): its address, and a secret only when it isn't the first one's. An empty
+                    // address takes it out, unless stores still hold numbers on it
+                    if (action == "bridge2")
+                    {
+                        string raw = (Web.Str(b, "url", 300) ?? "").Trim(), secret = (Web.Str(b, "secret", 300) ?? "").Trim();
+                        if (raw.Length == 0)
+                        {
+                            int on;
+                            using (var cmd = Db.Cmd(c, "SELECT (SELECT COUNT(*) FROM dbo.Stores WHERE WaInstance LIKE @p) + (SELECT COUNT(*) FROM dbo.WaLines WHERE Instance LIKE @p)", "@p", WaBridge.SecondPrefix + "%")) on = (int)cmd.ExecuteScalar();
+                            if (on > 0) { Web.Error(res, 400, "in_use", "فيه " + on + " رقم مع متاجر على السيرفر التاني. فكّهم الأول، وبعدين تقدر تشيله."); return; }
+                            Billing.Set(c, "WaBridgeUrl2", ""); Billing.Set(c, "WaBridgeSecret2", "");
+                            Web.Json(res, 200, await State(c, req));
+                            return;
+                        }
+                        var url = WaBridge.CleanUrl(raw);
+                        if (url == null) { Web.Error(res, 400, "bad_url", "العنوان مش مظبوط. اكتبه كده: https://wa2.sellybot.online"); return; }
+                        if (string.Equals(url, WaBridge.Url(c), StringComparison.OrdinalIgnoreCase)) { Web.Error(res, 400, "same_url", "ده نفس عنوان السيرفر الأول. اكتب عنوان السيرفر التاني."); return; }
+                        var first = WaBridge.Secret(c);
+                        if (first == null) { Web.Error(res, 400, "no_secret", "احفظ عنوان السيرفر الأول ومفتاحه الأول."); return; }
+                        if (secret.Length > 0 && !WaBridge.GoodSecret(secret)) { Web.Error(res, 400, "bad_secret", "المفتاح مش مظبوط: لازم يكون من 32 حرف أو أكتر (حروف إنجليزي وأرقام و - و _)، من غير مسافات."); return; }
+                        Billing.Set(c, "WaBridgeUrl2", url);
+                        if (secret.Length > 0) Billing.Set(c, "WaBridgeSecret2", secret == first ? "" : Secrets.Protect(secret));   // the first one's again = none of its own
+                        var d = await State(c, req);
+                        d["test2"] = await WaBridge.Test(url, WaBridge.Secret2(c));
+                        Web.Json(res, 200, d);
+                        return;
+                    }
+                    if (action == "bridge2-test")
+                    {
+                        string u2 = WaBridge.Url2(c), s2 = WaBridge.Secret2(c);
+                        if (u2 == null || s2 == null) { Web.Error(res, 400, "no_second", "احفظ عنوان السيرفر التاني الأول."); return; }
+                        var d = await State(c, req);
+                        d["test2"] = await WaBridge.Test(u2, s2);
+                        Web.Json(res, 200, d);
+                        return;
+                    }
                     if (action == "token")
                     {
                         string token = (Web.Str(b, "token", 600) ?? "").Trim();
@@ -1914,7 +1950,8 @@ ELSE
                     byInstance[(string)r["Instance"]] = ln;
                 }
             foreach (var st in stores) { int k; lineCount.TryGetValue((int)st["id"], out k); st["extra"] = k; }
-            if (bridge) d["bridge"] = new Dictionary<string, object> { { "url", WaBridge.Url(c) }, { "secretSet", token != null }, { "watch", WaBridge.WatchJson(c) } };
+            if (bridge) d["bridge"] = new Dictionary<string, object> { { "url", WaBridge.Url(c) }, { "secretSet", token != null }, { "watch", WaBridge.WatchJson(c) },
+                { "url2", WaBridge.Url2(c) ?? "" }, { "ownSecret2", WaBridge.OwnSecret2(c) } };   // the second server (its state: watch.second)
             using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.WaUnlinks")) d["unlinks"] = (int)cmd.ExecuteScalar();   // «📜 سجل الفك»'s tab
             if (token == null) return d;
             if (!bridge) d["webhookUrl"] = WaAccount.PlatformHookUrl(req, c);
@@ -1933,11 +1970,15 @@ ELSE
             try
             {
                 var reserved = WaAccount.Reserved(c);
-                var all = (await Wapilot.Instances(token)).Select(i =>
+                // two servers: one that doesn't answer is named in "warn", the other's numbers still show
+                List<Wapilot.Instance> got;
+                if (WaBridge.Is(token)) { var soft = await WaBridge.InstancesSoft(token); got = soft.Numbers; if (soft.Error != null) d["warn"] = soft.Error; }
+                else got = await Wapilot.Instances(token);
+                var all = got.Select(i =>
                 {
                     Dictionary<string, object> st; byInstance.TryGetValue(i.Id, out st);
                     return new Dictionary<string, object> {
-                        { "id", i.Id }, { "name", i.Name }, { "status", i.Status ?? "" }, { "number", i.Number ?? "" },
+                        { "id", i.Id }, { "name", i.Name }, { "status", i.Status ?? "" }, { "number", i.Number ?? "" }, { "server", WaBridge.OnSecond(i.Id) ? 2 : 1 },
                         { "linked", WaAccount.Linked((i.Status ?? "").ToUpperInvariant()) }, { "reserved", reserved.Contains(i.Id) },
                         { "storeId", st == null ? (object)null : st["id"] }, { "store", st == null ? "" : st["name"] },
                         { "line", st != null && st.ContainsKey("line") ? st["line"] : null },   // one of the store's extra numbers (WaLines.cs)

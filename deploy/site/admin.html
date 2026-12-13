@@ -1172,6 +1172,26 @@
               </div>
             </div>
           </div>
+          <!-- the second server (WaBridge.cs Url2, 2026-12-13): a new number goes to the server with the most room, every number stays on its own -->
+          <div class="grid2b" style="margin-top:16px">
+            <form class="card anim" id="wb2Form" autocomplete="off">
+              <h3>السيرفر التاني</h3>
+              <p class="sub">سيرفر واتساب تاني شغال جنب الأول. كل رقم جديد بيروح للسيرفر اللي فيه مكان أكتر، وكل رقم بيفضل على السيرفر اللي اتعمل عليه.</p>
+              <label for="wb2Url">عنوان السيرفر التاني</label>
+              <input type="text" id="wb2Url" class="ltr" inputmode="url" placeholder="https://wa2.sellybot.online" spellcheck="false">
+              <label for="wb2Secret" style="margin-top:12px">مفتاحه، لو مختلف عن مفتاح السيرفر الأول</label>
+              <input type="password" id="wb2Secret" class="ltr" autocomplete="new-password" placeholder="سيبه فاضي لو نفس المفتاح" spellcheck="false">
+              <div class="hint" style="margin-top:4px">عشان تشيل السيرفر التاني: امسح العنوان ودوس «حفظ». مينفعش طول ما فيه أرقام متاجر عليه.</div>
+              <div class="msg" id="wb2Msg"></div>
+              <div class="row" style="margin-top:12px"><button class="btn" id="wb2Save">حفظ</button><button class="btn ghost" type="button" id="wb2Test">🔌 جرّب الاتصال</button></div>
+              <div class="wb-test" id="wb2Result" hidden></div>
+            </form>
+            <div class="card anim" style="animation-delay:.1s">
+              <h3>حالة السيرفر التاني</h3>
+              <p class="sub">بيتكشف عليه كل 3 دقايق زي الأول.</p>
+              <div class="calc" id="wb2Health" style="margin-top:8px"></div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -2267,13 +2287,15 @@
   // the bar on top of every page: the server down, or numbers waiting for their owner to scan again
   function wbWarn(w) {
     var t = "";
-    if (w && w.downSince) t = "<b>سيرفر الواتساب مش بيرد " + esc(ago(w.downSince)) + ".</b> رسايل الواتساب مش بتوصل ومش بتطلع لحد ما يرجع.";
+    var two = w && w.second && w.second.downSince ? w.second : null;   // the second server (WaBridge.cs)
+    if (w && w.downSince) t = "<b>سيرفر الواتساب" + (w.second ? " الأول" : "") + " مش بيرد " + esc(ago(w.downSince)) + ".</b> رسايل الواتساب" + (w.second ? " على الأرقام اللي عليه" : "") + " مش بتوصل ومش بتطلع لحد ما يرجع.";
+    else if (two) t = "<b>سيرفر الواتساب التاني مش بيرد " + esc(ago(two.downSince)) + ".</b> رسايل الواتساب على الأرقام اللي عليه مش بتوصل ومش بتطلع لحد ما يرجع.";
     else if (w && w.lost) t = "<b>" + fmt(w.lost) + " رقم واتساب اتفصل من الموبايل.</b> أصحاب المتاجر شايفين تنبيه يربطوه تاني بالـ QR.";
     $("wbWarn").hidden = !t; $("wbWarnT").innerHTML = t;
-    $("waCount").textContent = fmt((w && w.downSince ? 1 : 0) + ((w && w.lost) || 0)); $("waCount").hidden = !(w && (w.downSince || w.lost));
+    $("waCount").textContent = fmt((w && w.downSince ? 1 : 0) + (two ? 1 : 0) + ((w && w.lost) || 0)); $("waCount").hidden = !(w && (w.downSince || two || w.lost));
   }
-  function wbTestBox(t) {
-    var box = $("wbResult");
+  function wbTestBox(t, id) {
+    var box = $(id || "wbResult");
     if (!t) { box.hidden = true; box.innerHTML = ""; return; }
     box.hidden = false;
     box.innerHTML = '<div class="sum ' + (t.ok ? "ok" : "err") + '">' + (t.ok ? "✅ كله تمام: السيرفر شغال، والمفتاح صح، ورسايل الواتساب بتوصل لسيلّي." : "⚠️ فيه مشكلة في الاتصال، التفاصيل تحت.") + '</div>' +
@@ -2295,17 +2317,28 @@
     $("wbHealth").innerHTML = !b.secretSet ? row("الحالة", "مستني المفتاح") : !w.at ? row("الحالة", "لسه ماتكشفش عليه (خلال 3 دقايق)") :
       row("الحالة", w.downSince ? "مش بيرد " + esc(ago(w.downSince)) + (w.error ? " (" + esc(w.error) + ")" : "") : "شغال ✓", w.downSince ? "bad" : "good") +
       row("آخر كشف", esc(wbAgo(w.at))) + (w.okAt && w.downSince ? row("آخر مرة كان شغال", esc(wbAgo(w.okAt))) : "") +
-      row("الأرقام", fmt(w.numbers || 0) + " (مربوط منهم " + fmt(w.linked || 0) + ")" + (w.lost ? '، <small>' + fmt(w.lost) + ' اتفصل</small>' : ""), w.lost ? "bad" : "") +
+      row("الأرقام", fmt(w.numbers || 0) + (w.max ? " من " + fmt(w.max) : "") + " (مربوط منهم " + fmt(w.linked || 0) + ")" + (w.lost ? '، <small>' + fmt(w.lost) + ' اتفصل</small>' : ""), w.lost ? "bad" : "") +
       (w.rss ? row("الرام", fmt(w.rss) + " ميجا") : "") + (w.version ? row("النسخة", esc(w.version)) : "");
+    // the second server (WaBridge.cs): its address, «جرّب الاتصال», and what the last check saw
+    var two = w.second || null;
+    if (document.activeElement !== $("wb2Url")) $("wb2Url").value = b.url2 || "";
+    $("wb2Test").disabled = !b.url2 || !b.secretSet;
+    if (d.test2) wbTestBox(d.test2, "wb2Result");
+    $("wb2Health").innerHTML = !b.url2 ? row("الحالة", "مفيش سيرفر تاني") : !two || !two.at ? row("الحالة", "لسه ماتكشفش عليه (خلال 3 دقايق)") :
+      row("الحالة", two.downSince ? "مش بيرد " + esc(ago(two.downSince)) + (two.error ? " (" + esc(two.error) + ")" : "") : "شغال ✓", two.downSince ? "bad" : "good") +
+      row("آخر كشف", esc(wbAgo(two.at))) + (two.okAt && two.downSince ? row("آخر مرة كان شغال", esc(wbAgo(two.okAt))) : "") +
+      row("الأرقام", fmt(two.numbers || 0) + (two.max ? " من " + fmt(two.max) : "") + " (مربوط منهم " + fmt(two.linked || 0) + ")") +
+      (two.rss ? row("الرام", fmt(two.rss) + " ميجا") : "") + (two.version ? row("النسخة", esc(two.version)) : "") +
+      row("المفتاح", two.ownSecret ? "مفتاح خاص بيه (متشفّر)" : "نفس مفتاح السيرفر الأول");
     wbWarn(w);
     if (document.activeElement !== $("waPrice")) $("waPrice").value = d.price || "";
     if (document.activeElement !== $("waMulti")) $("waMulti").value = d.multiPrice || "";
     // stores still waiting for a number (the server was full when they asked): their ticket
     var waiting = d.waiting || [];
-    $("waWaiting").innerHTML = waiting.length ? '<div class="card anim" style="margin-bottom:14px"><h3>متاجر مستنية رقم</h3><div class="list">' + waiting.map(function (x) {
+    $("waWaiting").innerHTML = (d.warn ? '<div class="card anim" style="margin-bottom:14px"><b>⚠️ ' + esc(d.warn) + '</b><div class="hint">أرقام السيرفر ده مش ظاهرة في الجدول لحد ما يرد.</div></div>' : '') + (waiting.length ? '<div class="card anim" style="margin-bottom:14px"><h3>متاجر مستنية رقم</h3><div class="list">' + waiting.map(function (x) {
       return '<div class="row" style="gap:8px"><b>' + esc(x.store) + '</b>' + (x.extra ? '<span class="pill brand">رقم إضافي</span>' : '') + '<span class="hint">' + ago(x.at) + '</span><span class="space"></span>' +
         '<button class="btn ghost sm" data-tk="' + x.ticketId + '">التذكرة</button></div>';
-    }).join("") + '</div><p class="hint">السيرفر كان مليان لما طلبوا. لما يبقى فيه مكان، صاحب المتجر يدوس «جرّب تاني» في لوحته وهياخد رقم على طول.</p></div>' : '';
+    }).join("") + '</div><p class="hint">السيرفر كان مليان لما طلبوا. لما يبقى فيه مكان، صاحب المتجر يدوس «جرّب تاني» في لوحته وهياخد رقم على طول.</p></div>' : '');
     $("waWaiting").querySelectorAll("[data-tk]").forEach(function (x) { x.onclick = function () { state.tkFilter = "all"; go("support"); }; });
     var stores = d.stores || [];
     // 1 «يوم»، 2 «يومين»، 3-10 «٣ أيام»، more «١٥ يوم»
@@ -2322,7 +2355,7 @@
       : !list.length && d.all ? '<tr><td colspan="5"><div class="empty"><span class="e-ic">🔍</span>مفيش أرقام ' + (($("waQ").value || "").trim() ? "بالاسم أو الرقم ده" : "من النوع ده") + '</div></td></tr>'
       : !list.length ? '<tr><td colspan="5"><div class="empty"><span class="e-ic">📱</span>مفيش أرقام على السيرفر لسه. أول ما صاحب متجر يدوس «اربط واتساب المتجر» هيظهر هنا.</div></td></tr>'
       : list.map(function (i, n) {
-        return '<tr style="animation-delay:' + Math.min(n * 0.03, 0.4) + 's"><td class="full"><b>' + esc(i.store || "رقم فاضي") + '</b><div class="hint ltr" style="text-align:right">' + esc(i.id) + '</div></td>' +
+        return '<tr style="animation-delay:' + Math.min(n * 0.03, 0.4) + 's"><td class="full"><b>' + esc(i.store || "رقم فاضي") + '</b><div class="hint ltr" style="text-align:right">' + esc(i.id) + (i.server === 2 ? ' <span class="pill brand">السيرفر التاني</span>' : '') + '</div></td>' +
           '<td class="ltr" data-l="الموبايل المربوط">' + (i.number ? "+" + esc(i.number) : '<span class="hint">—</span>') + '</td>' +
           '<td data-l="الحالة">' + waStatusPill(i) + '</td>' +
           '<td class="full" data-l="المتجر"><select data-as="' + esc(i.id) + '" style="min-width:180px" aria-label="المتجر اللي معاه الرقم ده">' + opts(i.storeId) + '</select>' +
@@ -2626,6 +2659,26 @@
   $("wbTest").onclick = async function () {
     var x = this; busy(x, true); setMsg($("wbMsg"), ""); wbTestBox(null);
     try { renderWa(await waApi("bridge-test", {})); } catch (err) { setMsg($("wbMsg"), err.message); }
+    finally { busy(x, false); }
+  };
+  // the second server: save (an empty address takes it out, after asking) and «جرّب الاتصال»
+  $("wb2Form").onsubmit = async function (e) {
+    e.preventDefault(); setMsg($("wb2Msg"), "");
+    var url = $("wb2Url").value.trim(), secret = $("wb2Secret").value.trim(), had = state.wa && state.wa.bridge && state.wa.bridge.url2;
+    if (!url && !had) { setMsg($("wb2Msg"), "اكتب عنوان السيرفر التاني."); $("wb2Url").focus(); return; }
+    if (!url && !(await sbConfirm("الأرقام الجديدة هتروح كلها للسيرفر الأول تاني.", { title: "تشيل السيرفر التاني؟", ok: "شيله", no: "سيبه", danger: true }))) return;
+    busy($("wb2Save"), true);
+    try {
+      var d = await waApi("bridge2", { url: url, secret: secret });
+      $("wb2Secret").value = ""; if (!url) wbTestBox(null, "wb2Result"); renderWa(d);
+      setMsg($("wb2Msg"), !url ? "✓ اتشال السيرفر التاني." : d.test2 && d.test2.ok ? "✓ اتحفظ، والاتصال شغال." : "اتحفظ. بس الاتصال فيه مشكلة، شوف التفاصيل تحت.", !url || !!(d.test2 && d.test2.ok));
+    }
+    catch (err) { setMsg($("wb2Msg"), err.message); }
+    finally { busy($("wb2Save"), false); }
+  };
+  $("wb2Test").onclick = async function () {
+    var x = this; busy(x, true); setMsg($("wb2Msg"), ""); wbTestBox(null, "wb2Result");
+    try { renderWa(await waApi("bridge2-test", {})); } catch (err) { setMsg($("wb2Msg"), err.message); }
     finally { busy(x, false); }
   };
   $("waPriceSave").onclick = async function () {
