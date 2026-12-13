@@ -3835,7 +3835,7 @@
       </div>
     </div>
     <div data-pfp="chat" role="tabpanel" hidden>
-      <p class="pf-lead">💬 <b>فقاعة شات على متجرك:</b> الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. 3 خطوات: انسخ الكود، حطه في EasyOrders، وضيف لينك متجرك.</p>
+      <p class="pf-lead">💬 <b>فقاعة شات على متجرك:</b> الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. خطوتين: انسخ الكود وحطه في EasyOrders، ولينك متجرك بيتضاف للدومينات لوحده.</p>
       <div id="eoKit"></div>
     </div>
     <div data-pfp="orders" role="tabpanel" hidden>
@@ -4283,10 +4283,10 @@
         <h3>2. حطه في EasyOrders</h3>
         <p class="sub">بياخد دقيقة:</p>
         <ol class="steps">
-          <li><b>افتح «إضافة كود مخصص»</b><span>من لوحة EasyOrders افتح صفحة <b style="display:inline">Add Custom Code</b> (إضافة كود للهيدر)، أو <a href="https://app.easy-orders.net/#/header-code" target="_blank" rel="noopener">افتحها من هنا ↗</a>.</span></li>
-          <li><b>الصق الكود</b><span>الصقه في المربع زي ما هو. هو أصلًا جوه <span class="kbd">&lt;script&gt;</span>، فمش محتاج تزود حاجة.</span></li>
+          <li><b>افتح «اضافة كود للهيد»</b><span>من لوحة EasyOrders: <b style="display:inline">الإعدادات ← اضافة كود للهيد</b> (Add Header Code)، أو <a href="https://app.easy-orders.net/#/header-code" target="_blank" rel="noopener">افتحها من هنا ↗</a>. لو اللينك فتح «الصفحة غير موجودة»، اعمل Refresh (F5)، أو ادخلها من القايمة بنفسك.</span></li>
+          <li><b>الصق الكود</b><span>الصقه في مربع «كود الهيد» زي ما هو. هو أصلًا جوه <span class="kbd">&lt;script&gt;</span>، فمش محتاج تزود حاجة.</span></li>
           <li><b>احفظ</b><span>دوس <b style="display:inline">Save</b>.</span></li>
-          <li><b>ضيف دومين متجرك هنا</b><span>لينك متجرك على EasyOrders، في خانة الدومينات، عشان الشات يقبل يشتغل عليه.</span></li>
+          <li><b>لينك متجرك بيتضاف لوحده</b><span>لو متجرك متربط من تاب «الربط»، أول ما الفقاعة تفتح على لينك متجرك (اللي آخره <bdi dir="ltr">.myeasyorders.com</bdi>) بنضيفه للدومينات لوحدنا. دومينك الخاص (زي <bdi dir="ltr">www.mystore.com</bdi>) اكتبه في «لينك متجرك» في تاب «الربط» ودوس «حدّث دلوقتي». ولو متجرك مش متربط، حط لينكه في خانة الدومينات.</span></li>
           <li><b>جرّب</b><span>افتح متجرك، هتلاقي الفقاعة في الركن. ممكن تاخد دقيقة لحد ما تظهر.</span></li>
         </ol>
         <div class="tip" style="margin:14px 0 0" data-feat="easyorders"><strong><img class="plogo-i" src="logo-easyorders.png" alt=""> الكود بيحط الشات بس</strong><div>عشان المساعد يعرف منتجاتك وأوردراتك ويأكد الطلبات على واتساب، اربط متجرك من تاب <a href="#easyorders" data-pf-go="link">«🔗 الربط»</a>، بضغطة واحدة.</div></div>
@@ -7911,7 +7911,7 @@
     shopify: { name: "Shopify", paste: "الصقه في Shopify", fname: "theme.liquid — before </body>",
       ph: "my-shop.myshopify.com, www.mystore.com", hint: ["حط دومين Shopify بتاعك (اللي آخره ", ".myshopify.com", ") وكمان دومينك الخاص لو عندك. افصل بينهم بفاصلة."] },
     easyorders: { name: "EasyOrders", paste: "الصقه في EasyOrders", fname: "EasyOrders — Add Custom Code",
-      ph: "my-shop.myeasyorders.com, www.mystore.com", hint: ["حط لينك متجرك على EasyOrders (اللي آخره ", ".myeasyorders.com", ") وكمان دومينك الخاص لو مربوط. افصل بينهم بفاصلة."] },
+      ph: "my-shop.myeasyorders.com, www.mystore.com", hint: ["لينك متجرك على EasyOrders (اللي آخره ", ".myeasyorders.com", ") بيتضاف هنا لوحده لو متجرك متربط. دومينك الخاص لو مربوط ضيفه بإيدك، وافصل بينهم بفاصلة."] },
     woocommerce: { name: "WooCommerce", paste: "الصقه في WordPress", fname: "WPCode — Header & Footer → Footer",
       ph: "mystore.com, www.mystore.com", hint: ["حط دومين متجرك، ولو بيفتح بـ ", "www", " ومن غيرها حط الاتنين. افصل بينهم بفاصلة."] },
     site: { name: "", paste: "الصقه في موقعك", fname: "before </body>",

@@ -122,7 +122,7 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
                         EasyOrdersProducts(),
                       ]),
                   ('chat', 'الشات${chatOn('easyorders') ? ' ✓' : ''}', (c) => const [
-                        PfLead('💬 فقاعة شات على متجرك: الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. 3 خطوات: انسخ الكود، حطه في EasyOrders، وضيف لينك متجرك.'),
+                        PfLead('💬 فقاعة شات على متجرك: الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. خطوتين: انسخ الكود وحطه في EasyOrders، ولينك متجرك بيتضاف للدومينات لوحده.'),
                         ChatKit(plat: 'easyorders'),
                       ]),
                   ('orders', 'الطلبات', _orders),

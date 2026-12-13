@@ -466,6 +466,7 @@ namespace RiwaqChat
                     var err = Save(c, storeId, r, FileName(now.EoUrl));
                     if (err != null) SetStatus(c, storeId, true, "⚠️ " + err);
                     else StoreEvents.Stock(c, storeId, "eo", r.Stocks, 3, true);   // «خلص» / «قرّب يخلص»: the app and the dashboard's bell
+                    AddOrigin(c, storeId, now.EoUrl);   // the link, on the link and every 6 hours too (stores linked before AddOrigin get it here)
                 }
             }
             catch (Exception ex)
@@ -662,8 +663,9 @@ namespace RiwaqChat
         }
 
         // The store's link on EasyOrders may open the chat (ChatHandler.Embed wants the exact Origin in AllowedOrigins): added on
-        // «اربط بـ API Key» / «حدّث دلوقتي» when the owner wrote it, with its www / non-www twin for an own domain, to what's there
-        // (as ShopifyApp.AddOrigins on Shopify). Never fails the pull (logged only).
+        // «اربط بـ API Key» / «حدّث دلوقتي» when the owner wrote it, on every background pull (SyncNow), and when the chat first opens on
+        // <name>.myeasyorders.com (LearnOrigin); with its www / non-www twin for an own domain, to what's there (as ShopifyApp.AddOrigins
+        // on Shopify). Never fails the pull (logged only).
         internal static void AddOrigin(SqlConnection c, int storeId, string url)
         {
             try
@@ -679,6 +681,86 @@ namespace RiwaqChat
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AllowedOrigins=@o, DataVersion=DataVersion+1 WHERE Id=@s", "@o", o, "@s", storeId)) cmd.ExecuteNonQuery();
             }
             catch (Exception ex) { Log.Error(ex); }
+        }
+
+        // ---------- the store's own link, learnt the first time the chat opens there ----------
+        // The one-click link never says the store's link (the callback brings the key and EasyOrders' store id only), so a store linked
+        // that way had no EoUrl unless the owner wrote it: the chat refused its pages (origin_not_allowed) and its answers had no product
+        // links. The first time the chat loads on https://<name>.myeasyorders.com we read that page's own store id (EasyOrders writes it
+        // in Next.js' __NEXT_DATA__: props.pageProps.appSettings.id). This store's id = the link goes in AllowedOrigins (AddOrigin) and,
+        // when there's none yet, in EoUrl. Only EasyOrders' own *.myeasyorders.com pages: an own domain could show any id, so the owner
+        // writes that one in «لينك متجرك». A page with two __NEXT_DATA__ is refused (the store's own code can't add a second one with
+        // someone else's id). One look per store and link every 10 minutes, 30 a minute in all.
+        static readonly HttpClient Front = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(8) };
+        static readonly ConcurrentDictionary<string, DateTime> Learnt = new ConcurrentDictionary<string, DateTime>();
+        static readonly Regex SubRx = new Regex(@"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.myeasyorders\.com$", RegexOptions.Compiled);
+
+        internal static async Task<bool> LearnOrigin(string slug, string eoStoreId, string origin)
+        {
+            try
+            {
+                Uri u;
+                if (string.IsNullOrEmpty(eoStoreId) || string.IsNullOrEmpty(origin) || !Uri.TryCreate(origin, UriKind.Absolute, out u)
+                    || u.Scheme != "https" || !u.IsDefaultPort || u.PathAndQuery != "/") return false;
+                string host = u.Host.ToLowerInvariant();
+                if (!SubRx.IsMatch(host)) return false;
+                var now = DateTime.UtcNow; DateTime until;
+                string key = slug + "|" + host;
+                if (Learnt.TryGetValue(key, out until) && until > now) return false;
+                if (Learnt.Count > 5000) Learnt.Clear();
+                Learnt[key] = now.AddMinutes(10);
+                if (!Web.Allow("eo-learn", 30, TimeSpan.FromMinutes(1))) return false;
+                string id = await StorefrontId(host);
+                if (id == null || !string.Equals(id, eoStoreId, StringComparison.OrdinalIgnoreCase)) return false;
+                using (var c = Db.Open())
+                {
+                    var s = Db.StoreBySlug(c, slug);
+                    if (!Connected(s) || !string.Equals(s.EoStoreId, eoStoreId, StringComparison.OrdinalIgnoreCase)) return false;
+                    AddOrigin(c, s.Id, "https://" + host);
+                    if (string.IsNullOrEmpty(s.EoUrl))
+                    {
+                        using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET EoUrl=@u WHERE Id=@s AND (EoUrl IS NULL OR EoUrl='')", "@u", "https://" + host, "@s", s.Id)) cmd.ExecuteNonQuery();
+                        QueueResync(s.Id);   // the chat's product links
+                    }
+                }
+                ChatLook.Forget(slug);
+                return true;
+            }
+            catch (Exception ex) { Log.Error(ex); return false; }
+        }
+
+        static string FrontUrl(string host) { var t = Web.Setting("EasyOrdersTestBase"); return string.IsNullOrEmpty(t) ? "https://" + host + "/" : t.TrimEnd('/') + "/_front/" + host; }
+
+        // the store id in EasyOrders' own page; null when the page isn't a plain 200 with exactly one __NEXT_DATA__
+        static async Task<string> StorefrontId(string host)
+        {
+            using (var r = await Front.GetAsync(FrontUrl(host), HttpCompletionOption.ResponseHeadersRead))
+            {
+                if (r.StatusCode != HttpStatusCode.OK) return null;
+                string html;
+                using (var st = await r.Content.ReadAsStreamAsync())
+                using (var rd = new StreamReader(st, Encoding.UTF8))
+                {
+                    var buf = new char[512 * 1024]; int n = 0, k;
+                    while (n < buf.Length && (k = await rd.ReadAsync(buf, n, buf.Length - n)) > 0) n += k;
+                    html = new string(buf, 0, n);
+                }
+                const string Tag = "<script id=\"__NEXT_DATA__\"";
+                int i = html.IndexOf(Tag, StringComparison.Ordinal);
+                if (i < 0 || html.IndexOf(Tag, i + Tag.Length, StringComparison.Ordinal) >= 0) return null;
+                int a = html.IndexOf('>', i), b = a < 0 ? -1 : html.IndexOf("</script>", a, StringComparison.Ordinal);
+                if (b < 0) return null;
+                using (var doc = JsonDocument.Parse(html.Substring(a + 1, b - a - 1)))
+                {
+                    JsonElement p = doc.RootElement, x;
+                    foreach (var name in new[] { "props", "pageProps", "appSettings" })
+                    {
+                        if (p.ValueKind != JsonValueKind.Object || !p.TryGetProperty(name, out x)) return null;
+                        p = x;
+                    }
+                    return Str(p, "id");
+                }
+            }
         }
 
         public static string NormalizeUrl(string input, out bool bad)

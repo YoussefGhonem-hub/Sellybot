@@ -77,7 +77,11 @@ namespace RiwaqChat
                     var look = ChatLook.Get(slug, Web.Ip(req));
                     if (look == null) { Web.Error(res, 429, "rate_limited"); return; }
                     if (!look.Found && slug != legacySlug) { Web.Error(res, 404, "no_store"); return; }
-                    if (!Embed(req, res, look.Origins)) return;
+                    var allowed = look.Origins;
+                    // the first time the chat loads on an EasyOrders store's own link (<name>.myeasyorders.com): kept when that page is this store's (EasyOrders.LearnOrigin)
+                    if (look.EoStoreId != null && Blocked(req, allowed) && await EasyOrders.LearnOrigin(slug, look.EoStoreId, req.Headers["Origin"]))
+                        allowed = allowed.Concat(new[] { req.Headers["Origin"].TrimEnd('/') }).ToArray();
+                    if (!Embed(req, res, allowed)) return;
                     if (look.Found && look.Status != "active") { Web.Error(res, 403, "store_off"); return; }
                     if (req.HttpMethod == "GET") Web.Json(res, 200, ctx.Items["shop"] == null ? look.Json : ShopBot.Look(ctx, look.Json));   // a store on SellyStore offers its own questions
                     else Web.Error(res, 405, "method");
@@ -517,6 +521,15 @@ namespace RiwaqChat
             };
         }
 
+        // another site's page whose Origin isn't on the store's list: Embed would answer 403
+        static bool Blocked(HttpRequest req, string[] allowed)
+        {
+            string origin = req.Headers["Origin"];
+            if (HttpContext.Current != null && HttpContext.Current.Items["shop"] != null) return false;
+            if (string.IsNullOrEmpty(origin) || SameSite(req, origin)) return false;
+            return !allowed.Contains(origin.TrimEnd('/'), StringComparer.OrdinalIgnoreCase);
+        }
+
         static bool SameSite(HttpRequest req, string origin)
         {
             Uri o;
@@ -551,7 +564,7 @@ namespace RiwaqChat
     // other changes (the plan, a pause by the admin) show within the minute. The real chat (POST) always reads the store fresh.
     public static class ChatLook
     {
-        public class Entry { public bool Found; public string Status; public string[] Origins; public Dictionary<string, object> Json; public DateTime Until; }
+        public class Entry { public bool Found; public string Status, EoStoreId; public string[] Origins; public Dictionary<string, object> Json; public DateTime Until; }
 
         static readonly ConcurrentDictionary<string, Entry> Cache = new ConcurrentDictionary<string, Entry>();
         static readonly TimeSpan Keep = TimeSpan.FromMinutes(1);
@@ -591,6 +604,7 @@ namespace RiwaqChat
             {
                 Found = store != null,
                 Status = store == null ? null : store.Status,
+                EoStoreId = EasyOrders.Connected(store) && !string.IsNullOrEmpty(store.EoStoreId) ? store.EoStoreId : null,   // its own link may be learnt (EasyOrders.LearnOrigin)
                 Origins = store == null || store.AllowedOrigins == null ? new string[0] : store.AllowedOrigins.Split(','),
                 Json = ChatHandler.LookJson(store),
             };
