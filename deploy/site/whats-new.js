@@ -13,6 +13,15 @@
 // - After loading, the entries this browser hasn't seen yet open once in the "الجديد في Sellybot" window.
 window.SB_NEWS = [
   {
+    id: "2026-12-13-woo-domain", date: "2026-12-13", icon: "🔗",
+    title: "فقاعة الشات على متجر WooCommerce من غير ما تكتب الدومين",
+    text: "لو ربطت متجرك على WooCommerce، لينك متجرك (هو واللي بـ www) بيتضاف لدومينات الشات لوحده أول ما الربط يخلص، فالفقاعة تشتغل على متجرك على طول بعد ما تحط الكود.",
+    items: ["لو متجرك بيفتح كمان على دومين تاني، ضيفه بإيدك في خانة الدومينات",
+            "خطوات حط الكود في WordPress بقت بنفس الأسامي اللي عندك: «إضافات» ← «إضافة إضافة» ← WPCode ← «التثبيت الآن» ← «تفعيل»",
+            "بعد ما توافق في WooCommerce، الصفحة بتقولك إن الـ Webhooks بتتعمل لحد ما تخلص، بدل رسالة المشكلة"],
+    link: { tab: "woocommerce", label: "افتح صفحة WooCommerce" }, feature: "woocommerce"
+  },
+  {
     id: "2026-12-13-eo-domain", date: "2026-12-13", icon: "🔗",
     title: "فقاعة الشات على متجر EasyOrders من غير ما تكتب الدومين",
     text: "لو متجرك على EasyOrders متربط، أول ما الفقاعة تفتح على لينك متجرك (اللي آخره .myeasyorders.com) بنضيفه للدومينات لوحدنا، بعد ما نتأكد إن الصفحة بتاعة متجرك.",

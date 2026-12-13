@@ -665,7 +665,8 @@ namespace RiwaqChat
         // The store's link on EasyOrders may open the chat (ChatHandler.Embed wants the exact Origin in AllowedOrigins): added on
         // «اربط بـ API Key» / «حدّث دلوقتي» when the owner wrote it, on every background pull (SyncNow), and when the chat first opens on
         // <name>.myeasyorders.com (LearnOrigin); with its www / non-www twin for an own domain, to what's there (as ShopifyApp.AddOrigins
-        // on Shopify). Never fails the pull (logged only).
+        // on Shopify). WooCommerce uses it too: its link, once a pull with the store's key has worked there. Never fails the pull (logged
+        // only). The chat's kept look (ChatLook, a minute) is dropped, so the bubble opens there at once.
         internal static void AddOrigin(SqlConnection c, int storeId, string url)
         {
             try
@@ -679,6 +680,7 @@ namespace RiwaqChat
                 var o = StoreHandler.NormalizeOrigins(string.Join(",", (s.AllowedOrigins ?? "").Split(',').Concat(add).Where(x => x.Trim().Length > 0)));
                 if (o == null || o == (s.AllowedOrigins ?? "")) return;
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AllowedOrigins=@o, DataVersion=DataVersion+1 WHERE Id=@s", "@o", o, "@s", storeId)) cmd.ExecuteNonQuery();
+                ChatLook.Forget(s.Slug);
             }
             catch (Exception ex) { Log.Error(ex); }
         }

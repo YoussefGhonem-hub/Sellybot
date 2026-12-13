@@ -248,12 +248,15 @@ class _MWooCommerceScreenState extends State<MWooCommerceScreen> {
       ),
       if (info.isNotEmpty) Text(info, style: TextStyle(color: s.muted, fontSize: 13, height: 1.5)),
       Text(
-          !wc.b('hooks')
-              ? '⚠️ الـ Webhooks مش معمولة على متجرك، فالطلبات الجديدة مش هتوصلنا. دوس «🔄 حدّث دلوقتي» ونحاول نعملها تاني.'
-              : hookAt.isNotEmpty
-                  ? '✅ WooCommerce بتبعتلنا الطلبات والتغييرات · آخر حاجة وصلت ${ago(hookAt)}'
-                  : '✅ الـ Webhooks معمولة على متجرك. أول طلب جديد هيوصلنا لوحده.',
-          style: TextStyle(color: wc.b('hooks') ? s.muted : s.warn, fontSize: 13, height: 1.5)),
+          !wc.b('hooks') && busy
+              // right after «Approve» the webhooks are still being made (in the background, before the products)
+              ? '⏳ بنعمل الـ Webhooks على متجرك، عشان الطلبات الجديدة توصلنا لوحدها.'
+              : !wc.b('hooks')
+                  ? '⚠️ الـ Webhooks مش معمولة على متجرك، فالطلبات الجديدة مش هتوصلنا. دوس «🔄 حدّث دلوقتي» ونحاول نعملها تاني.'
+                  : hookAt.isNotEmpty
+                      ? '✅ WooCommerce بتبعتلنا الطلبات والتغييرات · آخر حاجة وصلت ${ago(hookAt)}'
+                      : '✅ الـ Webhooks معمولة على متجرك. أول طلب جديد هيوصلنا لوحده.',
+          style: TextStyle(color: wc.b('hooks') || busy ? s.muted : s.warn, fontSize: 13, height: 1.5)),
       Wrap(spacing: 8, runSpacing: 8, children: [
         BusyButton('🔄 حدّث دلوقتي', onPressed: () async {
           _say('⏳ بنحدّث…', true);

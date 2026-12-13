@@ -629,6 +629,9 @@ namespace RiwaqChat
                     var err = Save(c, storeId, r, FileName(now.WooUrl));
                     if (err != null) SetStatus(c, storeId, true, "⚠️ " + err);
                     else StoreEvents.Stock(c, storeId, Src, r.Stocks, 3, true);
+                    // the chat bubble may open on the store itself: its link (and the www twin) in the domains, now that its key has
+                    // worked there. The one-click link, every 6 hours, and stores linked before this get it here.
+                    if (k.Url == now.WooUrl) EasyOrders.AddOrigin(c, storeId, now.WooUrl);
                 }
             }
             catch (Exception ex)
@@ -1165,6 +1168,7 @@ namespace RiwaqChat
                                     "@k", Secrets.Protect(k.Key), "@x", Secrets.Protect(k.Secret), "@u", k.Url, "@r", WooCommerce.RestValue(k), "@s", s.Id)) cmd.ExecuteNonQuery();
                             var saveErr = WooCommerce.Save(c, s.Id, r, WooCommerce.FileName(k.Url));
                             if (saveErr != null) { Web.Error(res, 400, "too_much", saveErr); return; }
+                            EasyOrders.AddOrigin(c, s.Id, k.Url);   // the chat bubble may open on the store itself (its key worked there)
                             // our webhooks (new orders, status changes, product changes): made now, so a problem shows on this answer
                             string hookErr = null;
                             if (action == "connect" || string.IsNullOrEmpty(s.WooHookIds))
