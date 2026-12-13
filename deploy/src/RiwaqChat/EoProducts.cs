@@ -136,19 +136,21 @@ namespace RiwaqChat
             return it;
         }
 
-        // the card's picture: thumb, else the first of images (a string, or {url} / {src}), as ShopMove reads them
+        // the card's picture: thumb, else the first of images (a string, or {url} / {src}), as ShopMove reads them; a bare path
+        // ("/demo/p2.jpg" on a new store's sample products) made whole the storefront's way (EasyOrders.ImageUrl)
         static string Pic(JsonElement p)
         {
-            string t = EasyOrders.Str(p, "thumb");
-            if (IsWeb(t)) return t.Trim();
-            foreach (var x in EasyOrders.Arr(p, "images"))
-            {
-                string u = x.ValueKind == JsonValueKind.String ? x.GetString() : EasyOrders.Str(x, "url") ?? EasyOrders.Str(x, "src");
-                if (IsWeb(u)) return u.Trim();
-            }
+            string t = EasyOrders.ImageUrl(EasyOrders.Str(p, "thumb"));
+            if (t.Length > 0) return t;
+            JsonElement im;   // strings or {url} / {src} (EasyOrders.Arr keeps objects only)
+            if (p.ValueKind == JsonValueKind.Object && p.TryGetProperty("images", out im) && im.ValueKind == JsonValueKind.Array)
+                foreach (var x in im.EnumerateArray())
+                {
+                    string u = EasyOrders.ImageUrl(x.ValueKind == JsonValueKind.String ? x.GetString() : EasyOrders.Str(x, "url") ?? EasyOrders.Str(x, "src"));
+                    if (u.Length > 0) return u;
+                }
             return "";
         }
-        static bool IsWeb(string u) { return !string.IsNullOrWhiteSpace(u) && Regex.IsMatch(u.Trim(), @"^https?://", RegexOptions.IgnoreCase) && u.Length <= 1000; }
 
         // "price" is the original price, "sale_price" the price it sells at (when lower): EasyOrders.PriceText's reading
         static decimal? Sell(decimal? price, decimal? sale) { return sale > 0 && (!(price > 0) || sale < price) ? sale : price > 0 ? price : (decimal?)null; }

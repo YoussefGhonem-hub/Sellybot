@@ -644,6 +644,43 @@ namespace RiwaqChat
         }
 
         // ---------- helpers ----------
+        // A picture's address the way EasyOrders' own storefront writes it (its JS, read 2026-12-13): the old DigitalOcean origin becomes
+        // files.easy-orders.net, and "/demo/x.jpg" (the sample products a new store starts with) files.easy-orders.net/placeholder/x.jpg.
+        // Uploaded pictures already come whole (https://files.easy-orders.net/<n>.jpg); another bare path is put on files.easy-orders.net.
+        // "" when it still isn't a web address.
+        const string Files = "https://files.easy-orders.net", OldFiles = "https://easyorders.fra1.digitaloceanspaces.com";
+        public static string ImageUrl(string u)
+        {
+            if (string.IsNullOrWhiteSpace(u)) return "";
+            u = u.Trim();
+            if (u.StartsWith(OldFiles, StringComparison.OrdinalIgnoreCase)) u = Files + u.Substring(OldFiles.Length);
+            if (u.StartsWith("/demo/", StringComparison.Ordinal)) u = Files + "/placeholder/" + u.Substring(6);
+            else if (u.StartsWith("//", StringComparison.Ordinal)) u = "https:" + u;
+            else if (u.StartsWith("/", StringComparison.Ordinal)) u = Files + u;
+            else if (!Regex.IsMatch(u, @"^[a-z][a-z0-9+.-]*:", RegexOptions.IgnoreCase)) u = Files + "/" + u;
+            return u.Length <= 1000 && Regex.IsMatch(u, @"^https?://[^\s]+$", RegexOptions.IgnoreCase) ? u : "";
+        }
+
+        // The store's link on EasyOrders may open the chat (ChatHandler.Embed wants the exact Origin in AllowedOrigins): added on
+        // «اربط بـ API Key» / «حدّث دلوقتي» when the owner wrote it, with its www / non-www twin for an own domain, to what's there
+        // (as ShopifyApp.AddOrigins on Shopify). Never fails the pull (logged only).
+        internal static void AddOrigin(SqlConnection c, int storeId, string url)
+        {
+            try
+            {
+                Uri u;
+                if (string.IsNullOrEmpty(url) || !Uri.TryCreate(url, UriKind.Absolute, out u) || u.Scheme != "https") return;
+                string host = u.Host.ToLowerInvariant();
+                var add = new List<string> { "https://" + host };
+                if (!host.EndsWith(".myeasyorders.com")) add.Add("https://" + (host.StartsWith("www.") ? host.Substring(4) : "www." + host));
+                var s = Db.StoreById(c, storeId); if (s == null) return;
+                var o = StoreHandler.NormalizeOrigins(string.Join(",", (s.AllowedOrigins ?? "").Split(',').Concat(add).Where(x => x.Trim().Length > 0)));
+                if (o == null || o == (s.AllowedOrigins ?? "")) return;
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AllowedOrigins=@o, DataVersion=DataVersion+1 WHERE Id=@s", "@o", o, "@s", storeId)) cmd.ExecuteNonQuery();
+            }
+            catch (Exception ex) { Log.Error(ex); }
+        }
+
         public static string NormalizeUrl(string input, out bool bad)
         {
             bad = false;
@@ -1118,6 +1155,7 @@ namespace RiwaqChat
                                 using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET EoUrl=@u WHERE Id=@s", "@u", (object)url ?? DBNull.Value, "@s", s.Id)) cmd.ExecuteNonQuery();
                             var saveErr = EasyOrders.Save(c, s.Id, r, EasyOrders.FileName(url));
                             if (saveErr != null) { Web.Error(res, 400, "too_much", saveErr); return; }
+                            EasyOrders.AddOrigin(c, s.Id, url);   // the chat bubble may open on the store's own link
                             if (action == "connect") MerchantHello.Fire(s.Id, "eo");   // «مبروك الربط», once (MerchantHello.cs)
                             Web.Json(res, 200, new Dictionary<string, object> { { "products", r.Products }, { "chars", r.Text.Length } });
                             return;
