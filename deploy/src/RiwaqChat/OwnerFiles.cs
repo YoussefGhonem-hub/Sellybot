@@ -42,6 +42,7 @@ namespace RiwaqChat
         public const string ToolName = "send_products_excel";
         const int MaxBytes = 10 * 1024 * 1024;   // the dashboard's own limit
         const string DataLink = "https://sellybot.online/dashboard.html#data";
+        const string ItemsLink = DataLink + "/items";   // «علّم مساعدك» ← «ملفاتك ونصوصك»: what was added
         const string PicsLink = "https://sellybot.online/dashboard.html#shop/nopic";
         public const string ExampleLink = "https://sellybot.online/api/files.ashx?f=sellystore-example";
         static readonly TimeSpan Quiet = TimeSpan.FromSeconds(5);   // the answer waits this long after the last file of a batch
@@ -148,8 +149,8 @@ namespace RiwaqChat
             if (b.Followed != null && b.Lines.Count > 0) t.Append("📌 على اختيارك في «ظبطهولي»: ").Append(b.Followed == "shop" ? "1️⃣ «متجري»" : "2️⃣ المساعد (البوت) بس").Append("\n");
             if (b.Stores > 1 && b.Store != null) t.Append("متجر «").Append(b.Store).Append("»:\n");
             t.Append(string.Join("\n", b.Lines));
-            if (b.Data && b.Shop) t.Append("\n\nالمساعد بيرد من الملف على زباينك من دلوقتي. تشوفه أو تعدّله من «🎓 علّم مساعدك»: ").Append(DataLink);
-            else if (b.Data) t.Append("\n\nالمساعد بيرد منها على زباينك من دلوقتي. عندك ملفات تانية (أسعار، شحن، استرجاع، أسئلة)؟ ابعتها هنا في أي وقت وهتتضاف على طول.\nتشوف اللي اتضاف أو تعدّله من «🎓 علّم مساعدك»: ").Append(DataLink);
+            if (b.Data && b.Shop) t.Append("\n\nالمساعد بيرد من الملف على زباينك من دلوقتي. تشوفه أو تعدّله من «🎓 علّم مساعدك» ← «ملفاتك ونصوصك»: ").Append(ItemsLink);
+            else if (b.Data) t.Append("\n\nالمساعد بيرد منها على زباينك من دلوقتي. عندك ملفات تانية (أسعار، شحن، استرجاع، أسئلة)؟ ابعتها هنا في أي وقت وهتتضاف على طول.\nتشوف اللي اتضاف أو تعدّله من «🎓 علّم مساعدك» ← «ملفاتك ونصوصك»: ").Append(ItemsLink);
             if (b.Shop) Pics(t, b);
             if (asking) t.Append(t.Length > 0 ? "\n\n" : "").Append(Question(ask, hasShop));
             if (b.Stores > 1) t.Append("\n\n(الرقم ده عليه أكتر من متجر، ").Append(b.Data || b.Shop ? "فضفتها لـ«" : "والملفات هتروح لـ«").Append(b.Store).Append("» لأنه أحدث واحد. لو تقصد متجر تاني ارفعها من لوحته.)");

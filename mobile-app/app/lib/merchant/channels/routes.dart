@@ -5,7 +5,8 @@
 //   /m/growth        مميزات الواتساب (growth.ashx)
 //   /m/meta          مسنجر وإنستجرام (meta.ashx): «ضيفنا على صفحتك» and the two channels
 //   /m/tg            تيليجرام (telegram.ashx)
-//   /m/data          داتا المتجر (knowledge.ashx); /m/data/:id one part (0 = a new text, ?tpl=ship = EasyOrders' shipping template)
+//   /m/data          علّم مساعدك (knowledge.ashx) in tabs: ضيف داتا · ملفاتك · أسئلة (?tab=add|items|ask); /m/data/:id one part (0 = a new
+//                    text, ?tpl=ship = EasyOrders' shipping template)
 //   /m/shopify       Shopify in tabs: the link · the chat on the store · orders · shipping (?tab=chat|orders|ship)
 //   /m/easyorders    EasyOrders, the same tabs (easyorders.ashx)
 //   /m/woocommerce   WooCommerce, the same tabs (woocommerce.ashx)
@@ -16,7 +17,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../ui/kit.dart';
 import '../../ui/nav.dart';
 import '../../ui/shell.dart' show TabBack;
 import 'assistant_screen.dart';
@@ -40,7 +40,7 @@ final channelsRoutes = <RouteBase>[
   mTop('/m/growth', (s) => const MGrowthScreen()),
   mTop('/m/meta', (s) => const MMetaScreen()),
   mTop('/m/tg', (s) => const MTgScreen()),
-  mTop('/m/data', (s) => const SbPage(title: 'علّم مساعدك', body: DataBody())),
+  mTop('/m/data', (s) => DataScreen(tab: qp(s, 'tab'))),
   mTop('/m/data/:id', (s) => KnowledgeEditor(id: idOf(s), tpl: qp(s, 'tpl'))),
   mTop('/m/shopify', (s) => MShopifyScreen(tab: qp(s, 'tab'))),
   mTop('/m/easyorders', (s) => MEasyOrdersScreen(tab: qp(s, 'tab'))),
@@ -55,5 +55,5 @@ final channelsRoutes = <RouteBase>[
 class MDataScreen extends StatelessWidget {
   const MDataScreen({super.key});
   @override
-  Widget build(BuildContext context) => const SbPage(title: 'علّم مساعدك', leading: TabBack(), body: DataBody());
+  Widget build(BuildContext context) => const DataScreen(leading: TabBack());
 }

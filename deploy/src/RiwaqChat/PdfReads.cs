@@ -254,10 +254,10 @@ IF COL_LENGTH('dbo.PdfReads', 'KeptId') IS NULL
             if (replyTo != null)
             {
                 string text = head + (d.Status == "done" && d.Replaced > 0 ? " (النسخة القديمة اتشالت عشان المساعد مايقراش نسختين)" : "") +
-                              (d.Status != "failed" ? "\nالمساعد بيرد منه على زباينك من دلوقتي." : "") + "\nتشوفه أو تعدّله من «🎓 علّم مساعدك»: https://sellybot.online/dashboard.html#data";
+                              (d.Status != "failed" ? "\nالمساعد بيرد منه على زباينك من دلوقتي." : "") + "\nتشوفه أو تعدّله من «🎓 علّم مساعدك» ← «ملفاتك ونصوصك»: https://sellybot.online/dashboard.html#data/items";
                 HostingEnvironment.QueueBackgroundWorkItem(async ct => { try { await OwnerFiles.Later(replyTo, text, "sb-pdf-" + id, d.Status != "failed" ? d.ItemId : 0); } catch (Exception ex) { Log.Error(ex); } });
             }
-            else StoreEvents.Fire(storeId, "store", d.Status == "done" ? "📕 الملف اتقرا كله" : d.Status == "partial" ? "⚠️ الملف اتقرا ناقص" : "⚠️ الملف ماتضافش", head, "/m/data", "pdf-read-" + id);
+            else StoreEvents.Fire(storeId, "store", d.Status == "done" ? "📕 الملف اتقرا كله" : d.Status == "partial" ? "⚠️ الملف اتقرا ناقص" : "⚠️ الملف ماتضافش", head, "/m/data?tab=items", "pdf-read-" + id);
         }
 
         // ---------- the dashboard: reads going on, and the ones that ended short in the last 2 days ----------

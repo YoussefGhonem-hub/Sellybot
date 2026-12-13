@@ -241,7 +241,8 @@
     body.side-min .links:not(.peek) .dd-btn.on{background:var(--soft)}
     body.side-min .links:not(.peek) #shopTabBtn.on{background:var(--soft)}
     body.side-min .links:not(.peek) > button{position:relative}
-    body.side-min .links:not(.peek) > button > .nb{position:absolute;top:2px;inset-inline-end:2px;min-width:15px;height:15px;padding:0 3px;font-size:9.5px;margin:0}
+    body.side-min .links:not(.peek) .dd-btn{position:relative}
+    body.side-min .links:not(.peek) > button > .nb,body.side-min .links:not(.peek) .dd-btn > .nb{position:absolute;top:2px;inset-inline-end:2px;min-width:15px;height:15px;padding:0 3px;font-size:9.5px;margin:0}
   }
   @keyframes sideIn{from{opacity:0;transform:translateY(-6px)}}
   /* «أدوات التتبع»: shop-admin's page without «متجري»'s header and tabs */
@@ -1334,6 +1335,12 @@
   .dn-way label small{color:var(--muted);font-weight:400}
   .dn-way input[type=text]{margin:0}
   .dn-way .btn{align-self:flex-start}
+  /* (the user, 2026-12-13) its three parts: on a computer they're in the sidebar (#ddData), so this row is for a phone and a folded sidebar */
+  .dt-tabs .nb{animation:none}
+  @media (min-width:1024px){body:not(.side-min) .dt-tabs{display:none}}
+  [data-pfp="items"] .list-head .dt-add{margin-inline-start:auto}
+  [data-pfp="add"] #upGoList{display:inline-block;margin-top:8px}
+  [data-pfp="add"] #upGoList[hidden]{display:none}
   .dn-tpls{display:flex;flex-wrap:wrap;gap:6px}
   .dn-dl{display:block;margin:10px 0 2px;font-size:13.5px;font-weight:600;color:var(--brand);text-decoration:none;line-height:1.6}
   .dn-dl:hover{text-decoration:underline}
@@ -2786,7 +2793,7 @@
 </head>
 <body>
 <!-- the line icons of the menu, its lists and the pages' tabs (the user, 2026-12-03: formal icons instead of emoji); <svg class="ni"><use href="#ni-…"/></svg> -->
-<svg id="niSprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ni-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol><symbol id="ni-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5V15h4v5.5"/></symbol><symbol id="ni-plan" viewBox="0 0 24 24"><path d="M6.5 3.5h11l3.5 5.5-9 11.5L3 9z"/><path d="M3 9h18M10 3.5 8.5 9l3.5 11.5L15.5 9 14 3.5"/></symbol><symbol id="ni-link" viewBox="0 0 24 24"><path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l2.9-2.9a4.6 4.6 0 0 0-6.5-6.5l-1.6 1.6"/><path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-2.9 2.9a4.6 4.6 0 0 0 6.5 6.5l1.6-1.6"/></symbol><symbol id="ni-store" viewBox="0 0 24 24"><path d="M3.5 9 5 4h14l1.5 5"/><path d="M3.5 9a2.8 2.8 0 0 0 5.7 0 2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.7 0"/><path d="M5 11.5v9h14v-9"/><path d="M10 20.5V16h4v4.5"/></symbol><symbol id="ni-data" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol><symbol id="ni-chat" viewBox="0 0 24 24"><path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/></symbol><symbol id="ni-trend" viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="m4.5 15.5 5-5 3.5 3.5 6.5-6.5"/><path d="M15 7.5h4.5V12"/></symbol><symbol id="ni-more" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></symbol><symbol id="ni-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.8 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.7 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol><symbol id="ni-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></symbol><symbol id="ni-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.6-.7 1.6-1.5 0-.9-.7-1.2-.7-2 0-.9.8-1.5 1.6-1.5h1.8a3.8 3.8 0 0 0 3.8-3.8c0-4.6-3.8-8.2-8.1-8.2z"/><circle cx="7.6" cy="11.4" r=".9"/><circle cx="10" cy="7.6" r=".9"/><circle cx="14.8" cy="7.6" r=".9"/></symbol><symbol id="ni-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11.5" rx="3"/><path d="M12 8V4.5M2.5 13v3M21.5 13v3M9.5 12.5v1.5M14.5 12.5v1.5"/><circle cx="12" cy="3.8" r=".9"/></symbol><symbol id="ni-try" viewBox="0 0 24 24"><path d="M7.8 19.8A8.5 8.5 0 1 0 4.2 16.2L3 21z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></symbol><symbol id="ni-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2a5 5 0 0 1 3 4.6V20"/></symbol><symbol id="ni-inbox" viewBox="0 0 24 24"><path d="M21 12.5h-5.5l-1.8 2.8h-3.4l-1.8-2.8H3"/><path d="M5.8 5.2 3 12.5v5.5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5.5l-2.8-7.3A2 2 0 0 0 16.4 4H7.6a2 2 0 0 0-1.8 1.2z"/></symbol><symbol id="ni-offer" viewBox="0 0 24 24"><path d="M3.5 10.5v3a1 1 0 0 0 1 1h2.2l5.8 4.5v-14L6.7 9.5H4.5a1 1 0 0 0-1 1z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.8 6.2a8.5 8.5 0 0 1 0 11.6"/></symbol><symbol id="ni-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/><path d="M19 3v3M17.5 4.5h3"/></symbol><symbol id="ni-idea" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1v.1h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></symbol><symbol id="ni-calc" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.2"/><path d="M8.5 6.5h7v3h-7z"/><path d="M8.5 13.5h.01M12 13.5h.01M15.5 13.5h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01"/></symbol><symbol id="ni-video" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3z"/></symbol><symbol id="ni-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></symbol><symbol id="ni-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol><symbol id="ni-gplay" viewBox="-2 -2 28 28"><path fill="currentColor" stroke="none" d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></symbol><symbol id="ni-apple" viewBox="-2 -2 28 28"><path fill="currentColor" stroke="none" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol><symbol id="ni-desktop" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></symbol><symbol id="ni-orders" viewBox="0 0 24 24"><path d="M6 3h12v18l-2.5-1.7L13 21l-2.5-1.7L8 21l-2-1.4z"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/></symbol><symbol id="ni-stats" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="M8 16.5v-4M12.5 16.5V8M17 16.5v-6"/></symbol><symbol id="ni-box" viewBox="0 0 24 24"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/><path d="m7.8 5.3 8.5 4.5"/></symbol><symbol id="ni-ship" viewBox="0 0 24 24"><path d="M14 17.5V6a1.5 1.5 0 0 0-1.5-1.5h-8A1.5 1.5 0 0 0 3 6v10.5a1 1 0 0 0 1 1h1.5"/><path d="M14.5 17.5h-5"/><path d="M18.5 17.5h1.5a1 1 0 0 0 1-1v-3.4a1 1 0 0 0-.2-.6l-3.3-4.1a1 1 0 0 0-.8-.4H14"/><circle cx="16.5" cy="17.5" r="2"/><circle cx="7.5" cy="17.5" r="2"/></symbol><symbol id="ni-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol><symbol id="ni-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol></defs></svg>
+<svg id="niSprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ni-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol><symbol id="ni-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5V15h4v5.5"/></symbol><symbol id="ni-plan" viewBox="0 0 24 24"><path d="M6.5 3.5h11l3.5 5.5-9 11.5L3 9z"/><path d="M3 9h18M10 3.5 8.5 9l3.5 11.5L15.5 9 14 3.5"/></symbol><symbol id="ni-link" viewBox="0 0 24 24"><path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l2.9-2.9a4.6 4.6 0 0 0-6.5-6.5l-1.6 1.6"/><path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-2.9 2.9a4.6 4.6 0 0 0 6.5 6.5l1.6-1.6"/></symbol><symbol id="ni-store" viewBox="0 0 24 24"><path d="M3.5 9 5 4h14l1.5 5"/><path d="M3.5 9a2.8 2.8 0 0 0 5.7 0 2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.7 0"/><path d="M5 11.5v9h14v-9"/><path d="M10 20.5V16h4v4.5"/></symbol><symbol id="ni-data" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol><symbol id="ni-chat" viewBox="0 0 24 24"><path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/></symbol><symbol id="ni-trend" viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="m4.5 15.5 5-5 3.5 3.5 6.5-6.5"/><path d="M15 7.5h4.5V12"/></symbol><symbol id="ni-more" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></symbol><symbol id="ni-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.8 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.7 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol><symbol id="ni-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></symbol><symbol id="ni-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.6-.7 1.6-1.5 0-.9-.7-1.2-.7-2 0-.9.8-1.5 1.6-1.5h1.8a3.8 3.8 0 0 0 3.8-3.8c0-4.6-3.8-8.2-8.1-8.2z"/><circle cx="7.6" cy="11.4" r=".9"/><circle cx="10" cy="7.6" r=".9"/><circle cx="14.8" cy="7.6" r=".9"/></symbol><symbol id="ni-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11.5" rx="3"/><path d="M12 8V4.5M2.5 13v3M21.5 13v3M9.5 12.5v1.5M14.5 12.5v1.5"/><circle cx="12" cy="3.8" r=".9"/></symbol><symbol id="ni-try" viewBox="0 0 24 24"><path d="M7.8 19.8A8.5 8.5 0 1 0 4.2 16.2L3 21z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></symbol><symbol id="ni-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2a5 5 0 0 1 3 4.6V20"/></symbol><symbol id="ni-inbox" viewBox="0 0 24 24"><path d="M21 12.5h-5.5l-1.8 2.8h-3.4l-1.8-2.8H3"/><path d="M5.8 5.2 3 12.5v5.5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5.5l-2.8-7.3A2 2 0 0 0 16.4 4H7.6a2 2 0 0 0-1.8 1.2z"/></symbol><symbol id="ni-offer" viewBox="0 0 24 24"><path d="M3.5 10.5v3a1 1 0 0 0 1 1h2.2l5.8 4.5v-14L6.7 9.5H4.5a1 1 0 0 0-1 1z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.8 6.2a8.5 8.5 0 0 1 0 11.6"/></symbol><symbol id="ni-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/><path d="M19 3v3M17.5 4.5h3"/></symbol><symbol id="ni-idea" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1v.1h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></symbol><symbol id="ni-calc" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.2"/><path d="M8.5 6.5h7v3h-7z"/><path d="M8.5 13.5h.01M12 13.5h.01M15.5 13.5h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01"/></symbol><symbol id="ni-video" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3z"/></symbol><symbol id="ni-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></symbol><symbol id="ni-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol><symbol id="ni-gplay" viewBox="-2 -2 28 28"><path fill="currentColor" stroke="none" d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></symbol><symbol id="ni-apple" viewBox="-2 -2 28 28"><path fill="currentColor" stroke="none" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol><symbol id="ni-desktop" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></symbol><symbol id="ni-orders" viewBox="0 0 24 24"><path d="M6 3h12v18l-2.5-1.7L13 21l-2.5-1.7L8 21l-2-1.4z"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/></symbol><symbol id="ni-stats" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="M8 16.5v-4M12.5 16.5V8M17 16.5v-6"/></symbol><symbol id="ni-box" viewBox="0 0 24 24"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/><path d="m7.8 5.3 8.5 4.5"/></symbol><symbol id="ni-ship" viewBox="0 0 24 24"><path d="M14 17.5V6a1.5 1.5 0 0 0-1.5-1.5h-8A1.5 1.5 0 0 0 3 6v10.5a1 1 0 0 0 1 1h1.5"/><path d="M14.5 17.5h-5"/><path d="M18.5 17.5h1.5a1 1 0 0 0 1-1v-3.4a1 1 0 0 0-.2-.6l-3.3-4.1a1 1 0 0 0-.8-.4H14"/><circle cx="16.5" cy="17.5" r="2"/><circle cx="7.5" cy="17.5" r="2"/></symbol><symbol id="ni-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol><symbol id="ni-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="ni-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8.2v7.6M8.2 12h7.6"/></symbol><symbol id="ni-files" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.8l2.2 2.4h7a2 2 0 0 1 2 2v7.6a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 10.5h17"/></symbol><symbol id="ni-ask" viewBox="0 0 24 24"><path d="M20.5 11.6a8.2 8.2 0 0 1-12 7.3L4 20.2l1.3-4.3a8.2 8.2 0 1 1 15.2-4.3z"/><path d="M10.1 9.4a2 2 0 1 1 2.7 1.9c-.5.2-.8.6-.8 1.1v.7M12 15.6h.01"/></symbol></defs></svg>
 <script src="sb-loader.js?v=1"></script><!-- Sellybot's loader: first in <body>, not deferred (sb-loader.js) -->
 <script src="sb-dialog.js?v=1" defer></script><!-- Sellybot's own confirm / prompt boxes (sb-dialog.js) -->
 
@@ -2837,7 +2844,16 @@
       <div class="shop-side" id="shopSide" hidden></div><!-- a computer: «متجري»'s pages (shop-admin/app.js) -->
       <!-- (the user, 2026-12-13) «أدوات التتبع» on its own, outside «متجري»; the page is still shop-admin's (V.ads) -->
       <button data-tab="ads" id="adsTabBtn" hidden><svg class="ni" aria-hidden="true"><use href="#ni-target"/></svg>أدوات التتبع</button>
-      <button data-tab="data"><svg class="ni" aria-hidden="true"><use href="#ni-data"/></svg>علّم مساعدك <span class="nb" id="gapsNb" hidden title="أسئلة المساعد ماعرفش يرد عليها"></span></button>
+      <!-- (the user, 2026-12-13) «علّم مساعدك» in three parts, each one tap away: add data, the owner's files and texts, the questions
+           waiting for his answer (Gaps.cs + DataConflicts.cs). data-sub = the page's part (#data/add, #data/items, #data/ask) -->
+      <div class="dd">
+        <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddData"><svg class="ni" aria-hidden="true"><use href="#ni-data"/></svg>علّم مساعدك <span class="nb" id="gapsNb" hidden title="أسئلة مستنية ردّك"></span><svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="dd-menu" id="ddData" role="menu" aria-label="علّم مساعدك">
+          <button data-tab="data" data-sub="add" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-plus"/></svg></span><span><b>ضيف داتا</b><small>ارفع ملف أو اكتب نص</small></span></button>
+          <button data-tab="data" data-sub="items" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-files"/></svg></span><span><b>ملفاتك ونصوصك</b><small>شوفها أو عدّلها</small></span></button>
+          <button data-tab="data" data-sub="ask" role="menuitem"><span class="dd-ic"><svg class="ni" aria-hidden="true"><use href="#ni-ask"/></svg></span><span><b>أسئلة مستنية ردّك <span class="nb" id="askNb" hidden></span></b><small>زباينك سألوها والمساعد ماعرفش يرد</small></span></button>
+        </div>
+      </div>
       <div class="dd">
         <button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ddChat"><svg class="ni" aria-hidden="true"><use href="#ni-chat"/></svg>الشات <svg class="dd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="dd-menu" id="ddChat" role="menu" aria-label="الشات">
@@ -3178,28 +3194,12 @@
 
   <!-- data -->
   <section data-panel="data" hidden>
-    <div class="page-title"><div><h2>علّم مساعدك</h2><p>ملفاتك والنصوص اللي بتكتبها: منتجات، أسعار، شحن، أسئلة شائعة. المساعد بيرد منها على زباينك، ولو زبون سأل حاجة مش هنا هتظهرلك فوق عشان تكتب إجابتها.</p></div></div>
-    <!-- nothing here yet: the one thing to do first (the CRO review: the page didn't say it's the step that matters) -->
-    <div class="dn-must" id="dnMust" hidden><b>⚠️ المساعد مابيعرفش أي حاجة عن متجرك غير اللي هنا.</b> ابدأ بمنتجاتك وأسعارها، وبعدها الشحن والاسترجاع والمواعيد.
-      <button type="button" class="btn sm" id="dnMustGo">🛍️ ابدأ بمنتجاتك وأسعارها</button></div>
-    <!-- files sent to Sellybot's own WhatsApp go in here by themselves (OwnerFiles.cs; the user, 2026-12-04) -->
-    <div class="dn-wa" id="dnWa" hidden><span aria-hidden="true">📲</span><div><b>أسهل من الموبايل: ابعت ملفاتك على واتساب Sellybot</b>
-      <small>Excel أو PDF أو Word أو نص، ملف أو أكتر وفي أي وقت، من رقمك اللي سجّلت بيه. بيسألك تتضاف هنا بس ولا منتجاتها تترفع على «متجري» كمان، وبيوصلك رد بالنتيجة.</small></div>
-      <a class="btn ghost sm" id="dnWaGo" target="_blank" rel="noopener">ابعتها على الواتساب</a></div>
-    <!-- «⚠️ حاجات مكتوبة بطريقتين» (DataConflicts.cs, api/conflicts.ashx): shown only while some wait for the owner -->
-    <div class="card gp cf" id="cfCard" hidden>
-      <div class="gp-h"><b>⚠️ حاجات مكتوبة بطريقتين في داتا متجرك</b><span class="gp-n" id="cfCount"></span></div>
-      <p class="gp-sub">نفس المعلومة مكتوبة بقيمتين مختلفتين، فالمساعد ممكن يقول للزبون حاجة غلط. ولحد ما تقول الصح، بيقول للزبون إنه هيتأكدله منك. اكتب الصح مرة واحدة، أو افتح المكان الغلط وصلّحه بنفسك.</p>
-      <div id="cfList" class="cf-grid"></div>
-      <nav class="cr-pager sp-pager" id="cfPager" aria-label="صفحات الحاجات المتناقضة" hidden></nav>
-    </div>
-    <!-- «❓ أسئلة المساعد ماعرفش يرد عليها» (Gaps.cs, api/gaps.ashx): shown only while some wait for an answer -->
-    <div class="card gp" id="gapsCard" hidden>
-      <div class="gp-h"><b>❓ أسئلة المساعد ماعرفش يرد عليها</b><span class="gp-n" id="gapsCount"></span></div>
-      <p class="gp-sub">زباينك سألوها على الواتساب أو المسنجر أو الإنستجرام أو تيليجرام، والمساعد ماكانش عنده إجابتها. اكتب الإجابة مرة واحدة، والمساعد هيرد بيها على طول من دلوقتي.</p>
-      <p class="gp-sub" id="gapsNone" hidden>لسه مفيش ✓ لو زبون سأل على الواتساب أو المسنجر أو الإنستجرام أو تيليجرام حاجة مش في معلوماتك، السؤال هيظهر هنا وتكتب إجابته مرة واحدة.</p>
-      <div id="gapsList"></div>
-      <button class="btn ghost sm" id="gapsMore" type="button" hidden></button>
+    <div class="page-title"><div><h2>علّم مساعدك</h2><p>ملفاتك والنصوص اللي بتكتبها: منتجات، أسعار، شحن، أسئلة شائعة. المساعد بيرد منها على زباينك، ولو زبون سأل حاجة مش هنا، هتلاقيها في «أسئلة مستنية ردّك» عشان تكتب إجابتها.</p></div></div>
+    <!-- (the user, 2026-12-13) its three parts: in the sidebar (#ddData) on a computer, in this row on a phone or with the sidebar folded -->
+    <div class="ptabs pf-tabs dt-tabs" id="dataTabs" role="tablist" aria-label="أقسام «علّم مساعدك»">
+      <button type="button" role="tab" data-pf="add" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-plus"/></svg></span>ضيف داتا</button>
+      <button type="button" role="tab" data-pf="items" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-files"/></svg></span>ملفاتك ونصوصك</button>
+      <button type="button" role="tab" data-pf="ask" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-ask"/></svg></span>أسئلة مستنية ردّك <span class="nb" id="askTabNb" hidden></span></button>
     </div>
     <!-- the numbers that used to sit here are elsewhere now (usage: «باقتي», the chat link: «🌐 موقع تاني»); kept hidden because the code
          still fills them (instLink reads chatLink) -->
@@ -3214,6 +3214,15 @@
       </div>
     </div>
     </div>
+    <!-- «ضيف داتا»: the two ways in -->
+    <div data-pfp="add">
+    <!-- nothing here yet: the one thing to do first (the CRO review: the page didn't say it's the step that matters) -->
+    <div class="dn-must" id="dnMust" hidden><b>⚠️ المساعد مابيعرفش أي حاجة عن متجرك غير اللي هنا.</b> ابدأ بمنتجاتك وأسعارها، وبعدها الشحن والاسترجاع والمواعيد.
+      <button type="button" class="btn sm" id="dnMustGo">🛍️ ابدأ بمنتجاتك وأسعارها</button></div>
+    <!-- files sent to Sellybot's own WhatsApp go in here by themselves (OwnerFiles.cs; the user, 2026-12-04) -->
+    <div class="dn-wa" id="dnWa" hidden><span aria-hidden="true">📲</span><div><b>أسهل من الموبايل: ابعت ملفاتك على واتساب Sellybot</b>
+      <small>Excel أو PDF أو Word أو نص، ملف أو أكتر وفي أي وقت، من رقمك اللي سجّلت بيه. بيسألك تتضاف هنا بس ولا منتجاتها تترفع على «متجري» كمان، وبيوصلك رد بالنتيجة.</small></div>
+      <a class="btn ghost sm" id="dnWaGo" target="_blank" rel="noopener">ابعتها على الواتساب</a></div>
     <!-- (2026-12-02, the user) «علّم مساعدك» = the owner's own files and texts only: two clear ways in, the tips folded away.
          Shopify and EasyOrders have their own pages under «🔗 ربط بحساباتك» (data-panel shopify / easyorders) -->
     <div class="card dn-add">
@@ -3244,6 +3253,7 @@
         </div>
       </div>
       <div class="msg" id="upMsg"></div>
+      <a href="#data/items" class="pf-more" id="upGoList" data-pf-go="items" hidden>📁 شوفه في «ملفاتك ونصوصك» ←</a>
       <details class="dn-tips" id="dnTips">
         <summary>💡 إزاي تكتب داتا المساعد يفهمها ويرد منها صح؟</summary>
         <div class="detail-tip" style="margin-top:10px">
@@ -3262,17 +3272,39 @@
           ولو المعلومة اتغيرت، <b>عدّل الملف القديم</b> بدل ما ترفع نسخة جديدة جنبه.</p>
       </details>
     </div>
+    </div>
+    <!-- «ملفاتك ونصوصك»: what the owner added -->
+    <div data-pfp="items" hidden>
     <!-- a linked store: where its data lives now, and which wins (the files) -->
     <div class="dn-linked" id="dnLinked" hidden></div>
-    <div class="list-head"><h3>📁 الداتا اللي ضفتها <span class="n" id="filesN"></span></h3><span class="hint" style="margin:0" id="srcFilesInfo">…</span><span id="srcFilesCount" hidden>0</span></div>
+    <div class="list-head"><h3>📁 الداتا اللي ضفتها <span class="n" id="filesN"></span></h3><span class="hint" style="margin:0" id="srcFilesInfo">…</span><span id="srcFilesCount" hidden>0</span><button type="button" class="btn ghost sm dt-add" data-pf-go="add">➕ ضيف داتا</button></div>
     <p class="hint" style="margin:-4px 2px 10px">دوس على أي ملف أو نص عشان تشوفه أو تعدّله.</p>
     <div id="items"></div>
+    </div>
+    <!-- «أسئلة مستنية ردّك»: the things written two ways, and what customers asked that the assistant had no answer for -->
+    <div data-pfp="ask" hidden>
+    <!-- «⚠️ حاجات مكتوبة بطريقتين» (DataConflicts.cs, api/conflicts.ashx): shown only while some wait for the owner -->
+    <div class="card gp cf" id="cfCard" hidden>
+      <div class="gp-h"><b>⚠️ حاجات مكتوبة بطريقتين في داتا متجرك</b><span class="gp-n" id="cfCount"></span></div>
+      <p class="gp-sub">نفس المعلومة مكتوبة بقيمتين مختلفتين، فالمساعد ممكن يقول للزبون حاجة غلط. ولحد ما تقول الصح، بيقول للزبون إنه هيتأكدله منك. اكتب الصح مرة واحدة، أو افتح المكان الغلط وصلّحه بنفسك.</p>
+      <div id="cfList" class="cf-grid"></div>
+      <nav class="cr-pager sp-pager" id="cfPager" aria-label="صفحات الحاجات المتناقضة" hidden></nav>
+    </div>
+    <!-- «❓ أسئلة المساعد ماعرفش يرد عليها» (Gaps.cs, api/gaps.ashx): always on «أسئلة مستنية ردّك», with «لسه مفيش ✓» when none wait -->
+    <div class="card gp" id="gapsCard" hidden>
+      <div class="gp-h"><b>❓ أسئلة المساعد ماعرفش يرد عليها</b><span class="gp-n" id="gapsCount"></span></div>
+      <p class="gp-sub">زباينك سألوها على الواتساب أو المسنجر أو الإنستجرام أو تيليجرام، والمساعد ماكانش عنده إجابتها. اكتب الإجابة مرة واحدة، والمساعد هيرد بيها على طول من دلوقتي.</p>
+      <p class="gp-sub" id="gapsNone" hidden>لسه مفيش ✓ لو زبون سأل على الواتساب أو المسنجر أو الإنستجرام أو تيليجرام حاجة مش في معلوماتك، السؤال هيظهر هنا وتكتب إجابته مرة واحدة.</p>
+      <div id="gapsList"></div>
+      <button class="btn ghost sm" id="gapsMore" type="button" hidden></button>
+    </div>
+    </div>
   </section>
 
   <!-- Shopify: its own page under «🔗 ربط بحساباتك» (a tab of «علّم مساعدك» until 2026-12-02); the same blocks and ids -->
   <section data-panel="shopify" hidden>
     <div class="page-title"><div><h2><img class="plogo-i" src="logo-shopify.svg" alt=""> Shopify</h2><p>كل حاجة تخص متجرك على Shopify في مكان واحد: اربطه عشان المساعد يرد من منتجاته، وحط الشات عليه، وشغّل تأكيد الطلبات على واتساب.</p></div>
-      <button class="btn ghost sm" type="button" data-goto="data">🎓 ملفاتك ونصوصك</button></div>
+      <button class="btn ghost sm" type="button" data-goto="data/items">🎓 ملفاتك ونصوصك</button></div>
     <div class="wa-warn" id="bothWarn" hidden style="margin:12px 2px 0">⚠️ متجرك مربوط بـ Shopify و EasyOrders، وباقتك دلوقتي بتسمح بمتجر واحد بس. الاتنين هيفضلوا شغالين، بس داتا المتجرين بتستهلك من رصيد رسايلك أكتر. رقّي باقتك من «باقتي»، أو ألغي ربط واحد منهم.</div>
     <div class="ptabs pf-tabs" id="shopTabs" role="tablist" aria-label="أقسام صفحة Shopify">
       <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-link"/></svg></span>الربط <i class="src-dot" id="shopTabLink"></i></button>
@@ -3657,7 +3689,7 @@
   <!-- EasyOrders: its own page under «🔗 ربط بحساباتك», the same way -->
   <section data-panel="easyorders" hidden>
     <div class="page-title"><div><h2><img class="plogo-i" src="logo-easyorders.png" alt=""> EasyOrders</h2><p>كل حاجة تخص متجرك على EasyOrders في مكان واحد: اربطه بضغطة عشان المساعد يرد من منتجاته، وحط الشات عليه، وشغّل تأكيد الطلبات على واتساب.</p></div>
-      <button class="btn ghost sm" type="button" data-goto="data">🎓 ملفاتك ونصوصك</button></div>
+      <button class="btn ghost sm" type="button" data-goto="data/items">🎓 ملفاتك ونصوصك</button></div>
     <div class="wa-warn" id="bothWarn2" hidden style="margin:12px 2px 0">⚠️ متجرك مربوط بـ Shopify و EasyOrders، وباقتك دلوقتي بتسمح بمتجر واحد بس. الاتنين هيفضلوا شغالين، بس داتا المتجرين بتستهلك من رصيد رسايلك أكتر. رقّي باقتك من «باقتي»، أو ألغي ربط واحد منهم.</div>
     <div class="ptabs pf-tabs" id="eoTabs" role="tablist" aria-label="أقسام صفحة EasyOrders">
       <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-link"/></svg></span>الربط <i class="src-dot" id="eoTabLink"></i></button>
@@ -4013,7 +4045,7 @@
   <!-- WooCommerce (WooCommerce.cs, the user 2026-12-03): its own page under «🔗 ربط بحساباتك», the same way as EasyOrders -->
   <section data-panel="woocommerce" hidden>
     <div class="page-title"><div><h2><img class="plogo-i" src="logo-woocommerce.svg" alt=""> WooCommerce</h2><p>كل حاجة تخص متجرك على WooCommerce (WordPress) في مكان واحد: اربطه بضغطة عشان المساعد يرد من منتجاته وأسعار الشحن، وحط الشات عليه، وشغّل تأكيد الطلبات على واتساب.</p></div>
-      <button class="btn ghost sm" type="button" data-goto="data">🎓 ملفاتك ونصوصك</button></div>
+      <button class="btn ghost sm" type="button" data-goto="data/items">🎓 ملفاتك ونصوصك</button></div>
     <div class="wa-warn" id="bothWarn3" hidden style="margin:12px 2px 0"></div>
     <div class="ptabs pf-tabs" id="wooTabs" role="tablist" aria-label="أقسام صفحة WooCommerce">
       <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-link"/></svg></span>الربط <i class="src-dot" id="wooTabLink"></i></button>
@@ -6259,7 +6291,7 @@
     // «📊 تحليلات متجري» left the menu (the user, 2026-12-03): an old link (#stats, «الجديد», the reels) opens the analytics of the store's
     // Shopify or EasyOrders; a store with neither still gets the old page
     if (tab === "stats" && me) { var stTo = me.shopify && me.shopify.domain && hasF("shopify") ? "shopify/stats" : hasF("easyorders") && eoState().connected ? "easyorders/stats" : hasF("woocommerce") && wooState().connected ? "woocommerce/stats" : ""; if (stTo) tab = stTo; }
-    var sub = /^(shopify|easyorders|woocommerce|install)\/([a-z]+)$/.exec(tab); if (sub) { tab = sub[1]; sub = sub[2]; }   // #shopify/chat = that tab
+    var sub = /^(shopify|easyorders|woocommerce|install|data)\/([a-z]+)$/.exec(tab); if (sub) { tab = sub[1]; sub = sub[2]; }   // #shopify/chat = that tab
     // «عندك تعديلات ماتحفظتش» (the CRO review): leaving «المساعد» or «شكل الشات» with changes not saved asks first
     if (!o.force && tab !== current && LEAVE && LEAVE[current] && LEAVE[current]()) { leaveAsk(sub ? tab + "/" + sub : tab, o.pop); return; }
     var from = current;
@@ -6267,7 +6299,7 @@
     if (!$("crFile").hidden) crClose(true);   // a customer's file open over the page
     var shut = lockedTab(tab);
     if (tab === "home" && !shut) homeShow(); else homeStop();
-    document.querySelectorAll("[data-tab]").forEach(function (x) { x.classList.toggle("on", x.dataset.tab === tab); });
+    document.querySelectorAll("[data-tab]").forEach(function (x) { x.classList.toggle("on", x.dataset.tab === tab && (!x.dataset.sub || x.dataset.sub === (sub || pfCur[tab] || "add"))); });   // «علّم مساعدك»: only its open part
     document.querySelectorAll(".dd").forEach(function (d) { d.querySelector(".dd-btn").classList.toggle("on", !!d.querySelector('.dd-menu [data-tab="' + tab + '"]')); });
     document.querySelectorAll("[data-panel]").forEach(function (p) { p.hidden = p.dataset.panel !== (shut ? "locked" : tab === "ads" ? "shop" : tab); });
     $("shopRoot").classList.toggle("shop-solo", tab === "ads"); $("adsTitle").hidden = tab !== "ads";
@@ -6290,7 +6322,7 @@
     if (tab === "telegram") loadTg(); else tgStopPoll();
     if (tab === "sellychat") loadSc();
     if (tab === "data" || tab === "look" || tab === "install" || tab === "shopify" || tab === "easyorders" || tab === "woocommerce") loadLocks();
-    if (PF_TABS[tab]) { kitTo(tab); pfShow(tab, sub || pfCur[tab]); }   // the page's tabs; the chat's code + steps + domains come with it
+    if (PF_TABS[tab]) { if (tab !== "data") kitTo(tab); pfShow(tab, sub || pfCur[tab]); }   // the page's tabs; the chat's code + steps + domains come with it
     if (tab === "shopify" || tab === "easyorders" || tab === "woocommerce") loadShip(tab === "shopify" ? "shopify" : tab === "woocommerce" ? "wc" : "eo");   // «🚚 شركات الشحن» (ship-out.js)   // which features this store's plan doesn't include
     if (tab === "data") { loadGaps(); loadCfs(); }
     if (tab !== "wa") stopUpsell();
@@ -6314,9 +6346,9 @@
   addEventListener("popstate", function () {
     if (!me || $("appView").hidden) return;
     var hh = location.hash.replace(/^#/, ""), t = hh.split("/")[0] || "home";
-    if (t === current) { var ps = /^(shopify|easyorders|woocommerce|install)\/([a-z]+)$/.exec(hh); if (ps && PF_TABS[t]) pfShow(t, ps[2]); return; }
+    if (t === current) { var ps = /^(shopify|easyorders|woocommerce|install|data)\/([a-z]+)$/.exec(hh); if (ps && PF_TABS[t]) pfShow(t, ps[2]); return; }
     if (!tabOk(t)) { go("home", { pop: true }); return; }
-    go(PF_TABS[t] && hh.indexOf("/") > 0 ? hh : t, { pop: true });
+    go(PF_TABS[t] && /^[a-z]+\/[a-z]+$/.test(hh) ? hh : t, { pop: true });
   });
   async function leaveAsk(to, pop) {
     var from = current;
@@ -6328,7 +6360,7 @@
     if (r === false) { if (from === "settings") stFill(); else initLook(); }
     go(to, { force: true });
   }
-  document.querySelectorAll("[data-tab]").forEach(function (b) { b.onclick = function () { go(b.dataset.tab); }; });
+  document.querySelectorAll("[data-tab]").forEach(function (b) { b.onclick = function () { go(b.dataset.tab + (b.dataset.sub ? "/" + b.dataset.sub : "")); }; });   // data-sub: that part of the page («علّم مساعدك»)
   document.querySelectorAll("[data-goto]").forEach(function (b) { b.onclick = function () { go(b.dataset.goto); }; });
   document.querySelectorAll("[data-href]").forEach(function (b) { b.onclick = function () { location.href = b.dataset.href; }; });   // nav items that are their own page (من نحن)
   // «المزيد» → the phone apps: the store's page in a new tab, through the short links (/android, /iphone: CanonicalHost.cs)
@@ -6373,17 +6405,17 @@
     // Messenger + Instagram: hidden until it opens to everyone (MetaApp.Visible), and when the plan has neither (applyPlanView)
     render(); loadItems(); mountHelpChat(); adsTick();
     // a link from a message (the welcome, «رسالة للتجار»'s step-by-step ones) still opens its page after signing in
-    var want = fresh && !/^#(customers\/(?:\d{8,15}|fb:\d{5,25})|order\/\d{1,12}|shop(\/[a-z]+)?|ads|calc|claude|data(\/item\/\d{1,9})?|wa|social|telegram|sellychat|customers|council|support|(shopify|easyorders|woocommerce|install)(\/[a-z]+)?|look|settings|offers|plan)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15}|fb:\d{5,25})$/.exec(want);   // #customers/2010… (or fb:<psid>, Messenger) = that customer's file
+    var want = fresh && !/^#(customers\/(?:\d{8,15}|fb:\d{5,25})|order\/\d{1,12}|shop(\/[a-z]+)?|ads|calc|claude|data(\/item\/\d{1,9}|\/(add|items|ask))?|wa|social|telegram|sellychat|customers|council|support|(shopify|easyorders|woocommerce|install)(\/[a-z]+)?|look|settings|offers|plan)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15}|fb:\d{5,25})$/.exec(want);   // #customers/2010… (or fb:<psid>, Messenger) = that customer's file
     var ordH = /^order\/(\d{1,12})$/.exec(want);   // #order/12 = that «متجري» order (the order chips of «💬 محادثاتي»)
     var itemH = /^data\/item\/(\d{1,9})$/.exec(want);   // #data/item/12 = that text of «علّم مساعدك» open (DataConflicts.cs's WhatsApp links)
-    if (itemH) want = "data";
+    if (itemH) want = "data/items";
     if (ordH) want = "home";
     if (file) want = "customers";
     var shopV = /^shop\/([a-z]+)$/.exec(want);   // #shop/orders = that tab of «متجري» (the «متجري» reels' buttons)
     // #shop/nopic = the products with no picture (the answer to a products sheet sent on Sellybot's WhatsApp, OwnerFiles.cs)
     if (shopV && shopV[1] === "ads") want = "ads";   // an old link (#shop/ads: the reels, Claude's connector)
     else if (shopV) { want = "shop"; try { sessionStorage.setItem("sm-view", shopV[1] === "nopic" ? "products" : shopV[1]); if (shopV[1] === "nopic") sessionStorage.setItem("sm-arg", "nopic"); } catch (e) { } }
-    var pfW = /^(shopify|easyorders|woocommerce|install)\/([a-z]+)$/.exec(want);   // #shopify/chat = that tab of the page
+    var pfW = /^(shopify|easyorders|woocommerce|install|data)\/([a-z]+)$/.exec(want);   // #shopify/chat = that tab of the page
     if (pfW) want = pfW[1];
     goReady = false; go(tabOk(want) ? want : "home");
     if (file && current === "customers") crOpen(file[1]);
@@ -6638,7 +6670,13 @@
 
   // ---------- «❓ أسئلة المساعد ماعرفش يرد عليها» (Gaps.cs, api/gaps.ashx) ----------
   var gaps = null, gapsAll = false;
-  function gapsBadge(n) { var b = $("gapsNb"); if (!b) return; b.hidden = !n; b.textContent = n ? fmt(n) : ""; }
+  // what waits for the owner's answer: the questions + the things written two ways (me.conflicts), on «علّم مساعدك» in the sidebar,
+  // on its «أسئلة مستنية ردّك», and on the page's row. gapsBadge() = the same questions, the conflicts changed
+  function gapsBadge(n) {
+    if (n != null) gapsBadge.n = n;
+    var all = (gapsBadge.n || 0) + (me && me.conflicts || 0);
+    ["gapsNb", "askNb", "askTabNb"].forEach(function (id) { var b = $(id); if (b) { b.hidden = !all; b.textContent = all ? fmt(all) : ""; } });
+  }
   async function loadGaps() {
     try { gaps = await api("api/gaps.ashx"); } catch (e) { return; }
     renderGaps();
@@ -6656,8 +6694,7 @@
   function renderGaps() {
     var list = gaps && gaps.open || [], card = $("gapsCard");
     gapsBadge(list.length);
-    var kd = me && me.knowledge || {};
-    card.hidden = !list.length && !((kd.items || 0) > 0);
+    card.hidden = false;   // its own part of the page now: with none waiting, «لسه مفيش ✓» says where they'll show
     $("gapsNone").hidden = !!list.length; card.querySelector(".gp-sub:not(#gapsNone)").hidden = !list.length;
     if (!list.length) { $("gapsCount").textContent = ""; $("gapsList").innerHTML = ""; $("gapsMore").hidden = true; return; }
     $("gapsCount").textContent = fmt(list.length);
@@ -6701,7 +6738,7 @@
     el.querySelector(".bn-cta").onclick = function (e) { e.preventDefault(); cfGo(); };
   }
   function cfGo() {
-    if (current !== "data") go("data");
+    go("data/ask");
     setTimeout(function () { var c = $("cfCard"); if (c && !c.hidden) c.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); }, 400);
   }
   async function loadCfs() { try { cfs = await api("api/conflicts.ashx"); } catch (e) { return; } renderCfs(); }
@@ -6713,7 +6750,7 @@
   }
   function renderCfs() {
     var list = cfs && cfs.open || [], card = $("cfCard");
-    if (me && me.conflicts !== list.length) { me.conflicts = list.length; renderCfBanner(); }
+    if (me && me.conflicts !== list.length) { me.conflicts = list.length; renderCfBanner(); gapsBadge(); }
     card.hidden = !list.length;
     if (!list.length) { cfPage = 1; cfDraft = {}; $("cfList").innerHTML = ""; $("cfCount").textContent = ""; $("cfPager").hidden = true; return; }
     $("cfCount").textContent = fmt(list.length);
@@ -8131,7 +8168,7 @@
     }
   }
   // ---------------- the tabs of the Shopify / EasyOrders / «موقع تاني» pages ----------------
-  var PF_TABS = { shopify: "shopTabs", easyorders: "eoTabs", woocommerce: "wooTabs", install: "siteTabs" }, pfCur = {};
+  var PF_TABS = { shopify: "shopTabs", easyorders: "eoTabs", woocommerce: "wooTabs", install: "siteTabs", data: "dataTabs" }, pfCur = {};
   function pfFirst(page) { return $(PF_TABS[page]).querySelector("[data-pf]").dataset.pf; }
   function pfHash(page) { return PF_TABS[page] && pfCur[page] && pfCur[page] !== pfFirst(page) ? "/" + pfCur[page] : ""; }
   function pfShow(page, sub) {
@@ -8141,6 +8178,7 @@
     pfCur[page] = sub = btn.dataset.pf;
     bar.querySelectorAll("[data-pf]").forEach(function (b) { var on = b === btn; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
     document.querySelectorAll('[data-panel="' + page + '"] [data-pfp]').forEach(function (p) { p.hidden = p.dataset.pfp !== sub; });
+    document.querySelectorAll('#navLinks [data-tab="' + page + '"][data-sub]').forEach(function (b) { b.classList.toggle("on", current === page && b.dataset.sub === sub); });   // «علّم مساعدك»'s parts in the sidebar
     if (sub === "stats" && current === page) loadStats(page);   // «📊 التحليلات»: stats.js, that source only
     if (sub === "products" && page === "shopify" && current === page) spOpen();   // «المنتجات» (api/shopify-products.ashx)
     if (sub === "products" && page === "easyorders" && current === page) epOpen();   // «المنتجات» (api/easyorders-products.ashx)
@@ -12144,6 +12182,7 @@
       if (editingId) { body.id = editingId; await api("api/knowledge.ashx?action=update", { method: "POST", json: body }); }
       else await api("api/knowledge.ashx?action=add", { method: "POST", json: body });
       $("editor").hidden = true; toast("اتحفظ ✅ المساعد هيستخدم الداتا الجديدة على طول"); loadItems(); refreshMe();
+      if (!body.id && current === "data") pfShow("data", "items");   // a new text: there it is, in «ملفاتك ونصوصك»
       if (firstData) askTry();
     } catch (err) { setMsg("edMsg", err.message); if (err.status === 507) refreshMe(); }
     finally { $("edSave").disabled = false; }
@@ -12178,6 +12217,7 @@
         if (ans) rep0 = same;
       }
     }
+    $("upGoList").hidden = true;
     setMsg("upMsg", (/\.pdf$/i.test(file.name) ? "بنقرا الـ PDF… ⏳" : "بنقرا الملف… ⏳"), true); upSee();
     var firstData = !(me.knowledge && me.knowledge.items > 0);
     var fd = new FormData(); fd.append("file", file);
@@ -12188,13 +12228,13 @@
       // a long PDF is read in parts in the background (PdfReads.cs): it shows in the list as «بيتقري» and the page says when it's in
       if (it.pending) {
         setMsg("upMsg", "⏳ \"" + it.title + "\" كبير وبيتقري على أجزاء، وده بياخد كام دقيقة. كمّل شغلك عادي: هيظهر هنا أول ما يخلص، ولو قفلت الصفحة هيوصلك إشعار. 💡 لو الملف أصله Excel أو Word، ارفعه هو بدل الـ PDF: بيتقري كله في ساعتها.", true);
-        $("upTitle").value = ""; loadItems(); upSee();
+        $("upTitle").value = ""; $("upGoList").hidden = false; loadItems(); upSee();
         return;
       }
       var note = it.partial ? " ⚠️ بس اتضاف ناقص: " + fmtIn(it.partial)
         : vagueName(it.title) ? " 💡 الاسم \"" + it.title + "\" مش واضح، دوس \"عرض / تعديل\" وسمّيه باسم بيوصف محتواه." : " افتحه وراجع النص لو حابب.";
       setMsg("upMsg", (rep0 && it.replaced ? "✅ اتبدّل \"" + it.title + "\" بالنسخة الجديدة (" : "✅ اتضاف \"" + it.title + "\" (") + fmt(it.chars) + " حرف)." + note, !it.partial);
-      $("upTitle").value = ""; loadItems(); refreshMe(); upSee();
+      $("upTitle").value = ""; $("upGoList").hidden = false; loadItems(); refreshMe(); upSee();
       if (firstData) askTry();
     } catch (err) { setMsg("upMsg", err.message); upSee(); if (err.status === 507) refreshMe(); }
   }
@@ -12981,6 +13021,7 @@
     if (path === "/m/shopify" || path === "/m/easyorders" || path === "/m/woocommerce") return go((path === "/m/shopify" ? "shopify" : path === "/m/woocommerce" ? "woocommerce" : "easyorders") + (/^[a-z]+$/.test(q.get("tab") || "") ? "/" + q.get("tab") : ""));   // ?tab=ship = that tab
     if (/^\/m\/support/.test(path)) return go("support");
     if (/^\/m\/offers/.test(path)) return go(hasF("broadcast") ? "offers" : "home");
+    if (path === "/m/data") return go("data" + (/^(add|items|ask)$/.test(q.get("tab") || "") ? "/" + q.get("tab") : ""));   // ?tab=ask = «أسئلة مستنية ردّك»
     var tab = { "/m/data": "data", "/m/plan": "plan", "/m/wa": "wa", "/m/wa-lines": "wa", "/m/council": "council", "/m/meta": "social", "/m/tg": "telegram", "/m/crm": "customers", "/m/chats": "sellychat" }[path];
     go(tab && (tab !== "council" || hasF("council")) && (tab !== "customers" || hasF("crm")) && (tab !== "sellychat" || hasF("inbox")) ? tab : "home");
   }

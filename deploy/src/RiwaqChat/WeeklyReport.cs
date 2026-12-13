@@ -173,7 +173,7 @@ namespace RiwaqChat
                 if (ins.Topics.Count > 0) sb.Append("\n🔥 *أكتر حاجات الزباين سألوا عنها:*\n").Append(string.Concat(ins.Topics.Select(t => "• " + t + "\n")));
                 if (ins.Gaps.Count > 0)
                     sb.Append("\n❓ *أسئلة المساعد ماكانش عنده إجابتها:*\n").Append(string.Concat(ins.Gaps.Select(t => "• " + t + "\n")))
-                      .Append("👈 جاوبهم من «🎓 علّم مساعدك» ← «❓ أسئلة المساعد ماعرفش يرد عليها»، والمساعد هيرد بيها من دلوقتي:\nhttps://sellybot.online/dashboard.html#data\n");   // Gaps.cs
+                      .Append("👈 جاوبهم من «🎓 علّم مساعدك» ← «أسئلة مستنية ردّك»، والمساعد هيرد بيها من دلوقتي:\nhttps://sellybot.online/dashboard.html#data/ask\n");   // Gaps.cs
             }
 
             // the month and the plan (the morning summary only when something needs doing soon)

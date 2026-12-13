@@ -247,7 +247,7 @@ IF OBJECT_ID('dbo.KbGapTells') IS NULL
         // as PlanTell's go), with the questions asked most and the link to «🎓 علّم مساعدك»; the bell and the phone app too (kind "store",
         // /m/data). Again only once a question came after the last message (KbGapTells.MaxId) and TellDays passed. 10:00–21:00 Cairo.
         const int TellMin = 3, TellDays = 3, TellShow = 5, TellPerRun = 20;
-        public const string TellLink = "https://sellybot.online/dashboard.html#data";
+        public const string TellLink = "https://sellybot.online/dashboard.html#data/ask";   // «علّم مساعدك» ← «أسئلة مستنية ردّك»
 
         public static async Task Tell(SqlConnection c, CancellationToken ct)
         {
@@ -282,7 +282,7 @@ IF OBJECT_ID('dbo.KbGapTells') IS NULL
                 using (var r = cmd.ExecuteReader()) while (r.Read()) top.Add(Tuple.Create((string)r[0], (int)r[1]));
                 string key = "sb-gaps-" + storeId + "-" + newest, text = TellText(s.Name, open, top);
                 StoreEvents.Fire(c, storeId, "store", "❓ " + Many(open) + " المساعد ماعرفش يرد عليها",
-                    "زباينك سألوها ومالقوش إجابة. اكتب إجابة كل سؤال مرة واحدة، والمساعد هيرد بيها بعد كده.", "/m/data", key);
+                    "زباينك سألوها ومالقوش إجابة. اكتب إجابة كل سؤال مرة واحدة، والمساعد هيرد بيها بعد كده.", "/m/data?tab=ask", key);
                 why = await MerchantReach.ToMerchant(c, s, text, key);
                 // Sellybot's number couldn't: the store's own, but never after «وقف» to Sellybot (that's his no to these messages)
                 var site = Db.StoreBySlug(c, SiteBot.Slug); var phone = Offers.Norm(s.OwnerPhone);
@@ -314,7 +314,7 @@ IF OBJECT_ID('dbo.KbGapTells') IS NULL
             foreach (var q in top) sb.Append("\n• ").Append(q.Item1).Append(q.Item2 == 2 ? " (اتسأل مرتين)" : q.Item2 >= 3 && q.Item2 <= 10 ? " (اتسأل " + q.Item2 + " مرات)" : q.Item2 > 10 ? " (اتسأل " + q.Item2 + " مرة)" : "");
             int more = open - top.Count;
             if (more > 0) sb.Append("\nو").Append(more == 1 ? "سؤال تاني" : Many(more) + " كمان").Append(" في لوحتك.");
-            sb.Append("\n\nاكتب إجابة كل سؤال مرة واحدة، والمساعد هيرد بيها على أي زبون يسأله بعد كده.\n\n• جاوب عليها من «🎓 علّم مساعدك»:\n").Append(TellLink);
+            sb.Append("\n\nاكتب إجابة كل سؤال مرة واحدة، والمساعد هيرد بيها على أي زبون يسأله بعد كده.\n\n• جاوب عليها من «🎓 علّم مساعدك» ← «أسئلة مستنية ردّك»:\n").Append(TellLink);
             return sb.ToString();
         }
         static string Many(int n) { return n == 1 ? "سؤال" : n == 2 ? "سؤالين" : n <= 10 ? n + " أسئلة" : n + " سؤال"; }

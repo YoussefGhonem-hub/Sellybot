@@ -2,7 +2,8 @@
 // of it, in tabs; «ضيفه لمتجرك» is gone and «موقع تاني» has any other site + the chat link). The web's pages in dashboard.html do the same.
 //   - storeSys / sysLinked / bothBlocked: the store systems with their own screen, and «one store system per plan» (the web's
 //     STORE_SYS, sysLinked, lockOrNote + bothAlt): a plan without "bothstores" links one of the three
-//   - PfPage: a screen in tabs (the web's .pf-tabs), [tab] picks the first one open (?tab=chat), each tab kept while you look at another
+//   - PfPage: a screen in tabs (the web's .pf-tabs), [tab] picks the first one open (?tab=chat), each tab kept while you look at another;
+//     [views] = a screen that loads once for all its tabs and builds them itself, each with pfPane («علّم مساعدك», data_screen.dart)
 //   - PfNeed: «اربط متجرك الأول» on a tab that needs the store linked, with «🔗 روح للربط» (the first tab)
 //   - «ℹ️ معلومات» (the user, 2026-12-03: «الربط» holds the linking only): PfMore = «ℹ️ الربط بيعمل إيه؟ ←» on the link card (the
 //     last tab, the user later that day), PfWhy = the web's .why list (icon, bold line, small line), pfRule = which wins, the owner's
@@ -25,7 +26,10 @@ class PfPage extends StatelessWidget {
   final List<PfTab> tabs;
   final String? tab;
   final Future<void> Function() onRefresh;
-  const PfPage({super.key, required this.title, required this.tabs, required this.onRefresh, this.actions = const [], this.tab});
+  final Widget? leading;   // a tab of the bar: its back (ui/shell.dart TabBack)
+  /// the tabs' views, built by the screen itself (one pfPane per tab, in the same order); then each tab's list isn't used
+  final Widget? views;
+  const PfPage({super.key, required this.title, required this.tabs, required this.onRefresh, this.actions = const [], this.tab, this.leading, this.views});
   @override
   Widget build(BuildContext context) {
     final c = Sb.of(context);
@@ -38,6 +42,7 @@ class PfPage extends StatelessWidget {
         keys: [for (final t in tabs) t.$1],
         child: SbPage(
         title: title,
+        leading: leading,
         actions: actions,
         bottom: TabBar(
           // short names that fit a phone side by side (the tab itself says the rest in its first line)
@@ -52,9 +57,10 @@ class PfPage extends StatelessWidget {
           tabAlignment: tabs.length > 4 ? TabAlignment.start : null,
           tabs: [for (final t in tabs) _PfTabLabel(key: ValueKey('pf-tab-${t.$1}'), tabKey: t.$1, label: t.$2)],
         ),
-        body: TabBarView(children: [
-          for (final t in tabs) _Pane(key: PageStorageKey('pf-${t.$1}'), onRefresh: onRefresh, build: t.$3),
-        ]),
+        body: views ??
+            TabBarView(children: [
+              for (final t in tabs) _Pane(key: PageStorageKey('pf-${t.$1}'), onRefresh: onRefresh, build: t.$3),
+            ]),
         ),
       ),
     );
@@ -74,6 +80,10 @@ class _PfTabLabel extends StatelessWidget {
     'orders': Icons.receipt_long_outlined,
     'stats': Icons.bar_chart_rounded,
     'ship': Icons.local_shipping_outlined,
+    // «علّم مساعدك» (data_screen.dart)
+    'add': Icons.add_circle_outline_rounded,
+    'items': Icons.folder_outlined,
+    'ask': Icons.help_outline_rounded,
   };
   static final _lead = RegExp(r'^[^\p{L}\p{N}]+', unicode: true);
   @override
@@ -102,6 +112,10 @@ void pfGo(BuildContext context, String key) {
   final i = context.dependOnInheritedWidgetOfExactType<_PfKeys>()?.keys.indexOf(key) ?? -1;
   if (i >= 0) DefaultTabController.maybeOf(context)?.animateTo(i);
 }
+
+/// one tab of a PfPage that builds its own views (PfPage.views): its list, pull to refresh, kept alive like the others
+Widget pfPane(String key, Future<void> Function() onRefresh, List<Widget> Function(BuildContext) build) =>
+    _Pane(key: PageStorageKey('pf-$key'), onRefresh: onRefresh, build: build);
 
 /// a tab's list, pull to refresh, kept alive while another tab is open (a half-typed field stays)
 class _Pane extends StatefulWidget {

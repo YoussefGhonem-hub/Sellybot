@@ -374,7 +374,7 @@ IF OBJECT_ID('dbo.KbConflictScan') IS NULL
                 var open = Rows(c, storeId, "open");
                 string key = "sb-conflicts-" + storeId + "-" + newest;
                 StoreEvents.Fire(c, storeId, "store", "⚠️ داتا متجرك فيها " + Many(open.Count),
-                    "المساعد ممكن يقول للزبون حاجة غلط فيها. قول الصح مرة واحدة من «علّم مساعدك».", "/m/data", key);
+                    "المساعد ممكن يقول للزبون حاجة غلط فيها. قول الصح مرة واحدة من «علّم مساعدك».", "/m/data?tab=ask", key);
                 why = await MerchantReach.ToMerchant(c, s, TellText(s.Name, open, true), key);
                 // Sellybot's number couldn't: the store's own (no «رد عليا هنا»: his own assistant would get the answer), never after «وقف»
                 var site = Db.StoreBySlug(c, SiteBot.Slug); var phone = Offers.Norm(s.OwnerPhone);
@@ -404,7 +404,7 @@ IF OBJECT_ID('dbo.KbConflictScan') IS NULL
             if (open.Count > TellShow) sb.Append("\nو").Append(open.Count - TellShow == 1 ? "حاجة تانية" : (open.Count - TellShow) + " كمان").Append(" في لوحتك.\n");
             if (reply) sb.Append("\n✍️ *رد عليا هنا* برقم السؤال والإجابة الصح (مثلًا: «1 الشحن 75»)، وأنا أسجّلها لمساعدك على طول.\n\nأو صلّحها بنفسك:");
             else sb.Append("\nصلّحها من هنا:");
-            sb.Append("\n• «⚠️ حاجات مكتوبة بطريقتين» في «🎓 علّم مساعدك»:\n").Append(Dash).Append("#data");
+            sb.Append("\n• «⚠️ حاجات مكتوبة بطريقتين» في «🎓 علّم مساعدك» ← «أسئلة مستنية ردّك»:\n").Append(Dash).Append("#data/ask");
             foreach (var src in open.Take(TellShow).SelectMany(o => o.Sides.Select(x => x.Src)).Where(x => x.Kind != "fix" && x.Link.Length > 0).GroupBy(x => x.Link).Select(g => g.First()).Take(TellLinks))
                 sb.Append("\n• ").Append(src.Title).Append(":\n").Append(src.Link);
             return sb.ToString();

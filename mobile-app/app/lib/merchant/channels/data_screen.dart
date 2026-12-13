@@ -1,5 +1,6 @@
 // «علّم مساعدك» (api/knowledge.ashx, KnowledgeHandler.cs), the web's data-panel="data": the tab (MDataScreen, when «متجري» isn't open)
-// and /m/data on top. Everything the assistant knows about the store:
+// and /m/data on top. Everything the assistant knows about the store, in three tabs (the user, 2026-12-13; the web's #ddData + #dataTabs):
+// «ضيف داتا» (add), «ملفاتك» (items: his files and texts), «أسئلة» (ask: the questions + the things written two ways, with their number)
 //   (2026-12-02, the user) the owner's own files and texts only, the web's way: «➕ ضيف داتا جديدة» = the data's size, then two ways in
 //   - «ارفع ملف»: a file from the phone's files / iCloud / Drive (upload, multipart
 //     "file" + "title"): txt, md, csv always, pdf / docx / xlsx when the plan has «files», up to 10 MB
@@ -17,6 +18,7 @@ import '../../core/me.dart';
 import '../../ui/files.dart';
 import '../../ui/kit.dart';
 import '../../ui/paged.dart';
+import 'chat_kit.dart';
 import 'common.dart';
 
 const _icon = {'text': '📝', 'txt': '📄', 'pdf': '📕', 'docx': '📘', 'xlsx': '📗', 'shopify': '🛍️', 'easyorders': '🟢', 'woo': '🟣'};
@@ -32,7 +34,33 @@ bool vagueName(String t) {
       .hasMatch(v);
 }
 
-/// the list itself: the bar's tab (MDataScreen in routes.dart) and /m/data are this inside an SbPage
+/// «علّم مساعدك»: the bar's tab (MDataScreen in routes.dart, with its back) and /m/data (?tab=add|items|ask)
+class DataScreen extends StatelessWidget {
+  final String? tab;
+  final Widget? leading;
+  const DataScreen({super.key, this.tab, this.leading});
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<Json>(
+        valueListenable: Me.I,
+        builder: (context, me, _) {
+          final n = me.i('gaps') + me.i('conflicts');   // what waits for his answer (the web's #askNb)
+          return PfPage(
+            title: 'علّم مساعدك',
+            leading: leading,
+            tab: tab,
+            onRefresh: () async {},
+            tabs: [
+              ('add', 'ضيف داتا', (_) => const <Widget>[]),
+              ('items', 'ملفاتك', (_) => const <Widget>[]),
+              ('ask', n > 0 ? 'أسئلة (${fmt(n)})' : 'أسئلة', (_) => const <Widget>[]),
+            ],
+            views: const DataBody(),
+          );
+        },
+      );
+}
+
+/// the three tabs' views: one load of the parts for all of them
 class DataBody extends StatefulWidget {
   const DataBody({super.key});
   @override
@@ -43,7 +71,7 @@ class _DataBodyState extends State<DataBody> {
   final key = GlobalKey<LoadViewState<Json>>();
   final upTitle = TextEditingController();
   String upMsg = '';
-  bool upOk = false, uploading = false;
+  bool upOk = false, uploading = false, upDone = false;   // upDone: «📁 شوفه في «ملفاتك»» under the result
   double? progress;
 
   @override
@@ -61,11 +89,13 @@ class _DataBodyState extends State<DataBody> {
   Future<void> _open(int id, {String tpl = ''}) async {
     final changed = await context.push<bool>('/m/data/$id${tpl.isEmpty ? '' : '?tpl=$tpl'}');
     if (changed == true) await key.currentState?.reload();
+    if (changed == true && id == 0 && mounted) pfGo(context, 'items');   // a new text: there it is, in «ملفاتك»
   }
 
-  void _upSay(String t, [bool ok = false]) => setState(() {
+  void _upSay(String t, [bool ok = false, bool done = false]) => setState(() {
         upMsg = t;
         upOk = ok;
+        upDone = done;
       });
 
   Future<void> _upload() async {
@@ -129,13 +159,13 @@ class _DataBodyState extends State<DataBody> {
       upTitle.clear();
       // a long PDF is read in parts in the background (PdfReads.cs): a notice comes when it's in
       if (it.b('pending')) {
-        _upSay('⏳ "${it.s('title')}" كبير وبيتقري على أجزاء، وده بياخد كام دقيقة. هيوصلك إشعار أول ما يخلص. 💡 لو الملف أصله Excel أو Word، ارفعه هو بدل الـ PDF: بيتقري كله في ساعتها.', true);
+        _upSay('⏳ "${it.s('title')}" كبير وبيتقري على أجزاء، وده بياخد كام دقيقة. هيوصلك إشعار أول ما يخلص. 💡 لو الملف أصله Excel أو Word، ارفعه هو بدل الـ PDF: بيتقري كله في ساعتها.', true, true);
         return;
       }
       final note = it.s('partial').isNotEmpty
           ? ' ⚠️ بس اتضاف ناقص: ${it.s('partial')}'
           : vagueName(it.s('title')) ? ' 💡 الاسم "${it.s('title')}" مش واضح، افتحه وسمّيه باسم بيوصف محتواه.' : ' افتحه وراجع النص لو حابب.';
-      _upSay('${old != null && it.b('replaced') ? '✅ اتبدّل "${it.s('title')}" بالنسخة الجديدة' : '✅ اتضاف "${it.s('title')}"'} (${fmt(it.i('chars'))} حرف).$note', it.s('partial').isEmpty);
+      _upSay('${old != null && it.b('replaced') ? '✅ اتبدّل "${it.s('title')}" بالنسخة الجديدة' : '✅ اتضاف "${it.s('title')}"'} (${fmt(it.i('chars'))} حرف).$note', it.s('partial').isEmpty, true);
       await key.currentState?.reload();
     } catch (e) {
       if (mounted) _upSay(errText(e));
@@ -161,18 +191,23 @@ class _DataBodyState extends State<DataBody> {
       };
 
   @override
-  Widget build(BuildContext context) => LoadView<Json>(key: key, load: _load, builder: (context, d, reload) => _page(context, d));
+  Widget build(BuildContext context) => LoadView<Json>(
+      key: key,
+      load: _load,
+      refresh: false,   // each tab pulls to refresh by itself (pfPane)
+      builder: (context, d, reload) => TabBarView(children: [
+            pfPane('add', reload, (context) => _addTab(context, d)),
+            pfPane('items', reload, (context) => _itemsTab(context, d)),
+            pfPane('ask', reload, (context) => _askTab(context, d)),
+          ]));
 
-  Widget _page(BuildContext context, Json d) {
+  /// «ضيف داتا»: what to do first, Sellybot's WhatsApp, and the two ways in
+  List<Widget> _addTab(BuildContext context, Json d) {
     final s = Sb.of(context);
     final me = Me.I.value;
     final items = d.ls('items');
-    final files = items.where((it) => !_synced(it.s('type'))).toList();
-    final shop = items.where((it) => it.s('type') == 'shopify').length;
-    final eoItems = items.where((it) => it.s('type') == 'easyorders').length;
-    final wcItems = items.where((it) => it.s('type') == 'woo').length;
-    return Items([
-      Text('ملفاتك والنصوص اللي بتكتبها: منتجات، أسعار، شحن، أسئلة شائعة. المساعد بيرد منها على زباينك، ولو زبون سأل حاجة مش هنا هتظهرلك عشان تكتب إجابتها.', style: TextStyle(color: s.muted, height: 1.5)),
+    return [
+      Text('ملفاتك والنصوص اللي بتكتبها: منتجات، أسعار، شحن، أسئلة شائعة. المساعد بيرد منها على زباينك، ولو زبون سأل حاجة مش هنا هتلاقيها في «أسئلة» عشان تكتب إجابتها.', style: TextStyle(color: s.muted, height: 1.5)),
       // nothing here yet: the one thing to do first (the web's dnMust, the CRO review)
       if (items.isEmpty && me.m('shop').s('status') != 'live')
         Note('⚠️ المساعد مابيعرفش أي حاجة عن متجرك غير اللي هنا. ابدأ بمنتجاتك وأسعارها، وبعدها الشحن والاسترجاع والمواعيد.', color: s.warn,
@@ -182,9 +217,20 @@ class _DataBodyState extends State<DataBody> {
         Note('📲 أسهل من الموبايل: ابعت ملفاتك (Excel أو PDF أو Word أو نص) على واتساب Sellybot من رقمك اللي سجّلت بيه، وهيسألك تتضاف هنا بس ولا منتجاتها تترفع على «متجري» كمان، ويوصلك رد بالنتيجة.',
             action: TextButton(onPressed: () => openWhatsApp(context, me.s('filesWa'), 'عايز أبعت ملفات لمساعد متجري «${me.s('name')}»'), child: const Text('ابعتها على الواتساب'))),
       ?shopNote(context),
-      ConflictsCard(onAnswered: () => key.currentState?.reload()),
-      GapsCard(hasData: items.isNotEmpty || me.m('shop').s('status') == 'live', onAnswered: () => key.currentState?.reload()),
       _add(context, me),
+    ];
+  }
+
+  /// «ملفاتك»: what he added, and where a linked store's products are
+  List<Widget> _itemsTab(BuildContext context, Json d) {
+    final s = Sb.of(context);
+    final me = Me.I.value;
+    final items = d.ls('items');
+    final files = items.where((it) => !_synced(it.s('type'))).toList();
+    final shop = items.where((it) => it.s('type') == 'shopify').length;
+    final eoItems = items.where((it) => it.s('type') == 'easyorders').length;
+    final wcItems = items.where((it) => it.s('type') == 'woo').length;
+    return [
       ?_linked(context, me, shop, eoItems, wcItems),
       Section(
         title: '📁 الداتا اللي ضفتها${files.isNotEmpty ? ' (${fmt(files.length)})' : ''}',
@@ -192,14 +238,25 @@ class _DataBodyState extends State<DataBody> {
         children: files.isEmpty
             ? [
                 CardBox(
-                    child: Text(
-                        'لسه مفيش ملفات. ارفع ملف أو اكتب نص فيه المنتجات والأسعار والشحن والأسئلة الشائعة، والمساعد هيرد منها.${shop > 0 ? ' (المساعد بيرد دلوقتي من داتا Shopify بس.)' : eoItems > 0 ? ' (المساعد بيرد دلوقتي من داتا EasyOrders بس.)' : wcItems > 0 ? ' (المساعد بيرد دلوقتي من داتا WooCommerce بس.)' : ''}',
-                        style: TextStyle(color: s.muted, height: 1.55))),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(
+                      'لسه مفيش ملفات. ارفع ملف أو اكتب نص فيه المنتجات والأسعار والشحن والأسئلة الشائعة، والمساعد هيرد منها.${shop > 0 ? ' (المساعد بيرد دلوقتي من داتا Shopify بس.)' : eoItems > 0 ? ' (المساعد بيرد دلوقتي من داتا EasyOrders بس.)' : wcItems > 0 ? ' (المساعد بيرد دلوقتي من داتا WooCommerce بس.)' : ''}',
+                      style: TextStyle(color: s.muted, height: 1.55)),
+                  const SizedBox(height: 6),
+                  TextButton(onPressed: () => pfGo(context, 'add'), child: const Text('➕ ضيف داتا')),
+                ])),
               ]
             : [PagedCards(items: files, card: _item, say: (n) => '${fmt(n)} ملف ونص')],
       ),
-    ]);
+    ];
   }
+
+  /// «أسئلة»: the things written two ways, and what customers asked that the assistant had no answer for («لسه مفيش ✓» when none wait)
+  List<Widget> _askTab(BuildContext context, Json d) => [
+        PfLead('زباينك سألوها والمساعد ماكانش عنده إجابتها، أو معلومة مكتوبة عندك بطريقتين. اكتب الصح مرة واحدة، والمساعد هيرد بيه من دلوقتي.'),
+        ConflictsCard(onAnswered: () => key.currentState?.reload()),
+        GapsCard(hasData: true, onAnswered: () => key.currentState?.reload()),
+      ];
 
   /// a linked store: its products are on its own screen now («🔗 ربط بحساباتك»), and the files win when both say something
   Widget? _linked(BuildContext context, Json me, int shop, int eo, int wc) {
@@ -271,6 +328,8 @@ class _DataBodyState extends State<DataBody> {
           FilledButton.icon(onPressed: uploading ? null : _upload, icon: const Icon(Icons.attach_file_rounded), label: const Text('اختار ملف')),
           if (uploading) ...[const SizedBox(height: 8), LinearProgressIndicator(value: progress != null && progress! < 1 ? progress : null)],
           if (upMsg.isNotEmpty) ...[const SizedBox(height: 8), Msg(upMsg, ok: upOk)],
+          if (upDone)
+            Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => pfGo(context, 'items'), child: const Text('📁 شوفه في «ملفاتك» ←'))),
         ]),
         _way(context, '✍️', 'اكتب نص', 'معلومة مش في ملف؟ اكتبها بنفسك، أو ابدأ من نموذج جاهز.', [
           FilledButton.tonal(onPressed: () => _open(0), child: const Text('✍️ اكتب نص جديد')),
