@@ -24,9 +24,10 @@ namespace RiwaqChat
                 {
                     if (!MetaAdminHandler.SignedIn(ctx, c)) { Web.Error(res, 401, "not_logged_in"); return; }   // the super admin's own sign-in, like the other admin pages
                     if (!Shops.Ready) { Web.Error(res, 503, "not_ready", "جداول المتاجر لسه مااتعملتش."); return; }
-                    if (req.HttpMethod == "GET") { Get(c, req, res); return; }
+                    var pg = Pg.Of(req);
+                    if (req.HttpMethod == "GET") { Get(c, req, res, pg); return; }
                     if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }
-                    Post(c, Web.Body(req, 60000), res);
+                    Post(c, Web.Body(req, 60000), res, pg);
                 }
             }
             catch (BadRequestException ex) { Web.Error(res, 400, "bad_request", ex.Message); }
@@ -34,9 +35,29 @@ namespace RiwaqChat
             catch (Exception ex) { Log.Error(ex); if (!res.HeadersWritten) Web.Error(res, 500, "server_error", "حصلت مشكلة، جرّب تاني."); }
         }
 
-        static void Get(SqlConnection c, HttpRequest req, HttpResponse res)
+        // (2026-12-13, the user: every list 10 a page) the lists here grow with the stores, so they come 10 a page from the server, and every
+        // call (POSTs too) carries the pages on screen: ?page=&q= «كل المتاجر» (q: the name, the link, the Sellybot store, the e-mail),
+        // &rp= «🚩 بلاغات الزباين» (the new ones), &fp= «اللي فشل في آخر 7 أيام». A page past the end moves back to the last one.
+        // The numbers on top (sum) are of every store; «review» = every store waiting for review or for a change, whole (a queue).
+        // One store: ?id= (its first 10 products), ?id=&products=1&page=&q= = only its products, 10 a page.
+        public const int PerPage = 10;
+        public class Pg
+        {
+            public int Page = 1, Rp = 1, Fp = 1; public string Q = "";
+            public static Pg Of(HttpRequest req)
+            {
+                Func<string, int> n = k => { int v; return int.TryParse(req.QueryString[k], out v) && v > 0 ? v : 1; };
+                var q = (req.QueryString["q"] ?? "").Trim(); if (q.Length > 80) q = q.Substring(0, 80);
+                return new Pg { Page = n("page"), Rp = n("rp"), Fp = n("fp"), Q = q };
+            }
+        }
+        static int Pages(int total) { return Math.Max(1, (total + PerPage - 1) / PerPage); }
+        static int Clamp(int page, int total) { return Math.Max(1, Math.Min(page, Pages(total))); }
+
+        static void Get(SqlConnection c, HttpRequest req, HttpResponse res, Pg pg)
         {
             int id; int.TryParse(req.QueryString["id"], out id);
+            if (id > 0 && req.QueryString["products"] == "1") { Web.Json(res, 200, Products(c, id, pg.Q, pg.Page)); return; }
             if (id > 0) { Web.Json(res, 200, One(c, id)); return; }
             // what waits for the admin: stores to look at before they open, changes, reports
             // (2026-12-01) the stores to review are counted on «طلبات الاشتراك» now, the reports on «المتاجر المؤجرة»; "waiting" stays the sum
@@ -47,12 +68,13 @@ namespace RiwaqChat
                 using (var r = cmd.ExecuteReader()) { r.Read(); review = r.GetInt32(0); reports = r.GetInt32(1); }
                 Web.Json(res, 200, new Dictionary<string, object> { { "waiting", review + reports }, { "review", review }, { "reports", reports } }); return;
             }
-            Web.Json(res, 200, All(c));
+            Web.Json(res, 200, All(c, pg));
         }
         static string Iso(DateTime? t) { return t.HasValue ? t.Value.ToString("o") : ""; }
 
-        public static Dictionary<string, object> All(SqlConnection c)
+        public static Dictionary<string, object> All(SqlConnection c, Pg pg)
         {
+            pg = pg ?? new Pg();
             var list = new List<object>(); var orders = new Dictionary<int, int[]>(); var visits = new Dictionary<int, int>(); var reports = new Dictionary<int, int>(); var prods = new Dictionary<int, int>();
             using (var cmd = Db.Cmd(c, @"SELECT StoreId, COUNT(*), SUM(CASE WHEN CreatedAt>DATEADD(DAY,-30,SYSUTCDATETIME()) THEN 1 ELSE 0 END) FROM dbo.ShopOrders GROUP BY StoreId;
                 SELECT StoreId, SUM(Visits) FROM dbo.ShopDaily WHERE Day>DATEADD(DAY,-30,SYSUTCDATETIME()) GROUP BY StoreId; SELECT StoreId, COUNT(*) FROM dbo.ShopReports WHERE Status='new' GROUP BY StoreId; SELECT StoreId, COUNT(*) FROM dbo.ShopProducts GROUP BY StoreId"))
@@ -60,23 +82,51 @@ namespace RiwaqChat
             {
                 while (r.Read()) orders[(int)r[0]] = new[] { (int)r[1], (int)r[2] }; r.NextResult(); while (r.Read()) visits[(int)r[0]] = (int)r[1]; r.NextResult(); while (r.Read()) reports[(int)r[0]] = (int)r[1]; r.NextResult(); while (r.Read()) prods[(int)r[0]] = (int)r[1];
             }
+            // every store for the numbers on top, the queue and the search; the whole row only for the page on screen and the queue
+            var all = new List<KeyValuePair<Shop, StoreInfo>>(); int live = 0, wait = 0, chg = 0, o30 = 0, v30 = 0; var queue = new List<object>();
+            string ql = pg.Q.ToLowerInvariant();
+            var hits = new List<KeyValuePair<Shop, StoreInfo>>();
             foreach (var sh in Shops.All(c))
             {
-                var s = Db.StoreById(c, sh.StoreId); if (s == null) continue; int[] o; int v, rp, pc; orders.TryGetValue(sh.StoreId, out o); visits.TryGetValue(sh.StoreId, out v); reports.TryGetValue(sh.StoreId, out rp); prods.TryGetValue(sh.StoreId, out pc); var until = Shops.Until(c, s, sh);
-                list.Add(new Dictionary<string, object> { { "id", sh.StoreId }, { "slug", sh.Slug }, { "name", sh.Name }, { "store", s.Name }, { "storeSlug", s.Slug }, { "email", s.OwnerEmail }, { "status", sh.Status }, { "url", sh.Url }, { "biz", sh.Biz ?? "" }, { "until", Iso(until) }, { "days", until.HasValue ? (int)Math.Ceiling((until.Value - DateTime.UtcNow).TotalDays) : 0 }, { "on", Shops.HasService(c, s, sh) }, { "open", Shops.Open(c, s, sh) }, { "inPlan", Shops.InPlan(c, s) }, { "free", Iso(sh.FreeUntil) }, { "inFree", Shops.InFree(sh) },
-                    { "orders", o == null ? 0 : o[0] }, { "orders30", o == null ? 0 : o[1] }, { "visits30", v }, { "reports", rp }, { "products", pc }, { "submitted", Iso(sh.SubmittedAt) }, { "change", sh.ReviewChange }, { "pendSlug", sh.PendSlug ?? "" }, { "pendName", sh.PendName ?? "" }, { "note", sh.Status == "closed" ? sh.CloseNote ?? "" : sh.ReviewNote ?? "" }, { "created", Iso(sh.CreatedAt) }, { "tester", Shops.Tester(c, s) }, { "wipe", (until ?? sh.FreeUntil).HasValue && (until ?? sh.FreeUntil).Value.AddDays(Shops.KeepDays) < DateTime.UtcNow } });
+                var s = Db.StoreById(c, sh.StoreId); if (s == null) continue;
+                all.Add(new KeyValuePair<Shop, StoreInfo>(sh, s));
+                if (Shops.Open(c, s, sh)) live++;
+                int[] o; int v; if (orders.TryGetValue(sh.StoreId, out o)) o30 += o[1]; if (visits.TryGetValue(sh.StoreId, out v)) v30 += v;
+                bool inQueue = sh.Status == "review" || (sh.Status == "live" && sh.ReviewChange);
+                if (sh.Status == "review") wait++; else if (inQueue) chg++;
+                if (inQueue) queue.Add(Row(c, sh, s, orders, visits, reports, prods));
+                if (ql.Length == 0 || string.Join(" ", sh.Name, sh.Slug, s.Name, s.OwnerEmail).ToLowerInvariant().Contains(ql)) hits.Add(new KeyValuePair<Shop, StoreInfo>(sh, s));
             }
-            var rep = new List<object>(); using (var cmd = Db.Cmd(c, "SELECT TOP 100 r.Id, r.StoreId, r.Reason, r.Text, r.Contact, r.Page, r.Status, r.At, s.Name, s.Slug FROM dbo.ShopReports r JOIN dbo.Shops s ON s.StoreId=r.StoreId ORDER BY CASE WHEN r.Status='new' THEN 0 ELSE 1 END, r.Id DESC")) using (var r = cmd.ExecuteReader())
+            int page = Clamp(pg.Page, hits.Count);
+            foreach (var x in hits.Skip((page - 1) * PerPage).Take(PerPage)) list.Add(Row(c, x.Key, x.Value, orders, visits, reports, prods));
+            int newReports, failsN;
+            using (var cmd = Db.Cmd(c, "SELECT (SELECT COUNT(*) FROM dbo.ShopReports r JOIN dbo.Shops s ON s.StoreId=r.StoreId WHERE r.Status='new'), (SELECT COUNT(*) FROM dbo.ShopFails WHERE At>DATEADD(DAY,-7,SYSUTCDATETIME()))"))
+            using (var r = cmd.ExecuteReader()) { r.Read(); newReports = r.GetInt32(0); failsN = r.GetInt32(1); }
+            int rpage = Clamp(pg.Rp, newReports), fpage = Clamp(pg.Fp, failsN);
+            var rep = new List<object>(); using (var cmd = Db.Cmd(c, "SELECT r.Id, r.StoreId, r.Reason, r.Text, r.Contact, r.Page, r.Status, r.At, s.Name, s.Slug FROM dbo.ShopReports r JOIN dbo.Shops s ON s.StoreId=r.StoreId WHERE r.Status='new' ORDER BY r.Id DESC OFFSET @o ROWS FETCH NEXT @n ROWS ONLY", "@o", (rpage - 1) * PerPage, "@n", PerPage)) using (var r = cmd.ExecuteReader())
                 while (r.Read()) rep.Add(new Dictionary<string, object> { { "id", (int)r[0] }, { "store", (int)r[1] }, { "reason", (string)r[2] }, { "text", r[3] as string ?? "" }, { "contact", r[4] as string ?? "" }, { "page", r[5] as string ?? "" }, { "status", (string)r[6] }, { "at", Iso(DateTime.SpecifyKind((DateTime)r[7], DateTimeKind.Utc)) }, { "name", (string)r[8] }, { "slug", (string)r[9] } });
-            var fails = new List<object>(); using (var cmd = Db.Cmd(c, "SELECT TOP 30 f.StoreId, f.What, f.Detail, f.At, s.Name FROM dbo.ShopFails f LEFT JOIN dbo.Shops s ON s.StoreId=f.StoreId WHERE f.At>DATEADD(DAY,-7,SYSUTCDATETIME()) ORDER BY f.Id DESC")) using (var r = cmd.ExecuteReader())
+            var fails = new List<object>(); using (var cmd = Db.Cmd(c, "SELECT f.StoreId, f.What, f.Detail, f.At, s.Name FROM dbo.ShopFails f LEFT JOIN dbo.Shops s ON s.StoreId=f.StoreId WHERE f.At>DATEADD(DAY,-7,SYSUTCDATETIME()) ORDER BY f.Id DESC OFFSET @o ROWS FETCH NEXT @n ROWS ONLY", "@o", (fpage - 1) * PerPage, "@n", PerPage)) using (var r = cmd.ExecuteReader())
                 while (r.Read()) fails.Add(new Dictionary<string, object> { { "store", (int)r[0] }, { "what", (string)r[1] }, { "detail", r[2] as string ?? "" }, { "at", Iso(DateTime.SpecifyKind((DateTime)r[3], DateTimeKind.Utc)) }, { "name", r[4] as string ?? "" } });
             int disk = 0, r2 = 0; long bytes = 0; using (var cmd = Db.Cmd(c, "SELECT ISNULL(SUM(CASE WHEN Place='disk' THEN 1 ELSE 0 END),0), ISNULL(SUM(CASE WHEN Place='r2' THEN 1 ELSE 0 END),0), ISNULL(SUM(CAST(Bytes AS BIGINT)),0) FROM dbo.ShopImages")) using (var r = cmd.ExecuteReader()) { r.Read(); disk = (int)r[0]; r2 = (int)r[1]; bytes = Convert.ToInt64(r[2]); }
             return new Dictionary<string, object>
             {
-                { "shops", list }, { "reports", rep }, { "fails", fails }, { "domain", Shops.Domain },
+                { "shops", list }, { "page", page }, { "pages", Pages(hits.Count) }, { "total", hits.Count }, { "q", pg.Q }, { "perPage", PerPage },
+                { "sum", new Dictionary<string, object> { { "all", all.Count }, { "live", live }, { "review", wait }, { "change", chg }, { "orders30", o30 }, { "visits30", v30 }, { "reports", newReports }, { "fails", failsN } } },
+                { "review", queue },
+                { "reports", rep }, { "rp", rpage }, { "rpages", Pages(newReports) }, { "rtotal", newReports },
+                { "fails", fails }, { "fp", fpage }, { "fpages", Pages(failsN) }, { "ftotal", failsN },
+                { "domain", Shops.Domain },
                 { "settings", new Dictionary<string, object> { { "on", Billing.Get(c, "ShopOn") == "1" }, { "admin", Billing.Get(c, "ShopAdmin") == "1" }, { "testers", Billing.Get(c, "ShopTesters") ?? "" }, { "price", ShopRent.Price(c) }, { "key", !string.IsNullOrEmpty(Billing.Get(c, "ShopKey")) }, { "img", Billing.Get(c, "ShopImgMode") ?? "disk" }, { "tplOff", Billing.Get(c, "ShopTplOff") ?? "" }, { "templates", ShopLook.Templates.Select(t => new Dictionary<string, object> { { "id", t }, { "name", (ShopTemplates.Cards().FirstOrDefault(x => x.Id == t) ?? new ShopTemplates.Card { Name = new[] { t, t } }).Name[0] }, { "there", ShopPages.Has("t/" + t + ".js") }, { "open", ShopTemplates.IsOpen(c, t) } }).ToArray() } } },
                 { "images", new Dictionary<string, object> { { "disk", disk }, { "r2", r2 }, { "mb", Math.Round(bytes / 1048576.0, 1) } } }
             };
+        }
+
+        // one row of «كل المتاجر» (and of the queue)
+        static Dictionary<string, object> Row(SqlConnection c, Shop sh, StoreInfo s, Dictionary<int, int[]> orders, Dictionary<int, int> visits, Dictionary<int, int> reports, Dictionary<int, int> prods)
+        {
+            int[] o; int v, rp, pc; orders.TryGetValue(sh.StoreId, out o); visits.TryGetValue(sh.StoreId, out v); reports.TryGetValue(sh.StoreId, out rp); prods.TryGetValue(sh.StoreId, out pc); var until = Shops.Until(c, s, sh);
+            return new Dictionary<string, object> { { "id", sh.StoreId }, { "slug", sh.Slug }, { "name", sh.Name }, { "store", s.Name }, { "storeSlug", s.Slug }, { "email", s.OwnerEmail }, { "status", sh.Status }, { "url", sh.Url }, { "biz", sh.Biz ?? "" }, { "until", Iso(until) }, { "days", until.HasValue ? (int)Math.Ceiling((until.Value - DateTime.UtcNow).TotalDays) : 0 }, { "on", Shops.HasService(c, s, sh) }, { "open", Shops.Open(c, s, sh) }, { "inPlan", Shops.InPlan(c, s) }, { "free", Iso(sh.FreeUntil) }, { "inFree", Shops.InFree(sh) },
+                { "orders", o == null ? 0 : o[0] }, { "orders30", o == null ? 0 : o[1] }, { "visits30", v }, { "reports", rp }, { "products", pc }, { "submitted", Iso(sh.SubmittedAt) }, { "change", sh.ReviewChange }, { "pendSlug", sh.PendSlug ?? "" }, { "pendName", sh.PendName ?? "" }, { "note", sh.Status == "closed" ? sh.CloseNote ?? "" : sh.ReviewNote ?? "" }, { "created", Iso(sh.CreatedAt) }, { "tester", Shops.Tester(c, s) }, { "wipe", (until ?? sh.FreeUntil).HasValue && (until ?? sh.FreeUntil).Value.AddDays(Shops.KeepDays) < DateTime.UtcNow } };
         }
 
         static Dictionary<string, object> One(SqlConnection c, int id)
@@ -84,12 +134,22 @@ namespace RiwaqChat
             var sh = Shops.ByStore(c, id); var s = Db.StoreById(c, id); if (sh == null || s == null) throw new ShopException("not_found", "المتجر ده مش موجود.");
             var d = ShopCache.Get(c, sh); var set = sh.Settings; string test; int score; using (var cmd = Db.Cmd(c, "SELECT BotTest, ISNULL(BotScore,-1) FROM dbo.Shops WHERE StoreId=@s", "@s", id)) using (var r = cmd.ExecuteReader()) { r.Read(); test = r[0] as string; score = (int)r[1]; }
             return new Dictionary<string, object> { { "id", id }, { "name", sh.Name }, { "slug", sh.Slug }, { "status", sh.Status }, { "url", sh.Url }, { "email", s.OwnerEmail }, { "plan", s.PlanName ?? "" }, { "contact", ShopJson.Sub(set, "contact") }, { "social", ShopJson.Sub(set, "social") }, { "legal", ShopJson.Sub(set, "legal") }, { "wa", s.WaNumber ?? "" }, { "steps", ShopOwner.Steps(c, s, sh, d) }, { "flags", ShopReview.Check(sh, d) },
-                { "products", d.Products.Take(60).Select(p => new Dictionary<string, object> { { "name", p.Name }, { "price", p.Price }, { "img", p.Pics.Count > 0 ? ShopImages.Url(p.Pics[0].Path, true) : "" }, { "descr", ShopPages.Plain(p.Descr, 160) }, { "hidden", p.Status != "active" } }).ToArray() }, { "count", d.Products.Count }, { "cats", d.Cats.Select(k => k.Name).ToArray() },
+                { "products", d.Products.Take(PerPage).Select(Product).ToArray() }, { "count", d.Products.Count }, { "ppages", Pages(d.Products.Count) }, { "cats", d.Cats.Select(k => k.Name).ToArray() },
                 { "test", ShopJson.Arr(test) }, { "score", score }, { "template", ShopJson.Str(ShopJson.At(sh.Look(true), "template")) }, { "pendSlug", sh.PendSlug ?? "" }, { "pendName", sh.PendName ?? "" }, { "change", sh.ReviewChange }, { "logoNew", sh.ReviewChange ? Logo(sh) : "" }, { "service", ShopRent.Json(c, s, sh) } };
+        }
+        static Dictionary<string, object> Product(ShopProd p) { return new Dictionary<string, object> { { "name", p.Name }, { "price", p.Price }, { "img", p.Pics.Count > 0 ? ShopImages.Url(p.Pics[0].Path, true) : "" }, { "descr", ShopPages.Plain(p.Descr, 160) }, { "hidden", p.Status != "active" } }; }
+        // ?id=&products=1&page=&q=: one store's products, 10 a page (q: in the name)
+        static Dictionary<string, object> Products(SqlConnection c, int id, string q, int page)
+        {
+            var sh = Shops.ByStore(c, id); if (sh == null) throw new ShopException("not_found", "المتجر ده مش موجود.");
+            var d = ShopCache.Get(c, sh); q = (q ?? "").Trim();
+            var hits = q.Length == 0 ? d.Products : d.Products.Where(p => (p.Name ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+            page = Clamp(page, hits.Count);
+            return new Dictionary<string, object> { { "products", hits.Skip((page - 1) * PerPage).Take(PerPage).Select(Product).ToArray() }, { "count", d.Products.Count }, { "total", hits.Count }, { "page", page }, { "pages", Pages(hits.Count) }, { "q", q } };
         }
         static string Logo(Shop sh) { string a = ShopJson.Str(ShopJson.At(sh.Look(false), "logo")), b = ShopJson.Str(ShopJson.At(sh.Look(true), "logo")); return a == b || b.Length == 0 ? "" : ShopImages.Url(b); }
 
-        static void Post(SqlConnection c, Dictionary<string, object> b, HttpResponse res)
+        static void Post(SqlConnection c, Dictionary<string, object> b, HttpResponse res, Pg pg)
         {
             string a = ShopJson.Str(ShopJson.At(b, "a"), 20); int id = ShopJson.Int(ShopJson.At(b, "id")); Action<string, object[]> run = (sql, args) => { using (var cmd = Db.Cmd(c, sql, args)) cmd.ExecuteNonQuery(); };
             Shop sh = id > 0 ? Shops.ByStore(c, id) : null; StoreInfo s = id > 0 ? Db.StoreById(c, id) : null;
@@ -108,7 +168,7 @@ namespace RiwaqChat
                         Billing.Set(c, key, string.Join(",", set));
                     }
                     if (b.ContainsKey("tplOff")) Billing.Set(c, "ShopTplOff", string.Join(",", ShopJson.Str(b["tplOff"], 400).Split(',').Where(t => ShopLook.Templates.Contains(t))));
-                    Web.Json(res, 200, All(c)); return;
+                    Web.Json(res, 200, All(c, pg)); return;
                 case "key": { var k = ShopJson.Bool(ShopJson.At(b, "fresh")) ? Shops.NewKey(c) : Shops.Key(c, true); Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "key", k } }); return; }
                 case "worker": Web.Json(res, 200, Worker(c)); return;
                 case "img":
@@ -121,7 +181,7 @@ namespace RiwaqChat
                         Billing.Set(c, "ShopImgMode", "r2");
                     }
                     else Billing.Set(c, "ShopImgMode", "disk");
-                    Web.Json(res, 200, All(c)); return;
+                    Web.Json(res, 200, All(c, pg)); return;
                 case "approve":
                     if (sh.Status != "review") throw new ShopException("state", "المتجر ده مش مستني مراجعة.");
                     // the first opening of a store that hasn't paid starts its free days; once they were used, the rent must run
@@ -130,13 +190,13 @@ namespace RiwaqChat
                     run("UPDATE dbo.Shops SET Status='live', Live=Draft, DraftAt=NULL, ApprovedAt=SYSUTCDATETIME(), PublishedAt=SYSUTCDATETIME(), ReviewNote=NULL, ReviewChange=0 WHERE StoreId=@s", new object[] { "@s", id }); Shops.Bump(c, id);
                     {
                         var opened = Shops.ByStore(c, id); bool freeDays = Shops.InFree(opened) && !Shops.HasService(c, s, opened);
-                        Answer(res, c, Tell(c, s, Opened(c, s, opened, freeDays), "sb-shop-ok-" + id)); return;
+                        Answer(res, c, Tell(c, s, Opened(c, s, opened, freeDays), "sb-shop-ok-" + id), pg); return;
                     }
                 case "reject":
-                    { var why = ShopJson.Str(ShopJson.At(b, "why"), 400); if (why.Length < 3) throw new ShopException("why", "اكتب السبب عشان صاحب المتجر يعدّله."); run("UPDATE dbo.Shops SET Status='draft', ReviewNote=@n WHERE StoreId=@s AND Status='review'", new object[] { "@n", why, "@s", id }); Answer(res, c, Tell(c, s, Returned(c, sh.Name, why), "sb-shop-no-" + id + "-" + DateTime.UtcNow.Ticks)); return; }
+                    { var why = ShopJson.Str(ShopJson.At(b, "why"), 400); if (why.Length < 3) throw new ShopException("why", "اكتب السبب عشان صاحب المتجر يعدّله."); run("UPDATE dbo.Shops SET Status='draft', ReviewNote=@n WHERE StoreId=@s AND Status='review'", new object[] { "@n", why, "@s", id }); Answer(res, c, Tell(c, s, Returned(c, sh.Name, why), "sb-shop-no-" + id + "-" + DateTime.UtcNow.Ticks), pg); return; }
                 case "close":
-                    { var why = ShopJson.Str(ShopJson.At(b, "why"), 400); if (why.Length < 3) throw new ShopException("why", "اكتب سبب القفل، صاحب المتجر هيشوفه."); run("UPDATE dbo.Shops SET Status='closed', CloseNote=@n, ClosedAt=SYSUTCDATETIME() WHERE StoreId=@s", new object[] { "@n", why, "@s", id }); Shops.Bump(c, id); Purge(c, sh.Slug); Answer(res, c, Tell(c, s, "⛔ *متجرك «" + sh.Name + "» اتقفل*\n\n*السبب:*\n" + why + Links(new[] { new[] { "محتاج توضيح؟ كلّمنا على الواتساب", Support(c) } }), "sb-shop-close-" + id + "-" + DateTime.UtcNow.Ticks)); return; }
-                case "reopen": run("UPDATE dbo.Shops SET Status=CASE WHEN Live IS NULL THEN 'draft' ELSE 'live' END, CloseNote=NULL, ClosedAt=NULL WHERE StoreId=@s AND Status='closed'", new object[] { "@s", id }); Shops.Bump(c, id); Web.Json(res, 200, All(c)); return;
+                    { var why = ShopJson.Str(ShopJson.At(b, "why"), 400); if (why.Length < 3) throw new ShopException("why", "اكتب سبب القفل، صاحب المتجر هيشوفه."); run("UPDATE dbo.Shops SET Status='closed', CloseNote=@n, ClosedAt=SYSUTCDATETIME() WHERE StoreId=@s", new object[] { "@n", why, "@s", id }); Shops.Bump(c, id); Purge(c, sh.Slug); Answer(res, c, Tell(c, s, "⛔ *متجرك «" + sh.Name + "» اتقفل*\n\n*السبب:*\n" + why + Links(new[] { new[] { "محتاج توضيح؟ كلّمنا على الواتساب", Support(c) } }), "sb-shop-close-" + id + "-" + DateTime.UtcNow.Ticks), pg); return; }
+                case "reopen": run("UPDATE dbo.Shops SET Status=CASE WHEN Live IS NULL THEN 'draft' ELSE 'live' END, CloseNote=NULL, ClosedAt=NULL WHERE StoreId=@s AND Status='closed'", new object[] { "@s", id }); Shops.Bump(c, id); Web.Json(res, 200, All(c, pg)); return;
                 case "change":   // the name, the link or the logo of an open store
                     if (ShopJson.Bool(ShopJson.At(b, "ok")))
                     {
@@ -145,10 +205,10 @@ namespace RiwaqChat
                         run("UPDATE dbo.Shops SET Slug=ISNULL(PendSlug, Slug), Name=ISNULL(PendName, Name), PendSlug=NULL, PendName=NULL, ReviewChange=0, Live=@l WHERE StoreId=@s", new object[] { "@l", live, "@s", id });
                     }
                     else run("UPDATE dbo.Shops SET PendSlug=NULL, PendName=NULL, ReviewChange=0, ReviewNote=@n WHERE StoreId=@s", new object[] { "@n", ShopJson.Str(ShopJson.At(b, "why"), 400), "@s", id });
-                    Shops.Bump(c, id); Web.Json(res, 200, All(c)); return;
-                case "grant": { ShopRent.Grant(c, s, ShopJson.Int(ShopJson.At(b, "days"))); Web.Json(res, 200, All(c)); return; }
-                case "slug": { var slug = ShopJson.Str(ShopJson.At(b, "slug"), 30).ToLowerInvariant(); var bad = Shops.BadSlug(slug, true); if (bad != null) throw new ShopException("slug", bad); if (!Shops.SlugFree(c, slug, id)) throw new ShopException("slug", "الاسم ده متاخد."); run("UPDATE dbo.Shops SET Slug=@v WHERE StoreId=@s", new object[] { "@v", slug, "@s", id }); Shops.Bump(c, id); Web.Json(res, 200, All(c)); return; }
-                case "report": run("UPDATE dbo.ShopReports SET Status='done' WHERE Id=@i", new object[] { "@i", ShopJson.Int(ShopJson.At(b, "report")) }); Web.Json(res, 200, All(c)); return;
+                    Shops.Bump(c, id); Web.Json(res, 200, All(c, pg)); return;
+                case "grant": { ShopRent.Grant(c, s, ShopJson.Int(ShopJson.At(b, "days"))); Web.Json(res, 200, All(c, pg)); return; }
+                case "slug": { var slug = ShopJson.Str(ShopJson.At(b, "slug"), 30).ToLowerInvariant(); var bad = Shops.BadSlug(slug, true); if (bad != null) throw new ShopException("slug", bad); if (!Shops.SlugFree(c, slug, id)) throw new ShopException("slug", "الاسم ده متاخد."); run("UPDATE dbo.Shops SET Slug=@v WHERE StoreId=@s", new object[] { "@v", slug, "@s", id }); Shops.Bump(c, id); Web.Json(res, 200, All(c, pg)); return; }
+                case "report": run("UPDATE dbo.ShopReports SET Status='done' WHERE Id=@i", new object[] { "@i", ShopJson.Int(ShopJson.At(b, "report")) }); Web.Json(res, 200, All(c, pg)); return;
                 case "preview": { var t = Shops.Token(16); run("INSERT INTO dbo.ShopPreviews(Token, StoreId, Kind, ExpiresAt) VALUES(@t, @s, 'admin', DATEADD(HOUR, 24, SYSUTCDATETIME()))", new object[] { "@t", t, "@s", id }); Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "url", sh.Url + "/_preview/" + t } }); return; }
                 default: Web.Error(res, 404, "not_found"); return;
             }
@@ -178,7 +238,7 @@ namespace RiwaqChat
             });
             return why;
         }
-        static void Answer(HttpResponse res, SqlConnection c, string waWhy) { var a = All(c); a["wa"] = waWhy ?? ""; Web.Json(res, 200, a); }
+        static void Answer(HttpResponse res, SqlConnection c, string waWhy, Pg pg) { var a = All(c, pg); a["wa"] = waWhy ?? ""; Web.Json(res, 200, a); }
 
         const string Site = "https://sellybot.online/";
         static string Support(SqlConnection c) { var n = Billing.WaNumber(Billing.WhatsApp(c)); return string.IsNullOrEmpty(n) ? Site : "https://wa.me/" + n; }

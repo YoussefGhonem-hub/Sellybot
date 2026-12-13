@@ -1,9 +1,12 @@
 // Phase 6: one rented store, GET api/shop-admin.ashx?id=<storeId>, what super.js's one() shows before customers see it:
-// the automatic check's warnings, the waiting change («وافق على التغيير» / «ارفضه» = change), the data, the products (up to 60),
+// the automatic check's warnings, the waiting change («وافق على التغيير» / «ارفضه» = change), the data, the products (10 a page from the
+// server, with a search: ?id=&products=1&page=&q=, the paging sweep 2026-12-13; the first page comes with the store),
 // «اختبار البوت», «خطوات التجهيز», and the actions: approve, reject {why}, close {why}, reopen, grant {days}, preview (a 24-hour link).
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
+import '../wa/widgets.dart' show PageNav;
+import 'page_top.dart';
 import 'widgets.dart';
 
 class ShopScreen extends StatefulWidget {
@@ -64,7 +67,6 @@ class _ShopScreenState extends State<ShopScreen> {
     final flags = o.l('flags').map((f) => f is Map ? (asJson(f).s('t').isNotEmpty ? asJson(f).s('t') : asJson(f).s('text')) : '${f ?? ''}').where((t) => t.isNotEmpty).toList();
     final test = o.ls('test');
     final good = test.where((t) => t.b('ok')).length;
-    final products = o.ls('products');
     final contact = o.m('contact'), legal = o.m('legal'), social = o.m('social');
     final tpl = o.s('template');
     final rows = <List<String>>[
@@ -170,9 +172,8 @@ class _ShopScreenState extends State<ShopScreen> {
       // ---- the products ----
       Expand(
         title: 'المنتجات (${fmt(o.i('count'))})',
-        sub: o.i('count') > products.length ? 'أول ${fmt(products.length)} بس' : null,
         open: true,
-        child: products.isEmpty ? const EmptyState('لسه مفيش منتجات.', icon: '🛍️') : _Products(products),
+        child: _ProductPages(storeId: widget.storeId, first: o),
       ),
 
       // ---- the bot's test ----
@@ -231,6 +232,86 @@ class _ShopScreenState extends State<ShopScreen> {
         ]),
       ),
     ];
+  }
+}
+
+/// the store's products, 10 a page from the server: the first page comes with the store ([first]), the others (and a search) from
+/// GET shop-admin.ashx?id=&products=1&page=&q= → {products, count = all of them, total = matching the search, page, pages}
+class _ProductPages extends StatefulWidget {
+  final int storeId;
+  final Json first;
+  const _ProductPages({required this.storeId, required this.first});
+  @override
+  State<_ProductPages> createState() => _ProductPagesState();
+}
+
+class _ProductPagesState extends State<_ProductPages> {
+  Json? cur;   // the page asked for here (null = the first page, with the store)
+  int page = 1, seq = 0;
+  String q = '';
+  bool loading = false;
+  final top = GlobalKey();
+
+  @override
+  void didUpdateWidget(_ProductPages old) {
+    super.didUpdateWidget(old);
+    // the store loaded again (after an action): on the first page with no search, show its fresh first page
+    if (page == 1 && q.isEmpty) cur = null;
+  }
+
+  Future<void> go({bool turn = false}) async {
+    final my = ++seq;
+    setState(() => loading = true);
+    try {
+      final r = asJson(await Api.I.get('shop-admin.ashx', q: {'id': '${widget.storeId}', 'products': '1', 'page': '$page', if (q.isNotEmpty) 'q': q}));
+      if (!mounted || my != seq) return;
+      setState(() {
+        cur = r;
+        page = r.i('page', 1);
+        loading = false;
+      });
+      if (turn) pageTop(top);
+    } catch (e) {
+      if (!mounted || my != seq) return;
+      setState(() => loading = false);
+      toast(context, errText(e), error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final o = widget.first, d = cur;
+    final items = (d ?? o).ls('products');
+    final count = o.i('count');
+    // the first page: its count of pages came with the store (an older server sent up to 60 and no pages: one page)
+    final total = d != null ? d.i('total') : count, pages = d != null ? d.i('pages', 1) : o.i('ppages', 1);
+    return Column(key: top, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (count > 10) ...[
+        SearchBox(
+          hint: 'دوّر باسم المنتج',
+          initial: q,
+          delay: const Duration(milliseconds: 350),
+          onChanged: (v) {
+            q = v.trim();
+            page = 1;
+            go();
+          },
+        ),
+        SizedBox(height: 10, child: loading ? const Align(alignment: Alignment.center, child: LinearProgressIndicator(minHeight: 2)) : null),
+      ],
+      if (items.isEmpty) EmptyState(q.isNotEmpty ? 'مفيش منتج بالاسم ده.' : 'لسه مفيش منتجات.', icon: q.isNotEmpty ? '🔍' : '🛍️') else _Products(items),
+      if (items.isNotEmpty)
+        PageNav(
+          page: d != null ? d.i('page', 1) : 1,
+          pages: pages,
+          total: total,
+          say: (k) => '${fmt(k)} منتج',
+          onGo: (p) {
+            page = p;
+            go(turn: true);
+          },
+        ),
+    ]);
   }
 }
 

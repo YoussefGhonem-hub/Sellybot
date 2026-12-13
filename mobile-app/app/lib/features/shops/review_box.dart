@@ -1,6 +1,7 @@
 // «🏪 متاجر مستنية مراجعتك» and «✏️ تغييرات في متاجر شغالة محتاجة موافقة», on «طلبات الاشتراك» above the plan requests
 // (2026-12-01, like admin.html's #rqShops: super.js P.review). GET api/shop-admin.ashx; nothing at all when no store is waiting.
-// A store opens /shops/<storeId>, where the admin approves it or sends it back.
+// A store opens /shops/<storeId>, where the admin approves it or sends it back. The answer's `review` has every store waiting
+// (the stores list itself is paged now); each part shows 10 a page here (the paging sweep, 2026-12-13).
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
@@ -8,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/live.dart';
 import '../../ui/kit.dart';
+import '../wa/widgets.dart' show PageNav;
+import 'page_top.dart';
 import 'widgets.dart';
 
 class ShopReviewBox extends StatefulWidget {
@@ -21,6 +24,8 @@ class ShopReviewBox extends StatefulWidget {
 class _ShopReviewBoxState extends State<ShopReviewBox> {
   Json? d;
   StreamSubscription<Json>? sub;
+  int wPg = 1, cPg = 1;   // the page of each part
+  final wTop = GlobalKey(), cTop = GlobalKey();
 
   @override
   void initState() {
@@ -61,12 +66,19 @@ class _ShopReviewBoxState extends State<ShopReviewBox> {
     await load();
   }
 
+  /// another page of one part, then its top back into view
+  void go(VoidCallback set, GlobalKey top) {
+    setState(set);
+    pageTop(top);
+  }
+
   @override
   Widget build(BuildContext context) {
     final x = d;
     if (x == null) return const SizedBox.shrink();
     final s = Sb.of(context);
-    final l = x.ls('shops');
+    // every store waiting (an older server: the stores list, which had them all)
+    final l = x.has('review') ? x.ls('review') : x.ls('shops');
     final wait = l.where((r) => r.s('status') == 'review').toList();
     final chg = l.where((r) => r.b('change') && r.s('status') == 'live').toList();
     if (wait.isEmpty && chg.isEmpty) return const SizedBox.shrink();
@@ -81,17 +93,18 @@ class _ShopReviewBoxState extends State<ShopReviewBox> {
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (wait.isNotEmpty)
-        Section(title: '🏪 متاجر مستنية مراجعتك', sub: 'راجع المتجر قبل ما الزباين يشوفوه.', children: [
-          for (final r in wait)
+        Section(key: wTop, title: '🏪 متاجر مستنية مراجعتك', sub: 'راجع المتجر قبل ما الزباين يشوفوه.', children: [
+          for (final r in pageOf(wait, wPg))
             row(r, [
               ltr('${r.s('slug')}.${x.s('domain')}', style: muted, maxLines: 1),
               Text([r.s('email'), '${fmt(r.i('products'))} منتج', if (r.s('submitted').isNotEmpty) 'اتبعت ${ago(r.s('submitted'))}'].where((t) => t.isNotEmpty).join(' · '), style: muted),
             ], 'راجعه'),
+          if (wait.length > 10) PageNav(page: wPg.clamp(1, pagesOf(wait.length)), pages: pagesOf(wait.length), total: wait.length, say: (k) => '${fmt(k)} متجر', onGo: (p) => go(() => wPg = p, wTop)),
         ]),
       if (wait.isNotEmpty && chg.isNotEmpty) const SizedBox(height: 12),
       if (chg.isNotEmpty)
-        Section(title: '✏️ تغييرات في متاجر شغالة محتاجة موافقة', children: [
-          for (final r in chg)
+        Section(key: cTop, title: '✏️ تغييرات في متاجر شغالة محتاجة موافقة', children: [
+          for (final r in pageOf(chg, cPg))
             row(r, [
               Text(
                 [
@@ -102,6 +115,7 @@ class _ShopReviewBoxState extends State<ShopReviewBox> {
                 style: muted,
               ),
             ], 'شوفه', main: false),
+          if (chg.length > 10) PageNav(page: cPg.clamp(1, pagesOf(chg.length)), pages: pagesOf(chg.length), total: chg.length, say: (k) => '${fmt(k)} تغيير', onGo: (p) => go(() => cPg = p, cTop)),
         ]),
     ]);
   }
