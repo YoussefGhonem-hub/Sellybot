@@ -2,10 +2,11 @@
 // now or at a time: text, a picture or a video from this device (sent in 4 MB pieces), or one of the site's how-to reels.
 // Below: every post with its state on each (waiting for its time, Meta working on it, out with its link, or why not + «جرّب تاني»),
 // and «🔎 اكشف الصلاحيات» (what Meta must give for posting).
-//   SbPosts.open(root, H)   H = admin.html's helpers: toast, esc, fmt
+// (2026-12-13, the user: every list 10 a page) the posts (Sellybot's own, the last 60) are paged here, 10 a page; a new post → page 1.
+//   SbPosts.open(root, H)   H = admin.html's helpers: toast, esc, fmt, pgHtml
 (function () {
   "use strict";
-  var API = "api/posts.ashx", H, root, st = null, timer = null;
+  var API = "api/posts.ashx", H, root, st = null, timer = null, lp = 1;
   var f = { fb: true, ig: true, media: "", file: null, jpeg: null, reel: "", when: "now" };   // the form
 
   var CSS = '' +
@@ -82,7 +83,7 @@
       '<div class="row" style="margin-top:12px"><button class="btn ghost sm" type="button" id="psCheck">🔎 اكشف الصلاحيات</button></div><div class="ps-ck" id="psCk"></div>' +
       '<div class="hint" style="margin-top:14px;line-height:1.7">📏 <b>إنستجرام:</b> صورة أو فيديو بس (مش كلام لوحده)، والفيديو بينزل Reel: MP4 أو MOV، من 3 ثواني لـ 15 دقيقة، والأحسن طولي 9:16. لحد 2,200 حرف و30 هاشتاج.<br>📏 <b>الملفات:</b> الصورة لحد 8 ميجا، والفيديو لحد 250 ميجا. الملف بيتمسح من السيرفر عندنا أول ما فيسبوك وإنستجرام ياخدوه (ولو النشر فشل بيفضل 3 أيام عشان «جرّب تاني»).</div></div>' +
       '</div>' +
-      '<div class="card" style="margin-top:16px"><div class="row"><h3 style="margin:0">🗂️ البوستات</h3><span class="space" style="flex:1"></span><button class="btn ghost sm" type="button" id="psReload">↻ حدّث</button></div><div class="ps-list" id="psList"><div class="skel"></div></div></div>';
+      '<div class="card" style="margin-top:16px"><div class="row"><h3 style="margin:0">🗂️ البوستات</h3><span class="space" style="flex:1"></span><button class="btn ghost sm" type="button" id="psReload">↻ حدّث</button></div><div class="ps-list" id="psList"><div class="skel"></div></div><div class="st-pg" id="psPg"></div></div>';
 
     $("psText").oninput = count;
     $("psMedia").onclick = function (ev) { var b = ev.target.closest("[data-m]"); if (b) { f.media = b.getAttribute("data-m"); paintMedia(); count(); } };
@@ -90,7 +91,12 @@
     $("psSend").onclick = send;
     $("psCheck").onclick = check;
     $("psReload").onclick = function () { load(); };
-    paintWhen(); paintMedia();
+    $("psPg").onclick = function (ev) {
+      var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+      lp = +b.dataset.pg; paintList();
+      var top = $("psList").closest(".card"); if (top.getBoundingClientRect().top < 0) top.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    lp = 1; paintWhen(); paintMedia();
     load();
   }
 
@@ -238,7 +244,7 @@
     btn.disabled = true; btn.classList.add("loading");
     try {
       if (body.media === "upload") { body.key = st.newKey; await upload(f.jpeg || f.file, body.key); say("بنجهّز البوست…"); }
-      st = await call("create", body);
+      st = await call("create", body); lp = 1;
       var where = [f.fb ? "فيسبوك" : "", f.ig ? "إنستجرام" : ""].filter(Boolean).join(" و");
       say(body.at ? "✓ اتجدول: هينزل على " + where + " " + when(body.at) + "." : "✓ بينزل دلوقتي على " + where + ". تابع حالته تحت.");
       H.toast(body.at ? "اتجدول البوست ✓" : "البوست بينزل ✓");
@@ -268,7 +274,10 @@
       (t.error ? '<span class="why">' + e(t.error) + "</span>" : "") + "</div>";
   }
   function paintList() {
-    var l = (st && st.posts) || [], box = $("psList");
+    var all = (st && st.posts) || [], box = $("psList"), pages = Math.max(1, Math.ceil(all.length / 10));
+    lp = Math.max(1, Math.min(lp, pages));
+    var l = all.slice((lp - 1) * 10, lp * 10);
+    $("psPg").innerHTML = H.pgHtml ? H.pgHtml(lp, pages, all.length, function (k) { return H.fmt(k) + " بوست"; }) : "";
     if (!l.length) { box.innerHTML = '<div class="empty">لسه مفيش بوستات. اكتب أول بوست فوق 👆</div>'; return; }
     box.innerHTML = l.map(function (p) {
       var th = p.media === "image" && p.mediaUrl ? '<img loading="lazy" src="' + e(p.mediaUrl) + '" alt="">'
