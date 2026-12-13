@@ -16,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/me.dart';
 import '../../ui/files.dart';
 import '../../ui/kit.dart';
+import '../../ui/paged.dart';
 import 'common.dart';
 
 const _icon = {'text': '📝', 'txt': '📄', 'pdf': '📕', 'docx': '📘', 'xlsx': '📗', 'shopify': '🛍️', 'easyorders': '🟢', 'woo': '🟣'};
@@ -195,7 +196,7 @@ class _DataBodyState extends State<DataBody> {
                         'لسه مفيش ملفات. ارفع ملف أو اكتب نص فيه المنتجات والأسعار والشحن والأسئلة الشائعة، والمساعد هيرد منها.${shop > 0 ? ' (المساعد بيرد دلوقتي من داتا Shopify بس.)' : eoItems > 0 ? ' (المساعد بيرد دلوقتي من داتا EasyOrders بس.)' : wcItems > 0 ? ' (المساعد بيرد دلوقتي من داتا WooCommerce بس.)' : ''}',
                         style: TextStyle(color: s.muted, height: 1.55))),
               ]
-            : [for (final it in files) _item(context, it)],
+            : [PagedCards(items: files, card: _item, say: (n) => '${fmt(n)} ملف ونص')],
       ),
     ]);
   }
@@ -834,8 +835,10 @@ class _SyncedPartsState extends State<SyncedParts> {
     final l = items;
     if (l == null || l.isEmpty) return const SizedBox.shrink();
     return Section(title: widget.title, sub: 'بتتحدث لوحدها، ومش بتتعدّل من هنا', children: [
-      for (final it in l)
-        CardBox(
+      PagedCards(
+        items: l,
+        say: (n) => '${fmt(n)} جزء',
+        card: (context, it) => CardBox(
           onTap: () => context.push('/m/data/${it.i('id')}'),
           child: Row(children: [
             Text(_icon[it.s('type')] ?? '📄', style: const TextStyle(fontSize: 22)),
@@ -849,6 +852,7 @@ class _SyncedPartsState extends State<SyncedParts> {
             Text('عرض', style: TextStyle(color: s.brand, fontSize: 13)),
           ]),
         ),
+      ),
     ]);
   }
 }

@@ -308,6 +308,12 @@
   @media (max-width:560px){.dn-wa{flex-wrap:wrap}.dn-wa .btn{width:100%;text-align:center}}
   .item .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .item .s{font-size:12px;color:var(--muted)}
+  /* lists as cards side by side, 10 a page (cardsPaged; the user, 2026-12-13): the name on top, the buttons in a row under it */
+  .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+  .cards-grid>.item{margin:0;flex-wrap:wrap;align-content:flex-start}
+  .cards-grid>.item .meta{min-width:calc(100% - 60px)}
+  .cards-grid>.item>.btn{flex:1 1 0;justify-content:center;text-align:center;white-space:nowrap}
+  .cards-grid>.item:hover,.cards-grid>.item:focus-visible{border-color:var(--brand)}
   .empty{text-align:center;color:var(--muted);padding:30px 10px}
   .msg{margin-top:10px;font-size:14px;min-height:1.4em}
   .msg.err{color:var(--err)} .msg.ok{color:var(--ok)}
@@ -8583,6 +8589,24 @@
   var wooBack = /[?&]woo=1\b/.test(location.search) ? (/[?&#]success=0\b/.test(location.href) ? "no" : "yes") : "";
   if (wooBack) { try { history.replaceState(null, "", location.pathname + "#woocommerce"); } catch (e) {} }
 
+  // a list the page already has, 10 a page: cards side by side, and ‹ السابق 1 2 … التالي › under them when there are more than 10
+  // (the user, 2026-12-13). key keeps the page open across reloads of the same list; unit says what the items are («1–10 من 17 ملف ونص»)
+  function cardsPaged(box, key, items, make, unit) {
+    var grid = document.createElement("div"), nav = document.createElement("nav"), per = 10;
+    grid.className = "cards-grid"; nav.className = "cr-pager sp-pager"; nav.setAttribute("aria-label", "الصفحات"); nav.hidden = true;
+    box.appendChild(grid); box.appendChild(nav);
+    (function draw(n) {
+      var pages = Math.max(1, Math.ceil(items.length / per)), p = Math.max(1, Math.min(n || 1, pages));
+      cardsPaged.at[key] = p; grid.textContent = "";
+      items.slice((p - 1) * per, p * per).forEach(function (it) { grid.appendChild(make(it)); });
+      if (items.length <= per) { nav.hidden = true; nav.innerHTML = ""; return; }
+      pgDraw(nav, { page: p, pages: pages, total: items.length, per: per }, grid.children.length, p, function () { return false; }, function (k) {
+        draw(k);
+        if (grid.getBoundingClientRect().top < 60) grid.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      }, unit);
+    })(cardsPaged.at[key]);
+  }
+  cardsPaged.at = {};
   function itemRow(it) {
     var row = document.createElement("div"); row.className = "item"; row.tabIndex = 0; row.style.cursor = "pointer";
     var ic = document.createElement("div"); ic.className = "ic";
@@ -8635,6 +8659,8 @@
       dnLinked(synced.length, eoItems.length, wooItems.length);
       // files
       $("srcFilesCount").textContent = fmt(files.length); filesNow = files;
+      if (loadItems.n != null && files.length > loadItems.n) cardsPaged.at.files = 1;   // the newest is first: show what was just added
+      loadItems.n = files.length;
       $("dnMust").hidden = !!(files.length || synced.length || eoItems.length || wooItems.length || (me.shop && me.shop.status === "live"));
       $("dnWa").hidden = !me.filesWa;
       if (me.filesWa) $("dnWaGo").href = "https://wa.me/" + me.filesWa + "?text=" + encodeURIComponent("عايز أبعت ملفات لمساعد متجري «" + (me.name || "") + "»");
@@ -8670,15 +8696,15 @@
         e.textContent = "لسه مفيش ملفات. ارفع ملف أو اكتب نص فيه المنتجات والأسعار والشحن والأسئلة الشائعة، والمساعد هيرد منها." +
           (synced.length ? " (المساعد بيرد دلوقتي من داتا Shopify بس.)" : eoItems.length ? " (المساعد بيرد دلوقتي من داتا EasyOrders بس.)" : wooItems.length ? " (المساعد بيرد دلوقتي من داتا WooCommerce بس.)" : "");
         box.appendChild(e);
-      } else files.forEach(function (it) { box.appendChild(itemRow(it)); });
+      } else cardsPaged(box, "files", files, itemRow, "ملف ونص");
       // Shopify
-      synced.forEach(function (it) { shopBox.appendChild(itemRow(it)); });
+      if (synced.length) cardsPaged(shopBox, "shop", synced, itemRow, "جزء");
       $("shopDataWrap").hidden = synced.length === 0;
       // EasyOrders
-      eoItems.forEach(function (it) { $("eoData").appendChild(itemRow(it)); });
+      if (eoItems.length) cardsPaged($("eoData"), "eo", eoItems, itemRow, "جزء");
       $("eoDataWrap").hidden = eoItems.length === 0;
       // WooCommerce
-      wooItems.forEach(function (it) { $("wooData").appendChild(itemRow(it)); });
+      if (wooItems.length) cardsPaged($("wooData"), "woo", wooItems, itemRow, "جزء");
       $("wooDataWrap").hidden = wooItems.length === 0;
     } catch (err) { if (err.status === 401) showAuth(); else toast(err.message); }
   }
