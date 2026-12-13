@@ -10025,7 +10025,7 @@
       var fails = cur.failures || [];
       $("bcFailBox").hidden = !fails.length;
       $("bcFailT").textContent = "⚠️ الأرقام اللي ماوصلتهاش (" + fmt(k.failed || 0) + ")";
-      bcFailRows($("bcFails"), fails);
+      bcFailRows($("bcFails"), fails, "bcF" + cur.id);
       $("bcPause").hidden = cur.status !== "sending"; $("bcResume").hidden = cur.status !== "paused";
     }
     $("bcSend").disabled = !!cur || !!need;
@@ -10034,17 +10034,19 @@
     // the owner's list
     var li = bc.list || { bySource: {} }, bs = li.bySource || {};
     grStats($("bcListStats"), [[li.total || 0, "رقم في قايمتك", true], [(bs.manual || 0) + (bs.excel || 0), "ضفتهم انت"], [(bs.messenger || 0) + (bs.instagram || 0), "من المسنجر والإنستجرام"]]);
-    var nl = $("bcNumsList"), rows = li.recent || []; nl.textContent = "";
+    // the last 100 added, 10 a page (newest first: a new number takes the list back to page 1)
+    var nl = $("bcNumsList"), rows = li.recent || [];
     nl.hidden = !rows.length;
-    rows.forEach(function (r) {
+    pgRows(nl, "bcNums", rows, function (r) {
       var row = document.createElement("div"); row.className = "oc-row";
       var b = document.createElement("b"); b.className = "ltr"; b.textContent = localPhone(r.phone);
       var n = document.createElement("span"); n.textContent = r.name || "";
       var st = document.createElement("span"); st.className = "oc-st"; st.textContent = BC_SRC[r.source] || r.source;
       var x = document.createElement("button"); x.type = "button"; x.textContent = "✕"; x.title = "شيله من القايمة"; x.setAttribute("aria-label", "شيل " + localPhone(r.phone) + " من القايمة");
       x.onclick = function () { bcPost("remove", { phone: r.phone }, "اتشال من قايمتك", x, "bcListMsg"); };
-      row.appendChild(b); row.appendChild(n); row.appendChild(st); row.appendChild(x); nl.appendChild(row);
-    });
+      row.appendChild(b); row.appendChild(n); row.appendChild(st); row.appendChild(x);
+      return row;
+    }, "رقم", null, function (r) { return r.phone; });
     $("bcNumsMore").textContent = li.total > rows.length ? "بنعرض آخر " + fmt(rows.length) + " رقم اتضافوا من " + fmt(li.total) : "";
     $("bcClear").hidden = !li.total;
     // Messenger / Instagram
@@ -10072,22 +10074,23 @@
       if (h.failures && h.failures.length) {
         var fd = document.createElement("details"); fd.className = "name-tip bc-hfail";
         var fs = document.createElement("summary"); fs.textContent = "⚠️ الأرقام اللي العرض ده ماوصلهاش (" + fmt(k.failed || h.failures.length) + ")" + (k.failed > h.failures.length ? " · آخر " + fmt(h.failures.length) : "");
-        var fb = document.createElement("div"); fb.className = "oc-list"; bcFailRows(fb, h.failures);
-        fd.appendChild(fs); fd.appendChild(fb); hl.appendChild(fd);
+        var fb = document.createElement("div"); fb.className = "oc-list";
+        fd.appendChild(fs); fd.appendChild(fb); hl.appendChild(fd); bcFailRows(fb, h.failures, "bcF" + h.id);
       }
     });
     bcPreview(); bcPoll();
   }
-  // the numbers an offer didn't reach: number (or ✈️ تيليجرام), name, why
-  function bcFailRows(fl, fails) {
-    fl.textContent = "";
-    fails.forEach(function (f) {
+  // the numbers an offer didn't reach: number (or ✈️ تيليجرام), name, why. 10 a page; the page stays while the offer goes out and the
+  // list comes again every 15 s, even with new ones on top (key: the offer)
+  function bcFailRows(fl, fails, key) {
+    pgRows(fl, key, fails, function (f) {
       var row = document.createElement("div"); row.className = "oc-row";
       var b = document.createElement("b"); b.className = "ltr"; b.textContent = f.channel === "tg" ? "✈️ تيليجرام" : f.channel === "fb" ? "📘 ماسنجر" : localPhone(f.phone);
       var n = document.createElement("span"); n.textContent = f.name || "";
       var st = document.createElement("small"); st.textContent = f.note || "";
-      row.appendChild(b); row.appendChild(n); row.appendChild(document.createElement("span")); row.appendChild(st); fl.appendChild(row);
-    });
+      row.appendChild(b); row.appendChild(n); row.appendChild(document.createElement("span")); row.appendChild(st);
+      return row;
+    }, "رقم", null, function () { return key; });
   }
   // how many numbers the ticked audiences make together (a number in two of them counts once)
   function bcCount() {

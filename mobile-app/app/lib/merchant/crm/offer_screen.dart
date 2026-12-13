@@ -12,6 +12,7 @@ import '../../core/me.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
 import 'offers_common.dart';
+import 'paged_rows.dart';
 
 class OfferScreen extends StatefulWidget {
   final int id;
@@ -207,9 +208,12 @@ class _OfferScreenState extends State<OfferScreen> with WidgetsBindingObserver, 
       if (fails.isNotEmpty)
         Expand(
           title: '⚠️ الأرقام اللي ماوصلتهاش (${fmt(k.i('failed'))})',
-          child: Column(children: [
-            for (final f in fails)
-              Padding(
+          // 10 a page; the page stays while the offer goes out and the screen loads again every 15 s
+          child: PagedRows<Json>(
+            items: fails,
+            idOf: (_) => 0,
+            say: numsN,
+            row: (context, f) => Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   f.s('channel') == 'tg' ? const Text('✈️ تيليجرام', style: TextStyle(fontWeight: FontWeight.w700))
@@ -223,7 +227,7 @@ class _OfferScreenState extends State<OfferScreen> with WidgetsBindingObserver, 
                   ),
                 ]),
               ),
-          ]),
+          ),
         ),
     ]);
   }

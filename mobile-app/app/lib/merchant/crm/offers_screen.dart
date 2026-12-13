@@ -11,6 +11,7 @@ import '../../ui/files.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
 import 'offers_common.dart';
+import 'paged_rows.dart';
 
 class OffersScreen extends StatefulWidget {
   const OffersScreen({super.key});
@@ -162,9 +163,12 @@ class _OffersScreenState extends State<OffersScreen> with WidgetsBindingObserver
             Expand(
               title: '📋 الأرقام اللي في قايمتك',
               sub: li.i('total') > rows.length ? 'بنعرض آخر ${fmt(rows.length)} رقم اتضافوا من ${fmt(li.i('total'))}' : numsN(rows.length),
-              child: Column(children: [
-                for (final r in rows)
-                  Padding(
+              // the last 100 added, 10 a page (newest first: a new number takes the list back to page 1)
+              child: PagedRows<Json>(
+                items: rows,
+                idOf: (r) => r.s('phone'),
+                say: numsN,
+                row: (context, r) => Padding(
                     padding: const EdgeInsets.symmetric(vertical: 2),
                     child: Row(children: [
                       Ltr(localPhone(r.s('phone')), style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -179,7 +183,7 @@ class _OffersScreenState extends State<OffersScreen> with WidgetsBindingObserver
                       ),
                     ]),
                   ),
-              ]),
+              ),
             ),
           ],
           if (li.i('total') > 0)
