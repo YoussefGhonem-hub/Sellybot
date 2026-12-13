@@ -129,6 +129,7 @@ const nIco = (k, emo) => NI[k] ? `<svg class="sm-i" viewBox="0 0 24 24" aria-hid
 /* the menu as it stands for this user: each entry one page, or a group of them */
 const navGroups = () => {
   const have = new Map(TABS.map(t => [t[0], t]));
+  if (X && X.solo !== undefined) have.delete("ads");   /* the dashboard has «أدوات التتبع» in its own menu, outside «متجري» (the user, 2026-12-13) */
   if (V.rew && !have.has("rew")) have.set("rew", ["rew", "🎁", "الهدايا والنقط"]);   /* rew.js adds it after the frame is drawn; drawn here in its group */
   const named = new Set(); NG.forEach(g => (g[2] || [g[0]]).forEach(v => named.add(v)));
   const extra = [...have.keys()].filter(v => !named.has(v));
@@ -215,8 +216,13 @@ function head() {
 }
 SB.headDraw = head;
 SB.show = async (v, a) => {
-  if (!V[v]) v = "home"; if (V[view] && V[view].leave && view !== v && await V[view].leave() === false) return;
-  ngClose(); view = v; arg = a; try { sessionStorage.setItem("sm-view", v); } catch (e) { } head(); const body = root.querySelector(".sm-body"); body.dataset.v = v;
+  if (!V[v]) v = "home";
+  if (X.solo !== undefined && X.solo !== (v === "ads")) {   // a button from «متجري» to «أدوات التتبع» or back goes through the dashboard's menu
+    if (v !== "ads") try { sessionStorage.setItem("sm-view", v); if (a) sessionStorage.setItem("sm-arg", a); } catch (e) { }
+    X.go(v === "ads" ? "ads" : "shop"); return;
+  }
+  if (V[view] && V[view].leave && view !== v && await V[view].leave() === false) return;
+  ngClose(); view = v; arg = a; if (v !== "ads") try { sessionStorage.setItem("sm-view", v); } catch (e) { } head(); const body = root.querySelector(".sm-body"); body.dataset.v = v;
   let nv = root.querySelector(`.sm-nav [data-v="${v}"]`); if (nv && nv.closest(".sm-ng")) nv = nv.closest(".sm-ng").querySelector(".sm-ngb");
   const nr = nv && nv.closest(".sm-nr"); if (nr && nr.scrollWidth > nr.clientWidth) nr.scrollTo({ left: nv.offsetLeft - (nr.clientWidth - nv.offsetWidth) / 2, behavior: "smooth" });
   body.innerHTML = '<div class="sm-load" role="status"><i></i> ثانية واحدة...</div>';
@@ -224,14 +230,27 @@ SB.show = async (v, a) => {
 };
 SB.body = () => root.querySelector(".sm-body"); SB.view = () => view;
 SB.open = async (el, ctx) => {
+  if (opened && ctx.solo !== undefined && ctx.solo !== (view === "ads")) {   // between «أدوات التتبع» and «متجري»: ask about changes first, and don't show the other's page meanwhile
+    if (V[view] && V[view].leave && await V[view].leave() === false) return false;
+    el.querySelector(".sm-body").innerHTML = '<div class="sm-load" role="status"><i></i> ثانية واحدة...</div>';
+  }
   X = ctx; root = el; SB.x = ctx;
-  if (!opened) { opened = true; el.innerHTML = '<div class="sm"><header class="sm-head"></header><nav class="sm-nav" aria-label="أقسام متجري">' + navH() + '</nav><div class="sm-body"></div></div>'; wire(el); const nr = el.querySelector(".sm-nr"); if (nr) nr.addEventListener("scroll", ngPlace, { passive: true }); }
+  if (!opened) { opened = true; el.innerHTML = '<div class="sm"><header class="sm-head"></header><nav class="sm-nav" aria-label="أقسام متجري">' + navH() + '</nav><div class="sm-body"></div></div>'; wire(el); const nr = el.querySelector(".sm-nr"); if (nr) nr.addEventListener("scroll", ngPlace, { passive: true });
+    // the row's width also changes with no resize event (the page grows a scrollbar): fit it again then
+    if (nr && window.ResizeObserver) { let w = 0; new ResizeObserver(() => { if (nr.clientWidth !== w) { w = nr.clientWidth; navSync(); } }).observe(nr); } }
   let v = "home", a0 = null; try { v = sessionStorage.getItem("sm-view") || "home"; a0 = sessionStorage.getItem("sm-arg"); sessionStorage.removeItem("sm-arg"); } catch (e) { }   // sm-arg: #shop/nopic's filter
+  if (ctx.solo !== undefined && v === "ads") v = "home";
   const payNow = v === "rent"; if (payNow) v = "home";   // #shop/rent (the approval message on WhatsApp, ShopSuper.Opened): the rent opens over the home
   // the home page's numbers are asked for together with the state, not after it (each call to the live site is ~0.5 s)
   if ((ctx.view || v) === "home") hFirst = { p: SB.get("home").catch(() => null), at: Date.now() };
   try { if (!st) el.querySelector(".sm-body").innerHTML = '<div class="sm-load" role="status"><i></i> بنفتح متجرك...</div>'; setState(await SB.get("state")); }
   catch (e) { el.querySelector(".sm-body").innerHTML = `<div class="card sm-empty"><p>${esc(e.message)}</p></div>`; opened = false; hFirst = null; return; }
+  if (X !== ctx) return;   // another tap opened «متجري» or «أدوات التتبع» while this one was loading: that one draws
+  if (!st.biz && ctx.solo) {   // no store yet: «أدوات التتبع» says so, and doesn't open the new store's window by itself
+    view = "ads"; const body = el.querySelector(".sm-body"); body.dataset.v = "ads";
+    body.innerHTML = `<div class="card sm-empty"><p>البيكسل بيتركّب على متجرك «متجري»، فجهّز المتجر الأول وبعدين ارجع هنا.</p><button type="button" class="btn">ابدأ متجرك</button></div>`;
+    body.querySelector("button").onclick = () => ctx.go("shop"); return;
+  }
   if (!st.biz) { SB.wizard(); }
   const shown = SB.show(ctx.view || v, ctx.arg || a0 || undefined);
   if (payNow && st.biz) Promise.resolve(shown).then(() => G.acts.rent());

@@ -246,7 +246,7 @@ const RPT = {
   },
   srcs() {
     const l = RP.srcs || [], tot = l.reduce((a, g) => a + g[1], 0);
-    return rcard("🧭 الأوردرات جاية منين", l.length ? hb(l.map(g => [esc(g[0]), g[1], `${ordN(g[1])} · ${pct(g[1], tot)} · اتسلّم ${fmt(g[3])}`])) : empty("🧭", "مفيش أوردرات في الفترة دي."), "حسب الصفحة أو الإعلان اللي الزبون دخل منه.", '<button type="button" class="btn ghost sm" data-do="tab:ads">📣 قياس الإعلانات</button>') +
+    return rcard("🧭 الأوردرات جاية منين", l.length ? hb(l.map(g => [esc(g[0]), g[1], `${ordN(g[1])} · ${pct(g[1], tot)} · اتسلّم ${fmt(g[3])}`])) : empty("🧭", "مفيش أوردرات في الفترة دي."), "حسب الصفحة أو الإعلان اللي الزبون دخل منه.", '<button type="button" class="btn ghost sm" data-do="tab:ads">📣 أدوات التتبع</button>') +
       tbl("📋 كل المصادر", ["جه منين", "أوردرات", "مبيعات", "اتسلّم", "نسبة التسليم"], l.map(g => [`<b>${esc(g[0])}</b>`, fmt(g[1]), mny(g[2]), fmt(g[3]), pct(g[3], g[1])]), "srcs");
   },
   time() {
@@ -326,7 +326,7 @@ V.pay = {
 };
 const keepP = () => { const d = SB.read(SB.body().querySelector("[data-form]")); PW.ways.forEach((w, i) => Object.assign(w, d["w" + i])); PW.br.forEach((b, i) => { Object.assign(b, d["b" + i]); b.gov = +b.gov; }); return d; };
 
-/* ================= «قياس الإعلانات»: its own page under «الإعدادات» (2026-12-03, the user couldn't find it on «المميزات») =================
+/* ================= «أدوات التتبع»: a page of the dashboard's own menu, outside «متجري» (2026-12-13; before that «قياس الإعلانات») =================
    the pixels, «القياس من السيرفر» (api.js, after the pixels), the catalogue, and what the ads brought: the report's sources, last 30 days */
 const AD_SRC = /فيسبوك|إنستجرام|تيك توك|جوجل|سناب|يوتيوب/;
 V.ads = {

@@ -62,6 +62,11 @@ class MMoreScreen extends StatelessWidget {
               if (me.can('broadcast')) const _Item('📣', 'ابعت عرض', '/m/offers'),
               if (inboxTab) const _Item('👩‍💼', 'فريق المحادثات', '/m/inbox-team', sub: 'الموظفين اللي بيردوا على الزباين'),
             ]),
+            // outside «متجري», like the web's menu (the user, 2026-12-13)
+            if (me.hasShop)
+              ('الإعلانات', [
+                const _Item('🎯', 'أدوات التتبع', '/m/shop-ads', sub: 'البيكسل، والقياس من السيرفر، والإعلانات جابت كام'),
+              ]),
             if (me.hasShop)
               ('متجري', [
                 const _Item('🏪', 'إعداد متجري', '/m/shop-home', sub: 'الحالة، اللينك، النشر، والتجهيز'),

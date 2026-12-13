@@ -59,13 +59,13 @@ void main() {
       }
       expect(Session.I.state, SessionState.merchant);
 
-      step('«متجري» has «قياس الإعلانات» in «الإعدادات»');
-      router.go('/m/shop-home');
+      step('«المزيد» has «أدوات التتبع», outside «متجري»');
+      router.go('/m/more');
       await wait(t, 6000);
-      await reveal(txt('قياس الإعلانات'));
-      expect(shows('قياس الإعلانات'), true);
+      await reveal(txt('أدوات التتبع'));
+      expect(shows('أدوات التتبع'), true);
       await binding.takeScreenshot('ads-0-menu');
-      await t.tap(txt('قياس الإعلانات').first);
+      await t.tap(txt('أدوات التتبع').first);
       await wait(t, 6000);
 
       step('the screen: the pixels first');
