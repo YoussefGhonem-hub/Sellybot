@@ -11307,16 +11307,17 @@
     $("cnTopGo").hidden = !!(t && t.status === "pending");
     if (t && t.status === "pending") $("cnTop").hidden = true;
     else if (empty && !cnBusy) cnTopOpen(false);
-    // the ideas and the wallet's movements
-    $("cnList").innerHTML = cn.sessions.length ? cn.sessions.map(function (s) {
+    // the ideas and the wallet's movements (the last 30 of each), 10 a page; a new idea or move on top goes back to page 1
+    pgRows($("cnList"), "cnList", cn.sessions, function (s) {
       return '<button type="button" class="cn-li" data-cn="' + s.id + '"><span><b>' + esc(s.idea) + "</b><small>" + dateAr(s.at) + (s.status === "running" ? " · ⏳ بيتناقشوا" : " · " + cnTok(s.total) + (s.asks ? " · 💬 " + cnMsgsN(s.asks) : "")) + '</small></span><em aria-hidden="true">‹</em></button>';
-    }).join("") : '<div class="hint">لسه ماعرضتش أي فكرة.</div>';
-    $("cnList").querySelectorAll("[data-cn]").forEach(function (b) { b.onclick = function () { cnOpen(+b.dataset.cn); }; });
+    }, "فكرة", function (box) { box.querySelectorAll("[data-cn]").forEach(function (b) { b.onclick = function () { cnOpen(+b.dataset.cn); }; }); }, function (s) { return s.id; });
+    if (!cn.sessions.length) $("cnList").innerHTML = '<div class="hint">لسه ماعرضتش أي فكرة.</div>';
     var KIND = { free: "🎁 هدية للتجربة", topup: "➕ شحن", session: "🧠 فكرة", follow: "💬 رسالة في نفس الفكرة", gift: "🎁 من إدارة Sellybot" };
-    $("cnMoves").innerHTML = cn.ledger.length ? cn.ledger.map(function (m) {
+    pgRows($("cnMoves"), "cnMoves", cn.ledger, function (m) {
       var k = m.kind === "gift" && m.tokens < 0 ? "✏️ تعديل من الإدارة" : KIND[m.kind] || m.kind;
       return '<div class="cn-li"><span><b>' + k + "</b><small>" + dateAr(m.at) + (m.note ? " · " + esc(m.note) : "") + '</small></span><em class="' + (m.tokens > 0 ? "in" : "") + '"><bdi dir="ltr">' + (m.tokens > 0 ? "+" : "−") + fmt(Math.abs(m.tokens)) + "</bdi></em></div>";
-    }).join("") : '<div class="hint">مفيش حركة لسه.</div>';
+    }, "حركة", null, function (m) { return m.kind + m.at + m.tokens; });
+    if (!cn.ledger.length) $("cnMoves").innerHTML = '<div class="hint">مفيش حركة لسه.</div>';
     $("cnRate").textContent = "كل " + fmt(1000) + " توكن بـ " + money2(cn.per1k) + " ج.م. التوكنز مابتخلصش بوقت، وبتزيد على اللي باقي عندك" + (empty ? "." : " (" + cnTok(cn.balance) + ").");
   }
   (function () {

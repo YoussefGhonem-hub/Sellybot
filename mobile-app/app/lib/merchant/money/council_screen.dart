@@ -19,6 +19,7 @@ import '../../core/sales.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
 import 'council_parse.dart';
+import '../crm/paged_rows.dart';
 
 const _cnEx = [
   ('عرض جديد', 'عندي 80 تيشيرت صيفي واقفين من شهرين، وعايز أخلّصهم قبل آخر الشهر. القطعة بتكلّفني 180 وببيعها بـ 350، والشحن 60 على الزبون. محتار بين خصم 30% و«اشتري 2 والتالتة هدية»، وخايف من المرتجع لأن أوردر من كل 5 بيرجع.'),
@@ -1230,13 +1231,19 @@ class _MCouncilScreenState extends State<MCouncilScreen> with WidgetsBindingObse
     );
   }
 
-  // ---------- «أفكارك» and «حركة الرصيد» ----------
+  // ---------- «أفكارك» and «حركة الرصيد»: the last 30 of each, 10 a page (a new idea or move on top goes back to page 1) ----------
   Widget _ideasList(BuildContext context, Json c) {
     final s = Sb.of(context), list = c.ls('sessions');
     return Section(title: 'أفكارك', children: [
       if (list.isEmpty) Text('لسه ماعرضتش أي فكرة.', style: TextStyle(color: s.muted)),
-      for (final x in list)
-        CardBox(
+      if (list.isNotEmpty)
+        PagedRows<Json>(
+          key: const ValueKey('ideas'),
+          items: list,
+          idOf: (x) => x.i('id'),
+          sep: const SizedBox(height: 10),
+          say: (n) => '${fmt(n)} فكرة',
+          row: (context, x) => CardBox(
           onTap: () => _open(x.i('id')),
           child: Row(children: [
             Expanded(
@@ -1248,6 +1255,7 @@ class _MCouncilScreenState extends State<MCouncilScreen> with WidgetsBindingObse
             ),
             Icon(Icons.chevron_left_rounded, color: s.muted),
           ]),
+          ),
         ),
     ]);
   }
@@ -1259,10 +1267,13 @@ class _MCouncilScreenState extends State<MCouncilScreen> with WidgetsBindingObse
       if (list.isNotEmpty)
         CardBox(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          child: Column(children: [
-            for (final (i, m) in list.indexed) ...[
-              if (i > 0) const Divider(height: 1),
-              Padding(
+          child: PagedRows<Json>(
+            key: const ValueKey('moves'),
+            items: list,
+            idOf: (m) => '${m.s('kind')}${m.s('at')}${m.n('tokens')}',
+            sep: const Divider(height: 1),
+            say: (n) => '${fmt(n)} حركة',
+            row: (context, m) => Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(children: [
                   Expanded(
@@ -1275,8 +1286,7 @@ class _MCouncilScreenState extends State<MCouncilScreen> with WidgetsBindingObse
                       textDirection: TextDirection.ltr, style: TextStyle(fontWeight: FontWeight.w700, color: m.n('tokens') > 0 ? s.ok : s.ink)),
                 ]),
               ),
-            ],
-          ]),
+          ),
         ),
     ]);
   }
