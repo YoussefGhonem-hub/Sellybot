@@ -1,5 +1,5 @@
 // «متجري» > الأوردرات (sell.js V.orders): the list with its tabs and counts, the search (number, name, the phone's last digits, a product),
-// the dates and the delivery day, 30 a page, the new ones lit up, and marking several to change their status, print them, merge two or send
+// the dates and the delivery day, 10 a page with the pages' numbers (PageNav; the user, 2026-12-13), the new ones lit up, and marking several to change their status, print them, merge two or send
 // them to the shipping company.
 //   GET  orders {st, q, from, to, day, page}          -> {total, sum, page, size, counts, list}
 //   POST order-status {ids, to, reason, restock}      -> {done, errors}
@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/live.dart';
 import '../../core/me.dart';
+import '../../features/wa/widgets.dart' show PageNav;
 import '../../ui/files.dart';
 import '../../ui/kit.dart';
 import '../../ui/shell.dart' show TabBack;
@@ -65,6 +66,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       if (n != seq || !mounted) return;
       setState(() {
         L = r;
+        page = r.i('page');   // a page past the end comes back as the last one
         err = null;
         loading = false;
       });
@@ -280,7 +282,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     if (L == null && err != null) return ErrorState(message: errText(err!), onRetry: _load);
     if (L == null) return const Center(child: CircularProgressIndicator());
     final list = L!.ls('list');
-    final total = L!.i('total'), size = L!.i('size', 30), pages = (total / size).ceil();
+    final total = L!.i('total'), size = L!.i('size', 10), pages = (total / size).ceil();
     final ddayOn = ShopState.I.ship2('dday').b('on') || day.isNotEmpty;
     final cars = Me.I.can('carriers') && ShopState.I.linkedCarriers.isNotEmpty;
     final allN = total < 100 ? total : 100, allOn = list.isNotEmpty && list.every((o) => picked.contains(o.i('id'))) && picked.length >= allN;
@@ -382,34 +384,21 @@ class _OrdersScreenState extends State<OrdersScreen> {
         else
           for (final o in list)
             Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: _row(s, o)),
-        if (pages > 1 || total > 0)
+        if (total > 0)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(children: [
-              if (pages > 1) ...[
-                OutlinedButton(
-                    onPressed: page > 0
-                        ? () {
-                            page--;
-                            _load();
-                            scroll.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
-                          }
-                        : null,
-                    child: const Text('السابق')),
-                Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text('${fmt(page + 1)} من ${fmt(pages)}')),
-                OutlinedButton(
-                    onPressed: page < pages - 1
-                        ? () {
-                            page++;
-                            _load();
-                            scroll.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
-                          }
-                        : null,
-                    child: const Text('التالي')),
-              ],
-              const Spacer(),
-              if (total > 0) Flexible(child: Text('${fmt(total)} بإجمالي ${egp(L!.n('sum'))}', textAlign: TextAlign.end, style: TextStyle(color: s.muted, fontSize: 13))),
-            ]),
+            child: PageNav(
+              page: page + 1,
+              pages: pages < 1 ? 1 : pages,
+              total: total,
+              per: size,
+              say: (n) => '${ordersN(n)} بإجمالي ${egp(L!.n('sum'))}',
+              onGo: (p) {
+                page = p - 1;
+                _load();
+                scroll.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+              },
+            ),
           ),
       ]),
     );

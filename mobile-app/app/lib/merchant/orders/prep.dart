@@ -1,9 +1,10 @@
 // «قايمة التجهيز» (sell.js prep): what is confirmed and not shipped yet, gathered by product; all of them marked «📦 بيتجهز» at once,
-// and printed.
+// and printed. The products 10 a page (PagedRows); «علّمهم كلهم» and the print still take every confirmed order.
 //   GET prep -> {list: [{n, o, x, sku, q, im, nos, at?, pre?}], orders, ids, days}    POST order-prep {ids, on: true}
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
+import '../shop/paged_rows.dart';
 import 'actions.dart';
 import 'common.dart';
 import 'print.dart';
@@ -36,8 +37,10 @@ class _PrepScreenState extends State<PrepScreen> {
               final ids = r.l('ids').map((x) => x is num ? x.toInt() : int.tryParse('$x') ?? 0).where((x) => x > 0).toList();
               if (await prepSet(context, ids, true)) await reload();
             }),
-            for (final x in r.ls('list'))
-              CardBox(
+            PagedRows<Json>(
+              items: r.ls('list'),
+              say: (n) => plural(n, 'منتج واحد', 'منتجين', 'منتجات', 'منتج'),
+              row: (context, x) => CardBox(
                 child: Row(children: [
                   PicThumb(x.s('im'), size: 48),
                   const SizedBox(width: 10),
@@ -56,6 +59,7 @@ class _PrepScreenState extends State<PrepScreen> {
                   Text('× ${fmt(x.i('q'))}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
                 ]),
               ),
+            ),
           ]);
         },
       ),

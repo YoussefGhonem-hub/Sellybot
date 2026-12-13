@@ -267,17 +267,19 @@ namespace RiwaqChat
             }
             return where;
         }
+        const int OrdersPage = 10;   // «الأوردرات» 10 a page (the user, 2026-12-13), on the site and in the app
         static Dictionary<string, object> Orders(SqlConnection c, Shop sh, HttpRequest req)
         {
             int page; int.TryParse(req.QueryString["page"], out page); page = Math.Max(0, page); var args = new List<object>(); string where = OrderWhere(sh, req, args);
             int total; decimal sum; using (var cmd = Db.Cmd(c, "SELECT COUNT(*), ISNULL(SUM(Total),0) FROM dbo.ShopOrders WHERE " + where, args.ToArray())) using (var r = cmd.ExecuteReader()) { r.Read(); total = (int)r[0]; sum = (decimal)r[1]; }
+            page = Math.Min(page, Math.Max(0, (total - 1) / OrdersPage));   // a page past the end (its last orders changed status): the last page
             var list = new List<long>(); var rows = new List<ShopOrder>();
-            args.Add("@o"); args.Add(page * 30);
-            using (var cmd = Db.Cmd(c, "SELECT Id FROM dbo.ShopOrders WHERE " + where + " ORDER BY Id DESC OFFSET @o ROWS FETCH NEXT 30 ROWS ONLY", args.ToArray())) using (var r = cmd.ExecuteReader()) while (r.Read()) list.Add(Convert.ToInt64(r[0]));
+            args.Add("@o"); args.Add(page * OrdersPage);
+            using (var cmd = Db.Cmd(c, "SELECT Id FROM dbo.ShopOrders WHERE " + where + " ORDER BY Id DESC OFFSET @o ROWS FETCH NEXT " + OrdersPage + " ROWS ONLY", args.ToArray())) using (var r = cmd.ExecuteReader()) while (r.Read()) list.Add(Convert.ToInt64(r[0]));
             foreach (var id in list) rows.Add(ShopOrders.ById(c, sh.StoreId, id));
             var counts = new Dictionary<string, object>();
             using (var cmd = Db.Cmd(c, "SELECT Status, COUNT(*) FROM dbo.ShopOrders WHERE StoreId=@s GROUP BY Status", "@s", sh.StoreId)) using (var r = cmd.ExecuteReader()) while (r.Read()) counts[(string)r[0]] = (int)r[1];
-            return new Dictionary<string, object> { { "total", total }, { "sum", sum }, { "page", page }, { "size", 30 }, { "counts", counts }, { "list", rows.Select(o => OrderRow(c, o)).ToArray() } };
+            return new Dictionary<string, object> { { "total", total }, { "sum", sum }, { "page", page }, { "size", OrdersPage }, { "counts", counts }, { "list", rows.Select(o => OrderRow(c, o)).ToArray() } };
         }
         // «علّم على الكل» (2026-12-03): the orders the list shows now (the same filter, every page), newest first, as many as one bulk action takes
         static Dictionary<string, object> OrderIds(SqlConnection c, Shop sh, HttpRequest req)
