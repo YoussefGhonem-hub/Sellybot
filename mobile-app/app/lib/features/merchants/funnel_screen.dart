@@ -1,12 +1,16 @@
 // «🎯 من الإعلان للاشتراك» (CRO, the user 2026-12-03): the alerts first (what's wrong, why, what to do, a WhatsApp message to the
 // stores it's about, or the screen that fixes it), then the numbers: the steps from a visit to a paid plan, where sign-ups came from,
 // trials ending in 3 days, day by day, the sign-up form's errors, fast or slow. GET superadmin.ashx?action=funnel&days=7|14|30.
+// The alerts, the trials ending, the days and the errors come whole and are shown 10 a page here (the paging sweep, 2026-12-13);
+// another period starts them all at page 1, and «ابعتلهم كلهم» still messages every trial ending, not just the page.
 // The web's twin: deploy/site/admin-funnel.js; the server: deploy/src/RiwaqChat/Funnel.cs (Json(), Alerts()). The home's red card
 // (home_screen.dart) reads the same call with &brief=1.
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
+import '../shops/page_top.dart';
+import '../wa/widgets.dart' show PageNav;
 
 /// the server writes its numbers in Latin digits («13.3%», «12 ساعة»); the admin reads Arabic ones everywhere else
 String croAr(String s) => arDigits(s.replaceAll(RegExp(r'(?<=\d)\.(?=\d)'), '٫')).replaceAll('%', '٪');
@@ -30,6 +34,26 @@ class FunnelScreen extends StatefulWidget {
 class _FunnelScreenState extends State<FunnelScreen> {
   var key = GlobalKey<LoadViewState<Json>>();
   int days = 14;
+  // the page of each list (10 a page), and each list's top for a page turn
+  int alPg = 1, endPg = 1, dayPg = 1, errPg = 1;
+  final alTop = GlobalKey(), endTop = GlobalKey(), dayTop = GlobalKey(), errTop = GlobalKey();
+
+  /// the pager under a list of [n] rows, only when there's more than one page; [go] sets the page, then the list's top shows
+  Widget _pager(int page, int n, String Function(int) say, void Function(int) go, GlobalKey top) => n <= 10
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: PageNav(
+            page: page.clamp(1, pagesOf(n)),
+            pages: pagesOf(n),
+            total: n,
+            say: say,
+            onGo: (p) {
+              setState(() => go(p));
+              pageTop(top);
+            },
+          ),
+        );
 
   @override
   Widget build(BuildContext context) {
@@ -81,6 +105,7 @@ class _FunnelScreenState extends State<FunnelScreen> {
                     if (k == days) return;
                     setState(() {
                       days = k;
+                      alPg = endPg = dayPg = errPg = 1;
                       key = GlobalKey<LoadViewState<Json>>();
                     });
                   },
@@ -103,7 +128,16 @@ class _FunnelScreenState extends State<FunnelScreen> {
           Text('بتتحسب لوحدها من الأرقام كل ما تفتح الصفحة. اللي بالأحمر محتاج تتصرف فيه النهارده.', style: TextStyle(color: s.muted, fontSize: 13)),
         ],
       ),
-      for (final a in d.ls('alerts')) _alert(context, a),
+      // the alerts, 10 a page (in the server's order)
+      if (d.ls('alerts').isNotEmpty)
+        Column(
+        key: alTop,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, a) in pageOf(d.ls('alerts'), alPg).indexed) ...[if (i > 0) const SizedBox(height: 12), _alert(context, a)],
+          _pager(alPg, d.ls('alerts').length, (k) => '${fmt(k)} تنبيه', (p) => alPg = p, alTop),
+        ],
+      ),
       _TileGrid(key: const ValueKey('crKpis'), [
         // «صفحة الإعلان» = go.html (/go), the ads' own landing page
         _Tile(icon: '👀', label: 'زيارات', value: fmt(v.i('total')), sub: 'منهم ${fmt(v.i('ad'))} من الإعلانات · ${fmt(v.i('go'))} على صفحة الإعلان${_trend(v.i('total'), v.i('prev'))}'),
@@ -118,9 +152,9 @@ class _FunnelScreenState extends State<FunnelScreen> {
         if (since.isNotEmpty) ...[const SizedBox(height: 10), Text('👀 الزيارات وفتح الفورم بيتسجلوا من ${date(since)}. قبلها الأرقام دي صفر.', style: TextStyle(color: s.muted, fontSize: 12.5))],
       ]),
       _card('📍 جايين منين', [_sources(context, d.ls('sources'))]),
-      _card('⏳ تجارب بتخلص خلال ٣ أيام', [_ending(context, d.ls('ending'))]),
-      _card('📅 يوم بيوم', [_daily(context, d.ls('daily'))]),
-      _card('📝 أخطاء فورم التسجيل', [_errors(context, d.ls('errors'))]),
+      KeyedSubtree(key: endTop, child: _card('⏳ تجارب بتخلص خلال ٣ أيام', [_ending(context, d.ls('ending'))])),
+      KeyedSubtree(key: dayTop, child: _card('📅 يوم بيوم', [_daily(context, d.ls('daily'))])),
+      KeyedSubtree(key: errTop, child: _card('📝 أخطاء فورم التسجيل', [_errors(context, d.ls('errors'))])),
       _card('⏱️ بسرعة ولا ببطء؟', [_timing(context, d)]),
     ]);
   }
@@ -331,7 +365,7 @@ class _FunnelScreenState extends State<FunnelScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('قبل ما الحساب يتقفل: اللي مش رابط قناة أو مفيش عنده داتا ماشافش المساعد بيشتغل.', style: TextStyle(color: s.muted, fontSize: 12.5)),
-        for (final x in list) ...[
+        for (final x in pageOf(list, endPg)) ...[
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Divider(height: 1, color: s.line),
@@ -367,7 +401,9 @@ class _FunnelScreenState extends State<FunnelScreen> {
             ],
           ),
         ],
+        _pager(endPg, list.length, (k) => '${fmt(k)} تجربة', (p) => endPg = p, endTop),
         const SizedBox(height: 14),
+        // every trial ending, not just this page
         FilledButton(
           key: const ValueKey('crEndMsg'),
           onPressed: () => context.push('/merchants/phones?ids=${list.map((x) => x.i('id')).join(',')}'),
@@ -381,7 +417,9 @@ class _FunnelScreenState extends State<FunnelScreen> {
   Widget _daily(BuildContext context, List<Json> list) {
     final s = Sb.of(context);
     final max = list.fold<int>(1, (m, x) => x.i('signups') > m ? x.i('signups') : m);
-    final rows = list.reversed.toList();
+    final all = list.reversed.toList();
+    // 10 days a page: the day column and the sliding numbers take the same rows, so they stay on the same lines
+    final rows = pageOf(all, dayPg);
     String day(String ymd) {
       final p = DateTime.tryParse(ymd);
       return p == null ? ymd : arDigits('${p.day} ${months[p.month - 1]}');
@@ -470,6 +508,7 @@ class _FunnelScreenState extends State<FunnelScreen> {
             ),
           ],
         ),
+        _pager(dayPg, all.length, (k) => '${fmt(k)} يوم', (p) => dayPg = p, dayTop),
       ],
     );
   }
@@ -485,7 +524,9 @@ class _FunnelScreenState extends State<FunnelScreen> {
       children: [
         Text('كل مرة الفورم رفض التسجيل، وسببها. كتير «الإيميل عنده حساب» = ناس نسيوا إنهم سجّلوا قبل كده.', style: TextStyle(color: s.muted, fontSize: 12.5)),
         const SizedBox(height: 8),
-        for (final x in list) _BarRow(label: x.s('text'), n: fmt(x.i('n')), note: '(${_pctTxt(x.i('n'), tot)})', frac: x.i('n') / top, color: s.warn),
+        // 10 a page; the bars stay measured against the biggest of the whole list
+        for (final x in pageOf(list, errPg)) _BarRow(label: x.s('text'), n: fmt(x.i('n')), note: '(${_pctTxt(x.i('n'), tot)})', frac: x.i('n') / top, color: s.warn),
+        _pager(errPg, list.length, (k) => '${fmt(k)} سبب', (p) => errPg = p, errTop),
       ],
     );
   }
