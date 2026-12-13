@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
+import '../catalog/paged_list.dart';
 import 'common.dart';
 
 class AdsScreen extends StatelessWidget {
@@ -143,7 +144,7 @@ class _AdsState extends State<_Ads> {
               if (a.ls('sends').isEmpty)
                 const Hint('لسه مااتبعتش حاجة.')
               else
-                Column(children: [for (final x in a.ls('sends').take(12)) _send(context, x)]),
+                PagedList(items: a.ls('sends'), gap: 0, say: (n) => '${fmt(n)} إرسال', row: _send),   // all the server gives (25), 10 a page (api.js adSends)
             ],
     );
   }

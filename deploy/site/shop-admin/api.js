@@ -8,7 +8,11 @@ const when = t => t ? SB.when(t) : "", ago = t => t ? SB.ago(t) : "";
 const host = u => { try { const x = new URL(u); return x.host + (x.pathname.length > 1 ? x.pathname : ""); } catch (e) { return u; } };
 const ST = { ok: ["وصل", "ok"], wait: ["هيتبعت تاني", "y"], sending: ["بيتبعت", "b"], failed: ["ماوصلش", "bad"], off: ["اتلغى", "g"] };
 const pill = s => { const x = ST[s] || [s, "g"]; return `<span class="sm-pill ${x[1]}">${x[0]}</span>`; };
-let T = null;
+let T = null; const PG = { s: 0, l: 0, a: 0 };
+/* «آخر الإرسال», «اللي البرامج غيّرته» and the Conversion API's sends, 10 a page (the user, 2026-12-13): a page turned redraws that list only */
+const tenOf = (l, k) => { const n = Math.ceil(l.length / 10); PG[k] = Math.min(Math.max(0, n - 1), PG[k]); return l.slice(PG[k] * 10, PG[k] * 10 + 10); };
+const pgOf = (l, k, act, unit) => l.length > 10 ? `<div class="sm-pg">${SB.pgNav(PG[k], Math.ceil(l.length / 10), act, SB.pgFrom(PG[k], 10, l.length) + " " + unit)}</div>` : "";
+const turn = (k, d, el, html) => { PG[k] = Math.max(0, PG[k] + +d); if (!el) return; el.innerHTML = html(); if (el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
 const tx = (list, k) => (T && T[list] || []).find(x => x.k === k), kind = k => k === "ping" ? "تجربة" : (tx("events", k) || { t: k }).t;
 
 /* ================= «ربط ببرامج تانية» ================= */
@@ -23,7 +27,8 @@ V.api = {
     apiHDel: id => run(null, async () => { if (!await sure("تمسح العنوان ده؟ اللي مستني يتبعتله هيتلغى.", "امسحه")) return; T = (await post("api-hook-del", { id: +id })).tab; draw(SB.body()); }),
     apiSec: id => run(null, async () => { if (!await sure("تعمل سر جديد؟ القديم هيقف، ولازم المبرمج يحط الجديد في برنامجك.", "اعمل سر جديد", { danger: false })) return; const r = await post("api-hook-secret", { id: +id }); T = r.tab; draw(SB.body()); once("السر الجديد", r.secret, "المبرمج بيستخدمه عشان يتأكد إن الرسالة جاية من متجرك فعلًا."); }),
     apiTry: (id, b) => run(b, async () => { const r = await post("api-hook-try", { id: +id }); T = r.tab; draw(SB.body()); say(r.sent ? "برنامجك ردّ ✅" : "ماوصلش: " + r.why, !r.sent); }),
-    apiAgain: (id, b) => run(b, async () => { T = (await post("api-send-again", { id: +id })).tab; draw(SB.body()); say("هيتبعت تاني دلوقتي"); })
+    apiAgain: (id, b) => run(b, async () => { T = (await post("api-send-again", { id: +id })).tab; draw(SB.body()); say("هيتبعت تاني دلوقتي"); }),
+    apiSp: d => turn("s", d, SB.body().querySelector(".ap-sends"), sends), apiLp: d => turn("l", d, SB.body().querySelector(".ap-log"), logs)
   }
 };
 function draw(body) {
@@ -37,9 +42,11 @@ function draw(body) {
     ${T.hooks.length ? T.hooks.map(h => `<div class="ap-r ${h.err && (!h.ok || h.fail > h.ok) ? "bad" : ""} ${h.active ? "" : "off"}"><div class="row"><span class="ap-u grow">${esc(host(h.url))}</span><span class="sm-pill ${!h.active ? "g" : h.err && (!h.ok || h.fail > h.ok) ? "bad" : h.ok ? "ok" : "g"}">${!h.active ? "متوقف" : h.err && (!h.ok || h.fail > h.ok) ? "مش بيوصل" : h.ok ? "بيوصل" : "لسه مااتبعتلوش"}</span></div><div class="ap-s">${h.events.map(e => `<span>${esc(kind(e))}</span>`).join("")}</div>
       ${h.ok ? `<p>آخر مرة وصل: ${ago(h.ok)}</p>` : ""}${h.err && (!h.ok || h.fail > h.ok) ? `<p class="ap-e">${esc(h.err)}</p>` : ""}<p>السر <bdi dir="ltr">whsec_…${esc(h.last4)}</bdi></p>
       <div class="row"><button type="button" class="btn sm" data-do="apiTry:${h.id}">جرّب</button><button type="button" class="btn ghost sm" data-do="apiHook:${h.id}">عدّل</button><button type="button" class="btn ghost sm" data-do="apiSec:${h.id}">سر جديد</button><button type="button" class="btn ghost sm" data-do="apiHOn:${h.id}:${h.active ? 0 : 1}">${h.active ? "وقّفه" : "شغّله"}</button><button type="button" class="btn ghost sm" data-do="apiHDel:${h.id}">امسحه</button></div></div>`).join("") : `<div class="sm-empty"><span aria-hidden="true">📨</span><p>مفيش عناوين. المبرمج بيقولك العنوان.</p></div>`}</section>
-  <section class="card"><h3>آخر الإرسال</h3>${T.sends.length ? `<div class="sm-list">${T.sends.map(x => { const h = T.hooks.find(y => y.id === x.hook); return `<div class="sm-row"><span class="grow"><b>${esc(kind(x.kind))} <i>${h ? `· <bdi dir="ltr">${esc(host(h.url))}</bdi>` : ""}</i></b><small>${when(x.at)}${x.tries > 1 ? " · " + fmt(x.tries) + " محاولات" : ""}${x.code ? " · ردّ " + x.code : ""}${x.err && x.state !== "ok" ? " · " + esc(x.err) : ""}${x.next ? " · المحاولة الجاية " + when(x.next) : ""}</small></span>${pill(x.state)}${x.state === "failed" && x.kind !== "ping" ? `<button type="button" class="btn ghost sm" data-do="apiAgain:${x.id}">ابعته تاني</button>` : ""}</div>`; }).join("")}</div>` : `<p class="sm-hint">لسه مااتبعتش حاجة.</p>`}</section>
-  <section class="card"><h3>اللي البرامج غيّرته</h3>${T.log.length ? `<div class="sm-list">${T.log.map(l => `<div class="sm-row"><span class="grow"><b>${esc(l.what)}</b><small>🔌 ${esc(l.key)} · ${when(l.at)}</small></span></div>`).join("")}</div>` : `<p class="sm-hint">لسه مفيش برنامج غيّر حاجة.</p>`}</section>` : ""}`;
+  <section class="card"><h3>آخر الإرسال</h3><div class="ap-sends">${sends()}</div></section>
+  <section class="card"><h3>اللي البرامج غيّرته</h3><div class="ap-log">${logs()}</div></section>` : ""}`;
 }
+const sends = () => T.sends.length ? `<div class="sm-list">${tenOf(T.sends, "s").map(x => { const h = T.hooks.find(y => y.id === x.hook); return `<div class="sm-row"><span class="grow"><b>${esc(kind(x.kind))} <i>${h ? `· <bdi dir="ltr">${esc(host(h.url))}</bdi>` : ""}</i></b><small>${when(x.at)}${x.tries > 1 ? " · " + fmt(x.tries) + " محاولات" : ""}${x.code ? " · ردّ " + x.code : ""}${x.err && x.state !== "ok" ? " · " + esc(x.err) : ""}${x.next ? " · المحاولة الجاية " + when(x.next) : ""}</small></span>${pill(x.state)}${x.state === "failed" && x.kind !== "ping" ? `<button type="button" class="btn ghost sm" data-do="apiAgain:${x.id}">ابعته تاني</button>` : ""}</div>`; }).join("")}</div>${pgOf(T.sends, "s", "apiSp", "إرسال")}` : `<p class="sm-hint">لسه مااتبعتش حاجة.</p>`;
+const logs = () => T.log.length ? `<div class="sm-list">${tenOf(T.log, "l").map(l => `<div class="sm-row"><span class="grow"><b>${esc(l.what)}</b><small>🔌 ${esc(l.key)} · ${when(l.at)}</small></span></div>`).join("")}</div>${pgOf(T.log, "l", "apiLp", "تغيير")}` : `<p class="sm-hint">لسه مفيش برنامج غيّر حاجة.</p>`;
 // a key or a secret, shown once
 function once(title, value, why) {
   pane({ title, cls: "small", html: () => `<p class="sub">${why}</p><code class="ap-k">${esc(value)}</code><p class="ap-w">⚠️ انسخه دلوقتي: مش هيظهر تاني لأي حد، ولا حتى ليك. لو ضاع اعمل غيره.</p>`,
@@ -84,8 +91,10 @@ function adDraw(sec) {
       ${n.err && n.on ? `<p class="ap-e">${esc(n.err)}${n.errAt ? " (" + ago(n.errAt) + ")" : ""}</p>` : n.ok ? `<p>آخر مرة اتبعت: ${ago(n.ok)}</p>` : ""}
       <div class="row"><button type="button" class="btn sm" data-do="adSave:${n.net}">احفظ</button>${n.linked ? `<button type="button" class="btn ghost sm" data-do="adTry:${n.net}">جرّب</button><button type="button" class="btn ghost sm" data-do="adDel:${n.net}">افصله</button>` : ""}</div></div>`).join("")}
     <h4>آخر 24 ساعة</h4><p class="sm-hint">اتبعت ${fmt(d.ok || 0)} · مستني ${fmt((d.wait || 0) + (d.sending || 0))} · ماوصلش ${fmt(d.failed || 0)}</p>
-    ${AD.sends.length ? `<div class="sm-list">${AD.sends.slice(0, 12).map(x => `<div class="sm-row"><span class="grow"><b>${esc(EV[x.name] || x.name)} <i>· ${x.net === "meta" ? "Meta" : "TikTok"}</i></b><small>${when(x.at)}${x.err && x.state !== "ok" ? " · " + esc(x.err) : ""}</small></span>${pill(x.state)}</div>`).join("")}</div>` : `<p class="sm-hint">لسه مااتبعتش حاجة.</p>`}`;
+    <div class="ap-ad">${adSends()}</div>`;
 }
+const adSends = () => AD.sends.length ? `<div class="sm-list">${tenOf(AD.sends, "a").map(x => `<div class="sm-row"><span class="grow"><b>${esc(EV[x.name] || x.name)} <i>· ${x.net === "meta" ? "Meta" : "TikTok"}</i></b><small>${when(x.at)}${x.err && x.state !== "ok" ? " · " + esc(x.err) : ""}</small></span>${pill(x.state)}</div>`).join("")}</div>${pgOf(AD.sends, "a", "adSp", "إرسال")}` : `<p class="sm-hint">لسه مااتبعتش حاجة.</p>`;
+A.adSp = d => turn("a", d, D.querySelector(".sm-ads .ap-ad"), adSends);
 const adBox = net => D.querySelector(`.sm-ads [data-net="${net}"]`);
 A.adSave = (net, b) => run(b, async () => { const d = SB.read(adBox(net)); AD = await post("ads-save", { net, token: d.token || "", test: d.test || "", on: !!d.on }); adDraw(); say("اتحفظ ✅"); });
 A.adTry = (net, b) => run(b, async () => { const r = await post("ads-test", { net }); AD = r; adDraw(); say(r.sent ? "وصل ✅ شوفه في Test events" : "ماوصلش: " + r.why, !r.sent); });
