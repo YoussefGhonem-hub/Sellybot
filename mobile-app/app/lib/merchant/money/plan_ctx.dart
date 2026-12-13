@@ -79,18 +79,15 @@ class PlanCtx {
     return (total * k / months * r.n('pct') / 100).roundToDouble();
   }
 
-  /// how many units one message of THIS store takes: its real average after 10 messages, otherwise by its data size
-  double unitsPerMsg() {
-    final u = usage;
-    if (u.i('messages') >= 10 && u.n('used') > 0) return u.n('used') / u.i('messages');
+  /// THIS store's data size, on the server's steps (Billing.UnitsPerMsg): small / medium / large
+  String dataSize() {
     final ch = me.m('knowledge').n('chars');
-    return ch <= 40000 ? units.n('small') : ch <= 150000 ? units.n('medium') : units.n('large');
+    return ch <= 40000 ? 'small' : ch <= 150000 ? 'medium' : 'large';
   }
 
-  int planMsgs(Json x) {
-    final per = unitsPerMsg();
-    return per <= 0 ? 0 : (x.m('messages').n('small') * units.n('small') / per).floor();
-  }
+  /// a plan's replies for THIS store = its card's number for the store's data size, the same count the server keeps
+  /// (the web's planMsgs; the store's measured cost per reply no longer changes it, 2cb6675)
+  int planMsgs(Json x) => x.m('messages').i(dataSize());
 
   /// the plans above this store's (each with what it costs now)
   List<Json> upgrades() => plans.where((x) {

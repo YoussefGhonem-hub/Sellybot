@@ -897,10 +897,10 @@ class _PlanScreenState extends State<PlanScreen> {
   // ---------- «💎 الباقات» ----------
   List<Widget> _plans(BuildContext context, PlanCtx c) {
     final s = Sb.of(context), sv = c.waSvc();
-    final per = c.unitsPerMsg();
+    final size = const {'small': 'صغيرة', 'medium': 'متوسطة', 'large': 'كبيرة'}[c.dataSize()];
     final stripShown = sv.n('price') > 0 && !sv.b('always') && !sv.b('on') && !sv.b('inPlan') && sv.s('coming').isEmpty;
     return [
-      Text('الباقات المتاحة · الرسايل محسوبة على متجرك (≈ ${fmt(per.round())} وحدة للرسالة)', style: TextStyle(color: s.muted, fontSize: 13)),
+      Text('الباقات المتاحة · عدد الرسايل لداتا متجرك ($size)، وكل رد بيتحسب رسالة واحدة', style: TextStyle(color: s.muted, fontSize: 13)),
       const SizedBox(height: 10),
       if (stripShown) ...[
         Note('خدمة الواتساب اشتراك شهري لوحده بـ ${egp(sv.n('price'))}: المساعد يرد على زباينك على رقم واتساب متجرك. تفعّلها في أي وقت، مع باقة أو من غيرها.',
