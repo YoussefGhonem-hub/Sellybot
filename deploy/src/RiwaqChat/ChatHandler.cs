@@ -183,6 +183,7 @@ namespace RiwaqChat
                 var siteBot = SiteBotActions.For(conn, ctx, store);
                 if (siteBot != null) { if (extra == null) extra = new List<ExtraTool>(); extra.AddRange(siteBot.Tools); }
                 if (extra != null) sysBlocks.Add(new TextBlockParam { Text = "المحادثة دي على موقع المتجر." + string.Concat(extra.Select(x => x.Prompt)) + CareNote(store, extra, true) });
+                Earlier(conn, store, messages, sysBlocks);
                 Cache(sysBlocks);
                 var parameters = new MessageCreateParams
                 {
@@ -298,6 +299,7 @@ namespace RiwaqChat
             var sys = new List<TextBlockParam> { new TextBlockParam { Text = system, CacheControl = new CacheControlEphemeral() } };
             if (extra != null && extra.Count > 0) channelNote = (channelNote ?? "") + string.Concat(extra.Select(x => x.Prompt ?? ""));
             if (!string.IsNullOrEmpty(channelNote)) sys.Add(new TextBlockParam { Text = channelNote });
+            Earlier(conn, store, messages, sys);
             // «المساعد يعرف الزبون»: who this customer is in «زبايني» (WhatsApp; "" otherwise), after the cached part
             var who = Crm.BotNote(conn, store, ip);
             if (who.Length > 0) sys.Add(new TextBlockParam { Text = who });
@@ -429,6 +431,14 @@ namespace RiwaqChat
         // the same for every chat), the end of the system part (this channel's notes, «متجري», the customer: the same for this chat from
         // one message to the next), and the conversation itself (the request's top-level automatic marker). Anything after a change is
         // written again; nothing before it is.
+        // سيلّي from the second turn on: today's prices beat any price in its own earlier replies (SiteBot.EarlierNote)
+        static void Earlier(SqlConnection conn, StoreInfo store, List<MessageParam> messages, List<TextBlockParam> sys)
+        {
+            if (conn == null || store == null || store.Slug != SiteBot.Slug || messages == null || messages.Count < 2) return;
+            var note = SiteBot.EarlierNote(conn);
+            if (note.Length > 0) sys.Add(new TextBlockParam { Text = note });
+        }
+
         static void Cache(List<TextBlockParam> sys)
         {
             if (sys.Count > 1 && sys[sys.Count - 1].CacheControl == null) sys[sys.Count - 1] = new TextBlockParam { Text = sys[sys.Count - 1].Text, CacheControl = new CacheControlEphemeral() };

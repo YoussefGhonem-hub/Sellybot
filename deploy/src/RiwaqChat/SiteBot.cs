@@ -32,9 +32,39 @@ namespace RiwaqChat
 
         // سيلّي reads ALL of its knowledge on every reply. Past Claude.FullModeMaxChars (150K, the merchants' stores) it would only
         // search it, and a search misses details and the newest changes (it passed 150K on 2026-12-03). Merchants keep their limit.
+        // 2026-12-13: the knowledge reached 280K and was being searched again (240K then); 320K is about 120K tokens, well inside the model.
         public static long FullModeMaxChars
         {
-            get { long v; return long.TryParse(Web.Setting("SiteBotFullModeMaxChars", "240000"), out v) ? v : 240000; }
+            get { long v; return long.TryParse(Web.Setting("SiteBotFullModeMaxChars", "320000"), out v) ? v : 320000; }
+        }
+
+        // Earlier replies in the same chat can carry old prices: a visitor told on 30 Nov «الاقتصادية 850، والواتساب في باقي الباقات
+        // بـ 300 لوحده» came back on 13 Dec, and سيلّي said it again although the prices had changed on 1 Dec. From the second turn on,
+        // today's plans are put next to the conversation (ChatHandler.Prepare), after the cached part.
+        public static string EarlierNote(SqlConnection c)
+        {
+            var plans = Billing.Plans(c, false);
+            if (plans.Count == 0) return "";
+            var t = new StringBuilder("الأسعار والعروض بتتغيّر. لو في ردودك اللي فاتت في المحادثة دي سعر باقة أو عرض أو حاجة جوه الباقة (زي الواتساب) مختلفة عن الأسعار دي، يبقى اتغيّرت من ساعتها: ماتكررش القديم، وقول اللي هنا. ولو الزبون بيسأل عن حاجة اتقالتله قبل كده بسعر تاني، قوله بوضوح إن السعر اتغيّر وبقى كام.\nالباقات دلوقتي:\n");
+            foreach (var p in plans) t.Append("- ").Append(PlanLine(p)).Append('\n');
+            return t.ToString().TrimEnd();
+        }
+
+        // one plan as «الأسعار دلوقتي» says it: «الاقتصادية: 550 ج.م في الشهر بدل 850 (عرض لفترة محدودة)، والواتساب جوه الباقة»
+        static string PlanLine(PlanInfo p)
+        {
+            var t = new StringBuilder();
+            decimal fin = Billing.FinalPrice(p);
+            t.Append(p.Name).Append(": ").Append(N(fin)).Append(" ج.م ").Append(p.DurationDays == 30 ? "في الشهر" : "لـ " + Days(p.DurationDays));
+            if (fin < p.PriceEgp)
+            {
+                t.Append(" بدل ").Append(N(p.PriceEgp));
+                if (!string.IsNullOrWhiteSpace(p.DiscountLabel)) t.Append(" (").Append(p.DiscountLabel.Trim()).Append(')');
+            }
+            if (p.IncludesWa) t.Append("، والواتساب جوه الباقة");
+            if (p.OncePerStore) t.Append("، عرض بيتاخد مرة واحدة بس لكل تاجر (مدة واحدة ومابيتجددش؛ بعدها يكمّل على أي باقة تانية)");
+            if (p.NoAppGift) t.Append("، وكود هدية الأبلكيشن مش بيتطبق عليها");
+            return t.ToString();
         }
 
         // Sellybot's own WhatsApp number while سيلّي answers on it (digits, 20…), or "": «متجري»'s steps say «قولها لسيلّي على الواتساب»
@@ -241,20 +271,7 @@ namespace RiwaqChat
             if (plans.Count > 0)
             {
                 t.Append("الباقات:\n");
-                foreach (var p in plans)
-                {
-                    decimal fin = Billing.FinalPrice(p);
-                    t.Append("- ").Append(p.Name).Append(": ").Append(N(fin)).Append(" ج.م ").Append(p.DurationDays == 30 ? "في الشهر" : "لـ " + Days(p.DurationDays));
-                    if (fin < p.PriceEgp)
-                    {
-                        t.Append(" بدل ").Append(N(p.PriceEgp));
-                        if (!string.IsNullOrWhiteSpace(p.DiscountLabel)) t.Append(" (").Append(p.DiscountLabel.Trim()).Append(')');
-                    }
-                    if (p.IncludesWa) t.Append("، والواتساب جوه الباقة");
-                    if (p.OncePerStore) t.Append("، عرض بيتاخد مرة واحدة بس لكل تاجر (مدة واحدة ومابيتجددش؛ بعدها يكمّل على أي باقة تانية)");
-                    if (p.NoAppGift) t.Append("، وكود هدية الأبلكيشن مش بيتطبق عليها");
-                    t.Append('\n');
-                }
+                foreach (var p in plans) t.Append("- ").Append(PlanLine(p)).Append('\n');
                 t.Append('\n');
             }
             t.Append("- كل رقم واتساب زيادة على الرقم الأول: ").Append(N(live["wa_multi"])).Append(" ج.م في الشهر.\n");
