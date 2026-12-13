@@ -2,10 +2,12 @@
 //   GET ?a=rew {q} → {set: {gcard, points, refer}, ways, acct, wa, cards: {list, sold, soldEgp, hand, used, out, waiting}, pts: {given, used, left, worth, holders, top}, ref: {...}}
 //   POST {a:"settings", settings: {gcard, points, refer}} · rew-card-new · rew-card-send {id} · rew-card-stop {id, stop} · rew-pts-add {phone, n, why}
 //   GET ?a=rew-card {id} · ?a=rew-pts {phone}
+//   The lists, 10 a page (PagedList; the user, 2026-12-13): the cards, the points' holders, the friends, a card's moves, a customer's points
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
+import '../catalog/paged_list.dart';
 import 'common.dart';
 
 const _months = [(0, 'من غير تاريخ انتهاء'), (3, '3 شهور'), (6, '6 شهور'), (12, 'سنة'), (24, 'سنتين')];
@@ -196,7 +198,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
             ),
           ]),
           if (c.ls('list').isEmpty) EmptyState(q.isNotEmpty ? 'مفيش كارت بالكلام ده.' : 'لسه مفيش كروت.', icon: '🎁'),
-          for (final x in c.ls('list')) _cardRow(context, x),
+          if (c.ls('list').isNotEmpty) PagedList(key: ValueKey('cards:$q'), items: c.ls('list'), gap: 12, say: (n) => '${fmt(n)} كارت', row: _cardRow),
         ],
       ),
       FormCard(
@@ -223,8 +225,8 @@ class _RewardsScreenState extends State<RewardsScreen> {
             const SizedBox(width: 8),
             OutlinedButton(onPressed: () => openPoints(ph.text), child: const Text('نقط زبون')),
           ]),
-          for (final x in p.ls('top'))
-            InkWell(
+          if (p.ls('top').isNotEmpty)
+            PagedList(items: p.ls('top'), gap: 12, say: (n) => '${fmt(n)} زبون', row: (_, x) => InkWell(
               onTap: () => openPoints(x.s('phone')),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
@@ -240,7 +242,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
                   Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text('${fmt(x.i('bal'))} نقطة', style: const TextStyle(fontWeight: FontWeight.w700)), Text(money(x.n('worth')), style: TextStyle(color: s.muted, fontSize: 12))]),
                 ]),
               ),
-            ),
+            )),
         ],
       ),
       FormCard(
@@ -261,8 +263,8 @@ class _RewardsScreenState extends State<RewardsScreen> {
             Kpi(label: 'خصم لأصحاب', value: money(f.n('off'))),
             Kpi(label: 'من غير مكافأة (حد الشهر)', value: fmt(f.i('capped'))),
           ]),
-          for (final x in f.ls('list'))
-            InkWell(
+          if (f.ls('list').isNotEmpty)
+            PagedList(items: f.ls('list'), gap: 12, say: (n) => '${fmt(n)} أوردر', row: (_, x) => InkWell(
               onTap: () => context.push('/m/orders/${x.i('order')}'),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
@@ -279,7 +281,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
                   Pill((_refSt[x.s('st')] ?? _refSt['void']!).$1, color: toneColor(context, (_refSt[x.s('st')] ?? _refSt['void']!).$2)),
                 ]),
               ),
-            ),
+            )),
         ],
       ),
     ];
@@ -375,8 +377,8 @@ class _CardScreenState extends State<_CardScreen> {
                 }),
               ]),
               const SubHead('حركة الرصيد'),
-              for (final m in g.ls('moves'))
-                Row(children: [
+              if (g.ls('moves').isNotEmpty)
+                PagedList(items: g.ls('moves'), gap: 12, say: (n) => '${fmt(n)} حركة', row: (_, m) => Row(children: [
                   SizedBox(
                     width: 56,
                     child: m.i('order') > 0
@@ -391,7 +393,7 @@ class _CardScreenState extends State<_CardScreen> {
                     ]),
                   ),
                   if (m.n('d') != 0) Text('${m.n('d') > 0 ? '+' : ''}${fmt(m.n('d'))}', textDirection: TextDirection.ltr, style: TextStyle(fontWeight: FontWeight.w700, color: m.n('d') > 0 ? s.ok : s.ink)),
-                ]),
+                ])),
             ]);
           },
         ),
@@ -483,8 +485,8 @@ class _PointsScreenState extends State<_PointsScreen> {
               }),
               const SubHead('حركة النقط'),
               if (x!.ls('list').isEmpty) const Hint('مفيش حركة.'),
-              for (final m in x!.ls('list'))
-                Row(children: [
+              if (x!.ls('list').isNotEmpty)
+                PagedList(items: x!.ls('list'), gap: 12, say: (n) => '${fmt(n)} حركة', row: (_, m) => Row(children: [
                   SizedBox(width: 48, child: Text(m.i('no') > 0 ? '#${m.i('no')}' : '—')),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -494,7 +496,7 @@ class _PointsScreenState extends State<_PointsScreen> {
                     ]),
                   ),
                   Text('${m.i('n') > 0 ? '+' : ''}${fmt(m.i('n'))}', textDirection: TextDirection.ltr, style: TextStyle(fontWeight: FontWeight.w700, color: m.i('n') > 0 ? s.ok : s.ink)),
-                ]),
+                ])),
             ]),
     );
   }
