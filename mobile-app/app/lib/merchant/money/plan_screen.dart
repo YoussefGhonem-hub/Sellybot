@@ -18,7 +18,7 @@ import '../../core/me.dart';
 import '../../core/sales.dart';
 import '../../ui/files.dart';
 import '../../ui/kit.dart';
-import '../base/paged_rows.dart';
+import '../crm/paged_rows.dart';
 import 'common.dart';
 import 'plan_ctx.dart';
 import 'request_form.dart';
@@ -870,7 +870,7 @@ class _PlanScreenState extends State<PlanScreen> {
           PagedRows<Json>(   // who signed up from the link, 10 a page
             items: list,
             say: (n) => '${fmt(n)} تاجر',
-            row: (context, x, _) => Padding(
+            row: (context, x) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Builder(builder: (_) {
                 final t = x.s('state') == 'ready' ? ('🎁', 'اشترك · شهر بخصم $pct مستنيك') : (st[x.s('state')] ?? st['joined']!);
@@ -1132,7 +1132,7 @@ class _PlanScreenState extends State<PlanScreen> {
 
     return [
       Text('كل طلب بعته، وحالته، ورد الإدارة عليه. الإدارة بتراجع التحويل وبتفعّل أو بترد عليك بالسبب.', style: TextStyle(color: s.muted, fontSize: 13, height: 1.55)),
-      PagedRows<Json>(key: const ValueKey('reqs'), items: rs, say: (n) => '${fmt(n)} طلب', row: one),
+      PagedRows<Json>(key: const ValueKey('reqs'), items: rs, say: (n) => '${fmt(n)} طلب', row: (c, r) => one(c, r, rs.indexOf(r))),
     ];
   }
 
@@ -1155,7 +1155,7 @@ class _PlanScreenState extends State<PlanScreen> {
       const SizedBox(height: 12),
     ];
     // 10 a page (the web's rowsPage)
-    Widget one(BuildContext context, Json x, int _) {
+    Widget one(BuildContext context, Json x) {
       final st = parseIso(x.s('startsAt')), en = parseIso(x.s('endsAt'));
       final live = en != null && st != null && en.isAfter(now) && !st.isAfter(now), later = st != null && st.isAfter(now);
       final cnl = x.s('kind') == 'council', top = x.b('topup');

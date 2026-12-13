@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/feed.dart';
 import '../core/session.dart';
-import '../merchant/base/paged_rows.dart';
+import '../merchant/crm/paged_rows.dart';
 import '../router.dart' show openRoute;
 import 'kit.dart';
 
@@ -120,7 +120,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     const SizedBox(height: 40),
                     EmptyState(merchant ? 'لسه مفيش إشعارات. أول أوردر أو رسالة مستنية رد هتلاقيها هنا.' : 'مفيش إشعارات في آخر ٣٠ يوم.', icon: '🔔'),
                   ])
-                : Items([PagedRows<Json>(items: f.items, gap: 12, say: (n) => '${fmt(n)} إشعار', row: one)]),
+                : Items([PagedRows<Json>(items: f.items, sep: const SizedBox(height: 12), say: (n) => '${fmt(n)} إشعار', row: (c, e) => one(c, e, f.items.indexOf(e)))]),
           );
         },
       ),

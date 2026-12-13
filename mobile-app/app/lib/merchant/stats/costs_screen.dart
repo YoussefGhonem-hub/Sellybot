@@ -4,7 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
-import '../base/paged_rows.dart';
+import '../crm/paged_rows.dart';
 
 const _num = TextInputType.numberWithOptions(decimal: true);
 String _plain(double n) => n == n.roundToDouble() ? n.toInt().toString() : n.toString();
@@ -98,9 +98,9 @@ class _StatsCostsScreenState extends State<StatsCostsScreen> {
                   if (list.isNotEmpty)
                     PagedRows<Json>(
                       items: list,
-                      gap: 10,
+                      sep: const SizedBox(height: 10),
                       say: (n) => '${fmt(n)} منتج',
-                      row: (context, p, _) => CardBox(
+                      row: (context, p) => CardBox(
                         onTap: p.b('shop') && !p.has('cost') ? null : () => cost(p),
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         child: Row(children: [

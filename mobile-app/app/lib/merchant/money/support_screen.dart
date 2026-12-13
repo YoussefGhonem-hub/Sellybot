@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/live.dart';
 import '../../core/me.dart';
 import '../../ui/kit.dart';
-import '../base/paged_rows.dart';
+import '../crm/paged_rows.dart';
 import 'common.dart';
 
 /// the web's CATS (the list) and the form's longer names
@@ -117,9 +117,9 @@ class _SupportScreenState extends State<SupportScreen> {
             if (list.isNotEmpty)
               PagedRows<Json>(
                 items: list,
-                gap: 12,
+                sep: const SizedBox(height: 12),
                 say: (n) => '${fmt(n)} تذكرة',
-                row: (context, t, _) => CardBox(
+                row: (context, t) => CardBox(
                   onTap: () async {
                     await context.push('/m/support/${t.i('id')}');
                     key.currentState?.reload();

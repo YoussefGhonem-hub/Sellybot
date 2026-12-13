@@ -9,7 +9,7 @@ import '../../core/me.dart';
 import '../../core/sales.dart';
 import '../../ui/kit.dart';
 import '../../ui/web_screen.dart';
-import 'paged_rows.dart';
+import '../crm/paged_rows.dart';
 
 /// the dashboard's tab names in whats-new.js links, as the app's screens
 const _tabs = {
@@ -111,9 +111,10 @@ class _NewsScreenState extends State<NewsScreen> {
           return Items([
             PagedRows<Json>(
               items: list,
-              gap: 12,
+              sep: const SizedBox(height: 12),
               say: (k) => '${fmt(k)} حاجة',
-              row: (context, n, i) {
+              row: (context, n) {
+                final i = list.indexOf(n);
                 final fresh = seen.isNotEmpty && (seenAt < 0 || i < seenAt);
                 final link = n.m('link');
                 return CardBox(

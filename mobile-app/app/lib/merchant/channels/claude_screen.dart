@@ -5,7 +5,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
-import '../base/paged_rows.dart';
+import '../crm/paged_rows.dart';
 import 'common.dart';
 
 /// what each tool did, in the owner's words (AiTools.cs names); anything else shows its own name
@@ -76,7 +76,7 @@ class MClaudeScreen extends StatelessWidget {
             child: PagedRows<Json>(   // 10 a page
               items: history,
               say: (n) => '${fmt(n)} حاجة',
-              row: (_, h, _) => RecentRow(
+              row: (_, h) => RecentRow(
                 head: _toolLabel[h.s('tool')] ?? h.s('tool'),
                 line: h.s('note'),
                 status: h.b('ok') ? '' : 'ماتمش',

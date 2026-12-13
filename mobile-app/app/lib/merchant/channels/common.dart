@@ -14,7 +14,7 @@ import '../../core/config.dart';
 import '../../core/me.dart';
 import '../../ui/files.dart' show shareText;
 import '../../ui/kit.dart';
-import '../base/paged_rows.dart';
+import '../crm/paged_rows.dart';
 
 /// the site's address the web calls BASE (".../dashboard.html" without the page): the chat link and widget.js live there
 String get siteBase => '${Config.base}/';
@@ -216,7 +216,7 @@ class RecentRows extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (rows.isEmpty) return Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(empty, style: TextStyle(color: Sb.of(context).muted, fontSize: 13.5)));
-    return PagedRows<Json>(items: rows, row: (_, r, _) => row(r), say: (n) => '${fmt(n)} $unit');
+    return PagedRows<Json>(items: rows, row: (_, r) => row(r), say: (n) => '${fmt(n)} $unit');
   }
 }
 
