@@ -1148,9 +1148,9 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                         case "welcome": if (post) MerchantReach.WelcomeSave(c, b, res); else Web.Json(res, 200, MerchantReach.WelcomeJson(c)); return;
                         case "hellos": if (post) MerchantHello.Save(c, b, res); else Web.Json(res, 200, MerchantHello.Json(c)); return;   // «رسايل الترحيب بعد الربط»
                         // «⭐ آراء التجار» (SellyReviews.cs): the merchants' reviews of Sellybot, public only once approved here
-                        case "reviews": Web.Json(res, 200, SellyReviews.AdminList(c, req.QueryString["status"])); return;
-                        case "review-set": if (!post) break; SellyReviews.AdminSet(c, b, res); return;
-                        case "review-delete": if (!post) break; SellyReviews.AdminDelete(c, b, res); return;
+                        case "reviews": Web.Json(res, 200, SellyReviews.AdminGet(c, req)); return;
+                        case "review-set": if (!post) break; SellyReviews.AdminSet(c, b, req, res); return;
+                        case "review-delete": if (!post) break; SellyReviews.AdminDelete(c, b, req, res); return;
                         // «📞 تجارب محتاجة مكالمة» (TrialCalls.cs): new trials with no channel and the «ظبطهولي» asks, 10 a page; «✓ اتكلمت معاه»
                         case "trial-calls": { int cp; Web.Json(res, 200, TrialCalls.Page(c, req.QueryString["f"], req.QueryString["q"], int.TryParse(req.QueryString["page"], out cp) ? cp : 1, req.QueryString["brief"] == "1", req.QueryString["ids"] == "1")); return; }
                         case "trial-call": if (!post) break; TrialCalls.Act(c, adminName, b, res); return;

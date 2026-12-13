@@ -244,13 +244,30 @@ IF @@ROWCOUNT = 0 BEGIN DECLARE @now DATETIME2 = SYSUTCDATETIME(); INSERT INTO d
         }
 
         // ---------- the super admin (superadmin.ashx: reviews, review-set, review-delete) ----------
+        // (2026-12-13, the user: every list 10 a page) GET reviews&status=&page=&q=, and the POSTs carry the same in the query, so each
+        // answer is the page on screen: «pg» is the page number («page» stays reviews.html's link), the counts follow the search, and
+        // «waiting» is every review waiting, for the menu's count. A page past the end moves back to the last one.
         static readonly string[] Shows = { "new", "approved", "rejected", "all" };
-        public static Dictionary<string, object> AdminList(SqlConnection c, string show)
+        public const int AdminPerPage = 10;
+        public static Dictionary<string, object> AdminList(SqlConnection c, string show, string q = "", int page = 1)
         {
             show = Shows.Contains(show) ? show : "new";
+            q = (q ?? "").Trim(); if (q.Length > 80) q = q.Substring(0, 80);
+            string like = "%" + q.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]") + "%";
+            string digits = new string((ShopJson.Digits(q) ?? "").Where(ch => ch >= '0' && ch <= '9').ToArray());
+            if (digits.StartsWith("0")) digits = digits.Substring(1);   // 0100… finds 20100…
+            string search = q.Length == 0 ? "1=1" : "(s.Name LIKE @q OR s.Slug LIKE @q OR s.OwnerEmail LIKE @q OR v.ShowName LIKE @q OR v.Body LIKE @q" + (digits.Length >= 4 ? " OR s.OwnerPhone LIKE @d" : "") + ")";
+            var args = new object[] { "@q", like, "@d", "%" + digits + "%" };
+            var counts = new Dictionary<string, object> { { "new", 0 }, { "approved", 0 }, { "rejected", 0 }, { "all", 0 } };
+            using (var cmd = Db.Cmd(c, "SELECT v.Status, COUNT(*) FROM dbo.SellyReviews v JOIN dbo.Stores s ON s.Id=v.StoreId WHERE " + search + " GROUP BY v.Status", args))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read()) { var st = (string)r[0]; int n = (int)r[1]; if (counts.ContainsKey(st)) counts[st] = n; counts["all"] = (int)counts["all"] + n; }
+            int total = (int)counts[show], pages = Math.Max(1, (total + AdminPerPage - 1) / AdminPerPage);
+            page = Math.Max(1, Math.Min(page, pages));
             var list = new List<Dictionary<string, object>>();
-            using (var cmd = Db.Cmd(c, @"SELECT TOP 500 v.*, s.Name AS SName, s.Slug, s.OwnerPhone FROM dbo.SellyReviews v JOIN dbo.Stores s ON s.Id=v.StoreId
-                                         WHERE (@w='all' OR v.Status=@w) ORDER BY CASE WHEN v.Status='new' THEN 0 ELSE 1 END, v.UpdatedAt DESC", "@w", show))
+            using (var cmd = Db.Cmd(c, @"SELECT v.*, s.Name AS SName, s.Slug, s.OwnerPhone FROM dbo.SellyReviews v JOIN dbo.Stores s ON s.Id=v.StoreId
+                                         WHERE (@w='all' OR v.Status=@w) AND " + search + @" ORDER BY CASE WHEN v.Status='new' THEN 0 ELSE 1 END, v.UpdatedAt DESC, v.Id DESC
+                                         OFFSET @o ROWS FETCH NEXT @n ROWS ONLY", args.Concat(new object[] { "@w", show, "@o", (page - 1) * AdminPerPage, "@n", AdminPerPage }).ToArray()))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
                 {
@@ -260,21 +277,27 @@ IF @@ROWCOUNT = 0 BEGIN DECLARE @now DATETIME2 = SYSUTCDATETIME(); INSERT INTO d
                         { "stars", v.Stars }, { "text", v.Body }, { "name", v.ShowName }, { "shown", Shown(v) }, { "anon", v.Anon }, { "status", v.Status }, { "via", v.Via },
                         { "at", Iso(v.At) }, { "updated", Iso(v.Updated) }, { "decided", Iso(v.Decided) }, { "edited", v.Edited } });
                 }
-            var counts = new Dictionary<string, object> { { "new", 0 }, { "approved", 0 }, { "rejected", 0 }, { "all", 0 } };
-            double avg = 0;
-            using (var cmd = Db.Cmd(c, "SELECT Status, COUNT(*), AVG(CAST(Stars AS FLOAT)) FROM dbo.SellyReviews GROUP BY Status"))
+            // the published average and the waiting ones, of every review (not the search)
+            double avg = 0; int approved = 0, waiting = 0;
+            using (var cmd = Db.Cmd(c, "SELECT Status, COUNT(*), AVG(CAST(Stars AS FLOAT)) FROM dbo.SellyReviews WHERE Status IN ('new','approved') GROUP BY Status"))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
                 {
-                    var st = (string)r[0]; int n = (int)r[1];
-                    if (counts.ContainsKey(st)) counts[st] = n;
-                    counts["all"] = (int)counts["all"] + n;
-                    if (st == "approved") avg = Math.Round((double)r[2], 1);
+                    if ((string)r[0] == "approved") { approved = (int)r[1]; avg = Math.Round((double)r[2], 1); }
+                    else waiting = (int)r[1];
                 }
-            return new Dictionary<string, object> { { "show", show }, { "reviews", list }, { "counts", counts }, { "avg", avg }, { "page", PageUrl } };
+            return new Dictionary<string, object> { { "show", show }, { "reviews", list }, { "counts", counts }, { "avg", avg }, { "approved", approved }, { "waiting", waiting }, { "page", PageUrl },
+                { "pg", page }, { "pages", pages }, { "total", total }, { "perPage", AdminPerPage }, { "q", q } };
         }
+        static int PageOf(HttpRequest req) { int p; return int.TryParse(req.QueryString["page"], out p) ? p : 1; }
+        // the list on screen after a change: the filter, the search and the page from the query (the body's «show» for an older app)
+        static Dictionary<string, object> AdminAgain(SqlConnection c, Dictionary<string, object> b, HttpRequest req)
+        {
+            return AdminList(c, req.QueryString["status"] ?? Web.Str(b, "show", 12), req.QueryString["q"], PageOf(req));
+        }
+        public static Dictionary<string, object> AdminGet(SqlConnection c, HttpRequest req) { return AdminList(c, req.QueryString["status"], req.QueryString["q"], PageOf(req)); }
 
-        public static void AdminSet(SqlConnection c, Dictionary<string, object> b, HttpResponse res)
+        public static void AdminSet(SqlConnection c, Dictionary<string, object> b, HttpRequest req, HttpResponse res)
         {
             var st = Web.Str(b, "status", 12);
             if (st != "approved" && st != "rejected" && st != "new") { Web.Error(res, 400, "bad_status"); return; }
@@ -282,14 +305,14 @@ IF @@ROWCOUNT = 0 BEGIN DECLARE @now DATETIME2 = SYSUTCDATETIME(); INSERT INTO d
             using (var cmd = Db.Cmd(c, "UPDATE dbo.SellyReviews SET Status=@st, DecidedAt=CASE WHEN @st='new' THEN NULL ELSE SYSUTCDATETIME() END WHERE Id=@i", "@st", st, "@i", Web.Int(b, "id") ?? 0)) n = cmd.ExecuteNonQuery();
             if (n == 0) { Web.Error(res, 404, "not_found", "التقييم ده مش موجود، يمكن صاحبه مسحه."); return; }
             Forget();
-            Web.Json(res, 200, AdminList(c, Web.Str(b, "show", 12)));
+            Web.Json(res, 200, AdminAgain(c, b, req));
         }
 
-        public static void AdminDelete(SqlConnection c, Dictionary<string, object> b, HttpResponse res)
+        public static void AdminDelete(SqlConnection c, Dictionary<string, object> b, HttpRequest req, HttpResponse res)
         {
             using (var cmd = Db.Cmd(c, "DELETE FROM dbo.SellyReviews WHERE Id=@i", "@i", Web.Int(b, "id") ?? 0)) cmd.ExecuteNonQuery();
             Forget();
-            Web.Json(res, 200, AdminList(c, Web.Str(b, "show", 12)));
+            Web.Json(res, 200, AdminAgain(c, b, req));
         }
     }
 

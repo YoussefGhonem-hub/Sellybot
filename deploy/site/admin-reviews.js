@@ -2,10 +2,12 @@
 // here; «✅ انشر» puts it on reviews.html for everyone, «❌ ارفض» keeps it off, «🙈 اخفيها» takes a published one off again. The admin
 // always sees who wrote it (store, link, number), even when the merchant chose «من غير اسم» (the public page shows «تاجر على Sellybot»).
 // «✉️ ابعت للتجار رسالة التقييم» opens «أرقام التجار» with the ready message whose {لينك التقييم} is each merchant's own link.
-//   SbReviews.open(root, H)   H = admin.html's helpers: api, toast, esc, fmt, date, ago, go, openStore, badge(n)
+// (2026-12-13, the user: every list 10 a page) 10 a page from the server (SellyReviews.AdminList): every call, the POSTs too, carries
+// &status=&page=&q=, so each answer is the page on screen («pg» = its number); the counts follow the search, «waiting» is for the menu.
+//   SbReviews.open(root, H)   H = admin.html's helpers: api, toast, esc, fmt, date, ago, go, openStore, badge(n), pgHtml
 (function () {
   "use strict";
-  var H, root, show = "new", data = null;
+  var H, root, show = "new", data = null, page = 1, q = "", qT = null, seq = 0;
   var SHOW = [["new", "⏳ مستنية موافقتك"], ["approved", "✅ منشورة"], ["rejected", "❌ مرفوضة"], ["all", "الكل"]];
   var VIA = { link: "من لينكه على الواتساب", login: "من حسابه على الموقع", app: "من التطبيق", wa: "من واتساب Sellybot (رد على سيلّي)" };
   var CSS = '' +
@@ -22,27 +24,46 @@
     '.rv-who{font-size:13px;color:var(--muted);line-height:1.7;border-top:1px dashed var(--line);padding-top:8px}' +
     '.rv-who b{color:var(--ink)}.rv-who a{cursor:pointer}' +
     '.rv-b{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}' +
-    '.rv-empty{text-align:center;color:var(--muted);padding:30px 10px}.rv-empty b{display:block;font-size:34px}';
+    '.rv-empty{text-align:center;color:var(--muted);padding:30px 10px}.rv-empty b{display:block;font-size:34px}' +
+    '.rv-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.rv-bar .seg{flex:none;max-width:100%;overflow-x:auto}.rv-bar input{flex:1 1 220px;min-width:0;max-width:420px}';
 
   function e(s) { return H.esc(s); }
   function stars(n) { var h = ""; for (var i = 1; i <= 5; i++) h += i <= n ? "★" : '<span class="o">★</span>'; return '<span class="rv-st" aria-label="' + H.fmt(n) + ' من 5">' + h + "</span>"; }
   function css() { if (document.getElementById("rvCss")) return; var s = document.createElement("style"); s.id = "rvCss"; s.textContent = CSS; document.head.appendChild(s); }
 
-  function draw() {
-    var d = data, c = d.counts || {};
-    H.badge(c["new"] || 0);
-    root.innerHTML =
-      '<div class="card anim rv-top"><div class="rv-sum"><div class="rv-avg"><b>' + (c.approved ? H.fmt(d.avg, 1) : "–") + "</b>" + stars(Math.round(d.avg || 0)) + "</div>" +
-        '<div class="hint" style="margin:0">' + (c.approved ? "متوسط " + H.fmt(c.approved) + " تقييم منشور" : "لسه مفيش تقييمات منشورة") + " · مستني موافقتك " + H.fmt(c["new"] || 0) + "</div></div>" +
-        '<div class="rv-acts"><a class="btn ghost sm" href="reviews.html" target="_blank" rel="noopener">🔗 صفحة التقييمات ↗</a><button class="btn sm" type="button" id="rvAsk">✉️ ابعت للتجار رسالة التقييم</button></div></div>' +
-      '<div class="row"><div class="seg" id="rvSeg">' + SHOW.map(function (s) { return '<button type="button" data-s="' + s[0] + '"' + (s[0] === show ? ' class="on"' : "") + ">" + s[1] + " (" + H.fmt(c[s[0]] || 0) + ")</button>"; }).join("") + "</div></div>" +
-      '<div class="rv-list" id="rvList">' + (d.reviews.length ? d.reviews.map(item).join("") : '<div class="card rv-empty" style="grid-column:1/-1"><b>⭐</b>' + (show === "new" ? "مفيش تقييمات مستنية موافقتك دلوقتي." : "مفيش تقييمات هنا.") + "</div>") + "</div>" +
+  // the frame once (the search box keeps its focus while typing), then each answer fills it
+  function shell() {
+    root.innerHTML = '<div class="card anim rv-top" id="rvTop"></div>' +
+      '<div class="rv-bar"><div class="seg" id="rvSeg"></div><input type="search" id="rvQ" placeholder="🔍 اسم المتجر، اللينك، الرقم، أو كلام التقييم" aria-label="دوّر في التقييمات"></div>' +
+      '<div class="rv-list" id="rvList"></div><div class="st-pg" id="rvPg"></div>' +
       '<p class="hint" style="margin-top:12px">التاجر بيقيّم من «⭐ قيّم Sellybot» في لوحته أو التطبيق، أو من لينكه في رسالة التقييم من غير ما يدخل حسابه، أو على واتساب Sellybot من رقمه (سيلّي يسأله النجوم ورأيه والاسم ويحفظه). أي تعديل منه بيرجّع التقييم يستنى موافقتك. اللي اختار «من غير اسم» بيظهر للناس «تاجر على Sellybot»، وانت بس اللي شايف هو مين.</p>';
-    root.querySelector("#rvSeg").onclick = function (ev) { var b = ev.target.closest("[data-s]"); if (!b) return; show = b.dataset.s; load(); };
-    root.querySelector("#rvAsk").onclick = function () { H.ask(); };
-    root.querySelectorAll("[data-act]").forEach(function (b) { b.onclick = function () { act(b, +b.dataset.id, b.dataset.act); }; });
-    root.querySelectorAll("[data-store]").forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); H.openStore(+a.dataset.store); }; });
+    root.querySelector("#rvQ").value = q;
+    root.querySelector("#rvSeg").onclick = function (ev) { var b = ev.target.closest("[data-s]"); if (!b) return; show = b.dataset.s; page = 1; load(); };
+    root.querySelector("#rvQ").oninput = function () { var v = this.value; clearTimeout(qT); qT = setTimeout(function () { q = v.trim(); page = 1; load(); }, 350); };
+    root.querySelector("#rvPg").onclick = function (ev) {
+      var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+      page = +b.dataset.pg; load();
+      var top = root.querySelector(".rv-bar"); if (top.getBoundingClientRect().top < 0) top.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
   }
+  function draw() {
+    var d = data, c = d.counts || {}, ok = d.approved != null ? d.approved : c.approved, wait = d.waiting != null ? d.waiting : c["new"];
+    if (!root.querySelector("#rvList")) shell();
+    page = d.pg || 1;
+    H.badge(wait || 0);
+    root.querySelector("#rvTop").innerHTML = '<div class="rv-sum"><div class="rv-avg"><b>' + (ok ? H.fmt(d.avg, 1) : "–") + "</b>" + stars(Math.round(d.avg || 0)) + "</div>" +
+        '<div class="hint" style="margin:0">' + (ok ? "متوسط " + H.fmt(ok) + " تقييم منشور" : "لسه مفيش تقييمات منشورة") + " · مستني موافقتك " + H.fmt(wait || 0) + "</div></div>" +
+      '<div class="rv-acts"><a class="btn ghost sm" href="reviews.html" target="_blank" rel="noopener">🔗 صفحة التقييمات ↗</a><button class="btn sm" type="button" id="rvAsk">✉️ ابعت للتجار رسالة التقييم</button></div>';
+    root.querySelector("#rvSeg").innerHTML = SHOW.map(function (s) { return '<button type="button" data-s="' + s[0] + '"' + (s[0] === show ? ' class="on"' : "") + ">" + s[1] + " (" + H.fmt(c[s[0]] || 0) + ")</button>"; }).join("");
+    var list = root.querySelector("#rvList");
+    list.innerHTML = d.reviews.length ? d.reviews.map(item).join("") : '<div class="card rv-empty" style="grid-column:1/-1"><b>' + (q ? "🔍" : "⭐") + "</b>" +
+      (q ? "مفيش تقييمات مطابقة للبحث." : show === "new" ? "مفيش تقييمات مستنية موافقتك دلوقتي." : "مفيش تقييمات هنا.") + "</div>";
+    root.querySelector("#rvPg").innerHTML = H.pgHtml(page, d.pages || 1, d.total || 0, function (k) { return H.fmt(k) + " تقييم"; });
+    root.querySelector("#rvAsk").onclick = function () { H.ask(); };
+    list.querySelectorAll("[data-act]").forEach(function (b) { b.onclick = function () { act(b, +b.dataset.id, b.dataset.act); }; });
+    list.querySelectorAll("[data-store]").forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); H.openStore(+a.dataset.store); }; });
+  }
+  function qs() { return "&status=" + show + "&page=" + page + "&q=" + encodeURIComponent(q); }
 
   function item(r) {
     var st = r.status === "approved" ? '<span class="pill ok">✅ منشور</span>' : r.status === "rejected" ? '<span class="pill err">❌ مرفوض</span>' : '<span class="pill warn">⏳ مستني موافقتك</span>';
@@ -62,17 +83,18 @@
     if (what === "delete" && !(await window.sbConfirm("التقييم هيتمسح خالص، ولو منشور هيختفي من الصفحة. التاجر يقدر يكتب واحد جديد بعدين.", { title: "تمسح التقييم ده؟", ok: "امسحه", no: "سيبه", danger: true }))) return;
     b.disabled = true;
     try {
-      data = what === "delete" ? await H.api("review-delete", { id: id, show: show }) : await H.api("review-set", { id: id, status: what, show: show });
+      seq++; data = what === "delete" ? await H.api("review-delete", { id: id, show: show }, qs()) : await H.api("review-set", { id: id, status: what, show: show }, qs());
       draw(); H.toast(what === "approved" ? "اتنشر في صفحة التقييمات ✅" : what === "rejected" ? "مش هيظهر في الصفحة" : what === "new" ? "رجع للمراجعة" : "اتمسح");
     } catch (x) { b.disabled = false; H.toast(x.message, true); }
   }
 
   function load() {
     if (!data) root.innerHTML = '<div class="card"><div class="skel"></div></div>';
-    return H.api("reviews", null, "&status=" + show).then(function (d) { data = d; draw(); }).catch(function (x) { root.innerHTML = '<div class="card"><p class="hint">' + e(x.message) + "</p></div>"; });
+    var my = ++seq;
+    return H.api("reviews", null, qs()).then(function (d) { if (my !== seq) return; data = d; draw(); }).catch(function (x) { if (data && root.querySelector("#rvList")) H.toast(x.message, true); else root.innerHTML = '<div class="card"><p class="hint">' + e(x.message) + "</p></div>"; });
   }
 
   window.SbReviews = {
-    open: function (el, h) { root = el; H = h; css(); data = null; load(); }
+    open: function (el, h) { root = el; H = h; css(); data = null; page = 1; q = ""; load(); }
   };
 })();

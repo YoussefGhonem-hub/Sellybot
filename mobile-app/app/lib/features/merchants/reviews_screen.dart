@@ -1,13 +1,17 @@
 // «⭐ آراء التجار» (admin-reviews.js, SellyReviews.cs, the user 2026-12-02): merchants rate Sellybot (1-5 stars, a comment, their
 // name or «تاجر على Sellybot»), and nothing shows on the public page (reviews.html) until the admin publishes it. The admin still sees
-// which store wrote it, even when its name is hidden. GET reviews&status=new|approved|rejected|all, POST review-set {id, status, show},
-// POST review-delete {id, show} (both answer the list again for the filter in «show»). «✉️ ابعت للتجار رسالة التقييم» opens «أرقام التجار»
+// which store wrote it, even when its name is hidden. 10 a page from the server (the paging sweep, 2026-12-13), with a search:
+// GET reviews&status=new|approved|rejected|all&page=&q= → {reviews, counts (follow the search), waiting (every new one), avg,
+// page = the public page's link, pg / pages / total = the page on screen}. POST review-set {id, status, show} and POST review-delete
+// {id, show} carry the same ?status=&page=&q= and answer the page on screen again. «✉️ ابعت للتجار رسالة التقييم» opens «أرقام التجار»
 // with the ready message whose {لينك التقييم} the server fills with each merchant's own link.
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/live.dart';
 import '../../ui/kit.dart';
+import '../shops/page_top.dart';
+import '../wa/widgets.dart' show PageNav;
 
 class MerchantReviewsScreen extends StatefulWidget {
   const MerchantReviewsScreen({super.key});
@@ -51,26 +55,66 @@ class Stars extends StatelessWidget {
 }
 
 class _MerchantReviewsScreenState extends State<MerchantReviewsScreen> {
-  final key = GlobalKey<LoadViewState<Json>>();
-  String f = 'new';
+  String f = 'new', q = '';
+  int pg = 1, seq = 0;
   Json? d;
+  Object? error;
+  bool loading = false;
+  final scroll = ScrollController(), top = GlobalKey();
 
-  Future<Json> _load() async {
-    final r = await Api.I.sa('reviews', q: {'status': f});
-    d = r;
-    return r;
+  @override
+  void initState() {
+    super.initState();
+    load();
   }
+
+  @override
+  void dispose() {
+    scroll.dispose();
+    super.dispose();
+  }
+
+  /// this kind, this search, this page: every call carries them, the POSTs too
+  Map<String, String> get _q => {'status': f, 'page': '$pg', if (q.trim().isNotEmpty) 'q': q.trim()};
+
+  /// the page on screen from the server; the old page stays on screen while the next one loads
+  Future<void> load({bool turn = false}) async {
+    final my = ++seq;
+    setState(() => loading = true);
+    try {
+      final r = await Api.I.sa('reviews', q: _q);
+      if (!mounted || my != seq) return;
+      _take(r);
+      if (turn) pageTop(top, fallback: scroll);
+    } catch (e) {
+      if (!mounted || my != seq) return;
+      setState(() {
+        error = e;
+        loading = false;
+      });
+      if (d != null) toast(context, errText(e), error: true);
+    }
+  }
+
+  void _take(Json r) => setState(() {
+        d = r;
+        pg = r.i('pg', 1);
+        error = null;
+        loading = false;
+      });
 
   void _filter(String v) {
     if (v == f) return;
-    setState(() => f = v);
-    key.currentState?.reload();
+    f = v;
+    pg = 1;
+    load();
   }
 
   Future<void> _set(Json r, String status, String done) async {
-    final j = await Api.I.sa('review-set', body: {'id': r.i('id'), 'status': status, 'show': f});
+    final j = await Api.I.sa('review-set', body: {'id': r.i('id'), 'status': status, 'show': f}, q: _q);
     if (!mounted) return;
-    setState(() => d = j);
+    ++seq;   // an older page still loading doesn't come over this answer
+    _take(j);
     toast(context, done);
     Badges.I.refresh();
   }
@@ -78,19 +122,25 @@ class _MerchantReviewsScreenState extends State<MerchantReviewsScreen> {
   Future<void> _delete(Json r) async {
     final who = r.b('anon') ? anonName : r.s('name');
     if (!await confirm(context, title: 'تمسح التقييم ده؟', body: 'تقييم «$who» (${r.m('store').s('name')}) هيتمسح خالص ومش هيرجع، والتاجر يقدر يقيّم تاني.', ok: 'امسح التقييم', danger: true)) return;
-    final j = await Api.I.sa('review-delete', body: {'id': r.i('id'), 'show': f});
+    final j = await Api.I.sa('review-delete', body: {'id': r.i('id'), 'show': f}, q: _q);
     if (!mounted) return;
-    setState(() => d = j);
+    ++seq;
+    _take(j);
     toast(context, 'التقييم اتمسح');
     Badges.I.refresh();
   }
 
   @override
   Widget build(BuildContext context) {
+    final x = d;
     return SbPage(
       title: 'آراء التجار',
-      actions: [TextButton(onPressed: () => key.currentState?.reload(), child: const Text('حدّث'))],
-      body: LoadView<Json>(key: key, load: _load, builder: (context, _, reload) => _body(context, d!)),
+      actions: [TextButton(onPressed: load, child: const Text('حدّث'))],
+      body: x == null
+          ? (error != null && !loading
+              ? ErrorState(message: errText(error!), onRetry: load)
+              : const Center(child: Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator())))
+          : RefreshIndicator(onRefresh: load, child: _body(context, x)),
     );
   }
 
@@ -99,7 +149,9 @@ class _MerchantReviewsScreenState extends State<MerchantReviewsScreen> {
     final counts = d.m('counts');
     final list = d.ls('reviews');
     final page = d.s('page', _pageUrl);
-    return ListView(padding: const EdgeInsets.only(top: 12, bottom: 28), children: [
+    final waiting = d.has('waiting') ? d.i('waiting') : counts.i('new');
+    final approved = d.has('approved') ? d.i('approved') : counts.i('approved');   // the average is of every published one (not the search)
+    return ListView(controller: scroll, physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.only(top: 12, bottom: 28), children: [
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -107,9 +159,9 @@ class _MerchantReviewsScreenState extends State<MerchantReviewsScreen> {
               style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.6)),
           const SizedBox(height: 12),
           KpiGrid([
-            Kpi(label: 'المتوسط (المنشورة)', value: counts.i('approved') > 0 ? '${fmt(d.n('avg'), 1)} ★' : '—', icon: '⭐'),
+            Kpi(label: 'المتوسط (المنشورة)', value: approved > 0 ? '${fmt(d.n('avg'), 1)} ★' : '—', icon: '⭐'),
             Kpi(label: 'منشورة', value: fmt(counts.i('approved')), icon: '✅', onTap: () => _filter('approved')),
-            Kpi(label: 'مستنية موافقتك', value: fmt(counts.i('new')), icon: '⏳', color: counts.i('new') > 0 ? s.warn : null, onTap: () => _filter('new')),
+            Kpi(label: 'مستنية موافقتك', value: fmt(waiting), icon: '⏳', color: waiting > 0 ? s.warn : null, onTap: () => _filter('new')),
             Kpi(label: 'كل التقييمات', value: fmt(counts.i('all')), icon: '🗂️', onTap: () => _filter('all')),
           ]),
           const SizedBox(height: 12),
@@ -117,13 +169,39 @@ class _MerchantReviewsScreenState extends State<MerchantReviewsScreen> {
             OutlinedButton.icon(onPressed: () => openUrl(context, page), icon: const Text('🔗'), label: const Text('صفحة التقييمات')),
             FilledButton.icon(onPressed: () => context.push('/merchants/phones?idea=rate'), icon: const Text('✉️'), label: const Text('ابعت للتجار رسالة التقييم')),
           ]),
+          const SizedBox(height: 14),
+          // the search goes to the server (the store's name, link and number, the review's words) and starts again at page 1
+          SearchBox(
+            key: top,
+            hint: 'اسم المتجر، اللينك، الرقم، أو كلام التقييم',
+            initial: q,
+            delay: const Duration(milliseconds: 350),
+            onChanged: (v) {
+              q = v;
+              pg = 1;
+              load();
+            },
+          ),
         ]),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: 8),
       Chips<String>(values: _filters, selected: f, label: (v) => _fLabel[v]!, count: (v) => counts.i(v), onSelect: _filter),
-      const SizedBox(height: 10),
-      if (list.isEmpty) EmptyState(_empty[f]!, icon: '⭐'),
-      for (final r in list) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: _card(context, r)),
+      SizedBox(height: 10, child: loading ? const Align(alignment: Alignment.bottomCenter, child: LinearProgressIndicator(minHeight: 2)) : null),
+      if (list.isEmpty) q.trim().isNotEmpty ? const EmptyState('مفيش تقييمات مطابقة للبحث', icon: '🔍') : EmptyState(_empty[f]!, icon: '⭐'),
+      for (final r in list) Padding(key: ValueKey('rv-${r.i('id')}'), padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: _card(context, r)),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: PageNav(
+          page: d.i('pg', 1),
+          pages: d.i('pages', 1),
+          total: d.i('total'),
+          say: (k) => '${fmt(k)} تقييم',
+          onGo: (p) {
+            pg = p;
+            load(turn: true);
+          },
+        ),
+      ),
     ]);
   }
 
