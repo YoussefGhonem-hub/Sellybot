@@ -453,6 +453,7 @@ class _GapsCardState extends State<GapsCard> {
 /// values in his texts, «متجري» or his instructions. «✓ دي الصح» writes his answer into «✅ تصحيحات صاحب المتجر» (the assistant takes it
 /// over the rest); «صلّحتها بنفسي» closes it (the next read opens it again if it's still there); «مش متناقضة» asks first. Each value
 /// says where it's written, and a tap opens that place. Shown only while some are open; the strip on the other screens is ui/kit.dart's.
+/// Each one is a card, side by side where there is room, 10 a page; what he typed stays while he turns pages.
 class ConflictsCard extends StatefulWidget {
   final VoidCallback onAnswered;
   const ConflictsCard({super.key, required this.onAnswered});
@@ -461,7 +462,9 @@ class ConflictsCard extends StatefulWidget {
 }
 
 class _ConflictsCardState extends State<ConflictsCard> {
+  static const _perPage = 10;
   List<Json>? open;
+  int page = 0;
   final busy = <int>{};
   final answers = <int, TextEditingController>{};
 
@@ -558,34 +561,60 @@ class _ConflictsCardState extends State<ConflictsCard> {
     );
   }
 
+  Widget _card(BuildContext context, Json o) {
+    final s = Sb.of(context), off = busy.contains(o.i('id'));
+    return Container(
+      key: ValueKey('cf-${o.i('id')}'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: s.warn.withValues(alpha: .07), borderRadius: BorderRadius.circular(14), border: Border.all(color: s.warn.withValues(alpha: .35))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(o.s('q'), style: const TextStyle(fontWeight: FontWeight.w700, height: 1.5)),
+        const SizedBox(height: 6),
+        for (final x in o.ls('sides')) Padding(padding: const EdgeInsets.only(bottom: 4), child: _side(context, x)),
+        const SizedBox(height: 4),
+        Field(_ctl(o.i('id')), 'الصح', hint: o.ls('sides').isEmpty ? 'اكتب الصح' : 'اكتب الصح، مثلًا: ${o.ls('sides').first.s('said')}', multiline: true, maxLength: 600, enabled: !off),
+        FilledButton(onPressed: off ? null : () => _do(o, 'answer'), child: const Text('✓ دي الصح')),
+        const SizedBox(height: 6),
+        Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 6, children: [
+          OutlinedButton(onPressed: off ? null : () => _do(o, 'fixed'), child: const Text('صلّحتها بنفسي')),
+          OutlinedButton(onPressed: off ? null : () => _do(o, 'skip'), child: Text('مش متناقضة', style: TextStyle(color: s.muted))),
+        ]),
+      ]),
+    );
+  }
+
+  /// another page: back to the card's top, the pager sits under it
+  void _turn(int to) {
+    setState(() => page = to);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Scrollable.ensureVisible(context, duration: const Duration(milliseconds: 250));
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final s = Sb.of(context);
     final list = open;
     if (list == null || list.isEmpty) return const SizedBox.shrink();
+    final pages = (list.length + _perPage - 1) ~/ _perPage;
+    if (page >= pages) page = pages - 1;   // the last page emptied
+    final shown = list.skip(page * _perPage).take(_perPage).toList();
     return Panel(
       title: '⚠️ حاجات مكتوبة بطريقتين في داتا متجرك (${fmt(list.length)})',
       sub: 'نفس المعلومة مكتوبة بقيمتين مختلفتين، فالمساعد ممكن يقول للزبون حاجة غلط. ولحد ما تقول الصح، بيقول للزبون إنه هيتأكدله منك. '
           'اكتب الصح مرة واحدة، أو افتح المكان الغلط وصلّحه بنفسك.',
       children: [
-        for (final o in list)
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: s.warn.withValues(alpha: .07), borderRadius: BorderRadius.circular(14), border: Border.all(color: s.warn.withValues(alpha: .35))),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(o.s('q'), style: const TextStyle(fontWeight: FontWeight.w700, height: 1.5)),
-              const SizedBox(height: 6),
-              for (final x in o.ls('sides')) Padding(padding: const EdgeInsets.only(bottom: 4), child: _side(context, x)),
-              const SizedBox(height: 4),
-              Field(_ctl(o.i('id')), 'الصح',
-                  hint: o.ls('sides').isEmpty ? 'اكتب الصح' : 'اكتب الصح، مثلًا: ${o.ls('sides').first.s('said')}', multiline: true, maxLength: 600, enabled: !busy.contains(o.i('id'))),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                FilledButton(onPressed: busy.contains(o.i('id')) ? null : () => _do(o, 'answer'), child: const Text('✓ دي الصح')),
-                OutlinedButton(onPressed: busy.contains(o.i('id')) ? null : () => _do(o, 'fixed'), child: const Text('صلّحتها بنفسي')),
-                TextButton(onPressed: busy.contains(o.i('id')) ? null : () => _do(o, 'skip'), child: Text('مش متناقضة', style: TextStyle(color: s.muted))),
-              ]),
-            ]),
-          ),
+        LayoutBuilder(builder: (context, box) {
+          final two = box.maxWidth >= 620;
+          final width = two ? (box.maxWidth - 10) / 2 : box.maxWidth;
+          return Wrap(spacing: 10, runSpacing: 10, children: [for (final o in shown) SizedBox(width: width, child: _card(context, o))]);
+        }),
+        if (pages > 1)
+          // a Wrap, so the buttons never run off a narrow phone
+          Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, spacing: 14, runSpacing: 6, children: [
+            OutlinedButton(onPressed: page > 0 ? () => _turn(page - 1) : null, child: const Text('السابق')),
+            Text('${fmt(page + 1)} من ${fmt(pages)}'),
+            OutlinedButton(onPressed: page < pages - 1 ? () => _turn(page + 1) : null, child: const Text('التالي')),
+          ]),
       ],
     );
   }

@@ -1531,12 +1531,24 @@
   .gp-q textarea:focus{outline:2px solid var(--brand);outline-offset:1px}
   .gp-q .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
   .gp-q.gone{opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s}
-  /* «⚠️ حاجات مكتوبة بطريقتين» (DataConflicts.cs): the gaps card's look, in the warning colour */
+  /* «⚠️ حاجات مكتوبة بطريقتين» (DataConflicts.cs): the gaps card's look, in the warning colour; each one a card, side by side, 10 a page */
   .cf{border-inline-start-color:#e8a33d;scroll-margin-top:84px}.cf .gp-n{background:#c97a12}
-  .cf-sides{list-style:none;margin:4px 0 10px;padding:0;display:grid;gap:4px;font-size:13.5px;line-height:1.7}
-  .cf-sides li{padding:6px 10px;border-radius:10px;background:var(--soft);border:1px solid var(--line)}
+  .cf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+  .cf-card{display:flex;flex-direction:column;gap:10px;min-width:0;padding:14px;border:1px solid var(--line);border-top:3px solid #e8a33d;border-radius:14px;background:var(--card);transition:opacity .25s,transform .25s}
+  .cf-card.gone{opacity:0;transform:translateY(-4px)}
+  .cf-q{font-weight:700;font-size:14.5px;line-height:1.6;overflow-wrap:anywhere}
+  .cf-sides{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px;line-height:1.7}
+  .cf-sides li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:7px 9px;border-radius:10px;background:var(--soft);overflow-wrap:anywhere}
+  .cf-sides li b{padding:0 8px;border-radius:8px;background:rgba(232,163,61,.2)}
+  .cf-sides li span{color:var(--muted);min-width:0}
   .cf-sides a{color:var(--brand);font-weight:600;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.cf-sides a:hover{text-decoration-color:currentColor}
-  @media (prefers-reduced-motion:reduce){.gp-q.gone{transition:none}}
+  /* the box and the buttons sit at the foot, so they line up along a row */
+  .cf-card textarea{width:100%;min-height:58px;margin-top:auto;resize:vertical;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:inherit;font-size:14px;line-height:1.6}
+  .cf-card textarea:focus{outline:2px solid var(--brand);outline-offset:1px}
+  .cf-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .cf-acts .btn{justify-content:center;min-width:0}
+  .cf-acts [data-cfa="answer"]{grid-column:1/-1}
+  @media (prefers-reduced-motion:reduce){.gp-q.gone,.cf-card{transition:none}}
   .wa-pick{margin-top:10px}
   .wa-pick select{width:100%}
   .wa-block{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
@@ -3171,7 +3183,8 @@
     <div class="card gp cf" id="cfCard" hidden>
       <div class="gp-h"><b>⚠️ حاجات مكتوبة بطريقتين في داتا متجرك</b><span class="gp-n" id="cfCount"></span></div>
       <p class="gp-sub">نفس المعلومة مكتوبة بقيمتين مختلفتين، فالمساعد ممكن يقول للزبون حاجة غلط. ولحد ما تقول الصح، بيقول للزبون إنه هيتأكدله منك. اكتب الصح مرة واحدة، أو افتح المكان الغلط وصلّحه بنفسك.</p>
-      <div id="cfList"></div>
+      <div id="cfList" class="cf-grid"></div>
+      <nav class="cr-pager sp-pager" id="cfPager" aria-label="صفحات الحاجات المتناقضة" hidden></nav>
     </div>
     <!-- «❓ أسئلة المساعد ماعرفش يرد عليها» (Gaps.cs, api/gaps.ashx): shown only while some wait for an answer -->
     <div class="card gp" id="gapsCard" hidden>
@@ -6668,7 +6681,7 @@
   // ---------- «⚠️ حاجات مكتوبة بطريقتين» (DataConflicts.cs, api/conflicts.ashx; the user 2026-12-12) ----------
   // The banner on every page (me.conflicts), the card at the top of «🎓 علّم مساعدك»: each one with where it's written (a link that opens
   // it: the text in the editor, «متجري»'s page, «المساعد»), and «✓ دي الصح» (into «✅ تصحيحات صاحب المتجر») / «صلّحتها بنفسي» / «مش متناقضة».
-  var cfs = null;
+  var cfs = null, cfPage = 1, CF_PER = 10, cfDraft = {};   // cfDraft: what he typed, kept while he turns pages or answers another card
   function cfMany(n) { return n === 1 ? "حاجة متناقضة" : n === 2 ? "حاجتين متناقضين" : n <= 10 ? fmt(n) + " حاجات متناقضة" : fmt(n) + " حاجة متناقضة"; }
   function renderCfBanner() {
     var n = me && me.conflicts || 0, el = $("cfBanner"); if (!el) return;
@@ -6693,28 +6706,37 @@
     var list = cfs && cfs.open || [], card = $("cfCard");
     if (me && me.conflicts !== list.length) { me.conflicts = list.length; renderCfBanner(); }
     card.hidden = !list.length;
-    if (!list.length) { $("cfList").innerHTML = ""; $("cfCount").textContent = ""; return; }
+    if (!list.length) { cfPage = 1; cfDraft = {}; $("cfList").innerHTML = ""; $("cfCount").textContent = ""; $("cfPager").hidden = true; return; }
     $("cfCount").textContent = fmt(list.length);
-    $("cfList").innerHTML = list.map(function (o) {
+    var pages = Math.ceil(list.length / CF_PER); cfPage = Math.min(cfPage, pages);
+    var shown = list.slice((cfPage - 1) * CF_PER, cfPage * CF_PER);
+    $("cfList").innerHTML = shown.map(function (o) {
       var first = ((o.sides || [])[0] || {}).said || "";
-      return '<div class="gp-q" data-cf="' + o.id + '"><div class="q">' + esc(o.q) + '</div>' +
-        '<ul class="cf-sides">' + (o.sides || []).map(function (x) { return '<li><b>«' + esc(x.said) + '»</b> في ' + cfSrc(x) + '</li>'; }).join("") + '</ul>' +
-        '<textarea maxlength="600" aria-label="الصح: ' + esc(o.q) + '" placeholder="اكتب الصح' + (first ? "، مثلًا: " + esc(first) : "") + '"></textarea>' +
-        '<div class="row"><button type="button" class="btn sm" data-cfa="answer">✓ دي الصح</button><button type="button" class="btn ghost sm" data-cfa="fixed">صلّحتها بنفسي</button>' +
+      return '<div class="cf-card" data-cf="' + o.id + '"><div class="cf-q">' + esc(o.q) + '</div>' +
+        '<ul class="cf-sides">' + (o.sides || []).map(function (x) { return '<li><b>«' + esc(x.said) + '»</b><span>في ' + cfSrc(x) + '</span></li>'; }).join("") + '</ul>' +
+        '<textarea maxlength="600" aria-label="الصح: ' + esc(o.q) + '" placeholder="اكتب الصح' + (first ? "، مثلًا: " + esc(first) : "") + '">' + esc(cfDraft[o.id] || "") + '</textarea>' +
+        '<div class="cf-acts"><button type="button" class="btn sm" data-cfa="answer">✓ دي الصح</button><button type="button" class="btn ghost sm" data-cfa="fixed">صلّحتها بنفسي</button>' +
         '<button type="button" class="btn ghost sm" data-cfa="skip">مش متناقضة</button></div></div>';
     }).join("");
+    // the pages' numbers only when there is a second page
+    pgDraw($("cfPager"), { pages: pages, page: cfPage, total: pages > 1 ? list.length : 0, per: CF_PER }, shown.length, cfPage, function () { return false; }, cfTurn, "حاجة");
   }
+  function cfTurn(n) {
+    cfPage = n; renderCfs();
+    var c = $("cfCard"); if (c.getBoundingClientRect().top < 0) c.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }
+  $("cfList").addEventListener("input", function (e) { var card = e.target.closest("[data-cf]"); if (card) cfDraft[card.dataset.cf] = e.target.value; });
   $("cfList").addEventListener("click", async function (e) {
     var it = e.target.closest("[data-cf-item]"); if (it) { e.preventDefault(); openEditor(+it.dataset.cfItem); return; }
     var gl = e.target.closest("[data-cf-go]"); if (gl) { e.preventDefault(); if (gl.dataset.cfGo === "settings") go("settings"); else ntShop(gl.dataset.cfGo.split("/")[1]); return; }
     var b = e.target.closest("[data-cfa]"); if (!b) return;
-    var row = b.closest(".gp-q"), id = +row.dataset.cf, ta = row.querySelector("textarea"), act = b.dataset.cfa;
+    var row = b.closest("[data-cf]"), id = +row.dataset.cf, ta = row.querySelector("textarea"), act = b.dataset.cfa;
     if (act === "answer" && !ta.value.trim()) { ta.focus(); toast("اكتب الصح الأول"); return; }
     if (act === "skip" && !(await sbConfirm("المساعد هيرد من الداتا زي ما هي مكتوبة.", { title: "مش متناقضة؟", ok: "أيوه، مش متناقضة", no: "رجوع", icon: "ask" }))) return;
     row.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
     try {
       var r = await api("api/conflicts.ashx?action=" + act, { method: "POST", json: act === "answer" ? { id: id, answer: ta.value.trim() } : { id: id } });
-      row.classList.add("gone");
+      row.classList.add("gone"); delete cfDraft[id];
       setTimeout(function () { cfs = r; renderCfs(); }, 260);
       toast(act === "answer" ? "اتسجّلت في «" + (r.item || "تصحيحات صاحب المتجر") + "»، والمساعد هيرد بيها من دلوقتي" + (r.shopNote ? ". " + r.shopNote : "") : act === "fixed" ? "تمام، اتقفلت" : "تمام، مش هتظهر تاني");
       if (act === "answer") try { loadItems(); } catch (x) { }
@@ -8157,8 +8179,9 @@
   }
   // ‹ السابق 1 2 … 9 التالي › and «1–10 من 43 منتج» (the «زبايني» pager)
   function spPager(r) { pgDraw($("spPager"), r, SP.rows.length, SP.page, function () { return SP.loading; }, spLoad); }
-  // el: the nav; shown: the cards on this page; cur: the page open; busy(): a page is loading; go(n): load page n (EasyOrders' tab too)
-  function pgDraw(el, r, shown, cur, busy, go) {
+  // el: the nav; shown: the cards on this page; cur: the page open; busy(): a page is loading; go(n): load page n (EasyOrders' tab too);
+  // unit: what is counted («منتج» unless said)
+  function pgDraw(el, r, shown, cur, busy, go, unit) {
     var pages = r.pages || 1, p = r.page || 1, total = r.total || 0, per = r.per || 10;
     el.hidden = !total;
     if (!total) { el.innerHTML = ""; return; }
@@ -8172,7 +8195,7 @@
       });
       btns += '<button type="button" data-pg="' + (p + 1) + '"' + (p >= pages ? " disabled" : "") + ' aria-label="الصفحة اللي بعدها">التالي ‹</button>';
     }
-    el.innerHTML = '<span class="pg-info">' + (pages > 1 ? fmt(from) + "–" + fmt(to) + " من " : "") + fmt(total) + ' منتج</span><span class="pg-btns">' + btns + "</span>";
+    el.innerHTML = '<span class="pg-info">' + (pages > 1 ? fmt(from) + "–" + fmt(to) + " من " : "") + fmt(total) + " " + (unit || "منتج") + '</span><span class="pg-btns">' + btns + "</span>";
     el.querySelectorAll("[data-pg]").forEach(function (b) {
       b.onclick = function () {
         var n = +b.dataset.pg; if (b.disabled || n === cur || busy()) return;
