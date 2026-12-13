@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../ui/files.dart';
 import '../../ui/kit.dart';
+import '../base/paged_rows.dart';
 import 'common.dart';
 
 const _em = {'bosta': '🔴', 'shipblu': '🔵', 'jt': '🟥', 'aramex': '🟧'};
@@ -228,7 +229,7 @@ class _ShipSizeScreenState extends State<ShipSizeScreen> {
                     if (list.isEmpty)
                       EmptyState('مفيش ولا شحنة اتسجّلت أكبر من اللي بعته 👌${p!.i('checked') > 0 ? '\n(قارنّا ${_parcels(p!.i('checked'))})' : ''}', icon: '📏')
                     else
-                      for (final x in list) _row(context, x),
+                      PagedRows<Json>(items: list, gap: 12, say: (n) => '${fmt(n)} شحنة', row: (context, x, _) => _row(context, x)),   // 10 a page
                   ]),
                 ),
     );

@@ -1,10 +1,11 @@
 // «🚚 شركات الشحن» inside /m/shopify, /m/easyorders and /m/woocommerce (src wc): the web's ship-out.js (CarrierOuter.cs, api/ship-out.ashx). Link Bosta / ShipBlu / J&T /
 // Aramex («متجري»'s own link screen, posting to ship-out.ashx), the two switches (ship-prefs), the parcels of this platform's orders with the
 // company's reason, «حدّث» (ship-ask), «وقّف المتابعة» (ship-stop), a waybill typed by hand (ship-watch). Shown when the store sees it
-// (me.shipOut) and the server says this platform is linked.
+// (me.shipOut) and the server says this platform is linked. The parcels come 10 a page from the server (ship-list page=, from 0), like the web.
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/me.dart';
+import '../../features/wa/widgets.dart' show PageNav;
 import '../../ui/kit.dart';
 import '../shop/common.dart' show Hint, openPage;
 import '../shop/ship_carriers.dart' show CarrierLinkScreen;
@@ -23,8 +24,9 @@ class ShipOutPart extends StatefulWidget {
 class _ShipOutPartState extends State<ShipOutPart> {
   Json? t;
   List<Json> list = [];
-  int total = 0;
+  int total = 0, page = 0, per = 10;   // page: the server's, from 0
   String f = '', err = '';
+  final _top = GlobalKey();   // the filters over the parcels: a page turn brings them into view
 
   String get name => switch (widget.src) { 'shopify' => 'Shopify', 'wc' => 'WooCommerce', _ => 'EasyOrders' };
   bool get on => t != null && t!.m('outer').b(widget.src == 'shopify' || widget.src == 'wc' ? widget.src : 'eo');
@@ -40,16 +42,41 @@ class _ShipOutPartState extends State<ShipOutPart> {
     if (!Me.I.value.b('shipOut')) return;
     try {
       final d = asJson(await Api.I.get('ship-out.ashx', q: {'src': widget.src}));
-      final l = asJson(await Api.I.get('ship-out.ashx', q: {'a': 'ship-list', 'src': widget.src, 'f': f}));
+      final l = await _get();
       if (!mounted) return;
       setState(() {
         t = d;
-        list = l.ls('list');
-        total = l.i('total');
+        _take(l);
         err = '';
       });
     } catch (e) {
       if (mounted) setState(() => err = errText(e));
+    }
+  }
+
+  Future<Json> _get() async => asJson(await Api.I.get('ship-out.ashx', q: {'a': 'ship-list', 'src': widget.src, 'f': f, 'page': '$page'}));
+
+  /// a page past the end comes back as the last one
+  void _take(Json l) {
+    list = l.ls('list');
+    total = l.i('total');
+    page = l.i('page');
+    if (l.i('size') > 0) per = l.i('size');
+  }
+
+  /// another page of the parcels (the companies stay as they are)
+  Future<void> _turn(int p) async {
+    try {
+      page = p;
+      final l = await _get();
+      if (!mounted) return;
+      setState(() => _take(l));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final cx = _top.currentContext, box = cx?.findRenderObject();
+        if (cx != null && box is RenderBox && box.attached && box.localToGlobal(Offset.zero).dy < 80) Scrollable.ensureVisible(cx, duration: const Duration(milliseconds: 300));
+      });
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
     }
   }
 
@@ -105,6 +132,7 @@ class _ShipOutPartState extends State<ShipOutPart> {
       if (!mounted) return;
       toast(context, 'هنتابعها ✓');
       f = '';
+      page = 0;
       await _load();
     });
   }
@@ -250,13 +278,16 @@ class _ShipOutPartState extends State<ShipOutPart> {
         for (final k in t!.ls('list')) _card(context, k),
         if (linked.isNotEmpty) OutlinedButton(onPressed: _hand, child: const Text('✍️ تابع شحنة برقم البوليصة')),
         if (linked.isNotEmpty) ShipSizeEntry(src: widget.src),   // «📏 حجم الشحنات»
-        Wrap(spacing: 6, children: [
+        Wrap(key: _top, spacing: 6, children: [
           for (final c in [('', 'كل الشحنات'), ('look', 'محتاجة تبص${o.i('look') > 0 ? ' (${fmt(o.i('look'))})' : ''}'), ('open', 'في الطريق${o.i('open') > 0 ? ' (${fmt(o.i('open'))})' : ''}')])
             ChoiceChip(
                 label: Text(c.$2),
                 selected: f == c.$1,
                 onSelected: (_) {
-                  setState(() => f = c.$1);
+                  setState(() {
+                    f = c.$1;
+                    page = 0;
+                  });
                   _load();
                 }),
         ]),
@@ -265,7 +296,7 @@ class _ShipOutPartState extends State<ShipOutPart> {
               style: TextStyle(color: s.muted))
         else ...[
           for (final x in list) _row(context, x),
-          if (total > list.length) Text('آخر ${fmt(list.length)} من ${fmt(total)}. الباقي على الموقع.', style: TextStyle(color: s.muted, fontSize: 12.5)),
+          PageNav(page: page + 1, pages: (total / per).ceil().clamp(1, 1 << 30), total: total, per: per, say: (n) => '${fmt(n)} شحنة', onGo: (k) => _turn(k - 1)),
         ],
       ],
     );

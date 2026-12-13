@@ -10573,10 +10573,10 @@
     var el = $(src === "shopify" ? "shopShip" : src === "wc" ? "wooShip" : "eoShip"); if (!el) return;
     if (!me || !me.shipOut) { el.hidden = true; return; }
     if (!soScript) soScript = new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "ship-out.js?v=20261203w"; s.onload = ok; s.onerror = function () { soScript = null; no(); }; document.head.appendChild(s);
+      var s = document.createElement("script"); s.src = "ship-out.js?v=20261213p"; s.onload = ok; s.onerror = function () { soScript = null; no(); }; document.head.appendChild(s);
     });
     soScript.then(function () {
-      window.SbShipOut.open(el, { api: api, fmt: fmt, esc: esc, toast: toast, agoAr: agoAr,
+      window.SbShipOut.open(el, { api: api, fmt: fmt, esc: esc, toast: toast, agoAr: agoAr, pg: pgDraw,
         file: function (phone) { go("customers"); crOpen(phone); }, wa: function () { go("wa"); } }, src);
       window.sbShipSize($(src === "shopify" ? "shopShipSize" : src === "wc" ? "wooShipSize" : "eoShipSize"), src);
     }).catch(function () { el.hidden = true; });
@@ -10587,9 +10587,9 @@
   window.sbShipSize = function (el, src) {
     if (!el) return Promise.resolve();
     if (!szScript) szScript = new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "ship-size.js?v=20261203w"; s.onload = ok; s.onerror = function () { szScript = null; no(); }; document.head.appendChild(s);
+      var s = document.createElement("script"); s.src = "ship-size.js?v=20261213p"; s.onload = ok; s.onerror = function () { szScript = null; no(); }; document.head.appendChild(s);
     });
-    return szScript.then(function () { return window.SbShipSize.open(el, { toast: toast }, src); }).catch(function () { el.hidden = true; });
+    return szScript.then(function () { return window.SbShipSize.open(el, { toast: toast, pg: pgDraw }, src); }).catch(function () { el.hidden = true; });
   };
 
   // ---------------- «📊 تحليلات متجري» (api/stats.ashx): stats.js draws it, loaded the first time one of its places opens ----------------

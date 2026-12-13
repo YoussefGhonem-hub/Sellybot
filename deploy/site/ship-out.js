@@ -2,7 +2,7 @@
    or Aramex, and Sellybot follows the parcels of that platform's orders: a failed attempt and its reason on WhatsApp, «رسالة الإنقاذ» to the
    customer, returns, «زبايني» from the company itself. The links are the store's own (the same rows as «متجري»'s «الشحن»).
    dashboard.html loads this file when one of the two pages opens: SbShipOut.open(root, ctx, src)   src: "shopify" | "eo" | "wc" (WooCommerce)
-   ctx: { api, fmt, esc, toast, agoAr, file(phone), wa() } */
+   ctx: { api, fmt, esc, toast, agoAr, file(phone), wa(), pg (dashboard.html pgDraw: the parcels' pager) } */
 (function () {
   "use strict";
   var API = "api/ship-out.ashx", C, css = false;
@@ -57,7 +57,7 @@
       ".so-chips{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 10px}.so-chips button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}" +
       ".so-chips button.on{background:var(--brand);border-color:var(--brand);color:#fff}.so-list{display:grid;gap:8px}.so-r{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:4px;background:var(--card)}" +
       ".so-r .so-r1{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.so-r .so-r2{font-size:12.5px;color:var(--muted);line-height:1.7}.so-r .so-why{font-size:13px;line-height:1.6}.so-r .so-btns{margin-top:4px}" +
-      ".so-empty{color:var(--muted);font-size:13.5px;padding:8px 2px}.so-pg{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px;font-size:13px}" +
+      ".so-empty{color:var(--muted);font-size:13.5px;padding:8px 2px}" +
       "@media (max-width:640px){.so-hand .so-hf{grid-template-columns:1fr}.so-2{grid-template-columns:1fr}}" +
       // a big screen (2026-12-03): the companies on one side, the parcels on the other
       "@media (min-width:1400px){.so{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);column-gap:24px;align-items:start}.so-grid{grid-template-columns:repeat(2,minmax(0,1fr))}" +
@@ -67,7 +67,7 @@
 
   // one page's section; the two pages each have their own (state per root)
   function Section(root, src) {
-    var T = null, LF = "", LP = 0, LL = null, opened = null, self = this;
+    var T = null, LF = "", LP = 0, LL = null, LS = 0, opened = null, self = this;
     function linked() { return T ? T.list.filter(function (k) { return k.linked && !k.soon; }) : []; }
     function how() {
       var find = (T.outer.find || []).map(function (id) { var k = T.list.filter(function (x) { return x.id === id; })[0]; return k ? k.name : id; });
@@ -85,7 +85,7 @@
         (lk.length ? hand(lk) : "") + '</div><div class="so-b">' +   // a big screen: the companies | the parcels
         '<div class="so-chips" role="group" aria-label="الشحنات">' + [["", "كل الشحنات"], ["look", "محتاجة تبص" + (T.outer.look ? " (" + C.fmt(T.outer.look) + ")" : "")], ["open", "في الطريق" + (T.outer.open ? " (" + C.fmt(T.outer.open) + ")" : "")]]
           .map(function (x) { return '<button type="button" data-so="f:' + x[0] + '" class="' + (LF === x[0] ? "on" : "") + '">' + x[1] + "</button>"; }).join("") + "</div>" +
-        '<div class="so-list" aria-live="polite"><div class="so-empty">ثانية واحدة...</div></div></div></section>';
+        '<div class="so-list" aria-live="polite"><div class="so-empty">ثانية واحدة...</div></div><nav class="cr-pager sp-pager so-pgn" aria-label="صفحات الشحنات" hidden></nav></div></section>';
       root.hidden = false;
     }
     function card(k) {
@@ -124,14 +124,20 @@
         (x.phone ? '<button type="button" class="btn ghost sm" data-so="file:' + e(x.phone) + '">👤 ملف الزبون</button>' : "") +
         (x.state === "live" ? '<button type="button" class="btn ghost sm" data-so="stop:' + x.id + '">وقّف المتابعة</button>' : "") + "</div></div>";
     }
+    // the parcels, 10 a page from the server (page counts from 0 there); a page past the end comes back as the last one. The last
+    // call wins: a page turned while another answer is on its way drops that answer
     async function list() {
-      var box = root.querySelector(".so-list"); if (!box) return;
+      var box = root.querySelector(".so-list"), nav = root.querySelector(".so-pgn"), my = ++LS; if (!box) return;
       try {
-        LL = await get("a=ship-list&src=" + src + "&f=" + LF + "&page=" + LP); var pages = Math.ceil(LL.total / LL.size);
-        box.innerHTML = LL.list.length ? LL.list.map(row).join("") + (pages > 1 ? '<div class="so-pg"><button type="button" class="btn ghost sm" data-so="p:-1"' + (LP ? "" : " disabled") + '>السابقة</button><span>' + C.fmt(LP + 1) + " من " + C.fmt(pages) +
-          '</span><button type="button" class="btn ghost sm" data-so="p:1"' + (LP + 1 < pages ? "" : " disabled") + ">التالية</button></div>" : "")
+        var r = await get("a=ship-list&src=" + src + "&f=" + LF + "&page=" + LP); if (my !== LS) return;
+        LL = r; LP = LL.page || 0;
+        box.innerHTML = LL.list.length ? LL.list.map(row).join("")
           : '<div class="so-empty">' + (linked().length ? (LF ? "مفيش شحنات هنا." : "لسه مفيش شحنات بنتابعها. أول ما أوردر يتشحن هيظهر هنا.") : "اربط شركة الشحن الأول، وشحناتك هتظهر هنا.") + "</div>";
-      } catch (x) { box.innerHTML = '<div class="so-empty">' + e(x.message) + "</div>"; }
+        if (nav && C.pg) C.pg(nav, { page: LP + 1, pages: Math.max(1, Math.ceil(LL.total / LL.size)), total: LL.total, per: LL.size }, LL.list.length, LP + 1, function () { return false; }, function (n) {
+          LP = n - 1;
+          list().then(function () { if (box.getBoundingClientRect().top < 60) box.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); });
+        }, "شحنة");
+      } catch (x) { if (my !== LS) return; box.innerHTML = '<div class="so-empty">' + e(x.message) + "</div>"; if (nav) nav.hidden = true; }
     }
     async function refresh() { T = await get("src=" + src); var on = src === "shopify" ? T.outer.shopify : src === "wc" ? T.outer.wc : T.outer.eo; if (!on) { root.hidden = true; root.innerHTML = ""; return; } draw(); await list(); }
     function busy(b, on) { if (b) { b.disabled = on; b.setAttribute("aria-busy", on ? "true" : "false"); } }
@@ -141,7 +147,6 @@
       try {
         if (act === "wa") return C.wa();
         if (act === "f") { LF = v; LP = 0; draw(); return list(); }
-        if (act === "p") { LP = Math.max(0, LP + +v); return list(); }
         if (act === "open") { opened = v; draw(); list(); var f = root.querySelector('[data-so-link="' + v + '"] input'); if (f) f.focus(); return; }
         if (act === "close") { opened = null; draw(); return list(); }
         if (act === "file") return C.file(v);

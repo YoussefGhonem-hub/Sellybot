@@ -3,7 +3,7 @@
    Each linked company: the WhatsApp switch and the owner's prices for each size (or kilo), so the difference is said in pounds. And «ارفع كشف
    الحساب»: the company's statement, Excel or CSV, for the companies whose API doesn't say the size.
    dashboard.html loads this file the first time (window.sbShipSize): «متجري»'s «الشحن» (shop-admin/ship.js) and the Shopify / EasyOrders
-   «🚚 شركات الشحن». SbShipSize.open(root, ctx, src)   src: "shop" | "shopify" | "eo" | "wc"   ctx: { toast } */
+   «🚚 شركات الشحن». SbShipSize.open(root, ctx, src)   src: "shop" | "shopify" | "eo" | "wc"   ctx: { toast, pg (dashboard.html pgDraw: 10 a page) } */
 (function () {
   "use strict";
   var API = "api/ship-size.ashx", css = false;
@@ -45,7 +45,7 @@
   }
 
   function Section(root, src, ctx) {
-    var P = null, last = null, busyUp = false;
+    var P = null, last = null, busyUp = false, PG = 1, PN = -1;   // the parcels' list: 10 a page (PN: how many the last time)
     function toast(t) { if (ctx && ctx.toast) ctx.toast(t); }
     function feeBox(k) {
       var f = k.fees || {};
@@ -80,7 +80,9 @@
       return '<div class="szc-res" role="status">' + t + "</div>";
     }
     function draw() {
-      var ls = P.links || [], list = P.list || [];
+      var ls = P.links || [], list = P.list || [], PER = ctx && ctx.pg ? 10 : Math.max(1, list.length), pages = Math.max(1, Math.ceil(list.length / PER));   // no pager: all
+      if (PN >= 0 && list.length > PN) PG = 1;   // something new on top
+      PN = list.length; PG = Math.max(1, Math.min(PG, pages));
       root.innerHTML = '<section class="card szc"><div class="szc-head"><span class="szc-ic" aria-hidden="true">📏</span><div><h3>حجم الشحنات</h3>' +
         "<p>ساعات شركة الشحن بتسجّل الشحنة أكبر أو أتقل من اللي بعته، وبتحاسبك عليها أكتر. إحنا بنقارن اللي بعته باللي الشركة سجّلته، ولو فيه فرق بنبعتلك على الواتساب برقم الأوردر عشان تكلّمهم.</p></div></div>" +
         '<ul class="szc-how"><li><span>🔎</span><span>بنشوف الحجم والوزن والمصاريف كل ما نسأل الشركة عن الشحنة، ومرة أخيرة بعد ما تتسلّم.</span></li>' +
@@ -89,8 +91,14 @@
         (ls.length ? '<div class="szc-up"><b>📄 ارفع كشف الحساب</b><p class="szc-hint">ملف Excel (xlsx) أو CSV من حسابك عند شركة الشحن. لازم يبقى فيه رقم الشحنة، والحجم أو الوزن أو مصاريف الشحن.</p>' +
           '<div class="szc-pick"><input type="file" accept=".xlsx,.csv" data-szc-file aria-label="كشف الحساب"><button type="button" class="btn sm" data-ss="up"' + (busyUp ? " disabled aria-busy=\"true\"" : "") + ">" + (busyUp ? "بنراجعه..." : "راجعه") + "</button></div>" + result(last) + "</div>" : "") +
         '<h4 class="szc-h">شحنات اتسجّلت أكبر <small>' + (list.length ? parcels(list.length) : "") + "</small></h4>" +
-        '<div class="szc-list">' + (list.length ? list.map(row).join("") : '<div class="szc-empty">مفيش ولا شحنة اتسجّلت أكبر من اللي بعته 👌' + (P.checked ? " (قارنّا " + parcels(P.checked) + ")" : "") + "</div>") + "</div></section>";
+        '<div class="szc-list">' + (list.length ? list.slice((PG - 1) * PER, PG * PER).map(row).join("") : '<div class="szc-empty">مفيش ولا شحنة اتسجّلت أكبر من اللي بعته 👌' + (P.checked ? " (قارنّا " + parcels(P.checked) + ")" : "") + "</div>") + "</div>" +
+        '<nav class="cr-pager sp-pager szc-pgn" aria-label="صفحات الشحنات" hidden></nav></section>';
       root.hidden = false;
+      var nav = root.querySelector(".szc-pgn");
+      if (nav && ctx && ctx.pg && list.length > PER) ctx.pg(nav, { page: PG, pages: pages, total: list.length, per: PER }, Math.min(PER, list.length - (PG - 1) * PER), PG, function () { return false; }, function (k) {
+        PG = k; draw();
+        var l = root.querySelector(".szc-h"); if (l && l.getBoundingClientRect().top < 60) l.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      }, "شحنة");
     }
     async function refresh() { P = await call(API + "?src=" + src); draw(); }
     function busy(b, on) { if (b) { b.disabled = on; b.setAttribute("aria-busy", on ? "true" : "false"); } }

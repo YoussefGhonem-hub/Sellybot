@@ -301,11 +301,15 @@ namespace RiwaqChat
                 "whatsapp", WaNotify.CantSend(c, s) == null);
             return t;
         }
+        // the parcels, 10 a page (the user, 2026-12-13); page counts from 0, and a page past the end is the last one
+        internal const int OuterPer = 10;
         internal static Dictionary<string, object> OuterList(SqlConnection c, StoreInfo s, string f, int page, string src)
         {
             string where = OuterRows + (f == "look" ? " AND " + NeedsLook : f == "open" ? " AND State='live'" : "");
-            var l = Ships(c, 0, where + " ORDER BY Id DESC OFFSET " + Math.Max(0, page) * 30 + " ROWS FETCH NEXT 30 ROWS ONLY", "@s", s.Id, "@src", SrcOf(src));
-            return D("total", Num(c, "SELECT COUNT(*) FROM dbo.Shipments WHERE " + where, "@s", s.Id, "@src", SrcOf(src)), "page", page, "size", 30, "list", SizeRows(c, s.Id, l.Select(x =>
+            int total = Num(c, "SELECT COUNT(*) FROM dbo.Shipments WHERE " + where, "@s", s.Id, "@src", SrcOf(src));
+            page = Math.Max(0, Math.Min(page, (total - 1) / OuterPer));
+            var l = Ships(c, 0, where + " ORDER BY Id DESC OFFSET " + page * OuterPer + " ROWS FETCH NEXT " + OuterPer + " ROWS ONLY", "@s", s.Id, "@src", SrcOf(src));
+            return D("total", total, "page", page, "size", OuterPer, "list", SizeRows(c, s.Id, l.Select(x =>
             {
                 var d = ShipJson(c, x, false); var o = OrderOf(c, x);
                 d["src"] = x.Source; d["customer"] = o.Customer; d["phone"] = o.Phone ?? ""; d["reason"] = x.ReasonText ?? ""; d["attempts"] = x.Attempts;
