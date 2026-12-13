@@ -110,41 +110,66 @@
   .badge-lock{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-top:14px;justify-content:center;width:100%}
 
   /* ---------- shell ---------- */
-  .shell{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
-  .side{background:var(--side);color:var(--side-ink);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:18px 14px;overflow-y:auto}
-  .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px;text-decoration:none;color:var(--side-ink)}
-  .brand svg{width:30px;height:36px;color:var(--side-ink);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+  /* the side menu: the merchant dashboard's look (the user, 2026-12-13): a light column, the logo on top, small plain rows, the open page a
+     soft grey row with its icon in the brand's colour; «اطوي» leaves a rail of icons that opens while the pointer is on it */
+  .shell{display:grid;grid-template-columns:var(--sw) minmax(0,1fr);min-height:100vh;--sw:218px}
+  .shell.side-anim{transition:grid-template-columns .26s cubic-bezier(.2,.8,.2,1)}
+  .side{background:var(--card);color:var(--ink);border-inline-end:1px solid var(--line);position:sticky;top:0;height:100vh;z-index:40;display:flex;flex-direction:column;padding:0 10px 14px;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;
+    transition:width .26s cubic-bezier(.2,.8,.2,1),box-shadow .26s,transform .3s cubic-bezier(.2,.8,.2,1)}
+  .side-top{display:flex;flex:none;position:sticky;top:0;z-index:3;align-items:center;gap:8px;height:65px;margin:0 -10px 8px;padding:0 14px 0 8px;background:var(--card);border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;text-decoration:none;color:var(--ink)}
+  .brand svg{width:26px;height:31px;flex:none;color:var(--ink);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
   .brand:hover svg{transform:rotate(-8deg) scale(1.06)}
-  .brand b{display:block;font-size:19px;direction:ltr;text-align:right;line-height:1.1}
+  .brand b{display:block;font-size:17px;direction:ltr;text-align:right;line-height:1.1}
   .brand b span{color:var(--brand)}
-  .brand small{display:block;font-size:11px;color:var(--side-muted)}
-  .nav{display:flex;flex-direction:column;gap:3px;position:relative}
-  .nav button{position:relative;display:flex;align-items:center;gap:11px;border:0;background:none;color:var(--side-muted);text-align:right;padding:10px 12px;border-radius:12px;cursor:pointer;font-size:14.5px;transition:color .2s,background .2s;z-index:1}
-  .nav button:hover{color:var(--side-ink);background:rgba(255,255,255,.04)}
-  .nav button.on{color:#fff;font-weight:600}
-  .nav .ic{width:22px;text-align:center;font-size:17px}
-  .nav .count{margin-inline-start:auto;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--brand);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;animation:pulseRing 2s infinite}
-  .nav-ind{position:absolute;right:0;left:0;height:44px;border-radius:12px;background:linear-gradient(135deg,rgba(232,119,74,.9),rgba(245,162,93,.85));box-shadow:0 8px 20px rgba(232,119,74,.3);transition:transform .35s cubic-bezier(.34,1.3,.64,1);z-index:0}
-  .side-foot{margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:8px}
-  .side-foot a{color:var(--side-muted);text-decoration:none;font-size:13px;padding:6px 12px;border-radius:10px}
-  .side-foot a:hover{color:var(--side-ink);background:rgba(255,255,255,.05)}
+  .brand small{display:block;font-size:10.5px;color:var(--muted)}
+  .side-fold{width:30px;height:30px;flex:none;margin-inline-start:auto;padding:0;border:0;border-radius:8px;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+  .side-fold:hover{background:var(--soft);color:var(--ink)}
+  .side-fold svg{width:19px;height:19px}
+  .side-fold .ch{transform-origin:9.2px 12px;transition:transform .26s}
+  .shell.side-min .side-fold .ch{transform:rotate(180deg)}
+  .nav{display:flex;flex-direction:column;gap:1px;position:relative;flex:none}
+  .nav button{position:relative;display:flex;align-items:center;gap:9px;flex:none;min-height:35px;border:0;background:none;color:var(--muted);text-align:right;white-space:nowrap;padding:7px 13px;border-radius:8px;cursor:pointer;font-size:13.5px;line-height:1.5;transition:color .2s,background .2s;z-index:1}
+  .nav button:hover{color:var(--ink);background:var(--soft)}
+  .nav button.on,.nav button.on:hover{color:var(--ink);font-weight:600;background:none}
+  .nav button.on .ic,.nav .ngh.has .ic{color:var(--brand)}
+  .nav .ic{display:grid;place-items:center;width:17px;height:17px;flex:none}
+  .side .ni{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .nav .count{margin-inline-start:auto;min-width:19px;height:19px;padding:0 6px;border-radius:999px;background:var(--brand);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;animation:pulseRing 2s infinite}
+  .nav-ind{position:absolute;right:0;left:0;height:35px;border-radius:8px;background:var(--soft);transition:transform .35s cubic-bezier(.34,1.3,.64,1),height .2s;z-index:0}
+  :root[data-theme=dark] .nav-ind{background:#32261e}
+  .side-foot{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:1px;flex:none}
+  .side-foot a{display:flex;align-items:center;gap:9px;min-height:32px;color:var(--muted);text-decoration:none;white-space:nowrap;font-size:13px;padding:5px 13px;border-radius:8px}
+  .side-foot a .ic{display:grid;place-items:center;flex:none}
+  .side-foot a:hover{color:var(--ink);background:var(--soft)}
   /* nav groups: a header opens its pages; closed, it adds up their badges and carries the highlight */
-  .ng{display:flex;flex-direction:column}
+  .ng{display:flex;flex-direction:column;flex:none}
   .ngx{margin-inline-start:auto;display:flex;align-items:center;gap:8px}
   .nav .ngx .count{margin:0}
-  .ngx svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.75;transition:transform .35s cubic-bezier(.34,1.3,.64,1)}
+  .ngx svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.6;transition:transform .35s cubic-bezier(.34,1.3,.64,1)}
   .ng.open .ngx svg{transform:rotate(180deg)}
-  .nav .ngh.has{color:#fff;font-weight:600}
+  .nav .ngh.has{color:var(--ink);font-weight:600}
   .ngb{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s}
   .ng.open .ngb{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .32s cubic-bezier(.2,.8,.2,1),visibility 0s}
-  .ngb>div{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:3px;padding-top:3px;background:linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,.12)) no-repeat right 22px top 8px/1.5px calc(100% - 16px)}
-  .nav .ngb button{padding-inline-start:36px;font-size:14px}
-  .nav .ngb .ic{font-size:15px}
+  .ngb>div{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:1px;padding-top:1px}
+  .nav .ngb button{padding-inline-start:29px;min-height:32px;padding-block:5px;font-size:13px}
+  .nav .ngb .ic,.nav .ngb .ni{width:16px;height:16px}
   .ng.open .ngb button{animation:ngIn .38s cubic-bezier(.2,.8,.2,1) both}
   .ng.open .ngb button:nth-child(2){animation-delay:.03s}.ng.open .ngb button:nth-child(3){animation-delay:.06s}.ng.open .ngb button:nth-child(4){animation-delay:.09s}
   .ng.open .ngb button:nth-child(5){animation-delay:.12s}.ng.open .ngb button:nth-child(6){animation-delay:.15s}.ng.open .ngb button:nth-child(n+7){animation-delay:.18s}
   @keyframes ngIn{from{opacity:0;transform:translateY(-8px)}}
   .ng-still .ngb,.ng-still .ngb button,.ng-still .ngx svg{transition:none!important;animation:none!important}
+  /* folded (a computer): icons only; over the page while pointed at (.peek) */
+  @media (min-width:901px){
+    .shell.side-min{--sw:64px}
+    .shell.side-min .side.peek{width:218px;box-shadow:-14px 0 34px rgba(30,15,5,.16)}
+    .shell.side-min .side:not(.peek) .side-top{justify-content:center;padding:0}
+    .shell.side-min .side:not(.peek) .brand > span,.shell.side-min .side:not(.peek) .side-fold,.shell.side-min .side:not(.peek) .ngb,.shell.side-min .side:not(.peek) .ngx svg{display:none}
+    .shell.side-min .side:not(.peek) .nav button,.shell.side-min .side:not(.peek) .side-foot a{font-size:0;gap:0}
+    .shell.side-min .side:not(.peek) .ngx{position:absolute;top:2px;inset-inline-end:2px;margin:0}
+    .shell.side-min .side:not(.peek) .nav .count{font-size:9.5px;min-width:15px;height:15px;padding:0 3px;animation:none}
+    .shell.side-min .side:not(.peek) .nav > button > .count{position:absolute;top:2px;inset-inline-end:2px;margin:0}
+  }
   .main{min-width:0;display:flex;flex-direction:column}
   .top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:12px 24px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
   .top h1{margin:0;font-size:20px}
@@ -179,7 +204,8 @@
   .top{padding-inline:max(24px,calc((100% - 1680px) / 2 + 24px))}
   @media (max-width:900px){
     .shell{grid-template-columns:1fr}
-    .side{position:fixed;inset:0 0 0 auto;width:260px;z-index:60;transform:translateX(110%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+    .side{position:fixed;inset:0 0 0 auto;width:260px;z-index:60;transform:translateX(110%)}
+    .side-fold{display:none}
     .side.open{transform:none;box-shadow:var(--lift)}
     .menu-btn{display:grid}
     .content{padding:16px}
@@ -737,8 +763,10 @@
 </section>
 
 <!-- ============ console ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ni-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5V15h4v5.5"/></symbol><symbol id="ni-store" viewBox="0 0 24 24"><path d="M3.5 9 5 4h14l1.5 5"/><path d="M3.5 9a2.8 2.8 0 0 0 5.7 0 2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.7 0"/><path d="M5 11.5v9h14v-9"/><path d="M10 20.5V16h4v4.5"/></symbol><symbol id="ni-trend" viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="m4.5 15.5 5-5 3.5 3.5 6.5-6.5"/><path d="M15 7.5h4.5V12"/></symbol><symbol id="ni-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1"/></symbol><symbol id="ni-phone" viewBox="0 0 24 24"><path d="M6.5 3.5h3l1.6 4-2 1.6a11 11 0 0 0 5.8 5.8l1.6-2 4 1.6v3a2 2 0 0 1-2 2C10.6 19.5 4.5 13.4 4.5 5.5a2 2 0 0 1 2-2z"/></symbol><symbol id="ni-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol><symbol id="ni-head" viewBox="0 0 24 24"><path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2"/><rect x="3.5" y="13" width="4" height="6" rx="1.6"/><rect x="16.5" y="13" width="4" height="6" rx="1.6"/><path d="M18.5 19c0 1.4-1.6 2-4 2"/></symbol><symbol id="ni-file" viewBox="0 0 24 24"><path d="M6 3.5h8l4.5 4.5v12.5H6z"/><path d="M14 3.5V8h4.5"/><path d="M9 13h6.5M9 16.5h4"/></symbol><symbol id="ni-inbox" viewBox="0 0 24 24"><path d="M21 12.5h-5.5l-1.8 2.8h-3.4l-1.8-2.8H3"/><path d="M5.8 5.2 3 12.5v5.5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5.5l-2.8-7.3A2 2 0 0 0 16.4 4H7.6a2 2 0 0 0-1.8 1.2z"/></symbol><symbol id="ni-receipt" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/></symbol><symbol id="ni-plan" viewBox="0 0 24 24"><path d="M6.5 3.5h11l3.5 5.5-9 11.5L3 9z"/><path d="M3 9h18M10 3.5 8.5 9l3.5 11.5L15.5 9 14 3.5"/></symbol><symbol id="ni-coins" viewBox="0 0 24 24"><ellipse cx="9" cy="7" rx="5.5" ry="2.6"/><path d="M3.5 7v5c0 1.4 2.5 2.6 5.5 2.6"/><ellipse cx="15" cy="13.5" rx="5.5" ry="2.6"/><path d="M9.5 13.5v4.5c0 1.4 2.5 2.6 5.500 2.6s5.500-1.200 5.500-2.600v-4.500"/></symbol><symbol id="ni-server" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="6" rx="1.8"/><rect x="3.5" y="13.5" width="17" height="6" rx="1.8"/><path d="M7 7.5h.5M7 16.500h.5"/></symbol><symbol id="ni-mobile" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M10.500 18h3"/></symbol><symbol id="ni-chat" viewBox="0 0 24 24"><path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/></symbol><symbol id="ni-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol><symbol id="ni-send" viewBox="0 0 24 24"><path d="M20.500 4 3.500 11l6 2.500 2.500 6z"/><path d="m9.500 13.500 5-4.500"/></symbol><symbol id="ni-idea" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1v.1h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></symbol><symbol id="ni-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.500M12 18.500V21M3 12h2.500M18.500 12H21M5.600 5.600l1.800 1.800M16.600 16.600l1.800 1.800M18.400 5.600l-1.800 1.800M7.400 16.600l-1.800 1.800"/><circle cx="12" cy="12" r="6.500"/></symbol><symbol id="ni-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2a5 5 0 0 1 3 4.6V20"/></symbol><symbol id="ni-bank" viewBox="0 0 24 24"><path d="M3.5 9 12 4l8.5 5z"/><path d="M5.5 11v6M10 11v6M14 11v6M18.5 11v6"/><path d="M3.5 20h17"/></symbol><symbol id="ni-megaphone" viewBox="0 0 24 24"><path d="M3.5 10v4h3l8 4.500v-13l-8 4.500z"/><path d="M18 9a4 4 0 0 1 0 6"/><path d="m7 14 1.500 5.500h2.500l-1-4.500"/></symbol><symbol id="ni-puzzle" viewBox="0 0 24 24"><path d="M9.500 5.500a2.200 2.200 0 0 1 4.400 0H18v4.100a2.200 2.200 0 0 1 0 4.400V19h-4.600a2.200 2.200 0 0 0-4.400 0H5v-4.600a2.200 2.200 0 0 0 0-4.400V5.500z"/></symbol></defs></svg>
 <div class="shell" id="appView" hidden>
   <aside class="side" id="side">
+    <div class="side-top">
     <a class="brand" href="#home">
       <svg viewBox="12 2 60 72" aria-hidden="true">
         <path d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15" fill="none" stroke="#E8774A" stroke-width="9" stroke-linecap="round"/>
@@ -746,58 +774,60 @@
       </svg>
       <span><b>Selly<span>bot</span></b><small>لوحة الإدارة</small></span>
     </a>
+    <button type="button" class="side-fold" id="navFold" aria-label="اطوي القايمة" title="اطوي القايمة" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M14.5 4v16"/><path class="ch" d="m8 9.5 2.5 2.5L8 14.5"/></svg></button>
+    </div>
     <nav class="nav" id="nav">
       <div class="nav-ind" id="navInd"></div>
-      <button data-go="home"><span class="ic">📊</span>الرئيسية</button>
+      <button data-go="home"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-home"/></svg></span>الرئيسية</button>
       <div class="ng" data-g="mer">
-        <button class="ngh" type="button" aria-expanded="false" aria-controls="ngMer"><span class="ic">👥</span>التجار<span class="ngx"><span class="count" hidden>0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+        <button class="ngh" type="button" aria-expanded="false" aria-controls="ngMer"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-users"/></svg></span>التجار<span class="ngx"><span class="count" hidden>0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
         <div class="ngb" id="ngMer"><div>
-          <button data-go="stores"><span class="ic">🏪</span>المتاجر والمستخدمين</button>
-          <button data-go="mact"><span class="ic">📈</span>نشاط التجار</button>
-          <button data-go="cro"><span class="ic">🎯</span>من الإعلان للاشتراك <span class="count" id="croCount" hidden>0</span></button>
-          <button data-go="calls"><span class="ic">📞</span>تجارب محتاجة مكالمة <span class="count" id="clCount" hidden>0</span></button>
-          <button data-go="mrev"><span class="ic">⭐</span>آراء التجار <span class="count" id="mrCount" hidden>0</span></button>
-          <button data-go="support"><span class="ic">🎧</span>الدعم الفني <span class="count" id="tkCount" hidden>0</span></button>
-          <button data-go="pdfs"><span class="ic">📕</span>ملفات PDF <span class="count" id="pdCount" hidden>0</span></button>
+          <button data-go="stores"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-store"/></svg></span>المتاجر والمستخدمين</button>
+          <button data-go="mact"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-trend"/></svg></span>نشاط التجار</button>
+          <button data-go="cro"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-target"/></svg></span>من الإعلان للاشتراك <span class="count" id="croCount" hidden>0</span></button>
+          <button data-go="calls"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-phone"/></svg></span>تجارب محتاجة مكالمة <span class="count" id="clCount" hidden>0</span></button>
+          <button data-go="mrev"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-star"/></svg></span>آراء التجار <span class="count" id="mrCount" hidden>0</span></button>
+          <button data-go="support"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-head"/></svg></span>الدعم الفني <span class="count" id="tkCount" hidden>0</span></button>
+          <button data-go="pdfs"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-file"/></svg></span>ملفات PDF <span class="count" id="pdCount" hidden>0</span></button>
         </div></div>
       </div>
       <div class="ng" data-g="money">
-        <button class="ngh" type="button" aria-expanded="false" aria-controls="ngMoney"><span class="ic">🏦</span>الفلوس والباقات<span class="ngx"><span class="count" hidden>0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+        <button class="ngh" type="button" aria-expanded="false" aria-controls="ngMoney"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-bank"/></svg></span>الفلوس والباقات<span class="ngx"><span class="count" hidden>0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
         <div class="ngb" id="ngMoney"><div>
-          <button data-go="reqs"><span class="ic">📥</span>طلبات الاشتراك <span class="count" id="rqCount" hidden>0</span></button>
-          <button data-go="subs"><span class="ic">🧾</span>الاشتراكات والإيرادات</button>
-          <button data-go="plans"><span class="ic">💎</span>الباقات والخصومات</button>
-          <button data-go="money"><span class="ic">💰</span>المكسب والتكلفة</button>
+          <button data-go="reqs"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-inbox"/></svg></span>طلبات الاشتراك <span class="count" id="rqCount" hidden>0</span></button>
+          <button data-go="subs"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-receipt"/></svg></span>الاشتراكات والإيرادات</button>
+          <button data-go="plans"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-plan"/></svg></span>الباقات والخصومات</button>
+          <button data-go="money"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-coins"/></svg></span>المكسب والتكلفة</button>
         </div></div>
       </div>
       <div class="ng" data-g="wa">
-        <button class="ngh" type="button" aria-expanded="false" aria-controls="ngWa"><span class="ic">🟢</span>الواتساب<span class="ngx"><span class="count" hidden>0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+        <button class="ngh" type="button" aria-expanded="false" aria-controls="ngWa"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-mobile"/></svg></span>الواتساب<span class="ngx"><span class="count" hidden>0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
         <div class="ngb" id="ngWa"><div>
-          <button data-go="wa"><span class="ic">🖥️</span>سيرفر الواتساب <span class="count" id="waCount" hidden>0</span></button>
-          <button data-go="mphones"><span class="ic">📱</span>رسايل للتجار</button>
+          <button data-go="wa"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-server"/></svg></span>سيرفر الواتساب <span class="count" id="waCount" hidden>0</span></button>
+          <button data-go="mphones"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-mobile"/></svg></span>رسايل للتجار</button>
         </div></div>
       </div>
       <div class="ng" data-g="social">
-        <button class="ngh" type="button" aria-expanded="false" aria-controls="ngSocial"><span class="ic">📣</span>السوشيال ميديا<span class="ngx"><span class="count" hidden>0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+        <button class="ngh" type="button" aria-expanded="false" aria-controls="ngSocial"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-megaphone"/></svg></span>السوشيال ميديا<span class="ngx"><span class="count" hidden>0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
         <div class="ngb" id="ngSocial"><div>
-          <button data-go="meta"><span class="ic">📨</span>مسنجر وإنستجرام <span class="count" id="mtCount" hidden>0</span></button>
-          <button data-go="posts"><span class="ic">📝</span>نشر البوستات</button>
-          <button data-go="tg"><span class="ic">✈️</span>تيليجرام</button>
+          <button data-go="meta"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-chat"/></svg></span>مسنجر وإنستجرام <span class="count" id="mtCount" hidden>0</span></button>
+          <button data-go="posts"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-edit"/></svg></span>نشر البوستات</button>
+          <button data-go="tg"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-send"/></svg></span>تيليجرام</button>
         </div></div>
       </div>
       <div class="ng" data-g="feat">
-        <button class="ngh" type="button" aria-expanded="false" aria-controls="ngFeat"><span class="ic">🧩</span>خدمات Sellybot<span class="ngx"><span class="count" hidden>0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+        <button class="ngh" type="button" aria-expanded="false" aria-controls="ngFeat"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-puzzle"/></svg></span>خدمات Sellybot<span class="ngx"><span class="count" hidden>0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
         <div class="ngb" id="ngFeat"><div>
-          <button data-go="shops"><span class="ic">🛍️</span>المتاجر المؤجرة <span class="count" id="spCount" hidden>0</span></button>
-          <button data-go="sc"><span class="ic">💬</span>محادثاتي</button>
-          <button data-go="council"><span class="ic">🧠</span>فكّر معانا <span class="count" id="cnCount" hidden>0</span></button>
+          <button data-go="shops"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-store"/></svg></span>المتاجر المؤجرة <span class="count" id="spCount" hidden>0</span></button>
+          <button data-go="sc"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-inbox"/></svg></span>محادثاتي</button>
+          <button data-go="council"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-idea"/></svg></span>فكّر معانا <span class="count" id="cnCount" hidden>0</span></button>
         </div></div>
       </div>
-      <button data-go="settings"><span class="ic">⚙️</span>الإعدادات</button>
+      <button data-go="settings"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-gear"/></svg></span>الإعدادات</button>
     </nav>
     <div class="side-foot">
-      <a href="pricing.html" target="_blank" rel="noopener">💳 صفحة الأسعار ↗</a>
-      <a href="dashboard.html" target="_blank" rel="noopener">🧩 لوحة المتاجر ↗</a>
+      <a href="pricing.html" target="_blank" rel="noopener"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-plan"/></svg></span><span>صفحة الأسعار ↗</span></a>
+      <a href="dashboard.html" target="_blank" rel="noopener"><span class="ic"><svg class="ni" aria-hidden="true"><use href="#ni-store"/></svg></span><span>لوحة المتاجر ↗</span></a>
     </div>
   </aside>
   <div class="scrim" id="scrim" hidden></div>
@@ -1610,9 +1640,10 @@
   TITLES.pdfs = ["ملفات PDF", "كل PDF اتقرا بالكود ولا راح للمساعد وليه، واللي ماتضافش كله تقراه تاني على حسابنا"];
   TITLES.cro = ["من الإعلان للاشتراك", "كل خطوة من أول زيارة لحد الدفع، وإيه اللي واقف وليه (بيتحسب لوحده)"];
   TITLES.calls = ["تجارب محتاجة مكالمة", "اللي طلبوا «ظبطهولي»، والتجارب الجديدة اللي لسه مربطتش أي قناة: كلّمهم وظبطلهم المساعد"];
+  function railed() { return $("appView").classList.contains("side-min") && !$("side").classList.contains("peek") && matchMedia("(min-width:901px)").matches; }
   function moveInd() {
     var on = document.querySelector("#nav button.on"); $("navInd").style.opacity = on ? "" : "0"; if (!on) return;
-    var g = on.closest(".ng"); if (g && !g.classList.contains("open")) on = g.querySelector(".ngh");
+    var g = on.closest(".ng"); if (g && (!g.classList.contains("open") || railed())) on = g.querySelector(".ngh");
     document.querySelectorAll("#nav .ngh").forEach(function (h) { h.classList.toggle("has", h === on); });
     $("navInd").style.transform = "translateY(" + (on.offsetTop) + "px)"; $("navInd").style.height = on.offsetHeight + "px";
   }
@@ -2965,6 +2996,31 @@
   $("menuBtn").onclick = function () { $("side").classList.add("open"); $("scrim").hidden = false; };
   function closeSide() { $("side").classList.remove("open"); $("scrim").hidden = true; }
   $("scrim").onclick = closeSide;
+  // «اطوي القايمة» (a computer): a rail of icons, remembered in this browser; it opens over the page while the pointer is on it
+  (function () {
+    var shell = $("appView"), side = $("side"), fold = $("navFold"), wait = 0;
+    function set(min) {
+      shell.classList.toggle("side-min", min);
+      var t = min ? "افتح القايمة" : "اطوي القايمة";
+      fold.title = t; fold.setAttribute("aria-label", t); fold.setAttribute("aria-pressed", min ? "true" : "false");
+    }
+    function peek(open) {
+      clearTimeout(wait);
+      wait = setTimeout(function () { side.classList.toggle("peek", open && shell.classList.contains("side-min")); moveInd(); }, open ? 110 : 220);
+    }
+    try { set(localStorage.getItem("sb-admin-side-min") === "1"); } catch (e) {}
+    fold.onclick = function () {
+      var min = !shell.classList.contains("side-min");
+      clearTimeout(wait); side.classList.remove("peek"); fold.blur();
+      shell.classList.add("side-anim"); set(min); moveInd();
+      try { localStorage.setItem("sb-admin-side-min", min ? "1" : "0"); } catch (x) {}
+      setTimeout(function () { shell.classList.remove("side-anim"); moveInd(); window.dispatchEvent(new Event("resize")); }, 300);
+    };
+    side.addEventListener("mouseenter", function () { peek(true); });
+    side.addEventListener("mouseleave", function () { peek(false); });
+    side.addEventListener("focusin", function (e) { if (e.target.matches(":focus-visible")) peek(true); });
+    side.addEventListener("focusout", function (e) { if (!side.contains(e.relatedTarget) && !side.matches(":hover")) peek(false); });
+  })();
 
   // ---------- modal ----------
   function modal(html, wide) {

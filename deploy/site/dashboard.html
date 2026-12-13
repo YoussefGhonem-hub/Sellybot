@@ -163,35 +163,53 @@
     .dd-menu b{font-weight:inherit}
     .dd-menu small{display:block;font-size:11.5px;line-height:1.45;margin-top:1px}   /* on a phone too: «موقع تاني» = the chat link too, «محادثاتي» = the customers' messages (the CRO review) */
     .side-head{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 12px;margin-bottom:6px;border-bottom:1px solid var(--line)}
-    .side-head b{font-size:16px}
-    .side-head button{width:36px;height:36px;padding:0;border-radius:10px;display:grid;place-items:center;font-size:18px;color:var(--muted)}
-    .side-head button:after{display:none}
+    .side-head .logo .mark{width:26px;height:31px}
+    .side-head .logo b{font-size:17px}
+    .side-head .logo small{display:block;font-size:10.5px}
+    .links .side-head button{width:36px;height:36px;padding:0;border-radius:10px;display:grid;place-items:center;font-size:18px;color:var(--muted)}
+    .links .side-head button:after{display:none}
+    .links .side-head .side-fold{display:none}
     .nav-back{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .25s;z-index:55}
     body.nav-open .nav-back{opacity:1;pointer-events:auto}
     body.nav-open{overflow:hidden}
   }
 
-  /* a computer (1024px up): the menu is a sidebar on the right, under the header. Small plain rows; the open page is a soft grey row
-     with its icon in the brand's colour (the user, 2026-12-13: a sidebar, simple, no big filled pill) */
+  /* a computer (1024px up): the menu is a sidebar on the right, the whole height, the logo on top of it. Small plain rows; the open page is
+     a soft grey row with its icon in the brand's colour (the user, 2026-12-13: a sidebar, simple, no big filled pill, the logo in it, and
+     it moves): «اطوي» leaves a rail of icons, which opens over the page while the pointer is on it */
   .shop-side{display:none}
   @media (min-width:1024px){
     :root{--side:218px}
+    body.side-min{--side:64px}
+    body.side-min:has(#navLinks.peek){--sb-chat-shift:218px}   /* سيلّي's bubble steps aside while the rail is open */
     body:has(#navLinks:not([hidden])){padding-inline-start:var(--side);--sb-chat-shift:var(--side)}
-    body:has(#navLinks:not([hidden])) .nav{margin-inline-start:calc(-1 * var(--side))}
+    body.side-anim{transition:padding .26s cubic-bezier(.2,.8,.2,1)}
+    body:has(#navLinks:not([hidden])) .nav-in > .logo{display:none}
     .nav{backdrop-filter:none;background:var(--card)}   /* a backdrop-filter would trap the fixed sidebar inside the header */
-    .links{position:fixed;top:65px;bottom:0;right:0;width:var(--side);height:auto;flex:none;flex-direction:column;gap:1px;padding:10px 8px 40px;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;background:var(--card);border-left:1px solid var(--line)}
-    .links .side-head{display:none}
-    .links button,.links .dd-btn{height:auto;flex:none;width:100%;justify-content:flex-start;gap:9px;padding:7px 10px;border-radius:8px;font-size:13.5px;line-height:1.5;text-align:start;white-space:normal}
+    .links{position:fixed;top:0;bottom:0;right:0;width:var(--side);height:auto;flex:none;flex-direction:column;gap:1px;padding:0 10px 40px;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;background:var(--card);border-left:1px solid var(--line);
+      transition:width .26s cubic-bezier(.2,.8,.2,1),box-shadow .26s}
+    .links .side-head{display:flex;flex:none;position:sticky;top:0;z-index:2;align-items:center;gap:8px;height:65px;margin:0 -10px 8px;padding:0 14px 0 8px;background:var(--card);border-bottom:1px solid var(--line)}
+    .side-head .logo{gap:8px;min-width:0;white-space:nowrap}
+    .side-head .logo .mark{width:26px;height:31px}
+    .side-head .logo b{font-size:17px}
+    .side-head .logo small{font-size:10.5px}
+    .links .side-head button{width:30px;height:30px;flex:none;margin-inline-start:auto;padding:0;border-radius:8px;display:grid;place-items:center;color:var(--muted)}
+    .links .side-head button svg{width:19px;height:19px}
+    .links .side-head button:after{display:none}
+    .links #navClose{display:none}
+    .side-fold .ch{transform-origin:9.2px 12px;transition:transform .26s}
+    body.side-min .side-fold .ch{transform:rotate(180deg)}
+    .links button,.links .dd-btn{height:auto;flex:none;width:100%;min-height:35px;justify-content:flex-start;gap:9px;padding:7px 13px;border-radius:8px;font-size:13.5px;line-height:1.5;text-align:start;white-space:nowrap}
     .links button:hover{background:var(--soft)}
     .links button.on,.links .dd-menu button.on{background:var(--soft);color:var(--ink);font-weight:600}
     .links button.on:after{display:none}
-    .links > button > .ni,.links .dd-btn > .ni,.links .cn-nw > .ni{width:17px;height:17px}
-    .dd{display:block;height:auto}
+    .links > button > .ni,.links .dd-btn > .ni,.links .cn-nw > .ni{width:17px;height:17px;flex:none}
+    .dd{display:block;height:auto;flex:none}
     .links .dd-btn.on{background:none;color:var(--ink);font-weight:600}
     .links .dd-btn .dd-car{margin-inline-start:auto}
-    .dd-menu{position:static;min-width:0;padding:1px 0 4px;padding-inline-start:18px;border:0;border-radius:0;background:none;box-shadow:none;animation:none}
-    .dd.open .dd-menu{animation:none}
-    .links .dd-menu button{gap:8px;padding:5px 10px;font-size:13px;color:var(--muted)}
+    .dd-menu{position:static;min-width:0;padding:1px 0 4px;padding-inline-start:16px;border:0;border-radius:0;background:none;box-shadow:none;animation:none}
+    .dd.open .dd-menu{animation:sideIn .24s cubic-bezier(.2,.8,.2,1)}
+    .links .dd-menu button{gap:8px;padding:5px 10px;min-height:32px;font-size:13px;color:var(--muted);white-space:normal}
     .links .dd-menu button.on{color:var(--ink)}
     .dd-menu b{font-weight:inherit}
     .dd-menu small,.dd-sec{display:none}
@@ -203,8 +221,8 @@
     .dd-ic.br2 svg:first-child{top:-1px;inset-inline-start:0}
     .dd-ic.br2 svg:last-child,.links .dd-menu button.on .dd-ic.br2 svg:last-child{bottom:-1px;inset-inline-end:0;box-shadow:0 0 0 2px var(--card)}
     /* «متجري»'s own pages, under it (shop-admin/app.js sideDraw); the row above the page isn't needed then */
-    .shop-side:not([hidden]){display:flex;flex-direction:column;gap:1px;padding:1px 0 6px;padding-inline-start:18px}
-    .links .shop-side button{display:flex;align-items:center;gap:6px;padding:5px 10px;font-size:13px;color:var(--muted)}
+    .shop-side:not([hidden]){display:flex;flex:none;flex-direction:column;gap:1px;padding:1px 0 6px;padding-inline-start:16px;animation:sideIn .24s cubic-bezier(.2,.8,.2,1)}
+    .links .shop-side button{display:flex;align-items:center;gap:6px;padding:5px 10px;min-height:32px;font-size:13px;color:var(--muted)}
     .links .shop-side button.on{color:var(--ink)}
     .shop-side .ss-sub{display:flex;flex-direction:column;gap:1px;padding-inline-start:12px}
     .shop-side .nb{margin-inline-start:auto}
@@ -212,8 +230,20 @@
     .shop-side .nb + .ss-chv{margin-inline-start:0}
     .shop-side .open > .ss-chv,.shop-side .ss-g.open .ss-chv{transform:rotate(180deg)}
     .links:has(.shop-side:not([hidden]) button) #shopTabBtn.on{background:none}
-    body:has(.shop-side:not([hidden]) button) .sm-nav{display:none}
+    body:not(.side-min):has(.shop-side:not([hidden]) button) .sm-nav{display:none}
+    /* folded: icons only (the text is there, just out of sight, so nothing jumps); over the page while pointed at (.peek) */
+    body.side-min .links.peek{width:218px;box-shadow:-14px 0 34px rgba(30,15,5,.16)}
+    body.side-min .links:not(.peek) .side-head{justify-content:center;padding:0}
+    body.side-min .links:not(.peek) .side-head .logo > span,body.side-min .links:not(.peek) .side-fold{display:none}
+    body.side-min .links:not(.peek) > button,body.side-min .links:not(.peek) .dd-btn{font-size:0;gap:0}
+    body.side-min .links:not(.peek) .dd-car,body.side-min .links:not(.peek) .dd-menu,body.side-min .links:not(.peek) .shop-side{display:none}
+    body.side-min .links:not(.peek) .cn-nw{font-size:0}
+    body.side-min .links:not(.peek) .dd-btn.on{background:var(--soft)}
+    body.side-min .links:not(.peek) #shopTabBtn.on{background:var(--soft)}
+    body.side-min .links:not(.peek) > button{position:relative}
+    body.side-min .links:not(.peek) > button > .nb{position:absolute;top:2px;inset-inline-end:2px;min-width:15px;height:15px;padding:0 3px;font-size:9.5px;margin:0}
   }
+  @keyframes sideIn{from{opacity:0;transform:translateY(-6px)}}
 
   /* ---------- layout ---------- */
   .wrap{max-width:1080px;margin:0 auto;padding:20px 16px 110px}   /* room under the last button for سيلّي's bubble (it sat on «حفظ الإعدادات»: the CRO review) */
@@ -2782,7 +2812,11 @@
     </a>
     <div class="nav-back" id="navBack"></div>
     <nav class="links" id="navLinks" hidden>
-      <div class="side-head"><b>القائمة</b><button type="button" id="navClose" aria-label="اقفل القائمة">✕</button></div>
+      <div class="side-head">
+        <a class="logo" href="dashboard.html" aria-label="Sellybot"><svg class="mark" viewBox="12 2 60 72" aria-hidden="true"><path d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15" fill="none" stroke="#E8774A" stroke-width="9" stroke-linecap="round"/><path d="M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><path d="M58 22l8-6" stroke="#E8774A" stroke-width="5" stroke-linecap="round"/><path d="M26 54l-8 6" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg><span><b>Selly<span>bot</span></b><small>لوحة تحكم المتجر</small></span></a>
+        <button type="button" class="side-fold" id="navFold" aria-label="اطوي القايمة" title="اطوي القايمة" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M14.5 4v16"/><path class="ch" d="m8 9.5 2.5 2.5L8 14.5"/></svg></button>
+        <button type="button" id="navClose" aria-label="اقفل القائمة">✕</button>
+      </div>
       <!-- (the user, 2026-12-03) «الرئيسية» first, then «باقتي», then the store's accounts and «متجري»; the rest in groups that open with a tap on a phone -->
       <button data-tab="home" class="on"><svg class="ni" aria-hidden="true"><use href="#ni-home"/></svg>الرئيسية</button>
       <button data-tab="plan"><svg class="ni" aria-hidden="true"><use href="#ni-plan"/></svg>باقتي <span class="nb" id="planNb" hidden title="رد جديد من الإدارة على طلبك">1</span></button>
@@ -6032,6 +6066,34 @@
     ddClose(d); if (d) { d.classList.add("open"); d.querySelector(".dd-btn").setAttribute("aria-expanded", "true"); }
   }
   matchMedia("(min-width:1024px)").addEventListener("change", function (m) { if (m.matches) { sideNav(false); sideSync(); } else ddClose(); });
+
+  // «اطوي القايمة» (a computer): a rail of icons, remembered in this browser; it opens over the page while the pointer is on it
+  (function () {
+    var nav = $("navLinks"), fold = $("navFold"), wait = 0;
+    function set(min) {
+      document.body.classList.toggle("side-min", min);
+      var t = min ? "افتح القايمة" : "اطوي القايمة";
+      fold.title = t; fold.setAttribute("aria-label", t); fold.setAttribute("aria-pressed", min ? "true" : "false");
+    }
+    function peek(open) {
+      clearTimeout(wait);
+      wait = setTimeout(function () { nav.classList.toggle("peek", open && document.body.classList.contains("side-min")); }, open ? 110 : 220);
+    }
+    try { set(localStorage.getItem("sb-side-min") === "1"); } catch (e) {}
+    fold.onclick = function (e) {
+      e.stopPropagation();
+      var min = !document.body.classList.contains("side-min");
+      clearTimeout(wait); nav.classList.remove("peek"); fold.blur();
+      document.body.classList.add("side-anim"); set(min);
+      try { localStorage.setItem("sb-side-min", min ? "1" : "0"); } catch (x) {}
+      // the pages that measure their width («متجري»'s row, the charts) measure again once it stopped moving
+      setTimeout(function () { document.body.classList.remove("side-anim"); window.dispatchEvent(new Event("resize")); }, 300);
+    };
+    nav.addEventListener("mouseenter", function () { peek(true); });
+    nav.addEventListener("mouseleave", function () { peek(false); });
+    nav.addEventListener("focusin", function (e) { if (e.target.matches(":focus-visible")) peek(true); });
+    nav.addEventListener("focusout", function (e) { if (!nav.contains(e.relatedTarget) && !nav.matches(":hover")) peek(false); });
+  })();
 
   // ---------------- navigation ----------------
   var current = "home", goReady = false;   // goReady: the first page of a visit rewrites the address, the next ones are steps back
