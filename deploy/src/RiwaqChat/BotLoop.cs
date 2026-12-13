@@ -10,6 +10,8 @@
 //     came fast or a second time;
 // and many replies: more than 14 of ours in 30 minutes when the other side answered within 3 seconds at least 6 times (a person
 // reads first), or more than 30 whatever it looks like. (2026-11-30: «more than 14» alone silenced a real merchant signing up.)
+// A message that repeats an earlier one with other numbers is a person correcting it, not a bot (2026-12-13, the user: a merchant sent
+// «سعر الشحن للدلتا … 7», then pasted it again with 70 five seconds after our reply, and every message after it went unanswered).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -34,7 +36,7 @@ namespace RiwaqChat
             if (ours == 0) return null;
             if (ours > MaxRepliesAny) return "replies";
             int fast = 0, same = 0, fastSame = 0, instant = 0;
-            var before = new List<HashSet<string>>();
+            var before = new List<KeyValuePair<HashSet<string>, string>>();   // an earlier message's words, and its numbers
             for (int i = 0; i < list.Count; i++)
             {
                 var m = list[i];
@@ -48,9 +50,9 @@ namespace RiwaqChat
                     double secs = Math.Max(0.5, (m.At - list[i - 1].At).TotalSeconds);
                     if (body.Length / secs > TypeSpeed) { fast++; quick = true; }
                 }
-                var words = Words(body);
-                if (body.Length >= SameLen && words.Count >= 4 && before.Any(b => Share(words, b) >= SameShare)) { same++; if (quick) fastSame++; }
-                if (words.Count >= 4) before.Add(words);
+                var words = Words(body); string nums = Nums(body);
+                if (body.Length >= SameLen && words.Count >= 4 && before.Any(b => Share(words, b.Key) >= SameShare && b.Value == nums)) { same++; if (quick) fastSame++; }
+                if (words.Count >= 4) before.Add(new KeyValuePair<HashSet<string>, string>(words, nums));
             }
             if (ours > MaxReplies && instant >= InstantAnswers) return "replies";
             if (fast >= 2) return "fast";
@@ -62,6 +64,14 @@ namespace RiwaqChat
         {
             t = Crm.Fold(t ?? "");
             return new HashSet<string>(Regex.Split(t, @"[^\p{L}\p{N}]+").Where(w => w.Length > 1));
+        }
+
+        // the numbers in a message, in order (Arabic digits read as Western): «… 7» and «… 70» differ
+        static string Nums(string t)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var ch in t ?? "") sb.Append(ch >= '\u0660' && ch <= '\u0669' ? (char)('0' + ch - '\u0660') : ch >= '\u06F0' && ch <= '\u06F9' ? (char)('0' + ch - '\u06F0') : ch);
+            return string.Join(",", Regex.Matches(sb.ToString(), @"\d+").Cast<Match>().Select(m => m.Value.TrimStart('0')));
         }
 
         // how much of the smaller message's words are in the other

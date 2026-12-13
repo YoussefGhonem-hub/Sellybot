@@ -119,9 +119,10 @@ namespace RiwaqChat
                     "whatsapp_button", B("Show a WhatsApp button in the store (default true)"), "min_order", N("Smallest order total, 0 = none"))),
                 true, true, false, (x, a) => Done(SetContact(x, a)));
 
-            Add("set_delivery", "Delivery prices", "Delivery: one price for everywhere (flat_fee), or a base price plus a price per governorate (governorates), plus cities that cost something else (cities: e.g. the store's own city cheaper). Optional: free over a total, delivery days text, a note customers see. No price at all (the owner tells each customer when confirming): fee_on_confirm true.",
+            Add("set_delivery", "Delivery prices", "Delivery: one price for everywhere (flat_fee), or a base price plus a price per governorate (governorates: the ones named are added to the store's table or change their price, the others keep theirs; replace_all true = this list is the whole table), plus cities that cost something else (cities: e.g. the store's own city cheaper). Optional: free over a total, delivery days text, a note customers see. No price at all (the owner tells each customer when confirming): fee_on_confirm true.",
                 Obj(D("flat_fee", N("One delivery price for every place"), "base_fee", N("With governorates: the price shown on the store's cover and for unlisted places"),
-                    "governorates", A(Obj(D("governorate", S("Id or name (list_places)"), "fee", N("Price"), "closed", B("No delivery there"), "min_order", N("Smallest order there"), "days", S("Days text, e.g. 2-4")), "governorate"), "A price per governorate"),
+                    "governorates", A(Obj(D("governorate", S("Id or name (list_places)"), "fee", N("Price"), "closed", B("No delivery there"), "min_order", N("Smallest order there"), "days", S("Days text, e.g. 2-4")), "governorate"), "A price per governorate: added to the table, or a new price for one already there"),
+                    "replace_all", B("true = the governorates list is the whole table: the ones not in it are removed. Leave it out to add or change only the ones named"),
                     "cities", A(Obj(D("governorate", S("Id or name"), "city", S("City name as in list_places"), "fee", N("Price")), "governorate", "city", "fee"), "Cities with their own price"),
                     "free_over", N("Free delivery over this total, 0 = never"), "days", S("Delivery time text, e.g. 2-4 (leave empty for restaurants that show minutes)"), "note", S("A short note customers see"),
                     "fee_on_confirm", B("true = no delivery price in the store: the store tells each customer the fee when confirming the order («بيتحدد مع التأكيد»). false = back to a price"))),
@@ -206,7 +207,7 @@ namespace RiwaqChat
                         "steps", Rows(st["steps"]).Select(z => (object)D("step", z["t"], "done", z["done"], "must", z["must"])).ToList(),
                         "counts", st["counts"], "sections", Rows(st["cats"]).Select(z => (object)D("id", z["id"], "name", z["name"], "hidden", z["hidden"], "products", ShopJson.At(z, "count"))).ToList(),
                         "pages", Rows(st["pages"]).Select(z => (object)D("kind", z["kind"], "title", z["title"], "id", z["id"])).ToList(),
-                        "contact", ShopJson.Sub(sh.Settings, "contact"), "social", ShopJson.Sub(sh.Settings, "social"), "seller", ShopJson.Sub(sh.Settings, "legal"), "delivery", ShopJson.Sub(sh.Settings, "ship"),
+                        "contact", ShopJson.Sub(sh.Settings, "contact"), "social", ShopJson.Sub(sh.Settings, "social"), "seller", ShopJson.Sub(sh.Settings, "legal"), "delivery", ShopJson.Sub(sh.Settings, "ship"), "delivery_governorates", ZonesNow(x),
                         "template_choices", ShopJson.Sub(look, "opts"), "cover", ShopJson.Sub(look, "hero"), "has_logo", ShopJson.Str(ShopJson.At(look, "logo")).Length > 0);
                 }
             }
@@ -283,10 +284,13 @@ namespace RiwaqChat
             if (govs.Count > 0)
             {
                 ship["mode"] = "zones"; ship["fee"] = Has(a, "base_fee") ? ShopJson.Dec(a["base_fee"]) : Has(a, "flat_fee") ? ShopJson.Dec(a["flat_fee"]) : ShopJson.Dec(ShopJson.At(old, "fee"));
-                var zones = new List<object>();
+                // the governorates named join the ones already priced (2026-12-13, the user: a merchant sent her prices on Sellybot's WhatsApp
+                // one message at a time, and each call kept only its own governorates); replace_all: the list is the whole table
+                var zones = new Dictionary<int, object>();
+                if (!ShopJson.Bool(ShopJson.At(a, "replace_all"))) foreach (var z in Zones(x)) zones[z.Gov] = D("g", z.Gov, "f", z.Fee, "d", z.Days ?? "", "m", z.MinSub, "off", z.Off);
                 foreach (var z in govs) { int g = Gov(ShopJson.At(z, "governorate")); if (g == 0) { bad.Add(ShopJson.Str(ShopJson.At(z, "governorate"), 40)); continue; }
-                    zones.Add(D("g", g, "f", Has(z, "fee") ? (object)ShopJson.Dec(z["fee"]) : null, "d", ShopJson.Str(ShopJson.At(z, "days"), 30), "m", Has(z, "min_order") ? (object)ShopJson.Dec(z["min_order"]) : null, "off", ShopJson.Bool(ShopJson.At(z, "closed")))); }
-                Act(x, sh, "a", "zones", "zones", zones, "ship", ship);
+                    zones[g] = D("g", g, "f", Has(z, "fee") ? (object)ShopJson.Dec(z["fee"]) : null, "d", ShopJson.Str(ShopJson.At(z, "days"), 30), "m", Has(z, "min_order") ? (object)ShopJson.Dec(z["min_order"]) : null, "off", ShopJson.Bool(ShopJson.At(z, "closed"))); }
+                Act(x, sh, "a", "zones", "zones", zones.Values.ToList(), "ship", ship);
             }
             else if (Has(a, "flat_fee") || Has(a, "free_over") || Has(a, "days") || Has(a, "note") || Has(a, "fee_on_confirm"))
             {
@@ -305,7 +309,22 @@ namespace RiwaqChat
             }
             Act(x, Fresh(x), "a", "seen", "k", "shipSeen");
             sh = Fresh(x);
-            return D("ok", true, "delivery", ShopJson.Sub(sh.Settings, "ship"), "cities", ShopJson.At(sh.Settings, "ship2", "srate", "cities"), "unknown_places", bad);
+            return D("ok", true, "delivery", ShopJson.Sub(sh.Settings, "ship"), "governorates_now", ZonesNow(x), "cities", ShopJson.At(sh.Settings, "ship2", "srate", "cities"), "unknown_places", bad);
+        }
+        // the store's price per governorate, as saved
+        static List<ShopZone> Zones(Ctx x)
+        {
+            var l = new List<ShopZone>();
+            using (var cmd = Db.Cmd(x.C, "SELECT Gov, Fee, Days, MinSub, Closed FROM dbo.ShopZones WHERE StoreId=@s ORDER BY Gov", "@s", x.S.Id))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read()) l.Add(new ShopZone { Gov = (int)r["Gov"], Fee = r["Fee"] is DBNull ? (decimal?)null : Convert.ToDecimal(r["Fee"]), Days = r["Days"] as string,
+                    MinSub = r["MinSub"] is DBNull ? (decimal?)null : Convert.ToDecimal(r["MinSub"]), Off = (bool)r["Closed"] });
+            return l;
+        }
+        // the same with the governorates' names, for the merchant to read back
+        static List<object> ZonesNow(Ctx x)
+        {
+            return Zones(x).Select(z => { var g = ShopGeo.Get(z.Gov); return (object)D("governorate", g != null ? g.Ar : z.Gov.ToString(), "fee", z.Fee, "closed", z.Off, "days", z.Days ?? "", "min_order", z.MinSub); }).ToList();
         }
 
         // ---------- set_look ----------
