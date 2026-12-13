@@ -604,7 +604,7 @@
 .t-rafa .r-buy .r-btn{flex:1;height:54px;font-size:16px}
 .t-rafa .r-buy .r-stp{width:136px;height:54px;background:var(--bg);color:var(--fg);animation:none;flex:none;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line)}
 .t-rafa .r-buy .r-stp button:hover{background:var(--card)}
-.t-rafa .r-buy+.r-btn{height:50px;margin-top:-4px}
+.t-rafa #r-buyb{display:flex;flex-direction:column;gap:10px}.t-rafa .r-buy+.r-btn{height:50px}
 .t-rafa .r-stock{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500}
 .t-rafa .r-stock .i{width:18px;height:18px}
 .t-rafa .r-stock.ok{color:var(--ok)}
