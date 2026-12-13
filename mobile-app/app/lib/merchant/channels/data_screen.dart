@@ -18,6 +18,7 @@ import '../../core/me.dart';
 import '../../ui/files.dart';
 import '../../ui/kit.dart';
 import '../../ui/paged.dart';
+import '../crm/paged_rows.dart';
 import 'chat_kit.dart';
 import 'common.dart';
 
@@ -389,7 +390,6 @@ class GapsCard extends StatefulWidget {
 class _GapsCardState extends State<GapsCard> {
   static const _ch = {'wa': 'واتساب', 'fb': 'ماسنجر', 'ig': 'إنستجرام', 'tg': 'تيليجرام'};
   List<Json>? open;
-  bool all = false;
   final busy = <int>{};
   final answers = <int, TextEditingController>{};
 
@@ -466,15 +466,19 @@ class _GapsCardState extends State<GapsCard> {
     final s = Sb.of(context);
     final list = open;
     if (list == null || (list.isEmpty && !widget.hasData)) return const SizedBox.shrink();
-    final shown = all ? list : list.take(5).toList();
     return Panel(
       title: '❓ أسئلة المساعد ماعرفش يرد عليها${list.isEmpty ? '' : ' (${fmt(list.length)})'}',
       sub: list.isEmpty
           ? 'لسه مفيش ✓ لو زبون سأل على الواتساب أو المسنجر أو الإنستجرام أو تيليجرام حاجة مش في معلوماتك، السؤال هيظهر هنا وتكتب إجابته مرة واحدة.'
           : 'زباينك سألوها على الواتساب أو المسنجر أو الإنستجرام أو تيليجرام، والمساعد ماكانش عنده إجابتها. اكتب الإجابة مرة واحدة، والمساعد هيرد بيها على طول من دلوقتي.',
       children: [
-        for (final g in shown)
-          Container(
+        // 10 a page (the user, 2026-12-13; the web's gapsPager); what he typed stays in answers while he turns pages
+        if (list.isNotEmpty)
+          PagedRows<Json>(
+            items: list,
+            say: (n) => '${fmt(n)} سؤال',
+            sep: const SizedBox(height: 10),
+            row: (context, g) => Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(14), border: Border.all(color: s.line)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -503,7 +507,7 @@ class _GapsCardState extends State<GapsCard> {
               ]),
             ]),
           ),
-        if (!all && list.length > 5) OutlinedButton(onPressed: () => setState(() => all = true), child: Text('شوف الباقي (${fmt(list.length - 5)})')),
+          ),
       ],
     );
   }
