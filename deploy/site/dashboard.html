@@ -5729,12 +5729,14 @@
     <div class="page-title"><div><h2>كل المتاجر</h2><p id="adminMonth"></p></div>
       <a class="btn" href="admin.html" target="_blank" rel="noopener">🛡️ لوحة الإدارة الكاملة ↗</a></div>
     <div class="card">
+      <input type="search" id="adminQ" maxlength="80" autocomplete="off" placeholder="دوّر باسم المتجر أو لينكه أو الإيميل" aria-label="دوّر على متجر" style="max-width:360px;margin:0 0 12px">
       <div class="table-wrap">
         <table>
           <thead><tr><th>المتجر</th><th>الإيميل</th><th>الحالة</th><th>رسايل</th><th>الاستهلاك</th><th>الحد الشهري</th><th></th></tr></thead>
           <tbody id="adminRows"></tbody>
         </table>
       </div>
+      <nav class="cr-pager sp-pager" id="adminPager" aria-label="صفحات المتاجر" hidden></nav>
       <div class="hint" style="margin-top:8px">الاستهلاك والحد بالـ "token الموزون" (الرد بيتحسب أغلى من السؤال، والكاش أرخص). المتجر الجديد بياخد 300,000 تقريبًا = أكتر من 100 رد.</div>
     </div>
   </section>
@@ -12412,10 +12414,17 @@
   };
 
   // ---------------- admin ----------------
+  // 10 a page from the server (admin.ashx, the user's rule for admin lists): the page and the search ride on every call, the save too
+  var adminPage = 1, adminBusy = false, adminQT = null;
+  function adminQs() { return "?page=" + adminPage + "&q=" + encodeURIComponent((($("adminQ") || {}).value || "").trim()); }
+  if ($("adminQ")) $("adminQ").oninput = function () { clearTimeout(adminQT); adminQT = setTimeout(function () { adminPage = 1; loadAdmin(); }, 350); };
   async function loadAdmin() {
-    var tb = $("adminRows"); tb.innerHTML = "";
+    var tb = $("adminRows");
+    adminBusy = true;
     try {
-      var data = await api("api/admin.ashx");
+      var data = await api("api/admin.ashx" + adminQs());
+      tb.innerHTML = ""; adminPage = data.page || 1;
+      if (!data.stores.length) tb.innerHTML = '<tr><td colspan="7" class="hint">' + ((($("adminQ") || {}).value || "").trim() ? "مفيش متجر مطابق للبحث." : "مفيش متاجر.") + "</td></tr>";
       var st = (me && me.storage) || {};
       $("adminMonth").textContent = "شهر " + data.month + " · قاعدة البيانات: " + (st.capacityMB > 0 ? fmt(st.usedMB) + " من " + fmt(st.capacityMB) + " ميجا (" + st.percent + "%)" : fmt(st.usedMB) + " ميجا مستخدمة");
       data.stores.forEach(function (s) {
@@ -12430,10 +12439,15 @@
         td(fmt(s.messages)); td(fmt(s.used) + " (" + Math.min(999, Math.round(s.used * 100 / Math.max(1, s.limit))) + "%)");
         var lt = td(); var inp = document.createElement("input"); inp.type = "number"; inp.min = "0"; inp.step = "100000"; inp.value = s.limit; inp.style.minWidth = "130px"; lt.appendChild(inp);
         var act = td(); var b = document.createElement("button"); b.className = "btn sm"; b.textContent = "حفظ";
-        b.onclick = async function () { try { await api("api/admin.ashx", { method: "POST", json: { id: s.id, monthlyTokenLimit: parseInt(inp.value, 10), status: sel.value } }); toast("اتحفظ ✅"); loadAdmin(); refreshMe(); } catch (err) { toast(err.message); } };
+        b.onclick = async function () { try { await api("api/admin.ashx" + adminQs(), { method: "POST", json: { id: s.id, monthlyTokenLimit: parseInt(inp.value, 10), status: sel.value } }); toast("اتحفظ ✅"); loadAdmin(); refreshMe(); } catch (err) { toast(err.message); } };
         act.appendChild(b); tb.appendChild(tr);
       });
+      pgDraw($("adminPager"), { page: adminPage, pages: data.pages, total: data.total, per: data.perPage || 10 }, data.stores.length, adminPage, function () { return adminBusy; }, function (n) {
+        adminPage = n; loadAdmin();
+        var w = tb.closest(".table-wrap"); if (w && w.getBoundingClientRect().top < 0) w.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, "متجر");
     } catch (err) { toast(err.message); }
+    adminBusy = false;
   }
 
   // ---------------- what's new + updates ----------------
