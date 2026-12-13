@@ -49,6 +49,17 @@ SB.tog = (k, on, t, sub, x) => `<label class="toggle"><input type="checkbox" dat
 const fld = SB.fld = (k, t, v, o) => { o = o || {}; const id = "f_" + k.replace(/\W/g, "_"); return `<div class="sm-f ${o.cls || ""}"><label for="${id}">${t}${o.must ? ' <em>مطلوب</em>' : ""}</label>${o.area ? `<textarea id="${id}" data-k="${k}" rows="${o.area}" ${o.max ? `maxlength="${o.max}"` : ""} ${o.dir ? `dir="${o.dir}"` : ""} placeholder="${esc(o.ph || "")}">${esc(v)}</textarea>` : `${o.suf ? '<span class="sm-iw">' : ""}<input id="${id}" data-k="${k}" type="${o.type || "text"}" ${o.mode ? `inputmode="${o.mode}"` : ""} ${o.max ? `maxlength="${o.max}"` : ""} ${o.dir ? `dir="${o.dir}"` : ""} value="${esc(v)}" placeholder="${esc(o.ph || "")}" ${o.x || ""}>${o.suf ? `<span class="sm-suf">${o.suf}</span></span>` : ""}`}${o.hint ? `<small class="sm-hint">${o.hint}</small>` : ""}</div>`; };
 /* Arabic and English side by side (the English only when the store has it) */
 SB.two = (k, t, v, o) => { const en = st && st.draft && st.draft.langs !== "ar"; v = v || ["", ""]; return `<div class="${en ? "sm-2" : ""}">${fld(k + ".0", t, v[0], o)}${en ? fld(k + ".1", t + " (إنجليزي)", v[1], { ...o, dir: "ltr", must: false, hint: "" }) : `<input type="hidden" data-k="${k}.1" value="${esc(v[1] || "")}">`}</div>`; };
+// the pages' numbers under a list, 10 a page (the user, 2026-12-13): «السابق 1 2 … 9 التالي» and «١–١٠ من ٤٣ أوردر» (info). cur counts from 0;
+// each button says how far it moves (data-do="<act>:<delta>"), so a view's own «pg: d => page += +d» works as it is. One page: info only.
+SB.pgNav = (cur, pages, act, info) => {
+  const tail = info ? `<span class="sm-pgi">${info}</span>` : "";
+  if (pages <= 1) return tail;
+  const n = [], b = (to, t, dis, on) => `<button type="button" class="btn ghost sm${on ? " on" : ""}" data-do="${act}:${to - cur}"${dis || on ? " disabled" : ""}${on ? ' aria-current="page"' : ""}${t ? "" : ` aria-label="صفحة ${fmt(to + 1)}"`}>${t || fmt(to + 1)}</button>`;
+  for (let i = 0; i < pages; i++) if (i === 0 || i === pages - 1 || Math.abs(i - cur) <= 1) n.push(i); else if (n[n.length - 1] !== -1) n.push(-1);
+  return b(cur - 1, "السابق", cur <= 0) + n.map(i => i < 0 ? '<span class="gap" aria-hidden="true">…</span>' : b(i, "", false, i === cur)).join("") + b(cur + 1, "التالي", cur >= pages - 1) + tail;
+};
+// «١–١٠ من ٤٣» for page cur (from 0) of a list of total, size a page
+SB.pgFrom = (cur, size, total) => `${fmt(cur * size + 1)}–${fmt(Math.min(total, (cur + 1) * size))} من ${fmt(total)}`;
 SB.sel = (k, list, v, x) => `<select data-k="${k}" ${x || ""}>${list.map(o => `<option value="${esc(o[0])}"${String(v) === String(o[0]) ? " selected" : ""}>${esc(o[1])}</option>`).join("")}</select>`;
 SB.seg = (name, list, v) => `<div class="sm-seg" role="radiogroup">${list.map(o => `<button type="button" role="radio" aria-checked="${String(v) === String(o[0])}" class="${String(v) === String(o[0]) ? "on" : ""}" data-do="${name}:${esc(o[0])}">${o[1]}</button>`).join("")}</div>`;
 /* what the fields inside an element say: data-k="a.b.0" -> {a:{b:["..."]}} */
