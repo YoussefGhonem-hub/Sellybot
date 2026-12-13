@@ -422,7 +422,7 @@ class _DomainTabState extends State<_DomainTab> {
     return [
       Section(
         title: '🌐 دومين التاجر (Cloudflare for SaaS)',
-        sub: d.b('set') ? 'مفتوح للتجار: كل تاجر يقدر يربط دومينه من «البيانات» في «متجري».' : 'مقفول: التجار مش شايفينه لحد ما تكتب الثلاثة تحت.',
+        sub: d.b('set') ? 'مفتوح للتجار: كل تاجر يقدر يربط دومينه من «بيانات المتجر» في «متجري».' : 'مقفول: التجار مش شايفينه لحد ما تكتب الثلاثة تحت.',
         children: [
           CardBox(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

@@ -37,7 +37,7 @@ class _BlogScreenState extends State<BlogScreen> {
 
   @override
   Widget build(BuildContext context) => SbPage(
-        title: 'المدونة',
+        title: 'المدونات',
         fab: FloatingActionButton.extended(onPressed: () => edit(0), icon: const Icon(Icons.add_rounded), label: const Text('مقال جديد')),
         body: LoadView<Json>(
           key: key,

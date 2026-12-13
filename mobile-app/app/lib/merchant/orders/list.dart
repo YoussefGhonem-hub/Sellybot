@@ -247,7 +247,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final hasCars = Me.I.can('carriers') && ss.linkedCarriers.isNotEmpty;
     final rets = ss.waiting('returns'), revs = ss.waiting('reviews');
     return SbPage(
-      title: 'الأوردرات',
+      title: 'الطلبات',
       leading: widget.tab ? const TabBack() : null,
       actions: [
         IconButton(tooltip: 'أوردر بالتليفون', icon: const Icon(Icons.add_call), onPressed: () async {

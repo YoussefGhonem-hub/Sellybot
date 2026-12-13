@@ -332,7 +332,7 @@ namespace RiwaqChat
         {
             if (Num(c, "SELECT COUNT(*) FROM dbo.ShopOrders WHERE StoreId=@s AND Phone=@p AND Status IN ('new','noreply','confirmed','shipped','out')", "@s", x.Row.StoreId, "@p", phone) > 0) throw new ShopException("open", T(x, "عندك طلب لسه ماخلصش. بعد ما يخلص اطلب المسح.", "You have an order in progress. Ask again when it's done."));
             Exec(c, "UPDATE dbo.ShopCustomers SET WipeAskedAt=ISNULL(WipeAskedAt, SYSUTCDATETIME()) WHERE StoreId=@s AND Phone=@p", "@s", x.Row.StoreId, "@p", phone);
-            ShopHooks.Tell(x.Row.StoreId, "wipe", "🗑️ *زبون طلب مسح بياناته*\n" + ShopOrders.Local(phone) + "\nامسحها من «متجري» ثم «الزباين».", "sb-shop-wipe-" + x.Row.StoreId + "-" + phone);
+            ShopHooks.Tell(x.Row.StoreId, "wipe", "🗑️ *زبون طلب مسح بياناته*\n" + ShopOrders.Local(phone) + "\nامسحها من «متجري» ثم «العملاء».", "sb-shop-wipe-" + x.Row.StoreId + "-" + phone);
             Ok(res, "asked", true);
         }
         // the owner's press: the person goes, the orders' money stays

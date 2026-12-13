@@ -93,7 +93,7 @@ IF OBJECT_ID('dbo.KbConflictScan') IS NULL
                     var branches = ShopPrice.Branches(sh);
                     add(new Src { Kind = "shop", Title = "«متجري» ← الدفع والفروع", Link = Dash + "#shop/pay" }, "الدفع: " + string.Join("، ", ways) + "\n" +
                         (branches.Count > 0 ? "الفروع: " + string.Join("، ", branches.Take(8).Select(b => ShopJson.Str(ShopJson.At(b, "n")) + " (" + ShopJson.Str(ShopJson.At(b, "ad")) + ")")) : ""));
-                    add(new Src { Kind = "shop", Title = "«متجري» ← البيانات (التواصل والاسترجاع)", Link = Dash + "#shop/info" },
+                    add(new Src { Kind = "shop", Title = "«متجري» ← بيانات المتجر (التواصل والاسترجاع)", Link = Dash + "#shop/info" },
                         ShopBot.Info(c, sh, d, "contact", null) + "\n" + ShopBot.Info(c, sh, d, "returns", null));
                 }
             }

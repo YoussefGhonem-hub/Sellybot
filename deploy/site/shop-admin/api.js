@@ -28,7 +28,7 @@ V.api = {
 };
 function draw(body) {
   if (!body || SB.view() !== "api") return; const act = T.keys.filter(k => !k.stopped).length;
-  body.innerHTML = `<section class="card"><h3>ربط ببرامج تانية</h3><p class="sub">لو عندك برنامج حسابات أو مخزن، المبرمج بتاعك يربطه بمتجرك: يقرا المنتجات والأوردرات والزباين، ويغيّر الكمية والأسعار وحالة الأوردر بنفسه، ويوصله كل أوردر جديد أول ما يتعمل.</p>
+  body.innerHTML = `<section class="card"><h3>التطبيقات</h3><p class="sub">لو عندك برنامج حسابات أو مخزن، المبرمج بتاعك يربطه بمتجرك: يقرا المنتجات والأوردرات والزباين، ويغيّر الكمية والأسعار وحالة الأوردر بنفسه، ويوصله كل أوردر جديد أول ما يتعمل.</p>
     ${SB.tog("on", T.on, "الربط ببرامج تانية", T.on ? "شغال: البرامج اللي معاها مفتاح تقدر تدخل" : "مقفول: مفيش برنامج يقدر يدخل، ومفيش حاجة بتتبعت", 'data-ch="apiOn"')}
     ${T.on ? `<div class="row" style="margin-top:8px"><a class="btn ghost sm" href="${esc(T.docs)}" target="_blank" rel="noopener">${ico("out")} صفحة الشرح للمبرمج</a><button type="button" class="btn ghost sm" data-do="copy:${encodeURIComponent(T.docs)}">انسخ لينك الشرح</button></div><p class="sm-hint">ابعت للمبرمج لينك الشرح والمفتاح، وهو يكمّل.</p>` : ""}</section>
   ${T.on ? `<section class="card"><div class="row"><h3>المفاتيح</h3><span class="space"></span><button type="button" class="btn sm" data-do="apiKey" ${act >= T.max.keys ? "disabled" : ""}>${ico("plus")} مفتاح جديد</button></div><p class="sub">كل برنامج بمفتاحه، وانت بتختار يقدر يعمل إيه. ${act >= T.max.keys ? "وصلت لأقصى " + fmt(T.max.keys) + " مفاتيح شغالة." : ""}</p>
@@ -66,18 +66,18 @@ const HOW = {
 let AD = null;
 SB.capiCard = body => {
   const form = body.querySelector("[data-form]"); if (!form) return;
-  const near = [...form.querySelectorAll("section.card")].find(s => /قياس الإعلانات/.test((s.querySelector("h3") || {}).textContent || ""));
-  const sec = D.createElement("section"); sec.className = "card sm-ads"; sec.innerHTML = '<h3>القياس من السيرفر</h3><div class="sm-load" role="status"><i></i> ثانية واحدة...</div>';
+  const near = [...form.querySelectorAll("section.card")].find(s => /إعدادات البيكسل/.test((s.querySelector("h3") || {}).textContent || ""));
+  const sec = D.createElement("section"); sec.className = "card sm-ads"; sec.innerHTML = '<h3>Conversion API (القياس من السيرفر)</h3><div class="sm-load" role="status"><i></i> ثانية واحدة...</div>';
   // its fields are its own (data-skip on each box): not the form's «احفظ», not «فيه تعديلات ماتحفظتش»
   sec.addEventListener("input", e => e.stopPropagation()); sec.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") e.preventDefault(); });
   if (near) near.after(sec); else form.prepend(sec);
-  (async () => { try { AD = await get("ads"); if (sec.isConnected) adDraw(sec); } catch (x) { if (sec.isConnected) sec.innerHTML = `<h3>القياس من السيرفر</h3><p class="sm-hint">${esc(x.message)}</p>`; } })();
+  (async () => { try { AD = await get("ads"); if (sec.isConnected) adDraw(sec); } catch (x) { if (sec.isConnected) sec.innerHTML = `<h3>Conversion API (القياس من السيرفر)</h3><p class="sm-hint">${esc(x.message)}</p>`; } })();
 };
 function adDraw(sec) {
   sec = sec || D.querySelector(".sm-ads"); if (!sec) return; const d = AD.day || {};
-  sec.innerHTML = `<h3>القياس من السيرفر</h3><p class="sub">لما المتصفح يمنع الـ Pixel (برامج منع الإعلانات، أو الآيفون)، الشراء بيتحسب برضه: السيرفر بيبعت نفس الحدث بنفس رقمه، فبيتحسب مرة واحدة. بيبعت رقم الزبون واسمه ومدينته متشفّرين، وصفحة الخصوصية في متجرك بتقول كده وهو شغال.</p>
+  sec.innerHTML = `<h3>Conversion API (القياس من السيرفر)</h3><p class="sub">لما المتصفح يمنع الـ Pixel (برامج منع الإعلانات، أو الآيفون)، الشراء بيتحسب برضه: السيرفر بيبعت نفس الحدث بنفس رقمه، فبيتحسب مرة واحدة. بيبعت رقم الزبون واسمه ومدينته متشفّرين، وصفحة الخصوصية في متجرك بتقول كده وهو شغال.</p>
     ${AD.nets.map(n => `<div class="ap-r ${n.on && n.err ? "bad" : ""}" data-net="${n.net}" data-skip><div class="row"><b>${n.name}</b><span class="space"></span><span class="sm-pill ${!n.on ? "g" : n.err ? "bad" : n.ok ? "ok" : "b"}">${!n.on ? (n.linked ? "مقفول" : "مش مربوط") : n.err ? "فيه مشكلة" : n.ok ? "شغال" : "شغال، لسه مابعتش"}</span></div>
-      ${n.pixel ? `<p>الـ Pixel: <bdi dir="ltr">${esc(n.pixel)}</bdi></p>` : `<p class="ap-w">اكتب رقم ${n.name} Pixel في «قياس الإعلانات» فوق واحفظ الأول.</p>`}
+      ${n.pixel ? `<p>الـ Pixel: <bdi dir="ltr">${esc(n.pixel)}</bdi></p>` : `<p class="ap-w">اكتب رقم ${n.name} Pixel في «إعدادات البيكسل» فوق واحفظ الأول.</p>`}
       <details class="sm-kn"><summary>إزاي تجيب التوكن</summary><ol class="ap-ol">${HOW[n.net].map(x => `<li>${x}</li>`).join("")}</ol></details>
       <div class="sm-2">${fld("token", "التوكن (Access token)", "", { dir: "ltr", max: 800, type: "password", x: 'autocomplete="new-password"', ph: n.linked ? "••••" + n.last4 + " (سيبه فاضي عشان يفضل)" : "الصقه هنا", hint: "بيتحفظ متشفّر، ومابيظهرش تاني." })}${fld("test", "كود التجربة (اختياري)", n.test, { dir: "ltr", max: 40, ph: "TEST12345", hint: "لزرار «جرّب» بس، عشان التجربة ماتتحسبش زيارة حقيقية." })}</div>
       ${SB.tog("on", n.on, "ابعت من السيرفر لـ " + n.name)}

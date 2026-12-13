@@ -12,7 +12,7 @@ import 'common.dart';
 class AdsScreen extends StatelessWidget {
   const AdsScreen({super.key});
   @override
-  Widget build(BuildContext context) => StateView(fresh: true, title: 'قياس الإعلانات', builder: (context, st) => _Ads(st: st));
+  Widget build(BuildContext context) => StateView(fresh: true, title: 'أدوات التتبع', builder: (context, st) => _Ads(st: st));
 }
 
 class _Ads extends StatefulWidget {
@@ -103,11 +103,11 @@ class _AdsState extends State<_Ads> {
     return LeaveGuard(
       dirty: dirty,
       child: SbPage(
-        title: 'قياس الإعلانات',
+        title: 'أدوات التتبع',
         fab: dirty ? SaveFab(onSave: save) : null,
         body: Items([
           FormCard(
-            title: 'قياس الإعلانات',
+            title: 'أدوات التتبع',
             sub: 'حط رقم الـ Pixel بتاع إعلاناتك، فالمنصة تعرف مين شاف منتج، ومين حط في السلة، ومين اشترى، وتوصّل إعلانك للي هيشتري. كل واحد اختياري، وبيظهروا في صفحة الخصوصية في متجرك.',
             children: [
               f('meta', 'Meta Pixel', max: 20, digits: true),
@@ -117,7 +117,7 @@ class _AdsState extends State<_Ads> {
             ],
           ),
           _server(context),
-          FormCard(title: 'كتالوج المنتجات', sub: 'لينك بيتحدّث لوحده، تحطه في مدير التجارة عند فيسبوك أو في Google Merchant.', children: [
+          FormCard(title: 'Product Feed و Google Merchant', sub: 'لينك بيتحدّث لوحده، تحطه في مدير التجارة عند فيسبوك أو في Google Merchant.', children: [
             CopyLine('$url/feed/facebook.csv', label: 'فيسبوك وإنستجرام'),
             CopyLine('$url/feed/google.xml', label: 'Google Shopping'),
           ]),
@@ -132,7 +132,7 @@ class _AdsState extends State<_Ads> {
   Widget _server(BuildContext context) {
     final s = Sb.of(context), a = ad, d = a?.m('day') ?? const <String, dynamic>{};
     return FormCard(
-      title: 'القياس من السيرفر',
+      title: 'Conversion API (القياس من السيرفر)',
       sub: 'لما المتصفح يمنع الـ Pixel (برامج منع الإعلانات، أو الآيفون)، الشراء بيتحسب برضه: السيرفر بيبعت نفس الحدث بنفس رقمه، فبيتحسب مرة واحدة. بيبعت رقم الزبون واسمه ومدينته متشفّرين، وصفحة الخصوصية في متجرك بتقول كده وهو شغال.',
       children: a == null
           ? [adErr.isEmpty ? const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator())) : Hint(adErr, color: s.err)]
@@ -168,7 +168,7 @@ class _AdsState extends State<_Ads> {
         const SizedBox(height: 6),
         n.s('pixel').isNotEmpty
             ? Hint('الـ Pixel: ${n.s('pixel')}')
-            : Hint('اكتب رقم $name Pixel في «قياس الإعلانات» فوق واحفظ الأول.', color: s.warn),
+            : Hint('اكتب رقم $name Pixel في «أدوات التتبع» فوق واحفظ الأول.', color: s.warn),
         Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
@@ -277,7 +277,7 @@ class _AdsState extends State<_Ads> {
       ];
     }
     return FormCard(
-      title: 'الإعلانات جابت كام',
+      title: 'تتبع نتائج الحملات الإعلانية',
       sub: 'الأوردرات في آخر 30 يوم، حسب الزبون جه منين. اللي داخل من إعلان بيتحسب على المنصة بتاعته.',
       trailing: TextButton(onPressed: () => context.push('/m/reports?p=srcs'), child: const Text('التقرير كله')),
       children: kids,

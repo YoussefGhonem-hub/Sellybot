@@ -73,7 +73,7 @@ class MMoreScreen extends StatelessWidget {
                 const _Item('💳', 'طرق الدفع', '/m/pay-settings'),
                 const _Item('👥', 'فريق المتجر', '/m/team'),
                 const _Item('🎁', 'الهدايا والنقط', '/m/rewards'),
-                const _Item('📊', 'التقارير', '/m/reports'),
+                const _Item('📊', 'لوحة الإحصائيات', '/m/reports'),
               ]),
             ('اتعلّم', [
               const _Item('🎬', 'فيديوهات الشرح', '!reels', sub: 'إزاي تستخدم Sellybot خطوة بخطوة'),

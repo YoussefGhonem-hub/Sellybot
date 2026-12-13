@@ -205,7 +205,7 @@ class _LookScreenState extends State<LookScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return SbPage(
-      title: 'الشكل',
+      title: 'القالب والصفحة الرئيسية',
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(52),
         child: Padding(

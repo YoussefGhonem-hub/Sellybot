@@ -21,7 +21,7 @@ const _parts = [
   ('sum', '📋', 'الملخص'),
   ('prods', '📦', 'المنتجات'),
   ('cats', '🗂️', 'الأقسام'),
-  ('custs', '👥', 'الزباين'),
+  ('custs', '👥', 'العملاء'),
   ('govs', '📍', 'المحافظات'),
   ('srcs', '🧭', 'جايين منين'),
   ('time', '⏰', 'أوقات البيع'),
@@ -77,7 +77,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   @override
   Widget build(BuildContext context) => SbPage(
-        title: 'التقارير',
+        title: 'لوحة الإحصائيات',
         body: LoadView<Json>(key: key, load: load, builder: (context, rp, reload) => Items(_items(context, rp))),
       );
 
@@ -116,7 +116,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   Widget _head(BuildContext context, Json rp) => CardBox(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('📊 التقارير', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          const Text('📊 لوحة الإحصائيات', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),
           Hint('أرقام «متجري» من ${dayWords(rp.s('from'))} لحد ${dayWords(rp.s('to'))}${_cmp(rp) ? '، ومقارنة بـ${_cmpWord(rp)}' : ''}.'),
           const SizedBox(height: 10),
@@ -529,7 +529,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       ),
       FormCard(
         title: '🏆 أحسن زباينك في الفترة',
-        sub: 'من غير الملغي والمرتجع. تفاصيل كل زبون في «الزباين».',
+        sub: 'من غير الملغي والمرتجع. تفاصيل كل زبون في «العملاء».',
         children: [
           for (final (i, y) in c.ls('top').indexed)
             Row(children: [
@@ -578,7 +578,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       FormCard(
         title: '🧭 الأوردرات جاية منين',
         sub: 'حسب الصفحة أو الإعلان اللي الزبون دخل منه.',
-        trailing: TextButton(onPressed: () => context.push('/m/shop-ads'), child: const Text('📣 قياس الإعلانات')),
+        trailing: TextButton(onPressed: () => context.push('/m/shop-ads'), child: const Text('📣 أدوات التتبع')),
         children: [
           l.isEmpty ? const EmptyState('مفيش أوردرات في الفترة دي.', icon: '🧭') : HBars([for (final g in l) ('${g[0]}', _n(g, 1), '${_ordN(_n(g, 1))} · ${pctOf2(_n(g, 1), tot)} · اتسلّم ${fmt(_n(g, 3))}', null)]),
         ],

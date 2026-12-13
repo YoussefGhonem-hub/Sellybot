@@ -290,7 +290,7 @@ END
                         if (token.Length > 0 && (token.Length < 20 || !Regex.IsMatch(token, @"^[A-Za-z0-9_\-.|]+$"))) throw new ShopException("token", "التوكن ده مش كامل. انسخه تاني من Events Manager.");
                         bool had = ShopApi.Num(c, "SELECT COUNT(*) FROM dbo.ShopAdLinks WHERE StoreId=@s AND Net=@n", "@s", s.Id, "@n", net) > 0;
                         if (!had && token.Length == 0) throw new ShopException("token", "حط التوكن الأول.");
-                        if (on && Pixel(sh, net).Length == 0) throw new ShopException("pixel", "اكتب رقم " + name + " Pixel في «قياس الإعلانات» فوق واحفظ الأول.");
+                        if (on && Pixel(sh, net).Length == 0) throw new ShopException("pixel", "اكتب رقم " + name + " Pixel في «أدوات التتبع» فوق واحفظ الأول.");
                         if (token.Length > 0) Exec(c, "UPDATE dbo.ShopAdLinks SET TokenBox=@b, Last4=@l, TestCode=@t, Active=@a, LastError=NULL, LastErrorAt=NULL WHERE StoreId=@s AND Net=@n; IF @@ROWCOUNT=0 INSERT INTO dbo.ShopAdLinks(StoreId, Net, TokenBox, Last4, TestCode, Active) VALUES(@s, @n, @b, @l, @t, @a)", "@b", Secrets.Protect(token), "@l", token.Substring(token.Length - 4), "@t", ShopApi.Nz(test), "@a", on, "@s", s.Id, "@n", net);
                         else Exec(c, "UPDATE dbo.ShopAdLinks SET TestCode=@t, Active=@a WHERE StoreId=@s AND Net=@n", "@t", ShopApi.Nz(test), "@a", on, "@s", s.Id, "@n", net);
                         if (!on) Exec(c, "UPDATE dbo.ShopAdEvents SET State='off', LastError=N'القياس من السيرفر اتقفل قبل ما يتبعت' WHERE StoreId=@s AND Net=@n AND State='wait'", "@s", s.Id, "@n", net);
@@ -302,7 +302,7 @@ END
                 case "ads-test":
                     {
                         var k = Links(c, sh).FirstOrDefault(x => x.Net == net); if (k == null) throw new ShopException("token", "حط التوكن واحفظ الأول.");
-                        if (k.Pixel.Length == 0) throw new ShopException("pixel", "اكتب رقم " + name + " Pixel في «قياس الإعلانات» واحفظ الأول.");
+                        if (k.Pixel.Length == 0) throw new ShopException("pixel", "اكتب رقم " + name + " Pixel في «أدوات التتبع» واحفظ الأول.");
                         if (k.Test.Length == 0) throw new ShopException("test", "اكتب «Test event code» من Events Manager (تبويب Test events) واحفظ، عشان التجربة ماتتحسبش زيارة حقيقية.");
                         if (!Web.Allow("ads-test:" + s.Id, 20, TimeSpan.FromHours(1))) throw new ShopException("too_many", "جرّبت كتير. استنى شوية.");
                         string eid = "sbtest-" + Shops.Token(8), ev = net == "meta" ? "PageView" : "ViewContent";

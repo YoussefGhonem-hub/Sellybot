@@ -40,7 +40,7 @@ namespace RiwaqChat
 
             // ---------- start ----------
             h.Append("<h2>").Append(T("البداية", "Getting started")).Append("</h2><div class=\"card\"><ol><li>")
-             .Append(T("صاحب المتجر يعمل مفتاح من «متجري» ثم «ربط ببرامج تانية»، ويختار المفتاح يقدر يعمل إيه. المفتاح بيظهر مرة واحدة بس.", "The store's owner makes a key in «متجري», then «ربط ببرامج تانية», and picks what it may do. The key is shown once only."))
+             .Append(T("صاحب المتجر يعمل مفتاح من «متجري» ثم «التطبيقات»، ويختار المفتاح يقدر يعمل إيه. المفتاح بيظهر مرة واحدة بس.", "The store's owner makes a key in «متجري», then «التطبيقات», and picks what it may do. The key is shown once only."))
              .Append("</li><li>").Append(T("ابعته في كل طلب في الـ header ده:", "Send it with every request in this header:")).Append(" <code>Authorization: Bearer ssk_…</code></li><li>")
              .Append(T("العنوان الأساسي:", "The base address:")).Append(" <code>").Append(H(b)).Append("</code></li></ol><pre>curl ").Append(H(b)).Append("/me \\\n  -H \"Authorization: Bearer ssk_xxxxxxxx\"</pre>");
             h.Append("<ul><li>").Append(T("كل حاجة JSON بـ UTF-8، والفلوس بالجنيه المصري (EGP).", "Everything is JSON in UTF-8; money is in Egyptian pounds (EGP)."))

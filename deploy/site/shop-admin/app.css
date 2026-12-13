@@ -69,6 +69,7 @@ body.sm-locked>[id^="store-chat-"],body:has([data-panel="shop"]:not([hidden]) .s
 .sm-nr{position:relative;display:flex;align-items:center;gap:2px;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow-x:auto;scrollbar-width:none}
 .sm-nr::-webkit-scrollbar{display:none}
 .sm-nt{position:relative;z-index:1;display:inline-flex;align-items:center;gap:7px;flex:none;border:0;background:none;padding:0 13px;min-height:42px;border-radius:11px;color:var(--muted);font-size:14px;white-space:nowrap;cursor:pointer;transition:color .2s,background-color .2s}
+@media(min-width:900px){.sm-nt{padding:0 10px;gap:6px}}.sm-nr.tight .sm-nc{display:none}.sm-nr.noico .sm-nt>.sm-i:first-child,.sm-nr.noico .sm-nt>.sm-ne:first-child{display:none}.sm-nr.tight .sm-nt{padding:0 8px;gap:5px;font-size:13.5px}
 .sm-nt:hover{color:var(--ink);background:var(--soft)}
 .sm-nt.on{color:var(--brT);font-weight:600}
 .sm-nt.on:hover{background:none}

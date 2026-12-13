@@ -143,13 +143,13 @@ class StaffHomeScreen extends StatelessWidget {
     final perms = st.ss('perms').toSet();
     final items = <(String, String, String, String)>[
       if (inbox) ('💬', 'المحادثات', 'رد على الزباين، والمحادثات اللي اتحوّلتلك', '/s/chats'),
-      if (!inbox && (perms.contains('orders') || perms.contains('money') || perms.contains('ship'))) ('📦', 'الأوردرات', 'الأوردرات وحالتها', '/m/orders'),
+      if (!inbox && (perms.contains('orders') || perms.contains('money') || perms.contains('ship'))) ('📦', 'الطلبات', 'الطلبات وحالتها', '/m/orders'),
       if (!inbox && perms.contains('orders')) ('🧺', 'لستة التجهيز', 'المنتجات اللي محتاجة تتجهز', '/m/prep'),
       if (!inbox && perms.contains('products')) ('🛍️', 'المنتجات', 'المنتجات والمخزون', '/m/products'),
       if (!inbox && perms.contains('products')) ('🗂️', 'الأقسام', '', '/m/categories'),
       if (!inbox && perms.contains('returns')) ('↩️', 'المرتجعات', '', '/m/returns'),
       if (!inbox && perms.contains('returns')) ('⭐', 'التقييمات', '', '/m/reviews'),
-      if (!inbox && perms.contains('money')) ('📊', 'التقارير', 'المبيعات والفلوس', '/m/reports'),
+      if (!inbox && perms.contains('money')) ('📊', 'لوحة الإحصائيات', 'المبيعات والفلوس', '/m/reports'),
     ];
     return Scaffold(
       appBar: AppBar(title: Text(Me.I.name.isEmpty ? 'Sellybot' : Me.I.name)),

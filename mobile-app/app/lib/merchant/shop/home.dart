@@ -197,7 +197,7 @@ class _ShopHomeScreenState extends State<ShopHomeScreen> {
     return FormCard(title: 'أرقام المتجر', trailing: nowPill, children: [
       Seg<String>(items: const [('today', 'النهارده'), ('week', '7 أيام'), ('month', '30 يوم')], value: span, onChanged: (v) => setState(() => span = v)),
       KpiGrid([
-        Kpi(label: 'الأوردرات', value: fmt(s.i('orders')), sub: extra.isNotEmpty ? extra : yd != null ? 'امبارح ${fmt(yd.i('orders'))}' : null),
+        Kpi(label: 'الطلبات', value: fmt(s.i('orders')), sub: extra.isNotEmpty ? extra : yd != null ? 'امبارح ${fmt(yd.i('orders'))}' : null),
         Kpi(label: 'المبيعات', value: money(s.n('sales')), sub: 'من غير الملغي والمرتجع'),
         Kpi(label: 'الزوار', value: fmt(visitors), sub: '${fmt(s.i('visits'))} زيارة${yd != null ? ' · امبارح ${fmt(yd.i('visitors'))}' : ''}'),
         Kpi(label: 'من كل 100 زائر', value: fmt(conv, 1), sub: 'طلبوا'),
@@ -865,29 +865,29 @@ class _Menu extends StatelessWidget {
     final c = st.m('counts'), w = st.m('waiting');
     Widget row(String emoji, String t, String path, {String? sub, int n = 0}) => _MenuRow(emoji: emoji, title: t, sub: sub, n: n, onTap: () => onGo(path));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Section(title: 'البيع', children: [
-        row('🧾', 'الأوردرات', '/m/orders', n: c.i('newOrders')),
+      Section(title: 'الطلبات والتسويق', children: [
+        row('🧾', 'كل الطلبات', '/m/orders', n: c.i('newOrders')),
         row('↩️', 'المرتجعات', '/m/returns', n: w.i('returns')),
         row('⭐', 'التقييمات', '/m/reviews', n: w.i('reviews')),
         row('🎁', 'الهدايا والنقط', '/m/rewards', sub: 'كروت هدايا، نقط الزباين، «هات صاحبك»'),
-        row('📊', 'التقارير', '/m/reports'),
+        row('📊', 'لوحة الإحصائيات', '/m/reports'),
       ]),
       const SizedBox(height: 16),
-      Section(title: 'واجهة المتجر', children: [
-        row('🎨', 'الشكل', '/m/shop-look', sub: 'القالب، اللوجو، الألوان، أول الصفحة'),
-        row('📦', 'المنتجات', '/m/products', sub: '${fmt(c.i('products'))} منتج'),
+      Section(title: 'تصميم المتجر والمنتجات', children: [
+        row('🎨', 'القالب والصفحة الرئيسية', '/m/shop-look', sub: 'القالب، اللوجو، الألوان، أول الصفحة'),
+        row('📦', 'كل المنتجات', '/m/products', sub: '${fmt(c.i('products'))} منتج'),
         row('🗂️', 'الأقسام', '/m/categories', sub: '${fmt(st.l('cats').length)} قسم'),
         row('📄', 'الصفحات', '/m/shop-pages'),
-        row('✍️', 'المدونة', '/m/shop-blog'),
+        row('✍️', 'المدونات', '/m/shop-blog'),
         row('🎉', 'قوالب المواسم', '/m/shop-seasons'),
       ]),
       const SizedBox(height: 16),
       Section(title: 'الإعدادات', children: [
-        row('⚙️', 'البيانات', '/m/shop-info', sub: 'الاسم، التواصل، بيانات البايع، مساعد المتجر، الطلبات، التذكير والملخص اليومي، الإجازة'),
+        row('⚙️', 'بيانات المتجر', '/m/shop-info', sub: 'الاسم، التواصل، بيانات البايع، مساعد المتجر، الطلبات، التذكير والملخص اليومي، الإجازة'),
         row('🌐', 'دومين خاص بيك', '/m/shop-domain'),
         row('🚚', 'الشحن', '/m/ship', sub: 'الأسعار، بوصّل بنفسي، شركات الشحن'),
         row('💳', 'الدفع والفروع', '/m/pay-settings'),
-        row('📣', 'قياس الإعلانات', '/m/shop-ads', sub: 'Meta وTikTok وSnapchat وGoogle، والقياس من السيرفر، والإعلانات جابت كام'),
+        row('📣', 'أدوات التتبع', '/m/shop-ads', sub: 'Meta وTikTok وSnapchat وGoogle، والقياس من السيرفر، والإعلانات جابت كام'),
         row('🧑‍💼', 'الموظفين', '/m/team'),
       ]),
     ]);

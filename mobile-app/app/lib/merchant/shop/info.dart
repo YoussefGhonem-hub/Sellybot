@@ -11,7 +11,7 @@ import 'common.dart';
 class InfoScreen extends StatelessWidget {
   const InfoScreen({super.key});
   @override
-  Widget build(BuildContext context) => StateView(fresh: true, title: 'البيانات', builder: (context, st) => _InfoForm(st: st));
+  Widget build(BuildContext context) => StateView(fresh: true, title: 'بيانات المتجر', builder: (context, st) => _InfoForm(st: st));
 }
 
 class _InfoForm extends StatefulWidget {
@@ -88,7 +88,7 @@ class _InfoFormState extends State<_InfoForm> {
     return LeaveGuard(
       dirty: dirty,
       child: SbPage(
-        title: 'البيانات',
+        title: 'بيانات المتجر',
         fab: dirty ? SaveFab(onSave: save) : null,
         body: Items([
           FormCard(
@@ -162,7 +162,7 @@ class _InfoFormState extends State<_InfoForm> {
               Note('البوت مش بيرد على الزباين دلوقتي\nرسايل البوت خلصت. الزبون اللي يكتبله في المتجر هيلاقيه بيقول «مش متاح»، فاقفله لحد ما يرجع يرد.',
                   color: s.warn, icon: '⚠️'),
           ]),
-          FormCard(title: 'الطلبات', children: [
+          FormCard(title: 'إعدادات الطلبات', children: [
             NumField(min, 'أقل قيمة للطلب', suffix: 'ج', helper: 'فاضي = مفيش حد أدنى', onChanged: (_) => mark()),
             NumField(maxQty, 'أقصى كمية من المنتج في الطلب', onChanged: (_) => mark()),
             Column(children: [
