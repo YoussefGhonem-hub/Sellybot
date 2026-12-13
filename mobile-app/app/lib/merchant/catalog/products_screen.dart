@@ -1,4 +1,5 @@
-// Phase 7: «📦 المنتجات», the web's V.products (shop-admin/catalog.js): GET shop.ashx?a=products {q, cat, st, sort, page}, 50 a page.
+// Phase 7: «📦 المنتجات», the web's V.products (shop-admin/catalog.js): GET shop.ashx?a=products {q, cat, st, sort, page}, 10 a page from
+//   the server with page numbers (PageNav; the user, 2026-12-13): big stores reach 20,000 products. A page past the end comes back as the last.
 //   - the filters (FILT), the sorts, the search (name or code), the category (catOpts with «من غير قسم»)
 //   - a card per product (the web's row): picture, name, its categories / sizes / sold / offer, the price, the quantity, «مخفي»
 //   - picking several: prod-bulk {ids, what: show|hide|cat|price|stock} and prod-del {ids} (red, the web's question)
@@ -8,6 +9,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/wa/widgets.dart' show PageNav;
 import '../../ui/kit.dart';
 import 'common.dart';
 
@@ -29,6 +31,13 @@ class _ProductsScreenState extends State<ProductsScreen> {
   Json? L;
   Object? err;
   final picked = <int>{};
+  final scroll = ScrollController();
+
+  @override
+  void dispose() {
+    scroll.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -41,15 +50,18 @@ class _ProductsScreenState extends State<ProductsScreen> {
     load();
   }
 
-  Future<void> load() async {
+  Future<void> load({bool top = false}) async {
     final n = ++seq;
     try {
       final r = asJson(await shopGet('products', {'q': q, 'cat': '$cat', 'st': st, 'sort': sort, 'page': '$page'}));
       if (n != seq || !mounted) return;
       setState(() {
         L = r;
+        page = r.i('page');
         err = null;
       });
+      // a page turned: back to the list's top
+      if (top && scroll.hasClients && scroll.offset > 0) scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
     } catch (e) {
       if (!mounted || n != seq) return;
       if (L == null) {
@@ -282,11 +294,11 @@ class _ProductsScreenState extends State<ProductsScreen> {
   Widget _list() {
     final l = L;
     if (l == null) return err == null ? const Center(child: CircularProgressIndicator()) : ErrorState(message: errText(err!), onRetry: reloadAll);
-    final list = l.ls('list'), total = l.i('total'), size = l.i('size', 50), pages = (total / size).ceil();
+    final list = l.ls('list'), total = l.i('total'), size = l.i('size', 10), pages = (total / size).ceil();
     final any = ShopSt.products > 0 || total > 0;
     return RefreshIndicator(
       onRefresh: reloadAll,
-      child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.fromLTRB(16, 4, 16, 96), children: [
+      child: ListView(controller: scroll, physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.fromLTRB(16, 4, 16, 96), children: [
         if (_goldOn) Padding(padding: const EdgeInsets.only(bottom: 10), child: _goldCard()),
         if (list.isEmpty && any) const EmptyState('مفيش منتجات بالفلتر ده.'),
         if (list.isEmpty && !any)
@@ -297,28 +309,17 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 OutlinedButton(onPressed: () => open('/m/products/excel'), child: const Text('رفع من Excel')),
               ])),
         for (final p in list) Padding(padding: const EdgeInsets.only(bottom: 10), child: _row(p)),
-        if (pages > 1)
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            SmallBtn(
-                'السابق',
-                page > 0
-                    ? () {
-                        page--;
-                        load();
-                      }
-                    : null),
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: Text('${fmt(page + 1)} من ${fmt(pages)}')),
-            SmallBtn(
-                'التالي',
-                page < pages - 1
-                    ? () {
-                        page++;
-                        load();
-                      }
-                    : null),
-          ])
-        else if (total > 0)
-          Center(child: Text(prods(total), style: TextStyle(color: Sb.of(context).muted))),
+        // «‹ 1 2 … ›» and «١–١٠ من ٢٥ منتج» (one page: the count only)
+        PageNav(
+            page: page + 1,
+            pages: pages,
+            total: total,
+            per: size,
+            say: prods,
+            onGo: (k) {
+              page = k - 1;
+              load(top: true);
+            }),
       ]),
     );
   }

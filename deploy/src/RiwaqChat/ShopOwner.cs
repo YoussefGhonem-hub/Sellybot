@@ -183,6 +183,7 @@ namespace RiwaqChat
             return first;
         }
 
+        public const int ProductsPer = 10;
         static Dictionary<string, object> Products(SqlConnection c, Shop sh, HttpRequest req)
         {
             var d = ShopCache.Get(c, sh); var now = DateTime.UtcNow;
@@ -195,8 +196,11 @@ namespace RiwaqChat
             if (cat > 0) { var under = d.Under(cat); l = l.Where(p => p.Cats.Any(under.Contains)); } else if (cat == -1) l = l.Where(p => p.Cats.Count == 0);
             if (st == "hidden") l = l.Where(p => p.Status != "active"); else if (st == "out") l = l.Where(p => p.Status == "active" && !p.Available); else if (st == "low") l = l.Where(p => p.Track && p.Available && p.Total <= 3); else if (st == "nopic") { l = l.Where(p => p.Pics.Count == 0); var first = PicsFirst(d); if (first != null && sort.Length == 0) l = l.OrderByDescending(p => first.Contains(p.Id) && p.Status == "active").ThenByDescending(p => p.Status == "active"); } else if (st == "active") l = l.Where(p => p.Status == "active");
             if (sort == "price") l = l.OrderBy(p => p.Price); else if (sort == "-price") l = l.OrderByDescending(p => p.Price); else if (sort == "sold") l = l.OrderByDescending(p => p.Sold); else if (sort == "stock") l = l.OrderBy(p => p.Total); else if (sort == "name") l = l.OrderBy(p => p.Name);
-            var all = l.ToList();
-            return new Dictionary<string, object> { { "total", all.Count }, { "page", page }, { "size", 50 }, { "list", all.Skip(page * 50).Take(50).Select(p => ProdRow(d, p, now)).ToArray() } };
+            // 10 a page (the user, 2026-12-13); the product pickers with «المزيد» ask for more at once (?per=, up to 50). A page past the end
+            // (the last products of the last page just deleted) moves back to the last page
+            int per; int.TryParse(req.QueryString["per"], out per); per = per <= 0 ? ProductsPer : Math.Min(50, per);
+            var all = l.ToList(); if (page > 0 && page * per >= all.Count) page = Math.Max(0, (all.Count - 1) / per);
+            return new Dictionary<string, object> { { "total", all.Count }, { "page", page }, { "size", per }, { "list", all.Skip(page * per).Take(per).Select(p => ProdRow(d, p, now)).ToArray() } };
         }
         // a category's products in the owner's order, and which are pinned first
         static Dictionary<string, object> CatRows(SqlConnection c, Shop sh, int id)

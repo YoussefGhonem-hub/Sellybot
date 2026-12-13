@@ -366,7 +366,7 @@ class _PickerState extends State<_Picker> {
   Future<void> go({bool more = false}) async {
     final n = ++seq;
     try {
-      final r = asJson(await shopGet('products', {'q': q, 'page': '$page', 'cat': '${widget.cat}'}));
+      final r = asJson(await shopGet('products', {'q': q, 'page': '$page', 'cat': '${widget.cat}', 'per': '50'}));   // the picker keeps 50 a «المزيد»
       if (n != seq || !mounted) return;
       setState(() {
         list = more ? [...?list, ...r.ls('list')] : r.ls('list');

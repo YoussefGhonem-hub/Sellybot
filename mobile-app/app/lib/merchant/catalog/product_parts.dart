@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
 import 'common.dart';
+import 'paged_list.dart';
 
 // ---------------- colours ----------------
 const colors = {
@@ -407,8 +408,9 @@ Future<void> stockLog(BuildContext context, {required int product, required List
               ], gap: 10),
             ),
           if (l.isEmpty) const Hint('لسه مفيش حركة.'),
-          for (final x in l)
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          // 10 a page (the web's «سجل الكمية» pager)
+          if (l.isNotEmpty)
+            PagedList(items: l, say: (n) => '${fmt(n)} حركة', row: (_, x) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${_reasons[x.s('r')] ?? x.s('r')}${x.i('no') > 0 ? ' #${x.i('no')}' : ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -418,7 +420,7 @@ Future<void> stockLog(BuildContext context, {required int product, required List
               Text('${x.i('d') > 0 ? '+' : ''}${x.i('d')}', textDirection: TextDirection.ltr, style: TextStyle(color: x.i('d') < 0 ? s.err : s.ok, fontWeight: FontWeight.w700)),
               const SizedBox(width: 12),
               SizedBox(width: 46, child: Text(fmt(x.i('a')), textAlign: TextAlign.end)),
-            ]),
+            ])),
         ], gap: 10);
       });
   disposeLater(q);

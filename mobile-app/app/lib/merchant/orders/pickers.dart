@@ -42,7 +42,7 @@ class _ProductSheetState extends State<_ProductSheet> {
   Future<void> _load({bool next = false}) async {
     final n = ++seq;
     try {
-      final r = asJson(await Api.I.get('shop.ashx', q: {'a': 'products', 'q': q, 'page': '${next ? page + 1 : 0}', 'cat': '0'}));
+      final r = asJson(await Api.I.get('shop.ashx', q: {'a': 'products', 'q': q, 'page': '${next ? page + 1 : 0}', 'cat': '0', 'per': '50'}));
       if (n != seq || !mounted) return;
       setState(() {
         page = next ? page + 1 : 0;
