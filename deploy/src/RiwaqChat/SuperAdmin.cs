@@ -1084,7 +1084,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                         case "overview": Web.Json(res, 200, Overview(c)); return;
                         case "jobs": Web.Json(res, 200, Jobs.Stats(c)); return;
                         // «📕 ملفات PDF» (PdfKept.cs): the PDFs that didn't go in whole, why, read again on our balance, the file, delete
-                        case "pdf-kept": Web.Json(res, 200, PdfKept.Admin(c, req.QueryString["brief"] == "1")); return;
+                        case "pdf-kept": Web.Json(res, 200, PdfKept.Admin(c, req)); return;
                         case "pdf-file": PdfKept.Serve(c, req, res); return;
                         case "pdf-reread": if (!post) break; PdfKept.Reread(c, b, res); return;
                         case "pdf-delete": if (!post) break; PdfKept.Delete(c, b, res); return;   // «⏱️ الشغل التلقائي» (Jobs.cs)

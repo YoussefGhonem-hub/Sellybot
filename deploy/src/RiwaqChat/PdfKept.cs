@@ -124,21 +124,43 @@ END";
         }
 
         // ---------- the admin: «📕 ملفات PDF» ----------
-        public static Dictionary<string, object> Admin(SqlConnection c, bool brief)
+        // (2026-12-13, the user: every list 10 a page) GET pdf-kept&f=wait|ended|recent&page=&q=: one of the three lists, 10 a page (wait =
+        // the kept files, ended = closed in the last 30 days, recent = every PDF of the last 7 days from the log). The counts of the three
+        // follow the search (the store's name or link, the file's name); «waiting», the bytes and the week's numbers are of everything.
+        static readonly string[] Lists = { "wait", "ended", "recent" };
+        public const int AdminPerPage = 10;
+        public static Dictionary<string, object> Admin(SqlConnection c, bool brief, string f = "wait", string q = "", int page = 1)
         {
             int waiting;
             using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.PdfKept WHERE Status IN ('kept','reading')")) waiting = Convert.ToInt32(cmd.ExecuteScalar());
             var o = new Dictionary<string, object> { { "waiting", waiting } };
             if (brief) return o;
             Trim(c);
-            var items = new List<Dictionary<string, object>>(); long bytes = 0;
-            using (var cmd = Db.Cmd(c, @"SELECT TOP 200 k.*, s.Name AS StoreName, s.Slug AS StoreSlug FROM dbo.PdfKept k LEFT JOIN dbo.Stores s ON s.Id = k.StoreId
-                                         ORDER BY CASE WHEN k.Status IN ('kept','reading') THEN 0 ELSE 1 END, k.Id DESC"))
+            if (!Lists.Contains(f)) f = "wait";
+            q = (q ?? "").Trim(); if (q.Length > 80) q = q.Substring(0, 80);
+            string like = "%" + q.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]") + "%";
+            string search = q.Length == 0 ? "1=1" : "(k.Title LIKE @q OR k.FileName LIKE @q OR s.Name LIKE @q OR s.Slug LIKE @q)";
+            long bytes;
+            using (var cmd = Db.Cmd(c, "SELECT ISNULL(SUM(CAST(Bytes AS BIGINT)), 0) FROM dbo.PdfKept WHERE Status IN ('kept','reading')")) bytes = Convert.ToInt64(cmd.ExecuteScalar());
+            int wait = 0, ended = 0;
+            using (var cmd = Db.Cmd(c, "SELECT ISNULL(SUM(CASE WHEN k.Status IN ('kept','reading') THEN 1 ELSE 0 END), 0), ISNULL(SUM(CASE WHEN k.Status IN ('kept','reading') THEN 0 ELSE 1 END), 0) FROM dbo.PdfKept k LEFT JOIN dbo.Stores s ON s.Id = k.StoreId WHERE " + search, "@q", like))
+            using (var r = cmd.ExecuteReader()) { r.Read(); wait = r.GetInt32(0); ended = r.GetInt32(1); }
+            var log = LogWeek(c, q);
+            var recent = (List<Dictionary<string, object>>)log["recent"];
+            var counts = new Dictionary<string, object> { { "wait", wait }, { "ended", ended }, { "recent", recent.Count } };
+            int total = (int)counts[f], pages = Math.Max(1, (total + AdminPerPage - 1) / AdminPerPage);
+            page = Math.Max(1, Math.Min(page, pages));
+            log["recent"] = f == "recent" ? recent.Skip((page - 1) * AdminPerPage).Take(AdminPerPage).ToList() : new List<Dictionary<string, object>>();
+            var items = new List<Dictionary<string, object>>();
+            if (f != "recent")
+            using (var cmd = Db.Cmd(c, @"SELECT k.*, s.Name AS StoreName, s.Slug AS StoreSlug FROM dbo.PdfKept k LEFT JOIN dbo.Stores s ON s.Id = k.StoreId
+                                         WHERE k.Status " + (f == "wait" ? "IN" : "NOT IN") + " ('kept','reading') AND " + search + @"
+                                         ORDER BY " + (f == "wait" ? "k.Id DESC" : "k.DoneAt DESC, k.Id DESC") + " OFFSET @o ROWS FETCH NEXT @n ROWS ONLY",
+                                         "@q", like, "@o", (page - 1) * AdminPerPage, "@n", AdminPerPage))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
                 {
                     string st = (string)r["Status"]; int id = (int)r["Id"];
-                    if (st == "kept" || st == "reading") bytes += (int)r["Bytes"];
                     var p = PathOf(id);
                     items.Add(new Dictionary<string, object> {
                         { "id", id }, { "storeId", r["StoreId"] }, { "store", r["StoreName"] as string ?? "(متجر اتمسح)" }, { "slug", r["StoreSlug"] as string ?? "" },
@@ -150,12 +172,19 @@ END";
                         { "file", p != null && File.Exists(p) } });
                 }
             o["items"] = items; o["bytes"] = bytes; o["maxBytes"] = MaxBytes; o["keepDays"] = KeepDays;
-            o["log"] = LogWeek(c);
+            o["log"] = log;
+            o["f"] = f; o["q"] = q; o["counts"] = counts; o["page"] = page; o["pages"] = pages; o["total"] = total; o["perPage"] = AdminPerPage;
             return o;
         }
+        public static Dictionary<string, object> Admin(SqlConnection c, HttpRequest req)
+        {
+            int p; if (!int.TryParse(req.QueryString["page"], out p)) p = 1;
+            return Admin(c, req.QueryString["brief"] == "1", req.QueryString["f"], req.QueryString["q"], p);
+        }
 
-        // the last 7 days of App_Data\pdftext.log (every PDF: read by code, or sent to the assistant and why), with the stores' names
-        static Dictionary<string, object> LogWeek(SqlConnection c)
+        // the last 7 days of App_Data\pdftext.log (every PDF: read by code, or sent to the assistant and why), with the stores' names;
+        // «recent» = every one of them, newest first, or the ones whose store's name has q
+        static Dictionary<string, object> LogWeek(SqlConnection c, string q)
         {
             var o = new Dictionary<string, object>(); var lines = new List<string[]>();
             try
@@ -183,12 +212,19 @@ END";
             int code = lines.Count(f => f[f.Length - 1] == "code");
             o["total"] = lines.Count; o["code"] = code; o["ai"] = lines.Count - code;
             o["why"] = lines.Where(f => f[f.Length - 1] != "code").GroupBy(f => Kind(f[f.Length - 1])).ToDictionary(g => g.Key, g => (object)g.Count());
-            var ids = lines.Select(f => { int i; return int.TryParse(f[1], out i) ? i : 0; }).Where(i => i > 0).Distinct().Take(200).ToList();
-            var names = new Dictionary<int, string>();
+            var ids = lines.Select(f => { int i; return int.TryParse(f[1], out i) ? i : 0; }).Where(i => i > 0).Distinct().Take(2000).ToList();
+            var names = new Dictionary<int, string>(); var slugs = new Dictionary<int, string>();
             if (ids.Count > 0)
-                using (var cmd = Db.Cmd(c, "SELECT Id, Name FROM dbo.Stores WHERE Id IN (" + string.Join(",", ids) + ")"))
-                using (var r = cmd.ExecuteReader()) while (r.Read()) names[(int)r[0]] = (string)r[1];
-            o["recent"] = lines.AsEnumerable().Reverse().Take(40).Select(f =>
+                using (var cmd = Db.Cmd(c, "SELECT Id, Name, Slug FROM dbo.Stores WHERE Id IN (" + string.Join(",", ids) + ")"))
+                using (var r = cmd.ExecuteReader()) while (r.Read()) { names[(int)r[0]] = (string)r[1]; slugs[(int)r[0]] = r[2] as string ?? ""; }
+            q = (q ?? "").Trim().ToLowerInvariant();
+            Func<string[], bool> hit = f =>
+            {
+                if (q.Length == 0) return true;
+                int sid; int.TryParse(f[1], out sid); string nm, sl; names.TryGetValue(sid, out nm); slugs.TryGetValue(sid, out sl);
+                return (nm ?? "").ToLowerInvariant().Contains(q) || (sl ?? "").ToLowerInvariant().Contains(q);
+            };
+            o["recent"] = lines.AsEnumerable().Reverse().Where(hit).Select(f =>
             {
                 int sid; int.TryParse(f[1], out sid); string nm; names.TryGetValue(sid, out nm);
                 // 2026-12-05 on: "<at> <store> <source> <pages>p ..."; before it there was no source

@@ -2,10 +2,13 @@
 // didn't is kept on the server 30 days, with why. Here: the last 7 days of PDFs (read by code, or sent to the assistant and why), each
 // kept file with its store, where it was sent and why it didn't go in, and «🔁 اقراه تاني»: by code first, then by the assistant on
 // Sellybot's own balance (never the store's). In full → into the store's data, the owner is told, the file goes.
-//   SbPdf.open(root, H)   H = admin.html's helpers: api, toast, esc, fmt, date, ago, openStore, badge(n), fileUrl(id)
+// (2026-12-13, the user: every list 10 a page) the three lists are tabs, 10 a page from the server (PdfKept.Admin):
+// GET pdf-kept&f=wait|ended|recent&page=&q= (q: the store's name or link, the file's name); the counts follow the search.
+//   SbPdf.open(root, H)   H = admin.html's helpers: api, toast, esc, fmt, date, ago, openStore, badge(n), fileUrl(id), pgHtml
 (function () {
   "use strict";
-  var H, root, data = null, timer = 0;
+  var H, root, data = null, timer = 0, f = "wait", page = 1, q = "", qT = null, seq = 0;
+  var TABS = [["wait", "📌 مستنية"], ["ended", "🗂 اتقفلت آخر 30 يوم"], ["recent", "🧾 كل اللي اترفع آخر 7 أيام"]];
   var SRC = { site: "من الموقع", app: "من الأبلكيشن", whatsapp: "من واتساب Sellybot", admin: "إعادة قراءة من هنا" };
   // why it didn't go in (the owner was told this)
   var CODE = { limit: "رصيد باقة التاجر خلص، فالمساعد ماقراهوش", rate_limited: "التاجر خلّص الـ 10 ملفات PDF بالمساعد بتوع النهارده",
@@ -30,7 +33,8 @@
     '.pd-empty{text-align:center;color:var(--muted);padding:26px 10px}.pd-empty b{display:block;font-size:32px}' +
     '.pd-tbl{width:100%;border-collapse:collapse;font-size:13px}.pd-tbl th,.pd-tbl td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}' +
     '.pd-tbl th{color:var(--muted);font-weight:600}.pd-scroll{overflow-x:auto}' +
-    '.pd-sec{margin:22px 0 4px;font-size:15px}';
+    '.pd-sec{margin:22px 0 4px;font-size:15px}' +
+    '.pd-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}.pd-bar .seg{flex:none;max-width:100%;overflow-x:auto}.pd-bar input{flex:1 1 220px;min-width:0;max-width:420px}';
 
   function e(s) { return H.esc(s); }
   function css() { if (document.getElementById("pdCss")) return; var s = document.createElement("style"); s.id = "pdCss"; s.textContent = CSS; document.head.appendChild(s); }
@@ -38,32 +42,47 @@
   function why(w) { if (!w) return "الكود قراه كله"; var k = w.split(":")[0]; return WHY[k] || w; }
   function result(r) { return r === "code" ? '<span class="pill ok">بالكود</span>' : '<span class="pill warn">للمساعد: ' + e(why(r.replace(/^ai:/, ""))) + "</span>"; }
 
+  // the frame once (the search box keeps its focus while typing), then each answer fills it
+  function shell() {
+    root.innerHTML = '<div id="pdTop"></div><div class="pd-bar"><div class="seg" id="pdSeg"></div><input type="search" id="pdQ" placeholder="🔍 اسم المتجر أو لينكه، أو اسم الملف" aria-label="دوّر في ملفات PDF"></div>' +
+      '<div id="pdList"></div><div class="st-pg" id="pdPg"></div>';
+    root.querySelector("#pdQ").value = q;
+    root.querySelector("#pdSeg").onclick = function (ev) { var b = ev.target.closest("[data-f]"); if (!b) return; f = b.dataset.f; page = 1; load(); };
+    root.querySelector("#pdQ").oninput = function () { var v = this.value; clearTimeout(qT); qT = setTimeout(function () { q = v.trim(); page = 1; load(); }, 350); };
+    root.querySelector("#pdPg").onclick = function (ev) {
+      var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
+      page = +b.dataset.pg; load();
+      var top = root.querySelector(".pd-bar"); if (top.getBoundingClientRect().top < 0) top.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+  }
   function draw() {
-    var d = data, lg = d.log || {}, waiting = d.items.filter(function (i) { return i.status === "kept" || i.status === "reading"; }),
-        ended = d.items.filter(function (i) { return i.status !== "kept" && i.status !== "reading"; });
-    H.badge(waiting.length);
+    var d = data, lg = d.log || {}, items = d.items || [], cn = d.counts || {};
+    if (!root.querySelector("#pdList")) shell();
+    f = d.f || f; page = d.page || 1;
+    H.badge(d.waiting || 0);
     var whyChips = Object.keys(lg.why || {}).map(function (k) { return '<span class="pill">' + e(WHY[k] || k) + " · " + H.fmt(lg.why[k]) + "</span>"; }).join("");
-    root.innerHTML =
+    root.querySelector("#pdTop").innerHTML =
       '<div class="card anim"><div class="pd-sum">' +
         '<div class="pd-n"><b>' + H.fmt(lg.total || 0) + '</b><span>ملف PDF آخر 7 أيام</span></div>' +
         '<div class="pd-n"><b>' + H.fmt(lg.code || 0) + '</b><span>اتقروا بالكود (من غير رصيد)</span></div>' +
         '<div class="pd-n"><b>' + H.fmt(lg.ai || 0) + '</b><span>راحوا للمساعد</span></div>' +
-        '<div class="pd-n"><b>' + H.fmt(waiting.length) + '</b><span>محفوظين هنا (' + mb(d.bytes || 0) + " من " + mb(d.maxBytes) + ")</span></div>" +
+        '<div class="pd-n"><b>' + H.fmt(d.waiting || 0) + '</b><span>محفوظين هنا (' + mb(d.bytes || 0) + " من " + mb(d.maxBytes) + ")</span></div>" +
       "</div>" + (whyChips ? '<div class="pd-why"><span class="hint" style="margin:0">ليه راحوا للمساعد:</span>' + whyChips + "</div>" : "") +
-      '<p class="hint" style="margin:10px 0 0">الملف اللي بيتقري كله مش بيتحفظ. اللي ماتضافش كله بيتحفظ هنا ' + H.fmt(d.keepDays) + " يوم بالكتير، وبيتمسح لوحده لو المساحة عدّت " + mb(d.maxBytes) + ".</p></div>" +
-      '<h3 class="pd-sec">📌 مستنية (' + H.fmt(waiting.length) + ")</h3>" +
-      '<div class="pd-list">' + (waiting.length ? waiting.map(item).join("") : '<div class="card pd-empty" style="grid-column:1/-1"><b>📕</b>مفيش ملفات PDF مستنية. كل اللي اترفع اتقرا كله.</div>') + "</div>" +
-      (ended.length ? '<h3 class="pd-sec">🗂 اتقفلت آخر 30 يوم (' + H.fmt(ended.length) + ")</h3>" + '<div class="card pd-scroll"><table class="pd-tbl"><thead><tr><th>الملف</th><th>المتجر</th><th>كان ليه</th><th>اتقفل إزاي</th><th>إمتى</th></tr></thead><tbody>' +
-        ended.map(function (i) { return "<tr><td>" + e(i.title) + "</td><td>" + store(i) + "</td><td>" + e(CODE[i.code] || i.code) + "</td><td>" + e(SOLVED[i.solvedBy] || i.solvedBy) + (i.tryNote && i.solvedBy !== "owner" ? '<div class="pd-raw" style="direction:rtl">' + e(i.tryNote) + "</div>" : "") + "</td><td>" + e(H.ago(i.doneAt)) + "</td></tr>"; }).join("") +
-        "</tbody></table></div>" : "") +
-      '<h3 class="pd-sec">🧾 آخر ملفات PDF اترفعت (كلها، مش بس اللي فيها مشكلة)</h3>' +
-      ((lg.recent || []).length ? '<div class="card pd-scroll"><table class="pd-tbl"><thead><tr><th>إمتى</th><th>المتجر</th><th>منين</th><th>صفحات</th><th>وقت القراية</th><th>اتقرا إزاي</th></tr></thead><tbody>' +
+      '<p class="hint" style="margin:10px 0 0">الملف اللي بيتقري كله مش بيتحفظ. اللي ماتضافش كله بيتحفظ هنا ' + H.fmt(d.keepDays) + " يوم بالكتير، وبيتمسح لوحده لو المساحة عدّت " + mb(d.maxBytes) + ".</p></div>";
+    root.querySelector("#pdSeg").innerHTML = TABS.map(function (t) { return '<button type="button" data-f="' + t[0] + '"' + (t[0] === f ? ' class="on"' : "") + ">" + t[1] + " (" + H.fmt(cn[t[0]] || 0) + ")</button>"; }).join("");
+    var list = root.querySelector("#pdList"), none = function (ic, t) { return '<div class="card pd-empty" style="margin-top:14px"><b>' + (q ? "🔍" : ic) + "</b>" + (q ? "مفيش ملفات مطابقة للبحث." : t) + "</div>"; };
+    if (f === "wait") list.innerHTML = items.length ? '<div class="pd-list">' + items.map(item).join("") + "</div>" : none("📕", "مفيش ملفات PDF مستنية. كل اللي اترفع اتقرا كله.");
+    else if (f === "ended") list.innerHTML = items.length ? '<div class="card pd-scroll" style="margin-top:14px"><table class="pd-tbl"><thead><tr><th>الملف</th><th>المتجر</th><th>كان ليه</th><th>اتقفل إزاي</th><th>إمتى</th></tr></thead><tbody>' +
+        items.map(function (i) { return "<tr><td>" + e(i.title) + "</td><td>" + store(i) + "</td><td>" + e(CODE[i.code] || i.code) + "</td><td>" + e(SOLVED[i.solvedBy] || i.solvedBy) + (i.tryNote && i.solvedBy !== "owner" ? '<div class="pd-raw" style="direction:rtl">' + e(i.tryNote) + "</div>" : "") + "</td><td>" + e(H.ago(i.doneAt)) + "</td></tr>"; }).join("") +
+        "</tbody></table></div>" : none("🗂", "مفيش ملفات اتقفلت آخر 30 يوم.");
+    else list.innerHTML = (lg.recent || []).length ? '<p class="hint" style="margin:12px 0 0">كل ملفات PDF اللي اترفعت، مش بس اللي فيها مشكلة.</p><div class="card pd-scroll" style="margin-top:8px"><table class="pd-tbl"><thead><tr><th>إمتى</th><th>المتجر</th><th>منين</th><th>صفحات</th><th>وقت القراية</th><th>اتقرا إزاي</th></tr></thead><tbody>' +
         lg.recent.map(function (r) { return "<tr><td>" + e(H.ago(r.at)) + '</td><td><a data-store="' + r.storeId + '" href="#">' + e(r.store || ("#" + r.storeId)) + "</a></td><td>" + e(SRC[r.source] || "—") + "</td><td>" + e(r.pages) + "</td><td>" + H.fmt((+r.ms || 0) / 1000, 1) + " ث</td><td>" + result(r.result) + "</td></tr>"; }).join("") +
-        "</tbody></table></div>" : '<div class="card pd-empty"><b>🧾</b>مفيش ملفات PDF اترفعت آخر 7 أيام.</div>');
-    root.querySelectorAll("[data-act]").forEach(function (b) { b.onclick = function () { act(b, +b.dataset.id, b.dataset.act); }; });
-    root.querySelectorAll("[data-store]").forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); H.openStore(+a.dataset.store); }; });
+        "</tbody></table></div>" : none("🧾", "مفيش ملفات PDF اترفعت آخر 7 أيام.");
+    root.querySelector("#pdPg").innerHTML = H.pgHtml(page, d.pages || 1, d.total || 0, function (k) { return H.fmt(k) + " ملف"; });
+    list.querySelectorAll("[data-act]").forEach(function (b) { b.onclick = function () { act(b, +b.dataset.id, b.dataset.act); }; });
+    list.querySelectorAll("[data-store]").forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); H.openStore(+a.dataset.store); }; });
     clearTimeout(timer);
-    if (waiting.some(function (i) { return i.status === "reading"; })) timer = setTimeout(function () { if (document.body.contains(root) && !root.closest("[hidden]")) load(); }, 8000);
+    if (f === "wait" && items.some(function (i) { return i.status === "reading"; })) timer = setTimeout(function () { if (document.body.contains(root) && !root.closest("[hidden]")) load(); }, 8000);
   }
   function store(i) { return '<a data-store="' + i.storeId + '" href="#">' + e(i.store) + "</a>"; }
 
@@ -99,10 +118,12 @@
 
   function load() {
     if (!data) root.innerHTML = '<div class="card"><div class="skel"></div></div>';
-    return H.api("pdf-kept").then(function (d) { data = d; draw(); }).catch(function (x) { root.innerHTML = '<div class="card"><p class="hint">' + e(x.message) + "</p></div>"; });
+    var my = ++seq;
+    return H.api("pdf-kept", null, "&f=" + f + "&page=" + page + "&q=" + encodeURIComponent(q)).then(function (d) { if (my !== seq) return; data = d; draw(); })
+      .catch(function (x) { if (data && root.querySelector("#pdList")) H.toast(x.message, true); else root.innerHTML = '<div class="card"><p class="hint">' + e(x.message) + "</p></div>"; });
   }
 
   window.SbPdf = {
-    open: function (el, h) { root = el; H = h; css(); data = null; clearTimeout(timer); load(); }
+    open: function (el, h) { root = el; H = h; css(); data = null; f = "wait"; page = 1; q = ""; clearTimeout(timer); load(); }
   };
 })();
