@@ -515,7 +515,14 @@ namespace RiwaqChat
                             "@l", limit.HasValue ? (object)Math.Max(0, limit.Value) : null, "@st", status, "@id", id.Value))
                             cmd.ExecuteNonQuery();
                     }
-                    var stores = Db.AllStores(c).Select(s =>
+                    // 10 a page from the server (the user's rule for admin lists, 2026-12-13): ?page=&q= on every call, the save too;
+                    // q = the store's name, link or the owner's email. The month's use is read for the page's stores only.
+                    string q = AdminPage.Q(req).ToLowerInvariant();
+                    var all = Db.AllStores(c);
+                    var found = all.Where(s => q.Length == 0 || (s.Name ?? "").ToLowerInvariant().Contains(q) || (s.Slug ?? "").ToLowerInvariant().Contains(q)
+                        || (s.OwnerEmail ?? "").ToLowerInvariant().Contains(q)).ToList();
+                    int pages, page = AdminPage.Fit(AdminPage.Num(req), found.Count, out pages);
+                    var stores = AdminPage.Slice(found, page).Select(s =>
                     {
                         var u = Db.Usage(c, s.Id, Db.Month);
                         return new Dictionary<string, object>
@@ -525,7 +532,9 @@ namespace RiwaqChat
                             { "created", s.CreatedAt.ToString("yyyy-MM-dd") },
                         };
                     }).ToList();
-                    Web.Json(res, 200, new Dictionary<string, object> { { "month", Db.Month }, { "stores", stores } });
+                    var ans = new Dictionary<string, object> { { "month", Db.Month }, { "stores", stores }, { "all", all.Count }, { "q", q } };
+                    AdminPage.Put(ans, "", page, pages, found.Count);
+                    Web.Json(res, 200, ans);
                 }
             }
             catch (BadRequestException ex) { Web.Error(res, 400, "bad_request", ex.Message); }

@@ -1088,15 +1088,15 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                         case "pdf-file": PdfKept.Serve(c, req, res); return;
                         case "pdf-reread": if (!post) break; PdfKept.Reread(c, b, res); return;
                         case "pdf-delete": if (!post) break; PdfKept.Delete(c, b, res); return;   // «⏱️ الشغل التلقائي» (Jobs.cs)
-                        case "money": Web.Json(res, 200, Finance.Report(c)); return;   // «💰 المكسب والتكلفة» (Finance.cs)
-                        case "money-settings": if (!post) break; Finance.Save(c, b, res); return;
+                        case "money": Web.Json(res, 200, Finance.Report(c, AdminPage.Num(req), req.QueryString["f"], req.QueryString["q"])); return;   // «💰 المكسب والتكلفة» (Finance.cs)
+                        case "money-settings": if (!post) break; Finance.Save(c, b, res, AdminPage.Num(req), req.QueryString["f"], req.QueryString["q"]); return;
                         case "plans": Web.Json(res, 200, new Dictionary<string, object> { { "plans", Billing.Plans(c, true).Select(p => Billing.PlanJson(c, p, true)).ToList() }, { "usdRate", Billing.UsdRate(c) } }); return;
                         case "plan-save": if (!post) break; PlanSave(c, b, res); return;
                         case "plan-delete": if (!post) break; PlanDelete(c, b, res); return;
                         case "coupons": Web.Json(res, 200, PlanCoupons.List(c)); return;                      // «🏷️ كوبونات الخصم» (PlanCoupons.cs)
                         case "coupon-make": if (!post) break; PlanCoupons.Make(c, b, res); return;
                         case "coupon-active": if (!post) break; PlanCoupons.SetActive(c, b, res); return;
-                        case "app-gift": if (post) AppGift.Save(c, b, res); else Web.Json(res, 200, AppGift.Admin(c)); return;   // «🎁 كود هدية الأبلكيشن» (AppGift.cs)
+                        case "app-gift": if (post) AppGift.Save(c, b, res, AdminPage.Num(req), AdminPage.Q(req)); else Web.Json(res, 200, AppGift.Admin(c, AdminPage.Num(req), AdminPage.Q(req))); return;   // «🎁 كود هدية الأبلكيشن» (AppGift.cs)
                         case "stores": Web.Json(res, 200, Stores(c)); return;
                         case "store": StoreDetail(c, req, res); return;
                         case "shopify-app-save": if (!post) break; ShopifyApp.AdminSave(c, b, res, WaAccount.Origin(req)); return;   // «أبلكيشن شوبي فاي من حسابنا» (ShopifyApp.cs)
@@ -1122,8 +1122,8 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                             Web.Json(res, 200, tj); return;
                         }
                         case "subscription-delete": if (!post) break; SubscriptionDelete(c, b, res); return;
-                        case "subscriptions": Web.Json(res, 200, Subscriptions(c)); return;
-                        case "requests": { int rid; Web.Json(res, 200, Requests(c, req.QueryString["status"], req.QueryString["q"], int.TryParse(req.QueryString["id"], out rid) ? rid : (int?)null)); return; }
+                        case "subscriptions": Web.Json(res, 200, Subscriptions(c, req.QueryString["q"], req.QueryString["f"], AdminPage.Num(req))); return;
+                        case "requests": { int rid; Web.Json(res, 200, Requests(c, req.QueryString["status"], req.QueryString["q"], int.TryParse(req.QueryString["id"], out rid) ? rid : (int?)null, req.QueryString["f"], AdminPage.Num(req))); return; }
                         // the owner hears of the decision on WhatsApp and in the phone app (PlanTell, from RequestDecide's answer)
                         case "request-approve": if (!post) break; RequestDecide(c, b, res, true); return;
                         case "request-reject": if (!post) break; RequestDecide(c, b, res, false); return;
@@ -1687,26 +1687,80 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
         }
 
         // ---------- plan requests from store owners ----------
-        // q: search by the reference number (any part of it, typed any way) across every status; also matches the "transferred from" number
-        static Dictionary<string, object> Requests(SqlConnection c, string status, string q = null, int? id = null)
+        // q: search by the reference number (any part of it, typed any way) or the store's name / link, across every status; also
+        // matches the "transferred from" number.
+        // 10 a page from the server (the user's rule for admin lists, 2026-12-13): f = the type the admin thinks in (RqGroups: renew,
+        // new, wa, shop, topup, change; all), page; the counts per type follow the status and the search, not the type.
+        static readonly string[] RqGroups = { "all", "renew", "new", "wa", "shop", "topup", "change" };
+        static bool RqIn(string g, string what, string kind, bool wa)
+        {
+            switch (g)
+            {
+                case "renew": return what == "renew";
+                case "new": return what == "new";
+                case "wa": return what == "wa-new" || what == "wa-renew" || what == "wa-add" || wa;
+                case "shop": return kind == "shop";
+                case "topup": return what == "topup";
+                case "change": return what == "upgrade" || what == "downgrade";
+                default: return true;
+            }
+        }
+        static Dictionary<string, object> Requests(SqlConnection c, string status, string q = null, int? id = null, string f = null, int page = 1)
         {
             string where = status == "pending" || status == "approved" || status == "rejected" || status == "cancelled" ? "WHERE r.Status = @st" : "";
-            string raw = (q ?? "").Trim(), norm = Billing.NormRef(raw);
-            if (raw.Length > 0) where = "WHERE (r.RefNo LIKE @q OR r.PaymentRef LIKE @q2)";
+            string raw = AdminPage.Cut(q), norm = Billing.NormRef(raw);
+            if (raw.Length > 0) where = "WHERE (r.RefNo LIKE @q OR r.PaymentRef LIKE @q2 OR s.Name LIKE @q2 OR s.Slug LIKE @q2)";
             if (id.HasValue) where = "WHERE r.Id = @id";   // one request, however old (the admin app opens a request by its number)
-            var list = new List<Dictionary<string, object>>();
-            using (var cmd = Db.Cmd(c, @"SELECT TOP 300 r.*, s.Name AS StoreName, s.Slug, s.OwnerEmail, s.PlanName AS CurPlan, s.PlanEndsAt AS CurEnds
-                                         FROM dbo.PlanRequests r JOIN dbo.Stores s ON s.Id = r.StoreId " + where +
-                                       " ORDER BY CASE r.Status WHEN 'pending' THEN 0 ELSE 1 END, r.CreatedAt DESC", "@st", status ?? "",
-                                       "@q", norm.Length > 0 ? "%" + norm + "%" : "", "@q2", "%" + raw.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]") + "%", "@id", id ?? 0))
+            var args = new object[] { "@st", status ?? "", "@q", norm.Length > 0 ? "%" + norm + "%" : "", "@q2", AdminPage.Like(raw), "@id", id ?? 0 };
+            if (Array.IndexOf(RqGroups, f) < 0) f = "all";
+
+            // every request of this status and search, light: its type (kept from when it was sent; older ones worked out from
+            // kind/change), for the counts per type and the page
+            var light = new List<Tuple<int, string, string, bool>>();
+            var plansCache = new Dictionary<int, PlanInfo>(); var storesCache = new Dictionary<int, StoreInfo>();
+            using (var cmd = Db.Cmd(c, @"SELECT r.Id, r.Kind, r.What, r.WaAddon, r.Status, r.StoreId, r.PlanId FROM dbo.PlanRequests r JOIN dbo.Stores s ON s.Id = r.StoreId " + where +
+                                       " ORDER BY CASE r.Status WHEN 'pending' THEN 0 ELSE 1 END, r.CreatedAt DESC, r.Id DESC", args))
             using (var r = cmd.ExecuteReader())
-                while (r.Read())
+            {
+                var rows = new List<object[]>();
+                while (r.Read()) { var v = new object[7]; r.GetValues(v); rows.Add(v); }
+                r.Close();
+                foreach (var v in rows)
                 {
-                    var d = Billing.RequestJson(r);
-                    d["store"] = r["StoreName"]; d["slug"] = r["Slug"]; d["email"] = r["OwnerEmail"];
-                    d["currentPlan"] = r["CurPlan"] as string ?? ""; d["currentEnds"] = Billing.Iso(r["CurEnds"]);
-                    list.Add(d);
+                    string kind = v[1] as string ?? "plan", what = v[2] as string ?? "";
+                    if (what.Length == 0)
+                    {
+                        string change = null;
+                        if (kind == "plan" && (v[4] as string) == "pending" && v[6] is int)
+                        {
+                            int sid = (int)v[5], pid = (int)v[6]; StoreInfo st; PlanInfo pl;
+                            if (!storesCache.TryGetValue(sid, out st)) storesCache[sid] = st = Db.StoreById(c, sid);
+                            if (!plansCache.TryGetValue(pid, out pl)) plansCache[pid] = pl = Billing.Plan(c, pid);
+                            if (st != null && pl != null) change = Billing.ChangeFor(c, st, pl).Kind;
+                        }
+                        what = kind == "plan" ? change ?? "new" : kind == "wa" ? "wa-new" : kind;
+                    }
+                    light.Add(Tuple.Create((int)v[0], what, kind, v[3] is bool && (bool)v[3]));
                 }
+            }
+            var counts = RqGroups.ToDictionary(g => g, g => (object)light.Count(x => RqIn(g, x.Item2, x.Item3, x.Item4)));
+            var inGroup = light.Where(x => RqIn(f, x.Item2, x.Item3, x.Item4)).ToList();
+            int pages; page = AdminPage.Fit(page, inGroup.Count, out pages);
+            var ids = id.HasValue ? inGroup.Select(x => x.Item1).ToList() : AdminPage.Slice(inGroup, page).Select(x => x.Item1).ToList();
+
+            var list = new List<Dictionary<string, object>>();
+            if (ids.Count > 0)
+                using (var cmd = Db.Cmd(c, @"SELECT r.*, s.Name AS StoreName, s.Slug, s.OwnerEmail, s.PlanName AS CurPlan, s.PlanEndsAt AS CurEnds
+                                             FROM dbo.PlanRequests r JOIN dbo.Stores s ON s.Id = r.StoreId WHERE r.Id IN (" + string.Join(",", ids) + ")"))
+                using (var r = cmd.ExecuteReader())
+                    while (r.Read())
+                    {
+                        var d = Billing.RequestJson(r);
+                        d["store"] = r["StoreName"]; d["slug"] = r["Slug"]; d["email"] = r["OwnerEmail"];
+                        d["currentPlan"] = r["CurPlan"] as string ?? ""; d["currentEnds"] = Billing.Iso(r["CurEnds"]);
+                        list.Add(d);
+                    }
+            list = list.OrderBy(d => ids.IndexOf(Convert.ToInt32(d["id"]))).ToList();   // the page in the list's order
             // pending plan requests: what approving would do now (new / renew / downgrade later / a full period of a pricier plan)
             foreach (var d in list.Where(x => (string)x["status"] == "pending" && (string)x["kind"] == "plan"))
             {
@@ -1736,7 +1790,9 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                 d["now"] = StoreNow(c, st);
                 d["outcome"] = Outcome(c, st, d);
             }
-            return new Dictionary<string, object> { { "requests", list }, { "pending", pending } };
+            var res = new Dictionary<string, object> { { "requests", list }, { "pending", pending }, { "f", f }, { "counts", counts } };
+            AdminPage.Put(res, "", page, pages, inGroup.Count);
+            return res;
         }
 
         // Where a store stands right now: its plan, the WhatsApp service, and this month's use (for the request cards)
@@ -1927,13 +1983,32 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             Web.Json(res, 200, new { ok = true });
         }
 
-        static Dictionary<string, object> Subscriptions(SqlConnection c)
+        // «🧾 الاشتراكات»: 10 a page from the server (the user's rule for admin lists, 2026-12-13). q = the store's name / link or the
+        // plan, f = a month ("2026-11", "" = every month); the KPIs (paid, how many, discounts) count everything the search and
+        // month find, not one page; months = every month that has a payment, for the month picker.
+        static Dictionary<string, object> Subscriptions(SqlConnection c, string q, string month, int page)
         {
+            q = AdminPage.Cut(q); month = (month ?? "").Trim();
+            if (!System.Text.RegularExpressions.Regex.IsMatch(month, @"^\d{4}-\d{2}$")) month = "";
+            string where = " FROM dbo.Subscriptions x JOIN dbo.Stores s ON s.Id = x.StoreId WHERE (@q = '' OR s.Name LIKE @l OR s.Slug LIKE @l OR x.PlanName LIKE @l)" +
+                           " AND (@m = '' OR CONVERT(CHAR(7), x.CreatedAt, 126) = @m)";
+            var args = new object[] { "@q", q, "@l", AdminPage.Like(q), "@m", month };
+            int total; decimal paid, disc;
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*), ISNULL(SUM(x.PaidEgp), 0), ISNULL(SUM(x.DiscountEgp), 0)" + where, args))
+            using (var r = cmd.ExecuteReader()) { r.Read(); total = r.GetInt32(0); paid = Convert.ToDecimal(r[1]); disc = Convert.ToDecimal(r[2]); }
+            int pages; page = AdminPage.Fit(page, total, out pages);
             var list = new List<Dictionary<string, object>>();
-            using (var cmd = Db.Cmd(c, "SELECT TOP 500 x.*, s.Name AS StoreName, s.Slug FROM dbo.Subscriptions x JOIN dbo.Stores s ON s.Id = x.StoreId ORDER BY x.CreatedAt DESC"))
+            using (var cmd = Db.Cmd(c, "SELECT x.*, s.Name AS StoreName, s.Slug" + where + " ORDER BY x.CreatedAt DESC, x.Id DESC OFFSET @o ROWS FETCH NEXT @n ROWS ONLY",
+                args.Concat(new object[] { "@o", (page - 1) * AdminPage.Per, "@n", AdminPage.Per }).ToArray()))
             using (var r = cmd.ExecuteReader())
                 while (r.Read()) { var d = SubRow(r); d["store"] = r["StoreName"]; d["slug"] = r["Slug"]; list.Add(d); }
-            return new Dictionary<string, object> { { "subscriptions", list } };
+            var months = new List<string>();
+            using (var cmd = Db.Cmd(c, "SELECT DISTINCT CONVERT(CHAR(7), CreatedAt, 126) AS M FROM dbo.Subscriptions ORDER BY M DESC"))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) months.Add((string)r[0]);
+            var res = new Dictionary<string, object> { { "subscriptions", list }, { "q", q }, { "f", month }, { "months", months },
+                { "sum", new Dictionary<string, object> { { "paid", paid }, { "count", total }, { "discount", disc } } } };
+            AdminPage.Put(res, "", page, pages, total);
+            return res;
         }
 
         // ---------- support tickets ----------

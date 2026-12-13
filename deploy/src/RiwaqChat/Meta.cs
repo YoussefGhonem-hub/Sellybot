@@ -1743,8 +1743,16 @@ ELSE
             var site = Db.StoreBySlug(c, SiteBot.Slug);   // Sellybot's own Page / account, linked from here
             var links = new List<Dictionary<string, object>>();
             string sharedApp = MetaApp.AppId(c) ?? "";
-            using (var cmd = Db.Cmd(c, @"SELECT TOP 300 l.Channel, l.AccountId, l.Name, l.Enabled, l.Subscribed, l.Status, l.LastAt, l.CreatedAt, l.AppId, s.Slug, s.Name AS StoreName
-                FROM dbo.MetaLinks l JOIN dbo.Stores s ON s.Id = l.StoreId ORDER BY l.CreatedAt DESC"))
+            // «الصفحات والحسابات المربوطة»: 10 a page from the server (2026-12-13), its own page and search (?lpage=&lq=: page/f/q are the
+            // asks'): the store's name / link, the Page's or account's name, or its id
+            string lq = AdminPage.Q(req, "lq");
+            string lFrom = " FROM dbo.MetaLinks l JOIN dbo.Stores s ON s.Id = l.StoreId WHERE (@q = '' OR s.Name LIKE @l OR s.Slug LIKE @l OR l.Name LIKE @l OR l.AccountId LIKE @l)";
+            int lTotal, lAll, lPages, lPage;
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*)" + lFrom, "@q", lq, "@l", AdminPage.Like(lq))) lTotal = (int)cmd.ExecuteScalar();
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.MetaLinks")) lAll = (int)cmd.ExecuteScalar();
+            lPage = AdminPage.Fit(AdminPage.Num(req, "lpage"), lTotal, out lPages);
+            using (var cmd = Db.Cmd(c, @"SELECT l.Channel, l.AccountId, l.Name, l.Enabled, l.Subscribed, l.Status, l.LastAt, l.CreatedAt, l.AppId, s.Slug, s.Name AS StoreName" + lFrom +
+                " ORDER BY l.CreatedAt DESC, l.StoreId DESC, l.Channel OFFSET @o ROWS FETCH NEXT @n ROWS ONLY", "@q", lq, "@l", AdminPage.Like(lq), "@o", (lPage - 1) * AdminPage.Per, "@n", AdminPage.Per))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
                 {
@@ -1760,7 +1768,8 @@ ELSE
                 { "verifyToken", MetaApp.VerifyToken(c, true) }, { "hookUrl", MetaApp.HookUrl(req) }, { "redirectUri", MetaApp.RedirectUri(req) },
                 { "testers", MetaApp.Testers(c) },
                 { "version", MetaApp.Version }, { "links", links }, { "site", site != null ? MetaHandler.State(c, site) : null },
-                { "agentName", MetaEasy.AgentName(c) }, { "agentUrl", MetaEasy.AgentUrl(c) }, { "easyOpen", MetaEasy.Open(c) } };
+                { "agentName", MetaEasy.AgentName(c) }, { "agentUrl", MetaEasy.AgentUrl(c) }, { "easyOpen", MetaEasy.Open(c) }, { "linksAll", lAll } };
+            AdminPage.Put(st, "links", lPage, lPages, lTotal);
             foreach (var kv in asks) st[kv.Key] = kv.Value;
             return st;
         }

@@ -1955,11 +1955,17 @@ ELSE
             using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.WaUnlinks")) d["unlinks"] = (int)cmd.ExecuteScalar();   // «📜 سجل الفك»'s tab
             if (token == null) return d;
             if (!bridge) d["webhookUrl"] = WaAccount.PlatformHookUrl(req, c);
-            // tickets from owners who found no free number (for their main number, or an extra one)
-            using (var cmd = Db.Cmd(c, @"SELECT t.Id, t.StoreId, s.Name, t.CreatedAt, t.Subject FROM dbo.Tickets t JOIN dbo.Stores s ON s.Id=t.StoreId
+            // tickets from owners who found no free number (for their main number, or an extra one): 10 a page from the server (the
+            // user's rule for admin lists, 2026-12-13), its own page (?wpage=: page/f/q are the numbers')
+            string wFrom = @" FROM dbo.Tickets t JOIN dbo.Stores s ON s.Id=t.StoreId
                 WHERE t.Status<>'closed' AND ((t.Subject=@sub AND s.WaInstance IS NULL)
-                  OR (t.Subject=@sub2 AND EXISTS (SELECT 1 FROM dbo.WaLines l WHERE l.StoreId = s.Id AND l.Instance IS NULL))) ORDER BY t.Id",
-                "@sub", WaAccount.AskSubject, "@sub2", WaLines.AskSubject))
+                  OR (t.Subject=@sub2 AND EXISTS (SELECT 1 FROM dbo.WaLines l WHERE l.StoreId = s.Id AND l.Instance IS NULL)))";
+            int wTotal, wPages, wPage;
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*)" + wFrom, "@sub", WaAccount.AskSubject, "@sub2", WaLines.AskSubject)) wTotal = (int)cmd.ExecuteScalar();
+            wPage = AdminPage.Fit(QInt(req, "wpage", 1), wTotal, out wPages);
+            AdminPage.Put(d, "waiting", wPage, wPages, wTotal);
+            using (var cmd = Db.Cmd(c, "SELECT t.Id, t.StoreId, s.Name, t.CreatedAt, t.Subject" + wFrom + " ORDER BY t.Id OFFSET @o ROWS FETCH NEXT @n ROWS ONLY",
+                "@sub", WaAccount.AskSubject, "@sub2", WaLines.AskSubject, "@o", (wPage - 1) * AdminPage.Per, "@n", AdminPage.Per))
             using (var r = cmd.ExecuteReader())
             {
                 var waiting = new List<Dictionary<string, object>>();

@@ -200,13 +200,19 @@ namespace RiwaqChat
             using (var r = cmd.ExecuteReader()) return r.Read() ? new[] { r.GetInt32(0), r.GetInt32(1), r.GetInt32(2) } : new[] { 0, 0, 0 };
         }
 
-        public static Dictionary<string, object> Admin(SqlConnection c)
+        // the codes made: 10 a page from the server (the user's rule for admin lists, 2026-12-13), q = the code or the store's name / link
+        public static Dictionary<string, object> Admin(SqlConnection c, int page = 1, string q = "")
         {
             var n = Counts(c); int made = n[0], used = n[1], waiting = n[2];
             var list = new List<Dictionary<string, object>>();
-            using (var cmd = Db.Cmd(c, @"SELECT TOP 30 k.Code, k.AmountEgp, k.SourceInfo, k.CreatedAt, k.Until, s.Name, s.Slug,
-                (SELECT TOP 1 q.Status FROM dbo.PlanRequests q WHERE q.CouponId=k.Id AND q.Status IN ('pending','approved') ORDER BY q.Id DESC) AS St
-                FROM dbo.PlanCoupons k LEFT JOIN dbo.Stores s ON s.Id = k.StoreId WHERE k.Source=@src ORDER BY k.Id DESC", "@src", Source))
+            q = AdminPage.Cut(q);
+            string from = " FROM dbo.PlanCoupons k LEFT JOIN dbo.Stores s ON s.Id = k.StoreId WHERE k.Source=@src AND (@q = '' OR k.Code LIKE @l OR s.Name LIKE @l OR s.Slug LIKE @l)";
+            int total, pages;
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*)" + from, "@src", Source, "@q", q, "@l", AdminPage.Like(q))) total = (int)cmd.ExecuteScalar();
+            page = AdminPage.Fit(page, total, out pages);
+            using (var cmd = Db.Cmd(c, @"SELECT k.Code, k.AmountEgp, k.SourceInfo, k.CreatedAt, k.Until, s.Name, s.Slug,
+                (SELECT TOP 1 q.Status FROM dbo.PlanRequests q WHERE q.CouponId=k.Id AND q.Status IN ('pending','approved') ORDER BY q.Id DESC) AS St" + from +
+                " ORDER BY k.Id DESC OFFSET @o ROWS FETCH NEXT @n ROWS ONLY", "@src", Source, "@q", q, "@l", AdminPage.Like(q), "@o", (page - 1) * AdminPage.Per, "@n", AdminPage.Per))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
                 {
@@ -217,11 +223,13 @@ namespace RiwaqChat
                         { "until", until.HasValue ? until.Value.ToString("o") : "" }, { "store", r["Name"] as string ?? "" }, { "slug", r["Slug"] as string ?? "" },
                         { "state", st == "approved" ? "used" : st == "pending" ? "waiting" : until.HasValue && until.Value <= DateTime.UtcNow ? "expired" : "open" } });
                 }
-            return new Dictionary<string, object> {
-                { "on", On(c) }, { "amount", Amount(c) }, { "days", Days(c) }, { "made", made }, { "used", used }, { "waiting", waiting }, { "list", list } };
+            var d = new Dictionary<string, object> {
+                { "on", On(c) }, { "amount", Amount(c) }, { "days", Days(c) }, { "made", made }, { "used", used }, { "waiting", waiting }, { "list", list }, { "q", q } };
+            AdminPage.Put(d, "", page, pages, total);
+            return d;
         }
 
-        public static void Save(SqlConnection c, Dictionary<string, object> b, HttpResponse res)
+        public static void Save(SqlConnection c, Dictionary<string, object> b, HttpResponse res, int page = 1, string q = "")
         {
             decimal amount;
             var typed = (Web.Str(b, "amount", 20) ?? "").Trim();
@@ -234,7 +242,7 @@ namespace RiwaqChat
             Billing.Set(c, "AppGiftEgp", Math.Round(amount, 2).ToString(CultureInfo.InvariantCulture));
             Billing.Set(c, "AppGiftDays", days.ToString(CultureInfo.InvariantCulture));
             SiteBot.Ensure(c);   // what سيلّي says about the gift follows it («الأسعار دلوقتي», {{app_gift}})
-            Web.Json(res, 200, Admin(c));
+            Web.Json(res, 200, Admin(c, page, q));
         }
     }
 }

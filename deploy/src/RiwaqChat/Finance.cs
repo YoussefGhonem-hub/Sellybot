@@ -32,7 +32,7 @@ namespace RiwaqChat
             public decimal WaMonth;         // what its WhatsApp numbers pay a month
         }
 
-        public static Dictionary<string, object> Report(SqlConnection c)
+        public static Dictionary<string, object> Report(SqlConnection c, int page = 1, string sort = "cost", string q = "")
         {
             var now = DateTime.UtcNow; var rate = Billing.UsdRate(c);
             var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -180,6 +180,19 @@ namespace RiwaqChat
                     { "margin", x.Own ? (decimal?)null : R(pays - proj - (x.WaLinked && (x.Wa || x.Active && x.PlanId.HasValue && plans.ContainsKey(x.PlanId.Value) && plans[x.PlanId.Value].IncludesWa) ? waCost * Math.Max(1, x.Lines) : 0)) },
                     { "usePct", lim > 0 ? Math.Round(x.Units * 100.0 / lim, 1) : (double?)null }, { "paidMonth", R(x.PaidMonth) } };
             }).OrderByDescending(d => (decimal)d["cost"]).ToList();
+            // the page's «🔥 قربوا يخلّصوا» and «⚠️ بيكلّفوك أكتر» look at every store; the table is 10 a page from the server (the user's
+            // rule for admin lists, 2026-12-13): sort = cost | margin (the lowest first) | use (the fullest first), q = the name or link
+            Func<Dictionary<string, object>, string> nm = d => (string)d["name"];
+            Func<Dictionary<string, object>, bool> planned = d => !string.IsNullOrEmpty(d["plan"] as string);
+            var hot = storeRows.Where(d => planned(d) && d["usePct"] is double && (double)d["usePct"] >= 80).ToList();
+            var lose = storeRows.Where(d => d["margin"] is decimal && (decimal)d["margin"] < 0 && (planned(d) || (bool)d["wa"])).ToList();
+            if (sort != "margin" && sort != "use") sort = "cost";
+            q = AdminPage.Cut(q).ToLowerInvariant();
+            var shown = storeRows.Where(d => q.Length == 0 || nm(d).ToLowerInvariant().Contains(q) || ((string)d["slug"]).ToLowerInvariant().Contains(q));
+            shown = sort == "margin" ? shown.OrderBy(d => d["margin"] is decimal ? (decimal)d["margin"] : decimal.MaxValue)
+                  : sort == "use" ? shown.OrderByDescending(d => d["usePct"] is double ? (double)d["usePct"] : -1) : shown;
+            var shownList = shown.ToList();
+            int sPages; page = AdminPage.Fit(page, shownList.Count, out sPages);
 
             // ---------- the last 6 months ----------
             var months = Enumerable.Range(0, 6).Select(i => monthStart.AddMonths(-5 + i).ToString("yyyy-MM")).ToList();
@@ -239,7 +252,11 @@ namespace RiwaqChat
                     { "perDay", R(perDay, 4) }, { "burn7", R(burn7, 4) }, { "burn30", R(burn30, 4) }, { "remaining", remaining.HasValue ? R(remaining.Value, 2) : (decimal?)null },
                     { "runway", remaining.HasValue && perDay > 0 ? Math.Round((double)(remaining.Value / perDay), 1) : (double?)null },
                     { "next30", R(next30, 2) }, { "next30Buf", R(next30Buf, 2) }, { "worst", R(worstUsd, 2) }, { "suggest", suggest } } },
-                { "plans", planRows }, { "stores", storeRows }, { "history", months.Select(m => hist[m]).ToList() },
+                { "plans", planRows }, { "stores", AdminPage.Slice(shownList, page) }, { "storesPage", page }, { "storesPages", sPages }, { "storesTotal", shownList.Count },
+                { "storesAll", storeRows.Count }, { "storesF", sort }, { "storesQ", q },
+                { "hot", new Dictionary<string, object> { { "n", hot.Count }, { "names", hot.Take(3).Select(nm).ToList() } } },
+                { "lose", new Dictionary<string, object> { { "n", lose.Count }, { "names", lose.Take(3).Select(nm).ToList() } } },
+                { "history", months.Select(m => hist[m]).ToList() },
                 { "trial", new Dictionary<string, object> { { "live", rows.Count(x => x.TrialLive) }, { "cost", R(Billing.UsdForUnits(trialRows.Sum(x => x.Units)) * rate) },
                     { "avgMsgs", trialRows.Count > 0 ? (int)trialRows.Average(x => x.Msgs) : 0 }, { "signups90", stores90.Count }, { "converted90", converted90 } } },
                 { "renewals", new Dictionary<string, object> {
@@ -256,8 +273,9 @@ namespace RiwaqChat
             using (var cmd = Db.Cmd(c, "SELECT ISNULL(SUM(" + W("u") + "),0) FROM dbo.UsageMonthly u")) return Convert.ToInt64(cmd.ExecuteScalar()) + Council.Units(c);
         }
 
-        // POST money-settings: the Claude credit now ("" = forget it), the spare %, a WhatsApp number's monthly cost, fixed costs
-        public static void Save(SqlConnection c, Dictionary<string, object> b, HttpResponse res)
+        // POST money-settings: the Claude credit now ("" = forget it), the spare %, a WhatsApp number's monthly cost, fixed costs.
+        // It answers with the report on the stores' page, sort and search the page sent (?page=&f=&q=), so the list stays where it was.
+        public static void Save(SqlConnection c, Dictionary<string, object> b, HttpResponse res, int page = 1, string sort = "cost", string q = "")
         {
             Func<string, decimal, decimal, decimal?> num = (key, min, max) =>
             {
@@ -279,7 +297,7 @@ namespace RiwaqChat
             var buf = num("bufferPct", 0, 300); if (buf.HasValue) Billing.Set(c, "FinBufferPct", buf.Value.ToString(CultureInfo.InvariantCulture));
             var wa = num("waCostEgp", 0, 100000); if (wa.HasValue) Billing.Set(c, "FinWaCostEgp", wa.Value.ToString(CultureInfo.InvariantCulture));
             var fx = num("fixedEgp", 0, 100000000); if (fx.HasValue) Billing.Set(c, "FinFixedEgp", fx.Value.ToString(CultureInfo.InvariantCulture));
-            Web.Json(res, 200, Report(c));
+            Web.Json(res, 200, Report(c, page, sort, q));
         }
     }
 }

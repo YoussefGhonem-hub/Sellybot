@@ -848,7 +848,7 @@ namespace RiwaqChat
             {
                 using (var c = Db.Open())
                     if (!MetaAdminHandler.SignedIn(ctx, c)) { Web.Error(res, 401, "not_logged_in"); return; }
-                if (req.HttpMethod == "GET") { Web.Json(res, 200, await State()); return; }
+                if (req.HttpMethod == "GET") { Web.Json(res, 200, await State(req)); return; }
                 if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }
                 string action = (req.QueryString["action"] ?? "").ToLowerInvariant();
                 var b = Web.Body(req, 2000);
@@ -859,7 +859,7 @@ namespace RiwaqChat
                     if (oldToken != null) try { await Tg.Call(oldToken, "deleteWebhook"); } catch (TgException) { }
                     using (var c = Db.Open())
                         foreach (var k in new[] { "TgManagerToken", "TgManagerId", "TgManagerUser", "TgManagerName", "TgManagerSecret", "TgManagerManage" }) Billing.Set(c, k, "");
-                    Web.Json(res, 200, await State());
+                    Web.Json(res, 200, await State(req));
                     return;
                 }
                 if (action != "manager") { Web.Error(res, 400, "bad_request"); return; }
@@ -893,13 +893,15 @@ namespace RiwaqChat
                     Billing.Set(c, "TgManagerSecret", secret);
                     Billing.Set(c, "TgManagerManage", manage ? "1" : "0");
                 }
-                Web.Json(res, 200, await State());
+                Web.Json(res, 200, await State(req));
             }
             catch (BadRequestException ex) { Web.Error(res, 400, "bad_request", ex.Message); }
             catch (Exception ex) { Log.Error(ex); Web.Error(res, 500, "server_error", "حصلت مشكلة. جرّب تاني."); }
         }
 
-        static async Task<Dictionary<string, object>> State()
+        // «بوتات المتاجر»: 10 a page from the server (the user's rule for admin lists, 2026-12-13): ?page=&q= on every call, GET or POST;
+        // q = the bot's @username or name, or the store's name / link
+        static async Task<Dictionary<string, object>> State(HttpRequest req)
         {
             var d = new Dictionary<string, object>();
             string token;
@@ -910,8 +912,14 @@ namespace RiwaqChat
                 d["manager"] = token == null ? null : new Dictionary<string, object> {
                     { "id", Billing.Get(c, "TgManagerId") ?? "" }, { "username", Tg.ManagerUser(c) ?? "" }, { "name", Billing.Get(c, "TgManagerName") ?? "" },
                     { "manage", Billing.Get(c, "TgManagerManage") == "1" } };
-                using (var cmd = Db.Cmd(c, @"SELECT TOP 300 l.BotId, l.Username, l.Name, l.Managed, l.Enabled, l.Status, l.LastAt, l.CreatedAt, s.Slug, s.Name AS StoreName
-                    FROM dbo.TgLinks l JOIN dbo.Stores s ON s.Id = l.StoreId ORDER BY l.CreatedAt DESC"))
+                string q = AdminPage.Q(req), from = " FROM dbo.TgLinks l JOIN dbo.Stores s ON s.Id = l.StoreId WHERE (@q = '' OR s.Name LIKE @l OR s.Slug LIKE @l OR l.Username LIKE @l OR l.Name LIKE @l)";
+                int total, pages, page;
+                using (var cmd = Db.Cmd(c, "SELECT COUNT(*)" + from, "@q", q, "@l", AdminPage.Like(q.TrimStart('@')))) total = (int)cmd.ExecuteScalar();
+                using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.TgLinks")) d["all"] = (int)cmd.ExecuteScalar();
+                page = AdminPage.Fit(AdminPage.Num(req), total, out pages);
+                AdminPage.Put(d, "", page, pages, total);
+                using (var cmd = Db.Cmd(c, @"SELECT l.BotId, l.Username, l.Name, l.Managed, l.Enabled, l.Status, l.LastAt, l.CreatedAt, s.Slug, s.Name AS StoreName" + from +
+                    " ORDER BY l.CreatedAt DESC, l.StoreId DESC OFFSET @o ROWS FETCH NEXT @n ROWS ONLY", "@q", q, "@l", AdminPage.Like(q.TrimStart('@')), "@o", (page - 1) * AdminPage.Per, "@n", AdminPage.Per))
                 using (var r = cmd.ExecuteReader())
                     while (r.Read())
                         links.Add(new Dictionary<string, object> {

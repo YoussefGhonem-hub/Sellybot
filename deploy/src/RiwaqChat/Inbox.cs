@@ -1077,18 +1077,30 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
                         Billing.Set(c, "InboxSeats", Math.Max(1, Math.Min(50, Web.Int(b, "seats") ?? 5)).ToString());
                         if (b.ContainsKey("all")) Billing.Set(c, "InboxAll", ShopJson.Bool(ShopJson.At(b, "all")) ? "1" : "");
                     }
+                    // «المتاجر اللي بتستخدمها»: 10 a page from the server (the user's rule for admin lists, 2026-12-13), ?page=&q= on every
+                    // call (the save too); q = the store's name or link
                     var stores = new List<Dictionary<string, object>>();
-                    using (var cmd = Db.Cmd(c, @"SELECT TOP 300 s.Name, s.Slug, x.Chats, x.Waiting, x.LastAt, (SELECT COUNT(*) FROM dbo.InboxStaff t WHERE t.StoreId=s.Id) AS Staff
-                        FROM (SELECT StoreId, COUNT(*) AS Chats, SUM(CASE WHEN Status='open' AND (LastFrom=1 OR NeedsHuman=1) THEN 1 ELSE 0 END) AS Waiting, MAX(LastAt) AS LastAt
+                    string q = AdminPage.Q(req);
+                    string from = @" FROM (SELECT StoreId, COUNT(*) AS Chats, SUM(CASE WHEN Status='open' AND (LastFrom=1 OR NeedsHuman=1) THEN 1 ELSE 0 END) AS Waiting, MAX(LastAt) AS LastAt
                               FROM dbo.InboxChats GROUP BY StoreId) x JOIN dbo.Stores s ON s.Id = x.StoreId
-                        WHERE @a=1 OR EXISTS (SELECT 1 FROM dbo.InboxStaff t WHERE t.StoreId=s.Id) OR s.IsAdmin=1 OR @t LIKE '%,' + s.Slug + ',%'
-                        ORDER BY x.LastAt DESC", "@t", "," + (Billing.Get(c, "InboxTesters") ?? "").Replace(" ", "") + ",", "@a", Inbox.All(c) ? 1 : 0))
+                        WHERE (@a=1 OR EXISTS (SELECT 1 FROM dbo.InboxStaff t WHERE t.StoreId=s.Id) OR s.IsAdmin=1 OR @t LIKE '%,' + s.Slug + ',%')";
+                    var args = new object[] { "@t", "," + (Billing.Get(c, "InboxTesters") ?? "").Replace(" ", "") + ",", "@a", Inbox.All(c) ? 1 : 0, "@q", q, "@l", AdminPage.Like(q) };
+                    int all, total, pages, page;
+                    using (var cmd = Db.Cmd(c, "SELECT COUNT(*)" + from, args)) all = (int)cmd.ExecuteScalar();
+                    from += " AND (@q = '' OR s.Name LIKE @l OR s.Slug LIKE @l)";
+                    using (var cmd = Db.Cmd(c, "SELECT COUNT(*)" + from, args)) total = (int)cmd.ExecuteScalar();
+                    page = AdminPage.Fit(AdminPage.Num(req), total, out pages);
+                    using (var cmd = Db.Cmd(c, @"SELECT s.Name, s.Slug, x.Chats, x.Waiting, x.LastAt, (SELECT COUNT(*) FROM dbo.InboxStaff t WHERE t.StoreId=s.Id) AS Staff" + from +
+                        " ORDER BY x.LastAt DESC, s.Id DESC OFFSET @o ROWS FETCH NEXT @n ROWS ONLY", args.Concat(new object[] { "@o", (page - 1) * AdminPage.Per, "@n", AdminPage.Per }).ToArray()))
                     using (var r = cmd.ExecuteReader())
                         while (r.Read())
                             stores.Add(new Dictionary<string, object> { { "store", r["Name"] }, { "slug", r["Slug"] }, { "chats", r["Chats"] }, { "waiting", r["Waiting"] }, { "staff", r["Staff"] },
                                 { "lastAt", r["LastAt"] is DateTime ? Inbox.Iso((DateTime)r["LastAt"]) : null } });
-                    Web.Json(res, 200, new Dictionary<string, object> {
-                        { "testers", Billing.Get(c, "InboxTesters") ?? "" }, { "seats", Inbox.Seats(c) }, { "all", Inbox.All(c) }, { "minPlan", PlanGate.MinPlanId(c, Inbox.Feature) }, { "stores", stores } });
+                    var ans = new Dictionary<string, object> {
+                        { "testers", Billing.Get(c, "InboxTesters") ?? "" }, { "seats", Inbox.Seats(c) }, { "all", Inbox.All(c) }, { "minPlan", PlanGate.MinPlanId(c, Inbox.Feature) }, { "stores", stores },
+                        { "storesAll", all } };
+                    AdminPage.Put(ans, "", page, pages, total);
+                    Web.Json(res, 200, ans);
                 }
             }
             catch (BadRequestException ex) { Web.Error(res, 400, "bad_request", ex.Message); }

@@ -435,20 +435,33 @@ If the message isn't about this idea (another decision, a question about somethi
         // ---------- the admin page ----------
         public static int Waiting(SqlConnection c) { using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.CouncilTopups WHERE Status='pending'")) return (int)cmd.ExecuteScalar(); }
 
-        public static Dictionary<string, object> AdminState(SqlConnection c)
+        // the admin page's two lists, 10 a page each from the server (the user's rule for admin lists, 2026-12-13): the top-ups
+        // (?tpage=&tq=: the store's name / link or the reference number) and the stores' balances (?spage=&sq=: the store's name / link)
+        public static Dictionary<string, object> AdminState(SqlConnection c, int tpage = 1, string tq = "", int spage = 1, string sq = "")
         {
             var tops = new List<object>(); var stores = new List<object>(); var now = DateTime.UtcNow;
             var month = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-            using (var cmd = Db.Cmd(c, @"SELECT TOP 200 t.*, s.Name AS StoreName, s.Slug FROM dbo.CouncilTopups t JOIN dbo.Stores s ON s.Id = t.StoreId
-                                         ORDER BY CASE t.Status WHEN 'pending' THEN 0 ELSE 1 END, CASE WHEN t.Status='pending' THEN t.CreatedAt END, t.Id DESC"))
+            tq = AdminPage.Cut(tq); sq = AdminPage.Cut(sq);
+            string tFrom = " FROM dbo.CouncilTopups t JOIN dbo.Stores s ON s.Id = t.StoreId WHERE (@q = '' OR s.Name LIKE @l OR s.Slug LIKE @l OR t.RefNo LIKE @l OR t.PaymentRef LIKE @l)";
+            int tTotal, tPages, sTotal, sPages, sAll;
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*)" + tFrom, "@q", tq, "@l", AdminPage.Like(tq))) tTotal = (int)cmd.ExecuteScalar();
+            tpage = AdminPage.Fit(tpage, tTotal, out tPages);
+            using (var cmd = Db.Cmd(c, @"SELECT t.*, s.Name AS StoreName, s.Slug" + tFrom + @"
+                                         ORDER BY CASE t.Status WHEN 'pending' THEN 0 ELSE 1 END, CASE WHEN t.Status='pending' THEN t.CreatedAt END, t.Id DESC OFFSET @o ROWS FETCH NEXT @n ROWS ONLY",
+                "@q", tq, "@l", AdminPage.Like(tq), "@o", (tpage - 1) * AdminPage.Per, "@n", AdminPage.Per))
             using (var r = cmd.ExecuteReader()) while (r.Read()) { var d = TopupRow(r); d["store"] = r["StoreName"]; d["slug"] = r["Slug"]; tops.Add(d); }
-            using (var cmd = Db.Cmd(c, @"SELECT TOP 300 s.Id, s.Name, s.Slug, w.Balance, w.Free,
+            string sFrom = " FROM dbo.CouncilWallets w JOIN dbo.Stores s ON s.Id = w.StoreId";
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*)" + sFrom)) sAll = (int)cmd.ExecuteScalar();
+            sFrom += " WHERE (@q = '' OR s.Name LIKE @l OR s.Slug LIKE @l)";
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*)" + sFrom, "@q", sq, "@l", AdminPage.Like(sq))) sTotal = (int)cmd.ExecuteScalar();
+            spage = AdminPage.Fit(spage, sTotal, out sPages);
+            using (var cmd = Db.Cmd(c, @"SELECT s.Id, s.Name, s.Slug, w.Balance, w.Free,
                   (SELECT COUNT(*) FROM dbo.CouncilSessions x WHERE x.StoreId=s.Id AND x.Status='done' AND x.ParentId IS NULL) AS Sessions,
                   (SELECT COUNT(*) FROM dbo.CouncilSessions x WHERE x.StoreId=s.Id AND x.Status='done' AND x.ParentId IS NOT NULL) AS Asks,
                   (SELECT ISNULL(SUM(CAST(x.Charged AS BIGINT)),0) FROM dbo.CouncilSessions x WHERE x.StoreId=s.Id) AS Used,
                   (SELECT ISNULL(SUM(p.PaidEgp),0) FROM dbo.Subscriptions p WHERE p.StoreId=s.Id AND p.Kind='council') AS Paid,
                   (SELECT MAX(x.CreatedAt) FROM dbo.CouncilSessions x WHERE x.StoreId=s.Id) AS LastAt
-                FROM dbo.CouncilWallets w JOIN dbo.Stores s ON s.Id = w.StoreId ORDER BY LastAt DESC, s.Id DESC"))
+                " + sFrom + " ORDER BY LastAt DESC, s.Id DESC OFFSET @o ROWS FETCH NEXT @n ROWS ONLY", "@q", sq, "@l", AdminPage.Like(sq), "@o", (spage - 1) * AdminPage.Per, "@n", AdminPage.Per))
             using (var r = cmd.ExecuteReader())
                 while (r.Read()) stores.Add(new Dictionary<string, object> { { "id", r["Id"] }, { "store", r["Name"] }, { "slug", r["Slug"] }, { "balance", r["Balance"] }, { "free", r["Free"] },
                     { "sessions", r["Sessions"] }, { "asks", r["Asks"] }, { "used", r["Used"] }, { "paid", r["Paid"] }, { "lastAt", Billing.Iso(r["LastAt"]) } });
@@ -460,15 +473,18 @@ If the message isn't about this idea (another decision, a question about somethi
             using (var cmd = Db.Cmd(c, "SELECT ISNULL(SUM(PaidEgp),0), ISNULL(SUM(CASE WHEN CreatedAt >= @m THEN PaidEgp ELSE 0 END),0) FROM dbo.Subscriptions WHERE Kind='council'", "@m", month))
             using (var r = cmd.ExecuteReader()) { r.Read(); paidAll = Convert.ToDecimal(r[0]); paidMonth = Convert.ToDecimal(r[1]); }
             decimal rate = Billing.UsdRate(c);
-            return new Dictionary<string, object>
+            var ans = new Dictionary<string, object>
             {
-                { "waiting", Waiting(c) },
+                { "waiting", Waiting(c) }, { "storesAll", sAll },
                 { "settings", new Dictionary<string, object> { { "on", On(c) }, { "per1k", Per1k(c) }, { "free", Free(c) }, { "minEgp", MinEgp(c) }, { "packs", string.Join(",", Packs(c)) } } },
                 { "model", Model }, { "avg", Avg(c) }, { "avgAsk", AvgAsk(c) },
                 { "stats", new Dictionary<string, object> { { "sessions", done }, { "asks", asks }, { "stores", tried }, { "tokens", charged }, { "paid", paidAll }, { "paidMonth", paidMonth },
                     { "cost", Math.Round(Billing.UsdForUnits(Units(c)) * rate, 2) }, { "costMonth", Math.Round(Billing.UsdForUnits(Units(c, month)) * rate, 2) } } },
                 { "topups", tops }, { "stores", stores },
             };
+            AdminPage.Put(ans, "topups", tpage, tPages, tTotal);
+            AdminPage.Put(ans, "stores", spage, sPages, sTotal);
+            return ans;
         }
     }
 
@@ -620,7 +636,7 @@ If the message isn't about this idea (another decision, a question about somethi
                 using (var c = Db.Open())
                 {
                     if (!MetaAdminHandler.SignedIn(ctx, c)) { Web.Error(res, 401, "not_logged_in"); return; }
-                    if (req.HttpMethod == "GET") { Web.Json(res, 200, req.QueryString["count"] == "1" ? new Dictionary<string, object> { { "waiting", Council.Waiting(c) } } : Council.AdminState(c)); return; }
+                    if (req.HttpMethod == "GET") { Web.Json(res, 200, req.QueryString["count"] == "1" ? new Dictionary<string, object> { { "waiting", Council.Waiting(c) } } : Council.AdminState(c, AdminPage.Num(req, "tpage"), AdminPage.Q(req, "tq"), AdminPage.Num(req, "spage"), AdminPage.Q(req, "sq"))); return; }
                     if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }
                     string action = (req.QueryString["action"] ?? "").ToLowerInvariant();
                     var b = Web.Body(req, 4000);
@@ -658,7 +674,7 @@ If the message isn't about this idea (another decision, a question about somethi
                         Council.Add(c, st.Id, "gift", t, null, Web.Str(b, "note", 200));
                     }
                     else { Web.Error(res, 404, "unknown_action"); return; }
-                    Web.Json(res, 200, Council.AdminState(c));
+                    Web.Json(res, 200, Council.AdminState(c, AdminPage.Num(req, "tpage"), AdminPage.Q(req, "tq"), AdminPage.Num(req, "spage"), AdminPage.Q(req, "sq")));
                 }
             }
             catch (BadRequestException ex) { Web.Error(res, 400, "bad_request", ex.Message); }
