@@ -1682,7 +1682,7 @@
   var grFile = null;
   function growthFile() {
     return grFile = grFile || new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "admin-growth.js?v=25"; s.onload = ok; s.onerror = function () { grFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
+      var s = document.createElement("script"); s.src = "admin-growth.js?v=26"; s.onload = ok; s.onerror = function () { grFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
     });
   }
   function growth(kind, rootId) {
@@ -1699,8 +1699,8 @@
   var crFile = null;
   function croPage() {
     (crFile = crFile || new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "admin-funnel.js?v=3"; s.onload = ok; s.onerror = function () { crFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.head.appendChild(s);
-    })).then(function () { SbFunnel.page($("croRoot"), { api: api, toast: toast, esc: esc, fmt: fmt, date: date, go: go, kpiCards: kpiCards, msg: msgMerchants }); }).catch(function (e) { toast(e.message, true); });
+      var s = document.createElement("script"); s.src = "admin-funnel.js?v=4"; s.onload = ok; s.onerror = function () { crFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.head.appendChild(s);
+    })).then(function () { SbFunnel.page($("croRoot"), { api: api, toast: toast, esc: esc, fmt: fmt, date: date, go: go, kpiCards: kpiCards, msg: msgMerchants, pgHtml: pgHtml }); }).catch(function (e) { toast(e.message, true); });
   }
   function croBadge(d) {
     var bad = (d.alerts || []).filter(function (a) { return a.level === "red" || a.level === "amber"; }), red = bad.filter(function (a) { return a.level === "red"; });
@@ -1737,10 +1737,10 @@
   var rvFile = null;
   function loadReviews() {
     rvFile = rvFile || new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "admin-reviews.js?v=2"; s.onload = ok; s.onerror = function () { rvFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
+      var s = document.createElement("script"); s.src = "admin-reviews.js?v=3"; s.onload = ok; s.onerror = function () { rvFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
     });
     rvFile.then(function () {
-      SbReviews.open($("mrRoot"), { api: api, toast: toast, esc: esc, fmt: fmt, date: date, ago: ago, badge: mrBadge, openStore: function (id) { openStore(id); },
+      SbReviews.open($("mrRoot"), { api: api, toast: toast, esc: esc, fmt: fmt, date: date, ago: ago, pgHtml: pgHtml, badge: mrBadge, openStore: function (id) { openStore(id); },
         // «✉️ ابعت للتجار رسالة التقييم»: «أرقام التجار» with the ready message that carries each one's {لينك التقييم}
         ask: function () { growthFile().then(function () { SbGrowth.idea = "rate"; go("mphones"); }).catch(function (e) { toast(e.message, true); }); } });
     }).catch(function (e) { toast(e.message, true); });
@@ -1752,10 +1752,10 @@
   var pdFile = null;
   function loadPdfs() {
     pdFile = pdFile || new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "admin-pdf.js?v=1"; s.onload = ok; s.onerror = function () { pdFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
+      var s = document.createElement("script"); s.src = "admin-pdf.js?v=2"; s.onload = ok; s.onerror = function () { pdFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
     });
     pdFile.then(function () {
-      SbPdf.open($("pdRoot"), { api: api, toast: toast, esc: esc, fmt: fmt, date: date, ago: ago, badge: pdBadge, openStore: function (id) { openStore(id); },
+      SbPdf.open($("pdRoot"), { api: api, toast: toast, esc: esc, fmt: fmt, date: date, ago: ago, pgHtml: pgHtml, badge: pdBadge, openStore: function (id) { openStore(id); },
         fileUrl: function (id) { return API + "pdf-file&id=" + id; } });
     }).catch(function (e) { toast(e.message, true); });
   }
@@ -1764,9 +1764,9 @@
   var psFile = null;
   function loadPosts() {
     psFile = psFile || new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "admin-posts.js?v=1"; s.onload = ok; s.onerror = function () { psFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
+      var s = document.createElement("script"); s.src = "admin-posts.js?v=2"; s.onload = ok; s.onerror = function () { psFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
     });
-    psFile.then(function () { SbPosts.open($("psRoot"), { toast: toast, esc: esc, fmt: fmt }); }).catch(function (e) { toast(e.message, true); });
+    psFile.then(function () { SbPosts.open($("psRoot"), { toast: toast, esc: esc, fmt: fmt, pgHtml: pgHtml }); }).catch(function (e) { toast(e.message, true); });
   }
 
   // ---------- SellyStore: the rented stores, in their own file ----------
@@ -1786,7 +1786,7 @@
   function spLoad() {
     return spFile = spFile || new Promise(function (ok, no) {
       var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "shop-admin/super.css?v=3"; document.head.appendChild(l);
-      var s = document.createElement("script"); s.src = "shop-admin/super.js?v=5"; s.onload = ok; s.onerror = function () { spFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
+      var s = document.createElement("script"); s.src = "shop-admin/super.js?v=6"; s.onload = ok; s.onerror = function () { spFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
     });
   }
   // a part in its own file: loaded once, then opened in its own tab (each puts its card right after the element it's given)
@@ -1798,8 +1798,8 @@
     if (!state.spTab) { var t0 = "list"; try { t0 = localStorage.getItem("sbSpTab") || "list"; } catch (e) {} spTab(t0); }
     spLoad().then(function () {
       SbShops.open({ list: $("shopsRoot"), issues: $("spIssues"), setup: $("spSetup"), review: $("rqShops") }, spCtx);
-      spPart("SbBrands", "shop-admin/brands-admin.js?v=1", $("spBrands"));   // «متجر جديد من نفس الحساب»: the switch and the groups
-      spPart("SbDomains", "shop-admin/domain-admin.js?v=3", $("spDomains"));
+      spPart("SbBrands", "shop-admin/brands-admin.js?v=2", $("spBrands"));   // «متجر جديد من نفس الحساب»: the switch and the groups
+      spPart("SbDomains", "shop-admin/domain-admin.js?v=4", $("spDomains"));
       spPart("SbCarriers", "shop-admin/ship-admin.js?v=20261127", $("spShip"));
     }).catch(function (e) { toast(e.message, true); });
   }
