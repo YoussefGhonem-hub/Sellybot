@@ -2,11 +2,14 @@
 //   - Sellybot's manager bot, which makes each owner's bot (Telegram's managed bots): POST manager {token} («حفظ والتأكد منه»;
 //     an empty box checks the saved bot again) and POST clear {} («شيل البوت»), with a link to @BotFather
 //   - its state: the bot, «عمل بوتات للتجار», the webhook
-//   - «بوتات المتاجر»: every store's bot (read only)
+//   - «بوتات المتاجر»: every store's bot (read only), 10 a page from the server with a search (?page=&q=, like the web's tgPage /
+//     #tgQ), sent with every call, the POSTs too
 // Every POST answers with the whole state, shown as it is (like renderTgAdmin). The token is never kept in the app.
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
+import '../shops/page_top.dart';
+import '../wa/widgets.dart' show PageNav;
 
 class TgScreen extends StatefulWidget {
   const TgScreen({super.key});
@@ -25,6 +28,13 @@ class _TgScreenState extends State<TgScreen> {
   /// the form's error line (the web's #tgMsg)
   String msg = '';
 
+  /// the bots' page and search (the web's tgPage / #tgQ)
+  int page = 1;
+  String q = '';
+  final botsKey = GlobalKey();
+
+  Map<String, String> get _qs => {'page': '$page', 'q': q};
+
   @override
   void dispose() {
     token.dispose();
@@ -32,14 +42,30 @@ class _TgScreenState extends State<TgScreen> {
   }
 
   Future<Json> _load() async {
-    final d = asJson(await Api.I.get('tg-admin.ashx'));
+    final d = asJson(await Api.I.get('tg-admin.ashx', q: _qs));
     fresh = null;
+    page = d.i('page', 1);
     return d;
   }
 
   Future<void> _post(String action, Json body) async {
-    final d = asJson(await Api.I.post('tg-admin.ashx', body, q: {'action': action}));
-    if (mounted) setState(() => fresh = d);
+    final d = asJson(await Api.I.post('tg-admin.ashx', body, q: {'action': action, ..._qs}));
+    if (mounted) {
+      setState(() {
+        fresh = d;
+        page = d.i('page', 1);
+      });
+    }
+  }
+
+  /// another page / search of the stores' bots; a new page brings the list's top back into view when it is above the screen
+  Future<void> _list({int? toPage, String? search}) async {
+    setState(() {
+      if (search != null) q = search;
+      page = toPage ?? 1;
+    });
+    await key.currentState?.reload();
+    if (toPage != null) pageTop(botsKey);
   }
 
   Future<void> _save() async {
@@ -156,9 +182,12 @@ class _TgScreenState extends State<TgScreen> {
     final s = Sb.of(context);
     final rows = d.ls('links');
     return Section(
+      key: botsKey,
       title: 'بوتات المتاجر',
-      children: rows.isEmpty
-          ? [const CardBox(child: EmptyState('لسه محدش ربط بوت.', icon: '🤖'))]
+      children: [
+        SearchBox(hint: 'اسم المتجر أو البوت', initial: q, delay: const Duration(milliseconds: 350), onChanged: (v) => _list(search: v)),
+        ...rows.isEmpty
+          ? [CardBox(child: EmptyState(q.trim().isNotEmpty ? 'مفيش بوتات مطابقة للبحث.' : 'لسه محدش ربط بوت.', icon: '🤖'))]
           : [
               for (final l in rows)
                 CardBox(
@@ -191,6 +220,8 @@ class _TgScreenState extends State<TgScreen> {
                   ]),
                 ),
             ],
+        PageNav(page: d.i('page', 1), pages: d.i('pages', 1), total: d.i('total'), say: (k) => '${fmt(k)} بوت', onGo: (pg) => _list(toPage: pg)),
+      ],
     );
   }
 }

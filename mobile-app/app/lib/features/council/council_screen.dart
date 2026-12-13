@@ -2,10 +2,15 @@
 //   GET = {waiting, settings{on, per1k, free, minEgp, packs}, avg, avgAsk, stats, topups, stores}
 //   POST ?action=settings {on, per1k, free, minEgp, packs} | decide {id, approve, paid | note} | gift {slug, tokens, note}
 //   (every POST answers with the whole state again).
+//   «طلبات الشحن» and «أرصدة المتاجر»: 10 a page from the server, each with its own page and search (?tpage=&tq=&spage=&sq=, like
+//   the web's cnTPage / #cnTq / cnSPage / #cnSq), sent with every call, the POSTs too. Another page or a search loads only the
+//   lists again (the settings form keeps what was typed).
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/live.dart';
 import '../../ui/kit.dart';
+import '../shops/page_top.dart';
+import '../wa/widgets.dart' show PageNav;
 
 class CouncilScreen extends StatefulWidget {
   const CouncilScreen({super.key});
@@ -21,6 +26,14 @@ class _CouncilScreenState extends State<CouncilScreen> {
   Json? d;
   final Set<int> busy = {};
 
+  /// the two lists' pages and searches
+  int tpage = 1, spage = 1, seq = 0;
+  String tq = '', sq = '';
+  bool listing = false;
+  final topsKey = GlobalKey(), storesKey = GlobalKey();
+
+  Map<String, String> get _qs => {'tpage': '$tpage', 'tq': tq, 'spage': '$spage', 'sq': sq};
+
   @override
   void dispose() {
     for (final c in [per, free, minEgp, packs, gSlug, gTokens, gNote]) {
@@ -30,17 +43,49 @@ class _CouncilScreenState extends State<CouncilScreen> {
   }
 
   Future<Json> _load() async {
-    final r = asJson(await Api.I.get('council-admin.ashx'));
+    final r = asJson(await Api.I.get('council-admin.ashx', q: _qs));
     _take(r, form: true);
     Badges.I.refresh();
     return r;
   }
 
-  Future<Json> _post(String action, Json body) async => asJson(await Api.I.post('council-admin.ashx', body, q: {'action': action}));
+  Future<Json> _post(String action, Json body) async => asJson(await Api.I.post('council-admin.ashx', body, q: {'action': action, ..._qs}));
+
+  /// another page / search of one list ([tops]: «طلبات الشحن», else «أرصدة المتاجر»): only the lists change; a new page brings the
+  /// list's top back into view when it is above the screen
+  Future<void> _list(bool tops, {int? toPage, String? search}) async {
+    final my = ++seq;
+    setState(() {
+      if (tops) {
+        if (search != null) tq = search;
+        tpage = toPage ?? 1;
+      } else {
+        if (search != null) sq = search;
+        spage = toPage ?? 1;
+      }
+      listing = true;
+    });
+    try {
+      final r = asJson(await Api.I.get('council-admin.ashx', q: _qs));
+      if (!mounted || my != seq) return;
+      setState(() {
+        _take(r);
+        listing = false;
+      });
+    } catch (e) {
+      if (!mounted || my != seq) return;
+      setState(() => listing = false);
+      toast(context, errText(e), error: true);
+      return;
+    }
+    if (toPage != null) pageTop(tops ? topsKey : storesKey);
+  }
 
   /// the state from the server; [form] also fills the settings fields (after loading and after saving them, not after a decision or a gift)
   void _take(Json r, {bool form = false}) {
     d = r;
+    tpage = r.i('topupsPage', 1);
+    spage = r.i('storesPage', 1);
     if (!form) return;
     final st = r.m('settings');
     on = st.b('on');
@@ -124,14 +169,31 @@ class _CouncilScreenState extends State<CouncilScreen> {
             _preview(context, x),
             _giftCard(context),
             Section(
+              key: topsKey,
               title: 'طلبات الشحن',
               sub: waiting > 0 ? '${fmt(waiting)} مستني مراجعة' : null,
               trailing: TextButton(onPressed: reload, child: const Text('تحديث')),
-              children: tops.isEmpty ? [const CardBox(child: EmptyState('لسه محدش طلب شحن.', icon: '💳'))] : [for (final t in tops) _topup(context, t)],
+              children: [
+                SearchBox(hint: 'المتجر أو الرقم المرجعي', initial: tq, delay: const Duration(milliseconds: 350), onChanged: (v) => _list(true, search: v)),
+                if (listing) const LinearProgressIndicator(minHeight: 2),
+                if (tops.isEmpty)
+                  CardBox(child: EmptyState(tq.trim().isNotEmpty ? 'مفيش طلبات مطابقة للبحث.' : 'لسه محدش طلب شحن.', icon: '💳'))
+                else
+                  for (final t in tops) _topup(context, t),
+                PageNav(page: x.i('topupsPage', 1), pages: x.i('topupsPages', 1), total: x.i('topupsTotal'), say: (k) => '${fmt(k)} طلب', onGo: (pg) => _list(true, toPage: pg)),
+              ],
             ),
             Section(
+              key: storesKey,
               title: 'أرصدة المتاجر',
-              children: stores.isEmpty ? [const CardBox(child: EmptyState('لسه محدش فتح صفحة «فكّر معانا».', icon: '🧠'))] : [for (final st in stores) _store(context, st)],
+              children: [
+                SearchBox(hint: 'اسم المتجر أو لينكه', initial: sq, delay: const Duration(milliseconds: 350), onChanged: (v) => _list(false, search: v)),
+                if (stores.isEmpty)
+                  CardBox(child: EmptyState(sq.trim().isNotEmpty ? 'مفيش متاجر مطابقة للبحث.' : 'لسه محدش فتح صفحة «فكّر معانا».', icon: '🧠'))
+                else
+                  for (final st in stores) _store(context, st),
+                PageNav(page: x.i('storesPage', 1), pages: x.i('storesPages', 1), total: x.i('storesTotal'), say: (k) => '${fmt(k)} متجر', onGo: (pg) => _list(false, toPage: pg)),
+              ],
             ),
           ]);
         },
@@ -146,7 +208,7 @@ class _CouncilScreenState extends State<CouncilScreen> {
       Kpi(icon: '💰', label: 'شحن الشهر ده', value: money(st.n('paidMonth')), sub: 'من الأول: ${money(st.n('paid'))}', color: s.brand),
       Kpi(icon: '🤖', label: 'تكلفة Claude الشهر ده', value: _egp2(st.n('costMonth')), sub: 'من الأول: ${_egp2(st.n('cost'))} (فيها الهدايا)'),
       Kpi(icon: '🧠', label: 'أفكار اتعرضت', value: fmt(st.i('sessions')), sub: '💬 رسايل في نفس الفكرة: ${fmt(st.i('asks'))} · ${fmt(st.n('tokens'))} توكن اتخصموا'),
-      Kpi(icon: '🏪', label: 'متاجر جرّبت', value: fmt(st.i('stores')), sub: '${fmt(x.ls('stores').length)} متجر فتح الصفحة'),
+      Kpi(icon: '🏪', label: 'متاجر جرّبت', value: fmt(st.i('stores')), sub: '${fmt(x.i('storesAll'))} متجر فتح الصفحة'),
     ];
   }
 

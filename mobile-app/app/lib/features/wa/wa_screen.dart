@@ -1,6 +1,6 @@
 // Phase 7: «سيرفر الواتساب», api/wa-admin.ashx (WhatsAppAdminHandler in WhatsApp.cs, WaBridge.cs), the same as admin.html's
 // data-page="wa". In tabs since 2026-12-04 (the user: too much on one page), like the web's #waTabs:
-//   «📱 الأرقام»       the bar on top (the server down / numbers that lost their phone), «متاجر مستنية رقم» with their ticket,
+//   «📱 الأرقام»       the bar on top (the server down / numbers that lost their phone), «متاجر مستنية رقم» with their ticket (10 a page, ?wpage=),
 //                      «الأرقام على السيرفر» 10 a page from the server (?page=&f=&q= on every call, so every answer is the page on
 //                      screen), the kind with its count (مربوط / مستني QR / اتفصل / خدمته خلصت / من غير متجر) and the search;
 //                      assign {instance, storeId}, delete {instance} (a free number only), and «فك» = unassign {instance, logout, tell}:
@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/live.dart';
 import '../../ui/kit.dart';
+import '../shops/page_top.dart';
 import 'unlinks.dart';
 import 'widgets.dart';
 
@@ -68,6 +69,10 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
   int page = 1;
   String f = 'all', q = '';
 
+  /// «متاجر مستنية رقم»: 10 a page from the server with its own page (?wpage=, the web's waWPage), sent with every call too
+  int wpage = 1;
+  final waitingKey = GlobalKey();
+
   /// the tabs' counts: every number on the server, every number in «سجل الفك»
   int nAll = 0, nLog = 0;
 
@@ -89,7 +94,7 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
     super.dispose();
   }
 
-  Map<String, String> get _qs => {'page': '$page', 'f': f, 'q': q};
+  Map<String, String> get _qs => {'page': '$page', 'f': f, 'q': q, 'wpage': '$wpage'};
 
   /// a field takes the server's value unless the admin has typed something else in it since ([force]: the one just saved)
   void _set(TextEditingController c, String v, {bool force = false}) {
@@ -110,6 +115,7 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
     if (_kinds.containsKey(d.s('f'))) f = d.s('f');
     nAll = d.i('all');
     nLog = d.i('unlinks');
+    wpage = d.i('waitingPage', 1);
   }
 
   Future<Json> _load() async {
@@ -149,6 +155,13 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
     });
     key.currentState?.reload();
     if (scroll.hasClients) scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+  }
+
+  /// another page of «متاجر مستنية رقم»: its top comes back into view when it is above the screen
+  Future<void> _waitingPage(int p) async {
+    setState(() => wpage = p);
+    await key.currentState?.reload();
+    pageTop(waitingKey);
   }
 
   void _say(String text, [bool ok = false]) => setState(() {
@@ -328,7 +341,7 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
               if (_warn(context, d) case final w?) ...[w, const SizedBox(height: 12)],
               // two servers, one didn't answer: its numbers aren't in the list (d.warn)
               if (d.s('warn').isNotEmpty) ...[Note('${d.s('warn')}. أرقام السيرفر ده مش ظاهرة لحد ما يرد.', color: Sb.of(context).warn, icon: '⚠️'), const SizedBox(height: 12)],
-              if (waiting.isNotEmpty) ...[_waiting(context, waiting), const SizedBox(height: 12)],
+              if (waiting.isNotEmpty) ...[_waiting(context, d, waiting), const SizedBox(height: 12)],
               ..._numbers(context, d),
               if (ready) PageNav(page: d.i('page', 1), pages: d.i('pages', 1), total: d.i('total'), say: (n) => '${fmt(n)} رقم', onGo: (p) => _list(toPage: p)),
             ],
@@ -543,9 +556,10 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
   }
 
   // ---------- «متاجر مستنية رقم»: the server was full when they asked ----------
-  Widget _waiting(BuildContext context, List<Json> waiting) {
+  Widget _waiting(BuildContext context, Json d, List<Json> waiting) {
     final s = Sb.of(context);
     return Section(
+      key: waitingKey,
       title: 'متاجر مستنية رقم',
       sub: 'السيرفر كان مليان لما طلبوا. لما يبقى فيه مكان، صاحب المتجر يدوس «جرّب تاني» في لوحته وهياخد رقم على طول.',
       children: [
@@ -567,6 +581,8 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
               ),
             ]),
           ),
+        if (d.i('waitingPages', 1) > 1)
+          PageNav(page: d.i('waitingPage', 1), pages: d.i('waitingPages', 1), total: d.i('waitingTotal'), say: (n) => '${fmt(n)} متجر', onGo: _waitingPage),
       ],
     );
   }

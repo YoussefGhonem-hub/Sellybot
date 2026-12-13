@@ -1,5 +1,6 @@
 // Phase 2: «طلبات الاشتراك», the list (admin.html's data-page="reqs": loadReqs, renderReqs, the RG chips, rqCard's head).
-//   GET superadmin.ashx?action=requests&status=pending|approved|rejected|all[&q=الرقم المرجعي]; a search looks in every status.
+//   GET superadmin.ashx?action=requests&status=pending|approved|rejected|all&f=<group>&page=[&q=الرقم المرجعي أو اسم المتجر]; a search
+//   looks in every status. 10 a page from the server (the user's rule for admin lists, 2026-12-13); counts = how many of each group.
 // Above the requests: the rented stores waiting for review (../shops/review_box.dart, moved here 2026-12-01 like the web).
 // It sits inside the «الطلبات» tab (inbox_screen.dart), so no app bar of its own. One request opens full screen (request_screen.dart).
 // The request types (RT), their groups (RG), the status pills (RQ) and the sentences live here, for both screens.
@@ -11,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/live.dart';
 import '../../ui/kit.dart';
 import '../shops/review_box.dart';
+import '../wa/widgets.dart' show PageNav;
 
 // ---------- what a request is, in the admin's words (admin.html's RT / RG / RQ / rqType / rqTitle / rqSay / rqBill) ----------
 /// «🎁 كود هدية الأبلكيشن» (AppGift.cs): "ios 1.1.1" → «آيفون · نسخة 1.1.1»
@@ -50,22 +52,21 @@ String rqTitle(Json r) {
   return '${t.ic} ${t.t}${r.b('wa') && r.s('kind') != 'wa' ? ' + 📱 باقة الواتساب' : r.b('waInPlan') ? ' · 📱 الواتساب جوه الباقة' : ''}';
 }
 
-/// the chips above the list: the groups the admin thinks in, with how many of each
+/// the chips above the list: the groups the admin thinks in, with how many of each (the server picks them: SuperAdmin.RqIn)
 class RqGroup {
   final String k, t, ic;
   final Color c;
-  final bool Function(Json) f;
-  const RqGroup(this.k, this.t, this.ic, this.c, this.f);
+  const RqGroup(this.k, this.t, this.ic, this.c);
 }
 
-final rqGroups = <RqGroup>[
-  RqGroup('all', 'الكل', '📥', const Color(0xFF8A6A55), (_) => true),
-  RqGroup('renew', 'تجديد', '🔁', const Color(0xFFE8774A), (r) => r.s('what') == 'renew'),
-  RqGroup('new', 'اشتراك جديد', '✨', const Color(0xFF3B7DD8), (r) => r.s('what') == 'new'),
-  RqGroup('wa', 'واتساب', '📱', const Color(0xFF1FAE55), (r) => const ['wa-new', 'wa-renew', 'wa-add'].contains(r.s('what')) || r.b('wa')),
-  RqGroup('shop', 'إيجار متجر', '🛍️', const Color(0xFF7A4E2F), (r) => r.s('kind') == 'shop'),
-  RqGroup('topup', 'رسايل إضافية', '➕', const Color(0xFFC0392B), (r) => r.s('what') == 'topup'),
-  RqGroup('change', 'ترقية ونزول', '↕️', const Color(0xFF8E5BD8), (r) => r.s('what') == 'upgrade' || r.s('what') == 'downgrade'),
+const rqGroups = <RqGroup>[
+  RqGroup('all', 'الكل', '📥', Color(0xFF8A6A55)),
+  RqGroup('renew', 'تجديد', '🔁', Color(0xFFE8774A)),
+  RqGroup('new', 'اشتراك جديد', '✨', Color(0xFF3B7DD8)),
+  RqGroup('wa', 'واتساب', '📱', Color(0xFF1FAE55)),
+  RqGroup('shop', 'إيجار متجر', '🛍️', Color(0xFF7A4E2F)),
+  RqGroup('topup', 'رسايل إضافية', '➕', Color(0xFFC0392B)),
+  RqGroup('change', 'ترقية ونزول', '↕️', Color(0xFF8E5BD8)),
 ];
 
 /// the request's state like the web's RQ pills
@@ -220,11 +221,14 @@ class RequestsScreen extends StatefulWidget {
 
 class _RequestsScreenState extends State<RequestsScreen> with AutomaticKeepAliveClientMixin {
   String st = 'pending', q = '', group = 'all';
+  int page = 1;
   List<Json>? list;
+  Json? data;
   Object? error;
   bool loading = false;
   int seq = 0, searchGen = 0, reviewGen = 0;
   StreamSubscription<Json>? sub;
+  final scroll = ScrollController();
 
   @override
   bool get wantKeepAlive => true;
@@ -242,24 +246,28 @@ class _RequestsScreenState extends State<RequestsScreen> with AutomaticKeepAlive
   @override
   void dispose() {
     sub?.cancel();
+    scroll.dispose();
     super.dispose();
   }
 
-  /// [fresh]: the filter or the search changed, so the old list goes away while the new one loads
-  Future<void> load({bool fresh = false}) async {
+  /// [fresh]: the filter or the search changed, so the old list goes away while the new one loads; [top]: a new page goes back up
+  Future<void> load({bool fresh = false, bool top = false}) async {
     final my = ++seq;
     setState(() {
       loading = true;
       if (fresh) list = null;
     });
     try {
-      final d = await Api.I.sa('requests', q: {'status': st, if (q.isNotEmpty) 'q': q});
+      final d = await Api.I.sa('requests', q: {'status': st, 'f': group, 'page': '$page', if (q.isNotEmpty) 'q': q});
       if (!mounted || my != seq) return; // typed more, or changed the filter, while this was loading
       setState(() {
+        data = d;
         list = d.ls('requests');
+        page = d.i('page', 1);
         error = null;
         loading = false;
       });
+      if (top && scroll.hasClients) scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
       reviewGen++;   // the rented stores waiting for review load again with the list
       if (d.i('pending') != Badges.I.value.i('requests')) Badges.I.refresh();
     } catch (e) {
@@ -282,17 +290,18 @@ class _RequestsScreenState extends State<RequestsScreen> with AutomaticKeepAlive
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final all = list ?? const <Json>[];
     final g = _g(group);
+    final counts = data?.m('counts');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
         child: SearchBox(
           key: ValueKey(searchGen),
-          hint: '🔎 دوّر بالرقم المرجعي',
+          hint: '🔎 دوّر بالرقم المرجعي أو اسم المتجر',
           onChanged: (v) {
             if (v == q) return;
             q = v;
+            page = 1;
             load(fresh: true);
           },
         ),
@@ -304,6 +313,7 @@ class _RequestsScreenState extends State<RequestsScreen> with AutomaticKeepAlive
         label: (v) => _statusLabel[v]!,
         onSelect: (v) {
           st = v;
+          page = 1;
           if (q.isNotEmpty) {
             q = '';
             searchGen++;
@@ -312,40 +322,71 @@ class _RequestsScreenState extends State<RequestsScreen> with AutomaticKeepAlive
         },
       ),
       const SizedBox(height: 4),
-      if (list != null)
+      if (counts != null)
         Chips<String>(
           values: [for (final x in rqGroups) x.k],
           selected: g.k,
           label: (k) => '${_g(k).ic} ${_g(k).t}',
-          count: (k) => all.where(_g(k).f).length,
-          onSelect: (k) => setState(() => group = k),
+          count: (k) => counts.i(k),
+          onSelect: (k) {
+            if (k == group) return;
+            group = k;
+            page = 1;
+            load(top: true);
+          },
         ),
       SizedBox(height: 3, child: loading && list != null ? const LinearProgressIndicator(minHeight: 2) : null),
-      Expanded(child: _body(context, all.where(g.f).toList())),
+      Expanded(child: _body(context, list ?? const <Json>[])),
     ]);
   }
 
   Widget _body(BuildContext context, List<Json> shown) {
-    if (list == null) {
+    final d = data;
+    if (list == null || d == null) {
       if (error != null && !loading) return ErrorState(message: errText(error!), onRetry: load);
       return const Center(child: Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator()));
     }
     // (2026-12-01) the rented stores waiting for review sit here, above the requests: in «محتاجة مراجعة», not while searching,
     // and under «الكل» or «إيجار متجر» (admin.html #rqShops)
     final shops = st == 'pending' && q.isEmpty && (group == 'all' || group == 'shop');
+    final kids = <Widget>[
+      if (shops) ShopReviewBox(gen: reviewGen),
+      if (shown.isEmpty)
+        CardBox(
+          child: EmptyState(
+            q.isNotEmpty
+                ? 'مفيش طلب بالرقم أو الاسم ده'
+                : group != 'all'
+                    ? 'مفيش طلبات من النوع ده هنا'
+                    : st == 'pending'
+                        ? 'مفيش طلبات اشتراك مستنية مراجعة 🎉'
+                        : 'مفيش طلبات',
+            icon: q.isNotEmpty ? '🔎' : '📥',
+          ),
+        ),
+      for (final r in shown) _card(context, r),
+      PageNav(
+        page: d.i('page', 1),
+        pages: d.i('pages', 1),
+        total: d.i('total'),
+        say: (k) => '${fmt(k)} طلب',
+        onGo: (p) {
+          page = p;
+          load(top: true);
+        },
+      ),
+    ];
+    // Items' list, with a controller: a new page goes back up
     return RefreshIndicator(
       onRefresh: load,
-      child: Items([
-        if (shops) ShopReviewBox(gen: reviewGen),
-        if (shown.isEmpty)
-          CardBox(
-            child: EmptyState(
-              q.isNotEmpty ? 'مفيش طلب بالرقم ده' : st == 'pending' ? 'مفيش طلبات اشتراك مستنية مراجعة 🎉' : 'مفيش طلبات',
-              icon: q.isNotEmpty ? '🔎' : '📥',
-            ),
-          ),
-        for (final r in shown) _card(context, r),
-      ]),
+      child: ListView.separated(
+        controller: scroll,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+        itemCount: kids.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (_, i) => kids[i],
+      ),
     );
   }
 

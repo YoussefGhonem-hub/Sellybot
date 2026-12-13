@@ -1,5 +1,6 @@
-// Phase 8: «🧾 الاشتراكات والإيرادات», GET superadmin.ashx?action=subscriptions (the last 500), like admin.html's subs page:
-// the search (store name, slug, plan) and the month are worked out here, and the 3 KPIs are counted on what's shown.
+// Phase 8: «🧾 الاشتراكات والإيرادات», GET superadmin.ashx?action=subscriptions&page=&f=<month>&q=, like admin.html's subs page:
+// 10 a page from the server (the user's rule for admin lists, 2026-12-13); the search (store name, slug, plan) and the month are
+// worked out there, the 3 KPIs (sum) count everything they find, and months = every month that has a payment.
 // A card per subscription instead of the table row; «المتجر» opens the store's history. No screenshots of this screen on Android.
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/lock.dart';
 import '../../ui/charts.dart';
 import '../../ui/kit.dart';
+import '../wa/widgets.dart' show PageNav;
 
 class SubsScreen extends StatefulWidget {
   /// a store's name or slug to start the search with (from /subs?store=…)
@@ -17,19 +19,50 @@ class SubsScreen extends StatefulWidget {
 }
 
 class _SubsScreenState extends State<SubsScreen> {
-  late String q = widget.store.trim().toLowerCase();
+  late String q = widget.store.trim();
   String mo = '';   // "2026-11", "" = كل الشهور
+  int page = 1, seq = 0;
+  Json? data;
+  Object? error;
+  bool loading = false;
+  final scroll = ScrollController();
 
   @override
   void initState() {
     super.initState();
     AppLock.secure(true);
+    load();
   }
 
   @override
   void dispose() {
     AppLock.secure(false);
+    scroll.dispose();
     super.dispose();
+  }
+
+  /// this search, this month, this page; the old page stays on screen while the next one loads; [top]: a new page goes back up
+  Future<void> load({bool top = false}) async {
+    final my = ++seq;
+    setState(() => loading = true);
+    try {
+      final d = await Api.I.sa('subscriptions', q: {'page': '$page', 'f': mo, if (q.trim().isNotEmpty) 'q': q.trim()});
+      if (!mounted || my != seq) return;
+      setState(() {
+        data = d;
+        page = d.i('page', 1);
+        error = null;
+        loading = false;
+      });
+      if (top && scroll.hasClients) scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    } catch (e) {
+      if (!mounted || my != seq) return;
+      setState(() {
+        error = e;
+        loading = false;
+      });
+      if (data != null) toast(context, errText(e), error: true);
+    }
   }
 
   /// subLen(): what the subscription was for, in the page's words
@@ -45,62 +78,83 @@ class _SubsScreenState extends State<SubsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SbPage(
-      title: 'الاشتراكات والإيرادات',
-      body: LoadView<List<Json>>(
-        load: () async => (await Api.I.sa('subscriptions')).ls('subscriptions'),
-        builder: (context, all, reload) {
-          final s = Sb.of(context);
-          final monthsList = {for (final x in all) if (x.s('at').length >= 7) x.s('at').substring(0, 7)}.toList()..sort((a, b) => b.compareTo(a));
-          final month = monthsList.contains(mo) ? mo : '';
-          final list = all.where((x) {
-            if (month.isNotEmpty && !x.s('at').startsWith(month)) return false;
-            return q.isEmpty || '${x.s('store')} ${x.s('slug')} ${x.s('plan')}'.toLowerCase().contains(q);
-          }).toList();
-          double total = 0, disc = 0;
-          for (final x in list) {
-            total += x.n('paid');
-            disc += x.n('discount');
-          }
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: SearchBox(hint: 'دوّر باسم المتجر أو الباقة', initial: widget.store, onChanged: (v) => setState(() => q = v.toLowerCase())),
-            ),
-            if (monthsList.isNotEmpty)
-              Chips<String>(
-                values: ['', ...monthsList],
-                selected: month,
-                label: (v) => v.isEmpty ? 'كل الشهور' : monthLabel(v),
-                onSelect: (v) => setState(() => mo = v),
-              ),
-            Expanded(
-              child: ListView.separated(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 96),
-                itemCount: list.length + 1,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, i) {
-                  if (i == 0) {
-                    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Expanded(child: Kpi(icon: '💰', label: 'إجمالي المدفوع', value: money(total), color: s.brand)),
-                        const SizedBox(width: 8),
-                        Expanded(child: Kpi(icon: '🧾', label: 'عدد الاشتراكات', value: fmt(list.length))),
-                        const SizedBox(width: 8),
-                        Expanded(child: Kpi(icon: '🏷️', label: 'إجمالي الخصومات', value: money(disc))),
-                      ]),
-                      if (list.isEmpty) const EmptyState('مفيش اشتراكات', icon: '🧾'),
-                    ]);
-                  }
-                  return _card(context, list[i - 1]);
-                },
-              ),
-            ),
-          ]);
+    return SbPage(title: 'الاشتراكات والإيرادات', body: _body(context));
+  }
+
+  Widget _body(BuildContext context) {
+    final d = data;
+    if (d == null) {
+      if (error != null && !loading) return ErrorState(message: errText(error!), onRetry: load);
+      return const Center(child: Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator()));
+    }
+    final s = Sb.of(context);
+    final monthsList = [for (final m in d.l('months')) '$m'];
+    final month = monthsList.contains(mo) ? mo : '';
+    final list = d.ls('subscriptions'), sum = d.m('sum');
+    final kids = <Widget>[
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Kpi(icon: '💰', label: 'إجمالي المدفوع', value: money(sum.n('paid')), color: s.brand)),
+          const SizedBox(width: 8),
+          Expanded(child: Kpi(icon: '🧾', label: 'عدد الاشتراكات', value: fmt(sum.i('count')))),
+          const SizedBox(width: 8),
+          Expanded(child: Kpi(icon: '🏷️', label: 'إجمالي الخصومات', value: money(sum.n('discount')))),
+        ]),
+        if (list.isEmpty) EmptyState(q.trim().isNotEmpty || month.isNotEmpty ? 'مفيش اشتراكات مطابقة' : 'مفيش اشتراكات', icon: '🧾'),
+      ]),
+      for (final x in list) _card(context, x),
+      PageNav(
+        page: d.i('page', 1),
+        pages: d.i('pages', 1),
+        total: d.i('total'),
+        say: (k) => '${fmt(k)} اشتراك',
+        onGo: (p) {
+          page = p;
+          load(top: true);
         },
       ),
-    );
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        child: SearchBox(
+          hint: 'دوّر باسم المتجر أو الباقة',
+          initial: widget.store,
+          delay: const Duration(milliseconds: 350),
+          onChanged: (v) {
+            q = v;
+            page = 1;
+            load(top: true);
+          },
+        ),
+      ),
+      if (monthsList.isNotEmpty)
+        Chips<String>(
+          values: ['', ...monthsList],
+          selected: month,
+          label: (v) => v.isEmpty ? 'كل الشهور' : monthLabel(v),
+          onSelect: (v) {
+            if (v == mo) return;
+            mo = v;
+            page = 1;
+            load(top: true);
+          },
+        ),
+      SizedBox(height: 3, child: loading ? const LinearProgressIndicator(minHeight: 2) : null),
+      Expanded(
+        child: RefreshIndicator(
+          onRefresh: load,
+          child: ListView.separated(
+            controller: scroll,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 96),
+            itemCount: kids.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            itemBuilder: (_, i) => kids[i],
+          ),
+        ),
+      ),
+    ]);
   }
 
   Widget _card(BuildContext context, Json x) {

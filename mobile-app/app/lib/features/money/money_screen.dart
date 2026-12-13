@@ -2,7 +2,9 @@
 //   - the 8 KPIs (renderMoney)
 //   - «🔋 رصيد Claude» with POST money-settings {balanceUsd} and the sum under it
 //   - «💡 حاجات تاخد بالك منها» and «🧮 الحاسبة», worked out here exactly like the page's JS (renderMoney, fnPreset, fnCalc)
-//   - each plan and each store as cards (the web's two wide tables), the stores sorted like fnSort, 25 then «اعرض الكل»
+//   - each plan and each store as cards (the web's two wide tables); the stores 10 a page from the server, sorted (fnSort) and
+//     searched there (?page=&f=cost|margin|use&q=, sent with money-settings too); another page or a search loads only the stores
+//     again (fnStoresLoad). «🔥 قربوا يخلّصوا» and «⚠️ بيكلّفوك أكتر» come counted over every store (hot / lose {n, names}).
 //   - «📅 آخر ٦ شهور», with the rent the server returns and the page doesn't show
 //   - «⚙️ مصاريفك التانية» (money-settings {waCostEgp, fixedEgp, bufferPct})
 // money-settings answers with the whole report, so the page redraws from it. No screenshots of this screen on Android.
@@ -12,6 +14,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/lock.dart';
 import '../../ui/charts.dart';
 import '../../ui/kit.dart';
+import '../shops/page_top.dart';
+import '../wa/widgets.dart' show PageNav;
 import 'widgets.dart';
 
 class MoneyScreen extends StatefulWidget {
@@ -36,9 +40,13 @@ class _MoneyScreenState extends State<MoneyScreen> {
   double util = 50, utilStart = 50;
   bool utilFromStores = false;
 
-  // «🏪 المتاجر»
-  String sort = 'cost';
-  bool all = false;
+  // «🏪 المتاجر»: the sort, page and search sent with every call (the web's fn.sort / fn.page / #fnQ)
+  String sort = 'cost', sq = '';
+  int spage = 1, seq = 0;
+  bool listing = false;
+  final storesKey = GlobalKey();
+
+  Map<String, String> get _qs => {'page': '$spage', 'f': sort, if (sq.trim().isNotEmpty) 'q': sq.trim()};
 
   @override
   void initState() {
@@ -56,15 +64,38 @@ class _MoneyScreenState extends State<MoneyScreen> {
   }
 
   Future<Json> _load() async {
-    final o = await Api.I.sa('money');
+    final o = await Api.I.sa('money', q: _qs);
     _show(o, fresh: true);
     return o;
+  }
+
+  /// another page / sort / search of the stores: only they change (fnStoresLoad); a new page brings the list's top back into view
+  /// when it is above the screen
+  Future<void> _storesLoad({bool top = false}) async {
+    final my = ++seq;
+    setState(() => listing = true);
+    try {
+      final r = await Api.I.sa('money', q: _qs);
+      if (!mounted || my != seq || d == null) return;
+      setState(() {
+        d = {...d!, for (final k in const ['stores', 'storesPage', 'storesPages', 'storesTotal', 'storesAll', 'storesF', 'storesQ']) k: r[k]};
+        spage = r.i('storesPage', 1);
+        listing = false;
+      });
+    } catch (e) {
+      if (!mounted || my != seq) return;
+      setState(() => listing = false);
+      toast(context, errText(e), error: true);
+      return;
+    }
+    if (top) pageTop(storesKey);
   }
 
   /// renderMoney(fresh): the fields take the saved settings; a fresh report also empties the balance field and starts the
   /// calculator again from «الوضع الحالي» (after «⚙️» it keeps what was typed in it)
   void _show(Json o, {required bool fresh}) {
     d = o;
+    spage = o.i('storesPage', 1);
     final st = o.m('settings');
     if (fresh) balC.text = '';
     waCostC.text = plainNum(st.n('waCostEgp'));
@@ -199,31 +230,30 @@ class _MoneyScreenState extends State<MoneyScreen> {
       toast(context, 'اكتب الرصيد بالدولار، أرقام بس.', error: true);
       return;
     }
-    final r = await Api.I.sa('money-settings', body: {'balanceUsd': v == null ? '' : plainNum(v)});
+    final r = await Api.I.sa('money-settings', body: {'balanceUsd': v == null ? '' : plainNum(v)}, q: _qs);
     if (!mounted) return;
     setState(() => _show(r, fresh: true));
     toast(context, v != null ? '✅ اتحفظ الرصيد' : 'اتمسح الرصيد');
   }
 
   // ---------- «💡 حاجات تاخد بالك منها» (the page's tips, the same rules) ----------
-  static String _names(List<Json> list) {
-    final n = list.take(3).map((x) => x.s('name')).join('، ');
-    return list.length > 3 ? '$n و${fmt(list.length - 3)} تاني' : n;
+  /// {n, names (the first 3)} → «أ، ب، ج و٥ تاني»
+  static String _names(Json h) {
+    final n = h.ss('names').take(3).join('، '), all = h.i('n');
+    return all > 3 ? '$n و${fmt(all - 3)} تاني' : n;
   }
 
   /// (icon, title, line, opens the plan requests)
   static List<(String, String, String, bool)> tipsOf(Json o) {
     final tips = <(String, String, String, bool)>[];
-    final cl = o.m('claude'), n = o.m('now'), stores = o.ls('stores');
+    final cl = o.m('claude'), n = o.m('now'), hot = o.m('hot'), lose = o.m('lose');
     if (!cl.has('remaining')) {
       tips.add(('🔋', 'اكتب رصيد Claude الحالي', 'عشان نقولك هيكفيك كام يوم بالظبط وتشحن بكام.', false));
     } else if (cl.has('runway') && cl.n('runway') < 7) {
       tips.insert(0, ('🚨', 'رصيد Claude هيخلص خلال ${fmt(cl.n('runway'))} يوم', 'اشحن بـ ${usd(cl.n('suggest'), 0)} دلوقتي عشان المساعد مايقفش عند التجار.', false));
     }
-    final hot = stores.where((x) => x.s('plan').isNotEmpty && x.has('usePct') && x.n('usePct') >= 80).toList();
-    if (hot.isNotEmpty) tips.add(('🔥', '${fmt(hot.length)} متجر قربوا يخلّصوا رصيدهم', 'اعرض عليهم رسايل إضافية: ${_names(hot)}.', false));
-    final lose = stores.where((x) => x.has('margin') && x.n('margin') < 0 && (x.s('plan').isNotEmpty || x.b('wa'))).toList();
-    if (lose.isNotEmpty) tips.add(('⚠️', '${fmt(lose.length)} متجر بيكلّفوك أكتر من اللي بيدفعوه', '${_names(lose)}. شوف باقتهم أو اعرض عليهم ترقية.', false));
+    if (hot.i('n') > 0) tips.add(('🔥', '${fmt(hot.i('n'))} متجر قربوا يخلّصوا رصيدهم', 'اعرض عليهم رسايل إضافية: ${_names(hot)}.', false));
+    if (lose.i('n') > 0) tips.add(('⚠️', '${fmt(lose.i('n'))} متجر بيكلّفوك أكتر من اللي بيدفعوه', '${_names(lose)}. شوف باقتهم أو اعرض عليهم ترقية.', false));
     final t = o.m('trial');
     if (t.i('live') > 0 || t.n('cost') > 0) {
       tips.add((
@@ -486,30 +516,52 @@ class _MoneyScreenState extends State<MoneyScreen> {
   // ---------- «🏪 المتاجر: مين بيكسّبك ومين بيكلّفك» (renderFnStores) ----------
   Widget _stores(BuildContext context, Json o) {
     final s = Sb.of(context);
-    const big = 1e15;
-    final all0 = o.ls('stores');
-    var list = stableSorted<Json>(
-        all0,
-        sort == 'margin'
-            ? (a, b) => (a.has('margin') ? a.n('margin') : big).compareTo(b.has('margin') ? b.n('margin') : big)
-            : sort == 'use'
-                ? (a, b) => (b.has('usePct') ? b.n('usePct') : -1.0).compareTo(a.has('usePct') ? a.n('usePct') : -1.0)
-                : (a, b) => b.n('cost').compareTo(a.n('cost')));
-    final more = !all && list.length > 25;
-    if (!all) list = list.take(25).toList();
+    final list = o.ls('stores'), allN = o.i('storesAll');
     const sorts = ['cost', 'margin', 'use'];
     const sortNames = {'cost': 'الأكتر تكلفة', 'margin': 'الأقل مكسب', 'use': 'قرب يخلّص رصيده'};
     return Expand(
+      key: storesKey,
       title: '🏪 المتاجر: مين بيكسّبك ومين بيكلّفك',
-      sub: all0.isEmpty ? 'الشهر ده' : 'الشهر ده · ${fmt(all0.length)} متجر',
+      sub: allN == 0 ? 'الشهر ده' : 'الشهر ده · ${fmt(allN)} متجر',
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SegChips<String>(values: sorts, selected: sort, label: (v) => sortNames[v]!, onSelect: (v) => setState(() => sort = v)),
+        SegChips<String>(
+          values: sorts,
+          selected: sort,
+          label: (v) => sortNames[v]!,
+          onSelect: (v) {
+            if (v == sort) return;
+            sort = v;
+            spage = 1;
+            _storesLoad();
+          },
+        ),
+        const SizedBox(height: 8),
+        SearchBox(
+          hint: 'اسم المتجر أو لينكه',
+          initial: sq,
+          delay: const Duration(milliseconds: 350),
+          onChanged: (v) {
+            sq = v;
+            spage = 1;
+            _storesLoad();
+          },
+        ),
+        SizedBox(height: 3, child: listing ? const LinearProgressIndicator(minHeight: 2) : null),
         const SizedBox(height: 8),
         Text('الشهر ده. «آخر الشهر» = لو كمّل بنفس الاستهلاك. «بيدفع» = اشتراكه في الشهر + الواتساب.', style: TextStyle(color: s.muted, fontSize: 13, height: 1.55)),
         const SizedBox(height: 10),
-        if (list.isEmpty) const EmptyState('لسه مفيش متاجر بتستهلك أو بتدفع الشهر ده', icon: '🌱'),
+        if (list.isEmpty) EmptyState(sq.trim().isNotEmpty ? 'مفيش متاجر مطابقة للبحث' : 'لسه مفيش متاجر بتستهلك أو بتدفع الشهر ده', icon: '🌱'),
         for (final x in list) ...[_storeCard(context, x), const SizedBox(height: 10)],
-        if (more) Center(child: OutlinedButton(onPressed: () => setState(() => all = true), child: const Text('اعرض الكل'))),
+        PageNav(
+          page: o.i('storesPage', 1),
+          pages: o.i('storesPages', 1),
+          total: o.i('storesTotal'),
+          say: (k) => '${fmt(k)} متجر',
+          onGo: (p) {
+            spage = p;
+            _storesLoad(top: true);
+          },
+        ),
       ]),
     );
   }
@@ -635,7 +687,7 @@ class _MoneyScreenState extends State<MoneyScreen> {
   }
 
   Future<void> _saveSettings() async {
-    final r = await Api.I.sa('money-settings', body: {'waCostEgp': _num(waCostC.text), 'fixedEgp': _num(fixedC.text), 'bufferPct': _num(bufC.text)});
+    final r = await Api.I.sa('money-settings', body: {'waCostEgp': _num(waCostC.text), 'fixedEgp': _num(fixedC.text), 'bufferPct': _num(bufC.text)}, q: _qs);
     if (!mounted) return;
     setState(() => _show(r, fresh: false));
   }

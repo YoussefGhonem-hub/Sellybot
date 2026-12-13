@@ -1,9 +1,13 @@
 // Phase 11: «💬 محادثاتي» (SellyChat), api/inbox-admin.ashx, the same as admin.html's data-page="sc":
 //   GET = {testers, seats, all, minPlan, stores}; POST ?action=save {all, testers, seats} answers with the same state.
-//   The form saves with its button only (not when the switch changes), «مين شايفها؟», and «المتاجر اللي بتستخدمها».
+//   The form saves with its button only (not when the switch changes), «مين شايفها؟», and «المتاجر اللي بتستخدمها»: 10 a page from
+//   the server with a search (?page=&q=, like the web's scPage / #scQ), sent with every call, the save too. Another page or a search
+//   loads only that list again (the form keeps what was typed).
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
+import '../shops/page_top.dart';
+import '../wa/widgets.dart' show PageNav;
 
 class SellyChatScreen extends StatefulWidget {
   const SellyChatScreen({super.key});
@@ -19,6 +23,14 @@ class _SellyChatScreenState extends State<SellyChatScreen> {
   // the lowest plan's name (superadmin.ashx?action=plans), for «مين شايفها؟»
   Map<int, String>? plans;
 
+  /// the stores' page and search (the web's scPage / #scQ)
+  int page = 1, seq = 0;
+  String q = '';
+  bool listing = false;
+  final storesKey = GlobalKey();
+
+  Map<String, String> get _qs => {'page': '$page', 'q': q};
+
   @override
   void dispose() {
     testers.dispose();
@@ -27,10 +39,35 @@ class _SellyChatScreenState extends State<SellyChatScreen> {
   }
 
   Future<Json> _load() async {
-    final r = asJson(await Api.I.get('inbox-admin.ashx'));
+    final r = asJson(await Api.I.get('inbox-admin.ashx', q: _qs));
     await _plans(r);
     _take(r);
     return r;
+  }
+
+  /// another page / search of the stores: only the list changes; a new page brings its top back into view when it is above the screen
+  Future<void> _list({int? toPage, String? search}) async {
+    final my = ++seq;
+    setState(() {
+      if (search != null) q = search;
+      page = toPage ?? 1;
+      listing = true;
+    });
+    try {
+      final r = asJson(await Api.I.get('inbox-admin.ashx', q: _qs));
+      if (!mounted || my != seq) return;
+      setState(() {
+        d = r;
+        page = r.i('page', 1);
+        listing = false;
+      });
+    } catch (e) {
+      if (!mounted || my != seq) return;
+      setState(() => listing = false);
+      toast(context, errText(e), error: true);
+      return;
+    }
+    if (toPage != null) pageTop(storesKey);
   }
 
   Future<void> _plans(Json r) async {
@@ -43,6 +80,7 @@ class _SellyChatScreenState extends State<SellyChatScreen> {
 
   void _take(Json r) {
     d = r;
+    page = r.i('page', 1);
     all = r.b('all');
     testers.text = r.s('testers');
     seats.text = r.s('seats', '5');
@@ -52,7 +90,7 @@ class _SellyChatScreenState extends State<SellyChatScreen> {
   Future<void> _save() async {
     final n = readNumber(seats.text);
     final body = {'all': all, 'testers': testers.text, 'seats': n == null || n == 0 ? 5 : (n == n.roundToDouble() ? n.round() : n)};
-    final r = asJson(await Api.I.post('inbox-admin.ashx', body, q: {'action': 'save'}));
+    final r = asJson(await Api.I.post('inbox-admin.ashx', body, q: {'action': 'save', ..._qs}));
     await _plans(r);
     if (!mounted) return;
     setState(() => _take(r));
@@ -124,9 +162,18 @@ class _SellyChatScreenState extends State<SellyChatScreen> {
               ]),
             ),
             Section(
+              key: storesKey,
               title: 'المتاجر اللي بتستخدمها',
               trailing: TextButton(onPressed: reload, child: const Text('تحديث')),
-              children: rows.isEmpty ? [const CardBox(child: EmptyState('لسه محدش بيستخدمها.', icon: '💬'))] : [for (final r in rows) _StoreRow(r)],
+              children: [
+                SearchBox(hint: 'اسم المتجر أو لينكه', initial: q, delay: const Duration(milliseconds: 350), onChanged: (v) => _list(search: v)),
+                if (listing) const LinearProgressIndicator(minHeight: 2),
+                if (rows.isEmpty)
+                  CardBox(child: EmptyState(q.trim().isNotEmpty ? 'مفيش متاجر مطابقة للبحث.' : 'لسه محدش بيستخدمها.', icon: '💬'))
+                else
+                  for (final r in rows) _StoreRow(r),
+                PageNav(page: x.i('page', 1), pages: x.i('pages', 1), total: x.i('total'), say: (k) => '${fmt(k)} متجر', onGo: (pg) => _list(toPage: pg)),
+              ],
             ),
           ]);
         },

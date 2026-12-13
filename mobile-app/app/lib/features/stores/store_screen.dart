@@ -5,6 +5,8 @@
 //   tabs:     💎 الاشتراك (subscribe with the server's changes[], next-cancel, subscription-cancel) · 📊 الاستهلاك ·
 //             🧾 السجل (requests and payments by month, subscription-delete) · ✏️ البيانات (store-update, store-password) · 🎧 التذاكر
 //   ?tab=plan|usage|history|data|tickets picks the first tab.
+//   «السجل» and «التذاكر» show 10 a page (the web's data-hpg and sdTickets; one store's lists, so they page here); the page stays
+//   after a reload (a payment wiped, a ticket answered).
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +14,8 @@ import '../../core/config.dart';
 import '../../core/live.dart';
 import '../../ui/kit.dart';
 import '../../ui/web_screen.dart';
+import '../shops/page_top.dart';
+import '../wa/widgets.dart' show PageNav;
 import 'widgets.dart';
 
 class StoreScreen extends StatefulWidget {
@@ -62,6 +66,16 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
   final key = GlobalKey<LoadViewState<_Data>>();
   late final tabs = TabController(length: 5, vsync: this, initialIndex: _tabIndex(widget.tab));
   String title = 'متجر';
+
+  /// «السجل» and «التذاكر»: their page (10 a page) and the top each pager brings back into view
+  int histPage = 1, tkPage = 1;
+  final histKey = GlobalKey(), tkKey = GlobalKey();
+
+  /// a page of [n] things, 10 a page: (the page kept inside them, how many pages, from, to)
+  static (int, int, int, int) _slice(int page, int n) {
+    final pages = n == 0 ? 1 : (n + 9) ~/ 10, p = page.clamp(1, pages);
+    return (p, pages, (p - 1) * 10, p * 10 > n ? n : p * 10);
+  }
 
   @override
   void didUpdateWidget(StoreScreen old) {
@@ -469,16 +483,18 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
       if (by0 != null) '🤝 اتدعى من ${by0.s('name')} ${ltr(by0.s('slug'))}${by0.s('paidAt').isNotEmpty ? ' · ادّاله شهر خصم' : ''}',
     ];
 
+    // 10 a page; each page starts with its month
+    final (hp, hPages, from, to) = _slice(histPage, items.length);
     final line = <Widget>[];
     var mon = '';
-    for (var i = 0; i < items.length; i++) {
+    for (var i = from; i < to; i++) {
       final it = items[i];
       final m = monthYear(it.at);
       if (m != mon) {
-        line.add(Padding(padding: EdgeInsetsDirectional.only(top: i == 0 ? 0 : 10, bottom: 6), child: Text(m, style: TextStyle(color: c.muted, fontWeight: FontWeight.w700, fontSize: 13.5))));
+        line.add(Padding(padding: EdgeInsetsDirectional.only(top: i == from ? 0 : 10, bottom: 6), child: Text(m, style: TextStyle(color: c.muted, fontWeight: FontWeight.w700, fontSize: 13.5))));
         mon = m;
       }
-      final last = i == items.length - 1;
+      final last = i == to - 1;
       line.add(it.req != null ? _reqItem(context, it.req!, last) : _subItem(context, it.sub!, last));
     }
 
@@ -494,7 +510,18 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
         CalcBox([
           for (final t in summary) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(t, style: const TextStyle(fontSize: 14, height: 1.55))),
         ]),
-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: line),
+      Column(key: histKey, crossAxisAlignment: CrossAxisAlignment.stretch, children: line),
+      if (hPages > 1)
+        PageNav(
+          page: hp,
+          pages: hPages,
+          total: items.length,
+          say: (k) => '${fmt(k)} حركة',
+          onGo: (k) {
+            setState(() => histPage = k);
+            pageTop(histKey);
+          },
+        ),
     ];
   }
 
@@ -575,9 +602,11 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
     final c = Sb.of(context);
     final list = x.d.ls('tickets');
     if (list.isEmpty) return [const CardBox(child: EmptyState('مفيش تذاكر', icon: '🎧'))];
+    final (tp, tPages, from, to) = _slice(tkPage, list.length);
     return [
-      for (final t in list)
+      for (final t in list.sublist(from, to))
         CardBox(
+          key: t == list[from] ? tkKey : null,
           onTap: () async {
             await context.push('/tickets/${t.i('id')}');
             reload();
@@ -593,6 +622,17 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
             ticketPill(context, t.s('status')),
             Icon(Icons.chevron_left_rounded, color: c.muted),
           ]),
+        ),
+      if (tPages > 1)
+        PageNav(
+          page: tp,
+          pages: tPages,
+          total: list.length,
+          say: (k) => '${fmt(k)} تذكرة',
+          onGo: (k) {
+            setState(() => tkPage = k);
+            pageTop(tkKey);
+          },
         ),
     ];
   }

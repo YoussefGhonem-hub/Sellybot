@@ -1,11 +1,14 @@
 // «📅 اللي سجّلوا يوم بيوم» on the admin's home, like admin.html's card (the user, 2026-12-06: «أيوه، ضيفه» for the app too):
 // overview.signups (Funnel.Signups on the server): one bar per Cairo day for the last 14 days, today / yesterday / 7 / 14 days
 // on top, tap a day to see who signed up: name, time, where from, their WhatsApp (opens the chat) and how far they got.
-// The same people «🎯 من الإعلان للاشتراك» counts (no test e-mails, no second stores).
+// The same people «🎯 من الإعلان للاشتراك» counts (no test e-mails, no second stores). A day's people show 10 a page (the web's
+// #suPg; the list is the 14 days the server already sent, so it pages here); another day starts at page 1.
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
+import '../shops/page_top.dart';
+import '../wa/widgets.dart' show PageNav;
 
 const suSrc = {'fb': '📣 إعلان فيسبوك', 'web': '🌐 من الموقع', 'other': '📱 الأبلكيشن أو الواتساب'};
 
@@ -20,6 +23,10 @@ class _SignupsCardState extends State<SignupsCard> {
   /// the day picked ('2026-12-05'); today until the admin taps another
   String? day;
 
+  /// the picked day's page of people (10 a page)
+  int page = 1;
+  final headKey = GlobalKey();
+
   @override
   Widget build(BuildContext context) {
     final s = Sb.of(context);
@@ -28,6 +35,9 @@ class _SignupsCardState extends State<SignupsCard> {
     if (days.isNotEmpty && (day == null || !days.any((d) => d.s('day') == day))) day = days.last.s('day');
     final picked = days.where((d) => d.s('day') == day).firstOrNull;
     final max = days.fold<int>(1, (m, d) => d.i('n') > m ? d.i('n') : m);
+    final people = picked?.ls('people') ?? const <Json>[];
+    final pages = people.isEmpty ? 1 : (people.length + 9) ~/ 10, pg = page.clamp(1, pages);
+    final shown = people.sublist((pg - 1) * 10, pg * 10 > people.length ? people.length : pg * 10);
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -51,12 +61,17 @@ class _SignupsCardState extends State<SignupsCard> {
         ),
         if (picked != null) ...[
           const SizedBox(height: 16),
-          _head(context, picked),
+          KeyedSubtree(key: headKey, child: _head(context, picked)),
           const SizedBox(height: 4),
-          if (picked.ls('people').isEmpty)
+          if (people.isEmpty)
             EmptyState(picked.s('day') == days.last.s('day') ? 'محدش سجّل النهارده لسه' : 'محدش سجّل اليوم ده', icon: '🌱')
           else
-            for (final x in picked.ls('people')) _person(context, x),
+            for (final x in shown) _person(context, x),
+          // the head already says how many: the pager only when there is more than one page
+          if (pages > 1) PageNav(page: pg, pages: pages, total: people.length, say: (k) => '${fmt(k)} تاجر', onGo: (k) {
+              setState(() => page = k);
+              pageTop(headKey);
+            }),
         ],
       ]),
     );
@@ -75,7 +90,10 @@ class _SignupsCardState extends State<SignupsCard> {
       child: InkWell(
         key: ValueKey('su-${d.s('day')}'),
         borderRadius: BorderRadius.circular(8),
-        onTap: () => setState(() => day = d.s('day')),
+        onTap: () => setState(() {
+          if (day != d.s('day')) page = 1;
+          day = d.s('day');
+        }),
         child: LayoutBuilder(builder: (context, c) {
           // the count and the day's name take ~44 of the height; the bar gets the rest
           final room = c.maxHeight - 46;

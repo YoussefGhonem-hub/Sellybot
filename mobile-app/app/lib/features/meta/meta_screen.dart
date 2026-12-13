@@ -6,7 +6,8 @@
 //     | pick (channel, id)}. «اربط» is Facebook's login (meta-connect.ashx?start=fb|ig&for=<store>): it opens inside the app
 //     and the page loads again when the admin comes back.
 //   - «صفحة Sellybot نفسها»: POST site {do: enable | resubscribe | unlink | pick, channel}
-//   - «الصفحات والحسابات المربوطة»: read only
+//   - «الصفحات والحسابات المربوطة»: read only, 10 a page from the server with its own page and search (?lpage=&lq=, like the web's
+//     mtLPage / #mtLq), sent with every call too
 //   - Sellybot's Meta app (App ID, Secret, the links to copy into it): shown, read only, only while it isn't set up
 // Every POST answers with the whole state, shown as it is (like renderMeta).
 import 'package:go_router/go_router.dart';
@@ -16,6 +17,7 @@ import '../../core/config.dart';
 import '../../core/live.dart';
 import '../../ui/kit.dart';
 import '../../ui/web_screen.dart';
+import '../shops/page_top.dart';
 import '../wa/widgets.dart' show PageNav;
 
 const _chName = {'fb': 'المسنجر', 'ig': 'الإنستجرام'};
@@ -101,12 +103,18 @@ class _MetaScreenState extends State<MetaScreen> {
   String q = '';
   final scroll = ScrollController();
 
-  Map<String, String> get _qs => {'page': '$page', 'f': ?f, 'q': q};
+  /// the linked Pages' page and search (the web's mtLPage / #mtLq)
+  int lpage = 1;
+  String lq = '';
+  final linksKey = GlobalKey();
+
+  Map<String, String> get _qs => {'page': '$page', 'f': ?f, 'q': q, 'lpage': '$lpage', 'lq': lq};
 
   /// the page and the kind as the server answered them (it moves a page that is past the end back)
   void _took(Json d) {
     page = d.i('asksPage', 1);
     if (_filters.contains(d.s('asksF'))) f = d.s('asksF');
+    lpage = d.i('linksPage', 1);
   }
 
   final agentName = TextEditingController(), agentUrl = TextEditingController();
@@ -165,6 +173,16 @@ class _MetaScreenState extends State<MetaScreen> {
     });
     key.currentState?.reload();
     if (toPage != null && scroll.hasClients) scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+  }
+
+  /// another page / search of the linked Pages; a new page brings the list's top back into view when it is above the screen
+  Future<void> _linkList({int? toPage, String? search}) async {
+    setState(() {
+      if (search != null) lq = search;
+      lpage = toPage ?? 1;
+    });
+    await key.currentState?.reload();
+    if (toPage != null) pageTop(linksKey);
   }
 
   /// Facebook's login (meta-connect.ashx) inside the app; it ends on admin.html?meta=…#meta, and the page loads again on the way back.
@@ -554,9 +572,12 @@ class _MetaScreenState extends State<MetaScreen> {
     final s = Sb.of(context);
     final rows = d.ls('links');
     return Section(
+      key: linksKey,
       title: 'الصفحات والحسابات المربوطة',
-      children: rows.isEmpty
-          ? [const CardBox(child: EmptyState('لسه محدش ربط صفحة أو حساب.', icon: '🔗'))]
+      children: [
+        SearchBox(hint: 'اسم المتجر أو الصفحة', initial: lq, delay: const Duration(milliseconds: 350), onChanged: (v) => _linkList(search: v)),
+        ...rows.isEmpty
+          ? [CardBox(child: EmptyState(lq.trim().isNotEmpty ? 'مفيش صفحات مطابقة للبحث.' : 'لسه محدش ربط صفحة أو حساب.', icon: '🔗'))]
           : [
               for (final l in rows)
                 CardBox(
@@ -588,6 +609,8 @@ class _MetaScreenState extends State<MetaScreen> {
                   ]),
                 ),
             ],
+        PageNav(page: d.i('linksPage', 1), pages: d.i('linksPages', 1), total: d.i('linksTotal'), say: (k) => '${fmt(k)} صفحة وحساب', onGo: (pg) => _linkList(toPage: pg)),
+      ],
     );
   }
 }
