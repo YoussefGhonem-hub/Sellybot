@@ -76,11 +76,11 @@
 .st.t-vitrine .vt-gov svg.i{width:15px;height:15px}
 .st.t-vitrine .vt-gov b{color:var(--fg)}
 .st.t-vitrine .vt-gov select{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0;height:100%;padding:0}
-.st.t-vitrine .vt-hin{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;height:72px}
+.st.t-vitrine .vt-hin{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px 28px;min-height:72px;padding-block:6px}.st.t-vitrine .vt-hin>.vt-logo{order:-1}.st.t-vitrine[dir=rtl] .vt-logo{transform-origin:right center}.st.t-vitrine[dir=ltr] .vt-logo{transform-origin:left center}
 .st.t-vitrine .vt-hs1,.st.t-vitrine .vt-hs2{display:flex;align-items:center;gap:4px;min-width:0}
 .st.t-vitrine .vt-hs2{justify-content:flex-end}
 .st.t-vitrine .vt-logo{display:inline-flex;align-items:center;gap:9px;font-family:var(--fd);font-weight:700;font-size:28px;line-height:1;color:var(--fg);text-decoration:none;letter-spacing:.01em;transition:transform .35s var(--ease);max-width:min(42cqw,340px);min-width:0}
-.st.t-vitrine .vt-logo img{max-height:46px;width:auto;max-width:220px;object-fit:contain}
+.st.t-vitrine .vt-logo img{max-height:90px;width:auto;max-width:220px;object-fit:contain}
 .st.t-vitrine .vt-logo b,.st.t-vitrine .vt-logo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .st.t-vitrine .vt-hd.sm .vt-logo{transform:scale(.86)}
 .st.t-vitrine .vt-sbx{position:relative;width:min(250px,100%);transition:width .45s var(--ease)}
@@ -757,8 +757,8 @@
 @container st (max-width:899px){.st.t-vitrine .vt-mob{display:grid!important}
 .st.t-vitrine .vt-dsk{display:none!important}
 .st.t-vitrine .vt-dock{display:grid}
-.st.t-vitrine .vt-hin{height:64px;grid-template-columns:auto minmax(0,1fr) auto}
-.st.t-vitrine .vt-hin>.vt-logo{justify-self:center;font-size:23px}
+.st.t-vitrine .vt-hin{display:flex;min-height:64px;gap:2px}.st.t-vitrine .vt-hs1{display:contents}.st.t-vitrine .vt-hs1>[data-a=menu]{order:-2}
+.st.t-vitrine .vt-hin>.vt-logo{order:-1;margin-inline-end:auto;min-width:0;font-size:23px}
 .st.t-vitrine .vt-hs1 .vt-sbx{display:none}
 .st.t-vitrine .vt-hs2{gap:2px}
 .st.t-vitrine .vt-cartb{padding:0 12px;height:42px}

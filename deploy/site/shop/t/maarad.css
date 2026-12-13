@@ -1,9 +1,9 @@
 /* معرض: a showroom. Plaster and walnut, wide pictures, a gallery label under each piece. */
 .t-maarad{--gap:clamp(14px,3.2cqw,28px)}
 .t-maarad .hd{position:sticky;top:0;z-index:14;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.t-maarad .h0{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:6px 10px;min-width:0}
+.t-maarad .h0{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;padding:6px 10px;min-width:0}
 .t-maarad .hl{display:flex}.t-maarad .hr{display:flex;justify-content:flex-end}
-.t-maarad .wm{font:600 24px/1.1 var(--fd);letter-spacing:.01em;min-height:46px;text-align:center;min-width:0;overflow-wrap:anywhere}.t-maarad .wm img{max-height:58px;max-width:100%}
+.t-maarad .wm{font:600 24px/1.1 var(--fd);letter-spacing:.01em;min-height:46px;text-align:start;justify-self:start;min-width:0;overflow-wrap:anywhere}.t-maarad .wm img{max-height:58px;max-width:100%}
 .t-maarad .mlb{position:relative}.t-maarad .mlb .n{position:absolute;top:6px;inset-inline-end:4px;min-width:17px;height:17px;border-radius:9px;background:var(--ac);color:var(--on);font:600 11px/17px var(--ft);text-align:center;padding:0 4px}
 .t-maarad .nv{display:flex;gap:4px;overflow:auto;scrollbar-width:none;padding:0 10px;justify-content:safe center}
 .t-maarad .nv a{white-space:nowrap;min-height:42px;padding:0 12px;color:var(--mut);display:inline-flex;align-items:center;flex:none;font-size:14px}
