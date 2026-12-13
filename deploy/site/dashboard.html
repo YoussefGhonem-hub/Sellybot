@@ -3387,15 +3387,45 @@
     <!-- «ℹ️ معلومات» (the user, 2026-12-03: «الربط» holds the linking only): what the link does, why the full one, the data pulled -->
     <div data-pfp="info" role="tabpanel" hidden>
       <div class="pf-info">
+        <!-- how the merchant gets the most out of the link, in order (the user, 2026-12-13) -->
         <details class="card pf-acc" open>
+          <summary class="pf-ihead"><span class="ic" aria-hidden="true">💡</span><span class="tx"><b>إزاي تستفيد من الربط؟</b><small>الربط أول خطوة بس. امشي على دول، وكل خطوة بتزوّدلك فايدة.</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
+          <div class="pf-acc-b">
+          <ol class="pf-steps">
+            <li><span class="st-ic" aria-hidden="true">🔗</span><div class="st-tx"><b>اربط متجرك</b>
+              <p>المساعد يرد من منتجاتك وأسعارك والمخزون، من غير ما ترفع ملفات ولا تحدّثها بإيدك.</p>
+              <p><a href="#" class="pf-more" data-pf-go="link">🔗 الربط ←</a></p></div></li>
+            <li><span class="st-ic" aria-hidden="true">📱</span><div class="st-tx"><b>اربط واتساب متجرك</b>
+              <p>الزبون يسأل بالليل أو وإنت مشغول ويترد عليه في ثانية. ومن نفس الرقم بتطلع رسايل التأكيد والفاتورة والشحن.</p>
+              <p><a href="#wa" class="pf-more" data-goto="wa">💬 صفحة الواتساب ←</a></p></div></li>
+            <li><span class="st-ic" aria-hidden="true">💬</span><div class="st-tx"><b>شغّل الشات على متجرك</b>
+              <p>اللي بيتفرج على المنتجات يسأل عن المقاس أو الشحن قبل ما يمشي<span data-feat="chatorders">، ويطلب وهو بيكلّم المساعد</span>.</p>
+              <p><a href="#" class="pf-more" data-pf-go="chat">💬 الشات في متجرك ←</a></p></div></li>
+            <li><span class="st-ic" aria-hidden="true">📲</span><div class="st-tx"><b>شغّل تأكيد الطلبات</b>
+              <p>الأوردر الوهمي بيتلغي قبل ما تشحنه<span data-feat="tracking">، واللي بيسأل «أوردري فين؟» يعرف لوحده من غير ما يكلّمك</span>.</p>
+              <p><a href="#" class="pf-more" data-pf-go="orders">📲 الطلبات والواتساب ←</a></p></div></li>
+            <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">🚚</span><div class="st-tx"><b>اربط شركة الشحن</b>
+              <p>لو أوردر ماتسلّمش تعرف السبب وتلحقه قبل ما يرجع، والزبون بيوصله رقم التتبع.</p>
+              <p><a href="#" class="pf-more" data-pf-go="ship">🚚 شركات الشحن ←</a></p></div></li>
+            <li><span class="st-ic" aria-hidden="true">📊</span><div class="st-tx"><b>تابع أرقامك كل أسبوع</b>
+              <p>تعرف أكتر منتج بيتباع واللي واقف، ومين بيشتري تاني ومين بيرجّع، فتقرر تشتري إيه وتبعت عرض لمين.</p>
+              <p><a href="#" class="pf-more" data-pf-go="products">📦 المنتجات ←</a> <a href="#" class="pf-more" data-pf-go="stats" data-feat="stats">📊 التحليلات ←</a> <a href="#customers" class="pf-more" data-goto="customers">👥 زبايني ←</a></p></div></li>
+            <li><span class="st-ic" aria-hidden="true">🎓</span><div class="st-tx"><b>كمّل اللي المساعد ماعرفوش</b>
+              <p>اكتب اللي مش مكتوب في متجرك (زي المقاس المناسب لكل وزن). وأي سؤال ماعرفش يرد عليه بيظهرلك هناك تجاوبه مرة واحدة.</p>
+              <p><a href="#data" class="pf-more" data-goto="data">🎓 علّم مساعدك ←</a></p></div></li>
+          </ol>
+                  </div>
+        </details>
+        <details class="card pf-acc">
           <summary class="pf-ihead"><span class="ic" aria-hidden="true">🔗</span><span class="tx"><b>الربط بيعمل إيه؟</b><small>اللي المساعد بياخده من متجرك على Shopify، وبياخد بكلام مين لو المعلومة مختلفة.</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
           <div class="pf-acc-b">
           <p class="pf-p">المساعد يقرا منتجاتك وأسعارها والمخزون وسياسات الشحن والاسترجاع من متجرك على Shopify على طول، فيرد على زباينك منها في الشات والواتساب بإجابات أدق، من غير ما ترفع ملفات. والداتا بتتحدث لوحدها. وعشان فقاعة الشات تظهر على متجرك، افتح «💬 الشات في متجرك».</p>
           <p class="src-rule pf-rule" data-feat="shopify easyorders">⚖️ لو نفس المعلومة موجودة في ملفاتك وفي متجرك (Shopify أو EasyOrders) ومختلفة، المساعد بياخد بكلام <b>ملفاتك</b>. ولو مش موجودة في ملفاتك، بياخدها من متجرك.</p>
+          <p class="eo-safe">🔒 مش بنغيّر في متجرك غير اللي إنت مشغّله: إلغاء الأوردر اللي الزبون رفضه، والأوردر اللي طلبه من الشات، والتعديل اللي بتحفظه بنفسك من تاب «المنتجات». ومش بنشوف بيانات الدفع، والمفتاح بيتحفظ متشفّر، وتقدر توقفه من Shopify في أي وقت.</p>
                   </div>
         </details>
-        <details class="card pf-acc">
-          <summary class="pf-ihead"><span class="ic" aria-hidden="true">🔐</span><span class="tx"><b>ليه الربط الكامل أحسن من السريع؟</b><small>الربط السريع بيقرا بس اللي أي زبون بيشوفه على متجرك. الكامل بيدّيك كمان:</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
+        <details class="card pf-acc" id="shopFullWhy" hidden>
+          <summary class="pf-ihead"><span class="ic" aria-hidden="true">🔐</span><span class="tx"><b>متجرك مربوط «ربط سريع»: الكامل بيزوّدلك إيه؟</b><small>السريع بيقرا بس اللي أي زبون بيشوفه على متجرك. اطلب أبلكيشن Sellybot من تاب «الربط» وهتاخد كمان:</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
           <div class="pf-acc-b">
           <div class="why">
           <ul>
@@ -3403,7 +3433,6 @@
             <li data-feat="tracking"><span>🚚</span><div><b>"الأوردر بتاعي فين؟"</b><small>الزبون يعرف حالة أوردره وشركة الشحن ولينك التتبع من الشات، بدل ما يكلّمك. بعد ما يأكد رقم الأوردر والإيميل أو الموبايل اللي طلب بيه.</small></div></li>
             <li><span>⚡</span><div><b>تحديث فوري</b><small>أول ما تغيّر سعر أو منتج يخلص، المساعد يعرف في ثواني.</small></div></li>
             <li><span>📲</span><div><b>تأكيد الطلبات على واتساب</b><small>كل طلب جديد يوصل للزبون على واتساب يأكده أو يلغيه، والإلغاء بيتنفذ في Shopify لوحده. أقل أوردرات وهمية ومرتجعات. <b style="display:inline">متاحة مع الربط الكامل بس.</b></small></div></li>
-            <li><span>🔒</span><div><b>تحت سيطرتك</b><small>مش بنعدّل حاجة في متجرك، غير إننا نلغي الأوردر اللي الزبون نفسه رفضه (لو فعّلت تأكيد الطلبات). مش بنشوف بيانات الدفع، والمفتاح بيتحفظ متشفّر، وتقدر توقفه من Shopify في أي وقت.</small></div></li>
           </ul>
           </div>
                   </div>
@@ -3415,13 +3444,17 @@
           <div class="pf-acc-b">
           <ol class="pf-steps">
             <li><span class="st-ic" aria-hidden="true">🛒</span><div class="st-tx"><b>الزبون طلب</b><span class="pf-who cu">للزبون</span>
-              <p>رسالة فيها تفاصيل طلبه. يرد بـ <b>1</b> يأكد أو <b>2</b> يلغي، والإلغاء بيتنفذ في Shopify لوحده. أقل أوردرات وهمية ومرتجعات.</p><div class="pf-wa" data-wa="confirm"></div></div></li>
+              <p>رسالة فيها تفاصيل طلبه. يرد بـ <b>1</b> يأكد أو <b>2</b> يلغي، والإلغاء بيتنفذ في Shopify لوحده. أقل أوردرات وهمية ومرتجعات. ولما يأكد، رد «اتأكد» بيبقى فيه لينك فاتورته.</p><div class="pf-wa" data-wa="confirm"></div></div></li>
             <li data-feat="returns"><span class="st-ic" aria-hidden="true">↩️</span><div class="st-tx"><b>الطلب جاي من زبون بيرجّع كتير</b><span class="pf-who me">ليك</span>
               <p>لو الزبون ده رجّع أوردرات قبل كده، أو معلّم عليه «ماتشحنلوش» في «👥 زبايني»، يوصلك تنبيه قبل ما تشحنله، فتأكّد معاه بمكالمة أو تطلب الشحن مقدم.</p><div class="pf-wa" data-wa="returns"></div></div></li>
             <li><span class="st-ic" aria-hidden="true">⏰</span><div class="st-tx"><b>الزبون مردّش</b><span class="pf-who cu">للزبون</span><span class="pf-who me">ليك</span>
               <p>تذكير واحد بعد ساعة أو 3 أو 6 ساعات، إنت بتختار. ولو فضل مردّش، يوصلك تنبيه تكلّمه، أو يوصل لفريقك بالدور. ومش بنبعت بالليل.</p><div class="pf-wa" data-wa="remind silent"></div></div></li>
+            <li><span class="st-ic" aria-hidden="true">📦</span><div class="st-tx"><b>الأوردر اتشحن</b><span class="pf-who cu">للزبون</span>
+              <p>أول ما الأوردر يتعمله Fulfilled برقم تتبع، يوصل للزبون رقم التتبع واسم شركة الشحن ولينك المتابعة.</p><div class="pf-wa" data-wa="shipped"></div></div></li>
             <li data-feat="delivery"><span class="st-ic" aria-hidden="true">🚚</span><div class="st-tx"><b>الأوردر خرج للتوصيل</b><span class="pf-who cu">للزبون</span>
               <p>رسالة إن المندوب جايله النهارده، يجهّز المبلغ ويخلّي موبايله جنبه. بتتبعت لما شركة الشحن تحدّث الشحنة في Shopify لـ «Out for delivery»، وبتقلّل الأوردرات اللي بترجع عشان الزبون مارَدّش على المندوب.</p><div class="pf-wa" data-wa="delivery"></div></div></li>
+            <li><span class="st-ic" aria-hidden="true">⏳</span><div class="st-tx"><b>الزبون سأل «الأوردر اتأخر ليه؟»</b><span class="pf-who me">ليك</span>
+              <p>المساعد يطمّنه من غير ما يوعده بميعاد، ويبلّغك على طول برقمه ورقم الأوردر.</p><div class="pf-wa" data-wa="late"></div></div></li>
             <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">📵</span><div class="st-tx"><b>التسليم فشل</b><span class="pf-who cu">للزبون</span><span class="pf-who me">ليك</span>
               <p>يوصلك السبب اللي المندوب كتبه، والزبون يوصله «رسالة الإنقاذ» يقولنا فيها إيه المشكلة، ولو ردّ بنبعتلك ردّه. فتلحق الأوردر قبل ما يرجع.</p><div class="pf-wa" data-wa="rescue rescueMe"></div></div></li>
             <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">↩️</span><div class="st-tx"><b>الشحنة راجعة أو اتلغت أو ضاعت</b><span class="pf-who me">ليك</span>
@@ -3706,7 +3739,36 @@
          webhook, what EasyOrders gives next to Shopify, the data pulled -->
     <div data-pfp="info" role="tabpanel" hidden>
       <div class="pf-info">
+        <!-- how the merchant gets the most out of the link, in order (the user, 2026-12-13) -->
         <details class="card pf-acc" open>
+          <summary class="pf-ihead"><span class="ic" aria-hidden="true">💡</span><span class="tx"><b>إزاي تستفيد من الربط؟</b><small>الربط أول خطوة بس. امشي على دول، وكل خطوة بتزوّدلك فايدة.</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
+          <div class="pf-acc-b">
+          <ol class="pf-steps">
+            <li><span class="st-ic" aria-hidden="true">🔗</span><div class="st-tx"><b>اربط متجرك</b>
+              <p>المساعد يرد من منتجاتك وأسعارك والمخزون، من غير ما ترفع ملفات ولا تحدّثها بإيدك.</p>
+              <p><a href="#" class="pf-more" data-pf-go="link">🔗 الربط ←</a></p></div></li>
+            <li><span class="st-ic" aria-hidden="true">📱</span><div class="st-tx"><b>اربط واتساب متجرك</b>
+              <p>الزبون يسأل بالليل أو وإنت مشغول ويترد عليه في ثانية. ومن نفس الرقم بتطلع رسايل التأكيد والفاتورة والشحن.</p>
+              <p><a href="#wa" class="pf-more" data-goto="wa">💬 صفحة الواتساب ←</a></p></div></li>
+            <li><span class="st-ic" aria-hidden="true">🎓</span><div class="st-tx"><b>اكتب الشحن والاسترجاع</b>
+              <p>دي مش بتيجي من EasyOrders. اكتب أسعار الشحن ومدة التوصيل وسياسة الاسترجاع مرة واحدة، والمساعد يرد بيهم. وأي سؤال ماعرفش يرد عليه بيظهرلك هناك تجاوبه.</p>
+              <p><a href="#data" class="pf-more" data-goto="data">🎓 علّم مساعدك ←</a></p></div></li>
+            <li><span class="st-ic" aria-hidden="true">💬</span><div class="st-tx"><b>شغّل الشات على متجرك</b>
+              <p>اللي بيتفرج على المنتجات يسأل عن المقاس أو الشحن قبل ما يمشي.</p>
+              <p><a href="#" class="pf-more" data-pf-go="chat">💬 الشات في متجرك ←</a></p></div></li>
+            <li><span class="st-ic" aria-hidden="true">📲</span><div class="st-tx"><b>شغّل تأكيد الطلبات</b>
+              <p>الأوردر الوهمي بيتلغي قبل ما تشحنه<span data-feat="tracking">، واللي بيسأل «أوردري فين؟» يعرف لوحده من غير ما يكلّمك</span>.</p>
+              <p><a href="#" class="pf-more" data-pf-go="orders">📲 الطلبات والواتساب ←</a></p></div></li>
+            <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">🚚</span><div class="st-tx"><b>اربط شركة الشحن</b>
+              <p>لو أوردر ماتسلّمش تعرف السبب وتلحقه قبل ما يرجع، والزبون بيوصله رقم التتبع.</p>
+              <p><a href="#" class="pf-more" data-pf-go="ship">🚚 شركات الشحن ←</a></p></div></li>
+            <li><span class="st-ic" aria-hidden="true">📊</span><div class="st-tx"><b>تابع أرقامك كل أسبوع</b>
+              <p>تعرف أكتر منتج بيتباع واللي واقف، ومين بيشتري تاني ومين بيرجّع، فتقرر تشتري إيه وتبعت عرض لمين.</p>
+              <p><a href="#" class="pf-more" data-pf-go="products">📦 المنتجات ←</a> <a href="#" class="pf-more" data-pf-go="stats" data-feat="stats">📊 التحليلات ←</a> <a href="#customers" class="pf-more" data-goto="customers">👥 زبايني ←</a></p></div></li>
+          </ol>
+                  </div>
+        </details>
+        <details class="card pf-acc">
           <summary class="pf-ihead"><span class="ic" aria-hidden="true">🔗</span><span class="tx"><b>الربط بيعمل إيه؟</b><small>إزاي متجرك على EasyOrders بيتكلم مع المساعد، وبعد الربط كل خط بيقولك شغال ولا لأ.</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
           <div class="pf-acc-b">
           <p class="pf-p">المساعد يقرا منتجاتك وأسعارها واختياراتها (المقاس، اللون…) والمخزون من متجرك على EasyOrders على طول، ويتابع أوردرات زباينك، فيرد عليهم منها في الشات والواتساب. وعشان فقاعة الشات تظهر على متجرك، افتح «💬 الشات في متجرك».</p>
@@ -3760,13 +3822,17 @@
           <div class="pf-acc-b">
           <ol class="pf-steps">
             <li><span class="st-ic" aria-hidden="true">🛒</span><div class="st-tx"><b>الزبون طلب</b><span class="pf-who cu">للزبون</span>
-              <p>أول ما الـ Webhook يبلّغنا بالطلب، يوصل للزبون رسالة فيها تفاصيل طلبه. يرد بـ <b>1</b> يأكد أو <b>2</b> يلغي، وحالة الأوردر بتتغيّر في EasyOrders لوحدها. أقل أوردرات وهمية ومرتجعات.</p><div class="pf-wa" data-wa="confirm"></div></div></li>
+              <p>أول ما الـ Webhook يبلّغنا بالطلب، يوصل للزبون رسالة فيها تفاصيل طلبه. يرد بـ <b>1</b> يأكد أو <b>2</b> يلغي، وحالة الأوردر بتتغيّر في EasyOrders لوحدها. أقل أوردرات وهمية ومرتجعات. ولما يأكد، رد «اتأكد» بيبقى فيه لينك فاتورته.</p><div class="pf-wa" data-wa="confirm"></div></div></li>
             <li data-feat="returns"><span class="st-ic" aria-hidden="true">↩️</span><div class="st-tx"><b>الطلب جاي من زبون بيرجّع كتير</b><span class="pf-who me">ليك</span>
               <p>لو الزبون ده رجّع أوردرات قبل كده، أو معلّم عليه «ماتشحنلوش» في «👥 زبايني»، يوصلك تنبيه قبل ما تشحنله، فتأكّد معاه بمكالمة أو تطلب الشحن مقدم.</p><div class="pf-wa" data-wa="returns"></div></div></li>
             <li><span class="st-ic" aria-hidden="true">⏰</span><div class="st-tx"><b>الزبون مردّش</b><span class="pf-who cu">للزبون</span><span class="pf-who me">ليك</span>
               <p>تذكير واحد بعد ساعة أو 3 أو 6 ساعات، إنت بتختار. ولو فضل مردّش، يوصلك تنبيه تكلّمه، أو يوصل لفريقك بالدور. ومش بنبعت بالليل.</p><div class="pf-wa" data-wa="remind silent"></div></div></li>
+            <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">📦</span><div class="st-tx"><b>الأوردر اتشحن</b><span class="pf-who cu">للزبون</span>
+              <p>أول ما شركة الشحن اللي رابطها تبدأ تتابع الشحنة، يوصل للزبون رقم التتبع واسم الشركة.</p><div class="pf-wa" data-wa="shipped"></div></div></li>
             <li data-feat="delivery"><span class="st-ic" aria-hidden="true">🚚</span><div class="st-tx"><b>الأوردر خرج للتوصيل</b><span class="pf-who cu">للزبون</span>
               <p>رسالة إن طلبه خرج مع شركة الشحن، والمبلغ اللي يجهّزه، ويخلّي موبايله جنبه. بتتبعت أول ما حالة الأوردر في EasyOrders تبقى «In delivery»، ولو شركة الشحن مش بتغيّرها لوحدها غيّرها إنت. بتقلّل الأوردرات اللي بترجع عشان الزبون مارَدّش على المندوب.</p><div class="pf-wa" data-wa="delivery"></div></div></li>
+            <li><span class="st-ic" aria-hidden="true">⏳</span><div class="st-tx"><b>الزبون سأل «الأوردر اتأخر ليه؟»</b><span class="pf-who me">ليك</span>
+              <p>المساعد يطمّنه من غير ما يوعده بميعاد، ويبلّغك على طول برقمه ورقم الأوردر.</p><div class="pf-wa" data-wa="late"></div></div></li>
             <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">📵</span><div class="st-tx"><b>التسليم فشل</b><span class="pf-who cu">للزبون</span><span class="pf-who me">ليك</span>
               <p>يوصلك السبب اللي المندوب كتبه، والزبون يوصله «رسالة الإنقاذ» يقولنا فيها إيه المشكلة، ولو ردّ بنبعتلك ردّه. فتلحق الأوردر قبل ما يرجع.</p><div class="pf-wa" data-wa="rescue rescueMe"></div></div></li>
             <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">↩️</span><div class="st-tx"><b>الشحنة راجعة أو اتلغت أو ضاعت</b><span class="pf-who me">ليك</span>
@@ -3823,7 +3889,7 @@
             <div class="eo-why">
               <span aria-hidden="true">💡</span>
               <div><b>ليه EasyOrders أقل؟</b>
-                <p>الفرق مش من عندنا. EasyOrders بتدّي البرامج اللي بتتربط بيها، زي Sellybot، بيانات أقل من Shopify: مفيهاش اسم شركة الشحن، ولا رقم التتبع، ولا ميعاد التوصيل، ولا سياسات المتجر، ومفيهاش طريقة نعمل بيها أوردر جديد من الشات. ولو EasyOrders ضافت أي حاجة منهم، هنضيفها عندك على طول.</p></div>
+                <p>الفرق مش من عندنا. EasyOrders بتدّي البرامج اللي بتتربط بيها، زي Sellybot، بيانات أقل من Shopify: مفيهاش اسم شركة الشحن، ولا رقم التتبع، ولا ميعاد التوصيل، ولا سياسات المتجر، ومفيهاش طريقة نعمل بيها أوردر جديد من الشات، ولا السلات المتروكة. ولو EasyOrders ضافت أي حاجة منهم، هنضيفها عندك على طول.</p></div>
             </div>
             <div class="eo-fill">
               <span aria-hidden="true">✍️</span>
@@ -3985,7 +4051,36 @@
          «طلبي فين؟», what WooCommerce gives next to Shopify, the data pulled -->
     <div data-pfp="info" role="tabpanel" hidden>
       <div class="pf-info">
+        <!-- how the merchant gets the most out of the link, in order (the user, 2026-12-13) -->
         <details class="card pf-acc" open>
+          <summary class="pf-ihead"><span class="ic" aria-hidden="true">💡</span><span class="tx"><b>إزاي تستفيد من الربط؟</b><small>الربط أول خطوة بس. امشي على دول، وكل خطوة بتزوّدلك فايدة.</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
+          <div class="pf-acc-b">
+          <ol class="pf-steps">
+            <li><span class="st-ic" aria-hidden="true">🔗</span><div class="st-tx"><b>اربط متجرك</b>
+              <p>المساعد يرد من منتجاتك وأسعارك والمخزون، من غير ما ترفع ملفات ولا تحدّثها بإيدك.</p>
+              <p><a href="#" class="pf-more" data-pf-go="link">🔗 الربط ←</a></p></div></li>
+            <li><span class="st-ic" aria-hidden="true">📱</span><div class="st-tx"><b>اربط واتساب متجرك</b>
+              <p>الزبون يسأل بالليل أو وإنت مشغول ويترد عليه في ثانية. ومن نفس الرقم بتطلع رسايل التأكيد والفاتورة والشحن.</p>
+              <p><a href="#wa" class="pf-more" data-goto="wa">💬 صفحة الواتساب ←</a></p></div></li>
+            <li><span class="st-ic" aria-hidden="true">💬</span><div class="st-tx"><b>شغّل الشات على متجرك</b>
+              <p>اللي بيتفرج على المنتجات يسأل عن المقاس أو الشحن قبل ما يمشي.</p>
+              <p><a href="#" class="pf-more" data-pf-go="chat">💬 الشات في متجرك ←</a></p></div></li>
+            <li><span class="st-ic" aria-hidden="true">📲</span><div class="st-tx"><b>شغّل تأكيد الطلبات</b>
+              <p>الأوردر الوهمي بيتلغي قبل ما تشحنه<span data-feat="tracking">، واللي بيسأل «أوردري فين؟» يعرف لوحده من غير ما يكلّمك</span>.</p>
+              <p><a href="#" class="pf-more" data-pf-go="orders">📲 الطلبات والواتساب ←</a></p></div></li>
+            <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">🚚</span><div class="st-tx"><b>اربط شركة الشحن</b>
+              <p>لو أوردر ماتسلّمش تعرف السبب وتلحقه قبل ما يرجع، والزبون بيوصله رقم التتبع.</p>
+              <p><a href="#" class="pf-more" data-pf-go="ship">🚚 شركات الشحن ←</a></p></div></li>
+            <li><span class="st-ic" aria-hidden="true">📊</span><div class="st-tx"><b>تابع أرقامك كل أسبوع</b>
+              <p>تعرف أكتر منتج بيتباع، ومين بيشتري تاني ومين بيرجّع، فتقرر تشتري إيه وتبعت عرض لمين.</p>
+              <p><a href="#" class="pf-more" data-pf-go="stats" data-feat="stats">📊 التحليلات ←</a> <a href="#customers" class="pf-more" data-goto="customers">👥 زبايني ←</a></p></div></li>
+            <li><span class="st-ic" aria-hidden="true">🎓</span><div class="st-tx"><b>كمّل اللي المساعد ماعرفوش</b>
+              <p>اكتب اللي مش مكتوب في متجرك (زي المقاس المناسب لكل وزن). وأي سؤال ماعرفش يرد عليه بيظهرلك هناك تجاوبه مرة واحدة.</p>
+              <p><a href="#data" class="pf-more" data-goto="data">🎓 علّم مساعدك ←</a></p></div></li>
+          </ol>
+                  </div>
+        </details>
+        <details class="card pf-acc">
           <summary class="pf-ihead"><span class="ic" aria-hidden="true">🔗</span><span class="tx"><b>الربط بيعمل إيه؟</b><small>إزاي متجرك على WooCommerce بيتكلم مع المساعد، وبعد الربط كل خط بيقولك شغال ولا لأ.</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
           <div class="pf-acc-b">
           <p class="pf-p">المساعد يقرا منتجاتك وأسعارها واختياراتها (المقاس، اللون…) والمخزون بالظبط و<b>أسعار الشحن لكل منطقة</b> من متجرك على WooCommerce، ويتابع أوردرات زباينك، فيرد عليهم منها في الشات والواتساب. وأي تغيير في منتج أو طلب بيوصلنا في ثانيته. وعشان فقاعة الشات تظهر على متجرك، افتح «💬 الشات في متجرك».</p>
@@ -4036,13 +4131,17 @@
           <div class="pf-acc-b">
           <ol class="pf-steps">
             <li><span class="st-ic" aria-hidden="true">🛒</span><div class="st-tx"><b>الزبون طلب</b><span class="pf-who cu">للزبون</span>
-              <p>أول ما WooCommerce تبلّغنا بالطلب، يوصل للزبون رسالة فيها تفاصيل طلبه. يرد بـ <b>1</b> يأكد (وبنكتب ملاحظة على الأوردر) أو <b>2</b> يلغي، والأوردر بيتلغي في WooCommerce لوحده والمخزون يرجع. أقل أوردرات وهمية ومرتجعات. والدفع أونلاين بيستنى لحد ما الفلوس توصل.</p><div class="pf-wa" data-wa="confirm"></div></div></li>
+              <p>أول ما WooCommerce تبلّغنا بالطلب، يوصل للزبون رسالة فيها تفاصيل طلبه. يرد بـ <b>1</b> يأكد (وبنكتب ملاحظة على الأوردر) أو <b>2</b> يلغي، والأوردر بيتلغي في WooCommerce لوحده والمخزون يرجع. أقل أوردرات وهمية ومرتجعات. والدفع أونلاين بيستنى لحد ما الفلوس توصل. ولما يأكد، رد «اتأكد» بيبقى فيه لينك فاتورته.</p><div class="pf-wa" data-wa="confirm"></div></div></li>
             <li data-feat="returns"><span class="st-ic" aria-hidden="true">↩️</span><div class="st-tx"><b>الطلب جاي من زبون بيرجّع كتير</b><span class="pf-who me">ليك</span>
               <p>لو الزبون ده رجّع أوردرات قبل كده، أو معلّم عليه «ماتشحنلوش» في «👥 زبايني»، يوصلك تنبيه قبل ما تشحنله، فتأكّد معاه بمكالمة أو تطلب الشحن مقدم.</p><div class="pf-wa" data-wa="returns"></div></div></li>
             <li><span class="st-ic" aria-hidden="true">⏰</span><div class="st-tx"><b>الزبون مردّش</b><span class="pf-who cu">للزبون</span><span class="pf-who me">ليك</span>
               <p>تذكير واحد بعد ساعة أو 3 أو 6 ساعات، إنت بتختار. ولو فضل مردّش، يوصلك تنبيه تكلّمه، أو يوصل لفريقك بالدور. ومش بنبعت بالليل.</p><div class="pf-wa" data-wa="remind silent"></div></div></li>
+            <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">📦</span><div class="st-tx"><b>الأوردر اتشحن</b><span class="pf-who cu">للزبون</span>
+              <p>أول ما شركة الشحن اللي رابطها تبدأ تتابع الشحنة، يوصل للزبون رقم التتبع واسم الشركة.</p><div class="pf-wa" data-wa="shipped"></div></div></li>
             <li data-feat="delivery"><span class="st-ic" aria-hidden="true">🚚</span><div class="st-tx"><b>الأوردر خرج للتوصيل</b><span class="pf-who cu">للزبون</span>
               <p>رسالة إن طلبه خرج مع شركة الشحن، والمبلغ اللي يجهّزه، ويخلّي موبايله جنبه. WooCommerce مافيهاش حالة «خرج للتوصيل» لوحدها، فبتختار من «📲 الطلبات والواتساب» الحالة اللي إضافة شركة الشحن عندك بتعملها، أو بتغيّرها إنت لما تسلّم الأوردر للمندوب.</p><div class="pf-wa" data-wa="delivery"></div></div></li>
+            <li><span class="st-ic" aria-hidden="true">⏳</span><div class="st-tx"><b>الزبون سأل «الأوردر اتأخر ليه؟»</b><span class="pf-who me">ليك</span>
+              <p>المساعد يطمّنه من غير ما يوعده بميعاد، ويبلّغك على طول برقمه ورقم الأوردر.</p><div class="pf-wa" data-wa="late"></div></div></li>
             <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">📵</span><div class="st-tx"><b>التسليم فشل</b><span class="pf-who cu">للزبون</span><span class="pf-who me">ليك</span>
               <p>يوصلك السبب اللي المندوب كتبه، والزبون يوصله «رسالة الإنقاذ» يقولنا فيها إيه المشكلة، ولو ردّ بنبعتلك ردّه. فتلحق الأوردر قبل ما يرجع.</p><div class="pf-wa" data-wa="rescue rescueMe"></div></div></li>
             <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true">↩️</span><div class="st-tx"><b>الشحنة راجعة أو اتلغت أو ضاعت</b><span class="pf-who me">ليك</span>
@@ -8369,6 +8468,7 @@
     ddSecs();
     // the orders' switches need the link (Shopify's need the full one: renderShop shows them)
     $("shopOrdNeed").hidden = shOn; $("shopUpgrade").hidden = !shOn || !!sh.full; if (!shOn) $("shopFullInfo").hidden = true;
+    $("shopFullWhy").hidden = !shOn || !!sh.full;   // «ℹ️ معلومات»: only who is still on the quick link
     $("eoOrdNeed").hidden = eoOn; $("eoOrdBox").hidden = !eoOn;
     $("wooOrdNeed").hidden = wcOn; $("wooOrdBox").hidden = !wcOn;
     // «🚚 شركات الشحن»: a tab when the carriers are open to this store (me.shipOutCan, linked or not; an older server: me.shipOut);
@@ -9049,7 +9149,9 @@
   // Followup, Delivery, CarrierOuter, Crm, Restock, Carts), written in this store's name. Filled when the tab opens (pfShow → pfInfoOpen).
   var WA_SAMPLE = {
     confirm: ["cu", [["in", "أهلًا سارة 👋\nشكرًا إنك طلبت من *{store}*!\n\n🧾 *طلب رقم #1052*\n• فستان سواريه (المقاس: M) × 1\n💰 الإجمالي: *950 ج.م*\n💵 الدفع: كاش عند الاستلام\n📍 التوصيل: 12 شارع النصر، مدينة نصر\n\nمن فضلك أكّد طلبك عشان نبدأ نجهّزه:\nاكتب *1* لتأكيد الطلب ✅\nاكتب *2* لإلغاء الطلب ❌", "7:41 م"],
-      ["out", "1", "7:43 م"], ["in", "تمام ✅ طلبك #1052 اتأكد، وهنبدأ نجهّزه على طول. شكرًا لثقتك في *{store}* 🙏", "7:43 م"]]],
+      ["out", "1", "7:43 م"], ["in", "تمام ✅ طلبك #1052 اتأكد، وهنبدأ نجهّزه على طول. شكرًا لثقتك في *{store}* 🙏\n🧾 فاتورتك: https://sellybot.online/api/invoice.ashx?x=…", "7:43 م"]]],
+    shipped: ["cu", [["in", "📦 أوردرك #1052 من *{store}* اتشحن.\nرقم التتبع: *5803••••* (بوسطة)", "11:30 ص"]]],
+    late: ["me", [["in", "⏰ *زبون بيسأل عن تأخر أوردر* (على الواتساب)\n\n🧾 الأوردر: *#1052*\n📝 قال: عدّى 5 أيام ولسه ماوصلش\n\n📱 رقمه: +20 10 •••• 5678\n👈 كلّمه على الواتساب\n\n💡 المساعد طمّنه وقاله إنك هتتابع، ومحددش ميعاد.", "3:15 م"]]],
     remind: ["cu", [["in", "أهلًا سارة 👋\nطلبك *#1052* من *{store}* لسه مستني تأكيدك عشان نبدأ نجهّزه. (الإجمالي: 950 ج.م)\n\nاكتب *1* لتأكيد الطلب ✅\nاكتب *2* لإلغاء الطلب ❌", "10:41 م"]]],
     silent: ["me", [["in", "📵 *أوردر مردّش على التأكيد*\n🧾 طلب #1052 · سارة · 950 ج.م ({sys})\nبعتناله رسالة التأكيد وتذكير بعدها، ولسه مارَدّش.\n\n📱 رقمه: +20 10 •••• 5678\n👈 كلّمه واتساب\n📞 أو اتصل بيه وأكّد معاه الطلب.\n\n💡 لو رد على الواتساب بـ 1 أو 2 بعد كده، بيتأكد أو يتلغي لوحده.", "1:41 ص"]]],
     returns: ["me", [["in", "⚠️ *خد بالك من الأوردر ده قبل ما تشحنه*\n🧾 طلب #1052 · سارة · 950 ج.م ({sys})\n↩️ الزبون ده *رجّع أوردرين من 3* عندك قبل كده.\n\n👈 كلّمه واتساب · 👤 ملفه في «زبايني»\n\n💡 أكّد معاه بمكالمة، أو اطلب مصاريف الشحن مقدم قبل ما تشحن.", "7:42 م"]]],
@@ -9282,7 +9384,10 @@
     ["📅", "رسالة يوم التوصيل", 1, "على الحالة اللي بتختارها (إضافة شركة الشحن)", "لو شركة الشحن بتحدّث Shopify", "delivery"],
     ["🏷️", "اسم شركة الشحن ورقم ولينك التتبع", 0, "WooCommerce نفسها مافيهاش رقم تتبع؛ بندوّر على الشحنة عند بوسطة وShipBlu", "", "tracking"],
     ["🛒", "الطلب من جوه الشات", 0, "المساعد بيبعت لينك المنتج والزبون يطلب من متجرك", "", "chatorders"],
-    ["🧺", "استرجاع السلة المتروكة", 0, "مش متاحة مع WooCommerce دلوقتي", "", "carts"]
+    ["🧺", "استرجاع السلة المتروكة", 0, "مش متاحة مع WooCommerce دلوقتي", "", "carts"],
+    ["🧾", "الفاتورة للزبون بعد ما يأكد", 1, "", ""],
+    ["📦", "رسالة «اتشحن» برقم التتبع", 1, "لما تربط شركة الشحن", "لما الأوردر يتعمله Fulfilled"],
+    ["✏️", "تعديل المنتجات من Sellybot", 0, "بتعدّل من لوحة WooCommerce", ""]
   ];
   (function () {
     var t = $("wooCmpT"), has = 0;
@@ -9327,7 +9432,11 @@
     ["🏷️", "اسم شركة الشحن ورقم ولينك التتبع", 0, "المساعد بيقول الحالة بس، زي «خرج مع شركة الشحن»", "", "tracking"],
     ["📅", "ميعاد التوصيل المتوقع", 0, "اكتب مدة التوصيل في معلومات الشحن", "لو شركة الشحن بتدّيه"],
     ["📜", "سياسة الشحن والاسترجاع", 0, "اكتبها في معلومات الشحن", "بتتسحب من متجرك"],
-    ["🛒", "الطلب من جوه الشات", 0, "المساعد بيبعت لينك المنتج والزبون يطلب من متجرك", "", "chatorders"]
+    ["🛒", "الطلب من جوه الشات", 0, "المساعد بيبعت لينك المنتج والزبون يطلب من متجرك", "", "chatorders"],
+    ["🧾", "الفاتورة للزبون بعد ما يأكد", 1, "", ""],
+    ["📦", "رسالة «اتشحن» برقم التتبع", 1, "لما تربط شركة الشحن", "لما الأوردر يتعمله Fulfilled"],
+    ["✏️", "تعديل المنتجات من Sellybot", 0, "بتعدّل من لوحة EasyOrders، وهنا بتتفرج", ""],
+    ["🧺", "استرجاع السلة المتروكة", 0, "EasyOrders مابتدّيناش السلات", "", "carts"]
   ];
   (function () {
     var t = $("eoCmpT"), has = 0;

@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/me.dart';
 import '../../ui/kit.dart';
 import 'chat_kit.dart';
+import 'common.dart' show goTo;
 import 'shopify_screen.dart' show shipTab;
 
 /// one step: its icon, its head, who gets it (cu = the customer, me = the owner, in = «زبايني»), the line, a sample message as text
@@ -22,13 +23,68 @@ class PfStep {
   final String icon, title, text;
   final List<String> who, wa;
   final String? quote;
-  const PfStep(this.icon, this.title, this.who, this.text, {this.quote, this.wa = const []});
+  final List<(String, String)> links;   // (label, a tab's key or a '/m/…' page)
+  const PfStep(this.icon, this.title, this.who, this.text, {this.quote, this.wa = const [], this.links = const []});
 }
 
 const _sizeSample = '⚠️ أوردر #1043 (أحمد محمد): إنت شحنته «Small»، وبوسطة سجّلته «Large». ده ممكن يزوّد عليك مصاريف الشحن حوالي 25 ج.م. لو الحجم ده غلط، كلّم بوسطة واطلب مراجعته.';
 
 /// 'shopify' | 'easyorders' | 'woocommerce' → its name
 String pfName(String plat) => storeSys[plat] ?? plat;
+
+/// «💡 إزاي تستفيد من الربط؟» (the web's first card, the user, 2026-12-13): the steps in order, each with its way there
+Widget pfBenefits(String plat) {
+  final sh = plat == 'shopify', eo = plat == 'easyorders', wc = plat == 'woocommerce';
+  const link = PfStep('🔗', 'اربط متجرك', [], 'المساعد يرد من منتجاتك وأسعارك والمخزون، من غير ما ترفع ملفات ولا تحدّثها بإيدك.', links: [('🔗 الربط ←', 'link')]);
+  const wa = PfStep('📱', 'اربط واتساب متجرك', [], 'الزبون يسأل بالليل أو وإنت مشغول ويترد عليه في ثانية. ومن نفس الرقم بتطلع رسايل التأكيد والفاتورة والشحن.',
+      links: [('💬 صفحة الواتساب ←', '/m/wa')]);
+  final data = PfStep(
+    '🎓',
+    eo ? 'اكتب الشحن والاسترجاع' : 'كمّل اللي المساعد ماعرفوش',
+    const [],
+    eo
+        ? 'دي مش بتيجي من EasyOrders. اكتب أسعار الشحن ومدة التوصيل وسياسة الاسترجاع مرة واحدة، والمساعد يرد بيهم. وأي سؤال ماعرفش يرد عليه بيظهرلك هناك تجاوبه.'
+        : 'اكتب اللي مش مكتوب في متجرك (زي المقاس المناسب لكل وزن). وأي سؤال ماعرفش يرد عليه بيظهرلك هناك تجاوبه مرة واحدة.',
+    links: const [('🎓 علّم مساعدك ←', '/m/data')],
+  );
+  final chat = PfStep('💬', 'شغّل الشات على متجرك', const [],
+      'اللي بيتفرج على المنتجات يسأل عن المقاس أو الشحن قبل ما يمشي${sh && Me.I.can('chatorders') ? '، ويطلب وهو بيكلّم المساعد' : ''}.',
+      links: const [('💬 الشات ←', 'chat')]);
+  final orders = PfStep('📲', 'شغّل تأكيد الطلبات', const [],
+      'الأوردر الوهمي بيتلغي قبل ما تشحنه${Me.I.can('tracking') ? '، واللي بيسأل «أوردري فين؟» يعرف لوحده من غير ما يكلّمك' : ''}.',
+      links: const [('📲 الطلبات ←', 'orders')]);
+  const ship = PfStep('🚚', 'اربط شركة الشحن', [], 'لو أوردر ماتسلّمش تعرف السبب وتلحقه قبل ما يرجع، والزبون بيوصله رقم التتبع.', links: [('🚚 الشحن ←', 'ship')]);
+  final nums = PfStep(
+    '📊',
+    'تابع أرقامك كل أسبوع',
+    const [],
+    'تعرف أكتر منتج بيتباع${wc ? '' : ' واللي واقف'}، ومين بيشتري تاني ومين بيرجّع، فتقرر تشتري إيه وتبعت عرض لمين.',
+    links: [
+      if (!wc) ('📦 المنتجات ←', 'products'),
+      if (Me.I.can('stats')) ('📊 التحليلات ←', 'stats'),
+      ('👥 زبايني ←', '/m/crm'),
+    ],
+  );
+  return PfAcc(
+    key: const ValueKey('pf-use'),
+    icon: '💡',
+    title: 'إزاي تستفيد من الربط؟',
+    sub: 'الربط أول خطوة بس. امشي على دول، وكل خطوة بتزوّدلك فايدة.',
+    open: true,
+    children: [
+      PfSteps(vals: const {}, [
+        link,
+        wa,
+        if (eo) data,
+        chat,
+        orders,
+        if (shipTab()) ship,
+        nums,
+        if (!eo) data,
+      ]),
+    ],
+  );
+}
 
 /// the three cards, in [plat]'s words ('shopify' | 'easyorders' | 'woocommerce'), as accordions (closed)
 List<Widget> pfInfoMore(BuildContext context, String plat) {
@@ -62,9 +118,9 @@ List<Widget> pfInfoMore(BuildContext context, String plat) {
             'الزبون طلب',
             const ['cu'],
             switch (plat) {
-              'shopify' => 'رسالة فيها تفاصيل طلبه. يرد بـ 1 يأكد أو 2 يلغي، والإلغاء بيتنفذ في Shopify لوحده. أقل أوردرات وهمية ومرتجعات.',
-              'easyorders' => 'أول ما الـ Webhook يبلّغنا بالطلب، يوصل للزبون رسالة فيها تفاصيل طلبه. يرد بـ 1 يأكد أو 2 يلغي، وحالة الأوردر بتتغيّر في EasyOrders لوحدها. أقل أوردرات وهمية ومرتجعات.',
-              _ => 'أول ما WooCommerce تبلّغنا بالطلب، يوصل للزبون رسالة فيها تفاصيل طلبه. يرد بـ 1 يأكد (وبنكتب ملاحظة على الأوردر) أو 2 يلغي، والأوردر بيتلغي في WooCommerce لوحده والمخزون يرجع. أقل أوردرات وهمية ومرتجعات. والدفع أونلاين بيستنى لحد ما الفلوس توصل.',
+              'shopify' => 'رسالة فيها تفاصيل طلبه. يرد بـ 1 يأكد أو 2 يلغي، والإلغاء بيتنفذ في Shopify لوحده. أقل أوردرات وهمية ومرتجعات. ولما يأكد، رد «اتأكد» بيبقى فيه لينك فاتورته.',
+              'easyorders' => 'أول ما الـ Webhook يبلّغنا بالطلب، يوصل للزبون رسالة فيها تفاصيل طلبه. يرد بـ 1 يأكد أو 2 يلغي، وحالة الأوردر بتتغيّر في EasyOrders لوحدها. أقل أوردرات وهمية ومرتجعات. ولما يأكد، رد «اتأكد» بيبقى فيه لينك فاتورته.',
+              _ => 'أول ما WooCommerce تبلّغنا بالطلب، يوصل للزبون رسالة فيها تفاصيل طلبه. يرد بـ 1 يأكد (وبنكتب ملاحظة على الأوردر) أو 2 يلغي، والأوردر بيتلغي في WooCommerce لوحده والمخزون يرجع. أقل أوردرات وهمية ومرتجعات. والدفع أونلاين بيستنى لحد ما الفلوس توصل. ولما يأكد، رد «اتأكد» بيبقى فيه لينك فاتورته.',
             },
             wa: const ['confirm'],
           ),
@@ -74,6 +130,10 @@ List<Widget> pfInfoMore(BuildContext context, String plat) {
                 wa: ['returns']),
           const PfStep('⏰', 'الزبون مردّش', ['cu', 'me'], 'تذكير واحد بعد ساعة أو 3 أو 6 ساعات، إنت بتختار. ولو فضل مردّش، يوصلك تنبيه تكلّمه، أو يوصل لفريقك بالدور. ومش بنبعت بالليل.',
               wa: ['remind', 'silent']),
+          if (sh)
+            const PfStep('📦', 'الأوردر اتشحن', ['cu'], 'أول ما الأوردر يتعمله Fulfilled برقم تتبع، يوصل للزبون رقم التتبع واسم شركة الشحن ولينك المتابعة.', wa: ['shipped'])
+          else if (ship)
+            const PfStep('📦', 'الأوردر اتشحن', ['cu'], 'أول ما شركة الشحن اللي رابطها تبدأ تتابع الشحنة، يوصل للزبون رقم التتبع واسم الشركة.', wa: ['shipped']),
           if (Me.I.can('delivery'))
             PfStep(
               '🚚',
@@ -86,6 +146,7 @@ List<Widget> pfInfoMore(BuildContext context, String plat) {
               },
               wa: const ['delivery'],
             ),
+          const PfStep('⏳', 'الزبون سأل «الأوردر اتأخر ليه؟»', ['me'], 'المساعد يطمّنه من غير ما يوعده بميعاد، ويبلّغك على طول برقمه ورقم الأوردر.', wa: ['late']),
           if (ship) ...[
             const PfStep('📵', 'التسليم فشل', ['cu', 'me'], 'يوصلك السبب اللي المندوب كتبه، والزبون يوصله «رسالة الإنقاذ» يقولنا فيها إيه المشكلة، ولو ردّ بنبعتلك ردّه. فتلحق الأوردر قبل ما يرجع.',
                 wa: ['rescue', 'rescueMe']),
@@ -372,6 +433,15 @@ class PfSteps extends StatelessWidget {
                       child: Text(steps[i].quote!, style: const TextStyle(fontSize: 13, height: 1.65)),
                     ),
                   if (steps[i].wa.isNotEmpty) WaPreviews(steps[i].wa, vals),
+                  if (steps[i].links.isNotEmpty)
+                    Wrap(spacing: 4, children: [
+                      for (final (label, to) in steps[i].links)
+                        TextButton(
+                          style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4), minimumSize: const Size(0, 36), visualDensity: VisualDensity.compact),
+                          onPressed: () => to.startsWith('/') ? goTo(context, to) : pfGo(context, to),
+                          child: Text(label),
+                        ),
+                    ]),
                 ]),
               ),
             ),
@@ -390,7 +460,13 @@ const _waSample = <String, (String, List<(String, String, String)>)>{
   'confirm': ('cu', [
     ('in', 'أهلًا سارة 👋\nشكرًا إنك طلبت من *{store}*!\n\n🧾 *طلب رقم #1052*\n• فستان سواريه (المقاس: M) × 1\n💰 الإجمالي: *950 ج.م*\n💵 الدفع: كاش عند الاستلام\n📍 التوصيل: 12 شارع النصر، مدينة نصر\n\nمن فضلك أكّد طلبك عشان نبدأ نجهّزه:\nاكتب *1* لتأكيد الطلب ✅\nاكتب *2* لإلغاء الطلب ❌', '7:41 م'),
     ('out', '1', '7:43 م'),
-    ('in', 'تمام ✅ طلبك #1052 اتأكد، وهنبدأ نجهّزه على طول. شكرًا لثقتك في *{store}* 🙏', '7:43 م'),
+    ('in', 'تمام ✅ طلبك #1052 اتأكد، وهنبدأ نجهّزه على طول. شكرًا لثقتك في *{store}* 🙏\n🧾 فاتورتك: https://sellybot.online/api/invoice.ashx?x=…', '7:43 م'),
+  ]),
+  'shipped': ('cu', [
+    ('in', '📦 أوردرك #1052 من *{store}* اتشحن.\nرقم التتبع: *5803••••* (بوسطة)', '11:30 ص'),
+  ]),
+  'late': ('me', [
+    ('in', '⏰ *زبون بيسأل عن تأخر أوردر* (على الواتساب)\n\n🧾 الأوردر: *#1052*\n📝 قال: عدّى 5 أيام ولسه ماوصلش\n\n📱 رقمه: +20 10 •••• 5678\n👈 كلّمه على الواتساب\n\n💡 المساعد طمّنه وقاله إنك هتتابع، ومحددش ميعاد.', '3:15 م'),
   ]),
   'remind': ('cu', [
     ('in', 'أهلًا سارة 👋\nطلبك *#1052* من *{store}* لسه مستني تأكيدك عشان نبدأ نجهّزه. (الإجمالي: 950 ج.م)\n\nاكتب *1* لتأكيد الطلب ✅\nاكتب *2* لإلغاء الطلب ❌', '10:41 م'),
