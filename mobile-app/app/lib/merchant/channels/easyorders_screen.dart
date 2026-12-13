@@ -1,9 +1,10 @@
-// /m/easyorders, the web's data-panel="easyorders" (renderEo, api/easyorders.ashx in EasyOrders.cs), in tabs (?tab=info|chat|orders|ship;
+// /m/easyorders, the web's data-panel="easyorders" (renderEo, api/easyorders.ashx in EasyOrders.cs), in tabs (?tab=products|info|chat|orders|ship;
 // the user, 2026-12-03: everything about the store's EasyOrders on its own page):
 //   - «🔗 الربط»: not linked: «⚡ ربط بضغطة»: installUrl opens in the browser, then "me" is asked for every 5 s (6 minutes at most, while
 //     the app is in front) until the key has arrived and the products are in; or «🔑 ربط بـ API Key» (connect {key, url}). Linked: the
 //     state, the webhook link with «انسخ» (when EasyOrders hasn't sent an order yet), the store's link with «🔄 حدّث دلوقتي» (sync {url}),
 //     «افتح المتجر ↗», «إلغاء الربط» (disconnect, red). The linking only (the user, 2026-12-03), with «ℹ️ الربط بيعمل إيه؟ ←»
+//   - «📦 المنتجات»: the store's products with what each sold, read-only, a tap = the details (EasyOrdersProducts, easyorders_products.dart)
 //   - «ℹ️ معلومات» (the last tab): what the link does + which wins (pfRule), the key and the webhook, the messages / shipping
 //     companies / «طلبي فين؟» (pfInfoMore), what EasyOrders gives compared with Shopify, «✍️ اكتب معلومات الشحن» (a ready text in
 //     «علّم مساعدك»), and the data pulled from it; the cards are accordions (PfInfo, PfAcc), the link's lines with their state (PfFlow)
@@ -19,6 +20,7 @@ import '../../ui/kit.dart';
 import 'chat_kit.dart';
 import 'common.dart';
 import 'confirm_parts.dart';
+import 'easyorders_products.dart';
 import 'data_screen.dart' show SyncedParts;
 import 'pf_info.dart';
 import 'ship_out.dart';
@@ -115,6 +117,10 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
                 actions: [IconButton(tooltip: 'حدّث', icon: const Icon(Icons.refresh_rounded), onPressed: _refresh)],
                 tabs: [
                   ('link', 'الربط${eo.b('connected') ? ' ✓' : ''}', _link),
+                  ('products', 'المنتجات', (c) => const [   // the web's data-pfp="products" (EoProducts.cs; the user, 2026-12-13)
+                        PfLead('📦 منتجاتك على EasyOrders: كل منتج وكام أوردر اتعمل عليه وكام قطعة اتباعت منه، والمخزون اللي فاضل. ودوس على أي منتج تشوف أنواعه وسعر وكمية كل نوع.'),
+                        EasyOrdersProducts(),
+                      ]),
                   ('chat', 'الشات${chatOn('easyorders') ? ' ✓' : ''}', (c) => const [
                         PfLead('💬 فقاعة شات على متجرك: الزبون يسأل وهو بيتفرج على المنتجات، والمساعد يرد عليه في ثانية. 3 خطوات: انسخ الكود، حطه في EasyOrders، وضيف لينك متجرك.'),
                         ChatKit(plat: 'easyorders'),

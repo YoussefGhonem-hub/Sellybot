@@ -52,25 +52,26 @@ namespace RiwaqChat
                 Missing = ShopifyAdmin.EditScopes.Split(',').Where(x => !ShopifyAdmin.Has(sc, x)).ToArray() };
         }
 
-        // ---------- what each product sold (dbo.CrmLines of the store's Shopify orders), kept 3 minutes per store and period ----------
+        // ---------- what each product sold (dbo.CrmLines of the store's Shopify orders, or its EasyOrders ones: src "eo", EoProducts.cs),
+        //            kept 3 minutes per store, source and period ----------
         public class Line { public long Order; public string Status, Cur, Name, Sku; public int Qty; public decimal? Price; public DateTime At; }
         public class Sales { public string Cur = "ج.م"; public List<Line> Lines = new List<Line>(); public Dictionary<string, List<int>> ByName = new Dictionary<string, List<int>>(), BySku = new Dictionary<string, List<int>>(); public DateTime At; }
         static readonly ConcurrentDictionary<string, Sales> SalesKept = new ConcurrentDictionary<string, Sales>();
 
         public static string Period(string p) { return p == "90d" || p == "all" ? p : "30d"; }
         static string Cur(string x) { return string.IsNullOrWhiteSpace(x) || x == "EGP" || x == "ج.م" ? "ج.م" : x.Trim(); }   // as Stats.Read
-        static string SkuKey(string x) { return (x ?? "").Trim().ToLowerInvariant(); }
+        internal static string SkuKey(string x) { return (x ?? "").Trim().ToLowerInvariant(); }
 
-        public static Sales LoadSales(SqlConnection c, int storeId, string p)
+        public static Sales LoadSales(SqlConnection c, int storeId, string p, string src = "shopify")
         {
             p = Period(p);
-            string key = storeId + "|" + p;
+            string key = storeId + "|" + src + "|" + p;
             Sales s;
             if (SalesKept.TryGetValue(key, out s) && DateTime.UtcNow - s.At < SalesLife) return s;
             s = new Sales { At = DateTime.UtcNow };
             DateTime from = p == "all" ? new DateTime(2000, 1, 1) : DateTime.UtcNow.AddDays(p == "90d" ? -90 : -30);
             using (var cmd = Db.Cmd(c, @"SELECT o.Id, o.Status, o.Currency, o.OrderedAt, l.Name, l.Sku, l.Qty, l.Price FROM dbo.CrmLines l JOIN dbo.CrmOrders o ON o.Id=l.CrmId
-                WHERE o.StoreId=@s AND o.Source='shopify' AND o.OrderedAt>=@f", "@s", storeId, "@f", from))
+                WHERE o.StoreId=@s AND o.Source=@src AND o.OrderedAt>=@f", "@s", storeId, "@src", src, "@f", from))
             {
                 cmd.CommandTimeout = 60;
                 using (var r = cmd.ExecuteReader())
@@ -89,11 +90,11 @@ namespace RiwaqChat
             return s;
         }
         static void Add(Dictionary<string, List<int>> d, string k, int i) { List<int> l; if (!d.TryGetValue(k, out l)) d[k] = l = new List<int>(); l.Add(i); }
-        public static void ForgetSales(int storeId) { foreach (var p in new[] { "30d", "90d", "all" }) { Sales x; SalesKept.TryRemove(storeId + "|" + p, out x); } }
+        public static void ForgetSales(int storeId) { foreach (var src in new[] { "shopify", "eo" }) foreach (var p in new[] { "30d", "90d", "all" }) { Sales x; SalesKept.TryRemove(storeId + "|" + src + "|" + p, out x); } }
 
         // A product's lines: an order line's name is the product's title (Crm.cs: line_items.title / lineItem.title), its SKU a variant's.
-        class Score { public int Orders, Qty, Returned; public decimal Sales; public DateTime Last; }
-        static Score Count(Sales s, string title, IEnumerable<string> skus)
+        internal class Score { public int Orders, Qty, Returned; public decimal Sales; public DateTime Last; }
+        internal static Score Count(Sales s, string title, IEnumerable<string> skus)
         {
             var idx = new HashSet<int>();
             List<int> l;
@@ -113,7 +114,7 @@ namespace RiwaqChat
             n.Orders = sold.Count; n.Returned = back.Count;
             return n;
         }
-        static Dictionary<string, object> Numbers(Score n)
+        internal static Dictionary<string, object> Numbers(Score n)
         {
             return D("orders", n.Orders, "qty", n.Qty, "sales", Math.Round(n.Sales, 0), "returned", n.Returned, "last", n.Last == DateTime.MinValue ? "" : n.Last.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         }

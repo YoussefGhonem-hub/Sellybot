@@ -152,7 +152,7 @@ namespace RiwaqChat
         }
 
         // a list answer: a plain array, or an object holding the array
-        static List<JsonElement> Items(JsonElement r)
+        internal static List<JsonElement> Items(JsonElement r)
         {
             var list = new List<JsonElement>();
             if (r.ValueKind == JsonValueKind.Object)
@@ -168,6 +168,8 @@ namespace RiwaqChat
         public static Task<JsonElement> GetOrder(Creds k, string orderId) { return Call(k, HttpMethod.Get, "/orders/" + Uri.EscapeDataString(orderId)); }
         // a page of products with their pictures and codes, for «نقل منتجات» (ShopMove.cs)
         public static Task<JsonElement> ProductsPage(Creds k, int page) { return Call(k, HttpMethod.Get, "/products?fields=" + Fields + ",thumb,images,sku&" + Joins + "&limit=" + PageSize + "&page=" + page); }
+        // the plain list (few fields, no paging): when the store's API refuses fields= / join= (as FetchCatalog falls back), for «المنتجات» (EoProducts.cs)
+        public static Task<JsonElement> ProductsPlain(Creds k) { return Call(k, HttpMethod.Get, "/products"); }
         // every product with its reviews (rating, user_name, comment, is_accepted), for «انقل التقييمات» (ShopRevs.cs)
         public static Task<JsonElement> ReviewsPage(Creds k, int page) { return Call(k, HttpMethod.Get, "/products?fields=id,name,slug&join=reviews&limit=50&page=" + page); }
         static readonly HttpMethod Patch = new HttpMethod("PATCH");   // no HttpMethod.Patch on .NET Framework
@@ -248,6 +250,7 @@ namespace RiwaqChat
 
         public static async Task<Sync> FetchCatalog(Creds k, string storeUrl, CancellationToken ct)
         {
+            EoProducts.Forget(k.StoreId);   // every pull (link, «حدّث دلوقتي», the 6-hour one): «المنتجات» reads its list again on the next look
             var seen = new HashSet<string>();
             var products = new List<JsonElement>();
             bool plain = false;
@@ -417,6 +420,7 @@ namespace RiwaqChat
             using (var cmd = Db.Cmd(c, @"UPDATE dbo.Stores SET EoKey=NULL, EoMode=NULL, EoStoreId=NULL, EoUrl=NULL, EoStatus=NULL, EoSyncedAt=NULL,
                 EoOrders=0, EoOcOn=0, EoDnOn=0, EoHookKey=NULL, EoHookAt=NULL WHERE Id=@s", "@s", s.Id)) cmd.ExecuteNonQuery();
             Db.BumpVersion(c, s.Id);
+            EoProducts.Forget(s.Id);
         }
 
         // ---------- refresh (through chat use, or a little after a new order) ----------
