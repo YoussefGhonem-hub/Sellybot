@@ -1143,6 +1143,9 @@
   .pf-tabs .src-dot:not(.ok):not(.warn){display:none}
   .pf-lead{margin:0 2px 14px;font-size:13.5px;line-height:1.8;color:var(--muted)}
   .pf-lead b{color:var(--ink)}
+  /* a tab's one-line note at its top: no card, no side column (the user, 2026-12-13) */
+  .pf-note{display:flex;align-items:flex-start;gap:7px;margin:0 2px 12px;font-size:13px;line-height:1.7;color:var(--muted)}
+  .pf-note .ni{flex:none;width:16px;height:16px;margin-top:3px;color:var(--brand)}
   .pf-rule{margin-top:0}
   .pf-need{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-bottom:12px}
   .pf-need h3,.pf-need .sub{margin:0}
@@ -3466,7 +3469,7 @@
     <!-- «المنتجات» (api/shopify-products.ashx, ShopifyProducts.cs; the user, 2026-12-12): the store's live Shopify products with what each
          sold, as cards 10 a page, the edit in a window over the page (#spDlg, sent straight to Shopify). Drawn by spOpen when the tab opens -->
     <div data-pfp="products" role="tabpanel" hidden>
-      <p class="pf-lead">📦 <b>منتجاتك على Shopify:</b> كل منتج وكام أوردر اتعمل عليه وكام قطعة اتباعت منه. ودوس على أي منتج تعدّل اسمه وسعره وكميته، ويتحفظ في Shopify على طول.</p>
+      <p class="pf-note"><svg class="ni" aria-hidden="true"><use href="#ni-info"/></svg><span>دوس على أي منتج تعدّل اسمه وسعره وكميته، ويتحفظ في Shopify على طول.</span></p>
       <div class="card pf-need" id="spNeed" hidden>
         <h3>اربط متجرك الأول</h3>
         <p class="sub">منتجاتك بتظهر هنا بعد <b>الربط الكامل</b> مع Shopify.</p>
@@ -3673,7 +3676,7 @@
     <!-- «المنتجات» (api/easyorders-products.ashx, EoProducts.cs; the user, 2026-12-13): the Shopify page's tab for EasyOrders, the store's
          products with what each sold, cards 10 a page. Read-only (the link reads products only): a card opens its details (#spDlg). Drawn by epOpen -->
     <div data-pfp="products" role="tabpanel" hidden>
-      <p class="pf-lead">📦 <b>منتجاتك على EasyOrders:</b> كل منتج وكام أوردر اتعمل عليه وكام قطعة اتباعت منه، والمخزون اللي فاضل. ودوس على أي منتج تشوف أنواعه وسعر وكمية كل نوع.</p>
+      <p class="pf-note"><svg class="ni" aria-hidden="true"><use href="#ni-info"/></svg><span>دوس على أي منتج تشوف أنواعه وسعر وكمية كل نوع.</span></p>
       <div class="card pf-need" id="epNeed" hidden>
         <h3>اربط متجرك الأول</h3>
         <p class="sub">منتجاتك بتظهر هنا بعد ما تربط متجرك على EasyOrders.</p>
