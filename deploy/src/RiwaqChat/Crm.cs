@@ -37,7 +37,7 @@ namespace RiwaqChat
     public static class Crm
     {
         public const string Feature = "crm", GroupsFeature = "crmgroups", ReturnsFeature = "returns";
-        public const int LostDays = 60, RecentDays = 30, VipOrders = 3, PageSize = 30;
+        public const int LostDays = 60, RecentDays = 30, VipOrders = 3, PageSize = 10;   // «زبايني»: 10 a page, web and app (2026-12-13)
         const int PullHours = 3, HistoryDays = 60;   // Shopify: how often what changed is pulled, and how far back it goes
         public static readonly string[] Groups = { "fresh", "vip", "lost", "cart", "ask", "wait", "back" };
         public static readonly string[] Statuses = { "open", "shipped", "delivered", "returned", "cancelled" };
@@ -922,7 +922,7 @@ ELSE SELECT 0;";
             var all = Load(c, s);
             var now = DateTime.UtcNow;
             var list = Filter(c, s, all, group, mark, q, sort, ch, stage).ToList();
-            page = Math.Max(0, Math.Min(page, 5000)); size = size < 1 || size > 100 ? PageSize : size;   // «زبايني» on the web asks for 10 a page (2026-11-30)
+            page = Math.Max(0, Math.Min(page, 5000)); size = size < 1 || size > 100 ? PageSize : size;   // «زبايني» asks for 10 a page, the web (2026-11-30) and the app (2026-12-13)
             bool shop = ShopifyAdmin.For(s) != null, eo = EasyOrders.Connected(s), wc = WooCommerce.Connected(s), scope = ShopifyAdmin.Has(s.ShopifyScopes, "read_orders");
             DateTime? shopAt, oldest; int orders, noPhone, del60, ret60, full, fromShop; decimal avg; string cur;
             using (var cmd = Db.Cmd(c, @"SELECT (SELECT CrmShopAt FROM dbo.Stores WHERE Id=@s), COUNT(*), ISNULL(SUM(CASE WHEN Phone IS NULL AND Gone=0 THEN 1 ELSE 0 END),0),

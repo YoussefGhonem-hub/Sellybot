@@ -1,5 +1,6 @@
 // «👥 زبايني» (dashboard.html's customers panel, api/customers.ashx → Crm.cs): the tab (MCrmScreen) and /m/crm?group= on top.
-//   GET customers.ashx?g=&m=&q=&sort=&page=   the list, 30 a page (+ groups, marks, watch, returns, alert, shopify/eo/own/whatsapp)
+//   GET customers.ashx?g=&m=&q=&sort=&ch=&st=&page=&size=10   the list, 10 a page with PageNav like the web's crPager (page from 0; + groups,
+//   marks, watch, returns, alert, shopify/eo/own/whatsapp). «⏰ متابعات النهارده» and the watch list: 10 a page too (PagedRows).
 //   POST ?action=checked {id}   «✓ اتأكدت» on a new order from someone who returns
 //   POST ?action=alert {enabled}   «⚠️ نبّهني لما زبون بيرجّع يطلب تاني»
 //   POST ?action=sync   «🔄 اسحب أوردرات Shopify» (when Shopify is linked)
@@ -17,6 +18,10 @@ import '../../ui/shell.dart' show TabBack;
 import 'common.dart';
 import 'offers_common.dart';
 import 'crm_tools.dart';
+import 'paged_rows.dart';
+import '../../features/wa/widgets.dart' show PageNav;
+
+const _size = 10;   // «زبايني»: a page of customers, like the web's CR_SIZE (Crm.PageSize)
 
 class CrmScreen extends StatefulWidget {
   final String group;
@@ -34,11 +39,11 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
   /// the ticked customers (the web's crSel): numbers, and `fb:<id>` for Messenger; kept across pages until sent or cleared
   final sel = <String>{};
   Object? error;
-  bool moreBusy = false, guideOpen = false, alertBusy = false, away = false;
+  bool guideOpen = false, alertBusy = false, away = false;
   Timer? pollT, qT;
   final searchFocus = FocusNode();
   final scroll = ScrollController();
-  final searchKey = GlobalKey();
+  final searchKey = GlobalKey(), listKey = GlobalKey();
   late final search = TextEditingController();
 
   @override
@@ -63,7 +68,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     away = state != AppLifecycleState.resumed;
-    if (!away && cr != null && cr!.b('pulling')) _load();
+    if (!away && cr != null && cr!.b('pulling')) _load(to: page);
   }
 
   // the guide is open on the first visit, like the web (sb-cr-guide)
@@ -86,24 +91,28 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
         ...extra,
       };
 
-  /// page 0 again, or the next one after it
-  Future<void> _load({bool next = false}) async {
-    final my = ++seq;
+  /// one page of 10 (from 0, like the server); no page = the first one again, after a new search, filter or sort. A reload after an
+  /// edit asks for the page on screen (to: page); a page that went away (fewer customers now) moves back to the last one.
+  Future<void> _load({int? to}) async {
+    final my = ++seq, want = to ?? 0, turn = to != null && to != page;
     try {
-      final r = asJson(await Api.I.get('customers.ashx', q: _qs({'page': '${next ? page + 1 : 0}'})));
+      final r = asJson(await Api.I.get('customers.ashx', q: _qs({'page': '$want', 'size': '$_size'})));
       if (my != seq || !mounted) return;   // a newer search is on its way
+      if (r.ls('rows').isEmpty && want > 0 && r.i('total') > 0) return await _load(to: (r.i('total') - 1) ~/ _size);
       setState(() {
         cr = r;
         error = null;
-        if (next) {
-          page++;
-          rows = [...rows, ...r.ls('rows')];
-        } else {
-          page = 0;
-          rows = r.ls('rows');
-        }
+        page = want;
+        rows = r.ls('rows');
         if (g != r.s('group')) g = r.s('group');
       });
+      if (turn) {
+        // another page: back to the top of the list (the search bar) when it is above the screen
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final c = listKey.currentContext;
+          if (c != null && c.mounted) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 250), alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+        });
+      }
       _poll();
     } catch (e) {
       if (my != seq || !mounted) return;
@@ -127,7 +136,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
     if (polls >= 60) return;
     polls++;
     pollT = Timer(const Duration(seconds: 6), () {
-      if (mounted && !away) _load();
+      if (mounted && !away) _load(to: page);
     });
   }
 
@@ -171,7 +180,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
 
   Future<void> _open(String phone) async {
     await context.push('/m/crm/$phone');
-    if (mounted) _load();
+    if (mounted) _load(to: page);
   }
 
   Future<void> _add() async {
@@ -215,7 +224,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
       await Api.I.post('customers.ashx', {'id': id}, q: {'action': 'checked'});
       if (!mounted) return;
       toast(context, 'تمام ✓');
-      _load();
+      _load(to: page);
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
     }
@@ -262,7 +271,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
                     setState(() => error = null);
                     _load();
                   }))
-          : RefreshIndicator(onRefresh: _load, child: _list(context, cr!)),
+          : RefreshIndicator(onRefresh: () => _load(to: page), child: _list(context, cr!)),
     );
   }
 
@@ -298,21 +307,18 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
       if (all > 0) _groups(context, c, canG, canR),
       if (crGroups.containsKey(g)) _do(context, c),
       if (all > 0) _stages(context, c),
-      if (all > 0) _bar(context, c, canR),
-      ..._rows(context, c),
-      if (c.b('more'))
-        Center(
-          child: OutlinedButton(
-            onPressed: moreBusy
-                ? null
-                : () async {
-                    setState(() => moreBusy = true);
-                    await _load(next: true);
-                    if (mounted) setState(() => moreBusy = false);
-                  },
-            child: Text(moreBusy ? '…' : 'اعرض كمان'),
-          ),
-        ),
+      // the search, the customers and the pages: one block, so a new page can bring its top into view
+      Builder(builder: (context) {
+        final parts = [
+          if (all > 0) _bar(context, c, canR),
+          ..._rows(context, c),
+          if (rows.isNotEmpty && c.i('pages') > 1)
+            PageNav(page: page + 1, pages: c.i('pages'), total: c.i('total'), per: _size, say: custN, onGo: (p) => _load(to: p - 1)),
+        ];
+        return Column(key: listKey, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (var i = 0; i < parts.length; i++) ...[if (i > 0) const SizedBox(height: 12), parts[i]],
+        ]);
+      }),
       if (canR) _alertCard(context, c),
       Expand(
         title: '💡 البيانات دي بتيجي منين؟',
@@ -344,8 +350,12 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
       border: s.warn.withValues(alpha: .5),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('⏰ متابعات النهارده (${fmt(l.length)})', style: const TextStyle(fontWeight: FontWeight.w700)),
-        for (final t in l)
-          Row(children: [
+        // 10 a page, like the web; a follow-up done keeps the page
+        PagedRows<Json>(
+          key: const ValueKey('today'),
+          items: l,
+          say: (n) => '${fmt(n)} متابعة',
+          row: (context, t) => Row(children: [
             IconButton(
               tooltip: 'خلصت',
               icon: Icon(Icons.check_circle_outline_rounded, color: s.ok),
@@ -354,7 +364,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
                   await Api.I.post('customers.ashx', {'id': t.i('id'), 'done': true}, q: {'action': 'task-done'});
                   if (!context.mounted) return;
                   toast(context, 'برافو ✓');
-                  _load();
+                  _load(to: page);
                 } catch (e) {
                   if (context.mounted) toast(context, errText(e), error: true);
                 }
@@ -364,7 +374,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
               child: InkWell(
                 onTap: () async {
                   await context.push('/m/customer?phone=${Uri.encodeQueryComponent(t.s('key'))}');
-                  if (mounted) _load();
+                  if (mounted) _load(to: page);
                 },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
@@ -377,6 +387,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
               ),
             ),
           ]),
+        ),
       ]),
     );
   }
@@ -419,7 +430,13 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(title, style: TextStyle(fontWeight: FontWeight.w700, color: s.err, fontSize: 15)),
         Text('كلّمهم وأكّد قبل ما تشحن، أو اطلب مصاريف الشحن مقدم.', style: TextStyle(color: s.muted, fontSize: 13)),
-        for (final o in w) ...[
+        // 10 a page, like the web; a new order on top goes back to page 1, «✓ اتأكدت» keeps the page
+        PagedRows<Json>(
+          key: const ValueKey('watch'),
+          items: w,
+          idOf: (o) => o.i('id'),
+          say: (n) => '${fmt(n)} أوردر',
+          row: (context, o) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Divider(color: s.line, height: 20),
           Text.rich(TextSpan(children: [
             TextSpan(text: o.s('name').isNotEmpty ? o.s('name') : localPhone(o.s('phone')), style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -441,7 +458,8 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
             OutlinedButton(onPressed: () => _open(o.s('phone')), child: const Text('👤 ملفه')),
             BusyButton('✓ اتأكدت', ghost: true, onPressed: () => _checked(o.i('id'))),
           ]),
-        ],
+          ]),
+        ),
       ]),
     );
   }

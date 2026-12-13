@@ -6,7 +6,8 @@
 //   ?action=stop {phone, on}   «ماتبعتلوش عروض ولا تذكيرات»; ?action=erase {phone}   «🗑️ امسح بياناته»
 //   ?action=stage {phone, stage} | assign {phone, staff} | task-add {phone, text, due (Cairo), staff} | task-done {phone, id, done} | task-del {phone, id}
 //   (CrmPlus.cs: «المرحلة», «مسؤول عنه», «⏰ المتابعات»)
-// Each change answers with the file after it. Three tabs: the orders, what happened, the last 14 WhatsApp messages.
+// Each change answers with the file after it. Three tabs: the orders, what happened, the last 14 WhatsApp messages. The orders and what
+// happened are 10 a page (PagedRows, the web's pgRows); the messages are one chat, so they stay whole.
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,6 +16,7 @@ import '../../ui/kit.dart';
 import '../orders/talk.dart';
 import 'common.dart';
 import 'crm_tools.dart';
+import 'paged_rows.dart';
 
 class CustomerScreen extends StatefulWidget {
   final String phone;
@@ -423,7 +425,7 @@ class _CustomerScreenState extends State<CustomerScreen> {
       ]),
       if (tab == 0) ...[
         if (orders.isEmpty) _none(context, 'لسه مفيش أوردرات ليه.'),
-        for (final o in orders) _order(context, o),
+        if (orders.isNotEmpty) PagedRows<Json>(key: const ValueKey('orders'), items: orders, sep: const SizedBox(height: 12), say: (n) => '${fmt(n)} أوردر', row: _order),
         if (!fb) Expand(
           key: ValueKey('log$logGen'),
           title: '➕ سجّل أوردر بإيدك',
@@ -432,8 +434,13 @@ class _CustomerScreenState extends State<CustomerScreen> {
       ],
       if (tab == 1) ...[
         if (events.isEmpty) _none(context, 'لسه مفيش حاجة هنا: السلات والعروض و«بلّغني لما يرجع» وتأكيد الطلبات بتظهر هنا.'),
-        for (final e in events)
-          CardBox(
+        if (events.isNotEmpty)
+          PagedRows<Json>(
+            key: const ValueKey('events'),
+            items: events,
+            sep: const SizedBox(height: 12),
+            say: (n) => '${fmt(n)} حاجة',
+            row: (context, e) => CardBox(
             padding: const EdgeInsets.all(12),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(crEvents[e.s('kind')] ?? '•', style: const TextStyle(fontSize: 18)),
@@ -445,6 +452,7 @@ class _CustomerScreenState extends State<CustomerScreen> {
                 ]),
               ),
             ]),
+            ),
           ),
       ],
       if (tab == 2) ...[

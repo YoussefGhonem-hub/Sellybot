@@ -10659,6 +10659,31 @@
     var days = { tm: 1, d3: 3, w1: 7 }[pick]; if (!days) return "";
     return crCairo(now + days * 864e5).slice(0, 10) + "T10:00";
   }
+  // a list the page already has, 10 rows a page one under the other, and ‹ السابق 1 2 … التالي › right under its box when there are more
+  // than 10 (the user, 2026-12-13; cardsPaged is the same for cards side by side). key keeps the page open when the same list is drawn
+  // again (an edit, a poll), and a page past the end moves back to the last one. A new first row goes back to page 1: idOf(row) names
+  // it, and without idOf a longer list counts as one. row(it) gives a row's HTML or element; bind(box) wires the buttons of the rows on
+  // screen; unit: «١–١٠ من ١٧ <unit>»
+  function pgRows(box, key, items, row, unit, bind, idOf) {
+    var per = 10, was = pgRows.at[key], top = idOf && items.length ? idOf(items[0]) : null;
+    var pages = Math.max(1, Math.ceil(items.length / per)), p = !was || (idOf ? top !== was.top : items.length > was.n) ? 1 : Math.min(was.p, pages);
+    pgRows.at[key] = { p: p, n: items.length, top: top };
+    box.textContent = "";
+    items.slice((p - 1) * per, p * per).forEach(function (it) { var r = row(it); if (typeof r === "string") box.insertAdjacentHTML("beforeend", r); else box.appendChild(r); });
+    if (bind) bind(box);
+    var nav = box.nextElementSibling;
+    if (!nav || !nav.classList.contains("pg-rows")) {
+      if (items.length <= per || !box.parentNode) return;
+      nav = document.createElement("nav"); nav.className = "cr-pager sp-pager pg-rows"; nav.setAttribute("aria-label", "الصفحات"); box.after(nav);
+    }
+    nav.hidden = items.length <= per;
+    if (nav.hidden) { nav.innerHTML = ""; return; }
+    pgDraw(nav, { page: p, pages: pages, total: items.length, per: per }, box.children.length, p, function () { return false; }, function (k) {
+      pgRows.at[key].p = k; pgRows(box, key, items, row, unit, bind, idOf);
+      if (box.getBoundingClientRect().top < 60) box.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    }, unit);
+  }
+  pgRows.at = {};
   function crTaskRow(t, withName) {
     return '<div class="cr-tk' + (t.done ? " done" : "") + '"><button type="button" class="ck" data-tdone="' + t.id + '" data-v="' + (!t.done) + '" aria-label="' + (t.done ? "رجّعها مفتوحة" : "خلصت") + '" title="' + (t.done ? "رجّعها مفتوحة" : "خلصت") + '">' + (t.done ? "↺" : "✓") + "</button><div>" +
       (withName ? '<button type="button" class="cr-link" data-topen="' + esc(t.key) + '">' + esc(t.name) + "</button> · " : "") + "<b>" + esc(t.text) + "</b><small>" +
@@ -10739,9 +10764,11 @@
   // ---- «⏰ متابعات النهارده»: what's due by tonight, and the late ones ----
   function crTodayDraw() {
     var l = cr.today || [], el = $("crToday"); el.hidden = !l.length; if (!l.length) return;
-    el.innerHTML = "<b>⏰ متابعات النهارده (" + fmt(l.length) + ")</b>" + l.map(function (t) { return crTaskRow(t, true); }).join("");
-    el.querySelectorAll("[data-topen]").forEach(function (b) { b.onclick = function () { crOpen(b.dataset.topen); }; });
-    el.querySelectorAll("[data-tdone]").forEach(function (b) { b.onclick = async function () { b.disabled = true; try { await api("api/customers.ashx?action=task-done", { method: "POST", json: { id: +b.dataset.tdone, done: true } }); toast("برافو ✓"); crLoad(crPage); } catch (e) { b.disabled = false; toast(e.message); } }; });
+    el.innerHTML = "<b>⏰ متابعات النهارده (" + fmt(l.length) + ")</b><div></div>";
+    pgRows(el.lastChild, "crToday", l, function (t) { return crTaskRow(t, true); }, "متابعة", function (box) {
+      box.querySelectorAll("[data-topen]").forEach(function (b) { b.onclick = function () { crOpen(b.dataset.topen); }; });
+      box.querySelectorAll("[data-tdone]").forEach(function (b) { b.onclick = async function () { b.disabled = true; try { await api("api/customers.ashx?action=task-done", { method: "POST", json: { id: +b.dataset.tdone, done: true } }); toast("برافو ✓"); crLoad(crPage); } catch (e) { b.disabled = false; toast(e.message); } }; });
+    });
   }
   function crGroupsDraw() {
     var box = $("crGroups"), keys = ["fresh", "vip", "lost", "cart", "ask", "wait"].filter(function () { return cr.canGroups; }); if (cr.canReturns) keys.push("back");
@@ -10765,12 +10792,14 @@
   function crWatchDraw() {
     var w = cr.watch || [], el = $("crWatch"); el.hidden = !w.length; if (!w.length) return;
     $("crWatchT").textContent = "⚠️ " + bcPlural(w.length, "أوردر جديد", "أوردرين جداد", "أوردرات جديدة", "أوردر جديد") + (w.length === 1 ? " محتاج" : " محتاجين") + " تبص " + (w.length === 1 ? "عليه" : "عليهم") + " قبل الشحن";
-    $("crWatchL").innerHTML = w.map(function (o) {
+    pgRows($("crWatchL"), "crWatch", w, function (o) {
       return '<div class="cr-w"><div><b>' + esc(o.name || localPhone(o.phone)) + '</b> · <bdi dir="ltr">' + esc(o.order) + "</bdi>" + (o.total ? " · " + esc(crAr(o.total)) : "") + "<small><em>" + esc(crAr(o.risk)) + "</em> · " + crWhen(o.at) + (o.items ? " · " + esc(o.items) : "") + (o.told ? " · " + esc(o.told) : "") + "</small></div>" +
         '<div class="cr-w-b"><a class="btn sm cr-wa" href="https://wa.me/' + esc(o.phone) + '" target="_blank" rel="noopener" style="text-decoration:none">💬 كلّمه</a><button class="btn ghost sm" type="button" data-open="' + esc(o.phone) + '">👤 ملفه</button><button class="btn ghost sm" type="button" data-ok="' + o.id + '">✓ اتأكدت</button></div></div>';
-    }).join("");
-    el.querySelectorAll("[data-open]").forEach(function (b) { b.onclick = function () { crOpen(b.dataset.open); }; });
-    el.querySelectorAll("[data-ok]").forEach(function (b) { b.onclick = async function () { b.disabled = true; try { await api("api/customers.ashx?action=checked", { method: "POST", json: { id: +b.dataset.ok } }); toast("تمام ✓"); crLoad(); } catch (e) { b.disabled = false; toast(e.message); } }; });
+    }, "أوردر", function (box) {
+      box.querySelectorAll("[data-open]").forEach(function (b) { b.onclick = function () { crOpen(b.dataset.open); }; });
+      // «✓ اتأكدت»: the list comes again on the page it was on
+      box.querySelectorAll("[data-ok]").forEach(function (b) { b.onclick = async function () { b.disabled = true; try { await api("api/customers.ashx?action=checked", { method: "POST", json: { id: +b.dataset.ok } }); toast("تمام ✓"); crLoad(crPage); } catch (e) { b.disabled = false; toast(e.message); } }; });
+    }, function (o) { return o.id; });
   }
   // ---- the guide: what to get out of the page, with the store's own numbers. Open on the first visit, one line after it ----
   // «📥 هات زباينك القدام كلهم»: where Shopify's old orders stand (cr.history from Crm.State), open while the list is small
@@ -10980,7 +11009,8 @@
     catch (e) { toast(e.message); if (noPush && history.replaceState) history.replaceState(null, "", "#customers"); }
   }
   function crShow(d, noPush) {
-    var first = $("crFile").hidden; crCur = d; crTab = first ? 0 : crTab;
+    var first = $("crFile").hidden, other = !crCur || crCur.phone !== d.phone; crCur = d; crTab = first ? 0 : crTab;
+    if (first || other) { delete pgRows.at.crfO; delete pgRows.at.crfE; }   // another customer's file opens on page 1
     if (first) { crFrom = document.activeElement; $("crFile").hidden = false; document.body.style.overflow = "hidden"; showLiveChat(false); $("crfLogF").reset(); $("crfLog").open = false; setMsg("crfMsg", ""); $("crfSaved").textContent = ""; $("crfBody").scrollTop = 0; }
     crFileDraw();
     if (first) {
@@ -11038,15 +11068,20 @@
     tabs.forEach(function (t, i) {
       var b = $("crfT" + i), on = i === crTab; b.innerHTML = t[0] + (t[1] ? " <small>" + fmt(t[1]) + "</small>" : ""); b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; $("crfP" + i).hidden = !on;
     });
-    // orders, each with its status to change
-    $("crfOrders").innerHTML = (d.orderList || []).length ? d.orderList.map(function (o) {
+    // orders, each with its status to change: 10 a page (the page stays while the file is open)
+    pgRows($("crfOrders"), "crfO", d.orderList || [], function (o) {
       return '<div class="cr-o"><div><b>' + (o.total ? esc(crAr(o.total)) : "أوردر") + (o.name ? ' · <bdi dir="ltr">' + esc(o.name) + "</bdi>" : "") + "</b><small>" + dateAr(o.at) + " · " + CR_SRC[o.source] + (o.byHand ? " · حالته إنت حددتها" : "") + (o.items ? "<br>" + esc(o.items) : "") + "</small>" +
         (o.source === "hand" || o.source === "excel" ? '<button type="button" class="x" data-del="' + o.id + '">امسحه</button>' : "") + '</div><select class="' + o.status + '" data-st="' + o.id + '" aria-label="حالة الأوردر">' +
         Object.keys(CR_S).map(function (k) { return '<option value="' + k + '"' + (o.status === k ? " selected" : "") + ">" + CR_S[k] + "</option>"; }).join("") + "</select></div>";
-    }).join("") : '<div class="cr-none">لسه مفيش أوردرات ليه.</div>';
-    $("crfOrders").querySelectorAll("[data-st]").forEach(function (s) { s.onchange = function () { crSave("order", { id: +s.dataset.st, status: s.value }, "الحالة اتغيّرت ✓", '[data-st="' + s.dataset.st + '"]'); }; });
-    $("crfOrders").querySelectorAll("[data-del]").forEach(function (b) { b.onclick = function () { sbConfirm("", { title: "تمسح الأوردر ده من ملفه؟", ok: "امسحه", no: "سيبه", danger: true }).then(function (y) { if (y) crSave("unlog", { id: +b.dataset.del }, "اتمسح"); }); }; });
-    $("crfP1").innerHTML = (d.events || []).length ? d.events.map(function (e) { return '<div class="cr-ev"><i aria-hidden="true">' + (CR_EV[e.kind] || "•") + "</i><div><b>" + esc(e.title) + "</b><small>" + crWhen(e.at) + (e.text ? " · " + esc(e.text) : "") + "</small></div></div>"; }).join("") : '<div class="cr-none">لسه مفيش حاجة هنا: السلات والعروض و«بلّغني لما يرجع» وتأكيد الطلبات بتظهر هنا.</div>';
+    }, "أوردر", function (box) {
+      box.querySelectorAll("[data-st]").forEach(function (s) { s.onchange = function () { crSave("order", { id: +s.dataset.st, status: s.value }, "الحالة اتغيّرت ✓", '[data-st="' + s.dataset.st + '"]'); }; });
+      box.querySelectorAll("[data-del]").forEach(function (b) { b.onclick = function () { sbConfirm("", { title: "تمسح الأوردر ده من ملفه؟", ok: "امسحه", no: "سيبه", danger: true }).then(function (y) { if (y) crSave("unlog", { id: +b.dataset.del }, "اتمسح"); }); }; });
+    });
+    if (!(d.orderList || []).length) $("crfOrders").innerHTML = '<div class="cr-none">لسه مفيش أوردرات ليه.</div>';
+    // what happened (carts, offers, «بلّغني لما يرجع», confirmations): 10 a page too. «💬 كلامه» is one chat, so it stays whole
+    $("crfP1").innerHTML = "<div></div>";   // the pager goes under the rows, inside the tab
+    pgRows($("crfP1").firstChild, "crfE", d.events || [], function (e) { return '<div class="cr-ev"><i aria-hidden="true">' + (CR_EV[e.kind] || "•") + "</i><div><b>" + esc(e.title) + "</b><small>" + crWhen(e.at) + (e.text ? " · " + esc(e.text) : "") + "</small></div></div>"; }, "حاجة");
+    if (!(d.events || []).length) $("crfP1").innerHTML = '<div class="cr-none">لسه مفيش حاجة هنا: السلات والعروض و«بلّغني لما يرجع» وتأكيد الطلبات بتظهر هنا.</div>';
     $("crfP2").innerHTML = (d.chat || []).length ? '<div class="cr-chat">' + d.chat.map(function (m) { return '<div class="' + (m.me ? "me" : "") + '">' + esc(m.text) + "<small>" + (m.me ? (m.hand ? "إنت · " : "المساعد · ") : "") + crWhen(m.at) + "</small></div>"; }).join("") + '</div><p class="hint">آخر رسايل الواتساب (بتتحفظ 60 يوم).</p>' : '<div class="cr-none">مفيش رسايل واتساب معاه آخر 60 يوم.</div>';
     $("crfStop").checked = !!d.stopped; $("crfStop").disabled = !!d.stopped && !d.stopByOwner;
     $("crfStopT").textContent = d.stopped ? (d.stopByOwner ? "إنت وقّفت رسايله. المساعد لسه بيرد عليه لو كلّمك." : "هو اللي بعت «وقف»، فمينفعش نرجّعها غير لو هو طلب.") : "العروض وتذكير السلة مش هيوصلوله. المساعد لسه بيرد عليه.";
