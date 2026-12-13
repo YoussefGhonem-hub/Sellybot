@@ -8,7 +8,7 @@
 //       «📍 «طلبي فين؟»»: when the plan has "tracking"
 //   - PfFlow: the web's .eo-flow (the store → its lines → the assistant → the customer, each line with its state once linked)
 //   - PfNeedBox: the web's .eo-need (what the link needs, what each part gives)
-//   - pfCompare: «هتاخد إيه من X، وإيه اللي في Shopify بس؟» (EasyOrders / WooCommerce), with the two score bars
+//   - pfGets: «كل اللي بتاخده من ربط X», what that platform's link gives (the web's #shGets / #eoGets / #wooGets)
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/me.dart';
@@ -82,6 +82,101 @@ Widget pfBenefits(String plat) {
         nums,
         if (!eo) data,
       ]),
+    ],
+  );
+}
+
+// ------------------------------------------------------------------ what the link gives
+
+/// ('g', heading, '', '') or (icon, title, line, plan feature | 'ship'), per platform (the web's cards)
+const _gets = <String, List<(String, String, String, String)>>{
+  'shopify': [
+    ('g', 'المساعد ومتجرك', '', ''),
+    ('📦', 'رد من منتجاتك', 'الأسعار والمقاسات والألوان والمخزون.', ''),
+    ('📜', 'سياسات متجرك', 'الشحن والاسترجاع بيتقروا من متجرك لوحدهم.', ''),
+    ('🔄', 'تحديث في ثواني', 'أي تغيير في سعر أو منتج المساعد بيعرفه على طول.', ''),
+    ('💬', 'الشات على متجرك', 'بيتركّب بضغطة.', ''),
+    ('g', 'الأوردرات والرسايل', '', ''),
+    ('📍', '«أوردري فين؟»', 'حالة الأوردر وشركة الشحن ولينك التتبع.', 'tracking'),
+    ('📲', 'تأكيد الطلب على واتساب', 'الزبون يأكد أو يلغي، واللي ماردّش بنتابعه.', ''),
+    ('🧾', 'فاتورة للزبون', 'بيوصله لينكها بعد ما يأكد الأوردر.', ''),
+    ('📦', 'رسالة «اتشحن»', 'برقم التتبع أول ما الأوردر يتعمله Fulfilled.', ''),
+    ('📅', 'رسالة يوم التوصيل', 'الزبون يعرف إن أوردره خرج، ويجهّز المبلغ.', 'delivery'),
+    ('🚚', 'متابعة الشحن', 'سبب فشل التسليم، ورسالة إنقاذ للزبون، وتنبيه المرتجع وحجم الشحنة.', 'ship'),
+    ('🛒', 'الطلب من جوه الشات', 'الزبون يطلب وهو بيكلّم المساعد.', 'chatorders'),
+    ('g', 'الزباين والأرقام', '', ''),
+    ('🔔', '«بلّغني لما يرجع»', 'اللي سأل على منتج خلصان يوصله رسالة أول ما يرجع.', 'restock'),
+    ('🧺', 'استرجاع السلة المتروكة', 'اللي ساب طلبه من غير ما يكمّل يوصله تذكير.', 'carts'),
+    ('👥', '«زبايني» بيتملي لوحده', 'أوردرات آخر 60 يوم وكل جديد.', ''),
+    ('✏️', 'تاب «المنتجات»', 'تشوف منتجاتك ومبيعاتها وتعدّلها من Sellybot.', ''),
+    ('📊', 'تاب «التحليلات»', 'مبيعاتك وأكتر منتجاتك وأحسن زباينك.', 'stats'),
+  ],
+  'easyorders': [
+    ('g', 'المساعد ومتجرك', '', ''),
+    ('📦', 'رد من منتجاتك', 'الأسعار والخصومات والمقاسات والألوان والمخزون.', ''),
+    ('🔄', 'تحديث لوحده', 'بعد كل أوردر جديد وكل 6 ساعات.', ''),
+    ('💬', 'الشات على متجرك', 'كود بتلزقه مرة واحدة.', ''),
+    ('g', 'الأوردرات والرسايل', '', ''),
+    ('📍', '«أوردري فين؟»', 'الزبون يعرف حالة أوردره لوحده.', 'tracking'),
+    ('📲', 'تأكيد الطلب على واتساب', 'الحالة بتتغيّر في EasyOrders لوحدها، واللي ماردّش بنتابعه.', ''),
+    ('🧾', 'فاتورة للزبون', 'بيوصله لينكها بعد ما يأكد الأوردر.', ''),
+    ('📦', 'رسالة «اتشحن»', 'برقم التتبع لما تربط شركة الشحن.', ''),
+    ('📅', 'رسالة يوم التوصيل', 'الزبون يعرف إن أوردره خرج، ويجهّز المبلغ.', 'delivery'),
+    ('🚚', 'متابعة الشحن', 'سبب فشل التسليم، ورسالة إنقاذ للزبون، وتنبيه المرتجع وحجم الشحنة.', 'ship'),
+    ('g', 'الزباين والأرقام', '', ''),
+    ('🔔', '«بلّغني لما يرجع»', 'اللي سأل على منتج خلصان يوصله رسالة أول ما يرجع.', 'restock'),
+    ('👥', '«زبايني» بيتملي لوحده', 'بأوردراتك من يوم الربط.', ''),
+    ('🗂️', 'تاب «المنتجات»', 'منتجاتك ومخزونها ومبيعات كل منتج.', ''),
+    ('📊', 'تاب «التحليلات»', 'مبيعاتك وأكتر منتجاتك وأحسن زباينك.', 'stats'),
+  ],
+  'woocommerce': [
+    ('g', 'المساعد ومتجرك', '', ''),
+    ('📦', 'رد من منتجاتك', 'الأسعار والخصومات والمقاسات والكمية بالظبط.', ''),
+    ('🚚', 'أسعار الشحن', 'لكل منطقة، من «مناطق الشحن» في متجرك.', ''),
+    ('🔄', 'تحديث فوري', 'مع كل تغيير في منتج أو طلب.', ''),
+    ('💬', 'الشات على متجرك', 'كود بتلزقه مرة واحدة.', ''),
+    ('g', 'الأوردرات والرسايل', '', ''),
+    ('📍', '«أوردري فين؟»', 'الزبون يعرف حالة أوردره لوحده.', 'tracking'),
+    ('📲', 'تأكيد الطلب على واتساب', '2 بيلغي الأوردر في متجرك، و1 بيكتب عليه ملاحظة.', ''),
+    ('🧾', 'فاتورة للزبون', 'بيوصله لينكها بعد ما يأكد الأوردر.', ''),
+    ('📦', 'رسالة «اتشحن»', 'برقم التتبع لما تربط شركة الشحن.', ''),
+    ('📅', 'رسالة يوم التوصيل', 'على الحالة اللي إنت بتختارها.', 'delivery'),
+    ('🚚', 'متابعة الشحن', 'سبب فشل التسليم، ورسالة إنقاذ للزبون، وتنبيه المرتجع وحجم الشحنة.', 'ship'),
+    ('g', 'الزباين والأرقام', '', ''),
+    ('🔔', '«بلّغني لما يرجع»', 'اللي سأل على منتج خلصان يوصله رسالة أول ما يرجع.', 'restock'),
+    ('👥', '«زبايني» بيتملي لوحده', 'أوردرات آخر 60 يوم وكل جديد.', ''),
+    ('📊', 'تاب «التحليلات»', 'مبيعاتك وأكتر منتجاتك وأحسن زباينك.', 'stats'),
+  ],
+};
+const _getsFoot = <String, String>{
+  'shopify': '📌 المميزات دي محتاجة أبلكيشن Sellybot متسطّب على متجرك، ورسايل الزبون محتاجة رقم واتساب متجرك يكون مربوط.',
+  'easyorders': '📌 رسايل الزبون محتاجة رقم واتساب متجرك يكون مربوط.',
+  'woocommerce': '📌 رسايل الزبون محتاجة رقم واتساب متجرك يكون مربوط.',
+};
+
+/// «كل اللي بتاخده من ربط X»: only what [plat]'s own link gives, in three groups, less what the plan lacks; [more] above the note
+Widget pfGets(BuildContext context, String plat, {List<Widget> more = const []}) {
+  final s = Sb.of(context);
+  final groups = <(String, List<(String, String, String)>)>[];
+  for (final (icon, title, line, feat) in _gets[plat]!) {
+    if (icon == 'g') {
+      groups.add((title, []));
+    } else if (feat.isEmpty || (feat == 'ship' ? shipTab() : Me.I.can(feat))) {
+      groups.last.$2.add((icon, title, line));
+    }
+  }
+  return PfAcc(
+    key: const ValueKey('pf-gets'),
+    icon: '🎁',
+    title: 'كل اللي بتاخده من ربط ${pfName(plat)}',
+    sub: 'كل اللي بنوفرهولك بعد ما تربط متجرك.',
+    children: [
+      for (final (head, rows) in groups) ...[
+        Text(head, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: s.brand)),
+        PfWhy(rows),
+      ],
+      ...more,
+      Text(_getsFoot[plat]!, style: TextStyle(color: s.muted, fontSize: 13, height: 1.55)),
     ],
   );
 }
@@ -800,86 +895,3 @@ class PfNeedBox extends StatelessWidget {
 }
 
 /// one row of the comparison: [icon, feature, the store system has it, its note, Shopify's note, the plan feature it needs ('' = none)]
-typedef PfCmpRow = (String icon, String feature, bool has, String note, String shNote, String feat);
-
-/// the full Shopify / EasyOrders table (the web's EO_CMP): a group = icon 'g'; feat = a plan feature, or 'ship' (the carriers)
-const shEoCmpRows = <PfCmpRow>[
-  ('g', 'المساعد ومتجرك', true, '', '', ''),
-  ('📦', 'رد بالمنتجات والأسعار والمقاسات والمخزون', true, '', '', ''),
-  ('📜', 'قراءة سياسات الشحن والاسترجاع', false, 'اكتبها في «علّم مساعدك»', 'بتتقرا من متجرك', ''),
-  ('🔄', 'تحديث الداتا', true, 'بعد كل أوردر وكل 6 ساعات', 'في ثواني', ''),
-  ('💬', 'تركيب الشات على المتجر', true, 'كود بتلزقه', 'بضغطة', ''),
-  ('g', 'الأوردرات والرسايل', true, '', '', ''),
-  ('📍', '«أوردري فين؟»', true, 'الحالة بس', 'الحالة وشركة الشحن ولينك التتبع', 'tracking'),
-  ('📲', 'تأكيد الطلب على واتساب ومتابعة اللي ماردّش', true, '', '', ''),
-  ('🧾', 'فاتورة للزبون بعد ما يأكد', true, '', '', ''),
-  ('📦', 'رسالة «اتشحن» برقم التتبع', true, 'لما تربط شركة شحن', 'لما الأوردر يتعمله Fulfilled', ''),
-  ('📅', 'رسالة يوم التوصيل', true, '', '', 'delivery'),
-  ('🚚', 'متابعة الشحن: فشل التسليم والمرتجع وحجم الشحنة', true, '', '', 'ship'),
-  ('🛒', 'الطلب من جوه الشات', false, 'المساعد بيبعت لينك المنتج', '', 'chatorders'),
-  ('g', 'الزباين والأرقام', true, '', '', ''),
-  ('🔔', '«بلّغني لما يرجع»', true, '', '', 'restock'),
-  ('🧺', 'استرجاع السلة المتروكة', false, 'EasyOrders مابتدّيناش السلات', '', 'carts'),
-  ('👥', '«زبايني» بيتملي لوحده', true, 'من يوم الربط', 'آخر 60 يوم وكل جديد', ''),
-  ('✏️', 'تاب «المنتجات»', true, 'عرض بس', 'عرض وتعديل', ''),
-  ('📊', 'تاب «التحليلات»', true, '', '', 'stats'),
-];
-
-const shEoCmpFoot = '📌 رسايل الزبون محتاجة رقم واتساب متجرك يكون مربوط، ومميزات Shopify محتاجة أبلكيشن Sellybot متسطّب على متجرك. والجدول بيعرض اللي في باقتك.';
-
-/// «هتاخد إيه من [name]، وإيه اللي في Shopify بس؟»: the score bars, the rows the plan has, why some are missing, and [more] under it
-Widget pfCompare(BuildContext context,
-    {required String name, required String sub, required Color color, required List<PfCmpRow> rows, required String why, List<Widget> more = const [], String? title, bool shFirst = false}) {
-  final s = Sb.of(context);
-  final shown = rows.where((r) => r.$1 == 'g' || r.$6.isEmpty || (r.$6 == 'ship' ? shipTab() : Me.I.can(r.$6))).toList();
-  final has = shown.where((r) => r.$1 != 'g' && r.$3).length, all = shown.where((r) => r.$1 != 'g').length;
-  Widget bar(String label, int n, Color c) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5))),
-          Text('${fmt(n)} من ${fmt(all)}', style: TextStyle(color: s.muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
-        ]),
-        const SizedBox(height: 4),
-        TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: all == 0 ? 0 : n / all),
-          duration: const Duration(milliseconds: 800),
-          curve: Curves.easeOutCubic,
-          builder: (_, x, _) => ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: x, minHeight: 8, color: c, backgroundColor: s.line)),
-        ),
-      ]);
-  return PfAcc(
-    key: const ValueKey('pf-cmp'),
-    icon: '⚖️',
-    title: title ?? 'هتاخد إيه من $name، وإيه اللي في Shopify بس؟',
-    sub: sub,
-    children: [
-      if (shFirst) bar('Shopify', all, s.ok),
-      bar(name, has, color),
-      if (!shFirst) bar('Shopify', all, s.ok),
-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (final r in shown)
-          if (r.$1 == 'g')
-            Container(
-              margin: const EdgeInsets.only(top: 6),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(10)),
-              child: Text(r.$2, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: s.brand)),
-            )
-          else
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              decoration: BoxDecoration(border: Border(top: BorderSide(color: s.line))),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${r.$1} ${r.$2}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                for (final line in [
-                  Text('$name: ${r.$3 ? '✓ متاح' : '✕ مش متاح'}${r.$4.isNotEmpty ? ' · ${r.$4}' : ''}', style: TextStyle(color: r.$3 ? s.ok : s.err, fontSize: 13, height: 1.45)),
-                  Text('Shopify: ✓ متاح${r.$5.isNotEmpty ? ' · ${r.$5}' : ''}', style: TextStyle(color: s.ok, fontSize: 13, height: 1.45)),
-                ].asMap().entries.toList()..sort((a, b) => shFirst ? b.key - a.key : a.key - b.key))
-                  line.value,
-              ]),
-            ),
-      ]),
-      Text(why, style: TextStyle(color: s.muted, fontSize: 13, height: 1.55)),
-      ...more,
-    ],
-  );
-}

@@ -305,14 +305,7 @@ class _MShopifyScreenState extends State<MShopifyScreen> {
     return [
       PfInfo([
         pfBenefits('shopify'),
-        pfCompare(context,
-            name: 'EasyOrders',
-            title: 'كل اللي بتاخده من ربط Shopify',
-            sub: 'ميزة ميزة، وجنبها اللي في EasyOrders.',
-            color: s.brand,
-            shFirst: true,
-            rows: shEoCmpRows,
-            why: shEoCmpFoot),
+        pfGets(context, 'shopify'),
         PfAcc(
           key: const ValueKey('pf-what'),
           icon: '🔗',

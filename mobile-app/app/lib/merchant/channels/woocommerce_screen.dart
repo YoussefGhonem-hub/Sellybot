@@ -11,7 +11,7 @@
 //   - «📊 التحليلات» (stats): /m/stats?src=wc (StatsLink)
 //   - «🚚 الشحن» (me.shipOutCan): the parcels of these orders (ShipOutPart src wc, once linked)
 //   - «ℹ️ معلومات» (the last tab): what the link does (PfFlow) + which wins, what it needs, the messages / shipping companies / «طلبي
-//     فين؟» (pfInfoMore), what WooCommerce gives next to Shopify (pfCompare), the data pulled from it; accordions (PfInfo, PfAcc)
+//     فين؟» (pfInfoMore), what the link gives (pfGets), the data pulled from it; accordions (PfInfo, PfAcc)
 // The state is "me" (me.woocommerce): every action ends with Me.I.reload().
 import 'package:material_ui/material_ui.dart';
 
@@ -384,6 +384,7 @@ class _MWooCommerceScreenState extends State<MWooCommerceScreen> {
     return [
       PfInfo([
         pfBenefits('woocommerce'),
+        pfGets(context, 'woocommerce'),
         PfAcc(
           key: const ValueKey('pf-what'),
           icon: '🔗',
@@ -443,28 +444,6 @@ class _MWooCommerceScreenState extends State<MWooCommerceScreen> {
           ],
         ),
         ...pfInfoMore(context, 'woocommerce'),   // the messages, the shipping companies, «طلبي فين؟»
-        pfCompare(
-          context,
-          name: 'WooCommerce',
-          color: wooColor,
-          sub: 'بصراحة: WooCommerce بتدّينا تقريبًا كل اللي محتاجينه، وشوية حاجات بتعتمد على الإضافات اللي على موقعك.',
-          rows: const [
-            ('📦', 'المنتجات والأسعار والخصومات', true, '', '', ''),
-            ('🎨', 'المقاسات والألوان والكمية بالظبط', true, '', '', ''),
-            ('🔄', 'التحديث لوحده', true, 'فوري مع كل تغيير في منتج أو طلب', '', ''),
-            ('🚚', 'أسعار الشحن لكل منطقة', true, 'من «مناطق الشحن» في WooCommerce', 'من سياسات المتجر', ''),
-            ('📍', '«طلبي فين؟» وحالة الأوردر', true, '', '', 'tracking'),
-            ('📲', 'تأكيد الطلبات على واتساب', true, '2 بيلغي الأوردر في WooCommerce، و1 بيكتب ملاحظة عليه', '', ''),
-            ('📅', 'رسالة يوم التوصيل', true, 'على الحالة اللي بتختارها (إضافة شركة الشحن)', 'لو شركة الشحن بتحدّث Shopify', 'delivery'),
-            ('🏷️', 'اسم شركة الشحن ورقم ولينك التتبع', false, 'WooCommerce نفسها مافيهاش رقم تتبع؛ بندوّر على الشحنة عند بوسطة وShipBlu', '', 'tracking'),
-            ('🛒', 'الطلب من جوه الشات', false, 'المساعد بيبعت لينك المنتج والزبون يطلب من متجرك', '', 'chatorders'),
-            ('🧺', 'استرجاع السلة المتروكة', false, 'مش متاحة مع WooCommerce دلوقتي', '', 'carts'),
-            ('🧾', 'الفاتورة للزبون بعد ما يأكد', true, '', '', ''),
-            ('📦', 'رسالة «اتشحن» برقم التتبع', true, 'لما تربط شركة الشحن', 'لما الأوردر يتعمله Fulfilled', ''),
-            ('✏️', 'تعديل المنتجات من Sellybot', false, 'بتعدّل من لوحة WooCommerce', '', ''),
-          ],
-          why: '💡 ليه فيه حاجات ناقصة؟ WooCommerce بتشتغل على موقعك إنت، والحاجات زي رقم التتبع وحالة «خرج للتوصيل» بتيجي من إضافات شركات الشحن، فبتختلف من متجر للتاني. عشان كده بنكمّل الناقص من شركات الشحن نفسها في «🚚 الشحن»، وبتختار حالة «خرج للتوصيل» بإيدك.',
-        ),
         if (on) const SyncedParts(type: 'woo', title: '🟣 الداتا اللي اتسحبت من WooCommerce'),
       ]),
     ];

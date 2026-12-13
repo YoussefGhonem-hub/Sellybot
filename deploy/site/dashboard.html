@@ -1093,39 +1093,6 @@
   .eo-chev{width:9px;height:9px;flex:none;border-left:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);margin-top:-5px;transition:transform .25s}
   .eo-cmp[open] .eo-chev{transform:rotate(135deg);margin-top:5px}
   .eo-cmp-body{padding:0 18px 18px}
-  .eo-score{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
-  .eo-sc{--c:#16a34a;padding:11px 13px;border-radius:13px;border:1px solid var(--line);background:var(--soft)}
-  .eo-sc.sh{--c:#6f9e35}
-  .eo-sc b{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;font-size:13px}
-  .eo-sc b span{white-space:nowrap}
-  .eo-sc b span:last-child{color:var(--c)}
-  .eo-bar{height:7px;border-radius:7px;background:var(--line);margin-top:8px;overflow:hidden}
-  .eo-bar i{display:block;height:100%;width:0;border-radius:7px;background:var(--c);transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
-  .eo-cmp-t{border:1px solid var(--line);border-radius:14px;overflow:hidden}
-  .eo-cr{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);font-size:13.5px}
-  .eo-cr:first-child{border-top:0}
-  .eo-ch{background:var(--soft);font-size:12.5px;font-weight:700;color:var(--muted)}
-  .eo-cr.gap{background:color-mix(in srgb,#f26b1d 4%,transparent)}
-  .eo-cr.eo-g{display:block;background:var(--soft);font-weight:700;font-size:13px;color:var(--brand)}
-  .eo-cr .f{display:flex;gap:9px;align-items:center;font-weight:600;line-height:1.45}
-  .eo-cr .f>span{font-size:17px;flex:none}
-  .eo-cell{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
-  .eo-cell small{font-size:11.5px;color:var(--muted);line-height:1.5}
-  .eo-cell .pf{display:none;font-size:11.5px;color:var(--muted)}
-  .eo-y,.eo-n{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap}
-  .eo-y{background:#e6f6ec;color:#1f7a45}
-  .eo-n{background:transparent;color:#a3561c;border:1px dashed color-mix(in srgb,#f26b1d 45%,var(--line))}
-  [data-theme=dark] .eo-y{background:#173726;color:#8be0ad}[data-theme=dark] .eo-n{color:#ffa66e}
-  @media (max-width:560px){
-    .eo-cr{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
-    .eo-cr .f{grid-column:1/-1}
-    .eo-ch{display:none}
-    .eo-cell .pf{display:block}
-  }
-  .eo-why{display:flex;gap:12px;margin-top:14px;padding:14px 16px;border-radius:14px;background:color-mix(in srgb,#f26b1d 7%,var(--card));border:1px solid color-mix(in srgb,#f26b1d 24%,var(--line))}
-  .eo-why>span{font-size:22px;line-height:1.3}
-  .eo-why b{display:block;font-size:14px;margin-bottom:4px}
-  .eo-why p{margin:0;font-size:13px;line-height:1.75}
   .eo-fill{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:14px 16px;border-radius:14px;border:1.5px dashed var(--line);background:var(--soft)}
   .eo-fill>span{font-size:22px}
   .eo-fill .tx{flex:1;min-width:200px;display:flex;flex-direction:column;gap:2px}
@@ -1241,6 +1208,8 @@
   .pf-ihead > .tx small{font-size:12.5px;color:var(--muted);line-height:1.6}
   .pf-p{margin:0 0 14px;font-size:14px;line-height:1.85}
   .pf-info .why{background:none;border:0;padding:0;margin:0}
+  .pf-info .pf-gh{margin:16px 0 10px;font-size:13px;color:var(--brand)}
+  .pf-info .pf-gh:first-child{margin-top:0}
   .pf-info .eo-flow{margin:0 0 14px}
   .pf-info .eo-needs{margin-bottom:12px}
   .pf-info .eo-safe{margin:0}
@@ -3417,20 +3386,37 @@
           </ol>
                   </div>
         </details>
-        <details class="card pf-acc eo-cmp" id="shCmp">
-          <summary class="pf-ihead eo-cmp-h">
-            <span class="eo-cmp-ic" aria-hidden="true">⚖️</span>
-            <span class="tx"><b>كل اللي بتاخده من ربط Shopify</b><small>ميزة ميزة في جدول واحد، وجنبها اللي في EasyOrders.</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
-          <div class="eo-cmp-body">
-            <div class="eo-score">
-              <div class="eo-sc sh"><b><span><img class="plogo-i" src="logo-shopify.svg" alt=""> Shopify</span><span id="shScSh"></span></b><div class="eo-bar"><i id="shBarSh"></i></div></div>
-              <div class="eo-sc"><b><span><img class="plogo-i" src="logo-easyorders.png" alt=""> EasyOrders</span><span id="shScEo"></span></b><div class="eo-bar"><i id="shBarEo"></i></div></div>
-            </div>
-            <div class="eo-cmp-t" id="shCmpT" role="table" aria-label="اللي المساعد يقدر يعمله مع Shopify ومع EasyOrders">
-              <div class="eo-cr eo-ch" role="row"><span role="columnheader">الميزة</span><span role="columnheader"><img class="plogo-i" src="logo-shopify.svg" alt=""> Shopify</span><span role="columnheader"><img class="plogo-i" src="logo-easyorders.png" alt=""> EasyOrders</span></div>
-            </div>
-            <p class="pf-foot">📌 رسايل الزبون محتاجة رقم واتساب متجرك يكون مربوط، ومميزات Shopify محتاجة أبلكيشن Sellybot متسطّب على متجرك. والجدول بيعرض اللي في باقتك.</p>
-          </div>
+        <!-- what the link gives, nothing about other platforms (the user, 2026-12-13) -->
+        <details class="card pf-acc" id="shGets">
+          <summary class="pf-ihead"><span class="ic" aria-hidden="true">🎁</span><span class="tx"><b>كل اللي بتاخده من ربط Shopify</b><small>كل اللي بنوفرهولك بعد ما تربط متجرك.</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
+          <div class="pf-acc-b">
+          <h4 class="pf-gh">المساعد ومتجرك</h4>
+          <div class="why"><ul>
+            <li><span>📦</span><div><b>رد من منتجاتك</b><small>الأسعار والمقاسات والألوان والمخزون.</small></div></li>
+            <li><span>📜</span><div><b>سياسات متجرك</b><small>الشحن والاسترجاع بيتقروا من متجرك لوحدهم.</small></div></li>
+            <li><span>🔄</span><div><b>تحديث في ثواني</b><small>أي تغيير في سعر أو منتج المساعد بيعرفه على طول.</small></div></li>
+            <li><span>💬</span><div><b>الشات على متجرك</b><small>بيتركّب بضغطة.</small></div></li>
+          </ul></div>
+          <h4 class="pf-gh">الأوردرات والرسايل</h4>
+          <div class="why"><ul>
+            <li data-feat="tracking"><span>📍</span><div><b>«أوردري فين؟»</b><small>حالة الأوردر وشركة الشحن ولينك التتبع.</small></div></li>
+            <li><span>📲</span><div><b>تأكيد الطلب على واتساب</b><small>الزبون يأكد أو يلغي، واللي ماردّش بنتابعه.</small></div></li>
+            <li><span>🧾</span><div><b>فاتورة للزبون</b><small>بيوصله لينكها بعد ما يأكد الأوردر.</small></div></li>
+            <li><span>📦</span><div><b>رسالة «اتشحن»</b><small>برقم التتبع أول ما الأوردر يتعمله Fulfilled.</small></div></li>
+            <li data-feat="delivery"><span>📅</span><div><b>رسالة يوم التوصيل</b><small>الزبون يعرف إن أوردره خرج، ويجهّز المبلغ.</small></div></li>
+            <li class="pf-ship-only" hidden><span>🚚</span><div><b>متابعة الشحن</b><small>سبب فشل التسليم، ورسالة إنقاذ للزبون، وتنبيه المرتجع وحجم الشحنة.</small></div></li>
+            <li data-feat="chatorders"><span>🛒</span><div><b>الطلب من جوه الشات</b><small>الزبون يطلب وهو بيكلّم المساعد.</small></div></li>
+          </ul></div>
+          <h4 class="pf-gh">الزباين والأرقام</h4>
+          <div class="why"><ul>
+            <li data-feat="restock"><span>🔔</span><div><b>«بلّغني لما يرجع»</b><small>اللي سأل على منتج خلصان يوصله رسالة أول ما يرجع.</small></div></li>
+            <li data-feat="carts"><span>🧺</span><div><b>استرجاع السلة المتروكة</b><small>اللي ساب طلبه من غير ما يكمّل يوصله تذكير.</small></div></li>
+            <li><span>👥</span><div><b>«زبايني» بيتملي لوحده</b><small>أوردرات آخر 60 يوم وكل جديد.</small></div></li>
+            <li><span>✏️</span><div><b>تاب «المنتجات»</b><small>تشوف منتجاتك ومبيعاتها وتعدّلها من Sellybot.</small></div></li>
+            <li data-feat="stats"><span>📊</span><div><b>تاب «التحليلات»</b><small>مبيعاتك وأكتر منتجاتك وأحسن زباينك.</small></div></li>
+          </ul></div>
+          <p class="pf-foot">📌 المميزات دي محتاجة أبلكيشن Sellybot متسطّب على متجرك، ورسايل الزبون محتاجة رقم واتساب متجرك يكون مربوط.</p>
+                  </div>
         </details>
         <details class="card pf-acc">
           <summary class="pf-ihead"><span class="ic" aria-hidden="true">🔗</span><span class="tx"><b>الربط بيعمل إيه؟</b><small>اللي المساعد بياخده من متجرك على Shopify، وبياخد بكلام مين لو المعلومة مختلفة.</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
@@ -3784,31 +3770,40 @@
           </ol>
                   </div>
         </details>
-        <details class="card pf-acc eo-cmp" id="eoCmp">
-          <summary class="pf-ihead eo-cmp-h">
-            <span class="eo-cmp-ic" aria-hidden="true">⚖️</span>
-            <span class="tx"><b>هتاخد إيه من EasyOrders، وإيه اللي في Shopify بس؟</b><small>بصراحة: EasyOrders بتدّينا بيانات أقل من Shopify، فشوية حاجات مش هتبقى متاحة. اعرفهم من الأول.</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
-          <div class="eo-cmp-body">
-            <div class="eo-score">
-              <div class="eo-sc"><b><span><img class="plogo-i" src="logo-easyorders.png" alt=""> EasyOrders</span><span id="eoScEo"></span></b><div class="eo-bar"><i id="eoBarEo"></i></div></div>
-              <div class="eo-sc sh"><b><span><img class="plogo-i" src="logo-shopify.svg" alt=""> Shopify</span><span id="eoScSh"></span></b><div class="eo-bar"><i id="eoBarSh"></i></div></div>
-            </div>
-            <div class="eo-cmp-t" id="eoCmpT" role="table" aria-label="مقارنة اللي المساعد يقدر يعمله مع EasyOrders ومع Shopify">
-              <div class="eo-cr eo-ch" role="row"><span role="columnheader">الميزة</span><span role="columnheader"><img class="plogo-i" src="logo-easyorders.png" alt=""> EasyOrders</span><span role="columnheader"><img class="plogo-i" src="logo-shopify.svg" alt=""> Shopify</span></div>
-            </div>
-            <p class="pf-foot">📌 رسايل الزبون محتاجة رقم واتساب متجرك يكون مربوط، ومميزات Shopify محتاجة أبلكيشن Sellybot متسطّب على متجرك. والجدول بيعرض اللي في باقتك.</p>
-            <div class="eo-why">
-              <span aria-hidden="true">💡</span>
-              <div><b>ليه EasyOrders أقل؟</b>
-                <p>الفرق مش من عندنا. EasyOrders بتدّي البرامج اللي بتتربط بيها، زي Sellybot، بيانات أقل من Shopify: مفيهاش اسم شركة الشحن، ولا رقم التتبع، ولا ميعاد التوصيل، ولا سياسات المتجر، ومفيهاش طريقة نعمل بيها أوردر جديد من الشات، ولا السلات المتروكة. ولو EasyOrders ضافت أي حاجة منهم، هنضيفها عندك على طول.</p></div>
-            </div>
+        <!-- what the link gives, nothing about other platforms (the user, 2026-12-13) -->
+        <details class="card pf-acc" id="eoGets">
+          <summary class="pf-ihead"><span class="ic" aria-hidden="true">🎁</span><span class="tx"><b>كل اللي بتاخده من ربط EasyOrders</b><small>كل اللي بنوفرهولك بعد ما تربط متجرك.</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
+          <div class="pf-acc-b">
+          <h4 class="pf-gh">المساعد ومتجرك</h4>
+          <div class="why"><ul>
+            <li><span>📦</span><div><b>رد من منتجاتك</b><small>الأسعار والخصومات والمقاسات والألوان والمخزون.</small></div></li>
+            <li><span>🔄</span><div><b>تحديث لوحده</b><small>بعد كل أوردر جديد وكل 6 ساعات.</small></div></li>
+            <li><span>💬</span><div><b>الشات على متجرك</b><small>كود بتلزقه مرة واحدة.</small></div></li>
+          </ul></div>
+          <h4 class="pf-gh">الأوردرات والرسايل</h4>
+          <div class="why"><ul>
+            <li data-feat="tracking"><span>📍</span><div><b>«أوردري فين؟»</b><small>الزبون يعرف حالة أوردره لوحده.</small></div></li>
+            <li><span>📲</span><div><b>تأكيد الطلب على واتساب</b><small>الحالة بتتغيّر في EasyOrders لوحدها، واللي ماردّش بنتابعه.</small></div></li>
+            <li><span>🧾</span><div><b>فاتورة للزبون</b><small>بيوصله لينكها بعد ما يأكد الأوردر.</small></div></li>
+            <li><span>📦</span><div><b>رسالة «اتشحن»</b><small>برقم التتبع لما تربط شركة الشحن.</small></div></li>
+            <li data-feat="delivery"><span>📅</span><div><b>رسالة يوم التوصيل</b><small>الزبون يعرف إن أوردره خرج، ويجهّز المبلغ.</small></div></li>
+            <li class="pf-ship-only" hidden><span>🚚</span><div><b>متابعة الشحن</b><small>سبب فشل التسليم، ورسالة إنقاذ للزبون، وتنبيه المرتجع وحجم الشحنة.</small></div></li>
+          </ul></div>
+          <h4 class="pf-gh">الزباين والأرقام</h4>
+          <div class="why"><ul>
+            <li data-feat="restock"><span>🔔</span><div><b>«بلّغني لما يرجع»</b><small>اللي سأل على منتج خلصان يوصله رسالة أول ما يرجع.</small></div></li>
+            <li><span>👥</span><div><b>«زبايني» بيتملي لوحده</b><small>بأوردراتك من يوم الربط.</small></div></li>
+            <li><span>🗂️</span><div><b>تاب «المنتجات»</b><small>منتجاتك ومخزونها ومبيعات كل منتج.</small></div></li>
+            <li data-feat="stats"><span>📊</span><div><b>تاب «التحليلات»</b><small>مبيعاتك وأكتر منتجاتك وأحسن زباينك.</small></div></li>
+          </ul></div>
             <div class="eo-fill">
               <span aria-hidden="true">✍️</span>
-              <div class="tx"><b>كمّل الناقص في دقيقة</b><small>اكتب أسعار الشحن لكل محافظة، ومدة التوصيل، وشركة الشحن، وسياسة الاسترجاع، والمساعد هيرد بيهم على طول. جهزنالك قالب تملاه.</small></div>
+              <div class="tx"><b>اكتب الشحن والاسترجاع في دقيقة</b><small>اكتب أسعار الشحن لكل محافظة، ومدة التوصيل، وشركة الشحن، وسياسة الاسترجاع، والمساعد هيرد بيهم على طول. جهزنالك قالب تملاه.</small></div>
               <button type="button" class="btn sm" id="eoShipTpl">✍️ اكتب معلومات الشحن</button>
             </div>
-          </div>
-                </details>
+          <p class="pf-foot">📌 رسايل الزبون محتاجة رقم واتساب متجرك يكون مربوط.</p>
+                  </div>
+        </details>
         <details class="card pf-acc">
           <summary class="pf-ihead"><span class="ic" aria-hidden="true">🔗</span><span class="tx"><b>الربط بيعمل إيه؟</b><small>إزاي متجرك على EasyOrders بيتكلم مع المساعد، وبعد الربط كل خط بيقولك شغال ولا لأ.</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
           <div class="pf-acc-b">
@@ -4097,6 +4092,35 @@
           </ol>
                   </div>
         </details>
+        <!-- what the link gives, nothing about other platforms (the user, 2026-12-13) -->
+        <details class="card pf-acc" id="wooGets">
+          <summary class="pf-ihead"><span class="ic" aria-hidden="true">🎁</span><span class="tx"><b>كل اللي بتاخده من ربط WooCommerce</b><small>كل اللي بنوفرهولك بعد ما تربط متجرك.</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
+          <div class="pf-acc-b">
+          <h4 class="pf-gh">المساعد ومتجرك</h4>
+          <div class="why"><ul>
+            <li><span>📦</span><div><b>رد من منتجاتك</b><small>الأسعار والخصومات والمقاسات والكمية بالظبط.</small></div></li>
+            <li><span>🚚</span><div><b>أسعار الشحن</b><small>لكل منطقة، من «مناطق الشحن» في متجرك.</small></div></li>
+            <li><span>🔄</span><div><b>تحديث فوري</b><small>مع كل تغيير في منتج أو طلب.</small></div></li>
+            <li><span>💬</span><div><b>الشات على متجرك</b><small>كود بتلزقه مرة واحدة.</small></div></li>
+          </ul></div>
+          <h4 class="pf-gh">الأوردرات والرسايل</h4>
+          <div class="why"><ul>
+            <li data-feat="tracking"><span>📍</span><div><b>«أوردري فين؟»</b><small>الزبون يعرف حالة أوردره لوحده.</small></div></li>
+            <li><span>📲</span><div><b>تأكيد الطلب على واتساب</b><small>2 بيلغي الأوردر في متجرك، و1 بيكتب عليه ملاحظة.</small></div></li>
+            <li><span>🧾</span><div><b>فاتورة للزبون</b><small>بيوصله لينكها بعد ما يأكد الأوردر.</small></div></li>
+            <li><span>📦</span><div><b>رسالة «اتشحن»</b><small>برقم التتبع لما تربط شركة الشحن.</small></div></li>
+            <li data-feat="delivery"><span>📅</span><div><b>رسالة يوم التوصيل</b><small>على الحالة اللي إنت بتختارها.</small></div></li>
+            <li class="pf-ship-only" hidden><span>🚚</span><div><b>متابعة الشحن</b><small>سبب فشل التسليم، ورسالة إنقاذ للزبون، وتنبيه المرتجع وحجم الشحنة.</small></div></li>
+          </ul></div>
+          <h4 class="pf-gh">الزباين والأرقام</h4>
+          <div class="why"><ul>
+            <li data-feat="restock"><span>🔔</span><div><b>«بلّغني لما يرجع»</b><small>اللي سأل على منتج خلصان يوصله رسالة أول ما يرجع.</small></div></li>
+            <li><span>👥</span><div><b>«زبايني» بيتملي لوحده</b><small>أوردرات آخر 60 يوم وكل جديد.</small></div></li>
+            <li data-feat="stats"><span>📊</span><div><b>تاب «التحليلات»</b><small>مبيعاتك وأكتر منتجاتك وأحسن زباينك.</small></div></li>
+          </ul></div>
+          <p class="pf-foot">📌 رسايل الزبون محتاجة رقم واتساب متجرك يكون مربوط.</p>
+                  </div>
+        </details>
         <details class="card pf-acc">
           <summary class="pf-ihead"><span class="ic" aria-hidden="true">🔗</span><span class="tx"><b>الربط بيعمل إيه؟</b><small>إزاي متجرك على WooCommerce بيتكلم مع المساعد، وبعد الربط كل خط بيقولك شغال ولا لأ.</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
           <div class="pf-acc-b">
@@ -4200,25 +4224,6 @@
           <p class="pf-foot">بتشغّله من <a href="#" class="pf-more" data-pf-go="orders">📲 الطلبات والواتساب ←</a></p>
                   </div>
         </details>
-        <details class="card pf-acc eo-cmp" id="wooCmp">
-          <summary class="pf-ihead eo-cmp-h">
-            <span class="eo-cmp-ic" aria-hidden="true">⚖️</span>
-            <span class="tx"><b>هتاخد إيه من WooCommerce، وإيه اللي في Shopify بس؟</b><small>بصراحة: WooCommerce بتدّينا تقريبًا كل اللي محتاجينه، وشوية حاجات بتعتمد على الإضافات اللي على موقعك.</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
-          <div class="eo-cmp-body">
-            <div class="eo-score">
-              <div class="eo-sc"><b><span><img class="plogo-i" src="logo-woocommerce.svg" alt=""> WooCommerce</span><span id="wooScMe"></span></b><div class="eo-bar"><i id="wooBarMe" style="--c:#7f54b3"></i></div></div>
-              <div class="eo-sc sh"><b><span><img class="plogo-i" src="logo-shopify.svg" alt=""> Shopify</span><span id="wooScSh"></span></b><div class="eo-bar"><i id="wooBarSh"></i></div></div>
-            </div>
-            <div class="eo-cmp-t" id="wooCmpT" role="table" aria-label="مقارنة اللي المساعد يقدر يعمله مع WooCommerce ومع Shopify">
-              <div class="eo-cr eo-ch" role="row"><span role="columnheader">الميزة</span><span role="columnheader"><img class="plogo-i" src="logo-woocommerce.svg" alt=""> WooCommerce</span><span role="columnheader"><img class="plogo-i" src="logo-shopify.svg" alt=""> Shopify</span></div>
-            </div>
-            <div class="eo-why">
-              <span aria-hidden="true">💡</span>
-              <div><b>ليه فيه حاجات ناقصة؟</b>
-                <p>WooCommerce بتشتغل على موقعك إنت، والحاجات زي رقم التتبع وحالة «خرج للتوصيل» بتيجي من إضافات شركات الشحن، فبتختلف من متجر للتاني. عشان كده بنكمّل الناقص من شركات الشحن نفسها في «🚚 شركات الشحن»، وبتختار حالة «خرج للتوصيل» بإيدك.</p></div>
-            </div>
-          </div>
-                </details>
         <div id="wooDataWrap" hidden>
           <div class="list-head"><h3><img class="plogo-i" src="logo-woocommerce.svg" alt=""> الداتا اللي اتسحبت من WooCommerce</h3><span class="hint" style="margin:0">بتتحدث لوحدها، ومش بتتعدّل من هنا</span></div>
           <div id="wooData"></div>
@@ -8098,9 +8103,6 @@
     if (sub === "stats" && current === page) loadStats(page);   // «📊 التحليلات»: stats.js, that source only
     if (sub === "products" && page === "shopify" && current === page) spOpen();   // «المنتجات» (api/shopify-products.ashx)
     if (sub === "products" && page === "easyorders" && current === page) epOpen();   // «المنتجات» (api/easyorders-products.ashx)
-    if (sub === "info" && page === "shopify" && shBars) shBars();   // the comparison's two bars
-    if (sub === "info" && page === "easyorders" && eoBars) eoBars();
-    if (sub === "info" && page === "woocommerce" && wooBars) wooBars();
     if (sub === "info") pfInfoOpen(page);   // «ℹ️ معلومات»: the message previews in the store's name
     if (sub === "orders" && page === "woocommerce" && current === page) wooStatuses();   // the store's statuses for the delivery-day message
     if (current === page && history.replaceState) history.replaceState(null, "", "#" + page + pfHash(page));
@@ -9015,7 +9017,7 @@
   };
   // ---------------- EasyOrders ----------------
   var EO_STATUS = { pending: "⏳ مستني رد الزبون", confirmed: "✅ اتأكد", cancelled: "❌ الزبون لغاه", failed: "⚠️ محتاج تبص عليه", skipped: "— ماتبعتلوش" };
-  var eoPoll = null, eoHookOpen = false, eoBars = null, shBars = null;
+  var eoPoll = null, eoHookOpen = false;
   function eoState() { return (me && me.easyorders) || {}; }
   // the diagram: before linking every lane runs (how it will work); after linking each lane shows what's really live
   function renderEoFlow(eo, on, bad) {
@@ -9222,14 +9224,10 @@
       bar.appendChild(btn); info.insertBefore(bar, info.firstChild); label();
     }
   }
-  // a comparison card opened: its two bars fill up
-  [["shCmp", function () { if (shBars) shBars(); }], ["eoCmp", function () { if (eoBars) eoBars(); }], ["wooCmp", function () { if (wooBars) wooBars(); }]].forEach(function (x) {
-    var d = $(x[0]); if (d) d.addEventListener("toggle", function () { if (d.open) x[1](); });
-  });
   // ---------------- WooCommerce (api/woocommerce.ashx, WooCommerce.cs, 2026-12-03) ----------------
   // One click: the store's link -> «start» checks it runs WooCommerce and gives WooCommerce's own approval page; the owner approves there,
   // WooCommerce posts the key to our callback and sends them back here (dashboard.html?woo=1). Or a REST key pasted by hand.
-  var wooBars = null, wooPoll = null, wooStatList = null;
+  var wooPoll = null, wooStatList = null;
   function wooState() { return (me && me.woocommerce) || {}; }
   function renderWooFlow(wc, on, bad) {
     function lane(id, live, text, warn) { var l = $(id); l.classList.toggle("on", live); l.classList.toggle("warn", !!warn); l.querySelector(".st").textContent = text || ""; }
@@ -9391,116 +9389,6 @@
   }
   if (wooBack === "yes") setTimeout(wooWatch, 1200);
   else if (wooBack === "no") setTimeout(function () { toast("الربط ماكملش: اتدست «رفض» في WooCommerce. جرّب تاني ووافق."); }, 1500);
-  // WooCommerce next to Shopify, said plainly: [icon, feature, WooCommerce has it, its note, Shopify's note, plan feature (optional)]
-  var WOO_CMP = [
-    ["📦", "المنتجات والأسعار والخصومات", 1, "", ""],
-    ["🎨", "المقاسات والألوان والكمية بالظبط", 1, "", ""],
-    ["🔄", "التحديث لوحده", 1, "فوري مع كل تغيير في منتج أو طلب", ""],
-    ["🚚", "أسعار الشحن لكل منطقة", 1, "من «مناطق الشحن» في WooCommerce", "من سياسات المتجر"],
-    ["📍", "«طلبي فين؟» وحالة الأوردر", 1, "", "", "tracking"],
-    ["📲", "تأكيد الطلبات على واتساب", 1, "2 بيلغي الأوردر في WooCommerce، و1 بيكتب ملاحظة عليه", ""],
-    ["📅", "رسالة يوم التوصيل", 1, "على الحالة اللي بتختارها (إضافة شركة الشحن)", "لو شركة الشحن بتحدّث Shopify", "delivery"],
-    ["🏷️", "اسم شركة الشحن ورقم ولينك التتبع", 0, "WooCommerce نفسها مافيهاش رقم تتبع؛ بندوّر على الشحنة عند بوسطة وShipBlu", "", "tracking"],
-    ["🛒", "الطلب من جوه الشات", 0, "المساعد بيبعت لينك المنتج والزبون يطلب من متجرك", "", "chatorders"],
-    ["🧺", "استرجاع السلة المتروكة", 0, "مش متاحة مع WooCommerce دلوقتي", "", "carts"],
-    ["🧾", "الفاتورة للزبون بعد ما يأكد", 1, "", ""],
-    ["📦", "رسالة «اتشحن» برقم التتبع", 1, "لما تربط شركة الشحن", "لما الأوردر يتعمله Fulfilled"],
-    ["✏️", "تعديل المنتجات من Sellybot", 0, "بتعدّل من لوحة WooCommerce", ""]
-  ];
-  (function () {
-    var t = $("wooCmpT"), has = 0;
-    function cell(ok, note, who, logo) {
-      var c = document.createElement("span"); c.className = "eo-cell"; c.setAttribute("role", "cell");
-      var pf = document.createElement("span"); pf.className = "pf"; var lg = document.createElement("img"); lg.className = "plogo-i"; lg.src = logo; lg.alt = ""; pf.appendChild(lg); pf.appendChild(document.createTextNode(" " + who)); c.appendChild(pf);
-      var tag = document.createElement("span"); tag.className = ok ? "eo-y" : "eo-n"; tag.textContent = ok ? "✓ متاح" : "✕ مش متاح"; c.appendChild(tag);
-      if (note) { var s = document.createElement("small"); s.textContent = note; c.appendChild(s); }
-      return c;
-    }
-    WOO_CMP.forEach(function (r) {
-      var row = document.createElement("div"); row.className = "eo-cr" + (r[2] ? "" : " gap"); row.setAttribute("role", "row");
-      if (r[5]) row.dataset.feat = r[5];
-      var f = document.createElement("span"); f.className = "f"; f.setAttribute("role", "rowheader");
-      var ic = document.createElement("span"); ic.setAttribute("aria-hidden", "true"); ic.textContent = r[0];
-      f.appendChild(ic); f.appendChild(document.createTextNode(r[1]));
-      row.appendChild(f); row.appendChild(cell(r[2], r[3], "WooCommerce", "logo-woocommerce.svg")); row.appendChild(cell(1, r[4], "Shopify", "logo-shopify.svg"));
-      t.appendChild(row);
-    });
-    function score() {
-      var rows = [].filter.call(t.querySelectorAll(".eo-cr:not(.eo-ch)"), function (x) { return !x.classList.contains("pv-off"); }), all = rows.length;
-      has = rows.filter(function (x) { return !x.classList.contains("gap"); }).length;
-      $("wooScMe").textContent = has + " من " + all; $("wooScSh").textContent = all + " من " + all;
-      return all;
-    }
-    wooBars = function () {
-      var total = score(); $("wooBarMe").style.width = "0"; $("wooBarSh").style.width = "0";
-      requestAnimationFrame(function () { requestAnimationFrame(function () {
-        $("wooBarMe").style.width = Math.round(100 * has / total) + "%"; $("wooBarSh").style.width = "100%";
-      }); });
-    };
-    score();
-  })();
-  // EasyOrders vs Shopify, said plainly: [icon, feature, EasyOrders has it, EasyOrders note, Shopify note, plan feature (optional)].
-  // The gaps are EasyOrders' public API (no courier, tracking number, delivery date, policies or create-order), not ours.
-  var EO_CMP = [
-    ["g","المساعد ومتجرك"],
-    ["📦","رد بالمنتجات والأسعار والمقاسات والمخزون",1,"","",""],
-    ["📜","قراءة سياسات الشحن والاسترجاع",0,"اكتبها في «علّم مساعدك»","بتتقرا من متجرك",""],
-    ["🔄","تحديث الداتا",1,"بعد كل أوردر وكل 6 ساعات","في ثواني",""],
-    ["💬","تركيب الشات على المتجر",1,"كود بتلزقه","بضغطة",""],
-    ["g","الأوردرات والرسايل"],
-    ["📍","«أوردري فين؟»",1,"الحالة بس","الحالة وشركة الشحن ولينك التتبع","tracking"],
-    ["📲","تأكيد الطلب على واتساب ومتابعة اللي ماردّش",1,"","",""],
-    ["🧾","فاتورة للزبون بعد ما يأكد",1,"","",""],
-    ["📦","رسالة «اتشحن» برقم التتبع",1,"لما تربط شركة شحن","لما الأوردر يتعمله Fulfilled",""],
-    ["📅","رسالة يوم التوصيل",1,"","","delivery"],
-    ["🚚","متابعة الشحن: فشل التسليم والمرتجع وحجم الشحنة",1,"","","ship"],
-    ["🛒","الطلب من جوه الشات",0,"المساعد بيبعت لينك المنتج","","chatorders"],
-    ["g","الزباين والأرقام"],
-    ["🔔","«بلّغني لما يرجع»",1,"","","restock"],
-    ["🧺","استرجاع السلة المتروكة",0,"EasyOrders مابتدّيناش السلات","","carts"],
-    ["👥","«زبايني» بيتملي لوحده",1,"من يوم الربط","آخر 60 يوم وكل جديد",""],
-    ["✏️","تاب «المنتجات»",1,"عرض بس","عرض وتعديل",""],
-    ["📊","تاب «التحليلات»",1,"","","stats"]
-  ];
-  // one table per page: the page's own system first
-  function cmpTable(tableId, shFirst, scEo, scSh, barEo, barSh) {
-    var t = $(tableId);
-    function cell(ok, note, who, logo) {
-      var c = document.createElement("span"); c.className = "eo-cell"; c.setAttribute("role", "cell");
-      var pf = document.createElement("span"); pf.className = "pf"; var lg = document.createElement("img"); lg.className = "plogo-i"; lg.src = logo; lg.alt = ""; pf.appendChild(lg); pf.appendChild(document.createTextNode(" " + who)); c.appendChild(pf);   // phone layout has no header row
-      var tag = document.createElement("span"); tag.className = ok ? "eo-y" : "eo-n"; tag.textContent = ok ? "✓ متاح" : "✕ مش متاح"; c.appendChild(tag);
-      if (note) { var s = document.createElement("small"); s.textContent = note; c.appendChild(s); }
-      return c;
-    }
-    EO_CMP.forEach(function (r) {
-      var row = document.createElement("div"); row.setAttribute("role", "row");
-      if (r[0] === "g") { row.className = "eo-cr eo-g"; var h = document.createElement("span"); h.setAttribute("role", "rowheader"); h.textContent = r[1]; row.appendChild(h); t.appendChild(row); return; }
-      row.className = "eo-cr" + (r[2] ? "" : " gap") + (r[5] === "ship" ? " pf-ship-only" : "");
-      if (r[5] && r[5] !== "ship") row.dataset.feat = r[5];   // applyPlanView hides it when the plan doesn't have it
-      var f = document.createElement("span"); f.className = "f"; f.setAttribute("role", "rowheader");
-      var ic = document.createElement("span"); ic.setAttribute("aria-hidden", "true"); ic.textContent = r[0];
-      f.appendChild(ic); f.appendChild(document.createTextNode(r[1])); row.appendChild(f);
-      var eo = cell(r[2], r[3], "EasyOrders", "logo-easyorders.png"), sh = cell(1, r[4], "Shopify", "logo-shopify.svg");
-      row.appendChild(shFirst ? sh : eo); row.appendChild(shFirst ? eo : sh);
-      t.appendChild(row);
-    });
-    var has = 0;
-    function score() {   // the rows this store sees
-      var rows = [].filter.call(t.querySelectorAll(".eo-cr:not(.eo-ch):not(.eo-g)"), function (x) { return !x.hidden && !x.classList.contains("pv-off"); }), all = rows.length;
-      has = rows.filter(function (x) { return !x.classList.contains("gap"); }).length;
-      $(scEo).textContent = has + " من " + all; $(scSh).textContent = all + " من " + all;
-      return all;
-    }
-    score();
-    return function () {   // «ℹ️ معلومات» opened: the two bars fill up to this plan's score (pfShow)
-      var total = score(); $(barEo).style.width = "0"; $(barSh).style.width = "0";
-      requestAnimationFrame(function () { requestAnimationFrame(function () {
-        $(barEo).style.width = Math.round(100 * has / total) + "%"; $(barSh).style.width = "100%";
-      }); });
-    };
-  }
-  eoBars = cmpTable("eoCmpT", false, "eoScEo", "eoScSh", "eoBarEo", "eoBarSh");
-  shBars = cmpTable("shCmpT", true, "shScEo", "shScSh", "shBarEo", "shBarSh");
   // what EasyOrders can't give us, the owner writes once: a ready template in the text editor, first blank selected
   var EO_SHIP_TPL = "أسعار الشحن:\n- القاهرة والجيزة: ___\n- الإسكندرية: ___\n- الدلتا والقناة: ___\n- الصعيد: ___\n\n" +
     "مدة التوصيل:\n- القاهرة والجيزة: من ___ لـ ___ أيام\n- باقي المحافظات: من ___ لـ ___ أيام\n\n" +

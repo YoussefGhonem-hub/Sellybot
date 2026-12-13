@@ -176,7 +176,10 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
     return [
       PfInfo([
         pfBenefits('easyorders'),
-        _compare(context),
+        pfGets(context, 'easyorders', more: [
+          const Text('✍️ اكتب الشحن والاسترجاع في دقيقة: اكتب أسعار الشحن لكل محافظة، ومدة التوصيل، وشركة الشحن، وسياسة الاسترجاع، والمساعد هيرد بيهم على طول. جهزنالك قالب تملاه.', style: TextStyle(fontSize: 13.5, height: 1.55)),
+          Align(alignment: AlignmentDirectional.centerStart, child: OutlinedButton(onPressed: () => goTo(context, '/m/data/0?tpl=ship'), child: const Text('✍️ اكتب معلومات الشحن'))),
+        ]),
         PfAcc(
           key: const ValueKey('pf-what'),
           icon: '🔗',
@@ -391,17 +394,4 @@ class _MEasyOrdersScreenState extends State<MEasyOrdersScreen> {
   }
 
   /// the web's #eoCmp (EO_CMP): [icon, feature, EasyOrders has it, its note, Shopify's note, the plan feature it needs]
-  Widget _compare(BuildContext context) => pfCompare(
-        context,
-        name: 'EasyOrders',
-        color: Sb.of(context).brand,
-        sub: 'بصراحة: EasyOrders بتدّينا بيانات أقل من Shopify، فشوية حاجات مش هتبقى متاحة. اعرفهم من الأول.',
-        rows: shEoCmpRows,
-        why: '💡 ليه EasyOrders أقل؟ الفرق مش من عندنا. EasyOrders بتدّي البرامج اللي بتتربط بيها، زي Sellybot، بيانات أقل من Shopify: مفيهاش اسم شركة الشحن، ولا رقم التتبع، ولا ميعاد التوصيل، ولا سياسات المتجر، ومفيهاش طريقة نعمل بيها أوردر جديد من الشات، ولا السلات المتروكة. ولو EasyOrders ضافت أي حاجة منهم، هنضيفها عندك على طول.',
-        more: [
-          const Text(shEoCmpFoot, style: TextStyle(fontSize: 13, height: 1.55)),
-          const Text('✍️ كمّل الناقص في دقيقة: اكتب أسعار الشحن لكل محافظة، ومدة التوصيل، وشركة الشحن، وسياسة الاسترجاع، والمساعد هيرد بيهم على طول. جهزنالك قالب تملاه.', style: TextStyle(fontSize: 13.5, height: 1.55)),
-          Align(alignment: AlignmentDirectional.centerStart, child: OutlinedButton(onPressed: () => goTo(context, '/m/data/0?tpl=ship'), child: const Text('✍️ اكتب معلومات الشحن'))),
-        ],
-      );
 }
