@@ -4,6 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/kit.dart';
+import '../base/paged_rows.dart';
 
 const _num = TextInputType.numberWithOptions(decimal: true);
 String _plain(double n) => n == n.roundToDouble() ? n.toInt().toString() : n.toString();
@@ -93,24 +94,30 @@ class _StatsCostsScreenState extends State<StatsCostsScreen> {
                 sub: 'المنتجات اللي اتباعت آخر 6 شهور. منتجات «متجري» بتاخد سعر الشرا اللي كاتبه في المنتج.',
                 children: [
                   if (list.isEmpty) Text('لسه مفيش منتجات اتباعت آخر 6 شهور.', style: TextStyle(color: s.muted)),
-                  for (final p in list)
-                    CardBox(
-                      onTap: p.b('shop') && !p.has('cost') ? null : () => cost(p),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      child: Row(children: [
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(p.s('name'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                            Text('اتباع ${fmt(p.i('qty'))} · متوسط سعر البيع ${fmt(p.n('avg').round())} $cur', style: TextStyle(color: s.muted, fontSize: 12.5)),
-                          ]),
-                        ),
-                        const SizedBox(width: 8),
-                        p.b('shop') && !p.has('cost')
-                            ? Text('من «متجري»', style: TextStyle(color: s.muted, fontSize: 12.5))
-                            : p.has('cost')
-                                ? Pill('${fmt(p.n('cost').round())} $cur', color: s.ok)
-                                : Pill('اكتبه', color: s.brand),
-                      ]),
+                  // 10 a page; a cost saved reloads the list on the same page
+                  if (list.isNotEmpty)
+                    PagedRows<Json>(
+                      items: list,
+                      gap: 10,
+                      say: (n) => '${fmt(n)} منتج',
+                      row: (context, p, _) => CardBox(
+                        onTap: p.b('shop') && !p.has('cost') ? null : () => cost(p),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        child: Row(children: [
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(p.s('name'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                              Text('اتباع ${fmt(p.i('qty'))} · متوسط سعر البيع ${fmt(p.n('avg').round())} $cur', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                            ]),
+                          ),
+                          const SizedBox(width: 8),
+                          p.b('shop') && !p.has('cost')
+                              ? Text('من «متجري»', style: TextStyle(color: s.muted, fontSize: 12.5))
+                              : p.has('cost')
+                                  ? Pill('${fmt(p.n('cost').round())} $cur', color: s.ok)
+                                  : Pill('اكتبه', color: s.brand),
+                        ]),
+                      ),
                     ),
                 ],
               ),

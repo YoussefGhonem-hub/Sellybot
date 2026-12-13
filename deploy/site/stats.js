@@ -397,6 +397,12 @@
     I.root.innerHTML = h + '<div class="sx-tip" role="tooltip" aria-hidden="true"></div>';
     I.root.style.opacity = I.busy && d ? ".6" : "";
     if (d && !I.err) pack(I);
+    if (I.showCosts && I.costs) costsPg(I);
+    var sn = I.root.querySelector(".st-spg");
+    if (sn) C.pg(sn, { page: I.slowPage, pages: Math.ceil(I.slowN / 10), total: I.slowN, per: 10 }, Math.min(10, I.slowN - (I.slowPage - 1) * 10), I.slowPage, function () { return false; }, function (k) {
+      I.slowPage = k; draw(I);
+      var w = I.root.querySelector(".st-slow"); if (w && w.getBoundingClientRect().top < 60) w.scrollIntoView({ block: "start" });
+    }, "منتج");
   }
 
   // the top card (the user, 2026-12-03, of the Shopify / EasyOrders tab: «محتاج يبقى منظم أكتر وشكله أفضل ويبقى جوا كارد»): what the
@@ -609,12 +615,31 @@
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="btn sm" type="button" data-a="saveconf">💾 احفظ</button><button class="btn ghost sm" type="button" data-a="loadcosts">📦 سعر شرا كل منتج</button></div>';
     if (I.costs) {
       var list = I.costs.products || [];
-      h += list.length ? '<div class="st-wrap"><table class="st-tbl"><thead><tr><th>المنتج</th><th>اتباع (6 شهور)</th><th>متوسط سعر البيع</th><th>سعر الشرا للقطعة</th></tr></thead><tbody>' + list.map(function (p, i) {
-        return '<tr><td class="nm" title="' + e(p.name) + '">' + e(p.name) + '</td><td class="num">' + C.fmt(p.qty) + '</td><td class="num">' + mny(I, p.avg) + '</td><td class="st-cost">' +
-          (p.shop && p.cost == null ? '<small style="color:var(--muted)">من «متجري»</small>' : '<input inputmode="decimal" data-cost="' + i + '" value="' + e(val(p.cost)) + '" placeholder="—" aria-label="سعر شرا ' + e(p.name) + '">') + "</td></tr>";
-      }).join("") + "</tbody></table></div><p class=\"st-note\">بيتحفظ لوحده أول ما تخرج من الخانة.</p>" : '<p class="sub">لسه مفيش منتجات اتباعت آخر 6 شهور.</p>';
+      h += list.length ? '<div class="st-wrap st-costs"><table class="st-tbl"><thead><tr><th>المنتج</th><th>اتباع (6 شهور)</th><th>متوسط سعر البيع</th><th>سعر الشرا للقطعة</th></tr></thead><tbody>' + costRows(I) +
+        '</tbody></table></div><nav class="cr-pager sp-pager st-cpg" aria-label="صفحات المنتجات" hidden></nav><p class="st-note">بيتحفظ لوحده أول ما تخرج من الخانة.</p>' : '<p class="sub">لسه مفيش منتجات اتباعت آخر 6 شهور.</p>';
     }
     return h + "</div>";
+  }
+  // «📦 سعر شرا كل منتج», 10 a page (the user, 2026-12-13): data-cost stays the product's place in the whole list
+  function costRows(I) {
+    var list = I.costs.products || [], per = C.pg ? 10 : Math.max(1, list.length), pages = Math.max(1, Math.ceil(list.length / per));
+    I.costPage = Math.max(1, Math.min(I.costPage || 1, pages));
+    var from = (I.costPage - 1) * per;
+    return list.slice(from, from + per).map(function (p, k) {
+      var i = from + k;
+      return '<tr><td class="nm" title="' + e(p.name) + '">' + e(p.name) + '</td><td class="num">' + C.fmt(p.qty) + '</td><td class="num">' + mny(I, p.avg) + '</td><td class="st-cost">' +
+        (p.shop && p.cost == null ? '<small style="color:var(--muted)">من «متجري»</small>' : '<input inputmode="decimal" data-cost="' + i + '" value="' + e(val(p.cost)) + '" placeholder="—" aria-label="سعر شرا ' + e(p.name) + '">') + "</td></tr>";
+    }).join("");
+  }
+  function costsPg(I) {
+    var nav = I.root.querySelector(".st-cpg"), n = (I.costs.products || []).length; if (!nav || !C.pg) return;
+    if (n <= 10) { nav.hidden = true; return; }
+    C.pg(nav, { page: I.costPage, pages: Math.ceil(n / 10), total: n, per: 10 }, Math.min(10, n - (I.costPage - 1) * 10), I.costPage, function () { return false; }, function (k) {
+      I.costPage = k;
+      var tb = I.root.querySelector(".st-costs tbody"); if (tb) tb.innerHTML = costRows(I);
+      costsPg(I);
+      var w = I.root.querySelector(".st-costs"); if (w && w.getBoundingClientRect().top < 60) w.scrollIntoView({ block: "start" });
+    }, "منتج");
   }
 
   function products(I, d) {
@@ -664,7 +689,10 @@
     else if (t === "slowest") { list = d.slowest || []; cols = ["المنتج", "اتباع", "المبيعات"]; row = function (p) { return [e(p.name), C.fmt(p.qty) + " قطعة", mny(I, p.sales)]; }; }
     else { t = "stopped"; list = d.stopped || []; cols = ["المنتج", "اتباع في الـ 90 يوم اللي قبل"]; row = function (p) { return [e(p.name), C.fmt(p.qty) + " قطعة"]; }; }
     var empty = { stopped: "مفيش منتج كان بيتباع ووقف. 👌", slowest: "مفيش منتجات اتباعت.", returned: "مفيش منتج بيترجع كتير. 👌", idle: "كل منتجاتك اللي في المخزن اتباع منها." }[t];
-    var body = list.length ? '<div class="st-wrap"><table class="st-tbl"><thead><tr>' + cols.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead><tbody>" + list.map(function (p) { return "<tr>" + row(p).map(function (c, i) { return '<td class="' + (i ? "num" : "nm") + '">' + c + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>" : '<p class="sub">' + empty + "</p>";
+    // more than 10 (the idle ones can be 15): 10 a page
+    var per = C.pg ? 10 : Math.max(1, list.length); I.slowN = list.length; I.slowPage = Math.max(1, Math.min(I.slowPage || 1, Math.ceil(list.length / per) || 1));
+    var shown = list.slice((I.slowPage - 1) * per, I.slowPage * per);
+    var body = list.length ? '<div class="st-wrap st-slow"><table class="st-tbl"><thead><tr>' + cols.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead><tbody>" + shown.map(function (p) { return "<tr>" + row(p).map(function (c, i) { return '<td class="' + (i ? "num" : "nm") + '">' + c + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>" + (list.length > per ? '<nav class="cr-pager sp-pager st-spg" aria-label="صفحات المنتجات" hidden></nav>' : "") : '<p class="sub">' + empty + "</p>";
     return card("🐢 المنتجات اللي محتاجة نظرة", "", '<div style="margin-bottom:10px">' + seg("slow", tabs, t) + "</div>" + body);
   }
 
@@ -706,7 +734,7 @@
     catch (x) { C.toast(x.message); var i = document.getElementById(I.id + "Goal"); if (i) i.focus(); }
   }
   async function loadCosts(I) {
-    try { I.costs = await C.api("api/stats.ashx?a=costs"); draw(I); } catch (x) { C.toast(x.message); }
+    try { I.costs = await C.api("api/stats.ashx?a=costs"); I.costPage = 1; draw(I); } catch (x) { C.toast(x.message); }
   }
   async function saveCost(I, input) {
     var p = I.costs && I.costs.products[+input.dataset.cost]; if (!p) return;
@@ -728,7 +756,7 @@
       if (t.dataset.p) { I.p = t.dataset.p; I.menu = false; load(I); return; }
       if (t.dataset.g) { I.g = t.dataset.g; load(I); return; }
       if (t.dataset.src !== undefined && !t.dataset.p) { I.src = t.dataset.src; load(I); return; }
-      if (t.dataset.seg) { var x = t.dataset.seg.split(":"); I[x[0] === "prod" ? "prodTab" : x[0] === "cust" ? "custTab" : "slowTab"] = x[1]; draw(I); return; }
+      if (t.dataset.seg) { var x = t.dataset.seg.split(":"); I[x[0] === "prod" ? "prodTab" : x[0] === "cust" ? "custTab" : "slowTab"] = x[1]; if (x[0] === "slow") I.slowPage = 1; draw(I); return; }
       if (t.dataset.file) { C.file(t.dataset.file); return; }
       var a = t.dataset.a;
       if (a === "pmenu") { menu(I, !I.menu); return; }

@@ -10598,11 +10598,11 @@
   function loadStats(page) {
     var src = page === "shopify" ? "shopify" : page === "easyorders" ? "eo" : page === "woocommerce" ? "wc" : "", el = $(page === "shopify" ? "shopStats" : page === "easyorders" ? "eoStats" : page === "woocommerce" ? "wooStats" : "stRoot");
     if (!stScript) stScript = new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "stats.js?v=20261203w"; s.onload = ok; s.onerror = function () { stScript = null; no(); }; document.head.appendChild(s);
+      var s = document.createElement("script"); s.src = "stats.js?v=20261213p"; s.onload = ok; s.onerror = function () { stScript = null; no(); }; document.head.appendChild(s);
     });
     stScript.then(function () {
       window.SbStats.open(el, {
-        api: api, fmt: fmt, esc: esc, toast: toast, hasF: hasF, me: me,
+        api: api, fmt: fmt, esc: esc, toast: toast, hasF: hasF, me: me, pg: pgDraw,
         file: function (phone) { go("customers"); crOpen(phone); },
         offer: function (aud, text) { bcPreset = { aud: aud, text: text }; go("offers"); },
         report: function () { try { sessionStorage.setItem("sm-view", "report"); } catch (e) { } go("shop"); }
