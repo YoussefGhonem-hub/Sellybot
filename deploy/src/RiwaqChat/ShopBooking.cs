@@ -392,7 +392,9 @@ END";
             var name = Clean(x.Name, 80); if (name.Length < 2) throw new ShopException("name", "اكتب اسمك.");
             var phone = ShopOrders.Mobile(x.Phone); if (phone == null) throw new ShopException("phone", "اكتب رقم موبايل مصري صح، زي 01012345678.");
             var v = doc.Vars.FirstOrDefault(y => y.Id == x.Variant && y.Active) ?? doc.Vars.FirstOrDefault(y => y.Active);
-            string visit = v != null && v.Label.Length > 0 ? v.Label : "كشف"; decimal price = v != null ? doc.PriceOf(v) : doc.Price;
+            string visit = v != null && v.Label.Length > 0 ? v.Label : "كشف";
+            // a clinic that hides its prices keeps none on the booking either (its alerts and dashboard show no price)
+            decimal? price = ShopTemplates.HidesPrices(sh.Look(sh.LiveJson == null)) ? (decimal?)null : v != null ? doc.PriceOf(v) : doc.Price;
             string spec = d.CatById.ContainsKey(doc.MainCat) ? d.CatById[doc.MainCat].Name : "";
             var now = Now; DateTime today = now.Date;
             DateTime? day = Date(x.Day);
@@ -450,7 +452,7 @@ END";
                 var code = NewCode(); long id;
                 using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.ShopBookings(StoreId, No, Code, ProductId, Doctor, Spec, Visit, Price, Day, Time, Turn, Period, Name, Phone, Note, Status, Source, Test, Log)
                     OUTPUT INSERTED.Id VALUES(@s, @no, @code, @p, @doc, @spec, @visit, @price, @day, @time, @turn, @period, @name, @phone, @note, @status, @src, @test, @log)",
-                    "@s", s.Id, "@no", no, "@code", code, "@p", doc.Id, "@doc", doc.Name, "@spec", spec, "@visit", visit, "@price", price,
+                    "@s", s.Id, "@no", no, "@code", code, "@p", doc.Id, "@doc", doc.Name, "@spec", spec, "@visit", visit, "@price", price.HasValue ? (object)price.Value : null,
                     "@day", day.HasValue ? (object)day.Value : null, "@time", time >= 0 ? Hm(time) : null, "@turn", turn.HasValue ? (object)turn.Value : null, "@period", time < 0 && !turn.HasValue ? period : null,
                     "@name", name, "@phone", phone, "@note", Clean(x.Note, 400), "@status", status, "@src", x.Source, "@test", x.Test, "@log", LogLine(x.Staff ? "الاستقبال" : "المريض", "حجز")))
                 { cmd.Transaction = tx; id = (long)cmd.ExecuteScalar(); }
