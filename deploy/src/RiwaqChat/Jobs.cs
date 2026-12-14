@@ -148,6 +148,7 @@ namespace RiwaqChat
                     try { await ShopReviews.Asks(c, ct); } catch (Exception ex) { Log.Error(ex); } try { if (!WaNotify.QuietUntil().HasValue) await ShopRevs.Remind(c, ct); } catch (Exception ex) { Log.Error(ex); }   // «ولو نسي، بيفكّره مرة»           // SellyStore: «إيه رأيك في أوردرك؟»
                     try { await ShopPay.Sheets(c, ct); } catch (Exception ex) { Log.Error(ex); }             // SellyStore: orders to the owner's Google Sheet
                     try { await ShopBooking.Remind(c, ct); } catch (Exception ex) { Log.Error(ex); }           // «العيادة»: the patient's reminder before the visit
+                    try { await ShopBooking.Daily(c, ct); } catch (Exception ex) { Log.Error(ex); }            // «العيادة»: the day's bookings to the clinic every morning
                     try { await ShopVisits.Run(c, ct); } catch (Exception ex) { Log.Error(ex); }             // SellyStore: the orders that wait (11:00), the day (22:00)
                     try { if (Web.Allow("shop-tidy", 1, TimeSpan.FromHours(20))) ShopAccount.Tidy(c); } catch (Exception ex) { Log.Error(ex); }
                     try { await ShopRent.Run(c, ct); } catch (Exception ex) { Log.Error(ex); }               // SellyStore: the rent's reminders, pictures to R2

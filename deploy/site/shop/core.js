@@ -422,7 +422,33 @@ A.bot = q => { closeS(true); if (W.SellybotChat && W.SellybotChat.open) W.Sellyb
 /* the bubble steps aside where it would cover the way to buy */
 const bubble = () => { const c = W.SellybotChat, hide = S.view === "co" || !!$("ovl") || !!S.drop; if (c && c.host) c.host.style.display = hide ? "none" : ""; lift(); };
 let liftT = 0;
-const lift = () => { clearTimeout(liftT); liftT = setTimeout(() => { const c = W.SellybotChat; if (!c || !c.host || c.host.style.display === "none") return; let up = 0, X = W.innerWidth - 48; try { const b = c.host.shadowRoot.querySelector(".launcher").getBoundingClientRect(); if (b.width) X = Math.max(8, Math.min(W.innerWidth - 8, b.left + b.width / 2)); } catch (e) { } for (const e of D.elementsFromPoint(X, W.innerHeight - 24)) for (let z = e; z && z.id !== "sc" && z.id !== "st" && z !== D.body && z !== D.documentElement; z = z.parentElement) { if (!z.closest("#st")) break; const p = getComputedStyle(z).position; if (p === "fixed" || p === "sticky" || (p === "absolute" && z.parentElement && z.parentElement.id === "st")) { const r = z.getBoundingClientRect(); if (r.height < 220 && r.bottom > W.innerHeight - 30) up = Math.max(up, W.innerHeight - r.top); break; } } c.host.style.setProperty("--sb-lift", up ? Math.round(up - 8) + "px" : "0px"); }, 160); };
+/* how far a bar fixed at the bottom of the page (the buy bar, the cart bar) stands at X: the bubble and the WhatsApp button stand above it */
+const upAt = X => { let up = 0; for (const e of D.elementsFromPoint(X, W.innerHeight - 24)) for (let z = e; z && z.id !== "sc" && z.id !== "st" && z !== D.body && z !== D.documentElement; z = z.parentElement) { if (!z.closest("#st")) break; const p = getComputedStyle(z).position; if (p === "fixed" || p === "sticky" || (p === "absolute" && z.parentElement && z.parentElement.id === "st")) { const r = z.getBoundingClientRect(); if (r.height < 220 && r.bottom > W.innerHeight - 30) up = Math.max(up, W.innerHeight - r.top); break; } } return up; };
+const lift = () => { clearTimeout(liftT); liftT = setTimeout(() => { const c = W.SellybotChat; if (c && c.host && c.host.style.display !== "none") { let X = W.innerWidth - 48; try { const b = c.host.shadowRoot.querySelector(".launcher").getBoundingClientRect(); if (b.width) X = Math.max(8, Math.min(W.innerWidth - 8, b.left + b.width / 2)); } catch (e) { } const up = upAt(X); c.host.style.setProperty("--sb-lift", up ? Math.round(up - 8) + "px" : "0px"); } waFab(); }, 160); };
+/* «كلّمنا واتساب» on every template: a green button beside the chat bubble (or in the corner when there's no chat), to the store's
+   WhatsApp number (contact.wa; contact.waBtn = false hides it). It hides with the bubble (checkout, a sheet open) and while the chat is open. */
+let waL = null;
+const waFab = () => {
+  if (!SH.contact || !SH.contact.wa || SH.contact.waBtn === false) return;
+  let a = $("sswa");
+  if (!a) {
+    const st = D.createElement("style"); st.textContent = "#sswa{position:fixed;z-index:2147482990;width:52px;height:52px;border-radius:50%;background:#25d366;color:#fff;display:grid;place-items:center;box-shadow:0 8px 20px rgba(0,0,0,.24);right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));transition:transform .2s,opacity .2s}#sswa:hover{transform:scale(1.07)}#sswa svg{width:29px;height:29px;fill:currentColor}#sswa.off{opacity:0;pointer-events:none;transform:scale(.6)}@media print{#sswa{display:none}}"; D.head.appendChild(st);
+    a = D.createElement("a"); a.id = "sswa"; a.target = "_blank"; a.rel = "noopener"; a.title = _("كلّمنا واتساب", "WhatsApp us"); a.setAttribute("aria-label", a.title);
+    a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.97L2 22l5.17-1.5A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.07.89.9-2.99-.2-.31a8.2 8.2 0 1 1 6.85 3.74Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.55.12-.16.25-.63.8-.78.96-.14.17-.29.19-.53.06a6.7 6.7 0 0 1-3.32-2.9c-.25-.43.25-.4.72-1.33.08-.16.04-.3-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.65.3 2.73 2.73 0 0 0-.85 2.03 4.74 4.74 0 0 0 1 2.52 10.8 10.8 0 0 0 4.14 3.66c1.54.66 2.14.72 2.91.6.47-.07 1.46-.6 1.66-1.17.2-.58.2-1.07.14-1.17-.06-.1-.22-.17-.46-.29Z"/></svg>';
+    D.body.appendChild(a); addEventListener("resize", lift);
+  }
+  a.href = wa(CATL && CATL.clinic ? _("أهلاً، عايز أستفسر عن حجز", "Hello, I'd like to ask about booking") : _("أهلاً، عندي سؤال", "Hello, I have a question"));
+  const c = W.SellybotChat; let L = null;
+  try { if (c && c.host && c.host.style.display !== "none") L = c.host.shadowRoot.querySelector(".launcher"); } catch (e) { }
+  if (L && L !== waL) { waL = L; try { new MutationObserver(lift).observe(L, { attributes: true, attributeFilter: ["class", "style"] }); } catch (e) { } }
+  const open = L && (L.classList.contains("hide") || L.classList.contains("away"));
+  a.classList.toggle("off", S.view === "co" || !!$("ovl") || !!S.drop || !!open);
+  if (L && L.offsetWidth && !open) {
+    const cs = getComputedStyle(L), w = L.offsetWidth, h = L.offsetHeight, side = L.classList.contains("lside");
+    a.style.bottom = Math.round(parseFloat(cs.bottom) + (h - 52) / 2) + "px";
+    if (side) { a.style.left = Math.round(parseFloat(cs.left) + w + 10) + "px"; a.style.right = "auto"; } else { a.style.right = Math.round(parseFloat(cs.right) + w + 10) + "px"; a.style.left = "auto"; }
+  } else { a.style.left = a.style.right = ""; const up = upAt(W.innerWidth - 46); a.style.bottom = up ? Math.round(up + 12) + "px" : ""; }
+};
 /* ---- countdowns ---- */
 const tick = () => { const n = Date.now() / 1000; $$("[data-cd]").forEach(e => { let s = Math.floor(+e.dataset.cd - n); if (s <= 0) { e.textContent = _("العرض خلص", "The offer ended"); return; } const d = Math.floor(s / 86400), p = x => String(x).padStart(2, "0"); s -= d * 86400; e.innerHTML = `${d ? `<b>${d}</b><i>${_("يوم", d === 1 ? "day" : "days")}</i>` : ""}<b>${p(Math.floor(s / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}</b>`; }); };
 setInterval(tick, 1000);
@@ -580,7 +606,7 @@ W.start = async () => {
   /* where the visit came from, kept with the order */
   try { const q = new URLSearchParams(location.search), r = D.referrer ? new URL(D.referrer).hostname : "", s = ["utm_source", "utm_campaign"].map(k => q.get(k)).filter(Boolean).join("/") || (q.get("fbclid") ? "facebook" : "") || (r && r !== location.hostname ? r : ""); if (s) ls.set("ss-src", s.slice(0, 120)); const day = new Date().toISOString().slice(0, 10); let h = ""; if (!sessionStorage.getItem("ss-v")) { sessionStorage.setItem("ss-v", "1"); h += "v"; } if (ls.get("ss-day", "") !== day) { ls.set("ss-day", day); h += "d"; } const vs = (s === "facebook" && /instagram/.test(r) ? r : s) || (q.get("ttclid") ? "tiktok" : q.get("gclid") ? "google" : ""); if (h) hit(h.includes("v") ? h + "\n" + vs.slice(0, 120) : h); if (S.view === "p") hit("p" + S.arg); } catch (e) { }   /* a new visit says where it came from ("" = direct): «الزوار جم منين» */
   if (SH.capi) try { const q = new URLSearchParams(location.search); if (q.get("fbclid")) ls.set("ss-fbc", "fb.1." + Date.now() + "." + q.get("fbclid")); if (q.get("ttclid")) ls.set("ss-ttc", q.get("ttclid")); } catch (e) { }   /* the ad's click, for the server's events */
-  fbLoad(SH.pixel); pxLoad(SH.pixels); if (S.view === "p") px("ViewContent", P(S.arg)); popup();
+  fbLoad(SH.pixel); pxLoad(SH.pixels); if (S.view === "p") px("ViewContent", P(S.arg)); popup(); lift();
   if (SH.chat.on && !B.pv) setTimeout(() => { const s = D.createElement("script"); s.src = "/widget.js?v=" + SH.chat.v; s.defer = true; s.setAttribute("data-store", SH.chat.store); if (CATL && CATL.clinic) s.setAttribute("data-clinic", "1"); if (S.thm !== "auto") s.setAttribute("data-theme", S.thm); s.onload = () => setTimeout(bubble, 50); D.body.appendChild(s); }, 1200);
 };
 })();

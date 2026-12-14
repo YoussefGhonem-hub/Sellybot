@@ -430,6 +430,21 @@ namespace RiwaqChat
             res.ContentType = "application/xml; charset=utf-8"; res.Cache.SetCacheability(HttpCacheability.Public); res.Cache.SetMaxAge(TimeSpan.FromHours(1)); res.Write(sb.ToString());
         }
 
+        // «رقم الواتساب» of the page (its WhatsApp button, «كلّمنا واتساب»): the one the owner wrote in the information page, else the
+        // WhatsApp number they have with Sellybot: the linked one, else the account's own
+        public static string WaDefault(StoreInfo s)
+        {
+            if (s == null) return "";
+            var n = !string.IsNullOrEmpty(s.WaNumber) ? s.WaNumber : s.OwnerPhone ?? "";
+            return Regex.IsMatch(n, @"^\d{8,15}$") ? n : "";
+        }
+        static Dictionary<string, object> ContactOf(ShopFrontHandler.Ctx x)
+        {
+            var ct = new Dictionary<string, object>(ShopJson.Sub(x.Row.Settings, "contact"));
+            if (ShopJson.Str(ShopJson.At(ct, "wa")).Length == 0) { var n = WaDefault(x.Store); if (n.Length > 0) ct["wa"] = n; }
+            return ct;
+        }
+
         // what the page's script may know about the store (nothing the owner keeps to themselves)
         public static Dictionary<string, object> ShopJsonFor(SqlConnection c, ShopFrontHandler.Ctx x)
         {
@@ -438,7 +453,7 @@ namespace RiwaqChat
             return new Dictionary<string, object>
             {
                 { "name", ShopView.Pair(x.Row.Name, x.Row.NameEn) }, { "slug", x.Row.Slug }, { "url", x.Row.Url }, { "img", Img() }, { "tpl", tpl }, { "biz", x.Row.Biz ?? "" },
-                { "contact", ShopJson.Sub(set, "contact") }, { "social", ShopJson.Sub(set, "social") }, { "legal", ShopJson.Sub(set, "legal") },
+                { "contact", ContactOf(x) }, { "social", ShopJson.Sub(set, "social") }, { "legal", ShopJson.Sub(set, "legal") },
                 { "ship", new Dictionary<string, object> { { "fee", ShopPrice.Ask(x.Row) ? 0 : ShopJson.Dec(ShopJson.At(ship, "fee")) },   // «بيتحدد مع التأكيد»: mode "ask", no fee anywhere in the store
                      { "over", ShopPrice.FreeOver(d, 0, x.Now) }, { "days", ShopJson.Str(ShopJson.At(ship, "days")) }, { "note", ShopJson.List(ShopJson.At(ship, "note")) },
                     { "zones", d.Zones.Values.Select(z => new Dictionary<string, object> { { "g", z.Gov }, { "f", ShopPrice.Ask(x.Row) ? 0 : z.Fee ?? ShopJson.Dec(ShopJson.At(ship, "fee")) }, { "d", z.Days ?? "" }, { "off", z.Off } }).ToArray() }, { "mode", ShopJson.Str(ShopJson.At(ship, "mode")) } } },

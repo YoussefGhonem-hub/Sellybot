@@ -104,12 +104,13 @@ END";
             public bool Request = true;   // a request without a time, when there's no time to pick
             public int Ahead = 14, Lead = 60, Cancel = 3, Remind = 3;   // days, minutes, hours, hours (0 = no reminder)
             public string Phone = "";     // who is told about bookings ("" = the account's number)
+            public int Daily = 9;         // «تقرير الصبح»: the hour (Cairo) the day's bookings go out on WhatsApp; -1 = off
             public List<string> Off = new List<string>();   // days the whole clinic is closed, yyyy-MM-dd
             public string Away;   // «إجازة» in the information page is on: closed through this day (not saved here)
             public bool Closed(DateTime d) { var k = Ymd(d); return Off.Contains(k) || (Away != null && string.CompareOrdinal(k, Away) <= 0); }
             public Dictionary<string, object> Json()
             {
-                return new Dictionary<string, object> { { "auto", Auto }, { "request", Request }, { "ahead", Ahead }, { "lead", Lead }, { "cancel", Cancel }, { "remind", Remind }, { "phone", ShopOrders.Local(Phone) }, { "off", Off.ToArray() } };
+                return new Dictionary<string, object> { { "auto", Auto }, { "request", Request }, { "ahead", Ahead }, { "lead", Lead }, { "cancel", Cancel }, { "remind", Remind }, { "daily", Daily }, { "phone", ShopOrders.Local(Phone) }, { "off", Off.ToArray() } };
             }
         }
         static List<string> Dates(object v)
@@ -126,6 +127,7 @@ END";
             s.Cancel = Math.Max(0, Math.Min(72, ShopJson.Int(ShopJson.At(j, "cancel"), 3)));
             s.Remind = Math.Max(0, Math.Min(48, ShopJson.Int(ShopJson.At(j, "remind"), 3)));
             s.Phone = ShopOrders.Mobile(ShopJson.Str(ShopJson.At(j, "phone"), 24)) ?? "";
+            var dl = ShopJson.Int(ShopJson.At(j, "daily"), 9); s.Daily = dl < 0 ? -1 : Math.Max(6, Math.Min(12, dl));
             s.Off = Dates(ShopJson.At(j, "off"));
             return s;
         }
@@ -148,7 +150,7 @@ END";
         static void SaveSettings(SqlConnection c, int storeId, Settings s)
         {
             var j = s.Json(); j["phone"] = s.Phone;
-            Upsert(c, "UPDATE dbo.ShopBookSet SET Json=@j WHERE StoreId=@s; IF @@ROWCOUNT=0 INSERT INTO dbo.ShopBookSet(StoreId, Json) VALUES(@s, @j)", "@s", storeId, "@j", ShopJson.Write(j));
+            Upsert(c, "UPDATE dbo.ShopBookSet SET Json=JSON_MODIFY(@j, '$.dailyAt', JSON_VALUE(Json, '$.dailyAt')) WHERE StoreId=@s; IF @@ROWCOUNT=0 INSERT INTO dbo.ShopBookSet(StoreId, Json) VALUES(@s, @j)", "@s", storeId, "@j", ShopJson.Write(j));
         }
         static void Upsert(SqlConnection c, string sql, params object[] p) { using (var cmd = Db.Cmd(c, sql, p)) cmd.ExecuteNonQuery(); }
 
@@ -734,6 +736,68 @@ END";
 
         // ---------- reminders (Jobs.cs) ----------
         // the patient, from the clinic's own WhatsApp, some hours before; a morning appointment the evening before
+        // «تقرير الصبح»: once a day, at the clinic's hour, the day's bookings and the requests that wait go to the clinic's number
+        // (and to each doctor with a number of their own, only theirs). Only clinics that have had a real booking in the last 60 days.
+        public static async Task Daily(SqlConnection c, CancellationToken ct)
+        {
+            var now = Now; if (now.Hour < 6 || now.Hour >= 16) return;
+            var day = now.Date; var key = Ymd(day);
+            var ids = new List<int>();
+            using (var cmd = Db.Cmd(c, "SELECT DISTINCT StoreId FROM dbo.ShopBookings WHERE Test=0 AND CreatedAt > DATEADD(day, -60, SYSUTCDATETIME())"))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) ids.Add((int)r[0]);
+            foreach (var id in ids)
+            {
+                if (ct.IsCancellationRequested) return;
+                var set = Get(c, id); if (set.Daily < 0 || now.Hour < set.Daily || now.Hour > set.Daily + 3) continue;
+                var sh = Shops.ByStore(c, id); if (sh == null || !IsClinicLook(sh.Look(sh.LiveJson == null))) continue;
+                var s = Db.StoreById(c, id); if (s == null) continue;
+                // the claim: one report a day, whichever server or loop gets here first
+                int got; using (var cmd = Db.Cmd(c, "IF NOT EXISTS(SELECT 1 FROM dbo.ShopBookSet WHERE StoreId=@s) INSERT INTO dbo.ShopBookSet(StoreId, Json) VALUES(@s, '{}'); UPDATE dbo.ShopBookSet SET Json=JSON_MODIFY(Json, '$.dailyAt', @d) WHERE StoreId=@s AND ISNULL(JSON_VALUE(Json, '$.dailyAt'), '')<>@d", "@s", id, "@d", key)) got = cmd.ExecuteNonQuery();
+                if (got < 1) continue;
+                var today = List(c, "WHERE StoreId=@s AND Test=0 AND Day=@t AND Status IN ('new','ok') ORDER BY ISNULL(Time,''), ISNULL(Turn,0), Id", null, "@s", id, "@t", day);
+                var asks = List(c, "WHERE StoreId=@s AND Test=0 AND Status='new' AND Time IS NULL AND Turn IS NULL AND (Day IS NULL OR Day>@t) ORDER BY CreatedAt", null, "@s", id, "@t", day);
+                int late, next;
+                using (var cmd = Db.Cmd(c, "SELECT SUM(CASE WHEN Day<@t AND Status='ok' THEN 1 ELSE 0 END), SUM(CASE WHEN Day=@n AND Status IN ('new','ok') THEN 1 ELSE 0 END) FROM dbo.ShopBookings WHERE StoreId=@s AND Test=0", "@s", id, "@t", day, "@n", day.AddDays(1)))
+                using (var r = cmd.ExecuteReader()) { r.Read(); late = r.IsDBNull(0) ? 0 : Convert.ToInt32(r[0]); next = r.IsDBNull(1) ? 0 : Convert.ToInt32(r[1]); }
+                var scheds = Scheds(c, id);
+                var main = set.Phone.Length > 0 ? set.Phone : ShopOrders.Mobile(s.OwnerPhone) ?? s.OwnerPhone;
+                if (!string.IsNullOrEmpty(main)) await TellClinic(c, s, main, DayReport(day, today, asks, late, next, true), "sb-bkday-" + id + "-" + key);
+                foreach (var g in today.Concat(asks).Where(b => b.ProductId.HasValue).GroupBy(b => b.ProductId.Value))
+                {
+                    var sc = SchedOf(scheds, g.Key);
+                    if (sc.Phone.Length == 0 || sc.Phone == main) continue;
+                    await TellClinic(c, s, sc.Phone, DayReport(day, g.Where(b => b.Day == day).ToList(), g.Where(b => b.Day != day).ToList(), 0, 0, false), "sb-bkday-" + id + "-" + key + "-" + g.Key);
+                }
+            }
+        }
+        static string DayReport(DateTime day, List<Booking> today, List<Booking> asks, int late, int next, bool all)
+        {
+            var sb = new StringBuilder("📋 حجوزات النهارده، " + DayText(day) + "\n");
+            Func<Booking, string> who = b => b.Name + (b.Visit.Length > 0 ? " (" + b.Visit + ")" : "") + " · " + ShopOrders.Local(b.Phone);
+            Func<Booking, string> at = b => b.Time.Length > 0 ? TimeText(Minutes(b.Time)) : b.Turn.HasValue ? "الدور " + b.Turn.Value : "من غير ميعاد";
+            if (today.Count == 0) sb.Append("\nمفيش حجوزات النهارده.\n");
+            else
+            {
+                bool many = today.Select(b => b.Doctor).Distinct().Count() > 1;
+                foreach (var g in today.GroupBy(b => b.Doctor))
+                {
+                    if (many) sb.Append("\n").Append(g.Key).Append(":\n"); else sb.Append("\n");
+                    foreach (var b in g.Take(40)) sb.Append("• ").Append(at(b)).Append(" — ").Append(who(b)).Append(b.Status == "new" ? " ⏳ مستني تأكيدك" : "").Append("\n");
+                    if (g.Count() > 40) sb.Append("و").Append(g.Count() - 40).Append(" كمان\n");
+                }
+            }
+            if (asks.Count > 0)
+            {
+                sb.Append("\n📩 طلبات حجز مستنية تكلّمهم (").Append(asks.Count).Append("):\n");
+                foreach (var b in asks.Take(15)) sb.Append("• ").Append(who(b)).Append(" — ").Append(b.Day.HasValue ? DayText(b.Day.Value) : "أي يوم").Append(all && b.Doctor.Length > 0 ? " — " + b.Doctor : "").Append("\n");
+                if (asks.Count > 15) sb.Append("و").Append(asks.Count - 15).Append(" كمان\n");
+            }
+            if (late > 0) sb.Append("\n🕑 ").Append(late).Append(late == 1 ? " حجز فات ميعاده ومستني تقول حضر ولا لأ" : " حجوزات فات ميعادها ومستنية تقول حضروا ولا لأ").Append("\n");
+            if (next > 0) sb.Append("\nبكره: ").Append(next).Append(next == 1 ? " حجز" : next == 2 ? " حجزين" : " حجوزات").Append("\n");
+            sb.Append("\nكل الحجوزات: https://sellybot.online/dashboard.html#shop/book");
+            return sb.ToString();
+        }
+
         public static async Task Remind(SqlConnection c, CancellationToken ct)
         {
             var now = Now; if (now.Hour < 9 || now.Hour >= 22) return;
