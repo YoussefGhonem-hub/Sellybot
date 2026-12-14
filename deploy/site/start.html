@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>شات بوت واتساب وماسنجر لمتجرك بالذكاء الاصطناعي · Sellybot</title>
-<meta name="description" content="Sellybot بيرد على زباين متجرك في ثانية، 24 ساعة، على واتساب وماسنجر وإنستجرام وموقعك، من منتجاتك وأسعارك. بيشتغل مع Shopify و EasyOrders. جرّبه 7 أيام مجانًا.">
+<meta name="description" content="Sellybot: ابني متجرك أونلاين باحترافية، ومساعد ذكي بيرد على زباينك في ثانية، 24 ساعة، على واتساب وماسنجر وإنستجرام وموقعك، ويتابع معاهم لحد ما الأوردر يوصل. بيشتغل مع Shopify و EasyOrders. جرّبه 7 أيام مجانًا.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ar_EG">
 <meta property="og:site_name" content="Sellybot">
@@ -29,8 +29,8 @@
 })();
 </script>
 <link rel="preload" href="offer.js?v=1" as="script"><!-- offer.js is asked for at the end of the page; from here it is fetched while the page is still arriving -->
-<meta property="og:title" content="Sellybot · موظف المبيعات اللي مابينامش">
-<meta property="og:description" content="Sellybot بيرد على زباين متجرك في ثانية، 24 ساعة، على واتساب وماسنجر وإنستجرام وموقعك، من منتجاتك وأسعارك. بيشتغل مع Shopify و EasyOrders. جرّبه 7 أيام مجانًا.">
+<meta property="og:title" content="Sellybot · ابني متجرك باحترافية، والمساعد يبيع ويتابع مع زباينك">
+<meta property="og:description" content="Sellybot: ابني متجرك أونلاين باحترافية، ومساعد ذكي بيرد على زباينك في ثانية، 24 ساعة، على واتساب وماسنجر وإنستجرام وموقعك، ويتابع معاهم لحد ما الأوردر يوصل. بيشتغل مع Shopify و EasyOrders. جرّبه 7 أيام مجانًا.">
 <meta property="og:image" content="https://sellybot.online/og/sellybot-share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -271,15 +271,6 @@
   @media (max-width:520px){.fl{padding:7px 10px;font-size:12px;border-radius:13px}.fl em{width:24px;height:24px;font-size:13px}.fl small{display:none}.fl2{display:none}.fl1{top:50px;left:-4px}.fl3{bottom:72px;left:-4px}.scenes button{font-size:12px;padding:5px 9px}}
   @media (min-width:521px){.fl1{left:2%}.fl2{right:2%}.fl3{left:3%}}
 
-  /* ---------- stats ---------- */
-  .stats{position:relative;z-index:1;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:34px}
-  @media (min-width:800px){.stats{grid-template-columns:repeat(4,1fr);gap:14px;margin-top:50px}}
-  .stat{background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:20px;padding:14px 16px;box-shadow:var(--shadow)}
-  .stat b{display:block;font-size:clamp(24px,6vw,32px);line-height:1.15;font-weight:700}
-  .stat b .pl{color:var(--brand)}
-  .stat b .u{font-size:.55em;color:var(--brand);margin-inline-start:4px}
-  .stat span{font-size:13.5px;color:var(--muted)}
-
   /* ---------- sections ---------- */
   .sec{padding:64px 0;position:relative}
   @media (min-width:900px){.sec{padding:96px 0}}
@@ -294,128 +285,86 @@
   h2 .g{color:var(--brand)}
   .head p{margin:12px 0 0;color:var(--muted);font-size:17px}
 
-  /* ---------- works with (marquee) ---------- */
-  .logos{padding:10px 0 6px}
-  .logos .lbl{text-align:center;color:var(--muted);font-size:14px;font-weight:600;margin:0 0 12px}
-  .marq{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
-  .track{display:flex;width:max-content;animation:marq 34s linear infinite}
-  .marq:hover .track{animation-play-state:paused}
-  @keyframes marq{to{transform:translateX(50%)}}
-  .lg{display:flex;align-items:center;gap:9px;margin-inline-end:12px;padding:10px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:15px;white-space:nowrap;box-shadow:var(--shadow)}
-  .lg img{height:24px;width:auto}
-  .lg svg{width:24px;height:24px}
-  .lg .e{font-size:19px}
+  /* ---------- the first screen's «عيادة أو حجوزات؟» link ---------- */
+  .biz-link{display:inline-flex;align-items:center;gap:9px;margin-top:16px;padding:10px 14px;border-radius:14px;max-width:100%;
+    background:color-mix(in srgb,var(--brand) 9%,var(--card));border:1px dashed color-mix(in srgb,var(--brand) 50%,var(--line));color:var(--ink);text-decoration:none;font-size:14.5px;line-height:1.55}
+  .biz-link b{color:var(--brand3);font-weight:700}
+  [data-theme=dark] .biz-link b{color:var(--brand2)}
+  @media (hover:hover){.biz-link:hover{border-style:solid}}
 
-  /* ---------- the 3 AM story ---------- */
-  .two{display:grid;gap:30px;align-items:center}
-  @media (min-width:900px){.two{grid-template-columns:1fr 1fr;gap:56px}}
-  .story h2{text-align:right}
-  .story .txt p{color:var(--muted);font-size:17px;margin:14px 0 0}
-  .pains{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:10px}
-  .pains li{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow)}
-  .pains li em{font-style:normal;flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-size:15px;background:color-mix(in srgb,var(--bad) 13%,transparent)}
-  .pains li b{display:block}
-  .pains li span{font-size:14.5px;color:var(--muted)}
-  .scard{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:18px;box-shadow:var(--lift)}
-  .sw{position:relative;display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:4px;margin-bottom:16px}
-  .sw button{position:relative;z-index:1;border:0;background:none;padding:10px 6px;border-radius:12px;font-weight:700;font-size:14.5px;color:var(--muted);transition:color .3s}
-  .sw button.on{color:#fff}
-  .sw .knob{position:absolute;top:4px;bottom:4px;right:4px;width:calc(50% - 4px);border-radius:12px;background:var(--bad);transition:transform .5s cubic-bezier(.34,1.56,.64,1),background-color .4s}
-  .sw.with .knob{transform:translateX(-100%);background:var(--ok)}
-  .panes{display:grid}
-  .pane{grid-area:1/1;display:flex;flex-direction:column;gap:9px;min-height:318px;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
-  .pane.on{opacity:1;visibility:visible}
-  .pane>*{opacity:0}
-  .pane.on>*{animation:msgIn .5s cubic-bezier(.34,1.56,.64,1) both;animation-delay:var(--t)}
-  .clock{align-self:center;font-size:12.5px;font-weight:700;color:var(--muted);background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:3px 12px}
-  .pane:not(.on)>*{animation:none}
-  .pane .note{align-self:center;font-size:13px;color:var(--muted)}
-  .seen{align-self:flex-start;font-size:12px;color:var(--muted);margin-top:-4px}
-  .ghost-dots{align-self:center;display:flex;gap:6px}
-  .ghost-dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
-  .end{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;font-weight:700;font-size:15px}
-  .end em{font-style:normal;font-size:24px}
-  .end.bad{background:color-mix(in srgb,var(--bad) 12%,transparent);color:color-mix(in srgb,var(--bad) 80%,var(--ink))}
-  .end.good{background:color-mix(in srgb,var(--ok) 14%,transparent);color:color-mix(in srgb,var(--ok) 75%,var(--ink))}
+  /* ---------- what we offer: 4 cards ---------- */
+  .pills{display:grid;gap:14px}
+  @media (min-width:700px){.pills{grid-template-columns:1fr 1fr}}
+  @media (min-width:1100px){.pills{grid-template-columns:repeat(4,1fr)}}
+  .pil{display:flex;flex-direction:column;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px 20px;box-shadow:var(--shadow)}
+  .pi-ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:color-mix(in srgb,var(--brand) 12%,transparent)}
+  .pil h3{margin:14px 0 6px;font-size:20px;line-height:1.35}
+  .pil>p{margin:0;color:var(--muted);font-size:15px}
+  .pil ul{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;font-size:14.5px}
+  .pil li{display:flex;gap:9px;align-items:flex-start}
+  .pil li:before{content:"✓";flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent);margin-top:2px}
+  .pl-more{margin-top:auto;padding:16px 0 0;border:0;background:none;color:var(--brand);font-weight:700;font-size:15px;text-decoration:none;text-align:start;align-self:flex-start}
+  .note-s{text-align:center;color:var(--muted);font-size:14px;margin:18px 0 0}
 
-  /* ---------- features ---------- */
-  .feats{display:grid;gap:12px;grid-template-columns:1fr}
-  @media (min-width:640px){.feats{grid-template-columns:repeat(2,1fr)}}
-  @media (min-width:1000px){.feats{grid-template-columns:repeat(4,1fr);gap:14px}}
-  .fc{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px;box-shadow:var(--shadow);transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .35s,border-color .35s}
-  .fc:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(400px circle at var(--x,50%) var(--y,0%),color-mix(in srgb,var(--brand) 10%,transparent),transparent 45%);opacity:0;transition:opacity .3s}
-  @media (hover:hover){.fc:hover{transform:translateY(-4px);box-shadow:var(--lift);border-color:color-mix(in srgb,var(--brand) 40%,var(--line))}.fc:hover:before{opacity:1}}
-  .fc.big{padding:22px 22px 0;display:flex;flex-direction:column}
-  @media (min-width:1000px){.fc.big{grid-column:span 2}}
-  .fc h3{margin:12px 0 6px;font-size:18px;line-height:1.35}
-  .fc p{margin:0;color:var(--muted);font-size:14.5px}
-  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-  .tag{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--muted)}
-  .tag.w{background:color-mix(in srgb,var(--wa) 13%,transparent);border-color:transparent;color:color-mix(in srgb,var(--wad) 85%,var(--ink))}
-  [data-theme=dark] .tag.w{color:#7be3a4}
-  .tag.n{background:var(--brand);border-color:transparent;color:#fff}
-  .tag.p{background:color-mix(in srgb,var(--brand) 12%,transparent);border-color:color-mix(in srgb,var(--brand) 35%,transparent);color:var(--brand3)}
-  [data-theme=dark] .tag.p{color:var(--brand2)}
-  .fi{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;font-size:25px;background:color-mix(in srgb,var(--brand) 12%,transparent);position:relative;overflow:hidden}
-  .fi span{display:inline-block}
-  .a-swing span{transform-origin:50% 10%;animation:swing 2.2s ease-in-out infinite}
-  @keyframes swing{0%,50%,100%{transform:rotate(0)}10%{transform:rotate(18deg)}20%{transform:rotate(-14deg)}30%{transform:rotate(9deg)}40%{transform:rotate(-5deg)}}
-  .a-drive span{animation:drive 2.6s ease-in-out infinite}
-  @keyframes drive{0%{transform:translateX(26px)}45%,55%{transform:translateX(0)}100%{transform:translateX(-30px)}}
-  .a-bob span{animation:bob2 2s ease-in-out infinite}
-  @keyframes bob2{0%,100%{transform:translateY(2px)}50%{transform:translateY(-4px) rotate(-6deg)}}
-  .a-pop span{animation:pop 2.4s cubic-bezier(.34,1.56,.64,1) infinite}
-  @keyframes pop{0%,70%,100%{transform:scale(1)}80%{transform:scale(1.28) rotate(-8deg)}90%{transform:scale(.95)}}
-  .a-scan:after{content:"";position:absolute;left:8px;right:8px;height:2px;border-radius:2px;background:var(--brand);box-shadow:0 0 10px var(--brand);top:10px;animation:scan 1.8s ease-in-out infinite alternate}
-  @keyframes scan{to{top:38px}}
-  .a-buzz span{animation:buzz 2.4s linear infinite}
-  @keyframes buzz{0%,60%,100%{transform:none}62%,66%,70%,74%{transform:translateX(-2px) rotate(-6deg)}64%,68%,72%,76%{transform:translateX(2px) rotate(6deg)}}
-  .a-hue{background:conic-gradient(from 0deg,#e8774a,#f5a25d,#2e9d5b,#3b82f6,#7c5cff,#e8774a);animation:spin 5s linear infinite}
-  .a-hue span{background:var(--card);width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:20px;animation:spin 5s linear infinite reverse}
-  @keyframes spin{to{transform:rotate(360deg)}}
-  .a-shake span{animation:shake 2.6s ease-in-out infinite}
-  @keyframes shake{0%,70%,100%{transform:none}75%{transform:rotate(-12deg)}85%{transform:rotate(10deg)}92%{transform:rotate(-4deg)}}
-  .a-spin span{animation:spin 9s linear infinite}
-  .a-bars{display:flex;align-items:flex-end;justify-content:center;gap:4px;padding-bottom:12px}
-  .a-bars i{width:7px;border-radius:3px;background:var(--brand);animation:bar 1.6s ease-in-out infinite}
-  .a-bars i:nth-child(1){height:12px}.a-bars i:nth-child(2){height:20px;animation-delay:.2s;background:var(--brand2)}.a-bars i:nth-child(3){height:28px;animation-delay:.4s}
-  @keyframes bar{0%,100%{transform:scaleY(.55);transform-origin:bottom}50%{transform:scaleY(1);transform-origin:bottom}}
-  .a-check svg{width:28px;height:28px}
-  .a-check path{stroke-dasharray:30;stroke-dashoffset:30;animation:chk 2.4s ease-in-out infinite}
-  @keyframes chk{0%,15%{stroke-dashoffset:30}45%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:30}}
-  .feats:not(.in) *,.feats:not(.in) .fi{animation-play-state:paused!important}
-  /* big card illustrations */
-  .ill{margin:18px -22px 0;flex:1;min-height:150px;position:relative;overflow:hidden;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--brand) 7%,transparent));border-top:1px dashed var(--line)}
-  .day{position:absolute;top:16px;left:22px;width:70px;height:70px}
-  .orb{position:absolute;inset:0;animation:spin 8s linear infinite}
-  .orb i{position:absolute;font-style:normal;font-size:22px;line-height:1}
-  .orb i:first-child{top:-4px;left:50%;transform:translateX(-50%)}
-  .orb i:last-child{bottom:-4px;left:50%;transform:translateX(-50%) rotate(180deg)}
-  .day:after{content:"";position:absolute;inset:14px;border-radius:50%;border:2px dashed color-mix(in srgb,var(--brand) 35%,transparent)}
-  .bubbles{position:absolute;right:22px;bottom:16px;left:110px;display:flex;flex-direction:column;gap:7px}
-  .bubbles i{display:block;height:24px;border-radius:12px;background:var(--card);border:1px solid var(--line);animation:grow 3.6s ease-in-out infinite;transform-origin:right}
-  .bubbles i:nth-child(1){width:70%;animation-delay:0s}
-  .bubbles i:nth-child(2){width:55%;align-self:flex-end;transform-origin:left;background:color-mix(in srgb,var(--brand) 16%,var(--card));animation-delay:.5s}
-  .bubbles i:nth-child(3){width:80%;align-self:flex-end;transform-origin:left;background:color-mix(in srgb,var(--brand) 16%,var(--card));animation-delay:1s}
-  @keyframes grow{0%{transform:scaleX(0);opacity:0}15%,80%{transform:none;opacity:1}100%{opacity:0}}
-  .cart{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:200px;height:130px}
-  .cart .c{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font-size:58px;line-height:1;animation:cartHop 2.4s ease-in-out infinite}
-  @keyframes cartHop{0%,30%,100%{transform:translateX(-50%)}38%{transform:translateX(-50%) translateY(4px) scale(1.06,.94)}46%{transform:translateX(-50%) translateY(-6px)}}
-  .cart .it{position:absolute;top:0;font-size:24px;opacity:0;animation:drop 2.4s cubic-bezier(.55,0,1,.45) infinite}
-  .cart .it:nth-child(2){left:62px}.cart .it:nth-child(3){left:96px;animation-delay:.8s}.cart .it:nth-child(4){left:80px;animation-delay:1.6s}
-  @keyframes drop{0%{opacity:0;transform:translateY(-10px) rotate(-20deg)}10%{opacity:1}35%{opacity:1;transform:translateY(62px) rotate(10deg)}45%,100%{opacity:0;transform:translateY(70px) scale(.6)}}
-  .cart .sum{position:absolute;top:8px;right:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 10px;font-weight:700;font-size:13px;box-shadow:var(--shadow)}
-  .cart .ok{position:absolute;top:44px;right:-6px;background:var(--ok);color:#fff;border-radius:10px;padding:3px 9px;font-size:12px;font-weight:700;animation:okIn 2.4s ease-in-out infinite}
-  @keyframes okIn{0%,55%{opacity:0;transform:scale(.6)}65%,92%{opacity:1;transform:none}100%{opacity:0}}
-  @media (max-width:639px){
-    .fc:not(.big){display:grid;grid-template-columns:46px 1fr;column-gap:14px;padding:16px}
-    .fc:not(.big)>*:not(.fi){grid-column:2}
-    .fc:not(.big) .fi{grid-row:1/span 3;width:46px;height:46px;font-size:22px;border-radius:14px}
-    .fc:not(.big) h3{margin:0 0 4px;font-size:16.5px}
-    .fc:not(.big) .tags{margin-top:10px}
-    .a-hue span{width:32px;height:32px}
+  /* ---------- clinics, bookings, any business ---------- */
+  .cust{display:grid;gap:24px;align-items:center;border-radius:32px;padding:28px 18px;
+    background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 11%,var(--card)),var(--card) 70%);border:1.5px solid color-mix(in srgb,var(--brand) 35%,var(--line));box-shadow:var(--shadow)}
+  @media (min-width:900px){.cust{grid-template-columns:1fr 1.1fr;gap:40px;padding:44px 40px}}
+  .cust-t{min-width:0}
+  .cust-t h2{text-align:start;font-size:clamp(26px,6.4vw,40px)}
+  .cust-t p{margin:14px 0 0;color:var(--muted);font-size:17px}
+  .cust-btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+  .cust-btns .btn{flex:1 1 210px}
+  @media (min-width:600px){.cust-btns .btn{flex:0 0 auto}}
+  .cust-list{list-style:none;margin:0;padding:0;display:grid;gap:10px;min-width:0}
+  @media (min-width:560px){.cust-list{grid-template-columns:1fr 1fr}}
+  .cust-list li{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:12px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+  .cust-list em{grid-row:1/span 2;font-style:normal;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:color-mix(in srgb,var(--brand) 12%,transparent)}
+  .cust-list b{font-size:15.5px;line-height:1.4}
+  .cust-list span{font-size:13.5px;color:var(--muted);line-height:1.6}
+
+  /* ---------- every link-up ---------- */
+  .lk-grid{display:grid;gap:12px;max-width:1000px;margin:0 auto}
+  @media (min-width:800px){.lk-grid{grid-template-columns:1fr 1fr}}
+  .lk{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow)}
+  .lk h3{margin:0 0 12px;font-size:15.5px;color:var(--muted);font-weight:700}
+  .lk-c{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-weight:600;font-size:14.5px;white-space:nowrap}
+  .chip img,.chip svg{width:20px;height:20px;flex:none}
+  .chip.w{background:color-mix(in srgb,var(--wa) 12%,transparent);border-color:transparent}
+  .chip.w svg{color:var(--wa)}
+
+  /* a phone: the page short (2026-12-14, the user: «قصّرها»). The small chat in the first screen is the demo there, so the big phone goes;
+     the cards put the icon beside the title and show 3 lines; clinics & co. are 2 columns (the clinic keeps its line); the steps lose their pictures */
+  @media (max-width:979px){.hero .vis{display:none}}
+  @media (min-width:980px){h1{font-size:clamp(48px,4.4vw,60px)}}   /* the longer promise on 2 lines beside the phone, not 4 */
+  @media (max-width:699px){
+    .sec{padding:48px 0}
+    .head{margin-bottom:24px}
+    .pil{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:12px;align-items:center;padding:16px}
+    .pil .pi-ic{width:44px;height:44px;font-size:22px;border-radius:14px}
+    .pil h3{margin:0;font-size:18px}
+    .pil>p,.pil ul,.pil .pl-more{grid-column:1/-1}
+    .pil>p{margin-top:10px;font-size:14.5px}
+    .pil ul{margin-top:10px;gap:6px;font-size:14px}
+    .pil li:nth-child(n+4){display:none}
+    .pil .pl-more{padding-top:10px}
+    .cust{padding:24px 16px;gap:20px}
+    .cust-t p{font-size:16px}
+    .cust-list{grid-template-columns:1fr 1fr;gap:8px}
+    .cust-list li{grid-template-columns:32px minmax(0,1fr);column-gap:9px;align-items:center;padding:10px}
+    .cust-list em{grid-row:auto;width:32px;height:32px;font-size:17px;border-radius:10px}
+    .cust-list b{font-size:14px}
+    .cust-list span{display:none}
+    .cust-list li:first-child,.cust-list li:last-child{grid-column:1/-1}
+    .cust-list li:first-child em{grid-row:1/span 2}
+    .cust-list li:first-child span{display:block}
+    .lk{padding:14px}
+    .lk h3{margin-bottom:10px}
+    .lk-c{gap:6px}
+    .chip{padding:6px 10px;font-size:13.5px}
+    .step .sv{display:none}
   }
-  .wa-note{text-align:center;color:var(--muted);font-size:14px;margin:18px 0 0}
 
   /* ---------- steps ---------- */
   .steps{position:relative;display:grid;gap:18px;max-width:880px;margin:0 auto;padding-right:44px}
@@ -594,7 +543,7 @@
   .mini-in i{width:30px;height:30px;border-radius:50%;background:var(--brand);display:grid;place-items:center;flex:none}
   .mini-in i svg{width:15px;height:15px;fill:#fff;transform:scaleX(-1)}
   .mini:active{transform:scale(.99)}
-  .mini:focus-visible,.feats-more:focus-visible,.pdots button:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+  .mini:focus-visible,.pl-more:focus-visible,.biz-link:focus-visible,.pdots button:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
 
   /* real reviews only (api/rate.ashx), the section shows when there's one with words */
   .revs{display:grid;gap:14px;max-width:1000px;margin:0 auto}
@@ -607,13 +556,6 @@
   .rev figcaption{margin-top:auto;display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px}
   .rev figcaption b{color:var(--ink);font-weight:600}
   .rev .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:var(--brand3);background:color-mix(in srgb,var(--brand) 14%,transparent);flex:none}
-
-  /* features: a phone shows 6, the rest behind a button */
-  .feats-more{display:none}
-  @media (max-width:639px){
-    .feats.short>.fc:nth-child(n+7){display:none}
-    .feats.short~.feats-more{display:flex;margin:14px auto 0}
-  }
 
   /* plans: price, one number for the messages, the channels, 3-4 lines; a phone slides them sideways */
   .pc .chs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
@@ -664,7 +606,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
  {"@type":"Organization","@id":"https://sellybot.online/#org","name":"Sellybot","url":"https://sellybot.online/","logo":"https://sellybot.online/og/sellybot-logo.png","image":"https://sellybot.online/og/sellybot-share.jpg",
-  "description":"منتج مصري: مساعد ذكي بالذكاء الاصطناعي بيرد على زباين المتاجر 24 ساعة على واتساب وماسنجر وإنستجرام والموقع، من منتجات المتجر وأسعاره.",
+  "description":"منتج مصري: متجر أونلاين جاهز ومساعد ذكي بالذكاء الاصطناعي بيرد على زباين المتاجر والعيادات والأنشطة 24 ساعة على واتساب وماسنجر وإنستجرام والموقع، من منتجات المتجر وأسعاره، ويتابع الأوردرات لحد ما توصل.",
   "areaServed":{"@type":"Country","name":"Egypt"},
   "sameAs":["https://www.facebook.com/profile.php?id=61596532536711","https://www.instagram.com/sellybot.app/","https://www.tiktok.com/@sellybot"]},
  {"@type":"WebSite","@id":"https://sellybot.online/#website","url":"https://sellybot.online/","name":"Sellybot","inLanguage":"ar","publisher":{"@id":"https://sellybot.online/#org"}}
@@ -689,7 +631,8 @@
       <b>Selly<span>bot</span></b>
     </a>
     <span class="space"></span>
-    <a class="link" href="#features">المميزات</a>
+    <a class="link" href="#features">بنقدّم إيه</a>
+    <a class="link" href="#custom">عيادات وحجوزات</a>
     <a class="link" href="#pricing">الأسعار</a>
     <a class="link" href="#faq">الأسئلة</a>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="الوضع الفاتح / الغامق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg></button>
@@ -706,16 +649,17 @@
   <div class="wrap">
     <div class="hero-in">
       <div class="hero-txt">
-        <span class="eyebrow"><i class="live"></i><span><b>متصل دلوقتي</b> · بيرد في ثانية</span></span>
-        <h1><span class="w" style="--i:0">موظف</span> <span class="w" style="--i:1">المبيعات</span><br><span class="w g" style="--i:2">اللي</span> <span class="w g" style="--i:3">مابينامش</span></h1>
-        <!-- the ads bring page owners (Facebook / Instagram): the channels they sell on come first (the CRO review, 2026-12-03) -->
-        <p class="lead">مساعد ذكي بيرد على زباينك <b>في ثانية، 24 ساعة</b>، على <b>واتساب</b> و<b>ماسنجر</b> و<b>إنستجرام</b> وموقعك، من منتجاتك وأسعارك وبأسلوبك.</p>
-        <p class="lead lead-2">معاك صفحة فيسبوك أو إنستجرام بس؟ ينفع. وعندك Shopify أو EasyOrders؟ بيتربط بيهم.</p>
+        <span class="eyebrow"><i class="live"></i><span><b>متجر + مساعد ذكي</b> · في مكان واحد</span></span>
+        <!-- 2026-12-14 (the user): ad visitors didn't get what Sellybot is, so the first line says it: the store, then the assistant that sells and follows up -->
+        <h1><span class="w" style="--i:0">ابني</span> <span class="w" style="--i:1">متجرك</span> <span class="w" style="--i:2">باحترافية</span><br><span class="w g" style="--i:3">والمساعد</span> <span class="w g" style="--i:4">يبيع</span> <span class="w g" style="--i:5">ويتابع</span></h1>
+        <p class="lead">متجر أونلاين باسمك، ومساعد ذكي بيرد على زباينك <b>في ثانية، 24 ساعة</b>، على <b>واتساب</b> و<b>ماسنجر</b> و<b>إنستجرام</b> وموقعك، ويتابع معاهم لحد ما الأوردر يوصل.</p>
+        <p class="lead lead-2">عندك Shopify أو EasyOrders أو WooCommerce؟ بيتربط بيهم. معاك صفحة فيسبوك بس؟ ينفع برضه.</p>
         <div class="cta-row">
           <a class="btn primary magnet" href="dashboard.html?signup=1"><span>ابدأ تجربتك المجانية</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
           <button class="btn ghost try" type="button" data-chat="">جرّب المساعد دلوقتي 💬</button>
         </div>
         <ul class="trust"><li>7 أيام مجانًا، منهم يومين واتساب</li><li>من غير كارت</li><li>حسابك جاهز في دقيقة</li><li id="rateChip" hidden></li></ul>
+        <a class="biz-link" href="#custom"><span aria-hidden="true">🩺</span><span>عندك عيادة أو حجوزات أو بيزنس مختلف؟ <b>بنعدّله على مقاس شغلك ←</b></span></a>
         <!-- a phone: the chat in the first screen (the CRO review, 2026-12-04); a tap opens the real assistant -->
         <button class="mini" type="button" data-chat="" aria-label="جرّب المساعد: اسأله أي سؤال">
           <span class="mini-h"><span class="ph-av"><svg viewBox="12 2 60 72" aria-hidden="true"><path d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15" fill="none" stroke="#E8774A" stroke-width="9" stroke-linecap="round"/><path d="M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15" fill="none" stroke="#3a2a20" stroke-width="9" stroke-linecap="round"/></svg></span><span><b>مساعد متجرك</b><small>متصل دلوقتي · بيرد في ثانية</small></span></span>
@@ -754,175 +698,89 @@
       </div>
     </div>
 
-    <div class="stats">
-      <div class="stat rv"><b><span class="cnt" data-to="24">24</span><span class="u">ساعة</span></b><span>بيرد ليل ونهار، من غير إجازات</span></div>
-      <div class="stat rv" style="--d:.08s"><b><span class="pl">+</span><span class="cnt" data-to="30">30</span><span class="u">شكل</span></b><span>للشات، وبأي لون يناسب براندك</span></div>
-      <div class="stat rv" style="--d:.16s"><b><span class="cnt" data-to="500">500</span><span class="u">رسالة</span></b><span>في التجربة المجانية، لمدة 7 أيام</span></div>
-      <div class="stat rv" style="--d:.24s"><b><span class="cnt" data-to="1">1</span><span class="u">دقيقة</span></b><span>وحسابك جاهز تبدأ تجرّب</span></div>
-    </div>
   </div>
 </section>
 
-<!-- ======================= WORKS WITH ======================= -->
-<section class="logos" aria-label="بيشتغل مع">
-  <p class="lbl">بيشتغل مع</p>
-  <div class="marq"><div class="track" id="track">
-    <span class="lg"><img src="logo-shopify.svg" alt="" width="24" height="24">Shopify</span>
-    <span class="lg"><img src="logo-easyorders.png" alt="" width="24" height="24">EasyOrders</span>
-    <span class="lg"><img src="logo-woocommerce.svg" alt="" width="24" height="24">WooCommerce</span>
-    <span class="lg"><svg viewBox="0 0 32 32" fill="#25d366" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.3-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.4 9.8 10.1 5.2 16 5.2s10.6 4.6 10.6 10.4S21.9 26.1 16 26.1zm5.8-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.6.1-.2.1-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>واتساب</span>
-    <span class="lg"><span class="e">💬</span>شات موقعك</span>
-    <span class="lg"><span class="e">🔗</span>لينك في بايو انستجرام وتيك توك</span>
-    <span class="lg"><span class="e">🌐</span>WordPress · سلة · زد</span>
-  </div></div>
-</section>
-
-<!-- ======================= THE 3 AM STORY ======================= -->
-<section class="sec story" id="why">
-  <div class="wrap two">
-    <div class="txt rv">
-      <span class="kicker">🌙 ليه Sellybot؟</span>
-      <h2>الساعة 3 الفجر،<br><span class="g">زبون عايز يشتري…</span></h2>
-      <p>وانت نايم. لو محدش رد عليه، هيقفل ويطلب من حد تاني. Sellybot بيرد عليه في ثانية من داتا متجرك، ويكمّل معاه لحد ما يطلب.</p>
-      <ul class="pains">
-        <li class="rv" style="--d:.05s"><em>😩</em><div><b>نفس الأسئلة كل يوم</b><span>«بكام؟» «فيه مقاس؟» «الشحن بكام؟»: المساعد يرد عليها كلها وانت تركّز في شغلك.</span></div></li>
-        <li class="rv" style="--d:.12s"><em>⏳</em><div><b>الرد المتأخر بيضيّع البيعة</b><span>الزبون مش هيستنى للصبح. المساعد بيرد في ثانية، ليل ونهار.</span></div></li>
-        <li class="rv" style="--d:.19s"><em>🤯</em><div><b>زباين كتير في نفس الوقت</b><span>بيرد على أي عدد زباين في نفس اللحظة، من غير ما حد يستنى دوره.</span></div></li>
-      </ul>
-    </div>
-    <div class="scard rv" style="--d:.1s">
-      <div class="sw" id="sw" role="tablist">
-        <button type="button" role="tab" class="on">من غير Sellybot</button>
-        <button type="button" role="tab">مع Sellybot</button>
-        <span class="knob"></span>
-      </div>
-      <div class="panes">
-        <div class="pane on" id="p0">
-          <span class="clock" style="--t:.05s">3:07 ص</span>
-          <div class="row u" style="--t:.35s"><div class="m">الطقم ده لسه متاح؟ عايز أطلبه دلوقتي 🙏</div></div>
-          <span class="seen" style="--t:.8s">✓✓ اتشافت</span>
-          <span class="ghost-dots" style="--t:1.3s"><i></i><i></i><i></i></span>
-          <span class="clock" style="--t:1.9s">3:22 ص · مفيش رد 😶</span>
-          <div class="row u" style="--t:2.4s"><div class="m">خلاص هشوف مكان تاني</div></div>
-          <div class="end bad" style="--t:3s"><em>🚪</em>الزبون قفل وراح لمتجر تاني</div>
-        </div>
-        <div class="pane" id="p1">
-          <span class="clock" style="--t:.05s">3:07 ص</span>
-          <div class="row u" style="--t:.35s"><div class="m">الطقم ده لسه متاح؟ عايز أطلبه دلوقتي 🙏</div></div>
-          <div class="row b" style="--t:.95s"><div class="m">أيوه متاح 😍 ابعتلي اسمك والعنوان ورقم موبايلك وأسجّلهولك على طول</div></div>
-          <div class="row u" style="--t:1.6s"><div class="m">منى أحمد، مدينة نصر، 010…</div></div>
-          <div class="row b" style="--t:2.2s"><div class="m">تمام يا منى، طلبك اتسجّل ✅</div></div>
-          <div class="end good" style="--t:2.9s"><em>🎉</em>أوردر جديد… وانت نايم 😴</div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ======================= FEATURES ======================= -->
-<section class="sec" id="features" style="padding-top:20px">
+<!-- ======================= WHAT WE OFFER: 4 cards ======================= -->
+<section class="sec" id="features">
   <div class="wrap">
     <div class="head rv">
-      <span class="kicker">✨ المميزات</span>
-      <h2>مش بس بيرد…<br><span class="g">ده بيبيع ويتابع معاك</span></h2>
-      <p>من أول سؤال لحد ما الأوردر يوصل، وكمان بيرجّعلك الزباين اللي مشيوا.</p>
+      <span class="kicker">✨ بنقدّملك إيه؟</span>
+      <h2>كل اللي شغلك محتاجه،<br><span class="g">في مكان واحد</span></h2>
+      <p>متجر، ومساعد بيرد ويبيع، ومتابعة لحد ما الزبون يستلم، وانت شايف كل حاجة.</p>
     </div>
-    <div class="feats short" id="feats">
-      <article class="fc big rv">
-        <span class="fi a-bob"><span>💬</span></span>
-        <h3>بيرد على كل زبون، 24 ساعة</h3>
-        <p>بيقرا داتا متجرك ويرد بأسلوبك وبلهجة زبونك في ثواني. بيرد من داتاك بس، ومابيألّفش أسعار ولا عروض.</p>
-        <div class="tags"><span class="tag">كل الباقات</span><span class="tag">شات الموقع</span><span class="tag w">واتساب</span></div>
-        <div class="ill" aria-hidden="true">
-          <div class="day"><div class="orb"><i>☀️</i><i>🌙</i></div></div>
-          <div class="bubbles"><i></i><i></i><i></i></div>
-        </div>
+    <div class="pills">
+      <article class="pil rv">
+        <span class="pi-ic" aria-hidden="true">🛍️</span>
+        <h3>ابني متجرك باحترافية</h3>
+        <p>«متجري»: متجر أونلاين كامل باسمك، من غير مبرمج ولا استضافة.</p>
+        <ul><li>لينك باسم متجرك على sellystore.online</li><li>أكتر من 20 قالب جاهز: ملابس، أكل، صيدليات، عيادات وغيرهم</li><li>عروض وكوبونات، والدفع عند الاستلام</li><li>المساعد بيعرف كل منتج في متجرك لوحده</li></ul>
+        <a class="pl-more" href="https://sellystore.online/templates" target="_blank" rel="noopener">شوف القوالب ←</a>
       </article>
-      <article data-gate="chatorders shopify" class="fc big rv" style="--d:.08s">
-        <span class="fi a-shake"><span>🛒</span></span>
-        <h3>الزبون يطلب من جوه الشات</h3>
-        <p>يختار المقاس واللون والكمية ويكتب عنوانه، والأوردر ينزل عندك في Shopify على طول، من غير ما يسيب الشات.</p>
-        <div class="tags"><span class="tag">Shopify</span></div>
-        <div class="ill" aria-hidden="true">
-          <div class="cart"><span class="c">🛒</span><span class="it">👗</span><span class="it">👟</span><span class="it">👜</span><span class="sum">850 ج.م</span><span class="ok">✓ اتطلب</span></div>
-        </div>
+      <article class="pil rv" style="--d:.06s">
+        <span class="pi-ic" aria-hidden="true">💬</span>
+        <h3>مساعد بيرد ويبيع، 24 ساعة</h3>
+        <p>بيرد من منتجاتك وأسعارك وبلهجة زبونك، ومابيألّفش أسعار ولا عروض.</p>
+        <ul><li>على واتساب وماسنجر وإنستجرام وتيليجرام وشات موقعك</li><li>الزبون يطلب من جوه الشات</li><li>بيفهم صورة المنتج اللي الزبون يبعتها</li><li>يرد على زباين كتير في نفس اللحظة</li></ul>
+        <button class="pl-more" type="button" data-chat="">جرّبه دلوقتي ←</button>
       </article>
-      <article data-gate="shopify|easyorders" class="fc rv">
-        <span class="fi a-check"><svg viewBox="0 0 24 24" fill="none" stroke="#2e9d5b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-        <h3>تأكيد الطلبات على واتساب</h3>
-        <p>كل طلب جديد يوصل للزبون على واتساب: يرد 1 يأكد أو 2 يلغي، وحالة الأوردر بتتغيّر في متجرك لوحدها.</p>
-        <div class="tags"><span class="tag w">واتساب</span><span class="tag">Shopify</span><span class="tag">EasyOrders</span></div>
+      <article class="pil rv" style="--d:.12s">
+        <span class="pi-ic" aria-hidden="true">🔁</span>
+        <h3>بيتابع مع زباينك</h3>
+        <p>مش بس بيرد: بيكمّل مع الزبون بعد الطلب لحد ما يستلم.</p>
+        <ul><li>تأكيد كل أوردر على واتساب: 1 يأكد و2 يلغي</li><li>رسالة يوم التوصيل بالمبلغ اللي يجهّزه</li><li>«طلبي فين؟» يعرفها من الشات</li><li>تذكير السلة المتروكة و«بلّغني لما يرجع»</li></ul>
       </article>
-      <article data-gate="delivery" class="fc rv" style="--d:.05s">
-        <span class="fi a-drive"><span>🚚</span></span>
-        <h3>رسالة يوم التوصيل</h3>
-        <p>أول ما الأوردر يخرج للتوصيل، الزبون يعرف إن المندوب جايله والمبلغ اللي يجهّزه. مرتجعات أقل.</p>
-        <div class="tags"><span class="tag w">واتساب</span><span class="tag">Shopify</span><span class="tag">EasyOrders</span></div>
-      </article>
-      <article data-gate="tracking" class="fc rv" style="--d:.1s">
-        <span class="fi a-bob"><span>📦</span></span>
-        <h3>«طلبي فين؟»</h3>
-        <p>الزبون يعرف حالة أوردره من الشات أو الواتساب، بعد ما يأكد رقم الأوردر وموبايله، من غير ما يكلّمك.</p>
-        <div class="tags"><span class="tag">Shopify</span><span class="tag">EasyOrders</span></div>
-      </article>
-      <article data-gate="carts shopify" class="fc rv" style="--d:.15s">
-        <span class="fi a-shake"><span>🛍️</span></span>
-        <h3>استرجاع السلة المتروكة <span class="tag n">جديد</span></h3>
-        <p>زبون وصل لصفحة الدفع ومشي؟ يوصله تذكير على واتساب فيه اللي اختاره ولينك يكمّل منه، وممكن كود خصم.</p>
-        <div class="tags"><span class="tag w">واتساب</span><span class="tag">Shopify</span></div>
-      </article>
-      <article data-gate="waimages" class="fc rv">
-        <span class="fi a-scan"><span>📷</span></span>
-        <h3>بيفهم صور المنتجات <span class="tag n">جديد</span></h3>
-        <p>الزبون يبعت صورة منتج على واتساب، والمساعد يلاقيله الأقرب من منتجاتك بالسعر واللينك.</p>
-        <div class="tags"><span class="tag w">واتساب</span></div>
-      </article>
-      <article data-gate="restock" class="fc rv" style="--d:.05s">
-        <span class="fi a-swing"><span>🔔</span></span>
-        <h3>«بلّغني لما يرجع» <span class="tag n">جديد</span></h3>
-        <p>مقاس أو منتج خلصان؟ الزبون يوصله واتساب أول ما يرجع المخزون، ومعاه لينك المنتج.</p>
-        <div class="tags"><span class="tag w">واتساب</span><span class="tag">Shopify</span><span class="tag">EasyOrders</span></div>
-      </article>
-      <article data-gate="report" class="fc rv" style="--d:.1s">
-        <span class="fi a-bars"><i></i><i></i><i></i></span>
-        <h3>تقرير كل سبت <span class="tag n">جديد</span></h3>
-        <p>ملخص أسبوع متجرك على رقمك، وفيه الأسئلة اللي المساعد ماكانش عنده إجابتها عشان تضيفها.</p>
-        <div class="tags"><span class="tag w">واتساب</span></div>
-      </article>
-      <article data-gate="handoff" class="fc rv" style="--d:.15s">
-        <span class="fi a-buzz"><span>🙋</span></span>
-        <h3>«الزبون محتاجك» <span class="tag n">جديد</span></h3>
-        <p>زبون عايز يكلّم حد، أو عنده شكوى، أو طلب جملة؟ يوصلك تنبيه على رقمك بالسبب ورقم الزبون.</p>
-        <div class="tags"><span class="tag w">واتساب</span><span class="tag">شات الموقع</span></div>
-      </article>
-      <article data-gate="styles" class="fc rv">
-        <span class="fi a-hue"><span>🎨</span></span>
-        <h3>شكل على مقاس براندك</h3>
-        <p>أكتر من 30 شكل للفقاعة (دبدوب، قرد مبرمج، قطة، باندا…) وأي لون، وبيتبع الوضع الفاتح والغامق بتاع موقعك.</p>
-        <div class="tags"><span class="tag">شات الموقع</span></div>
-      </article>
-      <article class="fc rv" style="--d:.05s">
-        <span class="fi a-pop"><span>🖥️</span></span>
-        <h3>برنامج على الكمبيوتر</h3>
-        <p>لوحة متجرك في برنامج على Windows، موجود على Microsoft Store، ومجاني في كل الباقات.</p>
-        <div class="tags"><span class="tag">كل الباقات</span><span class="tag">Windows</span></div>
-      </article>
-      <article class="fc rv" style="--d:.1s">
-        <span class="fi a-bob"><span>🔗</span></span>
-        <h3>لينك شات جاهز</h3>
-        <p>صفحة شات كاملة باسم متجرك من غير موقع ولا كود: حطها في بايو انستجرام وتيك توك وفيسبوك، أو في زرار «اسألنا» في إعلاناتك.</p>
-        <div class="tags"><span class="tag">كل الباقات</span></div>
-      </article>
-      <article class="fc rv" style="--d:.15s">
-        <span class="fi a-spin"><span>🌍</span></span>
-        <h3>لأي نشاط، مش متاجر بس</h3>
-        <p>عيادة أو أكاديمية أو شركة أو مطعم: ارفع داتا نشاطك (خدمات وأسعار ومواعيد)، والمساعد يرد على عملائك منها.</p>
-        <div class="tags"><span class="tag">كل الباقات</span></div>
+      <article class="pil rv" style="--d:.18s">
+        <span class="pi-ic" aria-hidden="true">📊</span>
+        <h3>وانت متابع كل حاجة</h3>
+        <p>لوحة واحدة على الموبايل والكمبيوتر.</p>
+        <ul><li>«محادثاتي»: كل الرسايل من كل مكان في صفحة واحدة</li><li>«زبايني»: ملف لكل زبون ومتابعة</li><li>ابعت عروضك لزباينك على الواتساب</li><li>تنبيه «الزبون محتاجك» وتقرير كل أسبوع</li></ul>
       </article>
     </div>
-    <button class="btn ghost feats-more" id="featsMore" type="button" aria-controls="feats">شوف كل المميزات (<span id="featsN">14</span>)</button>
-    <p class="wa-note rv">المميزات اللي عليها <span class="tag w">واتساب</span> بتشتغل على رقم واتساب متجرك، والواتساب جوه كل الباقات من غير اشتراك زيادة.</p>
-    <p class="wa-note rv" id="gateNote" style="margin-top:8px" hidden>في الـ <span id="gateDays">7</span> أيام المجانية كل المميزات مفتوحة. بعدها الميزة اللي عليها <span class="tag p">من باقة …</span> بتبقى في الباقة دي واللي أعلى منها.</p>
+    <p class="note-s rv">بعض المميزات بتختلف حسب الباقة ونظام متجرك، والتفاصيل في الأسعار تحت.</p>
+  </div>
+</section>
+
+<!-- ======================= CLINICS, BOOKINGS, ANY BUSINESS: talk to us ======================= -->
+<!-- 2026-12-14 (the user): «لو عندك عيادة أو حجوزات أو أي بيزنس خاص بيك نقدر نعدّله، تواصل معنا» -->
+<section class="sec" id="custom">
+  <div class="wrap">
+    <div class="cust rv">
+      <div class="cust-t">
+        <span class="kicker">🩺 بيزنس مختلف؟</span>
+        <h2>عندك عيادة أو حجوزات أو بيزنس خاص؟<br><span class="g">بنعدّل Sellybot على مقاس شغلك</span></h2>
+        <p>مش لازم يكون عندك منتجات. قولّنا شغلك ماشي إزاي، وإحنا نظبطلك المساعد والصفحة عليه: الخدمات والأسعار والمواعيد والحجز، وأسئلة عملائك.</p>
+        <div class="cust-btns">
+          <a class="btn wa" data-wa href="https://wa.me/201041775955?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%20%F0%9F%91%8B%20%D8%B9%D9%86%D8%AF%D9%8A%20%D8%A8%D9%8A%D8%B2%D9%86%D8%B3%20(%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9%20%2F%20%D8%AD%D8%AC%D9%88%D8%B2%D8%A7%D8%AA%20%2F%20%D9%86%D8%B4%D8%A7%D8%B7%20%D8%AE%D8%A7%D8%B5)%20%D9%88%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B9%D8%B1%D9%81%20Sellybot%20%D9%8A%D9%86%D9%81%D8%B9%20%D9%8A%D8%AA%D8%B9%D8%AF%D9%91%D9%84%20%D8%B9%D9%84%D9%89%20%D8%B4%D8%BA%D9%84%D9%8A" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.3-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.4 9.8 10.1 5.2 16 5.2s10.6 4.6 10.6 10.4S21.9 26.1 16 26.1zm5.8-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.6.1-.2.1-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>تواصل معنا على واتساب</a>
+          <button class="btn ghost" type="button" data-chat="عندي بيزنس فيه حجوزات، ينفع Sellybot يتعدّل على شغلي؟">اسأل المساعد</button>
+        </div>
+      </div>
+      <ul class="cust-list">
+        <li class="rv"><em aria-hidden="true">🦷</em><b>عيادات ومراكز طبية</b><span>المريض يحجز ميعاده بنفسه، والدكتور يوصله واتساب مع كل حجز</span></li>
+        <li class="rv" style="--d:.05s"><em aria-hidden="true">💇</em><b>صالونات وسبا</b><span>الخدمات والأسعار والمواعيد، وطلبات الحجز توصلك على الواتساب</span></li>
+        <li class="rv" style="--d:.1s"><em aria-hidden="true">🎓</em><b>سناتر وكورسات</b><span>المجموعات والمواعيد والأسعار، ورد على كل سؤال</span></li>
+        <li class="rv" style="--d:.15s"><em aria-hidden="true">✈️</em><b>رحلات وعمرة ومناسبات</b><span>المواعيد والأماكن والحجز بعربون</span></li>
+        <li class="rv" style="--d:.2s"><em aria-hidden="true">🍽️</em><b>مطاعم وكافيهات</b><span>منيو أونلاين، والطلب من الشات</span></li>
+        <li class="rv" style="--d:.25s"><em aria-hidden="true">🏢</em><b>شركات وخدمات</b><span>ارفع داتا شغلك، والمساعد يرد على عملائك منها</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= EVERY LINK-UP ======================= -->
+<section class="sec" id="links">
+  <div class="wrap">
+    <div class="head rv">
+      <span class="kicker">🔗 كل الربط</span>
+      <h2>بيتربط بكل حاجة<br><span class="g">بتشتغل عليها</span></h2>
+      <p>تربطها بنفسك في دقايق من غير مبرمج، أو نربطهالك إحنا.</p>
+    </div>
+    <div class="lk-grid">
+      <div class="lk rv"><h3>بيرد على زباينك في</h3><div class="lk-c"><span class="chip w"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.3-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.4 9.8 10.1 5.2 16 5.2s10.6 4.6 10.6 10.4S21.9 26.1 16 26.1zm5.8-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.6.1-.2.1-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>واتساب</span><span class="chip">💬 ماسنجر</span><span class="chip">📸 إنستجرام</span><span class="chip">✈️ تيليجرام</span><span class="chip">🌐 شات موقعك</span><span class="chip">🔗 لينك البايو</span></div></div>
+      <div class="lk rv" style="--d:.06s"><h3>متجرك على</h3><div class="lk-c"><span class="chip">🛍️ «متجري» من Sellybot</span><span class="chip"><img src="logo-shopify.svg" alt="" width="20" height="20">Shopify</span><span class="chip"><img src="logo-easyorders.png" alt="" width="20" height="20">EasyOrders</span><span class="chip"><img src="logo-woocommerce.svg" alt="" width="20" height="20">WooCommerce</span><span class="chip">🌐 أي موقع بسطر كود</span></div></div>
+      <div class="lk rv" style="--d:.12s"><h3>الشحن مع</h3><div class="lk-c"><span class="chip">🚚 بوسطة</span><span class="chip">🚚 J&amp;T</span><span class="chip">🚚 أرامكس</span><span class="chip">🚚 ShipBlu</span><span class="chip">🛵 مندوبك</span></div></div>
+      <div class="lk rv" style="--d:.18s"><h3>والدفع</h3><div class="lk-c"><span class="chip">💵 عند الاستلام</span><span class="chip">⚡ InstaPay</span><span class="chip">📱 محافظ الموبايل</span><span class="chip">🏦 تحويل بنكي</span><span class="chip">🔒 عربون</span></div></div>
+    </div>
   </div>
 </section>
 
@@ -942,7 +800,7 @@
       </div>
       <div class="step rv">
         <span class="num">2</span>
-        <div><h3>علّمه متجرك</h3><p>ارفع ملفاتك (PDF أو Word أو Excel) أو اكتب نص، أو اربط متجرك على Shopify أو EasyOrders والمنتجات تتسحب وتتحدث لوحدها.</p></div>
+        <div><h3>ضيف منتجاتك أو داتا شغلك</h3><p>اعمل متجرك على «متجري»، أو اربط Shopify أو EasyOrders والمنتجات تتسحب لوحدها، أو ارفع ملفاتك (PDF أو Word أو Excel).</p></div>
         <div class="sv" aria-hidden="true">
           <span class="chipf" style="--k:0">📄 الكتالوج PDF</span><span class="chipf" style="--k:1">📊 الأسعار Excel</span>
           <span class="chipf" style="--k:2"><img src="logo-shopify.svg" alt="" width="16" height="16">Shopify</span><span class="chipf" style="--k:3"><img src="logo-easyorders.png" alt="" width="16" height="16">EasyOrders</span>
@@ -1012,11 +870,9 @@
     </div>
     <div class="faq rv">
       <details><summary>أقدر أجرّب قبل ما أدفع؟</summary><p>أيوه. سجّل في دقيقة، وبعدها دوسة واحدة على «المجانية» في «باقتي» والتجربة تبدأ: 7 أيام ببلاش، منهم يومين واتساب، مرة واحدة، فيها 500 رسالة تختبر بيها المساعد على داتا متجرك، ومن غير كارت. اليومين بتوعك على الواتساب بيبدأوا من أول ما تربط رقمك، وطول الـ 7 أيام المساعد بيرد على موقعك والمسنجر والإنستجرام. بعد الـ 7 أيام، أو لما الرسايل تخلص، حسابك بيتقفل لحد ما تشترك في باقة، وكل داتاك بتفضل محفوظة.</p></details>
-      <details><summary>بيشتغل مع Shopify و EasyOrders؟</summary><p>أيوه. تربط متجرك والمنتجات والأسعار والمقاسات والمخزون بتتسحب وتتحدث لوحدها. وكمان بيشتغل على أي موقع تاني بسطر كود واحد (WordPress وسلة وزد وغيرهم)، أو من غير موقع خالص بلينك شات تحطه في البايو.</p></details>
-      <details><summary>لازم يكون عندي متجر إلكتروني؟</summary><p>لأ. عيادة أو أكاديمية أو شركة أو مطعم: ارفع داتا نشاطك (خدمات، أسعار، مواعيد، أسئلة شائعة) والمساعد يرد على عملائك منها. الربط بالمتاجر اختياري.</p></details>
+      <details><summary>لازم يكون عندي متجر إلكتروني؟</summary><p>لأ. تقدر تعمل متجرك من جوه Sellybot على «متجري» بقالب جاهز، أو تربط Shopify أو EasyOrders أو WooCommerce. ولو عندك عيادة أو أكاديمية أو شركة أو مطعم: ارفع داتا نشاطك (خدمات، أسعار، مواعيد) والمساعد يرد على عملائك منها. ولو شغلك محتاج حاجة خاصة زي الحجوزات، كلّمنا على الواتساب ونعدّله على مقاس شغلك.</p></details>
       <details><summary>الواتساب بيشتغل إزاي؟</summary><p>بتربط رقم واتساب متجرك في دقيقة بمسح QR، أو بكود من نفس الموبايل، ونفس المساعد بنفس الداتا يرد على زباينك هناك. الواتساب جوه كل الباقات من غير اشتراك زيادة، وفي التجربة المجانية بتاخد يومين واتساب ببلاش من أول ما تربط رقمك. ولو رديت إنت بنفسك على زبون، المساعد بيسكت ربع ساعة ويسيبلك المحادثة.</p></details>
       <details><summary>محتاج مبرمج أو خبرة تقنية؟</summary><p>لأ. الواتساب بمسح QR أو بكود من نفس الموبايل، وماسنجر وإنستجرام بخطوات بالصور أو نربطهالك إحنا، و«لينك الشات» بتنسخه وتحطه في البايو. ولو عندك موقع، الكود سطر واحد تنسخه، ولو محتاج حد يحطهولك كلّمنا.</p></details>
-      <details><summary>ممكن المساعد يقول معلومة غلط؟</summary><p>المساعد بيرد من داتاك بس، ومابيألّفش أسعار ولا عروض. ولو حاجة مش موجودة في داتاك بيقول إنه مش متأكد منها، وتقدر تخليه يبلّغك لما زبون يحتاج يكلّمك بنفسك.</p></details>
       <details><summary>بدفع إزاي؟ وأقدر أغيّر الباقة؟</summary><p>بتحوّل على InstaPay أو أورانج كاش، وبنفعّل الباقة على حسابك خلال 3 ساعات من التحويل، وبيوصلك تأكيد على الواتساب. ومن «باقتي» في لوحتك تقدر ترقّي أو تنزل لباقة تانية في أي وقت، من غير عقود.</p></details>
     </div>
     <p class="more">لسه عندك سؤال؟ <button class="linkbtn" type="button" data-chat="">اسأل المساعد بتاعنا 💬</button></p>
@@ -1045,8 +901,8 @@
     <div class="final rv" id="final">
       <svg class="fs a" viewBox="12 2 60 72" aria-hidden="true"><path d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15" stroke-width="9"/><path d="M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15" stroke-width="9"/></svg>
       <svg class="fs b" viewBox="12 2 60 72" aria-hidden="true"><path d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15" stroke-width="9"/><path d="M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15" stroke-width="9"/></svg>
-      <h2>خلّي متجرك يرد على كل زبون، من النهارده</h2>
-      <p>اعمل حسابك في دقيقة، وجرّب المساعد على داتا متجرك 7 أيام مجانًا.</p>
+      <h2>متجرك ومساعدك جاهزين من النهارده</h2>
+      <p>اعمل حسابك في دقيقة، وجرّب 7 أيام مجانًا. وشغلك مختلف؟ كلّمنا على الواتساب.</p>
       <div class="row2">
         <a class="btn light magnet" href="dashboard.html?signup=1">🚀 ابدأ تجربتك المجانية</a>
         <button class="btn ghost-light" type="button" data-flow="signup">💬 اعمل حسابك من الشات</button>
@@ -1138,7 +994,6 @@
     if (!("IntersectionObserver" in window)) { cb(true); return; }
     new IntersectionObserver(function (es) { es.forEach(function (e) { cb(e.isIntersecting); }); }, { threshold: th || 0 }).observe(el);
   }
-  onScreen($("feats"), function (on) { $("feats").classList.toggle("in", on); });
 
   // ---------- desktop: cursor glow, magnetic buttons, card spotlight ----------
   if (fine && !reduce) {
@@ -1147,9 +1002,6 @@
     document.querySelectorAll(".magnet").forEach(function (b) {
       b.addEventListener("pointermove", function (e) { var r = b.getBoundingClientRect(); b.style.transform = "translate(" + ((e.clientX - r.left - r.width / 2) * .18) + "px," + ((e.clientY - r.top - r.height / 2) * .3) + "px)"; });
       b.addEventListener("pointerleave", function () { b.style.transform = ""; });
-    });
-    document.querySelectorAll(".fc").forEach(function (c) {
-      c.addEventListener("pointermove", function (e) { var r = c.getBoundingClientRect(); c.style.setProperty("--x", (e.clientX - r.left) + "px"); c.style.setProperty("--y", (e.clientY - r.top) + "px"); });
     });
   }
 
@@ -1262,17 +1114,6 @@
   var demoOn = false;
   onScreen($("demo"), function (on) { if (on && !demoOn) { demoOn = true; play(0); } }, .15);
 
-  // ---------- the 3 AM story: without / with ----------
-  var sw = $("sw"), swBtns = sw.querySelectorAll("button"), panes = [$("p0"), $("p1")], swState = 0, swAuto = true, swTimer = null, storyOn = false;
-  function setSw(v) {
-    swState = v; sw.classList.toggle("with", v === 1);
-    swBtns.forEach(function (b, k) { b.classList.toggle("on", k === v); b.setAttribute("aria-selected", k === v); });
-    panes.forEach(function (p, k) { p.classList.remove("on"); if (k === v) { void p.offsetWidth; p.classList.add("on"); } });
-  }
-  swBtns.forEach(function (b, k) { b.onclick = function () { swAuto = false; clearTimeout(swTimer); setSw(k); }; });
-  function swLoop() { clearTimeout(swTimer); if (!swAuto || reduce) return; swTimer = setTimeout(function () { if (storyOn && !document.hidden) setSw(1 - swState); swLoop(); }, swState === 0 ? 5200 : 6200); }
-  onScreen(sw.parentNode, function (on) { var first = on && !storyOn; storyOn = on; if (first) { setSw(swState); swLoop(); } }, .35);
-
   // ---------- how it works: the line draws as you scroll ----------
   var steps = $("steps"), stepEls = steps.querySelectorAll(".step"), rail = steps.querySelector(".rail i");
   function railUpdate() {
@@ -1381,25 +1222,6 @@
     var raf = 0; box.addEventListener("scroll", function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; mark(); }); }, { passive: true });
     mark();
   }
-  // Each feature card says the lowest plan that has it (the CRO review, 2026-12-05: «طلبي فين؟» was only in «الاحترافية» and the page
-  // didn't say). From api/plans.ashx gates = the admin's MinPlan_<feature> settings, the same as pricing.html, so a change there shows here.
-  // data-gate: keys with a space are all needed (the highest of them), «a|b» = either one (the lower). The first plan = every plan.
-  // No gates (an old server, or the call failed): no plan word at all, rather than a wrong one.
-  function gateTags(plans, gates, trial) {
-    if (!gates || !plans.length) return;
-    function rankOf(k) { var id = +(gates[k] || 0); if (!id) return 0; for (var i = 0; i < plans.length; i++) if (plans[i].id === id) return i; return 0; }
-    var some = false;
-    document.querySelectorAll("#feats [data-gate]").forEach(function (el) {
-      var r = 0, tags = el.querySelector(".tags"); if (!tags) return;
-      el.getAttribute("data-gate").split(" ").forEach(function (k) { var x = Math.min.apply(null, k.split("|").map(rankOf)); if (x > r) r = x; });
-      var old = tags.querySelector(".pl"); if (old) old.remove();
-      var t = document.createElement("span");
-      t.className = r > 0 ? "tag p pl" : "tag pl"; t.textContent = r > 0 ? "من باقة " + plans[r].name : "كل الباقات";
-      tags.insertBefore(t, tags.firstChild);
-      if (r > 0) some = true;
-    });
-    if (some) { if (trial && trial.days) $("gateDays").textContent = fmt(trial.days); $("gateNote").hidden = false; }
-  }
   // «🎁 هدية الأبلكيشن» (api/plans.ashx appGift, AppGift.cs): the strip over the plans, with the cheapest plan as the example
   function appGift(d) {
     var amt = +(d && d.appGift) || 0, box = $("appGift"); if (!box) return;
@@ -1430,19 +1252,12 @@
       setTimeout(function () { SBOffer.popup(ofr, { href: "dashboard.html?signup=1", every: 12 }); }, 9000);
     } else ofsClose(true);
     appGift(d);
-    gateTags(plans, d.gates, d.trial);
     planDots();
     $("plans").querySelectorAll(".rv").forEach(function (el, i) { el.style.setProperty("--d", (i * .1) + "s"); });
     observe($("plans"));
     if (d.wa && /^\d{10,15}$/.test(d.wa)) document.querySelectorAll("[data-wa]").forEach(function (a) { a.href = a.href.replace(/wa\.me\/\d+/, "wa.me/" + d.wa); });
     if (d.whatsapp && /^0\d{10}$/.test(d.whatsapp)) document.querySelectorAll("[data-wa-num]").forEach(function (n) { n.textContent = d.whatsapp.replace(/^(\d{4})(\d{3})(\d{4})$/, "$1 $2 $3"); });
   }).catch(plansFailed);
-
-  // ---------- features: a phone shows 6, the button opens the rest ----------
-  (function () {
-    var fs = $("feats"), b = $("featsMore"); $("featsN").textContent = fs.querySelectorAll(".fc").length;
-    b.onclick = function () { fs.classList.remove("short"); var x = fs.querySelectorAll(".fc")[6]; if (x) x.querySelector("h3").setAttribute("tabindex", "-1"), x.querySelector("h3").focus({ preventScroll: true }); };
-  })();
 
   // ---------- real reviews (api/rate.ashx): the section shows only when one has words; no made-up numbers ----------
   fetch("api/rate.ashx?action=list", { credentials: "same-origin" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
