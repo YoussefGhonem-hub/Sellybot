@@ -753,7 +753,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .badge{position:absolute;top:0;left:0;min-width:21px;height:21px;border-radius:11px;background:#ff3b5c;color:#fff;font-size:12px;font-weight:700;
   display:grid;place-items:center;box-shadow:0 0 0 3px #fff;animation:badge 1.6s 1.6s ease-in-out infinite both}
 @keyframes badge{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
-.hello{position:absolute;bottom:calc(100% + 12px);right:0;width:max-content;max-width:min(240px,calc(100vw - 40px));background:var(--card);color:var(--ink);
+.hello{position:absolute;bottom:calc(100% + 12px + var(--sb-hello-up,0px));right:0;width:max-content;max-width:min(240px,calc(100vw - 40px));background:var(--card);color:var(--ink);
   padding:10px 30px 10px 14px;border-radius:16px 16px 4px 16px;box-shadow:var(--shadow);font-size:14px;line-height:1.5;transform-origin:bottom right;
   animation:helloIn .55s 1.3s cubic-bezier(.34,1.56,.64,1) both}
 .hello.swap{animation:helloSwap .45s cubic-bezier(.34,1.56,.64,1)}
@@ -766,7 +766,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .launcher.drag .lb{cursor:grabbing}
 .launcher.drag .art{transform:scale(1.08) rotate(-6deg)}
 .launcher.lside .hello{right:auto;left:0;border-radius:16px 16px 16px 4px;transform-origin:bottom left}
-.launcher.high .hello{bottom:auto;top:calc(100% + 12px);border-radius:4px 16px 16px 16px;transform-origin:top right}
+.launcher.high .hello{bottom:auto;top:calc(100% + 12px + var(--sb-hello-up,0px));border-radius:4px 16px 16px 16px;transform-origin:top right}
 .launcher.high.lside .hello{border-radius:16px 4px 16px 16px;transform-origin:top left}
 .w.lside .chat{right:auto;left:max(20px,env(safe-area-inset-left));transform-origin:bottom left}
 @keyframes helloIn{0%{opacity:0;transform:scale(.3) translateY(20px)}100%{opacity:1;transform:none}}

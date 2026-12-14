@@ -481,11 +481,14 @@
   .num{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
   .foot-wa{display:inline-flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font-weight:600}
   .foot-wa svg{width:20px;height:20px;color:var(--wa)}
-  /* WhatsApp beside سيلّي's chat bubble (widget.js: 68px at 20px from the right and the bottom, 60px on a phone), in the same row on its left.
-     It moves like the bubble: it pops in, a ring keeps going out of it, and it wiggles now and then (transform and opacity only, no layout). */
-  .wa-fab{position:fixed;z-index:2147482990;right:calc(max(20px,env(safe-area-inset-right)) + 80px);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 8px);
+  /* WhatsApp above سيلّي's chat bubble (widget.js: 68px at 20px from the right and the bottom, 60px on a phone), the two one over the other
+     (the user, 2026-12-14). The script under the page moves it with the bubble when the visitor drags that; the bubble's «hello» note goes up
+     over it (--sb-hello-up, widget.js). It moves like the bubble: it pops in, a ring keeps going out of it, and it wiggles now and then. */
+  #store-chat-sellybot{--sb-hello-up:64px}
+  .wa-fab{position:fixed;z-index:2147482990;right:calc(max(20px,env(safe-area-inset-right)) + 8px);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 80px);
     width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--wa);color:#fff;text-decoration:none;-webkit-tap-highlight-color:transparent;
-    box-shadow:0 10px 24px -6px rgba(37,211,102,.65);animation:waIn .55s cubic-bezier(.34,1.56,.64,1) .4s backwards;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+    box-shadow:0 10px 24px -6px rgba(37,211,102,.65);animation:waIn .55s cubic-bezier(.34,1.56,.64,1) .4s backwards;transition:transform .25s cubic-bezier(.34,1.56,.64,1),opacity .2s}
+  .wa-fab.off{opacity:0;pointer-events:none;transform:scale(.6)}
   .wa-fab::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--wa);z-index:-1;animation:waRing 2.4s ease-out 1.2s infinite}
   .wa-fab svg{width:30px;height:30px;animation:waNudge 6s ease-in-out 3s infinite}
   .wa-fab:active{transform:scale(.92)}
@@ -493,7 +496,7 @@
   @keyframes waIn{from{transform:scale(0) rotate(-40deg);opacity:0}}
   @keyframes waRing{from{transform:scale(1);opacity:.5}to{transform:scale(1.75);opacity:0}}
   @keyframes waNudge{0%,84%,100%{transform:none}87%{transform:rotate(-16deg) scale(1.12)}90%{transform:rotate(14deg) scale(1.12)}93%{transform:rotate(-8deg)}96%{transform:rotate(4deg)}}
-  @media (max-width:480px){.wa-fab{right:calc(max(20px,env(safe-area-inset-right)) + 70px);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 5px);width:50px;height:50px}.wa-fab svg{width:28px;height:28px}}
+  @media (max-width:480px){.wa-fab{right:calc(max(20px,env(safe-area-inset-right)) + 5px);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 72px);width:50px;height:50px}.wa-fab svg{width:28px;height:28px}}
   @media (prefers-reduced-motion:reduce){.wa-fab,.wa-fab::before,.wa-fab svg{animation:none}}
   /* «عرض الشهرين» strip (offer.js): its place is kept from the first paint, and the filled strip has exactly that height, so nothing
      under it moves (PageSpeed, 11 Dec: it came 0.6–1.8 s after the paint and pushed the whole page 76px down, 0.085 of layout shift).
@@ -1302,13 +1305,30 @@ window.sbChat = (function () {
   function run() { var q = queue; queue = []; q.forEach(function (x) { (st === 2 ? x[0] : x[1])(); }); }
   function load() {
     if (st) return; st = 1;
-    var s = document.createElement("script"); s.src = "widget.js?v=20261205b"; s.async = true; s.setAttribute("data-store", "sellybot");
-    s.onload = function () { st = window.storeChat ? 2 : 3; run(); };
+    var s = document.createElement("script"); s.src = "widget.js?v=20261214a"; s.async = true; s.setAttribute("data-store", "sellybot");
+    s.onload = function () { st = window.storeChat ? 2 : 3; run(); if (window.sbWaFollow) setTimeout(sbWaFollow, 50); };
     s.onerror = function () { st = 3; run(); };
     document.body.appendChild(s);
   }
   return { load: load, then: function (ok, no) { if (st === 2 && window.storeChat) return ok(); if (st === 3) return no(); queue.push([ok, no]); load(); } };
 })();
+// WhatsApp above the bubble, wherever the visitor dragged it (under it when the bubble is near the top); it hides while the chat is open
+// or the bubble steps aside (the plans on a phone). Before the chat comes, the CSS spot above the bubble's own corner.
+window.sbWaFollow = function () {
+  var a = document.getElementById("waFab"), L = null, t = 0;
+  try { L = window.SellybotChat.host.shadowRoot.querySelector(".launcher"); } catch (e) {}
+  if (!a || !L) return;
+  function put() {
+    var off = L.classList.contains("hide") || L.classList.contains("away") || !L.offsetWidth;
+    a.classList.toggle("off", off); if (off) return;
+    var r = L.getBoundingClientRect(), w = a.offsetWidth, high = r.top < w + 24;
+    a.style.left = Math.round(r.left + (r.width - w) / 2) + "px"; a.style.right = "auto";
+    if (high) { a.style.top = Math.round(r.bottom + 10) + "px"; a.style.bottom = "auto"; } else { a.style.bottom = Math.round(innerHeight - r.top + 10) + "px"; a.style.top = "auto"; }
+  }
+  function soon() { clearTimeout(t); t = setTimeout(put, 120); setTimeout(put, 500); }   // a drag ends with a .4 s slide to the side
+  try { new MutationObserver(soon).observe(L, { attributes: true, attributeFilter: ["class", "style"] }); } catch (e) {}
+  addEventListener("resize", soon); setTimeout(put, 900);
+};
 if (document.readyState === "complete") setTimeout(sbChat.load, 2500); else addEventListener("load", function () { setTimeout(sbChat.load, 2500); });
 </script>
 <script>
