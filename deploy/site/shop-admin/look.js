@@ -161,7 +161,7 @@ function secEdit(i) {
 /* ---------- the templates ---------- */
 /* «شوفه بمنتجات تجريبية»: each template filled with Sellybot's sample store (ShopDemo.cs, demo.<domain>), so the look can be picked
    before the merchant has put anything in theirs; use(t, button) is how the page that opened it picks a template */
-const demoAll = t => st().demo ? `<button type="button" class="btn ghost sm" data-do="demo:${esc(t)}">${ico("eye")} شوف القوالب بمنتجات تجريبية</button>` : "";
+const demoAll = t => st().demo ? `<button type="button" class="btn ghost sm" data-do="demo:${esc(t)}">${ico("eye")} شوف القوالب ${st().clinic ? "بعيادة تجريبية" : "بمنتجات تجريبية"}</button>` : "";
 /* the templates as tiles (the user, 2026-12-04: «عايز اغير الديزاين بتاع عرض القوالب»): each picture peeks out of a mat, then the
    name, who it is for and its own line (its description up to «:», what tells «سيللي 1» from «سيللي 2»); the draft's is ringed and
    says «قالبك». A tile is the button that picks (act); the 👁️ on its corner opens it with sample products. */
@@ -172,9 +172,9 @@ async function demoPane(t, use) {
   const url = id => st().demo + "/?t=" + encodeURIComponent(id);
   const p = pane({ title: "القوالب بمنتجات تجريبية", cls: "wide pv dm", html: () => { const m = ms.find(x => x.id === cur), mine = st().draft.template === cur;
     return `<div class="sm-pv"><div class="row sm-pv-t">${SB.seg("dmT", ms.map(x => [x.id, esc(x.n[0])]), cur)}<span class="space"></span>${innerWidth >= 700 ? SB.seg("dmW", [["m", ico("phone") + " موبايل"], ["d", ico("desk") + " كمبيوتر"]], w) : ""}<a class="btn ghost sm" href="${esc(url(cur))}" target="_blank" rel="noopener">${ico("out")} صفحة لوحدها</a></div>
-      <p class="sm-hint">${esc(m.about || "")} المنتجات دي للتجربة بس: متجرك هيظهر بمنتجاتك وصورك وألوانك.</p>
+      <p class="sm-hint">${esc(m.about || "")} ${m.clinic ? "الدكاترة دول للتجربة بس: صفحتك هتظهر بدكاترتك ومواعيدك وألوانك." : "المنتجات دي للتجربة بس: متجرك هيظهر بمنتجاتك وصورك وألوانك."}</p>
       <div class="sm-pv-f ${w}"><iframe src="${esc(url(cur))}" title="${esc(m.n[0])} بمنتجات تجريبية"></iframe></div>
-      <div class="row sm-dm-f">${mine ? `<span class="sm-ok">${ico("check")} ده قالب متجرك دلوقتي</span>` : `<button type="button" class="btn" data-do="dmUse">اختار «${esc(m.n[0])}» لمتجري</button>`}<button type="button" class="btn ghost" data-do="paneClose">ارجع</button></div></div>`; },
+      <div class="row sm-dm-f">${mine ? `<span class="sm-ok">${ico("check")} ده قالب متجرك دلوقتي</span>` : `<button type="button" class="btn" data-do="dmUse">اختار «${esc(m.n[0])}» ${m.clinic ? "لعيادتي" : "لمتجري"}</button>`}<button type="button" class="btn ghost" data-do="paneClose">ارجع</button></div></div>`; },
     acts: { dmT: id => { cur = id; p.draw(); }, dmW: v => { w = v; p.el.querySelector(".sm-pv-f").className = "sm-pv-f " + v; p.el.querySelectorAll('[data-do^="dmW:"]').forEach(b => { b.classList.toggle("on", b.dataset.do === "dmW:" + v); b.setAttribute("aria-checked", b.dataset.do === "dmW:" + v); }); }, dmUse: b => { p.close(true); use(cur, b); } } });
 }
 async function tplPick(first) {

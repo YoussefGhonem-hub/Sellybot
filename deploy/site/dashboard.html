@@ -2843,7 +2843,7 @@
         </div>
       </div>
       <!-- «متجري» (SellyStore): its files are shop-admin/*.js, loaded when it opens; hidden until the admin opens it to this store (me.shop) -->
-      <button data-tab="shop" id="shopTabBtn" hidden><svg class="ni" aria-hidden="true"><use href="#ni-store"/></svg>متجري <span class="nb" id="shopNb" hidden></span></button>
+      <button data-tab="shop" id="shopTabBtn" hidden><svg class="ni" aria-hidden="true"><use href="#ni-store"/></svg><span id="shopTabTx">متجري</span> <span class="nb" id="shopNb" hidden></span></button>
       <div class="shop-side" id="shopSide" hidden></div><!-- a computer: «متجري»'s pages (shop-admin/app.js) -->
       <!-- (the user, 2026-12-13) «أدوات التتبع» on its own, outside «متجري»; the page is still shop-admin's (V.ads) -->
       <button data-tab="ads" id="adsTabBtn" hidden><svg class="ni" aria-hidden="true"><use href="#ni-target"/></svg>أدوات التتبع</button>
@@ -11265,8 +11265,8 @@
   // They download all together and run in this order (async=false): one after the other took ~0.7 s each on the live site.
   // Browsers and Cloudflare keep shop-admin/ a week (web.template.config), so a change needs a new SHOP_V. The deploy
   // (ci-deploy.ps1) also adds the files' own fingerprint to SHOP_V, so a forgotten bump can't leave anyone on old files.
-  var shopFiles = null, SHOP_V = "20261213c", shopCss = false, shopGot = 0, shopDone = [];
-  var SHOP_JS = ["app", "qr", "catalog", "sell", "desk", "look", "ship", "deliver", "team", "rew", "ship2", "card", "cat", "seasons", "abtest", "domain", "api"];
+  var shopFiles = null, SHOP_V = "20261214a", shopCss = false, shopGot = 0, shopDone = [];
+  var SHOP_JS = ["app", "qr", "catalog", "sell", "desk", "look", "ship", "deliver", "team", "rew", "ship2", "card", "cat", "seasons", "abtest", "domain", "api", "clinic"];
   function shopUrl(f) { return "shop-admin/" + f + "?v=" + SHOP_V; }
   function shopLoad() {
     return shopFiles || (shopFiles = new Promise(function (ok, no) {
@@ -11324,7 +11324,7 @@
     var allStyles = hasF("styles");   // the chat's look: the shapes the plan has
     document.querySelectorAll(".sty").forEach(function (c) { c.classList.toggle("pv-off", !allStyles && FREE_STYLES.indexOf(c.dataset.style) < 0); });
     $("socialTabBtn").hidden = !me.meta || !anyF("messenger instagram");
-    $("shopTabBtn").hidden = !me.shop; $("adsTabBtn").hidden = !me.shop; $("shopNb").hidden = !me.shop || !me.shop.n; $("shopNb").textContent = me.shop ? fmt(me.shop.n) : "";
+    $("shopTabBtn").hidden = !me.shop; $("adsTabBtn").hidden = !me.shop; $("shopTabTx").textContent = me.shop && me.shop.clinic ? "عيادتي" : "متجري";   // a clinic's page (ShopBooking.cs) never says «متجر» $("shopNb").hidden = !me.shop || !me.shop.n; $("shopNb").textContent = me.shop ? fmt(me.shop.n) : "";
     gapsBadge(me.gaps || 0);   // «❓ أسئلة المساعد ماعرفش يرد عليها» waiting (Gaps.cs)
     if (me.shop) shopWarm();
     navFit();

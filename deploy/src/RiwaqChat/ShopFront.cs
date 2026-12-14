@@ -132,10 +132,11 @@ namespace RiwaqChat
             string langs = ShopJson.Str(ShopJson.At(x.Look, "langs")); x.Lang = langs == "en" || (langs == "both" && Regex.IsMatch(req.Headers["X-Shop-Query"] ?? "", "[?&]l=en(&|$)")) ? "en" : "ar";
             if (a == "hit") { Hit(c, x, req); res.StatusCode = 204; return; }
             // «معرض»: a showroom takes no order (its page has no cart; this is for anything that still asks)
-            if ((a == "quote" || a == "order" || a == "cart" || a == "days") && ShopTemplates.Catalog(x.Look) != null)
-                throw new ShopException("catalog", x.Lang == "en" ? "This store is a showroom: ask about any piece on WhatsApp." : "المتجر ده معرض للفرجة والاستفسار: اسأل على أي قطعة على واتساب المحل.");
+            var show = ShopTemplates.Catalog(x.Look);
+            if ((a == "quote" || a == "order" || a == "cart" || a == "days") && show != null)
+                throw new ShopException("catalog", show.Clinic ? (x.Lang == "en" ? "This is a clinic: book a visit from the doctor's page." : "دي عيادة: احجز من صفحة الدكتور.") : x.Lang == "en" ? "This store is a showroom: ask about any piece on WhatsApp." : "المتجر ده معرض للفرجة والاستفسار: اسأل على أي قطعة على واتساب المحل.");
             // the sample store keeps nothing: only the cart's sum, the delivery days, the search and the preview's own account answer
-            if (x.Demo && a != "quote" && a != "days" && a != "find" && a != "me") throw new ShopException("demo", x.Lang == "en" ? "This is a sample store: nothing sent here is kept, and no order is made." : "ده متجر تجريبي: مفيش حاجة بتتسجّل هنا، ولا بيتعمل طلب.");
+            if (x.Demo && a != "quote" && a != "days" && a != "find" && a != "me" && a != "book") throw new ShopException("demo", x.Lang == "en" ? "This is a sample store: nothing sent here is kept, and no order is made." : "ده متجر تجريبي: مفيش حاجة بتتسجّل هنا، ولا بيتعمل طلب.");
             if (!Web.Allow("shop-a:" + x.Ip, 600, min)) { Web.Error(res, 429, "rate_limited", "استنى ثواني وجرّب تاني."); return; }
             if (a.Length == 0) { Web.Error(res, 404, "not_found"); return; }
             var b = Web.Body(req, a == "me" || a == "proof" || a == "pic" ? 900000 : 40000);   // a customer's picture, already small
@@ -145,6 +146,7 @@ namespace RiwaqChat
                     Web.Json(res, 200, ShopPrice.Json(ShopPrice.Quote(c, x.Data, Lines(b), ShopJson.Str(ShopJson.At(b, "cpn"), 30), ShopJson.Int(ShopJson.At(b, "gov")), ShopOrders.Mobile(ShopJson.Str(ShopJson.At(b, "phone"), 24)), x.Now, true, How(b), ShopJson.Str(ShopJson.At(b, "cq"), 60))));
                     return;
                 case "order": Order(c, x, b, res); return;
+                case "book": ShopBooking.Front(c, x, b, res); return;   // «العيادة»'s bookings (a sample clinic keeps none)
                 case "days": ShopShipDay.Front(c, x, b, res); return;
                 case "track": Track(c, x, b, res); return;
                 case "thanks":
@@ -308,7 +310,7 @@ namespace RiwaqChat
         public static void StartPreview(SqlConnection c, ShopFrontHandler.Ctx x, string token, HttpResponse res, bool frame = false, bool live = false)
         {
             string to = "/"; int q = token.IndexOf('/'); if (q > 0) { to = token.Substring(q); token = token.Substring(0, q); }
-            if (!PreviewOk(c, x.Row.StoreId, token)) { res.StatusCode = 410; Message(res, "لينك المعاينة خلص", "اطلب من صاحب المتجر لينك جديد."); return; }
+            if (!PreviewOk(c, x.Row.StoreId, token)) { res.StatusCode = 410; Message(res, "لينك المعاينة خلص", ShopBooking.IsClinic(x.Row) ? "اطلب من العيادة لينك جديد." : "اطلب من صاحب المتجر لينك جديد."); return; }
             Cookie(res, token, DateTime.UtcNow.AddHours(24));
             res.Cache.SetCacheability(HttpCacheability.NoCache);
             res.StatusCode = 302; res.AddHeader("Location", (to.StartsWith("/") && !to.StartsWith("//") && to.IndexOf('\\') < 0 ? to : "/") + (frame ? "?_pv=" + token + (live ? "&_lv=1" : "") : ""));
@@ -361,7 +363,7 @@ namespace RiwaqChat
                 if (!d.BySlug.TryGetValue(seg[1], out pr) && d.Redirects.TryGetValue("p:" + seg[1], out id) && d.ById.TryGetValue(id, out pr)) { Moved(x, res, "/p/" + pr.Slug + Query(req)); return; }
                 if (pr == null || pr.Status != "active") p.T = "404"; else { p.T = "p"; p.Prod = pr; }
             }
-            else if (seg[0] == "page" && seg.Length == 2) { var pg = d.Pages.FirstOrDefault(y => y.Slug == seg[1] && !y.Hidden); if (pg == null) p.T = "404"; else { p.T = "page"; p.Page = pg; } }
+            else if (seg[0] == "page" && seg.Length == 2) { var pg = ShopBooking.PagesFor(x.Look, d).FirstOrDefault(y => y.Slug == seg[1] && !y.Hidden); if (pg == null) p.T = "404"; else { p.T = "page"; p.Page = pg; } }
             else if (seg[0] == "thanks" && seg.Length == 2) { p.T = "thanks"; p.Token = Regex.Replace(seg[1], "[^a-f0-9]", ""); p.NoIndex = true; }
             else if (seg.Length == 1 && (seg[0] == "cart" || seg[0] == "checkout" || seg[0] == "track" || seg[0] == "search" || seg[0] == "offers" || seg[0] == "fav" || seg[0] == "compare" || seg[0] == "account" || seg[0] == "cats" || seg[0] == "review" || (seg[0] == "blog" && d.Posts.Any(y => !y.Hidden)))) { p.T = seg[0]; p.NoIndex = seg[0] != "offers" && seg[0] != "blog" && seg[0] != "cats"; }
             else if (seg[0] == "account" && seg.Length <= 3) { p.T = "account"; p.NoIndex = true; }
@@ -422,7 +424,7 @@ namespace RiwaqChat
             add("/", null); if (x.Data.Offers.Any(o => o.Running(x.Now))) add("/offers", null);
             foreach (var k in x.Data.Cats.Where(x.Data.CatShown)) add("/c/" + k.Slug, null);
             foreach (var p in x.Data.Shown) add("/p/" + p.Slug, p.UpdatedAt);
-            foreach (var p in x.Data.Pages.Where(y => !y.Hidden)) add("/page/" + p.Slug, null);
+            foreach (var p in ShopBooking.PagesFor(x.Look, x.Data).Where(y => !y.Hidden)) add("/page/" + p.Slug, null);
             if (x.Data.Posts.Any(y => !y.Hidden)) add("/blog", null); foreach (var p in x.Data.Posts.Where(y => !y.Hidden)) add("/blog/" + p.Slug, p.At);
             sb.Append("</urlset>");
             res.ContentType = "application/xml; charset=utf-8"; res.Cache.SetCacheability(HttpCacheability.Public); res.Cache.SetMaxAge(TimeSpan.FromHours(1)); res.Write(sb.ToString());
@@ -449,7 +451,7 @@ namespace RiwaqChat
                 { "returns", ShopJson.Int(ShopJson.At(set, "returnsDays"), 14) }, { "vacation", ShopPrice.Vacation(d, x.Now) ? ShopJson.Sub(set, "vacation") : null },
                 { "pixel", x.Preview ? "" : ShopJson.Str(ShopJson.At(ShopJson.Sub(set, "pixel"), "meta")) },
                 { "pixels", x.Preview ? null : new Dictionary<string, object> { { "tiktok", Px(set, "tiktok") }, { "snap", Px(set, "snap") }, { "ga", Px(set, "ga") } } },
-                { "pages", d.Pages.Where(p => !p.Hidden).Select(p => new Dictionary<string, object> { { "s", p.Slug }, { "k", p.Kind }, { "t", ShopView.Pair(p.Title, p.TitleEn) }, { "m", p.InMenu }, { "f", p.InFooter } }).ToArray() },
+                { "pages", ShopBooking.PagesFor(x.Look, d).Where(p => !p.Hidden).Select(p => new Dictionary<string, object> { { "s", p.Slug }, { "k", p.Kind }, { "t", ShopView.Pair(p.Title, p.TitleEn) }, { "m", p.InMenu }, { "f", p.InFooter } }).ToArray() },
                 { "popup", Popup(c, x) },
                 { "rw", ShopRew.Public(x.Row) }, { "card", ShopCard.FrontJson(c, x) },
                 { "capi", !x.Preview && ShopAds.On(c, x.Row) },
@@ -634,7 +636,7 @@ namespace RiwaqChat
             else if (p.T == "blog") { h.Append("<h1>").Append(en ? "Blog" : "المدونة").Append("</h1>"); foreach (var po in d.Posts.Where(y => !y.Hidden)) h.Append("<p><a href=\"").Append(pre).Append("/blog/").Append(po.Slug).Append("\">").Append(H(Pick(po.Title, po.TitleEn, lang))).Append("</a> ").Append(H(Pick(po.Short, po.ShortEn, lang))).Append("</p>"); }
             else if (p.T == "404") { h.Append("<h1>").Append(en ? "This page isn't here" : "الصفحة دي مش موجودة").Append("</h1>"); list(d.Shown.Take(8)); }
             else { h.Append("<h1>").Append(H(shopName)).Append("</h1>"); list(p.T == "offers" ? d.Shown.Where(y => { decimal? old; ShopOffer of; ShopPrice.Unit(d, y, y.Vars.FirstOrDefault(), x.Now, out old, out of); return old.HasValue; }).Take(60) : d.Shown.Take(p.T == "all" ? 100 : 24)); }
-            h.Append("<p>"); foreach (var g in d.Pages.Where(y => !y.Hidden && y.InFooter)) h.Append("<a href=\"").Append(pre).Append("/page/").Append(g.Slug).Append("\">").Append(H(Pick(g.Title, g.TitleEn, lang))).Append("</a> · "); h.Append("</p>");
+            h.Append("<p>"); foreach (var g in ShopBooking.PagesFor(x.Look, d).Where(y => !y.Hidden && y.InFooter)) h.Append("<a href=\"").Append(pre).Append("/page/").Append(g.Slug).Append("\">").Append(H(Pick(g.Title, g.TitleEn, lang))).Append("</a> · "); h.Append("</p>");
         }
 
         // ---------- a store that isn't open ----------
@@ -643,6 +645,7 @@ namespace RiwaqChat
             bool lapsed = x.Row.Status == "live";
             res.StatusCode = x.Row.Status == "live" ? 503 : 404;
             if (lapsed) res.AddHeader("Retry-After", "86400");
+            if (ShopBooking.IsClinic(x.Row)) { Message(res, lapsed ? "صفحة العيادة مقفولة مؤقتًا" : x.Row.Status == "closed" ? "صفحة العيادة مقفولة" : "صفحة العيادة لسه مافتحتش", lapsed || x.Row.Status == "closed" ? "لو ليك حجز، كلّم العيادة." : "استنّانا قريب."); return; }
             Message(res, lapsed ? "المتجر مقفول مؤقتًا" : x.Row.Status == "closed" ? "المتجر ده مقفول" : "المتجر ده لسه مافتحش", lapsed ? "المتجر هيرجع يشتغل قريب. لو ليك طلب عنده، كلّم صاحب المتجر." : x.Row.Status == "closed" ? "لو ليك طلب عنده، كلّم صاحب المتجر." : "استنّانا قريب.");
         }
 
@@ -677,7 +680,7 @@ namespace RiwaqChat
             {
                 var open = new HashSet<string>(ShopTemplates.List(c));
                 tpls = Web.Js.Serialize(ShopTemplates.Cards().Where(x => open.Contains(x.Id)).Select(x => new Dictionary<string, object> {
-                    { "id", x.Id }, { "n", x.Name[0] }, { "for", x.For ?? "" }, { "about", x.About ?? "" }, { "look", x.Look ?? new string[0] }, { "cat", x.Catalog }, { "cats", x.Cats ?? new string[0] } }).ToArray());
+                    { "id", x.Id }, { "n", x.Name[0] }, { "for", x.For ?? "" }, { "about", x.About ?? "" }, { "look", x.Look ?? new string[0] }, { "cat", x.Catalog && !x.Clinic }, { "clinic", x.Clinic }, { "cats", x.Cats ?? new string[0] } }).ToArray());
                 demo = ShopDemo.Url(c) ?? "";
             }
             if (f == null || demo.Length == 0) { Message(res, "\u0642\u0648\u0627\u0644\u0628 SellyStore", "\u0627\u0644\u0642\u0648\u0627\u0644\u0628 \u0647\u062A\u0638\u0647\u0631 \u0647\u0646\u0627 \u0642\u0631\u064A\u0628."); return; }

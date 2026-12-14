@@ -86,7 +86,7 @@ document.getElementById("g").innerHTML=T.map(function(t){
 }).join("");
 /* Tabs by kind of shop: the keys are each template's meta.json "cats" (ShopTemplates.Card.Cats); a tab shows only when an open template is in it.
    ?c=food opens on that tab, so a link for one kind of shop can be sent. */
-var CATS=[["any","لأي متجر"],["fashion","لبس وإكسسوارات"],["food","أكل ومشروبات"],["home","بيت وديكور"],["beauty","جمال وعناية"],["tech","إلكترونيات"],["kids","أطفال وحيوانات أليفة"],["gifts","هدايا وشغل يدوي"],["agri","زراعة ونباتات"],["learn","كورسات"],["b2b","جملة"],["travel","رحلات وإيفنتات"]];
+var CATS=[["any","لأي متجر"],["fashion","لبس وإكسسوارات"],["food","أكل ومشروبات"],["home","بيت وديكور"],["beauty","جمال وعناية"],["clinic","العيادات"],["tech","إلكترونيات"],["kids","أطفال وحيوانات أليفة"],["gifts","هدايا وشغل يدوي"],["agri","زراعة ونباتات"],["learn","كورسات"],["b2b","جملة"],["travel","رحلات وإيفنتات"]];
 var has=function(t,k){return (t.cats||[]).indexOf(k)>=0};
 var tabs=[["","الكل",T.length]].concat(CATS.map(function(c){return [c[0],c[1],T.filter(function(t){return has(t,c[0])}).length]}).filter(function(c){return c[2]>0}));
 var tl=document.getElementById("tl"),items=document.querySelectorAll("#g .c");
@@ -100,6 +100,7 @@ if(tabs.length>2){
     items.forEach(function(li){li.hidden=!!k&&(" "+li.dataset.c+" ").indexOf(" "+k+" ")<0});
     document.getElementById("g").setAttribute("aria-labelledby",b.id);
     if(b.scrollIntoView)b.scrollIntoView({block:"nearest",inline:"nearest"});
+    say2(k==="clinic");
     return k;
   };
   bs.forEach(function(b){b.onclick=function(){
@@ -114,6 +115,14 @@ if(tabs.length>2){
   };
   var q="";try{q=new URLSearchParams(location.search).get("c")||""}catch(e){}
   pick(q);
+}
+function say2(cl){
+  var q=function(s){return document.querySelector(s)},set=function(el,v){if(!el)return;if(el.dataset.all==null)el.dataset.all=el.textContent;el.textContent=cl?v:el.dataset.all};
+  set(q("main h1"),"اختار شكل صفحة عيادتك");
+  set(q("main h1 + p"),"دوس على القالب تشوفه شغال بعيادة تجريبية. بعد ما تختار، دكاترتك ومواعيدهم وأسعارهم بتتحط فيه بنفس الشكل.");
+  set(q(".end p"),"عجبك الشكل؟ جهّز صفحة عيادتك ببلاش، وادفع لما تبقى جاهز تفتحها.");
+  set(q(".end .b"),"عايز صفحة لعيادتي");
+  document.title=cl?"قوالب SellyStore للعيادات: صفحة حجز لعيادتك":"قوالب SellyStore: اختار شكل متجرك";
 }
 var toast=document.getElementById("toast"),tt;
 function say(m){toast.textContent=m;toast.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){toast.classList.remove("on")},2200)}

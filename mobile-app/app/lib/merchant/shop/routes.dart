@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import '../../ui/nav.dart';
 import 'ads.dart';
 import 'blog.dart';
+import 'clinic.dart';
 import 'domain.dart';
 import 'home.dart';
 import 'info.dart';
@@ -28,6 +29,7 @@ import 'templates.dart';
 /// this folder's screens on top of the bar (mTop from ../../ui/nav.dart)
 final shopRoutes = <RouteBase>[
   mTop('/m/shop-home', (s) => const ShopHomeScreen()),
+  mTop('/m/shop/bookings', bookingsRoute),   // «الحجوزات» of a clinic (ShopBooking.cs: its events open here)
   mTop('/m/shop-templates', (s) => TemplatesScreen(first: qp(s, 'first') == '1')),
   mTop('/m/shop-demo', (s) => DemoScreen(t: qp(s, 't'))),
   mTop('/m/shop-look', (s) => LookScreen(group: qp(s, 'g'))),

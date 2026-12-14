@@ -15,6 +15,7 @@ import '../../core/sales.dart';
 import '../../ui/files.dart';
 import '../../ui/kit.dart';
 import '../../ui/web_screen.dart';
+import 'clinic.dart';
 import 'common.dart';
 
 class ShopHomeScreen extends StatefulWidget {
@@ -34,6 +35,14 @@ class _ShopHomeScreenState extends State<ShopHomeScreen> {
   }
 
   Future<void> _extras() async {
+    // a clinic needs no «بتبيع إيه؟» (app.js SB.open): its kind is set by itself
+    final st0 = ShopState.I.value;
+    if (st0.b('clinic') && st0.s('biz').isEmpty) {
+      try {
+        await shopPost('info', {'biz': 'other'});
+        await ShopState.I.load();
+      } catch (_) {}
+    }
     try {
       final h = await shopGet('home');
       if (mounted) setState(() => home = h);
@@ -71,11 +80,11 @@ class _ShopHomeScreenState extends State<ShopHomeScreen> {
   Widget build(BuildContext context) => ValueListenableBuilder<Json>(
         valueListenable: ShopState.I,
         builder: (context, st, _) => SbPage(
-          title: st.isEmpty || st.s('biz').isEmpty ? 'متجري' : st.s('name'),
+          title: st.b('clinic') ? (st.s('name').isEmpty ? 'عيادتي' : st.s('name')) : st.isEmpty || st.s('biz').isEmpty ? 'متجري' : st.s('name'),
           actions: [if (st.isNotEmpty && st.s('biz').isNotEmpty) IconButton(tooltip: 'معاينة خاصة', icon: const Icon(Icons.visibility_outlined), onPressed: () => previewSheet(context))],
           body: StateView(
             fresh: true,
-            builder: (context, st) => st.s('biz').isEmpty
+            builder: (context, st) => st.s('biz').isEmpty && !st.b('clinic')
                 ? _Wizard(onDone: started)
                 : RefreshIndicator(onRefresh: refresh, child: Items(_items(context, st))),
           ),
@@ -87,6 +96,15 @@ class _ShopHomeScreenState extends State<ShopHomeScreen> {
     final must = steps.where((x) => x.b('must') && !x.b('done')).toList();
     final status = st.s('status');
     final w = st.m('waiting'), c = st.m('counts'), wt = home?.m('waits') ?? const <String, dynamic>{};
+    if (st.b('clinic')) {
+      return [
+        _Head(st: st, onGo: go),
+        for (final n in _notes(context, st)) clinicCard(n)!,
+        ?clinicCard(rentCard(context, st, go)),
+        if (status != 'live' || must.isNotEmpty) _Steps(st: st, onStep: (x) => goStep(context, x, go)),
+        ClinicHome(st: st, onGo: go),
+      ];
+    }
     return [
       _Head(st: st, onGo: go),
       ..._notes(context, st),
@@ -505,8 +523,13 @@ void goStep(BuildContext context, Json x, Future<void> Function(String) onGo) {
     rentGo(context, onGo);
     return;
   }
+  if (tab == 'doctors' || tab == 'bookset' || (tab == 'info' && ShopState.I.value.b('clinic'))) {
+    openWeb(context, 'dashboard.html#shop/$tab', tab == 'doctors' ? 'الدكاترة' : tab == 'info' ? 'بيانات العيادة' : 'إعدادات الحجز');
+    return;
+  }
   final path = switch (tab) {
     'wa' => '/m/wa',
+    'book' => '/m/shop/bookings',
     'look' => k == 'biz' ? '/m/shop-templates' : '/m/shop-look?g=$k',
     'cats' => '/m/categories',
     'products' => '/m/products/0',
@@ -598,13 +621,13 @@ class _Steps extends StatelessWidget {
     final steps = st.ls('steps');
     final done = steps.where((x) => x.b('done')).length;
     final must = steps.where((x) => x.b('must') && !x.b('done')).length;
-    final fill = st.s('status') != 'live' && steps.any((x) => !x.b('done') && const ['logo', 'contact', 'social', 'ship', 'legal'].contains(x.s('k')));
+    final fill = !st.b('clinic') && st.s('status') != 'live' && steps.any((x) => !x.b('done') && const ['logo', 'contact', 'social', 'ship', 'legal'].contains(x.s('k')));
     final selly = st.s('status') != 'live' && st.s('selly').isNotEmpty && steps.any((x) => !x.b('done'));
     final s = Sb.of(context);
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          const Expanded(child: Text('خطوات تجهيز المتجر', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700))),
+          Expanded(child: Text(st.b('clinic') ? 'خطوات تجهيز العيادة' : 'خطوات تجهيز المتجر', style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700))),
           Text('${fmt(done)} من ${fmt(steps.length)}', style: const TextStyle(fontWeight: FontWeight.w700)),
         ]),
         const SizedBox(height: 8),

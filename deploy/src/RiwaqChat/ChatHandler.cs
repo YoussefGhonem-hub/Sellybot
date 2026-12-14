@@ -38,6 +38,7 @@ namespace RiwaqChat
         public static string CareNote(StoreInfo s, List<ExtraTool> extra, bool web = false)
         {
             if (s == null || s.Slug == SiteBot.Slug) return "";
+            if (ShopBooking.IsClinicStore(s.Id)) return ShopBooking.CareNote(extra != null && extra.Any(x => x.Def.Name == Handoff.ToolName), web);   // no orders, couriers or returns
             bool ho = extra != null && extra.Any(x => x.Def.Name == Handoff.ToolName);
             bool late = extra != null && extra.Any(x => x.Def.Name == OrderDelay.ToolName);
             string tell = ho ? "بلّغ فريق المتجر بأداة " + Handoff.ToolName + (web ? " (بعد ما تاخد رقم موبايله)" : "") + " وقول للزبون إنهم هيتابعوا معاه" + (web ? "" : " هنا")
@@ -181,12 +182,12 @@ namespace RiwaqChat
                 // handoff to the owner from the site chat (the assistant asks for the customer's number first)
                 List<ExtraTool> extra = null;
                 if (store != null && Handoff.On(conn, store)) extra = new List<ExtraTool> { Handoff.Tool(store, "web", chatSid ?? "ip:" + Web.Ip(req)) };
-                if (store != null && store.Slug != SiteBot.Slug) { if (extra == null) extra = new List<ExtraTool>(); extra.Add(OrderDelay.Tool(store, "web", chatSid ?? "ip:" + Web.Ip(req))); }   // «الأوردر اتأخر ليه؟»: the store is told at once
+                if (store != null && store.Slug != SiteBot.Slug && !ShopBooking.IsClinicStore(store.Id)) { if (extra == null) extra = new List<ExtraTool>(); extra.Add(OrderDelay.Tool(store, "web", chatSid ?? "ip:" + Web.Ip(req))); }   // «الأوردر اتأخر ليه؟»: the store is told at once
                 if (shop != null) { if (extra == null) extra = new List<ExtraTool>(); extra.AddRange(ShopBot.Tools(store.Id, null, Web.Ip(req), shopCtx != null && shopCtx.Preview, chatSid)); }
                 // Sellybot's own chat: forms the visitor fills inside the chat (sign up, log in, subscribe...) and their own account
                 var siteBot = SiteBotActions.For(conn, ctx, store);
                 if (siteBot != null) { if (extra == null) extra = new List<ExtraTool>(); extra.AddRange(siteBot.Tools); }
-                if (extra != null) sysBlocks.Add(new TextBlockParam { Text = "المحادثة دي على موقع المتجر." + string.Concat(extra.Select(x => x.Prompt)) + CareNote(store, extra, true) });
+                if (extra != null) sysBlocks.Add(new TextBlockParam { Text = "المحادثة دي على موقع " + (ShopBooking.IsClinicStore(store.Id) ? "العيادة." : "المتجر.") + string.Concat(extra.Select(x => x.Prompt)) + CareNote(store, extra, true) });
                 Earlier(conn, store, messages, sysBlocks);
                 Cache(sysBlocks);
                 var parameters = new MessageCreateParams

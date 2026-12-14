@@ -104,7 +104,7 @@ W.SEA = {
     if (!on()) return ""; const s = cur(), sp = SEAS[s.k], _ = W._, esc = W.esc;
     const of = s.offer && (W.OFFERS || []).some(o => o.i === s.offer) ? `<a href="${W.url("list", "sale")}" data-a="go:list:sale">${_("شوف العروض", "See the offers")}</a>` : "";
     const own = t ? (a && a.link ? `<i><a ${W.link(a.link)}>${esc(t)}</a></i>` : `<i>${esc(t)}</i>`) : "";
-    const pv = B.preview && day() < s.from ? `<span class="sea-pv">${_("(معاينة: الزباين هيشوفوه من " + fmtD(s.from) + ")", "(Preview: customers see it from " + fmtD(s.from) + ")")}</span>` : "";
+    const pv = B.preview && day() < s.from ? `<span class="sea-pv">${_("(معاينة: " + (window.CATL && window.CATL.clinic ? "المرضى" : "الزباين") + " هيشوفوه من " + fmtD(s.from) + ")", "(Preview: customers see it from " + fmtD(s.from) + ")")}</span>` : "";
     return `<div class="annb seab" data-sea="${s.k}">${art(sp.d[0])}${art(sp.d[1], 1)}<span class="sea-t"><b>${esc(_(sp.g))}</b>${of}${own}${pv}</span>${art(sp.d[1], 1)}${art(sp.d[0])}</div>`;
   },
   /* the products of the owner's offer, while it runs */

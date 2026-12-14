@@ -14,6 +14,7 @@
   var qs = new URLSearchParams(location.search);
   var HELP = me.getAttribute("data-help-chat") === "1";   // سيلّي inside the dashboard (mountHelpChat): owners, not visitors
   var MODE = me.getAttribute("data-mode") || "bubble";            // "bubble" = floating button on a website, "page" = full chat page
+  var PLACE = me.getAttribute("data-clinic") === "1" ? "العيادة" : "المتجر";   // a clinic's page (core.js) never says «متجر»
   if (MODE === "page" && !me.getAttribute("data-store") && !qs.get("store")) return;   // the bare site address isn't a chat link (index.html sends it on)
   var STORE = (me.getAttribute("data-store") || qs.get("store") || "riwaq").toLowerCase().replace(/[^a-z0-9-]/g, "");
   if (!ART_ONLY) { var LOADED = window.__storeChatLoaded = (typeof window.__storeChatLoaded === "object" && window.__storeChatLoaded) || {}; if (LOADED[STORE]) return; LOADED[STORE] = true; }
@@ -1319,12 +1320,12 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
       if (act && act.form) setTimeout(function () { startFlow(act); }, 250);
     } catch (err) {
       bot.row.remove(); history.pop(); talk(null, false);
-      var n = cfg.botName || "المساعد", msg = "حصلت مشكلة صغيرة 😕 جرّب تاني بعد شوية، أو كلّم المتجر مباشرة.";
+      var n = cfg.botName || "المساعد", msg = "حصلت مشكلة صغيرة 😕 جرّب تاني بعد شوية، أو كلّم " + PLACE + " مباشرة.";
       if (err && err.status === 429) msg = "استنى دقيقة كده 😅 بعتّ رسايل كتير ورا بعض.";
-      else if (err && err.status === 402) msg = n + " واخد استراحة الشهر ده 😴 كلّم المتجر مباشرة وهيردّوا عليك.";
-      else if (err && err.status === 403) msg = n + " مش متاح دلوقتي، كلّم المتجر مباشرة.";
-      else if (err && err.status === 404) msg = "المتجر ده مش موجود.";
-      else if (err && (err.status === 502 || err.status === 503)) msg = n + " نايم دلوقتي 😴 جرّب كمان شوية، أو كلّم المتجر مباشرة.";
+      else if (err && err.status === 402) msg = n + " واخد استراحة الشهر ده 😴 كلّم " + PLACE + " مباشرة وهيردّوا عليك.";
+      else if (err && err.status === 403) msg = n + " مش متاح دلوقتي، كلّم " + PLACE + " مباشرة.";
+      else if (err && err.status === 404) msg = PLACE === "العيادة" ? "العيادة دي مش موجودة." : "المتجر ده مش موجود.";
+      else if (err && (err.status === 502 || err.status === 503)) msg = n + " نايم دلوقتي 😴 جرّب كمان شوية، أو كلّم " + PLACE + " مباشرة.";
       addErr(msg); setStatus("bad", "فيه مشكلة");
     } finally { busy = false; $(".send").disabled = false; if (MODE === "page" || opened) $(".q").focus(); }
   }
@@ -1332,7 +1333,7 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
   async function welcome() {
     var bot = addBot(), tw = typer(bot.bubble, function () { talk(bot, true); });
     await Promise.all([ready, new Promise(function (r) { setTimeout(r, 650); })]);
-    if (storeMissing) { bot.row.remove(); addErr("المتجر ده مش موجود. اتأكد من اللينك."); return; }
+    if (storeMissing) { bot.row.remove(); addErr((PLACE === "العيادة" ? "العيادة دي مش موجودة" : "المتجر ده مش موجود") + ". اتأكد من اللينك."); return; }
     var text = cfg.welcome || ("أهلاً بيك" + (cfg.name ? " في **" + cfg.name + "**" : "") + "! 👋\n" + (cfg.botName ? "أنا **" + cfg.botName + "**، " : "") + "عندك أي سؤال؟ اسألني وأنا أساعدك على طول.");
     tw.push(text); tw.end(); await tw.finished; finishBot(bot);
   }

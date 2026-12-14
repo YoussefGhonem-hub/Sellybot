@@ -41,7 +41,7 @@ namespace RiwaqChat
                 props["phone"] = JsonSerializer.SerializeToElement(new { type = "string", description = "رقم موبايل الزبون (واتساب) زي ما كتبه، عشان صاحب المتجر يكلّمه." });
                 required.Add("phone");
             }
-            return new ChatHandler.ExtraTool
+            var tool = new ChatHandler.ExtraTool
             {
                 Def = new Tool
                 {
@@ -53,6 +53,18 @@ namespace RiwaqChat
                 Prompt = "\n- لو الزبون طلب يكلّم حد من المتجر، أو عنده شكوى أو زعلان، أو عايز حاجة مهمة مش في بيانات المتجر (طلب جملة، مشكلة في أوردر، استرجاع أو استبدال): " +
                          (web ? "اطلب رقم موبايله (واتساب) لو ماقالوش، وبعدين " : "") + "استخدم أداة " + ToolName + " عشان صاحب المتجر يكلّمه بنفسه. ماتوعدش بحاجة مش في إيدك.",
             };
+            if (ShopBooking.IsClinicStore(s.Id))   // «العيادة»: a patient, not a customer with an order
+            {
+                props["reason"] = JsonSerializer.SerializeToElement(new { type = "string", description = "السبب في كلمتين، مثلًا: عايز يكلّم حد، شكوى، سؤال محتاج الدكتور، مشكلة في حجز." });
+                tool.Def = new Tool
+                {
+                    Name = ToolName, Description = "ينبّه العيادة على الواتساب إن المريض ده محتاج حد يكلّمه، ومعاه السبب وملخص كلامه" + (web ? " ورقمه" : "") + ".",
+                    InputSchema = new InputSchema { Properties = props, Required = required },
+                };
+                tool.Prompt = "\n- لو المريض طلب يكلّم حد من العيادة، أو عنده شكوى، أو سأل سؤال محتاج الدكتور أو مش موجود في بيانات العيادة: " +
+                    (web ? "اطلب رقم موبايله (واتساب) لو ماقالوش، وبعدين " : "") + "استخدم أداة " + ToolName + " عشان العيادة تكلّمه. ماتوعدش بميعاد ولا بحاجة مش في إيدك.";
+            }
+            return tool;
         }
 
         static async Task<string> Alert(int storeId, string channel, string chatKey, string reason, string summary, string phoneArg, int line)
@@ -87,7 +99,11 @@ namespace RiwaqChat
                         if (lines.Count > 1 && at >= 0) wroteTo = lines[at].Label(at);
                     }
                     // to the team in turn (employees' numbers), or the owner's own number when there's no team
-                    var sent = await Team.Send(c, s, Message(channel, reason, summary, phone, wroteTo), "sb-hand-" + id);
+                    bool clinic = ShopBooking.IsClinicStore(s.Id);
+                    var text = Message(channel, reason, summary, phone, wroteTo); if (clinic) text = ShopBooking.Words(text);
+                    var sent = await Team.Send(c, s, text, "sb-hand-" + id);
+                    // a clinic whose own WhatsApp isn't linked (or is down) still hears it: from Sellybot's number
+                    if (clinic && sent.Error != null && !string.IsNullOrEmpty(s.OwnerPhone) && await ShopBooking.TellClinic(c, s, s.OwnerPhone, text, "sb-hand-sb-" + id) == null) sent.Error = null;
                     string status, note = sent.Error;
                     if (sent.Name == null && string.IsNullOrEmpty(s.OwnerPhone)) { status = "noalert"; note = "مفيش رقم ليك في الإعدادات، فالتنبيه ماوصلكش على الواتساب"; }
                     else status = sent.Error == null ? "sent" : "failed";

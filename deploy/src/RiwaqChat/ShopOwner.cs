@@ -100,6 +100,7 @@ namespace RiwaqChat
                 case "offer-result": Web.Json(res, 200, ShopPromo.Result(c, sh, id, req.QueryString["kind"])); return;
                 case "versions": Web.Json(res, 200, Versions(c, sh)); return;
                 case "bot": Web.Json(res, 200, ShopBot.Knows(c, s, sh)); return;
+                case "book": ShopBooking.OwnerGet(c, s, sh, req, res); return;   // «العيادة»: bookings, doctors, settings
                 case "export": ShopExcel.Export(c, sh, req, res); return;
                 case "geo": Web.Json(res, 200, ShopGeo.Json()); return;
                 default: if (!ShopDesk.Get(c, s, sh, a, id, req, res)) Web.Error(res, 404, "not_found"); return;
@@ -121,18 +122,26 @@ namespace RiwaqChat
                 { "draft", ShopLook.NoVideo(sh.Look(true)) }, { "settings", sh.Settings }, { "templates", ShopTemplates.List(c) }, { "demo", ShopDemo.Url(c) }, { "bizzes", ShopLook.Bizzes },
                 { "cats", d.Cats.Select(k => CatJson(k)).ToArray() }, { "pages", d.Pages.Select(PageJson).ToArray() }, { "zones", d.Zones.Values.Select(z => new Dictionary<string, object> { { "g", z.Gov }, { "f", z.Fee.HasValue ? (object)z.Fee.Value : null }, { "d", z.Days ?? "" }, { "m", z.MinSub.HasValue ? (object)z.MinSub.Value : null }, { "off", z.Off } }).ToArray() },
                 { "counts", new Dictionary<string, object> { { "products", d.Products.Count }, { "shown", d.Shown.Count() }, { "out", d.Products.Count(p => p.Status == "active" && !p.Available) }, { "orders", orders }, { "newOrders", newOrders }, { "offers", d.Offers.Count(o => o.Running(DateTime.UtcNow)) } } },
-                { "waiting", ShopDesk.Waiting(c, sh.StoreId) }, { "carriers", Carriers.StateJson(c, s) }, { "cat", ShopGoods.StateJson(c, s, sh) }, { "plans", new Dictionary<string, object> { { "carts", PlanGate.Allows(c, s, Carts.Feature) }, { "restock", PlanGate.Allows(c, s, Restock.Feature) } } },
+                { "waiting", WaitingFor(c, s, sh) }, { "carriers", Carriers.StateJson(c, s) }, { "cat", ShopGoods.StateJson(c, s, sh) }, { "plans", new Dictionary<string, object> { { "carts", PlanGate.Allows(c, s, Carts.Feature) }, { "restock", PlanGate.Allows(c, s, Restock.Feature) } } },
                 { "noEn", ShopTranslate.Missing(d) }, { "leads", Scalar(c, "SELECT COUNT(*) FROM dbo.ShopLeads WHERE StoreId=@s", "@s", sh.StoreId) },
                 { "limits", new Dictionary<string, object> { { "mb", Scalar(c, "SELECT ISNULL(SUM(CAST(Bytes AS BIGINT)),0)/1048576 FROM dbo.ShopImages WHERE StoreId=@s", "@s", sh.StoreId) }, { "maxMb", ShopImages.MaxFor(d.Products.Count) / 1048576 }, { "products", Shops.MaxProducts }, { "images", Shops.MaxImages }, { "cats", Shops.MaxCategories }, { "variants", Shops.MaxVariants } } },
-                { "steps", Steps(c, s, sh, d) }, { "selly", SiteBot.WaLine(c) }, { "botCan", !Billing.Locked(c, s) && !Billing.LimitReached(c, s) },   // false: the store's chat answers «مش متاح» (no plan running, or its messages used up)
+                { "steps", Steps(c, s, sh, d) }, { "clinic", ShopBooking.IsClinic(sh) }, { "selly", SiteBot.WaLine(c) }, { "botCan", !Billing.Locked(c, s) && !Billing.LimitReached(c, s) },   // false: the store's chat answers «مش متاح» (no plan running, or its messages used up)
                 { "botLock", BotLock(c, s) },   // why the bubble is hidden by itself (ShopFront chat.on): "trial" ended, "plan" not renewed, "none" never started; "" = not locked
                  { "wa", new Dictionary<string, object> { { "linked", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) }, { "service", WaAccount.HasService(s) }, { "confirm", ShopHooks.ConfirmOn(c, s) } } }
             };
         }
 
+        static Dictionary<string, object> WaitingFor(SqlConnection c, StoreInfo s, Shop sh)
+        {
+            var w = ShopDesk.Waiting(c, sh.StoreId);
+            if (ShopBooking.IsClinic(sh)) w["book"] = ShopBooking.Waiting(c, s.Id);
+            return w;
+        }
+
         // «خطوات تجهيز المتجر»: what is left until it can be sent for review. must = the store can't be sent without it.
         public static List<Dictionary<string, object>> Steps(SqlConnection c, StoreInfo s, Shop sh, ShopData d)
         {
+            if (ShopBooking.IsClinic(sh)) return ShopBooking.Steps(c, s, sh, d);
             var look = sh.Look(true); var set = sh.Settings; var contact = ShopJson.Sub(set, "contact"); var legal = ShopJson.Sub(set, "legal");
             var l = new List<Dictionary<string, object>>(); bool show = ShopTemplates.Catalog(look) != null;   // «معرض»: nothing is sold, so no shipping or returns to check
             Action<string, string, bool, bool, string> add = (k, t, done, must, tab) => l.Add(new Dictionary<string, object> { { "k", k }, { "t", t }, { "done", done }, { "must", must }, { "tab", tab } });
@@ -227,6 +236,12 @@ namespace RiwaqChat
                 { "vars", p.Vars.Select(v => new Dictionary<string, object> { { "id", v.Id }, { "o", v.Vals }, { "price", v.Price.HasValue ? (object)v.Price.Value : null }, { "old", v.OldPrice.HasValue ? (object)v.OldPrice.Value : null }, { "cost", v.Cost.HasValue ? (object)v.Cost.Value : null }, { "stock", v.Stock }, { "sku", v.Sku ?? "" }, { "image", v.Image ?? "" }, { "active", v.Active } }).ToArray() },
                 { "images", Images(c, sh.StoreId, p.Id) }, { "ask", ShopJson.Arr(p.AskJson) }, { "goes", ShopView.GoesIds(p) }, { "rating", p.Rating }, { "reviews", p.Reviews }
             };
+        }
+        public static Dictionary<string, object> ProductForSave(SqlConnection c, Shop sh, int id)
+        {
+            var p = Product(c, sh, id); if (p == null) return new Dictionary<string, object>();
+            p["images"] = ShopCache.Get(c, sh).ById[id].Pics.Select(x => (object)x.Path).ToArray();
+            return p;
         }
         static object[] Images(SqlConnection c, int storeId, int productId)
         {
@@ -422,6 +437,7 @@ namespace RiwaqChat
                 case "coupon-del": Exec(c, null, "DELETE FROM dbo.ShopCoupons WHERE StoreId=@s AND Id=@i", "@s", s.Id, "@i", id); Shops.Bump(c, s.Id); Ok(res, "offers", ShopPromo.List(c, sh)); return null;
                 case "ad-copy": return ShopPromo.AdCopy(c, s, sh, b, res);
                 case "bot-test": return ShopBot.Test(c, s, sh, res);
+                case "book": ShopBooking.OwnerPost(c, s, sh, b, res); return null;
                 case "translate": return ShopTranslate.Run(c, s, sh, b, res);
                 case "fill": return ShopFill.Fill(c, s, sh, b, res);       // «جهّزلي متجري من حسابي»: suggestions only
                 case "cats-ai": return ShopFill.Cats(c, s, sh, b, res);    // «رتّب منتجاتك في أقسام»: suggestions only
@@ -521,8 +537,9 @@ namespace RiwaqChat
         // the first publish: the admin looks at the store before customers do
         static void Submit(SqlConnection c, StoreInfo s, Shop sh, HttpResponse res)
         {
-            if (sh.Status == "live") throw new ShopException("live", "متجرك شغال بالفعل. دوس «انشر» عشان التعديلات تنزل.");
-            if (sh.Status == "closed") throw new ShopException("closed", "متجرك مقفول من الإدارة: " + (sh.CloseNote ?? "") + " كلّمنا الأول.");
+            bool clinic = ShopBooking.IsClinic(sh);
+            if (sh.Status == "live") throw new ShopException("live", (clinic ? "صفحة العيادة شغالة بالفعل." : "متجرك شغال بالفعل.") + " دوس «انشر» عشان التعديلات تنزل.");
+            if (sh.Status == "closed") throw new ShopException("closed", (clinic ? "صفحة العيادة مقفولة من الإدارة: " : "متجرك مقفول من الإدارة: ") + (sh.CloseNote ?? "") + " كلّمنا الأول.");
             var left = Steps(c, s, sh, ShopCache.Get(c, sh)).Where(x => (bool)x["must"] && !(bool)x["done"]).Select(x => (string)x["t"]).ToList();
             if (left.Count > 0) throw new ShopException("steps", "فاضل قبل النشر: " + string.Join("، ", left) + ".");
             Exec(c, null, "UPDATE dbo.Shops SET Status='review', SubmittedAt=SYSUTCDATETIME(), ReviewNote=NULL WHERE StoreId=@s", "@s", s.Id);
@@ -766,7 +783,7 @@ namespace RiwaqChat
                 var paths = new List<string>(); using (var cmd = Db.Cmd(c, "SELECT Path FROM dbo.ShopImages WHERE StoreId=@s AND ProductId=@p", "@s", sh.StoreId, "@p", id)) using (var r = cmd.ExecuteReader()) while (r.Read()) paths.Add((string)r[0]);
                 // pictures an old order shows stay
                 paths = paths.Where(p => Scalar(c, "SELECT COUNT(*) FROM dbo.ShopOrderItems WHERE StoreId=@s AND Image=@p", "@s", sh.StoreId, "@p", p) == 0).ToList();
-                Exec(c, null, "DELETE FROM dbo.ShopVariants WHERE StoreId=@s AND ProductId=@p; DELETE FROM dbo.ShopProductCategories WHERE StoreId=@s AND ProductId=@p; DELETE FROM dbo.ShopRedirects WHERE StoreId=@s AND Kind='p' AND TargetId=@p; UPDATE dbo.ShopImages SET ProductId=NULL WHERE StoreId=@s AND ProductId=@p; DELETE FROM dbo.ShopProducts WHERE StoreId=@s AND Id=@p", "@s", sh.StoreId, "@p", id);
+                Exec(c, null, "DELETE FROM dbo.ShopBookSched WHERE StoreId=@s AND ProductId=@p; DELETE FROM dbo.ShopVariants WHERE StoreId=@s AND ProductId=@p; DELETE FROM dbo.ShopProductCategories WHERE StoreId=@s AND ProductId=@p; DELETE FROM dbo.ShopRedirects WHERE StoreId=@s AND Kind='p' AND TargetId=@p; UPDATE dbo.ShopImages SET ProductId=NULL WHERE StoreId=@s AND ProductId=@p; DELETE FROM dbo.ShopProducts WHERE StoreId=@s AND Id=@p", "@s", sh.StoreId, "@p", id);
                 ShopImages.Delete(c, sh.StoreId, paths);
             }
             Shops.Bump(c, sh.StoreId);
@@ -888,7 +905,7 @@ namespace RiwaqChat
     // A new template is only its files: nothing here names them.
     public static class ShopTemplates
     {
-        public class Card { public string Id; public string[] Name; public string For; public int Sort; public bool Hold; public bool Catalog; public string Demo; public string About; public string[] Look; public string[] Cats; }   // Cats: the tabs of the «القوالب» page, meta "cats": ["food"] (keys named in site/shop/templates.html)   // About + Look: the «القوالب» page (sellystore.online/templates)   // Hold: waits until the admin ticks it · Catalog: a showroom («معرض»), meta "catalog": true · Demo: its own sample store (ShopDemo's kits), meta "demo": "food"
+        public class Card { public string Id; public string[] Name; public string For; public int Sort; public bool Hold; public bool Catalog; public bool Clinic; public string Demo; public string About; public string[] Look; public string[] Cats; }   // Cats: the tabs of the «القوالب» page, meta "cats": ["food"] (keys named in site/shop/templates.html)   // About + Look: the «القوالب» page (sellystore.online/templates)   // Hold: waits until the admin ticks it · Catalog: a showroom («معرض»), meta "catalog": true · Demo: its own sample store (ShopDemo's kits), meta "demo": "food"
         static Card[] cards; static DateTime until;
         public static Card[] Cards()
         {
@@ -902,7 +919,7 @@ namespace RiwaqChat
                     {
                         var id = System.IO.Path.GetFileNameWithoutExtension(f); if (!Regex.IsMatch(id, "^[a-z]{3,16}$") || !System.IO.File.Exists(System.IO.Path.ChangeExtension(f, ".css"))) continue;
                         var meta = System.IO.Path.Combine(dir, id + ".meta.json"); var m = System.IO.File.Exists(meta) ? ShopJson.Obj(System.IO.File.ReadAllText(meta, System.Text.Encoding.UTF8)) : new Dictionary<string, object>(); var n = ShopJson.List(ShopJson.At(m, "n"));
-                        l.Add(new Card { Id = id, Name = new[] { n.Count > 0 ? ShopJson.Str(n[0], 40) : id, n.Count > 1 ? ShopJson.Str(n[1], 40) : id }, For = ShopJson.Str(ShopJson.At(m, "for"), 200), Sort = ShopJson.Int(ShopJson.At(m, "sort"), 100), Hold = ShopJson.Bool(ShopJson.At(m, "hold")), Catalog = ShopJson.Bool(ShopJson.At(m, "catalog")), Demo = ShopJson.Str(ShopJson.At(m, "demo"), 16),
+                        l.Add(new Card { Id = id, Name = new[] { n.Count > 0 ? ShopJson.Str(n[0], 40) : id, n.Count > 1 ? ShopJson.Str(n[1], 40) : id }, For = ShopJson.Str(ShopJson.At(m, "for"), 200), Sort = ShopJson.Int(ShopJson.At(m, "sort"), 100), Hold = ShopJson.Bool(ShopJson.At(m, "hold")), Catalog = ShopJson.Bool(ShopJson.At(m, "catalog")), Clinic = ShopJson.Bool(ShopJson.At(m, "clinic")), Demo = ShopJson.Str(ShopJson.At(m, "demo"), 16),
                             About = ShopJson.Str(ShopJson.At(m, "about"), 300), Look = ShopJson.List(ShopJson.At(m, "look")).Select(x => ShopJson.Str(x, 9)).Where(x => x != null && Regex.IsMatch(x, "^#[0-9a-fA-F]{6}$")).Take(4).ToArray(),
                             Cats = ShopJson.List(ShopJson.At(m, "cats")).Select(x => ShopJson.Str(x, 16)).Where(x => x != null && Regex.IsMatch(x, "^[a-z0-9]+$")).Take(4).ToArray() });
                     }
@@ -922,14 +939,15 @@ namespace RiwaqChat
         // A showroom template («معرض», 2026-12-02: «حد بتاع أثاث يعرض منتجاته للعرض والاستفسارات»): no cart and no order anywhere
         // (the page, /_a/order, the assistant), and the prices only when the owner turns on «اعرض الأسعار» (look.opts "<id>.prices").
         // null = an ordinary store. look: the one being shown (a preview's draft) or Shop.Look(false) for the live store.
-        public class Show { public bool Prices; }
+        // A clinic template (meta "clinic": true, ShopBooking.cs) is one too: nothing is bought, a visit is booked; its prices show unless hidden.
+        public class Show { public bool Prices; public bool Clinic; }
         public static Show Catalog(Dictionary<string, object> look)
         {
             var t = ShopJson.Str(ShopJson.At(look, "template")); if (string.IsNullOrEmpty(t)) return null;
-            var k = Cards().FirstOrDefault(x => x.Id == t); if (k == null || !k.Catalog) return null;
-            return new Show { Prices = ShopJson.Bool(ShopJson.At(ShopJson.Sub(look, "opts"), t + ".prices")) };
+            var k = Cards().FirstOrDefault(x => x.Id == t); if (k == null || !(k.Catalog || k.Clinic)) return null;
+            return new Show { Prices = ShopJson.Bool(ShopJson.At(ShopJson.Sub(look, "opts"), t + ".prices"), k.Clinic), Clinic = k.Clinic };
         }
         public static bool HidesPrices(Dictionary<string, object> look) { var k = Catalog(look); return k != null && !k.Prices; }
-        public static Dictionary<string, object> CatalogJson(Dictionary<string, object> look) { var k = Catalog(look); return k == null ? null : new Dictionary<string, object> { { "pr", k.Prices } }; }
+        public static Dictionary<string, object> CatalogJson(Dictionary<string, object> look) { var k = Catalog(look); return k == null ? null : new Dictionary<string, object> { { "pr", k.Prices }, { "clinic", k.Clinic } }; }
     }
 }

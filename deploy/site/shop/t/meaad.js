@@ -1,468 +1,224 @@
-/* ميعاد: an appointments shop (a salon, a spa, a clinic's services, a gym's sessions, a photo studio). A soft lavender mist with a deep
-   plum-violet and a warm peach touch, rounded pills, calm like a waiting room with flowers.
-   A service is a product (its stored price is what it costs); the customer picks a day, a time and, if the owner wrote names, who does it.
-   That choice goes into the order line next to the service (the line's own text), never into its price. There is NO seat locking here:
-   the picked time is a «طلب ميعاد» that the owner confirms on WhatsApp, and the page says so everywhere; nothing says «اتحجز».
-   The owner sets the working hours, the length of a slot, a day or two off, closed dates and how far ahead in «إعدادات القالب»; the page
-   offers only times inside them, never a past one (Cairo time), and a service never runs past closing or into the break.
-   Also: «أقرب ميعاد» on cards and the home, the team, «مواعيدنا» with open/closed now, a summary before booking, «أضف للتقويم» (.ics and
-   Google Calendar) after ordering, and «عايز ميعاد مخصوص؟» on WhatsApp. Shared with the batch: a turning top bar, the header over a
-   full-width picture, a moving strip of sections, folding side filters, 2/3/4 a row, a sort pill, a welcome card that never blocks the
-   page, reveal on scroll with a class used for nothing else. */
+/* «العيادة» (the id stays meaad): a clinic's page, one doctor or a centre with specialties. Doctors (the clinic's products: photo,
+   specialty, visit types with their prices), and a visit booked by a time or a turn, or asked for when there is nothing to pick
+   (ShopBooking.cs, /_a/book). No cart and no order anywhere (the engine's SH.cat.clinic), and nothing here says «متجر»: it is a clinic.
+   A clinic with one doctor books from its home page; with more, each doctor has a page. «حجزي» (/track) opens a booking by its number
+   and code to move or cancel it. */
 (() => {
+const SH = BOOT.shop;
+const NF = () => `<div class="cw csec nf"><h1>${_("الصفحة دي مش موجودة", "This page isn't here")}</h1><p class="mutp">${_("يمكن اللينك اتغيّر.", "The link may have changed.")}</p><button type="button" class="cta" data-a="go:home">${_("الصفحة الرئيسية", "Home")}</button></div>`;
 const t = T.meaad = {
   id: "meaad",
-  f: "family=Reem+Kufi:wght@500;600;700&family=Tajawal:wght@400;500;700;800&family=Sora:wght@500;600;700&family=Karla:wght@400;500;600;700",
-  fd: ["Reem Kufi,Tajawal,sans-serif", "Sora,Reem Kufi,sans-serif"],
-  ft: ["Tajawal,Tahoma,sans-serif", "Karla,Tajawal,Arial,sans-serif"],
-  tk: {
-    light: { bg: "#f7f4fa", bg2: "#efe9f4", fg: "#221a2e", mut: "#5b5267", line: "#e4dcec", line2: "#cdc1d8", card: "#ece5f1", ac: "#7b3fa0", ok: "#1b6a4b", yl: "#8a4220", gd: "#f2a68f", hd: "#f7f4fa", hdf: "#221a2e", dk: "#241933", dkf: "#efe6f6", r: "14px", rl: "22px", rb: "999px" },
-    dark: { bg: "#14101b", bg2: "#1c1626", fg: "#f2ecf8", mut: "#b6abc5", line: "#2a2236", line2: "#3f3450", card: "#221b2e", ac: "#c9a2f0", ok: "#7fdcb0", yl: "#ffbfa8", gd: "#ffb59e", hd: "#14101b", hdf: "#f2ecf8", dk: "#0c0911", dkf: "#efe6f6", r: "14px", rl: "22px", rb: "999px" }
-  },
-  acMin: { light: 3.2, dark: 3.2 },
-  sw: ["#7b3fa0", "#f2a68f", "#221a2e", "#f7f4fa"],
-  usesSlides: true
+  f: "family=Alexandria:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Manrope:wght@500;600;700;800",
+  fd: ["'Alexandria',sans-serif", "'Manrope',sans-serif"], ft: ["'IBM Plex Sans Arabic',Tahoma,sans-serif", "'Manrope',Arial,sans-serif"],
+  tk: { light: { bg: "#f5f9fa", fg: "#10292f", mut: "#546d74", line: "#dde9ec", line2: "#b6ccd2", card: "#ffffff", ac: "#0e7c86", hi: "#e2673c", r: "12px", rl: "22px", rb: "14px" }, dark: { bg: "#0d1619", fg: "#e7f1f3", mut: "#94abb1", line: "#1e3137", line2: "#36525a", card: "#131f24", ac: "#4cc4cd", hi: "#ff9b72", r: "12px", rl: "22px", rb: "14px" } },
+  sw: ["#0e7c86", "#2461a8", "#5a4ab5", "#1f7a50"]
 };
-const LK = () => BOOT.look, SH = BOOT.shop, $ = i => document.getElementById(i), Q = (s, r) => (r || document).querySelector(s), QA = (s, r) => [...(r || document).querySelectorAll(s)];
-const has2 = v => !!(v && (Array.isArray(v) ? (v[0] || v[1]) : v));
-const O = (k, d) => { const v = (LK().opts || {})["meaad." + k]; return v == null || v === "" || (Array.isArray(v) && !has2(v)) ? d : v; };
-const tx2 = v => Array.isArray(v) ? _(v) : v ? String(v) : "";
-const X = p => p.x || {};
-const arr = v => Array.isArray(v) ? v : v == null || v === "" ? [] : [v];
-const one = v => Array.isArray(v) ? v[0] : v;
+const LK = () => BOOT.look, has2 = v => !!(v && (Array.isArray(v) ? v[0] || v[1] : v));
+const opt = (k, d) => { const v = (LK().opts || {})["meaad." + k]; return v == null || v === "" || (Array.isArray(v) && !has2(v)) ? d : v; };
+const svg = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const cal = () => svg(`<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>`);
+const ste = () => svg(`<path d="M5.5 3.5v5a4.5 4.5 0 0 0 9 0v-5M10 13v2.5a4.5 4.5 0 0 0 9 0V13"/><circle cx="19" cy="10.8" r="2.2"/>`);
+
+/* ---- the words about a doctor ---- */
+const xT = (p, k) => { const v = p.x && p.x[k]; return Array.isArray(v) ? (has2(v) ? _(v) : "") : v ? String(v) : ""; };
+const specOf = p => CATS[p.c] ? _(CATS[p.c].n) : "";
+const specs = () => t.cats.filter(k => inCat(k.id).length);
+const visits = p => p.o.length ? p.vs.filter(v => v.can).map(v => ({ id: v.id, n: valN(p, 0, v.vals[0]), pr: v.pr })) : [{ id: p.vs[0] ? p.vs[0].id : 0, n: _("كشف", "Visit"), pr: p.pr }];
+const initials = p => pnt(p).replace(/^\s*(أ\s*\.\s*د\s*[./]?|د\s*[./]|دكتورة?\s|Prof\.?|Dr\.?)\s*/i, "").split(/\s+/).slice(0, 2).map(w => w.slice(0, 1)).join(" ");
+const ava = (p, cls) => p.im[0] ? `<span class="cav ${cls || ""}">${im(p.im[0], pnt(p), "", cls === "big" ? "240px" : "140px")}</span>` : `<span class="cav no ${cls || ""}" aria-hidden="true">${esc(initials(p))}</span>`;
 const lnk = p => `href="${url("p", p.id)}" data-a="go:p:${p.id}"`;
-const ll = (id, cls, h) => `<a class="${cls || ""}" href="${url("list", id)}" data-a="go:list:${id}">${h}</a>`;
-const sv = (d, c) => `<svg class="i ${c || ""}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-const nS = n => S.lang === "en" ? `${num(n)} ${n === 1 ? "service" : "services"}` : n === 1 ? "خدمة واحدة" : n === 2 ? "خدمتين" : n <= 10 ? `${num(n)} خدمات` : `${num(n)} خدمة`;
-const digits = s => String(s || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/٫/g, ".");
-const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
-/* icons the engine doesn't have (line drawings like the rest) */
-const IC = {
-  cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17h2"/>',
-  bolt: '<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>',
-  user: '<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
-  team: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="16.5" cy="9" r="2.6"/><path d="M15.5 14.2a5 5 0 0 1 6 5.3"/>',
-  hair: '<path d="M6 4l6 7M6 11l6-7"/><circle cx="5" cy="15.5" r="2.5"/><circle cx="12" cy="15.5" r="2.5"/><path d="M17 3v18M17 6h3M17 9.5h3M17 13h3"/>',
-  nails: '<path d="M8 21V10a4 4 0 0 1 8 0v11"/><path d="M9.5 9.5c0-2 1-3.5 2.5-3.5s2.5 1.5 2.5 3.5v2.5h-5z"/>',
-  skin: '<circle cx="12" cy="12" r="8.5"/><path d="M9 10h.01M15 10h.01M9 15c1.7 1.4 4.3 1.4 6 0"/>',
-  makeup: '<path d="M14 3.5 20.5 10 11 19.5 4.5 13z"/><path d="m4.5 13-1 7.5 7.5-1"/><path d="M10 8l6 6"/>',
-  brows: '<path d="M3.5 10c3-3 7-3.5 10-1.5M14 8.5c2.5-1 4.5-.6 6.5 1"/><path d="M3.5 16s3.5-3.5 8.5-3.5 8.5 3.5 8.5 3.5-3.5 3.5-8.5 3.5S3.5 16 3.5 16z"/><circle cx="12" cy="16" r="1.6"/>',
-  spa: '<path d="M12 20c-4.5 0-8-3-8.5-7.5C7 12.5 10 14.5 12 20zM12 20c4.5 0 8-3 8.5-7.5C17 12.5 14 14.5 12 20z"/><path d="M12 20c-2.5-3-2.5-9 0-14 2.5 5 2.5 11 0 14z"/>',
-  barber: '<path d="M8 3h8v18H8z"/><path d="m8 7 8 3M8 12l8 3M8 17l5 2"/>',
-  fit: '<path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/>',
-  photo: '<path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13.5" r="3.5"/>',
-  consult: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
-  other: '<path d="M12 3.5 14.3 9l5.7.4-4.4 3.7 1.4 5.6L12 15.6l-5 3.1 1.4-5.6L4 9.4 9.7 9z"/>',
-  steps: '<path d="M3 19h5v-5h5V9h5V4h3"/><path d="M3 19h18"/>',
-  list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
-  grid2: '<rect x="4" y="4" width="7" height="16" rx="2"/><rect x="13" y="4" width="7" height="16" rx="2"/>',
-  grid3: '<rect x="3" y="5" width="5" height="14" rx="1.5"/><rect x="9.5" y="5" width="5" height="14" rx="1.5"/><rect x="16" y="5" width="5" height="14" rx="1.5"/>',
-  grid4: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
-  filt: '<path d="M4 5h16l-6 7.5V19l-4 1.5v-8Z"/>',
-  sort: '<path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/>',
-  home: '<path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-5h4v5"/>',
-  cats: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
-  mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 6.5 8 6 8-6"/>',
-  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
-  plusc: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>'
+
+/* ---- the server ---- */
+const post = async body => {
+  try { const r = await fetch(au("/_a/book"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const j = await r.json(); if (!r.ok && !j.error) j.error = "net"; return j; }
+  catch (e) { return { error: "net" }; }
 };
-const ic = (k, c) => IC[k] ? sv(IC[k], c) : ico(k, c);
-const on = k => { const l = LK().sections || []; return !l.length || l.some(s => s.t === k && s.on !== false); };
+const EN = { doctor: "This doctor can't be booked right now.", name: "Enter your name.", phone: "Enter a valid Egyptian mobile number.", day: "Choose a day.", closed_day: "The clinic is closed that day.", time: "Choose a time.", changed: "The doctor's hours have changed. Choose again.", taken: "That time has just been taken. Choose another.", full: "No turns left that day.", no_request: "No free times that day. Please call the clinic.", duplicate: "You already have a booking with this name and number. Open “My booking” to change it.", too_many: "Too many tries. Wait a while or call the clinic.", busy: "The clinic is busy. Try again in a few seconds.", closed: "Booking is closed right now.", demo: "This is a sample clinic: no bookings are kept.", not_found: "No booking with that number and code.", net: "The connection dropped. Try again." };
+const why = j => (S.lang === "en" ? EN[j.error] : "") || j.message || (S.lang === "en" ? EN.net : "النت قطع. جرّب تاني.");
+let INFO = null, infoP = null;
+const loadInfo = () => infoP || (infoP = post({ do: "info" }).then(j => { if (!j.docs) { infoP = null; return; } INFO = j; INFO.by = {}; j.docs.forEach(d => INFO.by[d.id] = d); if (["home", "list"].includes(S.view) && !S.ui.ck) R(true); }));
+const DAYS = {};
+const loadDays = (p, again) => {
+  const had = DAYS[p.id]; if (had && !again) return;
+  DAYS[p.id] = had && had.days ? had : { wait: 1 };
+  post({ do: "days", p: +p.id }).then(j => { DAYS[p.id] = j.days ? j : { err: why(j) }; pick(p); paint(p); });
+};
 
-/* ---- what the template knows: kinds of service and who they're for ---- */
-const KINDS = [["hair", "الشعر", "Hair"], ["nails", "الأظافر", "Nails"], ["skin", "البشرة", "Skin care"], ["makeup", "المكياج", "Makeup"], ["brows", "الحواجب والرموش", "Brows & lashes"], ["spa", "السبا والمساج", "Spa & massage"], ["barber", "حلاقة", "Barber"], ["fit", "تمرين وجلسات", "Training"], ["photo", "تصوير", "Photography"], ["consult", "استشارة وكشف", "Consultation"], ["other", "حاجة تانية", "Other"]];
-const WHO = [["w", "للستات", "For women"], ["m", "للرجالة", "For men"], ["k", "للأطفال", "For kids"], ["a", "للكل", "For everyone"]];
-const kindOf = p => { const k = one(X(p).kind); return KINDS.some(x => x[0] === k) ? k : ""; };
-const kindN = k => { const x = KINDS.find(y => y[0] === k); return x ? _(x[1], x[2]) : ""; };
-const whoOf = p => { const k = one(X(p).who); return WHO.some(x => x[0] === k) ? k : ""; };
-const whoN = k => { const x = WHO.find(y => y[0] === k); return x ? _(x[1], x[2]) : ""; };
-const catIc = k => { const s = norm(((k.n || [])[0] || "") + " " + ((k.n || [])[1] || "")); return /شعر|قص|صبغ|سشوار|hair/.test(s) ? "hair" : /اظافر|أظافر|ضافر|مانيكير|باديكير|nail/.test(s) ? "nails" : /بشر|وش|skin|facial/.test(s) ? "skin" : /مكياج|ميكب|makeup/.test(s) ? "makeup" : /حواجب|رموش|brow|lash/.test(s) ? "brows" : /سبا|مساج|حمام|spa|massage/.test(s) ? "spa" : /حلاق|ذقن|barber|beard/.test(s) ? "barber" : /تمرين|جيم|يوجا|fit|gym|yoga|train/.test(s) ? "fit" : /تصوير|سيشن|photo|shoot/.test(s) ? "photo" : /كشف|استشار|consult/.test(s) ? "consult" : "other"; };
-const pIc = p => kindOf(p) || catIc(CATS[p.top] || CATS[p.c] || { n: ["", ""] });
+/* ---- dates and times ---- */
+const dayF = (d, o) => new Date(d + "T12:00:00").toLocaleDateString(S.lang === "en" ? "en-GB" : "ar-EG-u-nu-latn", o);
+const dayL = d => dayF(d, { weekday: "long", day: "numeric", month: "long" });
+const tl = hm => { const [h, mm] = hm.split(":").map(Number); return (h % 12 || 12) + (mm ? ":" + String(mm).padStart(2, "0") : "") + " " + (h % 24 < 12 ? _("ص", "AM") : _("م", "PM")); };
+const whenT = b => (b.day ? dayL(b.day) : _("أي يوم", "Any day")) + (b.time ? _("، الساعة ", ", at ") + tl(b.time) : "") + (b.turn ? _("، الدور رقم ", ", turn ") + b.turn : "") + (!b.time && !b.turn && b.period ? (b.period === "am" ? _(" (الصبح)", " (morning)") : _(" (بعد الضهر)", " (afternoon)")) : "");
 
-/* ---- time: the owner's working hours in Cairo; days as "YYYY-MM-DD", times as minutes from midnight ---- */
-const TZ = "Africa/Cairo";
-let FMT = null;
-const cz = ms => { if (!FMT) FMT = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); const o = {}; FMT.formatToParts(new Date(ms)).forEach(x => { o[x.type] = x.value; }); return { y: +o.year, m: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute }; };
-const p2 = n => String(n).padStart(2, "0");
-const dk = (y, m, d) => `${y}-${p2(m)}-${p2(d)}`;
-const kp = k => k.split("-").map(Number);
-const dAdd = (k, n) => { const [y, m, d] = kp(k), x = new Date(Date.UTC(y, m - 1, d + n)); return dk(x.getUTCFullYear(), x.getUTCMonth() + 1, x.getUTCDate()); };
-const wdOf = k => { const [y, m, d] = kp(k); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
-const today = () => { const c = cz(Date.now()); return dk(c.y, c.m, c.d); };
-const nowMin = () => { const c = cz(Date.now()); return c.h * 60 + c.mi; };
-const WD = [["الحد", "Sunday"], ["الاتنين", "Monday"], ["التلات", "Tuesday"], ["الأربع", "Wednesday"], ["الخميس", "Thursday"], ["الجمعة", "Friday"], ["السبت", "Saturday"]];
-const SLOTS = [15, 20, 30, 45, 60, 90, 120];
-/* the owner's settings, read once per draw */
-const H = () => { let o = +O("open", 10), c = +O("close", 22); if (!(o >= 0 && o <= 23)) o = 10; if (!(c >= 1 && c <= 24)) c = 22; if (c <= o) c = 24; const st = SLOTS.includes(+O("slot", 30)) ? +O("slot", 30) : 30, bf0 = O("bf", ""), bt0 = O("bt", ""); let bf = bf0 === "" ? -1 : +bf0 * 60, bt = bt0 === "" ? -1 : +bt0 * 60; if (!(bt > bf && bf >= 0)) bf = bt = -1; return { o: o * 60, c: c * 60, st, bf, bt, off: [O("off", ""), O("off2", "")].filter(x => x !== "" && x != null && !isNaN(+x)).map(Number), ah: clamp(Math.round(+O("ahead", 14) || 14), 1, 60), ld: clamp(Math.round(+O("lead", 60)), 0, 2880) || 0 }; };
-/* closed dates: «25/12» (every year) or «2026-12-31» / «31/12/2026» (that day only) */
-const shutS = () => { const s = new Set(), v = digits(String(O("shut", "") || "")); let m; const r1 = /(\d{4})-(\d{1,2})-(\d{1,2})/g, r2 = /(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*\/\s*(\d{2,4}))?/g; while ((m = r1.exec(v))) s.add(dk(+m[1], +m[2], +m[3])); const v2 = v.replace(r1, " "); while ((m = r2.exec(v2))) { const y = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : 0; s.add(y ? dk(y, +m[2], +m[1]) : `${p2(+m[2])}-${p2(+m[1])}`); } return s; };
-const isShut = (k, S0) => S0.has(k) || S0.has(k.slice(5));
-/* minutes in an option's value: «30 دقيقة», «ساعة ونص», «90 min», «2 hours» */
-const minsIn = s0 => { const s = digits(String(s0 || "")).toLowerCase(); let m; if ((m = /(\d+(?:\.\d+)?)\s*(?:دقيق|دقايق|د\b|min|m\b)/.exec(s))) return Math.round(+m[1]); const half = /ونص|و نص|½/.test(s) ? 30 : /وربع/.test(s) ? 15 : 0; if (/ساعتين/.test(s)) return 120 + half; if ((m = /(\d+(?:\.\d+)?)\s*(?:ساع|hour|hr|h\b)/.exec(s))) return Math.round(+m[1] * 60) + half; if (/ساعة/.test(s)) return 60 + half; return 0; };
-const durOf = (p, v) => { if (v) for (const x of v.vals) { const n = minsIn(x); if (n) return n; } return Math.max(0, Math.round(+digits(one(X(p).dur)) || 0)); };
-const durMin = p => { const L = p.vs.filter(v => v.can).map(v => durOf(p, v)).filter(Boolean); return L.length ? Math.min(...L) : durOf(p, null); };
-const durT = n => { const h = Math.floor(n / 60), mi = n % 60; if (S.lang === "en") return h ? `${h} h${mi ? ` ${mi} min` : ""}` : `${n} min`; if (!h) return `${num(n)} دقيقة`; const hh = h === 1 ? "ساعة" : h === 2 ? "ساعتين" : `${num(h)} ساعات`; return mi === 30 ? `${hh} ونص` : mi === 15 ? `${hh} وربع` : mi ? `${hh} و${num(mi)} دقيقة` : hh; };
-/* the days a service is offered (the owner's «الأيام اللي متاحة فيها»; none = every working day) */
-const dayOk = (p, wd) => { const L = arr(X(p).dd).map(Number).filter(n => n >= 0 && n <= 6); return !L.length || L.includes(wd); };
-/* the times one can ask for on a day: inside the hours, out of the break, not before now + the notice */
-const slotsOn = (p, v, k, i, h, S0) => { const L = []; if (h.off.includes(wdOf(k)) || isShut(k, S0) || !dayOk(p, wdOf(k))) return L; const du = Math.max(durOf(p, v) || h.st, 5), t0 = nowMin() + h.ld - i * 1440; for (let t = h.o; t + du <= h.c; t += h.st) { if (t < t0) continue; if (h.bf >= 0 && t < h.bt && t + du > h.bf) continue; L.push(t); } return L; };
-const daysOf = (p, v) => { const h = H(), S0 = shutS(), L = []; let k = today(); for (let i = 0; i < h.ah; i++, k = dAdd(k, 1)) { const s = slotsOn(p, v, k, i, h, S0); if (s.length) L.push({ k, s }); } return L; };
-const firstOf = (p, v) => { const d = daysOf(p, v)[0]; return d ? { k: d.k, t: d.s[0] } : null; };
-const LOC = () => S.lang === "en" ? "en-GB" : "ar-EG-u-nu-latn";
-const fmt = (k, o) => { const [y, m, d] = kp(k); try { return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString(LOC(), { timeZone: "UTC", ...o }); } catch (e) { return k; } };
-const dayN = k => k === today() ? _("النهاردة", "Today") : k === dAdd(today(), 1) ? _("بكرة", "Tomorrow") : fmt(k, { weekday: "long" });
-const dayL = k => (k === today() || k === dAdd(today(), 1) ? dayN(k) + " " : "") + fmt(k, { weekday: "long", day: "numeric", month: "long" });
-const tmN = t => { const h = Math.floor(t / 60) % 24, mi = t % 60, h12 = h % 12 || 12; return `${h12}:${p2(mi)} ${S.lang === "en" ? (h < 12 ? "am" : "pm") : (h < 12 ? "ص" : "م")}`; };
-const hhmm = t => `${p2(Math.floor(t / 60) % 24)}:${p2(t % 60)}`;
-const hrN = h => tmN(h * 60).replace(":00", "");
-const isOpenNow = () => { const h = H(), k = today(), n = nowMin(); return !h.off.includes(wdOf(k)) && !isShut(k, shutS()) && n >= h.o && n < h.c && !(h.bf >= 0 && n >= h.bf && n < h.bt); };
+/* ---- the booking box ---- */
+const form = p => {
+  if (!S.ui.ck || S.ui.ck.pid !== p.id) { const me = ls.get("ck-me", {}), v = visits(p)[0]; S.ui.ck = { pid: p.id, v: v ? v.id : 0, day: null, time: "", ask: false, period: "", name: me.name || "", phone: me.phone || "", note: "", err: "", busy: false, done: null }; }
+  return S.ui.ck;
+};
+const dayBy = (D, d) => D.days.find(x => x.d === d);
+const asking = (F, D) => F.ask || D.mode === "ask";
+/* what pressing the button would do: "time" / "turn" / "ask", or "" when this day takes nothing */
+const kindOf = (F, D) => { if (asking(F, D)) return "ask"; const d = dayBy(D, F.day); return d && d.state === "open" ? D.mode : D.request && d && d.state !== "closed" ? "ask" : ""; };
+const pick = p => {
+  const D = DAYS[p.id]; if (!D || !D.days) return; const F = form(p);
+  let d = F.day ? dayBy(D, F.day) : null;
+  if (asking(F, D)) { if (F.day === null || F.day && (!d || d.state === "closed")) F.day = ""; return; }
+  if (!d) { const open = D.days.find(x => x.state === "open"); F.day = open ? open.d : null; if (!open && D.request) { F.ask = true; F.day = ""; } d = open; }
+  if (F.time && !(d && d.times.some(x => x.v === F.time))) F.time = "";
+};
+/* the box alone is drawn again, so the page doesn't jump and what is being typed stays */
+const paint = p => { if (S.ui.ck && S.ui.ck.pid === p.id && document.getElementById("ckb")) { const a = document.activeElement, id = a && a.id; U("ckb", bookH(p)); if (id) { const e = document.getElementById(id); if (e) e.focus({ preventScroll: true }); } } };
+const STATE = { full: ["مكتمل", "Full"], off: ["مفيش", "Off"], closed: ["إجازة", "Closed"], past: ["خلص", "Over"] };
+/* the days, side by side: act = the action a day calls, can = may it be pressed */
+const strip = (D, sel, act, can, any) => `<div class="days" data-k="days">${any ? `<button type="button" class="day any" data-a="${act}:any" aria-pressed="${sel === ""}"><b>${_("أي يوم", "Any day")}</b><small>${_("تحدده العيادة", "clinic picks")}</small></button>` : ""}${D.days.map((d, i) => `<button type="button" class="day s-${d.state}" data-a="${act}:${d.d}" aria-pressed="${sel === d.d}" ${can(d) ? "" : "disabled"}><small>${i === 0 ? _("النهارده", "Today") : i === 1 ? _("بكرة", "Tomorrow") : esc(dayF(d.d, { weekday: "short" }))}</small><b>${+d.d.slice(8)}</b><em>${STATE[d.state] ? _(STATE[d.state]) : esc(dayF(d.d, { month: "short" }))}</em></button>`).join("")}</div>`;
+const slots = (d, sel, act) => [[_("الصبح", "Morning"), 0, 12], [_("بعد الضهر", "Afternoon"), 12, 17], [_("المسا", "Evening"), 17, 48]].map(([n, a, z]) => { const l = d.times.filter(x => { const h = +x.v.slice(0, 2); return h >= a && h < z; }); return l.length ? `<div class="sg"><h4>${n}</h4><div class="tms">${l.map(x => `<button type="button" data-a="${act}:${x.v.replace(":", "")}" aria-pressed="${sel === x.v}">${tl(x.v)}</button>`).join("")}</div></div>` : ""; }).join("");
+const periods = F => `<div class="seg" role="group" aria-label="${_("الوقت المناسب", "Preferred time")}">${[["", "أي وقت", "Any time"], ["am", "الصبح", "Morning"], ["pm", "بعد الضهر", "Afternoon"]].map(x => `<button type="button" data-a="ckp:${x[0]}" aria-pressed="${F.period === x[0]}">${_(x[1], x[2])}</button>`).join("")}</div>`;
+const askNote = () => `<p class="askn">${ico("send")}<span>${_("هنبعت طلبك للعيادة، وهتتواصل معاك على رقمك تحدد الميعاد.", "Your request goes to the clinic, and they'll contact you to set the time.")}</span></p>`;
+/* when the box can't help: the clinic's own numbers */
+const reach = () => SH.contact.wa || SH.contact.phone ? `<div class="reach">${SH.contact.wa ? `<a class="gho" href="${esc(wa(_("عايز أحجز ميعاد", "I'd like to book a visit")))}" target="_blank" rel="noopener">${ico("wa")} ${_("واتساب العيادة", "WhatsApp the clinic")}</a>` : ""}${SH.contact.phone ? `<a class="gho" href="tel:${esc(SH.contact.phone)}">${ico("phone")} <bdi dir="ltr">${esc(SH.contact.phone)}</bdi></a>` : ""}</div>` : "";
+function bookH(p) {
+  const F = form(p), D = DAYS[p.id];
+  if (F.done) return doneH(F.done);
+  const head = `<h2>${cal()} ${_("احجز ميعادك", "Book your visit")}</h2>`;
+  if (!D || D.wait) return head + `<div class="wait"><i></i><i></i><i></i></div>`;
+  if (D.err) return head + `<p class="mutp">${esc(D.err)}</p><button type="button" class="gho" data-a="ckredo">${_("جرّب تاني", "Try again")}</button>${reach()}`;
+  const vs = visits(p), v = vs.find(x => x.id === F.v) || vs[0], d = F.day ? dayBy(D, F.day) : null, ask = asking(F, D), kind = kindOf(F, D);
+  let n = 0; const step = (label, body) => `<div class="cstp"><h3><i>${++n}</i>${label}</h3>${body}</div>`;
+  let html = head;
+  if (vs.length > 1) html += step(_("نوع الزيارة", "Kind of visit"), `<div class="vts">${vs.map(x => `<button type="button" data-a="ckv:${x.id}" aria-pressed="${x.id === v.id}"><span>${esc(x.n)}</span>${NOPR ? "" : `<b>${m(x.pr)}</b>`}</button>`).join("")}</div>`);
+  const anyOpen = D.days.some(x => x.state === "open"), can = x => x.state !== "closed" && (ask || x.state === "open" || D.request), forced = ask && D.mode !== "ask";
+  html += step(_("اختار اليوم", "Choose the day"), (forced ? `<p class="hint">${anyOpen ? _("طلب باليوم اللي يناسبك، من غير ميعاد محدد.", "A request for the day you like, without a set time.") : _("مفيش مواعيد فاضية دلوقتي. ابعت طلب وهنتواصل معاك.", "No free times right now. Send a request and we'll contact you.")}</p>` : "") + strip(D, F.day, "ckd", can, ask) + (forced && anyOpen ? `<button type="button" class="lk" data-a="ckask:0">${_("ارجع للمواعيد المتاحة", "Back to the free times")}</button>` : ""));
+  if (!ask) {
+    if (!d) html += `<p class="none">${_("مفيش مواعيد متاحة دلوقتي. كلّم العيادة.", "No free times right now. Please call the clinic.")}</p>${reach()}`;
+    else if (d.state === "open" && D.mode === "time") html += step(_("اختار الميعاد", "Choose the time"), slots(d, F.time, "ckt") + (D.request ? `<button type="button" class="lk" data-a="ckask:1">${_("مفيش ميعاد يناسبك؟ ابعت طلب حجز", "No time suits you? Send a request")}</button>` : ""));
+    else if (d.state === "open") html += step(_("دورك", "Your turn"), `<div class="turn"><b>${d.turn}</b><div><p>${_("رقمك في الدور يوم ", "Your number on ")}${esc(dayL(d.d))}</p><small>${_("مواعيد الدكتور: ", "Doctor's hours: ")}${esc(d.hours)}</small></div></div>` + (D.request ? `<button type="button" class="lk" data-a="ckask:1">${_("اليوم ده مش مناسب؟ ابعت طلب حجز", "Day doesn't suit you? Send a request")}</button>` : ""));
+    else html += `<p class="none">${d.state === "full" ? _("اليوم ده اتملى.", "That day is full.") : d.state === "past" ? _("مواعيد النهارده خلصت.", "Today's times are over.") : _("الدكتور مش موجود اليوم ده.", "The doctor isn't in that day.")} ${D.request ? _("تقدر تبعت طلب وهنتواصل معاك.", "You can send a request and we'll contact you.") : _("اختار يوم تاني.", "Choose another day.")}</p>`;
+  }
+  if (kind === "ask") html += step(_("الوقت المناسب ليك", "When suits you"), periods(F) + askNote());
+  const ready = kind === "turn" || kind === "ask" && F.day !== null || kind === "time" && !!F.time;
+  if (!ready) return html + (kind === "time" ? `<p class="hint">${_("اختار الميعاد وكمّل بياناتك.", "Pick a time, then add your details.")}</p>` : "");
+  const sum = [pnt(p), v && v.n, F.day ? dayL(F.day) : _("أي يوم", "any day"), kind === "time" ? tl(F.time) : kind === "turn" ? _("الدور ", "turn ") + d.turn : "", NOPR || !v ? "" : mt(v.pr)].filter(Boolean);
+  return html + step(_("بياناتك", "Your details"), `<form class="rep ckf" data-s="ckbook"><label class="fl">${_("اسم المريض", "Patient's name")}<input id="ckn" data-i="ckn" autocomplete="name" maxlength="80" value="${esc(F.name)}"></label><label class="fl">${_("رقم الموبايل (واتساب)", "Mobile number (WhatsApp)")}<input id="ckph" data-i="ckph" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" maxlength="20" placeholder="01012345678" value="${esc(F.phone)}"></label><label class="fl">${_("سبب الزيارة (اختياري)", "What's the visit for? (optional)")}<textarea id="ckno" data-i="ckno" maxlength="400">${esc(F.note)}</textarea></label><input class="hpk" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="sum">${sum.map(esc).join(" · ")}</p>${F.err ? `<p class="err" role="alert">${esc(F.err)}</p>` : ""}<button class="cta w" ${F.busy ? "disabled" : ""}>${F.busy ? _("لحظة...", "One moment...") : kind === "ask" ? _("ابعت طلب الحجز", "Send the request") : _("أكّد الحجز", "Confirm the booking")}</button></form>`);
+}
+/* Google's calendar: works on a phone without downloading a file */
+const gcal = b => { if (!b.day) return ""; const d = b.day.replace(/-/g, ""), z = n => String(n).padStart(2, "0"); let dates = d + "/" + d; if (b.time) { const [h, mm] = b.time.split(":").map(Number), end = h * 60 + mm + 30; dates = `${d}T${z(h)}${z(mm)}00/${d}T${z(Math.floor(end / 60) % 24)}${z(end % 60)}00`; } return "https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=Africa%2FCairo&text=" + encodeURIComponent(_("ميعاد عند ", "Visit: ") + b.doctor + " · " + _(SH.name)) + "&dates=" + dates + "&details=" + encodeURIComponent(_("رقم الحجز ", "Booking ") + b.no + (b.link ? "\n" + b.link : "")) + (SH.legal.address ? "&location=" + encodeURIComponent(SH.legal.address) : ""); };
+const facts = b => `<dl class="facts"><div><dt>${_("الدكتور", "Doctor")}</dt><dd>${esc(b.doctor)}${b.spec ? ` <small>${esc(b.spec)}</small>` : ""}</dd></div><div><dt>${_("الزيارة", "Visit")}</dt><dd>${esc(b.visit)}${b.price != null ? ` · ${m(b.price)}` : ""}</dd></div><div><dt>${_("الميعاد", "When")}</dt><dd>${esc(whenT(b))}</dd></div><div><dt>${_("الاسم", "Name")}</dt><dd>${esc(b.name)}</dd></div></dl>`;
+const doneH = b => {
+  const ok = b.status === "ok", mine = _("رقم الحجز ", "Booking number ") + b.no + _("، الكود ", ", code ") + b.code + "\n" + b.doctor + " · " + whenT(b) + (b.link ? "\n" + b.link : "");
+  return `<div class="done ${ok ? "ok" : "wt"}"><span class="tick">${ico(ok ? "check" : "send")}</span><h2>${ok ? _("اتأكد حجزك", "Your visit is booked") : _("وصلنا طلب حجزك", "We got your request")}</h2><p>${ok ? _("نشوفك في الميعاد.", "See you then.") : _("العيادة هتتواصل معاك على رقمك تأكد الميعاد.", "The clinic will contact you to confirm the time.")}</p>${facts(b)}<div class="key"><div><small>${_("رقم الحجز", "Number")}</small><b>${b.no}</b></div><div><small>${_("الكود", "Code")}</small><b dir="ltr">${esc(b.code)}</b></div></div><p class="mutp">${b.demo ? _("دي عيادة تجريبية: الحجز ده ماتسجّلش.", "This is a sample clinic: this booking wasn't saved.") : b.test ? _("حجز تجريبي من المعاينة.", "A test booking from the preview.") : _("احتفظ بالرقم والكود عشان تلغي أو تغيّر ميعادك من «حجزي».", "Keep the number and code to change or cancel it in “My booking”.")}</p><div class="dbtns">${ok && b.day ? `<a class="gho" href="${esc(gcal(b))}" target="_blank" rel="noopener">${cal()} ${_("أضف للتقويم", "Add to calendar")}</a>` : ""}<a class="gho" href="https://wa.me/?text=${encodeURIComponent(mine)}" target="_blank" rel="noopener">${ico("wa")} ${_("احفظه على واتساب", "Save it on WhatsApp")}</a>${b.demo ? "" : `<button type="button" class="gho" data-a="ckopen:${b.no}:${b.code}">${_("تفاصيل حجزي", "My booking")}</button>`}<button type="button" class="lk" data-a="ckagain">${_("احجز لحد تاني", "Book for someone else")}</button></div></div>`;
+};
+const keep = b => { if (b.demo) return; const l = ls.get("ck-bk", []).filter(x => x.no !== b.no); l.unshift({ no: b.no, code: b.code, doctor: b.doctor, day: b.day, time: b.time, turn: b.turn }); ls.set("ck-bk", l.slice(0, 8)); };
+const send = async f => {
+  const p = P(S.ui.ck.pid), F = form(p), D = DAYS[p.id]; if (F.busy || !D || !D.days) return;
+  const kind = kindOf(F, D); if (!kind) return;
+  const bad = F.name.trim().length < 2 ? _("اكتب اسم المريض.", "Enter the patient's name.") : !/^(20|0020)?0?1[0125]\d{8}$/.test(norm(F.phone).replace(/\D/g, "")) ? _("اكتب رقم موبايل مصري صح.", "Enter a valid Egyptian mobile number.") : "";
+  if (bad) { F.err = bad; return paint(p); }
+  F.busy = true; F.err = ""; paint(p);
+  const j = await post({ do: "book", p: +p.id, v: F.v, day: F.day || "", time: kind === "time" ? F.time : "", period: kind === "ask" ? F.period : "", kind, name: F.name.trim(), phone: F.phone, note: F.note, website: f.website.value });
+  F.busy = false;
+  if (j.ok && j.booking) { F.done = j.booking; keep(j.booking); ls.set("ck-me", { name: F.name, phone: F.phone }); delete DAYS[p.id]; infoP = null; paint(p); HL("#ckb"); return; }
+  F.err = why(j); if (["taken", "full", "changed", "closed_day"].includes(j.error)) { F.time = ""; loadDays(p, true); } paint(p);
+};
 
-/* ---- who does it: the owner's names on the service (an option named like «مع مين؟» on the product takes over: it may be priced) ---- */
-const STAFFRX = /مع مين|اخصائي|أخصائي|دكتور|طبيب|ستايلست|مدرب|كوتش|مصور|خبيرة|الفني|staff|stylist|doctor|therapist|trainer|coach|photographer|artist|with/i;
-const staffOpt = p => p.o.findIndex(g => STAFFRX.test(String((g.n || [])[0] || "") + " " + String((g.n || [])[1] || "")));
-const staffOf = p => staffOpt(p) >= 0 || O("staff", true) === false ? [] : [...new Set(String(tx2(X(p).staff) || "").split(/[،,|\n؛;]+/).map(s => s.trim()).filter(Boolean).map(s => s.slice(0, 40)))].slice(0, 8);
-const allStaff = () => { const mp = new Map(); t.P.forEach(p => staffOf(p).forEach(n => { if (!mp.has(n)) mp.set(n, []); mp.get(n).push(p); })); return [...mp.entries()].map(([n, l]) => ({ n, l })); };
-const ini = n => esc(String(n).replace(/^(د\.|أ\.|م\.|كابتن|Dr\.?|Mr\.?|Ms\.?|Mrs\.?|Coach)\s*/i, "").trim().charAt(0));
+/* ---- «حجزي»: the patient's own booking, found by its number and code ---- */
+const bk = () => S.ui.bk || (S.ui.bk = { b: null, err: "", busy: false, mv: null });
+const redraw = () => { if (S.view === "track") R(true); };
+const find = async (no, code) => { const B = bk(); B.busy = true; B.err = ""; B.mv = null; redraw(); const j = await post({ do: "find", no: +no, code }); B.busy = false; if (j.booking) { B.b = j.booking; keep(j.booking); } else { B.b = null; B.err = why(j); } redraw(); };
+const moveH = (b, mv) => {
+  const D = mv.days; if (!D) return `<div class="wait"><i></i><i></i><i></i></div>`; if (D.err) return `<p class="err">${esc(D.err)}</p>`;
+  const d = mv.day ? dayBy(D, mv.day) : null, ask = D.mode === "ask", needTime = !!d && D.mode === "time" && d.state === "open";
+  const can = x => x.state !== "closed" && (ask || x.state === "open" || D.request);
+  return `<div class="mv"><h3>${_("اختار الميعاد الجديد", "Choose the new time")}</h3>${strip(D, mv.day, "ckmd", can, false)}${needTime ? slots(d, mv.time, "ckmt") : ""}${d && d.state !== "open" && !ask ? `<p class="hint">${_("هنبعت للعيادة إنك عايز اليوم ده، وهتتواصل معاك.", "We'll tell the clinic you want that day, and they'll contact you.")}</p>` : ""}${d && D.mode === "turn" && d.state === "open" ? `<p class="hint">${_("هتاخد الدور رقم ", "You'll get turn ")}${d.turn}</p>` : ""}${mv.err ? `<p class="err" role="alert">${esc(mv.err)}</p>` : ""}<div class="dbtns"><button type="button" class="cta" data-a="ckmgo" ${!d || needTime && !mv.time || mv.busy ? "disabled" : ""}>${_("أكّد التغيير", "Confirm the change")}</button><button type="button" class="lk" data-a="ckmx">${_("رجوع", "Back")}</button></div></div>`;
+};
+const bookingH = () => {
+  const B = bk(), b = B.b; if (!b) return "";
+  const cls = b.status === "ok" || b.status === "done" ? "ok" : b.status === "new" ? "wt" : "no";
+  return `<article class="bkc"><header><div><small>${_("حجز رقم", "Booking")} ${b.no}</small><h2>${esc(b.doctor)}</h2></div><em class="st-${cls}">${esc(b.status === "ok" ? _("متأكد", "Confirmed") : b.status === "new" ? _("مستني تأكيد العيادة", "Waiting for the clinic") : b.status === "done" ? _("تم الكشف", "Done") : b.status === "noshow" ? _("ماحضرتش", "Missed") : _("اتلغى", "Cancelled"))}</em></header>${facts(b)}${B.err ? `<p class="err" role="alert">${esc(B.err)}</p>` : ""}${B.mv ? moveH(b, B.mv) : b.canChange ? `<div class="dbtns"><button type="button" class="cta" data-a="ckmv">${cal()} ${_("غيّر الميعاد", "Change the time")}</button><button type="button" class="gho ckred" data-a="ckx">${_("الغي الحجز", "Cancel it")}</button>${b.status === "ok" && b.day ? `<a class="lk" href="${esc(gcal(b))}" target="_blank" rel="noopener">${_("أضف للتقويم", "Add to calendar")}</a>` : ""}</div>` : b.why ? `<p class="hint">${esc(b.why)}</p>` : ""}${reach()}</article>`;
+};
+const trackV = () => {
+  const B = bk(), w = S.ui.want; if (w) { delete S.ui.want; B.busy = true; setTimeout(() => find(w.no, w.code), 0); }
+  const saved = ls.get("ck-bk", []).filter(x => !B.b || x.no !== B.b.no);
+  return `<div class="cw myb"><h1>${_("حجزي", "My booking")}</h1>${B.busy ? `<div class="wait"><i></i><i></i><i></i></div>` : bookingH()}${saved.length ? `<section><h3>${_("حجوزات من الموبايل ده", "Bookings made on this phone")}</h3><div class="saved">${saved.map(x => `<button type="button" data-a="ckopen:${x.no}:${x.code}"><span><b>${esc(x.doctor)}</b><small>${esc(whenT(x))}</small></span><i>${x.no}</i></button>`).join("")}</div></section>` : ""}<section class="fnd"><h3>${B.b ? _("دوّر على حجز تاني", "Find another booking") : _("اكتب رقم الحجز والكود", "Enter the booking number and code")}</h3><form class="rep" data-s="ckfind"><div class="two"><label class="fl">${_("رقم الحجز", "Number")}<input id="ckfn" inputmode="numeric" dir="ltr" maxlength="8"></label><label class="fl">${_("الكود", "Code")}<input id="ckfc" dir="ltr" maxlength="6" autocapitalize="characters" autocomplete="off"></label></div>${!B.b && B.err ? `<p class="err" role="alert">${esc(B.err)}</p>` : ""}<button class="cta w">${_("اعرض الحجز", "Show it")}</button></form></section></div>`;
+};
 
-/* ---- the customer's pick for a service: day, time, who (kept while they move around) ---- */
-const BK = () => S.ui.mdb || (S.ui.mdb = {});
-const bk = p => BK()[p.id] || (BK()[p.id] = { k: "", t: -1, s: "" });
-/* the pick checked against today's times: a day or time that's gone or no longer offered is dropped */
-const bkFix = (p, D) => { const b = bk(p); if (!D.some(d => d.k === b.k)) { b.k = D.length ? D[0].k : ""; b.t = -1; } const day = D.find(d => d.k === b.k); if (day && !day.s.includes(b.t)) b.t = -1; if (b.s && !staffOf(p).includes(b.s)) b.s = ""; return b; };
-const askV = (p, i) => String(((S.ask[p.id] || {})[i]) || "");
-const askTxt = p => { const v = S.ask[p.id] || {}; return p.ask.map((a, i) => v[i] && String(v[i]).trim() ? _(a.n) + ": " + (a.k === "pic" ? SH.img + v[i] : String(v[i]).trim()) : "").filter(Boolean).join(" · "); };
-/* the order line's text: the day and time in words and as numbers (so the owner and the .ics read the same), who, the length, and that it waits for the owner */
-const bookX = (p, b) => { const v = varOf(p, sel(p)), du = durOf(p, v), L = [`${_("ميعاد", "Appointment")}: ${fmt(b.k, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}، ${tmN(b.t)} (${b.k} ${hhmm(b.t)})`]; if (b.s) L.push(_("مع", "With") + ": " + b.s); else if (staffOf(p).length) L.push(_("مع: أي حد متاح", "With: anyone free")); if (du) L.push(_("المدة", "Length") + ": " + durT(du)); L.push(_("طلب ميعاد، لسه هيتأكد", "Appointment request, to be confirmed")); const a = askTxt(p); if (a) L.push(a); return L.join(" · ").slice(0, 600); };
-/* and back: the day, time and who out of a line's text */
-const parseX = x => { const m = /\((\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2})\)/.exec(String(x || "")); if (!m) return null; const w = /(?:^|· )(?:مع|With): ([^·]+)/.exec(String(x)); return { k: m[1], t: +m[2] * 60 + +m[3], s: w ? w[1].trim() : "" }; };
-const pastX = r => !!r && (r.k < today() || (r.k === today() && r.t < nowMin()));
-
-/* ---- cards ---- */
-const favN = () => Object.keys(S.fav || {}).filter(P).length;
-const noPic = (p, big) => `<span class="mdno${big ? " big" : ""}" aria-hidden="true">${ic(pIc(p))}<small>${esc(_(SH.name))}</small></span>`;
-const picIdx = p => window.colorOpt(p);
-const imF = (p, s) => { s = s || sel(p); const gi = picIdx(p), c = gi >= 0 ? s[gi] : null, v = c && p.vs.find(x => x.vals[gi] === c && x.im); return v ? { p: v.im, w: 1, h: 1, a: pnt(p) } : p.im[0]; };
-const pim = (p, sz) => { const x = imF(p); return x ? im(x, "", "", sz) : noPic(p); };
-const heart = (p, c) => `<button class="${c || "ic mdfv"}" data-a="fav:${p.id}" aria-pressed="${!!S.fav[p.id]}" aria-label="${_("المفضلة", "Wish list")}: ${esc(pnt(p))}">${ico("heart")}</button>`;
-const off = p => p.old > p.pr && p.old > 0 ? Math.round((p.old - p.pr) / p.old * 100) : 0;
-const isBest = p => { const l = window.best(4); return p.sd > 0 && l.includes(p); };
-const tags = p => { const L = []; const b = badge(p); if (b) L.push(b); else if (isBest(p)) L.push(`<em class="bdg mdbs">${_("الأكثر حجزًا", "Most booked")}</em>`); return L.length ? `<span class="mdtg">${L.join("")}</span>` : ""; };
-const priceL = p => `<p class="mdpz">${pr(p)}${off(p) ? `<b class="mdof">-${num(off(p))}%</b>` : ""}</p>`;
-const rateL = p => window.gh(p, q => `<span class="mdrw">${stars(q.rt)}<small>(${num(q.rv)})</small></span>`);
-/* the line over the name: the kind and the length */
-const metaL = p => { const d = durMin(p), k = kindOf(p); return `${k ? `<span class="mdkd">${kindN(k)}</span>` : CATS[p.c] ? `<span class="mdkd">${E(CATS[p.c].n)}</span>` : ""}${d ? `<span class="mddu">${ico("clock")}${p.vs.filter(v => v.can).length > 1 && p.vs.some(v => durOf(p, v) !== d) ? _("من ", "from ") : ""}${durT(d)}</span>` : ""}` || "&nbsp;"; };
-const soonL = p => { if (!p.av || O("asap", true) === false) return `<p class="mdsn0 none" aria-hidden="true">&nbsp;</p>`; const f = firstOf(p, null); return f ? `<p class="mdsn0">${ic("bolt")}<span>${_("أقرب ميعاد:", "Next time:")} <b>${dayN(f.k)} ${tmN(f.t)}</b></span></p>` : `<p class="mdsn0 no">${ic("cal")}<span>${_("مفيش مواعيد قريبة", "No times soon")}</span></p>`; };
-const card = p => `<article class="mdc mdrv${p.av ? "" : " out"}" data-p="${p.id}"><div class="mdp"><a class="mdim" ${lnk(p)} tabindex="-1" aria-hidden="true">${pim(p, "(min-width:1200px) 290px, (min-width:700px) 30vw, 46vw")}${p.im[1] && picIdx(p) < 0 ? `<span class="md2">${im(p.im[1], "", "", "(min-width:1200px) 290px, 30vw")}</span>` : ""}</a>${tags(p)}${heart(p)}${whoOf(p) ? `<span class="mdst">${whoN(whoOf(p))}</span>` : ""}</div><div class="mdi"><p class="mdk0">${metaL(p)}</p><h3><a ${lnk(p)}>${pn(p)}</a></h3>${priceL(p)}${rateL(p)}${soonL(p)}${p.av ? `<button class="mdbk0" data-a="mdqv:${p.id}">${ic("cal")} ${_("احجز ميعاد", "Book a time")}</button>` : `<p class="mdbk0 no">${_("مش متاحة دلوقتي", "Not available now")}</p>`}${cd(p.u)}</div></article>`;
-const grid = (l, g) => `<div class="mdg" data-g="${g || ""}">${l.map(p => card(p)).join("")}</div>`;
-const rail = (k, l, f) => l.length ? `<div class="mdrl"><button class="ic mdaw p" data-a="mdrl:-1" aria-label="${_("اللي قبله", "Previous")}">${ico("back", "fl")}</button><div class="mdrt" data-k="${k}">${l.map(f || (p => card(p))).join("")}</div><button class="ic mdaw n" data-a="mdrl:1" aria-label="${_("اللي بعده", "Next")}">${ico("next", "fl")}</button></div>` : "";
-const head = (ti, more, sub0, x) => `<div class="mdsh"><div><h2>${ti}</h2>${sub0 ? `<p>${sub0}</p>` : ""}</div>${x || ""}${more ? `<a class="mdmr" ${more}>${_("شوف الكل", "See all")} ${ico("next", "fl")}</a>` : ""}</div>`;
-const crumb = l => `<nav class="crk mdcr" aria-label="${_("مسار الصفحة", "Breadcrumb")}"><a href="${url("home")}" data-a="go:home">${_("الرئيسية", "Home")}</a>${l.map(x => ` <i>/</i> ${x}`).join("")}</nav>`;
-const band = (ti, crumbs, sub0) => `<div class="mdband"><div class="mdw">${crumbs}<h1>${ti}</h1>${sub0 ? `<p>${sub0}</p>` : ""}</div></div>`;
-
-/* ---- the header ---- */
-const navL = () => { const l = menuItems(); return `<nav class="mdnav" aria-label="${_("القايمة", "Menu")}" data-k="nav"><div class="mdw">${l.some(x => x.t === "home") ? "" : `<a href="${url("home")}" data-a="go:home"${S.view === "home" ? ' aria-current="page"' : ""}>${_("الرئيسية", "Home")}</a>`}${l.map(x => mLink(x, x.cat && S.view === "list" && (S.arg === x.cat.id || (CATS[S.arg] && CATS[S.arg].p === x.cat.id)) ? 'aria-current="page"' : "")).join("")}${sale().length && !l.some(x => x.t === "offers") ? `<a href="${url("list", "sale")}" data-a="go:list:sale"${S.view === "list" && S.arg === "sale" ? ' aria-current="page"' : ""}>${_("العروض", "Offers")}</a>` : ""}${O("hours", true) !== false ? `<a href="#mdhrs" data-a="mdhrs0">${ico("clock")} ${_("مواعيدنا", "Our hours")}</a>` : ""}</div></nav>`; };
-const sbox = () => `<form class="mdsr" data-s="search" role="search"><span class="mdsi">${ico("search")}</span><input type="search" enterkeyhint="search" name="q" value="${S.view === "search" ? esc(S.arg || "") : ""}" placeholder="${esc(_(O("search", ["دوّر على: قص شعر، مانيكير، تنظيف بشرة...", "Search: haircut, manicure, facial..."])))}" aria-label="${_("بحث", "Search")}"><button class="mdsb">${_("دوّر", "Search")}</button></form>`;
-const over = () => S.view === "home" && (typeof window.slides === "function" ? window.slides() : []).some(x => x.img);
-
-/* ---- the home ---- */
-const slideH = (x, i) => { const pos = `object-position:${+x.x || 50}% ${+x.y || 50}%`, lk = x.link ? link(x.link) : `href="${url("list", "all")}" data-a="go:list:all"`; return `<div class="hs-s${i ? "" : " on"}" role="group" aria-roledescription="slide">${x.img ? `<picture>${x.imgM ? `<source media="(max-width:699px)" srcset="${SH.img}${esc(x.imgM)}">` : ""}<img src="${SH.img}${esc(x.img)}" alt="" style="${pos}"${i ? ' loading="lazy"' : ' fetchpriority="high"'} decoding="async"></picture>` : ""}<div class="mdht mdw">${has2(x.text) ? `<small>${E(x.text)}</small>` : ""}${has2(x.title) ? `<b>${E(x.title)}</b>` : ""}<span class="mdhbs">${has2(x.btn) || x.link ? `<a class="cta mdhb" ${lk}>${E(has2(x.btn) ? x.btn : ["احجز ميعادك", "Book your time"])}</a>` : ""}${!i && soonAll().length && O("asap", true) !== false ? `<a class="mdhb2" href="#mdsoon" data-a="mdsoon0">${ic("bolt")} ${_("أقرب المواعيد", "Next times")}</a>` : ""}</span></div></div>`; };
+/* ---- the pieces of the pages ---- */
+const nextT = p => {
+  if (!INFO) return `<span class="nx sk"></span>`; const i = INFO.by[p.id];
+  if (!i || i.mode === "ask") return `<span class="nx rq">${ico("send")} ${_("بطلب حجز", "By request")}</span>`;
+  if (!i.nd) return `<span class="nx rq">${_("مفيش ميعاد فاضي قريب", "No free time soon")}</span>`;
+  const days = Math.round((new Date(i.nd + "T12:00:00") - new Date(INFO.today + "T12:00:00")) / 864e5), d = days === 0 ? _("النهارده", "today") : days === 1 ? _("بكرة", "tomorrow") : dayF(i.nd, { weekday: "short", day: "numeric", month: "short" });
+  return `<span class="nx">${ico("clock")} ${_("أقرب ميعاد: ", "Next: ")}<b>${esc(d)} ${i.nt ? tl(i.nt) : ""}</b></span>`;
+};
+/* the doctors in the order the clinic added them (the engine lists the newest first) */
+const docs = k => (k ? inCat(k) : t.P).slice().sort((a, b) => (+a.id || 0) - (+b.id || 0));
+const card = p => `<article class="dc" data-p="${p.id}"><a class="dh" ${lnk(p)}>${ava(p)}<span class="dt"><b>${pn(p)}</b>${xT(p, "title") ? `<small>${esc(xT(p, "title"))}</small>` : ""}${specOf(p) ? `<em>${esc(specOf(p))}</em>` : ""}</span></a><div class="df">${NOPR ? "" : `<span class="pz"><small>${esc(visits(p)[0].n)}</small> ${m(visits(p)[0].pr)}</span>`}${nextT(p)}</div><a class="cta w" ${lnk(p)} tabindex="-1">${cal()} ${_("احجز", "Book")}</a></article>`;
+const grid = l => `<div class="dcs ${l.length < 3 ? "few" : ""}">${l.map(card).join("")}</div>`;
+const facts0 = () => { const c = SH.contact, hrs = opt("hours", null) || (c.hours ? [c.hours, c.hours] : null), ad = SH.legal.address || c.address; return `<ul class="cfx">${hrs ? `<li>${ico("clock")}<span>${E(hrs)}</span></li>` : ""}${ad ? `<li>${ico("pin")}<span>${esc(ad)}</span></li>` : ""}${c.phone ? `<li>${ico("phone")}<a href="tel:${esc(c.phone)}" dir="ltr">${esc(c.phone)}</a></li>` : ""}</ul>`; };
+/* no cover picture: a drawn appointment card (never a stock face) */
+const art = () => `<div class="cvis" aria-hidden="true"><div class="ac">${ste()}<i></i><i class="s"></i><div class="cg">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<u class="${k === 6 ? "on" : ""}"></u>`).join("")}</div><span>${ico("check")}</span></div></div>`;
 const hero = () => {
-  const L = (typeof window.slides === "function" ? window.slides() : []).filter(x => x.img || has2(x.title));
-  if (!L.length) return `<section class="mdhero none"><div class="mdht mdw"><small>${esc(_(SH.name))}</small><b>${_("احجز ميعادك في دقيقة", "Book your time in a minute")}</b><span class="mdhbs"><a class="cta mdhb" href="${url("list", "all")}" data-a="go:list:all">${_("شوف الخدمات", "See the services")}</a></span></div></section>`;
-  return `<section class="mdhero hs${L.length > 1 ? "" : " one"}" aria-roledescription="carousel" aria-label="${_("العروض", "Highlights")}"><h1 class="sr">${esc(_(SH.name))}</h1>${L.map(slideH).join("")}${L.length > 1 ? `<div class="mddots">${L.map((x, i) => `<button data-hs-to="${i}" aria-label="${i + 1}"><i></i></button>`).join("")}</div>` : ""}</section>`;
+  const h = LK().hero || {}, ti = has2(h.title) ? E(h.title) : E(SH.name), tx = has2(h.text) ? E(h.text) : E("احجز كشفك في دقيقة: اختار الدكتور واليوم اللي يناسبك.", "Book your visit in a minute: pick the doctor and the day that suits you.");
+  return `<section class="chero"><div class="cw ch"><div class="ct">${specs().length ? `<p class="ey">${specs().slice(0, 4).map(k => E(k.n)).join(" · ")}</p>` : ""}<h1>${ti}</h1><p class="lead">${tx}</p><div class="cbtns"><button type="button" class="cta" data-a="ckgo">${cal()} ${E(has2(h.btn) && h.btn[0] !== "اتفرّج على المنتجات" ? h.btn : ["احجز كشف", "Book a visit"])}</button>${SH.contact.wa ? `<a class="gho" href="${esc(wa(""))}" target="_blank" rel="noopener">${ico("wa")} ${_("واتساب", "WhatsApp")}</a>` : ""}</div>${facts0()}</div>${h.img ? `<div class="cim">${pict(h)}</div>` : art()}</div></section>`;
 };
-const cats0 = () => t.cats.filter(k => window.inCat(k.id).length);
-const marq = () => { if (O("marquee", true) === false) return ""; const l = cats0(); if (!l.length) return ""; const it = (k, hid) => `<a class="mdmi" href="${url("list", k.id)}" data-a="go:list:${k.id}"${hid ? ' tabindex="-1" aria-hidden="true"' : ""}><span class="mdmp">${k.im ? im(k.im, "", "", "64px") : ic(catIc(k))}</span><b>${E(k.n)}</b><small>${nS(window.inCat(k.id).length)}</small></a>`; const run = l.length >= 3; return `<section class="mdmq${run ? " run" : ""}" aria-label="${_("الأقسام", "Categories")}" data-k="mq"><div class="mdmt">${l.map(k => it(k)).join("")}${run ? l.map(k => it(k, 1)).join("") + l.map(k => it(k, 1)).join("") : ""}</div></section>`; };
-/* the promises: what booking here means, honestly */
-const cashOk = () => !CATL && (!SH.pay || SH.pay.cod);
-const promises = () => {
-  const h = H(), L = [];
-  L.push(["cal", _("احجز في دقيقة", "Book in a minute"), _("اختار الخدمة واليوم والساعة", "Pick the service, the day and the time"), ""]);
-  L.push(["check", _("هنأكدلك على الواتساب", "We confirm on WhatsApp"), _("الميعاد بيتثبت بعد ما نأكده معاك", "Your time is set once we confirm it"), ""]);
-  if (cashOk()) L.push(["cash", _("الدفع في الميعاد", "Pay at your appointment"), _("مفيش دفع أونلاين", "Nothing to pay online"), ""]);
-  if (O("hours", true) !== false) L.push(["clock", _(`من ${hrN(h.o / 60)} لـ ${hrN(h.c / 60)}`, `${hrN(h.o / 60)} to ${hrN(h.c / 60)}`), h.off.length ? _(`إجازة ${h.off.map(d => WD[d][0]).join(" و")}`, `Closed ${h.off.map(d => WD[d][1]).join(" & ")}`) : _("كل أيام الأسبوع", "Every day of the week"), `href="#mdhrs" data-a="mdhrs0"`]);
-  const l = L.slice(0, 4);
-  return `<section class="mdw mdpr n${l.length}" aria-label="${_("إزاي بنحجز", "How booking works")}">${l.map(x => `<${x[3] ? "a" : "div"} class="mdpi mdrv" ${x[3] || ""}><span class="mdpk">${ic(x[0])}</span><span><b>${x[1]}</b><small>${x[2]}</small></span></${x[3] ? "a" : "div"}>`).join("")}</section>`;
+const specSec = () => { const l = specs(); return l.length > 1 ? `<section class="cw csec"><header class="sh"><h2>${_("التخصصات", "Specialties")}</h2></header><div class="sps">${l.map(k => { const n = inCat(k.id).length; return `<a href="${url("list", k.id)}" data-a="go:list:${k.id}"><span class="si">${k.im ? im(k.im, "") : ste()}</span><span><b>${E(k.n)}</b><small>${n === 1 ? _("دكتور واحد", "1 doctor") : n === 2 ? _("دكتورين", "2 doctors") : _(`${n} دكاترة`, `${n} doctors`)}</small></span>${ico("next", "fl")}</a>`; }).join("")}</div></section>` : ""; };
+const profile = p => `<header class="prof">${ava(p, "big")}<div><h1>${pn(p)}</h1>${xT(p, "title") ? `<p class="ti">${esc(xT(p, "title"))}</p>` : ""}${specOf(p) ? `<a class="chip" href="${url("list", p.c)}" data-a="go:list:${p.c}">${ste()} ${esc(specOf(p))}</a>` : ""}${NOPR ? "" : `<ul class="vpl">${visits(p).map(v => `<li><span>${esc(v.n)}</span>${m(v.pr)}</li>`).join("")}</ul>`}</div></header>`;
+const stepsSec = () => !opt("steps", true) ? "" : `<section class="cw csec"><header class="sh"><h2>${_("تحجز إزاي؟", "How to book")}</h2></header><ol class="how">${[["اختار الدكتور", "Choose the doctor", "حسب التخصص أو بالاسم.", "By specialty or by name."], ["حدد اليوم والميعاد", "Pick the day and time", "ولو مفيش ميعاد يناسبك ابعت طلب حجز.", "If no time suits you, send a request."], ["خد رقم الحجز", "Get your booking number", "بيه تلغي أو تغيّر ميعادك من «حجزي».", "With it you can change or cancel in “My booking”."]].map((x, i) => `<li><i>${i + 1}</i><b>${_(x[0], x[1])}</b><p>${_(x[2], x[3])}</p></li>`).join("")}</ol></section>`;
+const emerg = () => `<p class="emg">${ico("shield")}<span>${E(opt("emerg", ["في الحالات الطارئة اتصل بالإسعاف 123 أو روح أقرب طوارئ.", "In an emergency call an ambulance on 123 or go to the nearest ER."]))}</span></p>`;
+const visitSec = () => {
+  const br = SH.branches || [];
+  return `<section class="cw csec"><div class="vis"><div><header class="sh"><h2>${_("العنوان والمواعيد", "Where and when")}</h2></header>${facts0()}${br.map(b => `<div class="br"><b>${esc(b.n)}</b>${b.ad ? `<p>${ico("pin")} ${esc(b.ad)}</p>` : ""}${b.hours ? `<p>${ico("clock")} ${esc(b.hours)}</p>` : ""}${b.map ? `<a class="lk" href="${esc(b.map)}" target="_blank" rel="noopener nofollow">${_("افتح الخريطة", "Open the map")}</a>` : ""}</div>`).join("")}</div><div class="vw">${reach()}${emerg()}</div></div></section>`;
 };
-/* «أقرب المواعيد»: each service with the first time one can ask for */
-const soonAll = () => O("asap", true) === false ? [] : t.P.filter(p => p.av).map(p => ({ p, f: firstOf(p, null) })).filter(x => x.f).sort((a, b) => (a.f.k < b.f.k ? -1 : a.f.k > b.f.k ? 1 : a.f.t - b.f.t) || b.p.sd - a.p.sd).slice(0, 6);
-const soonSec = () => { const L = soonAll(); return L.length ? `<section class="mdw mdsec" id="mdsoon">${head(_("أقرب المواعيد", "The next times"), `href="${url("list", "all")}" data-a="mdsoonall"`, _("دوس على الميعاد وكمّل الحجز. هنأكده معاك على الواتساب.", "Tap a time to book it. We'll confirm it with you on WhatsApp."))}<div class="mdsl">${L.map(({ p, f }) => `<article class="mdsc mdrv"><a class="mdsci" ${lnk(p)} tabindex="-1" aria-hidden="true">${pim(p, "96px")}</a><div class="mdsct"><h3><a ${lnk(p)}>${pn(p)}</a></h3><p>${durMin(p) ? `<span>${ico("clock")}${durT(durMin(p))}</span>` : ""}<b>${pr(p)}</b></p><button class="mdtm1" data-a="mdpick:${p.id}:${f.k}:${f.t}">${ic("bolt")}<span>${dayN(f.k)}</span><b>${tmN(f.t)}</b></button></div></article>`).join("")}</div></section>` : ""; };
-/* «احجز في 3 خطوات» */
-const stepsSec = () => O("steps", true) === false ? "" : `<section class="mdw mdsec"><div class="mdstp">${[["cats", "اختار الخدمة", "Choose the service", "وشوف مدتها وسعرها", "See how long it takes and its price"], ["cal", "اختار اليوم والساعة", "Pick the day and time", staffOf0() ? "ومع مين لو حابب" : "اللي يناسبك من المواعيد المتاحة", staffOf0() ? "and who, if you like" : "Whatever suits you of the times shown"], ["wa", "هنأكدلك على الواتساب", "We confirm on WhatsApp", "ولو الساعة مش فاضية نقترح أقرب ميعاد", "If that time is taken we suggest the nearest one"]].map((x, i) => `<div class="mdsp mdrv"><i>${num(i + 1)}</i><span class="mdspk">${ic(x[0])}</span><b>${_(x[1], x[2])}</b><small>${_(x[3], x[4])}</small></div>`).join("")}</div></section>`;
-const staffOf0 = () => allStaff().length > 0;
-/* the team, from the names on the services; a name opens its services */
-const teamSec = () => { if (O("team", true) === false) return ""; const L = allStaff(); if (!L.length) return ""; return `<section class="mdw mdsec">${head(_("فريقنا", "Our team"), "", _("اختار مين يعملك الخدمة، أو سيبها لأي حد متاح", "Choose who does it, or leave it to anyone free"))}<div class="mdtm">${L.slice(0, 8).map((x, i) => `<a class="mdtmc mdrv" href="${url("list", "all")}" data-a="mdstf:${i}"><span class="mdav" style="--h:${(i * 57 + 280) % 360}">${ini(x.n)}</span><b>${esc(x.n)}</b><small>${nS(x.l.length)}</small><em>${[...new Set(x.l.map(p => kindOf(p)).filter(Boolean))].slice(0, 2).map(kindN).join(_(" و", " & ")) || "&nbsp;"}</em></a>`).join("")}</div></section>`; };
-/* «مواعيدنا»: the week from the owner's settings, today lit, open or closed now */
-const hoursBox = () => { const h = H(), k0 = today(), S0 = shutS(), o = isOpenNow(); const nx = []; let k = k0; for (let i = 0; i < 7; i++, k = dAdd(k, 1)) nx.push(k); const sh = [...S0].filter(x => x.length === 10 && x >= k0).sort().slice(0, 3); return `<div class="mdhr mdrv"><div class="mdhrh"><p class="mdnow0 ${o ? "on" : "off"}"><i></i>${o ? _("مفتوحين دلوقتي", "Open now") : _("مقفولين دلوقتي", "Closed now")}</p><h2>${_("مواعيدنا", "Our hours")}</h2><p>${_("المواعيد بتوقيت القاهرة. اختار أي ساعة جوه المواعيد دي وهنأكدهالك على الواتساب.", "Times are Cairo time. Pick any time inside these hours and we'll confirm it on WhatsApp.")}</p>${SH.contact.wa && O("custom", true) !== false && !CATL ? `<a class="lk" href="${wa(_("عايز ميعاد برّه المواعيد دي:", "I'd like a time outside these hours:"))}" target="_blank" rel="noopener">${ico("wa")} ${_("محتاج ميعاد برّه المواعيد دي؟", "Need a time outside these?")}</a>` : ""}</div><ul class="mdwk">${nx.map(x => { const wd = wdOf(x), c = h.off.includes(wd) || isShut(x, S0); return `<li class="${x === k0 ? "now" : ""}${c ? " off" : ""}"><b>${x === k0 ? _("النهاردة", "Today") : _(WD[wd][0], WD[wd][1])}</b><span>${c ? _("إجازة", "Closed") : `${hrN(h.o / 60)} – ${hrN(h.c / 60)}${h.bf >= 0 ? `<small>${_(`راحة ${hrN(h.bf / 60)} – ${hrN(h.bt / 60)}`, `Break ${hrN(h.bf / 60)} – ${hrN(h.bt / 60)}`)}</small>` : ""}`}</span></li>`; }).join("")}</ul>${sh.length ? `<p class="mdshut">${ic("info")} ${_("مقفولين كمان:", "Also closed:")} ${sh.map(x => fmt(x, { weekday: "long", day: "numeric", month: "long" })).join(_("، ", ", "))}</p>` : ""}</div>`; };
-const hoursSec = () => O("hours", true) === false ? "" : `<section class="mdw mdsec" id="mdhrs">${hoursBox()}</section>`;
-/* «عايز ميعاد مخصوص؟»: a group, a bride's day, a time outside the hours: a WhatsApp message, nothing priced here */
-const waSec = () => { if (!SH.contact.wa || CATL || O("custom", true) === false) return ""; return `<section class="mdw mdsec"><a class="mdwb mdrv" href="${wa(_(O("custxt", ["عايز ميعاد مخصوص: (الخدمة، اليوم، الساعة، عدد الأشخاص)", "I'd like a special appointment: (service, day, time, how many people)"])))}" target="_blank" rel="noopener"><span class="mdwbk">${ic("plusc")}</span><span><b>${_("عايز ميعاد مخصوص؟", "Need a special appointment?")}</b><small>${_("لمجموعة، أو يوم فرح، أو ميعاد برّه مواعيدنا: ابعتلنا على الواتساب ونرتبه معاك.", "For a group, a wedding day or outside our hours: message us on WhatsApp and we'll arrange it.")}</small></span><em class="mdwbb">${ico("wa")}${_("كلّمنا", "Message us")}</em></a></section>`; };
-const bestL = () => { const k = S.ui.mdbt && CATS[S.ui.mdbt] ? new Set(window.inCat(S.ui.mdbt)) : null; return window.best(40).filter(p => p.av && (!k || k.has(p))).slice(0, 10); };
-const bestSec = () => { if (!on("best")) return ""; const ks = cats0().filter(k => { const z = new Set(window.inCat(k.id)); return window.best(40).some(p => p.av && z.has(p)); }); if (S.ui.mdbt && !ks.some(k => k.id === S.ui.mdbt)) S.ui.mdbt = ""; const l = bestL(); return l.length > 1 ? `<section class="mdw mdsec">${head(_("الأكثر حجزًا", "Most booked"), `href="${url("list", "all")}" data-a="mdbestall"`, _("الخدمات اللي الناس بتحجزها أكتر", "The services people book the most"))}${ks.length > 1 ? `<div class="mdtb" role="group" aria-label="${_("الأقسام", "Categories")}" data-k="mdtb"><button data-a="mdbt:" aria-pressed="${!S.ui.mdbt}">${_("الكل", "All")}</button>${ks.map(k => `<button data-a="mdbt:${k.id}" aria-pressed="${S.ui.mdbt === k.id}">${E(k.n)}</button>`).join("")}</div>` : ""}<div id="mdbl">${rail("rbest", l)}</div></section>` : ""; };
-const typesSec = () => { if (O("types", true) === false) return ""; const l = cats0().slice(0, 6); if (l.length < 2) return ""; return `<section class="mdw mdsec">${head(_("خدماتنا", "Our services"), "", _("كل خدمة في قسمها", "Every service in its place"))}<div class="mdty n${l.length}">${l.map(k => `<a class="mdtc mdrv" href="${url("list", k.id)}" data-a="go:list:${k.id}"><span class="mdtyp">${k.im ? im(k.im, "", "", "(min-width:1000px) 24vw, 50vw") : `<span class="mdtn">${ic(catIc(k))}</span>`}</span><span class="mdtt"><span>${ic(catIc(k))}<b>${E(k.n)}</b></span><small>${nS(window.inCat(k.id).length)}</small></span><i class="mdta" aria-hidden="true">${ico("next", "fl")}</i></a>`).join("")}</div></section>`; };
-const newSec = () => { if (!on("new")) return ""; const l = newest(8); return l.length ? `<section class="mdw mdsec">${head(_("خدمات جديدة", "New services"), `href="${url("list", "all")}" data-a="mdnewall"`, _("آخر حاجات نزلت", "Just added"))}${grid(l)}</section>` : ""; };
-const saleSec = () => { if (!on("sale")) return ""; const l = sale().filter(p => p.av).slice(0, 12); return l.length ? `<section class="mdw mdsec">${head(_("العروض", "Offers"), `href="${url("list", "sale")}" data-a="go:list:sale"`)}${rail("rsale", l)}</section>` : ""; };
-const seenSec = () => { const l = window.seenP().filter(p => p.av).slice(0, 10); return l.length > 2 ? `<section class="mdw mdsec">${head(_("شفتهم قبل كده", "Recently viewed"))}${rail("rseen", l)}</section>` : ""; };
-const allBand = () => t.P.length ? `<section class="mdw mdsec">${head(_("كل الخدمات", "All services"), t.P.length > 8 ? `href="${url("list", "all")}" data-a="mdclr"` : "")}${grid(t.P.slice(0, 8))}</section>` : `<section class="mdw mdsec"><p class="mutp">${_("الخدمات لسه بتتجهّز.", "The services are on their way.")}</p></section>`;
-
-/* ---- the list: filters kept while the customer moves around; 2/3/4 a row ---- */
-const DB = [[0, 31, "نص ساعة أو أقل", "30 min or less"], [31, 61, "لحد ساعة", "Up to an hour"], [61, 121, "لحد ساعتين", "Up to 2 hours"], [121, 1e9, "أكتر من ساعتين", "Over 2 hours"]];
-const dbOf = p => { const d = durMin(p); return d ? DB.findIndex(b => d >= b[0] && d < b[1]) : -1; };
-const F = { at: "", cs: [], kd: "", who: "", db: -1, stf: "", td: 0, out: 0, lo: 0, hi: 0, so: "", pg: 1 };
-const clrF = () => { F.cs = []; F.kd = F.who = F.stf = ""; F.db = -1; F.td = 0; F.out = 0; F.lo = F.hi = 0; F.pg = 1; };
-const lbase = a => window.inCat(a || "all");
-const todayOk = p => { const f = firstOf(p, null); return !!f && f.k === today(); };
-const fit = (l, skip) => { const subs = F.cs.length && skip !== "c" ? F.cs.map(c => new Set(window.inCat(c))) : null; return window.filt(l, { k: "", lo: skip === "p" ? 0 : F.lo, hi: skip === "p" ? 0 : F.hi }).filter(p => (!subs || subs.some(z => z.has(p))) && (skip === "kd" || !F.kd || kindOf(p) === F.kd) && (skip === "who" || !F.who || whoOf(p) === F.who || whoOf(p) === "a") && (skip === "db" || F.db < 0 || dbOf(p) === F.db) && (skip === "stf" || !F.stf || staffOf(p).includes(F.stf)) && (skip === "td" || !F.td || (p.av && todayOk(p))) && (!F.out || p.av)); };
-const nF = () => [F.cs.length, F.kd, F.who, F.db >= 0, F.stf, F.td, F.out, F.lo, F.hi].filter(Boolean).length;
-const rng = l => { let lo = Infinity, hi = 0; l.forEach(p => { lo = Math.min(lo, p.lo); hi = Math.max(hi, p.hi); }); return lo === Infinity ? [0, 0] : [Math.floor(lo / 10) * 10, Math.ceil(hi / 10) * 10]; };
-const fold = (k, ti, body, open) => body ? `<details class="mdfg" data-f="${k}"${(S.ui.mdfo || {})[k] === false ? "" : open === false && !(S.ui.mdfo || {})[k] ? "" : " open"}><summary data-a="mdfold:${k}">${ti}${ico("down", "mddn")}</summary><div class="mdfb0">${body}</div></details>` : "";
-const chk = (a, pressed, label, n, dis) => `<button class="mdck" data-a="${a}" aria-pressed="${!!pressed}"${dis ? " disabled" : ""}><i aria-hidden="true">${ico("check")}</i><span>${label}</span>${n != null ? `<small>${num(n)}</small>` : ""}</button>`;
-const filtH = a => {
-  const B0 = lbase(a), k = CATS[a], subs = k ? k.sub.filter(s => window.inCat(s.id).length) : a === "all" || a === "sale" ? t.cats.filter(c => B0.some(p => p.cs.includes(c.id) || (CATS[p.c] && CATS[p.c].p === c.id))) : [];
-  const Lc = fit(B0, "c"), [lo, hi] = rng(B0);
-  let h = "";
-  const ntd = fit(B0, "td").filter(p => p.av && todayOk(p)).length; if (ntd || F.td) h += fold("td", _("الميعاد", "When"), chk("mdftd", F.td, _("فيها ميعاد النهاردة", "Has a time today"), ntd) + chk("mdfout", F.out, _("المتاحة بس", "Available only"), fit(B0, "").filter(p => p.av).length));
-  else h += fold("av", _("التوفر", "Availability"), chk("mdfout", F.out, _("المتاحة بس", "Available only"), fit(B0, "").filter(p => p.av).length));
-  if (subs.length > 1) { const more = subs.length > 5 && !S.ui.mdcm && !subs.slice(5).some(s => F.cs.includes(s.id)); h += fold("c", _("الأقسام", "Categories"), (more ? subs.slice(0, 5) : subs).map(s => { const z = new Set(window.inCat(s.id)), n = Lc.filter(p => z.has(p)).length; return chk("mdfc:" + s.id, F.cs.includes(s.id), E(s.n), n, !n && !F.cs.includes(s.id)); }).join("") + (more ? `<button class="lk mdsm" data-a="mdcm">${_(`اعرض أكتر (${num(subs.length - 5)})`, `Show ${num(subs.length - 5)} more`)}</button>` : "")); }
-  const db = DB.map((x, i) => ({ x, i, n: fit(B0, "db").filter(p => dbOf(p) === i).length })).filter(o => o.n || F.db === o.i); if (db.length > 1 || F.db >= 0) h += fold("db", _("المدة", "Length"), db.map(o => chk("mdfdb:" + o.i, F.db === o.i, _(o.x[2], o.x[3]), o.n)).join(""));
-  const st = allStaff().map(x => ({ x, n: fit(B0, "stf").filter(p => staffOf(p).includes(x.n)).length })).filter(o => o.n || F.stf === o.x.n); if (st.length > 1 || F.stf) h += fold("stf", _("مع مين", "With"), st.map(o => chk("mdfst:" + encodeURIComponent(o.x.n).replace(/:/g, "%3A"), F.stf === o.x.n, esc(o.x.n), o.n)).join(""));
-  const wh = WHO.slice(0, 3).map(x => ({ x, n: fit(B0, "who").filter(p => whoOf(p) === x[0] || whoOf(p) === "a").length })).filter(o => o.n || F.who === o.x[0]); if ((wh.length > 1 && t.P.some(p => whoOf(p) && whoOf(p) !== "a")) || F.who) h += fold("who", _("الخدمة لمين", "Who for"), wh.map(o => chk("mdfw:" + o.x[0], F.who === o.x[0], _(o.x[1], o.x[2]), o.n)).join(""));
-  if (hi > lo) h += fold("p", _("السعر", "Price"), `<div class="mdrg" style="--a:${((F.lo || lo) - lo) / (hi - lo) * 100}%;--b:${((F.hi || hi) - lo) / (hi - lo) * 100}%"><i></i><input type="range" min="${lo}" max="${hi}" step="10" value="${F.lo || lo}" data-i="mdpr:lo" data-c="mdpc:lo" aria-label="${_("أقل سعر", "Lowest price")}"><input type="range" min="${lo}" max="${hi}" step="10" value="${F.hi || hi}" data-i="mdpr:hi" data-c="mdpc:hi" aria-label="${_("أعلى سعر", "Highest price")}"></div><p class="mdpv0"><span>${_("من", "From")} <b id="mdplo">${mt(F.lo || lo)}</b></span><span>${_("لـ", "To")} <b id="mdphi">${mt(F.hi || hi)}</b></span></p>`);
-  const kd = KINDS.map(x => ({ x, n: fit(B0, "kd").filter(p => kindOf(p) === x[0]).length })).filter(o => o.n || F.kd === o.x[0]); if (kd.length > 1 || F.kd) { const more = kd.length > 6 && !S.ui.mdkm && !kd.slice(6).some(o => o.x[0] === F.kd); h += fold("kd", _("نوع الخدمة", "Kind"), (more ? kd.slice(0, 6) : kd).map(o => chk("mdfk:" + o.x[0], F.kd === o.x[0], _(o.x[1], o.x[2]), o.n)).join("") + (more ? `<button class="lk mdsm" data-a="mdkm">${_(`اعرض أكتر (${num(kd.length - 6)})`, `Show ${num(kd.length - 6)} more`)}</button>` : ""), false); }
-  return h;
+const boxFor = p => { form(p); loadDays(p); pick(p); return `<section id="ckb" class="bk">${bookH(p)}</section>`; };
+const teamSec = () => {
+  const l = docs(); if (!l.length) return `<section class="cw csec" id="cdocs"><p class="mutp">${_("الدكاترة هيظهروا هنا قريب.", "Our doctors will appear here soon.")}</p>${reach()}</section>`;
+  if (l.length === 1) { need(l[0]); return `<section class="cw csec solo" id="cdocs"><div>${profile(l[0])}<div class="about">${descr(l[0])}</div></div>${boxFor(l[0])}</section>`; }
+  return `<section class="cw csec" id="cdocs"><header class="sh"><h2>${_("دكاترتنا", "Our doctors")}</h2>${l.length > 6 ? `<a class="lk" href="${url("list", "all")}" data-a="go:list:all">${_(`كل الدكاترة (${l.length})`, `All doctors (${l.length})`)}</a>` : ""}</header>${grid(l.slice(0, 6))}</section>`;
 };
-const PER = 12;
-const SRT = () => [...SORTS, ["soon", "أقرب ميعاد", "Soonest time"], ["dlo", "الأقصر الأول", "Shortest first"]];
-const fKey = p => { const f = firstOf(p, null); return f ? f.k + p2(Math.floor(f.t / 60)) + p2(f.t % 60) : "9"; };
-const sortL = (l, so) => so === "dlo" ? [...l].sort((a, b) => (durMin(a) || 1e9) - (durMin(b) || 1e9)) : so === "soon" ? [...l].sort((a, b) => fKey(a) < fKey(b) ? -1 : fKey(a) > fKey(b) ? 1 : 0) : sortBy(l, so);
-const pages = (n, pg, per) => { const c = Math.ceil(n / per); if (c < 2) return ""; const L = []; for (let i = 1; i <= c; i++) if (i === 1 || i === c || Math.abs(i - pg) <= 1) L.push(i); else if (L[L.length - 1] !== "…") L.push("…"); return `<nav class="mdpg" aria-label="${_("الصفحات", "Pages")}"><button class="ic" data-a="mdpg:${pg - 1}"${pg > 1 ? "" : " disabled"} aria-label="${_("الصفحة اللي قبلها", "Previous page")}">${ico("back", "fl")}</button>${L.map(i => i === "…" ? `<span>…</span>` : `<button data-a="mdpg:${i}" aria-current="${i === pg}">${num(i)}</button>`).join("")}<button class="ic" data-a="mdpg:${pg + 1}"${pg < c ? "" : " disabled"} aria-label="${_("الصفحة اللي بعدها", "Next page")}">${ico("next", "fl")}</button></nav>`; };
-const chipsOn = () => { const L = []; F.cs.forEach(c => { if (CATS[c]) L.push([E(CATS[c].n), "mdfc:" + c]); }); if (F.td) L.push([_("فيها ميعاد النهاردة", "Has a time today"), "mdftd"]); if (F.db >= 0) L.push([_(DB[F.db][2], DB[F.db][3]), "mdfdb:" + F.db]); if (F.stf) L.push([esc(F.stf), "mdfst:" + encodeURIComponent(F.stf).replace(/:/g, "%3A")]); if (F.who) L.push([whoN(F.who), "mdfw:" + F.who]); if (F.out) L.push([_("المتاحة بس", "Available only"), "mdfout"]); if (F.kd) L.push([kindN(F.kd), "mdfk:" + F.kd]); if (F.lo || F.hi) L.push([`${mt(F.lo || rng(lbase(S.arg))[0])} – ${mt(F.hi || rng(lbase(S.arg))[1])}`, "mdfp"]); return L.length ? `<div class="mdch">${L.map(x => `<button data-a="${x[1]}">${x[0]} ${ico("x")}</button>`).join("")}<button class="lk" data-a="mdclr0">${_("امسح الكل", "Clear all")}</button></div>` : ""; };
-const dens = () => { const g = S.ui.mdg || ""; return `<div class="mddv" role="group" aria-label="${_("طريقة العرض", "View")}">${[["2", "grid2"], ["3", "grid3"], ["4", "grid4"]].map(x => `<button class="ic mddg" data-a="mdg:${x[0]}" aria-pressed="${g === x[0] || (!g && x[0] === "3")}" aria-label="${_(`${x[0]} في الصف`, `${x[0]} a row`)}">${ic(x[1])}</button>`).join("")}</div>`; };
-const listIn = a => {
-  const all = sortL(fit(lbase(a)), F.so), n = all.length, c = Math.max(1, Math.ceil(n / PER)); if (F.pg > c) F.pg = c; const pg = F.pg, from = (pg - 1) * PER, l = all.slice(from, from + PER);
-  return `<div class="mdtl"><button class="mdfo" data-a="mdfil">${ic("filt")} ${_("فلترة", "Filter")}${nF() ? ` <b>${num(nF())}</b>` : ""}</button><p class="mdct" aria-live="polite">${n ? nS(n) : _("مافيش نتايج", "No results")}</p>${dens()}<label class="mdso">${ic("sort")}<span class="sr">${_("الترتيب", "Sort")}</span><select data-c="mdso" aria-label="${_("الترتيب", "Sort")}">${SRT().map(y => `<option value="${y[0]}"${F.so === y[0] ? " selected" : ""}>${_(y[1], y[2])}</option>`).join("")}</select>${ico("down", "mddn")}</label></div>${chipsOn()}${n ? grid(l, S.ui.mdg || "") + pages(n, pg, PER) : `<div class="mdemp">${ic("cal", "mdei")}<p>${_("مافيش خدمات بالاختيارات دي.", "No service matches these choices.")}</p>${nF() ? `<button class="gho" data-a="mdclr0">${_("امسح الاختيارات", "Clear the choices")}</button>` : ""}</div>`}`;
-};
-const filtSheet = () => `<div class="in mdfsh">${filtH(S.arg) || `<p class="mutp">${_("مافيش فلاتر هنا.", "No filters here.")}</p>`}</div><div class="mdffo"><button class="gho" data-a="mdclr1"${nF() ? "" : " disabled"}>${_("امسح", "Clear")}</button><button class="cta mdcta" data-a="close">${_(`اعرض النتايج (${num(fit(lbase(S.arg)).length)})`, `Show results (${num(fit(lbase(S.arg)).length)})`)}</button></div>`;
-
-/* ---- booking: the day, the time, who, and a summary; used on the service's page and in the quick window ---- */
-const custLink = p => SH.contact.wa && !CATL && O("custom", true) !== false ? `<a class="lk mdcus" href="${wa(_(`عايز ميعاد لـ «${pnt(p)}» في وقت تاني: `, `I'd like a time for “${pnt(p)}” at another time: `))}" target="_blank" rel="noopener">${ico("wa")} ${_("مش لاقي ميعاد يناسبك؟ كلّمنا", "No time that suits you? Message us")}</a>` : "";
-const GR = [[0, 720, "الصبح", "Morning"], [720, 1020, "الضهر والعصر", "Afternoon"], [1020, 1441, "بالليل", "Evening"]];
-const sumH = p => { const b = bk(p), v = varOf(p, sel(p)), du = durOf(p, v); if (b.t < 0) return `<p class="mdsm0">${ic("info")} ${_("اختار الساعة اللي تناسبك.", "Choose a time that suits you.")}</p>`; return `<div class="mdsum" aria-live="polite"><p class="mdsuh">${ic("cal")}<b>${_("طلب ميعادك", "Your appointment request")}</b></p><dl><div><dt>${_("الخدمة", "Service")}</dt><dd>${pn(p)}${v && v.vals.length ? ` <small>(${esc(vLabel(p, v))})</small>` : ""}</dd></div><div><dt>${_("اليوم", "Day")}</dt><dd>${dayL(b.k)}</dd></div><div><dt>${_("الساعة", "Time")}</dt><dd>${tmN(b.t)}${du ? ` <small>${_(`لحد ${tmN(b.t + du)} تقريبًا`, `to about ${tmN(b.t + du)}`)}</small>` : ""}</dd></div>${staffOf(p).length ? `<div><dt>${_("مع", "With")}</dt><dd>${b.s ? esc(b.s) : _("أي حد متاح", "Anyone free")}</dd></div>` : ""}<div><dt>${_("السعر", "Price")}</dt><dd><b>${m(v ? v.pr : p.pr)}</b></dd></div></dl><p class="mdnote">${ico("wa")}<span>${_("ده طلب ميعاد: هنأكدلك الميعاد على الواتساب، ولو الساعة دي مش فاضية هنقترح عليك أقرب ميعاد.", "This is a request: we'll confirm the time on WhatsApp, and if it's taken we'll suggest the nearest one.")}${cashOk() ? _(" الدفع في الميعاد.", " You pay at the appointment.") : ""}</span></p></div>`; };
-const vLabel = (p, v) => v.vals.map((x, i) => window.valN(p, i, x)).join(" · ");
-const bookerIn = p => {
-  const v = varOf(p, sel(p)), D = daysOf(p, v), b = bkFix(p, D), st = staffOf(p);
-  if (!D.length) return `<p class="mdno0">${ic("cal")} <span>${_("مفيش مواعيد متاحة للخدمة دي في الأيام الجاية.", "No times for this service in the coming days.")}</span></p>${custLink(p)}`;
-  const day = D.find(d => d.k === b.k), f = D[0];
-  return `<div class="mdbx"><div class="mdbh"><b>${ic("cal")} ${_("اختار اليوم", "Choose the day")}</b>${O("asap", true) !== false ? `<button class="lk mdasap" data-a="mdasap:${p.id}"${b.k === f.k && b.t === f.s[0] ? ' aria-pressed="true"' : ""}>${ic("bolt")} ${_("أقرب ميعاد", "Soonest")}: ${dayN(f.k)} ${tmN(f.s[0])}</button>` : ""}</div><div class="mddys" data-k="mddy${p.id}" role="group" aria-label="${_("الأيام", "Days")}">${D.map(d => `<button class="mddy" data-a="mdday:${p.id}:${d.k}" aria-pressed="${d.k === b.k}"><small>${dayN(d.k)}</small><b>${fmt(d.k, { day: "numeric" })}</b><i>${fmt(d.k, { month: "short" })}</i></button>`).join("")}</div><div class="mdbh"><b>${ico("clock")} ${_("اختار الساعة", "Choose the time")}</b><small>${dayL(b.k)}</small></div><div class="mdtgs">${GR.map(g => { const L = day.s.filter(x => x >= g[0] && x < g[1]); return L.length ? `<div class="mdtgr"><p>${_(g[2], g[3])}</p><div class="mdts" role="group" aria-label="${_(g[2], g[3])}">${L.map(x => `<button data-a="mdtm:${p.id}:${x}" aria-pressed="${x === b.t}">${tmN(x)}</button>`).join("")}</div></div>` : ""; }).join("")}</div><p class="err mdte" id="mdte${p.id}" role="alert"></p>${st.length ? `<div class="mdbh"><b>${ic("user")} ${_("مع مين؟", "With whom?")}</b><small>${_("اختياري", "Optional")}</small></div><div class="mdsts" role="group" aria-label="${_("مع مين؟", "With whom?")}"><button data-a="mdsf:${p.id}:" aria-pressed="${!b.s}"><span class="mdav any">${ic("team")}</span>${_("أي حد متاح", "Anyone free")}</button>${st.map((n, i) => `<button data-a="mdsf:${p.id}:${i + 1}" aria-pressed="${b.s === n}"><span class="mdav" style="--h:${(allStaff().findIndex(x => x.n === n) * 57 + 280) % 360}">${ini(n)}</span>${esc(n)}</button>`).join("")}</div>` : ""}<div class="mdsmw" id="mdsm${p.id}">${sumH(p)}</div>${custLink(p)}</div>`;
-};
-/* the booker is drawn in one place per window: the page's (#mdbk) and the quick window's (#mdbkq) */
-const waBkT = p => { const b = bk(p); return _(`عايز أحجز «${p.n[0]}»`, `I'd like to book “${pnt(p)}”`) + (b.t >= 0 ? ": " + bookX(p, b) : ": ") + "\n" + SH.url + url("p", p.id); };
-const waBk = p => !CATL && p.av && SH.order.waBtn && SH.contact.wa ? `<a class="gho w" id="mdwab" href="${wa(waBkT(p))}" target="_blank" rel="noopener">${ico("wa")} ${_("احجز على الواتساب", "Book on WhatsApp")}</a>` : "";
-const waCartT = () => _("عايز أحجز:\n", "I'd like to book:\n") + C().map(l => `- ${pnt(P(l.id))}${l.x ? ": " + l.x : ""}`).join("\n") + "\n" + _("الإجمالي: ", "Total: ") + mt(bill().tot);
-const waCartB = () => SH.order.waBtn && SH.contact.wa && C().length ? `<a class="gho w" href="${wa(waCartT())}" target="_blank" rel="noopener">${ico("wa")} ${_("ابعت مواعيدك على الواتساب", "Send your times on WhatsApp")}</a>` : "";
-const bkBox = (p, q) => `<div class="mdbkw" id="${q ? "mdbkq" : "mdbk"}" data-p="${p.id}">${bookerIn(p)}</div>`;
-const bkFixAll = p => { QA(`.mdbkw[data-p="${p.id}"]`).forEach(e => { const k = Q(".mddys", e), x = k ? k.scrollLeft : 0; e.innerHTML = bookerIn(p); const k2 = Q(".mddys", e); if (k2) k2.scrollLeft = x; }); const b = $("mdbbt"); if (b) b.innerHTML = bbT(p); const w = $("mdwab"); if (w) w.href = wa(waBkT(p)); };
-const askMiss0 = p => p.ask.findIndex((a, i) => a.req && !String((S.ask[p.id] || {})[i] || "").trim());
-const needAsk = p => { const i = askMiss0(p); if (i < 0) return false; const e = Q(`#ovl #ake${p.id}_${i}`) || $(`ake${p.id}_${i}`); if (e) { e.textContent = p.ask[i].k === "pic" ? _("ارفع الصورة الأول", "Add the picture first") : _("اكتب دي الأول", "Fill this in first"); HL(`#ak${p.id}_${i}`); } else t.act.mdqv(p.id); return true; };
-/* into the bag: one line per appointment (quantity 1), the pick as the line's text; the same time twice is refused */
-const put = (p, o) => {
-  if (!p || !p.av) return false; const b = bk(p);
-  if (b.t < 0 || !b.k) { const e = Q(`#ovl #mdte${p.id}`) || $(`mdte${p.id}`); if (e) { e.textContent = _("اختار الساعة الأول", "Choose a time first"); HL(Q("#ovl .mdtgs") ? "#ovl .mdtgs" : "#st .mdtgs"); } else t.act.mdqv(p.id); return false; }
-  if (needAsk(p)) return false;
-  const x = bookX(p, b); if (C().some(l => l.id === p.id && (l.x || "") === x)) { toast(_("الميعاد ده في طلبك بالفعل", "That appointment is already in your list"), _("شوف مواعيدك", "View"), "cart"); return false; }
-  return buy(p, { ...o, q: 1, x });
-};
-
-/* ---- a service's page ---- */
-const ui = p => S.ui.mdP === p.id ? S.ui.md0 : (S.ui.mdP = p.id, S.ui.md0 = { i: null });
-const pick0 = p => { const s = sel(p), seen = S.ui.mdpk || (S.ui.mdpk = {}); if (seen[p.id]) return; seen[p.id] = 1; p.o.forEach((g, gi) => { if (s[gi]) return; const v = g.v.find(y => window.canVal(p, gi, y[0])); if (v) s[gi] = v[0]; }); };
-const galL = p => p.im.filter(Boolean).slice(0, 12);
-const galDef = p => { const L = galL(p), x = imF(p), k = x ? L.findIndex(y => y.p === x.p) : -1; return k < 0 ? 0 : k; };
-const galAt = p => { const u = ui(p), L = galL(p); if (u.i != null && L[u.i]) return u.i; return galDef(p); };
-const gal = p => { const L = galL(p), k = galAt(p), x = L[k]; return `<div class="mdga">${x ? `<figure class="mdgm"><button data-a="zoom:${p.id}:${Math.max(0, p.im.findIndex(y => y && y.p === x.p))}" aria-label="${_("كبّر الصورة", "Enlarge")}">${im(x, pnt(p), "", "(min-width:1000px) 46vw, 100vw")}</button>${tags(p)}${L.length > 1 ? `<button class="ic mdgn p" data-a="mdgn:-1" aria-label="${_("الصورة اللي قبلها", "Previous picture")}">${ico("back", "fl")}</button><button class="ic mdgn n" data-a="mdgn:1" aria-label="${_("الصورة اللي بعدها", "Next picture")}">${ico("next", "fl")}</button>` : ""}</figure>` : `<figure class="mdgm">${noPic(p, 1)}${tags(p)}</figure>`}${L.length > 1 ? `<div class="mdthm" data-k="mdthm">${L.map((y, j) => `<button data-a="mdgi:${j}" aria-pressed="${j === k}" aria-label="${_("صورة", "Picture")} ${j + 1}">${im(y, "", "", "100px")}</button>`).join("")}</div>` : ""}</div>`; };
-const incL = p => String(tx2(X(p).inc) || "").split(/[،,\n؛;]+/).map(s => s.trim()).filter(Boolean).slice(0, 12);
-const facts = p => { const x = X(p), L = [], d = durOf(p, varOf(p, sel(p))); if (kindOf(p)) L.push([_("نوع الخدمة", "Kind"), kindN(kindOf(p))]); if (d) L.push([_("المدة", "Length"), durT(d)]); if (whoOf(p)) L.push([_("لمين", "Who for"), whoN(whoOf(p))]); if (staffOf(p).length) L.push([_("بيعملها", "Done by"), staffOf(p).map(esc).join(_("، ", ", "))]); const dd = arr(x.dd).map(Number).filter(n => n >= 0 && n <= 6); if (dd.length) L.push([_("الأيام", "Days"), dd.map(n => _(WD[n][0], WD[n][1])).join(_("، ", ", "))]); return L; };
-const relL = p => { const own = p.rel.map(P).filter(x => x && x.av && x !== p); if (own.length) return own.slice(0, 12); const z = new Set(window.inCat(p.top || p.c)); return t.P.filter(x => x !== p && x.av && (z.has(x) || (kindOf(p) && kindOf(x) === kindOf(p)))).sort((a, b) => (z.has(b) - z.has(a)) || b.sd - a.sd).slice(0, 12); };
-const tabs = p => { const k = S.ui.mdtab || "d", f = facts(p), d = descr(p), sp = specs(p), x = X(p), inc = incL(p), pre = has2(x.prep); const T0 = [["d", _("الوصف", "Description")], ...(inc.length || f.length || sp ? [["s", _("الخدمة فيها إيه", "What's included")]] : []), ...(pre ? [["c", _("قبل الميعاد", "Before you come")]] : []), ["r", _("التقييمات", "Reviews") + (p.rv ? ` (${num(p.rv)})` : "")]], cur0 = T0.some(y => y[0] === k) ? k : "d";
-  const panel = (id, body) => `<div class="mdtp" role="tabpanel" id="mdtp-${id}" aria-labelledby="mdtb-${id}"${cur0 === id ? "" : " hidden"}>${body}</div>`;
-  return `<section class="mdw mdtabs"><div class="mdtbh" role="tablist">${T0.map(y => `<button role="tab" id="mdtb-${y[0]}" data-a="mdtab:${y[0]}" aria-selected="${y[0] === cur0}" aria-controls="mdtp-${y[0]}">${y[1]}</button>`).join("")}</div>${panel("d", d || (p.full ? `<p class="mutp">${_("مافيش وصف لسه.", "No description yet.")}</p>` : `<div class="mdsk0" aria-hidden="true"><i></i><i></i><i></i></div>`))}${inc.length || f.length || sp ? panel("s", `${inc.length ? `<ul class="mdinc">${inc.map(s => `<li>${ico("check")}<span>${esc(s)}</span></li>`).join("")}</ul>` : ""}${f.length ? `<table class="tbl mdfx0"><tbody>${f.map(y => `<tr><th>${y[0]}</th><td>${y[1]}</td></tr>`).join("")}</tbody></table>` : ""}${sp}`) : ""}${pre ? panel("c", `<p class="mdprep">${ic("info")}<span>${esc(tx2(x.prep))}</span></p>`) : ""}${panel("r", revBox(p) || `<p class="mutp">${_("لسه مفيش تقييمات للخدمة دي.", "No reviews for this service yet.")}</p>`)}</section>`; };
-const bbT = p => { const b = bk(p), v = varOf(p, sel(p)); return `${m(v ? v.pr : p.pr)}<small>${b.t >= 0 ? `${dayN(b.k)} · ${tmN(b.t)}` : _("اختار الميعاد", "Pick a time")}</small>`; };
-const buyBar = p => p.av ? `<div class="mdbb" id="mdbb"><p id="mdbbt">${bbT(p)}</p><button class="cta mdcta" data-a="mdgo:${p.id}">${ic("cal")} ${_("احجز الميعاد", "Book this time")}</button></div>` : "";
-const pdp = p => {
-  pick0(p);
-  const s = sel(p), v = varOf(p, s), k = CATS[p.c], up = k && k.p && CATS[k.p], d0 = _(p.d) ? String(_(p.d)).split("\n")[0] : "", du = durOf(p, v), st = staffOf(p);
-  const status = !p.av ? `<p class="mdav0 no">${_("الخدمة دي مش متاحة دلوقتي", "This service isn't available now")}</p>` : "";
-  return `<div class="mdw">${crumb([...(up ? [ll(up.id, "", E(up.n))] : []), ...(k ? [ll(k.id, "", E(k.n))] : []), `<b>${pn(p)}</b>`])}</div><div class="mdw mdpd"><div class="mdpv">${gal(p)}</div><div class="mdpb">${k ? ll(k.id, "mdkl", `${ic(pIc(p))} ${E(k.n)}`) : ""}<h1 class="mdpn">${pn(p)}</h1><p class="mdpk0">${du ? `<span>${ico("clock")}${durT(du)}</span>` : ""}${whoOf(p) ? `<span>${ic("user")}${whoN(whoOf(p))}</span>` : ""}${st.length ? `<span>${ic("team")}${st.length === 1 ? esc(st[0]) : _(`${num(st.length)} من فريقنا`, `${num(st.length)} of our team`)}</span>` : ""}</p>${p.rv ? `<button class="mdrw lk" data-a="mdtab:r:1">${stars(p.rt)}<small>${_(`${num(p.rv)} تقييم`, `${num(p.rv)} reviews`)}</small></button>` : ""}<div class="mdprl">${pr(p, s)}${(v ? v.old > v.pr : p.old > p.pr) ? `<b class="mdof">-${num(Math.round(((v ? v.old : p.old) - (v ? v.pr : p.pr)) / (v ? v.old : p.old) * 100))}%</b>` : ""}</div>${cd(p.u)}${status}${d0 ? `<p class="mdsd0">${esc(d0.slice(0, 240))}</p>` : ""}${p.av ? `${optsUI(p)}${bkBox(p)}<div class="mdbuy"><button class="cta mdcta" data-a="mdgo:${p.id}">${ic("cal")} ${_("احجز الميعاد", "Book this time")}</button>${heart(p, "ic mdsq")}</div><button class="gho w mdnow" data-a="mdnow:${p.id}">${_("احجز وكمّل على طول", "Book and finish now")}</button>` : custLink(p)}${waBk(p)}<div class="mdshr"><span>${_("شارك", "Share")}:</span>${share(p)}<button class="lk" data-a="ask:${p.id}">${ico("chat")} ${_("اسأل عن الخدمة", "Ask about it")}</button></div></div></div>${tabs(p)}${(() => { const r = relL(p); return r.length ? `<section class="mdw mdsec">${head(_("ممكن تحبي كمان", "You may also like"))}${rail("rrel", r)}</section>` : ""; })()}${buyBar(p)}`;
-};
-
-/* ---- «مواعيدك» (the bag): each appointment with its day, time and who; a time that has passed can't go on ---- */
-const govSel = () => { const G = window.GEO_ ? window.GEO_() : null; return `<label class="fl mdgv">${_("منطقتك", "Your area")}<select data-c="mdgov" aria-label="${_("المحافظة", "Governorate")}"><option value="">${_("اختار المحافظة", "Choose the governorate")}</option>${(G || []).map(x => `<option value="${x.id}"${+S.co.gov === x.id ? " selected" : ""}>${E(x.n)}</option>`).join("")}</select></label>`; };
-const cpnBox = () => { const b = bill(); return `<div class="mdcp"><label for="cp">${_("معاك كود خصم؟", "Have a discount code?")}</label><div class="mdcpf"><input id="cp" value="${esc(S.cpn || "")}" placeholder="${_("الكود", "The code")}" autocomplete="off" maxlength="30"${b.cpn ? " readonly" : ""}><button class="gho" data-a="cpn">${b.cpn ? _("شيل الكود", "Remove") : _("طبّق", "Apply")}</button></div>${S.qErr && S.cpn && !b.cpn ? `<p class="err">${esc(said(S.qErr))}</p>` : ""}</div>`; };
-const lineIm = (l, p) => { const v = p.vs.find(x => x.id === l.v); return (v && imF(p, v.vals)) || l.im; };
-const anyPast = () => C().some(l => pastX(parseX(l.x)));
-const lineWhen = l => { const r = parseX(l.x); if (!r) return ""; return `<p class="mdlw${pastX(r) ? " past" : ""}">${ic("cal")}<b>${dayL(r.k)}</b><span>${tmN(r.t)}</span>${r.s ? `<span>${ic("user")}${esc(r.s)}</span>` : ""}</p>${pastX(r) ? `<small class="err">${_("الميعاد ده فات. غيّره عشان تكمّل.", "This time has passed. Change it to go on.")}</small>` : ""}`; };
-/* the rest of a line's text: the customer's answers, without the parts shown above */
-const lineRest = l => String(l.x || "").split(" · ").filter(s => !/^(ميعاد:|Appointment:|مع:|With:|المدة:|Length:|طلب ميعاد|Appointment request)/.test(s)).join(" · ");
-const tots = () => { const b = bill(); return `<div class="tot"><span>${_("الخدمات", "Services")}</span><span>${m(b.s)}</span></div>${b.offs.map(o => `<div class="tot dsc"><span>${E(o.n)}</span><span>−${m(o.a)}</span></div>`).join("")}${b.off ? `<div class="tot dsc"><span>${_("كود", "Code")} ${esc(b.cpn)}</span><span>−${m(b.off)}</span></div>` : ""}${b.sh > 0 && !b.branch ? `<div class="tot"><span>${_("رسوم إضافية", "Extra fee")}</span><span>${m(b.sh)}</span></div>` : ""}${b.fees.map(f => `<div class="tot"><span>${E(f[1])}</span><span>${f[2] ? m(f[2]) : _("مجاني", "Free")}</span></div>`).join("")}<div class="tot b"><span>${_("الإجمالي", "Total")}</span><span>${m(b.tot)}</span></div>${b.dep > 0 && b.dep < b.tot ? `<div class="tot"><span>${_("عربون الحجز", "Deposit")}</span><span>${m(b.dep)}</span></div><div class="tot"><span>${_("الباقي في الميعاد", "The rest at the appointment")}</span><span>${m(b.tot - b.dep)}</span></div>` : ""}${b.stop === "min" ? `<p class="err">${_(`أقل طلب ${mt(b.min)}`, `The least order is ${mt(b.min)}`)}</p>` : b.stop === "vacation" ? `<p class="err">${_("الحجز واقف دلوقتي، جرّب بعد شوية.", "Booking is paused right now.")}</p>` : b.stop === "nodelivery" ? `<p class="err">${_("مش بنحجز للمنطقة دي دلوقتي.", "We don't take bookings from there yet.")}</p>` : ""}`; };
-const cartP = () => {
-  const L = C(); if (!L.length) return `${band(_("مواعيدك", "Your appointments"), crumb([`<b>${_("مواعيدك", "Appointments")}</b>`]))}<div class="mdw mdemp big">${ic("cal", "mdei")}<p>${_("لسه ماختارتش أي ميعاد.", "You haven't picked a time yet.")}</p><a class="cta mdcta" href="${url("list", "all")}" data-a="go:list:all">${_("شوف الخدمات", "See the services")}</a></div>${seenSec()}`;
-  return `${band(_("مواعيدك", "Your appointments"), crumb([`<b>${_("مواعيدك", "Appointments")}</b>`]), _(`${nS(L.length)} مستنية تأكيدنا`, `${nS(L.length)} waiting for our confirmation`))}<div class="mdw mdcart"><div class="mdcl0"><ul class="mdln">${L.map(l => { const p = P(l.id), k = kindOf(p), rest = lineRest(l); return `<li class="mdlr${l.err ? " bad" : ""}"><a class="mdli" ${lnk(p)}>${lineIm(l, p) ? im(lineIm(l, p), "", "", "110px") : noPic(p)}</a><div class="mdlt">${k ? `<small class="mdlk0">${kindN(k)}</small>` : ""}<a class="mdlnm" ${lnk(p)}>${pn(p)}</a>${(l.o || []).length ? `<small>${(l.o || []).map(x => esc(_(x))).join(_("، ", ", "))}</small>` : ""}${lineWhen(l)}${rest ? `<small>${esc(rest)}</small>` : ""}${l.err ? `<small class="err">${errT(l.err)}</small>` : ""}</div><div class="mdey"><button class="lk" data-a="mdchg:${l.i}">${ic("cal")} ${_("غيّر الميعاد", "Change the time")}</button><b>${l.old > l.pr ? `<span class="old">${m(l.old * l.q)}</span> ` : ""}${m(l.pr * l.q)}</b></div><button class="ic mdlx" data-a="mdrm:${l.i}" aria-label="${_("شيل", "Remove")} ${esc(pnt(p))}">${ico("trash")}</button></li>`; }).join("")}</ul><div class="mdcb"><a class="gho mdcon" href="${url("list", "all")}" data-a="go:list:all">${ico("plus")} ${_("ضيف خدمة تانية", "Add another service")}</a></div>${upBox(3)}</div><aside class="mdtot"><h2>${_("ملخّص الطلب", "Summary")}</h2>${cpnBox()}${tots()}<button class="cta mdcta w" data-a="mdco"${anyPast() ? " disabled" : ""}>${_("كمّل الحجز", "Continue")}</button>${anyPast() ? `<p class="err">${_("فيه ميعاد فات. غيّره الأول.", "One of the times has passed. Change it first.")}</p>` : ""}${waCartB()}<p class="mutp mdtrust">${ico("shield")} ${_("مش هتدفع حاجة دلوقتي غير لو اخترت تحويل. الميعاد بيتثبت بعد ما نأكده معاك على الواتساب.", "Nothing to pay now unless you choose a transfer. Your time is set once we confirm it on WhatsApp.")}</p></aside></div>`;
-};
-/* ---- the checkout: who's coming and how to reach them, where they live (the server needs a governorate) or which branch, how to pay ---- */
-const SWAP = [["مين هيستلم؟", "بياناتك"], ["Who's receiving?", "Your details"], ["كاش عند الاستلام", "كاش في الميعاد"], ["Cash on delivery", "Cash at the appointment"], ["تدفع للمندوب لما يوصلك", "تدفع عندنا يوم الميعاد"], ["Pay the courier when it arrives", "Pay us on the day"], ["تدفع وانت بتستلم من المحل", "تدفع في الفرع يوم الميعاد"], ["Pay when you collect it", "Pay at the branch on the day"], ["رقم تاني للمندوب (اختياري)", "رقم تاني (اختياري)"], ["Second number (optional)", "Second number (optional)"], ["حد تاني هيستلم", "بحجز لحد تاني"], ["Someone else will receive it", "I'm booking for someone else"], ["اسم المستلم", "اسم اللي جاي"], ["Recipient's name", "Their name"], ["موبايل المستلم", "موبايله"], ["Recipient's mobile", "Their mobile"], ["قبل ما يجهّز الطلب", "قبل ما يأكد الميعاد"], ["before preparing it", "before confirming the time"], ["هنبعتلك على واتساب نأكد الطلب قبل ما نشحنه", "هنبعتلك على واتساب نأكد الميعاد"], ["We'll message you on WhatsApp to confirm before we ship", "We'll message you on WhatsApp to confirm the time"], ["مفيش دفع دلوقتي، بتدفع لما الطلب يوصلك", "مفيش دفع دلوقتي، بتدفع في الميعاد"], ["Nothing to pay now, you pay when it arrives", "Nothing to pay now, you pay at the appointment"], ["من الاستلام", "من الحجز"], ["of delivery", "of booking"], ["استرجاع خلال", "إلغاء خلال"], ["Returns within", "Cancel within"]];
-const sw = h => SWAP.reduce((a, x) => a.split(x[0]).join(x[1]), h);
-const branches = () => (SH.branches || []).filter(b => b.pickup);
-const whereH = () => { const bl = branches(); if (bl.length) return `<div class="sec" id="whr"><h2>${_("هتيجي أنهي فرع؟", "Which branch?")}</h2><div class="optl">${bl.map(b => `<button type="button" class="opt ${S.co.branch === b.id ? "on" : ""}" data-a="how:${b.id}" aria-pressed="${S.co.branch === b.id}"><span>${ico("pin")}</span><span>${esc(b.n)}<small>${esc([b.ad, b.hours].filter(Boolean).join(" · "))}</small></span></button>`).join("")}</div><label class="fl">${_("ملاحظة (اختياري)", "A note (optional)")}<textarea data-i="co:nt" maxlength="400">${esc(S.co.nt || "")}</textarea></label></div>`; const g = window.gov ? window.gov() : null, G = window.GEO_ ? window.GEO_() : null; return `<div class="sec" id="whr"><h2>${_("ساكن فين؟", "Where do you live?")}</h2><p class="mutp">${_("المحافظة والمنطقة بس. مش محتاجين عنوانك بالتفصيل.", "Just the governorate and area. No full address needed.")}</p><div class="f2"><label class="fl">${_("المحافظة", "Governorate")}<select id="f-gov" data-c="gov" autocomplete="address-level1"><option value="">${_("اختار", "Choose")}</option>${(G || []).map(x => `<option value="${x.id}"${+S.co.gov === x.id ? " selected" : ""}>${E(x.n)}</option>`).join("")}</select><span class="err" id="e-gov" role="alert"></span></label><label class="fl">${_("المدينة أو الحي", "City or district")}<select id="f-city" data-c="city"${g ? "" : " disabled"}><option value="">${_("اختار", "Choose")}</option>${g ? g.c.map(c => `<option${S.co.city === c ? " selected" : ""}>${esc(c)}</option>`).join("") + `<option value="*"${S.co.city && !g.c.includes(S.co.city) ? " selected" : ""}>${_("مكان تاني", "Another place")}</option>` : ""}</select><span class="err" id="e-city" role="alert"></span></label></div>${g && S.co.city && !g.c.includes(S.co.city) ? formBits.fld("cityT", "اكتب اسم المكان", "Name of the place", 'maxlength="60"') : ""}<label class="fl">${_("ملاحظة (اختياري)", "A note (optional)")}<textarea data-i="co:nt" maxlength="400" placeholder="${_("زي «أفضّل حد معين» أو «جاية مع بنتي»", "Like «I prefer someone in particular» or «coming with my daughter»")}">${esc(S.co.nt || "")}</textarea></label><span class="err" id="e-ad" role="alert"></span></div>`; };
-const coP = () => { const L = C(); if (!L.length) return `<div class="mdw mdemp big">${ic("cal", "mdei")}<p>${_("مفيش مواعيد لسه.", "No appointments yet.")}</p><a class="cta mdcta" href="${url("list", "all")}" data-a="go:list:all">${_("شوف الخدمات", "See the services")}</a></div>`;
-  if (branches().length && !branches().some(b => b.id === S.co.branch)) S.co.branch = branches()[0].id;
-  return `${band(_("باقي خطوة واحدة", "One last step"), crumb([`<a href="${url("cart")}" data-a="cart">${_("مواعيدك", "Appointments")}</a>`, `<b>${_("تأكيد الطلب", "Confirm")}</b>`]))}<div class="mdw mdco"><div class="mdcof">${sw(formBits.who())}${whereH()}${sw(formBits.pay())}</div><aside class="mdtot mdcos"><h2>${_("طلب ميعادك", "Your request")}</h2><div class="mdcl" id="lns">${coLines()}</div>${cpnBox()}<div class="mdtt" id="mdtt">${tots()}</div><div id="plc" class="mdplc">${sw(formBits.place()).replace(/(<button class="cta w" id="plb"[^>]*>)[^<]*/, (a, b) => b + (S.busy ? _("لحظة...", "One moment...") : _("ابعت طلب الميعاد", "Send the request") + " · ")).replace(/>(أكّد الطلب|Place order) · /, ">")}</div><p class="mutp mdtrust">${ico("wa")} ${_("هنأكدلك الميعاد على الواتساب قبل ما يتثبت.", "We'll confirm the time on WhatsApp before it's set.")}</p></aside></div>`; };
-const coLines = () => C().map(l => { const p = P(l.id), r = parseX(l.x); return `<div class="ln">${im(l.im, "")}<span>${pn(p)}<small>${r ? `${dayL(r.k)} · ${tmN(r.t)}${r.s ? " · " + esc(r.s) : ""}` : opts(l)}</small></span><b>${m(l.pr * l.q)}</b></div>`; }).join("");
-/* the engine redraws the button, the lines and its promises after every new sum: put the booking words back */
-const fixCo = () => { QA('#st a[href*="wa.me"]').forEach(a => { if (!/^(عايز أطلب|I'd like to order):/.test(decodeURIComponent((a.href.split("text=")[1] || "")))) return; const h = wa(waCartT()); if (a.href !== h) { a.href = h; const n = [...a.childNodes].find(x => x.nodeType === 3 && x.textContent.trim()); if (n) n.textContent = " " + _("ابعت مواعيدك على الواتساب", "Send your times on WhatsApp"); } }); const b = $("plb"); if (b && /^(أكّد الطلب|Place order)/.test(b.textContent.trim())) b.innerHTML = b.innerHTML.replace(/أكّد الطلب|Place order/, _("ابعت طلب الميعاد", "Send the request")); QA("#st [data-cktr]").forEach(e => { const h = sw(e.innerHTML); if (h !== e.innerHTML) e.innerHTML = h; }); const ln = $("lns"), h0 = coLines(); if (ln && ln.innerHTML !== h0) ln.innerHTML = h0; const tt = $("mdtt"), h2 = tots(); if (tt && tt.innerHTML !== h2) tt.innerHTML = h2; };
-let coMo = null;
-const adOf = () => { const l = C().map(x => { const r = parseX(x.x); return [pnt(P(x.id)), r ? `${r.k} ${hhmm(r.t)}` : ""].filter(Boolean).join(" - "); }).join(" | "); return (_("طلب ميعاد: ", "Appointment request: ") + l).slice(0, 290); };
-
-/* ---- after ordering: «أضف للتقويم» (an .ics file and Google Calendar), the time marked as waiting for the owner ---- */
-const utcOf = (k, t) => { const [y, mo, d] = kp(k), want = Date.UTC(y, mo - 1, d, Math.floor(t / 60), t % 60); let g = want - 2 * 36e5; for (let i = 0; i < 3; i++) { const c = cz(g); g += want - Date.UTC(c.y, c.m - 1, c.d, c.h, c.mi); } return g; };
-const icT = ms => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-const icE = s => String(s || "").replace(/\\/g, "\\\\").replace(/[;,]/g, x => "\\" + x).replace(/\r?\n/g, "\\n");
-const evOf = it => { const r = parseX(it.x); if (!r) return null; const p = P(it.p), du = (p && durOf(p, p.vs.find(v => v.id === it.v) || null)) || 60, a = utcOf(r.k, r.t); return { r, a, b: a + du * 6e4, ti: _(`ميعاد (لسه هيتأكد): ${it.n} - ${_(SH.name)}`, `Appointment (to be confirmed): ${it.n} - ${_(SH.name)}`), de: [it.n, r.s ? _("مع ", "With ") + r.s : "", _("ده طلب ميعاد. المكان هيأكده على الواتساب.", "This is a request. The place will confirm it on WhatsApp."), SH.url || ""].filter(Boolean).join("\n"), loc: (SH.contact || {}).address || "" }; };
-const icsOf = L => ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SellyStore//meaad//AR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", ...L.flatMap((e, i) => ["BEGIN:VEVENT", `UID:${e.r.k.replace(/-/g, "")}${hhmm(e.r.t).replace(":", "")}-${i}-${Date.now()}@sellystore.online`, `DTSTAMP:${icT(Date.now())}`, `DTSTART:${icT(e.a)}`, `DTEND:${icT(e.b)}`, `SUMMARY:${icE(e.ti)}`, `DESCRIPTION:${icE(e.de)}`, ...(e.loc ? [`LOCATION:${icE(e.loc)}`] : []), "STATUS:TENTATIVE", "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", `DESCRIPTION:${icE(e.ti)}`, "END:VALARM", "END:VEVENT"]), "END:VCALENDAR"].join("\r\n");
-const gcal = e => "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(e.ti) + "&dates=" + icT(e.a) + "/" + icT(e.b) + "&details=" + encodeURIComponent(e.de) + (e.loc ? "&location=" + encodeURIComponent(e.loc) : "");
-const STEPS = [[/^(اتأكد|Confirmed)$/, ["اتأكد الميعاد", "Time confirmed"]], [/^(اتسلّم|Delivered)$/, ["خلصت الخدمة", "Done"]]], GONE = /^(بنجهّزه|Being prepared|اتشحن|Shipped|خرج للتوصيل|Out for delivery|مع المندوب|With our courier)$/;
-const trkFix = () => { QA("#st ol.tmk > li > span").forEach(e => { const n = e.firstChild; if (!n || n.nodeType !== 3) return; const s0 = n.textContent.trim(); if (GONE.test(s0)) { e.parentNode.remove(); return; } const r = STEPS.find(x => x[0].test(s0)); if (r) n.textContent = _(r[1][0], r[1][1]); }); QA("#st ol.tmk ~ p.trn").forEach(e => { if (/يوصلك|Expected/.test(e.textContent)) e.remove(); }); };
-const okFix = () => {
-  const e = Q("#st .okp"); if (!e || e.classList.contains("trkp")) return; const f = S.thanks && S.thanks.tok === S.arg ? S.thanks : null, items = f ? f.items || [] : (S.ui.mdLast || []);
-  const L = items.map(evOf).filter(Boolean); if (!L.length) return; const key = (f ? "f" : "l") + L.length; if (e.dataset.md === key) return; e.dataset.md = key; QA(".mdok", e).forEach(x => x.remove());
-  const h = Q("h1", e); if (h && !(S.order && S.order.test)) h.textContent = _("وصلنا طلب الميعاد", "We've got your appointment request");
-  const mp = QA(":scope > p.mutp", e)[0]; if (mp) mp.textContent = _("هنكلّمك على الواتساب نأكد الميعاد. لو الساعة دي مش فاضية هنقترح عليك أقرب ميعاد. احتفظ برقم الطلب.", "We'll message you on WhatsApp to confirm the time. If it's taken we'll suggest the nearest one. Keep the order number.");
-  const box = document.createElement("div"); box.className = "mdok"; box.innerHTML = `${L.map(x => `<p class="mdokl">${ic("cal")}<span><b>${esc(x.ti.replace(/^[^:]*: /, ""))}</b><small>${dayL(x.r.k)} · ${tmN(x.r.t)}${x.r.s ? " · " + esc(x.r.s) : ""} · <em>${_("مستني التأكيد", "Waiting to be confirmed")}</em></small></span></p>`).join("")}${O("ics", true) !== false ? `<div class="mdokb"><a class="gho" download="${_("ميعاد", "appointment")}.ics" href="data:text/calendar;charset=utf-8,${encodeURIComponent(icsOf(L))}">${ic("plusc")} ${_("أضف للتقويم", "Add to calendar")}</a>${L.length === 1 ? `<a class="gho" href="${esc(gcal(L[0]))}" target="_blank" rel="noopener">${ic("cal")} Google Calendar</a>` : ""}</div><small class="mdokn">${_("بيتسجل في التقويم «لسه هيتأكد»، ولو الميعاد اتغيّر هنقولك.", "It goes into your calendar as tentative; if the time changes we'll tell you.")}</small>` : ""}`;
-  (mp || h).insertAdjacentElement("afterend", box);
-};
-
-/* ---- the footer, and on a phone a bar of the main ways ---- */
-const soc = () => { const so = SH.social || {}, l = [["fb", "sfb", "Facebook"], ["ig", "sig", "Instagram"], ["tt", "stt", "TikTok"], ["yt", "syt", "YouTube"], ["th", "sth", "Threads"]].filter(x => so[x[0]]); return l.length ? `<div class="mdso0">${l.map(x => `<a class="ic" href="${esc(so[x[0]])}" target="_blank" rel="noopener" aria-label="${x[2]}">${ico(x[1])}</a>`).join("")}</div>` : ""; };
-const dock = () => { const v = S.view, I0 = (a, ic0, h, x) => `<a ${a}${x ? ` ${x}` : ""}>${ic(ic0)}<span>${h}</span></a>`; return `<nav class="mddk" aria-label="${_("التنقل", "Navigation")}">${I0(`href="${url("home")}" data-a="go:home"`, "home", _("الرئيسية", "Home"), v === "home" ? 'aria-current="page"' : "")}${I0(t.cats.length > 1 ? `href="${url("cats")}" data-a="go:cats"` : `href="${url("list", "all")}" data-a="go:list:all"`, "cats", _("الخدمات", "Services"), v === "cats" || v === "list" ? 'aria-current="page"' : "")}${O("hours", true) !== false ? I0(`href="#mdhrs" data-a="mdhrs0"`, "clock", _("مواعيدنا", "Hours"), "") : `<button data-a="search">${ico("search")}<span>${_("بحث", "Search")}</span></button>`}<a href="${url("fav")}" data-a="go:fav"${v === "fav" ? ' aria-current="page"' : ""}>${ico("heart")}<span>${_("المفضلة", "Wish list")}</span><i class="mdfn" data-fn${favN() ? "" : " hidden"}>${num(favN())}</i></a>${CATL ? "" : `<button class="bagb" data-a="cart"${v === "cart" ? ' aria-current="page"' : ""}>${ic("cal")}<span>${_("مواعيدك", "My times")}</span><i class="n" data-n hidden>0</i></button>`}</nav>`; };
-const ft0 = v => {
-  const f = LK().footer || {}, pp = f.parts || {}, c = SH.contact || {}, lg = SH.legal || {}, pages0 = (SH.pages || []).filter(x => x.f), links = (f.links || []).filter(x => x.on !== false);
-  const news = SH.news ? `<div class="mdnw"><div class="mdw"><div><b>${_("العروض والمواعيد الجديدة", "Offers and new times")}</b><small>${_("على الواتساب أول بأول", "On WhatsApp as they come")}</small></div><form data-s="news"><input type="tel" inputmode="tel" dir="ltr" autocomplete="tel" maxlength="20" placeholder="${_("رقم موبايلك", "Your mobile number")}" aria-label="${_("رقم الموبايل", "Mobile number")}"><button class="cta mdcta">${_("اشترك", "Subscribe")}</button><p class="err" role="alert"></p></form></div></div>` : "";
-  const col = (ti, body) => body ? `<div class="mdfc0"><h4>${ti}</h4><ul>${body}</ul></div>` : "";
-  const li = h => `<li>${h}</li>`;
-  const shop = (links.length ? links.map(x => li(mLink(x.t === "cat" && CATS[x.id] ? { cat: CATS[x.id] } : x))) : t.cats.slice(0, 6).map(k => li(ll(k.id, "", E(k.n))))).join("") + (sale().length ? li(ll("sale", "", _("العروض", "Offers"))) : "");
-  const mine = [O("hours", true) !== false ? li(`<a href="#mdhrs" data-a="mdhrs0">${_("مواعيدنا", "Our hours")}</a>`) : "", li(`<a href="${url("fav")}" data-a="go:fav">${_("المفضلة", "Wish list")}</a>`), CATL ? "" : li(`<a href="${url("cart")}" data-a="cart">${_("مواعيدك", "Your appointments")}</a>`), (S.cmp || []).length ? li(`<a href="${url("compare")}" data-a="go:compare">${_("المقارنة", "Compare")}</a>`) : "", CATL ? "" : li(`<a href="${url("track")}" data-a="go:track">${_("طلبي فين؟", "Track my request")}</a>`), SH.acct ? li(`<a href="${url("account")}" data-a="go:account">${_("حسابي", "My account")}</a>`) : "", window.RW ? window.RW.foot() : ""].join("");
-  const info = pages0.map(x => li(`<a href="${url("page", x.s)}" data-a="go:page:${x.s}">${E(x.t)}</a>`)).join("");
-  const ct = [c.address ? li(`<span class="mdbi">${ico("pin")}</span><span>${esc(c.address)}</span>`) : "", c.phone ? li(`<span class="mdbi">${ico("phone")}</span><a href="tel:${esc(c.phone)}" dir="ltr">${esc(c.phone)}</a>`) : "", c.wa ? li(`<span class="mdbi">${ico("wa")}</span><a href="${wa()}" target="_blank" rel="noopener">${_("واتساب", "WhatsApp")}</a>`) : "", c.email ? li(`<span class="mdbi">${ic("mail")}</span><a href="mailto:${esc(c.email)}" dir="ltr">${esc(c.email).replace("@", "<wbr>@")}</a>`) : "", c.hours ? li(`<span class="mdbi">${ico("clock")}</span><span>${esc(c.hours)}</span>`) : ""].join("");
-  const about = pp.about !== false && _(f.about || ["", ""]) ? `<div class="mdfc0 mdfa">${brand("mdwm")}<p>${E(f.about)}</p>${pp.social !== false ? soc() : ""}</div>` : pp.social !== false && soc() ? `<div class="mdfc0 mdfa">${brand("mdwm")}${soc()}</div>` : "";
-  return `<footer class="mdft">${news}<div class="mdw mdfg0">${about}${pp.links !== false ? col(_("الخدمات", "Services"), shop) : ""}${col(_("مواعيدك", "Your appointments"), mine)}${col(_("معلومات", "Information"), info)}${pp.contact !== false && ct ? `<div class="mdfc0 mdfct"><h4>${_("كلّمنا", "Contact us")}</h4><ul>${ct}</ul></div>` : ""}</div><div class="mdfb"><div class="mdw"><p class="leg">${lg.seller ? `${_("البايع", "Seller")}: ${esc(lg.seller)}${lg.address ? "، " + esc(lg.address) : ""}${lg.phone ? " · " + esc(lg.phone) : ""}${lg.reg ? ` · ${_("سجل تجاري", "Commercial register")} ${esc(lg.reg)}` : ""}${lg.tax ? ` · ${_("بطاقة ضريبية", "Tax card")} ${esc(lg.tax)}` : ""}<br>` : ""}<span>© ${esc(_(SH.name))} · ${_("متجر على", "A store on")} <a href="https://sellystore.online" target="_blank" rel="noopener">SellyStore</a></span></p>${pp.pay !== false && cashOk() ? `<p class="payk">${ico("cash")} ${_("الدفع في الميعاد", "Pay at your appointment")}</p>` : ""}</div></div>${v === "p" || v === "co" ? "" : dock()}</footer>`;
-};
-
-/* ---- windows: the quick booker ---- */
-const qv = p => `<div class="in mdqw"><a class="mdqvi" ${lnk(p)}>${p.im[0] ? im(imF(p), pnt(p), "", "320px") : noPic(p)}</a><div class="mdqvb"><p class="mdpk0">${durOf(p, varOf(p, sel(p))) ? `<span>${ico("clock")}${durT(durOf(p, varOf(p, sel(p))))}</span>` : ""}</p><div class="mdprl">${pr(p, sel(p))}</div>${optsUI(p)}${bkBox(p, 1)}<div class="mdbuy"><button class="cta mdcta" data-a="mdgo:${p.id}">${ic("cal")} ${_("احجز الميعاد", "Book this time")}</button></div><a class="lk" ${lnk(p)}>${_("كل التفاصيل", "Full details")} ${ico("next", "fl")}</a></div></div>`;
-const bump = () => QA("#st .bagb .n").forEach(e => { e.classList.remove("mdbump"); void e.offsetWidth; e.classList.add("mdbump"); });
-const added = p => { bump(); toast(_(`اتضاف ميعاد «${esc(pnt(p))}» لطلبك`, `“${esc(pnt(p))}” is in your list`), _("شوف مواعيدك", "View"), "cart"); };
-const welcome = () => { const code = String(O("wcode", "") || "").trim().toUpperCase(); if (!code || BOOT.demo || ls.get("md-wel", 0) || $("mdwel") || S.view === "co") return; clearTimeout(welcome.t); welcome.t = setTimeout(() => { if ($("mdwel") || ls.get("md-wel", 0) || S.view === "co" || !$("st")) return; const e = document.createElement("aside"); e.id = "mdwel"; e.className = "mdwel" + (botLeft() ? " r" : ""); e.setAttribute("role", "status"); e.setAttribute("aria-label", _("رسالة ترحيب", "Welcome")); e.innerHTML = `<button class="ic mdwx" data-a="mdwx" aria-label="${_("إغلاق", "Close")}">${ico("x")}</button><b>${_(`أهلاً بيك في ${esc(_(SH.name))}`, `Welcome to ${esc(_(SH.name))}`)}</b><p>${esc(_(O("wtext", ["خصم على أول ميعاد ليك. اكتب الكود ده قبل ما تبعت الطلب.", "A discount on your first appointment. Type this code before you send the request."])))}</p><div class="mdwc"><code dir="ltr">${esc(code)}</code><button class="cta mdcta" data-a="mdwuse">${_("استخدمه", "Use it")}</button></div>`; $("st").appendChild(e); }, 2600); };
-const botLeft = () => { try { const c = window.SellybotChat, b = c && c.host && c.host.shadowRoot.querySelector(".launcher").getBoundingClientRect(); return !!(b && b.width && b.left < innerWidth / 2); } catch (e) { return false; } };
-const waFab = () => { const old = $("mdwa"); if (!SH.contact.wa || CATL || S.view === "co") { if (old) old.remove(); return; } if (old) return; const e = document.createElement("a"); e.id = "mdwa"; e.className = "mdwa"; e.href = wa(); e.target = "_blank"; e.rel = "noopener"; e.setAttribute("aria-label", _("كلّمنا واتساب", "WhatsApp us")); e.innerHTML = ico("wa"); $("st").appendChild(e); };
-const SX = {}; let SV = "", RV = "";
-addEventListener("scroll", e => { const k = e.target && e.target.dataset && e.target.dataset.k; if (k) SX[k] = e.target.scrollLeft; }, true);
-const rowsX = () => { const v = S.view + S.arg; if (v !== SV) { SV = v; for (const k in SX) delete SX[k]; } QA("#st [data-k]").forEach(e => { const k = e.dataset.k, c = Q("[aria-current=true],[aria-current=page],[aria-pressed=true]", e); if (SX[k] != null) e.scrollLeft = SX[k]; else if (c && e.scrollWidth > e.clientWidth + 2) { const r = c.getBoundingClientRect(), q = e.getBoundingClientRect(); e.scrollLeft += r.left + r.width / 2 - q.left - q.width / 2; } }); };
-const favMark = () => { const n = favN(); QA("#st [data-fn]").forEach(e => { e.textContent = num(n); e.hidden = !n; }); };
-const reL = () => { if (S.view !== "list") return; const y = $("sc").scrollTop; R(true); $("sc").scrollTop = y; if (sheetOpen()) RS(); };
-const toTop = () => { const e = Q("#st .mdlist"), s = $("sc"); if (e && s && e.getBoundingClientRect().top < 0) s.scrollTo({ top: s.scrollTop + e.getBoundingClientRect().top - 80, behavior: still() ? "instant" : "smooth" }); };
-/* things come up softly as they scroll into view (once per page; never with motion off). The marker (mdrv), the waiting state (mdwt)
-   and the animation (mdup0) are used for nothing else, so a revealed card keeps its own layout and its picture. */
-let IO = null;
-const reveal = () => { const L = QA("#st .mdrv"), k = S.view + "|" + S.arg + "|" + (S.ui.mdg || ""); if (still() || !window.IntersectionObserver || k === RV) { L.forEach(e => { e.classList.remove("mdwt"); }); return; } RV = k; if (IO) IO.disconnect(); IO = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.remove("mdwt"); x.target.classList.add("mdup0"); IO.unobserve(x.target); } }), { root: $("sc"), rootMargin: "0px 0px -6% 0px" }); L.forEach(e => { const r = e.getBoundingClientRect(); if (r.top < innerHeight) e.classList.remove("mdwt"); else { e.classList.add("mdwt"); IO.observe(e); } }); };
-const ann = () => {
-  const a = Q("#st .annb:not(.vac):not(.mdan)"); if (!a) return; const L = (a.textContent || "").split(/\s*[|•]\s*/).map(s => s.trim()).filter(Boolean); a.classList.add("mdan"); if (L.length < 2) return;
-  a.innerHTML = `<span class="mdat" aria-hidden="true">${L.map((s, i) => `<span${i ? "" : ' class="on"'}>${esc(s)}</span>`).join("")}</span><span class="sr">${esc(L.join(" · "))}</span>`;
-  if (!ann.t) ann.t = setInterval(() => { if (still() || document.visibilityState !== "visible") return; const l = QA("#st .mdan .mdat > span"); if (l.length < 2) return; const i = l.findIndex(e => e.classList.contains("on")); l.forEach(e => e.classList.remove("on")); l[(i + 1) % l.length].classList.add("on"); }, 4200);
-};
-const goList = f => { closeS(true); clrF(); f(); F.at = "lall"; if (S.view === "list" && S.arg === "all") { F.pg = 1; R(true); toTop(); } else A.go("list", "all"); };
-const jump = id => { closeS(true); const go = () => { const e = $(id), s = $("sc"); if (e && s) { s.scrollTo({ top: s.scrollTop + e.getBoundingClientRect().top - 90, behavior: still() ? "instant" : "smooth" }); QA(".mdwt", e).forEach(x => x.classList.remove("mdwt")); } }; if (S.view === "home") go(); else { A.go("home"); setTimeout(go, 350); } };
-const curP = () => P(sheetOpen() && S.ui.mdQ ? S.ui.mdQ : S.view === "p" ? S.arg : S.ui.mdQ);
+/* on a phone: the booking is one press away */
+const bar = () => S.view === "track" || !t.P.length ? "" : `<div class="cbar"><button type="button" class="cta" data-a="ckgo">${cal()} ${_("احجز كشف", "Book a visit")}</button>${SH.contact.phone ? `<a class="ic" href="tel:${esc(SH.contact.phone)}" aria-label="${_("اتصل", "Call")}">${ico("phone")}</a>` : ""}${SH.contact.wa ? `<a class="ic" href="${esc(wa(""))}" target="_blank" rel="noopener" aria-label="${_("واتساب", "WhatsApp")}">${ico("wa")}</a>` : ""}</div>`;
+const F0 = () => S.ui.ck && P(S.ui.ck.pid);
 
 Object.assign(t, {
-  init() {
-    window.grid = grid; window.card = card; S.ui.mdg = ls.get("meaad-g", "") || "";
-    if (!window.__meaadK) { window.__meaadK = 1; addEventListener("resize", () => { if (S.view === "home") rowsX(); }); }
+  init() { const q = /^(\d{1,8})-([A-Za-z0-9]{6})$/.exec(new URLSearchParams(location.search).get("b") || ""); if (q) { S.ui.want = { no: q[1], code: q[2] }; history.replaceState(history.state, "", BOOT.pre + "/track"); } loadInfo(); },
+  hd: () => `<header class="chd"><div class="cw h0">${S.view !== "home" ? hb.back() : ""}${brand("cwm")}<nav class="cnv">${t.P.length > 1 ? `<a href="${url("list", "all")}" data-a="go:list:all" class="${S.view === "list" && !CATS[S.arg] ? "on" : ""}">${_("الدكاترة", "Doctors")}</a>` : ""}${specs().length > 1 ? specs().slice(0, 4).map(k => `<a href="${url("list", k.id)}" data-a="go:list:${k.id}" class="${S.view === "list" && S.arg === k.id ? "on" : ""}">${E(k.n)}</a>`).join("") : ""}</nav><div class="hr">${hb.lang()}${hb.theme()}<a class="mybk" href="${url("track")}" data-a="go:track">${cal()}<span>${_("حجزي", "My booking")}</span></a></div></div></header>`,
+  home: () => `${hero()}${specSec()}${teamSec()}${stepsSec()}${visitSec()}`,
+  list: a => { const k = CATS[a], l = docs(k && k.id); return `<section class="cw csec lst">${k ? crumbs(null, k) : ""}<header class="sh"><h1>${k ? E(k.n) : _("الدكاترة", "Doctors")}</h1></header>${k && k.d && has2(k.d) ? `<p class="mutp">${E(k.d)}</p>` : ""}${!k && specs().length > 1 ? `<div class="chips">${specs().map(s => `<a class="chip" href="${url("list", s.id)}" data-a="go:list:${s.id}">${E(s.n)}</a>`).join("")}</div>` : ""}${l.length ? grid(l) : `<p class="mutp">${_("مفيش دكاترة هنا دلوقتي.", "No doctors here right now.")}</p>`}</section>${visitSec()}`; },
+  pdp: p => `<div class="cw dpg">${profile(p)}${boxFor(p)}<div class="about">${descr(p)}${emerg()}</div></div>`,
+  views: {
+    cart: () => t.home(),
+    track: trackV,
+    fav: () => t.home(),
+    "404": () => NF(),
   },
-  hd: () => `<header class="mdhd${over() ? " over" : ""}"><div class="mdw mdh0">${hb.menu()}${brand("mdwm")}${sbox()}<div class="mdut">${hb.search()}<a class="ic mdfh" href="${url("fav")}" data-a="go:fav" aria-label="${_("المفضلة", "Wish list")}">${ico("heart")}<i class="mdfn" data-fn${favN() ? "" : " hidden"}>${num(favN())}</i></a>${hb.lang()}${hb.theme()}${hb.bag()}</div></div>${navL()}</header>`,
-  home: () => `${hero()}${marq()}${promises()}${soonSec()}${bestSec()}${typesSec()}${stepsSec()}${teamSec()}${hoursSec()}${newSec()}${waSec()}${saleSec()}<div class="mdw mdsx">${secs(["cats", "best", "new", "sale", "slider"])}</div>${!on("best") && !on("new") ? allBand() : ""}${revSec()}${seenSec()}`,
-  list: a => {
-    const k = CATS[a]; if (F.at !== "l" + a) { F.at = "l" + a; clrF(); F.so = a === "sale" ? "" : F.so; }
-    const ti = k ? E(k.n) : a === "sale" ? _("العروض", "Offers") : F.stf ? _(`خدمات ${esc(F.stf)}`, `${esc(F.stf)}'s services`) : _("كل الخدمات", "All services"), up = k && k.p && CATS[k.p];
-    const fh = filtH(a);
-    return `${band(ti, crumb([...(up ? [ll(up.id, "", E(up.n))] : []), `<b>${ti}</b>`]), k && _(k.d || ["", ""]) ? E(k.d) : _("اختار الخدمة واحجز الميعاد اللي يناسبك", "Pick a service and book a time that suits you"))}${a === "sale" ? `<div class="mdw">${campaign()}</div>` : ""}<div class="mdw mdlist${fh ? "" : " nof"}">${fh ? `<aside class="mdfs" aria-label="${_("الفلاتر", "Filters")}"><div class="mdfsh0"><b>${ic("filt")} ${_("فلترة", "Filter")}</b>${nF() ? `<button class="lk" data-a="mdclr0">${_("امسح", "Clear")}</button>` : ""}</div>${fh}</aside>` : ""}<div class="mdli0" id="mdli">${listIn(a)}</div></div>`;
+  ft0: () => {
+    const c = SH.contact, so = SH.social, lg = SH.legal, pages = SH.pages.filter(x => x.f), about = LK().footer && LK().footer.about;
+    const soc = [["fb", "Facebook"], ["ig", "Instagram"], ["tt", "TikTok"], ["yt", "YouTube"], ["th", "Threads"]].filter(x => so[x[0]]);
+    return `<footer class="cft"><div class="cw fg"><div><h4>${E(SH.name)}</h4>${about && has2(about) ? `<p>${E(about)}</p>` : ""}${soc.length ? `<p class="soc">${soc.map(x => `<a href="${esc(so[x[0]])}" target="_blank" rel="noopener">${ico("s" + x[0])}${x[1]}</a>`).join("")}</p>` : ""}</div><div><h4>${_("روابط", "Links")}</h4><ul><li><a href="${url("home")}" data-a="go:home">${_("الرئيسية", "Home")}</a></li>${t.P.length > 1 ? `<li><a href="${url("list", "all")}" data-a="go:list:all">${_("الدكاترة", "Doctors")}</a></li>` : ""}<li><a href="${url("track")}" data-a="go:track">${_("حجزي", "My booking")}</a></li>${pages.map(x => `<li><a href="${url("page", x.s)}" data-a="go:page:${x.s}">${E(x.t)}</a></li>`).join("")}</ul></div><div><h4>${_("كلّمنا", "Contact")}</h4><ul>${c.phone ? `<li><a href="tel:${esc(c.phone)}" dir="ltr">${esc(c.phone)}</a></li>` : ""}${c.wa ? `<li><a href="${esc(wa(""))}" target="_blank" rel="noopener">${_("واتساب", "WhatsApp")}</a></li>` : ""}${c.email ? `<li><a href="mailto:${esc(c.email)}" dir="ltr">${esc(c.email)}</a></li>` : ""}${c.address ? `<li>${esc(c.address)}</li>` : ""}${c.hours ? `<li>${esc(c.hours)}</li>` : ""}</ul></div></div><p class="cw leg">${lg.seller ? `${esc(lg.seller)}${lg.address ? "، " + esc(lg.address) : ""}${lg.phone ? " · " + esc(lg.phone) : ""}<br>` : ""}<span>${_("صفحة على", "A page on")} <a href="https://sellystore.online" target="_blank" rel="noopener">SellyStore</a></span></p></footer>${bar()}`;
   },
-  pdp,
-  cart: cartP,
-  co: coP,
-  ft0,
-  got: () => { if (window.sheetOpen && sheetOpen()) RS(); },
-  after(v) {
-    rowsX(); favMark(); reveal(); ann(); waFab(); welcome();
-    if (v === "home") { const r = Q("#st .mdhero.hs"); if (r) slider(r); }
-    if (coMo) { coMo.disconnect(); coMo = null; } if (v === "co" && window.MutationObserver) { const a = Q("#st .mdcos"); if (a) { fixCo(); coMo = new MutationObserver(() => { coMo.disconnect(); fixCo(); coMo.observe(a, { childList: true, subtree: true, characterData: true }); }); coMo.observe(a, { childList: true, subtree: true, characterData: true }); } }
-    if ((v === "cart" || v === "co") && C().length && !branches().length && !(window.GEO_ && window.GEO_())) geo().then(() => { if (S.view === "co" || S.view === "cart") R(true); }).catch(() => { });
-    if (v === "ok") { okFix(); setTimeout(okFix, 900); } trkFix(); setTimeout(trkFix, 900);
-    const w = $("mdwa"); if (w) { w.classList.toggle("r", botLeft()); w.dataset.v = v; }
+  nf: () => NF(),
+  after: v => { if (v === "home" || v === "list") loadInfo(); if (v === "p" && P(S.arg)) need(P(S.arg)); },
+  inp: { ckn: v => { const p = F0(); if (p) form(p).name = v; }, ckph: v => { const p = F0(); if (p) form(p).phone = v; }, ckno: v => { const p = F0(); if (p) form(p).note = v; } },
+  sub: {
+    ckbook: f => send(f),
+    ckfind: () => { const no = norm(document.getElementById("ckfn").value).replace(/\D/g, ""), code = document.getElementById("ckfc").value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!no || code.length !== 6) { bk().b = null; bk().err = _("اكتب رقم الحجز والكود (6 حروف وأرقام).", "Enter the number and the 6-character code."); redraw(); return; } find(no, code); }
   },
   act: {
-    add: id => t.act.mdqv(id),
-    quick: id => t.act.mdqv(id),
-    qbuy: id => t.act.mdqv(id),
-    mdqv: id => { const p = P(id); if (!p) return; if (!p.av) return A.go("p", id); viewed(p); ui(p); pick0(p); S.ui.mdQ = id; sheet(() => qv(P(id)), "mid", () => pn(P(id)), "mdqvo"); },
-    /* «احجز الميعاد»: into «مواعيدك»; from the quick window it closes; «احجز وكمّل» goes straight to the checkout */
-    mdgo: (id, el) => { const p = P(id); if (!p) return; const inQ = el && el.closest && el.closest(".mdqvo"), img = inQ ? Q("#ovl .mdqvi img") : Q("#st .mdgm img"); if (put(p, { from: img, quiet: 1 })) { const b = bk(p); b.t = -1; if (inQ) closeS(true); R(true); added(p); } },
-    mdnow: id => { const p = P(id); if (p) put(p, { now: 1 }); },
-    mdday: (id, k) => { const p = P(id); if (!p) return; const b = bk(p); if (b.k !== k) { b.k = k; b.t = -1; } bkFixAll(p); },
-    mdtm: (id, tm) => { const p = P(id); if (!p) return; bk(p).t = +tm; bkFixAll(p); },
-    mdsf: (id, i) => { const p = P(id); if (!p) return; bk(p).s = i ? staffOf(p)[+i - 1] || "" : ""; bkFixAll(p); },
-    mdasap: id => { const p = P(id); if (!p) return; const f = firstOf(p, varOf(p, sel(p))); if (!f) return; const b = bk(p); b.k = f.k; b.t = f.t; bkFixAll(p); },
-    /* a time picked on the home: the quick window opens with it chosen */
-    mdpick: (id, k, tm) => { const p = P(id); if (!p) return; const b = bk(p); b.k = k; b.t = +tm; t.act.mdqv(id); },
-    /* a choice (a length, a person priced on its own) changes the times: the booker is drawn again */
-    os: (id, gi, vi) => { const p = P(id); if (p && S.ui.mdP === id && +gi === picIdx(p)) S.ui.md0.i = null; A.os(id, gi, vi); if (p) setTimeout(() => bkFixAll(p), 0); },
-    mdchg: i => { const l = C().find(x => String(x.i) === String(i)); if (!l) return; const p = P(l.id), r = parseX(l.x); if (p && r) { const b = bk(p); b.k = r.k; b.t = -1; b.s = r.s && staffOf(p).includes(r.s) ? r.s : ""; } A.rm(i); if (p) A.go("p", p.id); },
-    mdgi: j => { const p = P(S.arg); if (!p) return; ui(p).i = +j; R(true); },
-    mdgn: d => { const p = P(S.arg); if (!p) return; const n = galL(p).length; ui(p).i = (galAt(p) + +d + n) % n; R(true); },
-    mdtab: (k, jmp) => { S.ui.mdtab = k; QA("#st .mdtbh button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.a === "mdtab:" + k))); QA("#st .mdtp").forEach(e => { e.hidden = e.id !== "mdtp-" + k; }); if (jmp) { const e = Q("#st .mdtabs"), s = $("sc"); if (e) s.scrollTo({ top: s.scrollTop + e.getBoundingClientRect().top - 90, behavior: still() ? "instant" : "smooth" }); } },
-    mdrl: (d, el) => { const r = el.parentNode.querySelector(".mdrt"); if (!r) return; r.scrollBy({ left: +d * (document.getElementById("st").dir === "rtl" ? -1 : 1) * r.clientWidth * .85, behavior: still() ? "instant" : "smooth" }); },
-    mdbt: k => { S.ui.mdbt = k || ""; QA("#st .mdtb button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.a === "mdbt:" + (k || "")))); const e = $("mdbl"); if (e) e.innerHTML = rail("rbest", bestL()); delete SX.rbest; QA("#mdbl .mdwt").forEach(x => x.classList.remove("mdwt")); },
-    mdhrs0: () => jump("mdhrs"),
-    mdsoon0: () => jump("mdsoon"),
-    mdsoonall: () => goList(() => { F.so = "soon"; }),
-    mdstf: i => { const x = allStaff()[+i]; goList(() => { if (x) F.stf = x.n; }); },
-    mdnewall: () => goList(() => { F.so = "new"; }),
-    mdbestall: () => goList(() => { F.so = "best"; if (S.ui.mdbt) F.cs = [S.ui.mdbt]; }),
-    mdclr: () => goList(() => { }),
-    mdfold: (k, el) => { const d = el && el.closest("details"); if (!d) return; d.open = !d.open; S.ui.mdfo = S.ui.mdfo || {}; S.ui.mdfo[k] = d.open; },
-    mdfc: id => { const i = F.cs.indexOf(id); if (i < 0) F.cs.push(id); else F.cs.splice(i, 1); F.pg = 1; reL(); },
-    mdfout: () => { F.out = F.out ? 0 : 1; F.pg = 1; reL(); }, mdftd: () => { F.td = F.td ? 0 : 1; F.pg = 1; reL(); },
-    mdfk: v => { F.kd = F.kd === v ? "" : v; F.pg = 1; reL(); }, mdfw: v => { F.who = F.who === v ? "" : v; F.pg = 1; reL(); },
-    mdfdb: v => { const i = +v; F.db = F.db === i ? -1 : i; F.pg = 1; reL(); }, mdfst: v => { const n = decodeURIComponent(v); F.stf = F.stf === n ? "" : n; F.pg = 1; reL(); },
-    mdfp: () => { F.lo = F.hi = 0; F.pg = 1; reL(); },
-    mdcm: () => { S.ui.mdcm = 1; reL(); }, mdkm: () => { S.ui.mdkm = 1; reL(); },
-    mdclr0: () => { clrF(); reL(); }, mdpg: n => { F.pg = Math.max(1, +n || 1); R(true); toTop(); },
-    mdg: v => { S.ui.mdg = v === "3" ? "" : v; ls.set("meaad-g", S.ui.mdg); F.pg = 1; R(true); },
-    mdfil: () => sheet(filtSheet, "bottom", ["الفلاتر", "Filters"], "mdfsho"),
-    mdclr1: () => { clrF(); R(true); RS(); },
-    mdco: () => { if (anyPast()) { toast(_("فيه ميعاد فات. غيّره الأول.", "One of the times has passed. Change it first.")); return; } A.bagco ? A.bagco() : A.go("co"); },
-    mdwx: () => { ls.set("md-wel", 1); const e = $("mdwel"); if (e) e.remove(); },
-    mdwuse: () => { const code = String(O("wcode", "") || "").trim().toUpperCase(); ls.set("md-wel", 1); const e = $("mdwel"); if (e) e.remove(); S.cpn = code; ls.set("ss-cpn", code); S.qErr = null; requote(true).then(() => { if (S.view === "cart") R(true); }).catch(() => { }); toast(_(`الكود ${esc(code)} هيتطبّق على طلبك`, `Code ${esc(code)} will apply to your request`), _("شوف مواعيدك", "View"), "cart"); },
-    fav: id => { if (S.fav[id]) delete S.fav[id]; else { S.fav[id] = 1; toast(_("اتحفظت في المفضلة", "Saved to your wish list"), _("شوف المفضلة", "View"), "go:fav"); } ls.set("ss-fav", S.fav); if (S.view === "fav") return R(true); QA(`#st [data-a="fav:${id}"]`).forEach(b => { b.setAttribute("aria-pressed", String(!!S.fav[id])); if (S.fav[id] && !still()) { b.classList.remove("mdpop"); void b.offsetWidth; b.classList.add("mdpop"); } }); favMark(); },
-    mdrm: (i, el) => { const e = el && el.closest("li"); if (!e || still()) return A.rm(i); e.classList.add("gone"); setTimeout(() => A.rm(i), 220); },
-    /* the server needs an address of 5 letters or more: a booking has none, so it gets the services and times; a time that passed stops it */
-    place: (...a) => { if (anyPast()) { toast(_("فيه ميعاد فات. ارجع لمواعيدك وغيّره.", "One of the times has passed. Go back and change it.")); return; } const c = S.co; if (!c.branch && (!c.ad || c.ad.length < 5 || /^(طلب ميعاد|Appointment request)/.test(c.ad))) c.ad = adOf(); S.ui.mdLast = C().map(l => ({ p: l.id, v: l.v, x: l.x, n: pnt(P(l.id)) })); A.place(...a); }
-  },
-  chg: {
-    mdso: v => { F.so = v; F.pg = 1; reL(); },
-    mdpc: (v, k) => { const [lo, hi] = rng(lbase(S.arg)); let x = +v; if (k === "lo") F.lo = x <= lo ? 0 : Math.min(x, (F.hi || hi) - 10); else F.hi = x >= hi ? 0 : Math.max(x, (F.lo || lo) + 10); F.pg = 1; reL(); },
-    mdgov: v => { S.co.gov = v; S.co.city = ""; ls.set("ss-co", S.co); requote(true).then(() => { if (S.view === "cart") R(true); }).catch(() => { }); R(true); }
-  },
-  inp: {
-    mdpr: (v, k, el) => { const w = el.closest(".mdrg"), [lo, hi] = rng(lbase(S.arg)), a = QA("input", w); let x = +a[0].value, y = +a[1].value; if (x > y - 10) { if (k === "lo") a[0].value = x = y - 10; else a[1].value = y = x + 10; } w.style.setProperty("--a", (x - lo) / (hi - lo) * 100 + "%"); w.style.setProperty("--b", (y - lo) / (hi - lo) * 100 + "%"); const p = w.parentNode; const L0 = Q("#mdplo", p) || $("mdplo"), H0 = Q("#mdphi", p) || $("mdphi"); if (L0) L0.textContent = mt(x); if (H0) H0.textContent = mt(y); }
+    ckgo: () => { if (S.view === "p" || S.view === "home" && t.P.length === 1) return HL("#ckb"); if (S.view !== "home") A.go("home"); HL("#cdocs"); },
+    ckv: v => { const p = F0(); form(p).v = +v; paint(p); },
+    ckd: d => { const p = F0(), F = form(p); F.day = d === "any" ? "" : d; F.time = ""; F.err = ""; paint(p); },
+    ckt: v => { const p = F0(), F = form(p); F.time = v.slice(0, 2) + ":" + v.slice(2); F.err = ""; paint(p); },
+    ckp: v => { const p = F0(); form(p).period = v || ""; paint(p); },
+    ckask: on => { const p = F0(), F = form(p); F.ask = on === "1"; F.time = ""; F.err = ""; F.day = F.ask ? F.day || "" : null; pick(p); paint(p); },
+    ckredo: () => { const p = F0(); delete DAYS[p.id]; loadDays(p); paint(p); },
+    ckagain: () => { const p = F0(); S.ui.ck = null; form(p).name = ""; loadDays(p); pick(p); paint(p); },
+    ckopen: (no, code) => { S.ui.want = { no, code }; if (S.view === "track") R(true); else A.go("track"); },
+    ckmv: () => { const B = bk(); B.err = ""; const mv = B.mv = { day: "", time: "", err: "", days: null }; R(true); post({ do: "days", p: B.b.p, no: B.b.no, code: B.b.code }).then(j => { if (B.mv !== mv) return; mv.days = j.days ? j : { err: why(j) }; redraw(); }); },
+    ckmx: () => { bk().mv = null; R(true); },
+    ckmd: d => { const mv = bk().mv; mv.day = d; mv.time = ""; mv.err = ""; R(true); },
+    ckmt: v => { const mv = bk().mv; mv.time = v.slice(0, 2) + ":" + v.slice(2); mv.err = ""; R(true); },
+    ckmgo: async () => { const B = bk(), mv = B.mv; if (!mv || mv.busy) return; mv.busy = true; R(true); const j = await post({ do: "move", no: B.b.no, code: B.b.code, day: mv.day, time: mv.time }); mv.busy = false; if (j.booking) { B.b = j.booking; B.mv = null; keep(j.booking); infoP = null; delete DAYS[j.booking.p]; toast(_("اتغيّر الميعاد", "The time was changed")); } else mv.err = why(j); redraw(); },
+    ckx: () => sheet(() => `<div class="in ckx"><p>${_("متأكد إنك عايز تلغي الحجز؟", "Cancel this booking?")}</p><button type="button" class="cta w ckred" data-a="ckxx">${_("أيوه، الغي الحجز", "Yes, cancel it")}</button><button type="button" class="gho w" data-a="close">${_("لأ، سيبه", "No, keep it")}</button></div>`, "mid", ["إلغاء الحجز", "Cancel booking"]),
+    ckxx: async () => { closeS(); const B = bk(), j = await post({ do: "cancel", no: B.b.no, code: B.b.code }); if (j.booking) { B.b = j.booking; B.err = ""; infoP = null; delete DAYS[j.booking.p]; toast(_("اتلغى الحجز", "Booking cancelled")); } else B.err = why(j); redraw(); }
   }
 });
 })();

@@ -56,7 +56,7 @@ namespace RiwaqChat
             new Kit { Key = "fitness", Slug = "demo-fitness", StoreSlug = "sellystore-demo-fitness", Email = "shopdemo-fitness@sellybot.online", Dir = "shopdemo-fitness", HashKey = "ShopDemoHashFitness" },
             // «دهب ستّي»: gold and silver by the gram (rings, chains, bangles, earrings) and a few accessories for «عيار»; "gold" = the gram prices that price it (CC0/PD photos from Wikimedia Commons, C:/sellystore-work/eyar-demo)
             new Kit { Key = "gold", Slug = "demo-gold", StoreSlug = "sellystore-demo-gold", Email = "shopdemo-gold@sellybot.online", Dir = "shopdemo-gold", HashKey = "ShopDemoHashGold" },
-            // «صالون ياسمينة»: a women's salon and spa (hair, nails, skin, makeup, brows, massage) for «ميعاد»: services booked by day and time (CC0 photos from Wikimedia Commons, C:/sellystore-work/meaad-demo)
+            // «عيادات رعاية»: a clinic with four specialties and five doctors (by time, by turn, by request) for «العيادة»; drawn pictures (D:/sellystore-work/clinic-demo/make.mjs)
             new Kit { Key = "booking", Slug = "demo-booking", StoreSlug = "sellystore-demo-booking", Email = "shopdemo-booking@sellybot.online", Dir = "shopdemo-booking", HashKey = "ShopDemoHashBooking" },
             // «على السكة»: a trips agency (Red Sea, the Nile, the desert, an Umrah package, a concert, Istanbul) for «رحلة»: each departure date
             // × room is a variant with its own price and seats left; the dates move with time ({d+N}, Roll) (CC0/PD photos, C:/sellystore-work/rehla-demo)
@@ -264,6 +264,7 @@ namespace RiwaqChat
 
             sh = Shops.ByStore(c, id); var now = DateTime.UtcNow;
             var bySlug = new Dictionary<string, int>();   // the products by their "s", for the kit's bundles («packs»)
+            var hours = new List<KeyValuePair<int, Dictionary<string, object>>>();   // a sample clinic: each doctor's "sched"
             foreach (var p in ShopJson.List(ShopJson.At(j, "products")).OfType<Dictionary<string, object>>())
             {
                 var n = ShopJson.List(ShopJson.At(p, "n")); var d = ShopJson.List(ShopJson.At(p, "d")); int cat; cats.TryGetValue(ShopJson.Str(ShopJson.At(p, "c"), 20), out cat);
@@ -314,10 +315,12 @@ namespace RiwaqChat
                 if (ShopJson.At(p, "mx") != null) b["max"] = ShopJson.Int(ShopJson.At(p, "mx"));
                 int pid = ShopOwner.SaveProductFrom(c, sh, b, null);
                 bySlug[ShopJson.Str(ShopJson.At(p, "s"), 80)] = pid;
+                if (ShopJson.Sub(p, "sched").Count > 0) hours.Add(new KeyValuePair<int, Dictionary<string, object>>(pid, ShopJson.Sub(p, "sched")));
                 // how it looks after a while of selling: when it came in (the «جديد» ones are the recent) and how many went
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.ShopProducts SET Sold=@n, CreatedAt=@t, UpdatedAt=@t WHERE StoreId=@s AND Id=@i", "@n", Math.Max(0, ShopJson.Int(ShopJson.At(p, "sd"))), "@t", now.AddDays(-Math.Max(0, ShopJson.Int(ShopJson.At(p, "age")))).AddMinutes(-pid % 600), "@s", id, "@i", pid)) cmd.ExecuteNonQuery();
             }
 
+            ShopBooking.SeedDemo(c, id, ShopJson.Sub(j, "book"), hours);
             // its bundles: a kit with "packs" (each { n: [ar, en], p: [product "s"…], price }) gets them as «بكدج» offers, saved the way the
             // owner saves one (ShopPromo.Save checks the price is under the pieces' sum); a kit without "packs" is left as it was
             if (ShopJson.At(j, "packs") != null || ShopJson.At(j, "tiers") != null)

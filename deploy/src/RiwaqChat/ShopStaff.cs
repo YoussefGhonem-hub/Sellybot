@@ -30,13 +30,13 @@ namespace RiwaqChat
         public static readonly string[] Perms = { "orders", "products", "returns", "money", "ship" };
         // what each tick opens. GET "print" and "export" are checked with their kind: print:label, export:products...
         static readonly Dictionary<string, string[]> GetOk = new Dictionary<string, string[]> {
-            { "orders", new[] { "orders", "order-ids", "order", "prep", "print:label", "print:invoice", "print:prep" } },
+            { "orders", new[] { "orders", "order-ids", "order", "prep", "print:label", "print:invoice", "print:prep", "book" } },   // book: a clinic's bookings
             { "products", new[] { "products", "product", "cat", "cat-xls", "stock", "print:tags", "export:products", "export:template" } },   // cat-xls: a big sheet they uploaded, followed
             { "returns", new[] { "returns", "reviews", "order" } },
             { "money", new[] { "home", "report", "report-xls", "orders", "order-ids", "order" } },
             { "ship", new[] { "orders", "order-ids", "order", "ship", "ship-list", "ship-areas", "print:label", "export:shipping" } } };
         static readonly Dictionary<string, string[]> PostOk = new Dictionary<string, string[]> {
-            { "orders", new[] { "order-status", "order-note", "order-prep" } },
+            { "orders", new[] { "order-status", "order-note", "order-prep", "book:add", "book:status", "book:note", "book:dayoff" } },   // not the doctors or the settings
             { "products", new[] { "cat-save", "cat-del", "cat-sort", "cat-products", "prod-save", "prod-del", "prod-dup", "prod-bulk", "prod-sort", "stock", "image", "image-del", "image-sort", "image-alt", "file", "gold" } },   // gold: «عيار»'s gram price, like a bulk price change
             { "returns", new[] { "return-do", "review-do" } },
             { "money", new[] { "pay-review" } },
@@ -174,7 +174,7 @@ namespace RiwaqChat
         public static Dictionary<string, object> StaffState(Dictionary<string, object> d, StaffMember m)
         {
             var o = new Dictionary<string, object>();
-            foreach (var k in new[] { "slug", "name", "nameEn", "biz", "status", "url", "domain", "img", "everLive", "open", "cats", "counts", "waiting", "noEn", "limits", "wa", "submittedAt", "closeNote" }) if (d.ContainsKey(k)) o[k] = d[k];
+            foreach (var k in new[] { "slug", "name", "nameEn", "biz", "status", "url", "domain", "img", "everLive", "open", "cats", "counts", "waiting", "noEn", "limits", "wa", "submittedAt", "closeNote", "clinic" }) if (d.ContainsKey(k)) o[k] = d[k];
             var look = d["draft"] as Dictionary<string, object> ?? new Dictionary<string, object>(); var set = d["settings"] as Dictionary<string, object> ?? new Dictionary<string, object>(); var legal = ShopJson.Sub(set, "legal");
             o["draft"] = new[] { "langs", "first", "logo", "logoDark", "color", "template" }.Where(look.ContainsKey).ToDictionary(k => k, k => look[k]);
             o["settings"] = D("returnsDays", ShopJson.At(set, "returnsDays"), "legal", D("seller", ShopJson.Str(ShopJson.At(legal, "seller")), "phone", ShopJson.Str(ShopJson.At(legal, "phone")), "address", ShopJson.Str(ShopJson.At(legal, "address"))));
@@ -323,7 +323,7 @@ END";
                     var s = Db.StoreById(c, m.StoreId); var sh = s == null ? null : Shops.ByStore(c, s.Id);
                     if (s == null || sh == null || !Shops.Visible(c, s)) { Web.Error(res, 403, "not_open", "المتجر مش مفتوح دلوقتي."); return; }
                     if (get && a == "me") { Web.Json(res, 200, new Dictionary<string, object> { { "name", m.Name }, { "perms", m.Perms.ToArray() }, { "store", sh.Name }, { "slug", s.Slug } }); return; }
-                    string key = !get ? a : a == "print" ? "print:" + (req.QueryString["kind"] ?? "") : a == "export" ? "export:" + (req.QueryString["what"] ?? "") : a;
+                    string key = !get ? (a == "book" ? "book:" + ShopJson.Str(ShopJson.At(b, "do"), 10) : a) : a == "print" ? "print:" + (req.QueryString["kind"] ?? "") : a == "export" ? "export:" + (req.QueryString["what"] ?? "") : a;
                     if (!ShopStaff.May(m, get, key)) { Web.Error(res, 403, "not_allowed", "الحاجة دي مش من صلاحياتك. اطلبها من صاحب المتجر."); return; }
                     if (!Web.Allow((get ? "staff-get:" : "staff-post:") + m.Id, get ? 3000 : 1500, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "طلبات كتير، استنى شوية."); return; }
                     ctx.Items["sb-staff"] = m.Name;   // ShopOrders.Log_ writes this name where the owner's actions say "owner"

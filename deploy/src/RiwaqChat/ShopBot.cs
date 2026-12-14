@@ -45,12 +45,14 @@ namespace RiwaqChat
             try
             {
                 ShopData d; using (var c = Db.Open()) d = x.Data ?? ShopCache.Get(c, x.Row); if (d == null) return new string[0];
+                if (ShopBooking.IsClinicLook(x.Look)) return new[] { "عايز أحجز كشف", "مواعيد الدكاترة إيه؟", "الكشف بكام؟", "العيادة فين؟" };
                 return d.Cats.Where(k => !k.ParentId.HasValue && d.CatShown(k)).Take(3).Select(k => "عندكم إيه في " + k.Name + "؟").Concat(ShopTemplates.Catalog(x.Look) != null ? new[] { "إزاي أستفسر عن قطعة؟" } : new[] { "فيه عروض دلوقتي؟", "طلبي فين؟" }).Take(5).ToArray();
             }
             catch (Exception ex) { Log.Error(ex); return new string[0]; }
         }
         public static string Prompt(SqlConnection c, StoreInfo s, Shop sh, ShopData d, string phone)
         {
+            if (ShopBooking.IsClinicLook(sh.Look(sh.LiveJson == null))) return ShopBooking.BotPrompt(c, s, sh, d, phone);
             var now = DateTime.UtcNow; var set = sh.Settings; var sb = new StringBuilder();
             sb.Append("\n\nالمتجر الإلكتروني: ").Append(sh.Name).Append("، ولينكه ").Append(sh.Url).Append("\n");
             var main = d.Cats.Where(k => !k.ParentId.HasValue && d.CatShown(k)).Take(25).ToList();
@@ -115,6 +117,12 @@ namespace RiwaqChat
                     return d == null ? "المتجر مقفول دلوقتي." : f(c, s, sh, d);
                 }
             };
+            using (var c = Db.Open())   // a clinic: its doctors and bookings instead of products and orders
+            {
+                var s = Db.StoreById(c, storeId); var sh = For(c, s, preview);
+                if (sh != null && ShopBooking.IsClinicLook(sh.Look(preview || sh.LiveJson == null)))
+                    return ShopBooking.BotTools(storeId, phone, ip, preview, ip != null && ip.Length > 3 && ip[2] == ':' ? ip.Substring(0, 2) : "chat");
+            }
             var list = new List<ChatHandler.ExtraTool>();
             list.Add(new ChatHandler.ExtraTool
             {
@@ -362,6 +370,7 @@ namespace RiwaqChat
         class Q { public string Text, Kind; public Func<string, bool> Ok; public string Want; }
         static List<Q> Questions(SqlConnection c, Shop sh, ShopData d)
         {
+            if (ShopBooking.IsClinic(sh)) return ShopBooking.TestQuestions(c, sh, d).Select(x => new Q { Text = x.Item1, Kind = x.Item2, Want = x.Item3, Ok = x.Item4 }).Take(10).ToList();
             var now = DateTime.UtcNow; var l = new List<Q>(); decimal? old; ShopOffer of; bool noPr = ShopTemplates.HidesPrices(sh.Look(false));
             Func<string, string> norm = t => ShopJson.Digits(t ?? "").Replace(",", "");
             Func<decimal, Func<string, bool>> money = v => t => norm(t).Contains(v.ToString("0.##", CultureInfo.InvariantCulture));
@@ -401,7 +410,7 @@ namespace RiwaqChat
             using (var c = Db.Open())
             {
                 s = Db.StoreById(c, storeId); sh = Shops.ByStore(c, storeId); d = ShopCache.Get(c, sh); qs = Questions(c, sh, d);
-                foreach (var q in qs) preps.Add(ChatHandler.Prepare(c, s, new List<MessageParam> { new UserMessageParam { Content = q.Text } }, "test:" + storeId, "المحادثة دي على موقع المتجر.", null, true));
+                foreach (var q in qs) preps.Add(ChatHandler.Prepare(c, s, new List<MessageParam> { new UserMessageParam { Content = q.Text } }, "test:" + storeId, ShopBooking.IsClinic(sh) ? "المحادثة دي على صفحة العيادة." : "المحادثة دي على موقع المتجر.", null, true));
             }
             var res = new List<object>(); long i = 0, o = 0, cr = 0, cw = 0; int good = 0;
             for (int n = 0; n < qs.Count; n += 3)

@@ -107,7 +107,7 @@ namespace RiwaqChat
         public static bool Ready;   // the tables are there (a failure here never stops the rest of the site)
         public static void Ensure(SqlConnection c)
         {
-            try { foreach (var sql in new[] { Schema, ShopMore.Schema, Carriers.Schema, Carriers.SizeSchema, ShopStaff.Schema, ShopBrands.Schema, ShopRew.Schema, ShopShip2.Schema, ShopCard.Schema, ShopGoods.Schema, ShopLookMore.Schema, ShopApi.Schema, ShopAds.Schema, ShopVisits.Schema, ShopRevs.Schema }) using (var cmd = new SqlCommand(sql, c)) { cmd.CommandTimeout = 120; cmd.ExecuteNonQuery(); } Ready = true; }
+            try { foreach (var sql in new[] { Schema, ShopMore.Schema, Carriers.Schema, Carriers.SizeSchema, ShopStaff.Schema, ShopBrands.Schema, ShopRew.Schema, ShopShip2.Schema, ShopCard.Schema, ShopGoods.Schema, ShopLookMore.Schema, ShopApi.Schema, ShopAds.Schema, ShopVisits.Schema, ShopRevs.Schema, ShopBooking.Schema }) using (var cmd = new SqlCommand(sql, c)) { cmd.CommandTimeout = 120; cmd.ExecuteNonQuery(); } Ready = true; }
             catch (Exception ex) { Log.Error(ex); Ready = false; }
         }
 
@@ -130,6 +130,7 @@ namespace RiwaqChat
         {
             if (!Visible(c, s)) return null;
             var sh = ByStore(c, s.Id);   // status: «ابدأ هنا»'s third step (draft / review / live / closed, "" = not started)
+            if (ShopBooking.IsClinic(sh)) return new Dictionary<string, object> { { "n", ShopBooking.Waiting(c, s.Id) }, { "status", sh.Status ?? "" }, { "clinic", true } };
             using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.ShopOrders WHERE StoreId=@s AND Status IN ('new','noreply')", "@s", s.Id)) return new Dictionary<string, object> { { "n", (int)cmd.ExecuteScalar() }, { "status", sh != null ? sh.Status ?? "" : "" } };
         }
         public static bool Visible(SqlConnection c, StoreInfo s) { return Ready && s != null && (On(c) || Tester(c, s) || (s.IsAdmin && Billing.Get(c, "ShopAdmin") == "1")); }

@@ -122,9 +122,9 @@
 <script>
 (function () {
   "use strict";
-  var $ = function (id) { return document.getElementById(id); }, V = "20261213c", slug = (new URLSearchParams(location.search).get("s") || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
+  var $ = function (id) { return document.getElementById(id); }, V = "20261214a", slug = (new URLSearchParams(location.search).get("s") || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
   // what each tick shows of «متجري» (ShopStaff.cs says what each one may do: the server checks every request)
-  var VIEWS = { orders: ["orders"], products: ["products", "cats"], returns: ["returns", "reviews"], money: ["home", "report"], ship: ["orders", "ship"] };
+  var VIEWS = { orders: ["orders", "book"], products: ["products", "cats"], returns: ["returns", "reviews"], money: ["home", "report"], ship: ["orders", "ship"] };
   var tT = 0; function toast(t) { var e = $("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(tT); tT = setTimeout(function () { e.classList.remove("show"); }, 3200); }
   async function call(a, body) {
     var r = await fetch("api/shop.ashx" + (body ? "" : "?a=" + a), { method: body ? "POST" : "GET", credentials: "same-origin", headers: { "X-Requested-With": "fetch", "Content-Type": "application/json" }, body: body ? JSON.stringify(Object.assign({ a: a }, body)) : undefined });
@@ -153,7 +153,7 @@
 
   // ---------- «متجري» with only their part ----------
   // the files download together and run in this order (async=false); kept a week, so V changes with them (see dashboard.html SHOP_V)
-  var loaded = null, css = false, got = 0, done = [], LIST = ["app", "qr", "catalog", "sell", "desk", "look", "ship"];
+  var loaded = null, css = false, got = 0, done = [], LIST = ["app", "qr", "catalog", "sell", "desk", "look", "ship", "clinic"];
   function files() {
     return loaded || (loaded = new Promise(function (ok, no) {
       if (!css) { css = true; var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "../shop-admin/app.css?v=" + V; document.head.appendChild(l); }
