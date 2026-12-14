@@ -67,6 +67,7 @@ namespace RiwaqChat
                 { "usage", Billing.UsageJson(c, s, u, chars) },
                 { "plan", Billing.StorePlan(s) }, { "whatsapp", Billing.WaNumber(Billing.WhatsApp(c)) },
                 { "filesWa", OwnerFiles.Number(c) },   // «📲 ابعت ملفاتك على واتساب Sellybot» (OwnerFiles.cs): "" while Sellybot's own number isn't linked
+                { "filesText", WaFilesLink.Text(s) },   // that button's message, with the account's code (WaFilesLink.cs): the number writing gets added to this account
                 // the WhatsApp service (its own monthly subscription): on / until / price / this month's numbers, for the banners, «علّم مساعدك» and «باقتي»
                 { "waService", WaAccount.ServiceJson(c, s) },
                 // a request waiting for a plan that includes WhatsApp: it comes with that plan, so nothing sells the add-on meanwhile

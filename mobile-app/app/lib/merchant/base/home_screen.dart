@@ -188,7 +188,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
               FilledButton.icon(onPressed: () => context.push('/m/data'), icon: const Text('🎓'), label: const Text('علّم مساعدك')),
               if (me.s('filesWa').isNotEmpty)
                 OutlinedButton.icon(
-                    onPressed: () => openWhatsApp(context, me.s('filesWa'), 'عايز أبعت ملفات لمساعد متجري «${me.s('name')}»'), icon: const Text('📲'), label: const Text('ابعت ملفاتك على الواتساب')),
+                    onPressed: () => openWhatsApp(context, me.s('filesWa'), (me.s('filesText').isNotEmpty ? me.s('filesText') : 'عايز أبعت ملفات لمساعد متجري «${me.s('name')}»')), icon: const Text('📲'), label: const Text('ابعت ملفاتك على الواتساب')),
             ],
             FilledButton.tonalIcon(onPressed: () => openWeb(context, _chatLink, 'جرّب الشات'), icon: const Icon(Icons.chat_bubble_outline_rounded), label: const Text('جرّب الشات')),
             OutlinedButton.icon(onPressed: () => copyText(context, _chatLink, 'اتنسخ اللينك ✅'), icon: const Icon(Icons.link_rounded), label: const Text('انسخ لينك الشات')),

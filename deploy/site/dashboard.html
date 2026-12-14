@@ -6531,7 +6531,7 @@
     $("hmDataGo").style.order = noData ? -2 : 0;
     $("hmWaGo").className = "btn" + (noCh ? "" : " ghost"); $("hmWaGo").style.order = noCh ? -3 : 0;
     $("hmFilesWa").hidden = !(noData && me.filesWa); $("hmFilesWa").style.order = -1;
-    if (me.filesWa) $("hmFilesWa").href = "https://wa.me/" + me.filesWa + "?text=" + encodeURIComponent("عايز أبعت ملفات لمساعد متجري «" + (me.name || "") + "»");
+    if (me.filesWa) $("hmFilesWa").href = "https://wa.me/" + me.filesWa + "?text=" + encodeURIComponent((me.filesText || "عايز أبعت ملفات لمساعد متجري «" + (me.name || "") + "»"));
     $("hmWaGo").hidden = !noCh || !navOn("wa");
     // the numbers
     var left = Math.max(0, Math.round(u.msgLeft || 0));
@@ -8726,7 +8726,7 @@
       loadItems.n = files.length;
       $("dnMust").hidden = !!(files.length || synced.length || eoItems.length || wooItems.length || (me.shop && me.shop.status === "live"));
       $("dnWa").hidden = !me.filesWa;
-      if (me.filesWa) $("dnWaGo").href = "https://wa.me/" + me.filesWa + "?text=" + encodeURIComponent("عايز أبعت ملفات لمساعد متجري «" + (me.name || "") + "»");
+      if (me.filesWa) $("dnWaGo").href = "https://wa.me/" + me.filesWa + "?text=" + encodeURIComponent((me.filesText || "عايز أبعت ملفات لمساعد متجري «" + (me.name || "") + "»"));
       if (!loadItems.tipsSet) { loadItems.tipsSet = true; $("dnTips").open = !files.length; }   // the good-data guide open until the first data
       $("filesN").textContent = files.length ? "(" + fmt(files.length) + ")" : "";
       $("srcFilesInfo").textContent = files.length
@@ -12661,7 +12661,7 @@
     }
     var sys = [["shopify", "Shopify"], ["easyorders", "EasyOrders"], ["woocommerce", "WooCommerce"]].filter(function (x) { return navOn(x[0]); });
     var ways2 = way(true, "📄", "ارفع ملف منتجاتك وأسعارك", "Excel أو PDF أو Word، والمساعد يتعلّم منه في دقيقة", 'data-one-tab="data"') +
-      (me.filesWa ? '<a class="gd-way" target="_blank" rel="noopener" href="https://wa.me/' + me.filesWa + "?text=" + encodeURIComponent("عايز أبعت ملفات لمساعد متجري «" + (me.name || "") + "»") +
+      (me.filesWa ? '<a class="gd-way" target="_blank" rel="noopener" href="https://wa.me/' + me.filesWa + "?text=" + encodeURIComponent((me.filesText || "عايز أبعت ملفات لمساعد متجري «" + (me.name || "") + "»")) +
         '"><i aria-hidden="true">📲</i><span><b>ابعت الملف على الواتساب</b><small>من موبايلك لرقم Sellybot، ويتضاف على طول</small></span></a>' : "") +
       way(false, "✍️", "اكتبهم بإيدك", "اسم المنتج وسعره، والشحن ومواعيدك", 'data-one-tab="data"');
     return '<div class="gd-one" data-one="data"><span class="gd-k">✓ اتربطت · فاضل خطوة</span><h3>📦 ابعتله منتجاتك وأسعارك</h3>' +
@@ -12693,7 +12693,7 @@
       step(2, g.data, "🎓 علّم مساعدك منتجاتك وأسعارك", g.data ? (g.items ? "✓ عندك " + fmt(g.items) + " حاجة في «علّم مساعدك»" : "✓ منتجاتك جاية من متجرك") : g.thin ? "فيه حاجة قليلة: ضيف منتجاتك وأسعارك" : "أول خطوة",
         "منتجاتك وأسعارك والشحن والاسترجاع ومواعيدك: ارفعها ملف أو اكتبها في «🎓 علّم مساعدك»، ولو متجرك على Shopify أو EasyOrders اربطه من «🔗 ربط بحساباتك». المساعد بيرد على زباينك من الداتا دي بس.",
         btn("🎓 افتح «علّم مساعدك»", 'data-gd-tab="data"') +
-        (me.filesWa && !g.data ? '<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/' + me.filesWa + "?text=" + encodeURIComponent("عايز أبعت ملفات لمساعد متجري «" + (me.name || "") + "»") + '">📲 ابعت ملفاتك على الواتساب</a>' : "") +
+        (me.filesWa && !g.data ? '<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/' + me.filesWa + "?text=" + encodeURIComponent((me.filesText || "عايز أبعت ملفات لمساعد متجري «" + (me.name || "") + "»")) + '">📲 ابعت ملفاتك على الواتساب</a>' : "") +
         btn("🎬 شوف الشرح", 'data-gd-href="reels.html#files"', true) + (g.data ? btn("💬 جرّب مساعدك بنفسك", 'data-gd-try="1"') : ""));
     var html = (one ? oneHtml(one) + '<details class="gd-more"><summary class="gd-sec">كل الخطوات</summary>' : "") +
       step(1, g.link, "🔗 اربط البوت بالواتساب والمسنجر والإنستجرام", pills.join(" · "),

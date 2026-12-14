@@ -225,7 +225,7 @@ class NextStepCard extends StatelessWidget {
           way(true, ic('📄'), 'ارفع ملف منتجاتك وأسعارك', 'Excel أو PDF أو Word، والمساعد يتعلّم منه في دقيقة', () => go('/m/data'), 'next-file'),
           if (me.s('filesWa').isNotEmpty)
             way(false, ic('📲'), 'ابعت الملف على الواتساب', 'من موبايلك لرقم Sellybot، ويتضاف على طول',
-                () => openWhatsApp(context, me.s('filesWa'), 'عايز أبعت ملفات لمساعد متجري «${me.s('name')}»'), 'next-files-wa'),
+                () => openWhatsApp(context, me.s('filesWa'), (me.s('filesText').isNotEmpty ? me.s('filesText') : 'عايز أبعت ملفات لمساعد متجري «${me.s('name')}»')), 'next-files-wa'),
           way(false, ic('✍️'), 'اكتبهم بإيدك', 'اسم المنتج وسعره، والشحن ومواعيدك', () => go('/m/data'), 'next-type'),
           if (systems.isNotEmpty)
             Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -416,7 +416,7 @@ class _Guide extends StatelessWidget {
         FilledButton(onPressed: () => go('/m/data'), child: const Text('🎓 افتح «علّم مساعدك»')),
         if (!g.data && Me.I.value.s('filesWa').isNotEmpty)
           OutlinedButton(
-              onPressed: () => openWhatsApp(context, Me.I.value.s('filesWa'), 'عايز أبعت ملفات لمساعد متجري «${Me.I.value.s('name')}»'), child: const Text('📲 ابعت ملفاتك على الواتساب')),
+              onPressed: () => openWhatsApp(context, Me.I.value.s('filesWa'), (Me.I.value.s('filesText').isNotEmpty ? Me.I.value.s('filesText') : 'عايز أبعت ملفات لمساعد متجري «${Me.I.value.s('name')}»')), child: const Text('📲 ابعت ملفاتك على الواتساب')),
         OutlinedButton(onPressed: () => reel('reels.html?app=1#files'), child: const Text('🎬 شوف الشرح')),
       ]),
       _Step(3, g.shop, '🏪 ابني متجرك بنفسك', g.shop ? '✓ متجرك شغال' : g.shopStatus == 'review' ? 'مستني مراجعتنا' : g.shopStatus.isNotEmpty ? 'لسه ماتنشرش' : '',

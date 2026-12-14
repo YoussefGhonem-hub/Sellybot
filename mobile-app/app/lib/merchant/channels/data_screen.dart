@@ -216,7 +216,7 @@ class _DataBodyState extends State<DataBody> {
       // files sent to Sellybot's own WhatsApp go in here by themselves (OwnerFiles.cs)
       if (me.s('filesWa').isNotEmpty)
         Note('📲 أسهل من الموبايل: ابعت ملفاتك (Excel أو PDF أو Word أو نص) على واتساب Sellybot من رقمك اللي سجّلت بيه، وهيسألك تتضاف هنا بس ولا منتجاتها تترفع على «متجري» كمان، ويوصلك رد بالنتيجة.',
-            action: TextButton(onPressed: () => openWhatsApp(context, me.s('filesWa'), 'عايز أبعت ملفات لمساعد متجري «${me.s('name')}»'), child: const Text('ابعتها على الواتساب'))),
+            action: TextButton(onPressed: () => openWhatsApp(context, me.s('filesWa'), (me.s('filesText').isNotEmpty ? me.s('filesText') : 'عايز أبعت ملفات لمساعد متجري «${me.s('name')}»')), child: const Text('ابعتها على الواتساب'))),
       ?shopNote(context),
       _add(context, me),
     ];
