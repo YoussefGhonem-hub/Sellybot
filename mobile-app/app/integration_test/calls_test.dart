@@ -190,8 +190,9 @@ void main() {
       expect(withText('✉️ ابعتلهم (').evaluate().isNotEmpty, isTrue);
 
       step('«علّم على الكل»');
-      final ids = (await Api.I.sa('trial-calls', q: {'ids': '1', 'f': 'wait'})).l('ids').length;
-      say('with a number in «مستنيين مكالمة»: $ids');
+      final got = await Api.I.sa('trial-calls', q: {'ids': '1', 'f': 'wait'});
+      final ids = got.l('all').length, phones = got.l('ids').length;   // every one is ticked; the message goes to the ones with a number
+      say('in «مستنيين مكالمة»: $ids, with a number: $phones');
       await t.drag(find.ancestor(of: cards.first, matching: find.byType(Scrollable)).first, const Offset(0, 3000));
       await wait(t, 600);
       await t.tap(find.byKey(const ValueKey('calls-all')));
@@ -199,7 +200,7 @@ void main() {
       String digits(String s) => s.replaceAllMapped(RegExp('[٠-٩]'), (m) => '${'٠١٢٣٤٥٦٧٨٩'.indexOf(m[0]!)}').replaceAll(RegExp(r'\D'), '');
       final bar = textOf(withText('معلّم على').evaluate().first.widget); // a Text and the RichText under it both match
       say('bar: $bar');
-      expect(digits(bar), '$ids', reason: 'every page, not only this one');
+      expect(digits(bar.split('(').first), '$ids', reason: 'every page, not only this one');
       await binding.takeScreenshot('calls-ticked');
 
       step('«✉️ ابعتلهم» → «رسالة للتجار»');
@@ -208,7 +209,7 @@ void main() {
       expect(await waitFor(withText('📞 مقترحة للي محتاجين مكالمة')), isTrue, reason: 'its three ready messages first');
       final box2 = find.byWidgetPredicate((w) => w is TextField && (w.controller?.text ?? '').contains('رد هنا بكلمة «ظبطهولي»'));
       expect(box2, findsOneWidget, reason: '«🤝 نظبطهولك سوا» in the box');
-      expect(withText('معلّم على').evaluate().map((e) => textOf(e.widget)).any((x) => digits(x) == '$ids'), isTrue, reason: 'they come ticked');
+      expect(withText('معلّم على').evaluate().map((e) => textOf(e.widget)).any((x) => digits(x.split('(').first) == '$phones'), isTrue, reason: 'the ones with a number come ticked');
       await binding.takeScreenshot('calls-to-phones');
       router.go('/merchants/calls');
       await wait(t, 2500);

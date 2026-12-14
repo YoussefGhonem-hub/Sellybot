@@ -8,13 +8,15 @@
 // them («🤝 نظبطهولك سوا», or «🙌 بعد المكالمة» from «اتكلّموا»), sent from Sellybot's number at the safe pace like every message there.
 // GET trial-calls&f=wait|asked|done&q=&page= (10 a page from the server), POST trial-call {id, do: done|undo|note, note, f, q, page}.
 //   SbCalls.open(root, H)   H = admin.html's helpers: api, toast, esc, fmt, date, ago, pgHtml, openStore, badge(waiting, asked), msg(ids, idea)
+// «✓ اتكلمت معاهم» (the user, 2026-12-14: «طريقه احدد بيها كله واقول اتكلمت معاهم»): the same ticks (now on every card, a number or
+// not; the WhatsApp message goes only to the ones with a number) → POST trial-call {ids, do: done}; «↩️ رجّعهم للقايمة» in «اتكلّموا».
 // «عايز: 🛍️ متجري» / «عايز: 🤖 المساعد (البوت)» (2026-12-12): his answer to «ظبطهولي»'s «عايزنا نظبطلك إيه؟» (row.want), so the call
 // starts from the file he was asked to send.
 // The phone app's twin: mobile-app/app/lib/features/merchants/calls_screen.dart
 (function () {
   "use strict";
   var H, root, f = "wait", q = "", page = 1, data = null, qT = null;
-  var pick = {}, allIds = null;   // the ticked stores (kept across pages and searches, not across tabs); this tab + search's ids from the server
+  var pick = {}, allIds = null, has = {};   // the ticked stores (kept across pages and searches, not across tabs); this tab + search's ids from the server; the ones with a number
   var KINDS = [["wait", "⏳ مستنيين مكالمة"], ["asked", "🙋 طلبوا «ظبطهولي»"], ["done", "✓ اتكلّموا"]];
   var SRC = { fb: "📣 إعلان فيسبوك/إنستجرام", web: "🌐 الموقع", wa: "💬 واتساب Sellybot", app: "📱 الأبلكيشن", old: "قبل ما نعرف المصدر" };
   var CSS = '' +
@@ -48,11 +50,11 @@
       }).join("") + '</div>' +
         '<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
         '<input type="search" id="clQ" placeholder="اسم المتجر، المعرّف، الإيميل، أو الموبايل" aria-label="دوّر في القايمة" value="' + e(q) + '"></div></div>' +
-      (d.total ? '<label class="cl-all"><input type="checkbox" class="st-ck" id="clAll"> <span>علّم على الكل <small>(كل اللي في «' + e(KINDS.filter(function (k) { return k[0] === f; })[0][1]) + '»' + (q ? " المطابقين للبحث" : "") + ' وعندهم رقم' + ((d.pages || 1) > 1 ? "، في كل الصفحات" : "") + ')</small></span></label>' : "") +
+      (d.total ? '<label class="cl-all"><input type="checkbox" class="st-ck" id="clAll"> <span>علّم على الكل <small>(كل اللي في «' + e(KINDS.filter(function (k) { return k[0] === f; })[0][1]) + '»' + (q ? " المطابقين للبحث" : "") + ((d.pages || 1) > 1 ? "، في كل الصفحات" : "") + ')</small></span></label>' : "") +
       '<div class="cl-list" id="clList">' + (d.rows.length ? d.rows.map(item).join("") : '<div class="card cl-empty" style="grid-column:1/-1"><b>' + (q ? "🔍" : f === "done" ? "📞" : "🎉") + "</b>" +
         (q ? "مفيش حد مطابق للبحث." : f === "done" ? "لسه محدش اتعلّم عليه «اتكلمت معاه»." : f === "asked" ? "محدش طالب «ظبطهولي» ومستني دلوقتي." : "مفيش تجارب جديدة مستنية مكالمة دلوقتي 👌") + "</div>") + "</div>" +
       '<div class="st-pg" id="clPg">' + H.pgHtml(d.page || 1, d.pages || 1, d.total || 0, function (k) { return H.fmt(k) + " تاجر"; }) + "</div>" +
-      '<div class="st-sel" id="clSel"><b id="clSelN"></b><span class="space"></span><button class="btn ghost sm" type="button" id="clClear" hidden>شيل العلامات</button><button class="btn" type="button" id="clSend" disabled>✉️ ابعتلهم رسالة واتساب</button></div>';
+      '<div class="st-sel" id="clSel"><b id="clSelN"></b><span class="space"></span><button class="btn ghost sm" type="button" id="clClear" hidden>شيل العلامات</button><button class="btn ghost" type="button" id="clDone" disabled></button><button class="btn" type="button" id="clSend" disabled>✉️ ابعتلهم رسالة واتساب</button></div>';
     root.querySelector("#clSeg").onclick = function (ev) { var b = ev.target.closest("[data-f]"); if (!b || b.dataset.f === f) return; f = b.dataset.f; page = 1; pick = {}; allIds = null; load(); };
     var qi = root.querySelector("#clQ");
     qi.oninput = function () { clearTimeout(qT); qT = setTimeout(function () { q = qi.value.trim(); page = 1; allIds = null; load(true); }, 350); };
@@ -61,27 +63,47 @@
     if (all) all.onchange = async function () {
       var on = all.checked; all.disabled = true;
       try {
-        if (!allIds) allIds = (await H.api("trial-calls", null, "&ids=1&f=" + f + (q ? "&q=" + encodeURIComponent(q) : ""))).ids || [];
+        if (!allIds) { var a = await H.api("trial-calls", null, "&ids=1&f=" + f + (q ? "&q=" + encodeURIComponent(q) : "")); allIds = a.all || a.ids || []; (a.ids || []).forEach(function (id) { has[id] = true; }); }
         allIds.forEach(function (id) { if (on) pick[id] = true; else delete pick[id]; });
-        if (on && !allIds.length) H.toast("محدش في القايمة دي عنده رقم موبايل.", true);
       } catch (x) { H.toast(x.message, true); }
       all.disabled = false; ticks(); selBar();
     };
     root.querySelector("#clClear").onclick = function () { pick = {}; ticks(); selBar(); };
-    root.querySelector("#clSend").onclick = function () { var ids = Object.keys(pick).map(Number); if (ids.length) H.msg(ids, f === "done" ? "calls-done" : "calls"); };
+    root.querySelector("#clSend").onclick = function () { var ids = phoned(); if (ids.length) H.msg(ids, f === "done" ? "calls-done" : "calls"); };
+    root.querySelector("#clDone").onclick = function () { many(this); };
     selBar();
     root.querySelector("#clPg").onclick = function (ev) { var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return; page = +b.dataset.pg; load(); root.scrollIntoView({ behavior: "smooth", block: "start" }); };
     root.querySelectorAll("[data-act]").forEach(function (b) { b.onclick = function () { act(b, b.dataset.act, find(+b.dataset.id)); }; });
     root.querySelectorAll("[data-store]").forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); H.openStore(+a.dataset.store); }; });
   }
   function find(id) { return data.rows.filter(function (r) { return r.id === id; })[0]; }
+  function phoned() { return Object.keys(pick).filter(function (id) { return has[id]; }).map(Number); }
+  function many_n(k) { return k === 1 ? "تاجر واحد" : k === 2 ? "تاجرين" : H.fmt(k) + (k > 10 ? " تاجر" : " تجار"); }
+  // «✓ اتكلمت معاهم» / «↩️ رجّعهم للقايمة»: every ticked store at once (each keeps its own note)
+  async function many(b) {
+    var ids = Object.keys(pick).map(Number), back = f === "done";
+    if (!ids.length) return;
+    var ok = await window.sbConfirm(back ? "هيرجعوا لقايمة «مستنيين مكالمة» (لو لسه في الـ" + H.fmt(data.hours || 72) + " ساعة ومربطوش قناة، أو طالبين «ظبطهولي»)."
+                                         : "هيتشالوا من القايمة ويتحطوا في «اتكلّموا» باسمك. ملاحظة كل واحد بتفضل زي ما هي.",
+      { title: (back ? "ترجّع " : "اتكلمت مع ") + many_n(ids.length) + "؟", ok: back ? "↩️ رجّعهم" : "✓ اتكلمت معاهم", no: "إلغاء" });
+    if (!ok) return;
+    b.disabled = true;
+    try {
+      data = await H.api("trial-call", { ids: ids, "do": back ? "undo" : "done", f: f, q: q, page: page }); page = data.page || 1;
+      pick = {}; allIds = null; draw();
+      H.toast(back ? "رجعوا للقايمة (" + many_n(ids.length) + ")" : "اتعلّم «اتكلمت معاه» على " + many_n(ids.length) + " ✓");
+    } catch (x) { b.disabled = false; H.toast(x.message, true); }
+  }
   function ticks() { root.querySelectorAll("[data-pick]").forEach(function (c) { c.checked = !!pick[c.dataset.pick]; }); }
   // the bar under the list: how many are ticked (from every page), «شيل العلامات», «✉️ ابعتلهم رسالة واتساب»
   function selBar() {
     var k = Object.keys(pick).length;
-    root.querySelector("#clSelN").innerHTML = k ? (k === 1 ? "معلّم على تاجر واحد" : k === 2 ? "معلّم على تاجرين" : "معلّم على " + H.fmt(k) + " تجار") : '<span style="font-weight:400;color:var(--muted)">علّم على اللي عايز تبعتلهم رسالة واتساب واحدة، وهتلاقي رسايل جاهزة ليهم</span>';
+    var m = phoned().length;
+    root.querySelector("#clSelN").innerHTML = k ? "معلّم على " + many_n(k) + (m < k ? ' <small style="font-weight:400;color:var(--muted)">(' + (k - m === 1 ? "واحد" : H.fmt(k - m)) + " مالوش رقم)</small>" : "")
+      : '<span style="font-weight:400;color:var(--muted)">علّم على اللي كلّمتهم عشان تشيلهم مرة واحدة، أو اللي عايز تبعتلهم رسالة واتساب واحدة</span>';
     root.querySelector("#clClear").hidden = !k;
-    var s = root.querySelector("#clSend"); s.disabled = !k; s.textContent = k ? "✉️ ابعتلهم رسالة واتساب (" + H.fmt(k) + ")" : "✉️ ابعتلهم رسالة واتساب";
+    var dn = root.querySelector("#clDone"); dn.disabled = !k; dn.textContent = (f === "done" ? "↩️ رجّعهم للقايمة" : "✓ اتكلمت معاهم") + (k ? " (" + H.fmt(k) + ")" : "");
+    var s = root.querySelector("#clSend"); s.disabled = !m; s.textContent = m ? "✉️ ابعتلهم رسالة واتساب (" + H.fmt(m) + ")" : "✉️ ابعتلهم رسالة واتساب";
     root.querySelectorAll(".cl-it[data-row]").forEach(function (a) { a.classList.toggle("on", !!pick[a.dataset.row]); });
     var all = root.querySelector("#clAll"); if (all) all.checked = !!(allIds && allIds.length && allIds.every(function (id) { return pick[id]; }));
   }
@@ -89,7 +111,8 @@
   function item(r) {
     var ch = [r.wa && "واتساب", r.fb && "مسنجر", r.ig && "إنستجرام", r.tg && "تيليجرام"].filter(Boolean);
     var done = !!r.doneAt && !r.asked;
-    var head = '<div class="cl-h"><input type="checkbox" class="st-ck" data-pick="' + r.id + '"' + (r.phone ? (pick[r.id] ? " checked" : "") + ' aria-label="علّم على «' + e(r.name) + '»"' : ' disabled title="مالوش رقم موبايل" aria-label="«' + e(r.name) + '» مالوش رقم موبايل"') + '><a data-store="' + r.id + '" href="#"><b>' + e(r.name) + "</b></a>" +
+    if (r.phone) has[r.id] = true;
+    var head = '<div class="cl-h"><input type="checkbox" class="st-ck" data-pick="' + r.id + '"' + (pick[r.id] ? " checked" : "") + (r.phone ? ' aria-label="علّم على «' + e(r.name) + '»"' : ' title="مالوش رقم موبايل: مش هتروحله رسالة" aria-label="علّم على «' + e(r.name) + '» (مالوش رقم موبايل)"') + '><a data-store="' + r.id + '" href="#"><b>' + e(r.name) + "</b></a>" +
       (r.asked ? '<span class="pill warn" title="' + e(H.date(r.askedAt)) + '">🙋 طلب مساعدة · ' + e(H.ago(r.askedAt)) + (r.asks > 1 ? " · " + H.fmt(r.asks) + " مرات" : "") + "</span>" : "") +
       (done ? '<span class="pill ok">✓ اتكلمنا · ' + e(r.doneBy) + " · " + e(H.ago(r.doneAt)) + "</span>" : "") + "</div>";
     var meta = '<div class="cl-m">' + (r.phone ? '📱 <span class="ltr">' + e(local(r.phone)) + "</span> · " : "") +

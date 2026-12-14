@@ -9,6 +9,8 @@
 // One WhatsApp message to many (the user, 2026-12-07, like the web): a tick on each card with a number, «علّم على الكل» (everyone in
 // this tab and search, on every page: trial-calls&ids=1) and a bar under the list → «رسالة للتجار» (/merchants/phones?ids=&idea=calls,
 // calls-done from «اتكلّموا») with them ticked and the ready messages made for them first (msg_ideas.dart callIdeas).
+// «✓ اتكلمت معاهم» (the user, 2026-12-14, like the web): the same ticks (now on every card, a number or not; the message goes only to
+// the ones with a number) → POST trial-call {ids, do: done}; «↩️ رجّعهم للقايمة» in «اتكلّموا».
 // «عايز: 🛍️ متجري» / «عايز: 🤖 المساعد (البوت)» (2026-12-12, row want, like the web): his answer to «ظبطهولي»'s «عايزنا نظبطلك إيه؟».
 import 'dart:async';
 
@@ -44,7 +46,8 @@ class _TrialCallsScreenState extends State<TrialCallsScreen> {
   StreamSubscription<Json>? sub;
   final scroll = ScrollController();
   final pick = <int>{};   // ticked stores, kept across pages and searches (not across tabs)
-  List<int>? allIds;   // this tab + search, every page (trial-calls&ids=1), fetched on the first «علّم على الكل»
+  List<int>? allIds;   // this tab + search, every page (trial-calls&ids=1 "all"), fetched on the first «علّم على الكل»
+  final has = <int>{};   // the ones with the owner's number (the message goes only to them)
 
   @override
   void initState() {
@@ -119,6 +122,32 @@ class _TrialCallsScreenState extends State<TrialCallsScreen> {
     toast(context, what == 'done' ? 'اتعلّم «اتكلمت معاه» ✓' : what == 'undo' ? 'رجع للقايمة' : 'الملاحظة اتحفظت');
   }
 
+  static String _many(int k) => k == 1 ? 'تاجر واحد' : k == 2 ? 'تاجرين' : '${fmt(k)} ${k > 10 ? 'تاجر' : 'تجار'}';
+
+  /// «✓ اتكلمت معاهم» / «↩️ رجّعهم للقايمة»: every ticked store at once (each keeps its own note)
+  Future<void> _markMany(bool back) async {
+    final ids = pick.toList();
+    if (ids.isEmpty) return;
+    final go = await confirm(context,
+        title: '${back ? 'ترجّع' : 'اتكلمت مع'} ${_many(ids.length)}؟',
+        body: back
+            ? 'هيرجعوا لقايمة «مستنيين مكالمة» (لو لسه في الـ${fmt(data?.i('hours', 72) ?? 72)} ساعة ومربطوش قناة، أو طالبين «ظبطهولي»).'
+            : 'هيتشالوا من القايمة ويتحطوا في «اتكلّموا» باسمك. ملاحظة كل واحد بتفضل زي ما هي.',
+        ok: back ? '↩️ رجّعهم' : '✓ اتكلمت معاهم');
+    if (!go || !mounted) return;
+    seq++;
+    try {
+      final d = await Api.I.sa('trial-call', body: {'ids': ids, 'do': back ? 'undo' : 'done', 'f': f, 'q': q.trim(), 'page': page});
+      if (!mounted) return;
+      pick.clear();
+      allIds = null;
+      _took(d);
+      toast(context, back ? 'رجعوا للقايمة (${_many(ids.length)})' : 'اتعلّم «اتكلمت معاه» على ${_many(ids.length)} ✓');
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
   Future<void> _fromSellybot(Json r) async {
     final t = await prompt(context,
         title: 'رسالة واتساب لـ «${r.s('name')}»',
@@ -183,19 +212,25 @@ class _TrialCallsScreenState extends State<TrialCallsScreen> {
   /// «علّم على الكل»: everyone in this tab and search who has a number, on every page
   Future<void> _all(bool on) async {
     try {
-      allIds ??= (await Api.I.sa('trial-calls', q: {'ids': '1', 'f': f, if (q.trim().isNotEmpty) 'q': q.trim()})).l('ids').whereType<num>().map((x) => x.toInt()).toList();
+      if (allIds == null) {
+        final a = await Api.I.sa('trial-calls', q: {'ids': '1', 'f': f, if (q.trim().isNotEmpty) 'q': q.trim()});
+        List<int> nums(String k) => a.l(k).whereType<num>().map((x) => x.toInt()).toList();
+        has.addAll(nums('ids'));
+        allIds = a.l('all').isNotEmpty ? nums('all') : nums('ids');
+      }
       if (!mounted) return;
       setState(() => on ? pick.addAll(allIds!) : pick.removeAll(allIds!));
-      if (on && allIds!.isEmpty) toast(context, 'محدش في القايمة دي عنده رقم موبايل.', error: true);
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
     }
   }
 
-  /// the bar under the list: how many are ticked (from every page), «شيل العلامات», «✉️ ابعتلهم» (→ «رسالة للتجار» with them ticked)
+  /// the bar under the list: how many are ticked (from every page), «شيل العلامات», «✓ اتكلمت معاهم» / «↩️ رجّعهم»,
+  /// «✉️ ابعتلهم» (→ «رسالة للتجار» with the ones that have a number ticked)
   Widget _selBar(BuildContext context) {
     final s = Sb.of(context);
     final k = pick.length;
+    final m = pick.where(has.contains).toList();
     return Material(
       color: s.card,
       elevation: 8,
@@ -205,15 +240,21 @@ class _TrialCallsScreenState extends State<TrialCallsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
           child: Row(children: [
             Expanded(
-              child: Text(k == 0 ? 'علّم على اللي عايز تبعتلهم رسالة واتساب واحدة، وهتلاقي رسايل جاهزة ليهم' : k == 1 ? 'معلّم على تاجر واحد' : k == 2 ? 'معلّم على تاجرين' : 'معلّم على ${fmt(k)} تجار',
+              child: Text(k == 0 ? 'علّم على اللي كلّمتهم عشان تشيلهم مرة واحدة، أو اللي عايز تبعتلهم رسالة واتساب' : 'معلّم على ${_many(k)}${m.length < k ? ' (${k - m.length == 1 ? 'واحد' : fmt(k - m.length)} مالوش رقم)' : ''}',
                   style: TextStyle(fontWeight: k == 0 ? FontWeight.w400 : FontWeight.w700, color: k == 0 ? s.muted : s.ink, fontSize: k == 0 ? 13 : 14)),
             ),
             if (k > 0) TextButton(onPressed: () => setState(pick.clear), child: const Text('شيل العلامات')),
             const SizedBox(width: 4),
+            OutlinedButton(
+              key: const ValueKey('calls-done-many'),
+              onPressed: k == 0 ? null : () => _markMany(f == 'done'),
+              child: Text(f == 'done' ? '↩️ رجّعهم' : '✓ اتكلمت معاهم'),
+            ),
+            const SizedBox(width: 4),
             FilledButton(
               key: const ValueKey('calls-send'),
-              onPressed: k == 0 ? null : () => context.push('/merchants/phones?ids=${pick.join(',')}&idea=${f == 'done' ? 'calls-done' : 'calls'}'),
-              child: Text(k == 0 ? '✉️ ابعت رسالة' : '✉️ ابعتلهم (${fmt(k)})'),
+              onPressed: m.isEmpty ? null : () => context.push('/merchants/phones?ids=${m.join(',')}&idea=${f == 'done' ? 'calls-done' : 'calls'}'),
+              child: Text(m.isEmpty ? '✉️ ابعت' : '✉️ ابعتلهم (${fmt(m.length)})'),
             ),
           ]),
         ),
@@ -240,7 +281,7 @@ class _TrialCallsScreenState extends State<TrialCallsScreen> {
           value: allIds != null && allIds!.isNotEmpty && allIds!.every(pick.contains),
           onChanged: (v) => _all(v == true),
           title: const Text('علّم على الكل', style: TextStyle(fontSize: 14)),
-          subtitle: Text('كل اللي في «${_fLabel[f]}»${q.trim().isNotEmpty ? ' المطابقين للبحث' : ''} وعندهم رقم${d.i('pages', 1) > 1 ? '، في كل الصفحات' : ''}',
+          subtitle: Text('كل اللي في «${_fLabel[f]}»${q.trim().isNotEmpty ? ' المطابقين للبحث' : ''}${d.i('pages', 1) > 1 ? '، في كل الصفحات' : ''}',
               style: TextStyle(color: Sb.of(context).muted, fontSize: 12)),
         ),
       if (l.isEmpty)
@@ -287,6 +328,7 @@ class _TrialCallsScreenState extends State<TrialCallsScreen> {
     final s = Sb.of(context);
     final asked = r.b('asked'), done = r.s('doneAt').isNotEmpty && !asked;
     final phone = r.s('phone');
+    if (phone.isNotEmpty) has.add(r.i('id'));
     final ch = [if (r.b('wa')) 'واتساب', if (r.b('fb')) 'مسنجر', if (r.b('ig')) 'إنستجرام', if (r.b('tg')) 'تيليجرام'];
     final when = r.s('trialAt').isNotEmpty ? 'بدأ التجربة ${ago(r.s('trialAt'))}' : r.s('plan').isNotEmpty ? 'باقة «${r.s('plan')}»' : 'لسه مااختارش «المجانية»';
     return CardBox(
@@ -298,11 +340,11 @@ class _TrialCallsScreenState extends State<TrialCallsScreen> {
             width: 24,
             height: 24,
             child: Tooltip(
-              message: phone.isEmpty ? 'مالوش رقم موبايل' : 'علّم على «${r.s('name')}»',
+              message: phone.isEmpty ? 'مالوش رقم موبايل: مش هتروحله رسالة' : 'علّم على «${r.s('name')}»',
               child: Checkbox(
                 key: ValueKey('calls-pick-${r.i('id')}'),
-                value: phone.isNotEmpty && pick.contains(r.i('id')),
-                onChanged: phone.isEmpty ? null : (v) => setState(() => v == true ? pick.add(r.i('id')) : pick.remove(r.i('id'))),
+                value: pick.contains(r.i('id')),
+                onChanged: (v) => setState(() => v == true ? pick.add(r.i('id')) : pick.remove(r.i('id'))),
               ),
             ),
           ),

@@ -386,8 +386,9 @@ SELECT @n, (SELECT Want FROM dbo.TrialCalls WHERE StoreId = @s);", "@s", st.Id, 
             return l;
         }
 
-        // GET trial-calls&f=wait|asked|done&q=&page=  (brief=1: the counts only; ids=1: every store in this filter and search that has the
-        // owner's number, on every page, for «علّم على الكل» → «أرقام التجار» with a ready message)
+        // GET trial-calls&f=wait|asked|done&q=&page=  (brief=1: the counts only; ids=1: every store in this filter and search, on every
+        // page, for «علّم على الكل»: "all" = every one (for «✓ اتكلمت معاهم»), "ids" = the ones with the owner's number (for «أرقام التجار»
+        // with a ready message))
         public static Dictionary<string, object> Page(SqlConnection c, string f, string q, int page, bool brief = false, bool allIds = false)
         {
             int waiting, asked; long last; Counts(c, out waiting, out asked, out last);
@@ -404,10 +405,10 @@ SELECT @n, (SELECT Want FROM dbo.TrialCalls WHERE StoreId = @s);", "@s", st.Id, 
             string which = f == "asked" ? AskedSql : f == "done" ? DoneSql : WaitSql;
             if (allIds)
             {
-                var ids = new List<int>();
-                using (var cmd = Db.Cmd(c, "SELECT TOP 3000 s.Id" + from + " AND " + which + " AND ISNULL(s.OwnerPhone, '') <> '' ORDER BY s.Id DESC", args))
-                using (var r = cmd.ExecuteReader()) while (r.Read()) ids.Add(r.GetInt32(0));
-                return new Dictionary<string, object> { { "ids", ids }, { "f", f }, { "q", q } };
+                var ids = new List<int>(); var every = new List<int>();
+                using (var cmd = Db.Cmd(c, "SELECT TOP 3000 s.Id, CASE WHEN ISNULL(s.OwnerPhone, '') <> '' THEN 1 ELSE 0 END" + from + " AND " + which + " ORDER BY s.Id DESC", args))
+                using (var r = cmd.ExecuteReader()) while (r.Read()) { every.Add(r.GetInt32(0)); if (r.GetInt32(1) == 1) ids.Add(r.GetInt32(0)); }
+                return new Dictionary<string, object> { { "ids", ids }, { "all", every }, { "f", f }, { "q", q } };
             }
 
             var counts = new Dictionary<string, object>();
@@ -472,10 +473,28 @@ SELECT @n, (SELECT Want FROM dbo.TrialCalls WHERE StoreId = @s);", "@s", st.Id, 
                   (data ? "نربط رقم واتساب متجرك أو صفحتك" : "نضيف منتجاتك وأسعارك ونربط رقم واتساب متجرك") + " وانت معانا على التليفون.";
         }
 
-        // POST trial-call {id, do: done|undo|note, note, f, q, page}: the page again, as it is now
+        // POST trial-call {id, do: done|undo|note, note, f, q, page}: the page again, as it is now.
+        // {ids: [..], do: done|undo} (the user, 2026-12-14: «طريقه احدد بيها كله واقول اتكلمت معاهم»): the ticked stores at once, from
+        // every page; each keeps its own note.
         public static void Act(SqlConnection c, string admin, Dictionary<string, object> b, HttpResponse res)
         {
             var id = Web.Int(b, "id") ?? 0; var what = Web.Str(b, "do", 10) ?? "";
+            object iv;
+            if (b.TryGetValue("ids", out iv) && iv is System.Collections.IEnumerable && !(iv is string))
+            {
+                var ids = new HashSet<int>();
+                foreach (var x in (System.Collections.IEnumerable)iv) { int n; if (int.TryParse(Convert.ToString(x, CultureInfo.InvariantCulture), out n) && n > 0) ids.Add(n); }
+                if (ids.Count == 0) { Web.Error(res, 400, "nobody", "علّم على تاجر واحد على الأقل."); return; }
+                if (ids.Count > 3000) { Web.Error(res, 400, "too_many", "كتير أوي مرة واحدة، خليهم 3000 بالكتير."); return; }
+                string set = what == "done" ? "DoneAt = @now, DoneBy = @by" : what == "undo" ? "DoneAt = NULL, DoneBy = NULL" : null;
+                if (set == null) { Web.Error(res, 400, "bad_request"); return; }
+                string list = string.Join(",", ids.Select(n => n.ToString(CultureInfo.InvariantCulture)));   // numbers only: safe in the text
+                using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.TrialCalls (StoreId) SELECT s.Id FROM dbo.Stores s WHERE s.Id IN (" + list + @") AND NOT EXISTS (SELECT 1 FROM dbo.TrialCalls t WHERE t.StoreId = s.Id);
+UPDATE dbo.TrialCalls SET " + set + ", UpdatedAt = @now WHERE StoreId IN (" + list + ");", "@now", DateTime.UtcNow, "@by", (admin ?? "").Length > 50 ? admin.Substring(0, 50) : admin ?? ""))
+                    cmd.ExecuteNonQuery();
+                Web.Json(res, 200, Page(c, Web.Str(b, "f", 10), Web.Str(b, "q", 80), Web.Int(b, "page") ?? 1));
+                return;
+            }
             var note = (Web.Str(b, "note", 600) ?? "").Trim();
             if (note.Length > 500) { Web.Error(res, 400, "long_note", "الملاحظة طويلة، خليها 500 حرف بالكتير."); return; }
             if (id <= 0 || Db.StoreById(c, id) == null) { Web.Error(res, 404, "not_found", "المتجر مش موجود."); return; }
