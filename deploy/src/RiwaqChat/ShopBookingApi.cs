@@ -436,7 +436,10 @@ namespace RiwaqChat
             var title = S(b, "title", 80); var titleEn = b.ContainsKey("titleEn") ? S(b, "titleEn", 80) : TitleEnOf(extra);
             extra["title"] = titleEn.Length > 0 ? (object)new object[] { title, titleEn } : title;
             p["id"] = id; p["name"] = name; p["price"] = visits[0].Value; p["old"] = 0; p["descr"] = S(b, "descr", 4000); p["status"] = ShopJson.Bool(ShopJson.At(b, "hidden")) ? "hidden" : "active";
-            p["track"] = false; p["cats"] = spec > 0 ? new object[] { spec } : new object[0]; p["main"] = spec; p["extra"] = extra;
+            // more specialties: "also" (cat ids) sets them; a save without it (the dashboard, the app: one «التخصص») keeps the ones the doctor had
+            var also = b.ContainsKey("also") ? ShopJson.List(ShopJson.At(b, "also")).Select(x => ShopJson.Int(x)).ToList() : me == null ? new List<int>() : me.Cats.Where(k => k != me.MainCat).ToList();
+            also = spec > 0 ? also.Where(k => k != spec && d.CatById.ContainsKey(k)).Distinct().Take(20).ToList() : new List<int>();
+            p["track"] = false; p["cats"] = spec > 0 ? new object[] { spec }.Concat(also.Cast<object>()).ToArray() : new object[0]; p["main"] = spec; p["extra"] = extra;
             if (b.ContainsKey("nameEn")) p["nameEn"] = S(b, "nameEn", 150);
             if (b.ContainsKey("descrEn")) p["descrEn"] = S(b, "descrEn", 4000);
             if (b.ContainsKey("images")) p["images"] = ShopJson.At(b, "images");
