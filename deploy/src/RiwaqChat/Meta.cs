@@ -1674,6 +1674,19 @@ ELSE
                         Web.Json(res, 200, State(c, req));
                         return;
                     }
+                    // «فك الربط» from «الصفحات والحسابات المربوطة» (the user, 2026-12-14): any store's Page or account, {store, channel}.
+                    // The same as the owner's «إلغاء الربط»: Meta stops sending us its messages, its token and the messages we kept go.
+                    if (action == "link-off")
+                    {
+                        int offId; object ov;
+                        if (!b.TryGetValue("store", out ov) || ov == null || !int.TryParse(Convert.ToString(ov, System.Globalization.CultureInfo.InvariantCulture), out offId)) { Web.Error(res, 400, "bad_request"); return; }
+                        var os = Db.StoreById(c, offId);
+                        if (os == null) { Web.Error(res, 404, "not_found", "المتجر ده مش موجود."); return; }
+                        if (!await MetaHandler.Act(res, os, "unlink", b, true)) return;
+                        var oa = MetaEasy.Get(c, offId); if (oa != null && oa.Status == MetaEasy.Done) MetaEasy.Set(c, offId, MetaEasy.Done, null);
+                        Web.Json(res, 200, State(c, req));
+                        return;
+                    }
                     // a store's ask: {store, do: pick (channel, id) | problem (note, the owner sees it) | done | unlink (channel) | resub (channel)}
                     if (action == "ask")
                     {
@@ -1751,7 +1764,7 @@ ELSE
             using (var cmd = Db.Cmd(c, "SELECT COUNT(*)" + lFrom, "@q", lq, "@l", AdminPage.Like(lq))) lTotal = (int)cmd.ExecuteScalar();
             using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.MetaLinks")) lAll = (int)cmd.ExecuteScalar();
             lPage = AdminPage.Fit(AdminPage.Num(req, "lpage"), lTotal, out lPages);
-            using (var cmd = Db.Cmd(c, @"SELECT l.Channel, l.AccountId, l.Name, l.Enabled, l.Subscribed, l.Status, l.LastAt, l.CreatedAt, l.AppId, s.Slug, s.Name AS StoreName" + lFrom +
+            using (var cmd = Db.Cmd(c, @"SELECT l.StoreId, l.Channel, l.AccountId, l.Name, l.Enabled, l.Subscribed, l.Status, l.LastAt, l.CreatedAt, l.AppId, s.Slug, s.Name AS StoreName" + lFrom +
                 " ORDER BY l.CreatedAt DESC, l.StoreId DESC, l.Channel OFFSET @o ROWS FETCH NEXT @n ROWS ONLY", "@q", lq, "@l", AdminPage.Like(lq), "@o", (lPage - 1) * AdminPage.Per, "@n", AdminPage.Per))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
@@ -1760,7 +1773,7 @@ ELSE
                     links.Add(new Dictionary<string, object> {
                         { "channel", r["Channel"] }, { "account", r["AccountId"] }, { "name", r["Name"] as string ?? "" }, { "enabled", r["Enabled"] }, { "subscribed", r["Subscribed"] },
                         { "status", r["Status"] as string ?? "" }, { "lastAt", r["LastAt"] is DateTime ? ((DateTime)r["LastAt"]).ToString("o") + "Z" : null },
-                        { "store", r["StoreName"] }, { "slug", r["Slug"] }, { "ownApp", !string.IsNullOrEmpty(linkApp) && linkApp != sharedApp } });
+                        { "storeId", r["StoreId"] }, { "store", r["StoreName"] }, { "slug", r["Slug"] }, { "ownApp", !string.IsNullOrEmpty(linkApp) && linkApp != sharedApp } });
                 }
             var st = new Dictionary<string, object> {
                 { "appId", MetaApp.AppId(c) ?? "" }, { "hasSecret", MetaApp.Secret(c) != null },

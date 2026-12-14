@@ -1282,7 +1282,7 @@
         <div class="toolbar" style="margin-top:16px"><h3 style="margin:0">الصفحات والحسابات المربوطة</h3><span class="space"></span>
           <input type="search" class="tb-q" id="mtLq" placeholder="اسم المتجر أو الصفحة" aria-label="دوّر على صفحة أو حساب مربوط"><button class="btn ghost sm" id="mtReload" type="button">تحديث</button></div>
         <div class="tbl-wrap"><table>
-          <thead><tr><th>القناة</th><th>الصفحة / الحساب</th><th>المتجر</th><th>الحالة</th><th>آخر رد</th></tr></thead>
+          <thead><tr><th>القناة</th><th>الصفحة / الحساب</th><th>المتجر</th><th>الحالة</th><th>آخر رد</th><th></th></tr></thead>
           <tbody id="mtRows"></tbody>
         </table></div>
         <nav class="st-pg" id="mtPg" aria-label="صفحات الصفحات المربوطة"></nav>
@@ -1863,8 +1863,10 @@
       // a warning is a sentence or two: the wrapping box (askWarn), never a one-line pill (it ran off the table, the user 2026-12-05)
       var st = !l.enabled ? '<span class="pill">متوقف</span>' : l.status ? askWarn(l.status) : '<span class="pill ok">شغال ✅</span>';
       return "<tr><td>" + (l.channel === "fb" ? "💬 مسنجر" : "📸 إنستجرام") + '</td><td><span dir="auto">' + esc(l.name || l.account) + '</span><div class="hint ltr">' + esc(l.account) + "</div></td><td>" + esc(l.store) +
-        ' <span class="hint ltr">' + esc(l.slug) + "</span>" + (l.ownApp ? ' <span class="pill" title="مربوط بتطبيق Meta بتاع المتجر نفسه">تطبيقه</span>' : "") + '</td><td class="mt-st">' + st + "</td><td>" + (l.lastAt ? esc(new Date(l.lastAt).toLocaleString("ar-EG")) : "—") + "</td></tr>";
-    }).join("") : '<tr><td colspan="5" class="hint">' + (q && d.linksAll ? "مفيش صفحة أو حساب مطابق للبحث." : "لسه محدش ربط صفحة أو حساب.") + '</td></tr>';
+        ' <span class="hint ltr">' + esc(l.slug) + "</span>" + (l.ownApp ? ' <span class="pill" title="مربوط بتطبيق Meta بتاع المتجر نفسه">تطبيقه</span>' : "") + '</td><td class="mt-st">' + st + "</td><td>" + (l.lastAt ? esc(new Date(l.lastAt).toLocaleString("ar-EG")) : "—") + "</td>" +
+        // «فك الربط» (the user, 2026-12-14): any store's Page or account, the same as the owner's «إلغاء الربط»
+        '<td><button class="btn ghost sm danger" type="button" data-off="' + l.storeId + '" data-ch="' + esc(l.channel) + '" data-name="' + esc(l.name || l.account) + '" data-store-name="' + esc(l.store) + '">فك الربط</button></td></tr>';
+    }).join("") : '<tr><td colspan="6" class="hint">' + (q && d.linksAll ? "مفيش صفحة أو حساب مطابق للبحث." : "لسه محدش ربط صفحة أو حساب.") + '</td></tr>';
   }
   async function mtLinkList() {
     try { drawLinks(await metaApi()); } catch (e) { toast(e.message, true); }
@@ -1873,6 +1875,14 @@
     var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
     mtLPage = +b.dataset.pg; mtLinkList();
     var w = $("mtRows").closest(".tbl-wrap"); if (w && w.getBoundingClientRect().top < 0) w.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  $("mtRows").onclick = async function (e) {
+    var b = e.target.closest("[data-off]"); if (!b) return;
+    var where = b.dataset.ch === "fb" ? "المسنجر" : "الإنستجرام";
+    if (!(await sbConfirm("المساعد هيبطّل يرد على " + where + " بتاعه، ورسايله اللي عندنا هتتمسح. والتاجر يقدر يربطه تاني من لوحته.", { title: "تفك ربط «" + b.dataset.name + "» (" + where + ") من متجر «" + b.dataset.storeName + "»؟", ok: "افك الربط", no: "سيبه", danger: true }))) return;
+    busy(b, true);
+    try { renderMeta(await metaApi("link-off", { store: +b.dataset.off, channel: b.dataset.ch })); toast("اتفك الربط ✅"); }
+    catch (err) { toast(err.message, true); busy(b, false); }
   };
   $("mtLq").oninput = function () { clearTimeout(mtLqT); mtLqT = setTimeout(function () { mtLPage = 1; mtLinkList(); }, 350); };
   // «ضيفنا على صفحتك» (api/meta-admin.ashx?action=agent|ask): the account owners add, and their asks

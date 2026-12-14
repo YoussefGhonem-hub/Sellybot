@@ -6,7 +6,7 @@
 //     | pick (channel, id)}. «اربط» is Facebook's login (meta-connect.ashx?start=fb|ig&for=<store>): it opens inside the app
 //     and the page loads again when the admin comes back.
 //   - «صفحة Sellybot نفسها»: POST site {do: enable | resubscribe | unlink | pick, channel}
-//   - «الصفحات والحسابات المربوطة»: read only, 10 a page from the server with its own page and search (?lpage=&lq=, like the web's
+//   - «الصفحات والحسابات المربوطة»: «فك الربط» on each (2026-12-14), 10 a page from the server with its own page and search (?lpage=&lq=, like the web's
 //     mtLPage / #mtLq), sent with every call too
 //   - Sellybot's Meta app (App ID, Secret, the links to copy into it): shown, read only, only while it isn't set up
 // Every POST answers with the whole state, shown as it is (like renderMeta).
@@ -567,7 +567,21 @@ class _MetaScreenState extends State<MetaScreen> {
     if (mounted) toast(context, 'اتلغى الربط ✓');
   }
 
-  // ---------- «الصفحات والحسابات المربوطة»: read only ----------
+  // ---------- «الصفحات والحسابات المربوطة»: each with «فك الربط» (the user, 2026-12-14; the web's data-off, action link-off) ----------
+  Future<void> _linkOff(Json l) async {
+    final where = l.s('channel') == 'fb' ? 'المسنجر' : 'الإنستجرام';
+    final name = l.s('name').isEmpty ? l.s('account') : l.s('name');
+    final go = await confirm(context,
+        title: 'تفك ربط «$name» ($where) من متجر «${l.s('store')}»؟',
+        body: 'المساعد هيبطّل يرد على $where بتاعه، ورسايله اللي عندنا هتتمسح. والتاجر يقدر يربطه تاني من لوحته.',
+        ok: 'افك الربط',
+        cancel: 'سيبه',
+        danger: true);
+    if (!go) return;
+    await _post('link-off', {'store': l.i('storeId'), 'channel': l.s('channel')});
+    if (mounted) toast(context, 'اتفك الربط ✓');
+  }
+
   Widget _links(BuildContext context, Json d) {
     final s = Sb.of(context);
     final rows = d.ls('links');
@@ -606,6 +620,8 @@ class _MetaScreenState extends State<MetaScreen> {
                           if (l.b('ownApp')) const Pill('تطبيقه'),
                         ])),
                     InfoRow('آخر رد', value: l.s('lastAt').isEmpty ? '—' : dateTime(l.s('lastAt'))),
+                    const SizedBox(height: 6),
+                    Align(alignment: AlignmentDirectional.centerEnd, child: BusyButton('🔌 فك الربط', ghost: true, danger: true, onPressed: () => _linkOff(l))),
                   ]),
                 ),
             ],
