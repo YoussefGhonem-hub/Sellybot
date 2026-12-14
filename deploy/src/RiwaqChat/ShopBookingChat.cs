@@ -89,7 +89,7 @@ namespace RiwaqChat
                         if (found.Count > 0) docs = found;
                     }
                     if (docs.Count == 0) return "مفيش دكاترة متسجلين لسه.";
-                    var set = For(c, sh); var scheds = Scheds(c, s.Id); var prices = !ShopTemplates.HidesPrices(sh.Look(false)); var sb = new StringBuilder();
+                    var set = For(c, sh); var scheds = Scheds(c, s.Id); var prices = !ShopTemplates.HidesPrices(sh.Look(sh.LiveJson == null)); var sb = new StringBuilder();
                     foreach (var p in docs.Take(25))
                     {
                         var sc = SchedOf(scheds, p.Id); var x = ShopJson.Obj(p.ExtraJson); var title = ShopJson.Str(ShopJson.At(x, "title"), 80);

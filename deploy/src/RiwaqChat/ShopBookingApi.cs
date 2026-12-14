@@ -365,7 +365,7 @@ namespace RiwaqChat
             Action<string, string, string, Func<string, bool>> add = (q, k, w, ok) => l.Add(Tuple.Create(q, k, w, ok));
             Func<string, string> norm = t => ShopJson.Digits(t ?? "").Replace(",", "");
             Func<string, bool> no = t => Regex.IsMatch(t ?? "", "مش |مفيش|ماعندناش|معندناش|للأسف|مش متاح|لا يوجد|مش موجود|not ");
-            bool noPr = ShopTemplates.HidesPrices(sh.Look(false));
+            bool noPr = ShopTemplates.HidesPrices(sh.Look(sh.LiveJson == null));
             var scheds = Scheds(c, sh.StoreId); var docs = d.Shown.OrderBy(p => p.Sort).ThenBy(p => p.Id).ToList();
             foreach (var p in docs.Take(2))
             {
