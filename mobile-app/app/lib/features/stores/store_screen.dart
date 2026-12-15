@@ -296,6 +296,20 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
         ]),
         if (grp != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(grp, style: _muted(context))),
         if (phone.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('📱 واتساب صاحب المتجر: ${ltr('+$phone')}', style: _muted(context))),
+        // «متجري» once published (the web's #sdShop, 2026-12-15); published but not opening now says so
+        if (s.m('shopPage').s('url').isNotEmpty)
+          InkWell(
+            key: const ValueKey('store-shop-link'),
+            onTap: () => openUrl(context, s.m('shopPage').s('url')),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text.rich(TextSpan(style: _muted(context), children: [
+                const TextSpan(text: '🛍️ لينك المتجر: '),
+                TextSpan(text: ltr(s.m('shopPage').s('url').replaceFirst(RegExp('^https?://'), '')), style: TextStyle(color: c.brand, decoration: TextDecoration.underline)),
+                if (!s.m('shopPage').b('open')) const TextSpan(text: ' · مقفول دلوقتي'),
+              ])),
+            ),
+          ),
         const SizedBox(height: 10),
         Wrap(spacing: 6, runSpacing: 6, children: [
           planPill(context, s),

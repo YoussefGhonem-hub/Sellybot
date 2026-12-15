@@ -1463,6 +1463,9 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             // the free WhatsApp days (WaAccount.FreeDays): still to start, running, or over
             var fs = Db.StoreById(c, id);
             if (fs != null) { store["waFreeUntil"] = Billing.Iso(fs.WaFreeUntil); store["waFreeAvail"] = WaAccount.FreeAvail(fs); store["waFreeDays"] = WaAccount.FreeDays(c); store["waFreeNumber"] = fs.WaFreeNumber ?? ""; }
+            // «متجري» once it was published (the user, 2026-12-15): its link (his own domain when that is live); open = customers can open it now
+            var shop = Shops.ByStore(c, id);
+            if (shop != null && shop.Status == "live") store["shopPage"] = new Dictionary<string, object> { { "url", shop.Url }, { "open", ShopDemo.Is(c, shop) || Shops.Open(c, fs, shop) } };
             // every request the store sent (any status), for its history timeline next to the payments
             var storeReqs = new List<Dictionary<string, object>>();
             using (var cmd = Db.Cmd(c, "SELECT TOP 200 * FROM dbo.PlanRequests WHERE StoreId=@s ORDER BY CreatedAt DESC", "@s", id))

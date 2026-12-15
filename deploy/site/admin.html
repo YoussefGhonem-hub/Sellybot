@@ -3773,6 +3773,8 @@
       '<div class="d-head"><div class="mini-av" style="width:46px;height:46px;font-size:20px">' + esc(initial(s.name)) + '</div><div><h2>' + esc(s.name) + '</h2>' +
         '<div class="hint ltr" style="text-align:right">' + esc(s.slug) + ' · ' + esc(s.email) + '</div>' +
         grpLine(s) + (s.phone ? '<div class="hint">📱 واتساب صاحب المتجر: <a class="ltr" dir="ltr" href="https://wa.me/' + esc(s.phone) + '" target="_blank" rel="noopener">+' + esc(s.phone) + '</a></div>' : '') +
+        // «متجري» once published (the user, 2026-12-15); published but not opening now (paused, its days ended) says so
+        (s.shopPage ? '<div class="hint" id="sdShop">🛍️ لينك المتجر: <a class="ltr" dir="ltr" style="overflow-wrap:anywhere" href="' + esc(s.shopPage.url) + '" target="_blank" rel="noopener">' + esc(s.shopPage.url.replace(/^https?:\/\//, "")) + '</a>' + (s.shopPage.open ? '' : ' · مقفول دلوقتي') + '</div>' : '') +
         '</div><button class="x" data-close aria-label="إغلاق">×</button></div>' +
       '<div class="row" style="margin-top:6px">' + planPill(s) + (s.status === "active" ? '<span class="pill ok">شغال</span>' : '<span class="pill err">' + (s.paused ? "⏸️ واقف مؤقتًا" : "موقوف") + '</span>') +
         (s.shopify ? '<span class="pill info">🛍️ Shopify</span>' : '') + '<span class="space"></span>' +
