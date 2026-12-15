@@ -101,8 +101,15 @@ namespace RiwaqChat
         }
 
         // after one WhatsApp message of the offer (sent or failed): a short gap inside the batch, or the rest once a batch is done
-        static void After(SqlConnection c, int bid, Random rnd, bool clearNote)
+        static void After(SqlConnection c, int storeId, int bid, Random rnd, bool clearNote)
         {
+            var own = Db.StoreById(c, storeId);
+            if (own != null && own.Slug == SiteBot.Slug)
+            {
+                // Sellybot's own number: one message every few minutes, inside its own daily limit (SellyPace.cs)
+                Set(c, bid, "NextAt=@t" + (clearNote ? ", Note=NULL" : ""), "@t", SellyPace.AfterBroadcast(c, rnd));
+                return;
+            }
             int done, left;
             using (var cmd = Db.Cmd(c, @"SELECT SUM(CASE WHEN Status NOT IN ('waiting','sending','skipped') THEN 1 ELSE 0 END), SUM(CASE WHEN Status='waiting' THEN 1 ELSE 0 END)
                 FROM dbo.BcSends WHERE BroadcastId=@b AND Channel='wa'", "@b", bid))
@@ -116,6 +123,22 @@ namespace RiwaqChat
                 return;
             }
             Set(c, bid, "NextAt=DATEADD(SECOND,@g,SYSUTCDATETIME())" + (clearNote ? ", Note=NULL" : ""), "@g", rnd.Next(GapMin(c), GapMax(c) + 1));
+        }
+
+        // The number was unlinked (or WhatsApp refused it) with an offer on its way: the offer stops there and goes on only when its owner says
+        // so (the user, 2026-12-15: the offer itself may be why the number was unlinked, and it used to go on alone once linked again)
+        public const string LostNote = "📵 الرقم اتفصل، فالإرسال وقف. مش هيكمّل لوحده: اربط الرقم، وبعدين دوس «كمّل» لو لسه عايز الباقي يتبعت.";
+        public static void PauseLost(SqlConnection c, int storeId)
+        {
+            try
+            {
+                var ids = new List<int>();
+                using (var cmd = Db.Cmd(c, @"UPDATE b SET Status='paused', Note=@n OUTPUT INSERTED.Id FROM dbo.Broadcasts b WHERE b.StoreId=@s AND b.Status='sending'
+                    AND EXISTS (SELECT 1 FROM dbo.BcSends x WHERE x.BroadcastId=b.Id AND x.Channel='wa' AND x.Status IN ('waiting','sending'))", "@s", storeId, "@n", LostNote))
+                using (var r = cmd.ExecuteReader()) while (r.Read()) ids.Add(r.GetInt32(0));
+                foreach (var id in ids) StoreEvents.OfferPaused(c, storeId, id);
+            }
+            catch (Exception ex) { Log.Error(ex); }
         }
 
         // ---------- numbers ----------
@@ -638,7 +661,11 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
                 if (page == null || page.Token == null || pageApp == null) why = "صفحة الفيسبوك مش مربوطة. اربطها من «مسنجر وإنستجرام»";
                 else if (!page.Enabled) why = "المساعد مقفول على المسنجر. شغّله من «مسنجر وإنستجرام»";
             }
-            if (why == null && !tg && !fb) why = WaNotify.CantSend(c, s);
+            if (why == null && !tg && !fb)
+            {
+                why = WaNotify.CantSend(c, s);
+                if (why == WaNotify.NotLinked) { PauseLost(c, storeId); return new Step(); }   // paused, not waiting: linking it again doesn't send the rest
+            }
             if (why == null && s.Status != "active") why = "الحساب واقف مؤقتًا";   // Telegram and Messenger offers wait too (Pause.cs)
             if (why == null && !PlanGate.Allows(c, s, Feature)) why = "باقتك مش فيها «ابعت عرض»";
             if (why != null)
@@ -654,7 +681,12 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
                 Set(c, bid, "NextAt=@t, Note=@n", "@t", quiet.Value.AddMinutes(new Random().Next(0, 15)), "@n", "🌙 مش بنبعت بالليل، هنكمّل الصبح.");
                 return new Step();
             }
-            if (!tg && !fb)
+            if (!tg && !fb && s.Slug == SiteBot.Slug)
+            {
+                string note; var at = SellyPace.Broadcast(c, storeId, out note);
+                if (at.HasValue) { Set(c, bid, "NextAt=@t, Note=@n", "@t", at.Value, "@n", note); return new Step(); }
+            }
+            else if (!tg && !fb)
             {
                 // the daily cap keeps the store's WhatsApp number safe; Telegram goes from the bot and doesn't count, nor Messenger
                 int cap = DailyCap(c), sent; DateTime? oldest;
@@ -867,7 +899,7 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
             {
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.BcSends SET Status='sent', SentAt=SYSUTCDATETIME(), WaMsgId=@m WHERE Id=@id", "@id", st.RowId, "@m", (object)msgId ?? DBNull.Value))
                     cmd.ExecuteNonQuery();
-                After(c, st.Bid, rnd, true);
+                After(c, st.StoreId, st.Bid, rnd, true);
                 return;
             }
             if (st.Mine.HasValue) using (var cmd = Db.Cmd(c, "DELETE FROM dbo.WaMessages WHERE Id=@id", "@id", st.Mine.Value)) cmd.ExecuteNonQuery();
@@ -881,7 +913,7 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
                 return;
             }
             using (var cmd = Db.Cmd(c, "UPDATE dbo.BcSends SET Status='failed', Note=@n WHERE Id=@id", "@id", st.RowId, "@n", Cut(fail.Message, 300))) cmd.ExecuteNonQuery();
-            After(c, st.Bid, rnd, false);
+            After(c, st.StoreId, st.Bid, rnd, false);
         }
 
         // Wapilot only queues a message: a few minutes later, ask what became of it (went out, or not, e.g. a number not on WhatsApp)

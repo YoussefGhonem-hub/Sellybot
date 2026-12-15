@@ -165,7 +165,7 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              Note('عشان الرقم مايتقفلش: ${_pace(lim)}، ${fmt(lim.i('daily'))} رسالة في اليوم بالكتير (اتبعت ${fmt(send.i('sentDay'))} في آخر ٢٤ ساعة)، ومفيش إرسال بالليل. أي تاجر يرد بـ «وقف» مابيوصلوش حاجة تاني (${fmt(send.i('optouts'))} لحد دلوقتي).',
+              Note('عشان الرقم مايتقفلش: ${_pace(lim)}، ${fmt(lim.i('daily'))} رسالة في اليوم بالكتير للتلقائي والجماعي مع بعض (اتبعت ${fmt(send.i('sentDay'))} في آخر ٢٤ ساعة)، ومفيش إرسال بالليل.${send.i('autoWaiting') > 0 ? ' فيه ${fmt(send.i('autoWaiting'))} رسالة تلقائية مستنية دورها.' : ''} أي تاجر يرد بـ «وقف» مابيوصلوش حاجة تاني (${fmt(send.i('optouts'))} لحد دلوقتي).',
                   icon: '🛡️'),
               const SizedBox(height: 12),
               SearchBox(
@@ -381,8 +381,10 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
     final s = Sb.of(context);
     final c = withC ? send.i('contacts') : 0, k = chosen.length + c;
     final lim = send.m('limits');
-    final mins = k == 0 ? 0 : _etaMin(lim, k);
-    final blocked = k == 0 || send.s('cant').isNotEmpty || send.has('current');
+    // who never wrote to our number gets the app's notification, not WhatsApp (SellyPace.cs)
+    final bell = chosen.where((m) => !m.b('wrote')).length, wa = k - bell, days = (wa / lim.i('daily', 20)).ceil();
+    final mins = wa == 0 ? 0 : _etaMin(lim, wa);
+    final blocked = k == 0 || (wa > 0 && (send.s('cant').isNotEmpty || send.has('current')));
     return Material(
       color: s.card,
       elevation: 8,
@@ -395,13 +397,13 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(k == 0 ? 'علّم على التجار اللي عايز تبعتلهم' : 'معلّم على ${[if (chosen.isNotEmpty) tj(chosen.length), if (c > 0) '${fmt(c)} رقم كلّمونا'].join(' + ')}', style: const TextStyle(fontWeight: FontWeight.w700)),
                 if (k > 0)
-                  Text('على دفعات، هياخد حوالي ${mins < 60 ? '${fmt(mins)} دقيقة' : '${fmt((mins / 6).round() / 10)} ساعة'}${k > lim.i('daily', 250) ? '، وأكتر من يوم' : ''}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                  Text([if (wa > 0) '${fmt(wa)} واتساب، ${days > 1 ? 'على حوالي ${days == 2 ? 'يومين' : '${fmt(days)} ${days <= 10 ? 'أيام' : 'يوم'}'}' : mins < 60 ? 'حوالي ${fmt(mins)} دقيقة' : 'حوالي ${fmt((mins / 6).round() / 10)} ساعة'}', if (bell > 0) '${fmt(bell)} إشعار على الأبلكيشن (عمرهم ما كتبولنا)'].join(' · '), style: TextStyle(color: s.muted, fontSize: 12.5)),
                 if (send.has('current')) Text('استنى الرسالة اللي بتتبعت تخلص', style: TextStyle(color: s.warn, fontSize: 12.5)),
               ]),
             ),
             const SizedBox(width: 10),
             if (k > 0) TextButton(onPressed: () => setState(() { pick.clear(); withC = false; }), child: const Text('شيل العلامات')),
-            FilledButton(onPressed: blocked ? null : () => _send(context, send, chosen), child: Text(k == 0 ? 'ابعت' : 'ابعت لـ ${fmt(k)} رقم')),
+            FilledButton(onPressed: blocked ? null : () => _send(context, send, chosen), child: Text(k == 0 ? 'ابعت' : 'ابعت لـ ${fmt(k)}')),
           ]),
         ),
       ),
@@ -417,16 +419,20 @@ class _MerchantsPhonesScreenState extends State<MerchantsPhonesScreen> {
     final lim = send.m('limits');
     final c = withC ? send.i('contacts') : 0;
     if (chosen.isEmpty && c == 0) return;
+    final bell = chosen.where((m) => !m.b('wrote')).length, wa = chosen.length - bell + c;
     final yes = await confirm(context,
         title: 'تبعت الرسالة لـ ${[if (chosen.isNotEmpty) tj(chosen.length), if (c > 0) '${fmt(c)} رقم كلّمونا'].join(' و')}؟',
-        body: 'هتروح من رقم واتساب Sellybot ${_pace(lim)}، ${fmt(lim.i('daily'))} في اليوم بالكتير، ومفيش إرسال بالليل. مش هتتبعت لكله مرة واحدة، وتقدر توقفها في أي وقت.',
+        body: [
+          if (wa > 0) '${fmt(wa)} كتبولنا قبل كده: هتوصلهم على الواتساب من رقم Sellybot، ${_pace(lim)}، ${fmt(lim.i('daily'))} في اليوم بالكتير، ومفيش إرسال بالليل. تقدر توقفها في أي وقت.',
+          if (bell > 0) '${fmt(bell)} عمرهم ما كتبولنا: هيوصلهم إشعار على الأبلكيشن وجرس لوحة التحكم بدل الواتساب، عشان رقمنا مايتقيّدش.',
+        ].join('\n'),
         ok: 'ابعت',
         cancel: 'لسه');
     if (!yes || !context.mounted) return;
     try {
       final r = await Api.I.sa('merchants-send', body: {'ids': chosen.map((m) => m.i('id')).toList(), 'contacts': c > 0, 'text': msg});
       if (!context.mounted) return;
-      toast(context, 'بدأ الإرسال لـ ${fmt(r.i('queued'))} رقم${r.i('skipped') > 0 ? ' (${fmt(r.i('skipped'))} بعتوا «وقف» ومش هيوصلهم)' : ''} ✅');
+      toast(context, '${[if (r.i('queued') > 0) 'بدأ الإرسال لـ ${fmt(r.i('queued'))} رقم', if (r.i('notified') > 0) 'إشعار وصل لـ ${tj(r.i('notified'))}'].join('، و')}${r.i('skipped') > 0 ? ' (${fmt(r.i('skipped'))} بعتوا «وقف» ومش هيوصلهم)' : ''} ✅');
       setState(() {
         pick.clear();
         withC = false;
@@ -624,7 +630,7 @@ Future<void> showResults(BuildContext context, int id) {
 
 /// the batches' pace in words (Offers.Pace): «على دفعات: كل 5 رسايل ورا بعض (…) وبعدين راحة 3 دقايق لـ 5 دقايق»
 String _secs(int s) { final m = (s / 60).round(); return s < 60 ? '${fmt(s)} ثانية' : m == 1 ? 'دقيقة' : m == 2 ? 'دقيقتين' : '${fmt(m)} ${m <= 10 ? 'دقايق' : 'دقيقة'}'; }
-String _pace(Json l) => 'على دفعات: كل ${fmt(l.i('batch', 5))} رسايل ورا بعض (بين الواحدة والتانية ${fmt(l.i('gapMin', 10))}-${fmt(l.i('gapMax', 20))} ثانية) وبعدين راحة ${_secs(l.i('restMin', 180))} لـ ${_secs(l.i('restMax', 300))}';
+String _pace(Json l) => l.i('batch', 5) == 1 ? 'رسالة كل ${fmt((l.i('gapMin') / 60).round())} لـ ${_secs(l.i('gapMax'))}' : 'على دفعات: كل ${fmt(l.i('batch', 5))} رسايل ورا بعض (بين الواحدة والتانية ${fmt(l.i('gapMin', 10))}-${fmt(l.i('gapMax', 20))} ثانية) وبعدين راحة ${_secs(l.i('restMin', 180))} لـ ${_secs(l.i('restMax', 300))}';
 int _etaMin(Json l, int n) {
   final b = l.i('batch', 5) < 1 ? 1 : l.i('batch', 5);
   final gap = (l.i('gapMin', 10) + l.i('gapMax', 20)) / 2, rest = (l.i('restMin', 180) + l.i('restMax', 300)) / 2;

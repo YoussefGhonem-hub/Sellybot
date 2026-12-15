@@ -54,7 +54,7 @@
   function DAY() { return 86400000; }
   function ms(iso) { return iso ? new Date(iso).getTime() : 0; }
   // the pace (Offers.Pace): batches of L.batch, gapMin-gapMax seconds apart, then restMin-restMax seconds' rest
-  function paceTxt(L) { return "على دفعات: كل " + n(L.batch || 5) + " رسايل ورا بعض (بين الواحدة والتانية " + n(L.gapMin) + "-" + n(L.gapMax) + " ثانية) وبعدين راحة " + mins(L.restMin) + " لـ " + mins(L.restMax) + "، " + n(L.daily) + " رسالة في اليوم بالكتير، ومفيش إرسال بالليل"; }
+  function paceTxt(L) { return L.batch === 1 ? "رسالة كل " + n(Math.round(L.gapMin / 60)) + " لـ " + mins(L.gapMax) + "، " + n(L.daily) + " رسالة في اليوم بالكتير (التلقائية والجماعية مع بعض)، ومفيش إرسال بالليل" : "على دفعات: كل " + n(L.batch || 5) + " رسايل ورا بعض (بين الواحدة والتانية " + n(L.gapMin) + "-" + n(L.gapMax) + " ثانية) وبعدين راحة " + mins(L.restMin) + " لـ " + mins(L.restMax) + "، " + n(L.daily) + " رسالة في اليوم بالكتير، ومفيش إرسال بالليل"; }
   function mins(sec) { var m = Math.round((+sec || 0) / 60); return sec < 60 ? n(sec) + " ثانية" : m === 1 ? "دقيقة" : m === 2 ? "دقيقتين" : n(m) + (m <= 10 ? " دقايق" : " دقيقة"); }
   function etaMin(k, L) {
     var b = Math.max(1, L.batch || 5), gap = ((L.gapMin || 10) + (L.gapMax || 20)) / 2, rest = ((L.restMin || 180) + (L.restMax || 300)) / 2;
@@ -295,7 +295,7 @@
       return '<tr' + (ok ? '' : ' class="gr-off"') + '><td><input type="checkbox" class="gr-ck" data-id="' + m.id + '"' + (pick[m.id] ? ' checked' : '') + (ok ? '' : ' disabled') + ' aria-label="' + e(m.name) + '"></td>' +
         '<td><b>' + e(m.name) + '</b><div class="hint ltr" style="text-align:right">' + e(m.slug) + '</div></td>' +
         '<td>' + (m.phone ? '<a class="ltr" dir="ltr" href="' + waLink(m.phone) + '" target="_blank" rel="noopener">' + e(phoneTxt(m.phone)) + '</a>' : '<span class="hint">مفيش رقم</span>') +
-          (m.optOut ? ' <span class="pill err" title="بعت «وقف» لرقم Sellybot">🚫 بعت «وقف»</span>' : '') + '</td>' +
+          (m.optOut ? ' <span class="pill err" title="بعت «وقف» لرقم Sellybot">🚫 بعت «وقف»</span>' : m.phone && !m.wrote ? ' <span class="pill" title="عمره ما كتب لرقم Sellybot، فالرسالة الجماعية بتوصله إشعار مش واتساب">🔔 إشعار بس</span>' : '') + '</td>' +
         '<td class="hint">' + H.date(m.created) + '</td><td>' + planPill(m) + svc(m) + shopLine(m) + '</td>' +
         '<td class="hint">' + (m.lastAt ? H.ago(m.lastAt) : '—') + '</td></tr>';
     }).join("") : '<tr><td colspan="6"><div class="empty"><span class="e-ic">🔍</span>مفيش تجار مطابقين</div></td></tr>';
@@ -309,11 +309,12 @@
   function chosen() { return data.merchants.filter(function (m) { return pick[m.id] && canSend(m); }); }
 
   function selBar(root) {
-    var m = chosen().length, s = data.send || {}, L = s.limits || {}, c = withC ? (s.contacts || 0) : 0, k = m + c;
+    var ch = chosen(), m = ch.length, s = data.send || {}, L = s.limits || {}, c = withC ? (s.contacts || 0) : 0, k = m + c;
+    var b0 = ch.filter(function (x) { return !x.wrote; }).length, wa = k - b0;   // b0: never wrote to our number, so the app's notification (SellyPace.cs)
     root.querySelector("#mpSelN").textContent = k ? "معلّم على " + (m ? tj(m) : "") + (m && c ? " + " : "") + (c ? n(c) + " رقم كلّمونا" : "") : "علّم على التجار اللي عايز تبعتلهم";
-    var t = k ? etaMin(k, L) : 0;
-    root.querySelector("#mpSelH").textContent = k ? "على دفعات، هياخد حوالي " + (t < 60 ? n(t) + " دقيقة" : n(Math.round(t / 6) / 10) + " ساعة") + (k > (L.daily || 250) ? "، وأكتر من يوم لأن الحد " + n(L.daily) + " رسالة في اليوم" : "") : "";
-    var b = root.querySelector("#mpSend"); b.disabled = !k || !!s.cant || !!(s.current); b.textContent = k ? "ابعت لـ " + n(k) + " رقم" : "ابعت";
+    var t = wa ? etaMin(wa, L) : 0, days = Math.ceil(wa / (L.daily || 20));
+    root.querySelector("#mpSelH").textContent = !k ? "" : (wa ? "📱 " + n(wa) + " واتساب (كتبولنا قبل كده)، " + (days > 1 ? "على حوالي " + (days === 2 ? "يومين" : n(days) + (days <= 10 ? " أيام" : " يوم")) + " لأن الحد " + n(L.daily) + " في اليوم" : "حوالي " + (t < 60 ? n(t) + " دقيقة" : n(Math.round(t / 6) / 10) + " ساعة")) : "") + (wa && b0 ? " · " : "") + (b0 ? "🔔 " + n(b0) + " إشعار على الأبلكيشن ولوحة التحكم" : "");
+    var b = root.querySelector("#mpSend"); b.disabled = !k || (wa > 0 && (!!s.cant || !!s.current)); b.textContent = k ? "ابعت لـ " + n(k) : "ابعت";
   }
 
   async function send(root, btn) {
@@ -322,12 +323,13 @@
     var c = withC ? ((data.send || {}).contacts || 0) : 0;
     if (!list.length && !c) return;
     var L = (data.send || {}).limits || {};
-    var yes = await window.sbConfirm("هتروح من رقم واتساب Sellybot " + paceTxt(L) + ". مش هتتبعت لكله مرة واحدة، وتقدر توقفها في أي وقت.", { title: "تبعت الرسالة لـ " + (list.length ? tj(list.length) : "") + (list.length && c ? " و" : "") + (c ? n(c) + " رقم كلّمونا" : "") + "؟", ok: "ابعت", no: "لسه" });
+    var b0 = list.filter(function (x) { return !x.wrote; }).length, wa = list.length - b0 + c;
+    var yes = await window.sbConfirm((wa ? n(wa) + " كتبولنا قبل كده: هتوصلهم على الواتساب من رقم Sellybot، " + paceTxt(L) + ". تقدر توقفها في أي وقت. " : "") + (b0 ? n(b0) + " عمرهم ما كتبولنا: هيوصلهم إشعار على الأبلكيشن وجرس لوحة التحكم بدل الواتساب، عشان رقمنا مايتقيّدش." : ""), { title: "تبعت الرسالة لـ " + (list.length ? tj(list.length) : "") + (list.length && c ? " و" : "") + (c ? n(c) + " رقم كلّمونا" : "") + "؟", ok: "ابعت", no: "لسه" });
     if (!yes) return;
     btn.disabled = true;
     try {
       var r = await H.api("merchants-send", { ids: list.map(function (m) { return m.id; }), contacts: !!c, text: text });
-      H.toast("بدأ الإرسال لـ " + n(r.queued) + " رقم" + (r.skipped ? " (" + n(r.skipped) + " بعتوا «وقف» ومش هيوصلهم)" : "") + " ✅");
+      H.toast((r.queued ? "بدأ الإرسال لـ " + n(r.queued) + " رقم" : "") + (r.queued && r.notified ? "، و" : "") + (r.notified ? "إشعار وصل لـ " + tj(r.notified) : "") + (r.skipped ? " (" + n(r.skipped) + " بعتوا «وقف» ومش هيوصلهم)" : "") + " ✅");
       data.send = r; pick = {}; withC = false; root.querySelector("#mpC").checked = false; try { sessionStorage.removeItem("gr-text"); } catch (x) { }
       root.querySelector("#mpText").value = ""; preview(root); rows(root); now(root); hist(root);
     } catch (x) { H.toast(x.message, true); btn.disabled = false; }
@@ -355,7 +357,7 @@
   function now(root) {
     var s = data.send || {}, o = s.current, el = root.querySelector("#mpNow"), L = s.limits || {};
     clearTimeout(poll);
-    var rules = '<p class="hint" style="margin-top:10px">🛡️ عشان الرقم مايتقفلش: ' + paceTxt(L) + ' (اتبعت ' + n(s.sentDay || 0) + ' في آخر ٢٤ ساعة). أي حد يرد بـ «وقف» مابيوصلوش حاجة تاني (' + n(s.optouts || 0) + ' لحد دلوقتي). <button class="btn ghost sm" type="button" data-pace>⚙️ سرعة الإرسال</button></p>';
+    var rules = '<p class="hint" style="margin-top:10px">🛡️ عشان الرقم مايتقفلش: ' + paceTxt(L) + ' (اتبعت ' + n(s.sentDay || 0) + ' في آخر ٢٤ ساعة).' + (s.calmUntil ? ' الحد الصغير ده لحد ' + H.date(s.calmUntil) + ' عشان الرقم كان مفصول، وبعدها بيزيد.' : '') + (s.autoWaiting ? ' 🕒 فيه ' + n(s.autoWaiting) + ' رسالة تلقائية مستنية دورها.' : '') + ' أي حد يرد بـ «وقف» مابيوصلوش حاجة تاني (' + n(s.optouts || 0) + ' لحد دلوقتي). <button class="btn ghost sm" type="button" data-pace>⚙️ سرعة «ابعت عرض» عند التجار</button></p>';
     if (!o) { el.innerHTML = '<h3>📤 الإرسال دلوقتي</h3><div class="empty" style="padding:18px 0"><span class="e-ic">💤</span>مفيش رسالة بتتبعت دلوقتي.</div>' + rules; paceWire(root, el); return; }
     if (!o.mine) { el.innerHTML = '<h3>📤 الإرسال دلوقتي</h3><p class="sub">فيه عرض بيتبعت من لوحة متجر Sellybot نفسه. استنى لما يخلص.</p>' + bar(o) + rules; paceWire(root, el); poll = setTimeout(function () { refresh(root); }, 8000); return; }
     var paused = o.status === "paused";
@@ -376,9 +378,9 @@
   function paceWire(root, el) {
     var b = el.querySelector("[data-pace]"); if (!b) return;
     b.onclick = function () {
-      var L = (data.send || {}).limits || {};
-      var box = H.modal('<div class="d-head"><h2>⚙️ سرعة إرسال الواتساب</h2><button class="x" data-close aria-label="إغلاق">×</button></div>' +
-        '<p class="sub">بتمشي على كل الرسايل الجماعية: «ابعت عرض» عند كل التجار، ورسايلك هنا. كل فرق وكل راحة بتتختار عشوائي بين الأقل والأكبر، عشان الإرسال مايبانش آلي.</p>' +
+      var L = (data.send || {}).pace || {};
+      var box = H.modal('<div class="d-head"><h2>⚙️ سرعة «ابعت عرض» عند التجار</h2><button class="x" data-close aria-label="إغلاق">×</button></div>' +
+        '<p class="sub">بتمشي على «ابعت عرض» عند كل التجار. رقم Sellybot نفسه ليه سرعة وحد لوحده أهدى من دي. كل فرق وكل راحة بتتختار عشوائي بين الأقل والأكبر، عشان الإرسال مايبانش آلي.</p>' +
         PACE.map(function (f) { return '<label for="pc-' + f[0] + '">' + f[1] + ' (' + f[2] + ')</label><input id="pc-' + f[0] + '" type="number" inputmode="numeric" min="1" value="' + (L[f[0]] || "") + '">'; }).join("") +
         '<p class="hint" id="pcEta" style="margin-top:8px"></p><div class="row" style="margin-top:12px;gap:8px"><button class="btn" type="button" id="pcSave">احفظ</button><button class="btn ghost" type="button" data-close>إلغاء</button></div>', true);
       function vals() { var v = {}; PACE.forEach(function (f) { v[f[0]] = parseInt(box.querySelector("#pc-" + f[0]).value, 10); }); return v; }
@@ -386,7 +388,7 @@
       box.querySelectorAll("input").forEach(function (x) { x.oninput = eta; }); eta();
       box.querySelector("#pcSave").onclick = async function () {
         this.disabled = true;
-        try { var p = await H.api("bc-pace", vals()); data.send.limits = Object.assign({}, data.send.limits, p); box.querySelector("[data-close]").click(); now(root); selBar(root); H.toast("اتحفظت ✅"); }
+        try { var p = await H.api("bc-pace", vals()); data.send.pace = p; box.querySelector("[data-close]").click(); now(root); selBar(root); H.toast("اتحفظت ✅"); }
         catch (x) { H.toast(x.message, true); this.disabled = false; }
       };
     };

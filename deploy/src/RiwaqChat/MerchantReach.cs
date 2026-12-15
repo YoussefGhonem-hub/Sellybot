@@ -161,7 +161,7 @@ IF @@ROWCOUNT = 0 INSERT INTO dbo.StoreSeen(StoreId, LastAt, Via, Platform, AppV
             var today = Today();
             var list = new List<Dictionary<string, object>>();
             var ch = Channels(c);
-            var drafts = Drafts(c);
+            var drafts = Drafts(c); var wrote = SellyPace.Wrote(c, site);
             var renting = Renting(c);
             using (var cmd = Db.Cmd(c, @"
 SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.OwnerPhone, s.Status, s.PlanId, s.PlanName, s.PlanEndsAt, s.CreatedAt, s.TrialAt, s.WaNumber, s.WaUntil,
@@ -228,7 +228,7 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
                         { "shopLeft", u == null ? -1 : u.Left }, { "shopMiss", u == null ? new string[0] : u.Miss }, { "shopBack", u != null && u.Back }, { "shopAt", u == null ? "" : u.At },
                         { "shopRent", renting.Contains((int)r["Id"]) },
                         { "requests", r["Reqs"] }, { "lastRequest", r["LastReq"] as string ?? "" },
-                        { "optOut", r["OptOut"] }, { "welcomeAt", Iso(r["WelcomeAt"]) }, { "welcomeNote", r["WelcomeNote"] as string ?? "" },
+                        { "optOut", r["OptOut"] }, { "wrote", wrote.Contains(Offers.Norm(r["OwnerPhone"] as string) ?? "") }, { "welcomeAt", Iso(r["WelcomeAt"]) }, { "welcomeNote", r["WelcomeNote"] as string ?? "" },
                     });
                 }
             DateTime? since = null;
@@ -321,8 +321,7 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
         {
             var s = Db.StoreBySlug(c, SiteBot.Slug);
             if (s == null) return new Dictionary<string, object> { { "cant", "متجر Sellybot نفسه لسه ماتعملش." } };
-            int sentDay, optouts;
-            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.BcSends WHERE StoreId=@s AND Channel='wa' AND SentAt > DATEADD(HOUR,-24,SYSUTCDATETIME())", "@s", s.Id)) sentDay = (int)cmd.ExecuteScalar();
+            int sentDay = SellyPace.Count(c, s.Id), optouts; var calm = SellyPace.CalmUntil(c);   // the automatic ones and the admin's together
             using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.WaOptOuts WHERE StoreId=@s", "@s", s.Id)) optouts = (int)cmd.ExecuteScalar();
             int? active = Offers.Active(c, s.Id);
             var history = new List<Dictionary<string, object>>();
@@ -339,7 +338,10 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
             return new Dictionary<string, object>
             {
                 { "cant", WaNotify.CantSend(c, s) ?? "" }, { "number", s.WaNumber ?? "" },
-                { "limits", new Dictionary<string, object>(Offers.Pace(c)) { { "maxText", MaxText }, { "quiet", Web.Setting("WaQuietHours", "23-9") } } },
+                // this number's own pace (SellyPace.cs); pace = the stores' «ابعت عرض», which «⚙️ سرعة الإرسال» changes
+                { "limits", new Dictionary<string, object> { { "daily", SellyPace.Cap(c) }, { "batch", 1 }, { "gapMin", SellyPace.GapMin }, { "gapMax", SellyPace.GapMax },
+                    { "restMin", SellyPace.GapMin }, { "restMax", SellyPace.GapMax }, { "maxText", MaxText }, { "quiet", Web.Setting("WaQuietHours", "23-9") } } },
+                { "pace", Offers.Pace(c) }, { "autoWaiting", SellyPace.Waiting(c) }, { "calmUntil", calm.HasValue ? calm.Value.ToString("o") : "" },
                 { "sentDay", sentDay }, { "optouts", optouts }, { "night", WaNotify.QuietUntil().HasValue },
                 { "contacts", Contacts(c, s).Count },
                 { "current", current }, { "history", history },
@@ -373,12 +375,10 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
         public static void Send(SqlConnection c, Dictionary<string, object> b, HttpResponse res)
         {
             var s = Db.StoreBySlug(c, SiteBot.Slug);
-            var why = s == null ? "متجر Sellybot نفسه لسه ماتعملش." : WaNotify.CantSend(c, s);
-            if (why != null) { Web.Error(res, 400, "wa_off", "رقم واتساب Sellybot مش جاهز: " + why + ". اربطه من «سيرفر الواتساب» ← «📱 رقم واتساب Sellybot نفسه»."); return; }
+            if (s == null) { Web.Error(res, 400, "wa_off", "متجر Sellybot نفسه لسه ماتعملش."); return; }
             var text = (Web.Str(b, "text", MaxText + 50) ?? "").Trim();
             if (text.Length < 2) { Web.Error(res, 400, "no_text", "اكتب الرسالة الأول."); return; }
             if (text.Length > MaxText) { Web.Error(res, 400, "long_text", "الرسالة طويلة، خليها " + MaxText.ToString("N0") + " حرف بالكتير."); return; }
-            if (Offers.Active(c, s.Id).HasValue) { Web.Error(res, 409, "busy", "فيه رسالة لسه بتتبعت من رقم Sellybot. استنى لما تخلص، أو وقّف الباقي منها الأول."); return; }
             var ids = new HashSet<int>();
             object v;
             if (b.TryGetValue("ids", out v) && v is System.Collections.IEnumerable && !(v is string))
@@ -389,6 +389,9 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
             var stop = new HashSet<string>();
             using (var cmd = Db.Cmd(c, "SELECT Phone FROM dbo.WaOptOuts WHERE StoreId=@s", "@s", s.Id))
             using (var r = cmd.ExecuteReader()) while (r.Read()) stop.Add((string)r[0]);
+            // WhatsApp only to who wrote to Sellybot's number before (the user, 2026-12-15, after WhatsApp restricted it); the others get it
+            // on the phone app and the dashboard's bell
+            var wrote = SellyPace.Wrote(c, s.Id); var bell = new List<Tuple<int, string, string>>();
             var to = new List<Offers.Who>(); var seen = new HashSet<string>(); int skipped = 0;
             using (var cmd = Db.Cmd(c, "SELECT Id, Name, OwnerPhone FROM dbo.Stores WHERE IsAdmin=0 AND ParentId IS NULL AND Id <> @site AND OwnerPhone IS NOT NULL", "@site", s.Id))
             using (var r = cmd.ExecuteReader())
@@ -398,16 +401,28 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
                     var p = Offers.Norm(r["OwnerPhone"] as string);
                     if (p == null || p == s.WaNumber || !seen.Add(p)) continue;
                     if (stop.Contains(p)) { skipped++; continue; }
-                    to.Add(new Offers.Who { Phone = p, Name = Cut(r["Name"] as string, 100) });
+                    if (wrote.Contains(p)) to.Add(new Offers.Who { Phone = p, Name = Cut(r["Name"] as string, 100) });
+                    else bell.Add(Tuple.Create((int)r["Id"], r["Name"] as string, p));
                 }
             int merchants = to.Count;
             if (contacts) foreach (var w in Contacts(c, s)) if (seen.Add(w.Phone)) to.Add(w);
-            if (to.Count == 0) { Web.Error(res, 400, "nobody", skipped > 0 ? "كل اللي اخترتهم بعتوا «وقف»، فمش هنبعتلهم." : "مفيش أرقام في اللي اخترته."); return; }
+            if (to.Count == 0 && bell.Count == 0) { Web.Error(res, 400, "nobody", skipped > 0 ? "كل اللي اخترتهم بعتوا «وقف»، فمش هنبعتلهم." : "مفيش أرقام في اللي اخترته."); return; }
             if (to.Count > Offers.MaxPerOffer) { Web.Error(res, 400, "too_many", "الرسالة الواحدة تروح لـ " + Offers.MaxPerOffer.ToString("N0") + " رقم بالكتير."); return; }
-            text = AppPromo.Add(c, null, text, true);   // the app's links + «لو لسه» discount line (AppPromo.cs)
-            Offers.Create(c, s, text, null, null, new List<string> { Audience }, to);
-            Jobs.Kick();   // the first message goes out now, not at the next timer
-            var d = SendState(c); d["queued"] = to.Count; d["skipped"] = skipped; d["merchantsQueued"] = merchants; d["contactsQueued"] = to.Count - merchants;
+            if (to.Count > 0)
+            {
+                var why = WaNotify.CantSend(c, s);
+                if (why != null) { Web.Error(res, 400, "wa_off", "رقم واتساب Sellybot مش جاهز: " + why + ". اربطه من «سيرفر الواتساب» ← «📱 رقم واتساب Sellybot نفسه»."); return; }
+                if (Offers.Active(c, s.Id).HasValue) { Web.Error(res, 409, "busy", "فيه رسالة لسه بتتبعت من رقم Sellybot. استنى لما تخلص، أو وقّف الباقي منها الأول."); return; }
+            }
+            var mark = "sb-msg-" + DateTime.UtcNow.Ticks + "-";
+            foreach (var x in bell) StoreEvents.FromWa(c, x.Item1, "store", Compose(c, text, x.Item2, x.Item3), "/m/home", mark + x.Item1);
+            if (to.Count > 0)
+            {
+                text = AppPromo.Add(c, null, text, true);   // the app's links + «لو لسه» discount line (AppPromo.cs)
+                Offers.Create(c, s, text, null, null, new List<string> { Audience }, to);
+                Jobs.Kick();   // the first message goes out now, not at the next timer
+            }
+            var d = SendState(c); d["queued"] = to.Count; d["notified"] = bell.Count; d["skipped"] = skipped; d["merchantsQueued"] = merchants; d["contactsQueued"] = to.Count - merchants;
             Web.Json(res, 200, d);
         }
 

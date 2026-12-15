@@ -24,17 +24,20 @@ namespace RiwaqChat
             return null;
         }
 
-        // null = sent (queued at Wapilot), otherwise why not
-        public static async Task<string> ToCustomer(SqlConnection c, StoreInfo s, string phone, string text, string idem)
+        // null = sent (queued at Wapilot, or in Sellybot's own line), otherwise why not
+        public static async Task<string> ToCustomer(SqlConnection c, StoreInfo s, string phone, string text, string idem, bool now = false)
         {
             var why = CantSend(c, s);
             if (why != null) return why;
             if (string.IsNullOrEmpty(phone)) return "مفيش رقم موبايل";
             if (phone == s.WaNumber) return "ده رقم المتجر نفسه";
-            if (s.Slug == SiteBot.Slug) text = AppPromo.Add(c, AppPromo.OwnerOf(c, s, phone), text, true);   // to a merchant: the app's links (AppPromo.cs)
+            bool ours = s.Slug == SiteBot.Slug;
+            // Sellybot's own number: an automatic message that can wait goes into its line (SellyPace.cs); now = the line itself sending it
+            if (ours && !now && SellyPace.Slow(idem)) { SellyPace.Queue(c, phone, text, idem); return null; }
+            if (ours) text = AppPromo.Add(c, AppPromo.OwnerOf(c, s, phone), text, true);   // to a merchant: the app's links (AppPromo.cs)
             text = BotWord.ForStore(s, text);   // Sellybot's own number: «المساعد (البوت)» (BotWord.cs)
             long? mine = WhatsAppBot.Save(c, s.Id, phone, false, text, null);
-            try { await Wapilot.Send(WaAccount.Token(c, s), s.WaInstance, phone + "@c.us", text, idem); return null; }
+            try { await Wapilot.Send(WaAccount.Token(c, s), s.WaInstance, phone + "@c.us", text, idem); if (ours && !now) SellyPace.Sent(c, phone, idem); return null; }
             catch (WaException ex)
             {
                 if (mine.HasValue) using (var cmd = Db.Cmd(c, "DELETE FROM dbo.WaMessages WHERE Id=@id", "@id", mine.Value)) cmd.ExecuteNonQuery();

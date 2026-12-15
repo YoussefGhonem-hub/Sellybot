@@ -125,7 +125,7 @@ namespace RiwaqChat
                 {
                     // the app's bell (and the phone) the same moment, whatever WhatsApp does
                     try { StoreEvents.FromWa(c, s.Id, "plan", text, kind == "running" ? "/m/wa" : "/m/plan", "sb-unlink-" + id); } catch (Exception ex) { Log.Error(ex); }
-                    if (state == "sending") Queue(id, "sb-unlink-" + id);
+                    if (state == "sending") Queue(id, (adminId == null ? "sb-unlink-auto-" : "sb-unlink-") + id);   // by itself: in the number's line (SellyPace.cs)
                 }
                 told.Add(new Dictionary<string, object> { { "store", s.Name }, { "state", state }, { "why", why }, { "to", to } });
             }

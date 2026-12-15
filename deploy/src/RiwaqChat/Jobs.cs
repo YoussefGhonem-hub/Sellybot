@@ -158,6 +158,7 @@ namespace RiwaqChat
                     try { StoreEvents.Ending(c); } catch (Exception ex) { Log.Error(ex); }
                     try { PlanTell.TrialNudges(c); } catch (Exception ex) { Log.Error(ex); }                  // the trial's WhatsApp nudges (no data after 3 h, 2 days before the end, the end)                   // the phone app: the plan / trial / WhatsApp about to end
                     try { PlanTell.PlanNudges(c); } catch (Exception ex) { Log.Error(ex); }                   // a paid plan: WhatsApp 2 days before its end, and the end
+                    try { await SellyPace.Run(c, ct); } catch (Exception ex) { Log.Error(ex); }              // Sellybot's own number: the next automatic message in its line, one at a time
                     try { StoreEvents.Balance(c); } catch (Exception ex) { Log.Error(ex); }                  // the phone app + the bell: this month's messages 80% used / all used
                     SiteBot.Ensure(c);                                                                         // سيلّي's prices: a plan's offer that ended, a setting changed (SiteBot.cs)
                 }

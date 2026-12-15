@@ -354,6 +354,13 @@ IF OBJECT_ID('dbo.StockMarks') IS NULL
             Add(c, storeId, "store", "⏸️ إرسال العرض واقف", why + "\nوبيكمّل لوحده أول ما يتحل.", "/m/offers/" + offerId, "offer-" + offerId + "-wait-" + Cut(why, 60));
         }
 
+        // the store's number was unlinked while an offer was going out: paused until the owner goes on with it (Offers.PauseLost)
+        public static void OfferPaused(SqlConnection c, int storeId, int offerId)
+        {
+            Add(c, storeId, "store", "⏸️ العرض وقف: واتساب المتجر اتفصل", "بعد ما تربط الرقم، ادخل «ابعت عرض» ودوس «كمّل» لو لسه عايز الباقي يتبعت.", "/m/offers/" + offerId,
+                "offer-" + offerId + "-lost-" + DateTime.UtcNow.ToString("yyyyMMddHH"));
+        }
+
         // «ضيفنا على صفحتك»: the admin linked the Page (done) or found a problem (MetaEasy.Set)
         public static void MetaAsk(SqlConnection c, int storeId, string status, string note)
         {
