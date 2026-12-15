@@ -711,9 +711,9 @@
   .vtabs button.on .vt-ic{background:var(--card);color:var(--brand);box-shadow:0 3px 8px -3px color-mix(in srgb,var(--brand) 60%,transparent)}
   .vtabs .n{display:inline-block;min-width:20px;padding:0 6px;margin-inline-start:2px;border-radius:10px;background:var(--brand);color:#fff;font-size:11.5px;font-weight:700;line-height:20px;text-align:center}
   @media (min-width:1340px){
-    section[data-page="wa"]:not([hidden]){display:grid;grid-template-columns:212px minmax(0,1fr);column-gap:22px;align-items:start}
-    section[data-page="wa"] > *{grid-column:2;min-width:0}
-    section[data-page="wa"] > .vtabs{grid-column:1;grid-row:1 / span 8}
+    section[data-page="wa"]:not([hidden]),section[data-page="meta"]:not([hidden]){display:grid;grid-template-columns:212px minmax(0,1fr);column-gap:22px;align-items:start}
+    section[data-page="wa"] > *,section[data-page="meta"] > *{grid-column:2;min-width:0}
+    section[data-page="wa"] > .vtabs,section[data-page="meta"] > .vtabs{grid-column:1;grid-row:1 / span 8}
     .vtabs{position:sticky;top:96px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px;margin:0;padding:14px 10px 12px;border-radius:20px;
       background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--brand) 4%,var(--card)));box-shadow:0 1px 2px rgba(40,25,10,.05),0 14px 34px -12px rgba(60,35,15,.16)}
     .vtabs::before{content:attr(aria-label);display:block;margin:0 10px 8px;font-size:11.5px;font-weight:600;color:var(--muted)}
@@ -737,7 +737,7 @@
 <body>
 <script src="sb-loader.js?v=1"></script><!-- Sellybot's loader: first in <body>, not deferred (sb-loader.js) -->
 <!-- line icons for the admin's page tabs (.ai, <svg class="ai"><use href="#ai-x"/></svg>), drawn like the dashboard's #niSprite -->
-<svg id="aiSprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ai-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></symbol><symbol id="ai-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v4.5H8"/><path d="M12 7.5V12l3 2"/></symbol><symbol id="ai-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 5 12 2.5-6H21"/></symbol><symbol id="ai-chat" viewBox="0 0 24 24"><path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/></symbol><symbol id="ai-server" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01M11 7.5h6M11 16.5h6"/></symbol></defs></svg>
+<svg id="aiSprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ai-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></symbol><symbol id="ai-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 0 0 13 4.6l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3A4.5 4.5 0 0 0 11 19.4l1.2-1.2"/></symbol><symbol id="ai-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v4.5H8"/><path d="M12 7.5V12l3 2"/></symbol><symbol id="ai-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 5 12 2.5-6H21"/></symbol><symbol id="ai-chat" viewBox="0 0 24 24"><path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/></symbol><symbol id="ai-server" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01M11 7.5h6M11 16.5h6"/></symbol></defs></svg>
 <script src="sb-dialog.js?v=1" defer></script><!-- Sellybot's own confirm / prompt boxes (sb-dialog.js) -->
 
 <!-- ============ login ============ -->
@@ -1205,12 +1205,33 @@
       </section>
 
       <!-- Messenger + Instagram: Sellybot's one Meta app (api/meta-admin.ashx, Meta.cs) -->
+      <!-- (the user, 2026-12-15: «تابس وتقسيم الصفحة، طويلة جدًا») in tabs like «سيرفر الواتساب»: the asks, the linked Pages, Sellybot's own Page,
+           and what is set once (the account owners add + the Meta app); the last one opened is remembered (mtTab) -->
       <section data-page="meta" hidden>
+        <div class="vtabs" id="mtTabs" role="tablist" aria-label="أقسام مسنجر وإنستجرام">
+          <button type="button" role="tab" data-mt="asks" class="on" aria-selected="true"><span class="vt-ic" aria-hidden="true"><svg class="ai" aria-hidden="true"><use href="#ni-inbox"/></svg></span><span class="vt-t">طلبات الربط</span><span class="n" id="mtTabAsks" hidden></span></button>
+          <button type="button" role="tab" data-mt="links" aria-selected="false"><span class="vt-ic" aria-hidden="true"><svg class="ai" aria-hidden="true"><use href="#ai-link"/></svg></span><span class="vt-t">الصفحات المربوطة</span><span class="n" id="mtTabLinks" hidden></span></button>
+          <button type="button" role="tab" data-mt="site" aria-selected="false"><span class="vt-ic" aria-hidden="true"><svg class="ai" aria-hidden="true"><use href="#ai-chat"/></svg></span><span class="vt-t">صفحة Sellybot</span></button>
+          <button type="button" role="tab" data-mt="setup" aria-selected="false"><span class="vt-ic" aria-hidden="true"><svg class="ai" aria-hidden="true"><use href="#ni-gear"/></svg></span><span class="vt-t">الإعدادات</span><span class="n" id="mtTabSetup" hidden></span></button>
+        </div>
+        <div data-mtp="asks" role="tabpanel">
         <!-- «ضيفنا على صفحتك» (Meta.cs MetaEasy): owners add the account below to their Page and ask; each is linked from here
              through Sellybot's app (meta-connect.ashx?start=fb&for=<StoreId>) -->
-        <div class="card anim" id="mtEasyCard" style="margin-bottom:16px">
+        <div class="card anim" id="mtEasyCard">
           <h3>🤝 «ضيفنا على صفحتك»: طلبات الربط</h3>
-          <p class="sub">التاجر بيضيف الحساب ده على صفحته من «الوصول إلى الصفحة» ← «الأشخاص اللي ليهم وصول للمهام» بصلاحية «الرسائل والمكالمات» و«نشاط المجتمع» (الكومنتات) بس، ويبعت لينك صفحته. انت: اقبل الإضافة من إشعارات فيسبوك، وبعدين دوس «اربط المسنجر» عند طلبه، وادخل بنفس الحساب واختار صفحته.</p>
+          <p class="sub">التاجر بيضيف حسابنا (المكتوب في «الإعدادات») على صفحته من «الوصول إلى الصفحة» ← «الأشخاص اللي ليهم وصول للمهام» بصلاحية «الرسائل والمكالمات» و«نشاط المجتمع» (الكومنتات) بس، ويبعت لينك صفحته. انت: اقبل الإضافة من إشعارات فيسبوك، وبعدين دوس «اربط المسنجر» عند طلبه، وادخل بنفس الحساب واختار صفحته.</p>
+          <div class="ask-bar"><h4>الطلبات</h4><span class="space"></span>
+            <input type="search" id="mtAskQ" placeholder="اسم المتجر أو صفحته" aria-label="دوّر على طلب متجر">
+            <div class="seg" id="mtAskFilter"><button type="button" data-f="pending">مستنية الربط<b></b></button><button type="button" data-f="problem">مستنية التاجر<b></b></button><button type="button" data-f="done">اتربطت<b></b></button><button type="button" data-f="all">الكل<b></b></button></div>
+          </div>
+          <div class="ask-grid" id="mtAsks"></div>
+          <nav class="st-pg" id="mtAskPg" aria-label="صفحات الطلبات"></nav>
+        </div>
+        </div>
+        <div data-mtp="setup" role="tabpanel" hidden>
+        <div class="card anim" style="margin-bottom:16px">
+          <h3>الحساب اللي التجار بيضيفوه</h3>
+          <p class="sub">حساب فيسبوك اللي بيظهر للتاجر في «ضيفنا على صفحتك» عشان يضيفه على صفحته.</p>
           <form class="mt-agent-f" id="mtAgentForm" autocomplete="off">
             <div><label for="mtAgentName">اسم الحساب زي ما بيظهر على فيسبوك</label><input type="text" id="mtAgentName" maxlength="80"></div>
             <div class="wide"><label for="mtAgentUrl">لينك الحساب (التاجر بيفتحه عشان يتأكد إنه الصح)</label><input type="text" id="mtAgentUrl" class="ltr" maxlength="300" placeholder="https://www.facebook.com/..."></div>
@@ -1219,12 +1240,6 @@
           <div class="hint" id="mtAgentHint" style="margin-top:8px"></div>
           <div class="hint">⚠️ لازم يكون حساب شخصي (بروفايل) مش صفحة: فيسبوك مابيسمحش تتضاف صفحة على صفحة. واسمه يكون سهل التاجر يلاقيه في البحث.</div>
           <div class="hint">⚠️ الحساب ده لازم يكون أدمن على تطبيق Sellybot في developers.facebook.com. ولما فيسبوك يسألك على الصفحات، سيب كل الصفحات المتعلّمة زي ما هي وعلّم على صفحة التاجر الجديدة كمان: لو شلت العلامة من صفحة، المساعد يقف عليها.</div>
-          <div class="ask-bar"><h4>الطلبات</h4><span class="space"></span>
-            <input type="search" id="mtAskQ" placeholder="اسم المتجر أو صفحته" aria-label="دوّر على طلب متجر">
-            <div class="seg" id="mtAskFilter"><button type="button" data-f="pending">مستنية الربط<b></b></button><button type="button" data-f="problem">مستنية التاجر<b></b></button><button type="button" data-f="done">اتربطت<b></b></button><button type="button" data-f="all">الكل<b></b></button></div>
-          </div>
-          <div class="ask-grid" id="mtAsks"></div>
-          <nav class="st-pg" id="mtAskPg" aria-label="صفحات الطلبات"></nav>
         </div>
         <!-- Sellybot's Meta app (its numbers, and the links to copy into it): hidden once it's set up (MT_APP_FORM in the script) -->
         <div class="grid2b" id="mtAppCards">
@@ -1268,19 +1283,24 @@
             </div>
           </div>
         </div>
+        </div>
+        <div data-mtp="site" role="tabpanel" hidden>
         <!-- Sellybot's own Page / Instagram: the store SiteBot.cs runs (nobody signs in to it), linked from here (meta-connect.ashx?site=1) -->
         <div class="card anim" id="mtSite">
           <h3>صفحة Sellybot نفسها</h3>
           <p class="sub">سيلّي، المساعد اللي على الموقع، يرد كمان على رسايل صفحة Sellybot على فيسبوك وحسابها على الإنستجرام، بنفس داتا الموقع. اربطهم من هنا: ادخل بحساب فيسبوك اللي أدمن على الصفحة.</p>
           <div class="mt-site" id="mtSiteRows"></div>
         </div>
-        <div class="toolbar" style="margin-top:16px"><h3 style="margin:0">الصفحات والحسابات المربوطة</h3><span class="space"></span>
+        </div>
+        <div data-mtp="links" role="tabpanel" hidden>
+        <div class="toolbar"><h3 style="margin:0">الصفحات والحسابات المربوطة</h3><span class="space"></span>
           <input type="search" class="tb-q" id="mtLq" placeholder="اسم المتجر أو الصفحة" aria-label="دوّر على صفحة أو حساب مربوط"><button class="btn ghost sm" id="mtReload" type="button">تحديث</button></div>
         <div class="tbl-wrap"><table>
           <thead><tr><th>القناة</th><th>الصفحة / الحساب</th><th>المتجر</th><th>الحالة</th><th>آخر رد</th><th></th></tr></thead>
           <tbody id="mtRows"></tbody>
         </table></div>
         <nav class="st-pg" id="mtPg" aria-label="صفحات الصفحات المربوطة"></nav>
+        </div>
       </section>
 
       <!-- Telegram: Sellybot's manager bot, which makes each owner's bot (Telegram's managed bots), and every linked bot (api/tg-admin.ashx, Telegram.cs) -->
@@ -1671,7 +1691,7 @@
   var TITLES = { home: ["الرئيسية", "نظرة عامة على المنصة الشهر ده"], money: ["المكسب والتكلفة", "بتكسب كام، بتصرف كام، وتشحن Claude بكام"], reqs: ["طلبات الاشتراك", "أصحاب المتاجر بيدفعوا ويبعتوا طلب، وانت بتوافق أو ترفض"],stores: ["المتاجر والمستخدمين", "اشتراكات، حدود، باسوردات، ودخول كصاحب متجر"], plans: ["الباقات والخصومات", "اعمل باقة، عدّلها، امسحها، أو حط عليها خصم"],
                  mphones: ["رسايل للتجار", "رقم كل تاجر، ورسالة ليهم من واتساب Sellybot"], mact: ["نشاط التجار", "مين بيدخل، كل قد إيه، من فين، وعمل إيه"], mrev: ["آراء التجار", "تقييمات التجار لـ Sellybot: انت بتوافق قبل ما تظهر في صفحة التقييمات"], mnote: ["ابعت إشعار للتجار", "إشعار يوصل موبايلات التجار وجرس لوحة التحكم (من 🔔 فوق)"], posts: ["النشر على فيسبوك وإنستجرام", "بوستات وفيديوهات على صفحة Sellybot وحسابه، دلوقتي أو في ميعاد"],
                  subs: ["الاشتراكات والإيرادات", "كل اشتراك اتسجل وفلوسه"], support: ["الدعم الفني", "تذاكر أصحاب المتاجر"], wa: ["سيرفر الواتساب", "السيرفر بتاعنا، وكل رقم لأي متجر"],
-                 meta: ["مسنجر وإنستجرام", "تطبيق Meta الواحد، والصفحات والحسابات المربوطة"], tg: ["تيليجرام", "بوت Sellybot اللي بيعمل بوتات التجار، والبوتات المربوطة"], sc: ["💬 محادثاتي (SellyChat)", "التاجر وفريقه بيردّوا على كل القنوات من مكان واحد"], council: ["فكّر معانا", "التاجر يعرض فكرته، وبيدفع بالتوكنز لوحدها"], shops: ["المتاجر المؤجرة", "SellyStore: متجر باسم التاجر ولينكه"], settings: ["الإعدادات", "سعر الدولار، واتساب، وباسورد الإدارة"] };
+                 meta: ["مسنجر وإنستجرام", "طلبات الربط، والصفحات والحسابات المربوطة"], tg: ["تيليجرام", "بوت Sellybot اللي بيعمل بوتات التجار، والبوتات المربوطة"], sc: ["💬 محادثاتي (SellyChat)", "التاجر وفريقه بيردّوا على كل القنوات من مكان واحد"], council: ["فكّر معانا", "التاجر يعرض فكرته، وبيدفع بالتوكنز لوحدها"], shops: ["المتاجر المؤجرة", "SellyStore: متجر باسم التاجر ولينكه"], settings: ["الإعدادات", "سعر الدولار، واتساب، وباسورد الإدارة"] };
   TITLES.pdfs = ["ملفات PDF", "كل PDF اتقرا بالكود ولا راح للمساعد وليه، واللي ماتضافش كله تقراه تاني على حسابنا"];
   TITLES.cro = ["من الإعلان للاشتراك", "كل خطوة من أول زيارة لحد الدفع، وإيه اللي واقف وليه (بيتحسب لوحده)"];
   TITLES.calls = ["تجارب محتاجة مكالمة", "اللي طلبوا «ظبطهولي»، والتجارب الجديدة اللي لسه مربطتش أي قناة: كلّمهم وظبطلهم المساعد"];
@@ -1838,7 +1858,18 @@
   // The old way is hidden since 2026-11-23 (the user: hide it, don't delete it): «تطبيق Meta بتاع Sellybot» and «انسخ دول في تطبيق
   // Meta» show only while the app's App ID or Secret is missing (the «ضيفنا على صفحتك» links go through that app). true = always shown.
   var MT_APP_FORM = false;
+  // ---------- the page's tabs (the user, 2026-12-15); every tab is filled by the one meta-admin answer ----------
+  function mtTab(t) {
+    if (!document.querySelector('#mtTabs [data-mt="' + t + '"]')) t = "asks";
+    try { localStorage.setItem("sbMtTab", t); } catch (e) {}
+    document.querySelectorAll("#mtTabs [data-mt]").forEach(function (b) { b.classList.toggle("on", b.dataset.mt === t); b.setAttribute("aria-selected", b.dataset.mt === t); });
+    document.querySelectorAll("[data-mtp]").forEach(function (p) { p.hidden = p.dataset.mtp !== t; });
+  }
+  document.querySelectorAll("#mtTabs [data-mt]").forEach(function (b) { b.onclick = function () { mtTab(b.dataset.mt); }; });
+  (function () { var t = null; try { t = localStorage.getItem("sbMtTab"); } catch (e) {} mtTab(t || "asks"); })();
   function renderMeta(d) {
+    // «!» on «الإعدادات»: the account or the Meta app is missing, so owners don't see «ضيفنا على صفحتك»
+    $("mtTabSetup").textContent = "!"; $("mtTabSetup").hidden = !!(d.agentName && d.easyOpen);
     $("mtAppCards").hidden = !MT_APP_FORM && !!(d.appId && d.hasSecret);
     $("mtApp").value = d.appId || ""; $("mtSecret").value = ""; $("mtIg").value = d.igConfig || ""; $("mtFb").value = d.fbConfig || "";
     $("mtTesters").value = (d.testers || "").split(",").filter(Boolean).join(", ");
@@ -1853,6 +1884,7 @@
   function drawLinks(d) {
     var rows = d.links || [], q = ($("mtLq").value || "").trim();
     mtLPage = d.linksPage || 1;
+    $("mtTabLinks").textContent = fmt(d.linksAll || 0); $("mtTabLinks").hidden = !d.linksAll;
     $("mtPg").innerHTML = pgHtml(mtLPage, d.linksPages || 1, d.linksTotal || 0, function (k) { return fmt(k) + " صفحة وحساب"; });
     $("mtRows").innerHTML = rows.length ? rows.map(function (l) {
       // a warning is a sentence or two: the wrapping box (askWarn), never a one-line pill (it ran off the table, the user 2026-12-05)
@@ -1881,7 +1913,7 @@
   };
   $("mtLq").oninput = function () { clearTimeout(mtLqT); mtLqT = setTimeout(function () { mtLPage = 1; mtLinkList(); }, 350); };
   // «ضيفنا على صفحتك» (api/meta-admin.ashx?action=agent|ask): the account owners add, and their asks
-  function mtBadge(n) { $("mtCount").textContent = fmt(n || 0); $("mtCount").hidden = !n; }
+  function mtBadge(n) { $("mtCount").textContent = fmt(n || 0); $("mtCount").hidden = !n; $("mtTabAsks").textContent = fmt(n || 0); $("mtTabAsks").hidden = !n; }
   function renderAsks(d) {
     $("mtAgentName").value = d.agentName || ""; $("mtAgentUrl").value = d.agentUrl || "";
     $("mtAgentHint").textContent = !d.agentName ? "لحد ما تكتب اسم الحساب، «ضيفنا على صفحتك» مش بيظهر للتجار."
@@ -2116,6 +2148,7 @@
       sok_fb: "✅ صفحة التاجر اتربطت. المساعد هيرد على رسايلها.", sok_ig: "✅ إنستجرام التاجر اتربط. المساعد هيرد على الدايركت.",
       spick_fb: "اختار صفحة التاجر من طلبه في «ضيفنا على صفحتك».", spick_ig: "اختار حساب التاجر من طلبه في «ضيفنا على صفحتك».",
       locked: "باقة المتجر ده مافيهاش الميزة دي.", cancel: "الربط اتلغى." }[k] || q.get("metaMsg") || "حصلت مشكلة وإحنا بنربط. جرّب تاني.";
+    if (/^(ok|pick)_/.test(k)) mtTab("site"); else if (/^s(ok|pick)_/.test(k)) mtTab("asks");   // the tab the message is about
     setTimeout(function () { toast(text, !/^s?(ok|pick)_/.test(k) && k !== "cancel"); }, 600);
     if (history.replaceState) history.replaceState(null, "", location.pathname + "#meta");
   })();

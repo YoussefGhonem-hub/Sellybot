@@ -1,5 +1,6 @@
 // Phase 10: «مسنجر وإنستجرام», api/meta-admin.ashx (MetaAdminHandler + MetaEasy in Meta.cs), the same as admin.html's
-// data-page="meta":
+// data-page="meta", in the same four tabs (the user, 2026-12-15: the page was too long): «طلبات الربط», «الصفحات المربوطة»,
+// «صفحة Sellybot», «الإعدادات» (the account owners add + the Meta app):
 //   - «🤝 ضيفنا على صفحتك»: the account owners add to their Page (POST agent {name, url}) and their asks, 10 a page from the
 //     server (MetaEasy.ForAdmin: ?page=&f=&q= on every call, like the web's mtQs), filtered (مستنية الربط / مستنية التاجر /
 //     اتربطت / الكل) and searched, each closed with POST ask {store, do: done | problem (note) | unlink (channel)
@@ -18,7 +19,7 @@ import '../../core/live.dart';
 import '../../ui/kit.dart';
 import '../../ui/web_screen.dart';
 import '../shops/page_top.dart';
-import '../wa/widgets.dart' show PageNav;
+import '../wa/widgets.dart' show PageNav, TabCount;
 
 const _chName = {'fb': 'المسنجر', 'ig': 'الإنستجرام'};
 
@@ -90,8 +91,13 @@ class MetaScreen extends StatefulWidget {
   State<MetaScreen> createState() => _MetaScreenState();
 }
 
-class _MetaScreenState extends State<MetaScreen> {
+class _MetaScreenState extends State<MetaScreen> with SingleTickerProviderStateMixin {
   final key = GlobalKey<LoadViewState<Json>>();
+  late final tabs = TabController(length: 4, vsync: this);
+
+  /// the tabs' counts: asks waiting, every linked Page and account; «الإعدادات» shows «!» while the account or the Meta app is missing
+  int nAsks = 0, nLinks = 0;
+  bool setupMissing = false;
 
   /// the state an action answered with (newer than what LoadView loaded; cleared by the next load)
   Json? fresh;
@@ -115,6 +121,9 @@ class _MetaScreenState extends State<MetaScreen> {
     page = d.i('asksPage', 1);
     if (_filters.contains(d.s('asksF'))) f = d.s('asksF');
     lpage = d.i('linksPage', 1);
+    nAsks = d.i('asksWaiting');
+    nLinks = d.i('linksAll');
+    setupMissing = d.s('agentName').isEmpty || !d.b('easyOpen');
   }
 
   final agentName = TextEditingController(), agentUrl = TextEditingController();
@@ -122,6 +131,7 @@ class _MetaScreenState extends State<MetaScreen> {
 
   @override
   void dispose() {
+    tabs.dispose();
     agentName.dispose();
     agentUrl.dispose();
     scroll.dispose();
@@ -192,24 +202,65 @@ class _MetaScreenState extends State<MetaScreen> {
     if (mounted) await key.currentState?.reload();
   }
 
+  // a line icon, the name, its count; keyed meta-tab-<part> (like wa_screen.dart)
+  Widget _tab(String k, IconData icon, String t, {int n = 0, bool alert = false}) => Tab(
+        key: ValueKey('meta-tab-$k'),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 18),
+          const SizedBox(width: 6),
+          Text(t),
+          TabCount(n),
+          if (alert) ...[const SizedBox(width: 6), Icon(Icons.error_rounded, size: 17, color: Sb.of(context).warn)],
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
+    final s = Sb.of(context);
     return SbPage(
       title: 'مسنجر وإنستجرام',
       actions: [IconButton(tooltip: 'تحديث', icon: const Icon(Icons.refresh_rounded), onPressed: () => key.currentState?.reload())],
+      bottom: TabBar(
+        controller: tabs,
+        isScrollable: true,
+        tabAlignment: TabAlignment.start,
+        labelColor: s.brand,
+        unselectedLabelColor: s.muted,
+        indicatorColor: s.brand,
+        dividerColor: s.line,
+        labelStyle: const TextStyle(fontFamily: 'Plex', fontWeight: FontWeight.w700, fontSize: 14.5),
+        unselectedLabelStyle: const TextStyle(fontFamily: 'Plex', fontWeight: FontWeight.w500, fontSize: 14.5),
+        tabs: [
+          _tab('asks', Icons.inbox_outlined, 'طلبات الربط', n: nAsks),
+          _tab('links', Icons.link_rounded, 'الصفحات المربوطة', n: nLinks),
+          _tab('site', Icons.chat_outlined, 'صفحة Sellybot'),
+          _tab('setup', Icons.settings_outlined, 'الإعدادات', alert: setupMissing),
+        ],
+      ),
       body: LoadView<Json>(
         key: key,
         load: _load,
-        builder: (context, data, reload) => _page(context, fresh ?? data),
+        // each tab pulls to refresh on its own (a RefreshIndicator around the tabs never hears their lists)
+        refresh: false,
+        builder: (context, data, reload) {
+          final d = fresh ?? data;
+          final appReady = d.s('appId').isNotEmpty && d.b('hasSecret');
+          return TabBarView(controller: tabs, children: [
+            RefreshIndicator(onRefresh: reload, child: _asksTab(context, d)),
+            RefreshIndicator(onRefresh: reload, child: Items([_links(context, d)])),
+            RefreshIndicator(onRefresh: reload, child: Items([_site(context, d)])),
+            RefreshIndicator(onRefresh: reload, child: Items([_agent(context, d), if (!appReady) _app(context, d)])),
+          ]);
+        },
       ),
     );
   }
 
-  Widget _page(BuildContext context, Json d) {
+  // ---------- «طلبات الربط» ----------
+  Widget _asksTab(BuildContext context, Json d) {
     // the server's page: already this kind, this search, in its order (waiting ones oldest on top, it's a queue; linked ones newest first)
     final rows = d.ls('asks'), n = d.m('asksCounts');
     final shown = _filters.contains(d.s('asksF')) ? d.s('asksF') : (f ?? 'all');
-    final appReady = d.s('appId').isNotEmpty && d.b('hasSecret');
     Widget p(Widget w) => Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: w);
     final kids = [
       p(_easyHead(context, d)),
@@ -225,9 +276,6 @@ class _MetaScreenState extends State<MetaScreen> {
         p(CardBox(child: EmptyState(q.trim().isNotEmpty ? 'مفيش طلبات مطابقة للبحث.' : _filterEmpty[shown]!, icon: '🤝')))
       else ...[for (final a in rows) p(_ask(context, a))],
       p(PageNav(page: d.i('asksPage', 1), pages: d.i('asksPages', 1), total: d.i('asksTotal'), say: (k) => '${fmt(k)} طلب', onGo: (pg) => _list(toPage: pg))),
-      if (!appReady) p(_app(context, d)),
-      p(_site(context, d)),
-      p(_links(context, d)),
     ];
     // Items' list, with a controller: a new page of asks goes back up
     return ListView.separated(
@@ -240,46 +288,48 @@ class _MetaScreenState extends State<MetaScreen> {
     );
   }
 
-  // ---------- «🤝 ضيفنا على صفحتك»: the account to add, and how ----------
+  // ---------- «🤝 ضيفنا على صفحتك»: how, over the asks ----------
   Widget _easyHead(BuildContext context, Json d) {
+    final s = Sb.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Text('🤝 «ضيفنا على صفحتك»: طلبات الربط', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 4),
+      Text('التاجر بيضيف حسابنا (المكتوب في «الإعدادات») على صفحته من «الوصول إلى الصفحة» ← «الأشخاص اللي ليهم وصول للمهام» بصلاحية «الرسائل ونشاط المجتمع» بس، ويبعت لينك صفحته. انت: اقبل الإضافة من إشعارات فيسبوك، وبعدين دوس «اربط المسنجر» عند طلبه، وادخل بنفس الحساب واختار صفحته.',
+          style: TextStyle(color: s.muted, fontSize: 13, height: 1.5)),
+    ]);
+  }
+
+  // ---------- «الإعدادات»: the account owners add to their Page ----------
+  Widget _agent(BuildContext context, Json d) {
     final s = Sb.of(context);
     final hint = d.s('agentName').isEmpty
         ? 'لحد ما تكتب اسم الحساب، «ضيفنا على صفحتك» مش بيظهر للتجار.'
         : !d.b('easyOpen')
             ? 'كمّل إعدادات تطبيق Meta تحت (App ID و Secret) عشان الطريقة تظهر للتجار.'
             : '✅ التجار شايفين «ضيفنا على صفحتك» في لوحتهم.';
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        const Expanded(child: Text('🤝 «ضيفنا على صفحتك»: طلبات الربط', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700))),
-        CountDot(d.i('asksWaiting')),
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('الحساب اللي التجار بيضيفوه', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        Text('حساب فيسبوك اللي بيظهر للتاجر في «ضيفنا على صفحتك» عشان يضيفه على صفحته.', style: TextStyle(color: s.muted, fontSize: 13, height: 1.5)),
+        const SizedBox(height: 12),
+        Field(agentName, 'اسم الحساب زي ما بيظهر على فيسبوك', maxLength: 80),
+        const SizedBox(height: 8),
+        Field(agentUrl, 'لينك الحساب (التاجر بيفتحه عشان يتأكد إنه الصح)', hint: 'https://www.facebook.com/...', keyboard: TextInputType.url, dir: TextDirection.ltr, maxLength: 300),
+        const SizedBox(height: 8),
+        Text(hint, style: TextStyle(color: s.muted, fontSize: 13, height: 1.5)),
+        const SizedBox(height: 6),
+        Text('⚠️ لازم يكون حساب شخصي (بروفايل) مش صفحة: فيسبوك مابيسمحش تتضاف صفحة على صفحة. واسمه يكون سهل التاجر يلاقيه في البحث.', style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
+        const SizedBox(height: 4),
+        Text('⚠️ الحساب ده لازم يكون أدمن على تطبيق Sellybot في developers.facebook.com. ولما فيسبوك يسألك على الصفحات، سيب كل الصفحات المتعلّمة زي ما هي وعلّم على صفحة التاجر الجديدة كمان: لو شلت العلامة من صفحة، المساعد يقف عليها.',
+            style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
+        const SizedBox(height: 12),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: BusyButton('حفظ', done: 'اتحفظ ✓', onPressed: () => _post('agent', {'name': agentName.text.trim(), 'url': agentUrl.text.trim()}, force: true)),
+        ),
       ]),
-      const SizedBox(height: 4),
-      Text('التاجر بيضيف الحساب ده على صفحته من «الوصول إلى الصفحة» ← «الأشخاص اللي ليهم وصول للمهام» بصلاحية «الرسائل ونشاط المجتمع» بس، ويبعت لينك صفحته. انت: اقبل الإضافة من إشعارات فيسبوك، وبعدين دوس «اربط المسنجر» عند طلبه، وادخل بنفس الحساب واختار صفحته.',
-          style: TextStyle(color: s.muted, fontSize: 13, height: 1.5)),
-      const SizedBox(height: 10),
-      Expand(
-        title: 'الحساب اللي التجار بيضيفوه',
-        sub: d.s('agentName').isEmpty ? 'لسه مش متكتب' : d.s('agentName'),
-        open: d.s('agentName').isEmpty,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Field(agentName, 'اسم الحساب زي ما بيظهر على فيسبوك', maxLength: 80),
-          const SizedBox(height: 8),
-          Field(agentUrl, 'لينك الحساب (التاجر بيفتحه عشان يتأكد إنه الصح)', hint: 'https://www.facebook.com/...', keyboard: TextInputType.url, dir: TextDirection.ltr, maxLength: 300),
-          const SizedBox(height: 8),
-          Text(hint, style: TextStyle(color: s.muted, fontSize: 13, height: 1.5)),
-          const SizedBox(height: 6),
-          Text('⚠️ لازم يكون حساب شخصي (بروفايل) مش صفحة: فيسبوك مابيسمحش تتضاف صفحة على صفحة. واسمه يكون سهل التاجر يلاقيه في البحث.', style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
-          const SizedBox(height: 4),
-          Text('⚠️ الحساب ده لازم يكون أدمن على تطبيق Sellybot في developers.facebook.com. ولما فيسبوك يسألك على الصفحات، سيب كل الصفحات المتعلّمة زي ما هي وعلّم على صفحة التاجر الجديدة كمان: لو شلت العلامة من صفحة، المساعد يقف عليها.',
-              style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
-          const SizedBox(height: 12),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: BusyButton('حفظ', done: 'اتحفظ ✓', onPressed: () => _post('agent', {'name': agentName.text.trim(), 'url': agentUrl.text.trim()}, force: true)),
-          ),
-        ]),
-      ),
-    ]);
+    );
   }
 
   // ---------- one store's ask ----------
