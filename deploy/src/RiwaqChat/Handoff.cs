@@ -67,6 +67,15 @@ namespace RiwaqChat
             return tool;
         }
 
+        // the assistant had no words for a customer (EmptyReply.cs): the same alert, without it calling. true = the owner knows (now, or from
+        // this customer's alert a little while ago)
+        internal static async Task<bool> Tell(int storeId, string channel, string chatKey, string reason, string summary, int line)
+        {
+            var r = await Alert(storeId, channel, chatKey, reason, summary, null, line);
+            return r.StartsWith("✅", StringComparison.Ordinal) || r == Already;
+        }
+        const string Already = "صاحب المتجر اتبلّغ خلاص من شوية. طمّن الزبون إن حد من المتجر هيكلّمه، وماتحددش ميعاد.";
+
         static async Task<string> Alert(int storeId, string channel, string chatKey, string reason, string summary, string phoneArg, int line)
         {
             reason = Cut((reason ?? "").Trim(), 120); summary = Cut((summary ?? "").Trim(), 400);
@@ -81,7 +90,7 @@ namespace RiwaqChat
                     if (phone == null) return "محتاج رقم موبايل الزبون (واتساب) الأول. اطلبه منه، وبعدين استخدم الأداة تاني ومعاها الرقم.";
                     using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Handoffs WHERE StoreId=@s AND (ChatKey=@k OR Phone=@p) AND CreatedAt > DATEADD(HOUR,-@h,SYSUTCDATETIME())",
                         "@s", s.Id, "@k", Cut(chatKey, 100), "@p", phone, "@h", RepeatHours))
-                        if ((int)cmd.ExecuteScalar() > 0) return "صاحب المتجر اتبلّغ خلاص من شوية. طمّن الزبون إن حد من المتجر هيكلّمه، وماتحددش ميعاد.";
+                        if ((int)cmd.ExecuteScalar() > 0) return Already;
 
                     long id;
                     using (var cmd = Db.Cmd(c, "INSERT INTO dbo.Handoffs(StoreId, Channel, ChatKey, Phone, Reason, Status, Line) OUTPUT INSERTED.Id VALUES(@s, @ch, @k, @p, @r, 'pending', @l)",

@@ -289,7 +289,6 @@ namespace RiwaqChat
     public static class TgBot
     {
         static readonly TimeSpan Debounce = TimeSpan.FromSeconds(4);
-        const string Fallback = "معلش، رسالتك ماوصلتنيش كويس 🙏 ممكن تكتبهالي تاني؟";   // an answer with no words (never «مقدرش أساعد»: it came in the middle of orders, 2026-12-11)
         const int MaxImage = 5 * 1024 * 1024;
 
         // One update's message (private chats only: a bot added to a group stays quiet there)
@@ -493,13 +492,14 @@ namespace RiwaqChat
                     return;
                 }
 
-                string answer = BotWord.ForStore(s, MetaBot.Plain(string.IsNullOrWhiteSpace(res.Text) ? Fallback : res.Text));   // Sellybot's own bot: «المساعد (البوت)» (BotWord.cs)
+                string answer = BotWord.ForStore(s, MetaBot.Plain(res.Text ?? ""));   // Sellybot's own bot: «المساعد (البوت)» (BotWord.cs)
                 // the customer wrote again while this was being written: that message's run answers all of it (Turns.cs)
                 if (Turns.Stale(turn, rowId))
                 {
                     using (var c = Db.Open()) { Db.AddUsage(c, s.Id, 0, res.In, res.CacheRead, res.CacheWrite, res.Out); }
                     return;
                 }
+                if (string.IsNullOrWhiteSpace(res.Text)) answer = await EmptyReply.Text(s, Tg.Ch, chat, 0, rows[0].Body, res.Why);   // no words, twice
                 long? mine;
                 using (var c = Db.Open())
                 {

@@ -21,7 +21,6 @@ namespace RiwaqChat
     {
         const int MaxUserChars = 600;
         const int MaxHistory = 12;
-        const string Fallback = "معلش، رسالتك ماوصلتنيش كويس 🙏 ممكن تكتبهالي تاني؟";   // an answer with no words (never «مقدرش أساعد»: it came in the middle of orders, 2026-12-11)
         const string Oops = "حصلت مشكلة صغيرة 😕 جرّب تاني بعد شوية.";
 
         // The owner's (or the team's) own messages in a channel's history (WhatsApp, Messenger, Instagram, Telegram) go in as the store's
@@ -220,7 +219,8 @@ namespace RiwaqChat
                     {
                         var u = await ToolLoop(parameters, messages, Claude.UseSearch(idx) ? idx : null, orderTool ? store : null, Web.Ip(req), octx, extra);
                         inTok = u.In; cacheRead = u.CacheRead; cacheWrite = u.CacheWrite; outTok = u.Out;
-                        string answer = BotWord.ForStore(store, string.IsNullOrWhiteSpace(u.Text) ? Fallback : u.Text);   // سيلّي on the site: «المساعد (البوت)» (BotWord.cs)
+                        string answer = BotWord.ForStore(store, string.IsNullOrWhiteSpace(u.Text) ? EmptyReply.Ask : u.Text);   // سيلّي on the site: «المساعد (البوت)» (BotWord.cs)
+                        if (string.IsNullOrWhiteSpace(u.Text)) EmptyReply.Note(store, "web", u.Why);
                         for (int i = 0; i < answer.Length; i += 60) Send(res, answer.Substring(i, Math.Min(60, answer.Length - i)));
                         if (siteBot != null && siteBot.Action != null) SendEvent(res, "action", siteBot.Action);   // the widget opens that form
                     }
@@ -248,7 +248,12 @@ namespace RiwaqChat
                         }
                         else if (ev.TryPickDelta(out var md)) outTok = md.Usage.OutputTokens;
                     }
-                    if (!wrote) Send(res, Fallback);
+                    if (!wrote)   // no words: once more, then the neutral line (EmptyReply.cs)
+                    {
+                        var u = await Once(parameters, messages, true); inTok += u.In; cacheRead += u.CacheRead; cacheWrite += u.CacheWrite; outTok += u.Out;
+                        if (u.Text.Length == 0) EmptyReply.Note(store, "web", u.Why);
+                        Send(res, u.Text.Length > 0 ? u.Text : EmptyReply.Ask); wrote = true;
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -271,7 +276,15 @@ namespace RiwaqChat
             }
         }
 
-        public class LoopResult { public string Text; public long In, CacheRead, CacheWrite, Out; }
+        public class LoopResult
+        {
+            public string Text, Why = ""; public long In, CacheRead, CacheWrite, Out;   // Why: each call to Claude, its tools or stop reason (read when Text is empty)
+            internal void Add(Message m, string what)
+            {
+                In += m.Usage.InputTokens; CacheRead += m.Usage.CacheReadInputTokens ?? 0; CacheWrite += m.Usage.CacheCreationInputTokens ?? 0; Out += m.Usage.OutputTokens;
+                Why += (Why.Length > 0 ? " > " : "") + (what.Length > 0 ? what : m.StopReason == null ? "?" : m.StopReason.Raw()) + " (" + m.Usage.OutputTokens + ")";
+            }
+        }
 
         // A tool a feature adds to the conversation (Restock: notify_when_back, Handoff: call_owner), with its line for the prompt
         public class ExtraTool { public Tool Def; public Func<ToolUseBlock, Task<string>> Run; public string Prompt; }
@@ -331,13 +344,27 @@ namespace RiwaqChat
             if (Claude.UseSearch(idx) || p.OrderStore != null || p.Octx != null || (extra != null && extra.Count > 0))
                 return await ToolLoop(parameters, p.Messages, Claude.UseSearch(idx) ? idx : null, p.OrderStore, p.Ip, p.Octx, extra);
 
-            Message resp = await Claude.Client().Messages.Create(parameters);
-            var r = new LoopResult { In = resp.Usage.InputTokens, CacheRead = resp.Usage.CacheReadInputTokens ?? 0, CacheWrite = resp.Usage.CacheCreationInputTokens ?? 0, Out = resp.Usage.OutputTokens };
+            var r = await Once(parameters, p.Messages, false);
+            if (r.Text.Length > 0) return r;
+            var r2 = await Once(parameters, p.Messages, true);   // no words: once more (EmptyReply.cs)
+            r2.In += r.In; r2.CacheRead += r.CacheRead; r2.CacheWrite += r.CacheWrite; r2.Out += r.Out; r2.Why = r.Why + " > " + r2.Why;
+            return r2;
+        }
+
+        // one call with no tools; again = the last one came back with no words, so it is told to write
+        static async Task<LoopResult> Once(MessageCreateParams first, List<MessageParam> messages, bool again)
+        {
+            Message resp = await Claude.Client().Messages.Create(again
+                ? new MessageCreateParams { Model = first.Model, MaxTokens = first.MaxTokens, CacheControl = first.CacheControl, System = first.System, Messages = Nudged(messages) }
+                : first);
+            var r = new LoopResult(); r.Add(resp, "");
             var sb = new StringBuilder();
             foreach (ContentBlock block in resp.Content) if (block.TryPickText(out TextBlock t)) sb.Append(t.Text);
-            r.Text = sb.ToString().Trim();
+            r.Text = sb.ToString().Replace(OwnerMark, "").Trim();
             return r;
         }
+
+        static List<MessageParam> Nudged(List<MessageParam> messages) { return new List<MessageParam>(messages) { new UserMessageParam { Content = EmptyReply.Again } }; }
 
         // Up to 3 tool rounds (data search and/or order lookup), then the answer.
         // Thinking and tool calls are echoed back unchanged, as the API requires.
@@ -369,9 +396,10 @@ namespace RiwaqChat
             var msgs = new List<MessageParam>(conversation);
             int maxRounds = octx != null || (extra != null && extra.Any(x => x.Def.Name == ShopBot.TProducts)) ? 5 : 4; // up to 3 tool rounds (4 while ordering) + the final answer
             if (extra != null && extra.Any(x => x.Def.Name.StartsWith(ShopByChat.Prefix, StringComparison.Ordinal))) maxRounds = ShopByChat.Rounds;   // سيلّي setting up a merchant's store: a picture, then the product, then a look
-            // a reply that comes back with no words after the tools ran (2026-12-11, «لافين فاشون»: a customer's «أيوه» to an order got
-            // «مقدرش أساعد في ده»): the same request once more, then the words it wrote next to an earlier tool call
-            bool retried = false; string said = "";
+            if (ShopBooking.Books(extra)) maxRounds = ShopBooking.ChatRounds;   // «العيادة»: a patient's name finishing a booking got no words at all (2026-12-15)
+            // a reply that comes back with no words (2026-12-11, «لافين فاشون»: a customer's «أيوه» to an order got «مقدرش أساعد في ده»;
+            // 2026-12-15: on the first round too): once more and told to write, then the words it wrote next to an earlier tool call
+            bool retried = false, again = false; string said = "";
             for (int round = 0; round < maxRounds; round++)
             {
                 bool last = round == maxRounds - 1;
@@ -381,15 +409,12 @@ namespace RiwaqChat
                     MaxTokens = first.MaxTokens,
                     CacheControl = first.CacheControl,   // each round reads the round before it from the cache
                     System = first.System,
-                    Messages = msgs,
+                    Messages = again ? Nudged(msgs) : msgs,
                     Tools = tools,
                     ToolChoice = last ? (ToolChoice)new ToolChoiceNone() : new ToolChoiceAuto(),
                 };
                 Message resp = await Claude.Client().Messages.Create(p);
-                result.In += resp.Usage.InputTokens;
-                result.CacheRead += resp.Usage.CacheReadInputTokens ?? 0;
-                result.CacheWrite += resp.Usage.CacheCreationInputTokens ?? 0;
-                result.Out += resp.Usage.OutputTokens;
+                again = false; string used = "";
 
                 var text = new StringBuilder();
                 var assistant = new List<ContentBlockParam>();
@@ -401,6 +426,7 @@ namespace RiwaqChat
                     else if (block.TryPickRedactedThinking(out RedactedThinkingBlock rt)) assistant.Add(new RedactedThinkingBlockParam { Data = rt.Data });
                     else if (block.TryPickToolUse(out ToolUseBlock tu))
                     {
+                        used += (used.Length > 0 ? "+" : "") + tu.Name;
                         assistant.Add(new ToolUseBlockParam { ID = tu.ID, Name = tu.Name, Input = tu.Input });
                         string found;
                         if (tu.Name == Claude.SearchToolName && idx != null) found = Search.Run(idx, Arg(tu, "query"));
@@ -419,10 +445,11 @@ namespace RiwaqChat
                         toolResults.Add(new ToolResultBlockParam { ToolUseID = tu.ID, Content = found });
                     }
                 }
+                result.Add(resp, used);
                 if (toolResults.Count == 0)
                 {
                     var final = text.ToString().Trim();
-                    if (final.Length == 0 && round > 0 && !retried) { retried = true; round--; continue; }
+                    if (final.Length == 0 && !retried) { retried = again = true; round--; continue; }
                     result.Text = (final.Length > 0 ? final : said).Replace(OwnerMark, "").Trim(); return result;
                 }
                 if (text.ToString().Trim().Length > 0) said = text.ToString().Trim();
@@ -449,10 +476,13 @@ namespace RiwaqChat
             if (sys.Count > 1 && sys[sys.Count - 1].CacheControl == null) sys[sys.Count - 1] = new TextBlockParam { Text = sys[sys.Count - 1].Text, CacheControl = new CacheControlEphemeral() };
         }
 
+        // a number counts too: the clinic tools ask for the doctor as an integer, and reading only text made every one of their calls
+        // «الدكتور ده مش موجود» (found 2026-12-15: a clinic whose assistant had never made a booking)
         internal static string Arg(ToolUseBlock tu, string name)
         {
             JsonElement v;
-            return tu.Input != null && tu.Input.TryGetValue(name, out v) && v.ValueKind == JsonValueKind.String ? v.GetString() : "";
+            if (tu.Input == null || !tu.Input.TryGetValue(name, out v)) return "";
+            return v.ValueKind == JsonValueKind.String ? v.GetString() : v.ValueKind == JsonValueKind.Number ? v.GetRawText() : "";
         }
 
         static Tool SearchTool()

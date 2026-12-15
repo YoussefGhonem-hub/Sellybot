@@ -44,7 +44,7 @@ END";
         static readonly Dictionary<string, int> Kinds = new Dictionary<string, int>
         {
             { "sb-plan-end-", 1 }, { "sb-plan-2d-", 1 }, { "sb-trial-end-", 2 }, { "sb-trial-2d-", 2 }, { "sb-unlink-auto-", 2 },
-            { "sb-nodata-", 3 }, { "sb-first-", 3 }, { "sb-gaps-", 4 }, { "sb-conflicts-", 4 },
+            { "sb-nodata-", 3 }, { "sb-empty-", 3 }, { "sb-first-", 3 }, { "sb-gaps-", 4 }, { "sb-conflicts-", 4 },
         };
         static int PrioOf(string idem) { foreach (var k in Kinds) if ((idem ?? "").StartsWith(k.Key, StringComparison.Ordinal)) return k.Value; return -1; }
         public static bool Slow(string idem) { return PrioOf(idem) >= 0; }

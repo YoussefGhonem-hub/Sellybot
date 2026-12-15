@@ -583,7 +583,6 @@ namespace RiwaqChat
     public static class MetaBot
     {
         static readonly TimeSpan Debounce = TimeSpan.FromSeconds(4);
-        const string Fallback = "معلش، رسالتك ماوصلتنيش كويس 🙏 ممكن تكتبهالي تاني؟";   // an answer with no words (never «مقدرش أساعد»: it came in the middle of orders, 2026-12-11)
 
         // QuickReply: the payload of a quick-reply button the customer pressed (the phone-number button carries their number)
         public class Incoming { public string Customer, Text, Mid, AppId, ImageUrl, AudioUrl, MediaType, QuickReply; public bool Echo, Deleted, HasMedia; }
@@ -835,13 +834,14 @@ ELSE
                     return;
                 }
 
-                string answer = BotWord.ForStore(s, Plain(string.IsNullOrWhiteSpace(res.Text) ? Fallback : res.Text));   // Sellybot's own Page: «المساعد (البوت)» (BotWord.cs)
+                string answer = BotWord.ForStore(s, Plain(res.Text ?? ""));   // Sellybot's own Page: «المساعد (البوت)» (BotWord.cs)
                 // the customer wrote again while this was being written: that message's run answers all of it (Turns.cs)
                 if (Turns.Stale(turn, rowId))
                 {
                     using (var c = Db.Open()) { Db.AddUsage(c, s.Id, 0, res.In, res.CacheRead, res.CacheWrite, res.Out); }
                     return;
                 }
+                if (string.IsNullOrWhiteSpace(res.Text)) answer = await EmptyReply.Text(s, ch, chat, 0, rows[0].Body, res.Why);   // no words, twice
                 long? mine;
                 using (var c = Db.Open())
                 {

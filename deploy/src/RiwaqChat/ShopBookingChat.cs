@@ -16,6 +16,10 @@ namespace RiwaqChat
     {
         const string TDocs = "clinic_doctors", TTimes = "clinic_times", TBook = "clinic_book", TMine = "clinic_bookings", TChange = "clinic_change";
 
+        // a booking takes the doctors, the times, the booking, then the answer; a taken time or a question back needs one or two more (ChatHandler.ToolLoop)
+        public const int ChatRounds = 7;
+        public static bool Books(List<ChatHandler.ExtraTool> extra) { return extra != null && extra.Any(x => x.Def.Name == TBook); }
+
         // phone: the patient's own number when the channel proves it (WhatsApp)
         public static string BotPrompt(SqlConnection c, StoreInfo s, Shop sh, ShopData d, string phone)
         {

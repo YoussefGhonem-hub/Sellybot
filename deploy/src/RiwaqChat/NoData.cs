@@ -63,8 +63,13 @@ namespace RiwaqChat
             }
             catch (Exception ex) { Log.Error(ex); }
             if (string.IsNullOrEmpty(s.OwnerPhone) || !Web.Allow("nodata-wa:" + s.Id, 1, TimeSpan.FromHours(OwnerWaHours))) return;
-            int id = s.Id; string name = s.Name, phone = s.OwnerPhone, said = StoreEvents.Cut(preview, 200), w = where;
-            try { HostingEnvironment.QueueBackgroundWorkItem(ct => ToOwner(id, name, phone, w, said)); }
+            Queue(s.Id, s.OwnerPhone, OwnerText(s.Name, where, StoreEvents.Cut(preview, 200)), "sb-nodata-");
+        }
+
+        // a WhatsApp to the owner from Sellybot's own number, in the background (also EmptyReply.cs)
+        internal static void Queue(int storeId, string phone, string text, string idem)
+        {
+            try { HostingEnvironment.QueueBackgroundWorkItem(ct => ToOwner(storeId, phone, text, idem)); }
             catch (Exception ex) { Log.Error(ex); }   // outside a hosted request (tests): nothing is sent
         }
 
@@ -75,7 +80,7 @@ namespace RiwaqChat
                 "📎 وعشان المساعد يرد هو على زباينك بعد كده: ابعتلي هنا ملف منتجاتك وأسعارك (Excel أو PDF أو Word)، وأنا أعلّمهوله على طول.";
         }
 
-        static async System.Threading.Tasks.Task ToOwner(int storeId, string storeName, string ownerPhone, string where, string said)
+        static async System.Threading.Tasks.Task ToOwner(int storeId, string ownerPhone, string text, string idem)
         {
             try
             {
@@ -83,7 +88,7 @@ namespace RiwaqChat
                 {
                     var site = Db.StoreBySlug(c, SiteBot.Slug); var phone = Offers.Norm(ownerPhone);
                     if (site == null || phone == null || WaOptOut.Has(c, site.Id, phone)) return;
-                    await WaNotify.ToCustomer(c, site, phone, OwnerText(storeName, where, said), "sb-nodata-" + storeId + "-" + DateTime.UtcNow.ToString("yyyyMMddHH"));
+                    await WaNotify.ToCustomer(c, site, phone, text, idem + storeId + "-" + DateTime.UtcNow.ToString("yyyyMMddHH"));
                 }
             }
             catch (Exception ex) { Log.Error(ex); }

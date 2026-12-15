@@ -779,7 +779,6 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
     {
         public const int PauseMinutes = 15;          // after the owner answers a customer themselves (was 2 hours; the user, 2026-11-30: 15 minutes at most)
         static readonly TimeSpan Debounce = TimeSpan.FromSeconds(4);
-        const string Fallback = "معلش، رسالتك ماوصلتنيش كويس 🙏 ممكن تكتبهالي تاني؟";   // an answer with no words (never «مقدرش أساعد»: it came in the middle of orders, 2026-12-11)
 
         public class Incoming { public string Event, Instance, Chat, Text, Id, Type, MediaUrl, Mime, FileName, Name; public bool FromMe, HasMedia; }
 
@@ -1157,7 +1156,8 @@ ELSE
                     return;
                 }
 
-                string answer = Wapilot.Format(string.IsNullOrWhiteSpace(res.Text) ? Fallback : res.Text);
+                bool empty = string.IsNullOrWhiteSpace(res.Text);   // no words, twice: the owner is told and the customer hears it (EmptyReply.cs)
+                string answer = empty ? "" : Wapilot.Format(res.Text);
                 answer = BotWord.ForStore(s, answer);   // Sellybot's own number: «المساعد (البوت)» once (BotWord.cs), before it is kept and split
                 // the customer wrote again while this was being written: that message's run answers all of it (Turns.cs)
                 if (Turns.Stale(turn, rowId))
@@ -1165,6 +1165,7 @@ ELSE
                     using (var c = Db.Open()) { Db.AddUsage(c, s.Id, 0, res.In, res.CacheRead, res.CacheWrite, res.Out); WaTrace.Add(c, s.Id, line, chatKey, null, answer, "merged", "الزبون بعت رسالة تانية والمساعد بيكتب، فالرد ده اتلغى والمساعد بيرد على رسايله كلها مع بعض"); }
                     return;
                 }
+                if (empty) answer = await EmptyReply.Text(s, "wa", chatKey, line, rows[0].Body, res.Why);
                 long? mine;
                 using (var c = Db.Open())
                 {
@@ -1185,7 +1186,7 @@ ELSE
                 {
                     if (failed != null && mine.HasValue) using (var cmd = Db.Cmd(c, "DELETE FROM dbo.WaMessages WHERE Id=@id", "@id", mine.Value)) cmd.ExecuteNonQuery();
                     WaLines.SetStatus(c, s.Id, line, failed);
-                    WaTrace.Add(c, s.Id, line, chatKey, null, answer, failed == null ? "sent" : "send_failed", failed == null ? (string.IsNullOrWhiteSpace(res.Text) ? "المساعد مارجّعش كلام، فاتبعت الرد الاحتياطي" : null) : failed.TrimStart('⚠', '️', ' '));
+                    WaTrace.Add(c, s.Id, line, chatKey, null, answer, failed == null ? "sent" : "send_failed", failed == null ? (empty ? "المساعد مارجّعش كلام، فاتبعت الرد الاحتياطي. " + res.Why : null) : failed.TrimStart('⚠', '️', ' '));
                     if (new Random().Next(200) == 0) Cleanup(c);
                 }
             }
