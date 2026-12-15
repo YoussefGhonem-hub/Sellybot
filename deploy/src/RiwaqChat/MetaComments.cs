@@ -17,6 +17,9 @@
 // the same Page. The platform's own stores switch it themselves (Open); a merchant's Page gets it from the admin, on the
 // store's row in «ضيفنا على صفحتك» (admin.html, the user 2026-12-06), once the owner gave our account «نشاط المجتمع».
 // Public replies never use the order / store tools: a thread anybody can read is no place for a customer's order or number.
+// Prices never go in a public reply (the user, 2026-12-15, every account): the assistant writes the price after the PRIVATE mark, it
+// goes as the private reply to that comment (whatever the mode), and the comment only says it was answered in private. The code
+// checks too (HasPrice): a public text with a price in it is sent in private and a plain line takes its place.
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -39,6 +42,36 @@ namespace RiwaqChat
         public const string Ch = "fbc";
         public const int Off = 0, InComment = 1, WithMessage = 2;
         public const string Skip = "SKIP";
+        public const string PrivateMark = "[[PRIVATE]]";
+        const string InPrivate = "رديت على حضرتك في رسالة خاصة على الماسنجر 👋";
+        const string PageCantGet = "10903";   // Private's answer when a Page (not a person) commented
+
+        // an amount of money in the text: «1999 جنيه», «٤٢٠ ج.م», «500 EGP», «السعر 1999», «بـ1999 بدل 2500», «ألف جنيه». A number
+        // with another unit («بـ20 سم», «خلال 3 أيام») isn't one, nor is a link or a phone number.
+        static readonly Regex PriceRx = new Regex(
+            @"[\d٠-٩]\s*(?:ألف|الف|آلاف|الاف)?\s*(?:جنيه|جنية|جنيها|ج\s?\.\s?م|ج(?![\p{L}\p{M}])|ريال|درهم|دينار|دولار|\$|€|EGP\b|L\.?E\b|SAR\b|AED\b|USD\b|pounds?\b)" +
+            @"|(?:\$|€|\bEGP|\bL\.?E\.?|\bSAR|\bAED|\bUSD)\s*[\d٠-٩]" +
+            @"|(?:ألف|الف|آلاف|الاف|ألفين|الفين|مية|ميه|مائة|ميتين|متين|مليون)\s+(?:و\S+\s+)?(?:جنيه|جنية|ريال|درهم|دينار|دولار)" +
+            @"|[\d٠-٩]{2,}\s*(?:بدل|بدلا من|بدلًا من)\s*[\d٠-٩]{2,}" +
+            @"|(?:سعر|اسعار|أسعار|تمن|ثمن|\bprice)[^\d٠-٩\n]{0,25}[\d٠-٩]{2,}(?![\d٠-٩]|\s*(?:سم|متر|مم|كيلو|كجم|جرام|يوم|أيام|ايام|ساعة|شهر|شهور|سنة|قطعة|قطع|لون|ألوان|الوان|%|٪))" +
+            @"|(?<![\p{L}\p{M}])بـ?\s?[\d٠-٩][\d٠-٩.,٬٫]+(?![\d٠-٩.,٬٫]|\s*(?:سم|متر|مم|كيلو|كجم|جرام|يوم|أيام|ايام|ساعة|شهر|شهور|سنة|سنين|قطعة|قطع|لون|ألوان|الوان|مقاس|رسالة|رد|رقم|%|٪))",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        static readonly Regex NotMoneyRx = new Regex(@"https?://\S+|(?:\+?20|0)1[0125]\d{8}", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        public static bool HasPrice(string text) { return PriceRx.IsMatch(NotMoneyRx.Replace(text ?? "", " ")); }
+
+        // the assistant's answer → what everybody reads (Item1) and what only the commenter gets (Item2, null = nothing in private).
+        // Item1 never holds a price.
+        public static Tuple<string, string> Split(string raw)
+        {
+            raw = raw ?? ""; string pub = raw, priv = null;
+            int i = raw.IndexOf(PrivateMark, StringComparison.OrdinalIgnoreCase);
+            if (i >= 0) { pub = raw.Substring(0, i); priv = raw.Substring(i + PrivateMark.Length).Replace(PrivateMark, ""); }
+            pub = MetaBot.Plain(pub).Trim(); priv = priv == null ? null : MetaBot.Plain(priv).Trim();
+            if (string.IsNullOrEmpty(priv)) priv = null;
+            if (HasPrice(pub)) { if (priv == null) priv = pub; pub = InPrivate; }
+            else if (pub.Length == 0 && priv != null) pub = InPrivate;
+            return Tuple.Create(pub, priv);
+        }
         static readonly TimeSpan Debounce = TimeSpan.FromSeconds(4);
 
         // who may switch it on by themselves: Sellybot's own store and the admin's stores. A merchant's Page: only the admin, for them
@@ -203,10 +236,20 @@ namespace RiwaqChat
                     return;
                 }
                 using (var c = Db.Open()) Db.AddUsage(c, s.Id, 1, res.In, res.CacheRead, res.CacheWrite, res.Out);
-                string answer = MetaBot.Plain(res.Text ?? "").Trim();
+                var two = Split(res.Text);
+                string answer = two.Item1, inPrivate = two.Item2;
                 if (answer.Length == 0 || answer.StartsWith(Skip, StringComparison.OrdinalIgnoreCase)) return;   // nothing to say to this one
                 if (answer.Length > 1500) answer = answer.Substring(0, 1500);
                 answer = BotWord.ForStore(s, answer);   // Sellybot's own Page: «المساعد (البوت)» (BotWord.cs)
+                if (inPrivate != null) inPrivate = BotWord.ForStore(s, inPrivate);
+
+                // the price and its details first, in private: the comment says «رديت في الخاص» only once it really went
+                string privWhy = null;
+                if (inPrivate != null)
+                {
+                    privWhy = await Private(s.Id, link, commentId, fromId, inPrivate, secret, false);
+                    if (privWhy != null) answer = "ابعتلنا رسالة على الماسنجر وهنقولك السعر وكل التفاصيل على طول 👋 " + MetaApp.ChatUrl(link);
+                }
 
                 long? mine;
                 using (var c = Db.Open()) mine = Save(c, s.Id, thread, false, answer, null);   // before posting: the webhook may bring it back first
@@ -218,13 +261,14 @@ namespace RiwaqChat
                 }
                 catch (MetaException ex) { noRight = NoRight(ex); failed = ex.Message; }
 
-                bool dm = link.Comments == WithMessage && posted != null;
-                if (posted == null && noRight) dm = true;   // can't comment as the Page: the answer goes privately instead
-                string dmFailed = null;
+                bool dm = link.Comments == WithMessage && posted != null && inPrivate == null;   // the price in private took the hello's place
+                if (posted == null && noRight && inPrivate == null) dm = true;   // can't comment as the Page: the answer goes privately instead
+                string dmFailed = privWhy == PageCantGet ? null : privWhy;
                 if (dm)
                 {
                     // the hello after a public answer: once per person; the answer itself (no right to comment): once per comment, Meta's own limit
                     dmFailed = posted != null ? await Private(s.Id, link, commentId, fromId, Hello(s), secret, true) : await Private(s.Id, link, commentId, fromId, answer, secret, false);
+                    if (dmFailed == PageCantGet) dmFailed = "اللي كتب الكومنت صفحة مش شخص، وفيسبوك مش بيسمح برسالة خاصة لصفحة.";
                 }
                 using (var c = Db.Open())
                 {
@@ -286,6 +330,7 @@ namespace RiwaqChat
             // answer that's nothing wrong with the link, so no warning on the admin's card (the user, 2026-12-05). When the
             // private message was the answer itself (no right to comment), it still says why it didn't go.
             catch (MetaException ex) when (ex.Code == 10903 && perPerson) { return null; }
+            catch (MetaException ex) when (ex.Code == 10903) { return PageCantGet; }
             catch (MetaException ex) { return ex.Message; }
         }
 
@@ -302,6 +347,11 @@ namespace RiwaqChat
                 .Append("- كل كومنت مكتوب قبله اسم صاحبه بين «»، وممكن تناديه باسمه الأول (ولو ده اسم صفحة نشاط، ناديه باسم النشاط) مكتوب عادي من غير «» حواليه، ومن غير اسمك في أول ردّك.\n")
                 .Append("- ماتطلبش ولا تكتب أي بيانات شخصية هنا (موبايل، عنوان، إيميل، تفاصيل أوردر أو حساب). لو محتاج حاجة زي دي أو الكلام محتاج تفاصيل كتير، قوله يبعت رسالة للصفحة على الماسنجر: ")
                 .Append(MetaApp.ChatUrl(link)).Append("\n")
+                .Append("- ممنوع نهائيًا تكتب في الكومنت أي سعر أو مبلغ (سعر منتج أو باقة، قبل أو بعد الخصم، شحن، عربون)، حتى لو السعر مكتوب في البوست أو في تعليماتك أو في كومنت قبل كده. ")
+                .Append("لو الكومنت بيسأل عن السعر (بكام، السعر، تفاصيل، الأسعار...) أو ردّك محتاج سعر، اكتب جزئين: الأول الرد العلني من غير أي رقم سعر (زي: رديت على حضرتك في الخاص. ولو تعليماتك فيها جملة محددة للرد على الكومنتات، اكتبها هي بالحرف)، وبعده سطر فيه ").Append(PrivateMark)
+                .Append(" لوحده، وبعده الرسالة الخاصة اللي هتتبعت لصاحب الكومنت لوحده على الماسنجر.\n")
+                .Append("- الرسالة الخاصة: سلّم عليه، وقول السعر بوضوح من الداتا اللي عندك للمنتج اللي في البوست أو اللي سأل عليه، ومعاه أهم التفاصيل، وبعدها سؤال واحد يكمّل بيه. قول السعر فيها على طول ماتأجلوش لسؤال، حتى لو تعليماتك بتقول تسأل الأول. لو مش واضح أنهي منتج، قول أسعار أقرب منتجات للبوست، ولو مفيش سعر عندك قول كده واسأله عايز أنهي منتج. ماتخترعش سعر.\n")
+                .Append("- لو هتقول في الكومنت إنك رديت في الخاص، لازم تكتب الرسالة الخاصة بعد ").Append(PrivateMark).Append(" في نفس الرد. من غير الجزء ده مفيش رسالة فيها الرد بتتبعت.\n")
                 .Append("- لو الكومنت مش محتاج رد (منشن لصحابه بس، إيموجي، شكر قصير من غير سؤال، كلام مالوش علاقة بالمتجر، سبام أو شتيمة)، اكتب كلمة ").Append(Skip).Append(" لوحدها ومن غير أي حاجة تانية.\n")
                 .Append("- لو الكومنت فيه اسم الصفحة نفسها (").Append(PageName(s, link)).Append(") أو منشن ليها، يبقى بيكلّمنا إحنا، مش بيعمل منشن لصحابه: رد عليه.\n")
                 .Append("- لو آخر رد مننا هنا كان سؤال (زي «بيع ولا إيجار؟») والكومنت ده بيجاوبه، حتى لو بكلمة واحدة، يبقى ده جواب: كمّل معاه على أساسه وماتكتبش ").Append(Skip).Append(".\n")
