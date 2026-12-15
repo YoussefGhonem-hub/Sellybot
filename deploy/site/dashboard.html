@@ -7466,7 +7466,7 @@
     var sv = waSvc(), el = $("waStrip"); if (!el) return;
     el.hidden = !waAlone() || !sv.price || sv.always || sv.on || sv.inPlan || !!sv.coming; if (el.hidden) return;
     el.innerHTML = '<span aria-hidden="true">📱</span><span class="grow"><b>خدمة الواتساب</b> اشتراك شهري لوحده بـ ' + fmt(sv.price) +
-      ' ج.م: المساعد يرد على زباينك على رقم واتساب متجرك. تفعّلها في أي وقت، مع باقة أو من غيرها.</span>' +
+      ' ج.م: المساعد يرد على زباينك على رقم واتساب متجرك. تفعّلها مع باقتك.</span>' +
       (sv.pending ? '' : '<button type="button" class="btn sm" id="waStripGo">📱 فعّلها</button>');
     if ($("waStripGo")) $("waStripGo").onclick = addWaService;
   }
@@ -7530,14 +7530,16 @@
       b.textContent = !waAlone() ? "💎 اشترك في باقة" : (on || ended) && !sv.free && !sv.freeEnded ? "🔁 جدّد باقة الواتساب" : "📱 فعّل خدمة الواتساب"; b.onclick = addWaService; ends.appendChild(b);
     } else if (sv.pending) { var p = document.createElement("div"); p.textContent = "⏳ طلبك بيتراجع"; ends.appendChild(p); }
   }
-  // from anywhere: the WhatsApp-only request (it doesn't need a plan)
+  // a plan running now (not the trial, not an ended one): WhatsApp numbers are only sold on top of it (the server refuses the rest, need_plan)
+  function planOn() { var p = me && me.plan || {}; return !!(p.name && !p.expired) || !!waSvc().always; }
+  // from anywhere: the WhatsApp-only request
   function addWaService() { openWaService(); }
   // opts.add: more numbers on the running service (paid only for the days left until its renewal); opts.count: how many
   async function openWaService(opts) {
     opts = opts || {};
-    if (!opts.add && !waAlone()) {
+    if (!planOn() || (!opts.add && !waAlone())) {
       if (current !== "plan") go("plan");
-      toast("📱 الواتساب جوه كل الباقات. اشترك في باقة وبيشتغل معاها.");
+      toast((me && me.plan || {}).expired ? "📱 باقتك خلصت. جدّدها الأول، وبعدها ضيف أرقام واتساب." : opts.add ? "📱 اشترك في باقة الأول: رقم الواتساب الأول جواها، وبعدها تقدر تضيف أرقام زيادة." : "📱 الواتساب جوه كل الباقات. اشترك في باقة وبيشتغل معاها.");
       setTimeout(function () { planShow("all"); var g = $("plGrid"); if (g) g.scrollIntoView({ behavior: "smooth", block: "start" }); }, 350);
       return;
     }
@@ -11765,7 +11767,7 @@
     // the free trial doesn't include WhatsApp: even while trying Sellybot it takes its own paid subscription, asked for and approved like any request
     var onTrial = !!(me && me.usage && me.usage.trial && !me.usage.trialEnded);   // still in the free month, not after it ended with no plan
     var note = A ? (onTrial ? "الواتساب مش ضمن التجربة المجانية: حتى وانت بتجرّب، ليه اشتراك لوحده. بتبعت طلب، والإدارة بتفعّله بعد ما تتأكد من الدفع. " : "") +
-      "اشتراك شهري لوحده، تفعّله في أي وقت مع باقة أو من غيرها، وتجديده مش مرتبط بتجديد الباقة. رسايل الواتساب غير محدودة، وردود المساعد بتتحسب من رصيدك زي الموقع."
+      "اشتراك شهري بيتضاف على باقتك، وتجديده مش مرتبط بتجديد الباقة. رسايل الواتساب غير محدودة، وردود المساعد بتتحسب من رصيدك زي الموقع."
              : up.renew ? "باقة " + esc(up.name) + " فيها " + F.what + "، والمدة الجديدة بتكمّل من آخر يوم في اشتراكك."
              : up.current ? "باقتك دلوقتي: " + esc(up.current) + " ← الترقية بتفتح " + F.what + " على طول، من غير عقود."
              : "من غير عقود، وتقدر توقف وقت ما تحب.";
@@ -12125,6 +12127,11 @@
     else if (wl.canAdd) {
       t.textContent = "اشتراكك شامل " + fmt(wl.allowed) + " رقم، ومربوط منهم " + fmt(lines.length) + ". ضيف الرقم وامسح الـ QR بتاعه من موبايل الموظف.";
       addBtn.textContent = $("wlAddForm").hidden ? "➕ ضيف رقم واتساب" : "إلغاء";
+    } else if (!planOn()) {
+      t.textContent = (me && me.plan || {}).expired ? "باقتك خلصت. جدّدها الأول، وبعدها تقدر تضيف أرقام زيادة لموظفينك."
+        : "الأرقام الزيادة بتتضاف على باقة شغالة. اشترك في باقة الأول: رقم الواتساب الأول جواها، وبعدها كل رقم زيادة بـ " + fmt(wl.addUnit) + " ج.م في الشهر.";
+      addBtn.textContent = "💎 شوف الباقات";
+      $("wlAddForm").hidden = true;
     } else {
       var unit = wl.addUnit, n = (wl.paid || 1) + 1;
       t.textContent = wl.addNow

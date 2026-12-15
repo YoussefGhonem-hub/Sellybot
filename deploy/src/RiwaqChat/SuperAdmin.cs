@@ -2406,8 +2406,16 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             Billing.OldInfo old = null;                  // «السعر القديم»: what this plan request gets at the store's old price (kept for the admin)
             if (waOnly)
             {
-                // the WhatsApp service alone, at any time: a new month, or the next one while it still runs (its own monthly cycle).
-                // The request keeps the store's current plan for reference (0 = no plan).
+                // WhatsApp on its own (more numbers) goes on top of a running plan only (the user, 2026-12-15: «ماينفعش حد يعمل طلب وهو الباقة
+                // بتاعته مش معمولة»): WhatsApp is inside every plan, and with no plan the account locks after the trial whatever was paid here.
+                if (!s.IsAdmin && !Billing.Running(s))
+                {
+                    Web.Error(res, 400, "need_plan", s.PlanId.HasValue
+                        ? "باقتك خلصت. جدّدها الأول من «باقتي»، وبعدها تقدر تضيف أرقام واتساب."
+                        : "اشترك في باقة الأول من «باقتي». رقم الواتساب الأول جوه كل الباقات، وبعد ما باقتك تتفعّل تقدر تضيف أرقام زيادة.");
+                    return;
+                }
+                // The request keeps the store's current plan for reference (0 = the admin's own store, with no plan).
                 p = s.PlanId.HasValue ? (Billing.Plan(c, s.PlanId.Value) ?? new PlanInfo { Id = s.PlanId.Value, Name = s.PlanName ?? "" }) : new PlanInfo { Id = 0, Name = "" };
                 kind = "wa"; months = 1;
                 q = new Billing.Quote { Months = 1 };   // the service's price is added below

@@ -406,7 +406,9 @@
     var wa = me.waService || {}, price = (pub.waAddon && pub.waAddon.price) || 300;
     if (wa.always) { await h.say("الواتساب شغال عندك على طول ✅ مش محتاج اشتراك."); return { done: true }; }
     // since 2026-12-01 WhatsApp is inside every plan, with nothing to buy on its own: no plan running = the plan's form
-    if (wa.alone === false && !wa.inPlan) {
+    // and no plan running = the plan first, whatever is sold on its own (the server answers need_plan)
+    var pl = me.plan || {};
+    if (!wa.inPlan && (wa.alone === false || !pl.name || pl.expired)) {
       await h.say("📱 الواتساب بقى **جوه كل الباقات**، من غير اشتراك لوحده. اشترك في أي باقة، والمساعد يرد على زباينك على رقم واتساب متجرك." +
         (wa.paidOn ? " واشتراك الواتساب اللي دفعته قبل كده شغال لحد يوم " + dateAr(wa.paidUntil || wa.until) + "." : ""));
       if (stop()) return { cancelled: true, silent: true };
@@ -432,7 +434,7 @@
       var pB = await h.choose(opts);
       if (pB.v === "no") { await h.say("تمام 👍 هنفكّرك قبل ميعاد التجديد."); return { done: true }; }
       mode = pB.v;
-    } else await h.say("📲 خدمة الواتساب: المساعد يرد على زباينك على **رقم واتساب متجرك** 24 ساعة، بـ " + fmt(price) + " ج.م في الشهر (مع أي باقة أو من غيرها)." + (wa.until ? " آخر اشتراك خلص يوم " + dateAr(wa.until) + "." : ""));
+    } else await h.say("📲 خدمة الواتساب: المساعد يرد على زباينك على **رقم واتساب متجرك** 24 ساعة، بـ " + fmt(price) + " ج.م في الشهر مع باقتك." + (wa.until ? " آخر اشتراك خلص يوم " + dateAr(wa.until) + "." : ""));
     if (stop()) return { cancelled: true, silent: true };
     var n = mode === "renew" ? have : 1;
     if (mode !== "renew") {

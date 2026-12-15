@@ -7,6 +7,7 @@
 // Every POST answers with the whole state (a note when there's one).
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/me.dart';
 import '../../core/sales.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
@@ -222,6 +223,11 @@ class _MWaLinesScreenState extends State<MWaLinesScreen> {
       button = adding ? null : OutlinedButton(onPressed: () => setState(() => adding = true), child: const Text('➕ ضيف رقم واتساب'));
     } else if (noSales) {   // the phone: no price and no way to pay (../../core/sales.dart)
       t = 'اشتراكك شامل ${fmt(wl.i('allowed'))} رقم، ومربوط منهم ${fmt(lines.length)}.';
+    } else if (!Me.I.value.m('waService').b('always') && (Me.I.value.m('plan').s('name').isEmpty || Me.I.value.m('plan').b('expired'))) {   // numbers go on top of a running plan only
+      t = Me.I.value.m('plan').b('expired')
+          ? 'باقتك خلصت. جدّدها الأول، وبعدها تقدر تضيف أرقام زيادة لموظفينك.'
+          : 'الأرقام الزيادة بتتضاف على باقة شغالة. اشترك في باقة الأول: رقم الواتساب الأول جواها، وبعدها كل رقم زيادة بـ ${fmt(unit)} ج.م في الشهر.';
+      button = OutlinedButton(onPressed: () => goTo(context, '/m/plan?kind=plans'), child: const Text('💎 شوف الباقات'));
     } else {
       t = wl.n('addNow') > 0
           ? 'كل رقم زيادة بـ ${fmt(unit)} ج.م في الشهر، ولما يبقى عندك أكتر من رقم كل أرقامك بـ ${fmt(wl.n('multi'))} بدل ${fmt(wl.n('price'))}. خدمة الواتساب بتتجدد بعد ${fmt(wl.i('addDays'))} يوم، فهتدفع دلوقتي ${fmt(wl.n('addNow'))} ج.م بس عن الأيام دي (${fmt(unit)} × ${fmt(wl.i('addDays'))} ÷ ${fmt(30)})، ومن التجديد الجاي: ${fmt(n)} رقم × ${fmt(unit)} = ${fmt(n * unit)} ج.م في الشهر.'

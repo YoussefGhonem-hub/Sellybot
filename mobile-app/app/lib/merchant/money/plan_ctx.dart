@@ -14,6 +14,9 @@ class PlanCtx {
 
   Json get plan => me.m('plan');
   bool get hasPlan => plan.s('name').isNotEmpty;
+
+  /// a plan running now (not the trial, not an ended one): WhatsApp numbers are only sold on top of it (the server refuses the rest, need_plan)
+  bool get planOn => (hasPlan && !plan.b('expired')) || waSvc().b('always');
   Json get usage => me.m('usage');
   List<Json> get plans => pd.ls('plans');
   Json get units => pd.m('units');

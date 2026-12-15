@@ -179,6 +179,11 @@ class _PlanScreenState extends State<PlanScreen> {
 
   void _openWa(PlanCtx c, {bool add = false, int count = 0, Json? again}) {
     if (_hasPending(c)) return;
+    if (!c.planOn) {
+      toast(context, c.plan.b('expired') ? 'باقتك خلصت. جدّدها الأول، وبعدها ضيف أرقام واتساب.' : 'الواتساب جوه كل الباقات. اشترك في باقة الأول وبيشتغل معاها.');
+      _showPlans();
+      return;
+    }
     _push(RequestScreen(c: c, kind: 'wa', waAdd: add, waCount: count, again: again));
   }
 
@@ -902,12 +907,12 @@ class _PlanScreenState extends State<PlanScreen> {
   List<Widget> _plans(BuildContext context, PlanCtx c) {
     final s = Sb.of(context), sv = c.waSvc();
     final size = const {'small': 'صغيرة', 'medium': 'متوسطة', 'large': 'كبيرة'}[c.dataSize()];
-    final stripShown = sv.n('price') > 0 && !sv.b('always') && !sv.b('on') && !sv.b('inPlan') && sv.s('coming').isEmpty;
+    final stripShown = c.planOn && sv['alone'] != false && sv.n('price') > 0 && !sv.b('always') && !sv.b('on') && !sv.b('inPlan') && sv.s('coming').isEmpty;
     return [
       Text('الباقات المتاحة · عدد الرسايل لداتا متجرك ($size)، وكل رد بيتحسب رسالة واحدة', style: TextStyle(color: s.muted, fontSize: 13)),
       const SizedBox(height: 10),
       if (stripShown) ...[
-        Note('خدمة الواتساب اشتراك شهري لوحده بـ ${egp(sv.n('price'))}: المساعد يرد على زباينك على رقم واتساب متجرك. تفعّلها في أي وقت، مع باقة أو من غيرها.',
+        Note('خدمة الواتساب اشتراك شهري لوحده بـ ${egp(sv.n('price'))}: المساعد يرد على زباينك على رقم واتساب متجرك. تفعّلها مع باقتك.',
             icon: '📱', color: const Color(0xFF1FAE55), action: sv.b('pending') ? null : TextButton(onPressed: () => _openWa(c), child: const Text('📱 فعّلها'))),
         const SizedBox(height: 10),
       ],
