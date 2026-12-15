@@ -198,6 +198,49 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
     }
   }
 
+  /// «🛍️ متجري ببلاش» (admin.html data-shopfree, SuperAdmin.ShopFree, 2026-12-15): free days for «متجري» alone; 0 ends them now.
+  bool _shopTell = true;
+
+  Future<void> _shopFree(Json s, int n) async {
+    final d = n == 1 ? 'يوم' : n == 2 ? 'يومين' : '${fmt(n)} أيام';
+    final tell = n > 0 && _shopTell;
+    final ok = n == 0
+        ? await confirm(context,
+            title: 'توقف «متجري» ببلاش؟',
+            body: 'المتجر هيتقفل قدام الزباين من دلوقتي لحد ما التاجر يدفع الإيجار أو تزوّده أيام تاني. منتجاته وأوردراته محفوظة، والمساعد مابيتأثرش بتجربته.',
+            ok: 'وقّفها',
+            danger: true)
+        : await confirm(context,
+            title: 'تزوّد «متجري» عند «${s.s('name')}» $d؟',
+            body: 'للمتجر بس: تجربة المساعد والواتساب مابيتغيروش. ${tell ? 'وهيوصله رسالة على الواتساب من رقم Sellybot.' : 'من غير رسالة على الواتساب.'}',
+            ok: 'زوّد $d');
+    if (!ok || !mounted) return;
+    try {
+      final r = await Api.I.sa('shop-free', body: {'storeId': s.i('id'), 'days': n, 'tell': tell});
+      if (!mounted) return;
+      final msg = n == 0 ? '«متجري» ببلاش وقف، والمتجر اتقفل على الزباين' : '«متجري» اتزوّد $d، لحد ${date(r.s('ends'))}';
+      if (n > 0 && !r.b('open')) {
+        toast(context, '$msg، بس المتجر لسه مقفول قدام الزباين (الحساب واقف، أو المتجر مقفول من الإدارة أو مستني مراجعة)', error: true);
+      } else if (tell && !r.b('told')) {
+        toast(context, '$msg، بس رسالة الواتساب ماتبعتتش: ${r.s('waWhy')}', error: true);
+      } else {
+        toast(context, '$msg${r.b('told') ? ' ✓ واتبعتله على الواتساب' : ''}');
+      }
+      await reload();
+    } catch (e) {
+      if (mounted) toast(context, '${n == 0 ? 'ماوقفتش' : 'الأيام ماتزوّدتش'}: ${errText(e)}', error: true);
+    }
+  }
+
+  /// «متجري»'s free days, in words (admin.html shopFreeText)
+  String _shopFreeText(Json f) {
+    if (f.b('paid')) return 'مش محتاجها: «متجري» شغال باشتراك لحد ${date(f.s('until'))}';
+    if (!f.b('used')) return 'لسه مابدأتش: ${f.i('days') == 2 ? 'يومين' : '${fmt(f.i('days'))} أيام'} من أول ما توافق على المتجر';
+    final end = parseIso(f.s('free'));
+    final h = end == null ? 0 : (end.difference(DateTime.now()).inMinutes / 60).ceil();
+    return h > 0 ? 'شغالة لحد ${date(f.s('free'))} (فاضل ${h > 48 ? '${fmt((h / 24).ceil())} يوم' : '${fmt(h)} ساعة'})' : 'خلصت يوم ${date(f.s('free'))}، والمتجر مقفول';
+  }
+
   Future<void> _nextCancel(Json s, Json next) async {
     final ok = await confirm(context,
         title: 'إلغاء النزول لباقة ${next.s('name')}؟',
@@ -364,6 +407,7 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
 
     // «⏳ زوّد التجربة»: a trial that started, on a merchant's main store (a second store has no trial of its own)
     final canMore = s.b('trial') && !notStarted && s.i('parentId') == 0;
+    final shopFree = s.mOrNull('shopFree');
 
     return [
       if (hasPlan(s))
@@ -403,6 +447,28 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
         ]),
       // the WhatsApp service renews on its own monthly date (requests from «الطلبات»)
       CalcBox([InfoRow('📱 خدمة الواتساب', value: wa, bold: true)]),
+      // «متجري»'s own free days, apart from the assistant's trial above
+      if (shopFree != null)
+        CalcBox([
+          InfoRow('🛍️ «متجري» ببلاش', value: _shopFreeText(shopFree), bold: true),
+          if (shopFree.b('used') && !shopFree.b('paid')) ...[
+            const SizedBox(height: 6),
+            Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              const Text('زوّد أيام المتجر:', style: TextStyle(fontWeight: FontWeight.w600)),
+              SmallBusy('+ يوم', key: const ValueKey('shopfree-1'), onPressed: () => _shopFree(s, 1)),
+              SmallBusy('+ يومين', key: const ValueKey('shopfree-2'), onPressed: () => _shopFree(s, 2)),
+              SmallBusy('+ أسبوع', key: const ValueKey('shopfree-7'), onPressed: () => _shopFree(s, 7)),
+              if (shopFree.b('on')) SmallBusy('وقّفها', key: const ValueKey('shopfree-0'), onPressed: () => _shopFree(s, 0)),
+            ]),
+            InkWell(
+              onTap: () => setState(() => _shopTell = !_shopTell),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Checkbox(value: _shopTell, onChanged: (v) => setState(() => _shopTell = v ?? true)),
+                const Flexible(child: Text('ابعتله على الواتساب إن أيام المتجر اتزوّدت')),
+              ]),
+            ),
+          ],
+        ]),
       if (active.isEmpty)
         const CardBox(child: EmptyState('اعمل باقة الأول من صفحة الباقات', icon: '💎'))
       else

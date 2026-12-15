@@ -1126,6 +1126,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                         case "subscription-cancel": if (!post) break; SubscriptionCancel(c, b, res); return;
                         case "next-cancel": if (!post) break; NextCancel(c, b, res); return;
                         case "wa-free": if (!post) break; WaFree(c, b, res); return;   // «🎁 أيام الواتساب ببلاش»: more days, or end them
+                        case "shop-free": if (!post) break; ShopFree(c, b, res); return;   // «🛍️ متجري ببلاش» in the store's box: more free days, or end them
                         case "trial-extend": if (!post) break; TrialExtend(c, b, res); return;   // «⏳ زوّد أيام التجربة» in the store's box
                         case "wa-trace":   // «🩺 مشاكل الواتساب» (WaTrace.cs): ?store=<slug> (default Sellybot's own) &problems=1 &q=<number>
                         {
@@ -1466,6 +1467,13 @@ FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month =
             // «متجري» once it was published (the user, 2026-12-15): its link (his own domain when that is live); open = customers can open it now
             var shop = Shops.ByStore(c, id);
             if (shop != null && shop.Status == "live") store["shopPage"] = new Dictionary<string, object> { { "url", shop.Url }, { "open", ShopDemo.Is(c, shop) || Shops.Open(c, fs, shop) } };
+            // «🛍️ متجري ببلاش» (ShopFree): paid = the rent or the plan covers it now, till until; used = the free days started once, ending free
+            if (shop != null && fs != null && !fs.IsAdmin)
+            {
+                var rentTo = Shops.Until(c, fs, shop);
+                store["shopFree"] = new Dictionary<string, object> { { "paid", Shops.HasService(c, fs, shop) }, { "until", rentTo.HasValue ? rentTo.Value.ToString("o") : "" },
+                    { "used", shop.FreeUntil.HasValue }, { "free", shop.FreeUntil.HasValue ? shop.FreeUntil.Value.ToString("o") : "" }, { "on", Shops.InFree(shop) }, { "days", Shops.FreeDays } };
+            }
             // every request the store sent (any status), for its history timeline next to the payments
             var storeReqs = new List<Dictionary<string, object>>();
             using (var cmd = Db.Cmd(c, "SELECT TOP 200 * FROM dbo.PlanRequests WHERE StoreId=@s ORDER BY CreatedAt DESC", "@s", id))
@@ -1679,6 +1687,35 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             }
             Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "was", was.ToString("o") }, { "ends", end.ToString("o") },
                 { "told", tell is bool && (bool)tell && waWhy == null }, { "waWhy", waWhy ?? "" } });
+        }
+
+        // «متجري»'s free days alone (the user, 2026-12-15): {storeId, days 1..60 (0 = end them now)[, tell]}. Only a store that was opened
+        // once and has no rent or plan running for it: before the first opening they haven't started, and while the rent runs they add nothing.
+        static void ShopFree(SqlConnection c, Dictionary<string, object> b, HttpResponse res)
+        {
+            var id = Web.Int(b, "storeId");
+            var s = id.HasValue ? Db.StoreById(c, id.Value) : null;
+            if (s == null) { Web.Error(res, 404, "not_found", "المتجر مش موجود."); return; }
+            var sh = Shops.Ready ? Shops.ByStore(c, s.Id) : null;
+            string why = sh == null ? "التاجر ده لسه ماعملش «متجري»." : s.IsAdmin ? "متجر الإدارة شغال دايمًا."
+                : Shops.HasService(c, s, sh) ? "«متجري» شغال عنده باشتراك لحد " + ShopRent.When(Shops.Until(c, s, sh).Value) + "، فمش محتاج أيام مجانية."
+                : !sh.FreeUntil.HasValue ? "متجره لسه ما اتفتحش: الأيام المجانية بتبدأ لوحدها لما توافق عليه." : null;
+            if (why != null) { Web.Error(res, 409, "no_free", why); return; }
+            int days = Web.Int(b, "days") ?? -1;
+            if (days < 0 || days > 60) { Web.Error(res, 400, "bad_days", "اكتب عدد أيام من 1 لـ 60، أو 0 عشان توقفها."); return; }
+            var end = ShopRent.FreeMore(c, s.Id, days);
+            bool open = Shops.Open(c, s, Shops.ByStore(c, s.Id));   // closed by the admin or a paused account: the days count, the store stays closed
+            object t; bool tell = days > 0 && open && b.TryGetValue("tell", out t) && t is bool && (bool)t; string waWhy = null;
+            if (tell)
+            {
+                string d = days == 1 ? "يوم" : days == 2 ? "يومين" : days <= 10 ? days + " أيام" : days + " يوم";
+                waWhy = MerchantReach.ToOwner(c, s, "أهلاً 👋 زوّدنالك الأيام المجانية لمتجرك «" + sh.Name + "» " + d + "، فهو مفتوح لزباينك ببلاش لحد " + ShopRent.When(end)
+                    + ".\n" + sh.Url + "\nبعدها محتاج إيجار «متجري» عشان يفضل مفتوح. لو محتاج مساعدة في أي حاجة، ابعتلنا هنا.", "sb-shopfree-more-" + s.Id + "-" + end.Ticks);
+                // told just now with the end less than about a day away: the «بكرة بتخلص» reminder (ShopRent.Run) would only repeat it
+                if (waWhy == null && end < DateTime.UtcNow.AddHours(26))
+                    using (var cmd = Db.Cmd(c, "UPDATE dbo.Shops SET RemindAt=SYSUTCDATETIME() WHERE StoreId=@s", "@s", s.Id)) cmd.ExecuteNonQuery();
+            }
+            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "ends", end.ToString("o") }, { "open", open }, { "told", tell && waWhy == null }, { "waWhy", waWhy ?? "" } });
         }
 
         // the free WhatsApp days of one store: {storeId, days}: days more (1..60), or 0 = end them now

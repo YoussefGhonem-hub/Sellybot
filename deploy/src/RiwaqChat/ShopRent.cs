@@ -107,6 +107,21 @@ namespace RiwaqChat
             return end;
         }
 
+        // «🛍️ متجري ببلاش» in the admin's store box (the user, 2026-12-15): the free days themselves (Shops.FreeUntil), apart from the
+        // assistant's trial and from the rent. days more, after the ones still running or from now when they ended; 0 = they end now.
+        // The marks are cleared so the owner hears about the new end. Returns the new end.
+        public static DateTime FreeMore(SqlConnection c, int storeId, int days)
+        {
+            using (var cmd = Db.Cmd(c, @"UPDATE dbo.Shops SET RemindAt=NULL, LapseAt=CASE WHEN @d = 0 THEN SYSUTCDATETIME() ELSE NULL END, WipeWarnAt=NULL,
+                    FreeUntil=CASE WHEN @d = 0 THEN SYSUTCDATETIME() ELSE DATEADD(DAY, @d, CASE WHEN FreeUntil > SYSUTCDATETIME() THEN FreeUntil ELSE SYSUTCDATETIME() END) END
+                OUTPUT INSERTED.FreeUntil WHERE StoreId=@s", "@d", days, "@s", storeId))
+            {
+                var end = DateTime.SpecifyKind((DateTime)cmd.ExecuteScalar(), DateTimeKind.Utc);
+                Shops.Bump(c, storeId);
+                return end;
+            }
+        }
+
         // ---------- every few minutes (Jobs.cs, lane "due") ----------
         public static async Task Run(SqlConnection c, CancellationToken ct)
         {
