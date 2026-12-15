@@ -489,6 +489,8 @@
     width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--wa);color:#fff;text-decoration:none;-webkit-tap-highlight-color:transparent;
     box-shadow:0 10px 24px -6px rgba(37,211,102,.65);animation:waIn .55s cubic-bezier(.34,1.56,.64,1) .4s backwards;transition:transform .25s cubic-bezier(.34,1.56,.64,1),opacity .2s}
   .wa-fab.off{opacity:0;pointer-events:none;transform:scale(.6)}
+  .wa-fab.edge{width:42px;height:42px;transition:transform .25s cubic-bezier(.34,1.56,.64,1),opacity .2s,bottom .2s}
+  .wa-fab.edge svg{width:24px;height:24px}
   .wa-fab::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--wa);z-index:-1;animation:waRing 2.4s ease-out 1.2s infinite}
   .wa-fab svg{width:30px;height:30px;animation:waNudge 6s ease-in-out 3s infinite}
   .wa-fab:active{transform:scale(.92)}
@@ -496,7 +498,7 @@
   @keyframes waIn{from{transform:scale(0) rotate(-40deg);opacity:0}}
   @keyframes waRing{from{transform:scale(1);opacity:.5}to{transform:scale(1.75);opacity:0}}
   @keyframes waNudge{0%,84%,100%{transform:none}87%{transform:rotate(-16deg) scale(1.12)}90%{transform:rotate(14deg) scale(1.12)}93%{transform:rotate(-8deg)}96%{transform:rotate(4deg)}}
-  @media (max-width:480px){.wa-fab{right:calc(max(20px,env(safe-area-inset-right)) + 5px);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 72px);width:50px;height:50px}.wa-fab svg{width:28px;height:28px}}
+  @media (max-width:480px){.wa-fab{right:calc(max(20px,env(safe-area-inset-right)) + 5px);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 72px);width:50px;height:50px}.wa-fab svg{width:28px;height:28px}.wa-fab.edge{width:42px;height:42px}.wa-fab.edge svg{width:24px;height:24px}}
   @media (prefers-reduced-motion:reduce){.wa-fab,.wa-fab::before,.wa-fab svg{animation:none}}
   /* «عرض الشهرين» strip (offer.js): its place is kept from the first paint, and the filled strip has exactly that height, so nothing
      under it moves (PageSpeed, 11 Dec: it came 0.6–1.8 s after the paint and pushed the whole page 76px down, 0.085 of layout shift).
@@ -659,6 +661,7 @@
         <p class="lead lead-2">عندك Shopify أو EasyOrders أو WooCommerce؟ بيتربط بيهم. معاك صفحة فيسبوك بس؟ ينفع برضه.</p>
         <div class="cta-row">
           <a class="btn primary magnet" href="dashboard.html?signup=1"><span>ابدأ تجربتك المجانية</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
+          <a class="btn wa" id="heroWa" data-wa href="https://wa.me/201041775955?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%20%F0%9F%91%8B%20%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AA%D8%B1%20%D8%B9%D9%86%20Sellybot" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.3-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.4 9.8 10.1 5.2 16 5.2s10.6 4.6 10.6 10.4S21.9 26.1 16 26.1zm5.8-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.6.1-.2.1-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>كلّمنا على واتساب</a>
           <button class="btn ghost try" type="button" data-chat="">جرّب المساعد دلوقتي 💬</button>
         </div>
         <ul class="trust"><li>7 أيام مجانًا، منهم يومين واتساب</li><li>من غير كارت</li><li>حسابك جاهز في دقيقة</li><li id="rateChip" hidden></li></ul>
@@ -1278,8 +1281,8 @@
     if (d && d.count >= 3 && d.avg) { var c = $("rateChip"); c.textContent = "⭐ " + (Math.round(d.avg * 10) / 10) + " من 5 من " + fmt(d.count) + " تاجر"; c.hidden = false; }
   }).catch(function () {});
 
-  // ---------- a phone: the chat button covered the prices, so it steps aside while the plans are on screen ----------
-  onScreen($("plans"), function (on) { var c = window.storeChats && window.storeChats.sellybot; if (c && c.away) c.away(on && innerWidth < 900); }, .15);
+  // ---------- a phone: the chat button covered the prices and the first screen's buttons, so it steps aside there (sbWaFollow keeps WhatsApp in sight) ----------
+  onScreen($("plans"), function (on) { window.sbPlansOn = on; if (window.sbWaPut) sbWaPut(); });
 
   // ---------- the ads (pixel.js): a tap on a WhatsApp link is a «Contact» ----------
   document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("a[data-wa]"); if (a && window.sbTrack) window.sbTrack("Contact", { content_name: "whatsapp" }); });
@@ -1312,22 +1315,45 @@ window.sbChat = (function () {
   }
   return { load: load, then: function (ok, no) { if (st === 2 && window.storeChat) return ok(); if (st === 3) return no(); queue.push([ok, no]); load(); } };
 })();
-// WhatsApp above the bubble, wherever the visitor dragged it (under it when the bubble is near the top); it hides while the chat is open
-// or the bubble steps aside (the plans on a phone). Before the chat comes, the CSS spot above the bubble's own corner.
+// WhatsApp above the bubble, wherever the visitor dragged it (under it when the bubble is near the top); it hides while the chat is open.
+// On a phone the bubble steps aside over the plans and whenever it would sit on the first screen's buttons. WhatsApp stays over the plans (the ads
+// person, 2026-12-15): smaller, at the screen's edge, and it moves up when one of the plans' buttons is under it. It hides only while the first
+// screen's own «كلّمنا على واتساب» is in sight. Before the chat comes, the CSS spot above the bubble's own corner.
 window.sbWaFollow = function () {
-  var a = document.getElementById("waFab"), L = null, t = 0;
-  try { L = window.SellybotChat.host.shadowRoot.querySelector(".launcher"); } catch (e) {}
+  var a = document.getElementById("waFab"), hero = document.getElementById("heroWa"), C = window.SellybotChat, L = null, t = 0, raf = 0, was = null;
+  try { L = C.host.shadowRoot.querySelector(".launcher"); } catch (e) {}
   if (!a || !L) return;
+  function over(r, b, pad) { return b.width && r.left < b.right && r.right > b.left && r.top < b.bottom + pad && r.bottom > b.top - pad; }
+  function rects(q) { return [].map.call(document.querySelectorAll(q), function (x) { return x.getBoundingClientRect(); }); }
   function put() {
-    var off = L.classList.contains("hide") || L.classList.contains("away") || !L.offsetWidth;
-    a.classList.toggle("off", off); if (off) return;
-    var r = L.getBoundingClientRect(), w = a.offsetWidth, high = r.top < w + 24;
-    a.style.left = Math.round(r.left + (r.width - w) / 2) + "px"; a.style.right = "auto";
+    var phone = innerWidth < 900, plans = phone && window.sbPlansOn, w = L.offsetWidth, hide = L.classList.contains("hide") || !w;
+    // the bubble's own place, even while it is shrunk to nothing (scaled around its middle)
+    var r0 = L.getBoundingClientRect(), x = r0.left + r0.width / 2, y = r0.top + r0.height / 2, h = L.offsetHeight, r = { left: x - w / 2, right: x + w / 2, top: y - h / 2, bottom: y + h / 2 };
+    var onHero = phone && rects(".cta-row .btn").some(function (b) { return over(r, b, 4); }), away = !!(plans || onHero);
+    if (away !== was && window.storeChat && storeChat.away) { was = away; storeChat.away(away); }
+    var hr = hero && hero.getBoundingClientRect(), heroOn = phone && hr && hr.bottom > 0 && hr.top < innerHeight;
+    a.classList.toggle("off", hide || !!heroOn); a.classList.toggle("edge", !!plans);
+    if (hide || heroOn) return;
+    var s = a.offsetWidth, left = x < innerWidth / 2;
+    if (plans) {
+      var X = left ? 4 : innerWidth - s - 4, top = innerHeight - s - 22, bs = rects("#plans .btn"), box;
+      for (var i = 0; i < 6; i++) {
+        box = { left: X, right: X + s, top: top, bottom: top + s };
+        var hit = bs.filter(function (b) { return over(box, b, 8); })[0]; if (!hit) break;
+        top = hit.top - s - 9;
+      }
+      a.style.left = X + "px"; a.style.right = "auto"; a.style.top = "auto"; a.style.bottom = Math.round(innerHeight - top - s) + "px";
+      return;
+    }
+    var high = r.top < s + 24;
+    a.style.left = Math.round(x - s / 2) + "px"; a.style.right = "auto";
     if (high) { a.style.top = Math.round(r.bottom + 10) + "px"; a.style.bottom = "auto"; } else { a.style.bottom = Math.round(innerHeight - r.top + 10) + "px"; a.style.top = "auto"; }
   }
   function soon() { clearTimeout(t); t = setTimeout(put, 120); setTimeout(put, 500); }   // a drag ends with a .4 s slide to the side
   try { new MutationObserver(soon).observe(L, { attributes: true, attributeFilter: ["class", "style"] }); } catch (e) {}
-  addEventListener("resize", soon); setTimeout(put, 900);
+  window.sbWaPut = put;
+  addEventListener("scroll", function () { if (innerWidth < 900 && !raf) raf = requestAnimationFrame(function () { raf = 0; put(); }); }, { passive: true });
+  addEventListener("resize", soon); put(); setTimeout(put, 900);
 };
 if (document.readyState === "complete") setTimeout(sbChat.load, 2500); else addEventListener("load", function () { setTimeout(sbChat.load, 2500); });
 </script>

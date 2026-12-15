@@ -133,6 +133,14 @@ class _SignupScreenState extends State<SignupScreen> {
                   const SizedBox(height: 18),
                   BusyButton('إنشاء الحساب ←', expand: true, onPressed: go),
                   const SizedBox(height: 10),
+                  // like the web's sign-up page (2026-12-15): Sellybot's WhatsApp makes the account with whoever can't manage the form
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.chat_outlined, color: Color(0xFF1DA851)),
+                    style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFF25D366)), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12)),
+                    onPressed: () => openWhatsApp(context, '201041775955', 'أهلاً 👋 عايز أعمل حساب على Sellybot ومحتاج مساعدة'),
+                    label: const Text('مش عارف تسجّل؟ كلّمنا على واتساب ونعملك الحساب', textAlign: TextAlign.center),
+                  ),
+                  const SizedBox(height: 10),
                   Text('🔒 اتصال آمن، والباسورد بيتخزن متشفّر', textAlign: TextAlign.center, style: TextStyle(color: s.muted, fontSize: 12.5)),
                   const SizedBox(height: 8),
                   TextButton(onPressed: () => context.go('/login'), child: const Text('عندك حساب؟ ادخل ←')),

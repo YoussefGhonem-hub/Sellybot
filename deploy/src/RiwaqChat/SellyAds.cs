@@ -16,7 +16,9 @@
 // row of Kind 'plan' with money paid; renewals, upgrades, extra messages and a plan the admin gives for free don't count), value = what was
 // paid, event_time = when it was recorded. Same lane and same kept data as StartTrial; only payments of the last 7 days (Meta's limit).
 // The marketer's Subscribe brief (2026-12-01): content_name = the plan's name, event_source_url = «باقتي» (dashboard.html#plan), Meta's answer
-// (events_received) written on the admin card. From the server only (2026-12-15): the page sends no copy, so it can't be counted twice.
+// (events_received) written on the admin card, and the browser's copy too, the same way as StartTrial's: the dashboard gets
+// {sub: {eid "sb-sub-<id>", value, currency, name}} from auth.ashx?action=ads once the payment is recorded (keeps asking every 2 minutes while
+// a plan request waits for the admin), sends it through pixel.js and says so (ads-sent&what=sub, Stores.AdSubPxAt).
 // LinkChannel and FirstBotReply (the ads person, 2026-12-07: «التتبع بيحسب اللي اختار الباقة المجانية بس، فالإعلانات بتتعلم تجيب ناس بتسجل
 // مش ناس بتستخدم البوت»): two custom events, once per account each, from the server (Activations, the same lane) and then from the page
 // (PageAct, the same ids sb-link-<id> / sb-reply-<id>): the first channel linked (WhatsApp, Messenger, Instagram, Telegram), and the first
@@ -343,15 +345,35 @@ IF COL_LENGTH('dbo.Stores', 'AdAnsAt') IS NULL ALTER TABLE dbo.Stores ADD AdAnsA
             }
         }
 
-        // The owner's own visit to the dashboard fills in the _fbp/_fbc the sign-up didn't have (they go with the paid Subscribe later). Not from an
-        // admin's browser, and only a web sign-up.
-        public static void Visit(HttpContext ctx, SqlConnection c, StoreInfo s)
+        // ---------- the page's copy of Subscribe (added to PageTrial's answer): {sub: {eid, value, currency, content_name}} = send it now,
+        // {subWait} = a plan request waits for the admin (ask again in 2 minutes). Same rules as StartTrial's: not from an admin's
+        // browser, a web sign-up, the payment within 7 days, not later than 47 hours after the server's copy, once (AdSubPxAt).
+        // The owner's own visit also fills in the _fbp/_fbc the sign-up didn't have.
+        public static void PageSub(HttpContext ctx, SqlConnection c, StoreInfo s, Dictionary<string, object> page)
         {
             if (s == null || AdminAuth.Current(ctx).HasValue) return;
-            string fbp, fbc;
-            using (var cmd = Db.Cmd(c, "SELECT AdFbp, AdFbc FROM dbo.Stores WHERE Id=@s AND AdIp IS NOT NULL AND IsAdmin=0", "@s", s.Id))
-            using (var r = cmd.ExecuteReader()) { if (!r.Read()) return; fbp = r[0] as string; fbc = r[1] as string; }
+            string ip, fbp, fbc, plan = null; bool admin, pending, pxSent; DateTime? subAt, paidAt = null; decimal paid = 0;
+            using (var cmd = Db.Cmd(c, @"SELECT s.AdIp, s.IsAdmin, s.AdSubAt, s.AdSubPxAt, s.AdFbp, s.AdFbc, f.PaidEgp, f.PlanName, f.CreatedAt,
+    CASE WHEN EXISTS (SELECT 1 FROM dbo.PlanRequests q WHERE q.StoreId=s.Id AND q.Status='pending' AND q.Kind='plan') THEN 1 ELSE 0 END
+  FROM dbo.Stores s OUTER APPLY " + FirstPaid + " WHERE s.Id=@s", "@s", s.Id))
+            using (var r = cmd.ExecuteReader())
+            {
+                if (!r.Read()) return;
+                ip = r[0] as string; admin = r[1] is bool && (bool)r[1]; subAt = r[2] as DateTime?; pxSent = !(r[3] is DBNull);
+                fbp = r[4] as string; fbc = r[5] as string; if (!(r[6] is DBNull)) { paid = (decimal)r[6]; plan = r[7] as string; paidAt = (DateTime)r[8]; }
+                pending = Convert.ToInt32(r[9]) == 1;
+            }
+            if (ip == null || admin) return;   // not a web sign-up (the phone app, WhatsApp): no ad click to match
             Cookies(ctx.Request, c, s.Id, fbp, fbc);
+            if (!paidAt.HasValue) { if (pending) page["subWait"] = true; return; }
+            var now = DateTime.UtcNow;
+            if (pxSent || paidAt.Value <= now.AddDays(-7) || (subAt.HasValue && subAt.Value < now.AddHours(-47))) return;
+            var sub = SubData(paid, plan); sub["eid"] = "sb-sub-" + s.Id;
+            page["sub"] = sub; page["xid"] = s.Id.ToString(); page["em"] = s.OwnerEmail ?? "";
+        }
+        public static void PageSubSent(SqlConnection c, int storeId)
+        {
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdSubPxAt=SYSUTCDATETIME() WHERE Id=@s AND AdSubPxAt IS NULL", "@s", storeId)) cmd.ExecuteNonQuery();
         }
         // ---------- LinkChannel + FirstBotReply: the account really started using the assistant (Activations, from Trials' lane) ----------
         const string ActUrl = "https://sellybot.online/dashboard.html";
