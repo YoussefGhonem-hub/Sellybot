@@ -56,6 +56,14 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Room on the disk
+        # 2026-12-15: "No space left on device" while Gradle downloads the NDK. Nothing here uses these (the JDK, node and the SDK stay).
+        working-directory: /
+        run: |
+          df -h / | tail -1
+          sudo rm -rf /opt/ghc /usr/local/.ghcup /usr/share/dotnet /usr/share/swift /usr/local/lib/android/sdk/ndk /opt/hostedtoolcache/CodeQL
+          df -h / | tail -1
+
       - name: Java 21
         run: |
           J="${JAVA_HOME_21_X64:-$JAVA_HOME_17_X64}"
