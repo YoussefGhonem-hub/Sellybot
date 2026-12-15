@@ -288,25 +288,24 @@
   @media (max-width:1000px){.mt-site{grid-template-columns:1fr}}
   .mt-agent-f{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:6px}
   .mt-agent-f>div{flex:1;min-width:200px}.mt-agent-f>div.wide{flex:2;min-width:240px}
-  /* «ضيفنا على صفحتك»: the asks as a table (one row per store, a column per channel) */
+  /* «ضيفنا على صفحتك»: the asks as cards (one per store, a block per channel) */
   .ask-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 10px}
   .ask-bar h4{margin:0;font-size:15px}
   .ask-bar .seg b{font-weight:700;margin-inline-start:4px;color:var(--brand)}
   .ask-bar input[type=search]{width:auto;flex:0 1 240px;min-width:170px;margin:0}
   /* a list's own search in its toolbar (10 a page from the server) */
   .toolbar input.tb-q{width:auto;flex:0 1 240px;min-width:170px;margin:0}
-  .ask-wrap{box-shadow:none}
-  /* fixed column widths (colgroup), everything in the middle of the row, everything starting on the right like its header;
-     each channel's cell = what the owner sent for it (their Page / their Instagram) on top, what we do with it under it */
-  .ask-tbl{min-width:860px;table-layout:fixed}
-  .ask-tbl col.c-store{width:18%}.ask-tbl col.c-ch{width:24%}.ask-tbl col.c-st{width:18%}.ask-tbl col.c-act{width:16%}
-  .ask-tbl th,.ask-tbl td{padding:14px;text-align:right}
-  .ask-tbl td{vertical-align:middle}
-  .ask-tbl tr:last-child td{border-bottom:0}
-  .ask-tbl tbody tr{transition:background .15s}
-  .ask-tbl tbody tr:hover{background:color-mix(in srgb,var(--soft) 60%,transparent)}
-  .ask-tbl td:first-child{box-shadow:inset -3px 0 0 var(--ask-c,transparent)}
-  .ask-tbl tr.ask-pending{--ask-c:#f0b04a}.ask-tbl tr.ask-problem{--ask-c:#9a8b7d}.ask-tbl tr.ask-done{--ask-c:#2e9d5b}.ask-tbl tr.ask-off{--ask-c:#c9bfb4}
+  /* one card per ask, side by side, 10 a page (the user, 2026-12-15): the store and its state on top, the note, a block per channel, the buttons at the foot */
+  .ask-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+  .ask-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px;border:1px solid var(--line);border-top:3px solid var(--ask-c,var(--line));border-radius:16px;background:var(--card)}
+  .ask-card.ask-pending{--ask-c:#f0b04a}.ask-card.ask-problem{--ask-c:#9a8b7d}.ask-card.ask-done{--ask-c:#2e9d5b}.ask-card.ask-off{--ask-c:#c9bfb4}
+  .ask-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .ask-top .ask-who{flex:1 1 auto}.ask-st{flex:none;text-align:end}
+  .ask-ch{min-width:0;padding:12px;border-radius:12px;background:var(--soft)}
+  .ask-chh{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+  .ask-chh .ask-h{flex:none;font-weight:600;font-size:13.5px}
+  .ask-ch>.ask-chh + *{margin-top:10px}
+  .ask-card > .ask-btns{margin-top:auto}
   .ask-h{display:inline-flex;align-items:center;gap:7px}
   .ask-ic{flex:none;width:18px;height:18px;border-radius:5px;display:inline-grid;place-items:center;overflow:hidden}
   .ask-ic svg{width:18px;height:18px;display:block}
@@ -318,8 +317,8 @@
   .ask-who>div{min-width:0}
   .ask-who b{display:block;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ask-who .hint{margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .ask-src{margin-bottom:9px}
-  .ask-src a{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:4px 10px 4px 5px;border-radius:999px;background:var(--soft);
+  .ask-src{min-width:0}
+  .ask-src a{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:4px 10px;border-radius:999px;background:var(--card);
     border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:12.5px}
   .ask-src a .u{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ask-src a .go{flex:none;color:var(--muted)}
@@ -340,10 +339,10 @@
   .ask-ch .hint:first-child{margin-top:0}
   .ask-none{color:var(--muted);font-size:13px}
   .ask-at{display:block;margin-top:6px;color:var(--muted);font-size:12.5px;white-space:nowrap}
-  .ask-note{margin-top:6px;font-size:12.5px;color:var(--muted);line-height:1.6}
+  .ask-note{overflow-wrap:anywhere;font-size:12.5px;color:var(--muted);line-height:1.6}
   .ask-btns{display:flex;flex-wrap:wrap;gap:6px}
   .ask-btns .btn{flex:1 1 auto;justify-content:center}
-  .ask-empty{text-align:center !important;padding:26px 14px !important;color:var(--muted)}
+  .ask-empty{grid-column:1/-1;text-align:center;padding:26px 14px;color:var(--muted);border:1px dashed var(--line);border-radius:16px}.ask-grid>.skel{grid-column:1/-1}
   @media (max-width:1000px){.grid2,.grid2b{grid-template-columns:1fr}}
 
   /* chart */
@@ -1224,11 +1223,7 @@
             <input type="search" id="mtAskQ" placeholder="اسم المتجر أو صفحته" aria-label="دوّر على طلب متجر">
             <div class="seg" id="mtAskFilter"><button type="button" data-f="pending">مستنية الربط<b></b></button><button type="button" data-f="problem">مستنية التاجر<b></b></button><button type="button" data-f="done">اتربطت<b></b></button><button type="button" data-f="all">الكل<b></b></button></div>
           </div>
-          <div class="tbl-wrap ask-wrap"><table class="ask-tbl">
-            <colgroup><col class="c-store"><col class="c-ch"><col class="c-ch"><col class="c-st"><col class="c-act"></colgroup>
-            <thead><tr><th>المتجر</th><th><span class="ask-h" id="mtAskThFb">المسنجر</span></th><th><span class="ask-h" id="mtAskThIg">الإنستجرام</span></th><th>الحالة</th><th></th></tr></thead>
-            <tbody id="mtAsks"></tbody>
-          </table></div>
+          <div class="ask-grid" id="mtAsks"></div>
           <nav class="st-pg" id="mtAskPg" aria-label="صفحات الطلبات"></nav>
         </div>
         <!-- Sellybot's Meta app (its numbers, and the links to copy into it): hidden once it's set up (MT_APP_FORM in the script) -->
@@ -1893,7 +1888,7 @@
       : !d.easyOpen ? "كمّل إعدادات تطبيق Meta تحت (App ID و Secret) عشان الطريقة تظهر للتجار." : "✅ التجار شايفين «ضيفنا على صفحتك» في لوحتهم.";
     drawAsks(d);
   }
-  // the asks as a table, 10 a page from the server (MetaEasy.ForAdmin, the user 2026-12-04): which kind (mtAskF), the search
+  // the asks as cards side by side (the user, 2026-12-15), 10 a page from the server (MetaEasy.ForAdmin, the user 2026-12-04): which kind (mtAskF), the search
   // (#mtAskQ) and the page go with every meta-admin call, so each answer is the page on screen. The server sorts them: waiting
   // ones first (oldest on top, it's a queue), then the owner's turn, then the linked ones (newest first).
   var mtAskF = null, mtAskPage = 1;   // null = the first look: the server picks (the waiting ones, or everything when none is)
@@ -1912,27 +1907,26 @@
       var f = b.dataset.f; b.classList.toggle("on", f === mtAskF); b.querySelector("b").textContent = n[f] ? fmt(n[f]) : "";
     });
     var EMPTY = { pending: "مفيش طلبات مستنية الربط 🎉", problem: "مفيش طلبات مستنية التاجر.", done: "مفيش صفحات مربوطة دلوقتي.", all: "لسه محدش طلب الربط." };
-    $("mtAsks").innerHTML = rows.length ? rows.map(askHtml).join("") : '<tr><td colspan="5" class="ask-empty">' + (q ? "مفيش طلبات مطابقة للبحث." : EMPTY[mtAskF]) + "</td></tr>";
+    $("mtAsks").innerHTML = rows.length ? rows.map(askHtml).join("") : '<div class="ask-empty">' + (q ? "مفيش طلبات مطابقة للبحث." : EMPTY[mtAskF]) + "</div>";
     $("mtAskPg").innerHTML = pgHtml(mtAskPage, d.asksPages || 1, d.asksTotal || 0, function (k) { return fmt(k) + " طلب"; });
   }
   // another page / kind / search: only the asks again (the forms above keep what the admin is typing)
   async function mtAskList() {
-    $("mtAsks").innerHTML = '<tr><td colspan="5"><div class="skel"></div></td></tr>';
+    $("mtAsks").innerHTML = '<div class="skel"></div>';
     try { drawAsks(await metaApi()); } catch (e) { toast(e.message, true); }
   }
   $("mtAskPg").onclick = function (ev) {
     var b = ev.target.closest("[data-pg]"); if (!b || b.disabled) return;
     mtAskPage = +b.dataset.pg; mtAskList();
-    var w = $("mtAsks").closest(".tbl-wrap"); if (w && w.getBoundingClientRect().top < 0) w.scrollIntoView({ behavior: "smooth", block: "start" });
+    var w = $("mtAsks"); if ( w.getBoundingClientRect().top < 0) w.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   var mtAskQT = null;
   $("mtAskQ").oninput = function () { clearTimeout(mtAskQT); mtAskQT = setTimeout(function () { mtAskPage = 1; mtAskList(); }, 350); };
-  // the Facebook / Instagram marks (same as the owner's steps in the dashboard): in the headers and on the links the owner sent
+  // the Facebook / Instagram marks (same as the owner's steps in the dashboard): on each channel's block in an ask's card
   var ASK_IC = {
     fb: '<span class="ask-ic fb" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M13.6 23.9v-8.4h2.8l.5-3.3h-3.3v-2.1c0-.9.3-1.6 1.6-1.6h1.8V5.6c-.3 0-1.4-.1-2.6-.1-2.6 0-4.3 1.6-4.3 4.4v2.4H7.2v3.3h2.9v8.3c.6.1 1.2.1 1.9.1.5 0 1.1 0 1.6-.1z"/></svg></span>',
     ig: '<span class="ask-ic ig" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor" stroke="none"/></svg></span>'
   };
-  $("mtAskThFb").insertAdjacentHTML("afterbegin", ASK_IC.fb); $("mtAskThIg").insertAdjacentHTML("afterbegin", ASK_IC.ig);
   $("mtAskFilter").onclick = function (e) { var b = e.target.closest("button[data-f]"); if (!b) return; mtAskF = b.dataset.f; mtAskPage = 1; mtAskList(); };
   // just what names the Page (the mark already says Facebook; the full link is on hover and on click):
   // facebook.com/my.store → my.store, …/people/My-Store/615… → My-Store, profile.php?id=61596532536711 → id …36711
@@ -1947,19 +1941,19 @@
   function askHtml(a) {
     var ST = { pending: '<span class="pill warn">⏳ مستني الربط</span>', problem: '<span class="pill">✍️ مستني التاجر</span>', done: '<span class="pill ok">✅ اتربط</span>', off: '<span class="pill">🔌 اتفك الربط</span>' };
     var at = new Date(a.updatedAt), first = Array.from(String(a.storeName || a.slug || "?").trim())[0] || "?";
-    return '<tr data-store="' + a.store + '" class="ask-' + esc(askSt(a)) + '">'
-      + '<td><div class="ask-who"><span class="ask-av" aria-hidden="true">' + esc(first.toUpperCase()) + '</span><div><b dir="auto" title="' + esc(a.storeName) + '">' + esc(a.storeName) + '</b>'
-      + '<div class="hint"><span dir="ltr">' + esc(a.slug) + "</span></div></div></div></td>"
+    return '<article data-store="' + a.store + '" class="ask-card ask-' + esc(askSt(a)) + '">'
+      + '<div class="ask-top"><div class="ask-who"><span class="ask-av" aria-hidden="true">' + esc(first.toUpperCase()) + '</span><div><b dir="auto" title="' + esc(a.storeName) + '">' + esc(a.storeName) + '</b>'
+      + '<div class="hint"><span dir="ltr">' + esc(a.slug) + "</span></div></div></div>"
+      + '<div class="ask-st">' + (ST[askSt(a)] || esc(a.status))
+      + '<span class="ask-at" title="' + esc(at.toLocaleString("ar-EG")) + '">' + esc(ago(a.updatedAt)) + "</span></div></div>"
+      + (a.note ? '<div class="ask-note" dir="auto">📝 ' + esc(a.note) + "</div>" : "")
       + askCh(a, "fb") + askCh(a, "ig")
-      + "<td>" + (ST[askSt(a)] || esc(a.status))
-      + '<span class="ask-at" title="' + esc(at.toLocaleString("ar-EG")) + '">' + esc(ago(a.updatedAt)) + "</span>"
-      + (a.note ? '<div class="ask-note" dir="auto">📝 ' + esc(a.note) + "</div>" : "") + "</td>"
-      + "<td>" + (a.status !== "done" ? '<div class="ask-btns"><button class="btn ghost sm" type="button" data-ask="done" title="اقفل الطلب">✓ تم</button><button class="btn ghost sm" type="button" data-ask="problem" title="ابعت للتاجر يصلّح حاجة">⚠️ فيه مشكلة</button></div>' : "") + "</td>"
-      + "</tr>";
+      + (a.status !== "done" ? '<div class="ask-btns"><button class="btn ghost sm" type="button" data-ask="done" title="اقفل الطلب">✓ تم</button><button class="btn ghost sm" type="button" data-ask="problem" title="ابعت للتاجر يصلّح حاجة">⚠️ فيه مشكلة</button></div>' : "")
+      + "</article>";
   }
-  // what the owner sent for a channel (their Page / their Instagram): a pill with its mark, the address shortened (whole on hover)
-  function askSrc(ic, url, text) {
-    return '<div class="ask-src"><a dir="ltr" target="_blank" rel="noopener noreferrer" href="' + esc(url) + '" title="' + esc(url) + '">' + ic + '<span class="u">' + esc(text) + '</span><span class="go">↗</span></a></div>';
+  // what the owner sent for a channel (their Page / their Instagram): a pill, the address shortened (whole on hover)
+  function askSrc(url, text) {
+    return '<div class="ask-src"><a dir="ltr" target="_blank" rel="noopener noreferrer" href="' + esc(url) + '" title="' + esc(url) + '"><span class="u">' + esc(text) + '</span><span class="go">↗</span></a></div>';
   }
   // a link's warning («⚠️ الربط تم، بس …: why»): the part before the first «:» as its title, the reason under it
   // Facebook's own English («(#200) Permissions error: …») inside it goes between Unicode isolates (FSI … PDI), so it reads left
@@ -1970,19 +1964,19 @@
     body = body.replace(/[A-Za-z(#][^\u0600-\u06FF«»]*[A-Za-z0-9).]/g, "\u2068$&\u2069");
     return '<div class="ask-warn" role="note">' + (head ? "<b>⚠️ " + esc(head) + "</b><span>" + esc(body) + "</span>" : "<span>⚠️ " + esc(body) + "</span>") + "</div>";
   }
-  // one channel's cell: linked / not in the plan / the Pages to pick from / «اربط» (a plain link: Facebook's login as our account)
+  // one channel's block: its name and the link the owner sent, then linked / not in the plan / the Pages to pick from / «اربط» (a plain link: Facebook's login as our account)
   function askCh(a, ch) {
     var x = a[ch] || {}, l = x.link, go = "api/meta-connect.ashx?start=" + ch + "&for=" + a.store;
-    var h = '<td class="ask-ch" data-ch="' + ch + '">';
+    var h = '<div class="ask-ch" data-ch="' + ch + '"><div class="ask-chh"><span class="ask-h">' + ASK_IC[ch] + (ch === "fb" ? "المسنجر" : "الإنستجرام") + "</span>";
     // an Instagram the owner didn't ask for: «مش مطلوب»; but one linked anyway (before 2026-12-05 the Page brought it by itself) shows, so it can be unlinked
-    if (ch === "ig" && !a.igUser && !l) return h + '<span class="ask-none">مش مطلوب</span></td>';
-    h += ch === "fb" ? askSrc(ASK_IC.fb, a.pageUrl, askShort(a.pageUrl)) : a.igUser ? askSrc(ASK_IC.ig, "https://www.instagram.com/" + a.igUser + "/", "@" + a.igUser)
-      : '<div class="ask-weak ask-unasked">التاجر ماطلبش الإنستجرام، واتربط لوحده مع صفحته. لو مش عايزه، فك الربط.</div>';
+    if (ch === "ig" && !a.igUser && !l) return h + '<span class="ask-none">مش مطلوب</span></div></div>';
+    h += ch === "fb" ? askSrc(a.pageUrl, askShort(a.pageUrl)) + "</div>" : a.igUser ? askSrc("https://www.instagram.com/" + a.igUser + "/", "@" + a.igUser) + "</div>"
+      : '</div><div class="ask-weak ask-unasked">التاجر ماطلبش الإنستجرام، واتربط لوحده مع صفحته. لو مش عايزه، فك الربط.</div>';
     if (l) return h + '<div class="ask-linked"><span dir="auto">' + esc(l.name || l.id) + '</span><span class="pill ok">مربوط ✅</span>' + (l.status ? askWarn(l.status) : "")
       + '<div class="ask-btns">' + (l.status ? '<button class="btn ghost sm" type="button" data-ask="resub" title="بعد ما التاجر يصلّح الصلاحية">🔄 جدّد الربط</button>' : "")
       + '<button class="btn ghost sm ask-off" type="button" data-ask="unlink" data-name="' + esc(l.name || l.id) + '">🔌 فك الربط</button></div></div>'
-      + (ch === "fb" && l.comments ? mtCommentsBox(l.comments, { attr: "ask", short: true, check: mtAskCheck && mtAskCheck.store === a.store ? mtAskCheck.check : null, relink: go }) : "") + "</td>";
-    if (!x.allowed) return h + '<span class="ask-none">باقته مافيهاش ' + (ch === "fb" ? "المسنجر" : "الإنستجرام") + "</span></td>";
+      + (ch === "fb" && l.comments ? mtCommentsBox(l.comments, { attr: "ask", short: true, check: mtAskCheck && mtAskCheck.store === a.store ? mtAskCheck.check : null, relink: go }) : "") + "</div>";
+    if (!x.allowed) return h + '<span class="ask-none">باقته مافيهاش ' + (ch === "fb" ? "المسنجر" : "الإنستجرام") + "</span></div>";
     if (x.choices && x.choices.length) {
       var pageId = (a.pageUrl.match(/[?&]id=(\d+)/) || [])[1];   // a profile.php?id= link names the Page: mark it
       h += '<div class="hint">اختار صفحة التاجر:</div><div class="ask-picks">' + x.choices.map(function (o) {
@@ -1994,9 +1988,9 @@
       if (ch === "ig" && want && !x.choices.some(function (o) { return String(o.name || "").replace(/^@/, "").toLowerCase() === want; }))
         h += '<div class="ask-weak" style="margin-top:6px">⚠️ حساب التاجر <bdi dir="ltr">@' + esc(want) + '</bdi> مش في القايمة: مش مربوط بأي صفحة من الصفحات اللي اخترتها.'
           + ' القايمة دي هي حسابات الإنستجرام المربوطة بالصفحات (وربط صفحة التاجر بيربط الإنستجرام بتاعها لوحده). التاجر يخلّي حسابه احترافي ويربطه بصفحته من إعدادات الصفحة ← «الحسابات المرتبطة» ← «إنستجرام»، وبعدها ادخل تاني واختار صفحته.</div>';
-      return h + '<div class="hint" style="margin-top:6px">مش لاقيها؟ <a href="' + go + '">ادخل تاني</a></div></td>';
+      return h + '<div class="hint" style="margin-top:6px">مش لاقيها؟ <a href="' + go + '">ادخل تاني</a></div></div>';
     }
-    return h + '<a class="btn sm" href="' + go + '">' + (ch === "fb" ? "اربط المسنجر" : "اربط الإنستجرام") + "</a></td>";
+    return h + '<a class="btn sm" href="' + go + '">' + (ch === "fb" ? "اربط المسنجر" : "اربط الإنستجرام") + "</a></div>";
   }
   $("mtAsks").onclick = async function (e) {
     var b = e.target.closest("[data-ask]"); if (!b) return;
@@ -2011,7 +2005,7 @@
     }
     if (what === "unlink") {
       var who = b.closest("[data-store]").querySelector(".ask-who b").textContent, where = body.channel === "fb" ? "المسنجر" : "الإنستجرام";
-      if (!(await sbConfirm("المساعد هيبطّل يرد على " + where + " بتاعه، ورسايله اللي عندنا هتتمسح. وتقدر تربطه تاني بعدين من نفس الصف.", { title: "تفك ربط «" + b.dataset.name + "» (" + where + ") من متجر «" + who + "»؟", ok: "افك الربط", no: "سيبه", danger: true }))) return;
+      if (!(await sbConfirm("المساعد هيبطّل يرد على " + where + " بتاعه، ورسايله اللي عندنا هتتمسح. وتقدر تربطه تاني بعدين من نفس الكارت.", { title: "تفك ربط «" + b.dataset.name + "» (" + where + ") من متجر «" + who + "»؟", ok: "افك الربط", no: "سيبه", danger: true }))) return;
     }
     if (what === "problem") {
       var n = await sbPrompt("هيشوفها في لوحته وتوصله على الواتساب من رقم Sellybot، فاكتبله إيه المشكلة وهو يعمل إيه.", "مالقيناش حسابنا على صفحتك. اتأكد إنك ضفته من «الوصول إلى الصفحة» ← «الأشخاص اللي ليهم وصول للمهام» بصلاحية «الرسائل ونشاط المجتمع».", { title: "قول للتاجر إن فيه مشكلة", multiline: true, required: true, ok: "ابعتها للتاجر", no: "إلغاء" });
