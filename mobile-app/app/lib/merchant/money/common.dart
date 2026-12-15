@@ -76,13 +76,30 @@ String normRef(String v) {
   return b.toString();
 }
 
+/// [ref] is the [known] phone number, also with a digit more, less or wrong (012293911550 = our transfer number and a 0); Billing.NearPhone
+bool nearPhone(String ref, String known) {
+  final d = known.replaceAll(RegExp(r'\D'), '');
+  if (!RegExp(r'^\d{9,15}$').hasMatch(ref) || d.length < 10) return false;
+  final core = d.substring(d.length - 10), k = '0$core';
+  if (ref.contains(core)) return true;
+  final m = ref.length < k.length ? ref.length : k.length, big = ref.length > k.length ? ref.length : k.length;
+  var p = 0, t = 0;
+  while (p < m && ref[p] == k[p]) {
+    p++;
+  }
+  while (t < m - p && ref[ref.length - 1 - t] == k[k.length - 1 - t]) {
+    t++;
+  }
+  return big - p - t <= 1;
+}
+
 /// a mobile number typed as the reference number (2026-11-30: requests came in before paying, with our own transfer number in
 /// it). The server refuses it too (Billing.RefPhoneWhy, ref_is_phone); this says so before sending, like the dashboard's
 /// refPhoneWhy. [ref] is normRef'd, [payNum] the number shown to transfer to. null = fine.
 String? refPhoneWhy(String ref, String payNum) {
   final pay = payNum.replaceAll(RegExp(r'\D'), '');
-  if (pay.isNotEmpty && ref == pay) {
-    return '$ref ده رقمنا اللي بتحوّل عليه، مش الرقم المرجعي. حوّل المبلغ الأول، وبعد التحويل هيظهرلك «الرقم المرجعي» في InstaPay أو في رسالة التحويل: اكتبه هنا وابعت الطلب.';
+  if (pay.isNotEmpty && nearPhone(ref, pay)) {
+    return '$pay ده رقمنا اللي بتحوّل عليه، مش الرقم المرجعي. حوّل المبلغ الأول، وبعد التحويل هيظهرلك «الرقم المرجعي» في InstaPay أو في رسالة التحويل: اكتبه هنا وابعت الطلب.';
   }
   if (RegExp(r'^01[0125]\d{8}$').hasMatch(ref)) {
     return 'ده رقم موبايل، مش الرقم المرجعي. الرقم المرجعي بيظهرلك بعد ما التحويل يتم، في InstaPay أو في رسالة التحويل. لو لسه ماحوّلتش، حوّل الأول وبعدين ابعت الطلب.';

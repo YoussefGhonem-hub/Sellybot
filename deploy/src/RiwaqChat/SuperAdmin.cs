@@ -894,6 +894,20 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
         // A phone number typed where the reference goes (the user, 2026-11-30: several merchants sent a request before paying, with our own
         // transfer number 01229391155 as «الرقم المرجعي»). null = fine, otherwise what to tell them. An 11-digit 01x number is always a phone;
         // the 20… form only when it's one of Sellybot's numbers or the owner's own (a real 12-digit reference may start with 201).
+        // The known numbers are caught with a digit more, less or wrong too (the user, 2026-12-15: request 16 came with 012293911550, our
+        // transfer number and a 0 after it). Only against known numbers: a real reference is often 12 digits that start with 0.
+        static bool NearPhone(string norm, string known)
+        {
+            if (!norm.All(ch => ch >= '0' && ch <= '9') || norm.Length < 9 || norm.Length > 15) return false;
+            var d = new string((known ?? "").Where(ch => ch >= '0' && ch <= '9').ToArray());
+            if (d.Length < 10) return false;
+            var core = d.Substring(d.Length - 10); var k = "0" + core;
+            if (norm.Contains(core)) return true;
+            int min = Math.Min(norm.Length, k.Length), p = 0, t = 0;
+            while (p < min && norm[p] == k[p]) p++;
+            while (t < min - p && norm[norm.Length - 1 - t] == k[k.Length - 1 - t]) t++;
+            return Math.Max(norm.Length, k.Length) - p - t <= 1;
+        }
         public static string RefPhoneWhy(SqlConnection c, string norm, string ownerPhone)
         {
             if (string.IsNullOrEmpty(norm)) return null;
@@ -908,10 +922,10 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
             bool mobile = norm.Length == 11 && norm.StartsWith("01") && "0125".IndexOf(norm[2]) >= 0 && norm.All(char.IsDigit);
             var mine = local(norm);
             var pay = local(Get(c, "PayNumber")); var wa = local(Get(c, "WhatsApp"));
-            bool ours = mine.Length == 11 && (mine == pay || mine == wa);
-            if (ours && mine == pay)
-                return mine + " ده رقمنا اللي بتحوّل عليه، مش الرقم المرجعي. حوّل المبلغ الأول، وبعد التحويل هيظهرلك «الرقم المرجعي» في InstaPay أو في رسالة التحويل: اكتبه هنا وابعت الطلب.";
-            if (ours || mobile || (mine.Length == 11 && mine == local(ownerPhone)))
+            bool isPay = NearPhone(norm, pay), ours = isPay || NearPhone(norm, wa);
+            if (isPay)
+                return pay + " ده رقمنا اللي بتحوّل عليه، مش الرقم المرجعي. حوّل المبلغ الأول، وبعد التحويل هيظهرلك «الرقم المرجعي» في InstaPay أو في رسالة التحويل: اكتبه هنا وابعت الطلب.";
+            if (ours || mobile || (mine.Length == 11 && mine == local(ownerPhone)) || NearPhone(norm, ownerPhone))
                 return "ده رقم موبايل، مش الرقم المرجعي. الرقم المرجعي بيظهرلك بعد ما التحويل يتم، في InstaPay أو في رسالة التحويل. لو لسه ماحوّلتش، حوّل الأول وبعدين ابعت الطلب.";
             return null;
         }

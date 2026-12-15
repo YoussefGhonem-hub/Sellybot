@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/live.dart';
+import '../../merchant/money/common.dart' show nearPhone;
 import '../../ui/kit.dart';
 import '../shops/review_box.dart';
 import '../wa/widgets.dart' show PageNav;
@@ -92,8 +93,9 @@ String rqBold(String x) => '$rqB$x$rqB';
 /// requests are refused (Billing.RefPhoneWhy); this marks the ones sent before, like admin.html's refPhoneWarn. null = fine.
 String? rqRefPhone(Json r) {
   final d = r.s('refNo');
-  if (!RegExp(r'^01[0125]\d{8}$').hasMatch(d)) return null;
-  return '⚠️ ده رقم موبايل مش رقم مرجعي${d == '01229391155' ? ' (ده رقم التحويل بتاعنا)' : ''}، يعني غالبًا مفيش تحويل. اتأكد قبل ما تفعّل.';
+  final ours = nearPhone(d, '01229391155');
+  if (!ours && !RegExp(r'^01[0125]\d{8}$').hasMatch(d)) return null;
+  return '⚠️ ده رقم موبايل مش رقم مرجعي${ours ? ' (ده رقم التحويل بتاعنا)' : ''}، يعني غالبًا مفيش تحويل. اتأكد قبل ما تفعّل.';
 }
 
 Widget rqRefPhoneWarn(BuildContext context, Json r) {

@@ -15,9 +15,18 @@
   function fmt(n) { return Number(n || 0).toLocaleString("en-US"); }
   function normRef(v) { return en(v).toUpperCase().replace(/[^A-Z0-9]/g, ""); }
   // a phone number typed as «الرقم المرجعي» (2026-11-30: requests sent before paying, with our transfer number in it); the server says the same
+  // ref is the known phone number, also with a digit more, less or wrong (012293911550 = our transfer number and a 0); Billing.NearPhone
+  function nearPhone(ref, known) {
+    var d = String(known || "").replace(/\D/g, ""); if (!/^\d{9,15}$/.test(ref) || d.length < 10) return false;
+    var core = d.slice(-10), k = "0" + core, m = Math.min(ref.length, k.length), p = 0, t = 0;
+    if (ref.indexOf(core) >= 0) return true;
+    while (p < m && ref[p] === k[p]) p++;
+    while (t < m - p && ref[ref.length - 1 - t] === k[k.length - 1 - t]) t++;
+    return Math.max(ref.length, k.length) - p - t <= 1;
+  }
   function refPhone(x, pay) {
-    if (pay && x === pay) return x + " ده رقمنا اللي بتحوّل عليه، مش الرقم المرجعي. حوّل المبلغ الأول، وبعد التحويل هيظهرلك «الرقم المرجعي» في InstaPay أو في رسالة التحويل.";
-    return /^01[0125]d{8}$/.test(x) ? "ده رقم موبايل، مش الرقم المرجعي. الرقم المرجعي بيظهرلك بعد ما التحويل يتم، في InstaPay أو في رسالة التحويل." : null;
+    if (pay && nearPhone(x, pay)) return pay + " ده رقمنا اللي بتحوّل عليه، مش الرقم المرجعي. حوّل المبلغ الأول، وبعد التحويل هيظهرلك «الرقم المرجعي» في InstaPay أو في رسالة التحويل.";
+    return /^01[0125]\d{8}$/.test(x) ? "ده رقم موبايل، مش الرقم المرجعي. الرقم المرجعي بيظهرلك بعد ما التحويل يتم، في InstaPay أو في رسالة التحويل." : null;
   }
   function mobile(v) {   // an Egyptian mobile in any common form -> 01xxxxxxxxx, or null
     var d = en(v).replace(/\D/g, "");
