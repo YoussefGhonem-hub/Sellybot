@@ -119,6 +119,23 @@ IF COL_LENGTH('dbo.Stores', 'PauseWhy') IS NULL ALTER TABLE dbo.Stores ADD Pause
             catch (Refused ex) { Web.Error(res, ex.Code == "not_found" ? 404 : 400, ex.Code, ex.Message); }
         }
 
+        // the ticked stores together (admin «المتاجر»): action=stores-pause {ids, on, why}. One that can't be stopped is named, the rest go on.
+        public static void AdminMany(SqlConnection c, Dictionary<string, object> b, HttpResponse res)
+        {
+            var ids = StoreWipe.Ids(b).Distinct().Take(500).ToList();
+            if (ids.Count == 0) { Web.Error(res, 400, "bad_request", "علّم على متجر واحد على الأقل."); return; }
+            bool on = b.ContainsKey("on") && b["on"] is bool && (bool)b["on"]; var why = Web.Str(b, "why", 300);
+            int done = 0; var failed = new List<Dictionary<string, object>>();
+            foreach (var id in ids)
+            {
+                var s = Db.StoreById(c, id); if (s == null) continue;
+                try { Set(c, s, on, "admin", why); done++; }
+                catch (Refused ex) { failed.Add(new Dictionary<string, object> { { "name", s.Name }, { "why", ex.Message } }); }
+                catch (Exception ex) { Log.Error(ex); failed.Add(new Dictionary<string, object> { { "name", s.Name }, { "why", "حصلت مشكلة، جرّب تاني." } }); }
+            }
+            Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "done", done }, { "failed", failed } });
+        }
+
         // what سيلّي reads in my_store_now and says before my_account_pause
         public const string Effects = "البوت مش هيرد على زباينه في الواتساب والماسنجر والإنستجرام والتليجرام وشات الموقع، ومتجره على «متجري» يتقفل للزباين، "
             + "وكل الرسايل اللي بتتبعت لوحدها تقف (العروض وتأكيد الأوردرات والسلة المتروكة والمتابعة والشحن والتقارير). مفيش حاجة بتتمسح، "

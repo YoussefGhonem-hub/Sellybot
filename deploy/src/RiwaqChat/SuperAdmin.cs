@@ -1118,6 +1118,8 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                         case "store-create": if (!post) break; StoreCreate(c, b, res); return;
                         case "store-update": if (!post) break; StoreUpdate(c, b, res); return;
                         case "store-pause": if (!post) break; Pause.Admin(c, b, res); return;   // «⏸️ إيقاف مؤقت» in the store's box
+                        case "stores-pause": if (!post) break; Pause.AdminMany(c, b, res); return;   // the ticked stores together
+                        case "stores-wipe": if (!post) break; Web.Json(res, 200, new Dictionary<string, object> { { "stores", StoreWipe.Many(c, StoreWipe.Ids(b)) } }); return;   // what «احذفهم» takes, a line per store
                         case "store-password": if (!post) break; StorePassword(c, b, res); return;
                         case "store-delete": if (!post) break; StoreDelete(c, b, res); return;
                         case "store-wipe": { var ws = Web.Int(b, "id") is int wi ? Db.StoreById(c, wi) : null; if (ws == null) { Web.Error(res, 404, "not_found", "المتجر مش موجود."); return; } Web.Json(res, 200, StoreWipe.Info(c, ws)); return; }   // what «حذف المتجر» takes with it

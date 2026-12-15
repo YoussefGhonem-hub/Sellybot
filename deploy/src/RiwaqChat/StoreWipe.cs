@@ -79,6 +79,25 @@ namespace RiwaqChat
             };
         }
 
+        // «🗑️ احذفهم» on the ticked stores (admin «المتاجر»): what goes with each one, a line per store. The page asks 25 at a time, then
+        // deletes them one by one with store-delete, so a failure stops at one store and the rest still go.
+        public const int ManyMax = 25;
+        public static List<int> Ids(Dictionary<string, object> b) { return ShopJson.List(ShopJson.At(b, "ids")).Select(x => (int)ShopJson.Int(x)).Where(x => x > 0).ToList(); }
+        public static List<Dictionary<string, object>> Many(SqlConnection c, IEnumerable<int> ids)
+        {
+            var l = new List<Dictionary<string, object>>();
+            foreach (var id in ids.Distinct().Take(ManyMax))
+            {
+                var s = Db.StoreById(c, id); if (s == null) continue;
+                var w = Info(c, s);
+                w["id"] = s.Id; w["name"] = s.Name; w["slug"] = s.Slug;
+                w["planOn"] = s.PlanId.HasValue && (!s.PlanEndsAt.HasValue || s.PlanEndsAt.Value > DateTime.UtcNow);
+                if (s.IsAdmin && w["refuse"] == null) w["refuse"] = "حساب أدمن، بيتمسح من صفحته هو بس.";
+                l.Add(w);
+            }
+            return l;
+        }
+
         public static Dictionary<string, object> Delete(SqlConnection c, StoreInfo s)
         {
             var g = Group(c, s); var ids = g.Select(x => x.Id).ToList(); var list = In(ids);

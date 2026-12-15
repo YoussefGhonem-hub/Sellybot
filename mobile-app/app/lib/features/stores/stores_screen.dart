@@ -6,11 +6,15 @@
 // The list loads again whenever the admin comes back to it (after a store was changed, added or deleted).
 // 2026-12-02 (like the web): 10 a page with a pager, a tick on each store, «علّم على الكل» (everyone in the filter and search with a
 // number, on every page), and a bar under the list: «شيل العلامات» and «✉️ ابعتلهم» → «رسالة للتجار» (/merchants/phones?ids=) with them ticked.
+// 2026-12-15 (like the web): any store but an admin's can be ticked, «⏸️ وقّفهم» / «▶️ رجّعهم» and «🗑️ احذفهم» for the ticked ones
+// (stores_bulk.dart), and 10 / 20 / 30 / 50 rows a page, kept on the phone.
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../ui/kit.dart';
 import '../../ui/shell.dart' show TabBack;
+import 'stores_bulk.dart';
 import 'widgets.dart';
 
 class StoresScreen extends StatefulWidget {
@@ -21,12 +25,13 @@ class StoresScreen extends StatefulWidget {
 
 const _filters = ['all', 'active', 'expiring', 'expired', 'none', 'shoponly', 'shopprod', 'suspended'];
 const _filterNames = {'all': 'الكل', 'active': 'مشترك', 'expiring': 'هتخلص قريب', 'expired': 'خلص اشتراكه', 'none': 'بدون باقة', 'shoponly': '🏪 متجري من غير باقة', 'shopprod': '🛍️ متجر فيه منتجات', 'suspended': 'موقوف'};
-const _per = 10;
+const _pers = [10, 20, 30, 50];
+const _perKey = 'sb.stPer';
 
 /// the merchants «رسالة للتجار» can send to: a number, not an admin account, not a merchant's second store (it goes to the main one)
 bool _can(Json s) => s.s('phone').isNotEmpty && !s.b('isAdmin') && s.i('parentId') == 0;
-String _whyNot(Json s) => s.b('isAdmin') ? 'حساب أدمن' : s.i('parentId') != 0 ? 'متجر تاني لنفس التاجر: الرسالة بتوصله على متجره الأساسي' : 'مفيش رقم واتساب';
-String _n(int k) => k == 1 ? 'متجر واحد' : k == 2 ? 'متجرين' : '${fmt(k)}${k >= 3 && k <= 10 ? ' متاجر' : ' متجر'}';
+/// the stores that can be ticked, to stop or delete: all but an admin's
+bool _tick(Json s) => !s.b('isAdmin');
 
 // the search by the owner's phone however it's typed (admin.html stHit, the user 2026-12-06: «عايز اعمل سيرش برقم التليفون بردو»):
 // 010…, +20 10…, 0020…, spaces or dashes, Arabic digits all find the 2010… kept on the store
@@ -49,11 +54,29 @@ bool _phoneHit(String phone, String q) {
 class _StoresScreenState extends State<StoresScreen> {
   final key = GlobalKey<LoadViewState<Json>>();
   String q = '', filter = 'all', planF = 'all';
-  int page = 1;
+  int page = 1, _per = 10;
   final pick = <int>{};
   final scroll = ScrollController();
   GoRouter? _router;
   bool _away = false;
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      final n = p.getInt(_perKey);
+      if (mounted && n != null && _pers.contains(n)) setState(() => _per = n);
+    });
+  }
+
+  // another size keeps the first store on the screen in view
+  void _setPer(int n) {
+    setState(() {
+      page = (page - 1) * _per ~/ n + 1;
+      _per = n;
+    });
+    SharedPreferences.getInstance().then((p) => p.setInt(_perKey, n));
+  }
 
   @override
   void didChangeDependencies() {
@@ -142,9 +165,9 @@ class _StoresScreenState extends State<StoresScreen> {
           final pages = list.isEmpty ? 1 : (list.length + _per - 1) ~/ _per;
           if (page > pages) page = pages;
           final shown = list.skip((page - 1) * _per).take(_per).toList();
-          final can = list.where(_can).toList();
+          final can = list.where(_tick).toList();
           final allOn = can.isNotEmpty && can.every((s) => pick.contains(s.i('id')));
-          final chosen = all.where((s) => pick.contains(s.i('id')) && _can(s)).toList();
+          final chosen = all.where((s) => pick.contains(s.i('id')) && _tick(s)).toList();
           final c = Sb.of(context);
           return Column(children: [
             Padding(
@@ -166,7 +189,7 @@ class _StoresScreenState extends State<StoresScreen> {
               count: (p) => found.where((s) => _is(s, filter) && _plan(s, p)).length,
               onSelect: (p) => setState(() { planF = p; page = 1; }),
             ),
-            // «علّم على الكل»: everyone in this filter and search who can get a message, on every page
+            // «علّم على الكل»: everyone in this filter and search, on every page
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 2, 16, 0),
               child: CheckboxListTile(
@@ -175,8 +198,8 @@ class _StoresScreenState extends State<StoresScreen> {
                 dense: true,
                 value: allOn,
                 onChanged: can.isEmpty ? null : (v) => setState(() { for (final s in can) { v == true ? pick.add(s.i('id')) : pick.remove(s.i('id')); } }),
-                title: Text('علّم على الكل (${_n(can.length)})', style: const TextStyle(fontSize: 14)),
-                subtitle: Text(pages > 1 ? 'كل اللي في الفلتر ده وعندهم رقم، في كل الصفحات' : 'كل اللي في الفلتر ده وعندهم رقم', style: TextStyle(color: c.muted, fontSize: 12)),
+                title: Text('علّم على الكل (${storesN(can.length)})', style: const TextStyle(fontSize: 14)),
+                subtitle: Text(pages > 1 ? 'كل اللي في الفلتر ده، في كل الصفحات' : 'كل اللي في الفلتر ده', style: TextStyle(color: c.muted, fontSize: 12)),
               ),
             ),
             Expanded(
@@ -195,7 +218,7 @@ class _StoresScreenState extends State<StoresScreen> {
                               all: all,
                               onTap: () => context.push('/stores/${s.i('id')}'),
                               picked: pick.contains(s.i('id')),
-                              onPick: _can(s) ? (v) => setState(() => v ? pick.add(s.i('id')) : pick.remove(s.i('id'))) : null,
+                              onPick: _tick(s) ? (v) => setState(() => v ? pick.add(s.i('id')) : pick.remove(s.i('id'))) : null,
                             ),
                           ),
                         _pager(context, list.length, pages),
@@ -261,34 +284,66 @@ class _StoresScreenState extends State<StoresScreen> {
             btn(const Icon(Icons.chevron_left_rounded), page < pages ? () => go(page + 1) : null, tip: 'التالي'),
           ]),
         const SizedBox(height: 6),
-        Text(pages > 1 ? '${fmt(from)}–${fmt(to)} من ${_n(total)}' : _n(total), style: TextStyle(color: s.muted, fontSize: 12.5)),
+        Text(pages > 1 ? '${fmt(from)}–${fmt(to)} من ${storesN(total)}' : storesN(total), style: TextStyle(color: s.muted, fontSize: 12.5)),
+        if (total > _pers.first)
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text('عدد الصفوف', style: TextStyle(color: s.muted, fontSize: 12.5)),
+            const SizedBox(width: 8),
+            DropdownButton<int>(
+              key: const ValueKey('stPer'),
+              value: _per,
+              underline: const SizedBox.shrink(),
+              items: [for (final n in _pers) DropdownMenuItem(value: n, child: Text(fmt(n)))],
+              onChanged: (n) => n == null ? null : _setPer(n),
+            ),
+          ]),
       ]),
     );
   }
 
-  /// the bar under the list: how many are ticked, «شيل العلامات», «✉️ ابعتلهم» (→ «رسالة للتجار» with them ticked)
+  /// the bar under the list: how many are ticked, «شيل العلامات», and what to do with them: «✉️ ابعتلهم» (→ «رسالة للتجار», those with
+  /// a number), «⏸️ وقّفهم» / «▶️ رجّعهم», «🗑️ احذفهم» (stores_bulk.dart)
   Widget _selBar(BuildContext context, List<Json> chosen) {
     final s = Sb.of(context);
     final k = chosen.length;
+    final msg = chosen.where(_can).toList();
+    final run = chosen.where((m) => m.s('status') == 'active').toList();
+    Future<void> act(Future<bool> Function() go) async {
+      if (!await go() || !mounted) return;
+      setState(pick.clear);
+      await key.currentState?.reload();
+    }
+
     return Material(
       color: s.card,
       elevation: 8,
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-          child: Row(children: [
-            Expanded(
-              child: Text(k == 0 ? 'علّم على المتاجر اللي عايز تبعتلهم رسالة واتساب' : 'معلّم على ${_n(k)}',
-                  style: TextStyle(fontWeight: k == 0 ? FontWeight.w400 : FontWeight.w700, color: k == 0 ? s.muted : s.ink, fontSize: k == 0 ? 13 : 14)),
-            ),
-            if (k > 0) TextButton(onPressed: () => setState(pick.clear), child: const Text('شيل العلامات')),
-            const SizedBox(width: 4),
-            FilledButton(
-              onPressed: k == 0 ? null : () => context.push('/merchants/phones?ids=${chosen.map((m) => m.i('id')).join(',')}'),
-              child: Text(k == 0 ? '✉️ ابعت رسالة' : '✉️ ابعتلهم (${fmt(k)})'),
-            ),
-          ]),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+          child: k == 0
+              ? SizedBox(width: double.infinity, child: Text('علّم على المتاجر اللي عايز تبعتلهم رسالة أو توقفهم أو تحذفهم', style: TextStyle(color: s.muted, fontSize: 13)))
+              : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
+                    Expanded(child: Text('معلّم على ${storesN(k)}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14))),
+                    TextButton(onPressed: () => setState(pick.clear), child: const Text('شيل العلامات')),
+                  ]),
+                  Wrap(spacing: 8, runSpacing: 4, children: [
+                    FilledButton(
+                      onPressed: msg.isEmpty ? null : () => context.push('/merchants/phones?ids=${msg.map((m) => m.i('id')).join(',')}'),
+                      child: Text(msg.isEmpty ? '✉️ ابعت رسالة' : '✉️ ابعتلهم (${fmt(msg.length)})'),
+                    ),
+                    OutlinedButton(
+                      onPressed: () => act(() => pauseStores(context, run.isNotEmpty ? run : chosen, on: run.isNotEmpty)),
+                      child: Text(run.isNotEmpty ? '⏸️ وقّفهم (${fmt(run.length)})' : '▶️ رجّعهم (${fmt(k)})'),
+                    ),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(foregroundColor: s.err, side: BorderSide(color: s.err)),
+                      onPressed: () => act(() => deleteStores(context, chosen)),
+                      child: Text('🗑️ احذفهم (${fmt(k)})'),
+                    ),
+                  ]),
+                ]),
         ),
       ),
     );
@@ -342,7 +397,7 @@ class _StoreCard extends StatelessWidget {
   final Json s;
   final List<Json> all;
   final VoidCallback onTap;
-  /// the tick for «رسالة للتجار»; null = this store can't get one (no number, an admin, a second store): the box is off, with why
+  /// the tick for the bar under the list; null = an admin's: the box is off
   final bool picked;
   final ValueChanged<bool>? onPick;
   const _StoreCard({required this.s, required this.all, required this.onTap, this.picked = false, this.onPick});
@@ -366,7 +421,7 @@ class _StoreCard extends StatelessWidget {
       onTap: onTap,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          onPick == null ? Tooltip(message: _whyNot(s), child: box) : box,
+          onPick == null ? Tooltip(message: 'حساب أدمن', child: box) : box,
           const SizedBox(width: 4),
           Avatar(s.s('name'), size: 38),
           const SizedBox(width: 10),

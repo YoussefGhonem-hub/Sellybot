@@ -1,5 +1,5 @@
 // The admin's «المتاجر» tab (2026-12-02, like the web's admin.html stores page): 10 a page with a pager, a tick on each store (off for an
-// admin account, no number, a second store), «علّم على الكل» across the pages, the bar under the list, and «✉️ ابعتلهم» → «رسالة للتجار»
+// admin account), «علّم على الكل» across the pages, the bar under the list, and «✉️ ابعتلهم» → «رسالة للتجار»
 // with them ticked. Same driver as the others:
 //   flutter drive --driver=test_driver/integration_test.dart --target=integration_test/stores_pick_test.dart \
 //     --dart-define=SB_BASE=http://localhost:5980 --dart-define=SB_PASS=<admin password>
@@ -72,7 +72,7 @@ void main() {
 
       final cards = find.descendant(of: find.byType(CardBox), matching: find.byType(Checkbox));
       final on = find.descendant(of: find.byType(CardBox), matching: find.byWidgetPredicate((w) => w is Checkbox && w.onChanged != null));
-      expect(has('علّم على المتاجر اللي عايز تبعتلهم رسالة واتساب'), true, reason: 'the bar, nothing ticked: ${texts()}');
+      expect(has('علّم على المتاجر اللي عايز تبعتلهم رسالة أو توقفهم أو تحذفهم'), true, reason: 'the bar, nothing ticked: ${texts()}');
       final all = find.byWidgetPredicate((w) => w is CheckboxListTile && w.title is Text && ((w.title as Text).data ?? '').startsWith('علّم على الكل'));
       expect(all, findsOneWidget);
       final allText = lat(((t.widget(all) as CheckboxListTile).title as Text).data!);
@@ -103,7 +103,7 @@ void main() {
       step('«شيل العلامات», then one store');
       await t.tap(find.text('شيل العلامات'));
       await wait(t, 800);
-      expect(has('علّم على المتاجر اللي عايز تبعتلهم رسالة واتساب'), true);
+      expect(has('علّم على المتاجر اللي عايز تبعتلهم رسالة أو توقفهم أو تحذفهم'), true);
       expect(cards.evaluate().isNotEmpty, true);
       await reveal(on);
       await t.tap(on.first);
