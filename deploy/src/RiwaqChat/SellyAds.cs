@@ -5,8 +5,8 @@
 // StartTrial since «المجانية» (the user, 2026-12-01, FreeTrial.cs): the moment the owner picks it, sent at once (TrialNow) with that request's
 // IP, browser and cookies; the page sends its copy right after (PageTrial, the same id). Accounts made before kept the old rule below until
 // their 7 days pass (their TrialAt is their sign-up).
-// Subscribe on «المجانية» too (the user, 2026-12-02): every StartTrial goes with a Subscribe at 0 EGP named «المجانية» (FreeSubEvent, id
-// sb-subfree-<id>), from the server and from the page; the first PAID plan still sends its own Subscribe with its amount (sb-sub-<id>).
+// No Subscribe on «المجانية» (the ads person, 2026-12-15): from 2 to 15 December every StartTrial went with a Subscribe at 0 EGP, so Meta learned
+// to bring people who want it free. Subscribe now means one thing: paid, and the plan was switched on.
 // StartTrial (the marketer, same day; value 0 since 2026-12-01): once per account, from the server only, the first time the owner really starts:
 // adds their store's data, links a channel (WhatsApp, Messenger/Instagram, Telegram), sends «متجري» for review, or their assistant answers a
 // customer on their own website (the chat widget: AdBotAt, stamped by ChatHandler through BotUsed). It happens later, in the dashboard or the
@@ -16,15 +16,15 @@
 // row of Kind 'plan' with money paid; renewals, upgrades, extra messages and a plan the admin gives for free don't count), value = what was
 // paid, event_time = when it was recorded. Same lane and same kept data as StartTrial; only payments of the last 7 days (Meta's limit).
 // The marketer's Subscribe brief (2026-12-01): content_name = the plan's name, event_source_url = «باقتي» (dashboard.html#plan), Meta's answer
-// (events_received) written on the admin card, and the browser's copy too, the same way as StartTrial's: the dashboard gets
-// {sub: {eid "sb-sub-<id>", value, currency, name}} from auth.ashx?action=ads once the payment is recorded (keeps asking every 2 minutes while
-// a plan request waits for the admin), sends it through pixel.js and says so (ads-sent&what=sub, Stores.AdSubPxAt).
+// (events_received) written on the admin card. From the server only (2026-12-15): the page sends no copy, so it can't be counted twice.
 // LinkChannel and FirstBotReply (the ads person, 2026-12-07: «التتبع بيحسب اللي اختار الباقة المجانية بس، فالإعلانات بتتعلم تجيب ناس بتسجل
 // مش ناس بتستخدم البوت»): two custom events, once per account each, from the server (Activations, the same lane) and then from the page
 // (PageAct, the same ids sb-link-<id> / sb-reply-<id>): the first channel linked (WhatsApp, Messenger, Instagram, Telegram), and the first
 // time the assistant answered a real customer (WhatsApp, Messenger, Instagram, Telegram, or the chat on the owner's own website). The ads person
 // makes a custom conversion from either one and optimises on it.
 // When the sign-up left no _fbp/_fbc (the pixel hadn't loaded yet), the owner's next visit to the dashboard fills them in (Cookies).
+// The ad's click without its cookie (Meta's script blocked or late): pixel.js writes _fbc itself from the address's fbclid, and the server
+// takes it from the sign-up page's own address when there's no cookie at all (ClickId).
 // The browser's copy of StartTrial (the marketer, 2026-12-01: Test Events must show it from Browser AND Server): dashboard.html asks
 // auth.ashx?action=ads (PageTrial) on load and every 2 minutes; once the account has started it gets the server's event id (sb-trial-<id>),
 // sends it through pixel.js and says so (ads-sent, Stores.AdTrialPxAt), so Meta counts the two copies once. Not from an admin's browser
@@ -141,7 +141,7 @@ IF COL_LENGTH('dbo.Stores', 'AdAnsAt') IS NULL ALTER TABLE dbo.Stores ADD AdAnsA
             if (fbp != null) user["fbp"] = fbp; if (fbc != null) user["fbc"] = fbc;
             return user;
         }
-        // one request to Meta with one event or more (StartTrial goes with «المجانية»'s Subscribe)
+        // one request to Meta with one event or more
         static string Body(SqlConnection c, params Dictionary<string, object>[] evs)
         {
             string test = Billing.Get(c, TestKey);
@@ -158,7 +158,7 @@ IF COL_LENGTH('dbo.Stores', 'AdAnsAt') IS NULL ALTER TABLE dbo.Stores ADD AdAnsA
             try
             {
                 string ip = VisitorIp(req), ua = req.UserAgent; if (ua != null && ua.Length > 500) ua = ua.Substring(0, 500);
-                string fbp = Cookie(req, "_fbp", @"^fb\.\d\.\d{10,14}\.\d{1,25}$", 80), fbc = Cookie(req, "_fbc", @"^fb\.\d\.\d{10,14}\.[A-Za-z0-9_\-]{8,500}$", 600);
+                string fbp = Cookie(req, "_fbp", @"^fb\.\d\.\d{10,14}\.\d{1,25}$", 80), fbc = Cookie(req, "_fbc", @"^fb\.\d\.\d{10,14}\.[A-Za-z0-9_\-]{8,500}$", 600) ?? ClickId(req);
                 // the page they signed up on: our own address and a plain path, nothing from the query
                 var r = req.UrlReferrer; string url = r != null && Regex.IsMatch(r.AbsolutePath, @"^/[A-Za-z0-9/_\-.]{0,199}$") ? r.GetLeftPart(UriPartial.Path) : "https://sellybot.online/dashboard.html";
                 if (url.Length > 300) url = "https://sellybot.online/dashboard.html";
@@ -197,20 +197,6 @@ IF COL_LENGTH('dbo.Stores', 'AdAnsAt') IS NULL ALTER TABLE dbo.Stores ADD AdAnsA
                 { "user_data", User(id, email, phone, string.IsNullOrEmpty(ip) ? null : ip, ua, fbp, fbc) },
                 { "custom_data", new Dictionary<string, object> { { "value", 0 }, { "currency", "EGP" }, { "content_name", "المجانية" } } } };   // value 0: the marketer, 2026-12-01
         }
-        // «المجانية» counts as a subscription too (the user, 2026-12-02: «عايز ال subscribe يبقى على الباقه المجانيه بردو»): Subscribe at 0 EGP
-        // goes with every StartTrial, in the same request, with the same data. Its own id (sb-subfree-<id>, not the paid plan's sb-sub-<id>),
-        // so when the owner later pays, that Subscribe still counts as a second one with its amount.
-        public static string FreeSubId(int storeId) { return "sb-subfree-" + storeId; }
-        static Dictionary<string, object> FreeSubEvent(Dictionary<string, object> trial, int storeId)
-        {
-            var ev = new Dictionary<string, object>(trial); ev["event_name"] = "Subscribe"; ev["event_id"] = FreeSubId(storeId);
-            return ev;
-        }
-        static string TrialBody(SqlConnection c, int id, string email, string phone, string ip, string ua, string fbp, string fbc, string url)
-        {
-            var trial = TrialEvent(id, email, phone, ip, ua, fbp, fbc, url);
-            return Body(c, trial, FreeSubEvent(trial, id));
-        }
         // «المجانية» picked just now (FreeTrial.Start): StartTrial at once, with this request's own IP, browser and cookies (the sign-up's
         // when this one has none); a web sign-up only. Three tries; if all fail the job lane tries again (AdTrialAt back to NULL).
         public static void TrialNow(SqlConnection c, HttpRequest req, int storeId)
@@ -231,7 +217,7 @@ IF COL_LENGTH('dbo.Stores', 'AdAnsAt') IS NULL ALTER TABLE dbo.Stores ADD AdAnsA
                 if (n == 0) return;
                 string ip = VisitorIp(req) ?? (string.IsNullOrEmpty(ip0) ? null : ip0), ua = req.UserAgent ?? ua0; if (ua != null && ua.Length > 500) ua = ua.Substring(0, 500);
                 string fbp = Cookie(req, "_fbp", @"^fb\.\d\.\d{10,14}\.\d{1,25}$", 80) ?? fbp0, fbc = Cookie(req, "_fbc", @"^fb\.\d\.\d{10,14}\.[A-Za-z0-9_\-]{8,500}$", 600) ?? fbc0;
-                string body = TrialBody(c, storeId, email, phone, ip, ua, fbp, fbc, PlanUrl);   // StartTrial + «المجانية»'s Subscribe
+                string body = Body(c, TrialEvent(storeId, email, phone, ip, ua, fbp, fbc, PlanUrl));
                 HostingEnvironment.QueueBackgroundWorkItem(async ct =>
                 {
                     int[] wait = { 0, 30, 300 };
@@ -287,7 +273,7 @@ IF COL_LENGTH('dbo.Stores', 'AdAnsAt') IS NULL ALTER TABLE dbo.Stores ADD AdAnsA
                 if (ct.IsCancellationRequested) return;
                 int n; using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdTrialAt=SYSUTCDATETIME() WHERE Id=@s AND AdTrialAt IS NULL", "@s", d.Id)) n = cmd.ExecuteNonQuery();
                 if (n == 0) continue;   // another run took it
-                string err = await PostAsync(token, TrialBody(c, d.Id, d.Email, d.Phone, d.Ip, d.Ua, d.Fbp, d.Fbc, d.Url));   // StartTrial + «المجانية»'s Subscribe
+                string err = await PostAsync(token, Body(c, TrialEvent(d.Id, d.Email, d.Phone, d.Ip, d.Ua, d.Fbp, d.Fbc, d.Url)));
                 Billing.Set(c, TrialKey, (err == null ? "ok" : "error: " + err) + "|" + Now());
                 if (err != null)
                 {
@@ -310,8 +296,7 @@ IF COL_LENGTH('dbo.Stores', 'AdAnsAt') IS NULL ALTER TABLE dbo.Stores ADD AdAnsA
                 if (k == 0) return none;
                 if (k == 1) return new Dictionary<string, object> { { "wait", true } };
             }
-            // freeEid: the page sends «المجانية»'s Subscribe (0 EGP) right after StartTrial, with the server's id for it
-            return new Dictionary<string, object> { { "eid", "sb-trial-" + s.Id }, { "freeEid", FreeSubId(s.Id) }, { "xid", s.Id.ToString() }, { "em", s.OwnerEmail ?? "" } };
+            return new Dictionary<string, object> { { "eid", "sb-trial-" + s.Id }, { "xid", s.Id.ToString() }, { "em", s.OwnerEmail ?? "" } };
         }
         public static void PageTrialSent(SqlConnection c, int storeId)
         {
@@ -320,7 +305,7 @@ IF COL_LENGTH('dbo.Stores', 'AdAnsAt') IS NULL ALTER TABLE dbo.Stores ADD AdAnsA
 
         // ---------- Subscribe: the account's first paid plan, once (from Trials, the same lane) ----------
         class Sub : Due { public decimal Paid; public DateTime At; public string Plan; }
-        // the account's first paid plan (the same row for the server and the page): Kind 'plan' with money paid, oldest first
+        // the account's first paid plan: Kind 'plan' with money paid, oldest first
         const string FirstPaid = "(SELECT TOP 1 x.PaidEgp, x.PlanName, x.CreatedAt FROM dbo.Subscriptions x WHERE x.StoreId=s.Id AND x.Kind='plan' AND x.PaidEgp > 0 ORDER BY x.Id) f";
         static Dictionary<string, object> SubData(decimal paid, string plan)
         {
@@ -350,39 +335,23 @@ IF COL_LENGTH('dbo.Stores', 'AdAnsAt') IS NULL ALTER TABLE dbo.Stores ADD AdAnsA
                 // Meta's answer on the admin card: "ok|when|events_received=1 · fbtrace_id=…"; taken but not counted = not sent
                 if (err == null && sent.Item2 != 1) err = "ميتا ردّت بس ماعدّتش الحدث (events_received=" + sent.Item2 + ")";
                 Billing.Set(c, SubKey, (err == null ? "ok" : "error: " + err) + "|" + Now() + (err == null ? "|events_received=" + sent.Item2 + (sent.Item3.Length > 0 ? " · fbtrace_id=" + sent.Item3 : "") : ""));
-                if (err != null) { using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdSubAt=NULL WHERE Id=@s", "@s", d.Id)) cmd.ExecuteNonQuery(); return; }   // the next run tries again
+                if (err != null)
+                {
+                    Log.Error(new Exception("Subscribe to Meta not sent, store " + d.Id + ": " + err));   // the plan itself is already on; no token in here
+                    using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdSubAt=NULL WHERE Id=@s", "@s", d.Id)) cmd.ExecuteNonQuery(); return;   // the next run tries again
+                }
             }
         }
 
-        // ---------- the page's copy of Subscribe (added to PageTrial's answer): {sub: {eid, value, currency, content_name}} = send it now,
-        // {subWait} = a plan request waits for the admin (ask again in 2 minutes). Same rules as StartTrial's: not from an admin's
-        // browser, a web sign-up, the payment within 7 days, not later than 47 hours after the server's copy, once (AdSubPxAt).
-        // The owner's own visit also fills in the _fbp/_fbc the sign-up didn't have.
-        public static void PageSub(HttpContext ctx, SqlConnection c, StoreInfo s, Dictionary<string, object> page)
+        // The owner's own visit to the dashboard fills in the _fbp/_fbc the sign-up didn't have (they go with the paid Subscribe later). Not from an
+        // admin's browser, and only a web sign-up.
+        public static void Visit(HttpContext ctx, SqlConnection c, StoreInfo s)
         {
             if (s == null || AdminAuth.Current(ctx).HasValue) return;
-            string ip, fbp, fbc, plan = null; bool admin, pending, pxSent; DateTime? subAt, paidAt = null; decimal paid = 0;
-            using (var cmd = Db.Cmd(c, @"SELECT s.AdIp, s.IsAdmin, s.AdSubAt, s.AdSubPxAt, s.AdFbp, s.AdFbc, f.PaidEgp, f.PlanName, f.CreatedAt,
-    CASE WHEN EXISTS (SELECT 1 FROM dbo.PlanRequests q WHERE q.StoreId=s.Id AND q.Status='pending' AND q.Kind='plan') THEN 1 ELSE 0 END
-  FROM dbo.Stores s OUTER APPLY " + FirstPaid + " WHERE s.Id=@s", "@s", s.Id))
-            using (var r = cmd.ExecuteReader())
-            {
-                if (!r.Read()) return;
-                ip = r[0] as string; admin = r[1] is bool && (bool)r[1]; subAt = r[2] as DateTime?; pxSent = !(r[3] is DBNull);
-                fbp = r[4] as string; fbc = r[5] as string; if (!(r[6] is DBNull)) { paid = (decimal)r[6]; plan = r[7] as string; paidAt = (DateTime)r[8]; }
-                pending = Convert.ToInt32(r[9]) == 1;
-            }
-            if (ip == null || admin) return;   // not a web sign-up (the phone app, WhatsApp): no ad click to match
+            string fbp, fbc;
+            using (var cmd = Db.Cmd(c, "SELECT AdFbp, AdFbc FROM dbo.Stores WHERE Id=@s AND AdIp IS NOT NULL AND IsAdmin=0", "@s", s.Id))
+            using (var r = cmd.ExecuteReader()) { if (!r.Read()) return; fbp = r[0] as string; fbc = r[1] as string; }
             Cookies(ctx.Request, c, s.Id, fbp, fbc);
-            if (!paidAt.HasValue) { if (pending) page["subWait"] = true; return; }
-            var now = DateTime.UtcNow;
-            if (pxSent || paidAt.Value <= now.AddDays(-7) || (subAt.HasValue && subAt.Value < now.AddHours(-47))) return;
-            var sub = SubData(paid, plan); sub["eid"] = "sb-sub-" + s.Id;
-            page["sub"] = sub; page["xid"] = s.Id.ToString(); page["em"] = s.OwnerEmail ?? "";
-        }
-        public static void PageSubSent(SqlConnection c, int storeId)
-        {
-            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdSubPxAt=SYSUTCDATETIME() WHERE Id=@s AND AdSubPxAt IS NULL", "@s", storeId)) cmd.ExecuteNonQuery();
         }
         // ---------- LinkChannel + FirstBotReply: the account really started using the assistant (Activations, from Trials' lane) ----------
         const string ActUrl = "https://sellybot.online/dashboard.html";
@@ -432,7 +401,7 @@ IF COL_LENGTH('dbo.Stores', 'AdAnsAt') IS NULL ALTER TABLE dbo.Stores ADD AdAnsA
                     if (err != null) { using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET " + ev[0] + "=NULL WHERE Id=@s", "@s", d.Id)) cmd.ExecuteNonQuery(); return; }   // the next run tries again
                 }
         }
-        // the page's copies (added to PageTrial's answer, like PageSub): {link: {eid, content_name}} / {reply: {...}} once the server sent its
+        // the page's copies (added to PageTrial's answer): {link: {eid, content_name}} / {reply: {...}} once the server sent its
         // own, not from an admin's browser, not later than 47 hours after the server's copy, once each (AdLinkPxAt / AdReplyPxAt)
         public static void PageAct(HttpContext ctx, SqlConnection c, StoreInfo s, Dictionary<string, object> page)
         {
@@ -466,6 +435,13 @@ IF COL_LENGTH('dbo.Stores', 'AdAnsAt') IS NULL ALTER TABLE dbo.Stores ADD AdAnsA
                 "@p", (object)fbp ?? DBNull.Value, "@f", (object)fbc ?? DBNull.Value, "@s", storeId)) cmd.ExecuteNonQuery();
         }
 
+        // the ad's click id from the sign-up page's own address (?fbclid=…), the way Meta's script writes it in _fbc
+        static string ClickId(HttpRequest req)
+        {
+            var r = req.UrlReferrer; if (r == null || r.Query.Length < 2) return null;
+            var id = HttpUtility.ParseQueryString(r.Query)["fbclid"];
+            return id != null && Regex.IsMatch(id, @"^[A-Za-z0-9_\-]{8,500}$") ? "fb.1." + Unix(DateTime.UtcNow) * 1000 + "." + id : null;
+        }
         static string Cookie(HttpRequest req, string name, string rx, int max)
         {
             var k = req.Cookies[name]; var v = k == null ? null : (k.Value ?? "").Trim();

@@ -11,6 +11,12 @@
   var ID = "2169409460277527";
   // only on the real site: a copy on this computer or a test site must not add visits and sign-ups to the real pixel
   if (!/^(www\.)?sellybot\.online$/.test(location.hostname)) { window.sbTrack = function () { }; return; }
+  // the ad's click kept as Meta's own cookie (_fbc = fb.1.<ms>.<fbclid>, 90 days) when Meta's script hasn't written it: a blocked or late script
+  // must not lose which ad brought the account (the sign-up keeps it, SellyAds.cs)
+  try {
+    var clk = /[?&]fbclid=([A-Za-z0-9_\-]{8,500})(?=&|#|$)/.exec(location.search);
+    if (clk && !/(^|; )_fbc=/.test(document.cookie)) document.cookie = "_fbc=fb.1." + Date.now() + "." + clk[1] + "; domain=.sellybot.online; path=/; max-age=7776000; samesite=lax; secure";
+  } catch (e) { }
   var me = document.currentScript;
   var quiet = !!(me && me.hasAttribute("data-quiet"));
   // start.html starts the pixel itself in the first bytes of the page (the same loader, init and PageView, inline, window.__sbPV): this file
