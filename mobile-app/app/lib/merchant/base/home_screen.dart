@@ -150,6 +150,8 @@ class _MHomeScreenState extends State<MHomeScreen> {
       if (me.s('allowedOrigins').split(',').any((o) => o.trim().isNotEmpty)) 'موقعك',
     ];
     final half = why.isEmpty && (!dataL || where.isEmpty);
+    // a clinic / beauty centre / service business (me.biz, the web's bizD): its services come before the link
+    final biz = me.s('biz').isNotEmpty, first = biz && !dataL;
     return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 28), children: [
       ..._banners(context, me),
       CardBox(
@@ -170,7 +172,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
                         : where.isEmpty
                             ? 'المساعد لسه مش مربوط بأي قناة'
                             : !dataL
-                                ? 'المساعد مربوط على ${where.join(' و')}، ولسه مايعرفش منتجاتك (بيرحّب بالزباين ويبلّغك)'
+                                ? 'المساعد مربوط على ${where.join(' و')}، ولسه مايعرفش ${biz ? 'خدماتك' : 'منتجاتك'} (بيرحّب بالزباين ويبلّغك)'
                                 : 'المساعد شغال وبيرد على زباينك على ${where.join(' و')}',
                     style: TextStyle(fontWeight: FontWeight.w600, color: why.isEmpty ? null : s.err))),
           ]),
@@ -179,13 +181,13 @@ class _MHomeScreenState extends State<MHomeScreen> {
           else if (half)
             Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: TextButton(onPressed: () => context.push(where.isEmpty ? '/m/wa' : '/m/data'), child: Text(where.isEmpty ? 'اربطه ←' : 'ابعتله منتجاتك ←'))),
+                child: TextButton(onPressed: () => context.push(where.isEmpty && !first ? '/m/wa' : '/m/data'), child: Text(where.isEmpty && !first ? 'اربطه ←' : biz ? 'ارفع خدماتك ←' : 'ابعتله منتجاتك ←'))),
           const SizedBox(height: 8),
           // the main button follows the state (the web's .hm-cta; the CRO review): no data → «علّم مساعدك» (+ files on Sellybot's WhatsApp)
           Wrap(spacing: 8, runSpacing: 8, children: [
-            if (why.isEmpty && where.isEmpty) FilledButton.icon(onPressed: () => context.push('/m/wa'), icon: const Text('📱'), label: const Text('اربط الواتساب')),
-            if (why.isEmpty && where.isNotEmpty && !dataL) ...[
-              FilledButton.icon(onPressed: () => context.push('/m/data'), icon: const Text('🎓'), label: const Text('علّم مساعدك')),
+            if (why.isEmpty && where.isEmpty && !first) FilledButton.icon(onPressed: () => context.push('/m/wa'), icon: const Text('📱'), label: const Text('اربط الواتساب')),
+            if (why.isEmpty && (where.isNotEmpty || biz) && !dataL) ...[
+              FilledButton.icon(onPressed: () => context.push('/m/data'), icon: Text(biz ? '📄' : '🎓'), label: Text(biz ? 'ارفع خدماتك وأسعارك' : 'علّم مساعدك')),
               if (me.s('filesWa').isNotEmpty)
                 OutlinedButton.icon(
                     onPressed: () => openWhatsApp(context, me.s('filesWa'), (me.s('filesText').isNotEmpty ? me.s('filesText') : 'عايز أبعت ملفات لمساعد متجري «${me.s('name')}»')), icon: const Text('📲'), label: const Text('ابعت ملفاتك على الواتساب')),

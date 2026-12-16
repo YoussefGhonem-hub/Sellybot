@@ -40,7 +40,7 @@ namespace RiwaqChat
                 { "shipOut", Carriers.OuterOn(c, s) },   // «🚚 شركات الشحن» for Shopify / EasyOrders orders (CarrierOuter.cs)   // «🎁 هدية الأبلكيشن»: the owner's own discount code while it can be used; the website only, never the phone app (AppGift.cs)
                 { "shipOutCan", Carriers.OuterCan(c, s) },   // …its tab may show before Shopify / EasyOrders is linked (says «اربط متجرك الأول»); shipOut = linked and drawn
                 { "rentGift", Shops.Visible(c, s) ? RentGift.Json(c, s) : null },   // a plan's free «متجري» month: waiting / given / offer (RentGift.cs)   // the trial or the plan ended: everything closed but «باقتي», support and the account (PlanLock.cs); null = open
-                { "status", s.Status }, { "paused", Pause.Json(s) }, { "quietMin", s.QuietMin }, { "botName", s.BotName }, { "welcome", s.Welcome ?? "" }, { "instructions", s.Instructions ?? "" },
+                { "status", s.Status }, { "paused", Pause.Json(s) }, { "quietMin", s.QuietMin }, { "biz", s.Biz ?? "" }, { "botName", s.BotName }, { "welcome", s.Welcome ?? "" }, { "instructions", s.Instructions ?? "" },
                 { "allowedOrigins", s.AllowedOrigins ?? "" }, { "bubbleStyle", s.BubbleStyle }, { "brandColor", s.BrandColor }, { "chatTitle", s.ChatTitle ?? "" }, { "suggestions", s.Suggestions ?? "" },
                 { "logo", LogoHandler.Url(s) }, { "logoFit", LogoHandler.Fit(s) },   // the owner's logo as the chat bubble (StoreLogo.cs)
                 { "shopify", new Dictionary<string, object> {
@@ -276,6 +276,7 @@ namespace RiwaqChat
                         // the website: the free trial starts when the owner picks «المجانية» in «باقتي» (FreeTrial.cs); the phone app keeps it from now
                         bool web = string.IsNullOrWhiteSpace(Web.Str(b, "device", 80));
                         if (web) FreeTrial.Wait(c, id);
+                        string biz = AdVisits.Kind(Web.Str(b, "type", 12)); if (biz != null) AdVisits.SetKind(c, id, biz);   // dashboard.html?signup=1&type=clinic|beauty|services
                         // Sellybot's own ads (SellyAds.cs): the server tells Meta, and the page's pixel sends the same event with this id (not the phone app: no pixel there)
                         Dictionary<string, object> ads = web ? SellyAds.Registered(c, req, id, email, phone) : null;
                         // no "free" any more (the user, 2026-12-03): «ابدأ مجانًا» on the landing page only opens this form; every web account picks
@@ -330,6 +331,7 @@ namespace RiwaqChat
                 "@welcome", "أهلاً بيك في **" + name + "**! 👋\nعندك أي سؤال؟ اسألني وأنا أساعدك على طول."))
                 id = (int)cmd.ExecuteScalar();
             if (slug == Web.Setting("LegacyStore", "riwaq")) ImportLegacy(c, id);
+            AdVisits.Claim(c, id, phone);   // wrote to us from the ads' page with a code: the visit's data comes with the account
             return id;
         }
 

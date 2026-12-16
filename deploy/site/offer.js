@@ -49,9 +49,10 @@
     var t = gift(p); if (!t) return "";
     return '<div class="sbo-gift">' + ic("gift") + "<span><b>هدية مع العرض: " + esc(t) + "</b>" + (t.indexOf("«متجري»") >= 0 ? "<small>متجر أونلاين باسمك، تبيع منه وتستقبل الأوردرات</small>" : "") + "</span></div>";
   }
-  function note(el, p) {
+  // giftText: instead of the plan's own 🎁 line ("" = none): a clinic or a service business isn't offered a «متجر» (dashboard.html?type=…)
+  function note(el, p, giftText) {
     if (!el) return; el.hidden = !p; if (!p) return;
-    var t = gift(p); el.className = "sbo-note";
+    var t = giftText == null ? gift(p) : giftText; el.className = "sbo-note";
     el.innerHTML = ic("bolt") + "<span><b>" + esc(p.name) + ": " + esc(dur(p)) + " بـ " + fmt(price(p)) + " ج.م" + (p.priceEgp > price(p) ? " بدل <s>" + fmt(p.priceEgp) + "</s>" : "") + "</b>" +
       "<small>" + (t ? "ومعاه " + esc(t) + ". " : "") + "اعمل حسابك وبعدها اختار العرض.</small></span>";
   }

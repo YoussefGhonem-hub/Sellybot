@@ -107,8 +107,11 @@ class _Steps {
         shop = me['shop'] != null && me.m('shop').s('status') == 'live',
         shopStatus = me['shop'] != null ? me.m('shop').s('status') : '';
   bool get link => wa || fb || ig || tg;
-  bool get done => data && link && (shop || !Me.I.hasShop);
+  bool get done => data && link && (shop || !Me.I.hasShop || _biz);
 }
+
+/// a clinic, a beauty centre or a service business (me.biz, AdVisits.cs; the web's bizOf): the services first, then the channels, no shop steps
+bool get _biz => const {'clinic', 'beauty', 'services'}.contains(Me.I.value.s('biz'));
 
 bool get _metaOn => Me.I.value.b('meta') && (Me.I.can('messenger') || Me.I.can('instagram'));
 
@@ -121,6 +124,7 @@ bool get _metaOn => Me.I.value.b('meta') && (Me.I.can('messenger') || Me.I.can('
 String? nextStep(Json me) {
   if (me.isEmpty || !Session.I.isMerchant || Session.I.isStaff || Me.I.lock != null) return null;
   final g = _Steps(me), site = me.s('allowedOrigins').split(',').any((o) => o.trim().isNotEmpty);
+  if (_biz && !g.data) return 'data';
   if (!g.link && !site) return 'link';
   return g.data ? null : 'data';
 }
@@ -179,13 +183,15 @@ class NextStepCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(link ? 'الخطوة الجاية' : '✓ اتربطت · فاضل خطوة', style: TextStyle(color: s.brand, fontWeight: FontWeight.w800, fontSize: 12.5)),
+        Text(link ? 'الخطوة الجاية' : _biz ? 'أول خطوة' : '✓ اتربطت · فاضل خطوة', style: TextStyle(color: s.brand, fontWeight: FontWeight.w800, fontSize: 12.5)),
         const SizedBox(height: 4),
-        Text(link ? '🔗 اربط صفحتك أو رقمك' : '📦 ابعتله منتجاتك وأسعارك', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, height: 1.45)),
+        Text(link ? '🔗 اربط صفحتك أو رقمك' : _biz ? 'ارفع قايمة خدماتك وأسعارك ومواعيدك' : '📦 ابعتله منتجاتك وأسعارك', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, height: 1.45)),
         const SizedBox(height: 6),
         Text(
             link
-                ? 'عشان المساعد يبدأ يرد على زباينك لوحده، ليل ونهار. الربط بياخد دقيقتين.'
+                ? 'عشان المساعد يبدأ يرد على ${_biz ? 'عملائك' : 'زباينك'} لوحده، ليل ونهار. الربط بياخد دقيقتين.'
+                : _biz
+                ? 'المساعد بيرد منها بس: الخدمة بكام، ومواعيدك، وعنوانك. وبعدها نربط الواتساب وصفحتك.'
                 : 'عشان المساعد يرد هو على زباينك بالأسعار والمقاسات والشحن. دلوقتي بيرحّب بيهم ويقولهم إنكم هتردوا عليهم، ويبلّغك.',
             style: TextStyle(color: s.muted, fontSize: 14, height: 1.75)),
         const SizedBox(height: 12),
@@ -212,7 +218,7 @@ class NextStepCard extends StatelessWidget {
             },
             'next-video',
           ),
-          Container(
+          if (!_biz) Container(
             margin: const EdgeInsets.only(top: 4),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(color: s.ok.withValues(alpha: .09), borderRadius: BorderRadius.circular(12)),
@@ -220,13 +226,13 @@ class NextStepCard extends StatelessWidget {
                 style: TextStyle(fontSize: 13, height: 1.7)),
           ),
           const SizedBox(height: 8),
-          Text('وبعدها: 📦 ابعتله منتجاتك، ملف Excel أو PDF، أو على الواتساب.', style: TextStyle(color: s.muted, fontSize: 13, height: 1.7)),
+          if (!_biz) Text('وبعدها: 📦 ابعتله منتجاتك، ملف Excel أو PDF، أو على الواتساب.', style: TextStyle(color: s.muted, fontSize: 13, height: 1.7)),
         ] else ...[
-          way(true, ic('📄'), 'ارفع ملف منتجاتك وأسعارك', 'Excel أو PDF أو Word، والمساعد يتعلّم منه في دقيقة', () => go('/m/data'), 'next-file'),
+          way(true, ic('📄'), _biz ? 'ارفع ملف' : 'ارفع ملف منتجاتك وأسعارك', 'Excel أو PDF أو Word، والمساعد يتعلّم منه في دقيقة', () => go('/m/data'), 'next-file'),
           if (me.s('filesWa').isNotEmpty)
             way(false, ic('📲'), 'ابعت الملف على الواتساب', 'من موبايلك لرقم Sellybot، ويتضاف على طول',
                 () => openWhatsApp(context, me.s('filesWa'), (me.s('filesText').isNotEmpty ? me.s('filesText') : 'عايز أبعت ملفات لمساعد متجري «${me.s('name')}»')), 'next-files-wa'),
-          way(false, ic('✍️'), 'اكتبهم بإيدك', 'اسم المنتج وسعره، والشحن ومواعيدك', () => go('/m/data'), 'next-type'),
+          way(false, ic('✍️'), 'اكتبهم بإيدك', _biz ? 'اسم الخدمة وسعرها، ومواعيد الشغل والعنوان' : 'اسم المنتج وسعره، والشحن ومواعيدك', () => go('/m/data'), 'next-type'),
           if (systems.isNotEmpty)
             Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
               Text('عندك متجر على ', style: TextStyle(color: s.muted, fontSize: 13)),
@@ -359,7 +365,7 @@ class _Guide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final one = nextStep(Me.I.value);
-    final s = Sb.of(context), me = Me.I.value, g = _Steps(me), shopOn = Me.I.hasShop, did = (g.data ? 1 : 0) + (g.link ? 1 : 0) + (Me.I.hasShop && g.shop ? 1 : 0), gift = me['rentGift'] is Map ? me.m('rentGift') : null;
+    final s = Sb.of(context), me = Me.I.value, g = _Steps(me), shopOn = Me.I.hasShop, did = (g.data ? 1 : 0) + (g.link ? 1 : 0) + (Me.I.hasShop && !_biz && g.shop ? 1 : 0), gift = me['rentGift'] is Map ? me.m('rentGift') : null;
     void go(String route) {
       Navigator.of(context).pop();
       openRoute(route);
@@ -395,8 +401,8 @@ class _Guide extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(one != null ? 'خطوة واحدة وتبدأ' : shopOn ? 'ابدأ متجرك في 3 خطوات' : 'ابدأ في خطوتين', style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
-              Text('${did > 0 ? '✓ خلّصت ${fmt(did)} من ${fmt(shopOn ? 3 : 2)} · ' : ''}كل خطوة بدوسة، وترجع هنا في أي وقت من 🧭', style: const TextStyle(color: Colors.white, fontSize: 12.5)),
+              Text(one != null ? 'خطوة واحدة وتبدأ' : shopOn && !_biz ? 'ابدأ متجرك في 3 خطوات' : 'ابدأ في خطوتين', style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+              Text('${did > 0 ? '✓ خلّصت ${fmt(did)} من ${fmt(shopOn && !_biz ? 3 : 2)} · ' : ''}كل خطوة بدوسة، وترجع هنا في أي وقت من 🧭', style: const TextStyle(color: Colors.white, fontSize: 12.5)),
             ]),
           ),
         ]),
@@ -404,22 +410,26 @@ class _Guide extends StatelessWidget {
       const SizedBox(height: 12),
       if (one != null) ...[NextStepCard(one, before: () => Navigator.of(context).pop()), const SizedBox(height: 6)],
       _folded(one != null, [
-      _Step(1, g.link, '🔗 اربط البوت بالواتساب والمسنجر والإنستجرام', pills.join(' · '),
+      _Step(_biz ? 2 : 1, g.link, '🔗 اربط البوت بالواتساب والمسنجر والإنستجرام', pills.join(' · '),
           'المساعد بيرد لوحده على رسايل رقمك وصفحتك وحسابك، في ثانية و24 ساعة. ولحد ما تبعتله منتجاتك، بيرحّب بالزبون ويقوله إنكم هتردوا عليه، ويبلّغك.', [
         FilledButton(onPressed: () => go('/m/wa'), child: const Text('📱 اربط الواتساب')),
         if (_metaOn) FilledButton(onPressed: () => go('/m/meta'), child: const Text('💬 اربط المسنجر والإنستجرام')),
         if (Me.I.can('telegram')) OutlinedButton(onPressed: () => go('/m/tg'), child: const Text('✈️ تيليجرام')),
         OutlinedButton(onPressed: () => reel('reels.html?app=1#messenger'), child: const Text('🎬 شوف الشرح')),
       ]),
-      _Step(2, g.data, '🎓 علّم مساعدك منتجاتك وأسعارك', g.data ? (g.items > 0 ? '✓ عندك ${fmt(g.items)} حاجة في «علّم مساعدك»' : '✓ منتجاتك جاية من متجرك') : g.thin ? 'فيه حاجة قليلة: ضيف منتجاتك وأسعارك' : 'أول خطوة',
-          'منتجاتك وأسعارك والشحن والاسترجاع ومواعيدك: ارفعها ملف أو اكتبها في «علّم مساعدك»، ولو متجرك على Shopify أو EasyOrders اربطه من «ربط بحساباتك». المساعد بيرد على زباينك من الداتا دي بس.', [
+      _Step(_biz ? 1 : 2, g.data, _biz ? '🎓 ارفع خدماتك وأسعارك ومواعيدك' : '🎓 علّم مساعدك منتجاتك وأسعارك', g.data ? (g.items > 0 ? '✓ عندك ${fmt(g.items)} حاجة في «علّم مساعدك»' : '✓ منتجاتك جاية من متجرك') : g.thin ? 'فيه حاجة قليلة: ضيف منتجاتك وأسعارك' : 'أول خطوة',
+          _biz ? 'ملف PDF أو Word أو Excel، أو اكتبها بإيدك: الخدمات والأسعار والمواعيد والعنوان. المساعد بيرد منها بس.' : 'منتجاتك وأسعارك والشحن والاسترجاع ومواعيدك: ارفعها ملف أو اكتبها في «علّم مساعدك»، ولو متجرك على Shopify أو EasyOrders اربطه من «ربط بحساباتك». المساعد بيرد على زباينك من الداتا دي بس.', [
         FilledButton(onPressed: () => go('/m/data'), child: const Text('🎓 افتح «علّم مساعدك»')),
         if (!g.data && Me.I.value.s('filesWa').isNotEmpty)
           OutlinedButton(
               onPressed: () => openWhatsApp(context, Me.I.value.s('filesWa'), (Me.I.value.s('filesText').isNotEmpty ? Me.I.value.s('filesText') : 'عايز أبعت ملفات لمساعد متجري «${Me.I.value.s('name')}»')), child: const Text('📲 ابعت ملفاتك على الواتساب')),
         OutlinedButton(onPressed: () => reel('reels.html?app=1#files'), child: const Text('🎬 شوف الشرح')),
       ]),
-      _Step(3, g.shop, '🏪 ابني متجرك بنفسك', g.shop ? '✓ متجرك شغال' : g.shopStatus == 'review' ? 'مستني مراجعتنا' : g.shopStatus.isNotEmpty ? 'لسه ماتنشرش' : '',
+      if (_biz && shopOn && Me.I.value.s('biz') == 'clinic')
+        _Step(3, g.shop, '🩺 صفحة حجز باسم عيادتك', 'اختياري', 'المريض يختار الدكتور والميعاد ويحجز أونلاين. من «متجري» اختار قالب «العيادة».', [
+          OutlinedButton(onPressed: () => go('/m/shop'), child: const Text('افتح صفحة الحجز')),
+        ]),
+      if (!_biz) _Step(3, g.shop, '🏪 ابني متجرك بنفسك', g.shop ? '✓ متجرك شغال' : g.shopStatus == 'review' ? 'مستني مراجعتنا' : g.shopStatus.isNotEmpty ? 'لسه ماتنشرش' : '',
           'متجر أونلاين باسمك ولينكه في دقايق، من غير مبرمج: منتجاتك بصورها، والأوردرات والدفع والشحن، والمساعد بيرد فيه على زباينك.', [
         if (shopOn) ...[
           FilledButton(onPressed: () => go('/m/shop'), child: Text(g.shopStatus.isNotEmpty ? '🏪 افتح «متجري»' : '🏪 ابدأ متجرك')),

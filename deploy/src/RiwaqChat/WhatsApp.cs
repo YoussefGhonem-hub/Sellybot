@@ -910,6 +910,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
             if (row == null) return true;                                                // duplicate delivery
             Carriers.Answered(c, s, key, m.Chat, text);                                  // the answer to «إنقاذ الأوردر»: the owner hears of it
             Offers.Seen(c, s.Id, key);                                                   // «ابعت عرض»: everyone who wrote to the store's number
+            if (!secret && s.Slug == SiteBot.Slug) AdVisits.Seen(c, key, text);          // «… كود SB-48213» from the ads' page for services
             string shown = secret ? WaSignup.Hidden : text.Length > 0 ? text : WaImages.Placeholder;
             if (ConfirmAnswers.Intercept(c, s, key, m.Chat, text, row.Value)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "confirm", "رد على رسالة تأكيد أوردر"); return true; } // "1"/"2" answering an order confirmation: Shopify, EasyOrders or the store's own page (works with the bot off too)
             if (Shops.Ready && ShopRevs.Intercept(c, s, key, m.Chat, text)) { WaTrace.Add(c, s.Id, line, key, m.Type, shown, "review", "رد على أسئلة التقييم بعد الاستلام"); return true; }   // «5 حلو جدًا» after «قيّمه من 1 لـ 5» (ShopRevs.cs)

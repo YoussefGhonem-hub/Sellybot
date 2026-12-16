@@ -801,6 +801,7 @@
 
   .auth-grid{width:100%;max-width:1140px;margin:0 auto;padding:32px 20px;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);
     grid-template-areas:"top card" "bot card";column-gap:64px;row-gap:0;align-items:center}
+  .auth-grid.biz{grid-template-columns:minmax(0,480px);grid-template-areas:"card"!important;justify-content:center}.auth-grid.biz .hero-top,.auth-grid.biz .hero-bot{display:none}
   .hero-top{grid-area:top;align-self:end}
   .hero-bot{grid-area:bot;align-self:start}
   .auth-card{grid-area:card}
@@ -3102,8 +3103,8 @@
       <span class="hm-spark" style="--x:74%;--t:15s;--s:-9s" aria-hidden="true">⭐</span>
       <div>
         <span class="hm-hi"><span class="wave" id="hmHiIc">👋</span><span id="hmHi">أهلاً بيك</span></span>
-        <h1>مساعد <span class="st" id="hmStore"></span> بيرد على زباينك<br><span class="hm-rot" id="hmRot">في ثانية ⚡</span></h1>
-        <p class="hm-lead">Sellybot بيقرا داتا متجرك ويرد على أسئلة زباينك عن المنتجات والأسعار والشحن، على موقعك وعلى واتساب، ليل ونهار.</p>
+        <h1>مساعد <span class="st" id="hmStore"></span> بيرد على <span id="hmWho">زباينك</span><br><span class="hm-rot" id="hmRot">في ثانية ⚡</span></h1>
+        <p class="hm-lead" id="hmLead">Sellybot بيقرا داتا متجرك ويرد على أسئلة زباينك عن المنتجات والأسعار والشحن، على موقعك وعلى واتساب، ليل ونهار.</p>
         <div class="hm-live" id="hmLive"><i></i><span id="hmLiveT">المساعد شغال دلوقتي</span></div>
         <div class="hm-cta">
           <a class="btn" id="hmOpenChat" target="_blank" rel="noopener">💬 جرّب شاتك</a>
@@ -3115,7 +3116,7 @@
         </div>
       </div>
       <div class="hm-phone" aria-hidden="true">
-        <div class="hm-ph-top"><span class="av">🛍️</span><div><b id="hmBotName">مساعد متجرك</b><small><i></i>مثال لمحادثة مع زبون</small></div></div>
+        <div class="hm-ph-top"><span class="av" id="hmAv">🛍️</span><div><b id="hmBotName">مساعد متجرك</b><small><i></i>مثال لمحادثة مع زبون</small></div></div>
         <div class="hm-ph-body" id="hmChat"></div>
       </div>
     </div>
@@ -5358,7 +5359,7 @@
         <div class="mt-body"></div>
       </div>
     </div>
-    <p class="hint">فيسبوك وإنستجرام بيسمحوا بالرد على الزبون لحد 24 ساعة من آخر رسالة بعتها، والمساعد بيرد في ثواني، فده مش بيأثر عليه. التعليقات على البوستات مش بيرد عليها، الرسايل بس.</p>
+    <p class="hint">فيسبوك وإنستجرام بيسمحوا بالرد على الزبون لحد 24 ساعة من آخر رسالة بعتها، والمساعد بيرد في ثواني، فده مش بيأثر عليه. وكومنتات بوستاتك وإعلاناتك على <b>فيسبوك</b> بيرد عليها كمان (لو فعّلت «نشاط المجتمع» وانت بتضيفنا على صفحتك)، ولو الكومنت عن السعر بيبعته في رسالة خاصة. كومنتات الإنستجرام لسه لأ، رسايله بس.</p>
   </section>
 
   <!-- Telegram (Telegram.cs, api/telegram.ashx): the store's own bot. «اعمل بوت متجرك» makes it through Sellybot's manager bot
@@ -5973,7 +5974,8 @@
   </form>
 </div>
 <script src="whats-new.js"></script>
-<script src="offer.js?v=1"></script><!-- «عرض الشهرين»: the popup and the card (offer.js); ci-deploy.ps1 stamps its ?v= -->
+<script src="biz.js?v=1"></script>
+<script src="offer.js?v=2"></script><!-- «عرض الشهرين»: the popup and the card (offer.js); ci-deploy.ps1 stamps its ?v= -->
 <script src="feat-icons.js"></script>
 <script src="widget.js?v=20261213a" data-art-only="1"></script>
 <script>
@@ -6026,6 +6028,15 @@
   var AUTH_TEXT = { login: ["أهلاً بيك تاني 👋", "ادخل على لوحة متجرك وتابع مساعدك"],
     // the form says it's free and what comes next (the CRO review: it said neither, and visitors from the ads leave on «a payment?»)
     signup: ["اعمل حساب لمتجرك ببلاش 🚀", "في أقل من دقيقة ومن غير كارت. حسابك ← اختار «المجانية» (7 أيام ببلاش) ← ضيف داتا متجرك"] };
+  // ?type=clinic|beauty|services (the ads' page services.html; biz.js): the same form in that business's words. The id is made by itself, as for everyone
+  var BIZ_K = (/[?&]signup=1\b/.test(location.search) && /[?&]type=(clinic|beauty|services)(?=&|#|$)/.exec(location.search) || [])[1] || "", BIZ = window.SBBiz ? SBBiz.kind(BIZ_K) : null;
+  if (BIZ) {
+    AUTH_TEXT.signup = ["اعمل حساب " + BIZ.your.replace(/^/, "ل") + " ببلاش", "في أقل من دقيقة ومن غير كارت. حسابك ← اختار «المجانية» (7 أيام ببلاش) ← ارفع خدماتك وأسعارك"];
+    document.querySelector('label[for="sName"]').textContent = BIZ.label; $("sName").placeholder = "زي ما هو مكتوب على صفحتك"; $("sEmail").placeholder = "you@gmail.com";
+    $("sPhoneHint").innerHTML = $("sPhoneHint").innerHTML.replace("رقم المتجر", "رقم " + BIZ.it).replace("لزباينك", "ل" + BIZ.cust);
+    document.querySelector(".auth-grid").classList.add("biz");   // the shop's pitch and demo beside the form aren't theirs
+    $("sWa").addEventListener("click", function (e) { e.stopImmediatePropagation(); SBBiz.tapped(BIZ_K); });   // before the shop form's own «Contact» below: one tap, one event
+  }
   // the email's usual misspellings: one tap fixes it
   var MAIL_FIX = { "gmial.com": "gmail.com", "gmal.com": "gmail.com", "gamil.com": "gmail.com", "gmaill.com": "gmail.com", "gmail.co": "gmail.com", "gmail.con": "gmail.com", "gmail.cm": "gmail.com", "gmai.com": "gmail.com", "gnail.com": "gmail.com",
     "hotmial.com": "hotmail.com", "hotmai.com": "hotmail.com", "hotmail.con": "hotmail.com", "yahooo.com": "yahoo.com", "yaho.com": "yahoo.com", "yahoo.con": "yahoo.com", "outlok.com": "outlook.com", "outlook.con": "outlook.com", "icloud.con": "icloud.com" };
@@ -6090,17 +6101,17 @@
   var sWaAsked = false, sOffer;   // sOffer: undefined = not asked yet (its place is kept), null = no offer now
   function sWaNumber() {
     if (sWaAsked) return; sWaAsked = true;
-    fetch("api/plans.ashx").then(function (r) { return r.json(); }).then(function (d) { if (d && d.wa && /^\d{10,15}$/.test(d.wa)) $("sWa").href = $("sWa").href.replace(/wa\.me\/\d+/, "wa.me/" + d.wa); return d; }).catch(function () { })
-      .then(function (d) { sOffer = (window.SBOffer && d && SBOffer.pick(d.plans)) || null; var hide = $("signupForm").hidden; if (window.SBOffer) SBOffer.note($("sOffer"), sOffer); if (hide || !sOffer) $("sOffer").hidden = true; });
+    fetch("api/plans.ashx").then(function (r) { return r.json(); }).then(function (d) { if (BIZ) $("sWa").href = SBBiz.waLink(d && /^\d{10,15}$/.test(d.wa || "") ? d.wa : "201041775955", BIZ_K); else if (d && d.wa && /^\d{10,15}$/.test(d.wa)) $("sWa").href = $("sWa").href.replace(/wa\.me\/\d+/, "wa.me/" + d.wa); return d; }).catch(function () { })
+      .then(function (d) { sOffer = (window.SBOffer && d && SBOffer.pick(d.plans)) || null; var hide = $("signupForm").hidden; if (window.SBOffer) SBOffer.note($("sOffer"), sOffer, !BIZ ? null : BIZ_K === "clinic" ? "صفحة حجز أونلاين باسم عيادتك ببلاش أول شهر" : ""); if (hide || !sOffer) $("sOffer").hidden = true; });
   }
   $("signupForm").onsubmit = async function (e) {
     e.preventDefault(); setMsg("sMsg", ""); $("sTaken").hidden = true; $("sBtn").classList.add("loading");
     try {
       if (!signupPhone($("sPhone").value)) { sbHit("err", "bad_phone"); setMsg("sMsg", "اكتب رقمك على الواتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر)."); $("sPhone").focus(); shake(); return; }
       if ($("sPass").value.length < 8) { sbHit("err", "weak_password"); setMsg("sMsg", "الباسورد لازم يكون 8 حروف على الأقل."); $("sPass").focus(); shake(); return; }
-      me = await api("api/auth.ashx?action=signup", { method: "POST", json: { name: $("sName").value, slug: "", email: $("sEmail").value, phone: $("sPhone").value, password: $("sPass").value } });
-      if (window.sbTrack) window.sbTrack("CompleteRegistration", {}, { eid: me && me.ads && me.ads.eid, xid: me && me.ads && me.ads.xid, em: $("sEmail").value });   // Sellybot's ads (pixel.js, SellyAds.cs): a new account
-      showApp(true); toast("تم إنشاء متجرك 🎉 اختار باقتك عشان تبدأ");   // a web account starts with no plan and no trial: «باقتي» comes next (applyLock)
+      me = await api("api/auth.ashx?action=signup", { method: "POST", json: { name: $("sName").value, slug: "", email: $("sEmail").value, phone: $("sPhone").value, password: $("sPass").value, type: BIZ_K } });
+      if (window.sbTrack) window.sbTrack("CompleteRegistration", me && me.ads && me.ads.cat ? { content_category: me.ads.cat } : {}, { eid: me && me.ads && me.ads.eid, xid: me && me.ads && me.ads.xid, em: $("sEmail").value });   // Sellybot's ads (pixel.js, SellyAds.cs): a new account
+      showApp(true); toast((BIZ ? "تم إنشاء حسابك" : "تم إنشاء متجرك") + " 🎉 اختار باقتك عشان تبدأ");   // a web account starts with no plan and no trial: «باقتي» comes next (applyLock)
     } catch (err) { sbHit("err", err.code || (err.status ? "server" : "network")); setMsg("sMsg", err.message); taken(err.code); shake(); }
     finally { $("sBtn").classList.remove("loading"); }
   };
@@ -6541,6 +6552,14 @@
     var h = new Date().getHours(), pl = me.plan || {}, u = me.usage || {}, kn = me.knowledge || {};
     $("hmHi").textContent = (h >= 5 && h < 12 ? "صباح الخير" : "مساء الخير") + "، أهلاً بيك";
     $("hmStore").textContent = me.name || "متجرك";
+    if (bizOf()) {   // a clinic, a beauty centre, a service business: its own words and example, not a shop's
+      var bzH = bizOf(), sick = me.biz === "clinic";
+      $("hmWho").textContent = bzH.cust; $("hmAv").textContent = sick ? "🩺" : me.biz === "beauty" ? "💆‍♀️" : "🛠️";
+      $("hmLead").textContent = "ارفع خدماتك وأسعارك ومواعيدك وعنوانك، والمساعد يرد منها على الواتساب وصفحتك، ليل ونهار.";
+      HM_CHAT = sick ? [["u", "الكشف بكام؟ وفاتحين بكرة؟"], ["b", "الكشف **300 ج.م**، والعيادة شغالة بكرة من 4 لـ 9 👌"], ["u", "العنوان فين؟"], ["b", "15 شارع التحرير، الدور التاني. تحب رقم العيادة عشان تأكد ميعادك؟"]]
+        : me.biz === "beauty" ? [["u", "جلسة البشرة بكام؟"], ["b", "الجلسة **450 ج.م**، والسنتر شغال السبت والحد من 12 لـ 8 👌"], ["u", "العنوان فين؟"], ["b", "15 شارع التحرير، الدور التاني. تحبي رقم الحجز؟"]]
+          : [["u", "بتيجوا المعادي؟ والمعاينة بكام؟"], ["b", "أيوه بنيجي المعادي. المعاينة **150 ج.م**، وبتتخصم لو اتفقنا 👌"], ["u", "بتشتغلوا الجمعة؟"], ["b", "شغالين كل يوم من 10 لـ 8 ما عدا الجمعة."]];
+    }
     $("hmBotName").textContent = me.botName || ("مساعد " + (me.name || "متجرك"));
     $("hmOpenChat").href = BASE + "?store=" + me.slug;
     $("hmWa").href = waLink("أهلاً 👋 أنا صاحب متجر " + me.name + " (" + me.slug + ") على Sellybot");
@@ -6556,13 +6575,15 @@
     // link first, then the products (2026-12-07, the user's pick): until it knows the store it greets the customer and tells the owner (NoData.cs)
     $("hmLiveT").innerHTML = why ? "المساعد واقف: " + esc(why) + (me.status === "active" ? ' · <a data-home-tab="plan">جدّده من «باقتي» ←</a>' : me.paused && me.paused.by === "owner" ? ' · <a data-pause-back>رجّعه ←</a>' : me.paused ? " · من إدارة Sellybot، كلّمهم على الدعم" : "")
       : !where.length ? 'المساعد لسه مش مربوط بأي قناة · <a data-home-tab="' + (navOn("wa") ? "wa" : "social") + '">اربطه ←</a>'
-      : !dataL ? "المساعد مربوط على " + where.join(" و") + '، ولسه مايعرفش منتجاتك (بيرحّب بالزباين ويبلّغك) · <a data-home-tab="data">ابعتله منتجاتك ←</a>'
+      : !dataL ? "المساعد مربوط على " + where.join(" و") + '، ولسه مايعرفش ' + (bizOf() ? "خدماتك" : "منتجاتك") + ' (بيرحّب بالزباين ويبلّغك) · <a data-home-tab="data">ابعتله منتجاتك ←</a>'
       : "المساعد شغال وبيرد على زباينك على " + where.join(" و");
     $("hmLiveT").querySelectorAll("[data-home-tab]").forEach(function (a) { a.onclick = function () { go(a.dataset.homeTab); }; });
     $("hmLiveT").querySelectorAll("[data-pause-back]").forEach(function (a) { a.onclick = function () { $("menuPause").onclick(); }; });
     // the main button follows the state (the CRO review: always «جرّب شاتك», even with nothing to answer from): no data → «علّم مساعدك»
     // (+ files on Sellybot's WhatsApp), data but no channel → try it + «اربط الواتساب», else try it
-    var noCh = !why && !where.length, noData = !why && !noCh && !dataL;
+    var bizD = !why && !dataL && !!bizOf();   // a clinic / beauty centre / service business: its services come before the link
+    var noCh = !why && !where.length && !bizD, noData = !why && !noCh && !dataL;
+    if (bizD) $("hmDataGo").textContent = "📄 ارفع خدماتك وأسعارك"; else if (bizOf()) $("hmDataGo").textContent = "🎓 علّم مساعدك";
     $("hmDataGo").className = "btn" + (noData ? "" : " ghost"); $("hmOpenChat").className = "btn" + (noData || noCh ? " ghost" : "");
     $("hmDataGo").style.order = noData ? -2 : 0;
     $("hmWaGo").className = "btn" + (noCh ? "" : " ghost"); $("hmWaGo").style.order = noCh ? -3 : 0;
@@ -6615,7 +6636,7 @@
     if ($("hmChip-telegram")) chip("telegram", lk.tg ? "ok" : "", lk.tg ? "✓ البوت شغال" : "اعمل بوت متجرك");
     if ($("hmChip-customers") && !$("hmChip-customers").textContent) chip("customers", "", "👥 شوف زباينك");
     chip("plan", pl.name && !pl.expired ? "ok" : "", pl.name ? (pl.expired ? "⛔ جدّدها" : "✓ " + pl.name) : "تجربة مجانية");
-    var next = !(wa || lk.fb || lk.ig || lk.tg || origins) ? (navOn("wa") ? "wa" : "social") : !hasData ? "data" : null;
+    var next = bizOf() && !hasData ? "data" : !(wa || lk.fb || lk.ig || lk.tg || origins) ? (navOn("wa") ? "wa" : "social") : !hasData ? "data" : null;
     document.querySelectorAll("#hmTiles .hm-tile").forEach(function (t) { t.classList.toggle("next", t.dataset.homeTab === next); });
     // the desktop app box
     $("hmInApp").hidden = !IN_APP; $("hmAppGet").hidden = IN_APP || !homeWin(); $("hmNotWin").hidden = IN_APP || homeWin();
@@ -8144,12 +8165,13 @@
     var a; try { a = await api("api/auth.ashx?action=ads"); } catch (e) { return; }
     if (!a) return;
     if (a.eid) {
-      if (window.sbTrack) window.sbTrack("StartTrial", { currency: "EGP", value: 0, content_name: "المجانية" }, { eid: a.eid, xid: a.xid, em: a.em });
+      var td = { currency: "EGP", value: 0, content_name: "المجانية" }; if (a.cat) td.content_category = a.cat;
+      if (window.sbTrack) window.sbTrack("StartTrial", td, { eid: a.eid, xid: a.xid, em: a.em });
       try { await api("api/auth.ashx?action=ads-sent", { method: "POST", json: {} }); } catch (e) { }
     }
     var s = a.sub;
     if (s && s.eid) {
-      var d = { currency: s.currency || "EGP", value: Number(s.value) || 0 }; if (s.content_name) d.content_name = s.content_name;
+      var d = { currency: s.currency || "EGP", value: Number(s.value) || 0 }; if (s.content_name) d.content_name = s.content_name; if (s.content_category) d.content_category = s.content_category;
       if (window.sbTrack) window.sbTrack("Subscribe", d, { eid: s.eid, xid: a.xid, em: a.em });
       try { await api("api/auth.ashx?action=ads-sent&what=sub&eid=" + encodeURIComponent(s.eid), { method: "POST", json: {} }); } catch (e) { }
     }
@@ -12754,12 +12776,14 @@
     return { data: (k.chars || 0) >= 200 || store, thin: (k.items || 0) > 0 && (k.chars || 0) < 200 && !store, items: k.items || 0, wa: wa, fb: !!ln.fb, ig: !!ln.ig, tg: !!ln.tg, link: wa || !!ln.fb || !!ln.ig || !!ln.tg,
       shop: !!(sh && sh.status === "live"), shopStatus: sh ? sh.status || "" : "" };
   }
-  function gdDone(g) { return g.data && g.link && (g.shop || !navOn("shop")); }
+  function bizOf() { return me && me.biz && window.SBBiz ? SBBiz.kind(me.biz) : null; }   // clinic / beauty / services (AdVisits.cs): the services first, then the channels; no shop steps
+  function gdDone(g) { return g.data && g.link && (g.shop || !navOn("shop") || !!bizOf()); }
   // ---- «خطوة واحدة» (the ads report, 2026-12-07; the user picked link first): no channel yet → «اربط صفحتك أو رقمك» with a 15-second
   // video; linked but the assistant knows nothing → «ابعتله منتجاتك»; both → nothing (the full list stays in «ابدأ هنا»)
   function nextOne() {
     if (!me || me.isAdmin || me.lock) return null;
     var g = gdState(), site = (me.allowedOrigins || "").split(",").filter(Boolean).length > 0;
+    if (bizOf() && !g.data) return "data";
     if (!g.link && !site) return navOn("wa") || navOn("social") || navOn("telegram") ? "link" : null;
     return g.data ? null : "data";
   }
@@ -12768,17 +12792,23 @@
     // Sellybot's own number with «ظبطهولي» alone: TrialCalls.cs answers it and puts the store on the team's call list
     var helpTo = me.filesWa ? "https://wa.me/" + me.filesWa + "?text=" + encodeURIComponent("ظبطهولي") : waLink("ظبطهولي 🙋 عايز حد يظبطلي متجر «" + (me.name || "") + "» معايا");
     var help = '<a class="gd-help" target="_blank" rel="noopener" href="' + esc(helpTo) + '">📞 عايز حد يظبطهولك معاك في 5 دقايق؟ كلّمنا</a>';
+    var bz = bizOf();
+    if (bz && kind === "data") return '<div class="gd-one" data-one="data"><span class="gd-k">أول خطوة</span><h3>ارفع قايمة خدماتك وأسعارك ومواعيدك</h3>' +
+      '<p>المساعد بيرد منها بس: الخدمة بكام، ومواعيدك، وعنوانك. وبعدها نربط الواتساب وصفحتك.</p><div class="gd-ways">' +
+      way(true, "📄", "ارفع ملف", "PDF أو Word أو Excel، والمساعد يتعلّم منه في دقيقة", 'data-one-tab="data"') +
+      (me.filesWa ? '<a class="gd-way" target="_blank" rel="noopener" href="https://wa.me/' + me.filesWa + "?text=" + encodeURIComponent(me.filesText || "عايز أبعت ملفات لمساعدي") + '"><i aria-hidden="true">📲</i><span><b>ابعت الملف على الواتساب</b><small>من موبايلك لرقم Sellybot، ويتضاف على طول</small></span></a>' : "") +
+      way(false, "✍️", "اكتبها بإيدك", "اسم الخدمة وسعرها، ومواعيد الشغل والعنوان", 'data-one-tab="data"') + '</div>' + help + '</div>';
     if (kind === "link") {
       var wa = navOn("wa"), soc = navOn("social");
       var ways = (wa ? way(true, "📱", "اربط رقم الواتساب", "تمسح كود من موبايلك، وخلاص", 'data-one-tab="wa"') : "") +
         (soc ? way(!wa, "💬", "اربط صفحة فيسبوك أو إنستجرام", "المساعد يرد على رسايل صفحتك", 'data-one-tab="social"') : "") +
         (navOn("telegram") ? way(!wa && !soc, "✈️", "تيليجرام", "بوت باسم متجرك", 'data-one-tab="telegram"') : "");
       return '<div class="gd-one" data-one="link"><span class="gd-k">الخطوة الجاية</span><h3>🔗 اربط صفحتك أو رقمك</h3>' +
-        '<p>عشان المساعد يبدأ يرد على زباينك لوحده، ليل ونهار. الربط بياخد دقيقتين.</p>' +
+        '<p>عشان المساعد يبدأ يرد على ' + (bz ? bz.cust : "زباينك") + ' لوحده، ليل ونهار. الربط بياخد دقيقتين.</p>' +
         '<div class="gd-row">' + (wa ? '<div class="gd-vid"><video src="reels/link-wa.mp4" poster="reels/link-wa.jpg" muted loop playsinline preload="none" controls aria-label="فيديو: ربط الواتساب في 15 ثانية"></video></div>' : "") +
         '<div class="gd-ways">' + ways + '</div></div>' +
-        '<p class="gd-safe">🛡️ لسه مابعتّش منتجاتك؟ عادي. لحد ما تبعتها، المساعد مش هيألّف أسعار: هيرحّب بالزبون ويقوله إنكم هتردوا عليه، ويبلّغك على طول.</p>' +
-        '<div class="gd-then">وبعدها: <b>📦 ابعتله منتجاتك</b>، ملف Excel أو PDF، أو على الواتساب.</div>' + help + '</div>';
+        (bz ? "" : '<p class="gd-safe">🛡️ لسه مابعتّش منتجاتك؟ عادي. لحد ما تبعتها، المساعد مش هيألّف أسعار: هيرحّب بالزبون ويقوله إنكم هتردوا عليه، ويبلّغك على طول.</p>' +
+        '<div class="gd-then">وبعدها: <b>📦 ابعتله منتجاتك</b>، ملف Excel أو PDF، أو على الواتساب.</div>') + help + '</div>';
     }
     var sys = [["shopify", "Shopify"], ["easyorders", "EasyOrders"], ["woocommerce", "WooCommerce"]].filter(function (x) { return navOn(x[0]); });
     var ways2 = way(true, "📄", "ارفع ملف منتجاتك وأسعارك", "Excel أو PDF أو Word، والمساعد يتعلّم منه في دقيقة", 'data-one-tab="data"') +
@@ -12816,24 +12846,29 @@
         btn("🎓 افتح «علّم مساعدك»", 'data-gd-tab="data"') +
         (me.filesWa && !g.data ? '<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/' + me.filesWa + "?text=" + encodeURIComponent((me.filesText || "عايز أبعت ملفات لمساعد متجري «" + (me.name || "") + "»")) + '">📲 ابعت ملفاتك على الواتساب</a>' : "") +
         btn("🎬 شوف الشرح", 'data-gd-href="reels.html#files"', true) + (g.data ? btn("💬 جرّب مساعدك بنفسك", 'data-gd-try="1"') : ""));
+    var bz = bizOf();
+    if (bz) sData = step(1, g.data, "🎓 ارفع خدماتك وأسعارك ومواعيدك", g.data ? "✓ عندك " + fmt(g.items) + " حاجة في «علّم مساعدك»" : g.thin ? "فيه حاجة قليلة: كمّل خدماتك وأسعارك" : "أول خطوة",
+      "ملف PDF أو Word أو Excel، أو اكتبها بإيدك: الخدمات والأسعار والمواعيد والعنوان. المساعد بيرد منها بس.",
+      btn("🎓 افتح «علّم مساعدك»", 'data-gd-tab="data"') + (g.data ? btn("💬 جرّب مساعدك بنفسك", 'data-gd-try="1"') : ""));
     var html = (one ? oneHtml(one) + '<details class="gd-more"><summary class="gd-sec">كل الخطوات</summary>' : "") +
-      step(1, g.link, "🔗 اربط البوت بالواتساب والمسنجر والإنستجرام", pills.join(" · "),
-        "المساعد بيرد لوحده على رسايل رقمك وصفحتك وحسابك، في ثانية و24 ساعة. ولحد ما تبعتله منتجاتك، بيرحّب بالزبون ويقوله إنكم هتردوا عليه، ويبلّغك.",
+      (bz ? sData : "") +
+      step(bz ? 2 : 1, g.link, "🔗 اربط البوت بالواتساب والمسنجر والإنستجرام", pills.join(" · "),
+        bz ? "المساعد بيرد لوحده على رسايل رقمك وصفحتك وحسابك، وعلى كومنتات صفحتك على فيسبوك، 24 ساعة." : "المساعد بيرد لوحده على رسايل رقمك وصفحتك وحسابك، في ثانية و24 ساعة. ولحد ما تبعتله منتجاتك، بيرحّب بالزبون ويقوله إنكم هتردوا عليه، ويبلّغك.",
         btn("📱 اربط الواتساب", 'data-gd-tab="wa"') + (navOn("social") ? btn("💬 اربط المسنجر والإنستجرام", 'data-gd-tab="social"') : "") +
         (navOn("telegram") ? btn("✈️ تيليجرام", 'data-gd-tab="telegram"', true) : "") + btn("🎬 شوف الشرح", 'data-gd-href="reels.html#messenger"', true)) +
-      sData +
+      (bz ? (me.biz === "clinic" && shopOn ? step(3, g.shop, "🩺 صفحة حجز باسم عيادتك", "اختياري", "المريض يختار الدكتور والميعاد ويحجز أونلاين. من «متجري» اختار قالب «العيادة». أول شهر ببلاش مع أي باقة مدفوعة.", btn("افتح صفحة الحجز", 'data-gd-tab="shop"', true)) : "") : sData +
       step(3, g.shop, "🏪 ابني متجرك بنفسك", g.shop ? "✓ متجرك شغال" : g.shopStatus === "review" ? "مستني مراجعتنا" : g.shopStatus ? "لسه ماتنشرش" : "",
         "متجر أونلاين باسمك ولينكه في دقايق، من غير مبرمج: منتجاتك بصورها، والأوردرات والدفع والشحن، والمساعد بيرد فيه على زباينك.",
         shopOn ? btn(g.shopStatus ? "🏪 افتح «متجري»" : "🏪 ابدأ متجرك", 'data-gd-tab="shop"') + btn("🎬 شوف الشرح", 'data-gd-href="reels.html?list=matjari"', true)
-          : btn("💬 عايز متجر؟ كلّمنا", 'data-gd-tab="support"', true), giftLine) + (one ? "</details>" : "") +
+          : btn("💬 عايز متجر؟ كلّمنا", 'data-gd-tab="support"', true), giftLine)) + (one ? "</details>" : "") +
       // every page, folded (the CRO review: 17 links under the 3 steps)
       '<details class="gd-more"><summary class="gd-sec">كل صفحات Sellybot</summary><div class="gd-links">' +
       GD_LINKS.filter(function (l) { return navOn(l[0]); }).map(function (l) { return '<button type="button" data-gd-tab="' + l[0] + '">' + l[1] + " " + l[2] + "</button>"; }).join("") +
       '<a href="about.html">📖 دليل خدماتنا</a><a href="reels.html">🎬 فيديوهات الشرح</a></div></details>';
     $("gdBody").innerHTML = html;
     // how far: «خلّصت ١ من ٣»
-    var all = shopOn ? 3 : 2, did = (g.data ? 1 : 0) + (g.link ? 1 : 0) + (shopOn && g.shop ? 1 : 0);
-    $("gdTitle").textContent = one ? "خطوة واحدة وتبدأ" : shopOn ? "ابدأ متجرك في 3 خطوات" : "ابدأ في خطوتين";
+    var all = shopOn && !bz ? 3 : 2, did = (g.data ? 1 : 0) + (g.link ? 1 : 0) + (shopOn && !bz && g.shop ? 1 : 0);
+    $("gdTitle").textContent = one ? "خطوة واحدة وتبدأ" : shopOn && !bz ? "ابدأ متجرك في 3 خطوات" : "ابدأ في خطوتين";
     $("gdTitle").nextElementSibling.textContent = (did ? "✓ خلّصت " + fmt(did) + " من " + fmt(all) + " · " : "") + "كل خطوة بدوسة، وتقدر ترجع هنا في أي وقت من زرار «ابدأ هنا»";
     $("gdBody").querySelectorAll("[data-gd-tab]").forEach(function (b) { b.onclick = function () { gdClose(); go(b.dataset.gdTab); }; });
     $("gdBody").querySelectorAll("[data-gd-href]").forEach(function (b) { b.onclick = function () { location.href = b.dataset.gdHref; }; });

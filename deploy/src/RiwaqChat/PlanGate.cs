@@ -52,6 +52,8 @@ namespace RiwaqChat
             { "messenger", "المساعد على المسنجر" }, { "instagram", "المساعد على الإنستجرام" }, { "broadcast", "«ابعت عرض» على الواتساب" }, { "telegram", "المساعد على تيليجرام" },
             { "crm", "«زبايني»" }, { "crmgroups", "مجموعات الزباين الجاهزة" }, { "returns", "تنبيه المرتجع" }, { "carriers", "ربط شركات الشحن" }, { "inbox", "SellyChat: رسايل كل القنوات في مكان واحد" }, { "stats", "«تحليلات متجري»" }, { "statsplus", "التحليلات الكاملة: المكسب والخسارة والنصايح" } };
 
+        static readonly string[] ShopOnly = { "shopify", "easyorders", "woocommerce", "bothstores", "tracking", "delivery", "carts", "restock", "returns", "carriers" };
+
         public static int MinPlanId(SqlConnection c, string feature)
         {
             int id;
@@ -158,6 +160,8 @@ namespace RiwaqChat
         public static List<string> Hidden(SqlConnection c, StoreInfo s)
         {
             var hidden = new List<string>();
+            // a clinic, a beauty centre, a service business (AdVisits.cs): the shop systems and the couriers aren't theirs, unless one is already linked
+            if (s != null && !s.IsAdmin && s.Biz != null && !ShopifyLinked(s) && !EasyOrders.Connected(s) && !WooCommerce.Connected(s)) hidden.AddRange(ShopOnly);
             if (s == null || s.IsAdmin || (Billing.OnTrial(s) && !Billing.TrialEnded(c, s))) return hidden;
             var all = Billing.Plans(c, true);
             int myRank = s.PlanId.HasValue ? all.FindIndex(p => p.Id == s.PlanId.Value) : -1;
@@ -165,7 +169,7 @@ namespace RiwaqChat
             foreach (var f in Features)
             {
                 int minId = MinPlanId(c, f), minRank = minId > 0 ? all.FindIndex(p => p.Id == minId) : -1;
-                if (minRank >= 0 && (myRank < 0 || myRank < minRank)) hidden.Add(f);
+                if (minRank >= 0 && (myRank < 0 || myRank < minRank) && !hidden.Contains(f)) hidden.Add(f);
             }
             return hidden;
         }

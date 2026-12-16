@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-t="services">
+<!-- The ads' landing page for clinics, beauty centres and service businesses (the ads person's brief, 2026-12-16): services.html?t=clinic|beauty|services,
+     one page whose words change with t (anything else = services). One small file like go.html: no framework, no picture, no video. Its words are only
+     what works today (the brief's own rule): comments are answered on Facebook alone and the price goes in a private message (MetaComments.cs); the owner's alert «الزبون محتاجك»
+     isn't in «عرض الشهرين» nor «الاقتصادية», so it isn't promised; the assistant confirms no booking by itself outside a clinic's booking page. Prices come
+     from api/plans.ashx (the numbers in the text are the fallback). Not for search engines. Words and the WhatsApp code: biz.js. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+  // which of the three, before anything is drawn; the same for Meta: PageView and ViewContent carry it (pixel.js reads __sbData)
+  (function () {
+    var m = /[?&]t=(clinic|beauty|services)(?=&|#|$)/.exec(location.search), t = m ? m[1] : "services", th = null;
+    try { th = localStorage.getItem("sb-theme"); } catch (e) { }
+    var d = document.documentElement; d.setAttribute("data-t", t); d.setAttribute("data-theme", th === "dark" ? "dark" : "light");
+    window.__sbData = { content_category: t };
+  })();
+</script>
+<link rel="preconnect" href="https://connect.facebook.net">
+<script src="/pixel.js?v=2" async onload="if(window.sbTrack)sbTrack('ViewContent',{content_name:'services',content_category:window.__sbData.content_category})"></script>
+<title>موديريتور بيرد على صفحتك 24 ساعة · Sellybot</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Sellybot بيرد على رسايل صفحتك وكومنتاتها وعلى الواتساب بأسعارك ومواعيدك وعنوانك. جرّبه 7 أيام ببلاش.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:title" content="كل رسالة وكومنت على صفحتك بيترد عليهم في ثواني">
+<meta property="og:description" content="بأسعارك ومواعيدك وعنوانك إنت، 24 ساعة. جرّبه 7 أيام ببلاش.">
+<meta property="og:image" content="https://sellybot.online/og/sellybot-logo.png">
+<meta name="theme-color" content="#faf6f1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='12 2 60 72'%3E%3Cpath d='M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15' fill='none' stroke='%23E8774A' stroke-width='9' stroke-linecap='round'/%3E%3Cpath d='M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15' fill='none' stroke='%233a2a20' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/plex-arabic-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/plex-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:400;font-display:swap;src:url(/fonts/plex-arabic-400.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:700;font-display:swap;src:url(/fonts/plex-arabic-700.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+:root{color-scheme:light;--bg:#faf6f1;--card:#fff;--ink:#221a14;--muted:#6b5e53;--line:#ece4db;--soft:#fbf7f3;--brand:#e8774a;--brand2:#f5a25d;--brand3:#b84c24;--wa:#128c4b;--glow:#ffe0cb;--in:#fff;--out:#d9fdd3;--cbg:#efeae2;--oink:#111b21}
+:root[data-theme=dark]{color-scheme:dark;--bg:#120d0a;--card:#1d1611;--ink:#f4ebe2;--muted:#b9aa9c;--line:#33281f;--soft:#261d17;--brand3:#f39a70;--glow:#3a1c0e;--in:#202c33;--out:#005c4b;--cbg:#0b141a;--oink:#e9edef}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg) radial-gradient(70% 420px at 90% 0,var(--glow),transparent 70%) no-repeat;color:var(--ink);font:17px/1.7 "IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Roboto,Tahoma,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+html:not([data-t=clinic]) [data-k=clinic],html:not([data-t=beauty]) [data-k=beauty],html:not([data-t=services]) [data-k=services],[hidden]{display:none!important}
+p{margin:0}
+.wrap{max-width:1060px;margin:0 auto;padding:0 18px}
+.top{padding:14px 0 6px}
+.logo{display:inline-flex;align-items:center;gap:8px}
+.logo svg{width:22px;height:27px}
+.logo b{font-size:20px;direction:ltr;letter-spacing:-.3px}.logo b i{font-style:normal;color:var(--brand)}
+.hero{padding:12px 0 34px}
+h1{margin:0;font-size:clamp(30px,8.4vw,52px);line-height:1.32;font-weight:700;text-wrap:balance}
+.lead{margin-top:12px;font-size:clamp(17px,4.5vw,20px);color:var(--muted);max-width:34em}
+.cta{display:grid;gap:10px;margin-top:20px}
+.btn{display:flex;align-items:center;justify-content:center;gap:9px;min-height:54px;padding:8px 22px;border-radius:16px;font-size:18px;font-weight:700;text-align:center;text-decoration:none;color:#fff;background:linear-gradient(135deg,#d9673a,#b84c24);box-shadow:0 10px 24px rgba(184,76,36,.28);-webkit-tap-highlight-color:transparent}
+.btn.wa{background:var(--card);color:var(--wa);box-shadow:inset 0 0 0 1.5px currentColor}
+:root[data-theme=dark] .btn.wa{color:#4fd48a}
+.btn svg{width:23px;height:23px;flex:none}
+.btn:active{transform:scale(.98)}
+.btn:focus-visible,summary:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+.note{margin-top:10px;font-size:15px;color:var(--muted);text-align:center}
+.ex{display:inline-block;margin-bottom:10px;padding:1px 14px;border-radius:999px;font-size:14px;font-weight:700;color:var(--brand3);background:var(--card);border:1px solid var(--line)}
+.chat{border-radius:22px;overflow:hidden;background:var(--cbg);border:1px solid var(--line);box-shadow:0 18px 44px rgba(60,35,15,.14)}
+.hd{display:flex;align-items:center;gap:10px;padding:10px 14px;color:#fff;background:#00725e}
+.hd b,.hd small{display:block;line-height:1.4}.hd small{font-size:13px}
+.av{width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:20px;flex:none}
+.ms{display:flex;flex-direction:column;gap:10px;padding:16px 12px 18px;color:var(--oink)}
+.m{max-width:86%;padding:9px 13px;border-radius:16px;font-size:16px;line-height:1.65}
+.m.u{align-self:flex-start;background:var(--in);border-start-start-radius:4px}
+.m.b{align-self:flex-end;background:var(--out);border-start-end-radius:4px;animation:in .5s .7s both}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.post{margin-top:16px;padding:14px;border-radius:22px;background:var(--card);border:1px solid var(--line)}
+.pt{font-size:14.5px;font-weight:700;margin-bottom:10px}
+.cm{display:flex;gap:9px;align-items:flex-start}.cm.re{margin:8px 0 0;margin-inline-start:34px}
+.cm p{padding:7px 13px;border-radius:16px;background:var(--soft);border:1px solid var(--line);font-size:15.5px;line-height:1.6}
+.cm b{display:block;font-size:14px}
+.ca{width:32px;height:32px;border-radius:50%;background:#dfe5ec;color:#334;display:grid;place-items:center;font-weight:700;font-size:15px;flex:none}
+.ca.me{background:#fff3ea}.ca svg{width:16px;height:20px}
+.pm{margin:10px 0 0;margin-inline-start:34px;padding:10px 13px;border-radius:16px;background:#e7f0ff;color:#12233f;font-size:15.5px}
+:root[data-theme=dark] .pm{background:#16263f;color:#e4edfb}
+.pm small{display:block;font-size:13.5px;opacity:.85}
+section.s{padding:30px 0}
+h2{margin:0 0 16px;font-size:clamp(25px,6.6vw,34px);line-height:1.4;text-wrap:balance}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;font-size:15.5px;line-height:1.6}
+th,td{padding:12px 11px;text-align:start;vertical-align:top;border-top:1px solid var(--line)}
+thead th{border-top:0;font-size:16px}
+tbody th{font-weight:400;color:var(--muted);width:23%}
+td:last-child,thead th:last-child{background:color-mix(in srgb,var(--brand) 9%,var(--card));font-weight:700}
+.steps{list-style:none;margin:0;padding:0;counter-reset:n;display:grid;gap:18px}
+.steps li{counter-increment:n;position:relative;padding-inline-start:54px;min-height:40px}
+.steps li:before{content:counter(n);position:absolute;inset-inline-start:0;top:0;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,#d9673a,#b84c24)}
+.steps b{display:block;font-size:18px;line-height:1.55}.steps p{color:var(--muted);font-size:16px}
+.offer{border-radius:26px;padding:26px 20px;color:#fff;background:linear-gradient(140deg,#3a2218,#7d3317 70%,#b84c24)}
+.offer h2{margin:0;font-size:clamp(26px,7.8vw,42px)}.offer s{opacity:.75;font-size:.6em;font-weight:400;white-space:nowrap}
+.offer p{margin-top:8px;font-size:17px;max-width:34em}
+.offer .btn{margin-top:18px;background:#fff;color:#9c3c18;box-shadow:none;max-width:360px}
+details{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;padding:15px 0;font-weight:700;display:flex;justify-content:space-between;gap:12px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";color:var(--brand3);font-size:24px;line-height:1;flex:none}
+details[open] summary:after{content:"−"}
+details p{padding:0 0 16px;color:var(--muted);font-size:16.5px;max-width:42em}
+footer{padding:20px 0 26px;text-align:center;font-size:14.5px;color:var(--muted)}footer a{color:inherit}
+.bar{position:sticky;bottom:0;z-index:20;padding:9px 18px calc(9px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.bar .btn{min-height:50px;background:#128c4b;color:#fff;box-shadow:none}:root[data-theme=dark] .bar .btn{color:#fff}
+@media (min-width:860px){
+  .hero{padding:30px 0 50px}.hero .wrap{display:grid;grid-template-columns:1.08fr .92fr;gap:52px;align-items:center}
+  .cta{grid-template-columns:auto auto;justify-content:start}.note{text-align:start}
+  .steps{grid-template-columns:repeat(3,1fr);gap:26px}section.s{padding:42px 0}.offer{padding:40px}th,td{padding:15px 18px;font-size:17px}
+  .bar{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=2169409460277527&ev=PageView&noscript=1"></noscript>
+<header class="top"><div class="wrap"><span class="logo"><svg viewBox="12 2 60 72" aria-hidden="true"><path d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15" fill="none" stroke="#E8774A" stroke-width="9" stroke-linecap="round"/><path d="M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/></svg><b>Selly<i>bot</i></b></span></div></header>
+
+<main>
+<div class="hero"><div class="wrap">
+  <div>
+    <h1><span data-k="clinic">كل مريض يسأل، يترد عليه في ثواني. حتى 11 بالليل</span><span data-k="beauty">إيدك في الشغل، و«الجلسة بكام؟» بيترد عليها في ثواني</span><span data-k="services">كل رسالة وكومنت على صفحتك بيترد عليهم في ثواني، 24 ساعة</span></h1>
+    <p class="lead">Sellybot موديريتور لصفحتك: بيرد على الرسايل والكومنتات والواتساب، بأسعارك ومواعيدك وعنوانك إنت.</p>
+    <div class="cta" id="cta">
+      <a class="btn" href="/dashboard.html?signup=1&amp;type=services" data-su>جرّب 7 أيام ببلاش</a>
+      <a class="btn wa" data-wa href="https://wa.me/201041775955" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.3-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.4 9.8 10.1 5.2 16 5.2s10.6 4.6 10.6 10.4S21.9 26.1 16 26.1zm5.8-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.6.1-.2.1-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>كلّمنا على واتساب</a>
+    </div>
+    <p class="note">من غير كارت. والواتساب معاك أول يومين من التجربة.</p>
+  </div>
+  <div class="demo" style="margin-top:26px">
+    <span class="ex">مثال</span>
+    <div class="chat" data-k="clinic"><div class="hd"><span class="av" aria-hidden="true">🩺</span><span><b>عيادتك</b><small>المساعد بيرد دلوقتي</small></span></div><div class="ms"><p class="m u">الكشف بكام؟ وفيه ميعاد بكرة؟</p><p class="m b">الكشف 300 ج.م، والعيادة شغالة بكرة من 4 لـ 9. تحب أبعتلك العنوان ورقم العيادة عشان تأكد ميعادك؟</p></div></div>
+    <div class="chat" data-k="beauty"><div class="hd"><span class="av" aria-hidden="true">💆‍♀️</span><span><b>سنترك</b><small>المساعد بيرد دلوقتي</small></span></div><div class="ms"><p class="m u">جلسة البشرة بكام؟</p><p class="m b">450 ج.م، والسنتر شغال السبت والحد من 12 لـ 8. تحبي أبعتلك العنوان ورقم الحجز؟</p></div></div>
+    <div class="chat" data-k="services"><div class="hd"><span class="av" aria-hidden="true">🛠️</span><span><b>صفحتك</b><small>المساعد بيرد دلوقتي</small></span></div><div class="ms"><p class="m u">بتيجوا المعادي؟ والمعاينة بكام؟</p><p class="m b">أيوه بنيجي المعادي. المعاينة 150 ج.م، وبتتخصم لو اتفقنا.</p></div></div>
+    <div class="post" data-k="clinic"><p class="pt">كومنت على إعلانك على فيسبوك</p>
+      <div class="cm"><span class="ca" aria-hidden="true">م</span><p><b>منى</b>بكام؟</p></div>
+      <div class="cm re"><span class="ca me" aria-hidden="true"><svg viewBox="12 2 60 72" aria-hidden="true"><path d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15" fill="none" stroke="#E8774A" stroke-width="9" stroke-linecap="round"/><path d="M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15" fill="none" stroke="#3a2a20" stroke-width="9" stroke-linecap="round"/></svg></span><p><b>صفحتك</b>أهلًا يا منى، رديت على حضرتك في رسالة خاصة 👋</p></div>
+      <div class="pm"><small>وفي رسالة خاصة على الماسنجر</small><p>أهلًا يا منى، الكشف 300 ج.م، والعيادة شغالة كل يوم من 4 لـ 9 ما عدا الجمعة.</p></div></div>
+    <div class="post" data-k="beauty"><p class="pt">كومنت على إعلانك على فيسبوك</p>
+      <div class="cm"><span class="ca" aria-hidden="true">م</span><p><b>منى</b>بكام؟</p></div>
+      <div class="cm re"><span class="ca me" aria-hidden="true"><svg viewBox="12 2 60 72" aria-hidden="true"><path d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15" fill="none" stroke="#E8774A" stroke-width="9" stroke-linecap="round"/><path d="M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15" fill="none" stroke="#3a2a20" stroke-width="9" stroke-linecap="round"/></svg></span><p><b>صفحتك</b>أهلًا يا منى، رديت على حضرتك في رسالة خاصة 👋</p></div>
+      <div class="pm"><small>وفي رسالة خاصة على الماسنجر</small><p>أهلًا يا منى، جلسة البشرة 450 ج.م، ومتاحة السبت والحد.</p></div></div>
+    <div class="post" data-k="services"><p class="pt">كومنت على إعلانك على فيسبوك</p>
+      <div class="cm"><span class="ca" aria-hidden="true">م</span><p><b>منى</b>بكام؟</p></div>
+      <div class="cm re"><span class="ca me" aria-hidden="true"><svg viewBox="12 2 60 72" aria-hidden="true"><path d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15" fill="none" stroke="#E8774A" stroke-width="9" stroke-linecap="round"/><path d="M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15" fill="none" stroke="#3a2a20" stroke-width="9" stroke-linecap="round"/></svg></span><p><b>صفحتك</b>أهلًا يا منى، رديت على حضرتك في رسالة خاصة 👋</p></div>
+      <div class="pm"><small>وفي رسالة خاصة على الماسنجر</small><p>أهلًا يا منى، المعاينة 150 ج.م، وبتتخصم لو اتفقنا.</p></div></div>
+  </div>
+</div></div>
+
+<section class="s"><div class="wrap">
+  <h2>موديريتور ولا Sellybot؟</h2>
+  <table>
+    <thead><tr><th scope="col"><span hidden>المقارنة</span></th><th scope="col">موديريتور</th><th scope="col">Sellybot</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">بيرد على</th><td>الرسايل والكومنتات</td><td>الرسايل والكومنتات والواتساب</td></tr>
+      <tr><th scope="row">الوقت</th><td>شيفت</td><td>24 ساعة كل يوم</td></tr>
+      <tr><th scope="row">سرعة الرد</th><td>حسب الزحمة</td><td>ثواني</td></tr>
+      <tr><th scope="row">التكلفة</th><td>مرتب كل شهر</td><td><span data-offer>أول شهرين بـ <span data-v="offer">700</span> ج.م، وبعدها </span>من <span data-v="from">550</span> ج.م في الشهر</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<section class="s"><div class="wrap">
+  <h2>بيشتغل إزاي</h2>
+  <ol class="steps">
+    <li><b>ابعت قايمة خدماتك وأسعارك ومواعيدك</b><p>ملف PDF أو Word أو Excel، أو اكتبها بإيدك.</p></li>
+    <li><b>نربط الواتساب والماسنجر والإنستجرام</b><p>الواتساب بتمسح كود من موبايلك. والصفحة بتضيفنا عليها وإحنا نربطها.</p></li>
+    <li><b>المساعد يرد، وإنت شايف كل المحادثات</b><p>وتقدر ترد بنفسك في أي وقت، وهو يسكت ويسيبك تكمّل.</p></li>
+  </ol>
+</div></section>
+
+<section class="s" data-offer><div class="wrap"><div class="offer">
+  <h2>شهرين بـ <span data-v="offer">700</span> ج.م <s>بدل <span data-v="was">1,100</span></s></h2>
+  <p>لحد <span data-v="msgs">6,000</span> رسالة للشهرين. بعدها تكمل على أي باقة، من <span data-v="from">550</span> ج.م في الشهر.</p>
+  <a class="btn" href="/dashboard.html?signup=1&amp;type=services" data-su>ابدأ دلوقتي</a>
+</div></div></section>
+
+<section class="s"><div class="wrap">
+  <h2>أسئلة شائعة</h2>
+  <details><summary>لازم يكون عندي موقع؟</summary><p>لأ، بيشتغل على صفحتك والواتساب.</p></details>
+  <details><summary>بيرد على الكومنتات؟</summary><p>أيوه، على بوستاتك وإعلاناتك على فيسبوك. ولو الكومنت عن السعر، بيرد إنه بعت رسالة خاصة ويكتب السعر فيها. على الإنستجرام بيرد على الرسايل بس، مش الكومنتات.</p></details>
+  <details><summary>لو سأل سؤال مش في بياناتي؟</summary><p>مش بيألف إجابة. بيقول إنه مش متأكد ويوجّهه لطريقة التواصل اللي إنت كاتبها. والسؤال بيتسجّل في لوحتك: تجاوبه مرة، وبعدها يرد بيه لوحده.</p></details>
+  <details data-k="clinic"><summary>بيرد على أسئلة طبية؟</summary><p>لأ. بيرد على الأسعار والمواعيد والعنوان بس، وأي سؤال طبي بيوجهه للدكتور. ولو الحالة طارئة بيقول للمريض يتصل بالعيادة أو الإسعاف فورًا.</p></details>
+  <details data-k="clinic"><summary>المريض يقدر يحجز ميعاد؟</summary><p>المساعد بيقول مواعيدك وأسعارك، ومش بيأكد حجز من نفسه. لو عايز حجز أونلاين، فيه صفحة حجز باسم عيادتك: المريض يختار الدكتور والميعاد منها أو من الشات. أول شهر ببلاش مع أي باقة مدفوعة، وبعدها <span data-v="rent">230</span> ج.م في الشهر.</p></details>
+  <details data-k="beauty"><summary>بيحجز مواعيد؟</summary><p>بيقول مواعيدك وأسعارك، ومش بيأكد حجز من نفسه: بيوجّه العميلة تأكد معاك على الرقم اللي إنت كاتبه.</p></details>
+  <details data-k="services"><summary>بيحجز مواعيد؟</summary><p>بيقول مواعيدك وأسعارك، ومش بيأكد حجز من نفسه: بيوجّه العميل يأكد معاك على الرقم اللي إنت كاتبه.</p></details>
+  <details><summary>التجربة فيها إيه؟</summary><p>7 أيام ولحد 500 رسالة، من غير كارت. الماسنجر والإنستجرام والكومنتات الأيام كلها، والواتساب أول يومين من ساعة ما تربط رقمك.</p></details>
+  <details><summary>بدفع إزاي؟</summary><p>InstaPay أو أورانج كاش، والتفعيل خلال 3 ساعات.</p></details>
+</div></section>
+</main>
+
+<footer><div class="wrap">© Sellybot · <a href="/privacy.html">الخصوصية</a></div></footer>
+<div class="bar" id="bar"><a class="btn wa" data-wa href="https://wa.me/201041775955" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.3-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.4 9.8 10.1 5.2 16 5.2s10.6 4.6 10.6 10.4S21.9 26.1 16 26.1zm5.8-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.6.1-.2.1-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>كلّمنا على واتساب</a></div>
+
+<script src="/biz.js?v=1"></script>
+<script>
+(function () {
+  "use strict";
+  var t = document.documentElement.getAttribute("data-t"), AD = /[?&](fbclid=|utm_source=(fb|facebook|ig|instagram|meta))/i.test(location.search) || /(^|; )_fbc=/.test(document.cookie);
+  function all(q) { return Array.prototype.slice.call(document.querySelectorAll(q)); }
+  // the sign-up takes the kind and everything the ad put in the address (fbclid, utm_…) with it
+  var more = location.search.replace(/^\?/, "").split("&").filter(function (x) { return x && !/^(t|type|signup|back)(=|$)/.test(x); }).join("&");
+  all("[data-su]").forEach(function (a) { a.href = "/dashboard.html?signup=1&type=" + t + (more ? "&" + more : ""); });
+  function wa(n) { all("[data-wa]").forEach(function (a) { a.href = SBBiz.waLink(n, t); }); }
+  wa("201041775955");
+  all("[data-wa]").forEach(function (a) { a.addEventListener("click", function () { SBBiz.tapped(t); }); });
+  // «🎯 من الإعلان للاشتراك» (Funnel.cs): one visit per tab session
+  try { if (!sessionStorage.getItem("sb-hit-services")) { sessionStorage.setItem("sb-hit-services", "1"); fetch("/api/plans.ashx?action=hit", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" }, body: JSON.stringify({ page: "services", src: AD ? "ad" : "other" }) }).catch(function () { }); } } catch (e) { }
+  // today's numbers from the plans themselves
+  function put(k, n) { if (n > 0) all('[data-v="' + k + '"]').forEach(function (e) { e.textContent = Number(n).toLocaleString("en-US"); }); }
+  fetch("/api/plans.ashx").then(function (r) { return r.json(); }).then(function (d) {
+    var once = null, from = 0;
+    (d.plans || []).forEach(function (p) { if (p.once) { if (!once) once = p; } else if (p.finalPrice > 0 && (!from || p.finalPrice < from)) from = p.finalPrice; });
+    put("from", from); put("rent", d.shopRent);
+    if (once) { put("offer", once.finalPrice); put("was", once.priceEgp); put("msgs", once.messages && once.messages.small); } else if (from) all("[data-offer]").forEach(function (e) { e.hidden = true; });
+    if (/^\d{10,15}$/.test(d.wa || "")) wa(d.wa);
+  }).catch(function () { });
+  // the WhatsApp bar waits while the first screen's own buttons are in sight, so nothing sits on the trial button
+  if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { document.getElementById("bar").style.visibility = e[0].isIntersecting ? "hidden" : ""; }).observe(document.getElementById("cta"));
+})();
+</script>
+</body>
+</html>

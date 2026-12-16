@@ -340,6 +340,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
                             return true;
                         }
                         Done(c, o.Id, id);
+                        if (ChatPhone(chatKey) == null) AdVisits.Claim(c, id, chatKey);   // a hidden number: the ads' code came from this chat (Create looked by the number)
                         // no MerchantReach.Welcome here: the «✅» below is the welcome, and a second message 4 s later made the assistant skip
                         // the customer's next message (WhatsAppBot.Reply sees something newer than it and stops)
                         WaTrace.Add(c, s.Id, line, chatKey, null, null, "signup", "اتعمل حساب جديد من الواتساب: " + o.Slug);

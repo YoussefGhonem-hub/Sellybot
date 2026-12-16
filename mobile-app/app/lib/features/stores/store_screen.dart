@@ -111,6 +111,19 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
     }
   }
 
+  /// the code in the WhatsApp message from the ads' page services.html (admin.html #sdCode, AdVisits.cs)
+  Future<void> _adCode(Json s) async {
+    final v = await prompt(context,
+        title: 'كود زيارة الإعلان',
+        body: 'الكود اللي في رسالة العميل على الواتساب لما جه من إعلان الخدمات. بيوصّل بيانات زيارته لميتا مع التجربة والاشتراك.',
+        hint: 'SB-48213',
+        required: true,
+        maxLength: 20,
+        ok: 'سجّله');
+    if (v == null || v.isEmpty || !mounted) return;
+    await _run(() => Api.I.sa('ad-visit', body: {'storeId': s.i('id'), 'code': v}), 'الكود اتسجّل على الحساب');
+  }
+
   // ---------- the actions on top ----------
   Future<void> _loginAs(Json s) async {
     // the owner's cookie lands in the app's cookie jar; the web view takes the app's cookies
@@ -447,6 +460,28 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
         ]),
       // the WhatsApp service renews on its own monthly date (requests from «الطلبات»)
       CalcBox([InfoRow('📱 خدمة الواتساب', value: wa, bold: true)]),
+      // what kind of business, and the ads' code (admin.html #sdBiz)
+      if (!s.b('isAdmin'))
+        CalcBox([
+          InfoRow('نوع النشاط',
+              child: DropdownButton<String>(
+                key: const ValueKey('store-biz'),
+                value: const {'clinic', 'beauty', 'services'}.contains(s.s('biz')) ? s.s('biz') : '',
+                underline: const SizedBox.shrink(),
+                isDense: true,
+                items: const [
+                  DropdownMenuItem(value: '', child: Text('متجر')),
+                  DropdownMenuItem(value: 'clinic', child: Text('عيادة')),
+                  DropdownMenuItem(value: 'beauty', child: Text('سنتر تجميل')),
+                  DropdownMenuItem(value: 'services', child: Text('خدمات')),
+                ],
+                onChanged: (v) => _run(() => Api.I.sa('ad-visit', body: {'storeId': s.i('id'), 'kind': v ?? ''}), 'اتحفظ نوع النشاط'),
+              )),
+          if (s.s('adVisit').isNotEmpty)
+            InfoRow('كود زيارة الإعلان', value: ltr(s.s('adVisit')), bold: true)
+          else
+            InfoRow('كود زيارة الإعلان', child: SmallAction('اكتب الكود', onPressed: () => _adCode(s))),
+        ]),
       // «متجري»'s own free days, apart from the assistant's trial above
       if (shopFree != null)
         CalcBox([

@@ -3916,6 +3916,10 @@
           (s.waAlways ? '' : '<div class="r"><span>🎁 الواتساب ببلاش</span><b>' + waFreeText(s) +
             '<span class="row" style="gap:6px;margin-top:6px;justify-content:flex-end"><button type="button" class="btn ghost sm" data-wafree="1">+ يوم</button><button type="button" class="btn ghost sm" data-wafree="2">+ يومين</button><button type="button" class="btn ghost sm" data-wafree="7">+ أسبوع</button>' +
             (s.waFreeUntil && new Date(s.waFreeUntil) > new Date() ? '<button type="button" class="btn danger sm" data-wafree="0">وقّفها</button>' : '') + '</span></b></div>') + '</div>' +
+        // what kind of business, and the code in the WhatsApp message from the ads' page services.html (AdVisits.cs): Meta gets both with StartTrial / Subscribe
+        (s.isAdmin ? '' : '<div class="calc" id="sdBiz" style="margin:0 0 14px"><div class="r"><span>نوع النشاط</span><b><select id="sdBizK" aria-label="نوع النشاط" style="width:auto">' +
+          [["", "متجر"], ["clinic", "عيادة"], ["beauty", "سنتر تجميل"], ["services", "خدمات"]].map(function (x) { return '<option value="' + x[0] + '"' + ((s.biz || "") === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></b></div>' +
+          '<div class="r"><span>كود زيارة الإعلان</span><b>' + (s.adVisit ? esc(s.adVisit) : '<button type="button" class="btn ghost sm" id="sdCode">اكتب الكود</button>') + '</b></div></div>') +
         // «متجري»'s own free days (the user, 2026-12-15; SuperAdmin.ShopFree): apart from the assistant's trial above
         (s.shopFree ? '<div class="calc" id="sdShopFree" style="margin:0 0 14px"><div class="r"><span>🛍️ «متجري» ببلاش</span><b>' + shopFreeText(s.shopFree) + '</b></div>' +
           (s.shopFree.used && !s.shopFree.paid ? '<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center"><span>زوّد أيام المتجر:</span>' +
@@ -4068,6 +4072,14 @@
         });
       };
     }
+    if ($("sdBizK")) $("sdBizK").onchange = async function () {
+      try { await api("ad-visit", { storeId: s.id, kind: this.value }); toast("اتحفظ نوع النشاط"); } catch (e) { toast(e.message || "حصلت مشكلة"); this.value = s.biz || ""; }
+    };
+    if ($("sdCode")) $("sdCode").onclick = async function () {
+      var v = await sbPrompt("الكود اللي في رسالة العميل على الواتساب لما جه من إعلان الخدمات. بيوصّل بيانات زيارته لميتا مع التجربة والاشتراك.", "", { title: "كود زيارة الإعلان", placeholder: "SB-48213" });
+      if (!v) return;
+      try { await api("ad-visit", { storeId: s.id, code: v }); toast("الكود اتسجّل على الحساب"); openStore(s.id); } catch (e) { toast(e.message || "حصلت مشكلة"); }
+    };
     // the free WhatsApp days: more days at once; ending them asks first
     m.querySelectorAll("[data-wafree]").forEach(function (b) {
       b.onclick = async function () {

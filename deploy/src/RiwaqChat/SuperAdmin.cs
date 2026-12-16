@@ -1181,6 +1181,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                         case "subscribe": if (!post) break; Subscribe(c, b, res); return;
                         case "subscription-cancel": if (!post) break; SubscriptionCancel(c, b, res); return;
                         case "next-cancel": if (!post) break; NextCancel(c, b, res); return;
+                        case "ad-visit": if (!post) break; AdVisits.Admin(c, b, res); return;   // what kind of business it is, and the code from the ads' page (AdVisits.cs)
                         case "wa-free": if (!post) break; WaFree(c, b, res); return;   // «🎁 أيام الواتساب ببلاش»: more days, or end them
                         case "shop-free": if (!post) break; ShopFree(c, b, res); return;   // «🛍️ متجري ببلاش» in the store's box: more free days, or end them
                         case "trial-extend": if (!post) break; TrialExtend(c, b, res); return;   // «⏳ زوّد أيام التجربة» in the store's box
@@ -1526,6 +1527,7 @@ FROM dbo.Stores s
             // the free WhatsApp days (WaAccount.FreeDays): still to start, running, or over
             var fs = Db.StoreById(c, id);
             if (fs != null) { store["waFreeUntil"] = Billing.Iso(fs.WaFreeUntil); store["waFreeAvail"] = WaAccount.FreeAvail(fs); store["waFreeDays"] = WaAccount.FreeDays(c); store["waFreeNumber"] = fs.WaFreeNumber ?? ""; }
+            AdVisits.Json(c, id, store);
             // «متجري» once it was published (the user, 2026-12-15): its link (his own domain when that is live); open = customers can open it now
             var shop = Shops.ByStore(c, id);
             if (shop != null && shop.Status == "live") store["shopPage"] = new Dictionary<string, object> { { "url", shop.Url }, { "open", ShopDemo.Is(c, shop) || Shops.Open(c, fs, shop) } };
@@ -2419,6 +2421,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                     if (post && req.QueryString["action"] == "trial") { FreeTrial.Start(ctx, c, res); return; }
                     // a visit to start / pricing / the sign-up form, or the form's error (Funnel.cs): counted per Cairo day, nothing about the visitor kept
                     if (post && req.QueryString["action"] == "hit") { Funnel.Hit(ctx, c, res); return; }
+                    if (post && req.QueryString["action"] == "visit") { AdVisits.Tap(ctx, c, res); return; }   // services.html: its WhatsApp button, with the visit's code
                     if (post || req.QueryString["mine"] == "1") { Mine(ctx, c, post); return; }
                     var wa = Billing.WhatsApp(c);
                     Web.Json(res, 200, new Dictionary<string, object>
@@ -2426,6 +2429,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                         { "plans", Billing.Plans(c, false).Select(p => Billing.PlanJson(c, p, false)).ToList() },
                         { "whatsapp", wa }, { "wa", Billing.WaNumber(wa) },
                         { "units", new Dictionary<string, object> { { "small", Billing.Units(c, "UnitsSmall") }, { "medium", Billing.Units(c, "UnitsMedium") }, { "large", Billing.Units(c, "UnitsLarge") } } },
+                        { "shopRent", ShopRent.Price(c) },   // «متجري» a month (services.html: a clinic's booking page after its free month)
                         { "paymentInfo", Billing.Get(c, "PaymentInfo") ?? "" },
                         // where owners send the money: the number, and whether there's an InstaPay QR (its version; the picture itself is ?payqr=1)
                         { "payNumber", Billing.Get(c, "PayNumber") ?? "" }, { "payQr", Billing.PayQrVersion(c) },
