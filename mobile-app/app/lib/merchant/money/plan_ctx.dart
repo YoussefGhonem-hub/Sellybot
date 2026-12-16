@@ -90,7 +90,19 @@ class PlanCtx {
 
   /// a plan's replies for THIS store = its card's number for the store's data size, the same count the server keeps
   /// (the web's planMsgs; the store's measured cost per reply no longer changes it, 2cb6675)
-  int planMsgs(Json x) => x.m('messages').i(dataSize());
+  int planMsgs(Json x) {
+    final n = x.m('messages').i(dataSize());
+    return x.b('pool') && !poolPlan(x) ? (n * 30 / (x.i('durationDays') > 0 ? x.i('durationDays') : 30)).round() : n;
+  }
+
+  /// «عرض الشهرين» (plan.pool, me.usage.pool; 2026-12-16): its messages are one balance for the plan's whole period, from the day it
+  /// started. A store that took it before that day still has its balance a month (no usage.pool): its own card says a month's number
+  bool get pool => usage.b('pool');
+  bool poolPlan(Json x) => x.b('pool') && !(hasPlan && plan.i('id') == x.i('id') && !plan.b('expired') && !pool);
+  String msgsPer(Json x) => poolPlan(x) ? 'رسالة رصيد واحد ${x.i('durationDays') == 60 ? 'لشهرين' : 'لـ ${planDur(x.i('durationDays'))}'}' : 'رسالة في الشهر';
+
+  /// its one balance is used up: any plan starts now, whole
+  bool get poolOut => pool && usage.n('pct') >= 100 && hasPlan && !plan.b('expired');
 
   /// the plans above this store's (each with what it costs now)
   List<Json> upgrades() => plans.where((x) {
@@ -170,11 +182,11 @@ double tpPrice(Json nd, int n) {
 }
 
 /// how far n more messages carry the store at its pace
-String tpCover(Json nd, int n) {
+String tpCover(Json nd, int n, {bool pool = false}) {
   if (nd.n('rate') <= 0) return 'على أد استهلاكك دلوقتي';
   final d = DateTime.now().add(Duration(milliseconds: ((nd.n('left') + n) / nd.n('rate') * 86400000).round()));
   final until = parseIso(nd.s('until'));
-  return until != null && !d.isBefore(until) ? '✅ يكفيك لآخر الشهر' : 'يكفيك لحد ${dayMonth(d.toIso8601String())}';
+  return until != null && !d.isBefore(until) ? (pool ? '✅ يكفيك لآخر الباقة' : '✅ يكفيك لآخر الشهر') : 'يكفيك لحد ${dayMonth(d.toIso8601String())}';
 }
 
 // ---------- a request's type and state ----------
@@ -223,7 +235,7 @@ String resultLine(PlanCtx c, Json r) {
   final k = r.s('kind');
   if (k == 'wa') return '✅ $wa.';
   if (k == 'shop') return '✅ متجرك اتفعّل${sub != null ? ' لحد يوم ${dateAr(sub.s('endsAt'))}' : ''}. كمّل تجهيزه من «متجري».';
-  if (k == 'topup') return '✅ ${r.i('msgs') > 0 ? '${fmt(r.i('msgs'))} رسالة' : 'الرصيد الإضافي'} اتضافت لرصيد الشهر ده.';
+  if (k == 'topup') return '✅ ${r.i('msgs') > 0 ? '${fmt(r.i('msgs'))} رسالة' : 'الرصيد الإضافي'} اتضافت ${c.pool ? 'لرصيد باقتك' : 'لرصيد الشهر ده'}.';
   final plan = sub != null
       ? (later
           ? '⏭️ باقة ${sub.s('plan')} هتبدأ يوم ${dateAr(sub.s('startsAt'))} لحد يوم ${dateAr(sub.s('endsAt'))}'

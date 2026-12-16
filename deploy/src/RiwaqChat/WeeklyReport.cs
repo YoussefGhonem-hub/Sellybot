@@ -183,7 +183,7 @@ namespace RiwaqChat
             double pct = Convert.ToDouble(uj["pct"]);
             bool planSoon = s.PlanEndsAt.HasValue && !string.IsNullOrEmpty(s.PlanName) && s.PlanEndsAt.Value < DateTime.UtcNow.AddDays(3);
             bool waSoon = s.WaUntil.HasValue && !s.IsAdmin && s.WaUntil.Value < DateTime.UtcNow.AddDays(3);
-            if (!daily || pct >= 80) sb.Append("\n📈 رصيد الشهر: استهلكت *").Append(N(Convert.ToInt32(Math.Round(pct)))).Append("%*، وفاضل حوالي *").Append(N(Convert.ToInt32(uj["msgLeft"]))).Append("* رسالة\n");
+            if (!daily || pct >= 80) sb.Append(s.PoolFrom.HasValue ? "\n📈 رصيد باقتك: استهلكت *" : "\n📈 رصيد الشهر: استهلكت *").Append(N(Convert.ToInt32(Math.Round(pct)))).Append("%*، وفاضل حوالي *").Append(N(Convert.ToInt32(uj["msgLeft"]))).Append("* رسالة\n");
             if (s.PlanEndsAt.HasValue && !string.IsNullOrEmpty(s.PlanName) && (!daily || planSoon))
                 sb.Append(Billing.Expired(s) ? "⛔ باقتك خلصت يوم " : "📅 باقتك بتخلص يوم ").Append(TimeZoneInfo.ConvertTimeFromUtc(s.PlanEndsAt.Value, zone).ToString("d MMMM", Ar)).Append('\n');
             if (s.WaUntil.HasValue && !s.IsAdmin && (!daily || waSoon))

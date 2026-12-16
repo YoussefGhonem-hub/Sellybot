@@ -1059,7 +1059,7 @@ ELSE
                     if (Billing.Expired(s)) { SetStatus(c, s.Id, "⚠️ الباقة خلصت، فالمساعد مش بيرد على الواتساب لحد ما تجدّدها."); why("plan_ended", "الباقة خلصت"); return; }
                     // the free WhatsApp days outlast a free trial whose days are over: still up to the trial's messages
                     bool freeWa = WaAccount.InFree(s) && Billing.OnTrial(s) && Billing.TrialUsed(c, s) < Billing.FreeMessages(c);
-                    if (!freeWa && Billing.LimitReached(c, s)) { SetStatus(c, s.Id, "⚠️ رصيد الشهر خلص، فالمساعد مش بيرد على الواتساب لحد ما تزوّد الرصيد أو يبدأ شهر جديد."); why("limit", Billing.OnTrial(s) ? "التجربة المجانية خلصت (أيامها أو رسايلها)" : "رصيد الشهر خلص"); return; }
+                    if (!freeWa && Billing.LimitReached(c, s)) { SetStatus(c, s.Id, Billing.OverStatus(s, "الواتساب")); why("limit", Billing.OnTrial(s) ? "التجربة المجانية خلصت (أيامها أو رسايلها)" : "رصيد الشهر خلص"); return; }
                     if (!Web.Allow("wa-chat:" + s.Id + ":" + chatKey, 30, TimeSpan.FromHours(1))) { why("rate_limited", "الزبون ده بعت أكتر من 30 رسالة في ساعة"); return; }   // one customer can't burn the quota
                     try { Shopify.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
                     try { EasyOrders.RefreshIfOld(s); WooCommerce.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }

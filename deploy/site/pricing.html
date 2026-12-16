@@ -645,7 +645,9 @@
       '<div class="sbo-w1"><h3>' + esc(p.name) + '</h3><div class="desc">' + esc(p.description || "") + '</div>' +
       '<div class="price"><b>' + fmt(p.finalPrice) + '</b><small>ج.م لـ ' + SBOffer.dur(p) + '</small>' + (s > 0 ? '<s>' + fmt(p.priceEgp) + '</s>' : '') + '</div>' +
       (s > 0 ? '<div class="sbo-save">وفّرت ' + fmt(s) + ' ج.م</div>' : '') +
-      '<div class="per-save">🔁 عرض لمرة واحدة لكل تاجر، وبعده تكمّل على أي باقة' + (p.noAppGift ? '، ومن غير كود هدية الأبلكيشن' : '') + '</div>' + waLine(p) + '</div>' +
+      '<div class="per-save">🔁 عرض لمرة واحدة لكل تاجر، وبعده تكمّل على أي باقة' + (p.noAppGift ? '، ومن غير كود هدية الأبلكيشن' : '') + '</div>' + waLine(p) +
+      // its messages are one balance for the whole period (p.pool; the user, 2026-12-16), with every data size (no size buttons on this card)
+      (p.pool && p.messages ? '<div class="per-save">💬 <b>لحد ' + fmt(p.messages.small) + ' رسالة رصيد واحد ' + (p.durationDays === 60 ? 'لشهرين' : 'لـ ' + SBOffer.dur(p)) + '</b>، استخدمهم براحتك (داتا متوسطة: ' + fmt(p.messages.medium) + ' · كبيرة: ' + fmt(p.messages.large) + ')</div>' : '') + '</div>' +
       '<div class="sbo-w2"><ul>' + p.features.map(function (f) { return sbFeatItem(f, esc); }).join("") + '</ul>' +
       '<a class="btn" href="dashboard.html?signup=1">خد العرض دلوقتي</a></div></div>';
   }
@@ -665,7 +667,7 @@
         (p.once ? '<div class="per-save">🔁 عرض لمرة واحدة لكل تاجر، وبعده تكمّل على أي باقة' + (p.noAppGift ? '، ومن غير كود هدية الأبلكيشن' : '') + '</div>' : '') +
         (period > 1 && !p.once ? '<div class="per-save">≈ ' + fmt(q.perMonth) + ' ج.م في الشهر' + (q.save > 0 ? ' · <b>وفّرت ' + fmt(q.save) + ' ج.م</b>' : '') + '</div>' : '') +
         '<div class="ends" data-ends="' + (d && d.endsAt ? d.endsAt : "") + '"></div>' + (p.noDiscounts ? "" : oldOfferLine(data.oldOffer)) + waLine(p) +
-        '<div class="msgs-box"><span class="em">💬</span><div><span class="n" data-v="0">0</span> <span class="l">رسالة في الشهر</span></div></div>' +
+        '<div class="msgs-box"><span class="em">💬</span><div><span class="n" data-v="0">0</span> <span class="l">' + (p.pool ? "رسالة رصيد واحد للمدة كلها" : "رسالة في الشهر") + '</span></div></div>' +
         '<div class="per-day"></div>' +
         '<ul>' + p.features.map(function (f) { return sbFeatItem(f, esc); }).join("") + '</ul>' +
         '<a class="btn' + (p.isFeatured ? "" : " ghost") + '" href="dashboard.html?signup=1">ابدأ واشترك من لوحتك</a></div>';

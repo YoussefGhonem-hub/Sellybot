@@ -24,7 +24,7 @@ namespace RiwaqChat
 
         class Row
         {
-            public int Id; public string Name, Slug, Plan; public int? PlanId; public bool Admin, Own, Active, Trial, TrialLive, Wa, WaLinked, Ending7, Ending30, Churned;
+            public int Id; public string Name, Slug, Plan; public int? PlanId; public bool Admin, Own, Active, Trial, TrialLive, Wa, WaLinked, Ending7, Ending30, Churned, Pool;
             public DateTime Created; public DateTime? Ends;
             public int Msgs, LastMsgs; public long Units, LastUnits, Limit, TopUnits;
             public decimal PerMonth, PaidMonth;
@@ -46,7 +46,7 @@ namespace RiwaqChat
 
             // ---------- every store: this month and last month, what it pays a month ----------
             var rows = new List<Row>();
-            using (var cmd = Db.Cmd(c, @"SELECT s.Id, s.Name, s.Slug, s.IsAdmin, s.PlanId, s.PlanName, s.PlanEndsAt, s.NextPlanId, s.CreatedAt, s.WaUntil, s.WaInstance, s.MonthlyTokenLimit,
+            using (var cmd = Db.Cmd(c, @"SELECT s.Id, s.Name, s.Slug, s.IsAdmin, s.PlanId, s.PlanName, s.PlanEndsAt, s.NextPlanId, s.CreatedAt, s.WaUntil, s.WaInstance, s.MonthlyTokenLimit, s.PoolFrom,
                   s.WaCount, (SELECT COUNT(*) FROM dbo.WaLines l WHERE l.StoreId = s.Id AND l.Instance IS NOT NULL) AS ExtraLines,
                   ISNULL(u.Messages,0) AS M, ISNULL(" + W("u") + @",0) AS U, ISNULL(l.Messages,0) AS LM, ISNULL(" + W("l") + @",0) AS LU,
                   (SELECT TOP 1 x.PaidEgp / x.Months FROM dbo.Subscriptions x WHERE x.StoreId = s.Id AND x.Kind = 'plan' AND x.Months > 0 ORDER BY x.StartsAt DESC) AS PerMonth,
@@ -64,7 +64,7 @@ namespace RiwaqChat
                         Ends = r["PlanEndsAt"] is DateTime ? DateTime.SpecifyKind((DateTime)r["PlanEndsAt"], DateTimeKind.Utc) : (DateTime?)null,
                         Created = DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc),
                         Msgs = Convert.ToInt32(r["M"]), Units = Convert.ToInt64(r["U"]), LastMsgs = Convert.ToInt32(r["LM"]), LastUnits = Convert.ToInt64(r["LU"]),
-                        Limit = Convert.ToInt64(r["MonthlyTokenLimit"]), TopUnits = Convert.ToInt64(r["TopUnits"]),
+                        Pool = r["PoolFrom"] is DateTime, Limit = Convert.ToInt64(r["MonthlyTokenLimit"]), TopUnits = Convert.ToInt64(r["TopUnits"]),
                         PerMonth = r["PerMonth"] == DBNull.Value ? 0 : Convert.ToDecimal(r["PerMonth"]), PaidMonth = Convert.ToDecimal(r["PaidMonth"]),
                         WaLinked = !string.IsNullOrEmpty(r["WaInstance"] as string),
                     };
@@ -155,13 +155,15 @@ namespace RiwaqChat
             foreach (var p in plans.Values.Where(p => p.IsActive).OrderBy(p => p.SortOrder).ThenBy(p => p.PriceEgp))
             {
                 var on = rows.Where(x => x.Active && x.PlanId == p.Id).ToList();
-                long lim = on.Sum(x => x.Limit), proj = (long)(on.Sum(x => x.Units) * (daysIn / elapsed));
+                // a plan with one balance for its whole period («عرض الشهرين»): its share of a month, next to its price a month
+                decimal part = p.OncePerStore ? 30m / Math.Max(1, p.DurationDays) : 1;
+                long lim = on.Sum(x => x.Pool ? (long)(x.Limit * part) : x.Limit), proj = (long)(on.Sum(x => x.Units) * (daysIn / elapsed));
                 // a plan that includes WhatsApp («الاقتصادية») also pays for the store's number at the provider
-                decimal price = Billing.FinalPrice(p) * 30m / Math.Max(1, p.DurationDays), maxCost = p.UsdBudget * rate + (p.IncludesWa ? waCost : 0);
+                decimal price = Billing.FinalPrice(p) * 30m / Math.Max(1, p.DurationDays), maxCost = p.UsdBudget * part * rate + (p.IncludesWa ? waCost : 0);
                 decimal avgCost = on.Count > 0 ? Billing.UsdForUnits(proj) * rate / on.Count + (p.IncludesWa ? waCost : 0) : 0;
                 planRows.Add(new Dictionary<string, object> {
-                    { "id", p.Id }, { "name", p.Name }, { "price", R(price) }, { "usdBudget", p.UsdBudget }, { "maxCost", R(maxCost) },
-                    { "units", p.TokenLimit }, { "msgs", p.TokenLimit / perMsg }, { "stores", on.Count },
+                    { "id", p.Id }, { "name", p.Name }, { "price", R(price) }, { "usdBudget", Math.Round(p.UsdBudget * part, 2) }, { "maxCost", R(maxCost) },
+                    { "units", (long)(p.TokenLimit * part) }, { "msgs", (long)(p.TokenLimit * part) / perMsg }, { "stores", on.Count },
                     { "usePct", lim > 0 ? Math.Round(proj * 100.0 / lim, 1) : (double?)null },
                     { "lastPct", lim > 0 && on.Any(x => x.LastUnits > 0) ? Math.Round(on.Sum(x => x.LastUnits) * 100.0 / lim, 1) : (double?)null },
                     { "avgCost", R(avgCost) }, { "marginMin", R(price - maxCost) }, { "marginExp", on.Count > 0 ? R(price - avgCost) : (decimal?)null } });

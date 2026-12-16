@@ -140,12 +140,12 @@ namespace RiwaqChat
             {
                 // the plan's month in numbers, so سيلّي never guesses where a number comes from
                 DateTime? since; var pu = Db.PlanUsage(c, s.Id, out since); int lim = Billing.ShownLimit(c, s, Billing.DataChars(c, s.Id), pu.Messages);
-                sb.Append("  - 📊 ردود المساعد على الباقة الشهر ده: ").Append(pu.Messages).Append(lim > 0 ? " من " + lim + " رسالة (فاضله " + Math.Max(0, lim - pu.Messages) + ")" : " رسالة")
+                sb.Append(s.PoolFrom.HasValue ? "  - 📊 ردود المساعد على الباقة من أولها (رصيد واحد للمدة كلها، مابيتجددش أول الشهر): " : "  - 📊 ردود المساعد على الباقة الشهر ده: ").Append(pu.Messages).Append(lim > 0 ? " من " + lim + " رسالة (فاضله " + Math.Max(0, lim - pu.Messages) + ")" : " رسالة")
                   .Append(since.HasValue ? "، محسوبة من تفعيل الباقة " + ShopRent.When(since.Value) + "؛ رسايل التجربة المجانية قبلها مش محسوبة عليها" : "").Append(".\n");
             }
             if (Billing.LimitReached(c, s))
-                sb.Append("  - ⚠️ رصيد ").Append(Billing.OnTrial(s) ? "الفترة التجريبية" : "الشهر").Append(" خلص: المساعد مش بيرد على حد لحد ما ")
-                  .Append(Billing.OnTrial(s) ? "يشترك في باقة" : "يزوّد الرصيد أو يبدأ الشهر الجاي").Append(" من «💎 باقتي»: ").Append(PlanLink).Append("\n");
+                sb.Append("  - ⚠️ رصيد ").Append(Billing.OnTrial(s) ? "الفترة التجريبية" : s.PoolFrom.HasValue ? "الباقة" : "الشهر").Append(" خلص: المساعد مش بيرد على حد لحد ما ")
+                  .Append(Billing.OnTrial(s) ? "يشترك في باقة" : s.PoolFrom.HasValue ? "يشترك في باقة جديدة (بتبدأ فورًا برصيدها كامل) أو يزوّد رسايل" : "يزوّد الرصيد أو يبدأ الشهر الجاي").Append(" من «💎 باقتي»: ").Append(PlanLink).Append("\n");
             Links(c, s, sb);
             Pending(c, s, sb);
             sb.Append(TrialCalls.NoteFor(c, s));   // «ظبطهولي» asked, nobody called yet

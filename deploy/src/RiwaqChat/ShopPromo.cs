@@ -181,7 +181,7 @@ namespace RiwaqChat
         {
             if (Claude.ApiKey == null) throw new ShopException("off", "الكتابة بالذكاء الاصطناعي مش متاحة دلوقتي.");
             if (Billing.Expired(s) || Billing.TrialEnded(c, s)) throw new ShopException("plan", "جدّد باقتك الأول.");
-            if (Billing.LimitReached(c, s)) throw new ShopException("limit", "رصيد باقتك خلص الشهر ده.");
+            if (Billing.LimitReached(c, s)) throw new ShopException("limit", Billing.OverText(s) + ".");
             if (!Web.Allow("shop-ad:" + s.Id, 20, TimeSpan.FromHours(1))) throw new ShopException("many", "كتبنا إعلانات كتير في ساعة. استنى شوية.");
             var d = ShopCache.Get(c, sh); ShopProd p; d.ById.TryGetValue(ShopJson.Int(ShopJson.At(b, "product")), out p); var o = d.Offers.FirstOrDefault(x => x.Id == ShopJson.Int(ShopJson.At(b, "offer")));
             var sb = new StringBuilder("المتجر: ").Append(sh.Name).Append("\n"); decimal? old; ShopOffer of;

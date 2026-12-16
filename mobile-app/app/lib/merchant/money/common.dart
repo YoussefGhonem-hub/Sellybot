@@ -412,7 +412,7 @@ class PlanReplyBanner extends StatelessWidget {
                   : r.s('kind') == 'wa'
                       ? 'خدمة الواتساب اشتغلت.'
                       : top
-                          ? 'الرسايل اتضافت لرصيد الشهر ده.'
+                          ? (Me.I.value.m('usage').b('pool') ? 'الرسايل اتضافت لرصيد باقتك.' : 'الرسايل اتضافت لرصيد الشهر ده.')
                           : 'باقتك اشتغلت.';
           return CardBox(
             color: (bad ? s.err : s.ok).withValues(alpha: .09),
@@ -435,6 +435,9 @@ class PlanReplyBanner extends StatelessWidget {
       );
 }
 
+/// a plan and its period; «عرض الشهرين» says its own period (the web's planPer)
+String planPer(String name, int months) => months == 1 && name.contains('شهر') ? name : '$name · ${monthsAr(months)}';
+
 /// the web's reqTitle(r): what a plan request was for
 String reqTitle(Json r) {
   final k = r.s('kind');
@@ -443,9 +446,9 @@ String reqTitle(Json r) {
       : k == 'wa'
           ? '📱 خدمة الواتساب · ${monthsAr(r.i('months'))}'
           : k == 'topup'
-              ? (r.i('msgs') > 0 ? '${fmt(r.i('msgs'))} رسالة إضافية للشهر' : 'رصيد إضافي لباقة ${r.s('plan')}')
+              ? (r.i('msgs') > 0 ? '${fmt(r.i('msgs'))} رسالة إضافية' : 'رصيد إضافي لباقة ${r.s('plan')}')
               : k == 'upgrade'
                   ? 'ترقية لباقة ${r.s('plan')}'
-                  : 'باقة ${r.s('plan')} · ${monthsAr(r.i('months'))}';
+                  : 'باقة ${planPer(r.s('plan'), r.i('months'))}';
   return t + (r.b('wa') && k != 'wa' ? ' + 📱 خدمة الواتساب' : '');
 }

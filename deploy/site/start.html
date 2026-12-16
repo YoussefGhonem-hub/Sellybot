@@ -1175,7 +1175,7 @@
   // the replies the server counts for each data size (Billing.MsgLimit), starting from small data like pricing.html, so the two pages say one number
   function msgBox(p) {
     var m = p.messages || {}; if (!m.small) return "";
-    return '<div class="mq"><span>💬</span><div><b>لحد ' + fmt(m.small) + ' رسالة</b> في الشهر<small>لو داتا متجرك صغيرة</small>' +
+    return '<div class="mq"><span>💬</span><div><b>لحد ' + fmt(m.small) + ' رسالة</b> ' + (p.pool ? 'رصيد واحد ' + (p.durationDays === 60 ? 'لشهرين' : 'لـ ' + fmt(p.durationDays) + ' يوم') + '، استخدمهم براحتك' : 'في الشهر') + '<small>لو داتا متجرك صغيرة</small>' +
       (m.medium && m.large ? '<small>متوسطة: ' + fmt(m.medium) + ' · كبيرة: ' + fmt(m.large) + '</small>' : '') + '</div></div>';
   }
   function planCard(p) {

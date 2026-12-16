@@ -412,8 +412,8 @@ SELECT Id, K + CONVERT(char(6), PlanEndsAt, 12) FROM (
                     break;
                 }
                 case "topup":
-                    t.Append("➕ *اتضافلك " + (msgs > 0 ? msgs.ToString("#,0", CultureInfo.InvariantCulture) + " رسالة" : "رصيد رسايل إضافي") + "* ✅\nعلى رصيد الشهر ده، والمساعد مكمّل يرد على زباينك.");
-                    m.Title = "➕ اتضافلك " + (msgs > 0 ? StoreEvents.Ar(msgs) + " رسالة" : "رصيد رسايل إضافي"); m.Body = "على رصيد الشهر ده.";
+                    t.Append("➕ *اتضافلك " + (msgs > 0 ? msgs.ToString("#,0", CultureInfo.InvariantCulture) + " رسالة" : "رصيد رسايل إضافي") + "* ✅\nعلى رصيد " + (s.PoolFrom.HasValue ? "باقتك" : "الشهر ده") + "، والمساعد مكمّل يرد على زباينك.");
+                    m.Title = "➕ اتضافلك " + (msgs > 0 ? StoreEvents.Ar(msgs) + " رسالة" : "رصيد رسايل إضافي"); m.Body = s.PoolFrom.HasValue ? "على رصيد باقتك." : "على رصيد الشهر ده.";
                     break;
                 default:   // new: the welcome
                     t.Append("🎉 *أهلًا بيك في باقة «" + name + "» يا " + store + "!*\n")

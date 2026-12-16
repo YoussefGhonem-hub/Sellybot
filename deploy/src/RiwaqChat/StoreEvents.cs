@@ -482,7 +482,7 @@ IF OBJECT_ID('dbo.StockMarks') IS NULL
                 {
                     var s = Db.StoreById(c, id);
                     if (s == null || Billing.Expired(s)) continue;   // an ended plan is told by Ending / the plan page
-                    double pct; string key;
+                    double pct; string key; bool pool = false;
                     if (Billing.OnTrial(s))
                     {
                         if (Billing.TrialEnded(c, s)) continue;
@@ -493,14 +493,16 @@ IF OBJECT_ID('dbo.StockMarks') IS NULL
                     {
                         if (Billing.Unlimited(s.Slug)) continue;   // سيلّي: no limit, no «رصيدك قرب يخلص»
                         int limit = Billing.PlanMsgLimit(c, s); if (limit <= 0) continue;
-                        pct = Db.PlanUsage(c, s.Id).Messages * 100.0 / limit; key = "bal-" + Db.Month;
+                        pct = Db.PlanUsage(c, s.Id).Messages * 100.0 / limit;
+                        // one balance for the plan's whole period (PoolFrom): told once per balance, and again when messages he added run low
+                        pool = s.PoolFrom.HasValue; key = pool ? "bal-p" + s.PoolFrom.Value.ToString("yyMMddHHmm", CultureInfo.InvariantCulture) + "-" + limit : "bal-" + Db.Month;
                     }
                     if (pct >= 100)
-                        Add(c, s.Id, "plan", Billing.OnTrial(s) ? "⛔ رسايل التجربة المجانية خلصت" : "⛔ رسايل الشهر خلصت",
-                            Billing.OnTrial(s) ? "المساعد وقف يرد على زباينك. اختار باقة من «باقتي» عشان يرجع يرد." : "المساعد وقف يرد على زباينك لحد أول الشهر. زوّد رسايل من «باقتي» عشان يرجع يرد دلوقتي.",
+                        Add(c, s.Id, "plan", Billing.OnTrial(s) ? "⛔ رسايل التجربة المجانية خلصت" : pool ? "⛔ رسايل باقتك خلصت" : "⛔ رسايل الشهر خلصت",
+                            Billing.OnTrial(s) ? "المساعد وقف يرد على زباينك. اختار باقة من «باقتي» عشان يرجع يرد." : pool ? "المساعد وقف يرد على زباينك. اشترك في باقة جديدة من «باقتي» وبتبدأ فورًا برصيدها كامل، أو زوّد رسايل." : "المساعد وقف يرد على زباينك لحد أول الشهر. زوّد رسايل من «باقتي» عشان يرجع يرد دلوقتي.",
                             "/m/plan", key + "-100");
                     else if (pct >= 80)
-                        Add(c, s.Id, "plan", Billing.OnTrial(s) ? "⚠️ رسايل التجربة قربت تخلص" : "⚠️ رسايل الشهر قربت تخلص",
+                        Add(c, s.Id, "plan", Billing.OnTrial(s) ? "⚠️ رسايل التجربة قربت تخلص" : pool ? "⚠️ رسايل باقتك قربت تخلص" : "⚠️ رسايل الشهر قربت تخلص",
                             "استخدمت " + Ar(((int)pct).ToString(CultureInfo.InvariantCulture)) + "٪ منها. " + (Billing.OnTrial(s) ? "اختار باقة من «باقتي» قبل ما المساعد يقف." : "زوّد رسايل من «باقتي» قبل ما المساعد يقف."),
                             "/m/plan", key + "-80");
                 }

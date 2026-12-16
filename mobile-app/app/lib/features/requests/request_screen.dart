@@ -458,7 +458,7 @@ class _Now extends StatelessWidget {
             : n.s('waUntil').isNotEmpty
                 ? Pill('📱 الواتساب خلص ${date(n.s('waUntil'))}', color: s.err)
                 : const Pill('📱 مش مشترك في الواتساب'),
-        Pill('📊 استهلاك الشهر ${pct(use)} · ${fmt(n.n('messages'))} رسالة', color: use >= 100 ? s.err : use >= 80 ? s.warn : null),
+        Pill('📊 ${n.b('pool') ? 'استهلاك الباقة من أولها' : 'استهلاك الشهر'} ${pct(use)} · ${fmt(n.n('messages'))} رسالة', color: use >= 100 ? s.err : use >= 80 ? s.warn : null),
         inv != null ? Pill('🤝 سجّل من دعوة ${inv.s('name')}', color: s.brand) : const Pill('🤝 مش من «دعوة تاجر»'),
       ]),
       const SizedBox(height: 10),
@@ -509,7 +509,7 @@ class _ApproveSheetState extends State<_ApproveSheet> {
     final months = r.i('months'), plan = r.s('plan'), ch = r.s('change');
     final units = fmt(r.n('units') / 1e6, 1);
     var w = kind == 'topup'
-        ? 'هيتضاف ${r.i('msgs') > 0 ? '${fmt(r.i('msgs'))} رسالة ($units مليون وحدة)' : '$units مليون وحدة'} لرصيد الشهر ده بس.'
+        ? 'هيتضاف ${r.i('msgs') > 0 ? '${fmt(r.i('msgs'))} رسالة ($units مليون وحدة)' : '$units مليون وحدة'} ${r.m('now').b('pool') ? 'لرصيد باقته لحد آخرها' : 'لرصيد الشهر ده بس'}.'
         : kind == 'upgrade'
             ? 'المتجر هيتنقل لباقة $plan من دلوقتي، ونهاية الاشتراك تفضل زي ما هي (${date(r.s('currentEnds'))}). المبلغ ده فرق السعر عن الأيام الباقية.'
             : kind == 'shop'

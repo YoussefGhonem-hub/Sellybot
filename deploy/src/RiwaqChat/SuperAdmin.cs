@@ -145,7 +145,7 @@ namespace RiwaqChat
         public static int ShownLimit(SqlConnection c, StoreInfo s, long chars, int used)
         {
             long total = TotalLimit(c, s); int real = MsgLimit(c, total, chars); if (total <= 0) return real;
-            long extra = TopupUnits(c, s.Id), per = Math.Max(1, UnitsPerMsg(c, chars));
+            long extra = TopupUnits(c, s), per = Math.Max(1, UnitsPerMsg(c, chars));
             long shown = Math.Min(real, Round((total - extra) / per, chars) + extra / per);
             return used < shown ? (int)shown : real;
         }
@@ -253,7 +253,7 @@ namespace RiwaqChat
                     { "endsAt", p.DiscountEndsAt.HasValue ? p.DiscountEndsAt.Value.ToString("o") : "" } } : null },
                 { "messages", new Dictionary<string, object> { { "small", Round(p.TokenLimit / small, 0) }, { "medium", p.TokenLimit / medium }, { "large", p.TokenLimit / large } } },
                 { "periods", QuotesJson(c, p) },
-                { "includesWa", p.IncludesWa }, { "noDiscounts", p.NoDiscounts }, { "once", p.OncePerStore }, { "noAppGift", p.NoAppGift },
+                { "includesWa", p.IncludesWa }, { "noDiscounts", p.NoDiscounts }, { "once", p.OncePerStore }, { "pool", p.OncePerStore }, { "noAppGift", p.NoAppGift },
                 // the channels the assistant answers on in this plan, besides the store's own chat (the cards' one line)
                 { "channels", ((Func<List<PlanInfo>, string[]>)(all => new[] { "messenger", "instagram", "telegram" }.Where(f => PlanGate.PlanHas(c, p.Id, f, all)).ToArray()))(Billing.Plans(c, true)) },
             };
@@ -516,7 +516,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
         //   upgrade    a pricier plan (per day): starts now, same end date, pays the price difference for the days left
         //   downgrade  a cheaper plan: starts when the current one ends (Stores.Next*, Db.RollOverPlans)
         // Blocked: a lower plan is already waiting and this pick would clash with it (the super admin can cancel the waiting one).
-        public class Change { public string Kind, Blocked, CurName; public int Days, CurDuration, NewDuration; public decimal Amount, CurPrice, NewPrice, Regular; public DateTime StartsAt; public PriceLock Old; }
+        public class Change { public string Kind, Blocked, CurName; public int Days, CurDuration, NewDuration; public decimal Amount, CurPrice, NewPrice, Regular, Credit; public DateTime StartsAt; public PriceLock Old; }
 
         // «عرض الشهرين» (Plans.OncePerStore): did this merchant (any store with the same owner e-mail) already send or get plan planId?
         // A rejected or cancelled request doesn't count.
@@ -548,6 +548,15 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
             ch.CurName = s.PlanName; ch.Days = Math.Max(1, (int)Math.Ceiling((end - now).TotalDays));
             string waiting = s.NextPlanId.HasValue
                 ? "باقة " + s.NextPlanName + " هتبدأ يوم " + end.ToString("yyyy-MM-dd") + " بدل الباقة الحالية. عشان تختار حاجة تانية لازم التغيير ده يتلغي الأول، كلّم الإدارة." : null;
+            // one balance for the whole period (PoolFrom): used up = nothing is left of that plan, so any plan is a new one from today with its
+            // full balance; with some left, what he still has counts as the smaller of its days and its messages
+            decimal leftShare = decimal.MaxValue;
+            if (s.PoolFrom.HasValue)
+            {
+                int lim = PlanMsgLimit(c, s), used = Db.PlanUsage(c, s.Id).Messages;
+                if (used >= lim) { ch.Blocked = waiting; return ch; }
+                leftShare = (decimal)(lim - used) / lim;
+            }
             if (s.PlanId.Value == p.Id) { ch.Kind = "renew"; ch.StartsAt = end; ch.Blocked = waiting; return ch; }
             if (s.NextPlanId == p.Id) { ch.Kind = "downgrade"; ch.StartsAt = end.AddDays(s.NextDays); return ch; }   // more time on the plan that's already waiting
             var cur = Plan(c, s.PlanId.Value);
@@ -555,7 +564,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
             ch.CurPrice = PriceFor(c, s, cur); ch.CurDuration = cur.DurationDays;
             decimal curDaily = ch.CurPrice / Math.Max(1, cur.DurationDays), newDaily = ch.NewPrice / Math.Max(1, p.DurationDays);
             ch.Blocked = waiting;
-            if (newDaily >= curDaily) { ch.Kind = "upgrade"; ch.Amount = Math.Max(0, Math.Round((newDaily - curDaily) * ch.Days, 0)); }
+            if (newDaily >= curDaily) { ch.Kind = "upgrade"; ch.Credit = Math.Min(curDaily * ch.Days, s.PoolFrom.HasValue ? ch.CurPrice * leftShare : decimal.MaxValue); ch.Amount = Math.Max(0, Math.Round(newDaily * ch.Days - ch.Credit, 0)); }
             else { ch.Kind = "downgrade"; ch.StartsAt = end; }
             return ch;
         }
@@ -563,11 +572,25 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
         public static Dictionary<string, object> ChangeJson(Change ch, PlanInfo p)
         {
             return new Dictionary<string, object> {
-                { "planId", p.Id }, { "kind", ch.Kind }, { "blocked", ch.Blocked }, { "days", ch.Days }, { "amount", ch.Amount },
+                { "planId", p.Id }, { "kind", ch.Kind }, { "blocked", ch.Blocked }, { "days", ch.Days }, { "amount", ch.Amount }, { "credit", Math.Round(ch.Credit, 0) },
                 { "curName", ch.CurName ?? "" }, { "curPrice", ch.CurPrice }, { "curDuration", ch.CurDuration }, { "newPrice", ch.NewPrice }, { "newDuration", ch.NewDuration },
                 { "startsAt", ch.StartsAt.ToString("o") },
                 // the store's old price for this plan (renewing it, or coming back to it): the regular price, and months left at the old one
                 { "regular", ch.Regular }, { "oldLeft", ch.Old != null ? ch.Old.Left : 0 } };
+        }
+
+        // the store's plan counts from this moment: what was used before it this month isn't its own (Db.PlanUsage)
+        static void CountFromNow(SqlConnection c, SqlTransaction tx, int storeId)
+        {
+            using (var cmd = Db.Cmd(c, @"MERGE dbo.PlanUsageBase AS b
+USING (SELECT @s AS StoreId, @m AS Month, ISNULL(u.Messages,0) AS Messages, ISNULL(u.InputTokens,0) AS InputTokens, ISNULL(u.CacheReadTokens,0) AS CacheReadTokens,
+         ISNULL(u.CacheWriteTokens,0) AS CacheWriteTokens, ISNULL(u.OutputTokens,0) AS OutputTokens
+       FROM (SELECT 1 AS One) z LEFT JOIN dbo.UsageMonthly u ON u.StoreId = @s AND u.Month = @m) AS x ON b.StoreId = x.StoreId AND b.Month = x.Month
+WHEN MATCHED THEN UPDATE SET Messages=x.Messages, InputTokens=x.InputTokens, CacheReadTokens=x.CacheReadTokens,
+     CacheWriteTokens=x.CacheWriteTokens, OutputTokens=x.OutputTokens, At=SYSUTCDATETIME()
+WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTokens, CacheWriteTokens, OutputTokens)
+     VALUES (x.StoreId, x.Month, x.Messages, x.InputTokens, x.CacheReadTokens, x.CacheWriteTokens, x.OutputTokens);", "@s", storeId, "@m", Db.Month))
+            { cmd.Transaction = tx; cmd.ExecuteNonQuery(); }
         }
 
         // Starts, extends or schedules a period of plan p (see ChangeFor): history row + the store's plan, end date and monthly limit.
@@ -583,6 +606,14 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
             // leaving a plan that includes WhatsApp for one that doesn't, before it ends: the service keeps the time already paid for
             bool keepWa = ch.Kind == "upgrade" && s.PlanEndsAt.HasValue && WaInPlan(s) && !p.IncludesWa;
             var waKeep = keepWa ? s.PlanEndsAt.Value : DateTime.UtcNow;
+            // «عرض الشهرين» (OncePerStore): its balance is for the whole period, from now (PoolFrom). More time on it adds to the balance; a store
+            // that has it with a balance a month (before 2026-12-16) keeps that
+            int limit = p.TokenLimit; DateTime? pool = p.OncePerStore ? DateTime.UtcNow : (DateTime?)null;
+            if (p.OncePerStore)
+            {
+                limit = p.TokenLimit * Math.Max(1, months);
+                if (ch.Kind == "renew") { pool = s.PoolFrom; limit = pool.HasValue ? s.MonthlyTokenLimit + limit : s.MonthlyTokenLimit; }
+            }
             using (var tx = c.BeginTransaction())
             {
                 using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.Subscriptions(StoreId, PlanId, PlanName, Months, PriceEgp, DiscountEgp, PaidEgp, PaymentMethod, Notes, StartsAt, EndsAt, Kind)
@@ -592,21 +623,12 @@ WHEN NOT MATCHED THEN INSERT (StoreId, PlanId, PlanName, PriceEgp, MonthsUsed, S
                 { cmd.Transaction = tx; subscriptionId = (int)cmd.ExecuteScalar(); }
                 using (var cmd = ch.Kind == "downgrade"
                     ? Db.Cmd(c, "UPDATE dbo.Stores SET NextPlanId=@p, NextPlanName=@n, NextDays=ISNULL(NextDays,0)+@d WHERE Id=@s", "@p", p.Id, "@n", p.Name, "@d", days, "@s", s.Id)
-                    : Db.Cmd(c, @"UPDATE dbo.Stores SET PlanId=@p, PlanName=@n, PlanEndsAt=@end, MonthlyTokenLimit=@l, Status='active',
+                    : Db.Cmd(c, @"UPDATE dbo.Stores SET PlanId=@p, PlanName=@n, PlanEndsAt=@end, MonthlyTokenLimit=@l, PoolFrom=@pool, Status='active',
                                     WaUntil=CASE WHEN @kw=1 AND (WaUntil IS NULL OR WaUntil < @wk) THEN @wk ELSE WaUntil END WHERE Id=@s",
-                        "@p", p.Id, "@n", p.Name, "@end", end, "@l", p.TokenLimit, "@kw", keepWa, "@wk", waKeep, "@s", s.Id))
+                        "@p", p.Id, "@n", p.Name, "@end", end, "@l", limit, "@pool", (object)pool ?? DBNull.Value, "@kw", keepWa, "@wk", waKeep, "@s", s.Id))
                 { cmd.Transaction = tx; cmd.ExecuteNonQuery(); }
                 // a plan from nothing (the trial, or after a plan ended): its month starts now, what was used before doesn't count on it
-                if (ch.Kind == "new")
-                    using (var cmd = Db.Cmd(c, @"MERGE dbo.PlanUsageBase AS b
-USING (SELECT @s AS StoreId, @m AS Month, ISNULL(u.Messages,0) AS Messages, ISNULL(u.InputTokens,0) AS InputTokens, ISNULL(u.CacheReadTokens,0) AS CacheReadTokens,
-         ISNULL(u.CacheWriteTokens,0) AS CacheWriteTokens, ISNULL(u.OutputTokens,0) AS OutputTokens
-       FROM (SELECT 1 AS One) z LEFT JOIN dbo.UsageMonthly u ON u.StoreId = @s AND u.Month = @m) AS x ON b.StoreId = x.StoreId AND b.Month = x.Month
-WHEN MATCHED THEN UPDATE SET Messages=x.Messages, InputTokens=x.InputTokens, CacheReadTokens=x.CacheReadTokens,
-     CacheWriteTokens=x.CacheWriteTokens, OutputTokens=x.OutputTokens, At=SYSUTCDATETIME()
-WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTokens, CacheWriteTokens, OutputTokens)
-     VALUES (x.StoreId, x.Month, x.Messages, x.InputTokens, x.CacheReadTokens, x.CacheWriteTokens, x.OutputTokens);", "@s", s.Id, "@m", Db.Month))
-                    { cmd.Transaction = tx; cmd.ExecuteNonQuery(); }
+                if (ch.Kind == "new" || (ch.Kind == "upgrade" && (pool.HasValue || s.PoolFrom.HasValue))) CountFromNow(c, tx, s.Id);
                 // the note the assistant left on the WhatsApp card when it stopped answering goes with the payment: "the plan ended"
                 // (a plan that starts now), "the WhatsApp service ended" (a plan with WhatsApp inside, now or waiting: WaInPlan)
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaStatus=NULL WHERE Id=@s AND ((@now=1 AND WaStatus LIKE @planEnded) OR (@iw=1 AND WaStatus LIKE @waEnded))",
@@ -623,7 +645,8 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
         {
             var ch = ChangeFor(c, s, p);
             if (ch.Blocked != null) throw new BadRequestException(ch.Blocked);
-            if (ch.Kind != "upgrade")
+            // asked while some of a one-balance plan was left (PoolFrom), approved after it ran out: still the plan he paid for
+            if (ch.Kind != "upgrade" && !(ch.Kind == "new" && s.PoolFrom.HasValue && Running(s)))
                 throw new BadRequestException(ch.Kind == "new" ? "باقة المتجر خلصت، فدي مش ترقية. ارفض الطلب وخلّي صاحب المتجر يطلب الباقة كاشتراك جديد."
                                                                 : "الباقة دي مش أعلى من باقة المتجر الحالية.");
             var now = DateTime.UtcNow; var end = s.PlanEndsAt.Value;
@@ -637,9 +660,11 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                     "@s", s.Id, "@p", p.Id, "@n", p.Name, "@price", amount, "@disc", Math.Max(0, amount - paid), "@paid", paid,
                     "@method", (object)method ?? DBNull.Value, "@notes", (object)notes ?? DBNull.Value, "@start", now, "@end", end))
                 { cmd.Transaction = tx; subscriptionId = (int)cmd.ExecuteScalar(); }
-                using (var cmd = Db.Cmd(c, @"UPDATE dbo.Stores SET PlanId=@p, PlanName=@n, MonthlyTokenLimit=@l, Status='active',
+                // the balance of a one-balance plan was counted in the price (ChangeFor): the new plan starts with its own, full
+                if (s.PoolFrom.HasValue || p.OncePerStore) CountFromNow(c, tx, s.Id);
+                using (var cmd = Db.Cmd(c, @"UPDATE dbo.Stores SET PlanId=@p, PlanName=@n, MonthlyTokenLimit=@l, PoolFrom=@pool, Status='active',
                                              WaUntil=CASE WHEN @kw=1 AND (WaUntil IS NULL OR WaUntil < @end) THEN @end ELSE WaUntil END WHERE Id=@s",
-                    "@p", p.Id, "@n", p.Name, "@l", p.TokenLimit, "@kw", keepWa, "@end", end, "@s", s.Id))
+                    "@p", p.Id, "@n", p.Name, "@l", p.TokenLimit, "@pool", p.OncePerStore ? (object)now : DBNull.Value, "@kw", keepWa, "@end", end, "@s", s.Id))
                 { cmd.Transaction = tx; cmd.ExecuteNonQuery(); }
                 tx.Commit();
             }
@@ -674,9 +699,14 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
         }
 
         // Extra units approved for this store in the current month.
-        public static long TopupUnits(SqlConnection c, int storeId)
+        // A plan with one balance for its whole period (StoreInfo.PoolFrom): everything approved since it started, whatever the month.
+        // Messages bought before the count started again this month (PlanUsageBase.At: a new plan) went with the old balance.
+        public static long TopupUnits(SqlConnection c, StoreInfo s)
         {
-            using (var cmd = Db.Cmd(c, "SELECT ISNULL(SUM(Units), 0) FROM dbo.PlanRequests WHERE StoreId=@s AND Kind='topup' AND Status='approved' AND Month=@m", "@s", storeId, "@m", Db.Month))
+            using (var cmd = s.PoolFrom.HasValue
+                ? Db.Cmd(c, "SELECT ISNULL(SUM(Units), 0) FROM dbo.PlanRequests WHERE StoreId=@s AND Kind='topup' AND Status='approved' AND DecidedAt>=@f", "@s", s.Id, "@f", s.PoolFrom.Value)
+                : Db.Cmd(c, @"SELECT ISNULL(SUM(r.Units), 0) FROM dbo.PlanRequests r WHERE r.StoreId=@s AND r.Kind='topup' AND r.Status='approved' AND r.Month=@m
+                              AND NOT EXISTS (SELECT 1 FROM dbo.PlanUsageBase b WHERE b.StoreId=r.StoreId AND b.Month=@m AND b.At > r.DecidedAt)", "@s", s.Id, "@m", Db.Month))
                 return Convert.ToInt64(cmd.ExecuteScalar());
         }
 
@@ -684,7 +714,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
         public static long TotalLimit(SqlConnection c, StoreInfo s)
         {
             if (Expired(s)) return 0;
-            return s.MonthlyTokenLimit + TopupUnits(c, s.Id);
+            return s.MonthlyTokenLimit + TopupUnits(c, s);
         }
 
         // ---------- extra messages worked out from the store's own use: enough to reach the end of the month ----------
@@ -708,7 +738,8 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
             var monthEnd = monthStart.AddMonths(1);
             var until = s.PlanEndsAt.HasValue && s.PlanEndsAt.Value < monthEnd ? s.PlanEndsAt.Value : monthEnd;
             DateTime? since; var u = Db.PlanUsage(c, s.Id, out since);   // from the plan's start when it started this month
-            if (since.HasValue && since.Value > monthStart) monthStart = since.Value;
+            if (since.HasValue && (s.PoolFrom.HasValue || since.Value > monthStart)) monthStart = since.Value;
+            if (s.PoolFrom.HasValue && s.PlanEndsAt.HasValue) until = s.PlanEndsAt.Value;   // one balance: it has to last to the plan's end
             long chars;
             using (var cmd = Db.Cmd(c, "SELECT ISNULL(SUM(CAST(LEN(Content) AS BIGINT)),0) FROM dbo.KnowledgeItems WHERE StoreId=@s", "@s", s.Id)) chars = Convert.ToInt64(cmd.ExecuteScalar());
             long per = Math.Max(1, UnitsPerMsg(c, chars));   // a reply counts as the plan card counts it (MsgLimit)
@@ -818,6 +849,14 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
         // the sample stores are admin stores too but keep their 0 limit, so their chat stays off
         public static bool Unlimited(string slug) { return string.Equals(slug, SiteBot.Slug, StringComparison.OrdinalIgnoreCase); }
 
+        // what a refusal says when the balance is used up: a month's, or the plan's one balance (PoolFrom)
+        public static string OverText(StoreInfo s) { return s.PoolFrom.HasValue ? "رصيد باقتك خلص" : "رصيد باقتك خلص الشهر ده"; }
+        public static string OverStatus(StoreInfo s, string where)
+        {
+            return s.PoolFrom.HasValue ? "⚠️ رصيد الباقة خلص، فالمساعد مش بيرد على " + where + " لحد ما تزوّد الرصيد أو تشترك في باقة جديدة."
+                : "⚠️ رصيد الشهر خلص، فالمساعد مش بيرد على " + where + " لحد ما تزوّد الرصيد أو يبدأ شهر جديد.";
+        }
+
         public static bool LimitReached(SqlConnection c, StoreInfo s)
         {
             if (Unlimited(s.Slug)) return false;
@@ -855,8 +894,10 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                 pct = msgLimit > 0 ? u.Messages * 100.0 / msgLimit : 100;
             }
             var d = new Dictionary<string, object> {
-                { "month", Db.Month }, { "messages", u.Messages }, { "used", u.Weighted }, { "limit", limit }, { "extra", TopupUnits(c, s.Id) },
-                { "trial", trial }, { "msgLimit", msgLimit }, { "msgLeft", left }, { "pct", Math.Min(100, Math.Round(pct, 1)) } };
+                { "month", Db.Month }, { "messages", u.Messages }, { "used", u.Weighted }, { "limit", limit }, { "extra", TopupUnits(c, s) },
+                { "trial", trial }, { "msgLimit", msgLimit }, { "msgLeft", left }, { "pct", Math.Min(100, Math.Round(pct, 1)) },
+                // one balance for the plan's whole period (StoreInfo.PoolFrom), not a month's: every page says it so
+                { "pool", !trial && s.PoolFrom.HasValue }, { "poolFrom", !trial && s.PoolFrom.HasValue ? s.PoolFrom.Value.ToString("o") : "" } };
             if (trialInfo != null) foreach (var kv in trialInfo) d[kv.Key] = kv.Value;
             return d;
         }
@@ -1326,7 +1367,9 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                                              IncludesWa=ISNULL(@iw, IncludesWa), NoDiscounts=ISNULL(@nd, NoDiscounts), OncePerStore=ISNULL(@op, OncePerStore), NoAppGift=ISNULL(@ng, NoAppGift) WHERE Id=@id AND IsDeleted=0", all.ToArray()))
                     if (cmd.ExecuteNonQuery() == 0) { Web.Error(res, 404, "not_found", "الباقة مش موجودة."); return; }
                 // stores on this plan get the new allowance right away
-                using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET MonthlyTokenLimit=@l, PlanName=@n WHERE PlanId=@id", "@l", (int)limit, "@n", name.Trim(), "@id", id.Value)) cmd.ExecuteNonQuery();
+                // (a once-only plan is one balance for its period: a store that has it with a balance a month, from before that, keeps its own)
+                using (var cmd = Db.Cmd(c, @"UPDATE s SET MonthlyTokenLimit=CASE WHEN p.OncePerStore=1 AND s.PoolFrom IS NULL THEN s.MonthlyTokenLimit ELSE @l END, PlanName=@n
+                                             FROM dbo.Stores s JOIN dbo.Plans p ON p.Id=s.PlanId WHERE s.PlanId=@id", "@l", (int)limit, "@n", name.Trim(), "@id", id.Value)) cmd.ExecuteNonQuery();
             }
             else
                 using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.Plans(Name, Description, Features, PriceEgp, UsdBudget, TokenLimit, DurationDays, IsActive, IsFeatured, SortOrder, DiscountType, DiscountValue, DiscountEndsAt, DiscountLabel, IncludesWa, NoDiscounts, OncePerStore, NoAppGift)
@@ -1361,7 +1404,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                 // free trial: its allowance is a number of messages, not units
                 { "trial", trial }, { "msgLimit", trial ? freeMessages : hasPlan ? (int)Math.Min(int.MaxValue, Billing.Round(Convert.ToInt64(r["MonthlyTokenLimit"]) / Math.Max(1, perMsg(Convert.ToInt64(r["Chars"]))), Convert.ToInt64(r["Chars"]))) : 0 },
                 { "trialEnds", trial && r["TrialAt"] is DateTime && r["TrialEndsAt"] is DateTime && !(r["ParentId"] is int) ? DateTime.SpecifyKind((DateTime)r["TrialEndsAt"], DateTimeKind.Utc).ToString("o") : trial ? (r["TrialAt"] is DateTime ? DateTime.SpecifyKind((DateTime)r["TrialAt"], DateTimeKind.Utc) : DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc)).AddDays(r["ParentId"] is int || !(r["TrialAt"] is DateTime) ? 0 : trialDays(DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc))).ToString("o") : "" },
-                { "trialStarted", trial && r["TrialAt"] is DateTime },
+                { "trialStarted", trial && r["TrialAt"] is DateTime }, { "pool", hasPlan && r["PoolFrom"] is DateTime },   // pool: the plan's one balance, not a month's
                 { "parentId", r["ParentId"] is int ? r["ParentId"] : null }, { "parentName", r["ParentName"] as string ?? "" },   // a merchant's second store and its main one (ShopBrands.cs)
                 { "messages", u.Messages }, { "used", u.Weighted }, { "costEgp", Math.Round(Billing.UsdForUnits(u.Weighted) * rate, 2) },
                 { "chars", Convert.ToInt64(r["Chars"]) }, { "openTickets", r["OpenTickets"] }, { "created", Billing.Iso(r["CreatedAt"]) },
@@ -1441,14 +1484,18 @@ FROM dbo.Stores s", "@fb", MetaApp.Fb, "@ig", MetaApp.Ig))
             catch (Exception ex) { Log.Error(ex); }
         }
 
-        const string StoreSelect = @"SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.Status, s.IsAdmin, s.MonthlyTokenLimit, s.PlanId, s.PlanName, s.PlanEndsAt, s.CreatedAt,
+        const string StoreSelect = @"SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.Status, s.IsAdmin, s.MonthlyTokenLimit, s.PoolFrom, s.PlanId, s.PlanName, s.PlanEndsAt, s.CreatedAt,
   s.ShopifyDomain, s.ShopifyShop, s.AllowedOrigins, s.BubbleStyle, s.BrandColor, s.OwnerPhone, s.PausedAt, s.PausedBy, s.PauseWhy, s.ParentId, s.TrialAt, s.TrialEndsAt, (SELECT p.Name FROM dbo.Stores p WHERE p.Id = s.ParentId) AS ParentName,
   -- the plan's part of the month: what the trial used before the plan started this month is left out (PlanUsageBase)
   ISNULL(u.Messages,0) - ISNULL(b.Messages,0) AS Messages, ISNULL(u.InputTokens,0) - ISNULL(b.InputTokens,0) AS I, ISNULL(u.CacheReadTokens,0) - ISNULL(b.CacheReadTokens,0) AS CR,
   ISNULL(u.CacheWriteTokens,0) - ISNULL(b.CacheWriteTokens,0) AS CW, ISNULL(u.OutputTokens,0) - ISNULL(b.OutputTokens,0) AS O,
   (SELECT ISNULL(SUM(CAST(LEN(k.Content) AS BIGINT)),0) FROM dbo.KnowledgeItems k WHERE k.StoreId = s.Id) AS Chars,
   (SELECT COUNT(*) FROM dbo.Tickets t WHERE t.StoreId = s.Id AND t.Status = 'open') AS OpenTickets
-FROM dbo.Stores s LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month = @m LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = s.Id AND b.Month = @m ";
+FROM dbo.Stores s
+  -- this month, or every month since a one-balance plan started (PoolFrom), as Db.PlanUsage counts it
+  OUTER APPLY (SELECT SUM(x.Messages) AS Messages, SUM(x.InputTokens) AS InputTokens, SUM(x.CacheReadTokens) AS CacheReadTokens, SUM(x.CacheWriteTokens) AS CacheWriteTokens, SUM(x.OutputTokens) AS OutputTokens
+    FROM dbo.UsageMonthly x WHERE x.StoreId = s.Id AND x.Month >= ISNULL(CONVERT(CHAR(7), s.PoolFrom, 126), @m) AND x.Month <= @m) u
+  LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = s.Id AND b.Month = ISNULL(CONVERT(CHAR(7), s.PoolFrom, 126), @m) ";
 
         static Dictionary<string, object> Stores(SqlConnection c)
         {
@@ -1518,7 +1565,8 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                     var u = new UsageInfo { Messages = (int)r["Messages"], InputTokens = (long)r["InputTokens"], CacheReadTokens = (long)r["CacheReadTokens"], CacheWriteTokens = (long)r["CacheWriteTokens"], OutputTokens = (long)r["OutputTokens"] };
                     string month = (string)r["Month"];
                     var tr = new UsageInfo();
-                    if (r["BM"] != DBNull.Value) tr = new UsageInfo { Messages = Math.Min(u.Messages, (int)r["BM"]), InputTokens = Math.Min(u.InputTokens, (long)r["BI"]), CacheReadTokens = Math.Min(u.CacheReadTokens, (long)r["BCR"]), CacheWriteTokens = Math.Min(u.CacheWriteTokens, (long)r["BCW"]), OutputTokens = Math.Min(u.OutputTokens, (long)r["BO"]) };
+                    // the count started again later on (a plan after another one): what came before is the old plan's, not the trial's
+                    if (r["BM"] != DBNull.Value && !(firstPlan is DateTime && (DateTime)r["BAt"] > ((DateTime)firstPlan).AddHours(1))) tr = new UsageInfo { Messages = Math.Min(u.Messages, (int)r["BM"]), InputTokens = Math.Min(u.InputTokens, (long)r["BI"]), CacheReadTokens = Math.Min(u.CacheReadTokens, (long)r["BCR"]), CacheWriteTokens = Math.Min(u.CacheWriteTokens, (long)r["BCW"]), OutputTokens = Math.Min(u.OutputTokens, (long)r["BO"]) };
                     else if (hadTrial && (firstMonth == null || string.CompareOrdinal(month, firstMonth) < 0)) tr = u;
                     var pl = new UsageInfo { Messages = u.Messages - tr.Messages, InputTokens = u.InputTokens - tr.InputTokens, CacheReadTokens = u.CacheReadTokens - tr.CacheReadTokens, CacheWriteTokens = u.CacheWriteTokens - tr.CacheWriteTokens, OutputTokens = u.OutputTokens - tr.OutputTokens };
                     if (tr.Messages > 0 || tr.Weighted > 0) { trialSum.Messages += tr.Messages; trialSum.InputTokens += tr.InputTokens; trialSum.CacheReadTokens += tr.CacheReadTokens; trialSum.CacheWriteTokens += tr.CacheWriteTokens; trialSum.OutputTokens += tr.OutputTokens; trialMonths++; }
@@ -1873,7 +1921,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                 { "plan", st.PlanName ?? "" }, { "planEnds", st.PlanEndsAt.HasValue ? st.PlanEndsAt.Value.ToString("o") : "" }, { "planExpired", Billing.Expired(st) },
                 { "trial", Billing.OnTrial(st) }, { "waOn", WaAccount.HasService(st) }, { "waInPlan", Billing.WaInPlan(st) },
                 { "waUntil", WaAccount.Until(st).HasValue ? WaAccount.Until(st).Value.ToString("o") : "" },
-                { "messages", u.Messages }, { "usagePct", Math.Round(Math.Min(999, pct), 0) } };
+                { "messages", u.Messages }, { "usagePct", Math.Round(Math.Min(999, pct), 0) }, { "pool", st.PoolFrom.HasValue && !Billing.OnTrial(st) } };
         }
 
         // What approving a pending request does on the calendar (the same rules as Activate / Upgrade / AddService / the top-up)
@@ -1913,7 +1961,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                 var sr = Shops.ByStore(c, st.Id); var ss = sr != null && sr.RentUntil.HasValue && sr.RentUntil.Value > now ? sr.RentUntil.Value : now;
                 o["shopStarts"] = ss.ToString("o"); o["shopEnds"] = ss.AddDays(Shops.RentDays * Math.Max(1, months)).ToString("o");
             }
-            if (kind == "topup") o["topupUntil"] = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(1).AddSeconds(-1).ToString("o");
+            if (kind == "topup") o["topupUntil"] = st.PoolFrom.HasValue && st.PlanEndsAt.HasValue ? st.PlanEndsAt.Value.ToString("o") : new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(1).AddSeconds(-1).ToString("o");
             return o;
         }
 
@@ -2005,7 +2053,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                 // extra quota counts for the month it is approved in; recorded with the payments (Months = 0) for the revenue page
                 if (Billing.Expired(s)) { Web.Error(res, 400, "expired", "باقة المتجر ده خلصت. الرصيد الإضافي مش هيفيده، ارفض الطلب وخليه يجدد الباقة الأول."); return; }
                 var now = DateTime.UtcNow;
-                var monthEnd = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(1).AddSeconds(-1);
+                var monthEnd = s.PoolFrom.HasValue && s.PlanEndsAt.HasValue ? s.PlanEndsAt.Value : new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(1).AddSeconds(-1);
                 using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.Subscriptions(StoreId, PlanId, PlanName, Months, PriceEgp, DiscountEgp, PaidEgp, PaymentMethod, Notes, StartsAt, EndsAt, Kind)
                                              OUTPUT INSERTED.Id VALUES (@s, @p, @n, 0, @price, @disc, @paid, @method, @notes, @start, @end, 'topup')",
                     "@s", s.Id, "@p", p.Id, "@n", "رصيد إضافي · " + (reqMsgs > 0 ? reqMsgs + " رسالة · " : "") + p.Name, "@price", price, "@disc", Math.Max(0, price - paid), "@paid", paid,
@@ -2040,7 +2088,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
         {
             var id = Web.Int(b, "storeId");
             if (id == null) { Web.Error(res, 400, "bad_request"); return; }
-            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET PlanId=NULL, PlanName=NULL, PlanEndsAt=NULL, NextPlanId=NULL, NextPlanName=NULL, NextDays=NULL, MonthlyTokenLimit=@l WHERE Id=@id", "@l", FreeLimit(), "@id", id.Value)) cmd.ExecuteNonQuery();
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET PlanId=NULL, PlanName=NULL, PlanEndsAt=NULL, NextPlanId=NULL, NextPlanName=NULL, NextDays=NULL, PoolFrom=NULL, MonthlyTokenLimit=@l WHERE Id=@id", "@l", FreeLimit(), "@id", id.Value)) cmd.ExecuteNonQuery();
             Web.Json(res, 200, new { ok = true });
         }
 

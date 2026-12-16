@@ -43,7 +43,7 @@ IF OBJECT_ID('dbo.CostAlerts') IS NULL
             var ids = new List<int>();
             using (var cmd = Db.Cmd(c, @"SELECT s.Id FROM dbo.Stores s JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month = @m
 LEFT JOIN dbo.CostAlerts a ON a.StoreId = s.Id AND a.Month = @m
-WHERE a.StoreId IS NULL AND s.IsAdmin = 0 AND s.PlanId IS NOT NULL AND s.PlanEndsAt > SYSUTCDATETIME() AND u.InputTokens + u.CacheWriteTokens * 1.25 + u.CacheReadTokens * 0.1 + u.OutputTokens * 5 > s.MonthlyTokenLimit", "@m", Db.Month))
+WHERE a.StoreId IS NULL AND s.IsAdmin = 0 AND s.PlanId IS NOT NULL AND s.PlanEndsAt > SYSUTCDATETIME() AND u.InputTokens + u.CacheWriteTokens * 1.25 + u.CacheReadTokens * 0.1 + u.OutputTokens * 5 > CASE WHEN s.PoolFrom IS NULL THEN s.MonthlyTokenLimit ELSE 0 END", "@m", Db.Month))
             using (var r = cmd.ExecuteReader()) while (r.Read()) ids.Add((int)r[0]);
             var list = new List<Row>();
             foreach (var id in ids)
@@ -64,7 +64,7 @@ WHERE a.StoreId IS NULL AND s.IsAdmin = 0 AND s.PlanId IS NOT NULL AND s.PlanEnd
             Func<decimal, string> d = v => v.ToString("0.##", CultureInfo.InvariantCulture);
             return "💸 *تكلفة Claude عدّت رصيد الباقة*\n" +
                    "متجر *" + x.Store.Name + "* (" + x.Store.Slug + ") على باقة «" + (x.Store.PlanName ?? "") + "»\n" +
-                   "• اتكلّف الشهر ده " + d(usd) + "$ (≈ " + Math.Round(usd * rate) + " ج) من رصيد " + d(budget) + "$\n" +
+                   "• اتكلّف " + (x.Store.PoolFrom.HasValue ? "من أول الباقة " : "الشهر ده ") + d(usd) + "$ (≈ " + Math.Round(usd * rate) + " ج) من رصيد " + d(budget) + "$\n" +
                    "• في " + x.Messages + " رد من " + x.MsgLimit + " في باقته، يعني حوالي " + per + " وحدة للرد\n" +
                    "التاجر مش بيشوف حاجة ولا المساعد بيقف: الباقة بتتعد بالردود. التفاصيل في «💰 المكسب والتكلفة»:\nhttps://sellybot.online/admin.html#money";
         }

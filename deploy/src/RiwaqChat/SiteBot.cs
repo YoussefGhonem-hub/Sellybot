@@ -47,12 +47,12 @@ namespace RiwaqChat
             var plans = Billing.Plans(c, false);
             if (plans.Count == 0) return "";
             var t = new StringBuilder("الأسعار والعروض بتتغيّر مع الوقت. لو في ردودك اللي فاتت في المحادثة دي سعر باقة أو عرض أو حاجة جوه الباقة (زي الواتساب) مختلفة عن اللي تحت، فالرد ده اتقال قبل ما الأسعار تتغيّر: ماتكررش القديم، وقول اللي تحت. ماتقولش إنك غلطت، وماتراجعش ردودك القديمة واحد واحد: رد على سؤال الزبون بالأسعار دي، ولو السعر مختلف عن اللي اتقاله قبل كده زوّد جملة قصيرة إن الأسعار اتغيّرت من ساعتها.\nالباقات دلوقتي:\n");
-            foreach (var p in plans) t.Append("- ").Append(PlanLine(p)).Append('\n');
+            foreach (var p in plans) t.Append("- ").Append(PlanLine(c, p)).Append('\n');
             return t.ToString().TrimEnd();
         }
 
         // one plan as «الأسعار دلوقتي» says it: «الاقتصادية: 550 ج.م في الشهر بدل 850 (عرض لفترة محدودة)، والواتساب جوه الباقة»
-        static string PlanLine(PlanInfo p)
+        static string PlanLine(SqlConnection c, PlanInfo p)
         {
             var t = new StringBuilder();
             decimal fin = Billing.FinalPrice(p);
@@ -64,6 +64,9 @@ namespace RiwaqChat
             }
             if (p.IncludesWa) t.Append("، والواتساب جوه الباقة");
             if (p.OncePerStore) t.Append("، عرض بيتاخد مرة واحدة بس لكل تاجر (مدة واحدة ومابيتجددش؛ بعدها يكمّل على أي باقة تانية)");
+            // its messages are one balance for the whole period (2026-12-16), so the count is the plan's, not a month's
+            if (p.OncePerStore) t.Append("، ورسايلها رصيد واحد لـ ").Append(Days(p.DurationDays)).Append(" من يوم الاشتراك (مش كل شهر): ")
+                .Append(N(Billing.Round(Billing.MsgLimit(c, p.TokenLimit, 0), 0))).Append(" رسالة للداتا الصغيرة، بيستخدمها براحته ومابتتجددش أول الشهر");
             if (p.NoAppGift) t.Append("، وكود هدية الأبلكيشن مش بيتطبق عليها");
             return t.ToString();
         }
@@ -277,7 +280,7 @@ namespace RiwaqChat
             if (plans.Count > 0)
             {
                 t.Append("الباقات:\n");
-                foreach (var p in plans) t.Append("- ").Append(PlanLine(p)).Append('\n');
+                foreach (var p in plans) t.Append("- ").Append(PlanLine(c, p)).Append('\n');
                 t.Append('\n');
             }
             t.Append("- كل رقم واتساب زيادة على الرقم الأول: ").Append(N(live["wa_multi"])).Append(" ج.م في الشهر.\n");

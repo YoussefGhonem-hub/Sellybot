@@ -150,7 +150,7 @@ String rqSay(Json r) {
     case 'wa-add':
       return '$sعايز يضيف ${rqBold('${fmt(r.i('waCount') > 0 ? r.i('waCount') : 1)} رقم واتساب')} على خدمته الشغالة، لحد ميعاد تجديدها (${r.s('calc')}).';
     case 'topup':
-      return '$sرسايل الشهر ${n.n('usagePct') >= 100 ? 'خلصت عنده' : 'قربت تخلص عنده'}، وعايز ${r.i('msgs') > 0 ? rqBold('${fmt(r.i('msgs'))} رسالة') : 'رصيد'} زيادة يكمّل بيهم الشهر.';
+      return '$sرسايل ${n.b('pool') ? 'الباقة' : 'الشهر'} ${n.n('usagePct') >= 100 ? 'خلصت عنده' : 'قربت تخلص عنده'}، وعايز ${r.i('msgs') > 0 ? rqBold('${fmt(r.i('msgs'))} رسالة') : 'رصيد'} زيادة يكمّل بيهم ${n.b('pool') ? 'باقته' : 'الشهر'}.';
     default:
       return '$s${cur.isNotEmpty ? '' : 'مشترك جديد، '}عايز باقة $pl لمدة $months$wa.';
   }

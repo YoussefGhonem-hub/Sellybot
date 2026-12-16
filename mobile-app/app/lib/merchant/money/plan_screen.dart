@@ -436,7 +436,15 @@ class _PlanScreenState extends State<PlanScreen> {
         const SizedBox(height: 8),
         Text(line, style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.6)),
         if (p.s('name').isNotEmpty && !p.b('expired') && pct >= 80)
-          Padding(padding: const EdgeInsets.only(top: 6), child: Text(noSales ? '⚠️ رصيد الشهر ده قرب يخلص.' : '⚠️ رصيد الشهر ده قرب يخلص. زوّد الرصيد عشان المساعد مايقفش قبل آخر الشهر.', style: TextStyle(color: s.warn, fontSize: 13.5, height: 1.55))),
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text(
+              c.pool
+                  ? (pct >= 100
+                      ? (noSales ? '⛔ رصيد باقتك خلص والمساعد واقف.' : '⛔ رصيد باقتك خلص والمساعد واقف. اشترك في باقة جديدة وبتبدأ فورًا برصيدها كامل، أو زوّد رسايل.')
+                      : '⚠️ رصيد باقتك قرب يخلص. الرصيد ده للمدة كلها ومابيتجددش أول الشهر.')
+                  : noSales
+                      ? '⚠️ رصيد الشهر ده قرب يخلص.'
+                      : '⚠️ رصيد الشهر ده قرب يخلص. زوّد الرصيد عشان المساعد مايقفش قبل آخر الشهر.',
+              style: TextStyle(color: s.warn, fontSize: 13.5, height: 1.55))),
         if (next != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),
@@ -449,17 +457,17 @@ class _PlanScreenState extends State<PlanScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(16), border: Border.all(color: s.line)),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            _Ring(value: pct.toDouble(), label: trial ? 'من رسايل التجربة' : 'من رصيد الشهر'),
+            _Ring(value: pct.toDouble(), label: trial ? 'من رسايل التجربة' : c.pool ? 'من رصيد الباقة' : 'من رصيد الشهر'),
             const SizedBox(width: 18),
             Flexible(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(trial ? 'فاضلك في التجربة' : 'فاضلك الشهر ده', style: TextStyle(color: s.muted, fontSize: 13)),
+                Text(trial ? 'فاضلك في التجربة' : c.pool ? 'فاضلك في باقتك' : 'فاضلك الشهر ده', style: TextStyle(color: s.muted, fontSize: 13)),
                 Text.rich(TextSpan(children: [
                   TextSpan(text: fmt(tu.i('msgLeft')), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
                   TextSpan(text: ' رسالة', style: TextStyle(color: s.muted, fontSize: 14, fontWeight: FontWeight.w600)),
                 ])),
-                richText(context, 'استخدمت **${fmt(trial ? tu.i('trialUsed') : tu.i('messages'))}** من ${fmt(tu.i('msgLimit'))} رسالة${trial ? '' : ' الشهر ده'}', style: TextStyle(color: s.muted, fontSize: 13)),
-                if (tu.n('extra') > 0) Text('➕ فيه رصيد إضافي الشهر ده', style: TextStyle(color: s.muted, fontSize: 13)),
+                richText(context, 'استخدمت **${fmt(trial ? tu.i('trialUsed') : tu.i('messages'))}** من ${fmt(tu.i('msgLimit'))} رسالة${trial ? '' : c.pool ? '، رصيد واحد للمدة كلها' : ' الشهر ده'}', style: TextStyle(color: s.muted, fontSize: 13)),
+                if (tu.n('extra') > 0) Text(c.pool ? '➕ فيه رصيد إضافي' : '➕ فيه رصيد إضافي الشهر ده', style: TextStyle(color: s.muted, fontSize: 13)),
               ]),
             ),
           ]),
@@ -486,7 +494,10 @@ class _PlanScreenState extends State<PlanScreen> {
       }
       // the month's messages start again on the 1st, while the plan still runs then
       final d = DateTime.now(), nm = DateTime(d.year, d.month + 1, 1);
-      if (!p.b('expired') && (parseIso(p.s('endsAt'))?.isAfter(nm) ?? false)) {
+      if (c.pool && !p.b('expired')) {
+        // one balance for the whole period (2026-12-16): nothing starts again on the 1st
+        out.add(chip('💬', 'رصيد الرسايل واحد لحد آخر باقتك', 'فاضلك ${fmt(tu.i('msgLeft'))} من ${fmt(tu.i('msgLimit'))} رسالة${tu.n('pct') >= 100 ? '' : '، استخدمهم براحتك'}', 100 - tu.n('pct'), tu.n('pct') >= 80, const Color(0xFF0EA5A4)));
+      } else if (!p.b('expired') && (parseIso(p.s('endsAt'))?.isAfter(nm) ?? false)) {
         out.add(chip('🔄', 'رصيد الرسايل بيتجدد يوم ${dateAr(nm.toIso8601String())}', 'فاضلك ${fmt(tu.i('msgLeft'))} رسالة الشهر ده', 100 - tu.n('pct'), tu.n('pct') >= 80, const Color(0xFF0EA5A4)));
       }
       final next = p.mOrNull('next');
@@ -592,27 +603,36 @@ class _PlanScreenState extends State<PlanScreen> {
     } else {
       if (c.curOnce) {
         // «عرض الشهرين» is never renewed: the next plan instead
-        act('plans', '💎', p.b('expired') ? 'اختار باقتك' : 'اختار الباقة اللي هتكمّل بيها',
-            p.b('expired')
+        act('plans', '💎', p.b('expired') || c.poolOut ? 'اختار باقتك' : 'اختار الباقة اللي هتكمّل بيها',
+            c.poolOut
+                ? 'رسايل عرض «${p.s('name')}» خلصت والمساعد واقف. اختار باقة وبتبدأ برصيدها كامل أول ما الإدارة توافق.'
+                : p.b('expired')
                 ? 'عرض «${p.s('name')}» خلص يوم ${dateAr(p.s('endsAt'))}، وهو مرة واحدة ومابيتجددش. اختار باقة والمساعد يرجع يرد أول ما الإدارة توافق.'
                 : 'عرض «${p.s('name')}» مرة واحدة ومابيتجددش، وبيخلص يوم ${dateAr(p.s('endsAt'))}. اختار باقتك الجاية قبلها عشان المساعد مايقفش.',
-            p.b('expired') || p.i('daysLeft') <= 5);
+            p.b('expired') || c.poolOut || p.i('daysLeft') <= 5);
       } else {
         act('renew', '🔁', p.b('expired') ? 'جدّد باقتك' : 'جدّد قبل ميعادها',
             p.b('expired') ? 'المساعد واقف من يوم ${dateAr(p.s('endsAt'))}. جدّد ويرجع يشتغل أول ما الإدارة توافق.' : 'المدة الجديدة بتبدأ بعد يوم ${dateAr(p.s('endsAt'))}، فمش هتخسر ولا يوم.',
             p.b('expired') || p.i('daysLeft') <= 5);
       }
-      if (ups.isNotEmpty && !p.b('expired')) act('upgrade', '⬆️', 'رقّي باقتك', 'رسايل ومميزات أكتر من النهارده، وبتدفع فرق السعر عن الأيام الباقية بس.');
+      if (ups.isNotEmpty && !p.b('expired')) act('upgrade', '⬆️', 'رقّي باقتك', c.pool ? 'تنقل لباقة شهرية من النهارده، وبنخصم من تمنها اللي فاضلك في باقتك.' : 'رسايل ومميزات أكتر من النهارده، وبتدفع فرق السعر عن الأيام الباقية بس.');
       if (nd != null) {
+        final end = c.pool ? 'لآخر الباقة' : 'لآخر الشهر';
         final sug = nd.ls('options').where((o) => o.b('suggest')).firstOrNull;
+        // one balance to the plan's end: at a fast pace the messages he'd need cost more than a whole new plan, so say that instead
+        final prices = [for (final x in c.plans) if (!x.b('once')) x.n('finalPrice')]..sort();
+        final least = prices.isEmpty ? 0.0 : prices.first;
+        final dear = c.pool && nd.i('need') > 0 && sug != null && least > 0 && sug.n('price') >= least;
         act(
             'topup',
             '➕',
-            'زوّد رسايل للشهر ده',
-            nd.i('need') > 0 && sug != null
-                ? 'على أد استهلاكك محتاج حوالي ${fmt(nd.i('need'))} رسالة لآخر الشهر. نقترح ${fmt(sug.i('msgs'))} رسالة بـ ${egp(sug.n('price'))}.'
-                : 'رصيدك غالبًا هيكفيك لآخر الشهر، ولو حابب تحتاط زوّد شوية بنفس سعر الرسالة في باقتك.',
-            nd.i('need') > 0 && tu.n('pct') >= 80);
+            c.pool ? 'زوّد رسايل لباقتك' : 'زوّد رسايل للشهر ده',
+            dear
+                ? 'على أد استهلاكك هتحتاج رسايل كتير $end، فباقة جديدة غالبًا أوفر لك من ${egp(least)}. ولو محتاج عدد بسيط، زوّده من هنا.'
+                : nd.i('need') > 0 && sug != null
+                ? 'على أد استهلاكك محتاج حوالي ${fmt(nd.i('need'))} رسالة $end. نقترح ${fmt(sug.i('msgs'))} رسالة بـ ${egp(sug.n('price'))}.'
+                : 'رصيدك غالبًا هيكفيك $end، ولو حابب تحتاط زوّد شوية بنفس سعر الرسالة في باقتك.',
+            !dear && nd.i('need') > 0 && tu.n('pct') >= 80);
       }
       if (p.b('expired') && !c.curOnce) act('plans', '🔀', 'غيّر لباقة تانية', 'شوف كل الباقات واختار اللي على أد استهلاكك.');
     }
@@ -672,7 +692,7 @@ class _PlanScreenState extends State<PlanScreen> {
             child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 20), children: [
               const Text('⬆️ رقّي باقتك', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
-              richText(sheet, 'الباقة الأعلى بتشتغل أول ما الإدارة توافق، وميعاد تجديدك بيفضل يوم **${dateAr(p.s('endsAt'))}**. بتدفع فرق السعر عن الـ ${fmt(p.i('daysLeft'))} يوم الباقيين بس.',
+              richText(sheet, 'الباقة الأعلى بتشتغل أول ما الإدارة توافق، وميعاد تجديدك بيفضل يوم **${dateAr(p.s('endsAt'))}**. ${c.pool ? 'بتدفع تمن الـ ${fmt(p.i('daysLeft'))} يوم الباقيين بعد ما نخصم اللي فاضلك في باقتك.' : 'بتدفع فرق السعر عن الـ ${fmt(p.i('daysLeft'))} يوم الباقيين بس.'}',
                   style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.6)),
               const SizedBox(height: 12),
               if (cur != null)
@@ -683,7 +703,7 @@ class _PlanScreenState extends State<PlanScreen> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('باقتك دلوقتي', style: TextStyle(color: s.muted, fontSize: 12)),
                         Text(cur.s('name'), style: const TextStyle(fontWeight: FontWeight.w700)),
-                        Text('${fmt(cm)} رسالة في الشهر · ${egp(cur.n('finalPrice'))} ${perDur(cur.i('durationDays'))}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                        Text('${fmt(cm)} ${c.msgsPer(cur)} · ${egp(cur.n('finalPrice'))} ${perDur(cur.i('durationDays'))}', style: TextStyle(color: s.muted, fontSize: 12.5)),
                       ]),
                     ),
                     Pill('باقتك', color: s.ok),
@@ -692,7 +712,9 @@ class _PlanScreenState extends State<PlanScreen> {
               for (final x in ups) ...[
                 const SizedBox(height: 10),
                 Builder(builder: (_) {
-                  final ch = c.changeOf(x.i('id'))!, m = c.planMsgs(x), times = cm > 0 ? m / cm : 0.0;
+                  final ch = c.changeOf(x.i('id'))!, m = c.planMsgs(x);
+                  // a month against a month: «عرض الشهرين» counts its whole period
+                  final cmM = cur != null && c.poolPlan(cur) ? cm * 30 / (cur.i('durationDays') > 0 ? cur.i('durationDays') : 30) : cm.toDouble(), times = cmM > 0 ? m / cmM : 0.0;
                   final plus = cur != null ? x.ss('features').where((f) => !cur.ss('features').contains(f)).take(3).toList() : <String>[];
                   return CardBox(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -701,12 +723,12 @@ class _PlanScreenState extends State<PlanScreen> {
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text('رقّي لـ', style: TextStyle(color: s.muted, fontSize: 12)),
                             Text(x.s('name'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                            Text('${fmt(m)} رسالة في الشهر${times >= 1.1 ? '  × ${fmt((times * 10).round() / 10, 1)}' : ''}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                            Text('${fmt(m)} ${c.msgsPer(x)}${times >= 1.1 ? '  × ${fmt((times * 10).round() / 10, 1)}' : ''}', style: TextStyle(color: s.muted, fontSize: 12.5)),
                           ]),
                         ),
                         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                           Text(egp(ch.n('amount')), style: TextStyle(fontWeight: FontWeight.w800, color: s.brand, fontSize: 16)),
-                          Text('دلوقتي، بدل ${nf(x.n('finalPrice'))}', style: TextStyle(color: s.muted, fontSize: 12)),
+                          Text(ch.n('amount') < x.n('finalPrice') ? 'دلوقتي، بدل ${nf(x.n('finalPrice'))}' : 'لـ ${fmt(ch.i('days'))} يوم', style: TextStyle(color: s.muted, fontSize: 12)),
                         ]),
                       ]),
                       if (plus.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('✨ فيها كمان: ${plus.join('، ')}', style: const TextStyle(fontSize: 13))),
@@ -949,7 +971,9 @@ class _PlanScreenState extends State<PlanScreen> {
     final note = taken
         ? 'العرض ده بيتاخد مرة واحدة بس لكل تاجر'
         : k == 'upgrade'
-            ? 'بتدفع فرق السعر بس: ${egp(ch?.n('amount'))}'
+            ? '${c.pool ? 'بعد خصم اللي فاضلك في باقتك، بتدفع' : 'بتدفع فرق السعر بس'}: ${egp(ch?.n('amount'))}'
+            : k == 'new' && c.poolOut
+            ? 'رصيد باقتك خلص، فدي بتبدأ فورًا برصيدها كامل'
             : k == 'downgrade' && !waiting
                 ? 'بتبدأ بعد ما باقتك الحالية تخلص'
                 : '';
@@ -1029,7 +1053,8 @@ class _PlanScreenState extends State<PlanScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text.rich(TextSpan(children: [TextSpan(text: fmt(msgs), style: const TextStyle(fontWeight: FontWeight.w800)), const TextSpan(text: ' رسالة في الشهر')])),
+                Text.rich(TextSpan(children: [TextSpan(text: fmt(msgs), style: const TextStyle(fontWeight: FontWeight.w800)), TextSpan(text: ' ${c.msgsPer(p)}')])),
+                if (c.poolPlan(p)) Text('للمدة كلها ومابتتجددش أول الشهر. استخدمها براحتك، ولو خلصت بدري اشترك في باقة جديدة وبتبدأ فورًا.', style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
                 Text('تقريبًا، محسوبة على داتا متجرك', style: TextStyle(color: s.muted, fontSize: 12)),
               ]),
             ),
@@ -1175,11 +1200,11 @@ class _PlanScreenState extends State<PlanScreen> {
                   ? 'خدمة الواتساب · ${monthsAr(x.i('months'))}'
                   : x.s('kind') == 'shop'
                       ? 'إيجار المتجر · ${monthsAr(x.i('months'))}'
-                      : '${x.s('plan')} · ${monthsAr(x.i('months'))}';
+                      : planPer(x.s('plan'), x.i('months'));
       final meta = cnl
           ? '${dateAr(x.s('startsAt'))} · دفعت ${egp(x.n('paid'))} · مابتخلصش بوقت'
           : top
-              ? 'لشهر ${monthYear(x.s('startsAt'))} · دفعت ${egp(x.n('paid'))}'
+              ? '${en != null && st != null && en.difference(st).inDays > 32 ? 'لحد ${dateAr(x.s('endsAt'))}' : 'لشهر ${monthYear(x.s('startsAt'))}'} · دفعت ${egp(x.n('paid'))}'
               : 'من ${dateAr(x.s('startsAt'))} لحد ${dateAr(x.s('endsAt'))} · ${x.s('kind') == 'upgrade' ? 'دفعت فرق السعر ' : 'دفعت '}${egp(x.n('paid'))}';
       final pill = top || cnl
           ? null

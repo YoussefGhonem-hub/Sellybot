@@ -2901,7 +2901,7 @@
       case "shop-renew": return s + "عايز يجدد <b>إيجار متجره</b> شهر كمان.";
       case "wa-renew": return s + "عايز يجدد <b>باقة الواتساب</b> شهر كمان" + waN(r) + ".";
       case "wa-add": return s + "عايز يضيف <b>" + fmt(r.waCount || 1) + " رقم واتساب</b> على خدمته الشغالة، لحد ميعاد تجديدها (" + esc(r.calc || "") + ").";
-      case "topup": return s + "رسايل الشهر " + (n.usagePct >= 100 ? "خلصت عنده" : "قربت تخلص عنده") + "، وعايز " + (r.msgs ? "<b>" + fmt(r.msgs) + " رسالة</b>" : "رصيد") + " زيادة يكمّل بيهم الشهر.";
+      case "topup": return s + (n.pool ? "رسايل الباقة " : "رسايل الشهر ") + (n.usagePct >= 100 ? "خلصت عنده" : "قربت تخلص عنده") + "، وعايز " + (r.msgs ? "<b>" + fmt(r.msgs) + " رسالة</b>" : "رصيد") + " زيادة يكمّل بيهم " + (n.pool ? "باقته." : "الشهر.");
       default: return s + (r.currentPlan ? "" : "مشترك جديد، ") + "عايز باقة " + pl + " لمدة " + monthsAr(r.months) + wa + ".";
     }
   }
@@ -2976,7 +2976,7 @@
     var c = [];
     c.push(n.trial ? '<span class="pill">🎁 تجربة مجانية</span>' : n.plan ? '<span class="pill ' + (n.planExpired ? "err" : "") + '">💎 ' + esc(n.plan) + (n.planExpired ? " · خلصت " : " · لحد ") + date(n.planEnds) + '</span>' : '<span class="pill">من غير باقة</span>');
     c.push(n.waOn ? '<span class="pill ok">📱 واتساب لحد ' + date(n.waUntil) + '</span>' : n.waUntil ? '<span class="pill err">📱 الواتساب خلص ' + date(n.waUntil) + '</span>' : '<span class="pill">📱 مش مشترك في الواتساب</span>');
-    c.push('<span class="pill ' + (n.usagePct >= 100 ? "err" : n.usagePct >= 80 ? "warn" : "") + '">📊 استهلاك الشهر ' + fmt(n.usagePct) + '% · ' + fmt(n.messages) + ' رسالة</span>');
+    c.push('<span class="pill ' + (n.usagePct >= 100 ? "err" : n.usagePct >= 80 ? "warn" : "") + '">📊 ' + (n.pool ? 'استهلاك الباقة من أولها ' : 'استهلاك الشهر ') + fmt(n.usagePct) + '% · ' + fmt(n.messages) + ' رسالة</span>');
     c.push(r.invitedBy ? '<span class="pill brand">🤝 سجّل من دعوة ' + esc(r.invitedBy.name) + '</span>' : '<span class="pill">🤝 مش من «دعوة تاجر»</span>');
     return '<div class="rq-now"><span class="hint" style="margin:0;align-self:center">دلوقتي:</span>' + c.join("") + '</div>';
   }
@@ -3090,7 +3090,7 @@
     var r = state.reqs.filter(function (x) { return x.id === id; })[0]; if (!r) return;
     var topup = r.kind === "topup", up = r.kind === "upgrade";
     // what approving does now (the server worked it out from the store's current plan)
-    var what = topup ? 'هيتضاف ' + (r.msgs ? fmt(r.msgs) + ' رسالة (' + fmt(r.units / 1e6, 1) + ' مليون وحدة)' : fmt(r.units / 1e6, 1) + ' مليون وحدة') + ' لرصيد الشهر ده بس.'
+    var what = topup ? 'هيتضاف ' + (r.msgs ? fmt(r.msgs) + ' رسالة (' + fmt(r.units / 1e6, 1) + ' مليون وحدة)' : fmt(r.units / 1e6, 1) + ' مليون وحدة') + (r.now && r.now.pool ? ' لرصيد باقته لحد آخرها.' : ' لرصيد الشهر ده بس.')
       : up ? 'المتجر هيتنقل لباقة ' + esc(r.plan) + ' من دلوقتي، ونهاية الاشتراك تفضل زي ما هي (' + date(r.currentEnds) + '). المبلغ ده فرق السعر عن الأيام الباقية.'
       : r.change === "downgrade" ? 'باقة ' + esc(r.plan) + ' أقل من الحالية، فهتبدأ لوحدها يوم ' + date(r.changeStarts) + ' بعد ما ' + esc(r.currentPlan) + ' تخلص، لمدة ' + monthsAr(r.months) + '.'
       : r.change === "renew" ? 'الباقة هتتجدد ' + monthsAr(r.months) + ' بعد ما الاشتراك الحالي يخلص.'
@@ -3898,7 +3898,7 @@
       // subscription
       '<div class="tabpane" data-p="sub">' +
         (s.plan ? '<div class="calc" style="margin:0 0 14px"><div class="r"><span>الباقة الحالية</span><b>' + esc(s.plan) + '</b></div><div class="r"><span>' + (s.planExpired ? "خلصت يوم" : "بتخلص يوم") + '</span><b>' + date(s.planEndsAt) + (s.planExpired ? "" : " (فاضل " + fmt(dl) + " يوم)") + '</b></div>' +
-          '<div class="r"><span>حد الاستهلاك الشهري</span><b>' + (s.unlimited ? 'بلا حد (مساعد Sellybot نفسه)' : fmt(s.limitUsd, 2) + '$ في Claude') + '</b></div>' +
+          '<div class="r"><span>' + (s.pool ? "رصيد واحد للمدة كلها" : "حد الاستهلاك الشهري") + '</span><b>' + (s.unlimited ? 'بلا حد (مساعد Sellybot نفسه)' : fmt(s.limitUsd, 2) + '$ في Claude') + '</b></div>' +
           // a lower plan waiting for the current one to end
           (s.next ? '<div class="r"><span>الباقة الجاية</span><b>⬇️ ' + esc(s.next.name) + ' · من ' + date(s.next.startsAt) + ' لحد ' + date(s.next.endsAt) +
             ' <button type="button" class="btn ghost sm" id="sbNextCancel">إلغاء التغيير</button></b></div>' : '') + '</div>'
@@ -3939,8 +3939,8 @@
       // usage
       '<div class="tabpane" data-p="usage" hidden>' +
         '<div class="kpis" style="grid-template-columns:repeat(3,1fr)">' +
-          '<div class="card kpi"><span class="k-label">' + (s.plan ? "استهلاك الباقة الشهر ده" : "الاستهلاك الشهر ده") + '</span><div class="k-val">' + p + '%</div><div class="ubar' + (p >= 85 ? " hot" : "") + '"><i data-w="' + p + '"></i></div></div>' +
-          '<div class="card kpi"><span class="k-label">' + (s.plan ? "رسايل الباقة الشهر ده" : "رسائل الشهر ده") + '</span><div class="k-val">' + fmt(s.messages) + '</div><div class="k-sub">' + (s.messages ? "≈ " + fmt(s.used / s.messages) + " وحدة للرسالة" : "") + '</div></div>' +
+          '<div class="card kpi"><span class="k-label">' + (s.pool ? "استهلاك الباقة من أولها" : s.plan ? "استهلاك الباقة الشهر ده" : "الاستهلاك الشهر ده") + '</span><div class="k-val">' + p + '%</div><div class="ubar' + (p >= 85 ? " hot" : "") + '"><i data-w="' + p + '"></i></div></div>' +
+          '<div class="card kpi"><span class="k-label">' + (s.pool ? "رسايل الباقة من أولها" : s.plan ? "رسايل الباقة الشهر ده" : "رسائل الشهر ده") + '</span><div class="k-val">' + fmt(s.messages) + '</div><div class="k-sub">' + (s.messages ? "≈ " + fmt(s.used / s.messages) + " وحدة للرسالة" : "") + '</div></div>' +
           '<div class="card kpi"><span class="k-label">تكلفة Claude</span><div class="k-val">' + fmt(s.costEgp, 2) + '</div><div class="k-sub">جنيه الشهر ده</div></div></div>' +
         '<div class="calc"><div class="r"><span>حجم داتا المتجر</span><b>' + fmt(s.chars) + ' حرف</b></div><div class="r"><span>المواقع المسموحة</span><b class="ltr">' + esc(s.origins || "—") + '</b></div></div>' +
         // the free trial in one line, then every month split into the trial's part and the plan's (the merchant only sees his plan's)
@@ -4404,8 +4404,8 @@
         '<div class="p-name" style="margin-top:' + (p.isFeatured || !p.isActive ? "26px" : "0") + '">' + esc(p.name) + '</div><div class="p-desc">' + esc(p.description) + '</div>' +
         '<div class="p-price">' + fmt(p.finalPrice) + ' <small>ج.م / ' + (p.durationDays === 30 ? "شهر" : p.durationDays === 60 ? "شهرين" : fmt(p.durationDays) + " يوم") + '</small>' + (p.discount ? '<span class="p-old">' + fmt(p.priceEgp) + '</span>' : '') + '</div>' +
         (p.discount && p.discount.endsAt ? '<div class="hint">⏰ الخصم لحد ' + date(p.discount.endsAt) + '</div>' : '') +
-        '<div class="p-stats"><div class="p-stat"><b>' + fmt(p.usdBudget, 2) + '$</b><span>رصيد Claude</span></div><div class="p-stat"><b class="' + (p.minProfitEgp >= 0 ? "up" : "down") + '">' + money(p.minProfitEgp) + '</b><span>أقل ربح لو استهلك كله</span></div>' +
-          '<div class="p-stat"><b>~' + fmt(p.messages.small) + '</b><span>رسالة · داتا صغيرة</span></div><div class="p-stat"><b>~' + fmt(p.messages.large) + '</b><span>رسالة · داتا كبيرة</span></div></div>' +
+        '<div class="p-stats"><div class="p-stat"><b>' + fmt(p.usdBudget, 2) + '$</b><span>رصيد Claude' + (p.pool ? ' للمدة كلها' : '') + '</span></div><div class="p-stat"><b class="' + (p.minProfitEgp >= 0 ? "up" : "down") + '">' + money(p.minProfitEgp) + '</b><span>أقل ربح لو استهلك كله</span></div>' +
+          '<div class="p-stat"><b>~' + fmt(p.messages.small) + '</b><span>رسالة' + (p.pool ? ' للمدة كلها' : '') + ' · داتا صغيرة</span></div><div class="p-stat"><b>~' + fmt(p.messages.large) + '</b><span>رسالة' + (p.pool ? ' للمدة كلها' : '') + ' · داتا كبيرة</span></div></div>' +
         '<ul>' + p.features.map(function (f) { return sbFeatItem(f, esc); }).join("") + '</ul>' +
         '<div class="p-actions"><button class="btn sm" data-edit="' + p.id + '">✏️ تعديل</button>' + ('<button class="btn ghost sm" data-disc="' + p.id + '">🏷️ خصم</button>') + '<span class="space"></span><button class="btn danger sm" data-del="' + p.id + '">حذف</button></div></div>';
     }).join("") + '<div class="card plan add anim" id="addPlan" style="animation-delay:' + (state.plans.length * 0.07) + 's"><span class="plus">＋</span><b>باقة جديدة</b></div>';
@@ -4428,7 +4428,7 @@
     var m = modal('<div class="d-head"><h2>' + (p ? "تعديل " + esc(p.name) : "باقة جديدة") + '</h2><button class="x" data-close aria-label="إغلاق">×</button></div><form id="plF">' +
       '<div class="cols"><div><label>اسم الباقة</label><input type="text" id="plName" maxlength="100" required value="' + esc(p ? p.name : "") + '"></div><div><label>وصف قصير</label><input type="text" id="plDesc" maxlength="400" value="' + esc(p ? p.description : "") + '"></div></div>' +
       '<div class="cols3"><div><label>السعر (ج.م)</label><input type="number" id="plPrice" class="ltr" min="0" step="1" required value="' + (p ? p.priceEgp : "") + '"></div>' +
-      '<div><label>رصيد Claude الشهري ($)</label><input type="number" id="plUsd" class="ltr" min="0.01" max="200" step="0.01" required value="' + (p ? p.usdBudget : "") + '"></div>' +
+      '<div><label id="plUsdL">رصيد Claude الشهري ($)</label><input type="number" id="plUsd" class="ltr" min="0.01" max="200" step="0.01" required value="' + (p ? p.usdBudget : "") + '"></div>' +
       '<div><label>المدة (يوم)</label><input type="number" id="plDays" class="ltr" min="1" max="366" value="' + (p ? p.durationDays : 30) + '"></div></div>' +
       '<label>المميزات (كل ميزة في سطر)</label><textarea id="plFeat" style="min-height:96px">' + esc(p ? p.features.join("\n") : "") + '</textarea>' +
       '<div class="row" style="gap:20px"><label class="switch"><input type="checkbox" id="plActive"' + (!p || p.isActive ? " checked" : "") + '><span class="tg"></span>ظاهرة للعملاء</label>' +
@@ -4464,6 +4464,9 @@
         '<div class="r big"><span>أقل ربح لو العميل استهلك الرصيد كله</span><b class="' + (profit >= 0 ? "up" : "down") + '">' + money(profit) + ' (' + (final > 0 ? Math.round(profit * 100 / final) : 0) + '%)</b></div>';
       unitsP.then(function (U) { var el = m.querySelector("#plMsgs"); if (el) el.textContent = "~" + fmt(units / U.small >= 1000 ? Math.floor(units / U.small / 1000) * 1000 : units / U.small) + " / ~" + fmt(units / U.medium) + " / ~" + fmt(units / U.large); });
     }
+    // a once plan's balance is one for its whole period (2026-12-16)
+    function usdLbl() { m.querySelector("#plUsdL").textContent = m.querySelector("#plOnce").checked ? "رصيد Claude للمدة كلها ($)" : "رصيد Claude الشهري ($)"; }
+    m.querySelector("#plOnce").onchange = usdLbl; usdLbl();
     ["#plPrice", "#plUsd", "#plDVal"].forEach(function (s) { m.querySelector(s).oninput = calc; });
     ["#plWa", "#plNoDisc"].forEach(function (s) { m.querySelector(s).onchange = calc; });
     setType(dtype);

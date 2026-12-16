@@ -489,14 +489,14 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
         CardBox(
           padding: const EdgeInsets.all(12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(plan ? 'استهلاك الباقة الشهر ده' : 'الاستهلاك الشهر ده', style: _muted(context, 12.5)),
+            Text(s.b('pool') ? 'استهلاك الباقة من أولها' : plan ? 'استهلاك الباقة الشهر ده' : 'الاستهلاك الشهر ده', style: _muted(context, 12.5)),
             const SizedBox(height: 6),
             Text(pct(p), style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: p >= 85 ? c.err : c.ink)),
             const SizedBox(height: 8),
             UsageBar(p.toDouble()),
           ]),
         ),
-        Kpi(label: plan ? 'رسايل الباقة الشهر ده' : 'رسائل الشهر ده', value: fmt(s.i('messages')), sub: s.i('messages') > 0 ? '≈ ${fmt(s.n('used') / s.n('messages'))} وحدة للرسالة' : null),
+        Kpi(label: s.b('pool') ? 'رسايل الباقة من أولها' : plan ? 'رسايل الباقة الشهر ده' : 'رسائل الشهر ده', value: fmt(s.i('messages')), sub: s.i('messages') > 0 ? '≈ ${fmt(s.n('used') / s.n('messages'))} وحدة للرسالة' : null),
         Kpi(label: 'تكلفة Claude', value: fmt(s.n('costEgp'), 2), sub: 'جنيه الشهر ده'),
       ]),
       CalcBox([

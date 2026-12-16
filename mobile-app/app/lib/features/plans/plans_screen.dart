@@ -146,10 +146,10 @@ class _PlansScreenState extends State<PlansScreen> {
           ),
         const SizedBox(height: 10),
         StatGrid([
-          ('رصيد Claude', StatGrid.v('${fmt(p.n('usdBudget'), 2)}\$')),
+          (p.b('pool') ? 'رصيد Claude للمدة كلها' : 'رصيد Claude', StatGrid.v('${fmt(p.n('usdBudget'), 2)}\$')),
           ('أقل ربح لو استهلك كله', signedText(context, p.n('minProfitEgp'))),
-          ('رسالة · داتا صغيرة', StatGrid.v('~${fmt(p.m('messages').n('small'))}')),
-          ('رسالة · داتا كبيرة', StatGrid.v('~${fmt(p.m('messages').n('large'))}')),
+          (p.b('pool') ? 'رسالة للمدة · صغيرة' : 'رسالة · داتا صغيرة', StatGrid.v('~${fmt(p.m('messages').n('small'))}')),
+          (p.b('pool') ? 'رسالة للمدة · كبيرة' : 'رسالة · داتا كبيرة', StatGrid.v('~${fmt(p.m('messages').n('large'))}')),
         ]),
         if (p.ss('features').isNotEmpty) ...[
           const SizedBox(height: 10),

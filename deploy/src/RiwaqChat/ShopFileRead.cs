@@ -36,7 +36,7 @@ namespace RiwaqChat
         {
             if (Claude.ApiKey == null) return "قراية المنتجات من الملفات مش متاحة دلوقتي";
             if (Billing.Expired(s) || Billing.TrialEnded(c, s)) return "باقتك خلصت";
-            if (Billing.LimitReached(c, s)) return "رصيد باقتك خلص الشهر ده";
+            if (Billing.LimitReached(c, s)) return Billing.OverText(s);
             return "";
         }
 

@@ -445,7 +445,7 @@ namespace RiwaqChat
                     if (s == null || s.Status != "active" || link == null || !link.Enabled || link.Token == null) return;
                     if (!PlanGate.Allows(c, s, Tg.Feature)) { Tg.SetStatus(c, s.Id, "⚠️ باقتك مش فيها المساعد على تيليجرام، فهو مش بيرد هناك لحد ما ترقّي من «باقتي»."); return; }
                     if (Billing.Expired(s)) { Tg.SetStatus(c, s.Id, "⚠️ الباقة خلصت، فالمساعد مش بيرد على تيليجرام لحد ما تجدّدها."); return; }
-                    if (Billing.LimitReached(c, s)) { Tg.SetStatus(c, s.Id, "⚠️ رصيد الشهر خلص، فالمساعد مش بيرد على تيليجرام لحد ما تزوّد الرصيد أو يبدأ شهر جديد."); return; }
+                    if (Billing.LimitReached(c, s)) { Tg.SetStatus(c, s.Id, Billing.OverStatus(s, "تيليجرام")); return; }
                     if (!Web.Allow("tg-chat:" + s.Id + ":" + chat, 30, TimeSpan.FromHours(1))) return;   // one customer can't burn the quota
                     PlanGate.Apply(c, s);
                     try { Shopify.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }

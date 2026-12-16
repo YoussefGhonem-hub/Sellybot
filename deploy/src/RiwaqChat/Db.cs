@@ -65,6 +65,9 @@ namespace RiwaqChat
         public int LogoVer; public string LogoFit;
         public bool IsAdmin;
         public int MonthlyTokenLimit, DataVersion;
+        // «عرض الشهرين» (the user, 2026-12-16: «6,000 رصيد واحد من يوم الاشتراك»): MonthlyTokenLimit is one balance for the plan's whole
+        // period, counted from here; null = the balance is a month's, as on every other plan (and on the offer before that day)
+        public DateTime? PoolFrom;
         public DateTime CreatedAt;
         // subscription (set by the super admin; no online payment): null PlanId = no plan (free / custom limit)
         public int? PlanId;
@@ -214,8 +217,17 @@ namespace RiwaqChat
         // Starts every scheduled plan (Stores.Next*) whose current plan has ended. The new period starts where the old one ended.
         public static void RollOverPlans(SqlConnection c)
         {
+            // a plan with one balance for its whole period (Stores.PoolFrom), starting or ending here: what was used so far isn't the new plan's
+            using (var cmd = Cmd(c, @"MERGE dbo.PlanUsageBase WITH (HOLDLOCK) AS b
+USING (SELECT s.Id AS StoreId, ISNULL(u.Messages,0) AS Messages, ISNULL(u.InputTokens,0) AS InputTokens, ISNULL(u.CacheReadTokens,0) AS CacheReadTokens,
+         ISNULL(u.CacheWriteTokens,0) AS CacheWriteTokens, ISNULL(u.OutputTokens,0) AS OutputTokens
+       FROM dbo.Stores s LEFT JOIN dbo.Plans p ON p.Id = s.NextPlanId LEFT JOIN dbo.UsageMonthly u ON u.StoreId = s.Id AND u.Month = @m
+       WHERE s.NextPlanId IS NOT NULL AND s.PlanEndsAt <= SYSUTCDATETIME() AND (s.PoolFrom IS NOT NULL OR p.OncePerStore = 1)) AS x ON b.StoreId = x.StoreId AND b.Month = @m
+WHEN MATCHED THEN UPDATE SET Messages=x.Messages, InputTokens=x.InputTokens, CacheReadTokens=x.CacheReadTokens, CacheWriteTokens=x.CacheWriteTokens, OutputTokens=x.OutputTokens, At=SYSUTCDATETIME()
+WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTokens, CacheWriteTokens, OutputTokens)
+     VALUES (x.StoreId, @m, x.Messages, x.InputTokens, x.CacheReadTokens, x.CacheWriteTokens, x.OutputTokens);", "@m", Month)) cmd.ExecuteNonQuery();
             using (var cmd = Cmd(c, @"UPDATE s SET PlanId = s.NextPlanId, PlanName = s.NextPlanName, PlanEndsAt = DATEADD(DAY, s.NextDays, s.PlanEndsAt),
-                                             MonthlyTokenLimit = ISNULL(p.TokenLimit, s.MonthlyTokenLimit),
+                                             MonthlyTokenLimit = ISNULL(p.TokenLimit, s.MonthlyTokenLimit), PoolFrom = CASE WHEN p.OncePerStore = 1 THEN SYSUTCDATETIME() END,
                                              NextPlanId = NULL, NextPlanName = NULL, NextDays = NULL
                                       FROM dbo.Stores s LEFT JOIN dbo.Plans p ON p.Id = s.NextPlanId
                                       WHERE s.NextPlanId IS NOT NULL AND s.PlanEndsAt <= SYSUTCDATETIME()")) cmd.ExecuteNonQuery();
@@ -325,6 +337,7 @@ namespace RiwaqChat
                 NextPlanId = r["NextPlanId"] is int ? (int)r["NextPlanId"] : (int?)null,
                 NextPlanName = r["NextPlanName"] as string,
                 NextDays = r["NextDays"] is int ? (int)r["NextDays"] : 0,
+                PoolFrom = StoreApp.When(r, "PoolFrom"),
                 ParentId = ShopBrands.Parent(r),
                 TrialAt = StoreApp.When(r, "TrialAt"), TrialEndsAt = StoreApp.When(r, "TrialEndsAt"),
                 SignedOutAt = StoreApp.When(r, "SignedOutAt"), DeleteAskedAt = StoreApp.When(r, "DeleteAskedAt"),
@@ -354,12 +367,24 @@ namespace RiwaqChat
         public static UsageInfo PlanUsage(SqlConnection c, int storeId) { DateTime? at; return PlanUsage(c, storeId, out at); }
         public static UsageInfo PlanUsage(SqlConnection c, int storeId, out DateTime? since)
         {
-            var u = Usage(c, storeId, Month); since = null;
-            using (var cmd = Cmd(c, "SELECT * FROM dbo.PlanUsageBase WHERE StoreId=@s AND Month=@m", "@s", storeId, "@m", Month))
+            since = null; DateTime? pool = null; string from = Month;
+            using (var cmd = Cmd(c, "SELECT PoolFrom FROM dbo.Stores WHERE Id=@s", "@s", storeId)) { var v = cmd.ExecuteScalar(); if (v is DateTime) pool = DateTime.SpecifyKind((DateTime)v, DateTimeKind.Utc); }
+            UsageInfo u;
+            if (pool == null) u = Usage(c, storeId, Month);
+            else
+            {
+                // one balance for the whole period: every month since the plan started (less what was used before it in its first month)
+                since = pool; from = pool.Value.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+                using (var cmd = Cmd(c, @"SELECT ISNULL(SUM(Messages),0), ISNULL(SUM(InputTokens),0), ISNULL(SUM(CacheReadTokens),0), ISNULL(SUM(CacheWriteTokens),0), ISNULL(SUM(OutputTokens),0)
+                                          FROM dbo.UsageMonthly WHERE StoreId=@s AND Month>=@f", "@s", storeId, "@f", from))
+                using (var r = cmd.ExecuteReader())
+                { r.Read(); u = new UsageInfo { Messages = Convert.ToInt32(r[0]), InputTokens = Convert.ToInt64(r[1]), CacheReadTokens = Convert.ToInt64(r[2]), CacheWriteTokens = Convert.ToInt64(r[3]), OutputTokens = Convert.ToInt64(r[4]) }; }
+            }
+            using (var cmd = Cmd(c, "SELECT * FROM dbo.PlanUsageBase WHERE StoreId=@s AND Month=@m", "@s", storeId, "@m", from))
             using (var r = cmd.ExecuteReader())
             {
                 if (!r.Read()) return u;
-                since = DateTime.SpecifyKind((DateTime)r["At"], DateTimeKind.Utc);
+                if (pool == null) since = DateTime.SpecifyKind((DateTime)r["At"], DateTimeKind.Utc);
                 return new UsageInfo
                 {
                     Messages = Math.Max(0, u.Messages - (int)r["Messages"]),
@@ -1226,6 +1251,15 @@ BEGIN
              ''amount'', 400, N''عرض الشهرين'', NULL, 1, 1, 1, 1
         FROM dbo.Plans WHERE Name = N''الاقتصادية'' AND IsDeleted = 0 ORDER BY Id;';
   INSERT INTO dbo.Migrations(Name) VALUES ('two-months-plan');
+END
+-- «عرض الشهرين» is one balance of 6,000 messages from the day it starts, not 3,000 a month (the user, 2026-12-16). Stores.PoolFrom = when
+-- that balance started (Billing.Activate); a store that took the offer before keeps its 3,000 a month (PoolFrom stays null).
+IF COL_LENGTH('dbo.Stores', 'PoolFrom') IS NULL ALTER TABLE dbo.Stores ADD PoolFrom DATETIME2 NULL;
+IF NOT EXISTS (SELECT 1 FROM dbo.Migrations WHERE Name = 'two-months-one-balance')
+BEGIN
+  EXEC sp_executesql N'UPDATE dbo.Plans SET TokenLimit = TokenLimit * 2, UsdBudget = UsdBudget * 2
+    WHERE OncePerStore = 1 AND DurationDays = 60 AND IsDeleted = 0 AND TokenLimit <= 11100000;';
+  INSERT INTO dbo.Migrations(Name) VALUES ('two-months-one-balance');
 END
 -- WhatsApp inside every plan (the user, 2026-12-01: «مش هيبقى فيه اضافه ٣٠٠ج للواتس واسعار الباقات هتبقى جواها الواتس اب»):
 -- every plan takes IncludesWa, and its card gets the WhatsApp line under its first one. The prices stay (the admin changes them in

@@ -136,7 +136,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
         : pl.s('name').isNotEmpty && pl.b('expired')
             ? 'الباقة خلصت'
             : u.n('pct') >= 100
-                ? 'رصيد الشهر خلص'
+                ? (u.b('pool') ? 'رصيد الباقة خلص' : 'رصيد الشهر خلص')
                 : '';
     final left = u.n('msgLeft') < 0 ? 0 : u.n('msgLeft').round();
     final chars = kn.i('chars');
@@ -198,11 +198,11 @@ class _MHomeScreenState extends State<MHomeScreen> {
       if (nextStep(me) case final one?) ...[const SizedBox(height: 12), NextStepCard(one)],
       const SizedBox(height: 12),
       KpiGrid([
-        Kpi(label: 'رسايل الشهر', value: fmt(u.i('messages')), icon: '💬'),
+        Kpi(label: u.b('pool') ? 'رسايل الباقة' : 'رسايل الشهر', value: fmt(u.i('messages')), icon: '💬'),
         Kpi(
           label: 'فاضل',
           value: fmt(left),
-          sub: u.b('trial') ? 'رسالة فاضلة من ${fmt(u.i('msgLimit'))} في التجربة' : 'رسالة فاضلة من ${fmt(u.i('msgLimit'))} الشهر ده',
+          sub: u.b('trial') ? 'رسالة فاضلة من ${fmt(u.i('msgLimit'))} في التجربة' : 'رسالة فاضلة من ${fmt(u.i('msgLimit'))}${u.b('pool') ? ' في باقتك' : ' الشهر ده'}',
           icon: '🔋',
           color: u.n('pct') >= 80 ? s.err : null,
           onTap: () => context.push('/m/plan'),
@@ -302,6 +302,8 @@ class _MHomeScreenState extends State<MHomeScreen> {
     final pending = me.s('pendingRequest');
     final asked = pending.isNotEmpty && pending != 'wa' && pending != 'topup';
     final running = pl.s('name').isNotEmpty && !pl.b('expired'), topupAsked = pending == 'topup';
+    // «عرض الشهرين»: its one balance is used up, so the banner is about a new plan (it starts right away)
+    final pool = u.b('pool'), poolOut = pool && running && upct >= 100;
     void plan([String kind = '']) => context.push(kind.isEmpty ? '/m/plan' : '/m/plan?kind=$kind');
     if (pl.s('name').isNotEmpty && pl.b('expired')) {
       out.add(_bar(context, '⛔', 'اشتراكك في باقة ${pl.s('name')} خلص يوم ${date(pl.s('endsAt'))}',
@@ -324,14 +326,18 @@ class _MHomeScreenState extends State<MHomeScreen> {
       out.add(_bar(
           context,
           '🪫',
-          pl.s('name').isNotEmpty ? 'رصيد الشهر خلص' : 'رسايل التجربة المجانية خلصت',
+          pl.s('name').isNotEmpty ? (pool ? 'رصيد باقتك خلص' : 'رصيد الشهر خلص') : 'رسايل التجربة المجانية خلصت',
           topupAsked
               ? 'طلب الرسايل الإضافية وصلنا وبيتراجع، والمساعد هيرجع يرد أول ما نتأكد من الدفع.'
+              : asked
+              ? 'طلب الباقة وصلنا وبيتراجع، والمساعد هيرجع يرد أول ما نتأكد من الدفع.'
+              : poolOut
+              ? 'المساعد واقف ومش بيرد على زباينك. اشترك في باقة جديدة وبتبدأ فورًا برصيدها كامل، أو زوّد رسايل من «باقتي».'
               : running
                   ? 'المساعد واقف لحد أول الشهر. زوّد رسايل تكمّل بيها الشهر، وإحنا هنحسبلك العدد المناسب من استهلاكك.'
                   : 'المساعد واقف. اشترك في باقة ويرجع يرد على زباينك على طول.',
-          topupAsked ? 'شوف الطلب' : running ? '➕ زوّد رسايل' : '🚀 اشترك في باقة',
-          () => plan(running && !topupAsked ? 'topup' : ''),
+          topupAsked || asked ? 'شوف الطلب' : poolOut ? '💎 اختار باقة' : running ? '➕ زوّد رسايل' : '🚀 اشترك في باقة',
+          () => plan(running && !topupAsked && !asked && !poolOut ? 'topup' : ''),
           full: true,
           pctUsed: 100,
           sale: true));
@@ -339,11 +345,11 @@ class _MHomeScreenState extends State<MHomeScreen> {
       out.add(_bar(
           context,
           '⚡',
-          'استهلكت ${fmt(upct.round())}${pl.s('name').isNotEmpty ? '% من رصيد الشهر' : '% من رسايل التجربة'}',
+          'استهلكت ${fmt(upct.round())}${pl.s('name').isNotEmpty ? (pool ? '% من رصيد باقتك' : '% من رصيد الشهر') : '% من رسايل التجربة'}',
           topupAsked
               ? 'طلب الرسايل الإضافية وصلنا وبيتراجع.'
               : running
-                  ? 'زباينك بيسألوا كتير 👏 زوّد رسايل قبل ما الرصيد يخلص، وهنقترحلك العدد اللي يكفيك لآخر الشهر.'
+                  ? 'زباينك بيسألوا كتير 👏 زوّد رسايل قبل ما الرصيد يخلص، وهنقترحلك العدد اللي يكفيك ${pool ? 'لآخر الباقة' : 'لآخر الشهر'}.'
                   : 'زباينك بيسألوا كتير 👏 اشترك في باقة قبل ما الرصيد يخلص والمساعد يقف.',
           topupAsked ? 'شوف الطلب' : running ? '➕ زوّد رسايل' : '🚀 اشترك في باقة',
           () => plan(running && !topupAsked ? 'topup' : ''),
@@ -404,7 +410,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
                             : r.s('kind') == 'wa'
                                 ? 'خدمة الواتساب اشتغلت.'
                                 : r.s('kind') == 'topup'
-                                    ? 'الرسايل اتضافت لرصيد الشهر ده.'
+                                    ? (Me.I.value.m('usage').b('pool') ? 'الرسايل اتضافت لرصيد باقتك.' : 'الرسايل اتضافت لرصيد الشهر ده.')
                                     : 'باقتك اشتغلت.',
                     style: TextStyle(color: s.muted, fontSize: 13)),
                 Align(alignment: AlignmentDirectional.centerEnd, child: Text(bad ? 'شوف الرد وابعته تاني ←' : 'شوف التفاصيل ←', style: TextStyle(color: s.brand, fontWeight: FontWeight.w600))),

@@ -23,7 +23,7 @@ namespace RiwaqChat
         {
             if (Claude.ApiKey == null) throw new ShopException("off", "الترجمة مش متاحة دلوقتي.");
             if (Billing.Expired(s) || Billing.TrialEnded(c, s)) throw new ShopException("plan", "جدّد باقتك الأول.");
-            if (Billing.LimitReached(c, s)) throw new ShopException("limit", "رصيد باقتك خلص الشهر ده.");
+            if (Billing.LimitReached(c, s)) throw new ShopException("limit", Billing.OverText(s) + ".");
             if (!Web.Allow("shop-tr:" + s.Id, 60, TimeSpan.FromHours(1))) throw new ShopException("many", "ترجمنا كتير في ساعة. استنى شوية.");
             var d = ShopCache.Get(c, sh); var skip = new HashSet<int>(ShopJson.List(ShopJson.At(b, "skip")).Select(x => ShopJson.Int(x)));
             var list = d.Products.Where(p => Needs(p) && !skip.Contains(p.Id)).Take(Batch).ToList(); var cats = d.Cats.Where(k => string.IsNullOrWhiteSpace(k.NameEn)).Take(40).ToList();
@@ -62,7 +62,7 @@ namespace RiwaqChat
         {
             if (Claude.ApiKey == null) throw new ShopException("off", "كتابة الوصف مش متاحة دلوقتي.");
             if (Billing.Expired(s) || Billing.TrialEnded(c, s)) throw new ShopException("plan", "جدّد باقتك الأول.");
-            if (Billing.LimitReached(c, s)) throw new ShopException("limit", "رصيد باقتك خلص الشهر ده.");
+            if (Billing.LimitReached(c, s)) throw new ShopException("limit", Billing.OverText(s) + ".");
             if (!Web.Allow("shop-desc:" + s.Id, 40, TimeSpan.FromHours(1))) throw new ShopException("many", "كتبنا أوصاف كتير في ساعة. استنى شوية.");
             string name = ShopJson.Str(ShopJson.At(b, "name"), 150), notes = ShopJson.Str(ShopJson.At(b, "notes"), 600), path = ShopJson.Str(ShopJson.At(b, "image"), 160); bool en = ShopJson.Bool(ShopJson.At(b, "en"));
             if (name.Length < 2) throw new ShopException("name", "اكتب اسم المنتج الأول.");

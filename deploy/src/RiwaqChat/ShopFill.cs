@@ -153,7 +153,7 @@ namespace RiwaqChat
         {
             if (Claude.ApiKey == null) throw new ShopException("off", "ترتيب الأقسام مش متاح دلوقتي.");
             if (Billing.Expired(s) || Billing.TrialEnded(c, s)) throw new ShopException("plan", "جدّد باقتك الأول.");
-            if (Billing.LimitReached(c, s)) throw new ShopException("limit", "رصيد باقتك خلص الشهر ده.");
+            if (Billing.LimitReached(c, s)) throw new ShopException("limit", Billing.OverText(s) + ".");
             var d = ShopCache.Get(c, sh); bool all = ShopJson.Bool(ShopJson.At(b, "all"));
             // the products with no category, or all of them when asked
             var prods = d.Products.Where(p => p.Status != "deleted" && (all || p.Cats.Count == 0)).OrderBy(p => p.Id).Take(300).ToList();

@@ -786,7 +786,7 @@ ELSE
                     secret = k.Secret;
                     if (!PlanGate.Allows(c, s, MetaApp.Feature(ch))) { MetaApp.SetStatus(c, s.Id, ch, "⚠️ باقتك مش فيها المساعد على " + where + "، فهو مش بيرد هناك لحد ما ترقّي من «باقتي»."); return; }
                     if (Billing.Expired(s)) { MetaApp.SetStatus(c, s.Id, ch, "⚠️ الباقة خلصت، فالمساعد مش بيرد على " + where + " لحد ما تجدّدها."); return; }
-                    if (Billing.LimitReached(c, s)) { MetaApp.SetStatus(c, s.Id, ch, "⚠️ رصيد الشهر خلص، فالمساعد مش بيرد على " + where + " لحد ما تزوّد الرصيد أو يبدأ شهر جديد."); return; }
+                    if (Billing.LimitReached(c, s)) { MetaApp.SetStatus(c, s.Id, ch, Billing.OverStatus(s, where)); return; }
                     if (!Web.Allow("meta-chat:" + s.Id + ":" + ch + ":" + chat, 30, TimeSpan.FromHours(1))) return;   // one customer can't burn the quota
                     PlanGate.Apply(c, s);
                     try { Shopify.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }

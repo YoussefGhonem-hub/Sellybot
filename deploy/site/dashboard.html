@@ -3120,7 +3120,7 @@
     <div class="hm-next hm-rv in" id="hmNext" hidden></div>
 
     <div class="hm-stats">
-      <div class="hm-stat hm-rv" style="--d:0s"><div class="ic">💬</div><b id="hmMsgs">٠</b><small>رسالة رد عليها المساعد الشهر ده</small></div>
+      <div class="hm-stat hm-rv" style="--d:0s"><div class="ic">💬</div><b id="hmMsgs">٠</b><small id="hmMsgsS">رسالة رد عليها المساعد الشهر ده</small></div>
       <div class="hm-stat hm-rv" style="--d:.08s"><div class="ic">🔋</div><b id="hmLeft">٠</b><small id="hmLeftS">رسالة فاضلة في رصيدك</small><div class="mini-bar"><i id="hmLeftBar"></i></div></div>
       <div class="hm-stat hm-rv" style="--d:.16s"><div class="ic">🎓</div><b id="hmData">—</b><small id="hmDataS">داتا متجرك</small></div>
       <div class="hm-stat hm-rv" style="--d:.24s"><div class="ic">💎</div><b id="hmPlan">—</b><small id="hmPlanS"></small></div>
@@ -3220,7 +3220,7 @@
          still fills them (instLink reads chatLink) -->
     <div hidden>
     <div class="grid g4">
-      <div class="card stat" id="usageCard"><div class="label">الاستهلاك الشهر ده</div><div class="value" id="usageVal">—</div><div class="bar" id="usageBar"><i style="width:0"></i></div><div class="hint" id="usageHint"></div><div class="hint ends" id="usageEnds"></div></div>
+      <div class="card stat" id="usageCard"><div class="label" id="usageLbl">الاستهلاك الشهر ده</div><div class="value" id="usageVal">—</div><div class="bar" id="usageBar"><i style="width:0"></i></div><div class="hint" id="usageHint"></div><div class="hint ends" id="usageEnds"></div></div>
       <!-- WhatsApp: its own monthly subscription, unlimited messages; the bar is the time left in its month -->
       <div class="card stat" id="waStat"><div class="label">📱 رسايل الواتساب الشهر ده</div><div class="value" id="waStatVal">—</div><div class="bar wa" id="waStatBar"><i style="width:0"></i></div><div class="hint" id="waStatHint"></div><div class="hint ends" id="waStatEnds"></div></div>
       <div class="card stat"><div class="label">لينك الشات بتاعك</div>
@@ -6529,7 +6529,7 @@
     $("hmOpenChat").href = BASE + "?store=" + me.slug;
     $("hmWa").href = waLink("أهلاً 👋 أنا صاحب متجر " + me.name + " (" + me.slug + ") على Sellybot");
     // is the assistant answering right now?
-    var why = me.status !== "active" ? (me.paused ? "الحساب واقف مؤقتًا" : "الحساب موقوف") : pl.name && pl.expired ? "الباقة خلصت" : u.pct >= 100 ? "رصيد الشهر خلص" : "";
+    var why = me.status !== "active" ? (me.paused ? "الحساب واقف مؤقتًا" : "الحساب موقوف") : pl.name && pl.expired ? "الباقة خلصت" : u.pct >= 100 ? (u.pool ? "رصيد الباقة خلص" : "رصيد الشهر خلص") : "";
     // not stopped: says what's true (the CRO review: «شغال وبيرد على زباينك» with no data and no channel). No data yet → add it; data but
     // nowhere to answer but the chat link → link a channel; else where it answers
     var lkd = me.linked || {}, shL = shopLinked(), eoL = !!eoState().connected, waL = !!(me.orderConfirm || {}).whatsapp;
@@ -6557,7 +6557,8 @@
     var left = Math.max(0, Math.round(u.msgLeft || 0));
     $("hmMsgs").dataset.n = u.messages || 0; $("hmMsgs").textContent = fmt(u.messages);
     $("hmLeft").dataset.n = left; $("hmLeft").textContent = fmt(left);
-    $("hmLeftS").textContent = u.trial ? "رسالة فاضلة من " + fmt(u.msgLimit) + " في التجربة" : "رسالة فاضلة من " + fmt(u.msgLimit) + " الشهر ده";
+    $("hmLeftS").textContent = u.trial ? "رسالة فاضلة من " + fmt(u.msgLimit) + " في التجربة" : "رسالة فاضلة من " + fmt(u.msgLimit) + (u.pool ? " في باقتك" : " الشهر ده");
+    $("hmMsgsS").textContent = "رسالة رد عليها المساعد " + (u.pool ? "من أول الباقة" : "الشهر ده");
     $("hmLeftBar").dataset.w = Math.max(0, Math.min(100, 100 - (u.pct || 0)));
     $("hmLeftBar").parentNode.classList.toggle("hot", (u.pct || 0) >= 80);
     // in words like «علّم مساعدك» (the CRO review: «٠ بايت» meant nothing)
@@ -6824,7 +6825,12 @@
   // a plan's replies for THIS store = its card's number for the store's data size, the same count the server keeps (Billing.MsgLimit).
   // (2026-12-13, the user saw «≈ 6,864» on «الاحترافية» for 13,000: the card still divided by the store's measured cost per reply, which 2cb6675 dropped)
   function dataSize() { var ch = me.knowledge.chars; return ch <= 40000 ? "small" : ch <= 150000 ? "medium" : "large"; }
-  function planMsgs(x) { return x.messages[dataSize()] || 0; }
+  function planMsgs(x) { var n = x.messages[dataSize()] || 0; return x.pool && !poolPlan(x) ? Math.round(n * 30 / (x.durationDays || 30)) : n; }
+  // «عرض الشهرين» (p.pool, me.usage.pool; the user, 2026-12-16): its messages are one balance for the plan's whole period, from the day it
+  // started. A store that took it before that day still has its balance a month (no me.usage.pool), so its own card says a month's number.
+  function poolPlan(x) { return !!x.pool && !(me.plan && me.plan.id === x.id && !me.plan.expired && !me.usage.pool); }
+  function msgsPer(x) { return poolPlan(x) ? "رسالة رصيد واحد " + forDur(x.durationDays) : "رسالة في الشهر"; }
+  function poolOut() { return !!(me.usage && me.usage.pool && me.usage.pct >= 100 && me.plan && me.plan.name && !me.plan.expired); }   // its one balance is used up: any plan starts now, whole
   var plansData = null, mineReady = false;
   // (2026-12-02, the user: «مكتوب باقتك الحاليه التجربه المجانيه وهو اصلا لسه ماختارش») a new account that hasn't picked anything yet
   // («المجانية» not started, no plan) has no «باقتك الحالية»: the welcome banner on top and the plan cards are the whole page
@@ -6846,18 +6852,18 @@
       '<p class="mp-desc">' + (p.name ? (p.expired ? "خلصت يوم " + dateAr(p.endsAt) + ". المساعد متوقف لحد ما تجدد." : "بتخلص يوم " + dateAr(p.endsAt) + "، وبعدها المساعد بيتوقف لحد ما تجدد.") : tu.trialStarted === false ? "لسه مابدأتش التجربة المجانية. دوس «🎁 ابدأ التجربة المجانية» في كارت «المجانية» تحت: " + daysAr(tu.trialDays || 7) + "، منهم يومين واتساب، ولحد " + fmt(tu.msgLimit) + " رسالة، ببلاش ومرة واحدة. أو اشترك في باقة على طول."
         : tu.trialEnded ? "التجربة المجانية خلصت يوم " + dateAr(tu.trialEnds) + "، والمساعد واقف ومش بيرد على زباينك. اختار باقة واشترك ويرجع يشتغل على طول."
         : "تجربة مجانية لمدة " + daysAr(tu.trialDays || 7) + "، مرة واحدة بس: " + fmt(tu.msgLimit) + " رسالة لحد يوم " + dateAr(tu.trialEnds) + " عشان تختبر المساعد على داتا متجرك. بعدها المساعد بيقف لحد ما تشترك في باقة.") + '</p>' +
-      (p.name && !p.expired && pct >= 80 ? '<p class="mp-note warn">⚠️ رصيد الشهر ده قرب يخلص. زوّد الرصيد عشان المساعد مايقفش قبل آخر الشهر.</p>' : '') +
+      (p.name && !p.expired && pct >= 80 ? '<p class="mp-note warn">' + (tu.pool ? (pct >= 100 ? "⛔ رصيد باقتك خلص والمساعد واقف. اشترك في باقة جديدة وبتبدأ فورًا برصيدها كامل، أو زوّد رسايل." : "⚠️ رصيد باقتك قرب يخلص. الرصيد ده للمدة كلها ومابيتجددش أول الشهر.") : "⚠️ رصيد الشهر ده قرب يخلص. زوّد الرصيد عشان المساعد مايقفش قبل آخر الشهر.") + '</p>' : '') +
       // a lower plan waiting for this one to end
       (p.next ? '<p class="mp-note">⬇️ من يوم <b>' + dateAr(p.next.startsAt) + '</b> هتبدأ باقة <b>' + esc(p.next.name) + '</b> لحد يوم ' + dateAr(p.next.endsAt) + '. لحد كده باقتك الحالية شغالة بكل مميزاتها.</p>' : '') +
       // (2026-12-02, the user) the plans aren't under this card any more: this opens them (planShow "all")
       '<div class="mp-go"><button type="button" class="btn" id="mpAllBtn">' + (p.name ? (p.expired ? "🔁 جدّد أو غيّر باقتك" : "⬆️ رقّي باقتك") : tu.trialEnded ? "💎 اختار باقة واشترك" : "⬆️ رقّي باقتك") + '</button></div>' +
       '</div>' +   // renew / upgrade / extra messages / WhatsApp: the «عايز تعمل إيه؟» tiles under this card
       // the messages: the ring and its numbers in their own panel
-      '<div class="mp-b"><div class="mp-ring" id="mpRing" style="--p:0"><b>' + pct + '%<small>' + (tu.trial ? "من رسايل التجربة" : "من رصيد الشهر") + '</small></b></div>' +
+      '<div class="mp-b"><div class="mp-ring" id="mpRing" style="--p:0"><b>' + pct + '%<small>' + (tu.trial ? "من رسايل التجربة" : tu.pool ? "من رصيد الباقة" : "من رصيد الشهر") + '</small></b></div>' +
       // what's left is the big number (what matters, and a lone «٠» is only a dot); what was used under it
-      '<div class="mp-st"><div class="mp-k">' + (tu.trial ? "فاضلك في التجربة" : "فاضلك الشهر ده") + '</div><div class="mp-used">' + fmt(left) + '<small>رسالة</small></div>' +
-      '<div class="mp-left">استخدمت <b>' + fmt(tu.trial ? tu.trialUsed : me.usage.messages) + '</b>' + " من " + fmt(me.usage.msgLimit) + " رسالة" + (tu.trial ? "" : " الشهر ده") + '</div>' +
-      (me.usage.extra > 0 ? '<div class="mp-left">➕ فيه رصيد إضافي الشهر ده</div>' : '') + '</div></div>' +
+      '<div class="mp-st"><div class="mp-k">' + (tu.trial ? "فاضلك في التجربة" : tu.pool ? "فاضلك في باقتك" : "فاضلك الشهر ده") + '</div><div class="mp-used">' + fmt(left) + '<small>رسالة</small></div>' +
+      '<div class="mp-left">استخدمت <b>' + fmt(tu.trial ? tu.trialUsed : me.usage.messages) + '</b>' + " من " + fmt(me.usage.msgLimit) + " رسالة" + (tu.trial ? "" : tu.pool ? "، رصيد واحد للمدة كلها" : " الشهر ده") + '</div>' +
+      (me.usage.extra > 0 ? '<div class="mp-left">➕ فيه رصيد إضافي' + (tu.pool ? "" : " الشهر ده") + '</div>' : '') + '</div></div>' +
       mpDatesHtml() + '</div>';
     requestAnimationFrame(function () { setTimeout(function () { var r = $("mpRing"); if (r) r.style.setProperty("--p", pct); }, 60); });
     $("mpAllBtn").onclick = function () { doAct("plans"); };
@@ -6934,7 +6940,8 @@
         "فاضلك " + monthsAr(lk.left) + " بالسعر ده (من أول " + monthsAr(lk.months) + " في باقتك)", lk.left * 100 / Math.max(1, lk.months), false, "#16a34a"));
       // the month's messages start again on the 1st, while the plan still runs then
       var d = new Date(), nm = new Date(d.getFullYear(), d.getMonth() + 1, 1);
-      if (!p.expired && new Date(p.endsAt) > nm) out.push(chip("🔄", "رصيد الرسايل بيتجدد يوم " + dateAr(nm.toISOString()), "فاضلك " + fmt(tu.msgLeft) + " رسالة الشهر ده",
+      if (tu.pool && !p.expired) out.push(chip("💬", "رصيد الرسايل واحد لحد آخر باقتك", "فاضلك " + fmt(tu.msgLeft) + " من " + fmt(tu.msgLimit) + " رسالة" + (tu.pct >= 100 ? "" : "، استخدمهم براحتك"), 100 - tu.pct, tu.pct >= 80, "#0ea5a4"));
+      else if (!p.expired && new Date(p.endsAt) > nm) out.push(chip("🔄", "رصيد الرسايل بيتجدد يوم " + dateAr(nm.toISOString()), "فاضلك " + fmt(tu.msgLeft) + " رسالة الشهر ده",
         100 - tu.pct, tu.pct >= 80, "#0ea5a4"));
       if (p.next) out.push(chip("⬇️", "باقة " + esc(p.next.name) + " بتبدأ يوم " + dateAr(p.next.startsAt), "لحد يوم " + dateAr(p.next.endsAt), null, false, "#64748b"));
     } else if (tu.trialEnds && tu.trialStarted !== false) {
@@ -6952,20 +6959,27 @@
     var el = $("mpActs"); if (!el) return;
     var p = me.plan || {}, tu = me.usage, sv = waSvc(), nd = mine.topupNeed, ups = upgrades(), pend = pendingReq(), A = [];
     function act(k, ic, title, sub, main) { A.push({ k: k, ic: ic, t: title, s: sub, main: !!main }); }
+    function topupAct() {
+      var sug = (nd.options || []).filter(function (o) { return o.suggest; })[0], end = tu.pool ? "لآخر الباقة" : "لآخر الشهر";
+      // one balance to the plan's end: at a fast pace the messages he'd need cost more than a whole new plan, so say that instead
+      var least = Math.min.apply(null, ((plansData && plansData.plans) || []).filter(function (x) { return !x.once; }).map(function (x) { return x.finalPrice; }));
+      if (tu.pool && nd.need > 0 && sug && sug.price >= least) return act("topup", "➕", "زوّد رسايل لباقتك", "على أد استهلاكك هتحتاج رسايل كتير " + end + "، فباقة جديدة غالبًا أوفر لك من " + fmt(least) + " ج.م. ولو محتاج عدد بسيط، زوّده من هنا.", false);
+      act("topup", "➕", tu.pool ? "زوّد رسايل لباقتك" : "زوّد رسايل للشهر ده", nd.need > 0 && sug ? "على أد استهلاكك محتاج حوالي " + fmt(nd.need) + " رسالة " + end + ". نقترح " + fmt(sug.msgs) + " رسالة بـ " + fmt(sug.price) + " ج.م."
+        : "رصيدك غالبًا هيكفيك " + end + "، ولو حابب تحتاط زوّد شوية بنفس سعر الرسالة في باقتك.", nd.need > 0 && tu.pct >= 80);
+    }
     if (!p.name) act("plans", "💎", tu.trialEnded ? "اختار باقتك" : "اشترك في باقة",
       tu.trialEnded ? "التجربة خلصت والمساعد واقف. اختار باقة ويرجع يرد على زباينك أول ما الإدارة توافق." : "قبل ما التجربة تخلص، عشان المساعد مايقفش عن زباينك. شوف الباقات واختار اللي على أدّك.", true);
-    else if (onceNow()) act("next", "🔀", p.expired ? "اختار باقتك" : "اختار باقتك بعد العرض",
-      (p.expired ? "عرض «" + p.name + "» خلص يوم " + dateAr(p.endsAt) + " ومابيتجددش. اختار باقة ويرجع المساعد يشتغل أول ما الإدارة توافق."
-        : "عرض «" + p.name + "» بيخلص يوم " + dateAr(p.endsAt) + " ومابيتجددش. اختار الباقة اللي بعده من دلوقتي، وبتبدأ بعد آخر يوم فيه."), true);
-    else {
+    else if (onceNow()) {
+      act("next", "🔀", p.expired || poolOut() ? "اختار باقتك" : "اختار باقتك بعد العرض",
+      (poolOut() ? "رسايل عرض «" + p.name + "» خلصت والمساعد واقف. اختار باقة وبتبدأ برصيدها كامل أول ما الإدارة توافق."
+        : p.expired ? "عرض «" + p.name + "» خلص يوم " + dateAr(p.endsAt) + " ومابيتجددش. اختار باقة ويرجع المساعد يشتغل أول ما الإدارة توافق."
+        : "عرض «" + p.name + "» بيخلص يوم " + dateAr(p.endsAt) + " ومابيتجددش. بعده اختار الباقة اللي على أدّك، ولو عايز تنقل من دلوقتي بيتخصم اللي فاضلك فيه."), true);
+      if (nd && !p.expired) topupAct();
+    } else {
       act("renew", "🔁", p.expired ? "جدّد باقتك" : "جدّد قبل ميعادها",
         p.expired ? "المساعد واقف من يوم " + dateAr(p.endsAt) + ". جدّد ويرجع يشتغل أول ما الإدارة توافق." : "المدة الجديدة بتبدأ بعد يوم " + dateAr(p.endsAt) + "، فمش هتخسر ولا يوم.", p.expired || p.daysLeft <= 5);
       if (ups.length && !p.expired) act("upgrade", "⬆️", "رقّي باقتك", "رسايل ومميزات أكتر من النهارده، وبتدفع فرق السعر عن الأيام الباقية بس.");
-      if (nd) {
-        var sug = (nd.options || []).filter(function (o) { return o.suggest; })[0];
-        act("topup", "➕", "زوّد رسايل للشهر ده", nd.need > 0 && sug ? "على أد استهلاكك محتاج حوالي " + fmt(nd.need) + " رسالة لآخر الشهر. نقترح " + fmt(sug.msgs) + " رسالة بـ " + fmt(sug.price) + " ج.م."
-          : "رصيدك غالبًا هيكفيك لآخر الشهر، ولو حابب تحتاط زوّد شوية بنفس سعر الرسالة في باقتك.", nd.need > 0 && tu.pct >= 80);
-      }
+      if (nd) topupAct();
       if (p.expired) act("plans", "🔀", "غيّر لباقة تانية", "شوف كل الباقات واختار اللي على أد استهلاكك.");
     }
     if (!waAlone()) { }   // WhatsApp comes with the plans right below
@@ -7005,16 +7019,16 @@
     if (!ups.length) { doAct("plans"); return; }
     var cur = plansData.plans.filter(function (x) { return x.id === p.id; })[0], cm = cur ? planMsgs(cur) : 0;
     el.innerHTML = '<div class="up-head"><span class="rl-ic" style="--c:#7c5cff" aria-hidden="true">⬆️</span><div class="grow"><h3>رقّي باقتك</h3>' +
-        '<p class="hint">الباقة الأعلى بتشتغل أول ما الإدارة توافق، وميعاد تجديدك بيفضل يوم <b>' + dateAr(p.endsAt) + '</b>. بتدفع فرق السعر عن الـ ' + fmt(p.daysLeft) + ' يوم الباقيين بس.</p></div>' +
+        '<p class="hint">الباقة الأعلى بتشتغل أول ما الإدارة توافق، وميعاد تجديدك بيفضل يوم <b>' + dateAr(p.endsAt) + '</b>. بتدفع ' + (me.usage.pool ? 'تمن الـ ' + fmt(p.daysLeft) + ' يوم الباقيين بعد ما نخصم اللي فاضلك في باقتك.' : 'فرق السعر عن الـ ' + fmt(p.daysLeft) + ' يوم الباقيين بس.') + '</p></div>' +
         '<button type="button" class="btn ghost sm" id="upClose">إخفاء</button></div>' +
       '<div class="up-rows">' +
-      (cur ? '<div class="up-row cur"><div><small>باقتك دلوقتي</small><br><b>' + esc(cur.name) + '</b></div><div><b>' + fmt(cm) + '</b> <small>رسالة في الشهر</small></div>' +
-        '<div><b>' + fmt(cur.finalPrice) + '</b> <small>ج.م في الشهر</small></div><span class="st-pill answered">باقتك</span></div>' : '') +
+      (cur ? '<div class="up-row cur"><div><small>باقتك دلوقتي</small><br><b>' + esc(cur.name) + '</b></div><div><b>' + fmt(cm) + '</b> <small>' + msgsPer(cur) + '</small></div>' +
+        '<div><b>' + fmt(cur.finalPrice) + '</b> <small>ج.م ' + (cur.durationDays === 30 ? "في الشهر" : forDur(cur.durationDays)) + '</small></div><span class="st-pill answered">باقتك</span></div>' : '') +
       ups.map(function (x) {
-        var ch = changeOf(x.id), m = planMsgs(x), times = cm ? m / cm : 0;
+        var ch = changeOf(x.id), m = planMsgs(x), cmM = cur && poolPlan(cur) ? cm * 30 / (cur.durationDays || 30) : cm, times = cmM ? m / cmM : 0;
         var plus = cur ? x.features.filter(function (f) { return cur.features.indexOf(f) < 0; }).slice(0, 3) : [];
         return '<div class="up-row"><div><small>رقّي لـ</small><br><b>' + esc(x.name) + '</b></div>' +
-          '<div><b>' + fmt(m) + '</b> <small>رسالة في الشهر</small>' + (times >= 1.1 ? ' <span class="x">× ' + (Math.round(times * 10) / 10).toLocaleString("ar-EG") + '</span>' : '') + '</div>' +
+          '<div><b>' + fmt(m) + '</b> <small>' + msgsPer(x) + '</small>' + (times >= 1.1 ? ' <span class="x">× ' + (Math.round(times * 10) / 10).toLocaleString("ar-EG") + '</span>' : '') + '</div>' +
           '<div><b>' + fmt(ch.amount) + ' ج.م</b> <small>دلوقتي، بدل ' + fmt(x.finalPrice) + '</small></div>' +
           '<button type="button" class="btn" data-up="' + x.id + '">⬆️ رقّي</button>' +
           (plus.length ? '<div class="plus">✨ فيها كمان: ' + plus.map(esc).join("، ") + '</div>' : '') + '</div>';
@@ -7080,6 +7094,7 @@
     if (soonMs.length) $("plPerNote").textContent = "🔒 الاشتراك لـ " + soonMs.map(function (m) { return monthsAr(m); }).join(" و ") + (soonPct ? " بخصم لحد " + fmt(soonPct) + "%" : "") + " هيكون متاح قريب";
   }
   // a plan's length in words: 30 = «شهر», 60 = «شهرين», else N days
+  function forDur(d) { var t = durAr(d); return /^ش/.test(t) ? "ل" + t : "لـ " + t; }   // «لشهرين»
   function durAr(d) { return d === 30 ? "شهر" : d === 60 ? "شهرين" : fmt(d) + " يوم"; }
   function renderPlanCards() {
     var next = me.plan && me.plan.next, M = plMonths;
@@ -7093,7 +7108,7 @@
       var ch = changeOf(p.id), k = ch ? ch.kind : "new", waiting = next && next.id === p.id;
       if (cur && k === "new") k = "renew";   // their own plan that ended: renewing it
       var btn = k === "renew" ? "🔁 جدّد الباقة" : k === "upgrade" ? "⬆️ رقّي للباقة دي" : k === "downgrade" ? (waiting ? "🔁 زوّد مدة الباقة الجاية" : "⬇️ انزل للباقة دي") : "اشترك في الباقة";
-      var note = k === "upgrade" ? "بتدفع فرق السعر بس: " + fmt(ch.amount) + " ج.م" : k === "downgrade" && !waiting ? "بتبدأ بعد ما باقتك الحالية تخلص" : "";
+      var note = k === "upgrade" ? (me.usage.pool ? "بعد خصم اللي فاضلك في باقتك، بتدفع: " : "بتدفع فرق السعر بس: ") + fmt(ch.amount) + " ج.م" : k === "new" && poolOut() ? "رصيد باقتك خلص، فدي بتبدأ فورًا برصيدها كامل" : k === "downgrade" && !waiting ? "بتبدأ بعد ما باقتك الحالية تخلص" : "";
       var msgs = planMsgs(p);
       var label = d ? (d.label || (d.type === "percent" ? "خصم " + fmt(d.value) + "%" : "وفّر " + fmt(d.value) + " ج.م")) : "";
       var mine1 = oldPriceOf(p.id), offer = plansData.oldOffer;   // «السعر القديم»: this store's, or the offer for everyone
@@ -7115,7 +7130,8 @@
           : p.once ? '<div class="old-note">🔁 عرض لمرة واحدة بس: ' + mon + '، وبعدها تكمّل على أي باقة تانية' + (p.noAppGift ? '. كود هدية الأبلكيشن مش بيتطبق عليه' : '') + '</div>'
           : offer && !p.noDiscounts && !mine1 ? '<div class="old-note">🔒 اشترك لحد ' + new Date(offer.day).toLocaleDateString("ar-EG", { day: "numeric", month: "long" }) + '، وجدّد بنفس السعر أول ' + monthsAr(offer.months) + ' في الباقة</div>' : '') +
         '<div class="pl-rows">' +
-          row("💬", "#3b82f6", "الرسايل في الشهر", fmt(msgs), "لداتا متجرك (" + { small: "صغيرة", medium: "متوسطة", large: "كبيرة" }[dataSize()] + ")") +
+          row("💬", "#3b82f6", poolPlan(p) ? "الرسايل، رصيد واحد " + forDur(p.durationDays) : "الرسايل في الشهر", fmt(msgs), "لداتا متجرك (" + { small: "صغيرة", medium: "متوسطة", large: "كبيرة" }[dataSize()] + ")") +
+          (poolPlan(p) ? '<div class="old-note">💬 الرسايل دي للمدة كلها ومابتتجددش أول الشهر. استخدمها براحتك، ولو خلصت بدري اشترك في باقة جديدة وبتبدأ فورًا.</div>' : '') +
           (p.includesWa ? row("📱", "#16a34a", "الواتساب", "جوه الباقة") : waP ? row("📱", "#16a34a", "الواتساب", "+" + fmt(waP) + " ج.م", "في الشهر، لوحده") : '') +
         '</div>' +
         '<ul class="pl-feats">' + F.map(function (f, j) { return '<li' + (j >= SHOW ? ' class="more"' : '') + '><span class="ck" aria-hidden="true">✓</span><span>' + esc(f) + '</span></li>'; }).join("") + '</ul>' +
@@ -7259,8 +7275,9 @@
   var mine = { requests: [], subscriptions: [], methods: [] }, rq = { plan: null, months: 1 };
   var REQ_ST = { pending: ['open', "⏳ بيتراجع"], approved: ['answered', "✅ اتفعّلت"], rejected: ['bad', "✕ اترفض"], cancelled: ['', "اتلغى"] };
   function monthsAr(m) { return m === 1 ? "شهر" : m === 12 ? "سنة" : fmt(m) + " شهور"; }
+  function planPer(name, months) { return esc(name) + (months === 1 && /شهر/.test(name || "") ? "" : " · " + monthsAr(months)); }   // «عرض الشهرين» says its own period
   function reqTitle(r) {
-    return (r.kind === "shop" ? "🏪 إيجار المتجر · " + monthsAr(r.months) : r.kind === "wa" ? "📱 خدمة الواتساب · " + monthsAr(r.months) : r.kind === "topup" ? (r.msgs ? fmt(r.msgs) + " رسالة إضافية للشهر" : "رصيد إضافي لباقة " + esc(r.plan)) : r.kind === "upgrade" ? "ترقية لباقة " + esc(r.plan) : "باقة " + esc(r.plan) + " · " + monthsAr(r.months)) +
+    return (r.kind === "shop" ? "🏪 إيجار المتجر · " + monthsAr(r.months) : r.kind === "wa" ? "📱 خدمة الواتساب · " + monthsAr(r.months) : r.kind === "topup" ? (r.msgs ? fmt(r.msgs) + " رسالة إضافية" : "رصيد إضافي لباقة " + esc(r.plan)) : r.kind === "upgrade" ? "ترقية لباقة " + esc(r.plan) : "باقة " + planPer(r.plan, r.months)) +
       (r.wa && r.kind !== "wa" ? " + 📱 خدمة الواتساب" : "");
   }
   async function loadMine() {
@@ -7281,7 +7298,7 @@
     var wa = r.wa || r.kind === "wa" ? (sv.on && sv.until ? "📱 خدمة الواتساب شغالة لحد يوم " + dateAr(sv.until) : "📱 خدمة الواتساب اتفعّلت") : "";
     if (r.kind === "wa") return "✅ " + wa + ".";
     if (r.kind === "shop") return "✅ متجرك اتفعّل" + (s ? " لحد يوم " + dateAr(s.endsAt) : "") + ". كمّل تجهيزه من «متجري».";
-    if (r.kind === "topup") return "✅ " + (r.msgs ? fmt(r.msgs) + " رسالة" : "الرصيد الإضافي") + " اتضافت لرصيد الشهر ده.";
+    if (r.kind === "topup") return "✅ " + (r.msgs ? fmt(r.msgs) + " رسالة" : "الرصيد الإضافي") + " اتضافت " + (me.usage.pool ? "لرصيد باقتك." : "لرصيد الشهر ده.");
     var plan = s ? (later ? "⏭️ باقة " + esc(s.plan) + " هتبدأ يوم " + dateAr(s.startsAt) + " لحد يوم " + dateAr(s.endsAt)
                           : "✅ باقة " + esc(s.plan) + " شغالة من " + dateAr(s.startsAt) + " لحد يوم " + dateAr(s.endsAt))
                  : "✅ اتفعّل يوم " + dateAr(r.decidedAt);
@@ -7391,8 +7408,8 @@
     el.innerHTML = pg.map(function (s, i) {
       var live = new Date(s.endsAt) > now && new Date(s.startsAt) <= now, later = new Date(s.startsAt) > now;
       var cnl = s.kind === "council", t = cnl ? ["🧠", "#b0762a", "فكّر معانا"] : RQT[s.topup ? "topup" : s.kind === "upgrade" ? "upgrade" : s.kind === "wa" ? "wa-new" : s.kind === "shop" ? "shop-new" : "new"];
-      var title = s.topup || cnl ? esc(s.plan) : s.kind === "upgrade" ? "ترقية لباقة " + esc(s.plan) : s.kind === "wa" ? "خدمة الواتساب · " + monthsAr(s.months) : s.kind === "shop" ? "إيجار المتجر · " + monthsAr(s.months) : esc(s.plan) + " · " + monthsAr(s.months);
-      var meta = cnl ? dateAr(s.startsAt) + " · دفعت " + fmt(s.paid) + " ج.م · مابتخلصش بوقت" : s.topup ? "لشهر " + new Date(s.startsAt).toLocaleDateString("ar-EG", { month: "long", year: "numeric" }) + " · دفعت " + fmt(s.paid) + " ج.م"
+      var title = s.topup || cnl ? esc(s.plan) : s.kind === "upgrade" ? "ترقية لباقة " + esc(s.plan) : s.kind === "wa" ? "خدمة الواتساب · " + monthsAr(s.months) : s.kind === "shop" ? "إيجار المتجر · " + monthsAr(s.months) : planPer(s.plan, s.months);
+      var meta = cnl ? dateAr(s.startsAt) + " · دفعت " + fmt(s.paid) + " ج.م · مابتخلصش بوقت" : s.topup ? (new Date(s.endsAt) - new Date(s.startsAt) > 32 * 864e5 ? "لحد " + dateAr(s.endsAt) : "لشهر " + new Date(s.startsAt).toLocaleDateString("ar-EG", { month: "long", year: "numeric" })) + " · دفعت " + fmt(s.paid) + " ج.م"
         : "من " + dateAr(s.startsAt) + " لحد " + dateAr(s.endsAt) + " · " + (s.kind === "upgrade" ? "دفعت فرق السعر " : "دفعت ") + fmt(s.paid) + " ج.م";
       var pill = s.topup || cnl ? "" : live ? '<span class="st-pill answered">شغالة دلوقتي</span>' : later ? '<span class="st-pill open">هتبدأ ' + dateAr(s.startsAt) + '</span>' : '<span class="st-pill">خلصت</span>';
       var span = new Date(s.endsAt) - new Date(s.startsAt), leftPct = live && span > 0 ? (new Date(s.endsAt) - now) * 100 / span : 0;
@@ -7412,7 +7429,7 @@
     var bad = r.status === "rejected", top = r.kind === "topup";
     el.className = "banner " + (bad ? "full" : "wa");
     el.innerHTML = '<span class="bn-ic">' + (bad ? "✕" : "✅") + '</span><span class="bn-t"><b>' + (bad ? "طلبك اترفض: " : "الإدارة وافقت على طلبك: ") + reqTitle(r) + '</b><small>' +
-      (bad ? "السبب: " + esc(r.adminNote || "—") : r.adminNote ? "رسالة الإدارة: " + esc(r.adminNote) : r.kind === "wa" ? "خدمة الواتساب اشتغلت." : top ? "الرسايل اتضافت لرصيد الشهر ده." : "باقتك اشتغلت.") +
+      (bad ? "السبب: " + esc(r.adminNote || "—") : r.adminNote ? "رسالة الإدارة: " + esc(r.adminNote) : r.kind === "wa" ? "خدمة الواتساب اشتغلت." : top ? (me.usage.pool ? "الرسايل اتضافت لرصيد باقتك." : "الرسايل اتضافت لرصيد الشهر ده.") : "باقتك اشتغلت.") +
       '</small></span><a href="#plan" class="bn-cta">' + (bad ? "شوف الرد وابعته تاني" : "شوف التفاصيل") + '</a>';
     el.hidden = false;
     el.querySelector(".bn-cta").onclick = function (e) { e.preventDefault(); go("plan"); };
@@ -7691,7 +7708,7 @@
     var nd = mine.topupNeed;
     if (!nd) { toast("الرسايل الإضافية للباقات الشغالة بس. لو باقتك خلصت، جدّدها الأول."); return; }
     rq.kind = "topup"; rq.plan = null; rq.change = null; rq.need = nd;
-    $("rqTitle").textContent = "طلب"; $("rqPlanName").textContent = "رسايل إضافية للشهر ده";
+    $("rqTitle").textContent = "طلب"; $("rqPlanName").textContent = me.usage.pool ? "رسايل إضافية لباقتك" : "رسايل إضافية للشهر ده";
     $("rqPeriods").hidden = false;
     fillPayFields();
     $("rqPeriods").innerHTML = nd.options.map(function (o) {
@@ -7699,7 +7716,7 @@
         '<b>' + fmt(o.msgs) + ' رسالة</b><div class="pp">' + fmt(o.price) + ' <small style="display:inline">ج.م</small></div><small>' + tpCover(nd, o.msgs) + '</small></button>';
     }).join("");
     $("rqPeriods").querySelectorAll(".per").forEach(function (b) { b.onclick = function () { pickTopup(+b.dataset.n); }; });
-    $("rqHint").textContent = "الرسايل الإضافية بتتضاف للشهر ده بس، أول ما الإدارة توافق. الشهر الجاي رصيد باقتك بيتجدد عادي.";
+    $("rqHint").textContent = me.usage.pool ? "الرسايل الإضافية بتتضاف لرصيد باقتك أول ما الإدارة توافق، وتستخدمها لحد آخر يوم في الباقة." : "الرسايل الإضافية بتتضاف للشهر ده بس، أول ما الإدارة توافق. الشهر الجاي رصيد باقتك بيتجدد عادي.";
     explainTopup(nd);
     pickTopup(nd.suggest);
     $("reqForm").hidden = false; $("reqForm").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -7709,24 +7726,24 @@
   function tpCover(nd, n) {
     if (!nd.rate) return "على أد استهلاكك دلوقتي";
     var d = new Date(Date.now() + (nd.left + n) / nd.rate * 864e5);
-    return d >= new Date(nd.until) ? "✅ يكفيك لآخر الشهر" : "يكفيك لحد " + d.toLocaleDateString("ar-EG", { day: "numeric", month: "long" });
+    return d >= new Date(nd.until) ? "✅ يكفيك " + (me.usage.pool ? "لآخر الباقة" : "لآخر الشهر") : "يكفيك لحد " + d.toLocaleDateString("ar-EG", { day: "numeric", month: "long" });
   }
   function explainTopup(nd) {
     var have = nd.left, need = nd.need, tot = Math.max(1, have + need), pl = plansData && me.plan && plansData.plans.filter(function (p) { return p.id === me.plan.id; })[0];
     var pricey = pl && tpPrice(nd, nd.suggest) >= pl.finalPrice * 0.5;
     $("rqExplain").innerHTML = '<h4>📊 حسبناها من استهلاكك</h4><ul>' +
-      '<li><span>📈</span><span>الشهر ده استخدمت <b>' + fmt(nd.used) + ' رسالة</b> في ' + fmt(nd.daysPassed) + ' يوم، يعني حوالي <b>' + fmt(nd.rate) + ' رسالة في اليوم</b>' +
+      '<li><span>📈</span><span>' + (me.usage.pool ? 'من أول الباقة' : 'الشهر ده') + ' استخدمت <b>' + fmt(nd.used) + ' رسالة</b> في ' + fmt(nd.daysPassed) + ' يوم، يعني حوالي <b>' + fmt(nd.rate) + ' رسالة في اليوم</b>' +
         (nd.fromLastMonth ? " (حسب الشهر اللي فات، لسه بدري في الشهر ده)" : "") + '.</span></li>' +
       '<li><span>📅</span><span>فاضل <b>' + fmt(nd.daysLeft) + ' يوم</b> لحد ' + dateAr(nd.until) + '، وفاضلك <b>' + fmt(nd.left) + ' رسالة</b> في رصيدك.</span></li>' +
-      '<li><span>🎯</span><span>' + (need > 0 ? 'عشان المساعد مايقفش لآخر الشهر محتاج حوالي <b>' + fmt(need) + ' رسالة</b> زيادة (فيهم 10% احتياطي)، فاقترحنا <b>' + fmt(nd.suggest) + '</b>.'
-        : 'رصيدك غالبًا هيكفيك لآخر الشهر، ولو حابب تحتاط اختار أقل كمية.') + '</span></li></ul>' +
+      '<li><span>🎯</span><span>' + (need > 0 ? 'عشان المساعد مايقفش ' + (me.usage.pool ? 'لآخر الباقة' : 'لآخر الشهر') + ' محتاج حوالي <b>' + fmt(need) + ' رسالة</b> زيادة (فيهم 10% احتياطي)، فاقترحنا <b>' + fmt(nd.suggest) + '</b>.'
+        : 'رصيدك غالبًا هيكفيك ' + (me.usage.pool ? 'لآخر الباقة' : 'لآخر الشهر') + '، ولو حابب تحتاط اختار أقل كمية.') + '</span></li></ul>' +
       // what's left vs what the rest of the month needs
       '<div class="tp-gauge" aria-hidden="true"><span class="have" style="width:' + Math.round(have * 100 / tot) + '%">' + (have ? "فاضلك " + fmt(have) : "") + '</span>' +
         (need > 0 ? '<span class="need" style="width:' + Math.round(need * 100 / tot) + '%">ناقصك ' + fmt(need) + '</span>' : '') + '</div>' +
       '<div class="ex">أو اكتب العدد اللي تحبه:</div>' +
       '<div class="tp-custom"><input type="number" id="tpN" min="' + nd.min + '" max="' + nd.max + '" step="50" inputmode="numeric" aria-label="عدد الرسايل"><span>رسالة</span><b id="tpP"></b></div>' +
       '<p class="hint">نفس سعر الرسالة في باقتك على داتا متجرك (≈ ' + Number(nd.pricePerMsg).toLocaleString("ar-EG", { maximumFractionDigits: 2 }) + ' ج.م للرسالة)، من ' + fmt(nd.min) + ' لـ ' + fmt(nd.max) + ' رسالة.' +
-        (pricey ? ' 💡 لو ده بيتكرر كل شهر، الترقية لباقة أعلى غالبًا أوفر.' : '') + '</p>';
+        (pricey ? (me.usage.pool ? ' 💡 ممكن باقة جديدة تبقى أوفر، وبتبدأ فورًا لو رصيدك خلص.' : ' 💡 لو ده بيتكرر كل شهر، الترقية لباقة أعلى غالبًا أوفر.') : '') + '</p>';
     $("rqExplain").hidden = false;
     $("tpN").oninput = function () { var n = Math.round(+this.value || 0); if (n >= nd.min && n <= nd.max) pickTopup(n, true); else $("tpP").textContent = "من " + fmt(nd.min) + " لـ " + fmt(nd.max); };
   }
@@ -7758,7 +7775,7 @@
       // no period to pick: the higher plan runs until the current end date, for the price difference
       $("rqHint").textContent = "الباقة الجديدة بتشتغل أول ما الإدارة تتأكد من الدفع.";
       $("rqPeriods").innerHTML = ""; $("rqPeriods").hidden = true;
-      $("rqAmount").textContent = fmt(cpPaint(ch.amount)) + " ج.م"; $("rqSave").textContent = "بدل " + fmt(ch.newPrice) + " ج.م سعر الباقة كامل";
+      $("rqAmount").textContent = fmt(cpPaint(ch.amount)) + " ج.م"; $("rqSave").textContent = ch.amount < ch.newPrice ? "بدل " + fmt(ch.newPrice) + " ج.م سعر الباقة كامل" : "لـ " + fmt(ch.days) + " يوم";
       explainUpgrade(ch);
       rq.base = cpPaint(ch.amount); waAddPaint();   // + the WhatsApp service when it's ticked
       $("reqForm").hidden = false; $("reqForm").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -7766,6 +7783,7 @@
     }
     $("rqPeriods").hidden = false;
     $("rqHint").textContent = "الإدارة بتفعّل الباقة بعد ما تتأكد من الدفع." +
+      (ch && ch.kind === "new" && poolOut() ? " رصيد باقتك الحالية خلص، فالباقة الجديدة بتبدأ من يوم الموافقة برصيدها كامل." : "") +
       (ch && ch.kind === "renew" ? " بما إن باقتك لسه شغالة، المدة الجديدة هتبدأ بعد آخر يوم فيها، فمش هتخسر أي يوم." : "");
     $("rqPeriods").innerHTML = rq.plan.periods.map(function (q) {
       if (q.soon) return '<button type="button" class="per locked" disabled aria-disabled="true" title="هيكون متاح قريب"><span class="soon">قريبًا</span>' +
@@ -7804,17 +7822,19 @@
   // higher plan: now, same end date, the price difference for the days left
   function explainUpgrade(ch) {
     var ends = me.plan && me.plan.endsAt, name = esc(rq.plan.name), cur = esc(ch.curName);
-    var calc = ch.curDuration === ch.newDuration
+    var pool = me.usage.pool;   // one balance for the whole period: what's left of it (the smaller of its days and its messages) comes off
+    var calc = pool ? '<div class="calc-line">تمن ' + fmt(ch.days) + ' يوم في ' + name + ': ' + fmt(ch.amount + ch.credit) + ' ج.م − اللي فاضلك في ' + cur + ': ' + fmt(ch.credit) + ' ج.م = <b>' + fmt(ch.amount) + ' ج.م</b></div>'
+      : ch.curDuration === ch.newDuration
       ? '<div class="calc-line">(' + fmt(ch.newPrice) + ' − ' + fmt(ch.curPrice) + ') × ' + fmt(ch.days) + ' يوم ÷ ' + fmt(ch.newDuration) + ' يوم = <b>' + fmt(ch.amount) + ' ج.م</b></div>'
       : '<div class="calc-line">سعر اليوم في ' + name + ': ' + money2(ch.newPrice / ch.newDuration) + ' ج.م، وفي ' + cur + ': ' + money2(ch.curPrice / ch.curDuration) + ' ج.م</div>' +
         '<div class="calc-line">الفرق × ' + fmt(ch.days) + ' يوم = <b>' + fmt(ch.amount) + ' ج.م</b></div>';
     $("rqExplain").innerHTML = '<h4>⬆️ الترقية بتتحسب إزاي؟</h4><ul>' +
       '<li><span>✅</span><span>باقة <b>' + name + '</b> بتشتغل بكل مميزاتها ورصيدها أول ما الإدارة توافق على طلبك.</span></li>' +
       '<li><span>📅</span><span>ميعاد تجديدك بيفضل زي ما هو: يوم <b>' + dateAr(ends) + '</b>.</span></li>' +
-      '<li><span>💰</span><span>مش بتدفع سعر الباقة كامل. بتدفع فرق السعر بين الباقتين عن الأيام اللي فاضلة في باقتك بس.</span></li></ul>' +
+      '<li><span>💰</span><span>' + (pool ? 'بتدفع تمن الأيام اللي فاضلة، وبنخصم منه اللي ماستخدمتوش من باقتك الحالية (حسب الأيام والرسايل الباقية). ورسايل الباقة الجديدة بتتحسب من الأول.' : 'مش بتدفع سعر الباقة كامل. بتدفع فرق السعر بين الباقتين عن الأيام اللي فاضلة في باقتك بس.') + '</span></li></ul>' +
       '<div class="ex">مثال بأرقامك:</div>' +
-      '<div class="calc-line">فاضلك <b>' + fmt(ch.days) + ' يوم</b> في باقة ' + cur + ' (' + fmt(ch.curPrice) + ' ج.م في الشهر)، وباقة ' + name + ' بـ ' + fmt(ch.newPrice) + ' ج.م في الشهر.</div>' + calc +
-      '<p class="hint">يعني بتدفع ' + fmt(ch.amount) + ' ج.م بس بدل ' + fmt(ch.newPrice) + '. ولما ييجي ميعاد التجديد يوم ' + dateAr(ends) + '، بتجدد بسعر باقة ' + name + ' العادي.</p>';
+      '<div class="calc-line">فاضلك <b>' + fmt(ch.days) + ' يوم</b> في باقة ' + cur + ' (' + fmt(ch.curPrice) + ' ج.م ' + (ch.curDuration === 30 ? 'في الشهر' : forDur(ch.curDuration)) + ')، وباقة ' + name + ' بـ ' + fmt(ch.newPrice) + ' ج.م في الشهر.</div>' + calc +
+      '<p class="hint">' + (ch.amount < ch.newPrice ? 'يعني بتدفع ' + fmt(ch.amount) + ' ج.م بس بدل ' + fmt(ch.newPrice) + '. ' : '') + 'ولما ييجي ميعاد التجديد يوم ' + dateAr(ends) + '، بتجدد بسعر باقة ' + name + ' العادي.</p>';
     $("rqExplain").hidden = false;
   }
   // lower plan: the current one keeps running to its last day, then the lower one starts by itself
@@ -8025,13 +8045,14 @@
       asked ? "طلب الاشتراك وصلنا وبيتراجع، والمساعد هيرجع يرد أول ما نتأكد من الدفع." : "حسابك مقفول والمساعد واقف ومش بيرد على زباينك، وداتاك محفوظة. اختار باقة وحوّل، ويرجع يشتغل أول ما نتأكد من التحويل (عادةً في نفس اليوم).", asked ? "شوف الطلب" : "💎 اختار باقة");
     else if (!pl.name && me.usage.trial && me.usage.trialDaysLeft <= 5 && upct < 100) bn("", "⏳", "التجربة المجانية بتخلص يوم " + dateAr(me.usage.trialEnds) + (me.usage.trialDaysLeft <= 1 ? " (بكرة)" : " (بعد " + fmt(me.usage.trialDaysLeft) + " يوم)"),
       asked ? "طلب الاشتراك وصلنا وبيتراجع." : "بعدها الحساب بيتقفل والمساعد بيقف لحد ما تشترك، وداتاك بتفضل محفوظة. اشترك من دلوقتي عشان زباينك مايستنوش.", asked ? "شوف الطلب" : "💎 اختار باقة");
-    else if (!pl.expired && upct >= 100) bn("full", "🪫", pl.name ? "رصيد الشهر خلص" : "رسايل التجربة المجانية خلصت",
-      topupAsked ? "طلب الرسايل الإضافية وصلنا وبيتراجع، والمساعد هيرجع يرد أول ما نتأكد من الدفع." : running ? "المساعد واقف لحد أول الشهر. زوّد رسايل تكمّل بيها الشهر، وإحنا هنحسبلك العدد المناسب من استهلاكك." : "المساعد واقف. اشترك في باقة ويرجع يرد على زباينك أول ما الاشتراك يتفعّل.",
-      topupAsked ? "شوف الطلب" : running ? "➕ زوّد رسايل" : "🚀 اشترك في باقة", 100);
-    else if (!pl.expired && upct >= 90) bn("", "⚡", "استهلكت " + Math.round(upct) + (pl.name ? "% من رصيد الشهر" : "% من رسايل التجربة"),
-      topupAsked ? "طلب الرسايل الإضافية وصلنا وبيتراجع." : running ? "زباينك بيسألوا كتير 👏 زوّد رسايل قبل ما الرصيد يخلص، وهنقترحلك العدد اللي يكفيك لآخر الشهر." : "زباينك بيسألوا كتير 👏 اشترك في باقة قبل ما الرصيد يخلص والمساعد يقف.",
+    else if (!pl.expired && upct >= 100) bn("full", "🪫", pl.name ? (me.usage.pool ? "رصيد باقتك خلص" : "رصيد الشهر خلص") : "رسايل التجربة المجانية خلصت",
+      topupAsked ? "طلب الرسايل الإضافية وصلنا وبيتراجع، والمساعد هيرجع يرد أول ما نتأكد من الدفع." : asked ? "طلب الباقة وصلنا وبيتراجع، والمساعد هيرجع يرد أول ما نتأكد من الدفع." : poolOut() ? "المساعد واقف ومش بيرد على زباينك. اشترك في باقة جديدة وبتبدأ فورًا برصيدها كامل، أو زوّد رسايل من «باقتي»." : running ? "المساعد واقف لحد أول الشهر. زوّد رسايل تكمّل بيها الشهر، وإحنا هنحسبلك العدد المناسب من استهلاكك." : "المساعد واقف. اشترك في باقة ويرجع يرد على زباينك أول ما الاشتراك يتفعّل.",
+      topupAsked || asked ? "شوف الطلب" : poolOut() ? "💎 اختار باقة" : running ? "➕ زوّد رسايل" : "🚀 اشترك في باقة", 100);
+    else if (!pl.expired && upct >= 90) bn("", "⚡", "استهلكت " + Math.round(upct) + (pl.name ? (me.usage.pool ? "% من رصيد باقتك" : "% من رصيد الشهر") : "% من رسايل التجربة"),
+      topupAsked ? "طلب الرسايل الإضافية وصلنا وبيتراجع." : running ? "زباينك بيسألوا كتير 👏 زوّد رسايل قبل ما الرصيد يخلص، وهنقترحلك العدد اللي يكفيك " + (me.usage.pool ? "لآخر الباقة." : "لآخر الشهر.") : "زباينك بيسألوا كتير 👏 اشترك في باقة قبل ما الرصيد يخلص والمساعد يقف.",
       topupAsked ? "شوف الطلب" : running ? "➕ زوّد رسايل" : "🚀 اشترك في باقة", upct);
     else { pb.hidden = true; topupCta = false; }
+    if (poolOut() || asked) topupCta = false;   // its one balance is used up: the banner is about a new plan
     if (pl.name && (pl.expired || (pl.daysLeft <= 5 && !pl.next))) topupCta = false;   // the banner is about the plan's end, not the messages
     pb.querySelectorAll("[data-goto]").forEach(function (a) { a.onclick = function (e) { e.preventDefault(); if (renewId) upgradeTo(renewId); else if (topupCta) openTopupAnywhere(); else go("plan"); }; });
     renderWaBanner();
@@ -8047,6 +8068,7 @@
     // stats
     // messages used and left: the free trial has a fixed number, a plan's are estimated from its units (server side)
     var mu = me.usage, muWait = !(me.plan && me.plan.name) && mu.trialStarted === false, pct = muWait ? 0 : Math.round(mu.pct);
+    $("usageLbl").textContent = mu.pool ? "استهلاك الباقة من أولها" : "الاستهلاك الشهر ده";
     $("usageVal").textContent = "استخدمت " + fmt(mu.trial ? mu.trialUsed : mu.messages) + " رسالة";
     // nearly used up (80%+): the bar, the number and the line under it turn red
     var low = pct >= 80;
@@ -8065,7 +8087,7 @@
     if (low && upl.name && !upl.expired) {
       var tb = document.createElement(me.pendingRequest === "topup" ? "div" : "button");
       if (me.pendingRequest === "topup") tb.textContent = "⏳ طلب الرسايل الإضافية بيتراجع";
-      else { tb.type = "button"; tb.className = "btn sm st-act"; tb.style.display = "block"; tb.textContent = "➕ زوّد رسايل تكمّل بيها الشهر"; tb.onclick = openTopupAnywhere; }
+      else { tb.type = "button"; tb.className = "btn sm st-act"; tb.style.display = "block"; tb.textContent = mu.pool ? "➕ زوّد رسايل لباقتك" : "➕ زوّد رسايل تكمّل بيها الشهر"; tb.onclick = openTopupAnywhere; }
       $("usageEnds").appendChild(tb);
     }
     renderWaStat();

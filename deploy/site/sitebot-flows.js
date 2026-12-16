@@ -322,7 +322,7 @@
       if (c.kind === "renew") return "تجديد · " + fmt(mineP) + " ج.م" + wa;
       if (c.kind === "downgrade") return "تبدأ بعد باقتك · " + fmt(mineP) + " ج.م" + wa;
       var len = p.durationDays && p.durationDays !== 30 ? " لـ " + (p.durationDays === 60 ? "شهرين" : fmt(p.durationDays) + " يوم") : " في الشهر";
-      return fmt(mineP) + " ج.م" + len + (p.once ? " · عرض لمرة واحدة" : "") + wa;
+      return fmt(mineP) + " ج.م" + len + (p.once ? " · عرض لمرة واحدة" : "") + (p.pool && p.messages ? " · لحد " + fmt(p.messages.small) + " رسالة رصيد واحد" : "") + wa;
     }
     // «المجانية»: first, while this store can still take it
     var canFree = !!(me.usage && me.usage.trialCan) && !(me.plan && me.plan.name);
@@ -339,7 +339,7 @@
     if (stop()) return { cancelled: true, silent: true };
     var ch = changes[chosen.id] || { kind: "new" };
     if (ch.blocked) { await h.say("⚠️ " + ch.blocked); return { done: false }; }
-    if (ch.kind === "upgrade") await h.say("⬆️ الترقية بتشتغل أول ما نأكد الدفع، وبتدفع **فرق السعر عن الـ " + fmt(ch.days) + " يوم اللي فاضلين** بس: " + fmt(ch.amount) + " ج.م. وميعاد التجديد بيفضل زي ما هو.");
+    if (ch.kind === "upgrade") await h.say("⬆️ الترقية بتشتغل أول ما نأكد الدفع، وبتدفع " + (me.usage && me.usage.pool ? "**تمن الـ " + fmt(ch.days) + " يوم اللي فاضلين بعد خصم اللي فاضلك في باقتك**: " : "**فرق السعر عن الـ " + fmt(ch.days) + " يوم اللي فاضلين** بس: ") + fmt(ch.amount) + " ج.م. وميعاد التجديد بيفضل زي ما هو.");
     else if (ch.kind === "downgrade") await h.say("⬇️ هتفضل على باقة " + (ch.curName || "الحالية") + " لحد آخر يوم فيها، وباقة " + chosen.name + " تبدأ لوحدها يوم " + dateAr(ch.startsAt) + ".");
     else if (ch.kind === "renew") await h.say("🔁 التجديد بيبدأ بعد ما مدتك الحالية تخلص، فمش هتخسر ولا يوم.");
     var body = { planId: chosen.id, months: 1 };

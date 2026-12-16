@@ -168,7 +168,7 @@ namespace RiwaqChat
                     if (action == "suggest")
                     {
                         if (!Web.Allow("sg:" + s.Id, 15, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "جرّبت كتير، استنى شوية وجرّب تاني."); return; }
-                        if (Billing.LimitReached(c, s)) { Web.Error(res, 403, "limit", "رصيد باقتك خلص الشهر ده."); return; }   // Claude writes them: from the plan's balance
+                        if (Billing.LimitReached(c, s)) { Web.Error(res, 403, "limit", Billing.OverText(s) + "."); return; }   // Claude writes them: from the plan's balance
                         var idx = Search.For(c, s);
                         if (idx.TotalChars < 40) { Web.Error(res, 400, "no_data", "ضيف معلومات متجرك الأول في «علّم مساعدك»، وبعدين نقترح أسئلة منها."); return; }
                         var sr = await Claude.SuggestQuestions(s, idx);
@@ -377,7 +377,7 @@ namespace RiwaqChat
                     PdfKept.Solved(c, s.Id, fileName);
                     return a;
                 }
-                if (Billing.LimitReached(c, s)) return kept(403, "limit", "رصيد باقتك خلص الشهر ده، فمش هنقدر نقرا ملفات PDF. ارفعه Word أو نص، أو زوّد الرصيد.");
+                if (Billing.LimitReached(c, s)) return kept(403, "limit", Billing.OverText(s) + "، فمش هنقدر نقرا ملفات PDF. ارفعه Word أو نص، أو زوّد الرصيد.");
                 if (!Web.Allow("kn-pdf:" + s.Id, 10, TimeSpan.FromDays(1))) return kept(429, "rate_limited", "قريت ١٠ ملفات PDF النهارده. كمّل بكرة، أو ارفع الملف Word أو نص.");
                 int rid = PdfReads.Begin(c, s, data, fileName, a.Title, replaceId, replyTo, src, codeWhy, pages);
                 var d = await PdfReads.WaitFor(rid, TimeSpan.FromSeconds(waitSec));

@@ -117,7 +117,7 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: Field(priceC, 'السعر (ج.م)', keyboard: TextInputType.number, dir: TextDirection.ltr, onChanged: redo)),
         const SizedBox(width: 10),
-        Expanded(child: Field(usdC, 'رصيد Claude الشهري (\$)', keyboard: dec, dir: TextDirection.ltr, onChanged: redo, helper: 'من ٠٫٠١ لـ ٢٠٠')),
+        Expanded(child: Field(usdC, once ? 'رصيد Claude للمدة كلها (\$)' : 'رصيد Claude الشهري (\$)', keyboard: dec, dir: TextDirection.ltr, onChanged: redo, helper: 'من ٠٫٠١ لـ ٢٠٠')),
       ]),
       const SizedBox(height: 12),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

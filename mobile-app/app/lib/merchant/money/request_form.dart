@@ -425,7 +425,7 @@ class _RequestScreenState extends State<RequestScreen> {
 
   String get _name => switch (kind) {
         'plan' || 'upgrade' => plan!.s('name'),
-        'topup' => 'رسايل إضافية للشهر ده',
+        'topup' => c.pool ? 'رسايل إضافية لباقتك' : 'رسايل إضافية للشهر ده',
         'wa' => waMore ? 'أرقام واتساب زيادة' : 'خدمة الواتساب',
         _ => '',
       };
@@ -436,8 +436,9 @@ class _RequestScreenState extends State<RequestScreen> {
       case 'upgrade':
         return '١) اقرا الحساب تحت  ·  ٢) حوّل المبلغ  ·  ٣) اكتب الرقم المرجعي وابعت الطلب. الباقة الجديدة بتشتغل أول ما الإدارة تتأكد من الدفع.';
       case 'plan':
-        return '١) اختار المدة  ·  ٢) حوّل المبلغ  ·  ٣) اكتب الرقم المرجعي وابعت الطلب. الإدارة بتفعّل الباقة بعد ما تتأكد من الدفع.${ch?.s('kind') == 'renew' ? ' بما إن باقتك لسه شغالة، المدة الجديدة هتبدأ بعد آخر يوم فيها، فمش هتخسر أي يوم.' : ''}';
+        return '١) اختار المدة  ·  ٢) حوّل المبلغ  ·  ٣) اكتب الرقم المرجعي وابعت الطلب. الإدارة بتفعّل الباقة بعد ما تتأكد من الدفع.${ch?.s('kind') == 'renew' ? ' بما إن باقتك لسه شغالة، المدة الجديدة هتبدأ بعد آخر يوم فيها، فمش هتخسر أي يوم.' : ch?.s('kind') == 'new' && c.poolOut ? ' رصيد باقتك الحالية خلص، فالباقة الجديدة بتبدأ من يوم الموافقة برصيدها كامل.' : ''}';
       case 'topup':
+        if (c.pool) return 'الرسايل الإضافية بتتضاف لرصيد باقتك أول ما الإدارة توافق، وتستخدمها لحد آخر يوم في الباقة.';
         return 'الرسايل الإضافية بتتضاف للشهر ده بس، أول ما الإدارة توافق. الشهر الجاي رصيد باقتك بيتجدد عادي.';
       case 'wa':
         return '١) حوّل المبلغ  ·  ٢) اكتب رقم العملية وابعت الطلب. ${waAdd ? 'الأرقام الزيادة بتشتغل أول ما الإدارة تتأكد من الدفع، لحد ميعاد تجديد خدمتك.' : 'الخدمة بتشتغل أول ما الإدارة تتأكد من الدفع${s.b('on') && !s.b('inPlan') ? '، والشهر الجديد بيتضاف بعد ميعادها الحالي.' : '، لمدة شهر.'}'}';
@@ -458,9 +459,10 @@ class _RequestScreenState extends State<RequestScreen> {
   String get _save {
     switch (kind) {
       case 'upgrade':
-        return 'بدل ${nf(ch?.n('newPrice'))} ج.م سعر الباقة كامل';
+        final x = ch ?? {};
+        return x.n('amount') < x.n('newPrice') ? 'بدل ${nf(x.n('newPrice'))} ج.م سعر الباقة كامل' : 'لـ ${fmt(x.i('days'))} يوم';
       case 'topup':
-        return '${fmt(msgs)} رسالة · ${tpCover(nd, msgs)}';
+        return '${fmt(msgs)} رسالة · ${tpCover(nd, msgs, pool: c.pool)}';
       case 'plan':
         final q = _period ?? {};
         final o = c.oldPriceOf(plan!.i('id'));
@@ -595,7 +597,7 @@ class _RequestScreenState extends State<RequestScreen> {
               badge: o.b('suggest') ? '⭐ مقترح لك' : '',
               title: '${fmt(o.i('msgs'))} رسالة',
               value: egp(o.n('price')),
-              sub: tpCover(nd, o.i('msgs')),
+              sub: tpCover(nd, o.i('msgs'), pool: c.pool),
               onTap: () => _change(() {
                 msgs = o.i('msgs');
                 tpC.text = '$msgs';
@@ -634,13 +636,20 @@ class _RequestScreenState extends State<RequestScreen> {
     final ends = Me.I.value.m('plan').s('endsAt'), name = plan!.s('name'), cur = x.s('curName');
     final same = x.i('curDuration') == x.i('newDuration');
     final nDays = x.i('newDuration') > 0 ? x.i('newDuration') : 1, cDays = x.i('curDuration') > 0 ? x.i('curDuration') : 1;
+    final pool = c.pool;   // one balance for the whole period: what's left of it (the smaller of its days and its messages) comes off
     return _box(context, '⬆️ الترقية بتتحسب إزاي؟', [
       IconLine('✅', richText(context, 'باقة **$name** بتشتغل بكل مميزاتها ورصيدها أول ما الإدارة توافق على طلبك.')),
       IconLine('📅', richText(context, 'ميعاد تجديدك بيفضل زي ما هو: يوم **${dateAr(ends)}**.')),
-      const IconLine('💰', Text('مش بتدفع سعر الباقة كامل. بتدفع فرق السعر بين الباقتين عن الأيام اللي فاضلة في باقتك بس.')),
+      IconLine(
+          '💰',
+          Text(pool
+              ? 'بتدفع تمن الأيام اللي فاضلة، وبنخصم منه اللي ماستخدمتوش من باقتك الحالية (حسب الأيام والرسايل الباقية). ورسايل الباقة الجديدة بتتحسب من الأول.'
+              : 'مش بتدفع سعر الباقة كامل. بتدفع فرق السعر بين الباقتين عن الأيام اللي فاضلة في باقتك بس.')),
       _ex(context),
       _calc(context, 'فاضلك **${fmt(x.i('days'))} يوم** في باقة $cur (${nf(x.n('curPrice'))} ج.م ${perDur(x.i('curDuration'))})، وباقة $name بـ ${nf(x.n('newPrice'))} ج.م ${perDur(x.i('newDuration'))}.'),
-      if (same)
+      if (pool)
+        _calc(context, 'تمن ${fmt(x.i('days'))} يوم في $name: ${nf(x.n('amount') + x.n('credit'))} ج.م − اللي فاضلك في $cur: ${nf(x.n('credit'))} ج.م = **${nf(x.n('amount'))} ج.م**')
+      else if (same)
         _calc(context, '(${nf(x.n('newPrice'))} − ${nf(x.n('curPrice'))}) × ${fmt(x.i('days'))} يوم ÷ ${fmt(x.i('newDuration'))} يوم = **${nf(x.n('amount'))} ج.م**')
       else ...[
         _calc(context, 'سعر اليوم في $name: ${money2(x.n('newPrice') / nDays)} ج.م، وفي $cur: ${money2(x.n('curPrice') / cDays)} ج.م'),
@@ -648,7 +657,7 @@ class _RequestScreenState extends State<RequestScreen> {
       ],
       Padding(
         padding: const EdgeInsets.only(top: 8),
-        child: Text('يعني بتدفع ${nf(x.n('amount'))} ج.م بس بدل ${nf(x.n('newPrice'))}. ولما ييجي ميعاد التجديد يوم ${dateAr(ends)}، بتجدد بسعر باقة $name العادي.',
+        child: Text('${x.n('amount') < x.n('newPrice') ? 'يعني بتدفع ${nf(x.n('amount'))} ج.م بس بدل ${nf(x.n('newPrice'))}. ' : ''}ولما ييجي ميعاد التجديد يوم ${dateAr(ends)}، بتجدد بسعر باقة $name العادي.',
             style: TextStyle(color: Sb.of(context).muted, fontSize: 13, height: 1.55)),
       ),
     ]);
@@ -685,21 +694,22 @@ class _RequestScreenState extends State<RequestScreen> {
   // extra messages: worked out from the store's own pace, with any number typed too
   Widget _explainTopup(BuildContext context) {
     final s = Sb.of(context);
+    final pool = c.pool, end = pool ? 'لآخر الباقة' : 'لآخر الشهر';
     final have = nd.i('left'), need = nd.i('need');
     final tot = (have + need) < 1 ? 1 : have + need;
     final pl = c.planById(c.plan.i('id'));
     final pricey = pl != null && tpPrice(nd, nd.i('suggest')) >= pl.n('finalPrice') * 0.5;
     return _box(context, '📊 حسبناها من استهلاكك', [
       IconLine('📈',
-          richText(context, 'الشهر ده استخدمت **${fmt(nd.i('used'))} رسالة** في ${fmt(nd.i('daysPassed'))} يوم، يعني حوالي **${fmt(nd.i('rate'))} رسالة في اليوم**${nd.b('fromLastMonth') ? ' (حسب الشهر اللي فات، لسه بدري في الشهر ده)' : ''}.')),
+          richText(context, '${pool ? 'من أول الباقة' : 'الشهر ده'} استخدمت **${fmt(nd.i('used'))} رسالة** في ${fmt(nd.i('daysPassed'))} يوم، يعني حوالي **${fmt(nd.i('rate'))} رسالة في اليوم**${nd.b('fromLastMonth') ? ' (حسب الشهر اللي فات، لسه بدري في الشهر ده)' : ''}.')),
       IconLine('📅', richText(context, 'فاضل **${fmt(nd.i('daysLeft'))} يوم** لحد ${dateAr(nd.s('until'))}، وفاضلك **${fmt(have)} رسالة** في رصيدك.')),
       IconLine(
           '🎯',
           richText(
               context,
               need > 0
-                  ? 'عشان المساعد مايقفش لآخر الشهر محتاج حوالي **${fmt(need)} رسالة** زيادة (فيهم 10% احتياطي)، فاقترحنا **${fmt(nd.i('suggest'))}**.'
-                  : 'رصيدك غالبًا هيكفيك لآخر الشهر، ولو حابب تحتاط اختار أقل كمية.')),
+                  ? 'عشان المساعد مايقفش $end محتاج حوالي **${fmt(need)} رسالة** زيادة (فيهم 10% احتياطي)، فاقترحنا **${fmt(nd.i('suggest'))}**.'
+                  : 'رصيدك غالبًا هيكفيك $end، ولو حابب تحتاط اختار أقل كمية.')),
       // what's left vs what the rest of the month needs
       Padding(
         padding: const EdgeInsets.only(top: 8),
@@ -749,7 +759,7 @@ class _RequestScreenState extends State<RequestScreen> {
       Padding(
         padding: const EdgeInsets.only(top: 8),
         child: Text(
-            'نفس سعر الرسالة في باقتك على داتا متجرك (≈ ${money2(nd.n('pricePerMsg'))} ج.م للرسالة)، من ${fmt(nd.i('min'))} لـ ${fmt(nd.i('max'))} رسالة.${pricey ? ' 💡 لو ده بيتكرر كل شهر، الترقية لباقة أعلى غالبًا أوفر.' : ''}',
+            'نفس سعر الرسالة في باقتك على داتا متجرك (≈ ${money2(nd.n('pricePerMsg'))} ج.م للرسالة)، من ${fmt(nd.i('min'))} لـ ${fmt(nd.i('max'))} رسالة.${pricey ? (pool ? ' 💡 ممكن باقة جديدة تبقى أوفر، وبتبدأ فورًا لو رصيدك خلص.' : ' 💡 لو ده بيتكرر كل شهر، الترقية لباقة أعلى غالبًا أوفر.') : ''}',
             style: TextStyle(color: s.muted, fontSize: 13, height: 1.55)),
       ),
     ]);
