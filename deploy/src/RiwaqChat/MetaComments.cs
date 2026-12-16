@@ -74,6 +74,35 @@ namespace RiwaqChat
         }
         static readonly TimeSpan Debounce = TimeSpan.FromSeconds(4);
 
+        // ---------- «تفاصيل» under a post of Sellybot's own Page ----------
+        // The user, 2026-12-16: a clinic's Page wrote «تفاصيل» and سيلّي answered that it knows nothing about that clinic. A comment that
+        // only asks for details (or how to reach us) gets our WhatsApp link, always, with no model in between. A price still goes the
+        // private way (Split), and anything with a word of its own («تفاصيل ربط شوبيفاي») is سيلّي's to answer.
+        static readonly HashSet<string> AskWords = new HashSet<string>(("تفاصيل التفاصيل تفاصيلكم تفاصيله تفاصيلها تفصيل تفاصل معلومات المعلومات مهتم مهتمه مهتمين تواصل التواصل للتواصل اتواصل نتواصل " +
+            "details detail detailes info information interested contact").Split(' '));
+        static readonly HashSet<string> FillWords = new HashSet<string>(("عايز عايزه عايزين عاوز عاوزه عاوزين محتاج محتاجه محتاجين ممكن اريد نريد ابغي ابغا حابب حابه اعرف نعرف كل كامله اكتر اكثر لو سمحت سمحتي سمحتم " +
+            "من فضلك فضلكم بعد اذنك اذنكم عن العرض الخدمه الموضوع البرنامج البوت بوت في علي انا احنا يا فندم برجاء الرجاء رجاء ارسال ارسل ابعت ابعتلي ابعتولي ابعتوا لي ليا لنا ازاي كيف كيفيه معاكم معاك معكم بيكم بكم رقم الرقم " +
+            "واتس واتساب الواتس الواتساب خاص الخاص السلام عليكم سيللي سيلي سيلّي sellybot selly the a about on please pls plz more i im need want send me some for").Split(' '));
+        static readonly Regex MarksRx = new Regex(@"[\p{M}\u0640]", RegexOptions.Compiled), WordsRx = new Regex(@"[\p{L}\d]+", RegexOptions.Compiled);
+
+        public static bool AsksDetails(string text)
+        {
+            string t = MarksRx.Replace(text ?? "", "").ToLowerInvariant().Replace('أ', 'ا').Replace('إ', 'ا').Replace('آ', 'ا').Replace('ى', 'ي').Replace('ة', 'ه');
+            var words = WordsRx.Matches(t).Cast<Match>().Select(m => m.Value)
+                .Select(w => w.Length > 3 && w[0] == 'و' && !AskWords.Contains(w) && !FillWords.Contains(w) ? w.Substring(1) : w).ToList();   // «والتفاصيل»
+            return words.Count > 0 && words.Count <= 10 && words.Any(w => AskWords.Contains(w)) && words.All(w => AskWords.Contains(w) || FillWords.Contains(w));
+        }
+
+        // a few wordings, so the Page doesn't repeat one comment word for word under a busy post
+        static readonly string[] DetailTexts = {
+            "أهلًا بيك 👋 تواصل معانا على الواتساب وهنقولك كل التفاصيل:\n",
+            "نوّرتنا 👋 كل التفاصيل معانا على الواتساب، ابعتلنا رسالة هنا:\n",
+            "أهلًا وسهلًا 👋 ابعتلنا على الواتساب وهنشرحلك كل حاجة خطوة بخطوة:\n" };
+        public static string DetailsAnswer(string waNumber, long rowId) { return DetailTexts[(int)(rowId % DetailTexts.Length)] + "https://wa.me/" + waNumber; }
+
+        // the comment without the «name»: Handle puts before it
+        static string Said(string body) { int i = (body ?? "").StartsWith("«") ? body.IndexOf("»: ", StringComparison.Ordinal) : -1; return i > 0 ? body.Substring(i + 3) : body ?? ""; }
+
         // who may switch it on by themselves: Sellybot's own store and the admin's stores. A merchant's Page: only the admin, for them
         // (MetaHandler.Act with admin = true); whatever mode is saved on the link is what Reply follows
         public static bool Open(StoreInfo s) { return s != null && (s.IsAdmin || s.Slug == SiteBot.Slug); }
@@ -191,7 +220,7 @@ namespace RiwaqChat
             try
             {
                 await Task.Delay(Debounce, ct);
-                List<MetaBot.Row> rows; StoreInfo s; MetaLink link; string secret;
+                List<MetaBot.Row> rows; StoreInfo s; MetaLink link; string secret, ready = null;
                 using (var c = Db.Open())
                 {
                     rows = new List<MetaBot.Row>();
@@ -215,12 +244,17 @@ namespace RiwaqChat
                         || !Web.Allow("fbc-page:" + s.Id, 200, TimeSpan.FromHours(1))) return;
                     if (NoData.Empty(c, s)) return;   // nothing to answer from yet (NoData.cs): no public answer made up from nothing
                     PlanGate.Apply(c, s);
+                    if (s.Slug == SiteBot.Slug && AsksDetails(Said(rows[0].Body)))
+                    {
+                        string wa = Billing.WaNumber(Billing.WhatsApp(c));
+                        if (wa.Length > 0) ready = DetailsAnswer(wa, rowId);
+                    }
                 }
 
-                string post = await PostText(postId, link, secret);
-                ChatHandler.LoopResult res;
-                try
+                ChatHandler.LoopResult res = null;
+                if (ready == null) try
                 {
+                    string post = await PostText(postId, link, secret);
                     ChatHandler.Prepared prep;
                     using (var c = Db.Open())
                     {
@@ -235,8 +269,8 @@ namespace RiwaqChat
                     using (var c = Db.Open()) MetaApp.SetStatus(c, storeId, MetaApp.Fb, "⚠️ حصلت مشكلة وإحنا بنجهّز رد على آخر كومنت. لو اتكررت كلّم الدعم.");
                     return;
                 }
-                using (var c = Db.Open()) Db.AddUsage(c, s.Id, 1, res.In, res.CacheRead, res.CacheWrite, res.Out);
-                var two = Split(res.Text);
+                if (res != null) using (var c = Db.Open()) Db.AddUsage(c, s.Id, 1, res.In, res.CacheRead, res.CacheWrite, res.Out);
+                var two = ready != null ? Tuple.Create(ready, (string)null) : Split(res.Text);
                 string answer = two.Item1, inPrivate = two.Item2;
                 if (answer.Length == 0 || answer.StartsWith(Skip, StringComparison.OrdinalIgnoreCase)) return;   // nothing to say to this one
                 if (answer.Length > 1500) answer = answer.Substring(0, 1500);
@@ -345,6 +379,7 @@ namespace RiwaqChat
                 .Append("- رد قصير: من سطر لـ 3 سطور، ودود وبنفس لهجة الكومنت.\n")
                 .Append("- كلام عادي من غير أي تنسيق: من غير نجوم ولا # ولا جداول.\n")
                 .Append("- كل كومنت مكتوب قبله اسم صاحبه بين «»، وممكن تناديه باسمه الأول (ولو ده اسم صفحة نشاط، ناديه باسم النشاط) مكتوب عادي من غير «» حواليه، ومن غير اسمك في أول ردّك.\n")
+                .Append("- الاسم ده اسم اللي كتب الكومنت، مش موضوع سؤاله، حتى لو اسم عيادة أو شركة أو متجر: هو بيسأل عنّا وعن اللي في البوست. ممنوع ترد بمعلومات عن نشاطه هو، ولا تقول إن ماعندكش معلومات عنه، ولا تقوله يتواصل معاه.\n")
                 .Append("- ماتطلبش ولا تكتب أي بيانات شخصية هنا (موبايل، عنوان، إيميل، تفاصيل أوردر أو حساب). لو محتاج حاجة زي دي أو الكلام محتاج تفاصيل كتير، قوله يبعت رسالة للصفحة على الماسنجر: ")
                 .Append(MetaApp.ChatUrl(link)).Append("\n")
                 .Append("- ممنوع نهائيًا تكتب في الكومنت أي سعر أو مبلغ (سعر منتج أو باقة، قبل أو بعد الخصم، شحن، عربون)، حتى لو السعر مكتوب في البوست أو في تعليماتك أو في كومنت قبل كده. ")
@@ -360,7 +395,9 @@ namespace RiwaqChat
             {
                 string support = Billing.WaNumber(Billing.WhatsApp(c));
                 sb.Append("\n- مافيش هنا فورمز ولا بتشوف حساب حد. بدلهم ابعت اللينك: حساب جديد وتجربة مجانية https://sellybot.online/dashboard.html?signup=1 ، والأسعار https://sellybot.online/pricing.html")
-                  .Append(support.Length > 0 ? " ، ولأي مشكلة في حساب أو دفع واتساب الدعم https://wa.me/" + support : "").Append(".");
+                  .Append(support.Length > 0 ? " ، وللتواصل معانا والتفاصيل ولأي مشكلة في حساب أو دفع الواتساب https://wa.me/" + support : "").Append(".");
+                if (support.Length > 0) sb.Append("\n- لو عايز تفاصيل أو يتواصل أو كلامه مش واضح، رد عليه بسطر واحد: يتواصل معانا على الواتساب https://wa.me/").Append(support)
+                    .Append(" وهنقوله كل حاجة. ماتسألوش «تفاصيل عن إيه؟»، وماتقولش مش فاهم أو مش عندي معلومات. (لو السؤال عن السعر، امشي على قاعدة السعر اللي فوق.)");
                 // the user, 2026-12-02 («عايزين نعمل إعلام مول» got «برّه نطاق Sellybot»): every business is a customer here
                 sb.Append("\n- أي صاحب نشاط كاتب عن شغله أو عايز يكبّره، حتى لو طالب حاجة مش بنعملها بالظبط (إعلانات، طباعة، تصميم، مندوبين)، ده عميل: رد عليه وماتكتبش ").Append(Skip)
                   .Append(". اكتب زي واحد من فريق Sellybot بيرد بنفسه: كلمة ترحيب باسمه، وبعدها إزاي نوصّله لنفس الهدف (متجر باسمه يعرض فيه منتجاته، والمساعد يرد على زباينه 24 ساعة)، وخطوة واحدة. من غير «برّه نطاقنا» ولا «مش من خدماتنا» ولا أي نفي في أول الرد.");
