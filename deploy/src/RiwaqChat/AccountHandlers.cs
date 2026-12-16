@@ -198,7 +198,7 @@ namespace RiwaqChat
                         if (action == "ads") { var page = SellyAds.PageTrial(ctx, c, s); SellyAds.PageSub(ctx, c, s, page); SellyAds.PageAct(ctx, c, s, page); Web.Json(res, 200, page); return; }
                         if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }
                         var what = req.QueryString["what"];
-                        if (what == "sub") SellyAds.PageSubSent(c, s.Id); else if (what == "link" || what == "reply") SellyAds.PageActSent(c, s.Id, what); else SellyAds.PageTrialSent(c, s.Id);
+                        if (what == "sub") SellyAds.PageSubSent(c, s.Id, req.QueryString["eid"]); else if (what == "link" || what == "reply") SellyAds.PageActSent(c, s.Id, what); else SellyAds.PageTrialSent(c, s.Id);
                         Web.Json(res, 200, new { ok = true }); return;
                     }
                     if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }

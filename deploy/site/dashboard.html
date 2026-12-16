@@ -8151,7 +8151,7 @@
     if (s && s.eid) {
       var d = { currency: s.currency || "EGP", value: Number(s.value) || 0 }; if (s.content_name) d.content_name = s.content_name;
       if (window.sbTrack) window.sbTrack("Subscribe", d, { eid: s.eid, xid: a.xid, em: a.em });
-      try { await api("api/auth.ashx?action=ads-sent&what=sub", { method: "POST", json: {} }); } catch (e) { }
+      try { await api("api/auth.ashx?action=ads-sent&what=sub&eid=" + encodeURIComponent(s.eid), { method: "POST", json: {} }); } catch (e) { }
     }
     // the account really started (2026-12-07, SellyAds.PageAct): the first channel linked, the assistant's first answer to a customer
     var acts = [["link", "LinkChannel"], ["reply", "FirstBotReply"]];

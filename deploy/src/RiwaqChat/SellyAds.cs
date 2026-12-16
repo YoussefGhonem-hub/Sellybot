@@ -19,6 +19,11 @@
 // (events_received) written on the admin card, and the browser's copy too, the same way as StartTrial's: the dashboard gets
 // {sub: {eid "sb-sub-<id>", value, currency, name}} from auth.ashx?action=ads once the payment is recorded (keeps asking every 2 minutes while
 // a plan request waits for the admin), sends it through pixel.js and says so (ads-sent&what=sub, Stores.AdSubPxAt).
+// Every plan payment (the ads person, 2026-12-16: a customer who paid by transfer after signing up on the phone app got no Subscribe): once per
+// PAYMENT now, not per account, and for every account however it was made (website, phone app, WhatsApp). A payment = a Subscriptions row of
+// Kind 'plan' or 'upgrade' with money in it, so approving a request and recording a plan by hand both count; a gift (0 EGP), the trial, extra
+// messages, the WhatsApp service and «متجري» don't. Sent or not is kept on the payment itself (Subscriptions.AdSubAt / AdSubPxAt), id
+// "sb-sub-<store>-<payment>"; Stores.AdSubAt is the old mark per account and is no longer read. What the sign-up didn't leave is not sent.
 // LinkChannel and FirstBotReply (the ads person, 2026-12-07: «التتبع بيحسب اللي اختار الباقة المجانية بس، فالإعلانات بتتعلم تجيب ناس بتسجل
 // مش ناس بتستخدم البوت»): two custom events, once per account each, from the server (Activations, the same lane) and then from the page
 // (PageAct, the same ids sb-link-<id> / sb-reply-<id>): the first channel linked (WhatsApp, Messenger, Instagram, Telegram), and the first
@@ -31,11 +36,12 @@
 // auth.ashx?action=ads (PageTrial) on load and every 2 minutes; once the account has started it gets the server's event id (sb-trial-<id>),
 // sends it through pixel.js and says so (ads-sent, Stores.AdTrialPxAt), so Meta counts the two copies once. Not from an admin's browser
 // (store-login), not after 7 days, and not later than 47 hours after the server's copy (Meta pairs the two within 48 hours).
-// Only the web sign-up (dashboard and the site chat): the phone app and the WhatsApp sign-up have no pixel and no ad click to match.
+// Only the web sign-up (dashboard and the site chat), but for Subscribe: the phone app and the WhatsApp sign-up have no pixel and no ad click to match.
 // Off until the admin pastes a Conversions API token for the pixel (admin.html «📣 قياس تسجيلات Sellybot»); kept encrypted (Secrets).
 // A test code from Events Manager > Test Events (optional) sends everything to the test tab only, for trying it out.
 // Never in the way of the sign-up: it goes in the background and every failure is only written down for the admin to see.
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data.SqlClient;
 using System.Net;
@@ -66,8 +72,17 @@ IF COL_LENGTH('dbo.Stores', 'AdSubAt') IS NULL ALTER TABLE dbo.Stores ADD AdSubA
 IF COL_LENGTH('dbo.Stores', 'AdTrialPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdTrialPxAt DATETIME2 NULL;
 IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSubPxAt DATETIME2 NULL;
 IF COL_LENGTH('dbo.Stores', 'AdLinkAt') IS NULL ALTER TABLE dbo.Stores ADD AdLinkAt DATETIME2 NULL, AdLinkPxAt DATETIME2 NULL, AdReplyAt DATETIME2 NULL, AdReplyPxAt DATETIME2 NULL;
-IF COL_LENGTH('dbo.Stores', 'AdAnsAt') IS NULL ALTER TABLE dbo.Stores ADD AdAnsAt DATETIME2 NULL, AdAnsKind NVARCHAR(4) NULL;";
+IF COL_LENGTH('dbo.Stores', 'AdAnsAt') IS NULL ALTER TABLE dbo.Stores ADD AdAnsAt DATETIME2 NULL, AdAnsKind NVARCHAR(4) NULL;
+IF COL_LENGTH('dbo.Subscriptions', 'AdSubAt') IS NULL
+BEGIN
+  SET XACT_ABORT ON; BEGIN TRAN;
+  ALTER TABLE dbo.Subscriptions ADD AdSubAt DATETIME2 NULL, AdSubPxAt DATETIME2 NULL;
+  EXEC('UPDATE b SET AdSubPxAt=SYSUTCDATETIME(), AdSubAt=CASE WHEN b.CreatedAt <= s.AdSubAt THEN s.AdSubAt END
+    FROM dbo.Subscriptions b JOIN dbo.Stores s ON s.Id=b.StoreId WHERE b.Kind IN (''plan'', ''upgrade'') AND b.PaidEgp > 0');
+  COMMIT;
+END";
         const string PlanUrl = "https://sellybot.online/dashboard.html#plan";   // «💎 باقتي», where the owner asks for a plan and pays
+        const string SubUrl = "https://sellybot.online/dashboard.html";   // Subscribe's page, as the ads person asked (2026-12-16)
         public static void Ensure(SqlConnection c) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); }
 
         public static string EventId(int storeId) { return "sb-reg-" + storeId; }
@@ -305,10 +320,11 @@ IF COL_LENGTH('dbo.Stores', 'AdAnsAt') IS NULL ALTER TABLE dbo.Stores ADD AdAnsA
             using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdTrialPxAt=SYSUTCDATETIME() WHERE Id=@s AND AdTrialPxAt IS NULL", "@s", storeId)) cmd.ExecuteNonQuery();
         }
 
-        // ---------- Subscribe: the account's first paid plan, once (from Trials, the same lane) ----------
-        class Sub : Due { public decimal Paid; public DateTime At; public string Plan; }
-        // the account's first paid plan: Kind 'plan' with money paid, oldest first
-        const string FirstPaid = "(SELECT TOP 1 x.PaidEgp, x.PlanName, x.CreatedAt FROM dbo.Subscriptions x WHERE x.StoreId=s.Id AND x.Kind='plan' AND x.PaidEgp > 0 ORDER BY x.Id) f";
+        // ---------- Subscribe: every payment for a plan, once (from Trials, the same lane) ----------
+        class Sub : Due { public int Pay; public decimal Paid; public DateTime At; public string Plan; }
+        const string PlanPaid = "x.Kind IN ('plan', 'upgrade') AND x.PaidEgp > 0 AND x.CreatedAt > DATEADD(DAY, -7, SYSUTCDATETIME())";
+        static string SubId(int storeId, int pay) { return "sb-sub-" + storeId + "-" + pay; }
+        static readonly ConcurrentDictionary<int, bool> SubLogged = new ConcurrentDictionary<int, bool>();   // a payment that keeps failing is one line in the log, not one every 5 minutes
         static Dictionary<string, object> SubData(decimal paid, string plan)
         {
             var d = new Dictionary<string, object> { { "value", decimal.Round(paid, 2) }, { "currency", "EGP" } };
@@ -319,18 +335,22 @@ IF COL_LENGTH('dbo.Stores', 'AdAnsAt') IS NULL ALTER TABLE dbo.Stores ADD AdAnsA
         {
             if ((Billing.Get(c, SubKey) ?? "").StartsWith("error: " + Refused)) return;
             var due = new List<Sub>();
-            using (var cmd = Db.Cmd(c, @"SELECT TOP 20 s.Id, s.OwnerEmail, s.OwnerPhone, s.AdIp, s.AdUa, s.AdFbp, s.AdFbc, s.AdUrl, f.PaidEgp, f.CreatedAt, f.PlanName
-  FROM dbo.Stores s CROSS APPLY " + FirstPaid + @"
-  WHERE s.AdIp IS NOT NULL AND s.AdSubAt IS NULL AND s.IsAdmin=0 AND f.CreatedAt > DATEADD(DAY, -7, SYSUTCDATETIME()) ORDER BY s.Id"))
+            // when it was paid: the owner transfers, then sends the request with the transfer's number, so the request's time is the nearest
+            // to the payment (the admin may approve it much later); a plan recorded with no request: when it was recorded
+            using (var cmd = Db.Cmd(c, @"SELECT TOP 20 s.Id, s.OwnerEmail, s.OwnerPhone, s.AdIp, s.AdUa, s.AdFbp, s.AdFbc, x.PaidEgp,
+    ISNULL((SELECT MIN(q.CreatedAt) FROM dbo.PlanRequests q WHERE q.SubscriptionId=x.Id), x.CreatedAt), x.PlanName, x.Id
+  FROM dbo.Subscriptions x JOIN dbo.Stores s ON s.Id=x.StoreId WHERE s.IsAdmin=0 AND x.AdSubAt IS NULL AND " + PlanPaid + " ORDER BY x.Id"))
             using (var r = cmd.ExecuteReader())
-                while (r.Read()) due.Add(new Sub { Id = (int)r[0], Email = r[1] as string, Phone = r[2] as string, Ip = r[3] as string, Ua = r[4] as string, Fbp = r[5] as string, Fbc = r[6] as string, Url = r[7] as string, Paid = (decimal)r[8], At = (DateTime)r[9], Plan = r[10] as string });
+                while (r.Read()) due.Add(new Sub { Id = (int)r[0], Email = r[1] as string, Phone = r[2] as string, Ip = r[3] as string, Ua = r[4] as string, Fbp = r[5] as string, Fbc = r[6] as string, Paid = (decimal)r[7], At = (DateTime)r[8], Plan = r[9] as string, Pay = (int)r[10] });
             foreach (var d in due)
             {
                 if (ct.IsCancellationRequested) return;
-                int n; using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdSubAt=SYSUTCDATETIME() WHERE Id=@s AND AdSubAt IS NULL", "@s", d.Id)) n = cmd.ExecuteNonQuery();
-                if (n == 0) continue;
-                var ev = new Dictionary<string, object> { { "event_name", "Subscribe" }, { "event_time", Unix(d.At > DateTime.UtcNow ? DateTime.UtcNow : d.At) }, { "event_id", "sb-sub-" + d.Id },
-                    { "action_source", "website" }, { "event_source_url", PlanUrl },
+                int n; using (var cmd = Db.Cmd(c, "UPDATE dbo.Subscriptions SET AdSubAt=SYSUTCDATETIME() WHERE Id=@p AND AdSubAt IS NULL", "@p", d.Pay)) n = cmd.ExecuteNonQuery();
+                if (n == 0) continue;   // another run took it
+                // Meta takes nothing older than 7 days (a request approved after a week)
+                DateTime now = DateTime.UtcNow, at = d.At > now ? now : d.At < now.AddDays(-7).AddHours(1) ? now.AddDays(-7).AddHours(1) : d.At;
+                var ev = new Dictionary<string, object> { { "event_name", "Subscribe" }, { "event_time", Unix(at) }, { "event_id", SubId(d.Id, d.Pay) },
+                    { "action_source", "website" }, { "event_source_url", SubUrl },
                     { "user_data", User(d.Id, d.Email, d.Phone, string.IsNullOrEmpty(d.Ip) ? null : d.Ip, d.Ua, d.Fbp, d.Fbc) },
                     { "custom_data", SubData(d.Paid, d.Plan) } };
                 var sent = await SendAsync(token, Body(c, ev)); string err = sent.Item1;
@@ -339,41 +359,46 @@ IF COL_LENGTH('dbo.Stores', 'AdAnsAt') IS NULL ALTER TABLE dbo.Stores ADD AdAnsA
                 Billing.Set(c, SubKey, (err == null ? "ok" : "error: " + err) + "|" + Now() + (err == null ? "|events_received=" + sent.Item2 + (sent.Item3.Length > 0 ? " · fbtrace_id=" + sent.Item3 : "") : ""));
                 if (err != null)
                 {
-                    Log.Error(new Exception("Subscribe to Meta not sent, store " + d.Id + ": " + err));   // the plan itself is already on; no token in here
-                    using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdSubAt=NULL WHERE Id=@s", "@s", d.Id)) cmd.ExecuteNonQuery(); return;   // the next run tries again
+                    if (SubLogged.TryAdd(d.Pay, true)) Log.Error(new Exception("Subscribe to Meta not sent, store " + d.Id + ", payment " + d.Pay + ": " + err));   // the plan itself is already on; no token in here
+                    using (var cmd = Db.Cmd(c, "UPDATE dbo.Subscriptions SET AdSubAt=NULL WHERE Id=@p", "@p", d.Pay)) cmd.ExecuteNonQuery();   // the next run tries again
+                    if (err.StartsWith(Refused)) return;   // the token, not this payment: the others would fail too
                 }
             }
         }
 
         // ---------- the page's copy of Subscribe (added to PageTrial's answer): {sub: {eid, value, currency, content_name}} = send it now,
-        // {subWait} = a plan request waits for the admin (ask again in 2 minutes). Same rules as StartTrial's: not from an admin's
-        // browser, a web sign-up, the payment within 7 days, not later than 47 hours after the server's copy, once (AdSubPxAt).
-        // The owner's own visit also fills in the _fbp/_fbc the sign-up didn't have.
+        // {subWait} = a plan request waits for the admin (ask again in 2 minutes). Not from an admin's browser, the payment within 7 days,
+        // not later than 47 hours after the server's copy, once per payment (Subscriptions.AdSubPxAt).
+        // The owner's own visit also fills in what the sign-up didn't leave: _fbp/_fbc, and the browser (Meta asks for it with every
+        // website event) of an account made on the phone app or WhatsApp. Not AdIp: having one is what says «made on the website».
         public static void PageSub(HttpContext ctx, SqlConnection c, StoreInfo s, Dictionary<string, object> page)
         {
             if (s == null || AdminAuth.Current(ctx).HasValue) return;
-            string ip, fbp, fbc, plan = null; bool admin, pending, pxSent; DateTime? subAt, paidAt = null; decimal paid = 0;
-            using (var cmd = Db.Cmd(c, @"SELECT s.AdIp, s.IsAdmin, s.AdSubAt, s.AdSubPxAt, s.AdFbp, s.AdFbc, f.PaidEgp, f.PlanName, f.CreatedAt,
-    CASE WHEN EXISTS (SELECT 1 FROM dbo.PlanRequests q WHERE q.StoreId=s.Id AND q.Status='pending' AND q.Kind='plan') THEN 1 ELSE 0 END
-  FROM dbo.Stores s OUTER APPLY " + FirstPaid + " WHERE s.Id=@s", "@s", s.Id))
+            string ua0, fbp, fbc, plan = null; bool pending; int pay = 0; decimal paid = 0;
+            using (var cmd = Db.Cmd(c, @"SELECT s.IsAdmin, s.AdUa, s.AdFbp, s.AdFbc, f.Id, f.PaidEgp, f.PlanName,
+    CASE WHEN EXISTS (SELECT 1 FROM dbo.PlanRequests q WHERE q.StoreId=s.Id AND q.Status='pending' AND q.Kind IN ('plan', 'upgrade')) THEN 1 ELSE 0 END
+  FROM dbo.Stores s OUTER APPLY (SELECT TOP 1 x.Id, x.PaidEgp, x.PlanName FROM dbo.Subscriptions x WHERE x.StoreId=s.Id AND x.AdSubPxAt IS NULL
+    AND (x.AdSubAt IS NULL OR x.AdSubAt > DATEADD(HOUR, -47, SYSUTCDATETIME())) AND " + PlanPaid + " ORDER BY x.Id) f WHERE s.Id=@s", "@s", s.Id))
             using (var r = cmd.ExecuteReader())
             {
-                if (!r.Read()) return;
-                ip = r[0] as string; admin = r[1] is bool && (bool)r[1]; subAt = r[2] as DateTime?; pxSent = !(r[3] is DBNull);
-                fbp = r[4] as string; fbc = r[5] as string; if (!(r[6] is DBNull)) { paid = (decimal)r[6]; plan = r[7] as string; paidAt = (DateTime)r[8]; }
-                pending = Convert.ToInt32(r[9]) == 1;
+                if (!r.Read() || (r[0] is bool && (bool)r[0])) return;
+                ua0 = r[1] as string; fbp = r[2] as string; fbc = r[3] as string;
+                if (!(r[4] is DBNull)) { pay = (int)r[4]; paid = (decimal)r[5]; plan = r[6] as string; }
+                pending = Convert.ToInt32(r[7]) == 1;
             }
-            if (ip == null || admin) return;   // not a web sign-up (the phone app, WhatsApp): no ad click to match
             Cookies(ctx.Request, c, s.Id, fbp, fbc);
-            if (!paidAt.HasValue) { if (pending) page["subWait"] = true; return; }
-            var now = DateTime.UtcNow;
-            if (pxSent || paidAt.Value <= now.AddDays(-7) || (subAt.HasValue && subAt.Value < now.AddHours(-47))) return;
-            var sub = SubData(paid, plan); sub["eid"] = "sb-sub-" + s.Id;
+            string ua = ctx.Request.UserAgent;
+            if (string.IsNullOrEmpty(ua0) && !string.IsNullOrEmpty(ua))
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdUa=@u WHERE Id=@s AND AdUa IS NULL", "@u", ua.Length > 500 ? ua.Substring(0, 500) : ua, "@s", s.Id)) cmd.ExecuteNonQuery();
+            if (pay == 0) { if (pending) page["subWait"] = true; return; }
+            var sub = SubData(paid, plan); sub["eid"] = SubId(s.Id, pay);
             page["sub"] = sub; page["xid"] = s.Id.ToString(); page["em"] = s.OwnerEmail ?? "";
         }
-        public static void PageSubSent(SqlConnection c, int storeId)
+        // the page sent the copy with this event id
+        public static void PageSubSent(SqlConnection c, int storeId, string eid)
         {
-            using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdSubPxAt=SYSUTCDATETIME() WHERE Id=@s AND AdSubPxAt IS NULL", "@s", storeId)) cmd.ExecuteNonQuery();
+            var m = Regex.Match(eid ?? "", @"^sb-sub-\d{1,9}-(\d{1,9})$"); if (!m.Success) return;
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.Subscriptions SET AdSubPxAt=SYSUTCDATETIME() WHERE Id=@p AND StoreId=@s AND AdSubPxAt IS NULL", "@p", int.Parse(m.Groups[1].Value), "@s", storeId)) cmd.ExecuteNonQuery();
         }
         // ---------- LinkChannel + FirstBotReply: the account really started using the assistant (Activations, from Trials' lane) ----------
         const string ActUrl = "https://sellybot.online/dashboard.html";
