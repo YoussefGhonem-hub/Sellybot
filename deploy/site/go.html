@@ -380,7 +380,7 @@ label{display:block;margin:10px 0 5px;font-size:14px;font-weight:600}
   var ofAsked = false;
   function offerNote() {
     if (ofAsked) return; ofAsked = true;
-    var el = $("suOf"), s = document.createElement("script"); s.src = "/offer.js?v=2"; el.hidden = false;
+    var el = $("suOf"), s = document.createElement("script"); s.src = "/offer.js?v=3"; el.hidden = false;
     s.onload = function () { fetch("/api/plans.ashx").then(function (r) { return r.json(); }).then(function (d) { SBOffer.note(el, SBOffer.pick(d.plans)); }).catch(function () { el.hidden = true; }); };
     s.onerror = function () { el.hidden = true; };
     document.head.appendChild(s);

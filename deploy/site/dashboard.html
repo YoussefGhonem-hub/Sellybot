@@ -5975,7 +5975,7 @@
 </div>
 <script src="whats-new.js"></script>
 <script src="biz.js?v=1"></script>
-<script src="offer.js?v=2"></script><!-- «عرض الشهرين»: the popup and the card (offer.js); ci-deploy.ps1 stamps its ?v= -->
+<script src="offer.js?v=3"></script><!-- «عرض الشهرين»: the popup and the card (offer.js); ci-deploy.ps1 stamps its ?v= -->
 <script src="feat-icons.js"></script>
 <script src="widget.js?v=20261213a" data-art-only="1"></script>
 <script>
@@ -6583,6 +6583,7 @@
     // (+ files on Sellybot's WhatsApp), data but no channel → try it + «اربط الواتساب», else try it
     var bizD = !why && !dataL && !!bizOf();   // a clinic / beauty centre / service business: its services come before the link
     var noCh = !why && !where.length && !bizD, noData = !why && !noCh && !dataL;
+    bizWait = bizD;
     if (bizD) $("hmDataGo").textContent = "📄 ارفع خدماتك وأسعارك"; else if (bizOf()) $("hmDataGo").textContent = "🎓 علّم مساعدك";
     $("hmDataGo").className = "btn" + (noData ? "" : " ghost"); $("hmOpenChat").className = "btn" + (noData || noCh ? " ghost" : "");
     $("hmDataGo").style.order = noData ? -2 : 0;
@@ -7173,7 +7174,7 @@
           (p.includesWa ? row("📱", "#16a34a", "الواتساب", "جوه الباقة") : waP ? row("📱", "#16a34a", "الواتساب", "+" + fmt(waP) + " ج.م", "في الشهر، لوحده") : '') +
         '</div>' +
         '<ul class="pl-feats">' + F.map(function (f, j) { return '<li' + (j >= SHOW ? ' class="more"' : '') + '><span class="ck" aria-hidden="true">✓</span><span>' + esc(f) + '</span></li>'; }).join("") + '</ul>' +
-        (F.length > SHOW ? '<button type="button" class="pl-all" data-all>+ ' + fmt(F.length - SHOW) + ' مميزات تانية</button>' : '') + (hot ? SBOffer.giftBox(p) : '') +
+        (F.length > SHOW ? '<button type="button" class="pl-all" data-all>+ ' + fmt(F.length - SHOW) + ' مميزات تانية</button>' : '') + (hot ? SBOffer.giftBox(p, bizGift()) : '') +
         (gone ? '<div class="chg-note">العرض ده بيتاخد مرة واحدة ومابيتجددش</div>'
           : '<button type="button" class="btn pl-go' + (cur || waiting ? " ghost" : "") + '" data-req="' + p.id + '">' + btn + '</button>') +
         (note ? '<div class="chg-note">' + note + '</div>' : '') + '</div>';
@@ -12893,14 +12894,17 @@
   // ---------------- Messenger + Instagram not linked: once a day, with the store's data first ----------------
   // «عرض الشهرين» (offer.js): the popup for an account that isn't paying yet (the trial, no plan, a closed account) and never took it.
   // Once a day, never over another window (it waits for them), and gone the moment the admin hides the plan.
+  // a clinic / beauty centre / service business: the window doesn't cover «ارفع خدماتك» (its first step), and offers the booking page, not a «متجر»
+  var bizWait = true;
+  function bizGift() { return !bizOf() ? null : me.biz === "clinic" ? "صفحة حجز أونلاين باسم عيادتك ببلاش أول شهر" : ""; }
   function offerPop(tries) {
-    tries = +tries || 0;
+    tries = +tries || 0; if (bizOf() && bizWait) return;
     if (!me || me.isAdmin || me.status !== "active" || !window.SBOffer || $("appView").hidden) return;
     var pl = me.plan || {}; if (pl.name && pl.endsAt && !pl.expired) return;   // already paying
     api("api/plans.ashx").then(function (d) {
       var o = SBOffer.pick((d && d.plans) || [], me.onceUsed || []); if (!o) return;
       SBOffer.popup(o, {
-        key: "sb-offer-pop-" + me.id, every: 24, label: "شوف العرض في «باقتي»",
+        key: "sb-offer-pop-" + me.id, every: 24, gift: bizGift(), label: "شوف العرض في «باقتي»",
         when: function () {
           if (!$("newsBox").hidden || !$("gdBox").hidden || !$("pwBox").hidden || !$("editor").hidden || document.querySelector(".lk-modal:not([hidden])")) { if (tries < 8) setTimeout(function () { offerPop(tries + 1); }, 3000); return false; }   // another window is open: wait for it
           return true;

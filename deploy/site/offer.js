@@ -45,8 +45,8 @@
     for (var i = 0, f = (p && p.features) || []; i < f.length; i++) { var t = String(f[i] || "").trim(); if (/^🎁/.test(t)) return t.replace(/^🎁\s*/, ""); }
     return "";
   }
-  function giftBox(p) {
-    var t = gift(p); if (!t) return "";
+  function giftBox(p, giftText) {   // giftText: as in note() below
+    var t = giftText == null ? gift(p) : giftText; if (!t) return "";
     return '<div class="sbo-gift">' + ic("gift") + "<span><b>هدية مع العرض: " + esc(t) + "</b>" + (t.indexOf("«متجري»") >= 0 ? "<small>متجر أونلاين باسمك، تبيع منه وتستقبل الأوردرات</small>" : "") + "</span></div>";
   }
   // giftText: instead of the plan's own 🎁 line ("" = none): a clinic or a service business isn't offered a «متجر» (dashboard.html?type=…)
@@ -179,7 +179,7 @@
       '<div class="sbo-pr"><b>' + fmt(price(p)) + "</b><small>ج.م لـ" + esc(dur(p)) + "</small>" + (p.priceEgp > price(p) ? "<s>" + fmt(p.priceEgp) + "</s>" : "") + "</div>" +
       (s > 0 ? '<div class="sbo-sv">وفّرت ' + fmt(s) + " ج.م</div>" : "") +
       (L.length ? '<ul class="sbo-ul">' + L.map(function (t) { return "<li>" + ic("check") + "<span>" + esc(t) + "</span></li>"; }).join("") + "</ul>" : "") +
-      giftBox(p) + go + (o.label ? esc(o.label) : "خد العرض دلوقتي") + " " + ic("arrow") + (o.href ? "</a>" : "</button>") +
+      giftBox(p, o.gift) + go + (o.label ? esc(o.label) : "خد العرض دلوقتي") + " " + ic("arrow") + (o.href ? "</a>" : "</button>") +
       '<button type="button" class="sbo-no" data-x>مش دلوقتي</button>' +
       (p.noAppGift ? '<p class="sbo-fine">كود هدية الأبلكيشن مش بيتطبق على العرض ده.</p>' : "") +
       "</div>";

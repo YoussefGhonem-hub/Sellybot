@@ -87,6 +87,8 @@ class OfferAsk {
       final me = Me.I.value;
       if (me.s('status') != 'active' && me['status'] != null) return;
       if (!notPaying(me)) return;
+      // a clinic / beauty centre / service business uploads its services first (the web's bizWait)
+      if (me.s('biz').isNotEmpty && me.m('knowledge').i('chars') == 0) return;
       final p = await SharedPreferences.getInstance();
       final last = DateTime.tryParse(p.getString(key(id)) ?? '');
       if (last != null && DateTime.now().difference(last) < every) return;
@@ -137,7 +139,9 @@ class OfferWindow extends StatelessWidget {
     final dur = planDur(p.i('durationDays'));
     final lines = [for (final f in p.ss('features')) if (f.trim().isNotEmpty && !f.trim().startsWith('🎁')) f.trim()].take(3).toList();
     // «متجري» free for the first month: the ads promise it, so the window says it like the web's (offer.js giftBox, 2026-12-16)
-    final gift = [for (final f in p.ss('features')) if (f.trim().startsWith('🎁')) f.trim().replaceFirst('🎁', '').trim()].firstOrNull ?? '';
+    // a clinic gets the booking page named, a beauty centre or a service business no «متجر» at all (the web's bizGift)
+    final biz = Me.I.value.s('biz');
+    final gift = biz == 'clinic' ? 'صفحة حجز أونلاين باسم عيادتك ببلاش أول شهر' : biz.isNotEmpty ? '' : [for (final f in p.ss('features')) if (f.trim().startsWith('🎁')) f.trim().replaceFirst('🎁', '').trim()].firstOrNull ?? '';
     return Directionality(
       textDirection: TextDirection.rtl,
       child: SafeArea(
