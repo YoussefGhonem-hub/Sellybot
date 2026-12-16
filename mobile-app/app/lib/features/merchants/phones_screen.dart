@@ -628,12 +628,7 @@ Future<void> showResults(BuildContext context, int id) {
     );
 }
 
-/// the batches' pace in words (Offers.Pace): «على دفعات: كل 5 رسايل ورا بعض (…) وبعدين راحة 3 دقايق لـ 5 دقايق»
+/// the pace of Sellybot's own number in words (SellyPace.cs): «رسالة كل 3 لـ 8 دقايق»
 String _secs(int s) { final m = (s / 60).round(); return s < 60 ? '${fmt(s)} ثانية' : m == 1 ? 'دقيقة' : m == 2 ? 'دقيقتين' : '${fmt(m)} ${m <= 10 ? 'دقايق' : 'دقيقة'}'; }
-String _pace(Json l) => l.i('batch', 5) == 1 ? 'رسالة كل ${fmt((l.i('gapMin') / 60).round())} لـ ${_secs(l.i('gapMax'))}' : 'على دفعات: كل ${fmt(l.i('batch', 5))} رسايل ورا بعض (بين الواحدة والتانية ${fmt(l.i('gapMin', 10))}-${fmt(l.i('gapMax', 20))} ثانية) وبعدين راحة ${_secs(l.i('restMin', 180))} لـ ${_secs(l.i('restMax', 300))}';
-int _etaMin(Json l, int n) {
-  final b = l.i('batch', 5) < 1 ? 1 : l.i('batch', 5);
-  final gap = (l.i('gapMin', 10) + l.i('gapMax', 20)) / 2, rest = (l.i('restMin', 180) + l.i('restMax', 300)) / 2;
-  final rests = (n / b).ceil() - 1;
-  return ((n * gap + (rests < 0 ? 0 : rests) * (rest - gap)) / 60).ceil();
-}
+String _pace(Json l) => 'رسالة كل ${fmt((l.i('gapMin', 180) / 60).round())} لـ ${_secs(l.i('gapMax', 480))}';
+int _etaMin(Json l, int n) => ((n - 1) * (l.i('gapMin', 180) + l.i('gapMax', 480)) / 120).ceil().clamp(1, 1 << 30);

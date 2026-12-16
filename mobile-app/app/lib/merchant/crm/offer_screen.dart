@@ -1,7 +1,7 @@
 // One offer (the web's #bcNow card, or a row of «🗂️ العروض اللي بعتها»): /m/offers/<id>.
 // Offers.State gives the offer going out now with its details (current: counts, note, failures) and the last 10 finished ones
 // (history: counts only), so the screen reads GET offers.ashx and finds <id> in one of them. While it goes out the screen loads
-// again every 15 s (stopped in the background), and the note says why it waits (the night 11pm–9am, the 250/day cap, the number).
+// again every 15 s (stopped in the background), and the note says why it waits (the night 11pm–9am, the day's limit, the number).
 //   POST offers.ashx?action=pause|resume|cancel {id}   «⏸️ وقّف الإرسال» / «▶️ كمّل الإرسال» / «إلغاء الباقي»
 //   GET offers.ashx?image=<id>   the offer's picture (needs the cookie)
 import 'dart:typed_data';

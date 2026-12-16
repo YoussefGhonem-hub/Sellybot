@@ -53,13 +53,10 @@
   function n(v) { return H.fmt(v); }
   function DAY() { return 86400000; }
   function ms(iso) { return iso ? new Date(iso).getTime() : 0; }
-  // the pace (Offers.Pace): batches of L.batch, gapMin-gapMax seconds apart, then restMin-restMax seconds' rest
-  function paceTxt(L) { return L.batch === 1 ? "رسالة كل " + n(Math.round(L.gapMin / 60)) + " لـ " + mins(L.gapMax) + "، " + n(L.daily) + " رسالة في اليوم بالكتير (التلقائية والجماعية مع بعض)، ومفيش إرسال بالليل" : "على دفعات: كل " + n(L.batch || 5) + " رسايل ورا بعض (بين الواحدة والتانية " + n(L.gapMin) + "-" + n(L.gapMax) + " ثانية) وبعدين راحة " + mins(L.restMin) + " لـ " + mins(L.restMax) + "، " + n(L.daily) + " رسالة في اليوم بالكتير، ومفيش إرسال بالليل"; }
+  // the pace of Sellybot's own number (SellyPace.cs): one message every gapMin-gapMax seconds, `daily` a day
+  function paceTxt(L) { return "رسالة كل " + n(Math.round(L.gapMin / 60)) + " لـ " + mins(L.gapMax) + "، " + n(L.daily) + " رسالة في اليوم بالكتير (التلقائية والجماعية مع بعض)، ومفيش إرسال بالليل"; }
   function mins(sec) { var m = Math.round((+sec || 0) / 60); return sec < 60 ? n(sec) + " ثانية" : m === 1 ? "دقيقة" : m === 2 ? "دقيقتين" : n(m) + (m <= 10 ? " دقايق" : " دقيقة"); }
-  function etaMin(k, L) {
-    var b = Math.max(1, L.batch || 5), gap = ((L.gapMin || 10) + (L.gapMax || 20)) / 2, rest = ((L.restMin || 180) + (L.restMax || 300)) / 2;
-    return Math.ceil((k * gap + Math.max(0, Math.ceil(k / b) - 1) * (rest - gap)) / 60);
-  }
+  function etaMin(k, L) { return k ? Math.max(1, Math.ceil((k - 1) * ((L.gapMin || 60) + (L.gapMax || 180)) / 120)) : 0; }
   function phoneTxt(p) { return p ? "+" + p : "—"; }
   function waLink(p, text) { return "https://wa.me/" + encodeURIComponent(p) + (text ? "?text=" + encodeURIComponent(text) : ""); }
   var VIA = { web: "🌐 الموقع", app: "📱 التطبيق", desk: "🖥️ برنامج الكمبيوتر" };
@@ -373,18 +370,18 @@
   }
 
   // «⚙️ سرعة الإرسال»: the pace of every WhatsApp offer (each store's «ابعت عرض» and this page), superadmin.ashx bc-pace
-  var PACE = [["batch", "كام رسالة في الدفعة", "رسالة"], ["gapMin", "أقل فرق بين رسايل الدفعة", "ثانية"], ["gapMax", "أكبر فرق بين رسايل الدفعة", "ثانية"],
-    ["restMin", "أقل راحة بين الدفعات", "ثانية"], ["restMax", "أطول راحة بين الدفعات", "ثانية"], ["daily", "أقصى عدد في اليوم لكل رقم", "رسالة"]];
+  var PACE = [["gapMin", "أقل فرق بين رسالة والتانية", "ثانية"], ["gapMax", "أكبر فرق بين رسالة والتانية", "ثانية"],
+    ["start", "حد أول يوم للرقم الجديد", "رسالة"], ["days", "بيزيد لحد أقصى عدد على مدار", "يوم"], ["daily", "أقصى عدد في اليوم لكل رقم", "رسالة"]];
   function paceWire(root, el) {
     var b = el.querySelector("[data-pace]"); if (!b) return;
     b.onclick = function () {
       var L = (data.send || {}).pace || {};
       var box = H.modal('<div class="d-head"><h2>⚙️ سرعة «ابعت عرض» عند التجار</h2><button class="x" data-close aria-label="إغلاق">×</button></div>' +
-        '<p class="sub">بتمشي على «ابعت عرض» عند كل التجار. رقم Sellybot نفسه ليه سرعة وحد لوحده أهدى من دي. كل فرق وكل راحة بتتختار عشوائي بين الأقل والأكبر، عشان الإرسال مايبانش آلي.</p>' +
-        PACE.map(function (f) { return '<label for="pc-' + f[0] + '">' + f[1] + ' (' + f[2] + ')</label><input id="pc-' + f[0] + '" type="number" inputmode="numeric" min="1" value="' + (L[f[0]] || "") + '">'; }).join("") +
+        '<p class="sub">بتمشي على «ابعت عرض» عند كل التجار. رقم Sellybot نفسه ليه سرعة وحد لوحده أهدى من دي. الفرق بيتختار عشوائي كل مرة. والرقم اللي لسه مربوط جديد بيبدأ بعدد قليل ويزيد كل يوم. والعرض بيقف لوحده لو 5% من اللي وصلهم بعتوا «وقف» (3 على الأقل)، أو 20% من الأرقام ماوصلتهاش (5 على الأقل).</p>' +
+        PACE.map(function (f) { return '<label for="pc-' + f[0] + '">' + f[1] + ' (' + f[2] + ')</label><input id="pc-' + f[0] + '" type="number" inputmode="numeric" min="0" value="' + (L[f[0]] == null ? "" : L[f[0]]) + '">'; }).join("") +
         '<p class="hint" id="pcEta" style="margin-top:8px"></p><div class="row" style="margin-top:12px;gap:8px"><button class="btn" type="button" id="pcSave">احفظ</button><button class="btn ghost" type="button" data-close>إلغاء</button></div>', true);
       function vals() { var v = {}; PACE.forEach(function (f) { v[f[0]] = parseInt(box.querySelector("#pc-" + f[0]).value, 10); }); return v; }
-      function eta() { var v = vals(); box.querySelector("#pcEta").textContent = "مثال: ١٠٠ رقم بياخدوا حوالي " + n(etaMin(100, v)) + " دقيقة."; }
+      function eta() { var v = vals(); box.querySelector("#pcEta").textContent = v.daily > 0 && v.gapMax > 0 ? "مثال: " + n(v.daily) + " رسالة في اليوم بياخدوا حوالي " + n(Math.max(1, Math.round(etaMin(v.daily, v) / 60))) + " ساعة." : ""; }
       box.querySelectorAll("input").forEach(function (x) { x.oninput = eta; }); eta();
       box.querySelector("#pcSave").onclick = async function () {
         this.disabled = true;

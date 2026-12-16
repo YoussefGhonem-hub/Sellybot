@@ -2,8 +2,8 @@
 //   1. «📱 أرقام التجار»: every owner's WhatsApp number (Stores.OwnerPhone, given at sign-up or changed in settings) with the store,
 //      sign-up day and plan / trial. The admin filters, ticks some or all, writes one message, and it goes out from Sellybot's own
 //      WhatsApp number (store «sellybot», linked by QR in «سيرفر الواتساب»). It IS an offer of the «sellybot» store (Offers.cs,
-//      Broadcasts.Audience = "merchants"), so it keeps that machinery's pace: a random BcGapMin-BcGapMax seconds between messages,
-//      BcDailyCap a day, nothing at night (WaQuietHours), the «وقف» line at the end, and nobody who sent «وقف» to Sellybot's number
+//      Broadcasts.Audience = "merchants"), so it keeps that machinery, at Sellybot's own number's pace and daily limit
+//      (SellyPace.cs), nothing at night (WaQuietHours), the «وقف» line at the end, and nobody who sent «وقف» to Sellybot's number
 //      (WaOptOuts of «sellybot»). {المتجر} becomes the store's name. Progress, each number's result, pause / go on / stop.
 //   2. The welcome message: right after a new account with a phone number (auth.ashx signup: the website, Sellybot's own chat
 //      form and the phone app all sign up there), one WhatsApp message from Sellybot's number with useful links. The admin edits

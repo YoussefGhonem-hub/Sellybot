@@ -1451,6 +1451,24 @@ BEGIN
     MsgTo NVARCHAR(30) NULL, MsgState NVARCHAR(10) NULL, MsgNote NVARCHAR(300) NULL, MsgText NVARCHAR(MAX) NULL, MsgAt DATETIME2 NULL,
     At DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME());
   CREATE INDEX IX_WaUnlinks_Store ON dbo.WaUnlinks(StoreId);
+END
+-- ---------- «ابعت عرض», the calmer pace (Offers.cs, 2026-12-16, the user) ----------
+-- BcNumbers: since when a number has been linked to its store (a new one starts at 30 offers' messages a day and grows to 100 over two
+-- weeks). Broadcasts.GuardAt = the owner's last «كمّل»: what «وقف» and failed numbers are counted from (Offers.Guard)
+IF COL_LENGTH('dbo.Broadcasts', 'GuardAt') IS NULL ALTER TABLE dbo.Broadcasts ADD GuardAt DATETIME2 NULL;
+IF OBJECT_ID('dbo.BcNumbers') IS NULL
+  CREATE TABLE dbo.BcNumbers(
+    StoreId INT NOT NULL REFERENCES dbo.Stores(Id) ON DELETE CASCADE,
+    Phone NVARCHAR(60) NOT NULL, Since DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    PRIMARY KEY (StoreId, Phone));
+-- once: the numbers linked before this, since the store's first WhatsApp message we still have; and the admin's old pace (batches) goes
+IF NOT EXISTS (SELECT 1 FROM dbo.Migrations WHERE Name = 'offer-pace')
+BEGIN
+  INSERT INTO dbo.BcNumbers(StoreId, Phone, Since)
+    SELECT s.Id, s.WaNumber, ISNULL((SELECT MIN(m.CreatedAt) FROM dbo.WaMessages m WHERE m.StoreId = s.Id), SYSUTCDATETIME())
+    FROM dbo.Stores s WHERE s.WaNumber <> '' AND NOT EXISTS (SELECT 1 FROM dbo.BcNumbers n WHERE n.StoreId = s.Id AND n.Phone = s.WaNumber);
+  DELETE FROM dbo.AppSettings WHERE [Key] IN ('BcDailyCap', 'BcBatch', 'BcGapMin', 'BcGapMax', 'BcRestMin', 'BcRestMax');
+  INSERT INTO dbo.Migrations(Name) VALUES ('offer-pace');
 END";
     }
 }

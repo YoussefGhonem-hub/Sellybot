@@ -361,6 +361,12 @@ IF OBJECT_ID('dbo.StockMarks') IS NULL
                 "offer-" + offerId + "-lost-" + DateTime.UtcNow.ToString("yyyyMMddHH"));
         }
 
+        // many answered «وقف», or many numbers it didn't reach: paused until the owner goes on with it (Offers.Guard)
+        public static void OfferGuarded(SqlConnection c, int storeId, int offerId, string why)
+        {
+            Add(c, storeId, "store", "🛑 وقّفنا العرض عشان رقمك", why.Substring(why.IndexOf(':') + 1).Trim(), "/m/offers/" + offerId, "offer-" + offerId + "-guard-" + DateTime.UtcNow.ToString("yyyyMMddHH"));
+        }
+
         // «ضيفنا على صفحتك»: the admin linked the Page (done) or found a problem (MetaEasy.Set)
         public static void MetaAsk(SqlConnection c, int storeId, string status, string note)
         {

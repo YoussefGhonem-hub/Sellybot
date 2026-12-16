@@ -1,6 +1,7 @@
 // «📣 ابعت عرض»'s shared pieces (dashboard.html's bcNeed / bcWaOk / bcEta / bcCompose / bcFormat / the bcNow card):
 // the state is GET api/offers.ashx (Offers.State): plan, service, whatsapp, telegram, limits, audiences, list, ask, current, history.
 import 'dart:async';
+import 'dart:math' show max, min;
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -50,26 +51,31 @@ class NeedBar extends StatelessWidget {
   }
 }
 
-/// how long n numbers take: batches of `batch` messages gapMin-gapMax seconds apart, restMin-restMax seconds between batches,
-/// at most `daily` a day, nothing at night
+/// how long n numbers take: one every gapMin-gapMax seconds, at most `daily` a day, which grows day by day for a newly linked number
+/// (ramp: the limits of the coming days, from today), nothing at night
 String bcEta(Json bc, int n) {
   final l = bc.m('limits');
-  final daily = l.i('daily', 250);
+  final ramp = [for (final x in (l['ramp'] as List? ?? const [])) (x as num).toInt()];
+  if (ramp.isEmpty) ramp.add(l.i('daily', 100));
+  final top = l.i('dailyMax', ramp.last);
   if (n <= 0) return '';
-  if (n > daily) return 'على حوالي ${plural((n / daily).ceil(), 'يوم', 'يومين', 'أيام', 'يوم')} (${fmt(daily)} رسالة في اليوم بالكتير)';
-  final min = bcEtaMin(l, n);
-  if (min < 60) return 'في حوالي ${plural(min, 'دقيقة', 'دقيقتين', 'دقايق', 'دقيقة')}';
-  final h = (min / 60).round();
+  if (n > ramp.first) {
+    var left = n, days = 0;
+    while (left > 0) {
+      left -= max(1, ramp[min(days, ramp.length - 1)]);
+      days++;
+    }
+    final more = ramp.first < top ? ' دلوقتي، وبتزيد كل يوم لحد ${fmt(top)}' : ' بالكتير';
+    return 'على حوالي ${plural(days, 'يوم', 'يومين', 'أيام', 'يوم')} (${fmt(ramp.first)} رسالة في اليوم$more)';
+  }
+  final mins = bcEtaMin(l, n);
+  if (mins < 60) return 'في حوالي ${plural(mins, 'دقيقة', 'دقيقتين', 'دقايق', 'دقيقة')}';
+  final h = (mins / 60).round();
   return 'في حوالي ${plural(h < 1 ? 1 : h, 'ساعة', 'ساعتين', 'ساعات', 'ساعة')}';
 }
 
-/// minutes for n WhatsApp messages at the batches' pace (Offers.Pace on the server)
-int bcEtaMin(Json l, int n) {
-  final b = l.i('batch', 5) < 1 ? 1 : l.i('batch', 5);
-  final gap = (l.i('gapMin', 10) + l.i('gapMax', 20)) / 2, rest = (l.i('restMin', 180) + l.i('restMax', 300)) / 2;
-  final rests = (n / b).ceil() - 1;
-  return ((n * gap + (rests < 0 ? 0 : rests) * (rest - gap)) / 60).ceil();
-}
+/// minutes for n WhatsApp messages (Offers.Pace on the server)
+int bcEtaMin(Json l, int n) => max(1, ((n - 1) * (l.i('gapMin', 60) + l.i('gapMax', 180)) / 120).ceil());
 
 /// seconds as words: «40 ثانية», «دقيقة», «دقيقتين», «5 دقايق»
 String bcSecs(int s) {
@@ -78,8 +84,7 @@ String bcSecs(int s) {
 }
 
 /// the pace in one line, for the safety notes
-String bcPace(Json l) =>
-    'على دفعات: كل ${fmt(l.i('batch', 5))} رسايل ورا بعض (بين الواحدة والتانية ${fmt(l.i('gapMin', 10))}-${fmt(l.i('gapMax', 20))} ثانية) وبعدين راحة ${bcSecs(l.i('restMin', 180))} لـ ${bcSecs(l.i('restMax', 300))}';
+String bcPace(Json l) => 'رسالة كل ${bcSecs(l.i('gapMin', 60))} لـ ${bcSecs(l.i('gapMax', 180))}';
 
 /// the message as the customer sees it: {الاسم} -> a sample name (or nothing)
 String bcCompose(String text, String name) {

@@ -10076,14 +10076,17 @@
   function bcNums(n) { return bcPlural(n, "رقم واحد", "رقمين", "أرقام", "رقم"); }
   function bcPeople(n) { return bcPlural(n, "شخص واحد", "شخصين", "أشخاص", "شخص"); }   // Telegram: people, not numbers
   function bcWaOk() { return !!(bc && bc.service && bc.whatsapp); }
-  // how long n numbers take: batches of `batch` messages gapMin-gapMax seconds apart, restMin-restMax seconds between batches,
-  // at most `daily` a day, nothing at night
+  // how long n numbers take: one every gapMin-gapMax seconds, at most `daily` a day, which grows day by day for a newly linked number (ramp: the
+  // limits of the coming days, from today), nothing at night
   function bcEta(n) {
-    var L = (bc && bc.limits) || { daily: 250, gapMin: 10, gapMax: 20, batch: 5, restMin: 180, restMax: 300 };
+    var L = (bc && bc.limits) || {}, ramp = L.ramp && L.ramp.length ? L.ramp : [L.daily || 100], top = L.dailyMax || ramp[ramp.length - 1];
     if (!n) return "";
-    if (n > L.daily) return "على حوالي " + bcPlural(Math.ceil(n / L.daily), "يوم", "يومين", "أيام", "يوم") + " (" + fmt(L.daily) + " رسالة في اليوم بالكتير)";
-    var gap = (L.gapMin + L.gapMax) / 2, rest = ((L.restMin || 180) + (L.restMax || 300)) / 2, b = Math.max(1, L.batch || 5);
-    var min = Math.ceil((n * gap + Math.max(0, Math.ceil(n / b) - 1) * (rest - gap)) / 60);
+    if (n > ramp[0]) {
+      var left = n, days = 0;
+      while (left > 0) { left -= ramp[Math.min(days, ramp.length - 1)]; days++; }
+      return "على حوالي " + bcPlural(days, "يوم", "يومين", "أيام", "يوم") + " (" + fmt(ramp[0]) + " رسالة في اليوم" + (ramp[0] < top ? " دلوقتي، وبتزيد كل يوم لحد " + fmt(top) : " بالكتير") + ")";
+    }
+    var min = Math.max(1, Math.ceil((n - 1) * ((L.gapMin || 60) + (L.gapMax || 180)) / 120));
     return min < 60 ? "في حوالي " + bcPlural(min, "دقيقة", "دقيقتين", "دقايق", "دقيقة") : "في حوالي " + bcPlural(Math.round(min / 60) || 1, "ساعة", "ساعتين", "ساعات", "ساعة");
   }
   function bcAudiences() { return [].slice.call(document.querySelectorAll("#bcAud input:checked")).map(function (x) { return x.value; }); }
@@ -10136,9 +10139,11 @@
     $("bcTestBox").hidden = !waOk;   // the test goes to a WhatsApp number
     if (!$("bcTestPhone").value && bc.ownerPhone) $("bcTestPhone").value = localPhone(bc.ownerPhone);
     var L = bc.limits || {};
-    var restM = function (s) { var m = Math.round((s || 0) / 60); return s < 60 ? fmt(s) + " ثانية" : m === 1 ? "دقيقة" : m === 2 ? "دقيقتين" : fmt(m) + " دقايق"; };
-    $("bcSafe").innerHTML = "• الرسايل <b>مش بتتبعت لكله مرة واحدة</b>: بتتبعت على دفعات، كل " + fmt(L.batch || 5) + " رسايل ورا بعض (بين الواحدة والتانية " + fmt(L.gapMin) + " لـ " + fmt(L.gapMax) + " ثانية)، وبعدين راحة " + restM(L.restMin || 180) + " لـ " + restM(L.restMax || 300) + "، وهكذا.<br>" +
-      "• <b>" + fmt(L.daily) + " رسالة في اليوم بالكتير</b>، والباقي بيكمّل لوحده تاني يوم. ومش بنبعت بالليل (من 11 بالليل لـ 9 الصبح).<br>" +
+    var secs = function (s) { var m = Math.round((s || 0) / 60); return s < 60 ? fmt(s) + " ثانية" : m === 1 ? "دقيقة" : m === 2 ? "دقيقتين" : fmt(m) + " دقايق"; };
+    $("bcSafe").innerHTML = "• الرسايل <b>مش بتتبعت لكله مرة واحدة</b>: رسالة كل " + secs(L.gapMin || 60) + " لـ " + secs(L.gapMax || 180) + "، والوقت بيتغيّر كل مرة.<br>" +
+      "• <b>" + fmt(L.daily) + " رسالة في اليوم بالكتير</b>" + (L.dailyMax > L.daily ? " دلوقتي عشان رقمك لسه مربوط جديد، وبتزيد كل يوم لحد " + fmt(L.dailyMax) : "") + "، والباقي بيكمّل لوحده تاني يوم. ومش بنبعت بالليل (من 11 بالليل لـ 9 الصبح).<br>" +
+      "• اللي كلّموك قريب بيوصلهم الأول، والأرقام اللي ضفتها في قايمتك في الآخر.<br>" +
+      "• العرض <b>بيقف لوحده</b> لو ناس كتير بعتت «وقف» أو أرقام كتير ماوصلتهاش، ويوصلك إشعار، وإنت اللي بتقرر يكمّل ولا لأ.<br>" +
       "• كل رسالة في آخرها «ابعت <b>وقف</b>»، واللي يبعتها مايوصلهوش أي عرض تاني منك" + (bc.optouts ? " (لحد دلوقتي " + bcNums(bc.optouts) + ")" : "") + ".<br>" +
       "• ابعت لزباين عارفينك بس. الرسايل لناس ماتعرفكش هي أكتر حاجة بتخلي واتساب يقفل الرقم، لأنهم بيعملوا بلاغ (Report).<br>" +
       "• لما الزبون يرد على العرض، المساعد بيرد عليه وهو عارف العرض، زي أي محادثة." +
