@@ -2,19 +2,13 @@ name: Android app to Google Play
 
 # The Sellybot Android app (mobile-app/app) built, signed with the upload key and put on Google Play's INTERNAL TESTING track
 # (the testers' list in Play Console gets it at once, no review), like the iPhone app goes to TestFlight.
-#   - every push to uat that changes the app (or this pipeline)
+# Only when asked for (2026-12-16, the owner's choice): the repo is private now, so every build's minutes count. No push starts it.
 #   - Actions > "Android app to Google Play" > Run workflow, by hand
 # Production is never touched by a push. "Run workflow" with «production» = a versionCode (or latest) sends that build to
 # production instead: Google reviews it and it goes live by itself (managed publishing is off).
 # How it works, the secrets, the testers: .github/ANDROID-PLAY.md
 # The repo is public: no pull_request trigger (forks never reach the secrets), every action pinned to a commit.
 on:
-  push:
-    branches: [uat]
-    paths:
-      - "mobile-app/app/**"
-      - ".github/workflows/android-play.yml"
-      - ".github/android/**"
   workflow_dispatch:
     inputs:
       production:

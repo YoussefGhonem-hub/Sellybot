@@ -1,13 +1,11 @@
 name: Admin app (iOS)
 
 # The Flutter app in mobile-app/app, built on a Mac without signing: it checks the iOS side still compiles (no secrets needed).
-#   - every push to main that touches the app, and by hand (Actions > "Admin app (iOS)" > Run workflow)
-# TestFlight uploads are ios-testflight.yml's alone (every push to uat that changes the app): one uploader, one line of build
+# Only when asked for (2026-12-16, the owner's choice): the repo is private now, so every build's minutes count. No push starts it.
+#   - Actions > "Admin app (iOS)" > Run workflow, by hand
+# TestFlight uploads are ios-testflight.yml's alone: one uploader, one line of build
 # numbers. See .github/IOS-TESTFLIGHT.md.
 on:
-  push:
-    branches: [main]
-    paths: ["mobile-app/app/**", ".github/workflows/mobile-ios.yml"]
   workflow_dispatch:
 
 # a newer check replaces an older one

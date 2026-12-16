@@ -12,7 +12,7 @@
 
 ## What starts a build
 
-- **A push to `uat`** that changes anything under `mobile-app/app/`, this workflow, or `.github/android/`.
+- **Never a push** (since 2026-12-16): the repo is private, so every build uses up the account's free minutes. Only by hand.
 - **By hand:** GitHub → **Actions** → **Android app to Google Play** → **Run workflow**, with **production** left empty. From a terminal: `gh workflow run android-play.yml --ref uat`.
 
 Only one run goes at a time. A second one waits, and a running upload is never cancelled. There is no pull-request trigger, so forks never reach the secrets. Every action is pinned to a full commit SHA.

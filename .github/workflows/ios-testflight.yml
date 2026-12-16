@@ -1,16 +1,11 @@
 name: iPhone app to TestFlight
 
 # The Sellybot iPhone app (mobile-app/app) signed and sent to TestFlight, then put in the internal group "Team".
-#   - every push to uat that changes the app (or this file)
+# Only when asked for (2026-12-16, the owner's choice): the repo is private now, so every build's minutes count. No push starts it.
 #   - Actions > "iPhone app to TestFlight" > Run workflow, by hand
 # How it works, the secrets, build numbers, renewing the certificate: .github/IOS-TESTFLIGHT.md
 # The repo is public: no pull_request trigger (forks never reach the secrets), every action pinned to a commit.
 on:
-  push:
-    branches: [uat]
-    paths:
-      - "mobile-app/app/**"
-      - ".github/workflows/ios-testflight.yml"
   workflow_dispatch:
 
 # one at a time, and a running upload is never cancelled halfway

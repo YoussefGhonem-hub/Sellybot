@@ -107,8 +107,8 @@
 
 ## نسخة iPhone (TestFlight)
 iOS مابيتبنيش على Windows، فبيتبني على Mac في GitHub Actions. فيه workflow-ين:
-- **«iPhone app to TestFlight»** (`.github/workflows/ios-testflight.yml`): مع كل push على `uat` بيغيّر التطبيق، بيتبني ويتوقّع ويترفع على TestFlight، ويتحط في جروب «Team» لوحده. ودي الطريقة الوحيدة للرفع. التفاصيل، والـ secrets، وأرقام الـ build، وتجديد الشهادة: [.github/IOS-TESTFLIGHT.md](../.github/IOS-TESTFLIGHT.md).
-- **«Admin app (iOS)»** (`.github/workflows/mobile-ios.yml`): مع كل push للتطبيق على `main`، بيتبني من غير توقيع، علشان يتأكد إن جزء iOS سليم. مابيرفعش حاجة.
+- **«iPhone app to TestFlight»** (`.github/workflows/ios-testflight.yml`): لما تشغّله بإيدك بس (من 2026-12-16)، بيتبني ويتوقّع ويترفع على TestFlight، ويتحط في جروب «Team» لوحده. ودي الطريقة الوحيدة للرفع. التفاصيل، والـ secrets، وأرقام الـ build، وتجديد الشهادة: [.github/IOS-TESTFLIGHT.md](../.github/IOS-TESTFLIGHT.md).
+- **«Admin app (iOS)»** (`.github/workflows/mobile-ios.yml`): لما تشغّله بإيدك بس، بيتبني من غير توقيع، علشان يتأكد إن جزء iOS سليم. مابيرفعش حاجة.
 - **رقم النسخة:** `version:` في `pubspec.yaml` (زي 1.0.1). رقم الـ build بيحطه الـ workflow لوحده.
 
 ## الحد الأدنى للنسخة

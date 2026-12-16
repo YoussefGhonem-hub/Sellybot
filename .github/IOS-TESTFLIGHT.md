@@ -10,7 +10,7 @@
 
 ## What starts a build
 
-- **A push to `uat`** that changes anything under `mobile-app/app/`, or the workflow file itself. A push that only changes the website builds nothing; that's the `paths` filter. Deploy UAT still publishes the website as before.
+- **Never a push** (since 2026-12-16): the repo is private, so every build uses up the account's free minutes. Only by hand.
 - **By hand:** GitHub → **Actions** → **iPhone app to TestFlight** → **Run workflow** → choose the branch → **Run workflow**. From a terminal: `gh workflow run ios-testflight.yml --ref uat`.
 
 Only one build runs at a time. A second one waits; a running upload is never cancelled.
