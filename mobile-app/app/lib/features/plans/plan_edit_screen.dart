@@ -212,7 +212,9 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
     // a plan that includes WhatsApp also pays for the store's number (typed in «💰 المكسب والتكلفة»)
     final waNum = waIn ? (plans.isNotEmpty ? plans.first.n('waNumberEgp') : 0.0) : 0.0;
     final unitsV = usdV * 10000000, profit = fin - (usdV * rate + waNum);
-    String msgs(String k) => units.n(k) > 0 ? '~${fmt(unitsV / units.n(k))}' : '~—';
+    // small data is written in whole thousands, as on the plan cards (Billing.Round)
+    num shown(String k, num n) => k == 'small' && n >= 1000 ? (n / 1000).floor() * 1000 : n;
+    String msgs(String k) => units.n(k) > 0 ? '~${fmt(shown(k, unitsV / units.n(k)))}' : '~—';
     return CalcBox([
       CalcRow('السعر للعميل${fin != price ? ' بعد الخصم' : ''}',
           valueWidget: Text.rich(

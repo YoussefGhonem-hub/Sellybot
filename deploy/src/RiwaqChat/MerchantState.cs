@@ -139,7 +139,7 @@ namespace RiwaqChat
             if (!Billing.OnTrial(s) && Billing.Running(s))
             {
                 // the plan's month in numbers, so سيلّي never guesses where a number comes from
-                DateTime? since; var pu = Db.PlanUsage(c, s.Id, out since); int lim = Billing.PlanMsgLimit(c, s);
+                DateTime? since; var pu = Db.PlanUsage(c, s.Id, out since); int lim = Billing.ShownLimit(c, s, Billing.DataChars(c, s.Id), pu.Messages);
                 sb.Append("  - 📊 ردود المساعد على الباقة الشهر ده: ").Append(pu.Messages).Append(lim > 0 ? " من " + lim + " رسالة (فاضله " + Math.Max(0, lim - pu.Messages) + ")" : " رسالة")
                   .Append(since.HasValue ? "، محسوبة من تفعيل الباقة " + ShopRent.When(since.Value) + "؛ رسايل التجربة المجانية قبلها مش محسوبة عليها" : "").Append(".\n");
             }

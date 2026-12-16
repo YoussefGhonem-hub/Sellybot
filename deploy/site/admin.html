@@ -4462,7 +4462,7 @@
         '<div class="r"><span>أقصى تكلفة Claude عليك (الدولار ' + fmt(state.usdRate, 2) + ')</span><b>' + money(usd * state.usdRate) + '</b></div>' +
         (waIn ? '<div class="r"><span>رقم الواتساب في الشهر' + (waNum ? '' : ' (اكتبه في «💰 المكسب والتكلفة»)') + '</span><b>' + money(waNum) + '</b></div>' : '') +
         '<div class="r big"><span>أقل ربح لو العميل استهلك الرصيد كله</span><b class="' + (profit >= 0 ? "up" : "down") + '">' + money(profit) + ' (' + (final > 0 ? Math.round(profit * 100 / final) : 0) + '%)</b></div>';
-      unitsP.then(function (U) { var el = m.querySelector("#plMsgs"); if (el) el.textContent = "~" + fmt(units / U.small) + " / ~" + fmt(units / U.medium) + " / ~" + fmt(units / U.large); });
+      unitsP.then(function (U) { var el = m.querySelector("#plMsgs"); if (el) el.textContent = "~" + fmt(units / U.small >= 1000 ? Math.floor(units / U.small / 1000) * 1000 : units / U.small) + " / ~" + fmt(units / U.medium) + " / ~" + fmt(units / U.large); });
     }
     ["#plPrice", "#plUsd", "#plDVal"].forEach(function (s) { m.querySelector(s).oninput = calc; });
     ["#plWa", "#plNoDisc"].forEach(function (s) { m.querySelector(s).onchange = calc; });

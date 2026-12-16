@@ -6822,7 +6822,7 @@
     return s < 60 ? "دلوقتي" : s < 3600 ? "من " + fmt(Math.floor(s / 60)) + " دقيقة" : s < 86400 ? "من " + fmt(Math.floor(s / 3600)) + " ساعة" : "من " + fmt(Math.floor(s / 86400)) + " يوم";
   }
   // a plan's replies for THIS store = its card's number for the store's data size, the same count the server keeps (Billing.MsgLimit).
-  // (2026-12-13, the user saw «≈ 6,864» on «الاحترافية» for 13,513: the card still divided by the store's measured cost per reply, which 2cb6675 dropped)
+  // (2026-12-13, the user saw «≈ 6,864» on «الاحترافية» for 13,000: the card still divided by the store's measured cost per reply, which 2cb6675 dropped)
   function dataSize() { var ch = me.knowledge.chars; return ch <= 40000 ? "small" : ch <= 150000 ? "medium" : "large"; }
   function planMsgs(x) { return x.messages[dataSize()] || 0; }
   var plansData = null, mineReady = false;
