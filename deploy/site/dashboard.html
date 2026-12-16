@@ -66,6 +66,10 @@
   .links button.on:after{content:"";position:absolute;inset:auto 10px 0 10px;height:3px;border-radius:3px 3px 0 0;background:var(--brand)}
   .theme-btn{flex:none;margin-inline-start:auto;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;overflow:hidden;transition:border-color .2s,transform .2s}
   .theme-btn:hover{border-color:var(--brand);transform:rotate(-12deg)}
+  /* «الأسعار» on the sign-in page only, on a phone too (the user, 2026-12-16): showAuth shows it, showApp hides it */
+  .nav-price{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;font-weight:700;text-decoration:none;white-space:nowrap;transition:border-color .2s,color .2s}
+  .nav-price[hidden]{display:none}
+  .nav-price:hover,.nav-price:focus-visible{border-color:var(--brand);color:var(--brand)}
   /* dropdowns in the navbar (الشات · المزيد): the menu hangs from the header (.nav), so the tabs' scroll box doesn't cut it off; JS lines it up under its button */
   .dd{display:flex;height:100%;flex:none}
   .links .dd-btn{display:flex;align-items:center;gap:4px}
@@ -2899,6 +2903,7 @@
       <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
       <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
     </button>
+    <a class="nav-price" id="navPrice" href="pricing.html" hidden>الأسعار</a><!-- the sign-in page only -->
     <!-- 🧭 «ابدأ هنا»: three steps to start (the data, the channels, «متجري»), our services guide and every page (gdOpen) -->
     <button class="guide-btn" id="gdBtn" type="button" aria-haspopup="dialog" aria-controls="gdBox" title="ابدأ هنا: دليل سريع" hidden><span class="gd-ic" aria-hidden="true">🧭</span><span class="gd-t">ابدأ هنا</span></button>
     <!-- 🔔 the store's notifications: the same as the phone app's (StoreEvents, api/app.ashx?action=feed) -->
@@ -6221,7 +6226,7 @@
   function showLiveChat(on) { var h = document.getElementById("store-chat-sellybot"); if (h) h.style.display = on ? "" : "none"; }
   $("logoutBtn").onclick = logout;
 
-  function showAuth() { $("authView").hidden = false; $("appView").hidden = true; $("navLinks").hidden = true; $("menuBtn").hidden = true; $("acct").hidden = true; signedOutUI(); sideNav(false); heroStart(); mountHelpChat(); }
+  function showAuth() { $("authView").hidden = false; $("navPrice").hidden = false; $("appView").hidden = true; $("navLinks").hidden = true; $("menuBtn").hidden = true; $("acct").hidden = true; signedOutUI(); sideNav(false); heroStart(); mountHelpChat(); }
   // Signed out (the button, or a 401: the 14-day sign-in ran out, a new password): what belongs to the account goes with it, not
   // only «حسابي». The 🔔 stops asking and hides with its count, «ابدأ هنا» hides, and a window of the account still open closes.
   // The next sign-in (maybe another store) brings them back from showApp (ntStart, gdStart).
@@ -6418,7 +6423,7 @@
     // a «متجري» link (#shop/info, the reels' buttons) on a closed account whose «متجري» is still open: render() → applyLock() draws the
     // lock with go(current) first, which rewrites the address, so it's read before (the other closed pages keep going where the lock sends them)
     var hash0 = location.hash, hashNow = function () { return me && me.lock && me.lock.shop && (hash0 === "#shop" || hash0 === "#ads" || hash0.indexOf("#shop/") === 0) ? hash0 : location.hash; };
-    $("authView").hidden = true; $("appView").hidden = false; $("navLinks").hidden = false; $("menuBtn").hidden = false; $("acct").hidden = false; heroStop();
+    $("authView").hidden = true; $("navPrice").hidden = true; $("appView").hidden = false; $("navLinks").hidden = false; $("menuBtn").hidden = false; $("acct").hidden = false; heroStop();
     $("adminTabBtn").hidden = !me.isAdmin;
     // Messenger + Instagram: hidden until it opens to everyone (MetaApp.Visible), and when the plan has neither (applyPlanView)
     render(); loadItems(); mountHelpChat(); adsTick();
