@@ -648,7 +648,7 @@
       '<div class="per-save">🔁 عرض لمرة واحدة لكل تاجر، وبعده تكمّل على أي باقة' + (p.noAppGift ? '، ومن غير كود هدية الأبلكيشن' : '') + '</div>' + waLine(p) +
       // its messages are one balance for the whole period (p.pool; the user, 2026-12-16), with every data size (no size buttons on this card)
       (p.pool && p.messages ? '<div class="per-save">💬 <b>لحد ' + fmt(p.messages.small) + ' رسالة رصيد واحد ' + (p.durationDays === 60 ? 'لشهرين' : 'لـ ' + SBOffer.dur(p)) + '</b>، استخدمهم براحتك (داتا متوسطة: ' + fmt(p.messages.medium) + ' · كبيرة: ' + fmt(p.messages.large) + ')</div>' : '') + '</div>' +
-      '<div class="sbo-w2"><ul>' + p.features.map(function (f) { return sbFeatItem(f, esc); }).join("") + '</ul>' +
+      '<div class="sbo-w2"><ul>' + p.features.filter(function (f) { return !/^\s*🎁/.test(f); }).map(function (f) { return sbFeatItem(f, esc); }).join("") + '</ul>' + SBOffer.giftBox(p) +
       '<a class="btn" href="dashboard.html?signup=1">خد العرض دلوقتي</a></div></div>';
   }
   function render() {

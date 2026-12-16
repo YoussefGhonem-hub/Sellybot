@@ -5,6 +5,8 @@
    - SBOffer.first(plans)          → the same list with the offer plan first (and any other order untouched)
    - SBOffer.rib(p)                → the ribbon on top of the offer's card (give the card the class sbo-hot)
    - SBOffer.strip(el, p, href)    → fills the announcement strip at the top of a page (el = an empty <a>)
+   - SBOffer.giftBox(p)            → the plan's 🎁 line («متجري» free for the first month) as a box of its own: the ads promise it (the ads person, 2026-12-16)
+   - SBOffer.note(el, p)           → the offer over a sign-up form: words only, no link, nothing that takes the visitor away from the form
    - SBOffer.popup(p, o)           → the popup: o.href (a link) or o.onGo (a function), o.key (storage key), o.delay (ms), o.every (hours), o.when() → false = not now
    Drawn with the page's own fonts; its colours are its own (a dark card), so it reads the same in light and dark. No browser dialogs.
    The popup opens at most once per o.every hours on this browser, never over another dialog, never twice on one page. */
@@ -24,6 +26,7 @@
     x: '<path d="M6 6l12 12M18 6 6 18"/>',
     arrow: '<path d="M19 12H5m6-6-6 6 6 6"/>',
     tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>',
+    gift: '<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13"/><path d="M12 7S10.5 3 8 3a2 2 0 0 0 0 4h4zm0 0s1.5-4 4-4a2 2 0 0 1 0 4h-4z"/>',
     repeat: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>'
   };
   function ic(n, c) { return '<svg class="sbo-i' + (c ? " " + c : "") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[n] + "</svg>"; }
@@ -36,6 +39,21 @@
     var out = [];
     (p.features || []).forEach(function (f) { var t = String(f || "").trim(); if (t && !/^🎁/.test(t) && out.length < n) out.push(t); });
     return out;
+  }
+
+  function gift(p) {
+    for (var i = 0, f = (p && p.features) || []; i < f.length; i++) { var t = String(f[i] || "").trim(); if (/^🎁/.test(t)) return t.replace(/^🎁\s*/, ""); }
+    return "";
+  }
+  function giftBox(p) {
+    var t = gift(p); if (!t) return "";
+    return '<div class="sbo-gift">' + ic("gift") + "<span><b>هدية مع العرض: " + esc(t) + "</b>" + (t.indexOf("«متجري»") >= 0 ? "<small>متجر أونلاين باسمك، تبيع منه وتستقبل الأوردرات</small>" : "") + "</span></div>";
+  }
+  function note(el, p) {
+    if (!el) return; el.hidden = !p; if (!p) return;
+    var t = gift(p); el.className = "sbo-note";
+    el.innerHTML = ic("bolt") + "<span><b>" + esc(p.name) + ": " + esc(dur(p)) + " بـ " + fmt(price(p)) + " ج.م" + (p.priceEgp > price(p) ? " بدل <s>" + fmt(p.priceEgp) + "</s>" : "") + "</b>" +
+      "<small>" + (t ? "ومعاه " + esc(t) + ". " : "") + "اعمل حسابك وبعدها اختار العرض.</small></span>";
   }
 
   function pick(plans, used) {
@@ -67,6 +85,15 @@
     ".sbo-save{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0;padding:6px 12px;border-radius:12px;font-weight:800;font-size:13.5px;color:#a8330c;background:#fff0e4;border:1px dashed #ff9a5c}" +
     "@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .sbo-save{color:#ffc79e;background:rgba(255,122,61,.14);border-color:rgba(255,154,92,.5)}}" +
     ":root[data-theme=dark] .sbo-save{color:#ffc79e;background:rgba(255,122,61,.14);border-color:rgba(255,154,92,.5)}" +
+    ".sbo-gift,.sbo-note{display:flex;align-items:flex-start;gap:10px;text-align:right;direction:rtl;line-height:1.5}" +
+    ".sbo-gift b,.sbo-note b{display:block;font-weight:800}.sbo-gift small,.sbo-note small{display:block;font-size:12.5px;font-weight:500;opacity:.9}" +
+    ".sbo-gift{margin:0 0 16px;padding:10px 12px;border-radius:14px;font-size:14.5px;color:#14642f;background:#e9f8ee;border:1px solid #a9dfba}" +
+    ".sbo-gift .sbo-i,.sbo-note .sbo-i{width:22px;height:22px;margin-top:1px}" +
+    ".sbo-note{margin:0 0 16px;padding:11px 14px;border-radius:14px;font-size:15px;color:#a8330c;background:#fff0e4;border:1px solid #ffbf94}" +
+    ".sbo-note[hidden]{display:none}.sbo-note.wait{min-height:66px;box-sizing:border-box}.sbo-note s{opacity:.7;font-weight:600}" +
+    "@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .sbo-gift{color:#9fe3b5;background:rgba(46,157,91,.16);border-color:rgba(76,194,126,.4)}:root:not([data-theme=light]) .sbo-note{color:#ffc79e;background:rgba(255,122,61,.14);border-color:rgba(255,154,92,.5)}}" +
+    ":root[data-theme=dark] .sbo-gift,.sbo-card .sbo-gift{color:#9fe3b5;background:rgba(46,157,91,.16);border-color:rgba(76,194,126,.4)}:root[data-theme=dark] .sbo-note{color:#ffc79e;background:rgba(255,122,61,.14);border-color:rgba(255,154,92,.5)}" +
+    ".sbo-card .sbo-gift{color:#fff!important;background:rgba(255,255,255,.12)!important;border-color:rgba(255,210,150,.6)!important}" +
     ".sbo-wide{grid-column:1/-1;display:grid!important;grid-template-columns:1fr;gap:16px 34px;margin-top:14px;padding-top:34px}" +
     ".sbo-wide{align-content:start}" +
     ".sbo-wide .price{margin:10px 0 0}.sbo-wide ul{margin:0 0 16px}.sbo-wide .btn{margin-top:0}" +
@@ -151,7 +178,7 @@
       '<div class="sbo-pr"><b>' + fmt(price(p)) + "</b><small>ج.م لـ" + esc(dur(p)) + "</small>" + (p.priceEgp > price(p) ? "<s>" + fmt(p.priceEgp) + "</s>" : "") + "</div>" +
       (s > 0 ? '<div class="sbo-sv">وفّرت ' + fmt(s) + " ج.م</div>" : "") +
       (L.length ? '<ul class="sbo-ul">' + L.map(function (t) { return "<li>" + ic("check") + "<span>" + esc(t) + "</span></li>"; }).join("") + "</ul>" : "") +
-      go + (o.label ? esc(o.label) : "خد العرض دلوقتي") + " " + ic("arrow") + (o.href ? "</a>" : "</button>") +
+      giftBox(p) + go + (o.label ? esc(o.label) : "خد العرض دلوقتي") + " " + ic("arrow") + (o.href ? "</a>" : "</button>") +
       '<button type="button" class="sbo-no" data-x>مش دلوقتي</button>' +
       (p.noAppGift ? '<p class="sbo-fine">كود هدية الأبلكيشن مش بيتطبق على العرض ده.</p>' : "") +
       "</div>";
@@ -189,5 +216,5 @@
     return true;
   }
 
-  window.SBOffer = { pick: pick, first: first, rib: rib, strip: strip, popup: popup, price: price, save: save, dur: dur };
+  window.SBOffer = { pick: pick, first: first, rib: rib, gift: gift, giftBox: giftBox, note: note, strip: strip, popup: popup, price: price, save: save, dur: dur };
 })();

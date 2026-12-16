@@ -2956,6 +2956,7 @@
     </div>
 
     <div class="auth-card" id="authCard">
+      <div id="sOffer" class="sbo-note wait" hidden></div><!-- «عرض الشهرين» over the sign-up form (offer.js note; the ads person, 2026-12-16) -->
       <div class="ac-mark" aria-hidden="true">
         <svg viewBox="12 2 60 72">
           <path d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15" fill="none" stroke="#E8774A" stroke-width="9" stroke-linecap="round"/>
@@ -3019,17 +3020,11 @@
       </form>
 
       <form id="signupForm" hidden>
-        <label for="sName">اسم المتجر</label>
+        <label for="sName">اسم المتجر أو النشاط</label>
         <div class="field">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5 4.5 4h15L21 9.5"/><path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/></svg>
-          <input type="text" id="sName" required maxlength="100" placeholder="مثلًا: رِواق">
+          <input type="text" id="sName" required maxlength="100" autocomplete="organization" placeholder="مثلًا: رِواق">
         </div>
-        <div hidden><label for="sSlug">معرّف المتجر (بيظهر في لينك الشات)</label>
-        <div class="field">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>
-          <input type="text" id="sSlug" class="ltr" maxlength="30" placeholder="my-store">
-        </div>
-        <div class="hint">حروف إنجليزي صغيرة وأرقام وشرطة (-) بس. لينكك: <span class="ltr" id="slugPreview">…/?store=my-store</span></div></div>
         <label for="sEmail">الإيميل</label>
         <div class="field">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
@@ -6029,7 +6024,7 @@
       document.querySelectorAll("[data-auth]").forEach(function (x) { x.classList.toggle("on", x === b); });
       $("authSeg").classList.toggle("sign", mode === "signup");
       $("loginForm").hidden = mode !== "login"; $("signupForm").hidden = mode !== "signup";
-      if (mode === "signup") sWaNumber();
+      $("sOffer").hidden = mode !== "signup" || sOffer === null; if (mode === "signup") sWaNumber();
       if (mode === "signup") sbHit("form", sbHitAd() ? "ad" : "other");   // «🎯 من الإعلان للاشتراك»: the form opened
       $("authTitle").textContent = AUTH_TEXT[mode][0]; $("authSub").textContent = AUTH_TEXT[mode][1];
       var first = (mode === "login" ? $("lEmail") : $("sName")); if (matchMedia("(hover:hover)").matches) first.focus();
@@ -6043,8 +6038,6 @@
     };
   });
   function shake() { var c = $("authCard"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); }
-  $("sSlug").addEventListener("input", function () { this.value = this.value.toLowerCase().replace(/[^a-z0-9-]/g, ""); $("slugPreview").textContent = BASE + "?store=" + (this.value || "my-store"); });
-  $("slugPreview").textContent = BASE + "?store=my-store";
   $("loginForm").onsubmit = async function (e) {
     e.preventDefault(); setMsg("lMsg", ""); $("lBtn").classList.add("loading");
     try {
@@ -6072,17 +6065,18 @@
   }
   // the number comes from the admin's settings like the home page's links (the one in the page is the fallback)
   $("sWa").addEventListener("click", function () { if (window.sbTrack) window.sbTrack("Contact", { content_name: "whatsapp" }); });
-  var sWaAsked = false;
+  var sWaAsked = false, sOffer;   // sOffer: undefined = not asked yet (its place is kept), null = no offer now
   function sWaNumber() {
     if (sWaAsked) return; sWaAsked = true;
-    fetch("api/plans.ashx").then(function (r) { return r.json(); }).then(function (d) { if (d && d.wa && /^\d{10,15}$/.test(d.wa)) $("sWa").href = $("sWa").href.replace(/wa\.me\/\d+/, "wa.me/" + d.wa); }).catch(function () { });
+    fetch("api/plans.ashx").then(function (r) { return r.json(); }).then(function (d) { if (d && d.wa && /^\d{10,15}$/.test(d.wa)) $("sWa").href = $("sWa").href.replace(/wa\.me\/\d+/, "wa.me/" + d.wa); return d; }).catch(function () { })
+      .then(function (d) { sOffer = (window.SBOffer && d && SBOffer.pick(d.plans)) || null; var hide = $("signupForm").hidden; if (window.SBOffer) SBOffer.note($("sOffer"), sOffer); if (hide || !sOffer) $("sOffer").hidden = true; });
   }
   $("signupForm").onsubmit = async function (e) {
     e.preventDefault(); setMsg("sMsg", ""); $("sTaken").hidden = true; $("sBtn").classList.add("loading");
     try {
       if (!signupPhone($("sPhone").value)) { sbHit("err", "bad_phone"); setMsg("sMsg", "اكتب رقمك على الواتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر)."); $("sPhone").focus(); shake(); return; }
       if ($("sPass").value.length < 8) { sbHit("err", "weak_password"); setMsg("sMsg", "الباسورد لازم يكون 8 حروف على الأقل."); $("sPass").focus(); shake(); return; }
-      me = await api("api/auth.ashx?action=signup", { method: "POST", json: { name: $("sName").value, slug: $("sSlug").value, email: $("sEmail").value, phone: $("sPhone").value, password: $("sPass").value } });
+      me = await api("api/auth.ashx?action=signup", { method: "POST", json: { name: $("sName").value, slug: "", email: $("sEmail").value, phone: $("sPhone").value, password: $("sPass").value } });
       if (window.sbTrack) window.sbTrack("CompleteRegistration", {}, { eid: me && me.ads && me.ads.eid, xid: me && me.ads && me.ads.xid, em: $("sEmail").value });   // Sellybot's ads (pixel.js, SellyAds.cs): a new account
       showApp(true); toast("تم إنشاء متجرك 🎉 اختار باقتك عشان تبدأ");   // a web account starts with no plan and no trial: «باقتي» comes next (applyLock)
     } catch (err) { sbHit("err", err.code || (err.status ? "server" : "network")); setMsg("sMsg", err.message); taken(err.code); shake(); }
@@ -7122,8 +7116,9 @@
           (mine1 ? '<s>' + fmt(mine1.regular) + '</s>' : d ? '<s>' + fmt(p.priceEgp) + '</s>' : '') + '</div>';
       var badge = cur ? '<span class="pl-badge">✓ باقتك</span>' : waiting ? '<span class="pl-badge wait">جاية يوم ' + dateAr(next.startsAt) + '</span>'
         : (p.isFeatured || d) ? '<div class="pl-badges">' + (p.isFeatured ? '<span class="pl-badge star">⭐ الأكثر طلبًا</span>' : '') + (d ? '<span class="pl-badge hot">🔥 ' + esc(label) + '</span>' : '') + '</div>' : '';   // both: a discount used to hide «الأكثر طلبًا» (the CRO review)
-      var F = p.features, SHOW = 5;
+      var SHOW = 5;
       var hot = p.once && !cur && !gone && window.SBOffer;   // the offer nobody took yet: a ring and a ribbon
+      var F = hot ? p.features.filter(function (f) { return !/^\s*🎁/.test(f); }) : p.features;   // its «متجري» gift gets a box of its own, not under «+ مميزات تانية»
       return '<div class="card pl' + (cur ? " cur" : "") + (p.isFeatured ? " feat" : "") + (hot ? " sbo-hot" : "") + '" style="animation-delay:' + (i * 0.07) + 's">' + (hot ? SBOffer.rib(p) : "") + badge +
         '<h3 class="pl-name">' + esc(p.name) + '</h3>' + (p.description ? '<p class="pl-desc">' + esc(p.description) + '</p>' : '') + price +
         (mine1 && !q ? '<div class="old-note">🔒 سعرك القديم: فاضلك ' + monthsAr(mine1.left) + ' بـ ' + fmt(mine1.price) + ' ج.م، وبعدها ' + fmt(mine1.regular) + ' ج.م</div>'
@@ -7135,7 +7130,7 @@
           (p.includesWa ? row("📱", "#16a34a", "الواتساب", "جوه الباقة") : waP ? row("📱", "#16a34a", "الواتساب", "+" + fmt(waP) + " ج.م", "في الشهر، لوحده") : '') +
         '</div>' +
         '<ul class="pl-feats">' + F.map(function (f, j) { return '<li' + (j >= SHOW ? ' class="more"' : '') + '><span class="ck" aria-hidden="true">✓</span><span>' + esc(f) + '</span></li>'; }).join("") + '</ul>' +
-        (F.length > SHOW ? '<button type="button" class="pl-all" data-all>+ ' + fmt(F.length - SHOW) + ' مميزات تانية</button>' : '') +
+        (F.length > SHOW ? '<button type="button" class="pl-all" data-all>+ ' + fmt(F.length - SHOW) + ' مميزات تانية</button>' : '') + (hot ? SBOffer.giftBox(p) : '') +
         (gone ? '<div class="chg-note">العرض ده بيتاخد مرة واحدة ومابيتجددش</div>'
           : '<button type="button" class="btn pl-go' + (cur || waiting ? " ghost" : "") + '" data-req="' + p.id + '">' + btn + '</button>') +
         (note ? '<div class="chg-note">' + note + '</div>' : '') + '</div>';

@@ -171,7 +171,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
             return false;
         }
 
-        static string What(int step) { return step == 1 ? "الإيميل" : step == 2 ? "اسم المتجر" : step == 3 ? "المعرّف" : step == AskPhone ? "رقم الواتساب" : "الباسورد"; }
+        static string What(int step) { return step == 1 ? "الإيميل" : step == 2 ? "اسم المتجر أو النشاط" : step == 3 ? "المعرّف" : step == AskPhone ? "رقم الواتساب" : "الباسورد"; }
 
         // the open sign-up stays open while he talks (it ends by itself after 30 minutes of silence)
         static void Touch(SqlConnection c, int id) { using (var cmd = Db.Cmd(c, "UPDATE dbo.WaSignups SET At=SYSUTCDATETIME() WHERE Id=@i", "@i", id)) cmd.ExecuteNonQuery(); }
@@ -240,13 +240,13 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
                 else
                 {
                     if (!Step(c, o, 2, "Email", email, null)) return true;
-                    say = "تمام ✅\n\n" + Of(2, chatKey) + " اسم متجرك إيه؟ (بالعربي أو الإنجليزي، زي ما الزباين يعرفوه)";
+                    say = "تمام ✅\n\n" + Of(2, chatKey) + " اسم متجرك أو نشاطك إيه؟ (بالعربي أو الإنجليزي، زي ما الزباين يعرفوه)";
                 }
             }
             else if (o.Step == 2)
             {
                 string name = Regex.Replace(text, @"\s+", " ");
-                if (name.Length < 2 || name.Length > 100) say = "اكتب اسم المتجر (من 2 لـ 100 حرف):";
+                if (name.Length < 2 || name.Length > 100) say = "اكتب اسم المتجر أو النشاط (من 2 لـ 100 حرف):";
                 else
                 {
                     // the store id is made here from the name (no question since 2026-12-05), then the number if WhatsApp hides it, or the password

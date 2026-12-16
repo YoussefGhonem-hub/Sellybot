@@ -259,7 +259,7 @@ namespace RiwaqChat
                         if (slug.Length == 0) slug = FreeSlug(c, name);
                         // Sign-up never makes an admin (no admin code any more); the platform is run from the super admin console.
                         const bool admin = false;
-                        if (string.IsNullOrWhiteSpace(name) || name.Length < 2) { Web.Error(res, 400, "bad_name", "اكتب اسم المتجر."); return; }
+                        if (string.IsNullOrWhiteSpace(name) || name.Length < 2) { Web.Error(res, 400, "bad_name", "اكتب اسم المتجر أو النشاط."); return; }
                         if (!Web.SlugRx.IsMatch(slug)) { Web.Error(res, 400, "bad_slug", "معرّف المتجر لازم يكون حروف إنجليزي صغيرة وأرقام وشرطة (-)، من 3 لـ 30 حرف."); return; }
                         if (Web.Reserved(slug)) { Web.Error(res, 400, "reserved_slug", "المعرّف ده محجوز، اختار غيره."); return; }
                         if (!Web.ValidEmail(email)) { Web.Error(res, 400, "bad_email", "الإيميل مش صحيح."); return; }

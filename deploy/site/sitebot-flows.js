@@ -97,7 +97,7 @@
     var f = { name: "", email: "", phone: "", password: "", sent: false }, step = "name";
     while (!stop()) {
       if (step === "name") {
-        f.name = (await h.ask({ placeholder: "مثلًا: متجر النور", max: 100, check: function (v) { return v.trim().length < 2 ? "اكتب اسم المتجر (حرفين على الأقل) 🙏" : null; } })).trim();
+        f.name = (await h.ask({ placeholder: "مثلًا: متجر النور", max: 100, check: function (v) { return v.trim().length < 2 ? "اكتب اسم المتجر أو النشاط (حرفين على الأقل) 🙏" : null; } })).trim();
         await h.say("حلو 👌 **إيميلك** إيه؟ هتسجّل بيه الدخول بعد كده.");
         step = "email"; continue;
       }

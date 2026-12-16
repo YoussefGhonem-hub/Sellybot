@@ -136,6 +136,8 @@ class OfferWindow extends StatelessWidget {
     final price = p['finalPrice'] != null ? p.n('finalPrice') : p.n('priceEgp'), old = p.n('priceEgp'), save = old > price ? old - price : 0;
     final dur = planDur(p.i('durationDays'));
     final lines = [for (final f in p.ss('features')) if (f.trim().isNotEmpty && !f.trim().startsWith('🎁')) f.trim()].take(3).toList();
+    // «متجري» free for the first month: the ads promise it, so the window says it like the web's (offer.js giftBox, 2026-12-16)
+    final gift = [for (final f in p.ss('features')) if (f.trim().startsWith('🎁')) f.trim().replaceFirst('🎁', '').trim()].firstOrNull ?? '';
     return Directionality(
       textDirection: TextDirection.rtl,
       child: SafeArea(
@@ -232,6 +234,17 @@ class OfferWindow extends StatelessWidget {
                             ),
                             const SizedBox(width: 10),
                             Expanded(child: Text(t, style: const TextStyle(color: Color(0xFFFFF0E3), fontSize: 14.5, height: 1.5))),
+                          ]),
+                        ),
+                      if (gift.isNotEmpty)
+                        Container(
+                          margin: const EdgeInsets.only(top: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x99FFD296))),
+                          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            const Icon(Icons.card_giftcard_rounded, size: 22, color: Color(0xFFFFC27A)),
+                            const SizedBox(width: 10),
+                            Expanded(child: Text('هدية مع العرض: $gift', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14.5, height: 1.5))),
                           ]),
                         ),
                       const SizedBox(height: 14),

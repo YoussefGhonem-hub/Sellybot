@@ -50,7 +50,7 @@ class _SignupScreenState extends State<SignupScreen> {
       msg = null;
       phoneTaken = false;
     });
-    if (name.text.trim().length < 2) return setState(() => msg = 'اكتب اسم المتجر.');
+    if (name.text.trim().length < 2) return setState(() => msg = 'اكتب اسم المتجر أو النشاط.');
     if (_phone(phone.text) == null) return setState(() => msg = 'اكتب رقمك على الواتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر).');
     if (pass.text.length < 8) return setState(() => msg = 'الباسورد لازم يكون 8 حروف على الأقل.');
     FocusScope.of(context).unfocus();
@@ -85,7 +85,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   Text('اعمل حساب لمتجرك في أقل من دقيقة', textAlign: TextAlign.center, style: TextStyle(color: s.muted)),
                   if (widget.ref.isNotEmpty) ...[const SizedBox(height: 12), Note('جاي من دعوة تاجر 🎁 الحساب هيتسجّل من دعوته.', color: s.ok, icon: '🤝')],
                   const SizedBox(height: 20),
-                  Field(name, 'اسم المتجر', hint: 'مثلًا: رِواق'),
+                  Field(name, 'اسم المتجر أو النشاط', hint: 'مثلًا: رِواق'),
                   const SizedBox(height: 12),
                   TextField(
                     controller: email,

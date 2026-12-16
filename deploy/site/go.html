@@ -157,7 +157,7 @@ footer a{color:var(--muted);margin:0 6px}
 .sheet{position:fixed;top:0;left:0;right:0;bottom:0;z-index:60;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:rgba(18,13,10,.55);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .sh{position:relative;width:100%;max-width:460px;margin-top:auto;background:var(--card);border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.2);animation:up .35s cubic-bezier(.2,.9,.3,1)}
 @keyframes up{from{transform:translateY(50px);opacity:0}}
-.sh h2{margin:0 0 4px;padding-inline-end:40px;font-size:21px;text-align:start}
+.sh .sbo-note{margin:0 0 12px 44px}.sh .sbo-note.wait{min-height:88px}.sh h2{margin:0 0 4px;padding-inline-end:40px;font-size:21px;text-align:start}
 .sh .sub{margin:0 0 6px;color:var(--muted);font-size:13.5px;line-height:1.6}
 .x{position:absolute;top:12px;left:12px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:17px;cursor:pointer}
 label{display:block;margin:10px 0 5px;font-size:14px;font-weight:600}
@@ -267,10 +267,11 @@ label{display:block;margin:10px 0 5px;font-size:14px;font-weight:600}
 <div class="sheet" id="su" role="dialog" aria-modal="true" aria-labelledby="suT" hidden>
   <div class="sh" id="suCard">
     <button class="x" type="button" id="suX" aria-label="اقفل">✕</button>
+    <div id="suOf" class="sbo-note wait" hidden></div>
     <h2 id="suT">اعمل حساب لمتجرك ببلاش 🚀</h2>
     <p class="sub">في أقل من دقيقة ومن غير كارت. حسابك ← اختار «المجانية» (7 أيام ببلاش) ← ضيف داتا متجرك</p>
     <form id="suF" novalidate>
-      <label for="sName">اسم المتجر</label>
+      <label for="sName">اسم المتجر أو النشاط</label>
       <input class="in" id="sName" maxlength="100" autocomplete="organization" placeholder="مثلًا: رِواق">
       <label for="sEmail">الإيميل</label>
       <input class="in ltr" id="sEmail" type="email" maxlength="200" autocomplete="email" placeholder="you@store.com">
@@ -375,8 +376,18 @@ label{display:block;margin:10px 0 5px;font-size:14px;font-weight:600}
 
   // ---------- the sign-up, in place (the buttons fall back to dashboard.html?signup=1 without scripts) ----------
   var su = $("su"), form = $("suF"), busy = false;
+  // «عرض الشهرين» over the form (offer.js note; the ads person, 2026-12-16). offer.js is only asked for here, when the form opens: the page itself stays light
+  var ofAsked = false;
+  function offerNote() {
+    if (ofAsked) return; ofAsked = true;
+    var el = $("suOf"), s = document.createElement("script"); s.src = "/offer.js?v=1"; el.hidden = false;
+    s.onload = function () { fetch("/api/plans.ashx").then(function (r) { return r.json(); }).then(function (d) { SBOffer.note(el, SBOffer.pick(d.plans)); }).catch(function () { el.hidden = true; }); };
+    s.onerror = function () { el.hidden = true; };
+    document.head.appendChild(s);
+  }
   function openSu() {
     if (!su.hidden) return;
+    offerNote();
     su.hidden = false; document.body.classList.add("lock"); bar.classList.remove("on");
     hit("form", AD ? "ad" : "other");   // the same key as dashboard.html's form: one per tab session for both
     if (window.matchMedia && matchMedia("(hover:hover)").matches) $("sName").focus();
@@ -426,7 +437,7 @@ label{display:block;margin:10px 0 5px;font-size:14px;font-weight:600}
   form.onsubmit = function (e) {
     e.preventDefault(); if (busy) return; note(""); $("sTaken").hidden = true;
     var email = $("sEmail").value;
-    if ($("sName").value.trim().length < 2) return refuse("bad_name", "اكتب اسم المتجر.", "sName");
+    if ($("sName").value.trim().length < 2) return refuse("bad_name", "اكتب اسم المتجر أو النشاط.", "sName");
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email.trim())) return refuse("bad_email", "الإيميل مش صحيح.", "sEmail");
     if (!signupPhone($("sPhone").value)) return refuse("bad_phone", "اكتب رقمك على الواتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر).", "sPhone");
     if ($("sPass").value.length < 8) return refuse("weak_password", "الباسورد لازم يكون 8 حروف على الأقل.", "sPass");

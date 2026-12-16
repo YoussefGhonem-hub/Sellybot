@@ -1194,6 +1194,7 @@
         (sv ? '<div class="sbo-save">وفّرت ' + fmt(sv) + ' ج.م</div>' : '') + '<div class="until">🔁 عرض لمرة واحدة لكل تاجر' + (p.noAppGift ? '، ومن غير كود هدية الأبلكيشن' : '') + '</div></div><div>' +
         msgBox(p) +
         '<ul>' + lines.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' +
+        SBOffer.giftBox(p) +   // «متجري» free for the first month: this card used to drop it (the ads promise it, 2026-12-16)
         '<a class="btn primary" href="dashboard.html?signup=1">خد العرض دلوقتي</a></div></div></div>';
     }
     return '<div class="pc' + (p.isFeatured ? " feat" : "") + ' rv">' +
