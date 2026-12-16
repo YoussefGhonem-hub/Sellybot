@@ -19,6 +19,9 @@ namespace RiwaqChat
 
         public static int Clean(object v) { return v is int && (int)v >= Min && (int)v <= Max ? (int)v : Usual; }
 
+        // a query without the column (or the very first start, before Ensure): the usual time
+        public static int Read(IDataRecord r) { try { return Clean(r["QuietMin"]); } catch (IndexOutOfRangeException) { return Usual; } }
+
         public static int Of(SqlConnection c, int storeId)
         {
             using (var cmd = Db.Cmd(c, "SELECT QuietMin FROM dbo.Stores WHERE Id=@s", "@s", storeId)) return Clean(cmd.ExecuteScalar());
