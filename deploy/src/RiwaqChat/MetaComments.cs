@@ -7,7 +7,7 @@
 //       → background: wait a few seconds, answer with the thread and the post's text → POST /<thread>/comments {message}.
 // The assistant can also say SKIP: a tag of a friend, an emoji, spam... gets no reply.
 // The Page's own comments come back through the same webhook: ours (MsgId "c:<id>", or the same text a moment ago) are
-// dropped; anything else is the owner answering by hand, and the assistant steps aside in that thread (WhatsAppBot.PauseMinutes).
+// dropped; anything else is the owner answering by hand, and the assistant steps aside in that thread (the store's own time, QuietTime.cs).
 // Meta needs, besides what Messenger already has:
 // - the app subscribed to the Page object's "feed" field (Check / Fix below: GET/POST /<app>/subscriptions with the app token),
 //   and the Page subscribed with "feed" too (MetaApp.Subscribe, while the mode isn't 0);
@@ -204,7 +204,7 @@ namespace RiwaqChat
                         while (r.Read()) rows.Add(new MetaBot.Row { Id = (long)r["Id"], Customer = (bool)r["FromCustomer"], Body = (string)r["Body"],
                             Owner = (r["MsgId"] as string ?? "").StartsWith("owner:"), At = DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc) });
                     if (rows.Count == 0 || rows[0].Id != rowId) return;                                                 // a newer comment answers everything
-                    if (rows.Any(x => x.Owner && x.At > DateTime.UtcNow.AddMinutes(-WhatsAppBot.PauseMinutes))) return;   // the owner answered here by hand
+                    if (Inbox.PausedUntil(c, storeId, Ch, thread) != null) return;   // the owner answered here by hand
 
                     s = Db.StoreById(c, storeId);
                     link = MetaApp.Link(c, storeId, MetaApp.Fb);

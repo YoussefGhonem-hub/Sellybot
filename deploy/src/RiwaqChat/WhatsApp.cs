@@ -777,7 +777,6 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
     // ---------- the bot ----------
     public static class WhatsAppBot
     {
-        public const int PauseMinutes = 15;          // after the owner answers a customer themselves (was 2 hours; the user, 2026-11-30: 15 minutes at most)
         static readonly TimeSpan Debounce = TimeSpan.FromSeconds(4);
 
         public class Incoming { public string Event, Instance, Chat, Text, Id, Type, MediaUrl, Mime, FileName, Name; public bool FromMe, HasMedia; }
@@ -838,7 +837,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
                 if (text.Length > 0 && IsOurs(c, s.Id, key, text, line)) return true;
                 if (text.Length == 0 && m.HasMedia && Inbox.SentPicture(c, s.Id, Inbox.WaChan(line), key)) return true;   // a picture sent from SellyChat
                 Save(c, s.Id, key, false, text.Length > 0 ? text : "[ملف/صورة من المتجر]", "owner:" + (m.Id ?? Guid.NewGuid().ToString("N")), null, line);
-                WaTrace.Add(c, s.Id, line, key, m.Type, text, "owner", "صاحب الرقم رد بنفسه، فالمساعد بيسيب المحادثة دي " + PauseMinutes + " دقيقة");
+                WaTrace.Add(c, s.Id, line, key, m.Type, text, "owner", "صاحب الرقم رد بنفسه، فالمساعد بيسيب المحادثة دي " + QuietTime.Words(s.QuietMin));
                 return true;
             }
 
@@ -889,7 +888,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
                     : m.Type == "sticker" ? "ملصق وصل من غير صورته، فالمساعد ماقدرش يشوفه"
                     : "مش صورة ولا فويس (" + (m.Type ?? "") + (string.IsNullOrEmpty(m.Mime) ? "" : ", " + m.Mime) + ")";
                 if (!s.WaEnabled || !WaAccount.HasService(s)) { WaTrace.Add(c, s.Id, line, key, m.Type, label, "bot_off", why + "، والمساعد مقفول أو خدمة الواتساب مش شغالة"); return true; }
-                if (OwnerPaused(c, s.Id, key, line)) { WaTrace.Add(c, s.Id, line, key, m.Type, label, "owner_paused", PausedWhy); return true; }
+                if (OwnerPaused(c, s.Id, key, line)) { WaTrace.Add(c, s.Id, line, key, m.Type, label, "owner_paused", PausedWhy(s.QuietMin)); return true; }
                 if (!Web.Allow("wa-media:" + s.Id + ":" + key, 1, TimeSpan.FromHours(1))) { WaTrace.Add(c, s.Id, line, key, m.Type, label, "media_quiet", why + "، ورسالة «اكتبلي سؤالك» اتبعتت للزبون ده من أقل من ساعة"); return true; }
                 var token = WaAccount.Token(c, s);
                 string say = WaImages.MediaReply(m.Type, m.Mime), from = WaLines.InstanceOf(c, s, line);
@@ -968,7 +967,7 @@ ELSE
                 return (int)cmd.ExecuteScalar() > 0;
         }
 
-        // the owner (on the phone) or the team (SellyChat) wrote to this customer in the last PauseMinutes: every automatic answer
+        // the owner (on the phone) or the team (SellyChat) wrote to this customer in the store's quiet time (QuietTime.cs): every automatic answer
         // steps aside (the assistant, the WhatsApp sign-up's questions, «اكتبلي سؤالك» for a sticker)
         internal static bool OwnerPaused(SqlConnection c, int storeId, string chatKey, int line)
         {
@@ -1005,7 +1004,7 @@ ELSE
             if (lidPhones.Count > 20000) lidPhones.Clear();
             lidPhones[k] = new KeyValuePair<string, DateTime>(phone, DateTime.UtcNow.Add(phone != null ? TimeSpan.FromHours(12) : TimeSpan.FromMinutes(10)));
         }
-        const string PausedWhy = "صاحب الرقم رد بنفسه في آخر 15 دقيقة، فالمساعد سايبله المحادثة";
+        static string PausedWhy(int min) { return "صاحب الرقم رد بنفسه في آخر " + QuietTime.Words(min) + "، فالمساعد سايبله المحادثة"; }
 
         class Row { public long Id; public bool Customer, Owner; public string Body, Media; public DateTime At; }
 
@@ -1037,8 +1036,8 @@ ELSE
                     // the owner (or whoever holds this number) is talking to this customer themselves
                     // «🩺 مشاكل الواتساب» (WaTrace.cs): why there's no answer
                     Action<string, string> why = (o, d) => WaTrace.Add(c, storeId, line, chatKey, null, null, o, d);
-                    var pauseFrom = Inbox.PauseFrom(c, storeId, Inbox.WaChan(line), chatKey);   // «خلّي المساعد يرد دلوقتي» ends the pause early
-                    if (rows.Any(x => x.Owner && x.At > pauseFrom) || KnownPhone(storeId, line, chatKey) != null && OwnerPaused(c, storeId, chatKey, line)) { why("owner_paused", "صاحب الرقم رد بنفسه في آخر " + PauseMinutes + " دقيقة، فالمساعد سايبله المحادثة"); return; }
+                    // («خلّي المساعد يرد دلوقتي» ends the pause early)
+                    if (OwnerPaused(c, storeId, chatKey, line)) { why("owner_paused", PausedWhy(QuietTime.Of(c, storeId))); return; }
                     if (Inbox.Quiet(c, storeId, Inbox.WaChan(line), chatKey)) { why("bot_quiet", "«🤖 المساعد ساكت هنا» متشغّلة في «محادثاتي» للمحادثة دي"); return; }   // «وقّف المساعد هنا» in SellyChat
                     // another bot on the other side (BotLoop.cs): stop here before two bots spend the month's balance on each other
                     var loop = BotLoop.Seen(rows.Select(x => new BotLoop.Msg { Customer = x.Customer, Owner = x.Owner, Body = x.Body, At = x.At }).ToList(), DateTime.UtcNow);
@@ -1615,7 +1614,7 @@ ELSE
             d["relink"] = WaBridge.NeedsQr(s.WaStatus);   // the phone removed the linked device: one button shows a new QR
             d["status"] = s.WaStatus ?? ""; d["lastAt"] = s.WaLastAt.HasValue ? s.WaLastAt.Value.ToString("o") : "";
             if (!platform) d["webhookUrl"] = HookUrl(req, s);
-            d["pauseMin"] = WhatsAppBot.PauseMinutes;
+            d["pauseMin"] = s.QuietMin;
             using (var cmd = Db.Cmd(c, @"SELECT COUNT(DISTINCT ChatId), ISNULL(SUM(CASE WHEN FromCustomer=0 AND MsgId IS NULL THEN 1 ELSE 0 END),0),
                     (SELECT MAX(CreatedAt) FROM dbo.WaMessages WHERE StoreId=@s AND FromCustomer=1)
                 FROM dbo.WaMessages WHERE StoreId=@s AND CreatedAt > DATEADD(DAY,-30,SYSUTCDATETIME())", "@s", s.Id))

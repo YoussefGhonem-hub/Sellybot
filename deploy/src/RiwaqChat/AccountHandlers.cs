@@ -40,7 +40,7 @@ namespace RiwaqChat
                 { "shipOut", Carriers.OuterOn(c, s) },   // «🚚 شركات الشحن» for Shopify / EasyOrders orders (CarrierOuter.cs)   // «🎁 هدية الأبلكيشن»: the owner's own discount code while it can be used; the website only, never the phone app (AppGift.cs)
                 { "shipOutCan", Carriers.OuterCan(c, s) },   // …its tab may show before Shopify / EasyOrders is linked (says «اربط متجرك الأول»); shipOut = linked and drawn
                 { "rentGift", Shops.Visible(c, s) ? RentGift.Json(c, s) : null },   // a plan's free «متجري» month: waiting / given / offer (RentGift.cs)   // the trial or the plan ended: everything closed but «باقتي», support and the account (PlanLock.cs); null = open
-                { "status", s.Status }, { "paused", Pause.Json(s) }, { "botName", s.BotName }, { "welcome", s.Welcome ?? "" }, { "instructions", s.Instructions ?? "" },
+                { "status", s.Status }, { "paused", Pause.Json(s) }, { "quietMin", s.QuietMin }, { "botName", s.BotName }, { "welcome", s.Welcome ?? "" }, { "instructions", s.Instructions ?? "" },
                 { "allowedOrigins", s.AllowedOrigins ?? "" }, { "bubbleStyle", s.BubbleStyle }, { "brandColor", s.BrandColor }, { "chatTitle", s.ChatTitle ?? "" }, { "suggestions", s.Suggestions ?? "" },
                 { "logo", LogoHandler.Url(s) }, { "logoFit", LogoHandler.Fit(s) },   // the owner's logo as the chat bubble (StoreLogo.cs)
                 { "shopify", new Dictionary<string, object> {
@@ -420,6 +420,9 @@ namespace RiwaqChat
                         try { SlugChange.Change(c, s, Web.Str(b, "slug", 40)); }
                         catch (SlugChange.Refused ex) { Web.Error(res, ex.Status, ex.Code, ex.Message); return; }
                     }
+                    // «المساعد يسكت قد إيه لما ترد بنفسك» (QuietTime.cs)
+                    if (b.ContainsKey("quietMin") && !QuietTime.Save(c, s.Id, Web.Int(b, "quietMin")))
+                    { Web.Error(res, 400, "bad_quiet", "المدة لازم تكون من دقيقة لـ 24 ساعة."); return; }
                     var sets = new List<string>();
                     var ps = new List<object>();
                     if (b.ContainsKey("name")) { var v = Web.Str(b, "name", 100); if (!string.IsNullOrWhiteSpace(v)) { sets.Add("Name=@name"); ps.Add("@name"); ps.Add(v); } }

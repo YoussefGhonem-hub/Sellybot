@@ -56,6 +56,12 @@ String clock(String? iso) {
   return arDigits('$h:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'ص' : 'م'}');
 }
 
+/// a moment to come in the next 24 hours: "٣:٠٥ م", or "بكرة ٣:٠٥ م"
+String clockTill(String? iso) {
+  final d = parseIso(iso), now = DateTime.now();
+  return d == null ? '' : (d.day == now.day ? '' : 'بكرة ') + clock(iso);
+}
+
 /// "دلوقتي" / "من ٥ دقيقة" / "من ٣ ساعة" / "من ٢ يوم" (like ago() on the web)
 String ago(String? iso) {
   final d = parseIso(iso);

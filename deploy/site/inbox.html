@@ -387,6 +387,8 @@
     if (s < 60) return "دلوقتي"; if (s < 3600) return "من " + Math.floor(s / 60) + " د"; if (s < 86400 && new Date().getDate() === d.getDate()) return d.toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" });
     if (s < 172800) return "امبارح"; return d.toLocaleDateString("ar-EG", { day: "numeric", month: "short" });
   }
+  // the pause may end tomorrow (each store picks its own time, up to 24 hours: QuietTime.cs)
+  function till(iso) { return (new Date(iso).toDateString() === new Date().toDateString() ? "" : "بكرة ") + hhmm(iso); }
   function hhmm(iso) { return new Date(iso).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }); }
 
   // ---------- the list ----------
@@ -455,7 +457,7 @@
       var tags = el("div", "tags");
       if (c.needs) tags.appendChild(el("span", "tag warn", "🙋 محتاج حد"));
       if (c.botOff) tags.appendChild(el("span", "tag", "🤖 ساكت"));
-      else if (c.pausedUntil) tags.appendChild(el("span", "tag warn", "🤫 المساعد ساكت لحد " + hhmm(c.pausedUntil)));   // someone answered by hand: the assistant stays out for a while
+      else if (c.pausedUntil) tags.appendChild(el("span", "tag warn", "🤫 المساعد ساكت لحد " + till(c.pausedUntil)));   // someone answered by hand: the assistant stays out for a while
       if (c.assignedName) tags.appendChild(el("span", "tag", "👤 " + (c.assigned === me.id ? "معاك" : c.assignedName)));
       if (tags.childNodes.length) b.appendChild(tags);
       it.appendChild(b);
@@ -600,7 +602,7 @@
     $("crmLink").hidden = !(me.owner && !me.admin && (c.phone || fbKey)); if (c.phone || fbKey) $("crmLink").href = "dashboard.html#customers/" + (c.phone || fbKey);
     // the customer wrote last and the owner answered by hand a moment ago: the assistant is staying out, and why (2026-12-10)
     $("pauseBar").hidden = !c.pausedUntil;
-    if (c.pausedUntil) $("pauseTx").textContent = "🤫 المساعد ساكت في المحادثة دي لحد " + hhmm(c.pausedUntil) + " لأنك (أو حد من الفريق) رديت على الزبون بنفسك، وهو كاتب ومستنّي. دوس الزرار لو عايز المساعد يرد عليه دلوقتي.";
+    if (c.pausedUntil) $("pauseTx").textContent = "🤫 المساعد ساكت في المحادثة دي لحد " + till(c.pausedUntil) + " لأنك (أو حد من الفريق) رديت على الزبون بنفسك، وهو كاتب ومستنّي. دوس الزرار لو عايز المساعد يرد عليه دلوقتي.";
     var w = $("winWarn"); w.hidden = true;
     if (c.window !== undefined) {
       var left = c.window ? (new Date(c.window) - Date.now()) / 3600000 : -1;

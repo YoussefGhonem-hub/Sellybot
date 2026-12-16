@@ -3,7 +3,7 @@
 // The owner gets a WhatsApp alert on their own number (Stores.OwnerPhone, from the store's number) with why, what the
 // customer wants and a wa.me link to them. On WhatsApp the customer's number is known; on the site chat the assistant asks
 // for it first. When the owner answers on the store's WhatsApp themselves, the bot already steps aside for that chat
-// (WhatsAppBot.PauseMinutes). One alert per customer per 2 hours. Every handoff is listed in the dashboard too.
+// (the store's own time, QuietTime.cs). One alert per customer per 2 hours. Every handoff is listed in the dashboard too.
 // Plan gate "handoff" (open until the super admin picks a minimum) on top of the WhatsApp service.
 // A store with more than one WhatsApp number and employees' names on them (WaLines.cs): the alert goes to them in turn
 // (Team.Send) instead of the owner, and says which of the store's numbers the customer wrote to (Handoffs.Line / ToName / ToPhone).
@@ -109,7 +109,7 @@ namespace RiwaqChat
                     }
                     // to the team in turn (employees' numbers), or the owner's own number when there's no team
                     bool clinic = ShopBooking.IsClinicStore(s.Id);
-                    var text = Message(channel, reason, summary, phone, wroteTo); if (clinic) text = ShopBooking.Words(text);
+                    var text = Message(channel, reason, summary, phone, QuietTime.Words(s.QuietMin), wroteTo); if (clinic) text = ShopBooking.Words(text);
                     var sent = await Team.Send(c, s, text, "sb-hand-" + id);
                     // a clinic whose own WhatsApp isn't linked (or is down) still hears it: from Sellybot's number
                     if (clinic && sent.Error != null && !string.IsNullOrEmpty(s.OwnerPhone) && await ShopBooking.TellClinic(c, s, s.OwnerPhone, text, "sb-hand-sb-" + id) == null) sent.Error = null;
@@ -128,7 +128,7 @@ namespace RiwaqChat
         }
 
         // wroteTo: which of the store's numbers the customer wrote to (only when it has more than one)
-        static string Message(string channel, string reason, string summary, string phone, string wroteTo = null)
+        static string Message(string channel, string reason, string summary, string phone, string quiet, string wroteTo = null)
         {
             var sb = new StringBuilder("🙋 *زبون محتاجك*").Append(channel == "wa" ? " (على الواتساب)" : channel == "fb" ? " (على المسنجر)" : channel == "ig" ? " (على الإنستجرام)" : channel == "tg" ? " (على تيليجرام)" : " (من شات موقعك)").Append('\n');
             if (wroteTo != null) sb.Append("📲 كتب على رقم: ").Append(wroteTo).Append('\n');
@@ -136,8 +136,8 @@ namespace RiwaqChat
             sb.Append("📝 ").Append(summary).Append("\n\n");
             sb.Append("📱 رقمه: +").Append(phone).Append('\n');
             sb.Append("👈 كلّمه على الواتساب: https://wa.me/").Append(phone).Append('\n');
-            if (channel == "wa") sb.Append("\n💡 لو رديت عليه من رقم المتجر").Append(wroteTo != null ? " اللي كتب عليه" : "").Append("، المساعد بيسكت في المحادثة دي ربع ساعة.");
-            else if (channel == "fb" || channel == "ig") sb.Append("\n💡 لو رديت عليه بنفسك من ").Append(channel == "fb" ? "رسايل الصفحة" : "رسايل الإنستجرام").Append("، المساعد بيسكت في المحادثة دي ربع ساعة.");
+            if (channel == "wa") sb.Append("\n💡 لو رديت عليه من رقم المتجر").Append(wroteTo != null ? " اللي كتب عليه" : "").Append("، المساعد بيسكت في المحادثة دي ").Append(quiet).Append('.');
+            else if (channel == "fb" || channel == "ig") sb.Append("\n💡 لو رديت عليه بنفسك من ").Append(channel == "fb" ? "رسايل الصفحة" : "رسايل الإنستجرام").Append("، المساعد بيسكت في المحادثة دي ").Append(quiet).Append('.');
             return sb.ToString();
         }
 

@@ -438,7 +438,7 @@ namespace RiwaqChat
                 {
                     rows = MetaBot.Recent(c, storeId, Tg.Ch, chat);
                     if (rows.Count == 0 || rows[0].Id != rowId) return;   // a newer message answers everything
-                    { var pauseFrom = Inbox.PauseFrom(c, storeId, Tg.Ch, chat); if (rows.Any(x => x.Owner && x.At > pauseFrom)) return; }   // someone answered from SellyChat («خلّي المساعد يرد دلوقتي» ends it early)
+                    if (Inbox.PausedUntil(c, storeId, Tg.Ch, chat) != null) return;   // someone answered from SellyChat («خلّي المساعد يرد دلوقتي» ends it early)
                     if (Inbox.Quiet(c, storeId, Tg.Ch, chat)) return;   // «وقّف المساعد هنا» in SellyChat
                     s = Db.StoreById(c, storeId);
                     link = Tg.Link(c, storeId);

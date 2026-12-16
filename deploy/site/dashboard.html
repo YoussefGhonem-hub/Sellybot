@@ -1309,6 +1309,15 @@
   .link-box input{flex:1;min-width:220px;margin:0}
   /* «غيّر لينك الشات»: the fixed start of the link joined to the box, left to right like a web address */
   #slugCard{margin-top:16px}
+  .qt-row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 6px}
+  .qt-row button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 16px;min-height:42px;cursor:pointer;font:inherit;font-size:14px}
+  .qt-row button:hover{border-color:var(--brand)}
+  .qt-row button.on{border-color:var(--brand);background:rgba(232,119,74,.12);font-weight:700}
+  .qt-row button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .qt-own{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+  .qt-own[hidden]{display:none}
+  .qt-own input[type=number]{width:110px;margin:0}
+  .qt-own select{width:auto;min-width:110px;margin:0}
   .slug-row{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin:10px 0 6px}
   .slug-in{display:flex;flex:1 1 300px;min-width:0;direction:ltr;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);margin:0}
   .slug-in:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px rgba(232,119,74,.15)}
@@ -4560,7 +4569,7 @@
           <ul>
             <li><span>💬</span><div><b>نفس ردود الموقع</b><small>نفس الداتا والتعليمات<span data-feat="tracking"> وتتبع الأوردرات</span>، بس على رقم الواتساب بتاعك وبشكل رسايل الواتساب.</small></div></li>
             <li><span>🧠</span><div><b>فاكر المحادثة</b><small>بيفتكر كلام الزبون في آخر 24 ساعة، ولو بعت كذا رسالة ورا بعض بيرد عليهم مرة واحدة.</small></div></li>
-            <li><span>🙋</span><div><b>لو رديت بنفسك بيسكت</b><small>لما ترد على زبون من موبايلك، المساعد يسيبلك المحادثة دي ربع ساعة.</small></div></li>
+            <li><span>🙋</span><div><b>لو رديت بنفسك بيسكت</b><small>لما ترد على زبون من موبايلك، المساعد يسيبلك المحادثة دي <span data-quiet>ربع ساعة</span>. <a href="#" data-quiet-go>غيّر المدة</a></small></div></li>
             <li><span>📊</span><div><b>من نفس رصيدك</b><small>كل رد على الواتساب بيتحسب رسالة من رصيد باقتك، زي الموقع بالظبط. الجروبات مش بيرد فيها.</small></div></li>
           </ul>
         </div>
@@ -4748,7 +4757,7 @@
           <div>• شغالة على <b>الواتساب</b> و<b>شات الموقع</b>. على الموقع المساعد بياخد رقم الزبون الأول.<br>
           • التنبيه بيوصلك من رقم المتجر على <b>رقمك انت</b> (اكتبه فوق)، ومعاه لينك تكلّم الزبون منه. مرة واحدة لكل زبون كل ساعتين.<br>
           • عندك أكتر من رقم واتساب وعليهم موظفين؟ اكتب اسم الموظف جنب رقمه في «👥 أرقام الواتساب والفريق» فوق، والتنبيهات تروح لهم <b>بالدور</b> بدل ما تيجي ليك لوحدك.<br>
-          • لو رديت على الزبون بنفسك من رقم المتجر، المساعد بيسكت في المحادثة دي ربع ساعة.<br>
+          • لو رديت على الزبون بنفسك من رقم المتجر، المساعد بيسكت في المحادثة دي <span data-quiet>ربع ساعة</span>. <a href="#" data-quiet-go>غيّر المدة</a><br>
           • كل الزباين اللي طلبوك بيظهروا هنا تحت، حتى لو التنبيه ماوصلكش.</div>
         </details>
         <div id="hoOpts" hidden>
@@ -5076,7 +5085,7 @@
         <ul>
           <li><span>🔐</span><div><b>بالطريقة الرسمية، ومن غير باسوردات</b><small>بتضيف حساب Sellybot على صفحتك بصلاحية الرسايل والكومنتات بس وإحنا نربطها<span class="mt-own-only">، أو تربط بتطبيق Meta بتاعك</span>. مفيش باسوردات بتتبعتلنا.</small></div></li>
           <li><span>⚡</span><div><b>رد في ثواني</b><small>أي رسالة توصل لصفحتك أو للدايركت، المساعد يرد عليها من داتا متجرك، ويفهم كمان صور المنتجات.</small></div></li>
-          <li><span>🙋</span><div><b>لو رديت بنفسك بيسكت</b><small>لما ترد على زبون بنفسك، المساعد يسيبلك المحادثة دي ربع ساعة.</small></div></li>
+          <li><span>🙋</span><div><b>لو رديت بنفسك بيسكت</b><small>لما ترد على زبون بنفسك، المساعد يسيبلك المحادثة دي <span data-quiet>ربع ساعة</span>. <a href="#" data-quiet-go>غيّر المدة</a></small></div></li>
           <li><span>📊</span><div><b>من نفس رصيدك</b><small>كل رد بيتحسب رسالة من رصيد باقتك، زي الموقع والواتساب بالظبط.</small></div></li>
         </ul>
       </div>
@@ -5397,7 +5406,7 @@
         <b>بيعمل إيه؟</b>
         <ul>
           <li><span>📥</span><div><b>كل القنوات في قايمة واحدة</b><small>الواتساب (كل أرقامك)، والمسنجر، والإنستجرام، وتيليجرام. «مستنية رد» بتوريك اللي محدش رد عليه لسه.</small></div></li>
-          <li><span>🤖</span><div><b>المساعد بيرد زي ما هو</b><small>وردوده بتظهر قدامك. ولما انت أو حد من فريقك يرد على زبون، المساعد يسيبكم في المحادثة دي ربع ساعة. وتقدر تسكّته في محادثة معينة خالص.</small></div></li>
+          <li><span>🤖</span><div><b>المساعد بيرد زي ما هو</b><small>وردوده بتظهر قدامك. ولما انت أو حد من فريقك يرد على زبون، المساعد يسيبكم في المحادثة دي <span data-quiet>ربع ساعة</span> (<a href="#" data-quiet-go>غيّر المدة</a>). وتقدر تسكّته في محادثة معينة خالص.</small></div></li>
           <li><span>👥</span><div><b>فريقك معاك</b><small>كل موظف يدخل بحسابه. وزّعوا المحادثات، واكتبوا ملاحظات الزبون مابيشوفهاش، واعملوا ردود جاهزة.</small></div></li>
           <li><span>🔔</span><div><b>صوت وإشعار</b><small>أول ما زبون يكتب، الصفحة بترن، وتقدر تفعّل إشعارات الموبايل والكمبيوتر.</small></div></li>
         </ul>
@@ -5605,6 +5614,19 @@
       <div class="msg" id="stMsg"></div>
       <button class="btn">حفظ الإعدادات</button>
     </form>
+    <!-- how long the assistant stays out after the owner answers by hand (QuietTime.cs; the user, 2026-12-16): a tap saves -->
+    <div class="card" id="quietCard">
+      <h3 id="quietT">لما ترد بنفسك، المساعد يسكت قد إيه؟</h3>
+      <p class="sub">لو انت أو حد من فريقك رد على زبون، المساعد بيسيبلكم المحادثة دي المدة اللي تختارها. كل رد منكم بيبدأ المدة من الأول، وباقي المحادثات شغالة عادي.</p>
+      <div class="qt-row" id="quietPick" role="group" aria-labelledby="quietT"></div>
+      <div class="qt-own" id="quietOwn" hidden>
+        <input type="number" id="quietN" min="1" max="1440" step="1" inputmode="numeric" aria-label="المدة">
+        <select id="quietU" aria-label="دقايق أو ساعات"><option value="1">دقيقة</option><option value="60">ساعة</option></select>
+        <button type="button" class="btn" id="quietSave">احفظ المدة</button>
+      </div>
+      <div class="msg" id="quietMsg" role="status"></div>
+      <div class="hint">على الواتساب والماسنجر والإنستجرام وتيليجرام وكومنتات الصفحة. بعد المدة المساعد بيرد على أول رسالة جديدة من الزبون. عايزه يرجع بدري؟ دوس «خلّي المساعد يرد دلوقتي» في «محادثاتي».</div>
+    </div>
     <!-- «غيّر لينك الشات» (SlugChange.cs, the CRO review 2026-12-05): its own box and button, apart from «حفظ الإعدادات»; the old link keeps working -->
     <div class="card" id="slugCard" hidden>
       <h3>🔗 لينك الشات بتاعك</h3>
@@ -11997,7 +12019,7 @@
     $("waOffBtn").textContent = linked ? "إلغاء الربط" : "إلغاء"; $("waOffBtn").className = linked ? "btn danger sm" : "btn ghost sm";
     $("waToggle").checked = !!wa.enabled;
     var st = $("waStats"); st.textContent = "";
-    [["💬", fmt(wa.chats30) + " محادثة في آخر 30 يوم"], ["🤖", fmt(wa.replies30) + " رد من المساعد"], ["⏸️", "بيسكت " + fmt(wa.pauseMin || 15) + " دقيقة لما ترد بنفسك"]]
+    [["💬", fmt(wa.chats30) + " محادثة في آخر 30 يوم"], ["🤖", fmt(wa.replies30) + " رد من المساعد"], ["⏸️", "بيسكت " + quietWords(me.quietMin || 15) + " لما ترد بنفسك"]]
       .forEach(function (x) { var s = document.createElement("span"); s.textContent = x[0] + " " + x[1]; st.appendChild(s); });
   }
   // QR polling: every ~4s while the tab is open and the phone isn't linked; the QR itself rotates on WhatsApp's side
@@ -12458,7 +12480,50 @@
   };
 
   // ---------------- settings ----------------
-  function stFill() { $("stName").value = me.name || ""; $("stBot").value = me.botName || ""; $("stWelcome").value = me.welcome || ""; $("stIns").value = me.instructions || ""; $("stSugg").value = me.suggestions || ""; slugFill(); }
+  function stFill() { $("stName").value = me.name || ""; $("stBot").value = me.botName || ""; $("stWelcome").value = me.welcome || ""; $("stIns").value = me.instructions || ""; $("stSugg").value = me.suggestions || ""; slugFill(); quietFill(); }
+  // ---------- «المساعد يسكت قد إيه لما ترد بنفسك» (QuietTime.cs): the ready times save with a tap; «مدة تانية» opens a box ----------
+  var QUIET = [5, 15, 30, 60, 120, 360, 720, 1440], quietOther = false, quietBusy = false;
+  function quietCount(n, one, two, few) { return n === 1 ? one : n === 2 ? two : fmt(n) + " " + (n <= 10 ? few : one); }
+  function quietWords(n) {   // the same words as QuietTime.Words on the server
+    var h = Math.floor(n / 60), m = n % 60, t, mins = quietCount(m, "دقيقة", "دقيقتين", "دقايق");
+    if (!h) return m === 15 ? "ربع ساعة" : m === 30 ? "نص ساعة" : mins;
+    t = quietCount(h, "ساعة", "ساعتين", "ساعات");
+    return !m ? t : t + (m === 15 ? " وربع" : m === 30 ? " ونص" : " و" + mins);
+  }
+  function quietFill() {
+    if (!me) return;
+    var now = me.quietMin || 15, ready = QUIET.indexOf(now) >= 0, box = $("quietPick"), open = quietOther || !ready;
+    document.querySelectorAll("[data-quiet]").forEach(function (x) { x.textContent = quietWords(now); });
+    box.textContent = "";
+    QUIET.forEach(function (n) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = quietWords(n); b.className = !open && n === now ? "on" : "";
+      b.setAttribute("aria-pressed", String(!open && n === now)); b.onclick = function () { quietSet(n); }; box.appendChild(b);
+    });
+    var o = document.createElement("button"); o.type = "button"; o.id = "quietOther"; o.className = open ? "on" : ""; o.setAttribute("aria-pressed", String(open));
+    o.textContent = ready ? "مدة تانية" : "مدة تانية: " + quietWords(now);
+    o.onclick = function () { quietOther = true; setMsg("quietMsg", ""); quietFill(); $("quietN").focus(); }; box.appendChild(o);
+    $("quietOwn").hidden = !open;
+    if (document.activeElement !== $("quietN") && document.activeElement !== $("quietU")) { var hours = now % 60 === 0; $("quietU").value = hours ? "60" : "1"; $("quietN").value = hours ? now / 60 : now; }
+  }
+  async function quietSet(n) {
+    if (quietBusy) return; quietBusy = true; setMsg("quietMsg", "");
+    try {
+      me = await api("api/store.ashx", { method: "POST", json: { quietMin: n } });   // no render(): it would fill the form above again over unsaved words
+      quietOther = false; if (document.activeElement) document.activeElement.blur(); quietFill();
+      setMsg("quietMsg", "اتحفظ ✅ لما ترد بنفسك، المساعد هيسكت " + quietWords(me.quietMin) + ".", true);
+    } catch (err) { setMsg("quietMsg", err.message); }
+    finally { quietBusy = false; }
+  }
+  $("quietSave").onclick = function () {
+    var raw = $("quietN").value.trim(), n = Number(raw) * Number($("quietU").value);
+    if (!raw || n % 1 || n < 1 || n > 1440) { setMsg("quietMsg", "اكتب مدة من دقيقة لـ 24 ساعة."); $("quietN").focus(); return; }
+    quietSet(n);
+  };
+  $("quietN").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("quietSave").click(); } });
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("[data-quiet-go]"); if (!a) return;
+    e.preventDefault(); go("settings"); setTimeout(function () { $("quietCard").scrollIntoView({ block: "center", behavior: "smooth" }); }, 120);
+  });
   // ---------- «غيّر لينك الشات» (SlugChange.cs, the CRO review 2026-12-05): the id made from the name at sign-up (store-1234 for an
   // Arabic name) changes here; the old link, the code on the owner's site and the webhooks keep working with the old id ----------
   function slugFill() {

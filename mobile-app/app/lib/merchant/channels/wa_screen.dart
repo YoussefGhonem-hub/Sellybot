@@ -13,6 +13,7 @@ import '../../core/me.dart';
 import '../../core/sales.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
+import 'quiet_time.dart';
 import 'wa_link.dart';
 
 const waLive = {'WORKING': 'متصل', 'CONNECTED': 'متصل', 'ACTIVE': 'متصل', 'SCAN_QR_CODE': 'مستني مسح الـ QR', 'STARTING': 'بيبدأ…', 'STOPPED': 'متوقف', 'FAILED': 'فيه مشكلة'};
@@ -102,11 +103,11 @@ class _MWaScreenState extends State<MWaScreen> {
     if (up != null) return [_upsell(context, up)];
     return [
       Panel(icon: '💬', title: 'ربط واتساب المتجر', sub: 'اربط رقم واتساب متجرك بـ Sellybot، فأي رسالة توصل للرقم المساعد يرد عليها.', children: [
-        const Steps([
-          ('نفس ردود الموقع', 'نفس الداتا والتعليمات، بس على رقم الواتساب بتاعك وبشكل رسايل الواتساب.'),
-          ('فاكر المحادثة', 'بيفتكر كلام الزبون في آخر 24 ساعة، ولو بعت كذا رسالة ورا بعض بيرد عليهم مرة واحدة.'),
-          ('لو رديت بنفسك بيسكت', 'لما ترد على زبون من موبايلك، المساعد يسيبلك المحادثة دي ربع ساعة.'),
-          ('من نفس رصيدك', 'كل رد على الواتساب بيتحسب رسالة من رصيد باقتك، زي الموقع بالظبط. الجروبات مش بيرد فيها.'),
+        Steps([
+          const ('نفس ردود الموقع', 'نفس الداتا والتعليمات، بس على رقم الواتساب بتاعك وبشكل رسايل الواتساب.'),
+          const ('فاكر المحادثة', 'بيفتكر كلام الزبون في آخر 24 ساعة، ولو بعت كذا رسالة ورا بعض بيرد عليهم مرة واحدة.'),
+          ('لو رديت بنفسك بيسكت', 'لما ترد على زبون من موبايلك، المساعد يسيبلك المحادثة دي ${quietWords(quietNow())}. غيّر المدة من «المساعد».'),
+          const ('من نفس رصيدك', 'كل رد على الواتساب بيتحسب رسالة من رصيد باقتك، زي الموقع بالظبط. الجروبات مش بيرد فيها.'),
         ]),
         if (blocked.isNotEmpty)
           Note('ℹ️ $blocked', color: s.info)
@@ -287,7 +288,7 @@ class _MWaScreenState extends State<MWaScreen> {
           StatRow([
           (fmt(wa.i('chats30')), '💬 محادثة في آخر 30 يوم', false),
           (fmt(wa.i('replies30')), '🤖 رد من المساعد', false),
-          (fmt(wa.i('pauseMin', 15)), '⏸️ دقيقة بيسكت لما ترد بنفسك', false),
+          (quietWords(wa.i('pauseMin', 15)), '⏸️ بيسكت لما ترد بنفسك', false),
         ]),
       ]),
       if (linked) _test(context),

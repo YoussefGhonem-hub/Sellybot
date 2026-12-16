@@ -9,7 +9,7 @@
 // - A chat's thread is the channel's own messages (dbo.WaMessages / MetaMessages) and the team's private notes (dbo.InboxNotes).
 // - An answer from here goes out the way the chat came (the same WhatsApp number through Wapilot, the Page / the Instagram account,
 //   the store's bot) and is kept as the owner's message, MsgId "owner:in-<staff>-<random>" (staff 0 = the owner). So the assistant
-//   steps aside for WhatsAppBot.PauseMinutes, as when the owner answers from the phone, and the channel's echo of it is known as ours
+//   steps aside for the store's own time (QuietTime.cs), as when the owner answers from the phone, and the channel's echo of it is known as ours
 //   (IsOurs). «وقّف المساعد هنا» (InboxChats.BotOff) keeps it quiet in that chat until it's switched back.
 // - Employees (dbo.InboxStaff): the owner adds them in the dashboard. They sign in on inbox.html with their email and a password we
 //   make, into this page only: their own cookie (rc_staff), which nothing else in Sellybot reads.
@@ -123,11 +123,11 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
         }
 
         // «🤫 المساعد ساكت لحد…» (2026-12-10: a merchant testing his own assistant answered the tester by hand, and the assistant stayed out for
-        // WhatsAppBot.PauseMinutes with nothing on screen saying so). The owner's messages older than this moment don't keep it quiet:
-        // the later of "PauseMinutes ago" and the chat's «خلّي المساعد يرد دلوقتي» (InboxChats.ResumedAt). Every Reply asks it.
+        // 15 minutes (now the store's own time, QuietTime.cs) with nothing on screen saying so). The owner's messages older than this moment don't keep it quiet:
+        // the later of "that time ago" and the chat's «خلّي المساعد يرد دلوقتي» (InboxChats.ResumedAt). Every Reply asks it.
         public static DateTime PauseFrom(SqlConnection c, int storeId, string chan, string chat)
         {
-            var from = DateTime.UtcNow.AddMinutes(-WhatsAppBot.PauseMinutes);
+            var from = DateTime.UtcNow.AddMinutes(-QuietTime.Of(c, storeId));
             using (var cmd = Db.Cmd(c, "SELECT ResumedAt FROM dbo.InboxChats WHERE StoreId=@s AND Chan=@ch AND ChatId=@c", "@s", storeId, "@ch", chan, "@c", chat))
             {
                 var v = cmd.ExecuteScalar() as DateTime?;
@@ -146,7 +146,7 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
             {
                 var v = cmd.ExecuteScalar() as DateTime?;
                 if (!v.HasValue) return null;
-                var until = DateTime.SpecifyKind(v.Value, DateTimeKind.Utc).AddMinutes(WhatsAppBot.PauseMinutes);
+                var until = DateTime.SpecifyKind(v.Value, DateTimeKind.Utc).AddMinutes(QuietTime.Of(c, storeId));
                 return until > DateTime.UtcNow ? until : (DateTime?)null;
             }
         }
