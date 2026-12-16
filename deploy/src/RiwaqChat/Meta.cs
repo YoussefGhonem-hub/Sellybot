@@ -774,7 +774,8 @@ ELSE
                         while (r.Read()) rows.Add(new Row { Id = (long)r["Id"], Customer = (bool)r["FromCustomer"], Body = (string)r["Body"], Media = r["Media"] as string,
                             Owner = (r["MsgId"] as string ?? "").StartsWith("owner:"), At = DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc) });
                     if (rows.Count == 0 || rows[0].Id != rowId) return;                                           // a newer message answers everything
-                    if (Inbox.PausedUntil(c, storeId, ch, chat) != null) return;   // the owner is talking to them («خلّي المساعد يرد دلوقتي» ends it early)
+                    if (Inbox.PausedUntil(c, storeId, ch, chat) != null) { QuietTime.Wait(c, storeId, ch, chat, rowId); return; }
+                    QuietTime.Over(c, storeId, ch, chat);   // the owner is talking to them («خلّي المساعد يرد دلوقتي» ends it early)
                     if (Inbox.Quiet(c, storeId, ch, chat)) return;   // «وقّف المساعد هنا» in SellyChat
 
                     s = Db.StoreById(c, storeId);

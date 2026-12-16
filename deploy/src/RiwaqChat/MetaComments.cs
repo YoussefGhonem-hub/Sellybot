@@ -204,7 +204,8 @@ namespace RiwaqChat
                         while (r.Read()) rows.Add(new MetaBot.Row { Id = (long)r["Id"], Customer = (bool)r["FromCustomer"], Body = (string)r["Body"],
                             Owner = (r["MsgId"] as string ?? "").StartsWith("owner:"), At = DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc) });
                     if (rows.Count == 0 || rows[0].Id != rowId) return;                                                 // a newer comment answers everything
-                    if (Inbox.PausedUntil(c, storeId, Ch, thread) != null) return;   // the owner answered here by hand
+                    if (Inbox.PausedUntil(c, storeId, Ch, thread) != null) { QuietTime.Wait(c, storeId, Ch, thread, rowId, commentId + "|" + fromId + "|" + postId); return; }
+                    QuietTime.Over(c, storeId, Ch, thread);   // the owner answered here by hand
 
                     s = Db.StoreById(c, storeId);
                     link = MetaApp.Link(c, storeId, MetaApp.Fb);

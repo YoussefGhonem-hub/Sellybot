@@ -602,7 +602,7 @@
     $("crmLink").hidden = !(me.owner && !me.admin && (c.phone || fbKey)); if (c.phone || fbKey) $("crmLink").href = "dashboard.html#customers/" + (c.phone || fbKey);
     // the customer wrote last and the owner answered by hand a moment ago: the assistant is staying out, and why (2026-12-10)
     $("pauseBar").hidden = !c.pausedUntil;
-    if (c.pausedUntil) $("pauseTx").textContent = "🤫 المساعد ساكت في المحادثة دي لحد " + till(c.pausedUntil) + " لأنك (أو حد من الفريق) رديت على الزبون بنفسك، وهو كاتب ومستنّي. دوس الزرار لو عايز المساعد يرد عليه دلوقتي.";
+    if (c.pausedUntil) $("pauseTx").textContent = "🤫 المساعد ساكت في المحادثة دي لحد " + till(c.pausedUntil) + " لأنك (أو حد من الفريق) رديت على الزبون بنفسك، وهو كاتب ومستنّي. لو محدش رد عليه لحد الميعاد ده، المساعد هيرد لوحده. عايزه يرد قبلها؟ دوس الزرار لو عايز المساعد يرد عليه دلوقتي.";
     var w = $("winWarn"); w.hidden = true;
     if (c.window !== undefined) {
       var left = c.window ? (new Date(c.window) - Date.now()) / 3600000 : -1;

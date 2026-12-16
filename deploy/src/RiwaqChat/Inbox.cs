@@ -158,11 +158,18 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
             using (var cmd = Db.Cmd(c, "SELECT TOP 1 Id, FromCustomer FROM dbo." + (wa ? "WaMessages" : "MetaMessages") + " WHERE StoreId=@s AND ChatId=@c AND " + (wa ? "Line=@l" : "Channel=@ch") + " ORDER BY Id DESC",
                 "@s", s.Id, "@c", chat, "@l", line, "@ch", chan))
             using (var r = cmd.ExecuteReader()) if (r.Read()) { id = (long)r["Id"]; customer = (bool)r["FromCustomer"]; }
+            QuietTime.Over(c, s.Id, chan, chat);
             if (id == 0 || !customer) return;
             int sid = s.Id;
-            if (wa) { string jid = WaChat.Digits(chat) != null ? WaChat.Digits(chat) + "@c.us" : chat; HostingEnvironment.QueueBackgroundWorkItem(ct => WhatsAppBot.Reply(sid, chat, jid, id, line, ct)); }
-            else if (chan == Tg.Ch) HostingEnvironment.QueueBackgroundWorkItem(ct => TgBot.Reply(sid, chat, id, ct));
-            else HostingEnvironment.QueueBackgroundWorkItem(ct => MetaBot.Reply(sid, chan, chat, id, ct));
+            HostingEnvironment.QueueBackgroundWorkItem(ct => Answer(sid, chan, chat, id, ct));
+        }
+
+        // the channel's own Reply for a message already saved
+        internal static System.Threading.Tasks.Task Answer(int storeId, string chan, string chat, long id, System.Threading.CancellationToken ct)
+        {
+            int line;
+            if (IsWa(chan, out line)) return WhatsAppBot.Reply(storeId, chat, WaChat.Digits(chat) != null ? WaChat.Digits(chat) + "@c.us" : chat, id, line, ct);
+            return chan == Tg.Ch ? TgBot.Reply(storeId, chat, id, ct) : MetaBot.Reply(storeId, chan, chat, id, ct);
         }
 
         // The channel's echo of a picture sent from here comes back without words: ours if one went to this chat in the last 2 minutes

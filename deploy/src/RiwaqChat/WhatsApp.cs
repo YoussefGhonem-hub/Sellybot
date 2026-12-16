@@ -1037,7 +1037,8 @@ ELSE
                     // «🩺 مشاكل الواتساب» (WaTrace.cs): why there's no answer
                     Action<string, string> why = (o, d) => WaTrace.Add(c, storeId, line, chatKey, null, null, o, d);
                     // («خلّي المساعد يرد دلوقتي» ends the pause early)
-                    if (OwnerPaused(c, storeId, chatKey, line)) { why("owner_paused", PausedWhy(QuietTime.Of(c, storeId))); return; }
+                    if (OwnerPaused(c, storeId, chatKey, line)) { why("owner_paused", PausedWhy(QuietTime.Picked(c, storeId))); QuietTime.Wait(c, storeId, Inbox.WaChan(line), chatKey, rowId); return; }
+                    QuietTime.Over(c, storeId, Inbox.WaChan(line), chatKey);
                     if (Inbox.Quiet(c, storeId, Inbox.WaChan(line), chatKey)) { why("bot_quiet", "«🤖 المساعد ساكت هنا» متشغّلة في «محادثاتي» للمحادثة دي"); return; }   // «وقّف المساعد هنا» in SellyChat
                     // another bot on the other side (BotLoop.cs): stop here before two bots spend the month's balance on each other
                     var loop = BotLoop.Seen(rows.Select(x => new BotLoop.Msg { Customer = x.Customer, Owner = x.Owner, Body = x.Body, At = x.At }).ToList(), DateTime.UtcNow);

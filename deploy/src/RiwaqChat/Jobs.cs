@@ -79,6 +79,7 @@ namespace RiwaqChat
                 if (timer != null) return;
                 var first = Every < TimeSpan.FromMinutes(1) ? Every : TimeSpan.FromMinutes(1);
                 timer = new Timer(_ => Tick(), null, first, Every);
+                QuietTime.Start();   // what customers wrote while the owner was answering by hand
                 if (Address() == null) return;
                 pinger = new Timer(_ => { var t = Ping(); }, null, PingEvery, PingEvery);
                 try { HostingEnvironment.RegisterObject(new Waker()); } catch (Exception ex) { Log.Error(ex); }

@@ -396,7 +396,7 @@ class _ChatState extends State<_Chat> with InboxPolling {
       color: dark ? const Color(0xFF3A2C12) : const Color(0xFFFFF1D6),
       padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('🤫 المساعد ساكت في المحادثة دي لحد ${clockTill(c.s('pausedUntil'))} لأنك (أو حد من الفريق) رديت على الزبون بنفسك، وهو كاتب ومستنّي.', style: TextStyle(fontSize: 13, height: 1.5, color: ink)),
+        Text('🤫 المساعد ساكت في المحادثة دي لحد ${clockTill(c.s('pausedUntil'))} لأنك (أو حد من الفريق) رديت على الزبون بنفسك، وهو كاتب ومستنّي. لو محدش رد عليه لحد الميعاد ده، المساعد هيرد لوحده.', style: TextStyle(fontSize: 13, height: 1.5, color: ink)),
         const SizedBox(height: 6),
         Align(
           alignment: AlignmentDirectional.centerStart,
