@@ -1172,10 +1172,16 @@
     // the day as the admin set it (saved as that day's 23:59:59 UTC; Cairo's clock would already say the next day)
     return '<div class="until">العرض لحد ' + e.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", timeZone: "UTC" }) + "</div>";
   }
+  // the replies the server counts for each data size (Billing.MsgLimit), starting from small data like pricing.html, so the two pages say one number
+  function msgBox(p) {
+    var m = p.messages || {}; if (!m.small) return "";
+    return '<div class="mq"><span>💬</span><div><b>لحد ' + fmt(m.small) + ' رسالة</b> في الشهر<small>لو داتا متجرك صغيرة</small>' +
+      (m.medium && m.large ? '<small>متوسطة: ' + fmt(m.medium) + ' · كبيرة: ' + fmt(m.large) + '</small>' : '') + '</div></div>';
+  }
   function planCard(p) {
     var d = p.discount, price = p.finalPrice != null ? p.finalPrice : p.priceEgp, old = p.priceEgp > price ? p.priceEgp : 0;
     if (d && d.endsAt && new Date(d.endsAt) <= new Date()) { price = p.priceEgp; old = 0; d = null; }   // ended while the page was open
-    var mid = (p.messages || {}).medium, gift = "", lines = [];
+    var gift = "", lines = [];
     (p.features || []).forEach(function (f) {
       var t = String(f || "").trim(); if (!t) return;
       if (/^🎁/.test(t)) { gift = gift || t; return; }
@@ -1186,7 +1192,7 @@
       return '<div class="pc offer sbo-hot rv">' + SBOffer.rib(p) + '<div class="fr"><div><h3>' + esc(p.name) + '</h3><div class="ds">' + esc(p.description || "") + '</div>' +
         '<div class="pr"><b>' + fmt(price) + '</b><small>ج.م / ' + SBOffer.dur(p) + '</small>' + (old ? '<s>' + fmt(old) + '</s>' : '') + '</div>' +
         (sv ? '<div class="sbo-save">وفّرت ' + fmt(sv) + ' ج.م</div>' : '') + '<div class="until">🔁 عرض لمرة واحدة لكل تاجر' + (p.noAppGift ? '، ومن غير كود هدية الأبلكيشن' : '') + '</div></div><div>' +
-        (mid ? '<div class="mq"><span>💬</span><div><b>حوالي ' + fmt(mid) + ' رسالة</b> في الشهر<small>لمتجر متوسط الحجم</small></div></div>' : '') +
+        msgBox(p) +
         '<ul>' + lines.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' +
         '<a class="btn primary" href="dashboard.html?signup=1">خد العرض دلوقتي</a></div></div></div>';
     }
@@ -1196,7 +1202,7 @@
       '<div class="pr"><b>' + fmt(price) + "</b><small>ج.م / " + (p.durationDays && p.durationDays !== 30 ? (p.durationDays === 60 ? "شهرين" : fmt(p.durationDays) + " يوم") : "شهريًا") + "</small>" + (old ? "<s>" + fmt(old) + "</s>" : "") + "</div>" + offerEnd(d) +
       (p.once ? '<div class="until">🔁 عرض لمرة واحدة لكل تاجر</div>' : "") +
       (p.noDiscounts ? "" : oldOfferLine(oldOffer)) +
-      (mid ? '<div class="mq"><span>💬</span><div><b>حوالي ' + fmt(mid) + " رسالة</b> في الشهر<small>لمتجر متوسط الحجم</small></div></div>" : "") +
+      msgBox(p) +
       chips(p) +
       "<ul>" + lines.map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("") + "</ul>" +
       (gift ? '<div class="gift">' + esc(gift) + "</div>" : "") +
