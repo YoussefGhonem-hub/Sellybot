@@ -36,6 +36,8 @@ namespace RiwaqChat
             "نوّرتنا 👋 كل التفاصيل معانا على الواتساب، ابعتلنا رسالة هنا:\n",
             "أهلًا وسهلًا 👋 ابعتلنا على الواتساب وهنشرحلك كل حاجة خطوة بخطوة:\n" };
         public static string CommentAnswer(string waNumber, long rowId) { return DetailTexts[(int)(rowId % DetailTexts.Length)] + "https://wa.me/" + waNumber; }
+        // under a comment on Sellybot's own Page: the WhatsApp link, then the sign-up one (the user, 2026-12-16)
+        public static string SiteCommentAnswer(string waNumber, long rowId) { return CommentAnswer(waNumber, rowId) + "\n\n🎁 ولو حابب تسجّل وتجرّب مجانًا: " + Signup; }
         public static string ContactLine(string waNumber) { return "وللتواصل على الواتساب: https://wa.me/" + waNumber; }
 
         // the WhatsApp number a store shows its customers: the one its assistant answers on, else the one written in «متجري». Never the

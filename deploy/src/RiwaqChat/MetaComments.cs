@@ -223,7 +223,7 @@ namespace RiwaqChat
                     if (Details.Asks(Said(rows[0].Body)) && !Details.OwnCommentRule(s))
                     {
                         wa = Details.WaOf(c, s);
-                        if (wa != null && (empty || s.Slug == SiteBot.Slug)) ready = Details.CommentAnswer(wa, rowId);
+                        if (wa != null && (empty || s.Slug == SiteBot.Slug)) ready = s.Slug == SiteBot.Slug ? Details.SiteCommentAnswer(wa, rowId) : Details.CommentAnswer(wa, rowId);
                     }
                     if (empty && ready == null) return;   // nothing to answer from yet (NoData.cs): no public answer made up from nothing
                 }
@@ -380,7 +380,7 @@ namespace RiwaqChat
                 sb.Append("\n- مافيش هنا فورمز ولا بتشوف حساب حد. بدلهم ابعت اللينك: حساب جديد وتجربة مجانية https://sellybot.online/dashboard.html?signup=1 ، والأسعار https://sellybot.online/pricing.html")
                   .Append(support.Length > 0 ? " ، وللتواصل معانا والتفاصيل ولأي مشكلة في حساب أو دفع الواتساب https://wa.me/" + support : "").Append(".");
                 if (support.Length > 0) sb.Append("\n- لو عايز تفاصيل أو يتواصل أو كلامه مش واضح، رد عليه بسطر واحد: يتواصل معانا على الواتساب https://wa.me/").Append(support)
-                    .Append(" وهنقوله كل حاجة. ماتسألوش «تفاصيل عن إيه؟»، وماتقولش مش فاهم أو مش عندي معلومات. (لو السؤال عن السعر، امشي على قاعدة السعر اللي فوق.)");
+                    .Append(" وهنقوله كل حاجة، ولو حابب يسجّل ويجرّب مجانًا لينك التسجيل https://sellybot.online/dashboard.html?signup=1 . ماتسألوش «تفاصيل عن إيه؟»، وماتقولش مش فاهم أو مش عندي معلومات. (لو السؤال عن السعر، امشي على قاعدة السعر اللي فوق.)");
                 // the user, 2026-12-02 («عايزين نعمل إعلام مول» got «برّه نطاق Sellybot»): every business is a customer here
                 sb.Append("\n- أي صاحب نشاط كاتب عن شغله أو عايز يكبّره، حتى لو طالب حاجة مش بنعملها بالظبط (إعلانات، طباعة، تصميم، مندوبين)، ده عميل: رد عليه وماتكتبش ").Append(Skip)
                   .Append(". اكتب زي واحد من فريق Sellybot بيرد بنفسه: كلمة ترحيب باسمه، وبعدها إزاي نوصّله لنفس الهدف (متجر باسمه يعرض فيه منتجاته، والمساعد يرد على زباينه 24 ساعة)، وخطوة واحدة. من غير «برّه نطاقنا» ولا «مش من خدماتنا» ولا أي نفي في أول الرد.");
