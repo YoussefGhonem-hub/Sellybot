@@ -1022,7 +1022,7 @@ ELSE
                 // The database is used in short steps, never while waiting on the network: read -> pictures -> the reply's data ->
                 // (Claude writes) -> save -> (Wapilot sends) -> status. A reply takes seconds, and holding one connection for all of
                 // it let many chats at once empty the connection pool and stop the whole site.
-                List<Row> rows; StoreInfo s; string token, pending, from; List<ChatHandler.ExtraTool> extra; bool ownStore; string nd = null;
+                List<Row> rows; StoreInfo s; string token, pending, from; List<ChatHandler.ExtraTool> extra; bool ownStore; string nd = null; ChatHandler.LoopResult ready = null;
                 await LearnPhone(storeId, line, chatKey);   // a hidden-number chat: the owner may be answering it under the real number
                 using (var c = Db.Open())
                 {
@@ -1108,6 +1108,8 @@ ELSE
                 if (s.Slug == SiteBot.Slug)
                 {
                     var his = await MerchantState.Stores(s.Id, chatKey, line);
+                    // somebody new whose first word is «تفاصيل»: what we do and the links, word for word (Details.cs); never to a merchant of ours
+                    if ((his == null || his.Count == 0) && string.IsNullOrWhiteSpace(pending) && Details.First(rows.Select(x => new KeyValuePair<bool, string>(x.Customer, x.Body)))) ready = Details.Overview();
                     pending += MerchantState.Note(his);
                     // a number that already has an account: no sign-up here (2026-12-12: an owner on her trial wrote «علشان اجرب المجاني الاول»
                     // and got «1/3 اكتب إيميلك»); a sign-up already open in this chat goes on by itself
@@ -1138,7 +1140,7 @@ ELSE
                 ChatHandler.LoopResult res;
                 try
                 {
-                    try { res = await Answer(s, rows, imgs, chatKey, ownStore, pending, extra); }
+                    try { res = ready ?? await Answer(s, rows, imgs, chatKey, ownStore, pending, extra); }
                     catch (Exception ex) when (imgs.Count > 0 && !(ex is OperationCanceledException))
                     {
                         // a picture Claude won't take (an animated sticker, a broken file): answer the words without it (2026-11-30, a

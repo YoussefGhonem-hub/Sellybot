@@ -74,32 +74,6 @@ namespace RiwaqChat
         }
         static readonly TimeSpan Debounce = TimeSpan.FromSeconds(4);
 
-        // ---------- «تفاصيل» under a post of Sellybot's own Page ----------
-        // The user, 2026-12-16: a clinic's Page wrote «تفاصيل» and سيلّي answered that it knows nothing about that clinic. A comment that
-        // only asks for details (or how to reach us) gets our WhatsApp link, always, with no model in between. A price still goes the
-        // private way (Split), and anything with a word of its own («تفاصيل ربط شوبيفاي») is سيلّي's to answer.
-        static readonly HashSet<string> AskWords = new HashSet<string>(("تفاصيل التفاصيل تفاصيلكم تفاصيله تفاصيلها تفصيل تفاصل معلومات المعلومات مهتم مهتمه مهتمين تواصل التواصل للتواصل اتواصل نتواصل " +
-            "details detail detailes info information interested contact").Split(' '));
-        static readonly HashSet<string> FillWords = new HashSet<string>(("عايز عايزه عايزين عاوز عاوزه عاوزين محتاج محتاجه محتاجين ممكن اريد نريد ابغي ابغا حابب حابه اعرف نعرف كل كامله اكتر اكثر لو سمحت سمحتي سمحتم " +
-            "من فضلك فضلكم بعد اذنك اذنكم عن العرض الخدمه الموضوع البرنامج البوت بوت في علي انا احنا يا فندم برجاء الرجاء رجاء ارسال ارسل ابعت ابعتلي ابعتولي ابعتوا لي ليا لنا ازاي كيف كيفيه معاكم معاك معكم بيكم بكم رقم الرقم " +
-            "واتس واتساب الواتس الواتساب خاص الخاص السلام عليكم سيللي سيلي سيلّي sellybot selly the a about on please pls plz more i im need want send me some for").Split(' '));
-        static readonly Regex MarksRx = new Regex(@"[\p{M}\u0640]", RegexOptions.Compiled), WordsRx = new Regex(@"[\p{L}\d]+", RegexOptions.Compiled);
-
-        public static bool AsksDetails(string text)
-        {
-            string t = MarksRx.Replace(text ?? "", "").ToLowerInvariant().Replace('أ', 'ا').Replace('إ', 'ا').Replace('آ', 'ا').Replace('ى', 'ي').Replace('ة', 'ه');
-            var words = WordsRx.Matches(t).Cast<Match>().Select(m => m.Value)
-                .Select(w => w.Length > 3 && w[0] == 'و' && !AskWords.Contains(w) && !FillWords.Contains(w) ? w.Substring(1) : w).ToList();   // «والتفاصيل»
-            return words.Count > 0 && words.Count <= 10 && words.Any(w => AskWords.Contains(w)) && words.All(w => AskWords.Contains(w) || FillWords.Contains(w));
-        }
-
-        // a few wordings, so the Page doesn't repeat one comment word for word under a busy post
-        static readonly string[] DetailTexts = {
-            "أهلًا بيك 👋 تواصل معانا على الواتساب وهنقولك كل التفاصيل:\n",
-            "نوّرتنا 👋 كل التفاصيل معانا على الواتساب، ابعتلنا رسالة هنا:\n",
-            "أهلًا وسهلًا 👋 ابعتلنا على الواتساب وهنشرحلك كل حاجة خطوة بخطوة:\n" };
-        public static string DetailsAnswer(string waNumber, long rowId) { return DetailTexts[(int)(rowId % DetailTexts.Length)] + "https://wa.me/" + waNumber; }
-
         // the comment without the «name»: Handle puts before it
         static string Said(string body) { int i = (body ?? "").StartsWith("«") ? body.IndexOf("»: ", StringComparison.Ordinal) : -1; return i > 0 ? body.Substring(i + 3) : body ?? ""; }
 
@@ -220,7 +194,7 @@ namespace RiwaqChat
             try
             {
                 await Task.Delay(Debounce, ct);
-                List<MetaBot.Row> rows; StoreInfo s; MetaLink link; string secret, ready = null;
+                List<MetaBot.Row> rows; StoreInfo s; MetaLink link; string secret, ready = null, wa = null;
                 using (var c = Db.Open())
                 {
                     rows = new List<MetaBot.Row>();
@@ -242,13 +216,16 @@ namespace RiwaqChat
                     // a busy post can't burn the month: per thread, per person, per Page
                     if (!Web.Allow("fbc-thread:" + s.Id + ":" + thread, 8, TimeSpan.FromHours(1)) || !Web.Allow("fbc-user:" + s.Id + ":" + fromId, 15, TimeSpan.FromHours(1))
                         || !Web.Allow("fbc-page:" + s.Id, 200, TimeSpan.FromHours(1))) return;
-                    if (NoData.Empty(c, s)) return;   // nothing to answer from yet (NoData.cs): no public answer made up from nothing
+                    bool empty = NoData.Empty(c, s);
                     PlanGate.Apply(c, s);
-                    if (s.Slug == SiteBot.Slug && AsksDetails(Said(rows[0].Body)))
+                    // «تفاصيل» and nothing else: the store's WhatsApp link (Details.cs). Sellybot's own Page, and a store with no data yet,
+                    // say only that; another store's assistant still answers (the price in private) and the link goes under it
+                    if (Details.Asks(Said(rows[0].Body)) && !Details.OwnCommentRule(s))
                     {
-                        string wa = Billing.WaNumber(Billing.WhatsApp(c));
-                        if (wa.Length > 0) ready = DetailsAnswer(wa, rowId);
+                        wa = Details.WaOf(c, s);
+                        if (wa != null && (empty || s.Slug == SiteBot.Slug)) ready = Details.CommentAnswer(wa, rowId);
                     }
+                    if (empty && ready == null) return;   // nothing to answer from yet (NoData.cs): no public answer made up from nothing
                 }
 
                 ChatHandler.LoopResult res = null;
@@ -272,7 +249,11 @@ namespace RiwaqChat
                 if (res != null) using (var c = Db.Open()) Db.AddUsage(c, s.Id, 1, res.In, res.CacheRead, res.CacheWrite, res.Out);
                 var two = ready != null ? Tuple.Create(ready, (string)null) : Split(res.Text);
                 string answer = two.Item1, inPrivate = two.Item2;
-                if (answer.Length == 0 || answer.StartsWith(Skip, StringComparison.OrdinalIgnoreCase)) return;   // nothing to say to this one
+                if (answer.Length == 0 || answer.StartsWith(Skip, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (wa == null) return;   // nothing to say to this one
+                    answer = Details.CommentAnswer(wa, rowId);   // he asked for details: never left without an answer
+                }
                 if (answer.Length > 1500) answer = answer.Substring(0, 1500);
                 answer = BotWord.ForStore(s, answer);   // Sellybot's own Page: «المساعد (البوت)» (BotWord.cs)
                 if (inPrivate != null) inPrivate = BotWord.ForStore(s, inPrivate);
@@ -284,6 +265,7 @@ namespace RiwaqChat
                     privWhy = await Private(s.Id, link, commentId, fromId, inPrivate, secret, false);
                     if (privWhy != null) answer = "ابعتلنا رسالة على الماسنجر وهنقولك السعر وكل التفاصيل على طول 👋 " + MetaApp.ChatUrl(link);
                 }
+                if (wa != null && answer.IndexOf("wa.me/", StringComparison.OrdinalIgnoreCase) < 0) answer += "\n" + Details.ContactLine(wa);
 
                 long? mine;
                 using (var c = Db.Open()) mine = Save(c, s.Id, thread, false, answer, null);   // before posting: the webhook may bring it back first
@@ -330,9 +312,10 @@ namespace RiwaqChat
         static bool NoRight(MetaException ex) { return ex.Code == 10 || ex.Code == 3 || (ex.Code >= 200 && ex.Code < 300); }
 
         // the private message after a public answer (mode 2): it opens a Messenger chat the assistant carries on as usual
+        public const string HelloStart = "أهلًا 👋 رديت على كومنتك على صفحة ";
         static string Hello(StoreInfo s)
         {
-            return "أهلًا 👋 رديت على كومنتك على صفحة " + (s.Slug == SiteBot.Slug ? "Sellybot" : s.Name) + ". لو حابب نكمّل هنا أو عندك أي سؤال تاني، اكتبلي وأنا معاك.";
+            return HelloStart + (s.Slug == SiteBot.Slug ? "Sellybot" : s.Name) + ". لو حابب نكمّل هنا أو عندك أي سؤال تاني، اكتبلي وأنا معاك.";
         }
 
         // Facebook's private reply to a comment: one message per comment, within 7 days. It lands in the person's Messenger;

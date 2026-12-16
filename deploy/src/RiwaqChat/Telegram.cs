@@ -480,10 +480,11 @@ namespace RiwaqChat
                 ChatHandler.LoopResult res;
                 try
                 {
-                    ChatHandler.Prepared prep;
-                    using (var c = Db.Open())
+                    ChatHandler.Prepared prep = null;
+                    var ready = s.Slug == SiteBot.Slug && Details.First(rows.Select(x => new KeyValuePair<bool, string>(x.Customer, x.Body)).Where(x => !(x.Key && (x.Value ?? "").StartsWith("/start")))) ? Details.Overview() : null;   // Details.cs
+                    if (ready == null) using (var c = Db.Open())
                         prep = ChatHandler.Prepare(c, s, MetaBot.History(rows, imgs, s.Id + ":" + Tg.Ch + ":" + chat), Tg.Ch + ":" + chat, ChannelNote + ChatHandler.CareNote(s, extra) + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : ""), extra);
-                    res = await ChatHandler.Run(prep);
+                    res = ready ?? await ChatHandler.Run(prep);
                 }
                 catch (Exception ex)
                 {

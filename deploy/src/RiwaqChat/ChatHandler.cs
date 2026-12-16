@@ -36,13 +36,15 @@ namespace RiwaqChat
         // and again for an order number nobody has, called a courier's message fake and refused cancellations. web = the site chat.
         public static string CareNote(StoreInfo s, List<ExtraTool> extra, bool web = false)
         {
-            if (s == null || s.Slug == SiteBot.Slug) return "";
-            if (ShopBooking.IsClinicStore(s.Id)) return ShopBooking.CareNote(extra != null && extra.Any(x => x.Def.Name == Handoff.ToolName), web);   // no orders, couriers or returns
+            if (s == null) return "";
+            string details = Details.Note(s);   // «تفاصيل» and nothing else (Details.cs)
+            if (s.Slug == SiteBot.Slug) return details;
+            if (ShopBooking.IsClinicStore(s.Id)) return details + ShopBooking.CareNote(extra != null && extra.Any(x => x.Def.Name == Handoff.ToolName), web);   // no orders, couriers or returns
             bool ho = extra != null && extra.Any(x => x.Def.Name == Handoff.ToolName);
             bool late = extra != null && extra.Any(x => x.Def.Name == OrderDelay.ToolName);
             string tell = ho ? "بلّغ فريق المتجر بأداة " + Handoff.ToolName + (web ? " (بعد ما تاخد رقم موبايله)" : "") + " وقول للزبون إنهم هيتابعوا معاه" + (web ? "" : " هنا")
                              : web ? "وجّهه لطريقة التواصل مع المتجر المكتوبة" : "قول للزبون إن فريق المتجر هيشوف رسالته ويرد عليه هنا";
-            var sb = new StringBuilder("\n\nخدمة الزباين (مهم):");
+            var sb = new StringBuilder(details).Append("\n\nخدمة الزباين (مهم):");
             if (!web) sb.Append("\n- المحادثة دي هي نفسها خدمة عملاء المتجر: ماتقولش للزبون «كلّم المتجر» ولا «تواصل مع خدمة العملاء» ولا تبعتله رقم واتساب أو تليفون يكلّم عليه. أي حاجة في المعلومات أو في رد أداة بتقول كده معناها هنا: ").Append(tell).Append(".");
             sb.Append("\n- لو سأل عن طلبه: دوّر عليه بالأداة لو عندك. لو مالقيتهوش ماتقولش «مالكش طلب» ولا «الطلب ده مش موجود» ولا تشكّك فيه: ممكن صاحب المتجر سجّله بإيده أو برقم تاني. ")
               .Append("ماتطلبش «رقم الأوردر» أكتر من مرة (أغلب الزباين مايعرفوهوش): اسأله مرة واحدة عن الاسم أو الرقم اللي طلب بيه وطلب امتى تقريبًا، وبعدين ").Append(tell).Append(".");

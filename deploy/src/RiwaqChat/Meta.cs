@@ -822,10 +822,12 @@ ELSE
                 ChatHandler.LoopResult res;
                 try
                 {
-                    ChatHandler.Prepared prep;
-                    using (var c = Db.Open())
+                    ChatHandler.Prepared prep = null;
+                    // Sellybot's own Page and account: «تفاصيل» as the first word gets what we do and the links (Details.cs)
+                    var ready = s.Slug == SiteBot.Slug && Details.First(rows.Select(x => new KeyValuePair<bool, string>(x.Customer, x.Body))) ? Details.Overview() : null;
+                    if (ready == null) using (var c = Db.Open())
                         prep = ChatHandler.Prepare(c, s, History(rows, imgs, s.Id + ":" + ch + ":" + chat), ch + ":" + chat, ChannelNote(ch, s) + ChatHandler.CareNote(s, extra) + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : ""), extra);
-                    res = await ChatHandler.Run(prep);
+                    res = ready ?? await ChatHandler.Run(prep);
                 }
                 catch (Exception ex)
                 {
