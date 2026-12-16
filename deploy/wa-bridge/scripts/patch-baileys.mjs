@@ -38,6 +38,37 @@ const patches = [
     // the notification right after companion_hello carries only the pairing ref: wait for the one sent when the code is typed
     to: `$1\n                ${mark('stage')} if (!getBinaryNodeChildBuffer(linkCodeCompanionReg, 'primary_identity_pub')) break;`,
   },
+  // A number that stayed «linked» and went deaf (2026-12-16, store 213; 1882 drops in the two servers' logs, every one of them
+  // stream:error <ack class="status">): WhatsApp now sends contacts' statuses as their own <status> stanza, which rc14 never acks.
+  // WhatsApp drops the connection 50 minutes later and sends them all again; once over 100 things wait, the single offline_batch below
+  // brings the same statuses every time and WhatsApp holds every new message behind them. Only linking again cleared it.
+  // Fixed upstream in 7.0.1 (PR 2958) and 7.1.1+ (PR 3014); here as two small patches until the library is upgraded.
+  {
+    // statuses are never used here, so a plain ack (what whatsmeow does), without decrypting them
+    id: 'status',
+    file: 'messages-recv.js',
+    from: /(\n    ws\.on\('CB:notification', async \(node\) => \{)/,
+    to: `\n    ${mark('status')} ws.on('CB:status', (node) => { sendMessageAck(node).catch(error => onUnexpectedError(error, 'acking status')); });$1`,
+  },
+  {
+    // WhatsApp hands over what waited one batch per request, and holds live messages until the end marker: keep asking, 100 ms after
+    // the last one of a batch (WhatsApp Web's own pace)
+    id: 'offline',
+    file: 'socket.js',
+    from: /    ws\.on\('CB:ib,,offline_preview', async \(node\) => \{\s*logger\.info\('offline preview received', JSON\.stringify\(node\)\);\s*await sendNode\(\{\s*tag: 'ib',\s*attrs: \{\},\s*content: \[\{ tag: 'offline_batch', attrs: \{ count: '100' \} \}\]\s*\}\);\s*\}\);/,
+    to: `    ${mark('offline')}
+    let sbCatchUp = false, sbTimer;
+    const sbStop = () => { sbCatchUp = false; clearTimeout(sbTimer); };
+    const sbNext = () => { clearTimeout(sbTimer); sbTimer = setTimeout(() => { if (sbCatchUp && ws.isOpen) void sbAsk(); }, 100); };
+    const sbAsk = async () => {
+        try { await sendNode({ tag: 'ib', attrs: {}, content: [{ tag: 'offline_batch', attrs: { count: '100' } }] }); }
+        catch (error) { logger.warn({ error }, 'failed to request offline batch'); if (sbCatchUp && ws.isOpen) sbNext(); }
+    };
+    ws.on('frame', (f) => { if (sbCatchUp && f && f.attrs && f.attrs.offline !== undefined) sbNext(); });
+    ws.on('CB:ib,,offline', sbStop);
+    ws.on('close', sbStop);
+    ws.on('CB:ib,,offline_preview', async () => { sbStop(); sbCatchUp = true; await sbAsk(); });`,
+  },
 ];
 
 export function patchBaileys(dir = root) {

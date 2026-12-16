@@ -18,6 +18,7 @@ import { mediaUrl } from './sign.mjs';
 export const STATUS = { idle: 'STOPPED', connecting: 'STARTING', qr: 'SCAN_QR_CODE', open: 'WORKING', disconnected: 'DISCONNECTED', logged_out: 'LOGGED_OUT', failed: 'FAILED' };
 const QR_IDLE_MS = 120000;      // a QR on nobody's screen for this long: the connection is closed (it's opened again when asked)
 const QR_WATCHED_MS = 45000;    // a QR asked for this recently is renewed when WhatsApp lets it expire
+const CATCH_UP_MS = 120000;     // what waited while a number was away should have come by then
 const DOWN_NOTICE_MS = 90000;   // a dropped connection is reported only if it isn't back by then
 // Linking with a code instead of the QR (the store's phone can't scan a QR shown on its own screen): WhatsApp's library asks for an
 // 8-character code for a phone number on a connection that is waiting to be linked (sock.requestPairingCode); the owner types it in
@@ -90,6 +91,7 @@ export class Session {
       try {
         const { sock, authed, download } = await this.makeSocket({ id: this.id, dir: this.dir, log: this.log, getMessage: key => this.recent.get(key && key.id) });
         this.sock = sock; this.download = download; this.authedNow = authed;
+        this.#traceWaiting(sock);
         sock.ev.on('connection.update', u => this.#onConnection(sock, u));
         sock.ev.on('messages.upsert', u => this.#onUpsert(u).catch(e => this.log.warn('upsert failed', { instance: this.id, error: e.message })));
         sock.ev.on('messages.update', u => { try { this.#onTicks(u); } catch (e) { this.log.warn('ticks failed', { instance: this.id, error: e.message }); } });
@@ -100,6 +102,24 @@ export class Session {
       } finally { this.starting = null; }
     })();
     return this.starting;
+  }
+
+  // what waited at WhatsApp while this number was away, and whether it all came: a number whose "waiting" line has no "caught up"
+  // after it is linked but deaf (2026-12-16: hours with no messages while it showed as connected). Counts only.
+  #traceWaiting(sock) {
+    const ws = sock && sock.ws;
+    if (!ws || typeof ws.on !== 'function') return;
+    const child = (n, tag) => (Array.isArray(n && n.content) && n.content.find(c => c && c.tag === tag) || {}).attrs || {};
+    let timer = null;
+    const done = () => { clearTimeout(timer); timer = null; };
+    ws.on('CB:ib,,offline_preview', n => {
+      const a = child(n, 'offline_preview');
+      this.log.info('waiting', { instance: this.id, count: +a.count || 0, message: +a.message || 0, status: +a.status || 0, receipt: +a.receipt || 0, notification: +a.notification || 0 });
+      done();
+      timer = setTimeout(() => this.log.warn('still not caught up, this number may be deaf', { instance: this.id }), CATCH_UP_MS); timer.unref?.();
+    });
+    ws.on('CB:ib,,offline', n => { done(); this.log.info('caught up', { instance: this.id, count: +child(n, 'offline').count || 0 }); });
+    ws.on('close', done);
   }
 
   #onConnection(sock, u) {
@@ -266,6 +286,7 @@ export class Session {
       const r = toEvent(m, { type, now: Math.floor(this.now() / 1000) });
       if (r.skip) {
         if (r.skip === 'pending') this.log.info('a message not readable yet, waiting for the phone to resend it', { instance: this.id });
+        if (r.skip === 'old') this.log.info('a message came too late to answer', { instance: this.id, from_me: !!key.fromMe, minutes: Math.round((this.now() / 1000 - Number(m.messageTimestamp || 0)) / 60) });
         continue;
       }
       // the same message twice. Checked after toEvent (2026-12-03): a 'pending' one comes again with its content and the same id,

@@ -15,7 +15,16 @@ const read = f => fs.readFileSync(path.join(lib, f), 'utf8');
 const unpatch = s => s
   .replace(/\/\* sellybot: pairing code fix display \*\/ `\$\{browser\[1\]\} \(\$\{\[[^\]]*\]\.includes\(browser\[0\]\) \? browser\[0\] : 'Linux'\}\)`/, '`${browser[1]} (${browser[0]})`')
   .replace(/\/\* sellybot: pairing code fix nonce \*\/ Buffer\.alloc\(1\)/, "'0'")
-  .replace(/\n\s*\/\* sellybot: pairing code fix stage \*\/ if \(!getBinaryNodeChildBuffer\(linkCodeCompanionReg, 'primary_identity_pub'\)\) break;/, '');
+  .replace(/\n\s*\/\* sellybot: pairing code fix stage \*\/ if \(!getBinaryNodeChildBuffer\(linkCodeCompanionReg, 'primary_identity_pub'\)\) break;/, '')
+  .replace(/\n    \/\* sellybot: pairing code fix status \*\/.*/, '')
+  .replace(/    \/\* sellybot: pairing code fix offline \*\/[\s\S]*?sbCatchUp = true; await sbAsk\(\); \}\);/, `    ws.on('CB:ib,,offline_preview', async (node) => {
+        logger.info('offline preview received', JSON.stringify(node));
+        await sendNode({
+            tag: 'ib',
+            attrs: {},
+            content: [{ tag: 'offline_batch', attrs: { count: '100' } }]
+        });
+    });`);
 
 test('npm ci left the library patched', () => {
   assert.equal(baileysPatched(), true);
@@ -31,10 +40,10 @@ test('the patch applies to a clean copy once, and a changed library fails the in
   for (const f of ['socket.js', 'messages-recv.js']) fs.writeFileSync(path.join(dir, f), unpatch(read(f)));
   assert.doesNotMatch(fs.readFileSync(path.join(dir, 'socket.js'), 'utf8'), /sellybot/);
   assert.equal(baileysPatched(dir), false);
-  assert.deepEqual(patchBaileys(dir), ['display: patched', 'nonce: patched', 'stage: patched']);
+  assert.deepEqual(patchBaileys(dir), ['display: patched', 'nonce: patched', 'stage: patched', 'status: patched', 'offline: patched']);
   assert.equal(baileysPatched(dir), true);
   assert.equal(fs.readFileSync(path.join(dir, 'socket.js'), 'utf8'), read('socket.js'));
-  assert.deepEqual(patchBaileys(dir), ['display: already', 'nonce: already', 'stage: already']);
+  assert.deepEqual(patchBaileys(dir), ['display: already', 'nonce: already', 'stage: already', 'status: already', 'offline: already']);
   fs.writeFileSync(path.join(dir, 'socket.js'), 'nothing like it');
   assert.throws(() => patchBaileys(dir), /display \(socket\.js\) no longer looks as expected/);
   fs.writeFileSync(path.join(dir, 'socket.js'), "content: /* sellybot: pairing code fix */ Buffer.alloc(1)");
