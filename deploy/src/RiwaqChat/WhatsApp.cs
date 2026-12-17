@@ -378,18 +378,14 @@ namespace RiwaqChat
         public static bool Linked(string upper) { return upper == "WORKING" || upper == "CONNECTED" || upper == "AUTHENTICATED" || upper == "OPEN" || upper == "READY"; }
         public static bool Stopped(string upper) { return upper == "STOPPED" || upper == "FAILED" || upper == "DISCONNECTED" || upper == "CLOSED" || upper == "LOGGED_OUT" || upper == ""; }
 
-        // ---------- the WhatsApp service: its own monthly subscription (AppSettings "WaAddonPrice", 300 EGP by default) ----------
-        // While Stores.WaUntil is in the future the store may take a number, and the bot, order confirmations, delivery messages and
-        // chat-order codes go out on its WhatsApp. Each paid month adds ServiceDays: from today, or after the current end while it still runs.
-        // It renews on its own cycle, never with the plan: any store can ask for it at any time (with a plan request, or alone),
-        // and renewing the plan leaves it alone. The bot's replies still count from the plan's quota, the same as the site chat.
-        // The admin's own store always has it. A plan that includes WhatsApp (Plans.IncludesWa, «الاقتصادية») turns it on while that
-        // plan runs, with nothing to buy on its own; leaving it for another plan keeps the time already paid for (Billing.Upgrade).
+        // ---------- WhatsApp: inside every plan ----------
+        // Until 2026-12-01 it was a monthly subscription of its own (300 EGP); the user ended that for good (2026-12-17: «مفيش حاجه اسمها جدد
+        // بـ 300 ج، الباقات شامله الواتس ... نلغي دي خالص»): nothing sells it alone, no page shows a price for it, and no plan is saved without
+        // it. It runs with the store's plan (Billing.WaInPlan), through the free days below, and always for the admin's own store.
+        // Stores.WaUntil stays for the extra numbers (WaLines.cs: the employees' numbers on top of a running plan, by the month).
         public const int ServiceDays = 30;
-        public static decimal ServicePrice(SqlConnection c) { var p = Billing.Dec(Billing.Get(c, "WaAddonPrice"), 300); return p > 0 ? p : 300; }
-        // Sold on its own only while some plan doesn't include it. Since 2026-12-01 every plan does (the wa-in-every-plan migration):
-        // the owner is sent to the plans instead of a WhatsApp-only request (extra numbers on a running plan stay their own request).
-        public static bool SoldAlone(SqlConnection c) { return Billing.Plans(c, false).Any(p => !p.IncludesWa); }
+        // what a message says to a store whose WhatsApp isn't on
+        public const string Subscribe = "الواتساب جوه كل الباقات: اشترك في باقة من «باقتي».";
         public static bool HasService(StoreInfo s) { return s != null && (s.IsAdmin || (s.WaUntil.HasValue && s.WaUntil.Value > DateTime.UtcNow) || Billing.WaInPlan(s) || InFree(s) || FreeAvail(s)); }
         // Until when it runs: the service's own end, or the end of the plan that includes it, or the free days', whichever is latest (null = never had it)
         public static DateTime? Until(StoreInfo s)
@@ -434,7 +430,7 @@ namespace RiwaqChat
             s.WaFreeUntil = end; s.WaFreeNumber = n;
             if (end.Value <= DateTime.UtcNow.AddMinutes(1))
             {
-                WhatsAppBot.SetStatus(c, s.Id, "⚠️ الرقم ده خد الأيام المجانية للواتساب قبل كده على متجر تاني، فالمساعد مش بيرد عليه. فعّل " + ServiceName + " من «باقتي».");
+                WhatsAppBot.SetStatus(c, s.Id, "⚠️ الرقم ده خد الأيام المجانية للواتساب قبل كده على متجر تاني، فالمساعد مش بيرد عليه. " + Subscribe);
                 return null;
             }
             int sid = s.Id; var until = end.Value;
@@ -482,20 +478,9 @@ namespace RiwaqChat
                     // own number since the store's is going, the app's bell). Not while a request waits for the admin: he paid, and the
                     // assistant comes back on approval with no code to scan again; he hears below that it stopped until then.
                     if (x.Item2 == 2 && !Waiting(c, s.Id) && await FreeEnd(c, s)) continue;
-                    string price = ServicePrice(c).ToString("0.##");
-                    if (!SoldAlone(c))
-                    {
-                        string text2 = x.Item2 == 1
-                            ? "⏰ *الواتساب ببلاش لمتجرك «" + s.Name + "» لحد " + ShopRent.When(s.WaFreeUntil.Value) + "*\nبعدها هنفك رقم الواتساب من Sellybot، والمساعد هيوقف يرد على زباينك هناك. الواتساب جوه كل باقات Sellybot: اشترك في باقة من «💎 باقتي» عشان يفضل شغال من غير ما يقف.\nhttps://sellybot.online/dashboard.html#plan"
-                            : "🔒 *الأيام المجانية للواتساب في متجرك «" + s.Name + "» خلصت*\nالمساعد وقف يرد على الواتساب، والرقم لسه مربوط وكل حاجة محفوظة. الواتساب جوه كل باقات Sellybot: اشترك في باقة من «💎 باقتي»، ويرجع يرد أول ما نتأكد من الدفع.\nhttps://sellybot.online/dashboard.html#plan";
-                        string key2 = "sb-wafree-" + x.Item2 + "-" + s.Id + "-" + s.WaFreeUntil.Value.ToString("yyyyMMddHH");
-                        StoreEvents.FromWa(c, s.Id, "plan", text2, "/m/plan", key2);
-                        await WaNotify.ToOwner(c, s, text2, key2);
-                        continue;
-                    }
                     string text = x.Item2 == 1
-                        ? "⏰ *الواتساب ببلاش لمتجرك «" + s.Name + "» لحد " + ShopRent.When(s.WaFreeUntil.Value) + "*\nبعدها هنفك رقم الواتساب من Sellybot، والمساعد هيوقف يرد على زباينك هناك. فعّل " + ServiceName + " (" + price + " ج في الشهر) من «💎 باقتي» عشان يفضل شغال من غير ما يقف.\nhttps://sellybot.online/dashboard.html#plan"
-                        : "🔒 *الأيام المجانية للواتساب في متجرك «" + s.Name + "» خلصت*\nالمساعد وقف يرد على الواتساب، والرقم لسه مربوط وكل حاجة محفوظة. فعّل " + ServiceName + " (" + price + " ج في الشهر) من «💎 باقتي»، ويرجع يرد على طول أول ما نتأكد من الدفع.\nhttps://sellybot.online/dashboard.html#plan";
+                        ? "⏰ *الواتساب ببلاش لمتجرك «" + s.Name + "» لحد " + ShopRent.When(s.WaFreeUntil.Value) + "*\nبعدها هنفك رقم الواتساب من Sellybot، والمساعد هيوقف يرد على زباينك هناك. الواتساب جوه كل باقات Sellybot: اشترك في باقة من «💎 باقتي» عشان يفضل شغال من غير ما يقف.\nhttps://sellybot.online/dashboard.html#plan"
+                        : "🔒 *الأيام المجانية للواتساب في متجرك «" + s.Name + "» خلصت*\nالمساعد وقف يرد على الواتساب، والرقم لسه مربوط وكل حاجة محفوظة. الواتساب جوه كل باقات Sellybot: اشترك في باقة من «💎 باقتي»، ويرجع يرد أول ما نتأكد من الدفع.\nhttps://sellybot.online/dashboard.html#plan";
                     string key = "sb-wafree-" + x.Item2 + "-" + s.Id + "-" + s.WaFreeUntil.Value.ToString("yyyyMMddHH");
                     StoreEvents.FromWa(c, s.Id, "plan", text, "/m/plan", key);
                     await WaNotify.ToOwner(c, s, text, key);
@@ -592,8 +577,8 @@ namespace RiwaqChat
                 { "daysLeft", until.HasValue ? Math.Max(0, (int)Math.Ceiling((until.Value - now).TotalDays)) : 0 }, { "warnDays", WarnDays },
                 // on through a plan that includes it: it renews with the plan (no separate renewal, no reminder of its own)
                 { "inPlan", !s.IsAdmin && Billing.WaInPlan(s) }, { "planName", (Billing.WaFromNext(s) ? s.NextPlanName : s.PlanName) ?? "" },
-                { "price", ServicePrice(c) }, { "days", free ? Math.Max(1, freeDays) : ServiceDays }, { "planRunning", s.PlanId.HasValue && !Billing.Expired(s) },
-                { "alone", SoldAlone(c) },   // false: WhatsApp comes with any plan, nothing to buy on its own
+                { "price", WaLines.MultiPrice(c) }, { "days", free ? Math.Max(1, freeDays) : ServiceDays }, { "planRunning", s.PlanId.HasValue && !Billing.Expired(s) },
+                { "alone", false },   // for pages and apps from before: WhatsApp comes with any plan, nothing to buy on its own
                 { "connected", !string.IsNullOrEmpty(s.WaInstance) }, { "pending", pending }, { "number", s.WaNumber ?? "" },   // the linked phone, filled in on a renewal
                 // a number whose phone removed the linked device: a banner on every dashboard page until it's scanned again (WaBridge)
                 { "relink", WaBridge.NeedsQr(s.WaStatus) || RelinkLines(c, s.Id) > 0 },
@@ -620,7 +605,7 @@ namespace RiwaqChat
         public static string CanAutoAssign(SqlConnection c, StoreInfo s)
         {
             if (PlatformToken(c) == null) return "ربط الواتساب بالـ QR مش متاح لسه.";
-            if (!HasService(s)) return "خدمة الواتساب مش مفعّلة على متجرك. ضيفها من «باقتي».";
+            if (!HasService(s)) return Subscribe;
             return null;
         }
 
@@ -1054,7 +1039,7 @@ ELSE
                     if (token == null) { why("no_line", "مفيش مفتاح لسيرفر الواتساب"); return; }
                     // a number linked before the free days existed: they start with its first customer
                     if (!WaAccount.HasService(s) && line == 0) WaAccount.StartFree(c, s, s.WaNumber);
-                    if (!WaAccount.HasService(s)) { SetStatus(c, s.Id, "⚠️ خدمة الواتساب خلصت، فالمساعد مش بيرد على الواتساب لحد ما تجدّدها من «باقتي»."); why("service_off", "خدمة الواتساب خلصت"); return; }
+                    if (!WaAccount.HasService(s)) { SetStatus(c, s.Id, "⚠️ خدمة الواتساب خلصت، فالمساعد مش بيرد على الواتساب. " + WaAccount.Subscribe); why("service_off", "خدمة الواتساب خلصت"); return; }
                     // an extra number past what the subscription covers: kept linked, but the assistant doesn't answer on it
                     if (line > 0 && !WaLines.Works(c, s, line)) { WaLines.SetStatus(c, s.Id, line, "⚠️ الرقم ده مش ضمن اشتراك الواتساب دلوقتي، فالمساعد مش بيرد عليه. ضيفه للاشتراك من «باقتي»."); why("line_unpaid", "رقم إضافي مش ضمن الاشتراك"); return; }
                     if (Billing.Expired(s)) { SetStatus(c, s.Id, "⚠️ الباقة خلصت، فالمساعد مش بيرد على الواتساب لحد ما تجدّدها."); why("plan_ended", "الباقة خلصت"); return; }
@@ -1478,7 +1463,7 @@ ELSE
             bool platformMode = WaAccount.IsPlatform(s);
             // linking a phone and test messages need the service; switching the bot off, unlinking and disconnecting never do
             if ((action == "qr" || action == "pair" || action == "test") && !WaAccount.HasService(s))
-            { Web.Error(res, 400, "no_service", "خدمة الواتساب مش مفعّلة على متجرك دلوقتي. ضيفها أو جدّدها من «باقتي»."); return; }
+            { Web.Error(res, 400, "no_service", WaAccount.Subscribe); return; }
 
             if (action == "qr")
             {
@@ -1598,12 +1583,12 @@ ELSE
         {
             bool on = !string.IsNullOrEmpty(s.WaInstance), platform = WaAccount.IsPlatform(s);
             var d = new Dictionary<string, object> { { "connected", on }, { "mode", on ? (platform ? "platform" : "own") : "" } };
-            // the WhatsApp service (an add-on on any plan): when it's off, the dashboard sells it instead of the link button
+            // WhatsApp is off (no running plan, the free days over): the dashboard shows the plans' card instead of the link button
             var svc = WaAccount.ServiceJson(c, s);
             d["service"] = svc;
             if (!(bool)svc["on"])
             {
-                // a plan with WhatsApp inside («الاقتصادية») that ended: renewing the plan brings WhatsApp back, not the 300 add-on
+                // a plan with WhatsApp inside («الاقتصادية») that ended: renewing the plan brings WhatsApp back; else any plan does ("addon": the card with no plan of its own)
                 var mine = s.PlanId.HasValue && Billing.Expired(s) && Billing.PlanHasWa(s.PlanId) ? Billing.Plan(c, s.PlanId.Value) : null;
                 d["upsell"] = mine != null && mine.IsActive ? PlanGate.OfferJson(c, s, mine) : new Dictionary<string, object>(svc) { { "addon", true } };
             }
@@ -1759,9 +1744,8 @@ ELSE
                     if (action == "settings")
                     {
                         var mode = (Web.Str(b, "autoAssign", 10) ?? "").ToLowerInvariant();
-                        var price = Web.Str(b, "price", 12);
                         var multi = Web.Str(b, "multiPrice", 12);   // each number's month when a store has more than one (WaLines.cs)
-                        if (mode.Length == 0 && price == null && multi == null) { Web.Error(res, 400, "bad_request"); return; }
+                        if (mode.Length == 0 && multi == null) { Web.Error(res, 400, "bad_request"); return; }
                         if (multi != null)
                         {
                             decimal mp = Billing.Dec(ShopifyAdmin.ToLatinDigits(multi).Trim(), -1);
@@ -1773,14 +1757,7 @@ ELSE
                             if (mode != "paid" && mode != "off") { Web.Error(res, 400, "bad_request"); return; }
                             Billing.Set(c, "WaAutoAssign", mode);
                         }
-                        if (price != null)
-                        {
-                            // the WhatsApp service's monthly price (new requests use it; ones already sent keep their amount)
-                            decimal pr = Billing.Dec(ShopifyAdmin.ToLatinDigits(price).Trim(), -1);
-                            if (pr < 1 || pr > 100000) { Web.Error(res, 400, "bad_price", "اكتب سعر الخدمة في الشهر بالجنيه، رقم أكبر من صفر."); return; }
-                            Billing.Set(c, "WaAddonPrice", Math.Round(pr, 0).ToString(System.Globalization.CultureInfo.InvariantCulture));
-                        }
-                        if (price != null || multi != null) SiteBot.Ensure(c);   // what سيلّي says about an extra number follows the price
+                        if (multi != null) SiteBot.Ensure(c);   // what سيلّي says about an extra number follows the price
                         Web.Json(res, 200, await State(c, req));
                         return;
                     }
@@ -1908,7 +1885,7 @@ ELSE
             var token = WaAccount.PlatformToken(c);
             bool bridge = WaBridge.On(c);
             var d = new Dictionary<string, object> { { "tokenSet", token != null }, { "autoAssign", WaAccount.AutoAssign(c) }, { "provider", bridge ? "bridge" : "wapilot" },
-                { "price", WaAccount.ServicePrice(c) }, { "multiPrice", WaLines.MultiPrice(c) }, { "days", WaAccount.ServiceDays }, { "freeDays", WaAccount.FreeDays(c) } };
+                { "multiPrice", WaLines.MultiPrice(c) }, { "days", WaAccount.ServiceDays }, { "freeDays", WaAccount.FreeDays(c) } };
             // every store, for the "assign to" list, with what it uses now and until when its WhatsApp service runs
             var stores = new List<Dictionary<string, object>>();
             var byInstance = new Dictionary<string, Dictionary<string, object>>(StringComparer.OrdinalIgnoreCase);

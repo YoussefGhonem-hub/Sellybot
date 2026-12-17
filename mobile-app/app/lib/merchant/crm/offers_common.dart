@@ -22,7 +22,7 @@ bool bcWaOk(Json bc) => bc.b('service') && bc.b('whatsapp');
 (String, String, String)? bcNeed(Json bc) {
   if (!bc.b('plan')) return ('🔒 «ابعت عرض» مش في باقتك.', '/m/plan', '💎 شوف الباقات');
   if ((bc.b('telegram') || bc.b('messenger')) && !bcWaOk(bc)) return null;   // the bot or the Page alone can send: the WhatsApp choices are switched off instead
-  if (!bc.b('service')) return (noSales ? '⚠️ العروض بتتبعت من رقم واتساب متجرك، وخدمة الواتساب مش مفعّلة.' : '⚠️ العروض بتتبعت من رقم واتساب متجرك. فعّل خدمة الواتساب الأول.', '/m/plan?kind=wa', '💎 فعّلها من «باقتي»');
+  if (!bc.b('service')) return (noSales ? '⚠️ العروض بتتبعت من رقم واتساب متجرك، والواتساب مش شغال دلوقتي.' : '⚠️ العروض بتتبعت من رقم واتساب متجرك، والواتساب جوه كل الباقات: اشترك في باقة الأول.', '/m/plan?kind=plans', '💎 شوف الباقات');
   if (!bc.b('whatsapp')) return ('⚠️ اربط واتساب المتجر الأول، عشان العروض تتبعت من رقمك.', '/m/wa', '💬 اربط الواتساب');
   return null;
 }

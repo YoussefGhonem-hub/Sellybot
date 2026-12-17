@@ -133,7 +133,7 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
 
   /// what stands in the way of the messages going out (the web's grBase)
   List<String> _base(Json g) => !g.b('service')
-      ? ['⚠️ خدمة الواتساب مش مفعّلة، فالرسايل مش هتتبعت. فعّلها من «باقتي».']
+      ? ['⚠️ الواتساب مش شغال دلوقتي، فالرسايل مش هتتبعت. هو جوه كل الباقات: اشترك أو جدّد من «باقتي».']
       : !g.b('whatsapp')
           ? ['⚠️ واتساب المتجر مش مربوط، فالرسايل مش هتتبعت. اربطه من صفحة الواتساب.']
           : [];
@@ -145,7 +145,7 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
     return Items([
       Text('رسايل بتتبعت لوحدها من رقم متجرك، كل واحدة لزبون معيّن بسبب حاجة عملها، عشان تبيع أكتر وماتفوّتش زبون.', style: TextStyle(color: s.muted, height: 1.55)),
       if (!g.b('service'))
-        Note('⚠️ خدمة الواتساب مش مفعّلة، فالرسايل مش هتتبعت.', color: s.warn, action: noSales ? null : TextButton(onPressed: () => goTo(context, '/m/plan?kind=wa'), child: const Text('فعّلها')))
+        Note('⚠️ الواتساب مش شغال دلوقتي، فالرسايل مش هتتبعت.', color: s.warn, action: noSales ? null : TextButton(onPressed: () => goTo(context, '/m/plan?kind=plans'), child: const Text('💎 شوف الباقات')))
       else if (!g.b('whatsapp'))
         Note('⚠️ واتساب المتجر مش مربوط، فالرسايل مش هتتبعت.', color: s.warn, action: TextButton(onPressed: () => goTo(context, '/m/wa'), child: const Text('اربطه'))),
       if (can('report') || can('handoff')) _owner(context),
@@ -261,7 +261,7 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
             ]),
           ),
           const SizedBox(width: 8),
-          Pill(on ? '✅ شغالة لوحدها' : 'مع خدمة الواتساب', color: on ? s.ok : s.muted),
+          Pill(on ? '✅ شغالة لوحدها' : 'بتشتغل مع الواتساب', color: on ? s.ok : s.muted),
         ]),
         const SizedBox(height: 6),
         Text('🎤 والفويس نوت كمان: المساعد بيسمعها ويرد عليها زي الرسالة المكتوبة.', style: TextStyle(color: s.muted, fontSize: 12.5)),

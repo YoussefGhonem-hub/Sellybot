@@ -330,7 +330,7 @@ class _PlanScreenState extends State<PlanScreen> {
       if (r.s('method').isNotEmpty) r.s('method'),
       if (r.s('refNo').isNotEmpty) 'الرقم المرجعي: ${r.s('refNo')}' else if (r.s('ref').isNotEmpty) 'رقم العملية: ${r.s('ref')}',
     ].join(' · ');
-    final shot = 'أهلاً 👋 بعت طلب ${k == 'shop' ? 'إيجار المتجر' : k == 'wa' ? 'خدمة الواتساب' : k == 'upgrade' ? 'ترقية لباقة ${r.s('plan')}' : top ? 'رسايل إضافية لباقة ${r.s('plan')}' : 'باقة ${r.s('plan')} (${monthsAr(r.i('months'))})'}'
+    final shot = 'أهلاً 👋 بعت طلب ${k == 'shop' ? 'إيجار المتجر' : k == 'wa' ? 'أرقام واتساب زيادة' : k == 'upgrade' ? 'ترقية لباقة ${r.s('plan')}' : top ? 'رسايل إضافية لباقة ${r.s('plan')}' : 'باقة ${r.s('plan')} (${monthsAr(r.i('months'))})'}'
         ' لمتجر ${storeTag()}${r.s('refNo').isNotEmpty ? '، والرقم المرجعي ${r.s('refNo')}' : ''}، ودي صورة التحويل:';
     final col = ok ? s.ok : bad ? s.err : t.color;
     return CardBox(
@@ -379,7 +379,7 @@ class _PlanScreenState extends State<PlanScreen> {
               k == 'shop'
                   ? 'الإدارة هتفعّل متجرك أول ما تتأكد من الدفع.'
                   : k == 'wa'
-                      ? 'الإدارة هتفعّل خدمة الواتساب أول ما تتأكد من الدفع.'
+                      ? 'الإدارة هتفعّل الأرقام الزيادة أول ما تتأكد من الدفع.'
                       : top
                           ? 'الإدارة هتضيف الرسايل أول ما تتأكد من الدفع.'
                           : 'الإدارة هتفعّل الباقة أول ما تتأكد من الدفع.',
@@ -511,8 +511,8 @@ class _PlanScreenState extends State<PlanScreen> {
       final warnDays = sv.i('warnDays') > 0 ? sv.i('warnDays') : 2, days = sv.i('days') > 0 ? sv.i('days') : 30;
       out.add(chip(
           '📱',
-          sv.b('inPlan') ? 'الواتساب جوه باقتك لحد يوم ${dateAr(sv.s('until'))}' : '${sv.b('on') ? 'الواتساب بيتجدد يوم ' : 'الواتساب خلص يوم '}${dateAr(sv.s('until'))}',
-          sv.b('inPlan') ? 'بيتجدد مع الباقة' : sv.b('on') ? 'فاضل ${plural(sv.i('daysLeft'), 'يوم واحد', 'يومين', 'أيام', 'يوم')} · تجديده لوحده' : 'المساعد مش بيرد على واتساب متجرك',
+          sv.b('inPlan') ? 'الواتساب جوه باقتك لحد يوم ${dateAr(sv.s('until'))}' : '${sv.b('on') ? 'الواتساب شغال لحد يوم ' : 'الواتساب وقف يوم '}${dateAr(sv.s('until'))}',
+          sv.b('inPlan') ? 'بيتجدد مع الباقة' : sv.b('on') ? 'فاضل ${plural(sv.i('daysLeft'), 'يوم واحد', 'يومين', 'أيام', 'يوم')}، وبعدها مع باقتك' : 'المساعد مش بيرد على واتساب متجرك',
           sv.b('on') ? sv.i('daysLeft') * 100 / days : 0,
           !sv.b('on') || sv.i('daysLeft') <= warnDays,
           const Color(0xFF1FAE55)));
@@ -594,7 +594,7 @@ class _PlanScreenState extends State<PlanScreen> {
 
   // ---------- «عايز تعمل إيه؟» (renderActs) ----------
   List<Widget> _acts(BuildContext context, PlanCtx c) {
-    final p = c.plan, tu = c.usage, sv = c.waSvc(), nd = c.topupNeed, ups = c.upgrades(), pend = c.pendingReq() != null;
+    final p = c.plan, tu = c.usage, nd = c.topupNeed, ups = c.upgrades(), pend = c.pendingReq() != null;
     final a = <({String k, String ic, String t, String s, bool main})>[];
     void act(String k, String ic, String t, String s, [bool main = false]) => a.add((k: k, ic: ic, t: t, s: s, main: main));
     if (p.s('name').isEmpty) {
@@ -635,15 +635,6 @@ class _PlanScreenState extends State<PlanScreen> {
             !dear && nd.i('need') > 0 && tu.n('pct') >= 80);
       }
       if (p.b('expired') && !c.curOnce) act('plans', '🔀', 'غيّر لباقة تانية', 'شوف كل الباقات واختار اللي على أد استهلاكك.');
-    }
-    if (sv.n('price') > 0 && !sv.b('always') && !sv.b('inPlan') && sv.s('coming').isEmpty) {
-      act(
-          'wa',
-          '📱',
-          sv.b('on') ? 'جدّد خدمة الواتساب' : sv.s('until').isNotEmpty ? 'رجّع خدمة الواتساب' : 'فعّل خدمة الواتساب',
-          '${sv.b('on') ? 'شغالة لحد يوم ${dateAr(sv.s('until'))}، والشهر الجديد بيتضاف بعدها. ' : sv.s('until').isNotEmpty ? 'خلصت يوم ${dateAr(sv.s('until'))}، فالمساعد مش بيرد على الواتساب. ' : 'المساعد يرد على زباينك على رقم واتساب متجرك. '}'
-              'اشتراك شهري لوحده بـ ${egp(sv.n('price'))}.${tu.b('trial') && !tu.b('trialEnded') && sv.s('until').isEmpty ? ' مش ضمن التجربة المجانية.' : ''}${sv.b('on') || sv.s('until').isNotEmpty ? '' : c.waPlanHint().replaceAll(' 💡', '')}',
-          !sv.b('on') && sv.s('until').isNotEmpty);
     }
     final s = Sb.of(context);
     return [
@@ -927,17 +918,11 @@ class _PlanScreenState extends State<PlanScreen> {
 
   // ---------- «💎 الباقات» ----------
   List<Widget> _plans(BuildContext context, PlanCtx c) {
-    final s = Sb.of(context), sv = c.waSvc();
+    final s = Sb.of(context);
     final size = const {'small': 'صغيرة', 'medium': 'متوسطة', 'large': 'كبيرة'}[c.dataSize()];
-    final stripShown = c.planOn && sv['alone'] != false && sv.n('price') > 0 && !sv.b('always') && !sv.b('on') && !sv.b('inPlan') && sv.s('coming').isEmpty;
     return [
       Text('الباقات المتاحة · عدد الرسايل لداتا متجرك ($size)، وكل رد بيتحسب رسالة واحدة', style: TextStyle(color: s.muted, fontSize: 13)),
       const SizedBox(height: 10),
-      if (stripShown) ...[
-        Note('خدمة الواتساب اشتراك شهري لوحده بـ ${egp(sv.n('price'))}: المساعد يرد على زباينك على رقم واتساب متجرك. تفعّلها مع باقتك.',
-            icon: '📱', color: const Color(0xFF1FAE55), action: sv.b('pending') ? null : TextButton(onPressed: () => _openWa(c), child: const Text('📱 فعّلها'))),
-        const SizedBox(height: 10),
-      ],
       if (c.plans.isEmpty) const EmptyState('مفيش باقات متاحة دلوقتي. كلّمنا على واتساب.', icon: '💎'),
       // «عرض الشهرين» not taken yet comes first, the others keep their order
       for (final p in [...c.plans.where((x) => _hotOffer(c, x)), ...c.plans.where((x) => !_hotOffer(c, x))]) ...[_planCard(context, c, p), const SizedBox(height: 12)],
@@ -983,7 +968,7 @@ class _PlanScreenState extends State<PlanScreen> {
     for (final q in p.ls('periods')) {
       if (q.n('pct') > maxPct) maxPct = q.n('pct');
     }
-    final mine1 = c.oldPriceOf(p.i('id')), offer = c.oldOffer, wa = c.pd.mOrNull('waAddon');
+    final mine1 = c.oldPriceOf(p.i('id')), offer = c.oldOffer;
     final pill = cur
         ? Pill('باقتك', color: s.ok)
         : waiting
@@ -1040,10 +1025,7 @@ class _PlanScreenState extends State<PlanScreen> {
         else if (offer != null && !p.b('noDiscounts') && !once)
           _planNote(context, '🔒 اشترك لحد ${dayMonth(offer.s('day'))}، وجدّد بنفس السعر أول ${monthsAr(offer.i('months'))} في الباقة', s.ok),
         if (once) _planNote(context, '🔁 عرض لمرة واحدة: ${dur == 'شهر' ? 'شهر واحد' : dur} ومابيتجددش، وبعدها تكمّل على أي باقة تانية', s.info),
-        if (p.b('includesWa'))
-          _planNote(context, '📱 الواتساب جوه الباقة، من غير اشتراك زيادة', const Color(0xFF1FAE55))
-        else if (wa != null && wa.n('price') > 0)
-          _planNote(context, '📱 الواتساب باشتراك لوحده: +${nf(wa.n('price'))} ج.م في الشهر', s.muted),
+        _planNote(context, '📱 الواتساب جوه الباقة، من غير اشتراك زيادة', const Color(0xFF1FAE55)),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(10),
@@ -1197,7 +1179,7 @@ class _PlanScreenState extends State<PlanScreen> {
           : x.s('kind') == 'upgrade'
               ? 'ترقية لباقة ${x.s('plan')}'
               : x.s('kind') == 'wa'
-                  ? 'خدمة الواتساب · ${monthsAr(x.i('months'))}'
+                  ? 'أرقام واتساب زيادة · ${monthsAr(x.i('months'))}'
                   : x.s('kind') == 'shop'
                       ? 'إيجار المتجر · ${monthsAr(x.i('months'))}'
                       : planPer(x.s('plan'), x.i('months'));

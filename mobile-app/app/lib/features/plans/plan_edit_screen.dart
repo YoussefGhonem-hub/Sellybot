@@ -25,7 +25,7 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
   final nameC = TextEditingController(), descC = TextEditingController(), priceC = TextEditingController(), usdC = TextEditingController();
   final daysC = TextEditingController(text: '30'), featC = TextEditingController(), sortC = TextEditingController();
   final dValC = TextEditingController(), dLabelC = TextEditingController();
-  bool active = true, featured = false, waIn = false, fixedPrice = false;
+  bool active = true, featured = false, fixedPrice = false;
   bool once = false, noAppGift = false;   // «عرض الشهرين»: bought once per merchant, never renewed / the app gift code doesn't apply
   String dType = '';   // '' / percent / amount
   String dEnd = '';    // yyyy-MM-dd, '' = no end
@@ -62,7 +62,6 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
         sortC.text = '${p.i('sortOrder')}';
         active = p.b('isActive');
         featured = p.b('isFeatured');
-        waIn = p.b('includesWa');
         fixedPrice = p.b('noDiscounts');
         once = p.b('once');
         noAppGift = p.b('noAppGift');
@@ -131,7 +130,6 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
       const SizedBox(height: 6),
       SwitchRow(title: 'ظاهرة للعملاء', value: active, onChanged: (v) => setState(() => active = v)),
       SwitchRow(title: '⭐ الأكثر طلبًا', value: featured, onChanged: (v) => setState(() => featured = v)),
-      SwitchRow(title: '📱 الواتساب جوه الباقة', sub: 'من غير اشتراك لوحده', value: waIn, onChanged: (v) => setState(() => waIn = v)),
       SwitchRow(
           title: '💰 سعر ثابت',
           sub: 'من غير خصم مدة ولا سعر قديم ولا «دعوة تاجر» ولا كوبونات${noAppGift ? '' : ' (غير كود هدية الأبلكيشن)'}. خصم الباقة نفسها اللي تحت بيفضل شغال',
@@ -210,7 +208,7 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
     fin = jsRound(fin).toDouble();
     if (fin < 0) fin = 0;
     // a plan that includes WhatsApp also pays for the store's number (typed in «💰 المكسب والتكلفة»)
-    final waNum = waIn ? (plans.isNotEmpty ? plans.first.n('waNumberEgp') : 0.0) : 0.0;
+    final waNum = (plans.isNotEmpty ? plans.first.n('waNumberEgp') : 0.0);
     final unitsV = usdV * 10000000, profit = fin - (usdV * rate + waNum);
     // small data is written in whole thousands, as on the plan cards (Billing.Round)
     num shown(String k, num n) => k == 'small' && n >= 1000 ? (n / 1000).floor() * 1000 : n;
@@ -228,7 +226,7 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
       CalcRow('حد الاستهلاك', value: '${fmt(unitsV)} وحدة'),
       CalcRow('تقريبًا كام رسالة', labelSmall: '(داتا صغيرة / متوسطة / كبيرة)', value: '${msgs('small')} / ${msgs('medium')} / ${msgs('large')}'),
       CalcRow('أقصى تكلفة Claude عليك', labelSmall: '(الدولار ${fmt(rate, 2)})', value: money(usdV * rate)),
-      if (waIn) CalcRow('رقم الواتساب في الشهر', labelSmall: waNum != 0 ? null : '(اكتبه في «💰 المكسب والتكلفة»)', value: money(waNum)),
+      CalcRow('رقم الواتساب في الشهر', labelSmall: waNum != 0 ? null : '(اكتبه في «💰 المكسب والتكلفة»)', value: money(waNum)),
       CalcRow('أقل ربح لو العميل استهلك الرصيد كله', value: '${money(profit)} (${pct(fin > 0 ? jsRound(profit * 100 / fin) : 0)})', big: true, good: profit >= 0, bad: profit < 0),
     ]);
   }
@@ -251,7 +249,7 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
       'discountValue': _out(dValC),
       'discountEndsAt': dEnd,
       'discountLabel': dLabelC.text,
-      'includesWa': waIn,
+      'includesWa': true,
       'noDiscounts': fixedPrice,
       'once': once,
       'noAppGift': noAppGift,

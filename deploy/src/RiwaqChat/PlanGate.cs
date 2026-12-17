@@ -1,6 +1,6 @@
 // Features that only some plans include. The super admin picks, per feature, the lowest plan that has it
 // (AppSettings "MinPlan_<feature>"; Seed() set them once to match the pricing-page cards). WhatsApp isn't gated by plan:
-// it's a monthly service added to any plan (WaAccount.HasService), asked for from «باقتي».
+// it's inside every plan (WaAccount.HasService).
 // Who gets what (the user's rule, 2026-11-17):
 //   - the free trial (while it lasts): every feature;
 //   - a store on an active plan: the features whose minimum is its plan or a lower one (no minimum = every plan);
@@ -272,7 +272,7 @@ namespace RiwaqChat
         static readonly string[][] Groups = {
             new[] { "store", "🛍️ ربط المتجر والطلبات", "" },
             new[] { "bot", "🤖 المساعد وشكله", "" },
-            new[] { "wa", "📱 على الواتساب", "كلها محتاجة خدمة الواتساب كمان" },
+            new[] { "wa", "📱 على الواتساب", "الواتساب نفسه جوه كل الباقات" },
             new[] { "chan", "💬 قنوات تانية", "" },
             new[] { "crm", "👥 الزباين", "" },
             new[] { "shop", "📦 «متجري»", "" } };

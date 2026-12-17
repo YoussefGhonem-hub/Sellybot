@@ -87,7 +87,7 @@ class _StorePickerState extends State<_StorePicker> {
                   final sub = [
                     x.s('slug'),
                     if (w != null && w.s('instance').isNotEmpty && id != widget.current) 'معاه رقم',
-                    if (w != null && !w.b('service')) 'من غير خدمة الواتساب',
+                    if (w != null && !w.b('service')) 'من غير باقة',
                   ].where((t) => t.isNotEmpty).join(' · ');
                   return ListTile(
                     leading: Avatar(x.s('name'), size: 34),

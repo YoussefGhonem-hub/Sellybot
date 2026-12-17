@@ -1639,6 +1639,10 @@
   .wa-up-list i{font-style:normal;flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-size:15px;background:color-mix(in srgb,var(--ac) 14%,var(--card));border:1px solid color-mix(in srgb,var(--ac) 25%,var(--line))}
   .wa-up-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:14px}
   .wa-up-price b{font-size:30px;letter-spacing:-.5px}
+  .wa-up-price.in b{font-size:19px;letter-spacing:0}
+  /* the card on the WhatsApp page sits in half the screen: one column there, whatever the window's width */
+  #waOff{container-type:inline-size}
+  @container (max-width:620px){.wa-up{grid-template-columns:minmax(0,1fr);padding:20px}.wa-up .wa-ph{margin:0 auto}}
   .wa-up-price small{color:var(--muted);font-size:13px}
   .wa-up-price s{color:var(--muted);font-size:15px}
   .wa-up-cta{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -1727,10 +1731,7 @@
   .mp-wa{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:12px;font-size:13.5px;
     background:color-mix(in srgb,#25d366 8%,var(--soft));border:1px solid color-mix(in srgb,#25d366 30%,var(--line))}
   .mp-wa .grow{flex:1 1 180px}
-  .wa-strip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;border-radius:14px;font-size:13.5px;
-    background:color-mix(in srgb,#25d366 8%,var(--card));border:1px dashed color-mix(in srgb,#25d366 45%,var(--line))}
-  .wa-strip .grow{flex:1 1 220px}
-  .wa-strip[hidden],.wa-add[hidden],.wa-add-body[hidden]{display:none}
+  .wa-add[hidden],.wa-add-body[hidden]{display:none}
   @media (prefers-reduced-motion:reduce){.wa-add-ic{animation:none}}
   .lk-x{position:absolute;top:12px;left:12px;z-index:5;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer}
   /* a small "locked" strip that opens the popup */
@@ -5682,18 +5683,18 @@
       <div class="rq-step"><i>1</i><span id="rqS1T">اختار المدة</span></div>
       <div class="per-grid" id="rqPeriods" role="radiogroup" aria-label="المدة"></div>
       <div class="chg-box" id="rqExplain" hidden></div>
-      <!-- the WhatsApp service, offered with every plan (alone too, on a running plan) -->
+      <!-- WhatsApp: inside the plan asked for (only its number, optional), or more numbers on a running plan -->
       <div class="wa-add" id="waAdd" hidden>
         <label class="wa-add-top" for="waAddOn"><input type="checkbox" id="waAddOn"><span class="wa-add-ic" aria-hidden="true">📱</span>
-          <span class="grow"><b id="waAddTitle">ضيف خدمة الواتساب</b><small>المساعد يرد على زباينك على رقم واتساب متجرك 24 ساعة، ويأكد الطلبات ويبعت رسالة يوم التوصيل.</small></span>
-          <span class="wa-add-pr"><b id="waAddPrice">+300</b><small>ج.م في الشهر</small></span></label>
+          <span class="grow"><b id="waAddTitle">📱 الواتساب جوه الباقة</b><small>المساعد يرد على زباينك على رقم واتساب متجرك 24 ساعة، ويأكد الطلبات ويبعت رسالة يوم التوصيل.</small></span>
+          <span class="wa-add-pr"><b id="waAddPrice">—</b><small>ج.م في الشهر</small></span></label>
         <div class="wa-add-body" id="waAddBody" hidden>
           <ul>
             <li><span>♾️</span><span>رسايل واتساب غير محدودة، من غير أي رسوم على الرسالة</span></li>
             <li><span>💬</span><span>ردود المساعد بتتحسب من رصيد باقتك، زي الشات على موقعك بالظبط</span></li>
             <li><span>📅</span><span id="waAddWhen">بتشتغل من يوم ما الإدارة توافق، لمدة شهر</span></li>
           </ul>
-          <!-- how many WhatsApp numbers (WaLines.cs): 300 for one, 260 each for more -->
+          <!-- how many more WhatsApp numbers (WaLines.cs), each at the same price a month -->
           <div class="gr-row wa-cnt" id="waCntRow" hidden><span id="waCntLbl">عدد أرقام الواتساب</span>
             <div class="seg" id="waCnt" role="radiogroup" aria-label="عدد أرقام الواتساب"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button></div></div>
           <small class="hint wa-cnt-t" id="waCntT" hidden></small>
@@ -5776,7 +5777,6 @@
       <div class="pl-head"><h3>اختار الباقة اللي تناسبك</h3><p id="plHow">بتدفع بتحويل (InstaPay أو محفظة)، والباقة بتشتغل أول ما الإدارة تتأكد من الدفع.</p></div>
       <div class="pl-per" id="plPer" role="radiogroup" aria-label="مدة الاشتراك" hidden></div>
       <p class="pl-per-note" id="plPerNote" hidden></p>
-      <div class="wa-strip" id="waStrip" hidden></div>
       <div class="pl-grid" id="plGrid"><div class="card"><div class="hint">بنحمّل الباقات…</div></div></div>
       <div class="est-note" id="estNote">
         <span class="ic" aria-hidden="true">💡</span>
@@ -6915,7 +6915,7 @@
     var none = nothingYet();
     $("myPlan").hidden = none;
     $("planSub").textContent = none ? "ابدأ بـ«المجانية» ببلاش، أو اختار باقة واشترك على طول." : "اختار باقتك واشترك في 3 خطوات، وتابع طلباتك واللي دفعته من هنا.";
-    if (none) { $("myPlan").innerHTML = ""; renderActs(); renderWaStrip(); renderPerks(); planShow(planView); return; }
+    if (none) { $("myPlan").innerHTML = ""; renderActs(); renderPerks(); planShow(planView); return; }
     var p = me.plan || {}, tu = me.usage, wait = !p.name && tu.trialStarted === false;   // «المجانية» not picked yet: 0%, all 500 waiting
     // the trial's ring = the messages it used (the server says 100 once the days are over, which read «100%» over «٠ رسالة»: the CRO review)
     var pct = wait ? 0 : tu.trial ? Math.round(Math.min(100, (tu.trialUsed || 0) * 100 / (tu.msgLimit || 500))) : Math.round(me.usage.pct), left = wait ? tu.msgLimit : me.usage.msgLeft;
@@ -6944,7 +6944,6 @@
     requestAnimationFrame(function () { setTimeout(function () { var r = $("mpRing"); if (r) r.style.setProperty("--p", pct); }, 60); });
     $("mpAllBtn").onclick = function () { doAct("plans"); };
     renderActs();
-    renderWaStrip();
     renderPerks();
     planShow(planView);
     var more = $("myPlan").querySelector(".mp-more"); if (more && $("myPlan").clientWidth >= 1080) more.open = true;
@@ -7025,8 +7024,8 @@
         tu.trialEnded ? "اختار باقة والمساعد يرجع يرد" : "فاضل " + daysAr(tu.trialDaysLeft) + " · مرة واحدة بس", tu.trialEnded ? 0 : (tu.trialDaysLeft || 0) * 100 / (tu.trialDays || 7), tu.trialEnded || tu.trialDaysLeft <= 5));
     }
     if (sv.price && !sv.always && sv.until)
-      out.push(chip("📱", sv.inPlan ? "الواتساب جوه باقتك لحد يوم " + dateAr(sv.until) : (sv.inFree ? "الواتساب ببلاش لحد يوم " : sv.on ? "الواتساب بيتجدد يوم " : "الواتساب خلص يوم ") + dateAr(sv.until),
-        sv.inPlan ? "بيتجدد مع الباقة" : sv.inFree ? "فاضل " + fmt(sv.hoursLeft) + " ساعة · بعدها فعّل الخدمة" : sv.on ? "فاضل " + fmt(sv.daysLeft) + " يوم · تجديده لوحده" : "المساعد مش بيرد على واتساب متجرك",
+      out.push(chip("📱", sv.inPlan ? "الواتساب جوه باقتك لحد يوم " + dateAr(sv.until) : (sv.inFree ? "الواتساب ببلاش لحد يوم " : sv.on ? "الواتساب شغال لحد يوم " : "الواتساب وقف يوم ") + dateAr(sv.until),
+        sv.inPlan ? "بيتجدد مع الباقة" : sv.inFree ? "فاضل " + fmt(sv.hoursLeft) + " ساعة · وبعدها مع أي باقة" : sv.on ? "فاضل " + fmt(sv.daysLeft) + " يوم · وبعدها مع باقتك" : "المساعد مش بيرد على واتساب متجرك",
         sv.on ? sv.daysLeft * 100 / (sv.days || 30) : 0, !sv.on || sv.daysLeft <= (sv.warnDays || 2), "#1fae55"));
     return out.length ? '<details class="mp-more"' + (out.join("").indexOf('class="md warn"') >= 0 ? " open" : "") + '><summary>📅 مواعيدك</summary><div class="mp-dates">' + out.join("") + '</div></details>' : '';
   }
@@ -7058,13 +7057,6 @@
       if (nd) topupAct();
       if (p.expired) act("plans", "🔀", "غيّر لباقة تانية", "شوف كل الباقات واختار اللي على أد استهلاكك.");
     }
-    if (!waAlone()) { }   // WhatsApp comes with the plans right below
-    else if (sv.price && !sv.always && !sv.inPlan && !sv.coming && sv.free) act("wa", "📱", "فعّل خدمة الواتساب",
-      (sv.inFree ? "ببلاش لحد يوم " + dateAr(sv.until) + "، وبعدها بنفك الرقم والمساعد بيوقف على الواتساب. فعّلها والشهر يبدأ بعد الأيام المجانية. "
-        : "أول " + (sv.freeDays === 2 ? "يومين" : fmt(sv.freeDays) + " أيام") + " ببلاش من أول ما تربط رقمك، وبعدها ") + "اشتراك شهري لوحده بـ " + egp(sv.price) + " " + CU() + ".", false);
-    else if (sv.price && !sv.always && !sv.inPlan && !sv.coming) act("wa", "📱", sv.on ? "جدّد خدمة الواتساب" : sv.until ? "رجّع خدمة الواتساب" : "فعّل خدمة الواتساب",
-      (sv.on ? "شغالة لحد يوم " + dateAr(sv.until) + "، والشهر الجديد بيتضاف بعدها. " : sv.until ? "خلصت يوم " + dateAr(sv.until) + "، فالمساعد مش بيرد على الواتساب. " : "المساعد يرد على زباينك على رقم واتساب متجرك. ") +
-      "اشتراك شهري لوحده بـ " + egp(sv.price) + " " + CU() + "." + (tu.trial && !tu.trialEnded && !sv.until ? " مش ضمن التجربة المجانية." : "") + (sv.on || sv.until ? "" : waPlanHint().replace(" 💡", "")), !sv.on && !!sv.until);
     A = A.filter(function (a) { return a.k !== "plans"; });
     el.hidden = $("paTitle").hidden = !A.length;
     el.innerHTML = A.map(function (a, i) {
@@ -7080,7 +7072,7 @@
     // every plan, as its own view (with «→ رجوع لتفاصيل باقتي»); «رقّي» goes there too, where each card shows what it costs now
     if (a === "plans" || a === "upgrade" || a === "next") { planShow("all"); document.querySelector('[data-panel="plan"] .page-title').scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if (a === "topup") { openTopup(); return; }
-    if (a === "wa") { openWaService(); return; }
+    if (a === "wa") { openWaService({ add: true }); return; }
     if (a === "renew") {
       var p = me.plan || {}, same = p.id && plansData && plansData.plans.some(function (x) { return x.id === p.id; });
       if (same && !onceNow()) openRequest(p.id); else doAct("plans");
@@ -7176,7 +7168,6 @@
   function durAr(d) { return d === 30 ? "شهر" : d === 60 ? "شهرين" : fmt(d) + " يوم"; }
   function renderPlanCards() {
     var next = me.plan && me.plan.next, M = plMonths;
-    var waP = plansData.waAddon && plansData.waAddon.price;
     function row(ic, c, label, val, sub) { return '<div class="pl-row" style="--c:' + c + '"><span class="ri" aria-hidden="true">' + ic + '</span><span class="l">' + label + '</span><b>' + val + (sub ? '<small>' + sub + '</small>' : '') + '</b></div>'; }
     // «عرض الشهرين» (p.once): once per merchant; after they asked for it (me.onceUsed) it only stays as their current plan, never renewed
     var used = me.onceUsed || [], cards = plansData.plans.filter(function (p) { return !p.once || used.indexOf(p.id) < 0 || (me.plan && me.plan.id === p.id); });
@@ -7211,7 +7202,7 @@
         '<div class="pl-rows">' +
           row("💬", "#3b82f6", poolPlan(p) ? "الرسايل، رصيد واحد " + forDur(p.durationDays) : "الرسايل في الشهر", fmt(msgs), "لداتا متجرك (" + { small: "صغيرة", medium: "متوسطة", large: "كبيرة" }[dataSize()] + ")") +
           (poolPlan(p) ? '<div class="old-note">💬 الرسايل دي للمدة كلها ومابتتجددش أول الشهر. استخدمها براحتك، ولو خلصت بدري اشترك في باقة جديدة وبتبدأ فورًا.</div>' : '') +
-          (p.includesWa ? row("📱", "#16a34a", "الواتساب", "جوه الباقة") : waP ? row("📱", "#16a34a", "الواتساب", "+" + egp(waP) + " " + CU() + "", "في الشهر، لوحده") : '') +
+          row("📱", "#16a34a", "الواتساب", "جوه الباقة") +
         '</div>' +
         '<ul class="pl-feats">' + F.map(function (f, j) { return '<li' + (j >= SHOW ? ' class="more"' : '') + '><span class="ck" aria-hidden="true">✓</span><span>' + esc(f) + '</span></li>'; }).join("") + '</ul>' +
         (F.length > SHOW ? '<button type="button" class="pl-all" data-all>+ ' + fmt(F.length - SHOW) + ' مميزات تانية</button>' : '') + (hot ? SBOffer.giftBox(p, bizGift()) : '') +
@@ -7356,8 +7347,8 @@
   function monthsAr(m) { return m === 1 ? "شهر" : m === 12 ? "سنة" : fmt(m) + " شهور"; }
   function planPer(name, months) { return esc(name) + (months === 1 && /شهر/.test(name || "") ? "" : " · " + monthsAr(months)); }   // «عرض الشهرين» says its own period
   function reqTitle(r) {
-    return (r.kind === "shop" ? "🏪 إيجار المتجر · " + monthsAr(r.months) : r.kind === "wa" ? "📱 خدمة الواتساب · " + monthsAr(r.months) : r.kind === "topup" ? (r.msgs ? fmt(r.msgs) + " رسالة إضافية" : "رصيد إضافي لباقة " + esc(r.plan)) : r.kind === "upgrade" ? "ترقية لباقة " + esc(r.plan) : "باقة " + planPer(r.plan, r.months)) +
-      (r.wa && r.kind !== "wa" ? " + 📱 خدمة الواتساب" : "");
+    return (r.kind === "shop" ? "🏪 إيجار المتجر · " + monthsAr(r.months) : r.kind === "wa" ? "📱 أرقام واتساب زيادة · " + monthsAr(r.months) : r.kind === "topup" ? (r.msgs ? fmt(r.msgs) + " رسالة إضافية" : "رصيد إضافي لباقة " + esc(r.plan)) : r.kind === "upgrade" ? "ترقية لباقة " + esc(r.plan) : "باقة " + planPer(r.plan, r.months)) +
+      (r.wa && r.kind !== "wa" ? " + 📱 الواتساب" : "");
   }
   async function loadMine() {
     try { mine = await api("api/plans.ashx?mine=1"); } catch (e) { return; }
@@ -7367,14 +7358,14 @@
   }
   // a request's type when it was sent: icon, colour, name (the same types the admin sees)
   var RQT = { "new": ["💎", "#e8774a", "باقة جديدة"], renew: ["🔁", "#3b82f6", "تجديد الباقة"], upgrade: ["⬆️", "#7c5cff", "ترقية"], downgrade: ["⬇️", "#64748b", "نزول لباقة أقل"],
-              "wa-new": ["📱", "#1fae55", "خدمة الواتساب"], "wa-renew": ["📱", "#1fae55", "تجديد الواتساب"], "wa-add": ["📱", "#1fae55", "أرقام واتساب زيادة"], "shop-new": ["🏪", "#7a4e2f", "إيجار المتجر"], "shop-renew": ["🏪", "#7a4e2f", "تجديد إيجار المتجر"], topup: ["➕", "#0ea5a4", "رسايل إضافية"] };
+              "wa-new": ["📱", "#1fae55", "أرقام واتساب زيادة"], "wa-renew": ["📱", "#1fae55", "تجديد أرقام الواتساب الزيادة"], "wa-add": ["📱", "#1fae55", "أرقام واتساب زيادة"], "shop-new": ["🏪", "#7a4e2f", "إيجار المتجر"], "shop-renew": ["🏪", "#7a4e2f", "تجديد إيجار المتجر"], topup: ["➕", "#0ea5a4", "رسايل إضافية"] };
   function rqType(r) { return RQT[r.what] || RQT[r.kind === "shop" ? "shop-new" : r.kind === "wa" ? "wa-new" : r.kind === "topup" ? "topup" : r.kind === "upgrade" ? "upgrade" : "new"]; }
   function pendingReq() { return (mine.requests || []).filter(function (r) { return r.status === "pending"; })[0] || null; }
   function subOf(r) { return r.subscriptionId ? (mine.subscriptions || []).filter(function (s) { return s.id === r.subscriptionId; })[0] || null : null; }
   // what an approval did, in one line
   function resultLine(r) {
     var s = subOf(r), sv = waSvc(), later = s && new Date(s.startsAt) > new Date();
-    var wa = r.wa || r.kind === "wa" ? (sv.on && sv.until ? "📱 خدمة الواتساب شغالة لحد يوم " + dateAr(sv.until) : "📱 خدمة الواتساب اتفعّلت") : "";
+    var wa = r.wa || r.kind === "wa" ? (sv.on && sv.until ? "📱 أرقام الواتساب الزيادة شغالة لحد يوم " + dateAr(sv.paidUntil || sv.until) : "📱 أرقام الواتساب الزيادة اتفعّلت") : "";
     if (r.kind === "wa") return "✅ " + wa + ".";
     if (r.kind === "shop") return "✅ متجرك اتفعّل" + (s ? " لحد يوم " + dateAr(s.endsAt) : "") + ". كمّل تجهيزه من «متجري».";
     if (r.kind === "topup") return "✅ " + (r.msgs ? fmt(r.msgs) + " رسالة" : "الرصيد الإضافي") + " اتضافت " + (me.usage.pool ? "لرصيد باقتك." : "لرصيد الشهر ده.");
@@ -7401,7 +7392,7 @@
     var r = liveReq(), el = $("reqPending");
     if (!r) { el.innerHTML = ""; return; }
     var t = rqType(r), ok = r.status === "approved", bad = r.status === "rejected", pend = r.status === "pending", top = r.kind === "topup";
-    var shot = pend ? waLink("أهلاً 👋 بعت طلب " + (r.kind === "shop" ? "إيجار المتجر" : r.kind === "wa" ? "خدمة الواتساب" : r.kind === "upgrade" ? "ترقية لباقة " + r.plan : top ? "رسايل إضافية لباقة " + r.plan : "باقة " + r.plan + " (" + monthsAr(r.months) + ")") +
+    var shot = pend ? waLink("أهلاً 👋 بعت طلب " + (r.kind === "shop" ? "إيجار المتجر" : r.kind === "wa" ? "أرقام واتساب زيادة" : r.kind === "upgrade" ? "ترقية لباقة " + r.plan : top ? "رسايل إضافية لباقة " + r.plan : "باقة " + r.plan + " (" + monthsAr(r.months) + ")") +
       " لمتجر " + me.name + " (" + me.slug + ")" + (r.refNo ? "، والرقم المرجعي " + r.refNo : "") + "، ودي صورة التحويل:") : "";
     el.innerHTML = '<div class="rl' + (ok ? " ok" : bad ? " bad" : "") + '">' +
       '<div class="rl-head"><span class="rl-ic" style="--c:' + t[1] + '" aria-hidden="true">' + t[0] + '</span><div class="grow">' +
@@ -7419,7 +7410,7 @@
       (ok ? '<div class="rl-res">' + resultLine(r) + '</div>' : '') +
       '<div class="rl-acts">' +
         (pend ? '<a class="btn wa-btn sm" target="_blank" rel="noopener" href="' + esc(shot) + '">ابعت صورة التحويل</a><button type="button" class="btn ghost sm" id="rqCancel">إلغاء الطلب</button>' +
-                '<span class="hint">' + (r.kind === "shop" ? "الإدارة هتفعّل متجرك أول ما تتأكد من الدفع." : r.kind === "wa" ? "الإدارة هتفعّل خدمة الواتساب أول ما تتأكد من الدفع." : top ? "الإدارة هتضيف الرسايل أول ما تتأكد من الدفع." : "الإدارة هتفعّل الباقة أول ما تتأكد من الدفع.") + '</span>'
+                '<span class="hint">' + (r.kind === "shop" ? "الإدارة هتفعّل متجرك أول ما تتأكد من الدفع." : r.kind === "wa" ? "الإدارة هتفعّل الأرقام الزيادة أول ما تتأكد من الدفع." : top ? "الإدارة هتضيف الرسايل أول ما تتأكد من الدفع." : "الإدارة هتفعّل الباقة أول ما تتأكد من الدفع.") + '</span>'
           : bad ? '<button type="button" class="btn" id="rlAgain">✏️ عدّل وابعت الطلب تاني</button><a class="btn ghost" target="_blank" rel="noopener" href="' +
                   esc(waLink("أهلاً 👋 طلب " + reqTitle(r).replace(/<[^>]+>/g, "") + " لمتجر " + me.name + " (" + me.slug + ") اترفض، وعندي سؤال عن السبب:")) + '">💬 اسألنا على واتساب</a>'
           : '<button type="button" class="btn ghost sm" id="rlOk">تمام 👍</button>') +
@@ -7434,7 +7425,7 @@
   // a rejected request again: the same choice in the form, ready to fix and send
   async function resendReq(r) {
     if (r.kind === "shop") { go("shop"); await shopLoad(); for (var i = 0; i < 50 && !(SbShop.state && SbShop.state()); i++) await new Promise(function (f) { setTimeout(f, 100); }); SbShop.acts.rent(); return; }
-    if (r.kind === "wa") await openWaService();
+    if (r.kind === "wa") await openWaService({ add: true });
     else if (r.kind === "topup") openTopup();
     else {
       if (!plansData || !plansData.plans.some(function (x) { return x.id === r.planId; })) { toast("الباقة دي مش متاحة دلوقتي، اختار باقة تانية."); doAct("plans"); return; }
@@ -7487,7 +7478,7 @@
     el.innerHTML = pg.map(function (s, i) {
       var live = new Date(s.endsAt) > now && new Date(s.startsAt) <= now, later = new Date(s.startsAt) > now;
       var cnl = s.kind === "council", t = cnl ? ["🧠", "#b0762a", "فكّر معانا"] : RQT[s.topup ? "topup" : s.kind === "upgrade" ? "upgrade" : s.kind === "wa" ? "wa-new" : s.kind === "shop" ? "shop-new" : "new"];
-      var title = s.topup || cnl ? esc(s.plan) : s.kind === "upgrade" ? "ترقية لباقة " + esc(s.plan) : s.kind === "wa" ? "خدمة الواتساب · " + monthsAr(s.months) : s.kind === "shop" ? "إيجار المتجر · " + monthsAr(s.months) : planPer(s.plan, s.months);
+      var title = s.topup || cnl ? esc(s.plan) : s.kind === "upgrade" ? "ترقية لباقة " + esc(s.plan) : s.kind === "wa" ? "أرقام واتساب زيادة · " + monthsAr(s.months) : s.kind === "shop" ? "إيجار المتجر · " + monthsAr(s.months) : planPer(s.plan, s.months);
       var meta = cnl ? dateAr(s.startsAt) + " · دفعت " + egp(s.paid) + " " + CU() + " · مابتخلصش بوقت" : s.topup ? (new Date(s.endsAt) - new Date(s.startsAt) > 32 * 864e5 ? "لحد " + dateAr(s.endsAt) : "لشهر " + new Date(s.startsAt).toLocaleDateString("ar-EG", { month: "long", year: "numeric" })) + " · دفعت " + egp(s.paid) + " " + CU() + ""
         : "من " + dateAr(s.startsAt) + " لحد " + dateAr(s.endsAt) + " · " + (s.kind === "upgrade" ? "دفعت فرق السعر " : "دفعت ") + egp(s.paid) + " " + CU() + "";
       var pill = s.topup || cnl ? "" : live ? '<span class="st-pill answered">شغالة دلوقتي</span>' : later ? '<span class="st-pill open">هتبدأ ' + dateAr(s.startsAt) + '</span>' : '<span class="st-pill">خلصت</span>';
@@ -7508,7 +7499,7 @@
     var bad = r.status === "rejected", top = r.kind === "topup";
     el.className = "banner " + (bad ? "full" : "wa");
     el.innerHTML = '<span class="bn-ic">' + (bad ? "✕" : "✅") + '</span><span class="bn-t"><b>' + (bad ? "طلبك اترفض: " : "الإدارة وافقت على طلبك: ") + reqTitle(r) + '</b><small>' +
-      (bad ? "السبب: " + esc(r.adminNote || "—") : r.adminNote ? "رسالة الإدارة: " + esc(r.adminNote) : r.kind === "wa" ? "خدمة الواتساب اشتغلت." : top ? (me.usage.pool ? "الرسايل اتضافت لرصيد باقتك." : "الرسايل اتضافت لرصيد الشهر ده.") : "باقتك اشتغلت.") +
+      (bad ? "السبب: " + esc(r.adminNote || "—") : r.adminNote ? "رسالة الإدارة: " + esc(r.adminNote) : r.kind === "wa" ? "أرقام الواتساب الزيادة اشتغلت." : top ? (me.usage.pool ? "الرسايل اتضافت لرصيد باقتك." : "الرسايل اتضافت لرصيد الشهر ده.") : "باقتك اشتغلت.") +
       '</small></span><a href="#plan" class="bn-cta">' + (bad ? "شوف الرد وابعته تاني" : "شوف التفاصيل") + '</a>';
     el.hidden = false;
     el.querySelector(".bn-cta").onclick = function (e) { e.preventDefault(); go("plan"); };
@@ -7606,28 +7597,12 @@
   $("rqCoupon").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("rqCpApply").click(); } });
   $("rqCoupon").addEventListener("input", function () { if (rq.cp && this.value.trim().toUpperCase() !== rq.cp.code) { rq.cp = null; cpSay(""); $("rqCpBox").classList.remove("on"); cpRepaint(); } });
 
-  // ---------------- the WhatsApp service: its own monthly subscription, at any time ----------------
-  // Asked for alone (kind "wa": «باقتي», the WhatsApp tab, the banner, «علّم مساعدك»), or ticked in a plan request while it isn't running.
-  // It renews on its own date, never with the plan. The admin sees the request with the number to link.
-  // coming = a request waiting for a plan that includes WhatsApp («الاقتصادية»): WhatsApp comes with its approval, nothing to ask for
+  // ---------------- WhatsApp: inside every plan, nothing to buy on its own (the user, 2026-12-17) ----------------
+  // Asked for alone (kind "wa") is only more numbers for the employees, on top of a running plan (WaLines.cs).
+  // coming = a plan's request waiting for the admin: WhatsApp comes with its approval
   function waSvc() { var s = me.waService || {}; s.coming = !s.on && !s.always && me.waComing ? me.waComing : ""; return s; }
-  // WhatsApp sold on its own? Not since 2026-12-01: it's inside every plan (WaAccount.SoldAlone), so the owner is sent to the plans
-  function waAlone() { return waSvc().alone !== false; }
-  // under the add-on's offer, for a store with no running plan: the plan with WhatsApp inside, so nobody pays for it twice
-  function waPlanHint() {
-    var pl = me && me.plan || {}, wp = me && me.waPlan;
-    return wp && !(pl.name && !pl.expired) ? " 💡 ولو هتشترك في باقة «" + esc(wp.name) + "» (" + egp(wp.price) + " " + CU() + ")، الواتساب جواها ومش محتاج تفعّله لوحده." : "";
-  }
-  // in «باقتي» it's a date in «مواعيدك» and a tile in «عايز تعمل إيه؟» (mpDatesHtml / renderActs)
-  // a line above the plans: WhatsApp isn't part of a plan
-  function renderWaStrip() {
-    var sv = waSvc(), el = $("waStrip"); if (!el) return;
-    el.hidden = !waAlone() || !sv.price || sv.always || sv.on || sv.inPlan || !!sv.coming; if (el.hidden) return;
-    el.innerHTML = '<span aria-hidden="true">📱</span><span class="grow"><b>خدمة الواتساب</b> اشتراك شهري لوحده بـ ' + egp(sv.price) +
-      ' ' + CU() + ': المساعد يرد على زباينك على رقم واتساب متجرك. تفعّلها مع باقتك.</span>' +
-      (sv.pending ? '' : '<button type="button" class="btn sm" id="waStripGo">📱 فعّلها</button>');
-    if ($("waStripGo")) $("waStripGo").onclick = addWaService;
-  }
+  // what an owner whose WhatsApp isn't on is told to do
+  function waSubTx() { return (me && me.plan || {}).expired ? "جدّد باقتك" : "اشترك في باقة"; }
   // a warning on every page: WarnDays before the service ends (with the date), and after it ended while a number is still linked
   function renderWaBanner() {
     var sv = waSvc(), wb = $("waBanner");
@@ -7647,24 +7622,20 @@
     if ((ending && sv.inFree) || (ended && sv.freeEnded)) {
       wb.innerHTML = '<span class="bn-ic">🎁</span><span class="bn-t"><b>' + (ended ? "الأيام المجانية للواتساب خلصت يوم " + dateAr(sv.until)
           : "الواتساب ببلاش لحد يوم " + dateAr(sv.until) + " (فاضل " + fmt(sv.hoursLeft) + " ساعة)") + '</b><small>' +
-        (sv.pending ? "طلبك وصلنا وبيتراجع، وهنفعّل الخدمة أول ما نتأكد من الدفع."
-          : !waAlone() ? (ended ? "المساعد مش بيرد على الواتساب دلوقتي، والرقم لسه مربوط. الواتساب جوه كل الباقات: اشترك في باقة ويرجع يرد أول ما الإدارة توافق."
-            : "بعدها بنفك الرقم والمساعد بيوقف على الواتساب. الواتساب جوه كل الباقات: اشترك في باقة عشان يفضل يرد من غير ما يقف.")
-          : ended ? "المساعد مش بيرد على الواتساب دلوقتي، والرقم لسه مربوط. فعّل الخدمة بـ " + egp(sv.monthly || sv.price) + " " + CU() + " في الشهر ويرجع يرد على طول."
-          : "بعدها بنفك الرقم والمساعد بيوقف على الواتساب. فعّل الخدمة بـ " + egp(sv.monthly || sv.price) + " " + CU() + " في الشهر، والشهر بيبدأ بعد الأيام المجانية فمش هتخسر ولا ساعة.") + '</small></span>' +
-        '<a href="#plan" class="bn-cta">' + (sv.pending ? "شوف الطلب" : waAlone() ? "📱 فعّل خدمة الواتساب" : "💎 اشترك في باقة") + '</a>';
+        (sv.pending ? "طلبك وصلنا وبيتراجع، والواتساب يرجع يشتغل أول ما نتأكد من الدفع."
+          : ended ? "المساعد مش بيرد على الواتساب دلوقتي، والرقم لسه مربوط. الواتساب جوه كل الباقات: " + waSubTx() + " ويرجع يرد أول ما الإدارة توافق."
+          : "بعدها بنفك الرقم والمساعد بيوقف على الواتساب. الواتساب جوه كل الباقات: اشترك في باقة عشان يفضل يرد من غير ما يقف.") + '</small></span>' +
+        '<a href="#plan" class="bn-cta">' + (sv.pending ? "شوف الطلب" : "💎 " + waSubTx()) + '</a>';
       wb.hidden = false;
       wb.querySelector(".bn-cta").onclick = function (e) { e.preventDefault(); if (sv.pending) go("plan"); else openWaService(); };
       return;
     }
-    wb.innerHTML = '<span class="bn-ic">📱</span><span class="bn-t"><b>' + (ended ? "خدمة الواتساب خلصت يوم " + dateAr(sv.until)
-        : "تجديد باقة الواتساب يوم " + dateAr(sv.until) + (sv.daysLeft <= 1 ? " (بكرة)" : " (بعد " + fmt(sv.daysLeft) + " يوم)")) + '</b><small>' +
-      (sv.pending ? "طلب التجديد وصلنا وبيتراجع، وهنفعّله أول ما نتأكد من الدفع."
-        : !waAlone() ? (ended ? "المساعد مش بيرد على الواتساب ومفيش رسايل بتطلع من رقمك. الواتساب بقى جوه كل الباقات: اشترك في باقة وكل حاجة ترجع زي ما كانت."
-          : "الواتساب بقى جوه كل الباقات، فمش بيتجدد لوحده: اشترك في باقة قبل الميعاد ده عشان المساعد يفضل يرد على الواتساب.")
-        : ended ? "المساعد مش بيرد على الواتساب ومفيش رسايل بتطلع من رقمك. جدّدها وكل حاجة ترجع زي ما كانت."
-        : "جدّدها بـ " + egp(sv.monthly || sv.price) + " " + CU() + "" + (sv.count > 1 ? " (" + fmt(sv.count) + " رقم × " + egp(sv.unit) + ")" : "") + " عشان المساعد يفضل يرد على زباينك على الواتساب من غير ما يقف.") + '</small></span>' +
-      '<a href="#plan" class="bn-cta">' + (sv.pending ? "شوف الطلب" : waAlone() ? "🔁 جدّد باقة الواتساب" : "💎 اشترك في باقة") + '</a>';
+    wb.innerHTML = '<span class="bn-ic">📱</span><span class="bn-t"><b>' + (ended ? "الواتساب وقف يوم " + dateAr(sv.until)
+        : "الواتساب شغال لحد يوم " + dateAr(sv.until) + (sv.daysLeft <= 1 ? " (بكرة)" : " (بعد " + fmt(sv.daysLeft) + " يوم)")) + '</b><small>' +
+      (sv.pending ? "طلبك وصلنا وبيتراجع، والواتساب يرجع يشتغل أول ما نتأكد من الدفع."
+        : ended ? "المساعد مش بيرد على الواتساب ومفيش رسايل بتطلع من رقمك. الواتساب جوه كل الباقات: " + waSubTx() + " وكل حاجة ترجع زي ما كانت."
+        : "الواتساب جوه كل الباقات، فمش بيتجدد لوحده: اشترك في باقة قبل الميعاد ده عشان المساعد يفضل يرد على الواتساب.") + '</small></span>' +
+      '<a href="#plan" class="bn-cta">' + (sv.pending ? "شوف الطلب" : "💎 " + waSubTx()) + '</a>';
     wb.hidden = false;
     wb.querySelector(".bn-cta").onclick = function (e) { e.preventDefault(); if (sv.pending) go("plan"); else openWaService(); };
   }
@@ -7679,23 +7650,23 @@
     $("waStatBar").querySelector("i").style.width = left + "%"; $("waStatBar").classList.toggle("hot", ended);
     $("waStatHint").className = "hint" + (ended ? " warn" : "");
     $("waStatHint").textContent = sv.coming ? "📱 جاي مع باقة «" + sv.coming + "»: بيتفعّل لوحده أول ما الإدارة توافق على طلبك"
-      : sv.freeAvail ? "🎁 أول " + (sv.freeDays === 2 ? "يومين" : fmt(sv.freeDays) + " أيام") + " ببلاش من أول ما تربط رقمك" : sv.inFree ? "🎁 الأيام المجانية شغالة، وبعدها " + (waAlone() ? "اشتراك شهري بـ " + egp(sv.price) + " " + CU() + "" : "اشترك في أي باقة، والواتساب جواها")
-      : sv.freeEnded ? "⚠️ الأيام المجانية خلصت، فالمساعد مش بيرد على الواتساب لحد ما " + (waAlone() ? "تفعّل الخدمة" : "تشترك في باقة") : sv.inPlan ? "📱 جوه باقتك «" + sv.planName + "» وبيتجدد معاها، وردود المساعد من رصيد باقتك" : on ? "♾️ رسايل غير محدودة، وردود المساعد من رصيد باقتك" : ended ? "⚠️ المساعد مش بيرد على الواتساب لحد ما تجدّدها" : "اشتراك شهري لوحده بـ " + egp(sv.price) + " " + CU() + "، المساعد يرد على واتساب متجرك";
+      : sv.freeAvail ? "🎁 أول " + (sv.freeDays === 2 ? "يومين" : fmt(sv.freeDays) + " أيام") + " ببلاش من أول ما تربط رقمك" : sv.inFree ? "🎁 الأيام المجانية شغالة، وبعدها اشترك في أي باقة، والواتساب جواها"
+      : sv.freeEnded ? "⚠️ الأيام المجانية خلصت، فالمساعد مش بيرد على الواتساب لحد ما تشترك في باقة" : sv.inPlan ? "📱 جوه باقتك «" + sv.planName + "» وبيتجدد معاها، وردود المساعد من رصيد باقتك" : on ? "♾️ رسايل غير محدودة، وردود المساعد من رصيد باقتك" : ended ? "⚠️ المساعد مش بيرد على الواتساب. الواتساب جوه كل الباقات: " + waSubTx() : "📱 الواتساب جوه كل الباقات: " + waSubTx() + " والمساعد يرد على واتساب متجرك";
     var ends = $("waStatEnds");
     ends.textContent = sv.always ? "📅 شغالة دايمًا" : sv.freeAvail ? "" : sv.inFree ? "📅 ببلاش لحد يوم " + dateAr(sv.until) + " (فاضل " + fmt(sv.hoursLeft) + " ساعة)" : on ? "📅 لحد يوم " + dateAr(sv.until) + " (فاضل " + fmt(sv.daysLeft) + " يوم)" : ended ? "📅 خلصت يوم " + dateAr(sv.until) : "";
     if (!sv.always && !sv.inPlan && !sv.pending && !sv.coming && (!on || sv.daysLeft <= (sv.warnDays || 2))) {
       var b = document.createElement("button"); b.type = "button"; b.className = "btn sm st-act"; b.style.display = "block";
-      b.textContent = !waAlone() ? "💎 اشترك في باقة" : (on || ended) && !sv.free && !sv.freeEnded ? "🔁 جدّد باقة الواتساب" : "📱 فعّل خدمة الواتساب"; b.onclick = addWaService; ends.appendChild(b);
+      b.textContent = "💎 " + waSubTx(); b.onclick = addWaService; ends.appendChild(b);
     } else if (sv.pending) { var p = document.createElement("div"); p.textContent = "⏳ طلبك بيتراجع"; ends.appendChild(p); }
   }
   // a plan running now (not the trial, not an ended one): WhatsApp numbers are only sold on top of it (the server refuses the rest, need_plan)
   function planOn() { var p = me && me.plan || {}; return !!(p.name && !p.expired) || !!waSvc().always; }
-  // from anywhere: the WhatsApp-only request
+  // from anywhere: to the plans (WhatsApp is inside every one)
   function addWaService() { openWaService(); }
-  // opts.add: more numbers on the running service (paid only for the days left until its renewal); opts.count: how many
+  // opts.add: more numbers on top of the running plan (while some are paid for, only the days left until their renewal); opts.count: how many
   async function openWaService(opts) {
     opts = opts || {};
-    if (!planOn() || (!opts.add && !waAlone())) {
+    if (!planOn() || !opts.add) {
       if (current !== "plan") go("plan");
       toast((me && me.plan || {}).expired ? "📱 باقتك خلصت. جدّدها الأول، وبعدها ضيف أرقام واتساب." : opts.add ? "📱 اشترك في باقة الأول: رقم الواتساب الأول جواها، وبعدها تقدر تضيف أرقام زيادة." : "📱 الواتساب جوه كل الباقات. اشترك في باقة وبيشتغل معاها.");
       setTimeout(function () { planShow("all"); var g = $("plGrid"); if (g) g.scrollIntoView({ behavior: "smooth", block: "start" }); }, 350);
@@ -7707,24 +7678,22 @@
     var sv = waSvc();
     rq.kind = "wa"; rq.plan = null; rq.change = null; rq.base = 0; rq.months = 1;
     // more numbers (WaLines.cs): added to a running paid service, or bought on top of a plan with WhatsApp inside
-    rq.waAdd = !!opts.add && !!sv.paidOn;
-    rq.waMore = !!opts.add || !!sv.inPlan;
-    // renewing: as many numbers as are paid for now, and never fewer than the extra numbers already linked
-    rq.waCount = opts.count || (rq.waMore ? 1 : Math.max(sv.count || 1, (sv.lines || 1) - (sv.inPlan ? 1 : 0), 1));
-    $("rqTitle").textContent = "طلب"; $("rqPlanName").textContent = rq.waMore ? "أرقام واتساب زيادة" : "خدمة الواتساب";
+    rq.waAdd = !!sv.paidOn;
+    rq.waCount = opts.count || 1;
+    $("rqTitle").textContent = "طلب"; $("rqPlanName").textContent = "أرقام واتساب زيادة";
     $("rqPeriods").innerHTML = ""; $("rqPeriods").hidden = true; $("rqExplain").hidden = true;
-    $("rqHint").textContent = (rq.waAdd ? "الأرقام الزيادة بتشتغل أول ما الإدارة تتأكد من الدفع، لحد ميعاد تجديد خدمتك."
-      : "الخدمة بتشتغل أول ما الإدارة تتأكد من الدفع" + (sv.on && !sv.inPlan ? "، والشهر الجديد بيتضاف بعد ميعادها الحالي." : "، لمدة شهر."));
+    $("rqHint").textContent = (rq.waAdd ? "الأرقام الزيادة بتشتغل أول ما الإدارة تتأكد من الدفع، لحد ميعاد تجديد أرقامك."
+      : "الأرقام الزيادة بتشتغل أول ما الإدارة تتأكد من الدفع، لمدة شهر.");
     fillPayFields(); $("rqSave").textContent = "";
     $("reqForm").hidden = false; $("reqForm").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   // the box in the request form (fillPayFields): hidden for extra quota and for the admin's own store
-  // the plan picked in the request form includes WhatsApp («الاقتصادية»): no separate service, only the number to link
-  function waInPlanReq() { return !!(rq.plan && rq.plan.includesWa && (rq.kind === "plan" || rq.kind === "upgrade")); }
+  // a plan's request: WhatsApp is inside it, only the number to link is asked (optional)
+  function waInPlanReq() { return !!(rq.plan && (rq.kind === "plan" || rq.kind === "upgrade")); }
   function waAddSetup() {
     var sv = waSvc();
     var inPlan = waInPlanReq();   // the plan picked has WhatsApp inside: nothing to add, the number is only so we know it
-    $("waAddTitle").textContent = inPlan ? "📱 الواتساب جوه الباقة" : "ضيف خدمة الواتساب";
+    $("waAddTitle").textContent = inPlan ? "📱 الواتساب جوه الباقة" : "📱 أرقام واتساب زيادة";
     $("waAddOn").style.display = inPlan ? "none" : "";
     $("waAddPrice").nextElementSibling.hidden = inPlan;   // «ج.م في الشهر» sat on «جوه الباقة» (the CRO review)
     $("waAddPhoneLbl").textContent = inPlan ? "رقم الواتساب اللي هتربطه بالمساعد (اختياري)" : "رقم الواتساب اللي هتربطه بالمساعد";
@@ -7741,37 +7710,17 @@
       return;
     }
     $("waAddOn").disabled = false;
-    // WhatsApp on through the store's plan («الاقتصادية») and a plan without it picked: it keeps the time already paid for
-    if (sv.inPlan && rq.kind !== "topup" && rq.kind !== "wa") {
-      $("waAdd").hidden = true; $("waAddOn").checked = false;
-      $("waRunNote").hidden = false;
-      $("waRunNote").textContent = "📱 الواتساب جوه باقتك «" + sv.planName + "» لحد يوم " + dateAr(sv.until) + ". الباقة دي مش فيها الواتساب، فبعد التاريخ ده بيبقى باشتراك شهري لوحده بـ " + egp(sv.price) + " " + CU() + "، وهنفكّرك قبلها.";
-      return;
-    }
-    // a plan request offers it only while it isn't running: renewing the plan never renews the service (its own monthly date)
-    var only = rq.kind === "wa", running = !!sv.on && !sv.always && !only && !sv.free;   // the free days aren't a service to keep: it can come with the plan
-    var show = !!sv.price && !sv.always && rq.kind !== "topup" && !running;
-    $("waAdd").hidden = !show;
-    $("waRunNote").hidden = !(running && rq.kind !== "topup");
-    if (running) $("waRunNote").textContent = "📱 خدمة الواتساب شغالة عندك لحد يوم " + dateAr(sv.until) + "، وتجديدها شهري لوحده ومش بيتأثر بتجديد الباقة. هنفكّرك قبلها بيومين.";
-    if (!show) { $("waAddOn").checked = false; $("waCntRow").hidden = $("waCntT").hidden = true; return; }
-    $("waAddOn").checked = only;
-    $("waAddOn").disabled = only;
-    $("waAddPrice").textContent = (only ? "" : "+") + egp(sv.price); $("waAddPrice").nextElementSibling.textContent = "" + CU() + " في الشهر";
-    $("waAddWhen").textContent = sv.on ? "شغالة عندك لحد يوم " + dateAr(sv.until) + "، والشهر الجديد بيبدأ بعدها" : "بتشتغل من يوم ما الإدارة توافق لمدة شهر، وتجديدها شهري لوحده";
-    // the WhatsApp service alone: for how many numbers (WaLines.cs)
+    // more numbers: how many (WaLines.cs)
+    var only = rq.kind === "wa";
+    $("waAdd").hidden = !only; $("waRunNote").hidden = true;
+    $("waAddOn").checked = only; $("waAddOn").disabled = only;
     $("waCntRow").hidden = $("waCntT").hidden = !only;
-    $("waAddTitle").textContent = only && rq.waMore ? "📱 أرقام واتساب زيادة" : "ضيف خدمة الواتساب";
-    $("waCntLbl").textContent = only && rq.waMore ? "أرقام زيادة" : "عدد أرقام الواتساب";
-    $("waAddPhoneLbl").textContent = waPhoneOptional() ? "رقم الواتساب الجديد اللي هتربطه (اختياري)" : "رقم الواتساب اللي هتربطه بالمساعد";
-    if (only && rq.waAdd) $("waAddWhen").textContent = "بتشتغل من يوم ما الإدارة توافق لحد يوم " + dateAr(sv.paidUntil) + " (ميعاد تجديد خدمتك)، وبعدها بتتجدد مع باقي أرقامك";
-    else if (only && sv.inPlan) $("waAddWhen").textContent = "الرقم الأساسي جوه باقتك، والأرقام الزيادة بتشتغل من يوم ما الإدارة توافق لمدة شهر";
-    if (waPhoneOptional()) $("waAddPhone").value = "";   // more numbers: a new number, never the one linked now
-    else if (!$("waAddPhone").value) {
-      // the phone linked now, otherwise the one from the last request
-      var last = (mine.requests || []).filter(function (r) { return r.waPhone; })[0];
-      $("waAddPhone").value = sv.number || (last ? last.waPhone : "");
-    }
+    if (!only) return;
+    $("waCntLbl").textContent = "أرقام زيادة";
+    $("waAddPhoneLbl").textContent = "رقم الواتساب الجديد اللي هتربطه (اختياري)";
+    if (rq.waAdd) $("waAddWhen").textContent = "بتشتغل من يوم ما الإدارة توافق لحد يوم " + dateAr(sv.paidUntil) + " (ميعاد تجديد أرقامك)، وبعدها بتتجدد مع باقي أرقامك";
+    else $("waAddWhen").textContent = "الرقم الأساسي جوه باقتك، والأرقام الزيادة بتشتغل من يوم ما الإدارة توافق لمدة شهر";
+    $("waAddPhone").value = "";   // a new number, never the one linked now
     waPhonePaint();
     waAddPaint();
   }
@@ -7785,15 +7734,13 @@
   }
   $("waAddPhone").oninput = waPhonePaint;
   function waAddOn() { return !$("waAdd").hidden && $("waAddOn").checked; }
-  function waAddMonths() { return 1; }   // always one month: the service renews monthly on its own
-  // more numbers (added, or on top of a plan with WhatsApp inside): the number to link is optional, like on the server
-  function waPhoneOptional() { return rq.kind === "wa" && !!rq.waMore; }
-  // what `n` WhatsApp numbers cost, worked out the same way as the server (WaLines.Quote): one number at the single price, two or
-  // more at the "more than one" price each; add = on the running service, only the days left until its renewal date
+  function waPhoneOptional() { return rq.kind === "wa"; }   // more numbers: the one to link is optional, like on the server
+  // what `n` more WhatsApp numbers cost, worked out the same way as the server (WaLines.Quote): each at the same price a month;
+  // add = some are paid for already, only the days left until their renewal date
   function waQuote(n, add) {
-    var sv = waSvc(), one = sv.price || 300, multi = Math.min(sv.multi || one, one);
+    var sv = waSvc(), unit = sv.multi || 260;
     add = !!add && !!sv.paidOn;
-    var total = (sv.inPlan ? 1 : 0) + (add ? (sv.count || 1) : 0) + n, unit = total >= 2 ? multi : one;
+    var total = (sv.inPlan ? 1 : 0) + (add ? (sv.count || 1) : 0) + n;
     if (add) { var days = Math.max(1, Math.ceil((new Date(sv.paidUntil) - Date.now()) / 864e5)); return { n: n, unit: unit, days: days, total: total, add: true, amount: Math.ceil(n * unit * days / (sv.days || 30)) }; }
     return { n: n, unit: unit, days: sv.days || 30, total: total, add: false, amount: n * unit };
   }
@@ -7803,20 +7750,18 @@
     box.classList.toggle("on", on); $("waAddBody").hidden = !on;
     if (box.hidden) return;
     var qq = rq.kind === "wa" ? waQuote(rq.waCount || 1, rq.waAdd) : waQuote(1, false);
-    var add = on && !inPlan ? qq.amount * waAddMonths() : 0;
+    var add = on && !inPlan ? qq.amount : 0;
     payAmt((rq.base || 0) + add);
-    $("waAddSum").textContent = inPlan ? "الواتساب جوه سعر الباقة، فمش بيتضاف عليه حاجة." : on && rq.kind !== "wa" ? "المبلغ المطلوب فوق فيه " + egp(add) + " " + CU() + " لخدمة الواتساب" + (waAddMonths() > 1 ? " (" + monthsAr(waAddMonths()) + ")" : "") + "." : "";
+    $("waAddSum").textContent = inPlan ? "الواتساب جوه سعر الباقة، فمش بيتضاف عليه حاجة." : "";
     if (rq.kind !== "wa") return;
     // how many numbers, with the sum worked out from this store's own numbers
     $("waAddPrice").textContent = egp(qq.amount); $("waAddPrice").nextElementSibling.textContent = qq.add ? "" + CU() + " دلوقتي" : "" + CU() + " في الشهر";
     document.querySelectorAll("#waCnt button").forEach(function (b) { var o = +b.dataset.v === qq.n; b.classList.toggle("on", o); b.setAttribute("aria-checked", o ? "true" : "false"); });
-    var sv = waSvc(), one = sv.price || 300, multi = Math.min(sv.multi || one, one), after = (sv.count || 1) + qq.n;
+    var sv = waSvc(), after = (sv.count || 1) + qq.n;
     $("waCntT").textContent = qq.add
-      ? fmt(qq.n) + " رقم × " + egp(qq.unit) + " " + CU() + " × " + fmt(qq.days) + " يوم من " + fmt(sv.days || 30) + " = " + egp(qq.amount) + " " + CU() + " دلوقتي، لحد يوم " + dateAr(sv.paidUntil) + " ميعاد تجديد خدمتك. ومن التجديد: " +
+      ? fmt(qq.n) + " رقم × " + egp(qq.unit) + " " + CU() + " × " + fmt(qq.days) + " يوم من " + fmt(sv.days || 30) + " = " + egp(qq.amount) + " " + CU() + " دلوقتي، لحد يوم " + dateAr(sv.paidUntil) + " ميعاد تجديد أرقامك. ومن التجديد: " +
         fmt(after) + " رقم × " + egp(qq.unit) + " = " + egp(after * qq.unit) + " " + CU() + " في الشهر" + (sv.inPlan ? " (غير رقم باقتك)." : ".")
-      : sv.inPlan ? "الرقم الأساسي جوه باقتك. " + fmt(qq.n) + " رقم زيادة × " + egp(qq.unit) + " " + CU() + " = " + egp(qq.amount) + " " + CU() + " في الشهر."
-      : qq.n === 1 ? "رقم واحد بـ " + egp(one) + " " + CU() + " في الشهر. ولو عندك أكتر من رقم، كل رقم بـ " + egp(multi) + " بس."
-      : fmt(qq.n) + " رقم × " + egp(qq.unit) + " " + CU() + " = " + egp(qq.amount) + " " + CU() + " في الشهر (بدل " + egp(qq.n * one) + " لو كل رقم بـ " + egp(one) + ").";
+      : "الرقم الأساسي جوه باقتك. " + fmt(qq.n) + " رقم زيادة × " + egp(qq.unit) + " " + CU() + " = " + egp(qq.amount) + " " + CU() + " في الشهر.";
   }
   $("waAddOn").onchange = waAddPaint;
   document.querySelectorAll("#waCnt button").forEach(function (b) { b.onclick = function () { rq.waCount = +b.dataset.v; waAddPaint(); }; });
@@ -7981,7 +7926,7 @@
     new MutationObserver(function () { var h = $("rqHint").textContent; if (h !== "بتشتغل لوحدها أول ما الدفع يتم.") { rq.hint = h; if (rq.by === "card") payBy("card"); } }).observe($("rqHint"), { childList: true, characterData: true, subtree: true });
     function sync() {
       d.hidden = f.hidden; document.body.classList.toggle("rq-open", !f.hidden);   // the help chat's bubble would cover the sheet
-      if (!f.hidden) $("rqS1T").textContent = rq.kind === "upgrade" ? "راجع الحساب" : rq.kind === "topup" ? "اختار عدد الرسايل" : rq.kind === "wa" ? "خدمة الواتساب" : "اختار المدة";
+      if (!f.hidden) $("rqS1T").textContent = rq.kind === "upgrade" ? "راجع الحساب" : rq.kind === "topup" ? "اختار عدد الرسايل" : rq.kind === "wa" ? "اختار عدد الأرقام" : "اختار المدة";
     }
     new MutationObserver(sync).observe(f, { attributes: true, attributeFilter: ["hidden"] });
     new MutationObserver(sync).observe($("rqTitle"), { childList: true, characterData: true, subtree: true });
@@ -8040,7 +7985,7 @@
       adsTick();   // Sellybot's own ads: watch for the admin's approval (the browser's copy of Subscribe)
       var down = rq.change && rq.change.kind === "downgrade";
       if (rq.kind === "wa" || body.wa || body.coupon) refreshMe();   // the banners and cards know a renewal is waiting; a used app gift code leaves the top bar
-      $("reqForm").hidden = true; toast(rq.kind === "wa" ? "اتبعت الطلب ✅ هنفعّل خدمة الواتساب أول ما نتأكد من الدفع" : rq.kind === "topup" ? "اتبعت الطلب ✅ هنضيف الرصيد أول ما نتأكد من الدفع"
+      $("reqForm").hidden = true; toast(rq.kind === "wa" ? "اتبعت الطلب ✅ هنفعّل الأرقام الزيادة أول ما نتأكد من الدفع" : rq.kind === "topup" ? "اتبعت الطلب ✅ هنضيف الرصيد أول ما نتأكد من الدفع"
         : rq.kind === "upgrade" ? "اتبعت طلب الترقية ✅ الباقة الجديدة هتشتغل أول ما نتأكد من الدفع"
         : down ? "اتبعت الطلب ✅ الباقة الجديدة هتبدأ بعد ما باقتك الحالية تخلص" : "اتبعت الطلب ✅ هنفعّل الباقة أول ما نتأكد من الدفع");
       planView = "mine";   // sent: back to the details, the request on top and in «طلباتي والردود»
@@ -10240,7 +10185,7 @@
     if (!bc) return null;
     if (!bc.plan) return ["🔒 «ابعت عرض» مش في باقتك.", "plan", "💎 شوف الباقات"];
     if ((bc.telegram || bc.messenger || bcKeys.length) && !bcWaOk()) return null;   // the bot or the Page alone can send: the WhatsApp choices are switched off instead
-    if (!bc.service) return ["⚠️ العروض بتتبعت من رقم واتساب متجرك. فعّل خدمة الواتساب الأول.", "plan", "💎 فعّلها من «باقتي»"];
+    if (!bc.service) return ["⚠️ العروض بتتبعت من رقم واتساب متجرك، والواتساب جوه كل الباقات: " + waSubTx() + " الأول.", "plan", "💎 " + waSubTx()];
     if (!bc.whatsapp) return ["⚠️ اربط واتساب المتجر الأول، عشان العروض تتبعت من رقمك.", "wa", "💬 اربط الواتساب"];
     return null;
   }
@@ -10327,7 +10272,7 @@
     grStats($("bcAskStats"), [[ask.asked || 0, "زبون اتسأل"], [ask.yes || 0, "ساب رقمه", true], [ask.no || 0, "قال لأ"]]);
     var aw = [];
     if (ask.on && !ask.linked) aw.push("ℹ️ لسه مش رابط صفحة المسنجر أو حساب الإنستجرام. اربطهم من «🔗 ربط بحساباتك ← مسنجر وإنستجرام».");
-    if (ask.on && !bc.service) aw.push("ℹ️ السؤال بيتسأل بس لما خدمة الواتساب تكون مفعّلة، عشان العروض هتوصلهم عليه.");
+    if (ask.on && !bc.service) aw.push("ℹ️ السؤال بيتسأل بس لما واتساب متجرك يكون شغال مع باقتك، عشان العروض هتوصلهم عليه.");
     dnWarn($("bcAskWarn"), aw);
     // past offers
     var hist = bc.history || [];
@@ -10531,7 +10476,7 @@
   }
   // what's missing for the messages to go out, shared by every feature
   function grBase(warn) {
-    if (!gr.service) warn.push("⚠️ خدمة الواتساب مش مفعّلة، فالرسايل مش هتتبعت. فعّلها من «باقتي».");
+    if (!gr.service) warn.push("⚠️ الواتساب مش شغال دلوقتي، فالرسايل مش هتتبعت. هو جوه كل الباقات: " + waSubTx() + " من «باقتي».");
     else if (!gr.whatsapp) warn.push("⚠️ واتساب المتجر مش مربوط، فالرسايل مش هتتبعت. اربطه من فوق.");
   }
   var CART_ST = { waiting: "⏳ مستني ميعاده", sent: "📤 اتبعت", recovered: "🎉 اشترى بعد الرسالة", ordered: "✅ اشترى لوحده", skipped: "— ماتبعتتش", failed: "⚠️ محتاج تبص عليه" };
@@ -10555,7 +10500,7 @@
     // pictures: on with the WhatsApp service (its plan may not include it)
     var im = $("imgState"), imOn = gr.images && gr.images.on;
     im.className = "st-pill " + (imOn ? "answered" : locks.waimages ? "lock" : "");
-    im.textContent = imOn ? "✅ شغالة لوحدها" : locks.waimages ? (locks.waimages.renew ? "⏳ جدّد باقتك" : "🔒 مش في باقتك") : "مع خدمة الواتساب";
+    im.textContent = imOn ? "✅ شغالة لوحدها" : locks.waimages ? (locks.waimages.renew ? "⏳ جدّد باقتك" : "🔒 مش في باقتك") : "بتشتغل مع الواتساب";
     im.onclick = locks.waimages ? function () { openLock("waimages"); } : null;
     // back in stock
     var rs = gr.restock || {};
@@ -10671,7 +10616,7 @@
     wa: { ac: "#25d366", ac2: "#1fae55", ph: "#075e54", av: "🛍️", what: "الواتساب",
       head: 'خلّي المساعد يرد على <span class="g">واتساب متجرك</span> وإنت مرتاح',
       renewHead: 'جدّد باقتك ورجّع المساعد يرد على <span class="g">واتساب متجرك</span>',
-      addonRenewHead: 'جدّد خدمة الواتساب ورجّع المساعد يرد على <span class="g">واتساب متجرك</span>',
+      addonRenewHead: 'اشترك في باقة ورجّع المساعد يرد على <span class="g">واتساب متجرك</span>',
       p: "زباينك بيسألوا على واتساب أكتر من أي مكان. المساعد يرد عليهم في ثواني، بنفس داتا متجرك وطريقة كلامك، ليل ونهار، ومايسيبش زبون مستني.",
       list: [["⚡", "يرد في ثواني بدل ما الزبون يستنى ساعات ويمشي"], ["🛒", "يجاوب على الأسعار والمقاسات والشحن ويتابع الأوردرات"], ["🙋", "لو رديت إنت بنفسك، بيسكت ويسيبلك المحادثة"]],
       chat: [["cu", "السلام عليكم، القميص الأبيض ده متوفر مقاس L؟", "10:41", 0.5], ["typing", 1.6, 3.0],
@@ -11938,35 +11883,31 @@
     var F = LOCK[key]; if (!box || !F || !up) return;
     stopLock(box);
     box.style.setProperty("--ac", F.ac); box.style.setProperty("--ac2", F.ac2); box.style.setProperty("--ph", F.ph);
-    // WhatsApp is a service added to any plan (up.addon, from api/whatsapp.ashx): a monthly price on top, not a plan to move to
-    var A = !!up.addon, AE = A && !!up.until;   // AE: it ran before and ended
+    // WhatsApp is inside every plan (up.addon, from api/whatsapp.ashx: no plan of its own): no price of its own, a button to the plans
+    var A = !!up.addon, AE = A && !!up.until;   // AE: it ran before (the free days, or a plan) and ended
     if (!up.id && !A) {   // no plan includes it right now
       box.innerHTML = '<div><span class="wa-up-badge">🔒 ' + F.what + '</span><h3>' + F.head + '</h3><p>' + F.p + '</p><span class="wa-up-note">الميزة دي مش متاحة في الباقات دلوقتي. كلّمنا من «الدعم» ونفتحهالك.</span></div>';
       return;
     }
-    var per = A ? "في الشهر، اشتراك لوحده" : up.days === 30 ? "في الشهر" : "لـ " + fmt(up.days) + " يوم";
-    // the free trial doesn't include WhatsApp: even while trying Sellybot it takes its own paid subscription, asked for and approved like any request
-    var onTrial = !!(me && me.usage && me.usage.trial && !me.usage.trialEnded);   // still in the free month, not after it ended with no plan
-    var note = A ? (onTrial ? "الواتساب مش ضمن التجربة المجانية: حتى وانت بتجرّب، ليه اشتراك لوحده. بتبعت طلب، والإدارة بتفعّله بعد ما تتأكد من الدفع. " : "") +
-      "اشتراك شهري بيتضاف على باقتك، وتجديده مش مرتبط بتجديد الباقة. رسايل الواتساب غير محدودة، وردود المساعد بتتحسب من رصيدك زي الموقع."
+    var per = up.days === 30 ? "في الشهر" : "لـ " + fmt(up.days) + " يوم";
+    var note = A ? "بيشتغل مع الباقة وبيتجدد معاها. رسايل الواتساب غير محدودة، وردود المساعد بتتحسب من رصيد باقتك زي الموقع."
              : up.renew ? "باقة " + esc(up.name) + " فيها " + F.what + "، والمدة الجديدة بتكمّل من آخر يوم في اشتراكك."
              : up.current ? "باقتك دلوقتي: " + esc(up.current) + " ← الترقية بتفتح " + F.what + " على طول، من غير عقود."
              : "من غير عقود، وتقدر توقف وقت ما تحب.";
-    if (A && !AE) note += waPlanHint();
     var screen = F.site
       ? '<div class="lk-site"><div class="bar w60"></div><div class="bar w40"></div><div class="grid"><div class="pc"></div><div class="pc"></div><div class="pc"></div><div class="pc"></div></div>' +
         '<div class="lk-hello">أهلاً 👋 محتاج مساعدة؟</div><div class="lk-bub">🐻</div></div>'
       : '<div class="wa-ph-msgs">' + chatHtml(F.chat) + '</div>';
     box.innerHTML =
       '<div>' +
-        '<span class="wa-up-badge">' + (A ? (AE ? "⏳ خدمة الواتساب خلصت يوم " + dateAr(up.until) : "📱 اشتراك شهري، في أي وقت") : up.renew ? "⏳ باقتك خلصت" : "🔒 ميزة باقة " + esc(up.name)) + '</span>' +
+        '<span class="wa-up-badge">' + (A ? (AE ? (up.freeEnded ? "🎁 الأيام المجانية للواتساب خلصت يوم " : "⏳ الواتساب وقف يوم ") + dateAr(up.until) : "📱 الواتساب جوه كل الباقات") : up.renew ? "⏳ باقتك خلصت" : "🔒 ميزة باقة " + esc(up.name)) + '</span>' +
         '<h3>' + (AE && F.addonRenewHead ? F.addonRenewHead : up.renew && F.renewHead ? F.renewHead : F.head) + '</h3>' +
         '<p>' + F.p + '</p>' +
         '<ul class="wa-up-list">' + F.list.map(function (x) { return '<li><i>' + x[0] + '</i>' + x[1] + '</li>'; }).join("") + '</ul>' +
-        '<div class="wa-up-price"><b>' + fmt(up.price) + '</b><small>ج.م ' + per + '</small>' + (up.listPrice > up.price ? '<s>' + fmt(up.listPrice) + '</s>' : '') + '</div>' +
-        '<div class="wa-up-cta"><button type="button" class="wa-up-btn" data-go>' + (A ? (AE ? "🔁 جدّد خدمة الواتساب" : "📱 فعّل خدمة الواتساب")
+        (A ? '<div class="wa-up-price in"><b>الواتساب جوه كل الباقات</b><small>من غير أي زيادة على سعر الباقة</small></div>' : '<div class="wa-up-price"><b>' + fmt(up.price) + '</b><small>ج.م ' + per + '</small>' + (up.listPrice > up.price ? '<s>' + fmt(up.listPrice) + '</s>' : '') + '</div>') +
+        '<div class="wa-up-cta"><button type="button" class="wa-up-btn" data-go>' + (A ? "💎 " + waSubTx()
           : (up.renew ? "🔁 جدّد باقة " : "🚀 رقّي لباقة ") + esc(up.name)) + '</button>' +
-          '<button type="button" class="wa-up-more" data-plans>قارن الباقات</button></div>' +
+          (A ? '' : '<button type="button" class="wa-up-more" data-plans>قارن الباقات</button>') + '</div>' +
         '<span class="wa-up-note">' + note + '</span>' +
       '</div>' +
       '<div class="lk-vis" aria-hidden="true">' + (F.chips || []).map(function (c) { return '<span class="lk-chip">' + c + '</span>'; }).join("") +
@@ -11975,7 +11916,7 @@
         '</div></div>' +
       '</div>';
     box.querySelector("[data-go]").onclick = function () { closeLock(); if (A) addWaService(); else upgradeTo(up.id); };
-    box.querySelector("[data-plans]").onclick = function () { closeLock(); go("plan"); };
+    if (!A) box.querySelector("[data-plans]").onclick = function () { closeLock(); go("plan"); };
     var n = 0;
     lockTimers[box.id] = setInterval(function () {   // replay the chat (or switch the bubble) while the card is on screen
       if (!box.offsetParent || document.hidden) return;
@@ -12091,19 +12032,19 @@
     stopUpsell();
     var linked = !!wa.linked;
     var live = (wa.live || "").toUpperCase();
-    // the WhatsApp service ended: the number stays, but nothing goes out until it's renewed
+    // WhatsApp stopped (the free days or the plan ended): the number stays, but nothing goes out until there's a plan
     var svcOff = !!(wa.service && !wa.service.on);
     // the phone removed the linked device: a warning and one button; the QR shows only once it's pressed
     var relink = !!wa.relink && !linked && !svcOff, qrNow = !linked && !svcOff && (!relink || waQrOpen);
-    var warn = svcOff ? "خدمة الواتساب خلصت" + (wa.service.until ? " يوم " + dateAr(wa.service.until) : "") + "، فالمساعد مش بيرد على الواتساب ومفيش رسايل بتطلع منه. جدّدها وكل حاجة ترجع زي ما كانت."
+    var warn = svcOff ? "الواتساب وقف" + (wa.service.until ? " يوم " + dateAr(wa.service.until) : "") + "، فالمساعد مش بيرد عليه ومفيش رسايل بتطلع منه. الواتساب جوه كل الباقات: " + waSubTx() + " وكل حاجة ترجع زي ما كانت."
       : (relink && waQrOpen) ? "" : wa.status || wa.liveError || "";
     $("waUnlink").hidden = !linked;
     $("waRelink").hidden = !(relink && !waQrOpen);
     $("waQrBox").hidden = !qrNow;
     if (!linked && svcOff) {
       stopQr();
-      $("waPill").className = "warn-pill"; $("waPill").textContent = "⏳ خدمة الواتساب خلصت";
-      $("waInfo").textContent = "جدّد الخدمة، وبعدها امسح الكود من موبايل المتجر.";
+      $("waPill").className = "warn-pill"; $("waPill").textContent = "⏳ الواتساب واقف";
+      $("waInfo").textContent = waSubTx() + "، وبعدها امسح الكود من موبايل المتجر.";
     } else if (relink && !waQrOpen) {
       stopQr();
       $("waPill").className = "warn-pill"; $("waPill").textContent = "📵 محتاج تربطه تاني";
@@ -12122,7 +12063,7 @@
     $("waWarn").hidden = !warn; $("waWarn").textContent = warn ? "⚠️ " + warn.replace(/^⚠️\s*/, "") : "";
     if (svcOff) {
       var rb = document.createElement("button"); rb.type = "button"; rb.className = "btn sm"; rb.style.marginInlineStart = "8px";
-      rb.textContent = "🔁 جدّد خدمة الواتساب"; rb.onclick = addWaService; $("waWarn").appendChild(rb);
+      rb.textContent = "💎 " + waSubTx(); rb.onclick = addWaService; $("waWarn").appendChild(rb);
     }
     // before the phone is linked there's nothing to switch, test or unlink yet (the CRO review: they showed under the QR)
     $("waToggle").closest(".toggle").hidden = !linked; $("waStats").hidden = !linked; $("waTest").closest(".wa-block").hidden = !linked;
@@ -12303,7 +12244,7 @@
     var addBtn = $("wlAddBtn"), t = $("wlAddT"), full = lines.length >= wl.max;
     addBtn.hidden = full || !wl.platform || !wl.service;
     if (!wl.platform) t.textContent = "الأرقام الإضافية محتاجة رقمك الأساسي يكون مربوط بالـ QR من هنا. الغي ربطه واربطه تاني بالـ QR.";
-    else if (!wl.service) t.textContent = "فعّل خدمة الواتساب الأول من «باقتي»، وبعدين ضيف أرقامك.";
+    else if (!wl.service) t.textContent = "الواتساب جوه كل الباقات: " + waSubTx() + " من «باقتي» الأول، وبعدين ضيف أرقامك.";
     else if (full) t.textContent = "وصلت لأقصى عدد أرقام (" + fmt(wl.max) + ").";
     else if (wl.canAdd) {
       t.textContent = "اشتراكك شامل " + fmt(wl.allowed) + " رقم، ومربوط منهم " + fmt(lines.length) + ". ضيف الرقم وامسح الـ QR بتاعه من موبايل الموظف.";
@@ -12316,10 +12257,9 @@
     } else {
       var unit = wl.addUnit, n = (wl.paid || 1) + 1;
       t.textContent = wl.addNow
-        ? "كل رقم زيادة بـ " + egp(unit) + " " + CU() + " في الشهر، ولما يبقى عندك أكتر من رقم كل أرقامك بـ " + egp(wl.multi) + " بدل " + egp(wl.price) + ". خدمة الواتساب بتتجدد بعد " + fmt(wl.addDays) + " يوم، فهتدفع دلوقتي " + egp(wl.addNow) +
+        ? "كل رقم زيادة بـ " + egp(unit) + " " + CU() + " في الشهر. أرقامك الزيادة بتتجدد بعد " + fmt(wl.addDays) + " يوم، فهتدفع دلوقتي " + egp(wl.addNow) +
           " " + CU() + " بس عن الأيام دي (" + egp(unit) + " × " + fmt(wl.addDays) + " ÷ " + fmt(30) + ")، ومن التجديد الجاي: " + fmt(n) + " رقم × " + egp(unit) + " = " + egp(n * unit) + " " + CU() + " في الشهر."
-        : wl.inPlan ? "الرقم الأساسي جوه باقتك، وكل رقم زيادة بـ " + egp(unit) + " " + CU() + " في الشهر."
-        : "كل رقم زيادة بـ " + egp(unit) + " " + CU() + " في الشهر، ولما يبقى عندك أكتر من رقم كل أرقامك بـ " + egp(wl.multi) + " بدل " + egp(wl.price) + ".";
+        : "الرقم الأساسي جوه باقتك، وكل رقم زيادة بـ " + egp(unit) + " " + CU() + " في الشهر.";
       addBtn.textContent = "➕ ضيف رقم للاشتراك (" + egp(wl.addNow || unit) + " " + CU() + ")";
       $("wlAddForm").hidden = true;
     }

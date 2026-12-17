@@ -39,7 +39,7 @@ String dataSize(num chars) {
 String requestTitle(Json r) {
   final k = r.s('kind');
   if (k == 'topup') return 'رسايل إضافية';
-  if (k == 'wa') return 'خدمة الواتساب';
+  if (k == 'wa') return 'أرقام واتساب زيادة';
   if (k == 'shop') return 'إيجار «متجري»';
   final p = r.s('planName', r.s('plan'));
   return p.isEmpty ? 'طلب الباقة' : 'باقة $p';
@@ -368,18 +368,18 @@ class _MHomeScreenState extends State<MHomeScreen> {
       final ended = !sv.b('on') && !sv.b('always') && sv.s('until').isNotEmpty && sv.b('connected');
       if (ending || ended) {
         final d = sv.i('daysLeft');
-        final monthly = sv.n('monthly') > 0 ? sv.n('monthly') : sv.n('price');
+        final subTx = pl.b('expired') ? 'جدّد باقتك' : 'اشترك في باقة';
         out.add(_bar(
             context,
             '📱',
-            ended ? 'خدمة الواتساب خلصت يوم ${date(sv.s('until'))}' : 'تجديد باقة الواتساب يوم ${date(sv.s('until'))}${d <= 1 ? ' (بكرة)' : ' (بعد ${fmt(d)} يوم)'}',
+            ended ? 'الواتساب وقف يوم ${date(sv.s('until'))}' : 'الواتساب شغال لحد يوم ${date(sv.s('until'))}${d <= 1 ? ' (بكرة)' : ' (بعد ${fmt(d)} يوم)'}',
             sv.b('pending')
-                ? 'طلب التجديد وصلنا وبيتراجع، وهنفعّله أول ما نتأكد من الدفع.'
+                ? 'طلبك وصلنا وبيتراجع، والواتساب يرجع يشتغل أول ما نتأكد من الدفع.'
                 : ended
-                    ? 'المساعد مش بيرد على الواتساب ومفيش رسايل بتطلع من رقمك. جدّدها وكل حاجة ترجع زي ما كانت.'
-                    : 'جدّدها بـ ${fmt(monthly)} ج.م${sv.i('count') > 1 ? ' (${fmt(sv.i('count'))} رقم × ${fmt(sv.n('unit'))})' : ''} عشان المساعد يفضل يرد على زباينك على الواتساب من غير ما يقف.',
-            sv.b('pending') ? 'شوف الطلب' : '🔁 جدّد باقة الواتساب',
-            () => plan(sv.b('pending') ? '' : 'wa'),
+                    ? 'المساعد مش بيرد على الواتساب ومفيش رسايل بتطلع من رقمك. الواتساب جوه كل الباقات: $subTx وكل حاجة ترجع زي ما كانت.'
+                    : 'الواتساب جوه كل الباقات، فمش بيتجدد لوحده: اشترك في باقة قبل الميعاد ده عشان المساعد يفضل يرد على الواتساب.',
+            sv.b('pending') ? 'شوف الطلب' : '💎 $subTx',
+            () => plan(sv.b('pending') ? '' : 'plans'),
             full: ended,
             sale: true));
       }
@@ -410,7 +410,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
                         : r.s('adminNote').isNotEmpty
                             ? 'رسالة الإدارة: ${r.s('adminNote')}'
                             : r.s('kind') == 'wa'
-                                ? 'خدمة الواتساب اشتغلت.'
+                                ? 'أرقام الواتساب الزيادة اشتغلت.'
                                 : r.s('kind') == 'topup'
                                     ? (Me.I.value.m('usage').b('pool') ? 'الرسايل اتضافت لرصيد باقتك.' : 'الرسايل اتضافت لرصيد الشهر ده.')
                                     : 'باقتك اشتغلت.',

@@ -187,7 +187,7 @@ namespace RiwaqChat
             if (s.PlanEndsAt.HasValue && !string.IsNullOrEmpty(s.PlanName) && (!daily || planSoon))
                 sb.Append(Billing.Expired(s) ? "⛔ باقتك خلصت يوم " : "📅 باقتك بتخلص يوم ").Append(TimeZoneInfo.ConvertTimeFromUtc(s.PlanEndsAt.Value, zone).ToString("d MMMM", Ar)).Append('\n');
             if (s.WaUntil.HasValue && !s.IsAdmin && (!daily || waSoon))
-                sb.Append("📱 خدمة الواتساب بتتجدد يوم ").Append(TimeZoneInfo.ConvertTimeFromUtc(s.WaUntil.Value, zone).ToString("d MMMM", Ar)).Append('\n');
+                sb.Append("📱 أرقام الواتساب الزيادة بتتجدد يوم ").Append(TimeZoneInfo.ConvertTimeFromUtc(s.WaUntil.Value, zone).ToString("d MMMM", Ar)).Append('\n');
             sb.Append("\n— Sellybot 🤖");
             return sb.ToString();
         }

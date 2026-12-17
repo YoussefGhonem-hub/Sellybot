@@ -23,7 +23,7 @@ namespace RiwaqChat
         public const string FormToolName = "open_form", AccountToolName = "my_account";
         static readonly string[] Forms = { "signup", "login", "plan", "whatsapp", "ticket" };
         static readonly Dictionary<string, string> FormNames = new Dictionary<string, string> {
-            { "signup", "إنشاء حساب" }, { "login", "تسجيل الدخول" }, { "plan", "الاشتراك في باقة" }, { "whatsapp", "اشتراك الواتساب" }, { "ticket", "تذكرة دعم" } };
+            { "signup", "إنشاء حساب" }, { "login", "تسجيل الدخول" }, { "plan", "الاشتراك في باقة" }, { "whatsapp", "أرقام الواتساب" }, { "ticket", "تذكرة دعم" } };
         static readonly JsonSerializerOptions Json = new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
         // What one chat turn can do; Action (JSON) is the form the widget opens after the reply, or null
@@ -55,7 +55,7 @@ namespace RiwaqChat
                 Def = new Tool
                 {
                     Name = FormToolName,
-                    Description = "يفتح للزائر فورم جوه الشات بيسأله الأسئلة واحدة واحدة ويبعتها بأمان: إنشاء حساب، تسجيل دخول، اشتراك في باقة، اشتراك الواتساب، أو تذكرة دعم.",
+                    Description = "يفتح للزائر فورم جوه الشات بيسأله الأسئلة واحدة واحدة ويبعتها بأمان: إنشاء حساب، تسجيل دخول، اشتراك في باقة، أرقام واتساب زيادة على باقة شغالة، أو تذكرة دعم.",
                     InputSchema = new InputSchema { Properties = formProps, Required = new List<string> { "form" } },
                 },
                 Run = tu => Task.FromResult(Open(t, ChatHandler.Arg(tu, "form"), ChatHandler.Arg(tu, "plan"), ChatHandler.Arg(tu, "coupon"), myName)),

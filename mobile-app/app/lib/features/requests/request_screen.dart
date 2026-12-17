@@ -48,7 +48,7 @@ class _RequestScreenState extends State<RequestScreen> {
     waToast(
         context,
         k == 'wa'
-            ? 'اتفعّلت خدمة الواتساب لحد ${date(res.s('endsAt'))} ✅'
+            ? 'اتفعّلت الأرقام الزيادة لحد ${date(res.s('endsAt'))} ✅'
             : k == 'topup'
                 ? 'اتضاف الرصيد ✅'
                 : k == 'shop'
@@ -495,7 +495,7 @@ class _ApproveSheetState extends State<_ApproveSheet> {
 
   String get _title {
     final st = r.s('store'), pl = r.s('plan');
-    if (kind == 'wa') return 'تفعيل خدمة الواتساب لـ $st';
+    if (kind == 'wa') return 'تفعيل أرقام واتساب زيادة لـ $st';
     if (kind == 'topup') return 'رصيد إضافي لـ $st';
     if (kind == 'upgrade') return 'ترقية $st لباقة $pl';
     if (kind == 'shop') return 'تفعيل إيجار المتجر لـ $st';
@@ -529,9 +529,9 @@ class _ApproveSheetState extends State<_ApproveSheet> {
     if (kind == 'wa' && r.s('what') == 'wa-add') {
       w = 'هيتضاف ${fmt(k > 0 ? k : 1)} رقم واتساب على خدمته الشغالة من النهارده لحد ميعاد تجديدها، والميعاد مش هيتغيّر.$waSelf';
     } else if (kind == 'wa') {
-      w = 'خدمة الواتساب هتشتغل ${monthsAr(months)} من النهارده، أو بعد ميعادها الحالي لو لسه شغالة${k > 1 ? '، لـ ${fmt(k)} رقم واتساب' : ''}.';
+      w = 'أرقام الواتساب الزيادة هتشتغل ${monthsAr(months)} من النهارده، أو بعد ميعادها الحالي لو لسه شغالة${k > 1 ? '، لـ ${fmt(k)} رقم واتساب' : ''}.';
     } else if (r.b('wa')) {
-      w += ' و${rqBold('خدمة الواتساب')} (${money(r.n('waAmount'))}) هتشتغل من النهارده لمدة ${monthsAr(math.max(1, months))}.';
+      w += ' و${rqBold('الواتساب')} (${money(r.n('waAmount'))}) هتشتغل من النهارده لمدة ${monthsAr(math.max(1, months))}.';
     }
     if (r.b('wa')) {
       w += ' رقم الواتساب اللي هيربطه: $phone.$waSelf';

@@ -1,5 +1,5 @@
 // /m/wa «واتساب» (api/whatsapp.ashx, WhatsAppHandler in WhatsApp.cs), the web's data-panel="wa" card «ربط واتساب المتجر» (renderWa):
-//   - not connected: the WhatsApp service card when it's what stands in the way (upsell; «📱 فعّل خدمة الواتساب» opens «باقتي» on kind=wa,
+//   - not connected: the WhatsApp service card when it's what stands in the way (upsell; «💎 اشترك في باقة» opens the plans in «باقتي»,
 //     or the plan's renewal when the plan has WhatsApp inside), the plan that brings it (me.waComing), the platform's notice, or
 //     «📱 اربط واتساب المتجر» (link)
 //   - connected but no phone: WaLinkBox (a code on the same phone, or the QR every 4 s from another one); after the phone removed the
@@ -142,16 +142,16 @@ class _MWaScreenState extends State<MWaScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(
               ended
-                  ? '⏳ خدمة الواتساب خلصت يوم ${date(up.s('until'))}، فالمساعد مش بيرد على واتساب متجرك.'
+                  ? '⏳ الواتساب وقف يوم ${date(up.s('until'))}، فالمساعد مش بيرد على واتساب متجرك.'
                   : up.b('renew')
                       ? '⏳ باقتك خلصت، فالمساعد مش بيرد على واتساب متجرك.'
                       : up.b('addon')
-                          ? '📱 خدمة الواتساب مش مفعّلة لمتجرك.'
+                          ? '📱 الواتساب مش شغال على متجرك دلوقتي.'
                           : '🔒 الواتساب مش في باقتك.',
               style: const TextStyle(fontWeight: FontWeight.w600, height: 1.55)),
           if (Me.I.value.m('waService').b('pending')) ...[
             const SizedBox(height: 8),
-            Note('⏳ خدمة الواتساب بتتفعّل. أول ما تتفعّل، هتلاقي هنا زرار «📱 اربط واتساب المتجر».', color: Sb.of(context).info),
+            Note('⏳ الواتساب بيتفعّل. أول ما يتفعّل، هتلاقي هنا زرار «📱 اربط واتساب المتجر».', color: Sb.of(context).info),
           ],
         ]),
       );
@@ -159,29 +159,25 @@ class _MWaScreenState extends State<MWaScreen> {
     final s = Sb.of(context);
     final me = Me.I.value;
     final addon = up.b('addon'), ended = addon && up.s('until').isNotEmpty;
-    final onTrial = me.m('usage').b('trial') && !me.m('usage').b('trialEnded');
-    final pl = me.m('plan'), wp = me.mOrNull('waPlan');
-    var note = addon
-        ? '${onTrial ? 'الواتساب مش ضمن التجربة المجانية: حتى وانت بتجرّب، ليه اشتراك لوحده. بتبعت طلب، والإدارة بتفعّله بعد ما تتأكد من الدفع. ' : ''}'
-            'اشتراك شهري بيتضاف على باقتك، وتجديده مش مرتبط بتجديد الباقة. رسايل الواتساب غير محدودة، وردود المساعد بتتحسب من رصيدك زي الموقع.'
+    final subTx = me.m('plan').b('expired') ? 'جدّد باقتك' : 'اشترك في باقة';
+    // WhatsApp is inside every plan: nothing of its own to buy (the user, 2026-12-17)
+    final note = addon
+        ? 'بيشتغل مع الباقة وبيتجدد معاها. رسايل الواتساب غير محدودة، وردود المساعد بتتحسب من رصيد باقتك زي الموقع.'
         : up.b('renew')
             ? 'باقة ${up.s('name')} فيها الواتساب، والمدة الجديدة بتكمّل من آخر يوم في اشتراكك.'
             : 'من غير عقود، وتقدر توقف وقت ما تحب.';
-    if (addon && !ended && wp != null && !(pl.s('name').isNotEmpty && !pl.b('expired'))) {
-      note += ' 💡 ولو هتشترك في باقة «${wp.s('name')}» (${fmt(wp.n('price'))} ج.م)، الواتساب جواها ومش محتاج تفعّله لوحده.';
-    }
-    final per = addon ? 'في الشهر، اشتراك لوحده' : up.i('days') == 30 ? 'في الشهر' : 'لـ ${fmt(up.i('days'))} يوم';
+    final per = up.i('days') == 30 ? 'في الشهر' : 'لـ ${fmt(up.i('days'))} يوم';
     final pending = me.m('waService').b('pending');
     return CardBox(
       border: const Color(0xFF25D366).withValues(alpha: .5),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: Pill(addon ? (ended ? '⏳ خدمة الواتساب خلصت يوم ${date(up.s('until'))}' : '📱 اشتراك شهري، في أي وقت') : up.b('renew') ? '⏳ باقتك خلصت' : '🔒 ميزة باقة ${up.s('name')}',
+          child: Pill(addon ? (ended ? '${up.b('freeEnded') ? '🎁 الأيام المجانية للواتساب خلصت' : '⏳ الواتساب وقف'} يوم ${date(up.s('until'))}' : '📱 الواتساب جوه كل الباقات') : up.b('renew') ? '⏳ باقتك خلصت' : '🔒 ميزة باقة ${up.s('name')}',
               color: const Color(0xFF1FAE55)),
         ),
         const SizedBox(height: 8),
-        Text(ended ? 'جدّد خدمة الواتساب ورجّع المساعد يرد على واتساب متجرك' : up.b('renew') ? 'جدّد باقتك ورجّع المساعد يرد على واتساب متجرك' : 'خلّي المساعد يرد على واتساب متجرك وإنت مرتاح',
+        Text(ended ? '$subTx ورجّع المساعد يرد على واتساب متجرك' : up.b('renew') ? 'جدّد باقتك ورجّع المساعد يرد على واتساب متجرك' : 'خلّي المساعد يرد على واتساب متجرك وإنت مرتاح',
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.4)),
         const SizedBox(height: 6),
         Text('زباينك بيسألوا على واتساب أكتر من أي مكان. المساعد يرد عليهم في ثواني، بنفس داتا متجرك وطريقة كلامك، ليل ونهار، ومايسيبش زبون مستني.', style: TextStyle(color: s.muted, height: 1.55)),
@@ -189,6 +185,9 @@ class _MWaScreenState extends State<MWaScreen> {
         for (final x in const [('⚡', 'يرد في ثواني بدل ما الزبون يستنى ساعات ويمشي'), ('🛒', 'يجاوب على الأسعار والمقاسات والشحن ويتابع الأوردرات'), ('🙋', 'لو رديت إنت بنفسك، بيسكت ويسيبلك المحادثة')])
           Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text('${x.$1}  ${x.$2}', style: const TextStyle(height: 1.5))),
         const SizedBox(height: 10),
+        if (addon)
+          const Text('الواتساب جوه كل الباقات، من غير أي زيادة على سعر الباقة.', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, height: 1.5))
+        else
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text(fmt(up.n('price')), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
           const SizedBox(width: 6),
@@ -196,14 +195,14 @@ class _MWaScreenState extends State<MWaScreen> {
         ]),
         const SizedBox(height: 10),
         if (pending)
-          Note('⏳ طلب خدمة الواتساب وصلنا وبيتراجع. أول ما الإدارة توافق، هتلاقي هنا زرار «📱 اربط واتساب المتجر».', color: s.info)
+          Note('⏳ طلبك وصلنا وبيتراجع. أول ما الإدارة توافق، هتلاقي هنا زرار «📱 اربط واتساب المتجر».', color: s.info)
         else
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFF1FAE55)),
-            onPressed: () => goTo(context, addon ? '/m/plan?kind=wa' : '/m/plan?kind=${up.b('renew') ? 'renew' : 'upgrade'}'),
-            child: Text(addon ? (ended ? '🔁 جدّد خدمة الواتساب' : '📱 فعّل خدمة الواتساب') : '${up.b('renew') ? '🔁 جدّد باقة ' : '🚀 رقّي لباقة '}${up.s('name')}'),
+            onPressed: () => goTo(context, addon ? '/m/plan?kind=plans' : '/m/plan?kind=${up.b('renew') ? 'renew' : 'upgrade'}'),
+            child: Text(addon ? '💎 $subTx' : '${up.b('renew') ? '🔁 جدّد باقة ' : '🚀 رقّي لباقة '}${up.s('name')}'),
           ),
-        TextButton(onPressed: () => goTo(context, '/m/plan'), child: const Text('قارن الباقات')),
+        if (!addon) TextButton(onPressed: () => goTo(context, '/m/plan'), child: const Text('قارن الباقات')),
         Text(note, style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.55)),
       ]),
     );
@@ -216,10 +215,11 @@ class _MWaScreenState extends State<MWaScreen> {
     final live = wa.s('live').toUpperCase();
     final svc = wa.m('service');
     final svcOff = wa.has('service') && !svc.b('on');
+    final subTx = Me.I.value.m('plan').b('expired') ? 'جدّد باقتك' : 'اشترك في باقة';
     final relink = wa.b('relink') && !linked && !svcOff;
     final qrNow = !linked && !svcOff && (!relink || qrOpen);
     final warn = svcOff
-        ? 'خدمة الواتساب خلصت${svc.s('until').isNotEmpty ? ' يوم ${date(svc.s('until'))}' : ''}، فالمساعد مش بيرد على الواتساب ومفيش رسايل بتطلع منه.${noSales ? '' : ' جدّدها وكل حاجة ترجع زي ما كانت.'}'
+        ? 'الواتساب وقف${svc.s('until').isNotEmpty ? ' يوم ${date(svc.s('until'))}' : ''}، فالمساعد مش بيرد عليه ومفيش رسايل بتطلع منه.${noSales ? '' : ' الواتساب جوه كل الباقات: $subTx وكل حاجة ترجع زي ما كانت.'}'
         : (relink && qrOpen)
             ? ''
             : wa.s('status').isNotEmpty
@@ -228,8 +228,8 @@ class _MWaScreenState extends State<MWaScreen> {
     String pill, info;
     Color tone;
     if (!linked && svcOff) {
-      pill = '⏳ خدمة الواتساب خلصت';
-      info = noSales ? 'لما الخدمة تتفعّل، اربط موبايل المتجر من هنا.' : 'جدّد الخدمة، وبعدها اربط موبايل المتجر.';
+      pill = '⏳ الواتساب واقف';
+      info = noSales ? 'لما الواتساب يتفعّل، اربط موبايل المتجر من هنا.' : '$subTx، وبعدها اربط موبايل المتجر.';
       tone = s.warn;
     } else if (relink && !qrOpen) {
       pill = '📵 محتاج تربطه تاني';
@@ -250,7 +250,7 @@ class _MWaScreenState extends State<MWaScreen> {
         Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [Pill(pill, color: tone)]),
         Text(info, style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.5)),
         if (warn.isNotEmpty) Note('⚠️ ${warn.replaceFirst(RegExp(r'^⚠️\s*'), '')}', color: s.warn),
-        if (svcOff && !noSales) FilledButton(onPressed: () => goTo(context, '/m/plan?kind=wa'), child: const Text('🔁 جدّد خدمة الواتساب')),
+        if (svcOff && !noSales) FilledButton(onPressed: () => goTo(context, '/m/plan?kind=plans'), child: Text('💎 $subTx')),
         if (relink && !qrOpen) FilledButton(onPressed: () => setState(() => qrOpen = true), child: const Text('📷 اربطه تاني')),
         if (qrNow)
           WaLinkBox(

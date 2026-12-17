@@ -1358,8 +1358,9 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
             var ps = new object[] {
                 "@n", name.Trim(), "@d", desc, "@f", features.Length == 0 ? null : features, "@p", price.Value, "@u", usd.Value, "@l", (int)limit, "@days", days,
                 "@a", BoolOf(b, "isActive"), "@feat", BoolOf(b, "isFeatured"), "@sort", sort, "@dt", dType, "@dv", dVal, "@de", dEnds, "@dl", dLabel,
-                // WhatsApp in the plan's price / no discounts of any kind: left as they are when the form doesn't send them
-                "@iw", b.ContainsKey("includesWa") ? (object)BoolOf(b, "includesWa") : DBNull.Value, "@nd", b.ContainsKey("noDiscounts") ? (object)BoolOf(b, "noDiscounts") : DBNull.Value,
+                // WhatsApp is inside every plan, whatever a page from before sends (the user, 2026-12-17) / no discounts of any kind: left as it is when
+                // the form doesn't send it
+                "@iw", true, "@nd", b.ContainsKey("noDiscounts") ? (object)BoolOf(b, "noDiscounts") : DBNull.Value,
                 "@op", b.ContainsKey("once") ? (object)BoolOf(b, "once") : DBNull.Value, "@ng", b.ContainsKey("noAppGift") ? (object)BoolOf(b, "noAppGift") : DBNull.Value };
             if (id.HasValue)
             {
@@ -2032,7 +2033,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             if (kind == "wa" && reqWhat == "wa-add")
             {
                 // more numbers on the running service (WaLines.cs): paid for the days left, so its renewal date stays where it is
-                if (!(s.WaUntil.HasValue && s.WaUntil.Value > DateTime.UtcNow)) return No(400, "wa_ended", "خدمة الواتساب عند المتجر ده خلصت قبل الموافقة، فالمبلغ كان على أيام خلاص عدّت. ارفض الطلب وخليه يجدّد الخدمة بعدد الأرقام اللي عايزه.");
+                if (!(s.WaUntil.HasValue && s.WaUntil.Value > DateTime.UtcNow)) return No(400, "wa_ended", "أرقام الواتساب الزيادة عند المتجر ده خلصت قبل الموافقة، فالمبلغ كان على أيام خلاص عدّت. ارفض الطلب وخليه يطلب عدد الأرقام اللي عايزه من جديد.");
                 using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.Subscriptions(StoreId, PlanId, PlanName, Months, PriceEgp, DiscountEgp, PaidEgp, PaymentMethod, Notes, StartsAt, EndsAt, Kind, WaCount)
                                              OUTPUT INSERTED.Id VALUES (@s, @p, @n, 0, @price, @disc, @paid, @method, @notes, SYSUTCDATETIME(), @end, 'wa', @k)",
                     "@s", s.Id, "@p", planId > 0 ? (object)planId : DBNull.Value, "@n", WaAccount.ServiceName + " · " + waCount + " رقم إضافي", "@price", price, "@disc", Math.Max(0, price - paid),
@@ -2441,7 +2442,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                         // the lowest plan that includes each locked feature (0 = every plan), for the features list on the pricing page
                         { "gates", PlanGate.Features.ToDictionary(f => f, f => (object)PlanGate.MinPlanId(c, f)) },
                         // WhatsApp isn't in any plan: it's a service added to any plan, for this much a month
-                        { "waAddon", new Dictionary<string, object> { { "price", WaAccount.ServicePrice(c) }, { "days", WaAccount.ServiceDays },
+                        { "waAddon", new Dictionary<string, object> { { "price", WaLines.MultiPrice(c) }, { "days", WaAccount.ServiceDays },
                             { "multi", WaLines.MultiPrice(c) } } },   // each number's month with more than one (WaLines.cs)
                         // «السعر القديم» while it's open: pay before the end of that day and the first months stay at today's price (null = off / over)
                         { "oldOffer", Billing.OldOfferJson(c) },
@@ -2647,25 +2648,19 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                 cpEgp = Math.Min(cp.Amount, Math.Max(0, q.Total));
                 q.Discount += cpEgp; q.Total -= cpEgp;
             }
-            // the WhatsApp service: asked for with a plan (wa: true) or alone (kind "wa"). Its own monthly price, no period discount,
-            // and the number the owner will link, so the admin can get a number ready on Wapilot
-            object waAsk; bool wantWa = waOnly || (!topup && !shopOnly && b.TryGetValue("wa", out waAsk) && waAsk is bool && (bool)waAsk);
+            // kind "wa": more WhatsApp numbers on top of a running plan (the first one is inside every plan, nothing to ask for with it)
+            bool wantWa = waOnly;
             string waPhone = null; decimal waEgp = 0;
             // a running plan that includes WhatsApp: its one number comes and renews with that plan; what's bought on its own is more numbers
             // (WaLines.cs, at the "more than one" price). Adding numbers needs the paid service running (else it's a month of them).
             if (waAdd && !(s.WaUntil.HasValue && s.WaUntil.Value > DateTime.UtcNow)) waAdd = false;
-            // a plan that includes WhatsApp (new, renewed, or later): no separate service and nothing to ask for. Approving the plan
-            // turns WhatsApp on (Billing.WaInPlan) and the owner links the number from «واتساب» (the user, 2026-11-23). The number
-            // they'll link is optional, so the admin can see it.
-            if (!waOnly && !topup && !shopOnly && p.IncludesWa)
+            // a plan (new, renewed, or later): approving it turns WhatsApp on (Billing.WaInPlan) and the owner links the number from «واتساب»
+            // (the user, 2026-11-23). The number they'll link is optional, so the admin can see it.
+            if (!waOnly && !topup && !shopOnly)
             {
-                wantWa = false;
                 var ph = Web.Str(b, "waPhone", 40);
                 if (!dry && !string.IsNullOrWhiteSpace(ph)) { waPhone = WaChat.Phone(ph); if (waPhone == null) { Web.Error(res, 400, "bad_wa_phone", "رقم الواتساب ده مش مظبوط، اكتبه كده مثلًا 01001234567."); return; } }
             }
-            // renewing the plan never renews the service: while it runs, it's renewed alone (kind "wa") on its own date
-            if (wantWa && !waOnly && WaAccount.HasService(s) && s.WaUntil.HasValue)
-            { Web.Error(res, 400, "wa_running", "خدمة الواتساب شغالة عندك لحد يوم " + s.WaUntil.Value.ToString("yyyy-MM-dd") + "، وتجديدها شهري لوحده. ابعت طلب الباقة من غيرها."); return; }
             if (wantWa)
             {
                 // the number they'll link: needed for a first number; more numbers (added, or on top of a plan with WhatsApp inside) may skip it
@@ -2673,9 +2668,9 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                 bool phoneOptional = waOnly && (waAdd || Billing.WaInPlan(s));
                 waPhone = WaChat.Phone(rawPhone);
                 if (!dry && waPhone == null && !(phoneOptional && string.IsNullOrWhiteSpace(rawPhone))) { Web.Error(res, 400, "bad_wa_phone", "اكتب رقم الواتساب اللي هتربطه بالمساعد، مثلًا 01001234567."); return; }
-                // one month of the numbers, whatever the plan's period (the service renews monthly on its own): 300 for one, 260 each for
-                // more; added numbers pay only the days left until the service's renewal date. With a plan: one number.
-                waQ = WaLines.Quote(c, s, waOnly ? waCount : 1, waAdd);
+                // one month of the extra numbers (they renew monthly on their own), each at the same price;
+                // added numbers pay only the days left until their renewal date
+                waQ = WaLines.Quote(c, s, waCount, waAdd);
                 waEgp = waQ.Amount;
                 q.Price += waEgp; q.Total += waEgp;
             }

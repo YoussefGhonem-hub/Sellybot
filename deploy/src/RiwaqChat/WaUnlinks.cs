@@ -67,9 +67,7 @@ namespace RiwaqChat
         public static string Text(SqlConnection c, StoreInfo s, string number, string kind)
         {
             string num = string.IsNullOrEmpty(number) ? "" : " " + Local(number);
-            string back = WaAccount.SoldAlone(c)
-                ? "عشان المساعد يرجع يرد هناك: فعّل " + WaAccount.ServiceName + " (" + WaAccount.ServicePrice(c).ToString("0.##") + " ج في الشهر) من «💎 باقتي»، وبعد ما نتأكد من الدفع اربط الرقم تاني من «🔗 ربط بحساباتك» ← «واتساب»."
-                : "الواتساب جوه كل باقات Sellybot: اشترك في باقة من «💎 باقتي»، وبعد ما نتأكد من الدفع اربط الرقم تاني من «🔗 ربط بحساباتك» ← «واتساب».";
+            string back = "الواتساب جوه كل باقات Sellybot: اشترك في باقة من «💎 باقتي»، وبعد ما نتأكد من الدفع اربط الرقم تاني من «🔗 ربط بحساباتك» ← «واتساب».";
             if (kind == "running")
                 return "📵 *فكّينا رقم الواتساب" + num + " من متجرك «" + s.Name + "»*\n" +
                        "المساعد مش هيرد على زباينك على الرقم ده لحد ما يتربط تاني. لو ده مش مقصود، رد علينا هنا.\n" + Dash + "#wa";

@@ -132,7 +132,7 @@ class _OffersScreenState extends State<OffersScreen> with WidgetsBindingObserver
     final hist = bc.ls('history');
     final aw = <String>[
       if (ask.b('on') && !ask.b('linked')) 'ℹ️ لسه مش رابط صفحة المسنجر أو حساب الإنستجرام. اربطهم من «🔗 ربط بحساباتك ← مسنجر وإنستجرام».',
-      if (ask.b('on') && !bc.b('service')) 'ℹ️ السؤال بيتسأل بس لما خدمة الواتساب تكون مفعّلة، عشان العروض هتوصلهم عليه.',
+      if (ask.b('on') && !bc.b('service')) 'ℹ️ السؤال بيتسأل بس لما واتساب متجرك يكون شغال مع باقتك، عشان العروض هتوصلهم عليه.',
     ];
     return Items([
       Text('ابعت عرض أو خبر جديد لزباينك على الواتساب من رقم متجرك، وعلى التيليجرام من بوت متجرك، ومعاه صورة لو تحب.', style: TextStyle(color: s.muted, height: 1.5)),

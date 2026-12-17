@@ -436,7 +436,7 @@ class _MoneyScreenState extends State<MoneyScreen> {
         ],
         input('متاجر بتجرّب', 'تجربة مجانية: لحد ${fmt(free)} رد، بتكلّفك من غير ما تدفع', trialC),
         const SizedBox(height: 8),
-        input('مشتركين في الواتساب', '${money(o.n('waPrice'))} في الشهر للرقم', waC),
+        input('أرقام واتساب زيادة', '${money(o.n('waPrice'))} في الشهر للرقم', waC),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),

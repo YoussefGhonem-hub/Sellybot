@@ -404,7 +404,7 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
     final wa = s.b('waAlways')
         ? 'شغالة دايمًا (متجر الإدارة)'
         : waUntil == null
-            ? 'مش مشترك'
+            ? 'مفيش (الواتساب نفسه جوه الباقة)'
             : waUntil.isAfter(now)
                 ? 'لحد ${date(s.s('waUntil'))} (فاضل ${fmt(daysLeft(s.s('waUntil')))} يوم)'
                 : 'خلصت يوم ${date(s.s('waUntil'))}';
@@ -458,8 +458,8 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
             ),
           ],
         ]),
-      // the WhatsApp service renews on its own monthly date (requests from «الطلبات»)
-      CalcBox([InfoRow('📱 خدمة الواتساب', value: wa, bold: true)]),
+      // WhatsApp comes with the plan; the paid extra numbers renew on their own monthly date
+      CalcBox([InfoRow('📱 أرقام واتساب زيادة', value: wa, bold: true)]),
       // what kind of business, and the ads' code (admin.html #sdBiz)
       if (!s.b('isAdmin'))
         CalcBox([

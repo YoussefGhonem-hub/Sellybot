@@ -97,7 +97,7 @@ namespace RiwaqChat
                 try { var q = await Capture(r => WhatsAppHandler.Act(c, Req, r, s, "qr", D())); if (ShopJson.Bool(ShopJson.At(q, "linked"))) waNumber = ShopJson.Str(ShopJson.At(q, "number"), 30); }
                 catch (AiToolError) { }
             var wa = D("service_on", WaAccount.HasService(s), "linked", waNumber.Length > 0, "number", waNumber, "assistant_answers", s.WaEnabled,
-                "how", waNumber.Length > 0 ? "Linked." : WaAccount.HasService(s) ? "connect_whatsapp with the store's WhatsApp number." : "The WhatsApp service isn't on: the merchant asks for it in «باقتي» (" + Dash(x, "plan") + "), then connect_whatsapp.");
+                "how", waNumber.Length > 0 ? "Linked." : WaAccount.HasService(s) ? "connect_whatsapp with the store's WhatsApp number." : "WhatsApp isn't on: it comes with every plan, nothing to buy on its own. The merchant subscribes to a plan in «باقتي» (" + Dash(x, "plan") + "), then connect_whatsapp.");
 
             var meta = new Dictionary<string, object>();
             using (var cmd = Db.Cmd(c, "SELECT Channel, Name FROM dbo.MetaLinks WHERE StoreId=@s", "@s", s.Id))
@@ -197,7 +197,7 @@ namespace RiwaqChat
         {
             var c = x.C; var s = Db.StoreById(c, x.S.Id) ?? x.S; var req = Req;
             if (req == null) throw new AiToolError("جرّب تاني.");
-            if (!WaAccount.HasService(s)) throw new AiToolError("خدمة الواتساب مش مفعّلة على الحساب ده. التاجر يطلبها من «باقتي» في لوحة Sellybot (" + Dash(x, "plan") + ")، وبعدها تقدر تربطها من هنا.");
+            if (!WaAccount.HasService(s)) throw new AiToolError("الواتساب مش شغال على الحساب ده: هو جوه كل الباقات، والتاجر يشترك في باقة من «باقتي» في لوحة Sellybot (" + Dash(x, "plan") + ")، وبعدها تقدر تربطها من هنا.");
             if (string.IsNullOrEmpty(s.WaInstance)) { await Capture(r => WhatsAppHandler.Act(c, req, r, s, "link", D())); s = Db.StoreById(c, s.Id); }
             if (!WaAccount.IsPlatform(s)) return D("linked", !string.IsNullOrEmpty(s.WaNumber), "number", s.WaNumber ?? "", "note", "This store links WhatsApp through its own provider account; that is managed in the dashboard (" + Dash(x, "wa") + ").");
             string phone = Str(a, "phone", 40).Trim();

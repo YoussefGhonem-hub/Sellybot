@@ -23,7 +23,7 @@ namespace RiwaqChat
         // the request's type (PlanRequests.What) as the merchant says it
         static readonly Dictionary<string, string> What = new Dictionary<string, string> {
             { "new", "الاشتراك" }, { "renew", "تجديد الباقة" }, { "upgrade", "الترقية لباقة أعلى" }, { "downgrade", "النزول لباقة أقل" },
-            { "wa-new", "خدمة الواتساب" }, { "wa-renew", "تجديد خدمة الواتساب" }, { "wa-add", "أرقام الواتساب الزيادة" },
+            { "wa-new", "أرقام الواتساب الزيادة" }, { "wa-renew", "تجديد أرقام الواتساب الزيادة" }, { "wa-add", "أرقام الواتساب الزيادة" },
             { "shop-new", "إيجار «متجري»" }, { "shop-renew", "تجديد إيجار «متجري»" }, { "topup", "الرسايل الإضافية" } };
 
         public class Msg { public string Wa, Title, Body, Route, Key; }
@@ -391,14 +391,14 @@ SELECT Id, K + CONVERT(char(6), PlanEndsAt, 12) FROM (
                     m.Title = "✅ باقة «" + name + "» هتبدأ " + Day(start); m.Body = "ولحد " + Day(end) + ". لحد ما تبدأ، باقتك الحالية شغالة زي ما هي.";
                     break;
                 case "wa-new": case "wa-renew":
-                    t.Append(what == "wa-renew" ? "📱 *جدّدنا خدمة الواتساب* ✅\n" : "📱 *خدمة الواتساب اتفعّلت يا " + store + "* ✅\n")
+                    t.Append(what == "wa-renew" ? "📱 *جدّدنا أرقام الواتساب الزيادة* ✅\n" : "📱 *أرقام الواتساب الزيادة اتفعّلت يا " + store + "* ✅\n")
                      .Append("شغالة لحد " + Day(end) + (waCount > 1 ? "، لـ " + waCount + " أرقام واتساب" : "") + ".");
                     if (!Linked(s)) { t.Append("\nاربط رقم متجرك: افتح اللينك وامسح الكود من واتساب موبايل المتجر، والمساعد يبدأ يرد على زباينك على طول."); links.Add(new[] { "اربط رقم الواتساب", Site + "dashboard.html#wa" }); }
-                    m.Title = what == "wa-renew" ? "📱 جدّدنا خدمة الواتساب" : "📱 خدمة الواتساب اتفعّلت"; m.Body = "شغالة لحد " + Day(end) + "." + (Linked(s) ? "" : " اربط رقم متجرك من «واتساب».");
+                    m.Title = what == "wa-renew" ? "📱 جدّدنا أرقام الواتساب الزيادة" : "📱 أرقام الواتساب الزيادة اتفعّلت"; m.Body = "شغالة لحد " + Day(end) + "." + (Linked(s) ? "" : " اربط رقم متجرك من «واتساب».");
                     m.Route = "/m/wa";
                     break;
                 case "wa-add":
-                    t.Append("📱 *اتضافلك " + Count(waCount, "رقم واتساب", "رقمين واتساب", "أرقام واتساب") + "* ✅\nشغالين لحد ميعاد تجديد خدمة الواتساب (" + Day(end) + ").\nاربطهم من «واتساب» في لوحتك: كل رقم بيمسح الكود من موبايله.");
+                    t.Append("📱 *اتضافلك " + Count(waCount, "رقم واتساب", "رقمين واتساب", "أرقام واتساب") + "* ✅\nشغالين لحد ميعاد تجديد أرقامك الزيادة (" + Day(end) + ").\nاربطهم من «واتساب» في لوحتك: كل رقم بيمسح الكود من موبايله.");
                     links.Add(new[] { "اربط الأرقام", Site + "dashboard.html#wa" });
                     m.Title = "📱 اتضافلك " + Count(waCount, "رقم واتساب", "رقمين واتساب", "أرقام واتساب"); m.Body = "اربطهم من «واتساب»، كل رقم بيمسح الكود من موبايله."; m.Route = "/m/wa-lines";
                     break;

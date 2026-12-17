@@ -2,7 +2,7 @@
 //   plan     {planId, months}            a new plan / renewing it / a lower plan later (the server's changes[] say which)
 //   upgrade  {planId}                    a higher plan now: the price difference for the days left
 //   topup    {kind:"topup", msgs}        extra messages for this month, from the store's own pace (topupNeed)
-//   wa       {kind:"wa", count, mode}    the WhatsApp service alone, or more numbers ("add")
+//   wa       {kind:"wa", count, mode}    more WhatsApp numbers on a running plan ("add" = while some are paid for)
 //   shop     {kind:"shop"}               «متجري»'s rent, a month at a time
 // + the WhatsApp service with a plan {wa:true, waPhone}, and {method, ref, refNo, note}. The amount is worked out here like the web
 // (with the owner's own numbers in the explanations) and checked with the server on every change: the same body + dry:true.
@@ -50,7 +50,7 @@ class _RequestScreenState extends State<RequestScreen> {
   String tpHint = '';
 
   // the WhatsApp service
-  bool waAdd = false, waMore = false, waOn = false;
+  bool waAdd = false, waOn = false;
   int waCount = 1;
   final phoneC = TextEditingController();
 
@@ -92,20 +92,14 @@ class _RequestScreenState extends State<RequestScreen> {
       msgs = nd.i('suggest');
       tpC.text = '$msgs';
     } else if (kind == 'wa') {
-      final s = sv;
-      waAdd = widget.waAdd && s.b('paidOn');
-      waMore = widget.waAdd || s.b('inPlan');
-      final lines = s.i('lines') > 0 ? s.i('lines') : 1;
-      var n = s.i('count') > 0 ? s.i('count') : 1;
-      if (lines - (s.b('inPlan') ? 1 : 0) > n) n = lines - (s.b('inPlan') ? 1 : 0);
-      waCount = widget.waCount > 0 ? widget.waCount : (waMore ? 1 : (n < 1 ? 1 : n));
+      waAdd = sv.b('paidOn');
+      waCount = widget.waCount > 0 ? widget.waCount : 1;
     } else if (kind == 'shop') {
       method = 'InstaPay';
     }
     _waSetup();
     final a = widget.again;
     if (a != null) {
-      if (a.b('wa') && _waShown && !_waLocked) waOn = true;
       if (a.s('waPhone').isNotEmpty && _waShown) phoneC.text = a.s('waPhone');
       if (c.methods.contains(a.s('method'))) method = a.s('method');
       if (a.s('ref').isNotEmpty) fromC.text = a.s('ref');
@@ -127,30 +121,21 @@ class _RequestScreenState extends State<RequestScreen> {
   }
 
   // ---------- the WhatsApp box (waAddSetup) ----------
-  /// the plan picked includes WhatsApp («الاقتصادية»): no separate service, only the number to link
-  bool get _waInPlanReq => plan != null && plan!.b('includesWa') && (kind == 'plan' || kind == 'upgrade');
+  /// a plan's request: WhatsApp is inside every plan, only the number to link is asked (optional)
+  bool get _waInPlanReq => plan != null && (kind == 'plan' || kind == 'upgrade');
 
-  /// WhatsApp is on through the store's plan and the plan picked doesn't have it: it keeps the time already paid for
-  bool get _keepNote => (kind == 'plan' || kind == 'upgrade') && !_waInPlanReq && sv.b('inPlan');
   bool get _only => kind == 'wa';
-  bool get _running => sv.b('on') && !sv.b('always') && !_only;
-  bool get _waShown {
-    if (kind == 'shop') return false;
-    if (_waInPlanReq) return true;
-    if (_keepNote) return false;
-    return sv.n('price') > 0 && !sv.b('always') && kind != 'topup' && !_running;
-  }
+  bool get _waShown => _waInPlanReq || _only;
 
-  bool get _waLocked => _waInPlanReq || _only;
   bool get _waAddOn => _waShown && waOn;
-  bool get _phoneOptional => kind == 'wa' && waMore;
+  bool get _phoneOptional => _only;
 
   void _waSetup() {
     if (!_waShown) {
       waOn = false;
       return;
     }
-    waOn = _waInPlanReq || _only;
+    waOn = true;
     if (_phoneOptional) {
       phoneC.text = '';
     } else if (phoneC.text.isEmpty) {
@@ -159,7 +144,7 @@ class _RequestScreenState extends State<RequestScreen> {
     }
   }
 
-  ({int n, double unit, int days, int total, bool add, double amount}) get _qq => kind == 'wa' ? c.waQuote(waCount, waAdd) : c.waQuote(1, false);
+  ({int n, double unit, int days, int total, bool add, double amount}) get _qq => c.waQuote(waCount, waAdd);
 
   /// the periods that can be picked; a once-only plan («عرض الشهرين») is one period, never more (the server sends months = 1)
   static List<Json> _openPeriods(Json p) => p.ls('periods').where((q) => !q.b('soon') && (!p.b('once') || q.i('months') == 1)).toList();
@@ -190,7 +175,7 @@ class _RequestScreenState extends State<RequestScreen> {
         _ => 0,
       };
 
-  double get _waAmount => _waAddOn && !_waInPlanReq ? _qq.amount : 0;
+  double get _waAmount => _only ? _qq.amount : 0;
   double get _local {
     final b = _base - (cpCode.isNotEmpty ? cpValue : 0);
     return (b < 0 ? 0 : b) + _waAmount;
@@ -202,7 +187,7 @@ class _RequestScreenState extends State<RequestScreen> {
     return d != null && d.has('total') ? d.n('total') : _local;
   }
 
-  bool get _nothingToPay => kind == 'upgrade' && (ch?.n('amount') ?? 0) <= 0 && (!_waAddOn || _waInPlanReq);
+  bool get _nothingToPay => kind == 'upgrade' && (ch?.n('amount') ?? 0) <= 0;
 
   // ---------- the body (the same for dry and for sending) ----------
   Json _body() {
@@ -218,8 +203,7 @@ class _RequestScreenState extends State<RequestScreen> {
     if (kind != 'shop') b['note'] = noteC.text.trim();
     if (_waInPlanReq) {
       if (phoneC.text.trim().isNotEmpty) b['waPhone'] = phoneC.text.trim();
-    } else if (_waAddOn) {
-      b['wa'] = true;
+    } else if (_only) {
       b['waPhone'] = phoneC.text.trim();
     }
     b['refNo'] = normRef(refNoC.text);
@@ -399,7 +383,7 @@ class _RequestScreenState extends State<RequestScreen> {
           kind == 'shop'
               ? 'اتبعت ✅ هنفعّل متجرك أول ما نتأكد من الدفع.'
               : kind == 'wa'
-                  ? 'اتبعت الطلب ✅ هنفعّل خدمة الواتساب أول ما نتأكد من الدفع'
+                  ? 'اتبعت الطلب ✅ هنفعّل الأرقام الزيادة أول ما نتأكد من الدفع'
                   : kind == 'topup'
                       ? 'اتبعت الطلب ✅ هنضيف الرصيد أول ما نتأكد من الدفع'
                       : kind == 'upgrade'
@@ -426,12 +410,11 @@ class _RequestScreenState extends State<RequestScreen> {
   String get _name => switch (kind) {
         'plan' || 'upgrade' => plan!.s('name'),
         'topup' => c.pool ? 'رسايل إضافية لباقتك' : 'رسايل إضافية للشهر ده',
-        'wa' => waMore ? 'أرقام واتساب زيادة' : 'خدمة الواتساب',
+        'wa' => 'أرقام واتساب زيادة',
         _ => '',
       };
 
   String get _hint {
-    final s = sv;
     switch (kind) {
       case 'upgrade':
         return '١) اقرا الحساب تحت  ·  ٢) حوّل المبلغ  ·  ٣) اكتب الرقم المرجعي وابعت الطلب. الباقة الجديدة بتشتغل أول ما الإدارة تتأكد من الدفع.';
@@ -441,7 +424,7 @@ class _RequestScreenState extends State<RequestScreen> {
         if (c.pool) return 'الرسايل الإضافية بتتضاف لرصيد باقتك أول ما الإدارة توافق، وتستخدمها لحد آخر يوم في الباقة.';
         return 'الرسايل الإضافية بتتضاف للشهر ده بس، أول ما الإدارة توافق. الشهر الجاي رصيد باقتك بيتجدد عادي.';
       case 'wa':
-        return '١) حوّل المبلغ  ·  ٢) اكتب رقم العملية وابعت الطلب. ${waAdd ? 'الأرقام الزيادة بتشتغل أول ما الإدارة تتأكد من الدفع، لحد ميعاد تجديد خدمتك.' : 'الخدمة بتشتغل أول ما الإدارة تتأكد من الدفع${s.b('on') && !s.b('inPlan') ? '، والشهر الجديد بيتضاف بعد ميعادها الحالي.' : '، لمدة شهر.'}'}';
+        return '١) حوّل المبلغ  ·  ٢) اكتب رقم العملية وابعت الطلب. الأرقام الزيادة بتشتغل أول ما الإدارة تتأكد من الدفع، ${waAdd ? 'لحد ميعاد تجديد أرقامك' : 'لمدة شهر'}.';
       case 'shop':
         final r = shopSvc;
         return r.b('on')
@@ -509,10 +492,6 @@ class _RequestScreenState extends State<RequestScreen> {
           if (kind == 'plan' && ch?.s('kind') == 'downgrade') _explainDowngrade(context),
           if (kind == 'topup') _explainTopup(context),
           if (_waShown) _waBox(context),
-          if (_keepNote)
-            _note(context, '📱 الواتساب جوه باقتك «${sv.s('planName')}» لحد يوم ${dateAr(sv.s('until'))}. الباقة دي مش فيها الواتساب، فبعد التاريخ ده بيبقى باشتراك شهري لوحده بـ ${nf(sv.n('price'))} ج.م، وهنفكّرك قبلها.')
-          else if (_running && kind != 'topup' && kind != 'shop')
-            _note(context, '📱 خدمة الواتساب شغالة عندك لحد يوم ${dateAr(sv.s('until'))}، وتجديدها شهري لوحده ومش بيتأثر بتجديد الباقة. هنفكّرك قبلها بيومين.'),
           if (_cpShown) _cpBox(context),
           const SizedBox(height: 4),
           PayBox(
@@ -551,8 +530,6 @@ class _RequestScreenState extends State<RequestScreen> {
       ),
     );
   }
-
-  Widget _note(BuildContext context, String t) => Padding(padding: const EdgeInsets.only(bottom: 12), child: Note(t, color: Sb.of(context).ok));
 
   // «المدة»: the open periods, and the others as «قريبًا»
   List<Widget> _periods(BuildContext context) {
@@ -765,34 +742,24 @@ class _RequestScreenState extends State<RequestScreen> {
     ]);
   }
 
-  // «ضيف خدمة الواتساب» / «📱 الواتساب جوه الباقة» / «📱 أرقام واتساب زيادة»
+  // «📱 الواتساب جوه الباقة» / «📱 أرقام واتساب زيادة»
   Widget _waBox(BuildContext context) {
     final s = Sb.of(context), x = sv, inPlan = _waInPlanReq, q = _qq;
-    final title = inPlan ? '📱 الواتساب جوه الباقة' : _only && waMore ? '📱 أرقام واتساب زيادة' : 'ضيف خدمة الواتساب';
-    final price = inPlan ? 'جوه الباقة' : _only ? nf(q.amount) : '+${nf(x.n('price'))}';
-    final unit = inPlan ? '' : _only && q.add ? 'ج.م دلوقتي' : 'ج.م في الشهر';
+    final title = inPlan ? '📱 الواتساب جوه الباقة' : '📱 أرقام واتساب زيادة';
+    final price = inPlan ? 'جوه الباقة' : nf(q.amount);
+    final unit = inPlan ? '' : q.add ? 'ج.م دلوقتي' : 'ج.م في الشهر';
     final when = inPlan
         ? 'بيتفعّل لوحده أول ما الإدارة توافق على الباقة، ويتجدد معاها، من غير اشتراك ولا طلب زيادة'
-        : _only && waAdd
-            ? 'بتشتغل من يوم ما الإدارة توافق لحد يوم ${dateAr(x.s('paidUntil'))} (ميعاد تجديد خدمتك)، وبعدها بتتجدد مع باقي أرقامك'
-            : _only && x.b('inPlan')
-                ? 'الرقم الأساسي جوه باقتك، والأرقام الزيادة بتشتغل من يوم ما الإدارة توافق لمدة شهر'
-                : x.b('on')
-                    ? 'شغالة عندك لحد يوم ${dateAr(x.s('until'))}، والشهر الجديد بيبدأ بعدها'
-                    : 'بتشتغل من يوم ما الإدارة توافق لمدة شهر، وتجديدها شهري لوحده';
-    final phoneLbl = inPlan ? 'رقم الواتساب اللي هتربطه بالمساعد (اختياري)' : _phoneOptional ? 'رقم الواتساب الجديد اللي هتربطه (اختياري)' : 'رقم الواتساب اللي هتربطه بالمساعد';
-    final one = x.n('price') > 0 ? x.n('price') : 300.0;
-    final mu = x.n('multi') > 0 ? x.n('multi') : one, multi = mu < one ? mu : one;
+        : waAdd
+            ? 'بتشتغل من يوم ما الإدارة توافق لحد يوم ${dateAr(x.s('paidUntil'))} (ميعاد تجديد أرقامك)، وبعدها بتتجدد مع باقي أرقامك'
+            : 'الرقم الأساسي جوه باقتك، والأرقام الزيادة بتشتغل من يوم ما الإدارة توافق لمدة شهر';
+    final phoneLbl = inPlan ? 'رقم الواتساب اللي هتربطه بالمساعد (اختياري)' : 'رقم الواتساب الجديد اللي هتربطه (اختياري)';
     final after = (x.i('count') > 0 ? x.i('count') : 1) + q.n;
     final svDays = x.i('days') > 0 ? x.i('days') : 30;
     final cntT = q.add
-        ? '${fmt(q.n)} رقم × ${nf(q.unit)} ج.م × ${fmt(q.days)} يوم من ${fmt(svDays)} = ${nf(q.amount)} ج.م دلوقتي، لحد يوم ${dateAr(x.s('paidUntil'))} ميعاد تجديد خدمتك. ومن التجديد: ${fmt(after)} رقم × ${nf(q.unit)} = ${nf(after * q.unit)} ج.م في الشهر${x.b('inPlan') ? ' (غير رقم باقتك).' : '.'}'
-        : x.b('inPlan')
-            ? 'الرقم الأساسي جوه باقتك. ${fmt(q.n)} رقم زيادة × ${nf(q.unit)} ج.م = ${nf(q.amount)} ج.م في الشهر.'
-            : q.n == 1
-                ? 'رقم واحد بـ ${nf(one)} ج.م في الشهر. ولو عندك أكتر من رقم، كل رقم بـ ${nf(multi)} بس.'
-                : '${fmt(q.n)} رقم × ${nf(q.unit)} ج.م = ${nf(q.amount)} ج.م في الشهر (بدل ${nf(q.n * one)} لو كل رقم بـ ${nf(one)}).';
-    final sum = inPlan ? 'الواتساب جوه سعر الباقة، فمش بيتضاف عليه حاجة.' : waOn && kind != 'wa' ? 'المبلغ المطلوب فوق فيه ${nf(_waAmount)} ج.م لخدمة الواتساب.' : '';
+        ? '${fmt(q.n)} رقم × ${nf(q.unit)} ج.م × ${fmt(q.days)} يوم من ${fmt(svDays)} = ${nf(q.amount)} ج.م دلوقتي، لحد يوم ${dateAr(x.s('paidUntil'))} ميعاد تجديد أرقامك. ومن التجديد: ${fmt(after)} رقم × ${nf(q.unit)} = ${nf(after * q.unit)} ج.م في الشهر${x.b('inPlan') ? ' (غير رقم باقتك).' : '.'}'
+        : 'الرقم الأساسي جوه باقتك. ${fmt(q.n)} رقم زيادة × ${nf(q.unit)} ج.م = ${nf(q.amount)} ج.م في الشهر.';
+    final sum = inPlan ? 'الواتساب جوه سعر الباقة، فمش بيتضاف عليه حاجة.' : '';
     final ok = RegExp('[0-9]').allMatches(phoneC.text).length;
     const green = Color(0xFF1FAE55);
     return Container(
@@ -802,11 +769,10 @@ class _RequestScreenState extends State<RequestScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         InkWell(
           borderRadius: BorderRadius.circular(14),
-          onTap: _waLocked ? null : () => _change(() => waOn = !waOn),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(6, 10, 12, 10),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (!inPlan) Checkbox(value: waOn, onChanged: _waLocked ? null : (v) => _change(() => waOn = v ?? false)) else const SizedBox(width: 8),
+              const SizedBox(width: 8),
               const Padding(padding: EdgeInsets.only(top: 8), child: Text('📱', style: TextStyle(fontSize: 18))),
               const SizedBox(width: 8),
               Expanded(
@@ -838,7 +804,7 @@ class _RequestScreenState extends State<RequestScreen> {
               IconLine('📅', Text(when)),
               if (_only) ...[
                 const SizedBox(height: 8),
-                Text(waMore ? 'أرقام زيادة' : 'عدد أرقام الواتساب', style: const TextStyle(fontWeight: FontWeight.w600)),
+                const Text('أرقام زيادة', style: TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 SegmentedButton<int>(
                   showSelectedIcon: false,

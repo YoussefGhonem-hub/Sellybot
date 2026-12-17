@@ -50,7 +50,7 @@ RqType rqType(Json r) {
 
 String rqTitle(Json r) {
   final t = rqType(r);
-  return '${t.ic} ${t.t}${r.b('wa') && r.s('kind') != 'wa' ? ' + 📱 باقة الواتساب' : r.b('waInPlan') ? ' · 📱 الواتساب جوه الباقة' : ''}';
+  return '${t.ic} ${t.t}${r.b('wa') && r.s('kind') != 'wa' ? ' + 📱 الواتساب' : r.b('waInPlan') ? ' · 📱 الواتساب جوه الباقة' : ''}';
 }
 
 /// the chips above the list: the groups the admin thinks in, with how many of each (the server picks them: SuperAdmin.RqIn)
@@ -129,7 +129,7 @@ String rqSay(Json r) {
   final s = '${rqBold(r.s('store'))} ';
   final pl = rqBold(r.s('plan'));
   final months = monthsAr(r.i('months'));
-  final wa = r.b('wa') && r.s('kind') != 'wa' ? '، ومعاها ${rqBold('باقة الواتساب')} شهر' : r.b('waInPlan') ? ' (الواتساب جوه الباقة)' : '';
+  final wa = r.b('wa') && r.s('kind') != 'wa' ? '، ومعاها ${rqBold('الواتساب')} شهر' : r.b('waInPlan') ? ' (الواتساب جوه الباقة)' : '';
   final waN = r.i('waCount') > 1 ? '، لـ ${rqBold('${fmt(r.i('waCount'))} رقم واتساب')}' : '';
   final cur = r.s('currentPlan');
   switch (r.s('what')) {
@@ -140,13 +140,13 @@ String rqSay(Json r) {
     case 'downgrade':
       return '$sعايز ينزل لباقة $pl بعد ما باقته الحالية تخلص$wa.';
     case 'wa-new':
-      return '$s${r.s('plan').isNotEmpty ? 'عنده باقة $pl وعايز يضيف عليها ${rqBold('باقة الواتساب')}' : 'عايز ${rqBold('باقة الواتساب')} لوحدها، من غير باقة'}$waN.';
+      return '$s${r.s('plan').isNotEmpty ? 'عنده باقة $pl و' : ''}عايز ${rqBold('أرقام واتساب زيادة')}$waN.';
     case 'shop-new':
       return '$sعايز يفعّل ${rqBold('إيجار متجره')} على SellyStore لمدة شهر.';
     case 'shop-renew':
       return '$sعايز يجدد ${rqBold('إيجار متجره')} شهر كمان.';
     case 'wa-renew':
-      return '$sعايز يجدد ${rqBold('باقة الواتساب')} شهر كمان$waN.';
+      return '$sعايز يجدد ${rqBold('أرقام الواتساب الزيادة')} شهر كمان$waN.';
     case 'wa-add':
       return '$sعايز يضيف ${rqBold('${fmt(r.i('waCount') > 0 ? r.i('waCount') : 1)} رقم واتساب')} على خدمته الشغالة، لحد ميعاد تجديدها (${r.s('calc')}).';
     case 'topup':
@@ -167,7 +167,7 @@ List<RqLine> rqBill(Json r) {
     out.add(('🛍️ إيجار المتجر · ${monthsAr(r.i('months'))}', money(r.n('amount')), 0));
   } else if (kind == 'wa') {
     final k = r.i('waCount');
-    out.add((r.s('what') == 'wa-add' ? '📱 ${fmt(k > 0 ? k : 1)} رقم زيادة · لحد التجديد' : '📱 باقة الواتساب · شهر${k > 1 ? ' · ${fmt(k)} رقم' : ''}', money(r.n('amount')), 0));
+    out.add((r.s('what') == 'wa-add' ? '📱 ${fmt(k > 0 ? k : 1)} رقم زيادة · لحد التجديد' : '📱 أرقام واتساب زيادة · شهر${k > 1 ? ' · ${fmt(k)} رقم' : ''}', money(r.n('amount')), 0));
   } else if (kind == 'topup') {
     out.add(('➕ ${r.i('msgs') > 0 ? '${fmt(r.i('msgs'))} رسالة' : '${fmt(r.n('units') / 1e6, 1)} مليون وحدة'}', money(r.n('amount')), 0));
   } else {
@@ -177,7 +177,7 @@ List<RqLine> rqBill(Json r) {
     if (r.n('refAmount') > 0) out.add(('🎁 خصم دعوة تاجر · ${monthsAr(r.i('refMonths'))}', '− ${money(r.n('refAmount'))}', 1));
     if (r.n('couponAmount') > 0) out.add(('${r.s('couponApp').isNotEmpty ? '🎁 كود هدية الأبلكيشن' : '🎟️ كوبون'} ${r.s('couponCode')}', '− ${money(r.n('couponAmount'))}', 1));
     if (r.b('wa')) {
-      out.add(('📱 باقة الواتساب · شهر', money(r.n('waAmount')), 0));
+      out.add(('📱 الواتساب · شهر', money(r.n('waAmount')), 0));
     } else if (r.b('waInPlan')) {
       out.add(('📱 الواتساب', 'جوه الباقة', 0));
     }

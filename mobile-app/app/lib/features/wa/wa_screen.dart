@@ -8,7 +8,7 @@
 //                      and may take it off without it («شيله من غير رسالة» = tell:false)
 //   «📜 سجل الفك»      unlinks.dart (WaUnlinks.cs): every number taken off a store, what it had, the message, and now
 //   «⚙️ السيرفر»       (the prices too; short so the three tabs fit a phone) the address and the secret (POST bridge {url, secret}; an empty secret keeps the saved one), «🔌 جرّب الاتصال»
-//                      (bridge-test), «حالة السيرفر» (WaBridge.WatchJson, every 3 minutes), the prices (settings {price} / {multiPrice});
+//                      (bridge-test), «حالة السيرفر» (WaBridge.WatchJson, every 3 minutes), the extra number's price (settings {multiPrice});
 //                      «السيرفر التاني» (2026-12-13): POST bridge2 {url, secret} (an empty url takes it out, after asking; a secret only
 //                      when it isn't the first one's), bridge2-test, and its state (watch.second). A number on it shows «السيرفر التاني».
 // Every POST answers with the whole state, shown as it is (like renderWa). The QR is never shown here: the owner scans it.
@@ -80,7 +80,7 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
   int logStamp = 0;
 
   final scroll = ScrollController();
-  final url = TextEditingController(), secret = TextEditingController(), price = TextEditingController(), multi = TextEditingController();
+  final url = TextEditingController(), secret = TextEditingController(), multi = TextEditingController();
   final url2 = TextEditingController(), secret2 = TextEditingController();
   final _was = <TextEditingController, String>{};
 
@@ -88,7 +88,7 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
   void dispose() {
     tabs.dispose();
     scroll.dispose();
-    for (final c in [url, secret, price, multi, url2, secret2]) {
+    for (final c in [url, secret, multi, url2, secret2]) {
       c.dispose();
     }
     super.dispose();
@@ -105,7 +105,6 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
   void _fill(Json d, {TextEditingController? saved}) {
     _set(url, d.m('bridge').s('url'), force: saved == url);
     _set(url2, d.m('bridge').s('url2'), force: saved == url2);
-    _set(price, d.i('price') > 0 ? '${d.i('price')}' : '', force: saved == price);
     _set(multi, d.i('multiPrice') > 0 ? '${d.i('multiPrice')}' : '', force: saved == multi);
   }
 
@@ -508,7 +507,7 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
     );
   }
 
-  // ---------- the prices (settings {price} / {multiPrice}) ----------
+  // ---------- the extra number's price (settings {multiPrice}) ----------
   Widget _prices(BuildContext context, Json d) {
     final s = Sb.of(context);
     String typed(TextEditingController c) {
@@ -534,23 +533,16 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
         ]);
 
     return Expand(
-      title: 'الأسعار',
-      sub: 'الخدمة ${money(d.n('price'))} في الشهر · الرقم ${money(d.n('multiPrice'))} لما يبقى أكتر من رقم',
+      title: 'سعر الرقم الزيادة',
+      sub: '${money(d.n('multiPrice'))} في الشهر للرقم · الواتساب نفسه جوه كل الباقات',
       open: true,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         one(
-            price,
-            'سعر خدمة الواتساب في الشهر',
-            'خدمة بيضيفها صاحب المتجر على أي باقة: بيعلّم عليها في طلب الباقة، أو بيطلبها لوحدها لو باقته شغالة، وتوافق عليها من «الطلبات». كل شهر مدفوع = ${fmt(d.i('days', 30))} يوم واتساب. الطلبات اللي اتبعتت قبل كده بتفضل بسعرها.',
-            'price',
-            'اتحفظ ✓ الطلبات الجديدة هتتحسب بالسعر ده'),
-        const SizedBox(height: 14),
-        one(
             multi,
-            'سعر الرقم في الشهر لما المتجر يبقى عنده أكتر من رقم',
-            'متجر عنده كذا رقم واتساب (موظفين على أرقام مختلفة) بيدفع السعر ده لكل رقم بدل سعر الرقم الواحد. ولو ضاف رقم وخدمته شغالة، بيدفع بس الأيام الباقية لحد تجديدها.',
+            'سعر رقم الواتساب الزيادة في الشهر',
+            'الواتساب نفسه جوه كل الباقات من غير زيادة، ورقم المتجر الأول معاها. السعر ده لكل رقم فوقه (موظفين على أرقام مختلفة). ولو ضاف رقم وعنده أرقام زيادة شغالة، بيدفع بس الأيام الباقية لحد تجديدها.',
             'multiPrice',
-            'اتحفظ ✓ سعر الرقم لما يبقى أكتر من رقم'),
+            'اتحفظ ✓ سعر الرقم الزيادة'),
       ]),
     );
   }
@@ -628,7 +620,7 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
         else if (sid > 0 && i['service'] == false)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text('⏳ خدمة الواتساب خلصت${until.isNotEmpty ? ' يوم ${date(until)}' : ''}. لو مش هيجدد، فكّه واحذفه.', style: TextStyle(color: s.err, fontSize: 13, height: 1.5)),
+            child: Text('⏳ الواتساب وقف${until.isNotEmpty ? ' يوم ${date(until)}' : ''}. لو مش هيشترك في باقة، فكّه واحذفه.', style: TextStyle(color: s.err, fontSize: 13, height: 1.5)),
           )
         else if (sid > 0 && until.isNotEmpty && !i.b('always'))
           Padding(
@@ -656,7 +648,7 @@ class _WaScreenState extends State<WaScreen> with SingleTickerProviderStateMixin
     // like the web: asked only when the store has no WhatsApp service
     final w = pick.mOrNull('wa');
     if (w != null && !w.b('service')) {
-      final go = await confirm(context, title: '${pick.s('name')} مش مشترك في خدمة الواتساب', body: 'المساعد مش هيرد على الرقم ده لحد ما يشترك.', ok: 'خصّصه برضه', cancel: 'لأ');
+      final go = await confirm(context, title: '${pick.s('name')} معندوش باقة شغالة', body: 'المساعد مش هيرد على الرقم ده لحد ما يشترك في باقة.', ok: 'خصّصه برضه', cancel: 'لأ');
       if (!go) return;
     }
     await _post('assign', {'instance': i.s('id'), 'storeId': sid});

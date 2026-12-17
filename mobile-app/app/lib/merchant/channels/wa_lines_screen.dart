@@ -214,8 +214,8 @@ class _MWaLinesScreenState extends State<MWaLinesScreen> {
     if (!wl.b('platform')) {
       t = 'الأرقام الإضافية محتاجة رقمك الأساسي يكون مربوط بالـ QR من هنا. الغي ربطه واربطه تاني بالـ QR.';
     } else if (!wl.b('service')) {
-      t = noSales ? 'خدمة الواتساب مش مفعّلة لمتجرك.' : 'فعّل خدمة الواتساب الأول من «باقتي»، وبعدين ضيف أرقامك.';
-      if (!noSales) button = FilledButton(onPressed: () => goTo(context, '/m/plan?kind=wa'), child: const Text('📱 فعّل خدمة الواتساب'));
+      t = noSales ? 'الواتساب مش شغال على متجرك دلوقتي.' : 'الواتساب جوه كل الباقات: اشترك في باقة من «باقتي» الأول، وبعدين ضيف أرقامك.';
+      if (!noSales) button = FilledButton(onPressed: () => goTo(context, '/m/plan?kind=plans'), child: const Text('💎 شوف الباقات'));
     } else if (full) {
       t = 'وصلت لأقصى عدد أرقام (${fmt(wl.i('max'))}).';
     } else if (wl.b('canAdd')) {
@@ -230,11 +230,9 @@ class _MWaLinesScreenState extends State<MWaLinesScreen> {
       button = OutlinedButton(onPressed: () => goTo(context, '/m/plan?kind=plans'), child: const Text('💎 شوف الباقات'));
     } else {
       t = wl.n('addNow') > 0
-          ? 'كل رقم زيادة بـ ${fmt(unit)} ج.م في الشهر، ولما يبقى عندك أكتر من رقم كل أرقامك بـ ${fmt(wl.n('multi'))} بدل ${fmt(wl.n('price'))}. خدمة الواتساب بتتجدد بعد ${fmt(wl.i('addDays'))} يوم، فهتدفع دلوقتي ${fmt(wl.n('addNow'))} ج.م بس عن الأيام دي (${fmt(unit)} × ${fmt(wl.i('addDays'))} ÷ ${fmt(30)})، ومن التجديد الجاي: ${fmt(n)} رقم × ${fmt(unit)} = ${fmt(n * unit)} ج.م في الشهر.'
-          : wl.b('inPlan')
-              ? 'الرقم الأساسي جوه باقتك، وكل رقم زيادة بـ ${fmt(unit)} ج.م في الشهر.'
-              : 'كل رقم زيادة بـ ${fmt(unit)} ج.م في الشهر، ولما يبقى عندك أكتر من رقم كل أرقامك بـ ${fmt(wl.n('multi'))} بدل ${fmt(wl.n('price'))}.';
-      button = OutlinedButton(onPressed: () => goTo(context, '/m/plan?kind=wa'), child: Text('➕ ضيف رقم للاشتراك (${fmt(wl.n('addNow') > 0 ? wl.n('addNow') : unit)} ج.م)'));
+          ? 'كل رقم زيادة بـ ${fmt(unit)} ج.م في الشهر. أرقامك الزيادة بتتجدد بعد ${fmt(wl.i('addDays'))} يوم، فهتدفع دلوقتي ${fmt(wl.n('addNow'))} ج.م بس عن الأيام دي (${fmt(unit)} × ${fmt(wl.i('addDays'))} ÷ ${fmt(30)})، ومن التجديد الجاي: ${fmt(n)} رقم × ${fmt(unit)} = ${fmt(n * unit)} ج.م في الشهر.'
+          : 'الرقم الأساسي جوه باقتك، وكل رقم زيادة بـ ${fmt(unit)} ج.م في الشهر.';
+      button = OutlinedButton(onPressed: () => goTo(context, '/m/plan?kind=wa&add=1&count=1'), child: Text('➕ ضيف رقم للاشتراك (${fmt(wl.n('addNow') > 0 ? wl.n('addNow') : unit)} ج.م)'));
     }
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

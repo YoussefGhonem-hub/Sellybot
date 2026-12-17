@@ -40,7 +40,7 @@ namespace RiwaqChat
             double elapsed = Math.Max(0.5, (now - monthStart).TotalDays), left = Math.Max(0, daysIn - elapsed);
             string month = Db.Month, lastMonth = monthStart.AddMonths(-1).ToString("yyyy-MM");
             int free = Billing.FreeMessages(c), freeDays = Billing.FreeDays(c);
-            decimal waPrice = WaAccount.ServicePrice(c);
+            decimal waPrice = WaLines.MultiPrice(c);   // an extra number's month (the first is inside every plan)
             decimal buffer = Num(c, "FinBufferPct", 20), waCost = Num(c, "FinWaCostEgp", 0), fixedCost = Num(c, "FinFixedEgp", 0);
             var plans = Billing.Plans(c, true).ToDictionary(p => p.Id);
 
@@ -73,7 +73,7 @@ namespace RiwaqChat
                     x.Trial = !x.PlanId.HasValue && !x.Own;
                     x.TrialLive = x.Trial && x.Created.AddDays(freeDays) > now && x.Msgs < free;
                     x.Wa = !x.Own && r["WaUntil"] is DateTime && DateTime.SpecifyKind((DateTime)r["WaUntil"], DateTimeKind.Utc) > now;
-                    // more than one number (WaLines.cs): 300 for one, 260 each for more (a plan with WhatsApp inside already has one)
+                    // extra numbers (WaLines.cs): the plan has the first one inside
                     x.WaN = r["WaCount"] is int ? Math.Max(1, (int)r["WaCount"]) : 1;
                     x.Lines = (x.WaLinked ? 1 : 0) + Convert.ToInt32(r["ExtraLines"]);
                     bool inPlanWa = x.PlanId.HasValue && plans.ContainsKey(x.PlanId.Value) && plans[x.PlanId.Value].IncludesWa && x.Ends.HasValue && x.Ends.Value >= now;

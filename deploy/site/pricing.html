@@ -158,7 +158,6 @@
   /* WhatsApp: in the plan («الاقتصادية»), or the monthly service on top */
   .wa-line{font-size:13px;font-weight:600;border-radius:12px;padding:8px 10px;margin:6px 0 4px;line-height:1.6}
   .wa-line.in{color:#15803d;background:rgba(37,211,102,.1);border:1px solid rgba(37,211,102,.3)}
-  .wa-line.add{color:var(--muted);background:transparent;border:1px dashed var(--line, rgba(127,127,127,.3));font-weight:500}
   .old-offer{font-size:13px;font-weight:600;color:#15803d;background:rgba(22,163,74,.09);border:1px solid rgba(22,163,74,.22);border-radius:12px;padding:8px 10px;margin:6px 0 4px;line-height:1.6}
   .msgs-box{margin:16px 0 4px;padding:14px 16px;border-radius:18px;background:var(--soft);border:1px solid var(--line);display:flex;align-items:center;gap:12px}
   .msgs-box .em{font-size:28px;animation:floatY 3.5s ease-in-out infinite}
@@ -613,11 +612,10 @@
     var m = o.months === 1 ? "شهر" : (o.months || 0).toLocaleString("ar-EG") + " شهور";
     return '<div class="old-offer">🔒 اشترك لحد ' + day + '، وجدّد بنفس السعر أول ' + m + ' في باقتك</div>';
   }
-  // WhatsApp on each card: in the plan's price, or the monthly service added to it
+  // WhatsApp on each card: inside every plan's price
   function waLine(p) {
-    var wa = data.waAddon && data.waAddon.price, multi = data.waAddon && data.waAddon.multi;   // more than one number: each at «multi»
-    if (p.includesWa) return '<div class="wa-line in">📱 الواتساب جوه الباقة، من غير اشتراك زيادة' + (multi ? '، وكل رقم زيادة بـ ' + fmt(multi) + ' ' + SBMoney.cu() : '') + '</div>';
-    return wa ? '<div class="wa-line add">📱 الواتساب باشتراك لوحده: +' + fmt(wa) + ' ' + SBMoney.cu() + ' في الشهر' + (multi && multi < wa ? '، ولو أكتر من رقم كل رقم بـ ' + fmt(multi) : '') + '</div>' : "";
+    var multi = data.waAddon && data.waAddon.multi;   // each number on top of the plan's own
+    return '<div class="wa-line in">📱 الواتساب جوه الباقة، من غير اشتراك زيادة' + (multi ? '، وكل رقم زيادة بـ ' + fmt(multi) + ' ' + SBMoney.cu() : '') + '</div>';
   }
   // «المجانية» (FreeTrial.cs): the free trial as a plan, with every plan's features; it starts from «باقتي» after signing in
   function freeCard() {
@@ -737,14 +735,9 @@
   }
   function renderFeats() {
     if (!data || !data.plans.length) return;
-    // WhatsApp: in the price of a plan that includes it («الاقتصادية»), otherwise a monthly service added to any plan
-    var waPrice = data.waAddon && data.waAddon.price, waPlan = data.plans.filter(function (x) { return x.includesWa; })[0];
-    if (data.plans.every(function (x) { return x.includesWa; })) waPrice = 0;   // since 2026-12-01 WhatsApp is inside every plan: the plan's badge only
     $("featGrid").innerHTML = FEATS.map(function (f, i) {
-      var p = featPlan(f.k), wa = f.k.indexOf("whatsapp") >= 0 && waPrice;
-      var badge = wa ? '<span class="f-plan">📱 ' + (p ? "من باقة " + esc(p.name) + " + اشتراك الواتساب الشهري بـ " + fmt(waPrice) + " " + SBMoney.cu() + ""
-          : (waPlan ? "جوه باقة " + esc(waPlan.name) + "، أو اشتراك شهري بـ " + fmt(waPrice) + " " + SBMoney.cu() + " مع أي باقة تانية" : "اشتراك الواتساب الشهري بـ " + fmt(waPrice) + " " + SBMoney.cu() + "، في أي وقت")) + '</span>'
-        : p ? '<span class="f-plan">💎 من باقة ' + esc(p.name) + '</span>' : '<span class="f-plan all">✓ في كل الباقات</span>';
+      var p = featPlan(f.k);
+      var badge = p ? '<span class="f-plan">💎 من باقة ' + esc(p.name) + '</span>' : '<span class="f-plan all">✓ في كل الباقات</span>';
       return '<div class="fcard' + (f.hot ? " hot" : "") + '"><span class="f-ic">' + f.ic + '</span>' +
         '<h3>' + esc(f.t) + (f.isNew ? '<span class="f-new">جديد</span>' : '') + '</h3><p>' + esc(f.d) + '</p>' + badge + '</div>';
     }).join("");

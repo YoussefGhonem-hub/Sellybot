@@ -115,7 +115,7 @@ namespace RiwaqChat
             }
             else t.Append("🎯 باقة «").Append(p.Name).Append("»: ").Append(PriceLine(p)).Append('\n');
             if (p.OncePerStore) t.Append("الباقة دي بتتاخد مرة واحدة بس لكل تاجر، وبعدها تكمّل على أي باقة تانية.\n");
-            if (p.IncludesWa) t.Append("والواتساب جوه الباقة من غير اشتراك لوحده.\n");
+            if (p.IncludesWa) t.Append("والواتساب جوه الباقة من غير أي زيادة.\n");
             var f = Features(p).Take(k).ToArray();
             if (f.Length > 0) { t.Append("\nفيها:\n"); foreach (var x in f) t.Append("✓ ").Append(x).Append('\n'); }
             t.Append("\nاشترك من هنا:\n").Append(PlanLink).Append("\n\nلو عندك أي سؤال ابعتلنا هنا 🙏");

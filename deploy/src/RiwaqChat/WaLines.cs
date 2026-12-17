@@ -4,9 +4,8 @@
 // on Sellybot's own account (our WhatsApp server, WaBridge.cs: made for the line when it's added) linked by scanning its QR,
 // so they need the main number on Sellybot's account too.
 //
-// Price (the user): the WhatsApp service is 300 a month for one number; with more than one, every number is 260
-// (AppSettings WaAddonPrice / WaMultiPrice). Stores.WaCount = how many numbers the service is paid for. A plan with WhatsApp
-// inside («الاقتصادية») covers one number, and more numbers are the service on top of it at the "more than one" price.
+// Price: WhatsApp is inside every plan and covers one number; each number more is 260 a month (AppSettings WaMultiPrice).
+// Nothing is sold on its own since 2026-12-17 (the user). Stores.WaCount = how many numbers are paid for on top of the plan.
 // A number past what's paid for stays linked, but the assistant doesn't answer on it (the main number and the oldest go first).
 // Adding numbers while the service runs pays only for the days left until its renewal date (WaLines.Quote).
 //
@@ -49,8 +48,8 @@ namespace RiwaqChat
 
         // ---------- the price ----------
         public static decimal MultiPrice(SqlConnection c) { var p = Billing.Dec(Billing.Get(c, "WaMultiPrice"), 260); return p > 0 ? p : 260; }
-        // one number's month when the store has `total` numbers: the single price alone, the "more than one" price each for two or more
-        public static decimal UnitPrice(SqlConnection c, int total) { var one = WaAccount.ServicePrice(c); return total >= 2 ? Math.Min(MultiPrice(c), one) : one; }
+        // one extra number's month (the plan has the first number inside)
+        public static decimal UnitPrice(SqlConnection c, int total) { return MultiPrice(c); }
         static bool PaidOn(StoreInfo s) { return s.WaUntil.HasValue && s.WaUntil.Value > DateTime.UtcNow; }
 
         // How many numbers may answer now: one with a plan that includes WhatsApp, plus the numbers the service is paid for
@@ -379,7 +378,7 @@ namespace RiwaqChat
                     {
                         if (string.IsNullOrEmpty(s.WaInstance)) { Web.Error(res, 400, "no_main", "اربط رقم المتجر الأساسي الأول، وبعدين ضيف أرقام تانية."); return; }
                         if (!WaAccount.IsPlatform(s)) { Web.Error(res, 400, "own_account", "الأرقام الإضافية محتاجة رقمك الأساسي يكون مربوط بالـ QR من هنا. الغي ربطه واربطه تاني بالـ QR."); return; }
-                        if (!WaAccount.HasService(s)) { Web.Error(res, 400, "no_service", "خدمة الواتساب مش مفعّلة على متجرك دلوقتي. فعّلها أو جدّدها من «باقتي»."); return; }
+                        if (!WaAccount.HasService(s)) { Web.Error(res, 400, "no_service", WaAccount.Subscribe); return; }
                         int have = 1 + WaLines.Extra(c, s.Id);
                         if (have >= WaLines.Max) { Web.Error(res, 400, "too_many", "أقصى عدد " + WaLines.Max + " أرقام للمتجر."); return; }
                         if (have >= WaLines.Allowed(s)) { Web.Error(res, 402, "need_pay", "اشتراكك شامل " + WaLines.Allowed(s) + " رقم. ضيف رقم للاشتراك من «باقتي» الأول."); return; }
@@ -579,7 +578,7 @@ namespace RiwaqChat
                 { "platform", WaAccount.IsPlatform(s) }, { "mainConnected", !string.IsNullOrEmpty(s.WaInstance) },
                 { "canAdd", lines.Count < allowed && lines.Count < WaLines.Max }, { "paid", s.WaCount }, { "inPlan", Billing.WaInPlan(s) },
                 // what one more number costs: a month of it, and (while the service runs) now, for the days left until its renewal
-                { "price", WaAccount.ServicePrice(c) }, { "multi", WaLines.MultiPrice(c) },
+                { "price", WaLines.MultiPrice(c) }, { "multi", WaLines.MultiPrice(c) },
                 { "addUnit", q.Unit }, { "addNow", q.Add ? q.Amount : 0m }, { "addDays", q.Add ? q.Days : 0 },
                 { "team", team.Select(m => m.Name).ToList() }, { "next", next == null ? "" : next.Name },
                 { "ownerPhone", s.OwnerPhone ?? "" }, { "reportLine", s.ReportLine }, { "handoff", s.HandoffOn }, { "follow", s.OcFollow } };

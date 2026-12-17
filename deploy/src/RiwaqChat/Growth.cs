@@ -161,7 +161,7 @@ namespace RiwaqChat
         static void Deny(HttpResponse res, SqlConnection c, StoreInfo s, string stop)
         {
             if (stop.StartsWith("plan:")) { PlanGate.Deny(res, c, s, stop.Substring(5)); return; }
-            if (stop == "service") { Web.Error(res, 400, "no_service", "المميزات دي بتشتغل على خدمة الواتساب. فعّلها أو جدّدها من «باقتي» الأول."); return; }
+            if (stop == "service") { Web.Error(res, 400, "no_service", "المميزات دي بتشتغل على واتساب متجرك. " + WaAccount.Subscribe); return; }
             Web.Error(res, 400, "no_whatsapp", "اربط واتساب المتجر الأول من صفحة الواتساب، عشان الرسايل تتبعت من رقمك.");
         }
 

@@ -129,7 +129,7 @@ ReqType reqType(Json r) {
 
 String reqTitle(Json r) {
   final t = reqType(r);
-  return '${t.ic} ${t.t}${r.b('wa') && r.s('kind') != 'wa' ? ' + 📱 باقة الواتساب' : r.b('waInPlan') ? ' · 📱 الواتساب جوه الباقة' : ''}';
+  return '${t.ic} ${t.t}${r.b('wa') && r.s('kind') != 'wa' ? ' + 📱 الواتساب' : r.b('waInPlan') ? ' · 📱 الواتساب جوه الباقة' : ''}';
 }
 
 /// a payment row: a period, extra quota for one month, or the price difference of an upgrade

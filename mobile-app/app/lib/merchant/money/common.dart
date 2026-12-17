@@ -410,7 +410,7 @@ class PlanReplyBanner extends StatelessWidget {
               : r.s('adminNote').isNotEmpty
                   ? 'رسالة الإدارة: ${r.s('adminNote')}'
                   : r.s('kind') == 'wa'
-                      ? 'خدمة الواتساب اشتغلت.'
+                      ? 'أرقام الواتساب الزيادة اشتغلت.'
                       : top
                           ? (Me.I.value.m('usage').b('pool') ? 'الرسايل اتضافت لرصيد باقتك.' : 'الرسايل اتضافت لرصيد الشهر ده.')
                           : 'باقتك اشتغلت.';
@@ -444,11 +444,11 @@ String reqTitle(Json r) {
   final t = k == 'shop'
       ? '🏪 إيجار المتجر · ${monthsAr(r.i('months'))}'
       : k == 'wa'
-          ? '📱 خدمة الواتساب · ${monthsAr(r.i('months'))}'
+          ? '📱 أرقام واتساب زيادة · ${monthsAr(r.i('months'))}'
           : k == 'topup'
               ? (r.i('msgs') > 0 ? '${fmt(r.i('msgs'))} رسالة إضافية' : 'رصيد إضافي لباقة ${r.s('plan')}')
               : k == 'upgrade'
                   ? 'ترقية لباقة ${r.s('plan')}'
                   : 'باقة ${planPer(r.s('plan'), r.i('months'))}';
-  return t + (r.b('wa') && k != 'wa' ? ' + 📱 خدمة الواتساب' : '');
+  return t + (r.b('wa') && k != 'wa' ? ' + 📱 الواتساب' : '');
 }

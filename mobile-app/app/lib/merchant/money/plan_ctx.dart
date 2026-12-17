@@ -133,11 +133,6 @@ class PlanCtx {
     return s;
   }
 
-  /// for a store with no running plan: the plan with WhatsApp inside, so nobody pays for it twice
-  String waPlanHint() {
-    final wp = me.mOrNull('waPlan');
-    return wp != null && !(hasPlan && !plan.b('expired')) ? ' 💡 ولو هتشترك في باقة «${wp.s('name')}» (${nf(wp.n('price'))} ج.م)، الواتساب جواها ومش محتاج تفعّله لوحده.' : '';
-  }
 
   /// on top of the page: the pending request, or the last answer (14 days, until «تمام» = [okId])
   Json? liveReq(String okId) {
@@ -153,16 +148,13 @@ class PlanCtx {
 
   static DateTime _at(Json r) => parseIso(r.s('decidedAt').isNotEmpty ? r.s('decidedAt') : r.s('at')) ?? DateTime(2000);
 
-  /// the WhatsApp numbers' price, the same sum as the server (WaLines.Quote): one number at the single price, two or more at the
-  /// "more than one" price each; add = on the running service, only the days left until its renewal date
+  /// what n more WhatsApp numbers cost, the same sum as the server (WaLines.Quote): each at the same price a month; add = some are
+  /// paid for already, only the days left until their renewal date
   ({int n, double unit, int days, int total, bool add, double amount}) waQuote(int n, bool add) {
     final sv = waSvc();
-    final one = sv.n('price') > 0 ? sv.n('price') : 300.0;
-    final mu = sv.n('multi') > 0 ? sv.n('multi') : one;
-    final multi = mu < one ? mu : one;
+    final unit = sv.n('multi') > 0 ? sv.n('multi') : 260.0;
     final a = add && sv.b('paidOn');
     final total = (sv.b('inPlan') ? 1 : 0) + (a ? (sv.i('count') > 0 ? sv.i('count') : 1) : 0) + n;
-    final unit = total >= 2 ? multi : one;
     final svDays = sv.i('days') > 0 ? sv.i('days') : 30;
     if (a) {
       final until = parseIso(sv.s('paidUntil'));
@@ -201,8 +193,8 @@ const reqKinds = <String, ReqKind>{
   'renew': ReqKind('🔁', Color(0xFF3B82F6), 'تجديد الباقة'),
   'upgrade': ReqKind('⬆️', Color(0xFF7C5CFF), 'ترقية'),
   'downgrade': ReqKind('⬇️', Color(0xFF64748B), 'نزول لباقة أقل'),
-  'wa-new': ReqKind('📱', Color(0xFF1FAE55), 'خدمة الواتساب'),
-  'wa-renew': ReqKind('📱', Color(0xFF1FAE55), 'تجديد الواتساب'),
+  'wa-new': ReqKind('📱', Color(0xFF1FAE55), 'أرقام واتساب زيادة'),
+  'wa-renew': ReqKind('📱', Color(0xFF1FAE55), 'تجديد أرقام الواتساب الزيادة'),
   'wa-add': ReqKind('📱', Color(0xFF1FAE55), 'أرقام واتساب زيادة'),
   'shop-new': ReqKind('🏪', Color(0xFF7A4E2F), 'إيجار المتجر'),
   'shop-renew': ReqKind('🏪', Color(0xFF7A4E2F), 'تجديد إيجار المتجر'),
@@ -231,7 +223,7 @@ Widget reqPill(BuildContext context, Json r) {
 String resultLine(PlanCtx c, Json r) {
   final sub = c.subOf(r), sv = c.waSvc();
   final later = sub != null && (parseIso(sub.s('startsAt'))?.isAfter(DateTime.now()) ?? false);
-  final wa = r.b('wa') || r.s('kind') == 'wa' ? (sv.b('on') && sv.s('until').isNotEmpty ? '📱 خدمة الواتساب شغالة لحد يوم ${dateAr(sv.s('until'))}' : '📱 خدمة الواتساب اتفعّلت') : '';
+  final wa = r.b('wa') || r.s('kind') == 'wa' ? (sv.b('on') && sv.s('until').isNotEmpty ? '📱 أرقام الواتساب الزيادة شغالة لحد يوم ${dateAr(sv.s('paidUntil').isNotEmpty ? sv.s('paidUntil') : sv.s('until'))}' : '📱 أرقام الواتساب الزيادة اتفعّلت') : '';
   final k = r.s('kind');
   if (k == 'wa') return '✅ $wa.';
   if (k == 'shop') return '✅ متجرك اتفعّل${sub != null ? ' لحد يوم ${dateAr(sub.s('endsAt'))}' : ''}. كمّل تجهيزه من «متجري».';

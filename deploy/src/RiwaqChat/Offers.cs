@@ -1476,7 +1476,7 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
             if (stop == "groups") { PlanGate.Deny(res, c, s, Crm.GroupsFeature); return; }
             if (stop == "telegram") { Web.Error(res, 400, "no_telegram", "اربط بوت التيليجرام بتاع متجرك الأول من صفحة «تيليجرام»، أو شيل «تيليجرام» من اللي العرض رايح لهم."); return; }
             if (stop == "messenger") { Web.Error(res, 400, "no_messenger", "اربط صفحة الفيسبوك وشغّل المساعد عليها من «مسنجر وإنستجرام» الأول، أو شيل زباين الماسنجر من اللي العرض رايحلهم."); return; }
-            if (stop == "service") { Web.Error(res, 400, "no_service", "العروض بتتبعت من رقم واتساب متجرك. فعّل خدمة الواتساب أو جدّدها من «باقتي» الأول."); return; }
+            if (stop == "service") { Web.Error(res, 400, "no_service", "العروض بتتبعت من رقم واتساب متجرك. " + WaAccount.Subscribe); return; }
             Web.Error(res, 400, "no_whatsapp", "اربط واتساب المتجر الأول من صفحة «واتساب»، عشان العروض تتبعت من رقمك.");
         }
     }
