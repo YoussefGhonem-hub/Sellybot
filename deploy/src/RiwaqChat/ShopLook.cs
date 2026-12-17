@@ -230,6 +230,7 @@ namespace RiwaqChat
                  "returns", D("on", ShopJson.Bool(ShopJson.At(sub("returns"), "on"), true)), "restock", D("on", ShopJson.Bool(ShopJson.At(sub("restock"), "on"), true)), "news", D("on", ShopJson.Bool(ShopJson.At(sub("news"), "on"), true)),
                 "reviews", D("on", ShopJson.Bool(ShopJson.At(sub("reviews"), "on"), true), "ask", ShopJson.Bool(ShopJson.At(sub("reviews"), "ask"), true), "anyone", ShopJson.Bool(ShopJson.At(sub("reviews"), "anyone"), true), "store", ShopJson.Bool(ShopJson.At(sub("reviews"), "store"), true)),
                 "abandon", D("on", ShopJson.Bool(ShopJson.At(sub("abandon"), "on"), true), "delay", Carts.Delays.Contains(ShopJson.Int(ShopJson.At(sub("abandon"), "delay"), 60)) ? ShopJson.Int(ShopJson.At(sub("abandon"), "delay"), 60) : 60, "coupon", ShopPrice.CodeNorm(Txt(ShopJson.At(sub("abandon"), "coupon"), 30))),
+                "menu", D("pics", ShopJson.Bool(ShopJson.At(sub("menu"), "pics"), true), "order", ShopJson.Bool(ShopJson.At(sub("menu"), "order"), true), "note", Pair(ShopJson.At(sub("menu"), "note"), 160)),   // «المنيو» (ShopMenu.cs)
                 "pay", Pay(sub("pay")), "branches", Branches(x.ContainsKey("branches") ? x["branches"] : ShopJson.At(old, "branches")),
                 "tax", D("on", ShopJson.Bool(ShopJson.At(sub("tax"), "on")), "pct", Math.Min(40, Money(ShopJson.At(sub("tax"), "pct"), 40))),
                 "sheet", D("url", ShopPay.SheetUrl(ShopJson.Str(ShopJson.At(sub("sheet"), "url"), 200)) ? ShopJson.Str(ShopJson.At(sub("sheet"), "url"), 200) : ""),

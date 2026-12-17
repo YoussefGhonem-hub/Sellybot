@@ -72,6 +72,7 @@
 - «العملاء»: https://sellybot.online/dashboard.html#shop/custs
 - «لوحة الإحصائيات»: https://sellybot.online/dashboard.html#shop/report
 - «القالب والصفحة الرئيسية»: https://sellybot.online/dashboard.html#shop/look
+- «المنيو والـ QR» (لقالب «سُفرة» وقالب «قعدة» بس): https://sellybot.online/dashboard.html#shop/menu
 - «الصفحات»: https://sellybot.online/dashboard.html#shop/pages
 - «العروض والكوبونات»: https://sellybot.online/dashboard.html#shop/offers
 - «الشحن»: https://sellybot.online/dashboard.html#shop/ship

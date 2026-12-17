@@ -6341,6 +6341,7 @@
     // «📊 تحليلات متجري» left the menu (the user, 2026-12-03): an old link (#stats, «الجديد», the reels) opens the analytics of the store's
     // Shopify or EasyOrders; a store with neither still gets the old page
     if (tab === "stats" && me) { var stTo = me.shopify && me.shopify.domain && hasF("shopify") ? "shopify/stats" : hasF("easyorders") && eoState().connected ? "easyorders/stats" : hasF("woocommerce") && wooState().connected ? "woocommerce/stats" : ""; if (stTo) tab = stTo; }
+    var shopTo = /^shop\/([a-z]+)$/.exec(tab); if (shopTo) { tab = "shop"; shopTo = shopTo[1]; }   // shop/menu = that tab of «متجري» (a button in «الجديد»)
     var sub = /^(shopify|easyorders|woocommerce|install|data)\/([a-z]+)$/.exec(tab); if (sub) { tab = sub[1]; sub = sub[2]; }   // #shopify/chat = that tab
     // «عندك تعديلات ماتحفظتش» (the CRO review): leaving «المساعد» or «شكل الشات» with changes not saved asks first
     if (!o.force && tab !== current && LEAVE && LEAVE[current] && LEAVE[current]()) { leaveAsk(sub ? tab + "/" + sub : tab, o.pop); return; }
@@ -6367,7 +6368,7 @@
     if (tab === "stats") loadStats();
     if (tab === "calc") loadCalc();
     if (tab === "claude") loadClaude();
-    if ((tab === "shop" || tab === "ads") && !o.keep) openShop(tab === "ads" ? "ads" : undefined);
+    if ((tab === "shop" || tab === "ads") && !o.keep) openShop(tab === "ads" ? "ads" : shopTo || undefined);
     if (tab === "council") loadCouncil();
     if (tab === "telegram") loadTg(); else tgStopPoll();
     if (tab === "sellychat") loadSc();
@@ -11361,8 +11362,8 @@
   // They download all together and run in this order (async=false): one after the other took ~0.7 s each on the live site.
   // Browsers and Cloudflare keep shop-admin/ a week (web.template.config), so a change needs a new SHOP_V. The deploy
   // (ci-deploy.ps1) also adds the files' own fingerprint to SHOP_V, so a forgotten bump can't leave anyone on old files.
-  var shopFiles = null, SHOP_V = "20261214a", shopCss = false, shopGot = 0, shopDone = [];
-  var SHOP_JS = ["app", "qr", "catalog", "sell", "desk", "look", "ship", "deliver", "team", "rew", "ship2", "card", "cat", "seasons", "abtest", "domain", "api", "clinic"];
+  var shopFiles = null, SHOP_V = "20261217a", shopCss = false, shopGot = 0, shopDone = [];
+  var SHOP_JS = ["app", "qr", "catalog", "sell", "desk", "look", "ship", "deliver", "team", "rew", "ship2", "card", "cat", "seasons", "abtest", "domain", "api", "clinic", "menu"];
   function shopUrl(f) { return "shop-admin/" + f + "?v=" + SHOP_V; }
   function shopLoad() {
     return shopFiles || (shopFiles = new Promise(function (ok, no) {

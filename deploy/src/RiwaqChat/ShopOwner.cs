@@ -125,7 +125,7 @@ namespace RiwaqChat
                 { "waiting", WaitingFor(c, s, sh) }, { "carriers", Carriers.StateJson(c, s) }, { "cat", ShopGoods.StateJson(c, s, sh) }, { "plans", new Dictionary<string, object> { { "carts", PlanGate.Allows(c, s, Carts.Feature) }, { "restock", PlanGate.Allows(c, s, Restock.Feature) } } },
                 { "noEn", ShopTranslate.Missing(d) }, { "leads", Scalar(c, "SELECT COUNT(*) FROM dbo.ShopLeads WHERE StoreId=@s", "@s", sh.StoreId) },
                 { "limits", new Dictionary<string, object> { { "mb", Scalar(c, "SELECT ISNULL(SUM(CAST(Bytes AS BIGINT)),0)/1048576 FROM dbo.ShopImages WHERE StoreId=@s", "@s", sh.StoreId) }, { "maxMb", ShopImages.MaxFor(d.Products.Count) / 1048576 }, { "products", Shops.MaxProducts }, { "images", Shops.MaxImages }, { "cats", Shops.MaxCategories }, { "variants", Shops.MaxVariants } } },
-                { "steps", Steps(c, s, sh, d) }, { "clinic", ShopBooking.IsClinic(sh) }, { "selly", SiteBot.WaLine(c) }, { "botCan", !Billing.Locked(c, s) && !Billing.LimitReached(c, s) },   // false: the store's chat answers «مش متاح» (no plan running, or its messages used up)
+                { "steps", Steps(c, s, sh, d) }, { "clinic", ShopBooking.IsClinic(sh) }, { "menu", ShopMenu.State(c, s, sh, d) }, { "selly", SiteBot.WaLine(c) }, { "botCan", !Billing.Locked(c, s) && !Billing.LimitReached(c, s) },   // false: the store's chat answers «مش متاح» (no plan running, or its messages used up)
                 { "waDefault", ShopOrders.Local(ShopPages.WaDefault(s)) },   // the page's WhatsApp number when «رقم الواتساب» is empty
                 { "botLock", BotLock(c, s) },   // why the bubble is hidden by itself (ShopFront chat.on): "trial" ended, "plan" not renewed, "none" never started; "" = not locked
                  { "wa", new Dictionary<string, object> { { "linked", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) }, { "service", WaAccount.HasService(s) }, { "confirm", ShopHooks.ConfirmOn(c, s) } } }
@@ -906,7 +906,8 @@ namespace RiwaqChat
     // A new template is only its files: nothing here names them.
     public static class ShopTemplates
     {
-        public class Card { public string Id; public string[] Name; public string For; public int Sort; public bool Hold; public bool Catalog; public bool Clinic; public string Demo; public string About; public string[] Look; public string[] Cats; }   // Cats: the tabs of the «القوالب» page, meta "cats": ["food"] (keys named in site/shop/templates.html)   // About + Look: the «القوالب» page (sellystore.online/templates)   // Hold: waits until the admin ticks it · Catalog: a showroom («معرض»), meta "catalog": true · Demo: its own sample store (ShopDemo's kits), meta "demo": "food"
+        public class Card { public string Id; public string[] Name; public string For; public int Sort; public bool Hold; public bool Catalog; public bool Clinic; public string Demo; public string About; public string[] Look; public string[] Cats;
+            public Dictionary<string, object> Menu; }   // Menu: meta "menu" = the template has the menu page (ShopMenu.cs), with its colours and fonts. Cats: the tabs of the «القوالب» page, meta "cats": ["food"] (keys named in site/shop/templates.html)   // About + Look: the «القوالب» page (sellystore.online/templates)   // Hold: waits until the admin ticks it · Catalog: a showroom («معرض»), meta "catalog": true · Demo: its own sample store (ShopDemo's kits), meta "demo": "food"
         static Card[] cards; static DateTime until;
         public static Card[] Cards()
         {
@@ -920,7 +921,8 @@ namespace RiwaqChat
                     {
                         var id = System.IO.Path.GetFileNameWithoutExtension(f); if (!Regex.IsMatch(id, "^[a-z]{3,16}$") || !System.IO.File.Exists(System.IO.Path.ChangeExtension(f, ".css"))) continue;
                         var meta = System.IO.Path.Combine(dir, id + ".meta.json"); var m = System.IO.File.Exists(meta) ? ShopJson.Obj(System.IO.File.ReadAllText(meta, System.Text.Encoding.UTF8)) : new Dictionary<string, object>(); var n = ShopJson.List(ShopJson.At(m, "n"));
-                        l.Add(new Card { Id = id, Name = new[] { n.Count > 0 ? ShopJson.Str(n[0], 40) : id, n.Count > 1 ? ShopJson.Str(n[1], 40) : id }, For = ShopJson.Str(ShopJson.At(m, "for"), 200), Sort = ShopJson.Int(ShopJson.At(m, "sort"), 100), Hold = ShopJson.Bool(ShopJson.At(m, "hold")), Catalog = ShopJson.Bool(ShopJson.At(m, "catalog")), Clinic = ShopJson.Bool(ShopJson.At(m, "clinic")), Demo = ShopJson.Str(ShopJson.At(m, "demo"), 16),
+                        var mn = ShopJson.Sub(m, "menu");
+                        l.Add(new Card { Id = id, Menu = mn.Count > 0 ? mn : null, Name = new[] { n.Count > 0 ? ShopJson.Str(n[0], 40) : id, n.Count > 1 ? ShopJson.Str(n[1], 40) : id }, For = ShopJson.Str(ShopJson.At(m, "for"), 200), Sort = ShopJson.Int(ShopJson.At(m, "sort"), 100), Hold = ShopJson.Bool(ShopJson.At(m, "hold")), Catalog = ShopJson.Bool(ShopJson.At(m, "catalog")), Clinic = ShopJson.Bool(ShopJson.At(m, "clinic")), Demo = ShopJson.Str(ShopJson.At(m, "demo"), 16),
                             About = ShopJson.Str(ShopJson.At(m, "about"), 300), Look = ShopJson.List(ShopJson.At(m, "look")).Select(x => ShopJson.Str(x, 9)).Where(x => x != null && Regex.IsMatch(x, "^#[0-9a-fA-F]{6}$")).Take(4).ToArray(),
                             Cats = ShopJson.List(ShopJson.At(m, "cats")).Select(x => ShopJson.Str(x, 16)).Where(x => x != null && Regex.IsMatch(x, "^[a-z0-9]+$")).Take(4).ToArray() });
                     }

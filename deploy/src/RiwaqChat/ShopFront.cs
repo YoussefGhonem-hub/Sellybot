@@ -261,7 +261,7 @@ namespace RiwaqChat
     public static class ShopPages
     {
         static string H(string s) { return HttpUtility.HtmlEncode(s ?? ""); }
-        static string Pick(string ar, string en, string lang) { return lang == "en" && !string.IsNullOrWhiteSpace(en) ? en : ar; }
+        internal static string Pick(string ar, string en, string lang) { return lang == "en" && !string.IsNullOrWhiteSpace(en) ? en : ar; }
 
         // ---------- files every store shares (site/shop): templates, the engine, styles ----------
         class FileCopy { public byte[] Data; public DateTime At; public string Tag; }
@@ -363,6 +363,7 @@ namespace RiwaqChat
                 if (!d.BySlug.TryGetValue(seg[1], out pr) && d.Redirects.TryGetValue("p:" + seg[1], out id) && d.ById.TryGetValue(id, out pr)) { Moved(x, res, "/p/" + pr.Slug + Query(req)); return; }
                 if (pr == null || pr.Status != "active") p.T = "404"; else { p.T = "p"; p.Prod = pr; }
             }
+            else if (seg[0] == "menu" && seg.Length == 1 && ShopMenu.On(x.Look)) { ShopMenu.Page(x, res); return; }   // a restaurant template's menu: one light page with its own link and QR (ShopMenu.cs)
             else if (seg[0] == "page" && seg.Length == 2) { var pg = ShopBooking.PagesFor(x.Look, d).FirstOrDefault(y => y.Slug == seg[1] && !y.Hidden); if (pg == null) p.T = "404"; else { p.T = "page"; p.Page = pg; } }
             else if (seg[0] == "thanks" && seg.Length == 2) { p.T = "thanks"; p.Token = Regex.Replace(seg[1], "[^a-f0-9]", ""); p.NoIndex = true; }
             else if (seg.Length == 1 && (seg[0] == "cart" || seg[0] == "checkout" || seg[0] == "track" || seg[0] == "search" || seg[0] == "offers" || seg[0] == "fav" || seg[0] == "compare" || seg[0] == "account" || seg[0] == "cats" || seg[0] == "review" || (seg[0] == "blog" && d.Posts.Any(y => !y.Hidden)))) { p.T = seg[0]; p.NoIndex = seg[0] != "offers" && seg[0] != "blog" && seg[0] != "cats"; }
@@ -422,6 +423,7 @@ namespace RiwaqChat
             var sb = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
             Action<string, DateTime?> add = (p, t) => sb.Append("<url><loc>").Append(H(x.Row.Url + p)).Append("</loc>").Append(t.HasValue ? "<lastmod>" + t.Value.ToString("yyyy-MM-dd") + "</lastmod>" : "").Append("</url>\n");
             add("/", null); if (x.Data.Offers.Any(o => o.Running(x.Now))) add("/offers", null);
+            if (ShopMenu.On(x.Look)) add("/menu", null);
             foreach (var k in x.Data.Cats.Where(x.Data.CatShown)) add("/c/" + k.Slug, null);
             foreach (var p in x.Data.Shown) add("/p/" + p.Slug, p.UpdatedAt);
             foreach (var p in ShopBooking.PagesFor(x.Look, x.Data).Where(y => !y.Hidden)) add("/page/" + p.Slug, null);
@@ -438,7 +440,7 @@ namespace RiwaqChat
             var n = !string.IsNullOrEmpty(s.WaNumber) ? s.WaNumber : s.OwnerPhone ?? "";
             return Regex.IsMatch(n, @"^\d{8,15}$") ? n : "";
         }
-        static Dictionary<string, object> ContactOf(ShopFrontHandler.Ctx x)
+        internal static Dictionary<string, object> ContactOf(ShopFrontHandler.Ctx x)
         {
             var ct = new Dictionary<string, object>(ShopJson.Sub(x.Row.Settings, "contact"));
             if (ShopJson.Str(ShopJson.At(ct, "wa")).Length == 0) { var n = WaDefault(x.Store); if (n.Length > 0) ct["wa"] = n; }
@@ -567,7 +569,7 @@ namespace RiwaqChat
         }
 
         // how many seconds the Worker may keep the page (0 = never)
-        static void Keep(HttpResponse res, int sec)
+        internal static void Keep(HttpResponse res, int sec)
         {
             if (sec <= 0) { res.Cache.SetCacheability(HttpCacheability.NoCache); res.Cache.SetNoStore(); return; }
             res.Cache.SetCacheability(HttpCacheability.Public); res.Cache.SetMaxAge(TimeSpan.Zero); res.AddHeader("X-Shop-Keep", sec.ToString(CultureInfo.InvariantCulture));
@@ -575,7 +577,7 @@ namespace RiwaqChat
 
         // the dashboard, the only place a preview may be framed in and take messages from
         static string Dash() { return "https://" + (Web.Setting("CanonicalHost", "").Length > 0 ? Web.Setting("CanonicalHost") : "sellybot.online"); }
-        static void Secure(HttpResponse res, bool preview, Dictionary<string, object> set)
+        internal static void Secure(HttpResponse res, bool preview, Dictionary<string, object> set)
         {
             string img = Img().TrimEnd('/'), sc = "", co = "", im = "";
             // only the measures this store added
@@ -587,7 +589,7 @@ namespace RiwaqChat
                 + "; object-src 'none'; base-uri 'none'; form-action 'self' https://wa.me; frame-ancestors " + (preview ? Dash() + (Shops.Scheme == "http" ? " http://localhost:*" : "") : "'none'"));
         }
         // JSON inside a script tag: nothing in a product's text can close it
-        static string Safe(string json) { return json.Replace("<", "\\u003c").Replace(">", "\\u003e").Replace("&", "\\u0026").Replace("\u2028", "\\u2028").Replace("\u2029", "\\u2029"); }
+        internal static string Safe(string json) { return json.Replace("<", "\\u003c").Replace(">", "\\u003e").Replace("&", "\\u0026").Replace("\u2028", "\\u2028").Replace("\u2029", "\\u2029"); }
         public static string Plain(string s, int max)
         {
             s = Regex.Replace(s ?? "", @"[#*\r\n]+", " "); s = Regex.Replace(s, @"\s+", " ").Trim();

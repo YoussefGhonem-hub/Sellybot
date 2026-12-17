@@ -58,6 +58,7 @@ namespace RiwaqChat
             var main = d.Cats.Where(k => !k.ParentId.HasValue && d.CatShown(k)).Take(25).ToList();
             if (main.Count > 0) sb.Append("الأقسام: ").Append(string.Join("، ", main.Select(k => k.Name + (k.Kids.Any(d.CatShown) ? " (" + string.Join("، ", k.Kids.Where(d.CatShown).Take(8).Select(x => x.Name)) + ")" : "")))).Append("\n");
             sb.Append("عدد المنتجات المعروضة: ").Append(d.Shown.Count()).Append("\n");
+            sb.Append(ShopMenu.BotLine(sh));   // a restaurant's menu page
             var offers = d.Offers.Where(o => o.Running(now)).Take(8).ToList();
             if (offers.Count > 0) sb.Append("العروض الشغالة دلوقتي: ").Append(string.Join("، ", offers.Select(o => o.Name + (o.EndsAt.HasValue ? " (لحد " + ShopPromo.Local(o.EndsAt).Replace("T", " ") + ")" : "")))).Append("\n");
             var ways = ShopPrice.PayWays(sh).Select(w => ShopPay.WayName(ShopJson.Str(ShopJson.At(w, "k")))).ToList(); if (ShopPrice.Cod(sh)) ways.Insert(0, "كاش عند الاستلام"); var branches = ShopPrice.Branches(sh);

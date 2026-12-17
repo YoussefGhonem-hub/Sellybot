@@ -4,6 +4,7 @@
   "for": "مطاعم وكافيهات وأكل بيتي",
   "cats": ["food"],
   "about": "منيو بأقسام وشريط بيتنقّل بينها، وكل طبق بصورته ووصفه وسعره وزرار + يضيفه على طول. الزبون يختار الحجم ويكتب ملاحظة للمطبخ، والطلب في سلة تحت الشاشة. والمطعم بيقول لوحده مفتوح ولا مقفول من مواعيدك.",
+  "menu": {"f":"family=Lalezar&family=Readex+Pro:wght@300;400;500;600;700","fd":["'Lalezar',serif","'Lalezar',serif"],"ft":["'Readex Pro',Tahoma,sans-serif","'Readex Pro',Arial,sans-serif"],"light":{"bg":"#fbf6ee","fg":"#24170f","mut":"#6e5d50","line":"#ecdfcc","card":"#ffffff","ac":"#c8361b","tile":"#f4e9d8"},"dark":{"bg":"#16110d","fg":"#f6ece0","mut":"#b6a493","line":"#2e251d","card":"#201813","ac":"#ff6b4a","tile":"#2a2019"}},
   "look": ["#fbf6ee", "#24170f", "#c8361b", "#e9a23b"],
   "extras": [
     { "k": "sh", "t": "text2", "n": "وصف قصير تحت اسم الطبق", "hint": "زي «فراخ متبلة على الفحم مع رز وسلطة». بيظهر في المنيو" },

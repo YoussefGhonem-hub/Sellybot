@@ -17,6 +17,7 @@ import 'domain.dart';
 import 'home.dart';
 import 'info.dart';
 import 'look.dart';
+import 'menu.dart';
 import 'pages.dart';
 import 'pay.dart';
 import 'reports.dart';
@@ -36,6 +37,7 @@ final shopRoutes = <RouteBase>[
   mTop('/m/shop-info', (s) => const InfoScreen()),
   mTop('/m/shop-domain', (s) => const DomainScreen()),
   mTop('/m/shop-pages', (s) => const PagesScreen()),
+  mTop('/m/shop-menu', (s) => const ShopMenuScreen()),   // a restaurant template's menu page, its link and QR
   mTop('/m/shop-blog', (s) => const BlogScreen()),
   mTop('/m/shop-seasons', (s) => const SeasonsScreen()),
   mTop('/m/shop-ads', (s) => const AdsScreen()),

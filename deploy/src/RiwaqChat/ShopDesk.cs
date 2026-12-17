@@ -266,6 +266,7 @@ namespace RiwaqChat
         public static string Source(string src)
         {
             var s = (src ?? "").ToLowerInvariant(); if (s.Length == 0) return "مباشر أو مش معروف";
+            if (s.StartsWith(ShopMenu.QrSrc)) return ShopMenu.QrName;   // the menu's QR
             if (s.Contains("تليفون")) return "تليفون"; if (s.Contains("instagram") || s.StartsWith("ig")) return "إنستجرام"; if (s.Contains("facebook") || s.StartsWith("fb") || s.Contains("fbclid")) return "فيسبوك"; if (s.Contains("tiktok")) return "تيك توك"; if (s.Contains("whatsapp") || s.Contains("wa.me")) return "واتساب"; if (s.Contains("google")) return "جوجل"; if (s.Contains("snap")) return "سناب شات"; if (s.Contains("youtube")) return "يوتيوب"; if (s.Contains("t.me") || s.Contains("telegram")) return "تيليجرام"; if (s.Contains("chat")) return "الشات";
             return s.Length > 40 ? s.Substring(0, 40) : s;
         }

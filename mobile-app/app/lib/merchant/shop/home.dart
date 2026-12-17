@@ -112,6 +112,8 @@ class _ShopHomeScreenState extends State<ShopHomeScreen> {
       ?rentCard(context, st, go),
       ?_limits(st),
       if (status != 'live' || must.isNotEmpty) _Steps(st: st, onStep: (x) => goStep(context, x, go)),
+      if (st.mOrNull('menu') != null && st.m('menu').i('scans') == 0)
+        RcCard(emoji: '🍽️', title: 'المنيو بتاعك جاهز، بلينك وكود QR', sub: 'اتعمل لوحده من منتجاتك. اطبع الكود وحطّه على الترابيزات.', onTap: () => go('/m/shop-menu')),
       if (w.i('pays') > 0)
         RcCard(emoji: '💸', tone: 'y', title: plural(w.i('pays'), 'صورة تحويل مستنية مراجعتك', 'صورتين تحويل مستنيين مراجعتك', 'صور تحويل مستنية مراجعتك', 'صورة تحويل مستنية مراجعتك'), onTap: () => go('/m/orders?st=pay')),
       if (w.i('returns') > 0)
@@ -899,6 +901,7 @@ class _Menu extends StatelessWidget {
       Section(title: 'تصميم المتجر والمنتجات', children: [
         row('🎨', 'القالب والصفحة الرئيسية', '/m/shop-look', sub: 'القالب، اللوجو، الألوان، أول الصفحة'),
         row('📦', 'كل المنتجات', '/m/products', sub: '${fmt(c.i('products'))} منتج'),
+        if (st.mOrNull('menu') != null) row('🍽️', 'المنيو والـ QR', '/m/shop-menu', sub: 'لينك المنيو وكود للترابيزات'),
         row('🗂️', 'الأقسام', '/m/categories', sub: '${fmt(st.l('cats').length)} قسم'),
         row('📄', 'الصفحات', '/m/shop-pages'),
         row('✍️', 'المدونات', '/m/shop-blog'),
