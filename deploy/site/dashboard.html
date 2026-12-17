@@ -5974,7 +5974,7 @@
   </form>
 </div>
 <script src="whats-new.js"></script>
-<script src="biz.js?v=1"></script>
+<script src="biz.js?v=2"></script>
 <script src="offer.js?v=3"></script><!-- «عرض الشهرين»: the popup and the card (offer.js); ci-deploy.ps1 stamps its ?v= -->
 <script src="feat-icons.js"></script>
 <script src="widget.js?v=20261213a" data-art-only="1"></script>
@@ -6028,10 +6028,10 @@
   var AUTH_TEXT = { login: ["أهلاً بيك تاني 👋", "ادخل على لوحة متجرك وتابع مساعدك"],
     // the form says it's free and what comes next (the CRO review: it said neither, and visitors from the ads leave on «a payment?»)
     signup: ["اعمل حساب لمتجرك ببلاش 🚀", "في أقل من دقيقة ومن غير كارت. حسابك ← اختار «المجانية» (7 أيام ببلاش) ← ضيف داتا متجرك"] };
-  // ?type=clinic|beauty|services (the ads' page services.html; biz.js): the same form in that business's words. The id is made by itself, as for everyone
-  var BIZ_K = (/[?&]signup=1\b/.test(location.search) && /[?&]type=(clinic|beauty|services)(?=&|#|$)/.exec(location.search) || [])[1] || "", BIZ = window.SBBiz ? SBBiz.kind(BIZ_K) : null;
+  // ?type=clinic|beauty|services (the ads' page services.html) or restaurant|fashion|accessories|supplements (shops.html; biz.js): the same form in that business's words. The id is made by itself, as for everyone
+  var BIZ_K = (/[?&]signup=1\b/.test(location.search) && /[?&]type=(clinic|beauty|services|restaurant|fashion|accessories|supplements)(?=&|#|$)/.exec(location.search) || [])[1] || "", BIZ = window.SBBiz ? SBBiz.kind(BIZ_K) : null;
   if (BIZ) {
-    AUTH_TEXT.signup = ["اعمل حساب " + BIZ.your.replace(/^/, "ل") + " ببلاش", "في أقل من دقيقة ومن غير كارت. حسابك ← اختار «المجانية» (7 أيام ببلاش) ← ارفع خدماتك وأسعارك"];
+    AUTH_TEXT.signup = ["اعمل حساب " + BIZ.your.replace(/^/, "ل") + " ببلاش", "في أقل من دقيقة ومن غير كارت. حسابك ← اختار «المجانية» (7 أيام ببلاش) ← " + (BIZ.first || "ارفع خدماتك وأسعارك")];
     document.querySelector('label[for="sName"]').textContent = BIZ.label; $("sName").placeholder = "زي ما هو مكتوب على صفحتك"; $("sEmail").placeholder = "you@gmail.com";
     $("sPhoneHint").innerHTML = $("sPhoneHint").innerHTML.replace("رقم المتجر", "رقم " + BIZ.it).replace("لزباينك", "ل" + BIZ.cust);
     document.querySelector(".auth-grid").classList.add("biz");   // the shop's pitch and demo beside the form aren't theirs
@@ -6102,7 +6102,7 @@
   function sWaNumber() {
     if (sWaAsked) return; sWaAsked = true;
     fetch("api/plans.ashx").then(function (r) { return r.json(); }).then(function (d) { if (BIZ) $("sWa").href = SBBiz.waLink(d && /^\d{10,15}$/.test(d.wa || "") ? d.wa : "201041775955", BIZ_K); else if (d && d.wa && /^\d{10,15}$/.test(d.wa)) $("sWa").href = $("sWa").href.replace(/wa\.me\/\d+/, "wa.me/" + d.wa); return d; }).catch(function () { })
-      .then(function (d) { sOffer = (window.SBOffer && d && SBOffer.pick(d.plans)) || null; var hide = $("signupForm").hidden; if (window.SBOffer) SBOffer.note($("sOffer"), sOffer, !BIZ ? null : BIZ_K === "clinic" ? "صفحة حجز أونلاين باسم عيادتك ببلاش أول شهر" : ""); if (hide || !sOffer) $("sOffer").hidden = true; });
+      .then(function (d) { sOffer = (window.SBOffer && d && SBOffer.pick(d.plans)) || null; var hide = $("signupForm").hidden; if (window.SBOffer) SBOffer.note($("sOffer"), sOffer, !BIZ || BIZ.shop ? null : BIZ_K === "clinic" ? "صفحة حجز أونلاين باسم عيادتك ببلاش أول شهر" : ""); if (hide || !sOffer) $("sOffer").hidden = true; });
   }
   $("signupForm").onsubmit = async function (e) {
     e.preventDefault(); setMsg("sMsg", ""); $("sTaken").hidden = true; $("sBtn").classList.add("loading");

@@ -81,6 +81,7 @@ namespace RiwaqChat
         public DateTime? SignedOutAt;   // every owner cookie given before it is ended (StoreApp.cs: other devices out, a new password)
         public DateTime? PausedAt; public string PausedBy, PauseWhy;   // «⏸️ إيقاف مؤقت» (Pause.cs): Status is 'suspended' meanwhile
         public string Biz;   // clinic / beauty / services (AdVisits.cs); null = a shop
+        public string Cat;   // the same, and the kind of shop too: restaurant / fashion / accessories / supplements; null = not known
         public int QuietMin = QuietTime.Usual;   // how long the assistant stays out after the owner answers by hand (QuietTime.cs)
         public DateTime? DeleteAskedAt; // the owner asked for the account to be deleted (StoreApp.cs); the admin deletes it (StoreWipe.cs)
     }
@@ -344,7 +345,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                 TrialAt = StoreApp.When(r, "TrialAt"), TrialEndsAt = StoreApp.When(r, "TrialEndsAt"),
                 SignedOutAt = StoreApp.When(r, "SignedOutAt"), DeleteAskedAt = StoreApp.When(r, "DeleteAskedAt"),
                 PausedAt = StoreApp.When(r, "PausedAt"), PausedBy = StoreApp.Str(r, "PausedBy"), PauseWhy = StoreApp.Str(r, "PauseWhy"),
-                QuietMin = QuietTime.Read(r), Biz = AdVisits.Read(r),
+                QuietMin = QuietTime.Read(r), Biz = AdVisits.Read(r), Cat = AdVisits.ReadAny(r),
             };
         }
 

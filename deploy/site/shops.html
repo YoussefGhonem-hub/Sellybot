@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-t="fashion">
+<!-- The ads' landing page for four kinds of shop (the user, 2026-12-17): shops.html?t=restaurant|fashion|accessories|supplements. One page whose words, pictures
+     and colour change with t (anything else = fashion). Built by D:/sellystore-work/svc/gen-shops.mjs from services.html: the same style, movement and plans. Only what
+     works today: an order is taken in the chat with «متجري» (every plan) or Shopify, not EasyOrders / WooCommerce; pictures are understood on WhatsApp from «الأساسية»;
+     comments on Facebook alone, the price in a private message. The pictures (site/lp) are of our own sample stores. A supplements account's assistant has
+     fixed rules (AdVisits.Rules): no doses beyond the label, no promised results. Not for search engines. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+  // which of the four, before anything is drawn; the same for Meta: PageView and ViewContent carry it (pixel.js reads __sbData)
+  (function () {
+    var m = /[?&]t=(restaurant|fashion|accessories|supplements)(?=&|#|$)/.exec(location.search), t = m ? m[1] : "fashion", th = null;
+    try { th = localStorage.getItem("sb-theme"); } catch (e) { }
+    var d = document.documentElement; d.className = "js"; d.setAttribute("data-t", t); d.setAttribute("data-theme", th === "dark" ? "dark" : "light");
+    window.__sbData = { content_category: t };
+  })();
+</script>
+<link rel="preconnect" href="https://connect.facebook.net">
+<script src="/pixel.js?v=2" async onload="if(window.sbTrack)sbTrack('ViewContent',{content_name:'shops',content_category:window.__sbData.content_category})"></script>
+<title>موديريتور بيرد ويبيع على صفحتك 24 ساعة · Sellybot</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Sellybot بيرد على رسايل صفحتك وكومنتاتها وعلى الواتساب بمنتجاتك وأسعارك، وبياخد الأوردر من الشات. جرّبه 7 أيام ببلاش.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:title" content="كل رسالة وكومنت على صفحتك بيترد عليهم في ثواني">
+<meta property="og:description" content="بمنتجاتك وأسعارك إنت، 24 ساعة. جرّبه 7 أيام ببلاش.">
+<meta property="og:image" content="https://sellybot.online/og/sellybot-logo.png">
+<meta name="theme-color" content="#faf6f1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='12 2 60 72'%3E%3Cpath d='M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15' fill='none' stroke='%23E8774A' stroke-width='9' stroke-linecap='round'/%3E%3Cpath d='M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15' fill='none' stroke='%233a2a20' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/plex-arabic-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/plex-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:400;font-display:swap;src:url(/fonts/plex-arabic-400.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:700;font-display:swap;src:url(/fonts/plex-arabic-700.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+:root{color-scheme:light;--bg:#faf6f1;--card:#fff;--ink:#221a14;--muted:#6b5e53;--line:#ece4db;--soft:#fbf7f3;--brand:#e8774a;--brand2:#f5a25d;--brand3:#b84c24;--wa:#128c4b;--glow:#ffe0cb;--in:#fff;--out:#d9fdd3;--cbg:#efeae2;--oink:#111b21}
+:root[data-theme=dark]{color-scheme:dark;--bg:#120d0a;--card:#1d1611;--ink:#f4ebe2;--muted:#b9aa9c;--line:#33281f;--soft:#261d17;--brand3:#f39a70;--glow:#3a1c0e;--in:#202c33;--out:#005c4b;--cbg:#0b141a;--oink:#e9edef}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg) radial-gradient(70% 420px at 90% 0,var(--glow),transparent 70%) no-repeat;color:var(--ink);font:17px/1.7 "IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Roboto,Tahoma,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+html:not([data-t=restaurant]) [data-k=restaurant],html:not([data-t=fashion]) [data-k=fashion],html:not([data-t=accessories]) [data-k=accessories],html:not([data-t=supplements]) [data-k=supplements],[hidden]{display:none!important}
+p{margin:0}
+.wrap{max-width:1060px;margin:0 auto;padding:0 18px}
+.top{padding:14px 0 6px}
+.logo{display:inline-flex;align-items:center;gap:8px}
+.logo svg{width:22px;height:27px}
+.logo b{font-size:20px;direction:ltr;letter-spacing:-.3px}.logo b i{font-style:normal;color:var(--brand)}
+.hero{padding:12px 0 34px}
+h1{margin:0;font-size:clamp(30px,8.4vw,52px);line-height:1.32;font-weight:700;text-wrap:balance}
+.lead{margin-top:12px;font-size:clamp(17px,4.5vw,20px);color:var(--muted);max-width:34em}
+.cta{display:grid;gap:10px;margin-top:20px}
+.btn{display:flex;align-items:center;justify-content:center;gap:9px;min-height:54px;padding:8px 22px;border-radius:16px;font-size:18px;font-weight:700;text-align:center;text-decoration:none;color:#fff;background:linear-gradient(135deg,#d9673a,#b84c24);box-shadow:0 10px 24px rgba(184,76,36,.28);-webkit-tap-highlight-color:transparent}
+.btn.wa{background:var(--card);color:var(--wa);box-shadow:inset 0 0 0 1.5px currentColor}
+:root[data-theme=dark] .btn.wa{color:#4fd48a}
+.btn svg{width:23px;height:23px;flex:none}
+.btn:active{transform:scale(.98)}
+.btn:focus-visible,summary:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+.note{margin-top:10px;font-size:15px;color:var(--muted);text-align:center}
+.ex{display:inline-block;margin-bottom:10px;padding:1px 14px;border-radius:999px;font-size:14px;font-weight:700;color:var(--brand3);background:var(--card);border:1px solid var(--line)}
+.chat{border-radius:22px;overflow:hidden;background:var(--cbg);border:1px solid var(--line);box-shadow:0 18px 44px rgba(60,35,15,.14)}
+.hd{display:flex;align-items:center;gap:10px;padding:10px 14px;color:#fff;background:#00725e}
+.hd b,.hd small{display:block;line-height:1.4}.hd small{font-size:13px}
+.av{width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:20px;flex:none}
+.ms{display:flex;flex-direction:column;gap:10px;padding:16px 12px 18px;color:var(--oink)}
+.m{max-width:86%;padding:9px 13px;border-radius:16px;font-size:16px;line-height:1.65}
+.m.u{align-self:flex-start;background:var(--in);border-start-start-radius:4px}
+.m.b{align-self:flex-end;background:var(--out);border-start-end-radius:4px}
+.post{margin-top:16px;padding:14px;border-radius:22px;background:var(--card);border:1px solid var(--line)}
+.pt{font-size:14.5px;font-weight:700;margin-bottom:10px}
+.cm{display:flex;gap:9px;align-items:flex-start}.cm.re{margin:8px 0 0;margin-inline-start:34px}
+.cm p{padding:7px 13px;border-radius:16px;background:var(--soft);border:1px solid var(--line);font-size:15.5px;line-height:1.6}
+.cm b{display:block;font-size:14px}
+.ca{width:32px;height:32px;border-radius:50%;background:#dfe5ec;color:#334;display:grid;place-items:center;font-weight:700;font-size:15px;flex:none}
+.ca.me{background:#fff3ea}.ca svg{width:16px;height:20px}
+.pm{margin:10px 0 0;margin-inline-start:34px;padding:10px 13px;border-radius:16px;background:#e7f0ff;color:#12233f;font-size:15.5px}
+:root[data-theme=dark] .pm{background:#16263f;color:#e4edfb}
+.pm small{display:block;font-size:13.5px;opacity:.85}
+section.s{padding:30px 0}.nar .post{margin-top:0}.nar h2{margin-bottom:6px}.nar .rv>p:not(.pt){color:var(--muted)}.nar>div:first-child{margin-bottom:18px}
+h2{margin:0 0 16px;font-size:clamp(25px,6.6vw,34px);line-height:1.4;text-wrap:balance}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;font-size:15.5px;line-height:1.6}
+th,td{padding:12px 11px;text-align:start;vertical-align:top;border-top:1px solid var(--line)}
+thead th{border-top:0;font-size:16px}
+tbody th{font-weight:400;color:var(--muted);width:23%}
+td:last-child,thead th:last-child{background:color-mix(in srgb,var(--brand) 9%,var(--card));font-weight:700}
+.steps{list-style:none;margin:0;padding:0;counter-reset:n;display:grid;gap:18px}
+.steps li{counter-increment:n;position:relative;padding-inline-start:54px;min-height:40px}
+.steps li:before{content:counter(n);position:absolute;inset-inline-start:0;top:0;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,#d9673a,#b84c24)}
+.steps b{display:block;font-size:18px;line-height:1.55}.steps p{color:var(--muted);font-size:16px}
+.offer{border-radius:26px;padding:26px 20px;color:#fff;background:linear-gradient(140deg,#3a2218,#7d3317 70%,#b84c24)}
+.offer h2{margin:0;font-size:clamp(26px,7.8vw,42px)}.offer s{opacity:.75;font-size:.6em;font-weight:400;white-space:nowrap}
+.offer p{margin-top:8px;font-size:17px;max-width:34em}
+.offer .btn{margin-top:18px;background:#fff;color:#9c3c18;box-shadow:none;max-width:360px}
+details{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;padding:15px 0;font-weight:700;display:flex;justify-content:space-between;gap:12px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";color:var(--brand3);font-size:24px;line-height:1;flex:none}
+details[open] summary:after{content:"−"}
+details p{padding:0 0 16px;color:var(--muted);font-size:16.5px;max-width:42em}
+footer{padding:20px 0 26px;text-align:center;font-size:14.5px;color:var(--muted)}footer a{color:inherit}
+.bar{position:sticky;bottom:0;z-index:20;padding:9px 18px calc(9px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.bar .btn{min-height:50px;background:#128c4b;color:#fff;box-shadow:none}:root[data-theme=dark] .bar .btn{color:#fff}
+@media (min-width:860px){
+  .hero{padding:30px 0 50px}.hero .wrap{display:grid;grid-template-columns:1.08fr .92fr;gap:52px;align-items:center}
+  .cta{grid-template-columns:auto auto;justify-content:start}.note{text-align:start}
+  .steps{grid-template-columns:repeat(3,1fr);gap:26px}section.s{padding:42px 0}.offer{padding:40px}th,td{padding:15px 18px;font-size:17px}
+  .bar{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+/* ---------- movement (the user, 2026-12-17): the chat plays by itself, sections come in on scroll. Only transform / opacity; words are never hidden without JS, and all of it stops with prefers-reduced-motion */
+h1 .hl{position:relative;white-space:nowrap;display:inline-block}
+h1 .hl:after{content:"";position:absolute;inset-inline:-4px;bottom:.12em;height:.28em;border-radius:99px;background:var(--brand2);opacity:.42;z-index:-1;transform-origin:100% 50%;animation:draw .8s .5s cubic-bezier(.6,0,.2,1) both}
+h1,.lead{position:relative;z-index:0}
+.hero h1{animation:up .6s cubic-bezier(.2,.8,.2,1)}.hero .lead{animation:up .6s .06s cubic-bezier(.2,.8,.2,1) backwards}.hero .cta{animation:up .6s .12s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes up{from{transform:translateY(16px)}}@keyframes draw{from{transform:scaleX(0)}}
+.btn{position:relative;overflow:hidden;transition:transform .18s}
+.btn.go:after{content:"";position:absolute;top:0;bottom:0;width:34%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:shine 4.5s 1.6s ease-in-out infinite}
+@keyframes shine{0%{left:-60%}32%,100%{left:130%}}
+@media (hover:hover){.btn:hover{transform:translateY(-2px)}}
+.demo{position:relative}.stage{position:relative}
+.fl{position:absolute;z-index:2;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;color:#fff;box-shadow:0 12px 26px rgba(40,20,5,.24);animation:bob 5s ease-in-out infinite}
+.fl svg{width:25px;height:25px}.fl:after{content:"";position:absolute;top:-3px;inset-inline-end:-3px;width:14px;height:14px;border-radius:50%;background:#e02f3c;border:2px solid var(--bg);animation:ping 5s ease-in-out infinite}
+.fl.w{background:#1faa59;top:-22px;inset-inline-end:18px}.fl.g{background:#1877f2;bottom:34%;inset-inline-end:-12px;animation-delay:-1.7s}.fl.n{background:linear-gradient(45deg,#f58529,#dd2a7b 55%,#8134af);top:-14px;inset-inline-end:78px;animation-delay:-3.2s}
+.fl.g:after{animation-delay:1.6s}.fl.n:after{animation-delay:3.2s}
+@keyframes bob{50%{transform:translateY(-9px) rotate(-4deg)}}@keyframes ping{0%,12%,100%{transform:scale(1)}6%{transform:scale(1.5)}}
+.st:before{content:"";display:inline-block;width:8px;height:8px;margin-inline-end:6px;border-radius:50%;background:#7df0a8;animation:blink 1.6s ease-in-out infinite}@keyframes blink{50%{opacity:.35}}
+.m.b{animation:none}.play .m{display:none}.play .m.on{display:block;animation:pop .38s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.94)}}
+.ms.out{opacity:0;transition:opacity .35s}
+.ty{align-self:flex-end;display:flex;gap:5px;padding:14px 15px;border-radius:16px;background:var(--out);animation:pop .3s both}.ty i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.45;animation:ty 1s infinite}.ty i:nth-child(2){animation-delay:.15s}.ty i:nth-child(3){animation-delay:.3s}
+@keyframes ty{30%{transform:translateY(-5px);opacity:.9}60%{transform:none}}
+.run{overflow:hidden;padding:12px 0;border-block:1px solid var(--line);background:var(--card);direction:rtl}
+.rt{display:flex;width:max-content;animation:run 34s linear infinite}.rt i{display:flex;font-style:normal}
+.rt span{flex:none;margin-inline-end:12px;padding:7px 16px;border-radius:16px;border-start-start-radius:4px;background:var(--soft);border:1px solid var(--line);font-size:16px}
+@keyframes run{to{transform:translateX(50%)}}
+.js .rv{opacity:0;transform:translateY(26px);transition:opacity .6s,transform .7s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0s)}.js .rv.in{opacity:1;transform:none}
+.js .post.rv .q1,.js .post.rv .q2,.js .post.rv .q3{opacity:0}.js .post.rv.in .q1{animation:pop .4s .3s both}.js .post.rv.in .q2{animation:pop .4s 1.2s both}.js .post.rv.in .q3{animation:pop .4s 2.1s both}
+.js .post.rv.in .q1,.js .post.rv.in .q2,.js .post.rv.in .q3{opacity:1}
+.hrs{display:block;height:8px;margin-top:7px;border-radius:9px;background:color-mix(in srgb,var(--muted) 20%,transparent);overflow:hidden}.hrs i{display:block;height:100%;border-radius:9px;background:var(--muted);transform-origin:100% 50%;transition:transform 1.4s .35s cubic-bezier(.3,0,.2,1)}
+.hrs.all i{background:linear-gradient(90deg,#b84c24,#f5a25d)}.js table:not(.in) .hrs i{transform:scaleX(0)}
+.steps li:before{content:none}.steps .n{position:absolute;inset-inline-start:0;top:0;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#d9673a,#b84c24);z-index:1}.steps .n svg{width:23px;height:23px}
+.steps li{padding-inline-start:58px;min-height:46px}
+.steps li:not(:last-child):after{content:"";position:absolute;inset-inline-start:20px;top:46px;bottom:-14px;width:2px;background:var(--brand);opacity:.5;transform-origin:50% 0;transition:transform .8s .5s}.js .steps li:not(.in):after{transform:scaleY(0)}
+.js .steps li.in .n{animation:pop .5s .15s both}
+/* ---------- the plans: «المجانية» and «عرض الشهرين» on top, the monthly ones under them (a phone shows all their prices at once, a tap opens the rest) */
+.pt2{display:grid;gap:14px}
+.free,.offer,.pl{position:relative}
+.free{border-radius:26px;padding:24px 20px;background:var(--card);border:2px solid var(--brand)}
+.free h3,.offer h3{margin:0;font-size:19px;line-height:1.5}.big{font-size:clamp(34px,10vw,46px);font-weight:700;line-height:1.35}.big small{font-size:17px;font-weight:400}
+.free .big{color:var(--brand3)}.free .big small{color:var(--muted)}
+.offer .big s{font-size:20px;font-weight:400;opacity:.75;white-space:nowrap}.offer .big{white-space:nowrap;margin:0;font-size:clamp(34px,10vw,46px)}
+.offer{overflow:hidden;background:linear-gradient(120deg,#3a2218,#7d3317 45%,#b84c24 70%,#5a2a16);background-size:220% 220%;animation:flow 12s ease-in-out infinite alternate}@keyframes flow{to{background-position:100% 100%}}
+.offer>*{position:relative}
+.fs{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px;font-size:16px;line-height:1.6}.fs li{position:relative;padding-inline-start:28px}
+.fs li:before{content:"";position:absolute;inset-inline-start:3px;top:.42em;width:14px;height:7px;border-inline-start:0;border-bottom:2.5px solid var(--brand3);border-left:2.5px solid var(--brand3);transform:rotate(-45deg)}.offer .fs li:before{border-color:#ffc27a}
+.free .btn{margin-top:18px}.offer .btn{max-width:none}
+.mh{margin:26px 0 12px;font-size:20px;font-weight:700}
+.pls{display:grid;gap:10px}.js .pls{min-height:340px}html:not(.js) #mh{display:none}
+.pl{border-radius:20px;background:var(--card);border:1px solid var(--line);transition:border-color .3s,box-shadow .3s}
+.pl.open,.pl.f{border-color:var(--brand)}.pl.open{box-shadow:0 14px 34px rgba(90,45,15,.12)}
+.ph{display:grid;grid-template-columns:1fr auto auto;gap:2px 12px;align-items:center;width:100%;padding:13px 16px;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ph:focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:20px}
+.ph b{font-size:18px;line-height:1.5}.ph em{font-style:normal;display:inline-block;margin-inline-start:8px;padding:1px 10px;border-radius:99px;font-size:13px;font-weight:700;color:#fff;background:#b84c24;white-space:nowrap}
+.ph .pr{font-size:21px;font-weight:700;white-space:nowrap}.ph .pr small{font-size:14px;font-weight:400;color:var(--muted)}.ph .pr s{font-size:14px;font-weight:400;color:var(--muted);display:inline-block;margin-inline-end:8px}
+.ph .ms2{grid-column:1/3;font-size:15px;color:var(--muted)}
+.ph .ar{grid-column:3;grid-row:1/3;width:11px;height:11px;border-right:2.5px solid var(--brand3);border-bottom:2.5px solid var(--brand3);transform:rotate(45deg);transition:transform .3s}.pl.open .ar{transform:rotate(225deg)}
+.pb{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.2,.8,.2,1),visibility .4s;visibility:hidden}.pl.open .pb{grid-template-rows:1fr;visibility:visible}.pb>div{overflow:hidden;padding:0 16px}.pb .fs{margin:2px 0 14px}.pb .btn{margin-bottom:16px;min-height:48px;font-size:17px}
+.pb .btn.gh{background:none;color:var(--brand3);box-shadow:inset 0 0 0 1.5px currentColor}
+.pn{margin-top:14px;font-size:15px;color:var(--muted)}
+.bar{transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility .35s}.bar.off{transform:translateY(110%);visibility:hidden}.bar .btn svg{animation:ring 4s 2s ease-in-out infinite}@keyframes ring{0%,16%,100%{transform:none}4%,12%{transform:rotate(-14deg)}8%{transform:rotate(14deg)}}
+details[open] p{animation:up .3s}
+@supports (interpolate-size:allow-keywords){:root{interpolate-size:allow-keywords}details::details-content{height:0;overflow:hidden;transition:height .3s,content-visibility .3s allow-discrete}details[open]::details-content{height:auto}}
+@media (min-width:860px){
+  .fl{width:56px;height:56px;border-radius:18px}.fl svg{width:30px;height:30px}.fl.n{inset-inline-end:92px}.fl.g{inset-inline-end:-22px}
+  .nar{display:grid;grid-template-columns:.85fr 1.15fr;gap:52px;align-items:center}.nar>div:first-child{margin:0;font-size:18px}
+  .steps li:not(:last-child):after{content:none}.steps li{padding-inline-start:60px}
+  .pt2{grid-template-columns:1fr 1.25fr}.free,.offer{padding:32px;display:flex;flex-direction:column}.free .btn,.offer .btn{margin-top:auto}.free .fs,.offer .fs{margin-bottom:22px}
+  .pls{grid-template-columns:repeat(4,1fr);align-items:stretch}.pl{display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s}.pl:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(90,45,15,.14)}.pl.open{box-shadow:none}
+  .ph{grid-template-columns:1fr;padding:20px 20px 8px;cursor:default}.ph .ar{display:none}.ph .pr{font-size:28px}.ph .ms2{grid-column:1}
+  .pb,.pl.open .pb{grid-template-rows:1fr;visibility:visible;flex:1}.pb>div{display:flex;flex-direction:column;padding:0 20px}.pb .btn{margin-top:auto}.pl .fs{font-size:15.5px}
+}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.js .rv,.js .post.rv .q1,.js .post.rv .q2,.js .post.rv .q3{opacity:1;transform:none}.run{overflow-x:auto}.rt i{display:none}}
+/* ---------- the shops' own: a colour per field, the customer's picture in the chat, the order that lands, the sample store in a phone ---------- */
+:root{--k1:#2a1410;--k2:#8f2d17}
+html[data-t=restaurant] .nr{display:none}[data-t=fashion]{--k1:#1d1b26;--k2:#5a3150;--glow:#f6dfe9}[data-t=accessories]{--k1:#231a14;--k2:#7a431b;--glow:#f7e3c8}[data-t=supplements]{--k1:#111417;--k2:#8c1230;--glow:#ffdcdc}
+[data-theme=dark][data-t=fashion]{--glow:#33192a}[data-theme=dark][data-t=accessories]{--glow:#33210f}[data-theme=dark][data-t=supplements]{--glow:#371218}
+.hd.ig{background:linear-gradient(90deg,#8134af,#c22a73)}.hd.fb{background:#1465d8}
+.m.pic{width:178px;padding:5px 5px 8px}.m.pic img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:12px;margin-bottom:6px}.m.pic span{padding:0 8px}
+.m.od{align-self:stretch;max-width:none;display:flex;align-items:center;gap:11px;margin-top:4px;background:var(--card);color:var(--ink);border:1.5px solid var(--brand);line-height:1.5}
+.play .m.od{display:none}.play .m.od.on{display:flex}.od b,.od small{display:block}.od small{font-size:14.5px;color:var(--muted)}
+.od i{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#d9673a,#b84c24)}.od svg{width:23px;height:23px}.play .od.on svg{animation:ring 1s .35s 2}
+.cap{margin-top:12px;font-size:15px;color:var(--muted)}
+.shop{color:#fff;background:linear-gradient(150deg,var(--k1),var(--k2));padding:44px 0 0;overflow:hidden}.shop h2{margin-bottom:8px}.shop .sub{opacity:.88}
+.shop .fs li:before{border-color:#ffc27a}.shop .fs{margin:16px 0 0;font-size:17px;gap:9px}.shop .cost{margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.22);font-size:16px}.shop .btn{margin-top:18px;background:#fff;color:#8c3414;box-shadow:none}
+.ph0{position:relative;width:262px;height:430px;margin:34px auto 0;padding:9px 9px 0;border-radius:38px 38px 0 0;background:#0b0a0a;box-shadow:0 0 0 1.5px rgba(255,255,255,.22),0 -20px 60px rgba(0,0,0,.35)}
+.ph0:before{content:"";position:absolute;z-index:1;top:17px;left:50%;width:74px;height:17px;margin-left:-37px;border-radius:99px;background:#0b0a0a}
+.sc{height:100%;overflow:hidden;border-radius:30px 30px 0 0;background:#fff}.sc img{display:block;width:244px;height:auto;padding-top:0;animation:tour 26s 1s ease-in-out infinite alternate}
+@keyframes tour{0%,8%{transform:none}28%,36%{transform:translateY(-24%)}56%,64%{transform:translateY(-47%)}90%,100%{transform:translateY(-70%)}}
+.tag{position:absolute;z-index:2;inset-inline-start:-14px;bottom:26px;padding:3px 14px;border-radius:99px;font-size:14px;font-weight:700;color:#221a14;background:#ffc27a}
+.wa2 .q1,.wa2 .q2,.wa2 .q3{max-width:88%;padding:9px 13px;border-radius:16px;font-size:16px;line-height:1.6;color:var(--oink)}.wa2{background:var(--cbg);display:flex;flex-direction:column;gap:9px}.wa2 .pt{color:var(--oink);margin:0}
+.wa2 .q1,.wa2 .q3{background:var(--out);align-self:flex-end}.wa2 .q2{background:var(--in);align-self:flex-start;min-width:54px;text-align:center}
+@media (min-width:860px){.shop{padding-top:64px}.shop .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:60px;align-items:end}.shop .tx{padding-bottom:64px;align-self:center}.shop h2{font-size:40px}.ph0{width:312px;height:520px;margin:0 auto}.sc img{width:294px}.shop .btn{display:inline-flex}.flip>div:first-child{order:2}}
+@media (prefers-reduced-motion:reduce){.sc{overflow-y:auto}}
+</style>
+</head>
+<body>
+<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=2169409460277527&ev=PageView&noscript=1"></noscript>
+<header class="top"><div class="wrap"><span class="logo"><svg viewBox="12 2 60 72" aria-hidden="true"><path d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15" fill="none" stroke="#E8774A" stroke-width="9" stroke-linecap="round"/><path d="M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/></svg><b>Selly<i>bot</i></b></span></div></header>
+
+<main>
+<div class="hero"><div class="wrap">
+  <div>
+    <h1><span data-k="restaurant">اللي يسأل على المنيو والتوصيل يترد عليه <span class="hl">في ثواني،</span> وإنت في عز الزحمة</span><span data-k="fashion">«مقاسي موجود؟ وبكام؟» يترد عليها <span class="hl">في ثواني،</span> رجالي وحريمي</span><span data-k="accessories">يبعتلك صورة ويقول «عايز زي دي»، يترد عليه <span class="hl">في ثواني</span></span><span data-k="supplements">«الواي بكام؟ وفيه طعم إيه؟» يترد عليها <span class="hl">في ثواني،</span> 24 ساعة</span></h1>
+    <p class="lead" data-k="restaurant">Sellybot بيرد على رسايل صفحتك وكومنتاتها والواتساب، من منيوك وأسعارك إنت. وبياخد الأوردر من الشات.</p>
+    <p class="lead" data-k="fashion">Sellybot بيرد على رسايل صفحتك وكومنتاتها والواتساب، بمقاساتك وألوانك وأسعارك إنت. وبياخد الأوردر من الشات.</p>
+    <p class="lead" data-k="accessories">Sellybot بيرد على رسايل صفحتك وكومنتاتها والواتساب، بمنتجاتك وألوانك وأسعارك إنت. وبياخد الأوردر من الشات.</p>
+    <p class="lead" data-k="supplements">Sellybot بيرد على رسايل صفحتك وكومنتاتها والواتساب، بمنتجاتك وأحجامك وأسعارك إنت. وبياخد الأوردر من الشات.</p>
+    <div class="cta" id="cta">
+      <a class="btn go" href="/dashboard.html?signup=1&amp;type=fashion" data-su>جرّب 7 أيام ببلاش</a>
+      <a class="btn wa" data-wa href="https://wa.me/201041775955" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.3-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.4 9.8 10.1 5.2 16 5.2s10.6 4.6 10.6 10.4S21.9 26.1 16 26.1zm5.8-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.6.1-.2.1-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>كلّمنا على واتساب</a>
+    </div>
+    <p class="note">من غير كارت. والواتساب معاك أول يومين من التجربة.</p>
+  </div>
+  <div class="demo" style="margin-top:34px">
+    <span class="ex">مثال</span>
+    <div class="stage">
+    <span class="fl w" aria-hidden="true"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.3-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.4 9.8 10.1 5.2 16 5.2s10.6 4.6 10.6 10.4S21.9 26.1 16 26.1zm5.8-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.6.1-.2.1-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg></span><span class="fl n" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r=".8" fill="currentColor"/></svg></span><span class="fl g" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.4 2 2 6.1 2 11.6c0 2.9 1.2 5.4 3.1 7.1.2.1.3.4.3.6l.1 1.8c0 .6.6.9 1.1.7l2-.9c.2-.1.4-.1.5 0 .9.2 1.9.4 2.9.4 5.6 0 10-4.1 10-9.7S17.6 2 12 2zm6 7.5-2.9 4.6c-.5.7-1.5.9-2.2.4l-2.3-1.8c-.2-.1-.5-.1-.7 0l-3.2 2.4c-.4.3-1-.2-.7-.6l2.9-4.7c.5-.7 1.5-.9 2.2-.4l2.3 1.8c.2.1.5.1.7 0l3.2-2.4c.4-.2 1 .3.7.7z"/></svg></span>
+    <div class="chat" data-k="restaurant"><div class="hd wa"><span class="av" aria-hidden="true">🍽️</span><span><b>مطعمك</b><small class="st">بيرد دلوقتي</small></span></div><div class="ms"><p class="m u pic"><img src="/lp/restaurant-p1.webp" width="360" height="270" alt="طبق فراخ" loading="lazy"><span>الطبق ده لسه موجود؟ بكام؟</span></p><p class="m b">أيوه، طبق الفراخ المكسيكي بـ 165 ج.م بدل 185.</p><p class="m u">عايز اتنين على مدينة نصر</p><p class="m b">التوصيل 20 ج.م وبيوصل في حوالي 35 دقيقة. الإجمالي 350 ج.م كاش. أأكد الأوردر؟</p><p class="m u">أكّد</p><div class="m od"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 13H4z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg></i><span><b>أوردر جديد نزل عندك</b><small>2 طبق فراخ مكسيكي · 350 ج.م</small></span></div></div></div>
+    <div class="chat" data-k="fashion"><div class="hd ig"><span class="av" aria-hidden="true">👗</span><span><b>محلك</b><small class="st">بيرد دلوقتي</small></span></div><div class="ms"><p class="m u pic"><img src="/lp/fashion-p1.webp" width="360" height="270" alt="تيشيرت بولو كحلي" loading="lazy"><span>عندكم زي ده؟ وبكام؟</span></p><p class="m b">أيوه، تيشيرت بولو كحلي بـ 380 ج.م. متاح M وL وXL.</p><p class="m u">طولي 175 ووزني 80، آخد إيه؟</p><p class="m b">من جدول المقاسات L أنسب ليك. مع الشحن لمدينة نصر الإجمالي 430 ج.م كاش. أأكد الأوردر؟</p><p class="m u">أكّد</p><div class="m od"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 13H4z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg></i><span><b>أوردر جديد نزل عندك</b><small>بولو كحلي، مقاس L · 430 ج.م</small></span></div></div></div>
+    <div class="chat" data-k="accessories"><div class="hd ig"><span class="av" aria-hidden="true">🕶️</span><span><b>محلك</b><small class="st">بيرد دلوقتي</small></span></div><div class="ms"><p class="m u pic"><img src="/lp/accessories-p1.webp" width="360" height="270" alt="نضارة شمس" loading="lazy"><span>عايز زي دي، بكام؟</span></p><p class="m b">نضارة شمس كلاسيك بـ 450 ج.م بدل 550، ومتاحة.</p><p class="m u">هدية لأخويا في إسكندرية، توصل امتى؟</p><p class="m b">من يومين لـ 4 أيام. مع الشحن الإجمالي 510 ج.م كاش. أأكد الأوردر؟</p><p class="m u">أكّد</p><div class="m od"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 13H4z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg></i><span><b>أوردر جديد نزل عندك</b><small>نضارة شمس كلاسيك · 510 ج.م</small></span></div></div></div>
+    <div class="chat" data-k="supplements"><div class="hd fb"><span class="av" aria-hidden="true">💪</span><span><b>محلك</b><small class="st">بيرد دلوقتي</small></span></div><div class="ms"><p class="m u pic"><img src="/lp/supplements-p1.webp" width="360" height="270" alt="عبوة واي بروتين" loading="lazy"><span>ده بكام؟ وفيه شوكولاتة؟</span></p><p class="m b">الواي بروتين بيبدأ من 1,750 ج.م، وفيه شوكولاتة وفانيليا وكراميل.</p><p class="m u">ينفعني وأنا عندي ضغط؟</p><p class="m b">ده سؤال للدكتور، مش هقدر أنصحك فيه. لو قالك تمام، أسجّلك الشوكولاتة؟ مع الشحن 1,810 ج.م كاش.</p><p class="m u">سألته وقال تمام، أكّد</p><div class="m od"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 13H4z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg></i><span><b>أوردر جديد نزل عندك</b><small>واي بروتين شوكولاتة · 1,810 ج.م</small></span></div></div></div>
+    </div>
+    <p class="cap">الأوردر من الشات بينزل في «متجري»، متجرك الأونلاين من Sellybot.</p>
+  </div>
+</div></div>
+
+<!-- the questions such a page gets all day, running by -->
+<div class="run" data-k="restaurant"><div class="rt"><span>المنيو فين؟</span><span>بتوصّلوا لحد فين؟</span><span>التوصيل بكام؟</span><span>فاتحين لحد امتى؟</span><span>فيه عروض النهاردة؟</span><span>الأوردر هياخد قد إيه؟</span><span>ينفع من غير بصل؟</span><i aria-hidden="true"><span>المنيو فين؟</span><span>بتوصّلوا لحد فين؟</span><span>التوصيل بكام؟</span><span>فاتحين لحد امتى؟</span><span>فيه عروض النهاردة؟</span><span>الأوردر هياخد قد إيه؟</span><span>ينفع من غير بصل؟</span></i></div></div>
+<div class="run" data-k="fashion"><div class="rt"><span>فيه مقاس 2XL؟</span><span>الخامة إيه؟</span><span>فيه منه أسود؟</span><span>الفستان ده بكام؟</span><span>ينفع أبدّل المقاس؟</span><span>الشحن لإسكندرية بكام؟</span><span>الجاكيت لسه متاح؟</span><i aria-hidden="true"><span>فيه مقاس 2XL؟</span><span>الخامة إيه؟</span><span>فيه منه أسود؟</span><span>الفستان ده بكام؟</span><span>ينفع أبدّل المقاس؟</span><span>الشحن لإسكندرية بكام؟</span><span>الجاكيت لسه متاح؟</span></i></div></div>
+<div class="run" data-k="accessories"><div class="rt"><span>فيه منها لون تاني؟</span><span>الساعة عليها ضمان؟</span><span>تنفع هدية؟</span><span>الشنطة جلد طبيعي؟</span><span>مقاس الحزام كام؟</span><span>الشحن بكام؟</span><span>فيه طقم على بعض؟</span><i aria-hidden="true"><span>فيه منها لون تاني؟</span><span>الساعة عليها ضمان؟</span><span>تنفع هدية؟</span><span>الشنطة جلد طبيعي؟</span><span>مقاس الحزام كام؟</span><span>الشحن بكام؟</span><span>فيه طقم على بعض؟</span></i></div></div>
+<div class="run" data-k="supplements"><div class="rt"><span>الواي بكام؟</span><span>العبوة فيها كام حصة؟</span><span>فيه طعم إيه؟</span><span>الكرياتين متاح؟</span><span>فيه ستاك على بعض؟</span><span>الشحن للمنصورة بكام؟</span><span>الصلاحية لحد امتى؟</span><i aria-hidden="true"><span>الواي بكام؟</span><span>العبوة فيها كام حصة؟</span><span>فيه طعم إيه؟</span><span>الكرياتين متاح؟</span><span>فيه ستاك على بعض؟</span><span>الشحن للمنصورة بكام؟</span><span>الصلاحية لحد امتى؟</span></i></div></div>
+
+<section class="s"><div class="wrap nar">
+  <div class="rv"><h2>الكومنت كمان بيترد عليه</h2><p>أول ما حد يكتب «بكام؟» على إعلانك، المساعد يرد عليه قدام الناس، ويبعتله السعر في رسالة خاصة.</p></div>
+    <div class="post rv" data-k="restaurant"><p class="pt">كومنت على إعلانك على فيسبوك</p>
+      <div class="cm q1"><span class="ca" aria-hidden="true">ك</span><p><b>كريم</b>بكام؟ وبتوصّلوا؟</p></div>
+      <div class="cm re q2"><span class="ca me" aria-hidden="true"><svg viewBox="12 2 60 72" aria-hidden="true"><path d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15" fill="none" stroke="#E8774A" stroke-width="9" stroke-linecap="round"/><path d="M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15" fill="none" stroke="#3a2a20" stroke-width="9" stroke-linecap="round"/></svg></span><p><b>صفحتك</b>أهلًا يا كريم، بعتلك التفاصيل في رسالة خاصة 👋</p></div>
+      <div class="pm q3"><small>وفي رسالة خاصة على الماسنجر</small><p>أهلًا يا كريم، طبق الفراخ المكسيكي بـ 165 ج.م، والتوصيل لمدينة نصر 20 ج.م.</p></div></div>
+    <div class="post rv" data-k="fashion"><p class="pt">كومنت على إعلانك على فيسبوك</p>
+      <div class="cm q1"><span class="ca" aria-hidden="true">م</span><p><b>منى</b>الفستان بكام؟ وفيه XL؟</p></div>
+      <div class="cm re q2"><span class="ca me" aria-hidden="true"><svg viewBox="12 2 60 72" aria-hidden="true"><path d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15" fill="none" stroke="#E8774A" stroke-width="9" stroke-linecap="round"/><path d="M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15" fill="none" stroke="#3a2a20" stroke-width="9" stroke-linecap="round"/></svg></span><p><b>صفحتك</b>أهلًا يا منى، بعتلك التفاصيل في رسالة خاصة 👋</p></div>
+      <div class="pm q3"><small>وفي رسالة خاصة على الماسنجر</small><p>أهلًا يا منى، الفستان الورد الصيفي بـ 780 ج.م، ومقاس XL متاح.</p></div></div>
+    <div class="post rv" data-k="accessories"><p class="pt">كومنت على إعلانك على فيسبوك</p>
+      <div class="cm q1"><span class="ca" aria-hidden="true">س</span><p><b>سارة</b>بكام؟ وتنفع هدية؟</p></div>
+      <div class="cm re q2"><span class="ca me" aria-hidden="true"><svg viewBox="12 2 60 72" aria-hidden="true"><path d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15" fill="none" stroke="#E8774A" stroke-width="9" stroke-linecap="round"/><path d="M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15" fill="none" stroke="#3a2a20" stroke-width="9" stroke-linecap="round"/></svg></span><p><b>صفحتك</b>أهلًا يا سارة، بعتلك التفاصيل في رسالة خاصة 👋</p></div>
+      <div class="pm q3"><small>وفي رسالة خاصة على الماسنجر</small><p>أهلًا يا سارة، النضارة بـ 450 ج.م بدل 550، ونقدر نغلّفها هدية.</p></div></div>
+    <div class="post rv" data-k="supplements"><p class="pt">كومنت على إعلانك على فيسبوك</p>
+      <div class="cm q1"><span class="ca" aria-hidden="true">ع</span><p><b>عمر</b>بكام؟ والعبوة كام حصة؟</p></div>
+      <div class="cm re q2"><span class="ca me" aria-hidden="true"><svg viewBox="12 2 60 72" aria-hidden="true"><path d="M58 22c0-7-7-12-16-12S24 15 24 24s8 12 18 15" fill="none" stroke="#E8774A" stroke-width="9" stroke-linecap="round"/><path d="M26 54c0 7 7 12 16 12s18-5 18-14-8-12-18-15" fill="none" stroke="#3a2a20" stroke-width="9" stroke-linecap="round"/></svg></span><p><b>صفحتك</b>أهلًا يا عمر، بعتلك التفاصيل في رسالة خاصة 👋</p></div>
+      <div class="pm q3"><small>وفي رسالة خاصة على الماسنجر</small><p>أهلًا يا عمر، الكرياتين بيبدأ من 950 ج.م، وعدد الحصص مكتوب لكل حجم.</p></div></div>
+</div></section>
+
+<section class="shop"><div class="wrap">
+  <div class="tx rv" data-k="restaurant"><h2>المنيو بتاعك أونلاين، باسمك ولينكك</h2><p class="sub">معندكش موقع؟ «متجري» بيجهزلك متجر كامل، والمساعد بيعرف كل اللي فيه لوحده.</p>
+    <ul class="fs"><li>كل صنف بصورته وسعره وأحجامه، والعروض فوق</li><li>«مفتوح دلوقتي» أو مقفول لوحده، من مواعيدك</li><li>الزبون يختار السكر والحجم ويكتب زياداته</li><li>منيو بكود QR تطبعه على الترابيزات، وأي سعر تغيّره يتغيّر فيه</li></ul>
+    <p class="cost">ببلاش أول شهر مع أي باقة مدفوعة، وبعدها <span data-v="rent">230</span> ج.م في الشهر. ومن غير عمولة على مبيعاتك.</p>
+    <a class="btn go" href="/dashboard.html?signup=1&amp;type=restaurant" data-su>جهّز متجرك</a></div>
+  <div class="tx rv" data-k="fashion"><h2>محلك أونلاين، رجالي وحريمي، باسمك ولينكك</h2><p class="sub">معندكش موقع؟ «متجري» بيجهزلك متجر كامل، والمساعد بيعرف كل اللي فيه لوحده.</p>
+    <ul class="fs"><li>أقسام رجالي وحريمي وأحذية وشنط</li><li>كل قطعة بمقاساتها وألوانها، واللي خلص يبان إنه خلص</li><li>جدول مقاسات، والمساعد بيرشّح منه</li><li>العروض والخصومات بتتحسب لوحدها</li></ul>
+    <p class="cost">ببلاش أول شهر مع أي باقة مدفوعة، وبعدها <span data-v="rent">230</span> ج.م في الشهر. ومن غير عمولة على مبيعاتك.</p>
+    <a class="btn go" href="/dashboard.html?signup=1&amp;type=fashion" data-su>جهّز متجرك</a></div>
+  <div class="tx rv" data-k="accessories"><h2>محلك أونلاين، باسمك ولينكك</h2><p class="sub">معندكش موقع؟ «متجري» بيجهزلك متجر كامل، والمساعد بيعرف كل اللي فيه لوحده.</p>
+    <ul class="fs"><li>الزبون يتسوّق بالنوع أو بالمناسبة: شغل، سهرة، هدية</li><li>كل لون بصورته على نفس الكارت</li><li>طقم كامل بسعر أقل من القطع لوحدها</li><li>تغليف هدية ومعاه رسالة</li></ul>
+    <p class="cost">ببلاش أول شهر مع أي باقة مدفوعة، وبعدها <span data-v="rent">230</span> ج.م في الشهر. ومن غير عمولة على مبيعاتك.</p>
+    <a class="btn go" href="/dashboard.html?signup=1&amp;type=accessories" data-su>جهّز متجرك</a></div>
+  <div class="tx rv" data-k="supplements"><h2>محلك أونلاين، باسمك ولينكك</h2><p class="sub">معندكش موقع؟ «متجري» بيجهزلك متجر كامل، والمساعد بيعرف كل اللي فيه لوحده.</p>
+    <ul class="fs"><li>«إيه هدفك؟»: تضخيم أو تنشيف أو لياقة، ويشوف اللي يناسبه</li><li>كل حجم بسعره، والنكهات جنبه</li><li>القيمة الغذائية وسعر الحصة لكل منتج</li><li>ستاك كامل بسعر أقل من القطع لوحدها</li></ul>
+    <p class="cost">ببلاش أول شهر مع أي باقة مدفوعة، وبعدها <span data-v="rent">230</span> ج.م في الشهر. ومن غير عمولة على مبيعاتك.</p>
+    <a class="btn go" href="/dashboard.html?signup=1&amp;type=supplements" data-su>جهّز متجرك</a></div>
+  <div class="ph0"><div class="sc"><img data-k="restaurant" src="/lp/restaurant.webp" width="500" height="2949" alt="متجر تجريبي على «متجري»" loading="lazy"><img data-k="fashion" src="/lp/fashion.webp" width="500" height="2949" alt="متجر تجريبي على «متجري»" loading="lazy"><img data-k="accessories" src="/lp/accessories.webp" width="500" height="2949" alt="متجر تجريبي على «متجري»" loading="lazy"><img data-k="supplements" src="/lp/supplements.webp" width="500" height="2949" alt="متجر تجريبي على «متجري»" loading="lazy"></div><span class="tag">متجر تجريبي</span></div>
+</div></section>
+
+<section class="s"><div class="wrap nar flip">
+  <div class="rv"><h2>والأوردر بيتأكد لوحده على الواتساب</h2><p>الزبون يوصله ملخص أوردره من رقمك، ويرد بـ 1 يأكد أو 2 يلغي. فتجهّز اللي اتأكد بس.</p></div>
+    <div class="post wa2 rv" data-k="restaurant"><p class="pt">رسالة من رقمك للزبون</p><p class="q1">🧾 أوردرك 2 طبق فراخ مكسيكي، الإجمالي 350 ج.م. اكتب 1 للتأكيد أو 2 للإلغاء.</p><p class="q2">1</p><p class="q3">✅ أوردرك اتأكد، شكرًا ليك.</p></div>
+    <div class="post wa2 rv" data-k="fashion"><p class="pt">رسالة من رقمك للزبون</p><p class="q1">🧾 أوردرك تيشيرت بولو كحلي مقاس L، الإجمالي 430 ج.م. اكتب 1 للتأكيد أو 2 للإلغاء.</p><p class="q2">1</p><p class="q3">✅ أوردرك اتأكد، شكرًا ليك.</p></div>
+    <div class="post wa2 rv" data-k="accessories"><p class="pt">رسالة من رقمك للزبون</p><p class="q1">🧾 أوردرك نضارة شمس كلاسيك، الإجمالي 510 ج.م. اكتب 1 للتأكيد أو 2 للإلغاء.</p><p class="q2">1</p><p class="q3">✅ أوردرك اتأكد، شكرًا ليك.</p></div>
+    <div class="post wa2 rv" data-k="supplements"><p class="pt">رسالة من رقمك للزبون</p><p class="q1">🧾 أوردرك واي بروتين شوكولاتة، الإجمالي 1,810 ج.م. اكتب 1 للتأكيد أو 2 للإلغاء.</p><p class="q2">1</p><p class="q3">✅ أوردرك اتأكد، شكرًا ليك.</p></div>
+</div></section>
+
+<section class="s"><div class="wrap">
+  <h2 class="rv">موديريتور ولا Sellybot؟</h2>
+  <table>
+    <thead><tr><th scope="col"><span hidden>المقارنة</span></th><th scope="col">موديريتور</th><th scope="col">Sellybot</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">بيرد على</th><td>الرسايل والكومنتات</td><td>الرسايل والكومنتات والواتساب</td></tr>
+      <tr><th scope="row">الوقت</th><td>شيفت<span class="hrs" aria-hidden="true"><i style="width:34%"></i></span></td><td>24 ساعة كل يوم<span class="hrs all" aria-hidden="true"><i></i></span></td></tr>
+      <tr><th scope="row">سرعة الرد</th><td>حسب الزحمة</td><td>ثواني</td></tr>
+      <tr><th scope="row">الأوردر</th><td>بيكتبه بإيده</td><td>من الشات لـ«متجري» على طول</td></tr>
+      <tr><th scope="row">التكلفة</th><td>مرتب كل شهر</td><td><span data-offer>أول شهرين بـ <span data-v="offer">700</span> ج.م، وبعدها </span>من <span data-v="from">550</span> ج.م في الشهر</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<section class="s"><div class="wrap">
+  <h2 class="rv">بيشتغل إزاي</h2>
+  <ol class="steps">
+    <li class="rv" style="--d:0s"><span class="n" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M12.500 18v-6m-2.500 2.500 2.500-2.500 2.500 2.500"/></svg></span><b data-k="restaurant">ابعت المنيو بأسعاره ومناطق التوصيل</b><p data-k="restaurant">ملف PDF أو Word أو Excel، أو اكتبه بإيدك.</p><b data-k="fashion">ابعت قايمة منتجاتك بمقاساتها وأسعارها</b><p data-k="fashion">ملف Excel أو PDF أو Word، أو اكتبها بإيدك.</p><b data-k="accessories">ابعت قايمة منتجاتك بألوانها وأسعارها</b><p data-k="accessories">ملف Excel أو PDF أو Word، أو اكتبها بإيدك.</p><b data-k="supplements">ابعت قايمة منتجاتك بأحجامها وأسعارها</b><p data-k="supplements">ملف Excel أو PDF أو Word، أو اكتبها بإيدك.</p></li>
+    <li class="rv" style="--d:0.12s"><span class="n" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></svg></span><b>نربط الواتساب والماسنجر والإنستجرام</b><p>الواتساب بتمسح كود من موبايلك. والصفحة بتضيفنا عليها وإحنا نربطها.</p></li>
+    <li class="rv" style="--d:0.24s"><span class="n" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11h-8l-5 4v-4H4z"/><path d="m8.500 10.500 2.300 2.300 4.700-4.600"/></svg></span><b>المساعد يرد، وإنت شايف كل المحادثات</b><p>وتقدر ترد بنفسك في أي وقت، وهو يسكت ويسيبك تكمّل.</p></li>
+  </ol>
+</div></section>
+
+<section class="s" id="plans"><div class="wrap">
+  <h2 class="rv">كل الباقات</h2>
+  <div class="pt2">
+    <div class="free rv"><h3>المجانية</h3>
+      <p class="big">ببلاش <small>لمدة <span data-v="tdays">7</span> أيام</small></p>
+      <ul class="fs"><li>لحد <span data-v="tmsgs">500</span> رسالة، من غير كارت ولا تحويل</li><li>الماسنجر والإنستجرام وكومنتات فيسبوك الأيام كلها</li><li>الواتساب أول يومين من ساعة ما تربط رقمك</li></ul>
+      <a class="btn go" href="/dashboard.html?signup=1&amp;type=fashion" data-su>ابدأ ببلاش</a></div>
+    <div class="offer rv" data-offer style="--d:.1s"><h3>عرض الشهرين</h3>
+      <p class="big"><span data-v="offer" data-up>700</span>&nbsp;ج.م <s>بدل <span data-v="was">1,100</span></s></p>
+      <ul class="fs"><li>شهرين كاملين، لحد <span data-v="msgs">6,000</span> رسالة</li><li>الواتساب والماسنجر والإنستجرام وكومنتات فيسبوك</li><li>«متجري» ببلاش أول شهر</li><li>مرة واحدة، وبعدها تكمل على أي باقة</li></ul>
+      <a class="btn go" href="/dashboard.html?signup=1&amp;type=fashion" data-su>ابدأ بالعرض</a></div>
+  </div>
+  <p class="mh rv" id="mh">الباقات الشهرية</p>
+  <div class="pls" id="pls"></div>
+  <p class="pn">من غير عقود. بتدفع InstaPay أو أورانج كاش، والتفعيل خلال 3 ساعات.</p>
+</div></section>
+
+<section class="s"><div class="wrap">
+  <h2 class="rv">أسئلة شائعة</h2>
+  <details><summary>لازم يكون عندي موقع؟</summary><p>لأ، بيشتغل على صفحتك والواتساب. ولو عايز موقع، «متجري» بيجهزلك واحد باسمك.</p></details>
+  <details><summary>الأوردر من الشات بيشتغل إزاي؟</summary><p>المساعد ياخد الأوردر والعنوان، ويعرض الإجمالي على الزبون، وأول ما يوافق ينزل في «متجري» ويوصلك. ده في كل الباقات.</p></details>
+  <details class="nr"><summary>عندي متجر على Shopify أو EasyOrders أو WooCommerce؟</summary><p>بيتربط من باقة «الأساسية»، والمساعد يرد بمنتجاتك وأسعارك منه. مع Shopify بياخد الأوردر من الشات، ومع الاتنين التانيين بيبعت للزبون لينك المنتج يطلب منه.</p></details>
+  <details data-k="restaurant"><summary>لو صنف خلص؟</summary><p>علّم عليه إنه خلص في «متجري»، والمساعد يقول للزبون إنه مش متاح دلوقتي ويعرض عليه غيره.</p></details>
+  <details data-k="restaurant"><summary>بيعرف سعر التوصيل لكل منطقة؟</summary><p>أيوه، بالأسعار اللي إنت كاتبها. ولو المنطقة مش مكتوبة عندك، مش بيخترع سعر.</p></details>
+  <details data-k="restaurant"><summary>لو الزبون عنده حساسية من أكل معين؟</summary><p>بيقول المكونات اللي إنت كاتبها بس. ولو مش كاتبها، بيقوله يتأكد من المطعم قبل ما يطلب.</p></details>
+  <details data-k="fashion"><summary>بيعرف المقاس المناسب إزاي؟</summary><p>من جدول المقاسات اللي إنت كاتبه: بيسأل على الطول والوزن ويرشّح منه. ولو مفيش جدول، بيقول إنه مش متأكد.</p></details>
+  <details data-k="fashion"><summary>لو الزبون بعت صورة قطعة؟</summary><p>بيدوّر في منتجاتك على الأقرب ليها، ولو مش متأكد إنها نفس القطعة بيقول. ده على الماسنجر والإنستجرام في كل الباقات، وعلى الواتساب من باقة «الأساسية».</p></details>
+  <details data-k="fashion"><summary>والاستبدال والاسترجاع؟</summary><p>بيرد بسياستك إنت زي ما كتبتها.</p></details>
+  <details data-k="accessories"><summary>لو الزبون بعت صورة حاجة شافها؟</summary><p>بيدوّر في منتجاتك على الأقرب ليها بسعرها، ولو مش متأكد إنها نفسها بيقول. ده على الماسنجر والإنستجرام في كل الباقات، وعلى الواتساب من باقة «الأساسية».</p></details>
+  <details data-k="accessories"><summary>لو سأل عن الخامة أو الضمان؟</summary><p>بيقول اللي إنت كاتبه بس. مش هيقول «جلد طبيعي» ولا «أصلي» لو مش مكتوبة.</p></details>
+  <details data-k="supplements"><summary>بيدّي نصايح عن الجرعات؟</summary><p>لأ. بيقول المكتوب على العبوة زي ما إنت كاتبه، وأي سؤال عن مرض أو دوا أو حمل أو سن صغير بيوجهه للدكتور. ومش بيوعد بنتيجة في الوزن أو العضل.</p></details>
+  <details data-k="supplements"><summary>ينفع أبيع أي مكمل؟</summary><p>المكملات العادية زي البروتين والكرياتين والفيتامينات أيوه. الهرمونات والمنشطات والأدوية لأ.</p></details>
+  <details><summary>بيرد على الكومنتات؟</summary><p>أيوه، على بوستاتك وإعلاناتك على فيسبوك. ولو الكومنت عن السعر، بيرد إنه بعت رسالة خاصة ويكتب السعر فيها. على الإنستجرام بيرد على الرسايل بس، مش الكومنتات.</p></details>
+  <details><summary>لو سأل سؤال مش في بياناتي؟</summary><p>مش بيألف إجابة. بيقول إنه مش متأكد ويوجّهه لطريقة التواصل اللي إنت كاتبها. والسؤال بيتسجّل في لوحتك: تجاوبه مرة، وبعدها يرد بيه لوحده.</p></details>
+  <details><summary>التجربة فيها إيه؟</summary><p>7 أيام ولحد 500 رسالة، من غير كارت. الماسنجر والإنستجرام والكومنتات الأيام كلها، والواتساب أول يومين من ساعة ما تربط رقمك. وتقدر تجهّز «متجري» فيها، وأول ما نراجعه ونوافق عليه يفتح يومين ببلاش.</p></details>
+  <details><summary>بدفع إزاي؟</summary><p>InstaPay أو أورانج كاش، والتفعيل خلال 3 ساعات.</p></details>
+</div></section>
+</main>
+
+<footer><div class="wrap">© Sellybot · <a href="/privacy.html">الخصوصية</a></div></footer>
+<div class="bar" id="bar"><a class="btn wa" data-wa href="https://wa.me/201041775955" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.3-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.4 9.8 10.1 5.2 16 5.2s10.6 4.6 10.6 10.4S21.9 26.1 16 26.1zm5.8-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.6.1-.2.1-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>كلّمنا على واتساب</a></div>
+
+<script src="/biz.js?v=2"></script>
+<script>
+(function () {
+  "use strict";
+  var t = document.documentElement.getAttribute("data-t"), AD = /[?&](fbclid=|utm_source=(fb|facebook|ig|instagram|meta))/i.test(location.search) || /(^|; )_fbc=/.test(document.cookie);
+  function all(q) { return Array.prototype.slice.call(document.querySelectorAll(q)); }
+  // the sign-up takes the kind and everything the ad put in the address (fbclid, utm_…) with it
+  var more = location.search.replace(/^\?/, "").split("&").filter(function (x) { return x && !/^(t|type|signup|back)(=|$)/.test(x); }).join("&");
+  function up() { return "/dashboard.html?signup=1&amp;type=" + t + (more ? "&amp;" + esc(more) : ""); }
+  all("[data-su]").forEach(function (a) { a.href = "/dashboard.html?signup=1&type=" + t + (more ? "&" + more : ""); });
+  function fmt(n) { return Number(n).toLocaleString("en-US"); }
+  function num(e) { return e ? +e.textContent.replace(/[^\d]/g, "") : 0; }
+  function wa(n) { all("[data-wa]").forEach(function (a) { a.href = SBBiz.waLink(n, t); }); }
+  wa("201041775955");
+  all("[data-wa]").forEach(function (a) { a.addEventListener("click", function () { SBBiz.tapped(t); }); });
+  // «🎯 من الإعلان للاشتراك» (Funnel.cs): one visit per tab session
+  try { if (!sessionStorage.getItem("sb-hit-shops")) { sessionStorage.setItem("sb-hit-shops", "1"); fetch("/api/plans.ashx?action=hit", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" }, body: JSON.stringify({ page: "shops", src: AD ? "ad" : "other" }) }).catch(function () { }); } } catch (e) { }
+  // today's numbers from the plans themselves
+  function put(k, n) { if (n > 0) all('[data-v="' + k + '"]').forEach(function (e) { e.textContent = Number(n).toLocaleString("en-US"); }); }
+  fetch("/api/plans.ashx").then(function (r) { return r.json(); }).then(function (d) {
+    var once = null, from = 0;
+    (d.plans || []).forEach(function (p) { if (p.once) { if (!once) once = p; } else if (p.finalPrice > 0 && (!from || p.finalPrice < from)) from = p.finalPrice; });
+    put("from", from); put("rent", d.shopRent); if (d.trial) { put("tdays", d.trial.days); put("tmsgs", d.trial.messages); }
+    plans(d);
+    if (once) { put("offer", once.finalPrice); put("was", once.priceEgp); put("msgs", once.messages && once.messages.small); } else if (from) all("[data-offer]").forEach(function (e) { e.hidden = true; });
+    if (/^\d{10,15}$/.test(d.wa || "")) wa(d.wa);
+  }).catch(function () { document.getElementById("pls").hidden = document.getElementById("mh").hidden = true; });
+
+  // ---------- movement ----------
+  var calm = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches, IO = "IntersectionObserver" in window;
+  function seen(q, fn, m) { if (!IO) { all(q).forEach(fn); return; } var o = new IntersectionObserver(function (l) { l.forEach(function (e) { if (e.isIntersecting) { o.unobserve(e.target); fn(e.target); } }); }, { rootMargin: m || "0px 0px -12% 0px" }); all(q).forEach(function (e) { o.observe(e); }); }
+  seen(".rv,table", function (e) { e.classList.add("in"); });
+  seen("[data-up]", function (e) {   // the offer's price counts down from the old one
+    if (calm) return; var to = num(e), a = num(document.querySelector('[data-v="was"]')), t0 = 0; if (!(a > to)) return;
+    requestAnimationFrame(function f(now) { t0 = t0 || now; var k = Math.min(1, (now - t0) / 1100), x = 1 - Math.pow(1 - k, 3); e.textContent = fmt(Math.round((a - (a - to) * x) / 10) * 10); if (k < 1) requestAnimationFrame(f); else e.textContent = fmt(to); });
+  });
+  // the chat plays by itself, over and over, and rests while it is out of sight
+  (function () {
+    var box = document.querySelector('.chat[data-k="' + t + '"] .ms'), st = document.querySelector('.chat[data-k="' + t + '"] .st'), on = true; if (!box || calm) return;
+    var ms = Array.prototype.slice.call(box.children); box.style.minHeight = box.offsetHeight + "px"; box.classList.add("play");
+    if (IO) new IntersectionObserver(function (e) { on = e[0].isIntersecting; }).observe(box);
+    function wait(n) { return new Promise(function (ok) { setTimeout(function go() { if (on && !document.hidden) ok(); else setTimeout(go, 400); }, n); }); }
+    function one(i) {
+      if (i === ms.length) return wait(3600).then(function () { box.classList.add("out"); return wait(400); }).then(function () { ms.forEach(function (m) { m.classList.remove("on"); }); box.classList.remove("out"); return one(0); });
+      var b = ms[i].classList.contains("b"), d;
+      if (!i && first) { first = false; ms[0].classList.add("on"); return one(1); }   // the customer's first message is there from the start
+      return wait(b ? 450 : i ? 1500 : 350).then(function () { if (!b) return; d = document.createElement("div"); d.className = "ty"; d.innerHTML = "<i></i><i></i><i></i>"; box.appendChild(d); st.textContent = "بيكتب…"; return wait(1100); })
+        .then(function () { if (d) { d.remove(); st.textContent = "بيرد دلوقتي"; } ms[i].classList.add("on"); return one(i + 1); });
+    }
+    var first = true; one(0);
+  })();
+  // ---------- the monthly plans, from the plans themselves ----------
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  // a plan's lines as they are, without the emoji; a restaurant has no Shopify to link
+  function lines(p) {
+    return (p.features || []).map(function (f) { return String(f || "").replace(/^🎁\s*/, "").trim(); }).filter(function (f) { return f && !(t === "restaurant" && /Shopify|EasyOrders|WooCommerce/.test(f)); });
+  }
+  function plans(d) {
+    var L = (d.plans || []).filter(function (p) { return !p.once && p.finalPrice > 0 && p.durationDays === 30; }).sort(function (a, b) { return a.finalPrice - b.finalPrice; }), hand = d.gates && d.gates.handoff;
+    var box = document.getElementById("pls"); if (!L.length) { box.hidden = document.getElementById("mh").hidden = true; return; }
+    var best = L.some(function (p) { return p.isFeatured; });
+    box.innerHTML = L.map(function (p, i) {
+      var F = lines(p); if (i && i === hand) F.splice(1, 0, "تنبيه ليك لما زبون يبقى محتاج رد منك إنت");
+      return '<div class="pl rv' + (p.isFeatured ? " f" : "") + (p.isFeatured || (!best && !i) ? " open" : "") + '" style="--d:' + (i * 0.08) + 's"><button type="button" class="ph" aria-expanded="' + !!(p.isFeatured || (!best && !i)) + '"><span><b>' + esc(p.name) + "</b>" + (p.isFeatured ? "<em>ترشيحنا</em>" : "") + '</span><span class="pr">' +
+        (p.priceEgp > p.finalPrice ? "<s>" + fmt(p.priceEgp) + "</s>" : "") + fmt(p.finalPrice) + ' <small>ج.م في الشهر</small></span><i class="ar" aria-hidden="true"></i><span class="ms2">' + (p.messages ? "لحد " + fmt(p.messages.small) + " رسالة في الشهر" : "") + "</span></button>" +
+        '<div class="pb"><div><ul class="fs">' + F.map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("") + '</ul><a class="btn' + (p.isFeatured ? "" : " gh") + '" href="' + up() + '">ابدأ بالتجربة المجانية</a></div></div></div>';
+    }).join("");
+    box.style.minHeight = 0; seen("#pls .rv", function (e) { e.classList.add("in"); });
+    box.addEventListener("click", function (e) { var h = e.target.closest(".ph"); if (!h || matchMedia("(min-width:860px)").matches) return; var c = h.parentNode, was = c.classList.contains("open"); all("#pls .pl").forEach(function (x) { x.classList.remove("open"); x.firstChild.setAttribute("aria-expanded", "false"); }); if (!was) { c.classList.add("open"); h.setAttribute("aria-expanded", "true"); } });
+  }
+  // the WhatsApp bar waits while the first screen's own buttons are in sight, so nothing sits on the trial button
+  if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { document.getElementById("bar").classList.toggle("off", e[0].isIntersecting); }).observe(document.getElementById("cta"));
+})();
+</script>
+</body>
+</html>

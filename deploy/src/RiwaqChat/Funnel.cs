@@ -65,8 +65,8 @@ IF NOT EXISTS (SELECT 1 FROM dbo.AppSettings WHERE [Key] = 'FunnelSince')
 
         // ---- POST plans.ashx?action=hit {page: start|pricing|go|form|err, src: ad|other (err: the error's code)} ----
         // go = the ads' landing page (go.html, /go): a landing visit like start and pricing; its sign-up form counts as "form" and "err"
-        static readonly string[] Pages = { "start", "pricing", "go", "services", "form", "err" };
-        static readonly string[] Landings = { "start", "pricing", "go", "services" };
+        static readonly string[] Pages = { "start", "pricing", "go", "services", "shops", "form", "err" };
+        static readonly string[] Landings = { "start", "pricing", "go", "services", "shops" };
         public static void Hit(HttpContext ctx, SqlConnection c, HttpResponse res)
         {
             var req = ctx.Request;

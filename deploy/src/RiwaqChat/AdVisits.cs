@@ -4,6 +4,10 @@
 //    or set by the admin. NULL = a shop, as always. It goes to Meta as content_category with CompleteRegistration, StartTrial and Subscribe
 //    (SellyAds.cs), puts «ارفع خدماتك وأسعارك» first and leaves the shop systems and couriers out (PlanGate.Hidden), and gives a clinic's
 //    assistant its fixed medical rules (Rules / CommentRules).
+//    Four kinds of shop have their own page (site/shops.html, the user, 2026-12-17): restaurant / fashion / accessories / supplements. They are told to Meta
+//    the same way and stay shops in everything else (StoreInfo.Biz is null for them, StoreInfo.Cat has the kind); a supplements shop's and a restaurant's
+//    assistant get their fixed safety rules.
+//
 // 2. The visit behind a tap on that page's WhatsApp button. The message says «كود SB-48213»; the page makes the code and posts it here as the
 //    visitor taps (nothing is kept about a visitor who doesn't tap), with the cookies, IP and browser Meta needs. The same code arriving on
 //    Sellybot's own WhatsApp number ties it to that number (Seen), so an account made with it later, on WhatsApp, the app or by the admin,
@@ -19,7 +23,7 @@ namespace RiwaqChat
 {
     public static class AdVisits
     {
-        const string PageUrl = "https://sellybot.online/services.html";
+        const string Site = "https://sellybot.online/";
         const int KeepDays = 90;
         static readonly Regex CodeRx = new Regex(@"(?<![A-Za-z0-9])SB\s?-\s?(\d{5})(?!\d)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -32,9 +36,12 @@ IF OBJECT_ID('dbo.AdVisits') IS NULL
 DELETE FROM dbo.AdVisits WHERE At < DATEADD(DAY, -90, SYSUTCDATETIME());", c)) cmd.ExecuteNonQuery();
         }
 
-        /// clinic / beauty / services, or null
-        public static string Kind(string v) { v = (v ?? "").Trim().ToLowerInvariant(); return v == "clinic" || v == "beauty" || v == "services" ? v : null; }
-        public static string Read(IDataRecord r) { try { return Kind(r["BizType"] as string); } catch (IndexOutOfRangeException) { return null; } }
+        static readonly string[] Services = { "clinic", "beauty", "services" }, ShopKinds = { "restaurant", "fashion", "accessories", "supplements" };
+        /// one of the seven, or null
+        public static string Kind(string v) { v = (v ?? "").Trim().ToLowerInvariant(); return Array.IndexOf(Services, v) >= 0 || Array.IndexOf(ShopKinds, v) >= 0 ? v : null; }
+        public static string ReadAny(IDataRecord r) { try { return Kind(r["BizType"] as string); } catch (IndexOutOfRangeException) { return null; } }
+        /// clinic / beauty / services only: null for every shop
+        public static string Read(IDataRecord r) { var k = ReadAny(r); return Array.IndexOf(Services, k) >= 0 ? k : null; }
         static string Of(SqlConnection c, int storeId) { using (var cmd = Db.Cmd(c, "SELECT BizType FROM dbo.Stores WHERE Id=@s", "@s", storeId)) return Kind(cmd.ExecuteScalar() as string); }
         /// Meta's content_category in an event's data: only for an account whose kind is known
         public static void Category(SqlConnection c, int storeId, Dictionary<string, object> data) { var k = Of(c, storeId); if (k != null) data["content_category"] = k; }
@@ -92,13 +99,13 @@ DELETE FROM dbo.AdVisits WHERE At < DATEADD(DAY, -90, SYSUTCDATETIME());", c)) c
         static bool Attach(SqlConnection c, int storeId, int code)
         {
             using (var cmd = Db.Cmd(c, "UPDATE dbo.AdVisits SET StoreId=@s WHERE Code=@c AND (StoreId IS NULL OR StoreId=@s)", "@s", storeId, "@c", code)) if (cmd.ExecuteNonQuery() == 0) return false;
-            using (var cmd = Db.Cmd(c, @"UPDATE s SET AdVisit=v.Code, BizType=COALESCE(s.BizType, v.Kind), DataVersion=s.DataVersion+1, AdUrl=COALESCE(s.AdUrl, @u),
+            using (var cmd = Db.Cmd(c, @"UPDATE s SET AdVisit=v.Code, BizType=COALESCE(s.BizType, v.Kind), DataVersion=s.DataVersion+1, AdUrl=COALESCE(s.AdUrl, @u + CASE WHEN v.Kind IN ('restaurant','fashion','accessories','supplements') THEN 'shops.html' ELSE 'services.html' END),
     AdIp=COALESCE(NULLIF(s.AdIp, ''), v.Ip, ''), AdUa=CASE WHEN ISNULL(s.AdIp, '')='' THEN COALESCE(v.Ua, s.AdUa) ELSE COALESCE(s.AdUa, v.Ua) END, AdFbp=COALESCE(s.AdFbp, v.Fbp), AdFbc=COALESCE(s.AdFbc, v.Fbc)
-  FROM dbo.Stores s JOIN dbo.AdVisits v ON v.Code=@c WHERE s.Id=@s", "@u", PageUrl, "@c", code, "@s", storeId)) cmd.ExecuteNonQuery();
+  FROM dbo.Stores s JOIN dbo.AdVisits v ON v.Code=@c WHERE s.Id=@s", "@u", Site, "@c", code, "@s", storeId)) cmd.ExecuteNonQuery();
             return true;
         }
 
-        // ---------- the admin, on the store's page: {storeId, kind: ""|clinic|beauty|services} or {storeId, code: "SB-48213"} ----------
+        // ---------- the admin, on the store's page: {storeId, kind: ""|one of the seven} or {storeId, code: "SB-48213"} ----------
         public static void Json(SqlConnection c, int storeId, Dictionary<string, object> store)
         {
             using (var cmd = Db.Cmd(c, "SELECT BizType, AdVisit FROM dbo.Stores WHERE Id=@s", "@s", storeId))
@@ -128,7 +135,16 @@ DELETE FROM dbo.AdVisits WHERE At < DATEADD(DAY, -90, SYSUTCDATETIME());", c)) c
         static bool Clinic(StoreInfo s) { return s != null && (s.Biz == "clinic" || ShopBooking.IsClinicStore(s.Id)); }
         public static string Rules(StoreInfo s)
         {
-            if (s == null || s.Biz == null && !Clinic(s)) return "";
+            if (s == null) return "";
+            if (s.Cat == "supplements") return "\n\nقواعد ثابتة لأن المتجر ده بيبيع مكملات غذائية (أهم من أي تعليمات تانية):\n" +
+                "- قول المكتوب في بيانات المنتج بس: المكونات والحصة والسعرات وطريقة الاستخدام. ماتقترحش جرعة من عندك ولا تزوّدها، وماتقترحش تركيبة لحد بعينه.\n" +
+                "- أي سؤال عن مرض أو ضغط أو سكر أو قلب أو كلى أو كبد أو حساسية، أو دوا بياخده، أو حمل أو رضاعة، أو سن تحت 18: قول إن ده سؤال للدكتور وإنك مش هتقدر تنصحه فيه، وماتشجّعوش يشتري قبل ما يسأله.\n" +
+                "- ماتوعدش بنتيجة (وزن، عضل، تخسيس، مدة)، وماتقولش إن المنتج بيعالج حاجة، وماتعلّقش على شكل جسم حد.\n" +
+                "- ماتقولش «أصلي» ولا «مرخّص» ولا «معتمد» إلا لو مكتوبة في بيانات المتجر.\n" +
+                "- لو حد سأل على هرمونات أو منشطات أو ستيرويد، قول إنها مش عندنا وماتتكلمش عن استخدامها.\n" +
+                "- لو حد قال إنه تعب بعد ما خد منتج (ألم في الصدر، صعوبة تنفس، تورّم، إغماء)، قوله قبل أي كلام تاني يوقفه ويتصل بالإسعاف 123 أو يروح أقرب طوارئ.";
+            if (s.Cat == "restaurant") return "\n\nقاعدة ثابتة لأن ده نشاط أكل (أهم من أي تعليمات تانية): لو الزبون قال إن عنده حساسية أو مرض من أكل معين، قول المكونات المكتوبة بس، وقوله يتأكد من المطعم نفسه قبل ما يطلب. ماتقولش إن صنف «آمن» أو «خالي من» حاجة إلا لو مكتوبة.";
+            if (s.Biz == null && !Clinic(s)) return "";
             if (!Clinic(s)) return "\n\nالنشاط ده " + (s.Biz == "beauty" ? "سنتر تجميل" : "بيقدّم خدمات") + ": اتكلم عن خدمات وأسعار ومواعيد، وماتقولش «متجر» ولا «أوردر» ولا «شحن» إلا لو مكتوبين في بياناته. ماتأكدش ميعاد ولا حجز من نفسك من غير أداة أكّدته: قول الأسعار والمواعيد المكتوبة، ووجّهه يأكد بطريقة التواصل المكتوبة.";
             return "\n\nقواعد ثابتة لأن ده نشاط طبي (أهم من أي تعليمات تانية):\n" +
                 "- قول «العيادة» و«حضرتك»، وماتقولش «متجر» ولا «أوردر» ولا «زبون».\n" +

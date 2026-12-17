@@ -466,7 +466,7 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
           InfoRow('نوع النشاط',
               child: DropdownButton<String>(
                 key: const ValueKey('store-biz'),
-                value: const {'clinic', 'beauty', 'services'}.contains(s.s('biz')) ? s.s('biz') : '',
+                value: const {'clinic', 'beauty', 'services', 'restaurant', 'fashion', 'accessories', 'supplements'}.contains(s.s('biz')) ? s.s('biz') : '',
                 underline: const SizedBox.shrink(),
                 isDense: true,
                 items: const [
@@ -474,6 +474,10 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
                   DropdownMenuItem(value: 'clinic', child: Text('عيادة')),
                   DropdownMenuItem(value: 'beauty', child: Text('سنتر تجميل')),
                   DropdownMenuItem(value: 'services', child: Text('خدمات')),
+                  DropdownMenuItem(value: 'restaurant', child: Text('مطعم')),
+                  DropdownMenuItem(value: 'fashion', child: Text('ملابس')),
+                  DropdownMenuItem(value: 'accessories', child: Text('إكسسوارات')),
+                  DropdownMenuItem(value: 'supplements', child: Text('مكملات')),
                 ],
                 onChanged: (v) => _run(() => Api.I.sa('ad-visit', body: {'storeId': s.i('id'), 'kind': v ?? ''}), 'اتحفظ نوع النشاط'),
               )),

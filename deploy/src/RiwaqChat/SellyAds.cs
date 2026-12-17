@@ -326,7 +326,7 @@ END";
                 if (k == 1) return new Dictionary<string, object> { { "wait", true } };
             }
             var go = new Dictionary<string, object> { { "eid", "sb-trial-" + s.Id }, { "xid", s.Id.ToString() }, { "em", s.OwnerEmail ?? "" } };
-            if (s.Biz != null) go["cat"] = s.Biz;
+            if (s.Cat != null) go["cat"] = s.Cat;
             return go;
         }
         public static void PageTrialSent(SqlConnection c, int storeId)
@@ -405,7 +405,7 @@ END";
             if (string.IsNullOrEmpty(ua0) && !string.IsNullOrEmpty(ua))
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdUa=@u WHERE Id=@s AND AdUa IS NULL", "@u", ua.Length > 500 ? ua.Substring(0, 500) : ua, "@s", s.Id)) cmd.ExecuteNonQuery();
             if (pay == 0) { if (pending) page["subWait"] = true; return; }
-            var sub = SubData(paid, plan); if (s.Biz != null) sub["content_category"] = s.Biz; sub["eid"] = SubId(s.Id, pay);
+            var sub = SubData(paid, plan); if (s.Cat != null) sub["content_category"] = s.Cat; sub["eid"] = SubId(s.Id, pay);
             page["sub"] = sub; page["xid"] = s.Id.ToString(); page["em"] = s.OwnerEmail ?? "";
         }
         // the page sent the copy with this event id
