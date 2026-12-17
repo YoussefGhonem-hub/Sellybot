@@ -11495,8 +11495,8 @@
   }
   // the shape and color the customers see now: one the plan doesn't have shows as the default (PlanGate.Apply), and comes back on upgrade
   function lookSaved() {
-    var st = me.bubbleStyle || "bear", col = me.brandColor || "#e8774a";
-    if (!hasF("styles")) { if (FREE_STYLES.indexOf(st) < 0) st = "bear"; if (SWATCHES.indexOf(col.toLowerCase()) < 0) col = "#e8774a"; }
+    var st = me.bubbleStyle || "classic", col = me.brandColor || "#e8774a";
+    if (!hasF("styles")) { if (FREE_STYLES.indexOf(st) < 0) st = "classic"; if (SWATCHES.indexOf(col.toLowerCase()) < 0) col = "#e8774a"; }
     return { style: st, color: col };
   }
   // ---------------- «فكّر معانا» (api/council.ashx): the owner's idea goes to the Claude Council skill, the debate streams in
@@ -12425,7 +12425,7 @@
     mail: "رسالة جديدة 📩", phone: "شات على الموبايل", penguin: "بيتمايل يمين وشمال", fox: "شقي وبيهز ديله", panda: "هادي وكيوت", frog: "بينطّ 🐸", monkey: "بيسمع مزيكا وبيسلّم 🎧",
     shirt: "ملابس وموضة", box: "شحن وتوصيل", diamond: "إكسسوارات ومجوهرات", cake: "حلويات ومخبوزات" };
   var SWATCHES = ["#e8774a", "#e8a33d", "#d64545", "#e84a8a", "#9b5de5", "#5b5bd6", "#1a73e8", "#0ea5a4", "#2f8f5b", "#6b8e23", "#1f3a5f", "#222222"];
-  var look = { style: "bear", color: "#e8774a", title: "", logoFit: "contain" }, lookInit = false, pvView = "bubble";
+  var look = { style: "classic", color: "#e8774a", title: "", logoFit: "contain" }, lookInit = false, pvView = "bubble";
   function initLook() {
     var sv = lookSaved(); look.style = sv.style; look.color = sv.color; look.title = me.chatTitle || ""; look.logoFit = me.logoFit || "contain";
     var def = me.name || me.botName || "";
@@ -12497,11 +12497,11 @@
     finally { b.disabled = false; b.textContent = old; updateLook(); }
   };
   $("logoDel").onclick = async function () {
-    if (!(await sbConfirm("لو الفقاعة عاملة باللوجو، هترجع للدبدوب لحد ما تختار شكل تاني.", { title: "تشيل اللوجو؟", ok: "شيله", no: "سيبه", danger: true }))) return;
+    if (!(await sbConfirm("لو الفقاعة عاملة باللوجو، هترجع لشكل «كلاسيك» لحد ما تختار شكل تاني.", { title: "تشيل اللوجو؟", ok: "شيله", no: "سيبه", danger: true }))) return;
     setMsg("logoMsg", "");
     try {
       me = await api("api/logo.ashx", { method: "POST", json: { remove: true } });
-      if (look.style === "logo") look.style = me.bubbleStyle === "logo" ? "bear" : me.bubbleStyle;
+      if (look.style === "logo") look.style = me.bubbleStyle === "logo" ? "classic" : me.bubbleStyle;
       render(); updateLook(); toast("اتشال اللوجو");
     } catch (err) { setMsg("logoMsg", err.message); }
   };

@@ -261,7 +261,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                 Welcome = r["Welcome"] as string,
                 Instructions = r["Instructions"] as string,
                 AllowedOrigins = r["AllowedOrigins"] as string,
-                BubbleStyle = r["BubbleStyle"] as string ?? "bear",
+                BubbleStyle = r["BubbleStyle"] as string ?? "classic",
                 BrandColor = r["BrandColor"] as string ?? "#e8774a",
                 ChatTitle = r["ChatTitle"] as string,
                 ShopifyDomain = r["ShopifyDomain"] as string,
@@ -468,7 +468,9 @@ BEGIN
     OutputTokens BIGINT NOT NULL DEFAULT 0,
     PRIMARY KEY(StoreId, Month));
 END
-IF COL_LENGTH('dbo.Stores', 'BubbleStyle') IS NULL ALTER TABLE dbo.Stores ADD BubbleStyle NVARCHAR(20) NOT NULL CONSTRAINT DF_Stores_BubbleStyle DEFAULT 'bear';
+IF COL_LENGTH('dbo.Stores', 'BubbleStyle') IS NULL ALTER TABLE dbo.Stores ADD BubbleStyle NVARCHAR(20) NOT NULL CONSTRAINT DF_Stores_BubbleStyle DEFAULT 'classic';
+IF EXISTS (SELECT 1 FROM sys.default_constraints WHERE name='DF_Stores_BubbleStyle' AND definition LIKE '%bear%')   -- new stores start with «كلاسيك», not the bear (the user, 2026-12-17)
+BEGIN ALTER TABLE dbo.Stores DROP CONSTRAINT DF_Stores_BubbleStyle; ALTER TABLE dbo.Stores ADD CONSTRAINT DF_Stores_BubbleStyle DEFAULT 'classic' FOR BubbleStyle; END
 IF COL_LENGTH('dbo.Stores', 'BrandColor') IS NULL ALTER TABLE dbo.Stores ADD BrandColor NVARCHAR(9) NOT NULL CONSTRAINT DF_Stores_BrandColor DEFAULT '#e8774a';
 IF COL_LENGTH('dbo.Stores', 'ChatTitle') IS NULL ALTER TABLE dbo.Stores ADD ChatTitle NVARCHAR(80) NULL;
 IF COL_LENGTH('dbo.Stores', 'Suggestions') IS NULL ALTER TABLE dbo.Stores ADD Suggestions NVARCHAR(400) NULL;

@@ -52,7 +52,7 @@ namespace RiwaqChat
                     if (b.TryGetValue("remove", out rm) && rm is bool && (bool)rm)
                     {
                         using (var cmd = Db.Cmd(c, @"DELETE FROM dbo.StoreLogos WHERE StoreId=@s;
-                            UPDATE dbo.Stores SET LogoVer=0, BubbleStyle=CASE WHEN BubbleStyle='logo' THEN 'bear' ELSE BubbleStyle END WHERE Id=@s", "@s", s.Id))
+                            UPDATE dbo.Stores SET LogoVer=0, BubbleStyle=CASE WHEN BubbleStyle='logo' THEN 'classic' ELSE BubbleStyle END WHERE Id=@s", "@s", s.Id))
                             cmd.ExecuteNonQuery();
                         Forget(s.Slug);
                         Web.Json(res, 200, Me.Describe(c, Db.StoreById(c, s.Id)));

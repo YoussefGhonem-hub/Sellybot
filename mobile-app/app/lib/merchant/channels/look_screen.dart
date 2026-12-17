@@ -65,9 +65,9 @@ class _MChatLookScreenState extends State<MChatLookScreen> {
 
   /// what customers see now (the web's lookSaved): a shape / colour the plan doesn't have shows as the default
   (String, String) get saved {
-    var st = me.s('bubbleStyle', 'bear'), col = me.s('brandColor', '#e8774a').toLowerCase();
+    var st = me.s('bubbleStyle', 'classic'), col = me.s('brandColor', '#e8774a').toLowerCase();
     if (!styles) {
-      if (!_free.contains(st)) st = 'bear';
+      if (!_free.contains(st)) st = 'classic';
       if (!_swatches.contains(col)) col = '#e8774a';
     }
     return (st, col);
@@ -197,7 +197,7 @@ class _MChatLookScreenState extends State<MChatLookScreen> {
   }
 
   Future<void> _delLogo() async {
-    if (!await confirm(context, title: 'تشيل اللوجو؟', body: 'لو الفقاعة عاملة باللوجو، هترجع للدبدوب لحد ما تختار شكل تاني.', ok: 'شيله', cancel: 'سيبه', danger: true)) return;
+    if (!await confirm(context, title: 'تشيل اللوجو؟', body: 'لو الفقاعة عاملة باللوجو، هترجع لشكل «كلاسيك» لحد ما تختار شكل تاني.', ok: 'شيله', cancel: 'سيبه', danger: true)) return;
     setState(() => logoMsg = '');
     try {
       final r = asJson(await Api.I.post('logo.ashx', {'remove': true}));
@@ -207,7 +207,7 @@ class _MChatLookScreenState extends State<MChatLookScreen> {
         await Me.I.reload();
       }
       if (!mounted) return;
-      if (style == 'logo') _pick(st: me.s('bubbleStyle') == 'logo' ? 'bear' : me.s('bubbleStyle', 'bear'));
+      if (style == 'logo') _pick(st: me.s('bubbleStyle') == 'logo' ? 'classic' : me.s('bubbleStyle', 'classic'));
       _reloadPreview();
       toast(context, 'اتشال اللوجو');
     } catch (e) {

@@ -33,7 +33,7 @@
     return v;
   })();
 
-  var cfg = { name: "", botName: "", welcome: null, style: STORE === "sellybot" ? "sellybot" : "bear", color: "#e8774a" };
+  var cfg = { name: "", botName: "", welcome: null, style: STORE === "sellybot" ? "sellybot" : "classic", color: "#e8774a" };
   var history = [], busy = false, opened = false, storeMissing = false;
 
   // ---------------------------------------------------------------- colors
@@ -528,7 +528,7 @@
       name: "قرد مبرمج", art: function () { return svg("0 0 120 120", '<g class="headG">' + monkeyHeadParts() + "</g>", "face"); }, launcher: monkeyFull, tall: true
     }
   };
-  function styleOf(k) { return STYLES[k] ? k : "bear"; }
+  function styleOf(k) { return STYLES[k] ? k : "classic"; }
 
   // ---------------------------------------------------------------- styles (CSS)
   var CSS = `
@@ -1260,7 +1260,7 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
       var r = await fetch(API, { cache: "no-store" });
       if (r.ok) {
         var c = await r.json();
-        cfg.name = c.name || ""; cfg.botName = c.botName || ""; cfg.welcome = c.welcome; cfg.style = c.bubbleStyle || "bear"; cfg.color = c.brandColor || "#e8774a"; cfg.title = c.chatTitle || ""; cfg.suggestions = c.suggestions || [];
+        cfg.name = c.name || ""; cfg.botName = c.botName || ""; cfg.welcome = c.welcome; cfg.style = c.bubbleStyle || "classic"; cfg.color = c.brandColor || "#e8774a"; cfg.title = c.chatTitle || ""; cfg.suggestions = c.suggestions || [];
         cfg.logo = c.logo || null; cfg.logoFit = c.logoFit === "cover" ? "cover" : "contain";
         if (PREVIEW) { if (qs.get("style")) cfg.style = qs.get("style"); if (qs.get("color")) cfg.color = qs.get("color"); }
         applyLook(); renderChips(); setStatus("ok", "متصل وجاهز يساعدك");
