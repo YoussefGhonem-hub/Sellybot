@@ -164,7 +164,7 @@ const R = W.R = keep => {
   const vdb = v === "p" && P(S.arg) && P(S.arg).vd && !/class="vdk/.test(body) ? `<div class="wrapk">${W.vidBox(P(S.arg))}</div>` : "";
   const rv0 = v === "p" && P(S.arg) && !(CATL && CATL.clinic) && !/class="rvk/.test(body) ? W.revBox(P(S.arg)) : "", rvb = rv0 ? `<div class="wrapk">${rv0}</div>` : "";
   sc.innerHTML = (B.preview ? (B.demo ? demoBar() : pvBar()) : "") + annBar() + (t.hd ? t.hd() : "") + `<main class="v-${v}" id="main">${body}${vdb}${rvb}</main>` + (t.ft0 ? t.ft0(v) : foot()) + (t.cmpBar && S.cmp.length && v !== "compare" && v !== "co" ? t.cmpBar() : "");
-  sc.scrollTop = keep ? y : 0; $("st").dataset.top = sc.scrollTop > 60 ? "0" : "1"; badges(); dMount(); tick(); if (act && keep) { const e = $(act); if (e && e !== D.activeElement) e.focus({ preventScroll: true }); } if (t.after) t.after(v); bubble(); if (v === "co" && !GEO) W.geo().then(() => { if (S.view === "co") R(true); }).catch(() => { });
+  sc.scrollTop = keep ? y : 0; $("st").dataset.top = sc.scrollTop > 60 ? "0" : "1"; badges(); dMount(); tick(); if (act && keep) { const e = $(act); if (e && e !== D.activeElement) e.focus({ preventScroll: true }); } if (t.after) t.after(v); footLogo(); bubble(); if (v === "co" && !GEO) W.geo().then(() => { if (S.view === "co") R(true); }).catch(() => { });
 };
 const U = W.U = (id, html) => { const e = $(id); if (e) e.innerHTML = html; };
 /* ---- sheets, toasts ---- */
@@ -223,6 +223,8 @@ W.hb = {
   back: () => `<button class="ic" data-a="back" aria-label="${_("رجوع", "Back")}">${ico("back", "fl")}</button>`
 };
 /* the store's name or logo, as a link to the home page */
+// a footer that stays dark in the light mode gets the logo made for a dark ground (logoDark), whatever the template (2026-12-17)
+const footLogo = () => { if (!LK.logoDark || LK.logoDark === LK.logo || theme() === "dark") return; document.querySelectorAll("#st footer img.logo").forEach(m => { let e = m, c = null; while (e && e.id !== "st" && !c) { e = e.parentElement; const x = e && (getComputedStyle(e).backgroundColor.match(/[\d.]+/g) || []).map(Number); if (x && x.length > 2 && (x.length < 4 || x[3] > .6) && /^rgb/.test(getComputedStyle(e).backgroundColor)) c = x; } if (c && (c[0] * .299 + c[1] * .587 + c[2] * .114) < 100) m.src = SH.img + small(LK.logoDark); }); };
 W.brand = cls => { const l = theme() === "dark" && LK.logoDark ? LK.logoDark : LK.logo; return `<a class="${cls || "wm"}" href="${url("home")}" data-a="go:home">${l ? `<img class="logo" src="${SH.img}${small(l)}" alt="${E(SH.name)}" style="height:${LK.logoH || 40}px;width:auto;object-fit:contain">` : E(SH.name)}</a>`; };
 W.step = (i, l, st) => `<span class="stp"><button data-a="q:${i}:-${st || 1}" aria-label="${_("قلّل", "Less")}">${ico("minus")}</button><b>${l.q}</b><button data-a="q:${i}:${st || 1}" aria-label="${_("زوّد", "More")}">${ico("plus")}</button></span>`;
 const opts = W.opts = l => [...(l.o || []).map(x => _(x)), l.x].filter(Boolean).map(esc).join(_("، ", ", "));
