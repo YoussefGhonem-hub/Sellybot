@@ -258,9 +258,9 @@ const MODE = { time: "مواعيد بالساعة", turn: "بالدور", ask: "
 function drawDocs() {
   if (SB.view() !== "doctors" || !DOCS) return;
   const l = DOCS.docs, n = Math.max(1, Math.ceil(l.length / 10)); docPg = Math.min(n - 1, Math.max(0, docPg));
-  SB.body().innerHTML = `<section class="card"><div class="row"><div><h3>الدكاترة والمواعيد</h3><p class="sub">كل دكتور بسعر كشفه وأيامه. التخصصات بتترتّب من «التخصصات».</p></div><span class="space"></span><button type="button" class="btn sm" data-do="dcNew">${ico("plus")} ضيف دكتور</button></div>
+  SB.body().innerHTML = `<section class="card"><div class="row"><div><h3>الدكاترة والخدمات</h3><p class="sub">كل دكتور أو خدمة (حجامة، تحاليل، تمريض) بسعره وأيامه. التخصصات بتترتّب من «التخصصات».</p></div><span class="space"></span><button type="button" class="btn sm" data-do="dcNew">${ico("plus")} ضيف دكتور أو خدمة</button></div>
     ${l.length ? l.slice(docPg * 10, docPg * 10 + 10).map(d => `<div class="ck-doc">${d.pic ? `<img src="${esc(d.pic)}" alt="">` : `<span class="ck-av" aria-hidden="true">🩺</span>`}<div class="grow">
-        <div class="ck-h"><b data-raw>${esc(d.name)}</b>${d.hidden ? '<span class="sm-pill">مخفي</span>' : ""}${d.sched.mode === "ask" ? '<span class="sm-pill y">طلبات بس</span>' : ""}</div>
+        <div class="ck-h"><b data-raw>${esc(d.name)}</b>${d.svc ? '<span class="sm-pill">خدمة</span>' : ""}${d.hidden ? '<span class="sm-pill">مخفي</span>' : ""}${d.sched.mode === "ask" ? '<span class="sm-pill y">طلبات بس</span>' : ""}</div>
         <p data-raw>${esc([d.title, d.specName].filter(Boolean).join(" · "))}</p>
         <p data-raw>${d.visits.map(v => esc(v.n) + " " + (DOCS.prices ? mny(v.price) : "")).join(" · ")}</p>
         <p>${d.sched.mode === "ask" ? "مفيش مواعيد: المريض بيبعت طلب حجز باليوم اللي يناسبه." : esc(d.hours)}</p>
@@ -279,7 +279,7 @@ function docPane(id) {
   const f = {
     name: d ? d.name : "", title: d ? d.title : "", spec: d ? d.spec : (DOCS.specs[0] ? DOCS.specs[0].id : -1), specName: "", descr: d ? d.descr : "", nameEn: d ? d.nameEn : "", titleEn: d ? d.titleEn : "", descrEn: d ? d.descrEn : "",
     images: d ? d.images.slice() : [], pic: d ? d.pic : "", visits: d ? d.visits.map(v => ({ n: v.n, en: v.en, price: v.price })) : [{ n: "كشف", en: "", price: "" }],
-    mode: sc.mode === "ask" && !d ? "time" : sc.mode, days: JSON.parse(JSON.stringify(sc.days || {})), slot: sc.slot, cap: sc.cap, max: sc.max || "", off: (sc.off || []).slice(), phone: sc.phone || "", hidden: d ? d.hidden : false };
+    mode: sc.mode === "ask" && !d ? "time" : sc.mode, days: JSON.parse(JSON.stringify(sc.days || {})), slot: sc.slot, cap: sc.cap, max: sc.max || "", off: (sc.off || []).slice(), phone: sc.phone || "", hidden: d ? d.hidden : false, svc: d ? !!d.svc : false };
   if (!d && !f.spec) f.spec = -1;
   if (d && !d.spec) f.spec = 0;
   const gone = []; let dirty = false;
@@ -287,13 +287,13 @@ function docPane(id) {
   const area = (k, label, x) => `<div class="sm-f"><label>${label}</label><textarea rows="3" maxlength="4000" data-in="df:${k}" ${x || ""}>${esc(f[k])}</textarea></div>`;
   const daysHtml = () => ORDER.map(k => { const per = f.days[k]; return `<div class="ck-day">${SB.tog("", !!per, WD[k], "", `data-ch="dfDay:${k}"`)}${per ? per.map((r, i) => `<div class="ck-per"><span>من</span><input type="time" value="${esc(r[0])}" data-ch="dfT:${k}:${i}:0" aria-label="${WD[k]} من"><span>لـ</span><input type="time" value="${esc(r[1])}" data-ch="dfT:${k}:${i}:1" aria-label="${WD[k]} لحد">${per.length > 1 ? `<button type="button" class="sm-ic sm" data-do="dfDel:${k}:${i}" aria-label="شيل الفترة">${ico("x")}</button>` : ""}</div>`).join("") + (per.length < 3 ? `<button type="button" class="btn ghost sm" data-do="dfAdd:${k}">+ فترة تانية</button>` : "") : ""}</div>`; }).join("");
   const html = () => `<div class="sm-form">
-      <section class="card"><h3>الدكتور</h3><div class="ck-pic">${f.pic ? `<img src="${esc(f.pic)}" alt="">` : `<span class="ck-av" aria-hidden="true">🩺</span>`}<div class="row"><button type="button" class="btn ghost sm" data-do="dfPic">${ico("img")} ${f.pic ? "غيّر الصورة" : "ارفع صورة"}</button>${f.pic ? `<button type="button" class="btn ghost sm" data-do="dfNoPic">شيلها</button>` : ""}</div></div>
-        <div class="sm-2">${field("name", "اسم الدكتور <em>مطلوب</em>", 'maxlength="150" placeholder="د. أحمد فؤاد"')}${field("title", "اللقب", 'maxlength="80" placeholder="استشاري طب الأسنان"')}</div>
+      <section class="card"><h3>${f.svc ? "الخدمة" : "الدكتور"}</h3>${SB.tog("", f.svc, "دي خدمة مش دكتور", "زي الحجامة أو التحاليل أو التمريض: الصفحة بتعرض اسمها والخدمات اللي جواها، ومابتقولش عليها «دكتور»", 'data-ch="dfSvc"')}<div class="ck-pic">${f.pic ? `<img src="${esc(f.pic)}" alt="">` : `<span class="ck-av" aria-hidden="true">🩺</span>`}<div class="row"><button type="button" class="btn ghost sm" data-do="dfPic">${ico("img")} ${f.pic ? "غيّر الصورة" : "ارفع صورة"}</button>${f.pic ? `<button type="button" class="btn ghost sm" data-do="dfNoPic">شيلها</button>` : ""}</div></div>
+        <div class="sm-2">${f.svc ? field("name", "اسم الخدمة <em>مطلوب</em>", 'maxlength="150" placeholder="جلسات الحجامة"') + field("title", "سطر تحت الاسم", 'maxlength="80" placeholder="بأدوات معقمة لمرة واحدة"') : field("name", "اسم الدكتور <em>مطلوب</em>", 'maxlength="150" placeholder="د. أحمد فؤاد"') + field("title", "اللقب", 'maxlength="80" placeholder="استشاري طب الأسنان"')}</div>
         <div class="sm-2"><div class="sm-f"><label>التخصص</label><select data-ch="dfSpec">${DOCS.specs.map(s => `<option value="${s.id}"${s.id === f.spec ? " selected" : ""} data-raw>${esc(s.name)}</option>`).join("")}<option value="-1"${f.spec === -1 ? " selected" : ""}>+ تخصص جديد</option><option value="0"${f.spec === 0 ? " selected" : ""}>من غير تخصص</option></select></div>${f.spec === -1 ? field("specName", "اسم التخصص", 'maxlength="80" placeholder="أسنان"') : ""}</div>
-        ${area("descr", "نبذة عن الدكتور (اختياري)", 'placeholder="خبرته والشهادات"')}
+        ${f.svc ? area("descr", "تفاصيل الخدمة (اختياري)", 'placeholder="بتفيد في إيه، والتجهيز قبلها"') : area("descr", "نبذة عن الدكتور (اختياري)", 'placeholder="خبرته والشهادات"')}
         ${en ? `<div class="sm-2">${field("nameEn", "الاسم بالإنجليزي", 'dir="ltr" maxlength="150"')}${field("titleEn", "اللقب بالإنجليزي", 'dir="ltr" maxlength="80"')}</div>${area("descrEn", "النبذة بالإنجليزي", 'dir="ltr"')}` : ""}</section>
-      <section class="card"><h3>الكشف وسعره</h3>${f.visits.map((v, i) => `<div class="ck-vis"><input type="text" maxlength="40" value="${esc(v.n)}" data-in="dfV:${i}:n" placeholder="كشف" aria-label="نوع الزيارة">${en ? `<input type="text" dir="ltr" maxlength="40" value="${esc(v.en || "")}" data-in="dfV:${i}:en" placeholder="Visit" aria-label="بالإنجليزي">` : ""}<input type="text" class="pr" inputmode="decimal" value="${esc(v.price)}" data-in="dfV:${i}:price" placeholder="السعر ج" aria-label="السعر">${f.visits.length > 1 ? `<button type="button" class="sm-ic sm" data-do="dfVx:${i}" aria-label="شيله">${ico("x")}</button>` : ""}</div>`).join("")}
-        ${f.visits.length < 10 ? `<button type="button" class="btn ghost sm" data-do="dfVa">+ نوع زيارة (استشارة، إعادة...)</button>` : ""}</section>
+      <section class="card"><h3>${f.svc ? "الخدمات وأسعارها" : "الكشف وسعره"}</h3>${f.visits.map((v, i) => `<div class="ck-vis"><input type="text" maxlength="40" value="${esc(v.n)}" data-in="dfV:${i}:n" placeholder="كشف" aria-label="نوع الزيارة">${en ? `<input type="text" dir="ltr" maxlength="40" value="${esc(v.en || "")}" data-in="dfV:${i}:en" placeholder="Visit" aria-label="بالإنجليزي">` : ""}<input type="text" class="pr" inputmode="decimal" value="${esc(v.price)}" data-in="dfV:${i}:price" placeholder="السعر ج" aria-label="السعر">${f.visits.length > 1 ? `<button type="button" class="sm-ic sm" data-do="dfVx:${i}" aria-label="شيله">${ico("x")}</button>` : ""}</div>`).join("")}
+        ${f.visits.length < 10 ? `<button type="button" class="btn ghost sm" data-do="dfVa">${f.svc ? "+ خدمة تانية" : "+ نوع زيارة (استشارة، إعادة...)"}</button>` : ""}</section>
       <section class="card"><h3>المواعيد</h3>${SB.seg("dfMode", [["time", MODE.time], ["turn", MODE.turn], ["ask", MODE.ask]], f.mode)}
         <p class="sm-hint">${f.mode === "time" ? "المريض بيختار يوم وساعة، وكل ميعاد بيتقفل لما يتملي." : f.mode === "turn" ? "المريض بيختار اليوم وياخد رقم دور، وبيعرف مواعيد الدكتور." : "مفيش مواعيد: المريض بيبعت طلب باليوم اللي يناسبه، وبيوصلك على الواتساب عشان تتواصل معاه."}</p>
         ${f.mode === "ask" ? "" : `${daysHtml()}<button type="button" class="btn ghost sm" data-do="dfCopy">انسخ مواعيد أول يوم لكل الأيام المختارة</button>
@@ -302,8 +302,8 @@ function docPane(id) {
       <section class="card"><h3>التنبيهات والظهور</h3>${field("phone", "رقم واتساب الدكتور (اختياري)", 'inputmode="tel" dir="ltr" maxlength="20" placeholder="01xxxxxxxxx"', "كل حجز عنده بيوصله على الرقم ده، غير رقم العيادة.")}
         ${SB.tog("", f.hidden, "مخفي من الصفحة", "مابيظهرش للمرضى، وحجوزاته القديمة بتفضل", 'data-ch="dfHide"')}
         ${f.off.length ? `<div class="sm-f"><label>أيام مش شغال فيها</label><div class="ck-off">${f.off.map((k, i) => `<span>${esc(dayName(k))}<button type="button" class="sm-ic sm" data-do="dfOffX:${i}" aria-label="افتح اليوم">${ico("x")}</button></span>`).join("")}</div></div>` : ""}</section></div>`;
-  const p = pane({ title: d ? "عدّل الدكتور" : "دكتور جديد", cls: "wide", dirty: () => dirty, html,
-    foot: () => `<button type="button" class="btn" data-do="dfSave">${d ? "احفظ" : "ضيف الدكتور"}</button>${d ? `<span class="space"></span><button type="button" class="btn danger sm" data-do="dfDelDoc">امسحه</button>` : ""}` });
+  const p = pane({ title: d ? (f.svc ? "عدّل الخدمة" : "عدّل الدكتور") : "دكتور أو خدمة جديدة", cls: "wide", dirty: () => dirty, html,
+    foot: () => `<button type="button" class="btn" data-do="dfSave">${d ? "احفظ" : "ضيف"}</button>${d ? `<span class="space"></span><button type="button" class="btn danger sm" data-do="dfDelDoc">امسحه</button>` : ""}` });
   const touch = () => { dirty = true; };
   const redraw = () => { dirty = true; p.draw(); };
   // the selects the server's numbers come from (SB.sel writes data-k)
@@ -313,6 +313,7 @@ function docPane(id) {
     dfSpec: v => { f.spec = +v; redraw(); },
     dfDay: (on, k) => { if (on) { const first = ORDER.map(x => f.days[x]).find(Boolean); f.days[k] = first ? JSON.parse(JSON.stringify(first)) : [["17:00", "21:00"]]; } else delete f.days[k]; redraw(); },
     dfT: (v, k, i, j) => { f.days[k][+i][+j] = v; touch(); },
+    dfSvc: v => { f.svc = v; if (v && !d && f.visits.length === 1 && f.visits[0].n === "كشف") f.visits[0].n = ""; redraw(); },
     dfHide: v => { f.hidden = v; touch(); }
   };
   p.acts = {
@@ -320,21 +321,21 @@ function docPane(id) {
     dfAdd: k => { const last = f.days[k][f.days[k].length - 1]; f.days[k].push([last[1] || "17:00", "23:00"]); redraw(); },
     dfDel: (k, i) => { f.days[k].splice(+i, 1); redraw(); },
     dfCopy: () => { const first = ORDER.map(x => f.days[x]).find(Boolean); if (!first) return say("اختار يوم الأول.", true); ORDER.forEach(k => { if (f.days[k]) f.days[k] = JSON.parse(JSON.stringify(first)); }); redraw(); say("اتنسخت ✅"); },
-    dfVa: () => { f.visits.push({ n: f.visits.some(v => v.n === "استشارة") ? "" : "استشارة", en: "", price: "" }); redraw(); },
+    dfVa: () => { f.visits.push({ n: f.svc || f.visits.some(v => v.n === "استشارة") ? "" : "استشارة", en: "", price: "" }); redraw(); },
     dfVx: i => { f.visits.splice(+i, 1); redraw(); },
     dfOffX: i => { f.off.splice(+i, 1); redraw(); },
     dfPic: async b => { const [file] = await SB.pick(false); if (file) run(b, async () => { const im = await SB.upload(file, 0, f.name); gone.push(...f.images); f.images = [im.path]; f.pic = SB.src(im.path); redraw(); }); },
     dfNoPic: () => { gone.push(...f.images); f.images = []; f.pic = ""; redraw(); },
     dfSave: b => run(b, async () => {
-      if (f.name.trim().length < 2) throw new Error("اكتب اسم الدكتور.");
+      if (f.name.trim().length < 2) throw new Error(f.svc ? "اكتب اسم الخدمة." : "اكتب اسم الدكتور.");
       const visits = f.visits.map(v => ({ n: v.n.trim(), en: (v.en || "").trim(), price: SB.num(v.price) })).filter(v => v.n);
-      if (!visits.length || visits.some(v => v.price < 1)) throw new Error("اكتب سعر الكشف.");
+      if (!visits.length || visits.some(v => v.price < 1)) throw new Error(f.svc ? "اكتب اسم كل خدمة وسعرها." : "اكتب سعر الكشف.");
       if (f.spec === -1 && !f.specName.trim()) throw new Error("اكتب اسم التخصص.");
       if (f.mode !== "ask") {
         const days = Object.values(f.days); if (!days.length) throw new Error("اختار أيام الدكتور، أو «طلبات حجز بس».");
         if (days.some(l => l.some(r => !r[0] || !r[1] || (r[1] !== "00:00" && r[1] <= r[0])))) throw new Error("فيه فترة ميعاد نهايتها قبل بدايتها أو فاضية.");
       }
-      const body = { do: "doctor", id, name: f.name.trim(), title: f.title.trim(), spec: f.spec > 0 ? f.spec : 0, specName: f.spec === -1 ? f.specName.trim() : "", descr: f.descr.trim(), hidden: f.hidden, images: f.images, visits,
+      const body = { do: "doctor", id, name: f.name.trim(), title: f.title.trim(), svc: f.svc, spec: f.spec > 0 ? f.spec : 0, specName: f.spec === -1 ? f.specName.trim() : "", descr: f.descr.trim(), hidden: f.hidden, images: f.images, visits,
         sched: { mode: f.mode, days: f.days, slot: f.slot, cap: f.cap, max: SB.num(f.max), off: f.off, phone: f.phone.trim() } };
       if (en) Object.assign(body, { nameEn: f.nameEn.trim(), titleEn: f.titleEn.trim(), descrEn: f.descrEn.trim() });
       const r = await post("book", body);

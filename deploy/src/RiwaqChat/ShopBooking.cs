@@ -442,8 +442,8 @@ END";
                 if (!x.Staff)
                 {
                     var mine = List(c, "WHERE StoreId=@s AND Phone=@ph AND Status IN ('new','ok') AND (Day IS NULL OR Day>=@t)", tx, "@s", s.Id, "@ph", phone, "@t", today);
-                    if (mine.Any(b => b.ProductId == doc.Id && (!day.HasValue || !b.Day.HasValue || b.Day.Value == day.Value) && string.Equals(b.Name.Trim(), name, StringComparison.OrdinalIgnoreCase)))
-                        throw new ShopException("duplicate", "فيه حجز بالاسم والرقم ده عند الدكتور بالفعل. لو عايز تغيّره افتح «حجزي» بكود الحجز.");
+                    if (mine.Any(b => b.ProductId == doc.Id && (!IsSvc(doc) || b.Visit == visit) && (!day.HasValue || !b.Day.HasValue || b.Day.Value == day.Value) && string.Equals(b.Name.Trim(), name, StringComparison.OrdinalIgnoreCase)))
+                        throw new ShopException("duplicate", (IsSvc(doc) ? "فيه حجز بالاسم والرقم ده لنفس الخدمة بالفعل." : "فيه حجز بالاسم والرقم ده عند الدكتور بالفعل.") + " لو عايز تغيّره افتح «حجزي» بكود الحجز.");
                     if (mine.Count >= MaxActivePerPhone) throw new ShopException("too_many", "فيه " + MaxActivePerPhone + " حجوزات مفتوحة على الرقم ده. كلّم العيادة.");
                 }
 

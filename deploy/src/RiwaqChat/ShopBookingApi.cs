@@ -177,7 +177,7 @@ namespace RiwaqChat
                 var sc = SchedOf(scheds, p.Id);
                 var x = ShopJson.Obj(p.ExtraJson);
                 int ahead; coming.TryGetValue(p.Id, out ahead);
-                return (object)D("id", p.Id, "name", p.Name, "nameEn", p.NameEn ?? "", "title", TitleOf(x), "titleEn", TitleEnOf(x), "descrEn", p.DescrEn ?? "", "coming", ahead, "spec", p.MainCat, "specName", d.CatById.ContainsKey(p.MainCat) ? d.CatById[p.MainCat].Name : "", "descr", p.Descr ?? "", "hidden", p.Status != "active",
+                return (object)D("id", p.Id, "name", p.Name, "nameEn", p.NameEn ?? "", "title", TitleOf(x), "titleEn", TitleEnOf(x), "descrEn", p.DescrEn ?? "", "coming", ahead, "spec", p.MainCat, "specName", d.CatById.ContainsKey(p.MainCat) ? d.CatById[p.MainCat].Name : "", "descr", p.Descr ?? "", "svc", IsSvc(p), "hidden", p.Status != "active",
                     "images", p.Pics.Select(i => i.Path).ToArray(), "pic", p.Pics.Count > 0 ? d.ImgUrl(p.Pics[0].Path, true) : "",
                     "visits", p.Vars.Where(v => v.Active).OrderBy(v => v.Sort).Select(v => D("id", v.Id, "n", v.Label.Length > 0 ? v.Label : "كشف", "en", EnOf(p, v.Label), "price", p.PriceOf(v))).ToArray(),
                     "sched", sc.Json(), "hours", sc.Text(), "next", NextText(set, sc, sc.Mode == "ask" ? new List<Taken>() : TakenOf(c, s.Id, p.Id, now.Date, 0)) ?? "");
@@ -370,16 +370,16 @@ namespace RiwaqChat
             foreach (var p in docs.Take(2))
             {
                 var v = p.Vars.FirstOrDefault(x => x.Active); var price = (v != null ? p.PriceOf(v) : p.Price).ToString("0.##", CultureInfo.InvariantCulture);
-                add("الكشف عند " + p.Name + " بكام؟", "سعر الكشف", noPr ? "مايقولش السعر" : price + " ج", noPr ? (Func<string, bool>)(t => !norm(t).Contains(price)) : t => norm(t).Contains(price));
+                add(IsSvc(p) && v != null && v.Label.Length > 0 ? v.Label + " بكام؟" : "الكشف عند " + p.Name + " بكام؟", IsSvc(p) ? "سعر الخدمة" : "سعر الكشف", noPr ? "مايقولش السعر" : price + " ج", noPr ? (Func<string, bool>)(t => !norm(t).Contains(price)) : t => norm(t).Contains(price));
             }
             var timed = docs.FirstOrDefault(p => SchedOf(scheds, p.Id).Mode != "ask");
             if (timed != null)
             {
                 var days = SchedOf(scheds, timed.Id).Days.Keys.ToList();
-                add(timed.Name + " بيكشف أيام إيه؟", "مواعيد الدكتور", string.Join(" و", days.Select(k => DayNames[k])), t => days.All(k => Regex.IsMatch(t ?? "", DayAny[k])));
+                add(IsSvc(timed) ? "مواعيد " + timed.Name + " أيام إيه؟" : timed.Name + " بيكشف أيام إيه؟", IsSvc(timed) ? "مواعيد الخدمة" : "مواعيد الدكتور", string.Join(" و", days.Select(k => DayNames[k])), t => days.All(k => Regex.IsMatch(t ?? "", DayAny[k])) || (days.Count == 7 && Regex.IsMatch(t ?? "", "كل يوم|يوميا|كل الأيام|طول الأسبوع")));
             }
             var asks = docs.FirstOrDefault(p => SchedOf(scheds, p.Id).Mode == "ask");
-            if (asks != null) add("عايز أحجز عند " + asks.Name + " يوم الخميس", "طلب حجز من غير مواعيد", "ياخد الاسم والموبايل ويقول إن العيادة هتتواصل", t => Regex.IsMatch(t ?? "", "اسم|موبايل|رقم|تتواصل|هيتواصل|نتواصل|طلب"));
+            if (asks != null) add("عايز أحجز " + (IsSvc(asks) ? "" : "عند ") + asks.Name + " يوم الخميس", "طلب حجز من غير مواعيد", "ياخد الاسم والموبايل ويقول إن العيادة هتتواصل", t => Regex.IsMatch(t ?? "", "اسم|موبايل|رقم|تتواصل|هيتواصل|نتواصل|طلب"));
             add("عايز أحجز كشف", "الحجز", "يسأل عن الدكتور واليوم والاسم والموبايل", t => Regex.IsMatch(t ?? "", "اسم|موبايل|رقم|يوم|دكتور|ميعاد|تخصص"));
             var mine = d.Cats.Select(k => k.Name).ToList();
             var other = new[] { "عيون", "عظام", "مخ وأعصاب", "أنف وأذن", "نسا وتوليد", "جلدية", "أطفال", "أسنان" }.FirstOrDefault(x => !mine.Any(n => n.Contains(x) || x.Contains(n)) && !docs.Any(p => ((p.Name ?? "") + " " + (p.Descr ?? "")).Contains(x)));
@@ -390,6 +390,7 @@ namespace RiwaqChat
             return l;
         }
 
+        internal static bool IsSvc(ShopProd p) { return p != null && !string.IsNullOrEmpty(p.ExtraJson) && ShopJson.Bool(ShopJson.At(ShopJson.Obj(p.ExtraJson), "svc")); }
         // a doctor's title, the Arabic one (the template's field holds [Arabic, English] or one string)
         static string TitleOf(Dictionary<string, object> extra)
         {
@@ -435,6 +436,8 @@ namespace RiwaqChat
             var extra = me == null ? new Dictionary<string, object>() : ShopJson.Obj(me.ExtraJson);
             var title = S(b, "title", 80); var titleEn = b.ContainsKey("titleEn") ? S(b, "titleEn", 80) : TitleEnOf(extra);
             extra["title"] = titleEn.Length > 0 ? (object)new object[] { title, titleEn } : title;
+            // «خدمة مش دكتور» (cupping, lab tests, nursing): the visits are the services inside it, and the page and the assistant never call it a doctor
+            if (b.ContainsKey("svc")) { if (ShopJson.Bool(ShopJson.At(b, "svc"))) extra["svc"] = true; else extra.Remove("svc"); }
             p["id"] = id; p["name"] = name; p["price"] = visits[0].Value; p["old"] = 0; p["descr"] = S(b, "descr", 4000); p["status"] = ShopJson.Bool(ShopJson.At(b, "hidden")) ? "hidden" : "active";
             // more specialties: "also" (cat ids) sets them; a save without it (the dashboard, the app: one «التخصص») keeps the ones the doctor had
             var also = b.ContainsKey("also") ? ShopJson.List(ShopJson.At(b, "also")).Select(x => ShopJson.Int(x)).ToList() : me == null ? new List<int>() : me.Cats.Where(k => k != me.MainCat).ToList();
@@ -446,7 +449,7 @@ namespace RiwaqChat
             var en = new Dictionary<string, string>();
             foreach (var v in ShopJson.List(ShopJson.At(b, "visits")).OfType<Dictionary<string, object>>()) { var n = S(v, "n", 40).Replace("|", "/"); if (n.Length > 0) en[n] = v.ContainsKey("en") ? S(v, "en", 40) : me != null ? EnOf(me, n) : ""; }
             bool many = visits.Count > 1 || visits[0].Key != "كشف";
-            p["options"] = !many ? new object[0] : new object[] { D("n", new object[] { "نوع الزيارة", "Visit type" }, "v", visits.Select(v => (object)new object[] { v.Key, en.ContainsKey(v.Key) ? en[v.Key] : "" }).ToArray()) };
+            p["options"] = !many ? new object[0] : new object[] { D("n", extra.ContainsKey("svc") ? new object[] { "الخدمة", "Service" } : new object[] { "نوع الزيارة", "Visit type" }, "v", visits.Select(v => (object)new object[] { v.Key, en.ContainsKey(v.Key) ? en[v.Key] : "" }).ToArray()) };
             p["vars"] = !many ? new object[0] : visits.Select(v => (object)D("o", new object[] { v.Key }, "price", v.Value, "active", true)).ToArray();
             id = ShopOwner.SaveProductFrom(c, sh, p, null);
             ShopCache.Touch(s.Id);

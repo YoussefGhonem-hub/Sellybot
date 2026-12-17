@@ -29,13 +29,15 @@ namespace RiwaqChat
             sb.Append("النهارده ").Append(DayText(now.Date)).Append(" (").Append(Ymd(now.Date)).Append(")، والساعة ").Append(TimeText(now.Hour * 60 + now.Minute)).Append(" بتوقيت القاهرة.\n");
             var specs = d.Cats.Where(d.CatShown).Select(k => k.Name).Take(30).ToList();
             if (specs.Count > 0) sb.Append("التخصصات: ").Append(string.Join("، ", specs)).Append("\n");
-            sb.Append("عدد الدكاترة: ").Append(d.Shown.Count()).Append("\n");
+            int svcs = d.Shown.Count(IsSvc), people = d.Shown.Count() - svcs;
+            if (svcs == 0 || people > 0) sb.Append("عدد الدكاترة: ").Append(people).Append("\n");
+            if (svcs > 0) sb.Append("وفيه خدمات بتتحجز من غير دكتور بالاسم: ").Append(string.Join("، ", d.Shown.Where(IsSvc).Select(p => p.Name).Take(30))).Append("\n");
             foreach (var kv in new[] { new[] { "address", "العنوان" }, new[] { "phone", "التليفون" }, new[] { "wa", "الواتساب" }, new[] { "hours", "مواعيد العيادة" } })
             {
                 var v = ShopJson.Str(ShopJson.At(contact, kv[0]), 200);
                 if (v.Length > 0) sb.Append(kv[1]).Append(": ").Append(v).Append("\n");
             }
-            sb.Append("قواعد العيادة:\n")
+            sb.Append("قواعد العيادة:\n").Append(svcs == 0 ? "" : "- اللي اسمه «خدمة رقم» في " + TDocs + " خدمة مش دكتور: رقمها هو doctor في باقي الأدوات، والخدمة اللي جواها هي visit. ماتقولش عليها «دكتور» ولا «كشف»، قول اسم الخدمة.\n")
               .Append("- قول «العيادة» و«حضرتك»، وماتقولش أبدًا «متجر» ولا «محل» ولا «طلب شراء» ولا «أوردر» ولا «سلة» ولا «منتج».\n")
               .Append("- الدكاترة والتخصصات والأسعار من أداة ").Append(TDocs).Append(" بس، والمواعيد الفاضية من ").Append(TTimes).Append(" بس. ماتألّفش دكتور ولا ميعاد ولا سعر.\n")
               .Append("- للحجز اعرف: التخصص أو الدكتور، واليوم، والميعاد (لو الدكتور بالميعاد)، واسم المريض")
@@ -88,7 +90,7 @@ namespace RiwaqChat
                     var docs = d.Shown.OrderBy(p => p.Sort).ThenBy(p => p.Id).ToList();
                     if (q.Length > 0)
                     {
-                        var found = docs.Where(p => p.Name.Contains(q) || p.Cats.Any(k => d.CatById.ContainsKey(k) && d.CatById[k].Name.Contains(q))).ToList();
+                        var found = docs.Where(p => p.Name.Contains(q) || p.Vars.Any(v => v.Active && v.Label.Contains(q)) || p.Cats.Any(k => d.CatById.ContainsKey(k) && d.CatById[k].Name.Contains(q))).ToList();
                         if (found.Count == 0) found = d.Find(q, 8);
                         if (found.Count > 0) docs = found;
                     }
@@ -97,10 +99,10 @@ namespace RiwaqChat
                     foreach (var p in docs.Take(25))
                     {
                         var sc = SchedOf(scheds, p.Id); var x = ShopJson.Obj(p.ExtraJson); var title = ShopJson.Str(ShopJson.At(x, "title"), 80);
-                        sb.Append("دكتور رقم ").Append(p.Id).Append(": ").Append(p.Name);
+                        sb.Append(IsSvc(p) ? "خدمة رقم " : "دكتور رقم ").Append(p.Id).Append(": ").Append(p.Name);
                         if (title.Length > 0) sb.Append("، ").Append(title);
-                        if (d.CatById.ContainsKey(p.MainCat)) sb.Append("، تخصص ").Append(d.CatById[p.MainCat].Name);
-                        sb.Append(". الزيارات: ").Append(string.Join("، ", p.Vars.Where(v => v.Active).Select(v => (v.Label.Length > 0 ? v.Label : "كشف") + (prices ? " " + ShopOrders.Money(p.PriceOf(v)) : ""))));
+                        if (d.CatById.ContainsKey(p.MainCat)) sb.Append(IsSvc(p) ? "، قسم " : "، تخصص ").Append(d.CatById[p.MainCat].Name);
+                        sb.Append(IsSvc(p) ? ". الخدمات: " : ". الزيارات: ").Append(string.Join("، ", p.Vars.Where(v => v.Active).Select(v => (v.Label.Length > 0 ? v.Label : "كشف") + (prices ? " " + ShopOrders.Money(p.PriceOf(v)) : ""))));
                         if (sc.Mode == "ask") sb.Append(". مفيش مواعيد على الموقع: الحجز بطلب والعيادة بتأكد.");
                         else
                         {
@@ -129,7 +131,7 @@ namespace RiwaqChat
                     {
                         sb.Append(DayText(x.Day)).Append(" (").Append(Ymd(x.Day)).Append("): ");
                         if (x.State == "open") sb.Append(sc.Mode == "turn" ? "متاح، الدور الجاي " + x.Turn + " (" + x.Hours + ")" : string.Join("، ", x.Times.Take(40).Select(t => TimeText(t) + " [" + Hm(t) + "]")));
-                        else sb.Append(x.State == "full" ? "مليان" : x.State == "closed" ? "العيادة إجازة" : x.State == "off" ? "مش من أيام الدكتور" : "المواعيد خلصت").Append(x.State == "closed" ? "" : " (ينفع طلب حجز)");
+                        else sb.Append(x.State == "full" ? "مليان" : x.State == "closed" ? "العيادة إجازة" : x.State == "off" ? IsSvc(p) ? "مفيش مواعيد" : "مش من أيام الدكتور" : "المواعيد خلصت").Append(x.State == "closed" ? "" : " (ينفع طلب حجز)");
                         sb.Append('\n');
                     }
                     return sb.ToString();
@@ -154,7 +156,15 @@ namespace RiwaqChat
                     var ph = phone ?? A(tu, "phone");
                     if (!Web.Allow("bk-chat:" + s.Id + ":" + (phone ?? ip), 8, TimeSpan.FromHours(1))) return "حجوزات كتير من نفس المحادثة. قوله يكلّم العيادة.";
                     var want = A(tu, "visit").Trim();
-                    var v = p.Vars.FirstOrDefault(y => y.Active && want.Length > 0 && (y.Label == want || (y.Label.Length == 0 && want == "كشف"))) ?? p.Vars.FirstOrDefault(y => y.Active);
+                    var v = p.Vars.FirstOrDefault(y => y.Active && want.Length > 0 && (y.Label == want || (y.Label.Length == 0 && want == "كشف")));
+                    // inside a service card the visits differ in what they are and cost: a name that doesn't match is never booked as the first one
+                    if (v == null && IsSvc(p) && p.Vars.Count(y => y.Active) > 1)
+                    {
+                        var near = want.Length > 1 ? p.Vars.Where(y => y.Active && (y.Label.Contains(want) || want.Contains(y.Label))).ToList() : new List<ShopVar>();
+                        if (near.Count != 1) return "حدد الخدمة (visit) بالاسم زي ما هو: " + string.Join("، ", p.Vars.Where(y => y.Active).Select(y => y.Label)) + ".";
+                        v = near[0];
+                    }
+                    v = v ?? p.Vars.FirstOrDefault(y => y.Active);
                     var sc = SchedOf(Scheds(c, s.Id), p.Id); var time = A(tu, "time").Trim(); var date = A(tu, "date").Trim();
                     var kind = sc.Mode == "time" && time.Length > 0 ? "time" : sc.Mode == "turn" && date.Length > 0 ? "turn" : "ask";
                     if (kind == "turn")
