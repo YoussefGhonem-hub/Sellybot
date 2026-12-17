@@ -425,7 +425,7 @@
       return plan(h, stop);
     }
     // the plan has its first number; each one more has a monthly price (WaLines.cs)
-    var multi = wa.multi || (pub.waAddon && pub.waAddon.multi) || 260, free = Math.max(0, 10 - Math.max(wa.lines || 0, wa.allowed || 0));
+    var multi = wa.multi || (pub.waAddon && pub.waAddon.multi) || 80, free = Math.max(0, 10 - Math.max(wa.lines || 0, wa.allowed || 0));
     var body = { kind: "wa" };
     await h.say("📱 الواتساب **جوه باقتك «" + (wa.planName || "الحالية") + "»**" + (wa.until ? " لحد يوم " + dateAr(wa.until) : "") + "، وبيتجدد معاها ✅\nلو عندك موظفين على أرقام تانية، كل **رقم زيادة** بـ " + fmt(multi) + " ج.م في الشهر.");
     var extra = Math.max(wa.count || 1, (wa.lines || 1) - 1, 1), oA = [];   // the paid numbers on top of the plan's own

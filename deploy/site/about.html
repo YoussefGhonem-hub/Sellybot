@@ -615,7 +615,7 @@
     return '<article class="card" style="--c:' + c.c + ';animation-delay:' + Math.min(i, 8) * 45 + 'ms">' +
       '<div class="c-top">' + ic + '<span class="c-meta"><span class="c-cat">' + c.ic + " " + esc(c.t) + "</span>" + (s.isNew ? '<span class="c-new">جديد</span>' : "") + "</span></div>" +
       "<h3>" + esc(s.t) + "</h3><p>" + esc(s.d) + "</p>" +
-      '<ul class="c-list">' + s.li.map(function (x) { return "<li>" + esc(x.replace("{multi} ج.م", Number(plansData && plansData.waAddon && plansData.waAddon.multi || 260).toLocaleString("ar-EG") + " " + SBMoney.cu())) + "</li>"; }).join("") + "</ul>" +
+      '<ul class="c-list">' + s.li.map(function (x) { return "<li>" + esc(x.replace("{multi} ج.م", Number(plansData && plansData.waAddon && plansData.waAddon.multi || 80).toLocaleString("ar-EG") + " " + SBMoney.cu())) + "</li>"; }).join("") + "</ul>" +
       '<div class="c-foot">' + plan + "</div></article>";
   }
   function renderChips() {

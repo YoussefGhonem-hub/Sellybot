@@ -7738,7 +7738,7 @@
   // what `n` more WhatsApp numbers cost, worked out the same way as the server (WaLines.Quote): each at the same price a month;
   // add = some are paid for already, only the days left until their renewal date
   function waQuote(n, add) {
-    var sv = waSvc(), unit = sv.multi || 260;
+    var sv = waSvc(), unit = sv.multi || 80;
     add = !!add && !!sv.paidOn;
     var total = (sv.inPlan ? 1 : 0) + (add ? (sv.count || 1) : 0) + n;
     if (add) { var days = Math.max(1, Math.ceil((new Date(sv.paidUntil) - Date.now()) / 864e5)); return { n: n, unit: unit, days: days, total: total, add: true, amount: Math.ceil(n * unit * days / (sv.days || 30)) }; }
@@ -7759,9 +7759,9 @@
     document.querySelectorAll("#waCnt button").forEach(function (b) { var o = +b.dataset.v === qq.n; b.classList.toggle("on", o); b.setAttribute("aria-checked", o ? "true" : "false"); });
     var sv = waSvc(), after = (sv.count || 1) + qq.n;
     $("waCntT").textContent = qq.add
-      ? fmt(qq.n) + " رقم × " + egp(qq.unit) + " " + CU() + " × " + fmt(qq.days) + " يوم من " + fmt(sv.days || 30) + " = " + egp(qq.amount) + " " + CU() + " دلوقتي، لحد يوم " + dateAr(sv.paidUntil) + " ميعاد تجديد أرقامك. ومن التجديد: " +
-        fmt(after) + " رقم × " + egp(qq.unit) + " = " + egp(after * qq.unit) + " " + CU() + " في الشهر" + (sv.inPlan ? " (غير رقم باقتك)." : ".")
-      : "الرقم الأساسي جوه باقتك. " + fmt(qq.n) + " رقم زيادة × " + egp(qq.unit) + " " + CU() + " = " + egp(qq.amount) + " " + CU() + " في الشهر.";
+      ? fmt(qq.n) + " رقم" + (abroad() ? "" : " × " + egp(qq.unit) + " " + CU()) + " × " + fmt(qq.days) + " يوم من " + fmt(sv.days || 30) + " = " + egp(qq.amount) + " " + CU() + " دلوقتي، لحد يوم " + dateAr(sv.paidUntil) + " ميعاد تجديد أرقامك. ومن التجديد: " +
+        fmt(after) + " رقم" + (abroad() ? "" : " × " + egp(qq.unit)) + " = " + egp(after * qq.unit) + " " + CU() + " في الشهر" + (sv.inPlan ? " (غير رقم باقتك)." : ".")
+      : "الرقم الأساسي جوه باقتك. " + fmt(qq.n) + " رقم زيادة" + (abroad() ? "" : " × " + egp(qq.unit) + " " + CU()) + " = " + egp(qq.amount) + " " + CU() + " في الشهر.";
   }
   $("waAddOn").onchange = waAddPaint;
   document.querySelectorAll("#waCnt button").forEach(function (b) { b.onclick = function () { rq.waCount = +b.dataset.v; waAddPaint(); }; });
@@ -11393,7 +11393,7 @@
   // They download all together and run in this order (async=false): one after the other took ~0.7 s each on the live site.
   // Browsers and Cloudflare keep shop-admin/ a week (web.template.config), so a change needs a new SHOP_V. The deploy
   // (ci-deploy.ps1) also adds the files' own fingerprint to SHOP_V, so a forgotten bump can't leave anyone on old files.
-  var shopFiles = null, SHOP_V = "20261217a", shopCss = false, shopGot = 0, shopDone = [];
+  var shopFiles = null, SHOP_V = "20261217b", shopCss = false, shopGot = 0, shopDone = [];
   var SHOP_JS = ["app", "qr", "catalog", "sell", "desk", "look", "ship", "deliver", "team", "rew", "ship2", "card", "cat", "seasons", "abtest", "domain", "api", "clinic", "menu"];
   function shopUrl(f) { return "shop-admin/" + f + "?v=" + SHOP_V; }
   function shopLoad() {
@@ -12258,7 +12258,7 @@
       var unit = wl.addUnit, n = (wl.paid || 1) + 1;
       t.textContent = wl.addNow
         ? "كل رقم زيادة بـ " + egp(unit) + " " + CU() + " في الشهر. أرقامك الزيادة بتتجدد بعد " + fmt(wl.addDays) + " يوم، فهتدفع دلوقتي " + egp(wl.addNow) +
-          " " + CU() + " بس عن الأيام دي (" + egp(unit) + " × " + fmt(wl.addDays) + " ÷ " + fmt(30) + ")، ومن التجديد الجاي: " + fmt(n) + " رقم × " + egp(unit) + " = " + egp(n * unit) + " " + CU() + " في الشهر."
+          " " + CU() + " بس عن الأيام دي" + (abroad() ? "" : " (" + egp(unit) + " × " + fmt(wl.addDays) + " ÷ " + fmt(30) + ")") + "، ومن التجديد الجاي: " + fmt(n) + " رقم" + (abroad() ? "" : " × " + egp(unit)) + " = " + egp(n * unit) + " " + CU() + " في الشهر."
         : "الرقم الأساسي جوه باقتك، وكل رقم زيادة بـ " + egp(unit) + " " + CU() + " في الشهر.";
       addBtn.textContent = "➕ ضيف رقم للاشتراك (" + egp(wl.addNow || unit) + " " + CU() + ")";
       $("wlAddForm").hidden = true;

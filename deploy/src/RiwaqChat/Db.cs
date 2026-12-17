@@ -1096,7 +1096,7 @@ BEGIN
   CREATE INDEX IX_WaLines_Store ON dbo.WaLines(StoreId, Id);
   CREATE UNIQUE INDEX UX_WaLines_Instance ON dbo.WaLines(Instance) WHERE Instance IS NOT NULL;
 END
--- WaStaff: who holds the main number · WaCount: how many numbers the WhatsApp service is paid for (300 for one, 260 each for more)
+-- WaStaff: who holds the main number · WaCount: how many WhatsApp numbers are paid for on top of the plan's own (WaLines.cs)
 -- ReportLine: the line the reports and the owner's alerts go out from (0 = the main number) · TeamTurn: whose turn the next alert is
 IF COL_LENGTH('dbo.Stores', 'WaStaff') IS NULL ALTER TABLE dbo.Stores ADD WaStaff NVARCHAR(60) NULL,
   WaCount INT NOT NULL CONSTRAINT DF_Stores_WaCount DEFAULT 1, ReportLine INT NOT NULL CONSTRAINT DF_Stores_ReportLine DEFAULT 0,

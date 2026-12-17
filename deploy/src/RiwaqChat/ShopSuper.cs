@@ -250,6 +250,9 @@ namespace RiwaqChat
         {
             var rent = ShopRent.Price(c);
             var t = "🎉 *مبروك! وافقنا على متجرك «" + sh.Name + "» واتنشر*\nده لينك متجرك، شاركه مع زباينك على الواتساب والفيسبوك والإنستجرام:\n" + sh.Url;
+            // a restaurant template: its menu page and the QR card (ShopMenu.cs; the user, 2026-12-17)
+            if (ShopMenu.On(sh.Look(false)))
+                t += "\n\n🍽️ *المنيو بتاعك جاهز*\nلينك المنيو، ابعته لزباينك:\n" + sh.Url + "/menu\nكود الـ QR، نزّله أو اطبعه للترابيزات:\n" + sh.Url + "/menu/qr";
             if (freeDays)
                 t += "\n\n🎁 *قدامك " + DaysAr(Shops.FreeDays) + " استخدام ببلاش*، لحد " + ShopRent.When(sh.FreeUntil.Value) + ".\nبعدها المتجر بيتقفل قدام الزباين لحد ما تدفع الإيجار" +
                      (rent > 0 ? " (" + rent.ToString("0.##") + " ج في الشهر)" : "") + "، ومنتجاتك وأوردراتك بتفضل محفوظة. الشهر بيبدأ بعد الأيام المجانية، فلو دفعت بدري مش هتخسر ولا يوم.";

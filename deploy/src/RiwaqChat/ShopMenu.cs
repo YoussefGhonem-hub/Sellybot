@@ -194,6 +194,23 @@ namespace RiwaqChat
             h.Append("</div></li>");
         }
 
+        // ---------- <store>/menu/qr: the QR card for the table, open without signing in (its link is in the WhatsApp message when the store opens) ----------
+        public static void QrPage(ShopFrontHandler.Ctx x, HttpResponse res)
+        {
+            var look = x.Look; var k = Colors(look, false); string shop = x.Row.Name, logo = ShopJson.Str(ShopJson.At(look, "logo")), url = x.Row.Url + "/menu";
+            Func<string, string, string> d = (n, v) => " data-" + n + "=\"" + H(v) + "\"";
+            var h = new StringBuilder(4000);
+            h.Append("<!doctype html><html lang=\"ar\" dir=\"rtl\" data-th=\"light\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>كود المنيو | ").Append(H(shop))
+             .Append("</title><link rel=\"icon\" href=\"/favicon.ico\"><link rel=\"stylesheet\" href=\"/_s/menu.css?v=").Append(ShopPages.Ver("menu.css")).Append("\"><link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&amp;display=swap\">")
+             .Append("<style>@page{size:A4 portrait;margin:0}:root{").Append(Vars(look, false)).Append(";--fd:'IBM Plex Sans Arabic',Tahoma,sans-serif;--ft:'IBM Plex Sans Arabic',Tahoma,sans-serif}</style>")
+             .Append("<script src=\"/_s/qr.js?v=").Append(ShopPages.Ver("../shop-admin/qr.js")).Append("\" defer></script><script src=\"/_s/menu-qr.js?v=").Append(ShopPages.Ver("menu-qr.js")).Append("\" defer></script></head><body class=\"qr\"")
+             .Append(d("qr", url + "?utm_source=" + QrSrc)).Append(d("url", url)).Append(d("name", shop)).Append(d("slug", x.Row.Slug)).Append(d("logo", logo.Length > 0 ? ShopImages.Url(logo, true) : ""))
+             .Append(d("bg", k["bg"])).Append(d("fg", k["fg"])).Append(d("mut", k["mut"])).Append(d("ac", k["ac"])).Append(">")
+             .Append("<main class=\"qp\"><h1>كود المنيو بتاع ").Append(H(shop)).Append("</h1><p>اطبعه وحطّه على الترابيزات. الزبون يصوّره بالموبايل والمنيو يفتح.</p><div class=\"qc\" aria-live=\"polite\">بنجهّز الكارت...</div>")
+             .Append("<div class=\"qb\"><button type=\"button\" data-do=\"card\" disabled>نزّل الكارت</button><button type=\"button\" data-do=\"print\" disabled>اطبع 4 كروت في ورقة</button><button type=\"button\" data-do=\"qr\" disabled>نزّل الكود لوحده</button><a href=\"").Append(H(url)).Append("\">شوف المنيو</a></div></main><div class=\"q4\" aria-hidden=\"true\"></div></body></html>");
+            res.ContentType = "text/html; charset=utf-8"; ShopPages.Secure(res, x.Preview, x.Row.Settings); ShopPages.Keep(res, x.Preview ? 0 : 60); res.Write(h.ToString());
+        }
+
         // ---------- the page ----------
         public static void Page(ShopFrontHandler.Ctx x, HttpResponse res)
         {

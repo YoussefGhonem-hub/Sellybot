@@ -152,7 +152,7 @@ class PlanCtx {
   /// paid for already, only the days left until their renewal date
   ({int n, double unit, int days, int total, bool add, double amount}) waQuote(int n, bool add) {
     final sv = waSvc();
-    final unit = sv.n('multi') > 0 ? sv.n('multi') : 260.0;
+    final unit = sv.n('multi') > 0 ? sv.n('multi') : 80.0;
     final a = add && sv.b('paidOn');
     final total = (sv.b('inPlan') ? 1 : 0) + (a ? (sv.i('count') > 0 ? sv.i('count') : 1) : 0) + n;
     final svDays = sv.i('days') > 0 ? sv.i('days') : 30;

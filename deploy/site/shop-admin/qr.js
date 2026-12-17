@@ -1,6 +1,7 @@
 /* «متجري»: a QR code for the store's or a product's address (byte mode, level M, up to 213 characters). SbShop.qr(text) -> rows of 0/1 */
 (() => {
 "use strict";
+const SbShop = window.SbShop || (window.SbShop = {});   // alone on the store's /menu/qr page (shop/menu-qr.js)
 const ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26], BLK = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5], RAW = [0, 26, 44, 70, 100, 134, 172, 196, 242, 292, 346], ALN = [[], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
 const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11d); z ^= ((y >>> i) & 1) * x; } return z & 255; };
 const divisor = n => { const r = Array(n).fill(0); r[n - 1] = 1; let root = 1; for (let i = 0; i < n; i++) { for (let j = 0; j < n; j++) { r[j] = mul(r[j], root); if (j + 1 < n) r[j] ^= r[j + 1]; } root = mul(root, 2); } return r; };
@@ -26,4 +27,23 @@ SbShop.qr = text => {
 };
 /* drawn on a canvas with its white edge (what scanners need), and a line of text under it */
 SbShop.qrCanvas = (text, label, px) => { const m = SbShop.qr(text); if (!m) return null; const q = 4, n = m.length + q * 2, c = document.createElement("canvas"), k = Math.floor((px || 900) / n), h = label ? Math.round(n * k * .13) : 0; c.width = n * k; c.height = n * k + h; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#111"; m.forEach((r, y) => r.forEach((d, x) => { if (d) g.fillRect((x + q) * k, (y + q) * k, k, k); })); if (label) { g.font = `600 ${Math.round(h * .46)}px "IBM Plex Sans Arabic",Tahoma,sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.direction = "rtl"; g.fillText(label, c.width / 2, n * k + h * .38, c.width * .92); } return c; };
+/* the menu's table card: A6 at 300 dots an inch, in the menu's own colours. m: {qr, url, name, logo, colors {bg, fg, mut, ac}} */
+const pic = u => new Promise(ok => { if (!u) return ok(null); const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; });
+SbShop.menuCard = async m => {
+  const D = document, k = m.colors, qr = SbShop.qr(m.qr); if (!qr) return null;
+  const logo = await pic(m.logo); try { await D.fonts.ready; } catch (e) { }
+  const W = 1240, H = 1748, c = D.createElement("canvas"), g = c.getContext("2d"), F = '"IBM Plex Sans Arabic",Tahoma,sans-serif'; c.width = W; c.height = H;
+  const box = (x, y, w, h, r, f) => { g.fillStyle = f; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+  const line = (t, y, px, w, col, dir) => { g.direction = dir || "rtl"; g.fillStyle = col; let z = px; do { g.font = `${w} ${z}px ${F}`; z -= 4; } while (z > 24 && g.measureText(t).width > W - 200); g.fillText(t, W / 2, y); };
+  g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = k.bg; g.fillRect(0, 0, W, H);
+  let y = 96;
+  if (logo) { const q = Math.min(520 / logo.naturalWidth, 210 / logo.naturalHeight), w = logo.naturalWidth * q, h = logo.naturalHeight * q; g.drawImage(logo, (W - w) / 2, y + (210 - h) / 2, w, h); y += 250; line(m.name, y + 34, 70, 600, k.fg); y += 110; }
+  else { line(m.name, y + 130, 120, 700, k.fg); y += 330; }
+  /* the code stays black on white: every phone's camera reads it */
+  const S = 820, x0 = (W - S) / 2, n = qr.length + 8, u = Math.floor(S / n), o = Math.round((S - u * n) / 2); box(x0 - 22, y - 22, S + 44, S + 44, 52, k.ac); box(x0, y, S, S, 36, "#ffffff");
+  g.fillStyle = "#111111"; qr.forEach((r, j) => r.forEach((v, i) => { if (v) g.fillRect(x0 + o + (i + 4) * u, y + o + (j + 4) * u, u, u); }));
+  y += S + 118; line("صوّر الكود وشوف المنيو", y, 78, 700, k.fg); line("Scan for the menu", y + 86, 46, 400, k.mut, "ltr");
+  line(m.url.replace(/^https?:\/\//, ""), Math.min(H - 70, y + 190), 40, 600, k.fg, "ltr");
+  return c;
+};
 })();

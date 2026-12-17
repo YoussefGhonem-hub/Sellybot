@@ -283,7 +283,7 @@ namespace RiwaqChat
         {
             if (!Regex.IsMatch(file, @"^(t/)?[a-z0-9.\-]{1,40}\.(js|css|svg|woff2|webp|png)$") || file.Contains("..")) { res.StatusCode = 404; return; }
             var type = file.EndsWith(".js") ? "text/javascript; charset=utf-8" : file.EndsWith(".css") ? "text/css; charset=utf-8" : file.EndsWith(".svg") ? "image/svg+xml" : file.EndsWith(".woff2") ? "font/woff2" : file.EndsWith(".png") ? "image/png" : "image/webp";
-            SiteFile("~/shop/" + file, type, req, res);
+            SiteFile(file == "qr.js" ? "~/shop-admin/qr.js" : "~/shop/" + file, type, req, res);   // qr.js: one file for the dashboard and the store's /menu/qr
         }
         public static void SiteFile(string virt, string type, HttpRequest req, HttpResponse res)
         {
@@ -363,6 +363,7 @@ namespace RiwaqChat
                 if (!d.BySlug.TryGetValue(seg[1], out pr) && d.Redirects.TryGetValue("p:" + seg[1], out id) && d.ById.TryGetValue(id, out pr)) { Moved(x, res, "/p/" + pr.Slug + Query(req)); return; }
                 if (pr == null || pr.Status != "active") p.T = "404"; else { p.T = "p"; p.Prod = pr; }
             }
+            else if (seg[0] == "menu" && seg.Length == 2 && seg[1] == "qr" && ShopMenu.On(x.Look)) { ShopMenu.QrPage(x, res); return; }   // the menu's QR card for the owner, to save and print
             else if (seg[0] == "menu" && seg.Length == 1 && ShopMenu.On(x.Look)) { ShopMenu.Page(x, res); return; }   // a restaurant template's menu: one light page with its own link and QR (ShopMenu.cs)
             else if (seg[0] == "page" && seg.Length == 2) { var pg = ShopBooking.PagesFor(x.Look, d).FirstOrDefault(y => y.Slug == seg[1] && !y.Hidden); if (pg == null) p.T = "404"; else { p.T = "page"; p.Page = pg; } }
             else if (seg[0] == "thanks" && seg.Length == 2) { p.T = "thanks"; p.Token = Regex.Replace(seg[1], "[^a-f0-9]", ""); p.NoIndex = true; }

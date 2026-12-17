@@ -4,7 +4,7 @@
 // on Sellybot's own account (our WhatsApp server, WaBridge.cs: made for the line when it's added) linked by scanning its QR,
 // so they need the main number on Sellybot's account too.
 //
-// Price: WhatsApp is inside every plan and covers one number; each number more is 260 a month (AppSettings WaMultiPrice).
+// Price: WhatsApp is inside every plan and covers one number; each number more is 80 a month (AppSettings WaMultiPrice; the user, 2026-12-17: it was 260).
 // Nothing is sold on its own since 2026-12-17 (the user). Stores.WaCount = how many numbers are paid for on top of the plan.
 // A number past what's paid for stays linked, but the assistant doesn't answer on it (the main number and the oldest go first).
 // Adding numbers while the service runs pays only for the days left until its renewal date (WaLines.Quote).
@@ -47,7 +47,7 @@ namespace RiwaqChat
         public const string AskSubject = "طلب رقم واتساب إضافي";
 
         // ---------- the price ----------
-        public static decimal MultiPrice(SqlConnection c) { var p = Billing.Dec(Billing.Get(c, "WaMultiPrice"), 260); return p > 0 ? p : 260; }
+        public static decimal MultiPrice(SqlConnection c) { var p = Billing.Dec(Billing.Get(c, "WaMultiPrice"), 80); return p > 0 ? p : 80; }
         // one extra number's month (the plan has the first number inside)
         public static decimal UnitPrice(SqlConnection c, int total) { return MultiPrice(c); }
         static bool PaidOn(StoreInfo s) { return s.WaUntil.HasValue && s.WaUntil.Value > DateTime.UtcNow; }

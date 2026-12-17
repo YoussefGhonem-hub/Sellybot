@@ -119,7 +119,7 @@ namespace RiwaqChat
                 string w; if (!What.TryGetValue(what, out w)) w = "الاشتراك";
                 string about = w + (string.IsNullOrWhiteSpace(plan) || kind == "wa" || kind == "shop" || kind == "topup" ? "" : " في باقة «" + plan.Trim() + "»");
                 var t = "📩 *وصلنا طلب " + about + " يا " + (s.Name ?? "").Trim() + "*\n" +
-                        (amount > 0 ? "المبلغ: " + amount.ToString("#,0", CultureInfo.InvariantCulture) + " ج.م.\nهنراجع التحويل ونفعّل طلبك في أسرع وقت، " : "هنراجعه ونفعّله في أسرع وقت، ") +
+                        (amount > 0 ? "المبلغ: " + (Money.Foreign(c, s) ? Money.Usd(amount, Money.Rate(c)).ToString("#,0", CultureInfo.InvariantCulture) + " دولار (" + amount.ToString("#,0", CultureInfo.InvariantCulture) + " ج.م)" : amount.ToString("#,0", CultureInfo.InvariantCulture) + " ج.م") + ".\nهنراجع التحويل ونفعّل طلبك في أسرع وقت، " : "هنراجعه ونفعّله في أسرع وقت، ") +
                         "وأول ما يتفعّل هيوصلك رسالة هنا." +
                         Links(new[] { new[] { "تابع طلبك من «باقتي»", Site + "dashboard.html#plan" }, new[] { "عندك سؤال؟ كلّمنا على الواتساب", Support(c) } });
                 return Send(c, s, new Msg { Wa = t, Title = "📩 وصلنا طلب " + w, Body = "هنراجعه ونفعّله في أسرع وقت، ويوصلك إشعار أول ما يتفعّل.", Route = "/m/plan", Key = "req-" + requestId + "-received" });
@@ -263,6 +263,7 @@ SELECT Id, K + CONVERT(char(6), PlanEndsAt, 12) FROM (
             int used = Billing.TrialUsed(c, s);
             decimal min = 0; try { min = Billing.Plans(c, false).Select(p => Billing.FinalPrice(p)).Where(p => p > 0).DefaultIfEmpty(0).Min(); } catch (Exception ex) { Log.Error(ex); }
             string from = min > 0 ? " الباقات من " + min.ToString("#,0", CultureInfo.InvariantCulture) + " ج.م في الشهر." : "";
+            if (Money.Foreign(c, s)) from = Money.Text(from, Money.Rate(c));   // an owner abroad reads dollars, as in «باقتي»
             string did = used > 0 ? "المساعد رد على " + used.ToString("#,0", CultureInfo.InvariantCulture) + " رسالة لحد دلوقتي." : "";
             var links = new[] { new[] { "اختار باقتك من «باقتي»", Site + "dashboard.html#plan" }, new[] { "عندك سؤال؟ كلّمنا على الواتساب", Support(c) } };
             if (kind == "2d")
@@ -393,9 +394,9 @@ SELECT Id, K + CONVERT(char(6), PlanEndsAt, 12) FROM (
                 case "wa-new": case "wa-renew":
                     t.Append(what == "wa-renew" ? "📱 *جدّدنا أرقام الواتساب الزيادة* ✅\n" : "📱 *أرقام الواتساب الزيادة اتفعّلت يا " + store + "* ✅\n")
                      .Append("شغالة لحد " + Day(end) + (waCount > 1 ? "، لـ " + waCount + " أرقام واتساب" : "") + ".");
-                    if (!Linked(s)) { t.Append("\nاربط رقم متجرك: افتح اللينك وامسح الكود من واتساب موبايل المتجر، والمساعد يبدأ يرد على زباينك على طول."); links.Add(new[] { "اربط رقم الواتساب", Site + "dashboard.html#wa" }); }
-                    m.Title = what == "wa-renew" ? "📱 جدّدنا أرقام الواتساب الزيادة" : "📱 أرقام الواتساب الزيادة اتفعّلت"; m.Body = "شغالة لحد " + Day(end) + "." + (Linked(s) ? "" : " اربط رقم متجرك من «واتساب».");
-                    m.Route = "/m/wa";
+                    if (what != "wa-renew") { t.Append(Linked(s) ? "\nافتح اللينك، ومن «أرقام الواتساب» دوس «ضيف رقم واتساب» واربطه من موبايله، والمساعد يرد عليه بنفس داتا متجرك." : "\nافتح اللينك واربط رقم متجرك الأساسي الأول، وبعدها دوس «ضيف رقم واتساب» واربط الرقم الجديد."); links.Add(new[] { "اربط الرقم", Site + "dashboard.html#wa" }); }
+                    m.Title = what == "wa-renew" ? "📱 جدّدنا أرقام الواتساب الزيادة" : "📱 أرقام الواتساب الزيادة اتفعّلت"; m.Body = "شغالة لحد " + Day(end) + "." + (what == "wa-renew" ? "" : " اربط الرقم الجديد من «واتساب».");
+                    m.Route = Linked(s) ? "/m/wa-lines" : "/m/wa";
                     break;
                 case "wa-add":
                     t.Append("📱 *اتضافلك " + Count(waCount, "رقم واتساب", "رقمين واتساب", "أرقام واتساب") + "* ✅\nشغالين لحد ميعاد تجديد أرقامك الزيادة (" + Day(end) + ").\nاربطهم من «واتساب» في لوحتك: كل رقم بيمسح الكود من موبايله.");

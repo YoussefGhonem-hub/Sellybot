@@ -6,25 +6,8 @@
 const SB = window.SbShop, V = SB.v, D = document, { esc, fmt, ico, say, plural } = SB, st = () => SB.state();
 let dirty = false, card = null;
 
-/* ---------- the table card: A6 at 300 dots an inch, in the menu's own colours ---------- */
-const pic = u => new Promise(ok => { if (!u) return ok(null); const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; });
-async function drawCard() {
-  const s = st(), m = s.menu, k = m.colors, qr = SB.qr(m.qr); if (!qr) return null;
-  const logo = await pic(s.draft.logo ? SB.src(s.draft.logo, true) : ""); try { await D.fonts.ready; } catch (e) { }
-  const W = 1240, H = 1748, c = D.createElement("canvas"), g = c.getContext("2d"), F = '"IBM Plex Sans Arabic",Tahoma,sans-serif'; c.width = W; c.height = H;
-  const box = (x, y, w, h, r, f) => { g.fillStyle = f; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
-  const line = (t, y, px, w, col, dir) => { g.direction = dir || "rtl"; g.fillStyle = col; let z = px; do { g.font = `${w} ${z}px ${F}`; z -= 4; } while (z > 24 && g.measureText(t).width > W - 200); g.fillText(t, W / 2, y); };
-  g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = k.bg; g.fillRect(0, 0, W, H);
-  let y = 96;
-  if (logo) { const q = Math.min(520 / logo.naturalWidth, 210 / logo.naturalHeight), w = logo.naturalWidth * q, h = logo.naturalHeight * q; g.drawImage(logo, (W - w) / 2, y + (210 - h) / 2, w, h); y += 250; line(s.name, y + 34, 70, 600, k.fg); y += 110; }
-  else { line(s.name, y + 130, 120, 700, k.fg); y += 330; }
-  /* the code stays black on white: every phone's camera reads it */
-  const S = 820, x0 = (W - S) / 2, n = qr.length + 8, u = Math.floor(S / n), o = Math.round((S - u * n) / 2); box(x0 - 22, y - 22, S + 44, S + 44, 52, k.ac); box(x0, y, S, S, 36, "#ffffff");
-  g.fillStyle = "#111111"; qr.forEach((r, j) => r.forEach((v, i) => { if (v) g.fillRect(x0 + o + (i + 4) * u, y + o + (j + 4) * u, u, u); }));
-  y += S + 118; line("صوّر الكود وشوف المنيو", y, 78, 700, k.fg); line("Scan for the menu", y + 86, 46, 400, k.mut, "ltr");
-  line(m.url.replace(/^https?:\/\//, ""), Math.min(H - 70, y + 190), 40, 600, k.fg, "ltr");
-  return c;
-}
+/* the table card is drawn in qr.js (SbShop.menuCard), the same on the store's own /menu/qr page */
+const drawCard = () => { const s = st(), m = s.menu; return SB.menuCard({ qr: m.qr, url: m.url, name: s.name, logo: s.draft.logo ? SB.src(s.draft.logo, true) : "", colors: m.colors }); };
 const down = (c, name) => { const a = D.createElement("a"); a.href = c.toDataURL("image/png"); a.download = name; D.body.appendChild(a); a.click(); a.remove(); };
 const file = t => t + "-" + (st().slug || "menu") + ".png";
 

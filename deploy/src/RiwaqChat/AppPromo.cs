@@ -40,7 +40,7 @@ namespace RiwaqChat
                     if (owner != null)
                     {
                         decimal a = AppGift.Offer(c, owner);
-                        if (a > 0) t.Append("\n🎁 أول ما تدخل حسابك من الأبلكيشن، يوصلك كود خصم *").Append(Crm.Money(a, "ج.م")).Append("* على باقتك.");
+                        if (a > 0) t.Append("\n🎁 أول ما تدخل حسابك من الأبلكيشن، يوصلك كود خصم *").Append(Money.Foreign(c, owner) ? Money.Text(Crm.Money(a, "ج.م"), Money.Rate(c)) : Crm.Money(a, "ج.م")).Append("* على باقتك.");
                     }
                     else if (AppGift.On(c))
                         t.Append("\n🎁 ولو لسه مادخلتش حسابك منه، أول مرة تدخل يوصلك كود خصم *").Append(Crm.Money(AppGift.Amount(c), "ج.م")).Append("* على باقتك.");
