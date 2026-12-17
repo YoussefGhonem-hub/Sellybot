@@ -971,7 +971,8 @@
             <input type="search" id="stQ" placeholder="دوّر بالاسم أو المعرّف أو الإيميل أو الموبايل"></div>
           <div class="seg" id="stFilter">
             <button data-f="all" class="on">الكل</button><button data-f="active">مشترك</button><button data-f="expiring">هتخلص قريب</button>
-            <button data-f="expired">خلص اشتراكه</button><button data-f="none">بدون باقة</button><button data-f="shoponly" title="متجري بإيجار شغال، ومن غير باقة شغالة">🏪 متجري من غير باقة</button><button data-f="shopprod" title="عمل «متجري» وضاف عليه منتج واحد على الأقل (من غير حسابات الأدمن)">🛍️ متجر فيه منتجات</button><button data-f="suspended">موقوف</button>
+            <button data-f="expired">خلص اشتراكه</button><button data-f="none">بدون باقة</button><button data-f="shoponly" title="متجري بإيجار شغال، ومن غير باقة شغالة">🏪 متجري من غير باقة</button><button data-f="shopprod" title="عمل «متجري» وضاف عليه منتج واحد على الأقل">🛍️ متجر فيه منتجات</button><button data-f="suspended">موقوف</button>
+            <button data-f="own" title="المتاجر التجريبية اللي بتعرض القوالب، وحسابات الأدمن. مش تجار، ومش بيتحسبوا في باقي الفلاتر">حسابات Sellybot</button>
           </div>
           <span class="space"></span>
           <button class="btn" id="addStoreBtn">＋ متجر جديد</button>
@@ -1831,7 +1832,7 @@
   function spLoad() {
     return spFile = spFile || new Promise(function (ok, no) {
       var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "shop-admin/super.css?v=3"; document.head.appendChild(l);
-      var s = document.createElement("script"); s.src = "shop-admin/super.js?v=6"; s.onload = ok; s.onerror = function () { spFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
+      var s = document.createElement("script"); s.src = "shop-admin/super.js?v=7"; s.onload = ok; s.onerror = function () { spFile = null; no(new Error("الصفحة ماحمّلتش. جرّب تاني.")); }; document.body.appendChild(s);
     });
   }
   // a part in its own file: loaded once, then opened in its own tab (each puts its card right after the element it's given)
@@ -3629,14 +3630,18 @@
   // the plan row: all / free / a plan's id (its stores whether it runs or ended: the status row tells them apart)
   function planOf(s, p) { return p === "all" ? true : p === "free" ? onFree(s) : String(s.planId) === String(p); }
   // each status = what the row's planPill says (the user, 2026-12-07: «بدون باقة» showed stores on «🎁 المجانية»)
+  // «own»: the sample stores (s.demo) and the admin accounts; every other filter, «الكل» too, is the merchants only (the user, 2026-12-17:
+  // «عايز افصل دا عن التجار الحقيقين»)
   function stStatus(s, f) {
+    if (f === "own") return !!s.isAdmin;
+    if (s.isAdmin) return false;
     var d = daysLeft(s.planEndsAt);
     if (f === "active") return s.plan && !s.planExpired;
     if (f === "expiring") return s.plan && !s.planExpired && d !== null && d <= 7;
     if (f === "expired") return s.plan && s.planExpired;
-    if (f === "none") return !s.plan && !onFree(s) && !s.isAdmin;   // not the free trial running now, not an admin account
+    if (f === "none") return !s.plan && !onFree(s);   // not the free trial running now
     if (f === "shoponly") return !!s.shop && s.shop.state === "on" && !(s.plan && !s.planExpired);   // rents «متجري», no plan running
-    if (f === "shopprod") return !!s.shop && s.shop.products > 0 && !s.isAdmin;   // made «متجري» and put products on it (the user, 2026-12-13)
+    if (f === "shopprod") return !!s.shop && s.shop.products > 0;   // made «متجري» and put products on it (the user, 2026-12-13)
     if (f === "suspended") return s.status !== "active";
     return true;
   }
@@ -3713,6 +3718,8 @@
   }
   function renderStores() {
     stPlanChips();
+    var sq = $("stQ").value.trim().toLowerCase(), own = state.stores.filter(function (s) { return s.isAdmin && stHit(s, sq); }).length;
+    $("stFilter").querySelector('[data-f="own"]').innerHTML = "حسابات Sellybot" + (own ? " <small>" + fmt(own) + "</small>" : "");
     var all = state.stores.filter(storeMatches), pages = Math.max(1, Math.ceil(all.length / ST_PER));
     if (stPage > pages) stPage = pages; if (stPage < 1) stPage = 1;
     var list = all.slice((stPage - 1) * ST_PER, stPage * ST_PER);
@@ -3720,9 +3727,9 @@
     $("stRows").innerHTML = list.length ? list.map(function (s, i) {
       var p = usePct(s), ok = stTick(s);
       return '<tr class="click" data-id="' + s.id + '" style="animation-delay:' + Math.min(i * 0.03, 0.4) + 's">' +
-        '<td class="st-cktd"><input type="checkbox" class="st-ck" data-pk="' + s.id + '"' + (ok && stPick[s.id] ? ' checked' : '') + (ok ? '' : ' disabled title="حساب أدمن"') + ' aria-label="' + esc(s.name) + '"></td>' +
+        '<td class="st-cktd"><input type="checkbox" class="st-ck" data-pk="' + s.id + '"' + (ok && stPick[s.id] ? ' checked' : '') + (ok ? '' : ' disabled title="' + (s.demo ? 'متجر تجريبي' : 'حساب أدمن') + '"') + ' aria-label="' + esc(s.name) + '"></td>' +
         '<td><div class="row" style="flex-wrap:nowrap"><div class="mini-av">' + esc(initial(s.name)) + '</div><div style="min-width:0"><b>' + esc(s.name) + '</b>' +
-          (s.isAdmin ? ' <span class="pill brand">أدمن</span>' : '') + (s.openTickets ? ' <span class="pill info">🎧 ' + fmt(s.openTickets) + '</span>' : '') + grpPill(s) +
+          (s.demo ? ' <span class="pill info">تجريبي</span>' : s.isAdmin ? ' <span class="pill brand">أدمن</span>' : '') + (s.openTickets ? ' <span class="pill info">🎧 ' + fmt(s.openTickets) + '</span>' : '') + grpPill(s) +
           '<div class="hint ltr" style="text-align:right">' + esc(s.slug) + ' · ' + esc(s.parentId && grpOf(s) ? grpOf(s).email : s.email) + (s.phone ? ' · ' + esc(waLocal(s.phone)) : '') + '</div></div></div></td>' +
         '<td>' + planPill(s) + '</td>' +
         '<td>' + shopPill(s) + '</td>' +

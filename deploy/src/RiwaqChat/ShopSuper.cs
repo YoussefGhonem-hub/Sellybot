@@ -39,16 +39,18 @@ namespace RiwaqChat
         // call (POSTs too) carries the pages on screen: ?page=&q= «كل المتاجر» (q: the name, the link, the Sellybot store, the e-mail),
         // &rp= «🚩 بلاغات الزباين» (the new ones), &fp= «اللي فشل في آخر 7 أيام». A page past the end moves back to the last one.
         // The numbers on top (sum) are of every store; «review» = every store waiting for review or for a change, whole (a queue).
+        // (2026-12-17, the user: «افصل دا عن التجار الحقيقيين») the list and the numbers are the merchants' stores; &own=1 = Sellybot's own ones
+        // instead: the sample stores (ShopDemo.cs) and the admin accounts' (sum.own = how many).
         // One store: ?id= (its first 10 products), ?id=&products=1&page=&q= = only its products, 10 a page.
         public const int PerPage = 10;
         public class Pg
         {
-            public int Page = 1, Rp = 1, Fp = 1; public string Q = "";
+            public int Page = 1, Rp = 1, Fp = 1; public string Q = ""; public bool Own;
             public static Pg Of(HttpRequest req)
             {
                 Func<string, int> n = k => { int v; return int.TryParse(req.QueryString[k], out v) && v > 0 ? v : 1; };
                 var q = (req.QueryString["q"] ?? "").Trim(); if (q.Length > 80) q = q.Substring(0, 80);
-                return new Pg { Page = n("page"), Rp = n("rp"), Fp = n("fp"), Q = q };
+                return new Pg { Page = n("page"), Rp = n("rp"), Fp = n("fp"), Q = q, Own = req.QueryString["own"] == "1" };
             }
         }
         static int Pages(int total) { return Math.Max(1, (total + PerPage - 1) / PerPage); }
@@ -83,19 +85,23 @@ namespace RiwaqChat
                 while (r.Read()) orders[(int)r[0]] = new[] { (int)r[1], (int)r[2] }; r.NextResult(); while (r.Read()) visits[(int)r[0]] = (int)r[1]; r.NextResult(); while (r.Read()) reports[(int)r[0]] = (int)r[1]; r.NextResult(); while (r.Read()) prods[(int)r[0]] = (int)r[1];
             }
             // every store for the numbers on top, the queue and the search; the whole row only for the page on screen and the queue
-            var all = new List<KeyValuePair<Shop, StoreInfo>>(); int live = 0, wait = 0, chg = 0, o30 = 0, v30 = 0; var queue = new List<object>();
+            var all = new List<KeyValuePair<Shop, StoreInfo>>(); int live = 0, wait = 0, chg = 0, o30 = 0, v30 = 0, own = 0; var queue = new List<object>();
             string ql = pg.Q.ToLowerInvariant();
             var hits = new List<KeyValuePair<Shop, StoreInfo>>();
             foreach (var sh in Shops.All(c))
             {
                 var s = Db.StoreById(c, sh.StoreId); if (s == null) continue;
-                all.Add(new KeyValuePair<Shop, StoreInfo>(sh, s));
-                if (Shops.Open(c, s, sh)) live++;
-                int[] o; int v; if (orders.TryGetValue(sh.StoreId, out o)) o30 += o[1]; if (visits.TryGetValue(sh.StoreId, out v)) v30 += v;
+                if (s.IsAdmin) own++;
+                else
+                {
+                    all.Add(new KeyValuePair<Shop, StoreInfo>(sh, s));
+                    if (Shops.Open(c, s, sh)) live++;
+                    int[] o; int v; if (orders.TryGetValue(sh.StoreId, out o)) o30 += o[1]; if (visits.TryGetValue(sh.StoreId, out v)) v30 += v;
+                }
                 bool inQueue = sh.Status == "review" || (sh.Status == "live" && sh.ReviewChange);
                 if (sh.Status == "review") wait++; else if (inQueue) chg++;
                 if (inQueue) queue.Add(Row(c, sh, s, orders, visits, reports, prods));
-                if (ql.Length == 0 || string.Join(" ", sh.Name, sh.Slug, s.Name, s.OwnerEmail).ToLowerInvariant().Contains(ql)) hits.Add(new KeyValuePair<Shop, StoreInfo>(sh, s));
+                if (s.IsAdmin == pg.Own && (ql.Length == 0 || string.Join(" ", sh.Name, sh.Slug, s.Name, s.OwnerEmail).ToLowerInvariant().Contains(ql))) hits.Add(new KeyValuePair<Shop, StoreInfo>(sh, s));
             }
             int page = Clamp(pg.Page, hits.Count);
             foreach (var x in hits.Skip((page - 1) * PerPage).Take(PerPage)) list.Add(Row(c, x.Key, x.Value, orders, visits, reports, prods));
@@ -110,8 +116,8 @@ namespace RiwaqChat
             int disk = 0, r2 = 0; long bytes = 0; using (var cmd = Db.Cmd(c, "SELECT ISNULL(SUM(CASE WHEN Place='disk' THEN 1 ELSE 0 END),0), ISNULL(SUM(CASE WHEN Place='r2' THEN 1 ELSE 0 END),0), ISNULL(SUM(CAST(Bytes AS BIGINT)),0) FROM dbo.ShopImages")) using (var r = cmd.ExecuteReader()) { r.Read(); disk = (int)r[0]; r2 = (int)r[1]; bytes = Convert.ToInt64(r[2]); }
             return new Dictionary<string, object>
             {
-                { "shops", list }, { "page", page }, { "pages", Pages(hits.Count) }, { "total", hits.Count }, { "q", pg.Q }, { "perPage", PerPage },
-                { "sum", new Dictionary<string, object> { { "all", all.Count }, { "live", live }, { "review", wait }, { "change", chg }, { "orders30", o30 }, { "visits30", v30 }, { "reports", newReports }, { "fails", failsN } } },
+                { "shops", list }, { "page", page }, { "pages", Pages(hits.Count) }, { "total", hits.Count }, { "q", pg.Q }, { "own", pg.Own }, { "perPage", PerPage },
+                { "sum", new Dictionary<string, object> { { "all", all.Count }, { "own", own }, { "live", live }, { "review", wait }, { "change", chg }, { "orders30", o30 }, { "visits30", v30 }, { "reports", newReports }, { "fails", failsN } } },
                 { "review", queue },
                 { "reports", rep }, { "rp", rpage }, { "rpages", Pages(newReports) }, { "rtotal", newReports },
                 { "fails", fails }, { "fp", fpage }, { "fpages", Pages(failsN) }, { "ftotal", failsN },
@@ -125,7 +131,7 @@ namespace RiwaqChat
         static Dictionary<string, object> Row(SqlConnection c, Shop sh, StoreInfo s, Dictionary<int, int[]> orders, Dictionary<int, int> visits, Dictionary<int, int> reports, Dictionary<int, int> prods)
         {
             int[] o; int v, rp, pc; orders.TryGetValue(sh.StoreId, out o); visits.TryGetValue(sh.StoreId, out v); reports.TryGetValue(sh.StoreId, out rp); prods.TryGetValue(sh.StoreId, out pc); var until = Shops.Until(c, s, sh);
-            return new Dictionary<string, object> { { "id", sh.StoreId }, { "slug", sh.Slug }, { "name", sh.Name }, { "store", s.Name }, { "storeSlug", s.Slug }, { "email", s.OwnerEmail }, { "status", sh.Status }, { "url", sh.Url }, { "biz", sh.Biz ?? "" }, { "until", Iso(until) }, { "days", until.HasValue ? (int)Math.Ceiling((until.Value - DateTime.UtcNow).TotalDays) : 0 }, { "on", Shops.HasService(c, s, sh) }, { "open", Shops.Open(c, s, sh) }, { "inPlan", Shops.InPlan(c, s) }, { "free", Iso(sh.FreeUntil) }, { "inFree", Shops.InFree(sh) },
+            return new Dictionary<string, object> { { "id", sh.StoreId }, { "slug", sh.Slug }, { "name", sh.Name }, { "store", s.Name }, { "storeSlug", s.Slug }, { "email", s.OwnerEmail }, { "demo", s.IsAdmin && ShopDemo.IsAccount(s.Slug) }, { "status", sh.Status }, { "url", sh.Url }, { "biz", sh.Biz ?? "" }, { "until", Iso(until) }, { "days", until.HasValue ? (int)Math.Ceiling((until.Value - DateTime.UtcNow).TotalDays) : 0 }, { "on", Shops.HasService(c, s, sh) }, { "open", Shops.Open(c, s, sh) }, { "inPlan", Shops.InPlan(c, s) }, { "free", Iso(sh.FreeUntil) }, { "inFree", Shops.InFree(sh) },
                 { "orders", o == null ? 0 : o[0] }, { "orders30", o == null ? 0 : o[1] }, { "visits30", v }, { "reports", rp }, { "products", pc }, { "submitted", Iso(sh.SubmittedAt) }, { "change", sh.ReviewChange }, { "pendSlug", sh.PendSlug ?? "" }, { "pendName", sh.PendName ?? "" }, { "note", sh.Status == "closed" ? sh.CloseNote ?? "" : sh.ReviewNote ?? "" }, { "created", Iso(sh.CreatedAt) }, { "tester", Shops.Tester(c, s) }, { "wipe", (until ?? sh.FreeUntil).HasValue && (until ?? sh.FreeUntil).Value.AddDays(Shops.KeepDays) < DateTime.UtcNow } };
         }
 

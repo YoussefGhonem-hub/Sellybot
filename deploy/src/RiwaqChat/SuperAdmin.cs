@@ -1255,8 +1255,9 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
             var rate = Billing.UsdRate(c);
             var now = DateTime.UtcNow;
             Func<string, object[], object> scalar = (sql, ps) => { using (var cmd = Db.Cmd(c, sql, ps)) return cmd.ExecuteScalar(); };
-            int stores = Convert.ToInt32(scalar("SELECT COUNT(*) FROM dbo.Stores", new object[0]));
-            int newStores = Convert.ToInt32(scalar("SELECT COUNT(*) FROM dbo.Stores WHERE CreatedAt >= @m", new object[] { "@m", MonthStart() }));
+            // the merchants only: not Sellybot's own account nor the sample stores (ShopDemo.cs), as in the stores list (the user, 2026-12-17)
+            int stores = Convert.ToInt32(scalar("SELECT COUNT(*) FROM dbo.Stores WHERE IsAdmin = 0", new object[0]));
+            int newStores = Convert.ToInt32(scalar("SELECT COUNT(*) FROM dbo.Stores WHERE IsAdmin = 0 AND CreatedAt >= @m", new object[] { "@m", MonthStart() }));
             int active = Convert.ToInt32(scalar("SELECT COUNT(*) FROM dbo.Stores WHERE PlanId IS NOT NULL AND PlanEndsAt >= SYSUTCDATETIME()", new object[0]));
             int expiring = Convert.ToInt32(scalar("SELECT COUNT(*) FROM dbo.Stores WHERE PlanId IS NOT NULL AND PlanEndsAt >= SYSUTCDATETIME() AND PlanEndsAt < DATEADD(day, 7, SYSUTCDATETIME())", new object[0]));
             int expired = Convert.ToInt32(scalar("SELECT COUNT(*) FROM dbo.Stores WHERE PlanId IS NOT NULL AND PlanEndsAt < SYSUTCDATETIME()", new object[0]));
@@ -1400,7 +1401,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
             bool hasPlan = r["PlanId"] != DBNull.Value, trial = !hasPlan && !(bool)r["IsAdmin"];
             return new Dictionary<string, object>
             {
-                { "id", r["Id"] }, { "slug", r["Slug"] }, { "name", r["Name"] }, { "email", r["OwnerEmail"] }, { "phone", r["OwnerPhone"] as string ?? "" }, { "status", r["Status"] }, { "paused", Pause.Json(r) }, { "isAdmin", r["IsAdmin"] },
+                { "id", r["Id"] }, { "slug", r["Slug"] }, { "name", r["Name"] }, { "email", r["OwnerEmail"] }, { "phone", r["OwnerPhone"] as string ?? "" }, { "status", r["Status"] }, { "paused", Pause.Json(r) }, { "isAdmin", r["IsAdmin"] }, { "demo", (bool)r["IsAdmin"] && ShopDemo.IsAccount(r["Slug"] as string) },
                 { "limit", r["MonthlyTokenLimit"] }, { "limitUsd", Billing.UsdForUnits(Convert.ToInt64(r["MonthlyTokenLimit"])) }, { "unlimited", Billing.Unlimited(r["Slug"] as string) },
                 { "plan", hasPlan ? r["PlanName"] as string : null }, { "planId", hasPlan ? r["PlanId"] : null }, { "planEndsAt", ends.HasValue ? ends.Value.ToString("o") : "" },
                 { "planExpired", hasPlan && ends.HasValue && ends.Value < DateTime.UtcNow },

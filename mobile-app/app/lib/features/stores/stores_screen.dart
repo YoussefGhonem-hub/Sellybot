@@ -23,8 +23,8 @@ class StoresScreen extends StatefulWidget {
   State<StoresScreen> createState() => _StoresScreenState();
 }
 
-const _filters = ['all', 'active', 'expiring', 'expired', 'none', 'shoponly', 'shopprod', 'suspended'];
-const _filterNames = {'all': 'الكل', 'active': 'مشترك', 'expiring': 'هتخلص قريب', 'expired': 'خلص اشتراكه', 'none': 'بدون باقة', 'shoponly': '🏪 متجري من غير باقة', 'shopprod': '🛍️ متجر فيه منتجات', 'suspended': 'موقوف'};
+const _filters = ['all', 'active', 'expiring', 'expired', 'none', 'shoponly', 'shopprod', 'suspended', 'own'];
+const _filterNames = {'all': 'الكل', 'active': 'مشترك', 'expiring': 'هتخلص قريب', 'expired': 'خلص اشتراكه', 'none': 'بدون باقة', 'shoponly': '🏪 متجري من غير باقة', 'shopprod': '🛍️ متجر فيه منتجات', 'suspended': 'موقوف', 'own': 'حسابات Sellybot'};
 const _pers = [10, 20, 30, 50];
 const _perKey = 'sb.stPer';
 
@@ -118,7 +118,10 @@ class _StoresScreenState extends State<StoresScreen> {
   bool _plan(Json s, String p) => p == 'all' ? true : p == 'free' ? onFreeTrial(s) : s.i('planId').toString() == p;
 
   // the web's stStatus: each status = what the card's planPill says (the user, 2026-12-07: «بدون باقة» showed stores on «🎁 المجانية»)
+  // 'own' = the sample stores (demo) and the admin accounts; every other filter, «الكل» too, is the merchants only (the user, 2026-12-17)
   bool _is(Json s, String f) {
+    if (f == 'own') return s.b('isAdmin');
+    if (s.b('isAdmin')) return false;
     final d = daysLeft(s.s('planEndsAt'));
     final plan = hasPlan(s), expired = s.b('planExpired');
     switch (f) {
@@ -128,12 +131,12 @@ class _StoresScreenState extends State<StoresScreen> {
         return plan && !expired && d != null && d <= 7;
       case 'expired':
         return plan && expired;
-      case 'none':   // not the free trial running now, not an admin account
-        return !plan && !onFreeTrial(s) && !s.b('isAdmin');
+      case 'none':   // not the free trial running now
+        return !plan && !onFreeTrial(s);
       case 'shoponly':   // rents «متجري», no plan running (admin.html storeMatches)
         return s.mOrNull('shop')?.s('state') == 'on' && !(plan && !expired);
-      case 'shopprod':   // made «متجري» and put products on it, not an admin account (admin.html stStatus)
-        return (s.mOrNull('shop')?.i('products') ?? 0) > 0 && !s.b('isAdmin');
+      case 'shopprod':   // made «متجري» and put products on it (admin.html stStatus)
+        return (s.mOrNull('shop')?.i('products') ?? 0) > 0;
       case 'suspended':
         return s.s('status') != 'active';
     }
@@ -421,7 +424,7 @@ class _StoreCard extends StatelessWidget {
       onTap: onTap,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          onPick == null ? Tooltip(message: 'حساب أدمن', child: box) : box,
+          onPick == null ? Tooltip(message: s.b('demo') ? 'متجر تجريبي' : 'حساب أدمن', child: box) : box,
           const SizedBox(width: 4),
           Avatar(s.s('name'), size: 38),
           const SizedBox(width: 10),
@@ -429,7 +432,7 @@ class _StoreCard extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 Text(s.s('name'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
-                if (s.b('isAdmin')) Pill('أدمن', color: c.brand),
+                if (s.b('demo')) Pill('تجريبي', color: c.info) else if (s.b('isAdmin')) Pill('أدمن', color: c.brand),
                 if (s.i('openTickets') > 0) Pill('🎧 ${fmt(s.i('openTickets'))}', color: c.info),
                 ?grp,
               ]),

@@ -26,6 +26,7 @@ class _ShopsScreenState extends State<ShopsScreen> with SingleTickerProviderStat
   late final tabs = TabController(length: 2, vsync: this);
   StreamSubscription<Json>? sub;
   String filt = '';
+  bool own = false;   // «متاجر Sellybot»: the sample stores and the admin accounts', apart from the merchants (the user, 2026-12-17)
   int page = 1, rp = 1, fp = 1, seq = 0;
   int issues = 0;   // the new reports, on the second tab's name
   Json? data;
@@ -52,7 +53,7 @@ class _ShopsScreenState extends State<ShopsScreen> with SingleTickerProviderStat
   }
 
   /// the pages on screen and the search: every call carries them
-  Map<String, String> get _q => {'page': '$page', 'rp': '$rp', 'fp': '$fp', if (filt.trim().isNotEmpty) 'q': filt.trim()};
+  Map<String, String> get _q => {'page': '$page', 'rp': '$rp', 'fp': '$fp', if (filt.trim().isNotEmpty) 'q': filt.trim(), if (own) 'own': '1'};
 
   /// the three lists' pages from the server; the old ones stay on screen while the next ones load.
   /// [turn]: the list whose page was turned, its top comes back into view
@@ -171,7 +172,18 @@ class _ShopsScreenState extends State<ShopsScreen> with SingleTickerProviderStat
       ),
 
       // ---- every store, 10 a page; the search goes to the server and starts at page 1 ----
-      Section(key: listTop, title: 'كل المتاجر', children: [
+      Section(key: listTop, title: own ? 'متاجر Sellybot' : 'متاجر التجار', sub: own ? 'المتاجر التجريبية اللي بتعرض القوالب، ومتاجر حسابات الأدمن.' : null, children: [
+        Chips<bool>(
+          values: const [false, true],
+          selected: own,
+          label: (v) => v ? 'متاجر Sellybot' : 'التجار',
+          count: (v) => sum.i(v ? 'own' : 'all'),
+          onSelect: (v) {
+            own = v;
+            page = 1;
+            load();
+          },
+        ),
         SearchBox(
           hint: 'دوّر بالاسم أو اللينك أو الإيميل',
           initial: filt,
@@ -304,6 +316,7 @@ class _ShopCard extends StatelessWidget {
           Expanded(
             child: Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Text(x.s('name'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+              if (x.b('demo')) Pill('تجريبي', color: s.info),
               if (x.b('tester')) Pill('تجربة', color: s.info),
             ]),
           ),

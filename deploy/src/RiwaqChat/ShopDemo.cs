@@ -98,6 +98,8 @@ namespace RiwaqChat
             { var v = cmd.ExecuteScalar(); k.Known = v == null ? 0 : (int)v; }
             return k.Known;
         }
+        /// the Sellybot account of a sample store, by its slug (the admin's lists keep them apart from the merchants, the user 2026-12-17)
+        public static bool IsAccount(string storeSlug) { return Kits.Any(k => string.Equals(k.StoreSlug, storeSlug, StringComparison.OrdinalIgnoreCase)); }
         public static int Id(SqlConnection c) { return IdOf(c, Kits[0]); }
         public static bool Is(SqlConnection c, Shop sh) { return sh != null && Kits.Any(k => sh.Slug == k.Slug && sh.StoreId == IdOf(c, k)); }
 
