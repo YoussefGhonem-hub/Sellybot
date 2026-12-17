@@ -26,7 +26,7 @@ namespace RiwaqChat
         {
             public int Id; public string Name, Slug, Plan; public int? PlanId; public bool Admin, Own, Active, Trial, TrialLive, Wa, WaLinked, Ending7, Ending30, Churned, Pool;
             public DateTime Created; public DateTime? Ends;
-            public int Msgs, LastMsgs; public long Units, LastUnits, Limit, TopUnits;
+            public int Msgs, LastMsgs; public long Units, PlanUnits, LastUnits, Limit, TopUnits;
             public decimal PerMonth, PaidMonth;
             public int WaN = 1, Lines;      // WhatsApp numbers paid for, and numbers linked (main + extra, WaLines.cs)
             public decimal WaMonth;         // what its WhatsApp numbers pay a month
@@ -90,6 +90,8 @@ namespace RiwaqChat
                     }
                     rows.Add(x);
                 }
+            // how full a store's plan is: the plan's own usage (the trial before it isn't on it; a one-balance plan counts from its first day)
+            foreach (var x in rows) x.PlanUnits = x.Active ? Db.PlanUsage(c, x.Id).Weighted : x.Units;
 
             // ---------- this month's tokens, all stores ----------
             long inTok = 0, cr = 0, cw = 0, outTok = 0;
@@ -180,7 +182,7 @@ namespace RiwaqChat
                     { "waNumbers", x.Lines },
                     { "msgs", x.Msgs }, { "cost", R(cost) }, { "proj", R(proj) }, { "pays", R(pays) },
                     { "margin", x.Own ? (decimal?)null : R(pays - proj - (x.WaLinked && (x.Wa || x.Active && x.PlanId.HasValue && plans.ContainsKey(x.PlanId.Value) && plans[x.PlanId.Value].IncludesWa) ? waCost * Math.Max(1, x.Lines) : 0)) },
-                    { "usePct", lim > 0 ? Math.Round(x.Units * 100.0 / lim, 1) : (double?)null }, { "paidMonth", R(x.PaidMonth) } };
+                    { "usePct", lim > 0 ? Math.Round(x.PlanUnits * 100.0 / lim, 1) : (double?)null }, { "paidMonth", R(x.PaidMonth) } };
             }).OrderByDescending(d => (decimal)d["cost"]).ToList();
             // the page's «🔥 قربوا يخلّصوا» and «⚠️ بيكلّفوك أكتر» look at every store; the table is 10 a page from the server (the user's
             // rule for admin lists, 2026-12-13): sort = cost | margin (the lowest first) | use (the fullest first), q = the name or link

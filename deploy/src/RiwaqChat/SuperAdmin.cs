@@ -1285,17 +1285,16 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
             var thisMonth = usage[months[5]];
             var costUsd = Billing.UsdForUnits(thisMonth.Weighted);
 
-            var top = new List<Dictionary<string, object>>(); int free = Billing.FreeMessages(c);
-            using (var cmd = Db.Cmd(c, @"SELECT TOP 6 s.Id, s.Name, s.Slug, s.PlanName, s.MonthlyTokenLimit, u.Messages,
-                                           CAST(CASE WHEN s.PlanId IS NULL AND s.IsAdmin = 0 THEN 1 ELSE 0 END AS BIT) AS Trial,
-                                           u.InputTokens + CAST(u.CacheWriteTokens * 1.25 AS BIGINT) + CAST(u.CacheReadTokens * 0.1 AS BIGINT) + u.OutputTokens * 5 AS W
-                                         FROM dbo.UsageMonthly u JOIN dbo.Stores s ON s.Id = u.StoreId WHERE u.Month = @m ORDER BY W DESC", "@m", Db.Month))
-            using (var r = cmd.ExecuteReader())
-                while (r.Read())
-                    top.Add(new Dictionary<string, object> {
-                        { "id", r["Id"] }, { "name", r["Name"] }, { "slug", r["Slug"] }, { "plan", r["PlanName"] as string ?? "" }, { "messages", r["Messages"] },
-                        { "used", Convert.ToInt64(r["W"]) }, { "limit", r["MonthlyTokenLimit"] }, { "costEgp", Math.Round(Billing.UsdForUnits(Convert.ToInt64(r["W"])) * rate, 2) },
-                        { "msgLimit", (bool)r["Trial"] ? free : 0 }, { "unlimited", Billing.Unlimited(r["Slug"] as string) } });
+            // «أكتر المتاجر استهلاكًا»: the same numbers as the stores list (StoreSelect): a store on a plan shows its plan's messages only, never
+            // the trial's before it (the user, 2026-12-17: «Super Scan Egypt» paid and the card still showed the trial's 220 messages)
+            int free = Billing.FreeMessages(c); var freeDays = Billing.TrialRule(c);
+            int us = Billing.Units(c, "UnitsSmall"), um = Billing.Units(c, "UnitsMedium"), ul = Billing.Units(c, "UnitsLarge"); Func<long, int> per = ch => ch <= 40000 ? us : ch <= 150000 ? um : ul;
+            var top = new List<Dictionary<string, object>>();
+            using (var cmd = Db.Cmd(c, StoreSelect + @"WHERE s.Id IN (SELECT TOP 40 t.StoreId FROM dbo.UsageMonthly t WHERE t.Month = @m
+                                           ORDER BY t.InputTokens + t.CacheWriteTokens * 1.25 + t.CacheReadTokens * 0.1 + t.OutputTokens * 5.0 DESC)", "@m", Db.Month))
+            using (var r = cmd.ExecuteReader()) while (r.Read()) top.Add(StoreRow(r, rate, free, freeDays, per));
+            top = top.Where(x => Convert.ToInt64(x["used"]) > 0).OrderByDescending(x => Convert.ToInt64(x["used"])).Take(6)
+                .Select(x => new[] { "id", "name", "slug", "plan", "trial", "pool", "messages", "used", "limit", "costEgp", "msgLimit", "unlimited" }.ToDictionary(k => k, k => x[k])).ToList();
 
             var subs = new List<Dictionary<string, object>>();
             using (var cmd = Db.Cmd(c, "SELECT TOP 6 x.Id, x.PlanName, x.PaidEgp, x.CreatedAt, s.Name FROM dbo.Subscriptions x JOIN dbo.Stores s ON s.Id = x.StoreId ORDER BY x.CreatedAt DESC"))

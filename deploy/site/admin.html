@@ -888,7 +888,7 @@
           </div>
           <div class="card anim" style="animation-delay:.22s">
             <div class="row"><h3>أكتر المتاجر استهلاكًا</h3><span class="space"></span><button class="btn ghost sm" data-go="stores">الكل</button></div>
-            <p class="sub">الشهر ده</p>
+            <p class="sub">الشهر ده، والمشترك من يوم ما باقته بدأت</p>
             <div class="list" id="topStores"></div>
           </div>
         </div>
@@ -3301,7 +3301,7 @@
     $("topStores").innerHTML = o.topStores.length ? o.topStores.map(function (s) {
       var p = usePct(s);
       return '<div class="li"><div class="mini-av">' + esc(initial(s.name)) + '</div><div class="grow"><div class="ttl">' + esc(s.name) + '</div>' +
-        '<div class="ubar' + (p >= 85 ? " hot" : "") + '"><i data-w="' + p + '"></i></div><div class="meta">' + fmt(s.messages) + ' رسالة · ' + fmt(s.costEgp, 2) + ' ج.م · ' + (s.unlimited ? 'بلا حد' : p + '%') + '</div></div></div>';
+        '<div class="ubar' + (p >= 85 ? " hot" : "") + '"><i data-w="' + p + '"></i></div><div class="meta">' + (s.trial ? 'تجربة مجانية · ' : s.plan ? esc(s.plan) + ' · ' : '') + fmt(s.messages) + (!s.unlimited && s.msgLimit > 0 ? ' من ' + fmt(s.msgLimit) : '') + ' رسالة · ' + fmt(s.costEgp, 2) + ' ج.م · ' + (s.unlimited ? 'بلا حد' : p + '%') + '</div></div></div>';
     }).join("") : '<div class="empty"><span class="e-ic">🌱</span>لسه مفيش استهلاك الشهر ده</div>';
     growBars($("topStores"));
     $("recentSubs").innerHTML = o.recentSubs.length ? o.recentSubs.map(function (s) {

@@ -115,7 +115,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Section(
             title: 'أكتر المتاجر استهلاكًا',
-            sub: 'الشهر ده',
+            sub: 'الشهر ده، والمشترك من يوم ما باقته بدأت',
             children: o.ls('topStores').isEmpty
                 ? [const CardBox(child: EmptyState('لسه مفيش استهلاك الشهر ده', icon: '🌱'))]
                 : [
@@ -131,7 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 6),
                               UsageBar(_use(t).toDouble()),
                               const SizedBox(height: 4),
-                              Text('${fmt(t.i('messages'))} رسالة · ${fmt(t.n('costEgp'), 2)} ج.م · ${t.b('unlimited') ? 'بلا حد' : pct(_use(t))}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                              Text('${t.b('trial') ? 'تجربة مجانية · ' : t.s('plan').isNotEmpty ? '${t.s('plan')} · ' : ''}${fmt(t.i('messages'))}${!t.b('unlimited') && t.i('msgLimit') > 0 ? ' من ${fmt(t.i('msgLimit'))}' : ''} رسالة · ${fmt(t.n('costEgp'), 2)} ج.م · ${t.b('unlimited') ? 'بلا حد' : pct(_use(t))}', style: TextStyle(color: s.muted, fontSize: 12.5)),
                             ]),
                           ),
                         ]),
