@@ -9,9 +9,13 @@
 (function () {
   "use strict";
   var cc = /[?&]cc=([A-Za-z]{2})(&|$)/.exec(location.search), D = document;
+  // the previewed country stays for this tab's visit: the links to the sign-up form don't carry ?cc=
+  cc = cc ? cc[1].toUpperCase() : "";
+  try { if (cc) sessionStorage.setItem("sb-cc", cc); else cc = sessionStorage.getItem("sb-cc") || ""; } catch (e) { }
+  if (!/^[A-Z]{2}$/.test(cc)) cc = "";
   var M = window.SBMoney = {
     usd: false, rate: 0, cc: "", card: false,
-    url: "/api/plans.ashx?m=1" + (cc ? "&cc=" + cc[1] : ""),
+    url: "/api/plans.ashx?m=1" + (cc ? "&cc=" + cc : ""),
     cu: function () { return M.usd ? "دولار" : "ج.م"; },
     amt: function (n) { n = +n || 0; return M.usd && M.rate ? (n > 0 ? Math.ceil(n / M.rate) : 0) : n; },
     text: function (s) {
