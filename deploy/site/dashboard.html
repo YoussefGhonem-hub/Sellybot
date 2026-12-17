@@ -2722,6 +2722,18 @@
   @media (max-width:560px){.hm-next{order:-3}}   /* phones reorder the home (.hm-hero -3, .hm-stats -2): the step right after the greeting */
   @media (max-width:560px){.gd-row{flex-direction:column}.gd-ways{order:-1;width:100%}.gd-vid{width:170px;margin:0 auto}.gd-one{padding:14px}}
 
+  /* «رأيك في Sellybot يهمنا»: the stars for an account with no review yet (ratePop) */
+  .rt-pick{display:flex;justify-content:center;gap:4px;direction:rtl;margin:2px 0 0}
+  .rt-pick button{border:0;background:none;padding:4px;border-radius:12px;cursor:pointer;color:color-mix(in srgb,var(--muted) 45%,var(--card));transition:color .15s,transform .15s}
+  .rt-pick button:hover{transform:translateY(-2px)}
+  .rt-pick button.on{color:#f5a524}
+  .rt-pick svg{display:block;width:42px;height:42px;fill:currentColor;stroke:currentColor;stroke-width:1.2;stroke-linejoin:round}
+  .rt-say{min-height:22px;margin:4px 0 10px !important;text-align:center;font-weight:700;font-size:14px}
+  .rt-card textarea{min-height:84px;max-height:30vh;resize:vertical}
+  .rt-anon{display:flex;align-items:center;gap:9px;margin:10px 0 0;font-size:14px;cursor:pointer}
+  .rt-anon input{width:18px;height:18px;flex:none;margin:0;accent-color:var(--brand)}
+  .rt-anon small{display:block;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+  .rt-card .hint{margin:10px 0 0}
   /* Messenger + Instagram not linked yet: once a day (mpPop), with the store's data first */
   .mp-card{width:100%;max-width:480px;border-radius:24px;background:var(--card);border:1px solid var(--line);box-shadow:0 30px 80px rgba(30,15,5,.35);overflow:hidden;animation:newsIn .5s cubic-bezier(.2,.9,.3,1.15)}
   .mp-head{display:flex;align-items:center;gap:12px;padding:20px 22px;color:#fff;background:linear-gradient(135deg,#0a7cff,#a334fa 55%,#ff5a6e)}
@@ -5948,6 +5960,29 @@
     </div>
   </div>
 </div>
+<!-- «رأيك في Sellybot يهمنا»: the owner's review, for an account that has none (ratePop) -->
+<div class="modal news" id="rtBox" role="dialog" aria-modal="true" aria-labelledby="rtTitle" hidden>
+  <form class="news-card rt-card" id="rtForm" novalidate>
+    <div class="news-head">
+      <span class="news-spark" aria-hidden="true"><svg class="ni" style="width:28px;height:28px"><use href="#ni-star"/></svg></span>
+      <div><b id="rtTitle">رأيك في Sellybot يهمنا</b><small>قيّمنا في ثانية، وكلمتين لو حابب</small></div>
+      <button class="news-x" id="rtX" type="button" aria-label="اقفل">✕</button>
+    </div>
+    <div class="mp-body">
+      <div class="rt-pick" id="rtPick" role="radiogroup" aria-label="تقييمك من 5 نجوم"></div>
+      <p class="rt-say" id="rtSay" aria-live="polite"></p>
+      <label for="rtText">رأيك في كلمتين (لو حابب)</label>
+      <textarea id="rtText" maxlength="1000" placeholder="إيه اللي عجبك؟ وإيه اللي نحسّنه؟"></textarea>
+      <label class="rt-anon" id="rtAnonL"><input type="checkbox" id="rtAnon"><span>من غير اسم<small id="rtWho"></small></span></label>
+      <p class="hint">بيظهر في صفحة «آراء التجار» بعد موافقة Sellybot، وتقدر تعدّله بعدين من «قيّم Sellybot» في قايمة حسابك.</p>
+      <div class="msg" id="rtMsg" role="alert"></div>
+    </div>
+    <div class="mp-foot">
+      <button class="btn" id="rtSend" type="submit">ابعت تقييمك</button>
+      <button class="later" id="rtLater" type="button">بعدين</button>
+    </div>
+  </form>
+</div>
 <!-- Messenger + Instagram not linked: once a day (mpPop) -->
 <div class="modal news" id="mpBox" role="dialog" aria-modal="true" aria-labelledby="mpTitle" hidden>
   <div class="mp-card">
@@ -6294,7 +6329,7 @@
   // The next sign-in (maybe another store) brings them back from showApp (ntStart, gdStart).
   function signedOutUI() {
     ntStop(); $("gdBtn").hidden = true; $("gdBtn").setAttribute("aria-expanded", "false");
-    ["gdBox", "mpBox", "newsBox", "pwBox", "editor", "crFile", "spDlg"].forEach(function (id) { $(id).hidden = true; }); document.body.classList.remove("sp-lock");
+    ["gdBox", "mpBox", "rtBox", "newsBox", "pwBox", "editor", "crFile", "spDlg"].forEach(function (id) { $(id).hidden = true; }); document.body.classList.remove("sp-lock");
     document.body.style.overflow = ""; crCur = null; showLiveChat(true);   // the customer's file had locked the page and hidden سيلّي
   }
 
@@ -6513,6 +6548,7 @@
     setTimeout(showNews, 1200);   // what's new since this browser last looked
     ntStart();                    // 🔔 the notifications
     gdStart();                    // 🧭 «ابدأ هنا»
+    ratePop(fresh);               // «رأيك في Sellybot يهمنا»: an account with no review yet
     setTimeout(mpPop, 3500);      // Messenger + Instagram not linked yet: once a day
     setTimeout(offerPop, 6500);   // «عرض الشهرين»: an account that hasn't paid yet, once a day
   }
@@ -12918,6 +12954,92 @@
   $("gdBox").addEventListener("click", function (e) { if (e.target === $("gdBox")) gdClose(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("gdBox").hidden) gdClose(); });
 
+  // ---------------- «رأيك في Sellybot يهمنا»: a window for the owner whose account has no review yet ----------------
+  // The user, 2026-12-17: «عايز اي شخص يخش تظهرله بوب اب يحط تقييم». The phone app's window (rate_ask.dart), the same rules:
+  //   - «no review» is the server's (rate.ashx?action=mine), so one sent from the app, the link or WhatsApp counts too; the admin
+  //     inside a store gets 403 there, so never sees it
+  //   - «بعدين» (✕, outside, Escape) = not for 3 days on this browser; signing in again asks at once
+  //   - not in the account's first 3 days, nor before it picked a plan (nothing covers «باقتي»)
+  //   - one window at a time: it waits for the others and while the owner is typing; once it came up, the offer's and Messenger's
+  //     windows (offerPop, mpPop) leave that visit alone
+  var rtBusy = false, rtShown = false, rtStars = 0, rtName = "", rtAnonName = "", rtRun = 0;
+  var RT_SAY = ["", "محتاجين نتحسّن كتير", "مش قد كده", "كويس", "حلو جدًا", "ممتاز"];
+  function rtKey() { return "sb-rate-later-" + me.id; }
+  function rtClear() {   // nothing else on the screen, and nothing being typed
+    var a = document.activeElement;
+    return !document.hidden && !document.querySelector('.modal:not([hidden]), .lk-modal:not([hidden]), [role="dialog"][aria-modal="true"]:not([hidden]):not(.cr-sheet), .sbd.on, .sbo-bg') &&
+      $("crFile").hidden && $("ntBox").hidden && !document.body.classList.contains("nav-open") && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+  }
+  async function ratePop(fresh) {
+    var run = ++rtRun; rtBusy = rtShown = false;
+    if (!me || me.isAdmin || (me.lock && me.lock.why === "start") || (me.usage && nothingYet())) return;
+    if (me.created && Date.now() - new Date(me.created).getTime() < 3 * 864e5) return;
+    var id = me.id, last = +lsGet(rtKey()) || 0;
+    if (!fresh && Date.now() - last < 3 * 864e5) return;
+    function gone() { return run !== rtRun || !me || me.id !== id || $("appView").hidden; }
+    rtBusy = true;
+    try {
+      var d = await api("api/rate.ashx?action=mine");
+      if (d.review) return;
+      await new Promise(function (r) { setTimeout(r, 2500); });
+      for (var i = 0; !gone() && !rtClear(); i++) { if (i > 300) return; await new Promise(function (r) { setTimeout(r, 1000); }); }
+      if (gone()) return;
+      rtShown = true; rtOpen(d);
+    } catch (e) {   // no network, or the admin inside the store: not now
+    } finally { if (run === rtRun) rtBusy = false; }
+  }
+  function rtOpen(d) {
+    rtName = String((d.store && d.store.name) || "").trim().slice(0, 60).trim(); rtAnonName = d.anonName || "تاجر على Sellybot";
+    if (/https?:\/\/|www\.|wa\.me\/|t\.me\//i.test(rtName)) rtName = "";   // the server takes no links, in the name either
+    $("rtText").value = ""; $("rtAnon").checked = rtName.length < 2; $("rtAnonL").hidden = rtName.length < 2; setMsg("rtMsg", "");
+    rtPaint(rtStars = 0); rtWho();
+    $("rtBox").hidden = false; showLiveChat(false);
+    setTimeout(function () { var b = $("rtPick").querySelector("button"); if (b) b.focus({ preventScroll: true }); }, 50);
+  }
+  function rtWho() { $("rtWho").textContent = "هيظهر " + ($("rtAnon").checked ? "«" + rtAnonName + "»" : "باسم «" + rtName + "»"); }
+  function rtPaint(n) {
+    $("rtPick").querySelectorAll("button").forEach(function (b) {
+      var s = +b.dataset.s; b.classList.toggle("on", s <= n);
+      b.setAttribute("aria-checked", s === rtStars ? "true" : "false"); b.tabIndex = (rtStars ? s === rtStars : s === 1) ? 0 : -1;
+    });
+    $("rtSay").textContent = RT_SAY[n];
+  }
+  for (var rtI = 1; rtI <= 5; rtI++) $("rtPick").insertAdjacentHTML("beforeend", '<button type="button" role="radio" data-s="' + rtI + '" aria-label="' + rtI + " من 5: " + RT_SAY[rtI] + '"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ni-star"/></svg></button>');
+  $("rtPick").querySelectorAll("button").forEach(function (b) {
+    b.onclick = function () { rtStars = +b.dataset.s; setMsg("rtMsg", ""); rtPaint(rtStars); };
+    b.onmouseenter = function () { rtPaint(+b.dataset.s); };
+  });
+  $("rtPick").onmouseleave = function () { rtPaint(rtStars); };
+  $("rtPick").onkeydown = function (e) {   // right to left: the next star is on the left
+    var by = { ArrowLeft: 1, ArrowUp: 1, ArrowRight: -1, ArrowDown: -1 }[e.key]; if (!by) return;
+    e.preventDefault(); rtStars = Math.min(5, Math.max(1, rtStars + by)); rtPaint(rtStars); $("rtPick").children[rtStars - 1].focus();
+  };
+  $("rtAnon").onchange = rtWho;
+  function rtClose(sent) {
+    if ($("rtBox").hidden) return;
+    $("rtBox").hidden = true; showLiveChat(true);
+    if (!sent && me) lsSet(rtKey(), String(Date.now()));
+  }
+  $("rtForm").onsubmit = async function (e) {
+    e.preventDefault();
+    if (!rtStars) { setMsg("rtMsg", "اختار عدد النجوم الأول"); $("rtPick").querySelector("button").focus(); return; }
+    var b = $("rtSend"), an = $("rtAnon").checked; if (b.disabled) return; b.disabled = true; setMsg("rtMsg", "");
+    try {
+      await api("api/rate.ashx?action=save", { method: "POST", json: { stars: rtStars, text: $("rtText").value.trim(), name: an ? "" : rtName, anon: an } });
+      rtClose(true); toast("شكرًا ليك 🙏 تقييمك وصلنا، وهيظهر بعد موافقة Sellybot");
+    } catch (x) { setMsg("rtMsg", x.message); }
+    b.disabled = false;
+  };
+  $("rtLater").onclick = $("rtX").onclick = function () { rtClose(); };
+  $("rtBox").addEventListener("mousedown", function (e) { if (e.target === $("rtBox")) rtClose(); });
+  document.addEventListener("keydown", function (e) {
+    if ($("rtBox").hidden) return;
+    if (e.key === "Escape") { rtClose(); return; }
+    if (e.key !== "Tab") return;   // the focus stays inside
+    var f = [].filter.call($("rtBox").querySelectorAll("button,textarea,input"), function (x) { return x.tabIndex >= 0 && x.offsetParent; }), a = f[0], z = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+  });
+
   // ---------------- Messenger + Instagram not linked: once a day, with the store's data first ----------------
   // «عرض الشهرين» (offer.js): the popup for an account that isn't paying yet (the trial, no plan, a closed account) and never took it.
   // Once a day, never over another window (it waits for them), and gone the moment the admin hides the plan.
@@ -12926,7 +13048,7 @@
   function bizGift() { return !bizOf() ? null : me.biz === "clinic" ? "صفحة حجز أونلاين باسم عيادتك ببلاش أول شهر" : ""; }
   function offerPop(tries) {
     tries = +tries || 0; if (bizOf() && bizWait) return;
-    if (!me || me.isAdmin || me.status !== "active" || !window.SBOffer || $("appView").hidden) return;
+    if (!me || me.isAdmin || me.status !== "active" || !window.SBOffer || $("appView").hidden || rtShown) return;
     var pl = me.plan || {}; if (pl.name && pl.endsAt && !pl.expired) return;   // already paying
     api("api/plans.ashx").then(function (d) {
       curSync();
@@ -12934,7 +13056,7 @@
       SBOffer.popup(o, {
         key: "sb-offer-pop-" + me.id, every: 24, gift: bizGift(), label: "شوف العرض في «باقتي»",
         when: function () {
-          if (!$("newsBox").hidden || !$("gdBox").hidden || !$("pwBox").hidden || !$("editor").hidden || document.querySelector(".lk-modal:not([hidden])")) { if (tries < 8) setTimeout(function () { offerPop(tries + 1); }, 3000); return false; }   // another window is open: wait for it
+          if (rtBusy || !$("newsBox").hidden || !$("gdBox").hidden || !$("pwBox").hidden || !$("editor").hidden || document.querySelector(".lk-modal:not([hidden])")) { if (tries < 8) setTimeout(function () { offerPop(tries + 1); }, 3000); return false; }   // another window is open: wait for it
           return true;
         },
         onGo: function () { offerGo = true; go("plan"); if (current === "plan") { offerGo = false; planShow("all"); } }
@@ -12942,7 +13064,7 @@
     }).catch(function () { });
   }
   function mpPop() {
-    if (!me || me.isAdmin || me.lock || !navOn("social") || $("appView").hidden) return;
+    if (!me || me.isAdmin || me.lock || !navOn("social") || $("appView").hidden || rtShown) return;
     var ln = me.linked || {}, fbOn = hasF("messenger"), igOn = hasF("instagram");
     if ((ln.fb || !fbOn) && (ln.ig || !igOn)) return;
     var key = "sb-mt-pop-" + me.id, today = new Date().toLocaleDateString("en-CA");
@@ -12954,7 +13076,7 @@
     if (current === "shop" || current === "wa" || current === "social" || current === "telegram" || (!isSide() && document.querySelector("#navLinks .dd.open")) || document.body.classList.contains("nav-open")) return;
     if (+(lsGet("sb-mt-later-" + me.id) || 0) >= 2) return;
     // another window is open (what's new, the guide...): wait for it
-    if (!$("newsBox").hidden || !$("gdBox").hidden || !$("pwBox").hidden || !$("editor").hidden || document.querySelector(".lk-modal:not([hidden])")) { setTimeout(mpPop, 2500); return; }
+    if (rtBusy || !$("newsBox").hidden || !$("gdBox").hidden || !$("pwBox").hidden || !$("editor").hidden || document.querySelector(".lk-modal:not([hidden])")) { setTimeout(mpPop, 2500); return; }
     lsSet(key, today);
     var k = me.knowledge || {};
     $("mpRow").innerHTML = (fbOn ? '<span class="' + (ln.fb ? "ok" : "") + '">' + (ln.fb ? "✓ المسنجر مربوط" : "المسنجر لسه مش مربوط") + '</span>' : "") +

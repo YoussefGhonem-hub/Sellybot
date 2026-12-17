@@ -7,7 +7,7 @@
 //   - one window at a time: it waits for «فيه نسخة جديدة» (ui/update.dart), the app's own lock and the forced update screen, and
 //     «الرئيسية»'s Messenger nudge (ui/guide.dart metaNudge) waits for it
 //   - saved like «المزيد» → «⭐ قيّم Sellybot» (rate_screen.dart, the same rate.ashx save, via "app"): it waits for the admin's approval
-// Only in the app: the website has the dashboard's «⭐ قيّم Sellybot».
+// The website's dashboard has the same window with the same rules since 2026-12-17 (dashboard.html ratePop): keep both in step.
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
