@@ -7518,10 +7518,13 @@
     toast("عندك طلب لسه بيتراجع. استنى الرد أو الغيه الأول."); $("reqPending").scrollIntoView({ behavior: "smooth", block: "center" }); return true;
   }
   // by card (XPay.cs) or by transfer: the form's fields, its words and the button
-  // the amount; an account abroad: dollars, and the pounds its card is charged (XPay.cs)
+  // the amount; an account abroad: dollars, and the pounds its card is charged. With XPay's fee when the card pays it (XPay.WithFee: the same sum)
+  function withFee(n) { var m = (me && me.money) || {}, p = +m.feePct || 0; return n > 0 && p > 0 ? Math.ceil((n + (+m.feeFixed || 0)) / (1 - p / 100) - 1e-9) : n; }
   function payAmt(n) {
-    $("rqAmount").textContent = egp(n) + " " + CU();
-    $("rqEgp").hidden = !(abroad() && n > 0); $("rqEgp").textContent = "هيتسحب من كارتك " + fmt(n) + " ج.م";
+    rq.amt = n; var w = withFee(n), ab = abroad(), card = rq.by === "card";
+    $("rqAmount").textContent = (ab ? egp(n) : fmt(card ? w : n)) + " " + CU();
+    $("rqEgp").hidden = !(n > 0 && (ab || (card && w > n)));
+    $("rqEgp").textContent = ab ? "هيتسحب من كارتك " + fmt(w) + " ج.م" : "منهم " + fmt(w - n) + " ج.م رسوم الدفع بالكارت، والتحويل من غير رسوم";
   }
   function payBy(by) {
     var m = (me && me.money) || {}, ab = abroad(), both = !!m.card && !ab;
@@ -7534,6 +7537,7 @@
     $("rqCardInfo").textContent = !m.card ? "الدفع بالكارت من برّه مصر لسه بيتجهّز. كلّمنا على الواتساب ونفعّلهالك."
       : ab ? "فيزا أو ماستركارد أو Apple Pay. الباقة بتشتغل لوحدها أول ما الدفع يتم. المبلغ بيتسحب بالجنيه المصري، وبنكك بيحوّله لعملتك."
       : "فيزا أو ماستركارد أو ميزة. الباقة بتشتغل لوحدها أول ما الدفع يتم، ومش محتاج تبعت رقم مرجعي.";
+    if (rq.amt != null) payAmt(rq.amt);   // the fee comes and goes with the card
     if (card) $("rqHint").textContent = "بتشتغل لوحدها أول ما الدفع يتم.";
     else if (rq.hint) $("rqHint").textContent = rq.hint;
   }

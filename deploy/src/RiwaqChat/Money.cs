@@ -44,7 +44,7 @@ namespace RiwaqChat
 
         public static Dictionary<string, object> Json(SqlConnection c, bool foreign)
         {
-            return new Dictionary<string, object> { { "cur", foreign ? "USD" : "EGP" }, { "rate", Rate(c) }, { "card", XPay.On } };
+            return new Dictionary<string, object> { { "cur", foreign ? "USD" : "EGP" }, { "rate", Rate(c) }, { "card", XPay.On }, { "feePct", XPay.FeePct(foreign) }, { "feeFixed", XPay.FeeFixed } };
         }
 
         // api/plans.ashx?m=1 (the public pages): the same answer with every price in dollars for a visitor outside Egypt. The dashboard and
@@ -85,7 +85,7 @@ namespace RiwaqChat
                 t.Append('\n');
             }
             t.Append("أي سعر تاني بالجنيه عندك اقسمه على ").Append(r.ToString("0.##")).Append(" وقرّبه لأعلى رقم صحيح.\n");
-            t.Append(XPay.On ? "الدفع: بالكارت أونلاين (فيزا أو ماستركارد) من «باقتي» في لوحته، والباقة بتشتغل لوحدها أول ما الدفع يتم. الكارت بيتسحب منه سعر الباقة بالجنيه المصري، والرقم بيظهرله قبل ما يدفع، وبنكه بيحوّله لعملته." : "الدفع بالكارت لسه بيتجهّز: يبدأ بالتجربة المجانية، ولو عايز يشترك دلوقتي يكلّمنا على الواتساب.");
+            t.Append(XPay.On ? "الدفع: بالكارت أونلاين (فيزا أو ماستركارد) من «باقتي» في لوحته، والباقة بتشتغل لوحدها أول ما الدفع يتم. الكارت بيتسحب منه بالجنيه المصري، والرقم بيظهرله قبل ما يدفع، وبنكه بيحوّله لعملته." : "الدفع بالكارت لسه بيتجهّز: يبدأ بالتجربة المجانية، ولو عايز يشترك دلوقتي يكلّمنا على الواتساب.");
             return t.Append(" و«متجري» (المتجر الأونلاين الجاهز) شغال للبيع جوه مصر بس: محافظات مصر وبالجنيه.").ToString();
         }
         // the visitor of the site's chat: their account's currency, or their country's

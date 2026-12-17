@@ -1,6 +1,6 @@
 // Paying a plan (or extra messages, WhatsApp numbers, a store's rent) by card on XPay's own page: https://docs.xpay.app, Hosted Checkout.
 // For accounts outside Egypt it's the only way to pay (InstaPay is Egyptian); Egyptian accounts can pay by card in pounds too,
-// next to InstaPay / Orange Cash. Every payment is asked for in pounds, the plan's own price (the user, 2026-12-17): XPay pays out pounds
+// next to InstaPay / Orange Cash. Every payment is asked for in pounds, the plan's price and XPay's fee on it (WithFee; the user, 2026-12-17): XPay pays out pounds
 // only, and a payment taken in dollars would stay in the balance there. An account abroad sees dollars on our pages and, next to them, the
 // pounds its card is charged.
 //   1. the owner presses «ادفع بالكارت»: PlansHandler works the request out as always, keeps it with Status 'paying' (nobody sees it
@@ -78,11 +78,27 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_PlanRequests_XpSession
         static Dictionary<string, object> Sub(Dictionary<string, object> d, string k) { object v; return d != null && d.TryGetValue(k, out v) ? v as Dictionary<string, object> : null; }
         static string Text(Dictionary<string, object> d, string k) { object v; return d != null && d.TryGetValue(k, out v) && v != null ? Convert.ToString(v, CultureInfo.InvariantCulture) : ""; }
 
+        // XPay's own fee on top of the price (the user, 2026-12-17), so what reaches us after it is the plan's price: (price + 2.50) / (1 - 2.75%),
+        // up to a whole pound. The rates are XPay's answer that day, VAT included: 2.5% + 2.50 an Egyptian card, 2.75% + 2.50 a Gulf one.
+        // Abroad the card is the only way to pay, so it's simply the price there. In Egypt it would be a fee for choosing the card over a
+        // transfer, and XPay's docs say passing the fee on needs their approval: off until web.config has XPayFeeEgypt=1.
+        // The request and the subscription keep the plan's price (AmountEgp, PaidEgp); PayAmount is what the card paid.
+        public static decimal FeePct(bool foreign)
+        {
+            if (!foreign && Web.Setting("XPayFeeEgypt") != "1") return 0;
+            decimal v; return decimal.TryParse(Web.Setting(foreign ? "XPayFeePctAbroad" : "XPayFeePctLocal"), NumberStyles.Number, CultureInfo.InvariantCulture, out v) && v >= 0 && v < 20 ? v : foreign ? 2.75m : 2.5m;
+        }
+        public const decimal FeeFixed = 2.5m;
+        public static decimal WithFee(decimal egp, bool foreign)
+        {
+            decimal p = FeePct(foreign); return egp <= 0 || p <= 0 ? egp : Math.Ceiling((egp + FeeFixed) / (1 - p / 100));
+        }
+
         // ---------- 1. open the page ----------
         // requestId: kept just now with Status 'paying'. Returns XPay's page, or null with the reason (the request is put away then)
         public static string Start(SqlConnection c, HttpRequest req, StoreInfo s, int requestId, string title, decimal egp, out string why)
         {
-            const string cur = "EGP"; decimal amount = egp; why = null;
+            const string cur = "EGP"; bool abroad = Money.Foreign(c, s); decimal amount = WithFee(egp, abroad); why = null;
             string back = req.Url.GetLeftPart(UriPartial.Authority) + "/dashboard.html?xpay=";
             if (Live) back = back.Replace("http://", "https://");
             var body = new Dictionary<string, object> {
@@ -92,7 +108,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_PlanRequests_XpSession
                     { "currency", cur }, { "unitAmount", (long)Math.Round(amount * 100m) }, { "productData", new Dictionary<string, object> { { "name", title } } } } } } } },
                 { "metadata", new Dictionary<string, object> { { "request", requestId.ToString(CultureInfo.InvariantCulture) }, { "store", s.Id.ToString(CultureInfo.InvariantCulture) } } } };
             // a page in pounds offers Fawry and ValU too: nothing a customer abroad can use. Apple Pay only where the account has it on
-            if (Money.Foreign(c, s)) body["paymentMethodTypes"] = new[] { "card", "apple_pay" };
+            if (abroad) body["paymentMethodTypes"] = new[] { "card", "apple_pay" };
             var a = Call(HttpMethod.Post, "/checkout/sessions", body, "sb-req-" + requestId + "-" + Guid.NewGuid().ToString("N"));
             if (!a.Ok && a.Status == 400 && body.ContainsKey("paymentMethodTypes")) { body["paymentMethodTypes"] = new[] { "card" }; a = Call(HttpMethod.Post, "/checkout/sessions", body, "sb-req-" + requestId + "-" + Guid.NewGuid().ToString("N")); }
             string id = Text(a.Body, "id"), url = Text(a.Body, "url");
