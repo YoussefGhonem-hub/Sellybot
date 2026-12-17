@@ -1,6 +1,8 @@
 // Paying a plan (or extra messages, WhatsApp numbers, a store's rent) by card on XPay's own page: https://docs.xpay.app, Hosted Checkout.
-// For accounts outside Egypt it's the only way to pay (InstaPay is Egyptian), in dollars; Egyptian accounts can pay by card in pounds too,
-// next to InstaPay / Orange Cash.
+// For accounts outside Egypt it's the only way to pay (InstaPay is Egyptian); Egyptian accounts can pay by card in pounds too,
+// next to InstaPay / Orange Cash. Every payment is asked for in pounds, the plan's own price (the user, 2026-12-17): XPay pays out pounds
+// only, and a payment taken in dollars would stay in the balance there. An account abroad sees dollars on our pages and, next to them, the
+// pounds its card is charged.
 //   1. the owner presses «ادفع بالكارت»: PlansHandler works the request out as always, keeps it with Status 'paying' (nobody sees it
 //      yet) and Start opens a Checkout Session for its amount; the browser goes to XPay's page
 //   2. paid: XPay calls api/xpay-webhook.ashx (signed), and the owner comes back to dashboard?xpay=<session>, which asks once
@@ -76,18 +78,11 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_PlanRequests_XpSession
         static Dictionary<string, object> Sub(Dictionary<string, object> d, string k) { object v; return d != null && d.TryGetValue(k, out v) ? v as Dictionary<string, object> : null; }
         static string Text(Dictionary<string, object> d, string k) { object v; return d != null && d.TryGetValue(k, out v) && v != null ? Convert.ToString(v, CultureInfo.InvariantCulture) : ""; }
 
-        // the amount an account is charged: whole dollars outside Egypt, pounds in it
-        public static decimal Charge(SqlConnection c, StoreInfo s, decimal egp, out string cur)
-        {
-            bool f = Money.Foreign(c, s); cur = f ? "USD" : "EGP";
-            return f ? Money.Usd(egp, Money.Rate(c)) : egp;
-        }
-
         // ---------- 1. open the page ----------
         // requestId: kept just now with Status 'paying'. Returns XPay's page, or null with the reason (the request is put away then)
         public static string Start(SqlConnection c, HttpRequest req, StoreInfo s, int requestId, string title, decimal egp, out string why)
         {
-            string cur; decimal amount = Charge(c, s, egp, out cur); why = null;
+            const string cur = "EGP"; decimal amount = egp; why = null;
             string back = req.Url.GetLeftPart(UriPartial.Authority) + "/dashboard.html?xpay=";
             if (Live) back = back.Replace("http://", "https://");
             var body = new Dictionary<string, object> {
@@ -96,7 +91,10 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_PlanRequests_XpSession
                 { "lineItems", new object[] { new Dictionary<string, object> { { "quantity", 1 }, { "priceData", new Dictionary<string, object> {
                     { "currency", cur }, { "unitAmount", (long)Math.Round(amount * 100m) }, { "productData", new Dictionary<string, object> { { "name", title } } } } } } } },
                 { "metadata", new Dictionary<string, object> { { "request", requestId.ToString(CultureInfo.InvariantCulture) }, { "store", s.Id.ToString(CultureInfo.InvariantCulture) } } } };
+            // a page in pounds offers Fawry and ValU too: nothing a customer abroad can use. Apple Pay only where the account has it on
+            if (Money.Foreign(c, s)) body["paymentMethodTypes"] = new[] { "card", "apple_pay" };
             var a = Call(HttpMethod.Post, "/checkout/sessions", body, "sb-req-" + requestId + "-" + Guid.NewGuid().ToString("N"));
+            if (!a.Ok && a.Status == 400 && body.ContainsKey("paymentMethodTypes")) { body["paymentMethodTypes"] = new[] { "card" }; a = Call(HttpMethod.Post, "/checkout/sessions", body, "sb-req-" + requestId + "-" + Guid.NewGuid().ToString("N")); }
             string id = Text(a.Body, "id"), url = Text(a.Body, "url");
             if (!a.Ok || id.Length == 0 || !url.StartsWith("https://", StringComparison.Ordinal))
             {

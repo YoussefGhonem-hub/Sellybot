@@ -5721,7 +5721,7 @@
         <button type="button" role="radio" data-by="transfer"><svg class="ni" aria-hidden="true"><use href="#ni-phone"/></svg><span><b>تحويل</b><small>InstaPay أو أورانج كاش، وبنراجعه ونفعّل</small></span></button>
       </div>
       <div class="pay-box">
-        <div class="pay-amt"><span>المبلغ المطلوب</span><b id="rqAmount">—</b><small id="rqSave"></small><small class="rq-ref" id="rqRefOff" hidden></small><small class="rq-ref" id="rqCpOff" hidden></small></div>
+        <div class="pay-amt"><span>المبلغ المطلوب</span><b id="rqAmount">—</b><small id="rqEgp" hidden></small><small id="rqSave"></small><small class="rq-ref" id="rqRefOff" hidden></small><small class="rq-ref" id="rqCpOff" hidden></small></div>
         <div class="pay-how pay-card"><b>الدفع على صفحة XPay الآمنة</b>
           <p id="rqCardInfo"></p>
         </div>
@@ -7518,6 +7518,11 @@
     toast("عندك طلب لسه بيتراجع. استنى الرد أو الغيه الأول."); $("reqPending").scrollIntoView({ behavior: "smooth", block: "center" }); return true;
   }
   // by card (XPay.cs) or by transfer: the form's fields, its words and the button
+  // the amount; an account abroad: dollars, and the pounds its card is charged (XPay.cs)
+  function payAmt(n) {
+    $("rqAmount").textContent = egp(n) + " " + CU();
+    $("rqEgp").hidden = !(abroad() && n > 0); $("rqEgp").textContent = "هيتسحب من كارتك " + fmt(n) + " ج.م";
+  }
   function payBy(by) {
     var m = (me && me.money) || {}, ab = abroad(), both = !!m.card && !ab;
     rq.by = ab || (by === "card" && m.card) ? "card" : "transfer";
@@ -7527,7 +7532,7 @@
     $("rqS2T").textContent = card ? "ادفع بالكارت" : both ? "اختار هتدفع إزاي" : "حوّل المبلغ ده";
     $("rqSend").textContent = card ? "💳 ادفع دلوقتي" : "📨 ابعت الطلب"; $("rqSend").disabled = card && !m.card;
     $("rqCardInfo").textContent = !m.card ? "الدفع بالكارت من برّه مصر لسه بيتجهّز. كلّمنا على الواتساب ونفعّلهالك."
-      : ab ? "فيزا أو ماستركارد أو Apple Pay. الباقة بتشتغل لوحدها أول ما الدفع يتم. البنك بيسحب المبلغ بالجنيه المصري، والرقم بالظبط بيظهرلك قبل ما تدفع."
+      : ab ? "فيزا أو ماستركارد أو Apple Pay. الباقة بتشتغل لوحدها أول ما الدفع يتم. المبلغ بيتسحب بالجنيه المصري، وبنكك بيحوّله لعملتك."
       : "فيزا أو ماستركارد أو ميزة. الباقة بتشتغل لوحدها أول ما الدفع يتم، ومش محتاج تبعت رقم مرجعي.";
     if (card) $("rqHint").textContent = "بتشتغل لوحدها أول ما الدفع يتم.";
     else if (rq.hint) $("rqHint").textContent = rq.hint;
@@ -7569,7 +7574,7 @@
     return total - off;
   }
   function cpRepaint() {
-    if (rq.kind === "upgrade") { var t = cpPaint(rq.change.amount); $("rqAmount").textContent = egp(t) + " " + CU() + ""; rq.base = t; waAddPaint(); }
+    if (rq.kind === "upgrade") { var t = cpPaint(rq.change.amount); payAmt(t); rq.base = t; waAddPaint(); }
     else pickPeriod(rq.months);
   }
   $("rqCpApply").onclick = async function () {
@@ -7786,7 +7791,7 @@
     if (box.hidden) return;
     var qq = rq.kind === "wa" ? waQuote(rq.waCount || 1, rq.waAdd) : waQuote(1, false);
     var add = on && !inPlan ? qq.amount * waAddMonths() : 0;
-    $("rqAmount").textContent = egp((rq.base || 0) + add) + " " + CU() + "";
+    payAmt((rq.base || 0) + add);
     $("waAddSum").textContent = inPlan ? "الواتساب جوه سعر الباقة، فمش بيتضاف عليه حاجة." : on && rq.kind !== "wa" ? "المبلغ المطلوب فوق فيه " + egp(add) + " " + CU() + " لخدمة الواتساب" + (waAddMonths() > 1 ? " (" + monthsAr(waAddMonths()) + ")" : "") + "." : "";
     if (rq.kind !== "wa") return;
     // how many numbers, with the sum worked out from this store's own numbers
@@ -7855,7 +7860,7 @@
     $("rqPeriods").querySelectorAll(".per").forEach(function (b) { var on = +b.dataset.n === n; b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); });
     if (!typed && $("tpN")) $("tpN").value = n;
     var p = tpPrice(nd, n);
-    $("rqAmount").textContent = egp(p) + " " + CU() + ""; $("rqSave").textContent = fmt(n) + " رسالة · " + tpCover(nd, n);
+    payAmt(p); $("rqSave").textContent = fmt(n) + " رسالة · " + tpCover(nd, n);
     if ($("tpP")) $("tpP").textContent = "= " + egp(p) + " " + CU() + "";
   }
   // from a banner or a card on any page: the plan tab with the extra-messages request open
@@ -7878,7 +7883,7 @@
       // no period to pick: the higher plan runs until the current end date, for the price difference
       $("rqHint").textContent = "الباقة الجديدة بتشتغل أول ما الإدارة تتأكد من الدفع.";
       $("rqPeriods").innerHTML = ""; $("rqPeriods").hidden = true;
-      $("rqAmount").textContent = egp(cpPaint(ch.amount)) + " " + CU() + ""; $("rqSave").textContent = ch.amount < ch.newPrice ? "بدل " + egp(ch.newPrice) + " " + CU() + " سعر الباقة كامل" : "لـ " + fmt(ch.days) + " يوم";
+      payAmt(cpPaint(ch.amount)); $("rqSave").textContent = ch.amount < ch.newPrice ? "بدل " + egp(ch.newPrice) + " " + CU() + " سعر الباقة كامل" : "لـ " + fmt(ch.days) + " يوم";
       explainUpgrade(ch);
       rq.base = cpPaint(ch.amount); waAddPaint();   // + the WhatsApp service when it's ticked
       $("reqForm").hidden = false; $("reqForm").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -7911,7 +7916,7 @@
       (Math.min(m, rr.available) === 1 ? "شهر" : monthsAr(Math.min(m, rr.available))) + " من اللي عندك (" + fmt(rr.available) + ")";
     tot -= off;
     tot = cpPaint(tot);   // «كوبون خصم»
-    $("rqAmount").textContent = egp(tot) + " " + CU() + "";
+    payAmt(tot);
     $("rqSave").textContent = o ? "🔒 بسعرك القديم: " + egp(o.price) + " " + CU() + " بدل " + egp(o.regular) + ". فاضلك بعد الطلب ده " + monthsAr(Math.max(0, o.left - Math.min(m, o.left))) + " بالسعر ده."
       : offer && !rq.plan.noDiscounts && !(lk && lk.planId === rq.plan.id && lk.left <= 0) ? "🔒 هتجدد " + (off ? "بسعر الباقة ده (" + egp((tot + off) / m) + " " + CU() + " في الشهر)" : "بنفس السعر ده") + " أول " + monthsAr(offer.months) + " في الباقة، حتى بعد ما العرض يخلص."
       : q.save > 0 ? "وفّرت " + egp(q.save) + " " + CU() + "" : rq.plan.noDiscounts ? (rq.plan.discount ? "🔥 " + (rq.plan.discount.label || "عرض") + ": " + egp(rq.plan.finalPrice) + " " + CU() + " بدل " + egp(rq.plan.priceEgp) : rq.cp ? "💰 سعر ثابت، والخصم الوحيد عليها كود هدية الأبلكيشن" : "💰 سعر ثابت، من غير عروض ولا خصومات") : "";
