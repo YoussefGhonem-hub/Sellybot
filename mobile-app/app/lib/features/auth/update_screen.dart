@@ -24,8 +24,8 @@ class UpdateScreen extends StatelessWidget {
               Text('النسخة دي (${arDigits(Api.I.version)}) قديمة. نزّل نسخة ${arDigits(Session.I.appMin)} أو أحدث علشان تكمّل.', textAlign: TextAlign.center, style: TextStyle(color: s.muted, height: 1.6)),
               const SizedBox(height: 20),
               FilledButton(
-                onPressed: () => openUrl(context, Platform.isIOS ? 'https://testflight.apple.com' : 'https://play.google.com/store/apps/details?id=online.sellybot.app'),
-                child: Text(Platform.isIOS ? 'افتح TestFlight' : 'افتح Google Play'),
+                onPressed: () => openUrl(context, Platform.isIOS ? 'https://apps.apple.com/app/id6840321578' : 'https://play.google.com/store/apps/details?id=online.sellybot.app'),
+                child: Text(Platform.isIOS ? 'افتح App Store' : 'افتح Google Play'),
               ),
               TextButton(onPressed: () => Session.I.logout(), child: const Text('اخرج')),
             ]),

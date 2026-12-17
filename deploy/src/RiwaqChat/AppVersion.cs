@@ -2,10 +2,11 @@
 // own is older it shows a window it can close («بعدين»); it asks again on the next launch (mobile-app lib/core/update.dart). Not forced:
 // AppSettings AppMin / AdminAppMin still lock an old app out (UpdateScreen).
 //   AppLatest_ios / AppLatest_android: "1.1.1+1072" (version + build; the build may be left out) · "" = no window
-//   AppUrl_ios / AppUrl_android: where «حدّث دلوقتي» goes (TestFlight / Google Play by default)
+//   AppUrl_ios / AppUrl_android: where «حدّث دلوقتي» goes (the App Store / Google Play by default)
 //   AppNotes: a line or two of what's new in it, shown in the window
 //   iPhone: ios-testflight.yml tells the site each build that reached TestFlight (app.ashx?action=version-built&key=..., the key is
-//   derived from AuthSecret like the cron's). AppBuilt_ios keeps it; while AppAuto_ios isn't "0" it becomes the latest right away.
+//   derived from AuthSecret like the cron's). AppBuilt_ios keeps it; only while AppAuto_ios is "1" it becomes the latest right away
+//   (off by default since the app is on the App Store, 2026-12-14: a TestFlight build isn't there for its users yet).
 //   For the App Store or Google Play (a review between the upload and the users) the admin turns that off and sets the version by hand.
 using System;
 using System.Collections.Generic;
@@ -22,7 +23,7 @@ namespace RiwaqChat
     {
         static readonly string[] Platforms = { "ios", "android" };
         static readonly Dictionary<string, string> DefaultUrl = new Dictionary<string, string> {
-            { "ios", "itms-beta://" }, { "android", "https://play.google.com/store/apps/details?id=online.sellybot.app" } };
+            { "ios", CanonicalHostModule.AppStoreUrl }, { "android", "https://play.google.com/store/apps/details?id=online.sellybot.app" } };
         static readonly Regex Ver = new Regex(@"^\d{1,4}\.\d{1,4}\.\d{1,4}(\+\d{1,7})?$");
 
         static string Url(SqlConnection c, string p) { var u = (Billing.Get(c, "AppUrl_" + p) ?? "").Trim(); return u.Length > 0 ? u : DefaultUrl[p]; }
@@ -53,7 +54,7 @@ namespace RiwaqChat
             string p = (Web.Str(b, "platform", 10) ?? "").ToLowerInvariant(), v = (Web.Str(b, "version", 20) ?? "").Trim();
             if (!Platforms.Contains(p) || !Ver.IsMatch(v)) { Web.Error(res, 400, "bad_request"); return; }
             Billing.Set(c, "AppBuilt_" + p, v + "|" + DateTime.UtcNow.ToString("o"));
-            bool auto = Billing.Get(c, "AppAuto_" + p) != "0" && p == "ios";   // Android has no upload from GitHub yet: by hand
+            bool auto = Billing.Get(c, "AppAuto_" + p) == "1" && p == "ios";   // Android has no upload from GitHub yet: by hand
             if (auto) Billing.Set(c, "AppLatest_" + p, v);
             Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "latest", auto } });
         }
@@ -67,7 +68,7 @@ namespace RiwaqChat
                 var built = (Billing.Get(c, "AppBuilt_" + p) ?? "").Split('|');
                 d[p] = new Dictionary<string, object> {
                     { "latest", Billing.Get(c, "AppLatest_" + p) ?? "" }, { "url", Billing.Get(c, "AppUrl_" + p) ?? "" }, { "defaultUrl", DefaultUrl[p] },
-                    { "auto", p == "ios" && Billing.Get(c, "AppAuto_" + p) != "0" }, { "built", built[0] }, { "builtAt", built.Length > 1 ? built[1] : "" } };
+                    { "auto", p == "ios" && Billing.Get(c, "AppAuto_" + p) == "1" }, { "built", built[0] }, { "builtAt", built.Length > 1 ? built[1] : "" } };
             }
             return d;
         }
