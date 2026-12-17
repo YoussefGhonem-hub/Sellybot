@@ -2,7 +2,8 @@
    api/plans.ashx through SBMoney.url, so the prices in the answer are already in the visitor's currency; SBMoney.set(answer) then puts
    the right word next to them.
    - SBMoney.url          the plans' address for this visitor (?cc=SA in the page's address shows another country's prices)
-   - SBMoney.set(d)       the answer is in: [data-cu] gets the currency's word, [data-abroad] gets its words for a visitor abroad (how to pay)
+   - SBMoney.set(d)       the answer is in: [data-cu] gets the currency's word, [data-abroad] gets its words for a visitor abroad (how to pay by card;
+                          [data-abroad-tr] while cards are off: a transfer from abroad)
    - SBMoney.cu()         «ج.م» / «دولار»
    - SBMoney.amt(n)       a price still in pounds (the dashboard's plans), in the account's currency: dashboard.html sets SBMoney.rate
    - SBMoney.text(s)      the same for a price inside a sentence («شهرين بـ 700 ج.م») */
@@ -30,7 +31,7 @@
     words: function () {
       if (!M.usd) return;
       D.querySelectorAll("[data-cu]").forEach(function (e) { e.textContent = M.cu(); });
-      D.querySelectorAll("[data-abroad]").forEach(function (e) { e.textContent = e.getAttribute("data-abroad"); });
+      D.querySelectorAll("[data-abroad]").forEach(function (e) { e.textContent = e.getAttribute(M.card ? "data-abroad" : "data-abroad-tr") || e.textContent; });
     },
     set: function (d) { var m = d && d.money; if (m) { M.usd = m.cur === "USD"; M.cc = m.cc || ""; M.card = !!m.card; if (M.usd) M.typed(m.rate); M.words(); } return d; }
   };

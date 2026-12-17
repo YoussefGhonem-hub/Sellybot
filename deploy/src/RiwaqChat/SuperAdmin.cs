@@ -2462,6 +2462,9 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
 
         // no «كاش»: every request wants the reference number of a transfer, which cash never has (the CRO review, 2026-12-03)
         static readonly string[] Methods = { "InstaPay", "أورانج كاش" };
+        // an account outside Egypt while cards are off (XPay.On): a transfer from its own country to our InstaPay (the user, 2026-12-17)
+        static readonly string[] AbroadMethods = { "urpay", "الراجحي", "STC Bank", "تحويل تاني من برّه مصر" };
+        static string[] MethodsOf(SqlConnection c, StoreInfo s) { return Money.Foreign(c, s) ? AbroadMethods : Methods; }
 
         static void Mine(HttpContext ctx, SqlConnection c, bool post)
         {
@@ -2496,7 +2499,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                 // «السعر القديم»: this store's old price (if it has one), and the offer while it's still open
                 var lk = Billing.LockOf(c, s.Id);
                 var priceLock = lk == null ? null : Billing.LockJson(c, lk, Billing.Plan(c, lk.PlanId));
-                Web.Json(res, 200, new Dictionary<string, object> { { "requests", requests }, { "subscriptions", subs }, { "methods", Methods }, { "topups", topups }, { "changes", changes }, { "topupNeed", topupNeed },
+                Web.Json(res, 200, new Dictionary<string, object> { { "requests", requests }, { "subscriptions", subs }, { "methods", MethodsOf(c, s) }, { "topups", topups }, { "changes", changes }, { "topupNeed", topupNeed },
                     { "priceLock", priceLock }, { "oldOffer", Billing.OldOfferJson(c) }, { "referral", Referral.OwnerJson(c, req, s) } });
                 return;
             }
@@ -2689,15 +2692,16 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             string method = (Web.Str(b, "method", 40) ?? "").Trim();
             // by card on XPay's page (XPay.cs): nothing to type, the payment proves itself. The only way for an account outside Egypt
             bool card = !free && (Web.Str(b, "pay", 10) ?? "") == "card" && XPay.On, abroad = Money.Foreign(c, s);
-            if (!free && !card && abroad) { Web.Error(res, 400, "card_only", XPay.On ? "الدفع من برّه مصر بالكارت بس." : "الدفع بالكارت لسه بيتجهّز. كلّمنا على الواتساب ونفعّلهالك."); return; }
-            if (!free && !card && !Methods.Contains(method)) { Web.Error(res, 400, "bad_method", "اختار طريقة الدفع."); return; }
+            if (!free && !card && abroad && XPay.On) { Web.Error(res, 400, "card_only", "الدفع من برّه مصر بالكارت بس."); return; }
+            var methods = abroad ? AbroadMethods : Methods;
+            if (!free && !card && !methods.Contains(method)) { Web.Error(res, 400, "bad_method", "اختار طريقة الدفع."); return; }
             string refNo = (Web.Str(b, "ref", 100) ?? "").Trim();
             if (!free && !card && refNo.Length < 3) { Web.Error(res, 400, "need_ref", "اكتب رقم العملية أو الرقم اللي حوّلت منه، عشان نقدر نتأكد من الدفع."); return; }
-            if (free) { method = Methods.Contains(method) ? method : "—"; refNo = refNo.Length > 0 ? refNo : "—"; }
+            if (free) { method = methods.Contains(method) ? method : "—"; refNo = refNo.Length > 0 ? refNo : "—"; }
             // the reference number InstaPay shows after the transfer: required, and one payment backs one request only
             string payRef = Billing.NormRef(Web.Str(b, "refNo", 80));
             if (card) { method = XPay.Method; refNo = "—"; payRef = null; }
-            if (!free && !card && !Billing.RefLooksRight(payRef)) { Web.Error(res, 400, "need_refno", "اكتب الرقم المرجعي اللي ظهرلك في InstaPay بعد التحويل (من 6 لـ 30 حرف أو رقم)."); return; }
+            if (!free && !card && !Billing.RefLooksRight(payRef)) { Web.Error(res, 400, "need_refno", abroad ? "اكتب رقم العملية اللي ظهرلك بعد التحويل (من 6 لـ 30 حرف أو رقم)." : "اكتب الرقم المرجعي اللي ظهرلك في InstaPay بعد التحويل (من 6 لـ 30 حرف أو رقم)."); return; }
             var phoneWhy = free || card ? null : Billing.RefPhoneWhy(c, payRef, s.OwnerPhone);
             if (phoneWhy != null) { Web.Error(res, 400, "ref_is_phone", phoneWhy); return; }
             if (!free && !card && Billing.RefUsed(c, payRef)) { Web.Error(res, 409, "ref_used", Billing.RefUsedMessage); return; }

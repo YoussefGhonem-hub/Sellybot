@@ -303,10 +303,11 @@
     return true;
   }
 
-  // an account outside Egypt (Money.cs): prices in dollars, paid by card from «باقتي» only
+  // an account outside Egypt (Money.cs): prices in dollars, paid from «باقتي» only (by card; while cards are off, a transfer from abroad)
   function abroad(me) { return !!(me && me.money && me.money.cur === "USD"); }
-  async function byCard(h) {
-    await h.say("الأسعار عندك بالدولار، والدفع بالكارت من «باقتي» في لوحتك: اختار وادفع، وبيشتغل لوحده أول ما الدفع يتم 💎\n[افتح «باقتي»](" + h.base + "dashboard.html#plan)");
+  async function byCard(h, me) {
+    if (!me.money.card) await h.say("الأسعار عندك بالدولار، والدفع بتحويل من تطبيق التحويل بتاعك (زي urpay أو الراجحي أو STC Bank). اختار من «باقتي» في لوحتك وهتلاقي بيانات التحويل هناك، وبنفعّلها أول ما التحويل يوصل 💎\n[افتح «باقتي»](" + h.base + "dashboard.html#plan)");
+    else await h.say("الأسعار عندك بالدولار، والدفع بالكارت من «باقتي» في لوحتك: اختار وادفع، وبيشتغل لوحده أول ما الدفع يتم 💎\n[افتح «باقتي»](" + h.base + "dashboard.html#plan)");
     return { done: true };
   }
 
@@ -324,7 +325,7 @@
         var fp = await h.choose([{ label: "المجانية 🎁", sub: "7 أيام بكل المميزات · 500 رسالة · ببلاش", v: "free" }, { label: "💎 باقة مدفوعة", v: "paid" }]);
         if (fp.v === "free") { await startFree(h); return { done: true }; }
       }
-      return byCard(h);
+      return byCard(h, me);
     }
     // «عرض الشهرين» (p.once): once per merchant; one they already asked for (me.onceUsed) isn't offered again
     var used = me.onceUsed || [], plans = (pub.plans || []).filter(function (p) { return !p.once || used.indexOf(p.id) < 0; }), changes = {};
@@ -423,7 +424,7 @@
   async function whatsapp(h, stop) {
     var me = await needAccount(h, stop, "عشان تشترك في الواتساب،");
     if (!me) return { done: true };
-    if (abroad(me)) return byCard(h);
+    if (abroad(me)) return byCard(h, me);
     var pub = (await h.api("api/plans.ashx")).data || {}, mineR = await h.api("api/plans.ashx?mine=1"), mine = mineR.data || {};
     if (!mineR.ok) { await h.say("⚠️ " + msgOf(mineR, "مقدرناش نجيب بيانات حسابك دلوقتي.")); return { done: false }; }
     if (await pendingStop(h, mine)) return { done: true };

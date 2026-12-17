@@ -5729,19 +5729,20 @@
           <!-- where to send the money: the number (copy button) and InstaPay's QR, both set by the super admin -->
           <div class="pay-to" id="rqPayTo" hidden><span>حوّل على الرقم</span><b class="ltr" id="rqPayNum"></b><button type="button" class="btn ghost sm" id="rqPayCopy">📋 نسخ</button></div>
           <p id="rqPayInfo"></p>
+          <p id="rqFar" hidden>محتاج اسم المستلم أو رقم الحساب؟ <a id="rqFarWa" target="_blank" rel="noopener">اطلبهم على الواتساب</a></p>
           <figure class="pay-qr" id="rqPayQrBox" hidden><img id="rqPayQr" alt="QR InstaPay للتحويل"><figcaption>امسح الكود من تطبيق InstaPay وحوّل على طول</figcaption></figure>
         </div>
       </div>
       <!-- the payment's reference number: required, and one payment backs one request only -->
       <div class="rq-step pay-tr"><i>3</i><span>ابعت بيانات التحويل</span></div>
       <div class="ref-box pay-tr">
-        <label for="rqRefNo">🔖 الرقم المرجعي <span class="req" aria-hidden="true">*</span></label>
+        <label for="rqRefNo">🔖 <span id="rqRefNoLbl">الرقم المرجعي</span> <span class="req" aria-hidden="true">*</span></label>
         <input type="text" id="rqRefNo" class="ltr" maxlength="40" autocomplete="off" spellcheck="false" placeholder="مثلًا: 123456789012" aria-describedby="rqRefNoHint">
         <small id="rqRefNoHint">الرقم اللي بيظهرلك في InstaPay بعد ما التحويل يتم، جنب «الرقم المرجعي» (مش رقم موبايل). يعني بتحوّل الأول، وبعدين تبعت الطلب. كل دفعة ليها رقم واحد، ومينفعش يتبعت في طلبين.</small>
       </div>
       <div class="cols2 pay-tr">
         <div><label for="rqMethod">دفعت بإيه؟</label><select id="rqMethod"></select></div>
-        <div><label for="rqRef">الرقم أو الحساب اللي حوّلت منه</label><input type="text" id="rqRef" class="ltr" maxlength="100" placeholder="مثلًا: 0101234567 أو name@instapay"></div>
+        <div><label for="rqRef" id="rqRefLbl">الرقم أو الحساب اللي حوّلت منه</label><input type="text" id="rqRef" class="ltr" maxlength="100" placeholder="مثلًا: 0101234567 أو name@instapay"></div>
       </div>
       <details class="rq-note"><summary>✍️ عايز تكتب ملاحظة للإدارة؟ (اختياري)</summary>
         <input type="text" id="rqNote" maxlength="500" placeholder="أي حاجة عايز الإدارة تعرفها" aria-label="ملاحظة للإدارة">
@@ -5757,7 +5758,7 @@
       <button type="button" role="tab" data-pt="subs" aria-selected="false">🧾 سجل اشتراكاتي <small id="pTabSubN"></small></button>
     </div>
     <div data-pp="reqs" role="tabpanel">
-      <p class="hint pp-lead">كل طلب بعته، وحالته، ورد الإدارة عليه. الدفع بالكارت بيتفعّل لوحده، والتحويل الإدارة بتراجعه وبتفعّل أو بترد عليك بالسبب.</p>
+      <p class="hint pp-lead">كل طلب بعته، وحالته، ورد الإدارة عليه. الإدارة بتراجع التحويل وبتفعّل أو بترد عليك بالسبب.</p>
       <div class="tl" id="reqList"></div>
     </div>
     <div data-pp="subs" role="tabpanel" hidden>
@@ -7134,7 +7135,7 @@
     $("planWaTop").href = waLink("أهلاً 👋 عندي سؤال عن باقات Sellybot لمتجر " + me.name + " (" + me.slug + ")");
     markReplySeen();   // the admin's latest reply is shown on top of this page now
     curSync();
-    if (me.money && (abroad() || me.money.card)) $("plHow").textContent = abroad() ? "بتدفع بالكارت أونلاين، والباقة بتشتغل أول ما الدفع يتم." : "بتدفع بالكارت والباقة بتشتغل على طول، أو بتحويل (InstaPay أو محفظة) وبتشتغل أول ما الإدارة تتأكد من الدفع.";
+    if (me.money && (abroad() || me.money.card)) $("plHow").textContent = abroad() ? (me.money.card ? "بتدفع بالكارت أونلاين، والباقة بتشتغل أول ما الدفع يتم." : "بتحوّل من تطبيق التحويل بتاعك (زي urpay أو الراجحي أو STC Bank)، والباقة بتشتغل أول ما التحويل يوصل.") : "بتدفع بالكارت والباقة بتشتغل على طول، أو بتحويل (InstaPay أو محفظة) وبتشتغل أول ما الإدارة تتأكد من الدفع.";
     planView = "mine";   // opened: the plan's details (or the plans alone, before any)
     // the trial is over, no plan and no request waiting: straight to the plans, not the summary of the trial that ended («اختار باقتك»
     // on the lock card was 3 taps away from the form: the CRO review, 2026-12-03)
@@ -7524,11 +7525,19 @@
     rq.amt = n; var w = withFee(n), ab = abroad(), card = rq.by === "card";
     $("rqAmount").textContent = (ab ? egp(n) : fmt(card ? w : n)) + " " + CU();
     $("rqEgp").hidden = !(n > 0 && (ab || (card && w > n)));
-    $("rqEgp").textContent = ab ? "هيتسحب من كارتك " + fmt(w) + " ج.م" : "منهم " + fmt(w - n) + " ج.م رسوم الدفع بالكارت، والتحويل من غير رسوم";
+    $("rqEgp").textContent = ab ? (card ? "هيتسحب من كارتك " + fmt(w) + " ج.م" : "المبلغ اللي لازم يوصلنا: " + fmt(n) + " ج.م") : "منهم " + fmt(w - n) + " ج.م رسوم الدفع بالكارت، والتحويل من غير رسوم";
   }
   function payBy(by) {
     var m = (me && me.money) || {}, ab = abroad(), both = !!m.card && !ab;
-    rq.by = ab || (by === "card" && m.card) ? "card" : "transfer";
+    rq.by = m.card && (ab || by === "card") ? "card" : "transfer";
+    var far = ab && !m.card;   // cards are off: a transfer from their own country (AbroadMethods)
+    $("rqFar").hidden = !far;
+    if (far) {
+      $("rqPayInfo").textContent = "من تطبيق التحويل عندك (urpay أو الراجحي أو STC Bank) اختار مصر، وحوّل على رقم InstaPay ده بالجنيه المصري. وبعد التحويل اكتب رقم العملية هنا وابعت الطلب.";
+      $("rqPayQrBox").hidden = true; $("rqRefNoLbl").textContent = "رقم العملية"; $("rqRefNoHint").textContent = "الرقم اللي بيظهرلك في التطبيق بعد ما التحويل يتم. كل تحويل ليه رقم واحد، ومينفعش يتبعت في طلبين.";
+      $("rqRefLbl").textContent = "اسم اللي حوّل"; $("rqRef").placeholder = "الاسم زي ما هو في التطبيق"; $("rqRef").classList.remove("ltr");
+      $("rqFarWa").href = waLink("أهلاً 👋 عايز أحوّل اشتراك متجر " + me.name + " (" + me.slug + ") من برّه مصر، ومحتاج بيانات التحويل كاملة.");
+    }
     var card = rq.by === "card", f = $("reqForm");
     f.classList.toggle("by-card", card); $("rqBy").hidden = !both;
     $("rqBy").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-checked", String(b.dataset.by === rq.by)); });
@@ -7723,7 +7732,7 @@
       $("waAdd").hidden = false; $("waRunNote").hidden = true;
       $("waAddOn").checked = true; $("waAddOn").disabled = true;
       $("waAddPrice").textContent = "جوه الباقة";
-      $("waAddWhen").textContent = (abroad() ? "بيتفعّل لوحده مع الباقة، ويتجدد معاها، من غير اشتراك ولا طلب زيادة" : "بيتفعّل لوحده أول ما الإدارة توافق على الباقة، ويتجدد معاها، من غير اشتراك ولا طلب زيادة");
+      $("waAddWhen").textContent = (abroad() && me.money.card ? "بيتفعّل لوحده مع الباقة، ويتجدد معاها، من غير اشتراك ولا طلب زيادة" : "بيتفعّل لوحده أول ما الإدارة توافق على الباقة، ويتجدد معاها، من غير اشتراك ولا طلب زيادة");
       if (!$("waAddPhone").value) {
         var lastP = (mine.requests || []).filter(function (r) { return r.waPhone; })[0];
         $("waAddPhone").value = sv.number || (lastP ? lastP.waPhone : "");
@@ -7942,7 +7951,7 @@
         '<div class="calc-line">الفرق × ' + fmt(ch.days) + ' يوم = <b>' + egp(ch.amount) + ' ' + CU() + '</b></div>';
     if (abroad()) calc = "";   // whole dollars don't add up like the pounds' sum: the amount alone
     $("rqExplain").innerHTML = '<h4>⬆️ الترقية بتتحسب إزاي؟</h4><ul>' +
-      '<li><span>✅</span><span>باقة <b>' + name + '</b> بتشتغل بكل مميزاتها ورصيدها ' + (abroad() ? 'أول ما الدفع يتم' : 'أول ما الإدارة توافق على طلبك') + '.</span></li>' +
+      '<li><span>✅</span><span>باقة <b>' + name + '</b> بتشتغل بكل مميزاتها ورصيدها ' + (abroad() && me.money.card ? 'أول ما الدفع يتم' : 'أول ما الإدارة توافق على طلبك') + '.</span></li>' +
       '<li><span>📅</span><span>ميعاد تجديدك بيفضل زي ما هو: يوم <b>' + dateAr(ends) + '</b>.</span></li>' +
       '<li><span>💰</span><span>' + (pool ? 'بتدفع تمن الأيام اللي فاضلة، وبنخصم منه اللي ماستخدمتوش من باقتك الحالية (حسب الأيام والرسايل الباقية). ورسايل الباقة الجديدة بتتحسب من الأول.' : 'مش بتدفع سعر الباقة كامل. بتدفع فرق السعر بين الباقتين عن الأيام اللي فاضلة في باقتك بس.') + '</span></li></ul>' +
       '<div class="ex">مثال بأرقامك:</div>' +
@@ -8010,10 +8019,10 @@
     var card = !nothingToPay && rq.by === "card";
     if (!nothingToPay && !card && !$("rqMethod").value) { setMsg("rqMsg", "اختار دفعت بإيه."); return; }
     var refNo = normRef($("rqRefNo").value);
-    if (!nothingToPay && !card && (refNo.length < 6 || refNo.length > 30)) { setMsg("rqMsg", "اكتب الرقم المرجعي اللي ظهرلك في InstaPay بعد التحويل (من 6 لـ 30 حرف أو رقم)."); $("rqRefNo").focus(); return; }
+    if (!nothingToPay && !card && (refNo.length < 6 || refNo.length > 30)) { setMsg("rqMsg", abroad() ? "اكتب رقم العملية اللي ظهرلك بعد التحويل (من 6 لـ 30 حرف أو رقم)." : "اكتب الرقم المرجعي اللي ظهرلك في InstaPay بعد التحويل (من 6 لـ 30 حرف أو رقم)."); $("rqRefNo").focus(); return; }
     var refPh = nothingToPay || card ? null : refPhoneWhy(refNo, plansData && plansData.payNumber);
     if (refPh) { setMsg("rqMsg", refPh); $("rqRefNo").focus(); return; }
-    if (!nothingToPay && !card && $("rqRef").value.trim().length < 3) { setMsg("rqMsg", "اكتب الرقم أو الحساب اللي حوّلت منه."); $("rqRef").focus(); return; }
+    if (!nothingToPay && !card && $("rqRef").value.trim().length < 3) { setMsg("rqMsg", abroad() ? "اكتب اسم اللي حوّل." : "اكتب الرقم أو الحساب اللي حوّلت منه."); $("rqRef").focus(); return; }
     var b = $("rqSend"); b.disabled = true;
     try {
       // the WhatsApp service alone (kind "wa", no plan in it), extra quota, or a plan (the service may be ticked with it, below)
