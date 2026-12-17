@@ -470,6 +470,16 @@
   .pay-amt span{display:block;font-size:13px;color:var(--muted)}
   .pay-amt b{display:block;font-size:26px;line-height:1.3}
   .pay-amt small{color:var(--ok);font-size:12.5px;font-weight:600}
+  /* how to pay: .by-card shows XPay's side, else the transfer's (payBy) */
+  .req-form.by-card .pay-tr,.req-form:not(.by-card) .pay-card{display:none}
+  .pay-by{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 12px}
+  .pay-by button{display:flex;align-items:center;gap:10px;text-align:start;border:1.5px solid var(--line);border-radius:14px;padding:11px 13px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit}
+  .pay-by button .ni{width:24px;height:24px;flex:none;color:var(--muted)}
+  .pay-by button b{display:block;font-size:15px}
+  .pay-by button small{display:block;font-size:12.5px;line-height:1.5;color:var(--muted)}
+  .pay-by button[aria-checked="true"]{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 7%,var(--card))}
+  .pay-by button[aria-checked="true"] .ni{color:var(--brand)}
+  @media (max-width:520px){.pay-by{grid-template-columns:minmax(0,1fr)}}
   .pay-how p{margin:4px 0 0;font-size:13.5px;color:var(--muted);white-space:pre-line}
   .cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   @media (max-width:640px){.cols2{grid-template-columns:minmax(0,1fr)}}
@@ -2815,7 +2825,7 @@
 </head>
 <body>
 <!-- the line icons of the menu, its lists and the pages' tabs (the user, 2026-12-03: formal icons instead of emoji); <svg class="ni"><use href="#ni-…"/></svg> -->
-<svg id="niSprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ni-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol><symbol id="ni-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5V15h4v5.5"/></symbol><symbol id="ni-plan" viewBox="0 0 24 24"><path d="M6.5 3.5h11l3.5 5.5-9 11.5L3 9z"/><path d="M3 9h18M10 3.5 8.5 9l3.5 11.5L15.5 9 14 3.5"/></symbol><symbol id="ni-link" viewBox="0 0 24 24"><path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l2.9-2.9a4.6 4.6 0 0 0-6.5-6.5l-1.6 1.6"/><path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-2.9 2.9a4.6 4.6 0 0 0 6.5 6.5l1.6-1.6"/></symbol><symbol id="ni-store" viewBox="0 0 24 24"><path d="M3.5 9 5 4h14l1.5 5"/><path d="M3.5 9a2.8 2.8 0 0 0 5.7 0 2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.7 0"/><path d="M5 11.5v9h14v-9"/><path d="M10 20.5V16h4v4.5"/></symbol><symbol id="ni-data" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol><symbol id="ni-chat" viewBox="0 0 24 24"><path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/></symbol><symbol id="ni-trend" viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="m4.5 15.5 5-5 3.5 3.5 6.5-6.5"/><path d="M15 7.5h4.5V12"/></symbol><symbol id="ni-more" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></symbol><symbol id="ni-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.8 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.7 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol><symbol id="ni-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></symbol><symbol id="ni-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.6-.7 1.6-1.5 0-.9-.7-1.2-.7-2 0-.9.8-1.5 1.6-1.5h1.8a3.8 3.8 0 0 0 3.8-3.8c0-4.6-3.8-8.2-8.1-8.2z"/><circle cx="7.6" cy="11.4" r=".9"/><circle cx="10" cy="7.6" r=".9"/><circle cx="14.8" cy="7.6" r=".9"/></symbol><symbol id="ni-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11.5" rx="3"/><path d="M12 8V4.5M2.5 13v3M21.5 13v3M9.5 12.5v1.5M14.5 12.5v1.5"/><circle cx="12" cy="3.8" r=".9"/></symbol><symbol id="ni-try" viewBox="0 0 24 24"><path d="M7.8 19.8A8.5 8.5 0 1 0 4.2 16.2L3 21z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></symbol><symbol id="ni-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2a5 5 0 0 1 3 4.6V20"/></symbol><symbol id="ni-inbox" viewBox="0 0 24 24"><path d="M21 12.5h-5.5l-1.8 2.8h-3.4l-1.8-2.8H3"/><path d="M5.8 5.2 3 12.5v5.5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5.5l-2.8-7.3A2 2 0 0 0 16.4 4H7.6a2 2 0 0 0-1.8 1.2z"/></symbol><symbol id="ni-offer" viewBox="0 0 24 24"><path d="M3.5 10.5v3a1 1 0 0 0 1 1h2.2l5.8 4.5v-14L6.7 9.5H4.5a1 1 0 0 0-1 1z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.8 6.2a8.5 8.5 0 0 1 0 11.6"/></symbol><symbol id="ni-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/><path d="M19 3v3M17.5 4.5h3"/></symbol><symbol id="ni-idea" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1v.1h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></symbol><symbol id="ni-calc" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.2"/><path d="M8.5 6.5h7v3h-7z"/><path d="M8.5 13.5h.01M12 13.5h.01M15.5 13.5h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01"/></symbol><symbol id="ni-video" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3z"/></symbol><symbol id="ni-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></symbol><symbol id="ni-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol><symbol id="ni-gplay" viewBox="-2 -2 28 28"><path fill="currentColor" stroke="none" d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></symbol><symbol id="ni-apple" viewBox="-2 -2 28 28"><path fill="currentColor" stroke="none" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol><symbol id="ni-desktop" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></symbol><symbol id="ni-orders" viewBox="0 0 24 24"><path d="M6 3h12v18l-2.5-1.7L13 21l-2.5-1.7L8 21l-2-1.4z"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/></symbol><symbol id="ni-stats" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="M8 16.5v-4M12.5 16.5V8M17 16.5v-6"/></symbol><symbol id="ni-box" viewBox="0 0 24 24"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/><path d="m7.8 5.3 8.5 4.5"/></symbol><symbol id="ni-ship" viewBox="0 0 24 24"><path d="M14 17.5V6a1.5 1.5 0 0 0-1.5-1.5h-8A1.5 1.5 0 0 0 3 6v10.5a1 1 0 0 0 1 1h1.5"/><path d="M14.5 17.5h-5"/><path d="M18.5 17.5h1.5a1 1 0 0 0 1-1v-3.4a1 1 0 0 0-.2-.6l-3.3-4.1a1 1 0 0 0-.8-.4H14"/><circle cx="16.5" cy="17.5" r="2"/><circle cx="7.5" cy="17.5" r="2"/></symbol><symbol id="ni-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol><symbol id="ni-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="ni-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8.2v7.6M8.2 12h7.6"/></symbol><symbol id="ni-files" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.8l2.2 2.4h7a2 2 0 0 1 2 2v7.6a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 10.5h17"/></symbol><symbol id="ni-ask" viewBox="0 0 24 24"><path d="M20.5 11.6a8.2 8.2 0 0 1-12 7.3L4 20.2l1.3-4.3a8.2 8.2 0 1 1 15.2-4.3z"/><path d="M10.1 9.4a2 2 0 1 1 2.7 1.9c-.5.2-.8.6-.8 1.1v.7M12 15.6h.01"/></symbol></defs></svg>
+<svg id="niSprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ni-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol><symbol id="ni-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5V15h4v5.5"/></symbol><symbol id="ni-plan" viewBox="0 0 24 24"><path d="M6.5 3.5h11l3.5 5.5-9 11.5L3 9z"/><path d="M3 9h18M10 3.5 8.5 9l3.5 11.5L15.5 9 14 3.5"/></symbol><symbol id="ni-link" viewBox="0 0 24 24"><path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l2.9-2.9a4.6 4.6 0 0 0-6.5-6.5l-1.6 1.6"/><path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-2.9 2.9a4.6 4.6 0 0 0 6.5 6.5l1.6-1.6"/></symbol><symbol id="ni-store" viewBox="0 0 24 24"><path d="M3.5 9 5 4h14l1.5 5"/><path d="M3.5 9a2.8 2.8 0 0 0 5.7 0 2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.7 0"/><path d="M5 11.5v9h14v-9"/><path d="M10 20.5V16h4v4.5"/></symbol><symbol id="ni-data" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol><symbol id="ni-chat" viewBox="0 0 24 24"><path d="M20.5 14.5a2 2 0 0 1-2 2H8l-4.5 4V5.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/></symbol><symbol id="ni-trend" viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="m4.5 15.5 5-5 3.5 3.5 6.5-6.5"/><path d="M15 7.5h4.5V12"/></symbol><symbol id="ni-more" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></symbol><symbol id="ni-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.8 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.7 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol><symbol id="ni-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></symbol><symbol id="ni-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.6-.7 1.6-1.5 0-.9-.7-1.2-.7-2 0-.9.8-1.5 1.6-1.5h1.8a3.8 3.8 0 0 0 3.8-3.8c0-4.6-3.8-8.2-8.1-8.2z"/><circle cx="7.6" cy="11.4" r=".9"/><circle cx="10" cy="7.6" r=".9"/><circle cx="14.8" cy="7.6" r=".9"/></symbol><symbol id="ni-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11.5" rx="3"/><path d="M12 8V4.5M2.5 13v3M21.5 13v3M9.5 12.5v1.5M14.5 12.5v1.5"/><circle cx="12" cy="3.8" r=".9"/></symbol><symbol id="ni-try" viewBox="0 0 24 24"><path d="M7.8 19.8A8.5 8.5 0 1 0 4.2 16.2L3 21z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></symbol><symbol id="ni-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2a5 5 0 0 1 3 4.6V20"/></symbol><symbol id="ni-inbox" viewBox="0 0 24 24"><path d="M21 12.5h-5.5l-1.8 2.8h-3.4l-1.8-2.8H3"/><path d="M5.8 5.2 3 12.5v5.5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5.5l-2.8-7.3A2 2 0 0 0 16.4 4H7.6a2 2 0 0 0-1.8 1.2z"/></symbol><symbol id="ni-offer" viewBox="0 0 24 24"><path d="M3.5 10.5v3a1 1 0 0 0 1 1h2.2l5.8 4.5v-14L6.7 9.5H4.5a1 1 0 0 0-1 1z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.8 6.2a8.5 8.5 0 0 1 0 11.6"/></symbol><symbol id="ni-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/><path d="M19 3v3M17.5 4.5h3"/></symbol><symbol id="ni-idea" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1v.1h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></symbol><symbol id="ni-calc" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.2"/><path d="M8.5 6.5h7v3h-7z"/><path d="M8.5 13.5h.01M12 13.5h.01M15.5 13.5h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01"/></symbol><symbol id="ni-video" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3z"/></symbol><symbol id="ni-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></symbol><symbol id="ni-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol><symbol id="ni-gplay" viewBox="-2 -2 28 28"><path fill="currentColor" stroke="none" d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></symbol><symbol id="ni-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></symbol><symbol id="ni-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol><symbol id="ni-apple" viewBox="-2 -2 28 28"><path fill="currentColor" stroke="none" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol><symbol id="ni-desktop" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></symbol><symbol id="ni-orders" viewBox="0 0 24 24"><path d="M6 3h12v18l-2.5-1.7L13 21l-2.5-1.7L8 21l-2-1.4z"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/></symbol><symbol id="ni-stats" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="M8 16.5v-4M12.5 16.5V8M17 16.5v-6"/></symbol><symbol id="ni-box" viewBox="0 0 24 24"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/><path d="m7.8 5.3 8.5 4.5"/></symbol><symbol id="ni-ship" viewBox="0 0 24 24"><path d="M14 17.5V6a1.5 1.5 0 0 0-1.5-1.5h-8A1.5 1.5 0 0 0 3 6v10.5a1 1 0 0 0 1 1h1.5"/><path d="M14.5 17.5h-5"/><path d="M18.5 17.5h1.5a1 1 0 0 0 1-1v-3.4a1 1 0 0 0-.2-.6l-3.3-4.1a1 1 0 0 0-.8-.4H14"/><circle cx="16.5" cy="17.5" r="2"/><circle cx="7.5" cy="17.5" r="2"/></symbol><symbol id="ni-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol><symbol id="ni-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="ni-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8.2v7.6M8.2 12h7.6"/></symbol><symbol id="ni-files" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.8l2.2 2.4h7a2 2 0 0 1 2 2v7.6a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 10.5h17"/></symbol><symbol id="ni-ask" viewBox="0 0 24 24"><path d="M20.5 11.6a8.2 8.2 0 0 1-12 7.3L4 20.2l1.3-4.3a8.2 8.2 0 1 1 15.2-4.3z"/><path d="M10.1 9.4a2 2 0 1 1 2.7 1.9c-.5.2-.8.6-.8 1.1v.7M12 15.6h.01"/></symbol></defs></svg>
 <script src="sb-loader.js?v=1"></script><!-- Sellybot's loader: first in <body>, not deferred (sb-loader.js) -->
 <script src="sb-dialog.js?v=1" defer></script><!-- Sellybot's own confirm / prompt boxes (sb-dialog.js) -->
 
@@ -5704,10 +5714,18 @@
         <div class="cp-in"><input type="text" id="rqCoupon" class="ltr" maxlength="30" autocomplete="off" spellcheck="false" placeholder="مثلًا: SB7K2Q9M"><button type="button" class="btn ghost sm" id="rqCpApply">طبّق</button></div>
         <small class="cp-msg" id="rqCpMsg" role="status"></small>
       </div>
-      <div class="rq-step"><i>2</i><span>حوّل المبلغ ده</span></div>
+      <div class="rq-step"><i>2</i><span id="rqS2T">حوّل المبلغ ده</span></div>
+      <!-- by card on XPay's page, or a transfer (XPay.cs; me.money.card). An account outside Egypt: the card only -->
+      <div class="pay-by" id="rqBy" role="radiogroup" aria-label="طريقة الدفع" hidden>
+        <button type="button" role="radio" data-by="card"><svg class="ni" aria-hidden="true"><use href="#ni-card"/></svg><span><b>كارت بنكي</b><small>فيزا أو ماستركارد أو ميزة، والباقة بتشتغل على طول</small></span></button>
+        <button type="button" role="radio" data-by="transfer"><svg class="ni" aria-hidden="true"><use href="#ni-phone"/></svg><span><b>تحويل</b><small>InstaPay أو أورانج كاش، وبنراجعه ونفعّل</small></span></button>
+      </div>
       <div class="pay-box">
         <div class="pay-amt"><span>المبلغ المطلوب</span><b id="rqAmount">—</b><small id="rqSave"></small><small class="rq-ref" id="rqRefOff" hidden></small><small class="rq-ref" id="rqCpOff" hidden></small></div>
-        <div class="pay-how"><b>💳 طريقة الدفع</b>
+        <div class="pay-how pay-card"><b>الدفع على صفحة XPay الآمنة</b>
+          <p id="rqCardInfo"></p>
+        </div>
+        <div class="pay-how pay-tr"><b>💳 طريقة الدفع</b>
           <!-- where to send the money: the number (copy button) and InstaPay's QR, both set by the super admin -->
           <div class="pay-to" id="rqPayTo" hidden><span>حوّل على الرقم</span><b class="ltr" id="rqPayNum"></b><button type="button" class="btn ghost sm" id="rqPayCopy">📋 نسخ</button></div>
           <p id="rqPayInfo"></p>
@@ -5715,13 +5733,13 @@
         </div>
       </div>
       <!-- the payment's reference number: required, and one payment backs one request only -->
-      <div class="rq-step"><i>3</i><span>ابعت بيانات التحويل</span></div>
-      <div class="ref-box">
+      <div class="rq-step pay-tr"><i>3</i><span>ابعت بيانات التحويل</span></div>
+      <div class="ref-box pay-tr">
         <label for="rqRefNo">🔖 الرقم المرجعي <span class="req" aria-hidden="true">*</span></label>
         <input type="text" id="rqRefNo" class="ltr" maxlength="40" autocomplete="off" spellcheck="false" placeholder="مثلًا: 123456789012" aria-describedby="rqRefNoHint">
         <small id="rqRefNoHint">الرقم اللي بيظهرلك في InstaPay بعد ما التحويل يتم، جنب «الرقم المرجعي» (مش رقم موبايل). يعني بتحوّل الأول، وبعدين تبعت الطلب. كل دفعة ليها رقم واحد، ومينفعش يتبعت في طلبين.</small>
       </div>
-      <div class="cols2">
+      <div class="cols2 pay-tr">
         <div><label for="rqMethod">دفعت بإيه؟</label><select id="rqMethod"></select></div>
         <div><label for="rqRef">الرقم أو الحساب اللي حوّلت منه</label><input type="text" id="rqRef" class="ltr" maxlength="100" placeholder="مثلًا: 0101234567 أو name@instapay"></div>
       </div>
@@ -5739,7 +5757,7 @@
       <button type="button" role="tab" data-pt="subs" aria-selected="false">🧾 سجل اشتراكاتي <small id="pTabSubN"></small></button>
     </div>
     <div data-pp="reqs" role="tabpanel">
-      <p class="hint pp-lead">كل طلب بعته، وحالته، ورد الإدارة عليه. الإدارة بتراجع التحويل وبتفعّل أو بترد عليك بالسبب.</p>
+      <p class="hint pp-lead">كل طلب بعته، وحالته، ورد الإدارة عليه. الدفع بالكارت بيتفعّل لوحده، والتحويل الإدارة بتراجعه وبتفعّل أو بترد عليك بالسبب.</p>
       <div class="tl" id="reqList"></div>
     </div>
     <div data-pp="subs" role="tabpanel" hidden>
@@ -5754,7 +5772,7 @@
     <!-- every plan: the whole page for a new account, or opened from «⬆️ رقّي باقتك» -->
     <div class="pv-all">
       <button type="button" class="btn ghost sm pv-back" id="planBack" hidden>→ رجوع لتفاصيل باقتي</button>
-      <div class="pl-head"><h3>اختار الباقة اللي تناسبك</h3><p>بتدفع بتحويل (InstaPay أو محفظة)، والباقة بتشتغل أول ما الإدارة تتأكد من الدفع.</p></div>
+      <div class="pl-head"><h3>اختار الباقة اللي تناسبك</h3><p id="plHow">بتدفع بتحويل (InstaPay أو محفظة)، والباقة بتشتغل أول ما الإدارة تتأكد من الدفع.</p></div>
       <div class="pl-per" id="plPer" role="radiogroup" aria-label="مدة الاشتراك" hidden></div>
       <p class="pl-per-note" id="plPerNote" hidden></p>
       <div class="wa-strip" id="waStrip" hidden></div>
@@ -5975,6 +5993,7 @@
 </div>
 <script src="whats-new.js"></script>
 <script src="biz.js?v=2"></script>
+<script src="money.js?v=1"></script><!-- pounds or dollars: the visitor's country on the sign-up form, the account's after it -->
 <script src="offer.js?v=3"></script><!-- «عرض الشهرين»: the popup and the card (offer.js); ci-deploy.ps1 stamps its ?v= -->
 <script src="feat-icons.js"></script>
 <script src="widget.js?v=20261213a" data-art-only="1"></script>
@@ -5988,6 +6007,11 @@
   var BASE = location.origin + location.pathname.replace(/dashboard\.html$/, "");
 
   function fmt(n) { return Number(n || 0).toLocaleString("ar-EG"); }
+  // prices come in pounds; an account outside Egypt reads and pays them in dollars (me.money, Money.cs): the server does the same sum
+  function abroad() { return !!(me && me.money && me.money.cur === "USD"); }
+  function egp(n) { n = +n || 0; return fmt(abroad() ? (n > 0 ? Math.ceil(n / me.money.rate) : 0) : n); }
+  function curSync() { if (window.SBMoney) { SBMoney.usd = abroad(); SBMoney.rate = abroad() ? me.money.rate : 0; } }   // offer.js draws in the account's currency too
+  function CU() { return abroad() ? "دولار" : "ج.م"; }
   function fmtIn(s) { return String(s || "").replace(/\d[\d,]*/g, function (m) { return fmt(+m.replace(/,/g, "")); }); }   // a server note's numbers as the page writes them (٣٬٦٥٢)
   // store data is saved as NVARCHAR, 2 bytes per character
   function fmtSize(chars) {
@@ -6082,6 +6106,16 @@
     finally { $("lBtn").classList.remove("loading"); }
   };
   // the owner's WhatsApp at sign-up (the server checks the same): a local number must be an Egyptian mobile, otherwise a country code + 10-15 digits
+  // a visitor outside Egypt: the form shows a number with their country's code, and a Gulf mobile typed without it gets it
+  var GULF = { SA: ["966", /^0?(5\d{8})$/, "5X XXX XXXX"], AE: ["971", /^0?(5\d{8})$/, "5X XXX XXXX"], KW: ["965", /^([4569]\d{7})$/, "XXXX XXXX"], QA: ["974", /^([3567]\d{7})$/, "XXXX XXXX"], BH: ["973", /^([36]\d{7})$/, "XXXX XXXX"], OM: ["968", /^([79]\d{7})$/, "XXXX XXXX"] };
+  function phoneAbroad() {
+    var g = window.SBMoney && SBMoney.usd && GULF[SBMoney.cc]; if (!(window.SBMoney && SBMoney.usd)) return;
+    $("sPhone").placeholder = g ? "+" + g[0] + " " + g[2] : "+ رمز الدولة والرقم";
+  }
+  function withCode(v) {
+    var g = window.SBMoney && SBMoney.usd && GULF[SBMoney.cc], d = String(v || "").replace(/[٠-٩]/g, function (x) { return String(x.charCodeAt(0) - 0x660); }).replace(/[۰-۹]/g, function (x) { return String(x.charCodeAt(0) - 0x6F0); }).replace(/[^\d+]/g, ""), m = g && g[1].exec(d);
+    return m ? "+" + g[0] + m[1] : v;
+  }
   function signupPhone(v) {
     var d = String(v || "").replace(/[٠-٩]/g, function (x) { return String(x.charCodeAt(0) - 0x660); }).replace(/[۰-۹]/g, function (x) { return String(x.charCodeAt(0) - 0x6F0); }).replace(/\D/g, "");
     if (d.indexOf("00") === 0) d = d.slice(2);
@@ -6101,15 +6135,15 @@
   var sWaAsked = false, sOffer;   // sOffer: undefined = not asked yet (its place is kept), null = no offer now
   function sWaNumber() {
     if (sWaAsked) return; sWaAsked = true;
-    fetch("api/plans.ashx").then(function (r) { return r.json(); }).then(function (d) { if (BIZ) $("sWa").href = SBBiz.waLink(d && /^\d{10,15}$/.test(d.wa || "") ? d.wa : "201041775955", BIZ_K); else if (d && d.wa && /^\d{10,15}$/.test(d.wa)) $("sWa").href = $("sWa").href.replace(/wa\.me\/\d+/, "wa.me/" + d.wa); return d; }).catch(function () { })
+    fetch(window.SBMoney ? SBMoney.url : "api/plans.ashx").then(function (r) { return r.json(); }).then(function (d) { if (window.SBMoney) { SBMoney.set(d); phoneAbroad(); } return d; }).then(function (d) { if (BIZ) $("sWa").href = SBBiz.waLink(d && /^\d{10,15}$/.test(d.wa || "") ? d.wa : "201041775955", BIZ_K); else if (d && d.wa && /^\d{10,15}$/.test(d.wa)) $("sWa").href = $("sWa").href.replace(/wa\.me\/\d+/, "wa.me/" + d.wa); return d; }).catch(function () { })
       .then(function (d) { sOffer = (window.SBOffer && d && SBOffer.pick(d.plans)) || null; var hide = $("signupForm").hidden; if (window.SBOffer) SBOffer.note($("sOffer"), sOffer, !BIZ || BIZ.shop ? null : BIZ_K === "clinic" ? "صفحة حجز أونلاين باسم عيادتك ببلاش أول شهر" : ""); if (hide || !sOffer) $("sOffer").hidden = true; });
   }
   $("signupForm").onsubmit = async function (e) {
     e.preventDefault(); setMsg("sMsg", ""); $("sTaken").hidden = true; $("sBtn").classList.add("loading");
     try {
-      if (!signupPhone($("sPhone").value)) { sbHit("err", "bad_phone"); setMsg("sMsg", "اكتب رقمك على الواتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر)."); $("sPhone").focus(); shake(); return; }
+      if (!signupPhone(withCode($("sPhone").value))) { sbHit("err", "bad_phone"); setMsg("sMsg", "اكتب رقمك على الواتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر)."); $("sPhone").focus(); shake(); return; }
       if ($("sPass").value.length < 8) { sbHit("err", "weak_password"); setMsg("sMsg", "الباسورد لازم يكون 8 حروف على الأقل."); $("sPass").focus(); shake(); return; }
-      me = await api("api/auth.ashx?action=signup", { method: "POST", json: { name: $("sName").value, slug: "", email: $("sEmail").value, phone: $("sPhone").value, password: $("sPass").value, type: BIZ_K } });
+      me = await api("api/auth.ashx?action=signup", { method: "POST", json: { name: $("sName").value, slug: "", email: $("sEmail").value, phone: withCode($("sPhone").value), password: $("sPass").value, type: BIZ_K } });
       if (window.sbTrack) window.sbTrack("CompleteRegistration", me && me.ads && me.ads.cat ? { content_category: me.ads.cat } : {}, { eid: me && me.ads && me.ads.eid, xid: me && me.ads && me.ads.xid, em: $("sEmail").value });   // Sellybot's ads (pixel.js, SellyAds.cs): a new account
       showApp(true); toast((BIZ ? "تم إنشاء حسابك" : "تم إنشاء متجرك") + " 🎉 اختار باقتك عشان تبدأ");   // a web account starts with no plan and no trial: «باقتي» comes next (applyLock)
     } catch (err) { sbHit("err", err.code || (err.status ? "server" : "network")); setMsg("sMsg", err.message); taken(err.code); shake(); }
@@ -6455,6 +6489,8 @@
     $("adminTabBtn").hidden = !me.isAdmin;
     // Messenger + Instagram: hidden until it opens to everyone (MetaApp.Visible), and when the plan has neither (applyPlanView)
     render(); loadItems(); mountHelpChat(); adsTick();
+    var xp = /[?&]xpay=(cs_[A-Za-z0-9_]{5,90})(?=&|#|$)/.exec(location.search);
+    if (xp) { if (history.replaceState) history.replaceState(null, "", location.pathname + "#plan"); cardBack(xp[1], 0); }
     // a link from a message (the welcome, «رسالة للتجار»'s step-by-step ones) still opens its page after signing in
     var want = fresh && !/^#(customers\/(?:\d{8,15}|fb:\d{5,25})|order\/\d{1,12}|shop(\/[a-z]+)?|ads|calc|claude|data(\/item\/\d{1,9}|\/(add|items|ask))?|wa|social|telegram|sellychat|customers|council|support|(shopify|easyorders|woocommerce|install)(\/[a-z]+)?|look|settings|offers|plan)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15}|fb:\d{5,25})$/.exec(want);   // #customers/2010… (or fb:<psid>, Messenger) = that customer's file
     var ordH = /^order\/(\d{1,12})$/.exec(want);   // #order/12 = that «متجري» order (the order chips of «💬 محادثاتي»)
@@ -6975,7 +7011,7 @@
       // «السعر القديم»: its first months on this plan at the price it paid before the offer ended
       var lk = mine && mine.priceLock;
       if (lk && lk.planId === p.id && lk.left > 0 && new Date(lk.expiresAt) > new Date()) out.push(chip("🔒",
-        "بتجدد بسعرك القديم: " + fmt(lk.price) + " ج.م" + (lk.regular > lk.price ? " بدل " + fmt(lk.regular) : ""),
+        "بتجدد بسعرك القديم: " + egp(lk.price) + " " + CU() + "" + (lk.regular > lk.price ? " بدل " + egp(lk.regular) : ""),
         "فاضلك " + monthsAr(lk.left) + " بالسعر ده (من أول " + monthsAr(lk.months) + " في باقتك)", lk.left * 100 / Math.max(1, lk.months), false, "#16a34a"));
       // the month's messages start again on the 1st, while the plan still runs then
       var d = new Date(), nm = new Date(d.getFullYear(), d.getMonth() + 1, 1);
@@ -7002,8 +7038,8 @@
       var sug = (nd.options || []).filter(function (o) { return o.suggest; })[0], end = tu.pool ? "لآخر الباقة" : "لآخر الشهر";
       // one balance to the plan's end: at a fast pace the messages he'd need cost more than a whole new plan, so say that instead
       var least = Math.min.apply(null, ((plansData && plansData.plans) || []).filter(function (x) { return !x.once; }).map(function (x) { return x.finalPrice; }));
-      if (tu.pool && nd.need > 0 && sug && sug.price >= least) return act("topup", "➕", "زوّد رسايل لباقتك", "على أد استهلاكك هتحتاج رسايل كتير " + end + "، فباقة جديدة غالبًا أوفر لك من " + fmt(least) + " ج.م. ولو محتاج عدد بسيط، زوّده من هنا.", false);
-      act("topup", "➕", tu.pool ? "زوّد رسايل لباقتك" : "زوّد رسايل للشهر ده", nd.need > 0 && sug ? "على أد استهلاكك محتاج حوالي " + fmt(nd.need) + " رسالة " + end + ". نقترح " + fmt(sug.msgs) + " رسالة بـ " + fmt(sug.price) + " ج.م."
+      if (tu.pool && nd.need > 0 && sug && sug.price >= least) return act("topup", "➕", "زوّد رسايل لباقتك", "على أد استهلاكك هتحتاج رسايل كتير " + end + "، فباقة جديدة غالبًا أوفر لك من " + egp(least) + " " + CU() + ". ولو محتاج عدد بسيط، زوّده من هنا.", false);
+      act("topup", "➕", tu.pool ? "زوّد رسايل لباقتك" : "زوّد رسايل للشهر ده", nd.need > 0 && sug ? "على أد استهلاكك محتاج حوالي " + fmt(nd.need) + " رسالة " + end + ". نقترح " + fmt(sug.msgs) + " رسالة بـ " + egp(sug.price) + " " + CU() + "."
         : "رصيدك غالبًا هيكفيك " + end + "، ولو حابب تحتاط زوّد شوية بنفس سعر الرسالة في باقتك.", nd.need > 0 && tu.pct >= 80);
     }
     if (!p.name) act("plans", "💎", tu.trialEnded ? "اختار باقتك" : "اشترك في باقة",
@@ -7024,10 +7060,10 @@
     if (!waAlone()) { }   // WhatsApp comes with the plans right below
     else if (sv.price && !sv.always && !sv.inPlan && !sv.coming && sv.free) act("wa", "📱", "فعّل خدمة الواتساب",
       (sv.inFree ? "ببلاش لحد يوم " + dateAr(sv.until) + "، وبعدها بنفك الرقم والمساعد بيوقف على الواتساب. فعّلها والشهر يبدأ بعد الأيام المجانية. "
-        : "أول " + (sv.freeDays === 2 ? "يومين" : fmt(sv.freeDays) + " أيام") + " ببلاش من أول ما تربط رقمك، وبعدها ") + "اشتراك شهري لوحده بـ " + fmt(sv.price) + " ج.م.", false);
+        : "أول " + (sv.freeDays === 2 ? "يومين" : fmt(sv.freeDays) + " أيام") + " ببلاش من أول ما تربط رقمك، وبعدها ") + "اشتراك شهري لوحده بـ " + egp(sv.price) + " " + CU() + ".", false);
     else if (sv.price && !sv.always && !sv.inPlan && !sv.coming) act("wa", "📱", sv.on ? "جدّد خدمة الواتساب" : sv.until ? "رجّع خدمة الواتساب" : "فعّل خدمة الواتساب",
       (sv.on ? "شغالة لحد يوم " + dateAr(sv.until) + "، والشهر الجديد بيتضاف بعدها. " : sv.until ? "خلصت يوم " + dateAr(sv.until) + "، فالمساعد مش بيرد على الواتساب. " : "المساعد يرد على زباينك على رقم واتساب متجرك. ") +
-      "اشتراك شهري لوحده بـ " + fmt(sv.price) + " ج.م." + (tu.trial && !tu.trialEnded && !sv.until ? " مش ضمن التجربة المجانية." : "") + (sv.on || sv.until ? "" : waPlanHint().replace(" 💡", "")), !sv.on && !!sv.until);
+      "اشتراك شهري لوحده بـ " + egp(sv.price) + " " + CU() + "." + (tu.trial && !tu.trialEnded && !sv.until ? " مش ضمن التجربة المجانية." : "") + (sv.on || sv.until ? "" : waPlanHint().replace(" 💡", "")), !sv.on && !!sv.until);
     A = A.filter(function (a) { return a.k !== "plans"; });
     el.hidden = $("paTitle").hidden = !A.length;
     el.innerHTML = A.map(function (a, i) {
@@ -7062,13 +7098,13 @@
         '<button type="button" class="btn ghost sm" id="upClose">إخفاء</button></div>' +
       '<div class="up-rows">' +
       (cur ? '<div class="up-row cur"><div><small>باقتك دلوقتي</small><br><b>' + esc(cur.name) + '</b></div><div><b>' + fmt(cm) + '</b> <small>' + msgsPer(cur) + '</small></div>' +
-        '<div><b>' + fmt(cur.finalPrice) + '</b> <small>ج.م ' + (cur.durationDays === 30 ? "في الشهر" : forDur(cur.durationDays)) + '</small></div><span class="st-pill answered">باقتك</span></div>' : '') +
+        '<div><b>' + egp(cur.finalPrice) + '</b> <small>' + CU() + ' ' + (cur.durationDays === 30 ? "في الشهر" : forDur(cur.durationDays)) + '</small></div><span class="st-pill answered">باقتك</span></div>' : '') +
       ups.map(function (x) {
         var ch = changeOf(x.id), m = planMsgs(x), cmM = cur && poolPlan(cur) ? cm * 30 / (cur.durationDays || 30) : cm, times = cmM ? m / cmM : 0;
         var plus = cur ? x.features.filter(function (f) { return cur.features.indexOf(f) < 0; }).slice(0, 3) : [];
         return '<div class="up-row"><div><small>رقّي لـ</small><br><b>' + esc(x.name) + '</b></div>' +
           '<div><b>' + fmt(m) + '</b> <small>' + msgsPer(x) + '</small>' + (times >= 1.1 ? ' <span class="x">× ' + (Math.round(times * 10) / 10).toLocaleString("ar-EG") + '</span>' : '') + '</div>' +
-          '<div><b>' + fmt(ch.amount) + ' ج.م</b> <small>دلوقتي، بدل ' + fmt(x.finalPrice) + '</small></div>' +
+          '<div><b>' + egp(ch.amount) + ' ' + CU() + '</b> <small>دلوقتي، بدل ' + egp(x.finalPrice) + '</small></div>' +
           '<button type="button" class="btn" data-up="' + x.id + '">⬆️ رقّي</button>' +
           (plus.length ? '<div class="plus">✨ فيها كمان: ' + plus.map(esc).join("، ") + '</div>' : '') + '</div>';
       }).join("") + '</div>' +
@@ -7097,6 +7133,8 @@
     adsTick();   // a plan the admin just approved: the browser's copy of Subscribe goes now, not on the next visit
     $("planWaTop").href = waLink("أهلاً 👋 عندي سؤال عن باقات Sellybot لمتجر " + me.name + " (" + me.slug + ")");
     markReplySeen();   // the admin's latest reply is shown on top of this page now
+    curSync();
+    if (me.money && (abroad() || me.money.card)) $("plHow").textContent = abroad() ? "بتدفع بالكارت أونلاين، والباقة بتشتغل أول ما الدفع يتم." : "بتدفع بالكارت والباقة بتشتغل على طول، أو بتحويل (InstaPay أو محفظة) وبتشتغل أول ما الإدارة تتأكد من الدفع.";
     planView = "mine";   // opened: the plan's details (or the plans alone, before any)
     // the trial is over, no plan and no request waiting: straight to the plans, not the summary of the trial that ended («اختار باقتك»
     // on the lock card was 3 taps away from the form: the CRO review, 2026-12-03)
@@ -7147,32 +7185,32 @@
       var ch = changeOf(p.id), k = ch ? ch.kind : "new", waiting = next && next.id === p.id;
       if (cur && k === "new") k = "renew";   // their own plan that ended: renewing it
       var btn = k === "renew" ? "🔁 جدّد الباقة" : k === "upgrade" ? "⬆️ رقّي للباقة دي" : k === "downgrade" ? (waiting ? "🔁 زوّد مدة الباقة الجاية" : "⬇️ انزل للباقة دي") : "اشترك في الباقة";
-      var note = k === "upgrade" ? (me.usage.pool ? "بعد خصم اللي فاضلك في باقتك، بتدفع: " : "بتدفع فرق السعر بس: ") + fmt(ch.amount) + " ج.م" : k === "new" && poolOut() ? "رصيد باقتك خلص، فدي بتبدأ فورًا برصيدها كامل" : k === "downgrade" && !waiting ? "بتبدأ بعد ما باقتك الحالية تخلص" : "";
+      var note = k === "upgrade" ? (me.usage.pool ? "بعد خصم اللي فاضلك في باقتك، بتدفع: " : "بتدفع فرق السعر بس: ") + egp(ch.amount) + " " + CU() + "" : k === "new" && poolOut() ? "رصيد باقتك خلص، فدي بتبدأ فورًا برصيدها كامل" : k === "downgrade" && !waiting ? "بتبدأ بعد ما باقتك الحالية تخلص" : "";
       var msgs = planMsgs(p);
-      var label = d ? (d.label || (d.type === "percent" ? "خصم " + fmt(d.value) + "%" : "وفّر " + fmt(d.value) + " ج.م")) : "";
+      var label = d ? (d.label || (d.type === "percent" ? "خصم " + egp(d.value) + "%" : "وفّر " + egp(d.value) + " " + CU() + "")) : "";
       var mine1 = oldPriceOf(p.id), offer = plansData.oldOffer;   // «السعر القديم»: this store's, or the offer for everyone
       var mon = durAr(p.durationDays);
       // the price: a month (with its old price or discount crossed out), or the chosen period's price a month and its total
       var q = M > 1 && k !== "upgrade" && !p.once ? (p.periods || []).filter(function (x) { return x.months === M && !x.soon; })[0] : null;
       var tot = q ? storeTotal(q, p.id) : 0, pm = q ? Math.round(tot / M) : 0;
-      var price = q ? '<div class="pr"><b>' + fmt(pm) + '</b><small>ج.م / شهر</small>' + (pm < p.finalPrice ? '<s>' + fmt(p.finalPrice) + '</s>' : '') + '</div>' +
-          '<div class="pl-tot">بتدفع ' + fmt(tot) + ' ج.م مرة واحدة لـ ' + monthsAr(M) + (q.pct ? ' · <b>وفّر ' + fmt(q.pct) + '%</b>' : '') + '</div>'
-        : '<div class="pr"><b>' + fmt(mine1 ? mine1.price : p.finalPrice) + '</b><small>ج.م / ' + mon + '</small>' +
-          (mine1 ? '<s>' + fmt(mine1.regular) + '</s>' : d ? '<s>' + fmt(p.priceEgp) + '</s>' : '') + '</div>';
+      var price = q ? '<div class="pr"><b>' + egp(pm) + '</b><small>' + CU() + ' / شهر</small>' + (pm < p.finalPrice ? '<s>' + egp(p.finalPrice) + '</s>' : '') + '</div>' +
+          '<div class="pl-tot">بتدفع ' + egp(tot) + ' ' + CU() + ' مرة واحدة لـ ' + monthsAr(M) + (q.pct ? ' · <b>وفّر ' + fmt(q.pct) + '%</b>' : '') + '</div>'
+        : '<div class="pr"><b>' + egp(mine1 ? mine1.price : p.finalPrice) + '</b><small>' + CU() + ' / ' + mon + '</small>' +
+          (mine1 ? '<s>' + egp(mine1.regular) + '</s>' : d ? '<s>' + egp(p.priceEgp) + '</s>' : '') + '</div>';
       var badge = cur ? '<span class="pl-badge">✓ باقتك</span>' : waiting ? '<span class="pl-badge wait">جاية يوم ' + dateAr(next.startsAt) + '</span>'
         : (p.isFeatured || d) ? '<div class="pl-badges">' + (p.isFeatured ? '<span class="pl-badge star">⭐ الأكثر طلبًا</span>' : '') + (d ? '<span class="pl-badge hot">🔥 ' + esc(label) + '</span>' : '') + '</div>' : '';   // both: a discount used to hide «الأكثر طلبًا» (the CRO review)
       var SHOW = 5;
       var hot = p.once && !cur && !gone && window.SBOffer;   // the offer nobody took yet: a ring and a ribbon
       var F = hot ? p.features.filter(function (f) { return !/^\s*🎁/.test(f); }) : p.features;   // its «متجري» gift gets a box of its own, not under «+ مميزات تانية»
       return '<div class="card pl' + (cur ? " cur" : "") + (p.isFeatured ? " feat" : "") + (hot ? " sbo-hot" : "") + '" style="animation-delay:' + (i * 0.07) + 's">' + (hot ? SBOffer.rib(p) : "") + badge +
-        '<h3 class="pl-name">' + esc(p.name) + '</h3>' + (p.description ? '<p class="pl-desc">' + esc(p.description) + '</p>' : '') + price +
-        (mine1 && !q ? '<div class="old-note">🔒 سعرك القديم: فاضلك ' + monthsAr(mine1.left) + ' بـ ' + fmt(mine1.price) + ' ج.م، وبعدها ' + fmt(mine1.regular) + ' ج.م</div>'
+        '<h3 class="pl-name">' + esc(p.name) + '</h3>' + (p.description ? '<p class="pl-desc">' + esc(window.SBMoney ? SBMoney.text(p.description) : p.description) + '</p>' : '') + price +
+        (mine1 && !q ? '<div class="old-note">🔒 سعرك القديم: فاضلك ' + monthsAr(mine1.left) + ' بـ ' + egp(mine1.price) + ' ' + CU() + '، وبعدها ' + egp(mine1.regular) + ' ' + CU() + '</div>'
           : p.once ? '<div class="old-note">🔁 عرض لمرة واحدة بس: ' + mon + '، وبعدها تكمّل على أي باقة تانية' + (p.noAppGift ? '. كود هدية الأبلكيشن مش بيتطبق عليه' : '') + '</div>'
           : offer && !p.noDiscounts && !mine1 ? '<div class="old-note">🔒 اشترك لحد ' + new Date(offer.day).toLocaleDateString("ar-EG", { day: "numeric", month: "long" }) + '، وجدّد بنفس السعر أول ' + monthsAr(offer.months) + ' في الباقة</div>' : '') +
         '<div class="pl-rows">' +
           row("💬", "#3b82f6", poolPlan(p) ? "الرسايل، رصيد واحد " + forDur(p.durationDays) : "الرسايل في الشهر", fmt(msgs), "لداتا متجرك (" + { small: "صغيرة", medium: "متوسطة", large: "كبيرة" }[dataSize()] + ")") +
           (poolPlan(p) ? '<div class="old-note">💬 الرسايل دي للمدة كلها ومابتتجددش أول الشهر. استخدمها براحتك، ولو خلصت بدري اشترك في باقة جديدة وبتبدأ فورًا.</div>' : '') +
-          (p.includesWa ? row("📱", "#16a34a", "الواتساب", "جوه الباقة") : waP ? row("📱", "#16a34a", "الواتساب", "+" + fmt(waP) + " ج.م", "في الشهر، لوحده") : '') +
+          (p.includesWa ? row("📱", "#16a34a", "الواتساب", "جوه الباقة") : waP ? row("📱", "#16a34a", "الواتساب", "+" + egp(waP) + " " + CU() + "", "في الشهر، لوحده") : '') +
         '</div>' +
         '<ul class="pl-feats">' + F.map(function (f, j) { return '<li' + (j >= SHOW ? ' class="more"' : '') + '><span class="ck" aria-hidden="true">✓</span><span>' + esc(f) + '</span></li>'; }).join("") + '</ul>' +
         (F.length > SHOW ? '<button type="button" class="pl-all" data-all>+ ' + fmt(F.length - SHOW) + ' مميزات تانية</button>' : '') + (hot ? SBOffer.giftBox(p, bizGift()) : '') +
@@ -7196,15 +7234,15 @@
     var amt = g ? g.amount : ask;
     var p = ((plansData && plansData.plans) || []).map(function (x) { return { n: x.name, v: x.finalPrice != null ? x.finalPrice : x.priceEgp }; })
       .filter(function (x) { return x.v > amt; }).sort(function (a, b) { return a.v - b.v; })[0];
-    var ex = p ? " مثلًا «" + esc(p.n) + "» تبقى بـ " + fmt(p.v - amt) + " ج.م بدل " + fmt(p.v) + "." : "";
+    var ex = p ? " مثلًا «" + esc(p.n) + "» تبقى بـ " + egp(p.v - amt) + " " + CU() + " بدل " + egp(p.v) + "." : "";
     var pl = me.plan || {}, onPlan = !!(pl.name && pl.endsAt && !pl.expired);   // already on a paid plan: the code is for the new month (a renewal), the user 2026-12-07
     el.innerHTML = g && onPlan
-      ? '<span class="ag-ic" aria-hidden="true">🎁</span><div class="ag-t"><b>عندك كود هدية الأبلكيشن: خصم <em>' + fmt(amt) + ' ج.م</em> على الشهر الجديد</b>' +
+      ? '<span class="ag-ic" aria-hidden="true">🎁</span><div class="ag-t"><b>عندك كود هدية الأبلكيشن: خصم <em>' + egp(amt) + ' ' + CU() + '</em> على الشهر الجديد</b>' +
         '<small>باقتك شغالة لحد ' + esc(dateAr(pl.endsAt)) + '، فالكود على التجديد: دوس «جدّد قبل ميعادها» تحت والكود بيتكتب ويتطبق لوحده، والشهر الجديد بيبدأ بعد آخر يوم في باقتك فمش هتخسر ولا يوم. مرة واحدة على أي باقة' + (g.until ? '، ولحد ' + esc(dateAr(g.until)) : '') + '.</small></div>'
       : g
-      ? '<span class="ag-ic" aria-hidden="true">🎁</span><div class="ag-t"><b>عندك كود هدية الأبلكيشن: خصم <em>' + fmt(amt) + ' ج.م</em> على باقتك</b>' +
+      ? '<span class="ag-ic" aria-hidden="true">🎁</span><div class="ag-t"><b>عندك كود هدية الأبلكيشن: خصم <em>' + egp(amt) + ' ' + CU() + '</em> على باقتك</b>' +
         '<small>اختار الباقة، والكود بيتكتب ويتطبق لوحده في الطلب. مرة واحدة على أي باقة' + (g.until ? '، ولحد ' + esc(dateAr(g.until)) : '') + '.' + ex + '</small></div>'
-      : '<span class="ag-ic" aria-hidden="true">📱</span><div class="ag-t"><b>ادخل حسابك من أبلكيشن Sellybot وخد خصم <em>' + fmt(amt) + ' ج.م</em> على باقتك</b>' +
+      : '<span class="ag-ic" aria-hidden="true">📱</span><div class="ag-t"><b>ادخل حسابك من أبلكيشن Sellybot وخد خصم <em>' + egp(amt) + ' ' + CU() + '</em> على باقتك</b>' +
         '<small>أول ما تدخل من الأبلكيشن بيوصلك كود الخصم على الواتساب ويظهرلك هنا، وبيتكتب لوحده لما تطلب الباقة. مرة واحدة على أي باقة.' + ex + '</small></div>' +
         '<div class="ag-btns">' +
           '<a class="ag-store" href="/android" target="_blank" rel="noopener" aria-label="حمّل أبلكيشن Sellybot من Google Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></svg><span><small dir="rtl">حمّله من</small>Google Play</span></a>' +
@@ -7366,13 +7404,13 @@
       " لمتجر " + me.name + " (" + me.slug + ")" + (r.refNo ? "، والرقم المرجعي " + r.refNo : "") + "، ودي صورة التحويل:") : "";
     el.innerHTML = '<div class="rl' + (ok ? " ok" : bad ? " bad" : "") + '">' +
       '<div class="rl-head"><span class="rl-ic" style="--c:' + t[1] + '" aria-hidden="true">' + t[0] + '</span><div class="grow">' +
-        '<small class="k">' + (pend ? "طلبك بيتراجع" : "رد الإدارة على طلبك") + ' · ' + t[2] + '</small><b class="t">' + reqTitle(r) + '</b>' +
-        '<div class="hint">بعته ' + dateAr(r.at) + ' · ' + fmt(r.amount) + ' ج.م' + (r.refAmount > 0 ? ' · 🎁 خصم دعوة تاجر ' + fmt(r.refAmount) + ' ج.م' : '') + (r.couponAmount > 0 ? ' · 🎟️ كوبون ' + esc(r.couponCode) + ' −' + fmt(r.couponAmount) + ' ج.م' : '') + (r.method ? ' · ' + esc(r.method) : '') +
+        '<small class="k">' + (r.cardPaidAt ? "طلبك" : pend ? "طلبك بيتراجع" : "رد الإدارة على طلبك") + ' · ' + t[2] + '</small><b class="t">' + reqTitle(r) + '</b>' +
+        '<div class="hint">بعته ' + dateAr(r.at) + ' · ' + egp(r.amount) + ' ' + CU() + '' + (r.refAmount > 0 ? ' · 🎁 خصم دعوة تاجر ' + egp(r.refAmount) + ' ' + CU() + '' : '') + (r.couponAmount > 0 ? ' · 🎟️ كوبون ' + esc(r.couponCode) + ' −' + egp(r.couponAmount) + ' ' + CU() + '' : '') + (r.method ? ' · ' + esc(r.method) : '') +
           (r.refNo ? ' · الرقم المرجعي: <b class="ltr">' + esc(r.refNo) + '</b>' : r.ref ? ' · رقم العملية: <span class="ltr">' + esc(r.ref) + '</span>' : '') + '</div></div>' +
         '<span class="st-pill ' + (ok ? "answered" : bad ? "bad" : "open") + '">' + (ok ? (top ? "✅ اتضاف" : "✅ اتفعّل") : bad ? "✕ اترفض" : "⏳ بيتراجع") + '</span></div>' +
       '<ol class="rl-steps">' +
         '<li class="done"><i>✓</i><b>بعت الطلب</b><small>' + agoAr(r.at) + '</small></li>' +
-        '<li class="' + (pend ? "cur" : "done") + '"><i>' + (pend ? "🔎" : "✓") + '</i><b>الإدارة بتراجع التحويل</b><small>' + (pend ? "دلوقتي" : dateAr(r.decidedAt)) + '</small></li>' +
+        '<li class="' + (pend ? "cur" : "done") + '"><i>' + (pend ? "🔎" : "✓") + '</i><b>' + (r.cardPaidAt ? "الدفع بالكارت تم" : "الإدارة بتراجع التحويل") + '</b><small>' + (pend ? "دلوقتي" : dateAr(r.decidedAt)) + '</small></li>' +
         '<li class="' + (ok ? "done" : bad ? "bad" : "") + '"><i>' + (ok ? "✓" : bad ? "✕" : "٣") + '</i><b>' +
           (ok ? (top ? "الرسايل اتضافت" : "اتفعّل") : bad ? "اترفض" : top ? "الرسايل تتضاف" : "التفعيل") + '</b><small>' + (pend ? "أول ما نتأكد من الدفع" : agoAr(r.decidedAt)) + '</small></li>' +
       '</ol>' +
@@ -7423,7 +7461,7 @@
       return sep + '<div class="ti' + (r.status === "cancelled" ? " dim" : "") + '" style="--c:' + t[1] + ';animation-delay:' + (Math.min(i, 8) * 0.04) + 's">' +
         '<div class="ti-h"><span class="ti-ic" aria-hidden="true">' + t[0] + '</span><div class="grow"><small>' + t[2] + '</small><b>' + reqTitle(r) + '</b></div>' +
           '<span class="st-pill ' + st[0] + '">' + (r.kind === "topup" && r.status === "approved" ? "✅ اتضاف" : st[1]) + '</span></div>' +
-        '<div class="meta">' + dateAr(r.at) + ' · ' + fmt(r.amount) + ' ج.م' + (r.refAmount > 0 ? ' · 🎁 خصم دعوة تاجر ' + fmt(r.refAmount) + ' ج.م' : '') + (r.couponAmount > 0 ? ' · 🎟️ كوبون ' + esc(r.couponCode) + ' −' + fmt(r.couponAmount) + ' ج.م' : '') + (r.method ? ' · ' + esc(r.method) : '') +
+        '<div class="meta">' + dateAr(r.at) + ' · ' + egp(r.amount) + ' ' + CU() + '' + (r.refAmount > 0 ? ' · 🎁 خصم دعوة تاجر ' + egp(r.refAmount) + ' ' + CU() + '' : '') + (r.couponAmount > 0 ? ' · 🎟️ كوبون ' + esc(r.couponCode) + ' −' + egp(r.couponAmount) + ' ' + CU() + '' : '') + (r.method ? ' · ' + esc(r.method) : '') +
           (r.refNo ? ' · الرقم المرجعي: <span class="ltr">' + esc(r.refNo) + '</span>' : '') + (r.waPhone ? ' · 📱 <span class="ltr">' + esc(r.waPhone) + '</span>' : '') +
           (r.kind === "wa" && r.waCount > 1 ? ' · ' + fmt(r.waCount) + ' رقم واتساب' : '') + (r.calc && r.what === "wa-add" ? ' · ' + esc(r.calc) : '') + '</div>' +
         (r.note ? '<div class="meta">📝 ملاحظتك: ' + esc(r.note) + '</div>' : '') +
@@ -7439,7 +7477,7 @@
     var ss = mine.subscriptions || [], el = $("subList"), paid = 0, first = null, now = new Date();
     ss.forEach(function (s) { paid += +s.paid || 0; if (!first || new Date(s.startsAt) < new Date(first)) first = s.startsAt; });
     $("pTabSubN").textContent = ss.length ? "(" + fmt(ss.length) + ")" : "";
-    $("subSum").innerHTML = ss.length ? [["💰", "إجمالي اللي دفعته", fmt(paid) + " ج.م"], ["📅", "معانا من", dateAr(first)], ["🧾", "عدد الاشتراكات", fmt(ss.length)]].map(function (x) {
+    $("subSum").innerHTML = ss.length ? [["💰", "إجمالي اللي دفعته", egp(paid) + " " + CU() + ""], ["📅", "معانا من", dateAr(first)], ["🧾", "عدد الاشتراكات", fmt(ss.length)]].map(function (x) {
       return '<div class="ss"><span class="ss-ic" aria-hidden="true">' + x[0] + '</span><div><small>' + x[1] + '</small><b>' + x[2] + '</b></div></div>';
     }).join("") : "";
     el.classList.toggle("none", !ss.length);
@@ -7449,8 +7487,8 @@
       var live = new Date(s.endsAt) > now && new Date(s.startsAt) <= now, later = new Date(s.startsAt) > now;
       var cnl = s.kind === "council", t = cnl ? ["🧠", "#b0762a", "فكّر معانا"] : RQT[s.topup ? "topup" : s.kind === "upgrade" ? "upgrade" : s.kind === "wa" ? "wa-new" : s.kind === "shop" ? "shop-new" : "new"];
       var title = s.topup || cnl ? esc(s.plan) : s.kind === "upgrade" ? "ترقية لباقة " + esc(s.plan) : s.kind === "wa" ? "خدمة الواتساب · " + monthsAr(s.months) : s.kind === "shop" ? "إيجار المتجر · " + monthsAr(s.months) : planPer(s.plan, s.months);
-      var meta = cnl ? dateAr(s.startsAt) + " · دفعت " + fmt(s.paid) + " ج.م · مابتخلصش بوقت" : s.topup ? (new Date(s.endsAt) - new Date(s.startsAt) > 32 * 864e5 ? "لحد " + dateAr(s.endsAt) : "لشهر " + new Date(s.startsAt).toLocaleDateString("ar-EG", { month: "long", year: "numeric" })) + " · دفعت " + fmt(s.paid) + " ج.م"
-        : "من " + dateAr(s.startsAt) + " لحد " + dateAr(s.endsAt) + " · " + (s.kind === "upgrade" ? "دفعت فرق السعر " : "دفعت ") + fmt(s.paid) + " ج.م";
+      var meta = cnl ? dateAr(s.startsAt) + " · دفعت " + egp(s.paid) + " " + CU() + " · مابتخلصش بوقت" : s.topup ? (new Date(s.endsAt) - new Date(s.startsAt) > 32 * 864e5 ? "لحد " + dateAr(s.endsAt) : "لشهر " + new Date(s.startsAt).toLocaleDateString("ar-EG", { month: "long", year: "numeric" })) + " · دفعت " + egp(s.paid) + " " + CU() + ""
+        : "من " + dateAr(s.startsAt) + " لحد " + dateAr(s.endsAt) + " · " + (s.kind === "upgrade" ? "دفعت فرق السعر " : "دفعت ") + egp(s.paid) + " " + CU() + "";
       var pill = s.topup || cnl ? "" : live ? '<span class="st-pill answered">شغالة دلوقتي</span>' : later ? '<span class="st-pill open">هتبدأ ' + dateAr(s.startsAt) + '</span>' : '<span class="st-pill">خلصت</span>';
       var span = new Date(s.endsAt) - new Date(s.startsAt), leftPct = live && span > 0 ? (new Date(s.endsAt) - now) * 100 / span : 0;
       return '<div class="ti' + (!live && !later && !s.topup && !cnl ? " dim" : "") + '" style="--c:' + t[1] + ';animation-delay:' + (Math.min(i, 8) * 0.04) + 's">' +
@@ -7479,6 +7517,31 @@
     if (!mine.requests.some(function (r) { return r.status === "pending"; })) return false;
     toast("عندك طلب لسه بيتراجع. استنى الرد أو الغيه الأول."); $("reqPending").scrollIntoView({ behavior: "smooth", block: "center" }); return true;
   }
+  // by card (XPay.cs) or by transfer: the form's fields, its words and the button
+  function payBy(by) {
+    var m = (me && me.money) || {}, ab = abroad(), both = !!m.card && !ab;
+    rq.by = ab || (by === "card" && m.card) ? "card" : "transfer";
+    var card = rq.by === "card", f = $("reqForm");
+    f.classList.toggle("by-card", card); $("rqBy").hidden = !both;
+    $("rqBy").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-checked", String(b.dataset.by === rq.by)); });
+    $("rqS2T").textContent = card ? "ادفع بالكارت" : both ? "اختار هتدفع إزاي" : "حوّل المبلغ ده";
+    $("rqSend").textContent = card ? "💳 ادفع دلوقتي" : "📨 ابعت الطلب"; $("rqSend").disabled = card && !m.card;
+    $("rqCardInfo").textContent = !m.card ? "الدفع بالكارت من برّه مصر لسه بيتجهّز. كلّمنا على الواتساب ونفعّلهالك."
+      : ab ? "فيزا أو ماستركارد أو Apple Pay. الباقة بتشتغل لوحدها أول ما الدفع يتم. البنك بيسحب المبلغ بالجنيه المصري، والرقم بالظبط بيظهرلك قبل ما تدفع."
+      : "فيزا أو ماستركارد أو ميزة. الباقة بتشتغل لوحدها أول ما الدفع يتم، ومش محتاج تبعت رقم مرجعي.";
+    if (card) $("rqHint").textContent = "بتشتغل لوحدها أول ما الدفع يتم.";
+    else if (rq.hint) $("rqHint").textContent = rq.hint;
+  }
+  $("rqBy").onclick = function (e) { var b = e.target.closest("[data-by]"); if (b) payBy(b.dataset.by); };
+  // back from XPay's page (dashboard.html?xpay=<session>): the server reads the payment once, and this page says how it ended
+  async function cardBack(id, n) {
+    var st = "wait";
+    try { st = (await api("api/plans.ashx?action=card-check", { method: "POST", json: { session: id } })).state; } catch (e) { }
+    if (st === "wait" && n < 2) { toast("بنتأكد من الدفع…"); return setTimeout(function () { cardBack(id, n + 1); }, 4000); }
+    if (st === "paid") { await refreshMe(); if (current === "plan") loadPlanTab(); }
+    sbAlert(st === "paid" ? "الدفع تم وباقتك اشتغلت ✅" : st === "review" ? "الدفع وصل ✅ بنراجع الطلب وهنفعّله في أقرب وقت." : st === "expired" ? "صفحة الدفع خلص وقتها من غير دفع. ابعت الطلب من جديد."
+      : "لسه ماوصلناش تأكيد الدفع. لو دفعت، الباقة بتشتغل لوحدها خلال دقايق. ولو الدفع ماتمّش، جرّب تاني من «باقتي».");
+  }
   function fillPayFields() {
     $("rqPayInfo").textContent = plansData.paymentInfo || "";
     $("rqPayNum").textContent = plansData.payNumber || ""; $("rqPayTo").hidden = !plansData.payNumber;
@@ -7495,18 +7558,18 @@
     $("rqCpLbl").textContent = cpFixed ? "🎁 كود هدية الأبلكيشن (الخصم الوحيد على الباقة دي)" : "🎟️ عندك كوبون خصم؟";
     // «🎁 هدية الأبلكيشن» (me.appGift): the owner's own code is typed in and checked for them
     if (me.appGift && !noGift && !$("rqCpBox").hidden) { $("rqCoupon").value = me.appGift.code; $("rqCpApply").click(); }
-    waAddSetup();
+    waAddSetup(); rq.hint = ""; payBy(rq.by);
   }
   // ---- «كوبون خصم» (PlanCoupons.cs): its value is checked by the server, then taken off the plan's amount here the same way ----
   function cpSay(t, ok) { var el = $("rqCpMsg"); el.textContent = t; el.className = "cp-msg" + (t ? (ok ? " ok" : " err") : ""); }
   function cpPaint(total) {   // the amount after the coupon (never below 0), and its line under the amount
     var off = rq.cp ? Math.min(rq.cp.value, Math.max(0, total)) : 0;
     $("rqCpOff").hidden = !off;
-    if (off) $("rqCpOff").textContent = "🎟️ كوبون " + rq.cp.code + ": −" + fmt(off) + " ج.م";
+    if (off) $("rqCpOff").textContent = "🎟️ كوبون " + rq.cp.code + ": −" + egp(off) + " " + CU() + "";
     return total - off;
   }
   function cpRepaint() {
-    if (rq.kind === "upgrade") { var t = cpPaint(rq.change.amount); $("rqAmount").textContent = fmt(t) + " ج.م"; rq.base = t; waAddPaint(); }
+    if (rq.kind === "upgrade") { var t = cpPaint(rq.change.amount); $("rqAmount").textContent = egp(t) + " " + CU() + ""; rq.base = t; waAddPaint(); }
     else pickPeriod(rq.months);
   }
   $("rqCpApply").onclick = async function () {
@@ -7518,7 +7581,7 @@
       var d = await api("api/plans.ashx?action=request", { method: "POST", json: { dry: true, planId: rq.plan.id, months: rq.months, coupon: code } });
       rq.cp = { code: d.couponCode, value: d.couponValue };
       $("rqCoupon").value = d.couponCode; $("rqCpBox").classList.add("on");
-      cpSay("✓ الكوبون اتطبق: خصم " + fmt(d.couponValue) + " ج.م", true);
+      cpSay("✓ الكوبون اتطبق: خصم " + egp(d.couponValue) + " " + CU() + "", true);
     } catch (err) { rq.cp = null; $("rqCpBox").classList.remove("on"); cpSay(err.message); }
     b.disabled = false; cpRepaint();
   };
@@ -7535,15 +7598,15 @@
   // under the add-on's offer, for a store with no running plan: the plan with WhatsApp inside, so nobody pays for it twice
   function waPlanHint() {
     var pl = me && me.plan || {}, wp = me && me.waPlan;
-    return wp && !(pl.name && !pl.expired) ? " 💡 ولو هتشترك في باقة «" + esc(wp.name) + "» (" + fmt(wp.price) + " ج.م)، الواتساب جواها ومش محتاج تفعّله لوحده." : "";
+    return wp && !(pl.name && !pl.expired) ? " 💡 ولو هتشترك في باقة «" + esc(wp.name) + "» (" + egp(wp.price) + " " + CU() + ")، الواتساب جواها ومش محتاج تفعّله لوحده." : "";
   }
   // in «باقتي» it's a date in «مواعيدك» and a tile in «عايز تعمل إيه؟» (mpDatesHtml / renderActs)
   // a line above the plans: WhatsApp isn't part of a plan
   function renderWaStrip() {
     var sv = waSvc(), el = $("waStrip"); if (!el) return;
     el.hidden = !waAlone() || !sv.price || sv.always || sv.on || sv.inPlan || !!sv.coming; if (el.hidden) return;
-    el.innerHTML = '<span aria-hidden="true">📱</span><span class="grow"><b>خدمة الواتساب</b> اشتراك شهري لوحده بـ ' + fmt(sv.price) +
-      ' ج.م: المساعد يرد على زباينك على رقم واتساب متجرك. تفعّلها مع باقتك.</span>' +
+    el.innerHTML = '<span aria-hidden="true">📱</span><span class="grow"><b>خدمة الواتساب</b> اشتراك شهري لوحده بـ ' + egp(sv.price) +
+      ' ' + CU() + ': المساعد يرد على زباينك على رقم واتساب متجرك. تفعّلها مع باقتك.</span>' +
       (sv.pending ? '' : '<button type="button" class="btn sm" id="waStripGo">📱 فعّلها</button>');
     if ($("waStripGo")) $("waStripGo").onclick = addWaService;
   }
@@ -7569,8 +7632,8 @@
         (sv.pending ? "طلبك وصلنا وبيتراجع، وهنفعّل الخدمة أول ما نتأكد من الدفع."
           : !waAlone() ? (ended ? "المساعد مش بيرد على الواتساب دلوقتي، والرقم لسه مربوط. الواتساب جوه كل الباقات: اشترك في باقة ويرجع يرد أول ما الإدارة توافق."
             : "بعدها بنفك الرقم والمساعد بيوقف على الواتساب. الواتساب جوه كل الباقات: اشترك في باقة عشان يفضل يرد من غير ما يقف.")
-          : ended ? "المساعد مش بيرد على الواتساب دلوقتي، والرقم لسه مربوط. فعّل الخدمة بـ " + fmt(sv.monthly || sv.price) + " ج.م في الشهر ويرجع يرد على طول."
-          : "بعدها بنفك الرقم والمساعد بيوقف على الواتساب. فعّل الخدمة بـ " + fmt(sv.monthly || sv.price) + " ج.م في الشهر، والشهر بيبدأ بعد الأيام المجانية فمش هتخسر ولا ساعة.") + '</small></span>' +
+          : ended ? "المساعد مش بيرد على الواتساب دلوقتي، والرقم لسه مربوط. فعّل الخدمة بـ " + egp(sv.monthly || sv.price) + " " + CU() + " في الشهر ويرجع يرد على طول."
+          : "بعدها بنفك الرقم والمساعد بيوقف على الواتساب. فعّل الخدمة بـ " + egp(sv.monthly || sv.price) + " " + CU() + " في الشهر، والشهر بيبدأ بعد الأيام المجانية فمش هتخسر ولا ساعة.") + '</small></span>' +
         '<a href="#plan" class="bn-cta">' + (sv.pending ? "شوف الطلب" : waAlone() ? "📱 فعّل خدمة الواتساب" : "💎 اشترك في باقة") + '</a>';
       wb.hidden = false;
       wb.querySelector(".bn-cta").onclick = function (e) { e.preventDefault(); if (sv.pending) go("plan"); else openWaService(); };
@@ -7582,7 +7645,7 @@
         : !waAlone() ? (ended ? "المساعد مش بيرد على الواتساب ومفيش رسايل بتطلع من رقمك. الواتساب بقى جوه كل الباقات: اشترك في باقة وكل حاجة ترجع زي ما كانت."
           : "الواتساب بقى جوه كل الباقات، فمش بيتجدد لوحده: اشترك في باقة قبل الميعاد ده عشان المساعد يفضل يرد على الواتساب.")
         : ended ? "المساعد مش بيرد على الواتساب ومفيش رسايل بتطلع من رقمك. جدّدها وكل حاجة ترجع زي ما كانت."
-        : "جدّدها بـ " + fmt(sv.monthly || sv.price) + " ج.م" + (sv.count > 1 ? " (" + fmt(sv.count) + " رقم × " + fmt(sv.unit) + ")" : "") + " عشان المساعد يفضل يرد على زباينك على الواتساب من غير ما يقف.") + '</small></span>' +
+        : "جدّدها بـ " + egp(sv.monthly || sv.price) + " " + CU() + "" + (sv.count > 1 ? " (" + fmt(sv.count) + " رقم × " + egp(sv.unit) + ")" : "") + " عشان المساعد يفضل يرد على زباينك على الواتساب من غير ما يقف.") + '</small></span>' +
       '<a href="#plan" class="bn-cta">' + (sv.pending ? "شوف الطلب" : waAlone() ? "🔁 جدّد باقة الواتساب" : "💎 اشترك في باقة") + '</a>';
     wb.hidden = false;
     wb.querySelector(".bn-cta").onclick = function (e) { e.preventDefault(); if (sv.pending) go("plan"); else openWaService(); };
@@ -7598,8 +7661,8 @@
     $("waStatBar").querySelector("i").style.width = left + "%"; $("waStatBar").classList.toggle("hot", ended);
     $("waStatHint").className = "hint" + (ended ? " warn" : "");
     $("waStatHint").textContent = sv.coming ? "📱 جاي مع باقة «" + sv.coming + "»: بيتفعّل لوحده أول ما الإدارة توافق على طلبك"
-      : sv.freeAvail ? "🎁 أول " + (sv.freeDays === 2 ? "يومين" : fmt(sv.freeDays) + " أيام") + " ببلاش من أول ما تربط رقمك" : sv.inFree ? "🎁 الأيام المجانية شغالة، وبعدها " + (waAlone() ? "اشتراك شهري بـ " + fmt(sv.price) + " ج.م" : "اشترك في أي باقة، والواتساب جواها")
-      : sv.freeEnded ? "⚠️ الأيام المجانية خلصت، فالمساعد مش بيرد على الواتساب لحد ما " + (waAlone() ? "تفعّل الخدمة" : "تشترك في باقة") : sv.inPlan ? "📱 جوه باقتك «" + sv.planName + "» وبيتجدد معاها، وردود المساعد من رصيد باقتك" : on ? "♾️ رسايل غير محدودة، وردود المساعد من رصيد باقتك" : ended ? "⚠️ المساعد مش بيرد على الواتساب لحد ما تجدّدها" : "اشتراك شهري لوحده بـ " + fmt(sv.price) + " ج.م، المساعد يرد على واتساب متجرك";
+      : sv.freeAvail ? "🎁 أول " + (sv.freeDays === 2 ? "يومين" : fmt(sv.freeDays) + " أيام") + " ببلاش من أول ما تربط رقمك" : sv.inFree ? "🎁 الأيام المجانية شغالة، وبعدها " + (waAlone() ? "اشتراك شهري بـ " + egp(sv.price) + " " + CU() + "" : "اشترك في أي باقة، والواتساب جواها")
+      : sv.freeEnded ? "⚠️ الأيام المجانية خلصت، فالمساعد مش بيرد على الواتساب لحد ما " + (waAlone() ? "تفعّل الخدمة" : "تشترك في باقة") : sv.inPlan ? "📱 جوه باقتك «" + sv.planName + "» وبيتجدد معاها، وردود المساعد من رصيد باقتك" : on ? "♾️ رسايل غير محدودة، وردود المساعد من رصيد باقتك" : ended ? "⚠️ المساعد مش بيرد على الواتساب لحد ما تجدّدها" : "اشتراك شهري لوحده بـ " + egp(sv.price) + " " + CU() + "، المساعد يرد على واتساب متجرك";
     var ends = $("waStatEnds");
     ends.textContent = sv.always ? "📅 شغالة دايمًا" : sv.freeAvail ? "" : sv.inFree ? "📅 ببلاش لحد يوم " + dateAr(sv.until) + " (فاضل " + fmt(sv.hoursLeft) + " ساعة)" : on ? "📅 لحد يوم " + dateAr(sv.until) + " (فاضل " + fmt(sv.daysLeft) + " يوم)" : ended ? "📅 خلصت يوم " + dateAr(sv.until) : "";
     if (!sv.always && !sv.inPlan && !sv.pending && !sv.coming && (!on || sv.daysLeft <= (sv.warnDays || 2))) {
@@ -7651,7 +7714,7 @@
       $("waAdd").hidden = false; $("waRunNote").hidden = true;
       $("waAddOn").checked = true; $("waAddOn").disabled = true;
       $("waAddPrice").textContent = "جوه الباقة";
-      $("waAddWhen").textContent = "بيتفعّل لوحده أول ما الإدارة توافق على الباقة، ويتجدد معاها، من غير اشتراك ولا طلب زيادة";
+      $("waAddWhen").textContent = (abroad() ? "بيتفعّل لوحده مع الباقة، ويتجدد معاها، من غير اشتراك ولا طلب زيادة" : "بيتفعّل لوحده أول ما الإدارة توافق على الباقة، ويتجدد معاها، من غير اشتراك ولا طلب زيادة");
       if (!$("waAddPhone").value) {
         var lastP = (mine.requests || []).filter(function (r) { return r.waPhone; })[0];
         $("waAddPhone").value = sv.number || (lastP ? lastP.waPhone : "");
@@ -7664,7 +7727,7 @@
     if (sv.inPlan && rq.kind !== "topup" && rq.kind !== "wa") {
       $("waAdd").hidden = true; $("waAddOn").checked = false;
       $("waRunNote").hidden = false;
-      $("waRunNote").textContent = "📱 الواتساب جوه باقتك «" + sv.planName + "» لحد يوم " + dateAr(sv.until) + ". الباقة دي مش فيها الواتساب، فبعد التاريخ ده بيبقى باشتراك شهري لوحده بـ " + fmt(sv.price) + " ج.م، وهنفكّرك قبلها.";
+      $("waRunNote").textContent = "📱 الواتساب جوه باقتك «" + sv.planName + "» لحد يوم " + dateAr(sv.until) + ". الباقة دي مش فيها الواتساب، فبعد التاريخ ده بيبقى باشتراك شهري لوحده بـ " + egp(sv.price) + " " + CU() + "، وهنفكّرك قبلها.";
       return;
     }
     // a plan request offers it only while it isn't running: renewing the plan never renews the service (its own monthly date)
@@ -7676,7 +7739,7 @@
     if (!show) { $("waAddOn").checked = false; $("waCntRow").hidden = $("waCntT").hidden = true; return; }
     $("waAddOn").checked = only;
     $("waAddOn").disabled = only;
-    $("waAddPrice").textContent = (only ? "" : "+") + fmt(sv.price); $("waAddPrice").nextElementSibling.textContent = "ج.م في الشهر";
+    $("waAddPrice").textContent = (only ? "" : "+") + egp(sv.price); $("waAddPrice").nextElementSibling.textContent = "" + CU() + " في الشهر";
     $("waAddWhen").textContent = sv.on ? "شغالة عندك لحد يوم " + dateAr(sv.until) + "، والشهر الجديد بيبدأ بعدها" : "بتشتغل من يوم ما الإدارة توافق لمدة شهر، وتجديدها شهري لوحده";
     // the WhatsApp service alone: for how many numbers (WaLines.cs)
     $("waCntRow").hidden = $("waCntT").hidden = !only;
@@ -7723,19 +7786,19 @@
     if (box.hidden) return;
     var qq = rq.kind === "wa" ? waQuote(rq.waCount || 1, rq.waAdd) : waQuote(1, false);
     var add = on && !inPlan ? qq.amount * waAddMonths() : 0;
-    $("rqAmount").textContent = fmt((rq.base || 0) + add) + " ج.م";
-    $("waAddSum").textContent = inPlan ? "الواتساب جوه سعر الباقة، فمش بيتضاف عليه حاجة." : on && rq.kind !== "wa" ? "المبلغ المطلوب فوق فيه " + fmt(add) + " ج.م لخدمة الواتساب" + (waAddMonths() > 1 ? " (" + monthsAr(waAddMonths()) + ")" : "") + "." : "";
+    $("rqAmount").textContent = egp((rq.base || 0) + add) + " " + CU() + "";
+    $("waAddSum").textContent = inPlan ? "الواتساب جوه سعر الباقة، فمش بيتضاف عليه حاجة." : on && rq.kind !== "wa" ? "المبلغ المطلوب فوق فيه " + egp(add) + " " + CU() + " لخدمة الواتساب" + (waAddMonths() > 1 ? " (" + monthsAr(waAddMonths()) + ")" : "") + "." : "";
     if (rq.kind !== "wa") return;
     // how many numbers, with the sum worked out from this store's own numbers
-    $("waAddPrice").textContent = fmt(qq.amount); $("waAddPrice").nextElementSibling.textContent = qq.add ? "ج.م دلوقتي" : "ج.م في الشهر";
+    $("waAddPrice").textContent = egp(qq.amount); $("waAddPrice").nextElementSibling.textContent = qq.add ? "" + CU() + " دلوقتي" : "" + CU() + " في الشهر";
     document.querySelectorAll("#waCnt button").forEach(function (b) { var o = +b.dataset.v === qq.n; b.classList.toggle("on", o); b.setAttribute("aria-checked", o ? "true" : "false"); });
     var sv = waSvc(), one = sv.price || 300, multi = Math.min(sv.multi || one, one), after = (sv.count || 1) + qq.n;
     $("waCntT").textContent = qq.add
-      ? fmt(qq.n) + " رقم × " + fmt(qq.unit) + " ج.م × " + fmt(qq.days) + " يوم من " + fmt(sv.days || 30) + " = " + fmt(qq.amount) + " ج.م دلوقتي، لحد يوم " + dateAr(sv.paidUntil) + " ميعاد تجديد خدمتك. ومن التجديد: " +
-        fmt(after) + " رقم × " + fmt(qq.unit) + " = " + fmt(after * qq.unit) + " ج.م في الشهر" + (sv.inPlan ? " (غير رقم باقتك)." : ".")
-      : sv.inPlan ? "الرقم الأساسي جوه باقتك. " + fmt(qq.n) + " رقم زيادة × " + fmt(qq.unit) + " ج.م = " + fmt(qq.amount) + " ج.م في الشهر."
-      : qq.n === 1 ? "رقم واحد بـ " + fmt(one) + " ج.م في الشهر. ولو عندك أكتر من رقم، كل رقم بـ " + fmt(multi) + " بس."
-      : fmt(qq.n) + " رقم × " + fmt(qq.unit) + " ج.م = " + fmt(qq.amount) + " ج.م في الشهر (بدل " + fmt(qq.n * one) + " لو كل رقم بـ " + fmt(one) + ").";
+      ? fmt(qq.n) + " رقم × " + egp(qq.unit) + " " + CU() + " × " + fmt(qq.days) + " يوم من " + fmt(sv.days || 30) + " = " + egp(qq.amount) + " " + CU() + " دلوقتي، لحد يوم " + dateAr(sv.paidUntil) + " ميعاد تجديد خدمتك. ومن التجديد: " +
+        fmt(after) + " رقم × " + egp(qq.unit) + " = " + egp(after * qq.unit) + " " + CU() + " في الشهر" + (sv.inPlan ? " (غير رقم باقتك)." : ".")
+      : sv.inPlan ? "الرقم الأساسي جوه باقتك. " + fmt(qq.n) + " رقم زيادة × " + egp(qq.unit) + " " + CU() + " = " + egp(qq.amount) + " " + CU() + " في الشهر."
+      : qq.n === 1 ? "رقم واحد بـ " + egp(one) + " " + CU() + " في الشهر. ولو عندك أكتر من رقم، كل رقم بـ " + egp(multi) + " بس."
+      : fmt(qq.n) + " رقم × " + egp(qq.unit) + " " + CU() + " = " + egp(qq.amount) + " " + CU() + " في الشهر (بدل " + egp(qq.n * one) + " لو كل رقم بـ " + egp(one) + ").";
   }
   $("waAddOn").onchange = waAddPaint;
   document.querySelectorAll("#waCnt button").forEach(function (b) { b.onclick = function () { rq.waCount = +b.dataset.v; waAddPaint(); }; });
@@ -7753,7 +7816,7 @@
     fillPayFields();
     $("rqPeriods").innerHTML = nd.options.map(function (o) {
       return '<button type="button" class="per' + (o.suggest ? " sug" : "") + '" role="radio" data-n="' + o.msgs + '">' + (o.suggest ? '<span class="off">⭐ مقترح لك</span>' : '') +
-        '<b>' + fmt(o.msgs) + ' رسالة</b><div class="pp">' + fmt(o.price) + ' <small style="display:inline">ج.م</small></div><small>' + tpCover(nd, o.msgs) + '</small></button>';
+        '<b>' + fmt(o.msgs) + ' رسالة</b><div class="pp">' + egp(o.price) + ' <small style="display:inline">' + CU() + '</small></div><small>' + tpCover(nd, o.msgs) + '</small></button>';
     }).join("");
     $("rqPeriods").querySelectorAll(".per").forEach(function (b) { b.onclick = function () { pickTopup(+b.dataset.n); }; });
     $("rqHint").textContent = me.usage.pool ? "الرسايل الإضافية بتتضاف لرصيد باقتك أول ما الإدارة توافق، وتستخدمها لحد آخر يوم في الباقة." : "الرسايل الإضافية بتتضاف للشهر ده بس، أول ما الإدارة توافق. الشهر الجاي رصيد باقتك بيتجدد عادي.";
@@ -7782,7 +7845,7 @@
         (need > 0 ? '<span class="need" style="width:' + Math.round(need * 100 / tot) + '%">ناقصك ' + fmt(need) + '</span>' : '') + '</div>' +
       '<div class="ex">أو اكتب العدد اللي تحبه:</div>' +
       '<div class="tp-custom"><input type="number" id="tpN" min="' + nd.min + '" max="' + nd.max + '" step="50" inputmode="numeric" aria-label="عدد الرسايل"><span>رسالة</span><b id="tpP"></b></div>' +
-      '<p class="hint">نفس سعر الرسالة في باقتك على داتا متجرك (≈ ' + Number(nd.pricePerMsg).toLocaleString("ar-EG", { maximumFractionDigits: 2 }) + ' ج.م للرسالة)، من ' + fmt(nd.min) + ' لـ ' + fmt(nd.max) + ' رسالة.' +
+      '<p class="hint">نفس سعر الرسالة في باقتك على داتا متجرك ' + (abroad() ? '' : '(≈ ' + Number(nd.pricePerMsg).toLocaleString("ar-EG", { maximumFractionDigits: 2 }) + ' ج.م للرسالة)') + '، من ' + fmt(nd.min) + ' لـ ' + fmt(nd.max) + ' رسالة.' +
         (pricey ? (me.usage.pool ? ' 💡 ممكن باقة جديدة تبقى أوفر، وبتبدأ فورًا لو رصيدك خلص.' : ' 💡 لو ده بيتكرر كل شهر، الترقية لباقة أعلى غالبًا أوفر.') : '') + '</p>';
     $("rqExplain").hidden = false;
     $("tpN").oninput = function () { var n = Math.round(+this.value || 0); if (n >= nd.min && n <= nd.max) pickTopup(n, true); else $("tpP").textContent = "من " + fmt(nd.min) + " لـ " + fmt(nd.max); };
@@ -7792,8 +7855,8 @@
     $("rqPeriods").querySelectorAll(".per").forEach(function (b) { var on = +b.dataset.n === n; b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); });
     if (!typed && $("tpN")) $("tpN").value = n;
     var p = tpPrice(nd, n);
-    $("rqAmount").textContent = fmt(p) + " ج.م"; $("rqSave").textContent = fmt(n) + " رسالة · " + tpCover(nd, n);
-    if ($("tpP")) $("tpP").textContent = "= " + fmt(p) + " ج.م";
+    $("rqAmount").textContent = egp(p) + " " + CU() + ""; $("rqSave").textContent = fmt(n) + " رسالة · " + tpCover(nd, n);
+    if ($("tpP")) $("tpP").textContent = "= " + egp(p) + " " + CU() + "";
   }
   // from a banner or a card on any page: the plan tab with the extra-messages request open
   async function openTopupAnywhere() {
@@ -7815,7 +7878,7 @@
       // no period to pick: the higher plan runs until the current end date, for the price difference
       $("rqHint").textContent = "الباقة الجديدة بتشتغل أول ما الإدارة تتأكد من الدفع.";
       $("rqPeriods").innerHTML = ""; $("rqPeriods").hidden = true;
-      $("rqAmount").textContent = fmt(cpPaint(ch.amount)) + " ج.م"; $("rqSave").textContent = ch.amount < ch.newPrice ? "بدل " + fmt(ch.newPrice) + " ج.م سعر الباقة كامل" : "لـ " + fmt(ch.days) + " يوم";
+      $("rqAmount").textContent = egp(cpPaint(ch.amount)) + " " + CU() + ""; $("rqSave").textContent = ch.amount < ch.newPrice ? "بدل " + egp(ch.newPrice) + " " + CU() + " سعر الباقة كامل" : "لـ " + fmt(ch.days) + " يوم";
       explainUpgrade(ch);
       rq.base = cpPaint(ch.amount); waAddPaint();   // + the WhatsApp service when it's ticked
       $("reqForm").hidden = false; $("reqForm").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -7829,8 +7892,8 @@
       if (q.soon) return '<button type="button" class="per locked" disabled aria-disabled="true" title="هيكون متاح قريب"><span class="soon">قريبًا</span>' +
         '<b>' + monthsAr(q.months) + '</b><div class="pp">🔒</div><small>' + (q.pct ? "بخصم " + fmt(q.pct) + "%" : "") + '</small></button>';
       return '<button type="button" class="per" role="radio" data-m="' + q.months + '">' + (q.pct ? '<span class="off">وفّر ' + fmt(q.pct) + '%</span>' : '') +
-        '<b>' + (q.months === 1 ? durAr(rq.plan.durationDays) : monthsAr(q.months)) + '</b><div class="pp">' + fmt(storeTotal(q, rq.plan.id) - refOff(storeTotal(q, rq.plan.id), q.months)) + ' <small style="display:inline">ج.م</small></div>' +
-        '<small>' + (q.months > 1 ? "≈ " + fmt(q.perMonth) + " ج.م في الشهر" : rq.plan.once ? "مرة واحدة ومابتتجددش" : "بتتجدد كل " + durAr(rq.plan.durationDays)) + '</small></button>';
+        '<b>' + (q.months === 1 ? durAr(rq.plan.durationDays) : monthsAr(q.months)) + '</b><div class="pp">' + egp(storeTotal(q, rq.plan.id) - refOff(storeTotal(q, rq.plan.id), q.months)) + ' <small style="display:inline">' + CU() + '</small></div>' +
+        '<small>' + (q.months > 1 ? "≈ " + egp(q.perMonth) + " " + CU() + " في الشهر" : rq.plan.once ? "مرة واحدة ومابتتجددش" : "بتتجدد كل " + durAr(rq.plan.durationDays)) + '</small></button>';
     }).join("");
     $("rqPeriods").querySelectorAll(".per:not(.locked)").forEach(function (b) { b.onclick = function () { pickPeriod(+b.dataset.m); }; });
     var openQs = rq.plan.periods.filter(function (q) { return !q.soon; });
@@ -7844,14 +7907,14 @@
     var tot = storeTotal(q, rq.plan.id), o = oldPriceOf(rq.plan.id), offer = plansData.oldOffer, lk = mine.priceLock;
     var off = refOff(tot, m), rr = mine.referral;   // «دعوة تاجر»: the earned invite months, one per month
     $("rqRefOff").hidden = !off;
-    if (off) $("rqRefOff").textContent = "🎁 خصم دعوة تاجر " + fmt(rr.pct) + "%: −" + fmt(off) + " ج.م من " + fmt(tot) + " · " +
+    if (off) $("rqRefOff").textContent = "🎁 خصم دعوة تاجر " + fmt(rr.pct) + "%: −" + egp(off) + " " + CU() + " من " + egp(tot) + " · " +
       (Math.min(m, rr.available) === 1 ? "شهر" : monthsAr(Math.min(m, rr.available))) + " من اللي عندك (" + fmt(rr.available) + ")";
     tot -= off;
     tot = cpPaint(tot);   // «كوبون خصم»
-    $("rqAmount").textContent = fmt(tot) + " ج.م";
-    $("rqSave").textContent = o ? "🔒 بسعرك القديم: " + fmt(o.price) + " ج.م بدل " + fmt(o.regular) + ". فاضلك بعد الطلب ده " + monthsAr(Math.max(0, o.left - Math.min(m, o.left))) + " بالسعر ده."
-      : offer && !rq.plan.noDiscounts && !(lk && lk.planId === rq.plan.id && lk.left <= 0) ? "🔒 هتجدد " + (off ? "بسعر الباقة ده (" + fmt((tot + off) / m) + " ج.م في الشهر)" : "بنفس السعر ده") + " أول " + monthsAr(offer.months) + " في الباقة، حتى بعد ما العرض يخلص."
-      : q.save > 0 ? "وفّرت " + fmt(q.save) + " ج.م" : rq.plan.noDiscounts ? (rq.plan.discount ? "🔥 " + (rq.plan.discount.label || "عرض") + ": " + fmt(rq.plan.finalPrice) + " ج.م بدل " + fmt(rq.plan.priceEgp) : rq.cp ? "💰 سعر ثابت، والخصم الوحيد عليها كود هدية الأبلكيشن" : "💰 سعر ثابت، من غير عروض ولا خصومات") : "";
+    $("rqAmount").textContent = egp(tot) + " " + CU() + "";
+    $("rqSave").textContent = o ? "🔒 بسعرك القديم: " + egp(o.price) + " " + CU() + " بدل " + egp(o.regular) + ". فاضلك بعد الطلب ده " + monthsAr(Math.max(0, o.left - Math.min(m, o.left))) + " بالسعر ده."
+      : offer && !rq.plan.noDiscounts && !(lk && lk.planId === rq.plan.id && lk.left <= 0) ? "🔒 هتجدد " + (off ? "بسعر الباقة ده (" + egp((tot + off) / m) + " " + CU() + " في الشهر)" : "بنفس السعر ده") + " أول " + monthsAr(offer.months) + " في الباقة، حتى بعد ما العرض يخلص."
+      : q.save > 0 ? "وفّرت " + egp(q.save) + " " + CU() + "" : rq.plan.noDiscounts ? (rq.plan.discount ? "🔥 " + (rq.plan.discount.label || "عرض") + ": " + egp(rq.plan.finalPrice) + " " + CU() + " بدل " + egp(rq.plan.priceEgp) : rq.cp ? "💰 سعر ثابت، والخصم الوحيد عليها كود هدية الأبلكيشن" : "💰 سعر ثابت، من غير عروض ولا خصومات") : "";
     q = { total: tot };
     if (rq.change && rq.change.kind === "downgrade") explainDowngrade(rq.change, m, q.total); else $("rqExplain").hidden = true;
     rq.base = q.total; waAddPaint();   // + the WhatsApp service when it's ticked
@@ -7863,18 +7926,19 @@
   function explainUpgrade(ch) {
     var ends = me.plan && me.plan.endsAt, name = esc(rq.plan.name), cur = esc(ch.curName);
     var pool = me.usage.pool;   // one balance for the whole period: what's left of it (the smaller of its days and its messages) comes off
-    var calc = pool ? '<div class="calc-line">تمن ' + fmt(ch.days) + ' يوم في ' + name + ': ' + fmt(ch.amount + ch.credit) + ' ج.م − اللي فاضلك في ' + cur + ': ' + fmt(ch.credit) + ' ج.م = <b>' + fmt(ch.amount) + ' ج.م</b></div>'
+    var calc = pool ? '<div class="calc-line">تمن ' + fmt(ch.days) + ' يوم في ' + name + ': ' + egp(ch.amount + ch.credit) + ' ' + CU() + ' − اللي فاضلك في ' + cur + ': ' + egp(ch.credit) + ' ' + CU() + ' = <b>' + egp(ch.amount) + ' ' + CU() + '</b></div>'
       : ch.curDuration === ch.newDuration
-      ? '<div class="calc-line">(' + fmt(ch.newPrice) + ' − ' + fmt(ch.curPrice) + ') × ' + fmt(ch.days) + ' يوم ÷ ' + fmt(ch.newDuration) + ' يوم = <b>' + fmt(ch.amount) + ' ج.م</b></div>'
-      : '<div class="calc-line">سعر اليوم في ' + name + ': ' + money2(ch.newPrice / ch.newDuration) + ' ج.م، وفي ' + cur + ': ' + money2(ch.curPrice / ch.curDuration) + ' ج.م</div>' +
-        '<div class="calc-line">الفرق × ' + fmt(ch.days) + ' يوم = <b>' + fmt(ch.amount) + ' ج.م</b></div>';
+      ? '<div class="calc-line">(' + egp(ch.newPrice) + ' − ' + egp(ch.curPrice) + ') × ' + fmt(ch.days) + ' يوم ÷ ' + fmt(ch.newDuration) + ' يوم = <b>' + egp(ch.amount) + ' ' + CU() + '</b></div>'
+      : '<div class="calc-line">سعر اليوم في ' + name + ': ' + money2(ch.newPrice / ch.newDuration) + ' ' + CU() + '، وفي ' + cur + ': ' + money2(ch.curPrice / ch.curDuration) + ' ' + CU() + '</div>' +
+        '<div class="calc-line">الفرق × ' + fmt(ch.days) + ' يوم = <b>' + egp(ch.amount) + ' ' + CU() + '</b></div>';
+    if (abroad()) calc = "";   // whole dollars don't add up like the pounds' sum: the amount alone
     $("rqExplain").innerHTML = '<h4>⬆️ الترقية بتتحسب إزاي؟</h4><ul>' +
-      '<li><span>✅</span><span>باقة <b>' + name + '</b> بتشتغل بكل مميزاتها ورصيدها أول ما الإدارة توافق على طلبك.</span></li>' +
+      '<li><span>✅</span><span>باقة <b>' + name + '</b> بتشتغل بكل مميزاتها ورصيدها ' + (abroad() ? 'أول ما الدفع يتم' : 'أول ما الإدارة توافق على طلبك') + '.</span></li>' +
       '<li><span>📅</span><span>ميعاد تجديدك بيفضل زي ما هو: يوم <b>' + dateAr(ends) + '</b>.</span></li>' +
       '<li><span>💰</span><span>' + (pool ? 'بتدفع تمن الأيام اللي فاضلة، وبنخصم منه اللي ماستخدمتوش من باقتك الحالية (حسب الأيام والرسايل الباقية). ورسايل الباقة الجديدة بتتحسب من الأول.' : 'مش بتدفع سعر الباقة كامل. بتدفع فرق السعر بين الباقتين عن الأيام اللي فاضلة في باقتك بس.') + '</span></li></ul>' +
       '<div class="ex">مثال بأرقامك:</div>' +
-      '<div class="calc-line">فاضلك <b>' + fmt(ch.days) + ' يوم</b> في باقة ' + cur + ' (' + fmt(ch.curPrice) + ' ج.م ' + (ch.curDuration === 30 ? 'في الشهر' : forDur(ch.curDuration)) + ')، وباقة ' + name + ' بـ ' + fmt(ch.newPrice) + ' ج.م في الشهر.</div>' + calc +
-      '<p class="hint">' + (ch.amount < ch.newPrice ? 'يعني بتدفع ' + fmt(ch.amount) + ' ج.م بس بدل ' + fmt(ch.newPrice) + '. ' : '') + 'ولما ييجي ميعاد التجديد يوم ' + dateAr(ends) + '، بتجدد بسعر باقة ' + name + ' العادي.</p>';
+      '<div class="calc-line">فاضلك <b>' + fmt(ch.days) + ' يوم</b> في باقة ' + cur + ' (' + egp(ch.curPrice) + ' ' + CU() + ' ' + (ch.curDuration === 30 ? 'في الشهر' : forDur(ch.curDuration)) + ')، وباقة ' + name + ' بـ ' + egp(ch.newPrice) + ' ' + CU() + ' في الشهر.</div>' + calc +
+      '<p class="hint">' + (ch.amount < ch.newPrice ? 'يعني بتدفع ' + egp(ch.amount) + ' ' + CU() + ' بس بدل ' + egp(ch.newPrice) + '. ' : '') + 'ولما ييجي ميعاد التجديد يوم ' + dateAr(ends) + '، بتجدد بسعر باقة ' + name + ' العادي.</p>';
     $("rqExplain").hidden = false;
   }
   // lower plan: the current one keeps running to its last day, then the lower one starts by itself
@@ -7886,7 +7950,7 @@
       (more ? '<li><span>📅</span><span>باقة <b>' + name + '</b> مستنية تبدأ يوم ' + dateAr(next.startsAt) + '. المدة دي بتتضاف بعدها على طول.</span></li>'
             : '<li><span>✅</span><span>هتفضل على باقة <b>' + cur + '</b> بكل مميزاتها لحد آخر يوم فيها، فمش هتخسر ولا يوم دفعت تمنه.</span></li>' +
               '<li><span>📅</span><span>باقة <b>' + name + '</b> بتبدأ لوحدها يوم <b>' + dateAr(start) + '</b>، لمدة ' + monthsAr(months) + '.</span></li>') +
-      '<li><span>💰</span><span>بتدفع سعر باقة ' + name + ' (' + fmt(total) + ' ج.م) دلوقتي، والإدارة بتسجّلها تبدأ في ميعادها.</span></li></ul>' +
+      '<li><span>💰</span><span>بتدفع سعر باقة ' + name + ' (' + egp(total) + ' ' + CU() + ') دلوقتي، والإدارة بتسجّلها تبدأ في ميعادها.</span></li></ul>' +
       '<div class="ex">مثال بأرقامك:</div>' +
       (more ? '' : '<div class="calc-line">من النهارده لحد ' + dateAr(curEnds) + ' (فاضل ' + daysAr(ch.days) + '): باقة <b>' + cur + '</b> زي ما هي</div>') +
       '<div class="calc-line">من ' + dateAr(start) + ' لحد ' + dateAr(end) + ': باقة <b>' + name + '</b></div>' +
@@ -7896,6 +7960,7 @@
   $("rqClose").onclick = function () { $("reqForm").hidden = true; };
   (function () {
     var f = $("reqForm"), d = $("rqDim");
+    new MutationObserver(function () { var h = $("rqHint").textContent; if (h !== "بتشتغل لوحدها أول ما الدفع يتم.") { rq.hint = h; if (rq.by === "card") payBy("card"); } }).observe($("rqHint"), { childList: true, characterData: true, subtree: true });
     function sync() {
       d.hidden = f.hidden; document.body.classList.toggle("rq-open", !f.hidden);   // the help chat's bubble would cover the sheet
       if (!f.hidden) $("rqS1T").textContent = rq.kind === "upgrade" ? "راجع الحساب" : rq.kind === "topup" ? "اختار عدد الرسايل" : rq.kind === "wa" ? "خدمة الواتساب" : "اختار المدة";
@@ -7933,12 +7998,13 @@
     var phN = ($("waAddPhone").value.match(/[0-9٠-٩]/g) || []).length;   // in a plan with WhatsApp inside (and for more numbers) the number is optional
     if (waAddOn() && (waInPlanReq() || waPhoneOptional() ? phN > 0 && phN < 8 : phN < 8)) { setMsg("rqMsg", "اكتب رقم الواتساب اللي هتربطه بالمساعد."); $("waPhoneBox").classList.add("bad"); $("waAddPhone").focus(); return; }
     var nothingToPay = rq.kind === "upgrade" && rq.change && rq.change.amount <= 0 && (!waAddOn() || waInPlanReq());   // a plan at the same price, no WhatsApp service
-    if (!nothingToPay && !$("rqMethod").value) { setMsg("rqMsg", "اختار دفعت بإيه."); return; }
+    var card = !nothingToPay && rq.by === "card";
+    if (!nothingToPay && !card && !$("rqMethod").value) { setMsg("rqMsg", "اختار دفعت بإيه."); return; }
     var refNo = normRef($("rqRefNo").value);
-    if (!nothingToPay && (refNo.length < 6 || refNo.length > 30)) { setMsg("rqMsg", "اكتب الرقم المرجعي اللي ظهرلك في InstaPay بعد التحويل (من 6 لـ 30 حرف أو رقم)."); $("rqRefNo").focus(); return; }
-    var refPh = nothingToPay ? null : refPhoneWhy(refNo, plansData && plansData.payNumber);
+    if (!nothingToPay && !card && (refNo.length < 6 || refNo.length > 30)) { setMsg("rqMsg", "اكتب الرقم المرجعي اللي ظهرلك في InstaPay بعد التحويل (من 6 لـ 30 حرف أو رقم)."); $("rqRefNo").focus(); return; }
+    var refPh = nothingToPay || card ? null : refPhoneWhy(refNo, plansData && plansData.payNumber);
     if (refPh) { setMsg("rqMsg", refPh); $("rqRefNo").focus(); return; }
-    if (!nothingToPay && $("rqRef").value.trim().length < 3) { setMsg("rqMsg", "اكتب الرقم أو الحساب اللي حوّلت منه."); $("rqRef").focus(); return; }
+    if (!nothingToPay && !card && $("rqRef").value.trim().length < 3) { setMsg("rqMsg", "اكتب الرقم أو الحساب اللي حوّلت منه."); $("rqRef").focus(); return; }
     var b = $("rqSend"); b.disabled = true;
     try {
       // the WhatsApp service alone (kind "wa", no plan in it), extra quota, or a plan (the service may be ticked with it, below)
@@ -7950,7 +8016,9 @@
       body.refNo = refNo;
       var cpTyped = $("rqCpBox").hidden ? "" : $("rqCoupon").value.trim();
       if (cpTyped) body.coupon = cpTyped;
-      await api("api/plans.ashx?action=request", { method: "POST", json: body });
+      if (card) body.pay = "card";
+      var sent = await api("api/plans.ashx?action=request", { method: "POST", json: body });
+      if (sent.pay) { toast("بنفتح صفحة الدفع…"); location.href = sent.pay; return; }
       adsTick();   // Sellybot's own ads: watch for the admin's approval (the browser's copy of Subscribe)
       var down = rq.change && rq.change.kind === "downgrade";
       if (rq.kind === "wa" || body.wa || body.coupon) refreshMe();   // the banners and cards know a renewal is waiting; a used app gift code leaves the top bar
@@ -8018,7 +8086,7 @@
     var g = me && me.appGift, bar = $("giftBar");
     bar.hidden = !g; if (!g) return;
     var pl = me.plan || {}, onPlan = !!(pl.name && pl.endsAt && !pl.expired);   // already on a paid plan: the code is for the new month (AppGift.cs)
-    $("giftText").innerHTML = '<span class="gb-long">هدية الأبلكيشن: </span>خصم <b>' + fmt(g.amount) + ' ج.م</b><span class="gb-long">' + (onPlan ? " على الشهر الجديد" : " على باقتك") + '</span>' +
+    $("giftText").innerHTML = '<span class="gb-long">هدية الأبلكيشن: </span>خصم <b>' + egp(g.amount) + ' ' + CU() + '</b><span class="gb-long">' + (onPlan ? " على الشهر الجديد" : " على باقتك") + '</span>' +
       '<small> · ' + (g.until ? "لحد " + esc(dateAr(g.until)) + " · " : "") + '<a href="#plan" id="giftGo">استخدمه في «باقتي»</a></small>';
     $("giftCode").textContent = g.code;
     $("giftGo").onclick = function (e) { e.preventDefault(); e.stopPropagation(); go("plan"); };
@@ -12224,17 +12292,17 @@
       addBtn.textContent = $("wlAddForm").hidden ? "➕ ضيف رقم واتساب" : "إلغاء";
     } else if (!planOn()) {
       t.textContent = (me && me.plan || {}).expired ? "باقتك خلصت. جدّدها الأول، وبعدها تقدر تضيف أرقام زيادة لموظفينك."
-        : "الأرقام الزيادة بتتضاف على باقة شغالة. اشترك في باقة الأول: رقم الواتساب الأول جواها، وبعدها كل رقم زيادة بـ " + fmt(wl.addUnit) + " ج.م في الشهر.";
+        : "الأرقام الزيادة بتتضاف على باقة شغالة. اشترك في باقة الأول: رقم الواتساب الأول جواها، وبعدها كل رقم زيادة بـ " + egp(wl.addUnit) + " " + CU() + " في الشهر.";
       addBtn.textContent = "💎 شوف الباقات";
       $("wlAddForm").hidden = true;
     } else {
       var unit = wl.addUnit, n = (wl.paid || 1) + 1;
       t.textContent = wl.addNow
-        ? "كل رقم زيادة بـ " + fmt(unit) + " ج.م في الشهر، ولما يبقى عندك أكتر من رقم كل أرقامك بـ " + fmt(wl.multi) + " بدل " + fmt(wl.price) + ". خدمة الواتساب بتتجدد بعد " + fmt(wl.addDays) + " يوم، فهتدفع دلوقتي " + fmt(wl.addNow) +
-          " ج.م بس عن الأيام دي (" + fmt(unit) + " × " + fmt(wl.addDays) + " ÷ " + fmt(30) + ")، ومن التجديد الجاي: " + fmt(n) + " رقم × " + fmt(unit) + " = " + fmt(n * unit) + " ج.م في الشهر."
-        : wl.inPlan ? "الرقم الأساسي جوه باقتك، وكل رقم زيادة بـ " + fmt(unit) + " ج.م في الشهر."
-        : "كل رقم زيادة بـ " + fmt(unit) + " ج.م في الشهر، ولما يبقى عندك أكتر من رقم كل أرقامك بـ " + fmt(wl.multi) + " بدل " + fmt(wl.price) + ".";
-      addBtn.textContent = "➕ ضيف رقم للاشتراك (" + fmt(wl.addNow || unit) + " ج.م)";
+        ? "كل رقم زيادة بـ " + egp(unit) + " " + CU() + " في الشهر، ولما يبقى عندك أكتر من رقم كل أرقامك بـ " + egp(wl.multi) + " بدل " + egp(wl.price) + ". خدمة الواتساب بتتجدد بعد " + fmt(wl.addDays) + " يوم، فهتدفع دلوقتي " + egp(wl.addNow) +
+          " " + CU() + " بس عن الأيام دي (" + egp(unit) + " × " + fmt(wl.addDays) + " ÷ " + fmt(30) + ")، ومن التجديد الجاي: " + fmt(n) + " رقم × " + egp(unit) + " = " + egp(n * unit) + " " + CU() + " في الشهر."
+        : wl.inPlan ? "الرقم الأساسي جوه باقتك، وكل رقم زيادة بـ " + egp(unit) + " " + CU() + " في الشهر."
+        : "كل رقم زيادة بـ " + egp(unit) + " " + CU() + " في الشهر، ولما يبقى عندك أكتر من رقم كل أرقامك بـ " + egp(wl.multi) + " بدل " + egp(wl.price) + ".";
+      addBtn.textContent = "➕ ضيف رقم للاشتراك (" + egp(wl.addNow || unit) + " " + CU() + ")";
       $("wlAddForm").hidden = true;
     }
   }
@@ -12738,7 +12806,7 @@
       var b = $("lkPlans"), el = $("lkOffer"); if (!b || !d || !d.plans) return;
       var monthly = d.plans.filter(function (p) { return p.durationDays === 30 && p.finalPrice > 0; });
       var min = monthly.map(function (p) { return p.finalPrice; }).sort(function (x, y) { return x - y; })[0];
-      if (min && trial) b.textContent = "💎 شوف الباقات (من " + fmt(min) + " ج.م في الشهر)";
+      if (min && trial) b.textContent = "💎 شوف الباقات (من " + egp(min) + " " + CU() + " في الشهر)";
       var of = d.oldOffer, open = d.plans.filter(function (p) { return !p.noDiscounts; }), not = d.plans.filter(function (p) { return p.noDiscounts; });
       if (of && open.length && el) {
         el.textContent = "🔒 اشترك لحد " + new Date(of.day).toLocaleDateString("ar-EG", { day: "numeric", month: "long" }) + " وتفضل بنفس السعر أول " + monthsAr(of.months) +
@@ -12903,6 +12971,7 @@
     if (!me || me.isAdmin || me.status !== "active" || !window.SBOffer || $("appView").hidden) return;
     var pl = me.plan || {}; if (pl.name && pl.endsAt && !pl.expired) return;   // already paying
     api("api/plans.ashx").then(function (d) {
+      curSync();
       var o = SBOffer.pick((d && d.plans) || [], me.onceUsed || []); if (!o) return;
       SBOffer.popup(o, {
         key: "sb-offer-pop-" + me.id, every: 24, gift: bizGift(), label: "شوف العرض في «باقتي»",

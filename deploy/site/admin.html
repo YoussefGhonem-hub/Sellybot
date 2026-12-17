@@ -2938,8 +2938,11 @@
     var x = String(r.refNo || ""), ours = nearPhone(x, "01229391155"), d = ours || /^01[0125]\d{8}$/.test(x);
     return d ? '<div class="hint" style="color:var(--err,#c0392b);font-weight:600">⚠️ ده رقم موبايل مش رقم مرجعي' + (ours ? ' (ده رقم التحويل بتاعنا)' : '') + '، يعني غالبًا مفيش تحويل. اتأكد قبل ما تفعّل.</div>' : '';
   }
+  // paid by card on XPay's page (XPay.cs): how much and in which currency; it started by itself, nothing to check
+  function cardPaid(r) { return r.cardPaidAt ? '✅ اتدفع بالكارت ' + fmt(r.payAmount) + (r.payCur === "USD" ? " دولار" : " ج.م") : ""; }
   function rqPay(r) {
     return '<div class="rq-box rq-pay"><h5>💳 الدفع · ' + esc(r.method) + '</h5>' +
+      (r.cardPaidAt ? '<div class="hint"><b>' + cardPaid(r) + '</b></div>' : '') +
       (r.refNo ? '<div class="ref ltr" dir="ltr" title="الرقم المرجعي">🔖 ' + esc(r.refNo) + '</div>' + refPhoneWarn(r) : '') +
       '<div class="hint">' + (r.refNo ? "حوّل من " : "رقم العملية: ") + '<span class="ltr" dir="ltr">' + esc(r.ref) + '</span></div>' +
       (r.waPhone ? '<div class="hint">📱 رقم الواتساب: <a class="ltr" dir="ltr" href="https://wa.me/' + esc(r.waPhone) + '" target="_blank" rel="noopener">+' + esc(r.waPhone) + '</a></div>' : '') +
@@ -3035,7 +3038,7 @@
       if (it.req) {
         var r = it.req, t = rqType(r);
         h += '<div class="it" style="--tc:' + t.c + '"><span class="dot">' + t.ic + '</span><div class="ttl">📨 طلب ' + rqTitle(r) + ' ' + RQ[r.status] + '</div>' +
-          '<div class="meta">' + date(r.at) + ' · ' + money(r.amount) + ' · ' + esc(r.method) + (r.refNo ? ' · 🔖 <span class="ltr" dir="ltr">' + esc(r.refNo) + '</span>' : '') +
+          '<div class="meta">' + date(r.at) + ' · ' + money(r.amount) + ' · ' + esc(r.method) + (r.cardPaidAt ? ' · ' + cardPaid(r) : '') + (r.refNo ? ' · 🔖 <span class="ltr" dir="ltr">' + esc(r.refNo) + '</span>' : '') +
             (r.msgs ? ' · ' + fmt(r.msgs) + ' رسالة' : '') + (r.waPhone ? ' · 📱 <span class="ltr" dir="ltr">+' + esc(r.waPhone) + '</span>' : '') + '</div>' +
           (r.adminNote ? '<div class="meta">' + (r.status === "rejected" ? "سبب الرفض: " : "ملاحظة: ") + esc(r.adminNote) + '</div>' : '') +
           (r.calc ? '<div class="meta">📊 ' + esc(r.calc) + '</div>' : '') + '</div>';

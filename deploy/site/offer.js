@@ -31,8 +31,13 @@
   };
   function ic(n, c) { return '<svg class="sbo-i' + (c ? " " + c : "") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[n] + "</svg>"; }
 
-  function price(p) { return p.finalPrice != null ? p.finalPrice : p.priceEgp; }
-  function save(p) { return Math.max(0, p.priceEgp - price(p)); }
+  // money.js: pounds or dollars (a page without it: pounds)
+  function amt(n) { return window.SBMoney ? SBMoney.amt(n) : n; }
+  function cu() { return window.SBMoney ? SBMoney.cu() : "ج.م"; }
+  function words(s) { return window.SBMoney ? SBMoney.text(s) : s; }
+  function price(p) { return amt(p.finalPrice != null ? p.finalPrice : p.priceEgp); }
+  function was(p) { return amt(p.priceEgp); }
+  function save(p) { return Math.max(0, was(p) - price(p)); }
   function dur(p) { var d = p.durationDays || 60; return d === 30 ? "شهر" : d === 60 ? "شهرين" : fmt(d) + " يوم"; }
   // the lines worth showing: the plan's own, without the «الأبلكيشن هدية» line
   function lines(p, n) {
@@ -53,7 +58,7 @@
   function note(el, p, giftText) {
     if (!el) return; el.hidden = !p; if (!p) return;
     var t = giftText == null ? gift(p) : giftText; el.className = "sbo-note";
-    el.innerHTML = ic("bolt") + "<span><b>" + esc(p.name) + ": " + esc(dur(p)) + " بـ " + fmt(price(p)) + " ج.م" + (p.priceEgp > price(p) ? " بدل <s>" + fmt(p.priceEgp) + "</s>" : "") + "</b>" +
+    el.innerHTML = ic("bolt") + "<span><b>" + esc(p.name) + ": " + esc(dur(p)) + " بـ " + fmt(price(p)) + " " + cu() + (was(p) > price(p) ? " بدل <s>" + fmt(was(p)) + "</s>" : "") + "</b>" +
       "<small>" + (t ? "ومعاه " + esc(t) + ". " : "") + "اعمل حسابك وبعدها اختار العرض.</small></span>";
   }
 
@@ -148,14 +153,14 @@
 
   function rib(p) {
     var s = save(p);
-    return '<span class="sbo-rib">' + ic("bolt") + "عرض " + esc(dur(p)) + (s > 0 ? " · وفّر " + fmt(s) + " ج.م" : "") + "</span>";
+    return '<span class="sbo-rib">' + ic("bolt") + "عرض " + esc(dur(p)) + (s > 0 ? " · وفّر " + fmt(s) + " " + cu() : "") + "</span>";
   }
 
   function strip(el, p, href) {
     if (!el || !p) { if (el) el.hidden = true; return; }
     el.className = "sbo-strip"; if (href) el.setAttribute("href", href);
-    el.innerHTML = ic("bolt") + "<span><b>" + esc(p.name) + "</b>: " + esc(dur(p)) + " بـ <b>" + fmt(price(p)) + " ج.م</b>" +
-      (p.priceEgp > price(p) ? " بدل <s>" + fmt(p.priceEgp) + "</s>" : "") + "</span>" +
+    el.innerHTML = ic("bolt") + "<span><b>" + esc(p.name) + "</b>: " + esc(dur(p)) + " بـ <b>" + fmt(price(p)) + " " + cu() + "</b>" +
+      (was(p) > price(p) ? " بدل <s>" + fmt(was(p)) + "</s>" : "") + "</span>" +
       '<span class="go">خد العرض ' + ic("arrow") + "</span>";
     el.hidden = false;
   }
@@ -175,9 +180,9 @@
       '<button type="button" class="sbo-x" aria-label="إغلاق" data-x>' + ic("x") + "</button>" +
       '<span class="sbo-badge">' + ic("tag") + "عرض لمرة واحدة لكل تاجر</span>" +
       '<h2 class="sbo-h" id="' + id + 't">' + esc(p.name) + "</h2>" +
-      '<p class="sbo-sub">' + esc(p.description || ("باقة كاملة لـ" + dur(p))) + "</p>" +
-      '<div class="sbo-pr"><b>' + fmt(price(p)) + "</b><small>ج.م لـ" + esc(dur(p)) + "</small>" + (p.priceEgp > price(p) ? "<s>" + fmt(p.priceEgp) + "</s>" : "") + "</div>" +
-      (s > 0 ? '<div class="sbo-sv">وفّرت ' + fmt(s) + " ج.م</div>" : "") +
+      '<p class="sbo-sub">' + esc(words(p.description) || ("باقة كاملة لـ" + dur(p))) + "</p>" +
+      '<div class="sbo-pr"><b>' + fmt(price(p)) + "</b><small>" + cu() + " لـ" + esc(dur(p)) + "</small>" + (was(p) > price(p) ? "<s>" + fmt(was(p)) + "</s>" : "") + "</div>" +
+      (s > 0 ? '<div class="sbo-sv">وفّرت ' + fmt(s) + " " + cu() + "</div>" : "") +
       (L.length ? '<ul class="sbo-ul">' + L.map(function (t) { return "<li>" + ic("check") + "<span>" + esc(t) + "</span></li>"; }).join("") + "</ul>" : "") +
       giftBox(p, o.gift) + go + (o.label ? esc(o.label) : "خد العرض دلوقتي") + " " + ic("arrow") + (o.href ? "</a>" : "</button>") +
       '<button type="button" class="sbo-no" data-x>مش دلوقتي</button>' +

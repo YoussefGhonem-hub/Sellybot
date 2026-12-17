@@ -190,6 +190,7 @@ namespace RiwaqChat
                 if (siteBot != null) { if (extra == null) extra = new List<ExtraTool>(); extra.AddRange(siteBot.Tools); }
                 if (extra != null) sysBlocks.Add(new TextBlockParam { Text = "المحادثة دي على موقع " + (ShopBooking.IsClinicStore(store.Id) ? "العيادة." : "المتجر.") + string.Concat(extra.Select(x => x.Prompt)) + CareNote(store, extra, true) });
                 Earlier(conn, store, messages, sysBlocks);
+                if (conn != null && store != null && store.Slug == SiteBot.Slug && Money.Visitor(ctx, conn)) sysBlocks.Add(new TextBlockParam { Text = Money.BotNote(conn) });   // dollars for a visitor outside Egypt
                 Cache(sysBlocks);
                 var parameters = new MessageCreateParams
                 {

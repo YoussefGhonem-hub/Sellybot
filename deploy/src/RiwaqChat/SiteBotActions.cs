@@ -111,7 +111,7 @@ namespace RiwaqChat
                     var lk = Billing.LockOf(c, s.Id);
                     var oldPrice = lk == null ? null : Billing.LockJson(c, lk, Billing.Plan(c, lk.PlanId));
                     var requests = new List<Dictionary<string, object>>();
-                    using (var cmd = Db.Cmd(c, "SELECT TOP 3 * FROM dbo.PlanRequests WHERE StoreId=@s ORDER BY Id DESC", "@s", s.Id))
+                    using (var cmd = Db.Cmd(c, "SELECT TOP 3 * FROM dbo.PlanRequests WHERE StoreId=@s AND Status NOT IN " + XPay.Hidden + " ORDER BY Id DESC", "@s", s.Id))
                     using (var r = cmd.ExecuteReader()) while (r.Read()) requests.Add(Billing.RequestJson(r));
                     var info = new Dictionary<string, object>
                     {

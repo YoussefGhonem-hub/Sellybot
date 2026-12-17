@@ -303,6 +303,13 @@
     return true;
   }
 
+  // an account outside Egypt (Money.cs): prices in dollars, paid by card from «باقتي» only
+  function abroad(me) { return !!(me && me.money && me.money.cur === "USD"); }
+  async function byCard(h) {
+    await h.say("الأسعار عندك بالدولار، والدفع بالكارت من «باقتي» في لوحتك: اختار وادفع، وبيشتغل لوحده أول ما الدفع يتم 💎\n[افتح «باقتي»](" + h.base + "dashboard.html#plan)");
+    return { done: true };
+  }
+
   // ---------------------------------------------------------------- a plan: new, renew, upgrade or a lower one
   async function plan(h, stop, a) {
     var me = await needAccount(h, stop, "عشان تشترك في باقة،");
@@ -310,6 +317,15 @@
     var pub = (await h.api("api/plans.ashx")).data || {}, mineR = await h.api("api/plans.ashx?mine=1"), mine = mineR.data || {};
     if (!mineR.ok) { await h.say("⚠️ " + msgOf(mineR, "مقدرناش نجيب بيانات حسابك دلوقتي.")); return { done: false }; }
     if (await pendingStop(h, mine)) return { done: true };
+    // an account outside Egypt pays in dollars by card, on XPay's page: from «باقتي»
+    if (abroad(me)) {
+      if (me.usage && me.usage.trialCan && !(me.plan && me.plan.name)) {
+        await h.say("تبدأ بإيه؟");
+        var fp = await h.choose([{ label: "المجانية 🎁", sub: "7 أيام بكل المميزات · 500 رسالة · ببلاش", v: "free" }, { label: "💎 باقة مدفوعة", v: "paid" }]);
+        if (fp.v === "free") { await startFree(h); return { done: true }; }
+      }
+      return byCard(h);
+    }
     // «عرض الشهرين» (p.once): once per merchant; one they already asked for (me.onceUsed) isn't offered again
     var used = me.onceUsed || [], plans = (pub.plans || []).filter(function (p) { return !p.once || used.indexOf(p.id) < 0; }), changes = {};
     (mine.changes || []).forEach(function (c) { changes[c.planId] = c; });
@@ -407,6 +423,7 @@
   async function whatsapp(h, stop) {
     var me = await needAccount(h, stop, "عشان تشترك في الواتساب،");
     if (!me) return { done: true };
+    if (abroad(me)) return byCard(h);
     var pub = (await h.api("api/plans.ashx")).data || {}, mineR = await h.api("api/plans.ashx?mine=1"), mine = mineR.data || {};
     if (!mineR.ok) { await h.say("⚠️ " + msgOf(mineR, "مقدرناش نجيب بيانات حسابك دلوقتي.")); return { done: false }; }
     if (await pendingStop(h, mine)) return { done: true };

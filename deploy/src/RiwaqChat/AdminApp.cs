@@ -341,7 +341,7 @@ IF COL_LENGTH('dbo.Admins', 'SignedOutAt') IS NULL ALTER TABLE dbo.Admins ADD Si
             var ev = new List<Dictionary<string, object>>();
             Action<Dictionary<string, object>, bool> add = (e, done) => { e["done"] = done; ev.Add(e); };
             using (var cmd = Db.Cmd(c, @"SELECT TOP 15 r.Id, r.Kind, r.What, r.AmountEgp, r.CreatedAt, r.Status, s.Name FROM dbo.PlanRequests r JOIN dbo.Stores s ON s.Id=r.StoreId
-                                         WHERE r.CreatedAt > DATEADD(DAY, -30, SYSUTCDATETIME()) ORDER BY r.Id DESC"))
+                                         WHERE r.Status NOT IN ('paying','dropped') AND r.CreatedAt > DATEADD(DAY, -30, SYSUTCDATETIME()) ORDER BY r.Id DESC"))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
                 {

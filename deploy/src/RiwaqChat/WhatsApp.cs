@@ -1112,6 +1112,8 @@ ELSE
                     // somebody new whose first word is «تفاصيل»: what we do and the links, word for word (Details.cs); never to a merchant of ours
                     if ((his == null || his.Count == 0) && string.IsNullOrWhiteSpace(pending) && Details.First(rows.Select(x => new KeyValuePair<bool, string>(x.Customer, x.Body)))) ready = Details.Overview();
                     pending += MerchantState.Note(his);
+                    // dollars for a merchant or a number outside Egypt (Money.cs)
+                    using (var mc = Db.Open()) if (his != null && his.Count > 0 ? his.All(x => Money.Foreign(mc, x)) : Money.ForeignPhone(await WaTicket.PhoneOf(s.Id, chatKey, line))) pending += Money.BotNote(mc);
                     // a number that already has an account: no sign-up here (2026-12-12: an owner on her trial wrote «علشان اجرب المجاني الاول»
                     // and got «1/3 اكتب إيميلك»); a sign-up already open in this chat goes on by itself
                     // (the user's own number may have more than one account, AuthHandler.RepeatOk: it keeps the sign-up)

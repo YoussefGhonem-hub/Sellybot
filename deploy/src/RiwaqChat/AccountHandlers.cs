@@ -32,6 +32,7 @@ namespace RiwaqChat
                 { "conflicts", Conflicts.OpenCount(c, s.Id) },   // «⚠️ حاجات مكتوبة بطريقتين» waiting (DataConflicts.cs): the banner on every page
                 { "hide", Inbox.Hide(c, s, Council.Hide(c, s, PlanGate.Hidden(c, s))) },   // the features this store's plan doesn't include: the dashboard doesn't draw them
                 { "lock", LockJson(c, s) },
+                { "money", Money.Json(c, Money.Foreign(c, s)) },   // dollars for an account outside Egypt, and whether paying by card is on (Money.cs, XPay.cs)
                 { "created", s.CreatedAt.ToString("yyyy-MM-dd") },   // the account's first day: «الجديد في Sellybot» shows only what came after it
                 { "newsSeen", StoreApp.NewsSeen(c, s) },   // …and the newest of it this account has seen on any browser or phone (StoreApp.cs)
                 { "appGift", AppGift.Json(c, s) },

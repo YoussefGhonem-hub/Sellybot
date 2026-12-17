@@ -42,7 +42,7 @@ namespace RiwaqChat
         static readonly object Lock = new object();
         public static readonly Dictionary<string, string> Defaults = new Dictionary<string, string>
         {
-            { "UsdRate", "50" }, { "WhatsApp", "01041775955" },
+            { "UsdRate", "53" }, { "WhatsApp", "01041775955" },
             { "UnitsSmall", "3700" }, { "UnitsMedium", "7000" }, { "UnitsLarge", "26000" },
             // the free trial (a store with no plan): this many chat replies a month
             { "FreeMessages", "500" },
@@ -125,7 +125,7 @@ namespace RiwaqChat
             decimal d;
             return decimal.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out d) ? d : fallback;
         }
-        public static decimal UsdRate(SqlConnection c) { return Dec(Get(c, "UsdRate"), 50); }
+        public static decimal UsdRate(SqlConnection c) { return Dec(Get(c, "UsdRate"), 53); }
         public static int Units(SqlConnection c, string key) { int v; return int.TryParse(Get(c, key), out v) && v > 0 ? v : int.Parse(Defaults[key]); }
         // A plan is counted in replies (the user, 2026-12-10: «13 الف رساله دي يعني 13 الف فعليا»): the plan card's number for the store's
         // data size = its units ÷ UnitsSmall / UnitsMedium / UnitsLarge. Every reply counts one, whatever it cost; the cost side is the
@@ -928,6 +928,8 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                 { "refMonths", r["RefMonths"] == DBNull.Value ? 0 : (int)r["RefMonths"] }, { "refAmount", r["RefEgp"] == DBNull.Value ? 0m : (decimal)r["RefEgp"] },
                 // «السعر القديم»: the monthly old price this request got (0 = none), and how many months are left at it after this one
                 { "oldPrice", r["OldPrice"] == DBNull.Value ? 0m : (decimal)r["OldPrice"] }, { "oldLeft", r["OldLeft"] == DBNull.Value ? 0 : (int)r["OldLeft"] },
+                // paid by card (XPay.cs): the currency and amount on the card's page, and when it was paid
+                { "payCur", r["PayCur"] as string ?? "" }, { "payAmount", r["PayAmount"] == DBNull.Value ? 0m : (decimal)r["PayAmount"] }, { "cardPaidAt", Iso(r["XpPaidAt"]) },
             };
         }
 
@@ -1539,7 +1541,7 @@ FROM dbo.Stores s
             }
             // every request the store sent (any status), for its history timeline next to the payments
             var storeReqs = new List<Dictionary<string, object>>();
-            using (var cmd = Db.Cmd(c, "SELECT TOP 200 * FROM dbo.PlanRequests WHERE StoreId=@s ORDER BY CreatedAt DESC", "@s", id))
+            using (var cmd = Db.Cmd(c, "SELECT TOP 200 * FROM dbo.PlanRequests WHERE StoreId=@s AND Status NOT IN " + XPay.Hidden + " ORDER BY CreatedAt DESC", "@s", id))
             using (var r = cmd.ExecuteReader()) while (r.Read()) storeReqs.Add(Billing.RequestJson(r));
             foreach (var x in storeReqs)
                 if (string.IsNullOrEmpty(x["what"] as string)) x["what"] = (string)x["kind"] == "plan" ? "new" : (string)x["kind"] == "wa" ? "wa-new" : x["kind"];
@@ -1825,9 +1827,9 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
         }
         static Dictionary<string, object> Requests(SqlConnection c, string status, string q = null, int? id = null, string f = null, int page = 1)
         {
-            string where = status == "pending" || status == "approved" || status == "rejected" || status == "cancelled" ? "WHERE r.Status = @st" : "";
+            string where = status == "pending" || status == "approved" || status == "rejected" || status == "cancelled" ? "WHERE r.Status = @st" : "WHERE r.Status NOT IN " + XPay.Hidden;   // a payment page nobody paid on isn't a request
             string raw = AdminPage.Cut(q), norm = Billing.NormRef(raw);
-            if (raw.Length > 0) where = "WHERE (r.RefNo LIKE @q OR r.PaymentRef LIKE @q2 OR s.Name LIKE @q2 OR s.Slug LIKE @q2)";
+            if (raw.Length > 0) where = "WHERE r.Status NOT IN " + XPay.Hidden + " AND (r.RefNo LIKE @q OR r.PaymentRef LIKE @q2 OR s.Name LIKE @q2 OR s.Slug LIKE @q2)";
             if (id.HasValue) where = "WHERE r.Id = @id";   // one request, however old (the admin app opens a request by its number)
             var args = new object[] { "@st", status ?? "", "@q", norm.Length > 0 ? "%" + norm + "%" : "", "@q2", AdminPage.Like(raw), "@id", id ?? 0 };
             if (Array.IndexOf(RqGroups, f) < 0) f = "all";
@@ -1968,16 +1970,25 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
 
         // the admin's answer, once the owner is told (PlanTell: WhatsApp from Sellybot's number + the phone app); waWhy = why no WhatsApp
         // message can go to the owner ("" = it goes)
-        static void Decided(SqlConnection c, HttpResponse res, int requestId, Dictionary<string, object> d)
+        static Decision Decided(SqlConnection c, int requestId, Dictionary<string, object> d)
         {
             d["waWhy"] = PlanTell.Decided(c, requestId) ?? "";
-            Web.Json(res, 200, d);
+            return new Decision { Ok = true, Data = d };
         }
+        // an answer to a request: what it made, or why it couldn't (XPay.cs approves a paid card request the same way, with no admin page waiting)
+        public class Decision { public bool Ok; public int Status; public string Code, Message; public Dictionary<string, object> Data; }
+        static Decision No(int status, string code, string message = null) { return new Decision { Status = status, Code = code, Message = message }; }
 
         static void RequestDecide(SqlConnection c, Dictionary<string, object> b, HttpResponse res, bool approve)
         {
+            var d = Decide(c, b, approve);
+            if (d.Ok) Web.Json(res, 200, d.Data); else if (d.Message == null) Web.Error(res, d.Status, d.Code); else Web.Error(res, d.Status, d.Code, d.Message);
+        }
+
+        internal static Decision Decide(SqlConnection c, Dictionary<string, object> b, bool approve)
+        {
             var id = Web.Int(b, "id");
-            if (id == null) { Web.Error(res, 400, "bad_request"); return; }
+            if (id == null) return No(400, "bad_request");
             int storeId = 0, planId = 0, months = 0; decimal price = 0, amount = 0; string status = null, method = null, refNo = null, note = null, kind = "plan"; long units = 0;
             bool waAddon = false; decimal waEgp = 0;   // the WhatsApp service asked for with this request, and its share of the amount
             int waCount = 1; string reqWhat = null;    // how many WhatsApp numbers (WaLines.cs), and "wa-add" = more numbers on the running service
@@ -1996,25 +2007,24 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                     reqMsgs = r["Msgs"] == DBNull.Value ? 0 : (int)r["Msgs"];
                     if (r["OldPrice"] != DBNull.Value) old = new Billing.OldInfo { Price = (decimal)r["OldPrice"], LeftAfter = r["OldLeft"] == DBNull.Value ? 0 : (int)r["OldLeft"] };
                 }
-            if (status == null) { Web.Error(res, 404, "not_found", "الطلب مش موجود."); return; }
-            if (status != "pending") { Web.Error(res, 409, "decided", "الطلب ده اتراجع قبل كده."); return; }
+            if (status == null) return No(404, "not_found", "الطلب مش موجود.");
+            if (status != "pending") return No(409, "decided", "الطلب ده اتراجع قبل كده.");
             string adminNote = Web.Str(b, approve ? "note" : "reason", 500);
 
             if (!approve)
             {
-                if (string.IsNullOrWhiteSpace(adminNote)) { Web.Error(res, 400, "need_reason", "اكتب سبب الرفض عشان يظهر لصاحب المتجر."); return; }
+                if (string.IsNullOrWhiteSpace(adminNote)) return No(400, "need_reason", "اكتب سبب الرفض عشان يظهر لصاحب المتجر.");
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.PlanRequests SET Status='rejected', AdminNote=@n, DecidedAt=SYSUTCDATETIME() WHERE Id=@id AND Status='pending'", "@n", adminNote, "@id", id.Value)) cmd.ExecuteNonQuery();
                 Referral.Release(c, id.Value);   // its invite months go back to the store
-                Decided(c, res, id.Value, new Dictionary<string, object> { { "ok", true } });
-                return;
+                return Decided(c, id.Value, new Dictionary<string, object> { { "ok", true } });
             }
 
             var s = Db.StoreById(c, storeId);
             var p = Billing.Plan(c, planId);
-            if (s == null) { Web.Error(res, 404, "not_found", "المتجر مش موجود."); return; }
-            if (p == null && kind != "wa" && kind != "shop") { Web.Error(res, 404, "no_plan", "الباقة دي اتمسحت. ارفض الطلب واطلب من صاحب المتجر يختار باقة تانية."); return; }
+            if (s == null) return No(404, "not_found", "المتجر مش موجود.");
+            if (p == null && kind != "wa" && kind != "shop") return No(404, "no_plan", "الباقة دي اتمسحت. ارفض الطلب واطلب من صاحب المتجر يختار باقة تانية.");
             var paid = DecOf(b, "paidEgp") ?? amount;
-            if (paid < 0 || paid > price * 10) { Web.Error(res, 400, "bad_paid", "المبلغ المدفوع مش منطقي."); return; }
+            if (paid < 0 || paid > price * 10) return No(400, "bad_paid", "المبلغ المدفوع مش منطقي.");
             string notes = string.Join(" · ", new[] { string.IsNullOrWhiteSpace(payRef) ? null : "الرقم المرجعي: " + payRef,
                 string.IsNullOrWhiteSpace(refNo) || refNo == "—" ? null : (payRef == null ? "رقم العملية: " : "من: ") + refNo, note, adminNote }.Where(x => !string.IsNullOrWhiteSpace(x)));
             if (notes.Length > 500) notes = notes.Substring(0, 500);
@@ -2022,15 +2032,14 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             if (kind == "wa" && reqWhat == "wa-add")
             {
                 // more numbers on the running service (WaLines.cs): paid for the days left, so its renewal date stays where it is
-                if (!(s.WaUntil.HasValue && s.WaUntil.Value > DateTime.UtcNow)) { Web.Error(res, 400, "wa_ended", "خدمة الواتساب عند المتجر ده خلصت قبل الموافقة، فالمبلغ كان على أيام خلاص عدّت. ارفض الطلب وخليه يجدّد الخدمة بعدد الأرقام اللي عايزه."); return; }
+                if (!(s.WaUntil.HasValue && s.WaUntil.Value > DateTime.UtcNow)) return No(400, "wa_ended", "خدمة الواتساب عند المتجر ده خلصت قبل الموافقة، فالمبلغ كان على أيام خلاص عدّت. ارفض الطلب وخليه يجدّد الخدمة بعدد الأرقام اللي عايزه.");
                 using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.Subscriptions(StoreId, PlanId, PlanName, Months, PriceEgp, DiscountEgp, PaidEgp, PaymentMethod, Notes, StartsAt, EndsAt, Kind, WaCount)
                                              OUTPUT INSERTED.Id VALUES (@s, @p, @n, 0, @price, @disc, @paid, @method, @notes, SYSUTCDATETIME(), @end, 'wa', @k)",
                     "@s", s.Id, "@p", planId > 0 ? (object)planId : DBNull.Value, "@n", WaAccount.ServiceName + " · " + waCount + " رقم إضافي", "@price", price, "@disc", Math.Max(0, price - paid),
                     "@paid", paid, "@method", (object)method ?? DBNull.Value, "@notes", (object)notes ?? DBNull.Value, "@end", s.WaUntil.Value, "@k", waCount)) subId = (int)cmd.ExecuteScalar();
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET WaCount = WaCount + @k WHERE Id=@s; UPDATE dbo.PlanRequests SET Status='approved', AdminNote=@n, SubscriptionId=@sub, DecidedAt=SYSUTCDATETIME() WHERE Id=@id",
                     "@k", waCount, "@s", s.Id, "@n", (object)adminNote ?? DBNull.Value, "@sub", subId, "@id", id.Value)) cmd.ExecuteNonQuery();
-                Decided(c, res, id.Value, new Dictionary<string, object> { { "ok", true }, { "kind", "wa" }, { "endsAt", s.WaUntil.Value.ToString("o") } });
-                return;
+                return Decided(c, id.Value, new Dictionary<string, object> { { "ok", true }, { "kind", "wa" }, { "endsAt", s.WaUntil.Value.ToString("o") } });
             }
             if (kind == "wa")
             {
@@ -2039,20 +2048,18 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                 using (var cmd = Db.Cmd(c, @"UPDATE dbo.Subscriptions SET WaCount=@k WHERE Id=@sub; UPDATE dbo.Stores SET WaCount=@k WHERE Id=@s;
                     UPDATE dbo.PlanRequests SET Status='approved', AdminNote=@n, SubscriptionId=@sub, DecidedAt=SYSUTCDATETIME() WHERE Id=@id",
                     "@k", waCount, "@s", s.Id, "@n", (object)adminNote ?? DBNull.Value, "@sub", subId, "@id", id.Value)) cmd.ExecuteNonQuery();
-                Decided(c, res, id.Value, new Dictionary<string, object> { { "ok", true }, { "kind", "wa" }, { "endsAt", waEnd.ToString("o") } });
-                return;
+                return Decided(c, id.Value, new Dictionary<string, object> { { "ok", true }, { "kind", "wa" }, { "endsAt", waEnd.ToString("o") } });
             }
             if (kind == "shop")
             {
                 var shopEnd = ShopRent.Add(c, s, Math.Max(1, months), price, paid, method, notes, out subId);
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.PlanRequests SET Status='approved', AdminNote=@n, SubscriptionId=@sub, DecidedAt=SYSUTCDATETIME() WHERE Id=@id", "@n", (object)adminNote ?? DBNull.Value, "@sub", subId, "@id", id.Value)) cmd.ExecuteNonQuery();
-                Decided(c, res, id.Value, new Dictionary<string, object> { { "ok", true }, { "kind", "shop" }, { "endsAt", shopEnd.ToString("o") } });
-                return;
+                return Decided(c, id.Value, new Dictionary<string, object> { { "ok", true }, { "kind", "shop" }, { "endsAt", shopEnd.ToString("o") } });
             }
             if (kind == "topup")
             {
                 // extra quota counts for the month it is approved in; recorded with the payments (Months = 0) for the revenue page
-                if (Billing.Expired(s)) { Web.Error(res, 400, "expired", "باقة المتجر ده خلصت. الرصيد الإضافي مش هيفيده، ارفض الطلب وخليه يجدد الباقة الأول."); return; }
+                if (Billing.Expired(s)) return No(400, "expired", "باقة المتجر ده خلصت. الرصيد الإضافي مش هيفيده، ارفض الطلب وخليه يجدد الباقة الأول.");
                 var now = DateTime.UtcNow;
                 var monthEnd = s.PoolFrom.HasValue && s.PlanEndsAt.HasValue ? s.PlanEndsAt.Value : new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(1).AddSeconds(-1);
                 using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.Subscriptions(StoreId, PlanId, PlanName, Months, PriceEgp, DiscountEgp, PaidEgp, PaymentMethod, Notes, StartsAt, EndsAt, Kind)
@@ -2061,8 +2068,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                     "@method", (object)method ?? DBNull.Value, "@notes", notes, "@start", now, "@end", monthEnd)) subId = (int)cmd.ExecuteScalar();
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.PlanRequests SET Status='approved', AdminNote=@n, SubscriptionId=@sub, Month=@m, DecidedAt=SYSUTCDATETIME() WHERE Id=@id",
                     "@n", (object)adminNote ?? DBNull.Value, "@sub", subId, "@m", Db.Month, "@id", id.Value)) cmd.ExecuteNonQuery();
-                Decided(c, res, id.Value, new Dictionary<string, object> { { "ok", true }, { "kind", "topup" }, { "units", units }, { "endsAt", monthEnd.ToString("o") } });
-                return;
+                return Decided(c, id.Value, new Dictionary<string, object> { { "ok", true }, { "kind", "topup" }, { "units", units }, { "endsAt", monthEnd.ToString("o") } });
             }
             // the WhatsApp service bought with the plan: the plan's payment row gets the plan's share, the service its own row (below)
             decimal waPaid = 0;
@@ -2082,7 +2088,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             }
             using (var cmd = Db.Cmd(c, "UPDATE dbo.PlanRequests SET Status='approved', AdminNote=@n, SubscriptionId=@sub, DecidedAt=SYSUTCDATETIME() WHERE Id=@id",
                 "@n", (object)adminNote ?? DBNull.Value, "@sub", subId, "@id", id.Value)) cmd.ExecuteNonQuery();
-            Decided(c, res, id.Value, new Dictionary<string, object> { { "ok", true }, { "kind", kind }, { "startsAt", start.ToString("o") }, { "endsAt", end.ToString("o") } });
+            return Decided(c, id.Value, new Dictionary<string, object> { { "ok", true }, { "kind", kind }, { "startsAt", start.ToString("o") }, { "endsAt", end.ToString("o") } });
         }
 
         static void SubscriptionCancel(SqlConnection c, Dictionary<string, object> b, HttpResponse res)
@@ -2423,7 +2429,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                     if (post && req.QueryString["action"] == "visit") { AdVisits.Tap(ctx, c, res); return; }   // services.html: its WhatsApp button, with the visit's code
                     if (post || req.QueryString["mine"] == "1") { Mine(ctx, c, post); return; }
                     var wa = Billing.WhatsApp(c);
-                    Web.Json(res, 200, new Dictionary<string, object>
+                    var all = new Dictionary<string, object>
                     {
                         { "plans", Billing.Plans(c, false).Select(p => Billing.PlanJson(c, p, false)).ToList() },
                         { "whatsapp", wa }, { "wa", Billing.WaNumber(wa) },
@@ -2445,7 +2451,9 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                         { "inbox", Inbox.All(c) },   // «💬 محادثاتي» is open to every store (about.html lists it then)
                         // «🎁 هدية الأبلكيشن» (AppGift.cs): a new account made from the phone app gets a code worth this much (0 = off); the plans show it
                         { "appGift", AppGift.On(c) ? AppGift.Amount(c) : 0 },
-                    });
+                    };
+                    if (req.QueryString["m"] == "1") Money.Public(ctx, c, all);   // a public page: dollars for a visitor outside Egypt (Money.cs)
+                    Web.Json(res, 200, all);
                 }
             }
             catch (BadRequestException ex) { Web.Error(res, 400, "bad_request", ex.Message); }
@@ -2463,7 +2471,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             if (!post)
             {
                 var requests = new List<Dictionary<string, object>>();
-                using (var cmd = Db.Cmd(c, "SELECT TOP 100 * FROM dbo.PlanRequests WHERE StoreId=@s ORDER BY CreatedAt DESC", "@s", s.Id))
+                using (var cmd = Db.Cmd(c, "SELECT TOP 100 * FROM dbo.PlanRequests WHERE StoreId=@s AND Status NOT IN " + XPay.Hidden + " ORDER BY CreatedAt DESC", "@s", s.Id))
                 using (var r = cmd.ExecuteReader()) while (r.Read()) requests.Add(Billing.RequestJson(r));
                 var subs = new List<Dictionary<string, object>>();
                 using (var cmd = Db.Cmd(c, "SELECT TOP 100 * FROM dbo.Subscriptions WHERE StoreId=@s ORDER BY StartsAt DESC, Id DESC", "@s", s.Id))
@@ -2496,6 +2504,12 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             string action = (req.QueryString["action"] ?? "").ToLowerInvariant();
             var b = Web.Body(req, 4000);
 
+            if (action == "card-check")   // the owner is back from XPay's page (XPay.cs)
+            {
+                if (!Web.Allow("cardcheck:" + s.Id, 30, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "استنى شوية وحدّث الصفحة."); return; }
+                Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "state", XPay.Check(c, s.Id, (Web.Str(b, "session", 100) ?? "").Trim()) } });
+                return;
+            }
             if (action == "cancel")
             {
                 var id = Web.Int(b, "id");
@@ -2511,6 +2525,8 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             // dry: only what it comes to (Sellybot's own chat says it before the owner transfers, sitebot-flows.js); nothing is saved
             object dryAsk; bool dry = b.TryGetValue("dry", out dryAsk) && dryAsk is bool && (bool)dryAsk;
             if (!Web.Allow((dry ? "planquote:" : "planreq:") + s.Id, dry ? 40 : 6, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "بعت طلبات كتير، استنى شوية."); return; }
+            // a payment page left open is closed first (its invite months go back before this one is priced); paid meanwhile, it counts and this request isn't sent
+            if (!dry && XPay.PutAway(c, s)) { Web.Error(res, 409, "just_paid", "دفعتك اللي فاتت وصلت وباقتك اتفعّلت. حدّث الصفحة."); return; }
             bool topup = (Web.Str(b, "kind", 10) ?? "") == "topup";
             PlanInfo p; int months; Billing.Quote q; long units = 0; string kind = topup ? "topup" : "plan";
             bool waOnly = (Web.Str(b, "kind", 10) ?? "") == "wa";
@@ -2671,16 +2687,20 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             // nothing to pay (a plan at the same price): no transfer to check
             bool free = q.Total <= 0;
             string method = (Web.Str(b, "method", 40) ?? "").Trim();
-            if (!free && !Methods.Contains(method)) { Web.Error(res, 400, "bad_method", "اختار طريقة الدفع."); return; }
+            // by card on XPay's page (XPay.cs): nothing to type, the payment proves itself. The only way for an account outside Egypt
+            bool card = !free && (Web.Str(b, "pay", 10) ?? "") == "card" && XPay.On, abroad = Money.Foreign(c, s);
+            if (!free && !card && abroad) { Web.Error(res, 400, "card_only", XPay.On ? "الدفع من برّه مصر بالكارت بس." : "الدفع بالكارت لسه بيتجهّز. كلّمنا على الواتساب ونفعّلهالك."); return; }
+            if (!free && !card && !Methods.Contains(method)) { Web.Error(res, 400, "bad_method", "اختار طريقة الدفع."); return; }
             string refNo = (Web.Str(b, "ref", 100) ?? "").Trim();
-            if (!free && refNo.Length < 3) { Web.Error(res, 400, "need_ref", "اكتب رقم العملية أو الرقم اللي حوّلت منه، عشان نقدر نتأكد من الدفع."); return; }
+            if (!free && !card && refNo.Length < 3) { Web.Error(res, 400, "need_ref", "اكتب رقم العملية أو الرقم اللي حوّلت منه، عشان نقدر نتأكد من الدفع."); return; }
             if (free) { method = Methods.Contains(method) ? method : "—"; refNo = refNo.Length > 0 ? refNo : "—"; }
             // the reference number InstaPay shows after the transfer: required, and one payment backs one request only
             string payRef = Billing.NormRef(Web.Str(b, "refNo", 80));
-            if (!free && !Billing.RefLooksRight(payRef)) { Web.Error(res, 400, "need_refno", "اكتب الرقم المرجعي اللي ظهرلك في InstaPay بعد التحويل (من 6 لـ 30 حرف أو رقم)."); return; }
-            var phoneWhy = free ? null : Billing.RefPhoneWhy(c, payRef, s.OwnerPhone);
+            if (card) { method = XPay.Method; refNo = "—"; payRef = null; }
+            if (!free && !card && !Billing.RefLooksRight(payRef)) { Web.Error(res, 400, "need_refno", "اكتب الرقم المرجعي اللي ظهرلك في InstaPay بعد التحويل (من 6 لـ 30 حرف أو رقم)."); return; }
+            var phoneWhy = free || card ? null : Billing.RefPhoneWhy(c, payRef, s.OwnerPhone);
             if (phoneWhy != null) { Web.Error(res, 400, "ref_is_phone", phoneWhy); return; }
-            if (!free && Billing.RefUsed(c, payRef)) { Web.Error(res, 409, "ref_used", Billing.RefUsedMessage); return; }
+            if (!free && !card && Billing.RefUsed(c, payRef)) { Web.Error(res, 409, "ref_used", Billing.RefUsedMessage); return; }
             string note = (Web.Str(b, "note", 500) ?? "").Trim();
             using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.PlanRequests WHERE StoreId=@s AND Status='pending'", "@s", s.Id))
                 if ((int)cmd.ExecuteScalar() > 0) { Web.Error(res, 409, "has_pending", "عندك طلب لسه بيتراجع. استنى الرد عليه، أو الغيه وابعت طلب جديد."); return; }
@@ -2692,8 +2712,9 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
             int newId;
             try
             {
-                using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.PlanRequests(StoreId, PlanId, PlanName, Months, PriceEgp, DiscountEgp, AmountEgp, PaymentMethod, PaymentRef, Note, Kind, Units, WaAddon, WaEgp, WaPhone, RefNo, What, Msgs, Calc, OldPrice, OldLeft, RefMonths, RefEgp, WaCount, CouponId, CouponCode, CouponEgp, CouponApp, CouponAppAt)
-                                             OUTPUT INSERTED.Id VALUES (@s, @p, @n, @m, @price, @disc, @amt, @method, @ref, @note, @kind, @units, @wa, @waEgp, @waPhone, @refNo, @what, @msgs, @calc, @oldP, @oldL, @refM, @refE, @waN, @cpId, @cpCode, @cpEgp, @cpApp, @cpAppAt)",
+                using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.PlanRequests(StoreId, PlanId, PlanName, Months, PriceEgp, DiscountEgp, AmountEgp, PaymentMethod, PaymentRef, Note, Kind, Units, WaAddon, WaEgp, WaPhone, RefNo, What, Msgs, Calc, OldPrice, OldLeft, RefMonths, RefEgp, WaCount, CouponId, CouponCode, CouponEgp, CouponApp, CouponAppAt, Status)
+                                             OUTPUT INSERTED.Id VALUES (@s, @p, @n, @m, @price, @disc, @amt, @method, @ref, @note, @kind, @units, @wa, @waEgp, @waPhone, @refNo, @what, @msgs, @calc, @oldP, @oldL, @refM, @refE, @waN, @cpId, @cpCode, @cpEgp, @cpApp, @cpAppAt, @status)",
+                    "@status", card ? "paying" : "pending",
                     "@cpId", cp != null ? (object)cp.Id : DBNull.Value, "@cpCode", cp != null ? (object)cp.Code : DBNull.Value, "@cpEgp", cp != null ? (object)cpEgp : DBNull.Value,
                     // «🎁 هدية الأبلكيشن» (AppGift.cs): the card says it's the app's gift, from which phone and since when
                     "@cpApp", cp != null && cp.Source == AppGift.Source ? (object)(cp.SourceInfo ?? "app") : DBNull.Value, "@cpAppAt", cp != null && cp.Source == AppGift.Source ? (object)cp.CreatedAt : DBNull.Value,
@@ -2704,11 +2725,20 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                     "@wa", wantWa, "@waEgp", wantWa ? (object)waEgp : DBNull.Value, "@waPhone", (object)waPhone ?? DBNull.Value,   // WaPhone without WaAddon = a plan that includes WhatsApp
                     "@what", what, "@msgs", topupMsgs > 0 ? (object)topupMsgs : DBNull.Value, "@calc", (object)topupCalc ?? DBNull.Value,
                     "@method", method, "@ref", refNo, "@note", note.Length == 0 ? (object)DBNull.Value : note,
-                    "@kind", kind, "@units", topup ? (object)units : DBNull.Value, "@refNo", free ? DBNull.Value : (object)payRef)) newId = (int)cmd.ExecuteScalar();
+                    "@kind", kind, "@units", topup ? (object)units : DBNull.Value, "@refNo", free || card ? DBNull.Value : (object)payRef)) newId = (int)cmd.ExecuteScalar();
             }
             // two requests with the same reference at the same moment: the unique index lets only one in
             catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627) { Web.Error(res, 409, "ref_used", Billing.RefUsedMessage); return; }
             if (refK > 0) Referral.Hold(c, s.Id, newId, refK);
+            if (card)
+            {
+                string why, title = kind == "topup" ? topupMsgs + " رسالة زيادة" : kind == "wa" ? "أرقام الواتساب" : kind == "shop" ? "إيجار المتجر، شهر"
+                    : kind == "upgrade" ? "ترقية لباقة " + p.Name : "باقة " + p.Name + (months > 1 ? "، " + months + " شهور" : p.DurationDays == 60 ? "، شهرين" : "، شهر");
+                var url = XPay.Start(c, req, s, newId, title + " من Sellybot", q.Total, out why);
+                if (url == null) { Web.Error(res, 502, "pay_failed", why); return; }
+                Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "id", newId }, { "pay", url } });
+                return;
+            }
             PlanTell.Received(c, newId);   // «📩 وصلنا طلبك» on WhatsApp and the phone, before the admin decides
             Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "id", newId }, { "amount", q.Total }, { "refMonths", refK }, { "refAmount", refEgp } });
         }

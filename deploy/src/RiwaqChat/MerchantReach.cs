@@ -188,8 +188,8 @@ SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.OwnerPhone, s.Status, s.PlanId, s.P
   (SELECT TOP 1 h.Status FROM dbo.Shops h WHERE h.StoreId=s.Id) AS Shop,
   (SELECT COUNT(*) FROM dbo.ShopOrders o WHERE o.StoreId=s.Id AND o.Test=0) + (SELECT COUNT(*) FROM dbo.ChatOrders o WHERE o.StoreId=s.Id AND o.Status='placed') AS Orders,
   ISNULL((SELECT u.Messages FROM dbo.UsageMonthly u WHERE u.StoreId=s.Id AND u.Month=@m), 0) AS Msgs,
-  (SELECT COUNT(*) FROM dbo.PlanRequests q WHERE q.StoreId=s.Id) AS Reqs,
-  (SELECT TOP 1 q.Status FROM dbo.PlanRequests q WHERE q.StoreId=s.Id ORDER BY q.Id DESC) AS LastReq,
+  (SELECT COUNT(*) FROM dbo.PlanRequests q WHERE q.StoreId=s.Id AND q.Status NOT IN ('paying','dropped')) AS Reqs,
+  (SELECT TOP 1 q.Status FROM dbo.PlanRequests q WHERE q.StoreId=s.Id AND q.Status NOT IN ('paying','dropped') ORDER BY q.Id DESC) AS LastReq,
   CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.WaOptOuts o WHERE o.StoreId=@site AND o.Phone=s.OwnerPhone) THEN 1 ELSE 0 END AS BIT) AS OptOut
 FROM dbo.Stores s LEFT JOIN dbo.StoreSeen v ON v.StoreId = s.Id
 WHERE s.IsAdmin = 0 AND s.ParentId IS NULL AND s.Id <> @site
