@@ -312,6 +312,12 @@ namespace RiwaqChat
             if (desc.Length > 0) sb.Append("\nالوصف: ").Append(desc);
             string handle = Str(p, "handle");
             if (!string.IsNullOrWhiteSpace(handle)) sb.Append("\nاللينك: ").Append(baseUrl).Append("/products/").Append(handle);
+            if (!string.IsNullOrWhiteSpace(handle))   // the chat's product card for this link (ChatCards.cs): its first picture and lowest price, from this same sync
+            {
+                JsonElement ims, im0 = default(JsonElement), vs2; string pic = p.TryGetProperty("images", out ims) && ims.ValueKind == JsonValueKind.Array && ims.GetArrayLength() > 0 && (im0 = ims[0]).ValueKind == JsonValueKind.Object ? Str(im0, "src") : null;
+                decimal lo = 0, hi = 0; if (p.TryGetProperty("variants", out vs2) && vs2.ValueKind == JsonValueKind.Array) foreach (var v in vs2.EnumerateArray()) { var n = Num(Str(v, "price")); if (n > 0 && (lo == 0 || n < lo)) lo = n; if (n > hi) hi = n; }
+                ChatCards.Remember(baseUrl + "/products/" + handle, title.Trim(), pic, lo > 0 ? (hi > lo ? "من " : "") + Price(lo.ToString(CultureInfo.InvariantCulture), currency) : null);
+            }
         }
 
         static string Price(string raw, string currency)

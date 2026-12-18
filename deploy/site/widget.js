@@ -860,6 +860,21 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
 .fbar .ft{flex:1;font-weight:600}
 .fbar .fx{border:0;background:none;color:var(--muted);font-size:12.5px;padding:2px 4px}
 .fbar[hidden]{display:none}
+/* product cards under a reply (ChatCards.cs): picture, name, price, «أضف للسلة» / «شوف المنتج» */
+.pcs{display:flex;justify-content:flex-end;padding-inline-end:42px;margin-top:-4px;animation:inBot .5s cubic-bezier(.34,1.56,.64,1) both}
+.pcs-in{display:flex;gap:8px;overflow-x:auto;max-width:100%;padding:2px 2px 6px;scrollbar-width:thin;scroll-snap-type:x mandatory}
+.pc{flex:none;width:148px;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;scroll-snap-align:start;color:var(--ink);text-decoration:none}
+.pc .im{display:block;width:100%;aspect-ratio:1;background:var(--bot);position:relative}
+.pc .im img{width:100%;height:100%;object-fit:cover;display:block}
+.pc .so{position:absolute;top:6px;inset-inline-start:6px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:1px 8px;border-radius:999px}
+.pc .tx{padding:7px 9px 9px;display:flex;flex-direction:column;gap:3px;flex:1}
+.pc .nm{font-size:13px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
+.pc .pr{font-size:13px;font-weight:700;color:var(--c3)}
+.w.dark .pc .pr{color:var(--c2)}
+.pc .pr s{font-weight:400;color:var(--muted);font-size:11.5px;margin-inline-start:5px}
+.pc .bt{margin-top:auto;border:0;border-radius:10px;padding:7px 6px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;text-align:center;text-decoration:none;background:linear-gradient(135deg,var(--c),var(--c2));color:var(--on)}
+.pc .bt.lk{background:var(--bot);color:var(--ink);border:1px solid var(--line)}
+.pc .bt:disabled{opacity:.8;cursor:default}
 .m.a .qr{display:block;width:150px;max-width:100%;margin:6px 0;border-radius:12px;background:#fff;padding:6px}
 .m.a .copy{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:2px 8px;font-size:12px;margin-inline-start:6px}
 .q{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:999px;padding:10px 16px;font:inherit;background:var(--bg);color:var(--ink);outline:none;transition:border-color .2s,box-shadow .2s}
@@ -1284,12 +1299,52 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
   // ---------------------------------------------------------------- chat
   // a store on SellyStore says what the customer is looking at (the open product and the cart, as ids: the server reads them itself)
   function shopCtx() { try { return window.SellyShop && window.SellyShop.ctx ? window.SellyShop.ctx() : undefined; } catch (e) { return undefined; } }
+  // the product cards: a row under the reply. On the store's own page (SellyStore) «أضف للسلة» puts it in the real bag (a product with
+  // choices opens its chooser there, and the chat steps aside on a phone); anywhere else the card opens the product's page.
+  function bare(u) { return String(u || "").split("#")[0].split("?")[0].replace(/\/+$/, ""); }
+  function showCards(bot, list) {
+    var shop = window.SellyShop && typeof window.SellyShop.add === "function" ? window.SellyShop : null, urls = {};
+    var box = document.createElement("div"); box.className = "pcs"; var inn = document.createElement("div"); inn.className = "pcs-in"; box.appendChild(inn);
+    list.slice(0, 6).forEach(function (c) {
+      if (!c || !c.name || !/^https:\/\//.test(c.url || "")) return;
+      urls[bare(c.url)] = 1;
+      var card = document.createElement("div"); card.className = "pc";
+      var im = document.createElement("a"); im.className = "im"; im.href = c.url; im.target = "_blank"; im.rel = "noopener"; im.setAttribute("aria-label", c.name);
+      if (/^https:\/\//.test(c.img || "")) { var img = document.createElement("img"); img.src = c.img; img.alt = ""; img.loading = "lazy"; img.onerror = function () { img.remove(); }; im.appendChild(img); }
+      if (c.out) { var so = document.createElement("span"); so.className = "so"; so.textContent = "خلصان"; im.appendChild(so); }
+      var tx = document.createElement("div"); tx.className = "tx";
+      var nm = document.createElement("div"); nm.className = "nm"; nm.textContent = c.name; nm.title = c.name; tx.appendChild(nm);
+      if (c.price) { var pr = document.createElement("div"); pr.className = "pr"; pr.textContent = c.price; if (c.old) { var s = document.createElement("s"); s.textContent = c.old; pr.appendChild(s); } tx.appendChild(pr); }
+      var bt;
+      if (shop && c.add && c.id) {
+        bt = document.createElement("button"); bt.type = "button"; bt.className = "bt"; bt.textContent = "أضف للسلة";
+        bt.onclick = function () {
+          var k = 0; try { k = shop.add(c.id); } catch (e) { k = 0; }
+          if (k === 1) { bt.textContent = "✓ اتضاف للسلة"; bt.disabled = true; setTimeout(function () { bt.textContent = "أضف للسلة"; bt.disabled = false; }, 2500); }
+          else if (k === 2) { if (MODE !== "page" && window.innerWidth < 640) closeChat(); }
+          else location.href = c.url;
+        };
+      } else { bt = document.createElement("a"); bt.className = "bt lk"; bt.href = c.url; bt.target = "_blank"; bt.rel = "noopener"; bt.textContent = "شوف المنتج"; }
+      tx.appendChild(bt); card.appendChild(im); card.appendChild(tx); inn.appendChild(card);
+    });
+    if (!inn.children.length) return;
+    // the bare link the card stands for goes from the words («اللينك: https://…» -> nothing); a named link stays
+    Array.prototype.slice.call(bot.bubble.querySelectorAll("a[href]")).forEach(function (a) {
+      if (!urls[bare(a.getAttribute("href"))] || !/^https?:\/\//.test(a.textContent.trim())) return;
+      var par = a.parentNode; a.remove();
+      if (par && par !== bot.bubble && /^[\s:：\-–—🔗👉]*(اللينك|لينك|الرابط|لينك المنتج|رابط المنتج)?[\s:：\-–—🔗👉]*$/.test(par.textContent)) par.remove();
+      else if (par) par.innerHTML = par.innerHTML.replace(/(\s*[-–—،,]?\s*(اللينك|الرابط|لينك المنتج|رابط المنتج)\s*[:：]\s*)$/, "");
+    });
+    if (bot.row.nextSibling) bot.row.parentNode.insertBefore(box, bot.row.nextSibling); else bot.row.parentNode.appendChild(box);
+    scrollDown();
+  }
+
   async function ask(q) {
     if (busy || !q) return;
     if (q.length > 600) { addErr("السؤال طويل شوية 😅 اختصره في أقل من 600 حرف."); return; }
     busy = true; $(".send").disabled = true; $(".chips").classList.add("gone");
     addMe(q); history.push({ role: "user", content: q });
-    var bot = addBot(), tw = typer(bot.bubble, function () { talk(bot, true); }), act = null;
+    var bot = addBot(), tw = typer(bot.bubble, function () { talk(bot, true); }), act = null, cards = null;
     try {
       var r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: history.slice(-12), sid: SID, shop: shopCtx() }) });
       if (!r.ok) { var e = new Error("http"); e.status = r.status; throw e; }
@@ -1304,6 +1359,7 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
             if (line === "") { evt = ""; continue; }
             if (line.charAt(0) === ":") continue;
             if (line.indexOf("event:") === 0) { evt = line.slice(6).trim(); continue; }
+            if (evt === "cards" && line.indexOf("data:") === 0) { try { cards = JSON.parse(line.slice(5).trim()); } catch (x) {} continue; }   // product cards for the links in the reply
             if (evt === "action" && line.indexOf("data:") === 0) { try { act = JSON.parse(line.slice(5).trim()); } catch (x) {} continue; }   // Sellybot's own chat: a form to open
             if (line.indexOf("data:") !== 0 || (evt && evt !== "message")) continue;
             var data = line.slice(5).trim(); if (data === "[DONE]") continue;
@@ -1315,6 +1371,7 @@ form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line
       }
       if (!tw.text()) throw new Error("empty");
       tw.end(); await tw.finished; finishBot(bot);
+      if (cards && cards.length) showCards(bot, cards);
       history.push({ role: "assistant", content: tw.text() });
       setStatus("ok", "متصل وجاهز يساعدك");
       if (act && act.form) setTimeout(function () { startFlow(act); }, 250);

@@ -174,9 +174,10 @@ namespace RiwaqChat
                 // ordering from the chat (Shopify): its instructions + this chat's order so far, after the cached prompt
                 var octx = store == null || shop != null ? null : ChatOrders.ForChannel(conn, store, chatSid, Web.Ip(req));
                 if (octx != null) sysBlocks.Add(new TextBlockParam { Text = ChatOrders.PromptPart(store) + "\n\n" + ChatOrders.StateNote(octx) });
+                ShopData sd = null;   // also for the product cards under the reply (ChatCards.cs)
                 if (shop != null)
                 {
-                    var sd = ShopCache.Get(conn, shop);
+                    sd = ShopCache.Get(conn, shop);
                     sysBlocks.Add(new TextBlockParam { Text = ShopBot.Prompt(conn, store, shop, sd, null) + ShopBot.PageNote(sd, shopPage) });
                 }
                 else if (store != null && octx == null) sysBlocks.Add(new TextBlockParam { Text = ChatOrders.NoOrderNote(store) });   // where the order is really made
@@ -214,7 +215,7 @@ namespace RiwaqChat
                 res.AddHeader("X-Accel-Buffering", "no");
 
                 long inTok = 0, outTok = 0, cacheRead = 0, cacheWrite = 0;
-                bool wrote = false;
+                bool wrote = false; var said = new StringBuilder();
 
                 // ---- big store (search) and/or order tracking (Shopify): let Claude use its tools, then send the answer ----
                 if (Claude.UseSearch(idx) || orderTool || octx != null || extra != null)
@@ -226,6 +227,7 @@ namespace RiwaqChat
                         string answer = BotWord.ForStore(store, string.IsNullOrWhiteSpace(u.Text) ? EmptyReply.Ask : u.Text);   // سيلّي on the site: «المساعد (البوت)» (BotWord.cs)
                         if (string.IsNullOrWhiteSpace(u.Text)) EmptyReply.Note(store, "web", u.Why);
                         for (int i = 0; i < answer.Length; i += 60) Send(res, answer.Substring(i, Math.Min(60, answer.Length - i)));
+                        await Cards(res, store, sd, idx, answer);
                         if (siteBot != null && siteBot.Action != null) SendEvent(res, "action", siteBot.Action);   // the widget opens that form
                     }
                     catch (Exception ex) { Log.Error(ex); Send(res, Oops); Trace(store, chatSid, lastUser, ex); }
@@ -242,7 +244,7 @@ namespace RiwaqChat
                         if (!res.IsClientConnected) break;
                         if (ev.TryPickContentBlockDelta(out var delta) && delta.Delta.TryPickText(out var text))
                         {
-                            if (!string.IsNullOrEmpty(text.Text)) { Send(res, text.Text); wrote = true; }
+                            if (!string.IsNullOrEmpty(text.Text)) { Send(res, text.Text); said.Append(text.Text); wrote = true; }
                         }
                         else if (ev.TryPickStart(out var started))
                         {
@@ -256,8 +258,9 @@ namespace RiwaqChat
                     {
                         var u = await Once(parameters, messages, true); inTok += u.In; cacheRead += u.CacheRead; cacheWrite += u.CacheWrite; outTok += u.Out;
                         if (u.Text.Length == 0) EmptyReply.Note(store, "web", u.Why);
-                        Send(res, u.Text.Length > 0 ? u.Text : EmptyReply.Ask); wrote = true;
+                        Send(res, u.Text.Length > 0 ? u.Text : EmptyReply.Ask); said.Append(u.Text); wrote = true;
                     }
+                    await Cards(res, store, sd, idx, said.ToString());
                 }
                 catch (Exception ex)
                 {
@@ -582,6 +585,18 @@ namespace RiwaqChat
         }
 
         // a named SSE event (the widget ignores names it doesn't know), e.g. "action" for Sellybot's own chat forms
+        // the product cards for the links in the reply (ChatCards.cs): the store's own «متجري», else its Shopify / EasyOrders / Woo pages
+        static async Task Cards(HttpResponse res, StoreInfo store, ShopData sd, StoreIndex idx, string answer)
+        {
+            if (store == null || store.Slug == SiteBot.Slug || string.IsNullOrEmpty(answer) || answer.IndexOf("http", StringComparison.Ordinal) < 0) return;
+            try
+            {
+                var cards = sd != null ? ChatCards.Shop(sd, answer) : await ChatCards.Platform(idx, answer);
+                if (cards.Count > 0 && res.IsClientConnected) SendEvent(res, "cards", Web.Js.Serialize(cards));
+            }
+            catch (Exception ex) { Log.Error(ex); }
+        }
+
         static void SendEvent(HttpResponse res, string name, string json)
         {
             try { res.Write("event: " + name + "\ndata: " + json + "\n\n"); res.Flush(); } catch { }
