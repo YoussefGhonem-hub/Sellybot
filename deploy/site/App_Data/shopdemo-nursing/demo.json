@@ -1,0 +1,939 @@
+{
+ "about": "«سَنَد»'s sample (demo-nursing.<domain>): ShopDemo.cs builds it from this file and img/, for the templates whose meta says \"demo\": \"nursing\". A made-up home-nursing service: service cards (x.svc, options = the services with their prices) with no photos (the template draws an icon for each), and three drawn nurses (C:/sellystore-work/sanad-demo/make.mjs). sched = how each card books (ShopBooking.cs): time, turn or ask. Names and prices are only for trying it out.",
+ "name": [
+  "طمأنينة للتمريض المنزلي",
+  "Tomaneena Home Nursing"
+ ],
+ "biz": "other",
+ "template": "sanad",
+ "mode": "light",
+ "opts": {
+  "sanad.hours": [
+   "كل يوم، 24 ساعة (الحجز أونلاين من 8 الصبح لـ 12 بالليل)",
+   "Every day, 24 hours (online booking 8 am to midnight)"
+  ],
+  "sanad.h24": true,
+  "sanad.areas": [
+   "مدينة نصر، مصر الجديدة، التجمع الخامس، المعادي، الزمالك، الدقي، المهندسين، 6 أكتوبر",
+   "Nasr City, Heliopolis, Fifth Settlement, Maadi, Zamalek, Dokki, Mohandessin, 6th of October"
+  ]
+ },
+ "settings": {
+  "contact": {
+   "address": "مركز الاستقبال: 18 شارع عباس العقاد، مدينة نصر، القاهرة",
+   "hours": "كل يوم، 24 ساعة (الحجز أونلاين من 8 الصبح لـ 12 بالليل)"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 0,
+   "freeOver": 0,
+   "days": ""
+  }
+ },
+ "about_text": [
+  "تمريض ورعاية في البيت في القاهرة والجيزة: حقن ومحاليل، غيار جروح، مرافقين لكبار السن، وعلاج طبيعي. (صفحة تجريبية: الأسماء والأسعار للتجربة بس)",
+  "Nursing and care at home in Cairo and Giza: injections and drips, wound care, carers for the elderly, and physiotherapy. (A sample page: names and prices are only for trying it out)"
+ ],
+ "ann": [
+  "تمريض في البيت 24 ساعة | تأكيد على الواتساب | الدفع بعد الزيارة",
+  "Nursing at home, 24 hours | Confirmed on WhatsApp | Pay after the visit"
+ ],
+ "slides": [],
+ "book": {
+  "ahead": 14,
+  "lead": 60,
+  "cancel": 3
+ },
+ "cats": [
+  {
+   "k": "inj",
+   "n": [
+    "حقن ومحاليل وتحاليل",
+    "Injections, drips and tests"
+   ],
+   "d": [
+    "حقن عضل ووريد، محاليل وكانيولا، وسحب عينات التحاليل من البيت.",
+    "Muscle and vein injections, drips and cannulas, and lab samples taken at home."
+   ],
+   "im": ""
+  },
+  {
+   "k": "wound",
+   "n": [
+    "جروح وغيارات",
+    "Wound care"
+   ],
+   "d": [
+    "غيار جروح العمليات والحروق وقرح الفراش، وفك الغرز.",
+    "Dressings for surgery wounds, burns and bedsores, and stitch removal."
+   ],
+   "im": ""
+  },
+  {
+   "k": "elder",
+   "n": [
+    "رعاية كبار السن",
+    "Elderly care"
+   ],
+   "d": [
+    "مرافق بالنهار أو بالليل، ومتابعة الضغط والسكر.",
+    "A carer by day or by night, and blood pressure and sugar checks."
+   ],
+   "im": ""
+  },
+  {
+   "k": "physio",
+   "n": [
+    "علاج طبيعي في البيت",
+    "Physiotherapy at home"
+   ],
+   "d": [
+    "جلسات بعد العمليات والجلطات وآلام الضهر والركبة.",
+    "Sessions after surgery and strokes, and for back and knee pain."
+   ],
+   "im": ""
+  },
+  {
+   "k": "team",
+   "n": [
+    "فريق التمريض",
+    "Our nurses"
+   ],
+   "d": [
+    "احجز ممرض أو ممرضة بالاسم.",
+    "Book a nurse by name."
+   ],
+   "im": ""
+  }
+ ],
+ "products": [
+  {
+   "s": "injections",
+   "c": "inj",
+   "n": [
+    "الحقن في البيت",
+    "Injections at home"
+   ],
+   "d": [
+    "ممرض أو ممرضة يوصلولك البيت بأدوات معقّمة بتتفتح قدامك. جهّز الحقنة والروشتة قبل الميعاد.",
+    "A nurse comes to your home with sterile tools opened in front of you. Have the injection and the prescription ready."
+   ],
+   "o": [
+    {
+     "n": [
+      "الخدمة",
+      "Service"
+     ],
+     "v": [
+      [
+       "حقنة عضل",
+       "Muscle injection"
+      ],
+      [
+       "حقنة وريد",
+       "Vein injection"
+      ],
+      [
+       "حقنة تحت الجلد",
+       "Under-the-skin injection"
+      ],
+      [
+       "تركيب كانيولا",
+       "Cannula"
+      ]
+     ]
+    }
+   ],
+   "pr": 60,
+   "vp": [
+    60,
+    90,
+    60,
+    120
+   ],
+   "im": [],
+   "x": {
+    "svc": true,
+    "title": [
+     "عضل، وريد، وتحت الجلد",
+     "Muscle, vein and under the skin"
+    ]
+   },
+   "sched": {
+    "mode": "time",
+    "slot": 30,
+    "cap": 2,
+    "days": {
+     "0": [
+      [
+       "08:00",
+       "23:30"
+      ]
+     ],
+     "1": [
+      [
+       "08:00",
+       "23:30"
+      ]
+     ],
+     "2": [
+      [
+       "08:00",
+       "23:30"
+      ]
+     ],
+     "3": [
+      [
+       "08:00",
+       "23:30"
+      ]
+     ],
+     "4": [
+      [
+       "08:00",
+       "23:30"
+      ]
+     ],
+     "5": [
+      [
+       "08:00",
+       "23:30"
+      ]
+     ],
+     "6": [
+      [
+       "08:00",
+       "23:30"
+      ]
+     ]
+    }
+   },
+   "age": 40,
+   "sd": 0,
+   "feat": true
+  },
+  {
+   "s": "drips",
+   "c": "inj",
+   "n": [
+    "المحاليل في البيت",
+    "Drips at home"
+   ],
+   "d": [
+    "محلول وريد بالكانيولا، والممرض بيتابع معاك طول الجلسة.",
+    "A vein drip through a cannula, with the nurse beside you the whole session."
+   ],
+   "o": [
+    {
+     "n": [
+      "الخدمة",
+      "Service"
+     ],
+     "v": [
+      [
+       "محلول (لحد ساعة)",
+       "Drip (up to an hour)"
+      ],
+      [
+       "محلول + كانيولا جديدة",
+       "Drip + a new cannula"
+      ],
+      [
+       "محلول مع متابعة ساعتين",
+       "Drip with two hours of care"
+      ]
+     ]
+    }
+   ],
+   "pr": 250,
+   "vp": [
+    250,
+    300,
+    400
+   ],
+   "im": [],
+   "x": {
+    "svc": true,
+    "title": [
+     "الممرض بيفضل معاك لحد ما المحلول يخلص",
+     "The nurse stays until the drip is done"
+    ]
+   },
+   "sched": {
+    "mode": "time",
+    "slot": 60,
+    "days": {
+     "0": [
+      [
+       "09:00",
+       "22:00"
+      ]
+     ],
+     "1": [
+      [
+       "09:00",
+       "22:00"
+      ]
+     ],
+     "2": [
+      [
+       "09:00",
+       "22:00"
+      ]
+     ],
+     "3": [
+      [
+       "09:00",
+       "22:00"
+      ]
+     ],
+     "4": [
+      [
+       "09:00",
+       "22:00"
+      ]
+     ],
+     "5": [
+      [
+       "09:00",
+       "22:00"
+      ]
+     ],
+     "6": [
+      [
+       "09:00",
+       "22:00"
+      ]
+     ]
+    }
+   },
+   "age": 40,
+   "sd": 0
+  },
+  {
+   "s": "lab",
+   "c": "inj",
+   "n": [
+    "سحب عينة تحاليل",
+    "Lab sample at home"
+   ],
+   "d": [
+    "سحب العينة الصبح بدري، والنتيجة بتوصلك على الواتساب من المعمل.",
+    "The sample is taken early in the morning, and the lab sends the result on WhatsApp."
+   ],
+   "pr": 120,
+   "im": [],
+   "x": {
+    "svc": true,
+    "title": [
+     "بنسحب العينة ونوصلها للمعمل",
+     "We take the sample and bring it to the lab"
+    ]
+   },
+   "sched": {
+    "mode": "turn",
+    "max": 15,
+    "days": {
+     "0": [
+      [
+       "07:00",
+       "11:00"
+      ]
+     ],
+     "1": [
+      [
+       "07:00",
+       "11:00"
+      ]
+     ],
+     "2": [
+      [
+       "07:00",
+       "11:00"
+      ]
+     ],
+     "3": [
+      [
+       "07:00",
+       "11:00"
+      ]
+     ],
+     "4": [
+      [
+       "07:00",
+       "11:00"
+      ]
+     ],
+     "6": [
+      [
+       "07:00",
+       "11:00"
+      ]
+     ]
+    }
+   },
+   "age": 40,
+   "sd": 0
+  },
+  {
+   "s": "wounds",
+   "c": "wound",
+   "n": [
+    "غيار الجروح",
+    "Wound dressing"
+   ],
+   "d": [
+    "غيار بأدوات معقّمة، ونقولك الجرح ماشي إزاي وإمتى الغيار الجاي.",
+    "Sterile dressings, and we tell you how the wound is healing and when the next one is."
+   ],
+   "o": [
+    {
+     "n": [
+      "الخدمة",
+      "Service"
+     ],
+     "v": [
+      [
+       "غيار جرح بسيط",
+       "Simple dressing"
+      ],
+      [
+       "غيار جرح عملية",
+       "Surgery wound dressing"
+      ],
+      [
+       "غيار قرحة فراش",
+       "Bedsore dressing"
+      ],
+      [
+       "فك غرز",
+       "Stitch removal"
+      ]
+     ]
+    }
+   ],
+   "pr": 150,
+   "vp": [
+    150,
+    200,
+    250,
+    180
+   ],
+   "im": [],
+   "x": {
+    "svc": true,
+    "title": [
+     "جروح العمليات والحروق وقرح الفراش",
+     "Surgery wounds, burns and bedsores"
+    ]
+   },
+   "sched": {
+    "mode": "turn",
+    "max": 12,
+    "days": {
+     "0": [
+      [
+       "10:00",
+       "20:00"
+      ]
+     ],
+     "1": [
+      [
+       "10:00",
+       "20:00"
+      ]
+     ],
+     "2": [
+      [
+       "10:00",
+       "20:00"
+      ]
+     ],
+     "3": [
+      [
+       "10:00",
+       "20:00"
+      ]
+     ],
+     "4": [
+      [
+       "10:00",
+       "20:00"
+      ]
+     ],
+     "5": [
+      [
+       "10:00",
+       "20:00"
+      ]
+     ],
+     "6": [
+      [
+       "10:00",
+       "20:00"
+      ]
+     ]
+    }
+   },
+   "age": 40,
+   "sd": 0
+  },
+  {
+   "s": "elder-care",
+   "c": "elder",
+   "n": [
+    "مرافق لكبار السن",
+    "A carer for the elderly"
+   ],
+   "d": [
+    "مرافق مدرّب على الرعاية: الأكل والدوا في مواعيده، الحركة، والنظافة الشخصية. ابعت طلب ونكلّمك نتفق على الأيام.",
+    "A trained carer: meals and medicine on time, moving about, and personal care. Send a request and we'll call to agree the days."
+   ],
+   "o": [
+    {
+     "n": [
+      "الخدمة",
+      "Service"
+     ],
+     "v": [
+      [
+       "مرافق 12 ساعة (نهار)",
+       "12 hours (day)"
+      ],
+      [
+       "مرافق 12 ساعة (ليل)",
+       "12 hours (night)"
+      ],
+      [
+       "مرافق 24 ساعة",
+       "24 hours"
+      ]
+     ]
+    }
+   ],
+   "pr": 450,
+   "vp": [
+    450,
+    500,
+    850
+   ],
+   "im": [],
+   "x": {
+    "svc": true,
+    "title": [
+     "بالنهار أو بالليل أو 24 ساعة",
+     "By day, by night or 24 hours"
+    ]
+   },
+   "sched": {
+    "mode": "ask"
+   },
+   "age": 40,
+   "sd": 0
+  },
+  {
+   "s": "checks",
+   "c": "elder",
+   "n": [
+    "قياس الضغط والسكر",
+    "Blood pressure and sugar"
+   ],
+   "d": [
+    "قياس وتسجيل في ورقة متابعة تفضل معاك، ولو فيه حاجة مش مطمّنة بنقولك.",
+    "Measured and written on a follow-up sheet you keep, and we tell you if anything looks off."
+   ],
+   "o": [
+    {
+     "n": [
+      "الخدمة",
+      "Service"
+     ],
+     "v": [
+      [
+       "قياس ضغط وسكر",
+       "Pressure and sugar"
+      ],
+      [
+       "رسم قلب في البيت",
+       "ECG at home"
+      ]
+     ]
+    }
+   ],
+   "pr": 100,
+   "vp": [
+    100,
+    300
+   ],
+   "im": [],
+   "x": {
+    "svc": true,
+    "title": [
+     "متابعة في البيت لكبار السن",
+     "Check-ups at home for older people"
+    ]
+   },
+   "sched": {
+    "mode": "time",
+    "slot": 30,
+    "days": {
+     "0": [
+      [
+       "09:00",
+       "21:00"
+      ]
+     ],
+     "1": [
+      [
+       "09:00",
+       "21:00"
+      ]
+     ],
+     "2": [
+      [
+       "09:00",
+       "21:00"
+      ]
+     ],
+     "3": [
+      [
+       "09:00",
+       "21:00"
+      ]
+     ],
+     "4": [
+      [
+       "09:00",
+       "21:00"
+      ]
+     ],
+     "5": [
+      [
+       "09:00",
+       "21:00"
+      ]
+     ],
+     "6": [
+      [
+       "09:00",
+       "21:00"
+      ]
+     ]
+    }
+   },
+   "age": 40,
+   "sd": 0
+  },
+  {
+   "s": "physio",
+   "c": "physio",
+   "n": [
+    "علاج طبيعي في البيت",
+    "Physiotherapy at home"
+   ],
+   "d": [
+    "جلسات بعد العمليات والجلطات، ولآلام الضهر والرقبة والركبة.",
+    "Sessions after surgery and strokes, and for back, neck and knee pain."
+   ],
+   "o": [
+    {
+     "n": [
+      "الخدمة",
+      "Service"
+     ],
+     "v": [
+      [
+       "جلسة علاج طبيعي",
+       "Physiotherapy session"
+      ],
+      [
+       "جلسة بعد جلطة",
+       "After a stroke"
+      ],
+      [
+       "تمارين بعد عملية",
+       "After an operation"
+      ]
+     ]
+    }
+   ],
+   "pr": 350,
+   "vp": [
+    350,
+    400,
+    380
+   ],
+   "im": [],
+   "x": {
+    "svc": true,
+    "title": [
+     "أخصائي علاج طبيعي بيوصلك",
+     "A physiotherapist comes to you"
+    ]
+   },
+   "sched": {
+    "mode": "time",
+    "slot": 60,
+    "days": {
+     "0": [
+      [
+       "10:00",
+       "20:00"
+      ]
+     ],
+     "1": [
+      [
+       "10:00",
+       "20:00"
+      ]
+     ],
+     "2": [
+      [
+       "10:00",
+       "20:00"
+      ]
+     ],
+     "3": [
+      [
+       "10:00",
+       "20:00"
+      ]
+     ],
+     "4": [
+      [
+       "10:00",
+       "20:00"
+      ]
+     ],
+     "6": [
+      [
+       "10:00",
+       "20:00"
+      ]
+     ]
+    }
+   },
+   "age": 40,
+   "sd": 0
+  },
+  {
+   "s": "mona",
+   "c": "team",
+   "n": [
+    "أ. منى عبد الرحمن",
+    "Mona Abdelrahman"
+   ],
+   "d": [
+    "محاليل وحقن ومتابعة بعد العمليات. بتتكلم مع الأهل بهدوء وبتشرح كل خطوة.",
+    "Drips, injections and care after surgery. Calm with families, and explains every step."
+   ],
+   "o": [
+    {
+     "n": [
+      "نوع الزيارة",
+      "Visit type"
+     ],
+     "v": [
+      [
+       "زيارة تمريض (ساعة)",
+       "Nursing visit (an hour)"
+      ],
+      [
+       "مبيت ليلة",
+       "Overnight"
+      ]
+     ]
+    }
+   ],
+   "pr": 200,
+   "vp": [
+    200,
+    600
+   ],
+   "im": [
+    "nmona"
+   ],
+   "x": {
+    "title": [
+     "ممرضة رعاية مركزة، خبرة 9 سنين",
+     "ICU nurse, 9 years"
+    ]
+   },
+   "sched": {
+    "mode": "time",
+    "slot": 60,
+    "days": {
+     "0": [
+      [
+       "09:00",
+       "21:00"
+      ]
+     ],
+     "1": [
+      [
+       "09:00",
+       "21:00"
+      ]
+     ],
+     "2": [
+      [
+       "09:00",
+       "21:00"
+      ]
+     ],
+     "3": [
+      [
+       "09:00",
+       "21:00"
+      ]
+     ],
+     "4": [
+      [
+       "09:00",
+       "21:00"
+      ]
+     ]
+    }
+   },
+   "age": 40,
+   "sd": 0
+  },
+  {
+   "s": "mahmoud",
+   "c": "team",
+   "n": [
+    "أ. محمود سعيد",
+    "Mahmoud Saeed"
+   ],
+   "d": [
+    "غيار جروح السكر والحروق، وتركيب وتغيير القسطرة.",
+    "Diabetic wounds and burns, and fitting and changing catheters."
+   ],
+   "o": [
+    {
+     "n": [
+      "نوع الزيارة",
+      "Visit type"
+     ],
+     "v": [
+      [
+       "زيارة تمريض",
+       "Nursing visit"
+      ],
+      [
+       "تغيير قسطرة",
+       "Catheter change"
+      ]
+     ]
+    }
+   ],
+   "pr": 200,
+   "vp": [
+    200,
+    250
+   ],
+   "im": [
+    "nmahmoud"
+   ],
+   "x": {
+    "title": [
+     "تمريض جروح وقسطرة، خبرة 7 سنين",
+     "Wounds and catheters, 7 years"
+    ]
+   },
+   "sched": {
+    "mode": "turn",
+    "max": 10,
+    "days": {
+     "0": [
+      [
+       "12:00",
+       "22:00"
+      ]
+     ],
+     "1": [
+      [
+       "12:00",
+       "22:00"
+      ]
+     ],
+     "2": [
+      [
+       "12:00",
+       "22:00"
+      ]
+     ],
+     "3": [
+      [
+       "12:00",
+       "22:00"
+      ]
+     ],
+     "4": [
+      [
+       "12:00",
+       "22:00"
+      ]
+     ],
+     "6": [
+      [
+       "12:00",
+       "22:00"
+      ]
+     ]
+    }
+   },
+   "age": 40,
+   "sd": 0
+  },
+  {
+   "s": "hoda",
+   "c": "team",
+   "n": [
+    "أ. هدى كمال",
+    "Hoda Kamal"
+   ],
+   "d": [
+    "مواعيدها بالاتفاق: ابعت طلب باليوم اللي يناسبك وهنكلّمك.",
+    "Her visits are arranged with you: send a request with the day you'd like."
+   ],
+   "o": [
+    {
+     "n": [
+      "نوع الزيارة",
+      "Visit type"
+     ],
+     "v": [
+      [
+       "زيارة متابعة",
+       "Follow-up visit"
+      ],
+      [
+       "مرافقة 12 ساعة",
+       "12 hours with the patient"
+      ]
+     ]
+    }
+   ],
+   "pr": 180,
+   "vp": [
+    180,
+    450
+   ],
+   "im": [
+    "nhoda"
+   ],
+   "x": {
+    "title": [
+     "رعاية كبار السن وبعد العمليات",
+     "Elderly care and after surgery"
+    ]
+   },
+   "sched": {
+    "mode": "ask"
+   },
+   "age": 40,
+   "sd": 0
+  }
+ ]
+}
