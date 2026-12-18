@@ -1576,6 +1576,10 @@
   /* 10 a page, each one a card side by side (the user, 2026-12-13), like «حاجات مكتوبة بطريقتين» */
   .gp-grid .gp-q{display:flex;flex-direction:column;min-width:0;padding:14px;border:1px solid var(--line);border-top:3px solid var(--brand);border-radius:14px;background:var(--card);overflow-wrap:anywhere}
   .gp-grid .gp-q textarea{margin-top:auto}
+  /* «المساعد بيتعلم منك»: his answer from a chat (or the assistant's wrong reply) ready for one «✓» */
+  .gp-learn{font-size:13px;line-height:1.7;margin:0 0 8px;padding:8px 10px;border-radius:10px;background:var(--soft);border:1px dashed var(--line);color:var(--ink)}
+  .gp-learn.fix{border-color:var(--warn,#d97706)}
+  .gp-grid .gp-q.ready{border-top-color:var(--ok,#16a34a)}
   /* «⚠️ حاجات مكتوبة بطريقتين» (DataConflicts.cs): the gaps card's look, in the warning colour; each one a card, side by side, 10 a page */
   .cf{border-inline-start-color:#e8a33d;scroll-margin-top:84px}.cf .gp-n{background:#c97a12}
   .cf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
@@ -3337,7 +3341,7 @@
     <!-- «❓ أسئلة المساعد ماعرفش يرد عليها» (Gaps.cs, api/gaps.ashx): always on «أسئلة مستنية ردّك», with «لسه مفيش ✓» when none wait -->
     <div class="card gp" id="gapsCard" hidden>
       <div class="gp-h"><b>❓ أسئلة المساعد ماعرفش يرد عليها</b><span class="gp-n" id="gapsCount"></span></div>
-      <p class="gp-sub">زباينك سألوها على الواتساب أو المسنجر أو الإنستجرام أو تيليجرام، والمساعد ماكانش عنده إجابتها. اكتب الإجابة مرة واحدة، والمساعد هيرد بيها على طول من دلوقتي.</p>
+      <p class="gp-sub">زباينك سألوها على الواتساب أو المسنجر أو الإنستجرام أو تيليجرام، والمساعد ماكانش عنده إجابتها. اكتب الإجابة مرة واحدة، والمساعد هيرد بيها على طول من دلوقتي. ولو إنت رديت بنفسك على سؤال أو صحّحت المساعد، هتلاقي ردّك مكتوب جاهز: راجعه ودوس «احفظها للمساعد». مفيش حاجة بتتحفظ من غير ما توافق.</p>
       <p class="gp-sub" id="gapsNone" hidden>لسه مفيش ✓ لو زبون سأل على الواتساب أو المسنجر أو الإنستجرام أو تيليجرام حاجة مش في معلوماتك، السؤال هيظهر هنا وتكتب إجابته مرة واحدة.</p>
       <div id="gapsList" class="cf-grid gp-grid"></div>
       <nav class="cr-pager sp-pager" id="gapsPager" aria-label="صفحات الأسئلة" hidden></nav>
@@ -6842,11 +6846,15 @@
     var pages = Math.ceil(list.length / GAP_PER); gapPage = Math.min(gapPage, pages);
     var shown = list.slice((gapPage - 1) * GAP_PER, gapPage * GAP_PER);
     $("gapsList").innerHTML = shown.map(function (g) {
-      var ch = (g.chan || "").split(",").map(function (x) { return GAP_CH[x]; }).filter(Boolean).join(" و");
-      return '<div class="gp-q" data-gap="' + g.id + '"><div class="q">' + esc(g.q) + '</div>' +
-        '<div class="m">سأله ' + (g.asks === 1 ? "زبون واحد" : fmt(g.asks) + " زباين") + (ch ? " على " + ch : "") + " · آخر مرة " + dateAr(g.last) + '</div>' + gapWho(g) +
-        '<textarea maxlength="1500" aria-label="إجابة: ' + esc(g.q) + '" placeholder="اكتب الإجابة زي ما تحب المساعد يقولها للزبون…">' + esc(gapDraft[g.id] || "") + '</textarea>' +
-        '<div class="row"><button type="button" class="btn sm" data-gp="answer">✓ ضيف الإجابة</button><button type="button" class="btn ghost sm" data-gp="skip">مش مهم</button></div></div>';
+      var ch = (g.chan || "").split(",").map(function (x) { return GAP_CH[x]; }).filter(Boolean).join(" و"), ready = !!g.suggest;
+      // «المساعد بيتعلم منك» (Gaps.cs Src/Suggest/Wrong): his own answer from a chat, or the assistant's wrong reply, ready for one «✓»
+      var learnt = g.src === "fix" ? '<div class="gp-learn fix">✏️ المساعد قال كده وطلع غلط: «' + esc(g.wrong || "") + '»' + (ready ? '<br>والصح اللي اتقال في المحادثة مكتوب تحت، راجعه واحفظه.' : '<br>اكتب الصح، والمساعد هيقوله بعد كده بدل الغلط.') + '</div>'
+        : g.src === "hand" && ready ? '<div class="gp-learn">🧠 إنت رديت على السؤال ده بنفسك في محادثة. ردّك مكتوب تحت، راجعه واحفظه، والمساعد هيرد بيه بعد كده.</div>' : '';
+      var draft = g.id in gapDraft ? gapDraft[g.id] : (g.suggest || "");
+      return '<div class="gp-q' + (ready ? ' ready' : '') + '" data-gap="' + g.id + '"><div class="q">' + esc(g.q) + '</div>' +
+        '<div class="m">سأله ' + (g.asks === 1 ? "زبون واحد" : fmt(g.asks) + " زباين") + (ch ? " على " + ch : "") + " · آخر مرة " + dateAr(g.last) + '</div>' + gapWho(g) + learnt +
+        '<textarea maxlength="1500" aria-label="إجابة: ' + esc(g.q) + '" placeholder="اكتب الإجابة زي ما تحب المساعد يقولها للزبون…">' + esc(draft) + '</textarea>' +
+        '<div class="row"><button type="button" class="btn sm" data-gp="answer">' + (ready ? "✓ احفظها للمساعد" : "✓ ضيف الإجابة") + '</button><button type="button" class="btn ghost sm" data-gp="skip">مش مهم</button></div></div>';
     }).join("");
     // the pages' numbers only when there is a second page (the badges above keep the whole count)
     pgDraw($("gapsPager"), { pages: pages, page: gapPage, total: pages > 1 ? list.length : 0, per: GAP_PER }, shown.length, gapPage, function () { return false; }, gapTurn, "سؤال");
@@ -6862,11 +6870,12 @@
     if (!answer && !(await sbConfirm("مش هيظهر هنا تاني، والمساعد هيفضل مايعرفش إجابته لو حد سأله.", { title: "تشيل السؤال ده؟", ok: "شيله", no: "سيبه", icon: "ask" }))) return;
     if (answer && ta.value.trim().length < 2) { ta.focus(); toast("اكتب الإجابة الأول"); return; }
     row.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+    var was = (gaps && gaps.open || []).filter(function (g) { return g.id === id; })[0] || {};
     try {
       var r = await api("api/gaps.ashx?action=" + (answer ? "answer" : "skip"), { method: "POST", json: answer ? { id: id, answer: ta.value.trim() } : { id: id } });
       row.classList.add("gone"); delete gapDraft[id];
       setTimeout(function () { gaps = r; renderGaps(); }, 260);
-      toast(answer ? "اتضافت لـ«" + (r.item || "علّم مساعدك") + "»، والمساعد هيرد بيها من دلوقتي" : "تمام، مش هيظهر تاني");
+      toast(answer ? "اتضافت لـ«" + (was.src === "fix" ? "✅ تصحيحات صاحب المتجر" : r.item || "علّم مساعدك") + "»، والمساعد هيرد بيها من دلوقتي" : "تمام، مش هيظهر تاني");
       if (answer) try { loadItems(); } catch (x) { }
     } catch (err) { row.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); toast(err.message); }
   });

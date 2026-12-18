@@ -12,6 +12,10 @@
 // their own WhatsApp shows), each opening the chat in «محادثاتي»; Messenger / Instagram names are asked of Meta right then.
 // The owner hears of them (the user, 2026-12-12: «عايز اي تاجر يتعدى 2 اسئله تبعتله رساله واتس تنبهه ان فيه اسئله البوت ماردش عليها
 // وتبعتله اللينك»): Tell, below.
+// «المساعد بيتعلم منك» (the user, 2026-12-18: «هل فيه طريقه نخليه يتعلم»): the same read also finds what the owner answered by hand
+// (a question he answered in a chat, Src "hand") and what the assistant said wrong (Src "fix"), and keeps his answer ready (Suggest):
+// one «✓» saves it. Nothing goes into the store's data before he says so. From «محادثاتي» he can mark a reply wrong and write the
+// right one (Fix): the owner's goes in at once, a team member's waits here for him. A "fix" goes into «✅ تصحيحات صاحب المتجر».
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
@@ -52,7 +56,10 @@ IF OBJECT_ID('dbo.KbGapScan') IS NULL
 -- the owner told on WhatsApp (Tell): when, the newest question then, how many waited, why it didn't go (2026-12-12)
 IF OBJECT_ID('dbo.KbGapTells') IS NULL
   CREATE TABLE dbo.KbGapTells(StoreId INT NOT NULL PRIMARY KEY REFERENCES dbo.Stores(Id) ON DELETE CASCADE, At DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-    MaxId INT NOT NULL, N INT NOT NULL, Note NVARCHAR(300) NULL);";
+    MaxId INT NOT NULL, N INT NOT NULL, Note NVARCHAR(300) NULL);
+-- «المساعد بيتعلم منك» (the user, 2026-12-18): Src hand = the owner answered it by hand in a chat, fix = the assistant said it wrong;
+-- Suggest = the answer ready for his «✓» (his own words), Wrong = what the assistant had said
+IF COL_LENGTH('dbo.KbGaps', 'Src') IS NULL ALTER TABLE dbo.KbGaps ADD Src NVARCHAR(8) NULL, Suggest NVARCHAR(1500) NULL, Wrong NVARCHAR(500) NULL;";
         public static void Ensure(SqlConnection c) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); }
 
         public static int OpenCount(SqlConnection c, int storeId)
@@ -94,14 +101,20 @@ IF OBJECT_ID('dbo.KbGapTells') IS NULL
             // @f / @u as DATETIME2: a plain DateTime parameter is the old DATETIME type (rounded to ~3 ms), so the newest messages were
             // read again by the next scan and their questions counted twice (found 2026-12-07 with «مين سأل»)
             var rows = new List<Tuple<string, string, bool, string, DateTime>>();   // chan, chat, customer, body, at
+            var byHand = new HashSet<Tuple<string, string, DateTime>>();   // the owner's / the team's own lines (MsgId owner:…): «صاحب المتجر»
             using (var cmd = Db.Cmd(c, @"SELECT TOP 600 * FROM (
-                    SELECT 'wa' + CAST(Line AS NVARCHAR(6)) AS Chan, ChatId, FromCustomer, Body, CreatedAt, Id FROM dbo.WaMessages WHERE StoreId=@s AND CreatedAt > @f
-                    UNION ALL SELECT Channel, ChatId, FromCustomer, Body, CreatedAt, Id FROM dbo.MetaMessages WHERE StoreId=@s AND Channel<>'fbc' AND CreatedAt > @f) x
+                    SELECT 'wa' + CAST(Line AS NVARCHAR(6)) AS Chan, ChatId, FromCustomer, Body, CreatedAt, Id, CASE WHEN MsgId LIKE 'owner:%' THEN 1 ELSE 0 END AS Hand FROM dbo.WaMessages WHERE StoreId=@s AND CreatedAt > @f
+                    UNION ALL SELECT Channel, ChatId, FromCustomer, Body, CreatedAt, Id, CASE WHEN MsgId LIKE 'owner:%' THEN 1 ELSE 0 END FROM dbo.MetaMessages WHERE StoreId=@s AND Channel<>'fbc' AND CreatedAt > @f) x
                 ORDER BY CreatedAt DESC", "@s", storeId, "@f", since))
             {
                 cmd.Parameters["@f"].SqlDbType = System.Data.SqlDbType.DateTime2;
                 using (var r = cmd.ExecuteReader())
-                    while (r.Read()) rows.Add(Tuple.Create((string)r[0], (string)r[1], (bool)r[2], (string)r[3], DateTime.SpecifyKind((DateTime)r[4], DateTimeKind.Utc)));
+                    while (r.Read())
+                    {
+                        var row = Tuple.Create((string)r[0], (string)r[1], (bool)r[2], (string)r[3], DateTime.SpecifyKind((DateTime)r[4], DateTimeKind.Utc));
+                        rows.Add(row);
+                        if (!row.Item3 && Convert.ToInt32(r[6]) == 1) byHand.Add(Tuple.Create(row.Item1, row.Item2, row.Item5));
+                    }
             }
             if (rows.Count == 0) return;
             var upTo = rows.Max(x => x.Item5);
@@ -122,7 +135,7 @@ IF OBJECT_ID('dbo.KbGapTells') IS NULL
                 {
                     string body = (m.Item4 ?? "").Replace("\n", " ").Trim();
                     if (body.Length == 0) continue;
-                    lines.Add((m.Item3 ? "زبون: " : "الرد: ") + (body.Length > 260 ? body.Substring(0, 260) + "…" : body));
+                    lines.Add((m.Item3 ? "زبون: " : byHand.Contains(Tuple.Create(m.Item1, m.Item2, m.Item5)) ? "صاحب المتجر: " : "المساعد: ") + (body.Length > 260 ? body.Substring(0, 260) + "…" : body));
                 }
             }
             string text = string.Join("\n", lines);
@@ -144,6 +157,7 @@ IF OBJECT_ID('dbo.KbGapTells') IS NULL
                 {
                     using (var cmd = Db.Cmd(c, "UPDATE dbo.KbGaps SET Asks=Asks+@n, LastAt=SYSUTCDATETIME() WHERE Id=@id AND StoreId=@s AND Status='open'", "@n", g.N, "@id", g.Same, "@s", storeId)) cmd.ExecuteNonQuery();
                     gapId = g.Same;
+                    Learnt(c, storeId, gapId, g);
                 }
                 else
                 {
@@ -160,9 +174,19 @@ IF OBJECT_ID('dbo.KbGapTells') IS NULL
                         using (var cmd = Db.Cmd(c, "INSERT INTO dbo.KbGaps(StoreId, Question, QKey, Asks, Chan) OUTPUT INSERTED.Id VALUES (@s, @q, @k, @n, @ch)",
                             "@s", storeId, "@q", g.Q, "@k", key, "@n", g.N, "@ch", MetaApp.Cut(chanList, 20))) gapId = (int)cmd.ExecuteScalar();
                     }
+                    Learnt(c, storeId, gapId, g);
                 }
                 await Askers(c, s, gapId, asked);
             }
+        }
+
+        // what the owner said by hand (A) / what the assistant said wrong (Wrong): kept on the open question, never over one already kept
+        static void Learnt(SqlConnection c, int storeId, int gapId, Found g)
+        {
+            if (string.IsNullOrEmpty(g.A) && string.IsNullOrEmpty(g.Wrong)) return;
+            using (var cmd = Db.Cmd(c, @"UPDATE dbo.KbGaps SET Src=CASE WHEN @w IS NOT NULL THEN 'fix' ELSE ISNULL(Src, 'hand') END,
+                    Suggest=ISNULL(Suggest, @a), Wrong=ISNULL(Wrong, @w) WHERE Id=@id AND StoreId=@s AND Status='open'",
+                "@a", (object)g.A ?? DBNull.Value, "@w", (object)g.Wrong ?? DBNull.Value, "@id", gapId, "@s", storeId)) cmd.ExecuteNonQuery();
         }
 
         // who asked it (the owner sees their names, each one opens its chat in «محادثاتي»), and their name looked for now
@@ -185,24 +209,28 @@ IF OBJECT_ID('dbo.KbGapTells') IS NULL
         static string Chan(string ch) { ch = Kind(ch); return ch == "wa" ? "واتساب" : ch == MetaApp.Fb ? "ماسنجر" : ch == MetaApp.Ig ? "إنستجرام" : ch == Tg.Ch ? "تيليجرام" : ch; }
         static string Key(string q) { var k = Crm.Fold(q ?? "").Trim(); return k.Length > 300 ? k.Substring(0, 300) : k; }
 
-        internal class Found { public string Q; public int Same, N; public List<int> Chats = new List<int>(); }
+        internal class Found { public string Q, A, Wrong; public int Same, N; public List<int> Chats = new List<int>(); }
 
         static async Task<List<Found>> Ask(SqlConnection c, StoreInfo s, string text, List<Tuple<int, string>> open)
         {
             var sys = new StringBuilder()
-                .Append("إنت بتساعد صاحب متجر يكمّل داتا المساعد الآلي بتاعه. قدامك محادثات زباين مع المتجر على الواتساب والمسنجر والإنستجرام وتيليجرام، كل محادثة بتبدأ بـ«--- محادثة رقم» (زبون: كلام الزبون، الرد: رد المساعد أو صاحب المتجر).\n")
-                .Append("طلّع الأسئلة اللي الزبون سألها عن المتجر والرد ماكانش فيه إجابتها: قال إنه مش عارف، أو مفيش معلومة، أو هيسأل ويرد، أو حوّله للمتجر أو لرقم تاني، أو رد بكلام عام من غير الإجابة.\n")
+                .Append("إنت بتساعد صاحب متجر يكمّل داتا المساعد الآلي بتاعه. قدامك محادثات زباين مع المتجر على الواتساب والمسنجر والإنستجرام وتيليجرام، كل محادثة بتبدأ بـ«--- محادثة رقم» (زبون: كلام الزبون، المساعد: رد المساعد الآلي، صاحب المتجر: رد صاحب المتجر أو فريقه بإيدهم).\n")
+                .Append("طلّع الأسئلة اللي الزبون سألها عن المتجر والمساعد ماكانش عنده إجابتها: قال إنه مش عارف، أو مفيش معلومة، أو هيسأل ويرد، أو حوّله للمتجر أو لرقم تاني، أو رد بكلام عام من غير الإجابة، أو صاحب المتجر رد عليه بنفسه قبل المساعد.\n")
+                .Append("وطلّع كمان الأسئلة اللي المساعد قال فيها معلومة غلط: صاحب المتجر صحّحها بعده، أو الزبون قال صراحة إن الكلام ده غلط.\n")
                 .Append("بس الأسئلة اللي إجابتها واحدة لكل الزباين وصاحب المتجر يقدر يكتبها مرة: المنتجات والمقاسات والألوان والخامات والأسعار، الشحن ومدته وأماكنه، الدفع، الاستبدال والاسترجاع، المواعيد والعنوان والفروع.\n")
-                .Append("ماتطلّعش: حالة أوردر زبون معيّن، شكوى شخصية، سلامات وشكر، أسئلة المساعد جاوبها، أو أي حاجة فيها اسم أو رقم موبايل أو عنوان حد.\n")
+                .Append("ماتطلّعش: حالة أوردر زبون معيّن، شكوى شخصية، سلامات وشكر، أسئلة المساعد جاوبها صح، أو أي حاجة فيها اسم أو رقم موبايل أو عنوان حد.\n")
                 .Append("اكتب كل سؤال بالعامية المصرية في جملة قصيرة واضحة لصاحب المتجر (مثلًا: «الجاكيت الجلد فيه مقاس XXL؟»)، والأسئلة اللي معناها واحد سؤال واحد.\n")
-                .Append("رجّع JSON بس من غير أي كلام قبله أو بعده: {\"gaps\":[{\"q\":\"السؤال\",\"same\":0,\"n\":1,\"chats\":[3]}]}\n")
-                .Append("- n: عدد الزباين اللي سألوه في المحادثات دي.\n- chats: أرقام المحادثات اللي الزبون سأل فيها السؤال ده ومالقاش إجابته.\n- same: رقم السؤال من القايمة اللي تحت لو هو نفس السؤال بالمعنى، وإلا 0.\n- بحد أقصى 8. لو مفيش رجّع {\"gaps\":[]}.");
+                .Append("رجّع JSON بس من غير أي كلام قبله أو بعده: {\"gaps\":[{\"q\":\"السؤال\",\"same\":0,\"n\":1,\"chats\":[3],\"a\":\"\",\"wrong\":\"\"}]}\n")
+                .Append("- n: عدد الزباين اللي سألوه في المحادثات دي.\n- chats: أرقام المحادثات اللي الزبون سأل فيها السؤال ده ومالقاش إجابته.\n- same: رقم السؤال من القايمة اللي تحت لو هو نفس السؤال بالمعنى، وإلا 0.\n")
+                .Append("- a: لو صاحب المتجر نفسه جاوب السؤال في المحادثة إجابة تنفع لأي زبون: إجابته هو كإجابة عامة قصيرة، بنفس المعلومة اللي قالها (من غير اسم أو رقم أو عنوان حد، ومن غير حاجة خاصة بأوردر زبون واحد). ماتكتبش في a أي حاجة من عندك أو من كلام الزبون أو المساعد، ولو صاحب المتجر ماجاوبش سيبها فاضية.\n")
+                .Append("- wrong: لو المساعد قال معلومة غلط: اللي قاله باختصار، وإلا سيبها فاضية.\n")
+                .Append("- بحد أقصى 8. لو مفيش رجّع {\"gaps\":[]}.");
             if (open.Count > 0) sys.Append("\n\nأسئلة مستنية إجابة من قبل كده:\n").Append(string.Concat(open.Select(o => o.Item1 + ". " + o.Item2 + "\n")));
             try
             {
                 var p = new MessageCreateParams
                 {
-                    Model = Claude.Model, MaxTokens = 900,
+                    Model = Claude.Model, MaxTokens = 1600,   // the owner's answers (a) too
                     System = new List<TextBlockParam> { new TextBlockParam { Text = sys.ToString() } },
                     Messages = new List<MessageParam> { new UserMessageParam { Content = text } },
                 };
@@ -233,7 +261,8 @@ IF OBJECT_ID('dbo.KbGapTells') IS NULL
                     int same = 0, n = 1; JsonElement v;
                     if (g.TryGetProperty("same", out v) && v.ValueKind == JsonValueKind.Number) v.TryGetInt32(out same);
                     if (g.TryGetProperty("n", out v) && v.ValueKind == JsonValueKind.Number) v.TryGetInt32(out n);
-                    var f = new Found { Q = q, Same = same, N = Math.Max(1, Math.Min(50, n)) };
+                    string said = Clip(WaJson.S(g, "a"), 1500), wrong = Clip(WaJson.S(g, "wrong"), 500);
+                    var f = new Found { Q = q, Same = same, N = Math.Max(1, Math.Min(50, n)), A = said, Wrong = wrong };
                     if (g.TryGetProperty("chats", out v) && v.ValueKind == JsonValueKind.Array)
                         foreach (var e in v.EnumerateArray().Take(MaxAskers)) { int k; if (e.ValueKind == JsonValueKind.Number && e.TryGetInt32(out k) && k > 0) f.Chats.Add(k); }
                     list.Add(f);
@@ -241,6 +270,8 @@ IF OBJECT_ID('dbo.KbGapTells') IS NULL
             }
             return list;
         }
+        // null = nothing said (Claude writes "" for none)
+        static string Clip(string t, int n) { t = (t ?? "").Replace("*", "").Trim(); if (t.Length < 2) return null; return t.Length > n ? t.Substring(0, n) : t; }
 
         // ---------- the owner hears of them on WhatsApp ----------
         // TellMin (3: «more than 2») or more waiting: a WhatsApp message to the owner from Sellybot's number (else from the store's own,
@@ -280,7 +311,8 @@ IF OBJECT_ID('dbo.KbGapTells') IS NULL
                 var top = new List<Tuple<string, int>>();
                 using (var cmd = Db.Cmd(c, "SELECT TOP (@n) Question, Asks FROM dbo.KbGaps WHERE StoreId=@s AND Status='open' ORDER BY Asks DESC, LastAt DESC", "@n", TellShow, "@s", storeId))
                 using (var r = cmd.ExecuteReader()) while (r.Read()) top.Add(Tuple.Create((string)r[0], (int)r[1]));
-                string key = "sb-gaps-" + storeId + "-" + newest, text = TellText(s.Name, open, top);
+                int learnt; using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.KbGaps WHERE StoreId=@s AND Status='open' AND Suggest IS NOT NULL", "@s", storeId)) learnt = (int)cmd.ExecuteScalar();
+                string key = "sb-gaps-" + storeId + "-" + newest, text = TellText(s.Name, open, top, learnt);
                 StoreEvents.Fire(c, storeId, "store", "❓ " + Many(open) + " المساعد ماعرفش يرد عليها",
                     "زباينك سألوها ومالقوش إجابة. اكتب إجابة كل سؤال مرة واحدة، والمساعد هيرد بيها بعد كده.", "/m/data?tab=ask", key);
                 why = await MerchantReach.ToMerchant(c, s, text, key);
@@ -305,7 +337,7 @@ IF OBJECT_ID('dbo.KbGapTells') IS NULL
         }
 
         // the message: how many, the ones asked most (and how often), what to do, the link
-        internal static string TellText(string store, int open, List<Tuple<string, int>> top)
+        internal static string TellText(string store, int open, List<Tuple<string, int>> top, int learnt = 0)
         {
             var sb = new StringBuilder("❓ *زباينك سألوا " + Many(open) + " والمساعد (البوت) ماعرفش يرد عليها*");
             store = (store ?? "").Trim();
@@ -314,6 +346,7 @@ IF OBJECT_ID('dbo.KbGapTells') IS NULL
             foreach (var q in top) sb.Append("\n• ").Append(q.Item1).Append(q.Item2 == 2 ? " (اتسأل مرتين)" : q.Item2 >= 3 && q.Item2 <= 10 ? " (اتسأل " + q.Item2 + " مرات)" : q.Item2 > 10 ? " (اتسأل " + q.Item2 + " مرة)" : "");
             int more = open - top.Count;
             if (more > 0) sb.Append("\nو").Append(more == 1 ? "سؤال تاني" : Many(more) + " كمان").Append(" في لوحتك.");
+            if (learnt > 0) sb.Append("\n\n🧠 ").Append(learnt == 1 ? "سؤال منهم إنت رديت عليه" : learnt == 2 ? "سؤالين منهم إنت رديت عليهم" : learnt + " منهم إنت رديت عليهم").Append(" بنفسك أو صحّحت فيه المساعد، وإجابتك مكتوبة جاهزة. دوس «احفظها للمساعد» بس.");
             sb.Append("\n\nاكتب إجابة كل سؤال مرة واحدة، والمساعد هيرد بيها على أي زبون يسأله بعد كده.\n\n• جاوب عليها من «🎓 علّم مساعدك» ← «أسئلة مستنية ردّك»:\n").Append(TellLink);
             return sb.ToString();
         }
@@ -323,11 +356,13 @@ IF OBJECT_ID('dbo.KbGapTells') IS NULL
         public static Dictionary<string, object> Json(SqlConnection c, int storeId)
         {
             var list = new List<Dictionary<string, object>>();
-            using (var cmd = Db.Cmd(c, "SELECT TOP 60 Id, Question, Asks, Chan, FirstAt, LastAt FROM dbo.KbGaps WHERE StoreId=@s AND Status='open' ORDER BY Asks DESC, LastAt DESC", "@s", storeId))
+            // the ones with his answer ready first: one «✓» each (src hand / fix, suggest = the answer, wrong = what the assistant had said)
+            using (var cmd = Db.Cmd(c, "SELECT TOP 60 Id, Question, Asks, Chan, FirstAt, LastAt, Src, Suggest, Wrong FROM dbo.KbGaps WHERE StoreId=@s AND Status='open' ORDER BY CASE WHEN Suggest IS NULL THEN 1 ELSE 0 END, Asks DESC, LastAt DESC", "@s", storeId))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
                     list.Add(new Dictionary<string, object> { { "id", r["Id"] }, { "q", r["Question"] }, { "asks", r["Asks"] }, { "chan", r["Chan"] as string ?? "" },
-                        { "first", Billing.Iso(r["FirstAt"]) }, { "last", Billing.Iso(r["LastAt"]) } });
+                        { "first", Billing.Iso(r["FirstAt"]) }, { "last", Billing.Iso(r["LastAt"]) },
+                        { "src", r["Src"] as string ?? "" }, { "suggest", r["Suggest"] as string ?? "" }, { "wrong", r["Wrong"] as string ?? "" } });
             // who asked (the latest first): their name in «محادثاتي», else what their WhatsApp shows, else the number / «زبون على المسنجر»
             var who = new Dictionary<int, List<Dictionary<string, object>>>();
             using (var cmd = Db.Cmd(c, @"SELECT a.GapId, a.Chan, a.ChatId, i.Name, i.ProfileName FROM dbo.KbGapAsks a JOIN dbo.KbGaps g ON g.Id=a.GapId
@@ -357,9 +392,19 @@ IF OBJECT_ID('dbo.KbGapTells') IS NULL
             answer = (answer ?? "").Trim();
             if (answer.Length < 2) return "اكتب الإجابة الأول.";
             if (answer.Length > 1500) return "الإجابة طويلة أوي، اختصرها في 1500 حرف.";
-            string q;
-            using (var cmd = Db.Cmd(c, "SELECT Question FROM dbo.KbGaps WHERE Id=@id AND StoreId=@s AND Status='open'", "@id", id, "@s", s.Id)) q = cmd.ExecuteScalar() as string;
+            string q = null, src = null;
+            using (var cmd = Db.Cmd(c, "SELECT Question, Src FROM dbo.KbGaps WHERE Id=@id AND StoreId=@s AND Status='open'", "@id", id, "@s", s.Id))
+            using (var r = cmd.ExecuteReader()) if (r.Read()) { q = (string)r[0]; src = r[1] as string; }
             if (q == null) return "السؤال ده مش موجود، أو اتجاوب قبل كده.";
+            // the assistant had said it wrong: into «✅ تصحيحات صاحب المتجر», which it takes over anything else written
+            if (src == "fix")
+            {
+                var bad = Conflicts.AddLine(c, s, "• " + q + " ← " + answer);
+                if (bad != null) return bad;
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.KbGaps SET Status='done', Answer=@a, DoneAt=SYSUTCDATETIME() WHERE Id=@id AND StoreId=@s", "@a", answer, "@id", id, "@s", s.Id)) cmd.ExecuteNonQuery();
+                Db.BumpVersion(c, s.Id);
+                return null;
+            }
             string block = "س: " + q + "\nج: " + answer;
             int itemId = 0; string content = null;
             using (var cmd = Db.Cmd(c, "SELECT TOP 1 Id, Content FROM dbo.KnowledgeItems WHERE StoreId=@s AND Title=@t AND SourceType='text' ORDER BY Id", "@s", s.Id, "@t", ItemTitle))
@@ -374,6 +419,39 @@ IF OBJECT_ID('dbo.KbGapTells') IS NULL
                 Db.BumpVersion(c, s.Id);
             }
             using (var cmd = Db.Cmd(c, "UPDATE dbo.KbGaps SET Status='done', Answer=@a, DoneAt=SYSUTCDATETIME() WHERE Id=@id AND StoreId=@s", "@a", answer, "@id", id, "@s", s.Id)) cmd.ExecuteNonQuery();
+            return null;
+        }
+
+        // «✗ الرد ده غلط» in «محادثاتي» (api/inbox.ashx?action=fix): one of the assistant's replies, and the right answer. The question is
+        // what the customer wrote just before it. The owner's goes into «✅ تصحيحات صاحب المتجر» at once (saved = true); a team member's
+        // waits on «أسئلة مستنية ردّك» with the answer ready, for the owner's «✓». null = done, else what to tell him.
+        public static string Fix(SqlConnection c, StoreInfo s, string chan, string chat, long rowId, string answer, bool owner, out bool saved)
+        {
+            saved = false;
+            answer = (answer ?? "").Trim();
+            if (answer.Length < 2) return "اكتب الرد الصح الأول.";
+            if (answer.Length > 1500) return "الرد طويل أوي، اختصره في 1500 حرف.";
+            if (s.IsAdmin || s.Slug == SiteBot.Slug) return "ده متاح لمتاجر التجار بس.";
+            int line; bool wa = Inbox.IsWa(chan, out line);
+            string table = wa ? "WaMessages" : "MetaMessages", where = "StoreId=@s AND ChatId=@c AND " + (wa ? "Line=@l" : "Channel=@ch");
+            string wrong = null, asked = null;
+            using (var cmd = Db.Cmd(c, "SELECT Body FROM dbo." + table + " WHERE Id=@id AND " + where + " AND FromCustomer=0 AND (MsgId IS NULL OR MsgId NOT LIKE 'owner:%')",
+                "@id", rowId, "@s", s.Id, "@c", chat, "@l", line, "@ch", chan)) wrong = cmd.ExecuteScalar() as string;
+            if (wrong == null) return "الرسالة دي مش من ردود المساعد.";
+            using (var cmd = Db.Cmd(c, "SELECT TOP 1 Body FROM dbo." + table + " WHERE Id<@id AND " + where + " AND FromCustomer=1 ORDER BY Id DESC",
+                "@id", rowId, "@s", s.Id, "@c", chat, "@l", line, "@ch", chan)) asked = cmd.ExecuteScalar() as string;
+            string q = System.Text.RegularExpressions.Regex.Replace(asked ?? "", @"\s+", " ").Replace("*", "").Trim();
+            if (q.Length < 2 || q == WaImages.Placeholder || q == Voice.Placeholder) q = "سؤال الزبون اللي المساعد رد عليه: «" + MetaApp.Cut(System.Text.RegularExpressions.Regex.Replace(wrong, @"\s+", " "), 120) + "»";
+            if (q.Length > 200) q = q.Substring(0, 200);
+            wrong = MetaApp.Cut(System.Text.RegularExpressions.Regex.Replace(wrong, @"\s+", " ").Trim(), 500);
+            int id;
+            using (var cmd = Db.Cmd(c, "INSERT INTO dbo.KbGaps(StoreId, Question, QKey, Asks, Chan, Src, Suggest, Wrong) OUTPUT INSERTED.Id VALUES (@s, @q, @k, 1, @ch, 'fix', @a, @w)",
+                "@s", s.Id, "@q", q, "@k", Key(q), "@ch", Kind(chan), "@a", answer, "@w", wrong)) id = (int)cmd.ExecuteScalar();
+            using (var cmd = Db.Cmd(c, "INSERT INTO dbo.KbGapAsks(GapId, Chan, ChatId) VALUES (@g, @ch, @c)", "@g", id, "@ch", chan, "@c", MetaApp.Cut(chat, 100))) cmd.ExecuteNonQuery();
+            if (!owner) return null;
+            var err = Answer(c, s, id, answer);
+            if (err != null) { using (var cmd = Db.Cmd(c, "DELETE FROM dbo.KbGaps WHERE Id=@id AND StoreId=@s", "@id", id, "@s", s.Id)) cmd.ExecuteNonQuery(); return err; }
+            saved = true;
             return null;
         }
 

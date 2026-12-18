@@ -826,6 +826,7 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
             return new Dictionary<string, object> {
                 { "id", w.Id }, { "name", w.Owner ? "صاحب المتجر" : w.Staff.Name }, { "owner", w.Owner }, { "admin", w.Admin }, { "store", w.Store.Name }, { "slug", w.Store.Slug },
                 { "chans", w.Admin || Me.AnyChannel(c, w.Store) },   // false = no channel linked yet: no message can come in
+                { "fix", !w.Admin && !w.Store.IsAdmin && w.Store.Slug != SiteBot.Slug },   // «✗ الرد ده غلط» under the assistant's replies (Gaps.Fix)
                 { "people", new[] { new Dictionary<string, object> { { "id", 0 }, { "name", "صاحب المتجر" } } }.Concat(team.Select(t => new Dictionary<string, object> { { "id", t.Id }, { "name", t.Name } })).ToArray() } };
         }
 
@@ -970,6 +971,20 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
                     if (action == "resume") Inbox.AnswerNow(c, s, chan, chat);
                     var names = Inbox.Names(c, s.Id);
                     Web.Json(res, 200, new { chat = Inbox.ChatJson(c, s, Inbox.One(c, s.Id, chan, chat), names) });
+                    return;
+                }
+                // «✗ الرد ده غلط»: the right answer for one of the assistant's replies (Gaps.Fix): the owner's is saved at once, a team member's waits for him
+                if (action == "fix")
+                {
+                    if (w.Admin) { Web.Error(res, 403, "admin", "ده متاح لمتاجر التجار بس."); return; }
+                    if (!Web.Allow("inbox-fix:" + s.Id, 60, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "تصحيحات كتير، استنى شوية."); return; }
+                    string chan = Chan(req, body), chat = ChatId(req, body);
+                    if (Inbox.One(c, s.Id, chan, chat) == null) { Web.Error(res, 404, "not_found", "المحادثة دي مش موجودة."); return; }
+                    long row; object rv; body.TryGetValue("id", out rv);
+                    if (rv == null || !long.TryParse(Convert.ToString(rv, System.Globalization.CultureInfo.InvariantCulture), out row)) { Web.Error(res, 400, "bad_request"); return; }
+                    bool saved; var why = Gaps.Fix(c, s, chan, chat, row, Web.Str(body, "answer", 1600), w.Owner, out saved);
+                    if (why != null) { Web.Error(res, 400, "cant", why); return; }
+                    Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "saved", saved } });
                     return;
                 }
                 // «زبايني» from the chat: move the customer`s stage, mark a follow-up done (a team member: theirs or nobody`s)

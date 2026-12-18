@@ -414,7 +414,8 @@ class _GapsCardState extends State<GapsCard> {
     } catch (_) {}
   }
 
-  TextEditingController _ctl(int id) => answers.putIfAbsent(id, TextEditingController.new);
+  // the answer ready from a chat («المساعد بيتعلم منك», Gaps.cs Suggest) fills the box the first time it shows
+  TextEditingController _ctl(int id, [String ready = '']) => answers.putIfAbsent(id, () => TextEditingController(text: ready));
 
   Future<void> _do(Json g, bool answer) async {
     final id = g.i('id'), text = _ctl(id).text.trim();
@@ -433,7 +434,7 @@ class _GapsCardState extends State<GapsCard> {
         busy.remove(id);
         answers.remove(id)?.dispose();
       });
-      toast(context, answer ? 'اتضافت لـ«${r.s('item').isEmpty ? 'علّم مساعدك' : r.s('item')}»، والمساعد هيرد بيها من دلوقتي' : 'تمام، مش هيظهر تاني');
+      toast(context, answer ? 'اتضافت لـ«${g.s('src') == 'fix' ? '✅ تصحيحات صاحب المتجر' : r.s('item').isEmpty ? 'علّم مساعدك' : r.s('item')}»، والمساعد هيرد بيها من دلوقتي' : 'تمام، مش هيظهر تاني');
       Me.I.reload().ignore();   // the number on «علّم مساعدك»
       if (answer) widget.onAnswered();
     } catch (e) {
@@ -470,7 +471,7 @@ class _GapsCardState extends State<GapsCard> {
       title: '❓ أسئلة المساعد ماعرفش يرد عليها${list.isEmpty ? '' : ' (${fmt(list.length)})'}',
       sub: list.isEmpty
           ? 'لسه مفيش ✓ لو زبون سأل على الواتساب أو المسنجر أو الإنستجرام أو تيليجرام حاجة مش في معلوماتك، السؤال هيظهر هنا وتكتب إجابته مرة واحدة.'
-          : 'زباينك سألوها على الواتساب أو المسنجر أو الإنستجرام أو تيليجرام، والمساعد ماكانش عنده إجابتها. اكتب الإجابة مرة واحدة، والمساعد هيرد بيها على طول من دلوقتي.',
+          : 'زباينك سألوها على الواتساب أو المسنجر أو الإنستجرام أو تيليجرام، والمساعد ماكانش عنده إجابتها. اكتب الإجابة مرة واحدة، والمساعد هيرد بيها على طول من دلوقتي. ولو إنت رديت بنفسك على سؤال أو صحّحت المساعد، هتلاقي ردّك مكتوب جاهز: راجعه ودوس «احفظها للمساعد». مفيش حاجة بتتحفظ من غير ما توافق.',
       children: [
         // 10 a page (the user, 2026-12-13; the web's gapsPager); what he typed stays in answers while he turns pages
         if (list.isNotEmpty)
@@ -499,10 +500,22 @@ class _GapsCardState extends State<GapsCard> {
                     if (g.i('whoN') > g.ls('who').length) Text('و${fmt(g.i('whoN') - g.ls('who').length)} كمان', style: TextStyle(color: s.muted, fontSize: 12.5)),
                   ]),
                 ),
+              // «المساعد بيتعلم منك» (the web's .gp-learn): his own answer from a chat, or the assistant's wrong reply
+              if (g.s('src') == 'fix' || (g.s('src') == 'hand' && g.s('suggest').isNotEmpty))
+                Container(
+                  margin: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(color: s.card, borderRadius: BorderRadius.circular(10), border: Border.all(color: g.s('src') == 'fix' ? s.warn : s.line)),
+                  child: Text(
+                      g.s('src') == 'fix'
+                          ? '✏️ المساعد قال كده وطلع غلط: «${g.s('wrong')}»\n${g.s('suggest').isNotEmpty ? 'والصح اللي اتقال في المحادثة مكتوب تحت، راجعه واحفظه.' : 'اكتب الصح، والمساعد هيقوله بعد كده بدل الغلط.'}'
+                          : '🧠 إنت رديت على السؤال ده بنفسك في محادثة. ردّك مكتوب تحت، راجعه واحفظه، والمساعد هيرد بيه بعد كده.',
+                      style: TextStyle(fontSize: 13, height: 1.6, color: s.ink)),
+                ),
               const SizedBox(height: 8),
-              Field(_ctl(g.i('id')), 'الإجابة', hint: 'اكتب الإجابة زي ما تحب المساعد يقولها للزبون…', multiline: true, maxLength: 1500, enabled: !busy.contains(g.i('id'))),
+              Field(_ctl(g.i('id'), g.s('suggest')), 'الإجابة', hint: 'اكتب الإجابة زي ما تحب المساعد يقولها للزبون…', multiline: true, maxLength: 1500, enabled: !busy.contains(g.i('id'))),
               Wrap(spacing: 8, runSpacing: 8, children: [
-                FilledButton(onPressed: busy.contains(g.i('id')) ? null : () => _do(g, true), child: const Text('✓ ضيف الإجابة')),
+                FilledButton(onPressed: busy.contains(g.i('id')) ? null : () => _do(g, true), child: Text(g.s('suggest').isNotEmpty ? '✓ احفظها للمساعد' : '✓ ضيف الإجابة')),
                 TextButton(onPressed: busy.contains(g.i('id')) ? null : () => _do(g, false), child: Text('مش مهم', style: TextStyle(color: s.muted))),
               ]),
             ]),

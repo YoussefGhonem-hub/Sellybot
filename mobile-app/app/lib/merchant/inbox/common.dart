@@ -34,6 +34,8 @@ class InboxWho {
   static int get id => _mine?.i('id') ?? 0;
   static String get name => _mine?.s('name') ?? 'صاحب المتجر';
   static bool get owner => _mine?.b('owner', true) ?? true;
+  /// «✗ الرد ده غلط؟» under the assistant's replies (Gaps.Fix): a merchant's store, not Sellybot's own
+  static bool get fix => _mine?.b('fix') ?? false;
   static List<Json> get people => _mine?.ls('people') ?? const [];
 
   static Future<Json> load({bool fresh = false}) {

@@ -225,6 +225,30 @@ class _ChatState extends State<_Chat> with InboxPolling {
     return _act('bot', {'off': off}, off ? '🤖 المساعد مش هيرد في المحادثة دي لحد ما ترجّعه' : '🤖 المساعد رجع يرد هنا');
   }
 
+  /// «✗ الرد ده غلط؟» (Gaps.Fix, the web's fixReply): the right answer for one of the assistant's replies. The owner's goes into
+  /// «✅ تصحيحات صاحب المتجر» at once; a team member's waits for the owner on «أسئلة مستنية ردّك».
+  final fixed = <int>{};
+  Future<void> _fix(Json m) async {
+    final said = m.s('text');
+    final v = await prompt(context,
+        title: '✏️ صحّح رد المساعد',
+        body: 'المساعد قال: «${said.length > 160 ? '${said.substring(0, 160)}…' : said}»\n\nاكتب الرد الصح زي ما تحب المساعد يقوله لأي زبون يسأل نفس السؤال.',
+        hint: 'مثلًا: الشحن لإسكندرية 60 جنيه ويوصل في يومين',
+        ok: InboxWho.owner ? 'احفظ للمساعد' : 'ابعته لصاحب المتجر',
+        multiline: true,
+        required: true,
+        maxLength: 1500);
+    if (v == null || v.trim().length < 2 || !mounted) return;
+    try {
+      final r = await inboxPost('fix', {..._id, 'id': m.i('id'), 'answer': v.trim()});
+      if (!mounted) return;
+      setState(() => fixed.add(m.i('id')));
+      toast(context, r.b('saved') ? '✓ اتحفظ في «✅ تصحيحات صاحب المتجر»، والمساعد هيقول الصح من دلوقتي' : '✓ اتبعت لصاحب المتجر في «أسئلة مستنية ردّك»، ويتحفظ أول ما يوافق');
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
   /// «خلّي المساعد يرد دلوقتي»: the pause after an answer by hand ends now, and the assistant answers what the customer wrote last
   Future<void> _resume() => _act('resume', {}, '🤖 تمام، المساعد هيرد على الزبون ده خلال ثواني');
 
@@ -545,7 +569,8 @@ class _ChatState extends State<_Chat> with InboxPolling {
         day = label;
       }
       final k = m.s('_k').isNotEmpty ? m.s('_k') : 'm${m.i('id')}';
-      rows.add(_Bubble(m, key: ValueKey(k)));
+      final canFix = m.s('who') == 'bot' && m.s('text').isNotEmpty && m['id'] is num && InboxWho.fix;
+      rows.add(_Bubble(m, key: ValueKey(k), onFix: canFix ? () => _fix(m) : null, fixed: fixed.contains(m.i('id'))));
     }
     final list = ListView(
       controller: scroll,
@@ -849,7 +874,9 @@ class _DayChip extends StatelessWidget {
 /// the middle in yellow
 class _Bubble extends StatelessWidget {
   final Json m;
-  const _Bubble(this.m, {super.key});
+  final VoidCallback? onFix;
+  final bool fixed;
+  const _Bubble(this.m, {super.key, this.onFix, this.fixed = false});
   @override
   Widget build(BuildContext context) {
     final s = Sb.of(context);
@@ -906,6 +933,16 @@ class _Bubble extends StatelessWidget {
             ),
           if (m.s('image').isNotEmpty) InboxPicture(m.s('image')),
           if (words.isNotEmpty) _Words(words),
+          if (onFix != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: OutlinedButton(
+                onPressed: fixed ? null : onFix,
+                style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 10), minimumSize: const Size(0, 30), shape: const StadiumBorder(), side: BorderSide(color: s.line)),
+                child: Text(fixed ? '✓ اتصحّح' : '✗ الرد ده غلط؟', style: TextStyle(fontSize: 12, color: s.muted)),
+              ),
+            ),
           Align(alignment: AlignmentDirectional.centerEnd, child: Text(clock(m.s('at')), style: TextStyle(fontSize: 10.5, color: s.muted))),
         ]),
       ),

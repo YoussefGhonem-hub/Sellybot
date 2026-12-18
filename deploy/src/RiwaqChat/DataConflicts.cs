@@ -434,7 +434,16 @@ IF OBJECT_ID('dbo.KbConflictScan') IS NULL
             string topic;
             using (var cmd = Db.Cmd(c, "SELECT Topic FROM dbo.KbConflicts WHERE Id=@id AND StoreId=@s AND Status='open'", "@id", id, "@s", s.Id)) topic = cmd.ExecuteScalar() as string;
             if (topic == null) return "الحاجة دي مش موجودة، أو اتقال الصح فيها قبل كده.";
-            string line = "• " + topic + ": " + answer;
+            var err = AddLine(c, s, "• " + topic + ": " + answer);
+            if (err != null) return err;
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.KbConflicts SET Status='done', Answer=@a, DoneAt=SYSUTCDATETIME() WHERE Id=@id AND StoreId=@s", "@a", answer, "@id", id, "@s", s.Id)) cmd.ExecuteNonQuery();
+            Db.BumpVersion(c, s.Id);
+            return null;
+        }
+
+        // one line into «✅ تصحيحات صاحب المتجر» (here, and Gaps' «الرد ده غلط»); null = done. The caller bumps the store's version.
+        public static string AddLine(SqlConnection c, StoreInfo s, string line)
+        {
             int itemId = 0; string content = null;
             using (var cmd = Db.Cmd(c, "SELECT TOP 1 Id, Content FROM dbo.KnowledgeItems WHERE StoreId=@s AND Title=@t AND SourceType='text' ORDER BY Id", "@s", s.Id, "@t", ItemTitle))
             using (var r = cmd.ExecuteReader()) if (r.Read()) { itemId = (int)r[0]; content = (string)r[1]; }
@@ -445,8 +454,6 @@ IF OBJECT_ID('dbo.KbConflictScan') IS NULL
             if (err != null) return err;
             if (itemId == 0) KnowledgeHandler.Insert(c, s.Id, ItemTitle, "text", null, full);
             else using (var cmd = Db.Cmd(c, "UPDATE dbo.KnowledgeItems SET Content=@c, UpdatedAt=SYSUTCDATETIME() WHERE Id=@id AND StoreId=@s", "@c", full, "@id", itemId, "@s", s.Id)) cmd.ExecuteNonQuery();
-            using (var cmd = Db.Cmd(c, "UPDATE dbo.KbConflicts SET Status='done', Answer=@a, DoneAt=SYSUTCDATETIME() WHERE Id=@id AND StoreId=@s", "@a", answer, "@id", id, "@s", s.Id)) cmd.ExecuteNonQuery();
-            Db.BumpVersion(c, s.Id);
             return null;
         }
 
