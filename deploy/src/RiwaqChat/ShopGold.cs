@@ -33,6 +33,18 @@ namespace RiwaqChat
             long u = DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out at) ? ShopView.Unix(at) : 0;
             return new Dictionary<string, object> { { "p", d.ToDictionary(x => x.Key, x => (object)x.Value) }, { "at", u } };
         }
+        // the assistant (ShopBot.Prompt): today's gram prices and when they were set, so «الجرام بكام النهارده؟» has its answer.
+        // "" when the owner set none (any store: only «عيار» has the box). The piece prices themselves come from the products tool.
+        public static string BotLine(Shop sh)
+        {
+            var d = Prices(sh.Settings); if (d.Count == 0) return "";
+            DateTime at; var s = ShopJson.Str(ShopJson.At(ShopJson.Sub(sh.Settings, "gold"), "at"), 40);
+            var when = DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out at) ? ShopPromo.Local(at).Replace("T", " ") : "";
+            return "سعر الجرام اللي صاحب المتجر كاتبه" + (when.Length > 0 ? " (آخر تحديث " + when + ")" : "") + ": "
+                + string.Join("، ", d.Select(x => (x.Key == "925" ? "فضة 925" : "عيار " + x.Key) + " " + ShopOrders.Money(x.Value)))
+                + ". سعر كل قطعة محسوب منه (الوزن × سعر جرام العيار + المصنعية) ومكتوب عليها في أداة المنتجات: قول سعر القطعة من الأداة، وماتحسبش سعر بنفسك.\n";
+        }
+
         // the settings keep "gold" whatever else the owner saves (only Save changes it)
         public static object Keep(Dictionary<string, object> old) { var g = ShopJson.Sub(old, "gold"); return g.Count > 0 ? g : null; }
 

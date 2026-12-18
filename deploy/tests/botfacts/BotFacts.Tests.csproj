@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Checks BotFacts.cs (the template fields the assistant reads) against every real template meta in deploy/site/shop/t.
+       Runs anywhere .NET 8 is installed, no packages:  dotnet run, project deploy/tests/botfacts
+       It compiles BotFacts.cs itself with small stand-ins (Shims.cs) for the site's ShopJson, Shop, Log and HostingEnvironment. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/RiwaqChat/BotFacts.cs" Link="BotFacts.cs" />
+    <Compile Include="Shims.cs" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+</Project>

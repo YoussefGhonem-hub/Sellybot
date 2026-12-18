@@ -316,6 +316,7 @@ namespace RiwaqChat
         static void Index(ShopData d)
         {
             d.Df = new Dictionary<string, int>(); long total = 0;
+            var kit = BotFacts.For(d.Row);   // the template's own fields count too (BotFacts.cs): «قمح» finds the fertiliser for wheat
             foreach (var p in d.Products)
             {
                 p.Words = new Dictionary<string, int>();
@@ -325,6 +326,7 @@ namespace RiwaqChat
                 foreach (var o in p.Options) foreach (var v in o.Vals) { add(v.Ar, 1); add(v.En, 1); }
                 foreach (var sp in ShopJson.Arr(p.SpecsJson)) { var l = ShopJson.List(sp); foreach (var x in l) add(ShopJson.Str(x, 100), 1); }
                 add(p.Descr != null && p.Descr.Length > 1500 ? p.Descr.Substring(0, 1500) : p.Descr, 1);
+                if (!string.IsNullOrEmpty(p.ExtraJson)) foreach (var fact in BotFacts.Words(kit, ShopJson.Obj(p.ExtraJson))) add(fact, 2);
                 foreach (var w in p.Words.Keys) { int n; d.Df[w] = d.Df.TryGetValue(w, out n) ? n + 1 : 1; }
                 total += p.Words.Count;
             }

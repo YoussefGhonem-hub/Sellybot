@@ -18,6 +18,9 @@ deploy/site/web.config
 deploy/site/bin/
 deploy/src/**/bin/
 deploy/src/**/obj/
+deploy/tests/**/bin/
+deploy/tests/**/obj/
+__pycache__/
 deploy/_tunnel.*
 
 # ---- runtime files on a server copy ----

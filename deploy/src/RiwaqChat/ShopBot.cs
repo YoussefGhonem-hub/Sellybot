@@ -59,6 +59,8 @@ namespace RiwaqChat
             if (main.Count > 0) sb.Append("الأقسام: ").Append(string.Join("، ", main.Select(k => k.Name + (k.Kids.Any(d.CatShown) ? " (" + string.Join("، ", k.Kids.Where(d.CatShown).Take(8).Select(x => x.Name)) + ")" : "")))).Append("\n");
             sb.Append("عدد المنتجات المعروضة: ").Append(d.Shown.Count()).Append("\n");
             sb.Append(ShopMenu.BotLine(sh));   // a restaurant's menu page
+            sb.Append(ShopGold.BotLine(sh));   // «عيار»: today's gram prices
+            sb.Append(BotFacts.Rules(BotFacts.For(sh)));   // the template's own rules (meta "assist", BotFacts.cs)
             var offers = d.Offers.Where(o => o.Running(now)).Take(8).ToList();
             if (offers.Count > 0) sb.Append("العروض الشغالة دلوقتي: ").Append(string.Join("، ", offers.Select(o => o.Name + (o.EndsAt.HasValue ? " (لحد " + ShopPromo.Local(o.EndsAt).Replace("T", " ") + ")" : "")))).Append("\n");
             var ways = ShopPrice.PayWays(sh).Select(w => ShopPay.WayName(ShopJson.Str(ShopJson.At(w, "k")))).ToList(); if (ShopPrice.Cod(sh)) ways.Insert(0, "كاش عند الاستلام"); var branches = ShopPrice.Branches(sh);
@@ -79,6 +81,7 @@ namespace RiwaqChat
               .Append(" لما الأداة ترجّع «لينك المتابعة» ابعته للزبون زي ما هو. ماتقولش إن الرقم مالوش طلبات غير لما الأداة نفسها تقول كده. ماتخمّنش حالة طلب أبدًا، وماتقولش بيانات حد تاني.\n")
               .Append("- لما ترشّح منتج ابعت لينكه زي ما الأداة رجّعته.").Append(show != null ? " عشان الزبون يشوفه ويستفسر عنه.\n" : ShopChatOrder.On(c, s, sh) ? "\n" + ShopChatOrder.Prompt(phone) : " والزبون يدوس عليه ويطلب. الطلب بيتعمل من صفحة المنتج في المتجر، مش من الشات: ماتاخدش اسم أو عنوان كأنك بتسجّل طلب.\n")
               .Append("- لو الزبون اختار منتج والأداة رجّعت «بيكمّله»، اعرض عليه منتج واحد منها مرة واحدة بس، من غير إلحاح.\n")
+              .Append("- «تفاصيل المنتج» اللي الأداة بترجّعها برقم المنتج (زي العيار والوزن، المادة الفعالة، المحاصيل، البرنامج، المنهج، المكونات) صاحب المتجر كاتبها بنفسه في خانات القالب، والزبون شايفها في صفحة المنتج: رد منها على طول. لو حاجة مش مكتوبة فيها ولا في الوصف ولا المواصفات، قول إنك مش متأكد، وماتكمّلهاش من عندك.\n")
               .Append("- لو سأل على مقاسه: اقرا دليل المقاسات من الأداة برقم المنتج، واسأله عن المقاسات المكتوبة فيه (زي الطول والوزن)، ورشّح من الدليل بس. لو مفيش دليل قول إنك مش متأكد.\n")
               .Append("- لو المقاس أو اللون خلص قول إنه خلص واعرض المتاح. لو المنتج مش موجود قول إنه مش عندنا واعرض الأقرب من الأداة، وماتألّفش منتج أو سعر أو عرض.\n")
               .Append("- لو مالقيتش الإجابة قول إنك مش متأكد، ووصّله للمتجر زي ما مكتوب في «خدمة الزباين». الأدوات حاجة داخلية، ماتتكلمش عنها.");
@@ -130,7 +133,7 @@ namespace RiwaqChat
                 Def = new Tool
                 {
                     Name = TProducts,
-                    Description = "منتجات المتجر من الداتابيز دلوقتي: يدوّر بالاسم أو الوصف أو القسم أو السعر، ويرجّع السعر الحالي والسعر قبل الخصم والمقاسات والألوان المتاحة واللي خلصت والكمية القليلة واللينك. وبرقم منتج يرجّع كل تفاصيله ومواصفاته ودليل مقاساته.",
+                    Description = "منتجات المتجر من الداتابيز دلوقتي: يدوّر بالاسم أو الوصف أو القسم أو السعر، ويرجّع السعر الحالي والسعر قبل الخصم والمقاسات والألوان المتاحة واللي خلصت والكمية القليلة واللينك. وبرقم منتج يرجّع كل تفاصيله ومواصفاته وتفاصيل المنتج اللي في خانات القالب (زي العيار والوزن، المادة الفعالة، المحاصيل، البرنامج يوم بيوم) ودليل مقاساته.",
                     InputSchema = new InputSchema
                     {
                         Properties = new Dictionary<string, JsonElement>
@@ -194,6 +197,7 @@ namespace RiwaqChat
             if (lo == decimal.MaxValue) lo = p.Price;
             sb.Append("- [").Append(p.Id).Append("] ").Append(p.Name).Append(noPr ? "" : ": " + (hi > lo ? "من " + ShopOrders.Money(lo) + " لـ " + ShopOrders.Money(hi) : ShopOrders.Money(lo)));
             if (!noPr) { if (strike > lo) sb.Append(" بدل ").Append(ShopOrders.Money(strike)); if (offer != null) sb.Append(" (عرض ").Append(offer).Append(")"); }
+            var facts = BotFacts.Short(BotFacts.For(d.Row), ShopJson.Obj(p.ExtraJson)); if (facts.Length > 0) sb.Append("، ").Append(facts);   // the template's own fields (BotFacts.cs)
             if (!p.Available) sb.Append("، خلصان دلوقتي");
             else if (p.Options.Count > 0) { var inn = p.Vars.Where(p.Can).Select(v => v.Label).Take(14).ToList(); var outt = p.Vars.Where(v => v.Active && !p.Can(v)).Select(v => v.Label).Take(8).ToList(); sb.Append("، المتاح: ").Append(string.Join("، ", inn)); if (outt.Count > 0) sb.Append("، خلص: ").Append(string.Join("، ", outt)); }
             else if (p.Track && p.OutMode != "order" && p.Total <= 5) sb.Append("، باقي ").Append(p.Total);
@@ -231,6 +235,9 @@ namespace RiwaqChat
             var sb = new StringBuilder(Line(d, p, now)).Append("\n"); decimal? old; ShopOffer of;
             if (!string.IsNullOrWhiteSpace(p.Descr)) sb.Append("الوصف: ").Append(ShopPages.Plain(p.Descr, 900)).Append("\n");
             var specs = ShopJson.Arr(p.SpecsJson).Select(x => ShopJson.List(x)).Where(x => x.Count > 1).Select(x => ShopJson.Str(x[0]) + ": " + ShopJson.Str(x[1])).ToList(); if (specs.Count > 0) sb.Append("المواصفات: ").Append(string.Join("، ", specs)).Append("\n");
+            if (!string.IsNullOrWhiteSpace(p.Brand)) sb.Append("الماركة: ").Append(p.Brand.Trim()).Append("\n");
+            if (!string.IsNullOrWhiteSpace(p.Unit)) sb.Append("الوحدة: ").Append(p.Unit.Trim()).Append(" (الكمية والسعر بالوحدة دي)\n");
+            var own = BotFacts.Lines(BotFacts.For(d.Row), ShopJson.Obj(p.ExtraJson)); if (own.Count > 0) sb.Append("تفاصيل المنتج:\n").Append(string.Join("\n", own)).Append("\n");   // the template's own fields (BotFacts.cs)
             bool noPr = NoPr(d);
             if (!noPr && p.Options.Count > 0 && p.Vars.Select(v => p.PriceOf(v)).Distinct().Count() > 1) sb.Append("الأسعار: ").Append(string.Join("، ", p.Vars.Where(v => v.Active).Take(20).Select(v => v.Label + " " + ShopOrders.Money(ShopPrice.Unit(d, p, v, now, out old, out of)) + (p.Can(v) ? "" : " (خلص)")))).Append("\n");
             var low = p.Vars.Where(v => v.Active && p.Track && p.OutMode != "order" && v.Stock > 0 && v.Stock <= 3).Take(6).Select(v => (v.Label.Length > 0 ? v.Label + " " : "") + "باقي " + v.Stock).ToList(); if (low.Count > 0) sb.Append("قرب يخلص: ").Append(string.Join("، ", low)).Append("\n");
