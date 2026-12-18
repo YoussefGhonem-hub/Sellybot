@@ -398,14 +398,14 @@ namespace RiwaqChat
         }
 
         // ---------- the free WhatsApp days (the user, 2026-11-29: people sign up and never use it) ----------
-        // Every store that never had WhatsApp may link a number for free; FreeDays (AppSettings "WaFreeDays", 2) start the moment the
+        // Every store that never had WhatsApp may link a number for free; FreeDays (AppSettings "WaFreeDays", 4 since 2026-12-18) start the moment the
         // first number is linked (StartFree), not at sign-up, so the owner has time to add the store's data first. Once per store, and
         // once per number: a number that had them on another store links with no free days. A day before the end the owner hears of it
         // on WhatsApp (FreeRun); at the end the number is taken off (FreeEnd, since 2026-12-07) and he hears it from Sellybot's number,
         // so linking again needs the service. With a request waiting for the admin it stays linked and the assistant just stops.
         // The admin can add days or end them («🎁 أيام الواتساب ببلاش» in the store's card, SuperAdmin "wa-free").
         // While they run, a store on the free trial whose trial days are over still gets replies on WhatsApp, up to the trial's messages.
-        public static int FreeDays(SqlConnection c) { int d; return int.TryParse(Billing.Get(c, "WaFreeDays"), out d) && d >= 0 && d <= 30 ? d : 2; }
+        public static int FreeDays(SqlConnection c) { int d; return int.TryParse(Billing.Get(c, "WaFreeDays"), out d) && d >= 0 && d <= 30 ? d : 4; }   // 2 until 2026-12-18
         public static bool InFree(StoreInfo s) { return s != null && s.WaFreeUntil.HasValue && s.WaFreeUntil.Value > DateTime.UtcNow; }
         // may still take them: never had WhatsApp in any way, and no number linked yet
         public static bool FreeAvail(StoreInfo s) { return s != null && !s.IsAdmin && Never(s) && string.IsNullOrEmpty(s.WaNumber); }
