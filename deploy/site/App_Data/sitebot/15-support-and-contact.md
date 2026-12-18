@@ -45,3 +45,4 @@
 - أبلكيشن أندرويد: https://sellybot.online/android
 - أبلكيشن آيفون: https://sellybot.online/iphone
 - سياسة الخصوصية: https://sellybot.online/privacy.html
+- الشروط والأحكام وشروط الاشتراك وسياسة الاسترجاع: https://sellybot.online/terms.html
