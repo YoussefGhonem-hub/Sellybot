@@ -58,6 +58,8 @@ namespace RiwaqChat
             new Kit { Key = "gold", Slug = "demo-gold", StoreSlug = "sellystore-demo-gold", Email = "shopdemo-gold@sellybot.online", Dir = "shopdemo-gold", HashKey = "ShopDemoHashGold" },
             // «عيادات رعاية»: a clinic with four specialties and five doctors (by time, by turn, by request) for «العيادة»; drawn pictures (D:/sellystore-work/clinic-demo/make.mjs)
             new Kit { Key = "booking", Slug = "demo-booking", StoreSlug = "sellystore-demo-booking", Email = "shopdemo-booking@sellybot.online", Dir = "shopdemo-booking", HashKey = "ShopDemoHashBooking" },
+            // «عيادة د. هالة منصور»: one cardiologist's own practice (by time) and a heart-tests service card (by turn) for «حكيم»; drawn pictures (C:/sellystore-work/hakeem-demo/make.mjs)
+            new Kit { Key = "doctor", Slug = "demo-doctor", StoreSlug = "sellystore-demo-doctor", Email = "shopdemo-doctor@sellybot.online", Dir = "shopdemo-doctor", HashKey = "ShopDemoHashDoctor" },
             // «على السكة»: a trips agency (Red Sea, the Nile, the desert, an Umrah package, a concert, Istanbul) for «رحلة»: each departure date
             // × room is a variant with its own price and seats left; the dates move with time ({d+N}, Roll) (CC0/PD photos, C:/sellystore-work/rehla-demo)
             new Kit { Key = "trips", Slug = "demo-trips", StoreSlug = "sellystore-demo-trips", Email = "shopdemo-trips@sellybot.online", Dir = "shopdemo-trips", HashKey = "ShopDemoHashTrips" },

@@ -91,6 +91,8 @@ namespace RiwaqChat
         // ---------- what is kept from what the dashboard sends ----------
         static string Txt(object v, int max) { return Regex.Replace(ShopJson.Str(v, max), @"[\u0000-\u0008\u000B\u000C\u000E-\u001F]", ""); }
         static object[] Pair(object v, int max) { var l = ShopJson.List(v); return new object[] { Txt(l.Count > 0 ? l[0] : null, max), Txt(l.Count > 1 ? l[1] : null, max) }; }
+        // a template's «rows» choice (meta opts t: "rows", like «حكيم»'s credentials and numbers): up to 12 rows of short texts by their column keys
+        static object[] Rows(object v) { var l = ShopJson.List(v); if (l.Count == 0 || !l.All(r => r is Dictionary<string, object>)) return null; return l.Take(12).Select(r => (object)((Dictionary<string, object>)r).Where(p => Regex.IsMatch(p.Key, "^[a-z][a-z0-9]{0,7}$")).Take(6).ToDictionary(p => p.Key, p => (object)Txt(p.Value, 200))).ToArray(); }
         static string One(object v, string dflt, params string[] allowed) { var s = ShopJson.Str(v, 20); return allowed.Contains(s) ? s : dflt; }
         static string Color(object v) { var s = ShopJson.Str(v, 9); return Hex.IsMatch(s) ? s.ToLowerInvariant() : ""; }
         public static string Img(object v, int storeId)
@@ -135,7 +137,7 @@ namespace RiwaqChat
             var opts = new Dictionary<string, object>();
             foreach (var kv in ShopJson.Sub(x, "opts").Take(60))
                 if (Regex.IsMatch(kv.Key, "^[A-Za-z][A-Za-z0-9_.]{0,29}$"))
-                    opts[kv.Key] = kv.Value is bool ? kv.Value : kv.Value is int || kv.Value is decimal || kv.Value is double ? kv.Value : ShopJson.List(kv.Value).Count > 0 ? (object)Pair(kv.Value, 300) : Txt(kv.Value, 300);
+                    opts[kv.Key] = kv.Value is bool ? kv.Value : kv.Value is int || kv.Value is decimal || kv.Value is double ? kv.Value : Rows(kv.Value) ?? (ShopJson.List(kv.Value).Count > 0 ? (object)Pair(kv.Value, 300) : Txt(kv.Value, 300));
             return D("template", tpl, "langs", One(g("langs"), "ar", "ar", "en", "both"), "first", One(g("first"), "ar", "ar", "en"), "mode", One(g("mode"), "auto", "auto", "light", "dark"), "modeBtn", ShopJson.Bool(g("modeBtn"), true),
                 "color", Color(g("color")), "font", One(g("font"), "", "", "a", "b", "c"), "motion", One(g("motion"), "mid", "none", "calm", "mid", "strong"),
                 "logo", Img(g("logo"), storeId), "logoDark", Img(g("logoDark"), storeId), "icon", Img(g("icon"), storeId), "share", Img(g("share"), storeId), "logoH", Math.Max(20, Math.Min(90, ShopJson.Int(g("logoH"), 40))),

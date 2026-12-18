@@ -1,0 +1,300 @@
+{
+ "about": "«حكيم»'s sample practice (demo-doctor.<domain>): ShopDemo.cs builds it from this file and img/, for the templates whose meta says \"demo\": \"doctor\". A made-up doctor; every picture is drawn (C:/sellystore-work/hakeem-demo/make.mjs). Products = the doctor and a service card (x.svc; options = visit types / services), sched = when they see patients (ShopBooking.cs), x.title = the doctor's title, opts hakeem.* = the plaque's credentials, the numbers, the quote and the path.",
+ "name": [
+  "عيادة د. هالة منصور",
+  "Dr. Hala Mansour's Clinic"
+ ],
+ "biz": "other",
+ "template": "hakeem",
+ "mode": "light",
+ "opts": {
+  "hakeem.hours": [
+   "السبت والاتنين والأربع من 5 لـ 10 بالليل، والخميس من 12 لـ 4 العصر",
+   "Saturday, Monday and Wednesday 5 pm to 10 pm, Thursday 12 pm to 4 pm"
+  ],
+  "hakeem.cred": [
+   {
+    "t": "دكتوراه أمراض القلب والأوعية الدموية",
+    "te": "MD, cardiology and vascular medicine"
+   },
+   {
+    "t": "زمالة دولية في إيكو القلب",
+    "te": "International fellowship in echocardiography"
+   },
+   {
+    "t": "استشاري القلب في مستشفى جامعي",
+    "te": "Consultant cardiologist at a university hospital"
+   }
+  ],
+  "hakeem.stats": [
+   {
+    "n": "22",
+    "t": "سنة في طب القلب",
+    "te": "years in cardiology"
+   },
+   {
+    "n": "+15,000",
+    "t": "مريض اتابعوا في العيادة",
+    "te": "patients followed at the clinic"
+   },
+   {
+    "n": "3",
+    "t": "زمالات دولية",
+    "te": "international fellowships"
+   },
+   {
+    "n": "20",
+    "t": "دقيقة لكل كشف على الأقل",
+    "te": "minutes for every visit, at least"
+   }
+  ],
+  "hakeem.quote": [
+   "القلب محتاج متابعة منتظمة، مش خوف. أغلب مشاكله بتتلحق لو اتكشفت بدري.",
+   "A heart needs regular care, not fear. Most of its troubles are caught when they're found early."
+  ],
+  "hakeem.path": [
+   {
+    "y": "2004",
+    "t": "بكالوريوس الطب والجراحة",
+    "te": "Bachelor of medicine and surgery"
+   },
+   {
+    "y": "2010",
+    "t": "ماجستير أمراض القلب",
+    "te": "Master's in cardiology"
+   },
+   {
+    "y": "2015",
+    "t": "دكتوراه أمراض القلب والأوعية الدموية",
+    "te": "MD in cardiology and vascular medicine"
+   },
+   {
+    "y": "2017",
+    "t": "زمالة في إيكو القلب برّه مصر",
+    "te": "Fellowship in echocardiography abroad"
+   },
+   {
+    "y": "2020",
+    "t": "افتتاح العيادة في مدينة نصر",
+    "te": "Opened the clinic in Nasr City"
+   }
+  ]
+ },
+ "settings": {
+  "contact": {
+   "address": "45 شارع عباس العقاد، مدينة نصر، القاهرة",
+   "hours": "السبت والاتنين والأربع من 5 لـ 10 بالليل، والخميس من 12 لـ 4 العصر"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 0,
+   "freeOver": 0,
+   "days": ""
+  }
+ },
+ "about_text": [
+  "عيادة قلب في مدينة نصر: كشف ومتابعة ورسم قلب وإيكو. احجز أونلاين في دقيقة. (عيادة تجريبية: الاسم والأسعار للتجربة بس)",
+  "A heart clinic in Nasr City: visits, follow-ups, ECG and echo. Book online in a minute. (A sample clinic: the name and prices are only for trying it out)"
+ ],
+ "ann": [
+  "احجز كشفك أونلاين في دقيقة | تأكيد وتذكير على الواتساب | الدفع في العيادة",
+  "Book online in a minute | Confirmation and reminder on WhatsApp | Pay at the clinic"
+ ],
+ "slides": [],
+ "book": {
+  "ahead": 14,
+  "lead": 60,
+  "cancel": 3
+ },
+ "cats": [
+  {
+   "k": "card",
+   "n": [
+    "أمراض القلب",
+    "Cardiology"
+   ],
+   "d": [
+    "كشف القلب والضغط والكوليسترول، ورسم القلب والإيكو.",
+    "Heart check-ups, blood pressure and cholesterol, ECG and echo."
+   ],
+   "im": "ccard"
+  }
+ ],
+ "products": [
+  {
+   "s": "dr-hala",
+   "c": "card",
+   "n": [
+    "د. هالة منصور",
+    "Dr. Hala Mansour"
+   ],
+   "d": [
+    "استشاري أمراض القلب، بتتابع مرضى الضغط والكوليسترول وعدم انتظام ضربات القلب وضعف عضلة القلب، وبتهتم بالوقاية قبل العلاج: إزاي الأكل والحركة والنوم يحموا قلبك.\n\nكل كشف بياخد وقته: الدكتورة بتسمع الأول، وبعدين الفحص ورسم القلب لو محتاجه، وبتكتبلك خطة متابعة واضحة على ورقة تاخدها معاك.",
+    "A consultant cardiologist who follows patients with high blood pressure, cholesterol, irregular heartbeats and weak heart muscle, and cares about prevention before treatment: how food, movement and sleep protect your heart.\n\nEvery visit takes its time: the doctor listens first, then the examination and an ECG if you need one, and you leave with a clear follow-up plan on paper."
+   ],
+   "o": [
+    {
+     "n": [
+      "نوع الزيارة",
+      "Visit type"
+     ],
+     "v": [
+      [
+       "كشف",
+       "Visit"
+      ],
+      [
+       "استشارة (خلال أسبوعين من الكشف)",
+       "Follow-up (within two weeks)"
+      ],
+      [
+       "كشف ورسم قلب",
+       "Visit with an ECG"
+      ]
+     ]
+    }
+   ],
+   "pr": 600,
+   "vp": [
+    600,
+    300,
+    800
+   ],
+   "im": [
+    "dhala"
+   ],
+   "x": {
+    "title": [
+     "استشاري أمراض القلب والأوعية الدموية",
+     "Consultant cardiologist"
+    ]
+   },
+   "sched": {
+    "mode": "time",
+    "slot": 20,
+    "days": {
+     "1": [
+      [
+       "17:00",
+       "22:00"
+      ]
+     ],
+     "3": [
+      [
+       "17:00",
+       "22:00"
+      ]
+     ],
+     "4": [
+      [
+       "12:00",
+       "16:00"
+      ]
+     ],
+     "6": [
+      [
+       "17:00",
+       "22:00"
+      ]
+     ]
+    }
+   },
+   "age": 60,
+   "sd": 0,
+   "feat": true
+  },
+  {
+   "s": "heart-tests",
+   "c": "card",
+   "n": [
+    "فحوصات القلب",
+    "Heart tests"
+   ],
+   "d": [
+    "رسم القلب والإيكو والهولتر في العيادة نفسها، بالدور في الصبح. التقرير بيوصلك في نفس اليوم، والدكتورة بتراجعه مع الكشف.",
+    "ECG, echo and Holter at the clinic itself, by turn in the morning. You get the report the same day, and the doctor reviews it at your visit."
+   ],
+   "o": [
+    {
+     "n": [
+      "الخدمة",
+      "Service"
+     ],
+     "v": [
+      [
+       "رسم قلب",
+       "ECG"
+      ],
+      [
+       "إيكو على القلب",
+       "Echocardiogram"
+      ],
+      [
+       "رسم قلب بالمجهود",
+       "Exercise ECG"
+      ],
+      [
+       "هولتر 24 ساعة",
+       "24-hour Holter"
+      ]
+     ]
+    }
+   ],
+   "pr": 250,
+   "vp": [
+    250,
+    900,
+    1000,
+    1200
+   ],
+   "im": [
+    "secg"
+   ],
+   "x": {
+    "svc": true,
+    "title": [
+     "بالدور في الصبح، والتقرير في نفس اليوم",
+     "By turn in the morning, the report the same day"
+    ]
+   },
+   "sched": {
+    "mode": "turn",
+    "max": 20,
+    "days": {
+     "0": [
+      [
+       "10:00",
+       "14:00"
+      ]
+     ],
+     "1": [
+      [
+       "10:00",
+       "14:00"
+      ]
+     ],
+     "2": [
+      [
+       "10:00",
+       "14:00"
+      ]
+     ],
+     "3": [
+      [
+       "10:00",
+       "14:00"
+      ]
+     ],
+     "6": [
+      [
+       "10:00",
+       "14:00"
+      ]
+     ]
+    }
+   },
+   "age": 50,
+   "sd": 0
+  }
+ ]
+}

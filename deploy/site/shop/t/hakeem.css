@@ -1,0 +1,309 @@
+/* «حكيم»: a doctor's page set like the brass plaque by a clinic's door. Sand paper, ink navy, brass for what is engraved; Reem Kufi
+   for the names and numbers (the lettering of a sign), Noto Naskh for reading. The plaque is the one loud thing; everything after it
+   is quiet type on hairlines: the numbers, the word and the path, the visits as a price list, the booking box as an appointment card.
+   Sizes follow the page's own width (the container st), so the owner's preview frame looks like the real page. */
+.t-hakeem{--ln:1px solid var(--line);--hair:1px solid color-mix(in srgb,var(--brass) 55%,transparent);--soft:color-mix(in srgb,var(--ac) 8%,var(--card));--brt:color-mix(in srgb,var(--brass) 62%,var(--fg))}
+.t-hakeem[data-th=dark]{--brt:var(--hi)}
+.t-hakeem h1,.t-hakeem h2,.t-hakeem .hwm{font-family:var(--fd);letter-spacing:0;text-wrap:balance}
+.t-hakeem h3,.t-hakeem h4{font-family:var(--ft);font-weight:700;text-wrap:balance}
+.t-hakeem h1,.t-hakeem h2,.t-hakeem h3,.t-hakeem h4,.t-hakeem p,.t-hakeem ul,.t-hakeem ol,.t-hakeem dl,.t-hakeem dd,.t-hakeem blockquote,.t-hakeem figure{margin:0}
+.t-hakeem ul,.t-hakeem ol{padding:0;list-style:none}
+.t-hakeem{line-height:1.85}
+.t-hakeem .cw{width:100%;max-width:1180px;margin-inline:auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+.t-hakeem svg.i{width:20px;height:20px;stroke-width:1.6;flex:none}
+.t-hakeem .lk{display:inline-flex;align-items:center;min-height:40px;font-weight:600;color:var(--ai);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.t-hakeem .mny{font-family:var(--fd);font-weight:600;white-space:nowrap}
+.t-hakeem .mny i{font-style:normal;font-size:.72em;margin-inline-start:4px;font-family:var(--ft);font-weight:500}
+.t-hakeem .mutp{color:var(--mut);line-height:1.9}
+.t-hakeem .cta{border-radius:var(--r);font-weight:600}
+.t-hakeem .gho{border-radius:var(--r)}
+
+/* the header */
+.t-hakeem .hhd{position:sticky;top:0;z-index:14;background:color-mix(in srgb,var(--bg) 90%,transparent);border-bottom:var(--hair);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.t-hakeem .h0{display:flex;align-items:center;gap:6px;min-height:66px}
+.t-hakeem .hwm{font-size:21px;font-weight:700;line-height:1.3;min-height:44px;display:inline-flex;align-items:center;min-width:0;overflow-wrap:anywhere;color:var(--fg)}
+.t-hakeem .hwm img{max-width:min(200px,42cqw)}
+.t-hakeem .hnv{display:none;gap:2px;margin-inline-start:22px;min-width:0;overflow:auto;scrollbar-width:none}
+.t-hakeem .hnv a{white-space:nowrap;min-height:42px;padding:0 12px;color:var(--mut);display:inline-flex;align-items:center;font-size:15px;font-weight:500;border-bottom:1.5px solid transparent}
+.t-hakeem .hnv a:hover,.t-hakeem .hnv a.on{color:var(--fg);border-bottom-color:var(--brass)}
+.t-hakeem .hr{display:flex;align-items:center;margin-inline-start:auto;flex:none}
+.t-hakeem .mybk{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 15px;margin-inline-start:6px;border-radius:var(--r);border:1px solid var(--line2);color:var(--fg);font-weight:600;font-size:14.5px;white-space:nowrap}
+.t-hakeem .mybk:hover{border-color:var(--brass)}
+.t-hakeem .mybk svg{color:var(--brt)}
+@container st (min-width:860px){.t-hakeem .hnv{display:flex}}
+@container st (max-width:380px){.t-hakeem .hwm{font-size:17px}.t-hakeem .hr .ic,.t-hakeem .hr .lg{min-width:36px;padding:0}.t-hakeem .mybk{padding:0 11px}.t-hakeem .mybk svg{display:none}}
+
+/* the plaque */
+.t-hakeem .hzh{padding-block:0 8px}
+.t-hakeem .hz0{display:grid;grid-template-areas:"pic" "plq";padding-inline:0}
+.t-hakeem .hzp{grid-area:pic;position:relative;aspect-ratio:1/1;overflow:hidden;background:var(--ink)}
+.t-hakeem .hzp picture{display:contents}
+.t-hakeem .hzp img{width:100%;height:100%;object-fit:cover;object-position:50% 22%;display:block}
+.t-hakeem .hzp.no{display:grid;place-items:center;background:color-mix(in srgb,var(--ac) 85%,var(--ink))}
+.t-hakeem .hzp.no span{font:700 clamp(80px,22cqw,190px)/1 var(--fd);color:transparent;-webkit-text-stroke:1.5px var(--brass);white-space:nowrap}
+.t-hakeem .plq{grid-area:plq;position:relative;z-index:1;margin:-56px 14px 0;background:var(--ink);color:var(--sand);padding:12px;border-radius:2px;box-shadow:0 28px 50px -34px rgba(8,12,24,.75)}
+/* the engraved frame and the four brass screws */
+.t-hakeem .plq::after{content:"";position:absolute;inset:7px;pointer-events:none;background:radial-gradient(circle at 0 0,var(--brass) 0 2.6px,transparent 3.4px) 0 0/9px 9px no-repeat,radial-gradient(circle at 100% 0,var(--brass) 0 2.6px,transparent 3.4px) 100% 0/9px 9px no-repeat,radial-gradient(circle at 0 100%,var(--brass) 0 2.6px,transparent 3.4px) 0 100%/9px 9px no-repeat,radial-gradient(circle at 100% 100%,var(--brass) 0 2.6px,transparent 3.4px) 100% 100%/9px 9px no-repeat}
+.t-hakeem .plqi{position:relative;border:1px solid color-mix(in srgb,var(--brass) 70%,transparent);padding:26px 20px 24px;display:grid;gap:12px;justify-items:start;min-width:0}
+.t-hakeem .psp{display:inline-flex;align-items:center;gap:8px;color:var(--brass);font-weight:600;font-size:15px;line-height:1.6}
+.t-hakeem .psp svg{width:19px;height:19px}
+.t-hakeem .plq h1{font-size:clamp(38px,9.6cqw,86px);line-height:1.12;font-weight:700;color:var(--sand);text-shadow:0 1px 0 rgba(0,0,0,.35);overflow-wrap:anywhere}
+.t-hakeem[data-dir=ltr] .plq h1{font-weight:600;letter-spacing:-.01em}
+.t-hakeem .pti{font-size:clamp(17px,2.6cqw,21px);line-height:1.7;color:color-mix(in srgb,var(--sand) 86%,transparent)}
+.t-hakeem .crd{display:grid;gap:4px;width:100%;border-top:1px solid color-mix(in srgb,var(--brass) 40%,transparent);padding-top:14px;margin-top:2px;font-size:15px;line-height:1.75;color:color-mix(in srgb,var(--sand) 80%,transparent)}
+.t-hakeem .crd li{display:flex;gap:11px;align-items:baseline}
+.t-hakeem .crd li::before{content:"";width:6px;height:6px;flex:none;background:var(--brass);transform:translateY(-3px) rotate(45deg)}
+.t-hakeem .ptx{color:color-mix(in srgb,var(--sand) 80%,transparent);max-width:56ch}
+.t-hakeem .cbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.t-hakeem .plq .cta{background:var(--brass);color:var(--ink);min-height:50px;padding-inline:22px;font-size:16px}
+.t-hakeem .plq .cta:hover{background:color-mix(in srgb,var(--brass) 86%,#fff)}
+.t-hakeem .plq .gho{border-color:color-mix(in srgb,var(--sand) 35%,transparent);color:var(--sand);background:transparent;min-height:50px}
+.t-hakeem .plq .nx{color:color-mix(in srgb,var(--sand) 78%,transparent)}
+.t-hakeem .plq .nx b{color:var(--brass)}
+.t-hakeem .plq .nx.sk{background:color-mix(in srgb,var(--sand) 18%,transparent)}
+@container st (min-width:600px){.t-hakeem .plq{margin:-72px 28px 0}.t-hakeem .plqi{padding:34px 34px 30px}.t-hakeem .hzp{aspect-ratio:16/11}}
+@container st (min-width:900px){
+.t-hakeem .hzh{padding-block:36px 10px}
+.t-hakeem .hz0{grid-template-areas:"plq pic";grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);align-items:stretch;padding-inline:max(18px,env(safe-area-inset-left,0px))}
+.t-hakeem .plq{margin:44px 0;margin-inline-end:-56px;padding:14px;display:grid}
+.t-hakeem .plqi{padding:46px 48px 40px;align-content:center;gap:14px}
+.t-hakeem .hzp{aspect-ratio:auto;min-height:560px;border-radius:2px}
+.t-hakeem .hzp::after{content:"";position:absolute;inset:16px;border:1px solid color-mix(in srgb,var(--sand) 45%,transparent);pointer-events:none}}
+
+/* the plaque arrives once, when the page opens: the portrait uncovers, the frame is engraved, the name settles */
+@media (prefers-reduced-motion:no-preference){
+.t-hakeem .hzh.in .hzp img,.t-hakeem .hzh.in .hzp.no span{animation:hzU 1.1s cubic-bezier(.2,.7,.1,1) both}
+.t-hakeem .hzh.in .plqi{animation:hzF .9s .25s cubic-bezier(.2,.7,.1,1) both}
+.t-hakeem .hzh.in .plq h1{animation:hzN .9s .35s cubic-bezier(.2,.7,.1,1) both}
+@keyframes hzU{from{clip-path:inset(0 0 100% 0);transform:scale(1.06)}to{clip-path:inset(0 0 0 0);transform:none}}
+@keyframes hzF{from{border-color:transparent;opacity:.001}to{opacity:1}}
+@keyframes hzN{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}}
+
+/* sections */
+.t-hakeem .hzs{padding-block:40px 6px;scroll-margin-top:76px}
+.t-hakeem .sh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:18px;border-bottom:var(--hair);padding-bottom:10px}
+.t-hakeem .sh h1,.t-hakeem .sh h2{font-size:clamp(24px,3.8cqw,34px);line-height:1.35;font-weight:600}
+.t-hakeem .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.t-hakeem .chip{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 14px;border-radius:var(--r);border:1px solid var(--line2);font-size:14.5px;font-weight:600}
+.t-hakeem .chip:hover{border-color:var(--brass)}
+
+/* the numbers */
+.t-hakeem .hst{padding-block:30px 0}
+.t-hakeem .sts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-block:var(--hair)}
+.t-hakeem .sts li{display:grid;gap:2px;align-content:start;padding:18px 14px;min-width:0}
+.t-hakeem .sts li:nth-child(even){border-inline-start:var(--hair)}
+.t-hakeem .sts li:nth-child(n+3){border-top:var(--hair)}
+.t-hakeem .sts.n1{grid-template-columns:1fr}.t-hakeem .sts.n3 li:last-child{grid-column:1/-1}
+.t-hakeem .sts b{font:600 clamp(34px,6.4cqw,58px)/1.15 var(--fd);color:var(--fg);direction:ltr;unicode-bidi:isolate;justify-self:start}
+.t-hakeem .sts span{color:var(--mut);font-size:15.5px;line-height:1.6}
+@container st (min-width:760px){
+.t-hakeem .sts{grid-template-columns:repeat(var(--k,4),minmax(0,1fr))}.t-hakeem .sts.n2{--k:2}.t-hakeem .sts.n3{--k:3}
+.t-hakeem .sts li{padding:24px 26px}.t-hakeem .sts li+li{border-inline-start:var(--hair)}.t-hakeem .sts li:nth-child(n+3){border-top:0}.t-hakeem .sts.n3 li:last-child{grid-column:auto}}
+
+/* a word from the doctor, the story */
+.t-hakeem .abg{display:grid;gap:22px}
+.t-hakeem .pq{border-inline-start:2px solid var(--brass);padding-inline-start:20px;display:grid;gap:12px;align-content:start}
+.t-hakeem .pq p{font:600 clamp(21px,3cqw,28px)/1.75 var(--ft);color:var(--fg)}
+.t-hakeem .pq cite{font-style:normal;color:var(--brt);font-weight:600;font-size:15px}
+.t-hakeem .about{display:grid;gap:14px;font-size:17.5px;line-height:2;align-content:start;min-width:0;max-width:66ch}
+.t-hakeem[data-dir=ltr] .about{line-height:1.75;font-size:18px}
+.t-hakeem .about .dek{margin-top:0}
+@container st (min-width:900px){.t-hakeem .abg{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:56px}}
+
+/* the path */
+.t-hakeem .tln{display:grid;max-width:820px;position:relative}
+.t-hakeem .tln li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:18px;position:relative;padding-block:10px 14px}
+.t-hakeem .tln li::before{content:"";position:absolute;inset-inline-start:91px;top:22px;width:9px;height:9px;border-radius:50%;background:var(--bg);border:1.5px solid var(--brass)}
+.t-hakeem .tln li::after{content:"";position:absolute;inset-inline-start:95.5px;top:36px;bottom:-8px;border-inline-start:1px solid color-mix(in srgb,var(--brass) 45%,transparent)}
+.t-hakeem .tln li:last-child::after{display:none}
+.t-hakeem .tln b{font:600 22px/1.5 var(--fd);color:var(--brt);direction:ltr;text-align:end;unicode-bidi:isolate}
+.t-hakeem[data-dir=ltr] .tln b{text-align:start}
+.t-hakeem .tln p{padding-inline-start:26px;font-size:16.5px;line-height:1.85}
+
+/* the visits: a price list, and the booking box beside it */
+.t-hakeem .hpb{display:grid;gap:26px}
+.t-hakeem .hpi .sh{margin-bottom:6px}
+.t-hakeem .prl ul{display:grid}
+.t-hakeem .prl button{display:flex;align-items:baseline;gap:12px;width:100%;min-height:58px;padding:12px 2px;border-bottom:1px solid var(--line);text-align:start;font-size:18px;line-height:1.55}
+.t-hakeem .prl button>span{min-width:0;overflow-wrap:anywhere}
+.t-hakeem .prl button>i{flex:1;min-width:24px;border-bottom:1.5px dotted var(--line2);transform:translateY(-6px)}
+.t-hakeem .prl button .mny{font-size:20px}
+.t-hakeem .prl button em{font-style:normal;color:var(--ai);font-weight:600;font-size:15px}
+.t-hakeem .prl button:hover>span{color:var(--ai)}
+.t-hakeem .prn{color:var(--mut);font-size:14.5px;margin-top:10px}
+@container st (min-width:900px){.t-hakeem .hpb{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:52px;align-items:start}.t-hakeem .hpl{position:sticky;top:96px}}
+
+/* the booking box: an appointment card */
+.t-hakeem .bk{background:var(--card);border:var(--ln);border-radius:var(--rl);overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:0 16px 22px;min-width:0;scroll-margin-top:80px;box-shadow:0 30px 60px -46px color-mix(in srgb,var(--fg) 60%,transparent)}
+.t-hakeem .bkh{margin:0 -16px;background:var(--ink);color:var(--sand);padding:16px 18px 15px;display:grid;gap:0;border-bottom:3px solid var(--brass)}
+.t-hakeem .bkh h2{font-size:22px;line-height:1.4;font-weight:600;color:var(--sand)}
+.t-hakeem .bkh p{font-size:14.5px;color:color-mix(in srgb,var(--sand) 75%,transparent);line-height:1.6}
+@container st (min-width:600px){.t-hakeem .bk{padding:0 26px 26px}.t-hakeem .bkh{margin:0 -26px;padding:20px 26px 18px}}
+.t-hakeem .cstp{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+.t-hakeem .cstp h3{display:flex;align-items:center;gap:10px;font-size:16.5px;line-height:1.5;font-weight:700}
+.t-hakeem .cstp h3 i{font:600 15px/26px var(--fd);width:26px;height:26px;border:1px solid var(--brass);color:var(--brt);text-align:center;font-style:normal;flex:none;border-radius:50%}
+.t-hakeem .hint{color:var(--mut);font-size:14.5px;line-height:1.8}
+.t-hakeem .none{border-inline-start:3px solid var(--brass);background:color-mix(in srgb,var(--brass) 10%,var(--card));padding:11px 14px;font-size:15px;line-height:1.8}
+.t-hakeem .wait{display:flex;gap:8px}
+.t-hakeem .wait i{flex:1;height:64px;border-radius:var(--r);background:var(--line);animation:hzP 1.1s infinite alternate}
+@keyframes hzP{to{opacity:.4}}
+.t-hakeem .vts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:8px}
+.t-hakeem .vts button{display:grid;gap:2px;text-align:start;border:1px solid var(--line2);border-radius:var(--r);padding:10px 14px;min-height:60px;line-height:1.5}
+.t-hakeem .vts button b{color:var(--ai);font-size:15px}
+.t-hakeem .days{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 9px;scroll-snap-type:x proximity;min-width:0}
+.t-hakeem .day{flex:none;scroll-snap-align:start;width:72px;min-height:86px;display:grid;gap:0;align-content:center;justify-items:center;text-align:center;border:1px solid var(--line2);border-radius:var(--r);line-height:1.35;padding:6px 3px;transition:background-color .2s,border-color .2s,color .2s}
+.t-hakeem .day small{font-size:12.5px;color:var(--mut);white-space:nowrap}
+.t-hakeem .day b{font:600 23px/1.3 var(--fd)}
+.t-hakeem .day em{font-style:normal;font-size:12px;color:var(--mut)}
+.t-hakeem .day.any{width:94px}.t-hakeem .day.any b{font-size:15px}.t-hakeem .day.any small{white-space:normal;font-size:11.5px}
+.t-hakeem .day.s-full em{color:var(--brt);font-weight:700}
+.t-hakeem .day:disabled{opacity:.42;cursor:not-allowed;border-style:dashed}
+.t-hakeem .vts button[aria-pressed=true],.t-hakeem .day[aria-pressed=true],.t-hakeem .tms button[aria-pressed=true],.t-hakeem .seg button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--on)}
+.t-hakeem .day[aria-pressed=true] small,.t-hakeem .day[aria-pressed=true] em,.t-hakeem .vts button[aria-pressed=true] b{color:var(--on)}
+.t-hakeem .sg{display:grid;gap:7px}
+.t-hakeem .sg h4{font:500 14px/1.6 var(--ft);color:var(--mut)}
+.t-hakeem .tms{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:7px}
+.t-hakeem .tms button{min-height:46px;border:1px solid var(--line2);border-radius:4px;font-weight:600;font-size:15px;white-space:nowrap;text-align:center;transition:background-color .2s,border-color .2s,color .2s}
+.t-hakeem .tms button:hover,.t-hakeem .day:not(:disabled):hover,.t-hakeem .vts button:hover,.t-hakeem .seg button:hover{border-color:var(--ac)}
+.t-hakeem .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.t-hakeem .seg button{min-height:48px;border:1px solid var(--line2);border-radius:var(--r);font-weight:600;font-size:15px;text-align:center}
+.t-hakeem .askn{display:flex;gap:10px;align-items:flex-start;background:var(--soft);border-radius:var(--r);padding:11px 14px;font-size:15px;line-height:1.8}
+.t-hakeem .askn svg{color:var(--ai);margin-top:5px}
+.t-hakeem .turn{display:flex;gap:16px;align-items:center;border:1px solid var(--line2);border-radius:var(--r);padding:12px 16px;line-height:1.7}
+.t-hakeem .turn>b{font:600 44px/1 var(--fd);color:var(--ai);min-width:60px;text-align:center}
+.t-hakeem .turn small{color:var(--mut)}
+.t-hakeem .ckf{margin:0}
+.t-hakeem .ckf textarea{min-height:66px}
+.t-hakeem .ckf input[dir=ltr]{text-align:end}
+.t-hakeem[data-dir=ltr] .ckf input[dir=ltr]{text-align:start}
+.t-hakeem .bk .sum{display:grid;border-block:1px dashed var(--line2);padding:6px 0;font-size:15px;line-height:1.8}
+.t-hakeem .bk .sum>div{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;padding:3px 0}
+.t-hakeem .bk .sum dt{color:var(--mut)}
+.t-hakeem .bk .sum dd{font-weight:600;overflow-wrap:anywhere}
+.t-hakeem .bk .err,.t-hakeem .myb .err{color:#a8261d;font-weight:600;font-size:14.5px}
+.t-hakeem[data-th=dark] .bk .err,.t-hakeem[data-th=dark] .myb .err{color:#ffb4ab}
+.t-hakeem .reach{display:flex;gap:8px;flex-wrap:wrap}
+.t-hakeem .reach .gho{border-color:var(--line2);min-height:46px}
+
+/* after booking: the card with its number */
+.t-hakeem .done{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;justify-items:center;text-align:center;padding-top:22px}
+.t-hakeem .done>*{max-width:100%}
+.t-hakeem .done .tick{width:72px;height:72px;border-radius:50%;border:1.5px solid var(--brass);color:var(--brt);display:grid;place-items:center}
+.t-hakeem .done .tick svg{width:34px;height:34px}
+@media (prefers-reduced-motion:no-preference){.t-hakeem .done .tick{animation:hzT .6s cubic-bezier(.2,.8,.2,1.2) both}@keyframes hzT{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}}
+.t-hakeem .done h2{font-size:25px;line-height:1.5;font-weight:600}
+.t-hakeem .facts{width:100%;display:grid;text-align:start;border-block:var(--ln)}
+.t-hakeem .facts>div{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px;padding:9px 2px;line-height:1.75;font-size:15px}
+.t-hakeem .facts>div+div{border-top:1px dashed var(--line)}
+.t-hakeem .facts dt{color:var(--mut)}
+.t-hakeem .facts dd{font-weight:600;overflow-wrap:anywhere}
+.t-hakeem .facts small{color:var(--mut);font-weight:400}
+.t-hakeem .key{display:flex;gap:10px}
+.t-hakeem .key>div{min-width:112px;background:var(--ink);color:var(--sand);border-radius:var(--r);padding:8px 16px;display:grid}
+.t-hakeem .key small{color:color-mix(in srgb,var(--sand) 72%,transparent);font-size:13px}
+.t-hakeem .key b{font:600 26px/1.4 var(--fd);letter-spacing:.06em;color:var(--brass)}
+.t-hakeem .dbtns{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;align-items:center;width:100%}
+.t-hakeem .dbtns .gho{border-color:var(--line2);min-height:46px}
+.t-hakeem .dbtns .cta{min-height:46px}
+.t-hakeem .ckred{color:#a8261d}
+.t-hakeem[data-th=dark] .ckred{color:#ffb4ab}
+.t-hakeem .cta.ckred{background:#a8261d;color:#fff}
+
+/* «حجزي» */
+.t-hakeem .myb{max-width:640px;display:grid;gap:22px;padding-block:30px 44px}
+.t-hakeem .mbh{display:grid;gap:4px;border-bottom:var(--hair);padding-bottom:12px}
+.t-hakeem .myb h1{font-size:34px;line-height:1.35;font-weight:600}
+.t-hakeem .myb h3{font-size:18px;margin-bottom:10px;font-weight:600}
+.t-hakeem .bkc{background:var(--card);border:var(--ln);border-top:3px solid var(--brass);border-radius:var(--rl);padding:18px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.t-hakeem .bkc header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;line-height:1.6}
+.t-hakeem .bkc header small{color:var(--mut)}
+.t-hakeem .bkc h2{font-size:21px;font-weight:600}
+.t-hakeem .bkc header em{font-style:normal;font-weight:700;font-size:13.5px;border-radius:var(--r);padding:2px 12px;white-space:nowrap}
+.t-hakeem .st-ok{background:var(--soft);color:var(--ai)}
+.t-hakeem .st-wt{background:color-mix(in srgb,var(--brass) 18%,var(--card));color:var(--fg)}
+.t-hakeem .st-no{background:var(--line);color:var(--mut)}
+.t-hakeem .mv{display:grid;grid-template-columns:minmax(0,1fr);gap:11px;border-top:var(--ln);padding-top:12px}
+.t-hakeem .saved{display:grid;gap:8px}
+.t-hakeem .saved button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:start;background:var(--card);border:var(--ln);border-radius:var(--r);padding:10px 14px;min-height:60px;line-height:1.6}
+.t-hakeem .saved span{display:grid;min-width:0}
+.t-hakeem .saved small{color:var(--mut)}
+.t-hakeem .saved i{font:600 18px/1 var(--fd);font-style:normal;color:var(--brt)}
+.t-hakeem .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.t-hakeem .two input{text-transform:uppercase}
+.t-hakeem .ckx{display:grid;gap:10px;text-align:center;padding:6px 0}
+
+/* a doctor's own page */
+.t-hakeem .dpg{padding-block:28px 0}
+.t-hakeem .prof{display:flex;gap:18px;align-items:center;min-width:0;border-bottom:var(--hair);padding-bottom:22px}
+.t-hakeem .prof>div{display:grid;gap:4px;justify-items:start;min-width:0}
+.t-hakeem .prof h1{font-size:clamp(28px,5.6cqw,50px);line-height:1.25;font-weight:700}
+.t-hakeem .prof .psp{color:var(--brt)}
+.t-hakeem .prof .pti{color:var(--mut);font-size:17px}
+.t-hakeem .hav{width:64px;height:64px;border-radius:50%;overflow:hidden;background:var(--ink);display:grid;place-items:center;flex:none}
+.t-hakeem .hav img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.t-hakeem .hav.no{color:var(--brass);font:700 21px/1 var(--fd);white-space:nowrap}
+.t-hakeem .hav.big{width:108px;height:108px;font-size:34px;box-shadow:0 0 0 1px var(--bg),0 0 0 2.5px var(--brass)}
+@container st (min-width:700px){.t-hakeem .hav.big{width:150px;height:150px;font-size:44px}}
+.t-hakeem .dab{display:grid;gap:18px}
+
+/* more doctors and services: an index on hairlines */
+.t-hakeem .hrs{display:grid;border-top:var(--ln)}
+.t-hakeem .hrw{display:grid;gap:4px 16px;grid-template-columns:minmax(0,1fr);border-bottom:var(--ln);padding:14px 0}
+.t-hakeem .hrw>a{display:flex;align-items:center;gap:14px;min-width:0}
+.t-hakeem .hrt{display:grid;flex:1;min-width:0;line-height:1.55}
+.t-hakeem .hrt b{font:700 18px/1.55 var(--ft)}
+.t-hakeem .hrt small{color:var(--mut);font-size:14.5px}
+.t-hakeem .hrp{display:grid;justify-items:end;text-align:end;line-height:1.4;flex:none}
+.t-hakeem .hrp small{color:var(--mut);font-size:13px}
+.t-hakeem .hrp .mny{font-size:19px}
+.t-hakeem .hrf{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-inline-start:78px;font-size:14px}
+.t-hakeem .hrw:hover .hrt b{color:var(--ai)}
+@container st (min-width:760px){.t-hakeem .hrw{grid-template-columns:minmax(0,1fr) auto;align-items:center}.t-hakeem .hrf{padding:0;gap:18px}}
+.t-hakeem .nx{display:inline-flex;align-items:center;gap:6px;color:var(--ai);min-height:26px;font-size:14.5px}
+.t-hakeem .nx svg{width:16px;height:16px}
+.t-hakeem .nx.rq{color:var(--mut)}
+.t-hakeem .plq .nx.rq{color:color-mix(in srgb,var(--sand) 70%,transparent)}
+.t-hakeem .nx.sk{width:130px;height:14px;min-height:0;padding:0;border-radius:3px;background:var(--line);animation:hzP 1.1s infinite alternate}
+
+/* how to book, where and when */
+.t-hakeem .how{display:grid;gap:0;grid-template-columns:minmax(0,1fr)}
+.t-hakeem .how li{display:flex;gap:16px;align-items:flex-start;padding:14px 0;border-bottom:var(--ln)}
+.t-hakeem .how i{font:600 40px/1 var(--fd);color:var(--brt);font-style:normal;min-width:34px}
+.t-hakeem .how b{font:700 17.5px/1.6 var(--ft)}
+.t-hakeem .how p{color:var(--mut);font-size:15px}
+@container st (min-width:760px){.t-hakeem .how{grid-template-columns:repeat(3,minmax(0,1fr))}.t-hakeem .how li{border-bottom:0;padding:4px 22px 4px 0}.t-hakeem .how li+li{border-inline-start:var(--hair);padding-inline-start:22px}.t-hakeem[data-dir=rtl] .how li{padding:4px 0 4px 22px}.t-hakeem[data-dir=rtl] .how li+li{padding-inline-start:22px}}
+.t-hakeem .vis{display:grid;gap:20px;background:var(--card);border:var(--ln);border-radius:var(--rl);padding:22px 18px}
+.t-hakeem .vis>div{display:grid;gap:12px;align-content:start;min-width:0}
+.t-hakeem .vis .sh{margin:0}
+.t-hakeem .cfx{display:grid;gap:9px;font-size:16px;line-height:1.8}
+.t-hakeem .cfx li{display:flex;gap:10px;align-items:flex-start;min-width:0}
+.t-hakeem .cfx li svg{color:var(--brt);margin-top:5px}
+.t-hakeem .cfx a{min-height:28px}
+.t-hakeem .br{border-top:var(--ln);padding-top:10px;display:grid;gap:4px;font-size:15px}
+.t-hakeem .br p{display:flex;gap:8px;align-items:flex-start}
+.t-hakeem .emg{display:flex;gap:10px;align-items:flex-start;border-inline-start:3px solid #a8261d;background:color-mix(in srgb,#a8261d 7%,var(--card));padding:11px 14px;font-size:15px;line-height:1.8}
+.t-hakeem[data-th=dark] .emg{border-color:#ff8a80}
+.t-hakeem .emg svg{color:#a8261d;margin-top:4px}
+.t-hakeem[data-th=dark] .emg svg{color:#ff8a80}
+@container st (min-width:760px){.t-hakeem .vis{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:30px}}
+.t-hakeem .nf{text-align:center;display:grid;gap:12px;justify-items:center;padding-block:64px}
+
+/* the foot: the same ink as the plaque */
+.t-hakeem .hft{margin-top:46px;background:var(--ink);color:var(--sand);padding-block:34px 24px;font-size:15px;line-height:1.85;border-top:3px solid var(--brass)}
+.t-hakeem .fg{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.t-hakeem .hft h4{font-size:17px;margin-bottom:8px;color:var(--brass);font-weight:600}
+.t-hakeem .hft .hfm{color:var(--sand);font:700 21px/1.4 var(--fd)}
+.t-hakeem .hft .hfm img{max-height:54px;max-width:200px}
+.t-hakeem .hft p,.t-hakeem .hft li,.t-hakeem .hft li a{color:color-mix(in srgb,var(--sand) 78%,transparent)}
+.t-hakeem .hft li a{display:inline-flex;min-height:34px;align-items:center}
+.t-hakeem .hft a:hover{color:var(--sand)}
+.t-hakeem .hft .soc{margin-top:8px;display:flex;gap:10px;flex-wrap:wrap}
+.t-hakeem .hft .soc a{display:inline-flex;align-items:center;gap:6px;min-height:36px;color:color-mix(in srgb,var(--sand) 78%,transparent)}
+.t-hakeem .hft .leg{margin-top:20px;font-size:13.5px;border-top:1px solid color-mix(in srgb,var(--sand) 16%,transparent);padding-top:14px;color:color-mix(in srgb,var(--sand) 66%,transparent)}
+.t-hakeem .hft .leg a{text-decoration:underline;text-underline-offset:3px;color:inherit}
+
+/* on a phone, booking stays one press away */
+.t-hakeem .cbar{position:sticky;bottom:0;z-index:13;display:flex;gap:8px;align-items:center;padding:9px max(12px,env(safe-area-inset-right,0px)) calc(9px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));background:var(--ink);border-top:2px solid var(--brass)}
+.t-hakeem .cbar .cta{flex:1;background:var(--brass);color:var(--ink);min-height:50px;font-size:16px}
+.t-hakeem .cbar .ic{width:50px;height:50px;color:var(--sand);border:1px solid color-mix(in srgb,var(--sand) 30%,transparent);border-radius:var(--r);flex:none}
+@container st (min-width:760px){.t-hakeem .cbar{display:none}}
