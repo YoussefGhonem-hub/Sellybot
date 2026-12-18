@@ -16,7 +16,11 @@
     s.textContent = ".srl-how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:0 0 14px}" +
       ".srl-how>div{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;line-height:1.7}" +
       ".srl-how b{display:block;font-size:14px;margin-bottom:2px}" +
-      ".srl-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}.srl-bar input{flex:1 1 220px;min-width:0}" +
+      ".srl-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}" +
+      ".srl-q{position:relative;flex:1 1 260px;min-width:0;margin:0}.srl-q svg{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted);pointer-events:none}" +
+      ".srl-q input{width:100%;height:46px;border:1px solid var(--line);border-radius:14px;padding:0 44px 0 14px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;outline:none;transition:border-color .15s,box-shadow .15s}" +
+      ".srl-q input::placeholder{color:var(--muted)}.srl-q input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(232,119,74,.15)}.srl-q:focus-within svg{color:var(--brand)}" +
+      "@media (max-width:560px){.srl-q{flex:1 0 100%}.srl-q input{font-size:16px}}" +
       ".srl-bar .seg{margin:0;flex:0 1 auto}.srl-bar .seg button{padding:6px 12px;white-space:nowrap}" +
       ".srl-c{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}" +
       ".srl-c .sn{font-family:ui-monospace,Consolas,monospace;font-weight:700;direction:ltr;text-align:right;word-break:break-all}" +
@@ -42,7 +46,8 @@
       '<div class="srl-how" data-s="how"><div><b>١. سجّل القطع</b>السيريال والمنتج لازمين، والباقي (المورد، الشرا، البيع، الزبون، الضمان) لو عندك. وتقدر ترفعهم كلهم من Excel.</div>' +
       '<div><b>٢. الزبون يبعت السيريال</b>مكتوب أو صورة على الواتساب أو المسنجر أو الشات، والمساعد يقوله المنتج والضمان شغال لحد امتى.</div>' +
       '<div><b>٣. لو القطعة فيها مشكلة</b>يجيلك تنبيه على الواتساب فيه القطعة والمورد واتباعت امتى ولمين، عشان ترجع للمورد على طول. الزبون مابيعرفش اسم المورد.</div></div>' +
-      '<div class="srl-bar"><input type="search" data-s="q" placeholder="🔍 دوّر بالسيريال أو المنتج أو المورد أو الزبون" aria-label="دوّر في السيريالات">' +
+      '<div class="srl-bar"><label class="srl-q"><input type="search" data-s="q" autocomplete="off" placeholder="دوّر بالسيريال أو المنتج أو المورد أو الزبون" aria-label="دوّر في السيريالات">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></label>' +
       '<div class="seg" role="tablist" data-s="seg"></div></div>' +
       '<div class="cards-grid" data-s="list" aria-live="polite"></div><nav class="cr-pager sp-pager" data-s="pg" aria-label="الصفحات" hidden></nav>';
     var $ = function (k) { return R.querySelector('[data-s="' + k + '"]'); };
