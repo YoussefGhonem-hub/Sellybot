@@ -675,11 +675,26 @@ END";
         }
         // To a doctor or the reception. From the clinic's own WhatsApp when it can and it isn't that very number (a message to
         // yourself makes no sound), else from Sellybot's number: a booking must never go unseen.
+        // Sellybot's own number stands in only while the account runs (trial or plan) or its «متجري» is open (rent, grace, free days):
+        // never for a locked account (the user, 2026-12-19: «ازاي بيتبعتله رساله وهو باقه الواتس اتقفلت»), and then with a line saying
+        // why the patients hear nothing and where to fix it, so the stand-in is a reason to subscribe, not a free service.
         public static async Task<string> TellClinic(SqlConnection c, StoreInfo s, string phone, string text, string idem)
         {
-            if (WaNotify.CantSend(c, s) == null && phone != s.WaNumber && await WaNotify.ToCustomer(c, s, phone, text, idem) == null) return null;
+            var cant = WaNotify.CantSend(c, s);
+            if (cant == null && phone != s.WaNumber && await WaNotify.ToCustomer(c, s, phone, text, idem) == null) return null;
+            if (!Stands(c, s, null)) return "الحساب مقفول من غير اشتراك";
             var site = Db.StoreBySlug(c, SiteBot.Slug);
-            return site == null ? "الرسالة ماتبعتتش" : await WaNotify.ToCustomer(c, site, phone, text, idem + "-s");
+            return site == null ? "الرسالة ماتبعتتش" : await WaNotify.ToCustomer(c, site, phone, text + WhyLine(cant), idem + "-s");
+        }
+        internal static bool Stands(SqlConnection c, StoreInfo s, Shop sh)
+        {
+            return s != null && (!Billing.Locked(c, s) || Shops.Open(c, s, sh ?? Shops.ByStore(c, s.Id)));
+        }
+        internal static string WhyLine(string cant)
+        {
+            if (cant == WaNotify.NotLinked) return "\n\n⚠️ رقم واتساب العيادة مش مربوط، فالمرضى مش بيوصلهم تأكيد الحجز ولا التذكير بالميعاد. اربطه من هنا: https://sellybot.online/dashboard.html#wa";
+            if (cant != null && cant.StartsWith("خدمة الواتساب", StringComparison.Ordinal)) return "\n\n⚠️ الواتساب مش شغال على حسابك، فالمرضى مش بيوصلهم تأكيد الحجز ولا التذكير بالميعاد. اشترك من «باقتي»: https://sellybot.online/dashboard.html#plan";
+            return "";
         }
         // The dashboard's own booking, move or cancel: the doctor hears it on their own number. A doctor without one hears it on the
         // clinic's number when a team member did it (the owner knows what they did themselves).
@@ -752,7 +767,7 @@ END";
                 if (ct.IsCancellationRequested) return;
                 var set = Get(c, id); if (set.Daily < 0 || now.Hour < set.Daily || now.Hour > set.Daily + 3) continue;
                 var sh = Shops.ByStore(c, id); if (sh == null || !IsClinicLook(sh.Look(sh.LiveJson == null))) continue;
-                var s = Db.StoreById(c, id); if (s == null) continue;
+                var s = Db.StoreById(c, id); if (s == null || !Stands(c, s, sh)) continue;   // a locked account: no report (TellClinic)
                 // the claim: one report a day, whichever server or loop gets here first
                 int got; using (var cmd = Db.Cmd(c, "IF NOT EXISTS(SELECT 1 FROM dbo.ShopBookSet WHERE StoreId=@s) INSERT INTO dbo.ShopBookSet(StoreId, Json) VALUES(@s, '{}'); UPDATE dbo.ShopBookSet SET Json=JSON_MODIFY(Json, '$.dailyAt', @d) WHERE StoreId=@s AND ISNULL(JSON_VALUE(Json, '$.dailyAt'), '')<>@d", "@s", id, "@d", key)) got = cmd.ExecuteNonQuery();
                 if (got < 1) continue;
