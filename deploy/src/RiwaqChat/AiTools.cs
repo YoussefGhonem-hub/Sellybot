@@ -169,7 +169,8 @@ namespace RiwaqChat
 
             Add("set_assistant", "The store assistant", "The assistant that answers the store's customers in the chat, WhatsApp, Messenger...: its name, welcome message, 4 suggested questions, instructions (how to talk, rules), the chat colour/title/logo and the chat link name.",
                 Obj(D("assistant_name", S("Optional name, e.g. سارة; empty = speaks as the store"), "welcome", S("First message, up to 600 characters, **bold** allowed"), "suggestions", A(D("type", "string"), "Up to 4 short questions"),
-                    "instructions", S("How to talk and the store's rules, in the merchant's voice"), "chat_color", S("#rrggbb"), "chat_title", S("Chat window title"), "chat_logo_url", S("Logo link for the chat bubble"),
+                    "instructions", S("How to talk and the store's rules, in the merchant's voice. Replaces ALL of them: to add one rule use add_rule"),
+                    "add_rule", S("One more rule for the assistant, in the merchant's words, added at the end of its instructions (the rest stays)"), "chat_color", S("#rrggbb"), "chat_title", S("Chat window title"), "chat_logo_url", S("Logo link for the chat bubble"),
                     "chat_link", S("Chat link name: small English letters, digits, dashes (sellybot.online/?store=<name>)"))),
                 true, false, true, (x, a) => SetAssistant(x, a));
 
@@ -481,7 +482,20 @@ namespace RiwaqChat
             var sets = new List<string>(); var ps = new List<object>(); var lost = new List<string>();
             if (Has(a, "assistant_name")) { sets.Add("BotName=@bot"); ps.Add("@bot"); ps.Add(Str(a, "assistant_name", 50)); }
             if (Has(a, "welcome")) { sets.Add("Welcome=@w"); ps.Add("@w"); var v = Str(a, "welcome", 600); ps.Add(v.Length == 0 ? null : v); }
-            if (Has(a, "instructions")) { sets.Add("Instructions=@i"); ps.Add("@i"); var v = ShopJson.Str(a["instructions"], 20000); ps.Add(v.Length == 0 ? null : v); }
+            string ins = Has(a, "instructions") ? ShopJson.Str(a["instructions"], 20000) : null;
+            // add_rule: one more line at the end, the merchant's other instructions kept (2026-12-18: «بلاش الوكيل يكرر الكلام» to سيلّي saved nothing)
+            string rule = Has(a, "add_rule") ? Regex.Replace(Str(a, "add_rule", 1000), @"\s+", " ").Trim() : "";
+            if (rule.Length > 0)
+            {
+                string cur = ins ?? s.Instructions ?? "";
+                if (cur.IndexOf(rule, StringComparison.Ordinal) < 0)
+                {
+                    string next = cur.TrimEnd() + (cur.Trim().Length > 0 ? "\n" : "") + "- " + rule;
+                    if (next.Length > 20000) lost.Add("add_rule: the instructions are full (20000 characters)");
+                    else ins = next;
+                }
+            }
+            if (ins != null) { sets.Add("Instructions=@i"); ps.Add("@i"); ps.Add(ins.Length == 0 ? null : ins); }
             if (Has(a, "suggestions")) { var raw = string.Join("\n", ShopJson.List(a["suggestions"]).Select(z => ShopJson.Str(z, 120))); var l = Claude.CleanSuggestions(raw); sets.Add("Suggestions=@sg"); ps.Add("@sg"); ps.Add(l.Count == 0 ? null : string.Join("\n", l)); }
             if (Has(a, "chat_title")) { sets.Add("ChatTitle=@t"); ps.Add("@t"); var v = Str(a, "chat_title", 80); ps.Add(v.Length == 0 ? null : v); }
             if (Has(a, "chat_color"))
