@@ -60,7 +60,7 @@
 - «ابعت عرض» (عرض لزباينه على واتساب وتيليجرام): https://sellybot.online/dashboard.html#offers
 - «فكّر معانا» (المستشارين): https://sellybot.online/dashboard.html#council
 - «احسبها الأول» (حاسبة المكسب): https://sellybot.online/dashboard.html#calc
-- «Claude يجهّز متجرك»: https://sellybot.online/dashboard.html#claude
+- «Claude يجهّزلك»: https://sellybot.online/dashboard.html#claude
 
 ## «متجري» (المتجر اللي بنأجّره، بيظهر في حسابه بعد ما الإدارة تفتحهوله)
 - «متجري» (الرئيسية): https://sellybot.online/dashboard.html#shop

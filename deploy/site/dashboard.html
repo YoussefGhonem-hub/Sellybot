@@ -1383,6 +1383,8 @@
   .dd-ic.lg img{width:22px;height:22px;object-fit:contain;display:block}
   .dd-menu b .src-dot{display:inline-block;width:8px;height:8px;vertical-align:middle;margin-inline-start:4px;box-shadow:none}
   .dd-menu b .src-dot:not(.ok):not(.warn){display:none}
+  .links > button > .src-dot{width:8px;height:8px;box-shadow:none;margin-inline-start:2px;background:var(--ok)}
+  .links > button > .src-dot:not(.on){display:none}
   .src-rule b{color:var(--ink)}
   .src-panel{animation:fadeUp .35s cubic-bezier(.2,.8,.2,1)}
   .list-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 2px 10px}
@@ -2883,12 +2885,12 @@
           <button data-tab="shopify" data-feat="shopify" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-shopify.svg" alt=""></span><span><b>Shopify <i class="src-dot" id="srcShopDot"></i></b><small id="srcShopInfo">المساعد يرد من منتجات متجرك</small></span></button>
           <button data-tab="easyorders" data-feat="easyorders" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-easyorders.png" alt=""></span><span><b>EasyOrders <i class="src-dot" id="srcEoDot"></i></b><small id="srcEoInfo">المساعد يرد من منتجات متجرك</small></span></button>
           <button data-tab="woocommerce" data-feat="woocommerce" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-woocommerce.svg" alt=""></span><span><b>WooCommerce <i class="src-dot" id="srcWooDot"></i></b><small id="srcWooInfo">المساعد يرد من منتجات متجرك</small></span></button>
-          <div class="dd-sec" aria-hidden="true">جهّزه بالذكاء الاصطناعي</div>
-          <button data-tab="claude" role="menuitem"><span class="dd-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-spark"/></svg></span><span><b>Claude يجهّز متجرك <i class="src-dot" id="aiDot"></i></b><small>يملى متجرك ومساعدك لوحده</small></span></button>
           <div class="dd-sec" aria-hidden="true">الشات على موقعك</div>
           <button data-tab="install" role="menuitem"><span class="dd-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-globe"/></svg></span><span><b>موقع تاني <i class="src-dot" id="srcSiteDot"></i></b><small id="srcSiteInfo">WordPress، سلة، زد… أو لينك الشات</small></span></button>
         </div>
       </div>
+      <!-- (the user, 2026-12-18) «ربط Claude» on its own, outside «ربط بحساباتك», and without the word «متجرك» -->
+      <button data-tab="claude"><svg class="ni" aria-hidden="true"><use href="#ni-spark"/></svg>Claude يجهّزلك <i class="src-dot" id="aiDot"></i></button>
       <!-- «متجري» (SellyStore): its files are shop-admin/*.js, loaded when it opens; hidden until the admin opens it to this store (me.shop) -->
       <button data-tab="shop" id="shopTabBtn" hidden><svg class="ni" aria-hidden="true"><use href="#ni-store"/></svg><span id="shopTabTx">متجري</span> <span class="nb" id="shopNb" hidden></span></button>
       <div class="shop-side" id="shopSide" hidden></div><!-- a computer: «متجري»'s pages (shop-admin/app.js) -->
@@ -4813,7 +4815,7 @@
   <!-- «🧮 احسبها الأول» (calc.js, also calculator.html for anyone): one product's real earning, filled from the store's own orders -->
   <!-- «ربط Claude» (AiConnect.cs, AiTools.cs): the merchant's own Claude sets up «متجري» and «علّم مساعدك» through the MCP connector -->
   <section data-panel="claude" hidden>
-    <div class="page-title"><div><h2>✨ Claude يجهّز متجرك</h2><p>اربط Claude بحسابك، وابعتله ملفاتك (Excel أو PDF أو صور المنيو)، وهو يجهّز «متجري» و«علّم مساعدك» لوحده، ويربط حساباتك (Shopify وEasyOrders وWooCommerce والواتساب وتيليجرام وشركات الشحن)، من غير ما تفتح الموقع.</p></div></div>
+    <div class="page-title"><div><h2>✨ Claude يجهّزلك</h2><p>اربط Claude بحسابك، وابعتله ملفاتك (Excel أو PDF أو صور المنيو)، وهو يجهّز «متجري» و«علّم مساعدك» لوحده، ويربط حساباتك (Shopify وEasyOrders وWooCommerce والواتساب وتيليجرام وشركات الشحن)، من غير ما تفتح الموقع.</p></div></div>
     <div class="card ai-card">
       <h3>اربطه في دقيقة</h3>
       <ol class="steps">

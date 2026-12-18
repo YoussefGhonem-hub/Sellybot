@@ -39,7 +39,7 @@ class MClaudeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SbPage(
-        title: 'Claude يجهّز متجرك',
+        title: 'Claude يجهّزلك',
         body: LoadView<Json>(load: _load, builder: _body),
       );
 

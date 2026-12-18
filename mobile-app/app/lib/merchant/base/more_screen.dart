@@ -41,6 +41,10 @@ class MMoreScreen extends StatelessWidget {
               const _Item('⚙️', 'المساعد', '/m/assistant', sub: 'اسمه وترحيبه وتعليماتك ليه'),
               const _Item('🎨', 'شكل الشات', '/m/chat-look'),
             ]),
+            // (the user, 2026-12-18) «ربط Claude» on its own, outside «ربط بحساباتك»: the owner's own sign-in, so not for staff
+            if (!Session.I.isStaff) ('Claude', [
+              const _Item('✨', 'Claude يجهّزلك', '/m/claude', sub: 'يملى حسابك ومساعدك لوحده', mi: Icons.auto_awesome),
+            ]),
             ('ربط بحساباتك', [
               // linked or not, like the web's menu (the CRO review)
               _Item('💬', 'واتساب', '/m/wa', sub: v.m('orderConfirm').b('whatsapp') ? '✅ مربوط · المساعد بيرد على رقمك' : 'دقيقة من موبايل المتجر، بكود أو QR'),
@@ -51,8 +55,6 @@ class MMoreScreen extends StatelessWidget {
               if (me.can('shopify') || v.m('shopify').s('domain').isNotEmpty) const _Item('🛍️', 'Shopify', '/m/shopify', sub: 'الربط، والشات على متجرك، والطلبات'),
               if (me.can('easyorders') || v.m('easyorders').b('connected')) const _Item('🟢', 'EasyOrders', '/m/easyorders', sub: 'الربط، والشات على متجرك، والطلبات'),
               if (me.can('woocommerce') || v.m('woocommerce').b('connected')) const _Item('🟣', 'WooCommerce', '/m/woocommerce', sub: 'الربط، والشات على متجرك، والطلبات'),
-              // «ربط Claude» (ai-apps.ashx): the owner's own sign-in, so not for staff; «موقع تاني» stays last
-              if (!Session.I.isStaff) const _Item('✨', 'Claude يجهّز متجرك', '/m/claude', sub: 'يملى متجرك ومساعدك لوحده', mi: Icons.auto_awesome),
               const _Item('🌐', 'موقع تاني', '/m/install', sub: 'الشات على أي موقع، أو لينك الشات'),
             ]),
             ('الزباين', [
