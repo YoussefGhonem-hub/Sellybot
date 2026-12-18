@@ -52,7 +52,7 @@ class MHomeScreen extends StatefulWidget {
 }
 
 class _MHomeScreenState extends State<MHomeScreen> {
-  Json? shop, crm;
+  Json? shop, crm, earn;
   DateTime crmAt = DateTime(2000);
   String replySeen = '';
   Json? news;
@@ -83,6 +83,12 @@ class _MHomeScreenState extends State<MHomeScreen> {
         } catch (_) {}
       }());
     }
+    // «المساعد كسّبك كام» (Earned.cs on the server), the same block as the web home's #hmEarn
+    jobs.add(() async {
+      try {
+        earn = asJson(await Api.I.get('earned.ashx', q: {'days': '30'}));
+      } catch (_) {}
+    }());
     jobs.add(() async {
       try {
         final l = await NewsSeen.load();
@@ -218,6 +224,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
           onTap: () => context.push('/m/plan'),
         ),
       ]),
+      ..._earned(context),
       if (Me.I.hasShop) ..._shop(context),
       if (Me.I.can('crm')) ..._customers(context),
       const SizedBox(height: 14),
@@ -512,6 +519,28 @@ class _MHomeScreenState extends State<MHomeScreen> {
     'fresh': ('🌱', 'أول أوردر ليهم'),
     'vip': ('⭐', 'أحسن زباينك'),
   };
+
+  // «المساعد كسّبك كام»: chat orders, carts back, «بلّغني لما يرجع», fake orders stopped; hidden while there is none
+  List<Widget> _earned(BuildContext context) {
+    final r = earn;
+    if (r == null) return const [];
+    String money(num v) => '${fmt(v.round())} ج.م';
+    final rows = <String>[
+      if (r.i('chatN') > 0) '🤖 ${fmt(r.i('chatN'))} أوردر من الشات: ${money(r.n('chat'))}',
+      if (r.i('cartN') > 0) '🛒 ${fmt(r.i('cartN'))} سلة متروكة رجعت اشترت: ${money(r.n('cart'))}',
+      if (r.i('restockN') > 0) '🔔 ${fmt(r.i('restockN'))} أوردر بعد «بلّغني لما يرجع»: ${money(r.n('restock'))}',
+      if (r.i('fakeN') > 0)
+        '🚫 ${fmt(r.i('fakeN'))} أوردر وهمي اتلغى قبل الشحن${r.n('saved') > 0 ? '، وفّر عليك ${money(r.n('saved'))} شحن ومرتجع' : r.n('fakeValue') > 0 ? ' (قيمتهم ${money(r.n('fakeValue'))})' : ''}',
+    ];
+    if (rows.isEmpty) return const [];
+    final total = r.n('total');
+    return [
+      const SizedBox(height: 14),
+      Section(title: '💰 المساعد كسّبك ${total > 0 ? '${money(total)} ' : ''}آخر 30 يوم', children: [
+        Wrap(spacing: 8, runSpacing: 8, children: [for (final t in rows) Chip(label: Text(t))]),
+      ]),
+    ];
+  }
 
   List<Widget> _customers(BuildContext context) {
     final s = Sb.of(context);

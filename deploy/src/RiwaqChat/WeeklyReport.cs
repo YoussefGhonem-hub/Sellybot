@@ -119,6 +119,8 @@ namespace RiwaqChat
                 sb.Append("💬 المساعد رد على *").Append(N(answers)).Append("* رسالة (الموقع والواتساب)\n");
                 if (waChats > 0) sb.Append("📱 *").Append(N(waChats)).Append("* زبون كلّمك على الواتساب\n");
             }
+            // «المساعد كسّبك كام»: the money first, the counts under it
+            sb.Append(Earned.Lines(Earned.Get(c, s.Id, from, to), daily));
             // the features' results (only what this store uses)
             if (Shops.Ready)
             {

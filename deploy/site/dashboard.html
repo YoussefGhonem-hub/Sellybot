@@ -2160,7 +2160,7 @@
     /* phones (the CRO review, part 2 §5 item 10: the home was 5424 px, help and the desktop app at the very bottom): the two
        drawings go, «إزاي بيشتغل» in one row, the sections two by two, «محتاج مساعدة؟» and «الجديد» right after the numbers */
     .hm-phone,.hm-lap{display:none}
-    .hm-hero{order:-3}.hm-stats,.hm-cust{order:-2}.hm-two,.hm-help{order:-1}
+    .hm-hero{order:-3}.hm-stats,.hm-cust,.hm-earn{order:-2}.hm-two,.hm-help{order:-1}
     .hm-flow{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
     .hm-wire,.hm-node small,.hm-tile p,.hm-ni p{display:none}
     .hm-node{padding:12px 6px}.hm-node .ic{width:44px;height:44px;margin-bottom:6px;border-radius:14px;font-size:21px}.hm-node b{font-size:13.5px}
@@ -2578,6 +2578,7 @@
   .bc-grp>b{font-size:14px;grid-column:1/-1}
   .bc-grp label{margin:0}
   #bcNew{scroll-margin-top:84px}
+  .hm-earn span{font-size:13.5px;padding:6px 12px;border-radius:999px;background:var(--soft,rgba(0,0,0,.04))}
   .hm-cust{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding:12px 16px;border-radius:18px;border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow)}
   .hm-cust>b{margin-inline-end:4px}
   .hm-cust button{border:1px solid var(--line);border-radius:999px;background:var(--soft);padding:6px 14px;font-size:13.5px;cursor:pointer}
@@ -3158,6 +3159,9 @@
       <div class="hm-stat hm-rv" style="--d:.16s"><div class="ic">🎓</div><b id="hmData">—</b><small id="hmDataS">داتا متجرك</small></div>
       <div class="hm-stat hm-rv" style="--d:.24s"><div class="ic">💎</div><b id="hmPlan">—</b><small id="hmPlanS"></small></div>
     </div>
+
+    <!-- «المساعد كسّبك كام»: chat orders + carts back + «بلّغني لما يرجع» + fake orders stopped, last 30 days (earnHome, api/earned.ashx) -->
+    <div class="hm-cust hm-earn" id="hmEarn" hidden></div>
 
     <!-- «زبايني»: the customers worth a look today (crHome) -->
     <div class="hm-cust" id="hmCust" hidden></div>
@@ -6732,7 +6736,7 @@
   }
 
   function homeShow() {
-    renderHome(); crHome();
+    renderHome(); crHome(); earnHome();
     var run = ++homeRun;
     // cards slide in as they come into view
     var els = document.querySelectorAll('[data-panel="home"] .hm-rv:not(.in)');
@@ -11435,6 +11439,22 @@
     if (r.risk) { var s = document.createElement("span"); s.className = "cr-bd bad"; s.textContent = "↩️ " + r.risk; row.appendChild(s); }
   }
   // the home page: who's worth a look today
+  // «المساعد كسّبك كام» (Earned.cs): the money the assistant brought in the last 30 days, hidden while there is none
+  var earnAt = 0;
+  async function earnHome() {
+    if (!me || Date.now() - earnAt < 60000) return; earnAt = Date.now();
+    var r; try { r = await api("api/earned.ashx?days=30"); } catch (e) { return; }
+    var el = $("hmEarn"), out = [];
+    function money(v) { return fmt(Math.round(v)) + " ج.م"; }
+    if (r.chatN) out.push("<span>🤖 " + fmt(r.chatN) + " أوردر من الشات: <b>" + money(r.chat) + "</b></span>");
+    if (r.cartN) out.push("<span>🛒 " + fmt(r.cartN) + " سلة متروكة رجعت اشترت: <b>" + money(r.cart) + "</b></span>");
+    if (r.restockN) out.push("<span>🔔 " + fmt(r.restockN) + " أوردر بعد «بلّغني لما يرجع»: <b>" + money(r.restock) + "</b></span>");
+    if (r.fakeN) out.push("<span>🚫 " + fmt(r.fakeN) + " أوردر وهمي اتلغى قبل الشحن" + (r.saved ? "، وفّر عليك <b>" + money(r.saved) + "</b> شحن ومرتجع" : r.fakeValue ? " (قيمتهم " + money(r.fakeValue) + ")" : "") + "</span>");
+    el.hidden = !out.length;
+    if (!out.length) return;
+    el.innerHTML = "<b>💰 المساعد كسّبك " + (r.total ? money(r.total) + " " : "") + "آخر " + fmt(r.days || 30) + " يوم</b>" + out.join("");
+  }
+
   async function crHome() {
     if (!me || !hasF("crm")) return;
     if (Date.now() - crSumAt < 60000) return; crSumAt = Date.now();
