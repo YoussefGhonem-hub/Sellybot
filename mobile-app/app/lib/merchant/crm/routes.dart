@@ -2,6 +2,7 @@
 //   /m/crm?group=<g>          «👥 زبايني» on top (the same list as the tab, opened on a group: fresh vip lost cart ask wait back)
 //   /m/crm/<phone>            a customer's file (the phone as the server writes it, 2010…)
 //   /m/customer?phone=<digits> a customer by phone (from a chat or an order): their file, or «مفيش زبون بالرقم ده عندك.»
+//   /m/serials                «🔢 السيريالات والضمان» (Serials.cs): optional, each piece with its supplier and warranty
 //   /m/offers                 «📣 ابعت عرض»: the offer going out, the number list, asking Messenger/Instagram, the past offers
 //   /m/offers/new?group=<g>   write an offer (from a group of «زبايني»: that group and its ready first lines)
 //   /m/offers/<id>            one offer: its progress while it goes out (every 15 s), pause / resume / cancel, the failed ones
@@ -14,12 +15,14 @@ import 'customer_screen.dart';
 import 'offer_new_screen.dart';
 import 'offer_screen.dart';
 import 'offers_screen.dart';
+import 'serials_screen.dart';
 
 /// this folder's screens on top of the bar (mTop from ../../ui/nav.dart)
 final crmRoutes = <RouteBase>[
   mTop('/m/crm', (s) => CrmScreen(group: qp(s, 'group'))),
   mTop('/m/crm/:id', (s) => CustomerScreen(key: ValueKey(s.pathParameters['id']), phone: s.pathParameters['id'] ?? '')),
   mTop('/m/customer', (s) => CustomerScreen(key: ValueKey('p${qp(s, 'phone')}'), phone: qp(s, 'phone'))),
+  mTop('/m/serials', (s) => const SerialsScreen()),   // «🔢 السيريالات والضمان»
   mTop('/m/offers', (s) => const OffersScreen()),
   // extra: the customers ticked in «زبايني» (their numbers, "fb:<id>" for Messenger)
   mTop('/m/offers/new', (s) => OfferNewScreen(group: qp(s, 'group'), keys: s.extra is List ? (s.extra as List).map((e) => '$e').toList() : const [])),

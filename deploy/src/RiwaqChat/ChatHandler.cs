@@ -184,6 +184,7 @@ namespace RiwaqChat
                 List<ExtraTool> extra = null;
                 if (store != null && Handoff.On(conn, store)) extra = new List<ExtraTool> { Handoff.Tool(store, "web", chatSid ?? "ip:" + Web.Ip(req)) };
                 if (store != null && store.Slug != SiteBot.Slug && !ShopBooking.IsClinicStore(store.Id)) { if (extra == null) extra = new List<ExtraTool>(); extra.Add(OrderDelay.Tool(store, "web", chatSid ?? "ip:" + Web.Ip(req))); }   // «الأوردر اتأخر ليه؟»: the store is told at once
+                if (store != null && Serials.On(conn, store)) { if (extra == null) extra = new List<ExtraTool>(); extra.Add(Serials.Tool(store, "web", chatSid ?? "ip:" + Web.Ip(req))); }   // «🔢 السيريالات والضمان»
                 if (shop != null) { if (extra == null) extra = new List<ExtraTool>(); extra.AddRange(ShopBot.Tools(store.Id, null, Web.Ip(req), shopCtx != null && shopCtx.Preview, chatSid)); }
                 // Sellybot's own chat: forms the visitor fills inside the chat (sign up, log in, subscribe...) and their own account
                 var siteBot = SiteBotActions.For(conn, ctx, store);

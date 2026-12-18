@@ -60,6 +60,7 @@ class MMoreScreen extends StatelessWidget {
               if (inboxTab && me.can('crm')) const _Item('👥', 'زبايني', '/m/crm'),
               if (!inboxTab && me.can('inbox')) const _Item('📥', 'محادثاتي', '/m/chats'),
               if (me.can('broadcast')) const _Item('📣', 'ابعت عرض', '/m/offers'),
+              if (!Session.I.isStaff) const _Item('🔢', 'السيريالات والضمان', '/m/serials', sub: 'اختياري: كل قطعة بالمورد والضمان بتاعها'),
               if (inboxTab) const _Item('👩‍💼', 'فريق المحادثات', '/m/inbox-team', sub: 'الموظفين اللي بيردوا على الزباين'),
             ]),
             // outside «متجري», like the web's menu (the user, 2026-12-13)

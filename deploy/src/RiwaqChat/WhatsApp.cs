@@ -1066,6 +1066,7 @@ ELSE
                     if (custPhone != null && !ownStore && Restock.On(c, s)) extra.Add(Restock.Tool(s, custPhone));
                     if (custPhone != null && Handoff.On(c, s)) extra.Add(Handoff.Tool(s, "wa", chatKey, line));
                     if (custPhone != null && s.Slug != SiteBot.Slug && !ShopBooking.IsClinicStore(s.Id)) extra.Add(OrderDelay.Tool(s, "wa", chatKey, line));   // «الأوردر اتأخر ليه؟»: the store is told at once
+                    if (custPhone != null && Serials.On(c, s)) extra.Add(Serials.Tool(s, "wa", chatKey, line));   // «🔢 السيريالات والضمان»: only for a store that keeps serials
                     if (s.Slug == SiteBot.Slug) extra.Add(WaSignup.Tool(s, chatKey, line));   // «اعملي حساب»: the questions come from WaSignup, not the assistant
                     if (s.Slug == SiteBot.Slug) extra.Add(OwnerFiles.Tool(s, chatKey, chat, line));   // «متجري»'s ready Excel, sent as a file
                     if (s.Slug == SiteBot.Slug) extra.Add(WaVerify.Tool(s, chatKey, line));   // «ده رقمي التاني»: a code to the registered number, the questions come from WaVerify

@@ -142,7 +142,7 @@ namespace RiwaqChat
             {
                 Rmdir(ShopImages.Dir, x.Id); Rmdir(ShopDigital.Dir, x.Id);
                 LogoHandler.Forget(x.Slug); ChatLook.Forget(x.Slug);
-                ShopCache.Forget(x.Id); Crm.Forget(x.Id); ShopAb.Forget(x.Id); ShopApiHooks.Forget(x.Id); ShopShipPick.Forget(x.Id);
+                ShopCache.Forget(x.Id); Crm.Forget(x.Id); Serials.Forget(x.Id); ShopAb.Forget(x.Id); ShopApiHooks.Forget(x.Id); ShopShipPick.Forget(x.Id);
             }
             ShopDomains.Touch();
             foreach (var slug in shopSlugs) ShopAdminHandler.Purge(c, slug);
