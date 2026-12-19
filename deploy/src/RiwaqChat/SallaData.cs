@@ -24,7 +24,8 @@ namespace RiwaqChat
         static async Task<Sync> Fetch(StoreInfo s, CancellationToken ct)
         {
             var res = new Sync(); var sb = new StringBuilder(); var seen = new HashSet<string>();
-            var info = Prop(await Get(s.Id, "/store/info"), "data");
+            var info = default(JsonElement);   // the link and the currency only: refused for a permission, the products still come
+            try { info = Prop(await Get(s.Id, "/store/info"), "data"); } catch (SallaException ex) when ((ex.Status == 401 || ex.Status == 403) && !ex.Gone) { }
             string url = (Str(info, "domain") ?? "").Trim().TrimEnd('/'); Uri u;
             res.Url = Uri.TryCreate(url, UriKind.Absolute, out u) && u.Scheme == "https" ? Cut(url, 300) : null; res.Currency = Cut(Str(info, "currency"), 10);
             for (int page = 1; page <= MaxPages; page++)

@@ -202,10 +202,22 @@ namespace RiwaqChat
                     // an ended token is renewed once. A missing scope is a 401 too, and a new token doesn't help it.
                     if (code == 401 && rejected == null && why.IndexOf("scope", StringComparison.OrdinalIgnoreCase) < 0) { rejected = k.Auth; continue; }
                     if (code != 404) Log.Error(new Exception("Salla GET " + Regex.Replace(path, @"\?.*$", "") + " -> " + code + ": " + why));
-                    throw new SallaException(code == 401 || code == 403 ? "سلة رفضت الطلب: التطبيق ناقصه صلاحية، أو التاجر شال التطبيق من متجره."
+                    throw new SallaException(code == 401 || code == 403 ? Refused(why)
                         : code == 404 ? "مالقيناش ده في المتجر." : code == 429 ? "سلة مشغولة دلوقتي. جرّب كمان دقيقة." : "سلة رجّعت خطأ (" + code + ").", code);
                 }
             }
+        }
+        static readonly Dictionary<string, string> ScopeName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
+            { "products", "المنتجات (Products)" }, { "orders", "الطلبات (Orders)" }, { "customers", "العملاء (Customers)" }, { "categories", "التصنيفات (Categories)" }, { "carts", "السلات (Carts)" },
+            { "shipping", "الشحن (Shipping)" }, { "shippings", "الشحن (Shipping)" }, { "shipments", "الشحن (Shipping)" }, { "branches", "الفروع (Branches)" }, { "settings", "الإعدادات (Settings)" }, { "metadata", "البيانات الإضافية (Metadata)" } };
+        // Salla names the missing permission in its answer («... one of those scopes: products.read»): say which one, else say its own words
+        static string Refused(string why)
+        {
+            why = why ?? ""; int at = why.IndexOf("scope", StringComparison.OrdinalIgnoreCase); string n;
+            var miss = at < 0 ? new List<string>() : Regex.Matches(why.Substring(at), @"([a-z_]+)\.read(_write)?", RegexOptions.IgnoreCase).Cast<Match>().Select(m => m.Groups[1].Value).Select(x => ScopeName.TryGetValue(x, out n) ? n : x).Distinct().Take(4).ToList();
+            if (miss.Count > 0) return "التطبيق ناقصه صلاحية " + string.Join(" أو ", miss) + " على سلة. بعد ما تتضاف، شيل التطبيق من المتجر وركّبه تاني عشان الصلاحية الجديدة توصل.";
+            string said = Cut(Regex.Replace(why, @"[<>\r\n]", " ").Trim(), 160);
+            return "سلة رفضت الطلب: التطبيق ناقصه صلاحية، أو التاجر شال التطبيق من متجره." + (said.Length > 0 ? " رد سلة: " + said : "");
         }
         static JsonElement Parse(string text)
         {
