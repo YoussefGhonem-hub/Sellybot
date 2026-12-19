@@ -653,7 +653,7 @@ namespace RiwaqChat
                 if (!Zid.Ready) { Zid.Page(res, 404, LinkPage.Soon, "الصفحة دي مش متاحة دلوقتي", ""); return; }
                 bool admin; int id = Zid.ReadState(ctx, req.QueryString["state"], out admin); string code = req.QueryString["code"] ?? "";
                 if (id == 0) { Zid.Page(res, 403, LinkPage.Bad, "اللينك ده قديم", "<p>ابدأ الربط من الأول.</p>" + LinkPage.Button("ابدأ الربط", "zid-install.ashx")); return; }
-                if (code.Length == 0 || code.Length > 4000) { Zid.Page(res, 400, LinkPage.Bad, "الربط ماتمّش", "<p>الموافقة ماوصلتش من زد.</p>" + LinkPage.Button("جرّب تاني", "zid-install.ashx")); return; }
+                if (code.Length == 0 || code.Length > 14000) { Zid.Page(res, 400, LinkPage.Bad, "الربط ماتمّش", "<p>الموافقة ماوصلتش من زد.</p>" + LinkPage.Button("جرّب تاني", "zid-install.ashx")); return; }
                 StoreInfo s;
                 using (var c = Db.Open())
                 {
