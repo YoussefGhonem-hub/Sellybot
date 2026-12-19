@@ -224,12 +224,16 @@ namespace RiwaqChat
             string d = Regex.Replace(ShopifyAdmin.ToLatinDigits(phone ?? ""), @"\D", "");
             // Salla keeps the number without the country code and the first 0 (553333333, 1229391155) and finds it only whole
             string local = Regex.Replace(d, "^00", ""); if (local.Length > 10) local = Regex.Replace(local, "^(966|971|965|974|973|968|962|964|20)", ""); local = local.TrimStart('0');
+            // the orders' own search doesn't find a phone (tried live, 2026-12-19): the customer first, then their orders; else the newest orders
             var hits = new List<JsonElement>();
-            foreach (var k in new[] { local, d.Length > 9 ? d.Substring(d.Length - 9) : d }.Where(x => x.Length >= 8).Distinct())
-            {
-                hits = Arr(await Get(s.Id, "/orders?per_page=30&keyword=" + k), "data").Where(o => His(o, d)).ToList();
-                if (hits.Count > 0) break;
-            }
+            if (local.Length >= 8)
+                try
+                {
+                    var who = Arr(await Get(s.Id, "/customers?keyword=" + local), "data").Where(x => ShopifyAdmin.ContactMatches(d, null, new[] { Str(x, "mobile") })).Select(x => Str(x, "id")).Where(x => x != null).Distinct().Take(2).ToList();
+                    foreach (var id in who) hits.AddRange(Arr(await Get(s.Id, "/orders?per_page=30&sort_by=created_at-desc&customer_id=" + Uri.EscapeDataString(id)), "data").Where(o => Str(Prop(o, "customer"), "id") == id || His(o, d)));
+                }
+                catch (SallaException ex) when (!ex.Gone && ex.Status != 429) { }   // no customers permission
+            if (hits.Count == 0) hits = Arr(await Get(s.Id, "/orders?per_page=30&sort_by=created_at-desc"), "data").Where(o => His(o, d)).ToList();
             return hits.Take(5).Select(o => new OrderTracking.Found { Sys = Src, No = "#" + Str(o, "reference_id"), Status = StatusText(o), At = When(o) }).ToList();
         }
         // {"date": "2026-08-02 18:08:47.000000", "timezone": "Asia/Riyadh"}: Riyadh is +3 all year
