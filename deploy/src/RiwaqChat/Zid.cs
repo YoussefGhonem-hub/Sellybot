@@ -239,9 +239,9 @@ namespace RiwaqChat
         static string B64(byte[] b) { return Convert.ToBase64String(b).Replace('+', '-').Replace('/', '_').TrimEnd('='); }
         static bool Same(string a, string b) { return a != null && b != null && Secrets.Same(Encoding.UTF8.GetBytes(a), Encoding.UTF8.GetBytes(b)); }
 
-        public static void Authorize(HttpContext ctx, StoreInfo s)
+        public static void Authorize(HttpContext ctx, StoreInfo s, bool admin)
         {
-            string nonce = Rand(), payload = s.Id + "." + nonce + "." + DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            string nonce = Rand(), payload = (admin ? "a" : "") + s.Id + "." + nonce + "." + DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             PutCookie(ctx, nonce, DateTime.UtcNow.Add(StateLife));
             ctx.Response.Redirect(OAuth + "/oauth/authorize?client_id=" + Uri.EscapeDataString(ClientId) + "&redirect_uri=" + Uri.EscapeDataString(RedirectUri)
                 + "&response_type=code&state=" + Uri.EscapeDataString(payload + "." + Sign(payload)), false);
@@ -250,16 +250,20 @@ namespace RiwaqChat
         {
             ctx.Response.Cookies.Add(new HttpCookie(Cookie, v) { HttpOnly = true, Secure = ctx.Request.IsSecureConnection, Path = "/", Expires = until, SameSite = SameSiteMode.Lax });
         }
-        // the store this answer is for, or 0: our signature, fresh, and the same browser that started it
-        public static int ReadState(HttpContext ctx, string state)
+        // the store this answer is for, or 0: our signature, fresh, and the same browser that started it. admin = the super admin started it:
+        // known from here, since the admin's own cookie (SameSite=Strict) doesn't come along when Zid sends the browser back
+        public static int ReadState(HttpContext ctx, string state, out bool admin)
         {
+            admin = false;
             var ck = ctx.Request.Cookies[Cookie]; string mine = ck == null ? null : ck.Value;
             PutCookie(ctx, "", DateTime.UtcNow.AddDays(-1));
             var p = (state ?? "").Split('.'); long at; int id;
             if (p.Length != 4 || string.IsNullOrEmpty(mine) || !Same(Sign(p[0] + "." + p[1] + "." + p[2]), p[3]) || !Same(mine, p[1])) return 0;
-            if (!int.TryParse(p[0], out id) || !long.TryParse(p[2], out at)) return 0;
+            bool a = p[0].StartsWith("a", StringComparison.Ordinal);
+            if (!int.TryParse(a ? p[0].Substring(1) : p[0], out id) || !long.TryParse(p[2], out at)) return 0;
             var age = DateTimeOffset.UtcNow - DateTimeOffset.FromUnixTimeSeconds(at);
-            return age > StateLife || age < TimeSpan.FromMinutes(-2) ? 0 : id;
+            if (age > StateLife || age < TimeSpan.FromMinutes(-2)) return 0;
+            admin = a; return id;
         }
 
         // null = fine, else why this store can't be linked
@@ -596,11 +600,18 @@ namespace RiwaqChat
                 using (var c = Db.Open())
                 {
                     if (!Zid.Ready) { Zid.Page(res, 404, "<p>الصفحة دي مش متاحة دلوقتي.</p>"); return; }
-                    var me = Me.Require(ctx, c);
-                    if (me == null) { Zid.Page(res, 401, "<p>سجّل دخولك في Sellybot الأول، وبعدها ارجع افتح الصفحة دي تاني.</p><p><a href=\"../dashboard.html\" target=\"_blank\" rel=\"noopener\">سجّل دخولك</a></p>"); return; }
-                    if (!me.IsAdmin && !Zid.Open(c)) { Zid.Page(res, 403, "<p>الربط مع زد لسه بيتجرّب، وهيتفتح قريب.</p>"); return; }
+                    // the super admin has a sign-in of their own (AdminAuth, SameSite=Strict: it stays behind when a link on another site opens this page, so go once more from here)
+                    bool admin = AdminAuth.Valid(ctx, c) != null;
+                    if (!admin && req.QueryString["b"] != "1")
+                    {
+                        int n; string to = "?b=1" + (int.TryParse(req.QueryString["store"], out n) ? "&store=" + n : "") + (req.QueryString["again"] == "1" ? "&again=1" : "");
+                        Zid.Page(res, 200, "<p>لحظة…</p><p><a href=\"" + Zid.E(to) + "\">كمّل</a></p><script>location.replace('" + to + "')</script>"); return;
+                    }
+                    var me = admin ? null : Me.Require(ctx, c);
+                    if (!admin && me == null) { Zid.Page(res, 401, "<p>سجّل دخولك في Sellybot الأول، وبعدها ارجع افتح الصفحة دي تاني.</p><p><a href=\"../dashboard.html\" target=\"_blank\" rel=\"noopener\">سجّل دخولك</a></p>"); return; }
+                    if (!admin && !Zid.Open(c)) { Zid.Page(res, 403, "<p>الربط مع زد لسه بيتجرّب، وهيتفتح قريب.</p>"); return; }
                     var s = me;
-                    if (me.IsAdmin)
+                    if (admin)
                     {
                         int id;
                         if (!int.TryParse(req.QueryString["store"] ?? "", out id))
@@ -609,7 +620,7 @@ namespace RiwaqChat
                         // Sellybot's own assistant must never learn a merchant's products
                         if (s == null || s.IsAdmin || s.Slug == SiteBot.Slug) { Zid.Page(res, 404, "<p>مفيش متجر تاجر بالرقم ده.</p>"); return; }
                     }
-                    string q = me.IsAdmin ? "store=" + s.Id : "";
+                    string q = admin ? "store=" + s.Id : "";
                     if (Zid.Connected(s) && req.QueryString["again"] != "1")
                     {
                         Zid.Page(res, 200, "<p><b>" + Zid.E(s.Name) + "</b> مربوط بـ " + Zid.E(s.ZidUrl ?? ("متجر " + s.ZidShop)) + "</p><p>" + Zid.E(s.ZidStatus) + "</p>"
@@ -623,8 +634,8 @@ namespace RiwaqChat
                     }
                     var no = Zid.Blocked(c, s);
                     if (no != null) { Zid.Page(res, 403, "<p>" + Zid.E(no) + "</p>"); return; }
-                    if (!Web.Allow("zid-install:" + me.Id, 30, TimeSpan.FromHours(1))) { Zid.Page(res, 429, "<p>جرّبت كتير، استنى شوية وجرّب تاني.</p>"); return; }
-                    Zid.Authorize(ctx, s);
+                    if (!Web.Allow("zid-install:" + (admin ? "admin" : me.Id.ToString()), 30, TimeSpan.FromHours(1))) { Zid.Page(res, 429, "<p>جرّبت كتير، استنى شوية وجرّب تاني.</p>"); return; }
+                    Zid.Authorize(ctx, s, admin);
                 }
             }
             catch (Exception ex) { Log.Error(ex); Zid.Page(res, 500, "<p>حصلت مشكلة. جرّب تاني بعد شوية.</p>"); }
@@ -641,19 +652,19 @@ namespace RiwaqChat
             try
             {
                 if (!Zid.Ready) { Zid.Page(res, 404, "<p>الصفحة دي مش متاحة دلوقتي.</p>"); return; }
-                int id = Zid.ReadState(ctx, req.QueryString["state"]); string code = req.QueryString["code"] ?? "";
+                bool admin; int id = Zid.ReadState(ctx, req.QueryString["state"], out admin); string code = req.QueryString["code"] ?? "";
                 if (id == 0) { Zid.Page(res, 403, "<p>اللينك ده قديم. ابدأ الربط من الأول.</p><p><a href=\"zid-install.ashx\">ابدأ الربط</a></p>"); return; }
                 if (code.Length == 0 || code.Length > 4000) { Zid.Page(res, 400, "<p>الربط ماتمّش: الموافقة ماوصلتش من زد.</p><p><a href=\"zid-install.ashx\">جرّب تاني</a></p>"); return; }
-                StoreInfo s, me;
+                StoreInfo s;
                 using (var c = Db.Open())
                 {
-                    me = Me.Require(ctx, c); s = Db.StoreById(c, id);
-                    if (me == null || s == null || (me.Id != s.Id && !me.IsAdmin) || (!me.IsAdmin && !Zid.Open(c))) { Zid.Page(res, 403, "<p>سجّل دخولك في Sellybot وابدأ الربط من الأول.</p>"); return; }
+                    var me = admin ? null : Me.Require(ctx, c); s = Db.StoreById(c, id);
+                    if (s == null || (!admin && (me == null || me.Id != s.Id || !Zid.Open(c)))) { Zid.Page(res, 403, "<p>سجّل دخولك في Sellybot وابدأ الربط من الأول.</p>"); return; }
                     var no = Zid.Blocked(c, s); if (no != null) { Zid.Page(res, 403, "<p>" + Zid.E(no) + "</p>"); return; }
                 }
                 try { await Zid.Link(s, code); }
                 catch (ZidException ex) { Zid.Page(res, 502, "<p>⚠️ " + Zid.E(ex.Message) + "</p><p><a href=\"zid-install.ashx\">جرّب تاني</a></p>"); return; }
-                Zid.Page(res, 200, "<p>✅ اتربط. بنسحب المنتجات دلوقتي، استنى دقيقة.</p><p><a href=\"zid-install.ashx" + (me.IsAdmin ? "?store=" + s.Id : "") + "\">شوف الحالة</a></p>");
+                Zid.Page(res, 200, "<p>✅ اتربط. بنسحب المنتجات دلوقتي، استنى دقيقة.</p><p><a href=\"zid-install.ashx" + (admin ? "?store=" + s.Id : "") + "\">شوف الحالة</a></p>");
             }
             catch (Exception ex) { Log.Error(ex); Zid.Page(res, 500, "<p>حصلت مشكلة وإحنا بنربط. جرّب تاني.</p>"); }
         }
@@ -671,10 +682,11 @@ namespace RiwaqChat
                 StoreInfo s;
                 using (var c = Db.Open())
                 {
-                    s = Me.Require(ctx, c);
-                    if (s == null) { Web.Error(res, 401, "not_logged_in"); return; }
-                    if (!s.IsAdmin && !Zid.Open(c)) { Web.Error(res, 404, "not_found"); return; }
-                    int id; if (s.IsAdmin) s = int.TryParse(req.QueryString["store"] ?? "", out id) ? Db.StoreById(c, id) : null;
+                    bool admin = AdminAuth.Valid(ctx, c) != null;
+                    s = admin ? null : Me.Require(ctx, c);
+                    if (!admin && s == null) { Web.Error(res, 401, "not_logged_in"); return; }
+                    if (!admin && !Zid.Open(c)) { Web.Error(res, 404, "not_found"); return; }
+                    int id; if (admin) s = int.TryParse(req.QueryString["store"] ?? "", out id) ? Db.StoreById(c, id) : null;
                     if (s == null) { Web.Error(res, 404, "not_found"); return; }
                 }
                 if (a == "status") { Web.Json(res, 200, Zid.Describe(s)); return; }
