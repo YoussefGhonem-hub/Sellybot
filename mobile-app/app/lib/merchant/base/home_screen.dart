@@ -595,6 +595,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
           if (Me.I.can('easyorders') || eoLinked) chip(eoLinked, 'EasyOrders', '/m/easyorders'),
           if (Me.I.can('woocommerce') || wcLinked) chip(wcLinked, 'WooCommerce', '/m/woocommerce'),
           if (me.m('zid').b('connected')) chip(true, 'Zid', '/m/zid'),
+          if (me['salla'] != null) chip(me.m('salla').b('connected'), 'سلة', '/m/salla'),
         ]),
       ]),
     ];
@@ -605,7 +606,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
     final s = Sb.of(context);
     final kn = me.m('knowledge'), pl = me.m('plan'), sv = me.m('waService');
     final sh = me.m('shopify'), eo = me.m('easyorders');
-    final hasData = kn.i('chars') > 0 || sh.s('domain').isNotEmpty || eo.b('connected') || me.m('woocommerce').b('connected') || me.m('zid').b('connected');
+    final hasData = kn.i('chars') > 0 || sh.s('domain').isNotEmpty || eo.b('connected') || me.m('woocommerce').b('connected') || me.m('salla').b('connected') || me.m('zid').b('connected');
     final origins = me.s('allowedOrigins').split(',').where((x) => x.trim().isNotEmpty).length;
     final wa = me.m('orderConfirm').b('whatsapp');
     final next = !hasData ? 'data' : origins == 0 ? 'install' : '';

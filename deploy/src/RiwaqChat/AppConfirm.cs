@@ -177,10 +177,10 @@ namespace RiwaqChat
                 "@o", on, "@sc", scope == "all" ? "all" : "cod", "@s", storeId)) cmd.ExecuteNonQuery();
         }
 
-        public static List<Dictionary<string, object>> Recent(SqlConnection c, int storeId, int n = 15)
+        public static List<Dictionary<string, object>> Recent(SqlConnection c, StoreInfo s, string src, int n = 15)
         {
             var list = new List<Dictionary<string, object>>();
-            using (var cmd = Db.Cmd(c, "SELECT TOP (@n) Src, OrderName, Customer, Phone, Total, Status, Note, CreatedAt, AnsweredAt, RemindedAt, AlertedAt, AlertTo FROM dbo.AppConfirms WHERE StoreId=@s ORDER BY Id DESC", "@n", n, "@s", storeId))
+            using (var cmd = Db.Cmd(c, "SELECT TOP (@n) Src, OrderName, Customer, Phone, Total, Status, Note, CreatedAt, AnsweredAt, RemindedAt, AlertedAt, AlertTo FROM dbo.AppConfirms WHERE StoreId=@s AND Src=@x ORDER BY Id DESC", "@n", n, "@s", s.Id, "@x", src))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
                 {
@@ -191,6 +191,7 @@ namespace RiwaqChat
                     Followup.Decorate(row, r);
                     list.Add(row);
                 }
+            Crm.Decorate(c, s, list);   // «زبايني»: who returns orders
             return list;
         }
 

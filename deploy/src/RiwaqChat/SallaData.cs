@@ -291,7 +291,7 @@ namespace RiwaqChat
                     }
                     var me = admin ? null : Me.Require(ctx, c);
                     if (!admin && me == null) { Salla.Page(res, 401, LinkPage.Lock, "سجّل دخولك الأول", "<p>ادخل بحسابك على Sellybot، وهنرجّعك هنا لوحدنا تكمّل الربط.</p>" + LinkPage.Button("سجّل دخولك", "../dashboard.html?back=api/salla-link.ashx")); return; }
-                    if (!admin && !Salla.Open(c)) { Salla.Page(res, 403, LinkPage.Soon, "قريب", "<p>الربط مع سلة لسه بيتجرّب، وهيتفتح قريب.</p>" + LinkPage.Button("ارجع للوحة التحكم", "../dashboard.html")); return; }
+                    if (!admin && !Salla.For(c, me)) { Salla.Page(res, 403, LinkPage.Soon, "قريب", "<p>الربط مع سلة لسه بيتجرّب، وهيتفتح قريب.</p>" + LinkPage.Button("ارجع للوحة التحكم", "../dashboard.html")); return; }
                     var s = me;
                     if (admin)
                     {
@@ -330,7 +330,7 @@ namespace RiwaqChat
         }
     }
 
-    // api/salla.ashx?action=status|sync|unlink|confirm (&on=1|0&scope=cod|all) — the owner's own store, or &store=<number> for the admin
+    // api/salla.ashx?action=status|sync|unlink|code|confirm (&on=1|0&scope=cod|all) — the owner's own store, or &store=<number> for the admin
     public class SallaHandler : HttpTaskAsyncHandler
     {
         public override bool IsReusable { get { return true; } }
@@ -342,21 +342,30 @@ namespace RiwaqChat
                 StoreInfo s;
                 using (var c = Db.Open())
                 {
-                    bool admin = AdminAuth.Valid(ctx, c) != null; int id;
+                    bool admin = req.QueryString["store"] != null && AdminAuth.Valid(ctx, c) != null; int id;   // an admin who is also signed in as an owner: no ?store= = the owner
                     s = !admin ? Me.Require(ctx, c) : int.TryParse(req.QueryString["store"] ?? "", out id) ? Db.StoreById(c, id) : null;
                     if (admin && (s == null || s.IsAdmin || s.Slug == SiteBot.Slug)) { Web.Error(res, 404, "not_found"); return; }
                     if (s == null) { Web.Error(res, 401, "not_logged_in"); return; }
-                    if (!admin && !Salla.Open(c)) { Web.Error(res, 404, "not_found"); return; }
+                    if (!admin && !Salla.For(c, s)) { Web.Error(res, 404, "not_found"); return; }
                 }
-                if (a == "status") { Web.Json(res, 200, Salla.Describe(s)); return; }
+                if (a == "status") { using (var c = Db.Open()) Web.Json(res, 200, Salla.Describe(c, s)); return; }
                 if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }
-                if (!Salla.Connected(s)) { Web.Error(res, 400, "not_linked"); return; }
+                if (a == "code")   // the owner's page: the code he writes in the app's settings in Salla
+                {
+                    using (var c = Db.Open())
+                    {
+                        string no = Salla.Connected(s) ? "متجرك مربوط بالفعل." : Salla.Blocked(c, s);
+                        if (no != null) Web.Error(res, 400, "blocked", no); else Web.Json(res, 200, new { code = Salla.Code(c, s.Id) });
+                    }
+                    return;
+                }
+                if (!Salla.Connected(s)) { Web.Error(res, 400, "not_linked", "متجرك مش مربوط بسلة."); return; }
                 if (!Web.Allow("salla-act:" + s.Id, 20, TimeSpan.FromHours(1))) { Web.Error(res, 429, "too_many"); return; }
                 if (a == "sync") await Salla.SyncNow(s.Id, CancellationToken.None);
                 else if (a == "unlink") { using (var c = Db.Open()) Salla.Disconnect(c, s.Id); }
                 else if (a == "confirm") { using (var c = Db.Open()) AppConfirm.Turn(c, s.Id, req.QueryString["on"] == "1", req.QueryString["scope"]); }
                 else { Web.Error(res, 400, "bad_request"); return; }
-                using (var c = Db.Open()) Web.Json(res, 200, Salla.Describe(Db.StoreById(c, s.Id)));
+                using (var c = Db.Open()) Web.Json(res, 200, Salla.Describe(c, Db.StoreById(c, s.Id)));
             }
             catch (Exception ex) { Log.Error(ex); Web.Error(res, 500, "server_error"); }
         }

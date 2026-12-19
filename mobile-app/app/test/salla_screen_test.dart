@@ -1,0 +1,46 @@
+// «سلة» (salla_screen.dart): the steps before the link, the state and the switches after it, nothing for a store it isn't open to
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sellybot/core/me.dart';
+import 'package:sellybot/core/theme.dart';
+import 'package:sellybot/merchant/channels/salla_screen.dart';
+
+Future<void> _show(WidgetTester t, Map<String, dynamic> me, {String? tab, Brightness b = Brightness.light}) async {
+  t.view.physicalSize = const Size(360, 1600);
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+  Me.I.set(me);
+  await t.pumpWidget(MaterialApp(theme: sbTheme(b), home: Directionality(textDirection: TextDirection.rtl, child: MSallaScreen(tab: tab))));
+  await t.pump(const Duration(milliseconds: 400));
+}
+
+Map<String, dynamic> _me(bool on) => {
+      'slug': 'x',
+      'siteBubble': on ? {'name': 'سلة', 'url': 'https://demo.salla.sa', 'on': true} : null,
+      'orderExtras': {'invoice': true, 'ship': true},
+      'salla': {
+        'connected': on, 'status': on ? '12 منتج' : '', 'url': on ? 'https://demo.salla.sa' : '', 'syncedAt': '', 'orders': true, 'blocked': null,
+        'confirm': {'on': true, 'scope': 'cod', 'whatsapp': true, 'follow': {'hours': 3, 'choices': [1, 3, 6], 'team': [], 'owner': true, 'stats': {'sent': 0}}, 'recent': []},
+      },
+    };
+
+void main() {
+  testWidgets('not open to this store', (t) async {
+    await _show(t, {'slug': 'x', 'salla': null});
+    expect(find.text('هات كود الربط'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+  testWidgets('not linked: the steps and the code button', (t) async {
+    await _show(t, _me(false));
+    expect(find.text('هات كود الربط'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+  testWidgets('linked: the state, the bubble and the confirmation', (t) async {
+    await _show(t, _me(true));
+    expect(find.text('مربوط بسلة'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    await _show(t, _me(true), tab: 'orders', b: Brightness.dark);
+    expect(find.textContaining('تأكيد الطلبات على واتساب'), findsWidgets);
+    expect(t.takeException(), isNull);
+  });
+}

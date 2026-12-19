@@ -22,8 +22,8 @@ import '../crm/paged_rows.dart';
 import 'chat_kit.dart';
 import 'common.dart';
 
-const _icon = {'text': '📝', 'txt': '📄', 'pdf': '📕', 'docx': '📘', 'xlsx': '📗', 'shopify': '🛍️', 'easyorders': '🟢', 'woo': '🟣', 'zid': '🛍️'};
-bool _synced(String type) => type == 'shopify' || type == 'easyorders' || type == 'woo' || type == 'zid';
+const _icon = {'text': '📝', 'txt': '📄', 'pdf': '📕', 'docx': '📘', 'xlsx': '📗', 'shopify': '🛍️', 'easyorders': '🟢', 'woo': '🟣', 'salla': '🛒', 'zid': '🛍️'};
+bool _synced(String type) => type == 'shopify' || type == 'easyorders' || type == 'woo' || type == 'salla' || type == 'zid';
 
 /// a name that doesn't say what's inside ("file1.pdf", "مستند جديد"): the web's vagueName
 bool vagueName(String t) {
@@ -262,9 +262,9 @@ class _DataBodyState extends State<DataBody> {
   /// a linked store: its products are on its own screen now («🔗 ربط بحساباتك»), and the files win when both say something
   Widget? _linked(BuildContext context, Json me, int shop, int eo, int wc) {
     final s = Sb.of(context);
-    final sh = me.m('shopify').s('domain').isNotEmpty, e = me.m('easyorders').b('connected'), w = me.m('woocommerce').b('connected'), z = me.m('zid').b('connected');
-    if (!sh && !e && !w && !z && shop == 0 && eo == 0 && wc == 0) return null;
-    final names = [if (sh || shop > 0) 'Shopify', if (e || eo > 0) 'EasyOrders', if (w || wc > 0) 'WooCommerce', if (z) 'Zid'].join(' و');
+    final sh = me.m('shopify').s('domain').isNotEmpty, e = me.m('easyorders').b('connected'), w = me.m('woocommerce').b('connected'), sa = me.m('salla').b('connected'), z = me.m('zid').b('connected');
+    if (!sh && !e && !w && !sa && !z && shop == 0 && eo == 0 && wc == 0) return null;
+    final names = [if (sh || shop > 0) 'Shopify', if (e || eo > 0) 'EasyOrders', if (w || wc > 0) 'WooCommerce', if (sa) 'سلة', if (z) 'Zid'].join(' و');
     String n(int k) => k > 0 ? ' · ${k == 1 ? 'حاجة واحدة' : k == 2 ? 'حاجتين' : '${fmt(k)} ${k <= 10 ? 'حاجات' : 'حاجة'}'}' : '';
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -276,6 +276,7 @@ class _DataBodyState extends State<DataBody> {
           if (e || eo > 0) OutlinedButton(onPressed: () => context.push('/m/easyorders'), child: Text('🟢 EasyOrders${n(eo)} ←')),
           if (w || wc > 0) OutlinedButton(onPressed: () => context.push('/m/woocommerce'), child: Text('🟣 WooCommerce${n(wc)} ←')),
           if (z) OutlinedButton(onPressed: () => context.push('/m/zid'), child: const Text('🛍️ Zid ←')),
+          if (sa) OutlinedButton(onPressed: () => context.push('/m/salla'), child: const Text('سلة ←')),
         ]),
       ]),
     );
@@ -829,7 +830,7 @@ class _KnowledgeEditorState extends State<KnowledgeEditor> {
   @override
   Widget build(BuildContext context) {
     final s = Sb.of(context);
-    final head = isNew ? 'إضافة نص' : type == 'shopify' ? 'داتا Shopify' : type == 'easyorders' ? 'داتا EasyOrders' : type == 'woo' ? 'داتا WooCommerce' : type == 'zid' ? 'داتا Zid' : 'تعديل الداتا';
+    final head = isNew ? 'إضافة نص' : type == 'shopify' ? 'داتا Shopify' : type == 'easyorders' ? 'داتا EasyOrders' : type == 'woo' ? 'داتا WooCommerce' : type == 'salla' ? 'داتا سلة' : type == 'zid' ? 'داتا Zid' : 'تعديل الداتا';
     Widget body;
     if (loading) {
       body = const Center(child: CircularProgressIndicator());
@@ -845,6 +846,8 @@ class _KnowledgeEditorState extends State<KnowledgeEditor> {
                       ? '🟣 الجزء ده بيتسحب من متجرك على WooCommerce وبيتحدث لوحده. عدّل منتجاتك على WooCommerce، والتغيير بيوصلنا لوحده.'
                       : type == 'zid'
                           ? 'الجزء ده بيتسحب من متجرك على Zid وبيتحدث لوحده. عدّل منتجاتك على Zid، والتعديل بيوصل لوحده.'
+                      : type == 'salla'
+                      ? 'الجزء ده بيتسحب من متجرك على سلة وبيتحدث لوحده. عدّل منتجاتك على سلة، والتعديل بيوصل لوحده.'
                           : 'الجزء ده بيتسحب من متجرك على EasyOrders وبيتحدث لوحده. عدّل منتجاتك على EasyOrders ودوس "حدّث دلوقتي".',
               color: s.info),
         if (readOnly && Me.I.hasShop) ...[const SizedBox(height: 8), ?shopNote(context)],

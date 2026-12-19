@@ -66,7 +66,7 @@ namespace RiwaqChat
             Func<string, string, string> b = (t, q) => "<button class=\"ghost\" data-a=\"confirm&amp;" + q + "\">" + t + "</button>";
             var sb = new StringBuilder("<div class=\"state\">تأكيد الأوردرات على واتساب: " + (!s.AppOcOn ? "مقفول" : s.AppOcScope == "all" ? "شغال على كل الأوردرات" : "شغال على الدفع عند الاستلام"));
             string no = WaNotify.CantSend(c, s); if (no != null) sb.Append("<br>خد بالك: ").Append(E(no)).Append("، فالرسايل مش هتتبعت");
-            foreach (var r in AppConfirm.Recent(c, s.Id, 5))
+            foreach (var r in AppConfirm.Recent(c, s, Src, 5))
                 sb.Append("<br>").Append(E((string)r["order"])).Append(": ").Append(Word((string)r["status"])).Append(((string)r["note"]).Length > 0 ? " (" + E((string)r["note"]) + ")" : "");
             return sb.Append("</div>").Append(s.AppOcOn ? b("اقفل تأكيد الأوردرات", "on=0&amp;scope=" + s.AppOcScope) : b("شغّل التأكيد للدفع عند الاستلام", "on=1&amp;scope=cod") + b("شغّله لكل الأوردرات", "on=1&amp;scope=all")).ToString();
         }

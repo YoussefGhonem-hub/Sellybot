@@ -101,7 +101,8 @@ class DnPart extends StatelessWidget {
 
 /// the web's .ext-box: the invoice's link in the «اتأكد» reply, and «📦 أوردرك اتشحن» with the tracking number
 class ExtPart extends StatefulWidget {
-  const ExtPart({super.key});
+  final bool salla;   // the order's own page in Salla, and no «اتشحن» yet
+  const ExtPart({super.key, this.salla = false});
   @override
   State<ExtPart> createState() => _ExtPartState();
 }
@@ -125,8 +126,9 @@ class _ExtPartState extends State<ExtPart> {
     final x = Me.I.value.m('orderExtras');
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SwitchRow(title: '🧾 الفاتورة بعد التأكيد', sub: 'لما الزبون يرد بـ 1، رد «اتأكد» بيبقى فيه لينك لفاتورته: يطبعها أو ينزّلها صورة أو PDF.', value: x['invoice'] != false, onChanged: busy ? null : (v) => save('invoice', v)),
-        SwitchRow(title: '📦 «اتشحن» برقم التتبع', sub: 'أول ما رقم التتبع يبان (Shopify لما الأوردر يتنفّذ، أو «🚚 شركات الشحن» لما تبدأ تتابع الشحنة)، الزبون بيوصله «أوردرك اتشحن» برقم التتبع واسم الشركة، مرة واحدة لكل أوردر.', value: x['ship'] != false, onChanged: busy ? null : (v) => save('ship', v)),
+        if (widget.salla) SwitchRow(title: 'تفاصيل الطلب بعد التأكيد', sub: 'لما الزبون يرد بـ 1، رد «اتأكد» بيبقى فيه لينك صفحة طلبه على سلة.', value: x['invoice'] != false, onChanged: busy ? null : (v) => save('invoice', v)),
+        if (!widget.salla) SwitchRow(title: '🧾 الفاتورة بعد التأكيد', sub: 'لما الزبون يرد بـ 1، رد «اتأكد» بيبقى فيه لينك لفاتورته: يطبعها أو ينزّلها صورة أو PDF.', value: x['invoice'] != false, onChanged: busy ? null : (v) => save('invoice', v)),
+        if (!widget.salla) SwitchRow(title: '📦 «اتشحن» برقم التتبع', sub: 'أول ما رقم التتبع يبان (Shopify لما الأوردر يتنفّذ، أو «🚚 شركات الشحن» لما تبدأ تتابع الشحنة)، الزبون بيوصله «أوردرك اتشحن» برقم التتبع واسم الشركة، مرة واحدة لكل أوردر.', value: x['ship'] != false, onChanged: busy ? null : (v) => save('ship', v)),
       ]),
     );
   }

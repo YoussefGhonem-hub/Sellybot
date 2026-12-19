@@ -93,7 +93,7 @@ class _PfTabLabel extends StatelessWidget {
     return Tab(
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 6)],
-        Text(text),
+        Flexible(child: Text(text, maxLines: 1, softWrap: false, overflow: TextOverflow.fade)),   // three equal tabs on a small phone
       ]),
     );
   }

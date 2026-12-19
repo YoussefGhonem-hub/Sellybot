@@ -6,7 +6,8 @@ import '../../ui/kit.dart';
 import 'common.dart';
 
 class SiteBubbleCard extends StatefulWidget {
-  const SiteBubbleCard({super.key});
+  final bool code;   // «موقع تاني» has the line to paste under this card
+  const SiteBubbleCard({super.key, this.code = true});
   @override
   State<SiteBubbleCard> createState() => _SiteBubbleCardState();
 }
@@ -39,7 +40,7 @@ class _SiteBubbleCardState extends State<SiteBubbleCard> {
       SwitchRow(
         title: 'أظهر الفقاعة على متجري',
         sub: on
-            ? 'بتظهر لوحدها من غير ما تحط أي كود، بالشكل واللون اللي اخترتهم. الكود اللي تحت لموقع تاني غير متجرك ده.'
+            ? 'بتظهر لوحدها من غير ما تحط أي كود، بالشكل واللون اللي اخترتهم.${widget.code ? ' الكود اللي تحت لموقع تاني غير متجرك ده.' : ''}'
             : 'مخفية دلوقتي. لما تشغّلها تظهر في متجرك خلال دقايق.',
         value: on,
         onChanged: busy ? null : _set,

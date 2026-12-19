@@ -10,6 +10,7 @@
 //   /m/shopify       Shopify in tabs: the link · the chat on the store · orders · shipping (?tab=chat|orders|ship)
 //   /m/easyorders    EasyOrders, the same tabs (easyorders.ashx)
 //   /m/woocommerce   WooCommerce, the same tabs (woocommerce.ashx)
+//   /m/salla         سلة: the link code, the bubble, the confirmation (salla.ashx), only when me.salla is there
 //   /m/assistant     المساعد (store.ashx, knowledge.ashx?action=suggest)
 //   /m/chat-look     شكل الشات (store.ashx, logo.ashx)
 //   /m/install       🌐 موقع تاني: the chat on any other site + the chat link (?tab=link); was «ضيفه لمتجرك»
@@ -31,6 +32,7 @@ import 'shopify_screen.dart';
 import 'tg_screen.dart';
 import 'wa_lines_screen.dart';
 import 'wa_screen.dart';
+import 'salla_screen.dart';
 import 'woocommerce_screen.dart';
 import 'zid_screen.dart';
 
@@ -47,6 +49,7 @@ final channelsRoutes = <RouteBase>[
   mTop('/m/easyorders', (s) => MEasyOrdersScreen(tab: qp(s, 'tab'))),
   mTop('/m/woocommerce', (s) => MWooCommerceScreen(tab: qp(s, 'tab'))),
   mTop('/m/zid', (s) => const MZidScreen()),
+  mTop('/m/salla', (s) => MSallaScreen(tab: qp(s, 'tab'))),
   mTop('/m/assistant', (s) => const MAssistantScreen()),
   mTop('/m/chat-look', (s) => const MChatLookScreen()),
   mTop('/m/install', (s) => MInstallScreen(tab: qp(s, 'tab'))),

@@ -59,6 +59,8 @@ namespace RiwaqChat
         static string HookSecret { get { return (Web.Setting("SallaHookSecret") ?? "").Trim(); } }
         public static bool Ready { get { return ClientId.Length > 0 && ClientSecret.Length > 0 && HookSecret.Length > 0; } }
         public static bool Open(SqlConnection c) { return Ready && Billing.Get(c, "SallaOpen") == "1"; }
+        // the owner's page and its calls: everyone once it opens; until then only a store the admin already linked
+        public static bool For(SqlConnection c, StoreInfo s) { return Ready && (Connected(s) || Open(c)); }
         public static bool Connected(StoreInfo s) { return s != null && s.SallaShop.HasValue; }
         public static bool TrackingOn(StoreInfo s) { return Connected(s) && s.SallaOrders; }   // off when the plan has no order tracking (PlanGate)
 
@@ -239,8 +241,8 @@ namespace RiwaqChat
         // null = fine, else why this store can't be linked
         public static string Blocked(SqlConnection c, StoreInfo s)
         {
-            if (!PlanGate.Allows(c, s, Feature)) return "ربط المتجر مش في باقة المتجر ده.";
-            if (PlanGate.BothBlocked(c, s, "salla")) return "المتجر ده مربوط بـ " + PlanGate.OtherStore(s, "salla") + "، وباقته بتسمح بنظام واحد. افصله الأول.";
+            if (!PlanGate.Allows(c, s, Feature)) return "ربط سلة مش في الباقة الحالية.";
+            if (PlanGate.BothBlocked(c, s, "salla")) return "المتجر مربوط بـ " + PlanGate.OtherStore(s, "salla") + "، والباقة بتسمح بنظام متجر واحد. افصله الأول.";
             return null;
         }
         // the code the owner writes in the app's settings in Salla: works once, for two days; the same one until then
@@ -341,11 +343,14 @@ namespace RiwaqChat
             Db.BumpVersion(c, storeId);
         }
 
-        public static Dictionary<string, object> Describe(StoreInfo s)
+        public static Dictionary<string, object> Describe(SqlConnection c, StoreInfo s)
         {
             return new Dictionary<string, object> { { "connected", Connected(s) }, { "shop", s.SallaShop.HasValue ? (object)s.SallaShop.Value : null }, { "url", s.SallaUrl ?? "" }, { "status", s.SallaStatus ?? "" },
                 { "syncedAt", s.SallaSyncedAt.HasValue ? s.SallaSyncedAt.Value.ToString("o") : "" }, { "currency", s.SallaCurrency ?? "" },
-                { "confirm", new Dictionary<string, object> { { "on", s.AppOcOn }, { "scope", s.AppOcScope } } } };
+                { "orders", TrackingOn(s) }, { "blocked", Connected(s) ? null : Blocked(c, s) },   // why this store can't link now (its plan)
+                { "confirm", new Dictionary<string, object> {
+                    { "on", s.AppOcOn }, { "scope", s.AppOcScope }, { "whatsapp", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) },
+                    { "follow", Followup.Json(c, s, "AppConfirms") }, { "recent", Connected(s) ? (object)AppConfirm.Recent(c, s, Src) : new object[0] } } } };
         }
 
         // ---------- JSON ----------

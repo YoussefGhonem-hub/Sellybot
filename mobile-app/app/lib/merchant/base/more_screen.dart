@@ -58,6 +58,7 @@ class MMoreScreen extends StatelessWidget {
               if (me.can('easyorders') || v.m('easyorders').b('connected')) const _Item('🟢', 'EasyOrders', '/m/easyorders', sub: 'الربط، والشات على متجرك، والطلبات'),
               if (me.can('woocommerce') || v.m('woocommerce').b('connected')) const _Item('🟣', 'WooCommerce', '/m/woocommerce', sub: 'الربط، والشات على متجرك، والطلبات'),
               if (v['zid'] is Map && (me.can('woocommerce') || v.m('zid').b('connected'))) _Item('🛍️', 'Zid', '/m/zid', sub: v.m('zid').b('connected') ? '✅ مربوط · المساعد بيرد من منتجاتك' : 'الربط، والشات على متجرك', img: 'assets/img/zid.png'),
+              if (v['salla'] != null) const _Item('🛒', 'سلة', '/m/salla', sub: 'الربط، والشات على متجرك، والطلبات'),
               const _Item('🌐', 'موقع تاني', '/m/install', sub: 'الشات على أي موقع، أو لينك الشات'),
             ]),
             ('الزباين', [

@@ -1047,6 +1047,7 @@
   .logo-tile{background:#fff!important;border:1px solid var(--line)}
   .plogo{display:block;width:64%;height:64%;object-fit:contain}
   .plogo-i{display:inline-block;width:1.2em;height:1.2em;object-fit:contain;vertical-align:-.25em}
+  [data-theme=dark] .plogo-i[src="logo-salla.svg"],[data-theme=dark] #sallaTabBtn img,[data-theme=dark] #hmChans img[src="logo-salla.svg"]{background:#fff;border-radius:5px;padding:2px}
   .btn .plogo-i{background:#fff;border-radius:6px;padding:2px;width:1.35em;height:1.35em}
   /* EasyOrders: how the link works (live diagram), what the owner gives us, and what each platform offers */
   .eo-flow{--eo:#16a34a;--hk:#7c5cff;--wa:#25b862;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,.9fr) minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:8px;margin:2px 0 16px;padding:18px 14px 16px;border-radius:18px;border:1px solid var(--line);
@@ -2886,6 +2887,7 @@
           <button data-tab="easyorders" data-feat="easyorders" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-easyorders.png" alt=""></span><span><b>EasyOrders <i class="src-dot" id="srcEoDot"></i></b><small id="srcEoInfo">المساعد يرد من منتجات متجرك</small></span></button>
           <button data-tab="woocommerce" data-feat="woocommerce" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-woocommerce.svg" alt=""></span><span><b>WooCommerce <i class="src-dot" id="srcWooDot"></i></b><small id="srcWooInfo">المساعد يرد من منتجات متجرك</small></span></button>
           <button data-tab="zid" data-feat="woocommerce" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-zid.png" alt=""></span><span><b>Zid <i class="src-dot" id="srcZidDot"></i></b><small id="srcZidInfo">المساعد يرد من منتجات متجرك</small></span></button>
+          <button data-tab="salla" id="sallaTabBtn" role="menuitem" hidden><span class="dd-ic br lg" aria-hidden="true"><img src="logo-salla.svg" alt=""></span><span><b>سلة <i class="src-dot" id="srcSaDot"></i></b><small id="srcSaInfo">المساعد يرد من منتجات متجرك</small></span></button>
           <div class="dd-sec" aria-hidden="true">الشات على موقعك</div>
           <button data-tab="install" role="menuitem"><span class="dd-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-globe"/></svg></span><span><b>موقع تاني <i class="src-dot" id="srcSiteDot"></i></b><small id="srcSiteInfo">WordPress، سلة، Zid… أو لينك الشات</small></span></button>
         </div>
@@ -4133,6 +4135,85 @@
       </ul>
     </div>
   </section>
+  <!-- سلة (Salla.cs, the user 2026-12-19): its own page under «ربط بحساباتك», drawn only when me.salla is there. The link is by a code the owner
+       writes in the app's settings in Salla; the bubble shows on the store by itself (StoreBubble.cs) -->
+  <section data-panel="salla" hidden>
+    <div class="page-title"><div><h2><img class="plogo-i" src="logo-salla.svg" alt=""> سلة</h2><p>كل حاجة تخص متجرك على سلة في مكان واحد: المساعد يرد من منتجاتك وأسعارها، والشات يظهر على متجرك، وكل طلب جديد يتأكد مع الزبون على واتساب.</p></div>
+      <button class="btn ghost sm" type="button" data-goto="data/items">🎓 ملفاتك ونصوصك</button></div>
+    <div class="ptabs pf-tabs" id="saTabs" role="tablist" aria-label="أقسام صفحة سلة">
+      <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-link"/></svg></span>الربط <i class="src-dot" id="saTabLink"></i></button>
+      <button type="button" role="tab" data-pf="chat" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-chat"/></svg></span>الشات في متجرك <i class="src-dot" id="saTabChat"></i></button>
+      <button type="button" role="tab" data-pf="orders" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-orders"/></svg></span>الطلبات والواتساب</button>
+    </div>
+    <div data-pfp="link" role="tabpanel">
+      <div class="card shop-card" style="margin-bottom:12px">
+        <div class="shop-head">
+          <span class="shop-logo woo-logo" aria-hidden="true"><img class="plogo" src="logo-salla.svg" alt=""></span>
+          <div style="flex:1;min-width:0"><h3>اربط متجرك على سلة</h3>
+            <p class="sub" style="margin:0">المساعد بياخد منتجاتك وأسعارها ومقاساتها والمخزون، وبتتحدث لوحدها.</p></div>
+        </div>
+        <div id="saOff">
+          <div class="oc-warn" id="saNo" hidden></div>
+          <ol class="steps" id="saSteps">
+            <li><b>ركّب تطبيق Sellybot على متجرك</b><span>من لوحة تحكم سلة، افتح متجر التطبيقات ودوّر على Sellybot وركّبه.</span></li>
+            <li><b>انسخ كود الربط</b><span>الكود بتاع متجرك إنت، بيشتغل مرة واحدة ولمدة يومين. ماتدّيهوش لحد.</span></li>
+            <li><b>الصقه في إعدادات التطبيق على سلة</b><span>افتح التطبيق من «تطبيقاتي»، والصق الكود في خانة «كود الربط»، واحفظ. الربط هيظهر هنا لوحده.</span></li>
+          </ol>
+          <div class="link-box" id="saCodeBox" style="margin:0 0 12px" hidden><input id="saCode" type="text" dir="ltr" readonly aria-label="كود الربط"></div>
+          <button class="btn" id="saCodeBtn" type="button">هات كود الربط</button>
+        </div>
+        <div id="saOn" hidden>
+          <div class="shop-status"><span class="ok-pill" id="saPill"></span><span class="hint" id="saInfo" style="margin:0"></span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button class="btn sm" id="saSync" type="button">حدّث دلوقتي</button>
+            <a class="btn ghost sm" id="saOpen" target="_blank" rel="noopener" hidden>افتح المتجر ↗</a>
+            <button class="btn danger sm" id="saOffBtn" type="button">إلغاء الربط</button>
+          </div>
+        </div>
+        <div class="msg" id="saMsg" role="status"></div>
+      </div>
+      <div id="saDataWrap" hidden>
+        <div class="list-head"><h3><img class="plogo-i" src="logo-salla.svg" alt=""> الداتا اللي اتسحبت من سلة</h3><span class="hint" style="margin:0">بتتحدث لوحدها، ومش بتتعدّل من هنا</span></div>
+        <div id="saData"></div>
+      </div>
+    </div>
+    <div data-pfp="chat" role="tabpanel" hidden>
+      <div class="card pf-need sa-need" hidden><h3>اربط متجرك الأول</h3><p class="sub">أول ما تربط، فقاعة الشات بتظهر على متجرك من غير أي كود.</p><button type="button" class="btn sm" data-pf-go="link">روح للربط ←</button></div>
+      <div class="card sa-linked" hidden>
+        <label class="toggle"><input type="checkbox" id="saBub"><span class="tg" aria-hidden="true"></span>
+          <span><b>أظهر فقاعة الشات على متجري</b><small id="saBubSub"></small></span></label>
+        <div style="margin-top:12px"><button class="btn ghost sm" type="button" data-goto="look">غيّر شكل الفقاعة ولونها</button></div>
+      </div>
+    </div>
+    <div data-pfp="orders" role="tabpanel" hidden>
+      <div class="card pf-need sa-need" hidden><h3>اربط متجرك الأول</h3><p class="sub">الحاجات دي بتشتغل على طلبات متجرك، فمحتاجة ربط سلة.</p><button type="button" class="btn sm" data-pf-go="link">روح للربط ←</button></div>
+      <div class="card pf-ord sa-linked" hidden>
+        <p class="hint" id="saTrack" style="margin:0 0 12px"></p>
+        <div class="oc-box">
+          <label class="toggle"><input type="checkbox" id="saOcToggle"><span class="tg" aria-hidden="true"></span>
+            <span><b>تأكيد الطلبات على واتساب</b><small>أول ما زبون يطلب، يوصله من رقم متجرك رسالة فيها تفاصيل طلبه. يرد بـ <b style="display:inline">1</b> يأكد (وبنكتب ملاحظة على الطلب) أو <b style="display:inline">2</b> يلغي، والطلب بيتلغي في سلة لوحده.</small></span></label>
+          <div id="saOcOpts" hidden>
+            <div class="seg" id="saOcScope" role="tablist">
+              <button type="button" data-v="cod">الدفع عند الاستلام بس</button>
+              <button type="button" data-v="all">كل الطلبات</button>
+            </div>
+            <div class="gr-row oc-follow"><span>لو الزبون مردّش</span>
+              <div class="seg" id="saOcFollow" role="radiogroup" aria-label="لو الزبون مردّش"><button type="button" data-v="1">تذكير بعد ساعة</button><button type="button" data-v="3">بعد 3 ساعات</button><button type="button" data-v="6">بعد 6 ساعات</button><button type="button" data-v="0">من غير تذكير</button></div></div>
+            <p class="hint oc-follow-t" id="saOcFollowT"></p>
+            <div class="gr-stats oc-rate" id="saOcRate"></div>
+            <div class="oc-warn" id="saOcWarn" hidden></div>
+            <div class="oc-list" id="saOcList"></div>
+          </div>
+        </div>
+        <div class="oc-box ext-box">
+          <label class="toggle"><input type="checkbox" data-ext="invoice"><span class="tg" aria-hidden="true"></span>
+            <span><b>تفاصيل الطلب بعد التأكيد</b><small>لما الزبون يرد بـ 1، رد «اتأكد» بيبقى فيه لينك صفحة طلبه على سلة.</small></span></label>
+        </div>
+        <div class="msg" id="saMsgO" role="status"></div>
+      </div>
+    </div>
+  </section>
+
   <!-- WooCommerce (WooCommerce.cs, the user 2026-12-03): its own page under «🔗 ربط بحساباتك», the same way as EasyOrders -->
   <section data-panel="woocommerce" hidden>
     <div class="page-title"><div><h2><img class="plogo-i" src="logo-woocommerce.svg" alt=""> WooCommerce</h2><p>كل حاجة تخص متجرك على WooCommerce (WordPress) في مكان واحد: اربطه بضغطة عشان المساعد يرد من منتجاته وأسعار الشحن، وحط الشات عليه، وشغّل تأكيد الطلبات على واتساب.</p></div>
@@ -6095,8 +6176,8 @@
   var $ = function (id) { return document.getElementById(id); };
   var me = null, editingId = null;
   var ICON = { text: "📝", txt: "📄", pdf: "📕", docx: "📘", xlsx: "📗", shopify: "🛍️", easyorders: "🟢", woo: "🟣" };
-  var LOGO = { shopify: "logo-shopify.svg", easyorders: "logo-easyorders.png", woo: "logo-woocommerce.svg" };   // synced items show the store's real logo
-  var SYNCED = { shopify: true, easyorders: true, woo: true, zid: 1 };   // parts pulled from a store system: view only
+  var LOGO = { shopify: "logo-shopify.svg", easyorders: "logo-easyorders.png", woo: "logo-woocommerce.svg", salla: "logo-salla.svg" };   // synced items show the store's real logo
+  var SYNCED = { shopify: true, easyorders: true, woo: true, salla: true, zid: 1 };   // parts pulled from a store system: view only
   var BASE = location.origin + location.pathname.replace(/dashboard\.html$/, "");
 
   function fmt(n) { return Number(n || 0).toLocaleString("ar-EG"); }
@@ -6469,7 +6550,7 @@
     // Shopify or EasyOrders; a store with neither still gets the old page
     if (tab === "stats" && me) { var stTo = me.shopify && me.shopify.domain && hasF("shopify") ? "shopify/stats" : hasF("easyorders") && eoState().connected ? "easyorders/stats" : hasF("woocommerce") && wooState().connected ? "woocommerce/stats" : ""; if (stTo) tab = stTo; }
     var shopTo = /^shop\/([a-z]+)$/.exec(tab); if (shopTo) { tab = "shop"; shopTo = shopTo[1]; }   // shop/menu = that tab of «متجري» (a button in «الجديد»)
-    var sub = /^(shopify|easyorders|woocommerce|install|data)\/([a-z]+)$/.exec(tab); if (sub) { tab = sub[1]; sub = sub[2]; }   // #shopify/chat = that tab
+    var sub = /^(shopify|easyorders|woocommerce|salla|install|data)\/([a-z]+)$/.exec(tab); if (sub) { tab = sub[1]; sub = sub[2]; }   // #shopify/chat = that tab
     // «عندك تعديلات ماتحفظتش» (the CRO review): leaving «المساعد» or «شكل الشات» with changes not saved asks first
     if (!o.force && tab !== current && LEAVE && LEAVE[current] && LEAVE[current]()) { leaveAsk(sub ? tab + "/" + sub : tab, o.pop); return; }
     var from = current;
@@ -6502,7 +6583,7 @@
     if (tab === "telegram") loadTg(); else tgStopPoll();
     if (tab === "sellychat") loadSc();
     if (tab === "data" || tab === "look" || tab === "install" || tab === "shopify" || tab === "easyorders" || tab === "woocommerce") loadLocks();
-    if (PF_TABS[tab]) { if (tab !== "data") kitTo(tab); pfShow(tab, sub || pfCur[tab]); }   // the page's tabs; the chat's code + steps + domains come with it
+    if (PF_TABS[tab]) { if (tab !== "data" && tab !== "salla") kitTo(tab); pfShow(tab, sub || pfCur[tab]); }   // the page's tabs; the chat's code + steps + domains come with it
     if (tab === "shopify" || tab === "easyorders" || tab === "woocommerce") loadShip(tab === "shopify" ? "shopify" : tab === "woocommerce" ? "wc" : "eo");   // «🚚 شركات الشحن» (ship-out.js)   // which features this store's plan doesn't include
     if (tab === "data") { loadGaps(); loadCfs(); }
     if (tab !== "wa") stopUpsell();
@@ -6520,13 +6601,13 @@
   }
   // the pages this account can open (an old link or a step back to one it can't: the home)
   function tabOk(t) {
-    return ["home", "data", "look", "install", "wa", "offers", "settings", "plan", "support", "calc", "claude", "serials"].indexOf(t) >= 0 || (t === "admin" && me.isAdmin) || (t === "social" && !$("socialTabBtn").hidden) || (t === "telegram" && hasF("telegram")) || ((t === "shopify" || t === "easyorders" || t === "woocommerce") && hasF(t)) || (t === "zid" && (hasF("woocommerce") || (me.zid || {}).connected)) || (t === "customers" && hasF("crm")) || (t === "stats" && hasF("stats")) || (t === "council" && hasF("council")) || (t === "sellychat" && hasF("inbox")) || ((t === "shop" || t === "ads") && !!me.shop);
+    return ["home", "data", "look", "install", "wa", "offers", "settings", "plan", "support", "calc", "claude", "serials"].indexOf(t) >= 0 || (t === "admin" && me.isAdmin) || (t === "social" && !$("socialTabBtn").hidden) || (t === "telegram" && hasF("telegram")) || ((t === "shopify" || t === "easyorders" || t === "woocommerce") && hasF(t)) || (t === "salla" && !!me.salla) || (t === "zid" && (hasF("woocommerce") || (me.zid || {}).connected)) || (t === "customers" && hasF("crm")) || (t === "stats" && hasF("stats")) || (t === "council" && hasF("council")) || (t === "sellychat" && hasF("inbox")) || ((t === "shop" || t === "ads") && !!me.shop);
   }
   // «رجوع» / «قدّام»: the page in the address. A customer's file (#customers/2010…) has its own handler further down.
   addEventListener("popstate", function () {
     if (!me || $("appView").hidden) return;
     var hh = location.hash.replace(/^#/, ""), t = hh.split("/")[0] || "home";
-    if (t === current) { var ps = /^(shopify|easyorders|woocommerce|install|data)\/([a-z]+)$/.exec(hh); if (ps && PF_TABS[t]) pfShow(t, ps[2]); return; }
+    if (t === current) { var ps = /^(shopify|easyorders|woocommerce|salla|install|data)\/([a-z]+)$/.exec(hh); if (ps && PF_TABS[t]) pfShow(t, ps[2]); return; }
     if (!tabOk(t)) { go("home", { pop: true }); return; }
     go(PF_TABS[t] && /^[a-z]+\/[a-z]+$/.test(hh) ? hh : t, { pop: true });
   });
@@ -6587,7 +6668,7 @@
     var xp = /[?&]xpay=(cs_[A-Za-z0-9_]{5,90})(?=&|#|$)/.exec(location.search);
     if (xp) { if (history.replaceState) history.replaceState(null, "", location.pathname + "#plan"); cardBack(xp[1], 0); }
     // a link from a message (the welcome, «رسالة للتجار»'s step-by-step ones) still opens its page after signing in
-    var want = fresh && !/^#(customers\/(?:\d{8,15}|fb:\d{5,25})|order\/\d{1,12}|shop(\/[a-z]+)?|ads|calc|claude|data(\/item\/\d{1,9}|\/(add|items|ask))?|wa|social|telegram|sellychat|customers|council|support|(shopify|easyorders|woocommerce|install)(\/[a-z]+)?|look|settings|offers|plan|zid)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15}|fb:\d{5,25})$/.exec(want);   // #customers/2010… (or fb:<psid>, Messenger) = that customer's file
+    var want = fresh && !/^#(customers\/(?:\d{8,15}|fb:\d{5,25})|order\/\d{1,12}|shop(\/[a-z]+)?|ads|calc|claude|data(\/item\/\d{1,9}|\/(add|items|ask))?|wa|social|telegram|sellychat|customers|council|support|(shopify|easyorders|woocommerce|salla|install)(\/[a-z]+)?|look|settings|offers|plan|zid)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15}|fb:\d{5,25})$/.exec(want);   // #customers/2010… (or fb:<psid>, Messenger) = that customer's file
     var ordH = /^order\/(\d{1,12})$/.exec(want);   // #order/12 = that «متجري» order (the order chips of «💬 محادثاتي»)
     var itemH = /^data\/item\/(\d{1,9})$/.exec(want);   // #data/item/12 = that text of «علّم مساعدك» open (DataConflicts.cs's WhatsApp links)
     if (itemH) want = "data/items";
@@ -6597,7 +6678,7 @@
     // #shop/nopic = the products with no picture (the answer to a products sheet sent on Sellybot's WhatsApp, OwnerFiles.cs)
     if (shopV && shopV[1] === "ads") want = "ads";   // an old link (#shop/ads: the reels, Claude's connector)
     else if (shopV) { want = "shop"; try { sessionStorage.setItem("sm-view", shopV[1] === "nopic" ? "products" : shopV[1]); if (shopV[1] === "nopic") sessionStorage.setItem("sm-arg", "nopic"); } catch (e) { } }
-    var pfW = /^(shopify|easyorders|woocommerce|install|data)\/([a-z]+)$/.exec(want);   // #shopify/chat = that tab of the page
+    var pfW = /^(shopify|easyorders|woocommerce|salla|install|data)\/([a-z]+)$/.exec(want);   // #shopify/chat = that tab of the page
     if (pfW) want = pfW[1];
     goReady = false; go(tabOk(want) ? want : "home");
     if (file && current === "customers") crOpen(file[1]);
@@ -6739,12 +6820,12 @@
     $("hmPlanS").textContent = !pl.name ? "اشترك في باقة عشان المساعد مايقفش" : pl.expired ? "خلصت، جدّدها من «باقتي»" : "فاضل " + fmt(pl.daysLeft) + " يوم في باقتك";
     // where the assistant answers, and which store system feeds it
     var sh = shopLinked(), eo = !!eoState().connected, wc = !!wooState().connected, zd = !!(me.zid || {}).connected, wa = !!(me.orderConfirm || {}).whatsapp;
-    var origins = (me.allowedOrigins || "").split(",").filter(Boolean).length, hasData = (kn.chars || 0) > 0 || sh || eo || wc || zd;
+    var origins = (me.allowedOrigins || "").split(",").filter(Boolean).length, hasData = (kn.chars || 0) > 0 || sh || eo || wc || !!saState().connected || zd;
     // only the channels and store links this plan has (applyPlanView); one already linked still shows
     var shF = hasF("shopify") || sh, eoF = hasF("easyorders") || eo, wcF = hasF("woocommerce") || wc, lk = me.linked || {};
     var fbF = (!!me.meta && hasF("messenger")) || lk.fb, igF = (!!me.meta && hasF("instagram")) || lk.ig, tgF = hasF("telegram") || lk.tg;
     $("hmChans").innerHTML = [[origins > 0, "🌐 شات موقعك"], [true, "🔗 لينك الشات"], [wa, "💬 واتساب"], fbF && [lk.fb, "📘 ماسنجر"], igF && [lk.ig, "📸 إنستجرام"], tgF && [lk.tg, "✈️ تيليجرام"],
-      shF && [sh, '<img src="logo-shopify.svg" alt=""> Shopify'], eoF && [eo, '<img src="logo-easyorders.png" alt=""> EasyOrders'], wcF && [wc, '<img src="logo-woocommerce.svg" alt=""> WooCommerce'], zd && [zd, '<img src="logo-zid.png" alt=""> Zid']]
+      shF && [sh, '<img src="logo-shopify.svg" alt=""> Shopify'], eoF && [eo, '<img src="logo-easyorders.png" alt=""> EasyOrders'], wcF && [wc, '<img src="logo-woocommerce.svg" alt=""> WooCommerce'], me.salla && [!!me.salla.connected, '<img src="logo-salla.svg" alt=""> سلة'], zd && [zd, '<img src="logo-zid.png" alt=""> Zid']]
       .filter(Boolean).map(function (c) { return '<span class="' + (c[0] ? "on" : "") + '">' + c[1] + (c[0] ? " ✓" : "") + '</span>'; }).join("");
     $("hmInbox").hidden = !hasF("inbox");
     $("hmInbox").querySelectorAll("[data-home-tab]").forEach(function (a) { a.onclick = function () { go("sellychat"); }; });
@@ -8162,7 +8243,7 @@
   };
   function render() {
     var link = BASE + "?store=" + me.slug;
-    syncLiveChat(); renderShop(); renderEo(); renderWoo(); renderZid(); applyLocks(); applyPlanView(); renderGift(); renderPlanGift();
+    syncLiveChat(); renderShop(); renderEo(); renderWoo(); renderSalla(); renderZid(); applyLocks(); applyPlanView(); renderGift(); renderPlanGift();
     $("acctName").textContent = me.name; $("acctAvatar").textContent = (me.name || "م").trim().charAt(0);
     $("acctStatus").textContent = me.status === "active" ? "شغال" : me.paused ? "واقف مؤقتًا" : "موقوف";
     $("menuPause").textContent = me.status === "active" ? "⏸️ وقّف حسابي مؤقتًا" : "▶️ رجّع حسابي"; $("menuPause").hidden = me.status !== "active" && !(me.paused && me.paused.by === "owner");
@@ -8444,7 +8525,7 @@
     }
   }
   // ---------------- the tabs of the Shopify / EasyOrders / «موقع تاني» pages ----------------
-  var PF_TABS = { shopify: "shopTabs", easyorders: "eoTabs", woocommerce: "wooTabs", install: "siteTabs", data: "dataTabs" }, pfCur = {};
+  var PF_TABS = { shopify: "shopTabs", easyorders: "eoTabs", woocommerce: "wooTabs", salla: "saTabs", install: "siteTabs", data: "dataTabs" }, pfCur = {};
   function pfFirst(page) { return $(PF_TABS[page]).querySelector("[data-pf]").dataset.pf; }
   function pfHash(page) { return PF_TABS[page] && pfCur[page] && pfCur[page] !== pfFirst(page) ? "/" + pfCur[page] : ""; }
   function pfShow(page, sub) {
@@ -8824,6 +8905,7 @@
     var eoChat = hosts.some(function (x) { return /\.myeasyorders\.com$/.test(x) || eoH.indexOf(x) >= 0; });
     var siteChat = hosts.some(function (x) {   // a domain of a store system with its own page counts there, not here
       var isSh = /\.myshopify\.com$/.test(x) || shH.indexOf(x) >= 0, isEo = /\.myeasyorders\.com$/.test(x) || eoH.indexOf(x) >= 0;
+      if (saState().connected && x === hostOf(saState().url)) return false;   // سلة: the bubble is there by itself, on its own page
       var isWc = wcH.indexOf(x) >= 0 || wcH.indexOf(x.replace(/^www\./, "")) >= 0;
       return !(isSh && hasF("shopify")) && !(isEo && hasF("easyorders")) && !(isWc && hasF("woocommerce"));
     });
@@ -8967,6 +9049,7 @@
     if (sh || shopLinked()) list.push(["shopify", "Shopify", "logo-shopify.svg", sh]);
     if (eo || eoState().connected) list.push(["easyorders", "EasyOrders", "logo-easyorders.png", eo]);
     if (wc || wooState().connected) list.push(["woocommerce", "WooCommerce", "logo-woocommerce.svg", wc]);
+    if (saState().connected) list.push(["salla", "سلة", "logo-salla.svg", 0]);
     box.textContent = ""; box.hidden = !list.length; if (!list.length) return;
     var p = document.createElement("p"); p.className = "dn-linked-t";
     p.innerHTML = "🔗 منتجاتك اللي على " + list.map(function (x) { return "<b>" + x[1] + "</b>"; }).join(" و") +
@@ -9041,6 +9124,10 @@
       var zidItems = data.items.filter(function (it) { return it.type === "zid"; }); $("zidData").textContent = "";
       if (zidItems.length) cardsPaged($("zidData"), "zid", zidItems, itemRow, "جزء");
       $("zidDataWrap").hidden = zidItems.length === 0;
+      // سلة
+      var saItems = data.items.filter(function (it) { return it.type === "salla"; }); $("saData").textContent = "";
+      if (saItems.length) cardsPaged($("saData"), "salla", saItems, itemRow, "جزء");
+      $("saDataWrap").hidden = saItems.length === 0;
     } catch (err) { if (err.status === 401) showAuth(); else toast(err.message); }
   }
   $("addTextBtn").onclick = function () { openEditor(null); };
@@ -9067,6 +9154,9 @@
         } else if (it.type === "woo") {   // synced from WooCommerce: view only, the same way
           readOnlyEditor(true); $("edTitleLbl").textContent = "داتا WooCommerce";
           setMsg("edMsg", "الجزء ده بيتسحب من متجرك على WooCommerce وبيتحدث لوحده. عدّل منتجاتك أو مناطق الشحن على WooCommerce، والتعديل بيوصل لوحده.", true);
+        } else if (it.type === "salla") {
+          readOnlyEditor(true); $("edTitleLbl").textContent = "داتا سلة";
+          setMsg("edMsg", "الجزء ده بيتسحب من متجرك على سلة وبيتحدث لوحده. عدّل منتجاتك على سلة، والتعديل بيوصل لوحده.", true);
         }
       } catch (err) { setMsg("edMsg", err.message); }
     }
@@ -9260,11 +9350,11 @@
   async function saveFollow(h) {
     try {
       await api("api/growth.ashx?action=follow", { method: "POST", json: { hours: h } });
-      await refreshMe(); renderOc(); if (me.easyorders) renderEoOc(me.easyorders.confirm || {}); if (me.woocommerce) renderWooOc(me.woocommerce.confirm || {});
+      await refreshMe(); renderOc(); if (me.easyorders) renderEoOc(me.easyorders.confirm || {}); if (me.woocommerce) renderWooOc(me.woocommerce.confirm || {}); if (me.salla) renderSaOc(me.salla.confirm || {});
       toast(h ? "اتحفظ ✓ التذكير بعد " + hoursAr(h) : "التذكير اتقفل");
     } catch (err) { toast(err.message); }
   }
-  ["ocFollow", "eoOcFollow", "wooOcFollow"].forEach(function (id) {
+  ["ocFollow", "eoOcFollow", "wooOcFollow", "saOcFollow"].forEach(function (id) {
     document.querySelectorAll("#" + id + " button").forEach(function (b) { b.onclick = function () { if (!b.classList.contains("on")) saveFollow(+b.dataset.v); }; });
   });
   // the invoice after «1» and «📦 اتشحن» (Shopify / EasyOrders / WooCommerce pages, ExtInvoices.cs): the same two switches on each page
@@ -9634,6 +9724,95 @@
       bar.appendChild(btn); info.insertBefore(bar, info.firstChild); label();
     }
   }
+  // ---------------- سلة (api/salla.ashx, Salla.cs + SallaConfirm.cs, 2026-12-19) ----------------
+  // me.salla is null until Salla opens to merchants, except for a store the admin linked: the page and its menu row follow it
+  function saState() { return (me && me.salla) || {}; }
+  var saTimer = 0;
+  function saStop() { clearInterval(saTimer); saTimer = 0; }
+  // after the code is shown, or while the products are being pulled: looks again every 5 s while the page is open
+  function saWatch() {
+    if (saTimer) return;
+    saTimer = setInterval(async function () {
+      if (current !== "salla") { saStop(); return; }
+      if (document.hidden) return;
+      try {
+        var was = !!saState().connected, r = await api("api/salla.ashx?action=status");
+        if (r.connected === was && r.status === saState().status) return;
+        await refreshMe(); loadItems();
+        if (!was && r.connected) toast("اتربط متجرك على سلة ✅");
+        if (r.connected && !/^⏳/.test(r.status)) saStop();
+      } catch (e) { if (e.status === 401 || e.status === 404) saStop(); }
+    }, 5000);
+  }
+  function renderSalla() {
+    var sa = saState(), on = !!sa.connected, bad = /^⚠️/.test(sa.status || ""), busy = /^⏳/.test(sa.status || ""), b = me.siteBubble;
+    $("sallaTabBtn").hidden = !me.salla;
+    $("srcSaDot").className = "src-dot" + (on ? bad ? " warn" : " ok" : ""); $("saTabLink").className = $("srcSaDot").className;
+    $("srcSaInfo").textContent = on ? bad ? "مربوط، بس فيه مشكلة" : "مربوط · المساعد بيرد من منتجاتك" : "المساعد يرد من منتجات متجرك";
+    if (!me.salla) { saStop(); if (current === "salla") go("home"); return; }
+    $("saTabChat").className = "src-dot" + (on && b && b.on ? " ok" : "");
+    document.querySelectorAll(".sa-need").forEach(function (x) { x.hidden = on; }); document.querySelectorAll(".sa-linked").forEach(function (x) { x.hidden = !on; });
+    $("saOff").hidden = on; $("saOn").hidden = !on;
+    $("saNo").hidden = !sa.blocked; $("saNo").textContent = sa.blocked || ""; $("saSteps").hidden = $("saCodeBtn").hidden = !!sa.blocked;
+    if (!on) return;
+    $("saCodeBox").hidden = true; $("saCodeBtn").textContent = "هات كود الربط";
+    $("saPill").className = bad ? "warn-pill" : "ok-pill"; $("saPill").textContent = bad ? "مربوط، بس فيه مشكلة" : busy ? "بنسحب منتجاتك…" : "مربوط بسلة";
+    $("saInfo").textContent = [(sa.status || "").replace(/^(⚠️|⏳)\s*/, ""), sa.syncedAt ? "آخر تحديث " + ago(sa.syncedAt) : "", (sa.url || "").replace(/^https?:\/\//, "")].filter(Boolean).join(" · ");
+    $("saOpen").hidden = !/^https:/.test(sa.url || ""); if (!$("saOpen").hidden) $("saOpen").href = sa.url;
+    if (busy) saWatch();
+    $("saBub").checked = !!(b && b.on);
+    $("saBubSub").textContent = b && b.on ? "بتظهر لوحدها من غير ما تحط أي كود، بالشكل واللون اللي اخترتهم." : "مخفية دلوقتي. لما تشغّلها تظهر في متجرك خلال دقايق.";
+    $("saTrack").textContent = sa.orders ? "تتبع الطلبات في الشات شغال لوحده: الزبون يسأل «طلبي فين؟» ويعرف حالته بعد ما يأكد رقم الطلب والموبايل أو الإيميل." : "تتبع الطلبات في الشات مش في باقتك الحالية.";
+    renderSaOc(sa.confirm || {});
+  }
+  function renderSaOc(oc) {
+    $("saOcToggle").checked = !!oc.on; $("saOcOpts").hidden = !oc.on;
+    document.querySelectorAll("#saOcScope button").forEach(function (b) { b.classList.toggle("on", b.dataset.v === (oc.scope || "cod")); });
+    $("saOcWarn").hidden = !oc.on || !!oc.whatsapp; $("saOcWarn").textContent = "واتساب المتجر مش مربوط، فالرسايل مش هتتبعت. اربطه من صفحة الواتساب.";
+    ocFollowPaint(oc.follow, "saOcFollow", "saOcFollowT", "saOcRate");
+    var list = $("saOcList"), rows = oc.recent || []; list.textContent = "";
+    var pg = rowsPage(list, "saOc", rows, function () { renderSaOc(oc); }, "طلب");
+    if (!rows.length) { var e = document.createElement("div"); e.className = "oc-empty"; e.textContent = "لسه مفيش طلبات جديدة من ساعة ما فعّلته. أول طلب هيظهر هنا."; list.appendChild(e); return; }
+    pg.forEach(function (r) {
+      var row = document.createElement("div"); row.className = "oc-row";
+      var b = document.createElement("b"); b.className = "ltr"; b.textContent = r.order;
+      var who = document.createElement("span"); who.textContent = [r.customer, r.total].filter(Boolean).join(" · ");
+      var st = document.createElement("span"); st.className = "oc-st " + r.status; st.textContent = OC_STATUS[r.status] || r.status;
+      var sm = document.createElement("small"); sm.textContent = ago(r.at) + ocAlertNote(r) + (r.note ? " · " + r.note : "");
+      row.appendChild(b); row.appendChild(who); row.appendChild(st); row.appendChild(sm); list.appendChild(row); crMarkRow(row, who, r);
+    });
+  }
+  async function saCall(q, btn, busyText, msg) {
+    var old = btn && btn.textContent; if (btn) { btn.disabled = true; btn.textContent = busyText; } setMsg(msg || "saMsg", "");
+    try { return await api("api/salla.ashx?action=" + q, { method: "POST", json: {} }); }
+    catch (err) { setMsg(msg || "saMsg", err.message); return null; }
+    finally { if (btn) { btn.disabled = false; btn.textContent = old; } }
+  }
+  $("saCodeBtn").onclick = async function () {
+    var shown = !$("saCodeBox").hidden, r = shown ? { code: $("saCode").value } : await saCall("code", this, "لحظة…");
+    if (!r) return;
+    $("saCode").value = r.code; $("saCodeBox").hidden = false; this.textContent = "انسخ الكود"; saWatch();
+    try { await navigator.clipboard.writeText(r.code); toast("الكود اتنسخ ✅"); } catch (e) { $("saCode").select(); }
+  };
+  $("saSync").onclick = async function () { var r = await saCall("sync", this, "بنحدّث…"); if (r) { await refreshMe(); loadItems(); if (!/^⚠️/.test(r.status)) setMsg("saMsg", "اتحدثت ✅", true); } };
+  $("saOffBtn").onclick = async function () {
+    if (!(await sbConfirm("هنمسح المنتجات اللي اتسحبت من سلة، والفقاعة هتختفي من متجرك، ونوقف تأكيد الطلبات على واتساب. ملفاتك التانية مش هتتأثر.", { title: "تفصل سلة؟", ok: "افصله", cancel: "سيبه", danger: true }))) return;
+    if (await saCall("unlink", this, "…")) { await refreshMe(); loadItems(); toast("اتلغى الربط"); }
+  };
+  $("saBub").onchange = async function () {
+    var t = this, want = t.checked; t.disabled = true;
+    try { me = await api("api/store.ashx", { method: "POST", json: { siteBubble: want } }); renderSalla(); toast(want ? "الفقاعة هتظهر في متجرك خلال دقايق ✅" : "الفقاعة هتختفي من متجرك خلال دقايق ✅"); }
+    catch (err) { t.checked = !want; toast(err.message); }
+    t.disabled = false;
+  };
+  async function saveSaOc(on, scope) { var r = await saCall("confirm&on=" + (on ? 1 : 0) + "&scope=" + scope, null, "", "saMsgO"); if (r) await refreshMe(); else renderSaOc(saState().confirm || {}); return !!r; }
+  $("saOcToggle").onchange = async function () {
+    var want = this.checked; this.disabled = true;
+    if (await saveSaOc(want, (saState().confirm || {}).scope || "cod")) toast(want ? "تأكيد الطلبات على واتساب اتفعّل ✅" : "تأكيد الطلبات اتقفل");
+    this.disabled = false;
+  };
+  document.querySelectorAll("#saOcScope button").forEach(function (b) { b.onclick = async function () { if (!b.classList.contains("on") && await saveSaOc(true, b.dataset.v)) toast("اتحفظ ✓"); }; });
+
   // ---------------- WooCommerce (api/woocommerce.ashx, WooCommerce.cs, 2026-12-03) ----------------
   // One click: the store's link -> «start» checks it runs WooCommerce and gives WooCommerce's own approval page; the owner approves there,
   // WooCommerce posts the key to our callback and sends them back here (dashboard.html?woo=1). Or a REST key pasted by hand.
