@@ -221,9 +221,16 @@ namespace RiwaqChat
         }
         public static async Task<List<OrderTracking.Found>> OrdersByPhone(StoreInfo s, string phone)
         {
-            string d = Regex.Replace(phone ?? "", @"\D", ""), tail = d.Length > 9 ? d.Substring(d.Length - 9) : d;
-            var r = await Get(s.Id, "/orders?per_page=30&keyword=" + Uri.EscapeDataString(tail));
-            return Arr(r, "data").Where(o => His(o, d)).Take(5).Select(o => new OrderTracking.Found { Sys = Src, No = "#" + Str(o, "reference_id"), Status = StatusText(o), At = When(o) }).ToList();
+            string d = Regex.Replace(ShopifyAdmin.ToLatinDigits(phone ?? ""), @"\D", "");
+            // Salla keeps the number without the country code and the first 0 (553333333, 1229391155) and finds it only whole
+            string local = Regex.Replace(d, "^00", ""); if (local.Length > 10) local = Regex.Replace(local, "^(966|971|965|974|973|968|962|964|20)", ""); local = local.TrimStart('0');
+            var hits = new List<JsonElement>();
+            foreach (var k in new[] { local, d.Length > 9 ? d.Substring(d.Length - 9) : d }.Where(x => x.Length >= 8).Distinct())
+            {
+                hits = Arr(await Get(s.Id, "/orders?per_page=30&keyword=" + k), "data").Where(o => His(o, d)).ToList();
+                if (hits.Count > 0) break;
+            }
+            return hits.Take(5).Select(o => new OrderTracking.Found { Sys = Src, No = "#" + Str(o, "reference_id"), Status = StatusText(o), At = When(o) }).ToList();
         }
         // {"date": "2026-08-02 18:08:47.000000", "timezone": "Asia/Riyadh"}: Riyadh is +3 all year
         static DateTime? When(JsonElement o)
