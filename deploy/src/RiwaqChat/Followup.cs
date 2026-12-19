@@ -25,7 +25,7 @@ namespace RiwaqChat
         const int BusyMinutes = 30;   // the customer wrote this recently: they're talking to the store, don't interrupt
 
         static readonly string[][] Sources = { new[] { "OrderConfirms", "OcOn", "Shopify" }, new[] { "EoConfirms", "EoOcOn", "EasyOrders" }, new[] { "WooConfirms", "WooOcOn", "WooCommerce" },
-            new[] { "AppConfirms", "AppOcOn", "سلة", "salla" }, new[] { "AppConfirms", "AppOcOn", "زد", "zid" }, new[] { "ShopConfirms", null, "متجرك" } };   // a 4th word = only the rows of that Src (AppConfirm.cs)
+            new[] { "AppConfirms", "AppOcOn", "سلة", "salla" }, new[] { "AppConfirms", "AppOcOn", "Zid", "zid" }, new[] { "ShopConfirms", null, "متجرك" } };   // a 4th word = only the rows of that Src (AppConfirm.cs)
 
         class Due { public string Table, Source; public long Id; public int StoreId; public string Phone, Name, Customer, Total; public bool Remind; }
 

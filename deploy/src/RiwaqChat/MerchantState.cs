@@ -199,8 +199,8 @@ namespace RiwaqChat
             if (Zid.Connected(s))
             {
                 n++;
-                sb.Append("  - 🛍️ زد متربط").Append(st(s.ZidStatus)).Append("، لينك متجره ").Append(host(s.ZidUrl) ?? s.ZidUrl)
-                  .Append(s.SiteBubbleOff ? "، وفقاعة الشات مخفية من متجره (يشغّلها من صفحة زد)" : "، وفقاعة الشات ظاهرة على متجره لوحدها").Append(". صفحته: ").Append(Dash).Append("zid\n");
+                sb.Append("  - 🛍️ Zid متربط").Append(st(s.ZidStatus)).Append("، لينك متجره ").Append(host(s.ZidUrl) ?? s.ZidUrl)
+                  .Append(s.SiteBubbleOff ? "، وفقاعة الشات مخفية من متجره (يشغّلها من صفحة Zid)" : "، وفقاعة الشات ظاهرة على متجره لوحدها").Append(". صفحته: ").Append(Dash).Append("zid\n");
             }
             if (n == 0)
                 sb.Append("  - مش رابط متجر Shopify ولا EasyOrders ولا WooCommerce")

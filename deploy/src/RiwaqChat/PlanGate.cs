@@ -92,7 +92,7 @@ namespace RiwaqChat
 
         // ---- one store system per plan: Shopify, EasyOrders or WooCommerce; more than one together needs "bothstores" ----
         public static bool ShopifyLinked(StoreInfo s) { return !string.IsNullOrEmpty(s.ShopifyDomain) || !string.IsNullOrEmpty(s.ShopifyClientId); }
-        public static string SystemName(string key) { return key == "shopify" ? "Shopify" : key == "easyorders" ? "EasyOrders" : key == "woocommerce" ? "WooCommerce" : key == "zid" ? "زد" : key == "salla" ? "سلة" : key; }
+        public static string SystemName(string key) { return key == "shopify" ? "Shopify" : key == "easyorders" ? "EasyOrders" : key == "woocommerce" ? "WooCommerce" : key == "zid" ? "Zid" : key == "salla" ? "سلة" : key; }
 
         // The system(s) already linked that stand in the way of linking `linking` ("shopify" / "easyorders" / "woocommerce"), or null
         public static string OtherStore(StoreInfo s, string linking)
@@ -101,7 +101,7 @@ namespace RiwaqChat
             if (linking != "shopify" && ShopifyLinked(s)) other.Add("Shopify");
             if (linking != "easyorders" && EasyOrders.Connected(s)) other.Add("EasyOrders");
             if (linking != "woocommerce" && WooCommerce.Connected(s)) other.Add("WooCommerce");
-            if (linking != "zid" && Zid.Connected(s)) other.Add("زد");
+            if (linking != "zid" && Zid.Connected(s)) other.Add("Zid");
             if (linking != "salla" && Salla.Connected(s)) other.Add("سلة");
             return other.Count == 0 ? null : string.Join(" و ", other);
         }

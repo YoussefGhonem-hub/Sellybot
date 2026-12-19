@@ -594,7 +594,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
           if (Me.I.can('shopify') || shLinked) chip(shLinked, 'Shopify', '/m/shopify'),
           if (Me.I.can('easyorders') || eoLinked) chip(eoLinked, 'EasyOrders', '/m/easyorders'),
           if (Me.I.can('woocommerce') || wcLinked) chip(wcLinked, 'WooCommerce', '/m/woocommerce'),
-          if (me.m('zid').b('connected')) chip(true, 'زد', '/m/zid'),
+          if (me.m('zid').b('connected')) chip(true, 'Zid', '/m/zid'),
         ]),
       ]),
     ];

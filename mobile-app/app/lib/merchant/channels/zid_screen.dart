@@ -37,7 +37,7 @@ class _MZidScreenState extends State<MZidScreen> {
 
   Future<void> _unlink() async {
     final ok = await confirm(context,
-        title: 'تفصل متجر زد؟', body: 'هنمسح منتجات زد من داتا المساعد، والفقاعة هتختفي من متجرك. متجرك على زد مش هيتغير فيه حاجة، وتقدر تربطه تاني.', ok: 'افصله', danger: true);
+        title: 'تفصل متجر Zid؟', body: 'هنمسح منتجات Zid من داتا المساعد، والفقاعة هتختفي من متجرك. متجرك على Zid مش هيتغير فيه حاجة، وتقدر تربطه تاني.', ok: 'افصله', danger: true);
     if (ok) await _call('unlink', 'المتجر اتفصل ✅');
   }
 
@@ -51,7 +51,7 @@ class _MZidScreenState extends State<MZidScreen> {
           final busy = st.startsWith('⏳'), bad = st.startsWith('⚠');
           Widget text(String t) => Text(t, style: TextStyle(color: s.muted, fontSize: 13.5, height: 1.6));
           return SbPage(
-            title: 'زد',
+            title: 'Zid',
             body: RefreshIndicator(
               onRefresh: _reload,
               child: Items([
@@ -67,21 +67,21 @@ class _MZidScreenState extends State<MZidScreen> {
                     OutlinedButton(onPressed: _unlink, child: const Text('افصل المتجر')),
                   ])
                 else if (z.b('open'))
-                  Panel(title: 'اربط متجرك على زد', sub: 'هتتفتح صفحة زد في المتصفح، وافق على الصلاحيات، وهنسحب منتجاتك لوحدنا.', children: [
-                    BusyButton('اربط متجرك على زد', expand: true, onPressed: () => openUrl(context, '${siteBase}api/zid-install.ashx')),
+                  Panel(title: 'اربط متجرك على Zid', sub: 'هتتفتح صفحة Zid في المتصفح، وافق على الصلاحيات، وهنسحب منتجاتك لوحدنا.', children: [
+                    BusyButton('اربط متجرك على Zid', expand: true, onPressed: () => openUrl(context, '${siteBase}api/zid-install.ashx')),
                     text('بعد ما توافق ارجع هنا واسحب الصفحة لتحت عشان تشوف الربط.'),
                   ])
                 else
                   Panel(
-                      title: 'الربط مع زد هيتفتح قريب',
-                      sub: 'مستنيين زد يوافق على التطبيق. لحد ما يفتح، تقدر تحط الشات على متجرك بكود من «موقع تاني»، وتضيف منتجاتك من «علّم مساعدك».',
+                      title: 'الربط مع Zid هيتفتح قريب',
+                      sub: 'مستنيين Zid يوافق على التطبيق. لحد ما يفتح، تقدر تحط الشات على متجرك بكود من «موقع تاني»، وتضيف منتجاتك من «علّم مساعدك».',
                       children: [OutlinedButton(onPressed: () => goTo(context, '/m/install'), child: const Text('افتح «موقع تاني» ←'))]),
                 if (on) const SiteBubbleCard(),
-                if (on) const SyncedParts(type: 'zid', title: 'الداتا اللي اتسحبت من زد'),
+                if (on) const SyncedParts(type: 'zid', title: 'الداتا اللي اتسحبت من Zid'),
                 const Panel(title: 'الربط بيعمل إيه؟', children: [
                   PfWhy([
                     ('📦', 'يرد من منتجاتك', 'الأسعار والخيارات (زي المقاس واللون) والكميات المتاحة، ومعاها لينك المنتج.'),
-                    ('🔄', 'بيتحدث لوحده', 'لما تغيّر سعر أو كمية أو تضيف منتج في زد، التعديل بيوصل للمساعد من غير ما تعمل حاجة.'),
+                    ('🔄', 'بيتحدث لوحده', 'لما تغيّر سعر أو كمية أو تضيف منتج في Zid، التعديل بيوصل للمساعد من غير ما تعمل حاجة.'),
                     ('🧾', '«أوردري فين؟»', 'الزبون يبعت رقم أوردره وموبايله، والمساعد يقوله الحالة والتفاصيل.'),
                     ('💬', 'الشات على متجرك', 'الفقاعة بتظهر في متجرك لوحدها بعد الربط، من غير كود.'),
                   ]),

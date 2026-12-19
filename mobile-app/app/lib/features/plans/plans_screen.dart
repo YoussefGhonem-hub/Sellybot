@@ -25,7 +25,7 @@ IconData featIcon(String text) {
     (r'كل مميزات|كل المميزات|زي باقة', Icons.layers_outlined),
     (r'رسا?يل|رسالة|رصيد|استهلاك', Icons.trending_up_rounded),
     (r'أوردر|اوردر|طلبات|طلب|شحن|تتبع', Icons.inventory_2_outlined),
-    (r'shopify|شوبيفاي|متجر|woo|سلة|زد', Icons.shopping_bag_outlined),
+    (r'shopify|شوبيفاي|متجر|woo|سلة|زد|zid', Icons.shopping_bag_outlined),
     (r'ملف|pdf|word|excel|رفع', Icons.description_outlined),
     (r'شكل|لون|ألوان|الوان|تصميم|ثيم', Icons.palette_outlined),
     (r'تقرير|تقارير|إحصائي|احصائي|تحليل', Icons.bar_chart_rounded),

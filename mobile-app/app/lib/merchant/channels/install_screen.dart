@@ -49,7 +49,7 @@ class _MInstallScreenState extends State<MInstallScreen> {
     if (plat != 'site' && Me.I.can(plat)) plat = 'site';   // that store has its own screen
     String name(String x) => storeSys[x] ?? x;
     return [
-      const PfLead('متجرك على WordPress أو سلة أو زد أو Wix أو أي موقع؟ حط فقاعة الشات عليه بكود واحد، والمساعد يرد على زوارك من داتا متجرك.'),
+      const PfLead('متجرك على WordPress أو سلة أو Zid أو Wix أو أي موقع؟ حط فقاعة الشات عليه بكود واحد، والمساعد يرد على زوارك من داتا متجرك.'),
       if (own.isNotEmpty)
         CardBox(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

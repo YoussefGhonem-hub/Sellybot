@@ -19,8 +19,8 @@ Future<void> _show(WidgetTester t, Map<String, dynamic> me) async {
 
 void main() {
   testWidgets('a linked store: the switch', (t) async {
-    await _show(t, {'slug': 'x', 'siteBubble': {'name': 'زد', 'url': 'https://a.zid.store', 'on': true}});
-    expect(find.text('فقاعة الشات على متجرك في زد'), findsOneWidget);
+    await _show(t, {'slug': 'x', 'siteBubble': {'name': 'Zid', 'url': 'https://a.zid.store', 'on': true}});
+    expect(find.text('فقاعة الشات على متجرك في Zid'), findsOneWidget);
     expect(t.widget<Switch>(find.byType(Switch)).value, isTrue);
     expect(t.takeException(), isNull);
   });

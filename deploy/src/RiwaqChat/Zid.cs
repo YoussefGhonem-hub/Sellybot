@@ -39,9 +39,9 @@ namespace RiwaqChat
     {
         public const string SourceType = "zid", Src = "zid";
         public const string Feature = "woocommerce";   // the same plans as the other store links, until it opens to merchants
-        public const string ItemTitle = "داتا زد: المنتجات والأسعار والمخزون (بتتحدث تلقائيًا)";
+        public const string ItemTitle = "داتا Zid: المنتجات والأسعار والمخزون (بتتحدث تلقائيًا)";
         public const string CallbackPath = "/api/zid-callback.ashx", HookPath = "/api/zid-webhook.ashx";
-        const string Cookie = "sb_zid", Dead = "الربط مع زد اتلغى. اربط المتجر تاني.";
+        const string Cookie = "sb_zid", Dead = "الربط مع Zid اتلغى. اربط المتجر تاني.";
         static readonly TimeSpan RefreshEvery = TimeSpan.FromHours(6), RenewAfter = TimeSpan.FromDays(270), StateLife = TimeSpan.FromMinutes(15);
         const int PageSize = 50, MaxPages = 60, PerMinute = 50, MaxDescriptionChars = 1200, MaxVariable = 200;
         static readonly string[] Events = { "product.create", "product.update", "product.publish", "product.delete", "product.stock.update", "order.create" };
@@ -125,7 +125,7 @@ namespace RiwaqChat
                 req.Headers.Accept.ParseAdd("application/json"); req.Headers.TryAddWithoutValidation("Accept-Language", "en");
                 resp = await Http.SendAsync(req);
             }
-            catch (Exception ex) { Log.Error(ex); throw new ZidException("مقدرناش نوصل لزد دلوقتي. جرّب كمان شوية."); }
+            catch (Exception ex) { Log.Error(ex); throw new ZidException("مقدرناش نوصل لـ Zid دلوقتي. جرّب كمان شوية."); }
             using (resp)
             {
                 int code = (int)resp.StatusCode; string body = await resp.Content.ReadAsStringAsync();
@@ -137,7 +137,7 @@ namespace RiwaqChat
                 Log.Error(new Exception("Zid token " + form["grant_type"] + " -> " + code + ": " + why));
                 bool deadToken = refresh && code == 400 && why.IndexOf("refresh token", StringComparison.OrdinalIgnoreCase) >= 0;
                 bool badKeys = why.IndexOf("Client authentication", StringComparison.OrdinalIgnoreCase) >= 0;
-                throw new ZidException(deadToken ? Dead : "زد رفض الربط (" + code + (badKeys ? ": مفاتيح التطبيق مش مظبوطة" : "") + "). جرّب تاني.", code, deadToken);
+                throw new ZidException(deadToken ? Dead : "Zid رفض الربط (" + code + (badKeys ? ": مفاتيح التطبيق مش مظبوطة" : "") + "). جرّب تاني.", code, deadToken);
             }
         }
 
@@ -167,7 +167,7 @@ namespace RiwaqChat
                 }
                 await Task.Delay(1000);
             }
-            throw new ZidException("زد مشغول دلوقتي، جرّب كمان دقيقة.", 429);
+            throw new ZidException("Zid مشغول دلوقتي، جرّب كمان دقيقة.", 429);
         }
 
         static Task<JsonElement> Call(int storeId, HttpMethod method, string path, object body = null, string lang = "ar") { return CallWith(storeId, null, method, path, body, lang); }
@@ -188,8 +188,8 @@ namespace RiwaqChat
                 if (body != null) req.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
                 HttpResponseMessage resp;
                 try { resp = await Http.SendAsync(req); }
-                catch (TaskCanceledException) { throw new ZidException("زد اتأخر في الرد. جرّب كمان شوية."); }
-                catch (Exception ex) { Log.Error(ex); throw new ZidException("مقدرناش نوصل لزد دلوقتي. جرّب كمان شوية."); }
+                catch (TaskCanceledException) { throw new ZidException("Zid اتأخر في الرد. جرّب كمان شوية."); }
+                catch (Exception ex) { Log.Error(ex); throw new ZidException("مقدرناش نوصل لـ Zid دلوقتي. جرّب كمان شوية."); }
                 using (resp)
                 {
                     int code = (int)resp.StatusCode; string text = await resp.Content.ReadAsStringAsync();
@@ -202,15 +202,15 @@ namespace RiwaqChat
                     var root = Parse(text);
                     if (code >= 200 && code < 300)
                     {
-                        if (root.ValueKind != JsonValueKind.Object && method == HttpMethod.Get) throw new ZidException("زد رجّع رد مش مفهوم.", code);
+                        if (root.ValueKind != JsonValueKind.Object && method == HttpMethod.Get) throw new ZidException("Zid رجّع رد مش مفهوم.", code);
                         return root;
                     }
                     string why = Why(root, text);
                     // an expired session: renewed once. A missing scope is a 401 too, and a new token doesn't help it.
                     if (code == 401 && given == null && rejected == null && why.IndexOf("scope", StringComparison.OrdinalIgnoreCase) < 0) { rejected = k.Auth; continue; }
                     if (code != 404) Log.Error(new Exception("Zid " + method + " " + Regex.Replace(path, @"\?.*$", "") + " -> " + code + ": " + why));
-                    throw new ZidException(code == 401 || code == 403 ? "زد رفض الطلب: التطبيق ناقصه صلاحية، أو التاجر شال التطبيق من متجره."
-                        : code == 404 ? "مالقيناش ده في المتجر." : code == 429 ? "زد مشغول دلوقتي. جرّب كمان دقيقة." : "زد رجّع خطأ (" + code + ").", code);
+                    throw new ZidException(code == 401 || code == 403 ? "Zid رفض الطلب: التطبيق ناقصه صلاحية، أو التاجر شال التطبيق من متجره."
+                        : code == 404 ? "مالقيناش ده في المتجر." : code == 429 ? "Zid مشغول دلوقتي. جرّب كمان دقيقة." : "Zid رجّع خطأ (" + code + ").", code);
                 }
             }
         }
@@ -279,13 +279,13 @@ namespace RiwaqChat
             var k = await TokenCall(new Dictionary<string, string> { { "grant_type", "authorization_code" }, { "code", code } });
             var root = await CallWith(s.Id, k, HttpMethod.Get, "/managers/account/profile", null, "ar");
             var user = Prop(root, "user"); var shop = Prop(user.ValueKind == JsonValueKind.Object ? user : root, "store");
-            long id; if (!long.TryParse(Str(shop, "id") ?? "", out id)) throw new ZidException("زد مابعتش بيانات المتجر. اتأكد إن صلاحية «الحساب» متفعلة في التطبيق.");
+            long id; if (!long.TryParse(Str(shop, "id") ?? "", out id)) throw new ZidException("Zid مابعتش بيانات المتجر. اتأكد إن صلاحية «الحساب» متفعلة في التطبيق.");
             string url = (Str(shop, "url") ?? Str(shop, "ssl") ?? "").Trim().TrimEnd('/'); Uri u;
             if (!Uri.TryCreate(url, UriKind.Absolute, out u) || u.Scheme != "https") url = null;
             using (var c = Db.Open())
             {
                 using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.ZidLinks WHERE Shop=@z AND StoreId<>@s", "@z", id, "@s", s.Id))
-                    if ((int)cmd.ExecuteScalar() > 0) throw new ZidException("متجر زد ده مربوط بحساب تاني على Sellybot. افصله من هناك الأول.");
+                    if ((int)cmd.ExecuteScalar() > 0) throw new ZidException("متجر Zid ده مربوط بحساب تاني على Sellybot. افصله من هناك الأول.");
                 using (var cmd = Db.Cmd(c, @"SET XACT_ABORT ON; BEGIN TRAN;
                     DELETE FROM dbo.ZidLinks WHERE StoreId=@s;
                     INSERT INTO dbo.ZidLinks(StoreId, Shop, Auth, Token, Refresh, HookKey) VALUES(@s, @z, @a, @t, @r, @h);
@@ -391,10 +391,10 @@ namespace RiwaqChat
             }
             string ship = null;
             try { ship = await Shipping(s.Id); } catch (ZidException ex) when (!ex.Gone) { }
-            var all = new StringBuilder("دي داتا المتجر على زد. بتتحدث تلقائيًا من زد نفسه، والكميات اللي فيها هي المتاح في المخزون.");
+            var all = new StringBuilder("دي داتا المتجر على Zid. بتتحدث تلقائيًا من Zid نفسه، والكميات اللي فيها هي المتاح في المخزون.");
             if (!string.IsNullOrEmpty(s.ZidUrl)) all.Append("\nموقع المتجر: ").Append(s.ZidUrl);
             all.Append("\nعدد المنتجات: ").Append(res.Products);
-            if (!string.IsNullOrEmpty(ship)) all.Append("\n\n# الشحن (من خيارات الشحن في زد)").Append(ship);
+            if (!string.IsNullOrEmpty(ship)) all.Append("\n\n# الشحن (من خيارات الشحن في Zid)").Append(ship);
             if (sb.Length > 0) all.Append("\n\n# المنتجات").Append(sb);
             res.Text = all.Length > KnowledgeHandler.MaxItemChars ? all.ToString(0, KnowledgeHandler.MaxItemChars) : all.ToString();
             return res;
@@ -639,7 +639,7 @@ namespace RiwaqChat
                     }
                     var me = admin ? null : Me.Require(ctx, c);
                     if (!admin && me == null) { Zid.Page(res, 401, LinkPage.Lock, "سجّل دخولك الأول", "<p>ادخل بحسابك على Sellybot، وهنرجّعك هنا لوحدنا تكمّل الربط.</p>" + LinkPage.Button("سجّل دخولك", "../dashboard.html?back=api/zid-install.ashx")); return; }
-                    if (!admin && !Zid.Connected(me) && !Zid.Open(c)) { Zid.Page(res, 403, LinkPage.Soon, "قريب", "<p>الربط مع زد لسه بيتجرّب، وهيتفتح قريب.</p>" + LinkPage.Button("ارجع للوحة التحكم", "../dashboard.html")); return; }
+                    if (!admin && !Zid.Connected(me) && !Zid.Open(c)) { Zid.Page(res, 403, LinkPage.Soon, "قريب", "<p>الربط مع Zid لسه بيتجرّب، وهيتفتح قريب.</p>" + LinkPage.Button("ارجع للوحة التحكم", "../dashboard.html")); return; }
                     var s = me;
                     if (admin)
                     {
@@ -686,7 +686,7 @@ namespace RiwaqChat
                 if (!Zid.Ready) { Zid.Page(res, 404, LinkPage.Soon, "الصفحة دي مش متاحة دلوقتي", ""); return; }
                 bool admin; int id = Zid.ReadState(ctx, req.QueryString["state"], out admin); string code = req.QueryString["code"] ?? "";
                 if (id == 0) { Zid.Page(res, 403, LinkPage.Bad, "اللينك ده قديم", "<p>ابدأ الربط من الأول.</p>" + LinkPage.Button("ابدأ الربط", "zid-install.ashx")); return; }
-                if (code.Length == 0 || code.Length > 14000) { Zid.Page(res, 400, LinkPage.Bad, "الربط ماتمّش", "<p>الموافقة ماوصلتش من زد.</p>" + LinkPage.Button("جرّب تاني", "zid-install.ashx")); return; }
+                if (code.Length == 0 || code.Length > 14000) { Zid.Page(res, 400, LinkPage.Bad, "الربط ماتمّش", "<p>الموافقة ماوصلتش من Zid.</p>" + LinkPage.Button("جرّب تاني", "zid-install.ashx")); return; }
                 StoreInfo s;
                 using (var c = Db.Open())
                 {
@@ -696,7 +696,7 @@ namespace RiwaqChat
                 }
                 try { await Zid.Link(s, code); }
                 catch (ZidException ex) { Zid.Page(res, 502, LinkPage.Bad, "الربط ماتمّش", "<p>" + Zid.E(ex.Message) + "</p>" + LinkPage.Button("جرّب تاني", "zid-install.ashx" + (admin ? "?store=" + s.Id : ""))); return; }
-                Zid.Page(res, 200, LinkPage.Ok, "اتربط", "<p><b>" + Zid.E(s.Name) + "</b> بقى مربوط بزد. بنسحب المنتجات دلوقتي، استنى دقيقة.</p>" + LinkPage.Button("شوف الحالة", "zid-install.ashx" + (admin ? "?store=" + s.Id : "")));
+                Zid.Page(res, 200, LinkPage.Ok, "اتربط", "<p><b>" + Zid.E(s.Name) + "</b> بقى مربوط بـ Zid. بنسحب المنتجات دلوقتي، استنى دقيقة.</p>" + LinkPage.Button("شوف الحالة", "zid-install.ashx" + (admin ? "?store=" + s.Id : "")));
             }
             catch (Exception ex) { Log.Error(ex); Zid.Page(res, 500, LinkPage.Bad, "حصلت مشكلة وإحنا بنربط", "<p>جرّب تاني بعد شوية.</p>"); }
         }

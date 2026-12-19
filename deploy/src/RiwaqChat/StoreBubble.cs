@@ -20,7 +20,7 @@ namespace RiwaqChat
         public static Dictionary<string, object> Json(StoreInfo s)
         {
             bool zid = s.ZidShop.HasValue && Host(s.ZidUrl) != null, salla = s.SallaShop.HasValue; if (!zid && !salla) return null;
-            return new Dictionary<string, object> { { "name", zid && salla ? "زد وسلة" : zid ? "زد" : "سلة" }, { "url", zid ? s.ZidUrl : s.SallaUrl ?? "" }, { "on", !s.SiteBubbleOff } };
+            return new Dictionary<string, object> { { "name", zid && salla ? "Zid وسلة" : zid ? "Zid" : "سلة" }, { "url", zid ? s.ZidUrl : s.SallaUrl ?? "" }, { "on", !s.SiteBubbleOff } };
         }
         // "www.x.com/ar" -> "x.com"; null = not an address
         internal static string Host(string u)

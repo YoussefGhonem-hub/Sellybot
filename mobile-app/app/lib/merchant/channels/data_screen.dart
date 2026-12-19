@@ -264,7 +264,7 @@ class _DataBodyState extends State<DataBody> {
     final s = Sb.of(context);
     final sh = me.m('shopify').s('domain').isNotEmpty, e = me.m('easyorders').b('connected'), w = me.m('woocommerce').b('connected'), z = me.m('zid').b('connected');
     if (!sh && !e && !w && !z && shop == 0 && eo == 0 && wc == 0) return null;
-    final names = [if (sh || shop > 0) 'Shopify', if (e || eo > 0) 'EasyOrders', if (w || wc > 0) 'WooCommerce', if (z) 'زد'].join(' و');
+    final names = [if (sh || shop > 0) 'Shopify', if (e || eo > 0) 'EasyOrders', if (w || wc > 0) 'WooCommerce', if (z) 'Zid'].join(' و');
     String n(int k) => k > 0 ? ' · ${k == 1 ? 'حاجة واحدة' : k == 2 ? 'حاجتين' : '${fmt(k)} ${k <= 10 ? 'حاجات' : 'حاجة'}'}' : '';
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -275,7 +275,7 @@ class _DataBodyState extends State<DataBody> {
           if (sh || shop > 0) OutlinedButton(onPressed: () => context.push('/m/shopify'), child: Text('🛍️ Shopify${n(shop)} ←')),
           if (e || eo > 0) OutlinedButton(onPressed: () => context.push('/m/easyorders'), child: Text('🟢 EasyOrders${n(eo)} ←')),
           if (w || wc > 0) OutlinedButton(onPressed: () => context.push('/m/woocommerce'), child: Text('🟣 WooCommerce${n(wc)} ←')),
-          if (z) OutlinedButton(onPressed: () => context.push('/m/zid'), child: const Text('🛍️ زد ←')),
+          if (z) OutlinedButton(onPressed: () => context.push('/m/zid'), child: const Text('🛍️ Zid ←')),
         ]),
       ]),
     );
@@ -829,7 +829,7 @@ class _KnowledgeEditorState extends State<KnowledgeEditor> {
   @override
   Widget build(BuildContext context) {
     final s = Sb.of(context);
-    final head = isNew ? 'إضافة نص' : type == 'shopify' ? 'داتا Shopify' : type == 'easyorders' ? 'داتا EasyOrders' : type == 'woo' ? 'داتا WooCommerce' : type == 'zid' ? 'داتا زد' : 'تعديل الداتا';
+    final head = isNew ? 'إضافة نص' : type == 'shopify' ? 'داتا Shopify' : type == 'easyorders' ? 'داتا EasyOrders' : type == 'woo' ? 'داتا WooCommerce' : type == 'zid' ? 'داتا Zid' : 'تعديل الداتا';
     Widget body;
     if (loading) {
       body = const Center(child: CircularProgressIndicator());
@@ -844,7 +844,7 @@ class _KnowledgeEditorState extends State<KnowledgeEditor> {
                   : type == 'woo'
                       ? '🟣 الجزء ده بيتسحب من متجرك على WooCommerce وبيتحدث لوحده. عدّل منتجاتك على WooCommerce، والتغيير بيوصلنا لوحده.'
                       : type == 'zid'
-                          ? 'الجزء ده بيتسحب من متجرك على زد وبيتحدث لوحده. عدّل منتجاتك على زد، والتعديل بيوصل لوحده.'
+                          ? 'الجزء ده بيتسحب من متجرك على Zid وبيتحدث لوحده. عدّل منتجاتك على Zid، والتعديل بيوصل لوحده.'
                           : 'الجزء ده بيتسحب من متجرك على EasyOrders وبيتحدث لوحده. عدّل منتجاتك على EasyOrders ودوس "حدّث دلوقتي".',
               color: s.info),
         if (readOnly && Me.I.hasShop) ...[const SizedBox(height: 8), ?shopNote(context)],

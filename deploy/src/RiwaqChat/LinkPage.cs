@@ -17,11 +17,11 @@ namespace RiwaqChat
         // a main button (a link); ghost = the quieter one
         public static string Button(string text, string href, bool ghost = false) { return "<a class=\"btn" + (ghost ? " ghost" : "") + "\" href=\"" + E(href) + "\">" + E(text) + "</a>"; }
 
-        static string Name(string p) { return p == "zid" ? "زد" : p == "salla" ? "سلة" : p == "shopify" ? "Shopify" : p == "meta" ? "فيسبوك" : ""; }
+        static string Name(string p) { return p == "zid" ? "Zid" : p == "salla" ? "سلة" : p == "shopify" ? "Shopify" : p == "meta" ? "فيسبوك" : ""; }
         static string Mark(string p)
         {
             if (p == "shopify") return "<span class=\"tile\"><img src=\"../logo-shopify.svg\" alt=\"Shopify\" width=\"34\" height=\"34\"></span>";
-            if (p == "zid") return "<span class=\"tile\"><img src=\"../logo-zid.png\" alt=\"زد\" width=\"38\" height=\"38\"></span>";
+            if (p == "zid") return "<span class=\"tile\"><img src=\"../logo-zid.png\" alt=\"Zid\" width=\"38\" height=\"38\"></span>";
             return "<span class=\"tile word " + E(p) + "\">" + E(Name(p)) + "</span>";
         }
         static string Icon(string tone)
