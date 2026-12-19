@@ -1178,12 +1178,8 @@ ELSE
         // A page of ours that opens the same callback again: a navigation that starts on our own site carries the strict admin cookie
         static void Again(HttpRequest req, HttpResponse res)
         {
-            string a = HttpUtility.HtmlAttributeEncode(req.Url.AbsolutePath + req.Url.Query + (req.Url.Query.Length > 0 ? "&" : "?") + "again=1");
-            res.ContentType = "text/html"; res.Charset = "utf-8";
-            res.AddHeader("Referrer-Policy", "no-referrer");
-            res.Write("<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\">"
-                + "<meta http-equiv=\"refresh\" content=\"0;url=" + a + "\"><title>Sellybot</title></head>"
-                + "<body style=\"font-family:system-ui,sans-serif;text-align:center;margin-top:3em\"><a href=\"" + a + "\">لحظة… لو الصفحة ماتحركتش دوس هنا</a></body></html>");
+            string a = req.Url.AbsolutePath + req.Url.Query + (req.Url.Query.Length > 0 ? "&" : "?") + "again=1";
+            LinkPage.Write(res, 200, "meta", LinkPage.Wait, "لحظة…", "<meta http-equiv=\"refresh\" content=\"0;url=" + LinkPage.E(a) + "\"><p>لو الصفحة ماتحركتش دوس «كمّل».</p>" + LinkPage.Button("كمّل", a, true));
         }
 
         public class Choice { public string Id, Name, Token, Business, Tasks; }

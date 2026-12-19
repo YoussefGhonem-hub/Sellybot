@@ -577,15 +577,25 @@ namespace RiwaqChat
         }
         static string Cut(string s, int n) { return EasyOrders.Cut(s, n); }
 
-        // ---------- the plain pages the admin sees while this is being tried ----------
-        internal static void Page(HttpResponse res, int status, string html)
+        // the look of every page below (LinkPage.cs)
+        internal static void Page(HttpResponse res, int status, string tone, string title, string html) { LinkPage.Write(res, status, "zid", tone, title, html); }
+        internal static string E(string s) { return LinkPage.E(s); }
+
+        // the admin picks a store by its name or number: Sellybot's own stores, the sample ones and the closed ones aren't offered
+        internal static void Pick(HttpResponse res, SqlConnection c, string find)
         {
-            res.StatusCode = status; res.TrySkipIisCustomErrors = true; res.ContentType = "text/html"; res.Charset = "utf-8";
-            res.AddHeader("Referrer-Policy", "no-referrer");
-            res.Write("<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>ربط زد</title>"
-                + "<style>body{font:16px/1.8 system-ui,sans-serif;max-width:460px;margin:3em auto;padding:0 16px;color:#1f2937;background:#fff}input,button{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:inherit;max-width:100%}button{cursor:pointer;margin:4px 0}button.p{background:#5b21b6;color:#fff;border-color:#5b21b6}</style></head><body><h2>ربط زد</h2>" + html + "</body></html>");
+            find = (find ?? "").Trim(); var sb = new StringBuilder("<p>اكتب اسم المتجر على Sellybot اللي هتربطه بزد، واختاره من النتايج.</p><form method=\"get\"><label for=\"f\">اسم المتجر أو رقمه</label><input id=\"f\" name=\"store\" required maxlength=\"60\" autocomplete=\"off\" value=\"").Append(E(find)).Append("\"><button>دوّر</button></form>");
+            if (find.Length > 0)
+            {
+                int n = 0;
+                using (var cmd = Db.Cmd(c, "SELECT TOP 8 Id, Name FROM dbo.Stores WHERE IsAdmin=0 AND Status='active' AND Slug<>@bot AND (Name LIKE @q OR Slug LIKE @q) ORDER BY Id DESC",
+                    "@bot", SiteBot.Slug, "@q", "%" + Regex.Replace(Cut(find, 60), @"([\[%_])", "[$1]") + "%"))
+                using (var r = cmd.ExecuteReader())
+                    while (r.Read()) sb.Append(n++ == 0 ? "<ul class=\"pick\">" : "").Append("<li><a href=\"?store=").Append((int)r[0]).Append("\"><b>").Append(E((string)r[1])).Append("</b><small>#").Append((int)r[0]).Append("</small></a></li>");
+                sb.Append(n > 0 ? "</ul>" : "<p id=\"m\">مفيش متجر بالاسم ده. جرّب جزء من الاسم.</p>");
+            }
+            Page(res, 200, LinkPage.Ask, "اختار المتجر", sb.ToString());
         }
-        internal static string E(string s) { return HttpUtility.HtmlEncode(s ?? ""); }
     }
 
     // api/zid-install.ashx — where a link starts (the app's Redirection URL in Zid, or the admin's own ?store=<number>)
@@ -599,46 +609,48 @@ namespace RiwaqChat
             {
                 using (var c = Db.Open())
                 {
-                    if (!Zid.Ready) { Zid.Page(res, 404, "<p>الصفحة دي مش متاحة دلوقتي.</p>"); return; }
+                    if (!Zid.Ready) { Zid.Page(res, 404, LinkPage.Soon, "الصفحة دي مش متاحة دلوقتي", ""); return; }
                     // the super admin has a sign-in of their own (AdminAuth, SameSite=Strict: it stays behind when a link on another site opens this page, so go once more from here)
                     bool admin = AdminAuth.Valid(ctx, c) != null;
                     if (!admin && req.QueryString["b"] != "1")
                     {
                         int n; string to = "?b=1" + (int.TryParse(req.QueryString["store"], out n) ? "&store=" + n : "") + (req.QueryString["again"] == "1" ? "&again=1" : "");
-                        Zid.Page(res, 200, "<p>لحظة…</p><p><a href=\"" + Zid.E(to) + "\">كمّل</a></p><script>location.replace('" + to + "')</script>"); return;
+                        Zid.Page(res, 200, LinkPage.Wait, "لحظة…", LinkPage.Button("كمّل", to, true) + "<script>location.replace('" + to + "')</script>"); return;
                     }
                     var me = admin ? null : Me.Require(ctx, c);
-                    if (!admin && me == null) { Zid.Page(res, 401, "<p>سجّل دخولك في Sellybot الأول، وبعدها ارجع افتح الصفحة دي تاني.</p><p><a href=\"../dashboard.html\" target=\"_blank\" rel=\"noopener\">سجّل دخولك</a></p>"); return; }
-                    if (!admin && !Zid.Open(c)) { Zid.Page(res, 403, "<p>الربط مع زد لسه بيتجرّب، وهيتفتح قريب.</p>"); return; }
+                    if (!admin && me == null) { Zid.Page(res, 401, LinkPage.Lock, "سجّل دخولك الأول", "<p>ادخل بحسابك على Sellybot، وهنرجّعك هنا لوحدنا تكمّل الربط.</p>" + LinkPage.Button("سجّل دخولك", "../dashboard.html?back=api/zid-install.ashx")); return; }
+                    if (!admin && !Zid.Open(c)) { Zid.Page(res, 403, LinkPage.Soon, "قريب", "<p>الربط مع زد لسه بيتجرّب، وهيتفتح قريب.</p>" + LinkPage.Button("ارجع للوحة التحكم", "../dashboard.html")); return; }
                     var s = me;
                     if (admin)
                     {
                         int id;
                         if (!int.TryParse(req.QueryString["store"] ?? "", out id))
-                        { Zid.Page(res, 200, "<p>اكتب رقم المتجر على Sellybot اللي هتجرّب عليه:</p><form method=\"get\"><input name=\"store\" inputmode=\"numeric\" aria-label=\"رقم المتجر\" required> <button class=\"p\">كمّل</button></form>"); return; }
+                        { Zid.Pick(res, c, req.QueryString["store"]); return; }
                         s = Db.StoreById(c, id);
                         // Sellybot's own assistant must never learn a merchant's products
-                        if (s == null || s.IsAdmin || s.Slug == SiteBot.Slug) { Zid.Page(res, 404, "<p>مفيش متجر تاجر بالرقم ده.</p>"); return; }
+                        if (s == null || s.IsAdmin || s.Slug == SiteBot.Slug) { Zid.Page(res, 404, LinkPage.Bad, "مفيش متجر بالرقم ده", LinkPage.Button("دوّر بالاسم", "?b=1")); return; }
                     }
                     string q = admin ? "store=" + s.Id : "";
                     if (Zid.Connected(s) && req.QueryString["again"] != "1")
                     {
-                        Zid.Page(res, 200, "<p><b>" + Zid.E(s.Name) + "</b> مربوط بـ " + Zid.E(s.ZidUrl ?? ("متجر " + s.ZidShop)) + "</p><p>" + Zid.E(s.ZidStatus) + "</p>"
-                            + "<p><button class=\"p\" data-a=\"sync\">اسحب المنتجات دلوقتي</button> <button data-go=\"?again=1&amp;" + q + "\">اربط تاني</button> <button data-a=\"unlink\">افصل</button></p><p id=\"m\" role=\"status\"></p>"
+                        bool pulling = (s.ZidStatus ?? "").StartsWith("⏳", StringComparison.Ordinal), warn = (s.ZidStatus ?? "").StartsWith("⚠", StringComparison.Ordinal);
+                        Zid.Page(res, 200, pulling ? LinkPage.Wait : warn ? LinkPage.Bad : LinkPage.Ok, pulling ? "بنسحب المنتجات" : warn ? "مربوط، بس فيه مشكلة" : "المتجر مربوط",
+                            "<p><b>" + Zid.E(s.Name) + "</b> مربوط بـ " + Zid.E(s.ZidUrl == null ? "متجر " + s.ZidShop : Regex.Replace(s.ZidUrl, "^https?://", "")) + "</p><div class=\"state\">" + Zid.E((s.ZidStatus ?? "").TrimStart('⏳', '⚠', '\uFE0F', ' ')) + "</div>" + (pulling ? "<script>setTimeout(function(){location.reload()},6000)</script>" : "")
+                            + "<button data-a=\"sync\">اسحب المنتجات دلوقتي</button><button class=\"ghost\" data-go=\"?again=1&amp;" + q + "\">اربط تاني</button><button class=\"ghost\" data-a=\"unlink\">افصل</button><p id=\"m\" role=\"status\"></p>"
                             + "<script>document.querySelectorAll('button').forEach(function(b){b.onclick=function(){if(b.dataset.go){location=b.dataset.go;return}"
                             + "if(b.dataset.a==='unlink'&&!b.dataset.s){b.dataset.s=1;b.textContent='متأكد؟ دوس تاني عشان تفصل';return}"
-                            + "var m=document.getElementById('m');b.disabled=true;m.textContent='⏳';"
+                            + "var m=document.getElementById('m');b.disabled=true;m.textContent=b.dataset.a==='sync'?'بنسحب المنتجات…':'بنفصل…';"
                             + "fetch('zid.ashx?action='+b.dataset.a+'&" + q + "',{method:'POST',headers:{'X-Requested-With':'fetch'}}).then(function(r){if(!r.ok)throw 0;"
-                            + "if(b.dataset.a==='unlink'){m.textContent='✅ اتفصل.';return}location.href=location.pathname+'?" + q + "'}).catch(function(){b.disabled=false;m.textContent='ماتمّش، جرّب تاني.'})}})</script>");
+                            + "if(b.dataset.a==='unlink'){m.textContent='اتفصل.';return}location.href=location.pathname+'?" + q + "'}).catch(function(){b.disabled=false;m.textContent='ماتمّش، جرّب تاني.'})}})</script>");
                         return;
                     }
                     var no = Zid.Blocked(c, s);
-                    if (no != null) { Zid.Page(res, 403, "<p>" + Zid.E(no) + "</p>"); return; }
-                    if (!Web.Allow("zid-install:" + (admin ? "admin" : me.Id.ToString()), 30, TimeSpan.FromHours(1))) { Zid.Page(res, 429, "<p>جرّبت كتير، استنى شوية وجرّب تاني.</p>"); return; }
+                    if (no != null) { Zid.Page(res, 403, LinkPage.Bad, "مش هينفع نربط دلوقتي", "<p>" + Zid.E(no) + "</p>"); return; }
+                    if (!Web.Allow("zid-install:" + (admin ? "admin" : me.Id.ToString()), 30, TimeSpan.FromHours(1))) { Zid.Page(res, 429, LinkPage.Bad, "استنى شوية", "<p>جرّبت كتير ورا بعض. استنى شوية وجرّب تاني.</p>"); return; }
                     Zid.Authorize(ctx, s, admin);
                 }
             }
-            catch (Exception ex) { Log.Error(ex); Zid.Page(res, 500, "<p>حصلت مشكلة. جرّب تاني بعد شوية.</p>"); }
+            catch (Exception ex) { Log.Error(ex); Zid.Page(res, 500, LinkPage.Bad, "حصلت مشكلة", "<p>جرّب تاني بعد شوية.</p>"); }
         }
     }
 
@@ -651,22 +663,22 @@ namespace RiwaqChat
             var req = ctx.Request; var res = ctx.Response; res.Cache.SetCacheability(HttpCacheability.NoCache);
             try
             {
-                if (!Zid.Ready) { Zid.Page(res, 404, "<p>الصفحة دي مش متاحة دلوقتي.</p>"); return; }
+                if (!Zid.Ready) { Zid.Page(res, 404, LinkPage.Soon, "الصفحة دي مش متاحة دلوقتي", ""); return; }
                 bool admin; int id = Zid.ReadState(ctx, req.QueryString["state"], out admin); string code = req.QueryString["code"] ?? "";
-                if (id == 0) { Zid.Page(res, 403, "<p>اللينك ده قديم. ابدأ الربط من الأول.</p><p><a href=\"zid-install.ashx\">ابدأ الربط</a></p>"); return; }
-                if (code.Length == 0 || code.Length > 4000) { Zid.Page(res, 400, "<p>الربط ماتمّش: الموافقة ماوصلتش من زد.</p><p><a href=\"zid-install.ashx\">جرّب تاني</a></p>"); return; }
+                if (id == 0) { Zid.Page(res, 403, LinkPage.Bad, "اللينك ده قديم", "<p>ابدأ الربط من الأول.</p>" + LinkPage.Button("ابدأ الربط", "zid-install.ashx")); return; }
+                if (code.Length == 0 || code.Length > 4000) { Zid.Page(res, 400, LinkPage.Bad, "الربط ماتمّش", "<p>الموافقة ماوصلتش من زد.</p>" + LinkPage.Button("جرّب تاني", "zid-install.ashx")); return; }
                 StoreInfo s;
                 using (var c = Db.Open())
                 {
                     var me = admin ? null : Me.Require(ctx, c); s = Db.StoreById(c, id);
-                    if (s == null || (!admin && (me == null || me.Id != s.Id || !Zid.Open(c)))) { Zid.Page(res, 403, "<p>سجّل دخولك في Sellybot وابدأ الربط من الأول.</p>"); return; }
-                    var no = Zid.Blocked(c, s); if (no != null) { Zid.Page(res, 403, "<p>" + Zid.E(no) + "</p>"); return; }
+                    if (s == null || (!admin && (me == null || me.Id != s.Id || !Zid.Open(c)))) { Zid.Page(res, 403, LinkPage.Lock, "سجّل دخولك الأول", "<p>ادخل بحسابك على Sellybot وابدأ الربط من الأول.</p>" + LinkPage.Button("سجّل دخولك", "../dashboard.html?back=api/zid-install.ashx")); return; }
+                    var no = Zid.Blocked(c, s); if (no != null) { Zid.Page(res, 403, LinkPage.Bad, "مش هينفع نربط دلوقتي", "<p>" + Zid.E(no) + "</p>"); return; }
                 }
                 try { await Zid.Link(s, code); }
-                catch (ZidException ex) { Zid.Page(res, 502, "<p>⚠️ " + Zid.E(ex.Message) + "</p><p><a href=\"zid-install.ashx\">جرّب تاني</a></p>"); return; }
-                Zid.Page(res, 200, "<p>✅ اتربط. بنسحب المنتجات دلوقتي، استنى دقيقة.</p><p><a href=\"zid-install.ashx" + (admin ? "?store=" + s.Id : "") + "\">شوف الحالة</a></p>");
+                catch (ZidException ex) { Zid.Page(res, 502, LinkPage.Bad, "الربط ماتمّش", "<p>" + Zid.E(ex.Message) + "</p>" + LinkPage.Button("جرّب تاني", "zid-install.ashx" + (admin ? "?store=" + s.Id : ""))); return; }
+                Zid.Page(res, 200, LinkPage.Ok, "اتربط", "<p><b>" + Zid.E(s.Name) + "</b> بقى مربوط بزد. بنسحب المنتجات دلوقتي، استنى دقيقة.</p>" + LinkPage.Button("شوف الحالة", "zid-install.ashx" + (admin ? "?store=" + s.Id : "")));
             }
-            catch (Exception ex) { Log.Error(ex); Zid.Page(res, 500, "<p>حصلت مشكلة وإحنا بنربط. جرّب تاني.</p>"); }
+            catch (Exception ex) { Log.Error(ex); Zid.Page(res, 500, LinkPage.Bad, "حصلت مشكلة وإحنا بنربط", "<p>جرّب تاني بعد شوية.</p>"); }
         }
     }
 

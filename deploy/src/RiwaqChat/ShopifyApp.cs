@@ -796,12 +796,8 @@ namespace RiwaqChat
 
         internal static void Page(HttpResponse res, int status, string text)
         {
-            res.StatusCode = status; res.TrySkipIisCustomErrors = true;
-            res.ContentType = "text/html"; res.Charset = "utf-8";
-            res.AddHeader("Referrer-Policy", "no-referrer");
-            res.Write("<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>Sellybot</title></head>"
-                + "<body style=\"font-family:system-ui,sans-serif;text-align:center;margin:3em 1em;line-height:1.8\"><p>" + HttpUtility.HtmlEncode(text) + "</p>"
-                + "<p><a href=\"../dashboard.html#shopify\">افتح لوحة Sellybot</a></p></body></html>");
+            string title = status == 429 ? "استنى شوية" : status == 500 ? "حصلت مشكلة" : "الربط ماكمّلش";
+            LinkPage.Write(res, status, "shopify", LinkPage.Bad, title, "<p>" + LinkPage.E(text) + "</p>" + LinkPage.Button("افتح لوحة Sellybot", "../dashboard.html#shopify"));
         }
 
         // A plan that has no Shopify link, or another store system already linked on a one-system plan: the reason, else null

@@ -6528,9 +6528,9 @@
   document.addEventListener("click", function (e) { if (!e.target.closest("#acct")) $("acctMenu").hidden = true; });
 
   // fresh = just logged in or signed up: always the home page. A reload keeps the tab in the address (#look...).
-  // ?back=calculator.html(#numbers): calculator.html sends visitors here to sign in / up and gets them back; reviews.html#rate too
+  // ?back=calculator.html(#numbers): calculator.html sends visitors here to sign in / up and gets them back; reviews.html#rate and the store-link pages (LinkPage.cs) too
   // («⭐ قيّم Sellybot»: a merchant signs in to write their review). Only these two pages.
-  function backTo() { var b = ""; try { b = new URLSearchParams(location.search).get("back") || ""; } catch (e) { } return /^calculator.html(#[A-Za-z0-9=&._-]{0,600})?$/.test(b) || b === "reviews.html#rate" ? b : ""; }
+  function backTo() { var b = ""; try { b = new URLSearchParams(location.search).get("back") || ""; } catch (e) { } return /^calculator.html(#[A-Za-z0-9=&._-]{0,600})?$/.test(b) || b === "reviews.html#rate" || /^api\/(zid-install|salla-link)\.ashx$/.test(b) ? b : ""; }
   function showApp(fresh) {
     if (backTo()) { var bk = backTo(); setTimeout(function () { location.replace(bk); }, 300); return; }   // a moment for the sign-up pixel
     // a «متجري» link (#shop/info, the reels' buttons) on a closed account whose «متجري» is still open: render() → applyLock() draws the
