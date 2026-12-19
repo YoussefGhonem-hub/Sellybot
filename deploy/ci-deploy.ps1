@@ -95,6 +95,9 @@ $xml = [IO.File]::ReadAllText($wc)
 $xml = $xml.Replace("PUT-ANTHROPIC-KEY-HERE", (Xml $cfg.ANTHROPIC_API_KEY)).Replace("PUT-DB-CONNECTION-HERE", (Xml $conn)).Replace("PUT-AUTH-SECRET-HERE", (Xml $cfg.AUTH_SECRET)).Replace("PUT-ADMIN-CODE-HERE", (Xml $cfg.ADMIN_SIGNUP_CODE))
 # Card payments (XPay.cs) are off until the XPay account is active: empty keys = nothing about cards anywhere on the site (the user, 2026-12-17)
 $xml = $xml.Replace("PUT-XPAY-SECRET-HERE", "").Replace("PUT-XPAY-HOOK-HERE", "")
+# Zid's app keys (Zid.cs) are optional: without the two secrets the link is simply off
+$zid = "ZID_CLIENT_ID", "ZID_CLIENT_SECRET" | ForEach-Object { ("" + [Environment]::GetEnvironmentVariable($_) -replace '[\x00-\x1F\x7F]', '').Trim() }
+$xml = $xml.Replace("PUT-ZID-ID-HERE", (Xml $zid[0])).Replace("PUT-ZID-SECRET-HERE", (Xml $zid[1]))
 if ($xml -match 'PUT-') { Remove-Item -Recurse -Force $out; Fail "web.config still has an empty setting." }
 [IO.File]::WriteAllText($wc, $xml, (New-Object Text.UTF8Encoding $false))
 Say "OK  site prepared ($((Get-ChildItem -Recurse -File $out).Count) files)" Green

@@ -124,7 +124,7 @@ namespace RiwaqChat
 
                 // keep the store's Shopify data fresh (refreshes in the background when it is older than a few hours)
                 if (store != null) { try { Shopify.RefreshIfOld(store); } catch (Exception ex) { Log.Error(ex); } }
-                if (store != null) { try { EasyOrders.RefreshIfOld(store); WooCommerce.RefreshIfOld(store); } catch (Exception ex) { Log.Error(ex); } }
+                if (store != null) { try { EasyOrders.RefreshIfOld(store); WooCommerce.RefreshIfOld(store); Zid.RefreshIfOld(store); } catch (Exception ex) { Log.Error(ex); } }
 
                 // ---- read the conversation ----
                 ArrayList incoming;

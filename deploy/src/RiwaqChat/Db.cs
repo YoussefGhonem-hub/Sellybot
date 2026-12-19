@@ -46,6 +46,8 @@ namespace RiwaqChat
         public string WooUrl, WooKey, WooSecret, WooMode, WooRest, WooStatus, WooOcScope, WooDnStatus, WooHookKey, WooHookIds, WooCurrency;
         public DateTime? WooSyncedAt, WooHookAt;
         public bool WooOrders, WooOcOn, WooDnOn;
+        // Zid (Zid.cs): the shop's number there (null = not linked); the tokens are in dbo.ZidLinks
+        public long? ZidShop; public bool ZidOrders; public string ZidUrl, ZidStatus, ZidCurrency; public DateTime? ZidSyncedAt;
         public bool ExtInvOn = true, ExtShipOn = true;   // Shopify / EasyOrders / WooCommerce: the invoice after «1», «📦 اتشحن» (ExtInvoices.cs)
         // WhatsApp growth features: the owner's own number (report + handoff alerts), abandoned carts (Carts.cs),
         // «بلّغني لما يرجع» (Restock.cs), the weekly report (WeeklyReport.cs), handoff to the owner (Handoff.cs)
@@ -323,6 +325,8 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                 EoOcScope = r["EoOcScope"] as string ?? "all",
                 EoHookKey = r["EoHookKey"] as string,
                 EoHookAt = r["EoHookAt"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["EoHookAt"], DateTimeKind.Utc),
+                ZidShop = r["ZidShop"] as long?, ZidOrders = r["ZidShop"] is long, ZidUrl = r["ZidUrl"] as string, ZidStatus = r["ZidStatus"] as string, ZidCurrency = r["ZidCurrency"] as string,
+                ZidSyncedAt = r["ZidSyncedAt"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["ZidSyncedAt"], DateTimeKind.Utc),
                 WooUrl = r["WooUrl"] as string, WooKey = r["WooKey"] as string, WooSecret = r["WooSecret"] as string, WooMode = r["WooMode"] as string,
                 WooRest = r["WooRest"] as string, WooStatus = r["WooStatus"] as string, WooOcScope = r["WooOcScope"] as string ?? "all",
                 WooDnStatus = r["WooDnStatus"] as string, WooHookKey = r["WooHookKey"] as string, WooHookIds = r["WooHookIds"] as string, WooCurrency = r["WooCurrency"] as string,
@@ -1387,6 +1391,14 @@ IF COL_LENGTH('dbo.Stores', 'WooKey') IS NULL ALTER TABLE dbo.Stores ADD WooUrl 
   WooOrders BIT NOT NULL CONSTRAINT DF_Stores_WooOrders DEFAULT 0, WooOcOn BIT NOT NULL CONSTRAINT DF_Stores_WooOcOn DEFAULT 0,
   WooOcScope NVARCHAR(10) NOT NULL CONSTRAINT DF_Stores_WooOcScope DEFAULT 'all', WooDnOn BIT NOT NULL CONSTRAINT DF_Stores_WooDnOn DEFAULT 0,
   WooDnStatus NVARCHAR(60) NULL, WooHookKey NVARCHAR(64) NULL, WooHookAt DATETIME2 NULL, WooHookIds NVARCHAR(200) NULL, WooCurrency NVARCHAR(10) NULL;
+-- ---------- Zid (Zid.cs, 2026-12-19, the user) ----------
+IF COL_LENGTH('dbo.Stores', 'ZidShop') IS NULL ALTER TABLE dbo.Stores ADD ZidShop BIGINT NULL, ZidUrl NVARCHAR(300) NULL, ZidStatus NVARCHAR(400) NULL,
+  ZidSyncedAt DATETIME2 NULL, ZidCurrency NVARCHAR(10) NULL;
+-- the tokens, encrypted (NULL = Zid refused to renew them: link again); HookKey = the password our webhooks come back with
+IF OBJECT_ID('dbo.ZidLinks') IS NULL CREATE TABLE dbo.ZidLinks(
+  StoreId INT NOT NULL CONSTRAINT PK_ZidLinks PRIMARY KEY CONSTRAINT FK_ZidLinks_Stores REFERENCES dbo.Stores(Id) ON DELETE CASCADE,
+  Shop BIGINT NOT NULL CONSTRAINT UQ_ZidLinks_Shop UNIQUE, Auth NVARCHAR(MAX) NULL, Token NVARCHAR(MAX) NULL, Refresh NVARCHAR(MAX) NULL,
+  TokenAt DATETIME2 NOT NULL CONSTRAINT DF_ZidLinks_At DEFAULT SYSUTCDATETIME(), HookKey NVARCHAR(64) NOT NULL);
 -- Shopify / EasyOrders / WooCommerce orders (2026-12-07, the user): the invoice's link after «1» (ExtInvoices.cs) and «📦 اتشحن» with the tracking number
 IF COL_LENGTH('dbo.Stores', 'ExtInvOn') IS NULL ALTER TABLE dbo.Stores ADD ExtInvOn BIT NOT NULL CONSTRAINT DF_Stores_ExtInvOn DEFAULT 1, ExtShipOn BIT NOT NULL CONSTRAINT DF_Stores_ExtShipOn DEFAULT 1;
 -- Sellybot's own Shopify app for one merchant (ShopifyApp.cs, 2026-12-12, the user): ShopifyApp* = the app the admin made in Sellybot's

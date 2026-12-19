@@ -450,7 +450,7 @@ namespace RiwaqChat
                     if (!Web.Allow("tg-chat:" + s.Id + ":" + chat, 30, TimeSpan.FromHours(1))) return;   // one customer can't burn the quota
                     PlanGate.Apply(c, s);
                     try { Shopify.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
-                    try { EasyOrders.RefreshIfOld(s); WooCommerce.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
+                    try { EasyOrders.RefreshIfOld(s); WooCommerce.RefreshIfOld(s); Zid.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
                     extra = new List<ChatHandler.ExtraTool>();
                     if (Handoff.On(c, s)) extra.Add(Handoff.Tool(s, Tg.Ch, chat));   // the customer's number isn't known here: the assistant asks for it
                     if (s.Slug != SiteBot.Slug && !ShopBooking.IsClinicStore(s.Id)) extra.Add(OrderDelay.Tool(s, Tg.Ch, chat));   // «الأوردر اتأخر ليه؟»: the store is told at once (the number is asked for)

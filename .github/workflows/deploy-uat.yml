@@ -49,6 +49,8 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
           ADMIN_SIGNUP_CODE: ${{ secrets.ADMIN_SIGNUP_CODE }}
+          ZID_CLIENT_ID: ${{ secrets.ZID_CLIENT_ID }}
+          ZID_CLIENT_SECRET: ${{ secrets.ZID_CLIENT_SECRET }}
         run: ./deploy/ci-deploy.ps1
 
       # The upload restarts the site. One visit brings it back, so the background jobs (reminders, alerts, offers) go on right away.

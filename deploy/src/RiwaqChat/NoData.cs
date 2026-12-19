@@ -23,7 +23,7 @@ namespace RiwaqChat
         public static bool Empty(SqlConnection c, StoreInfo s)
         {
             if (s == null || s.IsAdmin || s.ParentId.HasValue || s.Slug == SiteBot.Slug) return false;
-            if (!string.IsNullOrEmpty(s.ShopifyDomain) || EasyOrders.Connected(s) || WooCommerce.Connected(s)) return false;
+            if (!string.IsNullOrEmpty(s.ShopifyDomain) || EasyOrders.Connected(s) || WooCommerce.Connected(s) || Zid.Connected(s)) return false;
             if ((s.Instructions ?? "").Trim().Length >= InstructionsChars) return false;
             using (var cmd = Db.Cmd(c, "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.KnowledgeItems WHERE StoreId=@s) OR EXISTS (SELECT 1 FROM dbo.Shops WHERE StoreId=@s AND Status='live') THEN 0 ELSE 1 END", "@s", s.Id))
                 return Convert.ToInt32(cmd.ExecuteScalar()) == 1;

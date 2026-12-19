@@ -314,7 +314,7 @@ namespace RiwaqChat
         static bool IsShopifyItem(SqlConnection c, int storeId, int id)
         {
             // synced parts (Shopify, EasyOrders) are rewritten by the next sync, so they aren't edited or deleted by hand
-            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.KnowledgeItems WHERE Id=@id AND StoreId=@s AND SourceType IN (@t, @t2, @t3)", "@id", id, "@s", storeId, "@t", Shopify.SourceType, "@t2", EasyOrders.SourceType, "@t3", WooCommerce.SourceType))
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.KnowledgeItems WHERE Id=@id AND StoreId=@s AND SourceType IN (@t, @t2, @t3, @t4)", "@id", id, "@s", storeId, "@t", Shopify.SourceType, "@t2", EasyOrders.SourceType, "@t3", WooCommerce.SourceType, "@t4", Zid.SourceType))
                 return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
         }
 

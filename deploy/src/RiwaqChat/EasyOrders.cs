@@ -825,7 +825,7 @@ namespace RiwaqChat
     public static class OrderTracking
     {
         static bool ShopifyOn(StoreInfo s) { return s != null && s.ShopifyOrders && ShopifyAdmin.For(s) != null; }
-        public static bool On(StoreInfo s) { return ShopifyOn(s) || EasyOrders.TrackingOn(s) || WooCommerce.TrackingOn(s); }
+        public static bool On(StoreInfo s) { return ShopifyOn(s) || EasyOrders.TrackingOn(s) || WooCommerce.TrackingOn(s) || Zid.TrackingOn(s); }
         // More than one linked (the "bothstores" plan): each in turn while the last said "no such order". Only the first look
         // counts against the customer's attempts, so one question is one attempt.
         // own: the customer's own number when the channel knows it (WhatsApp), else null. No order number (the user, 2026-12-11):
@@ -846,7 +846,12 @@ namespace RiwaqChat
                 r = await EasyOrders.LookupOrder(s, ip, orderNumber, want, !counted); counted = true;
                 if (r == null || !r.StartsWith(NoMatchStart, StringComparison.Ordinal)) return r;
             }
-            if (WooCommerce.TrackingOn(s)) return await WooCommerce.LookupOrder(s, ip, orderNumber, want, !counted);
+            if (WooCommerce.TrackingOn(s))
+            {
+                r = await WooCommerce.LookupOrder(s, ip, orderNumber, want, !counted); counted = true;
+                if (r == null || !r.StartsWith(NoMatchStart, StringComparison.Ordinal)) return r;
+            }
+            if (Zid.TrackingOn(s)) return await Zid.LookupOrder(s, ip, orderNumber, want, !counted);
             return r ?? await EasyOrders.LookupOrder(s, ip, orderNumber, want);   // none on: its "not available here" answer
         }
         const string NoMatchStart = "البيانات دي مش مطابقة";   // how both lookups begin their "no such order" answer
@@ -874,6 +879,7 @@ namespace RiwaqChat
             if (ShopifyOn(s)) await one(() => ShopifyAdmin.OrdersByPhone(s, d));
             if (EasyOrders.TrackingOn(s)) await one(() => EasyOrders.OrdersByPhone(s, d));
             if (WooCommerce.TrackingOn(s)) await one(() => WooCommerce.OrdersByPhone(s, d));
+            if (Zid.TrackingOn(s)) await one(() => Zid.OrdersByPhone(s, d));
             found = found.OrderByDescending(f => f.At ?? DateTime.MinValue).Take(5).ToList();
             string local = d.Length == 12 && d.StartsWith("20") ? "0" + d.Substring(2) : d;
             if (found.Count == 0)
@@ -884,7 +890,7 @@ namespace RiwaqChat
                 var parts = new List<string>();
                 foreach (var f in found.Take(3))
                 {
-                    string t = f.Sys == "shopify" ? await ShopifyAdmin.LookupOrder(s, ip, f.No, d, false) : f.Sys == "eo" ? await EasyOrders.LookupOrder(s, ip, f.No, d, false) : await WooCommerce.LookupOrder(s, ip, f.No, d, false);
+                    string t = f.Sys == "shopify" ? await ShopifyAdmin.LookupOrder(s, ip, f.No, d, false) : f.Sys == "eo" ? await EasyOrders.LookupOrder(s, ip, f.No, d, false) : f.Sys == Zid.Src ? await Zid.LookupOrder(s, ip, f.No, d, false) : await WooCommerce.LookupOrder(s, ip, f.No, d, false);
                     if (t != null && t.StartsWith("البيانات مطابقة", StringComparison.Ordinal)) parts.Add(t);
                 }
                 if (parts.Count > 0) return "دي أوردرات الزبون (رقم الواتساب بتاعه):\n\n" + string.Join("\n\n", parts);
