@@ -195,7 +195,8 @@ namespace RiwaqChat
             try
             {
                 // the customer's number is reference_id; "id" is Salla's own
-                o = Arr(await Get(s.Id, "/orders?per_page=30&keyword=" + num), "data").FirstOrDefault(x => Str(x, "reference_id") == num);
+                o = Arr(await Get(s.Id, "/orders?per_page=30&reference_id=" + num), "data").FirstOrDefault(x => Str(x, "reference_id") == num);
+                if (Str(o, "id") == null) o = Arr(await Get(s.Id, "/orders?per_page=30&keyword=" + num), "data").FirstOrDefault(x => Str(x, "reference_id") == num);
                 id = Str(o, "id"); if (id == null) return NoMatch;
                 var full = Prop(await Get(s.Id, "/orders/" + Uri.EscapeDataString(id)), "data"); if (Str(full, "reference_id") == num) o = full;
             }
