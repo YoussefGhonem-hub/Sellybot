@@ -48,6 +48,8 @@ namespace RiwaqChat
         public bool WooOrders, WooOcOn, WooDnOn;
         // Zid (Zid.cs): the shop's number there (null = not linked); the tokens are in dbo.ZidLinks
         public long? ZidShop; public bool ZidOrders; public string ZidUrl, ZidStatus, ZidCurrency; public DateTime? ZidSyncedAt;
+        // Salla (Salla.cs): the same; the tokens are in dbo.SallaLinks
+        public long? SallaShop; public bool SallaOrders; public string SallaUrl, SallaStatus, SallaCurrency; public DateTime? SallaSyncedAt;
         public bool ExtInvOn = true, ExtShipOn = true;   // Shopify / EasyOrders / WooCommerce: the invoice after «1», «📦 اتشحن» (ExtInvoices.cs)
         // WhatsApp growth features: the owner's own number (report + handoff alerts), abandoned carts (Carts.cs),
         // «بلّغني لما يرجع» (Restock.cs), the weekly report (WeeklyReport.cs), handoff to the owner (Handoff.cs)
@@ -325,6 +327,8 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                 EoOcScope = r["EoOcScope"] as string ?? "all",
                 EoHookKey = r["EoHookKey"] as string,
                 EoHookAt = r["EoHookAt"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["EoHookAt"], DateTimeKind.Utc),
+                SallaShop = r["SallaShop"] as long?, SallaOrders = r["SallaShop"] is long, SallaUrl = r["SallaUrl"] as string, SallaStatus = r["SallaStatus"] as string, SallaCurrency = r["SallaCurrency"] as string,
+                SallaSyncedAt = r["SallaSyncedAt"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["SallaSyncedAt"], DateTimeKind.Utc),
                 ZidShop = r["ZidShop"] as long?, ZidOrders = r["ZidShop"] is long, ZidUrl = r["ZidUrl"] as string, ZidStatus = r["ZidStatus"] as string, ZidCurrency = r["ZidCurrency"] as string,
                 ZidSyncedAt = r["ZidSyncedAt"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["ZidSyncedAt"], DateTimeKind.Utc),
                 WooUrl = r["WooUrl"] as string, WooKey = r["WooKey"] as string, WooSecret = r["WooSecret"] as string, WooMode = r["WooMode"] as string,
@@ -1399,6 +1403,17 @@ IF OBJECT_ID('dbo.ZidLinks') IS NULL CREATE TABLE dbo.ZidLinks(
   StoreId INT NOT NULL CONSTRAINT PK_ZidLinks PRIMARY KEY CONSTRAINT FK_ZidLinks_Stores REFERENCES dbo.Stores(Id) ON DELETE CASCADE,
   Shop BIGINT NOT NULL CONSTRAINT UQ_ZidLinks_Shop UNIQUE, Auth NVARCHAR(MAX) NULL, Token NVARCHAR(MAX) NULL, Refresh NVARCHAR(MAX) NULL,
   TokenAt DATETIME2 NOT NULL CONSTRAINT DF_ZidLinks_At DEFAULT SYSUTCDATETIME(), HookKey NVARCHAR(64) NOT NULL);
+-- ---------- Salla (Salla.cs, 2026-12-19, the user) ----------
+IF COL_LENGTH('dbo.Stores', 'SallaShop') IS NULL ALTER TABLE dbo.Stores ADD SallaShop BIGINT NULL, SallaUrl NVARCHAR(300) NULL, SallaStatus NVARCHAR(400) NULL,
+  SallaSyncedAt DATETIME2 NULL, SallaCurrency NVARCHAR(10) NULL;
+-- a shop that installed the app; StoreId = the account its owner's code named (NULL = not yet). Tokens encrypted; Auth NULL with AuthUntil = dead, without = not here yet
+IF OBJECT_ID('dbo.SallaLinks') IS NULL CREATE TABLE dbo.SallaLinks(
+  Shop BIGINT NOT NULL CONSTRAINT PK_SallaLinks PRIMARY KEY, StoreId INT NULL CONSTRAINT FK_SallaLinks_Stores REFERENCES dbo.Stores(Id) ON DELETE CASCADE,
+  Auth NVARCHAR(MAX) NULL, Refresh NVARCHAR(MAX) NULL, AuthUntil DATETIME2 NULL, At DATETIME2 NOT NULL CONSTRAINT DF_SallaLinks_At DEFAULT SYSUTCDATETIME(),
+  INDEX IX_SallaLinks_Store (StoreId));
+IF OBJECT_ID('dbo.SallaCodes') IS NULL CREATE TABLE dbo.SallaCodes(
+  StoreId INT NOT NULL CONSTRAINT PK_SallaCodes PRIMARY KEY CONSTRAINT FK_SallaCodes_Stores REFERENCES dbo.Stores(Id) ON DELETE CASCADE,
+  Code NVARCHAR(20) NOT NULL CONSTRAINT UQ_SallaCodes_Code UNIQUE, Until DATETIME2 NOT NULL);
 -- Shopify / EasyOrders / WooCommerce orders (2026-12-07, the user): the invoice's link after «1» (ExtInvoices.cs) and «📦 اتشحن» with the tracking number
 IF COL_LENGTH('dbo.Stores', 'ExtInvOn') IS NULL ALTER TABLE dbo.Stores ADD ExtInvOn BIT NOT NULL CONSTRAINT DF_Stores_ExtInvOn DEFAULT 1, ExtShipOn BIT NOT NULL CONSTRAINT DF_Stores_ExtShipOn DEFAULT 1;
 -- Sellybot's own Shopify app for one merchant (ShopifyApp.cs, 2026-12-12, the user): ShopifyApp* = the app the admin made in Sellybot's

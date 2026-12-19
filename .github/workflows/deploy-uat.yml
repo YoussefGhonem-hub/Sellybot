@@ -51,6 +51,9 @@ jobs:
           ADMIN_SIGNUP_CODE: ${{ secrets.ADMIN_SIGNUP_CODE }}
           ZID_CLIENT_ID: ${{ secrets.ZID_CLIENT_ID }}
           ZID_CLIENT_SECRET: ${{ secrets.ZID_CLIENT_SECRET }}
+          SALLA_CLIENT_ID: ${{ secrets.SALLA_CLIENT_ID }}
+          SALLA_CLIENT_SECRET: ${{ secrets.SALLA_CLIENT_SECRET }}
+          SALLA_WEBHOOK_SECRET: ${{ secrets.SALLA_WEBHOOK_SECRET }}
         run: ./deploy/ci-deploy.ps1
 
       # The upload restarts the site. One visit brings it back, so the background jobs (reminders, alerts, offers) go on right away.

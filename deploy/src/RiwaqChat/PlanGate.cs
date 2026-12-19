@@ -92,7 +92,7 @@ namespace RiwaqChat
 
         // ---- one store system per plan: Shopify, EasyOrders or WooCommerce; more than one together needs "bothstores" ----
         public static bool ShopifyLinked(StoreInfo s) { return !string.IsNullOrEmpty(s.ShopifyDomain) || !string.IsNullOrEmpty(s.ShopifyClientId); }
-        public static string SystemName(string key) { return key == "shopify" ? "Shopify" : key == "easyorders" ? "EasyOrders" : key == "woocommerce" ? "WooCommerce" : key == "zid" ? "زد" : key; }
+        public static string SystemName(string key) { return key == "shopify" ? "Shopify" : key == "easyorders" ? "EasyOrders" : key == "woocommerce" ? "WooCommerce" : key == "zid" ? "زد" : key == "salla" ? "سلة" : key; }
 
         // The system(s) already linked that stand in the way of linking `linking` ("shopify" / "easyorders" / "woocommerce"), or null
         public static string OtherStore(StoreInfo s, string linking)
@@ -102,6 +102,7 @@ namespace RiwaqChat
             if (linking != "easyorders" && EasyOrders.Connected(s)) other.Add("EasyOrders");
             if (linking != "woocommerce" && WooCommerce.Connected(s)) other.Add("WooCommerce");
             if (linking != "zid" && Zid.Connected(s)) other.Add("زد");
+            if (linking != "salla" && Salla.Connected(s)) other.Add("سلة");
             return other.Count == 0 ? null : string.Join(" و ", other);
         }
 
@@ -162,7 +163,7 @@ namespace RiwaqChat
         {
             var hidden = new List<string>();
             // a clinic, a beauty centre, a service business (AdVisits.cs): the shop systems and the couriers aren't theirs, unless one is already linked
-            if (s != null && !s.IsAdmin && s.Biz != null && !ShopifyLinked(s) && !EasyOrders.Connected(s) && !WooCommerce.Connected(s) && !Zid.Connected(s)) hidden.AddRange(ShopOnly);
+            if (s != null && !s.IsAdmin && s.Biz != null && !ShopifyLinked(s) && !EasyOrders.Connected(s) && !WooCommerce.Connected(s) && !Zid.Connected(s) && !Salla.Connected(s)) hidden.AddRange(ShopOnly);
             if (s == null || s.IsAdmin || (Billing.OnTrial(s) && !Billing.TrialEnded(c, s))) return hidden;
             var all = Billing.Plans(c, true);
             int myRank = s.PlanId.HasValue ? all.FindIndex(p => p.Id == s.PlanId.Value) : -1;
@@ -214,7 +215,7 @@ namespace RiwaqChat
                 if (s.ShopifyOrders && !Allows(c, s, "shopify")) s.ShopifyOrders = false;
                 if (s.EoOrders && !Allows(c, s, "easyorders")) s.EoOrders = false;
                 if (s.WooOrders && !Allows(c, s, "woocommerce")) s.WooOrders = false;
-                if ((s.ShopifyOrders || s.EoOrders || s.WooOrders || s.ZidOrders) && !Allows(c, s, "tracking")) { s.ZidOrders = false; s.ShopifyOrders = false; s.EoOrders = false; s.WooOrders = false; }
+                if ((s.ShopifyOrders || s.EoOrders || s.WooOrders || s.ZidOrders || s.SallaOrders) && !Allows(c, s, "tracking")) { s.SallaOrders = false; s.ZidOrders = false; s.ShopifyOrders = false; s.EoOrders = false; s.WooOrders = false; }
                 bool lockedStyle = !FreeStyles.Contains(s.BubbleStyle ?? ""), lockedColor = !FreeColors.Contains((s.BrandColor ?? "").ToLowerInvariant());
                 if ((lockedStyle || lockedColor) && !Allows(c, s, "styles"))
                 {

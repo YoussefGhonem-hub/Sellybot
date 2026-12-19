@@ -98,6 +98,9 @@ $xml = $xml.Replace("PUT-XPAY-SECRET-HERE", "").Replace("PUT-XPAY-HOOK-HERE", ""
 # Zid's app keys (Zid.cs) are optional: without the two secrets the link is simply off
 $zid = "ZID_CLIENT_ID", "ZID_CLIENT_SECRET" | ForEach-Object { ("" + [Environment]::GetEnvironmentVariable($_) -replace '[\x00-\x1F\x7F]', '').Trim() }
 $xml = $xml.Replace("PUT-ZID-ID-HERE", (Xml $zid[0])).Replace("PUT-ZID-SECRET-HERE", (Xml $zid[1]))
+# Salla's app keys (Salla.cs) are optional in the same way
+$salla = "SALLA_CLIENT_ID", "SALLA_CLIENT_SECRET", "SALLA_WEBHOOK_SECRET" | ForEach-Object { ("" + [Environment]::GetEnvironmentVariable($_) -replace '[\x00-\x1F\x7F]', '').Trim() }
+$xml = $xml.Replace("PUT-SALLA-ID-HERE", (Xml $salla[0])).Replace("PUT-SALLA-SECRET-HERE", (Xml $salla[1])).Replace("PUT-SALLA-HOOK-HERE", (Xml $salla[2]))
 if ($xml -match 'PUT-') { Remove-Item -Recurse -Force $out; Fail "web.config still has an empty setting." }
 [IO.File]::WriteAllText($wc, $xml, (New-Object Text.UTF8Encoding $false))
 Say "OK  site prepared ($((Get-ChildItem -Recurse -File $out).Count) files)" Green

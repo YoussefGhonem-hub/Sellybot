@@ -1048,7 +1048,7 @@ ELSE
                     if (!freeWa && Billing.LimitReached(c, s)) { SetStatus(c, s.Id, Billing.OverStatus(s, "الواتساب")); why("limit", Billing.OnTrial(s) ? "التجربة المجانية خلصت (أيامها أو رسايلها)" : "رصيد الشهر خلص"); return; }
                     if (!Web.Allow("wa-chat:" + s.Id + ":" + chatKey, 30, TimeSpan.FromHours(1))) { why("rate_limited", "الزبون ده بعت أكتر من 30 رسالة في ساعة"); return; }   // one customer can't burn the quota
                     try { Shopify.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
-                    try { EasyOrders.RefreshIfOld(s); WooCommerce.RefreshIfOld(s); Zid.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
+                    try { EasyOrders.RefreshIfOld(s); WooCommerce.RefreshIfOld(s); Zid.RefreshIfOld(s); Salla.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
                     // nothing to answer from yet (NoData.cs): one polite line instead of the assistant, once a day per chat, and the owner told
                     if (NoData.Empty(c, s))
                     {

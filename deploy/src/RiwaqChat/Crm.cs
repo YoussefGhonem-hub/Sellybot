@@ -1299,7 +1299,7 @@ UPDATE dbo.ChatOrders SET Phone=NULL, Name=NULL, Address=NULL WHERE StoreId=@s A
 
         // ---------- helpers ----------
         static string Hash(string t) { using (var h = SHA256.Create()) return string.Concat(h.ComputeHash(Encoding.UTF8.GetBytes(t)).Take(12).Select(b => b.ToString("x2"))); }
-        public static string SourceName(string src) { return src == "shop" ? "متجرك" : src == "eo" ? "EasyOrders" : src == "wc" ? "WooCommerce" : src == "zid" ? "زد" : src == "shopify" ? "Shopify" : src == "excel" ? "Excel" : "متسجل بإيدك"; }
+        public static string SourceName(string src) { return src == "shop" ? "متجرك" : src == "eo" ? "EasyOrders" : src == "wc" ? "WooCommerce" : src == "zid" ? "زد" : src == "salla" ? "سلة" : src == "shopify" ? "Shopify" : src == "excel" ? "Excel" : "متسجل بإيدك"; }
         public static string Money(decimal n, string cur) { return n.ToString(n == Math.Floor(n) ? "#,0" : "#,0.##", CultureInfo.InvariantCulture) + " " + (string.IsNullOrWhiteSpace(cur) ? "ج.م" : cur); }
         static string Cur(string code) { return string.IsNullOrEmpty(code) ? null : code == "EGP" ? "ج.م" : code; }
         static int Qty(string q) { int n; return int.TryParse(q, NumberStyles.Integer, CultureInfo.InvariantCulture, out n) && n > 0 ? Math.Min(n, 100000) : 1; }
