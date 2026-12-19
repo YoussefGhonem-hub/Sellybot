@@ -246,6 +246,13 @@ namespace RiwaqChat
                 return Secrets.Same(Encoding.UTF8.GetBytes(string.Concat(h.ComputeHash(body).Select(x => x.ToString("x2")))), Encoding.UTF8.GetBytes(signature.Trim().ToLowerInvariant()));
         }
 
+        // «Token», the portal's other choice: the secret itself in Authorization, with or without "Bearer"
+        public static bool TokenOk(string authorization)
+        {
+            string a = (authorization ?? "").Trim(); if (a.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)) a = a.Substring(7).Trim();
+            return HookSecret.Length > 0 && a.Length > 0 && Secrets.Same(Encoding.UTF8.GetBytes(a), Encoding.UTF8.GetBytes(HookSecret));
+        }
+
         // one signed message of Salla's. An error here = a 500, and Salla sends it again (3 times, 5 minutes apart).
         public static void Event(SqlConnection c, JsonElement root)
         {

@@ -275,11 +275,18 @@ namespace RiwaqChat
                 using (var c = Db.Open())
                 {
                     if (!Salla.Ready) { Salla.Page(res, 404, "<p>الصفحة دي مش متاحة دلوقتي.</p>"); return; }
-                    var me = Me.Require(ctx, c);
-                    if (me == null) { Salla.Page(res, 401, "<p>سجّل دخولك في Sellybot الأول، وبعدها ارجع افتح الصفحة دي تاني.</p><p><a href=\"../dashboard.html\" target=\"_blank\" rel=\"noopener\">سجّل دخولك</a></p>"); return; }
-                    if (!me.IsAdmin && !Salla.Open(c)) { Salla.Page(res, 403, "<p>الربط مع سلة لسه بيتجرّب، وهيتفتح قريب.</p>"); return; }
+                    // the super admin has a sign-in of their own (AdminAuth, SameSite=Strict: it stays behind when a link on another site opens this page, so go once more from here)
+                    bool admin = AdminAuth.Valid(ctx, c) != null;
+                    if (!admin && req.QueryString["b"] != "1")
+                    {
+                        int n; string to = "?b=1" + (int.TryParse(req.QueryString["store"], out n) ? "&store=" + n : "");
+                        Salla.Page(res, 200, "<p>لحظة…</p><p><a href=\"" + Salla.E(to) + "\">كمّل</a></p><script>location.replace('" + to + "')</script>"); return;
+                    }
+                    var me = admin ? null : Me.Require(ctx, c);
+                    if (!admin && me == null) { Salla.Page(res, 401, "<p>سجّل دخولك في Sellybot الأول، وبعدها ارجع افتح الصفحة دي تاني.</p><p><a href=\"../dashboard.html\" target=\"_blank\" rel=\"noopener\">سجّل دخولك</a></p>"); return; }
+                    if (!admin && !Salla.Open(c)) { Salla.Page(res, 403, "<p>الربط مع سلة لسه بيتجرّب، وهيتفتح قريب.</p>"); return; }
                     var s = me;
-                    if (me.IsAdmin)
+                    if (admin)
                     {
                         int id;
                         if (!int.TryParse(req.QueryString["store"] ?? "", out id))
@@ -288,7 +295,7 @@ namespace RiwaqChat
                         // Sellybot's own assistant must never learn a merchant's products
                         if (s == null || s.IsAdmin || s.Slug == SiteBot.Slug) { Salla.Page(res, 404, "<p>مفيش متجر تاجر بالرقم ده.</p>"); return; }
                     }
-                    string q = me.IsAdmin ? "store=" + s.Id : "";
+                    string q = admin ? "store=" + s.Id : "";
                     if (Salla.Connected(s))
                     {
                         Salla.Page(res, 200, "<p><b>" + Salla.E(s.Name) + "</b> مربوط بـ " + Salla.E(s.SallaUrl ?? ("متجر " + s.SallaShop)) + "</p><p>" + Salla.E(s.SallaStatus) + "</p>"
@@ -322,11 +329,11 @@ namespace RiwaqChat
                 StoreInfo s;
                 using (var c = Db.Open())
                 {
-                    s = Me.Require(ctx, c);
+                    bool admin = AdminAuth.Valid(ctx, c) != null; int id;
+                    s = !admin ? Me.Require(ctx, c) : int.TryParse(req.QueryString["store"] ?? "", out id) ? Db.StoreById(c, id) : null;
+                    if (admin && (s == null || s.IsAdmin || s.Slug == SiteBot.Slug)) { Web.Error(res, 404, "not_found"); return; }
                     if (s == null) { Web.Error(res, 401, "not_logged_in"); return; }
-                    if (!s.IsAdmin && !Salla.Open(c)) { Web.Error(res, 404, "not_found"); return; }
-                    int id; if (s.IsAdmin) s = int.TryParse(req.QueryString["store"] ?? "", out id) ? Db.StoreById(c, id) : null;
-                    if (s == null) { Web.Error(res, 404, "not_found"); return; }
+                    if (!admin && !Salla.Open(c)) { Web.Error(res, 404, "not_found"); return; }
                 }
                 if (a == "status") { Web.Json(res, 200, Salla.Describe(s)); return; }
                 if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }
@@ -355,7 +362,7 @@ namespace RiwaqChat
             try
             {
                 byte[] body; using (var ms = new MemoryStream()) { req.InputStream.CopyTo(ms); body = ms.ToArray(); }
-                if (!Salla.SignedBySalla(body, req.Headers["X-Salla-Signature"])) { res.StatusCode = 401; res.SuppressFormsAuthenticationRedirect = true; return; }
+                if (!Salla.SignedBySalla(body, req.Headers["X-Salla-Signature"]) && !Salla.TokenOk(req.Headers["Authorization"])) { res.StatusCode = 401; res.SuppressFormsAuthenticationRedirect = true; return; }
                 JsonElement root;
                 try { using (var d = JsonDocument.Parse(body)) root = d.RootElement.Clone(); } catch (JsonException) { res.StatusCode = 400; return; }
                 using (var c = Db.Open()) Salla.Event(c, root);
