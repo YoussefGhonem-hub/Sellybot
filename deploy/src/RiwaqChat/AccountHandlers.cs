@@ -42,6 +42,7 @@ namespace RiwaqChat
                 { "shipOutCan", Carriers.OuterCan(c, s) },   // …its tab may show before Shopify / EasyOrders is linked (says «اربط متجرك الأول»); shipOut = linked and drawn
                 { "rentGift", Shops.Visible(c, s) ? RentGift.Json(c, s) : null },   // a plan's free «متجري» month: waiting / given / offer (RentGift.cs)   // the trial or the plan ended: everything closed but «باقتي», support and the account (PlanLock.cs); null = open
                 { "status", s.Status }, { "paused", Pause.Json(s) }, { "quietMin", s.QuietMin }, { "biz", s.Biz ?? "" }, { "botName", s.BotName }, { "welcome", s.Welcome ?? "" }, { "instructions", s.Instructions ?? "" },
+                { "siteBubble", StoreBubble.Json(s) },   // the bubble a linked Zid store shows by itself, and the owner's switch
                 { "allowedOrigins", s.AllowedOrigins ?? "" }, { "bubbleStyle", s.BubbleStyle }, { "brandColor", s.BrandColor }, { "chatTitle", s.ChatTitle ?? "" }, { "suggestions", s.Suggestions ?? "" },
                 { "logo", LogoHandler.Url(s) }, { "logoFit", LogoHandler.Fit(s) },   // the owner's logo as the chat bubble (StoreLogo.cs)
                 { "shopify", new Dictionary<string, object> {
@@ -425,6 +426,7 @@ namespace RiwaqChat
                     if (b.ContainsKey("welcome")) { sets.Add("Welcome=@welcome"); ps.Add("@welcome"); ps.Add(NullIfEmpty(Web.Str(b, "welcome", 600))); }
                     if (b.ContainsKey("instructions")) { sets.Add("Instructions=@ins"); ps.Add("@ins"); ps.Add(NullIfEmpty(Web.Str(b, "instructions", 20000))); }
                     if (b.ContainsKey("allowedOrigins")) { sets.Add("AllowedOrigins=@origins"); ps.Add("@origins"); ps.Add(NormalizeOrigins(Web.Str(b, "allowedOrigins", 1000))); }
+                    if (b.ContainsKey("siteBubble") && b["siteBubble"] is bool) { sets.Add("SiteBubbleOff=@sbo"); ps.Add("@sbo"); ps.Add(!(bool)b["siteBubble"]); }
                     if (b.ContainsKey("suggestions")) { var list = Claude.CleanSuggestions(Web.Str(b, "suggestions", 2000)); sets.Add("Suggestions=@sugg"); ps.Add("@sugg"); ps.Add(list.Count == 0 ? null : string.Join("\n", list)); }
                     if (b.ContainsKey("chatTitle")) { sets.Add("ChatTitle=@title"); ps.Add("@title"); ps.Add(NullIfEmpty(Web.Str(b, "chatTitle", 80))); }
                     if (b.ContainsKey("bubbleStyle"))
@@ -453,6 +455,7 @@ namespace RiwaqChat
                         ps.Add("@id"); ps.Add(s.Id);
                         using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET " + string.Join(", ", sets) + ", DataVersion=DataVersion+1 WHERE Id=@id", ps.ToArray()))
                             cmd.ExecuteNonQuery();
+                        StoreBubble.Forget(s);
                         ChatLook.Forget(s.Slug);   // the chat on the store's website shows the change right away
                     }
                     Web.Json(res, 200, Me.Describe(c, Db.StoreById(c, s.Id)));

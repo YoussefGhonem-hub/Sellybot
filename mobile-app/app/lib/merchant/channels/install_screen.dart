@@ -8,6 +8,7 @@ import '../../core/me.dart';
 import '../../ui/kit.dart';
 import 'chat_kit.dart';
 import 'common.dart';
+import 'site_bubble.dart';
 
 class MInstallScreen extends StatefulWidget {
   final String? tab;
@@ -68,6 +69,7 @@ class _MInstallScreenState extends State<MInstallScreen> {
           onPick: (v) => setState(() => plat = v),
         ),
       ],
+      if (Me.I.value.m('siteBubble').s('name').isNotEmpty) const SiteBubbleCard(),
       ChatKit(key: ValueKey(plat), plat: plat),
     ];
   }

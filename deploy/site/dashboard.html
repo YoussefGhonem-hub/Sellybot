@@ -4477,6 +4477,12 @@
     <div data-pfp="chat" role="tabpanel">
       <!-- Shopify / EasyOrders: their chat is a tab of their own page; a plan without that page gets their steps here (renderSitePick) -->
       <div class="pf-other" id="sitePick" hidden></div>
+      <!-- a linked Zid store: the bubble is there by itself (StoreBubble.cs), only the switch -->
+      <div class="card" id="siteBubble" style="margin-bottom:12px" hidden>
+        <h3>فقاعة الشات على متجرك في <span id="sbName"></span></h3>
+        <label class="toggle"><input type="checkbox" id="sbOn"><span class="tg" aria-hidden="true"></span>
+          <span><b>أظهر الفقاعة على متجري</b><small id="sbSub"></small></span></label>
+      </div>
       <div id="siteKit">
     <div class="card" id="instCode" style="margin-bottom:12px">
       <h3>1. الكود بتاعك</h3>
@@ -8329,8 +8335,19 @@
     $("stOrigins").placeholder = P.ph;
     var h = $("originsHint"); h.textContent = "";
     h.appendChild(document.createTextNode(P.hint[0])); var l = document.createElement("bdi"); l.dir = "ltr"; l.textContent = P.hint[1]; h.appendChild(l); h.appendChild(document.createTextNode(P.hint[2]));
+    var sb = me.siteBubble; $("siteBubble").hidden = !sb;
+    if (sb) {
+      $("sbName").textContent = sb.name; $("sbOn").checked = sb.on;
+      $("sbSub").textContent = sb.on ? "بتظهر لوحدها من غير ما تحط أي كود، بالشكل واللون اللي اخترتهم. الكود اللي تحت لموقع تاني غير متجرك ده." : "مخفية دلوقتي. لما تشغّلها تظهر في متجرك خلال دقايق.";
+    }
     renderOriginSugg(); renderSitePick(); pfState();
   }
+  $("sbOn").onchange = async function () {
+    var b = this, on = b.checked; b.disabled = true;
+    try { me = await api("api/store.ashx", { method: "POST", json: { siteBubble: on } }); toast(on ? "الفقاعة هتظهر في متجرك خلال دقايق ✅" : "الفقاعة هتختفي من متجرك خلال دقايق ✅"); }
+    catch (e) { toast(e.message || "ماتحفظش، جرّب تاني."); }
+    b.disabled = false; renderInstall();
+  };
   // «🌐 موقع تاني», above the steps: where the Shopify / EasyOrders chat is now, or, for a plan without their page, their steps here
   function renderSitePick() {
     var box = $("sitePick"), own = ["shopify", "easyorders", "woocommerce"].filter(hasF), here = ["shopify", "easyorders", "woocommerce"].filter(function (x) { return !hasF(x); });

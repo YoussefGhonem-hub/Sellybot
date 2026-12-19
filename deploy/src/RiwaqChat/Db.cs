@@ -47,7 +47,7 @@ namespace RiwaqChat
         public DateTime? WooSyncedAt, WooHookAt;
         public bool WooOrders, WooOcOn, WooDnOn;
         // Zid (Zid.cs): the shop's number there (null = not linked); the tokens are in dbo.ZidLinks
-        public long? ZidShop; public bool ZidOrders; public string ZidUrl, ZidStatus, ZidCurrency; public DateTime? ZidSyncedAt;
+        public long? ZidShop; public bool ZidOrders; public string ZidUrl, ZidStatus, ZidCurrency; public DateTime? ZidSyncedAt; public bool SiteBubbleOff;   // the owner hid the chat bubble the app puts on his store (StoreBubble.cs)
         // Salla (Salla.cs): the same; the tokens are in dbo.SallaLinks
         public long? SallaShop; public bool SallaOrders; public string SallaUrl, SallaStatus, SallaCurrency; public DateTime? SallaSyncedAt;
         public bool ExtInvOn = true, ExtShipOn = true;   // Shopify / EasyOrders / WooCommerce: the invoice after «1», «📦 اتشحن» (ExtInvoices.cs)
@@ -329,7 +329,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                 EoHookAt = r["EoHookAt"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["EoHookAt"], DateTimeKind.Utc),
                 SallaShop = r["SallaShop"] as long?, SallaOrders = r["SallaShop"] is long, SallaUrl = r["SallaUrl"] as string, SallaStatus = r["SallaStatus"] as string, SallaCurrency = r["SallaCurrency"] as string,
                 SallaSyncedAt = r["SallaSyncedAt"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["SallaSyncedAt"], DateTimeKind.Utc),
-                ZidShop = r["ZidShop"] as long?, ZidOrders = r["ZidShop"] is long, ZidUrl = r["ZidUrl"] as string, ZidStatus = r["ZidStatus"] as string, ZidCurrency = r["ZidCurrency"] as string,
+                SiteBubbleOff = r["SiteBubbleOff"] is bool && (bool)r["SiteBubbleOff"], ZidShop = r["ZidShop"] as long?, ZidOrders = r["ZidShop"] is long, ZidUrl = r["ZidUrl"] as string, ZidStatus = r["ZidStatus"] as string, ZidCurrency = r["ZidCurrency"] as string,
                 ZidSyncedAt = r["ZidSyncedAt"] == DBNull.Value ? (DateTime?)null : DateTime.SpecifyKind((DateTime)r["ZidSyncedAt"], DateTimeKind.Utc),
                 WooUrl = r["WooUrl"] as string, WooKey = r["WooKey"] as string, WooSecret = r["WooSecret"] as string, WooMode = r["WooMode"] as string,
                 WooRest = r["WooRest"] as string, WooStatus = r["WooStatus"] as string, WooOcScope = r["WooOcScope"] as string ?? "all",
@@ -1398,6 +1398,7 @@ IF COL_LENGTH('dbo.Stores', 'WooKey') IS NULL ALTER TABLE dbo.Stores ADD WooUrl 
 -- ---------- Zid (Zid.cs, 2026-12-19, the user) ----------
 IF COL_LENGTH('dbo.Stores', 'ZidShop') IS NULL ALTER TABLE dbo.Stores ADD ZidShop BIGINT NULL, ZidUrl NVARCHAR(300) NULL, ZidStatus NVARCHAR(400) NULL,
   ZidSyncedAt DATETIME2 NULL, ZidCurrency NVARCHAR(10) NULL;
+IF COL_LENGTH('dbo.Stores', 'SiteBubbleOff') IS NULL ALTER TABLE dbo.Stores ADD SiteBubbleOff BIT NOT NULL CONSTRAINT DF_Stores_SiteBubbleOff DEFAULT 0;
 -- the tokens, encrypted (NULL = Zid refused to renew them: link again); HookKey = the password our webhooks come back with
 IF OBJECT_ID('dbo.ZidLinks') IS NULL CREATE TABLE dbo.ZidLinks(
   StoreId INT NOT NULL CONSTRAINT PK_ZidLinks PRIMARY KEY CONSTRAINT FK_ZidLinks_Stores REFERENCES dbo.Stores(Id) ON DELETE CASCADE,
