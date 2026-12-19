@@ -62,17 +62,17 @@ namespace RiwaqChat
                 {
                     var s = Db.StoreById(c, storeId);
                     if (s == null || s.Slug == SiteBot.Slug) return "مش متاح هنا.";
-                    string phone = channel == "wa" ? WaChat.Digits(chatKey) : WaChat.Phone(phoneArg);
-                    if (phone == null) return "محتاج رقم موبايل الزبون (واتساب) الأول. اطلبه منه، وبعدين استخدم الأداة تاني ومعاها الرقم.";
+                    string phone = channel == "wa" ? WaChat.Digits(chatKey) ?? WhatsAppBot.KnownPhone(s.Id, line, chatKey) : WaChat.Phone(phoneArg);
+                    if (phone == null && channel != "wa") return "محتاج رقم موبايل الزبون (واتساب) الأول. اطلبه منه، وبعدين استخدم الأداة تاني ومعاها الرقم.";
 
                     // what the store itself knows about the order («متجري» only): the order he named, or his latest one on this number
                     string known; string no = Known(c, s, number, phone, out known);
                     string reason = Base + (no.Length > 0 ? " #" + no : "");
 
-                    using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Handoffs WHERE StoreId=@s AND Phone=@p AND Reason LIKE @r AND CreatedAt > DATEADD(HOUR,-@h,SYSUTCDATETIME())",
-                        "@s", s.Id, "@p", phone, "@r", reason + "%", "@h", RepeatHours))
+                    using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Handoffs WHERE StoreId=@s AND (Phone=@p OR ChatKey=@k) AND Reason LIKE @r AND CreatedAt > DATEADD(HOUR,-@h,SYSUTCDATETIME())",
+                        "@s", s.Id, "@p", phone, "@k", Cut(chatKey, 100), "@r", reason + "%", "@h", RepeatHours))
                         if ((int)cmd.ExecuteScalar() > 0) return "صاحب المتجر اتبلّغ بالتأخير ده من شوية. طمّن الزبون إن المتجر بيتابع، وماتحددش ميعاد.";
-                    if (!Web.Allow("order-late:" + s.Id + ":" + phone, PerDay, TimeSpan.FromHours(24))) return "صاحب المتجر اتبلّغ أكتر من مرة النهارده. طمّن الزبون إن المتجر بيتابع، وماتحددش ميعاد.";
+                    if (!Web.Allow("order-late:" + s.Id + ":" + (phone ?? chatKey), PerDay, TimeSpan.FromHours(24))) return "صاحب المتجر اتبلّغ أكتر من مرة النهارده. طمّن الزبون إن المتجر بيتابع، وماتحددش ميعاد.";
 
                     long id;
                     using (var cmd = Db.Cmd(c, "INSERT INTO dbo.Handoffs(StoreId, Channel, ChatKey, Phone, Reason, Status, Line) OUTPUT INSERTED.Id VALUES(@s, @ch, @k, @p, @r, 'pending', @l)",
@@ -105,6 +105,7 @@ namespace RiwaqChat
         static string Known(SqlConnection c, StoreInfo s, string number, string phone, out string line)
         {
             line = "";
+            if (phone == null) return number;   // WhatsApp hides his number: nothing to check the order against
             try
             {
                 if (!Shops.Ready || Shops.ByStore(c, s.Id) == null) return number;   // not a «متجري» store (the orders are there even while the store is closed)
@@ -136,8 +137,12 @@ namespace RiwaqChat
             sb.Append("🧾 الأوردر: ").Append(no.Length > 0 ? "*#" + no + "*" : "الزبون ماقالش رقمه").Append('\n');
             if (known.Length > 0) sb.Append("📊 ").Append(known).Append('\n');
             sb.Append("📝 قال: ").Append(what).Append("\n\n");
-            sb.Append("📱 رقمه: +").Append(phone).Append('\n');
-            sb.Append("👈 كلّمه على الواتساب: https://wa.me/").Append(phone).Append("\n\n");
+            if (phone == null) sb.Append("📱 الواتساب مخفي رقمه، فمش ظاهر لنا.\n👈 افتح محادثته من واتساب المتجر أو من «محادثاتي» ورد عليه هناك.\n\n");
+            else
+            {
+                sb.Append("📱 رقمه: +").Append(phone).Append('\n');
+                sb.Append("👈 كلّمه على الواتساب: https://wa.me/").Append(phone).Append("\n\n");
+            }
             sb.Append("💡 المساعد طمّنه وقاله إنك هتتابع، ومحددش ميعاد.");
             return sb.ToString();
         }

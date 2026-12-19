@@ -1060,13 +1060,17 @@ ELSE
 
                     // tools the growth features add to this chat («بلّغني لما يرجع», handoff to the owner)
                     extra = new List<ChatHandler.ExtraTool>();
-                    var custPhone = WaChat.Digits(chatKey);
+                    var custPhone = WaChat.Digits(chatKey) ?? KnownPhone(storeId, line, chatKey);
+                    // he is waiting for the owner and only wrote «تمام» / 👍: nothing to answer (2026-12-19, store 242: every «تمام» got «هيردوا عليك هنا» again)
+                    if (rows.Any(x => !x.Customer) && Handoff.Waiting(c, storeId, chatKey).HasValue
+                        && rows.TakeWhile(x => x.Customer).All(x => x.Media == null && QuietTime.Closing(new[] { x.Body }, rows.First(y => !y.Customer).Body)))
+                    { why("closing", "الزبون مستني ردك ومابعتش غير «تمام» أو «شكرًا»، فالمساعد ماردّش عليها"); return; }
                     // «بلّغني لما يرجع» reads Shopify / EasyOrders stock: not while the store's own page is open (it is the stock then)
                     ownStore = ShopBot.For(c, s) != null;
                     if (custPhone != null && !ownStore && Restock.On(c, s)) extra.Add(Restock.Tool(s, custPhone));
-                    if (custPhone != null && Handoff.On(c, s)) extra.Add(Handoff.Tool(s, "wa", chatKey, line));
-                    if (custPhone != null && s.Slug != SiteBot.Slug && !ShopBooking.IsClinicStore(s.Id)) extra.Add(OrderDelay.Tool(s, "wa", chatKey, line));   // «الأوردر اتأخر ليه؟»: the store is told at once
-                    if (custPhone != null && Serials.On(c, s)) extra.Add(Serials.Tool(s, "wa", chatKey, line));   // «🔢 السيريالات والضمان»: only for a store that keeps serials
+                    if (Handoff.On(c, s)) extra.Add(Handoff.Tool(s, "wa", chatKey, line));
+                    if (s.Slug != SiteBot.Slug && !ShopBooking.IsClinicStore(s.Id)) extra.Add(OrderDelay.Tool(s, "wa", chatKey, line));   // «الأوردر اتأخر ليه؟»: the store is told at once
+                    if (WaChat.Digits(chatKey) != null && Serials.On(c, s)) extra.Add(Serials.Tool(s, "wa", chatKey, line));   // «🔢 السيريالات والضمان»: only for a store that keeps serials
                     if (s.Slug == SiteBot.Slug) extra.Add(WaSignup.Tool(s, chatKey, line));   // «اعملي حساب»: the questions come from WaSignup, not the assistant
                     if (s.Slug == SiteBot.Slug) extra.Add(OwnerFiles.Tool(s, chatKey, chat, line));   // «متجري»'s ready Excel, sent as a file
                     if (s.Slug == SiteBot.Slug) extra.Add(WaVerify.Tool(s, chatKey, line));   // «ده رقمي التاني»: a code to the registered number, the questions come from WaVerify

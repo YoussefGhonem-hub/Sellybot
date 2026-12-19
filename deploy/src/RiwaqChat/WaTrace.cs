@@ -28,7 +28,7 @@ END";
         public static void Ensure(SqlConnection c) { using (var cmd = new SqlCommand(Schema, c)) cmd.ExecuteNonQuery(); }
 
         // what isn't a problem: the message came in and went to the assistant, it answered, or it was meant to stay quiet
-        public static readonly HashSet<string> Fine = new HashSet<string> { "in", "sent", "confirm", "optout", "owner", "shop_add", "voice" };
+        public static readonly HashSet<string> Fine = new HashSet<string> { "in", "sent", "confirm", "optout", "owner", "shop_add", "voice", "closing" };
 
         public static void Add(SqlConnection c, int? storeId, int line, string chat, string kind, string preview, string outcome, string detail = null)
         {

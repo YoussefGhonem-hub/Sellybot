@@ -3,7 +3,9 @@
 // The owner gets a WhatsApp alert on their own number (Stores.OwnerPhone, from the store's number) with why, what the
 // customer wants and a wa.me link to them. On WhatsApp the customer's number is known; on the site chat the assistant asks
 // for it first. When the owner answers on the store's WhatsApp themselves, the bot already steps aside for that chat
-// (the store's own time, QuietTime.cs). One alert per customer per 2 hours. Every handoff is listed in the dashboard too.
+// (the store's own time, QuietTime.cs). One alert per customer per 2 hours, and one more when he is still waiting half an hour later. Every
+// handoff is listed in the dashboard too. A customer whose number WhatsApp hides ("…@lid") is handed over like the others, without a number
+// (2026-12-19, store 242: an angry patient heard «العيادة هترد عليك» nine times, and nobody had been told: the tool was left out for him).
 // Plan gate "handoff" (open until the super admin picks a minimum) on top of the WhatsApp service.
 // A store with more than one WhatsApp number and employees' names on them (WaLines.cs): the alert goes to them in turn
 // (Team.Send) instead of the owner, and says which of the store's numbers the customer wrote to (Handoffs.Line / ToName / ToPhone).
@@ -21,7 +23,7 @@ namespace RiwaqChat
     {
         public const string Feature = "handoff";
         public const string ToolName = "call_owner";
-        const int RepeatHours = 2, NoteHours = 3;
+        const int RepeatHours = 2, NoteHours = 3, AgainMinutes = 30;   // AgainMinutes: still waiting and asking: the owner hears it once more
 
         public static bool On(SqlConnection c, StoreInfo s) { return s != null && s.HandoffOn && WaAccount.HasService(s) && PlanGate.Allows(c, s, Feature); }
 
@@ -86,15 +88,21 @@ namespace RiwaqChat
                 {
                     var s = Db.StoreById(c, storeId);
                     if (!On(c, s)) return "التحويل لصاحب المتجر مش متاح. قول للزبون يكلّم المتجر مباشرة.";
-                    string phone = channel == "wa" ? WaChat.Digits(chatKey) : WaChat.Phone(phoneArg);
-                    if (phone == null) return "محتاج رقم موبايل الزبون (واتساب) الأول. اطلبه منه، وبعدين استخدم الأداة تاني ومعاها الرقم.";
-                    using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Handoffs WHERE StoreId=@s AND (ChatKey=@k OR Phone=@p) AND CreatedAt > DATEADD(HOUR,-@h,SYSUTCDATETIME())",
+                    string phone = channel == "wa" ? WaChat.Digits(chatKey) ?? WhatsAppBot.KnownPhone(s.Id, line, chatKey) : WaChat.Phone(phoneArg);
+                    if (phone == null && channel != "wa") return "محتاج رقم موبايل الزبون (واتساب) الأول. اطلبه منه، وبعدين استخدم الأداة تاني ومعاها الرقم.";
+                    bool again = false;   // he asked before and is still waiting
+                    using (var cmd = Db.Cmd(c, "SELECT COUNT(*), MIN(DATEDIFF(MINUTE, CreatedAt, SYSUTCDATETIME())) FROM dbo.Handoffs WHERE StoreId=@s AND (ChatKey=@k OR Phone=@p) AND CreatedAt > DATEADD(HOUR,-@h,SYSUTCDATETIME())",
                         "@s", s.Id, "@k", Cut(chatKey, 100), "@p", phone, "@h", RepeatHours))
-                        if ((int)cmd.ExecuteScalar() > 0) return Already;
+                    using (var r = cmd.ExecuteReader())
+                        if (r.Read() && (int)r[0] > 0)
+                        {
+                            if ((int)r[0] > 1 || (int)r[1] < AgainMinutes) return Already;
+                            again = true;
+                        }
 
                     long id;
                     using (var cmd = Db.Cmd(c, "INSERT INTO dbo.Handoffs(StoreId, Channel, ChatKey, Phone, Reason, Status, Line) OUTPUT INSERTED.Id VALUES(@s, @ch, @k, @p, @r, 'pending', @l)",
-                        "@s", s.Id, "@ch", channel, "@k", Cut(chatKey, 100), "@p", phone, "@r", Cut((reason.Length > 0 ? reason + " — " : "") + summary, 400),
+                        "@s", s.Id, "@ch", channel, "@k", Cut(chatKey, 100), "@p", phone, "@r", Cut((again ? "⏰ لسه مستني ردك — " : "") + (reason.Length > 0 ? reason + " — " : "") + summary, 400),
                         "@l", channel == "wa" ? (object)line : DBNull.Value))
                         id = Convert.ToInt64(cmd.ExecuteScalar());
                     if (channel != "web") Inbox.Flag(c, s.Id, channel == "wa" ? Inbox.WaChan(line) : channel, chatKey);   // SellyChat: waiting for someone
@@ -109,7 +117,7 @@ namespace RiwaqChat
                     }
                     // to the team in turn (employees' numbers), or the owner's own number when there's no team
                     bool clinic = ShopBooking.IsClinicStore(s.Id);
-                    var text = Message(channel, reason, summary, phone, QuietTime.Words(s.QuietMin), wroteTo); if (clinic) text = ShopBooking.Words(text);
+                    var text = Message(channel, reason, summary, phone, QuietTime.Words(s.QuietMin), wroteTo, again); if (clinic) text = ShopBooking.Words(text);
                     var sent = await Team.Send(c, s, text, "sb-hand-" + id);
                     // a clinic whose own WhatsApp isn't linked (or is down) still hears it: from Sellybot's number
                     if (clinic && sent.Error != null && !string.IsNullOrEmpty(s.OwnerPhone) && await ShopBooking.TellClinic(c, s, s.OwnerPhone, text, "sb-hand-sb-" + id) == null) sent.Error = null;
@@ -128,27 +136,38 @@ namespace RiwaqChat
         }
 
         // wroteTo: which of the store's numbers the customer wrote to (only when it has more than one)
-        static string Message(string channel, string reason, string summary, string phone, string quiet, string wroteTo = null)
+        static string Message(string channel, string reason, string summary, string phone, string quiet, string wroteTo = null, bool again = false)
         {
-            var sb = new StringBuilder("🙋 *زبون محتاجك*").Append(channel == "wa" ? " (على الواتساب)" : channel == "fb" ? " (على المسنجر)" : channel == "ig" ? " (على الإنستجرام)" : channel == "tg" ? " (على تيليجرام)" : " (من شات موقعك)").Append('\n');
+            var sb = new StringBuilder(again ? "⏰ *زبون لسه مستني ردك*" : "🙋 *زبون محتاجك*").Append(channel == "wa" ? " (على الواتساب)" : channel == "fb" ? " (على المسنجر)" : channel == "ig" ? " (على الإنستجرام)" : channel == "tg" ? " (على تيليجرام)" : " (من شات موقعك)").Append('\n');
             if (wroteTo != null) sb.Append("📲 كتب على رقم: ").Append(wroteTo).Append('\n');
             if (reason.Length > 0) sb.Append("السبب: *").Append(reason).Append("*\n");
             sb.Append("📝 ").Append(summary).Append("\n\n");
-            sb.Append("📱 رقمه: +").Append(phone).Append('\n');
-            sb.Append("👈 كلّمه على الواتساب: https://wa.me/").Append(phone).Append('\n');
+            if (phone == null) sb.Append("📱 الواتساب مخفي رقمه، فمش ظاهر لنا.\n👈 افتح محادثته من واتساب المتجر أو من «محادثاتي» ورد عليه هناك.\n");
+            else
+            {
+                sb.Append("📱 رقمه: +").Append(phone).Append('\n');
+                sb.Append("👈 كلّمه على الواتساب: https://wa.me/").Append(phone).Append('\n');
+            }
             if (channel == "wa") sb.Append("\n💡 لو رديت عليه من رقم المتجر").Append(wroteTo != null ? " اللي كتب عليه" : "").Append("، المساعد بيسكت في المحادثة دي ").Append(quiet).Append('.');
             else if (channel == "fb" || channel == "ig") sb.Append("\n💡 لو رديت عليه بنفسك من ").Append(channel == "fb" ? "رسايل الصفحة" : "رسايل الإنستجرام").Append("، المساعد بيسكت في المحادثة دي ").Append(quiet).Append('.');
             return sb.ToString();
         }
 
+        // how long ago this WhatsApp customer was handed to the owner, in minutes (null = not in the last NoteHours)
+        public static int? Waiting(SqlConnection c, int storeId, string chatKey)
+        {
+            using (var cmd = Db.Cmd(c, "SELECT MIN(DATEDIFF(MINUTE, CreatedAt, SYSUTCDATETIME())) FROM dbo.Handoffs WHERE StoreId=@s AND Channel='wa' AND ChatKey=@k AND CreatedAt > DATEADD(HOUR,-@h,SYSUTCDATETIME())",
+                "@s", storeId, "@k", chatKey, "@h", NoteHours))
+                return cmd.ExecuteScalar() as int?;
+        }
+
         // For the assistant on WhatsApp: this customer was handed to the owner a little while ago
         public static string Note(SqlConnection c, int storeId, string chatKey)
         {
-            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.Handoffs WHERE StoreId=@s AND Channel='wa' AND ChatKey=@k AND CreatedAt > DATEADD(HOUR,-@h,SYSUTCDATETIME())",
-                "@s", storeId, "@k", chatKey, "@h", NoteHours))
-                return (int)cmd.ExecuteScalar() > 0
-                    ? "\n- الزبون ده طلب يكلّم صاحب المتجر من شوية، وصاحب المتجر اتبلّغ. لو كتب تاني، ساعده في اللي تقدر عليه وقوله إن صاحب المتجر هيرد عليه بنفسه، وماتحددش ميعاد."
-                    : "";
+            var min = Waiting(c, storeId, chatKey);
+            if (!min.HasValue) return "";
+            return "\n- الزبون ده مستني رد من صاحب المتجر بنفسه، وصاحب المتجر اتبلّغ من " + QuietTime.Words(Math.Max(1, min.Value)) + ". لو سأل عن حاجة تعرفها رد عليها عادي. لو بيستعجل الرد: اعترف له بالتأخير بجملة واحدة تذكر موضوعه نفسه"
+                + (min.Value >= AgainMinutes ? "، واستخدم أداة " + ToolName + " تاني (لو عندك) عشان صاحب المتجر يتفكّر" : "") + ". ماتعيدش «هيرد عليك هنا» لو قلتها قبل كده، وماتحددش ميعاد.";
         }
 
         // ---------- dashboard ----------
