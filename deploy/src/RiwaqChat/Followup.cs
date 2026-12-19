@@ -24,7 +24,8 @@ namespace RiwaqChat
         const int Window = 14;        // hours past due after which an order is too old for this step
         const int BusyMinutes = 30;   // the customer wrote this recently: they're talking to the store, don't interrupt
 
-        static readonly string[][] Sources = { new[] { "OrderConfirms", "OcOn", "Shopify" }, new[] { "EoConfirms", "EoOcOn", "EasyOrders" }, new[] { "WooConfirms", "WooOcOn", "WooCommerce" }, new[] { "ShopConfirms", null, "متجرك" } };
+        static readonly string[][] Sources = { new[] { "OrderConfirms", "OcOn", "Shopify" }, new[] { "EoConfirms", "EoOcOn", "EasyOrders" }, new[] { "WooConfirms", "WooOcOn", "WooCommerce" },
+            new[] { "AppConfirms", "AppOcOn", "سلة", "salla" }, new[] { "AppConfirms", "AppOcOn", "زد", "zid" }, new[] { "ShopConfirms", null, "متجرك" } };   // a 4th word = only the rows of that Src (AppConfirm.cs)
 
         class Due { public string Table, Source; public long Id; public int StoreId; public string Phone, Name, Customer, Total; public bool Remind; }
 
@@ -35,7 +36,7 @@ namespace RiwaqChat
             foreach (var src in Sources.Where(x => x[0] != "ShopConfirms" || Shops.Ready))
                 using (var cmd = Db.Cmd(c, @"SELECT TOP 30 x.Id, x.StoreId, x.Phone, x.OrderName, x.Customer, x.Total, CASE WHEN x.RemindedAt IS NULL THEN 1 ELSE 0 END AS Remind
                     FROM dbo." + src[0] + @" x JOIN dbo.Stores s ON s.Id = x.StoreId
-                    WHERE x.Status='pending' AND x.Phone IS NOT NULL AND x.AlertedAt IS NULL AND s.OcFollow > 0 AND s.Status='active' " + (src[1] == null ? "" : "AND s." + src[1] + " = 1") + @"
+                    WHERE x.Status='pending' AND x.Phone IS NOT NULL AND x.AlertedAt IS NULL AND s.OcFollow > 0 AND s.Status='active' " + (src[1] == null ? "" : "AND s." + src[1] + " = 1") + (src.Length > 3 ? " AND x.Src='" + src[3] + "'" : "") + @"
                       AND ((x.RemindedAt IS NULL AND x.CreatedAt <= DATEADD(HOUR, -s.OcFollow, SYSUTCDATETIME()) AND x.CreatedAt > DATEADD(HOUR, -(s.OcFollow + @w), SYSUTCDATETIME()))
                         OR (x.RemindedAt IS NOT NULL AND x.RemindedAt <= DATEADD(HOUR, -s.OcFollow, SYSUTCDATETIME()) AND x.RemindedAt > DATEADD(HOUR, -(s.OcFollow + @w), SYSUTCDATETIME())))
                     ORDER BY x.Id", "@w", Window))
@@ -121,7 +122,7 @@ namespace RiwaqChat
         public static Rate Stats(SqlConnection c, int storeId, string table, DateTime from)
         {
             var rate = new Rate();
-            foreach (var t in table == null ? (Shops.Ready ? new[] { "OrderConfirms", "EoConfirms", "WooConfirms", "ShopConfirms" } : new[] { "OrderConfirms", "EoConfirms", "WooConfirms" }) : new[] { table })
+            foreach (var t in table == null ? (Shops.Ready ? new[] { "OrderConfirms", "EoConfirms", "WooConfirms", "AppConfirms", "ShopConfirms" } : new[] { "OrderConfirms", "EoConfirms", "WooConfirms", "AppConfirms" }) : new[] { table })
                 using (var cmd = Db.Cmd(c, @"SELECT ISNULL(SUM(CASE WHEN Status='confirmed' THEN 1 ELSE 0 END),0) AS Yes,
                         ISNULL(SUM(CASE WHEN Status='cancelled' THEN 1 ELSE 0 END),0) AS No,
                         ISNULL(SUM(CASE WHEN Status='pending' AND (AlertedAt IS NOT NULL OR CreatedAt < DATEADD(HOUR,-24,SYSUTCDATETIME())) THEN 1 ELSE 0 END),0) AS Silent,

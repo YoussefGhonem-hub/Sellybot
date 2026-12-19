@@ -1076,7 +1076,7 @@ ELSE
                     if (s.Slug == SiteBot.Slug) extra.Add(WaVerify.Tool(s, chatKey, line));   // «ده رقمي التاني»: a code to the registered number, the questions come from WaVerify
                     if (s.Slug == SiteBot.Slug) extra.Add(WaRate.Tool(s, chatKey, line));   // «عايز أقيّم Sellybot»: the questions come from WaRate, saved for the admin to approve
                     if (s.Slug == SiteBot.Slug) extra.Add(WaTicket.Tool(s, chatKey, chat, line));   // a problem for the team: a support ticket with his number, the reply comes back here
-                    pending = OrderConfirm.PendingNote(c, s.Id, chatKey) + EoConfirm.PendingNote(c, s.Id, chatKey) + WooConfirm.PendingNote(c, s.Id, chatKey) + ShopHooks.PendingNote(c, s.Id, chatKey) + Delivery.Note(c, s.Id, chatKey) + Carriers.Note(c, s.Id, chatKey)
+                    pending = OrderConfirm.PendingNote(c, s.Id, chatKey) + EoConfirm.PendingNote(c, s.Id, chatKey) + WooConfirm.PendingNote(c, s.Id, chatKey) + AppConfirm.PendingNote(c, s.Id, chatKey) + ShopHooks.PendingNote(c, s.Id, chatKey) + Delivery.Note(c, s.Id, chatKey) + Carriers.Note(c, s.Id, chatKey)
                         + Carts.Note(c, s.Id, chatKey) + Handoff.Note(c, s.Id, chatKey)
                         + (s.Slug == SiteBot.Slug ? WaSignup.Note(c, s.Id, chatKey) + WaRate.Note(c, s.Id, chatKey) + WaTicket.Note(c, s.Id, chatKey) + OwnerFiles.Note(c, s.Id, chatKey) + WaVerify.Note(c, s.Id, chatKey) : "");   // a sign-up / a rating open here: answer what he said, then ask its question again; his open ticket
                 }

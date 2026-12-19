@@ -56,8 +56,8 @@ namespace RiwaqChat
             Read(c, @"SELECT COUNT(*), ISNULL(SUM(o.Total),0) FROM dbo.ShopConfirms k JOIN dbo.ShopOrders o ON o.Id=k.OrderId AND o.StoreId=k.StoreId
                       WHERE k.StoreId=@s AND k.Status='cancelled' AND k.AnsweredAt>=@f AND k.AnsweredAt<@t AND o.ShippedAt IS NULL", storeId, from, to,
                  (n, v) => { e.FakeN += n; e.FakeValue += v; }, shop: true);
-            foreach (var t in new[] { new[] { "OrderConfirms", "shopify" }, new[] { "EoConfirms", "eo" }, new[] { "WooConfirms", "wc" } })
-                Read(c, "SELECT COUNT(*), ISNULL(SUM(o.Total),0) FROM dbo." + t[0] + @" k LEFT JOIN dbo.CrmOrders o ON o.StoreId=k.StoreId AND o.Source='" + t[1] + @"' AND o.OrderId=CAST(k.OrderId AS NVARCHAR(64))
+            foreach (var t in new[] { new[] { "OrderConfirms", "shopify" }, new[] { "EoConfirms", "eo" }, new[] { "WooConfirms", "wc" }, new[] { "AppConfirms", null } })
+                Read(c, "SELECT COUNT(*), ISNULL(SUM(o.Total),0) FROM dbo." + t[0] + @" k LEFT JOIN dbo.CrmOrders o ON o.StoreId=k.StoreId AND o.Source=" + (t[1] == null ? "k.Src" : "'" + t[1] + "'") + @" AND o.OrderId=CAST(k.OrderId AS NVARCHAR(64))
                       WHERE k.StoreId=@s AND k.Status='cancelled' AND k.AnsweredAt>=@f AND k.AnsweredAt<@t", storeId, from, to, (n, v) => { e.FakeN += n; e.FakeValue += v; });
             if (e.FakeN > 0)
                 using (var cmd = Db.Cmd(c, "IF OBJECT_ID('dbo.StatsConf') IS NOT NULL SELECT ISNULL(ShipCost,0) + ISNULL(ReturnCost,0) FROM dbo.StatsConf WHERE StoreId=@s", "@s", storeId))

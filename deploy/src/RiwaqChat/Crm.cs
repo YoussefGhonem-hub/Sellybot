@@ -998,7 +998,7 @@ ELSE SELECT 0;";
                 add(Utc(r["CreatedAt"]), "hand", "طلب يكلّم حد من المتجر" + (r["ToName"] is string ? " (راح لـ " + r["ToName"] + ")" : ""), r["Reason"] as string));
             each(@"SELECT TOP 20 b.Text, x.SentAt, x.StoppedAt FROM dbo.BcSends x JOIN dbo.Broadcasts b ON b.Id=x.BroadcastId WHERE x.StoreId=@s AND x.Channel='wa' AND x.Phone=@p AND x.SentAt IS NOT NULL ORDER BY x.Id DESC", r =>
                 add(Utc(r["SentAt"]), "offer", "اتبعتله عرض" + (r["StoppedAt"] != DBNull.Value ? "، وبعت «وقف»" : ""), Cut(((string)r["Text"]).Split('\n')[0], 90)));
-            foreach (var t in new[] { "OrderConfirms", "EoConfirms", "WooConfirms" })
+            foreach (var t in new[] { "OrderConfirms", "EoConfirms", "WooConfirms", "AppConfirms" })
                 each("SELECT TOP 20 OrderName, Status, AnsweredAt FROM dbo." + t + " WHERE StoreId=@s AND Phone IS NOT NULL AND RIGHT(Phone,9)=@t AND AnsweredAt IS NOT NULL ORDER BY Id DESC", r =>
                     add(Utc(r["AnsweredAt"]), "confirm", (r["Status"] as string) == "cancelled" ? "لغى طلب " + r["OrderName"] + " من رسالة التأكيد" : "أكّد طلب " + r["OrderName"] + " على الواتساب", ""));
             each("SELECT CreatedAt FROM dbo.WaOptOuts WHERE StoreId=@s AND Phone=@p", r => add(Utc(r[0]), "stop", "مابقاش يوصله رسايل ولا عروض", ""));
@@ -1070,6 +1070,7 @@ UPDATE dbo.BcSends SET Name=NULL WHERE StoreId=@s AND Channel='wa' AND Phone=@p;
 UPDATE dbo.OrderConfirms SET Phone=NULL, Customer=NULL WHERE StoreId=@s AND Phone IS NOT NULL AND RIGHT(Phone,9)=@t;
 UPDATE dbo.EoConfirms SET Phone=NULL, Customer=NULL WHERE StoreId=@s AND Phone IS NOT NULL AND RIGHT(Phone,9)=@t;
 UPDATE dbo.WooConfirms SET Phone=NULL, Customer=NULL WHERE StoreId=@s AND Phone IS NOT NULL AND RIGHT(Phone,9)=@t;
+UPDATE dbo.AppConfirms SET Phone=NULL, Customer=NULL WHERE StoreId=@s AND Phone IS NOT NULL AND RIGHT(Phone,9)=@t;
 UPDATE dbo.DeliveryNotices SET Phone=NULL, Customer=NULL WHERE StoreId=@s AND Phone IS NOT NULL AND RIGHT(Phone,9)=@t;
 UPDATE dbo.ChatOrders SET Phone=NULL, Name=NULL, Address=NULL WHERE StoreId=@s AND Phone IS NOT NULL AND RIGHT(Phone,9)=@t AND Status NOT IN ('draft','code_sent','placing');",
                 "@s", storeId, "@p", phone, "@t", Tail(phone))) { cmd.CommandTimeout = 60; cmd.ExecuteNonQuery(); }

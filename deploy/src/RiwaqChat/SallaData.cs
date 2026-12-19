@@ -308,10 +308,10 @@ namespace RiwaqChat
                         string st = s.SallaStatus ?? ""; bool pulling = st.StartsWith("⏳", StringComparison.Ordinal), warn = st.StartsWith("⚠", StringComparison.Ordinal);
                         Salla.Page(res, 200, pulling ? LinkPage.Wait : warn ? LinkPage.Bad : LinkPage.Ok, pulling ? "بنسحب المنتجات" : warn ? "مربوط، بس فيه مشكلة" : "المتجر مربوط",
                             "<p><b>" + Salla.E(s.Name) + "</b> مربوط بـ " + Salla.E(s.SallaUrl == null ? "متجر " + s.SallaShop : Regex.Replace(s.SallaUrl, "^https?://", "")) + "</p><div class=\"state\">" + Salla.E(st.TrimStart('⏳', '⚠', '\uFE0F', ' ')) + "</div>" + (pulling ? "<script>setTimeout(function(){location.reload()},6000)</script>" : "")
-                            + "<button data-a=\"sync\">اسحب المنتجات دلوقتي</button><button class=\"ghost\" data-a=\"unlink\">افصل</button><p id=\"m\" role=\"status\"></p>"
+                            + Salla.ConfirmBox(c, s) + "<button data-a=\"sync\">اسحب المنتجات دلوقتي</button><button class=\"ghost\" data-a=\"unlink\">افصل</button><p id=\"m\" role=\"status\"></p>"
                             + "<script>document.querySelectorAll('button').forEach(function(b){b.onclick=function(){"
                             + "if(b.dataset.a==='unlink'&&!b.dataset.s){b.dataset.s=1;b.textContent='متأكد؟ دوس تاني عشان تفصل';return}"
-                            + "var m=document.getElementById('m');b.disabled=true;m.textContent=b.dataset.a==='sync'?'بنسحب المنتجات…':'بنفصل…';"
+                            + "var m=document.getElementById('m');b.disabled=true;m.textContent=b.dataset.a==='sync'?'بنسحب المنتجات…':b.dataset.a==='unlink'?'بنفصل…':'بنحفظ…';"
                             + "fetch('salla.ashx?action='+b.dataset.a+'&" + q + "',{method:'POST',headers:{'X-Requested-With':'fetch'}}).then(function(r){if(!r.ok)throw 0;location.reload()}).catch(function(){b.disabled=false;m.textContent='ماتمّش، جرّب تاني.'})}})</script>");
                         return;
                     }
@@ -330,7 +330,7 @@ namespace RiwaqChat
         }
     }
 
-    // api/salla.ashx?action=status|sync|unlink — the owner's own store, or &store=<number> for the admin
+    // api/salla.ashx?action=status|sync|unlink|confirm (&on=1|0&scope=cod|all) — the owner's own store, or &store=<number> for the admin
     public class SallaHandler : HttpTaskAsyncHandler
     {
         public override bool IsReusable { get { return true; } }
@@ -354,6 +354,7 @@ namespace RiwaqChat
                 if (!Web.Allow("salla-act:" + s.Id, 20, TimeSpan.FromHours(1))) { Web.Error(res, 429, "too_many"); return; }
                 if (a == "sync") await Salla.SyncNow(s.Id, CancellationToken.None);
                 else if (a == "unlink") { using (var c = Db.Open()) Salla.Disconnect(c, s.Id); }
+                else if (a == "confirm") { using (var c = Db.Open()) AppConfirm.Turn(c, s.Id, req.QueryString["on"] == "1", req.QueryString["scope"]); }
                 else { Web.Error(res, 400, "bad_request"); return; }
                 using (var c = Db.Open()) Web.Json(res, 200, Salla.Describe(Db.StoreById(c, s.Id)));
             }

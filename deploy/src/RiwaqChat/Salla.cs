@@ -7,7 +7,8 @@
 //  * Tokens: the access token lives 14 days, the refresh token a month and works ONCE (used twice, Salla kills the link). So a renewal
 //    takes a lock in the database, and Renew (Jobs.cs) renews the stores nobody chats with.
 //  * Data: products, prices, options and stock become one data part (SourceType "salla"); order tracking in the chat (lookup_order).
-// Not here yet: the confirmation on WhatsApp, the abandoned carts, «زبايني», the owner's page (web + app).
+//  * The confirmation on WhatsApp: SallaConfirm.cs + AppConfirm.cs (off until it is turned on). The chat bubble: StoreBubble.cs.
+// Not here yet: the abandoned carts, «زبايني», the owner's page (web + app).
 // Tokens are in dbo.SallaLinks, encrypted. Keys: SALLA_CLIENT_ID / SALLA_CLIENT_SECRET / SALLA_WEBHOOK_SECRET (web.config).
 // Docs: https://docs.salla.dev (every page also as .md). "SallaTestBase" = a local fake (tests only).
 using System;
@@ -169,14 +170,17 @@ namespace RiwaqChat
             }
             throw new SallaException("سلة مشغولة دلوقتي، جرّب كمان دقيقة.", 429);
         }
-        static async Task<JsonElement> Get(int storeId, string path)
+        static Task<JsonElement> Get(int storeId, string path) { return Send(storeId, HttpMethod.Get, path, null); }
+        static Task<JsonElement> Post(int storeId, string path, object body) { return Send(storeId, HttpMethod.Post, path, JsonSerializer.Serialize(body)); }
+        static async Task<JsonElement> Send(int storeId, HttpMethod how, string path, string json)
         {
             string rejected = null;
             for (int attempt = 0; ; attempt++)
             {
                 var k = await Live(storeId, rejected);
                 await Throttle(storeId);
-                var req = new HttpRequestMessage(HttpMethod.Get, Api + path);
+                var req = new HttpRequestMessage(how, Api + path);
+                if (json != null) req.Content = new StringContent(json, Encoding.UTF8, "application/json");
                 req.Headers.TryAddWithoutValidation("Authorization", "Bearer " + k.Auth);
                 req.Headers.TryAddWithoutValidation("Accept", "application/json"); req.Headers.TryAddWithoutValidation("Accept-Language", "ar");
                 HttpResponseMessage resp;
@@ -191,7 +195,7 @@ namespace RiwaqChat
                         var ra = resp.Headers.RetryAfter; var wait = ra != null && ra.Delta.HasValue ? ra.Delta.Value : TimeSpan.FromSeconds(20);
                         await Task.Delay(wait > TimeSpan.FromSeconds(65) ? TimeSpan.FromSeconds(65) : wait); continue;
                     }
-                    if (code >= 500 && attempt < 1) { await Task.Delay(2000); continue; }
+                    if (code >= 500 && attempt < 1 && json == null) { await Task.Delay(2000); continue; }
                     var root = Parse(text);
                     if (code >= 200 && code < 300)
                     {
@@ -201,7 +205,7 @@ namespace RiwaqChat
                     string why = Why(root, text);
                     // an ended token is renewed once. A missing scope is a 401 too, and a new token doesn't help it.
                     if (code == 401 && rejected == null && why.IndexOf("scope", StringComparison.OrdinalIgnoreCase) < 0) { rejected = k.Auth; continue; }
-                    if (code != 404) Log.Error(new Exception("Salla GET " + Regex.Replace(path, @"\?.*$", "") + " -> " + code + ": " + why));
+                    if (code != 404) Log.Error(new Exception("Salla " + how + " " + Regex.Replace(path, @"\?.*$", "") + " -> " + code + ": " + why));
                     throw new SallaException(code == 401 || code == 403 ? Refused(why)
                         : code == 404 ? "مالقيناش ده في المتجر." : code == 429 ? "سلة مشغولة دلوقتي. جرّب كمان دقيقة." : "سلة رجّعت خطأ (" + code + ").", code);
                 }
@@ -273,8 +277,12 @@ namespace RiwaqChat
             if (e == "app.store.authorize") Authorized(c, shop, data);
             else if (e == "app.settings.updated") Claim(c, shop, Str(Prop(data, "settings"), CodeField));
             else if (e == "app.uninstalled") Uninstalled(c, shop);
-            else if (e.StartsWith("product.", StringComparison.Ordinal) || e == "order.created" || e == "order.cancelled")
-            { var id = StoreOf(c, shop); if (id.HasValue) QueueResync(id.Value, 30); }   // what changed is read from Salla itself
+            else if (e.StartsWith("product.", StringComparison.Ordinal) || e.StartsWith("order.", StringComparison.Ordinal))
+            {
+                var id = StoreOf(c, shop); if (!id.HasValue) return;
+                if (e[0] == 'p' || e == "order.created" || e == "order.cancelled") QueueResync(id.Value, 30);   // what changed is read from Salla itself
+                if (e == "order.created" || e == "order.updated" || e == "order.status.updated" || e == "order.payment.updated" || e == "order.cancelled") OrderEvent(c, id.Value, e, data);
+            }
         }
         static int? StoreOf(SqlConnection c, long shop)
         {
@@ -317,7 +325,7 @@ namespace RiwaqChat
         static void Started(int storeId) { HostingEnvironment.QueueBackgroundWorkItem(ct => SyncNow(storeId, ct)); }
 
         const string Clear = @"DELETE FROM dbo.KnowledgeItems WHERE StoreId=@s AND SourceType=@t;
-            UPDATE dbo.Stores SET SallaShop=NULL, SallaUrl=NULL, SallaStatus=@st, SallaSyncedAt=NULL, SallaCurrency=NULL WHERE Id=@s; COMMIT;";
+            UPDATE dbo.Stores SET SallaShop=NULL, SallaUrl=NULL, SallaStatus=@st, SallaSyncedAt=NULL, SallaCurrency=NULL, AppOcOn=CASE WHEN ZidShop IS NULL THEN 0 ELSE AppOcOn END WHERE Id=@s; COMMIT;";
         // the merchant removed the app in Salla
         static void Uninstalled(SqlConnection c, long shop)
         {
@@ -336,7 +344,8 @@ namespace RiwaqChat
         public static Dictionary<string, object> Describe(StoreInfo s)
         {
             return new Dictionary<string, object> { { "connected", Connected(s) }, { "shop", s.SallaShop.HasValue ? (object)s.SallaShop.Value : null }, { "url", s.SallaUrl ?? "" }, { "status", s.SallaStatus ?? "" },
-                { "syncedAt", s.SallaSyncedAt.HasValue ? s.SallaSyncedAt.Value.ToString("o") : "" }, { "currency", s.SallaCurrency ?? "" } };
+                { "syncedAt", s.SallaSyncedAt.HasValue ? s.SallaSyncedAt.Value.ToString("o") : "" }, { "currency", s.SallaCurrency ?? "" },
+                { "confirm", new Dictionary<string, object> { { "on", s.AppOcOn }, { "scope", s.AppOcScope } } } };
         }
 
         // ---------- JSON ----------
