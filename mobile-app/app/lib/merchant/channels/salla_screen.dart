@@ -3,7 +3,8 @@
 //   - «الربط»: not linked: the steps and the link code the owner writes in the app's settings in Salla (action=code); "status" is then
 //     asked for every 5 s (6 minutes at most) until it's linked. Linked: the state, sync, open the store, unlink, the pulled data
 //   - «الشات»: the bubble shows on the store by itself, only the switch (SiteBubbleCard)
-//   - «الطلبات»: «تأكيد الطلبات على واتساب» (confirm&on=&scope=) and the order's link after «1» (orderExtras.invoice)
+//   - «الطلبات»: «تأكيد الطلبات على واتساب» (confirm&on=&scope=) the order's link after «1» and «طلبك اتشحن»
+//     (orderExtras.invoice / ship), and the abandoned cart (SallaCartPart, growth.ashx)
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +14,7 @@ import 'chat_kit.dart';
 import 'common.dart';
 import 'confirm_parts.dart';
 import 'data_screen.dart' show SyncedParts;
+import 'growth_screen.dart' show SallaCartPart;
 import 'site_bubble.dart';
 
 class MSallaScreen extends StatefulWidget {
@@ -160,7 +162,7 @@ class _MSallaScreenState extends State<MSallaScreen> {
         BusyButton('إلغاء الربط', ghost: true, danger: true, onPressed: () async {
           if (!await confirm(context,
               title: 'تفصل سلة؟',
-              body: 'هنمسح المنتجات اللي اتسحبت من سلة، والفقاعة هتختفي من متجرك، ونوقف تأكيد الطلبات على واتساب. ملفاتك التانية مش هتتأثر.',
+              body: 'هنمسح المنتجات اللي اتسحبت من سلة، والفقاعة هتختفي من متجرك، ونوقف رسايل الطلبات والسلة المتروكة على واتساب. ملفاتك التانية مش هتتأثر.',
               ok: 'افصله',
               cancel: 'سيبه',
               danger: true)) {
@@ -203,6 +205,7 @@ class _MSallaScreenState extends State<MSallaScreen> {
         },
       ),
       const ExtPart(salla: true),
+      if (Me.I.can('carts')) const SallaCartPart(),
       if (msg.isNotEmpty) Msg(msg, ok: msgOk),
     ];
   }

@@ -1,4 +1,4 @@
-// Abandoned-cart reminder on WhatsApp (Shopify). A customer reaches checkout, types their phone and leaves without
+// Abandoned-cart reminder on WhatsApp (Shopify; Salla: its half is SallaAfter.cs, the same switch and message). A customer reaches checkout, types their phone and leaves without
 // ordering: after the owner's delay (CartDelay minutes) they get ONE message from the store's number with what they
 // picked and Shopify's link to finish the order (plus the owner's coupon, if any).
 //   - Shopify's CHECKOUTS_CREATE / CHECKOUTS_UPDATE webhooks (read_orders) feed dbo.CartReminders; every update while the
@@ -83,6 +83,27 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Source, CheckoutId, Phone, Customer, Item
                 cmd.ExecuteNonQuery();
         }
 
+        // ---------- another platform (Salla) ----------
+        public static void Waiting(SqlConnection c, int storeId, string src, string id, string phone, string name, string items, string total, string url, DateTime due)
+        {
+            using (var cmd = Db.Cmd(c, @"
+MERGE dbo.CartReminders WITH (HOLDLOCK) AS t
+USING (SELECT @s AS StoreId, @x AS Source, @k AS CheckoutId) AS x ON t.StoreId = x.StoreId AND t.Source = x.Source AND t.CheckoutId = x.CheckoutId
+WHEN MATCHED AND t.Status = 'waiting' THEN UPDATE SET Phone = ISNULL(@p, t.Phone), Customer = ISNULL(@n, t.Customer), Items = @i, Total = @t, Url = ISNULL(@u, t.Url), DueAt = @d, UpdatedAt = SYSUTCDATETIME()
+WHEN NOT MATCHED THEN INSERT (StoreId, Source, CheckoutId, Phone, Customer, Items, Total, Url, Status, DueAt) VALUES (@s, @x, @k, @p, @n, @i, @t, @u, 'waiting', @d);",
+                "@s", storeId, "@x", src, "@k", id, "@p", (object)phone ?? DBNull.Value, "@n", (object)Cut(FirstName(name), 100) ?? DBNull.Value, "@i", Cut(items, 500),
+                "@t", (object)Cut(total, 40) ?? DBNull.Value, "@u", (object)Cut(url, 800) ?? DBNull.Value, "@d", due)) cmd.ExecuteNonQuery();
+        }
+        // bought: this cart (id), or whatever this number left behind (phone), as in ShopOrdered
+        public static void Ordered(SqlConnection c, int storeId, string src, string id, string phone, string orderName)
+        {
+            if (string.IsNullOrEmpty(id) && string.IsNullOrEmpty(phone)) return;
+            using (var cmd = Db.Cmd(c, @"UPDATE dbo.CartReminders SET Status = CASE WHEN SentAt IS NOT NULL THEN 'recovered' ELSE 'ordered' END, OrderedAt = SYSUTCDATETIME(), Note = @n, UpdatedAt = SYSUTCDATETIME()
+                WHERE StoreId=@s AND Source=@x AND ((@k IS NOT NULL AND CheckoutId=@k AND Status IN ('waiting','sent','skipped','failed'))
+                  OR (@k IS NULL AND Phone=@p AND (Status='waiting' OR (Status='sent' AND SentAt > DATEADD(DAY,-7,SYSUTCDATETIME())))))",
+                "@s", storeId, "@x", src, "@k", (object)id ?? DBNull.Value, "@p", (object)phone ?? DBNull.Value, "@n", orderName == null ? (object)DBNull.Value : "اتعمل أوردر " + orderName)) cmd.ExecuteNonQuery();
+        }
+
         // ---------- 2. the reminders that are due (Jobs) ----------
         class Due { public long Id; public int StoreId; public string Source, Token, Phone, Customer, Items, Total, Url; public DateTime CreatedAt; }
 
@@ -119,22 +140,40 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Source, CheckoutId, Phone, Customer, Item
         {
             if (d.Source == "shop") { await SendShop(c, s, d); return; }
             if (s == null || !s.CartOn) { Mark(c, d.Id, "skipped", "استرجاع السلة اتقفل"); return; }
-            if (string.IsNullOrEmpty(d.Phone)) { Mark(c, d.Id, "skipped", "الزبون ماكتبش رقم موبايل (أو Shopify مخبّيه)"); return; }
-            if (string.IsNullOrEmpty(d.Url)) { Mark(c, d.Id, "skipped", "Shopify مابعتتش لينك إكمال الطلب"); return; }
+            bool salla = d.Source == Salla.Src; string sys = salla ? "سلة" : "Shopify";
+            if (string.IsNullOrEmpty(d.Phone)) { Mark(c, d.Id, "skipped", salla ? "الزبون ماكتبش رقم موبايل" : "الزبون ماكتبش رقم موبايل (أو Shopify مخبّيه)"); return; }
+            if (string.IsNullOrEmpty(d.Url)) { Mark(c, d.Id, "skipped", sys + " مابعتتش لينك إكمال الطلب"); return; }
             if (Billing.Expired(s)) { Mark(c, d.Id, "skipped", "الباقة خلصت"); return; }
-            if (!PlanGate.Allows(c, s, Feature) || !PlanGate.Allows(c, s, "shopify")) { Mark(c, d.Id, "skipped", "باقتك الحالية مش شاملة استرجاع السلة"); return; }
+            if (!PlanGate.Allows(c, s, Feature) || !PlanGate.Allows(c, s, salla ? Salla.Feature : "shopify")) { Mark(c, d.Id, "skipped", "باقتك الحالية مش شاملة استرجاع السلة"); return; }
             var cant = WaNotify.CantSend(c, s);
             if (cant != null) { Mark(c, d.Id, "skipped", cant); return; }
             if (WaOptOut.Has(c, s.Id, d.Phone)) { Mark(c, d.Id, "skipped", "الزبون طلب مايوصلهوش رسايل زي دي"); return; }
             if (RecentlyReminded(c, s.Id, d.Phone, d.Id)) { Mark(c, d.Id, "skipped", "اتبعتله تذكير في آخر " + GapDays + " أيام"); return; }
 
-            // did they order meanwhile? (the order webhook isn't always subscribed, so ask Shopify)
-            var creds = ShopifyAdmin.For(s);
-            if (creds == null) { Mark(c, d.Id, "skipped", "ربط Shopify الكامل اتشال"); return; }
-            string ordered;
-            try { ordered = await OrderedSince(creds, d.Token, d.CreatedAt); }
-            catch (Exception ex) { Log.Error(ex); Mark(c, d.Id, "failed", "مقدرناش نتأكد من Shopify إن الزبون ماطلبش"); return; }
-            if (ordered != null) { MarkOrdered(c, s.Id, d.Token, ordered); return; }
+            // did they order meanwhile? (the order webhook isn't always subscribed, so ask the platform)
+            if (salla)
+            {
+                if (!Salla.Connected(s)) { Mark(c, d.Id, "skipped", "ربط سلة اتشال"); return; }
+                Salla.CartState now;
+                try { now = await Salla.CartNow(s.Id, d.Token); }
+                catch (Exception ex) { Log.Error(ex); Mark(c, d.Id, "failed", "مقدرناش نتأكد من سلة إن الزبون ماطلبش" + (ex is SallaException ? ": " + ex.Message : "")); return; }
+                if (now.Bought) { Ordered(c, s.Id, Salla.Src, d.Token, null, null); return; }
+                if (now.Gone) { Mark(c, d.Id, "skipped", "السلة مابقتش موجودة في سلة"); return; }
+                if (now.Items != null)
+                {
+                    d.Items = Cut(now.Items, 500);
+                    using (var cmd = Db.Cmd(c, "UPDATE dbo.CartReminders SET Items=@i WHERE Id=@id", "@i", d.Items, "@id", d.Id)) cmd.ExecuteNonQuery();
+                }
+            }
+            else
+            {
+                var creds = ShopifyAdmin.For(s);
+                if (creds == null) { Mark(c, d.Id, "skipped", "ربط Shopify الكامل اتشال"); return; }
+                string ordered;
+                try { ordered = await OrderedSince(creds, d.Token, d.CreatedAt); }
+                catch (Exception ex) { Log.Error(ex); Mark(c, d.Id, "failed", "مقدرناش نتأكد من Shopify إن الزبون ماطلبش"); return; }
+                if (ordered != null) { MarkOrdered(c, s.Id, d.Token, ordered); return; }
+            }
 
             if (!Web.Allow("cart:" + s.Id, 60, TimeSpan.FromHours(1))) return;   // stays waiting: the next run sends it
             var why = await WaNotify.ToCustomer(c, s, d.Phone, Message(s, d), "sb-cart-" + d.Id);

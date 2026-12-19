@@ -22,6 +22,8 @@ namespace RiwaqChat
             var o = ToOrder(j); if (o.Id == null) return;
             if (e == "order.cancelled") { o.Open = false; o.StatusText = "اتلغى"; }
             AppConfirm.Status(c, storeId, Src, o);
+            if (e == "order.created") Carts.Ordered(c, storeId, Src, null, o.Phone, "#" + o.No);
+            if (e == "order.status.updated" && Array.IndexOf(ShippedSlugs, Str(Prop(j, "status"), "slug")) >= 0) Shipped(storeId, o.Id, default(JsonElement));   // SallaAfter.cs
             // a draft, or an online payment that hasn't come: its next message asks again
             if (!o.Open || Bool(j, "draft") || Bool(j, "is_pending_payment") || Str(Prop(j, "status"), "slug") == "payment_pending") return;
             AppConfirm.Order(storeId, Src, o);

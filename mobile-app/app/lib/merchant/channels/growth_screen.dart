@@ -72,6 +72,122 @@ Future<void> saveFollow(BuildContext context, int h) async {
   }
 }
 
+/// «تذكير السلة المتروكة» on the Salla page: the same setting as this screen's carts card (growth.ashx action=carts), loaded by itself
+class SallaCartPart extends StatefulWidget {
+  final Json? state;   // tests: no call
+  const SallaCartPart({super.key, this.state});
+  @override
+  State<SallaCartPart> createState() => _SallaCartPartState();
+}
+
+class _SallaCartPartState extends State<SallaCartPart> {
+  late Json? g = widget.state;
+  final coupon = TextEditingController();
+  String msg = '';
+  bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (g == null) _load();
+  }
+
+  @override
+  void dispose() {
+    coupon.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final d = asJson(await Api.I.get('growth.ashx'));
+      if (!mounted) return;
+      setState(() => g = d);
+      coupon.text = d.m('carts').s('coupon');
+    } catch (e) {
+      if (mounted) setState(() => msg = errText(e));
+    }
+  }
+
+  Future<void> _save(Json over, String ok) async {
+    final ct = g!.m('carts');
+    setState(() {
+      busy = true;
+      msg = '';
+    });
+    try {
+      final d = asJson(await Api.I.post('growth.ashx', {'enabled': ct.b('on'), 'delay': ct.i('delay') == 0 ? 60 : ct.i('delay'), 'coupon': coupon.text.trim(), ...over}, q: {'action': 'carts'}));
+      if (!mounted) return;
+      setState(() => g = d);
+      toast(context, ok);
+    } catch (e) {
+      if (mounted) setState(() => msg = errText(e));
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = g;
+    if (d == null) return msg.isEmpty ? const SizedBox.shrink() : Msg(msg);
+    final ct = d.m('carts'), st = ct.m('stats');
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SwitchRow(
+          title: 'تذكير السلة المتروكة',
+          sub: 'زبون حط منتجات في السلة ومشي من غير ما يطلب؟ يوصله تذكير واحد من رقم متجرك فيه اللي اختاره ولينك يكمّل منه الطلب. بنتأكد من سلة إنه ماطلبش قبل ما نبعت.',
+          value: ct.b('on'),
+          onChanged: busy ? null : (v) => _save({'enabled': v}, v ? 'تذكير السلة المتروكة اتفعّل ✅' : 'تذكير السلة المتروكة اتقفل'),
+        ),
+        if (ct.b('on')) ...[
+          const SizedBox(height: 10),
+          StatRow([(fmt(st.i('sent')), 'تذكير اتبعت (30 يوم)', false), (fmt(st.i('recovered')), 'رجعوا اشتروا بعده', true), (fmt(st.i('waiting')), 'مستنيين ميعادهم', false)]),
+          const SizedBox(height: 10),
+          const Text('يتبعت بعد', style: TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          Seg<int>(
+            values: const [30, 60, 180],
+            selected: ct.i('delay'),
+            label: (v) => v == 30 ? 'نص ساعة' : v == 60 ? 'ساعة' : '3 ساعات',
+            onPick: (v) => _save({'delay': v}, 'اتحفظ ✓'),
+          ),
+          const SizedBox(height: 10),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: Field(coupon, 'كود خصم (اختياري)', hint: 'مثلًا: BACK10', dir: TextDirection.ltr, maxLength: 30)),
+            const SizedBox(width: 8),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: BusyButton('حفظ', ghost: true, onPressed: () => _save({}, coupon.text.trim().isNotEmpty ? 'اتحفظ كود الخصم ✓' : 'اتشال كود الخصم')),
+            ),
+          ]),
+          Text(
+            'الكود لازم يكون معمول عندك في سلة. ومش بنبعت بالليل (من 11 لـ 9 الصبح بتوقيت مصر)، ولا أكتر من تذكير لنفس الرقم كل 3 أيام. لو مشغّل تذكير السلات من سلة نفسها، سيب واحد فيهم بس عشان الزبون مايوصلوش رسالتين.',
+            style: TextStyle(color: Sb.of(context).muted, fontSize: 13, height: 1.55),
+          ),
+          Warns([
+            if (!d.b('service')) '⚠️ الواتساب مش شغال دلوقتي، فالرسايل مش هتتبعت.' else if (!d.b('whatsapp')) '⚠️ واتساب المتجر مش مربوط، فالرسايل مش هتتبعت. اربطه من صفحة الواتساب.',
+          ]),
+          _cartRows(context, ct),
+        ],
+        if (msg.isNotEmpty) Msg(msg),
+      ]),
+    );
+  }
+}
+
+Widget _cartRows(BuildContext context, Json ct) => RecentRows(
+      rows: ct.ls('recent'),
+      empty: 'لسه مفيش سلات متروكة من ساعة ما فعّلتها. أول واحدة هتظهر هنا.',
+      unit: 'سلة',
+      row: (r) => RecentRow(
+        head: r.s('customer', 'زبون'),
+        line: [r.s('items'), r.s('total')].where((x) => x.isNotEmpty).join(' · '),
+        status: _cartSt[r.s('status')] ?? r.s('status'),
+        tone: stTone(Sb.of(context), r.s('status')),
+        small: [ago(r.s('at')), r.s('note')].where((x) => x.isNotEmpty).join(' · '),
+      ),
+    );
+
 class MGrowthScreen extends StatefulWidget {
   const MGrowthScreen({super.key});
   @override
@@ -181,12 +297,12 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
   Widget _carts(BuildContext context, Json g) {
     final ct = g.m('carts'), st = ct.m('stats');
     final w = <String>[..._base(g)];
-    if (ct.b('on') && !g.b('shopify')) {
+    if (ct.b('on') && !g.b('shopify') && !g.b('salla')) {
       w.add('⚠️ استرجاع السلة شغال مع Shopify بس، وربط Shopify الكامل مش موجود.');
-    } else if (ct.b('on') && !ct.b('scope')) {
+    } else if (ct.b('on') && g.b('shopify') && !ct.b('scope')) {
       w.add('⚠️ التطبيق ناقصه صلاحية read_orders، فمش هنعرف السلات المتروكة. ضيفها في Scopes واعمل Release ووافق عليها، وبعدين اربط تاني.');
     }
-    if (ct.b('on') && st.i('nophone') >= 5 && st.i('sent') == 0) {
+    if (ct.b('on') && g.b('shopify') && st.i('nophone') >= 5 && st.i('sent') == 0) {
       w.add('ℹ️ ${fmt(st.i('nophone'))} سلة متروكة من غير رقم موبايل. لو ده بيحصل مع كل الزباين، غالبًا Shopify مخبّي الأرقام عن التطبيق: فعّل الوصول لـ Protected customer data (الاسم ورقم الموبايل) من إعدادات التطبيق.');
     }
     return CardBox(
@@ -228,18 +344,7 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
             ),
           ]),
           Warns(w),
-          RecentRows(
-            rows: ct.ls('recent'),
-            empty: 'لسه مفيش سلات متروكة من ساعة ما فعّلتها. أول واحدة هتظهر هنا.',
-            unit: 'سلة',
-            row: (r) => RecentRow(
-              head: r.s('customer', 'زبون'),
-              line: [r.s('items'), r.s('total')].where((x) => x.isNotEmpty).join(' · '),
-              status: _cartSt[r.s('status')] ?? r.s('status'),
-              tone: stTone(Sb.of(context), r.s('status')),
-              small: [ago(r.s('at')), r.s('note')].where((x) => x.isNotEmpty).join(' · '),
-            ),
-          ),
+          _cartRows(context, ct),
         ],
       ]),
     );

@@ -54,13 +54,15 @@ namespace RiwaqChat
                             var stop = Needs(c, s, Carts.Feature);
                             if (stop != null) { Deny(res, c, s, stop); return; }
                             var creds = ShopifyAdmin.For(s);
-                            if (creds == null) { Web.Error(res, 400, "no_shopify", "استرجاع السلة شغال مع Shopify بس: اعمل ربط كامل لمتجرك على Shopify الأول (بالـ Client ID والـ secret) من «🔗 ربط بحساباتك» ← «Shopify»."); return; }
-                            if (!ShopifyAdmin.Has(s.ShopifyScopes, "read_orders")) { Web.Error(res, 400, "no_scope", "التطبيق ناقصه صلاحية read_orders. ضيفها في Scopes واعمل Release للنسخة ووافق عليها، وبعدين اربط تاني."); return; }
-                            if (!hooked)
+                            bool salla = Salla.Connected(s);   // Salla sends its carts to the app's one webhook: nothing to register
+                            if (creds == null && !salla) { Web.Error(res, 400, "no_shopify", "استرجاع السلة شغال مع Shopify بس: اعمل ربط كامل لمتجرك على Shopify الأول (بالـ Client ID والـ secret) من «🔗 ربط بحساباتك» ← «Shopify»."); return; }
+                            bool can = creds != null && ShopifyAdmin.Has(s.ShopifyScopes, "read_orders");
+                            if (!can && !salla) { Web.Error(res, 400, "no_scope", "التطبيق ناقصه صلاحية read_orders. ضيفها في Scopes واعمل Release للنسخة ووافق عليها، وبعدين اربط تاني."); return; }
+                            if (!hooked && can)
                             {
                                 if (!Web.Allow("cart-hook:" + s.Id, 10, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "جرّبت كتير، استنى شوية وجرّب تاني."); return; }
                                 hooked = await ShopifyAdmin.RegisterCartWebhooks(creds, "https://" + req.Url.Host + req.ApplicationPath);
-                                if (!hooked) { Web.Error(res, 502, "hook_failed", "Shopify مارضيتش تبعتلنا السلات المتروكة. اتأكد إن التطبيق فيه صلاحية read_orders واربط تاني، ولو فضلت كلّم الدعم."); return; }
+                                if (!hooked && !salla) { Web.Error(res, 502, "hook_failed", "Shopify مارضيتش تبعتلنا السلات المتروكة. اتأكد إن التطبيق فيه صلاحية read_orders واربط تاني، ولو فضلت كلّم الدعم."); return; }
                             }
                         }
                         using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET CartOn=@o, CartDelay=@d, CartCoupon=@cp, CartHooked=@h WHERE Id=@s",
@@ -171,7 +173,7 @@ namespace RiwaqChat
             var d = new Dictionary<string, object> {
                 { "ownerPhone", s.OwnerPhone ?? "" }, { "storeNumber", s.WaNumber ?? "" },
                 { "service", WaAccount.HasService(s) }, { "whatsapp", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) },
-                { "shopify", shopifyFull }, { "easyorders", EasyOrders.Connected(s) }, { "woocommerce", WooCommerce.Connected(s) },
+                { "shopify", shopifyFull }, { "easyorders", EasyOrders.Connected(s) }, { "woocommerce", WooCommerce.Connected(s) }, { "salla", Salla.Connected(s) },
                 { "carts", new Dictionary<string, object> {
                     { "on", s.CartOn }, { "delay", Carts.Delays.Contains(s.CartDelay) ? s.CartDelay : 60 }, { "coupon", s.CartCoupon ?? "" }, { "hooked", s.CartHooked },
                     { "scope", ShopifyAdmin.Has(s.ShopifyScopes, "read_orders") },

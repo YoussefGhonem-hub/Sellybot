@@ -173,6 +173,11 @@ IF OBJECT_ID('dbo.ExtShipTells') IS NULL
     // «📦 أوردرك … اتشحن» for Shopify / EasyOrders / WooCommerce orders: once per order, when its tracking number is known
     public static class ExtShip
     {
+        public static bool Told(SqlConnection c, int storeId, string src, string orderId)
+        {
+            ExtInvoices.Ensure(c);
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.ExtShipTells WHERE StoreId=@s AND Src=@x AND OrderId=@o", "@s", storeId, "@x", src, "@o", Cut(orderId, 64))) return (int)cmd.ExecuteScalar() > 0;
+        }
         public static async Task Tell(SqlConnection c, StoreInfo s, string src, string orderId, string orderName, string phone, string tracking, string company, string url)
         {
             try

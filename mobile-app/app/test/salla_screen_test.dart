@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sellybot/core/me.dart';
 import 'package:sellybot/core/theme.dart';
+import 'package:sellybot/merchant/channels/growth_screen.dart';
 import 'package:sellybot/merchant/channels/salla_screen.dart';
 
 Future<void> _show(WidgetTester t, Map<String, dynamic> me, {String? tab, Brightness b = Brightness.light}) async {
@@ -41,6 +42,20 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await _show(t, _me(true), tab: 'orders', b: Brightness.dark);
     expect(find.textContaining('تأكيد الطلبات على واتساب'), findsWidgets);
+    expect(find.text('«طلبك اتشحن» برقم التتبع'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+  testWidgets('the abandoned cart: switch, delay, the last ones', (t) async {
+    t.view.physicalSize = const Size(360, 1600);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    const g = <String, dynamic>{
+      'service': true, 'whatsapp': true, 'salla': true,
+      'carts': {'on': true, 'delay': 60, 'coupon': '', 'stats': {'sent': 3, 'recovered': 1, 'waiting': 2, 'nophone': 0}, 'recent': [{'customer': 'سارة', 'items': 'فستان × 2', 'total': '314 ر.س', 'status': 'recovered', 'note': '', 'at': ''}]},
+    };
+    await t.pumpWidget(MaterialApp(theme: sbTheme(Brightness.light), home: const Directionality(textDirection: TextDirection.rtl, child: Scaffold(body: SingleChildScrollView(child: SallaCartPart(state: g))))));
+    expect(find.text('تذكير السلة المتروكة'), findsOneWidget);
+    expect(find.textContaining('فستان × 2'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }

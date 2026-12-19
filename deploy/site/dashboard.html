@@ -4208,6 +4208,22 @@
         <div class="oc-box ext-box">
           <label class="toggle"><input type="checkbox" data-ext="invoice"><span class="tg" aria-hidden="true"></span>
             <span><b>تفاصيل الطلب بعد التأكيد</b><small>لما الزبون يرد بـ 1، رد «اتأكد» بيبقى فيه لينك صفحة طلبه على سلة.</small></span></label>
+          <label class="toggle"><input type="checkbox" data-ext="ship"><span class="tg" aria-hidden="true"></span>
+            <span><b>«طلبك اتشحن» برقم التتبع</b><small>أول ما الطلب يتشحن في سلة، الزبون بيوصله على واتساب إن طلبه اتشحن، برقم التتبع واسم شركة الشحن ولينك المتابعة، مرة واحدة لكل طلب.</small></span></label>
+        </div>
+        <div class="oc-box" id="saCart" data-feat="carts">
+          <label class="toggle"><input type="checkbox" id="saCartToggle"><span class="tg" aria-hidden="true"></span>
+            <span><b>تذكير السلة المتروكة</b><small>زبون حط منتجات في السلة ومشي من غير ما يطلب؟ يوصله تذكير واحد من رقم متجرك فيه اللي اختاره ولينك يكمّل منه الطلب. بنتأكد من سلة إنه ماطلبش قبل ما نبعت.</small></span></label>
+          <div id="saCartOpts" hidden>
+            <div class="gr-stats" id="saCartStats"></div>
+            <div class="gr-row"><span>يتبعت بعد</span>
+              <div class="seg" id="saCartDelay" role="radiogroup" aria-label="يتبعت بعد"><button type="button" data-v="30">نص ساعة</button><button type="button" data-v="60">ساعة</button><button type="button" data-v="180">3 ساعات</button></div></div>
+            <div class="gr-row"><span>كود خصم <small>(اختياري)</small></span>
+              <div class="shop-form"><input type="text" id="saCartCoupon" class="ltr" maxlength="30" placeholder="مثلًا: BACK10" spellcheck="false" aria-label="كود خصم"><button class="btn ghost sm" id="saCartCouponSave" type="button">حفظ</button></div></div>
+            <p class="hint">الكود لازم يكون معمول عندك في سلة. ومش بنبعت بالليل (من 11 لـ 9 الصبح بتوقيت مصر)، ولا أكتر من تذكير لنفس الرقم كل 3 أيام. لو مشغّل تذكير السلات من سلة نفسها، سيب واحد فيهم بس عشان الزبون مايوصلوش رسالتين.</p>
+            <div class="oc-warn" id="saCartWarn" hidden></div>
+            <div class="oc-list" id="saCartList"></div>
+          </div>
         </div>
         <div class="msg" id="saMsgO" role="status"></div>
       </div>
@@ -6583,6 +6599,7 @@
     if (tab === "telegram") loadTg(); else tgStopPoll();
     if (tab === "sellychat") loadSc();
     if (tab === "data" || tab === "look" || tab === "install" || tab === "shopify" || tab === "easyorders" || tab === "woocommerce") loadLocks();
+    if (tab === "salla") loadGrowth();   // the abandoned-cart box
     if (PF_TABS[tab]) { if (tab !== "data" && tab !== "salla") kitTo(tab); pfShow(tab, sub || pfCur[tab]); }   // the page's tabs; the chat's code + steps + domains come with it
     if (tab === "shopify" || tab === "easyorders" || tab === "woocommerce") loadShip(tab === "shopify" ? "shopify" : tab === "woocommerce" ? "wc" : "eo");   // «🚚 شركات الشحن» (ship-out.js)   // which features this store's plan doesn't include
     if (tab === "data") { loadGaps(); loadCfs(); }
@@ -9763,8 +9780,29 @@
     $("saBub").checked = !!(b && b.on);
     $("saBubSub").textContent = b && b.on ? "بتظهر لوحدها من غير ما تحط أي كود، بالشكل واللون اللي اخترتهم." : "مخفية دلوقتي. لما تشغّلها تظهر في متجرك خلال دقايق.";
     $("saTrack").textContent = sa.orders ? "تتبع الطلبات في الشات شغال لوحده: الزبون يسأل «طلبي فين؟» ويعرف حالته بعد ما يأكد رقم الطلب والموبايل أو الإيميل." : "تتبع الطلبات في الشات مش في باقتك الحالية.";
-    renderSaOc(sa.confirm || {});
+    renderSaOc(sa.confirm || {}); renderExt();
   }
+  // «تذكير السلة المتروكة»: the same setting as «مميزات الواتساب» (api/growth.ashx carts, Carts.cs + SallaAfter.cs)
+  function renderSaCart() {
+    var ct = (gr && gr.carts) || {}, st = ct.stats || {}, warn = [];
+    $("saCartToggle").checked = !!ct.on; $("saCartOpts").hidden = !ct.on; if (document.activeElement !== $("saCartCoupon")) $("saCartCoupon").value = ct.coupon || "";
+    if (!ct.on) return;
+    document.querySelectorAll("#saCartDelay button").forEach(function (b) { var on = +b.dataset.v === ct.delay; b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); });
+    grStats($("saCartStats"), [[st.sent || 0, "تذكير اتبعت (30 يوم)"], [st.recovered || 0, "رجعوا اشتروا بعده", true], [st.waiting || 0, "مستنيين ميعادهم"]]);
+    grBase(warn); dnWarn($("saCartWarn"), warn);
+    grList($("saCartList"), ct.recent || [], "لسه مفيش سلات متروكة من ساعة ما فعّلته. أول واحدة هتظهر هنا.", CART_ST,
+      function (r) { return [r.customer || "زبون", [r.items, r.total].filter(Boolean).join(" · ")]; }, "سلة");
+  }
+  async function saveSaCart(over, okText, t) {
+    var ct = (gr && gr.carts) || {}; if (t) t.disabled = true; setMsg("saMsgO", "");
+    try { gr = await api("api/growth.ashx?action=carts", { method: "POST", json: Object.assign({ enabled: !!ct.on, delay: ct.delay || 60, coupon: $("saCartCoupon").value.trim() }, over) }); toast(okText); }
+    catch (err) { setMsg("saMsgO", err.message); }
+    if (t) t.disabled = false;
+    if (gr) renderGrowth();
+  }
+  $("saCartToggle").onchange = function () { var want = this.checked; if (want && locks.carts) { this.checked = false; openLock("carts"); return; } saveSaCart({ enabled: want }, want ? "تذكير السلة المتروكة اتفعّل ✅" : "تذكير السلة المتروكة اتقفل", this); };
+  document.querySelectorAll("#saCartDelay button").forEach(function (b) { b.onclick = function () { if (!b.classList.contains("on")) saveSaCart({ delay: +b.dataset.v }, "اتحفظ ✓"); }; });
+  $("saCartCouponSave").onclick = function () { saveSaCart({}, $("saCartCoupon").value.trim() ? "اتحفظ كود الخصم ✓" : "اتشال كود الخصم", this); };
   function renderSaOc(oc) {
     $("saOcToggle").checked = !!oc.on; $("saOcOpts").hidden = !oc.on;
     document.querySelectorAll("#saOcScope button").forEach(function (b) { b.classList.toggle("on", b.dataset.v === (oc.scope || "cod")); });
@@ -9796,7 +9834,7 @@
   };
   $("saSync").onclick = async function () { var r = await saCall("sync", this, "بنحدّث…"); if (r) { await refreshMe(); loadItems(); if (!/^⚠️/.test(r.status)) setMsg("saMsg", "اتحدثت ✅", true); } };
   $("saOffBtn").onclick = async function () {
-    if (!(await sbConfirm("هنمسح المنتجات اللي اتسحبت من سلة، والفقاعة هتختفي من متجرك، ونوقف تأكيد الطلبات على واتساب. ملفاتك التانية مش هتتأثر.", { title: "تفصل سلة؟", ok: "افصله", cancel: "سيبه", danger: true }))) return;
+    if (!(await sbConfirm("هنمسح المنتجات اللي اتسحبت من سلة، والفقاعة هتختفي من متجرك، ونوقف رسايل الطلبات والسلة المتروكة على واتساب. ملفاتك التانية مش هتتأثر.", { title: "تفصل سلة؟", ok: "افصله", cancel: "سيبه", danger: true }))) return;
     if (await saCall("unlink", this, "…")) { await refreshMe(); loadItems(); toast("اتلغى الربط"); }
   };
   $("saBub").onchange = async function () {
@@ -10822,9 +10860,9 @@
     var st = ct.stats || {};
     grStats($("cartStats"), [[st.sent || 0, "تذكير اتبعت (30 يوم)"], [st.recovered || 0, "رجعوا اشتروا بعده", true], [st.waiting || 0, "مستنيين ميعادهم"]]);
     var warn = []; grBase(warn);
-    if (ct.on && !gr.shopify) warn.push("⚠️ استرجاع السلة شغال مع Shopify بس، وربط Shopify الكامل مش موجود.");
-    else if (ct.on && !ct.scope) warn.push("⚠️ التطبيق ناقصه صلاحية read_orders، فمش هنعرف السلات المتروكة. ضيفها في Scopes واعمل Release ووافق عليها، وبعدين اربط تاني.");
-    if (ct.on && st.nophone >= 5 && !st.sent) warn.push("ℹ️ " + fmt(st.nophone) + " سلة متروكة من غير رقم موبايل. لو ده بيحصل مع كل الزباين، غالبًا Shopify مخبّي الأرقام عن التطبيق: فعّل الوصول لـ Protected customer data (الاسم ورقم الموبايل) من إعدادات التطبيق.");
+    if (ct.on && !gr.shopify && !gr.salla) warn.push("⚠️ استرجاع السلة شغال مع Shopify بس، وربط Shopify الكامل مش موجود.");
+    else if (ct.on && gr.shopify && !ct.scope) warn.push("⚠️ التطبيق ناقصه صلاحية read_orders، فمش هنعرف السلات المتروكة. ضيفها في Scopes واعمل Release ووافق عليها، وبعدين اربط تاني.");
+    if (ct.on && gr.shopify && st.nophone >= 5 && !st.sent) warn.push("ℹ️ " + fmt(st.nophone) + " سلة متروكة من غير رقم موبايل. لو ده بيحصل مع كل الزباين، غالبًا Shopify مخبّي الأرقام عن التطبيق: فعّل الوصول لـ Protected customer data (الاسم ورقم الموبايل) من إعدادات التطبيق.");
     dnWarn($("cartWarn"), warn);
     grList($("cartList"), ct.recent || [], "لسه مفيش سلات متروكة من ساعة ما فعّلتها. أول واحدة هتظهر هنا.", CART_ST,
       function (r) { return [r.customer || "زبون", [r.items, r.total].filter(Boolean).join(" · ")]; }, "سلة");
@@ -10846,7 +10884,7 @@
     dnWarn($("rsWarn"), rw);
     grList($("rsList"), rs.recent || [], "لسه محدش اتبلّغ. أول ما منتج يرجع للي مستنيينه هيظهر هنا.", RS_ST,
       function (r) { return [r.product, r.variant || ""]; }, "زبون");
-    grReport(); grHandoff();
+    grReport(); grHandoff(); renderSaCart();
   }
   var RS_ST = { sent: "📤 اتبلّغ إنه رجع", expired: "— انتهى", failed: "⚠️ محتاج تبص عليه" };
   // handoff: who asked for the owner, with a WhatsApp link to each

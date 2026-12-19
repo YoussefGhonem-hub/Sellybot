@@ -8,7 +8,8 @@
 //    takes a lock in the database, and Renew (Jobs.cs) renews the stores nobody chats with.
 //  * Data: products, prices, options and stock become one data part (SourceType "salla"); order tracking in the chat (lookup_order).
 //  * The confirmation on WhatsApp: SallaConfirm.cs + AppConfirm.cs (off until it is turned on). The chat bubble: StoreBubble.cs.
-// Not here yet: the abandoned carts, «زبايني», the owner's page (web + app).
+//  * «📦 اتشحن» with the tracking number and the abandoned cart (Carts.cs): SallaAfter.cs.
+// Not here yet: «زبايني».
 // Tokens are in dbo.SallaLinks, encrypted. Keys: SALLA_CLIENT_ID / SALLA_CLIENT_SECRET / SALLA_WEBHOOK_SECRET (web.config).
 // Docs: https://docs.salla.dev (every page also as .md). "SallaTestBase" = a local fake (tests only).
 using System;
@@ -279,6 +280,11 @@ namespace RiwaqChat
             if (e == "app.store.authorize") Authorized(c, shop, data);
             else if (e == "app.settings.updated") Claim(c, shop, Str(Prop(data, "settings"), CodeField));
             else if (e == "app.uninstalled") Uninstalled(c, shop);
+            else if (e.StartsWith("abandoned.cart", StringComparison.Ordinal) || e == "shipment.created" || e == "shipment.updated")
+            {
+                var id = StoreOf(c, shop); if (!id.HasValue) return;
+                if (e[0] == 'a') CartEvent(c, id.Value, e, data); else ShipmentEvent(id.Value, data);
+            }
             else if (e.StartsWith("product.", StringComparison.Ordinal) || e.StartsWith("order.", StringComparison.Ordinal))
             {
                 var id = StoreOf(c, shop); if (!id.HasValue) return;
