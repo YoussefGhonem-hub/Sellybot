@@ -59,6 +59,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/img/logo.png
+    - assets/img/zid.png
   fonts:
     # IBM Plex Sans Arabic (SIL Open Font License, assets/fonts/OFL.txt), the same font as admin.html
     - family: Plex

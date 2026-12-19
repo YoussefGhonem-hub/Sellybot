@@ -589,9 +589,9 @@ namespace RiwaqChat
             }
         }
 
-        public static Dictionary<string, object> Describe(StoreInfo s)
+        public static Dictionary<string, object> Describe(StoreInfo s, bool open = true)
         {
-            return new Dictionary<string, object> { { "connected", Connected(s) }, { "shop", s.ZidShop.HasValue ? (object)s.ZidShop.Value : null }, { "url", s.ZidUrl ?? "" }, { "status", s.ZidStatus ?? "" },
+            return new Dictionary<string, object> { { "open", open }, { "connected", Connected(s) }, { "shop", s.ZidShop.HasValue ? (object)s.ZidShop.Value : null }, { "url", s.ZidUrl ?? "" }, { "status", s.ZidStatus ?? "" },
                 { "syncedAt", s.ZidSyncedAt.HasValue ? s.ZidSyncedAt.Value.ToString("o") : "" }, { "currency", s.ZidCurrency ?? "" } };
         }
 
@@ -639,7 +639,7 @@ namespace RiwaqChat
                     }
                     var me = admin ? null : Me.Require(ctx, c);
                     if (!admin && me == null) { Zid.Page(res, 401, LinkPage.Lock, "سجّل دخولك الأول", "<p>ادخل بحسابك على Sellybot، وهنرجّعك هنا لوحدنا تكمّل الربط.</p>" + LinkPage.Button("سجّل دخولك", "../dashboard.html?back=api/zid-install.ashx")); return; }
-                    if (!admin && !Zid.Open(c)) { Zid.Page(res, 403, LinkPage.Soon, "قريب", "<p>الربط مع زد لسه بيتجرّب، وهيتفتح قريب.</p>" + LinkPage.Button("ارجع للوحة التحكم", "../dashboard.html")); return; }
+                    if (!admin && !Zid.Connected(me) && !Zid.Open(c)) { Zid.Page(res, 403, LinkPage.Soon, "قريب", "<p>الربط مع زد لسه بيتجرّب، وهيتفتح قريب.</p>" + LinkPage.Button("ارجع للوحة التحكم", "../dashboard.html")); return; }
                     var s = me;
                     if (admin)
                     {
@@ -717,7 +717,7 @@ namespace RiwaqChat
                     bool admin = AdminAuth.Valid(ctx, c) != null;
                     s = admin ? null : Me.Require(ctx, c);
                     if (!admin && s == null) { Web.Error(res, 401, "not_logged_in"); return; }
-                    if (!admin && !Zid.Open(c)) { Web.Error(res, 404, "not_found"); return; }
+                    if (!admin && !Zid.Connected(s) && !Zid.Open(c)) { Web.Error(res, 404, "not_found"); return; }
                     int id; if (admin) s = int.TryParse(req.QueryString["store"] ?? "", out id) ? Db.StoreById(c, id) : null;
                     if (s == null) { Web.Error(res, 404, "not_found"); return; }
                 }

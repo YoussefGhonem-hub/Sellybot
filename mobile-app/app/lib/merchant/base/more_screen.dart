@@ -17,7 +17,9 @@ class _Item {
   final String? sub, badge;
   /// a Material line icon instead of the emoji [icon]
   final IconData? mi;
-  const _Item(this.icon, this.title, this.route, {this.sub, this.badge, this.mi});
+  /// the platform's own icon (an asset) instead of the emoji
+  final String? img;
+  const _Item(this.icon, this.title, this.route, {this.sub, this.badge, this.mi, this.img});
 }
 
 class MMoreScreen extends StatelessWidget {
@@ -55,6 +57,7 @@ class MMoreScreen extends StatelessWidget {
               if (me.can('shopify') || v.m('shopify').s('domain').isNotEmpty) const _Item('🛍️', 'Shopify', '/m/shopify', sub: 'الربط، والشات على متجرك، والطلبات'),
               if (me.can('easyorders') || v.m('easyorders').b('connected')) const _Item('🟢', 'EasyOrders', '/m/easyorders', sub: 'الربط، والشات على متجرك، والطلبات'),
               if (me.can('woocommerce') || v.m('woocommerce').b('connected')) const _Item('🟣', 'WooCommerce', '/m/woocommerce', sub: 'الربط، والشات على متجرك، والطلبات'),
+              if (v['zid'] is Map && (me.can('woocommerce') || v.m('zid').b('connected'))) _Item('🛍️', 'زد', '/m/zid', sub: v.m('zid').b('connected') ? '✅ مربوط · المساعد بيرد من منتجاتك' : 'الربط، والشات على متجرك', img: 'assets/img/zid.png'),
               const _Item('🌐', 'موقع تاني', '/m/install', sub: 'الشات على أي موقع، أو لينك الشات'),
             ]),
             ('الزباين', [
@@ -119,7 +122,7 @@ class MMoreScreen extends StatelessWidget {
                     for (var i = 0; i < g.$2.length; i++) ...[
                       if (i > 0) Divider(height: 1, indent: 56, color: s.line),
                       ListTile(
-                        leading: g.$2[i].mi != null ? Icon(g.$2[i].mi, size: 24, color: s.brand) : Text(g.$2[i].icon, style: const TextStyle(fontSize: 22)),
+                        leading: g.$2[i].img != null ? Image.asset(g.$2[i].img!, width: 26, height: 26) : g.$2[i].mi != null ? Icon(g.$2[i].mi, size: 24, color: s.brand) : Text(g.$2[i].icon, style: const TextStyle(fontSize: 22)),
                         title: Text(g.$2[i].title),
                         subtitle: g.$2[i].sub == null ? null : Text(g.$2[i].sub!, style: TextStyle(color: s.muted, fontSize: 12.5)),
                         trailing: Row(mainAxisSize: MainAxisSize.min, children: [

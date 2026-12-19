@@ -95,7 +95,7 @@ class _Steps {
   final int items;
   final String shopStatus;
   // «ضيف الداتا» is done with real data (the web's gdState; the CRO review): 200+ characters, or a store linked
-  static bool _store(Json me) => me.m('shopify').s('domain').isNotEmpty || me.m('easyorders').b('connected') || me.m('woocommerce').b('connected');
+  static bool _store(Json me) => me.m('shopify').s('domain').isNotEmpty || me.m('easyorders').b('connected') || me.m('woocommerce').b('connected') || me.m('zid').b('connected');
   _Steps(Json me)
       : items = me.m('knowledge').i('items'),
         data = me.m('knowledge').i('chars') >= 200 || _store(me),

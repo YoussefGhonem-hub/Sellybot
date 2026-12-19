@@ -196,6 +196,12 @@ namespace RiwaqChat
             else if (!string.IsNullOrEmpty(s.WooUrl))
                 sb.Append("  - WooCommerce مش متربط: بدأ الربط بلينك ").Append(host(s.WooUrl) ?? s.WooUrl)
                   .Append(" بس الموافقة ماوصلتناش (ماداسش «موافقة» (Approve) في صفحة WooCommerce، أو الموقع رفض). يدوس «اربط بـ WooCommerce» تاني ويوافق، أو يربط بمفتاح، من «الربط»: ").Append(Dash).Append("woocommerce\n");
+            if (Zid.Connected(s))
+            {
+                n++;
+                sb.Append("  - 🛍️ زد متربط").Append(st(s.ZidStatus)).Append("، لينك متجره ").Append(host(s.ZidUrl) ?? s.ZidUrl)
+                  .Append(s.SiteBubbleOff ? "، وفقاعة الشات مخفية من متجره (يشغّلها من صفحة زد)" : "، وفقاعة الشات ظاهرة على متجره لوحدها").Append(". صفحته: ").Append(Dash).Append("zid\n");
+            }
             if (n == 0)
                 sb.Append("  - مش رابط متجر Shopify ولا EasyOrders ولا WooCommerce")
                   .Append(PlanGate.Allows(c, s, "easyorders") || PlanGate.Allows(c, s, WooCommerce.Feature) ? " (باقته فيها ربط متجر)" : " (باقته مافيهاش ربط متجر: ده من «الأساسية» وطالع)")

@@ -32,6 +32,7 @@ import 'tg_screen.dart';
 import 'wa_lines_screen.dart';
 import 'wa_screen.dart';
 import 'woocommerce_screen.dart';
+import 'zid_screen.dart';
 
 /// this folder's screens on top of the bar (mTop from ../../ui/nav.dart)
 final channelsRoutes = <RouteBase>[
@@ -45,6 +46,7 @@ final channelsRoutes = <RouteBase>[
   mTop('/m/shopify', (s) => MShopifyScreen(tab: qp(s, 'tab'))),
   mTop('/m/easyorders', (s) => MEasyOrdersScreen(tab: qp(s, 'tab'))),
   mTop('/m/woocommerce', (s) => MWooCommerceScreen(tab: qp(s, 'tab'))),
+  mTop('/m/zid', (s) => const MZidScreen()),
   mTop('/m/assistant', (s) => const MAssistantScreen()),
   mTop('/m/chat-look', (s) => const MChatLookScreen()),
   mTop('/m/install', (s) => MInstallScreen(tab: qp(s, 'tab'))),

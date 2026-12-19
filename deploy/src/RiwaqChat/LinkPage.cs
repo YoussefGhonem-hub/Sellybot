@@ -21,6 +21,7 @@ namespace RiwaqChat
         static string Mark(string p)
         {
             if (p == "shopify") return "<span class=\"tile\"><img src=\"../logo-shopify.svg\" alt=\"Shopify\" width=\"34\" height=\"34\"></span>";
+            if (p == "zid") return "<span class=\"tile\"><img src=\"../logo-zid.png\" alt=\"زد\" width=\"38\" height=\"38\"></span>";
             return "<span class=\"tile word " + E(p) + "\">" + E(Name(p)) + "</span>";
         }
         static string Icon(string tone)

@@ -2885,6 +2885,7 @@
           <button data-tab="shopify" data-feat="shopify" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-shopify.svg" alt=""></span><span><b>Shopify <i class="src-dot" id="srcShopDot"></i></b><small id="srcShopInfo">المساعد يرد من منتجات متجرك</small></span></button>
           <button data-tab="easyorders" data-feat="easyorders" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-easyorders.png" alt=""></span><span><b>EasyOrders <i class="src-dot" id="srcEoDot"></i></b><small id="srcEoInfo">المساعد يرد من منتجات متجرك</small></span></button>
           <button data-tab="woocommerce" data-feat="woocommerce" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-woocommerce.svg" alt=""></span><span><b>WooCommerce <i class="src-dot" id="srcWooDot"></i></b><small id="srcWooInfo">المساعد يرد من منتجات متجرك</small></span></button>
+          <button data-tab="zid" data-feat="woocommerce" role="menuitem"><span class="dd-ic br lg" aria-hidden="true"><img src="logo-zid.png" alt=""></span><span><b>زد <i class="src-dot" id="srcZidDot"></i></b><small id="srcZidInfo">المساعد يرد من منتجات متجرك</small></span></button>
           <div class="dd-sec" aria-hidden="true">الشات على موقعك</div>
           <button data-tab="install" role="menuitem"><span class="dd-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-globe"/></svg></span><span><b>موقع تاني <i class="src-dot" id="srcSiteDot"></i></b><small id="srcSiteInfo">WordPress، سلة، زد… أو لينك الشات</small></span></button>
         </div>
@@ -4096,6 +4097,42 @@
     </div>
   </section>
 
+  <!-- Zid (Zid.cs, the user 2026-12-19): the link opens on api/zid-install.ashx; here its state, the products, the chat bubble and unlinking -->
+  <section data-panel="zid" hidden>
+    <div class="page-title"><div><h2><img class="plogo-i" src="logo-zid.png" alt=""> زد</h2><p>اربط متجرك على زد، والمساعد يرد على زباينك من منتجاته وأسعاره، ويتابع معاهم أوردراتهم.</p></div>
+      <button class="btn ghost sm" type="button" data-goto="data/items">🎓 ملفاتك ونصوصك</button></div>
+    <div class="card shop-card" style="margin-bottom:12px">
+      <div class="shop-head">
+        <span class="shop-logo woo-logo" aria-hidden="true"><img class="plogo" src="logo-zid.png" alt=""></span>
+        <div style="flex:1;min-width:0"><h3 id="zidT"></h3><p class="sub" style="margin:0" id="zidP"></p></div>
+      </div>
+      <div class="shop-status" id="zidSt" hidden><span class="ok-pill" id="zidPill"></span><span class="hint" id="zidInfo" style="margin:0"></span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn" type="button" id="zidGo">اربط متجرك على زد</button>
+        <button class="btn" type="button" id="zidSync">🔄 حدّث دلوقتي</button>
+        <button class="btn ghost" type="button" id="zidOff">افصل المتجر</button>
+      </div>
+      <div class="msg" id="zidMsg" role="status"></div>
+    </div>
+    <div class="card" data-sb style="margin-bottom:12px" hidden>
+      <h3>فقاعة الشات على متجرك</h3>
+      <label class="toggle"><input type="checkbox" data-sb-on><span class="tg" aria-hidden="true"></span>
+        <span><b>أظهر الفقاعة على متجري</b><small data-sb-sub></small></span></label>
+    </div>
+    <div id="zidDataWrap" hidden style="margin-bottom:12px">
+      <div class="list-head"><h3>الداتا اللي اتسحبت من زد</h3><span class="hint" style="margin:0">بتتحدث لوحدها، ومش بتتعدّل من هنا</span></div>
+      <div class="items" id="zidData"></div>
+    </div>
+    <div class="card">
+      <h3>الربط بيعمل إيه؟</h3>
+      <ul class="why">
+        <li><span>📦</span><div><b>يرد من منتجاتك</b><small>الأسعار والخيارات (زي المقاس واللون) والكميات المتاحة، ومعاها لينك المنتج.</small></div></li>
+        <li><span>🔄</span><div><b>بيتحدث لوحده</b><small>لما تغيّر سعر أو كمية أو تضيف منتج في زد، التعديل بيوصل للمساعد من غير ما تعمل حاجة.</small></div></li>
+        <li><span>🧾</span><div><b>«أوردري فين؟»</b><small>الزبون يبعت رقم أوردره وموبايله، والمساعد يقوله الحالة والتفاصيل.</small></div></li>
+        <li><span>💬</span><div><b>الشات على متجرك</b><small>الفقاعة بتظهر في متجرك لوحدها بعد الربط، من غير كود.</small></div></li>
+      </ul>
+    </div>
+  </section>
   <!-- WooCommerce (WooCommerce.cs, the user 2026-12-03): its own page under «🔗 ربط بحساباتك», the same way as EasyOrders -->
   <section data-panel="woocommerce" hidden>
     <div class="page-title"><div><h2><img class="plogo-i" src="logo-woocommerce.svg" alt=""> WooCommerce</h2><p>كل حاجة تخص متجرك على WooCommerce (WordPress) في مكان واحد: اربطه بضغطة عشان المساعد يرد من منتجاته وأسعار الشحن، وحط الشات عليه، وشغّل تأكيد الطلبات على واتساب.</p></div>
@@ -4478,10 +4515,10 @@
       <!-- Shopify / EasyOrders: their chat is a tab of their own page; a plan without that page gets their steps here (renderSitePick) -->
       <div class="pf-other" id="sitePick" hidden></div>
       <!-- a linked Zid store: the bubble is there by itself (StoreBubble.cs), only the switch -->
-      <div class="card" id="siteBubble" style="margin-bottom:12px" hidden>
-        <h3>فقاعة الشات على متجرك في <span id="sbName"></span></h3>
-        <label class="toggle"><input type="checkbox" id="sbOn"><span class="tg" aria-hidden="true"></span>
-          <span><b>أظهر الفقاعة على متجري</b><small id="sbSub"></small></span></label>
+      <div class="card" data-sb style="margin-bottom:12px" hidden>
+        <h3>فقاعة الشات على متجرك في <span data-sb-name></span></h3>
+        <label class="toggle"><input type="checkbox" data-sb-on><span class="tg" aria-hidden="true"></span>
+          <span><b>أظهر الفقاعة على متجري</b><small data-sb-sub></small></span></label>
       </div>
       <div id="siteKit">
     <div class="card" id="instCode" style="margin-bottom:12px">
@@ -6059,7 +6096,7 @@
   var me = null, editingId = null;
   var ICON = { text: "📝", txt: "📄", pdf: "📕", docx: "📘", xlsx: "📗", shopify: "🛍️", easyorders: "🟢", woo: "🟣" };
   var LOGO = { shopify: "logo-shopify.svg", easyorders: "logo-easyorders.png", woo: "logo-woocommerce.svg" };   // synced items show the store's real logo
-  var SYNCED = { shopify: true, easyorders: true, woo: true };   // parts pulled from a store system: view only
+  var SYNCED = { shopify: true, easyorders: true, woo: true, zid: 1 };   // parts pulled from a store system: view only
   var BASE = location.origin + location.pathname.replace(/dashboard\.html$/, "");
 
   function fmt(n) { return Number(n || 0).toLocaleString("ar-EG"); }
@@ -6459,6 +6496,7 @@
     if (tab === "stats") loadStats();
     if (tab === "calc") loadCalc();
     if (tab === "claude") loadClaude();
+    if (tab === "zid") renderZid();
     if ((tab === "shop" || tab === "ads") && !o.keep) openShop(tab === "ads" ? "ads" : shopTo || undefined);
     if (tab === "council") loadCouncil();
     if (tab === "telegram") loadTg(); else tgStopPoll();
@@ -6482,7 +6520,7 @@
   }
   // the pages this account can open (an old link or a step back to one it can't: the home)
   function tabOk(t) {
-    return ["home", "data", "look", "install", "wa", "offers", "settings", "plan", "support", "calc", "claude", "serials"].indexOf(t) >= 0 || (t === "admin" && me.isAdmin) || (t === "social" && !$("socialTabBtn").hidden) || (t === "telegram" && hasF("telegram")) || ((t === "shopify" || t === "easyorders" || t === "woocommerce") && hasF(t)) || (t === "customers" && hasF("crm")) || (t === "stats" && hasF("stats")) || (t === "council" && hasF("council")) || (t === "sellychat" && hasF("inbox")) || ((t === "shop" || t === "ads") && !!me.shop);
+    return ["home", "data", "look", "install", "wa", "offers", "settings", "plan", "support", "calc", "claude", "serials"].indexOf(t) >= 0 || (t === "admin" && me.isAdmin) || (t === "social" && !$("socialTabBtn").hidden) || (t === "telegram" && hasF("telegram")) || ((t === "shopify" || t === "easyorders" || t === "woocommerce") && hasF(t)) || (t === "zid" && (hasF("woocommerce") || (me.zid || {}).connected)) || (t === "customers" && hasF("crm")) || (t === "stats" && hasF("stats")) || (t === "council" && hasF("council")) || (t === "sellychat" && hasF("inbox")) || ((t === "shop" || t === "ads") && !!me.shop);
   }
   // «رجوع» / «قدّام»: the page in the address. A customer's file (#customers/2010…) has its own handler further down.
   addEventListener("popstate", function () {
@@ -6549,7 +6587,7 @@
     var xp = /[?&]xpay=(cs_[A-Za-z0-9_]{5,90})(?=&|#|$)/.exec(location.search);
     if (xp) { if (history.replaceState) history.replaceState(null, "", location.pathname + "#plan"); cardBack(xp[1], 0); }
     // a link from a message (the welcome, «رسالة للتجار»'s step-by-step ones) still opens its page after signing in
-    var want = fresh && !/^#(customers\/(?:\d{8,15}|fb:\d{5,25})|order\/\d{1,12}|shop(\/[a-z]+)?|ads|calc|claude|data(\/item\/\d{1,9}|\/(add|items|ask))?|wa|social|telegram|sellychat|customers|council|support|(shopify|easyorders|woocommerce|install)(\/[a-z]+)?|look|settings|offers|plan)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15}|fb:\d{5,25})$/.exec(want);   // #customers/2010… (or fb:<psid>, Messenger) = that customer's file
+    var want = fresh && !/^#(customers\/(?:\d{8,15}|fb:\d{5,25})|order\/\d{1,12}|shop(\/[a-z]+)?|ads|calc|claude|data(\/item\/\d{1,9}|\/(add|items|ask))?|wa|social|telegram|sellychat|customers|council|support|(shopify|easyorders|woocommerce|install)(\/[a-z]+)?|look|settings|offers|plan|zid)$/.test(hashNow()) ? "" : (hashNow() || "").replace("#", ""), file = /^customers\/(\d{8,15}|fb:\d{5,25})$/.exec(want);   // #customers/2010… (or fb:<psid>, Messenger) = that customer's file
     var ordH = /^order\/(\d{1,12})$/.exec(want);   // #order/12 = that «متجري» order (the order chips of «💬 محادثاتي»)
     var itemH = /^data\/item\/(\d{1,9})$/.exec(want);   // #data/item/12 = that text of «علّم مساعدك» open (DataConflicts.cs's WhatsApp links)
     if (itemH) want = "data/items";
@@ -6700,13 +6738,13 @@
     $("hmPlan").textContent = pl.name || "تجربة مجانية";
     $("hmPlanS").textContent = !pl.name ? "اشترك في باقة عشان المساعد مايقفش" : pl.expired ? "خلصت، جدّدها من «باقتي»" : "فاضل " + fmt(pl.daysLeft) + " يوم في باقتك";
     // where the assistant answers, and which store system feeds it
-    var sh = shopLinked(), eo = !!eoState().connected, wc = !!wooState().connected, wa = !!(me.orderConfirm || {}).whatsapp;
-    var origins = (me.allowedOrigins || "").split(",").filter(Boolean).length, hasData = (kn.chars || 0) > 0 || sh || eo || wc;
+    var sh = shopLinked(), eo = !!eoState().connected, wc = !!wooState().connected, zd = !!(me.zid || {}).connected, wa = !!(me.orderConfirm || {}).whatsapp;
+    var origins = (me.allowedOrigins || "").split(",").filter(Boolean).length, hasData = (kn.chars || 0) > 0 || sh || eo || wc || zd;
     // only the channels and store links this plan has (applyPlanView); one already linked still shows
     var shF = hasF("shopify") || sh, eoF = hasF("easyorders") || eo, wcF = hasF("woocommerce") || wc, lk = me.linked || {};
     var fbF = (!!me.meta && hasF("messenger")) || lk.fb, igF = (!!me.meta && hasF("instagram")) || lk.ig, tgF = hasF("telegram") || lk.tg;
     $("hmChans").innerHTML = [[origins > 0, "🌐 شات موقعك"], [true, "🔗 لينك الشات"], [wa, "💬 واتساب"], fbF && [lk.fb, "📘 ماسنجر"], igF && [lk.ig, "📸 إنستجرام"], tgF && [lk.tg, "✈️ تيليجرام"],
-      shF && [sh, '<img src="logo-shopify.svg" alt=""> Shopify'], eoF && [eo, '<img src="logo-easyorders.png" alt=""> EasyOrders'], wcF && [wc, '<img src="logo-woocommerce.svg" alt=""> WooCommerce']]
+      shF && [sh, '<img src="logo-shopify.svg" alt=""> Shopify'], eoF && [eo, '<img src="logo-easyorders.png" alt=""> EasyOrders'], wcF && [wc, '<img src="logo-woocommerce.svg" alt=""> WooCommerce'], zd && [zd, '<img src="logo-zid.png" alt=""> زد']]
       .filter(Boolean).map(function (c) { return '<span class="' + (c[0] ? "on" : "") + '">' + c[1] + (c[0] ? " ✓" : "") + '</span>'; }).join("");
     $("hmInbox").hidden = !hasF("inbox");
     $("hmInbox").querySelectorAll("[data-home-tab]").forEach(function (a) { a.onclick = function () { go("sellychat"); }; });
@@ -8124,7 +8162,7 @@
   };
   function render() {
     var link = BASE + "?store=" + me.slug;
-    syncLiveChat(); renderShop(); renderEo(); renderWoo(); applyLocks(); applyPlanView(); renderGift(); renderPlanGift();
+    syncLiveChat(); renderShop(); renderEo(); renderWoo(); renderZid(); applyLocks(); applyPlanView(); renderGift(); renderPlanGift();
     $("acctName").textContent = me.name; $("acctAvatar").textContent = (me.name || "م").trim().charAt(0);
     $("acctStatus").textContent = me.status === "active" ? "شغال" : me.paused ? "واقف مؤقتًا" : "موقوف";
     $("menuPause").textContent = me.status === "active" ? "⏸️ وقّف حسابي مؤقتًا" : "▶️ رجّع حسابي"; $("menuPause").hidden = me.status !== "active" && !(me.paused && me.paused.by === "owner");
@@ -8335,19 +8373,52 @@
     $("stOrigins").placeholder = P.ph;
     var h = $("originsHint"); h.textContent = "";
     h.appendChild(document.createTextNode(P.hint[0])); var l = document.createElement("bdi"); l.dir = "ltr"; l.textContent = P.hint[1]; h.appendChild(l); h.appendChild(document.createTextNode(P.hint[2]));
-    var sb = me.siteBubble; $("siteBubble").hidden = !sb;
-    if (sb) {
-      $("sbName").textContent = sb.name; $("sbOn").checked = sb.on;
-      $("sbSub").textContent = sb.on ? "بتظهر لوحدها من غير ما تحط أي كود، بالشكل واللون اللي اخترتهم. الكود اللي تحت لموقع تاني غير متجرك ده." : "مخفية دلوقتي. لما تشغّلها تظهر في متجرك خلال دقايق.";
-    }
+    renderSb();
     renderOriginSugg(); renderSitePick(); pfState();
   }
-  $("sbOn").onchange = async function () {
+  // the bubble a linked Zid / Salla store shows by itself: its switch on that store's page and in «موقع تاني»
+  function renderSb() {
+    var sb = me.siteBubble;
+    document.querySelectorAll("[data-sb]").forEach(function (x) { x.hidden = !sb; });
+    if (!sb) return;
+    document.querySelectorAll("[data-sb-name]").forEach(function (x) { x.textContent = sb.name; });
+    document.querySelectorAll("[data-sb-on]").forEach(function (x) { x.checked = sb.on; });
+    document.querySelectorAll("[data-sb-sub]").forEach(function (x) {
+      x.textContent = !sb.on ? "مخفية دلوقتي. لما تشغّلها تظهر في متجرك خلال دقايق." : "بتظهر لوحدها من غير ما تحط أي كود، بالشكل واللون اللي اخترتهم." + (x.closest('[data-panel="install"]') ? " الكود اللي تحت لموقع تاني غير متجرك ده." : "");
+    });
+  }
+  // «زد»: api/zid.ashx; linking itself is Zid's own page
+  var zidT = 0;
+  function renderZid() {
+    var z = me.zid || {}, on = !!z.connected, st = String(z.status || ""), busy = /^⏳/.test(st), bad = /^⚠/.test(st);
+    $("srcZidDot").className = "src-dot" + (on ? (bad ? " warn" : " ok") : "");
+    $("srcZidInfo").textContent = on ? (bad ? "مربوط، بس فيه مشكلة" : "مربوط · " + st) : z.open ? "مش مربوط · اربطه بضغطة" : "الربط هيتفتح قريب";
+    $("zidT").textContent = on ? "متجرك مربوط" : z.open ? "اربط متجرك على زد" : "الربط مع زد هيتفتح قريب";
+    $("zidP").textContent = on ? String(z.url || "").replace(/^https?:\/\//, "") : z.open ? "هتتفتح صفحة زد، وافق على الصلاحيات، وهنسحب منتجاتك لوحدنا." : "مستنيين زد يوافق على التطبيق. لحد ما يفتح، تقدر تحط الشات على متجرك بكود من «موقع تاني»، وتضيف منتجاتك من «علّم مساعدك».";
+    $("zidSt").hidden = !on; $("zidPill").textContent = bad ? "⚠️ فيه مشكلة" : busy ? "⏳ بنسحب منتجاتك…" : "✅ مربوط";
+    $("zidInfo").textContent = busy ? "" : st.replace(/^⚠️?\s*/, "") + (z.syncedAt ? " · آخر تحديث " + ago(z.syncedAt) : "");
+    $("zidGo").hidden = on ? !bad : !z.open; $("zidGo").textContent = on ? "اربط تاني" : "اربط متجرك على زد";
+    $("zidSync").hidden = !on || busy; $("zidOff").hidden = !on;
+    clearTimeout(zidT); if (busy && current === "zid") zidT = setTimeout(refreshMe, 6000);
+    renderSb();
+  }
+  $("zidGo").onclick = function () { location.href = "api/zid-install.ashx" + ((me.zid || {}).connected ? "?again=1" : ""); };
+  async function zidCall(a, b, done) {
+    b.disabled = true; setMsg("zidMsg", "");
+    try { await api("api/zid.ashx?action=" + a, { method: "POST", json: {} }); await refreshMe(); loadItems(); toast(done); }
+    catch (e) { setMsg("zidMsg", e.message || "ماتمّش، جرّب تاني."); }
+    b.disabled = false;
+  }
+  $("zidSync").onclick = function () { zidCall("sync", this, "المنتجات اتحدّثت ✅"); };
+  $("zidOff").onclick = async function () {
+    if (await sbConfirm("هنمسح منتجات زد من داتا المساعد، والفقاعة هتختفي من متجرك. متجرك على زد مش هيتغير فيه حاجة، وتقدر تربطه تاني. تفصله؟")) zidCall("unlink", this, "المتجر اتفصل ✅");
+  };
+  document.querySelectorAll("[data-sb-on]").forEach(function (x) { x.onchange = async function () {
     var b = this, on = b.checked; b.disabled = true;
     try { me = await api("api/store.ashx", { method: "POST", json: { siteBubble: on } }); toast(on ? "الفقاعة هتظهر في متجرك خلال دقايق ✅" : "الفقاعة هتختفي من متجرك خلال دقايق ✅"); }
     catch (e) { toast(e.message || "ماتحفظش، جرّب تاني."); }
-    b.disabled = false; renderInstall();
-  };
+    b.disabled = false; renderSb();
+  }; });
   // «🌐 موقع تاني», above the steps: where the Shopify / EasyOrders chat is now, or, for a plan without their page, their steps here
   function renderSitePick() {
     var box = $("sitePick"), own = ["shopify", "easyorders", "woocommerce"].filter(hasF), here = ["shopify", "easyorders", "woocommerce"].filter(function (x) { return !hasF(x); });
@@ -8892,6 +8963,7 @@
   // «علّم مساعدك» with Shopify or EasyOrders linked: their products are on their own page, and the files win when both say something
   function dnLinked(sh, eo, wc) {
     var box = $("dnLinked"), list = [];
+    if ((me.zid || {}).connected) list.push(["zid", "زد", "logo-zid.png", 0]);
     if (sh || shopLinked()) list.push(["shopify", "Shopify", "logo-shopify.svg", sh]);
     if (eo || eoState().connected) list.push(["easyorders", "EasyOrders", "logo-easyorders.png", eo]);
     if (wc || wooState().connected) list.push(["woocommerce", "WooCommerce", "logo-woocommerce.svg", wc]);
@@ -8920,7 +8992,7 @@
       $("srcFilesCount").textContent = fmt(files.length); filesNow = files;
       if (loadItems.n != null && files.length > loadItems.n) cardsPaged.at.files = 1;   // the newest is first: show what was just added
       loadItems.n = files.length;
-      $("dnMust").hidden = !!(files.length || synced.length || eoItems.length || wooItems.length || (me.shop && me.shop.status === "live"));
+      $("dnMust").hidden = !!(files.length || synced.length || eoItems.length || wooItems.length || (me.zid || {}).connected || (me.shop && me.shop.status === "live"));
       $("dnWa").hidden = !me.filesWa;
       if (me.filesWa) $("dnWaGo").href = "https://wa.me/" + me.filesWa + "?text=" + encodeURIComponent((me.filesText || "عايز أبعت ملفات لمساعد متجري «" + (me.name || "") + "»"));
       if (!loadItems.tipsSet) { loadItems.tipsSet = true; $("dnTips").open = !files.length; }   // the good-data guide open until the first data
@@ -8965,6 +9037,10 @@
       // WooCommerce
       if (wooItems.length) cardsPaged($("wooData"), "woo", wooItems, itemRow, "جزء");
       $("wooDataWrap").hidden = wooItems.length === 0;
+      // Zid
+      var zidItems = data.items.filter(function (it) { return it.type === "zid"; }); $("zidData").textContent = "";
+      if (zidItems.length) cardsPaged($("zidData"), "zid", zidItems, itemRow, "جزء");
+      $("zidDataWrap").hidden = zidItems.length === 0;
     } catch (err) { if (err.status === 401) showAuth(); else toast(err.message); }
   }
   $("addTextBtn").onclick = function () { openEditor(null); };
@@ -8985,6 +9061,9 @@
         } else if (it.type === "easyorders") {   // synced from EasyOrders: view only, the same way
           readOnlyEditor(true); $("edTitleLbl").textContent = "داتا EasyOrders";
           setMsg("edMsg", "الجزء ده بيتسحب من متجرك على EasyOrders وبيتحدث لوحده. عدّل منتجاتك على EasyOrders ودوس \"حدّث دلوقتي\".", true);
+        } else if (it.type === "zid") {
+          readOnlyEditor(true); $("edTitleLbl").textContent = "داتا زد";
+          setMsg("edMsg", "الجزء ده بيتسحب من متجرك على زد وبيتحدث لوحده. عدّل منتجاتك على زد، والتعديل بيوصل لوحده.", true);
         } else if (it.type === "woo") {   // synced from WooCommerce: view only, the same way
           readOnlyEditor(true); $("edTitleLbl").textContent = "داتا WooCommerce";
           setMsg("edMsg", "الجزء ده بيتسحب من متجرك على WooCommerce وبيتحدث لوحده. عدّل منتجاتك أو مناطق الشحن على WooCommerce، والتعديل بيوصل لوحده.", true);
@@ -12890,7 +12969,7 @@
 
   // ---------------- 🧭 «ابدأ هنا»: three steps to start, our services guide, and every page ----------------
   var GD_LINKS = [["home", "🏠", "الرئيسية"], ["data", "🎓", "علّم مساعدك"], ["look", "🎨", "شكل الشات"], ["settings", "⚙️", "المساعد"], ["install", "🌐", "موقع تاني"],
-    ["wa", "📱", "واتساب"], ["social", "💬", "مسنجر وإنستجرام"], ["telegram", "✈️", "تيليجرام"], ["shopify", "🛍️", "Shopify"], ["easyorders", "🟠", "EasyOrders"], ["woocommerce", "🟣", "WooCommerce"], ["shop", "🏪", "متجري"], ["ads", "🎯", "أدوات التتبع"], ["customers", "👥", "زبايني"],
+    ["wa", "📱", "واتساب"], ["social", "💬", "مسنجر وإنستجرام"], ["telegram", "✈️", "تيليجرام"], ["shopify", "🛍️", "Shopify"], ["easyorders", "🟠", "EasyOrders"], ["woocommerce", "🟣", "WooCommerce"], ["zid", "🛍️", "زد"], ["shop", "🏪", "متجري"], ["ads", "🎯", "أدوات التتبع"], ["customers", "👥", "زبايني"],
     ["sellychat", "💬", "محادثاتي"], ["offers", "📣", "ابعت عرض"], ["council", "🧠", "فكّر معانا"], ["plan", "💎", "باقتي"],
     ["calc", "🧮", "احسبها الأول"], ["support", "🎧", "الدعم"]];
   function navOn(tab) { if (tab === "support") return true; var b = document.querySelector('.links [data-tab="' + tab + '"]'); return !!b && !b.hidden && !b.classList.contains("pv-off"); }
@@ -13399,6 +13478,7 @@
     var shopV = { "/m/products": "products", "/m/returns": "returns", "/m/reviews": "reviews", "/m/shop-home": "home", "/m/shop-domain": "info", "/m/orders": "orders" }[path];
     if (shopV) return ntShop(shopV);
     if (path === "/m/chat" && hasF("inbox")) { var ch = q.get("chan") || "", id = q.get("chat") || ""; window.open("inbox.html" + (/^\w+$/.test(ch) && id ? "#" + ch + "/" + encodeURIComponent(id) : ""), "_blank", "noopener"); return; }
+    if (path === "/m/zid") return go(tabOk("zid") ? "zid" : "home");
     if (path === "/m/shopify" || path === "/m/easyorders" || path === "/m/woocommerce") return go((path === "/m/shopify" ? "shopify" : path === "/m/woocommerce" ? "woocommerce" : "easyorders") + (/^[a-z]+$/.test(q.get("tab") || "") ? "/" + q.get("tab") : ""));   // ?tab=ship = that tab
     if (/^\/m\/support/.test(path)) return go("support");
     if (/^\/m\/offers/.test(path)) return go(hasF("broadcast") ? "offers" : "home");
