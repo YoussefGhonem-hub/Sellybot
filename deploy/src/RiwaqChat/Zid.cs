@@ -41,7 +41,7 @@ namespace RiwaqChat
         public const string Feature = "woocommerce";   // the same plans as the other store links, until it opens to merchants
         public const string ItemTitle = "داتا زد: المنتجات والأسعار والمخزون (بتتحدث تلقائيًا)";
         public const string CallbackPath = "/api/zid-callback.ashx", HookPath = "/api/zid-webhook.ashx";
-        const string Cookie = "sb_zid", HookId = "9431" /* the app's number in Zid */, Dead = "الربط مع زد اتلغى. اربط المتجر تاني.";
+        const string Cookie = "sb_zid", Dead = "الربط مع زد اتلغى. اربط المتجر تاني.";
         static readonly TimeSpan RefreshEvery = TimeSpan.FromHours(6), RenewAfter = TimeSpan.FromDays(270), StateLife = TimeSpan.FromMinutes(15);
         const int PageSize = 50, MaxPages = 60, PerMinute = 50, MaxDescriptionChars = 1200, MaxVariable = 200;
         static readonly string[] Events = { "product.create", "product.update", "product.publish", "product.delete", "product.stock.update", "order.create" };
@@ -295,42 +295,64 @@ namespace RiwaqChat
                 Db.BumpVersion(c, s.Id);
             }
             int sid = s.Id;
-            HostingEnvironment.QueueBackgroundWorkItem(async ct =>
-            {
-                string hookErr = null;
-                try { await SetupHooks(sid); } catch (Exception ex) { if (!(ex is ZidException)) Log.Error(ex); hookErr = ex.Message; }
-                await SyncNow(sid, ct);
-                if (hookErr != null) try { using (var c = Db.Open()) SetStatus(c, sid, false, "⚠️ المنتجات اتسحبت، بس التحديث الفوري (Webhooks) ماتعملش: " + hookErr); } catch (Exception ex) { Log.Error(ex); }
-            });
+            HostingEnvironment.QueueBackgroundWorkItem(ct => SyncNow(sid, ct, true));
         }
 
-        // ---------- our webhooks: Zid signs nothing, so each carries our own user and password (Basic) ----------
+        // ---------- our webhooks: each carries our own user and password (Basic), and a key of its own in the address in case that header is lost ----------
+        static string HookSign(string key) { using (var h = new HMACSHA256(Encoding.UTF8.GetBytes(key))) return B64(h.ComputeHash(Encoding.UTF8.GetBytes("zid-hook"))).Substring(0, 24); }
         static async Task SetupHooks(int storeId)
         {
             string slug, key;
             using (var c = Db.Open())
             using (var cmd = Db.Cmd(c, "SELECT s.Slug, z.HookKey FROM dbo.Stores s JOIN dbo.ZidLinks z ON z.StoreId=s.Id WHERE s.Id=@s", "@s", storeId))
             using (var r = cmd.ExecuteReader()) { if (!r.Read()) return; slug = (string)r[0]; key = (string)r[1]; }
-            await DropHooks(storeId);
-            foreach (var e in Events)
-                await Call(storeId, HttpMethod.Post, "/managers/webhooks", new Dictionary<string, object> {
-                    { "event", e }, { "target_url", Origin + HookPath + "?store=" + slug }, { "original_id", HookId }, { "username", "sellybot" }, { "password", key } }, "en");
+            string target = Origin + HookPath + "?store=" + slug + "&k=" + HookSign(key);
+            var have = await Hooks(storeId, null);
+            Func<JsonElement, bool> good = w => Str(w, "target_url") == target && Str(w, "active") != "false" && Str(w, "active") != "0" && Str(w, "health_status") != "broken";
+            if (!Events.All(e => have.Any(w => Str(w, "event") == e && good(w))))
+            {
+                await DropHooks(storeId, null, have);
+                foreach (var e in Events)
+                    await Call(storeId, HttpMethod.Post, "/managers/webhooks", new Dictionary<string, object> {
+                        { "event", e }, { "target_url", target }, { "original_id", "sb-" + e }, { "username", "sellybot" }, { "password", key } }, "en");
+                have = await Hooks(storeId, null);
+            }
+            NoteHooks(storeId, true, Events.Count(e => have.Any(w => Str(w, "event") == e && good(w))) + "/" + Events.Length + " · " + string.Join("، ", have.Select(w => Str(w, "event") + " " + (Str(w, "health_status") ?? Str(w, "active")))));
         }
-        public static async Task DropHooks(int storeId)
+        static async Task<List<JsonElement>> Hooks(int storeId, Creds k) { return Arr(await CallWith(storeId, k, HttpMethod.Get, "/managers/webhooks", null, "en"), "data"); }   // only the ones our app made
+        static async Task DropHooks(int storeId, Creds k, List<JsonElement> have)
         {
-            try { await Call(storeId, HttpMethod.Delete, "/managers/webhooks?original_id=" + HookId, null, "en"); } catch (ZidException ex) when (!ex.Gone) { }
+            foreach (var id in have.Select(w => Str(w, "original_id")).Where(x => !string.IsNullOrEmpty(x)).Distinct())
+                try { await CallWith(storeId, k, HttpMethod.Delete, "/managers/webhooks?original_id=" + Uri.EscapeDataString(id), null, "en"); } catch (ZidException ex) when (!ex.Gone) { }
         }
-        public static Task DropSaved(Creds k) { return CallWith(k.StoreId, k, HttpMethod.Delete, "/managers/webhooks?original_id=" + HookId, null, "en"); }
-        public static bool HookOk(SqlConnection c, StoreInfo s, string auth)
+        // what the last check found (check) or the last notice that came (HookAt + HookNote)
+        internal static void NoteHooks(int storeId, bool check, string text)
         {
-            if (!Connected(s) || auth == null || !auth.StartsWith("Basic ", StringComparison.OrdinalIgnoreCase)) return false;
+            using (var c = Db.Open())
+            using (var cmd = Db.Cmd(c, check ? "UPDATE dbo.ZidLinks SET HookCheckAt=SYSUTCDATETIME(), HookInfo=@t WHERE StoreId=@s" : "UPDATE dbo.ZidLinks SET HookAt=SYSUTCDATETIME(), HookNote=@t WHERE StoreId=@s", "@t", Cut(text, 400), "@s", storeId)) cmd.ExecuteNonQuery();
+        }
+        static async Task CheckHooks(int storeId, bool now)
+        {
+            if (!now)
+                using (var c = Db.Open())
+                using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.ZidLinks WHERE StoreId=@s AND HookCheckAt > DATEADD(HOUR, -6, SYSUTCDATETIME())", "@s", storeId)) if ((int)cmd.ExecuteScalar() > 0) return;
+            try { await SetupHooks(storeId); }
+            catch (Exception ex) { if (!(ex is ZidException)) Log.Error(ex); NoteHooks(storeId, true, "⚠️ " + ex.Message); }   // the products still come every few hours
+        }
+        public static async Task DropSaved(Creds k) { await DropHooks(k.StoreId, k, await Hooks(k.StoreId, k)); }
+        // null = it's ours, else what was wrong
+        public static string HookBad(SqlConnection c, StoreInfo s, string auth, string sign)
+        {
             string key; using (var cmd = Db.Cmd(c, "SELECT HookKey FROM dbo.ZidLinks WHERE StoreId=@s", "@s", s.Id)) key = cmd.ExecuteScalar() as string;
-            return !string.IsNullOrEmpty(key) && Same(auth.Substring(6).Trim(), Convert.ToBase64String(Encoding.UTF8.GetBytes("sellybot:" + key)));
+            if (string.IsNullOrEmpty(key)) return "no key";
+            if (Same(sign ?? "", HookSign(key))) return null;
+            if (string.IsNullOrEmpty(auth)) return "no password";
+            return Same(Regex.Replace(auth, "^Basic ", "", RegexOptions.IgnoreCase).Trim(), Convert.ToBase64String(Encoding.UTF8.GetBytes("sellybot:" + key))) ? null : "wrong password";
         }
 
         public static async Task Disconnect(int storeId)
         {
-            try { await DropHooks(storeId); } catch (Exception ex) { if (!(ex is ZidException)) Log.Error(ex); }
+            try { var k = Load(storeId); if (k != null) await DropSaved(k); } catch (Exception ex) { if (!(ex is ZidException)) Log.Error(ex); }
             using (var c = Db.Open())
             {
                 using (var cmd = Db.Cmd(c, @"DELETE FROM dbo.ZidLinks WHERE StoreId=@s; DELETE FROM dbo.KnowledgeItems WHERE StoreId=@s AND SourceType=@t;
@@ -470,13 +492,15 @@ namespace RiwaqChat
                 await SyncNow(storeId, ct);
             });
         }
-        public static async Task SyncNow(int storeId, CancellationToken ct)
+        // hooks = look at our webhooks now too (else every few hours)
+        public static async Task SyncNow(int storeId, CancellationToken ct, bool hooks = false)
         {
             if (!Running.TryAdd(storeId, true)) return;
             try
             {
                 StoreInfo s; using (var c = Db.Open()) s = Db.StoreById(c, storeId);
                 if (!Connected(s)) return;
+                await CheckHooks(storeId, hooks);
                 Sync r;
                 try { r = await Fetch(s, ct); }
                 catch (ZidException ex) { using (var c = Db.Open()) SetStatus(c, storeId, true, "⚠️ " + (ex.Gone ? "" : "آخر تحديث تلقائي فشل: ") + ex.Message); return; }
@@ -531,9 +555,18 @@ namespace RiwaqChat
         }
         public static async Task<List<OrderTracking.Found>> OrdersByPhone(StoreInfo s, string phone)
         {
-            string d = Regex.Replace(phone ?? "", @"\D", ""), tail = d.Length > 9 ? d.Substring(d.Length - 9) : d;
-            var r = await Call(s.Id, HttpMethod.Get, "/managers/store/orders?page=1&per_page=20&payload_type=simple&search_term=" + Uri.EscapeDataString(tail));
-            return Arr(r, "orders").Where(o => His(o, d)).Take(5).Select(o => new OrderTracking.Found { Sys = Src, No = "#" + Str(o, "id"), Status = StatusText(o), At = When(o) }).ToList();
+            string d = Regex.Replace(phone ?? "", @"\D", "").TrimStart('0');
+            // Zid finds an order by the whole number with its country (966500000005), never by a part of it: 05… and 5… = Saudi, 01… and 1… = Egyptian
+            var terms = new List<string> { d.Length == 9 && d[0] == '5' ? "966" + d : d.Length == 10 && d[0] == '1' ? "20" + d : d }; if (terms[0] != d) terms.Add(d);
+            var list = new List<JsonElement>();
+            foreach (var t in terms)
+            {
+                list = Arr(await Call(s.Id, HttpMethod.Get, "/managers/store/orders?page=1&per_page=20&payload_type=simple&search_term=" + Uri.EscapeDataString(t)), "orders").Where(o => His(o, d)).ToList();
+                if (list.Count > 0) break;
+            }
+            // another country's number typed without its code: the last 100 orders
+            if (list.Count == 0) list = Arr(await Call(s.Id, HttpMethod.Get, "/managers/store/orders?page=1&per_page=100&payload_type=simple"), "orders").Where(o => His(o, d)).ToList();
+            return list.Take(5).Select(o => new OrderTracking.Found { Sys = Src, No = "#" + Str(o, "id"), Status = StatusText(o), At = When(o) }).ToList();
         }
         static DateTime? When(JsonElement o)
         {
@@ -692,7 +725,7 @@ namespace RiwaqChat
                 if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }
                 if (!Zid.Connected(s)) { Web.Error(res, 400, "not_linked"); return; }
                 if (!Web.Allow("zid-act:" + s.Id, 20, TimeSpan.FromHours(1))) { Web.Error(res, 429, "too_many"); return; }
-                if (a == "sync") await Zid.SyncNow(s.Id, CancellationToken.None);
+                if (a == "sync") await Zid.SyncNow(s.Id, CancellationToken.None, true);
                 else if (a == "unlink") await Zid.Disconnect(s.Id);
                 else { Web.Error(res, 400, "bad_request"); return; }
                 using (var c = Db.Open()) Web.Json(res, 200, Zid.Describe(Db.StoreById(c, s.Id)));
@@ -715,8 +748,11 @@ namespace RiwaqChat
                 using (var c = Db.Open())
                 {
                     var s = Web.SlugRx.IsMatch(slug) ? Db.StoreBySlug(c, slug) : null;
-                    if (!Zid.HookOk(c, s, req.Headers["Authorization"])) { res.StatusCode = 401; res.SuppressFormsAuthenticationRedirect = true; return; }
+                    if (!Zid.Connected(s)) { res.StatusCode = 401; return; }
                     if (!Web.Allow("zid-hook:" + s.Id, 900, TimeSpan.FromHours(1))) { res.StatusCode = 429; return; }
+                    string bad = Zid.HookBad(c, s, req.Headers["Authorization"], req.QueryString["k"]), ev = Regex.Replace(req.Headers["Webhook-Event"] ?? "", @"[^\w.]", "");
+                    Zid.NoteHooks(s.Id, false, (ev.Length > 60 ? ev.Substring(0, 60) : ev) + (bad == null ? " ok" : " refused: " + bad));
+                    if (bad != null) { res.StatusCode = 401; return; }
                     Zid.QueueResync(s.Id, 30);   // the body isn't used: what changed is read from Zid itself
                     res.StatusCode = 200;
                 }
