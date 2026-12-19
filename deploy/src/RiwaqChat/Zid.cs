@@ -582,20 +582,7 @@ namespace RiwaqChat
         internal static string E(string s) { return LinkPage.E(s); }
 
         // the admin picks a store by its name or number: Sellybot's own stores, the sample ones and the closed ones aren't offered
-        internal static void Pick(HttpResponse res, SqlConnection c, string find)
-        {
-            find = (find ?? "").Trim(); var sb = new StringBuilder("<p>اكتب اسم المتجر على Sellybot اللي هتربطه بزد، واختاره من النتايج.</p><form method=\"get\"><label for=\"f\">اسم المتجر أو رقمه</label><input id=\"f\" name=\"store\" required maxlength=\"60\" autocomplete=\"off\" value=\"").Append(E(find)).Append("\"><button>دوّر</button></form>");
-            if (find.Length > 0)
-            {
-                int n = 0;
-                using (var cmd = Db.Cmd(c, "SELECT TOP 8 Id, Name FROM dbo.Stores WHERE IsAdmin=0 AND Status='active' AND Slug<>@bot AND (Name LIKE @q OR Slug LIKE @q) ORDER BY Id DESC",
-                    "@bot", SiteBot.Slug, "@q", "%" + Regex.Replace(Cut(find, 60), @"([\[%_])", "[$1]") + "%"))
-                using (var r = cmd.ExecuteReader())
-                    while (r.Read()) sb.Append(n++ == 0 ? "<ul class=\"pick\">" : "").Append("<li><a href=\"?store=").Append((int)r[0]).Append("\"><b>").Append(E((string)r[1])).Append("</b><small>#").Append((int)r[0]).Append("</small></a></li>");
-                sb.Append(n > 0 ? "</ul>" : "<p id=\"m\">مفيش متجر بالاسم ده. جرّب جزء من الاسم.</p>");
-            }
-            Page(res, 200, LinkPage.Ask, "اختار المتجر", sb.ToString());
-        }
+        internal static void Pick(HttpResponse res, SqlConnection c, string find) { LinkPage.Pick(res, c, find, "zid"); }
     }
 
     // api/zid-install.ashx — where a link starts (the app's Redirection URL in Zid, or the admin's own ?store=<number>)

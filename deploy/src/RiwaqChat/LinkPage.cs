@@ -2,6 +2,9 @@
 // «لحظة…» step of Facebook's. Sellybot's logo next to the platform's, a sign of what happened, a title, a line or two, then the buttons.
 // LinkPage.Write(res, status, "zid", LinkPage.Lock, "سجّل دخولك الأول", "<p>…</p>" + LinkPage.Button("…", "…"))
 // The html is the caller's: anything that isn't ours goes through LinkPage.E first. Colours follow the dashboard's light / dark choice.
+using System.Data.SqlClient;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Web;
 
 namespace RiwaqChat
@@ -37,6 +40,22 @@ namespace RiwaqChat
                 + "<script>try{if(localStorage.getItem('sb-theme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script><style>" + Css + "</style></head><body><main>"
                 + "<div class=\"pair\"><span class=\"tile\"><img src=\"../sellybot-icon.svg\" alt=\"Sellybot\" width=\"58\" height=\"58\"></span><span class=\"dots\" aria-hidden=\"true\"></span>" + Mark(platform) + "</div>"
                 + "<h1>" + Icon(tone) + "<span>" + E(title) + "</span></h1>" + html + "</main></body></html>");
+        }
+
+        // the admin picks a store by its name or number: Sellybot's own stores and the closed ones aren't offered
+        public static void Pick(HttpResponse res, SqlConnection c, string find, string platform)
+        {
+            find = (find ?? "").Trim(); var sb = new StringBuilder("<p>اكتب اسم المتجر على Sellybot اللي هتربطه بـ " + E(Name(platform)) + "، واختاره من النتايج.</p><form method=\"get\"><label for=\"f\">اسم المتجر أو رقمه</label><input id=\"f\" name=\"store\" required maxlength=\"60\" autocomplete=\"off\" value=\"").Append(E(find)).Append("\"><button>دوّر</button></form>");
+            if (find.Length > 0)
+            {
+                int n = 0;
+                using (var cmd = Db.Cmd(c, "SELECT TOP 8 Id, Name FROM dbo.Stores WHERE IsAdmin=0 AND Status='active' AND Slug<>@bot AND (Name LIKE @q OR Slug LIKE @q) ORDER BY Id DESC",
+                    "@bot", SiteBot.Slug, "@q", "%" + Regex.Replace(find.Length > 60 ? find.Substring(0, 60) : find, @"([\[%_])", "[$1]") + "%"))
+                using (var r = cmd.ExecuteReader())
+                    while (r.Read()) sb.Append(n++ == 0 ? "<ul class=\"pick\">" : "").Append("<li><a href=\"?store=").Append((int)r[0]).Append("\"><b>").Append(E((string)r[1])).Append("</b><small>#").Append((int)r[0]).Append("</small></a></li>");
+                sb.Append(n > 0 ? "</ul>" : "<p id=\"m\">مفيش متجر بالاسم ده. جرّب جزء من الاسم.</p>");
+            }
+            Write(res, 200, platform, Ask, "اختار المتجر", sb.ToString());
         }
 
         const string Css =

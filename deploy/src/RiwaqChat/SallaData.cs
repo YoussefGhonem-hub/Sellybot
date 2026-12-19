@@ -252,14 +252,8 @@ namespace RiwaqChat
             switch (m) { case null: case "": return null; case "cod": return "الدفع عند الاستلام"; case "bank": return "تحويل بنكي"; case "credit_card": case "mada": return "كارت"; default: return m.Replace('_', ' '); }
         }
 
-        // ---------- the plain page the admin sees while this is being tried ----------
-        internal static void Page(HttpResponse res, int status, string html)
-        {
-            res.StatusCode = status; res.TrySkipIisCustomErrors = true; res.ContentType = "text/html"; res.Charset = "utf-8";
-            res.AddHeader("Referrer-Policy", "no-referrer");
-            res.Write("<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>ربط سلة</title>"
-                + "<style>body{font:16px/1.8 system-ui,sans-serif;max-width:460px;margin:3em auto;padding:0 16px;color:#1f2937;background:#fff}input,button{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:inherit;max-width:100%}button{cursor:pointer;margin:4px 0}button.p{background:#5b21b6;color:#fff;border-color:#5b21b6}code{display:block;direction:ltr;text-align:center;font-size:24px;letter-spacing:2px;padding:14px;border:1px dashed #94a3b8;border-radius:12px;user-select:all}</style></head><body><h2>ربط سلة</h2>" + html + "</body></html>");
-        }
+        // ---------- the pages the link goes through (LinkPage.cs) ----------
+        internal static void Page(HttpResponse res, int status, string tone, string title, string html) { LinkPage.Write(res, status, "salla", tone, title, html); }
         internal static string E(string s) { return HttpUtility.HtmlEncode(s ?? ""); }
     }
 
@@ -274,46 +268,52 @@ namespace RiwaqChat
             {
                 using (var c = Db.Open())
                 {
-                    if (!Salla.Ready) { Salla.Page(res, 404, "<p>الصفحة دي مش متاحة دلوقتي.</p>"); return; }
+                    if (!Salla.Ready) { Salla.Page(res, 404, LinkPage.Soon, "الصفحة دي مش متاحة دلوقتي", ""); return; }
                     // the super admin has a sign-in of their own (AdminAuth, SameSite=Strict: it stays behind when a link on another site opens this page, so go once more from here)
                     bool admin = AdminAuth.Valid(ctx, c) != null;
                     if (!admin && req.QueryString["b"] != "1")
                     {
                         int n; string to = "?b=1" + (int.TryParse(req.QueryString["store"], out n) ? "&store=" + n : "");
-                        Salla.Page(res, 200, "<p>لحظة…</p><p><a href=\"" + Salla.E(to) + "\">كمّل</a></p><script>location.replace('" + to + "')</script>"); return;
+                        Salla.Page(res, 200, LinkPage.Wait, "لحظة…", LinkPage.Button("كمّل", to, true) + "<script>location.replace('" + to + "')</script>"); return;
                     }
                     var me = admin ? null : Me.Require(ctx, c);
-                    if (!admin && me == null) { Salla.Page(res, 401, "<p>سجّل دخولك في Sellybot الأول، وبعدها ارجع افتح الصفحة دي تاني.</p><p><a href=\"../dashboard.html\" target=\"_blank\" rel=\"noopener\">سجّل دخولك</a></p>"); return; }
-                    if (!admin && !Salla.Open(c)) { Salla.Page(res, 403, "<p>الربط مع سلة لسه بيتجرّب، وهيتفتح قريب.</p>"); return; }
+                    if (!admin && me == null) { Salla.Page(res, 401, LinkPage.Lock, "سجّل دخولك الأول", "<p>ادخل بحسابك على Sellybot، وهنرجّعك هنا لوحدنا تكمّل الربط.</p>" + LinkPage.Button("سجّل دخولك", "../dashboard.html?back=api/salla-link.ashx")); return; }
+                    if (!admin && !Salla.Open(c)) { Salla.Page(res, 403, LinkPage.Soon, "قريب", "<p>الربط مع سلة لسه بيتجرّب، وهيتفتح قريب.</p>" + LinkPage.Button("ارجع للوحة التحكم", "../dashboard.html")); return; }
                     var s = me;
                     if (admin)
                     {
                         int id;
                         if (!int.TryParse(req.QueryString["store"] ?? "", out id))
-                        { Salla.Page(res, 200, "<p>اكتب رقم المتجر على Sellybot اللي هتجرّب عليه:</p><form method=\"get\"><input name=\"store\" inputmode=\"numeric\" aria-label=\"رقم المتجر\" required> <button class=\"p\">كمّل</button></form>"); return; }
+                        { LinkPage.Pick(res, c, req.QueryString["store"], "salla"); return; }
                         s = Db.StoreById(c, id);
                         // Sellybot's own assistant must never learn a merchant's products
-                        if (s == null || s.IsAdmin || s.Slug == SiteBot.Slug) { Salla.Page(res, 404, "<p>مفيش متجر تاجر بالرقم ده.</p>"); return; }
+                        if (s == null || s.IsAdmin || s.Slug == SiteBot.Slug) { Salla.Page(res, 404, LinkPage.Bad, "مفيش متجر بالرقم ده", LinkPage.Button("دوّر بالاسم", "?b=1")); return; }
                     }
                     string q = admin ? "store=" + s.Id : "";
                     if (Salla.Connected(s))
                     {
-                        Salla.Page(res, 200, "<p><b>" + Salla.E(s.Name) + "</b> مربوط بـ " + Salla.E(s.SallaUrl ?? ("متجر " + s.SallaShop)) + "</p><p>" + Salla.E(s.SallaStatus) + "</p>"
-                            + "<p><button class=\"p\" data-a=\"sync\">اسحب المنتجات دلوقتي</button> <button data-a=\"unlink\">افصل</button></p><p id=\"m\" role=\"status\"></p>"
+                        string st = s.SallaStatus ?? ""; bool pulling = st.StartsWith("⏳", StringComparison.Ordinal), warn = st.StartsWith("⚠", StringComparison.Ordinal);
+                        Salla.Page(res, 200, pulling ? LinkPage.Wait : warn ? LinkPage.Bad : LinkPage.Ok, pulling ? "بنسحب المنتجات" : warn ? "مربوط، بس فيه مشكلة" : "المتجر مربوط",
+                            "<p><b>" + Salla.E(s.Name) + "</b> مربوط بـ " + Salla.E(s.SallaUrl == null ? "متجر " + s.SallaShop : Regex.Replace(s.SallaUrl, "^https?://", "")) + "</p><div class=\"state\">" + Salla.E(st.TrimStart('⏳', '⚠', '\uFE0F', ' ')) + "</div>" + (pulling ? "<script>setTimeout(function(){location.reload()},6000)</script>" : "")
+                            + "<button data-a=\"sync\">اسحب المنتجات دلوقتي</button><button class=\"ghost\" data-a=\"unlink\">افصل</button><p id=\"m\" role=\"status\"></p>"
                             + "<script>document.querySelectorAll('button').forEach(function(b){b.onclick=function(){"
                             + "if(b.dataset.a==='unlink'&&!b.dataset.s){b.dataset.s=1;b.textContent='متأكد؟ دوس تاني عشان تفصل';return}"
-                            + "var m=document.getElementById('m');b.disabled=true;m.textContent='⏳';"
+                            + "var m=document.getElementById('m');b.disabled=true;m.textContent=b.dataset.a==='sync'?'بنسحب المنتجات…':'بنفصل…';"
                             + "fetch('salla.ashx?action='+b.dataset.a+'&" + q + "',{method:'POST',headers:{'X-Requested-With':'fetch'}}).then(function(r){if(!r.ok)throw 0;location.reload()}).catch(function(){b.disabled=false;m.textContent='ماتمّش، جرّب تاني.'})}})</script>");
                         return;
                     }
                     var no = Salla.Blocked(c, s);
-                    if (no != null) { Salla.Page(res, 403, "<p>" + Salla.E(no) + "</p>"); return; }
-                    Salla.Page(res, 200, "<p>كود ربط <b>" + Salla.E(s.Name) + "</b>:</p><code>" + Salla.E(Salla.Code(c, s.Id)) + "</code>"
-                        + (string.IsNullOrEmpty(s.SallaStatus) ? "" : "<p>" + Salla.E(s.SallaStatus) + "</p>")
-                        + "<ol><li>ركّب تطبيق Sellybot على متجرك في سلة.</li><li>افتح إعدادات التطبيق هناك، والصق الكود في خانة «كود الربط»، واحفظ.</li><li>ارجع هنا وحدّث الصفحة.</li></ol><p>الكود بيشتغل مرة واحدة ولمدة يومين. ماتدّيهوش لحد.</p>");
+                    if (no != null) { Salla.Page(res, 403, LinkPage.Bad, "مش هينفع نربط دلوقتي", "<p>" + Salla.E(no) + "</p>"); return; }
+                    // the page moves on by itself once the code is saved in Salla
+                    Salla.Page(res, 200, LinkPage.Ask, "كود الربط", "<p>الكود ده بتاع <b>" + Salla.E(s.Name) + "</b></p>" + (string.IsNullOrEmpty(s.SallaStatus) ? "" : "<div class=\"state\">" + Salla.E(s.SallaStatus.TrimStart('⚠', '\uFE0F', ' ')) + "</div>")
+                        + "<code id=\"c\">" + Salla.E(Salla.Code(c, s.Id)) + "</code><button id=\"k\">انسخ الكود</button>"
+                        + "<ol><li>ركّب تطبيق Sellybot على متجرك في سلة.</li><li>افتح إعدادات التطبيق هناك، والصق الكود في خانة «كود الربط»، واحفظ.</li><li>سيب الصفحة دي مفتوحة، وهتتحدث لوحدها لما الربط يتم.</li></ol>"
+                        + "<p id=\"m\" role=\"status\">الكود بيشتغل مرة واحدة ولمدة يومين. ماتدّيهوش لحد.</p>"
+                        + "<script>var k=document.getElementById('k'),c=document.getElementById('c');k.onclick=function(){navigator.clipboard.writeText(c.textContent).then(function(){k.textContent='اتنسخ'},function(){getSelection().selectAllChildren(c)})};"
+                        + "setInterval(function(){if(document.hidden)return;fetch('salla.ashx?action=status&" + q + "').then(function(r){return r.ok?r.json():{}}).then(function(j){if(j.connected)location.reload()}).catch(function(){})},5000)</script>");
                 }
             }
-            catch (Exception ex) { Log.Error(ex); Salla.Page(res, 500, "<p>حصلت مشكلة. جرّب تاني بعد شوية.</p>"); }
+            catch (Exception ex) { Log.Error(ex); Salla.Page(res, 500, LinkPage.Bad, "حصلت مشكلة", "<p>جرّب تاني بعد شوية.</p>"); }
         }
     }
 
