@@ -374,6 +374,35 @@ namespace RiwaqChat
             return true;
         }
 
+        // the store's own number is the customer (the owner trying it): the answer comes from the phone's own chat, and goes back to it
+        public static bool Self(SqlConnection c, StoreInfo s, string phone, string text)
+        {
+            bool? yes = OrderConfirm.Decide((text ?? "").Trim());
+            var act = yes == null ? null : Take(c, s.Id, phone, yes.Value, Shops.Ready);
+            if (act == null) return false;
+            HostingEnvironment.QueueBackgroundWorkItem(ct => act(phone + "@c.us", phone));
+            return true;
+        }
+
+        // the same from a hidden id: only when WhatsApp says the number behind it is the store's own (else it's the owner writing to a customer)
+        public static void SelfHidden(StoreInfo s, string chat, string text)
+        {
+            if (OrderConfirm.Decide((text ?? "").Trim()) == null || string.IsNullOrEmpty(s.WaInstance) || string.IsNullOrEmpty(s.WaNumber)) return;
+            int sid = s.Id;
+            HostingEnvironment.QueueBackgroundWorkItem(async ct =>
+            {
+                try
+                {
+                    using (var c = Db.Open())
+                    {
+                        var s2 = Db.StoreById(c, sid); var token = s2 == null ? null : WaAccount.Token(c, s2);
+                        if (token != null && await Wapilot.LidPhone(token, s2.WaInstance, chat) == s2.WaNumber) Self(c, s2, s2.WaNumber, text);
+                    }
+                }
+                catch (Exception ex) { Log.Error(ex); }
+            });
+        }
+
         // the newest confirmation waiting for this number, claimed for this answer: what then answers it (null = none waiting)
         static Func<string, string, Task> Take(SqlConnection c, int storeId, string phone, bool yes, bool shop)
         {

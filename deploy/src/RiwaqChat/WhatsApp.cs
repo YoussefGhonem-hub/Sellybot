@@ -799,7 +799,14 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
             if (line == 0 && !string.IsNullOrEmpty(m.Instance) && !string.Equals(m.Instance, s.WaInstance, StringComparison.OrdinalIgnoreCase))
             { if (!m.FromMe) WaTrace.Add(c, s.Id, line, m.Chat, m.Type, m.Text, "other_number", "وصلت على رقم مش مربوط بالمتجر ده دلوقتي: " + m.Instance); return true; }
             string key = WaChat.Key(m.Chat);
-            if (WaLines.IsOwn(c, s, key)) return true;     // our own numbers: a team alert from one of them to another, never a customer
+            if (WaLines.IsOwn(c, s, key))     // our own numbers: a team alert from one of them to another, never a customer
+            {
+                // …except «1» / «2» on an order made with one of them (the owner trying it): from the phone's own chat, or from the other number
+                if (line == 0 && (m.FromMe ? key == s.WaNumber : key != s.WaNumber) && s.Status == "active" && ConfirmAnswers.Self(c, s, key, m.Text))
+                    WaTrace.Add(c, s.Id, line, key, m.Type, m.Text, "confirm", "رد على رسالة تأكيد أوردر من رقم المتجر نفسه");
+                return true;
+            }
+            if (m.FromMe && line == 0 && s.Status == "active" && WaChat.Digits(key) == null) ConfirmAnswers.SelfHidden(s, m.Chat, m.Text);   // the own chat may come as "…@lid"
             if (s.Slug != SiteBot.Slug && SiteBot.IsOurs(c, key))     // Sellybot itself writing to the store (plan, alerts): never a customer
             { if (!m.FromMe) WaTrace.Add(c, s.Id, line, key, m.Type, m.Text, "sellybot", "رسالة من رقم Sellybot نفسه: المساعد مابيردش عليها"); return true; }
             string text = (m.Text ?? "").Trim();

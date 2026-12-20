@@ -30,8 +30,10 @@ namespace RiwaqChat
             var why = CantSend(c, s);
             if (why != null) return why;
             if (string.IsNullOrEmpty(phone)) return "مفيش رقم موبايل";
-            if (phone == s.WaNumber) return "ده رقم المتجر نفسه";
             bool ours = s.Slug == SiteBot.Slug;
+            // the owner trying an order with the store's own number (the user, 2026-12-20: «ماتوقفهاش»): it goes to the phone's own chat,
+            // and the 1 / 2 written there is read (ConfirmAnswers.Self). Only Sellybot's number never writes to itself.
+            if (ours && phone == s.WaNumber) return "ده رقم المتجر نفسه";
             // Sellybot's own number: an automatic message that can wait goes into its line (SellyPace.cs); now = the line itself sending it
             if (ours && !now && SellyPace.Slow(idem)) { SellyPace.Queue(c, phone, text, idem); return null; }
             if (ours) text = AppPromo.Add(c, AppPromo.OwnerOf(c, s, phone), text, true);   // to a merchant: the app's links (AppPromo.cs)
