@@ -1424,6 +1424,12 @@ IF OBJECT_ID('dbo.SallaLinks') IS NULL CREATE TABLE dbo.SallaLinks(
 IF COL_LENGTH('dbo.SallaLinks', 'HeardAt') IS NULL ALTER TABLE dbo.SallaLinks ADD HeardAt DATETIME2 NULL, OrderAt DATETIME2 NULL, OrderNote NVARCHAR(300) NULL;
 -- when Salla's orders last came into «زبايني» (Salla.PullOrders); NULL = not yet
 IF COL_LENGTH('dbo.SallaLinks', 'CrmAt') IS NULL ALTER TABLE dbo.SallaLinks ADD CrmAt DATETIME2 NULL;
+-- the plan (or the trial) a shop pays for in Salla (SallaPlan.cs, 2026-12-20). SetEnd = the plan's end we wrote; PaidTo / PaidPlan = the last period given; Bonus = days he had from elsewhere
+IF OBJECT_ID('dbo.SallaSubs') IS NULL CREATE TABLE dbo.SallaSubs(
+  Shop BIGINT NOT NULL CONSTRAINT PK_SallaSubs PRIMARY KEY, SubId BIGINT NOT NULL, StoreId INT NULL CONSTRAINT FK_SallaSubs_Stores REFERENCES dbo.Stores(Id) ON DELETE SET NULL,
+  PlanId INT NOT NULL, Price DECIMAL(10,2) NOT NULL, State NVARCHAR(12) NOT NULL, Live BIT NOT NULL, StartsAt DATETIME2 NOT NULL, EndsAt DATETIME2 NOT NULL,
+  Bonus FLOAT NOT NULL, SetEnd DATETIME2 NULL, PaidTo DATETIME2 NULL, PaidPlan INT NOT NULL, At DATETIME2 NOT NULL CONSTRAINT DF_SallaSubs_At DEFAULT SYSUTCDATETIME(),
+  INDEX IX_SallaSubs_Store (StoreId));
 IF OBJECT_ID('dbo.SallaCodes') IS NULL CREATE TABLE dbo.SallaCodes(
   StoreId INT NOT NULL CONSTRAINT PK_SallaCodes PRIMARY KEY CONSTRAINT FK_SallaCodes_Stores REFERENCES dbo.Stores(Id) ON DELETE CASCADE,
   Code NVARCHAR(20) NOT NULL CONSTRAINT UQ_SallaCodes_Code UNIQUE, Until DATETIME2 NOT NULL);

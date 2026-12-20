@@ -528,7 +528,7 @@ IF OBJECT_ID('dbo.StockMarks') IS NULL
             int freeDays = Billing.FreeDays(c);
             using (var cmd = Db.Cmd(c, @"
 SELECT Id, 'plan' AS W, PlanEndsAt AS E, PlanName FROM dbo.Stores s WHERE Status='active' AND IsAdmin=0 AND PlanId IS NOT NULL AND NextPlanId IS NULL
-  AND PlanEndsAt > @now AND PlanEndsAt <= DATEADD(DAY, 3, @now)
+  AND PlanEndsAt > @now AND PlanEndsAt <= DATEADD(DAY, 3, @now) AND NOT " + Salla.RenewsSql + @"
   AND NOT EXISTS (SELECT 1 FROM dbo.PlanRequests r WHERE r.StoreId=s.Id AND r.Status='pending' AND ISNULL(r.Kind,'plan') NOT IN ('wa','shop','topup'))
 UNION ALL
 SELECT Id, 'trial', " + Billing.TrialEndsSql(c, "") + @", NULL FROM dbo.Stores s WHERE Status='active' AND IsAdmin=0 AND PlanId IS NULL AND ParentId IS NULL AND @fd > 0 AND TrialAt IS NOT NULL

@@ -640,6 +640,27 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
             return end;
         }
 
+        // A period paid for outside Sellybot (Salla's app store, SallaPlan.cs): the plan runs from now to keep, whatever was running or waiting
+        // (what that was worth is already in keep). end: the period's own end, for the history. Returns the history row.
+        internal static int PaidElsewhere(SqlConnection c, StoreInfo s, PlanInfo p, DateTime start, DateTime end, DateTime keep, decimal paid, string method, string notes)
+        {
+            int id; bool fresh = !Running(s) || s.PoolFrom.HasValue;
+            using (var tx = c.BeginTransaction())
+            {
+                using (var cmd = Db.Cmd(c, @"INSERT INTO dbo.Subscriptions(StoreId, PlanId, PlanName, Months, PriceEgp, DiscountEgp, PaidEgp, PaymentMethod, Notes, StartsAt, EndsAt, Kind)
+                                             OUTPUT INSERTED.Id VALUES (@s, @p, @n, @m, @paid, 0, @paid, @method, @notes, @start, @end, 'plan')",
+                    "@s", s.Id, "@p", p.Id, "@n", p.Name, "@m", Math.Max(1, (int)Math.Round((end - start).TotalDays / 30.4)), "@paid", paid, "@method", method, "@notes", notes, "@start", start, "@end", end))
+                { cmd.Transaction = tx; id = (int)cmd.ExecuteScalar(); }
+                using (var cmd = Db.Cmd(c, @"UPDATE dbo.Stores SET PlanId=@p, PlanName=@n, PlanEndsAt=@end, MonthlyTokenLimit=@l, PoolFrom=NULL, Status='active', NextPlanId=NULL, NextPlanName=NULL, NextDays=NULL,
+                                               WaStatus=CASE WHEN WaStatus LIKE @planEnded OR (@iw=1 AND WaStatus LIKE @waEnded) THEN NULL ELSE WaStatus END WHERE Id=@s",
+                    "@p", p.Id, "@n", p.Name, "@end", keep, "@l", p.TokenLimit, "@planEnded", "%الباقة خلصت%", "@iw", p.IncludesWa, "@waEnded", "%" + WaAccount.ServiceName + " خلصت%", "@s", s.Id))
+                { cmd.Transaction = tx; cmd.ExecuteNonQuery(); }
+                if (fresh) CountFromNow(c, tx, s.Id);
+                tx.Commit();
+            }
+            return id;
+        }
+
         // A pricier plan right away: same end date, the store pays the price difference for the days left (ChangeFor). Returns the end date.
         public static DateTime Upgrade(SqlConnection c, StoreInfo s, PlanInfo p, decimal amount, decimal paid, string method, string notes, out int subscriptionId)
         {
@@ -2602,6 +2623,7 @@ FROM dbo.UsageMonthly u LEFT JOIN dbo.PlanUsageBase b ON b.StoreId = u.StoreId A
                 var planId = Web.Int(b, "planId"); months = Web.Int(b, "months") ?? 1;
                 p = planId.HasValue ? Billing.Plan(c, planId.Value) : null;
                 if (p == null || !p.IsActive) { Web.Error(res, 404, "no_plan", "الباقة دي مش متاحة دلوقتي."); return; }
+                if (Salla.RenewsIt(c, s)) { Web.Error(res, 409, "pays_in_salla", Salla.RenewThere); return; }   // he'd pay twice
                 var ch = Billing.ChangeFor(c, s, p);
                 if (ch.Blocked != null) { Web.Error(res, 409, "next_waiting", ch.Blocked); return; }
                 // «عرض الشهرين»: once per merchant (any of their stores, sent or approved), one period, never renewed

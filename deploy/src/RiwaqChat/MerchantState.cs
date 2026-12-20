@@ -132,7 +132,8 @@ namespace RiwaqChat
             }
             else if (s.PlanEndsAt.HasValue)
             {
-                bool soon = s.PlanEndsAt.Value <= now.AddDays(PlanWarnDays) && !s.NextPlanId.HasValue;
+                bool there = Salla.RenewsIt(c, s), soon = s.PlanEndsAt.Value <= now.AddDays(PlanWarnDays) && !s.NextPlanId.HasValue && !there;
+                if (there) sb.Append("  - اشتراك الباقة بيتدفع وبيتجدد من سلة: أي تجديد أو تغيير أو إلغاء من صفحة تطبيق Sellybot في لوحة متجره على سلة، مش من «باقتي».\n");
                 sb.Append("  - ").Append(soon ? "⏳ " : "").Append("باقة «").Append(s.PlanName ?? "").Append("» ").Append(soon ? "هتخلص" : "شغالة لحد").Append(soon ? " يوم " : " ")
                   .Append(ShopRent.When(s.PlanEndsAt.Value)).Append(soon ? ": بلّغه يجددها من «💎 باقتي» قبلها عشان المساعد مايقفش: " + PlanLink : "").Append(".\n");
             }

@@ -4212,6 +4212,7 @@
         </div>
         <div id="saOff">
           <div class="oc-warn" id="saNo" hidden></div>
+          <p class="hint" id="saPay" hidden>الاشتراك في الباقة بيتم من سلة وانت بتركّب التطبيق. بعد ما تربط بالكود، باقتك بتتفعّل هنا لوحدها.</p>
           <ol class="steps" id="saSteps">
             <li><b>ركّب تطبيق Sellybot على متجرك</b><span>من لوحة تحكم سلة، افتح متجر التطبيقات ودوّر على Sellybot وركّبه.</span></li>
             <li><b>انسخ كود الربط</b><span>الكود بتاع متجرك إنت، بيشتغل مرة واحدة ولمدة يومين. ماتدّيهوش لحد.</span></li>
@@ -6729,7 +6730,9 @@
   // «محدش يستخدم أي ميزة من غير اشتراك» (me.lock, PlanLock.cs): the trial or the plan ended. Open: «باقتي», support, the calculator,
   // the admin's tab, and «متجري» while its own rent runs; any other page shows the lock card (lockDraw)
   var LOCK_OPEN = { plan: 1, support: 1, calc: 1, admin: 1 };
-  function lockedTab(tab) { return !!(me && me.lock) && !LOCK_OPEN[tab] && !((tab === "shop" || tab === "ads") && me.lock.shop); }
+  // a plan bought in Salla starts with the link code, so that page opens on a closed account too (SallaPlan.cs)
+  function sallaSells() { return !!(me && me.salla && me.salla.pay); }
+  function lockedTab(tab) { return !!(me && me.lock) && !LOCK_OPEN[tab] && !(tab === "salla" && sallaSells()) && !((tab === "shop" || tab === "ads") && me.lock.shop); }
   function go(tab, o) {
     o = o || {};
     if (tab === "chat-home") tab = chatHome();   // «الشات على موقعك»: the linked store's own page, else «🌐 موقع تاني»
@@ -6849,7 +6852,7 @@
     if (backTo()) { var bk = backTo(); setTimeout(function () { location.replace(bk); }, 300); return; }   // a moment for the sign-up pixel
     // a «متجري» link (#shop/info, the reels' buttons) on a closed account whose «متجري» is still open: render() → applyLock() draws the
     // lock with go(current) first, which rewrites the address, so it's read before (the other closed pages keep going where the lock sends them)
-    var hash0 = location.hash, hashNow = function () { return me && me.lock && me.lock.shop && (hash0 === "#shop" || hash0 === "#ads" || hash0.indexOf("#shop/") === 0) ? hash0 : location.hash; };
+    var hash0 = location.hash, hashNow = function () { return me && me.lock && sallaSells() && hash0 === "#salla" ? hash0 : me && me.lock && me.lock.shop && (hash0 === "#shop" || hash0 === "#ads" || hash0.indexOf("#shop/") === 0) ? hash0 : location.hash; };
     $("authView").hidden = true; $("navPrice").hidden = true; $("appView").hidden = false; $("navLinks").hidden = false; $("menuBtn").hidden = false; $("acct").hidden = false; heroStop();
     $("adminTabBtn").hidden = !me.isAdmin;
     // Messenger + Instagram: hidden until it opens to everyone (MetaApp.Visible), and when the plan has neither (applyPlanView)
@@ -7295,17 +7298,17 @@
     var status = !p.name ? (tu.trialStarted === false ? '<span class="st-pill open">🎁 التجربة المجانية مستنياك</span>' : tu.trialEnded ? '<span class="st-pill" style="background:#fdecea;color:#b23324;border-color:transparent">التجربة خلصت</span>'
                                           : '<span class="st-pill">تجربة مجانية · فاضل ' + daysAr(tu.trialDaysLeft) + '</span>')
       : p.expired ? '<span class="st-pill" style="background:#fdecea;color:#b23324;border-color:transparent">الاشتراك خلص</span>'
-      : '<span class="st-pill answered">شغالة · فاضل ' + daysAr(p.daysLeft) + '</span>';
+      : sallaPays() ? '<span class="st-pill answered">شغالة · بتتجدد من سلة</span>' : '<span class="st-pill answered">شغالة · فاضل ' + daysAr(p.daysLeft) + '</span>';
     $("myPlan").innerHTML = '<div class="mp-in">' +
       '<div class="mp-a"><div class="mp-k">باقتك الحالية</div><div class="mp-name">' + esc(p.name || "التجربة المجانية") + '</div>' + status +
-      '<p class="mp-desc">' + (p.name ? (p.expired ? "خلصت يوم " + dateAr(p.endsAt) + ". المساعد متوقف لحد ما تجدد." : "بتخلص يوم " + dateAr(p.endsAt) + "، وبعدها المساعد بيتوقف لحد ما تجدد.") : tu.trialStarted === false ? "لسه مابدأتش التجربة المجانية. دوس «🎁 ابدأ التجربة المجانية» في كارت «المجانية» تحت: " + daysAr(tu.trialDays || 7) + "، منهم 4 أيام واتساب، ولحد " + fmt(tu.msgLimit) + " رسالة، ببلاش ومرة واحدة. أو اشترك في باقة على طول."
+      '<p class="mp-desc">' + (p.name ? (p.salla && !p.expired ? (p.salla.renews ? "اشتراكك بيتدفع من سلة وبيتجدد لوحده يوم " + dateAr(p.salla.endsAt) + ". تغييره أو إلغاؤه من صفحة تطبيق Sellybot في لوحة متجرك على سلة." : "بتخلص يوم " + dateAr(p.endsAt) + "، ومش هتتجدد لوحدها. اشتراكك من سلة، فجدّده من صفحة تطبيق Sellybot في لوحة متجرك هناك.") : p.expired ? "خلصت يوم " + dateAr(p.endsAt) + ". المساعد متوقف لحد ما تجدد." : "بتخلص يوم " + dateAr(p.endsAt) + "، وبعدها المساعد بيتوقف لحد ما تجدد.") : tu.trialStarted === false ? "لسه مابدأتش التجربة المجانية. دوس «🎁 ابدأ التجربة المجانية» في كارت «المجانية» تحت: " + daysAr(tu.trialDays || 7) + "، منهم 4 أيام واتساب، ولحد " + fmt(tu.msgLimit) + " رسالة، ببلاش ومرة واحدة. أو اشترك في باقة على طول."
         : tu.trialEnded ? "التجربة المجانية خلصت يوم " + dateAr(tu.trialEnds) + "، والمساعد واقف ومش بيرد على زباينك. اختار باقة واشترك ويرجع يشتغل على طول."
         : "تجربة مجانية لمدة " + daysAr(tu.trialDays || 7) + "، مرة واحدة بس: " + fmt(tu.msgLimit) + " رسالة لحد يوم " + dateAr(tu.trialEnds) + " عشان تختبر المساعد على داتا متجرك. بعدها المساعد بيقف لحد ما تشترك في باقة.") + '</p>' +
       (p.name && !p.expired && pct >= 80 ? '<p class="mp-note warn">' + (tu.pool ? (pct >= 100 ? "⛔ رصيد باقتك خلص والمساعد واقف. اشترك في باقة جديدة وبتبدأ فورًا برصيدها كامل، أو زوّد رسايل." : "⚠️ رصيد باقتك قرب يخلص. الرصيد ده للمدة كلها ومابيتجددش أول الشهر.") : "⚠️ رصيد الشهر ده قرب يخلص. زوّد الرصيد عشان المساعد مايقفش قبل آخر الشهر.") + '</p>' : '') +
       // a lower plan waiting for this one to end
       (p.next ? '<p class="mp-note">⬇️ من يوم <b>' + dateAr(p.next.startsAt) + '</b> هتبدأ باقة <b>' + esc(p.next.name) + '</b> لحد يوم ' + dateAr(p.next.endsAt) + '. لحد كده باقتك الحالية شغالة بكل مميزاتها.</p>' : '') +
       // (2026-12-02, the user) the plans aren't under this card any more: this opens them (planShow "all")
-      '<div class="mp-go"><button type="button" class="btn" id="mpAllBtn">' + (p.name ? (p.expired ? "🔁 جدّد أو غيّر باقتك" : "⬆️ رقّي باقتك") : tu.trialEnded ? "💎 اختار باقة واشترك" : "⬆️ رقّي باقتك") + '</button></div>' +
+      (sallaPays() ? "" : '<div class="mp-go"><button type="button" class="btn" id="mpAllBtn">' + (p.name ? (p.expired ? "🔁 جدّد أو غيّر باقتك" : "⬆️ رقّي باقتك") : tu.trialEnded ? "💎 اختار باقة واشترك" : "⬆️ رقّي باقتك") + '</button></div>') +
       '</div>' +   // renew / upgrade / extra messages / WhatsApp: the «عايز تعمل إيه؟» tiles under this card
       // the messages: the ring and its numbers in their own panel
       '<div class="mp-b"><div class="mp-ring" id="mpRing" style="--p:0"><b>' + pct + '%<small>' + (tu.trial ? "من رسايل التجربة" : tu.pool ? "من رصيد الباقة" : "من رصيد الشهر") + '</small></b></div>' +
@@ -7315,7 +7318,7 @@
       (me.usage.extra > 0 ? '<div class="mp-left">➕ فيه رصيد إضافي' + (tu.pool ? "" : " الشهر ده") + '</div>' : '') + '</div></div>' +
       mpDatesHtml() + '</div>';
     requestAnimationFrame(function () { setTimeout(function () { var r = $("mpRing"); if (r) r.style.setProperty("--p", pct); }, 60); });
-    $("mpAllBtn").onclick = function () { doAct("plans"); };
+    if ($("mpAllBtn")) $("mpAllBtn").onclick = function () { doAct("plans"); };
     renderActs();
     renderPerks();
     planShow(planView);
@@ -7379,8 +7382,8 @@
     }
     if (p.name) {
       var pl = plansData && plansData.plans.filter(function (x) { return x.id === p.id; })[0], dur = (pl && pl.durationDays) || 30;
-      out.push(chip("💎", (p.expired ? "باقتك خلصت يوم " : "باقتك بتخلص يوم ") + dateAr(p.endsAt), p.expired ? "المساعد واقف لحد ما تجدّد" : "فاضل " + fmt(p.daysLeft) + " يوم",
-        p.expired ? 0 : p.daysLeft * 100 / dur, p.expired || p.daysLeft <= 5, "#3b82f6"));
+      out.push(chip("💎", sallaPays() ? "باقتك بتتجدد من سلة يوم " + dateAr(p.salla.endsAt) : (p.expired ? "باقتك خلصت يوم " : "باقتك بتخلص يوم ") + dateAr(p.endsAt), p.expired ? "المساعد واقف لحد ما تجدّد" : "فاضل " + fmt(p.daysLeft) + " يوم",
+        p.expired ? 0 : p.daysLeft * 100 / dur, p.expired || (p.daysLeft <= 5 && !sallaPays()), "#3b82f6"));
       // «السعر القديم»: its first months on this plan at the price it paid before the offer ended
       var lk = mine && mine.priceLock;
       if (lk && lk.planId === p.id && lk.left > 0 && new Date(lk.expiresAt) > new Date()) out.push(chip("🔒",
@@ -7423,6 +7426,8 @@
         : p.expired ? "عرض «" + p.name + "» خلص يوم " + dateAr(p.endsAt) + " ومابيتجددش. اختار باقة ويرجع المساعد يشتغل أول ما الإدارة توافق."
         : "عرض «" + p.name + "» بيخلص يوم " + dateAr(p.endsAt) + " ومابيتجددش. بعده اختار الباقة اللي على أدّك، ولو عايز تنقل من دلوقتي بيتخصم اللي فاضلك فيه."), true);
       if (nd && !p.expired) topupAct();
+    } else if (sallaPays()) {
+      if (nd) topupAct();
     } else {
       act("renew", "🔁", p.expired ? "جدّد باقتك" : "جدّد قبل ميعادها",
         p.expired ? "المساعد واقف من يوم " + dateAr(p.endsAt) + ". جدّد ويرجع يشتغل أول ما الإدارة توافق." : "المدة الجديدة بتبدأ بعد يوم " + dateAr(p.endsAt) + "، فمش هتخسر ولا يوم.", p.expired || p.daysLeft <= 5);
@@ -7440,6 +7445,8 @@
     el.querySelectorAll(".pa").forEach(function (b) { b.onclick = function () { doAct(b.dataset.act); }; });
   }
   // the store's plan is a once-only offer («عرض الشهرين», p.once): it's never renewed, the owner picks the next plan
+  // the plan is paid for in Salla and renews there by itself (me.plan.salla): nothing to buy here but extra messages and numbers
+  function sallaPays() { var p = me && me.plan; return !!(p && p.salla && p.salla.renews && !p.expired); }
   function onceNow() { var p = me.plan || {}; return !!(p.id && plansData && plansData.plans.some(function (x) { return x.id === p.id && x.once; })); }
   function doAct(a) {
     // every plan, as its own view (with «→ رجوع لتفاصيل باقتي»); «رقّي» goes there too, where each card shows what it costs now
@@ -7579,9 +7586,10 @@
         '</div>' +
         '<ul class="pl-feats">' + F.map(function (f, j) { return '<li' + (j >= SHOW ? ' class="more"' : '') + '><span class="ck" aria-hidden="true">✓</span><span>' + esc(f) + '</span></li>'; }).join("") + '</ul>' +
         (F.length > SHOW ? '<button type="button" class="pl-all" data-all>+ ' + fmt(F.length - SHOW) + ' مميزات تانية</button>' : '') + (hot ? SBOffer.giftBox(p, bizGift()) : '') +
-        (gone ? '<div class="chg-note">العرض ده بيتاخد مرة واحدة ومابيتجددش</div>'
+        (sallaPays() ? '<div class="chg-note">' + (cur ? "بتتدفع وبتتجدد من سلة" : "غيّر باقتك من صفحة التطبيق على سلة") + '</div>'
+          : gone ? '<div class="chg-note">العرض ده بيتاخد مرة واحدة ومابيتجددش</div>'
           : '<button type="button" class="btn pl-go' + (cur || waiting ? " ghost" : "") + '" data-req="' + p.id + '">' + btn + '</button>') +
-        (note ? '<div class="chg-note">' + note + '</div>' : '') + '</div>';
+        (note && !sallaPays() ? '<div class="chg-note">' + note + '</div>' : '') + '</div>';
     }).join("") : '<div class="card hint">مفيش باقات متاحة دلوقتي. كلّمنا على واتساب.</div>';
     // «المجانية» comes after the offer's card when there is one
     var g0 = $("plGrid").firstElementChild;
@@ -7595,7 +7603,7 @@
   // or they never had one (me.appGiftAsk = what it's worth): signing in once from the phone app makes it. The server sends neither to the phone app.
   function renderPlanGift() {
     var el = $("plGift"), g = me && me.appGift, ask = +(me && me.appGiftAsk) || 0;
-    el.hidden = !g && !(ask > 0); if (el.hidden) return;
+    el.hidden = sallaPays() || (!g && !(ask > 0)); if (el.hidden) return;   // a plan renewed in Salla can't use our code
     var amt = g ? g.amount : ask;
     var p = ((plansData && plansData.plans) || []).map(function (x) { return { n: x.name, v: x.finalPrice != null ? x.finalPrice : x.priceEgp }; })
       .filter(function (x) { return x.v > amt; }).sort(function (a, b) { return a.v - b.v; })[0];
@@ -8420,7 +8428,7 @@
   // «🎁 هدية الأبلكيشن» (me.appGift, AppGift.cs): the bar with the owner's code; the server stops sending it once a request uses it
   function renderGift() {
     var g = me && me.appGift, bar = $("giftBar");
-    bar.hidden = !g; if (!g) return;
+    bar.hidden = !g || sallaPays(); if (bar.hidden) return;
     var pl = me.plan || {}, onPlan = !!(pl.name && pl.endsAt && !pl.expired);   // already on a paid plan: the code is for the new month (AppGift.cs)
     $("giftText").innerHTML = '<span class="gb-long">هدية الأبلكيشن: </span>خصم <b>' + egp(g.amount) + ' ' + CU() + '</b><span class="gb-long">' + (onPlan ? " على الشهر الجديد" : " على باقتك") + '</span>' +
       '<small> · ' + (g.until ? "لحد " + esc(dateAr(g.until)) + " · " : "") + '<a href="#plan" id="giftGo">استخدمه في «باقتي»</a></small>';
@@ -8463,7 +8471,7 @@
     var running = pl.name && !pl.expired, topupAsked = me.pendingRequest === "topup", topupCta = running && !topupAsked;
     if (pl.name && pl.expired) { bn("full", "⛔", "اشتراكك في باقة " + esc(pl.name) + " خلص يوم " + dateAr(pl.endsAt),
       asked ? "طلب التجديد وصلنا وبيتراجع، والمساعد هيرجع يرد أول ما نتأكد من الدفع." : "حسابك مقفول والمساعد واقف ومش بيرد على زباينك، وداتاك محفوظة. جدّد وحوّل، ويرجع يشتغل أول ما نتأكد من التحويل (عادةً في نفس اليوم).", asked ? "شوف الطلب" : "🔁 جدّد دلوقتي"); renewId = asked ? 0 : pl.id; }
-    else if (pl.name && pl.daysLeft <= 5 && !pl.next) { bn("", "⏳", "تجديد باقتك قرّب: بتخلص يوم " + dateAr(pl.endsAt) + (pl.daysLeft <= 1 ? " (بكرة)" : " (بعد " + fmt(pl.daysLeft) + " يوم)"),
+    else if (pl.name && pl.daysLeft <= 5 && !pl.next && !sallaPays()) { bn("", "⏳", "تجديد باقتك قرّب: بتخلص يوم " + dateAr(pl.endsAt) + (pl.daysLeft <= 1 ? " (بكرة)" : " (بعد " + fmt(pl.daysLeft) + " يوم)"),
       asked ? "طلب التجديد وصلنا وبيتراجع، والمدة الجديدة بتبدأ بعد آخر يوم في باقتك." : "جدّد من دلوقتي عشان المساعد مايقفش لحظة، والمدة الجديدة بتبدأ بعد آخر يوم في باقتك.", asked ? "شوف الطلب" : "🔁 جدّد الباقة"); renewId = asked ? 0 : pl.id; }
     // a new web account that hasn't picked «المجانية» yet (FreeTrial.cs): a welcome, never «خلصت»; the button goes to its card
     else if (!pl.name && me.usage.trialStarted === false && me.usage.trialCan) {
@@ -8497,7 +8505,7 @@
       topupAsked ? "شوف الطلب" : running ? "➕ زوّد رسايل" : "🚀 اشترك في باقة", upct);
     else { pb.hidden = true; topupCta = false; }
     if (poolOut() || asked) topupCta = false;   // its one balance is used up: the banner is about a new plan
-    if (pl.name && (pl.expired || (pl.daysLeft <= 5 && !pl.next))) topupCta = false;   // the banner is about the plan's end, not the messages
+    if (pl.name && (pl.expired || (pl.daysLeft <= 5 && !pl.next && !sallaPays()))) topupCta = false;   // the banner is about the plan's end, not the messages
     pb.querySelectorAll("[data-goto]").forEach(function (a) { a.onclick = function (e) { e.preventDefault(); if (renewId) upgradeTo(renewId); else if (topupCta) openTopupAnywhere(); else go("plan"); }; });
     renderWaBanner();
     renderReplyBanner();   // the admin approved / rejected a request
@@ -9962,6 +9970,7 @@
     document.querySelectorAll(".sa-need").forEach(function (x) { x.hidden = on; }); document.querySelectorAll(".sa-linked").forEach(function (x) { x.hidden = !on; });
     $("saOff").hidden = on; $("saOn").hidden = !on;
     $("saNo").hidden = !sa.blocked; $("saNo").textContent = sa.blocked || ""; $("saSteps").hidden = $("saCodeBtn").hidden = !!sa.blocked;
+    $("saPay").hidden = on || !sa.pay;
     if (!on) return;
     $("saCodeBox").hidden = true; $("saCodeBtn").textContent = "هات كود الربط";
     $("saPill").className = bad ? "warn-pill" : "ok-pill"; $("saPill").textContent = bad ? "مربوط، بس فيه مشكلة" : busy ? "بنسحب منتجاتك…" : "مربوط بسلة";
@@ -13382,7 +13391,8 @@
       '<p class="lk-offer" id="lkOffer" hidden></p>' +
       '<div class="lk-acts">' + (asked ? '<button class="btn" type="button" data-lk="plan">⏳ تابع طلبك</button>' : '<button class="btn" type="button" data-lk="plan" id="lkPlans">' + (trial ? "💎 اختار باقتك" : "🔁 جدّد اشتراكك") + '</button>') +
       '<button class="btn ghost" type="button" data-lk="support">💬 كلّم الدعم</button>' +
-      (lk.shop && !$("shopTabBtn").hidden ? '<button class="btn ghost" type="button" data-lk="shop">🏪 «متجري» شغال، افتحه</button>' : "") + '</div>' +
+      (lk.shop && !$("shopTabBtn").hidden ? '<button class="btn ghost" type="button" data-lk="shop">🏪 «متجري» شغال، افتحه</button>' : "") +
+      (sallaSells() ? '<button class="btn ghost" type="button" data-lk="salla">اشتركت من سلة؟ هات كود الربط</button>' : "") + '</div>' +
       (asked ? '<div class="lk-wait">⏳ طلبك وصلنا وبنراجع التحويل. أول ما نتأكد حسابك بيفتح لوحده، وبيوصلك تأكيد على الواتساب. <a id="lkProof" target="_blank" rel="noopener">ابعت صورة التحويل على الواتساب</a></div>' : "");
     $("acLockCard").querySelectorAll("[data-lk]").forEach(function (b) { b.onclick = function () { go(b.dataset.lk); }; });
     if ($("lkProof")) $("lkProof").href = waLink("أهلاً 👋 دي صورة التحويل لاشتراك متجر " + me.name + " (" + me.slug + ")");
@@ -13409,7 +13419,7 @@
     // closed: the menu keeps «باقتي» (and «متجري» while its own rent runs) and nothing else, until a plan or «المجانية»
     document.querySelectorAll("#navLinks > button, #navLinks .dd-menu > button").forEach(function (b) {
       var t = b.dataset.tab;
-      b.classList.toggle("lk-off", on && !(t === "plan" || t === "admin" || ((t === "shop" || t === "ads") && me.lock.shop)));
+      b.classList.toggle("lk-off", on && !(t === "plan" || t === "admin" || (t === "salla" && sallaSells()) || ((t === "shop" || t === "ads") && me.lock.shop)));
     });
     navFit();
     var panel = document.querySelector('[data-panel="locked"]');

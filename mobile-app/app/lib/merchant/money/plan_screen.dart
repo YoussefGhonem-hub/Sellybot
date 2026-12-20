@@ -414,8 +414,14 @@ class _PlanScreenState extends State<PlanScreen> {
         ? (tu.b('trialEnded') ? red : Pill('تجربة مجانية · فاضل ${plural(tu.i('trialDaysLeft'), 'يوم واحد', 'يومين', 'أيام', 'يوم')}', color: s.info))
         : p.b('expired')
             ? red
-            : Pill('شغالة · فاضل ${plural(p.i('daysLeft'), 'يوم واحد', 'يومين', 'أيام', 'يوم')}', color: s.ok);
-    final line = p.s('name').isNotEmpty
+            : p.m('salla').b('renews') ? Pill('شغالة · بتتجدد من سلة', color: s.ok) : Pill('شغالة · فاضل ${plural(p.i('daysLeft'), 'يوم واحد', 'يومين', 'أيام', 'يوم')}', color: s.ok);
+    // paid for in Salla (SallaPlan.cs): it renews there by itself, or it was cancelled there
+    final salla = p.mOrNull('salla'), renews = salla != null && salla.b('renews') && !p.b('expired');
+    final line = salla != null && !p.b('expired')
+        ? (renews
+            ? 'اشتراكك من سلة وبيتجدد لوحده يوم ${dateAr(salla.s('endsAt'))}. تغييره أو إلغاؤه من صفحة تطبيق Sellybot في لوحة متجرك على سلة.'
+            : 'بتخلص يوم ${dateAr(p.s('endsAt'))}، ومش هتتجدد لوحدها. اشتراكك من سلة، وتفاصيله في صفحة تطبيق Sellybot في لوحة متجرك هناك.')
+        : p.s('name').isNotEmpty
         ? (c.curOnce
             // «عرض الشهرين»: one period, never renewed
             ? (p.b('expired')
@@ -601,7 +607,9 @@ class _PlanScreenState extends State<PlanScreen> {
       act('plans', '💎', tu.b('trialEnded') ? 'اختار باقتك' : 'اشترك في باقة',
           tu.b('trialEnded') ? 'التجربة خلصت والمساعد واقف. اختار باقة ويرجع يرد على زباينك أول ما الإدارة توافق.' : 'قبل ما التجربة تخلص، عشان المساعد مايقفش عن زباينك. شوف الباقات واختار اللي على أدّك.', true);
     } else {
-      if (c.curOnce) {
+      final there = p.m('salla').b('renews') && !p.b('expired');   // Salla renews it: nothing to buy here but extra messages and numbers
+      if (there) {
+      } else if (c.curOnce) {
         // «عرض الشهرين» is never renewed: the next plan instead
         act('plans', '💎', p.b('expired') || c.poolOut ? 'اختار باقتك' : 'اختار الباقة اللي هتكمّل بيها',
             c.poolOut
@@ -615,7 +623,7 @@ class _PlanScreenState extends State<PlanScreen> {
             p.b('expired') ? 'المساعد واقف من يوم ${dateAr(p.s('endsAt'))}. جدّد ويرجع يشتغل أول ما الإدارة توافق.' : 'المدة الجديدة بتبدأ بعد يوم ${dateAr(p.s('endsAt'))}، فمش هتخسر ولا يوم.',
             p.b('expired') || p.i('daysLeft') <= 5);
       }
-      if (ups.isNotEmpty && !p.b('expired')) act('upgrade', '⬆️', 'رقّي باقتك', c.pool ? 'تنقل لباقة شهرية من النهارده، وبنخصم من تمنها اللي فاضلك في باقتك.' : 'رسايل ومميزات أكتر من النهارده، وبتدفع فرق السعر عن الأيام الباقية بس.');
+      if (ups.isNotEmpty && !p.b('expired') && !there) act('upgrade', '⬆️', 'رقّي باقتك', c.pool ? 'تنقل لباقة شهرية من النهارده، وبنخصم من تمنها اللي فاضلك في باقتك.' : 'رسايل ومميزات أكتر من النهارده، وبتدفع فرق السعر عن الأيام الباقية بس.');
       if (nd != null) {
         final end = c.pool ? 'لآخر الباقة' : 'لآخر الشهر';
         final sug = nd.ls('options').where((o) => o.b('suggest')).firstOrNull;

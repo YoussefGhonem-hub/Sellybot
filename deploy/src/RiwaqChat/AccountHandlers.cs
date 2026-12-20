@@ -69,7 +69,7 @@ namespace RiwaqChat
                 { "woocommerce", WooCommerce.Describe(c, s) },
                 { "zid", Zid.Describe(c, s, Zid.Open(c)) },   // its page; open = a merchant may link (until Zid approves the app: «قريب»)
                 { "usage", Billing.UsageJson(c, s, u, chars) },
-                { "plan", Billing.StorePlan(s) }, { "whatsapp", Billing.WaNumber(Billing.WhatsApp(c)) },
+                { "plan", PlanWithSalla(c, s) }, { "whatsapp", Billing.WaNumber(Billing.WhatsApp(c)) },
                 { "filesWa", OwnerFiles.Number(c) },   // «📲 ابعت ملفاتك على واتساب Sellybot» (OwnerFiles.cs): "" while Sellybot's own number isn't linked
                 { "filesText", WaFilesLink.Text(s) },   // that button's message, with the account's code (WaFilesLink.cs): the number writing gets added to this account
                 // the WhatsApp service (its own monthly subscription): on / until / price / this month's numbers, for the banners, «علّم مساعدك» and «باقتي»
@@ -85,6 +85,13 @@ namespace RiwaqChat
                 { "knowledge", new Dictionary<string, object> { { "items", items }, { "chars", chars }, { "maxChars", KnowledgeHandler.MaxStoreChars },
                                                                 { "fullModeMaxChars", Claude.FullModeMaxChars }, { "mode", chars > Claude.FullModeMaxChars ? "search" : "full" } } },
             };
+        }
+
+        // the plan, and salla = it's paid for in Salla: {renews, endsAt, price} (SallaPlan.cs)
+        static Dictionary<string, object> PlanWithSalla(SqlConnection c, StoreInfo s)
+        {
+            var p = Billing.StorePlan(s); var x = Salla.PlanJson(c, s); if (x != null) p["salla"] = x;
+            return p;
         }
 
         // why the account is closed, and since when; shop = «متجري» stays open (its own rent runs)

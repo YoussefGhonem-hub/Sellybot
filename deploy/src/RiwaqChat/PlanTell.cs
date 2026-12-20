@@ -195,7 +195,7 @@ SELECT Id, K FROM (
 SELECT Id, K + CONVERT(char(6), PlanEndsAt, 12) FROM (
   SELECT Id, PlanEndsAt, 'p2d' AS K FROM dbo.Stores WHERE PlanEndsAt > DATEADD(HOUR, 6, @now) AND PlanEndsAt <= DATEADD(DAY, 2, @now)
   UNION ALL SELECT Id, PlanEndsAt, 'pend' FROM dbo.Stores WHERE PlanEndsAt <= @now AND PlanEndsAt > DATEADD(DAY, -1, @now)
-) x WHERE EXISTS (SELECT 1 FROM dbo.Stores s WHERE s.Id=x.Id AND s.Status='active' AND s.IsAdmin=0 AND s.PlanId IS NOT NULL AND s.NextPlanId IS NULL AND ISNULL(s.OwnerPhone, '') <> '')
+) x WHERE EXISTS (SELECT 1 FROM dbo.Stores s WHERE s.Id=x.Id AND s.Status='active' AND s.IsAdmin=0 AND s.PlanId IS NOT NULL AND s.NextPlanId IS NULL AND ISNULL(s.OwnerPhone, '') <> '' AND NOT " + Salla.RenewsSql + @")
   AND NOT EXISTS (SELECT 1 FROM dbo.PlanRequests r WHERE r.StoreId=x.Id AND r.Status='pending' AND ISNULL(r.Kind,'plan') NOT IN ('wa','shop','topup'))
   AND NOT EXISTS (SELECT 1 FROM dbo.TrialNudges n WHERE n.StoreId=x.Id AND n.Kind=x.K + CONVERT(char(6), x.PlanEndsAt, 12))", "@now", now))
             using (var r = cmd.ExecuteReader()) while (r.Read()) rows.Add(Tuple.Create((int)r[0], (string)r[1]));
@@ -218,6 +218,14 @@ SELECT Id, K + CONVERT(char(6), PlanEndsAt, 12) FROM (
         {
             string store = (s.Name ?? "").Trim(), plan = (s.PlanName ?? "").Trim(), stamp = s.PlanEndsAt.Value.ToString("yyMMdd", CultureInfo.InvariantCulture);
             var links = Links(new[] { new[] { "جدّد من «💎 باقتي»", Site + "dashboard.html#plan" }, new[] { "عندك سؤال؟ كلّمنا على الواتساب", Support(c) } });
+            if (Salla.PaidThere(c, s))   // bought in Salla, and it doesn't renew there any more (cancelled, or the payment didn't go through)
+            {
+                string how = "اشتراكك كان من سلة، فتجديده من هناك: افتح صفحة تطبيق Sellybot في لوحة متجرك على سلة واشترك تاني، والباقة بتتفعّل هنا لوحدها." + Links(new[] { new[] { "عندك سؤال؟ كلّمنا على الواتساب", Support(c) } });
+                return !end
+                    ? new Msg { Key = "sb-plan-2d-" + s.Id + "-" + stamp, Wa = "⏰ *باقتك «" + plan + "» بتخلص يوم " + Day(s.PlanEndsAt) + "* يا " + store + "\nبعدها المساعد هيوقف يرد على زباينك. " + how }
+                    : new Msg { Key = "sb-plan-end-" + s.Id + "-" + stamp, Route = "/m/plan", Title = "🔒 باقتك خلصت", Body = "المساعد وقف يرد. جدّد اشتراكك من متجرك على سلة ويرجع لوحده.",
+                        Wa = "🔒 *باقتك «" + plan + "» خلصت* يا " + store + "\nالمساعد وقف يرد على زباينك، بس كل داتاك ومحادثاتك محفوظة زي ما هي.\n" + how };
+            }
             if (!end)
                 return new Msg { Key = "sb-plan-2d-" + s.Id + "-" + stamp,
                     Wa = "⏰ *باقتك «" + plan + "» بتخلص يوم " + Day(s.PlanEndsAt) + "* يا " + store + "\n" +

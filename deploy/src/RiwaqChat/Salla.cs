@@ -59,6 +59,8 @@ namespace RiwaqChat
         static string ClientSecret { get { return (Web.Setting("SallaClientSecret") ?? "").Trim(); } }
         static string HookSecret { get { return (Web.Setting("SallaHookSecret") ?? "").Trim(); } }
         public static bool Ready { get { return ClientId.Length > 0 && ClientSecret.Length > 0 && HookSecret.Length > 0; } }
+        // the app has its prices in Salla's store: the merchant subscribes there, and the code is for an account with no plan too
+        public static bool SellsHere(SqlConnection c) { return Ready && Billing.Get(c, "SallaPay") == "1"; }
         public static bool Open(SqlConnection c) { return Ready && Billing.Get(c, "SallaOpen") == "1"; }
         // the owner's page and its calls: everyone once it opens; until then only a store the admin already linked
         public static bool For(SqlConnection c, StoreInfo s) { return Ready && (Connected(s) || Open(c)); }
@@ -240,9 +242,10 @@ namespace RiwaqChat
 
         // ---------- linking ----------
         // null = fine, else why this store can't be linked
-        public static string Blocked(SqlConnection c, StoreInfo s)
+        // paid: the plan is bought in Salla, so what the account has now doesn't matter
+        public static string Blocked(SqlConnection c, StoreInfo s, bool paid = false)
         {
-            if (!PlanGate.Allows(c, s, Feature)) return "ربط سلة مش في الباقة الحالية.";
+            if (!paid && !PlanGate.Allows(c, s, Feature)) return "ربط سلة مش في الباقة الحالية.";
             if (PlanGate.BothBlocked(c, s, "salla")) return "المتجر مربوط بـ " + PlanGate.OtherStore(s, "salla") + "، والباقة بتسمح بنظام متجر واحد. افصله الأول.";
             return null;
         }
@@ -280,6 +283,7 @@ namespace RiwaqChat
             using (var cmd = Db.Cmd(c, "UPDATE dbo.SallaLinks SET HeardAt=SYSUTCDATETIME() WHERE Shop=@z", "@z", shop)) cmd.ExecuteNonQuery();
             if (e == "app.store.authorize") Authorized(c, shop, data);
             else if (e == "app.settings.updated") Claim(c, shop, Str(Prop(data, "settings"), CodeField));
+            else if (e.StartsWith("app.subscription.", StringComparison.Ordinal) || e.StartsWith("app.trial.", StringComparison.Ordinal)) PlanEvent(c, shop, e, data);   // SallaPlan.cs
             else if (e == "app.uninstalled") Uninstalled(c, shop);
             else if (e.StartsWith("abandoned.cart", StringComparison.Ordinal) || e == "shipment.created" || e == "shipment.updated")
             {
@@ -332,7 +336,7 @@ namespace RiwaqChat
             using (var cmd = Db.Cmd(c, "SELECT StoreId FROM dbo.SallaCodes WHERE Code=@c AND Until > SYSUTCDATETIME()", "@c", code)) { var v = cmd.ExecuteScalar(); if (!(v is int)) return; store = (int)v; }
             var s = Db.StoreById(c, store);
             if (s == null || s.IsAdmin || s.Slug == SiteBot.Slug) return;
-            string no = Blocked(c, s);
+            string no = Blocked(c, s, HasSub(c, shop));
             if (no != null) { using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET SallaStatus=@t WHERE Id=@s", "@t", Cut("⚠️ " + no, 400), "@s", store)) cmd.ExecuteNonQuery(); return; }
             // the Salla owner wrote a fresh code of this account: the shop moves here, from any other account it was on
             var was = StoreOf(c, shop);
@@ -344,6 +348,7 @@ namespace RiwaqChat
                 UPDATE dbo.SallaLinks SET StoreId=@s, CrmAt=CASE WHEN StoreId=@s THEN CrmAt END WHERE Shop=@z; IF @@ROWCOUNT=0 INSERT INTO dbo.SallaLinks(Shop, StoreId) VALUES(@z, @s);
                 UPDATE dbo.Stores SET SallaShop=@z, SallaUrl=NULL, SallaStatus=@t, SallaSyncedAt=NULL, SallaCurrency=NULL WHERE Id=@s; COMMIT;",
                 "@s", store, "@z", shop, "@k", SourceType, "@t", "⏳ بنسحب المنتجات…")) cmd.ExecuteNonQuery();
+            Alone(c, shop, () => Give(c, shop));   // what he already pays for in Salla (SallaPlan.cs)
             Db.BumpVersion(c, store); if (was.HasValue && was.Value != store) Db.BumpVersion(c, was.Value);
             Started(store);
         }
@@ -355,7 +360,7 @@ namespace RiwaqChat
         static void Uninstalled(SqlConnection c, long shop)
         {
             var id = StoreOf(c, shop);
-            using (var cmd = Db.Cmd(c, "SET XACT_ABORT ON; BEGIN TRAN; DELETE FROM dbo.SallaLinks WHERE Shop=@z; " + (id.HasValue ? Clear : "COMMIT;"),
+            using (var cmd = Db.Cmd(c, "SET XACT_ABORT ON; BEGIN TRAN; DELETE FROM dbo.SallaLinks WHERE Shop=@z; UPDATE dbo.SallaSubs SET State='canceled' WHERE Shop=@z AND State='active'; " + (id.HasValue ? Clear : "COMMIT;"),
                 "@z", shop, "@s", id ?? 0, "@t", SourceType, "@st", "التطبيق اتشال من متجرك على سلة.")) cmd.ExecuteNonQuery();
             if (id.HasValue) Db.BumpVersion(c, id.Value);
         }
@@ -370,7 +375,7 @@ namespace RiwaqChat
         {
             return new Dictionary<string, object> { { "connected", Connected(s) }, { "shop", s.SallaShop.HasValue ? (object)s.SallaShop.Value : null }, { "url", s.SallaUrl ?? "" }, { "status", s.SallaStatus ?? "" },
                 { "syncedAt", s.SallaSyncedAt.HasValue ? s.SallaSyncedAt.Value.ToString("o") : "" }, { "currency", s.SallaCurrency ?? "" },
-                { "orders", TrackingOn(s) }, { "heard", Connected(s) ? Heard(c, s) : null }, { "blocked", Connected(s) ? null : Blocked(c, s) },   // why this store can't link now (its plan)
+                { "orders", TrackingOn(s) }, { "heard", Connected(s) ? Heard(c, s) : null }, { "blocked", Connected(s) ? null : Blocked(c, s, SellsHere(c)) }, { "pay", SellsHere(c) },   // pay: the plan is bought in Salla. why this store can't link now (its plan)
                 { "confirm", new Dictionary<string, object> {
                     { "on", s.AppOcOn }, { "scope", s.AppOcScope }, { "whatsapp", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) },
                     { "follow", Followup.Json(c, s, "AppConfirms", Src) }, { "recent", Connected(s) ? (object)AppConfirm.Recent(c, s, Src) : new object[0] } } } };

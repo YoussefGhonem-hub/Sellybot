@@ -317,7 +317,7 @@ namespace RiwaqChat
                             + "fetch('salla.ashx?action='+b.dataset.a+'&" + q + "',{method:'POST',headers:{'X-Requested-With':'fetch'}}).then(function(r){if(!r.ok)throw 0;location.reload()}).catch(function(){b.disabled=false;m.textContent='ماتمّش، جرّب تاني.'})}})</script>");
                         return;
                     }
-                    var no = Salla.Blocked(c, s);
+                    var no = Salla.Blocked(c, s, Salla.SellsHere(c));
                     if (no != null) { Salla.Page(res, 403, LinkPage.Bad, "مش هينفع نربط دلوقتي", "<p>" + Salla.E(no) + "</p>"); return; }
                     // the page moves on by itself once the code is saved in Salla
                     Salla.Page(res, 200, LinkPage.Ask, "كود الربط", "<p>الكود ده بتاع <b>" + Salla.E(s.Name) + "</b></p>" + (string.IsNullOrEmpty(s.SallaStatus) ? "" : "<div class=\"state\">" + Salla.E(s.SallaStatus.TrimStart('⚠', '\uFE0F', ' ')) + "</div>")
@@ -356,7 +356,7 @@ namespace RiwaqChat
                 {
                     using (var c = Db.Open())
                     {
-                        string no = Salla.Connected(s) ? "متجرك مربوط بالفعل." : Salla.Blocked(c, s);
+                        string no = Salla.Connected(s) ? "متجرك مربوط بالفعل." : Salla.Blocked(c, s, Salla.SellsHere(c));
                         if (no != null) Web.Error(res, 400, "blocked", no); else Web.Json(res, 200, new { code = Salla.Code(c, s.Id) });
                     }
                     return;

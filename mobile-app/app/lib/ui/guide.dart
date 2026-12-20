@@ -35,6 +35,7 @@ bool lockedRoute(String? route) {
   if (route == null || !Session.I.isMerchant || Session.I.isStaff) return false;
   final lk = Me.I.lock;
   if (lk == null || _lockOpen.contains(route)) return false;
+  if (route == '/m/salla' && Me.I.value.m('salla').b('pay')) return false;   // a plan bought in Salla starts with the link code
   if (lk.b('shop') && Me.I.hasShop && _shopRoute(route)) return false;
   return true;
 }

@@ -326,7 +326,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
       out.add(_bar(context, '⛔', 'اشتراكك في باقة ${pl.s('name')} خلص يوم ${date(pl.s('endsAt'))}',
           asked ? 'طلب التجديد وصلنا وبيتراجع، والمساعد هيرجع يرد أول ما نتأكد من الدفع.' : 'المساعد واقف على موقعك ومش بيرد على زباينك. جدّد ويرجع يشتغل في ساعتها.',
           asked ? 'شوف الطلب' : '🔁 جدّد دلوقتي', () => plan(asked ? '' : 'renew'), full: true, sale: true));
-    } else if (pl.s('name').isNotEmpty && pl.i('daysLeft') <= 5 && !pl.has('next')) {
+    } else if (pl.s('name').isNotEmpty && pl.i('daysLeft') <= 5 && !pl.has('next') && !pl.m('salla').b('renews')) {
       final d = pl.i('daysLeft');
       out.add(_bar(context, '⏳', 'تجديد باقتك قرّب: بتخلص يوم ${date(pl.s('endsAt'))}${d <= 1 ? ' (بكرة)' : ' (بعد ${fmt(d)} يوم)'}',
           asked ? 'طلب التجديد وصلنا وبيتراجع، والمدة الجديدة بتبدأ بعد آخر يوم في باقتك.' : 'جدّد من دلوقتي عشان المساعد مايقفش لحظة، والمدة الجديدة بتبدأ بعد آخر يوم في باقتك.',

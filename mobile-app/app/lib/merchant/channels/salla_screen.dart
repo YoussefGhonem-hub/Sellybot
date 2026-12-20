@@ -127,6 +127,7 @@ class _MSallaScreenState extends State<MSallaScreen> {
     final blocked = sa.s('blocked');
     if (blocked.isNotEmpty) return [Note(blocked, color: Sb.of(context).warn)];
     return [
+      if (sa.b('pay')) const Note('الاشتراك في الباقة بيتم من سلة وانت بتركّب التطبيق. بعد ما تربط بالكود، باقتك بتتفعّل هنا لوحدها.'),
       const Steps([
         ('ركّب تطبيق Sellybot على متجرك', 'من لوحة تحكم سلة، افتح متجر التطبيقات ودوّر على Sellybot وركّبه.'),
         ('انسخ كود الربط', 'الكود بتاع متجرك إنت، بيشتغل مرة واحدة ولمدة يومين. ماتدّيهوش لحد.'),
