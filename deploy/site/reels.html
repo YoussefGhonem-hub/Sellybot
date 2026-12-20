@@ -295,6 +295,15 @@ var REELS = [
     text: "من «🔗 ربط بحساباتك» ← «EasyOrders» دوس «ربط بضغطة» (في الفيديو كان لسه في «علّم مساعدك»)، ووافق في EasyOrders، وترجع لوحدك والربط جاهز. ولو حابب تربط بـ API Key: من Settings ← Public API في EasyOrders اعمل مفتاح جديد، وعلّم على Read Products و Read Orders و Update Orders وخلّيه Is Active، وانسخه في Sellybot ودوس «احفظ واختبر الربط». وبعدين اعمل Webhook بلينك Sellybot مرتين: نوع «Orders» ونوع «Order Status Update»، عشان تأكيد الطلبات على واتساب ويعرف الزبون أوردره فين. وفي الآخر دوس «اكتب معلومات الشحن» وكمّل أسعار الشحن والاسترجاع اللي EasyOrders مابتبعتهاش.",
     cta: { label: "اربط متجرك", href: "dashboard.html" }
   },
+  // the walkthrough for Salla's app store (16:9, narrated). linkOnly: it plays from reels.html#salla, and isn't in the list
+  // until Salla is open to every merchant; drop "linkOnly" then.
+  {
+    id: "salla", src: "reels/47-salla.mp4", poster: "reels/47-salla.jpg", v: 1, linkOnly: true,
+    series: "خطوة بخطوة · سلة", ep: "شرح الربط",
+    title: "اربط متجرك على سلة بـ Sellybot",
+    text: "ثبّت التطبيق من متجر تطبيقات سلة. بعدها من «ربط بحساباتك» افتح «سلة» ودوس «هات كود الربط»، والصق الكود في إعدادات التطبيق على سلة واحفظ. منتجاتك هتتسحب لوحدها. شغّل فقاعة الشات، واربط واتساب متجرك، ومن «الطلبات والواتساب» شغّل تأكيد الطلبات وإشعار الشحن وتذكير السلة المتروكة.",
+    cta: { label: "اربط متجرك", href: "dashboard.html#salla" }
+  },
   {
     id: "install", src: "reels/04-install.mp4", poster: "reels/04-install.jpg", v: 1,
     series: "خطوة بخطوة · ضيف الشات", ep: "الحلقة 4",
@@ -534,7 +543,7 @@ var REELS = [
     cta: { label: "افتح الموظفين", href: "dashboard.html#shop/team" }
   }
 ];
-REELS = REELS.filter(function (r) { return !r.hidden; });   // a reel with hidden: true stays in the list but isn't shown
+REELS = REELS.filter(function (r) { return !r.hidden && (!r.linkOnly || location.hash === "#" + r.id); });   // a reel with hidden: true stays in the list but isn't shown
 // ?list=matjari: only that series (opened from «متجري»), with its own closing screen
 var LIST = (new URLSearchParams(location.search).get("list") || "").toLowerCase(), LISTS = { matjari: { name: "شرح «متجري»", back: "dashboard.html#shop", backLabel: "ارجع لمتجري", soon: "" } };   // soon: the topics still coming, shown on the closing screen (none now)
 if (!LISTS[LIST] || !REELS.some(function (r) { return r.list === LIST; })) LIST = "";
