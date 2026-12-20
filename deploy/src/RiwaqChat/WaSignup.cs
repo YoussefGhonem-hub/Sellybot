@@ -15,6 +15,10 @@
 // sign-up begun before this.
 // 2026-12-12: one WhatsApp number, one account (AuthHandler.PhoneTaken; the user's own number may repeat). The number writing is
 // checked when the assistant starts it, a typed one at its question (he can type another), and both again just before the account.
+// 2026-12-20 (the user: no sign-up before he confirms he wants one, the details first): the ads' ready message «عايز أجرب Sellybot. كود
+// SB-…» got «1/3 اكتب إيميلك» at once, and 11 of the month's 14 sign-ups stopped at that question. start_signup now sends what we do
+// and asks «أعملك الحساب؟» (Details.SignupIntro; step 0); the questions begin at his yes. Somebody who read the details already is only
+// asked, and one who confirmed before and stopped goes straight on.
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -32,7 +36,7 @@ namespace RiwaqChat
     {
         public const string ToolName = "start_signup";
         public const string Hidden = "🔒 (باسورد الحساب، مخفي)";
-        const int OpenMinutes = 30;
+        const int OpenMinutes = 30, ToldDays = 3;   // ToldDays: how long the details he read and his yes still count
         const string Login = "https://sellybot.online/dashboard.html";
 
         public static void Ensure(SqlConnection c)
@@ -47,7 +51,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
   CREATE INDEX IX_WaSignups_Chat ON dbo.WaSignups(StoreId, ChatId, DoneAt);", c)) cmd.ExecuteNonQuery();
         }
 
-        // Step: 1 email, 2 store name, (3 store id: only a sign-up begun before 2026-12-05), AskPhone (only when WhatsApp hides the
+        // Step: 0 the details sent, his yes awaited (the assistant goes on answering him); 1 email, 2 store name, (3 store id: only a sign-up begun before 2026-12-05), AskPhone (only when WhatsApp hides the
         // number), 4 password, 5 being made
         const int AskPhone = 6;
         class Open { public int Id, Step, Line; public string Email, Name, Slug, Suggest, Phone; }
@@ -63,8 +67,8 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
 
         static Open Find(SqlConnection c, int storeId, string chatKey)
         {
-            using (var cmd = Db.Cmd(c, "SELECT TOP 1 Id, Step, Line, Email, Name, Slug, Suggest, Phone FROM dbo.WaSignups WHERE StoreId=@s AND ChatId=@c AND DoneAt IS NULL AND At > DATEADD(MINUTE,-@m,SYSUTCDATETIME()) ORDER BY Id DESC",
-                "@s", storeId, "@c", chatKey, "@m", OpenMinutes))
+            using (var cmd = Db.Cmd(c, "SELECT TOP 1 Id, Step, Line, Email, Name, Slug, Suggest, Phone FROM dbo.WaSignups WHERE StoreId=@s AND ChatId=@c AND DoneAt IS NULL AND At > DATEADD(MINUTE, CASE WHEN Step=0 THEN -@d ELSE -@m END, SYSUTCDATETIME()) ORDER BY Id DESC",
+                "@s", storeId, "@c", chatKey, "@m", OpenMinutes, "@d", ToldDays * 1440))
             using (var r = cmd.ExecuteReader())
                 return r.Read() ? new Open { Id = (int)r[0], Step = Convert.ToInt32(r[1]), Line = (int)r[2], Email = r[3] as string, Name = r[4] as string, Slug = r[5] as string, Suggest = r[6] as string, Phone = r[7] as string } : null;
         }
@@ -90,12 +94,30 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
         // a sign-up open in this chat (its questions still coming)
         public static bool IsOpen(int storeId, string chatKey)
         {
-            try { using (var c = Db.Open()) return Find(c, storeId, chatKey) != null; }
+            try { using (var c = Db.Open()) { var o = Find(c, storeId, chatKey); return o != null && o.Step > 0; } }
             catch (Exception ex) { Log.Error(ex); return false; }
         }
 
+        // he has read what we do in this chat lately (the details of SignupIntro or of «تفاصيل»)
+        static bool Told(SqlConnection c, int storeId, string chatKey)
+        {
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.WaMessages WHERE StoreId=@s AND ChatId=@c AND FromCustomer=0 AND CreatedAt > DATEADD(DAY,-@d,SYSUTCDATETIME()) AND Body LIKE N'%' + @m + N'%'",
+                "@s", storeId, "@c", chatKey, "@d", ToldDays, "@m", Details.Mark)) return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+        }
+        // a sign-up he confirmed lately and stopped in the middle
+        static bool Began(SqlConnection c, int storeId, string chatKey)
+        {
+            using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.WaSignups WHERE StoreId=@s AND ChatId=@c AND Step>0 AND At > DATEADD(DAY,-@d,SYSUTCDATETIME())", "@s", storeId, "@c", chatKey, "@d", ToldDays)) return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+        }
+        // the last thing we said here is «أعملك الحساب؟»: only then a bare «اه» is its answer, not one to another question of the assistant's
+        static bool JustAsked(SqlConnection c, int storeId, string chatKey)
+        {
+            using (var cmd = Db.Cmd(c, "SELECT TOP 1 Body FROM dbo.WaMessages WHERE StoreId=@s AND ChatId=@c AND FromCustomer=0 ORDER BY Id DESC", "@s", storeId, "@c", chatKey))
+                return ((cmd.ExecuteScalar() as string) ?? "").Contains(Details.ConfirmMark);
+        }
+
         // ---------- the assistant starts it ----------
-        // the first question goes right after the assistant's own short line (AfterReply)
+        // what goes right after the assistant's own short line (AfterReply): true = the first question, false = the details and «أعملك الحساب؟»
         static readonly ConcurrentDictionary<string, bool> starting = new ConcurrentDictionary<string, bool>();
 
         public static ChatHandler.ExtraTool Tool(StoreInfo s, string chatKey, int line)
@@ -105,11 +127,12 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
                 Def = new Tool
                 {
                     Name = ToolName,
-                    Description = "يبدأ إنشاء حساب Sellybot جديد (تجربة مجانية) هنا على الواتساب: السيستم بيسأله الإيميل واسم المتجر والباسورد واحدة واحدة (ورقم الواتساب لو الواتساب مخبّيه، زي اللي داخل باسم مستخدم) ويعمل الحساب بنفسه.",
+                    Description = "إنشاء حساب Sellybot جديد (تجربة مجانية) هنا على الواتساب. أول مرة السيستم بيبعتله تفاصيل Sellybot ويسأله «أعملك الحساب؟»، ومابيبدأش غير لما يأكد. بعد التأكيد السيستم بيسأله الإيميل واسم المتجر والباسورد واحدة واحدة (ورقم الواتساب لو الواتساب مخبّيه، زي اللي داخل باسم مستخدم) ويعمل الحساب بنفسه.",
                     InputSchema = new InputSchema { Properties = new Dictionary<string, JsonElement>(), Required = new List<string>() },
                 },
                 Run = tu => Task.FromResult(Start(s.Id, chatKey, line)),
-                Prompt = "\n- لو عايز يعمل حساب جديد أو يبدأ التجربة المجانية: استخدم أداة " + ToolName + " على طول، وهي اللي بتسأله الأسئلة واحدة واحدة وتعمل الحساب. " +
+                Prompt = "\n- لو عايز يعمل حساب جديد أو يجرب Sellybot أو يبدأ التجربة المجانية (ومنها الرسالة الجاهزة بتاعة الإعلانات «… وعايز أجرب Sellybot. كود SB-…»): استخدم أداة " + ToolName + ". " +
+                         "أول مرة السيستم بيبعتله بعد ردك تفاصيل المميزات والربط ويسأله يأكد إنه عايز حساب، وبعد ما يأكد بيسأله الأسئلة واحدة واحدة ويعمل الحساب. فماتكتبش انت التفاصيل دي، ولو سأل سؤال محدد في نفس الرسالة جاوبه في سطر. " +
                          "انت ماتسألش الإيميل ولا اسم المتجر ولا الباسورد بنفسك، وماتطلبش باسورد في الشات أبدًا، وماتقولش إن الحساب اتعمل: السيستم هو اللي بيقوله. " +
                          "ولو هو حابب يعمله بنفسه من الموقع ابعتله https://sellybot.online/dashboard.html?signup=1",
             };
@@ -126,26 +149,55 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
                     if (mine != null && AuthHandler.PhoneTaken(c, mine) != null)
                         return "مافيش حساب جديد اتفتح: الرقم اللي بيكتب منه عليه حساب عندنا بالفعل، وكل رقم واتساب ليه حساب واحد بس. قوله ده بلطف، وإنه يدخل على حسابه من " + Login +
                                " (ولو مش فاكر الإيميل أو الباسورد يدوس «نسيت الباسورد؟» ويكتب رقمه ده، وهيوصله كود عليه)، ولو عايز حساب تاني لمتجر تاني يسجّله برقم واتساب تاني. ماتستخدمش الأداة دي تاني.";
+                    // not confirmed yet: the details and the question go after the reply, and nothing is opened
+                    var o = Find(c, storeId, chatKey); bool told = Told(c, storeId, chatKey);
+                    if (o == null && !(told && Began(c, storeId, chatKey)))
+                    {
+                        starting[storeId + "|" + chatKey] = false;
+                        return "لسه مابدأناش الحساب: السيستم هيبعتله لوحده بعد ردك على طول " + (told ? "سؤال" : "رسالة فيها مميزات Sellybot وقنوات الربط والتجربة المجانية، وفي آخرها سؤال") + " «أعملك الحساب؟»، ولما يأكد هيبدأ. " +
+                               "ردك دلوقتي سطر واحد قصير يرحّب بيه (ولو سأل سؤال محدد جاوبه فيه). ماتقولش إنك بتعمل الحساب، وماتكتبش المميزات، وماتسألش أي سؤال.";
+                    }
                     using (var cmd = Db.Cmd(c, @"UPDATE dbo.WaSignups SET DoneAt=SYSUTCDATETIME() WHERE StoreId=@s AND ChatId=@c AND DoneAt IS NULL;
                         INSERT INTO dbo.WaSignups(StoreId, ChatId, Line) VALUES(@s, @c, @l);", "@s", storeId, "@c", chatKey, "@l", line)) cmd.ExecuteNonQuery();
                 }
-                starting[storeId + "|" + chatKey] = true;
+                starting[storeId + "|" + chatKey] = true;   // confirmed
                 return "تمام: أول سؤال (الإيميل) هيتبعتله لوحده بعد ردك على طول، والباقي واحدة واحدة. ردك دلوقتي سطر واحد قصير زي «تمام، هعملك الحساب هنا في " + Steps(chatKey) + " خطوات سريعة 👇». ماتسألش انت أي سؤال منها.";
             }
             catch (Exception ex) { Log.Error(ex); return "حصلت مشكلة. ابعتله اللينك يعمل الحساب منه: https://sellybot.online/dashboard.html?signup=1"; }
         }
 
-        // after the assistant's reply went out (WhatsAppBot.Reply): the first question
+        static string EmailAsk(string chatKey) { return Of(1, chatKey) + " اكتب إيميلك (هتدخل بيه على حسابك):\n\n_لو حبيت توقف في أي وقت ابعت «إلغاء»._"; }
+
+        // after the assistant's reply went out (WhatsAppBot.Reply): the first question, or the details and «أعملك الحساب؟»
         public static async Task AfterReply(string token, string from, string chat, int storeId, string chatKey, int line)
         {
-            bool _;
-            if (!starting.TryRemove(storeId + "|" + chatKey, out _)) return;
-            await Say(token, from, chat, storeId, chatKey, line, Of(1, chatKey) + " اكتب إيميلك (هتدخل بيه على حسابك):\n\n_لو حبيت توقف في أي وقت ابعت «إلغاء»._", "sb-signup-" + storeId + "-" + chatKey + "-1-" + DateTime.UtcNow.Ticks);
+            bool confirmed;
+            if (!starting.TryRemove(storeId + "|" + chatKey, out confirmed)) return;
+            string text;
+            if (confirmed) text = EmailAsk(chatKey);
+            else
+                using (var c = Db.Open())
+                {
+                    text = Details.SignupIntro(c, Told(c, storeId, chatKey));
+                    // step 0 before it is sent: a quick «اه» finds it
+                    using (var cmd = Db.Cmd(c, "INSERT INTO dbo.WaSignups(StoreId, ChatId, Line, Step) VALUES(@s, @c, @l, 0)", "@s", storeId, "@c", chatKey, "@l", line)) cmd.ExecuteNonQuery();
+                }
+            await Say(token, from, chat, storeId, chatKey, line, text, "sb-signup-" + storeId + "-" + chatKey + (confirmed ? "-1-" : "-0-") + DateTime.UtcNow.Ticks);
+            // it didn't go out (Say took it off the chat): nobody read it, so nothing waits for a yes
+            if (!confirmed)
+                using (var c = Db.Open())
+                    if (!JustAsked(c, storeId, chatKey))
+                        using (var cmd = Db.Cmd(c, "DELETE FROM dbo.WaSignups WHERE StoreId=@s AND ChatId=@c AND Step=0 AND DoneAt IS NULL", "@s", storeId, "@c", chatKey)) cmd.ExecuteNonQuery();
         }
 
         // ---------- each answer ----------
         static readonly Regex CancelRx = new Regex(@"^\s*(إلغاء|الغاء|الغي|إلغي|كانسل|cancel|stop|وقف|خلاص مش عايز)\s*[.!]*\s*$", RegexOptions.IgnoreCase);
         static readonly Regex YesRx = new Regex(@"^\s*(1|١|اه|آه|أه|ايوه|أيوه|ايوة|أيوة|تمام|ماشي|اوك|أوك|ok|okay|yes|موافق|حلو)\s*[.!]*\s*$", RegexOptions.IgnoreCase);
+
+        // a clear yes to «أعملك الحساب؟» (step 0). Anything else is the assistant's to answer («حلو», «بكام؟», «لأ»)
+        static readonly Regex ConfirmRx = new Regex(@"^\s*(?=[\p{L}\d])(?!من فضلك|لو سمحت|يا |جديد|معاك)(1|١|((اه|آه|أه|ايوه|أيوه|ايوة|أيوة|تمام|ماشي|موافق|اوك|أوك|ok|okay|yes|نعم|اكيد|أكيد|يلا)\s*[,،]?\s*)?" +
+            @"(اعمل|اعملي|اعملى|اعملّي|اعملهولي|ابدأ|ابدا|نبدأ|نبدا|سجل|سجّل|سجلني|يلا|(انا\s+|أنا\s+)?(عايز|عايزة|عايزه|عاوز|عاوزة|عاوزه|حابب|حابة)\s+(اعمل|أعمل|ابدأ|أبدأ|ابدا|اسجل|أسجل|أسجّل))?" +
+            @"(\s*(الحساب|حساب|دلوقتي|دلوقت|بقى|بقا|جديد|معاك|من فضلك|لو سمحت|يا باشا|يا فندم))*)\s*[.!\p{Cs}\uFE0F\u200D]*\s*$", RegexOptions.IgnoreCase);
 
         // 2026-12-03: «1/4 اكتب إيميلك» → «مش حافظه» → «الإيميل ده شكله مش مظبوط», then «ثواني» → the same again. A short «ثواني» /
         // «تمام» is now «تمام، مستنيك» (once per question), and words that aren't an answer (a question, «مش حافظه») go to the assistant,
@@ -182,6 +234,13 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
             Open o;
             try { o = Find(c, storeId, chatKey); } catch (Exception ex) { Log.Error(ex); return ""; }
             if (o == null || o.Step == 4 || o.Step == 5) return "";
+            if (o.Step == 0)
+            {
+                // an account made meanwhile (the website): nothing to confirm
+                try { var mine = ChatPhone(chatKey); if (mine != null && AuthHandler.PhoneTaken(c, mine) != null) return ""; } catch (Exception ex) { Log.Error(ex); }
+                return "\n- بعتناله مميزات Sellybot وسألناه «أعملك الحساب هنا دلوقتي؟» ولسه ماأكّدش. رد على كلامه عادي من غير ما تعيد المميزات كلها. " +
+                       "لو أكّد بوضوح إنه عايز الحساب (زي «اه اعمله» أو «عايز أعمل حساب») استخدم أداة " + ToolName + " وهي تبدأ. لو بيسأل أو بيفكر أو قال لأ، ماتستخدمهاش وماتضغطش عليه: جاوبه، وفي الآخر سطر واحد بالكتير إنه لما يحب يبدأ يقول «اعملي حساب».";
+            }
             string what = What(o.Step);
             return "\n- العميل في نص إنشاء حساب هنا على الواتساب، والسيستم مستني منه " + what + ". رسالته الأخيرة مش إجابة السؤال ده: رد عليها باختصار وبشكل طبيعي" +
                    (o.Step == 1 ? " (لو مش فاكر إيميله: يفتح تطبيق Gmail على موبايله ويدوس على صورته فوق، هيلاقي الإيميل مكتوب. ولو مالوش إيميل يعمل واحد من gmail.com في دقيقة)" : "") +
@@ -202,6 +261,16 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_WaSignups_Chat')
             if (o.Step != 5 && WhatsAppBot.OwnerPaused(c, s.Id, chatKey, line)) return false;
             text = text.Trim();
             string say;
+            if (o.Step == 0)
+            {
+                // «أعملك الحساب؟»: only a clear yes, right after that question, opens it; the assistant answers everything else (Note)
+                if (text.Length == 0 || !ConfirmRx.IsMatch(text) || !JustAsked(c, s.Id, chatKey)) return false;
+                var mine = ChatPhone(chatKey);
+                if (mine != null && AuthHandler.PhoneTaken(c, mine) != null) { Done(c, o.Id, null); return false; }
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.WaSignups SET Step=1, At=SYSUTCDATETIME() WHERE Id=@i AND Step=0", "@i", o.Id)) if (cmd.ExecuteNonQuery() == 0) return true;
+                Send(s.Id, chatKey, chat, line, "تمام، هعملك الحساب هنا في " + Steps(chatKey) + " خطوات سريعة 👇\n\n" + EmailAsk(chatKey), "sb-signup-" + o.Id + "-1");
+                return true;
+            }
             bool asking = o.Step != 5;   // 5: the account is being made right now
             if (CancelRx.IsMatch(text))
             {

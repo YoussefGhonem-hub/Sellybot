@@ -72,15 +72,33 @@ namespace RiwaqChat
         }
 
         const string Signup = "https://sellybot.online/dashboard.html?signup=1", Prices = "https://sellybot.online/pricing.html", Looks = "https://sellystore.online/templates";
+        // what we do, one text for «تفاصيل» (Overview) and for a sign-up on WhatsApp before its questions (SignupIntro). Mark finds it in a chat
+        public const string Mark = "دي أهم الحاجات اللي بنعملها لشغلك";
+        static string Features()
+        {
+            string systems = "Shopify أو EasyOrders أو WooCommerce";
+            try { using (var c = Db.Open()) { if (Zid.Open(c)) systems += " أو Zid"; if (Salla.Open(c)) systems += " أو سلة"; } }   // only once merchants can link them
+            catch (Exception ex) { Log.Error(ex); }
+            return "أهلًا بيك في *Sellybot* 👋 " + Mark + ":\n\n" +
+                "🤖 *المساعد الذكي (البوت):* بيرد على زباينك 24 ساعة من منتجاتك أو خدماتك وأسعارك، على الواتساب والماسنجر والإنستجرام وتيليجرام وموقعك.\n\n" +
+                "🛍️ *معندكش متجر؟ بنعملك متجر إلكتروني باسمك:* الزبون يطلب منه على طول، والبوت بيتربط بيه أوتوماتيك ويعرف منتجاته وأسعاره لوحده. شوف الأشكال: " + Looks + "\n\n" +
+                "🔗 *عندك متجر؟ بنربط البوت بيه:* " + systems + "، وبيرد من منتجاته.\n\n" +
+                "🩺 *عيادة أو مركز؟* صفحة حجز مواعيد باسمك، وكل حجز بيوصلك على الواتساب.\n\n" +
+                "📦 *الأوردرات والزباين:* متابعة الأوردرات، وملف لكل زبون بطلباته، وكل محادثاتك في مكان واحد.\n\n" +
+                "📣 *العروض:* تبعت عروضك لزباينك على الواتساب.\n\n";
+        }
+        // before a sign-up's first question (WaSignup.cs): the details, then he confirms. again = he has read them: only the question
+        public const string ConfirmMark = "ابعت *1* أو «اه»";
+        public static string SignupIntro(SqlConnection c, bool again)
+        {
+            string ask = "*أعملك الحساب هنا دلوقتي؟* " + ConfirmMark + " ونبدأ.\n_ولو عندك أي سؤال اكتبه الأول وأنا معاك._";
+            int wa = WaAccount.FreeDays(c);
+            string trial = "🎁 *تجربة مجانية " + Billing.TrialDays(c, DateTime.UtcNow) + " أيام* من غير كارت ولا دفع" + (wa > 0 ? " (الواتساب فيها " + wa + " أيام من أول ما تربط رقمك)" : "") + ".\n";
+            return again ? trial + "\n" + ask : Features() + trial + "💎 الباقات والأسعار: " + Prices + "\n\n" + ask;
+        }
         public static ChatHandler.LoopResult Overview()
         {
-            return new ChatHandler.LoopResult { Text =
-                "أهلًا بيك في *Sellybot* 👋 دي أهم الحاجات اللي بنعملها لشغلك:\n\n" +
-                "🤖 *المساعد الذكي (البوت):* بيرد على زباينك 24 ساعة على الواتساب والماسنجر والإنستجرام وتيليجرام وموقعك، من منتجاتك وأسعارك.\n\n" +
-                "🛍️ *متجر إلكتروني باسمك:* تعرض فيه منتجاتك والزبون يطلب منه على طول. شوف الأشكال: " + Looks + "\n\n" +
-                "🔗 *ربط البوت بمتجرك:* لو عندك متجر على Shopify أو EasyOrders أو WooCommerce، بيرد من منتجاته.\n\n" +
-                "📣 *العروض:* تبعت عروضك لزباينك على الواتساب.\n\n" +
-                "📦 *الأوردرات والزباين:* متابعة الأوردرات، وملف لكل زبون بطلباته.\n\n" +
+            return new ChatHandler.LoopResult { Text = Features() +
                 "🎁 سجّل وجرّب مجانًا: " + Signup + "\n" +
                 "💎 الباقات والأسعار: " + Prices + "\n\n" +
                 "قولّي شغلك إيه، وأنا أقولك تبدأ منين." };
