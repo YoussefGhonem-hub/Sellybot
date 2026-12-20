@@ -67,7 +67,7 @@ namespace RiwaqChat
                     { "recent", s.DnOn ? (object)Delivery.Recent(c, s.Id, "shopify") : new object[0] } } },
                 { "easyorders", EasyOrders.Describe(c, s) },
                 { "woocommerce", WooCommerce.Describe(c, s) },
-                { "zid", Zid.Describe(s, Zid.Open(c)) },   // its page; open = a merchant may link (until Zid approves the app: «قريب»)
+                { "zid", Zid.Describe(c, s, Zid.Open(c)) },   // its page; open = a merchant may link (until Zid approves the app: «قريب»)
                 { "usage", Billing.UsageJson(c, s, u, chars) },
                 { "plan", Billing.StorePlan(s) }, { "whatsapp", Billing.WaNumber(Billing.WhatsApp(c)) },
                 { "filesWa", OwnerFiles.Number(c) },   // «📲 ابعت ملفاتك على واتساب Sellybot» (OwnerFiles.cs): "" while Sellybot's own number isn't linked

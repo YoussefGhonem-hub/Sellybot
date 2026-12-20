@@ -83,7 +83,7 @@ namespace RiwaqChat
             var total = Money(d, "total"); var cu = Prop(d, "customer");
             string link = Str(d, "checkout_url"); if (link != null && !Regex.IsMatch(link, @"^https://\S+$")) link = null;
             var due = at.AddMinutes(Carts.Delays.Contains(s.CartDelay) ? s.CartDelay : 60); if (due < now.AddMinutes(2)) due = now.AddMinutes(2);
-            Carts.Waiting(c, storeId, Src, id, CartPhone(Str(cu, "mobile")), Plain(cu, "first_name") ?? Plain(cu, "name"), n == 1 ? "منتج واحد" : n == 2 ? "منتجين" : n <= 10 ? n + " منتجات" : n + " منتج",
+            Carts.Waiting(c, storeId, Src, id, CartPhone(Str(cu, "mobile")), Plain(cu, "first_name") ?? Plain(cu, "name"), Carts.CountText(n),
                 total == null ? null : EasyOrders.Money(Math.Round(total.Value, 2), Cur(d, "total")), link, due);
         }
         // "+966553333333". Without the + only what is surely a Saudi mobile, or a number with its country code, is written to
@@ -98,7 +98,7 @@ namespace RiwaqChat
             DateTime t; return DateTime.TryParse(Str(Prop(e, n), "date") ?? "", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) ? DateTime.SpecifyKind(t.AddHours(-3), DateTimeKind.Utc) : (DateTime?)null;
         }
 
-        internal class CartState { public bool Bought, Gone; public string Items; }
+        internal class CartState : Carts.Now { }
         // right before the reminder: bought meanwhile? and what is in it, by name
         internal static async Task<CartState> CartNow(int storeId, string id)
         {

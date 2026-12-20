@@ -7,7 +7,7 @@
 //  * Data: products, prices, options, stock and the shipping options' names become one data part (SourceType "zid"), refreshed by
 //    our webhooks and every few hours while the chat is used.
 //  * Order tracking in the chat (lookup_order), by the order's number or the phone.
-// Not here yet: the confirmation on WhatsApp, «زبايني», the abandoned carts, the owner's page (web + app).
+//  * The confirmation on WhatsApp, «اتشحن», the abandoned carts and «زبايني»: ZidOrders.cs.
 // Tokens are in dbo.ZidLinks, encrypted; the app's keys come from the GitHub secrets ZID_CLIENT_ID / ZID_CLIENT_SECRET (web.config).
 // Docs: https://docs.zid.sa (every page also as .md). 60 calls a minute per store. "ZidTestBase" = a local fake (tests only).
 using System;
@@ -35,7 +35,7 @@ namespace RiwaqChat
         public ZidException(string m, int status = 0, bool gone = false) : base(m) { Status = status; Gone = gone; }
     }
 
-    public static class Zid
+    public static partial class Zid
     {
         public const string SourceType = "zid", Src = "zid";
         public const string Feature = "woocommerce";   // the same plans as the other store links, until it opens to merchants
@@ -44,7 +44,8 @@ namespace RiwaqChat
         const string Cookie = "sb_zid", Dead = "الربط مع Zid اتلغى. اربط المتجر تاني.";
         static readonly TimeSpan RefreshEvery = TimeSpan.FromHours(6), RenewAfter = TimeSpan.FromDays(270), StateLife = TimeSpan.FromMinutes(15);
         const int PageSize = 50, MaxPages = 60, PerMinute = 50, MaxDescriptionChars = 1200, MaxVariable = 200;
-        static readonly string[] Events = { "product.create", "product.update", "product.publish", "product.delete", "product.stock.update", "order.create" };
+        static readonly string[] Events = { "product.create", "product.update", "product.publish", "product.delete", "product.stock.update", "order.create", "order.status.update", "order.payment_status.update" };
+        static readonly string[] CartEvents = { "abandoned_cart.created", "abandoned_cart.completed" };   // only with the abandoned carts scope: a store without it still gets the rest
 
         static readonly HttpClient Http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromSeconds(30) };
         static Zid()
@@ -309,12 +310,17 @@ namespace RiwaqChat
             string target = Origin + HookPath + "?store=" + slug + "&k=" + HookSign(key);
             var have = await Hooks(storeId, null);
             Func<JsonElement, bool> good = w => Str(w, "target_url") == target && Str(w, "active") != "false" && Str(w, "active") != "0" && Str(w, "health_status") != "broken";
-            if (!Events.All(e => have.Any(w => Str(w, "event") == e && good(w))))
+            var all = Events.Concat(CartEvents).ToList(); var miss = all.Where(e => !have.Any(w => Str(w, "event") == e && good(w))).ToList();
+            if (miss.Count > 0)
             {
-                await DropHooks(storeId, null, have);
-                foreach (var e in Events)
-                    await Call(storeId, HttpMethod.Post, "/managers/webhooks", new Dictionary<string, object> {
-                        { "event", e }, { "target_url", target }, { "original_id", "sb-" + e }, { "username", "sellybot" }, { "password", key } }, "en");
+                await DropHooks(storeId, null, have.Where(w => !good(w) || !all.Contains(Str(w, "event"))).ToList());
+                foreach (var e in miss)
+                    try
+                    {
+                        await Call(storeId, HttpMethod.Post, "/managers/webhooks", new Dictionary<string, object> {
+                            { "event", e }, { "target_url", target }, { "original_id", "sb-" + e }, { "username", "sellybot" }, { "password", key } }, "en");
+                    }
+                    catch (ZidException ex) when (!ex.Gone && Array.IndexOf(CartEvents, e) >= 0) { }
                 have = await Hooks(storeId, null);
             }
             NoteHooks(storeId, true, Events.Count(e => have.Any(w => Str(w, "event") == e && good(w))) + "/" + Events.Length + " · " + string.Join("، ", have.Select(w => Str(w, "event") + " " + (Str(w, "health_status") ?? Str(w, "active")))));
@@ -356,7 +362,8 @@ namespace RiwaqChat
             using (var c = Db.Open())
             {
                 using (var cmd = Db.Cmd(c, @"DELETE FROM dbo.ZidLinks WHERE StoreId=@s; DELETE FROM dbo.KnowledgeItems WHERE StoreId=@s AND SourceType=@t;
-                    UPDATE dbo.Stores SET ZidShop=NULL, ZidUrl=NULL, ZidStatus=NULL, ZidSyncedAt=NULL, ZidCurrency=NULL WHERE Id=@s", "@s", storeId, "@t", SourceType)) cmd.ExecuteNonQuery();
+                    UPDATE dbo.Stores SET ZidShop=NULL, ZidUrl=NULL, ZidStatus=NULL, ZidSyncedAt=NULL, ZidCurrency=NULL,
+                      AppOcOn=CASE WHEN SallaShop IS NULL THEN 0 ELSE AppOcOn END WHERE Id=@s", "@s", storeId, "@t", SourceType)) cmd.ExecuteNonQuery();
                 Db.BumpVersion(c, storeId);
             }
         }
@@ -512,6 +519,7 @@ namespace RiwaqChat
                     if (err != null) SetStatus(c, storeId, true, "⚠️ " + err);
                     EasyOrders.AddOrigin(c, storeId, now.ZidUrl);   // the chat bubble may open on the store itself
                 }
+                HostingEnvironment.QueueBackgroundWorkItem(t => PullOrders(storeId, t));   // «زبايني» (ZidOrders.cs)
             }
             catch (Exception ex) { Log.Error(ex); try { using (var c = Db.Open()) SetStatus(c, storeId, true, "⚠️ آخر تحديث تلقائي فشل"); } catch { } }
             finally { bool x; Running.TryRemove(storeId, out x); }
@@ -589,10 +597,14 @@ namespace RiwaqChat
             }
         }
 
-        public static Dictionary<string, object> Describe(StoreInfo s, bool open = true)
+        public static Dictionary<string, object> Describe(SqlConnection c, StoreInfo s, bool open = true)
         {
+            bool on = Connected(s);
             return new Dictionary<string, object> { { "open", open }, { "connected", Connected(s) }, { "shop", s.ZidShop.HasValue ? (object)s.ZidShop.Value : null }, { "url", s.ZidUrl ?? "" }, { "status", s.ZidStatus ?? "" },
-                { "syncedAt", s.ZidSyncedAt.HasValue ? s.ZidSyncedAt.Value.ToString("o") : "" }, { "currency", s.ZidCurrency ?? "" } };
+                { "syncedAt", s.ZidSyncedAt.HasValue ? s.ZidSyncedAt.Value.ToString("o") : "" }, { "currency", s.ZidCurrency ?? "" },
+                { "orders", TrackingOn(s) }, { "confirm", !on ? null : new Dictionary<string, object> {   // the same shape as Salla's
+                    { "on", s.AppOcOn }, { "scope", s.AppOcScope }, { "whatsapp", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) },
+                    { "follow", Followup.Json(c, s, "AppConfirms") }, { "recent", AppConfirm.Recent(c, s, Src) } } } };
         }
 
         // ---------- JSON ----------
@@ -714,21 +726,22 @@ namespace RiwaqChat
                 StoreInfo s;
                 using (var c = Db.Open())
                 {
-                    bool admin = AdminAuth.Valid(ctx, c) != null;
+                    bool admin = req.QueryString["store"] != null && AdminAuth.Valid(ctx, c) != null;   // an admin who is also signed in as an owner: no ?store= = the owner
                     s = admin ? null : Me.Require(ctx, c);
                     if (!admin && s == null) { Web.Error(res, 401, "not_logged_in"); return; }
                     if (!admin && !Zid.Connected(s) && !Zid.Open(c)) { Web.Error(res, 404, "not_found"); return; }
                     int id; if (admin) s = int.TryParse(req.QueryString["store"] ?? "", out id) ? Db.StoreById(c, id) : null;
                     if (s == null) { Web.Error(res, 404, "not_found"); return; }
                 }
-                if (a == "status") { Web.Json(res, 200, Zid.Describe(s)); return; }
+                if (a == "status") { using (var c = Db.Open()) Web.Json(res, 200, Zid.Describe(c, s)); return; }
                 if (req.HttpMethod != "POST" || !Web.CsrfOk(req)) { Web.Error(res, 400, "bad_request"); return; }
                 if (!Zid.Connected(s)) { Web.Error(res, 400, "not_linked"); return; }
-                if (!Web.Allow("zid-act:" + s.Id, 20, TimeSpan.FromHours(1))) { Web.Error(res, 429, "too_many"); return; }
+                if (!Web.Allow("zid-act:" + s.Id, 40, TimeSpan.FromHours(1))) { Web.Error(res, 429, "too_many"); return; }
                 if (a == "sync") await Zid.SyncNow(s.Id, CancellationToken.None, true);
                 else if (a == "unlink") await Zid.Disconnect(s.Id);
+                else if (a == "confirm") { using (var c = Db.Open()) AppConfirm.Turn(c, s.Id, req.QueryString["on"] == "1", req.QueryString["scope"]); }
                 else { Web.Error(res, 400, "bad_request"); return; }
-                using (var c = Db.Open()) Web.Json(res, 200, Zid.Describe(Db.StoreById(c, s.Id)));
+                using (var c = Db.Open()) Web.Json(res, 200, Zid.Describe(c, Db.StoreById(c, s.Id)));
             }
             catch (Exception ex) { Log.Error(ex); Web.Error(res, 500, "server_error"); }
         }
@@ -753,7 +766,10 @@ namespace RiwaqChat
                     string bad = Zid.HookBad(c, s, req.Headers["Authorization"], req.QueryString["k"]), ev = Regex.Replace(req.Headers["Webhook-Event"] ?? "", @"[^\w.]", "");
                     Zid.NoteHooks(s.Id, false, (ev.Length > 60 ? ev.Substring(0, 60) : ev) + (bad == null ? " ok" : " refused: " + bad));
                     if (bad != null) { res.StatusCode = 401; return; }
-                    Zid.QueueResync(s.Id, 30);   // the body isn't used: what changed is read from Zid itself
+                    JsonElement root = default(JsonElement);
+                    if (req.ContentLength <= 2 * 1024 * 1024)
+                        try { byte[] body; using (var ms = new System.IO.MemoryStream()) { req.InputStream.CopyTo(ms); body = ms.ToArray(); } using (var d = JsonDocument.Parse(body)) root = d.RootElement.Clone(); } catch (JsonException) { }
+                    if (Zid.Event(c, s, ev, root)) Zid.QueueResync(s.Id, 30);   // the products are read from Zid itself
                     res.StatusCode = 200;
                 }
             }

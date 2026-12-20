@@ -951,7 +951,7 @@ ELSE SELECT 0;";
                 { "watch", returns ? (object)Watch(c, s, all) : new object[0] },
                 { "returns", new Dictionary<string, object> { { "delivered", del60 }, { "returned", ret60 } } },
                 { "orders", orders }, { "noPhone", noPhone }, { "avgOrder", Math.Round(avg) }, { "avgCurrency", cur ?? "" },   // the guide's example
-                { "shopify", shop }, { "own", Shops.Ready && Shops.ByStore(c, s.Id) != null }, { "shopifyScope", scope }, { "shopAt", Iso(shopAt) }, { "history", history }, { "pulling", IsPulling(s.Id) || (shop && scope && shopAt == null) }, { "eo", eo }, { "wc", wc },
+                { "shopify", shop }, { "own", Shops.Ready && Shops.ByStore(c, s.Id) != null }, { "shopifyScope", scope }, { "shopAt", Iso(shopAt) }, { "history", history }, { "pulling", IsPulling(s.Id) || (shop && scope && shopAt == null) }, { "eo", eo }, { "wc", wc }, { "zid", Zid.Connected(s) },
                 { "whatsapp", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) }, { "service", WaAccount.HasService(s) },
                 { "alert", new Dictionary<string, object> { { "on", AlertOn(c, s.Id) }, { "team", team.Select(m => m.Name).ToList() }, { "owner", s.OwnerPhone ?? "" }, { "cant", WaNotify.CantSend(c, s) ?? "" } } } };
         }
@@ -1167,7 +1167,7 @@ UPDATE dbo.ChatOrders SET Phone=NULL, Name=NULL, Address=NULL WHERE StoreId=@s A
 
             // orders we already have from the store itself: only their status is learnt (an open one becomes what the file says)
             var have = new Dictionary<string, long>();
-            using (var cmd = Db.Cmd(c, "SELECT Id, REPLACE(OrderName,'#','') FROM dbo.CrmOrders WHERE StoreId=@s AND Source IN ('shopify','eo','wc') AND OrderName IS NOT NULL", "@s", s.Id))
+            using (var cmd = Db.Cmd(c, "SELECT Id, REPLACE(OrderName,'#','') FROM dbo.CrmOrders WHERE StoreId=@s AND Source IN ('shopify','eo','wc','zid') AND OrderName IS NOT NULL", "@s", s.Id))
             using (var r = cmd.ExecuteReader()) while (r.Read()) have[r[1] as string ?? ""] = (long)r[0];
             foreach (var o in seq)
             {

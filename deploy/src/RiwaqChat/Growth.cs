@@ -54,8 +54,9 @@ namespace RiwaqChat
                             var stop = Needs(c, s, Carts.Feature);
                             if (stop != null) { Deny(res, c, s, stop); return; }
                             var creds = ShopifyAdmin.For(s);
-                            bool salla = Salla.Connected(s);   // Salla sends its carts to the app's one webhook: nothing to register
+                            bool zid = Zid.Connected(s), salla = Salla.Connected(s) || zid;   // Salla and Zid send their carts by the app's own webhooks: nothing to register in Shopify
                             if (creds == null && !salla) { Web.Error(res, 400, "no_shopify", "استرجاع السلة شغال مع Shopify بس: اعمل ربط كامل لمتجرك على Shopify الأول (بالـ Client ID والـ secret) من «🔗 ربط بحساباتك» ← «Shopify»."); return; }
+                            if (zid && !s.CartOn) { var no = await Zid.CartsBlocked(s.Id); if (no != null && creds == null && !Salla.Connected(s)) { Web.Error(res, 400, "zid_scope", no); return; } }
                             bool can = creds != null && ShopifyAdmin.Has(s.ShopifyScopes, "read_orders");
                             if (!can && !salla) { Web.Error(res, 400, "no_scope", "التطبيق ناقصه صلاحية read_orders. ضيفها في Scopes واعمل Release للنسخة ووافق عليها، وبعدين اربط تاني."); return; }
                             if (!hooked && can)
@@ -173,7 +174,7 @@ namespace RiwaqChat
             var d = new Dictionary<string, object> {
                 { "ownerPhone", s.OwnerPhone ?? "" }, { "storeNumber", s.WaNumber ?? "" },
                 { "service", WaAccount.HasService(s) }, { "whatsapp", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) },
-                { "shopify", shopifyFull }, { "easyorders", EasyOrders.Connected(s) }, { "woocommerce", WooCommerce.Connected(s) }, { "salla", Salla.Connected(s) },
+                { "shopify", shopifyFull }, { "easyorders", EasyOrders.Connected(s) }, { "woocommerce", WooCommerce.Connected(s) }, { "salla", Salla.Connected(s) }, { "zid", Zid.Connected(s) },
                 { "carts", new Dictionary<string, object> {
                     { "on", s.CartOn }, { "delay", Carts.Delays.Contains(s.CartDelay) ? s.CartDelay : 60 }, { "coupon", s.CartCoupon ?? "" }, { "hooked", s.CartHooked },
                     { "scope", ShopifyAdmin.Has(s.ShopifyScopes, "read_orders") },

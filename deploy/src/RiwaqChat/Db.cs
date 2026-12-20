@@ -1408,6 +1408,8 @@ IF OBJECT_ID('dbo.ZidLinks') IS NULL CREATE TABLE dbo.ZidLinks(
   TokenAt DATETIME2 NOT NULL CONSTRAINT DF_ZidLinks_At DEFAULT SYSUTCDATETIME(), HookKey NVARCHAR(64) NOT NULL);
 -- our webhooks there: what the last check found (HookInfo) and the last notice that came (HookNote)
 IF COL_LENGTH('dbo.ZidLinks', 'HookAt') IS NULL ALTER TABLE dbo.ZidLinks ADD HookAt DATETIME2 NULL, HookNote NVARCHAR(400) NULL, HookCheckAt DATETIME2 NULL, HookInfo NVARCHAR(400) NULL;
+-- its orders in «زبايني» (ZidOrders.cs): when they were last read (NULL = the old ones haven't come yet)
+IF COL_LENGTH('dbo.ZidLinks', 'CrmAt') IS NULL ALTER TABLE dbo.ZidLinks ADD CrmAt DATETIME2 NULL;
 -- ---------- Salla (Salla.cs, 2026-12-19, the user) ----------
 IF COL_LENGTH('dbo.Stores', 'SallaShop') IS NULL ALTER TABLE dbo.Stores ADD SallaShop BIGINT NULL, SallaUrl NVARCHAR(300) NULL, SallaStatus NVARCHAR(400) NULL,
   SallaSyncedAt DATETIME2 NULL, SallaCurrency NVARCHAR(10) NULL;

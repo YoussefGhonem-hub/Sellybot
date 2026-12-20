@@ -7,7 +7,9 @@ import '../../core/me.dart';
 import '../../ui/kit.dart';
 import 'chat_kit.dart';
 import 'common.dart';
+import 'confirm_parts.dart';
 import 'data_screen.dart';
+import 'growth_screen.dart' show SallaCartPart;
 import 'site_bubble.dart';
 
 class MZidScreen extends StatefulWidget {
@@ -35,9 +37,32 @@ class _MZidScreenState extends State<MZidScreen> {
     }
   }
 
+  // the confirmation, «طلبك اتشحن» and the abandoned cart, the same parts as Salla's page
+  List<Widget> _orders(Json z) {
+    final oc = z.m('confirm');
+    return [
+      OcPart(
+        oc: oc,
+        sub: 'أول ما زبون يطلب، يوصله من رقم متجرك رسالة فيها تفاصيل طلبه. يرد بـ 1 يأكد (وبنكتب ملاحظة على الطلب) أو 2 يلغي، والطلب بيتلغي في Zid لوحده.',
+        warns: [if (oc.b('on') && !oc.b('whatsapp')) 'واتساب المتجر مش مربوط، فالرسايل مش هتتبعت. اربطه من صفحة الواتساب.'],
+        onSave: (on, scope) async {
+          try {
+            await Api.I.post('zid.ashx', {}, q: {'action': 'confirm', 'on': on ? '1' : '0', 'scope': scope});
+            await Me.I.reload();
+            if (mounted) toast(context, on == oc.b('on') ? 'اتحفظ ✓' : on ? 'تأكيد الطلبات على واتساب اتفعّل ✅' : 'تأكيد الطلبات اتقفل');
+          } catch (e) {
+            if (mounted) toast(context, errText(e), error: true);
+          }
+        },
+      ),
+      const ExtPart(salla: true, sys: 'Zid'),
+      if (Me.I.can('carts')) const SallaCartPart(zid: true),
+    ];
+  }
+
   Future<void> _unlink() async {
     final ok = await confirm(context,
-        title: 'تفصل متجر Zid؟', body: 'هنمسح منتجات Zid من داتا المساعد، والفقاعة هتختفي من متجرك. متجرك على Zid مش هيتغير فيه حاجة، وتقدر تربطه تاني.', ok: 'افصله', danger: true);
+        title: 'تفصل متجر Zid؟', body: 'هنمسح منتجات Zid من داتا المساعد، والفقاعة هتختفي من متجرك، ونوقف رسايل الطلبات والسلة المتروكة على واتساب. متجرك على Zid مش هيتغير فيه حاجة، وتقدر تربطه تاني.', ok: 'افصله', danger: true);
     if (ok) await _call('unlink', 'المتجر اتفصل ✅');
   }
 
@@ -77,6 +102,7 @@ class _MZidScreenState extends State<MZidScreen> {
                       sub: 'مستنيين Zid يوافق على التطبيق. لحد ما يفتح، تقدر تحط الشات على متجرك بكود من «موقع تاني»، وتضيف منتجاتك من «علّم مساعدك».',
                       children: [OutlinedButton(onPressed: () => goTo(context, '/m/install'), child: const Text('افتح «موقع تاني» ←'))]),
                 if (on) const SiteBubbleCard(),
+                if (on) ..._orders(z),
                 if (on) const SyncedParts(type: 'zid', title: 'الداتا اللي اتسحبت من Zid'),
                 const Panel(title: 'الربط بيعمل إيه؟', children: [
                   PfWhy([
@@ -84,6 +110,9 @@ class _MZidScreenState extends State<MZidScreen> {
                     ('🔄', 'بيتحدث لوحده', 'لما تغيّر سعر أو كمية أو تضيف منتج في Zid، التعديل بيوصل للمساعد من غير ما تعمل حاجة.'),
                     ('🧾', '«أوردري فين؟»', 'الزبون يبعت رقم أوردره وموبايله، والمساعد يقوله الحالة والتفاصيل.'),
                     ('💬', 'الشات على متجرك', 'الفقاعة بتظهر في متجرك لوحدها بعد الربط، من غير كود.'),
+                    ('✅', 'تأكيد الطلبات على واتساب', 'الزبون يأكد طلبه أو يلغيه برد واحد، والتغيير بيتكتب في Zid.'),
+                    ('📦', '«طلبك اتشحن» وتذكير السلة المتروكة', 'رسايل من رقم متجرك، وإنت اللي بتشغّلها وتقفلها.'),
+                    ('👥', 'عملاء متجرك في «زبايني»', 'كل زبون وطلباته على Zid، القديمة والجديدة.'),
                   ]),
                 ]),
               ]),

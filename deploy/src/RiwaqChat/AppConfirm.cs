@@ -1,4 +1,4 @@
-// Order confirmation on WhatsApp for the stores linked through an app of ours: Salla now, Zid next (the user, 2026-12-19).
+// Order confirmation on WhatsApp for the stores linked through an app of ours: Salla and Zid (the user, 2026-12-19).
 // The same talk as Shopify / EasyOrders / WooCommerce (OrderConfirm.cs, WooConfirm): a new order -> a message from the store's own
 // number with its details; «1» writes a note on the order, «2» cancels it there; nobody answered -> Followup.cs.
 // One table (dbo.AppConfirms, Src = the platform) and one switch (Stores.AppOcOn / AppOcScope; AppOcAt = when it was turned on: an
@@ -37,7 +37,7 @@ namespace RiwaqChat
     public static class AppConfirm
     {
         const int AnswerDays = 7, OldHours = 48;
-        static readonly AppSide[] Sides = { new SallaSide() };
+        static readonly AppSide[] Sides = { new SallaSide(), new ZidSide() };
         static AppSide Side(string src) { return Sides.FirstOrDefault(x => x.Src == src); }
 
         // a new order, or one that only now became an order (paid, out of draft): the caller has already dropped the rest

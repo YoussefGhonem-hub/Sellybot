@@ -75,7 +75,8 @@ Future<void> saveFollow(BuildContext context, int h) async {
 /// «تذكير السلة المتروكة» on the Salla page: the same setting as this screen's carts card (growth.ashx action=carts), loaded by itself
 class SallaCartPart extends StatefulWidget {
   final Json? state;   // tests: no call
-  const SallaCartPart({super.key, this.state});
+  final bool zid;   // the same part on Zid's page
+  const SallaCartPart({super.key, this.state, this.zid = false});
   @override
   State<SallaCartPart> createState() => _SallaCartPartState();
 }
@@ -130,12 +131,12 @@ class _SallaCartPartState extends State<SallaCartPart> {
   Widget build(BuildContext context) {
     final d = g;
     if (d == null) return msg.isEmpty ? const SizedBox.shrink() : Msg(msg);
-    final ct = d.m('carts'), st = ct.m('stats');
+    final ct = d.m('carts'), st = ct.m('stats'), sys = widget.zid ? 'Zid' : 'سلة';
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SwitchRow(
           title: 'تذكير السلة المتروكة',
-          sub: 'زبون حط منتجات في السلة ومشي من غير ما يطلب؟ يوصله تذكير واحد من رقم متجرك فيه اللي اختاره ولينك يكمّل منه الطلب. بنتأكد من سلة إنه ماطلبش قبل ما نبعت.',
+          sub: 'زبون حط منتجات في السلة ومشي من غير ما يطلب؟ يوصله تذكير واحد من رقم متجرك فيه اللي اختاره ولينك يكمّل منه الطلب. بنتأكد من $sys إنه ماطلبش قبل ما نبعت.',
           value: ct.b('on'),
           onChanged: busy ? null : (v) => _save({'enabled': v}, v ? 'تذكير السلة المتروكة اتفعّل ✅' : 'تذكير السلة المتروكة اتقفل'),
         ),
@@ -161,7 +162,7 @@ class _SallaCartPartState extends State<SallaCartPart> {
             ),
           ]),
           Text(
-            'الكود لازم يكون معمول عندك في سلة. ومش بنبعت بالليل (من 11 لـ 9 الصبح بتوقيت مصر)، ولا أكتر من تذكير لنفس الرقم كل 3 أيام. لو مشغّل تذكير السلات من سلة نفسها، سيب واحد فيهم بس عشان الزبون مايوصلوش رسالتين.',
+            'الكود لازم يكون معمول عندك في $sys. ومش بنبعت بالليل (من 11 لـ 9 الصبح بتوقيت مصر)، ولا أكتر من تذكير لنفس الرقم كل 3 أيام. لو مشغّل تذكير السلات من ${widget.zid ? 'Zid نفسه' : 'سلة نفسها'}، سيب واحد فيهم بس عشان الزبون مايوصلوش رسالتين.',
             style: TextStyle(color: Sb.of(context).muted, fontSize: 13, height: 1.55),
           ),
           Warns([

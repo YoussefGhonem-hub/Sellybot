@@ -4121,6 +4121,46 @@
       <label class="toggle"><input type="checkbox" data-sb-on><span class="tg" aria-hidden="true"></span>
         <span><b>أظهر الفقاعة على متجري</b><small data-sb-sub></small></span></label>
     </div>
+    <div class="card pf-ord" id="zidOrders" style="margin-bottom:12px" hidden>
+      <p class="hint" id="zidTrack" style="margin:0 0 12px"></p>
+      <div class="oc-box">
+        <label class="toggle"><input type="checkbox" id="zidOcToggle"><span class="tg" aria-hidden="true"></span>
+          <span><b>تأكيد الطلبات على واتساب</b><small>أول ما زبون يطلب، يوصله من رقم متجرك رسالة فيها تفاصيل طلبه. يرد بـ <b style="display:inline">1</b> يأكد (وبنكتب ملاحظة على الطلب) أو <b style="display:inline">2</b> يلغي، والطلب بيتلغي في Zid لوحده.</small></span></label>
+        <div id="zidOcOpts" hidden>
+          <div class="seg" id="zidOcScope" role="tablist">
+            <button type="button" data-v="cod">الدفع عند الاستلام بس</button>
+            <button type="button" data-v="all">كل الطلبات</button>
+          </div>
+          <div class="gr-row oc-follow"><span>لو الزبون مردّش</span>
+            <div class="seg" id="zidOcFollow" role="radiogroup" aria-label="لو الزبون مردّش"><button type="button" data-v="1">تذكير بعد ساعة</button><button type="button" data-v="3">بعد 3 ساعات</button><button type="button" data-v="6">بعد 6 ساعات</button><button type="button" data-v="0">من غير تذكير</button></div></div>
+          <p class="hint oc-follow-t" id="zidOcFollowT"></p>
+          <div class="gr-stats oc-rate" id="zidOcRate"></div>
+          <div class="oc-warn" id="zidOcWarn" hidden></div>
+          <div class="oc-list" id="zidOcList"></div>
+        </div>
+      </div>
+      <div class="oc-box ext-box">
+        <label class="toggle"><input type="checkbox" data-ext="invoice"><span class="tg" aria-hidden="true"></span>
+          <span><b>تفاصيل الطلب بعد التأكيد</b><small>لما الزبون يرد بـ 1، رد «اتأكد» بيبقى فيه لينك صفحة طلبه على Zid.</small></span></label>
+        <label class="toggle"><input type="checkbox" data-ext="ship"><span class="tg" aria-hidden="true"></span>
+          <span><b>«طلبك اتشحن» برقم التتبع</b><small>أول ما الطلب يبقى «جاري التوصيل» في Zid، الزبون بيوصله على واتساب إن طلبه اتشحن، برقم التتبع واسم شركة الشحن ولينك المتابعة، مرة واحدة لكل طلب.</small></span></label>
+      </div>
+      <div class="oc-box" id="zidCart" data-feat="carts">
+        <label class="toggle"><input type="checkbox" id="zidCartToggle"><span class="tg" aria-hidden="true"></span>
+          <span><b>تذكير السلة المتروكة</b><small>زبون حط منتجات في السلة ومشي من غير ما يطلب؟ يوصله تذكير واحد من رقم متجرك فيه اللي اختاره ولينك يكمّل منه الطلب. بنتأكد من Zid إنه ماطلبش قبل ما نبعت.</small></span></label>
+        <div id="zidCartOpts" hidden>
+          <div class="gr-stats" id="zidCartStats"></div>
+          <div class="gr-row"><span>يتبعت بعد</span>
+            <div class="seg" id="zidCartDelay" role="radiogroup" aria-label="يتبعت بعد"><button type="button" data-v="30">نص ساعة</button><button type="button" data-v="60">ساعة</button><button type="button" data-v="180">3 ساعات</button></div></div>
+          <div class="gr-row"><span>كود خصم <small>(اختياري)</small></span>
+            <div class="shop-form"><input type="text" id="zidCartCoupon" class="ltr" maxlength="30" placeholder="مثلًا: BACK10" spellcheck="false" aria-label="كود خصم"><button class="btn ghost sm" id="zidCartCouponSave" type="button">حفظ</button></div></div>
+          <p class="hint">الكود لازم يكون معمول عندك في Zid. ومش بنبعت بالليل (من 11 لـ 9 الصبح بتوقيت مصر)، ولا أكتر من تذكير لنفس الرقم كل 3 أيام. لو مشغّل تذكير السلات من Zid نفسه، سيب واحد فيهم بس عشان الزبون مايوصلوش رسالتين.</p>
+          <div class="oc-warn" id="zidCartWarn" hidden></div>
+          <div class="oc-list" id="zidCartList"></div>
+        </div>
+      </div>
+      <div class="msg" id="zidMsgO" role="status"></div>
+    </div>
     <div id="zidDataWrap" hidden style="margin-bottom:12px">
       <div class="list-head"><h3>الداتا اللي اتسحبت من Zid</h3><span class="hint" style="margin:0">بتتحدث لوحدها، ومش بتتعدّل من هنا</span></div>
       <div class="items" id="zidData"></div>
@@ -4132,6 +4172,9 @@
         <li><span>🔄</span><div><b>بيتحدث لوحده</b><small>لما تغيّر سعر أو كمية أو تضيف منتج في Zid، التعديل بيوصل للمساعد من غير ما تعمل حاجة.</small></div></li>
         <li><span>🧾</span><div><b>«أوردري فين؟»</b><small>الزبون يبعت رقم أوردره وموبايله، والمساعد يقوله الحالة والتفاصيل.</small></div></li>
         <li><span>💬</span><div><b>الشات على متجرك</b><small>الفقاعة بتظهر في متجرك لوحدها بعد الربط، من غير كود.</small></div></li>
+        <li><span>✅</span><div><b>تأكيد الطلبات على واتساب</b><small>الزبون يأكد طلبه أو يلغيه برد واحد، والتغيير بيتكتب في Zid.</small></div></li>
+        <li><span>📦</span><div><b>«طلبك اتشحن» وتذكير السلة المتروكة</b><small>رسايل من رقم متجرك، وإنت اللي بتشغّلها وتقفلها.</small></div></li>
+        <li><span>👥</span><div><b>عملاء متجرك في «زبايني»</b><small>كل زبون وطلباته على Zid، القديمة والجديدة.</small></div></li>
       </ul>
     </div>
   </section>
@@ -6599,7 +6642,7 @@
     if (tab === "telegram") loadTg(); else tgStopPoll();
     if (tab === "sellychat") loadSc();
     if (tab === "data" || tab === "look" || tab === "install" || tab === "shopify" || tab === "easyorders" || tab === "woocommerce") loadLocks();
-    if (tab === "salla") loadGrowth();   // the abandoned-cart box
+    if (tab === "salla" || (tab === "zid" && (me.zid || {}).connected)) loadGrowth();   // the abandoned-cart box
     if (PF_TABS[tab]) { if (tab !== "data" && tab !== "salla") kitTo(tab); pfShow(tab, sub || pfCur[tab]); }   // the page's tabs; the chat's code + steps + domains come with it
     if (tab === "shopify" || tab === "easyorders" || tab === "woocommerce") loadShip(tab === "shopify" ? "shopify" : tab === "woocommerce" ? "wc" : "eo");   // «🚚 شركات الشحن» (ship-out.js)   // which features this store's plan doesn't include
     if (tab === "data") { loadGaps(); loadCfs(); }
@@ -8497,6 +8540,11 @@
     $("zidInfo").textContent = busy ? "" : st.replace(/^⚠️?\s*/, "") + (z.syncedAt ? " · آخر تحديث " + ago(z.syncedAt) : "");
     $("zidGo").hidden = on ? !bad : !z.open; $("zidGo").textContent = on ? "اربط تاني" : "اربط متجرك على Zid";
     $("zidSync").hidden = !on || busy; $("zidOff").hidden = !on;
+    $("zidOrders").hidden = !on;
+    if (on) {
+      $("zidTrack").textContent = z.orders ? "تتبع الطلبات في الشات شغال لوحده: الزبون يسأل «طلبي فين؟» ويعرف حالته بعد ما يأكد رقم الطلب والموبايل أو الإيميل." : "تتبع الطلبات في الشات مش في باقتك الحالية.";
+      renderAppOc("zid", z.confirm || {}); renderExt();
+    }
     clearTimeout(zidT); if (busy && current === "zid") zidT = setTimeout(refreshMe, 6000);
     renderSb();
   }
@@ -8509,7 +8557,7 @@
   }
   $("zidSync").onclick = function () { zidCall("sync", this, "المنتجات اتحدّثت ✅"); };
   $("zidOff").onclick = async function () {
-    if (await sbConfirm("هنمسح منتجات Zid من داتا المساعد، والفقاعة هتختفي من متجرك. متجرك على Zid مش هيتغير فيه حاجة، وتقدر تربطه تاني. تفصله؟")) zidCall("unlink", this, "المتجر اتفصل ✅");
+    if (await sbConfirm("هنمسح منتجات Zid من داتا المساعد، والفقاعة هتختفي من متجرك، ونوقف رسايل الطلبات والسلة المتروكة على واتساب. متجرك على Zid مش هيتغير فيه حاجة، وتقدر تربطه تاني. تفصله؟")) zidCall("unlink", this, "المتجر اتفصل ✅");
   };
   document.querySelectorAll("[data-sb-on]").forEach(function (x) { x.onchange = async function () {
     var b = this, on = b.checked; b.disabled = true;
@@ -9367,11 +9415,11 @@
   async function saveFollow(h) {
     try {
       await api("api/growth.ashx?action=follow", { method: "POST", json: { hours: h } });
-      await refreshMe(); renderOc(); if (me.easyorders) renderEoOc(me.easyorders.confirm || {}); if (me.woocommerce) renderWooOc(me.woocommerce.confirm || {}); if (me.salla) renderSaOc(me.salla.confirm || {});
+      await refreshMe(); renderOc(); if (me.easyorders) renderEoOc(me.easyorders.confirm || {}); if (me.woocommerce) renderWooOc(me.woocommerce.confirm || {}); if (me.salla) renderAppOc("sa", me.salla.confirm || {}); if ((me.zid || {}).connected) renderAppOc("zid", me.zid.confirm || {});
       toast(h ? "اتحفظ ✓ التذكير بعد " + hoursAr(h) : "التذكير اتقفل");
     } catch (err) { toast(err.message); }
   }
-  ["ocFollow", "eoOcFollow", "wooOcFollow", "saOcFollow"].forEach(function (id) {
+  ["ocFollow", "eoOcFollow", "wooOcFollow", "saOcFollow", "zidOcFollow"].forEach(function (id) {
     document.querySelectorAll("#" + id + " button").forEach(function (b) { b.onclick = function () { if (!b.classList.contains("on")) saveFollow(+b.dataset.v); }; });
   });
   // the invoice after «1» and «📦 اتشحن» (Shopify / EasyOrders / WooCommerce pages, ExtInvoices.cs): the same two switches on each page
@@ -9780,36 +9828,39 @@
     $("saBub").checked = !!(b && b.on);
     $("saBubSub").textContent = b && b.on ? "بتظهر لوحدها من غير ما تحط أي كود، بالشكل واللون اللي اخترتهم." : "مخفية دلوقتي. لما تشغّلها تظهر في متجرك خلال دقايق.";
     $("saTrack").textContent = sa.orders ? "تتبع الطلبات في الشات شغال لوحده: الزبون يسأل «طلبي فين؟» ويعرف حالته بعد ما يأكد رقم الطلب والموبايل أو الإيميل." : "تتبع الطلبات في الشات مش في باقتك الحالية.";
-    renderSaOc(sa.confirm || {}); renderExt();
+    renderAppOc("sa", sa.confirm || {}); renderExt();
   }
   // «تذكير السلة المتروكة»: the same setting as «مميزات الواتساب» (api/growth.ashx carts, Carts.cs + SallaAfter.cs)
-  function renderSaCart() {
+  function renderSaCart() { renderAppCart("sa"); renderAppCart("zid"); }
+  function renderAppCart(p) {
     var ct = (gr && gr.carts) || {}, st = ct.stats || {}, warn = [];
-    $("saCartToggle").checked = !!ct.on; $("saCartOpts").hidden = !ct.on; if (document.activeElement !== $("saCartCoupon")) $("saCartCoupon").value = ct.coupon || "";
+    $(p + "CartToggle").checked = !!ct.on; $(p + "CartOpts").hidden = !ct.on; if (document.activeElement !== $(p + "CartCoupon")) $(p + "CartCoupon").value = ct.coupon || "";
     if (!ct.on) return;
-    document.querySelectorAll("#saCartDelay button").forEach(function (b) { var on = +b.dataset.v === ct.delay; b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); });
-    grStats($("saCartStats"), [[st.sent || 0, "تذكير اتبعت (30 يوم)"], [st.recovered || 0, "رجعوا اشتروا بعده", true], [st.waiting || 0, "مستنيين ميعادهم"]]);
-    grBase(warn); dnWarn($("saCartWarn"), warn);
-    grList($("saCartList"), ct.recent || [], "لسه مفيش سلات متروكة من ساعة ما فعّلته. أول واحدة هتظهر هنا.", CART_ST,
+    document.querySelectorAll("#" + p + "CartDelay button").forEach(function (b) { var on = +b.dataset.v === ct.delay; b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); });
+    grStats($(p + "CartStats"), [[st.sent || 0, "تذكير اتبعت (30 يوم)"], [st.recovered || 0, "رجعوا اشتروا بعده", true], [st.waiting || 0, "مستنيين ميعادهم"]]);
+    grBase(warn); dnWarn($(p + "CartWarn"), warn);
+    grList($(p + "CartList"), ct.recent || [], "لسه مفيش سلات متروكة من ساعة ما فعّلته. أول واحدة هتظهر هنا.", CART_ST,
       function (r) { return [r.customer || "زبون", [r.items, r.total].filter(Boolean).join(" · ")]; }, "سلة");
   }
-  async function saveSaCart(over, okText, t) {
-    var ct = (gr && gr.carts) || {}; if (t) t.disabled = true; setMsg("saMsgO", "");
-    try { gr = await api("api/growth.ashx?action=carts", { method: "POST", json: Object.assign({ enabled: !!ct.on, delay: ct.delay || 60, coupon: $("saCartCoupon").value.trim() }, over) }); toast(okText); }
-    catch (err) { setMsg("saMsgO", err.message); }
+  async function saveAppCart(p, over, okText, t) {
+    var ct = (gr && gr.carts) || {}; if (t) t.disabled = true; setMsg(p + "MsgO", "");
+    try { gr = await api("api/growth.ashx?action=carts", { method: "POST", json: Object.assign({ enabled: !!ct.on, delay: ct.delay || 60, coupon: $(p + "CartCoupon").value.trim() }, over) }); toast(okText); }
+    catch (err) { setMsg(p + "MsgO", err.message); }
     if (t) t.disabled = false;
     if (gr) renderGrowth();
   }
-  $("saCartToggle").onchange = function () { var want = this.checked; if (want && locks.carts) { this.checked = false; openLock("carts"); return; } saveSaCart({ enabled: want }, want ? "تذكير السلة المتروكة اتفعّل ✅" : "تذكير السلة المتروكة اتقفل", this); };
-  document.querySelectorAll("#saCartDelay button").forEach(function (b) { b.onclick = function () { if (!b.classList.contains("on")) saveSaCart({ delay: +b.dataset.v }, "اتحفظ ✓"); }; });
-  $("saCartCouponSave").onclick = function () { saveSaCart({}, $("saCartCoupon").value.trim() ? "اتحفظ كود الخصم ✓" : "اتشال كود الخصم", this); };
-  function renderSaOc(oc) {
-    $("saOcToggle").checked = !!oc.on; $("saOcOpts").hidden = !oc.on;
-    document.querySelectorAll("#saOcScope button").forEach(function (b) { b.classList.toggle("on", b.dataset.v === (oc.scope || "cod")); });
-    $("saOcWarn").hidden = !oc.on || !!oc.whatsapp; $("saOcWarn").textContent = "واتساب المتجر مش مربوط، فالرسايل مش هتتبعت. اربطه من صفحة الواتساب.";
-    ocFollowPaint(oc.follow, "saOcFollow", "saOcFollowT", "saOcRate");
-    var list = $("saOcList"), rows = oc.recent || []; list.textContent = "";
-    var pg = rowsPage(list, "saOc", rows, function () { renderSaOc(oc); }, "طلب");
+  ["sa", "zid"].forEach(function (p) {
+  $(p + "CartToggle").onchange = function () { var want = this.checked; if (want && locks.carts) { this.checked = false; openLock("carts"); return; } saveAppCart(p, { enabled: want }, want ? "تذكير السلة المتروكة اتفعّل ✅" : "تذكير السلة المتروكة اتقفل", this); };
+  document.querySelectorAll("#" + p + "CartDelay button").forEach(function (b) { b.onclick = function () { if (!b.classList.contains("on")) saveAppCart(p, { delay: +b.dataset.v }, "اتحفظ ✓"); }; });
+  $(p + "CartCouponSave").onclick = function () { saveAppCart(p, {}, $(p + "CartCoupon").value.trim() ? "اتحفظ كود الخصم ✓" : "اتشال كود الخصم", this); };
+  });
+  function renderAppOc(p, oc) {
+    $(p + "OcToggle").checked = !!oc.on; $(p + "OcOpts").hidden = !oc.on;
+    document.querySelectorAll("#" + p + "OcScope button").forEach(function (b) { b.classList.toggle("on", b.dataset.v === (oc.scope || "cod")); });
+    $(p + "OcWarn").hidden = !oc.on || !!oc.whatsapp; $(p + "OcWarn").textContent = "واتساب المتجر مش مربوط، فالرسايل مش هتتبعت. اربطه من صفحة الواتساب.";
+    ocFollowPaint(oc.follow, p + "OcFollow", p + "OcFollowT", p + "OcRate");
+    var list = $(p + "OcList"), rows = oc.recent || []; list.textContent = "";
+    var pg = rowsPage(list, p + "Oc", rows, function () { renderAppOc(p, oc); }, "طلب");
     if (!rows.length) { var e = document.createElement("div"); e.className = "oc-empty"; e.textContent = "لسه مفيش طلبات جديدة من ساعة ما فعّلته. أول طلب هيظهر هنا."; list.appendChild(e); return; }
     pg.forEach(function (r) {
       var row = document.createElement("div"); row.className = "oc-row";
@@ -9843,13 +9894,21 @@
     catch (err) { t.checked = !want; toast(err.message); }
     t.disabled = false;
   };
-  async function saveSaOc(on, scope) { var r = await saCall("confirm&on=" + (on ? 1 : 0) + "&scope=" + scope, null, "", "saMsgO"); if (r) await refreshMe(); else renderSaOc(saState().confirm || {}); return !!r; }
-  $("saOcToggle").onchange = async function () {
-    var want = this.checked; this.disabled = true;
-    if (await saveSaOc(want, (saState().confirm || {}).scope || "cod")) toast(want ? "تأكيد الطلبات على واتساب اتفعّل ✅" : "تأكيد الطلبات اتقفل");
-    this.disabled = false;
-  };
-  document.querySelectorAll("#saOcScope button").forEach(function (b) { b.onclick = async function () { if (!b.classList.contains("on") && await saveSaOc(true, b.dataset.v)) toast("اتحفظ ✓"); }; });
+  function appOc(p) { return ((p === "sa" ? saState() : me.zid || {}).confirm) || {}; }
+  async function saveAppOc(p, on, scope) {
+    var ok = false; setMsg(p + "MsgO", "");
+    try { await api((p === "sa" ? "api/salla.ashx" : "api/zid.ashx") + "?action=confirm&on=" + (on ? 1 : 0) + "&scope=" + scope, { method: "POST", json: {} }); ok = true; await refreshMe(); }
+    catch (err) { setMsg(p + "MsgO", err.message); renderAppOc(p, appOc(p)); }
+    return ok;
+  }
+  ["sa", "zid"].forEach(function (p) {
+    $(p + "OcToggle").onchange = async function () {
+      var want = this.checked; this.disabled = true;
+      if (await saveAppOc(p, want, appOc(p).scope || "cod")) toast(want ? "تأكيد الطلبات على واتساب اتفعّل ✅" : "تأكيد الطلبات اتقفل");
+      this.disabled = false;
+    };
+    document.querySelectorAll("#" + p + "OcScope button").forEach(function (b) { b.onclick = async function () { if (!b.classList.contains("on") && await saveAppOc(p, true, b.dataset.v)) toast("اتحفظ ✓"); }; });
+  });
 
   // ---------------- WooCommerce (api/woocommerce.ashx, WooCommerce.cs, 2026-12-03) ----------------
   // One click: the store's link -> «start» checks it runs WooCommerce and gives WooCommerce's own approval page; the owner approves there,
@@ -11435,7 +11494,7 @@
     // what fills the page: done, or the button that does it
     var st = [];
     // own: «متجري» adds its orders by itself
-    if (cr.shopify || cr.eo || cr.wc || cr.own) st.push("<em>✓ متجرك مربوط</em>");
+    if (cr.shopify || cr.eo || cr.wc || cr.zid || cr.own) st.push("<em>✓ متجرك مربوط</em>");
     else if (hasF("shopify") || hasF("easyorders")) st.push('<button type="button" data-crst="data">🛍️ اربط متجرك</button>');
     st.push(cr.whatsapp ? "<em>✓ الواتساب مربوط</em>" : '<button type="button" data-crst="wa">💬 اربط الواتساب</button>');
     st.push('<button type="button" data-crst="up">⬆️ ارفع أوردراتك القديمة</button>');
@@ -11494,7 +11553,7 @@
     if (!cr.all) {
       el.innerHTML = cr.pulling ? '<div class="cr-empty"><div class="e">🔄</div><b>بنسحب أوردراتك من Shopify</b><p>أول مرة بتاخد دقيقة أو اتنين. زباينك هيظهروا هنا لوحدهم.</p></div>'
         : '<div class="cr-empty"><div class="e">👥</div><b>زباينك هيظهروا هنا لوحدهم</b><p>أول ما زبون يكلّمك على الواتساب أو يعمل أوردر، هتلاقيله ملف هنا. ابدأ بأي واحدة من دول:</p><div class="row">' +
-          (cr.shopify || cr.eo || cr.wc || cr.own || !hasF("shopify") ? "" : '<button class="btn" type="button" data-go="data">🛍️ اربط متجرك</button>') + (cr.whatsapp ? "" : '<button class="btn ghost" type="button" data-go="wa">💬 اربط الواتساب</button>') +
+          (cr.shopify || cr.eo || cr.wc || cr.zid || cr.own || !hasF("shopify") ? "" : '<button class="btn" type="button" data-go="data">🛍️ اربط متجرك</button>') + (cr.whatsapp ? "" : '<button class="btn ghost" type="button" data-go="wa">💬 اربط الواتساب</button>') +
           '<button class="btn ghost" type="button" data-do="crUp">⬆️ ارفع أوردرات قديمة</button><button class="btn ghost" type="button" data-do="crAdd">➕ ضيف زبون</button></div></div>';
       el.querySelectorAll("[data-go]").forEach(function (b) { b.onclick = function () { go(b.dataset.go); }; });
       el.querySelectorAll("[data-do]").forEach(function (b) { b.onclick = function () { $(b.dataset.do).click(); }; });
@@ -11524,7 +11583,7 @@
     var a = cr.alert || {}, w = [];
     $("crAlert").checked = !!a.on;
     $("crAlertT").textContent = "أول ما زبون رجّع قبل كده (أو علّمت عليه «ماتشحنلوش») يعمل أوردر جديد، يوصل تنبيه على الواتساب " + ((a.team || []).length ? "لفريقك بالدور (" + a.team.join("، ") + ")" : "على رقمك") + " قبل ما تشحن، ويبان هنا فوق وجنب الأوردر في تأكيد الطلبات.";
-    if (a.on && !cr.shopify && !cr.eo && !cr.wc && !cr.own) w.push("ℹ️ التنبيه محتاج متجرك مربوط («متجري» أو Shopify ربط كامل أو EasyOrders أو WooCommerce)، عشان نعرف بالأوردر أول ما يتعمل.");
+    if (a.on && !cr.shopify && !cr.eo && !cr.wc && !cr.zid && !cr.own) w.push("ℹ️ التنبيه محتاج متجرك مربوط («متجري» أو Shopify ربط كامل أو EasyOrders أو WooCommerce)، عشان نعرف بالأوردر أول ما يتعمل.");
     if (a.on && a.cant) w.push("ℹ️ " + a.cant + "، فالتنبيه هيظهر هنا بس ومش هيتبعت على الواتساب.");
     else if (a.on && !(a.team || []).length && !a.owner) w.push("ℹ️ اكتب رقمك في صفحة «واتساب» (مميزات الواتساب) عشان التنبيه يوصلك.");
     dnWarn($("crAlertW"), w);

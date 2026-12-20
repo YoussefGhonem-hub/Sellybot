@@ -83,7 +83,9 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Source, CheckoutId, Phone, Customer, Item
                 cmd.ExecuteNonQuery();
         }
 
-        // ---------- another platform (Salla) ----------
+        // ---------- another platform (Salla, Zid) ----------
+        public class Now { public bool Bought, Gone; public string Items; }   // what the platform says about a cart right before its reminder
+        public static string CountText(int n) { return n == 1 ? "منتج واحد" : n == 2 ? "منتجين" : n <= 10 ? n + " منتجات" : n + " منتج"; }
         public static void Waiting(SqlConnection c, int storeId, string src, string id, string phone, string name, string items, string total, string url, DateTime due)
         {
             using (var cmd = Db.Cmd(c, @"
@@ -140,25 +142,25 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Source, CheckoutId, Phone, Customer, Item
         {
             if (d.Source == "shop") { await SendShop(c, s, d); return; }
             if (s == null || !s.CartOn) { Mark(c, d.Id, "skipped", "استرجاع السلة اتقفل"); return; }
-            bool salla = d.Source == Salla.Src; string sys = salla ? "سلة" : "Shopify";
-            if (string.IsNullOrEmpty(d.Phone)) { Mark(c, d.Id, "skipped", salla ? "الزبون ماكتبش رقم موبايل" : "الزبون ماكتبش رقم موبايل (أو Shopify مخبّيه)"); return; }
+            bool salla = d.Source == Salla.Src, zid = d.Source == Zid.Src, app = salla || zid; string sys = salla ? "سلة" : zid ? "Zid" : "Shopify";
+            if (string.IsNullOrEmpty(d.Phone)) { Mark(c, d.Id, "skipped", app ? "الزبون ماكتبش رقم موبايل" : "الزبون ماكتبش رقم موبايل (أو Shopify مخبّيه)"); return; }
             if (string.IsNullOrEmpty(d.Url)) { Mark(c, d.Id, "skipped", sys + " مابعتتش لينك إكمال الطلب"); return; }
             if (Billing.Expired(s)) { Mark(c, d.Id, "skipped", "الباقة خلصت"); return; }
-            if (!PlanGate.Allows(c, s, Feature) || !PlanGate.Allows(c, s, salla ? Salla.Feature : "shopify")) { Mark(c, d.Id, "skipped", "باقتك الحالية مش شاملة استرجاع السلة"); return; }
+            if (!PlanGate.Allows(c, s, Feature) || !PlanGate.Allows(c, s, salla ? Salla.Feature : zid ? Zid.Feature : "shopify")) { Mark(c, d.Id, "skipped", "باقتك الحالية مش شاملة استرجاع السلة"); return; }
             var cant = WaNotify.CantSend(c, s);
             if (cant != null) { Mark(c, d.Id, "skipped", cant); return; }
             if (WaOptOut.Has(c, s.Id, d.Phone)) { Mark(c, d.Id, "skipped", "الزبون طلب مايوصلهوش رسايل زي دي"); return; }
             if (RecentlyReminded(c, s.Id, d.Phone, d.Id)) { Mark(c, d.Id, "skipped", "اتبعتله تذكير في آخر " + GapDays + " أيام"); return; }
 
             // did they order meanwhile? (the order webhook isn't always subscribed, so ask the platform)
-            if (salla)
+            if (app)
             {
-                if (!Salla.Connected(s)) { Mark(c, d.Id, "skipped", "ربط سلة اتشال"); return; }
-                Salla.CartState now;
-                try { now = await Salla.CartNow(s.Id, d.Token); }
-                catch (Exception ex) { Log.Error(ex); Mark(c, d.Id, "failed", "مقدرناش نتأكد من سلة إن الزبون ماطلبش" + (ex is SallaException ? ": " + ex.Message : "")); return; }
-                if (now.Bought) { Ordered(c, s.Id, Salla.Src, d.Token, null, null); return; }
-                if (now.Gone) { Mark(c, d.Id, "skipped", "السلة مابقتش موجودة في سلة"); return; }
+                if (salla ? !Salla.Connected(s) : !Zid.Connected(s)) { Mark(c, d.Id, "skipped", "ربط " + sys + " اتشال"); return; }
+                Now now;
+                try { now = salla ? await Salla.CartNow(s.Id, d.Token) : await Zid.CartNow(s.Id, d.Token, d.Phone); }
+                catch (Exception ex) { Log.Error(ex); Mark(c, d.Id, "failed", "مقدرناش نتأكد من " + sys + " إن الزبون ماطلبش" + (ex is SallaException || ex is ZidException ? ": " + ex.Message : "")); return; }
+                if (now.Bought) { Ordered(c, s.Id, d.Source, d.Token, null, null); return; }
+                if (now.Gone) { Mark(c, d.Id, "skipped", "السلة مابقتش موجودة في " + sys); return; }
                 if (now.Items != null)
                 {
                     d.Items = Cut(now.Items, 500);
