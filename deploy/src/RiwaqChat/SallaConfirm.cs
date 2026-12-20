@@ -26,6 +26,10 @@ namespace RiwaqChat
             if (e == "order.status.updated" && Array.IndexOf(ShippedSlugs, Str(Prop(j, "status"), "slug")) >= 0) Shipped(storeId, o.Id, default(JsonElement));   // SallaAfter.cs
             // a draft, or an online payment that hasn't come: its next message asks again
             if (!o.Open || Bool(j, "draft") || Bool(j, "is_pending_payment") || Str(Prop(j, "status"), "slug") == "payment_pending") return;
+            // the order's own "date" can come 3 hours early (UTC marked «Asia/Riyadh»: the order.status.updated sample in Salla's docs), and an
+            // order made right after the switch was turned on then looked older than it. order.created is now; later messages carry first_complete_at
+            var done = When(j, "first_complete_at");
+            if (e == "order.created") o.At = DateTime.UtcNow; else if (done.HasValue && (o.At == null || done > o.At)) o.At = done;
             AppConfirm.Order(storeId, Src, o);
         }
 

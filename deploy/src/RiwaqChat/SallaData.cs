@@ -237,9 +237,9 @@ namespace RiwaqChat
             return hits.Take(5).Select(o => new OrderTracking.Found { Sys = Src, No = "#" + Str(o, "reference_id"), Status = StatusText(o), At = When(o) }).ToList();
         }
         // {"date": "2026-08-02 18:08:47.000000", "timezone": "Asia/Riyadh"}: Riyadh is +3 all year
-        static DateTime? When(JsonElement o)
+        static DateTime? When(JsonElement o, string field = "date")
         {
-            DateTime d; return DateTime.TryParse(Str(Prop(o, "date"), "date") ?? "", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) ? DateTime.SpecifyKind(d.AddHours(-3), DateTimeKind.Utc) : (DateTime?)null;
+            DateTime d; return DateTime.TryParse(Str(Prop(o, field), "date") ?? "", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) ? DateTime.SpecifyKind(d.AddHours(-3), DateTimeKind.Utc) : (DateTime?)null;
         }
         static string StatusText(JsonElement o)
         {
