@@ -365,6 +365,13 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
         ]),
         if (grp != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(grp, style: _muted(context))),
         if (phone.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('📱 واتساب صاحب المتجر: ${ltr('+$phone')}', style: _muted(context))),
+        // when the account was made (the web's #sdMade)
+        if (s.s('created').isNotEmpty)
+          Padding(
+            key: const ValueKey('store-made'),
+            padding: const EdgeInsets.only(top: 4),
+            child: Text('📅 اتعمل الحساب: ${date(s.s('created'))}، ${clock(s.s('created'))} (${ago(s.s('created'))})', style: _muted(context)),
+          ),
         // «متجري» once published (the web's #sdShop, 2026-12-15); published but not opening now says so
         if (s.m('shopPage').s('url').isNotEmpty)
           InkWell(
