@@ -1,0 +1,1129 @@
+{
+ "about": "«عزومة»'s sample store (demo-feast.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"feast\". Pictures: Openverse and Wikimedia Commons, CC0 or public domain only (each one's page in credits). Prices in EGP. x = the template's own fields (meta extras). stock 0 = sold out today.",
+ "name": [
+  "الترابيزة الكبيرة",
+  "The Big Table"
+ ],
+ "template": "ezooma",
+ "mode": "light",
+ "opts": {
+  "ezooma.guests": 6,
+  "ezooma.open": "12",
+  "ezooma.close": "1",
+  "ezooma.shut": false,
+  "ezooma.eta": 60,
+  "ezooma.note": true,
+  "ezooma.best": true,
+  "ezooma.pair": true,
+  "ezooma.custom": true
+ },
+ "settings": {
+  "contact": {
+   "address": "القاهرة، مصر",
+   "hours": "كل يوم من 12 الضهر لـ 1 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 35,
+   "freeOver": 1500,
+   "days": ""
+  },
+  "order": {
+   "min": 150
+  }
+ },
+ "about_text": [
+  "«الترابيزة الكبيرة» مطعم مشويات وعزومات تجريبي من Sellybot، عشان تشوف شكل قالب «عزومة» قبل ما تختاره. الطلب هنا مش بيتسجّل.",
+  "The Big Table is a sample grill and feast restaurant by Sellybot, so you can see the Ezooma template before you choose it. Orders here aren't kept."
+ ],
+ "ann": [
+  "التوصيل مجاني لأي عزومة بـ 1500 جنيه أو أكتر",
+  "Free delivery on any feast of 1,500 EGP or more"
+ ],
+ "slides": [
+  {
+   "im": "hfeast",
+   "t": [
+    "لمّ حبايبك والأكل علينا",
+    "Bring everyone. We'll bring the food"
+   ],
+   "x": [
+    "مشويات وصواني ومحاشي بالكيلو وبالعزومة الكاملة.",
+    "Grills, trays and stuffed dishes, by the kilo or as a whole feast."
+   ],
+   "b": [
+    "ابدأ السفرة",
+    "Set the table"
+   ],
+   "l": "feasts"
+  }
+ ],
+ "cats": [
+  {
+   "k": "feasts",
+   "n": [
+    "عزومات كاملة",
+    "Whole feasts"
+   ],
+   "d": [
+    "كل اللي السفرة محتاجاه في طلب واحد.",
+    "Everything the table needs, in one order."
+   ],
+   "im": "gmix"
+  },
+  {
+   "k": "starters",
+   "n": [
+    "سلطات ومقبلات",
+    "Salads & starters"
+   ],
+   "d": [
+    "تتحط في النص وكله ياخد.",
+    "For the middle of the table."
+   ],
+   "im": "ghummus"
+  },
+  {
+   "k": "grills",
+   "n": [
+    "مشويات",
+    "Grills"
+   ],
+   "d": [
+    "على الفحم، بالكيلو.",
+    "Over charcoal, by the kilo."
+   ],
+   "im": "gkebab"
+  },
+  {
+   "k": "trays",
+   "n": [
+    "صواني ومحاشي",
+    "Trays & stuffed dishes"
+   ],
+   "d": [
+    "طالعة من الفرن.",
+    "Straight from the oven."
+   ],
+   "im": "gbechamel"
+  },
+  {
+   "k": "sides",
+   "n": [
+    "جنب الأكل",
+    "On the side"
+   ],
+   "d": [
+    "رز وعيش وبطاطس.",
+    "Rice, bread and potatoes."
+   ],
+   "im": "grice"
+  },
+  {
+   "k": "sweets",
+   "n": [
+    "حلويات",
+    "Sweets"
+   ],
+   "d": [
+    "للي لسه عنده مكان.",
+    "For whoever has room left."
+   ],
+   "im": "gbaklava"
+  },
+  {
+   "k": "drinks",
+   "n": [
+    "مشروبات",
+    "Drinks"
+   ],
+   "d": [
+    "ساقعة.",
+    "Cold."
+   ],
+   "im": "glemon"
+  }
+ ],
+ "products": [
+  {
+   "s": "feast-for-4",
+   "c": "feasts",
+   "n": [
+    "عزومة لـ 4",
+    "A feast for 4"
+   ],
+   "pr": 1150,
+   "old": 1290,
+   "im": [
+    "gmix"
+   ],
+   "sd": 95,
+   "age": 60,
+   "feat": true,
+   "x": {
+    "deal": true,
+    "ppl": 4,
+    "sh": [
+     "مشكل مشويات ومعاه كل اللي السفرة محتاجاه",
+     "A mixed grill with everything the table needs"
+    ],
+    "inc": [
+     {
+      "i": "نص كيلو كفتة",
+      "ie": "Half a kilo of kofta"
+     },
+     {
+      "i": "نص كيلو شيش طاووق",
+      "ie": "Half a kilo of shish tawook"
+     },
+     {
+      "i": "رز بسمتي كبير",
+      "ie": "Large basmati rice"
+     },
+     {
+      "i": "سلطة بلدي وطحينة",
+      "ie": "Baladi salad and tahini"
+     },
+     {
+      "i": "8 أرغفة عيش",
+      "ie": "8 loaves of bread"
+     }
+    ]
+   }
+  },
+  {
+   "s": "feast-for-6",
+   "c": "feasts",
+   "n": [
+    "عزومة لـ 6",
+    "A feast for 6"
+   ],
+   "pr": 1850,
+   "old": 2090,
+   "im": [
+    "gcorn"
+   ],
+   "sd": 130,
+   "age": 60,
+   "feat": true,
+   "x": {
+    "deal": true,
+    "ppl": 6,
+    "sh": [
+     "ريش وكباب وكفتة، ومعاهم صينية",
+     "Ribs, kebab and kofta, with a tray dish"
+    ],
+    "inc": [
+     {
+      "i": "نص كيلو ريش ضاني",
+      "ie": "Half a kilo of lamb ribs"
+     },
+     {
+      "i": "نص كيلو كباب",
+      "ie": "Half a kilo of kebab"
+     },
+     {
+      "i": "نص كيلو كفتة",
+      "ie": "Half a kilo of kofta"
+     },
+     {
+      "i": "صينية مكرونة بشاميل",
+      "ie": "A tray of macaroni béchamel"
+     },
+     {
+      "i": "2 رز بسمتي كبير",
+      "ie": "2 large basmati rice"
+     },
+     {
+      "i": "3 سلطات وعيش",
+      "ie": "3 salads and bread"
+     }
+    ]
+   }
+  },
+  {
+   "s": "feast-for-10",
+   "c": "feasts",
+   "n": [
+    "عزومة لـ 10",
+    "A feast for 10"
+   ],
+   "pr": 3400,
+   "old": 3800,
+   "im": [
+    "gleg"
+   ],
+   "sd": 40,
+   "age": 40,
+   "x": {
+    "deal": true,
+    "ppl": 10,
+    "sh": [
+     "فخدة ضاني كاملة في النص، وحواليها الباقي",
+     "A whole leg of lamb in the middle, the rest around it"
+    ],
+    "inc": [
+     {
+      "i": "فخدة ضاني في الفرن",
+      "ie": "Oven-roasted leg of lamb"
+     },
+     {
+      "i": "كيلو مشكل كباب وكفتة",
+      "ie": "A kilo of kebab and kofta"
+     },
+     {
+      "i": "فرختين مشوي",
+      "ie": "2 grilled chickens"
+     },
+     {
+      "i": "صينية محشي كبيرة",
+      "ie": "A large tray of stuffed peppers"
+     },
+     {
+      "i": "4 رز بسمتي كبير",
+      "ie": "4 large basmati rice"
+     },
+     {
+      "i": "سلطات وعيش للكل",
+      "ie": "Salads and bread for everyone"
+     },
+     {
+      "i": "صينية بقلاوة",
+      "ie": "A tray of baklava"
+     }
+    ]
+   },
+   "d": [
+    "اطلبها قبلها بيوم عشان الفخدة تاخد وقتها في الفرن.",
+    "Order it a day ahead, so the lamb gets its time in the oven."
+   ]
+  },
+  {
+   "s": "lentil-soup",
+   "c": "starters",
+   "n": [
+    "شوربة عدس",
+    "Lentil soup"
+   ],
+   "pr": 55,
+   "im": [
+    "glentil"
+   ],
+   "sd": 80,
+   "age": 90,
+   "x": {
+    "sh": [
+     "عدس بالكمون ومعاها عيش محمص",
+     "Lentils with cumin, and toasted bread"
+    ],
+    "ppl": 1,
+    "veg": true
+   }
+  },
+  {
+   "s": "baladi-salad",
+   "c": "starters",
+   "n": [
+    "سلطة بلدي",
+    "Baladi salad"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "صغير",
+       "Small"
+      ],
+      [
+       "كبير",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    35,
+    60
+   ],
+   "pr": 35,
+   "im": [
+    "gbaladi"
+   ],
+   "sd": 150,
+   "age": 90,
+   "x": {
+    "sh": [
+     "طماطم وخيار وبصل وليمون",
+     "Tomato, cucumber, onion and lemon"
+    ],
+    "veg": true
+   }
+  },
+  {
+   "s": "hummus",
+   "c": "starters",
+   "n": [
+    "حمص بالطحينة",
+    "Hummus"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "صغير",
+       "Small"
+      ],
+      [
+       "كبير",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    45,
+    75
+   ],
+   "pr": 45,
+   "im": [
+    "ghummus"
+   ],
+   "sd": 110,
+   "age": 90,
+   "feat": true,
+   "x": {
+    "sh": [
+     "حمص وطحينة وزيت زيتون",
+     "Chickpeas, tahini and olive oil"
+    ],
+    "veg": true
+   }
+  },
+  {
+   "s": "baba-ghanoush",
+   "c": "starters",
+   "n": [
+    "بابا غنوج",
+    "Baba ghanoush"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "صغير",
+       "Small"
+      ],
+      [
+       "كبير",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    45,
+    75
+   ],
+   "pr": 45,
+   "im": [
+    "gbaba"
+   ],
+   "sd": 90,
+   "age": 90,
+   "x": {
+    "sh": [
+     "باذنجان مشوي على الفحم وطحينة",
+     "Charcoal-grilled aubergine and tahini"
+    ],
+    "veg": true
+   }
+  },
+  {
+   "s": "tabbouleh",
+   "c": "starters",
+   "n": [
+    "تبولة",
+    "Tabbouleh"
+   ],
+   "pr": 60,
+   "im": [
+    "gtabbouleh"
+   ],
+   "sd": 60,
+   "age": 45,
+   "x": {
+    "sh": [
+     "بقدونس وبرغل وطماطم وليمون",
+     "Parsley, bulgur, tomato and lemon"
+    ],
+    "veg": true
+   }
+  },
+  {
+   "s": "meat-sambousek",
+   "c": "starters",
+   "n": [
+    "سمبوسك لحمة",
+    "Meat sambousek"
+   ],
+   "pr": 95,
+   "im": [
+    "gsambousek"
+   ],
+   "sd": 70,
+   "age": 9,
+   "x": {
+    "sh": [
+     "7 قطع، ومعاها صوصين",
+     "7 pieces with two dips"
+    ]
+   }
+  },
+  {
+   "s": "kofta",
+   "c": "grills",
+   "n": [
+    "كفتة مشوية",
+    "Grilled kofta"
+   ],
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "ربع كيلو",
+       "Quarter kilo"
+      ],
+      [
+       "نص كيلو",
+       "Half a kilo"
+      ],
+      [
+       "كيلو",
+       "One kilo"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    140,
+    270,
+    520
+   ],
+   "pr": 140,
+   "im": [
+    "gkofta"
+   ],
+   "sd": 210,
+   "age": 90,
+   "feat": true,
+   "x": {
+    "sh": [
+     "لحمة بلدي مفرومة وبصل وبقدونس",
+     "Minced beef, onion and parsley"
+    ],
+    "ppl": 1
+   }
+  },
+  {
+   "s": "kebab",
+   "c": "grills",
+   "n": [
+    "كباب",
+    "Kebab"
+   ],
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "ربع كيلو",
+       "Quarter kilo"
+      ],
+      [
+       "نص كيلو",
+       "Half a kilo"
+      ],
+      [
+       "كيلو",
+       "One kilo"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    190,
+    370,
+    720
+   ],
+   "pr": 190,
+   "im": [
+    "gkebab"
+   ],
+   "sd": 180,
+   "age": 90,
+   "feat": true,
+   "x": {
+    "sh": [
+     "قطع لحمة متبلة على الفحم",
+     "Marinated beef, over charcoal"
+    ],
+    "ppl": 1
+   }
+  },
+  {
+   "s": "shish-tawook",
+   "c": "grills",
+   "n": [
+    "شيش طاووق",
+    "Shish tawook"
+   ],
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "ربع كيلو",
+       "Quarter kilo"
+      ],
+      [
+       "نص كيلو",
+       "Half a kilo"
+      ],
+      [
+       "كيلو",
+       "One kilo"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    120,
+    230,
+    440
+   ],
+   "pr": 120,
+   "im": [
+    "gtawook"
+   ],
+   "sd": 170,
+   "age": 90,
+   "x": {
+    "sh": [
+     "صدور فراخ متبلة وفلفل ألوان",
+     "Marinated chicken breast and peppers"
+    ],
+    "ppl": 1,
+    "hot": "1"
+   }
+  },
+  {
+   "s": "lamb-ribs",
+   "c": "grills",
+   "n": [
+    "ريش ضاني",
+    "Lamb ribs"
+   ],
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "ربع كيلو",
+       "Quarter kilo"
+      ],
+      [
+       "نص كيلو",
+       "Half a kilo"
+      ],
+      [
+       "كيلو",
+       "One kilo"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    240,
+    470,
+    920
+   ],
+   "pr": 240,
+   "im": [
+    "gribs"
+   ],
+   "sd": 85,
+   "age": 90,
+   "x": {
+    "sh": [
+     "ريش بالروزماري على الفحم",
+     "Lamb ribs with rosemary, over charcoal"
+    ],
+    "ppl": 1
+   }
+  },
+  {
+   "s": "grilled-chicken",
+   "c": "grills",
+   "n": [
+    "فراخ مشوية",
+    "Grilled chicken"
+   ],
+   "o": [
+    {
+     "n": [
+      "الكمية",
+      "Amount"
+     ],
+     "v": [
+      [
+       "نص فرخة",
+       "Half a chicken"
+      ],
+      [
+       "فرخة كاملة",
+       "A whole chicken"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    150,
+    285
+   ],
+   "pr": 150,
+   "im": [
+    "gchicken"
+   ],
+   "sd": 160,
+   "age": 90,
+   "x": {
+    "sh": [
+     "متبلة من بالليل ومشوية على الفحم",
+     "Marinated overnight, grilled over charcoal"
+    ],
+    "ppl": 2
+   }
+  },
+  {
+   "s": "macaroni-bechamel",
+   "c": "trays",
+   "n": [
+    "صينية مكرونة بشاميل",
+    "Macaroni béchamel tray"
+   ],
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "تكفي 3 أفراد",
+       "Serves 3 people"
+      ],
+      [
+       "تكفي 6 أفراد",
+       "Serves 6 people"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    240,
+    450
+   ],
+   "pr": 240,
+   "im": [
+    "gbechamel"
+   ],
+   "sd": 140,
+   "age": 90,
+   "feat": true,
+   "x": {
+    "sh": [
+     "مكرونة ولحمة مفرومة ووش بشاميل محمر",
+     "Pasta, minced beef and a golden béchamel top"
+    ],
+    "ppl": 3
+   }
+  },
+  {
+   "s": "stuffed-peppers",
+   "c": "trays",
+   "n": [
+    "صينية محشي فلفل",
+    "Stuffed pepper tray"
+   ],
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "تكفي 3 أفراد",
+       "Serves 3 people"
+      ],
+      [
+       "تكفي 6 أفراد",
+       "Serves 6 people"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    210,
+    390
+   ],
+   "pr": 210,
+   "im": [
+    "gmahshi"
+   ],
+   "sd": 75,
+   "age": 60,
+   "x": {
+    "sh": [
+     "فلفل ألوان محشي رز ولحمة وزيتون",
+     "Peppers stuffed with rice, meat and olives"
+    ],
+    "ppl": 3
+   }
+  },
+  {
+   "s": "lamb-and-peas-platter",
+   "c": "trays",
+   "n": [
+    "صينية لحمة ضاني بالبسلة",
+    "Lamb and pea platter"
+   ],
+   "pr": 620,
+   "old": 690,
+   "im": [
+    "gplatter"
+   ],
+   "sd": 65,
+   "age": 6,
+   "feat": true,
+   "x": {
+    "sh": [
+     "برغل ولحمة ضاني وبسلة ولوز محمص",
+     "Bulgur, lamb, peas and toasted almonds"
+    ],
+    "ppl": 4,
+    "kcal": 640
+   }
+  },
+  {
+   "s": "sayadeya",
+   "c": "trays",
+   "n": [
+    "صيادية سمك",
+    "Sayadeya fish and rice"
+   ],
+   "pr": 480,
+   "im": [
+    "gkabsa"
+   ],
+   "sd": 45,
+   "age": 30,
+   "x": {
+    "sh": [
+     "سمك متبل على رز بالبصل وصنوبر",
+     "Spiced fish on onion rice with pine nuts"
+    ],
+    "ppl": 3,
+    "hot": "1"
+   }
+  },
+  {
+   "s": "roast-chicken",
+   "c": "trays",
+   "n": [
+    "فرخة محمرة في الفرن",
+    "Whole roast chicken"
+   ],
+   "pr": 295,
+   "im": [
+    "groast"
+   ],
+   "sd": 88,
+   "age": 90,
+   "stock": 0,
+   "x": {
+    "sh": [
+     "فرخة بلدي بالزبدة والأعشاب",
+     "A whole chicken with butter and herbs"
+    ],
+    "ppl": 4
+   }
+  },
+  {
+   "s": "basmati-rice",
+   "c": "sides",
+   "n": [
+    "رز بسمتي",
+    "Basmati rice"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "صغير",
+       "Small"
+      ],
+      [
+       "كبير",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    40,
+    70
+   ],
+   "pr": 40,
+   "im": [
+    "grice"
+   ],
+   "sd": 190,
+   "age": 90,
+   "x": {
+    "sh": [
+     "رز أصفر بالكركم",
+     "Yellow rice with turmeric"
+    ],
+    "veg": true
+   }
+  },
+  {
+   "s": "roast-potatoes",
+   "c": "sides",
+   "n": [
+    "بطاطس في الفرن",
+    "Roast potatoes"
+   ],
+   "pr": 55,
+   "im": [
+    "gpotato"
+   ],
+   "sd": 100,
+   "age": 90,
+   "x": {
+    "sh": [
+     "بالتوم والزعتر",
+     "With garlic and thyme"
+    ],
+    "veg": true
+   }
+  },
+  {
+   "s": "bread-basket",
+   "c": "sides",
+   "n": [
+    "سبت عيش",
+    "Bread basket"
+   ],
+   "pr": 25,
+   "im": [
+    "gbread"
+   ],
+   "sd": 120,
+   "age": 90,
+   "x": {
+    "sh": [
+     "8 أرغفة سخنة",
+     "8 warm loaves"
+    ],
+    "veg": true
+   }
+  },
+  {
+   "s": "baklava-tray",
+   "c": "sweets",
+   "n": [
+    "بقلاوة بالفستق",
+    "Pistachio baklava"
+   ],
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "نص كيلو",
+       "Half a kilo"
+      ],
+      [
+       "كيلو",
+       "One kilo"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    190,
+    360
+   ],
+   "pr": 190,
+   "im": [
+    "gbaklava"
+   ],
+   "sd": 105,
+   "age": 90,
+   "feat": true,
+   "x": {
+    "sh": [
+     "رقاق وفستق وسمنة بلدي",
+     "Filo, pistachio and ghee"
+    ],
+    "ppl": 4
+   }
+  },
+  {
+   "s": "qatayef",
+   "c": "sweets",
+   "n": [
+    "قطايف بالقشطة والفستق",
+    "Cream and pistachio qatayef"
+   ],
+   "pr": 110,
+   "im": [
+    "gataif"
+   ],
+   "sd": 58,
+   "age": 12,
+   "x": {
+    "sh": [
+     "3 قطع كبار",
+     "3 large pieces"
+    ],
+    "ppl": 3
+   }
+  },
+  {
+   "s": "rice-pudding",
+   "c": "sweets",
+   "n": [
+    "رز بلبن بالمانجا",
+    "Mango rice pudding"
+   ],
+   "pr": 50,
+   "im": [
+    "groz"
+   ],
+   "sd": 66,
+   "age": 50,
+   "x": {
+    "ppl": 1
+   }
+  },
+  {
+   "s": "lemon-mint",
+   "c": "drinks",
+   "n": [
+    "ليمون نعناع",
+    "Lemon and mint"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "كوباية",
+       "A glass"
+      ],
+      [
+       "دورق",
+       "A jug"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    40,
+    130
+   ],
+   "pr": 40,
+   "im": [
+    "glemon"
+   ],
+   "sd": 135,
+   "age": 90,
+   "x": {
+    "sh": [
+     "ليمون فريش ونعناع على تلج",
+     "Fresh lemon and mint over ice"
+    ],
+    "temp": "c",
+    "sug": true,
+    "veg": true
+   }
+  }
+ ],
+ "credits": {
+  "hfeast": "pdm https://www.flickr.com/photos/41284017@N08/54093300029",
+  "gplatter": "pdm https://www.flickr.com/photos/41284017@N08/54093425550",
+  "gkabsa": "CC0 https://commons.wikimedia.org/wiki/File:Sayadiyah_Fish.jpg",
+  "gleg": "cc0 https://www.rawpixel.com/image/5944055/free-public-domain-cc0-photo",
+  "ghummus": "cc0 https://www.rawpixel.com/image/5921833/photo-image-public-domain-food-pizza",
+  "gbaba": "CC0 https://commons.wikimedia.org/wiki/File:Moutabel.JPG",
+  "gbaladi": "cc0 https://www.rawpixel.com/image/5927590/photo-image-public-domain-plant-food",
+  "gtabbouleh": "CC0 https://commons.wikimedia.org/wiki/File:Tabouleh_1.JPG",
+  "gsambousek": "CC0 https://commons.wikimedia.org/wiki/File:Sambousek.JPG",
+  "glentil": "cc0 https://www.flickr.com/photos/35034347371@N01/830727",
+  "gkofta": "pdm https://www.flickr.com/photos/68319403@N00/24995573542",
+  "gkebab": "cc0 https://www.rawpixel.com/image/5913679/image-light-public-domain-blue",
+  "gtawook": "pdm https://www.flickr.com/photos/7914713@N05/27429600136",
+  "gchicken": "cc0 https://wordpress.org/photos/photo/9106a2ac72/",
+  "gribs": "cc0 https://www.rawpixel.com/image/5914831/image-background-public-domain-kitchen",
+  "gmix": "cc0 https://www.rawpixel.com/image/5924965/photo-image-public-domain-green-food",
+  "gcorn": "cc0 https://www.flickr.com/photos/55128416@N05/29448503100",
+  "gbechamel": "CC0 https://commons.wikimedia.org/wiki/File:Lasagna_Karachi.jpg",
+  "gmahshi": "cc0 https://www.rawpixel.com/image/5918873/image-public-domain-kitchen-red",
+  "grice": "cc0 https://www.rawpixel.com/image/8735076/savory-rice-pilaf",
+  "gpotato": "CC0 https://commons.wikimedia.org/wiki/File:Roasted_potatoes_in_bowl.jpg",
+  "gbread": "Public domain https://commons.wikimedia.org/wiki/File:Johnny_cakes_in_basket.jpg",
+  "gbaklava": "pdm https://www.flickr.com/photos/40369546@N00/35861810165",
+  "gataif": "CC0 https://commons.wikimedia.org/wiki/File:Qatayef_libanais_(dessert)_%C3%A0_Lyon.jpg",
+  "groz": "cc0 https://www.rawpixel.com/image/447766/free-photo-image-food-photography-asian-cuisine-beans",
+  "glemon": "cc0 https://wordpress.org/photos/photo/58168b1383/",
+  "groast": "cc0 https://www.flickr.com/photos/35034347371@N01/515650"
+ }
+}

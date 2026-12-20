@@ -72,6 +72,8 @@ namespace RiwaqChat
             // «سَنَد للرعاية المنزلية»: home nursing and care (injections and drips, wounds, elderly care, physiotherapy at home, a nurse's shift) for
             // «سَنَد»: service cards with their services and prices, nurse profiles, time/turn/request bookings; drawn pictures (C:/sellystore-work/sanad-demo)
             new Kit { Key = "nursing", Slug = "demo-nursing", StoreSlug = "sellystore-demo-nursing", Email = "shopdemo-nursing@sellybot.online", Dir = "shopdemo-nursing", HashKey = "ShopDemoHashNursing" },
+            // «الترابيزة الكبيرة»: grills by the kilo, trays and feast sets for «عزومة» (CC0 / public-domain photos, C:/sellystore-work/ezooma-demo)
+            new Kit { Key = "feast", Slug = "demo-feast", StoreSlug = "sellystore-demo-feast", Email = "shopdemo-feast@sellybot.online", Dir = "shopdemo-feast", HashKey = "ShopDemoHashFeast" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 

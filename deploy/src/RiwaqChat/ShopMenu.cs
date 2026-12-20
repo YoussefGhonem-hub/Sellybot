@@ -1,5 +1,5 @@
 // «المنيو» (the user, 2026-12-17: «منيو اوتوماتيك لقالب المطاعم، وليه لينك خاص بيه و QR»): <store>/menu, for the restaurant templates
-// (meta "menu": {...} in site/shop/t/<id>.meta.json: «سُفرة» and «قعدة»). Nothing to type: it is written here from the sections and products
+// (meta "menu": {...} in site/shop/t/<id>.meta.json: «سُفرة», «قعدة» and «عزومة»). Nothing to type: it is written here from the sections and products
 // as they are now (names, short lines, every size with its price, offers, what ran out), so a change in the store is on the menu within
 // a minute and the printed QR never changes. One light page written whole by the server (it works with no script): menu.css, and menu.js
 // for the tab on screen, the big picture and the visit's count. The template's colours and fonts come from its meta; the store's own
@@ -39,7 +39,7 @@ namespace RiwaqChat
             return new Dictionary<string, object>
             {
                 { "url", sh.Url + "/menu" }, { "qr", sh.Url + "/menu?utm_source=" + QrSrc }, { "open", pub && Shops.Open(c, s, sh) }, { "published", pub }, { "items", d.Shown.Count() }, { "scans", scans },
-                { "colors", new Dictionary<string, object> { { "bg", k["bg"] }, { "fg", k["fg"] }, { "mut", k["mut"] }, { "ac", k["ac"] }, { "on", k["on"] } } }
+                { "colors", new Dictionary<string, object> { { "bg", Paper(look, k) }, { "fg", k["fg"] }, { "mut", k["mut"] }, { "ac", k["ac"] }, { "on", k["on"] } } }
             };
         }
 
@@ -73,6 +73,8 @@ namespace RiwaqChat
             k["ai"] = Fit(Fit(k["ac"], k["bg"], 4.7), k["card"], 4.7);   // the accent as text
             return k;
         }
+        // the table card's own ground, when the template has one (meta menu.light.paper), else the page's
+        static string Paper(Dictionary<string, object> look, Dictionary<string, string> k) { var v = ShopJson.Str(ShopJson.At(ShopJson.Sub(Meta(look), "light"), "paper"), 9); return Hex.IsMatch(v) ? v : k["bg"]; }
         static string Vars(Dictionary<string, object> look, bool dark) { return string.Concat(Colors(look, dark).Select(x => "--" + x.Key + ":" + x.Value + ";")) + "color-scheme:" + (dark ? "dark" : "light"); }
         static readonly Dictionary<string, string[]> Fonts = new Dictionary<string, string[]>
         {
@@ -205,7 +207,7 @@ namespace RiwaqChat
              .Append("<style>@page{size:A4 portrait;margin:0}:root{").Append(Vars(look, false)).Append(";--fd:'IBM Plex Sans Arabic',Tahoma,sans-serif;--ft:'IBM Plex Sans Arabic',Tahoma,sans-serif}</style>")
              .Append("<script src=\"/_s/qr.js?v=").Append(ShopPages.Ver("../shop-admin/qr.js")).Append("\" defer></script><script src=\"/_s/menu-qr.js?v=").Append(ShopPages.Ver("menu-qr.js")).Append("\" defer></script></head><body class=\"qr\"")
              .Append(d("qr", url + "?utm_source=" + QrSrc)).Append(d("url", url)).Append(d("name", shop)).Append(d("slug", x.Row.Slug)).Append(d("logo", logo.Length > 0 ? ShopImages.Url(logo, true) : ""))
-             .Append(d("bg", k["bg"])).Append(d("fg", k["fg"])).Append(d("mut", k["mut"])).Append(d("ac", k["ac"])).Append(">")
+             .Append(d("bg", Paper(look, k))).Append(d("fg", k["fg"])).Append(d("mut", k["mut"])).Append(d("ac", k["ac"])).Append(">")
              .Append("<main class=\"qp\"><h1>كود المنيو بتاع ").Append(H(shop)).Append("</h1><p>اطبعه وحطّه على الترابيزات. الزبون يصوّره بالموبايل والمنيو يفتح.</p><div class=\"qc\" aria-live=\"polite\">بنجهّز الكارت...</div>")
              .Append("<div class=\"qb\"><button type=\"button\" data-do=\"card\" disabled>نزّل الكارت</button><button type=\"button\" data-do=\"print\" disabled>اطبع 4 كروت في ورقة</button><button type=\"button\" data-do=\"qr\" disabled>نزّل الكود لوحده</button><a href=\"").Append(H(url)).Append("\">شوف المنيو</a></div></main><div class=\"q4\" aria-hidden=\"true\"></div></body></html>");
             res.ContentType = "text/html; charset=utf-8"; ShopPages.Secure(res, x.Preview, x.Row.Settings); ShopPages.Keep(res, x.Preview ? 0 : 60); res.Write(h.ToString());
@@ -218,7 +220,8 @@ namespace RiwaqChat
             Func<string, string> lk = k => ShopJson.Str(ShopJson.At(look, k));
             bool pics = ShopJson.Bool(ShopJson.At(set, "pics"), true), order = ShopJson.Bool(ShopJson.At(set, "order"), true), both = lk("langs") == "both";
             string shop = ShopPages.Pick(x.Row.Name, x.Row.NameEn, x.Lang), title = (en ? "Menu" : "المنيو") + " | " + shop, note = Two(ShopJson.At(set, "note"), en), logo = lk("logo"), logoDark = lk("logoDark"), mode = lk("mode");
-            var groups = Groups(d); int total = groups.Sum(g => g.List.Count), left = Most; string url = x.Row.Url + x.Prefix + "/menu";
+            var groups = Groups(d); var dn = ShopJson.List(ShopJson.At(meta, "deals")); if (dn != null && dn.Count == 2) foreach (var g in groups.Where(g => g.Id == "deals")) { g.Name = ShopJson.Str(dn[0], 40); g.NameEn = ShopJson.Str(dn[1], 40); }
+            int total = groups.Sum(g => g.List.Count), left = Most; string url = x.Row.Url + x.Prefix + "/menu";
             string desc = ShopPages.Plain(en ? "The full menu of " + shop + " with prices." : "منيو " + shop + " كامل بالأسعار" + (groups.Count > 1 ? ": " + string.Join("، ", groups.Take(6).Select(g => g.Name)) : "") + ".", 200);
             string share = lk("share"); if (share.Length == 0) share = ShopJson.Str(ShopJson.At(ShopJson.Sub(look, "hero"), "img")); if (share.Length == 0) share = d.Shown.SelectMany(y => y.Pics).Select(y => y.Path).FirstOrDefault() ?? logo;
             string[] font; Fonts.TryGetValue(lk("font"), out font);

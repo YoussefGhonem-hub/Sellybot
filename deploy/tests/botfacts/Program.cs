@@ -96,6 +96,7 @@ static class Program
         Check(BotFacts.Lines(food, D("veg", false, "sh", A("", ""), "ppl", "")).Count == 0, "false, empty text and empty number say nothing");
         Check(BotFacts.Lines(food, D("sh", A("", "Grilled chicken"))).SequenceEqual(new[] { "وصف قصير تحت الاسم: Grilled chicken" }), "only English written: the English is said");
         Check(BotFacts.Lines(food, D("deal", true)).Count == 0, "qaada: «حطه في العروض» is the page's");
+        Check(BotFacts.Lines(BotFacts.For("ezooma"), D("deal", true, "course", "main")).Count == 0 && BotFacts.Lines(BotFacts.For("ezooma"), D("ppl", 4)).Any(l => l.Contains("4")), "ezooma: how many it serves is said, where it stands on the page isn't");
         Check(BotFacts.Lines(food, D("hot", "zz")).SequenceEqual(new[] { "حار؟: zz" }), "an unknown choice key is said as written");
         Check(BotFacts.Lines(food, null).Count == 0 && BotFacts.Short(null, D("x", 1)) == "" && !BotFacts.Words(food, new Dictionary<string, object>()).Any(), "null and empty");
         Check(BotFacts.For("../shefa") == BotFacts.Kit.None && BotFacts.For("") == BotFacts.Kit.None && BotFacts.For("nosuch") == BotFacts.Kit.None, "a bad or missing template");
