@@ -385,7 +385,7 @@ namespace RiwaqChat
             try
             {
                 byte[] body; using (var ms = new MemoryStream()) { req.InputStream.CopyTo(ms); body = ms.ToArray(); }
-                if (!Salla.SignedBySalla(body, req.Headers["X-Salla-Signature"]) && !Salla.TokenOk(req.Headers["Authorization"])) { res.StatusCode = 401; res.SuppressFormsAuthenticationRedirect = true; return; }
+                if (!Salla.SignedBySalla(body, req.Headers["X-Salla-Signature"]) && !Salla.TokenOk(req.Headers["Authorization"])) { if (!string.IsNullOrEmpty(req.Headers["X-Salla-Signature"])) Salla.Refused(); res.StatusCode = 401; res.SuppressFormsAuthenticationRedirect = true; return; }
                 JsonElement root;
                 try { using (var d = JsonDocument.Parse(body)) root = d.RootElement.Clone(); } catch (JsonException) { res.StatusCode = 400; return; }
                 using (var c = Db.Open()) Salla.Event(c, root);

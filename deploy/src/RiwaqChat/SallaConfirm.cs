@@ -25,11 +25,14 @@ namespace RiwaqChat
             if (e == "order.created") Carts.Ordered(c, storeId, Src, null, o.Phone, "#" + o.No);
             if (e == "order.status.updated" && Array.IndexOf(ShippedSlugs, Str(Prop(j, "status"), "slug")) >= 0) Shipped(storeId, o.Id, default(JsonElement));   // SallaAfter.cs
             // a draft, or an online payment that hasn't come: its next message asks again
-            if (!o.Open || Bool(j, "draft") || Bool(j, "is_pending_payment") || Str(Prop(j, "status"), "slug") == "payment_pending") return;
+            string wait = !o.Open ? "حالته في سلة «" + o.StatusText + "»، فمابنسألش الزبون عنه" : Bool(j, "draft") ? "لسه مسودة" : Bool(j, "is_pending_payment") || Str(Prop(j, "status"), "slug") == "payment_pending" ? "مستني الدفع" : null;
+            if (wait != null) { NoteHeard(c, storeId, "#" + o.No + ": " + wait); return; }
             // the order's own "date" can come 3 hours early (UTC marked «Asia/Riyadh»: the order.status.updated sample in Salla's docs), and an
             // order made right after the switch was turned on then looked older than it. order.created is now; later messages carry first_complete_at
             var done = When(j, "first_complete_at");
             if (e == "order.created") o.At = DateTime.UtcNow; else if (done.HasValue && (o.At == null || done > o.At)) o.At = done;
+            var s = Db.StoreById(c, storeId);
+            NoteHeard(c, storeId, "#" + o.No + ": " + (s == null || !s.AppOcOn ? "التأكيد مقفول" : AppConfirm.TooOld(s, o) ? "اتعمل قبل ما التأكيد يتفعّل، فمابنسألش الزبون عنه" : "دخل على التأكيد"));
             AppConfirm.Order(storeId, Src, o);
         }
 

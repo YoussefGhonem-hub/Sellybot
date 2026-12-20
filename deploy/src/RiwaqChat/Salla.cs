@@ -277,6 +277,7 @@ namespace RiwaqChat
         {
             string e = Str(root, "event") ?? ""; long shop; var data = Prop(root, "data");
             if (!long.TryParse(Str(root, "merchant") ?? "", out shop) || shop <= 0) return;
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.SallaLinks SET HeardAt=SYSUTCDATETIME() WHERE Shop=@z", "@z", shop)) cmd.ExecuteNonQuery();
             if (e == "app.store.authorize") Authorized(c, shop, data);
             else if (e == "app.settings.updated") Claim(c, shop, Str(Prop(data, "settings"), CodeField));
             else if (e == "app.uninstalled") Uninstalled(c, shop);
@@ -291,6 +292,22 @@ namespace RiwaqChat
                 if (e[0] == 'p' || e == "order.created" || e == "order.cancelled") QueueResync(id.Value, 30);   // what changed is read from Salla itself
                 if (e == "order.created" || e == "order.updated" || e == "order.status.updated" || e == "order.payment.updated" || e == "order.cancelled") OrderEvent(c, id.Value, e, data);
             }
+        }
+        // what the owner's page says about Salla's messages: when the last one came, and what became of the last order in them
+        static void NoteHeard(SqlConnection c, int storeId, string note)
+        {
+            using (var cmd = Db.Cmd(c, "UPDATE dbo.SallaLinks SET OrderAt=SYSUTCDATETIME(), OrderNote=@n WHERE StoreId=@s", "@s", storeId, "@n", Cut(note, 300))) cmd.ExecuteNonQuery();
+        }
+        // a message whose signature didn't match ours: kept in memory only, and shown only while Salla is on trial (anyone can post here)
+        static long _refused;
+        internal static void Refused() { Interlocked.Exchange(ref _refused, DateTime.UtcNow.Ticks); }
+        static Dictionary<string, object> Heard(SqlConnection c, StoreInfo s)
+        {
+            Func<object, string> iso = v => v is DateTime ? DateTime.SpecifyKind((DateTime)v, DateTimeKind.Utc).ToString("o") : "";
+            long r = Interlocked.Read(ref _refused); var d = new Dictionary<string, object> { { "at", "" }, { "orderAt", "" }, { "order", "" }, { "refusedAt", r > 0 && !Open(c) ? new DateTime(r, DateTimeKind.Utc).ToString("o") : "" } };
+            using (var cmd = Db.Cmd(c, "SELECT TOP 1 HeardAt, OrderAt, OrderNote FROM dbo.SallaLinks WHERE StoreId=@s", "@s", s.Id))
+            using (var q = cmd.ExecuteReader()) if (q.Read()) { d["at"] = iso(q["HeardAt"]); d["orderAt"] = iso(q["OrderAt"]); d["order"] = q["OrderNote"] as string ?? ""; }
+            return d;
         }
         static int? StoreOf(SqlConnection c, long shop)
         {
@@ -353,7 +370,7 @@ namespace RiwaqChat
         {
             return new Dictionary<string, object> { { "connected", Connected(s) }, { "shop", s.SallaShop.HasValue ? (object)s.SallaShop.Value : null }, { "url", s.SallaUrl ?? "" }, { "status", s.SallaStatus ?? "" },
                 { "syncedAt", s.SallaSyncedAt.HasValue ? s.SallaSyncedAt.Value.ToString("o") : "" }, { "currency", s.SallaCurrency ?? "" },
-                { "orders", TrackingOn(s) }, { "blocked", Connected(s) ? null : Blocked(c, s) },   // why this store can't link now (its plan)
+                { "orders", TrackingOn(s) }, { "heard", Connected(s) ? Heard(c, s) : null }, { "blocked", Connected(s) ? null : Blocked(c, s) },   // why this store can't link now (its plan)
                 { "confirm", new Dictionary<string, object> {
                     { "on", s.AppOcOn }, { "scope", s.AppOcScope }, { "whatsapp", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) },
                     { "follow", Followup.Json(c, s, "AppConfirms") }, { "recent", Connected(s) ? (object)AppConfirm.Recent(c, s, Src) : new object[0] } } } };

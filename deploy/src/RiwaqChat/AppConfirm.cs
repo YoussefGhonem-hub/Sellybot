@@ -43,6 +43,12 @@ namespace RiwaqChat
         // a new order, or one that only now became an order (paid, out of draft): the caller has already dropped the rest
         public static void Order(int storeId, string src, AppOrder o) { HostingEnvironment.QueueBackgroundWorkItem(ct => OnOrder(storeId, Side(src), o)); }
 
+        // an old order someone touched now
+        internal static bool TooOld(StoreInfo s, AppOrder o)
+        {
+            var from = DateTime.UtcNow.AddHours(-OldHours); if (s.AppOcAt.HasValue && s.AppOcAt.Value > from) from = s.AppOcAt.Value;
+            return o.At == null || o.At.Value < from.AddMinutes(-2);
+        }
         static async Task OnOrder(int storeId, AppSide side, AppOrder o)
         {
             try
@@ -51,8 +57,7 @@ namespace RiwaqChat
                 {
                     var s = Db.StoreById(c, storeId);
                     if (s == null || !s.AppOcOn || s.Status != "active" || !side.Connected(s) || string.IsNullOrEmpty(o.Id)) return;
-                    var from = DateTime.UtcNow.AddHours(-OldHours); if (s.AppOcAt.HasValue && s.AppOcAt.Value > from) from = s.AppOcAt.Value;
-                    if (o.At == null || o.At.Value < from.AddMinutes(-2)) return;   // an old order someone touched now
+                    if (TooOld(s, o)) return;
                     using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.AppConfirms WHERE StoreId=@s AND Src=@x AND OrderId=@o", "@s", storeId, "@x", side.Src, "@o", o.Id))
                         if ((int)cmd.ExecuteScalar() > 0) return;
 

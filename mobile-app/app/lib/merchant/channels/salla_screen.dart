@@ -187,6 +187,14 @@ class _MSallaScreenState extends State<MSallaScreen> {
         ],
       ];
 
+  // when Salla's last message came, and what became of the last order in them (Salla.Heard)
+  String _heard() {
+    final h = sa.m('heard'), at = h.s('at'), no = h.s('refusedAt');
+    return (at.isEmpty ? 'لسه ما وصلتناش رسايل من سلة.' : 'آخر رسالة وصلتنا من سلة: ${ago(at)}.') +
+        (h.s('order').isEmpty ? ' ولسه ما وصلش أي طلب.' : ' آخر طلب (${ago(h.s('orderAt'))}) ${h.s('order')}.') +
+        (no.isNotEmpty && no.compareTo(at) > 0 ? ' وصلت رسالة ${ago(no)} ورفضناها: كود الحماية (Webhook Secret) مش مطابق.' : '');
+  }
+
   List<Widget> _orders(BuildContext context) {
     if (!sa.b('connected')) return const [PfNeed('الحاجات دي بتشتغل على طلبات متجرك، فمحتاجة ربط سلة.')];
     final oc = sa.m('confirm');
@@ -194,6 +202,7 @@ class _MSallaScreenState extends State<MSallaScreen> {
       PfLead(sa.b('orders')
           ? 'تتبع الطلبات في الشات شغال لوحده: الزبون يسأل «طلبي فين؟» ويعرف حالته بعد ما يأكد رقم الطلب والموبايل أو الإيميل.'
           : 'تتبع الطلبات في الشات مش في باقتك الحالية.'),
+      PfLead(_heard()),
       OcPart(
         oc: oc,
         sub: 'أول ما زبون يطلب، يوصله من رقم متجرك رسالة فيها تفاصيل طلبه. يرد بـ 1 يأكد (وبنكتب ملاحظة على الطلب) أو 2 يلغي، والطلب بيتلغي في سلة لوحده.',

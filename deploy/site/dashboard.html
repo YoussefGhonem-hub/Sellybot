@@ -4232,6 +4232,7 @@
       <div class="card pf-need sa-need" hidden><h3>اربط متجرك الأول</h3><p class="sub">الحاجات دي بتشتغل على طلبات متجرك، فمحتاجة ربط سلة.</p><button type="button" class="btn sm" data-pf-go="link">روح للربط ←</button></div>
       <div class="card pf-ord sa-linked" hidden>
         <p class="hint" id="saTrack" style="margin:0 0 12px"></p>
+        <p class="hint" id="saHeard" style="margin:0 0 12px"></p>
         <div class="oc-box">
           <label class="toggle"><input type="checkbox" id="saOcToggle"><span class="tg" aria-hidden="true"></span>
             <span><b>تأكيد الطلبات على واتساب</b><small>أول ما زبون يطلب، يوصله من رقم متجرك رسالة فيها تفاصيل طلبه. يرد بـ <b style="display:inline">1</b> يأكد (وبنكتب ملاحظة على الطلب) أو <b style="display:inline">2</b> يلغي، والطلب بيتلغي في سلة لوحده.</small></span></label>
@@ -9827,6 +9828,9 @@
     if (busy) saWatch();
     $("saBub").checked = !!(b && b.on);
     $("saBubSub").textContent = b && b.on ? "بتظهر لوحدها من غير ما تحط أي كود، بالشكل واللون اللي اخترتهم." : "مخفية دلوقتي. لما تشغّلها تظهر في متجرك خلال دقايق.";
+    var hr = sa.heard || {};
+    $("saHeard").textContent = (hr.at ? "آخر رسالة وصلتنا من سلة: " + ago(hr.at) + "." : "لسه ما وصلتناش رسايل من سلة.") + (hr.order ? " آخر طلب (" + ago(hr.orderAt) + ") " + hr.order + "." : " ولسه ما وصلش أي طلب.") +
+      (hr.refusedAt && hr.refusedAt > (hr.at || "") ? " ⚠️ وصلت رسالة " + ago(hr.refusedAt) + " ورفضناها: كود الحماية (Webhook Secret) مش مطابق." : "");
     $("saTrack").textContent = sa.orders ? "تتبع الطلبات في الشات شغال لوحده: الزبون يسأل «طلبي فين؟» ويعرف حالته بعد ما يأكد رقم الطلب والموبايل أو الإيميل." : "تتبع الطلبات في الشات مش في باقتك الحالية.";
     renderAppOc("sa", sa.confirm || {}); renderExt();
   }
