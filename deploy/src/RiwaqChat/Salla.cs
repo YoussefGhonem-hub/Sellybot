@@ -373,7 +373,7 @@ namespace RiwaqChat
                 { "orders", TrackingOn(s) }, { "heard", Connected(s) ? Heard(c, s) : null }, { "blocked", Connected(s) ? null : Blocked(c, s) },   // why this store can't link now (its plan)
                 { "confirm", new Dictionary<string, object> {
                     { "on", s.AppOcOn }, { "scope", s.AppOcScope }, { "whatsapp", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) },
-                    { "follow", Followup.Json(c, s, "AppConfirms") }, { "recent", Connected(s) ? (object)AppConfirm.Recent(c, s, Src) : new object[0] } } } };
+                    { "follow", Followup.Json(c, s, "AppConfirms", Src) }, { "recent", Connected(s) ? (object)AppConfirm.Recent(c, s, Src) : new object[0] } } } };
         }
 
         // ---------- JSON ----------

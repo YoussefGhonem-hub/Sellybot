@@ -9979,13 +9979,13 @@
   // «تذكير السلة المتروكة»: the same setting as «مميزات الواتساب» (api/growth.ashx carts, Carts.cs + SallaAfter.cs)
   function renderSaCart() { renderAppCart("sa"); renderAppCart("zid"); }
   function renderAppCart(p) {
-    var ct = (gr && gr.carts) || {}, st = ct.stats || {}, warn = [];
+    var ct = (gr && gr.carts) || {}, own = (ct.by || {})[p === "sa" ? "salla" : "zid"] || {}, st = own.stats || {}, warn = [];   // own: this platform's carts only
     $(p + "CartToggle").checked = !!ct.on; $(p + "CartOpts").hidden = !ct.on; if (document.activeElement !== $(p + "CartCoupon")) $(p + "CartCoupon").value = ct.coupon || "";
     if (!ct.on) return;
     document.querySelectorAll("#" + p + "CartDelay button").forEach(function (b) { var on = +b.dataset.v === ct.delay; b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); });
     grStats($(p + "CartStats"), [[st.sent || 0, "تذكير اتبعت (30 يوم)"], [st.recovered || 0, "رجعوا اشتروا بعده", true], [st.waiting || 0, "مستنيين ميعادهم"]]);
     grBase(warn); dnWarn($(p + "CartWarn"), warn);
-    grList($(p + "CartList"), ct.recent || [], "لسه مفيش سلات متروكة من ساعة ما فعّلته. أول واحدة هتظهر هنا.", CART_ST,
+    grList($(p + "CartList"), own.recent || [], "لسه مفيش سلات متروكة من ساعة ما فعّلته. أول واحدة هتظهر هنا.", CART_ST,
       function (r) { return [r.customer || "زبون", [r.items, r.total].filter(Boolean).join(" · ")]; }, "سلة");
   }
   async function saveAppCart(p, over, okText, t) {

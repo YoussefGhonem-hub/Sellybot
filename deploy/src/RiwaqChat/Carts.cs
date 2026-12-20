@@ -270,11 +270,11 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Source, CheckoutId, Phone, Customer, Item
         }
 
         // ---------- dashboard ----------
-        public static List<Dictionary<string, object>> Recent(SqlConnection c, int storeId, int n = 15)
+        public static List<Dictionary<string, object>> Recent(SqlConnection c, int storeId, int n = 15, string src = null)   // src: one source only (the Salla and Zid pages)
         {
             var list = new List<Dictionary<string, object>>();
             using (var cmd = Db.Cmd(c, @"SELECT TOP (@n) Customer, Items, Total, Status, Note, CreatedAt, SentAt, OrderedAt FROM dbo.CartReminders
-                WHERE StoreId=@s AND Phone IS NOT NULL ORDER BY Id DESC", "@n", n, "@s", storeId))
+                WHERE StoreId=@s AND Phone IS NOT NULL" + (src == null ? "" : " AND Source=@x") + " ORDER BY Id DESC", "@n", n, "@s", storeId, "@x", src ?? ""))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
                     list.Add(new Dictionary<string, object> {
@@ -286,12 +286,12 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Source, CheckoutId, Phone, Customer, Item
 
         // Checkouts without a phone (left before typing it, or Shopify hides it) only count: they'd flood the list
         // last 30 days: reminders sent and orders that came after them
-        public static Dictionary<string, object> Stats(SqlConnection c, int storeId)
+        public static Dictionary<string, object> Stats(SqlConnection c, int storeId, string src = null)
         {
             using (var cmd = Db.Cmd(c, @"SELECT ISNULL(SUM(CASE WHEN SentAt IS NOT NULL THEN 1 ELSE 0 END),0), ISNULL(SUM(CASE WHEN Status='recovered' THEN 1 ELSE 0 END),0),
                 ISNULL(SUM(CASE WHEN Status='waiting' AND Phone IS NOT NULL THEN 1 ELSE 0 END),0),
                 ISNULL(SUM(CASE WHEN Status='skipped' AND Phone IS NULL THEN 1 ELSE 0 END),0)
-                FROM dbo.CartReminders WHERE StoreId=@s AND CreatedAt > DATEADD(DAY,-30,SYSUTCDATETIME())", "@s", storeId))
+                FROM dbo.CartReminders WHERE StoreId=@s AND CreatedAt > DATEADD(DAY,-30,SYSUTCDATETIME())" + (src == null ? "" : " AND Source=@x"), "@s", storeId, "@x", src ?? ""))
             using (var r = cmd.ExecuteReader())
             {
                 r.Read();

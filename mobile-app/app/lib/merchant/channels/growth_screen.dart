@@ -131,7 +131,9 @@ class _SallaCartPartState extends State<SallaCartPart> {
   Widget build(BuildContext context) {
     final d = g;
     if (d == null) return msg.isEmpty ? const SizedBox.shrink() : Msg(msg);
-    final ct = d.m('carts'), st = ct.m('stats'), sys = widget.zid ? 'Zid' : 'سلة';
+    final ct = d.m('carts'), sys = widget.zid ? 'Zid' : 'سلة';
+    final by = ct.m('by').m(widget.zid ? 'zid' : 'salla');   // this platform's carts only
+    final own = by.isEmpty ? ct : by, st = own.m('stats');
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SwitchRow(
@@ -168,7 +170,7 @@ class _SallaCartPartState extends State<SallaCartPart> {
           Warns([
             if (!d.b('service')) '⚠️ الواتساب مش شغال دلوقتي، فالرسايل مش هتتبعت.' else if (!d.b('whatsapp')) '⚠️ واتساب المتجر مش مربوط، فالرسايل مش هتتبعت. اربطه من صفحة الواتساب.',
           ]),
-          _cartRows(context, ct),
+          _cartRows(context, own),
         ],
         if (msg.isNotEmpty) Msg(msg),
       ]),

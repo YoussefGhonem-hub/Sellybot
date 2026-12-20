@@ -168,6 +168,15 @@ namespace RiwaqChat
             Web.Error(res, 400, "no_whatsapp", "اربط واتساب المتجر الأول من صفحة الواتساب، عشان الرسايل تتبعت من رقمك.");
         }
 
+        // the cart numbers of each platform's own page (Salla, Zid): never the two together
+        static Dictionary<string, object> CartsBy(SqlConnection c, StoreInfo s)
+        {
+            var by = new Dictionary<string, object>();
+            foreach (var src in new[] { Salla.Connected(s) ? "salla" : null, Zid.Connected(s) ? "zid" : null })
+                if (src != null) by[src] = new Dictionary<string, object> { { "stats", Carts.Stats(c, s.Id, src) }, { "recent", Carts.Recent(c, s.Id, 15, src) } };
+            return by;
+        }
+
         public static Dictionary<string, object> State(SqlConnection c, StoreInfo s)
         {
             bool shopifyFull = ShopifyAdmin.For(s) != null;
@@ -178,7 +187,7 @@ namespace RiwaqChat
                 { "carts", new Dictionary<string, object> {
                     { "on", s.CartOn }, { "delay", Carts.Delays.Contains(s.CartDelay) ? s.CartDelay : 60 }, { "coupon", s.CartCoupon ?? "" }, { "hooked", s.CartHooked },
                     { "scope", ShopifyAdmin.Has(s.ShopifyScopes, "read_orders") },
-                    { "stats", Carts.Stats(c, s.Id) }, { "recent", s.CartOn || s.CartHooked ? (object)Carts.Recent(c, s.Id) : new object[0] } } },
+                    { "stats", Carts.Stats(c, s.Id) }, { "recent", s.CartOn || s.CartHooked ? (object)Carts.Recent(c, s.Id) : new object[0] }, { "by", CartsBy(c, s) } } },
                 { "images", new Dictionary<string, object> { { "on", WaAccount.HasService(s) && PlanGate.Allows(c, s, WaImages.Feature) } } },
                 { "restock", new Dictionary<string, object>(Restock.State(c, s.Id)) { { "on", s.RestockOn }, { "canWatch", Restock.CanWatch(s) } } },
                 { "handoff", new Dictionary<string, object> { { "on", s.HandoffOn }, { "recent", Handoff.Recent(c, s.Id) } } },

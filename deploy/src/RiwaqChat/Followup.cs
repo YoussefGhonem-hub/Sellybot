@@ -119,7 +119,7 @@ namespace RiwaqChat
 
         // over `days`, the orders a confirmation went to: confirmed, cancelled, no answer (told to call, or a day with nothing),
         // still waiting, and how many confirmed after the reminder. table null = Shopify and EasyOrders together
-        public static Rate Stats(SqlConnection c, int storeId, string table, DateTime from)
+        public static Rate Stats(SqlConnection c, int storeId, string table, DateTime from, string src = null)   // src: one platform of AppConfirms (Salla and Zid share the table)
         {
             var rate = new Rate();
             foreach (var t in table == null ? (Shops.Ready ? new[] { "OrderConfirms", "EoConfirms", "WooConfirms", "AppConfirms", "ShopConfirms" } : new[] { "OrderConfirms", "EoConfirms", "WooConfirms", "AppConfirms" }) : new[] { table })
@@ -128,7 +128,7 @@ namespace RiwaqChat
                         ISNULL(SUM(CASE WHEN Status='pending' AND (AlertedAt IS NOT NULL OR CreatedAt < DATEADD(HOUR,-24,SYSUTCDATETIME())) THEN 1 ELSE 0 END),0) AS Silent,
                         ISNULL(SUM(CASE WHEN Status='pending' AND AlertedAt IS NULL AND CreatedAt >= DATEADD(HOUR,-24,SYSUTCDATETIME()) THEN 1 ELSE 0 END),0) AS Waiting,
                         ISNULL(SUM(CASE WHEN Status='confirmed' AND RemindedAt IS NOT NULL AND AnsweredAt > RemindedAt THEN 1 ELSE 0 END),0) AS Saved
-                    FROM dbo." + t + " WHERE StoreId=@s AND CreatedAt >= @f AND Status IN ('pending','confirmed','cancelled')", "@s", storeId, "@f", from))
+                    FROM dbo." + t + " WHERE StoreId=@s AND CreatedAt >= @f AND Status IN ('pending','confirmed','cancelled')" + (src == null ? "" : " AND Src=@x"), "@s", storeId, "@f", from, "@x", src ?? ""))
                 using (var r = cmd.ExecuteReader())
                     if (r.Read())
                     {
@@ -139,9 +139,9 @@ namespace RiwaqChat
         }
 
         // for a confirmation list in the dashboard: the follow-up setting and the last 30 days
-        public static Dictionary<string, object> Json(SqlConnection c, StoreInfo s, string table)
+        public static Dictionary<string, object> Json(SqlConnection c, StoreInfo s, string table, string src = null)
         {
-            var r = Stats(c, s.Id, table, DateTime.UtcNow.AddDays(-30));
+            var r = Stats(c, s.Id, table, DateTime.UtcNow.AddDays(-30), src);
             return new Dictionary<string, object> {
                 { "hours", s.OcFollow }, { "choices", Hours },
                 // who's told to call: the team in turn (WaLines.cs), else the owner when their number is set

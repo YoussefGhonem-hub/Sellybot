@@ -320,7 +320,7 @@ namespace RiwaqChat
             var fn = Rows(c, r => new[] { (int)r[0], (int)r[1], (int)r[2], (int)r[3], (int)r[4], (int)r[5] }, "SELECT ISNULL(SUM(Visitors),0), ISNULL(SUM(Visits),0), ISNULL(SUM(Views),0), ISNULL(SUM(Carts),0), ISNULL(SUM(Checkouts),0), ISNULL(SUM(Orders),0) FROM dbo.ShopDaily WHERE StoreId=@s AND Day>=@a AND Day<=@z", "@s", sh.StoreId, "@a", from, "@z", to)[0];
             Func<string, object> find = w => Rows(c, r => new object[] { (string)r[0], (int)r[1], (int)r[2] }, "SELECT TOP 20 Q, SUM(N), MAX(Found) FROM dbo.ShopSearches WHERE StoreId=@s AND Day>=@a AND Day<=@z GROUP BY Q " + w + " ORDER BY SUM(N) DESC", "@s", sh.StoreId, "@a", from, "@z", to).ToArray();
             return D("from", from.ToString("yyyy-MM-dd"), "to", to.ToString("yyyy-MM-dd"), "sum", sum, "days", days, "prods", prods.OrderByDescending(x => (decimal)x["egp"]).ThenByDescending(x => (int)x["views"]).Take(100).ToArray(), "cats", cats.OrderByDescending(k => k.Value[2]).Select(k => new object[] { k.Key, k.Value[0], k.Value[1], k.Value[2], k.Value[3] }).ToArray(),
-                "govs", govs, "srcs", srcs, "funnel", fn, "find", find(""), "miss", find("HAVING MAX(Found)=0"), "carts", Carts.Stats(c, sh.StoreId),
+                "govs", govs, "srcs", srcs, "funnel", fn, "find", find(""), "miss", find("HAVING MAX(Found)=0"), "carts", Carts.Stats(c, sh.StoreId, "shop"),
                 "prev", prev, "statuses", stt.Select(k => D("k", k.Key, "n", (int)k.Value[0], "egp", k.Value[1])).ToArray(), "pays", pays, "hours", hours,
                 "weekdays", wd.Select((v, i) => D("name", WeekDays[i], "orders", v)).ToArray(), "custs", custs);
         }

@@ -605,7 +605,7 @@ namespace RiwaqChat
                 { "syncedAt", s.ZidSyncedAt.HasValue ? s.ZidSyncedAt.Value.ToString("o") : "" }, { "currency", s.ZidCurrency ?? "" },
                 { "orders", TrackingOn(s) }, { "confirm", !on ? null : new Dictionary<string, object> {   // the same shape as Salla's
                     { "on", s.AppOcOn }, { "scope", s.AppOcScope }, { "whatsapp", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber) },
-                    { "follow", Followup.Json(c, s, "AppConfirms") }, { "recent", AppConfirm.Recent(c, s, Src) } } } };
+                    { "follow", Followup.Json(c, s, "AppConfirms", Src) }, { "recent", AppConfirm.Recent(c, s, Src) } } } };
         }
 
         // ---------- JSON ----------
