@@ -35,11 +35,13 @@ namespace RiwaqChat
         {
             try
             {
+                bool tell, follow;
                 using (var c = Db.Open())
                 {
                     var s = Db.StoreById(c, storeId);
-                    if (s == null || !s.ExtShipOn || s.Status != "active" || !Connected(s) || !PlanGate.Allows(c, s, Feature)) return;
-                    if (ExtShip.Told(c, storeId, Src, orderId)) return;
+                    if (s == null || s.Status != "active" || !Connected(s) || !PlanGate.Allows(c, s, Feature)) return;
+                    tell = s.ExtShipOn && !ExtShip.Told(c, storeId, Src, orderId); follow = Carriers.Follows(c, s, Src, orderId);
+                    if (!tell && !follow) return;
                 }
                 JsonElement j; try { j = Prop(await Get(storeId, "/orders/" + Uri.EscapeDataString(orderId)), "data"); } catch (SallaException ex) { Log.Error(ex); return; }
                 var o = ToOrder(j);
@@ -53,7 +55,12 @@ namespace RiwaqChat
                 }
                 string phone = o.Phone ?? OrderConfirm.Phone(Str(Prop(parcel, "ship_to"), "phone"), "SA"), link = Str(parcel, "tracking_link") ?? Str(parcel, "tracking_url");
                 if (link != null && (link.Length > 500 || !Regex.IsMatch(link, @"^https://\S+$"))) link = null;
-                using (var c = Db.Open()) await ExtShip.Tell(c, Db.StoreById(c, storeId), Src, o.Id, "#" + o.No, phone, tr, Plain(parcel, "courier_name"), link);
+                using (var c = Db.Open())
+                {
+                    var s = Db.StoreById(c, storeId);
+                    if (tell) await ExtShip.Tell(c, s, Src, o.Id, "#" + o.No, phone, tr, Plain(parcel, "courier_name"), link);
+                    if (follow) Carriers.FromApp(c, s, Src, o.Id, "#" + o.No, phone, Plain(parcel, "courier_name"), tr);
+                }
             }
             catch (OperationCanceledException) { }
             catch (Exception ex) { Log.Error(ex); }

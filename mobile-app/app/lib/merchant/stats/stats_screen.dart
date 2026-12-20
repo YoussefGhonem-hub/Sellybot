@@ -10,7 +10,7 @@ import '../../core/me.dart';
 import '../../ui/kit.dart';
 import 'stats_view.dart';
 
-const _onlyNames = {'shopify': 'Shopify', 'eo': 'EasyOrders', 'wc': 'WooCommerce'};
+const _onlyNames = {'shopify': 'Shopify', 'eo': 'EasyOrders', 'wc': 'WooCommerce', 'zid': 'Zid', 'salla': 'سلة'};
 
 class StatsScreen extends StatefulWidget {
   /// one source only (/m/stats?src=shopify|eo, from the Shopify / EasyOrders screens): no source chips, its own title

@@ -170,6 +170,8 @@ namespace RiwaqChat
                     if (err != null) SetStatus(c, storeId, "⚠️ " + err);
                     EasyOrders.AddOrigin(c, storeId, r.Url);   // the chat bubble may open on the store itself
                 }
+                AppProducts.Forget(storeId);   // «المنتجات» reads its list again
+                HostingEnvironment.QueueBackgroundWorkItem(t => PullOrders(storeId, t));   // «زبايني» (SallaOrders.cs)
             }
             catch (OperationCanceledException) { }
             catch (Exception ex) { Log.Error(ex); try { using (var c = Db.Open()) SetStatus(c, storeId, "⚠️ آخر تحديث تلقائي فشل"); } catch { } }

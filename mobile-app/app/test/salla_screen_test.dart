@@ -26,6 +26,18 @@ Map<String, dynamic> _me(bool on) => {
     };
 
 void main() {
+  for (final on in [true, false]) {
+    testWidgets('every tab opens, linked: $on', (t) async {
+      final me = {..._me(on), 'shipOutCan': true, 'features': ['stats', 'tracking', 'carts', 'returns']};
+      for (final tab in ['products', 'chat', 'orders', 'stats', 'ship', 'info']) {
+        await t.pumpWidget(const SizedBox());
+        await _show(t, me, tab: tab, b: on ? Brightness.light : Brightness.dark);
+        if (!on && tab != 'info' && tab != 'stats') expect(find.text('اربط متجرك الأول'), findsOneWidget, reason: tab);
+        if (tab == 'info') expect(find.text('كل اللي بتاخده من ربط سلة'), findsOneWidget);
+        expect(t.takeException(), isNull, reason: tab);
+      }
+    });
+  }
   testWidgets('not open to this store', (t) async {
     await _show(t, {'slug': 'x', 'salla': null});
     expect(find.text('هات كود الربط'), findsNothing);

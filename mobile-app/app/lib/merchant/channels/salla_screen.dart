@@ -1,4 +1,4 @@
-// /m/salla, the web's data-panel="salla" (renderSalla, api/salla.ashx in Salla.cs and SallaConfirm.cs, 2026-12-19), in tabs (?tab=chat|orders).
+// /m/salla, the web's data-panel="salla" (renderSalla, api/salla.ashx in Salla.cs and SallaConfirm.cs, 2026-12-19), in tabs (?tab=products|chat|orders|stats|ship|info).
 // Drawn only when me.salla is there: until Salla opens to merchants, that is a store the admin already linked.
 //   - «الربط»: not linked: the steps and the link code the owner writes in the app's settings in Salla (action=code); "status" is then
 //     asked for every 5 s (6 minutes at most) until it's linked. Linked: the state, sync, open the store, unlink, the pulled data
@@ -14,7 +14,10 @@ import 'chat_kit.dart';
 import 'common.dart';
 import 'confirm_parts.dart';
 import 'data_screen.dart' show SyncedParts;
+import 'easyorders_products.dart';
 import 'growth_screen.dart' show SallaCartPart;
+import 'pf_info.dart';
+import 'shopify_screen.dart' show shipTab;
 import 'site_bubble.dart';
 
 class MSallaScreen extends StatefulWidget {
@@ -101,8 +104,12 @@ class _MSallaScreenState extends State<MSallaScreen> {
                 actions: [IconButton(tooltip: 'حدّث', icon: const Icon(Icons.refresh_rounded), onPressed: _refresh)],
                 tabs: [
                   ('link', 'الربط${sa.b('connected') ? ' ✓' : ''}', _link),
+                  ('products', 'المنتجات', (c) => const [EasyOrdersProducts(plat: 'salla')]),
                   ('chat', 'الشات${sa.b('connected') && me.m('siteBubble').b('on') ? ' ✓' : ''}', _chat),
                   ('orders', 'الطلبات', _orders),
+                  if (Me.I.can('stats')) ('stats', 'التحليلات', (c) => [StatsLink(src: 'salla', name: 'سلة', linked: sa.b('connected'))]),
+                  if (shipTab()) ('ship', 'الشحن', (c) => pfShipApp('salla')),
+                  ('info', 'معلومات', (c) => [PfInfo(pfInfoApp(c, 'salla'))]),
                 ],
               ),
       );

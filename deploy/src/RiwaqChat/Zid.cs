@@ -519,6 +519,7 @@ namespace RiwaqChat
                     if (err != null) SetStatus(c, storeId, true, "⚠️ " + err);
                     EasyOrders.AddOrigin(c, storeId, now.ZidUrl);   // the chat bubble may open on the store itself
                 }
+                AppProducts.Forget(storeId);   // «المنتجات» reads its list again
                 HostingEnvironment.QueueBackgroundWorkItem(t => PullOrders(storeId, t));   // «زبايني» (ZidOrders.cs)
             }
             catch (Exception ex) { Log.Error(ex); try { using (var c = Db.Open()) SetStatus(c, storeId, true, "⚠️ آخر تحديث تلقائي فشل"); } catch { } }

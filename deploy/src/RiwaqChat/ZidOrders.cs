@@ -78,16 +78,17 @@ namespace RiwaqChat
                 JsonElement j;
                 try { j = await View(storeId, id); } catch (ZidException ex) when (ex.Status != 404 && !ex.Gone) { j = copy; }
                 if (Str(j, "id") == null) j = copy;
-                var o = ToOrder(j); bool shipped = Code(j) == "indelivery";
+                var o = ToOrder(j); bool shipped = Code(j) == "indelivery", follow;
                 using (var c = Db.Open())
                 {
                     var s = Db.StoreById(c, storeId); if (!Connected(s) || s.Status != "active") return;
                     ToCrm(c, s, j);
                     AppConfirm.Status(c, storeId, Src, o);
                     if (ev == "order.create" && o.Phone != null) Carts.Ordered(c, storeId, Src, null, o.Phone, "#" + o.No);
+                    follow = shipped && Carriers.Follows(c, s, Src, id);
                     shipped = shipped && s.ExtShipOn && PlanGate.Allows(c, s, Feature) && o.At != null && o.At.Value > DateTime.UtcNow.AddDays(-OldDays) && !ExtShip.Told(c, storeId, Src, id);
                 }
-                if (shipped) await TellShipped(storeId, o, j, ct);
+                if (shipped || follow) await TellShipped(storeId, o, j, shipped, follow, ct);
                 // an online payment that hasn't come: order.payment_status.update asks again
                 string pay = PayCode(j); if (!o.Open || (Str(j, "payment_status") ?? "") != "paid" && !o.Cod && pay.IndexOf("transfer", StringComparison.Ordinal) < 0 && pay.IndexOf("cop", StringComparison.Ordinal) < 0) return;
                 AppConfirm.Order(storeId, Src, o);
@@ -95,7 +96,7 @@ namespace RiwaqChat
             catch (OperationCanceledException) { }
             catch (Exception ex) { if (!(ex is ZidException)) Log.Error(ex); }
         }
-        static async Task TellShipped(int storeId, AppOrder o, JsonElement j, CancellationToken ct)
+        static async Task TellShipped(int storeId, AppOrder o, JsonElement j, bool tell, bool follow, CancellationToken ct)
         {
             var m = Prop(Prop(j, "shipping"), "method"); string tr = Tracking(m);
             if (tr == null)   // the status often changes a moment before the carrier's number is written
@@ -103,7 +104,13 @@ namespace RiwaqChat
                 await Task.Delay(TimeSpan.FromSeconds(20), ct);
                 try { var again = await View(storeId, o.Id); if (Str(again, "id") != null) { m = Prop(Prop(again, "shipping"), "method"); tr = Tracking(m); } } catch (ZidException) { }
             }
-            using (var c = Db.Open()) await ExtShip.Tell(c, Db.StoreById(c, storeId), Src, o.Id, "#" + o.No, o.Phone, tr, Text(Prop(m, "courier"), "name") ?? Text(m, "name"), Https(Str(Prop(m, "tracking"), "url")));
+            string by = Text(Prop(m, "courier"), "name") ?? Text(m, "name");
+            using (var c = Db.Open())
+            {
+                var s = Db.StoreById(c, storeId);
+                if (tell) await ExtShip.Tell(c, s, Src, o.Id, "#" + o.No, o.Phone, tr, by, Https(Str(Prop(m, "tracking"), "url")));
+                if (follow) Carriers.FromApp(c, s, Src, o.Id, "#" + o.No, o.Phone, by, tr);   // CarrierOuter.cs
+            }
         }
         static string Tracking(JsonElement m) { string t = (Str(Prop(m, "tracking"), "number") ?? "").Trim(); return t.Length > 1 && t.Length <= 80 ? t : null; }
 

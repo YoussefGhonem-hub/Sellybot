@@ -31,17 +31,18 @@ namespace RiwaqChat
         public class Refused : Exception { public int Status; public string Code; public Refused(int status, string code, string m) : base(m) { Status = status; Code = code; } }
 
         // ---------- the store's list: everything the cards and the details window show, read once per 10 minutes ----------
-        class Var { public string Label, Sku; public decimal? Price, Sale, Qty; }
-        class Item
+        // AppProducts.cs fills the same ones from Zid and Salla (Url whole, Count per option, More = the options are still to be read)
+        internal class Var { public string Label, Sku; public decimal? Price, Sale, Qty; public bool? Count; }
+        internal class Item
         {
-            public string Id, Name, Fold, Slug, Image, Cur, Desc, Sku;
-            public bool Hidden, Track, StopAtZero, HideQty, FreeShip;
+            public string Id, Name, Fold, Slug, Image, Cur, Desc, Sku, Url;
+            public bool More, Hidden, Track, StopAtZero, HideQty, FreeShip;
             public decimal? Price, Sale, Qty;
             public int At;   // its place in EasyOrders' own list («زي ترتيب متجرك»)
             public List<Var> Vars = new List<Var>();
             public List<string> Skus = new List<string>(), Cats = new List<string>();
         }
-        class Index { public List<Item> Items; public bool Partial, Plain; public DateTime At; }
+        internal class Index { public List<Item> Items; public bool Partial, Plain; public DateTime At; }
         static readonly ConcurrentDictionary<int, Index> Indexes = new ConcurrentDictionary<int, Index>();
         static readonly ConcurrentDictionary<int, SemaphoreSlim> Gates = new ConcurrentDictionary<int, SemaphoreSlim>();   // one read at a time per store (EasyOrders allows 40 calls a minute)
         public static void Forget(int storeId) { Index x; Indexes.TryRemove(storeId, out x); }
@@ -172,7 +173,7 @@ namespace RiwaqChat
                 var x = Sell(pr, sa); if (x.HasValue) sells.Add(x.Value);
                 var w = Was(pr, sa); if (w.HasValue) was.Add(w.Value);
             }
-            return D("id", it.Id, "title", it.Name, "hidden", it.Hidden, "image", it.Image, "url", Url(store, it.Slug), "cur", Cur(it.Cur),
+            return D("id", it.Id, "title", it.Name, "hidden", it.Hidden, "image", it.Image, "url", it.Url ?? Url(store, it.Slug), "cur", Cur(it.Cur),
                 "tracks", it.Track, "inv", Whole(Inv(it)), "stop", it.StopAtZero, "variants", it.Vars.Count,
                 "min", sells.Count > 0 ? (object)sells.Min() : null, "max", sells.Count > 0 ? (object)sells.Max() : null, "cmp", was.Count > 0 ? (object)was.Max() : null,
                 "n", ShopifyProducts.Numbers(ShopifyProducts.Count(sales, it.Name, it.Skus)));
@@ -181,12 +182,16 @@ namespace RiwaqChat
         // ---------- the list ----------
         public static async Task<Dictionary<string, object>> List(StoreInfo s, EasyOrders.Creds k, ShopifyProducts.Sales sales, NameValueCollection q, CancellationToken ct)
         {
+            return await ListOf(await GetIndex(k, ct), s.EoUrl ?? "", sales, q, null);
+        }
+        // more = reads the options of a product on the page that didn't come with the list (Zid)
+        internal static async Task<Dictionary<string, object>> ListOf(Index ix, string store, ShopifyProducts.Sales sales, NameValueCollection q, Func<Item, Task> more)
+        {
             string p = ShopifyProducts.Period(q["p"]), sort = q["sort"], status = (q["status"] ?? "all").ToLowerInvariant(), text = (q["q"] ?? "").Trim();
             if (sort != "top" && sort != "low" && sort != "out") sort = "store";
             if (status != "shown" && status != "hidden") status = "all";
             if (text.Length > 80) text = text.Substring(0, 80);
             int page; if (!int.TryParse(q["page"], NumberStyles.None, CultureInfo.InvariantCulture, out page) || page < 1) page = 1;
-            var ix = await GetIndex(k, ct);
             IEnumerable<Item> all = ix.Items;
             if (status != "all") all = all.Where(x => x.Hidden == (status == "hidden"));
             if (text.Length > 0)
@@ -207,9 +212,10 @@ namespace RiwaqChat
             else list = list.OrderBy(x => x.At).ToList();   // EasyOrders' own order
             int pages = Math.Max(1, (list.Count + PageSize - 1) / PageSize);
             if (page > pages) page = pages;   // a page past the end (a filter made the list shorter): the last one
-            string store = s.EoUrl ?? "";
+            var shown = list.Skip((page - 1) * PageSize).Take(PageSize).ToList();
+            if (more != null) await Task.WhenAll(shown.Where(x => x.More).Select(more));
             var j = D("cur", sales.Cur, "p", p, "sort", sort, "status", status, "q", text, "store", store,
-                "products", list.Skip((page - 1) * PageSize).Take(PageSize).Select(x => Row(x, sales, store)).ToList(),
+                "products", shown.Select(x => Row(x, sales, store)).ToList(),
                 "total", list.Count, "page", page, "pages", pages, "per", PageSize);
             if (ix.Partial) j["partial"] = true;
             if (ix.Plain) j["plain"] = true;
@@ -220,15 +226,23 @@ namespace RiwaqChat
         public static async Task<Dictionary<string, object>> One(StoreInfo s, EasyOrders.Creds k, ShopifyProducts.Sales sales, string id, CancellationToken ct)
         {
             if (!IdRx.IsMatch(id ?? "")) throw new Refused(400, "bad_request", "المنتج ده مش مظبوط.");
-            var it = (await GetIndex(k, ct)).Items.FirstOrDefault(x => x.Id == id);
-            if (it == null) throw new Refused(404, "not_found", "المنتج ده مش موجود على EasyOrders دلوقتي. حدّث الصفحة.");
-            var row = Row(it, sales, s.EoUrl ?? "");
+            return await OneOf(await GetIndex(k, ct), s.EoUrl ?? "", sales, id, "EasyOrders", null);
+        }
+        internal static async Task<Dictionary<string, object>> OneOf(Index ix, string store, ShopifyProducts.Sales sales, string id, string sys, Func<Item, Task> more)
+        {
+            if (!IdRx.IsMatch(id ?? "")) throw new Refused(400, "bad_request", "المنتج ده مش مظبوط.");
+            var it = ix.Items.FirstOrDefault(x => x.Id == id);
+            if (it == null) throw new Refused(404, "not_found", "المنتج ده مش موجود على " + sys + " دلوقتي. حدّث الصفحة.");
+            if (more != null && it.More) await more(it);
+            var row = Row(it, sales, store);
             row["desc"] = it.Desc ?? ""; row["cats"] = it.Cats; row["free"] = it.FreeShip; row["hideQty"] = it.HideQty;
             if (it.Vars.Count == 0) { row["qty"] = it.Qty.HasValue ? (object)Whole(it.Qty.Value) : null; row["sku"] = it.Sku ?? ""; }
             row["vars"] = it.Vars.Select(v =>
             {
                 decimal? pr, sa; VarPrice(it, v, out pr, out sa);
-                return D("label", v.Label, "sku", v.Sku ?? "", "price", Sell(pr, sa), "cmp", Was(pr, sa), "qty", v.Qty.HasValue ? (object)Whole(v.Qty.Value) : null);
+                var d = D("label", v.Label, "sku", v.Sku ?? "", "price", Sell(pr, sa), "cmp", Was(pr, sa), "qty", v.Qty.HasValue ? (object)Whole(v.Qty.Value) : null);
+                if (v.Count.HasValue) d["count"] = v.Count.Value;
+                return d;
             }).ToList();
             return D("product", row);
         }

@@ -15,7 +15,7 @@ import 'common.dart';
 const _em = {'bosta': '🔴', 'shipblu': '🔵', 'jt': '🟥', 'aramex': '🟧'};
 
 class ShipOutPart extends StatefulWidget {
-  final String src; // shopify | eo | wc (WooCommerce)
+  final String src; // shopify | eo | wc (WooCommerce) | zid | salla
   const ShipOutPart({super.key, required this.src});
   @override
   State<ShipOutPart> createState() => _ShipOutPartState();
@@ -28,8 +28,10 @@ class _ShipOutPartState extends State<ShipOutPart> {
   String f = '', err = '';
   final _top = GlobalKey();   // the filters over the parcels: a page turn brings them into view
 
-  String get name => switch (widget.src) { 'shopify' => 'Shopify', 'wc' => 'WooCommerce', _ => 'EasyOrders' };
-  bool get on => t != null && t!.m('outer').b(widget.src == 'shopify' || widget.src == 'wc' ? widget.src : 'eo');
+  String get name => switch (widget.src) { 'shopify' => 'Shopify', 'wc' => 'WooCommerce', 'zid' => 'Zid', 'salla' => 'سلة', _ => 'EasyOrders' };
+  /// Zid and سلة write the parcel's number on the order itself
+  bool get app => widget.src == 'zid' || widget.src == 'salla';
+  bool get on => t != null && t!.m('outer').b(widget.src);
   List<Json> get linked => (t?.ls('list') ?? []).where((k) => k.b('linked') && k.s('soon').isEmpty).toList();
 
   @override
@@ -172,7 +174,7 @@ class _ShipOutPartState extends State<ShipOutPart> {
         if (k.s('soon').isNotEmpty)
           Text(k.s('soon'), style: TextStyle(color: s.muted, fontSize: 13))
         else if (!k.b('linked')) ...[
-          Text(widget.src == 'eo' || widget.src == 'wc' ? (find ? 'بنلاقي شحنات أوردراتك عندها لوحدنا.' : 'بتكتب رقم البوليصة بنفسك، وإحنا نتابعها.') : 'بنتابع الشحنات اللي أبلكيشنها كتب رقمها على أوردراتك.',
+          Text(app ? 'بنتابع الشحنات اللي رقمها مكتوب على طلباتك${find ? '، وبندوّر على الباقي لوحدنا.' : '.'}' : widget.src == 'eo' || widget.src == 'wc' ? (find ? 'بنلاقي شحنات أوردراتك عندها لوحدنا.' : 'بتكتب رقم البوليصة بنفسك، وإحنا نتابعها.') : 'بنتابع الشحنات اللي أبلكيشنها كتب رقمها على أوردراتك.',
               style: TextStyle(color: s.muted, fontSize: 13, height: 1.6)),
           Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(onPressed: () => _link(k), child: const Text('اربطها'))),
         ] else ...[
@@ -272,7 +274,9 @@ class _ShipOutPartState extends State<ShipOutPart> {
       children: [
         if (!o.b('whatsapp'))
           Note('التنبيهات ورسالة الزبون بيطلعوا من رقم واتساب متجرك، وهو مش مربوط دلوقتي.', icon: '⚠️', color: s.warn, action: TextButton(onPressed: () => goTo(context, '/m/wa'), child: const Text('اربطه'))),
-        Hint(widget.src == 'shopify'
+        Hint(app
+            ? 'أول ما الطلب يتشحن على $name بناخد رقم التتبع اللي مكتوب عليه لوحدنا، لو الشحنة مع شركة من اللي تحت. ولو مفيش رقم بندوّر على الشحنة عند $finds، أو اكتب رقم البوليصة تحت.'
+            : widget.src == 'shopify'
             ? '🔎 بنلاقي الشحنة لوحدنا من رقم التتبع اللي أبلكيشن شركة الشحن بيكتبه على الأوردر في Shopify.'
             : '🔎 أول ما الأوردر يبقى «${widget.src == 'wc' ? 'اتشحن» أو «خرج للتوصيل' : 'في الشحن'}» على $name بندوّر على شحنته عند $finds لوحدنا. J&T وأرامكس: اكتب رقم البوليصة بنفسك.'),
         for (final k in t!.ls('list')) _card(context, k),

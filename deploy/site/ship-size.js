@@ -68,7 +68,7 @@
     function row(x) {
       return '<div class="szc-r"><div class="szc-r1"><b>أوردر <bdi dir="ltr">' + esc(x.name) + "</bdi></b>" + (x.customer ? "<span>· " + esc(x.customer) + "</span>" : "") + '<span class="sp"></span><span class="szc-pill y">' + esc(extra(x) || "اتسجّلت أكبر") + "</span></div>" +
         '<div class="szc-what">' + what(x) + "</div>" +
-        '<div class="szc-r2">' + (EM[x.c] || "🚚") + " " + esc(x.cName) + (x.tracking ? ' · <bdi dir="ltr">' + esc(x.tracking) + "</bdi>" : "") + (x.from === "sheet" ? " · من كشف الحساب" : "") + (src === "" && x.src ? " · " + (x.src === "shop" ? "متجري" : x.src === "shopify" ? "Shopify" : x.src === "wc" ? "WooCommerce" : "EasyOrders") : "") + "</div>" +
+        '<div class="szc-r2">' + (EM[x.c] || "🚚") + " " + esc(x.cName) + (x.tracking ? ' · <bdi dir="ltr">' + esc(x.tracking) + "</bdi>" : "") + (x.from === "sheet" ? " · من كشف الحساب" : "") + (src === "" && x.src ? " · " + (x.src === "zid" ? "Zid" : x.src === "salla" ? "سلة" : x.src === "shop" ? "متجري" : x.src === "shopify" ? "Shopify" : x.src === "wc" ? "WooCommerce" : "EasyOrders") : "") + "</div>" +
         '<div class="szc-btns"><button type="button" class="btn ghost sm" data-ss="copy:' + x.id + '">📋 انسخ الرسالة</button><button type="button" class="btn ghost sm" data-ss="hide:' + x.id + '">خلاص، شيلها</button></div></div>';
     }
     function result(r) {

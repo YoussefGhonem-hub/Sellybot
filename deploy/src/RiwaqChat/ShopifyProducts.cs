@@ -90,7 +90,7 @@ namespace RiwaqChat
             return s;
         }
         static void Add(Dictionary<string, List<int>> d, string k, int i) { List<int> l; if (!d.TryGetValue(k, out l)) d[k] = l = new List<int>(); l.Add(i); }
-        public static void ForgetSales(int storeId) { foreach (var src in new[] { "shopify", "eo" }) foreach (var p in new[] { "30d", "90d", "all" }) { Sales x; SalesKept.TryRemove(storeId + "|" + src + "|" + p, out x); } }
+        public static void ForgetSales(int storeId) { foreach (var src in new[] { "shopify", "eo", "zid", "salla" }) foreach (var p in new[] { "30d", "90d", "all" }) { Sales x; SalesKept.TryRemove(storeId + "|" + src + "|" + p, out x); } }
 
         // A product's lines: an order line's name is the product's title (Crm.cs: line_items.title / lineItem.title), its SKU a variant's.
         internal class Score { public int Orders, Qty, Returned; public decimal Sales; public DateTime Last; }

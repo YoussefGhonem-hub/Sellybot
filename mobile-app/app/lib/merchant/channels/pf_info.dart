@@ -15,6 +15,7 @@ import '../../core/me.dart';
 import '../../ui/kit.dart';
 import 'chat_kit.dart';
 import 'common.dart' show goTo;
+import 'ship_out.dart';
 import 'shopify_screen.dart' show shipTab;
 
 /// one step: its icon, its head, who gets it (cu = the customer, me = the owner, in = «زبايني»), the line, a sample message as text
@@ -29,8 +30,8 @@ class PfStep {
 
 const _sizeSample = '⚠️ أوردر #1043 (أحمد محمد): إنت شحنته «Small»، وبوسطة سجّلته «Large». ده ممكن يزوّد عليك مصاريف الشحن حوالي 25 ج.م. لو الحجم ده غلط، كلّم بوسطة واطلب مراجعته.';
 
-/// 'shopify' | 'easyorders' | 'woocommerce' → its name
-String pfName(String plat) => storeSys[plat] ?? plat;
+/// 'shopify' | 'easyorders' | 'woocommerce' | 'zid' | 'salla' → its name
+String pfName(String plat) => storeSys[plat] ?? const {'zid': 'Zid', 'salla': 'سلة'}[plat] ?? plat;
 
 /// «💡 إزاي تستفيد من الربط؟» (the web's first card, the user, 2026-12-13): the steps in order, each with its way there
 Widget pfBenefits(String plat) {
@@ -85,6 +86,101 @@ Widget pfBenefits(String plat) {
     ],
   );
 }
+
+// ------------------------------------------------------------------ Zid and سلة
+
+/// «معلومات» on the Zid and سلة screens (the web's #appPanesTpl, one text for both): all its cards
+List<Widget> pfInfoApp(BuildContext context, String plat) {
+  final s = Sb.of(context);
+  final sys = pfName(plat), v = waVals(plat), ship = shipTab(), stats = Me.I.can('stats'), carts = Me.I.can('carts');
+  Widget head(String t) => Text(t, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: s.brand));
+  Widget foot(String t) => Text(t, style: TextStyle(color: s.muted, fontSize: 13, height: 1.55));
+  Widget link(String label, String key) => Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton(
+          style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4), minimumSize: const Size(0, 36), visualDensity: VisualDensity.compact),
+          onPressed: () => pfGo(context, key),
+          child: Text(label),
+        ),
+      );
+  return [
+    PfAcc(key: const ValueKey('pf-use'), icon: 'i:idea', title: 'إزاي تستفيد من الربط؟', sub: 'الربط أول خطوة بس. امشي على دول، وكل خطوة بتزوّدلك فايدة.', open: true, children: [
+      PfSteps(vals: const {}, [
+        const PfStep('i:link', 'اربط متجرك', [], 'المساعد يرد من منتجاتك وأسعارك والمخزون، من غير ما ترفع ملفات. والشات بيظهر على متجرك لوحده من غير كود.', links: [('الربط ←', 'link')]),
+        const PfStep('i:phone', 'اربط واتساب متجرك', [], 'الزبون يسأل بالليل أو وإنت مشغول ويترد عليه في ثانية. ومن نفس الرقم بتطلع رسايل التأكيد والشحن والسلة المتروكة.', links: [('صفحة الواتساب ←', '/m/wa')]),
+        const PfStep('i:edit', 'اكتب الشحن والاسترجاع', [], 'اكتب أسعار الشحن ومدة التوصيل وسياسة الاسترجاع مرة واحدة، والمساعد يرد بيهم. وأي سؤال ماعرفش يرد عليه بيظهرلك هناك تجاوبه.', links: [('علّم مساعدك ←', '/m/data')]),
+        const PfStep('i:orders', 'شغّل تأكيد الطلبات', [], 'الطلب الوهمي بيتلغي قبل ما تشحنه، والزبون اللي مردّش بيوصله تذكير.', links: [('الطلبات والواتساب ←', 'orders')]),
+        if (ship) const PfStep('i:ship', 'اربط شركة الشحن', [], 'لو طلب ماتسلّمش تعرف السبب وتلحقه قبل ما يرجع.', links: [('شركات الشحن ←', 'ship')]),
+        PfStep('i:stats', 'تابع أرقامك كل أسبوع', const [], 'تعرف أكتر منتج بيتباع واللي واقف، ومين بيشتري تاني، فتقرر تشتري إيه وتبعت عرض لمين.',
+            links: [('المنتجات ←', 'products'), if (stats) ('التحليلات ←', 'stats'), ('زبايني ←', '/m/crm')]),
+      ]),
+    ]),
+    PfAcc(key: const ValueKey('pf-gets'), icon: 'i:offer', title: 'كل اللي بتاخده من ربط $sys', sub: 'كل اللي بنوفرهولك بعد ما تربط متجرك.', children: [
+      head('المساعد ومتجرك'),
+      PfWhy([
+        ('i:box', 'رد من منتجاتك', 'الأسعار والخصومات والخيارات (زي المقاس واللون) والمخزون، ومعاها لينك المنتج.'),
+        ('i:more', 'تحديث لوحده', 'لما تغيّر سعر أو كمية أو تضيف منتج في $sys، التعديل بيوصل للمساعد من غير ما تعمل حاجة.'),
+        ('i:chat', 'الشات على متجرك', 'بيظهر لوحده بعد الربط، من غير كود.'),
+      ]),
+      head('الطلبات والرسايل'),
+      PfWhy([
+        if (Me.I.can('tracking')) ('i:target', '«طلبي فين؟»', 'الزبون يعرف حالة طلبه لوحده، ورقم التتبع لو مكتوب على الطلب.'),
+        ('i:phone', 'تأكيد الطلب على واتساب', 'الزبون يأكد أو يلغي برد واحد، والتغيير بيتكتب في $sys.'),
+        ('i:ship', 'رسالة «طلبك اتشحن»', 'برقم التتبع واسم شركة الشحن، مرة واحدة لكل طلب.'),
+        if (carts) ('i:inbox', 'تذكير السلة المتروكة', 'اللي حط منتجات ومشي يوصله تذكير واحد بلينك يكمّل منه.'),
+        if (ship) ('i:target', 'متابعة الشحن', 'سبب فشل التسليم، ورسالة للزبون قبل ما الطلب يرجع.'),
+      ]),
+      head('الزباين والأرقام'),
+      PfWhy([
+        ('i:users', '«زبايني» بيتملي لوحده', 'كل زبون وطلباته على $sys، القديمة والجديدة.'),
+        ('i:files', 'تاب «المنتجات»', 'منتجاتك ومخزونها ومبيعات كل منتج.'),
+        if (stats) ('i:stats', 'تاب «التحليلات»', 'مبيعاتك وأكتر منتجاتك وأحسن زباينك.'),
+      ]),
+      foot('رسايل الزبون محتاجة رقم واتساب متجرك يكون مربوط.'),
+    ]),
+    PfAcc(key: const ValueKey('pf-msgs'), icon: 'i:chat', title: 'الرسايل بتمشي إزاي؟', sub: 'من ساعة ما الزبون يطلب من متجرك على $sys لحد ما الطلب يتسلّم: إمتى بتتبعت رسالة، ولمين.', children: [
+      PfSteps(vals: v, [
+        PfStep('i:orders', 'الزبون طلب', const ['cu'], 'يوصله من رقم متجرك رسالة فيها تفاصيل طلبه. يرد بـ 1 يأكد (وبنكتب ملاحظة على الطلب) أو 2 يلغي، والطلب بيتلغي في $sys لوحده.', wa: const ['confirm']),
+        if (Me.I.can('returns'))
+          const PfStep('i:shield', 'الطلب جاي من زبون بيرجّع كتير', ['me'], 'لو الزبون ده رجّع طلبات قبل كده، أو معلّم عليه «ماتشحنلوش» في «زبايني»، يوصلك تنبيه قبل ما تشحنله.', wa: ['returns']),
+        const PfStep('i:bot', 'الزبون مردّش', ['cu', 'me'], 'تذكير واحد بعد ساعة أو 3 أو 6 ساعات، إنت بتختار. ولو فضل مردّش، يوصلك تنبيه تكلّمه.', wa: ['remind', 'silent']),
+        PfStep('i:box', 'الطلب اتشحن', const ['cu'], 'أول ما الطلب يتشحن في $sys، يوصل للزبون رقم التتبع واسم شركة الشحن.', wa: const ['shipped']),
+        const PfStep('i:ask', 'الزبون سأل «الطلب اتأخر ليه؟»', ['me'], 'المساعد يطمّنه من غير ما يوعده بميعاد، ويبلّغك على طول برقمه ورقم الطلب.', wa: ['late']),
+        if (ship) ...[
+          const PfStep('i:phone', 'التسليم فشل', ['cu', 'me'], 'يوصلك السبب اللي المندوب كتبه، والزبون يوصله رسالة يقولنا فيها إيه المشكلة، ولو ردّ بنبعتلك ردّه.', wa: ['rescue', 'rescueMe']),
+          const PfStep('i:users', 'اتسلّم أو رجع', ['in'], 'حالة الطلب ونسبة استلام الزبون بتتحدث لوحدها من شركة الشحن.'),
+        ],
+        if (carts) const PfStep('i:inbox', 'ولو الزبون ساب السلة', ['cu'], 'يوصله تذكير واحد فيه اللي اختاره ولينك يكمّل منه.', wa: ['cart']),
+      ]),
+      foot('كل رسالة ليها زرار تشغّلها أو تقفلها بيه في:'),
+      link('الطلبات والواتساب ←', 'orders'),
+    ]),
+    if (ship)
+      PfAcc(key: const ValueKey('pf-ship'), icon: 'i:ship', title: 'شركات الشحن: بتستفيد إيه؟', sub: 'اربط حسابك على بوسطة أو ShipBlu أو J&T أو أرامكس، وإحنا نتابع شحنات طلبات $sys بتاعتك بدالك.', children: [
+        PfWhy([
+          ('i:target', 'من غير ما تكتب حاجة', 'رقم التتبع اللي على الطلب في $sys بناخده لوحدنا لو الشحنة مع شركة من دول. ولو مفيش رقم بندوّر على الشحنة عند بوسطة وShipBlu، ومع J&T وأرامكس بتكتبه بنفسك.'),
+          ('i:phone', 'تعرف ليه الطلب مااتسلّمش', 'السبب يوصلك على الواتساب أول ما المندوب يكتبه، والزبون يوصله رسالة، فتلحق الطلب قبل ما يرجع.'),
+          ('i:back', 'مفيش مرتجع يفوتك', 'لو الشحنة راجعة أو اتلغت أو ضاعت، يوصلك تنبيه.'),
+          ('i:box', 'الشركة ماتكبّرش الحجم عليك', 'لو سجّلت الشحنة أكبر أو أتقل من اللي بعته، بنقولك رقم الطلب.'),
+          ('i:shield', 'مفاتيحك في أمان', 'بتتحفظ متشفّرة، ولما تفصل الشركة بتتمسح.'),
+        ]),
+        link('اربط شركة الشحن ←', 'ship'),
+      ]),
+    if (Me.I.can('tracking'))
+      PfAcc(key: const ValueKey('pf-track'), icon: 'i:ask', title: '«طلبي فين؟»: الزبون يعرف لوحده', sub: 'بدل ما يكلّمك ويسألك، يسأل المساعد في الشات أو على الواتساب.', children: [
+        const PfWhy([
+          ('i:chat', 'يسأل ويعرف في ثانية', 'المساعد يقوله حالة طلبه والمنتجات والإجمالي، واسم شركة الشحن ورقم التتبع لو مكتوبين على الطلب.'),
+          ('i:shield', 'محدش يشوف طلب حد تاني', 'المساعد مابيقولش أي تفاصيل غير لما الزبون يكتب رقم الطلب والموبايل أو الإيميل اللي طلب بيه وتطابق.'),
+        ]),
+        WaPreviews(const ['lookup'], v),
+      ]),
+  ];
+}
+
+/// «شركات الشحن» on the Zid and سلة screens
+List<Widget> pfShipApp(String plat) => [
+      if (!Me.I.value.m(plat).b('connected')) PfNeed('بعد الربط، تابع شحنات طلبات ${pfName(plat)} مع شركة الشحن، وسبب أي طلب مااتسلّمش يوصلك على واتساب.') else ShipOutPart(src: plat),
+    ];
 
 // ------------------------------------------------------------------ what the link gives
 
@@ -439,7 +535,7 @@ class _PfAccState extends State<PfAcc> with SingleTickerProviderStateMixin {
                 height: 40,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: s.brand.withValues(alpha: .10), borderRadius: BorderRadius.circular(12)),
-                child: Text(widget.icon, style: const TextStyle(fontSize: 20)),
+                child: pfIcon(context, widget.icon, 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -504,7 +600,7 @@ class PfSteps extends StatelessWidget {
                   height: 38,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: s.brand.withValues(alpha: .12), shape: BoxShape.circle),
-                  child: Text(steps[i].icon, style: const TextStyle(fontSize: 17)),
+                  child: pfIcon(context, steps[i].icon, 17),
                 ),
                 if (i < steps.length - 1) Expanded(child: Container(width: 2, margin: const EdgeInsets.symmetric(vertical: 3), color: s.line)),
               ]),
@@ -555,7 +651,7 @@ const _waSample = <String, (String, List<(String, String, String)>)>{
   'confirm': ('cu', [
     ('in', 'أهلًا سارة 👋\nشكرًا إنك طلبت من *{store}*!\n\n🧾 *طلب رقم #1052*\n• فستان سواريه (المقاس: M) × 1\n💰 الإجمالي: *950 ج.م*\n💵 الدفع: كاش عند الاستلام\n📍 التوصيل: 12 شارع النصر، مدينة نصر\n\nمن فضلك أكّد طلبك عشان نبدأ نجهّزه:\nاكتب *1* لتأكيد الطلب ✅\nاكتب *2* لإلغاء الطلب ❌', '7:41 م'),
     ('out', '1', '7:43 م'),
-    ('in', 'تمام ✅ طلبك #1052 اتأكد، وهنبدأ نجهّزه على طول. شكرًا لثقتك في *{store}* 🙏\n🧾 فاتورتك: https://sellybot.online/api/invoice.ashx?x=…', '7:43 م'),
+    ('in', 'تمام ✅ طلبك #1052 اتأكد، وهنبدأ نجهّزه على طول. شكرًا لثقتك في *{store}* 🙏\n{inv}', '7:43 م'),
   ]),
   'shipped': ('cu', [
     ('in', '📦 أوردرك #1052 من *{store}* اتشحن.\nرقم التتبع: *5803••••* (بوسطة)', '11:30 ص'),
@@ -605,12 +701,15 @@ Map<String, String> waVals(String plat) {
   final site = switch (plat) {
     'shopify' => me.m('shopify').s('domain').isNotEmpty ? 'https://${me.m('shopify').s('domain')}' : '',
     'easyorders' => me.m('easyorders').s('url'),
+    'zid' || 'salla' => me.m(plat).s('url'),
     _ => me.m('woocommerce').s('url'),
   };
+  final base = (site.isEmpty ? 'https://mystore.com' : site).replaceFirst(RegExp(r'/$'), '');
   return {
     'store': store,
     'sys': pfName(plat),
-    'link': '${(site.isEmpty ? 'https://mystore.com' : site).replaceFirst(RegExp(r'/$'), '')}${plat == 'woocommerce' ? '/product/…' : '/products/…'}',
+    'inv': plat == 'zid' || plat == 'salla' ? '🧾 تفاصيل طلبك: $base/…' : '🧾 فاتورتك: https://sellybot.online/api/invoice.ashx?x=…',   // theirs is the order's own page there
+    'link': '$base${plat == 'salla' ? '/…' : plat == 'woocommerce' ? '/product/…' : '/products/…'}',
     'dn': plat == 'shopify' ? 'خرج مع المندوب، وهيوصلك النهارده 🚚' : 'خرج مع شركة الشحن وفي الطريق ليك 🚚',
     'lookup': switch (plat) {
       'shopify' => 'طلبك #1052 خرج مع بوسطة 🚚 ورقم التتبع 5803•••• تقدر تتابعه من لينك التتبع، ومتوقع يوصلك بكرة إن شاء الله.',

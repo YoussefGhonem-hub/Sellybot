@@ -21,6 +21,7 @@ namespace RiwaqChat
             var j = Prop(data, "order"); if (j.ValueKind != JsonValueKind.Object) j = data;
             var o = ToOrder(j); if (o.Id == null) return;
             if (e == "order.cancelled") { o.Open = false; o.StatusText = "اتلغى"; }
+            ToCrm(c, Db.StoreById(c, storeId), j, e == "order.cancelled" ? "cancelled" : null, e == "order.created");   // SallaOrders.cs
             AppConfirm.Status(c, storeId, Src, o);
             if (e == "order.created") Carts.Ordered(c, storeId, Src, null, o.Phone, "#" + o.No);
             if (e == "order.status.updated" && Array.IndexOf(ShippedSlugs, Str(Prop(j, "status"), "slug")) >= 0) Shipped(storeId, o.Id, default(JsonElement));   // SallaAfter.cs

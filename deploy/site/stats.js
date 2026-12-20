@@ -15,7 +15,7 @@
   "use strict";
   var C, css = false;
   var PRESETS = [["30d", "آخر ٣٠ يوم"], ["month", "الشهر ده"], ["last", "الشهر اللي فات"], ["3m", "آخر ٣ شهور"], ["6m", "آخر ٦ شهور"], ["12m", "آخر سنة"]];
-  var SRC = { shop: "«متجري»", shopify: "Shopify", eo: "EasyOrders", wc: "WooCommerce", excel: "من ملف", hand: "بإيدك" };
+  var SRC = { shop: "«متجري»", shopify: "Shopify", eo: "EasyOrders", wc: "WooCommerce", zid: "Zid", salla: "سلة", excel: "من ملف", hand: "بإيدك" };
   var UNITS = [["day", "يوم"], ["week", "أسبوع"], ["month", "شهر"]];
   var STATUS = { open: ["⏳", "لسه", "#d99a1c"], shipped: ["🚚", "اتشحن", "#5b6bd6"], delivered: ["✅", "اتسلّم", "var(--ok)"], returned: ["↩️", "رجع", "var(--err)"], cancelled: ["❌", "اتلغى", "#9a8f85"] };
   var MONTHS = ["يناير", "فبراير", "مارس", "إبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
@@ -518,13 +518,13 @@
   }
 
   function empty(I) {
-    if (I.src === "shopify" || I.src === "eo" || I.src === "wc") {
+    if (I.src === "shopify" || I.src === "eo" || I.src === "wc" || I.src === "zid" || I.src === "salla") {
       var nm = srcName(I), linked = I.linked ? I.linked() : true;
       return '<div class="card st-empty"><b>لسه مفيش أوردرات من ' + nm + "</b>" + (linked ? "أول ما أوردر يوصل من متجرك على " + nm + " هتلاقي مبيعاتك وأحسن منتجاتك وزباينك هنا لوحدها." :
         "اربط متجرك الأول من «🔗 الربط»، وأول ما الأوردرات توصل هتلاقي أرقامها هنا.") + (linked ? "" : '<div style="margin-top:12px"><button class="btn sm" type="button" data-a="golink">🔗 روح للربط ←</button></div>') + "</div>";
     }
     if (I.src) return '<div class="card st-empty"><b>مفيش أوردرات من ' + e(SRC[I.src] || "") + '</b><button class="st-link" type="button" data-src="">شوف كل المصادر ←</button></div>';
-    return '<div class="card st-empty"><b>لسه مفيش أوردرات نحسب منها</b>أول ما أوردرات متجرك تيجي من «متجري» أو Shopify أو EasyOrders أو WooCommerce هتظهر هنا لوحدها.<br>عندك أوردرات قديمة؟ ارفعها من «👥 زبايني» ← «ارفع أوردرات قديمة».</div>';
+    return '<div class="card st-empty"><b>لسه مفيش أوردرات نحسب منها</b>أول ما أوردرات متجرك تيجي من «متجري» أو متجرك المربوط هتظهر هنا لوحدها.<br>عندك أوردرات قديمة؟ ارفعها من «👥 زبايني» ← «ارفع أوردرات قديمة».</div>';
   }
 
   // one line that says what the numbers mean

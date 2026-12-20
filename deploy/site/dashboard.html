@@ -1422,6 +1422,9 @@
   .why li{display:flex;gap:10px;align-items:flex-start}
   .why li>span{font-size:20px;line-height:1.3}
   .why li b{display:block;font-size:14px}
+  .why li>span .ni{width:20px;height:20px;margin-top:2px;color:var(--brand)}
+  .pf-ihead > .ic .ni{width:22px;height:22px;color:var(--brand)}
+  .st-ic > .ni{width:18px;height:18px;color:var(--brand)}
   .why li small{display:block;font-size:12.5px;color:var(--muted);line-height:1.55}
   @media (max-width:640px){.why ul{grid-template-columns:minmax(0,1fr)}}
   .steps-title{margin:0 0 10px;font-size:15px}
@@ -4105,6 +4108,16 @@
   <section data-panel="zid" hidden>
     <div class="page-title"><div><h2><img class="plogo-i" src="logo-zid.png" alt=""> Zid</h2><p>اربط متجرك على Zid، والمساعد يرد على زباينك من منتجاته وأسعاره، ويتابع معاهم أوردراتهم.</p></div>
       <button class="btn ghost sm" type="button" data-goto="data/items">🎓 ملفاتك ونصوصك</button></div>
+    <div class="ptabs pf-tabs" id="zidTabs" role="tablist" aria-label="أقسام صفحة Zid">
+      <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-link"/></svg></span>الربط <i class="src-dot" id="zidTabLink"></i></button>
+      <button type="button" role="tab" data-pf="products" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-box"/></svg></span>المنتجات</button>
+      <button type="button" role="tab" data-pf="chat" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-chat"/></svg></span>الشات في متجرك <i class="src-dot" id="zidTabChat"></i></button>
+      <button type="button" role="tab" data-pf="orders" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-orders"/></svg></span>الطلبات والواتساب</button>
+      <button type="button" role="tab" data-pf="stats" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-stats"/></svg></span>التحليلات</button>
+      <button type="button" role="tab" data-pf="ship" aria-selected="false" hidden><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-ship"/></svg></span>شركات الشحن</button>
+      <button type="button" role="tab" data-pf="info" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-info"/></svg></span>معلومات</button>
+    </div>
+    <div data-pfp="link" role="tabpanel">
     <div class="card shop-card" style="margin-bottom:12px">
       <div class="shop-head">
         <span class="shop-logo woo-logo" aria-hidden="true"><img class="plogo" src="logo-zid.png" alt=""></span>
@@ -4118,11 +4131,22 @@
       </div>
       <div class="msg" id="zidMsg" role="status"></div>
     </div>
+    <div id="zidDataWrap" hidden style="margin-bottom:12px">
+      <div class="list-head"><h3>الداتا اللي اتسحبت من Zid</h3><span class="hint" style="margin:0">بتتحدث لوحدها، ومش بتتعدّل من هنا</span></div>
+      <div class="items" id="zidData"></div>
+    </div>
+    </div>
+    <div data-pfp="chat" role="tabpanel" hidden>
+      <div class="card pf-need zid-need" hidden><h3>اربط متجرك الأول</h3><p class="sub">أول ما تربط، فقاعة الشات بتظهر على متجرك من غير أي كود.</p><button type="button" class="btn sm" data-pf-go="link">روح للربط ←</button></div>
     <div class="card" data-sb style="margin-bottom:12px" hidden>
       <h3>فقاعة الشات على متجرك</h3>
       <label class="toggle"><input type="checkbox" data-sb-on><span class="tg" aria-hidden="true"></span>
         <span><b>أظهر الفقاعة على متجري</b><small data-sb-sub></small></span></label>
+      <div style="margin-top:12px"><button class="btn ghost sm" type="button" data-goto="look">غيّر شكل الفقاعة ولونها</button></div>
     </div>
+    </div>
+    <div data-pfp="orders" role="tabpanel" hidden>
+      <div class="card pf-need zid-need" hidden><h3>اربط متجرك الأول</h3><p class="sub">الحاجات دي بتشتغل على طلبات متجرك، فمحتاجة ربط Zid.</p><button type="button" class="btn sm" data-pf-go="link">روح للربط ←</button></div>
     <div class="card pf-ord" id="zidOrders" style="margin-bottom:12px" hidden>
       <p class="hint" id="zidTrack" style="margin:0 0 12px"></p>
       <div class="oc-box">
@@ -4163,21 +4187,6 @@
       </div>
       <div class="msg" id="zidMsgO" role="status"></div>
     </div>
-    <div id="zidDataWrap" hidden style="margin-bottom:12px">
-      <div class="list-head"><h3>الداتا اللي اتسحبت من Zid</h3><span class="hint" style="margin:0">بتتحدث لوحدها، ومش بتتعدّل من هنا</span></div>
-      <div class="items" id="zidData"></div>
-    </div>
-    <div class="card">
-      <h3>الربط بيعمل إيه؟</h3>
-      <ul class="why">
-        <li><span>📦</span><div><b>يرد من منتجاتك</b><small>الأسعار والخيارات (زي المقاس واللون) والكميات المتاحة، ومعاها لينك المنتج.</small></div></li>
-        <li><span>🔄</span><div><b>بيتحدث لوحده</b><small>لما تغيّر سعر أو كمية أو تضيف منتج في Zid، التعديل بيوصل للمساعد من غير ما تعمل حاجة.</small></div></li>
-        <li><span>🧾</span><div><b>«أوردري فين؟»</b><small>الزبون يبعت رقم أوردره وموبايله، والمساعد يقوله الحالة والتفاصيل.</small></div></li>
-        <li><span>💬</span><div><b>الشات على متجرك</b><small>الفقاعة بتظهر في متجرك لوحدها بعد الربط، من غير كود.</small></div></li>
-        <li><span>✅</span><div><b>تأكيد الطلبات على واتساب</b><small>الزبون يأكد طلبه أو يلغيه برد واحد، والتغيير بيتكتب في Zid.</small></div></li>
-        <li><span>📦</span><div><b>«طلبك اتشحن» وتذكير السلة المتروكة</b><small>رسايل من رقم متجرك، وإنت اللي بتشغّلها وتقفلها.</small></div></li>
-        <li><span>👥</span><div><b>عملاء متجرك في «زبايني»</b><small>كل زبون وطلباته على Zid، القديمة والجديدة.</small></div></li>
-      </ul>
     </div>
   </section>
   <!-- سلة (Salla.cs, the user 2026-12-19): its own page under «ربط بحساباتك», drawn only when me.salla is there. The link is by a code the owner
@@ -4187,8 +4196,12 @@
       <button class="btn ghost sm" type="button" data-goto="data/items">🎓 ملفاتك ونصوصك</button></div>
     <div class="ptabs pf-tabs" id="saTabs" role="tablist" aria-label="أقسام صفحة سلة">
       <button type="button" role="tab" data-pf="link" aria-selected="true" class="on"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-link"/></svg></span>الربط <i class="src-dot" id="saTabLink"></i></button>
+      <button type="button" role="tab" data-pf="products" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-box"/></svg></span>المنتجات</button>
       <button type="button" role="tab" data-pf="chat" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-chat"/></svg></span>الشات في متجرك <i class="src-dot" id="saTabChat"></i></button>
       <button type="button" role="tab" data-pf="orders" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-orders"/></svg></span>الطلبات والواتساب</button>
+      <button type="button" role="tab" data-pf="stats" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-stats"/></svg></span>التحليلات</button>
+      <button type="button" role="tab" data-pf="ship" aria-selected="false" hidden><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-ship"/></svg></span>شركات الشحن</button>
+      <button type="button" role="tab" data-pf="info" aria-selected="false"><span class="pf-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-info"/></svg></span>معلومات</button>
     </div>
     <div data-pfp="link" role="tabpanel">
       <div class="card shop-card" style="margin-bottom:12px">
@@ -4275,6 +4288,100 @@
       </div>
     </div>
   </section>
+
+  <!-- «المنتجات» «التحليلات» «شركات الشحن» «معلومات» of the Zid and Salla pages (the user, 2026-12-20): written once, put in both by appPanes -->
+  <template id="appPanesTpl">
+    <div data-pfp="stats" role="tabpanel" hidden><div class="pf-stats"><div id="{px}Stats"></div></div></div>
+    <div data-pfp="ship" role="tabpanel" hidden>
+      <div class="card pf-need" id="{px}ShipNeed" hidden>
+        <h3>اربط متجرك الأول</h3>
+        <p class="sub">بعد الربط، تابع شحنات طلبات {sys} مع شركة الشحن، وسبب أي طلب مااتسلّمش يوصلك على واتساب.</p>
+        <button type="button" class="btn sm" data-pf-go="link">روح للربط ←</button>
+      </div>
+      <div id="{px}Ship" hidden></div>
+      <div id="{px}ShipSize" hidden></div>
+    </div>
+    <div data-pfp="info" role="tabpanel" hidden><div class="pf-info">
+      <details class="card pf-acc" open>
+        <summary class="pf-ihead"><span class="ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-idea"/></svg></span><span class="tx"><b>إزاي تستفيد من الربط؟</b><small>الربط أول خطوة بس. امشي على دول، وكل خطوة بتزوّدلك فايدة.</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
+        <div class="pf-acc-b">
+          <ol class="pf-steps">
+          <li><span class="st-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-link"/></svg></span><div class="st-tx"><b>اربط متجرك</b><p>المساعد يرد من منتجاتك وأسعارك والمخزون، من غير ما ترفع ملفات. والشات بيظهر على متجرك لوحده من غير كود. <a href="#" class="pf-more" data-pf-go="link">الربط ←</a></p></div></li>
+          <li><span class="st-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-phone"/></svg></span><div class="st-tx"><b>اربط واتساب متجرك</b><p>الزبون يسأل بالليل أو وإنت مشغول ويترد عليه في ثانية. ومن نفس الرقم بتطلع رسايل التأكيد والشحن والسلة المتروكة. <a href="#wa" class="pf-more" data-goto="wa">صفحة الواتساب ←</a></p></div></li>
+          <li><span class="st-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-edit"/></svg></span><div class="st-tx"><b>اكتب الشحن والاسترجاع</b><p>اكتب أسعار الشحن ومدة التوصيل وسياسة الاسترجاع مرة واحدة، والمساعد يرد بيهم. وأي سؤال ماعرفش يرد عليه بيظهرلك هناك تجاوبه. <a href="#data" class="pf-more" data-goto="data">علّم مساعدك ←</a></p></div></li>
+          <li><span class="st-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-orders"/></svg></span><div class="st-tx"><b>شغّل تأكيد الطلبات</b><p>الطلب الوهمي بيتلغي قبل ما تشحنه، والزبون اللي مردّش بيوصله تذكير. <a href="#" class="pf-more" data-pf-go="orders">الطلبات والواتساب ←</a></p></div></li>
+          <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-ship"/></svg></span><div class="st-tx"><b>اربط شركة الشحن</b><p>لو طلب ماتسلّمش تعرف السبب وتلحقه قبل ما يرجع. <a href="#" class="pf-more" data-pf-go="ship">شركات الشحن ←</a></p></div></li>
+          <li><span class="st-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-stats"/></svg></span><div class="st-tx"><b>تابع أرقامك كل أسبوع</b><p>تعرف أكتر منتج بيتباع واللي واقف، ومين بيشتري تاني، فتقرر تشتري إيه وتبعت عرض لمين. <a href="#" class="pf-more" data-pf-go="products">المنتجات ←</a> <span data-feat="stats"><a href="#" class="pf-more" data-pf-go="stats">التحليلات ←</a></span> <a href="#customers" class="pf-more" data-goto="customers">زبايني ←</a></p></div></li>
+          </ol>
+        </div>
+      </details>
+      <details class="card pf-acc">
+        <summary class="pf-ihead"><span class="ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-offer"/></svg></span><span class="tx"><b>كل اللي بتاخده من ربط {sys}</b><small>كل اللي بنوفرهولك بعد ما تربط متجرك.</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
+        <div class="pf-acc-b">
+          <h4 class="pf-gh">المساعد ومتجرك</h4>
+          <div class="why"><ul>
+            <li><span><svg class="ni" aria-hidden="true"><use href="#ni-box"/></svg></span><div><b>رد من منتجاتك</b><small>الأسعار والخصومات والخيارات (زي المقاس واللون) والمخزون، ومعاها لينك المنتج.</small></div></li>
+            <li><span><svg class="ni" aria-hidden="true"><use href="#ni-more"/></svg></span><div><b>تحديث لوحده</b><small>لما تغيّر سعر أو كمية أو تضيف منتج في {sys}، التعديل بيوصل للمساعد من غير ما تعمل حاجة.</small></div></li>
+            <li><span><svg class="ni" aria-hidden="true"><use href="#ni-chat"/></svg></span><div><b>الشات على متجرك</b><small>بيظهر لوحده بعد الربط، من غير كود.</small></div></li>
+          </ul></div>
+          <h4 class="pf-gh">الطلبات والرسايل</h4>
+          <div class="why"><ul>
+            <li data-feat="tracking"><span><svg class="ni" aria-hidden="true"><use href="#ni-target"/></svg></span><div><b>«طلبي فين؟»</b><small>الزبون يعرف حالة طلبه لوحده، ورقم التتبع لو مكتوب على الطلب.</small></div></li>
+            <li><span><svg class="ni" aria-hidden="true"><use href="#ni-phone"/></svg></span><div><b>تأكيد الطلب على واتساب</b><small>الزبون يأكد أو يلغي برد واحد، والتغيير بيتكتب في {sys}.</small></div></li>
+            <li><span><svg class="ni" aria-hidden="true"><use href="#ni-ship"/></svg></span><div><b>رسالة «طلبك اتشحن»</b><small>برقم التتبع واسم شركة الشحن، مرة واحدة لكل طلب.</small></div></li>
+            <li data-feat="carts"><span><svg class="ni" aria-hidden="true"><use href="#ni-inbox"/></svg></span><div><b>تذكير السلة المتروكة</b><small>اللي حط منتجات ومشي يوصله تذكير واحد بلينك يكمّل منه.</small></div></li>
+            <li class="pf-ship-only" hidden><span><svg class="ni" aria-hidden="true"><use href="#ni-target"/></svg></span><div><b>متابعة الشحن</b><small>سبب فشل التسليم، ورسالة للزبون قبل ما الطلب يرجع.</small></div></li>
+          </ul></div>
+          <h4 class="pf-gh">الزباين والأرقام</h4>
+          <div class="why"><ul>
+            <li><span><svg class="ni" aria-hidden="true"><use href="#ni-users"/></svg></span><div><b>«زبايني» بيتملي لوحده</b><small>كل زبون وطلباته على {sys}، القديمة والجديدة.</small></div></li>
+            <li><span><svg class="ni" aria-hidden="true"><use href="#ni-files"/></svg></span><div><b>تاب «المنتجات»</b><small>منتجاتك ومخزونها ومبيعات كل منتج.</small></div></li>
+            <li data-feat="stats"><span><svg class="ni" aria-hidden="true"><use href="#ni-stats"/></svg></span><div><b>تاب «التحليلات»</b><small>مبيعاتك وأكتر منتجاتك وأحسن زباينك.</small></div></li>
+          </ul></div>
+          <p class="pf-foot">رسايل الزبون محتاجة رقم واتساب متجرك يكون مربوط.</p>
+        </div>
+      </details>
+      <details class="card pf-acc">
+        <summary class="pf-ihead"><span class="ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-chat"/></svg></span><span class="tx"><b>الرسايل بتمشي إزاي؟</b><small>من ساعة ما الزبون يطلب من متجرك على {sys} لحد ما الطلب يتسلّم: إمتى بتتبعت رسالة، ولمين.</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
+        <div class="pf-acc-b">
+          <ol class="pf-steps">
+          <li><span class="st-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-orders"/></svg></span><div class="st-tx"><b>الزبون طلب</b><span class="pf-who cu">للزبون</span><p>يوصله من رقم متجرك رسالة فيها تفاصيل طلبه. يرد بـ <b>1</b> يأكد (وبنكتب ملاحظة على الطلب) أو <b>2</b> يلغي، والطلب بيتلغي في {sys} لوحده.</p><div class="pf-wa" data-wa="confirm"></div></div></li>
+          <li data-feat="returns"><span class="st-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-shield"/></svg></span><div class="st-tx"><b>الطلب جاي من زبون بيرجّع كتير</b><span class="pf-who me">ليك</span><p>لو الزبون ده رجّع طلبات قبل كده، أو معلّم عليه «ماتشحنلوش» في «زبايني»، يوصلك تنبيه قبل ما تشحنله.</p><div class="pf-wa" data-wa="returns"></div></div></li>
+          <li><span class="st-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-bot"/></svg></span><div class="st-tx"><b>الزبون مردّش</b><span class="pf-who cu">للزبون</span><span class="pf-who me">ليك</span><p>تذكير واحد بعد ساعة أو 3 أو 6 ساعات، إنت بتختار. ولو فضل مردّش، يوصلك تنبيه تكلّمه.</p><div class="pf-wa" data-wa="remind silent"></div></div></li>
+          <li><span class="st-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-box"/></svg></span><div class="st-tx"><b>الطلب اتشحن</b><span class="pf-who cu">للزبون</span><p>أول ما الطلب يتشحن في {sys}، يوصل للزبون رقم التتبع واسم شركة الشحن.</p><div class="pf-wa" data-wa="shipped"></div></div></li>
+          <li><span class="st-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-ask"/></svg></span><div class="st-tx"><b>الزبون سأل «الطلب اتأخر ليه؟»</b><span class="pf-who me">ليك</span><p>المساعد يطمّنه من غير ما يوعده بميعاد، ويبلّغك على طول برقمه ورقم الطلب.</p><div class="pf-wa" data-wa="late"></div></div></li>
+          <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-phone"/></svg></span><div class="st-tx"><b>التسليم فشل</b><span class="pf-who cu">للزبون</span><span class="pf-who me">ليك</span><p>يوصلك السبب اللي المندوب كتبه، والزبون يوصله رسالة يقولنا فيها إيه المشكلة، ولو ردّ بنبعتلك ردّه.</p><div class="pf-wa" data-wa="rescue rescueMe"></div></div></li>
+          <li class="pf-ship-only" hidden><span class="st-ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-users"/></svg></span><div class="st-tx"><b>اتسلّم أو رجع</b><span class="pf-who in">في «زبايني»</span><p>حالة الطلب ونسبة استلام الزبون بتتحدث لوحدها من شركة الشحن.</p></div></li>
+          </ol>
+          <div class="pf-also" data-feat="carts"><b>ولو الزبون ساب السلة:</b> <span>يوصله تذكير واحد فيه اللي اختاره ولينك يكمّل منه.</span><div class="pf-wa" data-wa="cart"></div></div>
+          <p class="pf-foot">كل رسالة ليها زرار تشغّلها أو تقفلها بيه في <a href="#" class="pf-more" data-pf-go="orders">الطلبات والواتساب ←</a></p>
+        </div>
+      </details>
+      <details class="card pf-acc pf-ship-only" hidden>
+        <summary class="pf-ihead"><span class="ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-ship"/></svg></span><span class="tx"><b>شركات الشحن: بتستفيد إيه؟</b><small>اربط حسابك على بوسطة أو ShipBlu أو J&amp;T أو أرامكس، وإحنا نتابع شحنات طلبات {sys} بتاعتك بدالك.</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
+        <div class="pf-acc-b">
+          <div class="why"><ul>
+            <li><span><svg class="ni" aria-hidden="true"><use href="#ni-target"/></svg></span><div><b>من غير ما تكتب حاجة</b><small>رقم التتبع اللي على الطلب في {sys} بناخده لوحدنا لو الشحنة مع شركة من دول. ولو مفيش رقم بندوّر على الشحنة عند بوسطة وShipBlu، ومع J&amp;T وأرامكس بتكتبه بنفسك.</small></div></li>
+            <li><span><svg class="ni" aria-hidden="true"><use href="#ni-phone"/></svg></span><div><b>تعرف ليه الطلب مااتسلّمش</b><small>السبب يوصلك على الواتساب أول ما المندوب يكتبه، والزبون يوصله رسالة، فتلحق الطلب قبل ما يرجع.</small></div></li>
+            <li><span><svg class="ni" aria-hidden="true"><use href="#ni-offer"/></svg></span><div><b>مفيش مرتجع يفوتك</b><small>لو الشحنة راجعة أو اتلغت أو ضاعت، يوصلك تنبيه.</small></div></li>
+            <li><span><svg class="ni" aria-hidden="true"><use href="#ni-box"/></svg></span><div><b>الشركة ماتكبّرش الحجم عليك</b><small>لو سجّلت الشحنة أكبر أو أتقل من اللي بعته، بنقولك رقم الطلب.</small></div></li>
+            <li><span><svg class="ni" aria-hidden="true"><use href="#ni-shield"/></svg></span><div><b>مفاتيحك في أمان</b><small>بتتحفظ متشفّرة، ولما تفصل الشركة بتتمسح.</small></div></li>
+          </ul></div>
+          <p class="pf-foot"><a href="#" class="pf-more" data-pf-go="ship">اربط شركة الشحن ←</a></p>
+        </div>
+      </details>
+      <details class="card pf-acc" data-feat="tracking">
+        <summary class="pf-ihead"><span class="ic" aria-hidden="true"><svg class="ni" aria-hidden="true"><use href="#ni-ask"/></svg></span><span class="tx"><b>«طلبي فين؟»: الزبون يعرف لوحده</b><small>بدل ما يكلّمك ويسألك، يسأل المساعد في الشات أو على الواتساب.</small></span><span class="pf-chev" aria-hidden="true"></span></summary>
+        <div class="pf-acc-b">
+          <div class="why"><ul>
+            <li><span><svg class="ni" aria-hidden="true"><use href="#ni-chat"/></svg></span><div><b>يسأل ويعرف في ثانية</b><small>المساعد يقوله حالة طلبه والمنتجات والإجمالي، واسم شركة الشحن ورقم التتبع لو مكتوبين على الطلب.</small></div></li>
+            <li><span><svg class="ni" aria-hidden="true"><use href="#ni-shield"/></svg></span><div><b>محدش يشوف طلب حد تاني</b><small>المساعد مابيقولش أي تفاصيل غير لما الزبون يكتب رقم الطلب والموبايل أو الإيميل اللي طلب بيه وتطابق.</small></div></li>
+          </ul></div>
+          <div class="pf-wa" data-wa="lookup"></div>
+        </div>
+      </details>
+    </div></div>
+  </template>
 
   <!-- WooCommerce (WooCommerce.cs, the user 2026-12-03): its own page under «🔗 ربط بحساباتك», the same way as EasyOrders -->
   <section data-panel="woocommerce" hidden>
@@ -6245,6 +6352,15 @@
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
+  // the Zid and Salla pages' shared panes, before anything below looks for their buttons: «المنتجات» is the EasyOrders pane with other ids
+  var APPS = { zid: { px: "zid", sys: "Zid" }, salla: { px: "sa", sys: "سلة" } };
+  (function appPanes() {
+    var prod = document.querySelector('[data-panel="easyorders"] [data-pfp="products"]').outerHTML, rest = $("appPanesTpl").innerHTML;
+    Object.keys(APPS).forEach(function (page) {
+      var A = APPS[page], panel = document.querySelector('[data-panel="' + page + '"]');
+      panel.insertAdjacentHTML("beforeend", prod.replace(/id="ep/g, 'id="' + A.px + "P").replace(/EasyOrders/g, A.sys).replace("🔗 ", "").replace("✏️ ", "").replace("🔄 ", "").replace(/التعديل بيظهر هنا[^<]*/, "التعديل بيظهر هنا لوحده بعد شوية.") + rest.replace(/\{px\}/g, A.px).replace(/\{sys\}/g, A.sys));
+    });
+  })();
   var me = null, editingId = null;
   var ICON = { text: "📝", txt: "📄", pdf: "📕", docx: "📘", xlsx: "📗", shopify: "🛍️", easyorders: "🟢", woo: "🟣" };
   var LOGO = { shopify: "logo-shopify.svg", easyorders: "logo-easyorders.png", woo: "logo-woocommerce.svg", salla: "logo-salla.svg" };   // synced items show the store's real logo
@@ -6621,7 +6737,7 @@
     // Shopify or EasyOrders; a store with neither still gets the old page
     if (tab === "stats" && me) { var stTo = me.shopify && me.shopify.domain && hasF("shopify") ? "shopify/stats" : hasF("easyorders") && eoState().connected ? "easyorders/stats" : hasF("woocommerce") && wooState().connected ? "woocommerce/stats" : ""; if (stTo) tab = stTo; }
     var shopTo = /^shop\/([a-z]+)$/.exec(tab); if (shopTo) { tab = "shop"; shopTo = shopTo[1]; }   // shop/menu = that tab of «متجري» (a button in «الجديد»)
-    var sub = /^(shopify|easyorders|woocommerce|salla|install|data)\/([a-z]+)$/.exec(tab); if (sub) { tab = sub[1]; sub = sub[2]; }   // #shopify/chat = that tab
+    var sub = /^(shopify|easyorders|woocommerce|salla|zid|install|data)\/([a-z]+)$/.exec(tab); if (sub) { tab = sub[1]; sub = sub[2]; }   // #shopify/chat = that tab
     // «عندك تعديلات ماتحفظتش» (the CRO review): leaving «المساعد» or «شكل الشات» with changes not saved asks first
     if (!o.force && tab !== current && LEAVE && LEAVE[current] && LEAVE[current]()) { leaveAsk(sub ? tab + "/" + sub : tab, o.pop); return; }
     var from = current;
@@ -6655,7 +6771,8 @@
     if (tab === "sellychat") loadSc();
     if (tab === "data" || tab === "look" || tab === "install" || tab === "shopify" || tab === "easyorders" || tab === "woocommerce") loadLocks();
     if (tab === "salla" || (tab === "zid" && (me.zid || {}).connected)) loadGrowth();   // the abandoned-cart box
-    if (PF_TABS[tab]) { if (tab !== "data" && tab !== "salla") kitTo(tab); pfShow(tab, sub || pfCur[tab]); }   // the page's tabs; the chat's code + steps + domains come with it
+    if (PF_TABS[tab]) { if (tab !== "data" && !APPS[tab]) kitTo(tab); pfShow(tab, sub || pfCur[tab]); }   // the page's tabs; the chat's code + steps + domains come with it
+    if (APPS[tab]) loadShip(tab);
     if (tab === "shopify" || tab === "easyorders" || tab === "woocommerce") loadShip(tab === "shopify" ? "shopify" : tab === "woocommerce" ? "wc" : "eo");   // «🚚 شركات الشحن» (ship-out.js)   // which features this store's plan doesn't include
     if (tab === "data") { loadGaps(); loadCfs(); }
     if (tab !== "wa") stopUpsell();
@@ -6679,7 +6796,7 @@
   addEventListener("popstate", function () {
     if (!me || $("appView").hidden) return;
     var hh = location.hash.replace(/^#/, ""), t = hh.split("/")[0] || "home";
-    if (t === current) { var ps = /^(shopify|easyorders|woocommerce|salla|install|data)\/([a-z]+)$/.exec(hh); if (ps && PF_TABS[t]) pfShow(t, ps[2]); return; }
+    if (t === current) { var ps = /^(shopify|easyorders|woocommerce|salla|zid|install|data)\/([a-z]+)$/.exec(hh); if (ps && PF_TABS[t]) pfShow(t, ps[2]); return; }
     if (!tabOk(t)) { go("home", { pop: true }); return; }
     go(PF_TABS[t] && /^[a-z]+\/[a-z]+$/.test(hh) ? hh : t, { pop: true });
   });
@@ -6750,7 +6867,7 @@
     // #shop/nopic = the products with no picture (the answer to a products sheet sent on Sellybot's WhatsApp, OwnerFiles.cs)
     if (shopV && shopV[1] === "ads") want = "ads";   // an old link (#shop/ads: the reels, Claude's connector)
     else if (shopV) { want = "shop"; try { sessionStorage.setItem("sm-view", shopV[1] === "nopic" ? "products" : shopV[1]); if (shopV[1] === "nopic") sessionStorage.setItem("sm-arg", "nopic"); } catch (e) { } }
-    var pfW = /^(shopify|easyorders|woocommerce|salla|install|data)\/([a-z]+)$/.exec(want);   // #shopify/chat = that tab of the page
+    var pfW = /^(shopify|easyorders|woocommerce|salla|zid|install|data)\/([a-z]+)$/.exec(want);   // #shopify/chat = that tab of the page
     if (pfW) want = pfW[1];
     goReady = false; go(tabOk(want) ? want : "home");
     if (file && current === "customers") crOpen(file[1]);
@@ -8549,6 +8666,8 @@
   function renderZid() {
     var z = me.zid || {}, on = !!z.connected, st = String(z.status || ""), busy = /^⏳/.test(st), bad = /^⚠/.test(st);
     $("srcZidDot").className = "src-dot" + (on ? (bad ? " warn" : " ok") : "");
+    $("zidTabLink").className = $("srcZidDot").className; $("zidTabChat").className = "src-dot" + (on && me.siteBubble && me.siteBubble.on ? " ok" : "");
+    document.querySelectorAll(".zid-need").forEach(function (x) { x.hidden = on; });
     $("srcZidInfo").textContent = on ? (bad ? "مربوط، بس فيه مشكلة" : "مربوط · " + st) : z.open ? "مش مربوط · اربطه بضغطة" : "الربط هيتفتح قريب";
     $("zidT").textContent = on ? "متجرك مربوط" : z.open ? "اربط متجرك على Zid" : "الربط مع Zid هيتفتح قريب";
     $("zidP").textContent = on ? String(z.url || "").replace(/^https?:\/\//, "") : z.open ? "هتتفتح صفحة Zid، وافق على الصلاحيات، وهنسحب منتجاتك لوحدنا." : "مستنيين Zid يوافق على التطبيق. لحد ما يفتح، تقدر تحط الشات على متجرك بكود من «موقع تاني»، وتضيف منتجاتك من «علّم مساعدك».";
@@ -8562,7 +8681,7 @@
       renderAppOc("zid", z.confirm || {}); renderExt();
     }
     clearTimeout(zidT); if (busy && current === "zid") zidT = setTimeout(refreshMe, 6000);
-    renderSb();
+    renderSb(); if (!on) document.querySelector('[data-panel="zid"] [data-sb]').hidden = true;
   }
   $("zidGo").onclick = function () { location.href = "api/zid-install.ashx" + ((me.zid || {}).connected ? "?again=1" : ""); };
   async function zidCall(a, b, done) {
@@ -8606,7 +8725,7 @@
     }
   }
   // ---------------- the tabs of the Shopify / EasyOrders / «موقع تاني» pages ----------------
-  var PF_TABS = { shopify: "shopTabs", easyorders: "eoTabs", woocommerce: "wooTabs", salla: "saTabs", install: "siteTabs", data: "dataTabs" }, pfCur = {};
+  var PF_TABS = { shopify: "shopTabs", easyorders: "eoTabs", woocommerce: "wooTabs", salla: "saTabs", zid: "zidTabs", install: "siteTabs", data: "dataTabs" }, pfCur = {};
   function pfFirst(page) { return $(PF_TABS[page]).querySelector("[data-pf]").dataset.pf; }
   function pfHash(page) { return PF_TABS[page] && pfCur[page] && pfCur[page] !== pfFirst(page) ? "/" + pfCur[page] : ""; }
   function pfShow(page, sub) {
@@ -8620,6 +8739,7 @@
     if (sub === "stats" && current === page) loadStats(page);   // «📊 التحليلات»: stats.js, that source only
     if (sub === "products" && page === "shopify" && current === page) spOpen();   // «المنتجات» (api/shopify-products.ashx)
     if (sub === "products" && page === "easyorders" && current === page) epOpen();   // «المنتجات» (api/easyorders-products.ashx)
+    if (sub === "products" && APPS[page] && current === page) appProd[page]();   // «المنتجات» (api/app-products.ashx)
     if (sub === "info") pfInfoOpen(page);   // «ℹ️ معلومات»: the message previews in the store's name
     if (sub === "orders" && page === "woocommerce" && current === page) wooStatuses();   // the store's statuses for the delivery-day message
     if (current === page && history.replaceState) history.replaceState(null, "", "#" + page + pfHash(page));
@@ -8859,37 +8979,39 @@
   // the Shopify tab's cards for EasyOrders: what each product sold in the period, search, shown / hidden, sort, 10 a page. Read-only
   // (the link reads products only): a card opens its details in the Shopify tab's window (#spDlg, closed by spShut): each option's price
   // and stock, the categories, the description. A pull from EasyOrders (eoCall: link / «حدّث دلوقتي» / «إلغاء الربط») reads it again.
+  // the same tab for EasyOrders, Zid and Salla: px = the ids' start, url = the api's, linked() = the store is linked
+  function prodTab(px, sys, url, linked) {
   var EP = { p: "30d", q: "", status: "all", sort: "store", page: 1, rows: [], info: null, seq: 0, loading: false, qt: 0 };
   function epOpen() {
-    var on = !!eoState().connected;
-    $("epNeed").hidden = on; $("epBox").hidden = !on;
+    var on = linked();
+    $(px + "Need").hidden = on; $(px + "Box").hidden = !on;
     if (!on) { EP.info = null; EP.rows = []; return; }
     if (!EP.info && !EP.loading) epLoad(1);
   }
   async function epLoad(page) {
     var my = ++EP.seq; EP.loading = true;   // a newer search wins
     var turn = !!EP.rows.length && page !== EP.page;
-    if (!turn) $("epList").innerHTML = '<p class="sub sp-wait">⏳ بنجيب منتجاتك من EasyOrders…</p>';
-    else $("epList").classList.add("busy");
-    setMsg("epMsg", "");
-    var u = "api/easyorders-products.ashx?p=" + EP.p + "&status=" + EP.status + "&sort=" + EP.sort + "&page=" + (page || 1) + (EP.q ? "&q=" + encodeURIComponent(EP.q) : "");
+    if (!turn) $(px + "List").innerHTML = '<p class="sub sp-wait">⏳ بنجيب منتجاتك من ' + sys + '…</p>';
+    else $(px + "List").classList.add("busy");
+    setMsg(px + "Msg", "");
+    var u = url + "p=" + EP.p + "&status=" + EP.status + "&sort=" + EP.sort + "&page=" + (page || 1) + (EP.q ? "&q=" + encodeURIComponent(EP.q) : "");
     try {
       var r = await api(u);
       if (my !== EP.seq) return;
       EP.info = r; EP.page = r.page || 1; EP.rows = r.products || [];
-      $("epList").textContent = "";
-      EP.rows.forEach(function (p) { var d = document.createElement("div"); d.className = "sp-row"; d.dataset.id = p.id; epPaint(d, p); $("epList").appendChild(d); });
-      if (!EP.rows.length) $("epList").innerHTML = '<p class="sub sp-wait">' + (EP.q || EP.status !== "all" ? "مافيش منتجات بالبحث ده." : "مافيش منتجات في متجرك على EasyOrders لسه.") + "</p>";
-      pgDraw($("epPager"), r, EP.rows.length, EP.page, function () { return EP.loading; }, epLoad);
-      $("epNote").textContent = r.partial ? "متجرك فيه منتجات كتير: البحث والترتيب على أول " + fmt(r.total) + " منتج بس." : r.plain ? "EasyOrders بعتت قايمة مختصرة، فممكن الصور أو الأنواع ماتظهرش كلها." : "";
-      $("epNote").hidden = !r.partial && !r.plain;
-      if (turn) { var t = $("epBox"); if (t.getBoundingClientRect().top < 0) t.scrollIntoView({ behavior: "smooth", block: "start" }); }
+      $(px + "List").textContent = "";
+      EP.rows.forEach(function (p) { var d = document.createElement("div"); d.className = "sp-row"; d.dataset.id = p.id; epPaint(d, p); $(px + "List").appendChild(d); });
+      if (!EP.rows.length) $(px + "List").innerHTML = '<p class="sub sp-wait">' + (EP.q || EP.status !== "all" ? "مافيش منتجات بالبحث ده." : "مافيش منتجات في متجرك على " + sys + " لسه.") + "</p>";
+      pgDraw($(px + "Pager"), r, EP.rows.length, EP.page, function () { return EP.loading; }, epLoad);
+      $(px + "Note").textContent = r.partial ? "متجرك فيه منتجات كتير: البحث والترتيب على أول " + fmt(r.total) + " منتج بس." : r.plain ? sys + " بعتت قايمة مختصرة، فممكن الصور أو الأنواع ماتظهرش كلها." : "";
+      $(px + "Note").hidden = !r.partial && !r.plain;
+      if (turn) { var t = $(px + "Box"); if (t.getBoundingClientRect().top < 0) t.scrollIntoView({ behavior: "smooth", block: "start" }); }
     } catch (e) {
       if (my !== EP.seq) return;
-      if (e.code === "not_linked") { $("epNeed").hidden = false; $("epBox").hidden = true; return; }
-      if (!turn) $("epList").textContent = "";
-      setMsg("epMsg", e.message);
-    } finally { if (my === EP.seq) { EP.loading = false; $("epList").classList.remove("busy"); } }
+      if (e.code === "not_linked") { $(px + "Need").hidden = false; $(px + "Box").hidden = true; return; }
+      if (!turn) $(px + "List").textContent = "";
+      setMsg(px + "Msg", e.message);
+    } finally { if (my === EP.seq) { EP.loading = false; $(px + "List").classList.remove("busy"); } }
   }
   function epPrice(p) { return p.min == null ? "" : p.min === p.max ? spMoney(p.min, p.cur) : "من " + spMoney(p.min, p.cur) + " لـ " + spMoney(p.max, p.cur); }
   function epOut(p) { return p.stop ? "خلصان" : "خلصان (والطلب لسه مفتوح)"; }
@@ -8923,7 +9045,7 @@
     $("spDlgX").focus({ preventScroll: true });
     var my = ++SP.dseq;
     try {
-      var r = await api("api/easyorders-products.ashx?id=" + encodeURIComponent(card.dataset.id) + "&p=" + EP.p);
+      var r = await api(url + "id=" + encodeURIComponent(card.dataset.id) + "&p=" + EP.p);
       if (SP.card !== card || dlg.hidden || my !== SP.dseq) return;
       epDetail(r.product);
     } catch (e) { if (SP.card === card && my === SP.dseq) { box.innerHTML = '<div class="msg err"></div>'; box.firstChild.textContent = e.message; } }
@@ -8931,11 +9053,11 @@
   function epDetail(p) {
     var box = $("spDlgBody"), n = p.n || {}, cur = p.cur, vars = p.vars || [];
     $("spDlgT").textContent = p.title;
-    var qty = function (q) { return !p.tracks ? "مش بتتعدّ" : q == null ? "—" : q > 0 ? fmt(q) : epOut(p); };
+    var qty = function (q, count) { return !(count == null ? p.tracks : count) ? "مش بتتعدّ" : q == null ? "—" : q > 0 ? fmt(q) : epOut(p); };
     var price = vars.length ? epPrice(p) : p.min == null ? "مش محدد" : spMoney(p.min, cur);
     var facts = [["الحالة", p.hidden ? "مخفي من المتجر" : "ظاهر في المتجر"],
       ["السعر", esc(price) + (!vars.length && p.cmp != null ? "<s>" + esc(spMoney(p.cmp, cur)) + "</s>" : ""), true],
-      ["المخزون", !p.tracks ? "EasyOrders مش بتعدّ كميته" : vars.length ? (p.inv > 0 ? fmt(p.inv) + " قطعة في كل الأنواع" : epOut(p)) : qty(p.qty)]];
+      ["المخزون", !p.tracks ? sys + " مش بتعدّ كميته" : vars.length ? (p.inv > 0 ? fmt(p.inv) + " قطعة في كل الأنواع" : epOut(p)) : qty(p.qty)]];
     if (!vars.length && p.sku) facts.push(["SKU", p.sku]);
     if ((p.cats || []).length) facts.push(["القسم", p.cats.join("، ")]);
     if (p.free) facts.push(["الشحن", "مجاني للمنتج ده"]);
@@ -8944,27 +9066,31 @@
       + '<dl class="ep-facts">' + facts.map(function (f) { return "<dt>" + esc(f[0]) + "</dt><dd>" + (f[2] ? f[1] : esc(f[1])) + "</dd>"; }).join("") + "</dl>";
     if (vars.length) h += '<table class="ep-vars"><thead><tr><th>النوع</th><th>السعر</th><th>الكمية</th></tr></thead><tbody>' + vars.map(function (v) {
       return "<tr><td>" + esc(v.label || "—") + (v.sku ? '<small class="ltr">' + esc(v.sku) + "</small>" : "") + "</td><td>" + esc(v.price == null ? "—" : spMoney(v.price, cur))
-        + (v.cmp != null ? "<small><s>" + esc(spMoney(v.cmp, cur)) + "</s></small>" : "") + "</td><td>" + esc(qty(v.qty)) + "</td></tr>";
+        + (v.cmp != null ? "<small><s>" + esc(spMoney(v.cmp, cur)) + "</s></small>" : "") + "</td><td>" + esc(qty(v.qty, v.count)) + "</td></tr>";
     }).join("") + "</tbody></table>";
     if (p.desc) h += '<div class="ep-desc"></div>';
     h += '<div class="sp-acts"><button type="button" class="btn ghost sm sp-close">اقفل</button>'
-      + (p.url ? '<a class="sp-link" target="_blank" rel="noopener" href="' + esc(p.url) + '">شوفه في المتجر ↗</a>' : '<span class="sp-link sub">حط لينك متجرك في تاب «الربط» عشان يظهر لينك كل منتج.</span>') + "</div>";
+      + (p.url ? '<a class="sp-link" target="_blank" rel="noopener" href="' + esc(p.url) + '">شوفه في المتجر ↗</a>' : px !== "ep" ? "" : '<span class="sp-link sub">حط لينك متجرك في تاب «الربط» عشان يظهر لينك كل منتج.</span>') + "</div>";
     box.innerHTML = h;
     if (p.desc) box.querySelector(".ep-desc").textContent = p.desc;
     box.querySelector(".sp-close").onclick = spShut;
   }
-  $("epQ").addEventListener("input", function () { clearTimeout(EP.qt); var v = this.value.trim(); EP.qt = setTimeout(function () { if (v !== EP.q) { EP.q = v; epLoad(1); } }, 450); });
-  $("epQ").addEventListener("keydown", function (e) { if (e.key === "Enter") { clearTimeout(EP.qt); EP.q = this.value.trim(); epLoad(1); } });
-  $("epStatus").onchange = function () { EP.status = this.value; epLoad(1); };
-  $("epSort").onchange = function () { EP.sort = this.value; epLoad(1); };
-  document.querySelectorAll("[data-ep-p]").forEach(function (b) {
+  $(px + "Q").addEventListener("input", function () { clearTimeout(EP.qt); var v = this.value.trim(); EP.qt = setTimeout(function () { if (v !== EP.q) { EP.q = v; epLoad(1); } }, 450); });
+  $(px + "Q").addEventListener("keydown", function (e) { if (e.key === "Enter") { clearTimeout(EP.qt); EP.q = this.value.trim(); epLoad(1); } });
+  $(px + "Status").onchange = function () { EP.status = this.value; epLoad(1); };
+  $(px + "Sort").onchange = function () { EP.sort = this.value; epLoad(1); };
+  $(px + "Box").querySelectorAll("[data-ep-p]").forEach(function (b) {
     b.onclick = function () {
       if (b.dataset.epP === EP.p) return;
       EP.p = b.dataset.epP;
-      document.querySelectorAll("[data-ep-p]").forEach(function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
+      $(px + "Box").querySelectorAll("[data-ep-p]").forEach(function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
       epLoad(EP.page);   // the same page, the numbers for the new period
     };
   });
+  return epOpen;
+  }
+  var epOpen = prodTab("ep", "EasyOrders", "api/easyorders-products.ashx?", function () { return !!eoState().connected; });
+  var appProd = { zid: prodTab("zidP", "Zid", "api/app-products.ashx?src=zid&", function () { return !!(me.zid || {}).connected; }), salla: prodTab("saP", "سلة", "api/app-products.ashx?src=salla&", function () { return !!saState().connected; }) };
   // «الشات على موقعك» (the home, the account menu): the linked store's own page, else «🌐 موقع تاني»
   function chatHome() { return hasF("shopify") && shopLinked() ? "shopify/chat" : hasF("easyorders") && eoState().connected ? "easyorders/chat" : hasF("woocommerce") && wooState().connected ? "woocommerce/chat" : "install"; }
   // a menu heading whose items are all hidden (the plan has none of them) hides too
@@ -9013,13 +9139,13 @@
     // «🚚 شركات الشحن»: a tab when the carriers are open to this store (me.shipOutCan, linked or not; an older server: me.shipOut);
     // before the link, what they'll do; the section itself is drawn once linked (me.shipOut, loadShip)
     var soCan = me.shipOutCan !== undefined ? !!me.shipOutCan : !!me.shipOut;
-    document.querySelectorAll('#shopTabs [data-pf="ship"], #eoTabs [data-pf="ship"], #wooTabs [data-pf="ship"]').forEach(function (b) { b.hidden = !soCan; });
+    document.querySelectorAll('.pf-tabs [data-pf="ship"]').forEach(function (b) { b.hidden = !soCan; });
     document.querySelectorAll(".pf-ship-only").forEach(function (el) { el.hidden = !soCan; });   // «ℹ️ معلومات»: what the companies give
-    $("shopShipNeed").hidden = shOn; $("eoShipNeed").hidden = eoOn; $("wooShipNeed").hidden = wcOn;
+    $("shopShipNeed").hidden = shOn; $("eoShipNeed").hidden = eoOn; $("wooShipNeed").hidden = wcOn; $("zidShipNeed").hidden = !!(me.zid || {}).connected; $("saShipNeed").hidden = !!saState().connected;
     // «📊 التحليلات»: the plan's "stats" (employees never have it)
-    document.querySelectorAll('#shopTabs [data-pf="stats"], #eoTabs [data-pf="stats"], #wooTabs [data-pf="stats"]').forEach(function (b) { b.hidden = !hasF("stats"); });
-    if (!hasF("stats")) ["shopify", "easyorders", "woocommerce"].forEach(function (p) { if (pfCur[p] === "stats") pfShow(p, "link"); });
-    if (!soCan) ["shopify", "easyorders", "woocommerce"].forEach(function (p) { if (pfCur[p] === "ship") pfShow(p, "link"); });
+    document.querySelectorAll('.pf-tabs [data-pf="stats"]').forEach(function (b) { b.hidden = !hasF("stats"); });
+    if (!hasF("stats")) ["shopify", "easyorders", "woocommerce", "zid", "salla"].forEach(function (p) { if (pfCur[p] === "stats") pfShow(p, "link"); });
+    if (!soCan) ["shopify", "easyorders", "woocommerce", "zid", "salla"].forEach(function (p) { if (pfCur[p] === "ship") pfShow(p, "link"); });
   }
   // domains we already know from the store links (Shopify, EasyOrders): one tap adds and saves them
   function hostOf(u) { u = String(u || "").trim().toLowerCase().replace(/^https?:\/\//, "").split(/[\/?#:]/)[0]; return /^[a-z0-9.-]+\.[a-z]{2,}$/.test(u) ? u : ""; }
@@ -9750,7 +9876,7 @@
   // Followup, Delivery, CarrierOuter, Crm, Restock, Carts), written in this store's name. Filled when the tab opens (pfShow → pfInfoOpen).
   var WA_SAMPLE = {
     confirm: ["cu", [["in", "أهلًا سارة 👋\nشكرًا إنك طلبت من *{store}*!\n\n🧾 *طلب رقم #1052*\n• فستان سواريه (المقاس: M) × 1\n💰 الإجمالي: *950 ج.م*\n💵 الدفع: كاش عند الاستلام\n📍 التوصيل: 12 شارع النصر، مدينة نصر\n\nمن فضلك أكّد طلبك عشان نبدأ نجهّزه:\nاكتب *1* لتأكيد الطلب ✅\nاكتب *2* لإلغاء الطلب ❌", "7:41 م"],
-      ["out", "1", "7:43 م"], ["in", "تمام ✅ طلبك #1052 اتأكد، وهنبدأ نجهّزه على طول. شكرًا لثقتك في *{store}* 🙏\n🧾 فاتورتك: https://sellybot.online/api/invoice.ashx?x=…", "7:43 م"]]],
+      ["out", "1", "7:43 م"], ["in", "تمام ✅ طلبك #1052 اتأكد، وهنبدأ نجهّزه على طول. شكرًا لثقتك في *{store}* 🙏\n{inv}", "7:43 م"]]],
     shipped: ["cu", [["in", "📦 أوردرك #1052 من *{store}* اتشحن.\nرقم التتبع: *5803••••* (بوسطة)", "11:30 ص"]]],
     late: ["me", [["in", "⏰ *زبون بيسأل عن تأخر أوردر* (على الواتساب)\n\n🧾 الأوردر: *#1052*\n📝 قال: عدّى 5 أيام ولسه ماوصلش\n\n📱 رقمه: +20 10 •••• 5678\n👈 كلّمه على الواتساب\n\n💡 المساعد طمّنه وقاله إنك هتتابع، ومحددش ميعاد.", "3:15 م"]]],
     remind: ["cu", [["in", "أهلًا سارة 👋\nطلبك *#1052* من *{store}* لسه مستني تأكيدك عشان نبدأ نجهّزه. (الإجمالي: 950 ج.م)\n\nاكتب *1* لتأكيد الطلب ✅\nاكتب *2* لإلغاء الطلب ❌", "10:41 م"]]],
@@ -9770,10 +9896,11 @@
   }
   function pfInfoOpen(page) {
     var panel = document.querySelector('[data-panel="' + page + '"] [data-pfp="info"]'); if (!panel || !me) return;
-    var store = (me.name || "متجرك").trim(), sys = page === "shopify" ? "Shopify" : page === "easyorders" ? "EasyOrders" : "WooCommerce";
-    var site = page === "shopify" ? ((me.shopify || {}).domain ? "https://" + me.shopify.domain : "") : page === "easyorders" ? eoState().url : wooState().url;
-    var link = (site || "https://mystore.com").replace(/\/$/, "") + (page === "woocommerce" ? "/product/…" : "/products/…");
+    var store = (me.name || "متجرك").trim(), sys = APPS[page] ? APPS[page].sys : page === "shopify" ? "Shopify" : page === "easyorders" ? "EasyOrders" : "WooCommerce";
+    var site = page === "zid" ? (me.zid || {}).url : page === "salla" ? saState().url : page === "shopify" ? ((me.shopify || {}).domain ? "https://" + me.shopify.domain : "") : page === "easyorders" ? eoState().url : wooState().url;
+    var link = (site || "https://mystore.com").replace(/\/$/, "") + (page === "salla" ? "/…" : page === "woocommerce" ? "/product/…" : "/products/…");
     var v = { store: store, sys: sys, link: link,
+      inv: APPS[page] ? "🧾 تفاصيل طلبك: " + (site || "https://mystore.com").replace(/\/$/, "") + "/…" : "🧾 فاتورتك: https://sellybot.online/api/invoice.ashx?x=…",
       dn: page === "shopify" ? "خرج مع المندوب، وهيوصلك النهارده 🚚" : "خرج مع شركة الشحن وفي الطريق ليك 🚚",
       lookup: page === "shopify" ? "طلبك #1052 خرج مع بوسطة 🚚 ورقم التتبع 5803•••• تقدر تتابعه من لينك التتبع، ومتوقع يوصلك بكرة إن شاء الله."
         : page === "easyorders" ? "طلبك #1052 خرج مع شركة الشحن للتوصيل 🚚 وفيه فستان سواريه (المقاس M)، والإجمالي 950 ج.م."
@@ -11195,15 +11322,15 @@
   // ---------------- «🚚 شركات الشحن» in the Shopify / EasyOrders page (api/ship-out.ashx): ship-out.js draws it, loaded the first time ----------------
   var soScript = null;
   function loadShip(src) {
-    var el = $(src === "shopify" ? "shopShip" : src === "wc" ? "wooShip" : "eoShip"); if (!el) return;
+    var el = $(APPS[src] ? APPS[src].px + "Ship" : src === "shopify" ? "shopShip" : src === "wc" ? "wooShip" : "eoShip"); if (!el) return;
     if (!me || !me.shipOut) { el.hidden = true; return; }
     if (!soScript) soScript = new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "ship-out.js?v=20261213p"; s.onload = ok; s.onerror = function () { soScript = null; no(); }; document.head.appendChild(s);
+      var s = document.createElement("script"); s.src = "ship-out.js?v=20261220a"; s.onload = ok; s.onerror = function () { soScript = null; no(); }; document.head.appendChild(s);
     });
     soScript.then(function () {
       window.SbShipOut.open(el, { api: api, fmt: fmt, esc: esc, toast: toast, agoAr: agoAr, pg: pgDraw,
         file: function (phone) { go("customers"); crOpen(phone); }, wa: function () { go("wa"); } }, src);
-      window.sbShipSize($(src === "shopify" ? "shopShipSize" : src === "wc" ? "wooShipSize" : "eoShipSize"), src);
+      window.sbShipSize($(APPS[src] ? APPS[src].px + "ShipSize" : src === "shopify" ? "shopShipSize" : src === "wc" ? "wooShipSize" : "eoShipSize"), src);
     }).catch(function () { el.hidden = true; });
   }
   // «📏 حجم الشحنات» (api/ship-size.ashx): ship-size.js draws it under the Shopify / EasyOrders «🚚 شركات الشحن» and in «متجري»'s «الشحن»
@@ -11212,7 +11339,7 @@
   window.sbShipSize = function (el, src) {
     if (!el) return Promise.resolve();
     if (!szScript) szScript = new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "ship-size.js?v=20261213p"; s.onload = ok; s.onerror = function () { szScript = null; no(); }; document.head.appendChild(s);
+      var s = document.createElement("script"); s.src = "ship-size.js?v=20261220a"; s.onload = ok; s.onerror = function () { szScript = null; no(); }; document.head.appendChild(s);
     });
     return szScript.then(function () { return window.SbShipSize.open(el, { toast: toast, pg: pgDraw }, src); }).catch(function () { el.hidden = true; });
   };
@@ -11221,9 +11348,9 @@
   // the menu's page (every source) and the Shopify / EasyOrders pages' «📊 التحليلات» tab (that source only); each keeps its own period
   var stScript = null;
   function loadStats(page) {
-    var src = page === "shopify" ? "shopify" : page === "easyorders" ? "eo" : page === "woocommerce" ? "wc" : "", el = $(page === "shopify" ? "shopStats" : page === "easyorders" ? "eoStats" : page === "woocommerce" ? "wooStats" : "stRoot");
+    var src = APPS[page] ? page : page === "shopify" ? "shopify" : page === "easyorders" ? "eo" : page === "woocommerce" ? "wc" : "", el = $(APPS[page] ? APPS[page].px + "Stats" : page === "shopify" ? "shopStats" : page === "easyorders" ? "eoStats" : page === "woocommerce" ? "wooStats" : "stRoot");
     if (!stScript) stScript = new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = "stats.js?v=20261213p"; s.onload = ok; s.onerror = function () { stScript = null; no(); }; document.head.appendChild(s);
+      var s = document.createElement("script"); s.src = "stats.js?v=20261220a"; s.onload = ok; s.onerror = function () { stScript = null; no(); }; document.head.appendChild(s);
     });
     stScript.then(function () {
       window.SbStats.open(el, {
@@ -11233,7 +11360,7 @@
         report: function () { try { sessionStorage.setItem("sm-view", "report"); } catch (e) { } go("shop"); }
       }, src ? {
         src: src, fixed: true,
-        linked: function () { return src === "shopify" ? !!(me.shopify && me.shopify.domain) : src === "wc" ? !!wooState().connected : !!eoState().connected; },
+        linked: function () { return src === "zid" ? !!(me.zid || {}).connected : src === "salla" ? !!saState().connected : src === "shopify" ? !!(me.shopify && me.shopify.domain) : src === "wc" ? !!wooState().connected : !!eoState().connected; },
         goLink: function () { pfShow(page, "link"); window.scrollTo({ top: 0, behavior: "smooth" }); }
       } : { head: true });
     }).catch(function () { el.innerHTML = '<div class="card">مقدرناش نفتح الصفحة. اعمل ريفريش وجرّب تاني.</div>'; });
@@ -13803,7 +13930,7 @@
     var shopV = { "/m/products": "products", "/m/returns": "returns", "/m/reviews": "reviews", "/m/shop-home": "home", "/m/shop-domain": "info", "/m/orders": "orders" }[path];
     if (shopV) return ntShop(shopV);
     if (path === "/m/chat" && hasF("inbox")) { var ch = q.get("chan") || "", id = q.get("chat") || ""; window.open("inbox.html" + (/^\w+$/.test(ch) && id ? "#" + ch + "/" + encodeURIComponent(id) : ""), "_blank", "noopener"); return; }
-    if (path === "/m/zid") return go(tabOk("zid") ? "zid" : "home");
+    if (path === "/m/zid" || path === "/m/salla") { var ap = path.slice(3); return go(!tabOk(ap) ? "home" : ap + (/^[a-z]+$/.test(q.get("tab") || "") ? "/" + q.get("tab") : "")); }
     if (path === "/m/shopify" || path === "/m/easyorders" || path === "/m/woocommerce") return go((path === "/m/shopify" ? "shopify" : path === "/m/woocommerce" ? "woocommerce" : "easyorders") + (/^[a-z]+$/.test(q.get("tab") || "") ? "/" + q.get("tab") : ""));   // ?tab=ship = that tab
     if (/^\/m\/support/.test(path)) return go("support");
     if (/^\/m\/offers/.test(path)) return go(hasF("broadcast") ? "offers" : "home");

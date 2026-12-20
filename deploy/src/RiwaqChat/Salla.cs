@@ -341,7 +341,7 @@ namespace RiwaqChat
                 DELETE FROM dbo.KnowledgeItems WHERE SourceType=@k AND StoreId IN (SELECT Id FROM dbo.Stores WHERE SallaShop=@z AND Id<>@s);
                 UPDATE dbo.Stores SET SallaShop=NULL, SallaUrl=NULL, SallaStatus=NULL, SallaSyncedAt=NULL, SallaCurrency=NULL WHERE SallaShop=@z AND Id<>@s;
                 UPDATE dbo.SallaLinks SET StoreId=NULL WHERE StoreId=@s AND Shop<>@z;
-                UPDATE dbo.SallaLinks SET StoreId=@s WHERE Shop=@z; IF @@ROWCOUNT=0 INSERT INTO dbo.SallaLinks(Shop, StoreId) VALUES(@z, @s);
+                UPDATE dbo.SallaLinks SET StoreId=@s, CrmAt=CASE WHEN StoreId=@s THEN CrmAt END WHERE Shop=@z; IF @@ROWCOUNT=0 INSERT INTO dbo.SallaLinks(Shop, StoreId) VALUES(@z, @s);
                 UPDATE dbo.Stores SET SallaShop=@z, SallaUrl=NULL, SallaStatus=@t, SallaSyncedAt=NULL, SallaCurrency=NULL WHERE Id=@s; COMMIT;",
                 "@s", store, "@z", shop, "@k", SourceType, "@t", "⏳ بنسحب المنتجات…")) cmd.ExecuteNonQuery();
             Db.BumpVersion(c, store); if (was.HasValue && was.Value != store) Db.BumpVersion(c, was.Value);

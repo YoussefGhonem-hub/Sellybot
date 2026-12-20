@@ -1422,6 +1422,8 @@ IF OBJECT_ID('dbo.SallaLinks') IS NULL CREATE TABLE dbo.SallaLinks(
   INDEX IX_SallaLinks_Store (StoreId));
 -- the last message of Salla's for this shop, and the last one about an order with what we did with it (Salla.Heard, 2026-12-20)
 IF COL_LENGTH('dbo.SallaLinks', 'HeardAt') IS NULL ALTER TABLE dbo.SallaLinks ADD HeardAt DATETIME2 NULL, OrderAt DATETIME2 NULL, OrderNote NVARCHAR(300) NULL;
+-- when Salla's orders last came into «زبايني» (Salla.PullOrders); NULL = not yet
+IF COL_LENGTH('dbo.SallaLinks', 'CrmAt') IS NULL ALTER TABLE dbo.SallaLinks ADD CrmAt DATETIME2 NULL;
 IF OBJECT_ID('dbo.SallaCodes') IS NULL CREATE TABLE dbo.SallaCodes(
   StoreId INT NOT NULL CONSTRAINT PK_SallaCodes PRIMARY KEY CONSTRAINT FK_SallaCodes_Stores REFERENCES dbo.Stores(Id) ON DELETE CASCADE,
   Code NVARCHAR(20) NOT NULL CONSTRAINT UQ_SallaCodes_Code UNIQUE, Until DATETIME2 NOT NULL);

@@ -15,7 +15,7 @@
     aramex: ["كلّم مندوب أرامكس واطلب <b>يوزر API</b> للربط، منفصل عن يوزر دخولك العادي.", "هيدّيك 6 حاجات: اسم المستخدم، الباسورد، رقم الحساب، الـ PIN، كود الفرع (زي <bdi dir=\"ltr\">CAI</bdi>)، كود الدولة (<bdi dir=\"ltr\">EG</bdi>).", "اكتبهم هنا."]
   };
   var WHY = "🔒 بنطلبها عشان نسأل شركة الشحن عن شحناتك إنت. بتتحفظ متشفّرة ومابتظهرش تاني لحد ولا لينا، ولما تفصل الشركة بتتمسح.";
-  var NAME = { shopify: "Shopify", eo: "EasyOrders", wc: "WooCommerce" };
+  var NAME = { shopify: "Shopify", eo: "EasyOrders", wc: "WooCommerce", zid: "Zid", salla: "سلة" }, APP = { zid: 1, salla: 1 };   // APP: these write the parcel's number on the order
 
   function e(t) { return C.esc(t); }
   function ar(t) { return String(t == null ? "" : t).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); }
@@ -71,6 +71,7 @@
     function linked() { return T ? T.list.filter(function (k) { return k.linked && !k.soon; }) : []; }
     function how() {
       var find = (T.outer.find || []).map(function (id) { var k = T.list.filter(function (x) { return x.id === id; })[0]; return k ? k.name : id; });
+      if (APP[src]) return ['<li><span>🔎</span><span>أول ما الطلب يتشحن على ' + NAME[src] + ' بناخد رقم التتبع اللي مكتوب عليه لوحدنا، لو الشحنة مع شركة من اللي تحت. ولو مفيش رقم بندوّر على الشحنة عند ' + e(find.join(" و")) + '، أو اكتب رقم البوليصة تحت.</span></li>'];
       return src === "shopify"
         ? ['<li><span>🔎</span><span>بنلاقي الشحنة لوحدنا من رقم التتبع اللي أبلكيشن شركة الشحن بيكتبه على الأوردر في Shopify.</span></li>']
         : ['<li><span>🔎</span><span>أول ما الأوردر يبقى «' + (src === "wc" ? "اتشحن» أو «خرج للتوصيل" : "في الشحن") + '» على ' + NAME[src] + ' بندوّر على شحنته عند ' + e(find.join(" و")) + ' لوحدنا. J&T وأرامكس: اكتب رقم البوليصة تحت.</span></li>'];
@@ -95,7 +96,7 @@
       if (k.soon) return '<div class="so-c" data-c="' + k.id + '">' + head + "<p>" + e(k.soon) + "</p></div>";
       if (!k.linked && !open) {
         var finds = (T.outer.find || []).indexOf(k.id) >= 0;
-        return '<div class="so-c" data-c="' + k.id + '">' + head + "<p>" + (src === "eo" || src === "wc" ? (finds ? "بنلاقي شحنات أوردراتك عندها لوحدنا." : "بتكتب رقم البوليصة بنفسك، وإحنا نتابعها.") : "بنتابع الشحنات اللي أبلكيشنها كتب رقمها على أوردراتك.") +
+        return '<div class="so-c" data-c="' + k.id + '">' + head + "<p>" + (APP[src] ? "بنتابع الشحنات اللي رقمها مكتوب على طلباتك" + (finds ? "، وبندوّر على الباقي لوحدنا." : ".") : src === "eo" || src === "wc" ? (finds ? "بنلاقي شحنات أوردراتك عندها لوحدنا." : "بتكتب رقم البوليصة بنفسك، وإحنا نتابعها.") : "بنتابع الشحنات اللي أبلكيشنها كتب رقمها على أوردراتك.") +
           '</p><div class="so-btns"><button type="button" class="btn sm" data-so="open:' + k.id + '">اربطها</button></div></div>';
       }
       if (!k.linked) return '<div class="so-c" data-c="' + k.id + '">' + head + '<form class="so-form" data-so-link="' + k.id + '"><ol>' + (STEPS[k.id] || []).map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol>" + form(k) +
@@ -139,7 +140,7 @@
         }, "شحنة");
       } catch (x) { if (my !== LS) return; box.innerHTML = '<div class="so-empty">' + e(x.message) + "</div>"; if (nav) nav.hidden = true; }
     }
-    async function refresh() { T = await get("src=" + src); var on = src === "shopify" ? T.outer.shopify : src === "wc" ? T.outer.wc : T.outer.eo; if (!on) { root.hidden = true; root.innerHTML = ""; return; } draw(); await list(); }
+    async function refresh() { T = await get("src=" + src); var on = APP[src] ? T.outer[src] : src === "shopify" ? T.outer.shopify : src === "wc" ? T.outer.wc : T.outer.eo; if (!on) { root.hidden = true; root.innerHTML = ""; return; } draw(); await list(); }
     function busy(b, on) { if (b) { b.disabled = on; b.setAttribute("aria-busy", on ? "true" : "false"); } }
     root.onclick = async function (ev) {
       var b = ev.target.closest("[data-so]"); if (!b) return;

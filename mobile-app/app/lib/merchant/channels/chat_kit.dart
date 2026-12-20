@@ -189,6 +189,32 @@ class PfMore extends StatelessWidget {
       );
 }
 
+/// a card's icon: 'i:ship' = the line icon (the web's #ni-ship), anything else as it is written
+Widget pfIcon(BuildContext context, String icon, double size) => !icon.startsWith('i:')
+    ? Text(icon, style: TextStyle(fontSize: size, height: 1.3))
+    : Icon(_pfIcons[icon.substring(2)] ?? Icons.circle_outlined, size: size + 2, color: Sb.of(context).brand);
+const _pfIcons = {
+  'link': Icons.link_rounded,
+  'phone': Icons.smartphone_rounded,
+  'edit': Icons.edit_outlined,
+  'orders': Icons.receipt_long_outlined,
+  'ship': Icons.local_shipping_outlined,
+  'stats': Icons.bar_chart_rounded,
+  'idea': Icons.lightbulb_outline_rounded,
+  'offer': Icons.campaign_outlined,
+  'box': Icons.inventory_2_outlined,
+  'more': Icons.sync_rounded,
+  'chat': Icons.chat_bubble_outline_rounded,
+  'target': Icons.location_on_outlined,
+  'inbox': Icons.shopping_cart_outlined,
+  'users': Icons.people_outline_rounded,
+  'files': Icons.folder_outlined,
+  'shield': Icons.shield_outlined,
+  'bot': Icons.schedule_rounded,
+  'ask': Icons.help_outline_rounded,
+  'back': Icons.keyboard_return_rounded,
+};
+
 /// the web's .why list: an icon, a bold line and a small one under it
 class PfWhy extends StatelessWidget {
   final List<(String, String, String)> rows;
@@ -201,7 +227,7 @@ class PfWhy extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(r.$1, style: const TextStyle(fontSize: 19, height: 1.3)),
+            pfIcon(context, r.$1, 19),
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

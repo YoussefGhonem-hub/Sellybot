@@ -3,6 +3,7 @@
 // for EasyOrders — what each product sold in the period (30 / 90 days / all), search by name or SKU, ظاهر / مخفي, sort (زي ترتيب متجرك ·
 // الأكثر مبيعًا · الأقل · خلصان الأول), 10 a page with page numbers. Read-only (the link reads products only): a tap opens the details
 // sheet (each option's price and stock, the categories, the description, «شوفه في المتجر»); the edits are made in EasyOrders itself.
+// plat 'salla' | 'zid': the same tab on their pages (2026-12-20), from api/app-products.ashx?src= (AppProducts.cs).
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/me.dart';
@@ -10,15 +11,17 @@ import '../../features/wa/widgets.dart' show PageNav;
 import '../../ui/kit.dart';
 import '../catalog/common.dart' show ProdPic, Sel;
 import 'chat_kit.dart';
+import 'pf_info.dart' show pfName;
 
-const _api = 'easyorders-products.ashx';
+(String, Map<String, String>) _api(String plat) => plat == 'easyorders' ? ('easyorders-products.ashx', const {}) : ('app-products.ashx', {'src': plat});
 String _cur(String c) => c.isEmpty || c == 'EGP' || c == 'ج.م' ? 'ج.م' : c;
 String _money(dynamic v, String c) => v is num ? '${fmt(v, 2)} ${_cur(c)}' : '';
 String _price(Json x) => !x.has('min') ? '' : x.n('min') == x.n('max') ? _money(x['min'], x.s('cur')) : 'من ${_money(x['min'], x.s('cur'))} لـ ${_money(x['max'], x.s('cur'))}';
 String _out(Json x) => x.b('stop') ? 'خلصان' : 'خلصان (والطلب لسه مفتوح)';
 
 class EasyOrdersProducts extends StatefulWidget {
-  const EasyOrdersProducts({super.key});
+  final String plat;   // easyorders | salla | zid
+  const EasyOrdersProducts({super.key, this.plat = 'easyorders'});
   @override
   State<EasyOrdersProducts> createState() => _EasyOrdersProductsState();
 }
@@ -31,7 +34,8 @@ class _EasyOrdersProductsState extends State<EasyOrdersProducts> {
   int seq = 0, page = 1;
   final _top = GlobalKey();
 
-  bool get linked => Me.I.value.m('easyorders').b('connected');
+  bool get linked => Me.I.value.m(widget.plat).b('connected');
+  String get sys => pfName(widget.plat);
 
   @override
   void initState() {
@@ -47,7 +51,7 @@ class _EasyOrdersProductsState extends State<EasyOrdersProducts> {
       err = '';
     });
     try {
-      final r = asJson(await Api.I.get(_api, q: {'p': p, 'status': status, 'sort': sort, 'page': '$to', if (q.isNotEmpty) 'q': q}));
+      final r = asJson(await Api.I.get(_api(widget.plat).$1, q: {..._api(widget.plat).$2, 'p': p, 'status': status, 'sort': sort, 'page': '$to', if (q.isNotEmpty) 'q': q}));
       if (!mounted || my != seq) return;
       setState(() {
         info = r;
@@ -71,12 +75,12 @@ class _EasyOrdersProductsState extends State<EasyOrdersProducts> {
   }
 
   void _open(Json row) => showModalBottomSheet<void>(
-      context: context, isScrollControlled: true, useSafeArea: true, showDragHandle: true, builder: (_) => _Details(id: row.s('id'), period: p, salesCur: info?.s('cur') ?? ''));
+      context: context, isScrollControlled: true, useSafeArea: true, showDragHandle: true, builder: (_) => _Details(plat: widget.plat, id: row.s('id'), period: p, salesCur: info?.s('cur') ?? ''));
 
   @override
   Widget build(BuildContext context) {
     final s = Sb.of(context);
-    if (!linked || notLinked) return const PfNeed('منتجاتك بتظهر هنا بعد ما تربط متجرك على EasyOrders.');
+    if (!linked || notLinked) return PfNeed('منتجاتك بتظهر هنا بعد ما تربط متجرك على $sys.');
     final r = info;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SearchBox(
@@ -120,7 +124,7 @@ class _EasyOrdersProductsState extends State<EasyOrdersProducts> {
         Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
-                r.b('partial') ? 'متجرك فيه منتجات كتير: البحث والترتيب على أول ${fmt(r.i('total'))} منتج بس.' : 'EasyOrders بعتت قايمة مختصرة، فممكن الصور أو الأنواع ماتظهرش كلها.',
+                r.b('partial') ? 'متجرك فيه منتجات كتير: البحث والترتيب على أول ${fmt(r.i('total'))} منتج بس.' : '$sys بعتت قايمة مختصرة، فممكن الصور أو الأنواع ماتظهرش كلها.',
                 style: TextStyle(color: s.muted, fontSize: 12.5))),
       const SizedBox(height: 10),
       if (loading)
@@ -128,13 +132,13 @@ class _EasyOrdersProductsState extends State<EasyOrdersProducts> {
       else if (err.isNotEmpty)
         Note(err, color: s.err, icon: '⚠️', action: TextButton(onPressed: _load, child: const Text('جرّب تاني')))
       else if (rows.isEmpty)
-        EmptyState(q.isNotEmpty || status != 'all' ? 'مافيش منتجات بالبحث ده.' : 'مافيش منتجات في متجرك على EasyOrders لسه.', icon: '📦')
+        EmptyState(q.isNotEmpty || status != 'all' ? 'مافيش منتجات بالبحث ده.' : 'مافيش منتجات في متجرك على $sys لسه.', icon: '📦')
       else ...[
         _grid(r!),
         PageNav(page: page, pages: r.i('pages', 1), total: r.i('total'), per: r.i('per', 10), say: (n) => '${fmt(n)} منتج', onGo: (pg) => _load(to: pg)),
       ],
       const SizedBox(height: 10),
-      Text('✏️ تعديل المنتجات بيبقى من لوحة EasyOrders نفسها. التعديل بيظهر هنا في خلال 10 دقايق، أو على طول لو دوست «🔄 حدّث دلوقتي» في تاب «الربط».',
+      Text(widget.plat == 'easyorders' ? '✏️ تعديل المنتجات بيبقى من لوحة EasyOrders نفسها. التعديل بيظهر هنا في خلال 10 دقايق، أو على طول لو دوست «🔄 حدّث دلوقتي» في تاب «الربط».' : 'تعديل المنتجات بيبقى من لوحة $sys نفسها. التعديل بيظهر هنا لوحده بعد شوية.',
           style: TextStyle(color: s.muted, fontSize: 12.5)),
     ]);
   }
@@ -234,8 +238,8 @@ class _EasyOrdersProductsState extends State<EasyOrdersProducts> {
 
 /// one product's details (?id=): the state, price, stock, SKU, categories, free shipping, what it sold; each option; the description
 class _Details extends StatefulWidget {
-  final String id, period, salesCur;
-  const _Details({required this.id, required this.period, required this.salesCur});
+  final String plat, id, period, salesCur;
+  const _Details({required this.plat, required this.id, required this.period, required this.salesCur});
   @override
   State<_Details> createState() => _DetailsState();
 }
@@ -253,7 +257,7 @@ class _DetailsState extends State<_Details> {
   Future<void> _open() async {
     setState(() => err = '');
     try {
-      final d = asJson(await Api.I.get(_api, q: {'id': widget.id, 'p': widget.period}));
+      final d = asJson(await Api.I.get(_api(widget.plat).$1, q: {..._api(widget.plat).$2, 'id': widget.id, 'p': widget.period}));
       if (mounted) setState(() => p = d.m('product'));
     } catch (e) {
       if (mounted) setState(() => err = errText(e));
@@ -271,11 +275,11 @@ class _DetailsState extends State<_Details> {
     }
     final n = x.m('n'), vars = x.ls('vars'), cur = x.s('cur'), track = x.b('tracks');
     final cats = [if (x['cats'] is List) for (final c in x['cats'] as List) '$c'];
-    String qty(dynamic q) => !track ? 'مش بتتعدّ' : q is! num ? '—' : q > 0 ? fmt(q) : _out(x);
+    String qty(dynamic q, [bool? count]) => !(count ?? track) ? 'مش بتتعدّ' : q is! num ? '—' : q > 0 ? fmt(q) : _out(x);
     final facts = <(String, String)>[
       ('الحالة', x.b('hidden') ? 'مخفي من المتجر' : 'ظاهر في المتجر'),
       ('السعر', vars.isNotEmpty ? _price(x) : x.has('min') ? '${_money(x['min'], cur)}${x['cmp'] is num ? ' (بدل ${_money(x['cmp'], cur)})' : ''}' : 'مش محدد'),
-      ('المخزون', !track ? 'EasyOrders مش بتعدّ كميته' : vars.isNotEmpty ? (x.i('inv') > 0 ? '${fmt(x.i('inv'))} قطعة في كل الأنواع' : _out(x)) : qty(x['qty'])),
+      ('المخزون', !track ? '${pfName(widget.plat)} مش بتعدّ كميته' : vars.isNotEmpty ? (x.i('inv') > 0 ? '${fmt(x.i('inv'))} قطعة في كل الأنواع' : _out(x)) : qty(x['qty'])),
       if (vars.isEmpty && x.s('sku').isNotEmpty) ('SKU', x.s('sku')),
       if (cats.isNotEmpty) ('القسم', cats.join('، ')),
       if (x.b('free')) ('الشحن', 'مجاني للمنتج ده'),
@@ -317,7 +321,7 @@ class _DetailsState extends State<_Details> {
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Text(v['price'] is num ? _money(v['price'], cur) : '—', style: const TextStyle(fontWeight: FontWeight.w700)),
                   if (v['cmp'] is num) Text(_money(v['cmp'], cur), style: TextStyle(color: s.muted, fontSize: 12, decoration: TextDecoration.lineThrough)),
-                  Text('الكمية: ${qty(v['qty'])}', style: TextStyle(color: s.muted, fontSize: 12.5)),
+                  Text('الكمية: ${qty(v['qty'], v['count'] is bool ? v.b('count') : null)}', style: TextStyle(color: s.muted, fontSize: 12.5)),
                 ]),
               ]),
             ),
@@ -336,7 +340,7 @@ class _DetailsState extends State<_Details> {
         Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(onPressed: () => openUrl(context, x.s('url')), icon: const Icon(Icons.storefront_outlined, size: 18), label: const Text('شوفه في المتجر')))
-      else
+      else if (widget.plat == 'easyorders')
         Text('حط لينك متجرك في تاب «الربط» عشان يظهر لينك كل منتج.', style: TextStyle(color: s.muted, fontSize: 12.5)),
     ]);
   }
