@@ -1,5 +1,5 @@
 // «المنيو» (the user, 2026-12-17: «منيو اوتوماتيك لقالب المطاعم، وليه لينك خاص بيه و QR»): <store>/menu, for the restaurant templates
-// (meta "menu": {...} in site/shop/t/<id>.meta.json: «سُفرة», «قعدة» and «عزومة»). Nothing to type: it is written here from the sections and products
+// (meta "menu": {...} in site/shop/t/<id>.meta.json: «سُفرة», «قعدة», «عزومة» and «ع الماشي»). Nothing to type: it is written here from the sections and products
 // as they are now (names, short lines, every size with its price, offers, what ran out), so a change in the store is on the menu within
 // a minute and the printed QR never changes. One light page written whole by the server (it works with no script): menu.css, and menu.js
 // for the tab on screen, the big picture and the visit's count. The template's colours and fonts come from its meta; the store's own
@@ -35,11 +35,11 @@ namespace RiwaqChat
             var look = sh.Look(true); if (!On(look)) return null;
             bool pub = sh.LiveJson != null && On(sh.Look(false)); int scans;
             using (var cmd = Db.Cmd(c, "SELECT ISNULL(SUM(N),0) FROM dbo.ShopVisitSrc WHERE StoreId=@s AND Src=@k AND Day>DATEADD(DAY,-30,CAST(DATEADD(HOUR,2,SYSUTCDATETIME()) AS DATE))", "@s", sh.StoreId, "@k", QrName)) scans = Convert.ToInt32(cmd.ExecuteScalar());
-            var k = Colors(look, false);
+            var k = CardColors(look);
             return new Dictionary<string, object>
             {
                 { "url", sh.Url + "/menu" }, { "qr", sh.Url + "/menu?utm_source=" + QrSrc }, { "open", pub && Shops.Open(c, s, sh) }, { "published", pub }, { "items", d.Shown.Count() }, { "scans", scans },
-                { "colors", new Dictionary<string, object> { { "bg", Paper(look, k) }, { "fg", k["fg"] }, { "mut", k["mut"] }, { "ac", k["ac"] }, { "on", k["on"] } } }
+                { "colors", new Dictionary<string, object> { { "bg", Paper(look, k) }, { "fg", k["fg"] }, { "mut", k["mut"] }, { "ac", k["ac"] }, { "on", k["on"] }, { "trim", k["trim"] } } }
             };
         }
 
@@ -75,6 +75,16 @@ namespace RiwaqChat
         }
         // the table card's own ground, when the template has one (meta menu.light.paper), else the page's
         static string Paper(Dictionary<string, object> look, Dictionary<string, string> k) { var v = ShopJson.Str(ShopJson.At(ShopJson.Sub(Meta(look), "light"), "paper"), 9); return Hex.IsMatch(v) ? v : k["bg"]; }
+        // the table card: the page's own colours, or the painted ones the template asks for (meta menu.card {bg, fg, mut, ac}; «ع الماشي»),
+        // with its row of painted triangles (trim). The store's own colour stays the accent, made to read on the card.
+        static Dictionary<string, string> CardColors(Dictionary<string, object> look)
+        {
+            var k = Colors(look, false); k["trim"] = ""; var m = ShopJson.Sub(Meta(look), "card");
+            foreach (var x in new[] { "bg", "fg", "mut", "ac" }) if (!Hex.IsMatch(ShopJson.Str(ShopJson.At(m, x), 9))) return k;
+            foreach (var x in new[] { "bg", "fg", "mut" }) k[x] = ShopJson.Str(ShopJson.At(m, x), 9);
+            var own = ShopJson.Str(ShopJson.At(look, "color"), 9); k["ac"] = Fit(Hex.IsMatch(own) ? own : ShopJson.Str(ShopJson.At(m, "ac"), 9), k["bg"], 1.6);
+            k["on"] = Con(k["ac"], "#ffffff") >= 4.3 ? "#ffffff" : "#15120f"; k["trim"] = "1"; return k;
+        }
         static string Vars(Dictionary<string, object> look, bool dark) { return string.Concat(Colors(look, dark).Select(x => "--" + x.Key + ":" + x.Value + ";")) + "color-scheme:" + (dark ? "dark" : "light"); }
         static readonly Dictionary<string, string[]> Fonts = new Dictionary<string, string[]>
         {
@@ -199,7 +209,7 @@ namespace RiwaqChat
         // ---------- <store>/menu/qr: the QR card for the table, open without signing in (its link is in the WhatsApp message when the store opens) ----------
         public static void QrPage(ShopFrontHandler.Ctx x, HttpResponse res)
         {
-            var look = x.Look; var k = Colors(look, false); string shop = x.Row.Name, logo = ShopJson.Str(ShopJson.At(look, "logo")), url = x.Row.Url + "/menu";
+            var look = x.Look; var k = CardColors(look); string shop = x.Row.Name, logo = ShopJson.Str(ShopJson.At(look, "logo")), url = x.Row.Url + "/menu";
             Func<string, string, string> d = (n, v) => " data-" + n + "=\"" + H(v) + "\"";
             var h = new StringBuilder(4000);
             h.Append("<!doctype html><html lang=\"ar\" dir=\"rtl\" data-th=\"light\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>كود المنيو | ").Append(H(shop))
@@ -207,7 +217,7 @@ namespace RiwaqChat
              .Append("<style>@page{size:A4 portrait;margin:0}:root{").Append(Vars(look, false)).Append(";--fd:'IBM Plex Sans Arabic',Tahoma,sans-serif;--ft:'IBM Plex Sans Arabic',Tahoma,sans-serif}</style>")
              .Append("<script src=\"/_s/qr.js?v=").Append(ShopPages.Ver("../shop-admin/qr.js")).Append("\" defer></script><script src=\"/_s/menu-qr.js?v=").Append(ShopPages.Ver("menu-qr.js")).Append("\" defer></script></head><body class=\"qr\"")
              .Append(d("qr", url + "?utm_source=" + QrSrc)).Append(d("url", url)).Append(d("name", shop)).Append(d("slug", x.Row.Slug)).Append(d("logo", logo.Length > 0 ? ShopImages.Url(logo, true) : ""))
-             .Append(d("bg", Paper(look, k))).Append(d("fg", k["fg"])).Append(d("mut", k["mut"])).Append(d("ac", k["ac"])).Append(">")
+             .Append(d("bg", Paper(look, k))).Append(d("fg", k["fg"])).Append(d("mut", k["mut"])).Append(d("ac", k["ac"])).Append(d("trim", k["trim"])).Append(">")
              .Append("<main class=\"qp\"><h1>كود المنيو بتاع ").Append(H(shop)).Append("</h1><p>اطبعه وحطّه على الترابيزات. الزبون يصوّره بالموبايل والمنيو يفتح.</p><div class=\"qc\" aria-live=\"polite\">بنجهّز الكارت...</div>")
              .Append("<div class=\"qb\"><button type=\"button\" data-do=\"card\" disabled>نزّل الكارت</button><button type=\"button\" data-do=\"print\" disabled>اطبع 4 كروت في ورقة</button><button type=\"button\" data-do=\"qr\" disabled>نزّل الكود لوحده</button><a href=\"").Append(H(url)).Append("\">شوف المنيو</a></div></main><div class=\"q4\" aria-hidden=\"true\"></div></body></html>");
             res.ContentType = "text/html; charset=utf-8"; ShopPages.Secure(res, x.Preview, x.Row.Settings); ShopPages.Keep(res, x.Preview ? 0 : 60); res.Write(h.ToString());

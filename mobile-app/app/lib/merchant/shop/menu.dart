@@ -124,7 +124,7 @@ class _ShopMenuScreenState extends State<ShopMenuScreen> {
 
   List<Widget> _items(BuildContext context, Json st) {
     final m = st.mOrNull('menu');
-    if (m == null) return [const RcCard2('صفحة المنيو بتيجي مع قوالب المطاعم', 'اختار «سُفرة» أو «قعدة» أو «عزومة» من «القالب والصفحة الرئيسية»، وهي هتتعمل لوحدها من منتجاتك.')];
+    if (m == null) return [const RcCard2('صفحة المنيو بتيجي مع قوالب المطاعم', 'اختار «سُفرة» أو «قعدة» أو «عزومة» أو «ع الماشي» من «القالب والصفحة الرئيسية»، وهي هتتعمل لوحدها من منتجاتك.')];
     final s = Sb.of(context), url = m.s('url'), n = m.i('items'), scans = m.i('scans');
     return [
       if (!m.b('open'))

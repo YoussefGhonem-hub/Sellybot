@@ -60,6 +60,9 @@ namespace RiwaqChat
             new Kit { Key = "booking", Slug = "demo-booking", StoreSlug = "sellystore-demo-booking", Email = "shopdemo-booking@sellybot.online", Dir = "shopdemo-booking", HashKey = "ShopDemoHashBooking" },
             // «عيادة د. هالة منصور»: one cardiologist's own practice (by time) and a heart-tests service card (by turn) for «حكيم»; drawn pictures (C:/sellystore-work/hakeem-demo/make.mjs)
             new Kit { Key = "doctor", Slug = "demo-doctor", StoreSlug = "sellystore-demo-doctor", Email = "shopdemo-doctor@sellybot.online", Dir = "shopdemo-doctor", HashKey = "ShopDemoHashDoctor" },
+            // «طرقعة»: a fast-food cart (burger, sandwiches, fried chicken, crepe, koshary, pizza) for «ع الماشي»; dishes linked to what completes
+            // them ("go") and offers with what's in them (CC0 photos from Wikimedia Commons, C:/sellystore-work/mashy-demo)
+            new Kit { Key = "fast", Slug = "demo-fast", StoreSlug = "sellystore-demo-fast", Email = "shopdemo-fast@sellybot.online", Dir = "shopdemo-fast", HashKey = "ShopDemoHashFast" },
             // «على السكة»: a trips agency (Red Sea, the Nile, the desert, an Umrah package, a concert, Istanbul) for «رحلة»: each departure date
             // × room is a variant with its own price and seats left; the dates move with time ({d+N}, Roll) (CC0/PD photos, C:/sellystore-work/rehla-demo)
             new Kit { Key = "trips", Slug = "demo-trips", StoreSlug = "sellystore-demo-trips", Email = "shopdemo-trips@sellybot.online", Dir = "shopdemo-trips", HashKey = "ShopDemoHashTrips" },
@@ -327,6 +330,14 @@ namespace RiwaqChat
                 if (ShopJson.Sub(p, "sched").Count > 0) hours.Add(new KeyValuePair<int, Dictionary<string, object>>(pid, ShopJson.Sub(p, "sched")));
                 // how it looks after a while of selling: when it came in (the «جديد» ones are the recent) and how many went
                 using (var cmd = Db.Cmd(c, "UPDATE dbo.ShopProducts SET Sold=@n, CreatedAt=@t, UpdatedAt=@t WHERE StoreId=@s AND Id=@i", "@n", Math.Max(0, ShopJson.Int(ShopJson.At(p, "sd"))), "@t", now.AddDays(-Math.Max(0, ShopJson.Int(ShopJson.At(p, "age")))).AddMinutes(-pid % 600), "@s", id, "@i", pid)) cmd.ExecuteNonQuery();
+            }
+
+            // "go": what completes a product («منتجات بتكمّله»), by the others' "s"; a kit without it is built as before
+            foreach (var p in ShopJson.List(ShopJson.At(j, "products")).OfType<Dictionary<string, object>>())
+            {
+                int me, to; if (ShopJson.List(ShopJson.At(p, "go")).Count == 0 || !bySlug.TryGetValue(ShopJson.Str(ShopJson.At(p, "s"), 80), out me)) continue;
+                var go = ShopJson.List(ShopJson.At(p, "go")).Select(x => bySlug.TryGetValue(ShopJson.Str(x, 80), out to) ? to : 0).Where(x => x > 0 && x != me).Distinct().Take(8).ToArray();
+                if (go.Length > 0) using (var cmd = Db.Cmd(c, "UPDATE dbo.ShopProducts SET Goes=@g WHERE StoreId=@s AND Id=@i", "@g", string.Join(",", go), "@s", id, "@i", me)) cmd.ExecuteNonQuery();
             }
 
             ShopBooking.SeedDemo(c, id, ShopJson.Sub(j, "book"), hours);

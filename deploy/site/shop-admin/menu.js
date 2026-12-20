@@ -12,7 +12,7 @@ const down = (c, name) => { const a = D.createElement("a"); a.href = c.toDataURL
 const file = t => t + "-" + (st().slug || "menu") + ".png";
 
 const draw = () => {
-  const s = st(), m = s.menu, body = SB.body(); if (!m) { body.innerHTML = `<section class="card"><h3>المنيو والـ QR</h3><p class="sub">صفحة المنيو بتيجي مع قوالب المطاعم: «سُفرة» و«قعدة» و«عزومة». اختار واحد منهم وهي هتتعمل لوحدها من منتجاتك.</p><button type="button" class="btn" data-do="tab:look">شوف القوالب</button></section>`; return; }
+  const s = st(), m = s.menu, body = SB.body(); if (!m) { body.innerHTML = `<section class="card"><h3>المنيو والـ QR</h3><p class="sub">صفحة المنيو بتيجي مع قوالب المطاعم: «سُفرة» و«قعدة» و«عزومة» و«ع الماشي». اختار واحد منهم وهي هتتعمل لوحدها من منتجاتك.</p><button type="button" class="btn" data-do="tab:look">شوف القوالب</button></section>`; return; }
   const o = s.settings.menu || {}, host = m.url.replace(/^https?:\/\//, ""), wa = "https://wa.me/?text=" + encodeURIComponent("منيو " + s.name + ":\n" + m.url);
   const off = m.open ? "" : `<div class="sm-rc y"><span>⏳</span><div><b>اللينك لسه مش مفتوح للزباين</b><small style="display:block">${s.status !== "live" ? "هيفتح أول ما متجرك يتنشر. تقدر تجهّز الكود وتطبعه من دلوقتي، اللينك مش هيتغيّر." : !m.published ? "القالب الجديد لسه ماتنشرش. دوس «انشر التعديلات» والمنيو هيفتح." : "متجرك واقف دلوقتي. أول ما يرجع يشتغل المنيو هيفتح."}</small></div></div>`;
   body.innerHTML = `${off}<div class="sm-mn"><section class="card">

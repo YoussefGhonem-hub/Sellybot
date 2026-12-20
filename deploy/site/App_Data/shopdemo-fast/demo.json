@@ -1,0 +1,1084 @@
+{
+ "about": "«ع الماشي»'s sample store (demo-fast.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"fast\". Pictures: Wikimedia Commons and Openverse, CC0 or public domain only (each one's page in credits). Prices in EGP. x = the template's own fields (meta extras). go = the slugs that complete a product. stock 0 = sold out today.",
+ "name": [
+  "طرقعة",
+  "Tarqaa"
+ ],
+ "template": "mashy",
+ "mode": "light",
+ "opts": {
+  "mashy.open": "11",
+  "mashy.close": "3",
+  "mashy.shut": false,
+  "mashy.eta": 30,
+  "mashy.note": true,
+  "mashy.best": true,
+  "mashy.pair": true,
+  "mashy.custom": true
+ },
+ "settings": {
+  "contact": {
+   "address": "القاهرة، مصر",
+   "hours": "كل يوم من 11 الصبح لـ 3 الفجر"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 20,
+   "freeOver": 350,
+   "days": ""
+  },
+  "order": {
+   "min": 50
+  }
+ },
+ "about_text": [
+  "«طرقعة» مطعم أكل سريع تجريبي من Sellybot: أكل للتجربة عشان تشوف شكل قالب «ع الماشي» قبل ما تختاره. الطلب هنا مش بيتسجّل.",
+  "Tarqaa is a sample fast-food place by Sellybot: try-out food so you can see the Mashy template before you choose it. Orders here aren't kept."
+ ],
+ "ann": [
+  "التوصيل في حوالي 30 دقيقة · الدفع عند الاستلام",
+  "Delivered in about 30 minutes · Cash on delivery"
+ ],
+ "slides": [
+  {
+   "im": "hherob",
+   "t": [
+    "سخن وبسرعة وع الماشي",
+    "Hot, fast and on the go"
+   ],
+   "x": [
+    "اطلب من المنيو والبون بيتكتب قدامك",
+    "Order from the menu and watch your ticket being written"
+   ],
+   "b": [
+    "اطلب دلوقتي",
+    "Order now"
+   ],
+   "l": "burger"
+  }
+ ],
+ "cats": [
+  {
+   "k": "burger",
+   "n": [
+    "برجر",
+    "Burgers"
+   ],
+   "d": [
+    "على الصاج ساعة ما تطلب.",
+    "On the griddle when you order."
+   ],
+   "im": "pclassic"
+  },
+  {
+   "k": "sandwich",
+   "n": [
+    "سندوتشات",
+    "Sandwiches"
+   ],
+   "d": [
+    "تتاكل بإيد واحدة.",
+    "One-handed food."
+   ],
+   "im": "pshawarma"
+  },
+  {
+   "k": "chicken",
+   "n": [
+    "فراخ مقلية",
+    "Fried chicken"
+   ],
+   "d": [
+    "مقرمشة من برّه وطرية من جوّه.",
+    "Crunchy outside, tender inside."
+   ],
+   "im": "ppieces"
+  },
+  {
+   "k": "koshary",
+   "n": [
+    "كشري",
+    "Koshary"
+   ],
+   "d": [
+    "الدقة والشطة معاه.",
+    "Garlic vinegar and chilli come with it."
+   ],
+   "im": "pkoshary"
+  },
+  {
+   "k": "pizza",
+   "n": [
+    "بيتزا",
+    "Pizza"
+   ],
+   "d": [
+    "عجينة النهارده.",
+    "Today's dough."
+   ],
+   "im": "ppizzav"
+  },
+  {
+   "k": "crepe",
+   "n": [
+    "كريب",
+    "Crepes"
+   ],
+   "d": [
+    "حادق أو حلو.",
+    "Savoury or sweet."
+   ],
+   "im": "pcrepech"
+  },
+  {
+   "k": "sides",
+   "n": [
+    "جنب الأكل",
+    "Sides"
+   ],
+   "d": [
+    "كمّل بيها الوجبة.",
+    "To round the meal off."
+   ],
+   "im": "pfries"
+  },
+  {
+   "k": "drinks",
+   "n": [
+    "مشروبات",
+    "Drinks"
+   ],
+   "d": [
+    "ساقعة.",
+    "Cold."
+   ],
+   "im": "plemon"
+  }
+ ],
+ "products": [
+  {
+   "s": "quick-meal",
+   "c": "burger",
+   "n": [
+    "وجبة المستعجل",
+    "The in-a-hurry meal"
+   ],
+   "pr": 179,
+   "old": 215,
+   "im": [
+    "pmealone"
+   ],
+   "sd": 190,
+   "age": 40,
+   "feat": true,
+   "x": {
+    "deal": true,
+    "ppl": 1,
+    "inc": [
+     {
+      "i": "برجر كلاسيك سنجل",
+      "ie": "A single classic burger"
+     },
+     {
+      "i": "بطاطس لولبية",
+      "ie": "Curly fries"
+     },
+     {
+      "i": "كولا",
+      "ie": "Cola"
+     }
+    ]
+   }
+  },
+  {
+   "s": "friends-box",
+   "c": "chicken",
+   "n": [
+    "لمة الصحاب",
+    "The friends' box"
+   ],
+   "pr": 365,
+   "old": 430,
+   "im": [
+    "pbox"
+   ],
+   "sd": 120,
+   "age": 30,
+   "feat": true,
+   "x": {
+    "deal": true,
+    "ppl": 4,
+    "inc": [
+     {
+      "i": "8 قطع فراخ كرسبي",
+      "ie": "8 pieces of crispy chicken"
+     },
+     {
+      "i": "2 بطاطس كبيرة",
+      "ie": "2 large fries"
+     },
+     {
+      "i": "4 كولا",
+      "ie": "4 colas"
+     }
+    ]
+   }
+  },
+  {
+   "s": "family-bucket",
+   "c": "chicken",
+   "n": [
+    "جردل العيلة",
+    "The family bucket"
+   ],
+   "pr": 520,
+   "old": 610,
+   "im": [
+    "pbucket"
+   ],
+   "sd": 75,
+   "age": 30,
+   "x": {
+    "deal": true,
+    "ppl": 6,
+    "inc": [
+     {
+      "i": "14 قطعة فراخ كرسبي",
+      "ie": "14 pieces of crispy chicken"
+     },
+     {
+      "i": "3 بطاطس كبيرة",
+      "ie": "3 large fries"
+     },
+     {
+      "i": "حلقات بصل",
+      "ie": "Onion rings"
+     },
+     {
+      "i": "كولا لتر",
+      "ie": "A litre of cola"
+     }
+    ]
+   }
+  },
+  {
+   "s": "classic-burger",
+   "c": "burger",
+   "n": [
+    "برجر كلاسيك",
+    "Classic burger"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "سنجل",
+       "Single"
+      ],
+      [
+       "دبل",
+       "Double"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    95,
+    140
+   ],
+   "pr": 95,
+   "im": [
+    "pclassic"
+   ],
+   "sd": 210,
+   "age": 90,
+   "feat": true,
+   "go": [
+    "fries",
+    "cola"
+   ],
+   "x": {
+    "sh": [
+     "لحمة 120 جم وجبنة شيدر وخس وطماطم",
+     "120 g beef, cheddar, lettuce and tomato"
+    ],
+    "kcal": 560
+   }
+  },
+  {
+   "s": "cheese-burger",
+   "c": "burger",
+   "n": [
+    "برجر الجبنة الغرقانة",
+    "Drowned-in-cheese burger"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "سنجل",
+       "Single"
+      ],
+      [
+       "دبل",
+       "Double"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    110,
+    155
+   ],
+   "pr": 110,
+   "im": [
+    "pcheese"
+   ],
+   "sd": 170,
+   "age": 90,
+   "go": [
+    "fries",
+    "cola"
+   ],
+   "x": {
+    "sh": [
+     "شيدر سايح على الوش وتحت الوش",
+     "Melted cheddar on top and underneath"
+    ]
+   }
+  },
+  {
+   "s": "crispy-burger",
+   "c": "burger",
+   "n": [
+    "برجر فراخ كرسبي",
+    "Crispy chicken burger"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "سنجل",
+       "Single"
+      ],
+      [
+       "دبل",
+       "Double"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    100,
+    145
+   ],
+   "pr": 100,
+   "im": [
+    "pcrispy"
+   ],
+   "sd": 160,
+   "age": 90,
+   "feat": true,
+   "go": [
+    "fries",
+    "cola"
+   ],
+   "x": {
+    "sh": [
+     "صدر فراخ مقرمش وكول سلو وصوص حار",
+     "Crunchy chicken breast, slaw and hot sauce"
+    ],
+    "hot": "1"
+   }
+  },
+  {
+   "s": "pickled-onion-burger",
+   "c": "burger",
+   "n": [
+    "برجر البصل المخلل",
+    "Pickled onion burger"
+   ],
+   "pr": 135,
+   "im": [
+    "ppink"
+   ],
+   "sd": 45,
+   "age": 6,
+   "go": [
+    "fries",
+    "cola"
+   ],
+   "x": {
+    "sh": [
+     "لحمة سميكة وبصل أحمر مخلل في العيش البريوش",
+     "A thick patty and pickled red onion in brioche"
+    ]
+   }
+  },
+  {
+   "s": "taameya-sandwich",
+   "c": "sandwich",
+   "n": [
+    "سندوتش طعمية",
+    "Taameya sandwich"
+   ],
+   "pr": 25,
+   "im": [
+    "ptaameya"
+   ],
+   "sd": 240,
+   "age": 90,
+   "feat": true,
+   "go": [
+    "fries",
+    "cola"
+   ],
+   "x": {
+    "sh": [
+     "عيش بلدي وطعمية سخنة وسلطة وطحينة",
+     "Baladi bread, hot taameya, salad and tahini"
+    ],
+    "veg": true
+   }
+  },
+  {
+   "s": "chicken-shawarma",
+   "c": "sandwich",
+   "n": [
+    "شاورما فراخ",
+    "Chicken shawarma"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "عادي",
+       "Regular"
+      ],
+      [
+       "دبل",
+       "Double"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    75,
+    105
+   ],
+   "pr": 75,
+   "im": [
+    "pshawarma"
+   ],
+   "sd": 200,
+   "age": 90,
+   "feat": true,
+   "go": [
+    "fries",
+    "cola"
+   ],
+   "x": {
+    "sh": [
+     "في عيش صاج بالثومية والمخلل",
+     "In saj bread with garlic sauce and pickles"
+    ]
+   }
+  },
+  {
+   "s": "fajita-wrap",
+   "c": "sandwich",
+   "n": [
+    "راب فاهيتا",
+    "Fajita wrap"
+   ],
+   "pr": 90,
+   "old": 105,
+   "im": [
+    "pfajita"
+   ],
+   "sd": 60,
+   "age": 12,
+   "go": [
+    "fries",
+    "cola"
+   ],
+   "x": {
+    "sh": [
+     "فراخ متبلة وفلفل ألوان وبصل",
+     "Spiced chicken, peppers and onion"
+    ],
+    "hot": "2"
+   }
+  },
+  {
+   "s": "crispy-pieces",
+   "c": "chicken",
+   "n": [
+    "قطع كرسبي",
+    "Crispy pieces"
+   ],
+   "o": [
+    {
+     "n": [
+      "العدد",
+      "Pieces"
+     ],
+     "v": [
+      [
+       "3 قطع",
+       "3 pieces"
+      ],
+      [
+       "6 قطع",
+       "6 pieces"
+      ],
+      [
+       "9 قطع",
+       "9 pieces"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    120,
+    220,
+    310
+   ],
+   "pr": 120,
+   "im": [
+    "ppieces"
+   ],
+   "sd": 180,
+   "age": 90,
+   "go": [
+    "fries",
+    "cola"
+   ],
+   "x": {
+    "sh": [
+     "متبلة من بالليل ومقلية ساعة الطلب",
+     "Marinated overnight, fried when you order"
+    ]
+   }
+  },
+  {
+   "s": "strips",
+   "c": "chicken",
+   "n": [
+    "ستربس",
+    "Chicken strips"
+   ],
+   "o": [
+    {
+     "n": [
+      "العدد",
+      "Pieces"
+     ],
+     "v": [
+      [
+       "4 قطع",
+       "4 pieces"
+      ],
+      [
+       "8 قطع",
+       "8 pieces"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    95,
+    175
+   ],
+   "pr": 95,
+   "im": [
+    "pstrips"
+   ],
+   "sd": 110,
+   "age": 90,
+   "go": [
+    "fries",
+    "cola"
+   ],
+   "x": {
+    "sh": [
+     "صدور من غير عضم ومعاها صوص",
+     "Boneless breast strips with a dip"
+    ]
+   }
+  },
+  {
+   "s": "hot-wings",
+   "c": "chicken",
+   "n": [
+    "أجنحة نار",
+    "Fire wings"
+   ],
+   "pr": 130,
+   "im": [
+    "pwings"
+   ],
+   "sd": 90,
+   "age": 60,
+   "go": [
+    "fries",
+    "cola"
+   ],
+   "x": {
+    "sh": [
+     "8 أجنحة بصوص حلو حار وسمسم",
+     "8 wings in sweet chilli sauce with sesame"
+    ],
+    "hot": "3"
+   }
+  },
+  {
+   "s": "popcorn-chicken",
+   "c": "chicken",
+   "n": [
+    "بوب كورن فراخ",
+    "Popcorn chicken"
+   ],
+   "pr": 85,
+   "im": [
+    "ppopcorn"
+   ],
+   "sd": 70,
+   "age": 60,
+   "x": {
+    "sh": [
+     "حتت صغيرة تتاكل في السكة",
+     "Little bites to eat on the way"
+    ]
+   }
+  },
+  {
+   "s": "koshary",
+   "c": "koshary",
+   "n": [
+    "كشري",
+    "Koshary"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "صغير",
+       "Small"
+      ],
+      [
+       "وسط",
+       "Medium"
+      ],
+      [
+       "كبير",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    35,
+    50,
+    70
+   ],
+   "pr": 35,
+   "im": [
+    "pkoshary"
+   ],
+   "sd": 230,
+   "age": 90,
+   "feat": true,
+   "x": {
+    "sh": [
+     "رز وعدس ومكرونة وصلصة ودقة وبصل محمر",
+     "Rice, lentils, pasta, tomato sauce, garlic vinegar and fried onion"
+    ],
+    "veg": true
+   }
+  },
+  {
+   "s": "margherita",
+   "c": "pizza",
+   "n": [
+    "بيتزا مارجريتا",
+    "Margherita pizza"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "صغيرة",
+       "Small"
+      ],
+      [
+       "وسط",
+       "Medium"
+      ],
+      [
+       "كبيرة",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    90,
+    130,
+    170
+   ],
+   "pr": 90,
+   "im": [
+    "ppizzam"
+   ],
+   "sd": 130,
+   "age": 90,
+   "go": [
+    "cola"
+   ],
+   "x": {
+    "sh": [
+     "صلصة طماطم وموتزاريلا",
+     "Tomato sauce and mozzarella"
+    ],
+    "veg": true
+   }
+  },
+  {
+   "s": "veggie-pizza",
+   "c": "pizza",
+   "n": [
+    "بيتزا خضار",
+    "Veggie pizza"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "صغيرة",
+       "Small"
+      ],
+      [
+       "وسط",
+       "Medium"
+      ],
+      [
+       "كبيرة",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    100,
+    140,
+    185
+   ],
+   "pr": 100,
+   "im": [
+    "ppizzav"
+   ],
+   "sd": 80,
+   "age": 90,
+   "go": [
+    "cola"
+   ],
+   "x": {
+    "sh": [
+     "طماطم وزيتون إسود وريحان",
+     "Tomato, black olives and basil"
+    ],
+    "veg": true
+   }
+  },
+  {
+   "s": "chicken-crepe",
+   "c": "crepe",
+   "n": [
+    "كريب فراخ",
+    "Chicken crepe"
+   ],
+   "pr": 95,
+   "im": [
+    "pcrepesav"
+   ],
+   "sd": 140,
+   "age": 90,
+   "go": [
+    "fries",
+    "cola"
+   ],
+   "x": {
+    "sh": [
+     "فراخ وموتزاريلا وخضرا",
+     "Chicken, mozzarella and greens"
+    ]
+   }
+  },
+  {
+   "s": "chocolate-crepe",
+   "c": "crepe",
+   "n": [
+    "كريب شوكولاتة",
+    "Chocolate crepe"
+   ],
+   "pr": 75,
+   "im": [
+    "pcrepech"
+   ],
+   "sd": 125,
+   "age": 90,
+   "x": {
+    "sh": [
+     "شوكولاتة سايحة وسكر بودرة",
+     "Melted chocolate and icing sugar"
+    ]
+   }
+  },
+  {
+   "s": "banana-crepe",
+   "c": "crepe",
+   "n": [
+    "كريب موز ومكسرات",
+    "Banana and nut crepe"
+   ],
+   "pr": 85,
+   "im": [
+    "pcrepeban"
+   ],
+   "sd": 50,
+   "age": 60,
+   "stock": 0
+  },
+  {
+   "s": "fries",
+   "c": "sides",
+   "n": [
+    "بطاطس محمرة",
+    "Fries"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "عادي",
+       "Regular"
+      ],
+      [
+       "كبير",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    35,
+    50
+   ],
+   "pr": 35,
+   "im": [
+    "pfries"
+   ],
+   "sd": 260,
+   "age": 90,
+   "x": {
+    "veg": true
+   }
+  },
+  {
+   "s": "onion-rings",
+   "c": "sides",
+   "n": [
+    "حلقات بصل",
+    "Onion rings"
+   ],
+   "pr": 45,
+   "im": [
+    "ponion"
+   ],
+   "sd": 95,
+   "age": 90,
+   "x": {
+    "veg": true
+   }
+  },
+  {
+   "s": "cola",
+   "c": "drinks",
+   "n": [
+    "كولا بالتلج",
+    "Iced cola"
+   ],
+   "pr": 25,
+   "im": [
+    "pcola"
+   ],
+   "sd": 250,
+   "age": 90,
+   "x": {
+    "temp": "c"
+   }
+  },
+  {
+   "s": "lemon-mint",
+   "c": "drinks",
+   "n": [
+    "ليمون نعناع",
+    "Lemon and mint"
+   ],
+   "pr": 40,
+   "im": [
+    "plemon"
+   ],
+   "sd": 130,
+   "age": 90,
+   "x": {
+    "veg": true,
+    "temp": "c",
+    "sug": true
+   }
+  },
+  {
+   "s": "mango-juice",
+   "c": "drinks",
+   "n": [
+    "مانجا",
+    "Mango juice"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "وسط",
+       "Medium"
+      ],
+      [
+       "كبير",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    50,
+    65
+   ],
+   "pr": 50,
+   "im": [
+    "pmango"
+   ],
+   "sd": 120,
+   "age": 90,
+   "x": {
+    "veg": true,
+    "temp": "c"
+   }
+  },
+  {
+   "s": "orange-juice",
+   "c": "drinks",
+   "n": [
+    "برتقان فريش",
+    "Fresh orange juice"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "وسط",
+       "Medium"
+      ],
+      [
+       "كبير",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    45,
+    60
+   ],
+   "pr": 45,
+   "im": [
+    "porange"
+   ],
+   "sd": 100,
+   "age": 90,
+   "x": {
+    "veg": true,
+    "temp": "c"
+   }
+  }
+ ],
+ "credits": {
+  "pmealone": "cc0 https://commons.wikimedia.org/wiki/File:Hamburger_with_Fries_in_Freiburg_Germany_by_Robbie_Conceptuel.png",
+  "pbox": "cc0 https://commons.wikimedia.org/wiki/File:Fried_chicken_and_french_fries_-_Summer_Shack_-_Cambridge,_MA.jpg",
+  "pbucket": "cc0 https://commons.wikimedia.org/wiki/File:Fried_Chicken_(Unsplash).jpg",
+  "pclassic": "cc0 https://www.flickr.com/photos/198895458@N04/53097399019",
+  "pcheese": "cc0 https://commons.wikimedia.org/wiki/File:Cheeseburger_with_lettuce_2.jpg",
+  "pcrispy": "cc0 https://commons.wikimedia.org/wiki/File:Belfare_-_October_2024_-_Sarah_Stierch_12.jpg",
+  "ppink": "cc0 https://commons.wikimedia.org/wiki/File:Gourmet_Hamburger_(Unsplash).jpg",
+  "ptaameya": "cc0 https://commons.wikimedia.org/wiki/File:Dishes_at_falafel_shop_in_Roppongi.jpg",
+  "pshawarma": "cc0 https://commons.wikimedia.org/wiki/File:Falafel_%26_Hummus_Wrap_-_Lavash_2024-08-19.jpg",
+  "pfajita": "cc0 https://commons.wikimedia.org/wiki/File:Fajitas_Wraps.JPG",
+  "ppieces": "cc0 https://commons.wikimedia.org/wiki/File:Fried_chicken_strips_sitting_on_baking_rack.jpg",
+  "pstrips": "cc0 https://commons.wikimedia.org/wiki/File:Fried_chicken_and_sriracha.jpg",
+  "pwings": "cc0 https://commons.wikimedia.org/wiki/File:Fried_chicken_pieces_coated_in_sauce_with_sesame_seeds_2025.jpg",
+  "ppopcorn": "cc0 https://commons.wikimedia.org/wiki/File:Fried_chicken_drumstick.jpg",
+  "pkoshary": "cc0 https://commons.wikimedia.org/w/index.php?curid=188395232",
+  "ppizzam": "cc0 https://commons.wikimedia.org/wiki/File:PizzaMargherita.jpg",
+  "ppizzav": "cc0 https://commons.wikimedia.org/wiki/File:Homemade_margarita-style_pizza.jpg",
+  "pcrepesav": "cc0 https://commons.wikimedia.org/wiki/File:Cr%C3%AApes_roul%C3%A9es_with_portobello_mushrooms,_leeks,_cr%C3%A8me_fraiche,_mixed_leaves_-_Petit_Pois_Restaurant_2024-07-11.jpg",
+  "pcrepech": "cc0 https://commons.wikimedia.org/wiki/File:Belgian_milk_chocolate_cr%C3%AApe_-_Oui_Cr%C3%AAperie_2025-06-18.jpg",
+  "pcrepeban": "cc0 https://commons.wikimedia.org/wiki/File:Breakfast_cr%C3%AApe_-_banana,_maple_syrup,_nuts_-_Oui_Cr%C3%AAperie_2025-06-18.jpg",
+  "pfries": "cc0 https://commons.wikimedia.org/wiki/File:Acme_Burger_-_February_2025_-_Sarah_Stierch_05.jpg",
+  "ponion": "cc0 https://commons.wikimedia.org/wiki/File:Wohlers_Mount_Barker_20260207-112119.jpg",
+  "pcola": "cc0 https://commons.wikimedia.org/wiki/File:Romulan_Cola_taller_glass.jpg",
+  "plemon": "cc0 https://wordpress.org/photos/photo/75864ff902/",
+  "pmango": "cc0 https://wordpress.org/photos/photo/7576a9e770/",
+  "porange": "cc0 https://stocksnap.io/photo/lemon-juice-HKVEPULXQZ",
+  "hherob": "cc0 https://commons.wikimedia.org/wiki/File:Hamburger_with_Fries_in_Freiburg_Germany_by_Robbie_Conceptuel.png",
+  "hmherob": "cc0 https://commons.wikimedia.org/wiki/File:Hamburger_with_Fries_in_Freiburg_Germany_by_Robbie_Conceptuel.png"
+ }
+}

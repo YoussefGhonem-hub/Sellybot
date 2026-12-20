@@ -36,8 +36,10 @@ SbShop.menuCard = async m => {
   const box = (x, y, w, h, r, f) => { g.fillStyle = f; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
   const line = (t, y, px, w, col, dir) => { g.direction = dir || "rtl"; g.fillStyle = col; let z = px; do { g.font = `${w} ${z}px ${F}`; z -= 4; } while (z > 24 && g.measureText(t).width > W - 200); g.fillText(t, W / 2, y); };
   g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = k.bg; g.fillRect(0, 0, W, H);
+  /* a painted card (colours with a trim): the cart's triangles along its top and bottom, and a light plate behind the logo */
+  if (k.trim) { const n = 20, t = W / n; g.fillStyle = k.ac; for (const [a, b] of [[0, 34], [H, H - 34]]) { for (let i = 0; i < n; i++) { g.beginPath(); g.moveTo(i * t, a); g.lineTo((i + 1) * t, a); g.lineTo((i + .5) * t, b); g.fill(); } } }
   let y = 96;
-  if (logo) { const q = Math.min(520 / logo.naturalWidth, 210 / logo.naturalHeight), w = logo.naturalWidth * q, h = logo.naturalHeight * q; g.drawImage(logo, (W - w) / 2, y + (210 - h) / 2, w, h); y += 250; line(m.name, y + 34, 70, 600, k.fg); y += 110; }
+  if (logo) { const q = Math.min(520 / logo.naturalWidth, 210 / logo.naturalHeight), w = logo.naturalWidth * q, h = logo.naturalHeight * q; if (k.trim) box((W - w) / 2 - 24, y + (210 - h) / 2 - 16, w + 48, h + 32, 24, "#ffffff"); g.drawImage(logo, (W - w) / 2, y + (210 - h) / 2, w, h); y += 250; line(m.name, y + 34, 70, 600, k.fg); y += 110; }
   else { line(m.name, y + 130, 120, 700, k.fg); y += 330; }
   /* the code stays black on white: every phone's camera reads it */
   const S = 820, x0 = (W - S) / 2, n = qr.length + 8, u = Math.floor(S / n), o = Math.round((S - u * n) / 2); box(x0 - 22, y - 22, S + 44, S + 44, 52, k.ac); box(x0, y, S, S, 36, "#ffffff");

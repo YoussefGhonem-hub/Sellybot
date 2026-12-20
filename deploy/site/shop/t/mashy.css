@@ -1,0 +1,279 @@
+/* ع الماشي (mashy): a painted street cart and the kitchen's ticket. Three paints: yolk (y), enamel (e), turquoise (t); tomato is the
+   hand that adds. Rakkas is the sign painter's hand, Rubik everything that has to be read fast. */
+.t-mashy{font-size:15px!important;line-height:1.55!important;--py:#ffc933;--pyf:#14263a;--pym:#4d4420;--pe:#dbebea;--pef:#14263a;--pem:#44566a;--pt:#0d747b;--ptf:#ffffff;--ptm:#e2f3f3;--sgn:#ffc933;--shd:#0a3c44;--rail:#14263a}
+.t-mashy[data-th=dark]{--py:#57420a;--pyf:#ffe49a;--pym:#ecd9a4;--pe:#14273a;--pef:#eef4f3;--pem:#a3b4be;--pt:#0a4b52;--ptf:#e9fbfb;--ptm:#b9dcdd;--shd:#062a30;--rail:#081220}
+.t-mashy :is(h1,h2,.pnm,.wm){font-family:var(--fd);font-weight:400;letter-spacing:0}
+.t-mashy :is(h3,h4){font-family:var(--ft)}
+.t-mashy .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.t-mashy .b-y{--b:var(--py);--bf:var(--pyf);--bm:var(--pym)}.t-mashy .b-e{--b:var(--pe);--bf:var(--pef);--bm:var(--pem)}.t-mashy .b-t{--b:var(--pt);--bf:var(--ptf);--bm:var(--ptm)}
+/* the header */
+.t-mashy .hd{position:sticky;top:var(--pv,0px);z-index:15;background:var(--card)}
+.t-mashy .hdr{display:flex;align-items:center;gap:2px;min-height:58px;padding:4px 8px}
+.t-mashy .wm{font-size:27px;line-height:1.75;color:var(--fg);min-height:44px;display:inline-flex;align-items:center;padding-inline:4px;max-width:54vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.t-mashy .wm .logo{max-width:54vw}
+.t-mashy .sp{flex:1}
+@container st (max-width:419px){.t-mashy .hdr [data-a=theme]{display:none}}
+@container st (max-width:359px){.t-mashy .mcb{flex-wrap:wrap}.t-mashy .hdr [data-a=lang]{display:none}.t-mashy .wm{font-size:23px}}
+/* the signboard: the paint, the name with the painter's drop shade, the picture beside it, and the cart's trim under both */
+.t-mashy .sg{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 38%;background:var(--pt);color:var(--ptf);padding-bottom:16px}
+.t-mashy .sg.np{grid-template-columns:minmax(0,1fr)}
+.t-mashy .sg::after{content:"";position:absolute;inset-inline:0;bottom:0;height:16px;background:conic-gradient(from 135deg at 50% 0,#0000 0,var(--sgn) 1deg 89deg,#0000 90deg) 50% 0/24px 12px repeat-x,var(--shd)}
+.t-mashy .sgt{padding:22px 16px 20px;min-width:0;align-self:center}
+.t-mashy .sgt h1{font-size:clamp(40px,12.5cqw,58px);line-height:1.08;color:var(--sgn);text-shadow:2px 2px 0 var(--shd),3px 3px 0 var(--shd);overflow-wrap:anywhere}
+.t-mashy[dir=rtl] .sgt h1{text-shadow:-2px 2px 0 var(--shd),-3px 3px 0 var(--shd)}
+.t-mashy .sgx{margin-top:16px!important;font-weight:500;font-size:15.5px;line-height:1.5;max-width:40ch;color:var(--ptf)}
+.t-mashy .sgi{position:relative;min-height:100%;overflow:hidden;background:var(--shd)}
+.t-mashy .sgi :is(picture,img){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.t-mashy .mfi{display:flex;flex-wrap:wrap;gap:3px 16px;margin-top:10px!important;font-size:14px}
+.t-mashy .mfi li{display:inline-flex;align-items:center;gap:6px}
+.t-mashy .mfi .i{width:17px;height:17px}
+.t-mashy .pl0{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+.t-mashy .pl0 i{width:9px;height:9px;border-radius:50%;background:#ff9a86;flex:none}.t-mashy .pl0.on i{background:#8ff0b4}
+.t-mashy .lh0 .pl0 i{background:var(--ac)}.t-mashy .lh0 .pl0.on i{background:var(--ok)}
+.t-mashy .sgm{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin-top:6px;font-weight:600;font-size:14.5px;text-decoration:underline!important;text-underline-offset:4px;color:var(--ptf)}
+.t-mashy .sgm .i{width:18px;height:18px}
+.t-mashy .lh0{padding:14px 16px 12px}
+.t-mashy .lh0 h1{font-size:clamp(36px,8cqw,50px);line-height:1.15}
+/* the tabs: each in its section's paint */
+.t-mashy .mbar{position:sticky;top:var(--hh,58px);z-index:14;background:var(--card);border-bottom:1px solid var(--line)}
+.t-mashy .tw{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 12px}
+.t-mashy .tw::-webkit-scrollbar{display:none}
+.t-mashy .tw a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 15px;border-radius:10px;font-weight:600;white-space:nowrap;color:var(--fg);transition:background .15s,color .15s}
+.t-mashy .tw a[aria-current=true]{background:var(--b);color:var(--bf)}
+/* a section: a painted band */
+.t-mashy .bd{background:var(--b);color:var(--bf);padding:22px 12px 26px}
+.t-mashy .bd>header{margin:0 4px 14px}
+.t-mashy .bd h2{font-size:clamp(34px,9cqw,46px);line-height:1.15}
+.t-mashy .bd>header p{color:var(--bm);font-size:14.5px;font-weight:500}
+.t-mashy .mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px}
+.t-mashy .more-w .gho{color:var(--bf)}
+/* a dish on white enamel: picture, words, then what adds it */
+.t-mashy .mc{position:relative;display:grid;grid-template-columns:104px minmax(0,1fr);grid-template-rows:1fr auto;gap:10px 12px;background:var(--card);color:var(--fg);border-radius:14px;padding:10px;min-width:0}
+.t-mashy .mc.np{grid-template-columns:minmax(0,1fr)}
+.t-mashy .mci{display:block;width:104px;height:104px;border-radius:8px;overflow:hidden;background:var(--tile);align-self:start}
+.t-mashy .mct{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.t-mashy .mct h3{font-weight:700;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+.t-mashy .ds{color:var(--mut);font-size:13.5px;line-height:1.5}
+.t-mashy .mc .ds{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.t-mashy .mcb{grid-column:2;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.t-mashy .mc.np .mcb{grid-column:1}
+.t-mashy .dp{font-weight:700;font-size:17px;line-height:1.3;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
+.t-mashy .dp .from{font-weight:400;font-size:13px;color:var(--mut)}
+.t-mashy .sv{font-weight:600;font-size:13px;color:var(--ok)}
+.t-mashy .so{color:var(--mut);font-weight:600;font-size:14px}
+.t-mashy .mc.out .mci{filter:grayscale(1);opacity:.55}.t-mashy .mc.out .mct{opacity:.7}
+.t-mashy .ml{min-height:32px;color:var(--ai);font-weight:600;font-size:13.5px;text-decoration:underline;text-underline-offset:4px}
+.t-mashy .ad{width:46px;height:46px;flex:none;border-radius:12px;background:var(--ac);color:var(--on);display:grid;place-items:center;transition:transform .1s}
+.t-mashy .ad .i{width:24px;height:24px;stroke-width:2.2}
+.t-mashy :is(.ad,.szs button,.qc button):active{transform:scale(.94)}
+.t-mashy .ad b{font-weight:700;font-size:17px}
+.t-mashy .qc{display:inline-flex;align-items:center;background:var(--ac);color:var(--on);border-radius:12px;height:46px}
+.t-mashy .qc button{width:42px;height:46px;display:grid;place-items:center}
+.t-mashy .qc b{min-width:20px;text-align:center;font-size:17px;font-variant-numeric:tabular-nums}
+/* the sizes: the buttons that add */
+.t-mashy .szs{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.t-mashy .szs button{position:relative;display:grid;justify-items:center;align-content:center;min-height:52px;padding:4px 6px;border-radius:10px;background:var(--bg);color:var(--fg);line-height:1.35;text-align:center;box-shadow:inset 0 0 0 1.5px var(--line2);min-width:0;transition:transform .1s}
+.t-mashy .szs span{font-size:13.5px;font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t-mashy .szs b{font-weight:700;font-size:15.5px}
+.t-mashy .szs button.on{background:var(--ac);color:var(--on);box-shadow:none}
+.t-mashy .szs button:disabled{opacity:.5;cursor:default}
+.t-mashy .szs button>i{position:absolute;top:-7px;inset-inline-end:-3px;min-width:22px;height:22px;padding:0 5px;border-radius:99px;background:var(--fg);color:var(--card);font-style:normal;font-size:12.5px;font-weight:700;display:grid;place-items:center}
+@media (hover:hover){.t-mashy .szs button:not(.on):not(:disabled):hover{box-shadow:inset 0 0 0 2px var(--ac)}}
+.t-mashy .mnu.shut :is(.ad,.szs,.qc){opacity:.5}
+/* an offer: bigger, with what's in it */
+.t-mashy .mc.dl{grid-template-columns:38% minmax(0,1fr)}
+.t-mashy .mc.dl .mci{position:relative;width:100%;height:auto;min-height:150px;grid-row:1/3;align-self:stretch}.t-mashy .mc.dl .mci :is(picture,img){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.t-mashy .mc.dl.np{grid-template-columns:minmax(0,1fr)}
+.t-mashy .mc.dl h3{font-size:19px}
+.t-mashy .inc{display:grid;gap:1px;margin:2px 0 0;font-size:14px;line-height:1.55}
+.t-mashy .inc li{padding-inline-start:15px;position:relative}
+.t-mashy .inc li::before{content:"";position:absolute;inset-inline-start:0;top:.62em;width:7px;height:7px;background:var(--hi);rotate:45deg}
+/* a dish's small facts */
+.t-mashy .tgs{display:flex;flex-wrap:wrap;gap:1px 12px}
+.t-mashy .tg{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--mut)}
+.t-mashy .tg .i{width:15px;height:15px}
+.t-mashy .tg.v{color:var(--ok)}.t-mashy .tg:is(.h,.ht){color:var(--ai)}
+.t-mashy .chi path:first-child{fill:currentColor}.t-mashy .tg.h .chi+.chi{margin-inline-start:-7px}
+/* «الأكتر طلبًا» in a row on a phone */
+.t-mashy .bst .mg{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(86%,340px);overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:12px;scrollbar-width:none;margin-inline:-12px;padding-inline:12px;padding-top:8px;margin-top:-8px}
+.t-mashy .bst .mg::-webkit-scrollbar{display:none}
+.t-mashy .bst .mg>*{scroll-snap-align:start}
+.t-mashy .cub{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding:20px 16px 24px}
+.t-mashy .cub p{font-size:15.5px}
+.t-mashy .emn{padding:50px 16px;text-align:center}
+.t-mashy .mnl{padding:10px 16px!important;text-align:center}
+.t-mashy .mnl a{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+/* the foot: the cart's own navy, with words that read small */
+.st.t-mashy footer.ft.b-dark{background:var(--rail);color:#f2f7f7;--mut:#b5c3cc;--line:#2d4058}
+.st.t-mashy footer.ft h4{font-family:var(--ft);font-weight:700;font-size:16px}
+.st.t-mashy footer.ft .fa h4{font-family:var(--fd);font-weight:400;font-size:34px;line-height:1.25}
+/* closed */
+.t-mashy .mfn{display:flex;gap:9px;align-items:flex-start;background:color-mix(in srgb,var(--ac) 10%,var(--card));color:var(--fg);padding:12px 16px!important;font-weight:500;line-height:1.5}
+.t-mashy .mfn .i{width:19px;height:19px;flex:none;margin-top:2px;color:var(--ai)}
+.t-mashy .mfn.lt{background:color-mix(in srgb,var(--hi) 24%,var(--card))}.t-mashy .mfn.lt .i{color:var(--fg)}
+.t-mashy :is(.dsh,.pdb,.tkm,.cu) .mfn{border-radius:var(--r);padding:10px 12px!important}
+.t-mashy .mfc .oe .i{width:46px;height:46px;color:var(--ai)}
+
+/* ===== the ticket: paper in both modes, with its own ink ===== */
+.t-mashy :is(.tkt,.obar){--bg:#f3f7f6;--fg:#14263a;--mut:#51616f;--line:#d5dfdf;--line2:#9fb1b5;--card:#fcfefd;--ai:color-mix(in srgb,var(--ac) 78%,#14263a);--ok:#1c7048;--pp:#fcfefd}
+.t-mashy[data-th=dark] :is(.tkt,.obar){--pp:#e8eeec;--card:#f4f8f7;--line:#c3cfcf;--ai:color-mix(in srgb,var(--ac) 58%,#14263a)}
+.t-mashy .tkt{color:var(--fg);background:var(--pp)}
+.t-mashy .tkh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 18px 8px;border-bottom:2px dashed var(--line2)}
+.t-mashy .tkh b{font-family:var(--fd);font-weight:400;font-size:32px;line-height:1.1}
+.t-mashy .tkh span{color:var(--mut);font-weight:500;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t-mashy .tl li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px;padding:11px 0 9px;border-bottom:1px dashed var(--line2)}
+.t-mashy .tl li.bad{background:color-mix(in srgb,var(--ac) 9%,transparent)}
+.t-mashy .tq{font-weight:800;font-size:19px;line-height:1.3;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;text-align:start}
+.t-mashy[dir=rtl] .tq{text-align:right}
+.t-mashy .tlr{display:flex;justify-content:space-between;gap:10px;font-size:16px;line-height:1.45}
+.t-mashy .tlr b{font-weight:700;min-width:0;overflow-wrap:anywhere}.t-mashy .tlr span{flex:none;font-weight:600}
+.t-mashy .tlr s{color:var(--mut);font-weight:400;font-size:.85em}
+.t-mashy .tx{font-size:14px;line-height:1.5;font-weight:500}
+.t-mashy .tlq{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.t-mashy .ne0{display:inline-flex;align-items:center;gap:6px;min-height:40px;min-width:0;font-size:13.5px;color:var(--mut);text-align:start}
+.t-mashy .ne0 .i{width:15px;height:15px}
+.t-mashy .ne0.has{color:var(--ai);font-weight:600}
+.t-mashy .ne0 span{min-width:0;overflow-wrap:anywhere}
+.t-mashy .tqs{display:flex;flex:none;gap:2px}
+.t-mashy .tqs button{width:40px;height:40px;display:grid;place-items:center;border-radius:10px}
+.t-mashy .tqs .i{width:19px;height:19px;stroke-width:2}
+@media (hover:hover){.t-mashy .tqs button:hover{background:var(--line)}}
+.t-mashy .ne{display:flex;gap:6px;flex:1;min-width:0}
+.t-mashy .ne input{flex:1;min-width:0;min-height:42px;padding:6px 10px}.t-mashy .ne .gho{min-height:42px;padding:0 12px}
+.t-mashy .tl li.nw{animation:mPr .34s cubic-bezier(.3,.8,.4,1)}
+@keyframes mPr{from{clip-path:inset(0 0 100% 0);transform:translateY(-14px);background:color-mix(in srgb,var(--hi) 45%,transparent)}}
+.t-mashy .tka{display:grid;padding:10px 0 4px}
+.t-mashy .tka>b{font-weight:600;font-size:14px;color:var(--mut)}
+.t-mashy .tka button{display:flex;align-items:center;gap:8px;min-height:42px;width:100%;text-align:start;font-weight:500}
+.t-mashy .tka span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t-mashy .tka em{font-style:normal;font-weight:600;font-size:14.5px}.t-mashy .tka s{color:var(--mut);font-weight:400;font-size:.86em}
+.t-mashy .tka .i{width:20px;height:20px;color:var(--ai);stroke-width:2.2}
+.t-mashy .tkf{display:grid;gap:8px;padding-top:12px;border-top:2px dashed var(--line2)}
+.t-mashy .tkf .tot{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.t-mashy .tkf .tot.dsc{color:var(--ok);font-weight:600}
+.t-mashy .tkf .tot.big{align-items:baseline;font-weight:700;font-size:17px}.t-mashy .tkf .tot.big b{font-size:25px;font-weight:800;line-height:1.2}
+.t-mashy .tkf.wait .tot.big b{opacity:.5}
+.t-mashy .tkn{font-size:13px;color:var(--mut);text-align:center}
+.t-mashy .tkf .cta{min-height:52px;font-size:17px;font-weight:700}
+.t-mashy .tke{padding:18px 18px 34px}
+.t-mashy .tke b{font-size:17px}.t-mashy .tke p+p{color:var(--mut)}
+.t-mashy .tke i{display:block;border-bottom:1px dashed var(--line2);height:38px}
+/* beside the menu: hung on the kitchen's rail */
+.t-mashy .tkc{display:none}
+@container st (min-width:1000px){
+  .t-mashy .mw{display:grid;grid-template-columns:minmax(0,1fr) 384px}
+  .t-mashy .mm{min-width:0}
+  .t-mashy .tkc{display:block;background:var(--rail)}
+  .t-mashy .tks{position:sticky;top:var(--hh,58px);height:calc(100cqh - var(--hh,58px));padding:26px 24px 22px;display:flex;flex-direction:column}
+  .t-mashy[dir=ltr] .tkc.ch .tks{padding-bottom:92px}
+  .t-mashy .tkr{position:absolute;inset-inline:0;top:16px;height:20px;background:linear-gradient(#dfe7e8 0 30%,#aebcc1 30% 72%,#7f9097 72%);z-index:1}
+  .t-mashy .tkt{display:flex;flex-direction:column;min-height:0;padding-bottom:20px;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%}
+  .t-mashy .tkt>.tkh{padding-top:22px}
+  .t-mashy .tkt>.tkm{overflow:hidden auto;min-height:0;padding:0 18px;scrollbar-width:thin;position:relative}
+  .t-mashy .tkt>.tkf{margin:0 18px}
+  .t-mashy .tkt.hey{animation:mHey .5s}
+  .t-mashy:has(.tkc) .obar{display:none}
+}
+@keyframes mHey{20%{transform:rotate(-.8deg)}50%{transform:rotate(.6deg)}80%{transform:rotate(-.3deg)}}
+/* pulled up over the menu */
+.t-mashy .cartov .sheet{--bg:#fcfefd;--fg:#14263a;background:#fcfefd;color:#14263a;border-radius:0;max-height:90cqh;padding-top:10px;-webkit-mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%;mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%}
+.t-mashy[data-th=dark] .cartov .sheet{--bg:#e8eeec;background:#e8eeec}
+.t-mashy .cartov .sheet .x{font-family:var(--fd);font-weight:400;font-size:32px;line-height:1.1;margin:0 18px;padding:12px 0 8px;border-bottom:2px dashed #9fb1b5;top:-10px}
+.t-mashy .cartov .tkt{padding:0 18px calc(18px + env(safe-area-inset-bottom))}
+.t-mashy .cartov .tke{padding-inline:0}
+.t-mashy .cartov .tkf{position:sticky;bottom:0;background:var(--pp);padding-bottom:12px}
+/* the strip */
+.t-mashy .obar{position:sticky;bottom:0;z-index:16;pointer-events:none}
+.t-mashy .obar>button{pointer-events:auto;display:flex;align-items:center;gap:12px;width:100%;min-height:74px;padding:14px 16px calc(6px + env(safe-area-inset-bottom));background:var(--pp);color:var(--fg);text-align:start;-webkit-mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%;mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%}
+.t-mashy .obar{filter:drop-shadow(0 -2px 0 rgba(20,38,58,.28))}
+.t-mashy .obar.ch>button{padding-right:84px}
+.t-mashy .obar.up>button{animation:mUp .32s cubic-bezier(.3,.9,.4,1)}
+@keyframes mUp{40%{transform:translateY(-9px)}}
+.t-mashy .obn{min-width:36px;height:36px;padding:0 8px;border-radius:10px;background:var(--ac);color:var(--on);display:grid;place-items:center;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+.t-mashy .obt{flex:1;min-width:0;display:grid;line-height:1.35}
+.t-mashy .obt b{font-weight:700;font-size:16px}
+.t-mashy .obt small{color:var(--mut);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t-mashy .obar em{font-style:normal;font-weight:800;font-size:18px;white-space:nowrap}
+.st.t-mashy:has(.obar:not([hidden])) .toast{bottom:90px}
+
+/* ===== one dish: the sheet and its page ===== */
+.t-mashy .sheet .x{font-weight:400;font-size:26px}
+.t-mashy .dshi{aspect-ratio:16/9;max-height:270px;width:100%;overflow:hidden;background:var(--tile)}
+.t-mashy .dsh .in{display:grid;gap:14px;padding-top:14px;padding-bottom:0}
+.t-mashy .pp{font-size:23px;font-weight:800;line-height:1.3}
+.t-mashy .ppr{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.t-mashy .fvb{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--line2)}.t-mashy .fvb[aria-pressed=true]{color:var(--ai)}.t-mashy .fvb[aria-pressed=true] svg{fill:currentColor}
+.t-mashy .sgh{display:block;margin-bottom:8px;font-weight:700}
+.t-mashy .szl{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.t-mashy .szl.fw{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.t-mashy :is(.szl,.tps,.sgs) button{display:grid;place-items:center;align-content:center;gap:1px;min-height:58px;padding:6px;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line2);text-align:center;line-height:1.4;min-width:0}
+.t-mashy :is(.szl,.tps,.sgs) span{font-weight:600;overflow-wrap:anywhere}
+.t-mashy .szl small{font-size:14px;font-weight:500}
+.t-mashy :is(.szl,.tps,.sgs) button[aria-pressed=true]{background:var(--fg);color:var(--bg);box-shadow:none}
+.t-mashy .szl .no{opacity:.5}.t-mashy .szl .no span{text-decoration:line-through}
+.t-mashy :is(.tps,.sgs){display:grid;gap:8px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.t-mashy .tps button{display:flex;justify-content:center;gap:8px}.t-mashy .tps .i{width:20px;height:20px}
+.t-mashy .sgs span:last-child{font-size:13.5px}.t-mashy .cbs{display:flex;height:18px;align-items:end}.t-mashy .cbs .i{width:15px;height:15px;margin-inline:-1px}.t-mashy .cbs .no0{opacity:.4;display:grid}
+.t-mashy .mls{display:grid;gap:6px}
+.t-mashy .mls button{display:flex;align-items:center;gap:12px;min-height:62px;padding:6px;padding-inline-end:12px;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line2);text-align:start;min-width:0}
+.t-mashy .mls button[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--ac)}
+.t-mashy .mli{width:50px;height:50px;border-radius:8px;overflow:hidden;background:var(--tile);flex:none;display:grid;place-items:center}
+.t-mashy .mln{flex:1;min-width:0;display:grid;line-height:1.4}.t-mashy .mln small{color:var(--mut);font-size:13px}
+.t-mashy .mls em{font-style:normal;font-weight:600}
+.t-mashy .mls button>i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px var(--line2)}
+.t-mashy .mls button[aria-pressed=true]>i{background:var(--ac);color:var(--on);box-shadow:none}
+.t-mashy .mls button>i .i{width:17px;height:17px;stroke-width:2.4}
+.t-mashy .sab{display:flex;gap:10px;align-items:center}
+.t-mashy .sab .stp{flex:none;border-radius:12px;background:var(--card)}.t-mashy .sab .stp button{width:42px;height:50px}
+.t-mashy .sab .stp b{font-size:17px;min-width:24px}
+.t-mashy .sadd{flex:1;padding:0 14px!important;justify-content:space-between!important;min-height:52px;font-weight:700!important}
+.t-mashy .sadd b{font-weight:800}
+.t-mashy .dsh .sab{position:sticky;bottom:0;z-index:2;background:var(--bg);margin-inline:-16px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.t-mashy .dsh .lk{justify-self:start;margin-bottom:14px}
+.t-mashy .pd{max-width:1180px;margin:0 auto;padding:6px 12px 28px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.t-mashy .pz{display:block;width:100%;aspect-ratio:4/3;border-radius:var(--rl);overflow:hidden;background:var(--tile)}
+.t-mashy .pth{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.t-mashy .pth button{aspect-ratio:1;border-radius:10px;overflow:hidden}
+.t-mashy .pdb{display:grid;gap:14px;align-content:start;min-width:0}
+.t-mashy .pnm{font-size:clamp(36px,8cqw,54px);line-height:1.15}
+@container st (min-width:820px){
+  .t-mashy .pd{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;padding:12px 24px 40px;align-items:start}
+  .t-mashy .pd.np{grid-template-columns:minmax(0,640px)}
+  .t-mashy .pdi{position:sticky;top:calc(var(--hh,58px) + 16px)}
+  .t-mashy .sg{grid-template-columns:minmax(0,1fr) 44%;padding-bottom:20px}
+  .t-mashy .sg::after{height:20px;background-size:30px 15px,auto}
+  .t-mashy .sgt{padding:34px 32px 36px}
+  .t-mashy .sgt h1{font-size:clamp(58px,6.6cqw,92px)}
+  .t-mashy .sgx{font-size:18px}
+  .t-mashy .mfi{font-size:15px;gap:4px 20px}
+  .t-mashy .hdr{padding-inline:14px}
+  .t-mashy .tw{padding-inline:20px}
+  .t-mashy .bd{padding:28px 24px 34px}
+  .t-mashy .bd h2{font-size:50px}
+  .t-mashy .mg{gap:14px}
+  .t-mashy .mc{grid-template-columns:124px minmax(0,1fr);padding:12px}.t-mashy .mci{width:124px;height:124px}
+  .t-mashy .bst .mg{margin-inline:-24px;padding-inline:24px;scroll-padding-inline:24px;grid-auto-columns:minmax(320px,42%)}
+  .t-mashy .bd:not(.bst) .mg>.mc:only-child{grid-column:1/-1}
+  .t-mashy .cub,.t-mashy .lh0{padding-inline:28px}
+  .t-mashy .mc.dl:only-child{grid-template-columns:280px minmax(0,1fr)}.t-mashy .mc.dl:only-child .mci{min-height:200px}
+  .t-mashy .obar>button{max-width:620px;margin-inline:auto}.t-mashy .obar.ch>button{padding-right:16px}
+}
+.t-mashy :is(.v-co,.v-track) :is(h2,h3){font-family:var(--ft);font-weight:700}
+/* «طلب مخصوص»: the menu as rows with how many, the extras, the sum at the bottom */
+.t-mashy .cu{display:grid;gap:6px;padding-bottom:0}
+.t-mashy .cug h3{font-weight:700;font-size:18px;margin:14px 0 2px}
+.t-mashy .cr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.t-mashy .cr.on .crt b{color:var(--ai)}
+.t-mashy .crt{flex:1;min-width:0;display:grid;gap:2px;line-height:1.4}
+.t-mashy .crt b{font-weight:600}.t-mashy .crt small{font-size:13.5px;color:var(--mut)}
+.t-mashy .crt select{min-height:40px;padding:0 8px;font-size:14px;border-radius:10px;max-width:min(100%,320px)}
+.t-mashy .cr .stp{flex:none}.t-mashy .cr .stp button:disabled{opacity:.35}
+.t-mashy .cux{margin-top:12px}
+.t-mashy .cut{position:sticky;bottom:0;z-index:2;display:grid;gap:8px;margin:8px -16px 0;padding:12px 16px 14px;background:var(--bg);border-top:1px solid var(--line)}
+.t-mashy .cut .tot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:16px}
+.t-mashy .cut .tot b{font-size:20px}.t-mashy .cut .tot small{font-size:13px;color:var(--mut);font-weight:500}
+.t-mashy .cxp{color:var(--ai)!important;font-weight:600!important}
+.t-mashy .cuw{display:flex;gap:8px;align-items:flex-start;padding:8px 12px!important;border-radius:12px;font-size:13.5px;line-height:1.55;background:color-mix(in srgb,var(--hi) 24%,var(--card))}
+.t-mashy .cuw .i{width:16px;height:16px;flex:none;margin-top:3px}
+@media (prefers-reduced-motion:reduce){.t-mashy :is(.nw,.hey,.obar.up>button){animation:none!important}}
+.t-mashy[data-mo=none] :is(.nw,.hey,.obar.up>button){animation:none!important}

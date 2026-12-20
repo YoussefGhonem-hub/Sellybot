@@ -35,6 +35,17 @@ dialog.zm{border:0;padding:0;background:transparent;max-width:min(94vw,720px);ma
 .t-ezooma .dl{position:relative;padding:26px 24px 10px;background:#3a1830;border:0;border-radius:44px;--fg:#eaf0dc;--mut:#c3afbd;--line:#5d4153;--ai:#eaf0dc;color:var(--fg)}.t-ezooma .dl::after{content:"";position:absolute;inset:7px;border:1px solid #b5673a;opacity:.7;border-radius:37px;pointer-events:none}[data-th=dark] .t-ezooma .dl{background:#4b2440}@media(max-width:699px){.t-ezooma .dl .ir{flex-wrap:wrap}.t-ezooma .dl h3{flex:1 0 100%;font:400 28px/1.3 var(--fd)}.t-ezooma .dl .dt{display:none}.t-ezooma .dl .inc{margin-top:4px}}
 @media(min-width:700px){main,.mt div,.mh,.mf{max-width:820px}.ip{width:104px;height:104px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* «ع الماشي»: the cart's signboard on top, then each section on white enamel under a painted strip, the paints in turn */
+.t-mashy{--p1:#ffc933;--f1:#14263a;--p2:#0d747b;--f2:#fff;--p3:#dbebea;--f3:#14263a;--sgn:#ffc933;--shd:#0a3c44}[data-th=dark] .t-mashy{--p1:#57420a;--f1:#ffe49a;--p2:#0a4b52;--f2:#e9fbfb;--p3:#20354a;--f3:#eef4f3}
+.t-mashy .mh{max-width:none;padding-bottom:38px;background:var(--p2);color:var(--f2)}.t-mashy .mh h1{color:var(--sgn);text-shadow:2px 2px 0 var(--shd);font-size:clamp(38px,11vw,60px);line-height:1.5}.t-mashy .mh :is(.pl,.pl.on,.nt,.lg){color:var(--f2)}.t-mashy .pl i{background:#ff9a86}.t-mashy .pl.on i{background:#8ff0b4}
+.t-mashy .mh .lo{background:#fff;padding:8px}[data-th=dark] .t-mashy .mh .ld{background:none;padding:0}
+.t-mashy .mh::after{content:"";position:absolute;inset-inline:0;bottom:0;height:16px;background:conic-gradient(from 135deg at 50% 0,#0000 0,var(--sgn) 1deg 89deg,#0000 90deg) 50% 0/24px 12px repeat-x,var(--shd)}
+.t-mashy .mt{border-top:0;background:var(--card)}.t-mashy .mt div{padding-block:7px}.t-mashy .mt a{border:0;border-radius:10px;padding:10px 14px;color:var(--fg);font-weight:600}.t-mashy .mt a[aria-current=true]{background:var(--p1);color:var(--f1)}
+.t-mashy .mt a:nth-of-type(3n+2)[aria-current=true]{background:var(--p2);color:var(--f2)}.t-mashy .mt a:nth-of-type(3n)[aria-current=true]{background:var(--p3);color:var(--f3)}
+.t-mashy main{padding-inline:12px}.t-mashy section{margin-top:18px;padding:0 16px 4px;background:var(--card);border:0;border-radius:14px;overflow:clip;scroll-margin-top:76px}
+.t-mashy section h2{margin:0 -16px;padding:9px 16px 8px;font-size:34px;line-height:1.35;background:var(--p1);color:var(--f1)}.t-mashy section:nth-of-type(3n+2) h2{background:var(--p2);color:var(--f2)}.t-mashy section:nth-of-type(3n) h2{background:var(--p3);color:var(--f3)}.t-mashy .sd{margin-top:10px}
+.t-mashy .ip{border-radius:10px}.t-mashy .ob a{border-radius:12px;font-weight:700}
+@media print{.t-mashy .mh,.t-mashy section h2,.t-mashy section:nth-of-type(n) h2{background:none!important;color:#111!important;text-shadow:none}.t-mashy .mh h1{color:#111;text-shadow:none}.t-mashy .mh::after{display:none}.t-mashy section{overflow:visible;padding-inline:0}.t-mashy section h2{margin:0;padding:0}}
 /* /menu/qr: the table card, its buttons, and four of it on an A4 sheet when printed */
 .qp{max-width:460px;text-align:center;padding-bottom:40px}.qp h1{font:700 26px/1.4 var(--fd);margin-top:28px}.qp>p{color:var(--mut);margin-top:6px}
 .qc{margin:20px 0;min-height:300px;display:grid;place-items:center;color:var(--mut)}.qc img{width:100%;height:auto;border-radius:18px;border:1px solid var(--line)}
