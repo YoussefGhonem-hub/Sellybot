@@ -60,7 +60,9 @@ namespace RiwaqChat
         static string ClientId { get { return Key("ZidClientId"); } }
         static string ClientSecret { get { return Key("ZidClientSecret"); } }
         public static bool Ready { get { return ClientId.Length > 0 && ClientSecret.Length > 0; } }
-        public static bool Open(SqlConnection c) { return Ready && Billing.Get(c, "ZidOpen") == "1"; }
+        public static bool Open(SqlConnection c) { return Ready && Billing.Get(c, "ZidOpen") == "1"; }   // the dashboard offers it
+        // the install link Zid itself sends a merchant (and its reviewer) to: works while the app is in review too, when the dashboard still says «قريب». "0" = shut
+        public static bool Linkable(SqlConnection c) { return Ready && Billing.Get(c, "ZidOpen") != "0"; }
 
         public static bool Connected(StoreInfo s) { return s != null && s.ZidShop.HasValue; }
         public static bool TrackingOn(StoreInfo s) { return Connected(s) && s.ZidOrders; }   // ZidOrders: off only when the plan has no tracking (PlanGate.Apply)
@@ -652,7 +654,7 @@ namespace RiwaqChat
                     }
                     var me = admin ? null : Me.Require(ctx, c);
                     if (!admin && me == null) { Zid.Page(res, 401, LinkPage.Lock, "سجّل دخولك الأول", "<p>ادخل بحسابك على Sellybot، وهنرجّعك هنا لوحدنا تكمّل الربط.</p>" + LinkPage.Button("سجّل دخولك", "../dashboard.html?back=api/zid-install.ashx")); return; }
-                    if (!admin && !Zid.Connected(me) && !Zid.Open(c)) { Zid.Page(res, 403, LinkPage.Soon, "قريب", "<p>الربط مع Zid لسه بيتجرّب، وهيتفتح قريب.</p>" + LinkPage.Button("ارجع للوحة التحكم", "../dashboard.html")); return; }
+                    if (!admin && !Zid.Connected(me) && !Zid.Linkable(c)) { Zid.Page(res, 403, LinkPage.Soon, "قريب", "<p>الربط مع Zid لسه بيتجرّب، وهيتفتح قريب.</p>" + LinkPage.Button("ارجع للوحة التحكم", "../dashboard.html")); return; }
                     var s = me;
                     if (admin)
                     {
@@ -704,12 +706,12 @@ namespace RiwaqChat
                 using (var c = Db.Open())
                 {
                     var me = admin ? null : Me.Require(ctx, c); s = Db.StoreById(c, id);
-                    if (s == null || (!admin && (me == null || me.Id != s.Id || !Zid.Open(c)))) { Zid.Page(res, 403, LinkPage.Lock, "سجّل دخولك الأول", "<p>ادخل بحسابك على Sellybot وابدأ الربط من الأول.</p>" + LinkPage.Button("سجّل دخولك", "../dashboard.html?back=api/zid-install.ashx")); return; }
+                    if (s == null || (!admin && (me == null || me.Id != s.Id || !Zid.Linkable(c)))) { Zid.Page(res, 403, LinkPage.Lock, "سجّل دخولك الأول", "<p>ادخل بحسابك على Sellybot وابدأ الربط من الأول.</p>" + LinkPage.Button("سجّل دخولك", "../dashboard.html?back=api/zid-install.ashx")); return; }
                     var no = Zid.Blocked(c, s); if (no != null) { Zid.Page(res, 403, LinkPage.Bad, "مش هينفع نربط دلوقتي", "<p>" + Zid.E(no) + "</p>"); return; }
                 }
                 try { await Zid.Link(s, code); }
                 catch (ZidException ex) { Zid.Page(res, 502, LinkPage.Bad, "الربط ماتمّش", "<p>" + Zid.E(ex.Message) + "</p>" + LinkPage.Button("جرّب تاني", "zid-install.ashx" + (admin ? "?store=" + s.Id : ""))); return; }
-                Zid.Page(res, 200, LinkPage.Ok, "اتربط", "<p><b>" + Zid.E(s.Name) + "</b> بقى مربوط بـ Zid. بنسحب المنتجات دلوقتي، استنى دقيقة.</p>" + LinkPage.Button("شوف الحالة", "zid-install.ashx" + (admin ? "?store=" + s.Id : "")));
+                Zid.Page(res, 200, LinkPage.Ok, "اتربط", "<p><b>" + Zid.E(s.Name) + "</b> بقى مربوط بـ Zid. بنسحب المنتجات دلوقتي، استنى دقيقة.</p>" + (admin ? LinkPage.Button("شوف الحالة", "zid-install.ashx?store=" + s.Id) : LinkPage.Button("افتح لوحة التحكم", "../dashboard.html#zid")));
             }
             catch (Exception ex) { Log.Error(ex); Zid.Page(res, 500, LinkPage.Bad, "حصلت مشكلة وإحنا بنربط", "<p>جرّب تاني بعد شوية.</p>"); }
         }
