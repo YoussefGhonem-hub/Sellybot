@@ -84,7 +84,7 @@ namespace RiwaqChat
                     if (look.EoStoreId != null && Blocked(req, allowed) && await EasyOrders.LearnOrigin(slug, look.EoStoreId, req.Headers["Origin"]))
                         allowed = allowed.Concat(new[] { req.Headers["Origin"].TrimEnd('/') }).ToArray();
                     if (!Embed(req, res, allowed)) return;
-                    if (look.Found && look.Status != "active") { Web.Error(res, 403, "store_off"); return; }
+                    if (look.Found && (look.Status != "active" || look.Stopped)) { Web.Error(res, 403, "store_off"); return; }
                     if (req.HttpMethod == "GET") Web.Json(res, 200, ctx.Items["shop"] == null ? look.Json : ShopBot.Look(ctx, look.Json));   // a store on SellyStore offers its own questions
                     else Web.Error(res, 405, "method");
                 }
@@ -110,7 +110,7 @@ namespace RiwaqChat
                 }
                 if (store == null && slug != legacySlug) { Web.Error(res, 404, "no_store"); return; }
                 if (!Embed(req, res, store == null || store.AllowedOrigins == null ? new string[0] : store.AllowedOrigins.Split(','))) return;
-                if (store != null && store.Status != "active") { Web.Error(res, 403, "store_off"); return; }
+                if (store != null && (store.Status != "active" || BotStop.On(store))) { Web.Error(res, 403, "store_off"); return; }   // BotStop: «وقّف ردود المساعد»
                 // the chat on the owner's own website (another site's Origin, not their SellyStore page): its first answer is a real start (SellyAds.BotUsed)
                 string from = req.Headers["Origin"]; bool theirSite = store != null && !string.IsNullOrEmpty(from) && !SameSite(req, from) && ctx.Items["shop"] == null;
 
@@ -614,7 +614,7 @@ namespace RiwaqChat
     // other changes (the plan, a pause by the admin) show within the minute. The real chat (POST) always reads the store fresh.
     public static class ChatLook
     {
-        public class Entry { public bool Found; public string Status, EoStoreId; public string[] Origins; public Dictionary<string, object> Json; public DateTime Until; }
+        public class Entry { public bool Found, Stopped; public string Status, EoStoreId; public string[] Origins; public Dictionary<string, object> Json; public DateTime Until; }
 
         static readonly ConcurrentDictionary<string, Entry> Cache = new ConcurrentDictionary<string, Entry>();
         static readonly TimeSpan Keep = TimeSpan.FromMinutes(1);
@@ -653,7 +653,7 @@ namespace RiwaqChat
             return new Entry
             {
                 Found = store != null,
-                Status = store == null ? null : store.Status,
+                Status = store == null ? null : store.Status, Stopped = BotStop.On(store),
                 EoStoreId = EasyOrders.Connected(store) && !string.IsNullOrEmpty(store.EoStoreId) ? store.EoStoreId : null,   // its own link may be learnt (EasyOrders.LearnOrigin)
                 Origins = store == null || store.AllowedOrigins == null ? new string[0] : store.AllowedOrigins.Split(','),
                 Json = ChatHandler.LookJson(store),

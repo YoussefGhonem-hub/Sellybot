@@ -118,6 +118,7 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
         // «وقّف المساعد هنا»: the assistant doesn't answer in this chat (WhatsAppBot / MetaBot / TgBot.Reply ask)
         public static bool Quiet(SqlConnection c, int storeId, string chan, string chat)
         {
+            if (BotStop.On(c, storeId)) return true;   // «وقّف ردود المساعد»: the whole store
             using (var cmd = Db.Cmd(c, "SELECT BotOff FROM dbo.InboxChats WHERE StoreId=@s AND Chan=@ch AND ChatId=@c", "@s", storeId, "@ch", chan, "@c", chat))
             { var v = cmd.ExecuteScalar(); return v is bool && (bool)v; }
         }

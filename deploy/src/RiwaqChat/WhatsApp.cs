@@ -851,6 +851,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
                         {
                             var heard = await Voice.HearRow(vs, Inbox.WaChan(line), key, vid, vurl, vtoken);
                             if (heard == Voice.Outcome.Words) { await Reply(vs, key, vchat, vid, line, ct); return; }
+                            if (BotStop.On(vs)) return;
                             if (vtoken != null && vfrom != null && works && Web.Allow("wa-media:" + vs + ":" + key, 1, TimeSpan.FromHours(1)))
                                 await Wapilot.Send(vtoken, vfrom, vchat, Voice.Sorry(heard), "sb-voice-" + vid);
                         }
@@ -873,6 +874,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
                     : m.Type == "sticker" ? "ملصق وصل من غير صورته، فالمساعد ماقدرش يشوفه"
                     : "مش صورة ولا فويس (" + (m.Type ?? "") + (string.IsNullOrEmpty(m.Mime) ? "" : ", " + m.Mime) + ")";
                 if (!s.WaEnabled || !WaAccount.HasService(s)) { WaTrace.Add(c, s.Id, line, key, m.Type, label, "bot_off", why + "، والمساعد مقفول أو خدمة الواتساب مش شغالة"); return true; }
+                if (BotStop.On(s)) { WaTrace.Add(c, s.Id, line, key, m.Type, label, "bot_stop", why + "، وصاحب المتجر موقّف ردود المساعد"); return true; }
                 if (OwnerPaused(c, s.Id, key, line)) { WaTrace.Add(c, s.Id, line, key, m.Type, label, "owner_paused", PausedWhy(s.QuietMin)); return true; }
                 if (!Web.Allow("wa-media:" + s.Id + ":" + key, 1, TimeSpan.FromHours(1))) { WaTrace.Add(c, s.Id, line, key, m.Type, label, "media_quiet", why + "، ورسالة «اكتبلي سؤالك» اتبعتت للزبون ده من أقل من ساعة"); return true; }
                 var token = WaAccount.Token(c, s);
@@ -1025,6 +1027,7 @@ ELSE
                     // («خلّي المساعد يرد دلوقتي» ends the pause early)
                     if (OwnerPaused(c, storeId, chatKey, line)) { why("owner_paused", PausedWhy(QuietTime.Picked(c, storeId))); QuietTime.Wait(c, storeId, Inbox.WaChan(line), chatKey, rowId); return; }
                     QuietTime.Over(c, storeId, Inbox.WaChan(line), chatKey);
+                    if (BotStop.On(c, storeId)) { why("bot_stop", "صاحب المتجر موقّف ردود المساعد («وقّف ردود المساعد»)"); return; }
                     if (Inbox.Quiet(c, storeId, Inbox.WaChan(line), chatKey)) { why("bot_quiet", "«🤖 المساعد ساكت هنا» متشغّلة في «محادثاتي» للمحادثة دي"); return; }   // «وقّف المساعد هنا» in SellyChat
                     // another bot on the other side (BotLoop.cs): stop here before two bots spend the month's balance on each other
                     var loop = BotLoop.Seen(rows.Select(x => new BotLoop.Msg { Customer = x.Customer, Owner = x.Owner, Body = x.Body, At = x.At }).ToList(), DateTime.UtcNow);

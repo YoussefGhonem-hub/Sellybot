@@ -315,7 +315,7 @@ namespace RiwaqChat
             // Start: the store's welcome, no assistant call (nothing from the quota)
             if (text == "/start" || text.StartsWith("/start "))
             {
-                if (!link.Enabled || !Web.Allow("tg-start:" + s.Id + ":" + chat, 3, TimeSpan.FromHours(1))) return;
+                if (BotStop.On(s) || !link.Enabled || !Web.Allow("tg-start:" + s.Id + ":" + chat, 3, TimeSpan.FromHours(1))) return;
                 HostingEnvironment.QueueBackgroundWorkItem(ct => Welcome(storeId, chat));
                 return;
             }
@@ -356,6 +356,7 @@ namespace RiwaqChat
                         {
                             var heard = await Voice.HearRow(storeId, Tg.Ch, chat, vid, "tg:" + voiceId);
                             if (heard == Voice.Outcome.Words) { await Reply(storeId, chat, vid, ct); return; }
+                            if (BotStop.On(storeId)) return;
                             if (!Web.Allow("tg-media:" + storeId + ":" + chat, 1, TimeSpan.FromHours(1))) return;
                             var say = Voice.Sorry(heard); await Send(l.Token, chat, say); using (var c2 = Db.Open()) MetaBot.Save(c2, storeId, Tg.Ch, chat, false, say, null);
                         }
@@ -373,6 +374,7 @@ namespace RiwaqChat
 
             if (text.Length == 0 && image == null)
             {
+                if (media != null && BotStop.On(s)) { MetaBot.Save(c, s.Id, Tg.Ch, chat, true, WaImages.Label(media, null), mid); return; }
                 if (media == null || !link.Enabled || !Web.Allow("tg-media:" + s.Id + ":" + chat, 1, TimeSpan.FromHours(1))) return;
                 string say = WaImages.MediaReply(media, null);
                 HostingEnvironment.QueueBackgroundWorkItem(async ct =>

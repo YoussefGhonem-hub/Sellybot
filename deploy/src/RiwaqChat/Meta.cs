@@ -677,6 +677,7 @@ namespace RiwaqChat
                         {
                             var heard = await Voice.HearRow(vs, ch, chat, vid, vurl);
                             if (heard == Voice.Outcome.Words) { await Reply(vs, ch, chat, vid, ct); return; }
+                            if (BotStop.On(vs)) return;
                             if (!Web.Allow("meta-media:" + vs + ":" + ch + ":" + chat, 1, TimeSpan.FromHours(1))) return;
                             MetaCreds k; using (var c2 = Db.Open()) k = MetaApp.ForLink(c2, vl);
                             if (k != null) await Send(vl, chat, Voice.Sorry(heard), k.Secret);
@@ -691,6 +692,7 @@ namespace RiwaqChat
             if (text.Length == 0 && !image)
             {
                 if (!m.HasMedia) return;   // reactions, reads...
+                if (BotStop.On(s)) { Save(c, s.Id, ch, chat, true, WaImages.Label(m.MediaType, null), m.Mid); return; }   // nobody asks them to write it: the owner sees that something came
                 if (!link.Enabled || !Web.Allow("meta-media:" + s.Id + ":" + ch + ":" + chat, 1, TimeSpan.FromHours(1))) return;
                 string say = WaImages.MediaReply(m.MediaType == "audio" ? "audio" : m.MediaType == "video" ? "video" : m.MediaType == "file" ? "document" : "", null);
                 int storeId = s.Id; var l = link;

@@ -2667,7 +2667,7 @@
     "in": ["📥", "وصلت، ورايحة للمساعد", ""], sent: ["✅", "المساعد رد", "ok"], confirm: ["☑️", "رد على تأكيد أوردر", "ok"], review: ["⭐", "رد على أسئلة التقييم", "ok"], optout: ["🔕", "طلب يوقف الرسايل", "ok"],
     owner: ["🙋", "صاحب الرقم رد بنفسه", "ok"], shop_add: ["🏪", "صاحب المتجر بيضيف منتج", "ok"], voice: ["🎤", "فويس", ""],
     media: ["🖼️", "من غير كلام: اتطلب منه يكتب", "warn"], media_quiet: ["🖼️", "من غير كلام: مفيش رد", "err"],
-    bot_off: ["⏸️", "المساعد مقفول", "err"], bot_quiet: ["🤐", "«المساعد ساكت هنا»", "warn"], owner_paused: ["🙋", "ساكت عشان صاحب الرقم رد", "warn"], signup: ["🆕", "رد على أسئلة إنشاء الحساب", "ok"], sb_rate: ["⭐", "رد على أسئلة تقييم Sellybot", "ok"], sb_ticket: ["🎧", "تذكرة دعم من واتساب Sellybot", "ok"], merged: ["🧩", "بعت رسالة تانية، فالرد اتجمع مع اللي بعدها", "ok"],
+    bot_off: ["⏸️", "المساعد مقفول", "err"], bot_stop: ["⏸️", "صاحب المتجر موقّف ردود المساعد", "warn"], bot_quiet: ["🤐", "«المساعد ساكت هنا»", "warn"], owner_paused: ["🙋", "ساكت عشان صاحب الرقم رد", "warn"], signup: ["🆕", "رد على أسئلة إنشاء الحساب", "ok"], sb_rate: ["⭐", "رد على أسئلة تقييم Sellybot", "ok"], sb_ticket: ["🎧", "تذكرة دعم من واتساب Sellybot", "ok"], merged: ["🧩", "بعت رسالة تانية، فالرد اتجمع مع اللي بعدها", "ok"],
     bot_loop: ["🤖", "اللي بيكلّمنا بوت: ماردّش عليه", "warn"], sellybot: ["🟢", "رسالة من رقم Sellybot: المساعد مابيردش عليها", "ok"], store_off: ["⛔", "المتجر أو الواتساب واقف", "err"], no_line: ["📵", "الرقم مش جاهز يبعت", "err"],
     service_off: ["💳", "الواتساب وقف (مفيش باقة)", "err"], line_unpaid: ["💳", "رقم إضافي مش مدفوع", "err"], plan_ended: ["💳", "الباقة خلصت", "err"],
     closing: ["🤫", "قال «تمام» بس وهو مستني رد المتجر", "ok"], limit: ["📉", "الرصيد خلص", "err"], rate_limited: ["🚦", "رسايل كتير من نفس الزبون", "warn"], ai_error: ["⚠️", "مشكلة وإحنا بنجهّز الرد", "err"],
@@ -3893,7 +3893,9 @@
         '<a class="btn ghost sm" href="index.html?store=' + encodeURIComponent(s.slug) + '" target="_blank" rel="noopener">💬 افتح الشات ↗</a>' +
         (s.phone ? '<button class="btn ghost sm" type="button" id="waOne">📱 ابعتله واتساب</button>' : '') +
         (s.isAdmin ? '' : s.status === "active" ? '<button class="btn ghost sm" type="button" id="pauseBtn">⏸️ إيقاف مؤقت</button>' : '<button class="btn sm" type="button" id="pauseBtn">▶️ رجّعه يشتغل</button>') +
+        (s.isAdmin || s.status !== "active" ? '' : '<button class="btn ' + (s.botStop ? '' : 'ghost ') + 'sm" type="button" id="botStopBtn">' + (s.botStop ? 'خلّي البوت يرد' : 'وقّف ردود البوت بس') + '</button>') +
         '<button class="btn ghost sm" id="asStore">🔑 ادخل كصاحب المتجر</button><button class="btn ghost sm del-open" type="button" data-del>🗑️ حذف المتجر</button></div>' +
+      (s.status === "active" && s.botStop ? '<div class="hint" id="botStopNote" style="margin-top:8px">البوت موقوف عن الرد ' + ago(s.botStop.at) + (s.botStop.till ? "، وبيرجع لوحده " + new Date(s.botStop.till).toLocaleString("ar-EG", { weekday: "long", hour: "numeric", minute: "2-digit" }) : " لحد ما حد يرجّعه") + '. المتجر وتأكيد الأوردرات شغالين.</div>' : '') +
       (s.status !== "active" && s.paused ? '<div id="pausedNote" style="margin-top:10px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--warn) 16%,var(--card));border:1px solid color-mix(in srgb,var(--warn) 45%,var(--card));font-size:14px;line-height:1.7">⏸️ الحساب واقف مؤقتًا ' + (s.paused.by === "owner" ? "بطلب من صاحبه" : "من الإدارة") + (s.paused.at ? " " + ago(s.paused.at) : "") + (s.paused.why ? " · السبب: " + esc(s.paused.why) : "") + '. البوت مابيردش على أي قناة، ومتجره على «متجري» مقفول، وكل الرسايل التلقائية واقفة. مفيش حاجة اتمسحت، وأيام باقته ماشية.</div>' : '') +
       '<div class="tabs" id="sdTabs"><button data-t="sub" class="on">💎 الاشتراك</button><button data-t="usage">📊 الاستهلاك</button><button data-t="hist">🧾 السجل (' + fmt(d.subscriptions.length + ((d.store.requests || []).length)) + ')</button><button data-t="edit">✏️ البيانات</button><button data-t="tk">🎧 التذاكر (' + fmt(d.tickets.length) + ')</button></div>' +
       // subscription
@@ -4016,6 +4018,15 @@
       busy(pauseBtn, true);
       try { await api("store-pause", { id: s.id, on: on, why: String(why || "") }); toast(on ? "الحساب وقف مؤقتًا ⏸️" : "الحساب رجع يشتغل ✅"); await loadStores(); openStore(s.id); }
       catch (e) { sbAlert(e.message, { title: "ماتغيّرش", danger: true }); busy(pauseBtn, false); }
+    };
+    // «وقّف ردود البوت بس» (BotStop.cs): the answers only; the store, confirmations and the rest go on. The owner sees it and can start it again
+    var bsBtn = m.querySelector("#botStopBtn");
+    if (bsBtn) bsBtn.onclick = async function () {
+      var on = !s.botStop;
+      if (on && !(await sbConfirm("البوت مش هيرد على زباينه على أي قناة لحد ما ترجّعه أو هو يرجّعه. رسايلهم بتوصله في «محادثاتي»، ومتجره وتأكيد الأوردرات شغالين.", { title: "توقّف ردود بوت «" + s.name + "»؟", ok: "وقّف الردود", no: "سيبه" }))) return;
+      busy(bsBtn, true);
+      try { await api("store-bot", { id: s.id, on: on, min: 0 }); toast(on ? "البوت وقف عن الرد" : "البوت رجع يرد"); await loadStores(); openStore(s.id); }
+      catch (e) { sbAlert(e.message, { title: "ماتغيّرش", danger: true }); busy(bsBtn, false); }
     };
     // «📱 ابعتله واتساب»: one message to the owner from Sellybot's own number, sent now (MerchantReach.ToOne); his answer comes to Sellybot's chats
     var waOne = m.querySelector("#waOne");

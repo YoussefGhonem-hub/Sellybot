@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/me.dart';
 import '../../ui/kit.dart';
 import 'common.dart';
+import 'bot_stop.dart';
 import 'quiet_time.dart';
 
 class _SlugFormatter extends TextInputFormatter {
@@ -193,6 +194,7 @@ class _MAssistantScreenState extends State<MAssistantScreen> {
             helper: 'أسلوب الكلام، قواعد مهمة، حاجات مايقولهاش... (الداتا نفسها في "علّم مساعدك").'),
         if (msg.isNotEmpty) Msg(msg, ok: msgOk),
         BusyButton('حفظ الإعدادات', expand: true, onPressed: _save),
+        const BotStopCard(),
         const QuietCard(),
         if (!Me.I.value.b('slugFixed'))
           Section(

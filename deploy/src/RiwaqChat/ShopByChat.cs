@@ -117,12 +117,14 @@ namespace RiwaqChat
             }
             l.Add(Make("my_account_pause", "إيقاف حساب التاجر مؤقتًا (on=true) أو رجوعه يشتغل (on=false). " + Pause.Effects + " ماتستخدمهاش غير لما التاجر يطلب الإيقاف أو الرجوع بنفسه بوضوح، وبعد ما تقوله إيه اللي هيحصل وتاخد موافقته.",
                 Obj("on", Bool("true = وقّف، false = رجّع الحساب يشتغل"), "why", Str("ليه وقّف (لو قال، بكلامه)"), "!on"), a => PauseTool(w, a)));
+            l.Add(Make("my_bot_stop", "إيقاف ردود المساعد على زباين التاجر (on=true) أو رجوعها (on=false). " + BotStop.Effects + " ماتستخدمهاش غير لما التاجر يطلب بنفسه.",
+                Obj("on", Bool("true = وقّف الردود، false = رجّع المساعد يرد"), "minutes", Num("المدة بالدقايق لو حددها (60 = ساعة). -1 = لحد 9 الصبح. من غيرها = لحد ما يرجّعه بنفسه"), "!on"), a => StopTool(w, a)));
             // «⚠️ حاجات مكتوبة بطريقتين» (DataConflicts.cs): his answer to the WhatsApp message, written from here
             l.Add(Make("my_data_conflicts", "الحاجات المكتوبة بطريقتين في داتا مساعد التاجر ومستنية رده (n = رقمها في رسالة «⚠️ داتا متجرك فيها … متناقضة»): id والسؤال وكل قيمة وفين مكتوبة ولينك تعديلها.",
                 Obj(), a => ConflictList(w, a)));
             l.Add(Make("my_data_fix", "يسجّل رد التاجر على حاجة منهم بالـ id: answer = الصح بكلامه هو (بيتحفظ في «" + Conflicts.ItemTitle + "» والمساعد بيرد بيه من دلوقتي)، أو fixed=true لو قال إنه صلّحها بنفسه في الداتا، أو skip=true لو قال إنها مش متناقضة. ماتخمّنش: الإجابة لازم تكون من كلامه.",
                 Obj("id", Num("id من my_data_conflicts"), "answer", Str("الصح زي ما التاجر قاله"), "fixed", Bool("قال إنه صلّحها بنفسه"), "skip", Bool("قال إنها مش متناقضة"), "!id"), a => ConflictFix(w, a)));
-            l[0].Prompt = Prompt(w, shop) + PauseNote + ConflictNote;
+            l[0].Prompt = Prompt(w, shop) + PauseNote + BotStop.Note + ConflictNote;
             return l;
         }
 
@@ -162,6 +164,22 @@ namespace RiwaqChat
                 var left = Conflicts.OpenCount(c, s.Id);
                 return Task.FromResult(ShopJson.Write(new Dictionary<string, object> { { "ok", true }, { "left", left },
                     { "next", (skip || fixedIt ? "قوله اتقفلت." : "قوله اتسجّلت، والمساعد هيرد بيها من دلوقتي.") + (shopNote != null && !skip ? " " + shopNote : "") + (left > 0 ? " فاضل " + left + "." : "") } }));
+            }
+        }
+
+        // «وقّف ردود المساعد» by the owner's word (BotStop.cs)
+        static Task<string> StopTool(Who w, Dictionary<string, object> a)
+        {
+            using (var c = Db.Open())
+            {
+                string why; var s = Pick(c, w, ShopJson.Str(ShopJson.At(a, "store"), 80), out why);
+                if (s == null) return Task.FromResult(why);
+                if (!Web.Allow("chat-botstop:" + s.Id, 20, TimeSpan.FromHours(1))) return Task.FromResult("ماتعملش: محاولات كتير في ساعة. قول للتاجر يستنى شوية.");
+                bool on = ShopJson.Bool(ShopJson.At(a, "on"));
+                var m = BotStop.Set(c, s, on, ShopJson.Int(ShopJson.At(a, "minutes")));
+                if (m == null) return Task.FromResult("ماتعملش: المدة مش مظبوطة (لحد 30 يوم، أو من غير مدة).");
+                return Task.FromResult(ShopJson.Write(new Dictionary<string, object> { { "ok", true }, { "stopped", BotStop.On(m) },
+                    { "next", on ? "قوله إن المساعد وقف عن الرد على زباينه " + BotStop.Until(m.BotStopTill) + "، وإن رسايلهم هتوصله في «محادثاتي»، وإنه يرجّعه في أي وقت بكلمة منه هنا أو من أول صفحة في لوحة التحكم." : "قوله إن المساعد رجع يرد على الرسايل الجديدة، واللي كتبوا وهو واقف يرد عليهم بنفسه من «محادثاتي»." } }));
             }
         }
 

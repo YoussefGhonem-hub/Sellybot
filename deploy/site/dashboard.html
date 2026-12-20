@@ -3126,6 +3126,8 @@
   <div class="banner" id="replyBanner" hidden></div>
   <!-- «⚠️ حاجات مكتوبة بطريقتين» (DataConflicts.cs, me.conflicts): on every page until the owner says what's right (renderCfBanner) -->
   <div class="banner" id="cfBanner" role="status" hidden></div>
+  <!-- «وقّف ردود المساعد» (BotStop.cs, me.botStop): on every page while it is stopped, so nobody forgets it (renderStop) -->
+  <div class="banner" id="bsBanner" role="status" hidden></div>
 
   <!-- home: the first page after login. What Sellybot does for this store, where each part lives, and the desktop app -->
   <section data-panel="home" class="hm">
@@ -5646,7 +5648,7 @@
       </form>
       <p class="hint" id="scSeats"></p>
     </div>
-    <p class="hint">شات الموقع مش جوه SellyChat: الزبون على موقعك بيكلّم المساعد على طول. ولو عايز توقّف المساعد على قناة كلها، اقفله من صفحتها في «🔗 ربط بحساباتك».</p>
+    <p class="hint">شات الموقع مش جوه SellyChat: الزبون على موقعك بيكلّم المساعد على طول. ولو عايز توقّف المساعد على قناة كلها، اقفله من صفحتها في «🔗 ربط بحساباتك». ولو على كل القنوات مرة واحدة: «وقّف ردود المساعد» في «المساعد».</p>
   </section>
 
   <!-- «فكّر معانا» (Council.cs): an idea -> seven advisors argue -> one verdict. Its own prepaid tokens. Hidden until the admin opens it (me.hide "council"). -->
@@ -5811,6 +5813,15 @@
   <!-- settings -->
   <section data-panel="settings" hidden>
     <div class="page-title"><div><h2>إعدادات المساعد</h2><p>اسمه وطريقة كلامه وأول رسالة الزبون بيشوفها</p></div></div>
+    <!-- «وقّف ردود المساعد» (BotStop.cs; the user, 2026-12-20): the answers only, on every channel; a tap saves -->
+    <div class="card" id="stopCard" style="margin-bottom:16px">
+      <h3 id="stopT">وقّف ردود المساعد</h3>
+      <p class="sub" id="stopSub"></p>
+      <div class="qt-row" id="stopPick" role="group" aria-labelledby="stopT"></div>
+      <button type="button" class="btn" id="stopBack" hidden>خلّي المساعد يرد تاني</button>
+      <div class="msg" id="stopMsg" role="status"></div>
+      <div class="hint">بيقف على الواتساب والماسنجر والإنستجرام والكومنتات وتيليجرام وشات الموقع. رسايل الزباين بتفضل توصلك في «محادثاتي»، ومتجرك وتأكيد الأوردرات ورسايل الشحن والعروض شغالين عادي. عايز توقّف كل حاجة؟ «وقّف حسابي مؤقتًا» من قايمة حسابك. عايزه يسكت مع زبون واحد بس؟ افتح محادثته في «محادثاتي».</div>
+    </div>
     <form class="card st-form" id="settingsForm">
       <div class="st-col">   <!-- a big screen: the chat's name and first message here, the questions and instructions beside them -->
         <label>اسم المتجر</label>
@@ -6840,6 +6851,7 @@
     $("hmWa").href = waLink("أهلاً 👋 أنا صاحب متجر " + me.name + " (" + me.slug + ") على Sellybot");
     // is the assistant answering right now?
     var why = me.status !== "active" ? (me.paused ? "الحساب واقف مؤقتًا" : "الحساب موقوف") : pl.name && pl.expired ? "الباقة خلصت" : u.pct >= 100 ? (u.pool ? "رصيد الباقة خلص" : "رصيد الشهر خلص") : "";
+    var bs = !why && me.botStop; if (bs) why = "إنت موقّف ردوده " + stopTill();   // «وقّف ردود المساعد» (BotStop.cs)
     // not stopped: says what's true (the CRO review: «شغال وبيرد على زباينك» with no data and no channel). No data yet → add it; data but
     // nowhere to answer but the chat link → link a channel; else where it answers
     var lkd = me.linked || {}, shL = shopLinked(), eoL = !!eoState().connected, waL = !!(me.orderConfirm || {}).whatsapp;
@@ -6848,11 +6860,13 @@
     var half = !why && (!dataL || !where.length);
     $("hmLive").classList.toggle("off", !!why); $("hmLive").classList.toggle("half", half);
     // link first, then the products (2026-12-07, the user's pick): until it knows the store it greets the customer and tells the owner (NoData.cs)
-    $("hmLiveT").innerHTML = why ? "المساعد واقف: " + esc(why) + (me.status === "active" ? ' · <a data-home-tab="plan">جدّده من «باقتي» ←</a>' : me.paused && me.paused.by === "owner" ? ' · <a data-pause-back>رجّعه ←</a>' : me.paused ? " · من إدارة Sellybot، كلّمهم على الدعم" : "")
+    $("hmLiveT").innerHTML = why ? "المساعد واقف: " + esc(why) + (bs ? ' · <a data-stop-back>خلّيه يرد ←</a>' : me.status === "active" ? ' · <a data-home-tab="plan">جدّده من «باقتي» ←</a>' : me.paused && me.paused.by === "owner" ? ' · <a data-pause-back>رجّعه ←</a>' : me.paused ? " · من إدارة Sellybot، كلّمهم على الدعم" : "")
       : !where.length ? 'المساعد لسه مش مربوط بأي قناة · <a data-home-tab="' + (navOn("wa") ? "wa" : "social") + '">اربطه ←</a>'
       : !dataL ? "المساعد مربوط على " + where.join(" و") + '، ولسه مايعرفش ' + (bizOf() ? "خدماتك" : "منتجاتك") + ' (بيرحّب بالزباين ويبلّغك) · <a data-home-tab="data">ابعتله منتجاتك ←</a>'
-      : "المساعد شغال وبيرد على زباينك على " + where.join(" و");
+      : "المساعد شغال وبيرد على زباينك على " + where.join(" و") + ' · <a data-stop-go>وقّف الرد</a>';
     $("hmLiveT").querySelectorAll("[data-home-tab]").forEach(function (a) { a.onclick = function () { go(a.dataset.homeTab); }; });
+    $("hmLiveT").querySelectorAll("[data-stop-back]").forEach(function (a) { a.onclick = function () { stopSet(false); }; });
+    $("hmLiveT").querySelectorAll("[data-stop-go]").forEach(function (a) { a.onclick = function () { go("settings"); window.scrollTo(0, 0); }; });
     $("hmLiveT").querySelectorAll("[data-pause-back]").forEach(function (a) { a.onclick = function () { $("menuPause").onclick(); }; });
     // the main button follows the state (the CRO review: always «جرّب شاتك», even with nothing to answer from): no data → «علّم مساعدك»
     // (+ files on Sellybot's WhatsApp), data but no channel → try it + «اربط الواتساب», else try it
@@ -8370,6 +8384,7 @@
     pb.querySelectorAll("[data-goto]").forEach(function (a) { a.onclick = function (e) { e.preventDefault(); if (renewId) upgradeTo(renewId); else if (topupCta) openTopupAnywhere(); else go("plan"); }; });
     renderWaBanner();
     renderReplyBanner();   // the admin approved / rejected a request
+    renderStop();       // «وقّف ردود المساعد»
     renderCfBanner();   // «⚠️ حاجات مكتوبة بطريقتين» in the store's data
     applyLock(); gdMark();   // the account closed (me.lock) · «ابدأ هنا»'s three steps
     // storage
@@ -12988,6 +13003,36 @@
 
   // ---------------- settings ----------------
   function stFill() { $("stName").value = me.name || ""; $("stBot").value = me.botName || ""; $("stWelcome").value = me.welcome || ""; $("stIns").value = me.instructions || ""; $("stSugg").value = me.suggestions || ""; slugFill(); quietFill(); }
+  // ---------- «وقّف ردود المساعد» (BotStop.cs, POST api/store.ashx {botStop: {on, min}}): the card in «المساعد», the banner on every page, the home's line ----------
+  var STOPS = [[60, "ساعة"], [180, "3 ساعات"], [-1, "لحد 9 الصبح"], [0, "لحد ما أرجّعه"]], stopBusy = false, stopTimer = 0;
+  function stopTill() {   // «لحد 5:30 م» / «لحد الاثنين 9:00 ص» / «لحد ما ترجّعه»
+    var t = me.botStop && me.botStop.till; if (!t) return "لحد ما ترجّعه";
+    var d = new Date(t), same = d.toDateString() === new Date().toDateString();
+    return "لحد " + (same ? "" : d.toLocaleDateString("ar-EG", { weekday: "long" }) + " ") + d.toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" });
+  }
+  function renderStop() {
+    if (!me) return;
+    var on = !!me.botStop, el = $("bsBanner"), box = $("stopPick");
+    $("stopT").textContent = on ? "المساعد واقف عن الرد " + stopTill() : "وقّف ردود المساعد";
+    $("stopSub").textContent = on ? "الرسايل اللي بتوصل دلوقتي محدش بيرد عليها غيرك. لما يرجع، بيرد على الرسايل الجديدة بس." : "عايز ترد على زباينك بنفسك شوية؟ وقّفه للمدة اللي تختارها، وبيرجع لوحده لما تخلص.";
+    $("stopBack").hidden = !on; box.textContent = "";
+    if (!on) STOPS.forEach(function (x) { var b = document.createElement("button"); b.type = "button"; b.textContent = x[1]; b.onclick = function () { stopSet(true, x[0]); }; box.appendChild(b); });
+    el.hidden = !on || me.status !== "active";
+    el.innerHTML = el.hidden ? "" : '<span class="bn-ic"><svg class="ni" aria-hidden="true"><use href="#ni-bot"/></svg></span><span class="bn-t"><b>المساعد واقف عن الرد ' + esc(stopTill()) + '</b><small>رسايل زباينك بتوصلك في «محادثاتي»، وإنت اللي بترد عليها.</small></span><a href="#settings" class="bn-cta">خلّيه يرد تاني</a>';
+    var c = el.querySelector(".bn-cta"); if (c) c.onclick = function (e) { e.preventDefault(); stopSet(false); };
+    clearTimeout(stopTimer);   // the time is over while the page is open: the screen says so by itself
+    var left = on && me.botStop.till ? new Date(me.botStop.till) - Date.now() : 0;
+    if (left > 0 && left < 864e5) stopTimer = setTimeout(function () { me.botStop = null; renderStop(); renderHome(); }, left + 1000);
+  }
+  async function stopSet(on, min) {
+    if (stopBusy) return; stopBusy = true; setMsg("stopMsg", "");
+    try {
+      var r = await api("api/store.ashx", { method: "POST", json: { botStop: { on: on, min: min || 0 } } }); me.botStop = r.botStop;   // no render(): unsaved words in the form stay
+      renderStop(); renderHome(); toast(on ? "المساعد وقف عن الرد " + stopTill() : "المساعد رجع يرد على الرسايل الجديدة");
+    } catch (err) { setMsg("stopMsg", err.message); if (!$("stopMsg").offsetParent) toast(err.message); }
+    finally { stopBusy = false; }
+  }
+  $("stopBack").onclick = function () { stopSet(false); };
   // ---------- «المساعد يسكت قد إيه لما ترد بنفسك» (QuietTime.cs): the ready times save with a tap; «مدة تانية» opens a box ----------
   var QUIET = [5, 15, 30, 60, 120, 360, 720, 1440], quietOther = false, quietBusy = false;
   function quietCount(n, one, two, few) { return n === 1 ? one : n === 2 ? two : fmt(n) + " " + (n <= 10 ? few : one); }

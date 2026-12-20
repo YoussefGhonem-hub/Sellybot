@@ -74,6 +74,7 @@ namespace RiwaqChat
                     .Append(s.PausedAt.HasValue ? " من يوم " + ShopRent.When(s.PausedAt.Value) : "")
                     .Append(": المساعد مابيردش والمتجر مقفول وكل الرسايل التلقائية واقفة. ")
                     .Append(s.PausedBy == "owner" ? "لو طلب يرجّعه استخدم my_account_pause بـ on=false." : "هو مايقدرش يرجّعه بنفسه: قوله إن الإدارة هي اللي بترجّعه، وإنه يكلّمهم على الدعم أو واتساب 01041775955.").Append("\n").ToString();
+            if (BotStop.On(s)) sb.Append("  - 🔕 التاجر موقّف ردود المساعد على زباينه ").Append(BotStop.Until(s.BotStopTill)).Append(" (عشان كده البوت مابيردش). لو طلب يرجّعه استخدم my_bot_stop بـ on=false.\n");
             string sub = "يشترك في باقة من «💎 باقتي» (الواتساب جوه كل الباقات)";
             if (Billing.Locked(c, s))
             {

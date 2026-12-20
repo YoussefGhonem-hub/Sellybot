@@ -175,6 +175,19 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
     await _run(() => Api.I.sa('store-pause', body: {'id': s.i('id'), 'on': on, 'why': why}), on ? 'الحساب وقف مؤقتًا ⏸️' : 'الحساب رجع يشتغل ✅');
   }
 
+  // «وقّف ردود البوت بس» (BotStop.cs): the answers only
+  Future<void> _botStop(Json s) async {
+    final on = s.m('botStop').isEmpty;
+    if (on &&
+        !await confirm(context,
+            title: 'توقّف ردود بوت «${s.s('name')}»؟',
+            body: 'البوت مش هيرد على زباينه على أي قناة لحد ما ترجّعه أو هو يرجّعه. رسايلهم بتوصله في «محادثاتي»، ومتجره وتأكيد الأوردرات شغالين.',
+            ok: 'وقّف الردود')) {
+      return;
+    }
+    await _run(() => Api.I.sa('store-bot', body: {'id': s.i('id'), 'on': on, 'min': 0}), on ? 'البوت وقف عن الرد' : 'البوت رجع يرد');
+  }
+
   Future<void> _delete(Json s) async {
     final r = await showModalBottomSheet<Json>(context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => _DeleteSheet(store: s));
     if (r == null || !mounted) return;
@@ -378,6 +391,7 @@ class _StoreScreenState extends State<StoreScreen> with SingleTickerProviderStat
           if (phone.isNotEmpty) SmallBusy('📱 ابعتله من رقم Sellybot', onPressed: () => _waOne(s)),
           if (phone.isNotEmpty) SmallAction('💬 كلّمه من موبايلك', onPressed: () => openWhatsApp(context, phone)),
           if (!s.b('isAdmin')) SmallBusy(s.s('status') == 'active' ? '⏸️ إيقاف مؤقت' : '▶️ رجّعه يشتغل', key: const ValueKey('store-pause'), onPressed: () => _pause(s)),
+          if (!s.b('isAdmin') && s.s('status') == 'active' && s.containsKey('botStop')) SmallBusy(s.m('botStop').isEmpty ? 'وقّف ردود البوت بس' : 'خلّي البوت يرد', onPressed: () => _botStop(s)),
           SmallBusy('🔑 ادخل كصاحب المتجر', onPressed: () => _loginAs(s)),
           SmallAction('🗑️ حذف المتجر', danger: true, onPressed: () => _delete(s)),
         ]),

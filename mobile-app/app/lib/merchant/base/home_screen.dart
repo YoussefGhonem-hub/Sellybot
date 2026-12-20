@@ -19,6 +19,7 @@ import '../../core/sales.dart';
 import '../../ui/guide.dart' show metaNudge, nextStep, NextStepCard;
 import '../../ui/kit.dart';
 import '../../ui/web_screen.dart';
+import '../channels/bot_stop.dart';
 import '../channels/chat_kit.dart' show chatHome;
 import '../catalog/common.dart' show plural;
 import 'news_screen.dart';
@@ -143,7 +144,10 @@ class _MHomeScreenState extends State<MHomeScreen> {
             ? 'الباقة خلصت'
             : u.n('pct') >= 100
                 ? (u.b('pool') ? 'رصيد الباقة خلص' : 'رصيد الشهر خلص')
-                : '';
+                : botStopped(me)
+                    ? 'إنت موقّف ردوده ${stopTill(me)}'   // BotStop.cs
+                    : '';
+    final stopped = botStopped(me);
     final left = u.n('msgLeft') < 0 ? 0 : u.n('msgLeft').round();
     final chars = kn.i('chars');
     final lk = me.m('linked');
@@ -182,7 +186,11 @@ class _MHomeScreenState extends State<MHomeScreen> {
                                 : 'المساعد شغال وبيرد على زباينك على ${where.join(' و')}',
                     style: TextStyle(fontWeight: FontWeight.w600, color: why.isEmpty ? null : s.err))),
           ]),
-          if (why.isNotEmpty && me.s('status') == 'active')
+          if (stopped && me.s('status') == 'active')
+            Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => setBotStop(context, false), child: const Text('خلّيه يرد تاني ←')))
+          else if (why.isEmpty && !half && me.containsKey('botStop'))
+            Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => askBotStop(context), child: const Text('وقّف الرد')))
+          else if (why.isNotEmpty && me.s('status') == 'active')
             Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => context.push('/m/plan'), child: Text(noSales ? 'تفاصيل باقتك ←' : 'جدّده من «باقتي» ←')))
           else if (half)
             Align(

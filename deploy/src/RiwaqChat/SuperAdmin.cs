@@ -1173,6 +1173,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
                         case "shopify-app-clear": if (!post) break; ShopifyApp.AdminClear(c, b, res, WaAccount.Origin(req)); return;
                         case "store-create": if (!post) break; StoreCreate(c, b, res); return;
                         case "store-update": if (!post) break; StoreUpdate(c, b, res); return;
+                        case "store-bot": if (!post) break; BotStop.Admin(c, b, res); return;   // «وقّف ردود المساعد» in the store's box
                         case "store-pause": if (!post) break; Pause.Admin(c, b, res); return;   // «⏸️ إيقاف مؤقت» in the store's box
                         case "stores-pause": if (!post) break; Pause.AdminMany(c, b, res); return;   // the ticked stores together
                         case "stores-wipe": if (!post) break; Web.Json(res, 200, new Dictionary<string, object> { { "stores", StoreWipe.Many(c, StoreWipe.Ids(b)) } }); return;   // what «احذفهم» takes, a line per store
@@ -1401,7 +1402,7 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
             bool hasPlan = r["PlanId"] != DBNull.Value, trial = !hasPlan && !(bool)r["IsAdmin"];
             return new Dictionary<string, object>
             {
-                { "id", r["Id"] }, { "slug", r["Slug"] }, { "name", r["Name"] }, { "email", r["OwnerEmail"] }, { "phone", r["OwnerPhone"] as string ?? "" }, { "status", r["Status"] }, { "paused", Pause.Json(r) }, { "isAdmin", r["IsAdmin"] }, { "demo", (bool)r["IsAdmin"] && ShopDemo.IsAccount(r["Slug"] as string) },
+                { "id", r["Id"] }, { "slug", r["Slug"] }, { "name", r["Name"] }, { "email", r["OwnerEmail"] }, { "phone", r["OwnerPhone"] as string ?? "" }, { "status", r["Status"] }, { "paused", Pause.Json(r) }, { "botStop", BotStop.Json(r) }, { "isAdmin", r["IsAdmin"] }, { "demo", (bool)r["IsAdmin"] && ShopDemo.IsAccount(r["Slug"] as string) },
                 { "limit", r["MonthlyTokenLimit"] }, { "limitUsd", Billing.UsdForUnits(Convert.ToInt64(r["MonthlyTokenLimit"])) }, { "unlimited", Billing.Unlimited(r["Slug"] as string) },
                 { "plan", hasPlan ? r["PlanName"] as string : null }, { "planId", hasPlan ? r["PlanId"] : null }, { "planEndsAt", ends.HasValue ? ends.Value.ToString("o") : "" },
                 { "planExpired", hasPlan && ends.HasValue && ends.Value < DateTime.UtcNow },
@@ -1489,7 +1490,7 @@ FROM dbo.Stores s", "@fb", MetaApp.Fb, "@ig", MetaApp.Ig))
         }
 
         const string StoreSelect = @"SELECT s.Id, s.Slug, s.Name, s.OwnerEmail, s.Status, s.IsAdmin, s.MonthlyTokenLimit, s.PoolFrom, s.PlanId, s.PlanName, s.PlanEndsAt, s.CreatedAt,
-  s.ShopifyDomain, s.ShopifyShop, s.AllowedOrigins, s.BubbleStyle, s.BrandColor, s.OwnerPhone, s.PausedAt, s.PausedBy, s.PauseWhy, s.ParentId, s.TrialAt, s.TrialEndsAt, (SELECT p.Name FROM dbo.Stores p WHERE p.Id = s.ParentId) AS ParentName,
+  s.ShopifyDomain, s.ShopifyShop, s.AllowedOrigins, s.BubbleStyle, s.BrandColor, s.OwnerPhone, s.PausedAt, s.PausedBy, s.PauseWhy, s.BotStopAt, s.BotStopTill, s.ParentId, s.TrialAt, s.TrialEndsAt, (SELECT p.Name FROM dbo.Stores p WHERE p.Id = s.ParentId) AS ParentName,
   -- the plan's part of the month: what the trial used before the plan started this month is left out (PlanUsageBase)
   ISNULL(u.Messages,0) - ISNULL(b.Messages,0) AS Messages, ISNULL(u.InputTokens,0) - ISNULL(b.InputTokens,0) AS I, ISNULL(u.CacheReadTokens,0) - ISNULL(b.CacheReadTokens,0) AS CR,
   ISNULL(u.CacheWriteTokens,0) - ISNULL(b.CacheWriteTokens,0) AS CW, ISNULL(u.OutputTokens,0) - ISNULL(b.OutputTokens,0) AS O,

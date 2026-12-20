@@ -206,6 +206,7 @@ namespace RiwaqChat
                     if (rows.Count == 0 || rows[0].Id != rowId) return;                                                 // a newer comment answers everything
                     if (Inbox.PausedUntil(c, storeId, Ch, thread) != null) { QuietTime.Wait(c, storeId, Ch, thread, rowId, commentId + "|" + fromId + "|" + postId); return; }
                     QuietTime.Over(c, storeId, Ch, thread);   // the owner answered here by hand
+                    if (BotStop.On(c, storeId)) return;   // «وقّف ردود المساعد»
 
                     s = Db.StoreById(c, storeId);
                     link = MetaApp.Link(c, storeId, MetaApp.Fb);
