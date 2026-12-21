@@ -18,6 +18,21 @@
   })();
 </script>
 <link rel="preconnect" href="https://connect.facebook.net">
+<!-- Meta Pixel started HERE in the first bytes, like start.html (the ads person, 2026-12-21: 40% of the clicks on this page never became a landing page view,
+     while the pixel waited for pixel.js). The same loader, init and PageView (with __sbData); pixel.js sees window.__sbPV and only adds sbTrack for
+     ViewContent and the later events. Keep the ID and the host check in step with pixel.js. -->
+<script>
+(function () {
+  if (!/^(www\.)?sellybot\.online$/.test(location.hostname)) return;   // only the real site
+  window.__sbPV = 1;
+  !function (f, b, e, v, n, t, s) {
+    if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
+    if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = [];
+    t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s);
+  }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init', '2169409460277527'); fbq('track', 'PageView', window.__sbData || {});
+})();
+</script>
 <script src="/pixel.js?v=2" async onload="if(window.sbTrack)sbTrack('ViewContent',{content_name:'services',content_category:window.__sbData.content_category})"></script>
 <title>موديريتور بيرد على صفحتك 24 ساعة · Sellybot</title>
 <meta name="robots" content="noindex">
@@ -100,9 +115,14 @@ details p{padding:0 0 16px;color:var(--muted);font-size:16.5px;max-width:42em}
 footer{padding:20px 0 26px;text-align:center;font-size:14.5px;color:var(--muted)}footer a{color:inherit}
 .bar{position:sticky;bottom:0;z-index:20;padding:9px 18px calc(9px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
 .bar .btn{min-height:50px;background:#128c4b;color:#fff;box-shadow:none}:root[data-theme=dark] .bar .btn{color:#fff}
+/* سيلّي's chat bubble (widget.js) sits above the WhatsApp bar while the bar is up (--sb-lift moves the bubble) */
+@media (max-width:859px){:root.bar-on{--sb-lift:68px}}
+/* real merchants' rating (api/rate.ashx), under the first screen's buttons; nothing shows without it */
+.rate{margin:14px auto 0;max-width:30em;text-align:center;font-size:15px;color:var(--muted)}.rate b{color:var(--ink,inherit)}.rate .st{color:#e3a008;letter-spacing:1px}
+.rate q{display:block;margin-top:4px;font-size:15.5px;color:inherit}.rate q:before,.rate q:after{content:none}
 @media (min-width:860px){
   .hero{padding:30px 0 50px}.hero .wrap{display:grid;grid-template-columns:1.08fr .92fr;gap:52px;align-items:center}
-  .cta{grid-template-columns:auto auto;justify-content:start}.note{text-align:start}
+  .cta{grid-template-columns:auto auto;justify-content:start}.note,.rate{text-align:start}.rate{margin-inline:0}
   .steps{grid-template-columns:repeat(3,1fr);gap:26px}section.s{padding:42px 0}.offer{padding:40px}th,td{padding:15px 18px;font-size:17px}
   .bar{display:none}
 }
@@ -196,6 +216,7 @@ details[open] p{animation:up .3s}
       <a class="btn wa" data-wa href="https://wa.me/201041775955" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.3-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.4 9.8 10.1 5.2 16 5.2s10.6 4.6 10.6 10.4S21.9 26.1 16 26.1zm5.8-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.6.1-.2.1-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>كلّمنا على واتساب</a>
     </div>
     <p class="note">من غير كارت. والواتساب معاك أول 4 أيام من التجربة.</p>
+    <p class="rate" id="rate" hidden></p>
   </div>
   <div class="demo" style="margin-top:34px">
     <span class="ex">مثال</span>
@@ -370,7 +391,23 @@ details[open] p{animation:up .3s}
     box.addEventListener("click", function (e) { var h = e.target.closest(".ph"); if (!h || matchMedia("(min-width:860px)").matches) return; var c = h.parentNode, was = c.classList.contains("open"); all("#pls .pl").forEach(function (x) { x.classList.remove("open"); x.firstChild.setAttribute("aria-expanded", "false"); }); if (!was) { c.classList.add("open"); h.setAttribute("aria-expanded", "true"); } });
   }
   // the WhatsApp bar waits while the first screen's own buttons are in sight, so nothing sits on the trial button
-  if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { document.getElementById("bar").classList.toggle("off", e[0].isIntersecting); }).observe(document.getElementById("cta"));
+  if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { document.getElementById("bar").classList.toggle("off", e[0].isIntersecting); document.documentElement.classList.toggle("bar-on", !e[0].isIntersecting); }).observe(document.getElementById("cta"));
+  // ---------- real merchants' rating (the same as the home page's, api/rate.ashx): only when 3 or more rated; never typed here ----------
+  fetch("/api/rate.ashx?action=list", { credentials: "same-origin" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+    if (!d || !(d.count >= 3) || !d.avg) return;
+    var best = ((d.reviews || []).filter(function (v) { return v.stars >= 4 && String(v.text || "").trim().length >= 12; }).sort(function (a, b) { return String(b.text).length - String(a.text).length; }))[0];
+    var who = best && (best.anon || !best.name ? "تاجر على Sellybot" : best.name), box = document.getElementById("rate");
+    box.innerHTML = '<span class="st" aria-hidden="true">★★★★★</span> <b>' + (Math.round(d.avg * 10) / 10) + " من 5</b> من " + fmt(d.count) + (d.count <= 10 ? " تجار" : " تاجر") + " بيستخدموا Sellybot" +
+      (best ? "<q>«" + esc(String(best.text).trim()) + "» — " + esc(who) + "</q>" : "");
+    box.hidden = false;
+  }).catch(function () { });
+})();
+</script>
+<script>
+// سيلّي's chat (widget.js), the same as the home page's: it comes 2.5 s after the page is up, so the first screen never waits for it
+(function () {
+  function load() { var s = document.createElement("script"); s.src = "/widget.js?v=20261221a"; s.async = true; s.setAttribute("data-store", "sellybot"); document.body.appendChild(s); }
+  if (document.readyState === "complete") setTimeout(load, 2500); else addEventListener("load", function () { setTimeout(load, 2500); });
 })();
 </script>
 </body>

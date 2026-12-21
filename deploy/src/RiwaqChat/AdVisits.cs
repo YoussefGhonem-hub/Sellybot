@@ -100,9 +100,23 @@ DELETE FROM dbo.AdVisits WHERE At < DATEADD(DAY, -90, SYSUTCDATETIME());", c)) c
         {
             using (var cmd = Db.Cmd(c, "UPDATE dbo.AdVisits SET StoreId=@s WHERE Code=@c AND (StoreId IS NULL OR StoreId=@s)", "@s", storeId, "@c", code)) if (cmd.ExecuteNonQuery() == 0) return false;
             using (var cmd = Db.Cmd(c, @"UPDATE s SET AdVisit=v.Code, BizType=COALESCE(s.BizType, v.Kind), DataVersion=s.DataVersion+1, AdUrl=COALESCE(s.AdUrl, @u + CASE WHEN v.Kind IN ('restaurant','fashion','accessories','supplements') THEN 'shops.html' ELSE 'services.html' END),
+    AdPage=COALESCE(s.AdPage, CASE WHEN v.Kind IN ('restaurant','fashion','accessories','supplements') THEN 'shops' ELSE 'services' END),
     AdIp=COALESCE(NULLIF(s.AdIp, ''), v.Ip, ''), AdUa=CASE WHEN ISNULL(s.AdIp, '')='' THEN COALESCE(v.Ua, s.AdUa) ELSE COALESCE(s.AdUa, v.Ua) END, AdFbp=COALESCE(s.AdFbp, v.Fbp), AdFbc=COALESCE(s.AdFbc, v.Fbc)
   FROM dbo.Stores s JOIN dbo.AdVisits v ON v.Code=@c WHERE s.Id=@s", "@u", Site, "@c", code, "@s", storeId)) cmd.ExecuteNonQuery();
             return true;
+        }
+
+        // سيلّي's chat opened on services.html (the ads person, 2026-12-21: the live chat there like the home page's): the visitor is most likely a
+        // clinic, a beauty centre or a services business, not a shop. Only what the page itself says works (its FAQ).
+        public static string ChatHint(Uri page)
+        {
+            if (page == null || !page.AbsolutePath.Equals("/services.html", StringComparison.OrdinalIgnoreCase)) return null;
+            var m = Regex.Match(page.Query, @"[?&]t=(clinic|beauty|services)(&|$)"); string t = m.Success ? m.Groups[1].Value : "services";
+            string who = t == "clinic" ? "عيادة" : t == "beauty" ? "سنتر تجميل" : "بيزنس خدمات", where = t == "clinic" ? "العيادات" : t == "beauty" ? "مراكز التجميل" : "الخدمات";
+            return "الزائر ده فاتح الشات من صفحة Sellybot لـ" + where + ". غالبًا صاحب " + who + "، مش متجر بيبيع منتجات: كلّمه عن إن المساعد بيرد على رسايل صفحته وكومنتاتها والواتساب، بأسعاره ومواعيده وعنوانه هو، 24 ساعة. "
+                + "متفترضش إن عنده منتجات أو أوردرات أو متجر إلا لو قال كده، وقول «حسابك» أو «" + (t == "clinic" ? "عيادتك" : t == "beauty" ? "السنتر بتاعك" : "شغلك") + "» مش «متجرك». "
+                + (t == "clinic" ? "ولو سأل عن الحجز: المساعد بيقول المواعيد والأسعار ومش بيأكد حجز من نفسه، ولو عايز حجز أونلاين فيه صفحة حجز باسم عيادته، المريض بيختار منها الدكتور والميعاد."
+                                 : "ولو سأل عن الحجز: المساعد بيقول المواعيد والأسعار ومش بيأكد حجز من نفسه.");
         }
 
         // ---------- the admin, on the store's page: {storeId, kind: ""|one of the seven} or {storeId, code: "SB-48213"} ----------

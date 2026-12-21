@@ -6415,6 +6415,8 @@
     // the form says it's free and what comes next (the CRO review: it said neither, and visitors from the ads leave on «a payment?»)
     signup: ["اعمل حساب لمتجرك ببلاش 🚀", "في أقل من دقيقة ومن غير كارت. حسابك ← اختار «المجانية» (7 أيام ببلاش) ← ضيف داتا متجرك"] };
   // ?type=clinic|beauty|services (the ads' page services.html) or restaurant|fashion|accessories|supplements (shops.html; biz.js): the same form in that business's words. The id is made by itself, as for everyone
+  // the page that sent the visitor here (a link on services.html, shops.html, the home page...): Meta's StartTrial says it (SellyAds.Landing)
+  var LANDING = (function () { try { var s = sessionStorage.getItem("sb-lp"); if (s) return s; var r = document.referrer ? new URL(document.referrer) : null; if (r && r.host === location.host && !/dashboard\.html$/i.test(r.pathname)) { s = r.pathname; sessionStorage.setItem("sb-lp", s); } return s || ""; } catch (e) { return ""; } })();
   var BIZ_K = (/[?&]signup=1\b/.test(location.search) && /[?&]type=(clinic|beauty|services|restaurant|fashion|accessories|supplements)(?=&|#|$)/.exec(location.search) || [])[1] || "", BIZ = window.SBBiz ? SBBiz.kind(BIZ_K) : null;
   if (BIZ) {
     AUTH_TEXT.signup = ["اعمل حساب " + BIZ.your.replace(/^/, "ل") + " ببلاش", "في أقل من دقيقة ومن غير كارت. حسابك ← اختار «المجانية» (7 أيام ببلاش) ← " + (BIZ.first || "ارفع خدماتك وأسعارك")];
@@ -6505,7 +6507,7 @@
     try {
       if (!signupPhone(withCode($("sPhone").value))) { sbHit("err", "bad_phone"); setMsg("sMsg", "اكتب رقمك على الواتساب صح، مثلًا 01001234567 (أو برمز الدولة لو برّه مصر)."); $("sPhone").focus(); shake(); return; }
       if ($("sPass").value.length < 8) { sbHit("err", "weak_password"); setMsg("sMsg", "الباسورد لازم يكون 8 حروف على الأقل."); $("sPass").focus(); shake(); return; }
-      me = await api("api/auth.ashx?action=signup", { method: "POST", json: { name: $("sName").value, slug: "", email: $("sEmail").value, phone: withCode($("sPhone").value), password: $("sPass").value, type: BIZ_K } });
+      me = await api("api/auth.ashx?action=signup", { method: "POST", json: { name: $("sName").value, slug: "", email: $("sEmail").value, phone: withCode($("sPhone").value), password: $("sPass").value, type: BIZ_K, lp: LANDING } });
       if (window.sbTrack) window.sbTrack("CompleteRegistration", me && me.ads && me.ads.cat ? { content_category: me.ads.cat } : {}, { eid: me && me.ads && me.ads.eid, xid: me && me.ads && me.ads.xid, em: $("sEmail").value });   // Sellybot's ads (pixel.js, SellyAds.cs): a new account
       showApp(true); toast((BIZ ? "تم إنشاء حسابك" : "تم إنشاء متجرك") + " 🎉 اختار باقتك عشان تبدأ");   // a web account starts with no plan and no trial: «باقتي» comes next (applyLock)
     } catch (err) { sbHit("err", err.code || (err.status ? "server" : "network")); setMsg("sMsg", err.message); taken(err.code); shake(); }
@@ -8580,7 +8582,7 @@
     var a; try { a = await api("api/auth.ashx?action=ads"); } catch (e) { return; }
     if (!a) return;
     if (a.eid) {
-      var td = { currency: "EGP", value: 0, content_name: "المجانية" }; if (a.cat) td.content_category = a.cat;
+      var td = { currency: "EGP", value: 0, content_name: "المجانية" }; if (a.cat) td.content_category = a.cat; if (a.lp) td.landing_page = a.lp;
       if (window.sbTrack) window.sbTrack("StartTrial", td, { eid: a.eid, xid: a.xid, em: a.em });
       try { await api("api/auth.ashx?action=ads-sent", { method: "POST", json: {} }); } catch (e) { }
     }

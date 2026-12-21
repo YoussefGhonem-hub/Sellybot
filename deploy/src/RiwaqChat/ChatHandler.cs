@@ -193,6 +193,7 @@ namespace RiwaqChat
                 if (extra != null) sysBlocks.Add(new TextBlockParam { Text = "المحادثة دي على موقع " + (ShopBooking.IsClinicStore(store.Id) ? "العيادة." : "المتجر.") + string.Concat(extra.Select(x => x.Prompt)) + CareNote(store, extra, true) });
                 Earlier(conn, store, messages, sysBlocks);
                 if (conn != null && store != null && store.Slug == SiteBot.Slug && Money.Visitor(ctx, conn)) sysBlocks.Add(new TextBlockParam { Text = Money.BotNote(conn) });   // dollars for a visitor outside Egypt
+                if (store != null && store.Slug == SiteBot.Slug) { string hint = null; try { hint = AdVisits.ChatHint(req.UrlReferrer); } catch (UriFormatException) { } if (hint != null) sysBlocks.Add(new TextBlockParam { Text = hint }); }   // the ads' page for clinics / beauty / services
                 Cache(sysBlocks);
                 var parameters = new MessageCreateParams
                 {

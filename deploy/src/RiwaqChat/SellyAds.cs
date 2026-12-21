@@ -73,6 +73,7 @@ IF COL_LENGTH('dbo.Stores', 'AdTrialPxAt') IS NULL ALTER TABLE dbo.Stores ADD Ad
 IF COL_LENGTH('dbo.Stores', 'AdSubPxAt') IS NULL ALTER TABLE dbo.Stores ADD AdSubPxAt DATETIME2 NULL;
 IF COL_LENGTH('dbo.Stores', 'AdLinkAt') IS NULL ALTER TABLE dbo.Stores ADD AdLinkAt DATETIME2 NULL, AdLinkPxAt DATETIME2 NULL, AdReplyAt DATETIME2 NULL, AdReplyPxAt DATETIME2 NULL;
 IF COL_LENGTH('dbo.Stores', 'AdAnsAt') IS NULL ALTER TABLE dbo.Stores ADD AdAnsAt DATETIME2 NULL, AdAnsKind NVARCHAR(4) NULL;
+IF COL_LENGTH('dbo.Stores', 'AdPage') IS NULL ALTER TABLE dbo.Stores ADD AdPage NVARCHAR(30) NULL;
 IF COL_LENGTH('dbo.Subscriptions', 'AdSubAt') IS NULL
 BEGIN
   SET XACT_ABORT ON; BEGIN TRAN;
@@ -176,7 +177,19 @@ END";
         // ---------- a new account from the web ----------
         // What the page's pixel needs to send the same event: {eid, xid}. The server's own copy goes to Meta in the background, and what
         // StartTrial will need later is kept on the store.
-        public static Dictionary<string, object> Registered(SqlConnection c, HttpRequest req, int storeId, string email, string phone)
+        // The page the visitor came to before signing up, by name (the ads person, 2026-12-21: «نعرف التجارب جاية منين»): home, services, shops,
+        // pricing, go... From the dashboard's "lp" (the page that sent it there: dashboard.html keeps document.referrer) or the request's own page
+        // (a sign-up inside سيلّي's chat). Kept in Stores.AdPage and sent as landing_page with StartTrial; the other events are as they were.
+        public static string Landing(string pathOrUrl)
+        {
+            if (string.IsNullOrWhiteSpace(pathOrUrl)) return null;
+            string p = pathOrUrl.Trim(); Uri u;
+            if (Uri.TryCreate(p, UriKind.Absolute, out u)) { if (!u.Host.EndsWith("sellybot.online", StringComparison.OrdinalIgnoreCase)) return null; p = u.AbsolutePath; }
+            p = p.Split('?', '#')[0].Trim('/').ToLowerInvariant(); if (p.EndsWith(".html")) p = p.Substring(0, p.Length - 5);
+            if (p == "" || p == "start" || p == "index") return "home";
+            return p == "dashboard" || !Regex.IsMatch(p, "^[a-z0-9_-]{1,30}$") ? null : p;
+        }
+        public static Dictionary<string, object> Registered(SqlConnection c, HttpRequest req, int storeId, string email, string phone, string landing = null)
         {
             var forPage = new Dictionary<string, object> { { "eid", EventId(storeId) }, { "xid", storeId.ToString() } };
             try
@@ -188,8 +201,9 @@ END";
                 // the page they signed up on: our own address and a plain path, nothing from the query
                 var r = req.UrlReferrer; string url = r != null && Regex.IsMatch(r.AbsolutePath, @"^/[A-Za-z0-9/_\-.]{0,199}$") ? r.GetLeftPart(UriPartial.Path) : "https://sellybot.online/dashboard.html";
                 if (url.Length > 300) url = "https://sellybot.online/dashboard.html";
-                using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdIp=@ip, AdUa=@ua, AdFbp=COALESCE(@p, AdFbp), AdFbc=COALESCE(@f, AdFbc), AdUrl=@u WHERE Id=@s",
-                    "@ip", (object)ip ?? "", "@ua", (object)ua ?? DBNull.Value, "@p", (object)fbp ?? DBNull.Value, "@f", (object)fbc ?? DBNull.Value, "@u", url, "@s", storeId)) cmd.ExecuteNonQuery();
+                string page = Landing(landing) ?? Landing(url);
+                using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdIp=@ip, AdUa=@ua, AdFbp=COALESCE(@p, AdFbp), AdFbc=COALESCE(@f, AdFbc), AdUrl=@u, AdPage=COALESCE(@pg, AdPage) WHERE Id=@s",
+                    "@ip", (object)ip ?? "", "@ua", (object)ua ?? DBNull.Value, "@p", (object)fbp ?? DBNull.Value, "@f", (object)fbc ?? DBNull.Value, "@u", url, "@pg", (object)page ?? DBNull.Value, "@s", storeId)) cmd.ExecuteNonQuery();
 
                 string token = Token(c); if (token == null) { if (!string.IsNullOrEmpty(Billing.Get(c, TokenKey))) Billing.Set(c, LastKey, "error: التوكن ماتقراش، حطه تاني|" + Now()); return forPage; }
                 var ev = new Dictionary<string, object> { { "event_name", "CompleteRegistration" }, { "event_time", Unix(DateTime.UtcNow) }, { "event_id", EventId(storeId) },
@@ -219,12 +233,14 @@ END";
   OR EXISTS (SELECT 1 FROM dbo.MetaLinks m WHERE m.StoreId=s.Id) OR EXISTS (SELECT 1 FROM dbo.TgLinks t WHERE t.StoreId=s.Id)
   OR EXISTS (SELECT 1 FROM dbo.Shops h WHERE h.StoreId=s.Id AND h.SubmittedAt IS NOT NULL) OR s.AdBotAt IS NOT NULL)))";
         static Dictionary<string, object> WithCat(SqlConnection c, int id, Dictionary<string, object> ev) { AdVisits.Category(c, id, (Dictionary<string, object>)ev["custom_data"]); return ev; }
-        static Dictionary<string, object> TrialEvent(int id, string email, string phone, string ip, string ua, string fbp, string fbc, string url)
+        static Dictionary<string, object> TrialEvent(int id, string email, string phone, string ip, string ua, string fbp, string fbc, string url, string page)
         {
-            return new Dictionary<string, object> { { "event_name", "StartTrial" }, { "event_time", Unix(DateTime.UtcNow) }, { "event_id", "sb-trial-" + id },
+            var ev = new Dictionary<string, object> { { "event_name", "StartTrial" }, { "event_time", Unix(DateTime.UtcNow) }, { "event_id", "sb-trial-" + id },
                 { "action_source", "website" }, { "event_source_url", string.IsNullOrEmpty(url) ? "https://sellybot.online/dashboard.html" : url },
                 { "user_data", User(id, email, phone, string.IsNullOrEmpty(ip) ? null : ip, ua, fbp, fbc) },
                 { "custom_data", new Dictionary<string, object> { { "value", 0 }, { "currency", "EGP" }, { "content_name", "المجانية" } } } };   // value 0: the marketer, 2026-12-01
+            if (!string.IsNullOrEmpty(page)) ((Dictionary<string, object>)ev["custom_data"])["landing_page"] = page;   // the page they came from (Landing)
+            return ev;
         }
         // «المجانية» picked just now (FreeTrial.Start): StartTrial at once, with this request's own IP, browser and cookies (the sign-up's
         // when this one has none); a web sign-up only. Three tries; if all fail the job lane tries again (AdTrialAt back to NULL).
@@ -232,12 +248,12 @@ END";
         {
             try
             {
-                string email, phone, ip0, ua0, fbp0, fbc0;
-                using (var cmd = Db.Cmd(c, "SELECT OwnerEmail, OwnerPhone, AdIp, AdUa, AdFbp, AdFbc FROM dbo.Stores WHERE Id=@s AND AdIp IS NOT NULL AND AdTrialAt IS NULL AND IsAdmin=0", "@s", storeId))
+                string email, phone, ip0, ua0, fbp0, fbc0, page;
+                using (var cmd = Db.Cmd(c, "SELECT OwnerEmail, OwnerPhone, AdIp, AdUa, AdFbp, AdFbc, AdPage FROM dbo.Stores WHERE Id=@s AND AdIp IS NOT NULL AND AdTrialAt IS NULL AND IsAdmin=0", "@s", storeId))
                 using (var r = cmd.ExecuteReader())
                 {
                     if (!r.Read()) return;   // not a web sign-up, or already sent
-                    email = r[0] as string; phone = r[1] as string; ip0 = r[2] as string; ua0 = r[3] as string; fbp0 = r[4] as string; fbc0 = r[5] as string;
+                    email = r[0] as string; phone = r[1] as string; ip0 = r[2] as string; ua0 = r[3] as string; fbp0 = r[4] as string; fbc0 = r[5] as string; page = r[6] as string;
                 }
                 Cookies(req, c, storeId, fbp0, fbc0);
                 string token = Token(c); if (token == null) return;
@@ -246,7 +262,7 @@ END";
                 if (n == 0) return;
                 string ip = VisitorIp(req) ?? (string.IsNullOrEmpty(ip0) ? null : ip0), ua = req.UserAgent ?? ua0; if (ua != null && ua.Length > 500) ua = ua.Substring(0, 500);
                 string fbp = Cookie(req, "_fbp", @"^fb\.\d\.\d{10,14}\.\d{1,25}$", 80) ?? fbp0, fbc = Cookie(req, "_fbc", @"^fb\.\d\.\d{10,14}\.[A-Za-z0-9_\-]{8,500}$", 600) ?? fbc0;
-                string body = Body(c, WithCat(c, storeId, TrialEvent(storeId, email, phone, ip, ua, fbp, fbc, PlanUrl)));
+                string body = Body(c, WithCat(c, storeId, TrialEvent(storeId, email, phone, ip, ua, fbp, fbc, PlanUrl, page)));
                 HostingEnvironment.QueueBackgroundWorkItem(async ct =>
                 {
                     int[] wait = { 0, 30, 300 };
@@ -285,7 +301,7 @@ END";
             try { using (var c = Db.Open()) using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdAnsAt=SYSUTCDATETIME(), AdAnsKind=@k WHERE Id=@s AND AdAnsAt IS NULL", "@s", storeId, "@k", kind)) cmd.ExecuteNonQuery(); }
             catch (Exception ex) { AnsSeen.TryRemove(storeId, out _); Log.Error(ex); }
         }
-        class Due { public int Id; public string Email, Phone, Ip, Ua, Fbp, Fbc, Url; }
+        class Due { public int Id; public string Email, Phone, Ip, Ua, Fbp, Fbc, Url, Page; }
         public static async Task Trials(SqlConnection c, CancellationToken ct)
         {
             string token = Token(c); if (token == null) return;
@@ -293,16 +309,16 @@ END";
             try { await Subscribes(c, token, ct); } catch (Exception ex) { Log.Error(ex); }
             try { await Activations(c, token, ct); } catch (Exception ex) { Log.Error(ex); }
             var due = new List<Due>();
-            using (var cmd = Db.Cmd(c, "SELECT TOP 20 s.Id, s.OwnerEmail, s.OwnerPhone, s.AdIp, s.AdUa, s.AdFbp, s.AdFbc, s.AdUrl FROM dbo.Stores s WHERE s.AdIp IS NOT NULL AND s.AdTrialAt IS NULL"
+            using (var cmd = Db.Cmd(c, "SELECT TOP 20 s.Id, s.OwnerEmail, s.OwnerPhone, s.AdIp, s.AdUa, s.AdFbp, s.AdFbc, s.AdUrl, s.AdPage FROM dbo.Stores s WHERE s.AdIp IS NOT NULL AND s.AdTrialAt IS NULL"
                 + " AND ISNULL(s.TrialAt, s.CreatedAt) > DATEADD(DAY, -7, SYSUTCDATETIME()) AND " + Started + " ORDER BY s.Id"))
             using (var r = cmd.ExecuteReader())
-                while (r.Read()) due.Add(new Due { Id = (int)r[0], Email = r[1] as string, Phone = r[2] as string, Ip = r[3] as string, Ua = r[4] as string, Fbp = r[5] as string, Fbc = r[6] as string, Url = r[7] as string });
+                while (r.Read()) due.Add(new Due { Id = (int)r[0], Email = r[1] as string, Phone = r[2] as string, Ip = r[3] as string, Ua = r[4] as string, Fbp = r[5] as string, Fbc = r[6] as string, Url = r[7] as string, Page = r[8] as string });
             foreach (var d in due)
             {
                 if (ct.IsCancellationRequested) return;
                 int n; using (var cmd = Db.Cmd(c, "UPDATE dbo.Stores SET AdTrialAt=SYSUTCDATETIME() WHERE Id=@s AND AdTrialAt IS NULL", "@s", d.Id)) n = cmd.ExecuteNonQuery();
                 if (n == 0) continue;   // another run took it
-                string err = await PostAsync(token, Body(c, WithCat(c, d.Id, TrialEvent(d.Id, d.Email, d.Phone, d.Ip, d.Ua, d.Fbp, d.Fbc, d.Url))));
+                string err = await PostAsync(token, Body(c, WithCat(c, d.Id, TrialEvent(d.Id, d.Email, d.Phone, d.Ip, d.Ua, d.Fbp, d.Fbc, d.Url, d.Page))));
                 Billing.Set(c, TrialKey, (err == null ? "ok" : "error: " + err) + "|" + Now());
                 if (err != null)
                 {
@@ -327,6 +343,7 @@ END";
             }
             var go = new Dictionary<string, object> { { "eid", "sb-trial-" + s.Id }, { "xid", s.Id.ToString() }, { "em", s.OwnerEmail ?? "" } };
             if (s.Cat != null) go["cat"] = s.Cat;
+            using (var cmd = Db.Cmd(c, "SELECT AdPage FROM dbo.Stores WHERE Id=@s", "@s", s.Id)) { var pg = cmd.ExecuteScalar() as string; if (!string.IsNullOrEmpty(pg)) go["lp"] = pg; }   // landing_page, the same as the server's
             return go;
         }
         public static void PageTrialSent(SqlConnection c, int storeId)

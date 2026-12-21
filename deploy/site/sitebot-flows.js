@@ -51,7 +51,8 @@
     try {
       var a = await h.api("api/auth.ashx?action=ads");
       if (a.ok && a.data && a.data.eid && window.sbTrack) {
-        window.sbTrack("StartTrial", { currency: "EGP", value: 0, content_name: "المجانية" }, { eid: a.data.eid, xid: a.data.xid, em: a.data.em });
+        var td = { currency: "EGP", value: 0, content_name: "المجانية" }; if (a.data.cat) td.content_category = a.data.cat; if (a.data.lp) td.landing_page = a.data.lp;
+        window.sbTrack("StartTrial", td, { eid: a.data.eid, xid: a.data.xid, em: a.data.em });
         await h.api("api/auth.ashx?action=ads-sent", {});
       }
     } catch (e) { }
@@ -152,7 +153,7 @@
       if (step === "send") {
         if (stop()) break;
         h.busy(true); await h.say("⏳ بعمل حسابك…");
-        var res = await h.api("api/auth.ashx?action=signup", { name: f.name, email: f.email, phone: f.phone, password: f.password });
+        var res = await h.api("api/auth.ashx?action=signup", { name: f.name, email: f.email, phone: f.phone, password: f.password, type: (window.__sbData && window.__sbData.content_category) || "", lp: location.pathname });   // the ads' pages: the kind of business, and the page (SellyAds.Landing)
         h.busy(false); f.password = ""; f.sent = true;
         if (res.ok && res.data && res.data.slug) {
           var ads = res.data.ads || {};
