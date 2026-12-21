@@ -895,6 +895,7 @@ class _Menu extends StatelessWidget {
         row('↩️', 'المرتجعات', '/m/returns', n: w.i('returns')),
         row('⭐', 'التقييمات', '/m/reviews', n: w.i('reviews')),
         row('🎁', 'الهدايا والنقط', '/m/rewards', sub: 'كروت هدايا، نقط الزباين، «هات صاحبك»'),
+        row('🤝', 'المسوّقين', '/m/affiliates', sub: 'ناس تسوّق منتجاتك بعمولة، بلينك لكل واحد'),
         row('📊', 'لوحة الإحصائيات', '/m/reports'),
       ]),
       const SizedBox(height: 16),

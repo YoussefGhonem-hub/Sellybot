@@ -322,6 +322,7 @@ namespace RiwaqChat
             var h = Crm.Of(c, sh.StoreId, o.Phone); d["risk"] = PlanGate.Allows(c, s, "returns") && h != null ? Crm.RiskLine(c, s, o.Phone) ?? "" : "";
             using (var cmd = Db.Cmd(c, "SELECT COUNT(*) FROM dbo.ShopOrders WHERE StoreId=@s AND Phone=@p AND Id<>@i", "@s", sh.StoreId, "@p", o.Phone, "@i", id)) d["before"] = (int)cmd.ExecuteScalar();
             d["confirm"] = ShopHooks.ConfirmOf(c, sh.StoreId, id); d["parcel"] = Carriers.OrderJson(c, s, o); d["cat"] = ShopGoods.OrderJson(c, sh, o);
+            d["aff"] = ShopAff.OfOrder(c, sh, o);   // «المسوّقين»: who brought it
             return d;
         }
 
@@ -476,6 +477,7 @@ namespace RiwaqChat
             foreach (var k in new[] { "shipSeen", "returnsSeen" }) if (ShopJson.Bool(ShopJson.At(old, k))) set[k] = true;
             if (x.ContainsKey("ship")) set["shipSeen"] = true;
             ShopRew.Clean(x, old, set);   // gift cards, points, «هات صاحبك»
+            ShopAff.CleanInto(x, old, set);   // «المسوّقين»
             Shops.SaveSettings(c, sh, set);
         }
 

@@ -6,7 +6,7 @@
 //   /m/shop-info        the store's data · /m/shop-domain its own domain
 //   /m/shop-pages       the pages (returns, privacy, …) · /m/shop-blog the blog · /m/shop-seasons the seasons
 //   /m/shop-ads         «قياس الإعلانات»: the pixels, «القياس من السيرفر», the catalogue, what the ads brought
-//   /m/ship             shipping · /m/pay-settings payments and branches · /m/team the staff · /m/rewards gifts and points · /m/reports
+//   /m/ship             shipping · /m/pay-settings payments and branches · /m/team the staff · /m/rewards gifts and points · /m/affiliates «المسوّقين» · /m/reports
 import 'package:go_router/go_router.dart';
 
 import '../../ui/nav.dart';
@@ -21,6 +21,7 @@ import 'menu.dart';
 import 'pages.dart';
 import 'pay.dart';
 import 'reports.dart';
+import 'affiliates.dart';
 import 'rewards.dart';
 import 'seasons.dart';
 import 'ship.dart';
@@ -45,5 +46,6 @@ final shopRoutes = <RouteBase>[
   mTop('/m/pay-settings', (s) => const PaySettingsScreen()),
   mTop('/m/team', (s) => const TeamScreen()),
   mTop('/m/rewards', (s) => const RewardsScreen()),
+  mTop('/m/affiliates', (s) => const AffiliatesScreen()),
   mTop('/m/reports', (s) => ReportsScreen(part: qp(s, 'p'))),
 ];

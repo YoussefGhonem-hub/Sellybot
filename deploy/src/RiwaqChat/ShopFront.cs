@@ -166,6 +166,7 @@ namespace RiwaqChat
                 case "news": ShopPay.News(c, x, b, res); return;
                 case "rv": ShopRevs.Front(c, x, b, res); return;
                 case "rew": ShopRew.Front(c, x, b, res); return;
+                case "aff": ShopAff.Front(c, x, b, res); return;
                 case "card": ShopCard.Front(c, x, b, res); return;
                 case "ad": ShopAds.Event(c, x, b, res); return;
                 default: Web.Error(res, 404, "not_found"); return;
@@ -193,7 +194,7 @@ namespace RiwaqChat
             var o = new ShopOrderIn
             {
                 Lines = Lines(b), Name = s("name", 80), Phone = s("phone", 24), Phone2 = s("phone2", 24), Gov = ShopJson.Int(ShopJson.At(b, "gov")), City = s("city", 60), Area = s("area", 80), Address = s("address", 300), Landmark = s("landmark", 120), Note = s("note", 400),
-                Coupon = s("cpn", 30), ClientKey = s("ck", 60), Lang = x.Lang, Device = Regex.Replace(s("dev", 40), "[^A-Za-z0-9-]", ""), Ip = x.Ip, Src = s("src", 200), Expected = ShopJson.DecN(ShopJson.At(b, "total")), Agreed = ShopJson.Bool(ShopJson.At(b, "agree")), Test = x.Preview,
+                Coupon = s("cpn", 30), ClientKey = s("ck", 60), Lang = x.Lang, Device = Regex.Replace(s("dev", 40), "[^A-Za-z0-9-]", ""), Ip = x.Ip, Src = s("src", 200), Aff = s("aff", 30), Expected = ShopJson.DecN(ShopJson.At(b, "total")), Agreed = ShopJson.Bool(ShopJson.At(b, "agree")), Test = x.Preview,
                 How = How(b), GiftMsg = s("giftMsg", 200), RecvName = s("recv", 80), RecvPhone = s("recvPhone", 24), Otp = s("otp", 12), Proof = s("proof", 160).Length == 0 ? null : s("proof", 160), Day = s("day", 10), DayPart = s("dpart", 4)
             };
             // a filled field people don't see: a program, not a person. It's told everything went well.
@@ -343,6 +344,8 @@ namespace RiwaqChat
                 res.StatusCode = 302; res.AddHeader("Location", ShopImages.Url(icon, true)); res.Cache.SetCacheability(HttpCacheability.Public); res.Cache.SetMaxAge(TimeSpan.FromHours(1)); return;
             }
 
+            if (path.StartsWith("/aff/", StringComparison.Ordinal) && path.Length > 5 && path.IndexOf('/', 5) < 0) { ShopAff.Page(c, x, path.Substring(5), req, res); return; }   // a marketer's own page (ShopAff.cs)
+
             var p = new PageInfo { T = "home", Canonical = path };
             var d = x.Data;
             var seg = path.Trim('/').Split('/');
@@ -471,7 +474,7 @@ namespace RiwaqChat
                 { "pixels", x.Preview ? null : new Dictionary<string, object> { { "tiktok", Px(set, "tiktok") }, { "snap", Px(set, "snap") }, { "ga", Px(set, "ga") } } },
                 { "pages", ShopBooking.PagesFor(x.Look, d).Where(p => !p.Hidden).Select(p => new Dictionary<string, object> { { "s", p.Slug }, { "k", p.Kind }, { "t", ShopView.Pair(p.Title, p.TitleEn) }, { "m", p.InMenu }, { "f", p.InFooter } }).ToArray() },
                 { "popup", Popup(c, x) },
-                { "rw", ShopRew.Public(x.Row) }, { "card", ShopCard.FrontJson(c, x) },
+                { "rw", ShopRew.Public(x.Row) }, { "aff", ShopAff.Public(x.Row) }, { "card", ShopCard.FrontJson(c, x) },
                 { "capi", !x.Preview && ShopAds.On(c, x.Row) },
                 { "gold", ShopGold.Public(set) },   // «عيار»: today's gram price per karat and when it was set (the products' prices are already made from it)
                 { "cat", ShopTemplates.CatalogJson(x.Look) },   // «معرض»: null, or { pr: the prices show } (core.js: no cart, no checkout)   // «القياس من السيرفر»: the page gives its pixel calls an event id

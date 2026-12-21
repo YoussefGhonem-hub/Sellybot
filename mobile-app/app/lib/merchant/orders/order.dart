@@ -1,7 +1,7 @@
 // One order (sell.js openOrder): what's in it and its totals, the payment, the customer and their earlier orders, the notes, the history,
 // the delivery day, who delivers it, the shipping company's card, the card payment; and its buttons (the next statuses, «📦 بيتجهز»,
 // edit, partial delivery, print). Opening it marks it seen (GET order does).
-//   GET  order {id}                 POST order-note {id, note}     POST self-pick {id, i}
+//   GET  order {id}                 POST order-note {id, note}     POST self-pick {id, i}     POST aff-order {order, id} («المسوّقين»)
 import 'dart:typed_data';
 
 import 'package:go_router/go_router.dart';
@@ -128,6 +128,7 @@ class _OrderScreenState extends State<OrderScreen> {
       ]),
       ..._day(o),
       ?_self(s, o),
+      ?_aff(s, o),
       ShipCard(o: o, again: _again),
       Expand(
         title: 'كل اللي حصل في الأوردر',
@@ -417,6 +418,43 @@ class _OrderScreenState extends State<OrderScreen> {
           children: [if (car.s('d').isNotEmpty) Hint('المدة اللي شافها: ${car.s('d')} يوم')],
         ),
     ];
+  }
+
+  // ---------- «المسوّقين»: who brought it (aff.js SB.affCard); the owner picks one for an order that came without the link ----------
+  Widget? _aff(Sb s, Json o) {
+    final f = o.mOrNull('aff');
+    if (f == null) return null;
+    final c = f.mOrNull('cur'), list = f.ls('list');
+    final st = c == null ? '' : c.s('st');
+    return Box(
+      title: '🤝 المسوّق',
+      trailing: Text(c?.s('name') ?? 'مفيش', style: TextStyle(fontWeight: FontWeight.w700, color: c == null ? s.muted : null)),
+      children: [
+        if (c != null) Hint('${c.s('how') == 'hand' ? 'إنت حطّيته' : 'جه من لينكه'} · ${c.s('rule')} · العمولة ${st == 'void' ? 'اتشالت' : '${money(c.n('amt'))}${st == 'earned' ? ' (اتحسبت)' : ' لما يتسلّم'}'}'),
+        if (f.b('on') && list.isNotEmpty) ...[
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton(
+              onPressed: () async {
+                final items = <(int, String)>[(0, 'مفيش مسوّق'), for (final x in list) (x.i('id'), '${x.s('name')} (${x.s('code')})')];
+                final cur = items.where((x) => x.$1 == (c?.i('id') ?? 0)).firstOrNull;
+                final r = await pickFrom<(int, String)>(context, title: 'المسوّق', items: items, label: (x) => x.$2, selected: cur);
+                if (r == null || r.$1 == (c?.i('id') ?? 0)) return;
+                try {
+                  await Api.I.post('shop.ashx', {'a': 'aff-order', 'order': widget.id, 'id': r.$1});
+                  await _again();
+                  if (mounted) toast(context, 'اتحفظ ✅');
+                } catch (e) {
+                  if (mounted) toast(context, errText(e), error: true);
+                }
+              },
+              child: Text(c == null ? 'اختار مسوّق' : 'غيّر المسوّق'),
+            ),
+          ),
+          Hint('لو الأوردر جه عن طريق مسوّق بس من غير لينكه (واتساب أو تليفون)، اختاره هنا.'),
+        ],
+      ],
+    );
   }
 
   // ---------- «بوصّل بنفسي»: who delivers it (deliver.js SB.selfOrder) ----------

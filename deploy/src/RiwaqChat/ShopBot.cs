@@ -68,6 +68,7 @@ namespace RiwaqChat
             sb.Append(ShopCard.BotNote(sh, d));   // paying by card / installments, digital products
             if (ShopPrice.Vacation(d, now)) sb.Append("المتجر واخد إجازة ومش بيستقبل طلبات دلوقتي.\n");
             sb.Append(ShopRew.BotPrompt(sh));   // gift cards, points, «هات صاحبك» when on
+            sb.Append(ShopAff.BotPrompt(sh));   // «المسوّقين» when on
             ShopSeasons.Bot(sh, sb);
             sb.Append(ShopAds.BotLine(c, sh));
             var show = ShopTemplates.Catalog(sh.Look(false));   // «معرض»: for looking and asking only
