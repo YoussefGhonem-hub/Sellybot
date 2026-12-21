@@ -6487,11 +6487,12 @@
     if (d.charAt(0) === "0" || d.length < 10 || d.length > 15) return null;
     return d.indexOf("20") === 0 && !/^201[0125]\d{8}$/.test(d) ? null : d;
   }
-  // «🎯 من الإعلان للاشتراك» (Funnel.cs): the sign-up form opened (once per tab session) and why a sign-up was refused; nothing about the visitor is kept
+  // «🎯 من الإعلان للاشتراك» (Funnel.cs): the sign-up form opened (once a day per visitor, robots left out) and why a sign-up was refused; nothing about the visitor is kept
   function sbHitAd() { return /[?&](fbclid=|utm_source=(fb|facebook|ig|instagram|meta))/i.test(location.search) || /(^|; )_fbc=/.test(document.cookie); }
+  function sbOne(p, s) { try { if (navigator.webdriver) return false; var k = "sb-hit-" + p + "-" + s, d = new Date().toDateString(); if (localStorage.getItem(k) === d) return false; localStorage.setItem(k, d); } catch (e) { } return true; }
   function sbHit(page, src) {
-    if (page === "form") { try { if (sessionStorage.getItem("sb-hit-form")) return; sessionStorage.setItem("sb-hit-form", "1"); } catch (e) {} }
     src = String(src || "other").toLowerCase().replace(/[^a-z_]/g, "").slice(0, 24); if (src.length < 2) src = "other";
+    if (page === "form" && !sbOne(page, src)) return;
     try { fetch("api/plans.ashx?action=hit", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" }, body: JSON.stringify({ page: page, src: src }) }).catch(function () {}); } catch (e) {}
   }
   // the number comes from the admin's settings like the home page's links (the one in the page is the fallback)

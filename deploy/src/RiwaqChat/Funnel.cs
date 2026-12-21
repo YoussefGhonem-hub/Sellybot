@@ -11,7 +11,7 @@ namespace RiwaqChat
     // «🎯 من الإعلان للاشتراك» (the user, 2026-12-03: «صفحه بتوضح الاحصائيات دي بشكل مفصل وعايز حاجه اوتوماتيك تظهرلي لو فيه
     // مشكلة في الـ CRO تظهرلي الاسباب», web + app). Every owner who signed up in the chosen days, step by step: where they came from,
     // «المجانية», data, a channel, the assistant answered, a plan asked, paid. Plus visits to start / pricing / go / the sign-up form and the
-    // form's errors (dbo.FunnelHits, counted by the pages themselves: no cookie, no IP kept, one per tab session).
+    // form's errors (dbo.FunnelHits, counted by the pages themselves: no cookie, no IP kept, one a day per visitor's browser, robots left out).
     // Alerts(): fixed rules over those numbers → what's wrong, why (the store's own numbers first, then the likely causes found in the
     // 2026-12-03 review, data/sellybot-website-problems.md), what to do, and the stores to message when it's about people.
     // superadmin.ashx?action=funnel&days=7|14|30[&brief=1] ; plans.ashx?action=hit (public). Web: admin-funnel.js; app: merchants/funnel_screen.dart
@@ -67,6 +67,9 @@ IF NOT EXISTS (SELECT 1 FROM dbo.AppSettings WHERE [Key] = 'FunnelSince')
         // go = the ads' landing page (go.html, /go): a landing visit like start and pricing; its sign-up form counts as "form" and "err"
         static readonly string[] Pages = { "start", "pricing", "go", "services", "shops", "form", "err" };
         static readonly string[] Landings = { "start", "pricing", "go", "services", "shops" };
+        // robots and link previews aren't visitors (the ads person, 2026-12-21: «استبعد زيارات روبوت فيسبوك (facebookexternalhit)»)
+        static readonly Regex Robot = new Regex(@"bot\b|bot/|crawl|spider|slurp|facebookexternalhit|facebot|meta-external|headless|lighthouse|pagespeed|preview|python|curl|wget|java/|go-http|okhttp|axios|node-fetch|phantom|puppeteer|playwright", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        internal static bool IsRobot(string ua) { return string.IsNullOrWhiteSpace(ua) || Robot.IsMatch(ua); }
         public static void Hit(HttpContext ctx, SqlConnection c, HttpResponse res)
         {
             var req = ctx.Request;
@@ -75,6 +78,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.AppSettings WHERE [Key] = 'FunnelSince')
             string page = (Web.Str(b, "page", 16) ?? "").ToLowerInvariant(), src = (Web.Str(b, "src", 24) ?? "").ToLowerInvariant();
             if (Array.IndexOf(Pages, page) < 0 || !Regex.IsMatch(src, "^[a-z_]{2,24}$")) { Web.Error(res, 400, "bad_request"); return; }
             if (page != "err" && src != "ad") src = "other";
+            if (IsRobot(req.UserAgent)) { res.StatusCode = 204; return; }
             if (Web.Allow("hit:" + Web.Ip(req), 30, TimeSpan.FromMinutes(10)))
                 using (var cmd = Db.Cmd(c, @"MERGE dbo.FunnelHits WITH (HOLDLOCK) AS t USING (SELECT @d AS Day, @p AS Page, @s AS Src) AS x
   ON t.Day = x.Day AND t.Page = x.Page AND t.Src = x.Src

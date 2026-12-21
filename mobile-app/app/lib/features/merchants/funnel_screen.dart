@@ -149,7 +149,7 @@ class _FunnelScreenState extends State<FunnelScreen> {
       ]),
       _card('🪜 الخطوات من أول زيارة لحد الدفع', sub: 'كل خطوة جنبها نسبتها من الخطوة اللي قبلها. أقصر عمود هو المكان اللي الناس بتقع فيه.', [
         _steps(context, d.ls('steps')),
-        if (since.isNotEmpty) ...[const SizedBox(height: 10), Text('👀 الزيارات وفتح الفورم بيتسجلوا من ${date(since)}. قبلها الأرقام دي صفر.', style: TextStyle(color: s.muted, fontSize: 12.5))],
+        if (since.isNotEmpty) ...[const SizedBox(height: 10), Text('👀 الزيارات وفتح الفورم بيتسجلوا من ${date(since)}. قبلها الأرقام دي صفر. من 21 ديسمبر كل زائر بيتحسب مرة واحدة في اليوم، والروبوتات (زي روبوت فيسبوك) مش بتتحسب، فالأرقام من اليوم ده أقل من اللي قبلها.', style: TextStyle(color: s.muted, fontSize: 12.5))],
       ]),
       _card('📍 جايين منين', [_sources(context, d.ls('sources'))]),
       KeyedSubtree(key: endTop, child: _card('⏳ تجارب بتخلص خلال ٣ أيام', [_ending(context, d.ls('ending'))])),

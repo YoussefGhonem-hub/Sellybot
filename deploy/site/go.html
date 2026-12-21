@@ -299,10 +299,11 @@ label{display:block;margin:10px 0 5px;font-size:14px;font-weight:600}
   var reduce = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   var AD = /[?&](fbclid=|utm_source=(fb|facebook|ig|instagram|meta))/i.test(location.search) || /(^|; )_fbc=/.test(document.cookie);
 
-  // ---------- «🎯 من الإعلان للاشتراك» (Funnel.cs): this page's visit and its form, once per tab session, and why a sign-up was refused ----------
+  // ---------- «🎯 من الإعلان للاشتراك» (Funnel.cs): this page's visit and its form, once a day per visitor (robots left out), and why a sign-up was refused ----------
+  function sbOne(p, s) { try { if (navigator.webdriver) return false; var k = "sb-hit-" + p + "-" + s, d = new Date().toDateString(); if (localStorage.getItem(k) === d) return false; localStorage.setItem(k, d); } catch (e) { } return true; }
   function hit(page, src) {
-    if (page !== "err") { try { if (sessionStorage.getItem("sb-hit-" + page)) return; sessionStorage.setItem("sb-hit-" + page, "1"); } catch (e) { } }
     src = String(src || "other").toLowerCase().replace(/[^a-z_]/g, "").slice(0, 24); if (src.length < 2) src = "other";
+    if (page !== "err" && !sbOne(page, src)) return;
     try { fetch("/api/plans.ashx?action=hit", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" }, body: JSON.stringify({ page: page, src: src }) }).catch(function () { }); } catch (e) { }
   }
   hit("go", AD ? "ad" : "other");

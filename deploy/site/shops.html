@@ -373,8 +373,9 @@ html[data-t=restaurant] .nr{display:none}[data-t=fashion]{--k1:#1d1b26;--k2:#5a3
     wa("201041775955");
     all("[data-wa]").forEach(function (a) { a.addEventListener("click", function () { SBBiz.tapped(t); }); });
   });
-  // «🎯 من الإعلان للاشتراك» (Funnel.cs): one visit per tab session
-  try { if (!sessionStorage.getItem("sb-hit-shops")) { sessionStorage.setItem("sb-hit-shops", "1"); fetch("/api/plans.ashx?action=hit", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" }, body: JSON.stringify({ page: "shops", src: AD ? "ad" : "other" }) }).catch(function () { }); } } catch (e) { }
+  // «🎯 من الإعلان للاشتراك» (Funnel.cs): one visit a day per visitor (this browser's own note, from an ad or not: fbclid / utm / Meta's _fbc cookie), robots left out (navigator.webdriver here, the user agent in Funnel.Hit); nothing about the visitor is kept
+  function sbOne(p, s) { try { if (navigator.webdriver) return false; var k = "sb-hit-" + p + "-" + s, d = new Date().toDateString(); if (localStorage.getItem(k) === d) return false; localStorage.setItem(k, d); } catch (e) { } return true; }
+  try { if (sbOne("shops", AD ? "ad" : "other")) { fetch("/api/plans.ashx?action=hit", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" }, body: JSON.stringify({ page: "shops", src: AD ? "ad" : "other" }) }).catch(function () { }); } } catch (e) { }
   // today's numbers from the plans themselves
   function put(k, n) { if (n > 0) all('[data-v="' + k + '"]').forEach(function (e) { e.textContent = Number(n).toLocaleString("en-US"); }); }
   ready(function () { fetch(SBMoney.url).then(function (r) { return r.json(); }).then(SBMoney.set).then(function (d) {
