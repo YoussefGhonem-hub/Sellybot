@@ -127,15 +127,16 @@ namespace RiwaqChat
         {
             var args = new List<object>(); string where = ShopOwner.OrderWhere(sh, req, args, ship ? "ship" : null);   // what the list shows under the same filter; «شيت الشحن» = its confirmed orders
             var ids = new List<long>(); using (var cmd = Db.Cmd(c, "SELECT TOP 5000 Id FROM dbo.ShopOrders WHERE " + where + " ORDER BY Id DESC", args.ToArray())) using (var r = cmd.ExecuteReader()) while (r.Read()) ids.Add(Convert.ToInt64(r[0]));
-            var rows = new List<object[]>();
+            var rows = new List<object[]>(); var affs = ship ? null : ShopAff.ForExcel(c, sh.StoreId);   // «المسوّقين»: who marketed it and his commission
+            Func<long, object[]> affOf = k => { object[] a; return affs != null && affs.TryGetValue(k, out a) ? a : new object[] { "", "", "" }; };
             foreach (var id in ids)
             {
                 var o = ShopOrders.ById(c, sh.StoreId, id); string items = string.Join(" + ", o.Items.Select(i => i.Name + (string.IsNullOrEmpty(i.Opts) ? "" : " (" + i.Opts + ")") + (i.Qty > 1 ? " × " + i.Qty : "")));
                 rows.Add(ship ? new object[] { o.NoText, o.Name, ShopOrders.Local(o.Phone), ShopOrders.Local(o.Phone2) ?? "", ShopGeo.Name(o.Gov), o.City ?? "", string.Join("، ", new[] { o.Area, o.Address, o.Landmark }.Where(x => !string.IsNullOrEmpty(x))), o.Due, items, o.Items.Sum(i => i.Qty), o.Note ?? "" }
-                    : new object[] { o.NoText, ShopPromo.Local(o.CreatedAt).Replace("T", " "), ShopOrders.StatusText(o.Status), o.Name, ShopOrders.Local(o.Phone), ShopOrders.Local(o.Phone2) ?? "", ShopGeo.Name(o.Gov), o.City ?? "", string.Join("، ", new[] { o.Area, o.Address, o.Landmark }.Where(x => !string.IsNullOrEmpty(x))), items, o.Items.Sum(i => i.Qty), o.Subtotal, o.Discount, o.Ship, o.Total, o.Coupon ?? "", o.Note ?? "", o.Tracking ?? "", ShopOrders.ChannelName(o.Channel), ShopOrders.ByBot(o.Channel) ? "أيوه" : "لأ", o.Channel == "web" ? ShopDesk.Source(o.Src) : "" });
+                    : new object[] { o.NoText, ShopPromo.Local(o.CreatedAt).Replace("T", " "), ShopOrders.StatusText(o.Status), o.Name, ShopOrders.Local(o.Phone), ShopOrders.Local(o.Phone2) ?? "", ShopGeo.Name(o.Gov), o.City ?? "", string.Join("، ", new[] { o.Area, o.Address, o.Landmark }.Where(x => !string.IsNullOrEmpty(x))), items, o.Items.Sum(i => i.Qty), o.Subtotal, o.Discount, o.Ship, o.Total, o.Coupon ?? "", o.Note ?? "", o.Tracking ?? "", ShopOrders.ChannelName(o.Channel), ShopOrders.ByBot(o.Channel) ? "أيوه" : "لأ", o.Channel == "web" ? ShopDesk.Source(o.Src) : "" }.Concat(affOf(o.Id)).ToArray());
             }
             return ship ? Book("للشحن", new[] { "رقم الطلب", "الاسم", "الموبايل", "موبايل تاني", "المحافظة", "المدينة", "العنوان", "المطلوب تحصيله", "المحتوى", "عدد القطع", "ملاحظات" }, rows)
-                : Book("الأوردرات", new[] { "رقم الطلب", "التاريخ", "الحالة", "الاسم", "الموبايل", "موبايل تاني", "المحافظة", "المدينة", "العنوان", "المنتجات", "عدد القطع", "المنتجات بكام", "الخصم", "الشحن", "الإجمالي", "كود الخصم", "ملاحظة الزبون", "رقم التتبع", "اتعمل من", "من البوت؟", "جه من (لو من المتجر)" }, rows);
+                : Book("الأوردرات", new[] { "رقم الطلب", "التاريخ", "الحالة", "الاسم", "الموبايل", "موبايل تاني", "المحافظة", "المدينة", "العنوان", "المنتجات", "عدد القطع", "المنتجات بكام", "الخصم", "الشحن", "الإجمالي", "كود الخصم", "ملاحظة الزبون", "رقم التتبع", "اتعمل من", "من البوت؟", "جه من (لو من المتجر)", "المسوّق", "عمولة المسوّق", "حالة العمولة" }, rows);
         }
 
         // ---------- products in ----------

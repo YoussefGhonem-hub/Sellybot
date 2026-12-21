@@ -29,7 +29,7 @@ class OrdersScreen extends StatefulWidget {
 
 class _OrdersScreenState extends State<OrdersScreen> {
   late String st = widget.st, q = widget.q;
-  String from = '', to = '', day = '', car = '', via = '';
+  String from = '', to = '', day = '', car = '', via = '', aff = '';
   int page = 0, seq = 0;
   Json? L;
   Object? err;
@@ -62,7 +62,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
     try {
       if (state) await ShopState.I.refresh();
-      final r = asJson(await Api.I.get('shop.ashx', q: {'a': 'orders', 'st': st, 'q': q, 'from': from, 'to': to, 'day': day, 'car': car, 'via': via, 'page': '$page'}));
+      final r = asJson(await Api.I.get('shop.ashx', q: {'a': 'orders', 'st': st, 'q': q, 'from': from, 'to': to, 'day': day, 'car': car, 'via': via, 'aff': aff, 'page': '$page'}));
       if (n != seq || !mounted) return;
       setState(() {
         L = r;
@@ -111,10 +111,24 @@ class _OrdersScreenState extends State<OrdersScreen> {
     _load();
   }
 
-  Future<void> _export(String what) => shareDownload(context, Api.I.bytes('shop.ashx', q: {'a': 'export', 'what': what, 'st': st, 'from': from, 'to': to, 'q': q, 'day': day, 'car': car, 'via': via}));
+  Future<void> _export(String what) => shareDownload(context, Api.I.bytes('shop.ashx', q: {'a': 'export', 'what': what, 'st': st, 'from': from, 'to': to, 'q': q, 'day': day, 'car': car, 'via': via, 'aff': aff}));
 
   // ---------- «جه منين» (?via=, 2026-12-09): the assistant's orders, or one channel ----------
   static const _via = {'': '📍 كل المصادر', 'bot': '🤖 أوردرات البوت', 'nobot': '🛍️ من غير البوت', 'wa': '🤖 واتساب', 'msgr': '🤖 مسنجر', 'ig': '🤖 إنستجرام', 'tg': '🤖 تيليجرام', 'chat': '🤖 شات الموقع', 'web': '🛍️ صفحة المتجر', 'owner': '✍️ أوردر يدوي'};
+  // ---------- «المسوّقين» (?aff=): one marketer's orders, or every order a marketer brought; only when the store has marketers ----------
+  List<Json> get _affs => L?.ls('affs') ?? const [];
+  String _affName() => aff.isEmpty ? '🤝 المسوّق' : aff == 'any' ? '🤝 أي مسوّق' : _affs.where((a) => '${a.i('id')}' == aff).map((a) => '🤝 ${a.s('name')}').firstWhere((_) => true, orElse: () => '🤝 المسوّق');
+  Future<void> _affPick() async {
+    final items = ['', 'any', ..._affs.map((a) => '${a.i('id')}')];
+    String lab(String k) => k.isEmpty ? 'كل الأوردرات' : k == 'any' ? 'أي مسوّق' : _affs.where((a) => '${a.i('id')}' == k).map((a) => '${a.s('name')} (${a.s('code')})').firstWhere((_) => true, orElse: () => k);
+    final v = await pickFrom<String>(context, title: 'المسوّق', items: items, label: lab, selected: aff);
+    if (v == null || v == aff) return;
+    setState(() => aff = v);
+    page = 0;
+    picked.clear();
+    _load();
+  }
+
   Future<void> _viaPick() async {
     final v = await pickFrom<String>(context, title: 'مصدر الأوردر', items: _via.keys.toList(), label: (k) => _via[k] ?? k, selected: via);
     if (v == null || v == via) return;
@@ -144,7 +158,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       return;
     }
     try {
-      final r = asJson(await Api.I.get('shop.ashx', q: {'a': 'order-ids', 'st': st, 'q': q, 'from': from, 'to': to, 'day': day, 'car': car, 'via': via}));
+      final r = asJson(await Api.I.get('shop.ashx', q: {'a': 'order-ids', 'st': st, 'q': q, 'from': from, 'to': to, 'day': day, 'car': car, 'via': via, 'aff': aff}));
       if (!mounted) return;
       setState(() => picked
         ..clear()
@@ -362,6 +376,23 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       _load();
                     },
             ),
+            if (_affs.isNotEmpty || aff.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              InputChip(
+                label: Text(_affName()),
+                selected: aff.isNotEmpty,
+                showCheckmark: false,
+                onPressed: _affPick,
+                onDeleted: aff.isEmpty
+                    ? null
+                    : () {
+                        setState(() => aff = '');
+                        page = 0;
+                        picked.clear();
+                        _load();
+                      },
+              ),
+            ],
           ]),
         ),
         const SizedBox(height: 10),

@@ -541,7 +541,7 @@ END
         static void Done(SqlConnection c, int storeId, Back r, string kind)
         {
             // the money that went back is the order's (Refund), except a return's (counted already) and an extra payment's
-            if (!r.Auto && !r.RetId.HasValue) Exec(c, "UPDATE dbo.ShopOrders SET Refund=Refund+@m WHERE Id=@i AND StoreId=@s", "@m", r.Amount / 100m, "@i", r.OrderId, "@s", storeId);
+            if (!r.Auto && !r.RetId.HasValue) { Exec(c, "UPDATE dbo.ShopOrders SET Refund=Refund+@m WHERE Id=@i AND StoreId=@s", "@m", r.Amount / 100m, "@i", r.OrderId, "@s", storeId); ShopAff.OnRefund(c, null, storeId, r.OrderId); }
             ShopOrders.Log_(c, null, storeId, r.OrderId, r.Auto ? "system" : "owner", (kind == "void" ? "اتلغت عملية الكارت" : "رجع للزبون على الكارت") + " " + ShopOrders.Money(r.Amount / 100m) + (r.RetId.HasValue ? " (مرتجع)" : r.Auto ? " (دفع زيادة)" : ""));
         }
         // Paymob's callback for a refund or a void of ours: settles one that had no answer

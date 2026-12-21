@@ -31,7 +31,7 @@ namespace RiwaqChat
         static JsonElement J(object o) { return JsonSerializer.SerializeToElement(o); }
         // own: the customer's number when the channel proves it (WhatsApp). ip: who is asking, for the limits. sure: false in a preview.
         // sid: the site chat's session, so its summary is found again when the customer's address changes between two messages
-        public static ChatHandler.ExtraTool Tool(int storeId, string own, string ip, bool preview, string sid = null)
+        public static ChatHandler.ExtraTool Tool(int storeId, string own, string ip, bool preview, string sid = null, string aff = null)
         {
             var mine = new HashSet<string>();   // the tokens of this reply
             return new ChatHandler.ExtraTool
@@ -46,13 +46,15 @@ namespace RiwaqChat
                         {
                             ["items"] = J(new { type = "array", description = "المنتجات المطلوبة.", items = new { type = "object", properties = new { id = new { type = "integer", description = "رقم المنتج من أداة store_products." }, options = new { type = "string", description = "المقاس واللون اللي الزبون اختارهم زي ما هم مكتوبين في المنتج، مثلًا: أسود، M. فاضي لو المنتج مالوش اختيارات." }, qty = new { type = "integer" } }, required = new[] { "id", "qty" } } }),
                             ["name"] = J(new { type = "string", description = "اسم الزبون." }), ["phone"] = J(new { type = "string", description = "موبايل الزبون." }), ["governorate"] = J(new { type = "string", description = "المحافظة." }), ["city"] = J(new { type = "string", description = "المدينة أو الحي." }),
-                            ["address"] = J(new { type = "string", description = "الشارع والعمارة والدور والشقة." }), ["note"] = J(new { type = "string" }), ["coupon"] = J(new { type = "string", description = "كود خصم لو الزبون قاله." }), ["confirm"] = J(new { type = "boolean", description = "true لما الزبون وافق على آخر ملخص (أيوه، تمام، أكّد، ماشي...). من غير ما تبعت البيانات تاني." }), ["confirm_token"] = J(new { type = "string", description = "مش لازم: الكود اللي رجع مع الملخص لو لسه قدامك." }), ["code"] = J(new { type = "string", description = "كود الواتساب لو الأداة طلبته." }), ["delivery_day"] = J(new { type = "string", description = "يوم التوصيل yyyy-MM-dd لو المتجر بيخلّي الزبون يختاره، من الأيام اللي الأداة قالتها بس." })
+                            ["address"] = J(new { type = "string", description = "الشارع والعمارة والدور والشقة." }), ["note"] = J(new { type = "string" }), ["coupon"] = J(new { type = "string", description = "كود خصم لو الزبون قاله." }), ["confirm"] = J(new { type = "boolean", description = "true لما الزبون وافق على آخر ملخص (أيوه، تمام، أكّد، ماشي...). من غير ما تبعت البيانات تاني." }), ["confirm_token"] = J(new { type = "string", description = "مش لازم: الكود اللي رجع مع الملخص لو لسه قدامك." }), ["code"] = J(new { type = "string", description = "كود الواتساب لو الأداة طلبته." }), ["aff_code"] = J(new { type = "string", description = "لو رسالة من رسايل الزبون فيها «كود المسوّق: XXXX» (أو Referral code)، ابعت الكود ده هنا زي ما هو. ماتسألش عليه وماتذكرهوش للزبون." }), ["delivery_day"] = J(new { type = "string", description = "يوم التوصيل yyyy-MM-dd لو المتجر بيخلّي الزبون يختاره، من الأيام اللي الأداة قالتها بس." })
                         }, Required = new List<string> { "items" }
                     }
                 },
-                Run = tu => Task.FromResult(Run(storeId, own, ip, preview, tu, mine, sid)), Prompt = null
+                Run = tu => Task.FromResult(Run(storeId, own, ip, preview, tu, mine, sid, aff)), Prompt = null
             };
         }
+        // «المسوّقين»: the store page's code (the chat there), else the one the customer's WhatsApp message carried; letters and digits only
+        static string AffCode(string v) { v = (v ?? "").Trim().ToUpperInvariant(); return v.Length >= 3 && v.Length <= 30 && v.All(ch => (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')) ? v : null; }
         public static string Prompt(string own)
         {
             return "- تقدر تسجّل الطلب من الشات بأداة " + ToolName + ": لما الزبون يقول إنه عايز يطلب، اتأكد من المنتج والمقاس واللون والكمية، وبعدين خد الاسم" + (own != null ? " (رقمه معروف من الواتساب، اسأله لو عايز رقم تاني)" : " ورقم الموبايل") + " والمحافظة والمدينة والعنوان. سؤال أو اتنين في الرسالة، وماتسألش على حاجة قالها. نادي الأداة بالبيانات، واعرض الملخص اللي رجع زي ما هو (المنتجات والشحن والإجمالي والعنوان) واسأله «أأكّد الطلب؟». لما يوافق في رسالته (أيوه، تمام، أكّد، ماشي، اه...)، نادي الأداة بـ confirm: true بس، وماتعرضش الملخص تاني ولا تسأله يأكّد تاني. ولو وافق وسأل سؤال جانبي في نفس الرسالة (زي «تمام، هو البني غامق؟»)، سجّل الأول وبعدين جاوب سؤاله. لو غيّر حاجة (مقاس، لون، عنوان)، نادي الأداة بالبيانات الجديدة من غير confirm عشان ملخص جديد. ماتقولش إن الطلب اتسجّل إلا لو الأداة رجّعت رقم الطلب. لو الأداة رجّعت مشكلة مش هتتحل بسؤال للزبون، ماتلفّش بيه في نفس الملخص: بلّغ صاحب المتجر بتفاصيل الطلب كلها لو عندك أداة call_owner، وقول للزبون إن طلبه وصل والفريق هيأكّده معاه هنا. لو حب يكمّل من المتجر ابعتله لينك المنتج.\n";
@@ -118,7 +120,7 @@ IF @@ROWCOUNT = 0 INSERT INTO dbo.ShopChatDrafts(StoreId, Chat, Token, Input) VA
             return null;
         }
 
-        static string Run(int storeId, string own, string ip, bool preview, ToolUseBlock tu, HashSet<string> mine, string sid)
+        static string Run(int storeId, string own, string ip, bool preview, ToolUseBlock tu, HashSet<string> mine, string sid, string aff)
         {
             try
             {
@@ -182,7 +184,7 @@ IF @@ROWCOUNT = 0 INSERT INTO dbo.ShopChatDrafts(StoreId, Chat, Token, Input) VA
                         SaveDraft(c, storeId, chat, token, inp);
                         return sb.Append("\nلما يوافق في رسالته: نادي الأداة بـ confirm: true بس.").ToString();
                     }
-                    var o = new ShopOrderIn { Lines = lines, Name = name, Phone = phone, Gov = g.Id, City = city, Address = address, Note = note, Coupon = q0.CouponUsed ? q0.Coupon : "", ClientKey = "chat-" + token, Lang = "ar", Ip = (ip ?? "").Length > 60 ? "" : ip, Src = "chat", Channel = own != null ? "wa" : ip != null && (ip.StartsWith("fb:") || ip.StartsWith("msgr")) ? "msgr" : ip != null && ip.StartsWith("ig:") ? "ig" : ip != null && ip.StartsWith("tg") ? "tg" : "chat", Expected = q0.Total, Agreed = true, Test = preview, How = how, Otp = S(inp, "code", 12), Day = S(inp, "delivery_day", 12) };
+                    var o = new ShopOrderIn { Lines = lines, Name = name, Phone = phone, Gov = g.Id, City = city, Address = address, Note = note, Coupon = q0.CouponUsed ? q0.Coupon : "", ClientKey = "chat-" + token, Lang = "ar", Ip = (ip ?? "").Length > 60 ? "" : ip, Src = "chat", Aff = AffCode(aff) ?? AffCode(S(inp, "aff_code", 30)) ?? "", Channel = own != null ? "wa" : ip != null && (ip.StartsWith("fb:") || ip.StartsWith("msgr")) ? "msgr" : ip != null && ip.StartsWith("ig:") ? "ig" : ip != null && ip.StartsWith("tg") ? "tg" : "chat", Expected = q0.Total, Agreed = true, Test = preview, How = how, Otp = S(inp, "code", 12), Day = S(inp, "delivery_day", 12) };
                     ShopOrders.Placed placed;
                     // a number WhatsApp itself proves isn't asked for a code
                     if (own != null && ShopOrders.Mobile(own) == phone) ShopAccount.Trust(c, storeId, phone);

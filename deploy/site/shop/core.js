@@ -291,7 +291,9 @@ const pvBar = () => `<div class="pvb">${CATL && CATL.clinic ? _("معاينة خ
 /* Sellybot's sample store (ShopDemo.cs): what it is, and (opened on its own, not inside the dashboard) the other templates to see it in */
 const demoBar = () => { const l = B.demo.tpls || [], t = SH.tpl, own = W.top === W, cl = CATL && CATL.clinic; return `<div class="pvb dmb"><b>${cl ? _("عيادة تجريبية", "A sample clinic") : _("متجر تجريبي", "A sample store")}<span class="dml">${cl ? _(": الدكاترة والأسعار للتجربة، والحجز مش بيتسجّل", ": made-up doctors and prices, no booking is kept") : _(": المنتجات للتجربة، والطلب مش بيتسجّل", ": try-out products, no order is kept")}</span></b>${own ? `<span class="dmt">${l.length > 1 && !cl ? l.map(x => `<a class="dmc" href="${esc(location.pathname)}?t=${esc(x[0])}"${x[0] === t ? " aria-current=\"true\"" : ""}>${esc(_([x[1], x[2]]))}</a>`).join("") : ""}${B.dash ? `<a class="dmc go" href="${esc(B.dash)}/" target="_blank" rel="noopener">${cl ? _("اعمل صفحة عيادتك", "Make your clinic page") : _("اعمل متجرك", "Make your store")}</a>` : ""}</span>` : ""}</div>`; };
 /* ---- footer ---- */
-const wa = t => SH.contact.wa ? `https://wa.me/${SH.contact.wa}${t ? "?text=" + encodeURIComponent(t) : ""}` : "";
+const wa = t => { if (!SH.contact.wa) return ""; t = affTag(t || ""); return `https://wa.me/${SH.contact.wa}${t ? "?text=" + encodeURIComponent(t) : ""}`; };
+// «المسوّقين»: a customer who came by a marketer's link carries the code into the store's WhatsApp, so the assistant's order counts for him
+function affTag(t) { const k = affK(); return k ? (t ? t + "\n" : "") + _("كود المسوّق: ", "Referral code: ") + k : t; }
 W.wa = wa;
 const foot = W.foot = () => {
   const f = LK.footer || {}, p = f.parts || {}, c = SH.contact, so = SH.social, lg = SH.legal, pages = SH.pages.filter(x => x.f), links = (f.links || []).filter(x => x.on !== false);
@@ -415,7 +417,7 @@ const okPage = () => { const cx = W.CARD && W.CARD.ok(); if (cx) return cx; cons
 const byBox = W.byBox = o => { const b = o && o.ex && o.ex.by; if (!b || !/^(shipped|out)$/.test(o.status)) return ""; const t = b.t || [], l = S.lang === "en" && t[1] ? t[1] : t[0] || ""; return `<p class="trn">🛵 ${_("هيوصلك", "Delivered by")} <b><bdi>${esc(b.n)}</bdi></b>${b.p ? ` · <a href="tel:${esc(b.p)}" dir="ltr">${esc(b.p)}</a>` : ""}${l ? `<br><small>${esc(l)}</small>` : ""}</p>`; };
 const trackView = () => `<div class="okp trkp"><h1>${_("طلبي فين؟", "Where's my order?")}</h1><form data-s="track" class="rep"><label class="fl">${_("رقم الطلب", "Order number")}<input id="tkn" inputmode="numeric" dir="ltr" maxlength="12" value="${esc(S.ui.tkn || "")}"></label><label class="fl">${_("رقم الموبايل اللي طلبت بيه", "The mobile you ordered with")}<input id="tkp" type="tel" inputmode="tel" dir="ltr" maxlength="20" value="${esc(S.ui.tkp || S.co.ph || "")}"></label><button class="cta w">${_("اعرف حالته", "Check")}</button><p class="err" role="alert">${esc(S.ui.tke || "")}</p></form>${S.ui.tk ? `<h2>${_("طلب رقم", "Order")} ${S.ui.tk.no}</h2><div class="tkr"><div class="tkm">${trk(S.ui.tk)}${S.ui.tk.tracking ? `<p class="trn">${_("رقم التتبع", "Tracking number")}: <b dir="ltr">${esc(S.ui.tk.tracking)}</b>${S.ui.tk.carrier ? " · " + esc(S.ui.tk.carrier) : ""}</p>` : ""}${byBox(S.ui.tk)}</div>${orderBox(S.ui.tk)}</div>` : ""}</div>`;
 /* ---- the assistant: Sellybot's own chat bubble, told where the customer is ---- */
-W.SellyShop = { ctx: () => ({ p: S.view === "p" ? +S.arg : 0, c: S.view === "list" ? +S.arg || 0 : 0, l: cart.slice(0, 12).map(l => [l.v, l.q]), v: S.view }),
+W.SellyShop = { ctx: () => ({ p: S.view === "p" ? +S.arg : 0, c: S.view === "list" ? +S.arg || 0 : 0, l: cart.slice(0, 12).map(l => [l.v, l.q]), v: S.view, a: affK() || undefined }),
   /* «أضف للسلة» on a product card in the chat (widget.js, ChatCards.cs): 1 = in the bag, 2 = its chooser or page opened (the chat steps aside), 0 = not in this page's catalog */
   add: id => { const p = P(+id); if (!p) return 0; const direct = !CATL && p.av && !(p.o.length && !sel(p).every(Boolean)) && askMiss(p) < 0; A.add(p.id); return direct ? 1 : 2; } };
 /* «معرض»: the ways to ask about a piece (or the store when p is null): WhatsApp with its name and link, a call, the assistant */
@@ -466,7 +468,8 @@ const popup = () => { const k = SH.popup; if (!k || B.preview && !k || ls.get("s
 A.usecp = c => { S.cpn = c; ls.set("ss-cpn", c); closeS(true); toast(_("الكود هيتطبّق في السلة", "The code will be applied in your bag")); requote(); };
 /* ---- numbers and pixel ---- */
 /* «المسوّقين» (ShopAff.cs): the code of the last marketer's link, for the store's days */
-const affNow = () => { const a = ls.get("ss-aff", null); return a && a.k && SH.aff && Date.now() - (+a.t || 0) < SH.aff.days * 864e5 ? a.k : ""; };
+function affK() { const a = ls.get("ss-aff", null); return a && a.k && SH.aff && Date.now() - (+a.t || 0) < SH.aff.days * 864e5 ? a.k : ""; }
+const affNow = affK;
 const hit = k => { if (B.preview) return; try { navigator.sendBeacon ? navigator.sendBeacon("/_a/hit", k) : fetch("/_a/hit", { method: "POST", body: k, keepalive: true }); } catch (e) { } };
 /* «القياس من السيرفر» (SH.capi): the server tells Meta / TikTok the same event with the same id, so each counts it once (the value is the server's) */
 const ckv = n => { const x = D.cookie.match(new RegExp("(?:^|; )" + n + "=([^;]*)")); return x ? decodeURIComponent(x[1]) : ""; }, adIds = () => ({ fbp: ckv("_fbp"), fbc: ckv("_fbc") || ls.get("ss-fbc", ""), ttp: ckv("_ttp"), ttc: ls.get("ss-ttc", ""), u: location.pathname });

@@ -110,7 +110,7 @@ namespace RiwaqChat
         static JsonElement J(object o) { return JsonSerializer.SerializeToElement(o); }
 
         // phone: the customer's own number when the channel proves it (WhatsApp), otherwise null
-        public static List<ChatHandler.ExtraTool> Tools(int storeId, string phone, string ip, bool preview = false, string sid = null)
+        public static List<ChatHandler.ExtraTool> Tools(int storeId, string phone, string ip, bool preview = false, string sid = null, string aff = null)
         {
             Func<Func<SqlConnection, StoreInfo, Shop, ShopData, string>, string> with = f =>
             {
@@ -174,7 +174,7 @@ namespace RiwaqChat
                 Run = tu => Task.FromResult(with((c, s, sh, d) => OrderOf(c, sh, Arg(tu, "order_number"), phone, Arg(tu, "phone"), ip))),
                 Prompt = null
             });
-            using (var c = Db.Open()) { var s = Db.StoreById(c, storeId); var sh = For(c, s, preview); if (sh != null && (preview || ShopChatOrder.On(c, s, sh))) list.Add(ShopChatOrder.Tool(storeId, phone, ip, preview, sid)); }
+            using (var c = Db.Open()) { var s = Db.StoreById(c, storeId); var sh = For(c, s, preview); if (sh != null && (preview || ShopChatOrder.On(c, s, sh))) list.Add(ShopChatOrder.Tool(storeId, phone, ip, preview, sid, aff)); }
             ShopRew.BotTool(list, storeId, ip, preview);   // a gift card's balance, with its code
             return list;
         }

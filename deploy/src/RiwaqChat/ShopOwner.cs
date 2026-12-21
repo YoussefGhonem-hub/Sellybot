@@ -265,6 +265,10 @@ namespace RiwaqChat
             if (via == "bot") where += " AND Channel IN ('" + string.Join("','", ShopOrders.BotChannels) + "')";
             else if (via == "nobot") where += " AND Channel NOT IN ('" + string.Join("','", ShopOrders.BotChannels) + "')";
             else if (via.Length > 0 && ShopOrders.KnownChannel(via)) { where += " AND Channel=@via"; args.Add("@via"); args.Add(via); }
+            // ?aff= «المسوّقين»: one marketer's orders (his id), or any = every order a marketer brought
+            var aff = qs("aff"); int affId;
+            if (aff == "any") where += " AND EXISTS (SELECT 1 FROM dbo.ShopAffSales x WHERE x.OrderId=dbo.ShopOrders.Id AND x.StoreId=dbo.ShopOrders.StoreId)";
+            else if (int.TryParse(aff, out affId) && affId > 0) { where += " AND EXISTS (SELECT 1 FROM dbo.ShopAffSales x WHERE x.OrderId=dbo.ShopOrders.Id AND x.StoreId=dbo.ShopOrders.StoreId AND x.AffId=@aff)"; args.Add("@aff"); args.Add(affId); }
             DateTime dt;
             if (DateTime.TryParseExact(from, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dt)) { where += " AND CreatedAt>=@f"; args.Add("@f"); args.Add(dt.AddHours(-2)); }
             if (DateTime.TryParseExact(to, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dt)) { where += " AND CreatedAt<@t"; args.Add("@t"); args.Add(dt.AddDays(1).AddHours(-2)); }
@@ -295,7 +299,7 @@ namespace RiwaqChat
             foreach (var id in list) rows.Add(ShopOrders.ById(c, sh.StoreId, id));
             var counts = new Dictionary<string, object>();
             using (var cmd = Db.Cmd(c, "SELECT Status, COUNT(*) FROM dbo.ShopOrders WHERE StoreId=@s GROUP BY Status", "@s", sh.StoreId)) using (var r = cmd.ExecuteReader()) while (r.Read()) counts[(string)r[0]] = (int)r[1];
-            return new Dictionary<string, object> { { "total", total }, { "sum", sum }, { "page", page }, { "size", OrdersPage }, { "counts", counts }, { "list", rows.Select(o => OrderRow(c, o)).ToArray() } };
+            return new Dictionary<string, object> { { "total", total }, { "sum", sum }, { "page", page }, { "size", OrdersPage }, { "counts", counts }, { "list", rows.Select(o => OrderRow(c, o)).ToArray() }, { "affs", ShopAff.Pick(c, sh) } };
         }
         // «علّم على الكل» (2026-12-03): the orders the list shows now (the same filter, every page), newest first, as many as one bulk action takes
         static Dictionary<string, object> OrderIds(SqlConnection c, Shop sh, HttpRequest req)

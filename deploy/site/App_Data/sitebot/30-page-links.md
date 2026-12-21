@@ -75,6 +75,8 @@
 - «المنيو والـ QR» (لقوالب المطاعم: «سُفرة» و«قعدة» و«عزومة» و«ع الماشي» و«لقطة»): https://sellybot.online/dashboard.html#shop/menu
 - «الصفحات»: https://sellybot.online/dashboard.html#shop/pages
 - «العروض والكوبونات»: https://sellybot.online/dashboard.html#shop/offers
+- «الهدايا والنقط» (كروت الهدايا ونقط الزباين و«هات صاحبك»): https://sellybot.online/dashboard.html#shop/rew
+- «المسوّقين» (ناس تبيع منتجات المتجر بعمولة، أفلييت): https://sellybot.online/dashboard.html#shop/aff
 - «الشحن»: https://sellybot.online/dashboard.html#shop/ship
 - «الدفع والفروع»: https://sellybot.online/dashboard.html#shop/pay
 - «بيانات المتجر»: https://sellybot.online/dashboard.html#shop/info

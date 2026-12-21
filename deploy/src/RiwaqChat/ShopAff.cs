@@ -96,6 +96,37 @@ namespace RiwaqChat
             if ((string)row[0][1] != "pending") ShopRew.Exec(c, tx, "UPDATE dbo.ShopAffSales SET Status='pending', EarnedAt=NULL WHERE Id=@i", "@i", id);
         }
 
+        // money went back on a delivered order (a part returned, a card refund): its earned commission follows the new total
+        public static void OnRefund(SqlConnection c, SqlTransaction tx, int storeId, long orderId)
+        {
+            if (!Shops.Ready) return;
+            object[] a = null;
+            using (var cmd = ShopRew.Cmd(c, tx, @"SELECT a.Id, a.Kind, a.Value, a.Amount, o.Subtotal, o.Discount, o.Refund FROM dbo.ShopAffSales a WITH (UPDLOCK, ROWLOCK) JOIN dbo.ShopOrders o ON o.Id=a.OrderId
+                WHERE a.OrderId=@o AND a.StoreId=@s AND a.Status='earned'", "@o", orderId, "@s", storeId))
+            using (var r = cmd.ExecuteReader()) if (r.Read()) { a = new object[7]; r.GetValues(a); }
+            if (a == null) return;
+            decimal bas = Math.Max(0, (decimal)a[4] - (decimal)a[5] - (decimal)a[6]), amt = Calc((string)a[1], (decimal)a[2], bas), old = (decimal)a[3];
+            if (amt == old) return;
+            ShopRew.Exec(c, tx, "UPDATE dbo.ShopAffSales SET Base=@b, Amount=@m WHERE Id=@i", "@b", bas, "@m", amt, "@i", (int)a[0]);
+            ShopOrders.Log_(c, tx, storeId, orderId, "system", "عمولة المسوّق اتعدّلت بعد الفلوس اللي رجعت: " + ShopOrders.Money(amt) + " بدل " + ShopOrders.Money(old));
+        }
+
+        // the orders' Excel file: each order's marketer and commission (orderId → name, amount, state)
+        public static Dictionary<long, object[]> ForExcel(SqlConnection c, int storeId)
+        {
+            var d = new Dictionary<long, object[]>(); if (!Shops.Ready) return d;
+            using (var cmd = Db.Cmd(c, @"SELECT a.OrderId, f.Name, f.Code, a.Status, a.Kind, a.Value, a.Amount, o.Subtotal, o.Discount, o.Refund FROM dbo.ShopAffSales a JOIN dbo.ShopAffs f ON f.Id=a.AffId
+                LEFT JOIN dbo.ShopOrders o ON o.Id=a.OrderId WHERE a.StoreId=@s", "@s", storeId))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                {
+                    string st = (string)r[3]; decimal amt = (decimal)r[6];
+                    if (st == "pending" && !(r[7] is DBNull)) amt = Calc((string)r[4], (decimal)r[5], Math.Max(0, (decimal)r[7] - (decimal)r[8] - (decimal)r[9]));
+                    d[Convert.ToInt64(r[0])] = new object[] { (string)r[1] + " (" + (string)r[2] + ")", st == "void" ? 0m : amt, st == "earned" ? "اتحسبت" : st == "void" ? "اتشالت" : "مستنية التسليم" };
+                }
+            return d;
+        }
+
         // ---------- what the owner and the marketer see ----------
         class Sum { public int Orders, Done, Wait, Void; public decimal Sales, Earned, Pending, Paid; public decimal Due { get { return Earned - Paid; } } }
         // pending rows: from the order as it stands now (an edited order), with the commission it was made with
@@ -193,6 +224,14 @@ namespace RiwaqChat
             var list = new List<object>();
             if (on) using (var cmd = Db.Cmd(c, "SELECT Id, Name, Code FROM dbo.ShopAffs WHERE StoreId=@s AND Status='active' ORDER BY Name", "@s", sh.StoreId)) using (var r = cmd.ExecuteReader()) while (r.Read()) list.Add(D("id", (int)r[0], "name", (string)r[1], "code", (string)r[2]));
             return D("on", on, "cur", cur, "list", list);
+        }
+
+        // the orders page's «المسوّق» filter: every marketer the store has (stopped ones too, for their old orders); null = none
+        public static object Pick(SqlConnection c, Shop sh)
+        {
+            if (!Shops.Ready) return null; var list = new List<object>();
+            using (var cmd = Db.Cmd(c, "SELECT TOP 500 Id, Name, Code FROM dbo.ShopAffs WHERE StoreId=@s ORDER BY Name", "@s", sh.StoreId)) using (var r = cmd.ExecuteReader()) while (r.Read()) list.Add(D("id", (int)r[0], "name", (string)r[1], "code", (string)r[2]));
+            return list.Count == 0 ? null : list;
         }
 
         // ---------- the owner: api/shop.ashx a=aff... ----------

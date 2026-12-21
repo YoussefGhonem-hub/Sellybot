@@ -128,7 +128,7 @@ namespace RiwaqChat
                             using (var cmd = Db.Cmd(c, "UPDATE v SET Stock=v.Stock+@q OUTPUT INSERTED.Stock FROM dbo.ShopVariants v JOIN dbo.ShopProducts p ON p.Id=v.ProductId WHERE v.Id=@v AND v.StoreId=@s AND p.Track=1", "@q", q, "@v", vid, "@s", sh.StoreId)) { cmd.Transaction = tx; var left = cmd.ExecuteScalar(); if (left != null) ShopOrders.Stock(c, tx, sh.StoreId, pid, vid, q, (int)left, "return", oid, "مرتجع"); }
                             Exec(c, tx, "UPDATE dbo.ShopProducts SET Sold=CASE WHEN Sold-@q>0 THEN Sold-@q ELSE 0 END WHERE Id=@p AND StoreId=@s", "@q", q, "@p", pid, "@s", sh.StoreId);
                         }
-                        if ((string)r["kind"] == "return") Exec(c, tx, "UPDATE dbo.ShopOrders SET Refund=Refund+@m WHERE Id=@o AND StoreId=@s", "@m", refund, "@o", oid, "@s", sh.StoreId);
+                        if ((string)r["kind"] == "return") { Exec(c, tx, "UPDATE dbo.ShopOrders SET Refund=Refund+@m WHERE Id=@o AND StoreId=@s", "@m", refund, "@o", oid, "@s", sh.StoreId); ShopAff.OnRefund(c, tx, sh.StoreId, oid); }
                         Exec(c, tx, "UPDATE dbo.Shops SET StockVer=StockVer+1 WHERE StoreId=@s", "@s", sh.StoreId);
                     }
                     ShopOrders.Log_(c, tx, sh.StoreId, oid, "owner", ((string)r["kind"] == "exchange" ? "الاستبدال: " : "الاسترجاع: ") + StatusText(to) + (to == "received" ? (restock ? "، والكمية رجعت" : "، من غير ما الكمية ترجع") : "") + (note.Length > 0 ? "، " + note : ""));
