@@ -1,0 +1,783 @@
+{
+ "about": "«لقطة»'s sample store (demo-shots.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"shots\". Pictures: Wikimedia Commons, CC0 or public domain only (each one's page in credits), cut 4:5 because every dish is a full-screen shot. Prices in EGP. x = the template's own fields (meta extras). go = the slugs that complete a product. stock 0 = sold out today. No picture = the template draws the dish in type.",
+ "name": [
+  "صحن وفنجان",
+  "Plate & Cup"
+ ],
+ "template": "laqta",
+ "mode": "light",
+ "opts": {
+  "laqta.grid": false,
+  "laqta.open": "8",
+  "laqta.close": "1",
+  "laqta.shut": false,
+  "laqta.eta": 35,
+  "laqta.note": true,
+  "laqta.best": true,
+  "laqta.pair": true,
+  "laqta.custom": true
+ },
+ "settings": {
+  "contact": {
+   "address": "القاهرة، مصر",
+   "hours": "كل يوم من 8 الصبح لـ 1 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 25,
+   "freeOver": 400,
+   "days": ""
+  },
+  "order": {
+   "min": 60
+  }
+ },
+ "about_text": [
+  "«صحن وفنجان» كافيه وبرانش تجريبي من Sellybot: أكل وقهوة للتجربة عشان تشوف شكل قالب «لقطة» قبل ما تختاره. الطلب هنا مش بيتسجّل.",
+  "Plate & Cup is a sample brunch café by Sellybot: try-out food and coffee so you can see the Laqta template before you choose it. Orders here aren't kept."
+ ],
+ "ann": [
+  "فطار لحد 1 الضهر وقهوة طول اليوم · الدفع عند الاستلام",
+  "Breakfast until 1 pm, coffee all day · Cash on delivery"
+ ],
+ "slides": [
+  {
+   "im": "hherocafe",
+   "t": [
+    "فطار وقهوة وحاجة حلوة",
+    "Breakfast, coffee and something sweet"
+   ],
+   "x": [
+    "طبق في كل شاشة: اسحب لفوق وشوف اللي بعده",
+    "One dish a screen: swipe up for the next"
+   ],
+   "b": [
+    "افتح المنيو",
+    "Open the menu"
+   ],
+   "l": "brunch"
+  }
+ ],
+ "cats": [
+  {
+   "k": "deals",
+   "n": [
+    "العروض",
+    "Offers"
+   ],
+   "d": [
+    "للاتنين بسعر أقل.",
+    "For two, for less."
+   ],
+   "im": "pbrunch2"
+  },
+  {
+   "k": "brunch",
+   "n": [
+    "فطار وبرانش",
+    "Breakfast & brunch"
+   ],
+   "d": [
+    "لحد 1 الضهر.",
+    "Until 1 pm."
+   ],
+   "im": "phoney"
+  },
+  {
+   "k": "coffee",
+   "n": [
+    "قهوة ومشروبات",
+    "Coffee & drinks"
+   ],
+   "d": [
+    "سخن أو ساقع.",
+    "Hot or iced."
+   ],
+   "im": "platte"
+  },
+  {
+   "k": "sweets",
+   "n": [
+    "حلو",
+    "Sweets"
+   ],
+   "d": [
+    "معمول هنا كل يوم.",
+    "Made here every day."
+   ],
+   "im": "pcheesecake"
+  }
+ ],
+ "products": [
+  {
+   "s": "macarons",
+   "c": "sweets",
+   "n": [
+    "ماكرون",
+    "Macarons"
+   ],
+   "o": [
+    {
+     "n": [
+      "العلبة",
+      "Box"
+     ],
+     "v": [
+      [
+       "3 قطع",
+       "3 pieces"
+      ],
+      [
+       "6 قطع",
+       "6 pieces"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    75,
+    140
+   ],
+   "pr": 75,
+   "im": [
+    "pmacaron"
+   ],
+   "sd": 60,
+   "age": 60,
+   "stock": 0
+  },
+  {
+   "s": "berry-tart",
+   "c": "sweets",
+   "n": [
+    "تارت التوت",
+    "Berry tart"
+   ],
+   "pr": 80,
+   "im": [
+    "ptart"
+   ],
+   "sd": 70,
+   "age": 30
+  },
+  {
+   "s": "brownie",
+   "c": "sweets",
+   "n": [
+    "براوني",
+    "Brownie"
+   ],
+   "pr": 65,
+   "im": [
+    "pbrownie"
+   ],
+   "sd": 120,
+   "age": 90,
+   "x": {
+    "sh": [
+     "دافي ومعاه صوص شوكولاتة",
+     "Warm, with chocolate sauce"
+    ]
+   }
+  },
+  {
+   "s": "chocolate-cake",
+   "c": "sweets",
+   "n": [
+    "كيكة شوكولاتة",
+    "Chocolate cake"
+   ],
+   "pr": 85,
+   "im": [
+    "pchococake"
+   ],
+   "sd": 140,
+   "age": 90
+  },
+  {
+   "s": "tiramisu",
+   "c": "sweets",
+   "n": [
+    "تيراميسو",
+    "Tiramisu"
+   ],
+   "pr": 95,
+   "im": [
+    "ptiramisu"
+   ],
+   "sd": 150,
+   "age": 90,
+   "go": [
+    "cappuccino"
+   ]
+  },
+  {
+   "s": "cheesecake",
+   "c": "sweets",
+   "n": [
+    "تشيز كيك",
+    "Cheesecake"
+   ],
+   "pr": 90,
+   "im": [
+    "pcheesecake"
+   ],
+   "sd": 180,
+   "age": 90,
+   "feat": true,
+   "go": [
+    "latte"
+   ],
+   "x": {
+    "sh": [
+     "بصوص التوت",
+     "With berry sauce"
+    ]
+   }
+  },
+  {
+   "s": "orange-juice",
+   "c": "coffee",
+   "n": [
+    "برتقان فريش",
+    "Fresh orange juice"
+   ],
+   "pr": 55,
+   "im": [],
+   "sd": 120,
+   "age": 90,
+   "x": {
+    "temp": "c",
+    "veg": true,
+    "kind": "d"
+   }
+  },
+  {
+   "s": "mint-tea",
+   "c": "coffee",
+   "n": [
+    "شاي بالنعناع",
+    "Mint tea"
+   ],
+   "pr": 30,
+   "im": [],
+   "sd": 150,
+   "age": 90,
+   "x": {
+    "sh": [
+     "نعناع فريش في براد",
+     "Fresh mint in a pot"
+    ],
+    "temp": "h",
+    "sug": true
+   }
+  },
+  {
+   "s": "hot-chocolate",
+   "c": "coffee",
+   "n": [
+    "هوت شوكليت",
+    "Hot chocolate"
+   ],
+   "pr": 70,
+   "im": [
+    "photchoc"
+   ],
+   "sd": 130,
+   "age": 90,
+   "x": {
+    "sh": [
+     "شوكولاتة دارك وكريمة",
+     "Dark chocolate and cream"
+    ],
+    "temp": "h",
+    "sug": true
+   }
+  },
+  {
+   "s": "matcha-latte",
+   "c": "coffee",
+   "n": [
+    "ماتشا لاتيه",
+    "Matcha latte"
+   ],
+   "pr": 85,
+   "im": [
+    "pmatcha"
+   ],
+   "sd": 110,
+   "age": 60,
+   "x": {
+    "temp": "hc",
+    "sug": true
+   }
+  },
+  {
+   "s": "cold-brew",
+   "c": "coffee",
+   "n": [
+    "كولد برو",
+    "Cold brew"
+   ],
+   "pr": 70,
+   "im": [
+    "pcoldbrew"
+   ],
+   "sd": 90,
+   "age": 30,
+   "x": {
+    "sh": [
+     "متنقّع 18 ساعة",
+     "Steeped for 18 hours"
+    ],
+    "temp": "c"
+   }
+  },
+  {
+   "s": "iced-latte",
+   "c": "coffee",
+   "n": [
+    "آيس لاتيه",
+    "Iced latte"
+   ],
+   "pr": 75,
+   "im": [
+    "piced"
+   ],
+   "sd": 190,
+   "age": 90,
+   "x": {
+    "temp": "c",
+    "sug": true
+   }
+  },
+  {
+   "s": "cappuccino",
+   "c": "coffee",
+   "n": [
+    "كابتشينو",
+    "Cappuccino"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "صغير",
+       "Small"
+      ],
+      [
+       "كبير",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    55,
+    70
+   ],
+   "pr": 55,
+   "im": [
+    "pcappuccino"
+   ],
+   "sd": 240,
+   "age": 90,
+   "x": {
+    "temp": "h",
+    "sug": true
+   }
+  },
+  {
+   "s": "latte",
+   "c": "coffee",
+   "n": [
+    "لاتيه",
+    "Latte"
+   ],
+   "o": [
+    {
+     "n": [
+      "الحجم",
+      "Size"
+     ],
+     "v": [
+      [
+       "صغير",
+       "Small"
+      ],
+      [
+       "كبير",
+       "Large"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    60,
+    75
+   ],
+   "pr": 60,
+   "im": [
+    "platte"
+   ],
+   "sd": 280,
+   "age": 90,
+   "feat": true,
+   "x": {
+    "temp": "hc",
+    "sug": true
+   }
+  },
+  {
+   "s": "cinnamon-roll",
+   "c": "brunch",
+   "n": [
+    "سينابون",
+    "Cinnamon roll"
+   ],
+   "pr": 60,
+   "im": [
+    "pcinnamon"
+   ],
+   "sd": 170,
+   "age": 90,
+   "x": {
+    "sh": [
+     "طالع من الفرن الصبح",
+     "Out of the oven this morning"
+    ],
+    "veg": true
+   }
+  },
+  {
+   "s": "butter-croissant",
+   "c": "brunch",
+   "n": [
+    "كرواسون زبدة",
+    "Butter croissant"
+   ],
+   "pr": 45,
+   "im": [
+    "pcroissant"
+   ],
+   "sd": 260,
+   "age": 90,
+   "go": [
+    "cappuccino"
+   ],
+   "x": {
+    "veg": true
+   }
+  },
+  {
+   "s": "belgian-waffle",
+   "c": "brunch",
+   "n": [
+    "وافل بلجيكي",
+    "Belgian waffle"
+   ],
+   "pr": 85,
+   "im": [
+    "pwaffle"
+   ],
+   "sd": 100,
+   "age": 90,
+   "go": [
+    "hot-chocolate"
+   ],
+   "x": {
+    "sh": [
+     "مقرمش من برّه ومعاه عسل أو شوكولاتة",
+     "Crisp outside, with honey or chocolate"
+    ],
+    "veg": true
+   }
+  },
+  {
+   "s": "fruit-bowl",
+   "c": "brunch",
+   "n": [
+    "بول الفاكهة",
+    "Fruit bowl"
+   ],
+   "pr": 105,
+   "im": [
+    "pbowl"
+   ],
+   "sd": 85,
+   "age": 45,
+   "x": {
+    "sh": [
+     "زبادي وشيا وموز وفراولة وتوت",
+     "Yoghurt, chia, banana, strawberries and berries"
+    ],
+    "veg": true,
+    "kcal": 380
+   }
+  },
+  {
+   "s": "shakshuka",
+   "c": "brunch",
+   "n": [
+    "شكشوكة في الطاسة",
+    "Pan shakshuka"
+   ],
+   "pr": 95,
+   "im": [
+    "pshakshuka"
+   ],
+   "sd": 160,
+   "age": 90,
+   "go": [
+    "mint-tea"
+   ],
+   "x": {
+    "sh": [
+     "3 بيضات في صلصة طماطم وفلفل",
+     "3 eggs in tomato and pepper sauce"
+    ],
+    "hot": "1",
+    "veg": true
+   }
+  },
+  {
+   "s": "avocado-toast",
+   "c": "brunch",
+   "n": [
+    "توست أفوكادو",
+    "Avocado toast"
+   ],
+   "pr": 120,
+   "im": [
+    "pavotoast"
+   ],
+   "sd": 130,
+   "age": 90,
+   "go": [
+    "iced-latte"
+   ],
+   "x": {
+    "sh": [
+     "عيش ساوردو وأفوكادو وليمون",
+     "Sourdough, avocado and lemon"
+    ],
+    "veg": true
+   }
+  },
+  {
+   "s": "eggs-benedict",
+   "c": "brunch",
+   "n": [
+    "بيض بنديكت",
+    "Eggs Benedict"
+   ],
+   "pr": 145,
+   "im": [
+    "pbenedict"
+   ],
+   "sd": 110,
+   "age": 90,
+   "go": [
+    "cappuccino"
+   ],
+   "x": {
+    "sh": [
+     "بيضتين بوشيه على مافن إنجليزي وصوص هولنديز",
+     "Two poached eggs on an English muffin with hollandaise"
+    ]
+   }
+  },
+  {
+   "s": "french-toast",
+   "c": "brunch",
+   "n": [
+    "فرنش توست",
+    "French toast"
+   ],
+   "pr": 110,
+   "im": [
+    "pfrenchtoast"
+   ],
+   "sd": 120,
+   "age": 90,
+   "go": [
+    "cappuccino"
+   ],
+   "x": {
+    "sh": [
+     "عيش بريوش بالقرفة وتوت وفراولة",
+     "Cinnamon brioche with berries"
+    ],
+    "veg": true
+   }
+  },
+  {
+   "s": "berry-pancakes",
+   "c": "brunch",
+   "n": [
+    "بان كيك بالفراولة",
+    "Strawberry pancakes"
+   ],
+   "pr": 125,
+   "im": [
+    "pberrystack"
+   ],
+   "sd": 140,
+   "age": 60,
+   "go": [
+    "latte"
+   ],
+   "x": {
+    "sh": [
+     "فراولة طازة وصوص توت",
+     "Fresh strawberries and berry sauce"
+    ],
+    "veg": true
+   }
+  },
+  {
+   "s": "honey-pancakes",
+   "c": "brunch",
+   "n": [
+    "بان كيك بالعسل",
+    "Honey pancakes"
+   ],
+   "o": [
+    {
+     "n": [
+      "العدد",
+      "Stack"
+     ],
+     "v": [
+      [
+       "3 قطع",
+       "3 pieces"
+      ],
+      [
+       "5 قطع",
+       "5 pieces"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    95,
+    135
+   ],
+   "pr": 95,
+   "im": [
+    "phoney"
+   ],
+   "sd": 230,
+   "age": 90,
+   "feat": true,
+   "go": [
+    "latte",
+    "orange-juice"
+   ],
+   "x": {
+    "sh": [
+     "عسل نحل سايح وعين جمل محمصة",
+     "Runny honey and toasted walnuts"
+    ],
+    "veg": true,
+    "kcal": 520
+   }
+  },
+  {
+   "s": "coffee-and-cake",
+   "c": "deals",
+   "n": [
+    "فنجانين وحتة حلو",
+    "Two cups and a slice"
+   ],
+   "pr": 165,
+   "old": 195,
+   "im": [
+    "pcoffeesweet"
+   ],
+   "sd": 120,
+   "age": 30,
+   "x": {
+    "deal": true,
+    "ppl": 2,
+    "inc": [
+     {
+      "i": "2 كابتشينو",
+      "ie": "2 cappuccinos"
+     },
+     {
+      "i": "حتة تشيز كيك",
+      "ie": "A slice of cheesecake"
+     }
+    ]
+   }
+  },
+  {
+   "s": "brunch-for-two",
+   "c": "deals",
+   "n": [
+    "برانش اتنين",
+    "Brunch for two"
+   ],
+   "pr": 340,
+   "old": 410,
+   "im": [
+    "pbrunch2"
+   ],
+   "sd": 150,
+   "age": 40,
+   "feat": true,
+   "x": {
+    "deal": true,
+    "ppl": 2,
+    "inc": [
+     {
+      "i": "طبق الفطار الكبير",
+      "ie": "The big breakfast plate"
+     },
+     {
+      "i": "2 توست أفوكادو",
+      "ie": "2 avocado toasts"
+     },
+     {
+      "i": "2 لاتيه",
+      "ie": "2 lattes"
+     }
+    ]
+   }
+  }
+ ],
+ "credits": {
+  "pbrunch2": "cc0 https://commons.wikimedia.org/wiki/File:Veggie_Breakfast_-_Loro%27s_Cafe_2025-08-13.jpg",
+  "pcoffeesweet": "cc0 https://commons.wikimedia.org/wiki/File:Heart_latte_art_on_cappuccinos_with_blueberry_cheesecake.jpg",
+  "phoney": "cc0 https://commons.wikimedia.org/wiki/File:Foodiesfeed.com_pouring-honey-on-pancakes-with-walnuts.jpg",
+  "pberrystack": "cc0 https://commons.wikimedia.org/wiki/File:Buttermilk_pancakes,_cr%C3%A8me_fraiche,_berry_compote,_fresh_berries_%26_maple_syrup_-_Malt_Cafe_2026-04-22.jpg",
+  "pfrenchtoast": "cc0 https://commons.wikimedia.org/wiki/File:Healthier_French_Toast_-_50301771713.jpg",
+  "pbenedict": "cc0 https://commons.wikimedia.org/wiki/File:Eggs_Benedict_-_the_M%26S_Caf%C3%A9.jpg",
+  "pavotoast": "cc0 https://commons.wikimedia.org/wiki/File:Caroline_Attwood_2017-03-21_(Unsplash).jpg",
+  "pshakshuka": "cc0 https://commons.wikimedia.org/wiki/File:Shakshuka_(Unsplash).jpg",
+  "pbowl": "cc0 https://commons.wikimedia.org/wiki/File:Healthy_Trendy_Brunch_(Unsplash).jpg",
+  "pwaffle": "cc0 https://commons.wikimedia.org/wiki/File:Li%C3%A8ge_waffles_on_a_plate.jpg",
+  "pcroissant": "cc0 https://commons.wikimedia.org/wiki/File:Croissant_-_GAIL%27s_2024-08-18.jpg",
+  "pcinnamon": "cc0 https://commons.wikimedia.org/wiki/File:Cinnamon_Swirl_-_Caff%C3%A8_Nero_2026-01-04.jpg",
+  "platte": "cc0 https://commons.wikimedia.org/wiki/File:Latte_-_Oui_Cr%C3%AAperie_2023-08-14.jpg",
+  "pcappuccino": "cc0 https://commons.wikimedia.org/wiki/File:Cappuccino_-_Wai_Kika_Moo_Kau_2024-01-13.jpg",
+  "piced": "cc0 https://commons.wikimedia.org/wiki/File:2020-08-16_things_places_in_south_korea_IMG_0121.jpg",
+  "pcoldbrew": "cc0 https://commons.wikimedia.org/wiki/File:Iced_cold_brew_coffee.jpg",
+  "pmatcha": "cc0 https://commons.wikimedia.org/wiki/File:ICED_BLUEBERRY_MATCHA_-_T_@_The_Dials_2025-07-18.jpg",
+  "photchoc": "cc0 https://commons.wikimedia.org/wiki/File:Hot_Chocolate_(Unsplash).jpg",
+  "pcheesecake": "cc0 https://commons.wikimedia.org/wiki/File:Passion_fruit_%26_raspberry_cheesecake_-_Jacob%27s_Bakery_%2B_Cafe_2025-10-08.jpg",
+  "ptiramisu": "cc0 https://commons.wikimedia.org/wiki/File:Starbucks_classic_tiramisu.jpg",
+  "pchococake": "cc0 https://commons.wikimedia.org/wiki/File:Chocolate_Brownie_Fudge_Cake_-_Costa_Coffee_2026-11-01.jpg",
+  "pbrownie": "cc0 https://commons.wikimedia.org/wiki/File:Brownie-dessert-cake-sweet-45202.jpg",
+  "ptart": "cc0 https://commons.wikimedia.org/wiki/File:Wax-_cake_model_Japan1550.jpg",
+  "pmacaron": "cc0 https://commons.wikimedia.org/wiki/File:Colorful_Macarons_(Unsplash).jpg",
+  "hherocafe": "cc0 https://commons.wikimedia.org/wiki/File:Latte_art_3.jpg",
+  "hmherocafe": "cc0 https://commons.wikimedia.org/wiki/File:Latte_art_3.jpg"
+ }
+}

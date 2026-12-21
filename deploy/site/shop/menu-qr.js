@@ -1,7 +1,7 @@
 /* <store>/menu/qr (ShopMenu.QrPage): the menu's table card for the owner: save it, or print four on a sheet. Drawn by shop-admin/qr.js */
 (() => {
 "use strict";
-const D = document, B = D.body.dataset, SB = window.SbShop, box = D.querySelector(".qc"), card = { qr: B.qr, url: B.url, name: B.name, logo: B.logo, colors: { bg: B.bg, fg: B.fg, mut: B.mut, ac: B.ac, trim: B.trim } };
+const D = document, B = D.body.dataset, SB = window.SbShop, box = D.querySelector(".qc"), card = { qr: B.qr, url: B.url, name: B.name, logo: B.logo, colors: { bg: B.bg, fg: B.fg, mut: B.mut, ac: B.ac, trim: B.trim, pic: B.pic } };
 const down = (c, name) => { const a = D.createElement("a"); a.href = c.toDataURL("image/png"); a.download = name + "-" + B.slug + ".png"; D.body.append(a); a.click(); a.remove(); };
 SB.menuCard(card).then(c => {
   if (!c) { box.textContent = "اللينك طويل على الـ QR."; return; }

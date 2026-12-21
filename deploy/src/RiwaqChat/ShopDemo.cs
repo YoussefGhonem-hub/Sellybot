@@ -77,6 +77,9 @@ namespace RiwaqChat
             new Kit { Key = "nursing", Slug = "demo-nursing", StoreSlug = "sellystore-demo-nursing", Email = "shopdemo-nursing@sellybot.online", Dir = "shopdemo-nursing", HashKey = "ShopDemoHashNursing" },
             // «الترابيزة الكبيرة»: grills by the kilo, trays and feast sets for «عزومة» (CC0 / public-domain photos, C:/sellystore-work/ezooma-demo)
             new Kit { Key = "feast", Slug = "demo-feast", StoreSlug = "sellystore-demo-feast", Email = "shopdemo-feast@sellybot.online", Dir = "shopdemo-feast", HashKey = "ShopDemoHashFeast" },
+            // a brunch, coffee and dessert place for «لقطة», one dish per screen: the photos are the template (CC0 / public-domain
+            // photos from Wikimedia Commons, C:/sellystore-work/laqta-demo)
+            new Kit { Key = "shots", Slug = "demo-shots", StoreSlug = "sellystore-demo-shots", Email = "shopdemo-shots@sellybot.online", Dir = "shopdemo-shots", HashKey = "ShopDemoHashShots" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 

@@ -36,6 +36,19 @@ SbShop.menuCard = async m => {
   const box = (x, y, w, h, r, f) => { g.fillStyle = f; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
   const line = (t, y, px, w, col, dir) => { g.direction = dir || "rtl"; g.fillStyle = col; let z = px; do { g.font = `${w} ${z}px ${F}`; z -= 4; } while (z > 24 && g.measureText(t).width > W - 200); g.fillText(t, W / 2, y); };
   g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = k.bg; g.fillRect(0, 0, W, H);
+  /* «لقطة»: the card is a shot too: the place's photo on top like a story's first frame, its bars, the name on the photo, the code under it */
+  if (k.trim === "shot") {
+    const ph = await pic(k.pic), T = 760, cover = (im, x, y, w, h) => { const q = Math.max(w / im.naturalWidth, h / im.naturalHeight), sw = w / q, sh = h / q; g.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, x, y, w, h); };
+    if (ph) cover(ph, 0, 0, W, T); else { const r = g.createRadialGradient(W * .8, 120, 20, W * .8, 120, W); r.addColorStop(0, k.ac); r.addColorStop(.7, k.bg); g.fillStyle = r; g.fillRect(0, 0, W, T); }
+    const fade = g.createLinearGradient(0, T * .35, 0, T); fade.addColorStop(0, "rgba(0,0,0,0)"); fade.addColorStop(1, k.bg); g.fillStyle = fade; g.fillRect(0, 0, W, T);
+    for (let i = 0; i < 5; i++) box(70 + i * ((W - 140 + 16) / 5), 52, (W - 140 + 16) / 5 - 16, 10, 5, i ? "rgba(255,255,255,.4)" : "#ffffff");
+    if (logo) { const q = Math.min(300 / logo.naturalWidth, 130 / logo.naturalHeight), w = logo.naturalWidth * q, h = logo.naturalHeight * q; box(W - 70 - w - 40, 98, w + 40, h + 32, 26, "#ffffff"); g.drawImage(logo, W - 70 - w - 20, 114, w, h); }
+    line(m.name, T - 70, 112, 700, k.fg);
+    const S = 640, x0 = (W - S) / 2, y = T + 30, n = qr.length + 8, u = Math.floor(S / n), o = Math.round((S - u * n) / 2); box(x0 - 18, y - 18, S + 36, S + 36, 46, k.ac); box(x0, y, S, S, 32, "#ffffff");
+    g.fillStyle = "#111111"; qr.forEach((r, j) => r.forEach((v, i) => { if (v) g.fillRect(x0 + o + (i + 4) * u, y + o + (j + 4) * u, u, u); }));
+    line("صوّر الكود وقلّب في المنيو", y + S + 100, 70, 700, k.fg); line("Scan for the menu", y + S + 176, 44, 400, k.mut, "ltr"); line(m.url.replace(/^https?:\/\//, ""), H - 66, 38, 600, k.mut, "ltr");
+    return c;
+  }
   /* a painted card (colours with a trim): the cart's triangles along its top and bottom, and a light plate behind the logo */
   if (k.trim) { const n = 20, t = W / n; g.fillStyle = k.ac; for (const [a, b] of [[0, 34], [H, H - 34]]) { for (let i = 0; i < n; i++) { g.beginPath(); g.moveTo(i * t, a); g.lineTo((i + 1) * t, a); g.lineTo((i + .5) * t, b); g.fill(); } } }
   let y = 96;

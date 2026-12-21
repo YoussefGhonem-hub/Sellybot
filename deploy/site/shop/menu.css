@@ -46,6 +46,21 @@ dialog.zm{border:0;padding:0;background:transparent;max-width:min(94vw,720px);ma
 .t-mashy section h2{margin:0 -16px;padding:9px 16px 8px;font-size:34px;line-height:1.35;background:var(--p1);color:var(--f1)}.t-mashy section:nth-of-type(3n+2) h2{background:var(--p2);color:var(--f2)}.t-mashy section:nth-of-type(3n) h2{background:var(--p3);color:var(--f3)}.t-mashy .sd{margin-top:10px}
 .t-mashy .ip{border-radius:10px}.t-mashy .ob a{border-radius:12px;font-weight:700}
 @media print{.t-mashy .mh,.t-mashy section h2,.t-mashy section:nth-of-type(n) h2{background:none!important;color:#111!important;text-shadow:none}.t-mashy .mh h1{color:#111;text-shadow:none}.t-mashy .mh::after{display:none}.t-mashy section{overflow:visible;padding-inline:0}.t-mashy section h2{margin:0;padding:0}}
+/* «لقطة»: the cover is a shot on the ink; every dish with a photo is a tall shot of its own, one under the other (two side by side on a
+   wide screen), and a dish with no photo is its name set big on the ink. With no photos at all it stays a plain list in the poster face */
+.t-laqta .mh{max-width:none;padding:44px 20px 30px;background:radial-gradient(110% 90% at 85% 0,#2b44e0 0,#191c2b 62%);color:#fff}.t-laqta .mh h1{font-size:clamp(84px,24vw,130px);line-height:.8}.t-laqta .mh :is(.pl,.pl.on,.nt,.lg){color:#e6e8f2}.t-laqta .pl i{background:#ff9aa8}.t-laqta .pl.on i{background:#7ce7ae}
+[data-th=dark] .t-laqta .mh{background:radial-gradient(110% 90% at 85% 0,#3a4fe6 0,#151829 62%)}
+.t-laqta .mt{border-top:0}.t-laqta .mt a{border:0;margin:7px 0;padding:8px 14px;border-radius:999px;font-weight:700;color:var(--mut)}.t-laqta .mt a[aria-current=true]{background:var(--fg);color:var(--bg)}
+.t-laqta section h2{font-size:64px;line-height:.9;color:var(--fg)}.t-laqta .ir h3{font:400 42px/.9 var(--fd)}.t-laqta .dt{border-bottom-style:solid;border-bottom-width:1px}
+.t-laqta:has(.ip) .il{display:grid;gap:14px;margin-top:12px}
+.t-laqta:has(.ip) .it{position:relative;flex-direction:column;gap:0;padding:0;border:0;border-radius:24px;overflow:hidden;background:var(--card);box-shadow:0 1px 0 var(--line)}
+.t-laqta:has(.ip) .ip{width:100%;height:auto;aspect-ratio:4/5;border-radius:0}
+.t-laqta:has(.ip) .ib{padding:14px 18px 18px}
+.t-laqta:has(.ip) .it:not(:has(.ip)){background:radial-gradient(120% 80% at 85% 0,#2b44e0 0,#191c2b 70%);--fg:#fff;--mut:#d9dcea;--line:#3c4159;--ai:#c2caff;color:#fff}
+.t-laqta:has(.ip) .it:not(:has(.ip)) .ib{padding:70px 18px 20px}.t-laqta:has(.ip) .it:not(:has(.ip)) h3{font-size:64px}
+.t-laqta .dl{background:none;border:0;padding:18px 0 4px;border-radius:0}
+@media(min-width:700px){.t-laqta:has(.ip) .il{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.t-laqta .mh{padding-block:60px 40px}}
+@media print{.t-laqta .mh{background:none!important;color:#111;padding-block:0 8px}.t-laqta .mh :is(.nt,.pl){color:#111}.t-laqta:has(.ip) .il{display:block}.t-laqta:has(.ip) .it{flex-direction:row;gap:14px;padding:10px 0;border-radius:0;box-shadow:none;border-bottom:1px solid #bbb;background:none!important;color:#111;--fg:#111;--mut:#444}.t-laqta:has(.ip) .ip{width:60px;height:60px;aspect-ratio:auto;border-radius:8px}.t-laqta:has(.ip) .ib,.t-laqta:has(.ip) .it:not(:has(.ip)) .ib{padding:0}.t-laqta .ir h3,.t-laqta:has(.ip) .it:not(:has(.ip)) h3{font-size:30px}}
 /* /menu/qr: the table card, its buttons, and four of it on an A4 sheet when printed */
 .qp{max-width:460px;text-align:center;padding-bottom:40px}.qp h1{font:700 26px/1.4 var(--fd);margin-top:28px}.qp>p{color:var(--mut);margin-top:6px}
 .qc{margin:20px 0;min-height:300px;display:grid;place-items:center;color:var(--mut)}.qc img{width:100%;height:auto;border-radius:18px;border:1px solid var(--line)}
