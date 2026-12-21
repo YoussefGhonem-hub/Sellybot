@@ -63,7 +63,9 @@ namespace RiwaqChat
         public static bool SellsHere(SqlConnection c) { return Ready && Billing.Get(c, "SallaPay") == "1"; }
         public static bool Open(SqlConnection c) { return Ready && Billing.Get(c, "SallaOpen") == "1"; }
         // the owner's page and its calls: everyone once it opens; until then only a store the admin already linked
-        public static bool For(SqlConnection c, StoreInfo s) { return Ready && (Connected(s) || Open(c)); }
+        public static bool For(SqlConnection c, StoreInfo s) { return Ready && (Connected(s) || Open(c) || Shown(c, s)); }
+        // a store the admin lets see the page before it opens (AppSettings "SallaShow" = store ids, "14,250"): Salla's reviewer's test account
+        public static bool Shown(SqlConnection c, StoreInfo s) { return s != null && ("," + Regex.Replace(Billing.Get(c, "SallaShow") ?? "", @"\s", "") + ",").Contains("," + s.Id + ","); }
         public static bool Connected(StoreInfo s) { return s != null && s.SallaShop.HasValue; }
         public static bool TrackingOn(StoreInfo s) { return Connected(s) && s.SallaOrders; }   // off when the plan has no order tracking (PlanGate)
 
