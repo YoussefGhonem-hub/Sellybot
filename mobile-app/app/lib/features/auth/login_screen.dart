@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/session.dart';
 import '../../ui/kit.dart';
 import '../../ui/logo.dart';
+import '../../ui/new_year.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -102,6 +103,8 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
       body: Stack(children: [
         // warm light drifting behind everything
         Positioned.fill(child: RepaintBoundary(child: AnimatedBuilder(animation: loop, builder: (_, _) => CustomPaint(painter: _Glow(t: loop.value, s: s))))),
+        // «2027»: balloons and a rocket now and then behind the form (ui/new_year.dart)
+        if (NewYear.I.on && !still) const Positioned.fill(child: IgnorePointer(child: NewYearSky(kind: SkyKind.ambient))),
         SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -110,6 +113,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: AutofillGroup(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if (NewYear.I.on) _rise(0, .4, const NewYearBanner(closable: false, margin: EdgeInsets.only(bottom: 18)), from: -.3),
                     _Mark(intro: intro, loop: loop),
                     const SizedBox(height: 20),
                     _rise(.30, .58, _Title(intro: intro)),

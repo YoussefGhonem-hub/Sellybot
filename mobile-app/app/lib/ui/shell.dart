@@ -22,6 +22,7 @@ import '../core/signalr.dart' show LiveState;
 import 'files.dart' show shareText;
 import 'kit.dart';
 import 'logo.dart';
+import 'new_year.dart';
 
 /// which tabs were open, for «رجوع»
 class ShellNav {
@@ -222,6 +223,8 @@ class _Bar extends StatelessWidget {
               child: Row(children: tabs),
             ),
             Positioned(top: 0, left: 0, right: 0, child: Center(child: _LogoButton(key: logoKey, onTap: onLogo))),
+            // «2027» by the «S» (ui/new_year.dart)
+            if (NewYear.I.on) const Positioned(top: -8, left: 0, right: 0, child: Center(child: Padding(padding: EdgeInsets.only(left: 58), child: NewYearBadge()))),
           ]),
         );
       },

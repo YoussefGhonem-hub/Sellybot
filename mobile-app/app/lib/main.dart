@@ -16,6 +16,7 @@ import 'core/theme.dart';
 import 'merchant/base/rate_ask.dart';
 import 'merchant/money/offer_ask.dart';
 import 'router.dart';
+import 'ui/new_year.dart';
 import 'ui/update.dart';
 
 Future<void> main() async {
@@ -37,6 +38,10 @@ Future<void> main() async {
   unawaited(Session.I.start());
   AppUpdate.I.start();   // «فيه نسخة جديدة»: on every launch, not forced (ui/update.dart)
   listenToTaps();
+  // «2027»: a main page's show the first time a day it opens (ui/new_year.dart)
+  void ny() => newYearOpened(router.routerDelegate.currentConfiguration.uri.path);
+  router.routerDelegate.addListener(ny);
+  ny();
 }
 
 class SellybotApp extends StatelessWidget {
@@ -55,7 +60,7 @@ class SellybotApp extends StatelessWidget {
         locale: const Locale('ar', 'EG'),
         supportedLocales: const [Locale('ar', 'EG'), Locale('ar'), Locale('en')],
         localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
-        builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: LockGate(child: child ?? const SizedBox())),
+        builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: NewYearLayer(child: LockGate(child: child ?? const SizedBox()))),
       ),
     );
   }

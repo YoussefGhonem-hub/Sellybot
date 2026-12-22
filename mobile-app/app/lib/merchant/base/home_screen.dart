@@ -18,6 +18,7 @@ import '../../core/me.dart';
 import '../../core/sales.dart';
 import '../../ui/guide.dart' show metaNudge, nextStep, NextStepCard;
 import '../../ui/kit.dart';
+import '../../ui/new_year.dart';
 import '../../ui/web_screen.dart';
 import '../channels/bot_stop.dart';
 import '../channels/chat_kit.dart' show chatHome;
@@ -163,6 +164,7 @@ class _MHomeScreenState extends State<MHomeScreen> {
     // a clinic / beauty centre / service business (me.biz, the web's bizD): its services come before the link
     final biz = me.s('biz').isNotEmpty, first = biz && !dataL;
     return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 28), children: [
+      const NewYearBanner(margin: EdgeInsets.only(bottom: 12)),   // «2027» (ui/new_year.dart)
       ..._banners(context, me),
       CardBox(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

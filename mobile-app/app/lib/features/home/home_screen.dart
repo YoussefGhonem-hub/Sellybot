@@ -13,6 +13,7 @@ import '../../core/session.dart';
 import '../../core/signalr.dart';
 import '../../ui/charts.dart';
 import '../../ui/kit.dart';
+import '../../ui/new_year.dart';
 import '../merchants/funnel_screen.dart' show croAr;
 import 'signups_card.dart';
 
@@ -89,6 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
           return o;
         },
         builder: (context, o, reload) => Items([
+          const NewYearBanner(),   // «2027» (ui/new_year.dart)
           if (Session.I.defaultPassword)
             Note('انت داخل بالباسورد الافتراضي. غيّره دلوقتي علشان محدش تاني يقدر يدخل.', color: s.warn, icon: '⚠️',
                 action: TextButton(onPressed: () => context.push('/settings/password'), child: const Text('غيّر الباسورد'))),
