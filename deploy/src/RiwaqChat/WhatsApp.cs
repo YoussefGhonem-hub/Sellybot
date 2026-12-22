@@ -1150,8 +1150,12 @@ SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1
                 if (s.Slug == SiteBot.Slug)
                 {
                     var his = await MerchantState.Stores(s.Id, chatKey, line);
+                    // somebody new, no account: the welcome and its 3 questions, word for word (SellyWelcome.cs); his answers may tell the team to call him
+                    if ((his == null || his.Count == 0) && string.IsNullOrWhiteSpace(pending))
+                        using (var wc = Db.Open()) if (SellyWelcome.New(wc, s.Id, chatKey)) { ready = new ChatHandler.LoopResult { Text = SellyWelcome.Text(wc, chatKey, Money.ForeignPhone(await WaTicket.PhoneOf(s.Id, chatKey, line))) }; SellyWelcome.Sent(wc, s.Id, chatKey, line); }
+                    if (ready == null && (his == null || his.Count == 0)) { using (var wc = Db.Open()) pending += SellyWelcome.Note(wc, chatKey); SellyWelcome.Check(s.Id, chatKey, line, await WaTicket.PhoneOf(s.Id, chatKey, line)); }
                     // somebody new whose first word is «تفاصيل»: what we do and the links, word for word (Details.cs); never to a merchant of ours
-                    if ((his == null || his.Count == 0) && string.IsNullOrWhiteSpace(pending) && Details.First(rows.Select(x => new KeyValuePair<bool, string>(x.Customer, x.Body)))) ready = Details.Overview();
+                    if (ready == null && (his == null || his.Count == 0) && string.IsNullOrWhiteSpace(pending) && Details.First(rows.Select(x => new KeyValuePair<bool, string>(x.Customer, x.Body)))) ready = Details.Overview();
                     pending += MerchantState.Note(his);
                     // dollars for a merchant or a number outside Egypt (Money.cs)
                     using (var mc = Db.Open()) if (his != null && his.Count > 0 ? his.All(x => Money.Foreign(mc, x)) : Money.ForeignPhone(await WaTicket.PhoneOf(s.Id, chatKey, line))) pending += Money.BotNote(mc);
