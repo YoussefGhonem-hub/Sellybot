@@ -837,6 +837,8 @@ IF OBJECT_ID('dbo.PlanUsageBase') IS NULL
     OutputTokens BIGINT NOT NULL DEFAULT 0, At DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(), PRIMARY KEY (StoreId, Month));
 -- a picture the customer sent on WhatsApp (its URL at Wapilot), for the assistant to look at (WaImages)
 IF COL_LENGTH('dbo.WaMessages', 'Media') IS NULL ALTER TABLE dbo.WaMessages ADD Media NVARCHAR(800) NULL;
+-- a merchant's pasted data on Sellybot's number is longer than 4000 (2026-12-22, store 273)
+IF COL_LENGTH('dbo.WaMessages', 'Body') = 8000 ALTER TABLE dbo.WaMessages ALTER COLUMN Body NVARCHAR(MAX) NOT NULL;
 -- customers who sent «وقف» after one of Sellybot's own messages (abandoned cart, back in stock): no more of those from this store
 IF OBJECT_ID('dbo.WaOptOuts') IS NULL
   CREATE TABLE dbo.WaOptOuts(StoreId INT NOT NULL REFERENCES dbo.Stores(Id) ON DELETE CASCADE, Phone NVARCHAR(20) NOT NULL,

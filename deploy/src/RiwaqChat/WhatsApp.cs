@@ -810,7 +810,9 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
             if (s.Slug != SiteBot.Slug && SiteBot.IsOurs(c, key))     // Sellybot itself writing to the store (plan, alerts): never a customer
             { if (!m.FromMe) WaTrace.Add(c, s.Id, line, key, m.Type, m.Text, "sellybot", "رسالة من رقم Sellybot نفسه: المساعد مابيردش عليها"); return true; }
             string text = (m.Text ?? "").Trim();
-            if (text.Length > 2000) text = text.Substring(0, 2000);
+            // a merchant pasting his data on Sellybot's own number can be long (store 273, 2026-12-22: 2000 cut his rules off); a store's customer: 2000
+            int most = s.Slug == SiteBot.Slug ? MaxPaste : 2000;
+            if (text.Length > most) text = text.Substring(0, most);
             // «⏸️ إيقاف مؤقت» (Pause.cs): a stopped account answers nothing (no voice «معلش»، no «اكتبلي سؤالك»، no order-confirm answer, no opt-out reply);
             // the customer's words are kept for «محادثاتي» and nothing is queued
             if (!m.FromMe && s.Status != "active")
@@ -937,6 +939,7 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
         // line = the store's number it came to / went out from (0 = the main one, WaLines.cs)
         // same = false: never «the same text again» (every hidden password is saved as the same «🔒 …», WaSignup.cs)
         // who = the name the customer's own WhatsApp shows (Incoming.Name): kept on the chat («محادثاتي», «❓ أسئلة المساعد ماعرفش يرد عليها»)
+        public const int MaxPaste = 20000;   // WaMessages.Body is NVARCHAR(MAX) since 2026-12-22 (it was 4000)
         public static long? Save(SqlConnection c, int storeId, string chatKey, bool fromCustomer, string body, string msgId, string media = null, int line = 0, bool same = true, string who = null)
         {
             string sql = @"
@@ -947,7 +950,7 @@ ELSE
             try
             {
                 using (var cmd = Db.Cmd(c, sql, "@s", storeId, "@c", chatKey.Length > 100 ? chatKey.Substring(0, 100) : chatKey, "@fc", fromCustomer,
-                    "@b", body.Length > 4000 ? body.Substring(0, 4000) : body, "@m", msgId == null ? null : (msgId.Length > 150 ? msgId.Substring(0, 150) : msgId),
+                    "@b", body.Length > MaxPaste ? body.Substring(0, MaxPaste) : body, "@m", msgId == null ? null : (msgId.Length > 150 ? msgId.Substring(0, 150) : msgId),
                     "@md", media == null ? (object)DBNull.Value : (media.Length > 800 ? media.Substring(0, 800) : media), "@l", line))
                 {
                     var v = cmd.ExecuteScalar();
@@ -1243,7 +1246,7 @@ SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1
         {
             ChatHandler.Prepared prep;
             using (var c = Db.Open())
-                prep = ChatHandler.Prepare(c, s, History(rows, imgs, s.Id + ":wa:" + chatKey), "wa:" + chatKey, ChannelNote(c, s, chatKey, ownStore) + ChatHandler.CareNote(s, extra) + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : "") + pending, extra);
+                prep = ChatHandler.Prepare(c, s, History(rows, imgs, s.Id + ":wa:" + chatKey, s.Slug == SiteBot.Slug ? MaxPaste : 4000), "wa:" + chatKey, ChannelNote(c, s, chatKey, ownStore) + ChatHandler.CareNote(s, extra) + (imgs.Count > 0 ? WaImages.Note : "") + (rows.Any(x => x.Customer && Voice.Heard(x.Body)) ? Voice.Note : "") + pending, extra);
             return await ChatHandler.Run(prep);
         }
 
@@ -1251,7 +1254,7 @@ SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1
         class Turn { public bool Customer; public string Text; public long FirstId; public List<ImageBlockParam> Images = new List<ImageBlockParam>(); }
 
         // imgs: pictures (by message id) that go in as real images; every other picture stays as its placeholder text
-        static List<MessageParam> History(List<Row> newestFirst, Dictionary<long, ImageBlockParam> imgs = null, string key = null)
+        static List<MessageParam> History(List<Row> newestFirst, Dictionary<long, ImageBlockParam> imgs = null, string key = null, int most = 4000)
         {
             var turns = new List<Turn>();
             foreach (var r in Enumerable.Reverse(newestFirst))
@@ -1270,7 +1273,7 @@ SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1
             var list = new List<MessageParam>();
             foreach (var t in turns)
             {
-                var body = t.Text.Length > 4000 ? t.Text.Substring(t.Text.Length - 4000) : t.Text;
+                var body = t.Text.Length > most ? t.Text.Substring(t.Text.Length - most) : t.Text;   // most: a merchant's paste on Sellybot's number goes whole
                 if (!t.Customer) list.Add(new AssistantMessageParam { Content = body });
                 else if (t.Images.Count == 0) list.Add(new UserMessageParam { Content = body });
                 else
