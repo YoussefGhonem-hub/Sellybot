@@ -149,7 +149,8 @@ namespace RiwaqChat
             add("biz", "اختار نشاط متجرك وقالبه", !string.IsNullOrEmpty(sh.Biz), true, "look");
             add("logo", "ارفع لوجو المتجر", ShopJson.Str(ShopJson.At(look, "logo")).Length > 0, false, "look");
             add("cats", "اعمل قسم واحد على الأقل", d.Cats.Count > 0, false, "cats");
-            add("products", show ? "ضيف 3 قطع بصورهم ومقاساتهم" : "ضيف 3 منتجات بصورهم وأسعارهم", d.Products.Count(p => p.Status == "active" && p.Pics.Count > 0) >= (ShopJson.Str(ShopJson.At(look, "template")) == "hammal" ? 1 : 3), true, "products");
+            // one product with its picture is enough to send the store for review (the user, 2026-12-22; it was 3)
+            add("products", show ? "ضيف قطعة واحدة على الأقل بصورها" : "ضيف منتج واحد على الأقل بصورته وسعره", d.Products.Any(p => p.Status == "active" && p.Pics.Count > 0), true, "products");
             // a product can be made without a picture (a sheet sent on WhatsApp, OwnerFiles.cs): the store shows ours until there is one,
             // and it can't go to review with any shown product still on ours (the user, 2026-12-04)
             // a big store (over PicsAll shown products, the user 2026-12-07): only what a visitor sees first needs one (PicsFirst)
