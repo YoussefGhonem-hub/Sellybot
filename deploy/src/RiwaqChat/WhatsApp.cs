@@ -1057,6 +1057,9 @@ ELSE
                     bool freeWa = WaAccount.InFree(s) && Billing.OnTrial(s) && Billing.TrialUsed(c, s) < Billing.FreeMessages(c);
                     if (!freeWa && Billing.LimitReached(c, s)) { SetStatus(c, s.Id, Billing.OverStatus(s, "الواتساب")); why("limit", Billing.OnTrial(s) ? "التجربة المجانية خلصت (أيامها أو رسايلها)" : "رصيد الشهر خلص"); return; }
                     if (!Web.Allow("wa-chat:" + s.Id + ":" + chatKey, 30, TimeSpan.FromHours(1))) { why("rate_limited", "الزبون ده بعت أكتر من 30 رسالة في ساعة"); return; }   // one customer can't burn the quota
+                    // a merchant pasted his data on Sellybot's number: «جاري رفع الداتا» at once, then سيلّي adds it and its answer confirms (OwnerFiles.AckData)
+                    if (s.Slug == SiteBot.Slug && rows[0].Customer && !rows[0].Owner && (rows[0].Body ?? "").Length >= OwnerFiles.DataLen
+                        && OwnerFiles.StoresOf(c, s.Id, WaChat.Digits(chatKey) ?? KnownPhone(storeId, line, chatKey)).Count > 0) OwnerFiles.AckData(storeId, chatKey, chat, line, rowId);
                     try { Shopify.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
                     try { EasyOrders.RefreshIfOld(s); WooCommerce.RefreshIfOld(s); Zid.RefreshIfOld(s); Salla.RefreshIfOld(s); } catch (Exception ex) { Log.Error(ex); }
                     // nothing to answer from yet (NoData.cs): one polite line instead of the assistant, once a day per chat, and the owner told

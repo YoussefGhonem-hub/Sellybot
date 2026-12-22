@@ -5,7 +5,9 @@
 // bot goes quiet, and once its messages are older than the 30 minutes below the next message is read afresh and answered.
 //
 // A bot gives itself away in two ways, read from the last 30 minutes of the chat:
-//   - too fast to type: a long message (40+ letters) right after our reply, faster than 8 letters a second; twice;
+//   - too fast to type: a long message (40+ letters) right after our reply, faster than 8 letters a second, within 20 seconds; twice;
+//     (2026-12-22, the user: a merchant pasted his course data 52 seconds after our reply on Sellybot's number, it read as a bot, and his
+//     next three messages went unanswered for 13 minutes. Another bot answers in seconds; a person reads, copies and pastes first)
 //   - the same thing again: a long message (30+ letters) that mostly repeats one they sent before (most of its words), once it
 //     came fast or a second time;
 // and many replies: more than 14 of ours in 30 minutes when the other side answered within 3 seconds at least 6 times (a person
@@ -26,6 +28,7 @@ namespace RiwaqChat
         const double TypeSpeed = 8;          // letters a second no one types on a phone
         const int FastLen = 40, SameLen = 30, MaxReplies = 14, MaxRepliesAny = 30, InstantAnswers = 6;
         const double InstantSecs = 3;
+        const double FastSecs = 20;         // a paste after this long is a person
         const double SameShare = 0.6;
 
         // newestFirst: the chat's messages, newest first. Returns why it looks like a bot, or null.
@@ -48,7 +51,7 @@ namespace RiwaqChat
                 if (i > 0 && !list[i - 1].Customer && !list[i - 1].Owner && body.Length >= FastLen)
                 {
                     double secs = Math.Max(0.5, (m.At - list[i - 1].At).TotalSeconds);
-                    if (body.Length / secs > TypeSpeed) { fast++; quick = true; }
+                    if (secs < FastSecs && body.Length / secs > TypeSpeed) { fast++; quick = true; }
                 }
                 var words = Words(body); string nums = Nums(body);
                 if (body.Length >= SameLen && words.Count >= 4 && before.Any(b => Share(words, b.Key) >= SameShare && b.Value == nums)) { same++; if (quick) fastSame++; }

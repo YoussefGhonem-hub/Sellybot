@@ -58,7 +58,7 @@ namespace RiwaqChat
         // Asked: a file of it waits for «1» or «2»; Hidden: products came in hidden (the store is open)
         class Batch
         {
-            public int Pending; public readonly List<string> Lines = new List<string>(); public bool Data, Shop, ShopLive, Hidden, Asked, Big; public string Store, Followed; public int Stores, StoreId;   // Big: the store is over ShopOwner.PicsAll products (the pictures line says so); Followed: «shop» / «bot» from «ظبطهولي» (no question asked)
+            public int Pending; public readonly List<string> Lines = new List<string>(); public bool Data, Shop, ShopLive, Hidden, Asked, Big, Acked; public string Store, Followed; public int Stores, StoreId;   // Big: the store is over ShopOwner.PicsAll products (the pictures line says so); Followed: «shop» / «bot» from «ظبطهولي» (no question asked)
             public Batch Take()
             {
                 var t = new Batch { Data = Data, Shop = Shop, ShopLive = ShopLive, Hidden = Hidden, Asked = Asked, Big = Big, Store = Store, Stores = Stores, StoreId = StoreId, Followed = Followed };
@@ -243,12 +243,14 @@ namespace RiwaqChat
                         return null;
                     }
                     lock (b) b.Followed = want;
+                    AckSoon(b, siteId, key, chat, line);
                     if (want == "bot") return (await ToData(c, st, data, name, caption, Reply(siteId, line, key, chat, false), b, false)).Say;
                 }
                 else
                 {
                     // no «متجري» here, or a locked account: as before the question. A products sheet → «متجري»'s products, when the store has one
                     var sh = (ext == ".xlsx" || ext == ".csv") && Shops.Visible(c, st) ? Shops.ByStore(c, st.Id) : null;
+                    if (!Billing.Locked(c, st)) AckSoon(b, siteId, key, chat, line);   // a locked account hears «حسابك مقفول» only
                     if (sh != null && ShopExcel.IsProducts(data, ext))
                     {
                         if (Billing.Locked(c, st) && !ShopUsable(c, st, sh)) return Locked(shown);
@@ -460,7 +462,8 @@ INSERT INTO dbo.OwnerFileAsks(SiteId, ChatId, Chat, Line, StoreId, FileName, Ext
         static async Task Do(int siteId, string key, string chat, int line, List<long> ids, string pick, CancellationToken ct)
         {
             var gate = Gates.GetOrAdd(siteId + "|" + key, _ => new SemaphoreSlim(1, 1));
-            var b = new Batch();
+            var b = new Batch { Acked = true };
+            await Send(siteId, key, chat, line, AckText, "sb-files-ack-" + ids[0]);   // «جاري رفع الداتا» before the work, the answer after it
             await gate.WaitAsync(ct);
             try
             {
@@ -630,6 +633,21 @@ INSERT INTO dbo.OwnerFileAsks(SiteId, ChatId, Chat, Line, StoreId, FileName, Ext
                 if (!string.IsNullOrEmpty(say)) { var t = new StringBuilder(text).Append("\n\n").Append(say); if (b.Shop) Pics(t, b); text = t.ToString(); }
             }
             await Send(siteId, p[2], p[3], line, text, idem);
+        }
+
+        // «جاري رفع الداتا» (2026-12-22, the user: «التاجر مش بياخد باله هل سكوت البوت دا معناه ايه»): the moment a merchant's files or data
+        // start going up on Sellybot's number, one line says so, and the answer at the end is the confirmation. Once per batch of files.
+        internal const string AckText = "⏳ تمام، جاري رفع الداتا بتاعتك دلوقتي. لما نخلص هبعتلك تأكيد هنا 👍";
+        static void AckSoon(Batch b, int siteId, string key, string chat, int line)
+        {
+            lock (b) { if (b.Acked) return; b.Acked = true; }
+            HostingEnvironment.QueueBackgroundWorkItem(ct => Send(siteId, key, chat, line, AckText, "sb-files-ack-" + siteId + "-" + key + "-" + DateTime.UtcNow.Ticks));
+        }
+        // a long text from a merchant (his data pasted in the chat, WhatsAppBot.Reply): the same line before سيلّي reads and adds it
+        internal const int DataLen = 300;
+        public static void AckData(int siteId, string key, string chat, int line, long rowId)
+        {
+            HostingEnvironment.QueueBackgroundWorkItem(ct => Send(siteId, key, chat, line, AckText, "sb-data-ack-" + siteId + "-" + rowId));
         }
 
         static async Task Send(int siteId, string key, string chat, int line, string text, string idem)
