@@ -103,6 +103,7 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
   VALUES (@s, @ch, @c, SYSUTCDATETIME(), @t, @k, CASE WHEN @k = 1 THEN SYSUTCDATETIME() END, CASE WHEN @k = 1 THEN 1 ELSE 0 END, @pn, x.A);",
                     "@s", storeId, "@ch", chan, "@c", Cut(chat, 100), "@t", Preview(body), "@k", kind, "@pn", string.IsNullOrEmpty(profile) ? (object)DBNull.Value : profile, "@pk", CrmPlus.ChatKey(chan, Cut(chat, 100)) ?? "")) cmd.ExecuteNonQuery();   // a new chat goes to the customer`s «مسؤول عنه» in «زبايني»
                 if (kind == 1) StoreEvents.CustomerWrote(c, storeId, chan, Cut(chat, 100), Preview(body));   // the owner's phone app (once per chat until it's read)
+                if (kind == 3) Needs.Answered(c, storeId, chan, Cut(chat, 100), msgId);   // «زباين محتاجينك»: answered by hand = done
             }
             catch (Exception ex) { Log.Error(ex); }   // never in the way of the message itself
         }
@@ -970,6 +971,7 @@ WHEN NOT MATCHED AND @k IN (1, 3) THEN INSERT (StoreId, Chan, ChatId, LastAt, La
                     if (sql != null)
                         using (var cmd = Db.Cmd(c, "UPDATE dbo.InboxChats SET " + sql + " WHERE StoreId=@s AND Chan=@ch AND ChatId=@c", "@v", v ?? DBNull.Value, "@s", s.Id, "@ch", chan, "@c", chat)) cmd.ExecuteNonQuery();
                     if (action == "resume") Inbox.AnswerNow(c, s, chan, chat);
+                    if (action == "status" && (string)v == "done") Needs.ChatClosed(c, s.Id, chan, chat, w.Owner ? "انت" : w.Staff.Name);   // «زباين محتاجينك»
                     var names = Inbox.Names(c, s.Id);
                     Web.Json(res, 200, new { chat = Inbox.ChatJson(c, s, Inbox.One(c, s.Id, chan, chat), names) });
                     return;

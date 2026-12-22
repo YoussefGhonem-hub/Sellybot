@@ -91,7 +91,7 @@ namespace RiwaqChat
                     string phone = channel == "wa" ? WaChat.Digits(chatKey) ?? WhatsAppBot.KnownPhone(s.Id, line, chatKey) : WaChat.Phone(phoneArg);
                     if (phone == null && channel != "wa") return "محتاج رقم موبايل الزبون (واتساب) الأول. اطلبه منه، وبعدين استخدم الأداة تاني ومعاها الرقم.";
                     bool again = false;   // he asked before and is still waiting
-                    using (var cmd = Db.Cmd(c, "SELECT COUNT(*), MIN(DATEDIFF(MINUTE, CreatedAt, SYSUTCDATETIME())) FROM dbo.Handoffs WHERE StoreId=@s AND (ChatKey=@k OR Phone=@p) AND CreatedAt > DATEADD(HOUR,-@h,SYSUTCDATETIME())",
+                    using (var cmd = Db.Cmd(c, "SELECT COUNT(*), MIN(DATEDIFF(MINUTE, CreatedAt, SYSUTCDATETIME())) FROM dbo.Handoffs WHERE StoreId=@s AND (ChatKey=@k OR Phone=@p) AND DoneAt IS NULL AND CreatedAt > DATEADD(HOUR,-@h,SYSUTCDATETIME())",
                         "@s", s.Id, "@k", Cut(chatKey, 100), "@p", phone, "@h", RepeatHours))
                     using (var r = cmd.ExecuteReader())
                         if (r.Read() && (int)r[0] > 0)
@@ -150,13 +150,14 @@ namespace RiwaqChat
             }
             if (channel == "wa") sb.Append("\n💡 لو رديت عليه من رقم المتجر").Append(wroteTo != null ? " اللي كتب عليه" : "").Append("، المساعد بيسكت في المحادثة دي ").Append(quiet).Append('.');
             else if (channel == "fb" || channel == "ig") sb.Append("\n💡 لو رديت عليه بنفسك من ").Append(channel == "fb" ? "رسايل الصفحة" : "رسايل الإنستجرام").Append("، المساعد بيسكت في المحادثة دي ").Append(quiet).Append('.');
+            sb.Append("\n📋 كل اللي مستنيينك: ").Append(Needs.Link);   // «زباين محتاجينك» (Needs.cs)
             return sb.ToString();
         }
 
         // how long ago this WhatsApp customer was handed to the owner, in minutes (null = not in the last NoteHours)
         public static int? Waiting(SqlConnection c, int storeId, string chatKey)
         {
-            using (var cmd = Db.Cmd(c, "SELECT MIN(DATEDIFF(MINUTE, CreatedAt, SYSUTCDATETIME())) FROM dbo.Handoffs WHERE StoreId=@s AND Channel='wa' AND ChatKey=@k AND CreatedAt > DATEADD(HOUR,-@h,SYSUTCDATETIME())",
+            using (var cmd = Db.Cmd(c, "SELECT MIN(DATEDIFF(MINUTE, CreatedAt, SYSUTCDATETIME())) FROM dbo.Handoffs WHERE StoreId=@s AND Channel='wa' AND ChatKey=@k AND DoneAt IS NULL AND CreatedAt > DATEADD(HOUR,-@h,SYSUTCDATETIME())",
                 "@s", storeId, "@k", chatKey, "@h", NoteHours))
                 return cmd.ExecuteScalar() as int?;
         }

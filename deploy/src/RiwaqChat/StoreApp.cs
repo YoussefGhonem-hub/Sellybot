@@ -469,6 +469,7 @@ SELECT TOP 1 Id, Kind, Status, DecidedAt FROM dbo.PlanRequests WHERE StoreId=@s 
             }
             // what waits for the owner (unread chats are among the waiting ones, so they don't count twice)
             d["total"] = new[] { "orders", "pay", "returns", "reviews", "chats", "support" }.Sum(k => (int)d[k]);
+            d["needs"] = Needs.Waiting(c, s.Id);   // «زباين محتاجينك»: customers still waiting (not in total: the chats among them already count)
             d["shop"] = shop; d["inbox"] = inbox;
             return d;
         }

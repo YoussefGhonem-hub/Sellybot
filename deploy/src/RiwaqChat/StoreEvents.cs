@@ -262,8 +262,9 @@ IF OBJECT_ID('dbo.StockMarks') IS NULL
             try
             {
                 string where = channel == "wa" ? "على الواتساب" : channel == "fb" ? "على المسنجر" : channel == "ig" ? "على الإنستجرام" : channel == "tg" ? "على تيليجرام" : "من شات موقعك";
-                string chan = channel == "wa" ? Inbox.WaChan(line) : channel;
-                string route = channel == "web" || !Inbox.On(c, s) ? "/m/home" : ChatRoute(chan, chatKey);
+                // «زباين محتاجينك» (Needs.cs) on that customer. /m/growth is a screen every installed app knows («مميزات الواتساب», its old list);
+                // the apps since this page open the page itself on ?needs=
+                string route = "/m/growth?needs=" + handoffId;
                 Add(c, s.Id, "handoff", (title ?? "🙋 زبون محتاجك") + " (" + where + ")",
                     (string.IsNullOrEmpty(reason) ? "" : reason + ": ") + summary + (channel != "wa" && !string.IsNullOrEmpty(phone) ? "\n📱 " + ShopOrders.Local(phone) : ""),
                     route, "hand-" + handoffId);

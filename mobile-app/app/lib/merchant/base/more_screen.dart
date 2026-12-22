@@ -65,6 +65,7 @@ class MMoreScreen extends StatelessWidget {
               if (!Session.I.isStaff || me.can('stats')) const _Item('🧮', 'احسبها الأول', '/m/calc', sub: 'الأوردر هيكسّبك كام بجد، قبل ما تسعّر أو تعلن'),
               if (inboxTab && me.can('crm')) const _Item('👥', 'زبايني', '/m/crm'),
               if (!inboxTab && me.can('inbox')) const _Item('📥', 'محادثاتي', '/m/chats'),
+              if (!Session.I.isStaff) const _Item('🙋', 'زباين محتاجينك', '/m/needs', sub: 'اللي المساعد حوّلهم ليك', badge: 'needs'),
               if (me.can('broadcast')) const _Item('📣', 'ابعت عرض', '/m/offers'),
               if (!Session.I.isStaff) const _Item('🔢', 'السيريالات والضمان', '/m/serials', sub: 'اختياري: كل قطعة بالمورد والضمان بتاعها'),
               if (inboxTab) const _Item('👩‍💼', 'فريق المحادثات', '/m/inbox-team', sub: 'الموظفين اللي بيردوا على الزباين'),

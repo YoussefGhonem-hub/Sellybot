@@ -153,6 +153,7 @@ namespace RiwaqChat
         }
 
         // What stands in the way of switching a feature on: "plan:<feature>" (its plan gate), "service", "whatsapp", or null
+        internal static string Missing(SqlConnection c, StoreInfo s, string feature) { return Needs(c, s, feature); }   // «زباين محتاجينك»'s switch (Needs.cs)
         static string Needs(SqlConnection c, StoreInfo s, string feature)
         {
             if (!PlanGate.Allows(c, s, feature)) return "plan:" + feature;

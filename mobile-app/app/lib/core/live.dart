@@ -38,8 +38,8 @@ class Badges extends ValueNotifier<Json> {
   int get chats => n('chats');
   /// «متجري»: new orders, transfers to review, returns and reviews waiting
   int get shop => n('orders') + n('pay') + n('returns') + n('reviews');
-  /// «المزيد»: support's replies
-  int get mMore => n('support');
+  /// «المزيد»: support's replies + «🙋 زباين محتاجينك» still waiting
+  int get mMore => n('support') + n('needs');
 
   void set(Json b) {
     if (b.isEmpty) return;

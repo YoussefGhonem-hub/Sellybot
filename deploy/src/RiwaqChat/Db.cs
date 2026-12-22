@@ -1125,6 +1125,12 @@ END
 IF COL_LENGTH('dbo.WaMessages', 'Line') IS NULL ALTER TABLE dbo.WaMessages ADD Line INT NOT NULL CONSTRAINT DF_WaMessages_Line DEFAULT 0;
 -- a handoff: the number the customer wrote to, and who on the team the alert went to
 IF COL_LENGTH('dbo.Handoffs', 'Line') IS NULL ALTER TABLE dbo.Handoffs ADD Line INT NULL, ToName NVARCHAR(60) NULL, ToPhone NVARCHAR(20) NULL;
+-- «زباين محتاجينك» (Needs.cs): a handoff the store dealt with (DoneHow: button / reply / chat / old). The ones older than 3 days when the page came count as done
+IF COL_LENGTH('dbo.Handoffs', 'DoneAt') IS NULL
+BEGIN
+  ALTER TABLE dbo.Handoffs ADD DoneAt DATETIME2 NULL, DoneBy NVARCHAR(60) NULL, DoneHow VARCHAR(10) NULL;
+  EXEC sp_executesql N'UPDATE dbo.Handoffs SET DoneAt = SYSUTCDATETIME(), DoneHow = ''old'' WHERE CreatedAt < DATEADD(DAY, -3, SYSUTCDATETIME());';
+END
 -- how many numbers a WhatsApp request / payment is for
 IF COL_LENGTH('dbo.PlanRequests', 'WaCount') IS NULL ALTER TABLE dbo.PlanRequests ADD WaCount INT NULL;
 IF COL_LENGTH('dbo.Subscriptions', 'WaCount') IS NULL ALTER TABLE dbo.Subscriptions ADD WaCount INT NULL;

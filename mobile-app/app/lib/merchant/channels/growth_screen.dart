@@ -8,6 +8,7 @@
 // Every POST answers with the whole state.
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/live.dart';
 import '../../core/me.dart';
 import '../../core/sales.dart';
 import '../../ui/kit.dart';
@@ -15,8 +16,6 @@ import 'common.dart';
 
 const _cartSt = {'waiting': '⏳ مستني ميعاده', 'sent': '📤 اتبعت', 'recovered': '🎉 اشترى بعد الرسالة', 'ordered': '✅ اشترى لوحده', 'skipped': '— ماتبعتتش', 'failed': '⚠️ محتاج تبص عليه'};
 const _rsSt = {'sent': '📤 اتبلّغ إنه رجع', 'expired': '— انتهى', 'failed': '⚠️ محتاج تبص عليه'};
-const _hoSt = {'sent': '✅ وصلك تنبيه', 'noalert': '— مفيش رقم ليك', 'failed': '⚠️ التنبيه ماوصلكش', 'pending': '⏳'};
-const _chan = {'web': '🌐 الموقع', 'fb': '💬 المسنجر', 'ig': '📸 الإنستجرام', 'tg': '✈️ تيليجرام'};
 
 String hoursAr(int h) => h == 1 ? 'ساعة' : h == 2 ? 'ساعتين' : '${fmt(h)} ساعات';
 
@@ -499,10 +498,9 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
   }
 
   Widget _handoff(BuildContext context, Json g) {
-    final s = Sb.of(context);
     final ho = g.m('handoff');
     final w = <String>[..._base(g)];
-    if (ho.b('on') && g.s('ownerPhone').isEmpty) w.add('⚠️ اكتب رقمك انت على الواتساب فوق، عشان التنبيه يوصلك. لحد كده الزباين بيتسجّلوا هنا بس.');
+    if (ho.b('on') && g.s('ownerPhone').isEmpty) w.add('⚠️ اكتب رقمك انت على الواتساب فوق، عشان التنبيه يوصلك. لحد كده الزباين بيتسجّلوا في «زباين محتاجينك» بس.');
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SwitchRow(
@@ -517,32 +515,19 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
               '• التنبيه بيوصلك من رقم المتجر على رقمك انت (اكتبه فوق)، ومعاه لينك تكلّم الزبون منه. مرة واحدة لكل زبون كل ساعتين.\n'
               '• عندك أكتر من رقم واتساب وعليهم موظفين؟ اكتب اسم الموظف جنب رقمه في «👥 أرقام الواتساب والفريق»، والتنبيهات تروح لهم بالدور بدل ما تيجي ليك لوحدك.\n'
               '• لو رديت على الزبون بنفسك من رقم المتجر، المساعد بيسكت في المحادثة دي المدة اللي اخترتها في «المساعد».\n'
-              '• كل الزباين اللي طلبوك بيظهروا هنا تحت، حتى لو التنبيه ماوصلكش.',
+              '• كل الزباين اللي طلبوك بيظهروا في «زباين محتاجينك»، حتى لو التنبيه ماوصلكش.',
               style: TextStyle(height: 1.6, fontSize: 13.5)),
         ),
         if (ho.b('on')) ...[
           Warns(w),
-          RecentRows(
-            rows: ho.ls('recent'),
-            empty: 'لسه محدش طلب يكلّمك. أول زبون هيظهر هنا.',
-            unit: 'زبون',
-            row: (r) {
-              final st = r.s('status');
-              final to = r.s('to');
-              return RecentRow(
-                head: _chan[r.s('channel')] ?? '📱 واتساب',
-                line: r.s('reason'),
-                status: to.isNotEmpty ? '${st == 'sent' ? '✅ اتبلّغ ' : '⚠️ ماوصلش لـ '}$to' : _hoSt[st] ?? st,
-                tone: st == 'sent' ? s.ok : st == 'failed' ? s.err : s.muted,
-                small: [ago(r.s('at')), r.s('note')].where((x) => x.isNotEmpty).join(' · '),
-                extra: r.s('phone').isEmpty
-                    ? null
-                    : Wrap(spacing: 4, children: [
-                        TextButton(onPressed: () => openWhatsApp(context, r.s('phone')), child: Text('💬 كلّمه +${r.s('phone')}', textDirection: TextDirection.ltr)),
-                        if (Me.I.can('crm')) TextButton(onPressed: () => goTo(context, '/m/customer?phone=${r.s('phone')}'), child: const Text('👤 ملفه')),
-                      ]),
-              );
-            },
+          // the customers themselves: «زباين محتاجينك» (/m/needs, Needs.cs)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton.icon(
+              onPressed: () => goTo(context, '/m/needs'),
+              icon: const Text('🙋'),
+              label: Text(Badges.I.n('needs') > 0 ? 'افتح «زباين محتاجينك» (${fmt(Badges.I.n('needs'))} مستنيين)' : 'افتح «زباين محتاجينك»'),
+            ),
           ),
         ],
       ]),

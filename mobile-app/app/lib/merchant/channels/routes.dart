@@ -32,6 +32,7 @@ import 'shopify_screen.dart';
 import 'tg_screen.dart';
 import 'wa_lines_screen.dart';
 import 'wa_screen.dart';
+import '../crm/needs_screen.dart';
 import 'salla_screen.dart';
 import 'woocommerce_screen.dart';
 import 'zid_screen.dart';
@@ -40,7 +41,8 @@ import 'zid_screen.dart';
 final channelsRoutes = <RouteBase>[
   mTop('/m/wa', (s) => const MWaScreen()),
   mTop('/m/wa-lines', (s) => const MWaLinesScreen()),
-  mTop('/m/growth', (s) => const MGrowthScreen()),
+  // ?needs=<handoff id>: the 🔔 of «زبون محتاجك» (a route every installed app knows) opens «زباين محتاجينك» on that customer
+  mTop('/m/growth', (s) => qp(s, 'needs').isEmpty ? const MGrowthScreen() : NeedsScreen(key: ValueKey('needs${qp(s, 'needs')}'), focus: int.tryParse(qp(s, 'needs')) ?? 0)),
   mTop('/m/meta', (s) => const MMetaScreen()),
   mTop('/m/tg', (s) => const MTgScreen()),
   mTop('/m/data', (s) => DataScreen(tab: qp(s, 'tab'))),

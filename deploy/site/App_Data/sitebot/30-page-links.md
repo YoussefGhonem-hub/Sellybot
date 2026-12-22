@@ -56,6 +56,7 @@
 
 ## زباينه ومبيعاته
 - «محادثاتي» (رسايل زباينه من كل مكان): https://sellybot.online/dashboard.html#sellychat
+- «زباين محتاجينك» (الزباين اللي المساعد حوّلهم ليه، و«✓ خلصت» لكل واحد): https://sellybot.online/dashboard.html#needs
 - «زبايني» (ملف لكل زبون والمجموعات والمتابعات): https://sellybot.online/dashboard.html#customers
 - «ابعت عرض» (عرض لزباينه على واتساب وتيليجرام): https://sellybot.online/dashboard.html#offers
 - «فكّر معانا» (المستشارين): https://sellybot.online/dashboard.html#council
