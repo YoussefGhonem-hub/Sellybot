@@ -29,7 +29,19 @@ namespace RiwaqChat
         public const string OwnerMark = "[صاحب المتجر كتب بنفسه]";
         public static string OwnerSaid(string body) { return OwnerMark + " " + body; }
         public const string OwnerNote = "\n- الرسايل اللي أولها " + OwnerMark + " مش من كلامك: ده صاحب المتجر (أو فريقه) رد بنفسه. كلامه هو الصح: كمّل عليه، وماتصحّحوش ولا تعتذر عنه ولا تناقضه، وماتسألش تاني عن حاجة هو جاوبها. " +
-            "لو قال إن الطلب اتسجّل أو اتحجز أو اتشحن، يبقى ده اللي حصل: ماتسجّلوش تاني ولا تطلب من الزبون يأكّد تاني. لو بعت صور، الصور وصلت للزبون. وماتكتبش العلامة دي في ردك.";
+            "لو قال إن الطلب اتسجّل أو اتحجز أو اتشحن، يبقى ده اللي حصل: ماتسجّلوش تاني ولا تطلب من الزبون يأكّد تاني. لو بعت صور، الصور وصلت للزبون. " +
+            // 2026-12-22, Lavin: the owner wrote «الأسود متاح في الكبير» / «وافق على 360» / «مقاس واحد لحد 90 كيلو» and the assistant went on with the old text
+            "اللي قاله عن متاح أو خلصان، سعر اتفق عليه، مقاس، أو ميعاد هو آخر كلام وأصح من أي نص أو أداة في نفس المحادثة. ولو هو اللي ماسك الكلام (طلب عنوان، بيكلّم الزبون عن شحنة أو فلوس، قال «لحظة» أو «هتأكد»)، ماتكمّلش مكانه: رد بس على سؤال الزبون الجديد لو ليه إجابة، من غير ما تعيد خطوة هو عملها. وماتكتبش العلامة دي ولا أي ملاحظة بين قوسين [ ] في ردك.";
+
+        // 2026-12-22, Lavin: «[تحذير: الرد ده مش مبني على تعليمات واضحة…]» and «[الرد هنا بيتكتب بالعربي المصري…]» reached customers: the model copied
+        // OwnerMark's [ ] form to write itself a note. A whole line in [ ] is dropped (a [text](link) is not a whole line).
+        static readonly System.Text.RegularExpressions.Regex NoteLine = new System.Text.RegularExpressions.Regex(@"^[ \t]*\[[^\]\n]{4,300}\][ \t]*(\r?\n|$)", System.Text.RegularExpressions.RegexOptions.Multiline);
+        public static string Tidy(string t)
+        {
+            t = (t ?? "").Replace(OwnerMark, "");
+            var u = NoteLine.Replace(t, "");
+            return (u.Trim().Length > 0 ? u : t).Trim();
+        }
 
         // Customer care, the same rules on every channel. In Lavin's 377 chats (2026-12-11) the assistant told customers on the store's own
         // WhatsApp to «كلّم خدمة العملاء» or sent them that very number, said «مالكش طلب» about orders the owner had made by hand, asked again
@@ -368,7 +380,7 @@ namespace RiwaqChat
             var r = new LoopResult(); r.Add(resp, "");
             var sb = new StringBuilder();
             foreach (ContentBlock block in resp.Content) if (block.TryPickText(out TextBlock t)) sb.Append(t.Text);
-            r.Text = sb.ToString().Replace(OwnerMark, "").Trim();
+            r.Text = Tidy(sb.ToString());
             return r;
         }
 
@@ -458,7 +470,7 @@ namespace RiwaqChat
                 {
                     var final = text.ToString().Trim();
                     if (final.Length == 0 && !retried) { retried = again = true; round--; continue; }
-                    result.Text = (final.Length > 0 ? final : said).Replace(OwnerMark, "").Trim(); return result;
+                    result.Text = Tidy(final.Length > 0 ? final : said); return result;
                 }
                 if (text.ToString().Trim().Length > 0) said = text.ToString().Trim();
                 msgs.Add(new AssistantMessageParam { Content = assistant });
