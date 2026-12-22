@@ -828,6 +828,14 @@ END", "@s", s.Id, "@sub", subject, "@b", body))
                 // our own reply echoed back (message.any) -> ignore; anything else is the owner answering by hand -> the bot steps aside for a while
                 if (text.Length > 0 && IsOurs(c, s.Id, key, text, line)) return true;
                 if (text.Length == 0 && m.HasMedia && Inbox.SentPicture(c, s.Id, Inbox.WaChan(line), key)) return true;   // a picture sent from SellyChat
+                // the WhatsApp Business app's own greeting / away message on the owner's phone: kept for «محادثاتي», but it's no one answering
+                // by hand, so the assistant still answers (AutoReply)
+                if (text.Length > 0 && AutoReply(c, s.Id, key, line, text))
+                {
+                    Save(c, s.Id, key, false, text, AutoPrefix + (m.Id ?? Guid.NewGuid().ToString("N")), null, line);
+                    WaTrace.Add(c, s.Id, line, key, m.Type, text, "owner_auto", "رسالة تلقائية من تطبيق واتساب على موبايل صاحب الرقم (رسالة الترحيب أو الغياب)، فالمساعد بيرد عادي");
+                    return true;
+                }
                 Save(c, s.Id, key, false, text.Length > 0 ? text : "[ملف/صورة من المتجر]", "owner:" + (m.Id ?? Guid.NewGuid().ToString("N")), null, line);
                 WaTrace.Add(c, s.Id, line, key, m.Type, text, "owner", "صاحب الرقم رد بنفسه، فالمساعد بيسيب المحادثة دي " + QuietTime.Words(s.QuietMin));
                 return true;
@@ -951,6 +959,33 @@ ELSE
             catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627) { return null; }
         }
 
+        // «رسالة الترحيب» / «رسالة الغياب» of the WhatsApp Business app on the owner's phone (2026-12-22, store 273: its «انا مستر أحمد … سيب رقمك»
+        // went out a second after every new customer, counted as the owner answering by hand, and the assistant never answered any of them).
+        // No one types that fast: a phone message within AutoSecs of the customer's, when it's the chat's first answer in 14 days (the greeting)
+        // or the same words were already found automatic in another chat (the away message); or such words found automatic in 2 other chats,
+        // within AutoSecs of any customer's message (a hidden-number chat: the customer comes as …@lid, the phone's message under the real number).
+        // The owner pasting the same price to many customers quickly stays his own answer: only words first seen as a greeting count.
+        // Saved as "auto:…": no quiet time, no «اتردّ عليه» in «محادثاتي» / «زباين محتاجينك», not an answer to learn from, and not in what Claude reads.
+        public const string AutoPrefix = "auto:";
+        const int AutoSecs = 8;
+        internal static bool AutoReply(SqlConnection c, int storeId, string chatKey, int line, string text)
+        {
+            using (var cmd = Db.Cmd(c, @"
+DECLARE @now DATETIME2 = SYSUTCDATETIME();
+DECLARE @here BIT = CASE WHEN EXISTS(SELECT 1 FROM dbo.WaMessages WHERE StoreId=@s AND ChatId=@c AND Line=@l AND FromCustomer=1 AND CreatedAt > DATEADD(SECOND,-@n,@now)) THEN 1 ELSE 0 END;
+DECLARE @any BIT = CASE WHEN EXISTS(SELECT 1 FROM dbo.WaMessages WHERE StoreId=@s AND Line=@l AND FromCustomer=1 AND CreatedAt > DATEADD(SECOND,-@n,@now)) THEN 1 ELSE 0 END;
+IF @any = 0 BEGIN SELECT 0; RETURN; END
+DECLARE @first BIT = CASE WHEN EXISTS(SELECT 1 FROM dbo.WaMessages WHERE StoreId=@s AND ChatId=@c AND Line=@l AND FromCustomer=0 AND CreatedAt > DATEADD(DAY,-14,@now)) THEN 0 ELSE 1 END;
+DECLARE @same INT = (SELECT COUNT(DISTINCT ChatId) FROM dbo.WaMessages WHERE StoreId=@s AND Line=@l AND ChatId<>@c AND FromCustomer=0
+    AND MsgId LIKE 'auto:%' AND CreatedAt > DATEADD(DAY,-30,@now) AND Body=@t);
+SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1 ELSE 0 END;",
+                "@s", storeId, "@c", chatKey, "@l", line, "@t", text.Length > 4000 ? text.Substring(0, 4000) : text, "@n", AutoSecs))
+            {
+                var v = cmd.ExecuteScalar();
+                return v != null && v != DBNull.Value && Convert.ToInt32(v) == 1;
+            }
+        }
+
         // what we sent ourselves: the assistant's replies, and the answers written in SellyChat (MsgId owner:in-<staff>-<random>).
         // A part of a long reply (Wapilot.Split) comes back as a piece of it; a short text only as the whole message or its last part
         // (2026-12-03: the owner's «تمام» on the phone was found inside our «تمام ✅ …», taken for our echo, and the bot didn't step aside).
@@ -1022,7 +1057,7 @@ ELSE
                 {
                     rows = new List<Row>();
                     using (var cmd = Db.Cmd(c, @"SELECT TOP 40 Id, FromCustomer, Body, MsgId, Media, CreatedAt FROM dbo.WaMessages
-                        WHERE StoreId=@s AND ChatId=@c AND Line=@l AND CreatedAt > DATEADD(HOUR,-24,SYSUTCDATETIME()) ORDER BY Id DESC", "@s", storeId, "@c", chatKey, "@l", line))
+                        WHERE StoreId=@s AND ChatId=@c AND Line=@l AND CreatedAt > DATEADD(HOUR,-24,SYSUTCDATETIME()) AND (MsgId IS NULL OR MsgId NOT LIKE 'auto:%') ORDER BY Id DESC", "@s", storeId, "@c", chatKey, "@l", line))
                     using (var r = cmd.ExecuteReader())
                         while (r.Read()) rows.Add(new Row { Id = (long)r["Id"], Customer = (bool)r["FromCustomer"], Body = (string)r["Body"], Media = r["Media"] as string,
                             Owner = (r["MsgId"] as string ?? "").StartsWith("owner:"), At = DateTime.SpecifyKind((DateTime)r["CreatedAt"], DateTimeKind.Utc) });
