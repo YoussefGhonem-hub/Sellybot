@@ -300,7 +300,11 @@ namespace RiwaqChat
             if (team.Count == 0)
             {
                 var r = new Sent { Phone = s.OwnerPhone };
-                r.Error = string.IsNullOrEmpty(s.OwnerPhone) ? "مفيش رقم ليك في الإعدادات" : await WaNotify.ToOwner(c, s, text, idem);
+                if (string.IsNullOrEmpty(s.OwnerPhone)) { r.Error = "مفيش رقم ليك في الإعدادات"; return r; }
+                // the owner's number IS the number the alert would leave from: it would land in «أنا» with no notification
+                // (store 273, 2026-12-22: a customer who paid waited and the owner never heard). It goes from Sellybot's number instead.
+                if (SelfChat(c, s) && await FromSelly(c, s, text, idem) == null) return r;
+                r.Error = await WaNotify.ToOwner(c, s, text, idem);
                 return r;
             }
             var why = WaNotify.CantSend(c, s);
@@ -321,6 +325,28 @@ namespace RiwaqChat
             }
             catch (WaException ex) { res.Error = ex.Message; }
             return res;
+        }
+
+        // the owner's alerts would leave from the owner's own number (OwnerPhone = the sending line's number)
+        public static bool SelfChat(SqlConnection c, StoreInfo s)
+        {
+            if (s == null || string.IsNullOrEmpty(s.OwnerPhone) || s.Slug == SiteBot.Slug) return false;
+            var from = WaLines.ReportSender(c, s);
+            return from != null && from.Number == s.OwnerPhone;
+        }
+
+        // a person-needed alert from Sellybot's own number (sent at once, counted in its daily cap: SellyPace.cs). null = sent
+        static async Task<string> FromSelly(SqlConnection c, StoreInfo s, string text, string idem)
+        {
+            try
+            {
+                var site = Db.StoreBySlug(c, SiteBot.Slug);
+                if (site == null) return "no site";
+                var head = "🔔 تنبيه لمتجرك «" + s.Name + "» من Sellybot\n\n";
+                var tail = "\n\n💡 وصلك من رقم Sellybot لأن رقمك هو نفس رقم المتجر، ورسالة الرقم لنفسه مابتعملش إشعار. لو عايزه يوصلك من رقم متجرك، اكتب رقم تاني ليك في «مميزات الواتساب»: https://sellybot.online/dashboard.html#wa";
+                return await WaNotify.ToCustomer(c, site, s.OwnerPhone, head + text + tail, idem + "-sb");
+            }
+            catch (Exception ex) { Log.Error(ex); return ex.Message; }
         }
 
         // "منى" for a team member, "انت" for the owner (the text the dashboard shows next to an alert)

@@ -282,7 +282,7 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
 
   Widget _owner(BuildContext context) => Panel(
         title: '📱 رقمك انت على الواتساب',
-        sub: 'التقرير الأسبوعي وتنبيه «زبون محتاجك» بيوصلوك على الرقم ده من رقم المتجر. ممكن يكون نفس رقم المتجر.',
+        sub: 'التقرير الأسبوعي وتنبيه «زبون محتاجك» بيوصلوك على الرقم ده من رقم المتجر. لو كتبت نفس رقم المتجر، تنبيهات الزباين بتوصلك من رقم Sellybot عشان يجيلك إشعار.',
         children: [
           Field(owner, 'رقمك', hint: '01001234567', keyboard: TextInputType.phone, dir: TextDirection.ltr),
           BusyButton('💾 حفظ', ghost: true, onPressed: () async {
