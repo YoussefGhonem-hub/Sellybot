@@ -487,7 +487,11 @@ namespace RiwaqChat
             string rule = Has(a, "add_rule") ? Regex.Replace(Str(a, "add_rule", 1000), @"\s+", " ").Trim() : "";
             if (rule.Length > 0)
             {
-                string cur = ins ?? s.Instructions ?? "";
+                // read them fresh: x.S was loaded when the turn began, so a rule saved since (two messages close together,
+                // store 273 on 2026-12-22 lost «200 شخص بدأوا الكورس») was written over by the next one
+                string cur = ins;
+                if (cur == null) using (var q = Db.Cmd(c, "SELECT Instructions FROM dbo.Stores WHERE Id=@id", "@id", s.Id)) cur = q.ExecuteScalar() as string;
+                cur = cur ?? "";
                 if (cur.IndexOf(rule, StringComparison.Ordinal) < 0)
                 {
                     string next = cur.TrimEnd() + (cur.Trim().Length > 0 ? "\n" : "") + "- " + rule;
