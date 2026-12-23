@@ -83,6 +83,7 @@ namespace RiwaqChat
                 : "، ومحتاجة رقم الموبايل اللي طلب بيه أو رقم الطلب: اسأله عن واحد بس (الأسهل رقم الموبايل)، مش الاتنين مع بعض. برقم الموبايل لوحده بترجّع أرقام طلباته وحالاتها بس، وبرقم الطلب مع الموبايل بترجّع التفاصيل ولينك المتابعة.")
               .Append(" لما الأداة ترجّع «لينك المتابعة» ابعته للزبون زي ما هو. ماتقولش إن الرقم مالوش طلبات غير لما الأداة نفسها تقول كده. ماتخمّنش حالة طلب أبدًا، وماتقولش بيانات حد تاني.\n")
               .Append("- لما ترشّح منتج ابعت لينكه زي ما الأداة رجّعته.").Append(show != null ? " عشان الزبون يشوفه ويستفسر عنه.\n" : ShopChatOrder.On(c, s, sh) ? "\n" + ShopChatOrder.Prompt(phone) : " والزبون يدوس عليه ويطلب. الطلب بيتعمل من صفحة المنتج في المتجر، مش من الشات: ماتاخدش اسم أو عنوان كأنك بتسجّل طلب.\n")
+              .Append(show == null ? ChatPhotos.Prompt : "")   // WhatsApp / Messenger / Instagram only have the tool
               .Append("- لو الزبون اختار منتج والأداة رجّعت «بيكمّله»، اعرض عليه منتج واحد منها مرة واحدة بس، من غير إلحاح.\n")
               .Append("- «تفاصيل المنتج» اللي الأداة بترجّعها برقم المنتج (زي العيار والوزن، المادة الفعالة، المحاصيل، البرنامج، المنهج، المكونات) صاحب المتجر كاتبها بنفسه في خانات القالب، والزبون شايفها في صفحة المنتج: رد منها على طول. لو حاجة مش مكتوبة فيها ولا في الوصف ولا المواصفات، قول إنك مش متأكد، وماتكمّلهاش من عندك.\n")
               .Append("- لو سأل على مقاسه: اقرا دليل المقاسات من الأداة برقم المنتج، واسأله عن المقاسات المكتوبة فيه (زي الطول والوزن)، ورشّح من الدليل بس. لو مفيش دليل قول إنك مش متأكد.\n")
@@ -178,6 +179,8 @@ namespace RiwaqChat
             });
             using (var c = Db.Open()) { var s = Db.StoreById(c, storeId); var sh = For(c, s, preview); if (sh != null && (preview || ShopChatOrder.On(c, s, sh))) list.Add(ShopChatOrder.Tool(storeId, phone, ip, preview, sid, aff)); }
             ShopRew.BotTool(list, storeId, ip, preview);   // a gift card's balance, with its code
+            // «ابعتلي صور»: the product's own pictures in WhatsApp / Messenger / Instagram (ChatPhotos.cs)
+            if (ChatPhotos.ChannelOk(ip)) list.Add(ChatPhotos.Tool(ip, f => with((c, s, sh, d) => f(d))));
             return list;
         }
         static string Arg(ToolUseBlock tu, string n)

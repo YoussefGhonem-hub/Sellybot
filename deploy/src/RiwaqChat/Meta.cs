@@ -844,6 +844,7 @@ ELSE
                 // the customer wrote again while this was being written: that message's run answers all of it (Turns.cs)
                 if (Turns.Stale(turn, rowId))
                 {
+                    ChatPhotos.Drop(ch + ":" + chat);
                     using (var c = Db.Open()) { Db.AddUsage(c, s.Id, 0, res.In, res.CacheRead, res.CacheWrite, res.Out); }
                     return;
                 }
@@ -857,6 +858,12 @@ ELSE
                 string failed = null;
                 try { await Send(link, chat, answer, secret); }
                 catch (MetaException ex) { failed = "⚠️ " + ex.Message; }
+                // the product pictures this reply picked (ChatPhotos.cs), after its words, by their link
+                var pics = ChatPhotos.Take(ch + ":" + chat);
+                if (failed == null && pics != null)
+                    foreach (var u in pics)
+                        try { await SendPicture(link, chat, u, secret); ChatPhotos.Shown(ch + ":" + chat, u); }
+                        catch (Exception ex) { Log.Error(ex); }
                 using (var c = Db.Open())
                 {
                     if (failed != null && mine.HasValue) using (var cmd = Db.Cmd(c, "DELETE FROM dbo.MetaMessages WHERE Id=@id", "@id", mine.Value)) cmd.ExecuteNonQuery();
@@ -883,6 +890,13 @@ ELSE
                     : new { recipient = new { id = chat }, message = new { text = part } };
                 await MetaApp.Call(HttpMethod.Post, Uri.EscapeDataString(MetaApp.PageOf(link) ?? link.AccountId) + "/messages", link.Token, secret, body);
             }
+        }
+
+        public static async Task SendPicture(MetaLink link, string chat, string url, string secret)
+        {
+            var msg = new { attachment = new { type = "image", payload = new { url = url, is_reusable = true } } };
+            object body = link.Channel == MetaApp.Fb ? (object)new { recipient = new { id = chat }, messaging_type = "RESPONSE", message = msg } : new { recipient = new { id = chat }, message = msg };
+            await MetaApp.Call(HttpMethod.Post, Uri.EscapeDataString(MetaApp.PageOf(link) ?? link.AccountId) + "/messages", link.Token, secret, body);
         }
 
         // Messenger takes up to 2000 characters a message; Instagram up to 1000 bytes (UTF-8: an Arabic letter is 2)

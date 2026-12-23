@@ -1212,6 +1212,7 @@ SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1
                 // the customer wrote again while this was being written: that message's run answers all of it (Turns.cs)
                 if (Turns.Stale(turn, rowId))
                 {
+                    ChatPhotos.Drop("wa:" + chatKey);
                     using (var c = Db.Open()) { Db.AddUsage(c, s.Id, 0, res.In, res.CacheRead, res.CacheWrite, res.Out); WaTrace.Add(c, s.Id, line, chatKey, null, answer, "merged", "الزبون بعت رسالة تانية والمساعد بيكتب، فالرد ده اتلغى والمساعد بيرد على رسايله كلها مع بعض"); }
                     return;
                 }
@@ -1230,6 +1231,16 @@ SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1
                     foreach (var part in Wapilot.Split(answer)) await Wapilot.Send(token, from, chat, part, "sb-" + rowId + "-" + (i++));
                 }
                 catch (WaException ex) { failed = "⚠️ " + ex.Message; }
+                // the product pictures this reply picked (ChatPhotos.cs), after its words; one that fails is skipped, the reply stands
+                var pics = ChatPhotos.Take("wa:" + chatKey);
+                if (failed == null && pics != null)
+                {
+                    int n = 0;
+                    foreach (var u in pics)
+                        try { var img = await ChatPhotos.Load(u); if (img == null) continue; await Wapilot.SendImage(token, from, chat, img.Item1, img.Item2, null, "sb-" + rowId + "-pic" + (n++)); ChatPhotos.Shown("wa:" + chatKey, u); }
+                        catch (Exception ex) { Log.Error(ex); }
+                    using (var c = Db.Open()) WaTrace.Add(c, s.Id, line, chatKey, null, n + " صورة", "photos", "صور المنتج اتبعتت بعد الرد");
+                }
                 if (failed == null) SellyAds.Answered(s.Id, "wa");   // FirstBotReply
                 if (failed == null && s.Slug == SiteBot.Slug) { await WaSignup.AfterReply(token, from, chat, s.Id, chatKey, line); await WaRate.AfterReply(token, from, chat, s.Id, chatKey, line); }
                 using (var c = Db.Open())
