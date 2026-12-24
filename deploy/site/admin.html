@@ -1626,7 +1626,7 @@
       var h = Math.ceil((new Date(s.waFreeUntil).getTime() - Date.now()) / 3600000);
       return h > 0 ? "شغالة لحد " + date(s.waFreeUntil) + " (فاضل " + (h > 48 ? fmt(Math.ceil(h / 24)) + " يوم" : fmt(h) + " ساعة") + ")" : "خلصت يوم " + date(s.waFreeUntil);
     }
-    return s.waFreeAvail ? "لسه مابدأتش: " + fmt(s.waFreeDays || 2) + " يوم من أول ما يربط رقمه" : "مالهاش لزوم (اشترك في الواتساب قبل كده)";
+    return s.waFreeAvail ? "لسه مابدأتش: " + fmt(s.waFreeDays || 3) + " يوم من أول ما يربط رقمه" : "مالهاش لزوم (اشترك في الواتساب قبل كده)";
   }
   function initial(s) { return (String(s || "?").trim().charAt(0) || "?").toUpperCase(); }
   // a plan decision: the owner gets a WhatsApp message from Sellybot's number (PlanTell.cs); why = why it can't go ("" = it goes)

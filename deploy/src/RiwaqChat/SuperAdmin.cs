@@ -46,9 +46,9 @@ namespace RiwaqChat
             { "UnitsSmall", "3700" }, { "UnitsMedium", "7000" }, { "UnitsLarge", "26000" },
             // the free trial (a store with no plan): this many chat replies a month
             { "FreeMessages", "500" },
-            // ...within this many days of signing up, once (it doesn't come back every month). 7 since 2026-12-01; who signed up
-            // before keeps TrialOldDays (Billing.TrialDays)
-            { "FreeDays", "7" },
+            // ...within this many days of signing up, once (it doesn't come back every month). 3 since 2026-12-24 (7 since 2026-12-01);
+            // who signed up before keeps TrialMidDays / TrialOldDays (Billing.TrialDays)
+            { "FreeDays", "3" },
             // discount % for paying several months at once ("months:percent")
             { "PeriodDiscounts", "4:5,6:10,12:20" },
             // «السعر القديم»: who pays for a plan by the end of this day keeps that price for its first OldPriceMonths months on it ("" = off)
@@ -813,26 +813,38 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Month, Messages, InputTokens, CacheReadTo
         // The trial is one time only: FreeMessages replies within FreeDays of signing up. After that (or once the
         // messages are used) the assistant stops until the store subscribes; it does not come back the next month.
         public static int FreeMessages(SqlConnection c) { return Units(c, "FreeMessages"); }
-        // FreeDays = a new sign-up's trial (7 since 2026-12-01, the user). Whoever signed up before TrialOldBefore (the moment the
-        // trial-7-days migration ran) keeps the month they were promised: TrialOldDays (30).
+        // FreeDays = a new sign-up's trial (3 since 2026-12-24, 7 since 2026-12-01, the user). Whoever signed up before TrialOldBefore
+        // (the moment the trial-7-days migration ran) keeps the month they were promised: TrialOldDays (30); whoever signed up before
+        // TrialMidBefore (the start of 24 Dec 2026, Cairo: migration trial-3-days) keeps the 7 days: TrialMidDays.
         public static int FreeDays(SqlConnection c) { return Units(c, "FreeDays"); }
         public static int TrialDays(SqlConnection c, DateTime createdUtc) { return TrialRule(c)(createdUtc); }
         // the rule read once, for a loop over a reader (no query on the connection while the reader is open)
         public static Func<DateTime, int> TrialRule(SqlConnection c)
         {
-            DateTime before; int old, now = FreeDays(c);
-            if (DateTime.TryParse(Get(c, "TrialOldBefore") ?? "", CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out before)
-                && int.TryParse(Get(c, "TrialOldDays") ?? "", out old) && old > 0) return at => at < before ? old : now;
-            return at => now;
+            var steps = TrialSteps(c); int now = FreeDays(c);
+            return at => { foreach (var st in steps) if (at < st.Key) return st.Value; return now; };
+        }
+        // the older trials, earliest cutoff first: (signed up before this moment, got this many days)
+        static List<KeyValuePair<DateTime, int>> TrialSteps(SqlConnection c)
+        {
+            var list = new List<KeyValuePair<DateTime, int>>();
+            foreach (var k in new[] { "TrialOld", "TrialMid" })
+            {
+                DateTime before; int days;
+                if (DateTime.TryParse(Get(c, k + "Before") ?? "", CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out before)
+                    && int.TryParse(Get(c, k + "Days") ?? "", out days) && days > 0) list.Add(new KeyValuePair<DateTime, int>(before, days));
+            }
+            list.Sort((a, b) => a.Key.CompareTo(b.Key));
+            return list;
         }
         // the same in SQL, for a query over many stores: (CASE WHEN <col> < '...' THEN 30 ELSE 7 END), built from parsed numbers only
         public static string TrialDaysSql(SqlConnection c, string col)
         {
-            DateTime before; int old;
-            if (DateTime.TryParse(Get(c, "TrialOldBefore") ?? "", CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out before)
-                && int.TryParse(Get(c, "TrialOldDays") ?? "", out old) && old > 0)
-                return "(CASE WHEN " + col + " < '" + before.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) + "' THEN " + old + " ELSE " + FreeDays(c) + " END)";
-            return FreeDays(c).ToString(CultureInfo.InvariantCulture);
+            var steps = TrialSteps(c); string now = FreeDays(c).ToString(CultureInfo.InvariantCulture);
+            if (steps.Count == 0) return now;
+            var sb = new StringBuilder("(CASE");
+            foreach (var st in steps) sb.Append(" WHEN ").Append(col).Append(" < '").Append(st.Key.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture)).Append("' THEN ").Append(st.Value.ToString(CultureInfo.InvariantCulture));
+            return sb.Append(" ELSE ").Append(now).Append(" END)").ToString();
         }
         // a store with no plan is on the free trial (the admin's own store keeps its unit limit)
         public static bool OnTrial(StoreInfo s) { return !s.PlanId.HasValue && !s.IsAdmin; }

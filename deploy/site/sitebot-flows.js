@@ -58,7 +58,7 @@
     } catch (e) { }
     var d = r.data || {};
     h.note("الزائر بدأ التجربة المجانية («المجانية») دلوقتي");
-    await h.say("🎉 **التجربة المجانية بدأت!** " + (d.days || 7) + " أيام بكل المميزات، ولحد " + fmt(d.messages || 500) + " رسالة. ابدأ ضيف داتا متجرك من لوحة التحكم عشان المساعد يعرف يرد.");
+    await h.say("🎉 **التجربة المجانية بدأت!** " + (d.days || 3) + " أيام بكل المميزات، ولحد " + fmt(d.messages || 500) + " رسالة. ابدأ ضيف داتا متجرك من لوحة التحكم عشان المساعد يعرف يرد.");
     return true;
   }
   async function whoAmI(h) { var r = await h.api("api/auth.ashx?action=me"); return r.ok && r.data && r.data.slug ? r.data : null; }
@@ -67,12 +67,12 @@
   // the buttons after an account is ready
   async function afterAccount(h, stop, store, isNew) {
     await h.say(isNew
-      ? "🎉 **حسابك اتعمل، وانت مسجّل دخول دلوقتي!**\nابدأ «المجانية»: **7 أيام بكل المميزات و500 رسالة** تجرّب بيها المساعد على داتا متجرك، ببلاش.\nلينك الشات بتاعك: " + h.base + "?store=" + store.slug
+      ? "🎉 **حسابك اتعمل، وانت مسجّل دخول دلوقتي!**\nابدأ «المجانية»: **3 أيام بكل المميزات و500 رسالة** تجرّب بيها المساعد على داتا متجرك، ببلاش.\nلينك الشات بتاعك: " + h.base + "?store=" + store.slug
       : "أهلاً بيك تاني يا **" + store.name + "** 👋 انت مسجّل دخول دلوقتي.");
     if (stop()) return { done: true };
     var meNow = isNew ? await whoAmI(h) : null, canFree = !!(meNow && meNow.usage && meNow.usage.trialCan);
     if (canFree) {
-      var f0 = await h.choose([{ label: "🎁 ابدأ التجربة المجانية", sub: "7 أيام بكل المميزات · 500 رسالة", v: "free" }, { label: "💎 اشترك في باقة", v: "plan" }]);
+      var f0 = await h.choose([{ label: "🎁 ابدأ التجربة المجانية", sub: "3 أيام بكل المميزات · 500 رسالة", v: "free" }, { label: "💎 اشترك في باقة", v: "plan" }]);
       if (stop()) return { done: true };
       if (f0.v === "plan") return plan(h, stop, {});
       await startFree(h);
@@ -94,7 +94,7 @@
     if (cur) { await h.say("انت مسجّل دخول بالفعل بحساب **" + cur.name + "** 👋"); return afterAccount(h, stop, cur, false); }
     // 4 questions: no «معرّف المتجر» since 2026-12-05 (the CRO review: an English-only must-answer scares a phone owner off), the
     // server makes it from the name (AccountHandlers FreeSlug), like the website's form and the app
-    await h.say("يلا بينا 🚀 هعملك حسابك في **4 أسئلة** بس، وبعدها تبدأ «المجانية» بدوسة واحدة (7 أيام و500 رسالة، من غير كارت).\nأولًا: **اسم متجرك أو نشاطك** إيه؟");
+    await h.say("يلا بينا 🚀 هعملك حسابك في **4 أسئلة** بس، وبعدها تبدأ «المجانية» بدوسة واحدة (3 أيام و500 رسالة، من غير كارت).\nأولًا: **اسم متجرك أو نشاطك** إيه؟");
     var f = { name: "", email: "", phone: "", password: "", sent: false }, step = "name";
     while (!stop()) {
       if (step === "name") {
@@ -323,7 +323,7 @@
     if (abroad(me)) {
       if (me.usage && me.usage.trialCan && !(me.plan && me.plan.name)) {
         await h.say("تبدأ بإيه؟");
-        var fp = await h.choose([{ label: "المجانية 🎁", sub: "7 أيام بكل المميزات · 500 رسالة · ببلاش", v: "free" }, { label: "💎 باقة مدفوعة", v: "paid" }]);
+        var fp = await h.choose([{ label: "المجانية 🎁", sub: "3 أيام بكل المميزات · 500 رسالة · ببلاش", v: "free" }, { label: "💎 باقة مدفوعة", v: "paid" }]);
         if (fp.v === "free") { await startFree(h); return { done: true }; }
       }
       return byCard(h, me);
@@ -349,7 +349,7 @@
     if (want) chosen = plans.filter(function (p) { var n = String(p.name).replace(/\s/g, ""); return n === want || n.indexOf(want) >= 0 || want.indexOf(n) >= 0; })[0] || null;
     if (!chosen) {
       await h.say("اختار الباقة 💎" + (me.plan && me.plan.name ? " (انت دلوقتي على باقة " + me.plan.name + ")" : ""));
-      var pk = await h.choose((canFree ? [{ label: "المجانية 🎁", sub: "7 أيام بكل المميزات · 500 رسالة · ببلاش", free: true }] : [])
+      var pk = await h.choose((canFree ? [{ label: "المجانية 🎁", sub: "3 أيام بكل المميزات · 500 رسالة · ببلاش", free: true }] : [])
         .concat(plans.map(function (p) { return { label: p.name + (p.isFeatured ? " ⭐" : ""), sub: sub(p), plan: p }; })));
       if (pk.free) { await startFree(h); return { done: true }; }
       chosen = pk.plan;

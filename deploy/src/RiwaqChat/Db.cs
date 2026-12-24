@@ -1398,6 +1398,20 @@ BEGIN
     WHEN NOT MATCHED THEN INSERT ([Key], [Value]) VALUES (x.[Key], x.[Value]);
   INSERT INTO dbo.Migrations(Name) VALUES ('trial-7-days');
 END
+-- ---------- the free trial, «متجري»'s free days and the WhatsApp free days are 3 each (2026-12-24, the user: «من بداية انهارده»). Whoever
+-- signed up before the start of 24 Dec 2026 in Cairo (22:00 UTC the day before) keeps the trial they were promised (Billing.TrialDays):
+-- TrialMidDays = the trial until now, TrialMidBefore = that moment. The store's and WhatsApp's days are code defaults (Shops.FreeDays,
+-- WaAccount.FreeDays); a WaFreeDays row, if one was ever set, goes so the default holds.
+IF NOT EXISTS (SELECT 1 FROM dbo.Migrations WHERE Name = 'trial-3-days')
+BEGIN
+  DECLARE @midTrial NVARCHAR(400) = (SELECT [Value] FROM dbo.AppSettings WHERE [Key] = N'FreeDays');
+  IF ISNULL(TRY_CAST(@midTrial AS INT), 0) <= 0 SET @midTrial = N'7';
+  MERGE dbo.AppSettings AS t USING (VALUES (N'TrialMidDays', @midTrial), (N'TrialMidBefore', N'2026-12-23T22:00:00'), (N'FreeDays', N'3')) AS x([Key], [Value]) ON t.[Key] = x.[Key]
+    WHEN MATCHED THEN UPDATE SET [Value] = x.[Value]
+    WHEN NOT MATCHED THEN INSERT ([Key], [Value]) VALUES (x.[Key], x.[Value]);
+  DELETE FROM dbo.AppSettings WHERE [Key] = N'WaFreeDays';
+  INSERT INTO dbo.Migrations(Name) VALUES ('trial-3-days');
+END
 -- ---------- AppSettings.Value was NVARCHAR(400) (2026-12-02): the welcome card's texts (up to 1000) and its 7 default links didn't fit, so
 -- its «حفظ» answered «حصلت مشكلة» (SQL truncation). Wide enough for every setting now.
 IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.AppSettings') AND name = 'Value' AND max_length <> -1)

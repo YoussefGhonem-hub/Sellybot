@@ -101,7 +101,7 @@ namespace RiwaqChat
         public const string Feature = "shop";
         public const int GraceDays = 3, KeepDays = 90, RentDays = 30;
         // a store that hasn't paid opens free for this many days from the admin's first approval, then closes to customers until the rent is paid (no grace)
-        public const int FreeDays = 4;   // 2 until 2026-12-18 (the user: «الواتساب والمتجر طول التجربة ل 4 ايام»)
+        public const int FreeDays = 3;   // 2 until 2026-12-18, 4 until 2026-12-24 (the user: «التجربة 3 ايام والمتجر 3 ايام والواتس 3 ايام»)
         public const string ServiceName = "متجر SellyStore";
 
         public static bool Ready;   // the tables are there (a failure here never stops the rest of the site)

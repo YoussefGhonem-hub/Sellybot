@@ -522,18 +522,18 @@ ORDER BY s.CreatedAt DESC", "@d7", today.AddDays(-6), "@d30", today.AddDays(-29)
         // ---------- 2. the welcome message ----------
         // the free WhatsApp days (WaAccount.FreeDays, 2026-11-29): said here, with the store's data first
         // DefaultText = an account whose trial already runs (the phone app's sign-up starts it at once, FreeTrial.cs).
-        public const string DefaultText = "أهلًا بيك في Sellybot 👋\nحساب «{المتجر}» اتعمل، والتجربة المجانية شغالة من دلوقتي، ومعاها 4 أيام واتساب ببلاش 🎁 بيبدأوا من أول ما تربط رقمك.\nضيف بيانات متجرك الأول عشان المساعد يرد صح، وبعدين اربط الواتساب والماسنجر والإنستجرام. دي أهم اللينكات:";
+        public const string DefaultText = "أهلًا بيك في Sellybot 👋\nحساب «{المتجر}» اتعمل، والتجربة المجانية شغالة من دلوقتي، ومعاها 3 أيام واتساب ببلاش 🎁 بيبدأوا من أول ما تربط رقمك.\nضيف بيانات متجرك الأول عشان المساعد يرد صح، وبعدين اربط الواتساب والماسنجر والإنستجرام. دي أهم اللينكات:";
         // DefaultWaitText = a web sign-up (the dashboard, Sellybot's chat) that hasn't picked «المجانية» yet (the user, 2026-12-02): its
         // trial hasn't started and every page but «باقتي» is closed, so «شغالة من دلوقتي» was wrong. The first step is picking it.
-        // {أيام التجربة} = the trial's length for a new account («7 أيام», Billing.TrialDays).
-        public const string DefaultWaitText = "أهلًا بيك في Sellybot 👋\nحساب «{المتجر}» اتعمل ✅\nأول خطوة: ادخل «باقتي» واختار «المجانية» 🎁 عشان تبدأ تجربتك المجانية: {أيام التجربة} بكل المميزات، ومعاها 4 أيام واتساب ببلاش بيبدأوا من أول ما تربط رقمك.\n👈 ابدأ تجربتك المجانية من هنا:\n" + PlanLink + "\nوبعد ما تبدأ، ضيف بيانات متجرك الأول عشان المساعد يرد صح، وبعدين اربط الواتساب والماسنجر والإنستجرام. دي أهم اللينكات:";
+        // {أيام التجربة} = the trial's length for a new account («3 أيام», Billing.TrialDays).
+        public const string DefaultWaitText = "أهلًا بيك في Sellybot 👋\nحساب «{المتجر}» اتعمل ✅\nأول خطوة: ادخل «باقتي» واختار «المجانية» 🎁 عشان تبدأ تجربتك المجانية: {أيام التجربة} بكل المميزات، ومعاها 3 أيام واتساب ببلاش بيبدأوا من أول ما تربط رقمك.\n👈 ابدأ تجربتك المجانية من هنا:\n" + PlanLink + "\nوبعد ما تبدأ، ضيف بيانات متجرك الأول عشان المساعد يرد صح، وبعدين اربط الواتساب والماسنجر والإنستجرام. دي أهم اللينكات:";
         const string PlanLink = "https://sellybot.online/dashboard.html#plan";
         public static readonly string[][] DefaultLinks =
         {
             new[] { "لوحة التحكم بتاعتك", "https://sellybot.online/dashboard.html" },
             new[] { "تبدأ إزاي (فيديوهات قصيرة)", "https://sellybot.online/reels.html" },
             new[] { "ضيف بيانات متجرك", "https://sellybot.online/dashboard.html#data" },
-            new[] { "اربط رقم الواتساب (4 أيام ببلاش)", "https://sellybot.online/dashboard.html#wa" },
+            new[] { "اربط رقم الواتساب (3 أيام ببلاش)", "https://sellybot.online/dashboard.html#wa" },
             new[] { "اربط الماسنجر والإنستجرام", "https://sellybot.online/dashboard.html#social" },
             // the phone apps by their short links (CanonicalHost.AppLink: /android → Google Play, /iphone → App Store; the user, 2026-12-07)
             new[] { "أبلكيشن Sellybot للأندرويد", "https://sellybot.online/android" },

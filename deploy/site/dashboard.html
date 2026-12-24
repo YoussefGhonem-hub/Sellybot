@@ -6446,13 +6446,13 @@
   // «باقتي» after it. An old link's &free=1 means nothing any more.
   var AUTH_TEXT = { login: ["أهلاً بيك تاني 👋", "ادخل على لوحة متجرك وتابع مساعدك"],
     // the form says it's free and what comes next (the CRO review: it said neither, and visitors from the ads leave on «a payment?»)
-    signup: ["اعمل حساب لمتجرك ببلاش 🚀", "في أقل من دقيقة ومن غير كارت. حسابك ← اختار «المجانية» (7 أيام ببلاش) ← ضيف داتا متجرك"] };
+    signup: ["اعمل حساب لمتجرك ببلاش 🚀", "في أقل من دقيقة ومن غير كارت. حسابك ← اختار «المجانية» (3 أيام ببلاش) ← ضيف داتا متجرك"] };
   // ?type=clinic|beauty|services (the ads' page services.html) or restaurant|fashion|accessories|supplements (shops.html; biz.js): the same form in that business's words. The id is made by itself, as for everyone
   // the page that sent the visitor here (a link on services.html, shops.html, the home page...): Meta's StartTrial says it (SellyAds.Landing)
   var LANDING = (function () { try { var s = sessionStorage.getItem("sb-lp"); if (s) return s; var r = document.referrer ? new URL(document.referrer) : null; if (r && r.host === location.host && !/dashboard\.html$/i.test(r.pathname)) { s = r.pathname; sessionStorage.setItem("sb-lp", s); } return s || ""; } catch (e) { return ""; } })();
   var BIZ_K = (/[?&]signup=1\b/.test(location.search) && /[?&]type=(clinic|beauty|services|restaurant|fashion|accessories|supplements)(?=&|#|$)/.exec(location.search) || [])[1] || "", BIZ = window.SBBiz ? SBBiz.kind(BIZ_K) : null;
   if (BIZ) {
-    AUTH_TEXT.signup = ["اعمل حساب " + BIZ.your.replace(/^/, "ل") + " ببلاش", "في أقل من دقيقة ومن غير كارت. حسابك ← اختار «المجانية» (7 أيام ببلاش) ← " + (BIZ.first || "ارفع خدماتك وأسعارك")];
+    AUTH_TEXT.signup = ["اعمل حساب " + BIZ.your.replace(/^/, "ل") + " ببلاش", "في أقل من دقيقة ومن غير كارت. حسابك ← اختار «المجانية» (3 أيام ببلاش) ← " + (BIZ.first || "ارفع خدماتك وأسعارك")];
     document.querySelector('label[for="sName"]').textContent = BIZ.label; $("sName").placeholder = "زي ما هو مكتوب على صفحتك"; $("sEmail").placeholder = "you@gmail.com";
     $("sPhoneHint").innerHTML = $("sPhoneHint").innerHTML.replace("رقم المتجر", "رقم " + BIZ.it).replace("لزباينك", "ل" + BIZ.cust);
     document.querySelector(".auth-grid").classList.add("biz");   // the shop's pitch and demo beside the form aren't theirs
@@ -7340,9 +7340,9 @@
       : sallaPays() ? '<span class="st-pill answered">شغالة · بتتجدد من سلة</span>' : '<span class="st-pill answered">شغالة · فاضل ' + daysAr(p.daysLeft) + '</span>';
     $("myPlan").innerHTML = '<div class="mp-in">' +
       '<div class="mp-a"><div class="mp-k">باقتك الحالية</div><div class="mp-name">' + esc(p.name || "التجربة المجانية") + '</div>' + status +
-      '<p class="mp-desc">' + (p.name ? (p.salla && !p.expired ? (p.salla.renews ? "اشتراكك بيتدفع من سلة وبيتجدد لوحده يوم " + dateAr(p.salla.endsAt) + ". تغييره أو إلغاؤه من صفحة تطبيق Sellybot في لوحة متجرك على سلة." : "بتخلص يوم " + dateAr(p.endsAt) + "، ومش هتتجدد لوحدها. اشتراكك من سلة، فجدّده من صفحة تطبيق Sellybot في لوحة متجرك هناك.") : p.expired ? "خلصت يوم " + dateAr(p.endsAt) + ". المساعد متوقف لحد ما تجدد." : "بتخلص يوم " + dateAr(p.endsAt) + "، وبعدها المساعد بيتوقف لحد ما تجدد.") : tu.trialStarted === false ? "لسه مابدأتش التجربة المجانية. دوس «🎁 ابدأ التجربة المجانية» في كارت «المجانية» تحت: " + daysAr(tu.trialDays || 7) + "، منهم 4 أيام واتساب، ولحد " + fmt(tu.msgLimit) + " رسالة، ببلاش ومرة واحدة. أو اشترك في باقة على طول."
+      '<p class="mp-desc">' + (p.name ? (p.salla && !p.expired ? (p.salla.renews ? "اشتراكك بيتدفع من سلة وبيتجدد لوحده يوم " + dateAr(p.salla.endsAt) + ". تغييره أو إلغاؤه من صفحة تطبيق Sellybot في لوحة متجرك على سلة." : "بتخلص يوم " + dateAr(p.endsAt) + "، ومش هتتجدد لوحدها. اشتراكك من سلة، فجدّده من صفحة تطبيق Sellybot في لوحة متجرك هناك.") : p.expired ? "خلصت يوم " + dateAr(p.endsAt) + ". المساعد متوقف لحد ما تجدد." : "بتخلص يوم " + dateAr(p.endsAt) + "، وبعدها المساعد بيتوقف لحد ما تجدد.") : tu.trialStarted === false ? "لسه مابدأتش التجربة المجانية. دوس «🎁 ابدأ التجربة المجانية» في كارت «المجانية» تحت: " + daysAr(tu.trialDays || 3) + "، والواتساب 3 أيام، ولحد " + fmt(tu.msgLimit) + " رسالة، ببلاش ومرة واحدة. أو اشترك في باقة على طول."
         : tu.trialEnded ? "التجربة المجانية خلصت يوم " + dateAr(tu.trialEnds) + "، والمساعد واقف ومش بيرد على زباينك. اختار باقة واشترك ويرجع يشتغل على طول."
-        : "تجربة مجانية لمدة " + daysAr(tu.trialDays || 7) + "، مرة واحدة بس: " + fmt(tu.msgLimit) + " رسالة لحد يوم " + dateAr(tu.trialEnds) + " عشان تختبر المساعد على داتا متجرك. بعدها المساعد بيقف لحد ما تشترك في باقة.") + '</p>' +
+        : "تجربة مجانية لمدة " + daysAr(tu.trialDays || 3) + "، مرة واحدة بس: " + fmt(tu.msgLimit) + " رسالة لحد يوم " + dateAr(tu.trialEnds) + " عشان تختبر المساعد على داتا متجرك. بعدها المساعد بيقف لحد ما تشترك في باقة.") + '</p>' +
       (p.name && !p.expired && pct >= 80 ? '<p class="mp-note warn">' + (tu.pool ? (pct >= 100 ? "⛔ رصيد باقتك خلص والمساعد واقف. اشترك في باقة جديدة وبتبدأ فورًا برصيدها كامل، أو زوّد رسايل." : "⚠️ رصيد باقتك قرب يخلص. الرصيد ده للمدة كلها ومابيتجددش أول الشهر.") : "⚠️ رصيد الشهر ده قرب يخلص. زوّد الرصيد عشان المساعد مايقفش قبل آخر الشهر.") + '</p>' : '') +
       // a lower plan waiting for this one to end
       (p.next ? '<p class="mp-note">⬇️ من يوم <b>' + dateAr(p.next.startsAt) + '</b> هتبدأ باقة <b>' + esc(p.next.name) + '</b> لحد يوم ' + dateAr(p.next.endsAt) + '. لحد كده باقتك الحالية شغالة بكل مميزاتها.</p>' : '') +
@@ -7436,7 +7436,7 @@
       if (p.next) out.push(chip("⬇️", "باقة " + esc(p.next.name) + " بتبدأ يوم " + dateAr(p.next.startsAt), "لحد يوم " + dateAr(p.next.endsAt), null, false, "#64748b"));
     } else if (tu.trialEnds && tu.trialStarted !== false) {
       out.push(chip("🎁", (tu.trialEnded ? "التجربة خلصت يوم " : "التجربة بتخلص يوم ") + dateAr(tu.trialEnds),
-        tu.trialEnded ? "اختار باقة والمساعد يرجع يرد" : "فاضل " + daysAr(tu.trialDaysLeft) + " · مرة واحدة بس", tu.trialEnded ? 0 : (tu.trialDaysLeft || 0) * 100 / (tu.trialDays || 7), tu.trialEnded || tu.trialDaysLeft <= 5));
+        tu.trialEnded ? "اختار باقة والمساعد يرجع يرد" : "فاضل " + daysAr(tu.trialDaysLeft) + " · مرة واحدة بس", tu.trialEnded ? 0 : (tu.trialDaysLeft || 0) * 100 / (tu.trialDays || 3), tu.trialEnded || tu.trialDaysLeft <= 5));
     }
     if (sv.price && !sv.always && sv.until)
       out.push(chip("📱", sv.inPlan ? "الواتساب جوه باقتك لحد يوم " + dateAr(sv.until) : (sv.inFree ? "الواتساب ببلاش لحد يوم " : sv.on ? "الواتساب شغال لحد يوم " : "الواتساب وقف يوم ") + dateAr(sv.until),
@@ -7668,8 +7668,8 @@
     if (p.name || !tu.trial) return "";
     var started = tu.trialStarted !== false;
     if (!tu.trialCan && !(started && !tu.trialEnded)) return "";
-    var days = tu.trialDays || tr.days || 7, msgs = tu.msgLimit || tr.messages || 500, sv = waSvc(), F = freeFeats(), SHOW = 6;
-    var wa = sv.freeAvail ? row("📱", "#16a34a", "الواتساب", (sv.freeDays === 2 ? "يومين" : daysAr(sv.freeDays || 2)) + " ببلاش", "من أول ما تربط رقمك")
+    var days = tu.trialDays || tr.days || 3, msgs = tu.msgLimit || tr.messages || 500, sv = waSvc(), F = freeFeats(), SHOW = 6;
+    var wa = sv.freeAvail ? row("📱", "#16a34a", "الواتساب", (sv.freeDays === 2 ? "يومين" : daysAr(sv.freeDays || 3)) + " ببلاش", "من أول ما تربط رقمك")
       : sv.inFree ? row("📱", "#16a34a", "الواتساب", "ببلاش", "لحد يوم " + dateAr(sv.until)) : "";
     return '<div class="card pl free' + (started ? " cur" : "") + '">' +
       (started ? '<span class="pl-badge">✓ شغالة · فاضل ' + daysAr(tu.trialDaysLeft) + '</span>' : '<span class="pl-badge">🎁 ببلاش</span>') +
@@ -7703,7 +7703,7 @@
     catch (e) { b.disabled = false; b.textContent = "🎁 ابدأ التجربة المجانية"; toast(e.message); if (e.code === "trial_taken") refreshMe(); return; }
     if (d && d.me) me = d.me;
     adsTick();   // Meta's StartTrial from the page too (the server sent its copy; the same id)
-    toast("🎉 التجربة المجانية بدأت: " + daysAr(d.days || 7) + "، منهم 4 أيام واتساب، ولحد " + fmt(d.messages || 500) + " رسالة");
+    toast("🎉 التجربة المجانية بدأت: " + daysAr(d.days || 3) + "، والواتساب 3 أيام، ولحد " + fmt(d.messages || 500) + " رسالة");
     render(); go("home");
     // the first visit's next step: «🧭 ابدأ هنا» opens by itself, once (it only opened on a tap: the CRO review, 2026-12-03)
     setTimeout(function () { if ($("gdBox").hidden && $("newsBox").hidden) gdOpen(); }, 900);
@@ -7735,7 +7735,7 @@
     var pct = fmt(r.pct) + "%";
     // a plan with no discounts («الاقتصادية», a fixed price) doesn't take the invite months
     var ndp = plansData && plansData.plans ? plansData.plans.filter(function (x) { return x.noDiscounts; }) : [], noDiscName = ndp.map(function (x) { return x.name; }).join("» و«");
-    var wa = "https://wa.me/?text=" + encodeURIComponent("جرّب Sellybot: مساعد ذكي بيرد على زباين متجرك 24 ساعة على موقعك والواتساب والمسنجر والإنستجرام. جرّبه 7 أيام ببلاش ومن غير كارت:\n" + r.link);
+    var wa = "https://wa.me/?text=" + encodeURIComponent("جرّب Sellybot: مساعد ذكي بيرد على زباين متجرك 24 ساعة على موقعك والواتساب والمسنجر والإنستجرام. جرّبه 3 أيام ببلاش ومن غير كارت:\n" + r.link);
     var ST = { joined: ["⏳", "سجّل، ولسه ماشتركش"], ready: ["🎁", "اشترك · شهر بخصم " + pct + " مستنيك"], held: ["📨", "اشترك · خصمه في طلبك اللي بيتراجع"], used: ["✅", "اشترك · خصمه اتخصم من تجديدك"] };
     el.innerHTML = '<div class="ref-head"><span class="ref-ic" aria-hidden="true">🎁</span><div class="grow"><h3>دعوة تاجر <span class="new-tag">جديد</span></h3>' +
         '<p class="sub">كل تاجر يسجّل من لينكك ويشترك في أي باقة، ليك شهر بخصم ' + pct + '. يعني 10 اشتركوا = 10 شهور بخصم ' + pct + '، شهر ورا شهر.</p></div></div>' +
@@ -8515,7 +8515,7 @@
     // a new web account that hasn't picked «المجانية» yet (FreeTrial.cs): a welcome, never «خلصت»; the button goes to its card
     else if (!pl.name && me.usage.trialStarted === false && me.usage.trialCan) {
       bn("", "🎁", "أهلاً بيك في Sellybot! ابدأ تجربتك المجانية",
-        asked ? "طلب الاشتراك وصلنا وبيتراجع، والمساعد هيشتغل أول ما نتأكد من الدفع." : daysAr(me.usage.trialDays || 7) + "، منهم 4 أيام واتساب، ولحد " + fmt(me.usage.msgLimit) + " رسالة، ببلاش ومرة واحدة. أو اختار باقة.",
+        asked ? "طلب الاشتراك وصلنا وبيتراجع، والمساعد هيشتغل أول ما نتأكد من الدفع." : daysAr(me.usage.trialDays || 3) + "، والواتساب 3 أيام، ولحد " + fmt(me.usage.msgLimit) + " رسالة، ببلاش ومرة واحدة. أو اختار باقة.",
         asked ? "شوف الطلب" : "🎁 ابدأ التجربة المجانية");
       var fc = pb.querySelector(".bn-cta");
       if (fc && !asked) fc.removeAttribute("data-goto");   // not the page-wide «go to the tab» (it draws the plans again under the scroll)
@@ -8572,7 +8572,7 @@
       : (me.plan && me.plan.expired) ? "الباقة خلصت، جدّدها عشان المساعد يرجع يرد" : "فاضل " + fmt(mu.msgLeft) + " رسالة من " + fmt(mu.msgLimit) + " في باقتك");
     // until when: the plan's end date, or the trial's (one month from signing up, once)
     var upl = me.plan || {};
-    $("usageEnds").textContent = !upl.name ? (muWait ? "📅 التجربة المجانية " + daysAr(mu.trialDays || 7) + " من يوم ما تبدأها" : mu.trialEnded ? "📅 التجربة المجانية خلصت يوم " + dateAr(mu.trialEnds)
+    $("usageEnds").textContent = !upl.name ? (muWait ? "📅 التجربة المجانية " + daysAr(mu.trialDays || 3) + " من يوم ما تبدأها" : mu.trialEnded ? "📅 التجربة المجانية خلصت يوم " + dateAr(mu.trialEnds)
         : "📅 التجربة المجانية لحد يوم " + dateAr(mu.trialEnds) + " (فاضل " + fmt(mu.trialDaysLeft) + " يوم)، ومش بتتجدد")
       : upl.expired ? "📅 باقة " + upl.name + " خلصت يوم " + dateAr(upl.endsAt) : "📅 باقة " + upl.name + " لحد يوم " + dateAr(upl.endsAt) + " (فاضل " + fmt(upl.daysLeft) + " يوم)";
     // nearly used up on a running plan: extra messages, worked out from the store's pace
@@ -12712,7 +12712,7 @@
       var fsv = waSvc(), freeNote = !blocked && !up && fsv.freeAvail;
       $("waFreeNote").hidden = !freeNote;
       if (freeNote) $("waFreeNote").innerHTML = '<b>🎁 أول ' + (fsv.freeDays === 2 ? "يومين" : fmt(fsv.freeDays) + " أيام") + ' ببلاش</b> بيبدأوا من أول ما تربط رقمك، والمساعد يرد على زباينك طول الوقت ده.' +
-        ' لو ربطت النهارده يفضل شغال لحد ' + dateAr(new Date(Date.now() + (fsv.freeDays || 2) * 864e5).toISOString()) + '، وبعدها الواتساب بس بيقف لحد ما تشترك في باقة.' +
+        ' لو ربطت النهارده يفضل شغال لحد ' + dateAr(new Date(Date.now() + (fsv.freeDays || 3) * 864e5).toISOString()) + '، وبعدها الواتساب بس بيقف لحد ما تشترك في باقة.' +
         '<br>ضيف بيانات متجرك الأول (المنتجات والأسعار والشحن) عشان يرد صح: <a href="#data">🎓 علّم مساعدك</a>';
       $("wl").hidden = true; stopLineQr();   // «أرقام الواتساب والفريق» needs the main number first
       stopQr(); return;
@@ -13455,7 +13455,7 @@
     if (lk.why === "start") {
       var tu0 = me.usage || {};
       $("acLockCard").innerHTML = '<div class="lk-big" aria-hidden="true">🎁</div><h2>حسابك جاهز! ابدأ تجربتك المجانية</h2>' +
-        '<p>اختار «المجانية» من «باقتي»: ' + daysAr(tu0.trialDays || 7) + '، منهم 4 أيام واتساب، ولحد ' + fmt(tu0.msgLimit || 500) + ' رسالة، ببلاش ومن غير كارت. أو اشترك في باقة على طول.</p>' +
+        '<p>اختار «المجانية» من «باقتي»: ' + daysAr(tu0.trialDays || 3) + '، والواتساب 3 أيام، ولحد ' + fmt(tu0.msgLimit || 500) + ' رسالة، ببلاش ومن غير كارت. أو اشترك في باقة على طول.</p>' +
         '<div class="lk-acts"><button class="btn" type="button" data-lk="plan">🎁 ابدأ مجانًا</button>' +
         '<button class="btn ghost" type="button" data-lk="support">💬 كلّم الدعم</button></div>' +
         (asked ? '<div class="lk-wait">⏳ طلبك وصلنا وبيتراجع. أول ما نتأكد من الدفع حسابك بيفتح لوحده.</div>' : "");

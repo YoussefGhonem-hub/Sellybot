@@ -168,7 +168,7 @@ namespace RiwaqChat
             // the rent doesn't stop the first opening: it's free for Shops.FreeDays days, then the store closes to customers until it's paid
             if (Shops.HasService(c, s, sh)) add("rent", "فعّل إيجار المتجر من «باقتي»", true, true, "plan");
             else if (!sh.FreeUntil.HasValue && RentGift.Due(c, s)) add("rent", "🎁 أول " + RentGift.Days(c) + " يوم بعد الفتح ببلاش، هدية «" + (s.PlanName ?? "") + "»", true, false, "plan");   // RentGift.cs
-            else if (!sh.FreeUntil.HasValue) add("rent", "ادفع إيجار المتجر (أول 4 أيام بعد الفتح ببلاش)", false, false, "plan");
+            else if (!sh.FreeUntil.HasValue) add("rent", "ادفع إيجار المتجر (أول 3 أيام بعد الفتح ببلاش)", false, false, "plan");
             else if (Shops.InFree(sh)) add("rent", "ادفع الإيجار قبل ما الأيام المجانية يخلصوا", false, false, "plan");
             else if (Shops.InGrace(c, s, sh)) add("rent", "جدّد الإيجار قبل ما أيام السماح تخلص والمتجر يقفل", false, true, "plan");   // still open to customers
             else add("rent", "ادفع الإيجار عشان المتجر يرجع يفتح للزباين", false, true, "plan");

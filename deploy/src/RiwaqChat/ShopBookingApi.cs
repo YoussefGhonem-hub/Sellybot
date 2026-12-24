@@ -306,7 +306,7 @@ namespace RiwaqChat
             add("wa", "اربط واتساب العيادة (تأكيد الحجز بيوصل للمريض منه)", !string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber), false, "wa");
             if (Shops.HasService(c, s, sh)) add("rent", "فعّل إيجار صفحة العيادة من «باقتي»", true, true, "plan");
             else if (!sh.FreeUntil.HasValue && RentGift.Due(c, s)) add("rent", "🎁 أول " + RentGift.Days(c) + " يوم بعد الفتح ببلاش، هدية «" + (s.PlanName ?? "") + "»", true, false, "plan");
-            else if (!sh.FreeUntil.HasValue) add("rent", "ادفع إيجار صفحة العيادة (أول 4 أيام بعد الفتح ببلاش)", false, false, "plan");
+            else if (!sh.FreeUntil.HasValue) add("rent", "ادفع إيجار صفحة العيادة (أول 3 أيام بعد الفتح ببلاش)", false, false, "plan");
             else if (Shops.InFree(sh)) add("rent", "ادفع الإيجار قبل ما الأيام المجانية يخلصوا", false, false, "plan");
             else if (Shops.InGrace(c, s, sh)) add("rent", "جدّد الإيجار قبل ما أيام السماح تخلص وصفحة العيادة تقفل", false, true, "plan");
             else add("rent", "ادفع الإيجار عشان صفحة العيادة ترجع تفتح", false, true, "plan");

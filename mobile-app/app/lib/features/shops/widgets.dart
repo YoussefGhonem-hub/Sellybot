@@ -84,7 +84,7 @@ String rentOne(Json v) {
   if (v.b('inFree') && !v.b('on')) return '🎁 مجاني لحد ${date(v.s('free'))}';
   if (v.s('until').isNotEmpty) return 'لحد ${date(v.s('until'))}';
   if (v.s('free').isNotEmpty) return 'الأيام المجانية خلصوا ${date(v.s('free'))}';
-  return 'مش متفعّل (أول فتح بيدّيه 4 أيام ببلاش)';
+  return 'مش متفعّل (أول فتح بيدّيه 3 أيام ببلاش)';
 }
 
 /// template id -> its name (from settings.templates of GET shop-admin.ashx), like TN in super.js

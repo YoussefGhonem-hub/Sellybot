@@ -39,7 +39,7 @@ namespace RiwaqChat
             int daysIn = DateTime.DaysInMonth(now.Year, now.Month);
             double elapsed = Math.Max(0.5, (now - monthStart).TotalDays), left = Math.Max(0, daysIn - elapsed);
             string month = Db.Month, lastMonth = monthStart.AddMonths(-1).ToString("yyyy-MM");
-            int free = Billing.FreeMessages(c), freeDays = Billing.FreeDays(c);
+            int free = Billing.FreeMessages(c); var trialDays = Billing.TrialRule(c);   // each account's own trial (30 / 7 / 3 by sign-up date)
             decimal waPrice = WaLines.MultiPrice(c);   // an extra number's month (the first is inside every plan)
             decimal buffer = Num(c, "FinBufferPct", 20), waCost = Num(c, "FinWaCostEgp", 0), fixedCost = Num(c, "FinFixedEgp", 0);
             var plans = Billing.Plans(c, true).ToDictionary(p => p.Id);
@@ -71,7 +71,7 @@ namespace RiwaqChat
                     x.Own = x.Admin || x.Slug == SiteBot.Slug;   // the platform's own stores (and سيلّي): a cost, never revenue
                     x.Active = x.PlanId.HasValue && x.Ends.HasValue && x.Ends.Value >= now && !x.Own;
                     x.Trial = !x.PlanId.HasValue && !x.Own;
-                    x.TrialLive = x.Trial && x.Created.AddDays(freeDays) > now && x.Msgs < free;
+                    x.TrialLive = x.Trial && x.Created.AddDays(trialDays(x.Created)) > now && x.Msgs < free;
                     x.Wa = !x.Own && r["WaUntil"] is DateTime && DateTime.SpecifyKind((DateTime)r["WaUntil"], DateTimeKind.Utc) > now;
                     // extra numbers (WaLines.cs): the plan has the first one inside
                     x.WaN = r["WaCount"] is int ? Math.Max(1, (int)r["WaCount"]) : 1;
