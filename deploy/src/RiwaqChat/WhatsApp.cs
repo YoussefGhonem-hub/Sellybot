@@ -1235,11 +1235,11 @@ SELECT CASE WHEN (@here = 1 AND (@first = 1 OR @same >= 1)) OR @same >= 2 THEN 1
                 var pics = ChatPhotos.Take("wa:" + chatKey);
                 if (failed == null && pics != null)
                 {
-                    int n = 0;
+                    int n = 0, k = 0; string why = null;   // n = the ones the WhatsApp server took; why = the first reason one didn't go
                     foreach (var u in pics)
-                        try { var img = await ChatPhotos.Load(u); if (img == null) continue; await Wapilot.SendImage(token, from, chat, img.Item1, img.Item2, null, "sb-" + rowId + "-pic" + (n++)); ChatPhotos.Shown("wa:" + chatKey, u); }
-                        catch (Exception ex) { Log.Error(ex); }
-                    using (var c = Db.Open()) WaTrace.Add(c, s.Id, line, chatKey, null, n + " صورة", "photos", "صور المنتج اتبعتت بعد الرد");
+                        try { var img = await ChatPhotos.Load(u); if (img == null) { why = why ?? "الصورة ماتحمّلتش من «متجري»"; continue; } await Wapilot.SendImage(token, from, chat, img.Item1, img.Item2, null, "sb-" + rowId + "-pic" + (k++)); n++; ChatPhotos.Shown("wa:" + chatKey, u); }
+                        catch (Exception ex) { Log.Error(ex); why = why ?? ex.Message; }
+                    using (var c = Db.Open()) WaTrace.Add(c, s.Id, line, chatKey, null, n + " من " + pics.Count + " صورة", n > 0 ? "photos" : "photos_failed", (n > 0 ? "صور المنتج اتبعتت بعد الرد" : "صور المنتج ماتبعتتش") + (why == null ? "" : ": " + why));
                 }
                 if (failed == null) SellyAds.Answered(s.Id, "wa");   // FirstBotReply
                 if (failed == null && s.Slug == SiteBot.Slug) { await WaSignup.AfterReply(token, from, chat, s.Id, chatKey, line); await WaRate.AfterReply(token, from, chat, s.Id, chatKey, line); }

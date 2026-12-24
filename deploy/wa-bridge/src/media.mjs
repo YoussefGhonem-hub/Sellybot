@@ -11,6 +11,21 @@ const DOCS = { pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-off
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv: 'text/csv', txt: 'text/plain', md: 'text/markdown',
   xls: 'application/vnd.ms-excel', doc: 'application/msword' };
 
+// A picture we send: WhatsApp shows a WebP sent as a photo to nobody (the «متجري» pictures are all WebP), so it goes out as
+// a JPEG on white. sharp comes with Baileys; without it the picture goes as it is and the reason comes back for the log.
+let sharpP = null;
+export function isWebp(buf, mimetype) {
+  return /webp/i.test(String(mimetype || '')) || (Buffer.isBuffer(buf) && buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP');
+}
+export async function photoForWhatsApp(buf, mimetype) {
+  if (!Buffer.isBuffer(buf) || !isWebp(buf, mimetype)) return { buffer: buf, mimetype };
+  try {
+    if (!sharpP) sharpP = import('sharp').then(m => m.default || m);
+    const sharp = await sharpP;
+    return { buffer: await sharp(buf).flatten({ background: '#ffffff' }).jpeg({ quality: 85 }).toBuffer(), mimetype: 'image/jpeg' };
+  } catch (e) { return { buffer: buf, mimetype, error: e.message }; }
+}
+
 export class MediaStore {
   constructor(dir, ttlMs = 6 * 3600 * 1000, now = Date.now) {
     this.dir = dir; this.ttl = ttlMs; this.now = now;

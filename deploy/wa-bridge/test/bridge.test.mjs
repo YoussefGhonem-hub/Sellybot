@@ -226,6 +226,18 @@ test('a picture by bytes, typing on demand, and a hidden number back to a phone'
   assert.equal((await api('GET', `/instances/${inst}/lids/99912345678@lid`)).body.phone, null);
 });
 
+test('a WebP picture («متجري» pictures) goes to WhatsApp as a JPEG', async () => {
+  fake.sent.length = 0;
+  const sharp = (await import('sharp')).default;
+  const webp = await sharp({ create: { width: 8, height: 8, channels: 4, background: { r: 200, g: 30, b: 30, alpha: 0.5 } } }).webp().toBuffer();
+  const r = await api('POST', `/instances/${inst}/send-image`, { chat_id: '201112223334@c.us', base64: webp.toString('base64'), mimetype: 'image/webp' });
+  assert.equal(r.status, 200);
+  const img = await until(() => fake.sent.find(x => x.content && x.content.image));
+  assert.equal(img.content.mimetype, 'image/jpeg');
+  const st = await until(async () => { const x = await api('GET', `/instances/${inst}/messages/${r.body.message_id}`); return x.body.data.status === 'sent' ? x : null; });
+  assert.equal(st.body.data.status, 'sent');
+});
+
 test('the connection drops and comes back by itself, no QR', async () => {
   fake.drop(inst);
   const st = await until(async () => { const r = await api('GET', `/instances/${inst}/status`); return r.body.status === 'WORKING' && r.body.since ? r : null; }, 5000);

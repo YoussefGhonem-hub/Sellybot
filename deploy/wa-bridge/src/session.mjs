@@ -14,6 +14,7 @@ import { Pacer, typingMs } from './pace.mjs';
 import { toEvent, cartText, MAX_DOWNLOAD, MAX_DOC, docExt } from './parse.mjs';
 import { toJid, digits, isLid } from './jid.mjs';
 import { mediaUrl } from './sign.mjs';
+import { photoForWhatsApp } from './media.mjs';
 
 export const STATUS = { idle: 'STOPPED', connecting: 'STARTING', qr: 'SCAN_QR_CODE', open: 'WORKING', disconnected: 'DISCONNECTED', logged_out: 'LOGGED_OUT', failed: 'FAILED' };
 const QR_IDLE_MS = 120000;      // a QR on nobody's screen for this long: the connection is closed (it's opened again when asked)
@@ -348,7 +349,7 @@ export class Session {
         try { await sock.sendPresenceUpdate('composing', jid); } catch { }
         await new Promise(r => setTimeout(r, this.cfg.fakeTyping ? 5 : typingMs(textForTyping)));
       }
-      const sent = await sock.sendMessage(jid, content);
+      const sent = await sock.sendMessage(jid, typeof content === 'function' ? await content() : content);
       if (textForTyping != null) sock.sendPresenceUpdate('paused', jid).catch(() => { });
       const waId = sent && sent.key && sent.key.id;
       if (waId) { this.sentIds.add(waId); this.recent.set(waId, sent.message); }
@@ -373,7 +374,13 @@ export class Session {
   sendImage(chatId, { buffer, url, mimetype, caption }, idem) {
     if (!buffer && !url) throw new BridgeError(400, 'NO_IMAGE', 'send url or base64');
     if (buffer && buffer.length > 10 * 1024 * 1024) throw new BridgeError(413, 'TOO_LARGE', 'the picture is over 10 MB');
-    const content = { image: buffer || { url }, ...(caption ? { caption: String(caption).slice(0, 1024) } : {}), ...(mimetype ? { mimetype } : {}) };
+    // built when its turn comes: a WebP becomes a JPEG first (media.mjs photoForWhatsApp)
+    const content = async () => {
+      let b = buffer, mt = mimetype;
+      if (b) { const j = await photoForWhatsApp(b, mt); if (j.error) this.log.warn('picture not converted', { instance: this.id, error: j.error }); b = j.buffer; mt = j.mimetype; }
+      this.log.info('picture out', { instance: this.id, bytes: b ? b.length : 0, type: mt || '' });
+      return { image: b || { url }, ...(caption ? { caption: String(caption).slice(0, 1024) } : {}), ...(mt ? { mimetype: mt } : {}) };
+    };
     return this.#queue(chatId, idem, content, null);
   }
 
