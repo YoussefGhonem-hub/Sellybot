@@ -124,7 +124,7 @@ export function toEvent(m, { type = 'notify', now = Math.floor(Date.now() / 1000
   const media = ['imageMessage', 'videoMessage', 'ptvMessage', 'audioMessage', 'documentMessage', 'stickerMessage'].includes(kind) ? c[kind] : null;
   if (kind === 'audioMessage') t = media.ptt ? 'ptt' : 'audio';
   const payload = {
-    id: key.id, chat_id: toChatId(jid), from_me: !!key.fromMe, type: t, text: (String(textOf(c, kind) || '') + adText(c[kind])).trim().slice(0, 4000),
+    id: key.id, chat_id: toChatId(jid), from_me: !!key.fromMe, type: t, text: (String(textOf(c, kind) || '') + adText(c[kind])).trim().slice(0, 20000),
     timestamp: ts, push_name: m.pushName || '', has_media: !!media,
   };
   if (media) payload.media = { mimetype: media.mimetype || '' };

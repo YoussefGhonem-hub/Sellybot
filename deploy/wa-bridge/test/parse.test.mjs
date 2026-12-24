@@ -131,3 +131,10 @@ test('a first message from a click-to-WhatsApp ad says which ad (the text alone 
   const plain = ev(msg({ message: { extendedTextMessage: { text: 'تمام', contextInfo: { quotedMessage: { conversation: 'x' } } } } }));
   assert.equal(plain.payload.text, 'تمام');
 });
+
+test('a long pasted text arrives whole up to 20000 letters (2026-12-24: 4000 cut a merchant\'s data)', () => {
+  const long = 'معلومة '.repeat(3000);   // 21000 letters
+  const e = ev(msg({ message: { conversation: long } }));
+  assert.equal(e.payload.text.length, 20000);
+  assert.ok(e.payload.text.length > 4000);
+});
