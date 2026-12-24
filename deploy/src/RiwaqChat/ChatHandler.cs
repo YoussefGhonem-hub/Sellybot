@@ -406,7 +406,7 @@ namespace RiwaqChat
                 {
                     Properties = new Dictionary<string, JsonElement>
                     {
-                        ["order_number"] = JsonSerializer.SerializeToElement(new { type = "string", description = "رقم الأوردر زي ما الزبون كتبه، مثلًا 1052 أو #1052، لو قاله." }),
+                        ["order_number"] = JsonSerializer.SerializeToElement(new { type = "string", description = "رقم الأوردر زي ما الزبون كتبه، مثلًا 1052 أو #1052، أو رقم البوليصة / الشحنة زي HG1234567، لو قاله." }),
                         ["contact"] = JsonSerializer.SerializeToElement(new { type = "string", description = "الإيميل أو رقم الموبايل اللي الزبون قال إنه طلب بيه، زي ما كتبه." }),
                     },
                     Required = new List<string>(),

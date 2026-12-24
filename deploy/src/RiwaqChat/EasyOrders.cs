@@ -825,12 +825,23 @@ namespace RiwaqChat
     public static class OrderTracking
     {
         static bool ShopifyOn(StoreInfo s) { return s != null && s.ShopifyOrders && ShopifyAdmin.For(s) != null; }
-        public static bool On(StoreInfo s) { return ShopifyOn(s) || EasyOrders.TrackingOn(s) || WooCommerce.TrackingOn(s) || Zid.TrackingOn(s) || Salla.TrackingOn(s); }
+        static bool SysOn(StoreInfo s) { return ShopifyOn(s) || EasyOrders.TrackingOn(s) || WooCommerce.TrackingOn(s) || Zid.TrackingOn(s) || Salla.TrackingOn(s); }
+        // a shipping company's file (ShipSheet.cs) counts too: a store with no store system answers «طلبي فين؟» from it alone
+        public static bool On(StoreInfo s) { return SysOn(s) || (s != null && s.ShipFile); }
         // More than one linked (the "bothstores" plan): each in turn while the last said "no such order". Only the first look
         // counts against the customer's attempts, so one question is one attempt.
         // own: the customer's own number when the channel knows it (WhatsApp), else null. No order number (the user, 2026-12-11):
         // the orders made with the phone (ByPhone).
         public static async Task<string> Lookup(StoreInfo s, string ip, string orderNumber, string contact, string own = null)
+        {
+            ShipSheet.Answer file = null;
+            if (s != null && s.ShipFile)
+                try { using (var c = Db.Open()) file = ShipSheet.Look(c, s, orderNumber, contact, own, ip); } catch (Exception ex) { Log.Error(ex); }
+            if (!SysOn(s))
+                return file != null && file.Found ? file.Text : "دوّرت فعلًا: مالقيتش الشحنة دي في ملف شركة الشحن اللي صاحب المتجر رفعه. ماتقولش إن مالوش أوردر (ممكن تكون في ملف لسه ماترفعش)، واسأله لو طلب برقم موبايل تاني أو معاه رقم البوليصة. لو برضه مش ظاهر اعمل زي ما مكتوب في «خدمة الزباين».";
+            return ShipSheet.Merge(await LookupSys(s, ip, orderNumber, contact, own), file);
+        }
+        static async Task<string> LookupSys(StoreInfo s, string ip, string orderNumber, string contact, string own)
         {
             string want = (contact ?? "").Trim();
             if (want.Length == 0 && own != null) want = own;   // WhatsApp: the chat is the customer's own number

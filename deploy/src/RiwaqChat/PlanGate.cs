@@ -216,6 +216,7 @@ namespace RiwaqChat
                 if (s.EoOrders && !Allows(c, s, "easyorders")) s.EoOrders = false;
                 if (s.WooOrders && !Allows(c, s, "woocommerce")) s.WooOrders = false;
                 if ((s.ShopifyOrders || s.EoOrders || s.WooOrders || s.ZidOrders || s.SallaOrders) && !Allows(c, s, "tracking")) { s.SallaOrders = false; s.ZidOrders = false; s.ShopifyOrders = false; s.EoOrders = false; s.WooOrders = false; }
+                s.ShipFile = ShipSheet.On(c, s);   // a shipping company's file (ShipSheet.cs): the same plan rule as the order tracking
                 bool lockedStyle = !FreeStyles.Contains(s.BubbleStyle ?? ""), lockedColor = !FreeColors.Contains((s.BrandColor ?? "").ToLowerInvariant());
                 if ((lockedStyle || lockedColor) && !Allows(c, s, "styles"))
                 {
@@ -284,7 +285,7 @@ namespace RiwaqChat
             new[] { "store", "woocommerce", "🟣", "ربط WooCommerce وتأكيد طلباته", "" },
             new[] { "store", "bothstores", "🔗", "أكتر من متجر مع بعض", "متجر واحد هو الطبيعي (Shopify أو EasyOrders أو WooCommerce)، وأكتر من واحد بياكل من الرصيد أكتر" },
             new[] { "store", "chatorders", "🛒", "الطلب من الشات على Shopify", "على «متجري» الطلب من الشات في كل الباقات" },
-            new[] { "store", "tracking", "📦", "تتبع الأوردرات في الشات", "«طلبي فين؟» من Shopify و EasyOrders و WooCommerce" },
+            new[] { "store", "tracking", "📦", "تتبع الأوردرات في الشات", "«طلبي فين؟» من Shopify و EasyOrders و WooCommerce، أو من ملف شركة الشحن" },
             new[] { "bot", "files", "📄", "رفع ملفات PDF و Word و Excel", "الكتابة وملفات txt و csv مفتوحة للكل" },
             new[] { "bot", "styles", "🎨", "أشكال الشات المميزة والألوان الخاصة واللوجو", "الأشكال العادية والدبدوب و١٢ لون مفتوحين للكل" },
             new[] { "bot", "handoff", "🙋", "التحويل لصاحب المتجر", "لما الزبون يحتاج حد يكلّمه" },

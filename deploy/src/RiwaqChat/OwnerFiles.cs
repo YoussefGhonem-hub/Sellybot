@@ -231,6 +231,12 @@ namespace RiwaqChat
             using (var c = Db.Open())
             {
                 st = Db.StoreById(c, st.Id); if (st == null) return null;
+                // a shipping company's sheet: straight to its shipments, no «1» / «2» question (ShipSheet.cs)
+                if (!Billing.Locked(c, st) && (ext == ".xlsx" || ext == ".csv"))
+                {
+                    var ship = ShipSheet.FromUpload(c, st, data, name, null);
+                    if (ship != null) { AckSoon(b, siteId, key, chat, line); return ShipSheet.Say(Path.GetFileNameWithoutExtension(name), ship); }
+                }
                 // «متجري» too, or «🎓 علّم مساعدك» only? the merchant says (Choice): the file waits for the answer
                 if (!Billing.Locked(c, st) && Shops.Visible(c, st))
                 {
@@ -339,6 +345,7 @@ namespace RiwaqChat
             // a long PDF is read in the background (PdfReads.cs): its end comes here later, in this chat (Later)
             var add = await KnowledgeHandler.AddFile(c, st, data, name, title, 0, replyTo, 45);
             if (add.Error != null) return new Did { Say = "⚠️ «" + shown + "»: " + add.Error };
+            if (add.Ship != null) return new Did { Say = add.Ship };   // a shipments sheet (ShipSheet.cs)
             if (add.Pending)
                 return new Did { Pending = true, Say = "⏳ بقرا «" + add.Title + "»… الملف كبير وبيتقري على أجزاء، وده بياخد كام دقيقة. هبعتلك هنا أول ما أخلص" + (shopLater ? "، وساعتها أرفع المنتجات اللي فيه على «متجري»." : ".") + "\n💡 " + PdfReads.ExcelTip };
             // the same file again: the new copy takes the old one's place (a PDF's read did it already)

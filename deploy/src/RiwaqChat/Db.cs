@@ -47,6 +47,7 @@ namespace RiwaqChat
         public DateTime? WooSyncedAt, WooHookAt;
         public bool WooOrders, WooOcOn, WooDnOn;
         // Zid (Zid.cs): the shop's number there (null = not linked); the tokens are in dbo.ZidLinks
+        public bool ShipFile;   // shipments from a company's file are in, and the plan has order tracking (ShipSheet.cs; set by PlanGate.Apply)
         public long? ZidShop; public bool ZidOrders; public string ZidUrl, ZidStatus, ZidCurrency; public DateTime? ZidSyncedAt; public bool SiteBubbleOff;   // the owner hid the chat bubble the app puts on his store (StoreBubble.cs)
         // Salla (Salla.cs): the same; the tokens are in dbo.SallaLinks
         public long? SallaShop; public bool SallaOrders; public string SallaUrl, SallaStatus, SallaCurrency; public DateTime? SallaSyncedAt;

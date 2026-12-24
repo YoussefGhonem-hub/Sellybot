@@ -158,6 +158,11 @@ class _DataBodyState extends State<DataBody> {
           }));
       if (!mounted) return;
       upTitle.clear();
+      // a shipping company's sheet: its shipments were read (ShipSheet.cs), nothing went to the assistant's data
+      if (it.b('ship')) {
+        _upSay(it.s('say'), true);
+        return;
+      }
       // a long PDF is read in parts in the background (PdfReads.cs): a notice comes when it's in
       if (it.b('pending')) {
         _upSay('⏳ "${it.s('title')}" كبير وبيتقري على أجزاء، وده بياخد كام دقيقة. هيوصلك إشعار أول ما يخلص. 💡 لو الملف أصله Excel أو Word، ارفعه هو بدل الـ PDF: بيتقري كله في ساعتها.', true, true);
@@ -330,6 +335,7 @@ class _DataBodyState extends State<DataBody> {
           Field(upTitle, 'اسم واضح للملف (اختياري)', hint: 'مثلًا: كتالوج المنتجات والأسعار 2026', maxLength: 200, helper: 'لو فاضي هنستخدم اسم الملف'),
           FilledButton.icon(onPressed: uploading ? null : _upload, icon: const Icon(Icons.attach_file_rounded), label: const Text('اختار ملف')),
           if (uploading) ...[const SizedBox(height: 8), LinearProgressIndicator(value: progress != null && progress! < 1 ? progress : null)],
+          Text('🚚 عندك ملف شحنات من شركة شحن مش مربوطة معانا (زي Hashtag Express)؟ ارفعه هنا زي ما نزّلته منها: المساعد هيرد منه على «الأوردر بتاعي فين؟» برقم البوليصة وحالة الشحنة، لصاحب الشحنة بس، ومش هيتحط في معلوماته.', style: TextStyle(color: s.muted, fontSize: 12, height: 1.5)),
           if (upMsg.isNotEmpty) ...[const SizedBox(height: 8), Msg(upMsg, ok: upOk)],
           if (upDone)
             Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => pfGo(context, 'items'), child: const Text('📁 شوفه في «ملفاتك» ←'))),

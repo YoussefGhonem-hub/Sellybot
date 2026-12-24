@@ -147,6 +147,8 @@ namespace RiwaqChat
                   .Append("- ماتقولش إن الرقم مالوش أوردرات غير لما الأداة نفسها تقول كده. ماتقولش أي تفاصيل عن أي أوردر غير اللي الأداة رجّعته. ماتخمّنش حالة أوردر أبدًا.\n")
                   .Append("- ماتطلبش ولا تقول عنوان أو بيانات دفع أو بيانات أي حد تاني.\n")
                   .Append("- لو الأداة قالت إن البيانات مش مطابقة، اطلب منه بلطف يتأكد منها، ولو اتكررت انصحه يكلّم المتجر.");
+            if (track && s.ShipFile)
+                sb.Append("\n- الأداة بتدوّر كمان في ملف الشحنات اللي صاحب المتجر رفعه من شركة الشحن: لو الزبون قال رقم بوليصة (زي HG1234567) ابعته في order_number. اشرح حالة الشحنة بكلام بسيط من غير ما تخمّن.");
             if (!string.IsNullOrWhiteSpace(s.Instructions))
                 sb.Append("\n\nتعليمات صاحب المتجر:\n").Append(s.Instructions.Trim());
             sb.Append(AdVisits.Rules(s));   // a clinic's fixed medical rules (after the owner's own words: they win)

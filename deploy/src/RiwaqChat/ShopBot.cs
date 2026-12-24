@@ -81,6 +81,7 @@ namespace RiwaqChat
               .Append("- سعر الشحن ومدة التوصيل والعروض والأكواد والسياسات والتواصل من أداة ").Append(TInfo).Append(".\n")
               .Append("- حالة الطلب من أداة ").Append(TOrder).Append(phone != null ? "، ورقم الزبون معروف من الواتساب: نادي الأداة على طول من غير ما تسأله، وهي بترجّع طلباته وتفاصيلها ولينك متابعة كل طلب. لو قال إنه طلب برقم موبايل تاني ابعته في phone."
                 : "، ومحتاجة رقم الموبايل اللي طلب بيه أو رقم الطلب: اسأله عن واحد بس (الأسهل رقم الموبايل)، مش الاتنين مع بعض. برقم الموبايل لوحده بترجّع أرقام طلباته وحالاتها بس، وبرقم الطلب مع الموبايل بترجّع التفاصيل ولينك المتابعة.")
+              .Append(ShipSheet.On(c, s) ? " الأداة بتدوّر كمان في ملف الشحنات اللي صاحب المتجر رفعه من شركة الشحن: لو الزبون قال رقم بوليصة (زي HG1234567) ابعته في order_number، وهي بترجّع حالة الشحنة وآخر تحديث." : "")
               .Append(" لما الأداة ترجّع «لينك المتابعة» ابعته للزبون زي ما هو. ماتقولش إن الرقم مالوش طلبات غير لما الأداة نفسها تقول كده. ماتخمّنش حالة طلب أبدًا، وماتقولش بيانات حد تاني.\n")
               .Append("- لما ترشّح منتج ابعت لينكه زي ما الأداة رجّعته.").Append(show != null ? " عشان الزبون يشوفه ويستفسر عنه.\n" : ShopChatOrder.On(c, s, sh) ? "\n" + ShopChatOrder.Prompt(phone) : " والزبون يدوس عليه ويطلب. الطلب بيتعمل من صفحة المنتج في المتجر، مش من الشات: ماتاخدش اسم أو عنوان كأنك بتسجّل طلب.\n")
               .Append(show == null ? ChatPhotos.Prompt : "")   // WhatsApp / Messenger / Instagram only have the tool
@@ -172,9 +173,9 @@ namespace RiwaqChat
                     Name = TOrder,
                     Description = "حالة طلب الزبون من المتجر ولينك متابعته." + (phone != null ? " من غير أي حاجة بيرجّع آخر طلبات الزبون ده (رقمه معروف) بتفاصيلها ولينكاتها." : "")
                         + " برقم الموبايل لوحده (من غير رقم طلب) بيرجّع أرقام الطلبات اللي اتعملت بيه وحالاتها بس. برقم الطلب مع الموبايل اللي الطلب اتعمل بيه بيرجّع التفاصيل ولينك المتابعة لو الاتنين مطابقين.",
-                    InputSchema = new InputSchema { Properties = new Dictionary<string, JsonElement> { ["order_number"] = J(new { type = "string", description = "رقم الطلب زي 1042، لو الزبون قاله." }), ["phone"] = J(new { type = "string", description = "رقم الموبايل اللي الزبون قال إنه طلب بيه." }) }, Required = new List<string>() }
+                    InputSchema = new InputSchema { Properties = new Dictionary<string, JsonElement> { ["order_number"] = J(new { type = "string", description = "رقم الطلب زي 1042، أو رقم البوليصة / الشحنة زي HG1234567، لو الزبون قاله." }), ["phone"] = J(new { type = "string", description = "رقم الموبايل اللي الزبون قال إنه طلب بيه." }) }, Required = new List<string>() }
                 },
-                Run = tu => Task.FromResult(with((c, s, sh, d) => OrderOf(c, sh, Arg(tu, "order_number"), phone, Arg(tu, "phone"), ip))),
+                Run = tu => Task.FromResult(with((c, s, sh, d) => OrderOrShipment(c, s, sh, Arg(tu, "order_number"), phone, Arg(tu, "phone"), ip))),
                 Prompt = null
             });
             using (var c = Db.Open()) { var s = Db.StoreById(c, storeId); var sh = For(c, s, preview); if (sh != null && (preview || ShopChatOrder.On(c, s, sh))) list.Add(ShopChatOrder.Tool(storeId, phone, ip, preview, sid, aff)); }
@@ -315,6 +316,15 @@ namespace RiwaqChat
             }
         }
 
+        // «متجري»'s orders, then a shipping company's file (ShipSheet.cs): a tracking number like HG1234567 is no «متجري» order
+        static string OrderOrShipment(SqlConnection c, StoreInfo s, Shop sh, string number, string own, string said, string ip)
+        {
+            ShipSheet.Answer file = null;
+            try { file = ShipSheet.Look(c, s, number, said, own, ip); } catch (Exception ex) { Log.Error(ex); }
+            bool letters = Regex.IsMatch(ShipSheet.Ref(number), "[A-Z]");
+            if (letters && file != null && file.Found) return file.Text;
+            return ShipSheet.Merge(OrderOf(c, sh, number, own, said, ip), file);
+        }
         static string OrderOf(SqlConnection c, Shop sh, string number, string own, string said, string ip)
         {
             int no; int.TryParse(Regex.Replace(ShopJson.Digits(number ?? ""), @"\D", ""), out no);

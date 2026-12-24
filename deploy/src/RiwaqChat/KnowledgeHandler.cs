@@ -192,6 +192,7 @@ namespace RiwaqChat
                         int replace; int.TryParse(req.Form["replace"], out replace);   // «🔄 بدّله بالجديد»: the old copy goes once the new one is in
                         var add = await AddFile(c, s, data, fileName, req.Form["title"], replace, null, 60, req.Headers["X-Sb-App"] != null ? "app" : "site");
                         if (add.Error != null) { Web.Error(res, add.Status, add.Code, add.Error); return; }
+                        if (add.Ship != null) { Web.Json(res, 200, new Dictionary<string, object> { { "ship", true }, { "say", add.Ship }, { "title", add.Title }, { "id", 0 }, { "chars", 0 } }); return; }   // a shipments sheet (ShipSheet.cs)
                         // a long PDF still being read (PdfReads.cs): the dashboard shows it reading and hears when it's in
                         if (add.Pending) { Web.Json(res, 200, new Dictionary<string, object> { { "pending", true }, { "readId", add.ReadId }, { "title", add.Title }, { "id", 0 }, { "chars", 0 } }); return; }
                         var item = Item(c, s.Id, add.Id, true);
@@ -335,7 +336,7 @@ namespace RiwaqChat
         //   replaceId: the dashboard's «🔄 بدّله بالجديد» (that item goes once the new one is in); replyTo: a file that came on WhatsApp
         //   (PdfReads tells the owner there when a long PDF ends after the wait). A PDF is read in the background (PdfReads.cs): the
         //   answer waits up to `wait`, then Pending (the read goes on, ReadId), else the end as for any file, Partial = what was missing.
-        public class FileAdd { public int Id, Chars, Status = 200, ReadId, Replaced; public bool Pending; public string Title, Type, Code, Error, Partial; }
+        public class FileAdd { public int Id, Chars, Status = 200, ReadId, Replaced; public bool Pending; public string Title, Type, Code, Error, Partial, Ship; }   // Ship: a shipments sheet went to ShipSheet (what it did)
         //   source: where it came from, for «📕 ملفات PDF» in the admin (PdfKept.cs): site | app | whatsapp (a file with replyTo)
         public static async Task<FileAdd> AddFile(SqlConnection c, StoreInfo s, byte[] data, string fileName, string title, int replaceId = 0, string replyTo = null, int waitSec = 60, string source = null)
         {
@@ -344,6 +345,17 @@ namespace RiwaqChat
             if (a.Type == null) return no(400, "bad_type", BadTypeWhy(fileName));
             var unsafeWhy = Scan.Refuse(data, fileName);   // a virus check, and the rules for archives and PDFs, before it's read or kept (Scan.cs)
             if (unsafeWhy != null) return no(400, "unsafe", unsafeWhy);
+            // a shipping company's sheet (ShipSheet.cs): its shipments, never the assistant's data (every customer's phone is in it)
+            if (fileName != null && System.Text.RegularExpressions.Regex.IsMatch(fileName, @"\.(xlsx|csv)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            {
+                var ship = ShipSheet.FromUpload(c, s, data, fileName, string.IsNullOrWhiteSpace(title) ? null : title.Trim());
+                if (ship != null)
+                {
+                    a.Title = Path.GetFileNameWithoutExtension(fileName); a.Type = "ship";
+                    if (ship.Error != null) return no(400, "ship_sheet", ship.Error);
+                    a.Ship = ShipSheet.Say(a.Title, ship); return a;
+                }
+            }
             // stop early if the database is already full (before spending time or Claude tokens reading the file)
             var early = Storage.CheckRoom(c, 0);
             if (early != null) return no(507, "storage_full", early);

@@ -1358,6 +1358,8 @@
   .dn-way-h{display:flex;gap:12px;align-items:center}
   .dn-way-h b{display:block;font-size:16px}
   .dn-way-h small{display:block;color:var(--muted);font-size:12.5px;line-height:1.5}
+  .dn-ship{margin:0;color:var(--muted);font-size:12.5px;line-height:1.6}
+  #upMsg{white-space:pre-line}
   .dn-ic{width:42px;height:42px;flex:none;border-radius:13px;display:grid;place-items:center;font-size:21px;background:var(--card);border:1px solid var(--line)}
   .dn-way .drop{background:var(--card);padding:18px 12px}
   .dn-drop-ic{display:block;font-size:22px;margin-bottom:4px}
@@ -3303,6 +3305,8 @@
             <input type="file" id="fileInput" accept=".txt,.md,.csv,.pdf,.docx,.xlsx" hidden>
           </div>
           <a class="dn-dl" href="products-template.csv" download="منتجاتي-وأسعارها.csv">⬇️ نزّل ملف جاهز لمنتجاتك وأسعارها، املاه في Excel وارفعه هنا</a>
+          <!-- a shipping company's sheet goes to its shipments, never the assistant's data (ShipSheet.cs) -->
+          <p class="dn-ship">🚚 عندك ملف شحنات من شركة شحن مش مربوطة معانا (زي Hashtag Express)؟ ارفعه هنا زي ما نزّلته منها: المساعد هيرد منه على «الأوردر بتاعي فين؟» برقم البوليصة وحالة الشحنة، لصاحب الشحنة بس، ومش هيتحط في معلوماته.</p>
           <button type="button" class="lk-strip" id="lockFiles" hidden></button>
         </div>
         <div class="dn-way">
@@ -13046,6 +13050,8 @@
     if (rep0) fd.append("replace", rep0.id);   // the old copy goes on the server once the new one is in (a long PDF: when its read ends)
     try {
       var it = await api("api/knowledge.ashx?action=upload", { method: "POST", form: fd });
+      // a shipping company's sheet: its shipments were read (ShipSheet.cs), nothing went to the assistant's data
+      if (it.ship) { setMsg("upMsg", it.say, true); $("upTitle").value = ""; upSee(); return; }
       // a long PDF is read in parts in the background (PdfReads.cs): it shows in the list as «بيتقري» and the page says when it's in
       if (it.pending) {
         setMsg("upMsg", "⏳ \"" + it.title + "\" كبير وبيتقري على أجزاء، وده بياخد كام دقيقة. كمّل شغلك عادي: هيظهر هنا أول ما يخلص، ولو قفلت الصفحة هيوصلك إشعار. 💡 لو الملف أصله Excel أو Word، ارفعه هو بدل الـ PDF: بيتقري كله في ساعتها.", true);
