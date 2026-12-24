@@ -228,6 +228,7 @@ namespace RiwaqChat
             string code; using (var cmd = Db.Cmd(c, "SELECT TOP 1 Code FROM dbo.ShopCoupons WHERE StoreId=@s AND Popup=1 AND PopupPhone=1 AND Active=1 AND (EndsAt IS NULL OR EndsAt>SYSUTCDATETIME()) AND (StartsAt IS NULL OR StartsAt<=SYSUTCDATETIME()) AND (MaxUses IS NULL OR Uses<MaxUses) ORDER BY Id DESC", "@s", x.Row.StoreId)) code = cmd.ExecuteScalar() as string;
             if (code == null) throw new ShopException("ended", x.Lang == "en" ? "This offer has ended." : "العرض ده خلص.");
             if (!x.Preview) using (var cmd = Db.Cmd(c, "IF NOT EXISTS (SELECT 1 FROM dbo.ShopLeads WHERE StoreId=@s AND Phone=@p) INSERT INTO dbo.ShopLeads(StoreId, Phone, Coupon) VALUES(@s, @p, @k)", "@s", x.Row.StoreId, "@p", phone, "@k", code)) try { cmd.ExecuteNonQuery(); } catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627) { }
+            if (!x.Preview) try { Browse.Link(c, x.Row.StoreId, Browse.Shop, ShopJson.Str(ShopJson.At(b, "dev"), 64), phone); } catch (Exception ex) { Log.Error(ex); }   // «👀 اتفرجوا ومشتروش»
             Web.Json(res, 200, new Dictionary<string, object> { { "ok", true }, { "code", code } });
         }
 
@@ -248,11 +249,12 @@ namespace RiwaqChat
             if (req.ContentLength > 400) return;
             string t; using (var sr = new StreamReader(req.InputStream, Encoding.UTF8)) t = sr.ReadToEnd();
             string from = null; int nl = t.IndexOf('\n'); if (nl >= 0) { from = t.Substring(nl + 1); t = t.Substring(0, nl); }
+            string dev = null; int bar = t.IndexOf('|'); if (bar >= 0) { dev = t.Substring(bar + 1); t = t.Substring(0, bar); }   // "p<id>|<device>": «👀 اتفرجوا ومشتروش» (Browse.cs)
             if (t.Length > 24 || (from != null && from.Length > 120)) return;
             ShopVisits.Saw(x.Row.StoreId, x.Ip);   // «موجودين دلوقتي» (memory only)
             if (from != null && t.IndexOf('v') >= 0) try { ShopVisits.Came(c, x.Row.StoreId, from); } catch (Exception ex) { Log.Error(ex); }
             // one product: p<id> seen, a<id> put in the cart
-            var one = Regex.Match(t, @"([pa])(\d{1,9})$"); if (one.Success) { int pid = int.Parse(one.Groups[2].Value); if (x.Data.ById.ContainsKey(pid)) ShopAccount.Seen(c, x.Row.StoreId, pid, one.Groups[1].Value == "p" ? "Views" : "Carts"); t = t.Substring(0, one.Index) + (one.Groups[1].Value == "p" ? "p" : ""); }
+            var one = Regex.Match(t, @"([pa])(\d{1,9})$"); if (one.Success) { int pid = int.Parse(one.Groups[2].Value); if (x.Data.ById.ContainsKey(pid)) { ShopAccount.Seen(c, x.Row.StoreId, pid, one.Groups[1].Value == "p" ? "Views" : "Carts"); if (dev != null && one.Groups[1].Value == "p") try { Browse.Saw(c, x.Row.StoreId, Browse.Shop, dev, pid.ToString()); } catch (Exception ex) { Log.Error(ex); } } t = t.Substring(0, one.Index) + (one.Groups[1].Value == "p" ? "p" : ""); }
             ShopAb.Hit(c, x, req, t);
             var cols = new Dictionary<char, string> { { 'v', "Visits" }, { 'd', "Visitors" }, { 'p', "Views" }, { 'c', "Carts" }, { 'k', "Checkouts" } };
             foreach (var ch in t.Distinct()) { string col; if (cols.TryGetValue(ch, out col)) ShopOrders.Daily(c, null, x.Row.StoreId, col, 1); }

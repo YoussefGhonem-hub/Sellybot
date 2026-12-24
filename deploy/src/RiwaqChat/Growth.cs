@@ -131,6 +131,17 @@ namespace RiwaqChat
                         Web.Json(res, 200, State(c, Db.StoreById(c, s.Id)));
                         return;
                     }
+                    if (action == "browse")
+                    {
+                        // «👀 اتفرجوا ومشتروش» (Browse.cs): the message on/off, after how many looks, a code in it
+                        int min = Web.Int(body, "min") ?? Browse.Usual; if (!Browse.Counts.Contains(min)) min = Browse.Usual;
+                        string coupon = (Web.Str(body, "coupon", 40) ?? "").Trim();
+                        if (coupon.Length > 30 || coupon.Any(ch => char.IsControl(ch))) { Web.Error(res, 400, "bad_coupon", "كود الخصم طويل أوي، خليه أقل من 30 حرف."); return; }
+                        if (on) { var stop = Needs(c, s, Browse.Feature); if (stop != null) { Deny(res, c, s, stop); return; } }
+                        Browse.Save(c, s.Id, on, min, coupon);
+                        Web.Json(res, 200, State(c, Db.StoreById(c, s.Id)));
+                        return;
+                    }
                     if (action == "report-now")
                     {
                         var stop = Needs(c, s, WeeklyReport.Feature);
@@ -192,6 +203,7 @@ namespace RiwaqChat
                 { "images", new Dictionary<string, object> { { "on", WaAccount.HasService(s) && PlanGate.Allows(c, s, WaImages.Feature) } } },
                 { "restock", new Dictionary<string, object>(Restock.State(c, s.Id)) { { "on", s.RestockOn }, { "canWatch", Restock.CanWatch(s) } } },
                 { "handoff", new Dictionary<string, object> { { "on", s.HandoffOn }, { "recent", Handoff.Recent(c, s.Id) } } },
+                { "browse", Browse.State(c, s) },   // «👀 اتفرجوا ومشتروش»
                 { "report", new Dictionary<string, object> { { "on", s.ReportOn }, { "lastAt", s.ReportAt.HasValue ? s.ReportAt.Value.ToString("o") : "" },
                     { "daily", s.ReportDaily }, { "dayAt", s.ReportDayAt.HasValue ? s.ReportDayAt.Value.ToString("o") : "" } } },
                 // with more than one number: the alerts go to the team in turn (WaLines.cs)

@@ -225,7 +225,7 @@ class _HistCard extends StatelessWidget {
     final s = Sb.of(context);
     final k = h.m('counts');
     final first = h.s('text').split('\n').first;
-    final line = '${ago(h.s('createdAt'))} · ${h.ss('audience').map((a) => bcAudNames[a] ?? a).join(' + ')} · اتبعتت لـ ${fmt(k.i('sent') + k.i('delivered'))} من ${fmt(h.i('total'))}'
+    final line = '${ago(h.s('createdAt'))} · ${h.ss('audience').map(bcAudName).join(' + ')} · اتبعتت لـ ${fmt(k.i('sent') + k.i('delivered'))} من ${fmt(h.i('total'))}'
         '${k.i('failed') > 0 ? ' · ماوصلتش ${fmt(k.i('failed'))}' : ''}${k.i('stopped') > 0 ? ' · بعتوا «وقف» ${fmt(k.i('stopped'))}' : ''}';
     return CardBox(
       onTap: onTap,

@@ -147,7 +147,7 @@ class _OfferScreenState extends State<OfferScreen> with WidgetsBindingObserver, 
             Pill(bcStatuses[st] ?? st, color: st == 'sending' || st == 'done' ? s.ok : s.warn),
           ]),
           const SizedBox(height: 4),
-          Text('${dateTime(o.s('createdAt'))} · ${o.ss('audience').map((a) => bcAudNames[a] ?? a).join(' + ')}', style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
+          Text('${dateTime(o.s('createdAt'))} · ${o.ss('audience').map(bcAudName).join(' + ')}', style: TextStyle(color: s.muted, fontSize: 12.5, height: 1.5)),
           const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(99),

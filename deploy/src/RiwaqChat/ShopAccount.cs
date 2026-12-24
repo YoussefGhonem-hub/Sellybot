@@ -362,7 +362,7 @@ namespace RiwaqChat
             if (!x.Data.ById.TryGetValue(pid, out p) || p.Status != "active") throw new ShopException("gone", T(x, "المنتج ده مش موجود.", "This product isn't here."));
             x.Data.Vars.TryGetValue(vid, out v); if (v != null && v.ProductId != pid) v = null;
             if (v != null ? p.Can(v) : p.Available) throw new ShopException("there", T(x, "المنتج متاح دلوقتي، تقدر تطلبه.", "It's available now, you can order it."));
-            if (!x.Preview) Restock.FromShop(c, x.Store, x.Row, p, v, phone, x.Prefix);
+            if (!x.Preview) { Restock.FromShop(c, x.Store, x.Row, p, v, phone, x.Prefix); try { Browse.Link(c, x.Row.StoreId, Browse.Shop, ShopJson.Str(ShopJson.At(b, "dev"), 64), phone); } catch (Exception ex) { Log.Error(ex); } }
             Ok(res);
         }
 

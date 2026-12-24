@@ -36,6 +36,7 @@ const _main = [
 const _groups = [
   ('c-lost', '😴 اشتروا واختفوا'),
   ('c-cart', '🛒 سابوا السلة'),
+  ('c-look', '👀 اتفرجوا ومشتروش'),
   ('c-ask', '💬 سألوا وماشتروش'),
   ('c-fresh', '🌱 أول أوردر ليهم'),
   ('c-vip', '⭐ أحسن زباينك'),
@@ -105,7 +106,7 @@ class _OfferNewScreenState extends State<OfferNewScreen> {
       });
       return;
     }
-    final g = crGroups[widget.group];
+    final g = crGroups[crGroupKey(widget.group)];
     if (g == null || widget.group == 'back' || !Me.I.can('crmgroups')) return;
     aud
       ..clear()
@@ -389,6 +390,7 @@ class _OfferNewScreenState extends State<OfferNewScreen> {
           if (Me.I.can('crmgroups')) ...[
             Padding(padding: const EdgeInsets.only(top: 8, bottom: 2), child: Text('🎯 مجموعات من «زبايني»', style: TextStyle(fontWeight: FontWeight.w700, color: s.brand))),
             for (final a in _groups) box(a.$1, a.$2),
+            if (widget.group.startsWith('look:')) box('c-${widget.group}', '👀 ${bcAudName('c-${widget.group}')}'),
           ],
           if (!waOk && (bc.b('telegram') || bc.b('messenger'))) ...[
             const SizedBox(height: 6),

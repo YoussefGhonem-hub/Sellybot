@@ -52,7 +52,7 @@ namespace RiwaqChat
         public const int MaxImage = 1500 * 1024;   // the dashboard shrinks the picture to 1600px first
         public const int MaxPerOffer = 20000, MaxList = 50000, MaxImportRows = 20000;
         // c-…: a group from «زبايني» (Crm.Groups, plan gate "crmgroups")
-        public static readonly string[] Audiences = { "wa", "wa30", "restock", "orders", "list", "tg", "fb", "c-fresh", "c-vip", "c-lost", "c-cart", "c-ask", "c-wait" };
+        public static readonly string[] Audiences = { "wa", "wa30", "restock", "orders", "list", "tg", "fb", "c-fresh", "c-vip", "c-lost", "c-cart", "c-look", "c-ask", "c-wait" };   // + "c-look:<section>" (Browse.cs, Crm.GroupOk)
         // «📘 ماسنجر» (MetaPull.cs): who wrote to the Page in the last FbHours; «sel»: the customers ticked in «زبايني» (keys: their
         // numbers, and "fb:<psid>" for Messenger), each on their own channel. Meta lets a Page send within 24 hours of the person's own
         // last message only (Messenger Platform policy): FbHours leaves an hour for the offer to go out, and the send checks again.
@@ -1356,7 +1356,7 @@ SELECT @already, @stopped;", "@s", storeId, "@src", source))
         {
             object v; var list = new List<string>();
             if (b.TryGetValue("audiences", out v) && v is System.Collections.IEnumerable && !(v is string))
-                foreach (var x in (System.Collections.IEnumerable)v) { var a = Convert.ToString(x); if (Offers.Audiences.Contains(a) && !list.Contains(a)) list.Add(a); }
+                foreach (var x in (System.Collections.IEnumerable)v) { var a = Convert.ToString(x); if ((Offers.Audiences.Contains(a) || (a.StartsWith("c-look:") && Crm.GroupOk(a.Substring(2)).Length > 0)) && !list.Contains(a)) list.Add(a); }
             if (list.Contains("wa")) list.Remove("wa30");   // everyone on WhatsApp already has the last 30 days
             if (Keys(b).Count > 0) list.Add(Offers.Selected);   // the customers ticked in «زبايني»
             return list;

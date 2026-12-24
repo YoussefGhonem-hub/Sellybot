@@ -854,6 +854,7 @@ namespace RiwaqChat
             catch (Exception ex) { Log.Error(ex); why = "اتربط، بس مقدرناش نسحب المنتجات دلوقتي. دوس «🔄 حدّث دلوقتي» كمان شوية."; Shopify.SetStatus(c, s.Id, s.ShopifyAppShop, true, "⚠️ " + why); }
             await AddOrigins(c, s.Id, creds);   // the chat may open on its storefront (the bubble in one click: EmbedUrl)
             try { await KnowledgeHandler.ShopifyLinked(c, Db.StoreById(c, s.Id), creds, scopes, origin); } catch (Exception ex) { Log.Error(ex); }
+            try { if (Browse.PixelScopes(scopes)) using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30))) await Browse.PixelOn(c, Db.StoreById(c, s.Id), cts.Token); } catch (Exception ex) { Log.Error(ex); }   // «👀 اتفرجوا ومشتروش»: the app's web pixel
             return why;
         }
 

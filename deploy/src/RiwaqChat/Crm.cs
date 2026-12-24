@@ -39,7 +39,7 @@ namespace RiwaqChat
         public const string Feature = "crm", GroupsFeature = "crmgroups", ReturnsFeature = "returns";
         public const int LostDays = 60, RecentDays = 30, VipOrders = 3, PageSize = 10;   // «زبايني»: 10 a page, web and app (2026-12-13)
         const int PullHours = 3, HistoryDays = 60;   // Shopify: how often what changed is pulled, and how far back it goes
-        public static readonly string[] Groups = { "fresh", "vip", "lost", "cart", "ask", "wait", "back" };
+        public static readonly string[] Groups = { "fresh", "vip", "lost", "cart", "look", "ask", "wait", "back" };   // look: «👀 اتفرجوا ومشتروش» (Browse.cs), "look:<section>" = one section of it
         public static readonly string[] Statuses = { "open", "shipped", "delivered", "returned", "cancelled" };
         public static readonly string[] Marks = { "star", "follow", "whole", "block" };   // مهم · محتاج متابعة · جملة · ماتشحنلوش
 
@@ -55,6 +55,7 @@ namespace RiwaqChat
             public int Orders, Open, Delivered, Returned, Cancelled, Waits;
             public decimal Spent;
             public DateTime? FirstOrder, LastOrder, WaAt, CartAt, WaitAt, HandAt, AddedAt;
+            public DateTime? LookAt; public string LookTitle; public HashSet<string> LookCats = new HashSet<string>();   // Browse.cs: the products he looked at again and again
             public HashSet<string> Ch = new HashSet<string>();
             public int Kept { get { return Orders - Returned - Cancelled; } }
             public DateTime? LastAt
@@ -88,11 +89,18 @@ namespace RiwaqChat
                 case "vip": return p.Kept >= VipOrders && !p.Risky;
                 case "lost": return p.Kept >= 1 && p.LastOrder < now.AddDays(-LostDays);
                 case "cart": return p.CartAt > now.AddDays(-RecentDays) && (p.LastOrder == null || p.LastOrder < p.CartAt);
+                case "look": return p.LookAt > now.AddDays(-RecentDays) && (p.LastOrder == null || p.LastOrder < p.LookAt);
                 case "ask": return p.Orders == 0 && p.WaAt > now.AddDays(-RecentDays);
                 case "wait": return p.Waits > 0;
                 case "back": return p.Risky;
-                default: return false;
+                default: return g != null && g.StartsWith("look:") && In(p, "look", now) && p.LookCats.Contains(g.Substring(5));
             }
+        }
+        // a group from a link or an offer: one of Groups, or "look:<section>"
+        public static string GroupOk(string g)
+        {
+            g = (g ?? "").Trim(); if (g.StartsWith("look:")) return g.Length > 5 && g.Length <= 105 && !g.Any(char.IsControl) ? g : "";
+            g = g.ToLowerInvariant(); return Groups.Contains(g) ? g : "";
         }
 
         // a number as any of our tables kept it -> one form (Offers.Norm); null when it isn't a phone number
@@ -175,6 +183,19 @@ namespace RiwaqChat
                 if (st == "ordered" || st == "recovered") { p.CartAt = null; p.CartItems = null; }   // they came back and bought
                 else { p.CartAt = Utc(r["CreatedAt"]); p.CartItems = r["Items"] as string; p.CartTotal = r["Total"] as string; }
             });
+            // «👀 اتفرجوا ومشتروش» (Browse.cs): what he looked at again and again, by section
+            try
+            {
+                foreach (var l in Browse.Recent(c, s.Id))
+                {
+                    var p = at(l.Phone); if (p == null) continue;
+                    name(p, l.Name);
+                    if (l.Bought) continue;
+                    if (p.LookAt == null || l.At > p.LookAt) { p.LookAt = l.At; p.LookTitle = l.Title; }
+                    p.LookCats.Add(Browse.CatOf(l.Cat));
+                }
+            }
+            catch (Exception ex) { Log.Error(ex); }
             // «بلّغني لما يرجع»
             each("SELECT Phone, Product, Variant, Status, CreatedAt FROM dbo.RestockWaits WHERE StoreId=@s ORDER BY Id", r =>
             {
@@ -223,7 +244,7 @@ namespace RiwaqChat
         public static List<Offers.Who> Who(SqlConnection c, int storeId, string group)
         {
             var s = Db.StoreById(c, storeId);
-            if (s == null || group == "back" || !Groups.Contains(group)) return new List<Offers.Who>();
+            if (s == null || group == "back" || GroupOk(group).Length == 0) return new List<Offers.Who>();
             var now = DateTime.UtcNow;
             return Load(c, s).Where(p => p.Psid == null && In(p, group, now) && !p.Risky).Select(p => new Offers.Who { Phone = p.Phone, Name = p.Name }).ToList();
         }
@@ -891,6 +912,9 @@ ELSE SELECT 0;";
             {
                 var inG = all.Where(p => In(p, g, now)).ToList();
                 d[g] = new Dictionary<string, object> { { "n", inG.Count }, { "send", g == "back" ? 0 : inG.Count(p => !p.Stopped && !p.Risky) } };
+                // «👀 اتفرجوا ومشتروش»: the same people by the section of what they looked at
+                if (g == "look") ((Dictionary<string, object>)d[g])["cats"] = inG.SelectMany(p => p.LookCats.Select(k => new { k, p })).GroupBy(x => x.k).OrderByDescending(x => x.Count())
+                    .Select(x => new Dictionary<string, object> { { "name", x.Key }, { "n", x.Count() }, { "send", x.Count(y => !y.p.Stopped && !y.p.Risky) } }).ToList();
             }
             return d;
         }
@@ -992,6 +1016,8 @@ ELSE SELECT 0;";
                 var st = r["Status"] as string;
                 add(Utc(r["CreatedAt"]), "cart", st == "ordered" || st == "recovered" ? "ساب سلة ورجع اشتراها" : "ساب سلة" + (st == "sent" ? "، واتبعتله تذكير" : ""), (r["Items"] as string) + (r["Total"] is string ? " · " + r["Total"] : ""));
             });
+            each("SELECT TOP 20 Title, Views, Status, CreatedAt, BoughtAt FROM dbo.BrowseNudges WHERE StoreId=@s AND RIGHT(Phone,9)=@t ORDER BY Id DESC", r =>
+                add(Utc(r["CreatedAt"]), "look", "اتفرج على منتج " + r["Views"] + " مرات" + (r["BoughtAt"] is DBNull ? ((r["Status"] as string) == "sent" ? "، واتبعتله رسالة" : "") : " ورجع اشتراه"), r["Title"] as string));
             each("SELECT TOP 20 Product, Variant, Status, CreatedAt FROM dbo.RestockWaits WHERE StoreId=@s AND RIGHT(Phone,9)=@t ORDER BY Id DESC", r =>
                 add(Utc(r["CreatedAt"]), "wait", (r["Status"] as string) == "sent" ? "طلب نبلّغه لما يرجع، واتبلّغ" : (r["Status"] as string) == "waiting" ? "مستني المنتج يرجع" : "طلب نبلّغه لما يرجع", (r["Product"] as string) + (r["Variant"] is string ? " (" + r["Variant"] + ")" : "")));
             each("SELECT TOP 20 Reason, Channel, CreatedAt, ToName FROM dbo.Handoffs WHERE StoreId=@s AND Phone IS NOT NULL AND RIGHT(Phone,9)=@t ORDER BY Id DESC", r =>
@@ -1377,7 +1403,7 @@ UPDATE dbo.ChatOrders SET Phone=NULL, Name=NULL, Address=NULL WHERE StoreId=@s A
         static void Get(SqlConnection c, StoreInfo s, HttpRequest req, HttpResponse res)
         {
             if (!Web.Allow("crm:" + s.Id, 2000, TimeSpan.FromHours(1))) { Web.Error(res, 429, "rate_limited", "طلبات كتير، استنى شوية وجرّب تاني."); return; }
-            string g = Pick(req.QueryString["g"], Crm.Groups), m = Pick(req.QueryString["m"], Crm.Marks), q = (req.QueryString["q"] ?? "").Trim(), sort = req.QueryString["sort"] ?? "";
+            string g = Crm.GroupOk(req.QueryString["g"]), m = Pick(req.QueryString["m"], Crm.Marks), q = (req.QueryString["q"] ?? "").Trim(), sort = req.QueryString["sort"] ?? "";
             if (q.Length > 80) q = q.Substring(0, 80);
             string ch = req.QueryString["ch"] == "fb" || req.QueryString["ch"] == "wa" ? req.QueryString["ch"] : "";
             string st = req.QueryString["st"] == "task" ? "task" : Pick(req.QueryString["st"], CrmPlus.Stages);   // CrmPlus.cs: a stage, or the ones with follow-ups

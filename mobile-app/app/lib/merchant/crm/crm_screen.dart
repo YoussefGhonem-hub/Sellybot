@@ -305,7 +305,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
       }, onUp: _import),
       _OldOrders(c: c, canG: canG, canR: canR, onUp: _import),
       if (all > 0) _groups(context, c, canG, canR),
-      if (crGroups.containsKey(g)) _do(context, c),
+      if (crGroups.containsKey(crGroupKey(g))) _do(context, c),
       if (all > 0) _stages(context, c),
       // the search, the customers and the pages: one block, so a new page can bring its top into view
       Builder(builder: (context) {
@@ -466,7 +466,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
 
   // ---- the groups: each is a filter, and (but the last) an offer one tap away ----
   Widget _groups(BuildContext context, Json c, bool canG, bool canR) {
-    final keys = [if (canG) ...['fresh', 'vip', 'lost', 'cart', 'ask', 'wait'], if (canR) 'back'];
+    final keys = [if (canG) ...['fresh', 'vip', 'lost', 'cart', 'look', 'ask', 'wait'], if (canR) 'back'];
     if (keys.isEmpty) return const SizedBox.shrink();
     final gs = c.m('groups');
     final tiles = [
@@ -484,7 +484,7 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
           return _GroupTile(
             group: t.$2,
             n: t.$3,
-            on: g == t.$1,
+            on: g == t.$1 || (t.$1 == 'look' && g.startsWith('look:')),
             onTap: () {
               if (t.$1.isNotEmpty) {
                 _setGroup(t.$1);
@@ -500,8 +500,11 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
 
   Widget _do(BuildContext context, Json c) {
     final s = Sb.of(context);
-    final gr = crGroups[g]!;
-    final x = c.m('groups').m(g);
+    // «👀 اتفرجوا ومشتروش»: the group, or one section of it ("look:<section>")
+    final gk = crGroupKey(g), lkCat = g.startsWith('look:') ? g.substring(5) : null;
+    final gr = crGroups[gk]!;
+    final lkCats = c.m('groups').m('look').ls('cats');
+    final x = lkCat != null ? lkCats.firstWhere((k) => k.s('name') == lkCat, orElse: () => <String, dynamic>{}) : c.m('groups').m(g);
     final n = x.i('n'), send = x.i('send');
     final rt = c.m('returns');
     final done = rt.i('returned') + rt.i('delivered');
@@ -518,14 +521,22 @@ class _CrmScreenState extends State<CrmScreen> with WidgetsBindingObserver {
       color: gr.c.withValues(alpha: .07),
       border: gr.c.withValues(alpha: .45),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('${gr.i} ${gr.n}', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, color: gr.c)),
+        Text('${gr.i} ${gr.n}${lkCat != null ? ': $lkCat' : ''}', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, color: gr.c)),
         const SizedBox(height: 2),
         Text(gr.d, style: const TextStyle(height: 1.5)),
         const SizedBox(height: 4),
         Text(line, style: TextStyle(color: s.muted, fontSize: 13, height: 1.5)),
+        if (gk == 'look' && lkCats.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            ChoiceChip(label: Text('كل الأقسام · ${fmt(c.m('groups').m('look').i('n'))}'), selected: lkCat == null, onSelected: (_) { setState(() => g = 'look'); _load(); }),
+            for (final k in lkCats)
+              ChoiceChip(label: Text('${k.s('name')} · ${fmt(k.i('n'))}'), selected: lkCat == k.s('name'), onSelected: (_) { setState(() => g = 'look:${k.s('name')}'); _load(); }),
+          ]),
+        ],
         if ((g != 'back' && Me.I.can('broadcast')) || n > 0) const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          if (g != 'back' && Me.I.can('broadcast')) FilledButton(onPressed: send > 0 ? () => context.push('/m/offers/new?group=$g') : null, child: const Text('📣 ابعتلهم عرض')),
+          if (g != 'back' && Me.I.can('broadcast')) FilledButton(onPressed: send > 0 ? () => context.push('/m/offers/new?group=${Uri.encodeQueryComponent(g)}') : null, child: const Text('📣 ابعتلهم عرض')),
           if (n > 0) OutlinedButton(onPressed: () => exportCustomers(context, _qs()), child: const Text('📥 نزّلهم Excel')),
         ]),
       ]),

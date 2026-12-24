@@ -2384,6 +2384,7 @@
   .cr-do{--gc:var(--brand);display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;margin:0 0 12px;padding:13px 16px;border-radius:16px;border:1px solid color-mix(in srgb,var(--gc) 38%,var(--line));background:color-mix(in srgb,var(--gc) 7%,var(--card))}
   .cr-do p{flex:1 1 280px;margin:0;font-size:14px}.cr-do p b{display:block}.cr-do p small{display:block;color:var(--muted);font-size:12.5px}
   .cr-do .btn{text-decoration:none}
+  .cr-do .cr-lk{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px}.cr-lk button{font:inherit;font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--gc) 40%,var(--line));background:var(--card);color:var(--ink);cursor:pointer}.cr-lk button.on{background:var(--gc);border-color:var(--gc);color:#fff}.cr-lk button:focus-visible{outline:2px solid var(--gc);outline-offset:2px}
   /* search */
   .cr-bar{display:flex;gap:8px;margin:0 0 6px}
   .cr-search{position:relative;margin:0;flex:1;min-width:0}
@@ -5038,6 +5039,27 @@
           <div class="oc-list" id="cartList"></div>
         </div>
       </div>
+      <div class="oc-box" id="gfLook" data-feat="carts">
+        <label class="toggle"><input type="checkbox" id="lkToggle"><span class="tg" aria-hidden="true"></span>
+          <span><b>👀 «اتفرجوا ومشتروش»</b><small>زبون فتح نفس المنتج كذا مرة ومشي من غير ما يشتريه؟ يدخل جروب في «زبايني» على حسب قسم المنتج، ويوصله رسالة واحدة من رقم متجرك إن المنتج لسه متاح ولينكه.</small></span></label>
+        <details class="name-tip">
+          <summary>💡 إزاي بتشتغل؟ ولازمها إيه؟</summary>
+          <div>• شغالة مع <b>«متجري»</b> لوحدها، ومع <b>Shopify</b> لما أبلكيشن Sellybot يكون متسطّب على متجرك وفيه صلاحية متابعة الزيارات.<br>
+          • بنعدّ كل مرة الزبون يفتح المنتج (الريفريش في نفس الخمس دقايق مش بيتعد). ولو فضل أسبوعين مايفتحهوش، العدّ بيبدأ من الأول.<br>
+          • الرسالة مابتروحش غير لزبون <b>كتب رقمه بنفسه</b> قبل كده: طلب قبل كده، أو كتب رقمه في صفحة الدفع، أو في «بلّغني لما يرجع». الزائر اللي عمره ماكتب رقمه بيتعد بس، ومش بيوصله حاجة.<br>
+          • بتتبعت بعد ساعتين من آخر مرة فتح فيها المنتج، لو ماطلبهوش. مش بنبعت بالليل، ولا لنفس الزبون أكتر من مرة في الأسبوع، ولا لو اتبعتله تذكير بالسلة. والزبون يقدر يبعت «وقف».<br>
+          • لو قفلت الرسالة، الزباين بيفضلوا يدخلوا الجروب في «زبايني»، وتقدر تبعتلهم عرض بنفسك من «ابعت عرض».</div>
+        </details>
+        <div class="gr-stats" id="lkStats"></div>
+        <div class="gr-row"><span>بعد كام مرة فتح المنتج</span>
+          <div class="seg" id="lkMin" role="radiogroup" aria-label="بعد كام مرة فتح المنتج"><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button><button type="button" data-v="6">6</button></div></div>
+        <div class="gr-row"><span>كود خصم في الرسالة <small>(اختياري)</small></span>
+          <div class="shop-form"><input type="text" id="lkCoupon" class="ltr" maxlength="30" placeholder="مثلًا: LOOK10" spellcheck="false"><button class="btn ghost sm" id="lkCouponSave" type="button">حفظ</button></div></div>
+        <details class="name-tip"><summary>👁️ شكل الرسالة</summary><pre class="gr-preview" id="lkSample"></pre></details>
+        <div class="gr-top" id="lkCats" hidden></div>
+        <div class="oc-warn" id="lkWarn" hidden></div>
+        <div class="oc-list" id="lkList"></div>
+      </div>
       <div class="oc-box" id="gfImages" data-feat="waimages">
         <div class="gr-static"><span class="gr-ic" aria-hidden="true">📷</span>
           <span class="grow"><b>المساعد بيفهم الصور</b><small>الزبون يبعت صورة منتج شافه في حتة تانية، والمساعد يدوّر في منتجاتك ويرشّحله الأقرب بسعره ولينكه. ولو صورة مشكلة، يعتذر ويقوله إنك هتتابع معاه.</small></span>
@@ -5342,6 +5364,8 @@
         <div class="bc-grp" data-feat="crmgroups"><b>🎯 مجموعات من «زبايني»</b>
           <label><input type="checkbox" value="c-lost"><span><b>😴 اشتروا واختفوا</b><small id="bcN-c-lost"></small></span></label>
           <label><input type="checkbox" value="c-cart"><span><b>🛒 سابوا السلة</b><small id="bcN-c-cart"></small></span></label>
+          <label><input type="checkbox" value="c-look"><span><b>👀 اتفرجوا ومشتروش</b><small id="bcN-c-look"></small></span></label>
+          <label id="bcLookCat" hidden><input type="checkbox" value=""><span><b></b><small>من «زبايني»</small></span></label>
           <label><input type="checkbox" value="c-ask"><span><b>💬 سألوا وماشتروش</b><small id="bcN-c-ask"></small></span></label>
           <label><input type="checkbox" value="c-fresh"><span><b>🌱 أول أوردر ليهم</b><small id="bcN-c-fresh"></small></span></label>
           <label><input type="checkbox" value="c-vip"><span><b>⭐ أحسن زباينك</b><small id="bcN-c-vip"></small></span></label>
@@ -10716,7 +10740,8 @@
   var BC_ST = { sending: "📤 بيتبعت", paused: "⏸️ متوقف", done: "✅ خلص", stopped: "⛔ اتلغى الباقي" };
   var bcKeys = [];   // «📣 ابعتلهم رسالة» from «زبايني»: the ticked customers (numbers, "fb:<id>")
   var BC_AUD = { wa: "كل اللي كلّموك على الواتساب", wa30: "الواتساب آخر 30 يوم", orders: "اللي عملوا أوردرات", restock: "«بلّغني لما يرجع»", list: "قايمتك", tg: "التيليجرام", fb: "الماسنجر (آخر 24 ساعة)", sel: "اللي حددتهم في «زبايني»",
-    "c-lost": "اشتروا واختفوا", "c-cart": "سابوا السلة", "c-ask": "سألوا وماشتروش", "c-fresh": "أول أوردر ليهم", "c-vip": "أحسن زباينك", "c-wait": "مستنيين منتج" };
+    "c-lost": "اشتروا واختفوا", "c-cart": "سابوا السلة", "c-ask": "سألوا وماشتروش", "c-fresh": "أول أوردر ليهم", "c-vip": "أحسن زباينك", "c-wait": "مستنيين منتج", "c-look": "اتفرجوا ومشتروش" };
+  function bcAudName(a) { return BC_AUD[a] || (String(a).indexOf("c-look:") === 0 ? "اتفرجوا على «" + a.slice(7) + "» ومشتروش" : a); }   // "c-look:<section>" (Browse.cs)
   var bcPreset = null, bcPresetText = "";   // «ابعتلهم عرض» from a group of «زبايني»: {aud, text}
   var bcLastSplit = null;   // {wa, tg}: where the ticked audiences go
   var BC_SRC = { manual: "✍️ كتبته", excel: "📄 من Excel", messenger: "💬 المسنجر", instagram: "📸 الإنستجرام" };
@@ -10724,6 +10749,9 @@
     try { bc = await api("api/offers.ashx"); } catch (e) { setMsg("bcMsg", e.message); return; }
     if (bcPreset) {
       var p = bcPreset; bcPreset = null;
+      // one section of «👀 اتفرجوا ومشتروش»: its own box, only while it's the one picked
+      var lc = $("bcLookCat"), isLc = String(p.aud).indexOf("c-look:") === 0; lc.hidden = !isLc;
+      if (isLc) { lc.querySelector("input").value = p.aud; lc.querySelector("b").textContent = "👀 " + bcAudName(p.aud); }
       document.querySelectorAll("#bcAud input").forEach(function (x) { x.checked = x.value === p.aud; });
       var ta = $("bcText"); if (!ta.value.trim() || ta.value === bcPresetText) { ta.value = p.text; bcPresetText = p.text; }
       renderOffers(); bcCount();
@@ -10878,7 +10906,7 @@
       var b = document.createElement("b"); b.textContent = (h.text || "").split("\n")[0].slice(0, 70) + (h.image ? " 📷" : "");
       var st = document.createElement("span"); st.className = "oc-st " + (h.status === "done" ? "confirmed" : ""); st.textContent = BC_ST[h.status] || h.status;
       var sm = document.createElement("small");
-      sm.textContent = ago(h.createdAt) + " · " + (h.audience || []).map(function (a) { return BC_AUD[a] || a; }).join(" + ") + " · اتبعتت لـ " + fmt((k.sent || 0) + (k.delivered || 0)) + " من " + fmt(h.total)
+      sm.textContent = ago(h.createdAt) + " · " + (h.audience || []).map(function (a) { return bcAudName(a); }).join(" + ") + " · اتبعتت لـ " + fmt((k.sent || 0) + (k.delivered || 0)) + " من " + fmt(h.total)
         + (k.failed ? " · ماوصلتش " + fmt(k.failed) : "") + (k.stopped ? " · بعتوا «وقف» " + fmt(k.stopped) : "");
       row.appendChild(b); row.appendChild(st); row.appendChild(sm); hl.appendChild(row);
       // the numbers it didn't reach stay here after the offer ends
@@ -11109,8 +11137,36 @@
     dnWarn($("rsWarn"), rw);
     grList($("rsList"), rs.recent || [], "لسه محدش اتبلّغ. أول ما منتج يرجع للي مستنيينه هيظهر هنا.", RS_ST,
       function (r) { return [r.product, r.variant || ""]; }, "زبون");
-    grReport(); grHandoff(); renderSaCart();
+    grReport(); grHandoff(); grLook(); renderSaCart();
   }
+  // «👀 اتفرجوا ومشتروش» (Browse.cs): who opened a product again and again; the group itself is in «زبايني»
+  var LK_ST = { sent: "📤 اتبعتله", bought: "🎉 اشترى بعد الرسالة", off: "— الرسالة مقفولة", skipped: "— ماتبعتتش", failed: "⚠️ محتاج تبص عليه", sending: "⏳ بيتبعت" };
+  function grLook() {
+    var lk = gr.browse; if (!lk) return;
+    $("lkToggle").checked = !!lk.on;
+    document.querySelectorAll("#lkMin button").forEach(function (b) { var on = +b.dataset.v === lk.min; b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); });
+    if (document.activeElement !== $("lkCoupon")) $("lkCoupon").value = lk.coupon || "";
+    $("lkSample").textContent = lk.sample || "";
+    grStats($("lkStats"), [[lk.all || 0, "زبون اتفرج ومشتراش (" + lk.days + " يوم)"], [lk.sent || 0, "اتبعتلهم رسالة"], [lk.bought || 0, "اشتروا بعد الرسالة", true]]);
+    var cats = lk.cats || [];
+    $("lkCats").hidden = !cats.length;
+    $("lkCats").innerHTML = "<b>📂 على حسب القسم</b>" + cats.map(function (k) { return '<div><span>' + esc(k.name) + '</span><span><a href="#" data-lk-cat="' + esc(k.name) + '">' + fmt(k.n) + ' زبون ←</a></span></div>'; }).join("");
+    $("lkCats").querySelectorAll("[data-lk-cat]").forEach(function (a) { a.onclick = function (e) { e.preventDefault(); crF.g = "look:" + a.dataset.lkCat; go("customers"); }; });
+    var w = []; if (lk.on) grBase(w);
+    if (!lk.shop && !lk.shopify) w.push("ℹ️ الميزة دي بتشتغل مع «متجري»، أو مع Shopify لما أبلكيشن Sellybot يكون متسطّب على متجرك.");
+    else if (lk.shopify && !lk.shop && !lk.pixel) w.push(lk.pixelScopes ? "⏳ بنشغّل متابعة الزيارات على متجرك في Shopify، خلال ساعة." : "ℹ️ عشان نعرف مين اتفرج على إيه في Shopify، الأبلكيشن محتاج صلاحية «متابعة الزيارات». هنبعتلك لينك توافق عليها منه أول ما نحدّث الأبلكيشن.");
+    dnWarn($("lkWarn"), w);
+    grList($("lkList"), lk.last || [], "لسه محدش اتفرج على منتج " + lk.min + " مرات ومشتراش. أول واحد هيظهر هنا.", LK_ST,
+      function (r) { return [r.title, [r.name || r.phone, r.views + " مرات", r.cat].filter(Boolean).join(" · ")]; }, "زبون");
+  }
+  function lkBody(over) { var lk = (gr && gr.browse) || {}; return Object.assign({ enabled: !!lk.on, min: lk.min || 4, coupon: $("lkCoupon").value.trim() }, over || {}); }
+  $("lkToggle").onchange = function () {
+    var want = this.checked;
+    if (want && locks.carts) { this.checked = false; openLock("carts"); return; }
+    saveGrowth("browse", lkBody({ enabled: want }), want ? "رسالة «اتفرجوا ومشتروش» اتفعّلت ✅" : "رسالة «اتفرجوا ومشتروش» اتقفلت (الجروب لسه شغال في «زبايني»)", this);
+  };
+  document.querySelectorAll("#lkMin button").forEach(function (b) { b.onclick = function () { saveGrowth("browse", lkBody({ min: +b.dataset.v }), "اتحفظ ✓"); }; });
+  $("lkCouponSave").onclick = function () { saveGrowth("browse", lkBody(), $("lkCoupon").value.trim() ? "اتحفظ كود الخصم ✓" : "اتشال كود الخصم", this); };
   var RS_ST = { sent: "📤 اتبلّغ إنه رجع", expired: "— انتهى", failed: "⚠️ محتاج تبص عليه" };
   // handoff: the switch here, the customers themselves in «زباين محتاجينك» (needs.js)
   function grHandoff() {
@@ -11463,6 +11519,7 @@
     fresh: { i: "🌱", n: "أول أوردر ليهم", c: "#2e8b57", h: "اشتروا لأول مرة آخر 30 يوم", d: "اشكرهم، واعرض عليهم حاجة تكمّل اللي اشتروه.", m: "أهلًا {الاسم} 👋\nشكرًا إنك جرّبت متجرنا 🧡 يارب يكون طلبك عجبك.\nوعشان أوردرك الجاي: [اكتب العرض هنا]" },
     vip: { i: "⭐", n: "أحسن زباينك", c: "#d99a1c", h: "3 أوردرات أو أكتر", d: "اديهم العرض قبل أي حد، وخليهم يحسّوا إنهم مميزين.", m: "أهلًا {الاسم} ⭐\nإنت من أحسن زباينّا، فحبينا العرض ده يوصلك قبل أي حد:\n[اكتب العرض هنا]" },
     lost: { i: "😴", n: "اشتروا واختفوا", c: "#5b6bd6", h: "آخر أوردر من أكتر من شهرين", d: "ناس جرّبتك وعارفاك. رسالة واحدة ممكن ترجّعهم.", m: "أهلًا {الاسم}، وحشتنا 🧡\nمن آخر طلب ليك نزلت عندنا حاجات جديدة:\n[اكتب الجديد أو العرض هنا]" },
+    look: { i: "👀", n: "اتفرجوا ومشتروش", c: "#0ea5e9", h: "فتحوا نفس المنتج كذا مرة آخر 30 يوم", d: "كانوا مهتمين بمنتج معيّن ومشتروهوش. اختار القسم وابعتلهم عرض عليه.", m: "أهلًا {الاسم} 👋\nالحاجة اللي عجبتك عندنا لسه موجودة 👀\n[اكتب العرض هنا، مثلًا خصم على القسم ده]\nلو عندك سؤال عن المقاس أو الشحن، ابعتلنا هنا." },
     cart: { i: "🛒", n: "سابوا السلة", c: "#e8774a", h: "ماكمّلوش آخر 30 يوم", d: "كانوا على بعد خطوة. اسألهم إيه اللي وقّفهم.", m: "أهلًا {الاسم} 👋\nالحاجة اللي اخترتها لسه موجودة 🛒\nلو عندك سؤال عن المقاس أو الشحن، ابعتلنا هنا ونرد عليك على طول." },
     ask: { i: "💬", n: "سألوا وماشتروش", c: "#1f9d55", h: "كلّموك على الواتساب آخر 30 يوم", d: "كانوا مهتمين. فكّرهم بيك.", m: "أهلًا {الاسم} 👋\nلسه بتفكّر في اللي سألت عليه؟ لو محتاج مساعدة في الاختيار ابعتلنا هنا.\n[اكتب العرض هنا، أو امسح السطر ده]" },
     wait: { i: "🔔", n: "مستنيين منتج", c: "#8b5cf6", h: "طلبوا «بلّغني لما يرجع»", d: "هيتبلّغوا لوحدهم لما يرجع. ولو عندك بديل، اعرضه عليهم.", m: "أهلًا {الاسم} 👋\nالمنتج اللي مستنيه لسه مارجعش، وأول ما يرجع هنبلّغك.\nولحد ما يرجع، عندنا بديل قريب منه: [اكتب البديل هنا]" },
@@ -11472,7 +11529,7 @@
   var CR_S = { open: "⏳ لسه", shipped: "🚚 اتشحن", delivered: "✅ اتسلم", returned: "↩️ رجع", cancelled: "❌ اتلغى" };
   var CR_SRC = { shop: "«متجري»", shopify: "Shopify", eo: "EasyOrders", wc: "WooCommerce", excel: "من ملف", hand: "سجّلته بإيدك" };
   var CR_CH = { wa: "💬", fb: "📘", ig: "📸", tg: "✈️", web: "🌐" };
-  var CR_EV = { cart: "🛒", wait: "🔔", hand: "🙋", offer: "📣", confirm: "📲", stop: "🚫" };
+  var CR_EV = { look: "👀", cart: "🛒", wait: "🔔", hand: "🙋", offer: "📣", confirm: "📲", stop: "🚫" };
   // «المراحل» (CrmPlus.cs): where each customer stands, the owner moves him; an order makes him «اشترى» by itself
   var CR_ST = { lead: { n: "مهتم", c: "#5b6bd6" }, talk: { n: "بنتكلم", c: "#1f9d55" }, wait: { n: "مستني رده", c: "#e8a33a" }, won: { n: "اشترى", c: "#2e8b57" }, lost: { n: "مااشتراش", c: "#8a8f98" } };
   var CR_STK = ["lead", "talk", "wait", "won", "lost"], crView = "list";
@@ -11600,23 +11657,28 @@
     });
   }
   function crGroupsDraw() {
-    var box = $("crGroups"), keys = ["fresh", "vip", "lost", "cart", "ask", "wait"].filter(function () { return cr.canGroups; }); if (cr.canReturns) keys.push("back");
+    var box = $("crGroups"), keys = ["fresh", "vip", "lost", "cart", "look", "ask", "wait"].filter(function () { return cr.canGroups; }); if (cr.canReturns) keys.push("back");
     if (!cr.all || !keys.length) { box.innerHTML = ""; return; }
     box.innerHTML = [["", { i: "👥", n: "كل زباينك", c: "var(--brand)", h: "من كل القنوات" }, cr.all]].concat(keys.map(function (k) { return [k, CR_G[k], (cr.groups[k] || {}).n || 0]; })).map(function (x) {
-      return '<button type="button" class="cr-g' + (crF.g === x[0] ? " on" : "") + (x[2] ? "" : " zero") + '" data-g="' + x[0] + '" aria-pressed="' + (crF.g === x[0]) + '" style="--gc:' + x[1].c + '"><i aria-hidden="true">' + x[1].i + "</i><span><b>" + x[1].n + "</b><small>" + x[1].h + "</small></span><em>" + fmt(x[2]) + "</em></button>";
+      return '<button type="button" class="cr-g' + (crF.g === x[0] || (x[0] === "look" && crF.g.indexOf("look:") === 0) ? " on" : "") + (x[2] ? "" : " zero") + '" data-g="' + x[0] + '" aria-pressed="' + (crF.g === x[0]) + '" style="--gc:' + x[1].c + '"><i aria-hidden="true">' + x[1].i + "</i><span><b>" + x[1].n + "</b><small>" + x[1].h + "</small></span><em>" + fmt(x[2]) + "</em></button>";
     }).join("");
     box.querySelectorAll("[data-g]").forEach(function (b) { b.onclick = function () { var g = b.dataset.g; crF.g = crF.g === g ? "" : g; crLoad().then(function () { var n = box.querySelector('[data-g="' + g + '"]'); if (n) n.focus({ preventScroll: true }); }); }; });
   }
   function crDoDraw() {
-    var el = $("crDo"), g = CR_G[crF.g]; el.hidden = !g; if (!g) return;
-    var n = (cr.groups[crF.g] || {}).n || 0, send = (cr.groups[crF.g] || {}).send || 0, rt = cr.returns || {}, all = (rt.returned || 0) + (rt.delivered || 0);
+    // «👀 اتفرجوا ومشتروش» (Browse.cs): the group, or one section of it ("look:<section>")
+    var lkCat = crF.g.indexOf("look:") === 0 ? crF.g.slice(5) : null, gk = lkCat != null ? "look" : crF.g, lkCats = ((cr.groups.look || {}).cats) || [];
+    var el = $("crDo"), g = CR_G[gk]; el.hidden = !g; if (!g) return;
+    var gi = lkCat != null ? (lkCats.filter(function (k) { return k.name === lkCat; })[0] || {}) : (cr.groups[gk] || {});
+    var n = gi.n || 0, send = gi.send || 0, rt = cr.returns || {}, all = (rt.returned || 0) + (rt.delivered || 0);
     el.style.setProperty("--gc", g.c);
     var line = crF.g === "back"
       ? (all ? "آخر 60 يوم: رجع <b style=\"display:inline\">" + fmt(rt.returned) + "</b> من " + fmt(all) + " أوردر وصلوا لنهايتهم (" + fmt(Math.round(rt.returned * 100 / all)) + "%)." : "لسه مفيش أوردرات حالتها معروفة آخر 60 يوم.")
       : !n ? "مفيش حد هنا دلوقتي." : send === n ? "العرض يوصل للـ " + fmt(n) + " كلهم." : send ? "العرض يوصل لـ " + crCustN(send) + ". الباقي بعتوا «وقف» أو بيرجّعوا أوردرات." : "مفيش حد نقدر نبعتله: بعتوا «وقف» أو بيرجّعوا أوردرات.";
-    el.innerHTML = "<p><b>" + g.i + " " + g.n + "</b>" + g.d + "<small>" + line + "</small></p>" + (crF.g !== "back" && hasF("broadcast") ? '<button class="btn" type="button" id="crSend"' + (send ? "" : " disabled") + ">📣 ابعتلهم عرض</button>" : "") +
+    el.innerHTML = "<p><b>" + g.i + " " + g.n + (lkCat != null ? ": " + esc(lkCat) : "") + "</b>" + g.d + "<small>" + line + "</small></p>" +
+      (gk === "look" && lkCats.length ? '<div class="cr-lk" role="group" aria-label="الأقسام">' + [{ name: "", n: (cr.groups.look || {}).n || 0 }].concat(lkCats).map(function (k) { var on = k.name ? lkCat === k.name : lkCat == null; return '<button type="button" class="chip' + (on ? " on" : "") + '" aria-pressed="' + on + '" data-lk="' + esc(k.name) + '">' + (k.name ? esc(k.name) : "كل الأقسام") + " · " + fmt(k.n) + "</button>"; }).join("") + "</div>" : "") + (crF.g !== "back" && hasF("broadcast") ? '<button class="btn" type="button" id="crSend"' + (send ? "" : " disabled") + ">📣 ابعتلهم عرض</button>" : "") +
       (n ? '<a class="btn ghost" href="api/customers.ashx?' + crQS({ export: 1 }) + '">📥 نزّلهم Excel</a>' : "");
     if ($("crSend")) $("crSend").onclick = function () { bcPreset = { aud: "c-" + crF.g, text: g.m }; go("offers"); };
+    el.querySelectorAll("[data-lk]").forEach(function (b) { b.onclick = function () { crF.g = b.dataset.lk ? "look:" + b.dataset.lk : "look"; crLoad(); }; });
   }
   function crWatchDraw() {
     var w = cr.watch || [], el = $("crWatch"); el.hidden = !w.length; if (!w.length) return;

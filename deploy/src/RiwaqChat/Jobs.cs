@@ -133,6 +133,8 @@ namespace RiwaqChat
                 {
                     row = Began(c, src);
                     try { await Carts.SendDue(c, ct); } catch (Exception ex) { Log.Error(ex); }
+                    try { await Browse.Run(c, ct); } catch (Exception ex) { Log.Error(ex); }                // «👀 اتفرجوا ومشتروش» (Browse.cs)
+                    try { await Browse.Pixels(c, ct); } catch (Exception ex) { Log.Error(ex); }             // ... and the Shopify app's web pixel, once the scopes are there
                     try { await Restock.Check(c, ct); } catch (Exception ex) { Log.Error(ex); }
                     try { Restock.Expire(c); } catch (Exception ex) { Log.Error(ex); }
                     try { await WeeklyReport.SendDue(c, ct); } catch (Exception ex) { Log.Error(ex); }

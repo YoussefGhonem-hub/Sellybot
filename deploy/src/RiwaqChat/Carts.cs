@@ -43,6 +43,7 @@ namespace RiwaqChat
             string phone = new[] { Str(ship, "phone"), Str(o, "phone"), Str(bill, "phone"), Str(cust, "phone"), Str(o, "sms_marketing_phone") }
                 .Select(p => OrderConfirm.Phone(p, country)).FirstOrDefault(p => p != null);
             string first = FirstName(First(Str(ship, "first_name"), Str(cust, "first_name"), Str(bill, "first_name")));
+            if (phone != null) try { Browse.TokenPhone(c, s.Id, token, phone, first); } catch (Exception ex) { Log.Error(ex); }   // «👀 اتفرجوا ومشتروش»: the visitor who began it
             string url = Str(o, "abandoned_checkout_url");
             string total = EasyOrders.Money(Num(Str(o, "total_price")), CurrencyText(First(Str(o, "presentment_currency"), Str(o, "currency"))));
             string items = Items(o);
@@ -71,6 +72,15 @@ WHEN NOT MATCHED THEN INSERT (StoreId, Source, CheckoutId, Phone, Customer, Item
             catch { return; }
             string token = Str(o, "checkout_token");
             if (!string.IsNullOrEmpty(token)) MarkOrdered(c, s.Id, token, Str(o, "name"));
+            // «👀 اتفرجوا ومشتروش» (Browse.cs): the visitor who started this checkout is this number, and he bought
+            try
+            {
+                var ship = Obj(o, "shipping_address"); var bill = Obj(o, "billing_address"); var cust = Obj(o, "customer");
+                string country = First(Str(ship, "country_code"), Str(bill, "country_code"));
+                string phone = new[] { Str(ship, "phone"), Str(o, "phone"), Str(bill, "phone"), Str(cust, "phone") }.Select(p => OrderConfirm.Phone(p, country)).FirstOrDefault(p => p != null);
+                if (phone != null) { Browse.TokenPhone(c, s.Id, token, phone, First(Str(ship, "first_name"), Str(cust, "first_name"))); Browse.Bought(c, s.Id, phone); }
+            }
+            catch (Exception ex) { Log.Error(ex); }
         }
 
         // waiting -> ordered (no message needed); sent -> ordered after the reminder (a recovered sale)

@@ -472,6 +472,7 @@ namespace RiwaqChat
                         var why = await WaNotify.ToOwner(c, s, t.ToString(), "sb-shop-new-" + o.Id); if (why != null && why != WaNotify.NotLinked) ShopOrders.Log_(c, null, storeId, orderId, "system", "تنبيه الواتساب ليك ماوصلش: " + why);
                     }
                     try { Carts.ShopOrdered(c, storeId, o.Phone, o.NoText); } catch (Exception ex) { Log.Error(ex); }
+                    try { Browse.Bought(c, storeId, o.Phone); } catch (Exception ex) { Log.Error(ex); }   // «👀 اتفرجوا ومشتروش»: he bought (the device is joined to his number from ShopOrders.Device)
                     if (!quiet) await SendConfirm(c, s, sh, o);
                     try { await ShopPay.Low(c, s, sh, o); } catch (Exception ex) { Log.Error(ex); }
                 }
@@ -492,7 +493,7 @@ namespace RiwaqChat
                         var s = Db.StoreById(c, storeId); var sh = Shops.ByStore(c, storeId); var o = ShopOrders.ById(c, storeId, orderId); if (s == null || sh == null || o == null) return;
                         StoreEvents.Order(c, storeId, o);   // the phone app: a phone order may be written down by an employee, or on another device
                         Crm.FromShop(c, s, new Crm.OrderIn { Source = "shop", Id = o.Id.ToString(CultureInfo.InvariantCulture), Name = o.NoText, Phone = o.Phone, Customer = o.Name, City = ShopGeo.Name(o.Gov), Currency = "ج.م", Items = Cut(string.Join("، ", o.Items.Select(i => i.Name + (i.Qty > 1 ? " × " + i.Qty : ""))), 300), Status = CrmStatus(o.Status), Total = o.Total, At = o.CreatedAt });
-                        Carts.ShopOrdered(c, storeId, o.Phone, o.NoText); if (tell) await SendConfirm(c, s, sh, o);
+                        Carts.ShopOrdered(c, storeId, o.Phone, o.NoText); try { Browse.Bought(c, storeId, o.Phone); } catch (Exception ex) { Log.Error(ex); } if (tell) await SendConfirm(c, s, sh, o);
                     }
                 }
                 catch (Exception ex) { Log.Error(ex); }

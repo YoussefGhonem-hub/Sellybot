@@ -64,6 +64,7 @@ namespace RiwaqChat
                 Ok(res, "l", lines == null ? new List<object>() : ShopJson.Arr(lines)); return;
             }
             var phone = ShopOrders.Mobile(Str(b, "phone", 24)); var l = ShopActions.Lines(b);
+            if (phone != null && !x.Preview) try { Browse.Link(c, x.Row.StoreId, Browse.Shop, Str(b, "dev", 64), phone, Str(b, "name", 80)); } catch (Exception ex) { Log.Error(ex); }   // «👀 اتفرجوا ومشتروش»: this device is this number
             if (phone == null || l.Count == 0 || x.Preview || !CartOn(x.Row) || !Web.Allow("shop-cart:" + x.Ip, 30, TimeSpan.FromMinutes(10))) { Ok(res); return; }
             // a reminder is a message from the merchant's own number: one place can't make it write to many strangers
             if (Known(c, x.Row.StoreId, phone) == 0 && (!Web.Allow("shop-cartip:" + x.Row.StoreId + ":" + x.Ip, 6, TimeSpan.FromHours(24)) || !Web.Allow("shop-cartd:" + x.Row.StoreId, 150, TimeSpan.FromHours(24)))) { Ok(res); return; }
@@ -87,6 +88,7 @@ namespace RiwaqChat
             if (!Web.Allow("shop-news:" + x.Ip, 5, TimeSpan.FromHours(1)) || !Web.Allow("shop-newsd:" + x.Row.StoreId, 200, TimeSpan.FromHours(24))) throw new ShopException("too_many", T(x, "محاولات كتير. استنى شوية.", "Too many tries. Please wait a while."));
             var phone = ShopOrders.Mobile(Str(b, "phone", 24)); if (phone == null) throw new ShopException("phone", T(x, "اكتب رقم موبايل مصري صح.", "Enter a valid Egyptian mobile number."));
             if (!x.Preview) try { Exec(c, "UPDATE dbo.BcContacts SET Added=ISNULL(Added,'shop'), AddedAt=ISNULL(AddedAt, SYSUTCDATETIME()) WHERE StoreId=@s AND Phone=@p; IF @@ROWCOUNT=0 INSERT INTO dbo.BcContacts(StoreId, Phone, Added, AddedAt) VALUES(@s, @p, 'shop', SYSUTCDATETIME())", "@s", x.Row.StoreId, "@p", phone); } catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627) { }
+            if (!x.Preview) try { Browse.Link(c, x.Row.StoreId, Browse.Shop, Str(b, "dev", 64), phone); } catch (Exception ex) { Log.Error(ex); }   // «👀 اتفرجوا ومشتروش»
             Ok(res);
         }
 

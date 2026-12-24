@@ -23,6 +23,9 @@ const crGroups = <String, CrGroup>{
       'أهلًا {الاسم}، وحشتنا 🧡\nمن آخر طلب ليك نزلت عندنا حاجات جديدة:\n[اكتب الجديد أو العرض هنا]'),
   'cart': CrGroup('🛒', 'سابوا السلة', Color(0xFFE8774A), 'ماكمّلوش آخر 30 يوم', 'كانوا على بعد خطوة. اسألهم إيه اللي وقّفهم.',
       'أهلًا {الاسم} 👋\nالحاجة اللي اخترتها لسه موجودة 🛒\nلو عندك سؤال عن المقاس أو الشحن، ابعتلنا هنا ونرد عليك على طول.'),
+  // «👀 اتفرجوا ومشتروش» (Browse.cs): "look:<section>" = one section of it
+  'look': CrGroup('👀', 'اتفرجوا ومشتروش', Color(0xFF0EA5E9), 'فتحوا نفس المنتج كذا مرة آخر 30 يوم', 'كانوا مهتمين بمنتج معيّن ومشتروهوش. اختار القسم وابعتلهم عرض عليه.',
+      'أهلًا {الاسم} 👋\nالحاجة اللي عجبتك عندنا لسه موجودة 👀\n[اكتب العرض هنا، مثلًا خصم على القسم ده]\nلو عندك سؤال عن المقاس أو الشحن، ابعتلنا هنا.'),
   'ask': CrGroup('💬', 'سألوا وماشتروش', Color(0xFF1F9D55), 'كلّموك على الواتساب آخر 30 يوم', 'كانوا مهتمين. فكّرهم بيك.',
       'أهلًا {الاسم} 👋\nلسه بتفكّر في اللي سألت عليه؟ لو محتاج مساعدة في الاختيار ابعتلنا هنا.\n[اكتب العرض هنا، أو امسح السطر ده]'),
   'wait': CrGroup('🔔', 'مستنيين منتج', Color(0xFF8B5CF6), 'طلبوا «بلّغني لما يرجع»', 'هيتبلّغوا لوحدهم لما يرجع. ولو عندك بديل، اعرضه عليهم.',
@@ -55,7 +58,7 @@ const crSources = {'shop': '«متجري»', 'shopify': 'Shopify', 'eo': 'EasyOr
 const crChannels = {'wa': '💬', 'fb': '📘', 'ig': '📸', 'tg': '✈️', 'web': '🌐'};
 
 /// what happened, by kind
-const crEvents = {'cart': '🛒', 'wait': '🔔', 'hand': '🙋', 'offer': '📣', 'confirm': '📲', 'stop': '🚫'};
+const crEvents = {'look': '👀', 'cart': '🛒', 'wait': '🔔', 'hand': '🙋', 'offer': '📣', 'confirm': '📲', 'stop': '🚫'};
 
 /// the list's sorts (returns only when the plan has the returns alert)
 const crSorts = {'recent': 'الأحدث', 'spent': 'الأعلى شراءً', 'orders': 'الأكتر أوردرات', 'returns': 'الأكتر مرتجع', 'old': 'الأقدم'};
@@ -65,8 +68,12 @@ const bcStatuses = {'sending': '📤 بيتبعت', 'paused': '⏸️ متوقف
 const bcAudNames = {
   'wa': 'كل اللي كلّموك على الواتساب', 'wa30': 'الواتساب آخر 30 يوم', 'orders': 'اللي عملوا أوردرات', 'restock': '«بلّغني لما يرجع»', 'list': 'قايمتك', 'tg': 'التيليجرام',
   'fb': 'الماسنجر (آخر 24 ساعة)', 'sel': 'اللي حددتهم في «زبايني»',
-  'c-lost': 'اشتروا واختفوا', 'c-cart': 'سابوا السلة', 'c-ask': 'سألوا وماشتروش', 'c-fresh': 'أول أوردر ليهم', 'c-vip': 'أحسن زباينك', 'c-wait': 'مستنيين منتج',
+  'c-lost': 'اشتروا واختفوا', 'c-cart': 'سابوا السلة', 'c-ask': 'سألوا وماشتروش', 'c-fresh': 'أول أوردر ليهم', 'c-vip': 'أحسن زباينك', 'c-wait': 'مستنيين منتج', 'c-look': 'اتفرجوا ومشتروش',
 };
+/// an audience's name; "c-look:<section>" = one section of «👀 اتفرجوا ومشتروش»
+String bcAudName(String a) => bcAudNames[a] ?? (a.startsWith('c-look:') ? 'اتفرجوا على «${a.substring(7)}» ومشتروش' : a);
+/// «زبايني»'s group key without its section ("look:<section>" -> "look")
+String crGroupKey(String g) => g.startsWith('look:') ? 'look' : g;
 const bcSources = {'manual': '✍️ كتبته', 'excel': '📄 من Excel', 'messenger': '💬 المسنجر', 'instagram': '📸 الإنستجرام'};
 
 // ---------------- words and numbers ----------------

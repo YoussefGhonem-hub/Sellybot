@@ -6,6 +6,7 @@
 //     (report-now {daily}), 🙋 «الزبون محتاجك» (handoff {enabled}) with who asked
 //   - 📵 an unanswered order confirmation: the reminder after 1/3/6 hours or none (follow {hours}; me.orderConfirm.follow)
 // Every POST answers with the whole state.
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/live.dart';
@@ -199,7 +200,7 @@ class MGrowthScreen extends StatefulWidget {
 class _MGrowthScreenState extends State<MGrowthScreen> {
   final key = GlobalKey<LoadViewState<Json>>();
   Json? fresh;
-  final owner = TextEditingController(), coupon = TextEditingController();
+  final owner = TextEditingController(), coupon = TextEditingController(), lkCoupon = TextEditingController();
   String msg = '', weekly = '', daily = '';
   bool _filled = false;
 
@@ -207,6 +208,7 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
   void dispose() {
     owner.dispose();
     coupon.dispose();
+    lkCoupon.dispose();
     super.dispose();
   }
 
@@ -222,6 +224,7 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
     if (force) {
       owner.text = localPhone(g.s('ownerPhone'));
       coupon.text = g.m('carts').s('coupon');
+      lkCoupon.text = g.m('browse').s('coupon');
     }
   }
 
@@ -268,6 +271,7 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
         Note('⚠️ واتساب المتجر مش مربوط، فالرسايل مش هتتبعت.', color: s.warn, action: TextButton(onPressed: () => goTo(context, '/m/wa'), child: const Text('اربطه'))),
       if (can('report') || can('handoff')) _owner(context),
       if (can('carts')) _carts(context, g),
+      if (can('carts') && g.m('browse').isNotEmpty) _look(context, g),
       if (can('waimages')) _images(context, g),
       if (can('restock')) _restock(context, g),
       if (can('report')) _report(context, g),
@@ -348,6 +352,84 @@ class _MGrowthScreenState extends State<MGrowthScreen> {
           Warns(w),
           _cartRows(context, ct),
         ],
+      ]),
+    );
+  }
+
+  // «👀 اتفرجوا ومشتروش» (Browse.cs; the web's #gfLook): the message's switch, after how many looks, a code; the group itself is in «زبايني»
+  static const _lookSt = {'sent': '📤 اتبعتله', 'bought': '🎉 اشترى بعد الرسالة', 'off': '— الرسالة مقفولة', 'skipped': '— ماتبعتتش', 'failed': '⚠️ محتاج تبص عليه', 'sending': '⏳ بيتبعت'};
+  Json _lookBody(Json g, Json over) {
+    final lk = g.m('browse');
+    return {'enabled': lk.b('on'), 'min': lk.i('min') == 0 ? 4 : lk.i('min'), 'coupon': lkCoupon.text.trim(), ...over};
+  }
+
+  Widget _look(BuildContext context, Json g) {
+    final lk = g.m('browse');
+    final w = <String>[if (lk.b('on')) ..._base(g)];
+    if (!lk.b('shop') && !lk.b('shopify')) {
+      w.add('ℹ️ الميزة دي بتشتغل مع «متجري»، أو مع Shopify لما أبلكيشن Sellybot يكون متسطّب على متجرك.');
+    } else if (lk.b('shopify') && !lk.b('shop') && !lk.b('pixel')) {
+      w.add(lk.b('pixelScopes') ? '⏳ بنشغّل متابعة الزيارات على متجرك في Shopify، خلال ساعة.' : 'ℹ️ عشان نعرف مين اتفرج على إيه في Shopify، الأبلكيشن محتاج صلاحية «متابعة الزيارات». هنبعتلك لينك توافق عليها منه أول ما نحدّث الأبلكيشن.');
+    }
+    final cats = lk.ls('cats');
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SwitchRow(
+          title: '👀 «اتفرجوا ومشتروش»',
+          sub: 'زبون فتح نفس المنتج كذا مرة ومشي من غير ما يشتريه؟ يدخل جروب في «زبايني» على حسب قسم المنتج، ويوصله رسالة واحدة من رقم متجرك إن المنتج لسه متاح ولينكه.',
+          value: lk.b('on'),
+          onChanged: (v) => _save('browse', _lookBody(g, {'enabled': v}), v ? 'رسالة «اتفرجوا ومشتروش» اتفعّلت ✅' : 'رسالة «اتفرجوا ومشتروش» اتقفلت (الجروب لسه شغال في «زبايني»)'),
+        ),
+        const Expand(
+          title: '💡 إزاي بتشتغل؟ ولازمها إيه؟',
+          child: Text('• شغالة مع «متجري» لوحدها، ومع Shopify لما أبلكيشن Sellybot يكون متسطّب على متجرك وفيه صلاحية متابعة الزيارات.\n'
+              '• بنعدّ كل مرة الزبون يفتح المنتج (الريفريش في نفس الخمس دقايق مش بيتعد). ولو فضل أسبوعين مايفتحهوش، العدّ بيبدأ من الأول.\n'
+              '• الرسالة مابتروحش غير لزبون كتب رقمه بنفسه قبل كده: طلب قبل كده، أو كتب رقمه في صفحة الدفع، أو في «بلّغني لما يرجع». الزائر اللي عمره ماكتب رقمه بيتعد بس، ومش بيوصله حاجة.\n'
+              '• بتتبعت بعد ساعتين من آخر مرة فتح فيها المنتج، لو ماطلبهوش. مش بنبعت بالليل، ولا لنفس الزبون أكتر من مرة في الأسبوع، ولا لو اتبعتله تذكير بالسلة. والزبون يقدر يبعت «وقف».\n'
+              '• لو قفلت الرسالة، الزباين بيفضلوا يدخلوا الجروب في «زبايني»، وتقدر تبعتلهم عرض بنفسك من «ابعت عرض».',
+              style: TextStyle(height: 1.6, fontSize: 13.5)),
+        ),
+        const SizedBox(height: 10),
+        StatRow([(fmt(lk.i('all')), 'زبون اتفرج ومشتراش (${lk.i('days')} يوم)', false), (fmt(lk.i('sent')), 'اتبعتلهم رسالة', false), (fmt(lk.i('bought')), 'اشتروا بعد الرسالة', true)]),
+        const SizedBox(height: 10),
+        const Text('بعد كام مرة فتح المنتج', style: TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        Seg<int>(values: const [3, 4, 5, 6], selected: lk.i('min'), label: (v) => '$v', onPick: (v) => _save('browse', _lookBody(g, {'min': v}), 'اتحفظ ✓')),
+        const SizedBox(height: 10),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Field(lkCoupon, 'كود خصم في الرسالة (اختياري)', hint: 'مثلًا: LOOK10', dir: TextDirection.ltr, maxLength: 30)),
+          const SizedBox(width: 8),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: BusyButton('حفظ', ghost: true, onPressed: () => _save('browse', _lookBody(g, {}), lkCoupon.text.trim().isNotEmpty ? 'اتحفظ كود الخصم ✓' : 'اتشال كود الخصم')),
+          ),
+        ]),
+        Expand(title: '👁️ شكل الرسالة', child: _preview(context, lk.s('sample'))),
+        if (cats.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          const Text('📂 على حسب القسم', style: TextStyle(fontWeight: FontWeight.w600)),
+          for (final k in cats)
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: Text(k.s('name')),
+              trailing: Text('${fmt(k.i('n'))} زبون ←'),
+              onTap: () => context.push('/m/crm?group=${Uri.encodeQueryComponent('look:${k.s('name')}')}'),
+            ),
+        ],
+        Warns(w),
+        RecentRows(
+          rows: lk.ls('last'),
+          empty: 'لسه محدش اتفرج على منتج ${lk.i('min')} مرات ومشتراش. أول واحد هيظهر هنا.',
+          unit: 'زبون',
+          row: (r) => RecentRow(
+            head: r.s('title'),
+            line: [r.s('name').isNotEmpty ? r.s('name') : r.s('phone'), '${r.i('views')} مرات', r.s('cat')].where((x) => x.isNotEmpty).join(' · '),
+            status: _lookSt[r.s('status')] ?? r.s('status'),
+            tone: stTone(Sb.of(context), r.s('status')),
+            small: [ago(r.s('at')), r.s('note')].where((x) => x.isNotEmpty).join(' · '),
+          ),
+        ),
       ]),
     );
   }
