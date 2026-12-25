@@ -23,6 +23,15 @@ namespace RiwaqChat
     public static class MerchantState
     {
         const int PlanWarnDays = 5;   // the dashboard's banner: «تجديد باقتك قرّب»
+        const int LostDays = 14;   // how far back a «📵 واتساب متجرك اتفصل» event still explains a store with no number
+
+        // when the store's main number last left the phone (StoreEvents.WaLost, key wa-lost-…, route /m/wa), within LostDays
+        static DateTime? LostAt(SqlConnection c, int storeId)
+        {
+            using (var cmd = Db.Cmd(c, @"SELECT MAX(At) FROM dbo.StoreEvents WHERE StoreId=@s AND Kind='wa' AND [Key] LIKE 'wa-lost-%' AND Route='/m/wa'
+                AND At > DATEADD(DAY, -@d, SYSUTCDATETIME())", "@s", storeId, "@d", LostDays))
+            { var o = cmd.ExecuteScalar(); return o is DateTime ? (DateTime?)o : null; }
+        }
         const int MaxStores = 3;
         const string PlanLink = "https://sellybot.online/dashboard.html#plan";
         const string Dash = "https://sellybot.online/dashboard.html#";   // + the page (30-page-links.md has them all: سيلّي sends the full link, never the bare dashboard)
@@ -55,7 +64,7 @@ namespace RiwaqChat
                 return sb.Append("- مفيش حساب عندنا صاحبه مسجّل برقم الواتساب ده (يمكن مسجّل برقم تاني). ماتقولوش أبدًا «ابعت ملفاتك هنا» ولا تطلب منه ملفات أو داتا قبل ما رقمه يتربط بحساب: الملفات بتتحفظ في حساب، والرقم ده مالوش حساب. أسهل طريقة يربطه بيها: من لوحته «🎓 علّم مساعدك» ← «📲 ابعت ملفاتك على الواتساب» ويبعت الرسالة اللي هتطلع زي ما هي (فيها كود حسابه). لو قال إن حسابه على رقم تاني، أو إن ده رقمه التاني، أو عايز يبعت ملفات أو داتا لحسابه من الرقم ده: استخدم أداة link_other_number (كود تأكيد على رقمه المسجّل ويتضاف الرقم ده لحسابه) بدل التذكرة. لو بيشتكي من حاجة تانية في حسابه، اسأله عن اسم متجره أو الإيميل وافتحله تذكرة.\n").ToString();
             foreach (var s in stores.Take(MaxStores)) sb.Append(Store(c, s));
             if (stores.Count > MaxStores) sb.Append("• وعنده ").Append(stores.Count - MaxStores).Append(" متاجر تانية.\n");
-            sb.Append("لو بيشتكي إن ربط الواتساب مش شغال أو فشل، أو إن المساعد مش بيرد، أو حاجة في حسابه واقفة: ابدأ بالسبب اللي فوق (🔒 أو ⛔ أو ⚠️) ")
+            sb.Append("لو بيشتكي إن ربط الواتساب مش شغال أو فشل، أو إن المساعد مش بيرد (حتى لو بعتلك رسالة زبون محوّلة أو صورتها وسأل «ليه مفيش رد؟»)، أو حاجة في حسابه واقفة: ابدأ بالسبب اللي فوق (🔒 أو ⛔ أو ⚠️) ")
               .Append("وقوله بوضوح إيه اللي خلص ويوم إيه، وإزاي يحلّه باللينك، قبل أي خطوات ربط. ماتطلبش منه يجرّب الخطوات تاني والسبب إن اشتراكه خلص. ")
               .Append("ولو باقته قرّبت تخلص (⏳) بلّغه. ولو كل حاجة شغالة (✅) كمّل بخطوات الحل العادية. ماتقولش أي حاجة عن حسابه مش مكتوبة هنا.\n")
               .Append("لو سأل عن ربط متجره (Shopify أو EasyOrders أو WooCommerce) أو الفقاعة على متجره أو المنتجات أو الأوردرات: ابدأ من سطر 🛍️ اللي فوق. ")
@@ -121,7 +130,16 @@ namespace RiwaqChat
             if (!string.IsNullOrEmpty(s.WaInstance) && WaBridge.NeedsQr(s.WaStatus))
                 sb.Append("  - ⚠️ الرقم اتفصل من الموبايل (اتشال من «الأجهزة المرتبطة»): يفتح صفحة «واتساب» ").Append(Dash).Append("wa ويمسح الكود تاني.\n");
             else if (!string.IsNullOrEmpty(s.WaInstance) && !string.IsNullOrEmpty(s.WaNumber)) sb.Append("  - رقم واتساب متجره مربوط.\n");
-            else sb.Append("  - لسه مفيش رقم واتساب مربوط (يربطه بالـ QR من صفحة «واتساب»: ").Append(Dash).Append("wa).\n");
+            else
+            {
+                // a number that left the phone and was then taken off (an older sweep, or the server let it go): still «اتفصل», not «لسه»
+                var lost = LostAt(c, s.Id);
+                if (lost.HasValue)
+                    sb.Append("  - ⚠️ رقم واتساب متجره اتفصل من الموبايل ").Append(ShopRent.When(lost.Value))
+                      .Append(" (اتشال من «الأجهزة المرتبطة»)، فالمساعد مش بيرد على الواتساب من ساعتها. ده سبب إن الزباين مش بيوصلهم رد: يفتح صفحة «واتساب» ")
+                      .Append(Dash).Append("wa ويربطه تاني بالـ QR من نفس الموبايل.\n");
+                else sb.Append("  - لسه مفيش رقم واتساب مربوط (يربطه بالـ QR من صفحة «واتساب»: ").Append(Dash).Append("wa).\n");
+            }
 
             // the plan
             if (Billing.OnTrial(s))

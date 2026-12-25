@@ -616,10 +616,12 @@ namespace RiwaqChat
             {
                 foreach (var i in list) try { Apply(c, i.Id, i.Status, i.Number); } catch (Exception ex) { Log.Error(ex); }
                 // A number a store took for its QR that no phone linked in 45 minutes goes back: the server holds few, and pressing «اربط»
-                // makes a new one. Sellybot's own store keeps its own.
+                // makes a new one. Sellybot's own store keeps its own. A number that WAS linked and then left the phone keeps its place and
+                // its «اتفصل» status (LostText): the dashboard and سيلّي (MerchantState) say why the assistant is quiet, and «اربطه تاني» scans
+                // on it again (store 287, 2026-12-25: the sweep took it, and سيلّي saw «لسه مفيش رقم مربوط»).
                 var open = new HashSet<string>(list.Where(i => !WaAccount.Linked((i.Status ?? "").ToUpperInvariant())).Select(i => i.Id));
                 using (var cmd = Db.Cmd(c, @"SELECT Id, WaInstance FROM dbo.Stores WHERE WaInstance IS NOT NULL AND WaToken IS NULL AND ISNULL(WaNumber, '') = ''
-                    AND WaPickedAt < DATEADD(MINUTE, -45, SYSUTCDATETIME()) AND Slug <> @sb", "@sb", SiteBot.Slug))
+                    AND WaPickedAt < DATEADD(MINUTE, -45, SYSUTCDATETIME()) AND Slug <> @sb AND ISNULL(WaStatus, '') <> @lost", "@sb", SiteBot.Slug, "@lost", LostText))
                 using (var r = cmd.ExecuteReader()) while (r.Read()) if (open.Contains((string)r[1])) idle.Add(new KeyValuePair<int, string>((int)r[0], (string)r[1]));
             }
             foreach (var x in idle)
@@ -629,7 +631,7 @@ namespace RiwaqChat
                     await Delete(token, x.Value);
                     using (var c = Db.Open())
                     using (var cmd = Db.Cmd(c, @"UPDATE dbo.Stores SET WaInstance=NULL, WaStatus=NULL, WaEnabled=0, WaLastAt=NULL, WaPickedAt=NULL
-                        WHERE Id=@s AND WaInstance=@i AND ISNULL(WaNumber, '') = ''", "@s", x.Key, "@i", x.Value)) cmd.ExecuteNonQuery();
+                        WHERE Id=@s AND WaInstance=@i AND ISNULL(WaNumber, '') = '' AND ISNULL(WaStatus, '') <> @lost", "@s", x.Key, "@i", x.Value, "@lost", LostText)) cmd.ExecuteNonQuery();
                 }
                 catch (Exception ex) { Log.Error(ex); }
             }
