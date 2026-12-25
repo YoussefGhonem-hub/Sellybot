@@ -95,6 +95,9 @@ namespace RiwaqChat
             // «مخمل ونحاس»: classic furniture, mirrors, chandeliers and decor for «فخامة»: size in cm, material, finish, made to order and
             // assembly on each piece, an armchair in three velvets, an entrance «بكدج» (CC0 photos from The Met and Wikimedia Commons, C:/sellystore-work/fakhama-demo)
             new Kit { Key = "luxe", Slug = "demo-luxe", StoreSlug = "sellystore-demo-luxe", Email = "shopdemo-luxe@sellybot.online", Dir = "shopdemo-luxe", HashKey = "ShopDemoHashLuxe" },
+            // «ليلة هادية»: homewear, pyjamas, galabiyas, robes, hoodies and socks for «غيمة»: fabric, feel, part of a set, fit and care on each
+            // piece, a hoodie in three colours and a galabiya in two, two top-and-bottom «بكدج», socks by three (CC0 photos from Wikimedia Commons, The Met and PxHere, C:/sellystore-work/ghayma-demo)
+            new Kit { Key = "lounge", Slug = "demo-lounge", StoreSlug = "sellystore-demo-lounge", Email = "shopdemo-lounge@sellybot.online", Dir = "shopdemo-lounge", HashKey = "ShopDemoHashLounge" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 

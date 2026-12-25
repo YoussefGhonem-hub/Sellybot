@@ -1,0 +1,1764 @@
+{
+ "about": "«غيمة»'s sample store (demo-lounge.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"lounge\". Pictures: CC0 photos from Wikimedia Commons (many of them The Met's Open Access museum pieces) and PxHere, each one's page in credits; museum pieces stand in for the shop's, and the hoodie's navy and rose are the same photo recoloured. Clothes alone, folded, on hangers or on dress forms; no figures beyond a hooded or cropped torso. Prices in EGP. cats: im = the section's picture (the coloured section cards).",
+ "name": [
+  "ليلة هادية",
+  "Quiet Night"
+ ],
+ "biz": "fashion",
+ "template": "ghayma",
+ "mode": "light",
+ "opts": {},
+ "optImgs": {},
+ "settings": {
+  "contact": {
+   "address": "مدينة نصر، القاهرة",
+   "hours": "كل يوم من 11 الصبح لـ 11 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 55,
+   "freeOver": 1200,
+   "days": "2-4"
+  },
+  "order": {
+   "maxQty": 10
+  }
+ },
+ "about_text": [
+  "«ليلة هادية» متجر تجريبي من Sellybot للبس البيت والبيجامات للعيلة كلها، عشان تشوف شكل قالب «غيمة» قبل ما تختاره. الطلب هنا مش بيتسجّل.",
+  "Quiet Night is a sample homewear shop by Sellybot, so you can see the Ghayma template before you choose it. Orders here aren't kept."
+ ],
+ "ann": [
+  "التوصيل مجاني فوق 1200 جنيه | الدفع عند الاستلام | استبدال المقاس في 14 يوم",
+  "Free delivery over EGP 1,200 | Cash on delivery | Size exchange within 14 days"
+ ],
+ "slides": [
+  {
+   "im": "hhero1",
+   "t": [
+    "لبس البيت\nاللي على مزاجك",
+    "Homewear\nthat feels like you"
+   ],
+   "x": [
+    "جلابيات وروبات وهوديز وشرابات صوف للعيلة كلها، قطن وصوف ناعمين يتلبسوا كل يوم.",
+    "Galabiyas, robes, hoodies and wool socks for the whole family, in soft cotton and wool for every day."
+   ],
+   "b": [
+    "اتسوّق دلوقتي",
+    "Shop now"
+   ],
+   "l": ""
+  },
+  {
+   "im": "hhero2",
+   "t": [
+    "طقم كامل\nبسعر واحد",
+    "A whole set\nat one price"
+   ],
+   "x": [
+    "قميص وبنطلون البيجامة القطن مع بعض بسعر أقل.",
+    "The cotton pyjama shirt and trousers together, for less."
+   ],
+   "b": [
+    "شوف الطقم",
+    "See the set"
+   ],
+   "l": "bottoms"
+  }
+ ],
+ "cats": [
+  {
+   "k": "galab",
+   "n": [
+    "جلابيات البيت",
+    "Home galabiyas"
+   ],
+   "d": [
+    "جلابيات قطن واسعة ومريحة، بتطريز وقيطان على الصدر.",
+    "Loose, easy cotton galabiyas with embroidery and braid at the neck."
+   ],
+   "im": "cgalab"
+  },
+  {
+   "k": "robes",
+   "n": [
+    "روبات",
+    "Robes"
+   ],
+   "d": [
+    "روبات طويلة بحزام، قطن للصيف وصوف وقطيفة للشتا.",
+    "Long belted robes: cotton for summer, wool and velour for winter."
+   ],
+   "im": "crobes"
+  },
+  {
+   "k": "tops",
+   "n": [
+    "هوديز وتريكو",
+    "Hoodies & knits"
+   ],
+   "d": [
+    "هوديز مبطّنة وبلوفرات تريكو وكارديجان للصغيرين.",
+    "Brushed hoodies, knit jumpers and a cardigan for the little ones."
+   ],
+   "im": "ctops"
+  },
+  {
+   "k": "bottoms",
+   "n": [
+    "بناطيل البيت",
+    "Lounge trousers"
+   ],
+   "d": [
+    "بناطيل بيجامة وسراويل واسعة بأستك، تمشي مع أي توب.",
+    "Pyjama trousers and loose drawstring pants that go with any top."
+   ],
+   "im": "cbottoms"
+  },
+  {
+   "k": "feet",
+   "n": [
+    "شرابات وشباشب",
+    "Socks & slippers"
+   ],
+   "d": [
+    "شرابات صوف وقطن، وشباشب بيت تدفّي رجلك.",
+    "Wool and cotton socks, and house slippers to keep your feet warm."
+   ],
+   "im": "cfeet"
+  }
+ ],
+ "products": [
+  {
+   "s": "black-galabiya",
+   "c": "galab",
+   "n": [
+    "جلابية قطن واسعة",
+    "Loose cotton galabiya"
+   ],
+   "pr": 690,
+   "feat": true,
+   "stock": 6,
+   "sd": 14,
+   "age": 4,
+   "tg": "جلابية, جلابيه, قطن, galabiya",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ],
+      [
+       "XXL",
+       "XXL"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أسود",
+       "Black",
+       "#1d1d22"
+      ],
+      [
+       "زيتي",
+       "Olive",
+       "#7b7656"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1
+   ],
+   "out": [
+    "XXL"
+   ],
+   "im": [
+    "pg-black",
+    "pg-olive"
+   ],
+   "x": {
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "قطن 100%",
+     "100% cotton"
+    ],
+    "feel": [
+     "breath",
+     "light"
+    ],
+    "part": "one",
+    "fit": [
+     "قصّة واسعة: لو بين مقاسين خد الأصغر.",
+     "A loose cut: between two sizes, take the smaller."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30، من غير مبيّض، وينشر في الضل.",
+     "Machine wash at 30°, no bleach, dry in the shade."
+    ]
+   },
+   "d": [
+    "جلابية قطن ناعمة بقصّة واسعة وكُم واسع، فتحة الصدر بزرار مخفي. للبيت ولصلاة الجمعة.\n- في لونين: أسود وزيتي\n- الشال مش معاها",
+    "A soft cotton galabiya with a loose body and wide sleeves, a hidden button at the neck. For home and for Friday prayers.\n- In black or olive\n- Scarf not included"
+   ]
+  },
+  {
+   "s": "embroidered-galabiya",
+   "c": "galab",
+   "n": [
+    "جلابية رمادي بتطريز أسود",
+    "Grey galabiya, black embroidery"
+   ],
+   "pr": 780,
+   "feat": true,
+   "stock": 5,
+   "sd": 9,
+   "age": 48,
+   "tg": "جلابية, تطريز, رمادي, galabiya",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ],
+      [
+       "XXL",
+       "XXL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pg-embroid"
+   ],
+   "x": {
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "قطن وكتان",
+     "Cotton and linen"
+    ],
+    "feel": [
+     "breath",
+     "easy"
+    ],
+    "part": "one",
+    "fit": [
+     "قصّة واسعة: لو بين مقاسين خد الأصغر.",
+     "A loose cut: between two sizes, take the smaller."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30، من غير مبيّض، وينشر في الضل.",
+     "Machine wash at 30°, no bleach, dry in the shade."
+    ]
+   },
+   "d": [
+    "جلابية رمادي فاتح بتطريز أسود عريض حوالين فتحة الصدر وعلى الجيوب، شغل إيد.",
+    "A pale grey galabiya with broad black hand embroidery around the neck opening and on the pockets."
+   ]
+  },
+  {
+   "s": "piped-galabiya",
+   "c": "galab",
+   "n": [
+    "جلابية بشريط كحلي",
+    "Galabiya with navy piping"
+   ],
+   "pr": 620,
+   "stock": 8,
+   "sd": 6,
+   "age": 95,
+   "tg": "جلابية, كحلي, galabiya",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ],
+      [
+       "XXL",
+       "XXL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pg-railway"
+   ],
+   "x": {
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "قطن 100%",
+     "100% cotton"
+    ],
+    "feel": [
+     "light",
+     "breath"
+    ],
+    "part": "one",
+    "fit": [
+     "مقاس مظبوط، ولو بين مقاسين خد الأكبر.",
+     "True to size; between two sizes, take the larger."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30، من غير مبيّض، وينشر في الضل.",
+     "Machine wash at 30°, no bleach, dry in the shade."
+    ]
+   },
+   "d": [
+    "جلابية قطن رمادي فاتح بشريط كحلي على الياقة وفتحة الصدر وطرف الكم. خفيفة للصيف.",
+    "A pale grey cotton galabiya piped in navy at the collar, the neck opening and the cuffs. Light for summer."
+   ]
+  },
+  {
+   "s": "clove-galabiya",
+   "c": "galab",
+   "n": [
+    "جلابية مقلّمة بقيطان لبني",
+    "Striped galabiya, blue braid"
+   ],
+   "pr": 650,
+   "old": 760,
+   "stock": 4,
+   "sd": 7,
+   "age": 70,
+   "tg": "جلابية, مقلمة, لبني, galabiya",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ],
+      [
+       "XXL",
+       "XXL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pg-clove"
+   ],
+   "x": {
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "قطن مخلوط",
+     "Cotton blend"
+    ],
+    "feel": [
+     "easy",
+     "light"
+    ],
+    "part": "one",
+    "fit": [
+     "مقاس مظبوط، ولو بين مقاسين خد الأكبر.",
+     "True to size; between two sizes, take the larger."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30، من غير مبيّض، وينشر في الضل.",
+     "Machine wash at 30°, no bleach, dry in the shade."
+    ]
+   },
+   "d": [
+    "جلابية بخطوط رفيعة باهتة، وقيطان لبني على شكل حبّات القرنفل حوالين الصدر.",
+    "A galabiya in faint fine stripes with blue braid in a clove-bud pattern around the chest."
+   ]
+  },
+  {
+   "s": "beige-galabiya",
+   "c": "galab",
+   "n": [
+    "جلابية بيج بقيطان مضفّر",
+    "Beige galabiya, plaited braid"
+   ],
+   "pr": 590,
+   "stock": 7,
+   "sd": 4,
+   "age": 120,
+   "tg": "جلابية, بيج, galabiya",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ],
+      [
+       "XXL",
+       "XXL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pg-beige"
+   ],
+   "x": {
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "قطن 100%",
+     "100% cotton"
+    ],
+    "feel": [
+     "breath"
+    ],
+    "part": "one",
+    "fit": [
+     "قصّة واسعة: لو بين مقاسين خد الأصغر.",
+     "A loose cut: between two sizes, take the smaller."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30، من غير مبيّض، وينشر في الضل.",
+     "Machine wash at 30°, no bleach, dry in the shade."
+    ]
+   },
+   "d": [
+    "جلابية بيج وردي بقيطان رمادي غامق مضفّر حوالين الرقبة. بسيطة وبتتلبس كل يوم.",
+    "A rosy beige galabiya with dark grey plaited braid around the neck. Plain, for every day."
+   ]
+  },
+  {
+   "s": "dotted-robe",
+   "c": "robes",
+   "n": [
+    "روب قطن منقّط بحزام",
+    "Dotted cotton robe"
+   ],
+   "pr": 890,
+   "feat": true,
+   "stock": 5,
+   "sd": 8,
+   "age": 38,
+   "tg": "روب, منقط, قطن, robe",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "probe-dot",
+    "probe-dot-b"
+   ],
+   "x": {
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "قطن 100%",
+     "100% cotton"
+    ],
+    "feel": [
+     "light",
+     "breath"
+    ],
+    "part": "one",
+    "fit": [
+     "مقاس مظبوط، ولو بين مقاسين خد الأكبر.",
+     "True to size; between two sizes, take the larger."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30، من غير مبيّض، وينشر في الضل.",
+     "Machine wash at 30°, no bleach, dry in the shade."
+    ]
+   },
+   "d": [
+    "روب طويل قطن أوف وايت بنقط سودا صغيرة، بحزام وكُم طويل.",
+    "A long off-white cotton robe with small black dots, a belt and long sleeves."
+   ]
+  },
+  {
+   "s": "striped-robe",
+   "c": "robes",
+   "n": [
+    "روب مقلّم بحزام شراشيب",
+    "Striped robe, tasselled cord"
+   ],
+   "pr": 1050,
+   "stock": 3,
+   "sd": 3,
+   "age": 85,
+   "tg": "روب, مقلم, robe",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "probe-stripe"
+   ],
+   "x": {
+    "mat": [
+     "satin"
+    ],
+    "comp": [
+     "ساتان قطني",
+     "Cotton sateen"
+    ],
+    "feel": [
+     "light"
+    ],
+    "part": "one",
+    "fit": [
+     "مقاس مظبوط، ولو بين مقاسين خد الأكبر.",
+     "True to size; between two sizes, take the larger."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30، من غير مبيّض، وينشر في الضل.",
+     "Machine wash at 30°, no bleach, dry in the shade."
+    ]
+   },
+   "d": [
+    "روب طويل بخطوط رمادي وأبيض وتطريز فاتح، بحبل شراشيب على الوسط.",
+    "A long robe in grey and white stripes with pale embroidery, tied with a tasselled cord."
+   ]
+  },
+  {
+   "s": "paisley-robe",
+   "c": "robes",
+   "n": [
+    "روب بيزلي بياقة قطيفة",
+    "Paisley robe, velvet collar"
+   ],
+   "pr": 1150,
+   "stock": 2,
+   "sd": 2,
+   "age": 60,
+   "tg": "روب, بيزلي, قطيفة, robe",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "probe-paisley"
+   ],
+   "x": {
+    "mat": [
+     "velour"
+    ],
+    "comp": [
+     "صوف خفيف وياقة قطيفة",
+     "Light wool, velvet collar"
+    ],
+    "feel": [
+     "warm"
+    ],
+    "part": "one",
+    "fit": [
+     "مقاس مظبوط، ولو بين مقاسين خد الأكبر.",
+     "True to size; between two sizes, take the larger."
+    ],
+    "care": [
+     "غسيل بإيدك بمية فاترة وصابون صوف، وينشف مفرود على فوطة.",
+     "Hand wash in lukewarm water with wool soap; dry flat on a towel."
+    ]
+   },
+   "d": [
+    "روب شتوي بنقشة بيزلي طوبي، وياقة وطرف كم من القطيفة السودا.",
+    "A winter robe in brick paisley with a black velvet collar and cuffs."
+   ]
+  },
+  {
+   "s": "plaid-robe",
+   "c": "robes",
+   "n": [
+    "روب كاروهات صوف",
+    "Wool plaid robe"
+   ],
+   "pr": 1090,
+   "stock": 3,
+   "sd": 4,
+   "age": 140,
+   "tg": "روب, كاروهات, صوف, robe",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "probe-plaid"
+   ],
+   "x": {
+    "mat": [
+     "wool"
+    ],
+    "comp": [
+     "صوف مخلوط",
+     "Wool blend"
+    ],
+    "feel": [
+     "warm",
+     "brushed"
+    ],
+    "part": "one",
+    "fit": [
+     "قصّة واسعة: لو بين مقاسين خد الأصغر.",
+     "A loose cut: between two sizes, take the smaller."
+    ],
+    "care": [
+     "غسيل بإيدك بمية فاترة وصابون صوف، وينشف مفرود على فوطة.",
+     "Hand wash in lukewarm water with wool soap; dry flat on a towel."
+    ]
+   },
+   "d": [
+    "روب طويل واسع بكاروهات زيتي وبيج، تقيل ودافي لليالي البرد.",
+    "A long, full robe in olive and beige plaid, heavy and warm for cold nights."
+   ]
+  },
+  {
+   "s": "blue-robe",
+   "c": "robes",
+   "n": [
+    "روب لبني مطرّز بزراير صيني",
+    "Blue robe, frog fastenings"
+   ],
+   "pr": 960,
+   "stock": 4,
+   "sd": 1,
+   "age": 2,
+   "tg": "روب, لبني, مطرز, robe",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "probe-blue"
+   ],
+   "x": {
+    "mat": [
+     "satin"
+    ],
+    "comp": [
+     "ساتان",
+     "Satin"
+    ],
+    "feel": [
+     "light"
+    ],
+    "part": "one",
+    "fit": [
+     "مقاس مظبوط، ولو بين مقاسين خد الأكبر.",
+     "True to size; between two sizes, take the larger."
+    ],
+    "care": [
+     "دراي كلين أو غسيل بإيدك بمية ساقعة.",
+     "Dry clean, or hand wash in cold water."
+    ]
+   },
+   "d": [
+    "روب لبني بزراير صيني معقودة وتطريز ورد صغير على الصدر والكُم.",
+    "A sky-blue robe with knotted frog fastenings and small embroidered flowers on the chest and cuffs."
+   ]
+  },
+  {
+   "s": "brushed-hoodie",
+   "c": "tops",
+   "n": [
+    "هودي قطن مبطّن",
+    "Brushed cotton hoodie"
+   ],
+   "pr": 590,
+   "old": 690,
+   "feat": true,
+   "stock": 8,
+   "sd": 18,
+   "age": 3,
+   "tg": "هودي, هودى, سويتشيرت, hoodie",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "رمادي",
+       "Grey",
+       "#8e9099"
+      ],
+      [
+       "كحلي",
+       "Navy",
+       "#34405e"
+      ],
+      [
+       "وردي",
+       "Rose",
+       "#c99aa0"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "out": [
+    "S"
+   ],
+   "im": [
+    "phoodie-grey",
+    "phoodie-grey-2",
+    "phoodie-grey-3"
+   ],
+   "x": {
+    "mat": [
+     "fleece"
+    ],
+    "comp": [
+     "قطن 80% وبوليستر 20%",
+     "80% cotton, 20% polyester"
+    ],
+    "feel": [
+     "warm",
+     "brushed"
+    ],
+    "part": "top",
+    "fit": [
+     "مقاس مظبوط، ولو بين مقاسين خد الأكبر.",
+     "True to size; between two sizes, take the larger."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30، من غير مبيّض، وينشر في الضل.",
+     "Machine wash at 30°, no bleach, dry in the shade."
+    ]
+   },
+   "d": [
+    "هودي قطن تقيل مبطّن من جوه، بجيب كانجارو وكابيشون بأستك. يمشي مع بنطلون البيجامة أو الجوجر.\n- تلات ألوان: رمادي وكحلي ووردي",
+    "A heavy cotton hoodie, brushed inside, with a kangaroo pocket and a drawstring hood. Goes with pyjama trousers or joggers.\n- Grey, navy or rose"
+   ]
+  },
+  {
+   "s": "mint-hoodie",
+   "c": "tops",
+   "n": [
+    "هودي نعناعي خفيف",
+    "Light mint hoodie"
+   ],
+   "pr": 520,
+   "stock": 6,
+   "sd": 7,
+   "age": 55,
+   "tg": "هودي, نعناعي, اخضر, hoodie",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "phoodie-mint"
+   ],
+   "x": {
+    "mat": [
+     "jersey"
+    ],
+    "comp": [
+     "جيرسيه قطن",
+     "Cotton jersey"
+    ],
+    "feel": [
+     "stretch",
+     "breath"
+    ],
+    "part": "top",
+    "fit": [
+     "مقاس مظبوط، ولو بين مقاسين خد الأكبر.",
+     "True to size; between two sizes, take the larger."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30، من غير مبيّض، وينشر في الضل.",
+     "Machine wash at 30°, no bleach, dry in the shade."
+    ]
+   },
+   "d": [
+    "هودي جيرسيه خفيف لون نعناعي باهت، للربيع والليالي اللي فيها نسمة.",
+    "A light jersey hoodie in pale mint, for spring and breezy evenings."
+   ]
+  },
+  {
+   "s": "striped-jumper",
+   "c": "tops",
+   "n": [
+    "بلوفر تريكو مقلّم",
+    "Striped knit jumper"
+   ],
+   "pr": 650,
+   "feat": true,
+   "stock": 5,
+   "sd": 6,
+   "age": 9,
+   "tg": "بلوفر, تريكو, مقلم, jumper, sweater",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pknit-stripe"
+   ],
+   "x": {
+    "mat": [
+     "knit"
+    ],
+    "comp": [
+     "صوف مخلوط بالأكريليك",
+     "Wool and acrylic"
+    ],
+    "feel": [
+     "warm"
+    ],
+    "part": "top",
+    "fit": [
+     "قصّة واسعة: لو بين مقاسين خد الأصغر.",
+     "A loose cut: between two sizes, take the smaller."
+    ],
+    "care": [
+     "غسيل بإيدك بمية فاترة وصابون صوف، وينشف مفرود على فوطة.",
+     "Hand wash in lukewarm water with wool soap; dry flat on a towel."
+    ]
+   },
+   "d": [
+    "بلوفر تريكو تقيل بخطوط كحلي ورمادي عريضة وياقة مدوّرة.",
+    "A chunky knit jumper in broad navy and grey stripes with a round neck."
+   ]
+  },
+  {
+   "s": "kids-cardigan",
+   "c": "tops",
+   "n": [
+    "كارديجان أطفال فوشيا",
+    "Kids' fuchsia cardigan"
+   ],
+   "pr": 380,
+   "stock": 6,
+   "sd": 5,
+   "age": 75,
+   "tg": "كارديجان, اطفال, فوشيا, cardigan, kids",
+   "o": [
+    {
+     "n": [
+      "السن",
+      "Age"
+     ],
+     "v": [
+      [
+       "2-3 سنين",
+       "2-3 years"
+      ],
+      [
+       "4-5 سنين",
+       "4-5 years"
+      ],
+      [
+       "6-7 سنين",
+       "6-7 years"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pcardigan-kids"
+   ],
+   "x": {
+    "mat": [
+     "knit"
+    ],
+    "comp": [
+     "قطن وأكريليك",
+     "Cotton and acrylic"
+    ],
+    "feel": [
+     "warm",
+     "easy"
+    ],
+    "part": "outer",
+    "fit": [
+     "مقاس مظبوط، ولو بين مقاسين خد الأكبر.",
+     "True to size; between two sizes, take the larger."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30، من غير مبيّض، وينشر في الضل.",
+     "Machine wash at 30°, no bleach, dry in the shade."
+    ]
+   },
+   "d": [
+    "كارديجان تريكو ناعم للصغيرين بزراير من فوق لتحت، لونه فوشيا.",
+    "A soft knit cardigan for little ones, buttoned all the way down, in fuchsia."
+   ]
+  },
+  {
+   "s": "cotton-pj-shirt",
+   "c": "tops",
+   "n": [
+    "قميص بيجامة قطن",
+    "Cotton pyjama shirt"
+   ],
+   "pr": 420,
+   "stock": 7,
+   "sd": 10,
+   "age": 110,
+   "tg": "قميص, بيجامة, قطن, pyjama, shirt",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ],
+      [
+       "XXL",
+       "XXL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "ppj-shirt"
+   ],
+   "x": {
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "قطن 100%",
+     "100% cotton"
+    ],
+    "feel": [
+     "breath",
+     "preshr"
+    ],
+    "part": "top",
+    "fit": [
+     "قصّة واسعة: لو بين مقاسين خد الأصغر.",
+     "A loose cut: between two sizes, take the smaller."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30، من غير مبيّض، وينشر في الضل.",
+     "Machine wash at 30°, no bleach, dry in the shade."
+    ]
+   },
+   "d": [
+    "قميص بيجامة قطن أوف وايت بكُم نص وطرف مدوّر. نصّ «طقم القطن الكلاسيك» مع البنطلون.",
+    "An off-white cotton pyjama shirt with half sleeves and a curved hem: half of the Classic cotton set with its trousers."
+   ]
+  },
+  {
+   "s": "cotton-pj-trousers",
+   "c": "bottoms",
+   "n": [
+    "بنطلون بيجامة قطن",
+    "Cotton pyjama trousers"
+   ],
+   "pr": 360,
+   "stock": 9,
+   "sd": 11,
+   "age": 110,
+   "tg": "بنطلون, بيجامة, قطن, trousers, pyjama",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ],
+      [
+       "XXL",
+       "XXL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "ppj-trousers"
+   ],
+   "x": {
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "قطن 100%",
+     "100% cotton"
+    ],
+    "feel": [
+     "breath",
+     "preshr"
+    ],
+    "part": "bottom",
+    "fit": [
+     "مقاس مظبوط، ولو بين مقاسين خد الأكبر.",
+     "True to size; between two sizes, take the larger."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30، من غير مبيّض، وينشر في الضل.",
+     "Machine wash at 30°, no bleach, dry in the shade."
+    ]
+   },
+   "d": [
+    "بنطلون بيجامة قطن أوف وايت بوسط برباط ورجل مستقيمة.",
+    "Off-white cotton pyjama trousers with a drawstring waist and straight legs."
+   ]
+  },
+  {
+   "s": "twill-trousers",
+   "c": "bottoms",
+   "n": [
+    "بنطلون قطن تويل واسع",
+    "Loose cotton twill trousers"
+   ],
+   "pr": 390,
+   "feat": true,
+   "stock": 10,
+   "sd": 13,
+   "age": 6,
+   "tg": "بنطلون, قطن, تويل, trousers, pants",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ],
+      [
+       "XXL",
+       "XXL"
+      ]
+     ]
+    },
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "كحلي",
+       "Navy",
+       "#3d5d8a"
+      ],
+      [
+       "بيج",
+       "Beige",
+       "#cdb894"
+      ],
+      [
+       "مرجاني",
+       "Coral",
+       "#e8685f"
+      ]
+     ]
+    }
+   ],
+   "out": [
+    "XXL"
+   ],
+   "im": [
+    "ppants-twill",
+    "ppants-twill-b"
+   ],
+   "x": {
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "قطن تويل 100%",
+     "100% cotton twill"
+    ],
+    "feel": [
+     "easy",
+     "stretch"
+    ],
+    "part": "bottom",
+    "fit": [
+     "قصّة واسعة: لو بين مقاسين خد الأصغر.",
+     "A loose cut: between two sizes, take the smaller."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30، من غير مبيّض، وينشر في الضل.",
+     "Machine wash at 30°, no bleach, dry in the shade."
+    ]
+   },
+   "d": [
+    "بنطلون قطن تويل ناعم بقصّة واسعة ووسط بأستك من ورا. يتلبس في البيت وفي المشاوير القريبة.\n- تلات ألوان: كحلي وبيج ومرجاني (الصورة فيها التلاتة)",
+    "Soft cotton twill trousers, cut loose, with an elastic back waist. For home and for quick errands.\n- Navy, beige or coral (all three in the picture)"
+   ]
+  },
+  {
+   "s": "wool-socks",
+   "c": "feet",
+   "n": [
+    "شراب صوف شغل إيد",
+    "Hand-knitted wool socks"
+   ],
+   "pr": 160,
+   "feat": true,
+   "stock": 12,
+   "sd": 16,
+   "age": 45,
+   "tg": "شراب, شرابات, صوف, socks, wool",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "36-40",
+       "36-40"
+      ],
+      [
+       "41-45",
+       "41-45"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "psocks-wool"
+   ],
+   "x": {
+    "mat": [
+     "wool"
+    ],
+    "comp": [
+     "صوف طبيعي",
+     "Pure wool"
+    ],
+    "feel": [
+     "warm"
+    ],
+    "part": "acc",
+    "care": [
+     "غسيل بإيدك بمية فاترة وصابون صوف، وينشف مفرود على فوطة.",
+     "Hand wash in lukewarm water with wool soap; dry flat on a towel."
+    ]
+   },
+   "d": [
+    "شراب صوف تقيل متشغّل بالإبر، بنقشة برتقاني وأصفر وكعب رمادي.",
+    "Thick hand-knitted wool socks in an orange and yellow pattern with a grey heel."
+   ]
+  },
+  {
+   "s": "striped-socks",
+   "c": "feet",
+   "n": [
+    "شراب قطن مقلّم",
+    "Striped cotton socks"
+   ],
+   "pr": 85,
+   "stock": 20,
+   "sd": 22,
+   "age": 130,
+   "tg": "شراب, مقلم, قطن, socks",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "36-40",
+       "36-40"
+      ],
+      [
+       "41-45",
+       "41-45"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "psocks-stripe"
+   ],
+   "x": {
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "قطن وليكرا",
+     "Cotton and elastane"
+    ],
+    "feel": [
+     "stretch",
+     "breath"
+    ],
+    "part": "acc",
+    "care": [
+     "غسيل في الغسالة على 30، من غير مبيّض، وينشر في الضل.",
+     "Machine wash at 30°, no bleach, dry in the shade."
+    ]
+   },
+   "d": [
+    "شراب قطن طويل بخطوط ألوان، الجوز في كيس.",
+    "Long cotton socks in coloured stripes, a pair to a bag."
+   ]
+  },
+  {
+   "s": "grey-wool-socks",
+   "c": "feet",
+   "n": [
+    "شراب صوف رمادي بنقشة غزال",
+    "Grey wool socks, deer pattern"
+   ],
+   "pr": 140,
+   "stock": 10,
+   "sd": 9,
+   "age": 80,
+   "tg": "شراب, صوف, رمادي, socks",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "36-40",
+       "36-40"
+      ],
+      [
+       "41-45",
+       "41-45"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "psocks-grey"
+   ],
+   "x": {
+    "mat": [
+     "wool"
+    ],
+    "comp": [
+     "صوف مخلوط",
+     "Wool blend"
+    ],
+    "feel": [
+     "warm",
+     "brushed"
+    ],
+    "part": "acc",
+    "care": [
+     "غسيل بإيدك بمية فاترة وصابون صوف، وينشف مفرود على فوطة.",
+     "Hand wash in lukewarm water with wool soap; dry flat on a towel."
+    ]
+   },
+   "d": [
+    "شراب صوف رمادي بحتة نقشة غزال كحلي فوق الكعب.",
+    "Grey wool socks with a band of navy deer above the heel."
+   ]
+  },
+  {
+   "s": "red-slippers",
+   "c": "feet",
+   "n": [
+    "شبشب جلد أحمر بإبزيم",
+    "Red leather slippers"
+   ],
+   "pr": 340,
+   "stock": 6,
+   "sd": 3,
+   "age": 160,
+   "tg": "شبشب, جلد, احمر, slippers",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "38",
+       "38"
+      ],
+      [
+       "39",
+       "39"
+      ],
+      [
+       "40",
+       "40"
+      ],
+      [
+       "41",
+       "41"
+      ],
+      [
+       "42",
+       "42"
+      ],
+      [
+       "43",
+       "43"
+      ]
+     ]
+    }
+   ],
+   "out": [
+    "43"
+   ],
+   "im": [
+    "pslip-red"
+   ],
+   "x": {
+    "comp": [
+     "جلد طبيعي ونعل جلد",
+     "Leather with a leather sole"
+    ],
+    "part": "acc",
+    "fit": [
+     "مقاس مظبوط، ولو بين مقاسين خد الأكبر.",
+     "True to size; between two sizes, take the larger."
+    ]
+   },
+   "d": [
+    "شبشب بيت جلد أحمر مقفول من قدّام، بإبزيم صغير ونعل رفيع.",
+    "Closed red leather house slippers with a small buckle and a thin sole."
+   ]
+  },
+  {
+   "s": "print-slippers",
+   "c": "feet",
+   "n": [
+    "شبشب بيت قماش منقوش",
+    "Printed fabric house slippers"
+   ],
+   "pr": 220,
+   "stock": 9,
+   "sd": 12,
+   "age": 90,
+   "tg": "شبشب, قماش, slippers",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "38",
+       "38"
+      ],
+      [
+       "39",
+       "39"
+      ],
+      [
+       "40",
+       "40"
+      ],
+      [
+       "41",
+       "41"
+      ],
+      [
+       "42",
+       "42"
+      ],
+      [
+       "43",
+       "43"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pslip-print"
+   ],
+   "x": {
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "قماش قطن مبطّن ونعل مطاط",
+     "Padded cotton with a rubber sole"
+    ],
+    "feel": [
+     "warm",
+     "easy"
+    ],
+    "part": "acc",
+    "care": [
+     "غسيل في الغسالة على 30، من غير مبيّض، وينشر في الضل.",
+     "Machine wash at 30°, no bleach, dry in the shade."
+    ]
+   },
+   "d": [
+    "شبشب قماش أحمر بنقشة صفرا ومن جوه قطن منقوش، نعله مطاط مايزحلقش.",
+    "Red fabric slippers with a yellow print, lined in printed cotton, on a non-slip rubber sole."
+   ]
+  }
+ ],
+ "tiers": [
+  {
+   "n": [
+    "الشرابات: خد 3 ووفّر",
+    "Socks: take 3 and save"
+   ],
+   "p": [
+    "wool-socks",
+    "striped-socks",
+    "grey-wool-socks"
+   ],
+   "t": [
+    [
+     3,
+     15
+    ]
+   ]
+  }
+ ],
+ "packs": [
+  {
+   "n": [
+    "طقم القطن الكلاسيك",
+    "Classic cotton set"
+   ],
+   "price": 690,
+   "p": [
+    "cotton-pj-shirt",
+    "cotton-pj-trousers"
+   ]
+  },
+  {
+   "n": [
+    "طقم الهودي والتويل",
+    "Hoodie and twill set"
+   ],
+   "price": 880,
+   "p": [
+    "brushed-hoodie",
+    "twill-trousers"
+   ]
+  }
+ ],
+ "credits": {
+  "pg-black": "cc0 https://commons.wikimedia.org/wiki/File:Egyptian_galabeya.jpg",
+  "pg-olive": "cc0 https://commons.wikimedia.org/wiki/File:Egyptian_galabeya.jpg",
+  "pg-embroid": "cc0 https://commons.wikimedia.org/wiki/File:Close_up_of_a_Galabiyyah_(Exotic_shape).jpg",
+  "pg-railway": "cc0 https://commons.wikimedia.org/wiki/File:Close_up_of_a_Galabiyyah_(Railway_shape).jpg",
+  "pg-clove": "cc0 https://commons.wikimedia.org/wiki/File:Close_up_of_a_Galabiyyah_(Clove_buds_shape)_05.jpg",
+  "pg-beige": "cc0 https://commons.wikimedia.org/wiki/File:Close_up_of_a_Galabiyyah_(Railway_shape_mixed_with_Dreads).jpg",
+  "probe-dot": "cc0 https://commons.wikimedia.org/wiki/File:Dressing_gown_MET_08.187.15_B2.jpg",
+  "probe-dot-b": "cc0 https://commons.wikimedia.org/wiki/File:Dressing_gown_MET_08.187.15_F2.jpg",
+  "probe-stripe": "cc0 https://commons.wikimedia.org/wiki/File:Dressing_gown_MET_48.125.12a-b_front_CP4.jpg",
+  "probe-paisley": "cc0 https://commons.wikimedia.org/wiki/File:Dressing_gown_MET_29.1014_front_CP4.jpg",
+  "probe-plaid": "cc0 https://commons.wikimedia.org/wiki/File:Dressing_gown_MET_C.I.46.108ab_F.jpg",
+  "probe-blue": "cc0 https://commons.wikimedia.org/wiki/File:Dressing_gown_MET_1987.430.1_F.jpg",
+  "phoodie-grey": "cc0 https://pxhere.com/en/photo/818496",
+  "phoodie-grey-2": "cc0 https://pxhere.com/en/photo/818496",
+  "phoodie-grey-3": "cc0 https://pxhere.com/en/photo/818496",
+  "phoodie-mint": "cc0 https://pxhere.com/en/photo/34374",
+  "pknit-stripe": "cc0 https://pxhere.com/en/photo/812325",
+  "pcardigan-kids": "cc0 https://pxhere.com/en/photo/849283",
+  "ppj-shirt": "cc0 https://commons.wikimedia.org/wiki/File:Pajamas_MET_1979.119a.jpg",
+  "ppj-trousers": "cc0 https://commons.wikimedia.org/wiki/File:Pajamas_MET_1979.119b.jpg",
+  "psocks-wool": "cc0 https://commons.wikimedia.org/wiki/File:Socks_-_Komi-Permyak_-_Meshkov_house.jpg",
+  "psocks-stripe": "cc0 https://commons.wikimedia.org/wiki/File:Face_socks.png",
+  "psocks-grey": "cc0 https://pxhere.com/en/photo/830242",
+  "pslip-red": "cc0 https://commons.wikimedia.org/wiki/File:Huisschoen_(rechts),_objectnr_KA_1335.2.jpg",
+  "pslip-print": "cc0 https://pxhere.com/en/photo/1137830",
+  "cgalab": "cc0 https://commons.wikimedia.org/wiki/File:Egyptian_galabeya.jpg",
+  "crobes": "cc0 https://commons.wikimedia.org/wiki/File:Dressing_gown_MET_DT11154.jpg",
+  "ctops": "cc0 https://pxhere.com/en/photo/940716",
+  "cbottoms": "cc0 https://commons.wikimedia.org/wiki/File:Pajamas_MET_1979.119b.jpg",
+  "cfeet": "cc0 https://commons.wikimedia.org/wiki/File:Sock_colors_at_UNIQLO.jpg",
+  "hhero1": "cc0 https://pxhere.com/en/photo/39196",
+  "hmhero1": "cc0 https://pxhere.com/en/photo/39196",
+  "hhero2": "cc0 https://pxhere.com/en/photo/853687",
+  "hmhero2": "cc0 https://pxhere.com/en/photo/853687",
+  "ppants-twill": "cc0 https://pxhere.com/en/photo/1634247",
+  "ppants-twill-b": "cc0 https://pxhere.com/en/photo/1625613"
+ }
+}
