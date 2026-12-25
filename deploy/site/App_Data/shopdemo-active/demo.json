@@ -1,0 +1,1978 @@
+{
+ "about": "«حركة»'s sample store (demo-active.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"active\". Pictures: CC0 photos from Wikimedia Commons and PxHere, each one's page in credits; the track jacket, the track pants and the sweatband are cut out of the same two photos of one tracksuit, the black and blue running jacket and the navy running pants out of one photo (also the second slide), and the look's photo (optImgs haraka.lookI) is one of them, so its dots point at those very pieces. People are fully covered (tracksuits, hoodies, a long-sleeve high-neck top, jackets). Prices in EGP. cats: im = the section's tall picture (the rail of sections).",
+ "name": [
+  "خط البداية",
+  "Start Line"
+ ],
+ "biz": "fashion",
+ "template": "haraka",
+ "mode": "light",
+ "opts": {
+  "haraka.lookR": [
+   {
+    "p": "جاكيت ترينج كلاسيك بخطوط",
+    "x": "63",
+    "y": "50"
+   },
+   {
+    "p": "بنطلون ترينج كلاسيك بخطوط",
+    "x": "80",
+    "y": "73"
+   },
+   {
+    "p": "رباط راس قطن",
+    "x": "44",
+    "y": "25"
+   }
+  ]
+ },
+ "optImgs": {
+  "haraka.lookI": "llook"
+ },
+ "settings": {
+  "contact": {
+   "address": "المعادي، القاهرة",
+   "hours": "كل يوم من 11 الصبح لـ 11 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 60,
+   "freeOver": 1500,
+   "days": "2-4"
+  },
+  "order": {
+   "maxQty": 10
+  }
+ },
+ "about_text": [
+  "«خط البداية» متجر تجريبي من Sellybot للبس الرياضي المحتشم وعدّة التمرين، عشان تشوف شكل قالب «حركة» قبل ما تختاره. الطلب هنا مش بيتسجّل.",
+  "Start Line is a sample sportswear shop by Sellybot, so you can see the Haraka template before you choose it. Orders here aren't kept."
+ ],
+ "ann": [
+  "التوصيل مجاني فوق 1500 جنيه | الدفع عند الاستلام | استبدال المقاس في 14 يوم",
+  "Free delivery over EGP 1,500 | Cash on delivery | Size exchange within 14 days"
+ ],
+ "slides": [
+  {
+   "im": "hhero1",
+   "t": [
+    "اتحرّك\nعلى راحتك",
+    "Move\nyour way"
+   ],
+   "x": [
+    "ترينجات وهوديز وجواكت جري وكوتشيات وشنط جيم، بقصّات واسعة وأكمام طويلة لكل حركة.",
+    "Tracksuits, hoodies, running jackets, shoes and gym bags, in loose cuts and long sleeves for every move."
+   ],
+   "b": [
+    "اتسوّق دلوقتي",
+    "Shop now"
+   ],
+   "l": ""
+  },
+  {
+   "im": "hhero2",
+   "t": [
+    "من أول خطوة\nلآخر لفّة",
+    "From the first step\nto the last lap"
+   ],
+   "x": [
+    "جواكت جري خفيفة وويند بريكر للصبح بدري.",
+    "Light running jackets and windbreakers for early mornings."
+   ],
+   "b": [
+    "شوف قسم الجري",
+    "See running"
+   ],
+   "l": "run"
+  }
+ ],
+ "cats": [
+  {
+   "k": "run",
+   "n": [
+    "جري ومشي",
+    "Running & walking"
+   ],
+   "d": [
+    "جواكت خفيفة وويند بريكر وتوبات كم طويل وكوتشيات للصبح بدري وللمشي الطويل.",
+    "Light jackets, windbreakers, long-sleeve tops and shoes for early runs and long walks."
+   ],
+   "im": "crun"
+  },
+  {
+   "k": "sets",
+   "n": [
+    "ترينجات وهوديز",
+    "Tracksuits & hoodies"
+   ],
+   "d": [
+    "ترينجات بقصّة واسعة وهوديز وجوجرز، وطرح رياضية ورباط راس.",
+    "Loose-cut tracksuits, hoodies and joggers, sports hijabs and sweatbands."
+   ],
+   "im": "csets"
+  },
+  {
+   "k": "gym",
+   "n": [
+    "جيم ويوجا",
+    "Gym & yoga"
+   ],
+   "d": [
+    "مات يوجا ودمبل وحبل نط وفوط ميكروفايبر للتمرين في الجيم أو في البيت.",
+    "Yoga mats, dumbbells, jump ropes and microfibre towels for the gym or at home."
+   ],
+   "im": "cgym"
+  },
+  {
+   "k": "bags",
+   "n": [
+    "شنط وزمزميات",
+    "Bags & bottles"
+   ],
+   "d": [
+    "شنط جيم وشنط ضهر وزمزميات ومجات حرارية.",
+    "Gym bags, backpacks, bottles and insulated tumblers."
+   ],
+   "im": "cbags"
+  }
+ ],
+ "products": [
+  {
+   "s": "run-hooded-jacket",
+   "c": "run",
+   "n": [
+    "جاكيت جري بكابيشون أسود وأزرق",
+    "Black & blue hooded running jacket"
+   ],
+   "pr": 890,
+   "feat": true,
+   "stock": 7,
+   "sd": 18,
+   "age": 6,
+   "tg": "جاكيت, جري, كابيشون, jacket, running",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ],
+      [
+       "XXL",
+       "XXL"
+      ]
+     ]
+    }
+   ],
+   "out": [
+    "XXL"
+   ],
+   "im": [
+    "prunjk"
+   ],
+   "x": {
+    "act": [
+     "run",
+     "walk"
+    ],
+    "tech": [
+     "light",
+     "air",
+     "pock"
+    ],
+    "cover": [
+     "long",
+     "hip"
+    ],
+    "mat": [
+     "poly"
+    ],
+    "comp": [
+     "100% بوليستر خفيف",
+     "100% light polyester"
+    ],
+    "part": "top",
+    "fit": [
+     "مقاس مظبوط، ولو بين مقاسين خد الأكبر.",
+     "True to size; between two sizes, take the larger."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30 مقلوب، من غير منعّم ومن غير مجفف.",
+     "Machine wash at 30° inside out, no softener, no tumble dryer."
+    ]
+   },
+   "d": [
+    "جاكيت جري خفيف بكابيشون وسوستة كاملة، صدره أزرق وكمه أسود طويل بأستك أزرق عند الإيد، وجيبين جانب.\n- بنطلونه الكحلي في نفس القسم، والاتنين مع بعض بسعر الطقم\n- بيتلبس فوق التيشيرت أو التوب",
+    "A light running jacket with a hood and a full zip, a blue front and long black sleeves with blue elastic cuffs, and two side pockets.\n- Its navy pants are in the same section; together they come at the set's price\n- Goes over a tee or a top"
+   ]
+  },
+  {
+   "s": "clear-rain-jacket",
+   "c": "run",
+   "n": [
+    "جاكيت مطر شفاف بسوستة فسفوري",
+    "Clear rain jacket, neon zip"
+   ],
+   "pr": 450,
+   "stock": 10,
+   "sd": 9,
+   "age": 2,
+   "tg": "جاكيت, مطر, شفاف, rain, jacket",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "prainjk"
+   ],
+   "x": {
+    "act": [
+     "run",
+     "walk",
+     "hike"
+    ],
+    "tech": [
+     "light"
+    ],
+    "cover": [
+     "long",
+     "loose"
+    ],
+    "comp": [
+     "بلاستيك EVA شفاف",
+     "Clear EVA"
+    ],
+    "part": "outer",
+    "fit": [
+     "قصّة واسعة: لو بين مقاسين خد الأصغر.",
+     "A loose cut: between two sizes, take the smaller."
+    ],
+    "care": [
+     "يتمسح بقماشة مبلولة وينشف في الهوا.",
+     "Wipe with a damp cloth and let it air dry."
+    ]
+   },
+   "d": [
+    "جاكيت مطر شفاف خفيف بسوستة لونها فسفوري، واسع يتلبس فوق الهودي أو الجاكيت.",
+    "A light clear rain jacket with a neon zip, roomy enough to wear over a hoodie or a jacket."
+   ]
+  },
+  {
+   "s": "olive-windbreaker",
+   "c": "run",
+   "n": [
+    "ويند بريكر زيتي بكابيشون",
+    "Olive hooded windbreaker"
+   ],
+   "pr": 1150,
+   "old": 1350,
+   "stock": 6,
+   "sd": 11,
+   "age": 30,
+   "tg": "ويند بريكر, جاكيت, زيتي, windbreaker",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ],
+      [
+       "XXL",
+       "XXL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pwindol"
+   ],
+   "x": {
+    "act": [
+     "walk",
+     "hike",
+     "daily"
+    ],
+    "tech": [
+     "light",
+     "air",
+     "pock"
+    ],
+    "cover": [
+     "long",
+     "hip",
+     "loose"
+    ],
+    "mat": [
+     "nylon"
+    ],
+    "comp": [
+     "100% نايلون",
+     "100% nylon"
+    ],
+    "part": "outer",
+    "fit": [
+     "قصّة واسعة: لو بين مقاسين خد الأصغر.",
+     "A loose cut: between two sizes, take the smaller."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30 مقلوب، من غير منعّم ومن غير مجفف.",
+     "Machine wash at 30° inside out, no softener, no tumble dryer."
+    ]
+   },
+   "d": [
+    "ويند بريكر زيتي بكابيشون بيتقفل بسوستة وكباسين، وجيوب كتير من برّه ومن جوه.",
+    "An olive windbreaker with a hood, a zip and a press-stud placket, and plenty of pockets inside and out."
+   ]
+  },
+  {
+   "s": "black-windbreaker",
+   "c": "run",
+   "n": [
+    "ويند بريكر أسود بكابيشون",
+    "Black hooded windbreaker"
+   ],
+   "pr": 1100,
+   "stock": 8,
+   "sd": 7,
+   "age": 12,
+   "tg": "ويند بريكر, جاكيت, اسود, windbreaker",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ],
+      [
+       "XXL",
+       "XXL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pwindbk"
+   ],
+   "x": {
+    "act": [
+     "run",
+     "walk"
+    ],
+    "tech": [
+     "light",
+     "dry"
+    ],
+    "cover": [
+     "long",
+     "hip"
+    ],
+    "mat": [
+     "poly"
+    ],
+    "comp": [
+     "100% بوليستر",
+     "100% polyester"
+    ],
+    "part": "outer",
+    "fit": [
+     "مقاس مظبوط، ولو بين مقاسين خد الأكبر.",
+     "True to size; between two sizes, take the larger."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30 مقلوب، من غير منعّم ومن غير مجفف.",
+     "Machine wash at 30° inside out, no softener, no tumble dryer."
+    ]
+   },
+   "d": [
+    "ويند بريكر أسود خفيف بكابيشون وسوستة كاملة، يتلبس في الجري والمشي في الهوا.",
+    "A light black windbreaker with a hood and a full zip, for runs and walks in the wind."
+   ]
+  },
+  {
+   "s": "high-neck-top",
+   "c": "run",
+   "n": [
+    "توب رياضي رقبة عالية كم طويل",
+    "High-neck long-sleeve sports top"
+   ],
+   "pr": 520,
+   "feat": true,
+   "stock": 9,
+   "sd": 25,
+   "age": 3,
+   "tg": "توب, رقبة عالية, كم طويل, محجبات, top",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "out": [
+    "S"
+   ],
+   "im": [
+    "ptopred"
+   ],
+   "x": {
+    "act": [
+     "run",
+     "gym",
+     "daily"
+    ],
+    "tech": [
+     "wick",
+     "str",
+     "dry"
+    ],
+    "cover": [
+     "long",
+     "high",
+     "opaque"
+    ],
+    "mat": [
+     "poly",
+     "spandex"
+    ],
+    "comp": [
+     "88% بوليستر، 12% ليكرا",
+     "88% polyester, 12% spandex"
+    ],
+    "part": "top",
+    "fit": [
+     "مقاس مظبوط، ولو بين مقاسين خد الأكبر.",
+     "True to size; between two sizes, take the larger."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30 مقلوب، من غير منعّم ومن غير مجفف.",
+     "Machine wash at 30° inside out, no softener, no tumble dryer."
+    ]
+   },
+   "d": [
+    "توب رياضي برقبة عالية وكم طويل، قماش مش شفاف بيسحب العرق وبينشف بسرعة. بيتلبس لوحده أو تحت الجاكيت.",
+    "A sports top with a high neck and long sleeves, in an opaque fabric that wicks sweat and dries fast. On its own or under a jacket."
+   ]
+  },
+  {
+   "s": "cream-leather-sneakers",
+   "c": "run",
+   "n": [
+    "كوتشي جلد كريمي",
+    "Cream leather sneakers"
+   ],
+   "pr": 1450,
+   "stock": 5,
+   "sd": 6,
+   "age": 40,
+   "tg": "كوتشي, جلد, كريمي, sneakers",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "39",
+       "39"
+      ],
+      [
+       "40",
+       "40"
+      ],
+      [
+       "41",
+       "41"
+      ],
+      [
+       "42",
+       "42"
+      ],
+      [
+       "43",
+       "43"
+      ],
+      [
+       "44",
+       "44"
+      ]
+     ]
+    }
+   ],
+   "out": [
+    "44"
+   ],
+   "im": [
+    "pshoecr"
+   ],
+   "x": {
+    "act": [
+     "walk",
+     "daily"
+    ],
+    "tech": [
+     "cush"
+    ],
+    "mat": [
+     "synth",
+     "rubber"
+    ],
+    "comp": [
+     "وش جلد صناعي ونعل كاوتش",
+     "Synthetic leather upper, rubber sole"
+    ],
+    "part": "shoe",
+    "fit": [
+     "المقاس مظبوط على مقاس رجلك المعتاد.",
+     "True to your usual shoe size."
+    ],
+    "care": [
+     "يتمسح بقماشة مبلولة وينشف في الهوا.",
+     "Wipe with a damp cloth and let it air dry."
+    ]
+   },
+   "d": [
+    "كوتشي جلد كريمي برباط ونعل كاوتش مريح، للمشي ولبس كل يوم.",
+    "Cream leather lace-up sneakers on a comfortable rubber sole, for walking and every day."
+   ]
+  },
+  {
+   "s": "navy-canvas-sneakers",
+   "c": "run",
+   "n": [
+    "كوتشي كانفاس كحلي",
+    "Navy canvas sneakers"
+   ],
+   "pr": 790,
+   "stock": 10,
+   "sd": 14,
+   "age": 70,
+   "tg": "كوتشي, كانفاس, كحلي, sneakers",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "39",
+       "39"
+      ],
+      [
+       "40",
+       "40"
+      ],
+      [
+       "41",
+       "41"
+      ],
+      [
+       "42",
+       "42"
+      ],
+      [
+       "43",
+       "43"
+      ],
+      [
+       "44",
+       "44"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "pshoenv"
+   ],
+   "x": {
+    "act": [
+     "walk",
+     "daily"
+    ],
+    "tech": [
+     "light",
+     "grip"
+    ],
+    "mat": [
+     "cot",
+     "rubber"
+    ],
+    "comp": [
+     "وش كانفاس قطن ونعل كاوتش",
+     "Cotton canvas upper, rubber sole"
+    ],
+    "part": "shoe",
+    "fit": [
+     "المقاس مظبوط على مقاس رجلك المعتاد.",
+     "True to your usual shoe size."
+    ],
+    "care": [
+     "يتمسح بقماشة مبلولة وينشف في الهوا.",
+     "Wipe with a damp cloth and let it air dry."
+    ]
+   },
+   "d": [
+    "كوتشي كانفاس كحلي خفيف برباط أبيض ونعل كاوتش مابيزحلقش.",
+    "Light navy canvas sneakers with white laces and a non-slip rubber sole."
+   ]
+  },
+  {
+   "s": "classic-track-jacket",
+   "c": "sets",
+   "n": [
+    "جاكيت ترينج كلاسيك بخطوط",
+    "Classic striped track jacket"
+   ],
+   "pr": 950,
+   "feat": true,
+   "stock": 8,
+   "sd": 21,
+   "age": 8,
+   "tg": "ترينج, جاكيت, خطوط, tracksuit, jacket",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ],
+      [
+       "XXL",
+       "XXL"
+      ]
+     ]
+    }
+   ],
+   "out": [
+    "S"
+   ],
+   "im": [
+    "ptrackjk"
+   ],
+   "x": {
+    "act": [
+     "run",
+     "gym",
+     "daily"
+    ],
+    "tech": [
+     "str",
+     "pock"
+    ],
+    "cover": [
+     "long",
+     "hip",
+     "loose"
+    ],
+    "mat": [
+     "poly"
+    ],
+    "comp": [
+     "100% بوليستر لامع",
+     "100% shiny polyester"
+    ],
+    "part": "top",
+    "fit": [
+     "قصّة واسعة: لو بين مقاسين خد الأصغر.",
+     "A loose cut: between two sizes, take the smaller."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30 مقلوب، من غير منعّم ومن غير مجفف.",
+     "Machine wash at 30° inside out, no softener, no tumble dryer."
+    ]
+   },
+   "d": [
+    "جاكيت ترينج بلون موف فاتح وخطوط حمرا وبيضا على الكم، سوستة كاملة وياقة عالية.\n- بنطلونه في نفس القسم، والاتنين مع بعض بسعر الطقم",
+    "A pale mauve track jacket with red and white stripes down the sleeves, a full zip and a high collar.\n- Its pants are in the same section; together they come at the set's price"
+   ]
+  },
+  {
+   "s": "classic-track-pants",
+   "c": "sets",
+   "n": [
+    "بنطلون ترينج كلاسيك بخطوط",
+    "Classic striped track pants"
+   ],
+   "pr": 650,
+   "stock": 8,
+   "sd": 19,
+   "age": 8,
+   "tg": "ترينج, بنطلون, خطوط, tracksuit, pants",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ],
+      [
+       "XXL",
+       "XXL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "ptrackpt"
+   ],
+   "x": {
+    "act": [
+     "run",
+     "gym",
+     "daily"
+    ],
+    "tech": [
+     "str",
+     "pock"
+    ],
+    "cover": [
+     "wide",
+     "loose"
+    ],
+    "mat": [
+     "poly"
+    ],
+    "comp": [
+     "100% بوليستر لامع",
+     "100% shiny polyester"
+    ],
+    "part": "bottom",
+    "fit": [
+     "قصّة واسعة: لو بين مقاسين خد الأصغر.",
+     "A loose cut: between two sizes, take the smaller."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30 مقلوب، من غير منعّم ومن غير مجفف.",
+     "Machine wash at 30° inside out, no softener, no tumble dryer."
+    ]
+   },
+   "d": [
+    "بنطلون ترينج واسع بأستك ورباط في الوسط وخطوط على الجنب، يمشي مع الجاكيت بتاعه.",
+    "Loose track pants with an elastic drawstring waist and stripes down the side, to go with their jacket."
+   ]
+  },
+  {
+   "s": "grey-star-hoodie",
+   "c": "sets",
+   "n": [
+    "هودي رمادي بشعار نجمة",
+    "Grey star-badge hoodie"
+   ],
+   "pr": 850,
+   "stock": 9,
+   "sd": 16,
+   "age": 20,
+   "tg": "هودي, رمادي, hoodie",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ],
+      [
+       "XXL",
+       "XXL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "phoodgr"
+   ],
+   "x": {
+    "act": [
+     "gym",
+     "walk",
+     "daily"
+    ],
+    "tech": [
+     "pock"
+    ],
+    "cover": [
+     "long",
+     "hip",
+     "loose"
+    ],
+    "mat": [
+     "blend"
+    ],
+    "comp": [
+     "80% قطن، 20% بوليستر",
+     "80% cotton, 20% polyester"
+    ],
+    "part": "top",
+    "fit": [
+     "قصّة واسعة: لو بين مقاسين خد الأصغر.",
+     "A loose cut: between two sizes, take the smaller."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30، وينشر في الضل.",
+     "Machine wash at 30°, dry in the shade."
+    ]
+   },
+   "d": [
+    "هودي رمادي بكابيشون وجيب كنجارو وشعار نجمة صغير على الصدر.",
+    "A grey hoodie with a kangaroo pocket and a small star badge on the chest."
+   ]
+  },
+  {
+   "s": "navy-run-pants",
+   "c": "run",
+   "n": [
+    "بنطلون جري كحلي بخط أبيض",
+    "Navy running pants, white piping"
+   ],
+   "pr": 600,
+   "stock": 9,
+   "sd": 13,
+   "age": 6,
+   "tg": "بنطلون, جري, ترينج, كحلي, pants",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ],
+      [
+       "XXL",
+       "XXL"
+      ]
+     ]
+    }
+   ],
+   "out": [
+    "XXL"
+   ],
+   "im": [
+    "pjoggnv"
+   ],
+   "x": {
+    "act": [
+     "run",
+     "walk",
+     "gym"
+    ],
+    "tech": [
+     "light",
+     "dry",
+     "pock"
+    ],
+    "cover": [
+     "loose",
+     "opaque"
+    ],
+    "mat": [
+     "poly"
+    ],
+    "comp": [
+     "100% بوليستر",
+     "100% polyester"
+    ],
+    "part": "bottom",
+    "fit": [
+     "مقاس مظبوط، ولو بين مقاسين خد الأكبر.",
+     "True to size; between two sizes, take the larger."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30 مقلوب، من غير منعّم ومن غير مجفف.",
+     "Machine wash at 30° inside out, no softener, no tumble dryer."
+    ]
+   },
+   "d": [
+    "بنطلون جري كحلي رجله مستقيمة وواسعة شوية، بخط أبيض على الجنب وأستك ورباط في الوسط. يمشي مع جاكيت الجري الأسود والأزرق.",
+    "Navy running pants with a straight, slightly loose leg, white piping down the side and an elastic drawstring waist. They go with the black and blue running jacket."
+   ]
+  },
+  {
+   "s": "light-grey-zip-hoodie",
+   "c": "sets",
+   "n": [
+    "هودي سوستة رمادي فاتح",
+    "Light grey zip hoodie"
+   ],
+   "pr": 900,
+   "stock": 6,
+   "sd": 10,
+   "age": 15,
+   "tg": "هودي, سوستة, رمادي, محجبات, hoodie",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "phoodzip"
+   ],
+   "x": {
+    "act": [
+     "walk",
+     "yoga",
+     "daily"
+    ],
+    "tech": [
+     "pock"
+    ],
+    "cover": [
+     "long",
+     "hip",
+     "loose",
+     "hijab"
+    ],
+    "mat": [
+     "fleece"
+    ],
+    "comp": [
+     "قطن فليس مبطّن من جوه",
+     "Cotton fleece, brushed inside"
+    ],
+    "part": "top",
+    "fit": [
+     "قصّة واسعة: لو بين مقاسين خد الأصغر.",
+     "A loose cut: between two sizes, take the smaller."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30، وينشر في الضل.",
+     "Machine wash at 30°, dry in the shade."
+    ]
+   },
+   "d": [
+    "هودي رمادي فاتح بسوستة كاملة وكابيشون واسع يتلبس فوق الطرحة، مبطّن ناعم من جوه.",
+    "A light grey full-zip hoodie with a roomy hood that goes over a hijab, brushed soft inside."
+   ]
+  },
+  {
+   "s": "navy-print-hoodie",
+   "c": "sets",
+   "n": [
+    "هودي كحلي مطبوع",
+    "Navy printed hoodie"
+   ],
+   "pr": 820,
+   "stock": 7,
+   "sd": 8,
+   "age": 55,
+   "tg": "هودي, كحلي, مطبوع, hoodie",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ],
+      [
+       "XXL",
+       "XXL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "phoodnv"
+   ],
+   "x": {
+    "act": [
+     "walk",
+     "daily"
+    ],
+    "cover": [
+     "long",
+     "loose"
+    ],
+    "mat": [
+     "blend"
+    ],
+    "comp": [
+     "قطن وبوليستر",
+     "Cotton and polyester"
+    ],
+    "part": "top",
+    "fit": [
+     "قصّة واسعة: لو بين مقاسين خد الأصغر.",
+     "A loose cut: between two sizes, take the smaller."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30، وينشر في الضل.",
+     "Machine wash at 30°, dry in the shade."
+    ]
+   },
+   "d": [
+    "هودي كحلي بطبعة دايرة على الضهر.",
+    "A navy hoodie with a round print on the back."
+   ]
+  },
+  {
+   "s": "white-hoodie",
+   "c": "sets",
+   "n": [
+    "هودي أبيض",
+    "White hoodie"
+   ],
+   "pr": 780,
+   "stock": 8,
+   "sd": 5,
+   "age": 2,
+   "tg": "هودي, ابيض, hoodie",
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ],
+      [
+       "XL",
+       "XL"
+      ],
+      [
+       "XXL",
+       "XXL"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "phoodwh"
+   ],
+   "x": {
+    "act": [
+     "gym",
+     "daily"
+    ],
+    "cover": [
+     "long",
+     "hip"
+    ],
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "100% قطن",
+     "100% cotton"
+    ],
+    "part": "top",
+    "fit": [
+     "مقاس مظبوط، ولو بين مقاسين خد الأكبر.",
+     "True to size; between two sizes, take the larger."
+    ],
+    "care": [
+     "غسيل في الغسالة على 30، وينشر في الضل.",
+     "Machine wash at 30°, dry in the shade."
+    ]
+   },
+   "d": [
+    "هودي أبيض سادة بكابيشون، قطن تقيل شوية.",
+    "A plain white hooded sweatshirt in a slightly heavy cotton."
+   ]
+  },
+  {
+   "s": "cotton-sweatband",
+   "c": "sets",
+   "n": [
+    "رباط راس قطن",
+    "Cotton sweatband"
+   ],
+   "pr": 95,
+   "stock": 20,
+   "sd": 30,
+   "age": 90,
+   "tg": "رباط راس, باندانة, sweatband",
+   "im": [
+    "pheadband"
+   ],
+   "x": {
+    "act": [
+     "run",
+     "gym",
+     "racket"
+    ],
+    "tech": [
+     "wick",
+     "dry"
+    ],
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "قطن فوطة مطاط",
+     "Stretch terry cotton"
+    ],
+    "part": "acc",
+    "care": [
+     "غسيل في الغسالة على 30، وينشر في الضل.",
+     "Machine wash at 30°, dry in the shade."
+    ]
+   },
+   "d": [
+    "رباط راس قطن فوطة بيمسك العرق، مقاس واحد مطاط.",
+    "A terry cotton sweatband that catches sweat, one stretchy size."
+   ]
+  },
+  {
+   "s": "woven-yoga-mat",
+   "c": "gym",
+   "n": [
+    "مات يوجا قطن منسوج",
+    "Woven cotton yoga mat"
+   ],
+   "pr": 520,
+   "feat": true,
+   "stock": 8,
+   "sd": 17,
+   "age": 25,
+   "tg": "مات, يوجا, قطن, yoga mat",
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "وردي",
+       "Pink",
+       "#d4628f"
+      ],
+      [
+       "أصفر",
+       "Yellow",
+       "#e3bf2f"
+      ],
+      [
+       "أزرق",
+       "Blue",
+       "#2f6fb8"
+      ],
+      [
+       "رمادي",
+       "Grey",
+       "#8a8a8a"
+      ]
+     ]
+    }
+   ],
+   "out": [
+    "أصفر"
+   ],
+   "im": [
+    "pmat",
+    "pmat2"
+   ],
+   "x": {
+    "act": [
+     "yoga"
+    ],
+    "mat": [
+     "cot"
+    ],
+    "comp": [
+     "قطن 100%، 180 × 60 سم",
+     "100% cotton, 180 × 60 cm"
+    ],
+    "part": "acc",
+    "care": [
+     "غسيل في الغسالة على 30، وينشر في الضل.",
+     "Machine wash at 30°, dry in the shade."
+    ]
+   },
+   "d": [
+    "مات يوجا قطن منسوج بإيد، بيتلف وبيتربط بشريط. 180 × 60 سم.",
+    "A hand-woven cotton yoga mat that rolls up and ties with a band. 180 × 60 cm."
+   ]
+  },
+  {
+   "s": "vinyl-dumbbell",
+   "c": "gym",
+   "n": [
+    "دمبل فينيل ملوّن (القطعة)",
+    "Coloured vinyl dumbbell (each)"
+   ],
+   "pr": 180,
+   "stock": 12,
+   "sd": 22,
+   "age": 60,
+   "tg": "دمبل, اوزان, dumbbell",
+   "o": [
+    {
+     "n": [
+      "الوزن",
+      "Weight"
+     ],
+     "v": [
+      [
+       "1 كيلو",
+       "1 kg"
+      ],
+      [
+       "2 كيلو",
+       "2 kg"
+      ],
+      [
+       "3 كيلو",
+       "3 kg"
+      ]
+     ]
+    }
+   ],
+   "vp": [
+    180,
+    280,
+    380
+   ],
+   "vpo": 0,
+   "im": [
+    "pdumb"
+   ],
+   "x": {
+    "act": [
+     "gym",
+     "yoga"
+    ],
+    "comp": [
+     "حديد مغلّف فينيل",
+     "Vinyl-coated iron"
+    ],
+    "part": "acc",
+    "care": [
+     "يتمسح بقماشة مبلولة وينشف في الهوا.",
+     "Wipe with a damp cloth and let it air dry."
+    ]
+   },
+   "d": [
+    "دمبل حديد مغلّف فينيل بلون لكل وزن، مابيزحلقش من الإيد. السعر للقطعة الواحدة.",
+    "Vinyl-coated iron dumbbells, a colour for each weight, with a grip that doesn't slip. The price is for one."
+   ]
+  },
+  {
+   "s": "wooden-jump-rope",
+   "c": "gym",
+   "n": [
+    "حبل نط بإيد خشب",
+    "Jump rope with wooden handles"
+   ],
+   "pr": 160,
+   "stock": 15,
+   "sd": 12,
+   "age": 100,
+   "tg": "حبل نط, jump rope",
+   "im": [
+    "prope"
+   ],
+   "x": {
+    "act": [
+     "gym"
+    ],
+    "comp": [
+     "حبل PVC وإيد خشب، 2.8 متر",
+     "PVC rope, wooden handles, 2.8 m"
+    ],
+    "part": "acc"
+   },
+   "d": [
+    "حبل نط بإيد خشب، طوله 2.8 متر ويتقصّر على طولك.",
+    "A jump rope with wooden handles, 2.8 m long and easy to shorten to your height."
+   ]
+  },
+  {
+   "s": "microfibre-towel",
+   "c": "gym",
+   "n": [
+    "فوطة رياضية ميكروفايبر",
+    "Microfibre sports towel"
+   ],
+   "pr": 140,
+   "stock": 30,
+   "sd": 28,
+   "age": 45,
+   "tg": "فوطة, ميكروفايبر, towel",
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أزرق",
+       "Blue",
+       "#4f7fc4"
+      ],
+      [
+       "وردي",
+       "Pink",
+       "#d77aa0"
+      ],
+      [
+       "أخضر فاتح",
+       "Light green",
+       "#a9cf6f"
+      ]
+     ]
+    }
+   ],
+   "im": [
+    "ptowel"
+   ],
+   "x": {
+    "act": [
+     "gym",
+     "yoga",
+     "run"
+    ],
+    "tech": [
+     "dry",
+     "light"
+    ],
+    "mat": [
+     "micro"
+    ],
+    "comp": [
+     "ميكروفايبر، 40 × 80 سم",
+     "Microfibre, 40 × 80 cm"
+    ],
+    "part": "acc",
+    "care": [
+     "غسيل في الغسالة على 30، وينشر في الضل.",
+     "Machine wash at 30°, dry in the shade."
+    ]
+   },
+   "d": [
+    "فوطة ميكروفايبر خفيفة بتنشف بسرعة وبتتلف صغيرة في الشنطة. 40 × 80 سم.",
+    "A light microfibre towel that dries fast and rolls small in a bag. 40 × 80 cm."
+   ]
+  },
+  {
+   "s": "steel-bottle",
+   "c": "bags",
+   "n": [
+    "زمزمية ستانلس 750 مل",
+    "Stainless bottle 750 ml"
+   ],
+   "pr": 390,
+   "stock": 12,
+   "sd": 24,
+   "age": 35,
+   "tg": "زمزمية, ازازة, ستانلس, bottle",
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "فضي",
+       "Silver",
+       "#b9bdc1"
+      ],
+      [
+       "أزرق",
+       "Blue",
+       "#2b7fd2"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1
+   ],
+   "im": [
+    "pbottle-s",
+    "pbottle-b"
+   ],
+   "x": {
+    "act": [
+     "run",
+     "gym",
+     "hike"
+    ],
+    "comp": [
+     "ستانلس ستيل، 750 مل",
+     "Stainless steel, 750 ml"
+    ],
+    "part": "acc",
+    "care": [
+     "يتمسح بقماشة مبلولة وينشف في الهوا.",
+     "Wipe with a damp cloth and let it air dry."
+    ]
+   },
+   "d": [
+    "زمزمية ستانلس بغطا بحلقة، 750 مل، في لونين.",
+    "A stainless bottle with a loop lid, 750 ml, in two colours."
+   ]
+  },
+  {
+   "s": "insulated-tumbler",
+   "c": "bags",
+   "n": [
+    "مج حراري بإيد 1.2 لتر",
+    "Insulated tumbler with handle, 1.2 L"
+   ],
+   "pr": 450,
+   "stock": 7,
+   "sd": 9,
+   "age": 5,
+   "tg": "مج, حراري, tumbler",
+   "im": [
+    "pmug"
+   ],
+   "x": {
+    "act": [
+     "gym",
+     "daily"
+    ],
+    "comp": [
+     "ستانلس معزول، 1.2 لتر",
+     "Insulated stainless steel, 1.2 L"
+    ],
+    "part": "acc",
+    "care": [
+     "يتمسح بقماشة مبلولة وينشف في الهوا.",
+     "Wipe with a damp cloth and let it air dry."
+    ]
+   },
+   "d": [
+    "مج حراري بإيد وغطا بشفاطة، بيحافظ على الميه ساقعة ساعات.",
+    "An insulated tumbler with a handle and a straw lid that keeps water cold for hours."
+   ]
+  },
+  {
+   "s": "sports-backpack",
+   "c": "bags",
+   "n": [
+    "شنطة ضهر رياضية",
+    "Sports backpack"
+   ],
+   "pr": 690,
+   "feat": true,
+   "stock": 9,
+   "sd": 15,
+   "age": 18,
+   "tg": "شنطة ضهر, شنطة, backpack",
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أسود",
+       "Black",
+       "#1d1d22"
+      ],
+      [
+       "نبيتي",
+       "Burgundy",
+       "#6b1f2e"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1
+   ],
+   "im": [
+    "pbpack-k",
+    "pbpack-r"
+   ],
+   "x": {
+    "act": [
+     "gym",
+     "daily"
+    ],
+    "tech": [
+     "pock"
+    ],
+    "mat": [
+     "poly"
+    ],
+    "comp": [
+     "قماش بوليستر",
+     "Polyester"
+    ],
+    "part": "acc",
+    "care": [
+     "يتمسح بقماشة مبلولة وينشف في الهوا.",
+     "Wipe with a damp cloth and let it air dry."
+    ]
+   },
+   "d": [
+    "شنطة ضهر رياضية بجيب قدّامي، تشيل لبس الجيم والفوطة والزمزمية.",
+    "A sports backpack with a front pocket, room for gym clothes, a towel and a bottle."
+   ]
+  },
+  {
+   "s": "leather-gym-bag",
+   "c": "bags",
+   "n": [
+    "شنطة جيم وسفر جلد بني",
+    "Brown leather gym & travel bag"
+   ],
+   "pr": 1650,
+   "stock": 4,
+   "sd": 4,
+   "age": 80,
+   "tg": "شنطة جيم, جلد, سفر, duffel",
+   "im": [
+    "pduffel"
+   ],
+   "x": {
+    "act": [
+     "gym"
+    ],
+    "tech": [
+     "pock"
+    ],
+    "comp": [
+     "جلد طبيعي",
+     "Leather"
+    ],
+    "part": "acc",
+    "care": [
+     "يتمسح بقماشة مبلولة وينشف في الهوا.",
+     "Wipe with a damp cloth and let it air dry."
+    ]
+   },
+   "d": [
+    "شنطة جلد بني بإيدين وحزام كتف وجيوب برّه، للجيم والسفر القصير.",
+    "A brown leather bag with two handles, a shoulder strap and outer pockets, for the gym and short trips."
+   ]
+  },
+  {
+   "s": "khaki-gym-bag",
+   "c": "bags",
+   "n": [
+    "شنطة جيم كاكي",
+    "Khaki gym bag"
+   ],
+   "pr": 890,
+   "stock": 6,
+   "sd": 7,
+   "age": 50,
+   "tg": "شنطة جيم, كاكي, duffel",
+   "im": [
+    "pduffkh"
+   ],
+   "x": {
+    "act": [
+     "gym"
+    ],
+    "comp": [
+     "قماش كانفاس تقيل",
+     "Heavy canvas"
+    ],
+    "part": "acc",
+    "care": [
+     "يتمسح بقماشة مبلولة وينشف في الهوا.",
+     "Wipe with a damp cloth and let it air dry."
+    ]
+   },
+   "d": [
+    "شنطة جيم كاكي واسعة بإيدين، تشيل الكوتشي واللبس.",
+    "A roomy khaki gym bag with two handles, room for shoes and clothes."
+   ]
+  },
+  {
+   "s": "canvas-strap-backpack",
+   "c": "bags",
+   "n": [
+    "شنطة ضهر كانفاس بسيور جلد",
+    "Canvas backpack with leather straps"
+   ],
+   "pr": 1250,
+   "stock": 3,
+   "sd": 3,
+   "age": 120,
+   "tg": "شنطة ضهر, كانفاس, جلد, backpack",
+   "im": [
+    "pbpleather"
+   ],
+   "x": {
+    "act": [
+     "daily"
+    ],
+    "comp": [
+     "كانفاس وسيور جلد",
+     "Canvas with leather straps"
+    ],
+    "part": "acc",
+    "care": [
+     "يتمسح بقماشة مبلولة وينشف في الهوا.",
+     "Wipe with a damp cloth and let it air dry."
+    ]
+   },
+   "d": [
+    "شنطة ضهر كانفاس رمادي غامق بغطا وسيور جلد بني بأبازيم، وجيب قدّامي ورباط من فوق.",
+    "A dark grey canvas backpack with a flap, brown leather straps with buckles, a front pocket and a drawstring top."
+   ]
+  },
+  {
+   "s": "red-laptop-backpack",
+   "c": "bags",
+   "n": [
+    "شنطة ضهر حمرا بجيب لابتوب",
+    "Red backpack with a laptop sleeve"
+   ],
+   "pr": 750,
+   "stock": 6,
+   "sd": 6,
+   "age": 65,
+   "tg": "شنطة ضهر, احمر, لابتوب, backpack",
+   "im": [
+    "pbpred"
+   ],
+   "x": {
+    "act": [
+     "daily"
+    ],
+    "tech": [
+     "pock"
+    ],
+    "mat": [
+     "poly"
+    ],
+    "comp": [
+     "قماش بوليستر",
+     "Polyester"
+    ],
+    "part": "acc",
+    "care": [
+     "يتمسح بقماشة مبلولة وينشف في الهوا.",
+     "Wipe with a damp cloth and let it air dry."
+    ]
+   },
+   "d": [
+    "شنطة ضهر حمرا بجيب لابتوب مبطّن وجيب قدّامي بسوستة.",
+    "A red backpack with a padded laptop sleeve and a zipped front pocket."
+   ]
+  }
+ ],
+ "tiers": [
+  {
+   "n": [
+    "الفوط: خد 3 ووفّر",
+    "Towels: take 3 and save"
+   ],
+   "p": [
+    "microfibre-towel"
+   ],
+   "t": [
+    [
+     3,
+     15
+    ]
+   ]
+  },
+  {
+   "n": [
+    "الدمبل: الجوز أوفر",
+    "Dumbbells: cheaper by the pair"
+   ],
+   "p": [
+    "vinyl-dumbbell"
+   ],
+   "t": [
+    [
+     2,
+     10
+    ]
+   ]
+  }
+ ],
+ "packs": [
+  {
+   "n": [
+    "الترينج الكلاسيك كامل",
+    "The full classic tracksuit"
+   ],
+   "price": 1450,
+   "p": [
+    "classic-track-jacket",
+    "classic-track-pants"
+   ]
+  },
+  {
+   "n": [
+    "طقم الجري الأسود والأزرق",
+    "The black & blue running set"
+   ],
+   "price": 1350,
+   "p": [
+    "run-hooded-jacket",
+    "navy-run-pants"
+   ]
+  },
+  {
+   "n": [
+    "عدّة اليوجا",
+    "The yoga kit"
+   ],
+   "price": 920,
+   "p": [
+    "woven-yoga-mat",
+    "microfibre-towel",
+    "steel-bottle"
+   ]
+  },
+  {
+   "n": [
+    "عدّة الجيم",
+    "The gym kit"
+   ],
+   "price": 1050,
+   "p": [
+    "khaki-gym-bag",
+    "microfibre-towel",
+    "wooden-jump-rope"
+   ]
+  }
+ ],
+ "credits": {
+  "hhero1": "cc0 https://pxhere.com/en/photo/780566",
+  "hmhero1": "cc0 https://pxhere.com/en/photo/780566",
+  "hhero2": "cc0 https://commons.wikimedia.org/wiki/File:Man_running_down_side_of_road_(Unsplash).jpg",
+  "hmhero2": "cc0 https://commons.wikimedia.org/wiki/File:Man_running_down_side_of_road_(Unsplash).jpg",
+  "llook": "cc0 https://pxhere.com/en/photo/780570",
+  "ptrackjk": "cc0 https://pxhere.com/en/photo/780566",
+  "ptrackpt": "cc0 https://pxhere.com/en/photo/780570",
+  "pheadband": "cc0 https://pxhere.com/en/photo/780566",
+  "prunjk": "cc0 https://commons.wikimedia.org/wiki/File:Man_running_down_side_of_road_(Unsplash).jpg",
+  "prainjk": "cc0 https://pxhere.com/en/photo/1119152",
+  "pwindol": "cc0 https://commons.wikimedia.org/wiki/File:Windbreaker_Jacket,_Hood_Outside_Transparency.png",
+  "pwindbk": "cc0 https://commons.wikimedia.org/wiki/File:%22Wikipedia%22_Windbreaker.webp",
+  "pshoecr": "cc0 https://pxhere.com/en/photo/1120720",
+  "pshoenv": "cc0 https://commons.wikimedia.org/wiki/File:Simple_Sneakers_(Unsplash).jpg",
+  "phoodgr": "cc0 https://pxhere.com/en/photo/818496",
+  "pjoggnv": "cc0 https://commons.wikimedia.org/wiki/File:Man_running_down_side_of_road_(Unsplash).jpg",
+  "phoodzip": "cc0 https://pxhere.com/en/photo/140736",
+  "phoodnv": "cc0 https://pxhere.com/en/photo/33910",
+  "phoodwh": "cc0 https://pxhere.com/en/photo/183162",
+  "ptopred": "cc0 https://pxhere.com/en/photo/1153228",
+  "pmat": "cc0 https://commons.wikimedia.org/wiki/File:Yoga_mats.png",
+  "pmat2": "cc0 https://commons.wikimedia.org/wiki/File:Cotton_Yoga_Mats.png",
+  "pdumb": "cc0 https://commons.wikimedia.org/wiki/File:Colorful_barbells_on_a_shelf.jpg",
+  "prope": "cc0 https://commons.wikimedia.org/wiki/File:Salto%C5%9Dnuro_sur_tablon.jpg",
+  "ptowel": "cc0 https://pxhere.com/en/photo/1174820",
+  "pbottle-s": "cc0 https://commons.wikimedia.org/wiki/File:Metal_Water_Bottles.jpeg",
+  "pbottle-b": "cc0 https://commons.wikimedia.org/wiki/File:Metal_Water_Bottles.jpeg",
+  "pmug": "cc0 https://commons.wikimedia.org/wiki/File:Blue_Water_Bottle.jpg",
+  "pbpack-k": "cc0 https://commons.wikimedia.org/wiki/File:Backpacks.png",
+  "pbpack-r": "cc0 https://commons.wikimedia.org/wiki/File:Backpacks.png",
+  "pduffel": "cc0 https://commons.wikimedia.org/wiki/File:Leather_duffel_bag_on_the_ground.jpg",
+  "pduffkh": "cc0 https://commons.wikimedia.org/wiki/File:Duffel_bag_on_the_floor_next_to_a_chair_(9XiN0r2NWSM).jpg",
+  "pbpleather": "cc0 https://pxhere.com/en/photo/132888",
+  "pbpred": "cc0 https://commons.wikimedia.org/wiki/File:Wenger_backpack.jpg",
+  "crun": "cc0 https://pxhere.com/en/photo/654128",
+  "csets": "cc0 https://pxhere.com/en/photo/140736",
+  "cgym": "cc0 https://commons.wikimedia.org/wiki/File:Colorful_barbells_on_a_shelf.jpg",
+  "cbags": "cc0 https://commons.wikimedia.org/wiki/File:Wenger_backpack.jpg"
+ }
+}

@@ -98,6 +98,10 @@ namespace RiwaqChat
             // «ليلة هادية»: homewear, pyjamas, galabiyas, robes, hoodies and socks for «غيمة»: fabric, feel, part of a set, fit and care on each
             // piece, a hoodie in three colours and a galabiya in two, two top-and-bottom «بكدج», socks by three (CC0 photos from Wikimedia Commons, The Met and PxHere, C:/sellystore-work/ghayma-demo)
             new Kit { Key = "lounge", Slug = "demo-lounge", StoreSlug = "sellystore-demo-lounge", Email = "shopdemo-lounge@sellybot.online", Dir = "shopdemo-lounge", HashKey = "ShopDemoHashLounge" },
+            // «خط البداية»: modest sportswear for «حركة»: track jackets and joggers, hoodies, windbreakers, shoes, gym bags, bottles, mats and
+            // dumbbells, with activity, what the fabric does and coverage on each piece, the look's dots on its own photo, two top-and-bottom
+            // «بكدج» and two gear sets (CC0 photos from Wikimedia Commons and PxHere, C:/sellystore-work/haraka-demo)
+            new Kit { Key = "active", Slug = "demo-active", StoreSlug = "sellystore-demo-active", Email = "shopdemo-active@sellybot.online", Dir = "shopdemo-active", HashKey = "ShopDemoHashActive" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 
