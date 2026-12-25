@@ -1,0 +1,1200 @@
+{
+ "about": "«فخامة»'s sample store (demo-luxe.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"luxe\". Pictures: CC0 photos from The Met's Open Access and Wikimedia Commons (museum furniture, lights and decor; rooms without figures), each one's page in credits; museum pieces stand in for the shop's, and the armchair's plum and olive are the same photo with only its velvet recoloured. Prices in EGP. cats: im = the section's round picture, cv = its cover in the rooms panel.",
+ "name": [
+  "مخمل ونحاس",
+  "Velvet & Brass"
+ ],
+ "biz": "home",
+ "template": "fakhama",
+ "mode": "light",
+ "opts": {},
+ "optImgs": {},
+ "settings": {
+  "contact": {
+   "address": "المهندسين، الجيزة",
+   "hours": "كل يوم من 11 الصبح لـ 10 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 450,
+   "freeOver": 30000,
+   "days": "4-7"
+  },
+  "order": {
+   "maxQty": 10
+  }
+ },
+ "about_text": [
+  "«مخمل ونحاس» متجر تجريبي من Sellybot للأثاث الكلاسيك والتحف، عشان تشوف شكل قالب «فخامة» قبل ما تختاره. الطلب هنا مش بيتسجّل.",
+  "Velvet & Brass is a sample classic furniture and decor shop by Sellybot, so you can see the Fakhama template before you choose it. Orders here aren't kept."
+ ],
+ "ann": [
+  "التوصيل والتركيب علينا في القطع المكتوب عليها | الدفع عند الاستلام | استبدال في 14 يوم",
+  "Delivery and assembly by us on the pieces that say so | Cash on delivery | 14-day exchange"
+ ],
+ "slides": [
+  {
+   "im": "hhero1",
+   "t": [
+    "الفخامة\nتبدأ من القعدة",
+    "Luxury begins\nwith the seat"
+   ],
+   "x": [
+    "فوتيهات وكنب بإطار محفور ومدهّب، ومرايات ونجف يكمّلوا الأوضة. بنصنع بالطلب وبنركّب عندك.",
+    "Carved, gilded armchairs and sofas, with mirrors and chandeliers to finish the room. Made to order and fitted in your home."
+   ],
+   "b": [
+    "اتسوّق القطع",
+    "Shop the pieces"
+   ],
+   "l": ""
+  },
+  {
+   "im": "hhero2",
+   "t": [
+    "نجف يملا\nالأوضة نور",
+    "Chandeliers that\nfill a room"
+   ],
+   "x": [
+    "كريستال ونحاس، والتركيب علينا.",
+    "Crystal and brass, fitted by us."
+   ],
+   "b": [
+    "شوف النجف",
+    "See the chandeliers"
+   ],
+   "l": "lighting"
+  }
+ ],
+ "cats": [
+  {
+   "k": "seating",
+   "n": [
+    "الكنب والفوتيهات",
+    "Sofas & armchairs"
+   ],
+   "d": [
+    "كنب وفوتيهات بإطار خشب زان محفور ومدهّب، والقماش مخمل أو ساتان على ذوقك.",
+    "Sofas and armchairs on carved, gilded beech frames, covered in velvet or satin."
+   ],
+   "im": "cseat",
+   "cv": "vseat"
+  },
+  {
+   "k": "tables",
+   "n": [
+    "الكونسولات والكومودينو",
+    "Consoles & chests"
+   ],
+   "d": [
+    "كونسولات برخام طبيعي وكومودينو وكومودات بأدراج، تشطيب دهبي أو لاكيه.",
+    "Consoles with natural marble tops, nightstands and chests of drawers, in gilt or lacquer."
+   ],
+   "im": "ctables",
+   "cv": "vtables"
+  },
+  {
+   "k": "mirrors",
+   "n": [
+    "المرايات",
+    "Mirrors"
+   ],
+   "d": [
+    "مرايات حيطة بإطارات محفورة، تكبّر الأوضة وتنوّرها.",
+    "Wall mirrors in carved frames that open up a room and light it."
+   ],
+   "im": "cmirrors",
+   "cv": "vmirrors"
+  },
+  {
+   "k": "lighting",
+   "n": [
+    "النجف والإضاءة",
+    "Chandeliers & lights"
+   ],
+   "d": [
+    "نجف كريستال ونحاس، وأباليك وشمعدانات تكمّل الأوضة.",
+    "Crystal and brass chandeliers, with wall lights and candelabra to finish a room."
+   ],
+   "im": "clights",
+   "cv": "vlights"
+  },
+  {
+   "k": "decor",
+   "n": [
+    "التحف والساعات",
+    "Decor & clocks"
+   ],
+   "d": [
+    "ساعات رف وفازات وتماثيل برونز، قطع صغيرة بتفرق في الأوضة.",
+    "Mantel clocks, vases and bronzes: small pieces that change a room."
+   ],
+   "im": "cdecor",
+   "cv": "vdecor"
+  }
+ ],
+ "products": [
+  {
+   "s": "red-velvet-sofa",
+   "c": "seating",
+   "n": [
+    "كنبة مخمل أحمر بإطار مدهّب",
+    "Red velvet sofa, gilded frame"
+   ],
+   "pr": 38500,
+   "feat": true,
+   "stock": 3,
+   "sd": 4,
+   "age": 3,
+   "tg": "كنبة, كنب, مخمل, احمر, sofa, velvet",
+   "im": [
+    "psofa-red"
+   ],
+   "x": {
+    "w": 214,
+    "d": 82,
+    "h": 104,
+    "mat": [
+     "velvet",
+     "beech"
+    ],
+    "fin": [
+     "gold"
+    ],
+    "days": 21,
+    "asm": "inc",
+    "warr": [
+     "سنة على الإطار والتنجيد",
+     "One year on the frame and upholstery"
+    ],
+    "care": [
+     "امسحه بفرشاة ناعمة في اتجاه الوبرة، وأي بقعة بقماشة مبلولة شوية من غير فرك. بعيد عن الشمس المباشرة.",
+     "Brush softly along the pile; blot any spot with a slightly damp cloth, never rub. Keep out of direct sun."
+    ]
+   },
+   "d": [
+    "كنبة تلات مقاعد بضهر منحني ومساند ملفوفة، القماش مخمل أحمر بنقشة بارزة والإطار زان محفور بإيد ومدهّب.\n- المخدة الطويلة بتتشال وبتتقلب\n- القماش بيتغيّر لأي لون من كتالوج المخمل عندنا",
+    "A three-seat sofa with a curved back and rolled arms, in red figured velvet on a hand-carved, gilded beech frame.\n- The long cushion lifts out and turns over\n- Any colour from our velvet book on request"
+   ]
+  },
+  {
+   "s": "velvet-fauteuil",
+   "c": "seating",
+   "n": [
+    "فوتيه لويس مخمل",
+    "Louis velvet armchair"
+   ],
+   "pr": 14500,
+   "feat": true,
+   "stock": 6,
+   "sd": 9,
+   "age": 6,
+   "tg": "فوتيه, كرسي, مخمل, armchair, fauteuil, velvet",
+   "o": [
+    {
+     "n": [
+      "اللون",
+      "Colour"
+     ],
+     "v": [
+      [
+       "أزرق بترولي",
+       "Petrol blue",
+       "#4f7478"
+      ],
+      [
+       "بنفسجي نبيتي",
+       "Plum",
+       "#6a2f4a"
+      ],
+      [
+       "أخضر زيتوني",
+       "Olive green",
+       "#55683f"
+      ]
+     ]
+    }
+   ],
+   "ci": [
+    0,
+    1,
+    2
+   ],
+   "im": [
+    "pfauteuil",
+    "pfauteuil-2",
+    "pfauteuil-3",
+    "pfauteuil-side"
+   ],
+   "x": {
+    "w": 70,
+    "d": 62,
+    "h": 96,
+    "mat": [
+     "velvet",
+     "beech"
+    ],
+    "fin": [
+     "gold"
+    ],
+    "days": 14,
+    "asm": "ready",
+    "warr": [
+     "سنة على الإطار والتنجيد",
+     "One year on the frame and upholstery"
+    ],
+    "care": [
+     "امسحه بفرشاة ناعمة في اتجاه الوبرة، وأي بقعة بقماشة مبلولة شوية من غير فرك. بعيد عن الشمس المباشرة.",
+     "Brush softly along the pile; blot any spot with a slightly damp cloth, never rub. Keep out of direct sun."
+    ]
+   },
+   "d": [
+    "فوتيه بضهر مقوّس ورجول ملفوفة، محفور ومدهّب، والقعدة والضهر مخمل ناعم في تلات ألوان.\n- قعدة مريحة عرضها 58 سم\n- بيوصل متركّب",
+    "An armchair with an arched back and cabriole legs, carved and gilded, the seat and back in soft velvet in three colours.\n- A comfortable 58 cm seat\n- Arrives assembled"
+   ]
+  },
+  {
+   "s": "pink-bergere",
+   "c": "seating",
+   "n": [
+    "فوتيه بيرجير ساتان وردي",
+    "Pink satin bergère"
+   ],
+   "pr": 12800,
+   "stock": 2,
+   "sd": 2,
+   "age": 15,
+   "tg": "فوتيه, بيرجير, وردي, bergere",
+   "im": [
+    "pbergere"
+   ],
+   "x": {
+    "w": 72,
+    "d": 70,
+    "h": 98,
+    "mat": [
+     "beech"
+    ],
+    "fin": [
+     "gold"
+    ],
+    "days": 14,
+    "asm": "ready",
+    "warr": [
+     "سنة على الإطار والتنجيد",
+     "One year on the frame and upholstery"
+    ],
+    "care": [
+     "امسحه بفرشاة ناعمة في اتجاه الوبرة، وأي بقعة بقماشة مبلولة شوية من غير فرك. بعيد عن الشمس المباشرة.",
+     "Brush softly along the pile; blot any spot with a slightly damp cloth, never rub. Keep out of direct sun."
+    ]
+   },
+   "d": [
+    "بيرجير عميق بجوانب مقفولة ومخدة قعدة منفوخة، القماش ساتان وردي والإطار مدهّب.",
+    "A deep bergère with closed sides and a plump seat cushion, in pink satin on a gilded frame."
+   ]
+  },
+  {
+   "s": "blue-settee",
+   "c": "seating",
+   "n": [
+    "كنبة كلاسيك زرقا فاتحة",
+    "Pale blue classic settee"
+   ],
+   "pr": 27000,
+   "stock": 2,
+   "sd": 1,
+   "age": 22,
+   "tg": "كنبة, ازرق, settee",
+   "im": [
+    "psettee"
+   ],
+   "x": {
+    "w": 190,
+    "d": 68,
+    "h": 96,
+    "mat": [
+     "beech"
+    ],
+    "fin": [
+     "gold"
+    ],
+    "days": 21,
+    "asm": "inc",
+    "warr": [
+     "سنة على الإطار والتنجيد",
+     "One year on the frame and upholstery"
+    ],
+    "care": [
+     "امسحه بفرشاة ناعمة في اتجاه الوبرة، وأي بقعة بقماشة مبلولة شوية من غير فرك. بعيد عن الشمس المباشرة.",
+     "Brush softly along the pile; blot any spot with a slightly damp cloth, never rub. Keep out of direct sun."
+    ]
+   },
+   "d": [
+    "كنبة مستقيمة بضهر واطي ومساند رفيعة، قماش ساتان أزرق فاتح بنقشة صغيرة. تنفع للمدخل أو أوضة الاستقبال.",
+    "A straight settee with a low back and slim arms in pale blue figured satin, for a hall or a reception room."
+   ]
+  },
+  {
+   "s": "tufted-armchair",
+   "c": "seating",
+   "n": [
+    "فوتيه كابيتونيه مخمل أخضر",
+    "Green tufted velvet armchair"
+   ],
+   "pr": 13900,
+   "old": 16500,
+   "stock": 3,
+   "sd": 5,
+   "age": 30,
+   "tg": "فوتيه, كابيتونيه, اخضر, مخمل, tufted",
+   "im": [
+    "ptufted-chair"
+   ],
+   "x": {
+    "w": 66,
+    "d": 70,
+    "h": 112,
+    "mat": [
+     "velvet",
+     "beech"
+    ],
+    "fin": [
+     "gold"
+    ],
+    "asm": "ready",
+    "warr": [
+     "سنة على الإطار والتنجيد",
+     "One year on the frame and upholstery"
+    ],
+    "care": [
+     "امسحه بفرشاة ناعمة في اتجاه الوبرة، وأي بقعة بقماشة مبلولة شوية من غير فرك. بعيد عن الشمس المباشرة.",
+     "Brush softly along the pile; blot any spot with a slightly damp cloth, never rub. Keep out of direct sun."
+    ]
+   },
+   "d": [
+    "فوتيه بضهر عالي كابيتونيه ومساند ملفوفة زي الحبل، مخمل أخضر غامق وإطار مدهّب على عجل صغير.",
+    "A high-backed tufted armchair with rope-twist arms, in deep green velvet on a gilded frame with small castors."
+   ]
+  },
+  {
+   "s": "tufted-pouf",
+   "c": "seating",
+   "n": [
+    "بوف كابيتونيه برجول حبال",
+    "Tufted pouf on rope legs"
+   ],
+   "pr": 6200,
+   "stock": 5,
+   "sd": 3,
+   "age": 11,
+   "tg": "بوف, كابيتونيه, pouf, stool",
+   "im": [
+    "ppouf"
+   ],
+   "x": {
+    "w": 62,
+    "d": 62,
+    "h": 44,
+    "mat": [
+     "beech"
+    ],
+    "fin": [
+     "antique"
+    ],
+    "asm": "ready",
+    "warr": [
+     "سنة على الإطار والتنجيد",
+     "One year on the frame and upholstery"
+    ],
+    "care": [
+     "امسحه بفرشاة ناعمة في اتجاه الوبرة، وأي بقعة بقماشة مبلولة شوية من غير فرك. بعيد عن الشمس المباشرة.",
+     "Brush softly along the pile; blot any spot with a slightly damp cloth, never rub. Keep out of direct sun."
+    ]
+   },
+   "d": [
+    "بوف مدوّر كابيتونيه بقماش دمسق فضي، رجوله محفورة على شكل حبال معقودة.",
+    "A round tufted pouf in silvery damask on legs carved as knotted rope."
+   ]
+  },
+  {
+   "s": "green-bench",
+   "c": "seating",
+   "n": [
+    "بنش جوز بمخمل أخضر",
+    "Walnut bench in green velvet"
+   ],
+   "pr": 7400,
+   "stock": 4,
+   "sd": 1,
+   "age": 26,
+   "tg": "بنش, جوز, مخمل, bench",
+   "im": [
+    "pbench"
+   ],
+   "x": {
+    "w": 98,
+    "d": 46,
+    "h": 48,
+    "mat": [
+     "velvet",
+     "walnut"
+    ],
+    "fin": [
+     "natural"
+    ],
+    "asm": "ready",
+    "warr": [
+     "سنة على الإطار والتنجيد",
+     "One year on the frame and upholstery"
+    ],
+    "care": [
+     "امسحه بفرشاة ناعمة في اتجاه الوبرة، وأي بقعة بقماشة مبلولة شوية من غير فرك. بعيد عن الشمس المباشرة.",
+     "Brush softly along the pile; blot any spot with a slightly damp cloth, never rub. Keep out of direct sun."
+    ]
+   },
+   "d": [
+    "بنش خشب جوز محفور بقعدة مخمل أخضر، لآخر السرير أو جنب المدخل.",
+    "A carved walnut bench with a green velvet seat, for the foot of a bed or by the door."
+   ]
+  },
+  {
+   "s": "marble-console",
+   "c": "tables",
+   "n": [
+    "كونسول مدهّب برخامة حمرا",
+    "Gilded console, red marble top"
+   ],
+   "pr": 18500,
+   "feat": true,
+   "stock": 3,
+   "sd": 3,
+   "age": 8,
+   "tg": "كونسول, رخام, مدهب, console",
+   "im": [
+    "pconsole"
+   ],
+   "x": {
+    "w": 128,
+    "d": 52,
+    "h": 86,
+    "mat": [
+     "beech",
+     "marble"
+    ],
+    "fin": [
+     "gold"
+    ],
+    "days": 18,
+    "asm": "inc",
+    "warr": [
+     "سنتين على الخشب والأدراج",
+     "Two years on the wood and drawers"
+    ],
+    "care": [
+     "قماشة ناشفة، وشمع أثاث مرة كل كام شهر. الرخام يتمسح بمية وصابون خفيف وينشف على طول.",
+     "A dry cloth, and furniture wax every few months. Wipe the marble with mild soapy water and dry it at once."
+    ]
+   },
+   "d": [
+    "كونسول حيطة محفور ومدهّب بالكامل، فوقه رخامة حمرا بعروق رمادي. بيتثبّت في الحيطة ومعاه المسامير.",
+    "A wall console carved and gilded all over, topped with red marble veined in grey. Fixed to the wall; fittings included."
+   ]
+  },
+  {
+   "s": "round-gueridon",
+   "c": "tables",
+   "n": [
+    "ترابيزة جانبية مدوّرة نحاس",
+    "Round brass side table"
+   ],
+   "pr": 5900,
+   "old": 7200,
+   "stock": 6,
+   "sd": 7,
+   "age": 19,
+   "tg": "ترابيزة, جانبية, نحاس, gueridon, side table",
+   "im": [
+    "pgueridon"
+   ],
+   "x": {
+    "w": 46,
+    "d": 46,
+    "h": 72,
+    "mat": [
+     "brass",
+     "onyx"
+    ],
+    "fin": [
+     "gold"
+    ],
+    "asm": "self",
+    "warr": [
+     "سنتين على الخشب والأدراج",
+     "Two years on the wood and drawers"
+    ],
+    "care": [
+     "قماشة ناشفة، وشمع أثاث مرة كل كام شهر. الرخام يتمسح بمية وصابون خفيف وينشف على طول.",
+     "A dry cloth, and furniture wax every few months. Wipe the marble with mild soapy water and dry it at once."
+    ]
+   },
+   "d": [
+    "ترابيزة صغيرة مدوّرة رجولها نحاس رفيع وفوقها أونيكس عسلي، جنب الفوتيه أو السرير.",
+    "A small round table on slender brass legs with a honey onyx top, beside an armchair or a bed."
+   ]
+  },
+  {
+   "s": "walnut-nightstand",
+   "c": "tables",
+   "n": [
+    "كومودينو جوز بدرجين",
+    "Two-drawer walnut nightstand"
+   ],
+   "pr": 9800,
+   "stock": 4,
+   "sd": 2,
+   "age": 13,
+   "tg": "كومودينو, جوز, nightstand",
+   "im": [
+    "pnightstand"
+   ],
+   "x": {
+    "w": 48,
+    "d": 38,
+    "h": 70,
+    "mat": [
+     "walnut"
+    ],
+    "fin": [
+     "natural"
+    ],
+    "days": 12,
+    "asm": "ready",
+    "warr": [
+     "سنتين على الخشب والأدراج",
+     "Two years on the wood and drawers"
+    ],
+    "care": [
+     "قماشة ناشفة، وشمع أثاث مرة كل كام شهر. الرخام يتمسح بمية وصابون خفيف وينشف على طول.",
+     "A dry cloth, and furniture wax every few months. Wipe the marble with mild soapy water and dry it at once."
+    ]
+   },
+   "d": [
+    "كومودينو قشرة جوز بدرجين منفوخين ومقابض نحاس، على رجول ملفوفة.",
+    "A walnut-veneered nightstand with two bowed drawers and brass handles, on cabriole legs."
+   ]
+  },
+  {
+   "s": "black-commode",
+   "c": "tables",
+   "n": [
+    "كومود أسود برخامة بيضا",
+    "Black commode, white marble top"
+   ],
+   "pr": 21000,
+   "stock": 2,
+   "sd": 0,
+   "age": 9,
+   "tg": "كومود, اسود, رخام, commode",
+   "im": [
+    "pcommode-black"
+   ],
+   "x": {
+    "w": 112,
+    "d": 50,
+    "h": 92,
+    "mat": [
+     "mahog",
+     "marble",
+     "bronze"
+    ],
+    "fin": [
+     "black"
+    ],
+    "days": 21,
+    "asm": "ready",
+    "warr": [
+     "سنتين على الخشب والأدراج",
+     "Two years on the wood and drawers"
+    ],
+    "care": [
+     "قماشة ناشفة، وشمع أثاث مرة كل كام شهر. الرخام يتمسح بمية وصابون خفيف وينشف على طول.",
+     "A dry cloth, and furniture wax every few months. Wipe the marble with mild soapy water and dry it at once."
+    ]
+   },
+   "d": [
+    "كومود بخطوط مستقيمة، لاكيه أسود لامع وحليات برونز، وفوقه رخامة بيضا. درج فوق وضلفتين تحت.",
+    "A straight-lined commode in black lacquer with bronze mounts and a white marble top: a drawer above, two doors below."
+   ]
+  },
+  {
+   "s": "ivory-commode",
+   "c": "tables",
+   "n": [
+    "كومود أوف وايت ودهبي",
+    "Ivory and gold commode"
+   ],
+   "pr": 19500,
+   "stock": 2,
+   "sd": 1,
+   "age": 17,
+   "tg": "كومود, اوف وايت, commode",
+   "im": [
+    "pcommode-ivory"
+   ],
+   "x": {
+    "w": 118,
+    "d": 56,
+    "h": 88,
+    "mat": [
+     "beech",
+     "marble"
+    ],
+    "fin": [
+     "ivory",
+     "gold"
+    ],
+    "days": 21,
+    "asm": "ready",
+    "warr": [
+     "سنتين على الخشب والأدراج",
+     "Two years on the wood and drawers"
+    ],
+    "care": [
+     "قماشة ناشفة، وشمع أثاث مرة كل كام شهر. الرخام يتمسح بمية وصابون خفيف وينشف على طول.",
+     "A dry cloth, and furniture wax every few months. Wipe the marble with mild soapy water and dry it at once."
+    ]
+   },
+   "d": [
+    "كومود منفوخ بتلات أدراج، دهان أوف وايت وحليات مدهّبة ورخامة رمادي.",
+    "A bombé commode with three drawers, ivory paint, gilded carving and a grey marble top."
+   ]
+  },
+  {
+   "s": "tall-gilt-mirror",
+   "c": "mirrors",
+   "n": [
+    "مراية حيطة طويلة مدهّبة",
+    "Tall gilded wall mirror"
+   ],
+   "pr": 11500,
+   "feat": true,
+   "stock": 4,
+   "sd": 6,
+   "age": 5,
+   "tg": "مراية, مرايه, مدهبة, mirror",
+   "im": [
+    "pmirror-tall"
+   ],
+   "x": {
+    "w": 76,
+    "d": 6,
+    "h": 152,
+    "mat": [
+     "beech",
+     "mirror"
+    ],
+    "fin": [
+     "gold"
+    ],
+    "days": 10,
+    "asm": "inc",
+    "warr": [
+     "سنة على الإطار والتنجيد",
+     "One year on the frame and upholstery"
+    ],
+    "care": [
+     "الإزاز يتمسح بمنظف إزاز على القماشة مش على المراية، والإطار بفرشاة ناشفة.",
+     "Spray glass cleaner on the cloth, not the mirror; dust the frame with a dry brush."
+    ]
+   },
+   "d": [
+    "مراية طويلة بإطار محفور ومدهّب وتاج فوق، تتحط فوق كونسول أو لوحدها في المدخل.",
+    "A tall mirror in a carved, gilded frame with a crest, above a console or alone in a hall."
+   ]
+  },
+  {
+   "s": "arched-walnut-mirror",
+   "c": "mirrors",
+   "n": [
+    "مراية بقوس خشب جوز",
+    "Arched walnut mirror"
+   ],
+   "pr": 4800,
+   "stock": 7,
+   "sd": 8,
+   "age": 24,
+   "tg": "مراية, قوس, جوز, mirror",
+   "im": [
+    "pmirror-arch"
+   ],
+   "x": {
+    "w": 52,
+    "d": 4,
+    "h": 78,
+    "mat": [
+     "walnut",
+     "mirror"
+    ],
+    "fin": [
+     "natural"
+    ],
+    "asm": "ready",
+    "warr": [
+     "سنة على الإطار والتنجيد",
+     "One year on the frame and upholstery"
+    ],
+    "care": [
+     "الإزاز يتمسح بمنظف إزاز على القماشة مش على المراية، والإطار بفرشاة ناشفة.",
+     "Spray glass cleaner on the cloth, not the mirror; dust the frame with a dry brush."
+    ]
+   },
+   "d": [
+    "مراية بسيطة بإطار جوز وقوس من فوق، للحمام أو أوضة النوم.",
+    "A plain mirror in a walnut frame arched at the top, for a bathroom or bedroom."
+   ]
+  },
+  {
+   "s": "rococo-mirror",
+   "c": "mirrors",
+   "n": [
+    "مراية روكوكو مدهّبة",
+    "Gilded rococo mirror"
+   ],
+   "pr": 13800,
+   "stock": 3,
+   "sd": 2,
+   "age": 4,
+   "tg": "مراية, روكوكو, mirror",
+   "im": [
+    "pmirror-rococo"
+   ],
+   "x": {
+    "w": 84,
+    "d": 8,
+    "h": 140,
+    "mat": [
+     "beech",
+     "mirror"
+    ],
+    "fin": [
+     "gold"
+    ],
+    "days": 14,
+    "asm": "inc",
+    "warr": [
+     "سنة على الإطار والتنجيد",
+     "One year on the frame and upholstery"
+    ],
+    "care": [
+     "الإزاز يتمسح بمنظف إزاز على القماشة مش على المراية، والإطار بفرشاة ناشفة.",
+     "Spray glass cleaner on the cloth, not the mirror; dust the frame with a dry brush."
+    ]
+   },
+   "d": [
+    "مراية بإطار مخرّم كله فروع وورق شجر محفور ومدهّب. القطعة اللي بتلفت النظر في الأوضة.",
+    "A mirror in an open frame of carved, gilded branches and leaves: the piece a room turns to."
+   ]
+  },
+  {
+   "s": "crystal-chandelier",
+   "c": "lighting",
+   "n": [
+    "نجفة كريستال ودهبي 24 لمبة",
+    "24-light crystal and gilt chandelier"
+   ],
+   "pr": 32000,
+   "feat": true,
+   "stock": 2,
+   "sd": 3,
+   "age": 2,
+   "tg": "نجفة, نجف, كريستال, chandelier",
+   "im": [
+    "pchand-crystal"
+   ],
+   "x": {
+    "w": 90,
+    "d": 90,
+    "h": 120,
+    "mat": [
+     "crystal",
+     "brass"
+    ],
+    "fin": [
+     "gold"
+    ],
+    "days": 20,
+    "asm": "inc",
+    "warr": [
+     "سنة على الكهربا والتركيب",
+     "One year on the wiring and fitting"
+    ],
+    "care": [
+     "افصل الكهربا قبل التنضيف. الكريستال يتمسح حتة حتة بقماشة قطن، والنحاس بقماشة ناشفة.",
+     "Switch off before cleaning. Wipe the crystals one by one with a cotton cloth, the brass with a dry one."
+    ]
+   },
+   "d": [
+    "نجفة كبيرة بـ 24 لمبة على دورين، دراعات نحاس مدهّب وسلاسل كريستال. للصالون أو السفرة.\n- اللمبات E14 مش معاها\n- التركيب علينا في القاهرة والجيزة",
+    "A large two-tier chandelier with 24 lights, gilt brass arms and crystal chains, for a salon or dining room.\n- E14 bulbs not included\n- Fitting by us in Cairo and Giza"
+   ]
+  },
+  {
+   "s": "brass-chandelier",
+   "c": "lighting",
+   "n": [
+    "نجفة نحاس 16 لمبة",
+    "16-light brass chandelier"
+   ],
+   "pr": 16500,
+   "stock": 3,
+   "sd": 2,
+   "age": 14,
+   "tg": "نجفة, نحاس, chandelier, brass",
+   "im": [
+    "pchand-brass"
+   ],
+   "x": {
+    "w": 86,
+    "d": 86,
+    "h": 78,
+    "mat": [
+     "brass"
+    ],
+    "fin": [
+     "antique"
+    ],
+    "days": 14,
+    "asm": "inc",
+    "warr": [
+     "سنة على الكهربا والتركيب",
+     "One year on the wiring and fitting"
+    ],
+    "care": [
+     "افصل الكهربا قبل التنضيف. الكريستال يتمسح حتة حتة بقماشة قطن، والنحاس بقماشة ناشفة.",
+     "Switch off before cleaning. Wipe the crystals one by one with a cotton cloth, the brass with a dry one."
+    ]
+   },
+   "d": [
+    "نجفة نحاس مصبوب بدراعات ملفوفة على دورين وكورة تحت، شكل هولندي قديم.",
+    "A cast brass chandelier with two tiers of curved arms and a ball below, in the old Dutch shape."
+   ]
+  },
+  {
+   "s": "gilt-candelabrum",
+   "c": "lighting",
+   "n": [
+    "شمعدان نحاس مدهّب 7 شمع",
+    "Seven-light gilt candelabrum"
+   ],
+   "pr": 3900,
+   "stock": 8,
+   "sd": 11,
+   "age": 20,
+   "tg": "شمعدان, نحاس, candelabrum",
+   "im": [
+    "pcandelabrum"
+   ],
+   "x": {
+    "w": 34,
+    "d": 34,
+    "h": 82,
+    "mat": [
+     "brass"
+    ],
+    "fin": [
+     "gold"
+    ],
+    "asm": "ready",
+    "warr": [
+     "سنتين على الخشب والأدراج",
+     "Two years on the wood and drawers"
+    ],
+    "care": [
+     "الإزاز يتمسح بمنظف إزاز على القماشة مش على المراية، والإطار بفرشاة ناشفة.",
+     "Spray glass cleaner on the cloth, not the mirror; dust the frame with a dry brush."
+    ]
+   },
+   "d": [
+    "شمعدان طويل لـ 7 شمع، نحاس مدهّب، يتحط على السفرة أو الكونسول.",
+    "A tall candelabrum for seven candles in gilt brass, for a dining table or a console."
+   ]
+  },
+  {
+   "s": "gilt-sconce",
+   "c": "lighting",
+   "n": [
+    "أبليك حيطة مدهّب بلمبتين",
+    "Two-light gilt wall sconce"
+   ],
+   "pr": 2600,
+   "stock": 12,
+   "sd": 14,
+   "age": 10,
+   "tg": "ابليك, اباليك, sconce, wall light",
+   "im": [
+    "psconce"
+   ],
+   "x": {
+    "w": 28,
+    "d": 18,
+    "h": 46,
+    "mat": [
+     "brass"
+    ],
+    "fin": [
+     "gold"
+    ],
+    "asm": "inc",
+    "warr": [
+     "سنة على الكهربا والتركيب",
+     "One year on the wiring and fitting"
+    ],
+    "care": [
+     "افصل الكهربا قبل التنضيف. الكريستال يتمسح حتة حتة بقماشة قطن، والنحاس بقماشة ناشفة.",
+     "Switch off before cleaning. Wipe the crystals one by one with a cotton cloth, the brass with a dry one."
+    ]
+   },
+   "d": [
+    "أبليك نحاس مدهّب بفرعين ملفوفين وكاسات شمع، السعر للقطعة الواحدة. خده جوز على جنبين المراية.",
+    "A gilt brass sconce with two curling branches and candle cups, priced per piece. Take a pair either side of a mirror."
+   ]
+  },
+  {
+   "s": "rococo-clock",
+   "c": "decor",
+   "n": [
+    "ساعة رف روكوكو مدهّبة",
+    "Gilded rococo mantel clock"
+   ],
+   "pr": 8900,
+   "feat": true,
+   "stock": 3,
+   "sd": 4,
+   "age": 7,
+   "tg": "ساعة, رف, روكوكو, clock",
+   "im": [
+    "pclock"
+   ],
+   "x": {
+    "w": 36,
+    "d": 16,
+    "h": 62,
+    "mat": [
+     "bronze",
+     "porcelain"
+    ],
+    "fin": [
+     "gold"
+    ],
+    "asm": "ready",
+    "warr": [
+     "سنتين على الماكينة",
+     "Two years on the movement"
+    ],
+    "care": [
+     "الدهب يتنفض بفرشاة ناشفة بس، من غير مية ولا منظفات.",
+     "Dust the gilding with a dry brush only, never water or cleaners."
+    ]
+   },
+   "d": [
+    "ساعة رف من البرونز المدهّب بفروع وورد ملفوف، ووش مينا أبيض بأرقام رومانية. ماكينتها كوارتز ساكتة.",
+    "A gilt bronze mantel clock wrapped in scrolls and flowers, with a white enamel dial and Roman numerals. A silent quartz movement."
+   ]
+  },
+  {
+   "s": "porphyry-urn",
+   "c": "decor",
+   "n": [
+    "فازة بورفير على قاعدة",
+    "Porphyry urn on a plinth"
+   ],
+   "pr": 7600,
+   "stock": 4,
+   "sd": 2,
+   "age": 21,
+   "tg": "فازة, بورفير, urn, vase",
+   "im": [
+    "purn"
+   ],
+   "x": {
+    "w": 24,
+    "d": 24,
+    "h": 58,
+    "mat": [
+     "resin",
+     "brass"
+    ],
+    "fin": [
+     "bronze"
+    ],
+    "asm": "ready",
+    "warr": [
+     "سنة",
+     "One year"
+    ],
+    "care": [
+     "الدهب يتنفض بفرشاة ناشفة بس، من غير مية ولا منظفات.",
+     "Dust the gilding with a dry brush only, never water or cleaners."
+    ]
+   },
+   "d": [
+    "فازة بإيدين على قاعدة مربعة، شكل حجر البورفير الأحمر بحليات نحاس.",
+    "A two-handled urn on a square plinth in red porphyry effect with brass mounts."
+   ]
+  },
+  {
+   "s": "bronze-horse",
+   "c": "decor",
+   "n": [
+    "تمثال حصان برونز",
+    "Bronze trotting horse"
+   ],
+   "pr": 6800,
+   "stock": 5,
+   "sd": 3,
+   "age": 16,
+   "tg": "تمثال, حصان, برونز, horse, bronze",
+   "im": [
+    "phorse"
+   ],
+   "x": {
+    "w": 30,
+    "d": 11,
+    "h": 26,
+    "mat": [
+     "bronze"
+    ],
+    "fin": [
+     "bronze"
+    ],
+    "asm": "ready",
+    "warr": [
+     "سنة",
+     "One year"
+    ],
+    "care": [
+     "الدهب يتنفض بفرشاة ناشفة بس، من غير مية ولا منظفات.",
+     "Dust the gilding with a dry brush only, never water or cleaners."
+    ]
+   },
+   "d": [
+    "تمثال حصان ماشي من البرونز الغامق على قاعدة بيضاوي، للمكتب أو الرف.",
+    "A dark bronze horse at a trot on an oval base, for a desk or a shelf."
+   ]
+  },
+  {
+   "s": "celadon-vase",
+   "c": "decor",
+   "n": [
+    "فازة سيلادون بحليات نحاس",
+    "Celadon vase with brass mounts"
+   ],
+   "pr": 9200,
+   "stock": 0,
+   "sd": 5,
+   "age": 27,
+   "tg": "فازة, سيلادون, vase",
+   "im": [
+    "pvase-celadon"
+   ],
+   "x": {
+    "w": 30,
+    "d": 22,
+    "h": 48,
+    "mat": [
+     "porcelain",
+     "brass"
+    ],
+    "fin": [
+     "gold"
+    ],
+    "asm": "ready",
+    "warr": [
+     "سنة",
+     "One year"
+    ],
+    "care": [
+     "الدهب يتنفض بفرشاة ناشفة بس، من غير مية ولا منظفات.",
+     "Dust the gilding with a dry brush only, never water or cleaners."
+    ]
+   },
+   "d": [
+    "فازة بورسلين لون سيلادون بشقوق رفيعة في الطلا، في إطار نحاس مدهّب بإيدين ملفوفين.",
+    "A crackle-glazed celadon porcelain vase held in gilt brass mounts with curling handles."
+   ]
+  }
+ ],
+ "tiers": [
+  {
+   "n": [
+    "الأباليك جوز",
+    "Sconces in pairs"
+   ],
+   "p": [
+    "gilt-sconce"
+   ],
+   "t": [
+    [
+     2,
+     10
+    ]
+   ]
+  }
+ ],
+ "packs": [
+  {
+   "n": [
+    "طقم المدخل: كونسول + مراية طويلة",
+    "Hall set: console + tall mirror"
+   ],
+   "price": 26500,
+   "p": [
+    "marble-console",
+    "tall-gilt-mirror"
+   ]
+  }
+ ],
+ "credits": {
+  "psofa-red": "cc0 https://www.metmuseum.org/art/collection/search/206984",
+  "pfauteuil": "cc0 https://www.metmuseum.org/art/collection/search/822431",
+  "pfauteuil-2": "cc0 https://www.metmuseum.org/art/collection/search/822431",
+  "pfauteuil-3": "cc0 https://www.metmuseum.org/art/collection/search/822431",
+  "pfauteuil-side": "cc0 https://www.metmuseum.org/art/collection/search/822432",
+  "pbergere": "cc0 https://www.metmuseum.org/art/collection/search/206995",
+  "psettee": "cc0 https://www.metmuseum.org/art/collection/search/236064",
+  "ptufted-chair": "cc0 https://www.metmuseum.org/art/collection/search/209222",
+  "ppouf": "cc0 https://www.metmuseum.org/art/collection/search/207512",
+  "pbench": "cc0 https://www.metmuseum.org/art/collection/search/237988",
+  "pconsole": "cc0 https://www.metmuseum.org/art/collection/search/889050",
+  "pgueridon": "cc0 https://www.metmuseum.org/art/collection/search/631283",
+  "pnightstand": "cc0 https://www.metmuseum.org/art/collection/search/205808",
+  "pcommode-black": "cc0 https://www.metmuseum.org/art/collection/search/206966",
+  "pcommode-ivory": "cc0 https://www.metmuseum.org/art/collection/search/205743",
+  "pmirror-tall": "cc0 https://www.metmuseum.org/art/collection/search/199762",
+  "pmirror-arch": "cc0 https://www.metmuseum.org/art/collection/search/195066",
+  "pmirror-rococo": "cc0 https://www.metmuseum.org/art/collection/search/202601",
+  "pchand-crystal": "cc0 https://www.metmuseum.org/art/collection/search/205441",
+  "pchand-brass": "cc0 https://www.metmuseum.org/art/collection/search/202976",
+  "pcandelabrum": "cc0 https://www.metmuseum.org/art/collection/search/658639",
+  "psconce": "cc0 https://www.metmuseum.org/art/collection/search/205766",
+  "pclock": "cc0 https://www.metmuseum.org/art/collection/search/198012",
+  "purn": "cc0 https://www.metmuseum.org/art/collection/search/825370",
+  "phorse": "cc0 https://www.metmuseum.org/art/collection/search/195196",
+  "cseat": "cc0 https://www.metmuseum.org/art/collection/search/822432",
+  "ctables": "cc0 https://www.metmuseum.org/art/collection/search/631283",
+  "cmirrors": "cc0 https://www.metmuseum.org/art/collection/search/202601",
+  "clights": "cc0 https://www.metmuseum.org/art/collection/search/205441",
+  "cdecor": "cc0 https://www.metmuseum.org/art/collection/search/198012",
+  "vseat": "cc0 https://commons.wikimedia.org/wiki/File:H%C3%B4tel_Ch%C3%A2teau_Cran_Chaud_Chicoutimi_-_Divan_dans_la_verri%C3%A8re.jpg",
+  "vtables": "cc0 https://www.metmuseum.org/art/collection/search/199118",
+  "vmirrors": "cc0 https://www.metmuseum.org/art/collection/search/202996",
+  "vlights": "cc0 https://commons.wikimedia.org/wiki/File:Plaza_Hotel_chandeliers,_Sept_2017.jpg",
+  "vdecor": "cc0 https://www.metmuseum.org/art/collection/search/202996",
+  "hhero1": "cc0 https://www.metmuseum.org/art/collection/search/205523",
+  "hmhero1": "cc0 https://www.metmuseum.org/art/collection/search/205523",
+  "hhero2": "cc0 https://commons.wikimedia.org/wiki/File:2024_L%C3%A1ny_castle_interior_2.jpg",
+  "hmhero2": "cc0 https://commons.wikimedia.org/wiki/File:2024_L%C3%A1ny_castle_interior_2.jpg",
+  "pvase-celadon": "cc0 https://www.metmuseum.org/art/collection/search/205426"
+ }
+}

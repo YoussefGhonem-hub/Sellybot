@@ -92,6 +92,9 @@ namespace RiwaqChat
             // «السندرة»: vintage and second-hand clothes for «أرشيف»: one of each piece with its number, year, condition, flaws as written
             // and measurements in cm, a jumper in three sizes, a two-piece «بكدج» (CC0 / public-domain photos from Wikimedia Commons, C:/sellystore-work/arsheef-demo)
             new Kit { Key = "vintage", Slug = "demo-vintage", StoreSlug = "sellystore-demo-vintage", Email = "shopdemo-vintage@sellybot.online", Dir = "shopdemo-vintage", HashKey = "ShopDemoHashVintage" },
+            // «مخمل ونحاس»: classic furniture, mirrors, chandeliers and decor for «فخامة»: size in cm, material, finish, made to order and
+            // assembly on each piece, an armchair in three velvets, an entrance «بكدج» (CC0 photos from The Met and Wikimedia Commons, C:/sellystore-work/fakhama-demo)
+            new Kit { Key = "luxe", Slug = "demo-luxe", StoreSlug = "sellystore-demo-luxe", Email = "shopdemo-luxe@sellybot.online", Dir = "shopdemo-luxe", HashKey = "ShopDemoHashLuxe" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 
