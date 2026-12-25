@@ -169,8 +169,9 @@ namespace RiwaqChat
 
             Add("set_assistant", "The store assistant", "The assistant that answers the store's customers in the chat, WhatsApp, Messenger...: its name, welcome message, 4 suggested questions, instructions (how to talk, rules), the chat colour/title/logo and the chat link name.",
                 Obj(D("assistant_name", S("Optional name, e.g. سارة; empty = speaks as the store"), "welcome", S("First message, up to 600 characters, **bold** allowed"), "suggestions", A(D("type", "string"), "Up to 4 short questions"),
-                    "instructions", S("How to talk and the store's rules, in the merchant's voice. Replaces ALL of them: to add one rule use add_rule"),
-                    "add_rule", S("One more rule for the assistant, in the merchant's words, added at the end of its instructions (the rest stays)"), "chat_color", S("#rrggbb"), "chat_title", S("Chat window title"), "chat_logo_url", S("Logo link for the chat bubble"),
+                    "instructions", S("How to talk and the store's rules, in the merchant's voice. Replaces ALL of them (read the current ones in get_store first): to add one rule use add_rule, to take one out use remove_rule"),
+                    "add_rule", S("One more rule for the assistant, in the merchant's words, added at the end of its instructions (the rest stays)"),
+                    "remove_rule", S("A few words of a rule to take out, copied as written in get_store's assistant.instructions: the sentence that has them goes, the rest stays. With add_rule too, the new rule takes its place"), "chat_color", S("#rrggbb"), "chat_title", S("Chat window title"), "chat_logo_url", S("Logo link for the chat bubble"),
                     "chat_link", S("Chat link name: small English letters, digits, dashes (sellybot.online/?store=<name>)"))),
                 true, false, true, (x, a) => SetAssistant(x, a));
 
@@ -483,6 +484,17 @@ namespace RiwaqChat
             if (Has(a, "assistant_name")) { sets.Add("BotName=@bot"); ps.Add("@bot"); ps.Add(Str(a, "assistant_name", 50)); }
             if (Has(a, "welcome")) { sets.Add("Welcome=@w"); ps.Add("@w"); var v = Str(a, "welcome", 600); ps.Add(v.Length == 0 ? null : v); }
             string ins = Has(a, "instructions") ? ShopJson.Str(a["instructions"], 20000) : null;
+            // remove_rule: the sentence that has these words goes, the rest stays (2026-12-25, Lavin: «شيل محتاجه الريب ولا القطيفه» got
+            // «مش قادر أشيل قاعدة واحدة، الأداة بتستبدل التعليمات كلها»)
+            string drop = Has(a, "remove_rule") ? Regex.Replace(Str(a, "remove_rule", 300), @"\s+", " ").Trim() : "", removed = null;
+            if (drop.Length > 0)
+            {
+                string cur = ins;
+                if (cur == null) using (var q = Db.Cmd(c, "SELECT Instructions FROM dbo.Stores WHERE Id=@id", "@id", s.Id)) cur = q.ExecuteScalar() as string;
+                var left = DropRule(cur ?? "", drop, out removed);
+                if (removed == null) lost.Add("remove_rule: no rule has the words «" + drop + "»; copy a few words exactly as they are in get_store's assistant.instructions");
+                else ins = left;
+            }
             // add_rule: one more line at the end, the merchant's other instructions kept (2026-12-18: «بلاش الوكيل يكرر الكلام» to سيلّي saved nothing)
             string rule = Has(a, "add_rule") ? Regex.Replace(Str(a, "add_rule", 1000), @"\s+", " ").Trim() : "";
             if (rule.Length > 0)
@@ -540,7 +552,39 @@ namespace RiwaqChat
                 }
             }
             var now = Db.StoreById(c, s.Id);
-            return D("ok", true, "chat_link", x.Origin + "/?store=" + now.Slug, "welcome", now.Welcome ?? "", "suggestions", (now.Suggestions ?? "").Split('\n').Where(z => z.Trim().Length > 0).ToArray(), "not_saved", lost);
+            var back = D("ok", true, "chat_link", x.Origin + "/?store=" + now.Slug, "welcome", now.Welcome ?? "", "suggestions", (now.Suggestions ?? "").Split('\n').Where(z => z.Trim().Length > 0).ToArray(), "not_saved", lost);
+            if (removed != null) back["removed"] = removed;
+            if (drop.Length > 0 || rule.Length > 0) back["instructions_now"] = now.Instructions ?? "";
+            return back;
+        }
+
+        // the instructions without the sentence(s) that have these words: a line of one sentence goes whole, a longer one loses only that sentence.
+        // removed = what went (null = nothing matched). Matching forgives hamza, ta marbuta, alef maqsura, tatweel, diacritics and spaces.
+        internal static string DropRule(string text, string words, out string removed)
+        {
+            removed = null;
+            string want = RuleNorm(words); if (want.Length < 3) return text;
+            var gone = new List<string>(); var keep = new List<string>();
+            foreach (var line in (text ?? "").Replace("\r", "").Split('\n'))
+            {
+                if (!RuleNorm(line).Contains(want)) { keep.Add(line); continue; }
+                var parts = Regex.Split(line, @"(?<=[.!؟?])\s+").Where(z => z.Trim().Length > 0).ToList();
+                var rest = parts.Where(z => !RuleNorm(z).Contains(want)).ToList();
+                if (parts.Count < 2 || rest.Count == 0) { gone.Add(line.Trim()); continue; }   // the words run across sentences, or it is all one
+                gone.AddRange(parts.Where(z => RuleNorm(z).Contains(want)).Select(z => z.Trim()));
+                var kept = string.Join(" ", rest);
+                if (line.TrimStart().StartsWith("-") && !kept.TrimStart().StartsWith("-")) kept = "- " + kept.TrimStart();   // still a rule of the list
+                keep.Add(kept);
+            }
+            if (gone.Count == 0) return text;
+            removed = string.Join("\n", gone);
+            return string.Join("\n", keep).Trim();
+        }
+        static string RuleNorm(string s)
+        {
+            s = Regex.Replace(s ?? "", "[\u064B-\u0652\u0640]", "");
+            s = s.Replace("أ", "ا").Replace("إ", "ا").Replace("آ", "ا").Replace("ة", "ه").Replace("ى", "ي").Replace("«", "").Replace("»", "").Replace("\"", "");
+            return Regex.Replace(s, @"\s+", " ").Trim().ToLowerInvariant();
         }
 
         static object AddKnowledge(Ctx x, Dictionary<string, object> a)

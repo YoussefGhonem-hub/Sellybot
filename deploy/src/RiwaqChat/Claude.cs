@@ -154,7 +154,10 @@ namespace RiwaqChat
             sb.Append(AdVisits.Rules(s));   // a clinic's fixed medical rules (after the owner's own words: they win)
             // «⚠️ حاجات مكتوبة بطريقتين» (DataConflicts.cs): his answers beat anything else written; the ones he hasn't answered, no side is picked
             if (idx.Contents.Exists(x => x.Contains(Conflicts.ItemTitle)))
-                sb.Append("\n\nجزء «").Append(Conflicts.ItemTitle).Append("» في بيانات المتجر هو كلام صاحب المتجر نفسه عن حاجات كانت مكتوبة بطريقتين: هو الصح، حتى لو مكتوب غيره في أي جزء تاني أو رجّعته أداة.");
+                sb.Append("\n\nجزء «").Append(Conflicts.ItemTitle).Append("» في بيانات المتجر هو كلام صاحب المتجر نفسه عن حاجات كانت مكتوبة بطريقتين: هو الصح، حتى لو مكتوب غيره في أي جزء تاني أو رجّعته أداة.")
+                  // 2026-12-25, Lavin: a 13 Dec answer (Giza shipping 60, the shawl colours) beat «متجري» (65, today's stock), and a customer's order
+                  // went 460 / 465 / 460 and was never confirmed. The store's own numbers are what the order is charged.
+                  .Append(ownStore ? " ما عدا سعر المنتج وألوانه ومقاساته والمتاح منه، وسعر الشحن ومدته: دول من أدوات «متجري» بس، لأن هي اللي الطلب بيتحسب بيها دلوقتي." : "");
             sb.Append(Conflicts.PromptNote(c, s.Id));
 
             if (!UseSearch(idx))

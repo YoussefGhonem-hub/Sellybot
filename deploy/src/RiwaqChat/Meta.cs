@@ -339,7 +339,7 @@ namespace RiwaqChat
                     if (storeId > 0) using (var c = Db.Open()) { var fl = Link(c, storeId, Fb); f = fl != null && fl.AccountId == page && fl.Comments > 0; }
                     ch = Fb; accountId = page; feed = f;
                 }
-                string fields = ch == Fb ? "messages,messaging_postbacks,message_echoes" + (feed ? ",feed" : "") : "messages";
+                string fields = ch == Fb ? "messages,messaging_postbacks,message_echoes," + MetaAds.Field + (feed ? ",feed" : "") : "messages";   // the ad a customer came from (MetaAds.cs)
                 await Call(HttpMethod.Post, Uri.EscapeDataString(accountId) + "/subscribed_apps?subscribed_fields=" + fields, token, secret);
                 return null;
             }
@@ -585,7 +585,7 @@ namespace RiwaqChat
         static readonly TimeSpan Debounce = TimeSpan.FromSeconds(4);
 
         // QuickReply: the payload of a quick-reply button the customer pressed (the phone-number button carries their number)
-        public class Incoming { public string Customer, Text, Mid, AppId, ImageUrl, AudioUrl, MediaType, QuickReply; public bool Echo, Deleted, HasMedia; }
+        public class Incoming { public string Customer, Text, Mid, AppId, ImageUrl, AudioUrl, MediaType, QuickReply; public bool Echo, Deleted, HasMedia; public MetaAds.Ad Ad; }
 
         // one entry of entry[].messaging[]
         public static Incoming Parse(JsonElement ev)
@@ -627,6 +627,7 @@ namespace RiwaqChat
                 x.Text = WaJson.S(post.Value, "title", "payload");   // a button or ice-breaker the customer pressed
             }
             x.Customer = x.Echo ? recipient : sender;
+            if (!x.Echo) x.Ad = MetaAds.Read(ev, msg);   // a click on a Click-to-Messenger ad (MetaAds.cs)
             return x;
         }
 
@@ -647,6 +648,13 @@ namespace RiwaqChat
                 Save(c, s.Id, ch, chat, false, text.Length > 0 ? text : "[ملف/صورة من المتجر]", "owner:" + (m.Mid ?? Guid.NewGuid().ToString("N")));
                 return;
             }
+
+            // «📣 جاي من إعلان» (MetaAds.cs): a click with no words yet waits for the customer's first message; the ad goes under it
+            var ad = m.Ad;
+            if (ad != null && text.Length == 0 && !m.HasMedia) { MetaAds.Remember(s.Id, ch, chat, ad); return; }
+            if (ad == null && text.Length > 0) ad = MetaAds.Take(s.Id, ch, chat);
+            if (ad != null && text.Length == 0) { MetaAds.Remember(s.Id, ch, chat, ad); ad = null; }   // a picture first: the ad waits for the words
+            if (ad != null) text = text + "\n\n" + MetaAds.Note(ad);
 
             // «⏸️ إيقاف مؤقت» (Pause.cs): kept for «محادثاتي», no answer of any kind
             if (s.Status != "active") { if (text.Length > 0) Save(c, s.Id, ch, chat, true, text, m.Mid); return; }
@@ -710,8 +718,8 @@ namespace RiwaqChat
 
             long? row = Save(c, s.Id, ch, chat, true, text.Length > 0 ? text : WaImages.Placeholder, m.Mid, image ? m.ImageUrl : null);
             if (row == null || !link.Enabled) return;   // a duplicate delivery / the bot is off here (the message stays as context)
-            long rowId = row.Value; int sid = s.Id;
-            HostingEnvironment.QueueBackgroundWorkItem(ct => Reply(sid, ch, chat, rowId, ct));
+            long rowId = row.Value; int sid = s.Id; var adNow = ad; var lk = link;
+            HostingEnvironment.QueueBackgroundWorkItem(async ct => { if (adNow != null) await MetaAds.Fill(sid, lk, rowId, adNow); await Reply(sid, ch, chat, rowId, ct); });
         }
 
         // null = already have it (same message id, or the same text from the same customer in the last minute)

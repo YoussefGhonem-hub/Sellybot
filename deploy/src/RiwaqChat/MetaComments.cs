@@ -171,7 +171,7 @@ namespace RiwaqChat
 
         // the post's own words, so the assistant knows what the comment is about (an hour in memory; none when Meta won't give it)
         static readonly ConcurrentDictionary<string, Tuple<string, DateTime>> Posts = new ConcurrentDictionary<string, Tuple<string, DateTime>>();
-        static async Task<string> PostText(string postId, MetaLink link, string secret)
+        internal static async Task<string> PostText(string postId, MetaLink link, string secret)
         {
             if (string.IsNullOrEmpty(postId)) return null;
             Tuple<string, DateTime> hit;
@@ -449,7 +449,7 @@ namespace RiwaqChat
 
         // the fields Sellybot's app gets for the Page object (null = no Page subscription at all), and where they go
         static Task<HashSet<string>> AppFields(MetaCreds k) { return AppFields(k, _ => { }); }
-        static async Task<HashSet<string>> AppFields(MetaCreds k, Action<string> callback)
+        internal static async Task<HashSet<string>> AppFields(MetaCreds k, Action<string> callback)
         {
             var r = await MetaApp.Call(HttpMethod.Get, Uri.EscapeDataString(k.AppId) + "/subscriptions", k.AppId + "|" + k.Secret, null);
             JsonElement data;

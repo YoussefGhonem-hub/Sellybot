@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using System.Data.SqlClient;
 using System.Linq;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Web;
 using Anthropic.Models.Messages;
@@ -24,6 +25,19 @@ namespace RiwaqChat
     {
         public const string Prefix = "my_store_";
         public const int Rounds = 7;   // ChatHandler: 6 tool rounds (a picture, the product, a look, ...) + the answer
+
+        // ChatHandler's check (2026-12-25, Lavin: «اتضافت القاعدة لتعليمات مساعدك» when no tool ran, so the rule was never kept): the answer
+        // says a rule or a text was added, kept or taken out, and no tool that does that ran in this turn
+        static readonly Regex Claim = new Regex("(اتضاف|اتحفظ|اتشال|اتمسح|اتعد+ل|اتعدّل|اتغي+ر|اتغيّر|ضفت|حفظت|شلت|مسحت)", RegexOptions.Compiled);
+        static readonly Regex About = new Regex("(قاعد|تعليمات|معلوم|علّم مساعدك|علم مساعدك)", RegexOptions.Compiled);
+        public static bool SaidSaved(string answer, string toolsUsed)
+        {
+            if (string.IsNullOrEmpty(answer) || !Claim.IsMatch(answer) || !About.IsMatch(answer)) return false;
+            var t = toolsUsed ?? "";
+            return !(t.Contains("my_store_assistant") || t.Contains("my_store_teach") || t.Contains("my_store_forget") || t.Contains("my_data_fix"));
+        }
+        public const string SaveFirst = "(ملاحظة داخلية من النظام، مش من التاجر) ردّك بيقول إن حاجة اتضافت أو اتحفظت أو اتشالت، بس مفيش أداة اتنادت في الرد ده، فمفيش حاجة اتحفظت فعلًا. " +
+            "لو التاجر طلب يضيف أو يشيل قاعدة أو معلومة، اعملها دلوقتي بالأداة (my_store_assistant أو my_store_teach أو my_store_forget)، وبعدين ابعت ردّك على حسب اللي الأداة رجّعته. ولو مش قصدك إنك حفظت حاجة دلوقتي، ابعت ردّك من غير الكلام ده.";
         const int MaxResult = 12000, PhotoHours = 6;
 
         // who is writing: his stores (one, or several on one number) and where
@@ -119,6 +133,11 @@ namespace RiwaqChat
                 Obj("on", Bool("true = وقّف، false = رجّع الحساب يشتغل"), "why", Str("ليه وقّف (لو قال، بكلامه)"), "!on"), a => PauseTool(w, a)));
             l.Add(Make("my_bot_stop", "إيقاف ردود المساعد على زباين التاجر (on=true) أو رجوعها (on=false). " + BotStop.Effects + " ماتستخدمهاش غير لما التاجر يطلب بنفسه.",
                 Obj("on", Bool("true = وقّف الردود، false = رجّع المساعد يرد"), "minutes", Num("المدة بالدقايق لو حددها (60 = ساعة). -1 = لحد 9 الصبح. من غيرها = لحد ما يرجّعه بنفسه"), "!on"), a => StopTool(w, a)));
+            // «علّم مساعدك» as it is, and taking one text out (2026-12-25, Lavin: «راجع الأسعار والشحن» got «مش قادر أشوف المعلومات اللي المساعد بيقرا منها»)
+            l.Add(Make("my_store_knowledge", "المعلومات اللي مساعد التاجر بيرد منها («🎓 علّم مساعدك»): id وعنوانها ونصها وآخر تعديل. من غير id بترجّع أول جزء من كل واحدة، وبالـ id بترجّعها كلها.",
+                Obj("id", Num("معلومة واحدة كاملة")), a => Exec(w, a, null, false, (x, b) => Task.FromResult(AiTools.ChatKnowledge(x, b)))));
+            l.Add(Make("my_store_forget", "يمسح معلومة واحدة من «علّم مساعدك» بالـ id (من my_store_knowledge). ماتستخدمهاش غير لما التاجر يوافق صراحة إنها تتمسح.",
+                Obj("id", Num("id المعلومة"), "!id"), a => Exec(w, a, "delete_knowledge", true, (x, b) => Task.FromResult(AiTools.ChatForget(x, b)))));
             // «⚠️ حاجات مكتوبة بطريقتين» (DataConflicts.cs): his answer to the WhatsApp message, written from here
             l.Add(Make("my_data_conflicts", "الحاجات المكتوبة بطريقتين في داتا مساعد التاجر ومستنية رده (n = رقمها في رسالة «⚠️ داتا متجرك فيها … متناقضة»): id والسؤال وكل قيمة وفين مكتوبة ولينك تعديلها.",
                 Obj(), a => ConflictList(w, a)));
@@ -351,6 +370,10 @@ namespace RiwaqChat
                 "ده كلام عن مساعد متجره، مش عنك: احفظه على طول بـ my_store_assistant في add_rule بكلامه هو (من غير instructions عشان باقي تعليماته تفضل)، " +
                 "وقوله في سطر إن القاعدة اتضافت لتعليمات مساعده وهتشتغل من الرسالة الجاية. ماتردش «هكمّل من غير…» كأن الكلام عنك، وماتحفظهاش في my_store_teach." +
                 // 2026-12-24, Zain Pay: a long paste came cut and the answer was «لما يكمل هحفظه»: nothing was kept
+                // 2026-12-25, Lavin: «شيل محتاجه الريب ولا القطيفه» got «مش قادر أشيل قاعدة واحدة»; a new rule sat next to the old one that said the opposite
+                "\n  • تعليمات مساعده كاملة بترجع من my_store_now في assistant.instructions. لو طلب يشيل قاعدة أو يغيّرها: my_store_assistant بـ remove_rule (كلمتين أو تلاتة منها زي ما هي مكتوبة هناك بالظبط)، ومعاها add_rule بالجديدة لو فيه بدل. ماتقولش إنك مش قادر تشيل قاعدة، وماتبعتش instructions كلها عشان قاعدة واحدة. " +
+                "وقبل ما تضيف قاعدة، بص على تعليماته: لو فيه قاعدة بتقول عكسها، شيلها بـ remove_rule في نفس النداء، وقوله في سطر إن القديمة اتشالت." +
+                "\n  • المعلومات اللي مساعده بيرد منها («علّم مساعدك»): my_store_knowledge بترجّع نصوصها. لو قال «راجع الأسعار» أو «الشحن» أو «المعلومات»، قارن اللي فيها باللي في متجره (my_store_now) وقوله على كل حاجة مختلفة بالرقم ومكانها (مثلًا: معلومة «معلومات الشحن» بتقول القاهرة 60، والمتجر 65). لما يقولك الصح: غيّر المعلومة بـ my_store_teach بالـ id، أو امسحها بـ my_store_forget لو قال امسحها. ماتمسحش حاجة من غير موافقته، وماتقولش إنك مش قادر تشوف المعلومات." +
                 "\n  • لو بعت داتا عشان مساعده يتعلّمها وآخرها باين إنه مقطوع (جملة ناقصة أو عنوان ملوش كلام)، احفظ اللي وصل دلوقتي بـ my_store_teach، وقوله في سطر إن الجزء ده اتحفظ وابعتلي الباقي في رسالة تانية، ولما يوصل احفظه معلومة جديدة. ماتستناش لحد ما يكمل عشان تحفظ.";
             if (!shop)
                 return t.Append("وتقدر تظبطله مساعده بنفسك من هنا لما يطلب: رسالة الترحيب والأسئلة المقترحة والتعليمات (my_store_assistant)، ومعلومة جديدة يتعلّمها (my_store_teach). ")
@@ -391,6 +414,39 @@ namespace RiwaqChat
     // سيلّي's own tools on top of the connector's (ShopByChat.cs)
     public static partial class AiTools
     {
+        // «علّم مساعدك» for سيلّي: typed texts and files with their words (a part of each, or one whole), synced Shopify/EasyOrders data by name only
+        internal static object ChatKnowledge(Ctx x, Dictionary<string, object> a)
+        {
+            int one = ShopJson.Int(ShopJson.At(a, "id")), room = 8000;
+            var l = new List<object>(); var synced = new List<string>();
+            using (var cmd = Db.Cmd(x.C, "SELECT Id, Title, SourceType, Content, ISNULL(UpdatedAt, CreatedAt) FROM dbo.KnowledgeItems WHERE StoreId=@s" + (one > 0 ? " AND Id=@i" : "") + " ORDER BY Id", "@s", x.S.Id, "@i", one))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                {
+                    string type = (string)r[2], title = (string)r[1], body = r[3] as string ?? "";
+                    if (type != "text" && type != "txt" && type != "docx" && type != "xlsx" && type != "pdf") { synced.Add(title); continue; }
+                    int cap = one > 0 ? room : Math.Min(type == "text" ? 900 : 300, Math.Max(0, room));
+                    string part = body.Length > cap ? body.Substring(0, cap) + " …" : body; room -= part.Length;
+                    l.Add(D("id", (int)r[0], "title", title, "kind", type == "text" ? "نص" : "ملف", "text", part, "chars", body.Length, "updated", ((DateTime)r[4]).ToString("yyyy-MM-dd")));
+                }
+            if (one > 0 && l.Count == 0) throw new AiToolError("المعلومة دي مش موجودة.");
+            var res = D("items", l);
+            if (synced.Count > 0) res["synced_from_store_systems"] = synced.Distinct().Take(10).ToList();
+            if (room <= 0) res["note"] = "النصوص كتير: اطلب الباقي بالـ id.";
+            return res;
+        }
+
+        // one text or file out of «علّم مساعدك» (never the synced Shopify / EasyOrders parts)
+        internal static object ChatForget(Ctx x, Dictionary<string, object> a)
+        {
+            if (Billing.Locked(x.C, x.S)) throw new AiToolError(PlanLockModule.Message);
+            int id = ShopJson.Int(ShopJson.At(a, "id")); string title;
+            using (var cmd = Db.Cmd(x.C, "SELECT Title FROM dbo.KnowledgeItems WHERE Id=@i AND StoreId=@s AND SourceType IN ('text','txt','docx','xlsx','pdf')", "@i", id, "@s", x.S.Id)) title = cmd.ExecuteScalar() as string;
+            if (title == null) throw new AiToolError("المعلومة دي مش موجودة، أو جاية من نظام متجره ومابتتمسحش من هنا.");
+            KnowledgeHandler.DropItem(x.C, x.S.Id, id);
+            return D("ok", true, "deleted", title);
+        }
+
         // the templates, short: the current one with its choices and product fields
         internal static object ChatTemplates(Ctx x)
         {

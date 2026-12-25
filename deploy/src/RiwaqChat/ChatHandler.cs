@@ -419,7 +419,8 @@ namespace RiwaqChat
             if (ShopBooking.Books(extra)) maxRounds = ShopBooking.ChatRounds;   // «العيادة»: a patient's name finishing a booking got no words at all (2026-12-15)
             // a reply that comes back with no words (2026-12-11, «لافين فاشون»: a customer's «أيوه» to an order got «مقدرش أساعد في ده»;
             // 2026-12-15: on the first round too): once more and told to write, then the words it wrote next to an earlier tool call
-            bool retried = false, again = false; string said = "";
+            bool retried = false, again = false, claimed = false; string said = "", all = "";
+            bool selly = extra != null && extra.Any(x => x.Def.Name.StartsWith(ShopByChat.Prefix, StringComparison.Ordinal));
             for (int round = 0; round < maxRounds; round++)
             {
                 bool last = round == maxRounds - 1;
@@ -465,11 +466,19 @@ namespace RiwaqChat
                         toolResults.Add(new ToolResultBlockParam { ToolUseID = tu.ID, Content = found });
                     }
                 }
-                result.Add(resp, used);
+                result.Add(resp, used); all += "+" + used;
                 if (toolResults.Count == 0)
                 {
                     var final = text.ToString().Trim();
                     if (final.Length == 0 && !retried) { retried = again = true; round--; continue; }
+                    // 2026-12-25, Lavin: «اتضافت القاعدة لتعليمات مساعدك» with no tool called, so nothing was saved
+                    if (selly && !claimed && ShopByChat.SaidSaved(final, all))
+                    {
+                        claimed = true; maxRounds = Math.Max(maxRounds, round + 3);
+                        msgs.Add(new AssistantMessageParam { Content = assistant });
+                        msgs.Add(new UserMessageParam { Content = ShopByChat.SaveFirst });
+                        continue;
+                    }
                     result.Text = Tidy(final.Length > 0 ? final : said); return result;
                 }
                 if (text.ToString().Trim().Length > 0) said = text.ToString().Trim();

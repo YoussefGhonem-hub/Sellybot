@@ -69,6 +69,8 @@ namespace RiwaqChat
             new Lane { Name = "posts", Work = (src, ct) => MetaPosts.Run(ct) },
             // «📕 ملفات PDF الكبيرة»: a read in passes whose worker stopped (a restart, a failed pass) goes on from its last pass (PdfReads.cs)
             new Lane { Name = "pdf", Work = (src, ct) => PdfReads.Run(ct) },
+            // once: the ad a Messenger customer came from («📣 جاي من إعلان», MetaAds.cs) for the Pages linked before it
+            new Lane { Name = "metaref", Work = (src, ct) => MetaAds.Ensure(ct) },
         };
 
         public static void Start()
