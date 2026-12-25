@@ -1,0 +1,1524 @@
+{
+ "about": "«أرشيف»'s sample store (demo-vintage.<domain>): ShopDemo.cs builds it from this file and img/ like the others, for the templates whose meta says \"demo\": \"vintage\". Pictures: Wikimedia Commons CC0 / public-domain photos of the clothes alone (no one wearing them), each one's page in credits; museum and thrift pieces stand in for the shop's. Prices in EGP. cats: im = the section's picture. o = options (the size; one size each, the burgundy jumper three with S sold out), x = the template's fields (arsheef.meta.json extras: no = the piece's number, yr = its year, cond = condition, flaw = flaws as written, mat = fabric, ch/ln/sl/ws = measurements in cm, care), tg = tags. stock 1 = the only one. packs = a «بكدج» offer of two pieces the bag completes; the server charges it.",
+ "name": [
+  "السندرة",
+  "El Sandara"
+ ],
+ "biz": "fashion",
+ "template": "arsheef",
+ "mode": "light",
+ "opts": {
+  "arsheef.quoteT": [
+   "كل قطعة بنغسلها ونكويها ونقيسها بإيدينا قبل ما نصورها، والعيب بنكتبه زي ما هو.",
+   "We wash, press and measure every piece by hand before we photograph it, and we write any flaw as it is."
+  ],
+  "arsheef.quoteBy": [
+   "منى، صاحبة السندرة",
+   "Mona, El Sandara's owner"
+  ]
+ },
+ "optImgs": {},
+ "settings": {
+  "contact": {
+   "address": "مصر الجديدة، القاهرة",
+   "hours": "كل يوم من 12 الضهر لـ 10 بالليل"
+  },
+  "ship": {
+   "mode": "flat",
+   "fee": 60,
+   "freeOver": 2500,
+   "days": "2-4"
+  },
+  "order": {
+   "maxQty": 6
+  }
+ },
+ "about_text": [
+  "«السندرة» متجر تجريبي من Sellybot للهدوم الفينتج والمستعملة، عشان تشوف شكل قالب «أرشيف» قبل ما تختاره. الطلب هنا مش بيتسجّل.",
+  "El Sandara is a sample vintage and second-hand clothes shop by Sellybot, so you can see the Arsheef template before you choose it. Orders here aren't kept."
+ ],
+ "ann": [
+  "كل قطعة منها واحدة بس | المقاسات بالسم في صفحة كل قطعة | الدفع عند الاستلام",
+  "One of each piece | Measurements in cm on every piece | Cash on delivery"
+ ],
+ "slides": [
+  {
+   "im": "hhero",
+   "t": [
+    "قطع ليها\nحكاية قبلك",
+    "Clothes with\na story before you"
+   ],
+   "x": [
+    "هدوم فينتج ومستعملة من أول القرن اللي فات للتسعينات، كل قطعة متغسلة ومتقاسة ومكتوب عيبها لو فيه.",
+    "Vintage and second-hand clothes from the early 1900s to the nineties, each one washed, measured, and any flaw written down."
+   ],
+   "b": [
+    "اتفرّج على الأرشيف",
+    "Browse the archive"
+   ],
+   "l": ""
+  },
+  {
+   "im": "hhero2",
+   "t": [
+    "قمصان بنقشات زمان",
+    "Prints from back then"
+   ],
+   "x": [
+    "",
+    ""
+   ],
+   "b": [
+    "",
+    ""
+   ],
+   "l": "shirts"
+  }
+ ],
+ "cats": [
+  {
+   "k": "jackets",
+   "n": [
+    "جواكت وبالطوهات",
+    "Jackets & coats"
+   ],
+   "d": [
+    "جينز وجلد وصوف من سنين مختلفة. كل جاكيت متقاس ومتصوّر لوحده.",
+    "Denim, leather and wool from many decades. Every jacket measured and photographed on its own."
+   ],
+   "im": "cjackets"
+  },
+  {
+   "k": "knit",
+   "n": [
+    "تريكو",
+    "Knitwear"
+   ],
+   "d": [
+    "بلوفرات وكارديجانات وتريكو إيد، مغسولة على البارد.",
+    "Wool jumpers, cardigans and hand knits, washed cold."
+   ],
+   "im": "cknit"
+  },
+  {
+   "k": "shirts",
+   "n": [
+    "قمصان وبلوزات",
+    "Shirts & blouses"
+   ],
+   "d": [
+    "قمصان صوف وبلوزات حرير بكم طويل.",
+    "Wool shirts and silk blouses with long sleeves."
+   ],
+   "im": "cshirts"
+  },
+  {
+   "k": "bottoms",
+   "n": [
+    "بناطيل وجيب",
+    "Trousers & skirts"
+   ],
+   "d": [
+    "بناطيل واسعة وجيبات طويلة، الوسط والطول مكتوبين على كل قطعة.",
+    "Wide trousers and long skirts, the waist and length on every piece."
+   ],
+   "im": "cbottoms"
+  },
+  {
+   "k": "bags",
+   "n": [
+    "شنط وإكسسوارات",
+    "Bags & accessories"
+   ],
+   "d": [
+    "شنط جلد وكوفيات وياقات، القطعة منها واحدة بس.",
+    "Leather bags, scarves and collars; one of each."
+   ],
+   "im": "cbags"
+  }
+ ],
+ "products": [
+  {
+   "s": "denim-jacket",
+   "c": "jackets",
+   "n": [
+    "جاكيت جينز فاتح",
+    "Light denim jacket"
+   ],
+   "pr": 1350,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "L",
+       "L"
+      ]
+     ]
+    }
+   ],
+   "feat": true,
+   "sd": 0,
+   "age": 2,
+   "tg": "جينز, جاكيت, denim, jacket",
+   "im": [
+    "pdenim-jacket"
+   ],
+   "x": {
+    "no": "0142",
+    "yr": 1994,
+    "cond": "vgood",
+    "mat": [
+     "جينز قطن تقيل",
+     "Heavy cotton denim"
+    ],
+    "ch": 58,
+    "ln": 64,
+    "sl": 61,
+    "orig": [
+     "من بيت في الإسكندرية",
+     "From a home in Alexandria"
+    ],
+    "care": [
+     "غسيل على 30 بالمقلوب، وتتكوي على حرارة متوسطة.",
+     "Wash at 30 inside out; iron on medium."
+    ]
+   },
+   "d": [
+    "جاكيت جينز بلون فاتح مغسول، بزراير معدن وجيبين على الصدر. القماشة تقيلة ولسه ماسكة شكلها.",
+    "A light washed denim jacket with metal buttons and two chest pockets. The cloth is heavy and still holds its shape."
+   ]
+  },
+  {
+   "s": "brown-leather",
+   "c": "jackets",
+   "n": [
+    "جاكيت جلد بني",
+    "Brown leather jacket"
+   ],
+   "pr": 2900,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "M",
+       "M"
+      ]
+     ]
+    }
+   ],
+   "feat": true,
+   "sd": 0,
+   "age": 5,
+   "tg": "جلد, جاكيت, leather, jacket",
+   "im": [
+    "pbrown-leather"
+   ],
+   "x": {
+    "no": "0137",
+    "yr": 1986,
+    "cond": "good",
+    "flaw": [
+     "الجلد مقشّر شوية عند الكوع والأساور، باين في الصورة.",
+     "The leather is worn at the elbows and cuffs, as the picture shows."
+    ],
+    "mat": [
+     "جلد طبيعي، بطانة قطن",
+     "Real leather, cotton lining"
+    ],
+    "ch": 56,
+    "ln": 66,
+    "sl": 63,
+    "care": [
+     "تتمسح بقماشة مبلولة شوية، وكريم جلد مرة كل كام شهر. بعيد عن الشمس.",
+     "Wipe with a slightly damp cloth and use leather cream every few months. Keep out of the sun."
+    ]
+   },
+   "d": [
+    "جاكيت جلد بني بياقة واقفة وسوستة وجيوب بسوستة. الجلد طري وعليه أثر السنين.",
+    "A brown leather jacket with a stand collar, a zip and zipped pockets. Soft leather that shows its years."
+   ]
+  },
+  {
+   "s": "black-leather",
+   "c": "jackets",
+   "n": [
+    "جاكيت جلد أسود واسع",
+    "Roomy black leather jacket"
+   ],
+   "pr": 2600,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "L",
+       "L"
+      ]
+     ]
+    }
+   ],
+   "sd": 1,
+   "age": 18,
+   "tg": "جلد, اسود, leather",
+   "im": [
+    "pblack-leather"
+   ],
+   "x": {
+    "no": "0118",
+    "yr": 1998,
+    "cond": "vgood",
+    "mat": [
+     "جلد طبيعي",
+     "Real leather"
+    ],
+    "ch": 62,
+    "ln": 74,
+    "sl": 64,
+    "care": [
+     "تتمسح بقماشة مبلولة شوية، وكريم جلد مرة كل كام شهر. بعيد عن الشمس.",
+     "Wipe with a slightly damp cloth and use leather cream every few months. Keep out of the sun."
+    ]
+   },
+   "d": [
+    "جاكيت جلد أسود واسع بياقة عريضة وجيوب جنب. مناسب للشتا كله.",
+    "A roomy black leather jacket with a wide collar and side pockets. Good for the whole winter."
+   ]
+  },
+  {
+   "s": "field-jacket",
+   "c": "jackets",
+   "n": [
+    "جاكيت زيتي بأربع جيوب",
+    "Olive four-pocket jacket"
+   ],
+   "pr": 1600,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "M",
+       "M"
+      ]
+     ]
+    }
+   ],
+   "feat": true,
+   "sd": 0,
+   "age": 4,
+   "tg": "زيتي, جاكيت, field jacket",
+   "im": [
+    "pfield-jacket"
+   ],
+   "x": {
+    "no": "0140",
+    "yr": 1971,
+    "cond": "vgood",
+    "mat": [
+     "قطن تقيل",
+     "Heavy cotton"
+    ],
+    "ch": 57,
+    "ln": 74,
+    "sl": 62,
+    "care": [
+     "غسيل على 30 بالمقلوب، وتتكوي على حرارة متوسطة.",
+     "Wash at 30 inside out; iron on medium."
+    ]
+   },
+   "d": [
+    "جاكيت زيتي بأربع جيوب بقلاب وزراير مخفية وكتّافات. قماشته تقيلة وبتعيش.",
+    "An olive jacket with four flap pockets, hidden buttons and shoulder straps. A heavy cloth that lasts."
+   ]
+  },
+  {
+   "s": "khaki-coat",
+   "c": "jackets",
+   "n": [
+    "بالطو كاكي بحزام وياقة صوف",
+    "Belted khaki coat, wool collar"
+   ],
+   "pr": 1900,
+   "old": 2300,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "L",
+       "L"
+      ]
+     ]
+    }
+   ],
+   "sd": 0,
+   "age": 9,
+   "tg": "بالطو, كاكي, coat",
+   "im": [
+    "pkhaki-coat"
+   ],
+   "x": {
+    "no": "0129",
+    "yr": 1951,
+    "cond": "good",
+    "flaw": [
+     "زرار ناقص في الكم، ومعاه زرار شبهه.",
+     "One cuff button missing; a similar one comes with it."
+    ],
+    "mat": [
+     "قطن تقيل وياقة صوف",
+     "Heavy cotton, wool collar"
+    ],
+    "ch": 62,
+    "ln": 88,
+    "sl": 63,
+    "care": [
+     "تنظيف جاف، أو غسيل على البارد في كيس.",
+     "Dry-clean, or wash cold in a bag."
+    ]
+   },
+   "d": [
+    "بالطو كاكي لنص الفخد بصفين زراير وحزام، والياقة صوف بني. دافي ومش تقيل.",
+    "A thigh-length khaki coat, double-breasted with a belt and a brown wool collar. Warm but not heavy."
+   ]
+  },
+  {
+   "s": "brown-coat",
+   "c": "jackets",
+   "n": [
+    "بالطو بني طويل بصفين زراير",
+    "Long brown double-breasted coat"
+   ],
+   "pr": 2700,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "M",
+       "M"
+      ]
+     ]
+    }
+   ],
+   "sd": 0,
+   "age": 12,
+   "tg": "بالطو, بني, coat, wool",
+   "im": [
+    "pbrown-coat"
+   ],
+   "x": {
+    "no": "0124",
+    "yr": 1912,
+    "cond": "good",
+    "mat": [
+     "صوف تقيل",
+     "Heavy wool"
+    ],
+    "ch": 52,
+    "ln": 128,
+    "sl": 61,
+    "orig": [
+     "من مجموعة بيت قديم في جاردن سيتي",
+     "From an old house in Garden City"
+    ],
+    "care": [
+     "تنظيف جاف، أو غسيل على البارد في كيس.",
+     "Dry-clean, or wash cold in a bag."
+    ]
+   },
+   "d": [
+    "بالطو صوف بني طويل لحد الكعب، بصفين زراير وياقة عالية وكسرة من ورا.",
+    "A long brown wool coat to the ankle, double-breasted with a high collar and a back pleat."
+   ]
+  },
+  {
+   "s": "suede",
+   "c": "jackets",
+   "n": [
+    "جاكيت شمواه عسلي",
+    "Honey suede jacket"
+   ],
+   "pr": 2100,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ]
+     ]
+    }
+   ],
+   "sd": 0,
+   "age": 7,
+   "tg": "شمواه, جاكيت, suede",
+   "im": [
+    "psuede"
+   ],
+   "x": {
+    "no": "0133",
+    "yr": 1974,
+    "cond": "good",
+    "flaw": [
+     "لون أفتح شوية عند الكوع.",
+     "Slightly lighter at the elbows."
+    ],
+    "mat": [
+     "شمواه طبيعي",
+     "Real suede"
+    ],
+    "ch": 52,
+    "ln": 62,
+    "sl": 60,
+    "care": [
+     "تتمسح بقماشة مبلولة شوية، وكريم جلد مرة كل كام شهر. بعيد عن الشمس.",
+     "Wipe with a slightly damp cloth and use leather cream every few months. Keep out of the sun."
+    ]
+   },
+   "d": [
+    "جاكيت شمواه بلون عسلي بزراير وجيبين بقلاب. قصير لحد الوسط.",
+    "A honey suede jacket with buttons and two flap pockets. Cut short, to the waist."
+   ]
+  },
+  {
+   "s": "camel-coat",
+   "c": "jackets",
+   "n": [
+    "بالطو بيج طويل بكاب",
+    "Long beige coat with a cape"
+   ],
+   "pr": 2400,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "M",
+       "M"
+      ]
+     ]
+    }
+   ],
+   "sd": 0,
+   "age": 20,
+   "tg": "بالطو, بيج, كاب, coat",
+   "im": [
+    "pcamel-coat"
+   ],
+   "x": {
+    "no": "0115",
+    "cond": "vgood",
+    "mat": [
+     "صوف خفيف",
+     "Light wool"
+    ],
+    "ch": 55,
+    "ln": 132,
+    "sl": 60,
+    "care": [
+     "تنظيف جاف، أو غسيل على البارد في كيس.",
+     "Dry-clean, or wash cold in a bag."
+    ]
+   },
+   "d": [
+    "بالطو بيج طويل لحد الأرض تقريبًا، فوق الكتف كاب بطبقتين وصف زراير طويل. سنته مش معروفة بالظبط، فمكتبناهاش.",
+    "A beige coat almost to the floor with a two-layer cape over the shoulders and a long row of buttons. We don't know its year for sure, so we left it out."
+   ]
+  },
+  {
+   "s": "blazer",
+   "c": "jackets",
+   "n": [
+    "جاكيت صوف رمادي بزراير حمرا",
+    "Grey wool jacket, red buttons"
+   ],
+   "pr": 1250,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "XL",
+       "XL"
+      ]
+     ]
+    }
+   ],
+   "sd": 0,
+   "age": 21,
+   "tg": "جاكيت, بليزر, blazer",
+   "im": [
+    "pblazer"
+   ],
+   "x": {
+    "no": "0112",
+    "yr": 1991,
+    "cond": "like",
+    "mat": [
+     "صوف",
+     "Wool"
+    ],
+    "ch": 60,
+    "ln": 78,
+    "sl": 64,
+    "care": [
+     "تنظيف جاف، أو غسيل على البارد في كيس.",
+     "Dry-clean, or wash cold in a bag."
+    ]
+   },
+   "d": [
+    "جاكيت صوف رمادي غامق بتلات زراير حمرا وجيوب برّه. واسع ومريح.",
+    "A dark grey wool jacket with three red buttons and patch pockets. Roomy and easy."
+   ]
+  },
+  {
+   "s": "stripe-coat",
+   "c": "jackets",
+   "n": [
+    "جاكيت صوف بطانية مقلّم",
+    "Striped blanket wool coat"
+   ],
+   "pr": 1750,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "L",
+       "L"
+      ]
+     ]
+    }
+   ],
+   "sd": 0,
+   "age": 26,
+   "tg": "صوف, بطانية, coat",
+   "im": [
+    "pstripe-coat"
+   ],
+   "x": {
+    "no": "0106",
+    "cond": "good",
+    "flaw": [
+     "الصوف منسّل شوية عند الجيب الشمال.",
+     "The wool has pilled a little by the left pocket."
+    ],
+    "mat": [
+     "صوف بطانية تقيل",
+     "Heavy blanket wool"
+    ],
+    "ch": 58,
+    "ln": 80,
+    "sl": 62,
+    "care": [
+     "تنظيف جاف، أو غسيل على البارد في كيس.",
+     "Dry-clean, or wash cold in a bag."
+    ]
+   },
+   "d": [
+    "جاكيت تقيل من صوف البطاطين، أبيض بخطوط حمرا ورمادي، بزراير خشب.",
+    "A heavy coat cut from blanket wool, white with red and grey stripes and wooden buttons."
+   ]
+  },
+  {
+   "s": "cream-knit",
+   "c": "knit",
+   "n": [
+    "بلوفر تريكو كريمي",
+    "Cream knit jumper"
+   ],
+   "pr": 850,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "M",
+       "M"
+      ]
+     ]
+    }
+   ],
+   "feat": true,
+   "sd": 0,
+   "age": 3,
+   "tg": "تريكو, بلوفر, knit, jumper",
+   "im": [
+    "pcream-knit"
+   ],
+   "x": {
+    "no": "0141",
+    "yr": 1988,
+    "cond": "vgood",
+    "mat": [
+     "صوف وأكريليك",
+     "Wool and acrylic"
+    ],
+    "ch": 54,
+    "ln": 66,
+    "sl": 58,
+    "care": [
+     "غسيل على البارد باليد، وينشف مفرود على فوطة.",
+     "Hand-wash cold and dry flat on a towel."
+    ]
+   },
+   "d": [
+    "بلوفر تريكو تقيل بلون كريمي، غرزته واسعة. دافي ومش بيهرش.",
+    "A heavy cream knit jumper with an open stitch. Warm and not scratchy."
+   ]
+  },
+  {
+   "s": "green-knit",
+   "c": "knit",
+   "n": [
+    "بلوزة تريكو خضرا بنقشة",
+    "Green patterned knit top"
+   ],
+   "pr": 950,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ]
+     ]
+    }
+   ],
+   "sd": 0,
+   "age": 6,
+   "tg": "تريكو, اخضر, knit",
+   "im": [
+    "pgreen-knit",
+    "pgreen-knit-2"
+   ],
+   "x": {
+    "no": "0135",
+    "yr": 1914,
+    "cond": "good",
+    "flaw": [
+     "خيط مسحوب صغير تحت الياقة.",
+     "A small pulled thread under the collar."
+    ],
+    "mat": [
+     "حرير متشغول تريكو",
+     "Knitted silk"
+    ],
+    "ch": 46,
+    "ln": 54,
+    "sl": 40,
+    "care": [
+     "غسيل على البارد باليد، وينشف مفرود على فوطة.",
+     "Hand-wash cold and dry flat on a towel."
+    ]
+   },
+   "d": [
+    "بلوزة تريكو خضرا بكم لنص الدراع ونقشة دهبي على الصدر والضهر، زراير صغيرة من قدّام.",
+    "A green knit top with elbow sleeves and a gold pattern on the front and back, small buttons down the front."
+   ]
+  },
+  {
+   "s": "grey-cardigan",
+   "c": "knit",
+   "n": [
+    "كارديجان رمادي منقوش",
+    "Grey patterned cardigan"
+   ],
+   "pr": 780,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "M",
+       "M"
+      ]
+     ]
+    }
+   ],
+   "sd": 1,
+   "age": 25,
+   "tg": "كارديجان, رمادي, cardigan",
+   "im": [
+    "pgrey-cardigan"
+   ],
+   "x": {
+    "no": "0109",
+    "yr": 1979,
+    "cond": "good",
+    "mat": [
+     "صوف",
+     "Wool"
+    ],
+    "ch": 52,
+    "ln": 58,
+    "sl": 52,
+    "care": [
+     "غسيل على البارد باليد، وينشف مفرود على فوطة.",
+     "Hand-wash cold and dry flat on a towel."
+    ]
+   },
+   "d": [
+    "كارديجان رمادي بنقشة فاتحة بارزة على الصدر والأساور.",
+    "A grey cardigan with a raised light pattern on the front and cuffs."
+   ]
+  },
+  {
+   "s": "red-jumper",
+   "c": "knit",
+   "n": [
+    "بلوفر صوف نبيتي",
+    "Burgundy wool jumper"
+   ],
+   "pr": 650,
+   "stock": 3,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ],
+      [
+       "M",
+       "M"
+      ],
+      [
+       "L",
+       "L"
+      ]
+     ]
+    }
+   ],
+   "out": [
+    "S"
+   ],
+   "sd": 4,
+   "age": 15,
+   "tg": "بلوفر, نبيتي, jumper",
+   "im": [
+    "pred-jumper"
+   ],
+   "x": {
+    "no": "0120",
+    "yr": 1996,
+    "cond": "tag",
+    "mat": [
+     "صوف",
+     "Wool"
+    ],
+    "ch": 50,
+    "ln": 64,
+    "sl": 60,
+    "care": [
+     "غسيل على البارد باليد، وينشف مفرود على فوطة.",
+     "Hand-wash cold and dry flat on a towel."
+    ]
+   },
+   "d": [
+    "بلوفر صوف نبيتي بزراير صغيرة من قدّام، من مخزن قديم ولسه بالتيكيت. فيه منه M و L.",
+    "A burgundy wool jumper with small front buttons, from an old stockroom and still with its tags. M and L left."
+   ]
+  },
+  {
+   "s": "olive-shirt",
+   "c": "shirts",
+   "n": [
+    "قميص صوف زيتي",
+    "Olive wool shirt"
+   ],
+   "pr": 720,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "L",
+       "L"
+      ]
+     ]
+    }
+   ],
+   "sd": 0,
+   "age": 8,
+   "tg": "قميص, صوف, shirt",
+   "im": [
+    "polive-shirt"
+   ],
+   "x": {
+    "no": "0131",
+    "yr": 1958,
+    "cond": "vgood",
+    "mat": [
+     "صوف فلانيل",
+     "Wool flannel"
+    ],
+    "ch": 58,
+    "ln": 78,
+    "sl": 62,
+    "care": [
+     "تنظيف جاف، أو غسيل على البارد في كيس.",
+     "Dry-clean, or wash cold in a bag."
+    ]
+   },
+   "d": [
+    "قميص صوف زيتي بجيبين بقلاب. ينفع قميص أو جاكيت خفيف.",
+    "An olive wool shirt with two flap pockets. Wear it as a shirt or a light jacket."
+   ]
+  },
+  {
+   "s": "floral-blouse",
+   "c": "shirts",
+   "n": [
+    "بلوزة سودا بورد",
+    "Black floral blouse"
+   ],
+   "pr": 900,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "M",
+       "M"
+      ]
+     ]
+    }
+   ],
+   "feat": true,
+   "sd": 0,
+   "age": 1,
+   "tg": "بلوزة, ورد, blouse",
+   "im": [
+    "pfloral-blouse",
+    "pfloral-blouse-2"
+   ],
+   "x": {
+    "no": "0143",
+    "yr": 1947,
+    "cond": "good",
+    "flaw": [
+     "لون الورد باهت شوية عند الأساور.",
+     "The flowers have faded a little at the cuffs."
+    ],
+    "mat": [
+     "حرير صناعي",
+     "Rayon"
+    ],
+    "ch": 50,
+    "ln": 62,
+    "sl": 58,
+    "care": [
+     "تنظيف جاف، أو غسيل على البارد في كيس.",
+     "Dry-clean, or wash cold in a bag."
+    ]
+   },
+   "d": [
+    "بلوزة سودا بورد مطرّز، كم طويل وفتحة رقبة برباط وشريط على الحواف. واسعة ومش شفافة.",
+    "A black blouse with embroidered flowers, long sleeves, a tie neck and braid on the edges. Loose and not see-through."
+   ]
+  },
+  {
+   "s": "cream-blouse",
+   "c": "shirts",
+   "n": [
+    "بلوزة كريمي بكسرات",
+    "Cream pintuck blouse"
+   ],
+   "pr": 820,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ]
+     ]
+    }
+   ],
+   "sd": 0,
+   "age": 11,
+   "tg": "بلوزة, كريمي, blouse",
+   "im": [
+    "pcream-blouse",
+    "pcream-blouse-2"
+   ],
+   "x": {
+    "no": "0126",
+    "yr": 1938,
+    "cond": "good",
+    "mat": [
+     "حرير",
+     "Silk"
+    ],
+    "ch": 47,
+    "ln": 60,
+    "sl": 59,
+    "care": [
+     "تنظيف جاف، أو غسيل على البارد في كيس.",
+     "Dry-clean, or wash cold in a bag."
+    ]
+   },
+   "d": [
+    "بلوزة حرير كريمي بكسرات صغيرة على الصدر وزراير صغيرة على الضهر كله، كم طويل.",
+    "A cream silk blouse with small pintucks on the front, tiny buttons all down the back and long sleeves."
+   ]
+  },
+  {
+   "s": "rust-trousers",
+   "c": "bottoms",
+   "n": [
+    "بنطلون واسع بلون الطوب",
+    "Wide rust trousers"
+   ],
+   "pr": 690,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "32",
+       "32"
+      ]
+     ]
+    }
+   ],
+   "sd": 0,
+   "age": 6,
+   "tg": "بنطلون, واسع, trousers",
+   "im": [
+    "prust-trousers",
+    "prust-trousers-2"
+   ],
+   "x": {
+    "no": "0134",
+    "yr": 1975,
+    "cond": "vgood",
+    "mat": [
+     "قطن تويل",
+     "Cotton twill"
+    ],
+    "ln": 104,
+    "ws": 41,
+    "care": [
+     "غسيل على 30 بالمقلوب، وتتكوي على حرارة متوسطة.",
+     "Wash at 30 inside out; iron on medium."
+    ]
+   },
+   "d": [
+    "بنطلون قطن بلون الطوب، رجل مستقيمة واسعة وحزام من ورا.",
+    "Cotton trousers in rust with a wide straight leg and a back strap."
+   ]
+  },
+  {
+   "s": "khaki-trousers",
+   "c": "bottoms",
+   "n": [
+    "بنطلون قماش بيج بوسط عالي",
+    "High-waisted beige trousers"
+   ],
+   "pr": 600,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "30",
+       "30"
+      ]
+     ]
+    }
+   ],
+   "sd": 0,
+   "age": 16,
+   "tg": "بنطلون, بيج, trousers",
+   "im": [
+    "pkhaki-trousers"
+   ],
+   "x": {
+    "no": "0119",
+    "yr": 1929,
+    "cond": "good",
+    "flaw": [
+     "بقعة فاتحة صغيرة فوق الركبة اليمين.",
+     "A small light mark above the right knee."
+    ],
+    "mat": [
+     "قطن تقيل",
+     "Heavy cotton"
+    ],
+    "ln": 102,
+    "ws": 39,
+    "care": [
+     "غسيل على 30 بالمقلوب، وتتكوي على حرارة متوسطة.",
+     "Wash at 30 inside out; iron on medium."
+    ]
+   },
+   "d": [
+    "بنطلون قماش بيج بوسط عالي وزراير، رجل مستقيمة.",
+    "High-waisted beige trousers with a button fly and a straight leg."
+   ]
+  },
+  {
+   "s": "striped-skirt",
+   "c": "bottoms",
+   "n": [
+    "جيبة مقلّمة ألوان",
+    "Multi-stripe skirt"
+   ],
+   "pr": 560,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "M",
+       "M"
+      ]
+     ]
+    }
+   ],
+   "sd": 0,
+   "age": 10,
+   "tg": "جيبة, مقلمة, skirt",
+   "im": [
+    "pstriped-skirt"
+   ],
+   "x": {
+    "no": "0127",
+    "yr": 1962,
+    "cond": "vgood",
+    "mat": [
+     "صوف منسوج",
+     "Woven wool"
+    ],
+    "ln": 78,
+    "ws": 36,
+    "care": [
+     "تنظيف جاف، أو غسيل على البارد في كيس.",
+     "Dry-clean, or wash cold in a bag."
+    ]
+   },
+   "d": [
+    "جيبة منسوجة بخطوط طولية أحمر وأصفر وأخضر، لتحت الركبة.",
+    "A woven skirt in red, yellow and green stripes, below the knee."
+   ]
+  },
+  {
+   "s": "long-skirt",
+   "c": "bottoms",
+   "n": [
+    "جيبة طويلة مقلّمة بحرف أحمر",
+    "Long striped skirt, red hem"
+   ],
+   "pr": 740,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "L",
+       "L"
+      ]
+     ]
+    }
+   ],
+   "feat": true,
+   "sd": 0,
+   "age": 13,
+   "tg": "جيبة, طويلة, skirt",
+   "im": [
+    "plong-skirt"
+   ],
+   "x": {
+    "no": "0122",
+    "yr": 1957,
+    "cond": "good",
+    "mat": [
+     "صوف منسوج بالإيد",
+     "Hand-woven wool"
+    ],
+    "ln": 96,
+    "ws": 38,
+    "care": [
+     "تنظيف جاف، أو غسيل على البارد في كيس.",
+     "Dry-clean, or wash cold in a bag."
+    ]
+   },
+   "d": [
+    "جيبة طويلة لحد الكعب بخطوط رفيعة كتير وحرف أحمر عريض تحت.",
+    "A long ankle skirt in many fine stripes with a wide red hem."
+   ]
+  },
+  {
+   "s": "green-suit",
+   "c": "bottoms",
+   "n": [
+    "طقم جاكيت وجيبة زيتي طويل",
+    "Long olive jacket and skirt"
+   ],
+   "pr": 3200,
+   "stock": 1,
+   "o": [
+    {
+     "n": [
+      "المقاس",
+      "Size"
+     ],
+     "v": [
+      [
+       "S",
+       "S"
+      ]
+     ]
+    }
+   ],
+   "sd": 0,
+   "age": 22,
+   "tg": "طقم, جيبة, جاكيت, suit",
+   "im": [
+    "pgreen-suit"
+   ],
+   "x": {
+    "no": "0111",
+    "yr": 1908,
+    "cond": "vgood",
+    "mat": [
+     "صوف",
+     "Wool"
+    ],
+    "ch": 44,
+    "ln": 140,
+    "ws": 33,
+    "care": [
+     "تنظيف جاف، أو غسيل على البارد في كيس.",
+     "Dry-clean, or wash cold in a bag."
+    ]
+   },
+   "d": [
+    "طقم صوف زيتي: جاكيت ضيق بصفين زراير وجيبة طويلة لحد الأرض. محتشم وتقيل.",
+    "An olive wool set: a fitted double-breasted jacket and a floor-length skirt. Modest and heavy."
+   ]
+  },
+  {
+   "s": "duffel",
+   "c": "bags",
+   "n": [
+    "شنطة سفر جلد بني",
+    "Brown leather holdall"
+   ],
+   "pr": 1800,
+   "stock": 1,
+   "feat": true,
+   "sd": 0,
+   "age": 4,
+   "tg": "شنطة, جلد, سفر, bag",
+   "im": [
+    "pduffel"
+   ],
+   "x": {
+    "no": "0139",
+    "yr": 1985,
+    "cond": "vgood",
+    "mat": [
+     "جلد طبيعي",
+     "Real leather"
+    ],
+    "care": [
+     "تتمسح بقماشة مبلولة شوية، وكريم جلد مرة كل كام شهر. بعيد عن الشمس.",
+     "Wipe with a slightly damp cloth and use leather cream every few months. Keep out of the sun."
+    ]
+   },
+   "d": [
+    "شنطة سفر جلد بني بجيوب برّه وأحزمة وإيدين، تشيل هدوم أسبوع.",
+    "A brown leather holdall with outside pockets, straps and two handles; it takes a week's clothes."
+   ]
+  },
+  {
+   "s": "tan-bag",
+   "c": "bags",
+   "n": [
+    "شنطة جلد هافان كبيرة",
+    "Large tan leather bag"
+   ],
+   "pr": 1300,
+   "stock": 1,
+   "sd": 0,
+   "age": 17,
+   "tg": "شنطة, جلد, bag",
+   "im": [
+    "ptan-bag"
+   ],
+   "x": {
+    "no": "0116",
+    "yr": 1993,
+    "cond": "good",
+    "flaw": [
+     "خدوش خفيفة على القاعدة.",
+     "Light scuffs on the base."
+    ],
+    "mat": [
+     "جلد طبيعي",
+     "Real leather"
+    ],
+    "care": [
+     "تتمسح بقماشة مبلولة شوية، وكريم جلد مرة كل كام شهر. بعيد عن الشمس.",
+     "Wipe with a slightly damp cloth and use leather cream every few months. Keep out of the sun."
+    ]
+   },
+   "d": [
+    "شنطة جلد هافان طرية بسوستة وإيدين، تنفع للجيم أو السفر القصير.",
+    "A soft tan leather bag with a zip and two handles, for the gym or a short trip."
+   ]
+  },
+  {
+   "s": "messenger",
+   "c": "bags",
+   "n": [
+    "شنطة كتف جلد بقلاب",
+    "Leather messenger bag"
+   ],
+   "pr": 1450,
+   "stock": 1,
+   "sd": 2,
+   "age": 28,
+   "tg": "شنطة, كتف, جلد, bag",
+   "im": [
+    "pmessenger"
+   ],
+   "x": {
+    "no": "0104",
+    "yr": 1990,
+    "cond": "vgood",
+    "mat": [
+     "جلد طبيعي",
+     "Real leather"
+    ],
+    "care": [
+     "تتمسح بقماشة مبلولة شوية، وكريم جلد مرة كل كام شهر. بعيد عن الشمس.",
+     "Wipe with a slightly damp cloth and use leather cream every few months. Keep out of the sun."
+    ]
+   },
+   "d": [
+    "شنطة كتف جلد بني بقلاب وبكلتين وحزام عريض، تشيل لابتوب 13 بوصة.",
+    "A brown leather messenger bag with a flap, two buckles and a wide strap; it takes a 13-inch laptop."
+   ]
+  },
+  {
+   "s": "cable-scarf",
+   "c": "bags",
+   "n": [
+    "كوفية تريكو مضفّرة",
+    "Cable-knit scarf"
+   ],
+   "pr": 320,
+   "stock": 1,
+   "sd": 3,
+   "age": 19,
+   "tg": "كوفية, تريكو, scarf",
+   "im": [
+    "pcable-scarf"
+   ],
+   "x": {
+    "no": "0117",
+    "cond": "like",
+    "mat": [
+     "صوف شغل إيد",
+     "Hand-knitted wool"
+    ],
+    "ln": 180,
+    "care": [
+     "غسيل على البارد باليد، وينشف مفرود على فوطة.",
+     "Hand-wash cold and dry flat on a towel."
+    ]
+   },
+   "d": [
+    "كوفية تريكو كريمي طويلة بضفيرة عريضة، شغل إيد.",
+    "A long cream scarf in a wide cable, knitted by hand."
+   ]
+  },
+  {
+   "s": "lace-collar",
+   "c": "bags",
+   "n": [
+    "ياقة دانتيل بيضا",
+    "White lace collar"
+   ],
+   "pr": 380,
+   "stock": 1,
+   "sd": 0,
+   "age": 24,
+   "tg": "ياقة, دانتيل, lace, collar",
+   "im": [
+    "place-collar"
+   ],
+   "x": {
+    "no": "0110",
+    "yr": 1925,
+    "cond": "good",
+    "flaw": [
+     "خرم صغير في طرف الدانتيل الشمال.",
+     "A small hole at the left tip of the lace."
+    ],
+    "mat": [
+     "دانتيل قطن",
+     "Cotton lace"
+    ],
+    "care": [
+     "غسيل باليد في مية فاترة بصابون خفيف، وتنشف مفرودة.",
+     "Hand-wash in lukewarm water with mild soap; dry flat."
+    ]
+   },
+   "d": [
+    "ياقة دانتيل بيضا بورد صغير، تتحط على أي بلوزة أو فستان سادة.",
+    "A white lace collar with small flowers, to lay over any plain blouse or dress."
+   ]
+  }
+ ],
+ "tiers": [],
+ "packs": [
+  {
+   "n": [
+    "طقم الشتا: جاكيت جينز + بلوفر كريمي",
+    "Winter set: denim jacket + cream jumper"
+   ],
+   "price": 1990,
+   "p": [
+    "denim-jacket",
+    "cream-knit"
+   ]
+  }
+ ],
+ "credits": {
+  "pdenim-jacket": "cc0 https://commons.wikimedia.org/wiki/File:Jean_jacket.jpg",
+  "pbrown-leather": "cc0 https://commons.wikimedia.org/wiki/File:Leather_jacket_golden_era.jpg",
+  "pblack-leather": "cc0 https://commons.wikimedia.org/wiki/File:Black_worn_leather_jacket.jpg",
+  "pfield-jacket": "cc0 https://commons.wikimedia.org/wiki/File:(US)_JACKET,_FIELD,_M-1943_(STOCK_NO_55-J-190-55-J-192-98),_2002.1743.jpg",
+  "pkhaki-coat": "cc0 https://commons.wikimedia.org/wiki/File:(US)_COAT,_MACKINAW,_OD_(STOCK_No_55-C-3309055-C-33190)_ayant_appartenu_%C3%A0_Alain_Rapha%C3%ABl,_2004.54.jpg",
+  "pbrown-coat": "cc0 https://commons.wikimedia.org/wiki/File:Overcoat_MET_X21_front_CP4.jpg",
+  "psuede": "cc0 https://commons.wikimedia.org/wiki/File:Jacket_MET_1985.375.49_F.jpg",
+  "pcamel-coat": "cc0 https://commons.wikimedia.org/wiki/File:Coat_MET_1988.300_F.jpg",
+  "pblazer": "cc0 https://commons.wikimedia.org/wiki/File:Teba_jacket.jpg",
+  "pstripe-coat": "pdm https://commons.wikimedia.org/wiki/File:Coat,_c._1885,_wool_-_Ch%C3%A2teau_Ramezay_-_Montreal,_Canada_-_DSC07622.jpg",
+  "pcream-knit": "cc0 https://commons.wikimedia.org/wiki/File:Sweater_(Unsplash).jpg",
+  "pgreen-knit": "cc0 https://commons.wikimedia.org/wiki/File:Sweater_MET_14.134.18_B.jpg",
+  "pgreen-knit-2": "cc0 https://commons.wikimedia.org/wiki/File:Sweater_MET_14.134.18_F.jpg",
+  "pgrey-cardigan": "cc0 https://commons.wikimedia.org/wiki/File:Sweater_MET_129567.jpg",
+  "pred-jumper": "cc0 https://commons.wikimedia.org/wiki/File:Sweater_MET_CI55.45.7.jpg",
+  "polive-shirt": "cc0 https://commons.wikimedia.org/wiki/File:(US)_SHIRT,_FLANNEL,_OD,_COAT_STYLE_-_Chemise_am%C3%A9ricaine,_2002.2165(2).jpg",
+  "pfloral-blouse": "cc0 https://commons.wikimedia.org/wiki/File:Blouse_MET_CI45.91.3_B.jpg",
+  "pfloral-blouse-2": "cc0 https://commons.wikimedia.org/wiki/File:Blouse_MET_CI45.91.3_F.jpg",
+  "pcream-blouse": "cc0 https://commons.wikimedia.org/wiki/File:Blouse_MET_CI63.38.3_F.jpg",
+  "pcream-blouse-2": "cc0 https://commons.wikimedia.org/wiki/File:Blouse_MET_CI63.38.3_B.jpg",
+  "prust-trousers": "cc0 https://commons.wikimedia.org/wiki/File:Jeans_MET_1978.175.3_B.jpg",
+  "prust-trousers-2": "cc0 https://commons.wikimedia.org/wiki/File:Jeans_MET_1978.175.3_F.jpg",
+  "pkhaki-trousers": "cc0 https://commons.wikimedia.org/wiki/File:Trousers_MET_1988.261.2_F.jpg",
+  "pstriped-skirt": "cc0 https://commons.wikimedia.org/wiki/File:056895_ERM_A285_1_056895.jpg",
+  "plong-skirt": "cc0 https://commons.wikimedia.org/wiki/File:Seelik_Kadrina_kihelkond,_AM9322_1E115.jpg",
+  "pgreen-suit": "cc0 https://commons.wikimedia.org/wiki/File:Skirt_Suit.jpg",
+  "pcable-scarf": "cc0 https://commons.wikimedia.org/wiki/File:2014-365-323_Wearing_a_Hug_(15829516091).jpg",
+  "place-collar": "cc0 https://commons.wikimedia.org/wiki/File:Annie_Spratt_2016-06-15_(Unsplash_c9fInHrIOKk).jpg",
+  "cjackets": "cc0 https://commons.wikimedia.org/wiki/File:Hanging_shirts_and_jackets_(Unsplash).jpg",
+  "cknit": "cc0 https://commons.wikimedia.org/wiki/File:Knitwear_at_Ross,_West_Coast_NZ.jpg",
+  "cshirts": "cc0 https://commons.wikimedia.org/wiki/File:Check_Shirt_(183265525).jpeg",
+  "cbottoms": "cc0 https://commons.wikimedia.org/wiki/File:Clothing_Rack_of_Jeans.jpg",
+  "hhero": "cc0 https://commons.wikimedia.org/wiki/File:Women%27s_clothes_store_(Unsplash).jpg",
+  "hmhero": "cc0 https://commons.wikimedia.org/wiki/File:Women%27s_clothes_store_(Unsplash).jpg",
+  "hhero2": "cc0 https://commons.wikimedia.org/wiki/File:Fabric_patterns_of_vintage_clothing_in_second-hand_shop.jpg",
+  "hmhero2": "cc0 https://commons.wikimedia.org/wiki/File:Fabric_patterns_of_vintage_clothing_in_second-hand_shop.jpg",
+  "pduffel": "cc0 https://commons.wikimedia.org/wiki/File:Leather_duffel_bag_on_the_ground.jpg",
+  "ptan-bag": "cc0 https://commons.wikimedia.org/wiki/File:Duffel_bag_on_the_floor_next_to_a_chair_(9XiN0r2NWSM).jpg",
+  "pmessenger": "cc0 https://commons.wikimedia.org/wiki/File:%C3%81lvaro_Serrano_2016-09-06_(Unsplash_pFLNV4gkXsc).jpg",
+  "cbags": "cc0 https://commons.wikimedia.org/wiki/File:Leather_duffel_bag_on_the_ground_(Unsplash).jpg"
+ }
+}

@@ -89,6 +89,9 @@ namespace RiwaqChat
             // «زان وجريد»: solid-wood furniture, rattan and palm-rib pieces, lamps and pottery for «خشب»: the size in cm, the woods, made to
             // order in X days and assembly on each piece, a cover picture for each room (CC0 photos from Wikimedia Commons, C:/sellystore-work/khashab-demo)
             new Kit { Key = "wood", Slug = "demo-wood", StoreSlug = "sellystore-demo-wood", Email = "shopdemo-wood@sellybot.online", Dir = "shopdemo-wood", HashKey = "ShopDemoHashWood" },
+            // «السندرة»: vintage and second-hand clothes for «أرشيف»: one of each piece with its number, year, condition, flaws as written
+            // and measurements in cm, a jumper in three sizes, a two-piece «بكدج» (CC0 / public-domain photos from Wikimedia Commons, C:/sellystore-work/arsheef-demo)
+            new Kit { Key = "vintage", Slug = "demo-vintage", StoreSlug = "sellystore-demo-vintage", Email = "shopdemo-vintage@sellybot.online", Dir = "shopdemo-vintage", HashKey = "ShopDemoHashVintage" },
         };
         public static readonly string[] Slugs = Kits.Select(k => k.Slug).ToArray();   // Shops.BadSlug keeps them from merchants
 
